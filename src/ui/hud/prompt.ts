@@ -53,7 +53,7 @@ export class DownMarks implements HudPart {
     for (const m of f.party) {
       const a = m.actor; if (!a.downed || a.dead) continue; const p = f.cam.at(lerpX(a, f.s), 0.9, lerpZ(a, f.s)); if (!f.space.inside(p)) continue; const d = this.mark(n++), help = f.mends.helped(a); this.shift(f, d, a.id, p.x, p.y); const x = p.x + d.dx, y = p.y + d.dy, away = Math.hypot(d.dx, d.dy) > size * 0.4;
       setStyle(d.el, 'display', ''); setHtml(d.face, iconSvg(f.party.length > 1 ? m.glyph : 'heart')); setVar(d.el, '--c', m.color); f.space.hold(x, y + size / 2, size, size); part(d.ring, help ? a.revive : a.bleedout / BLEEDOUT);
-      setFlag(d.el, 'helped', help); setText(d.sec, String(Math.ceil(a.bleedout))); setFlag(d.el, 'aside', away); if (away) setStyle(d.ptr, 'transform', `rotate(${((Math.atan2(-d.dy, -d.dx) * 180) / Math.PI).toFixed(0)}deg)`); setPlace(d.el, x, y, ' translate(-50%,-50%)');
+      setFlag(d.el, 'helped', help); setText(d.sec, f.s.state.run.prolog ? '' : String(Math.ceil(a.bleedout))); setFlag(d.el, 'aside', away); if (away) setStyle(d.ptr, 'transform', `rotate(${((Math.atan2(-d.dy, -d.dx) * 180) / Math.PI).toFixed(0)}deg)`); setPlace(d.el, x, y, ' translate(-50%,-50%)');
     }
     for (let i = n; i < this.marks.length; i++) { setStyle(this.marks[i]!.el, 'display', 'none'); this.marks[i]!.id = 0; }
   }

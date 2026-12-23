@@ -1,6 +1,6 @@
 /** Portal: Reisekarte des Reichs, Ziel und Schwierigkeit wählen, aufbrechen. */
 import { DIFFICULTY_IDS, REGION_RESOURCE, RESOURCE_NAME, type DifficultyId, type RegionId } from '../../contracts/ids';
-import { BAG_FULL, BAG_LIMIT, INVENTORY_CAP, canEnter, entryHint } from '../../meta/actions';
+import { BAG_FULL, BAG_LIMIT, INVENTORY_CAP, canEnter, entryHint, waitingRegion } from '../../meta/actions';
 import { Enemies, Regions } from '../../sim/registry';
 import { DIFFICULTY } from '../../sim/world/director';
 import type { Ui, View } from '../core/ctx';
@@ -8,7 +8,7 @@ import { h } from '../core/dom';
 import { DIFFICULTY_NAME, DIFFICULTY_TEXT } from '../core/format';
 import { btn } from '../core/widgets';
 import { icon } from '../icons/icon';
-import { greeting } from './buildings/keepers';
+import { welcome } from './buildings/keepers';
 import { realmSvg, ROUTE, TALL, WIDE } from './buildings/realm';
 import { someOf } from './buildings/goods';
 import { difficultyNotes, judge, startRegion, twoLines } from './buildings/travel';
@@ -18,7 +18,7 @@ import { buildingView, keeperStrip, type BuildingView } from './buildings/shared
 
 type Goal = Exclude<RegionId, 'hub'>;
 export function portalPanel(ui: Ui, arg?: string): View {
-  const { app } = ui, said = greeting('portal'); let region: Goal = startRegion(app.profile) as Goal, diff: DifficultyId = 'wanderer', drawn = '';
+  const { app } = ui, said = welcome(ui, 'portal'); let region: Goal = startRegion(app.profile) as Goal, diff: DifficultyId = 'wanderer', drawn = '';
   /** Schon beim Wählen lädt der erste Kampf dieses Gebiets */ const aim = () => { if (!isGuest(ui) && canEnter(app.profile, region, diff)) app.aim?.(region); }; aim();
   const choose = (r: Goal) => { if (r === region) return; ui.click(); region = r; if (!canEnter(app.profile, r, diff)) diff = 'wanderer'; aim(); view.redraw(); };
 
@@ -27,13 +27,13 @@ export function portalPanel(ui: Ui, arg?: string): View {
     const el = h('div.rm-map', { class: march === drawn ? 'still' : '', style: `--w:${l.w};--h:${l.h}` }, h('div.rm-plate', { html: realmSvg(l, { open: s.unlockedRegions, beaten, target: region }) }),
       ROUTE.map((r) => { const at = l.places[r], open = r === 'hub' || s.unlockedRegions.includes(r), d = Regions.find(r); if (!d) return null; const spot = `left:${((at.x / l.w) * 100).toFixed(2)}%;top:${(((at.y + (r === 'hub' ? 14 : 26)) / l.h) * 100).toFixed(2)}%`;
         if (r === 'hub') return h('span.rm-name.home', { style: spot }, d.name);
-        return h('button.rm-spot', { type: 'button', 'aria-pressed': String(r === region), 'aria-label': open ? `${d.name}, empfohlenes Level ${d.level}${beaten.includes(r) ? ', bezwungen' : ''}` : `Unerforscht. ${entryHint(p, r, 'wanderer') ?? ''}`, 'data-fk': 'rg-' + r, class: open ? '' : 'veiled', style: spot, onclick: () => choose(r as Goal) },
-          h('span.rm-name', open ? twoLines(d.name).map((t, i) => [i ? h('br') : null, t]) : h('i', 'Unerforscht')), open ? h('small', beaten.includes(r) ? icon('crown') : null, `Level ${d.level}`) : h('small', icon('lock'))); }));
+        return h('button.rm-spot', { type: 'button', 'aria-pressed': String(r === region), 'aria-label': open ? `${d.name}, empfohlenes Level ${d.level}${beaten.includes(r) ? ', bezwungen' : ''}` : `Noch verschlossen. ${entryHint(p, r, 'wanderer') ?? ''}`, 'data-fk': 'rg-' + r, class: open ? '' : 'veiled', style: spot, onclick: () => choose(r as Goal) },
+          h('span.rm-name', open ? twoLines(d.name).map((t, i) => [i ? h('br') : null, t]) : h('i', 'Verschlossen')), open ? h('small', beaten.includes(r) ? icon('crown') : null, `Level ${d.level}`) : h('small', icon('lock'))); }));
     drawn = march; return el;
   };
   const card = () => {
     const p = app.profile, c = app.character!, r = Regions.get(region), open = p.story.unlockedRegions.includes(region), hint = entryHint(p, region, 'wanderer'), foe = r.boss ? Enemies.find(r.boss) : null, won = r.boss ? p.story.bosses[r.boss] : undefined;
-    if (!open) return h('aside.rm-card', h('div.rm-info.scroll', { 'data-keep': 'rm-' + region }, h('h3', 'Weißer Fleck'), h('p.rm-sub', 'Weiter reicht die Karte nicht.'), h('p.rm-desc', 'Hier ist nur ein Kreis eingezeichnet. Veyra sagt, der sei schon immer da gewesen.'), h('p.rm-lock', icon('lock'), hint)), h('footer', h('p.rm-why', 'Der Weg dorthin ist noch versiegelt.')));
+    if (!open) return h('aside.rm-card', h('div.rm-info.scroll', { 'data-keep': 'rm-' + region }, h('h3', 'Noch verschlossen'), h('p.rm-sub', 'Dieses Gebiet kannst du noch nicht betreten.'), h('p.rm-desc', waitingRegion(p)?.id === region ? 'Der Boss davor ist besiegt. Reesa öffnet dir das Portal, sobald du stark genug bist.' : 'Besiege zuerst den Boss des Gebiets davor. Sein Splitter öffnet dir den Weg hierher.'), h('p.rm-lock', icon('lock'), hint)), h('footer', h('p.rm-why', 'Der Weg dorthin ist noch zu.')));
     const level = r.level + DIFFICULTY[diff].level, j = judge(c.level, level), fact = (glyph: string, k: string, v: unknown, cls = '') => h('li', { class: cls }, icon(glyph), h('span', h('small', k), v as string));
     const guest = isGuest(ui), group = fellows(app), why = guest ? chooserText(ui) : canEnter(p, region, diff) ? null : entryHint(p, region, diff), waits = inCoop(ui) && !!app.lobby.draining;
     // Entscheidendes zuerst: Level, Rohstoff und Herr des Gebiets stehen ohne Blättern da, die Beschreibung darunter. Bestandene Grade tragen die Krone.

@@ -1,10 +1,11 @@
 /** Gespräche, Fundstücke, Visionen und das Ende. Inhalte liegen in `data/npcs`, `data/lore` und `data/story`. */
-import type { RegionId } from '../../contracts/ids';
-import type { DialogSpec, Interactable } from '../../contracts/sim';
+import type { CompanionId, RegionId } from '../../contracts/ids';
+import type { DialogSpec, Interactable, PanelId } from '../../contracts/sim';
 import { hash2, hashString } from '../../core/rng';
 import { LORE, loreOf } from '../../data/lore';
 import { NPCS, npcById } from '../../data/npcs';
 import { ARRIVAL } from '../../data/story/arrival';
+import { COMPANION_LINES } from '../../data/story/companions';
 import { ENDING, ENDING_AGAIN } from '../../data/story/ending';
 import { gateOpen, isCore, type TalkDef, type TalkGate, type TalkLine } from '../../data/story/types';
 import { REST, VISIONS, VISION_TITLE } from '../../data/story/visions';
@@ -16,9 +17,11 @@ import { showDialog } from './dialogs';
 
 const TALKS = new Map<string, TalkDef>([...NPCS.flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN].map((t) => [t.id, t]));
 /** Zustand eines laufenden Gesprächs; `marks` sind Antworten, die erst mit dem Kern gelten. */
-interface TalkData { talk: string; step: string; title: string; speaker?: string; marks: string[]; read: boolean }
+interface TalkData { talk: string; step: string; title: string; speaker?: string; /** Kennung für den Laut */ who?: string; marks: string[]; read: boolean }
 
 // ------------------------------------------------------------ Hilfen
+/** Nach der ersten Mission führt das Kennenlernen gleich zu dem, wofür man kam: neue Punkte verteilen, Fund verstärken. */
+const LEADS: Record<string, PanelId> = { talk_talla_start: 'character', talk_brannoc_start: 'smithy' };
 const dialogId = (w: World, name: string) => `${name}_${(w.mem.talkSerial = (w.mem.talkSerial ?? 0) + 1)}`;
 /** Flags beim Betreten dieser Welt: Was hier erst geschah, zählt für `later` noch nicht. */
 function flagsBefore(w: World, playerId: number): Set<string> {
@@ -39,19 +42,21 @@ DialogHandlers.add('story_line', () => {});
 
 // ------------------------------------------------------------ Mehrstufige Gespräche
 function openStep(w: World, playerId: number, data: TalkData) {
-  const s = TALKS.get(data.talk)!.steps[data.step]!, g = isGroup(w) ? s.group : undefined, known = storyOf(w, playerId);
+  const s = TALKS.get(data.talk)!.steps[data.step]!, g = isGroup(w) ? s.group : undefined, known = storyOf(w, playerId), alt = s.alt?.find((a) => known.has(a[0])), who = s.who === undefined ? data.who : s.sound;
   showDialog(w, playerId, {
-    id: dialogId(w, data.talk), kind: 'talk', title: data.title, speaker: (s.who ?? data.speaker) || undefined, text: s.alt?.find((a) => known.has(a[0]))?.[1] ?? g?.text ?? s.text,
+    id: dialogId(w, data.talk), kind: 'talk', title: data.title, speaker: (s.who ?? data.speaker) || undefined, text: alt?.[1] ?? g?.text ?? s.text,
+    ...(who ? { who, tone: (alt ? alt[2] : g?.tone) ?? s.tone ?? 'neutral' } : {}),
     options: s.options.map(([label, to], k) => ({ id: to === 'close' ? 'close' : `o${k}`, label: g?.labels?.[k] ?? label })),
   }, 'story_talk', data, data.talk === ENDING.id || data.talk === ENDING_AGAIN.id);
 }
-const begin = (w: World, playerId: number, t: TalkDef, title: string, speaker?: string) => openStep(w, playerId, { talk: t.id, step: t.start, title, speaker, marks: [], read: false });
+const begin = (w: World, playerId: number, t: TalkDef, title: string, speaker?: string, who?: string) => openStep(w, playerId, { talk: t.id, step: t.start, title, speaker, who, marks: [], read: false });
 DialogHandlers.add('story_talk', (w, playerId, option, raw) => {
   const d = raw as TalkData, t = TALKS.get(d.talk)!, step = t.steps[d.step]!, o = option === 'close' ? undefined : step.options[Number(option.slice(1))];
   const read = d.read || isCore(step), marks = o?.[2] ? [...d.marks, o[2]] : d.marks;
   // Dasselbe Gespräch kann doppelt offen sein: Nur der erste Abschluss zählt.
   if (read && t !== ENDING_AGAIN && (d.read || !storyOf(w, playerId).has(t.id))) { story(w, playerId, t.id); for (const m of marks) story(w, playerId, m); }
-  if (o?.[1]) openStep(w, playerId, { ...d, step: o[1], marks: read ? [] : marks, read });
+  if (o?.[1]) return openStep(w, playerId, { ...d, step: o[1], marks: read ? [] : marks, read });
+  const p = read && !isGroup(w) && storyOf(w, playerId).has('prolog_done') ? LEADS[t.id] : undefined; if (p) w.emit({ type: 'panel', playerId, panel: p });
 });
 
 // ------------------------------------------------------------ Bewohner und Reisende
@@ -59,9 +64,9 @@ DialogHandlers.add('story_talk', (w, playerId, option, raw) => {
 export function openTalk(w: World, playerId: number, npcId: string, _i?: Interactable): void {
   if (npcId === 'fire') return openVision(w, playerId);
   const n = npcById(npcId); if (!n) return;
-  const t = nextTalk(w, playerId, n.talks); if (t) return begin(w, playerId, t, n.role, n.name);
+  const t = nextTalk(w, playerId, n.talks); if (t) return begin(w, playerId, t, n.role, n.name, n.id);
   const line = turn(w, playerId, n.id, n.idle.filter((l) => open(w, playerId, l)));
-  say(w, playerId, `idle_${n.id}`, { kind: 'talk', title: n.role, speaker: n.name, text: line.text }, n.bye);
+  say(w, playerId, `idle_${n.id}`, { kind: 'talk', title: n.role, speaker: n.name, text: line.text, who: n.id, tone: line.tone ?? 'neutral' }, n.bye);
 }
 export function hasNews(w: World, playerId: number, npcId: string): boolean {
   const list = npcId === 'fire' ? VISIONS : npcById(npcId)?.talks; return !!list && !!nextTalk(w, playerId, list);
@@ -69,8 +74,12 @@ export function hasNews(w: World, playerId: number, npcId: string): boolean {
 /** Feuer der Basis: nächste ungesehene Vision, sonst eine kurze Ruheszene. */
 export function openVision(w: World, playerId: number): void {
   const t = nextTalk(w, playerId, VISIONS); if (t) return begin(w, playerId, t, t.title ?? VISION_TITLE);
-  say(w, playerId, 'rest', { kind: 'talk', title: VISION_TITLE, text: turn(w, playerId, 'fire', REST.filter((l) => open(w, playerId, l))).text }, 'Aufstehen.');
+  const text = turn(w, playerId, 'fire', REST.filter((l) => open(w, playerId, l))).text;
+  if (isGroup(w) || !storyOf(w, playerId).has('prolog_done')) return say(w, playerId, 'rest', { kind: 'talk', title: VISION_TITLE, text }, 'Aufstehen.');
+  showDialog(w, playerId, { id: dialogId(w, 'rest'), kind: 'talk', title: VISION_TITLE, text, options: [{ id: 'end', label: 'Aufstehen.' }, { id: 'film', label: 'Den Anfangsfilm ansehen.' }, { id: 'prolog', label: 'Noch einmal die alte Straße spielen.' }] }, 'story_begin');
 }
+/** Den Anfang noch einmal erleben; das übernimmt die Ablaufsteuerung (app/prolog.ts). */
+DialogHandlers.add('story_begin', (w, playerId, option) => { if (option === 'film' || option === 'prolog') w.emit({ type: 'scene', playerId, scene: option }); });
 
 // ------------------------------------------------------------ Fundstücke
 /** Zeigt das nächste ungelesene Fundstück der Region. false = alles gelesen, ein bekanntes wird erneut gezeigt. */
@@ -82,10 +91,11 @@ export function readLore(w: World, playerId: number, region: RegionId): boolean 
 }
 
 // ------------------------------------------------------------ Ankunft und Ende
-/** Ein Satz beim Betreten der Region. Es zählt nur, was alle Spieler schon erlebt haben. */
-export function arrivalLine(w: World): string | null {
+/** Ein Satz beim Betreten der Region; ein Begleiter hat eigene Worte. Es zählt nur, was alle Spieler schon erlebt haben. */
+export function arrivalLine(w: World, companion?: CompanionId): TalkLine | null {
   const players = w.players, fits = (l: TalkLine) => (l.needs ?? []).every((f) => players.length > 0 && players.every((p) => storyOf(w, p.id).has(f)));
-  return ARRIVAL[w.state.spec.regionId]?.filter(fits).at(-1)?.text ?? null;
+  const line = ARRIVAL[w.state.spec.regionId].filter(fits).at(-1), own = companion && COMPANION_LINES[companion].arrival[w.state.spec.regionId];
+  return own && line === ARRIVAL[w.state.spec.regionId][0] ? own : line ?? null;
 }
 /** Nach dem Sieg über das Herz: beim ersten Mal das ganze Ende, später die kurze Fassung. */
 export function endingFor(w: World, playerId: number): void {

@@ -21,6 +21,7 @@ import { Regions, Talents } from '../src/sim/registry';
 import * as A from '../src/meta/actions';
 import { seedMeta } from '../src/meta/common';
 import { newCharacter, newProfile } from '../src/meta/profile';
+import { completeProlog } from '../src/meta/prolog';
 import { buildSetup } from '../src/meta/setup';
 
 /** Umfang eines ganzen Laufs auf Gebietslevel 1, gemessen mit `playRun({ full: true })` (docs/FORTSCHRITT.md): Minuten bis zum Portal, Gegner, Eliten, Truhen, Erfahrung, Rohstoffe aus Vorkommen */
@@ -29,7 +30,7 @@ export const SCOPE: Record<Exclude<RegionId, 'hub'>, { min: number; foes: number
   ashlands: { min: 8.5, foes: 75, elites: 4, chests: [0.4, 2.1], xp: 1880, ore: 14 }, citadel: { min: 8.2, foes: 42, elites: 3.2, chests: [0.8, 1.8], xp: 2020, ore: 14 },
 };
 /** Ein Mensch liest, sucht und zögert: Der Bot braucht 7 bis 9 Minuten, angelegt sind die Gebiete auf 10 bis 15. Dazu die Zeit am Feuer. */
-export const HUMAN = 1.5, HUB_MIN = 3.5;
+export const HUMAN = 1.5, HUB_MIN = 3.5, /** Anfangsfilm und erste Mission, angelegt auf 8 bis 12 Minuten */ PROLOG_MIN = 13;
 
 export interface Mission { n: number; /** Spielstunden bei der Rückkehr */ h: number; region: RegionId; difficulty: DifficultyId; win: boolean; from: number; level: number; odds: number; damage: number; toughness: number; minutes: number; finds: number; /** Funde, die besser waren als das Getragene */ better: number; goals: number; /** Ausbauten, Ränge, Erlerntes und Schmiedestufen in der Pause danach */ built: number; learned: number; ranks: number; forged: number; news: string[]; rarity: number[]; buildings: number; sanctuary: number; gold: number; essence: number; shards: number; forge: number; summary: RunSummary }
 export interface Career { cls: ClassId; p: ProfileSave; c: CharacterSave; log: Mission[]; /** Spielstunden, zu denen etwas zum ersten Mal galt */ first: Record<string, number> }
@@ -51,6 +52,7 @@ function estimate(p: ProfileSave, c: CharacterSave, r: Exclude<RegionId, 'hub'>,
 export function tempo(o: TempoOpts): Career {
   seedMeta(o.seed); const rng = new Rng(o.seed * 7 + 1), p = o.start?.p ?? newProfile(), c = o.start?.c ?? newCharacter('Tempo', o.cls), log: Mission[] = [], first: Record<string, number> = {}, out: Career = { cls: o.cls, p, c, log, first };
   if (!o.start) { p.characters.push(c); p.activeCharacter = c.id; } const spec = Talents.all().filter((t) => t.classId === c.classId).map((t) => t.spec)[0]!; let hours = 0;
+  if (!o.start) { completeProlog(p, c); hours = PROLOG_MIN / 60; }
   const mark = (k: string, ok = true) => { if (ok && first[k] === undefined) first[k] = hours; };
   const state = () => {
     const b = p.hub.buildings, total = sum(b), eq = worn(c), top = SANCTUARY.filter((s) => !s.group);

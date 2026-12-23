@@ -13,8 +13,8 @@ import { gearCurve } from '../src/sim/ai';
 import { angleTo, dist } from '../src/core/math';
 import { spec } from './helpers';
 
-export interface BotOpts { /** Reaktionszeit in s */ react?: number; /** Anteil erkannter Gefahren */ alert?: number; /** hält Bossmechaniken ein */ orders?: boolean; seed?: number }
-interface Brain { sawAt?: number; skip?: boolean; src?: number; last: number; hist: number }
+export interface BotOpts { /** Reaktionszeit in s */ react?: number; /** Anteil erkannter Gefahren */ alert?: number; /** hält Bossmechaniken ein */ orders?: boolean; seed?: number; /** Anteil der Zeit, in der er zögert, statt anzugreifen (für menschliches Tempo) */ slack?: number; /** spielt überlegt: löst sich angeschlagen oder umringt vom Gegner, nutzt Nebeltritt dafür und greift von hinten an */ guile?: boolean }
+interface Brain { /** weicht bis dahin zurück, frühestens wieder ab */ backOff?: number; nextOff?: number; sawAt?: number; skip?: boolean; src?: number; last: number; hist: number }
 const brains = new WeakMap<World, Map<number, Brain>>();
 /** kleiner eigener Zufall, damit der Bot die Simulation nicht verschiebt */
 const roll = (b: Brain) => { b.hist = (Math.imul(b.hist ^ (b.hist >>> 15), 2246822519) + 0x6d2b79f5) >>> 0; return b.hist / 4294967296; };
@@ -38,6 +38,14 @@ export function drive(w: World, p: Actor, o: BotOpts = {}) {
   else { if (b.sawAt === undefined) { b.sawAt = now; b.skip = roll(b) > (o.alert ?? 0.8); }
     if (now - b.sawAt >= (o.react ?? 0.28) && !b.skip) { const s = safeSpot(w, p, list, t ?? undefined, 1.4); if (s) { go(s.x, s.z, 0); if (hit.in < 0.32 && hit.in > 0 && dist(p.x, p.z, s.x, s.z) / 5 > hit.in) inp.buttons |= BTN.dodge; return; } } }
   if (p.stamina > 50 && w.state.tick % 20 === p.id % 20 && roll(b) < 0.5) { const side = projectileThreat(w, p, 0.35); if (side !== null) { inp.mx = Math.sin(side); inp.mz = Math.cos(side); inp.buttons |= BTN.dodge; return; } }
+  if (o.guile && t) {
+    const near = w.state.actors.filter((e) => e.team !== p.team && w.isAlive(e) && dist(e.x, e.z, p.x, p.z) < 5), cx = near.reduce((a, e) => a + e.x, 0) / (near.length || 1), cz = near.reduce((a, e) => a + e.z, 0) / (near.length || 1);
+    if (near.length && now > (b.nextOff ?? 0) && (p.hp < p.stats.maxHp * 0.45 || near.length >= 4)) { b.backOff = now + 2.2; b.nextOff = now + 6; }
+    if (now < (b.backOff ?? 0) && near.length) {
+      const mist = p.setup!.abilities.indexOf('miststep'), d = mist >= 0 ? Abilities.get('miststep') : null; if (d && !((p.cooldowns.miststep ?? 0) > 0) && p.energy >= (d.energy ?? 0)) inp.buttons |= [BTN.a1, BTN.a2, BTN.a3, BTN.a4][mist]!;
+      const away = angleTo(cx, cz, p.x, p.z), free = [0, 0.7, -0.7, 1.4, -1.4].map((k) => away + k).find((h) => navOf(w).waypoint(p.x, p.z, p.x + Math.sin(h) * 4, p.z + Math.cos(h) * 4, p.radius)) ?? away; inp.mx = Math.sin(free); inp.mz = Math.cos(free); if (p.stamina > 60 && dist(p.x, p.z, t.x, t.z) < 2.6) inp.buttons |= BTN.dodge; return;
+    }
+  }
   const ord = o.orders === false ? null : currentOrder(w); let bound = false;
   if (ord?.kind === 'near') { const q = w.players.find((h) => h !== p && w.isAlive(h) && h.id < p.id); if (q && dist(p.x, p.z, q.x, q.z) > ord.r * 0.6) { go(q.x, q.z, 1); return; } }
   if (ord && (ord.kind === 'hold' || ord.kind === 'safe')) { const pt = ord.kind === 'hold' && w.players.length > 2 ? postOf(w, p, ord.points.filter((q) => !q.done)) : ord.points.filter((q) => !q.done).filter((q, i, l) => ord.kind === 'safe' || l.length < 2 || !w.players.some((h) => h !== p && w.isAlive(h) && h.id < p.id && dist(h.x, h.z, q.x, q.z) <= dist(h.x, h.z, l[1 - i]!.x, l[1 - i]!.z)))
@@ -45,6 +53,8 @@ export function drive(w: World, p: Actor, o: BotOpts = {}) {
   // Partner aufheben, wenn kein Gegner direkt daneben steht
   const down = w.heroes.find((h) => h.kind === 'player' && h !== p && h.downed && !h.dead), helps = !!down && (w.players.length < 3 || w.players.filter((h) => w.isAlive(h) && dist(h.x, h.z, down.x, down.z) < dist(p.x, p.z, down.x, down.z)).length < 2); if (!bound && down && helps) { go(down.x, down.z, 1.6); if (dist(p.x, p.z, down.x, down.z) < 2) inp.buttons |= BTN.interact; return; }
   if (!t) return; const gap = dist(p.x, p.z, t.x, t.z) - t.radius; if (!bound) { if (gap > reach * 0.85) go(t.x, t.z, 0); else if (reach > 5 && gap < 4) { inp.mx = -Math.sin(angleTo(p.x, p.z, t.x, t.z)); inp.mz = -Math.cos(angleTo(p.x, p.z, t.x, t.z)); } }
+  if (o.guile && !bound && !t.boss && gap <= reach && reach < 4 && Math.cos(angleTo(t.x, t.z, p.x, p.z) - t.facing) > -0.3) { const side = angleTo(p.x, p.z, t.x, t.z) + Math.PI / 2; inp.mx = Math.sin(side); inp.mz = Math.cos(side); }
+  if (o.slack && ((Math.floor(now / 0.8) * 7919 + p.id * 31) % 101) / 101 < o.slack) return;
   if (p.action && p.action.phase !== 'recover') return; const tick = w.state.tick % 6;
   if (tick === 0) {
     if (p.ult >= 100 && gap < 6) { inp.buttons |= BTN.ult; return; }

@@ -21,7 +21,7 @@
    Regel: `will-change` nie auf ein Element mit eigener Maske oder `clip-path`, sondern auf seine Hülle; sonst rechnet das Gerät die Maske je Bild nach. */
 :is(.vitals,.partner,.hud-party,.feed,.minimap,.hud-menu,.hud-ping,.objective,.bossbar,.linkbar,.dial-top,.wings,.stamina,.medals,.disc,.xpfoot,.hint,.zone,.levelup,.wt,.lb,.intro-band,.fps){will-change:transform;contain:layout style}
 /* Diese führt schon ihr `translate3d` auf eine eigene Ebene; `will-change` ließe ihre Schrift zwischen zwei Bildpunkten weich werden */
-:is(.downed,.prompt,.downmark,.beacon,.sl,.bark,.target-mark,.aim){contain:layout style}
+:is(.downed,.prompt,.downmark,.beacon,.news-mark,.sl,.bark,.target-mark,.aim){contain:layout style}
 
 /* ---- Balken im Verbund (Touch, Partner) */
 .vb{position:relative;overflow:hidden;background:var(--pl);clip-path:polygon(0 0,calc(100% - .4em) 0,100% 50%,calc(100% - .4em) 100%,0 100%)}
@@ -241,6 +241,8 @@
 .bark.ally{border-color:color-mix(in srgb,var(--ally,var(--partner)) 50%,#0b0a10)}
 .bark::after{content:'';position:absolute;left:50%;bottom:-.3rem;width:.5rem;height:.5rem;margin-left:-.25rem;transform:rotate(45deg);background:#0b0a10;border:solid;border-color:inherit;border-width:0 1px 1px 0}.bark.away::after{display:none}
 .bark.boss{font-size:1.12rem;border-color:var(--line)}
+/* Worte des Bosses direkt unter seiner Leiste: nur Schrift, das Feld dahinter bleibt sichtbar */
+.bark.docked{background:none;border-color:transparent;font-weight:700;-webkit-text-stroke:4px #0b0a10;paint-order:stroke fill}.bark.docked b{display:none}
 .beacon{position:absolute;left:0;top:0;width:0;height:0;color:var(--c)}
 .bc-f{position:absolute;left:-1rem;top:-1rem;width:2rem;height:2rem;display:grid;place-items:center;border-radius:50%;background:var(--pl-2);border:1.2px solid currentColor}.bc-f .icon{width:1.25rem;height:1.25rem}
 .bc-p{position:absolute;left:-1.7rem;top:-1.7rem;width:3.4rem;height:3.4rem;display:none}.bc-p svg{position:absolute;right:-.55rem;top:50%;width:1.35rem;height:1.35rem;margin-top:-.675rem}
@@ -252,6 +254,7 @@
 .beacon.ping:not(.edge)::before{content:'';position:absolute;left:-1.6rem;top:-1.3rem;width:3.2rem;height:2.6rem;border-radius:50%;border:2px solid var(--c);animation:ping 1.4s ease-out infinite}
 .beacon.ping:not(.edge) .bc-f{top:-2.6rem}
 @keyframes ping{from{transform:scale(.4)}to{transform:scale(1.3);opacity:0}}
+.news-mark{position:absolute;left:0;top:0;width:1.35rem;height:1.35rem;display:grid;place-items:center;border-radius:50%;font:700 max(12px,.95rem)/1 var(--text);color:var(--gold);background:#0b0a10;border:1.2px solid currentColor}
 .downs{position:absolute;inset:0}
 .downmark{position:absolute;left:0;top:0;width:3.4rem;height:3.4rem;display:grid;place-items:center;color:var(--c,var(--partner))}
 .dm-ring{position:absolute;inset:0}.downmark .icon{width:1.2rem;height:1.2rem;margin-top:-1rem;position:relative}.downmark b{position:absolute;bottom:.5rem;font:700 1.05rem/1 var(--text);color:var(--moon)}
@@ -360,7 +363,7 @@
 .phone .hud-ping{top:calc(100% - 1px);right:6px;font-size:max(11.5px,.8rem)}
 .phone .finale h2{font-size:1.6rem}.phone .finale .zone-rule{width:13rem}.phone.port .fin-sun{width:175vw}.phone.port .finale h2{font-size:1.35rem}.phone .finale p{font-size:1.1rem}
 .phone .pl-bar{width:2.6rem}.phone .plate.elite .pl-name{font-size:max(11.5px,.84rem)}.phone .plate.aimed:not(.elite) .pl-name{font-size:.92rem}.phone .plate.elite .pl-bar,.phone .plate.elite.aimed .pl-bar{width:5rem}
-.phone .bark{max-width:14rem;padding:.2rem .6rem .28rem;font-size:.95rem;line-height:1.15}.phone .dmg.syn{font-size:1.2rem}
+.phone .bark{max-width:14rem;padding:.2rem .6rem .28rem;font-size:.95rem;line-height:1.15}.phone.port .bark.boss{max-width:calc(100vw - 2.4rem)}.phone .dmg.syn{font-size:1.2rem}
 /* Hinweise stehen zwischen Joystick und Tastenfeld, unterhalb der Figur */
 .phone.touch .hint{left:calc(var(--sl) + var(--stick-w,150px) + 1.6rem);right:calc(var(--touch-w,280px) + .6rem);width:fit-content;max-width:none;margin-inline:auto;transform:none;bottom:calc(var(--sb)*.6 + 12px);padding:.25rem .8rem;font-size:1rem;line-height:1.2;transition:opacity .2s,visibility 0s .2s,bottom .18s}
 #ui.phone.touch.land .pilled .hint{bottom:calc(var(--sb)*.6 + 70px)}
@@ -393,3 +396,6 @@
 .hud .objective{transition:opacity .2s}.hud.titled .objective{opacity:0}
 /* In Fenstern liegen Meldungen auf der Kopfzeile statt über Filtern und Listen. */
 #ui.busy .toasts{top:calc(var(--st) + .3rem);z-index:1}#ui.busy .toast{background:var(--void);border:1px solid var(--line)}#ui.busy:not(.phone) .toasts{top:1.6rem}
+
+/* Erste Mission: Bild wird dunkel, wenn der Gefährte einen wegzieht und am Ende */
+.nightfall{position:absolute;inset:0;background:#0b0a10;opacity:0;pointer-events:none;transition:opacity .5s ease}.nightfall.on{opacity:1}

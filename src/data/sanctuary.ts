@@ -21,8 +21,8 @@ const five = [0, 1, 1, 2, 3], three = [0, 1, 2];
 const vow = (id: string, name: string, desc: string, stats: (s: StatBlock) => void): SanctuaryDef => ({ id, name, icon: id, maxRank: 1, building: [2], group: 'vow', desc: () => desc, cost: () => ({ essence: 260, shards: 12 }), stats });
 
 export const SANCTUARY: readonly SanctuaryDef[] = [
-  { id: 'sa_blood', name: 'Blut der Ahnen', icon: 'sa_blood', maxRank: 5, building: five, desc: (r) => `+${3 * r} % maximales Leben.`, cost: curve(35), stats: (s, r) => { s.maxHp *= 1 + 0.03 * r; } },
-  { id: 'sa_might', name: 'Zorn der Ahnen', icon: 'sa_might', maxRank: 5, building: five, desc: (r) => `+${2 * r} % Kraft.`, cost: curve(45), stats: (s, r) => { s.power *= 1 + 0.02 * r; } },
+  { id: 'sa_blood', name: 'Zähes Leben', icon: 'sa_blood', maxRank: 5, building: five, desc: (r) => `+${3 * r} % maximales Leben.`, cost: curve(35), stats: (s, r) => { s.maxHp *= 1 + 0.03 * r; } },
+  { id: 'sa_might', name: 'Starker Arm', icon: 'sa_might', maxRank: 5, building: five, desc: (r) => `+${2 * r} % Kraft.`, cost: curve(45), stats: (s, r) => { s.power *= 1 + 0.02 * r; } },
   { id: 'sa_stone', name: 'Haut aus Stein', icon: 'sa_stone', maxRank: 5, building: five, desc: (r) => `+${4 * r} % Rüstung, +${r} % Widerstand.`, cost: curve(35), stats: (s, r) => { s.armor *= 1 + 0.04 * r; s.resist += 0.01 * r; } },
   { id: 'sa_flow', name: 'Stiller Strom', icon: 'sa_flow', maxRank: 3, building: three, desc: (r) => `+${5 * r} % Energieregeneration, +${r} % Abklingzeitverkürzung.`, cost: curve(50, 2), stats: (s, r) => { s.energyRegen *= 1 + 0.05 * r; s.cdr += 0.01 * r; } },
   { id: 'sa_breath', name: 'Langer Atem', icon: 'sa_breath', maxRank: 3, building: three, desc: (r) => `+${8 * r} Ausdauer.`, cost: curve(40, 2), stats: (s, r) => { s.maxStamina += 8 * r; } },

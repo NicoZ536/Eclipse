@@ -8,7 +8,10 @@ import { Regions } from '../src/sim/registry';
 import { restoreRaw } from '../src/meta/saving/envelope';
 import * as A from '../src/meta/actions';
 import { barOf, carryXp, gainXp } from '../src/meta/progress';
-import { newProfile } from '../src/meta/profile';
+import { newCharacter, newProfile } from '../src/meta/profile';
+import { completeProlog } from '../src/meta/prolog';
+import { buildSetup } from '../src/meta/setup';
+import { waitFlag } from '../src/data/story/types';
 import { repairProfile } from '../src/meta/saving/repair';
 
 const MODE = process.env.TEMPO;
@@ -49,6 +52,10 @@ describe('Freischaltungen', () => {
     const { p, c } = hero({ level: 12 }); for (const r of EXPEDITION_REGIONS) p.story.bosses[Regions.get(r).boss!] = 'wanderer'; A.applyRunResult(p, c, runState({ cleared: 3 }), loot({ xp: 5 }), false); expect(p.story.unlockedDifficulties).toEqual(['wanderer', 'veteran']); expect(A.entryHint(p, 'woods', 'nightmare')).toBe(`Öffnet sich ab Level ${DIFFICULTY_FROM.nightmare}`);
     c.level = DIFFICULTY_FROM.nightmare!; p.story.bosses.eclipse_heart = 'nightmare'; A.applyRunResult(p, c, runState({ cleared: 3 }), loot({ xp: 5 }), false); expect(p.story.unlockedDifficulties).toEqual(['wanderer', 'veteran', 'nightmare']); c.level = DIFFICULTY_FROM.eclipse!; const s = A.applyRunResult(p, c, runState({ cleared: 3 }), loot({ xp: 5 }), false); expect(s.unlocked).toContain('Neue Schwierigkeit: Eclipse');
   });
+  it('die Bewohner erfahren, dass für ein Gebiet noch Level fehlt; gespeichert wird das nie', () => {
+    const { p, c } = hero(); expect(buildSetup(p, c).story!.join()).not.toContain('wait_'); beat(p, c, 'woods'); expect(buildSetup(p, c).story).toContain(waitFlag('valtheris')); c.level = 4; expect(buildSetup(p, c).story!.join()).not.toContain('wait_'); expect(Object.keys(p.story.flags).join()).not.toContain('wait_');
+  });
+  it('die erste Mission hebt auf Level 2, ohne den Balken zu füllen', () => { const p = newProfile(), c = newCharacter('Neu', 'shade'); p.characters.push(c); completeProlog(p, c); expect([c.level, c.xp, c.attributePoints, c.talentPoints, c.xpCurve]).toEqual([2, 0, 3, 1, XP_CURVE]); expect(completeProlog(p, c)).toBe(false); expect(c.level).toBe(2); });
   it('das höchste Level im Spielstand zählt, Boss und Level sind beide nötig', () => {
     const a = hero({ level: 30 }); A.applyRunResult(a.p, a.c, runState({ cleared: 3 }), loot({ xp: 5 }), false); expect(a.p.story.unlockedRegions).toEqual(['woods']);
     const { p, c } = hero(); p.characters.push({ ...structuredClone(c), id: 'zwei', level: 9 }); beat(p, c, 'woods'); expect(p.story.unlockedRegions).toEqual(['woods', 'valtheris']);

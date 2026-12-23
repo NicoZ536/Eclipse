@@ -1,4 +1,4 @@
-/** Heimatbasis III: Talla die Ausbilderin und Veyra die Portalwächterin. */
+/** Heimatbasis III: Talla die Ausbilderin und Reesa die Portalwächterin. */
 import { Euler, Quaternion } from 'three';
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint } from '../core/sculpt';

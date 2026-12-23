@@ -52,7 +52,7 @@ effect(
     onLethal: ({ w, a, value }) => {
       if (a.mem.bEmber) return false;
       a.mem.bEmber = true; a.hp = (a.stats.maxHp * value) / 100; w.status(a, 'invulnerable', 1.5, { src: a });
-      w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.6 }); w.toast(a.id, 'Die letzte Glut hat dich gerettet.', 'epic');
+      w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.6 }); w.toast(a.id, 'Der Segen „Die letzte Glut“ hat dich vor dem Tod gerettet!', 'epic');
       burst(w, a, a.x, a.z, 5, { amount: 2, element: 'fire', secondary: true, heavy: true, knockback: 2, poise: 60 }, 'last_ember');
       return true;
     } },

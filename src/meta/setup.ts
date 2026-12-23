@@ -12,6 +12,8 @@ import { setEffects } from '../data/legendaries';
 import { wornTraits } from '../data/traits';
 import { COUNTER } from './common';
 import { SANCTUARY, sanctuaryPerk } from '../data/sanctuary';
+import { waitFlag } from '../data/story/types';
+import { waitingRegion } from './run';
 
 /** Wirkung eines Attributpunkts. Das Hauptattribut der Klasse erhöht zusätzlich die Kraft. */
 export const ATTRIBUTE_EFFECT = {
@@ -56,7 +58,7 @@ export function collectEffects(c: CharacterSave): EffectRef[] {
   out.push(...setEffects(items), ...wornTraits(items)); return out;
 }
 /** Geschichts-Flags für NPC-Dialoge und Fundstücke; Zählwerke der Ziele (n_…) bleiben außen vor. */
-const storyFlags = (p: ProfileSave): string[] => Object.keys(p.story.flags).filter((f) => !f.startsWith(COUNTER));
+const storyFlags = (p: ProfileSave): string[] => { const wait = waitingRegion(p); return [...Object.keys(p.story.flags).filter((f) => !f.startsWith(COUNTER)), ...(wait ? [waitFlag(wait.id)] : [])]; };
 const tierOf = (it?: ItemInstance) => Math.max(0, RARITIES.indexOf(it?.rarity ?? 'common'));
 
 /** Berechnet aus dem Spielstand alles, was die Simulation braucht. Reihenfolge: Klasse → Ausrüstung → Attribute → Heiligtum → Grenzen. */

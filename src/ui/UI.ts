@@ -1,3 +1,5 @@
+import { viewH } from '../input/viewport';
+import { followNews } from './panels/news';
 import type { AppApi, AudioApi, GameSession, InputApi, RenderApi, ScreenId, UiSound } from '../contracts/app';
 import type { ActionResult, MetaAction } from '../contracts/meta';
 import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
@@ -56,7 +58,7 @@ class UiShell implements Ui {
   constructor(readonly root: HTMLElement, readonly app: AppApi, readonly input: InputApi, readonly render: RenderApi, readonly audio: AudioApi) {
     installEngraving(root); this.desk = new Desk(this, () => { this.guard?.cover(); this.syncInput(); }); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer, h('div.layer.layer-toast', this.toastBox), this.loading.el); app.curtain = this.loading;
     this.system = new SystemLayer(this, () => this.disturbed()); this.system.el.addEventListener('focusin', (e) => { const from = e.relatedTarget; if (from instanceof HTMLElement && !this.system.el.contains(from)) this.below.system = markFocus(root, from); }); root.append(this.system.el); this.system.sync();
-    this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings(); this.lobbySeen = lobbyKey(app.lobby); followRoom(this);
+    this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings(); this.lobbySeen = lobbyKey(app.lobby); followRoom(this); followNews(this);
     const edges = new ScrollEdges(root); for (const l of [this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer]) edges.watch(l);
     // Beim Drehen meldet iOS die Größe in mehreren Schritten, teils zu früh. Maßgeblich ist, was die Oberfläche wirklich einnimmt.
     const sized = () => this.measure(); new ResizeObserver(sized).observe(root); addEventListener('resize', sized); addEventListener('orientationchange', () => setTimeout(sized, 250)); visualViewport?.addEventListener('resize', sized);
@@ -64,6 +66,7 @@ class UiShell implements Ui {
     addEventListener('pageshow', (e) => { if (e.persisted) { this.size = ''; sized(); this.refresh(); } });
     app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if ((this.acting || this.keeping) && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
+    app.on('prologOffer', () => { const at = app.screen; void this.confirm({ title: 'Die alte Straße', text: 'Willst du erleben, wie deine Reise begonnen hat? Es dauert etwa zehn Minuten.', yes: 'Ja, zeig es mir', no: 'Nein, ans Feuer' }).then((ok) => { if (ok) app.prolog?.accept(); else if (app.screen === at) app.prolog?.decline(); /* sonst ging es inzwischen woandershin */ }); });
     app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('paused', () => this.hush()); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged()); app.on('account', () => { this.refresh(); this.desk.sync(); });
     app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking || this.desk.open || !!this.system.window;
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog && !this.desk.open && (app.alone || !this.system.window)) this.open('pause'); });
@@ -216,7 +219,7 @@ class UiShell implements Ui {
   // ---- Größe und Darstellung
   private size = '';
   private measure() {
-    const w = this.root.clientWidth || innerWidth, ht = this.root.clientHeight || innerHeight, size = `${w}x${ht}`, short = Math.min(w, ht), phone = short < 500, portrait = ht > w, was = `${this.phone}${this.portrait}`;
+    const w = this.root.clientWidth || innerWidth, ht = this.root.clientHeight || viewH(), size = `${w}x${ht}`, short = Math.min(w, ht), phone = short < 500, portrait = ht > w, was = `${this.phone}${this.portrait}`;
     if (size !== this.size) { this.size = size; hideTip(); if (scrollX || scrollY) scrollTo(0, 0); } // Kurzinfos hingen an der alten Stelle; nach dem Drehen lässt iOS die Seite mitunter verschoben stehen
     const base = phone ? Math.max(13.5, Math.min(16, short / 27.5)) : Math.max(13.5, Math.min(20, Math.min(w / (portrait ? 52 : 85), ht / (portrait ? 70 : 48))));
     this.phone = phone; this.portrait = portrait; document.documentElement.style.fontSize = `${Math.max(MIN_REM, base * (this.app.settings.uiScale ?? 1)).toFixed(2)}px`;

@@ -7,7 +7,8 @@ Technik in `docs/ARCHITECTURE.md`, Abschnitt Audio. Hier: Herkunft, Besetzung, N
 |---|---|---|---|
 | `sfx/<name>_<n>.mp3` | Einzelklänge und kurze Schleifen | meist mono, 72–96 kbit/s | ElevenLabs, Soundeffekte, teils geschichtet |
 | `ambience/bed_<gebiet>.mp3` | 6 Schleifen zu 64 s | stereo, 96 kbit/s | ebenso |
-| `voice/<Schlüssel>.mp3` | 528 Zeilen, rund 69 Minuten | mono, trocken, 44,1 kHz, 56 kbit/s, −18,5 LUFS | ElevenLabs, Sprache |
+| `voice/<person>/<stimmung>_<n>.mp3` | 346 wortlose Laute, 17 Personen und Bosse, zusammen 2,2 MB | mono, trocken, 44,1 kHz, 64 kbit/s, −18 LUFS | ElevenLabs, Sprachmodell mit Regie |
+| `film/*.mp3` | 12 Zeilen von Reesa für die Filme „Die Kette“ und „Die Laterne“ | mono, trocken, 44,1 kHz, 56 kbit/s, −18,5 LUFS | ElevenLabs, Sprache |
 | `music/*.mp3` | Stücke, Kampfschichten, Akzente `ak_*` | stereo, siehe `docs/MUSIK.md` | Suno |
 
 **Vom Klang zum Spiel**
@@ -21,64 +22,67 @@ Technik in `docs/ARCHITECTURE.md`, Abschnitt Audio. Hier: Herkunft, Besetzung, N
 ## Rechte
 Alle Effekte, Umgebungen und Stimmen wurden im Dezember 2026 mit dem ElevenLabs-Konto des Auftraggebers erzeugt. Nutzungsrechte richten sich nach dem Tarif dieses Kontos und den dort gültigen Bedingungen. Vor einer kommerziellen Veröffentlichung sind Tarif, Nennungspflicht und die Bedingungen der verwendeten Bibliotheksstimmen zu prüfen; hier ist das nicht geschehen.
 
-## Besetzung
-Stimmen-IDs, Klangfilter (`fx`) und der gesprochene Wortlaut mit Regieanweisungen stehen in `tools/audio/voices.json`: `takes` ist die Herkunft jeder vorhandenen Datei, `joined` nennt Zeilen aus Teilen anderer Zeilen, `open` enthält die fertig vorbereiteten, noch nicht aufgenommenen Texte. Kennungen auf `_vNN` und `_wNN` sind die Neuaufnahmen vom 22.12.2026, `_xNN` die Nachbesserungen und Neuaufnahmen vom 23.12.2026, `_yNN` die zweite Runde desselben Tages mit gegensätzlicher Regie je Satz. Steht ein Zeilenschlüssel mit derselben Teilnummer in zwei Aufnahmen (`f52gd2`, `8zjjx4`, `qo8emi`), ist die Zeile an einer Satzpause aus beiden verbunden. Die `fx`-Ketten beschreiben die Verfremdung ohne Raumhall; gerechnet wurde sie mit einem Python-Skript außerhalb des Projekts, die Ketten selbst sind nicht gegengehört.
+## Laute statt Sprache
+Im Spiel spricht niemand; nur die beiden Filme erzählt Reesa mit gesprochenen Sätzen (`film/*`, Stimme Kassandra Weiss). Zu jeder Zeile macht die Person genau einen kurzen Laut ohne Worte (0,3–1,2 s, Bosse bis 1,6 s), der zur Stimmung der Zeile passt; der Text bleibt zu lesen. Erzähler, Bücher und Obelisk haben keinen Laut.
 
-**Alle Zeilen haben eine Stimme** (Stand 23.12.2026, `tools/voicelines.ts --offen` meldet 0 offen, 0 verwaist). Zuletzt neu: Ysolde (alle 39 Zeilen, andere Sprecherin), 28 Zeilen Brannoc, dazu die Sätze mit „Brannoc“ bei Veyra und `qo8emi`. Ysolde kostet mit der neuen Stimme 0,5, Brannoc und Veyra kosten 1,1875 Guthaben je Zeichen.
+**Aussprache:** „Reesa“ klingt wie das Ende des englischen „Theresa“, also „Riesa“ mit langem i und weichem s. Bisher spricht keine Aufnahme den Namen aus; für neue Zeilen steht im Sprechtext „Riesa“, im Untertitel „Reesa“. Die Kennung `veyra` (Dateien, Ordner, Spielstände) ist ihr früherer Name und bleibt.
 
-| Figur | Stimme | verfremdet |
-|---|---|---|
-| Erzählstimme (Visionen, Lore, Briefe, Schilder) | Joerg – Expressive German Narrator | nein |
-| Veyra | Kassandra Weiss | nein |
-| Brannoc | Marek | nein |
-| Ysolde | Dr Anna Mia | nein |
-| Maera | Anne May | nein |
-| Corvin | Vincent Berg | nein |
-| Talla | Fiona | nein |
-| Händler ohne Gesicht | Christoph – kalte deutsche Präzision | kurze Verdopplung, ohne Raum |
-| Verlorene Seele | Svenja | heller, leicht verdoppelt |
-| Obelisk | Fritz | tiefe Zweitstimme |
-| Gefangener Bote | Philipp | nein |
-| Die Zwei / Herz der Eclipse / Spiegelschatten | Corinna Core und Chris – Warm and Gentle | je Rolle: müde, verwachsen, geflüstert |
-| Der Hohle Hirsch | Elderbark | tiefe Zweitstimme |
-| Der Gefallene Wächter | Wanderergeist | Helm und Rüstung |
-| Das Ertrunkene Orakel | Altáriel | Wasser |
-| Karhaz, der Aschefürst | Roderich – Crude & Ruthless | tiefe, angeraute Zweitstimme |
+**Wer und wie:** `DialogSpec.who` und `tone`, beim Zuruf `bark.voice` oder der Handelnde und `bark.tone`; beim Öffnen eines Gebäudes begrüßt der Hüter (`welcome` in `keepers.ts`, `AudioApi.greet`). Spielfiguren haben keine Laute. Fehlt `who`, gilt der Sprechername (`NAMES` in `src/audio/utter.ts`), fehlt `tone`, gilt `neutral`. Gibt es eine Stimmung nicht, kommt die nächstliegende (`NEAREST`), nie Stille.
 
-Reden spricht die Figur, Beschreibendes die Erzählstimme; gemischte Texte sind aus Teilen zusammengesetzt (180 ms Pause). Kurze Einschübe wie „sagt sie“ entfallen in der Aufnahme.
-**Nicht vertont:** „Halte durch. Ich bin bei dir!“ (vier Begleiter teilen sich den Satz, der Schlüssel kennt nur den Text), der Würfeltisch (wechselnde Zahl im Text), Kurzmeldungen und die Aufforderung der Segenswahl. Die Liste mit Begründung ist `UNVOICED` in `tools/voicelines.ts`.
+**Fassungen:** Personen und Begleiter haben alle zehn Stimmungen, `neutral`, `think`, `happy` dreifach, die übrigen zweifach (23 Laute). Bosse haben `neutral`, `threat`, `angry`, `hurt`, `triumph`, `laugh`, `sad` je zweifach (14 Laute).
+
+| Person | Kennung | Stimme | Art |
+|---|---|---|---|
+| Reesa | `veyra` | Oma Elisabeth | alte Frau, warm und brüchig |
+| Brannoc | `brannoc` | Fjalar Gruff Dwarf | Schmied, tief und rau, breite Brust |
+| Talla | `talla` | Fiona | junge Frau, kratzig und frech |
+| Maera | `maera` | Anne May | Heilerin in mittleren Jahren, weich, dunkel, müde |
+| Corvin | `corvin` | Jordi Türmer | Händler, gewitzt, nasal, springt in der Lage |
+| Ysolde | `ysolde` | Molly Cool | junge Gelehrte, hell und flink |
+| Wanderhändler | `merchant` | Grizzy | gesichtslos, heiser, mehr Atem als Ton |
+| Verlorene Seele | `lost_soul` | Laura Kinderstimme | Kind, dünn und verloren |
+| Aldric | `c_guardian` | Opa Johann | alter Wächter, tiefer Bass, ruhig |
+| Ilvara | `c_arcanist` | Selena | Magierin, kühl, beherrscht, dunkle Mitte |
+| Renn | `c_hunter` | Andy | junger Jäger, trocken und knapp |
+| Seraphe | `c_healer` | Sandra | Heilerin, hauchig, hell und sanft |
+| Der Hohle Hirsch | `hollow_stag` | Ancient Beast | Tier, hohler Brustkorb, Holz und Atem |
+| Der Gefallene Wächter | `fallen_guardian` | Wanderergeist | Mann im Helm, müde und schwer |
+| Das Ertrunkene Orakel | `drowned_oracle` | Altáriel | Frau unter Wasser, weit und klagend |
+| Karhaz, der Aschefürst | `ash_tyrant` | Roderich | Fürst, tief, rau, glühend |
+| Das Herz der Eclipse | `eclipse_heart` | Corinna Core und Chris | Schwester und Bruder, zwei verwachsene Stimmen |
+
+Bosse sind verfremdet (`fx` in `tools/audio/laute.json`): tiefe Zweitlage, dazu Hirsch hohl und holzig, Wächter im Helm, Orakel schwankend unter Wasser, Tyrann angeraut. Beim Herzen setzen zwei Stimmen zugleich ein und klingen gemeinsam. Neun Personen sind samt Körperklang um bis zu vier Halbtöne verschoben (`pitch`), damit sich ähnliche Stimmen trennen: Brannoc und der Händler tiefer, Aldric, Talla und Seraphe höher.
+
+**Wiedergabe** (`src/audio/utter.ts`)
+- Eine Stimme zugleich, ein Laut je Zeile, nie dieselbe Fassung zweimal nacheinander, Tonhöhe ±3,5 %. Der neue Laut blendet den alten in rund 0,1 s aus.
+- Zwischen zwei Lauten liegen mindestens 0,35 s: Wer schnell weiterklickt, hört nur den letzten. Dieselbe Zeile macht innerhalb von 12 s keinen zweiten Laut.
+- Ist ein Gespräch offen, schweigen Zurufe. Ein Boss verdrängt Begleiter und wartet selbst höchstens 2 s auf das Ende seines vorigen Lauts; „JETZT!“ wartet nicht. Fällt der Boss, verstummt er.
+- Im Gespräch in der Mitte und nah, im Feld an der Figur: Seite, Entfernung, Luft und Hall des Gebiets. Begleiter bis 40 m, Bosse immer hörbar.
+- Solange ein Boss seinen Laut macht, schweigen Atem, Regung und Schmerz seines Körpers (`BossBody.speak`): Er hat nur eine Kehle.
+- Laden: In der Basis zuerst ihre Bewohner, dann Begleiter, dann alle anderen; draußen Begleiter, Boss, Händler und Seele, nach dem Bedarf des ersten Kampfs und nie mitten in einem. Die Dateien bleiben klein im Vorrat, dekodiert liegen höchstens 1 MiB.
+
+**Pegel:** Alle Dateien liegen auf −18 LUFS, gemessen in den lautesten 250 ms (so lange sammelt das Ohr, darum klingen kurze und lange gleich laut), Spitze unter −1,5 dBTP. Im Spiel −19 LUFS wie zuvor die Sprache; dazu die Stimmung (`WEIGHT`: Trauer −2 dB bis Zorn und Triumph +1 dB), Bosse +2,5 dB, im Kampf alle +2,5 dB. Währenddessen sinken Welt um 4, Musik um 2 dB (`utter` in `ducking.ts`). Der Regler „Stimmen“ gilt für alle Laute.
 
 ## Neu erzeugen
-**Wird ein Sprechtext geändert, passt die Aufnahme nicht mehr**: Der Dateiname ist der Hash des Textes (`voiceKey`). `npm test` meldet die Zeile dann als fehlend und die alte Datei als verwaist.
-1. `npx tsx tools/voicelines.ts --offen` zeigt fehlende und verwaiste Zeilen mit Schlüssel und Sprecher.
-2. Bei ElevenLabs mit der Stimme aus `tools/audio/voices.json` sprechen lassen, ein ausdrucksfähiges Sprachmodell mit Regieanweisungen in eckigen Klammern (`[menacing]`). Mehrere Zeilen derselben Figur in eine Aufnahme legen, getrennt durch `[pause]`: Das spart Aufrufe und hält den Ton gleich. Text in runden Klammern wird nicht gesprochen: Soll er zu hören sein, steht er in der Vorlage ohne Klammern (`1vj57hm`).
-3. Nach den Wortzeiten der Aufnahme in der Stille dazwischen schneiden, Ränder auf 40 ms kürzen, Regieanweisungen, die als Wort mitgesprochen wurden, herausschneiden (so geschehen in `1as3z5v`), gegebenenfalls `fx` anwenden (davor 1 s Stille anhängen; `chorus`/`vibrato` brauchen in manchen ffmpeg-Fassungen zusätzlich einen stillen Vorlauf), leise Sätze anheben, bis zum lautesten derselben Zeile höchstens 7 dB fehlen, wenn es mehr als 10 sind, dann auf −18,5 LUFS angleichen, Spitzen unter −1,5 dB, mono, 56 kbit/s. **Ohne Hall und Echo:** Der Raum kommt aus dem Spiel.
-4. Als `public/audio/voice/<Schlüssel>.mp3` ablegen, verwaiste Datei löschen, `node tools/audiomanifest.mjs`, `npm test`. Die neue Zeile in `tools/audio/voices.json` nachtragen.
+**Laute:** `tools/audio/laute.json` nennt je Person Stimme mit ID, Regietext (`script`), Verfremdung und Schnittmarken.
+1. Den ganzen Regietext in **einem** Auftrag sprechen lassen (`eleven_v4`, Vorgabewerte): `[Regie] Laut. [pause] …`. Das kostet je Person 210 bis 740 Guthaben und hält den Ton gleich. Aus der Regie und aus dem Laut entsteht oft je ein eigener Laut, das sind geschenkte Fassungen. Nur lautmalen, nie Wörter; „Yeah“ und „Yay“ meiden.
+2. Als `<raw>.mp3` in einen Ordner legen, Schnittmarken (Anfang in Sekunden, wahlweise `[Anfang, Ende]`) eintragen. Ohne Ende schneidet das Werkzeug an der nächsten Lücke von 0,13 s.
+3. `python3 tools/audio/laute.py --roh <ordner> --nur <person>` schneidet, verfremdet, gleicht an, misst (`laute.messwerte.json`).
+4. `node tools/audiomanifest.mjs`, `npm test`. Der Test verlangt jede Stimmung jeder Person, keine fremde Datei, Länge, Lautheit, Spitze und sofortigen Einsatz.
 
-**Regie, damit es nicht eintönig wird:** Alle Aufnahmen stammen von `eleven_v4` mit den Vorgabewerten (Stabilität 0,5). Dieses Modell kennt nur Stabilität und Ähnlichkeit, weder Stil noch Tempo. Stabilität 0,25 brachte in je einer Probe nichts (Erzählstimme: Tonumfang 7,7 → 7,3 Halbtöne, Ysolde 11,5 → 10,1). Der Hebel ist die Regieanweisung: Stellen der Erzählstimme mit gedämpfter Regie (`quiet`, `hushed`, `soft`, `slow`; 42 % aller Stellen) haben im Median 7,8 Halbtöne Umfang, mit wacher (`startled`, `amused`, `urgent`) 13,8. Dieselbe Zeile `1yinv50` stieg mit gegensätzlicher Regie von 7,7 auf 14,4. Darum:
-- Je Satz oder Halbsatz eine eigene Anweisung, benachbarte Anweisungen gegensätzlich (`[outraged] … [deadpan] …`).
-- Gedämpfte Anweisungen nur für einzelne Sätze, nie für eine ganze Zeile.
-- Ein bis zwei sinntragende Wörter je Zeile in GROSSBUCHSTABEN, nur im Aufruf, nicht im Spieltext.
-- Danach messen. Neun Zeilen von Ysolde waren mit `[ashamed]`, `[softly]`, `[hushed]` flach und wurden mit wacher Regie neu gesprochen: Streuung im Mittel 3,2 → 4,7 Halbtöne, bei allen neun größer.
-- So gesprochen sind seit dem 23.12.2026 auch die flachsten Zeilen von Erzählstimme, Maera und Talla (`_yNN`, Vorgabewerte; nur `1yinv50` mit Stabilität 0,25). Übernommen wurde nur, was in mindestens zwei von drei Maßen bewegter ist (Streuung, Streuung ohne die äußeren 4 % je Seite, Tonumfang) und wortgetreu erkannt wird.
-- Aufnahmen über etwa 1.000 Zeichen liefert der Dienst ohne Wortzeiten. Kürzer halten, sonst müssen sie aus der Spracherkennung kommen.
+Die Rohaufnahmen vom 23.12.2026 liegen nicht im Repository, nur im ElevenLabs-Verlauf des Auftraggebers. Tabu sind dessen eigene geklonte Stimmen.
 
 **Effekte:** Vorgaben (Prompt, Dauer, Varianten) in `tools/audio/effects.json`. Danach Anfang auf höchstens 5 ms kürzen, Ende ausblenden, Hochpass 30–90 Hz, Spitzen unter −1 dB, mono, 96 kbit/s, lückenlos ab `_1` nummerieren. Ein `ab_<Fähigkeit>_<n>.mp3` wird ohne Codeänderung gefunden, braucht aber einen Eintrag in den Listen. Einschläge klingen getrennt (`KIT_FX` in `kits.ts`), der Klang beim Wirken enthält sie nicht. Steht `layers` dabei, ist die Datei aus mehreren Aufnahmen geschichtet, weil das Modell statt einer Folge nur Einzelschläge lieferte. Die Lautstärke im Spiel steht als `rel_db` in der Liste. Tiefe Klänge brauchen Obertöne, iPhone-Lautsprecher geben unter etwa 200 Hz kaum etwas wieder.
-Jede Erzeugung kostet Guthaben des Kontos. Eine Sprachzeile kostet je nach Stimme 0,5 bis 1,19 Guthaben je Zeichen, ein Effekt rund 1 bis 2 je Sekunde.
+Jede Erzeugung kostet Guthaben des Kontos. Regietext kostet je nach Stimme 0,5 bis 1,2 Guthaben je Zeichen, ein Effekt rund 1 bis 2 je Sekunde.
 
 ## Stand der Prüfung
 Alle Dateien sind gemessen (Pegel, Dauer, Ränder, Format), aber noch von niemandem angehört. Zuerst anhören:
+- Filme (`film/*`): Die Spracherkennung liest beide Aufnahmen wortgetreu, nur in `kette_2a` statt „Karhaz“ „Kachas“; den Namen bitte zuerst anhören. Wortlaut mit Regie und Stimme stehen in `tools/audio/film.json`, Einsatzzeiten, Geräusche und Musik in `src/film/script.ts`, die Mischung in `src/audio/film.ts`.
 - Kampf: die zehn Gefahrenzeichen `dg_*`, eigener Treffer (`tx_*`, `bd_*`, `mt_*`), `pr_hit`/`pr_gold`, `hurt_*`; danach die Klassen (`gu_*`, `sh_*`, `ar_*`, `so_*`), Bosse und Welt.
 - Neue Bossklänge, zuerst die fraglichen: `do_strain_loop_1` (die Klangerkennung hört Hund und Knurren), `do_idle_1`, `hs_strain_loop_1`, `hs_hurt_1/2`, `hs_skid_1`, `seal_appear_1`, `arrow_rain_1`; dann die wichtigsten: `boss_hollow_stag_roar_1`, `at_meteor_fall_1`, `do_wave_loop_1`.
-- Stimmen: Namen (Veyra, Ysolde, Talla, Mirle, Valtheris), besonders „Brannoc“ bei Veyra (`ndifoe`, `bfv03p`, `6qmj31`, `1027lbc`: zwei Erkenner hören jetzt in allen vier „Brannock“ oder „Branok“); „Karhaz“ bei Ysolde (`1pdd852`: klingt nach den Erkennern einsilbig, „Khaas“; eine neue Aufnahme war flacher, Streuung 5,4 → 2,7, und wurde deshalb nicht übernommen); `b5tjzv` („Wenn er scheppert“ versteht der eine Erkenner nicht, der andere richtig); `qo8emi` („feilsche“ wird als „falsche“ gehört; die Neuaufnahme „feil-sche“ versteht einer von zwei Erkennern richtig, sie ist aber flacher und nicht eingebaut); an einer Satzpause aus zwei Aufnahmen verbunden: `f52gd2`, `8zjjx4`; `1it4pef` (Einsatz ohne Vorlauf); `8si20l` („ihr ihre“: im ganzen Satz hören beide Erkenner „sie ihre“, im Ausschnitt richtig); `1mg5c2d` („(Brannoc)“ und „(Maera)“ fehlen); `fknu5m` („Richtet“, zwei Erkenner uneins); das Schlaflied `7zftqh`; `9olmmo` (Einsatz sehr knapp); `10xhdpt`, `15vzp3d`, `mj6iir`, `1fvnh1a`, `18mzj50`, `wa8b5y` (Laut oder Lachen vor oder zwischen den Worten); `ktubar`, `ocml06`, `1m1u928`, `1tl2blk` (ungewollter Laut am Anfang); Verlorene Seele und Die Zwei (messbar flacher als vorher).
-- Eintönigkeit: 41 der flachsten Zeilen sind neu gesprochen, dazu der gemeinsame Satz von `ndifoe` und `bfv03p` (Veyra). Streuung der Tonhöhe und Tonumfang (10. bis 90. Hundertstel) in Halbtönen, Median:
+- Laute: jede Person einmal am Stück. Passt der Laut zur Stimmung, klingt keiner wie ein Wort? Zuerst die Bosse und die einander ähnlichsten: Brannoc/Aldric, Reesa/Ilvara, Händler/Gefallener Wächter.
 
-  | Figur | neu | Streuung dieser Zeilen | Tonumfang dieser Zeilen | Streuung der ganzen Figur |
-  |---|---|---|---|---|
-  | Erzählstimme | 26 von 107 | 4,1 → 5,3 | 7,8 → 12,3 | 5,3 → 5,5 |
-  | Maera | 9 von 36 | 4,6 → 5,3 | 8,2 → 10,7 | 5,5 → 5,7 |
-  | Talla | 6 von 24 | 4,3 → 5,3 | 10,1 → 12,0 | 4,9 → 5,3 |
+**Laute, gemessen:** 346 Dateien, 0,31–1,6 s, −18,6 bis −17,7 LUFS (lauteste 250 ms), Spitze höchstens −2,8 dBTP, Einsatz nach höchstens 4 ms. Eine Spracherkennung hörte vor dem letzten Schnitt fast nur „Ah“, „Hm“, „Ha“; bei Schnauben und Zischen riet sie vereinzelt Wörter („Hass“, „Yes“, „What?“, „Show“). Zwei Rufe („Yay“) sind danach neu geschnitten. `node e2e/audio.laute.mjs` prüft im Browser: Dialog, Zuruf und Bosswort lösen je genau einen Laut aus.
 
-  Damit liegt die Erzählstimme im Median weiter knapp unter der alten, ersetzten Erzählfassung (5,8). Bei `7zftqh`, `esa8mb`, `xxdl6m` und `ndifoe` ist die einfache Streuung gesunken (Messausreißer der alten Dateien), ohne Ausreißer und im Tonumfang sind sie bewegter. Nur wenig bewegter: `xxdl6m`, `bnvqr1`, `8o7zj`, `f52gd2`, `ndifoe`. Ob die Erzählstimme würdevoll bleibt, muss jemand hören: Die neuen Zeilen liegen im Mittel höher als ihre alten Fassungen, höchste Töne aber nicht über denen ihrer übrigen Zeilen (95. Hundertstel höchstens 262 Hz). Zuerst anhören: `16s3ps0`, `1it4pef`, `1gqf8xg`, `36tdqr`, `jukdrr`. Brannocs Zeilen vom 23.12.2026 sind bewegter als seine alten (Median 5,0 → 5,9). Ysolde ist jetzt die flachste Hauptfigur (4,9; alte Stimme 5,3), das Ziel von 6 ist nicht erreicht. **Noch nicht neu gesprochen** (Kosten geschätzt, zusammen rund 3.000): Veyra 8 Zeilen, 2.370 (`9j8ln8`, `lhwoa4`, `1vonewj`, `1a274my`, `1at4kdl`, `uc2xbo`, `1kwu0vj`, `zi1364`); Corvin 6, 630 (`1o58rey`, `leiw2n`, `mf45fo`, `6nr498`, `uszhpk`, `gbr2wi`).
-- Ähnlichkeit: Die neue Ysolde ist von allen Figuren klar getrennt. Im ersten Messmodell höchstens 0,34 (zu Talla), zu Maera 0,19 (alte Ysolde 0,86); das zweite Modell liegt allgemein höher und ergibt 0,53 zum Orakel, 0,52 zu Talla und 0,37 zu Maera (alte Ysolde 0,89). Knapp nah bleiben Talla und Herz (erste Stimme) sowie Maera und Orakel (je 0,46).
+Außerdem:
 - Auf einem echten iPhone: Schleifennaht und Lautstärke der Umgebung, Verzögerung der ersten Treffer, Balance von Stimmen, Musik und Kampf.

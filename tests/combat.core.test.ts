@@ -908,7 +908,7 @@ describe('Zonen, Besitzer und Verbindungsabbruch', () => {
     expect(has(p, 'invisible')).toBe(true);
     w.clearStatus(p, 'invisible');
     p.energy = 0;
-    p.stats.energyRegen = p.stats.hpRegen = 0;
+    p.stats.energyRegen = p.stats.hpRegen = p.stats.lifesteal = 0;
     field(w, e, { look: 't', element: 'fire', x: p.x, z: p.z, r: 9, life: 4, every: 0.1, spec: { amount: 0.1, element: 'fire' } });
     run(w, 0.2);
     const h = p.hp;

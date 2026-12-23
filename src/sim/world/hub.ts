@@ -1,29 +1,45 @@
 /** Laufzeit der Heimatbasis: Trainingspuppen und Neuigkeiten der Bewohner. */
+import { EXPEDITION_REGIONS } from '../../contracts/ids';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { angleTo, clamp } from '../../core/math';
-import { hasNews } from './talk';
+import { Regions } from '../registry';
+import { REGION_FROM } from '../../data/pace';
+import { waitFlag } from '../../data/story/types';
+import { storyOf } from './api';
+import { hasNews, openTalk } from './talk';
 
 /** Plätze der Puppen, Versatz zur Mitte des Sandplatzes; mit höherem Ausbau kommen weitere hinzu. */
 const DUMMY_SPOTS = [[0, 4.2], [-4, 3.2], [4, 3.2], [-6.4, 0.6], [6.4, 0.6]] as const;
 const NEWS_EVERY = 0.5;
-interface HubMem { t: number; /** Akteur-IDs, Index = Platz */ dummies: number[] }
+/** s nach der Ankunft, bis Reesa nach der ersten Mission das Wort nimmt */ const WAKE = 1.8;
+interface HubMem { t: number; wake?: number; /** Akteur-IDs, Index = Platz */ dummies: number[] }
 
 export function initHub(w: World) {
-  const run = w.state.run, gate = w.state.interactables.find((i) => i.kind === 'building' && i.data.building === 'portal');
-  run.objective = 'Tretet durch das Portal, wenn ihr bereit seid'; run.goal = gate ? { x: gate.x, z: gate.z } : null;
-  run.discovered = w.map.rooms.map((r) => r.id); // die eigene Heimat ist bekannt
-  w.mem.hub = { t: 0, dummies: [] } satisfies HubMem;
+  w.state.run.discovered = w.map.rooms.map((r) => r.id); // die eigene Heimat ist bekannt
+  w.mem.hub = { t: 0, dummies: [] } satisfies HubMem; pointTheWay(w);
+}
+/** Die ersten Wege nach dem Aufwachen: Jeder zeigt nebenbei, wofür der Ort da ist. */
+const FIRST = [['talla', 'Geht zu Talla, ihr seid stärker geworden'], ['brannoc', 'Bringt eure Funde zu Brannoc in die Schmiede']] as const;
+/** Erst zu Reesa, solange sie etwas Neues zu sagen hat; danach durch das Portal ins nächste Gebiet. */
+function pointTheWay(w: World) {
+  const run = w.state.run, ask = w.players.some((p) => hasNews(w, p.id, 'veyra')), fresh = w.players.every((p) => storyOf(w, p.id).has('prolog_done') && !storyOf(w, p.id).has('boss_hollow_stag')), next1 = !ask && fresh ? FIRST.find(([id]) => w.players.some((p) => hasNews(w, p.id, id))) : undefined, who = ask ? 'veyra' : next1?.[0];
+  const to = w.state.interactables.find((i) => (who ? i.kind === 'npc' && i.data.npc === who : i.kind === 'building' && i.data.building === 'portal'));
+  const next = EXPEDITION_REGIONS.map((id) => Regions.get(id)).find((r) => w.players.some((p) => !storyOf(w, p.id).has(`boss_${r.boss}`)));
+  const early = next && w.players.some((p) => storyOf(w, p.id).has(waitFlag(next.id)));
+  run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${next.name.replace(/^D/, 'd')}` : next ? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : 'Geht durch das Portal und besiegt die Bosse noch einmal';
+  if (!to) run.goal = null; else if (run.goal?.x !== to.x || run.goal.z !== to.z) run.goal = { x: to.x, z: to.z };
 }
 
 export function updateHub(w: World, dt: number) {
   const m = w.mem.hub as HubMem;
-  tendDummies(w, m, dt);
+  tendDummies(w, m, dt); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
   if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY;
   for (const i of w.state.interactables) {
     const topic = i.kind === 'npc' ? (i.data.npc as string) : i.kind === 'campfire' ? 'fire' : null; if (!topic) continue;
-    const news = w.players.some((p) => hasNews(w, p.id, topic)); if (!!i.data.news !== news || i.data.news === undefined) i.data.news = news;
+    const news = w.players.filter((p) => hasNews(w, p.id, topic)).map((p) => p.id), old = i.data.news as number[] | undefined; if (!old || old.join() !== news.join()) i.data.news = news; // Kennungen derer, für die es etwas Neues gibt
   }
+  pointTheWay(w);
 }
 
 /** Puppen stehen immer: Sie flicken sich selbst, kehren an ihren Platz zurück und werden notfalls ersetzt. */

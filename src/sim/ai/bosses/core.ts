@@ -3,8 +3,10 @@
  * Angriffe sind AbilityDefs (data/bosses), Mechaniken laufen in `tick`. Zustand liegt JSON-fähig in `actor.mem`.
  */
 import type { BossId } from '../../../contracts/ids';
-import type { Actor } from '../../../contracts/sim';
+import type { Actor, Tone } from '../../../contracts/sim';
 import type { World } from '../../World';
+import { BOSS_LINES } from '../../../data/story/bossLines';
+import type { BossMoment } from '../../../data/story/regions';
 import { Abilities, Brains, Enemies } from '../../registry';
 import { angleDiff, angleTo, clamp01, dist } from '../../../core/math';
 import { canCast, setAction } from '../../combat/actions';
@@ -26,7 +28,7 @@ export interface BossMove {
   /** Folgeangriffe, die sofort anschließen (je Phase oder immer) */ then?: string[] | ((b: Boss) => string[]);
 }
 export interface BossSpec {
-  id: BossId; intro: string; /** Zeilen bei Beginn von Phase 2, 3 … */ lines: string[]; death: string;
+  id: BossId; 
   /** Wunschabstand im Kampf */ keep: number;
   /** Atempause nach Angriffen je Phase [min, max] */ rest: [number, number][];
   /** Tempo je Phase */ speed: number[];
@@ -52,8 +54,8 @@ export function arenaPoint(b: Pick<Boss, 'w' | 'arena'>, angle: number, d: numbe
   const n = navOf(b.w); for (let k = d; k > 0; k -= 0.6) { const x = b.arena.x + Math.sin(angle) * k, z = b.arena.z + Math.cos(angle) * k; if (n.fits(x, z, radius)) return { x, z }; } return b.w.freeSpot(b.arena.x, b.arena.z, radius);
 }
 /** Unterbricht den Boss und öffnet ein Zeitfenster mit erhöhtem Schaden. */
-export function expose(w: World, a: Actor, dur: number, line?: string) {
-  w.clearStatus(a, 'invulnerable'); setAction(a, 'stagger', 0, 0, dur, 'stagger'); a.mem.exposed = w.state.time + dur; a.mem.queue = []; w.emit({ type: 'stagger', actorId: a.id }); if (line) bark(w, a, line);
+export function expose(w: World, a: Actor, dur: number, line?: string, tone: Tone = 'hurt') {
+  w.clearStatus(a, 'invulnerable'); setAction(a, 'stagger', 0, 0, dur, 'stagger'); a.mem.exposed = w.state.time + dur; a.mem.queue = []; w.emit({ type: 'stagger', actorId: a.id }); if (line) bark(w, a, line, 0, a.boss?.id, tone);
 }
 /** Entfernt Zonen und Geschosse des Bosses; `keep` behält Zonen mit diesem Schlagwort. */
 export function sweep(w: World, a: Actor, keep?: string) {
@@ -83,13 +85,13 @@ function think(s: BossSpec, w: World, a: Actor, dt: number) {
     if (party.bossHp !== 1 && a.hp >= a.stats.maxHp * 0.98) { a.stats.maxHp = Math.round(a.stats.maxHp * party.bossHp); a.hp = a.stats.maxHp; m.partyHp = party.foeHp * party.bossHp; }
     if (w.heroes.length < 2 && a.hp >= a.stats.maxHp * 0.98) { a.stats.maxHp = Math.round(a.stats.maxHp * ALONE.hp); a.hp = a.stats.maxHp; a.stats.power *= ALONE.power; } m.mood0 = { ...w.state.mood }; m.alert = m.alarmed = true; m.queue = []; m.next = now + 3; w.emit({ type: 'bossIntro', actorId: a.id, bossId: s.id }); setAction(a, 'intro', 0, 0, 2.6, 'roar'); w.status(a, 'invulnerable', 2.6); mood(w, s, 1); return;
   }
-  if (!m.introLine && now - m.introAt > 0.7) { m.introLine = true; speak(w, a, s.id, s.intro); }
+  if (!m.introLine && now - m.introAt > 0.7) { m.introLine = true; speak(w, a, s.id, 'intro'); }
   // ---- Phasenwechsel
   const threshold = def.boss!.phases[boss.phase - 1];
   if (!m.transEnd && threshold !== undefined && a.hp < a.stats.maxHp * threshold) {
     boss.phase++; m.transEnd = now + TRANSITION; a.hp = Math.max(a.hp, a.stats.maxHp * (threshold - 0.02)); sweep(w, a); clearOrder(w); m.queue = []; m.exposed = 0; for (const st of [...a.statuses]) w.clearStatus(a, st.id);
     setAction(a, 'phase', 0, 0, TRANSITION, 'roar'); w.status(a, 'invulnerable', TRANSITION); a.poise = a.maxPoise; w.emit({ type: 'bossPhase', actorId: a.id, bossId: s.id, phase: boss.phase }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 1 });
-    const line = s.lines[boss.phase - 2]; if (line) speak(w, a, s.id, line); mood(w, s, boss.phase); s.onPhase?.(frame(w, a, a, dt, now, arena));
+    speak(w, a, s.id, boss.phase === 2 ? 'phase2' : 'phase3'); mood(w, s, boss.phase); s.onPhase?.(frame(w, a, a, dt, now, arena));
   }
   if (m.transEnd) { boss.transition = clamp01(1 - (m.transEnd - now) / TRANSITION); if (now < m.transEnd) return; m.transEnd = 0; boss.transition = 0; m.next = now + 0.4; s.onSettle?.(frame(w, a, a, dt, now, arena)); }
   if (now - m.introAt < 2.6) return;
@@ -115,7 +117,7 @@ function turnTarget(w: World, a: Actor): Actor | null {
   const t = inTurn(a, 'target', l, 1)[0]!; m.turnOf = m.target = t.id; m.turnAt = m.lastAt; m.turnUntil = w.state.time + PATIENCE; return t;
 }
 /** Auftritt, Phasen und Ende erzählt die Geschichte (data/story), sobald die Regie den Kampf führt; eigene Zeilen gelten nur ohne sie. */
-function speak(w: World, a: Actor, id: BossId, text: string) { if (w.state.run.bossId !== a.id) bark(w, a, text, 0, id); }
+function speak(w: World, a: Actor, id: BossId, when: BossMoment) { const l = w.state.run.bossId !== a.id ? BOSS_LINES[id].first[when][0] : undefined; if (l) bark(w, a, l.text, 0, id, l.tone); }
 function setRest(b: Boss, s: BossSpec, len: number) { const r = s.rest[b.phase - 1] ?? [1, 1.5], late = b.now - b.m.introAt > 360 ? 0.5 : 1; b.m.next = b.now + len + b.w.rng.range(r[0], r[1]) * late * partyOf(b.w).bossRest; }
 const aim = (b: Boss, id: string) => order(b, id, b.t);
 const frame = (w: World, a: Actor, t: Actor, dt: number, now: number, arena: Boss['arena']): Boss => ({ w, a, t, dt, now, arena, phase: a.boss!.phase, m: a.mem, gap: t === a ? 99 : Math.max(0, dist(a.x, a.z, t.x, t.z) - a.radius - t.radius), dir: t === a ? a.facing : angleTo(a.x, a.z, t.x, t.z) });
@@ -130,6 +132,6 @@ export function stalk(b: Boss, keep: number, speed: number) {
 }
 /** Vom Akteurslauf nach dem Tod eines Bosses aufgerufen. */
 export function endBoss(w: World, a: Actor) {
-  const s = specs.get(a.defId); if (!s) return; sweep(w, a); clearOrder(w); speak(w, a, s.id, s.death); s.onEnd?.(w, a);
+  const s = specs.get(a.defId); if (!s) return; sweep(w, a); clearOrder(w); speak(w, a, s.id, 'death'); s.onEnd?.(w, a);
   const m0 = a.mem.mood0; if (m0) { w.state.mood.arena = m0.arena; w.state.mood.eclipse = m0.eclipse; }
 }

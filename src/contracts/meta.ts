@@ -69,13 +69,13 @@ export interface SettingsSave {
   targetMode: TargetMode; autoAim: boolean;
   shake: number; damageNumbers: boolean; cameraZoom: number; cameraYaw: number;
   touch: { scale: number; opacity: number; mirrored: boolean; floatingStick: boolean; /** Halten der Angriffstaste: schwerer Angriff oder Dauerangriff */ attackHold?: 'heavy' | 'repeat'; /** Verschiebung der Tastengruppe vom Rand in px */ offsetX?: number; offsetY?: number };
-  reducedMotion: boolean;
+  reducedMotion: boolean; /** Untertitel in Filmszenen; fehlt = an */ subtitles?: boolean;
   companion: CompanionId;
   /** @deprecated entfällt mit dem Spielserver; bleibt in alten Ständen erhalten */ signalingUrl: string;
   /** Wo der Ton herauskommt; ohne Angabe nach Gerät: Touch = Lautsprecher */ audioOutput?: AudioOutput; /** Dichte der Klänge im Getümmel; Eigenes und Gefahr klingen immer */ soundDensity?: 'full' | 'calm';
   /** Größe der Oberfläche, 1 = normal */ uiScale?: number; highContrast?: boolean;
   /** Umschalten statt Halten */ toggleGuard?: boolean; toggleSprint?: boolean;
-  /** Einführungshinweise anzeigen; bereits gesehene Hinweise */ hints?: boolean; seenHints?: string[];
+  /** Einführungshinweise anzeigen; bereits gesehene Hinweise */ hints?: boolean; seenHints?: string[]; /** Nummer der neuesten gelesenen Patchnotes; fehlt = Stand von davor */ notesSeen?: number;
 }
 
 /**

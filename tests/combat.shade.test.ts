@@ -655,7 +655,7 @@ describe('Schattenläufer: Gift', () => {
   it('Zehrendes Gift: heilt um 6 % des Schadens an Vergifteten', () => {
     const { w, p } = calm(fx('s_g_leech')),
       e = foe(w, p, 2);
-    p.stats.hpRegen = 0;
+    p.stats.hpRegen = p.stats.lifesteal = 0;
     p.hp = 50;
     w.damage(p, e, { amount: 5, element: 'physical' });
     expect(p.hp).toBe(50);

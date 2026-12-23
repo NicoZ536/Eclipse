@@ -41,7 +41,7 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 - UI im selben Geist: gestochene Rahmen, Strichicons, alte Landkarte.
 
 ## Effekte und Bossbewegung
-Reagieren nur auf `SimEvent` und Zustand. Geführt wird immer von der Simulation: Bewegungen laufen über `u` (0–1 Ausholen, 1–2 Schlag, 2–3 Erholung), die Berührung liegt bei `CONTACT` in `figures/figure.ts`.
+Reagieren nur auf `SimEvent` und Zustand. Geführt wird immer von der Simulation: Bewegungen laufen über `u` (0–1 Ausholen, 1–2 Schlag, 2–3 Erholung), die Berührung liegt bei `CONTACT` in `figures/anim/timing.ts`.
 
 | Ort in `src/render` | Aufgabe |
 |---|---|
@@ -70,7 +70,7 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 | `sources.ts`, `hub.ts` | Dauerquellen aus der Karte: gebündelte Requisiten, Ufer, Gebäude je Ausbaustufe |
 | `scatter.ts` | Zufallsklänge nah/mittel/fern, Wetter, Raumzeichen, Bossnähe, Finsternis |
 | `steps.ts`, `finds.ts` | Schritte aus drei Schichten; Beute und Truhen |
-| `score.ts` (+ `music`), `speech.ts` | Musikzustand als reiner Automat, Stücke; Stimmen |
+| `score.ts` (+ `music`), `utter.ts` | Musikzustand als reiner Automat, Stücke; Laute der Personen |
 | `Audio.ts` | Kontext, Freischaltung, Rückkehr nach Anruf und Hintergrund, Reihenfolge je Bild |
 | `mixer.ts`, `ducking.ts` | Busse, Verdichter, Begrenzer, Kappung; Absenktabelle |
 | `player.ts`, `voices.ts`, `mix.ts`, `space.ts`, `tuning.ts` | Einzelklänge: Plätze je Gruppe, Bündelung, Pegel, Entfernung; Töne auf die Tonart der Musik gestimmt |
@@ -83,7 +83,7 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 **Weiterbauen.** Jeder Block bleibt in seinen Dateien; ein weiterer Teil ist eine Klasse mit `Part` in der Liste `parts` in `Audio.ts`.
 - **Kampf (Block B), `combat.ts`:** `handle(e, g, desk)` je Ereignis, `update(scene, desk)` je Bild. `desk.play({ name, bus, prio, at?, when? })` plant auf der Uhr des Kontexts, `desk.loop(id, …)` hält Zonen und Geschosse (in jedem Bild wünschen, sonst blenden sie aus), `desk.duck.trigger('danger')` und `release` senken ab. Warnungen gehören auf den Bus `danger`: eigene Plätze, nie Hall.
 - **Welt (Block C), `world.ts`:** dieselben Wege mit Bus `world` (Schritte, Beute, Tore) oder `air` (Betten, Zufall, Dauerquellen; Regler „Umgebung“). `scene.mood.level` (nah, mittel, fern, Grund, Quelle, je 0..1) gibt die Lautstärke der Lage, `scene.room` die Raumklasse. Neue Requisite mit Klang: `PROP_SOUND` in `sources.ts`; neues `fx`: `WORLD_FX`; neuer Name der Oberfläche: `AudioApi.ui` und `UI_SOUND`, was danach folgt, in `UI_NEXT`. Was im Kampf erklingen kann, muss in `wants` stehen (der Test „liegt schon bereit“ läuft jede Karte ab). Seltenes meldet sich mit `desk.ready(name)` an und spielt erst, wenn es da ist. Gefahr, Eigenes und Boss werden nie verdeckt.
-- **Musik und Sprache (Block D), `score.ts`:** `Score.update(eingabe)` liefert Stück, Abschnitt, Stufe; Akzente reiht `accents.ts` ein, sie laufen auf dem Bus `score` (höchstens einer). `SliceTrack.nextMark(raster, vorlauf)` und `jump` treffen Schläge und Takte aus `PIECES[…].beats` und `bars`.
+- **Musik (Block D), `score.ts`:** `Score.update(eingabe)` liefert Stück, Abschnitt, Stufe; Akzente reiht `accents.ts` ein, sie laufen auf dem Bus `score` (höchstens einer). `SliceTrack.nextMark(raster, vorlauf)` und `jump` treffen Schläge und Takte aus `PIECES[…].beats` und `bars`.
 - **Alle:** Ein neuer Auslöser streicht seinen Namen aus `tools/audio/offen.json` (der Test verlangt genaue Übereinstimmung) und trägt ihn, falls er im Kampf bereitliegen muss, in `wants` ein. Lautstärke steht als `rel_db` in der Liste, nicht im Code; `db` am Auftrag verschiebt nur für den Anlass.
 
 **Regeln**
@@ -91,12 +91,16 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 - **Speicher:** höchstens 60 MB dekodiert, je Posten ein Deckel (`CAPS`), `audio.bytes()` zeigt den Stand.
 - **Pegel:** 0 dB ist der eigene leichte Treffer, −20 LUFS am Ausgang bei Standardreglern. `messen.py` misst jede Datei, das Spiel rechnet daraus die Verstärkung.
 - **Plätze:** Fremdes verdrängt nie Eigenes oder Gefahr; in den ersten 80 ms weicht nichts.
-- **Sprache:** Schlüssel ist der Hash des Textes. Immer nur eine Stimme: Gespräch vor Boss vor Begleiter; ein Boss redet aus, seine nächste Zeile wartet bis zu 2 s. Weiterklicken blendet die Zeile in unter 0,1 s aus.
+- **Laute (`utter.ts`):** Jede Zeile löst genau einen wortlosen Laut aus, Person aus `who` oder dem Handelnden, Stimmung aus `tone`. Immer nur eine Stimme: Gespräch vor Boss vor Begleiter; der jüngste Bosslaut wartet bis zu 2 s. Besetzung und Pegel: `docs/AUDIO.md`.
 - **iOS:** Audio-Elemente brauchen je eine Geste, darum zwei feste je Spur. Der Weltgrund überblendet sich selbst (MP3-Lücke bei `el.loop`), der MP3-Vorlauf wird beim Abspielen übersprungen.
 - **Prüfen:** `npx vitest run tests/audio`, `node e2e/audio.mjs` (Messstand: spielt Kämpfe offline durch das Mischpult und prüft die Kennzahlen aus `SOUNDDESIGN.md`, 10; einige Minuten, `--handy` für die Ausgabe Handy, einzelne Punkte als Argument), `node e2e/audio.spiel.mjs` (im echten Spiel: Menü, Basis, je Gebiet ein Kampf, ein Boss; Konsole, fehlende Dateien, Speicher je Posten), `node e2e/audio.welt.mjs` (im echten Spiel: Klick bis Ton, Rechenzeit, Dekodieren im Kampf, rund zwei Minuten), `node tests/audio.browser.mjs` (Freischaltung).
 
 ## Selbstaktualisierung
 Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nach, ob eine neue Fassung veröffentlicht ist (`src/app/update.ts`; Kennung = Dateinamen von Programm und Gestaltung in `index.html`). Im Spiel, auch in der Basis, erscheint nur ein Hinweis am oberen Rand (`src/ui/updateSign.ts`). Heruntergeladen und nach dem Sichern neu geladen wird ausschließlich im Hauptmenü (`App.inMenu`: kein Fenster offen, kein Koop). Im Entwicklungsserver ist das aus. Prüfung: `tests/app.update.test.ts`, `node e2e/update.mjs <Wurzel mit Eclipse/> <Ordner der neuen Fassung> [Bilderordner]`.
+
+**Patchnotes:** Jede veröffentlichte Fassung bekommt oben in `src/data/patchnotes.ts` einen Eintrag (fortlaufende Nummer, Datum, ein bis fünf kurze Sätze aus Sicht des Spielers). Nach dem Update öffnet `src/ui/panels/news.ts` auf dem Titelbild einmal, was seit `settings.notesSeen` dazukam; alle stehen in den Einstellungen.
+
+**Höhe der Spielfläche:** Vom Home-Bildschirm gestartet meldet iOS anfangs zu wenig Höhe. `src/input/viewport.ts` gleicht sie mit dem Bildschirm ab (`--app-h`); wer Maße braucht, nimmt `viewH()` statt `innerHeight`.
 
 ## Leistungsregeln
 Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwärmung. Gespart wird nur, was niemand sieht; Auflösung, Teilchen, Schatten und Effektdauer bleiben.
@@ -134,6 +138,14 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
 - **Vergleich:** `rating` rechnet mit gemessenen Verhältnissen je Waffenart und Klasse (`src/data/fightRates.ts`; `tests/combat.balance.test.ts` misst nach). Wer Waffen oder Fähigkeiten ändert, gleicht die Tabelle ab. Pfeil = stärker, goldene Sichel = besondere Wirkung kommt dazu oder ginge verloren (`judge` in `panels/hero/better.ts`).
 - **Stoff** (`figures/anim/chains.ts`): Umhang, Robe und Haar hängen am Knochen, spüren aber Fahrtwind und ihre volle Trägheit: Sie bleiben beim Anlaufen zurück, wehen im Lauf und schwingen nach Halt und Drehung aus. Maßstab ist die freie Bewegung der ersten Fassung; dazugekommen sind nur Körpergrenze, feste Längen und feste Schritte. Durch den Körper kommen sie nie, länger werden sie nie. Prüfung: `tests/figures.clothbody.test.ts`, `tests/figures.cloth.test.ts`.
 - **Fenster nach dem Kampf:** Pflichtdialoge (Segenswahl, Erzählmomente) kommen erst `AFTERMATH` Sekunden nach dem letzten gefallenen Gegner (`sim/world/dialogs.ts`), damit man ihn stürzen sieht. Tore und Meldung kommen sofort.
+- **Bewegung der Figuren** (`figures/anim`, Reihenfolge in `Figure.animate`): Clip → Überblendung → Gang → Haltung und Geste → Atem → Blick → Gewicht → Füße → Gelenke → Stoff. Alles rechnet mit der wirklich verstrichenen Zeit, darum sieht es bei 30 bis 120 Bildern gleich aus.
+  - Übergang (`motion.ts`): Die neue Bewegung gilt sofort, der Versatz der alten klingt samt ihrem Tempo aus. Drehtempo der Waffe und Richtung von Ellbogen und Knie sind begrenzt, nichts schlägt um.
+  - Schläge (`timing.ts`, `strikes.ts`, `repertoire.ts`): `strikeU` dehnt nur das Ausholen, geschlagen wird immer gleich schnell, und beim Auslösen steht die Waffe am Ziel. Jede Aktion hat je Stil mehrere Fassungen; gewählt wird die, deren Ausholen der Hand am nächsten liegt, nie zweimal dieselbe. Neue Fassung = ein `strike`, `spell`, `smash`, `whirl`, `vault`, `rush` oder `deflect` mehr in der Liste.
+  - Eigene Bewegungen: `foes.ts` hält sie für einzelne Gegner, die Bosse haben je eine Tafel in `models/bosses_*`. Ihre Schlüssel stehen in Phasenzeit (Treffer bei 1); `weight.ts` legt sie auf das Zeitmaß der Schläge und bildet die Fassungen: `alts` sind Schlüssel, die eine Grundbewegung überschreiben, `mirror` nimmt sie auch spiegelverkehrt, `even` lässt das Zeitmaß in Ruhe. Liegt der Bogen des Effekts fest, bleiben Schlagseite und Treffer in allen Fassungen gleich.
+  - Füße (`feet.ts`): Ein tragender Fuß steht in der Welt, auch in der Rolle, solange er den Boden berührt; wo ein Clip oder der Leib ihn doch zöge, hebt er ab.
+  - Gang (`locomotion.ts`, Vierbeiner `quad.ts`, Eigenarten je Figur in `gaits.ts`) setzt nur Wünsche; `feet.ts` hält tragende Füße in der Welt fest und setzt um, wenn einer zu weit weg steht. Clips bewegen Füße deshalb mit Hub, nie am Boden.
+  - Gewicht (`body.ts`): Trägheit, Neigung, Drehfolge Kopf → Brust → Hüfte, Stöße aus ihrer Richtung, Rückstoß, Atem, Erschöpfung. Treffer, Taumeln, Sturz und Ausweichen nach Seiten in `reactions.ts`, Gesten in `gestures.ts`.
+  - Prüfung: `tests/figures.motion.test.ts` (Rutschen, Rucken, Bildrate, Gelenke, Fassungen, Fußfolge).
 - **Figur:** `FigureStage` baut die Figur neu, sobald sich `look` ändert.
 - Prüfung: `tests/app.gear.test.ts`, `tests/meta.finds.test.ts`, `node e2e/inventar.mjs [Bildordner]` (Fingertipps, Überdeckung), `node e2e/funde.mjs` (zwei Browser, echter Dienst).
 
