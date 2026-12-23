@@ -61,7 +61,8 @@ export function mask(text: string): string {
   return hide.size ? chars.map((c, i) => (hide.has(i) ? '*' : c)).join('') : text;
 }
 /** Zum Erkennen von Wiederholungen: ohne Groß/Klein, Leer- und Satzzeichen */ export const gist = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').replace(/(.)\1+/gu, '$1') || text;
-const LINK = /https?:\/\/|www\.|\b[\w-]{2,}\.(?:com|de|net|org|info|io|gg|ru|xyz|link|shop|me|tv|to|ly)\b/gi;
+const LINK = /(?:https?:\/\/|www\.)\S+|\b[\w-]+\.(?:com|de|net|org|info|io|gg|ru|xyz|link|shop|me|tv|to|ly)\b\S*/gi;
+/** Zahl der Links, auch ohne http davor */
 export const links = (text: string) => text.match(LINK)?.length ?? 0;
 /** Name eines Wanderers, wie Fremde ihn sehen: Er kommt aus dem Spielstand und damit vom Browser. */
 export const publicName = (name: string) => mask(tidy(name, 24)) || 'Wanderer';

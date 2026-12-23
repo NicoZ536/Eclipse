@@ -49,7 +49,7 @@ export class Society implements ExpeditionEvents {
 
   // ------------------------------------------------------------ Freundesliste
   private async load(p: Person) { const s = await this.d.store.socialLoad(p.num); if (this.people.get(p.id) === p) p.setSocial(s); }
-  private async reload(p: Person | null) { if (!p) return; try { await this.load(p); } catch (e) { this.d.log('Freundesliste', e); return; } if (this.people.get(p.id) !== p) return; this.hubs.review(p); this.push(p); }
+  private async reload(p: Person | null) { if (!p) return; const sight = () => JSON.stringify([p.social?.friends.map((f) => f.id), p.social?.blocked.map((b) => b.id)]), before = sight(); try { await this.load(p); } catch (e) { this.d.log('Freundesliste', e); return; } if (this.people.get(p.id) !== p) return; if (sight() !== before) this.hubs.review(p); this.push(p); }
   private state(p: Person): SocialState {
     const s = p.social!, card = (o: OtherHero): PlayerCard => { const l = this.people.num(o.id); return l?.hero ? l.card : { id: o.publicId, name: o.name, hero: o.hero }; };
     return {
