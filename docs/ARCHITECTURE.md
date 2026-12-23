@@ -107,6 +107,8 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
 - **Ruhendes gebündelt:** Gelände und Flüssigkeit je Stoff ein Netz (`TileSheet`), Dinge in Stapeln (`Sieve`). Geprüft wird nur bei neuer Kameralage, hochgeladen nur eine geänderte Auswahl. Schattenwerfer entfallen, wenn ihr Schatten das Bild nicht erreicht.
 - **Oberfläche:** erst messen (`HudPart.measured`), dann schreiben; je Bild nur über `setText`, `setFlag`, `setPlace` und Verwandte. Bewegtes bekommt eine eigene, knapp sitzende Ebene, nie eine in Bildschirmgröße. `updateSettings(fn, true)` für Einträge, die weder Bild noch Ton betreffen.
 - **Schweres vorher:** Karten, Wegenetz und Requisiten entstehen in Helfern, Figuren im Stillstand am Feuer. Im Kampf wird nichts zum ersten Mal gebaut oder übersetzt.
+- **120 Hz nur für die Welt:** Was nicht an ihr klebt (Leisten, Minimap, Tasten, `Audio.update`, Verdeckungsprüfung), läuft höchstens 60-mal je Sekunde. Die Minimap zeichnet nur, wenn sich ihre Kennzahl ändert; wer dort Neues zeigt, nimmt es in `stamp` auf.
+- **Feststehendes einmal drucken:** Das Papierkorn liegt in `Post.grain`, neu nur bei neuer Bildgröße. Drehwinkel der Bodenmuster und Formwerte der Zonen stehen fertig in Farbfeldern und Eckpunkten.
 - **Prüfen:** Bildvergleich `src/render/dev/vergleich.mjs` und `.py` (p99.9 höchstens 3 von 255, Größeres ansehen und begründen), Zählwerte statt Uhrzeit, Dauerlauf statt Einzelbild.
 
 ## Auflösung und Ruckler
@@ -129,7 +131,8 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
 - **Zerlegen und Verkaufen** fragt bei einzelnen Stücken ab Selten nach (`asksFirst` in `panels/hero/bag.ts`), denn es gibt keinen Rückkauf.
 - **Leben beim Umziehen** bleibt anteilig (`World.updateSetup`), im Kampf wie in Ruhe.
 - **Vergleich:** `rating` rechnet mit gemessenen Verhältnissen je Waffenart und Klasse (`src/data/fightRates.ts`; `tests/combat.balance.test.ts` misst nach). Wer Waffen oder Fähigkeiten ändert, gleicht die Tabelle ab. Pfeil = stärker, goldene Sichel = besondere Wirkung kommt dazu oder ginge verloren (`judge` in `panels/hero/better.ts`).
-- **Stoff** (`figures/anim/chains.ts`): Umhang, Robe und Haar hängen am Knochen, spüren aber Fahrtwind und eigene Trägheit: Sie bleiben beim Anlaufen zurück, wehen im Lauf und schwingen nach Halt und Drehung einmal aus. Durch den Körper kommen sie nie, länger werden sie nie. Prüfung: `tests/figures.clothbody.test.ts`, `tests/figures.cloth.test.ts`.
+- **Stoff** (`figures/anim/chains.ts`): Umhang, Robe und Haar hängen am Knochen, spüren aber Fahrtwind und ihre volle Trägheit: Sie bleiben beim Anlaufen zurück, wehen im Lauf und schwingen nach Halt und Drehung aus. Maßstab ist die freie Bewegung der ersten Fassung; dazugekommen sind nur Körpergrenze, feste Längen und feste Schritte. Durch den Körper kommen sie nie, länger werden sie nie. Prüfung: `tests/figures.clothbody.test.ts`, `tests/figures.cloth.test.ts`.
+- **Fenster nach dem Kampf:** Pflichtdialoge (Segenswahl, Erzählmomente) kommen erst `AFTERMATH` Sekunden nach dem letzten gefallenen Gegner (`sim/world/dialogs.ts`), damit man ihn stürzen sieht. Tore und Meldung kommen sofort.
 - **Figur:** `FigureStage` baut die Figur neu, sobald sich `look` ändert.
 - Prüfung: `tests/app.gear.test.ts`, `tests/meta.finds.test.ts`, `node e2e/inventar.mjs [Bildordner]` (Fingertipps, Überdeckung), `node e2e/funde.mjs` (zwei Browser, echter Dienst).
 
@@ -140,6 +143,19 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
 - **Zwei Fenster:** `createSaveStore` hält mit `onConflict` an, statt einen neueren Stand zu ersetzen. Neuer heißt: unbekannt und mit höherem Zähler als der geladene. Ein älterer stammt aus einer Ablage, die beim Laden schwieg, und kommt ohne Frage nach `conflictOld`. `App.system.conflict` steht dann bis „Neu laden“ oder „Hier weiterspielen“.
 - **Anzeige:** Alle Störungen stehen in `AppApi.system`; `src/ui/system.ts` zeigt sie über allem anderen. Startfehler vor dem Programm behandelt das Skript in `index.html`.
 - Prüfung: `tests/app.recovery.test.ts`, `npx vite build && node e2e/outage.mjs [Bildordner]`.
+
+## Ladebild und Ladering
+Kein Warten ohne Anzeige, und die Anzeige bewegt sich auch, während der Hauptfaden rechnet.
+
+- **Ablauf:** `App` baut jede Welt über `Loader` (`src/app/loading.ts`): Ladebild aufziehen, warten, bis es gezeichnet ist (zwei Bilder und das Aufblenden), dann `App.build` in Schritten ausführen, zwischen denen der Browser drankommt. Erst zwei fertige Bilder der neuen Welt geben sie frei, allein muss auch der Klang des ersten Kampfs da sein (`arrives`). Bis dahin gilt die bisherige Sitzung, `App.screen` heißt `loading`, und ein zweiter Druck zählt nicht. Allein steht die neue Welt still, solange das Ladebild sie verdeckt; im Raum läuft sie auf dem Server weiter, der den Helden bis `entered` schützt.
+- **Ohne Vorhang** (`AppApi.curtain`, setzt die Oberfläche) läuft alles wie früher sofort und am Stück. So bleiben Tests und Werkzeuge gleich.
+- **Fehler:** Wirft der Aufbau, geht es zum Titel, im Raum in die Lobby. Gelingt danach kein Bild, verschwindet das Ladebild nach sechs Sekunden trotzdem. Reißt die Verbindung ab, bevor die Welt gebaut ist, meldet `RoomClient` das über `lapsed`.
+- **Räume:** Die Karte entsteht erst mit der Nachricht des Servers. `RoomClient` fragt vorher `soon`, sammelt, was bis zum gezeichneten Ladebild eintrifft, und liest es danach in derselben Reihenfolge.
+- **Geteilt** wird zwischen Aufräumen, Umgebung, einzelnen Figuren, Übersetzen und Probezeichnen (`Renderer.raiseLevel`). `createEnvironment` bleibt am Stück: Halbfertig gäbe niemand seine Netze und Texturen frei, und die Reihenfolge der Zufallszahlen bestimmt das Bild.
+- **Bewegung** nur über `transform` und `opacity` ganzer HTML-Elemente (`loading.css`, geprüft in `tests/ui.loading.test.ts`). Bei weniger Bewegung pulsiert die Deckkraft.
+- **Menüs:** Aus der Welt zum Titel oder in die Lobby steht das Ladebild immer, vor der ersten Erschaffung auch. Sonst nur, wo der letzte Wechsel auf diesem Gerät über 200 ms dauerte (`App.heavy`).
+- **Ladering** (`src/ui/core/ring.ts`) für alles Kleinere: Lobby, Wiederverbinden, Konto, Listen, Verrechnen, Update.
+- Prüfung: `tests/app.test.ts`, `node e2e/laden.mjs`. Browserprüfungen warten auf `__app.screen !== 'loading' && !__app.curtain.up`, nicht auf feste Zeiten.
 
 ## Hauptfaden ohne Hänger
 - **Gleichlauf:** Was sich mit der Figur bewegt, entsteht in jedem Bild und auf den Zwischenpositionen (`lerpX`/`lerpZ`): Figuren, Schatten auf allen Stufen, Minikarte. Der Zehnertakt `slow` gilt nur für Texte, Listen und Nebel. Prüfung: `npx vite build && node e2e/gleichlauf.mjs`.

@@ -5,6 +5,7 @@ import type { ItemInstance } from '../../../contracts/meta';
 import { canEquip, compareItem, describeItem, salvageValue, sellValue, statSheet, targetSlot } from '../../../meta/actions';
 import type { Ui } from '../../core/ctx';
 import { h, type Child } from '../../core/dom';
+import { loadLine } from '../../core/ring';
 import { SLOT_NAME, nbsp } from '../../core/format';
 import { btn, iconBtn, segmented } from '../../core/widgets';
 import { icon } from '../../icons/icon';
@@ -40,7 +41,7 @@ function sheetBar(ui: Ui, o: DetailOpts, on: DetailHooks): HTMLElement {
 /** Einzelner Gegenstand. */
 export function itemDetail(ui: Ui, it: ItemInstance, o: DetailOpts, on: DetailHooks): Child {
   const c = ui.app.character!, usable = canEquip(c, it), to = usable && !o.worn ? targetSlot(c, it, o.ring ?? undefined, ui.app.profile) : null, cmp = to ? compareItem(ui.app.profile, c, it, to) : null;
-  const actions = o.run ? h('div.acts', btn(ui, o.busy ? 'Wird angelegt …' : usable ? 'Anlegen' : 'Nicht deine Klasse', () => on.equip(it, to ?? undefined), { tone: 'primary', disabled: !usable || o.busy, fk: 'act-main', sound: false }))
+  const actions = o.run ? h('div.acts', btn(ui, o.busy ? loadLine('Wird angelegt …') : usable ? 'Anlegen' : 'Nicht deine Klasse', () => on.equip(it, to ?? undefined), { tone: 'primary', disabled: !usable || o.busy, fk: 'act-main', sound: false }))
     : o.worn ? h('div.acts', btn(ui, 'Ablegen', () => on.unequip(o.worn!), { icon: 'bag', fk: 'act-main' }))
     : [h('div.acts', btn(ui, usable ? 'Anlegen' : 'Nicht deine Klasse', () => on.equip(it, to ?? undefined), { tone: 'primary', disabled: !usable, fk: 'act-main', sound: false })),
       h('div.yields', yieldBtn(ui, 'Zerlegen', 'salvage', costRow(salvageValue(it)), 'act-salvage', it.locked, () => on.salvage([it])), yieldBtn(ui, 'Verkaufen', 'gold', costRow({ gold: sellValue(it) }), 'act-sell', it.locked, () => on.sell([it])))];

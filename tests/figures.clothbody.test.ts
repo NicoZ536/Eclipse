@@ -54,7 +54,7 @@ describe('Stoff springt nicht', () => {
 
 /** Ohne Trägheit hängt der Umhang wie ein Brett am Rücken. Er soll im Lauf wehen, beim Halten nachschwingen und sich dann legen. */
 describe('Umhang und Haar haben Schwung', () => {
-  for (const [id, chain, wide] of [['guardian', 'capea', 0.35], ['arcanist', 'capea', 0.28], ['arcanist', 'hbb', 0.3], ['shade', 'taa', 0.3]] as const) it(`${id}: ${chain}`, () => {
+  for (const [id, chain, wide] of [['guardian', 'capea', 0.5], ['arcanist', 'capea', 0.3], ['arcanist', 'hbb', 0.4], ['shade', 'taa', 0.6]] as const) it(`${id}: ${chain}`, () => {
     const random = Math.random; Math.random = () => 0.5; const a = { ...IDLE_ACTOR, kind: 'player', defId: id, look: { weapon: weaponOf(id), armorTier: 3, weaponTier: 2, tint: '#5a3fa0' }, stats: { maxHp: 100 }, hp: 100 } as unknown as Actor, f = createFigure(a, qualityFor('medium')) as any; Math.random = random;
     const s = f.chains.sims.find((x: any) => x.def.name === chain), path: THREE.Vector3[] = []; let z = 0;
     for (let i = 0; i < 360; i++) { const run = i > 60 && i <= 180, clip = run ? 'run' : 'idle'; if (a.anim.clip !== clip) a.anim = { clip, t: 0, dur: 0.6, seq: i + 2 } as Actor['anim']; a.anim.t += DT; if (run) z += 5.5 * DT; f.root.position.set(0, 0, z); f.update(a, DT, null); q.copy(f.S.q[s.def.parent]).invert(); path.push(f.S.p[s.def.first + s.n - 1].clone().sub(f.S.p[s.def.parent]).applyQuaternion(q)); }

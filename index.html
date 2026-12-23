@@ -30,7 +30,7 @@
     #boot svg{width:min(58vmin,28em);display:block;overflow:visible;animation:boot-breathe 2.4s ease-in-out infinite alternate}
     #boot b{font:700 2.7em/1 Cinzel,Georgia,serif;letter-spacing:.02em;color:#efe6cf;margin:.1em 0 .25em}
     @keyframes boot-breathe{from{opacity:.55}}
-    @media(prefers-reduced-motion:reduce){#boot svg{animation:none}}
+    @media(prefers-reduced-motion:reduce){#boot svg{animation-duration:4s}}/* nur die Deckkraft: ganz still wirkte es hängengeblieben */
     /* Hochkant steht die Sonne schon dort und so groß wie gleich auf dem Titel (title.css), der Name darunter: Der Wechsel zum Menü springt nicht. */
     @media(orientation:portrait){#boot{justify-content:flex-start}#boot::before{content:'';flex:0 0 50%}#boot svg,#boot.stuck svg{position:absolute;left:50%;top:29%;width:auto;height:31.9%;transform:translate(-50%,-50%)}}
     #boot.stuck svg{animation:none}@media(orientation:landscape){#boot.stuck svg{width:min(40vmin,20em)}}#boot span{max-width:34em;text-wrap:balance}

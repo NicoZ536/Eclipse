@@ -6,6 +6,7 @@ import type { AccountResult } from '../../contracts/app';
 import { LIMITS, type ApiErrorCode } from '../../contracts/net';
 import type { Ui } from '../core/ctx';
 import { h, type Child } from '../core/dom';
+import { loadRing } from '../core/ring';
 import { icon } from '../icons/icon';
 import { blamed, formatRecovery, waitText, type FieldId, type FormId } from './logic';
 
@@ -57,12 +58,12 @@ const SLOW_MS = 3000;
 /** Echtes Formular mit Sperre, Wartezeit und Fehlerzuordnung. `below` steht unter den Feldern, `beside` unter dem Knopf. */
 export function accountForm<T>(ui: Ui, o: FormSpec<T>, below: Child = null, beside: Child = null): Form {
   const m = o.memory; let pending = false, gone = false, tick: ReturnType<typeof setInterval> | undefined, slow: ReturnType<typeof setTimeout> | undefined;
-  const text = h('span', o.submit), button = h<HTMLButtonElement>(`button.btn.${o.tone ?? 'primary'}.acc-submit`, { type: 'submit' }, text);
+  const text = h('span', o.submit), ring = loadRing(), button = h<HTMLButtonElement>(`button.btn.${o.tone ?? 'primary'}.acc-submit`, { type: 'submit' }, ring, text); ring.hidden = true;
   const note = h('p.acc-note', { role: 'alert' }), calm = h('p.acc-calm', { role: 'status' });
   /** Steht der Fokus schon im fehlerhaften Feld, liest niemand die neue Beschreibung vor; dann spricht diese Zeile. */ const loud = h('p.sr', { role: 'alert' });
   const waiting = () => m.until > performance.now();
   /** Ein echtes `disabled` würde dem Knopf den Fokus nehmen; Sperre und Ansage tragen deshalb die ARIA-Werte. */
-  const paint = () => { const off = pending || waiting(); text.textContent = pending ? o.busy : waiting() ? `Warte ${waitText(m.until - performance.now())}` : o.submit; button.toggleAttribute('data-off', off); button.setAttribute('aria-disabled', String(off)); el.toggleAttribute('data-pending', pending); };
+  const paint = () => { const off = pending || waiting(); ring.hidden = !pending; text.textContent = pending ? o.busy : waiting() ? `Warte ${waitText(m.until - performance.now())}` : o.submit; button.toggleAttribute('data-off', off); button.setAttribute('aria-disabled', String(off)); el.toggleAttribute('data-pending', pending); };
   const say = (t: string) => { note.textContent = t; };
   const pause = () => { clearInterval(tick); tick = setInterval(() => { if (!waiting()) { clearInterval(tick); say(''); } paint(); }, 250); };
   const hold = (v: boolean) => { pending = v; clearTimeout(slow); calm.textContent = ''; if (v) slow = setTimeout(() => { calm.textContent = 'Gerade ist viel los. Einen Moment noch.'; }, SLOW_MS); for (const f of o.fields) f.hold(v); el.setAttribute('aria-busy', String(v)); o.hold?.(v); paint(); };

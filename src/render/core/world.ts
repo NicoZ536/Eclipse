@@ -32,7 +32,7 @@ vec3 worldLight(vec3 p,vec3 n){
  vec4 l=texture2D(uLightMap,(p.xz+n.xz*.6)*uMapInv); vec3 c=vec3(0.);
  if(l.r+l.g+l.b>1e-5){ c=l.rgb*(1.-l.a*uMotion*(.16+.1*sin(uTime*11.+p.x*.21)+.08*sin(uTime*17.3+p.z*.17)))*exp(-max(0.,p.y-2.4)*.3); }
  float m=max(c.r,max(c.g,c.b));
- if(m>.02){ float q=m*(.86+.28*texture2D(uDetail,p.xz*.11).a),e=.05+fwidth(q); float s=.1*smoothstep(.09-e*.3,.09+e*.3,q)+.2*smoothstep(.26-e*.6,.26+e*.6,q)+.4*smoothstep(.7-e,.7+e,q)+.8*smoothstep(1.8-e*2.,1.8+e*2.,q); c*=s*(.75+.25*n.y)/m; }
+ if(m>.02){ float q=m*(.86+.28*texture2D(uDetail,p.xz*.11).a),r=.5/(.05+fwidth(q)); vec4 x=clamp((vec4(q)-vec4(.09,.26,.7,1.8))*(r*vec4(3.3333333,1.6666667,1.,.5))+.5,0.,1.); float s=dot(x*x*(3.-2.*x),vec4(.1,.2,.4,.8)); c*=s*(.75+.25*n.y)/m; }
  vec2 d=uHero.xz-p.xz; c+=uHeroGlow*exp(-dot(d,d)*.03)*.6;
  return c; }
 float worldHaze(vec3 p){ return smoothstep(uFogP.x,uFogP.y,distance(p.xz,uFocus.xz)); }
@@ -48,7 +48,7 @@ float inkDots=0.; /* 1 = punktieren statt schraffieren */
 /** Druckbild: zwei harte Lichtstufen (Licht, Halbton, Schatten), am Übergang und im Schatten gravierte Linien, Schatten als violettblaue Lasur. */
 vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec3 glow,vec3 wp,vec3 ep,vec3 en){
  lit+=loc; float l=dot(lit,vec3(.299,.587,.114)); vec3 tint=lit/max(max(lit.r,max(lit.g,lit.b)),.001);
- float t=clamp((1.-exp(-l*1.35))*1.1*toneK,0.,1.),e=clamp(fwidth(t)*.7,.006,.05); float hi=smoothstep(.62-e,.62+e,t),mid=smoothstep(.31-e,.31+e,t);
+ float t=clamp((1.-exp(-l*1.35))*1.1*toneK,0.,1.),r=.5/clamp(fwidth(t)*.7,.006,.05); float hi=engS((t-.62)*r+.5),mid=engS((t-.31)*r+.5);
  float g=clamp(dot(glow,vec3(.5)),0.,1.),fog=worldHaze(wp);
  float th=clamp(t+hi*.2-(1.-mid)*.04,0.,1.); float dots=inkDots*smoothstep(.2,.8,mid); /* Schatten immer als Strichlage, punktiert wird nur im Halbton */ float h=engPrint(ep,en,dots>.5?th:th+.1*inkDots,dots);
  float ink=max(h*hatchK*mix(.92,.8,mid),inkK*mix(1.,.75,hi))*uHatch*(1.-g*.9)*(1.-fog*.6);
@@ -126,18 +126,18 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
       .replace('#include <normal_pars_vertex>', '').replace('#include <normal_vertex>', ''); // die Normale im Kameraraum entsteht unten aus wNor
     let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor; ${eng}\n${WORLD_GLSL}${INK_GLSL}${o.hole ? SIGHT_GLSL + sightPattern(!!o.smooth) : ''}${o.head ?? ''}`)
       .replace('#include <color_fragment>', `
- vec3 wGeo=normalize(vWNor),wNor=wGeo*(gl_FrontFacing?1.:-1.); vec3 glowAdd=vec3(0.); float glossK=0.,toneK=1.,inkK=0.,hatchK=${(o.hatch ?? 1).toFixed(2)}; vec3 alb=vec3(1.);
+ vec3 wGeo=normalize(vWNor),wNor=wGeo${(o.side ?? THREE.FrontSide) === THREE.FrontSide ? '' : '*(gl_FrontFacing?1.:-1.)'}; vec3 glowAdd=vec3(0.); float glossK=0.,toneK=1.,inkK=0.,hatchK=${(o.hatch ?? 1).toFixed(2)}; vec3 alb=vec3(1.);
  ${o.ground ? o.fragColor ?? '' : `int sf=int(vSurf.z*255./40.+.5); vec4 dt=texture2D(uDetail,vDuv*(sf==2?.45:sf==1?.36:.8)); float dk=1.;
  if(sf==1) dk=(.62+.72*dt.r)*(1.-.45*dt.g); else if(sf==2) dk=.5+.95*dt.b; else if(sf==3) dk=.72+.5*dt.a; else if(sf==4) dk=.7+.5*dt.r*dt.b+.2; else if(sf==5) dk=.75+.4*dt.b;
  if(sf==3) wNor=normalize(mix(wNor,vec3(0.,1.,0.),.45)); dk=mix(dk,1.,vSurf.x); alb=vCol; toneK=vTone*mix(1.,dk,.75); inkDots=(sf==1||sf==3)?1.:0.; inkK=sf==1?dt.g*.75:sf==2?smoothstep(.4,.16,dt.b)*.55:0.; diffuseColor.rgb=vec3(1.); float gl=vSurf.x; if(gl>.01){ float fk=vSurf.w>.9?(.86+.14*sin(uTime*13.+vWPos.x*3.)*sin(uTime*7.7+vWPos.z*2.)*uMotion):(.88+.12*sin(uTime*1.6+vWPos.x*.7+vWPos.z*.6)); glowAdd=(vCol+vCol.brg*.04+.06*gl)*gl*fk*1.9; }
  if(sf==6){ hatchK=0.; if(gl>.5) glowAdd*=2.2; } /* Funken überstrahlen, sonst gehen sie auf hellem Pflaster unter */ glossK=max(vSurf.w*(1.-gl),uFogP.w*.5*max(0.,wNor.y)*(sf==3?.3:1.)); if(sf==4) glossK=max(glossK,.45);
  ${o.fragColor ?? ''}`}`)
       .replace('#include <normal_pars_fragment>', '').replace('#include <normal_fragment_begin>', '')
-      .replace('#include <normal_fragment_maps>', 'vec3 normal=normalize((viewMatrix*vec4(wNor,0.)).xyz);')
+      .replace('#include <normal_fragment_maps>', 'vec3 normal=(viewMatrix*vec4(wNor,0.)).xyz; /* wNor hat Länge 1, die Kamera dreht nur */')
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('int i = 0; i < NUM_POINT_LIGHTS', `int i = ${skip.value}; i < NUM_POINT_LIGHTS`))
-      .replace('#include <opaque_fragment>', `vec3 wV=normalize(cameraPosition-vWPos); vec3 lit=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.02)); vec3 loc=worldLight(vWPos,wNor);
+      .replace('#include <opaque_fragment>', `${o.ground ? '' : 'vec3 wV=normalize(cameraPosition-vWPos);'} vec3 lit=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.02)); vec3 loc=worldLight(vWPos,wNor);
  ${o.ground ? '' : `if(uRimInk>0.){ float nv=abs(dot(wGeo,wV)); inkK=max(inkK,uRimInk*.9*smoothstep(.32,.2,nv)); glowAdd+=vec3(1.,.67,.26)*.4*smoothstep(.5,.4,nv)*smoothstep(.3,.36,nv)*step(.45,dot(wNor,uMoon)); }`}
- if(glossK>.01){ float sp=pow(max(0.,dot(wNor,normalize(wV+uMoon))),30.); lit+=uMoonCol*smoothstep(.45,.55,sp)*glossK*1.2; }
+ if(glossK>.01){ float sp=pow(max(0.,dot(wNor,normalize(${o.ground ? 'normalize(cameraPosition-vWPos)' : 'wV'}+uMoon))),30.); lit+=uMoonCol*smoothstep(.45,.55,sp)*glossK*1.2; }
  ${o.ground ? 'if(uShadeK>0.) lit*=1.-uShadeK*texture2D(uShadeMap,vWPos.xz*uMapInv).r; lit+=uMoonCol*sickle*.75;' : ''}
  outgoingLight=inkPrint(alb,lit,loc,toneK,inkK,hatchK,glowAdd,vWPos,${engPos},${engNor});
  ${o.hole ? `float seen=1.;

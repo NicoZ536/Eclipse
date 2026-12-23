@@ -3,6 +3,7 @@ import type { BackupInfo } from '../../../contracts/meta';
 import { MOVED_TO, moveLink } from '../../../app/move';
 import type { Ui } from '../../core/ctx';
 import { h } from '../../core/dom';
+import { loadLine } from '../../core/ring';
 import { btn } from '../../core/widgets';
 import { icon } from '../../icons/icon';
 import type { Page } from './folio';
@@ -30,7 +31,7 @@ export function vaultPage(ui: Ui): Page {
   };
   const file = h<HTMLInputElement>('input', { type: 'file', accept: '.txt,.json,text/plain,application/json', hidden: true, onchange: () => { const f = file.files?.[0]; file.value = ''; if (!f) return; if (f.size > 8e6) return complain('Diese Datei ist zu groß für einen Spielstand.'); void f.text().then(load, () => complain('Die Datei ließ sich nicht lesen.')); } });
   // ---- Frühere Spielstände: das Gerät hebt gestaffelte Sicherungen auf
-  const shelf = h('ul.backups', { 'aria-label': 'Frühere Spielstände' }, h('li.dim', 'Wird geladen …'));
+  const shelf = h('ul.backups', { 'aria-label': 'Frühere Spielstände' }, h('li.dim', loadLine('Wird geladen …')));
   const fill = async () => {
     let list: BackupInfo[]; try { list = await app.backups(); } catch { return void shelf.replaceChildren(h('li.dim', 'Die Sicherungen lassen sich gerade nicht lesen.')); }
     shelf.replaceChildren(...(list.length ? list.map((b) => h('li', h('div', h('b', b.summary || 'Ohne Wanderer'), h('small', backupTime(b.savedAt, new Date()))), btn(ui, 'Wiederherstellen', () => void restore(b), { tone: 'quiet', fk: 'backup-' + b.id }))) : [h('li.dim', 'Noch keine. Das Spiel legt sie von selbst an, während du spielst.')]));

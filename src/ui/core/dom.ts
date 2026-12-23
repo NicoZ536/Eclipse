@@ -28,8 +28,8 @@ export function stencil(key: string, make: () => string): HTMLElement {
 }
 
 /** Schreibt nur bei Änderung in den DOM – für alles, was je Bild läuft. */
-const memo = Symbol('Stand');
-type Marked = Element & { [memo]?: Map<string, unknown> };
+const memo = Symbol('Stand'), spot = Symbol('Ort');
+type Marked = Element & { [memo]?: Map<string, unknown>; [spot]?: { x: number; y: number; tail: string } };
 function changed(el: Marked, key: string, v: unknown) { const m = (el[memo] ??= new Map()); if (m.get(key) === v) return false; m.set(key, v); return true; }
 export const setText = (el: Element, v: string) => { if (changed(el, 't', v)) el.textContent = v; };
 export const setHtml = (el: Element, v: string) => { if (changed(el, 'h', v)) el.innerHTML = v; };
@@ -45,8 +45,8 @@ export const setStyle = (el: HTMLElement, name: 'transform' | 'opacity' | 'width
 /** Wie `setClass`, aber mit Gedächtnis: nur für Elemente, deren `className` niemand im Ganzen setzt und deren Klasse `name` sonst niemand ändert. */
 export const setFlag = (el: Element, name: string, on: boolean) => { if (changed(el, '.' + name, on)) el.classList.toggle(name, on); };
 /** Ort in Bildpunkten auf ein Zehntel genau, dahinter eine feste Ausrichtung. Die Zeichenkette entsteht erst, wenn sich etwas bewegt hat. */
-export const setPlace = (el: HTMLElement, x: number, y: number, tail = '') => {
-  const X = Math.round(x * 10), Y = Math.round(y * 10), moved = changed(el, 'x', X), sank = changed(el, 'y', Y), other = changed(el, 'z', tail); if (moved || sank || other) el.style.transform = `translate3d(${X / 10}px,${Y / 10}px,0)${tail}`;
+export const setPlace = (el: HTMLElement & Marked, x: number, y: number, tail = '') => {
+  const X = Math.round(x * 10), Y = Math.round(y * 10), p = (el[spot] ??= { x: NaN, y: NaN, tail: '' }); if (p.x === X && p.y === Y && p.tail === tail) return; p.x = X; p.y = Y; p.tail = tail; el.style.transform = `translate3d(${X / 10}px,${Y / 10}px,0)${tail}`;
 };
 export const setAttr = (el: Element, name: string, v: string) => { if (changed(el, '@' + name, v)) el.setAttribute(name, v); };
 

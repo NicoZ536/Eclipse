@@ -35,7 +35,7 @@ export class SightWindows {
   private take(a: Actor, rank: number, figs: ReadonlyMap<number, Figure>, cam: THREE.Camera, dt: number, occ: Occluders) {
     const f = figs.get(a.id), t = this.tick; if (!f) return; const p = f.root.position; let w = this.wins.get(a.id); if (!w) this.wins.set(a.id, (w = { id: a.id, hid: 0, want: false, hold: 0, open: 0, x: 0, y: 0, z: 0, h: 0, r: 0, seen: 0, rank: 0, big: 1, bigTo: 1 }));
     w.x = p.x; w.y = p.y; w.z = p.z; w.h = 1.8 * a.scale; w.r = Math.max(0.45, a.radius); w.seen = t; w.rank = rank;
-    if ((t + this.turn++) % 3 === 0) w.hid = this.probe(w, cam, occ); // reihum, je Figur jedes dritte Bild
+    if ((t + this.turn++) % (dt < 0.01 ? 6 : 3) === 0) w.hid = this.probe(w, cam, occ); // reihum, je Figur jedes dritte Bild (bei 120 Bildern jedes sechste): 20-mal je Sekunde
     if (w.hid >= OPEN_AT) { w.want = true; w.hold = HOLD; } else if (w.hid <= CLOSE_AT && (w.hold -= dt) <= 0) w.want = false;
   }
   /** Mitte eines Fensters nach o, Richtung von dort zur Kamera nach d; wählt die Dinge dazwischen vor */

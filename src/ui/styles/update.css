@@ -16,7 +16,5 @@
 /* Gleich startet das Spiel neu: Der einmalige Hinweis wartet. Ein offenes Fenster hält das Neuladen an, dann stimmt auch die Ansage nicht. */
 #ui.renewing .title-slot{visibility:hidden}
 #ui.busy .update-sign.load{visibility:hidden}
-.update-sign.load::after{content:'';position:absolute;left:0;bottom:-1px;height:2px;width:30%;background:var(--ember);animation:us-run 1.2s ease-in-out infinite alternate}
-@keyframes us-run{to{left:70%}}
-@media (prefers-reduced-motion:reduce){.update-sign,.update-sign.on{transition:none}.update-sign.load::after{animation:none;width:100%}}
-.reduced .update-sign.load::after{animation:none;width:100%}
+.update-sign .load-ring{color:var(--gold);margin-right:.5rem}
+@media (prefers-reduced-motion:reduce){.update-sign,.update-sign.on{transition:none}}

@@ -20,7 +20,7 @@ const hero = (p) => p.evaluate(() => { const a = window.__app, c = a.character; 
 const title = (p) => p.evaluate(() => document.querySelector('.sys-veil h3')?.textContent ?? null), press = (p, text) => p.locator('.layer-system button', { hasText: new RegExp(`^${text}$`) }).tap();
 /** Expedition mit Beute: 900 Erfahrung, 1234 Gold, 40 Gegner, ein geräumter Ort, drei Funde */
 const start = (p, cls = 'guardian') => p.evaluate(async (c) => {
-  const a = window.__app; if (!a.character) a.createCharacter('Torvald', c); a.updateSettings((s) => { s.quality = 'low'; }); a.startExpedition('woods', 'wanderer'); await new Promise((ok) => setTimeout(ok, 1500));
+  const a = window.__app; if (!a.character) a.createCharacter('Torvald', c); a.updateSettings((s) => { s.quality = 'low'; }); a.startExpedition('woods', 'wanderer'); while (a.screen === 'loading' || a.curtain?.up) await new Promise((ok) => setTimeout(ok, 50)); await new Promise((ok) => setTimeout(ok, 1000));
   const s = a.session, w = s.world, l = w.lootOf(s.localId), base = a.character.equipment.weapon; for (const x of w.state.actors) if (x.kind === 'enemy') x.dead = true; w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true]));
   l.xp = 900; l.kills = 40; l.resources.gold = 1234; s.state.run.cleared.push(1); for (const [i, rarity] of ['legendary', 'epic', 'common'].entries()) l.items.push({ ...structuredClone(base), uid: 'fund' + i, name: ['Eid des Winters', 'Glutwacht', 'Alte Klinge'][i], rarity });
 }, cls);
@@ -51,7 +51,7 @@ try {
     await p.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('voll', 'QuotaExceededError'); }; IDBObjectStore.prototype.put = () => { throw new DOMException('voll', 'QuotaExceededError'); }; window.__app.updateSettings((s) => { s.shake = 0.4; }); }); await p.waitForTimeout(5000);
     const sign = () => p.evaluate(() => { const r = document.querySelector('.sys-sign').getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }); step('Zeichen „Nicht gesichert“ bleibt stehen', await sign()); await shot(p, '3-zeichen-titel');
     for (const s of ['select', 'create', 'lobby']) { await p.evaluate((x) => window.__app.go(x), s); await p.waitForTimeout(500); await shot(p, `3-zeichen-${s}`); }
-    await p.evaluate(() => window.__app.enterHub()); await p.waitForTimeout(3500); await shot(p, '3-zeichen-basis'); await p.evaluate(() => window.__app.setPaused(true)); await p.waitForTimeout(400); await shot(p, '3-zeichen-rast');
+    await p.evaluate(() => window.__app.enterHub()); await p.waitForFunction(() => window.__app.screen !== 'loading' && !window.__app.curtain?.up, null, { timeout: 60000 }); await p.waitForTimeout(1500); await shot(p, '3-zeichen-basis'); await p.evaluate(() => window.__app.setPaused(true)); await p.waitForTimeout(400); await shot(p, '3-zeichen-rast');
     await p.locator('.sys-sign').tap(); await p.waitForTimeout(400); await shot(p, '3-export'); step('Zeichen führt zum Export', await p.evaluate(() => /Als Datei sichern/.test(document.querySelector('.settings')?.innerText ?? '')));
     await p.evaluate(() => { document.querySelector('.settings .window-tools button').click(); }); await start(p); await p.waitForTimeout(3000); await shot(p, '3-zeichen-kampf'); step('Im Kampf schluckt es keine Berührung', await p.evaluate(() => getComputedStyle(document.querySelector('.sys-sign')).pointerEvents === 'none')); await ctx.close();
   }
