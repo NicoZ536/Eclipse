@@ -56,6 +56,7 @@ export function worldCues(e: SimEvent, g: GameSession, play: (c: Cue) => void) {
   const near = (p: Point, kind: InteractableKind) => g.state.interactables?.find((i) => i.kind === kind && Math.hypot(i.x - p.x, i.z - p.z) < 0.5);
   switch (e.type) {
     case 'fx': {
+      /* aus dem Brunnen getrunken: Wasser, kein Feuer */ if (e.fx === 'rest' && e.element === 'ice') { cue('well_drop', 'world', PRIO.own, e, { fallback: 'step_water', db: 2 }); cue('potion', 'world', PRIO.own, e, { when: 0.35 }); break; }
       if (e.fx === 'harvest') { cue(HARVEST[g.state.spec?.regionId] ?? 'harvest_wood', 'world', PRIO.own, e, { fallback: 'item' }); break; } const s = WORLD_FX[e.fx] ?? (e.fx.startsWith('break_') ? WORLD_FX.break_crate : undefined); if (!s || e.x2 !== undefined) break; /* Strahlen gehören Wesen, nicht der Welt */ const o: Partial<Cue> = { db: s[1], fallback: s[2], rate: s[3] };
       if (e.fx === 'chest_open') { o.when = BURST; o.db = (e.r - 1.8) * 2; } if (e.fx === 'rune_on') o.rate = RUNE_RATE[(near(e, 'rune_plate')?.data.rune ?? 0) % RUNE_RATE.length]; cue(s[0], 'world', e.fx.startsWith('break_') ? N : PRIO.own, e, o); break;
     }

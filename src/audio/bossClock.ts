@@ -121,7 +121,7 @@ export class BossClock {
   }
   /** Das Herz schwebt: leise im Stand, lauter und heller in Bewegung */
   private hover(b: Actor, s: Scene, desk: Desk) {
-    this.pace += ((b.action ? 0 : Math.hypot(b.vx, b.vz)) - this.pace) * Math.min(1, s.dt * 5); const k = Math.min(1, this.pace / GLIDE[1]); desk.loop('hover', { name: 'eh_hover_loop', bus: 'boss', at: { x: b.x, z: b.z }, range: 34, db: -7 + 7 * k, rate: 0.92 + 0.2 * k, fade: 0.6, send: 0.3 });
+    this.pace += ((b.action ? 0 : Math.hypot(b.vx, b.vz)) - this.pace) * Math.min(1, s.dt * 5); const k = Math.min(1, this.pace / GLIDE[1]); desk.loop('hover', { name: 'eh_hover_loop', bus: 'boss', at: { x: b.x, z: b.z }, range: 34, db: -4 + 4 * k, rate: 0.92 + 0.2 * k, fade: 0.6, send: 0.3 });
   }
   /** Der Puls folgt dem Takt der Musik und setzt aus, solange das Herz offen liegt. */
   private heart(b: Actor, s: Scene, desk: Desk) {

@@ -10,6 +10,7 @@ import { WorldMood } from '../../src/audio/mood';
 import { WorldPart } from '../../src/audio/world';
 import { USE_SOUND, gateSound } from '../../src/audio/worldCues';
 import { BOSS_IDS } from '../../src/contracts/ids';
+import { SCRIPTS } from '../../src/film/script';
 import type { SimEvent } from '../../src/contracts/sim';
 import { Abilities, Boons, Effects, Enemies, Statuses, Summons, Synergies, Talents } from '../../src/sim/registry';
 
@@ -155,8 +156,15 @@ function moments(): Row[] {
   for (const [name, o] of [['wenig Leben', { hp: 20 }], ['Ausdauer leer', { stamina: 0 }], ['Ultimate bereit', { ult: 100 }], ['am Boden', { downed: true }], ['Schild gewonnen', { shield: 40 }]] as const) { const x = new Bench(player(), []); Object.assign(x.me, o); x.frame(3); row(`Held: ${name}`, '', x); }
   return out;
 }
+/** Film: Jede Einstellung hat Klang, jede Erschütterung ihren Schlag */
+function film(): Row[] {
+  return Object.values(SCRIPTS).flatMap((s) => s.cuts.flatMap((c) => {
+    const on = (a: number, b: number) => a < c.at + c.dur && b > c.at, heard = [...s.cues.filter((x) => on(x.at, x.at + (x.dur ?? 0.8))).map((x) => x.snd), ...s.beds.filter((x) => on(x.at, x.to)).map((x) => x.snd), ...s.score.filter((x) => on(x.at, x.to)).map((x) => x.track)];
+    return [{ kind: 'Film', name: `${s.id} ${c.id}`, from: 'Einstellung', heard: [...new Set(heard)] }, ...(c.jolts ?? []).map((j) => ({ kind: 'Film', name: `${s.id} ${c.id}: Ruck bei ${j.t} s`, from: 'Erschütterung', heard: s.cues.filter((x) => x.at > c.at + j.t - 0.6 && x.at < c.at + j.t + 0.35).map((x) => x.snd) }))];
+  }));
+}
 const fold = (rows: Row[]) => { const m = new Map<string, Row>(); for (const r of rows) m.set(r.name, r); return m; };
 export function audit(sim: Sources, draw: Sources): Row[] {
   const fx = effects(sim, draw), zone = zones(sim), shot = shots(sim), rows: Row[] = [...fx, ...zone, ...shot, ...casts(), ...states(), ...Synergies.all().map((s) => { const x = new Bench(player(), [actor(9)]); x.emit({ type: 'synergy', id: s.id, name: s.name, x: 1, z: 0, byId: 1, withId: 0 }); x.frame(); return { kind: 'Zusammenspiel', name: s.id, from: '', heard: x.heard }; }), ...things()];
-  rows.push(...moments()); rows.push(...traits(sim, fold([...fx, ...zone, ...shot]))); for (const r of rows) if (!r.heard.length) r.quiet ??= QUIET[`${r.kind}:${r.name}`] ?? QUIET[r.name]; return rows;
+  rows.push(...moments(), ...film()); rows.push(...traits(sim, fold([...fx, ...zone, ...shot]))); for (const r of rows) if (!r.heard.length) r.quiet ??= QUIET[`${r.kind}:${r.name}`] ?? QUIET[r.name]; return rows;
 }

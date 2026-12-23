@@ -13,7 +13,7 @@ import { Footwork, GEAR, LAND, WET, treadsOf } from './steps';
 import { ARENA, worldCues } from './worldCues';
 
 /** Fallen mehrere Tore zugleich, klingen nur die beiden nächsten, leicht versetzt. */ const GATES = 2, STAGGER = [0.04, 0.09] as const;
-/** Das Portal wächst gleich im Bild; sein Klang läuft mit und bleibt unter dem letzten Laut des Bosses, dB */ const UNDER = -4;
+/** Das Portal wächst gleich im Bild; sein Klang läuft mit und bleibt knapp unter dem letzten Laut des Bosses, dB */ const UNDER = -1;
 /** Der Riegel fällt nach den Toren, in s */ const LOCK = 0.1;
 /** Münzreihe: Wer rasch hintereinander aufsammelt, hört je Münze einen halben Ton mehr, höchstens sechs Stufen. */ const RUN = 0.8, STEPS = 6;
 /** Im Lauf immer bereit: Beute und Raum, auch wenn sie mitten im Kampf kommen */ const RUN_SOUNDS = ['room_locked', 'drop_common', 'drop_rare', 'drop_epic', 'chest_burst', 'chest_creak', 'break_urn', 'break_barrel', 'drop_legendary', 'drop_mythic', 'ui_boon_offer', 'ui_dialog_next', 'ui_map_open', 'ui_map_close', 'ui_attribute'];

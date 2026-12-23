@@ -17,7 +17,7 @@ from messen import AUDIO, HERE, SR, decode, loudest, peak
 
 SFX = os.path.join(AUDIO, 'sfx')
 LISTS = {}
-for n in ('bestand', 'kampf', 'gegner', 'welt'):
+for n in ('bestand', 'kampf', 'gegner', 'welt', 'abgeleitet'):
     LISTS.update(json.load(open(os.path.join(HERE, 'listen', n + '.json'))))
 cache = {}
 
@@ -68,7 +68,7 @@ def answer(decay, low, high, seed):
     y = filtered(filtered(y, low, 'high'), high, 'low'); y[:int(0.004 * SR)] *= ramp(int(0.004 * SR)); return y / np.sqrt((y ** 2).sum())
 
 
-def build(r, seed):
+def build(r, seed, rate):
     loop = r.get('schleife'); need = loop + 0.8 if loop else r.get('laenge', 6)
     parts = [(layer(n, o, need), o) for n, o in r['schichten']]
     size = int(need * SR) if loop else max(int(o.get('ab', 0) * SR) + len(x) for x, o in parts) + int((r['hall'][0] if 'hall' in r else 0) * SR)
@@ -80,6 +80,7 @@ def build(r, seed):
     if 'hall' in r:
         wet = fftconvolve(send, answer(r['hall'][0], r['hall'][2], r['hall'][3], seed))[:size]; dry = dry + wet * 10 ** (r['hall'][1] / 20)
     dry = filtered(dry, 60, 'high')
+    if rate < SR: dry = filtered(dry, 0.42 * rate, 'low')  # was das Spiel nicht dekodiert, soll auch nicht mitgemessen werden
     if loop:
         n, over, edge = int(loop * SR), int(0.4 * SR), int(0.1 * SR); y = dry[:n].copy(); k = np.sqrt(np.linspace(0, 1, over)); y[:over] = dry[:over] * k + dry[n:n + over] * k[::-1]; dry = np.r_[y, y[:edge]]
     else:
@@ -90,7 +91,7 @@ def build(r, seed):
 
 
 def make(job):
-    name, i, r = job; y = build(r, sum(map(ord, name)) + i); path = os.path.join(SFX, f'{name}_{i + 1}.mp3')
+    name, i, r = job; y = build(r, sum(map(ord, name)) + i, LISTS.get(name, {}).get('rate', SR)); path = os.path.join(SFX, f'{name}_{i + 1}.mp3')
     subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-c:a', 'libmp3lame', '-b:a', '72k', path], input=y.astype(np.float32).tobytes(), check=True)
     z = decode(path); s = np.abs(np.fft.rfft(z[0])) ** 2; f = np.fft.rfftfreq(z.shape[1], 1 / SR); return f'{name}_{i + 1:<3} {z.shape[1] / SR:5.2f} s  {loudest(z):6.1f} LUFS  {peak(z):5.1f} dBTP  Schwerpunkt {(s * f).sum() / s.sum():5.0f} Hz  unter 350 Hz {100 * s[f < 350].sum() / s.sum():3.0f} %'
 
