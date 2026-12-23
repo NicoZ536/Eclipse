@@ -46,7 +46,7 @@
   "pitch": 1.06,
   "script": "[sly] Heh. [pause] [inviting] Mmh? [pause] [smug] Mhmm. [pause] [calculating] Hmmmm... [pause] [haggling, doubtful] Ehhh... [pause] [skeptical] Mmmh? [pause] [delighted, greedy] Ohoo! [pause] [pleased] Aaah! [pause] [satisfied hum] Mmmh! [pause] [cheeky laugh] Hehehehe! [pause] [snickers] Khihihi. [pause] [disappointed sigh] Haaah... [pause] [whimpers] Uuuh... [pause] [gasps] Hah! [pause] [caught off guard] Uoh?! [pause] [offended] Hmpf! [pause] [annoyed] Pfff! [pause] [in pain] Auh! [pause] [exhausted] Puuuh... [pause] [sinister] Hmhmhm. [pause] [sneering] Tss! [pause] [triumphant] Haha! [pause] [gloating] Aha-haa!",
   "raw": "corvin_1",
-  "cuts": {"neutral": [9.19, 0.95, 1.88], "think": [3.24, 4.66, 6.11], "happy": [6.96, [8.09, 8.61], 11.39], "laugh": [10.3, 12.69], "sad": [14.38, 16.27], "surprised": [17.77, 18.46], "angry": [19.14, 19.89], "hurt": [20.56, 21.36], "threat": [22.93, 23.84], "triumph": [25.42, [26.53, 27.68]]}
+  "cuts": {"neutral": [9.19, 0.95, 1.88], "think": [3.24, 4.66, 6.11], "happy": [6.96, [8.09, 8.61], 11.39], "laugh": [10.3, 12.69], "sad": [14.38, 16.27], "surprised": [[17.26, 17.5], 18.46], "angry": [19.14, 19.89], "hurt": [20.56, 21.36], "threat": [22.93, 23.84], "triumph": [25.42, [26.53, 27.68]]}
  },
  "ysolde": {
   "name": "Ysolde",
@@ -55,7 +55,7 @@
   "art": "junge Gelehrte, hell und flink",
   "script": "[quick, bright] Mh! [pause] [very curious] Mmh? [pause] [eager] Mhm mhm! [pause] [thinking hard] Hmmmm... [pause] [puzzled] Ehh? [pause] [pondering, high voice] Mmmmh... [pause] [fascinated] Oooh! [pause] [squeals] Iiih! [pause] [delighted] Aaah! [pause] [giggles] Hihihihi! [pause] [snorting laugh] Hahaha! [pause] [disappointed] Ohhh... [pause] [sniffles] Hh-hm... [pause] [sharp gasp] Hah! [pause] [astonished] Whoa! [pause] [indignant] Hmpf! [pause] [frustrated] Argh! [pause] [ouch] Aih! [pause] [out of breath] Hah, hah, hah... [pause] [warning] Hm-mm! [pause] [stern] Tst! [pause] [triumphant] Haha! [pause] [cheering] Yeee!",
   "raw": "ysolde_1",
-  "cuts": {"neutral": [[0.09, 0.3], 0.86, 1.77], "think": [3.06, 4.47, 5.38], "happy": [6.75, [7.86, 8.21], 9.25], "laugh": [10.27, 12.6], "sad": [13.73, [14.92, 15.84]], "surprised": [16.75, 17.38], "angry": [18.39, 19.09], "hurt": [20.0, [21.37, 21.86]], "threat": [23.46, 24.32], "triumph": [[25.09, 25.68], [11.13, 11.7]]}
+  "cuts": {"neutral": [[0.09, 0.3], 0.86, 1.77], "think": [3.06, 4.47, 5.38], "happy": [6.75, [7.86, 8.21], 9.25], "laugh": [10.27, 12.6], "sad": [13.73, [14.92, 15.84]], "surprised": [16.75, [17.66, 18.09]], "angry": [18.39, 19.09], "hurt": [20.0, [21.37, 21.86]], "threat": [23.46, 24.32], "triumph": [[25.09, 25.68], [11.13, 11.7]]}
  },
  "merchant": {
   "name": "Wanderhändler",
@@ -84,7 +84,7 @@
   "pitch": 1.1,
   "script": "[calm, fatherly] Hmm. [pause] [attentive] Hm? [pause] [reassuring] Mhm. [pause] [pondering] Hmmmmm... [pause] [doubtful] Hrmm... [pause] [slow exhale] Hooh... [pause] [warm] Ahhh! [pause] [proud] Hoh! [pause] [content hum] Mmmh. [pause] [hearty laugh] Hohohoho! [pause] [warm chuckle] Hehehe. [pause] [heavy sigh] Haaaah... [pause] [grieving] Hhm... [pause] [gasps] Hoh! [pause] [alarmed] Hah?! [pause] [stern] Hrmpf! [pause] [angry] Raah! [pause] [grunts in pain] Uargh! [pause] [exhausted] Puuuh... [pause] [warning growl] Hrrrm! [pause] [determined] Hah! [pause] [triumphant] HA! [pause] [battle cry] Hoaaah!",
   "raw": "c_guardian_1",
-  "cuts": {"neutral": [0.14, 1.48, 2.41], "think": [3.58, 5.19, 7.65], "happy": [8.94, 10.93, 11.78], "laugh": [14.01, [17.27, 17.95]], "sad": [19.46, 22.05], "surprised": [23.57, 24.24], "angry": [[25.7, 26.42], [24.97, 25.34]], "hurt": [[28.23, 29.0], 29.28], "threat": [31.46, 32.65], "triumph": [35.78, 38.3]}
+  "cuts": {"neutral": [0.14, 1.48, 2.41], "think": [3.58, 5.19, 7.65], "happy": [8.94, [10.98, 11.41], 11.78], "laugh": [14.01, [17.27, 17.95]], "sad": [19.46, 22.05], "surprised": [23.57, 24.24], "angry": [[25.7, 26.42], [24.97, 25.34]], "hurt": [[28.23, 29.0], 29.28], "threat": [31.46, 32.65], "triumph": [35.78, 38.3]}
  },
  "c_arcanist": {
   "name": "Ilvara",
@@ -104,7 +104,7 @@
   "pitch": 0.95,
   "script": "[dry] Hn. [pause] [alert] Hm? [pause] [curt] Mh. [pause] [focused] Hmmm... [pause] [wary] Nnh... [pause] [short exhale] Pff... [pause] [relieved] Hah! [pause] [impressed] Huh! [pause] [content] Mhm! [pause] [short laugh] Haha! [pause] [snickers] Hehe. [pause] [quiet sigh] Hhaah... [pause] [low, sad] Mmh... [pause] [startled gasp] Hah! [pause] [surprised] Whoa! [pause] [annoyed] Tch! [pause] [angry] Rah! [pause] [in pain] Agh! [pause] [panting] Hah, hah, hah... [pause] [threatening] Hrm! [pause] [cold scoff] Ts! [pause] [triumphant] Ha! [pause] [victorious shout] Yeah-hah!",
   "raw": "c_hunter_1",
-  "cuts": {"neutral": [0.12, 0.92, 1.57], "think": [2.38, 3.53, 4.62], "happy": [5.75, 6.41, [7.13, 7.88]], "laugh": [[8.13, 8.48], [8.83, 9.23]], "sad": [11.18, 12.2], "surprised": [13.6, 14.13], "angry": [14.98, 15.43], "hurt": [16.34, [17.12, 18.2]], "threat": [18.93, 19.75], "triumph": [20.78, [21.67, 22.2]]}
+  "cuts": {"neutral": [0.12, 0.92, 1.57], "think": [2.38, 3.53, 4.62], "happy": [5.75, 6.41, [7.13, 7.88]], "laugh": [[8.13, 8.48], [8.83, 9.23]], "sad": [11.18, 12.2], "surprised": [13.6, [13.11, 13.38]], "angry": [14.98, 15.43], "hurt": [16.34, [17.12, 18.2]], "threat": [18.93, 19.75], "triumph": [20.78, [21.67, 22.2]]}
  },
  "c_healer": {
   "name": "Seraphe",
