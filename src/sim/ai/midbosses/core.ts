@@ -51,11 +51,13 @@ function think(s: MidbossSpec, w: World, a: Actor, dt: number) {
   const m = a.mem, now = w.state.time, def = Enemies.get(a.defId), place = placeOf(w, a), mid = a.midboss!;
   a.stamina = a.stats.maxStamina; m.taken = m.exposed > now || a.action?.id === 'stagger' ? 1.3 : (m.soft ?? 1);
   if (a.action?.id === 'stagger') { m.queue = []; m.next = Math.max(m.next ?? 0, now + a.action.recover - a.action.t + 0.4); }
-  // ---- Auftritt
+  // ---- Auftritt. Wer verletzt gesetzt wird (Jagd nach einer Flucht), hat sich schon vorgestellt; die Phase folgt dem Lebensanteil.
+  m.fresh ??= a.hp >= a.stats.maxHp * 0.98;
   if (!m.introAt) {
     if (!m.threat && !aliveHeroes(w).some((h) => dist(h.x, h.z, a.x, a.z) < 11 && w.has(h, 'invisible') === false)) return;
     m.introAt = now || 1e-3; m.alert = m.alarmed = true; m.queue = []; m.next = now + INTRO + 0.4; measure(w, a);
     const near = aliveHeroes(w).reduce<Actor | null>((o, h) => (!o || dist(h.x, h.z, a.x, a.z) < dist(o.x, o.z, a.x, a.z) ? h : o), null); if (near) a.facing = angleTo(a.x, a.z, near.x, near.z);
+    if (!m.fresh) { m.introAt = now - INTRO || 1e-3; m.introLine = true; if (a.hp < a.stats.maxHp * def.midboss!.turn) { mid.phase = 2; s.onSettle?.(frame(w, a, a, dt, now, place)); } return; }
     w.emit({ type: 'midboss', actorId: a.id, midboss: s.id, what: 'intro' }); setAction(a, 'intro', 0, 0, INTRO, 'roar'); w.status(a, 'invulnerable', INTRO); return;
   }
   if (!m.introLine && now - m.introAt > 0.6) { m.introLine = true; speak(w, a, 'intro'); }

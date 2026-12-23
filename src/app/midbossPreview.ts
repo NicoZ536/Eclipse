@@ -1,6 +1,6 @@
 /**
  * Zwischengegner direkt öffnen, nur mit ?debug: `?debug&midboss=raven_hunter`, dazu `cls=guardian|shade|arcanist|soulcaller`,
- * `level=12` (sonst die Stufe des Gebiets), `turn` (beginnt kurz vor der Wendung). Ohne Figur entsteht eine Probefigur.
+ * `level=12` (sonst die Stufe des Gebiets), `turn` (beginnt verletzt und ohne Auftritt, kurz vor der Wendung). Ohne Figur entsteht eine Probefigur.
  */
 import { CLASS_IDS, MIDBOSS_IDS, type ClassId, type MidbossId } from '../contracts/ids';
 import { gainXp, xpForLevel } from '../meta/progress';

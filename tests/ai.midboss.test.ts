@@ -34,6 +34,13 @@ describe.each(MIDBOSS_IDS)('Zwischengegner %s', (id) => {
     const runs = [1, 2, 3, 4, 5].map((seed) => solo(id, cls, seed)), won = runs.filter((r) => r.won), mean = won.reduce((s, r) => s + r.time, 0) / won.length; expect(won.length).toBeGreaterThanOrEqual(4); expect(mean).toBeGreaterThanOrEqual(45); expect(mean).toBeLessThanOrEqual(90);
     for (const r of won) expect(r.events.filter((e): e is Extract<SimEvent, { type: 'midboss' }> => e.type === 'midboss').map((e) => e.what).slice(0, 2)).toEqual(['intro', 'turn']);
   });
+  it('setzt nach einer Flucht dort fort, wo er war: Phase nach Lebensanteil, kein zweiter Auftritt, keine Heilung', () => {
+    for (const [share, phase] of [[0.8, 1], [0.3, 2]] as const) {
+      const w = arenaWorld({ region, seed: 4, r: 13 }), level = Regions.get(region).level, p = hero(w, 'guardian', level); p.stats.maxHp = p.hp = 1e7; const a = w.spawnEnemy(id, p.x, p.z - 5, { level, roomId: 0 }); a.hp = a.stats.maxHp * share; const events: SimEvent[] = []; for (let i = 0; i < 240; i++) { w.step(); events.push(...w.drain()); }
+      expect(events.some((e) => e.type === 'midboss')).toBe(false); expect(a.midboss!.phase).toBe(phase); expect(a.hp / a.stats.maxHp).toBeLessThanOrEqual(share + 0.001); expect(events.some((e) => e.type === 'cast' && e.actorId === a.id)).toBe(true);
+    }
+    expect(def.boss).toBeUndefined();
+  });
   it('wächst mit der Gruppe und bleibt für zwei bis vier schaffbar', () => {
     let hp = 0; for (const party of [['guardian'], ['guardian', 'arcanist'], ['guardian', 'shade', 'arcanist'], [...CLASS_IDS]] as ClassId[][]) {
       const r = fight({ region, party, foes: [id], companion: null, seed: 2, max: 240, r: 13 }), a = r.w.state.actors.find((x) => x.defId === id)!; expect(a.stats.maxHp).toBeGreaterThan(hp); hp = a.stats.maxHp; if (party.length > 1) { expect(r.won, `${party.length} Helden`).toBe(true); expect(r.time).toBeLessThan(110); }
