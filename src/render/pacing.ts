@@ -1,0 +1,57 @@
+/**
+ * Bildtakt. Der Browser ruft im Takt der Anzeige, auf dem iPhone 120-mal je Sekunde. Reicht die Zeit dafür nicht, kommen Bilder abwechselnd nach 8 und 17 ms: Das ruckelt stärker als
+ * gleichmäßige 60. Darum erkennt der Pacer den Takt der Anzeige und zeichnet, wenn sie nicht zu halten ist, nur jeden zweiten. An Schärfe und Inhalt ändert er nichts.
+ * - Beurteilt werden halbe Sekunden. Einzelne Hänger zählen nicht, erst anhaltend verpasste Takte (nach ein bis zwei Sekunden).
+ * - Zurück auf den vollen Takt geht es nur außerhalb des Kampfs und nach einer Wartezeit, die sich mit jedem vergeblichen Versuch verdoppelt: kein Hin und Her.
+ * - Langsamer als 60 wird nie freiwillig gezeichnet (90 Hz bleiben 90).
+ * - Die Schrittweite folgt den Takten statt der Weckzeit: Safari meldet ganze Millisekunden und weckt mal früher, mal später, das Bild erscheint trotzdem im Takt. In der Summe stimmt die Zeit.
+ */
+const RATES = [30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 180, 240], /** ms: gröber als 60 Hz (mit etwas Luft) wird nicht geteilt */ COARSEST = 17.2;
+/** Sekunden: Messfenster, erste und längste Wartezeit bis zum nächsten Versuch, so lange muss sich der volle Takt bewähren */ const WINDOW = 0.5, WAIT = 20, WAIT_MAX = 300, PROVEN = 60;
+/** Anteil verpasster Takte: ab hier ist ein Fenster schlecht bzw. sehr schlecht; so viele Punkte (1 bzw. 2) bis zum halben Takt */ const MISS = 0.06, MISS_BAD = 0.3, POINTS = 4;
+
+export class Pacer {
+  /** Abstand der Bilder auf der Anzeige in ms, 0 = noch unbekannt */ tick = 0; /** gezeichnet wird jeder so vielte Takt */ every = 1;
+  private last = NaN; private wait = 0; private debt = 0; private time = 0; private hold = 1; private marks: number[] = []; private span = 0; private slower = 0;
+  private taken = 0; private missed = 0; private judged = 0; private points = 0; private cost: number[] = [];
+  private trial = false; private freeAt = 0; private retryAt = 0; private pause = WAIT; private fight = false; /** so oft war der volle Takt auf dieser Karte erst im Kampf nicht zu halten */ private fights = 0;
+  /**
+   * Bei jedem Weckruf: Schrittweite des Bildes in Sekunden, 0 = diesen Takt auslassen.
+   * cpu = Rechenzeit des letzten Bildes in ms, fight = Kampf läuft, quiet = Fenster offen oder Ladezeit: nicht beurteilen
+   */
+  step(now: number, cpu = 0, fight = false, quiet = false): number {
+    const gap = Number.isNaN(this.last) ? 16.7 : Math.max(0, now - this.last); this.last = now; if (gap > 250) { this.rest(1); this.debt = this.wait = 0; return Math.min(0.1, gap / 1000); } // Tab im Hintergrund, Ladepause
+    this.time += gap / 1000; this.learn(gap); this.wait += gap; const { tick } = this; if (this.every > 1 && this.wait < (this.every - 0.35) * tick) return 0;
+    const raw = this.wait, ticks = tick ? Math.max(1, Math.round(raw / tick)) : 1; this.wait = 0; if (fight && !this.fight && this.fights >= 2 && this.every === 1 && !quiet) this.lock(raw); this.fight = fight;
+    if (this.hold > 0) this.hold -= raw / 1000; else if (quiet) this.clear(); else if (tick) this.judge(ticks, raw, cpu);
+    if (!tick) return Math.min(100, raw) / 1000;
+    this.debt += raw - ticks * tick; const fix = Math.max(-0.75 * tick, Math.abs(this.debt) > tick ? this.debt : this.debt * 0.1); this.debt -= fix; return Math.min(100, ticks * tick + fix) / 1000;
+  }
+  /** Messung ruhen lassen, etwa nach dem Laden */ rest(sec: number) { this.hold = Math.max(this.hold, sec); this.clear(); this.marks.length = 0; this.span = 0; }
+  /** Neue Karte, neue Last: wieder mit dem vollen Takt beginnen */ onLevel() { this.every = 1; this.trial = false; this.pause = WAIT; this.fights = 0; this.freeAt = this.time; this.rest(1); }
+  private clear() { this.taken = this.missed = this.judged = this.points = 0; this.cost.length = 0; }
+  /**
+   * Takt der Anzeige: Alle Weckrufe liegen auf seinem Raster, auch wenn Bilder ausfallen oder das Wecken schwankt. Gesucht ist die langsamste bekannte Rate, zu der sie passen.
+   * Kürzer gilt sofort, länger erst nach drei Sekunden (Wärme, Stromsparmodus).
+   */
+  private learn(gap: number) {
+    const { marks } = this; marks.push((this.span += gap)); if (this.span < WINDOW * 1000) return; const n = marks.length; let best = 0, top = 0;
+    if (n >= 10) for (const r of RATES) { let x = 0, y = 0; for (const t of marks) { const a = (t * r * Math.PI) / 500; x += Math.cos(a); y += Math.sin(a); } const fit = Math.hypot(x, y) / n; if (fit > 0.35 && fit > top * 1.33) { top = fit; best = r; } }
+    marks.length = 0; this.span = 0; if (!best) return; const next = 1000 / best; if (next === this.tick) { this.slower = 0; return; } if (this.tick && next > this.tick && ++this.slower < 6) return;
+    this.every = next < this.tick && this.time < this.retryAt ? Math.max(1, Math.floor(COARSEST / next)) : 1; /* wieder schneller, die Wartezeit gilt weiter */ this.tick = next; this.slower = this.debt = 0; this.clear();
+  }
+  /** gröbster erlaubter Teiler */ private get most() { return Math.max(1, Math.floor(COARSEST / this.tick)); }
+  private judge(ticks: number, raw: number, cpu: number) {
+    const late = Math.min(3, Math.max(0, ticks - this.every)); /* ein Hänger zählt wie ein langsames Bild */ this.taken += this.every + late; this.missed += late; this.cost.push(cpu); if ((this.judged += raw / 1000) < WINDOW) return;
+    const share = this.missed / this.taken, mean = (this.judged * 1000) / this.cost.length, load = this.cost.sort((a, b) => a - b)[this.cost.length >> 1]!; this.taken = this.missed = this.judged = this.cost.length = 0;
+    const bad = share > MISS_BAD ? 2 : share > MISS ? 1 : 0; this.points = bad ? this.points + bad : Math.max(0, this.points - 1);
+    if (this.every < this.most && this.points >= (this.trial ? 1 : POINTS)) return this.lock(mean);
+    if (this.trial && this.time - this.freeAt > 5) this.trial = false; if (this.every === 1) { if (this.time - this.freeAt > PROVEN) this.pause = WAIT; return; }
+    // Zurück nur, wenn der halbe Takt sicher sitzt, die eigene Rechenzeit in den vollen passt und gerade niemand kämpft
+    if (!bad && !this.points && !this.fight && this.time >= this.retryAt && load < this.tick * 0.85) { this.every = 1; this.trial = true; this.freeAt = this.time; this.hold = 0.15; }
+  }
+  private lock(mean: number) {
+    let d = this.every + 1; while (d < this.most && this.tick * d < mean * 0.97) d++; this.every = Math.min(d, this.most); if (this.fight && !this.trial) this.fights++;
+    this.trial = false; this.retryAt = this.time + this.pause; this.pause = Math.min(WAIT_MAX, this.pause * 2); this.points = 0; this.hold = 0.25;
+  }
+}

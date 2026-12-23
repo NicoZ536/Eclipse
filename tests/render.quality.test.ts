@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Pacer } from '../src/render/pacing';
 import { Governor, guessPhone, guessTier, pixelScale, qualityFor, topTier } from '../src/render/quality';
 const run = (g: Governor, ms: number, sec: number) => { const out: string[] = []; for (let t = 0; t < sec; t += ms / 1000) { const r = g.frame(ms); if (r !== 'none') out.push(r); } return out; };
 /** Grafiklast: `full` ms bei voller Auflösung, sinkt mit der Pixelzahl; der Bildschirm zeigt nur ganze Takte, im Mittel stimmt die Rate. Liefert die Änderungen */
@@ -109,4 +110,67 @@ describe('Qualitätsautomatik', () => {
     for (const [w, h] of [[390, 800], [844, 390]] as const) { const p = pixelScale(w, h, 3, qualityFor('medium', 'sharp'), 1); expect(p.ratio).toBe(2); expect(p.base * p.min).toBe(1.5); }
     expect(pixelScale(414, 896, 2, qualityFor('medium', 'sharp'), 1).ratio).toBe(2); expect(qualityFor('low', 'strong')).toEqual(qualityFor('low')); for (const f of ['none', 'sharp', 'strong'] as const) for (const [w, h] of [[393, 800], [393, 660], [852, 393]] as const) { const [l, m, x] = (['low', 'medium', 'high'] as const).map((t) => pixelScale(w, h, 3, qualityFor(t, f), 1).ratio); expect(m).toBeGreaterThan(l!); expect(x, `Hoch auf ${f}`).toBeGreaterThan(m!); }
   });
+  it('baut im Kampf nie die Welt um und legt die Bildziele selten neu an', () => {
+    for (const [ms, cpu] of [[45, 4], [70, 4]] as const) { const g = strong(); g.busy = true; const out: string[] = []; for (let t = 0; t < 180; t += ms / 1000) { const r = g.frame(ms, cpu); if (r !== 'none') out.push(r); } expect(out).not.toContain('tier'); expect(out.length).toBeLessThan(16); expect(g.scale).toBe(1); expect(g.tier).toBe('medium'); g.busy = false; play(g, 40, () => ms); expect(g.tier).toBe('low'); }
+    const h = strong(); h.busy = true; gpu(h, 70, 60); expect(h.tier).toBe('medium'); expect(h.onLevel()).toBe(true); expect(h.tier).toBe('low'); // sonst mit der nächsten Karte
+    const k = strong(); gpu(k, 24, 25); const low = k.scale; expect(low).toBeLessThan(1); k.busy = true; k.onLevel(); gpu(k, 10, 3 + 8); expect(k.scale).toBe(low); gpu(k, 10, 60); expect(k.scale).toBe(1); // Schärfe kehrt auch im langen Kampf zurück
+  });
 });
+
+/** Anzeige mit festem Takt: `load` = Arbeit je Bild in ms, ein ausgelassener Takt kostet nichts. `wake` = Schwankung des Weckens; Safari meldet ganze Millisekunden */
+interface Show { fight?: (t: number) => boolean; whole?: boolean; wake?: number; cpu?: number; each?: (ms: number) => void }
+class Screen {
+  private k = 0; private free = 0; private rnd = dice(); private base = 0; private prev = NaN; constructor(readonly p: Pacer, public hz: number) {}
+  run(sec: number, load: (t: number) => number, o: Show = {}) {
+    const T = 1000 / this.hz, gaps: number[] = [], steps: number[] = []; let switches = 0, was = this.p.every, first = NaN, end = NaN; const from = this.k;
+    while ((this.k - from) * T < sec * 1000) {
+      const t = ((this.k - from) * T) / 1000, real = this.base + this.k * T, now = real + this.rnd() * (o.wake ?? 0), dt = this.p.step(o.whole ? Math.round(now) : now, o.cpu ?? 3, o.fight?.(t)); if (this.p.every !== was) { switches++; was = this.p.every; }
+      if (dt) { if (Number.isNaN(first)) first = now; else steps.push(dt * 1000); end = now; if (!Number.isNaN(this.prev)) { gaps.push(real - this.prev); o.each?.(real - this.prev); } this.prev = real; this.free = Math.max(this.free, real) + load(t); }
+      do this.k++; while (this.base + this.k * T < this.free - T * 1.0001);
+    }
+    const share = (ms: number) => gaps.filter((g) => Math.abs(g - ms) < 0.5).length / gaps.length; return { gaps, steps, switches, share, drift: steps.reduce((a, b) => a + b, 0) - (end - first) };
+  }
+  /** Die Anzeige wechselt ihren Takt */ change(hz: number) { this.base += (this.k * 1000) / this.hz; this.k = 0; this.hz = hz; }
+}
+const T120 = 1000 / 120;
+describe('Bildtakt', () => {
+  it('erkennt den Takt der Anzeige, auch wenn Bilder ausfallen und Safari nur ganze Millisekunden meldet', () => {
+    for (const hz of [30, 60, 90, 120, 144]) for (const load of [3, 9, 14]) for (const wake of [0, 1.5]) { const s = new Screen(new Pacer(), hz); s.run(5, () => load, { whole: true, wake }); expect(s.p.tick, `${hz} Hz, ${load} ms`).toBeCloseTo(1000 / hz, 5); }
+  });
+  it('lässt nichts aus, solange der volle Takt hält', () => {
+    for (const hz of [30, 60, 90, 120]) { const r = new Screen(new Pacer(), hz).run(120, () => 5, { whole: true, wake: 1.5 }); expect(r.switches).toBe(0); expect(r.share(1000 / hz)).toBe(1); }
+    let next = 5; const r = new Screen(new Pacer(), 120).run(120, (t) => { if (t < next) return 5; next += 1.3; return 90; }); expect(r.switches).toBe(0); // einzelne Hänger
+  });
+  it('zeichnet gleichmäßig 60 statt zwischen 60 und 120 zu schwanken, und versucht es immer seltener', () => {
+    for (const load of [9, 10, 12, 14, 16]) { const s = new Screen(new Pacer(), 120), a = s.run(3, () => load, { whole: true }); expect(s.p.every, `${load} ms`).toBe(2); expect(a.switches).toBe(1); const b = s.run(600, () => load, { whole: true }); expect(b.share(T120 * 2)).toBeGreaterThan(0.985); expect(b.switches).toBeLessThanOrEqual(10); }
+  });
+  it('teilt 60 und 90 Hz nie, 144 und 240 Hz nur bis über 60 Bilder', () => {
+    for (const hz of [60, 90]) { const s = new Screen(new Pacer(), hz); s.run(60, () => 20); expect(s.p.every).toBe(1); } let s = new Screen(new Pacer(), 144); s.run(5, () => 9); expect(s.p.every).toBe(2);
+    s = new Screen(new Pacer(), 240); s.run(5, () => 6); expect(s.p.every).toBe(2); s = new Screen(new Pacer(), 240); s.run(8, () => 14); expect(s.p.every).toBe(4);
+  });
+  it('kehrt nach dem Kampf zu 120 zurück, nie mittendrin, und nimmt beim dritten Kampf gleich den ruhigen Takt', () => {
+    const s = new Screen(new Pacer(), 120); for (let n = 0; n < 4; n++) {
+      const f = s.run(60, () => 12, { fight: () => true }); expect(f.switches).toBe(1); expect(s.p.every).toBe(2); if (n >= 2) expect(f.share(T120 * 2)).toBeGreaterThan(0.999); else expect(f.share(T120 * 2)).toBeGreaterThan(0.95);
+      const c = s.run(170, () => 5); expect(c.switches).toBe(1); expect(s.p.every).toBe(1);
+    }
+    s.run(60, () => 12, { fight: () => true }); s.p.onLevel(); expect(s.p.every).toBe(1);
+  });
+  it('bleibt im ruhigen Takt, wenn schon die eigene Rechenzeit nicht in den vollen passt', () => { const s = new Screen(new Pacer(), 120), r = s.run(300, () => 10, { cpu: 9 }); expect(r.switches).toBe(1); });
+  it('zeichnet im Stromsparmodus jeden der 30 Takte und findet danach zurück', () => {
+    const s = new Screen(new Pacer(), 120); s.run(10, () => 5); s.change(30); expect(s.run(30, () => 5).share(1000 / 30)).toBeGreaterThan(0.99); expect(s.p.tick).toBeCloseTo(1000 / 30, 5); s.change(120); s.run(2, () => 5); expect(s.p.tick).toBeCloseTo(T120, 5); expect(s.run(20, () => 5).share(T120)).toBe(1);
+  });
+  it('übersteht Wärme-Drosselung: Last wächst über das Budget, die Anzeige fällt auf 60 und kommt wieder', () => {
+    const s = new Screen(new Pacer(), 120), r = s.run(300, (t) => 5 + t / 30, { whole: true }); expect(r.switches).toBeLessThanOrEqual(9); expect(r.share(T120) + r.share(T120 * 2)).toBeGreaterThan(0.99); s.change(60); const h = s.run(60, () => 13); expect(h.share(1000 / 60)).toBeGreaterThan(0.99); expect(s.p.every).toBe(1);
+    s.change(120); const b = s.run(400, () => 5); expect(s.p.every).toBe(1); expect(b.switches).toBeLessThanOrEqual(2);
+  });
+  it('hält Zeit und Schrittweite bei 60, 90 und 120 gleich: keine verlorene Zeit, ruhige Schritte trotz unruhigen Weckens', () => {
+    for (const hz of [60, 90, 120]) { const T = 1000 / hz, s = new Screen(new Pacer(), hz); s.run(3, () => 5, { whole: true }); const r = s.run(60, () => 5, { whole: true, wake: 3 }); expect(Math.abs(r.drift)).toBeLessThan(T * 1.5); expect(Math.max(...r.steps.map((x) => Math.abs(x - T)))).toBeLessThan(0.75); }
+    const s = new Screen(new Pacer(), 107); expect(Math.abs(s.run(60, () => 4).drift)).toBeLessThan(15); // unbekannter Takt: Die Zeit stimmt trotzdem
+  });
+  it('überspringt Pausen ohne Sprung', () => { const p = new Pacer(); for (let t = 0; t < 2000; t += T120) p.step(t); expect(p.step(9000)).toBe(0.1); expect(p.step(9000 + T120)).toBeLessThan(0.02); });
+  it('senkt auf 120 Hz erst den Takt, die Schärfe nur, wenn auch 60 nicht zu halten sind', () => {
+    let g = strong(), s = new Screen(new Pacer(), 120); s.run(120, () => 14, { each: (ms) => g.frame(ms, 4) }); expect(g.scale).toBe(1); expect(s.p.every).toBe(2);
+    g = strong(); s = new Screen(new Pacer(), 120); let low = 1; const r = s.run(120, () => 24 * (0.15 + 0.85 * g.scale ** 2), { each: (ms) => { g.frame(ms, 4); low = Math.min(low, g.scale); } }); expect(low).toBeLessThan(1); expect(g.tier).toBe('medium'); expect(120e3 / r.gaps.length).toBeLessThan(21.5); // ohne Senkung wären es 24 ms
+  });
+});
+it('zeichnet jede Stufe über die Nachbearbeitung: Die Leinwand selbst hat keine Tiefe', () => { for (const t of ['low', 'medium', 'high'] as const) for (const p of ['none', 'sharp', 'strong'] as const) expect(qualityFor(t, p).postfx).toBe(true); });
