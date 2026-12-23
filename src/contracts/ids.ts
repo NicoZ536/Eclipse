@@ -54,6 +54,9 @@ export type EnemyId =
 export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart' | 'frost_nurse'
   /** Zwischenbosse: stehen in Siegelräumen, zählen nicht als Boss des Gebiets */ | MiniBossId;
 export type MiniBossId = 'snow_warden';
+/** Vereiste Türen: Orte hinter einer Tür, je Lauf höchstens einer (sim/world/doors) */
+export type DoorId = 'mill' | 'lodge' | 'archive' | 'belfry' | 'bath' | 'boathouse' | 'chainforge' | 'kiln';
+export const DOOR_IDS: DoorId[] = ['mill', 'lodge', 'archive', 'belfry', 'bath', 'boathouse', 'chainforge', 'kiln'];
 /** Bosse der Gebiete, in der Reihenfolge von EXPEDITION_REGIONS */
 export const BOSS_IDS: Exclude<BossId, MiniBossId>[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse'];
 /** Bosse der Haupthandlung */

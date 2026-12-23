@@ -14,6 +14,7 @@ import { giveXp, healOrb, offerBoons, spawnChest, storyAll } from './api';
 import { REGION_TEXT, bossLine, type BossMoment } from '../../data/story/regions';
 import { initHub, updateHub } from './hub';
 import { isCold, updateCold } from './cold';
+import { doorObjective, updateDoors } from './doors';
 import { updateRescue } from './rescue';
 import { updateOrders } from './orders';
 import { arrivalLine, endingFor } from './talk';
@@ -46,7 +47,7 @@ export function updateDirector(w: World, dt: number) {
   readEvents(w); if (s.run.phase === 'hub' || s.run.phase === 'active') updateDialogs(w); // nach Laufende nichts mehr nachreichen
   if (s.run.phase === 'hub') { updateHub(w, dt); updateScenes(w, dt); return; }
   for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
-  if (s.run.phase === 'active') { keepRunEffects(w); if (isCold(w)) updateCold(w, dt); triggerRooms(w); updateFights(w, dt); updateRescue(w, dt); updateBoss(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
+  if (s.run.phase === 'active') { keepRunEffects(w); if (isCold(w)) updateCold(w, dt); triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateRescue(w, dt); updateBoss(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
   s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0);
   updateOrders(w, dt); updateMood(w, dt); updateScenes(w, dt);
 }
@@ -150,7 +151,7 @@ function guide(w: World, aim: MapRoom[]): Actor | undefined {
   const here = w.players.filter((p) => w.isAlive(p) && !p.mem.absent); if (!here.length) return leadPlayer(w, aim); const far = (p: Actor) => Math.min(Infinity, ...aim.map((r) => dist2(p.x, p.z, r.x, r.z))); return here.reduce((b, p) => (far(p) < far(b) ? p : b));
 }
 function updateObjective(w: World) {
-  const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active') return; const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = keys.filter((r) => !run.cleared.includes(r.id));
+  const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active' || doorObjective(w)) return; const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = keys.filter((r) => !run.cleared.includes(r.id));
   const aim = w.mem.bossDown || run.bossId ? [] : open.length ? open : boss ? [boss] : [];
   const p = (isGroup(w) ? guide(w, aim) : null) ?? w.players.find((o) => !o.dead) ?? w.map.spawn, here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; const from = w.mem.here ?? w.map.rooms.find((r) => r.type === 'start')?.id ?? 0;
   const point = (targets: number[]) => { const r = nextRoom(w, from, targets); return r ? { x: r.x, z: r.z } : null; };

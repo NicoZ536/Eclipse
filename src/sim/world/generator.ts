@@ -14,12 +14,13 @@ import { REGION_GENS } from './gen/regions';
 import type { RoomModule } from './gen/regions/types';
 import { RoomCtx, Stage } from './gen/stage';
 import { finalize } from './gen/validate';
+import { DOORS_READY, withDoor } from './gen/annex';
 
 export function generateLevel(spec: MapSpec): LevelMap {
   if (spec.regionId === 'hub') return generateHub(spec);
   // Lässt sich ein Boss- oder Siegelraum nicht abschließen, wird der Entwurf verworfen und derselbe Startwert neu gezogen.
   let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId, attempt); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite'))) break; }
-  return map;
+  return DOORS_READY ? withDoor(map) : map;
 }
 function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number): LevelMap {
   const g = REGION_GENS[region], rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));

@@ -1,0 +1,60 @@
+/**
+ * Orte hinter vereisten Türen. Der Ort liegt als eigener Streifen unter der fertigen Karte: Die Karte selbst bleibt Zelle für Zelle, wie sie war
+ * (Breite unverändert, neue Zeilen am Ende), und kein Weg führt hinüber. Hinein und hinaus kommt man nur durch die Tür (sim/world/doors).
+ */
+import type { DoorId } from '../../../../contracts/ids';
+import type { Interactable, LevelMap, MapRoom } from '../../../../contracts/sim';
+import { TAU, angleDiff, hypot } from '../../../../core/math';
+import { Rng, hash2 } from '../../../../core/rng';
+import { DOORS, doorsOf } from '../../../../data/doors';
+import { bodiesOf, bodyDist } from '../../../colliders';
+import { BACK, MapCanvas, sdCircle, type Pt } from '../canvas';
+import type { GenRoom, Plan } from '../plan';
+import { RoomCtx } from '../stage';
+import { finalize, flood, reached, walkMask } from '../validate';
+import { PLACES } from './places';
+
+/** Erst wenn alle acht Orte fertig und geprüft sind, erscheinen Türen im Spiel. */
+export const DOORS_READY = false;
+/** Höhe des Streifens und Platz zum Kartenrand */ export const STRIP = 52;
+export const annexOf = (map: LevelMap): MapRoom | undefined => map.rooms.find((r) => r.tags.includes('annex'));
+
+/** Hängt an eine fertige Karte eine Tür und den Ort dahinter. Findet sich kein guter Platz für die Tür, bleibt die Karte, wie sie ist. */
+export function withDoor(map: LevelMap, want?: DoorId): LevelMap {
+  const list = doorsOf(map.regionId), rng = new Rng(hash2(map.seed, 0x7d00)); if (!want && !list.length) return map;
+  const id = want ?? rng.pick(list).id, at = doorSpot(map, rng); if (!at) return map;
+  const p = PLACES[id], room: GenRoom = { id: map.rooms.length, type: 'secret', slot: 'fight', x: Math.round(map.w / 2), z: STRIP / 2, r: p.r, name: DOORS[id].name, links: [], depth: at.room.depth, tags: ['annex', `door:${id}`], core: 0, lock: false };
+  const c = new MapCanvas(map.w, STRIP, rng.fork(1), p.base, p.ground); c.stages = [room];
+  // Die Tür liegt vorn im Bild; dorthin zeigt auch der einzige Ausgang des Raums.
+  const out: Pt = { x: room.x, z: room.z + p.r - 1.6 }, way = [{ x: room.x, z: room.z }, out], plan: Plan = { w: map.w, h: STRIP, rooms: [room], links: [], start: room, boss: room, layout: id };
+  plan.links.push({ a: room, b: room, kind: 'secret', pts: way, trail: way, width: 3 }); const ctx = new RoomCtx(c, plan, room, c.rng);
+  c.carve(p.sdf?.(room) ?? sdCircle(room.x, room.z, p.r), room, p.r + 4, p.ground, p.rough ?? 0.4, 1); plan.links = [];
+  c.keep(sdCircle(room.x, room.z, p.r * 0.62), room, p.r); c.keep(sdCircle(out.x, out.z, 2.4), out, 3);
+  p.shape?.(ctx); p.dress(ctx);
+  c.interactables = c.interactables.filter((i) => hypot(i.x - out.x, i.z - out.z) > 2);
+  c.thing('ice_door', out.x, out.z, { rot: Math.PI, radius: 1.2, prompt: 'Hinausgehen', hold: 0.8, roomId: room.id, data: { door: id, exit: true } });
+  finalize(c, plan, 'portcullis', p.base);
+
+  const dz = map.h, grow = (a: Uint8Array, b: Uint8Array) => { const n = new Uint8Array(a.length + b.length); n.set(a); n.set(b, a.length); return n; }, down = <T extends { z: number }>(o: T): T => ({ ...o, z: o.z + dz });
+  const door: Omit<Interactable, 'id' | 'progress'> = { kind: 'ice_door', x: at.x, z: at.z, rot: at.rot, radius: 1.3, state: 0, prompt: 'Vereiste Tür ansehen', hold: 0.8, roomId: at.room.id, data: { door: id } };
+  return {
+    ...map, h: map.h + STRIP, solid: grow(map.solid, c.solid), fill: grow(map.fill, c.fill), ground: grow(map.ground, c.ground),
+    rooms: [...map.rooms, { id: room.id, type: room.type, x: room.x, z: room.z + dz, r: room.r, name: room.name, links: [], depth: room.depth, tags: room.tags }],
+    props: [...map.props, ...c.props.map(down)], lights: [...map.lights, ...c.lights.map(down)], interactables: [...map.interactables, door, ...c.interactables.map(down)], gates: map.gates,
+  };
+}
+
+/** Eine Stelle am Raumrand, hinter der gewachsener Boden steht: weg von Wegen, Toren und Dingen, am liebsten hinten im Bild. */
+function doorSpot(map: LevelMap, rng: Rng): { x: number; z: number; rot: number; room: MapRoom } | null {
+  const closed = map.gates.filter((g) => g.closed), mask = walkMask(map, 0.6, closed), seen = flood(mask, map.w, map.spawn.x, map.spawn.z), solid = (x: number, z: number) => x < 3 || z < 3 || x >= map.w - 3 || z >= map.h - 3 || map.solid[Math.floor(z) * map.w + Math.floor(x)] === 1;
+  const rooms = rng.shuffle(map.rooms.filter((r) => ['combat', 'shrine', 'path', 'camp'].includes(r.type) && !r.tags.includes('lock') && r.depth > 0.15 && r.depth < 0.9)); let best: { x: number; z: number; rot: number; room: MapRoom } | null = null, top = -Infinity;
+  for (const [n, room] of rooms.entries()) for (let k = 0; k < 32; k++) {
+    const a = (k / 32) * TAU, dx = Math.sin(a), dz = Math.cos(a); let d = room.r * 0.6; while (d < room.r + 4 && !solid(room.x + dx * d, room.z + dz * d)) d += 0.25; if (d >= room.r + 4) continue;
+    // Drei Meter Tiefe und drei Meter Breite geschlossenes Gelände, sonst stünde die Tür frei im Raum
+    if (![0.6, 1.6, 3].every((q) => [-1.3, 0, 1.3].every((s) => solid(room.x + dx * (d + q) + dz * s, room.z + dz * (d + q) - dx * s)))) continue;
+    const x = room.x + dx * (d - 0.5), z = room.z + dz * (d - 0.5), fx = x - dx * 1.4, fz = z - dz * 1.4; if (!reached(seen, map.w, fx, fz, 0.4)) continue;
+    if (map.props.some((p) => hypot(p.x - x, p.z - z) < 6 && bodiesOf(p).some((b) => bodyDist(b, fx, fz) < 1.5)) || map.interactables.some((i) => hypot(i.x - x, i.z - z) < 3.4) || map.gates.some((g) => hypot(g.x - x, g.z - z) < g.len / 2 + 2.5)) continue;
+    const score = Math.cos(angleDiff(a, BACK)) * 4 - n * 0.7; if (score > top) { top = score; best = { x, z, rot: a + Math.PI, room }; }
+  }
+  return best;
+}

@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { DOOR_IDS, type DoorId } from '../src/contracts/ids';
+import type { LevelMap } from '../src/contracts/sim';
+import { DOORS } from '../src/data/doors';
+import { World } from '../src/sim/World';
+import { generateLevel } from '../src/sim/world/generator';
+import { annexOf, withDoor } from '../src/sim/world/gen/annex';
+import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
+import { use } from '../src/sim/world/interactables';
+import { run, setupFor } from './helpers';
+
+const spec = (id: DoorId, seed: number) => ({ regionId: DOORS[id].region, seed, difficulty: 'wanderer' as const, buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 } });
+const SEEDS = Array.from({ length: 24 }, (_, i) => i * 7 + 1), doorIn = (l: LevelMap['interactables'], exit = false) => l.find((i) => i.kind === 'ice_door' && !!i.data.exit === exit)!;
+
+describe('Karte mit vereister Tür', () => {
+  it.each(DOOR_IDS)('%s: die alte Karte bleibt Zelle für Zelle, Tür und Ort sind erreichbar und getrennt', (id) => {
+    let found = 0;
+    for (const seed of SEEDS) {
+      const old = generateLevel(spec(id, seed)), keep = old.solid.slice(), map = withDoor(old, id), room = annexOf(map); if (!room) { expect(map).toBe(old); continue; } found++;
+      expect(map.w).toBe(old.w); expect(map.solid.subarray(0, keep.length)).toEqual(keep); expect(map.rooms.slice(0, old.rooms.length)).toEqual(old.rooms); expect(map.solid).toHaveLength(map.w * map.h); expect(map.ground).toHaveLength(map.w * map.h);
+      const mask = walkMask(map, 0.5), outside = flood(mask, map.w, map.spawn.x, map.spawn.z), inside = flood(mask, map.w, room.x, room.z), door = doorIn(map.interactables), exit = doorIn(map.interactables, true);
+      expect(reached(outside, map.w, door.x, door.z, 1.6), `Tür ${seed}`).toBe(true); expect(outside.some((v, i) => v && inside[i])).toBe(false);
+      for (const i of map.interactables) if (i.roomId === room.id) expect(reached(inside, map.w, i.x, i.z, i.radius + 0.9), `${i.kind} ${seed}`).toBe(true);
+      // Die Tür steht vor festem Boden, nicht frei im Raum
+      expect(map.solid[Math.floor(door.z - Math.cos(door.rot) * 1.8) * map.w + Math.floor(door.x - Math.sin(door.rot) * 1.8)]).toBe(1); expect(exit.roomId).toBe(room.id);
+      let free = 0, all = 0; for (let a = 0; a < 64; a++) for (const d of [2, 5, room.r * 0.6]) { all++; free += +reached(inside, map.w, room.x + Math.sin(a / 10.2) * d, room.z + Math.cos(a / 10.2) * d, 0.4); } expect(free / all).toBeGreaterThan(0.95);
+    }
+    expect(found / SEEDS.length).toBeGreaterThan(0.9);
+  });
+  it('gleicher Startwert, gleiche Tür', () => { const a = withDoor(generateLevel(spec('mill', 5))), b = withDoor(generateLevel(spec('mill', 5))); expect(b).toEqual(a); });
+});
+
+describe('Hinein und wieder hinaus', () => {
+  /** Gruppe vor der Tür, die übrige Karte schläft */
+  const party = (n: number, lantern = true) => {
+    const map = withDoor(generateLevel(spec('mill', 3)), 'mill'), w = new World(spec('mill', 3), map); w.mem.spawned = Object.fromEntries(map.rooms.map((r) => [r.id, true]));
+    const ps = Array.from({ length: n }, (_, k) => w.addPlayer(setupFor(k % 2 ? 'arcanist' : 'guardian', { story: lantern ? ['boss_frost_nurse'] : [] }))), door = w.state.interactables.find((i) => i.kind === 'ice_door' && !i.data.exit)!, exit = w.state.interactables.find((i) => i.data.exit)!, room = annexOf(map)!;
+    for (const p of ps) { const q = w.freeSpot(door.x + Math.sin(door.rot) * 1.6, door.z + Math.cos(door.rot) * 1.6, p.radius); p.x = p.px = q.x; p.z = p.pz = q.z; } w.drain();
+    const inside = () => ps.map((p) => Math.hypot(p.x - room.x, p.z - room.z) < room.r), go = () => { use(w, door, ps[0]!); const d = w.drain().find((e) => e.type === 'dialog'); if (d?.type === 'dialog') w.command(ps[0]!.id, { cmd: 'dialog', dialogId: d.dialog.id, option: 'enter' }); return d; };
+    return { w, ps, door, exit, room, inside, go };
+  };
+  it('ohne Laterne bleibt sie zu und sagt, was fehlt', () => {
+    const { w, ps, door, inside } = party(1, false); use(w, door, ps[0]!); const ev = w.drain(); expect(ev.some((e) => e.type === 'dialog')).toBe(false); expect(ev.some((e) => e.type === 'toast' && /Feuer/.test(e.text))).toBe(true); expect(door.state).toBe(0); expect(inside()).toEqual([false]);
+  });
+  it.each([1, 2, 3, 4])('%i Spieler: gemeinsam hinein, erst nach dem Sieg hinaus, die Tür ist danach leer', (n) => {
+    const keep = DOORS.mill.warden; DOORS.mill.warden = 'snow_warden';
+    try {
+      const { w, ps, door, exit, room, inside, go } = party(n), d = go(); expect(d?.type === 'dialog' && d.dialog.options[0]!.desc).toContain(DOORS.mill.rule); expect(inside()).toEqual(ps.map(() => true)); expect(door.state).toBe(1);
+      for (const p of ps) p.stats.maxHp = p.hp = 1e7; run(w, 3); expect(inside(), 'niemand wird zurückgeholt').toEqual(ps.map(() => true)); const boss = w.state.actors.find((a) => a.boss)!; expect(boss.mem.den).toMatchObject({ x: room.x, z: room.z }); expect(w.state.run.objective).toContain(boss.name);
+      // Wer draußen steht (Nachzügler), kommt nach
+      ps[0]!.x = ps[0]!.px = w.map.spawn.x; ps[0]!.z = ps[0]!.pz = w.map.spawn.z; run(w, 2); expect(inside()).toEqual(ps.map(() => true));
+      w.clearStatus(boss, 'invulnerable'); for (let k = 0; k < 4 && !boss.dead; k++) { w.damage(ps[0]!, boss, { amount: 1e9, flat: true, element: 'arcane' }); run(w, 4); w.clearStatus(boss, 'invulnerable'); } expect(boss.dead).toBe(true); run(w, 2);
+      expect(w.state.interactables.some((i) => i.kind === 'chest' && i.roomId === room.id)).toBe(true); expect(w.state.run.objective).toBe('Geht wieder hinaus'); expect(w.state.run.bossDown ?? false).toBe(false);
+      use(w, exit, ps[0]!); expect(inside()).toEqual(ps.map(() => false)); expect(door.state).toBe(2); run(w, 1); expect(inside()).toEqual(ps.map(() => false)); expect(ps.every((p) => Math.hypot(p.x - door.x, p.z - door.z) < 6)).toBe(true);
+    } finally { DOORS.mill.warden = keep; }
+  });
+});
