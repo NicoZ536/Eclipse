@@ -9,7 +9,7 @@ export interface ConfirmSpec { title: string; text: string; yes: string; no?: st
 /** Ein Bildschirm oder Fenster. `update` nach Datenänderungen, `frame` je Bild. */
 export interface View {
   el: HTMLElement;
-  update?(): void; frame?(dt: number): void; dispose?(): void;
+  update?(): void; frame?(dt: number): void; /** Hinter dem Ladebild: vorwegnehmen, was das erste Bild aufhielte; darf mehrmals gerufen werden */ prepare?(): void; dispose?(): void;
   /** true = „Zurück“ wurde innerhalb der Ansicht behandelt */ back?(): boolean;
 }
 

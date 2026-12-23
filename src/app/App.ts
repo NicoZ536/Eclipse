@@ -1,7 +1,7 @@
 import type { AccountApi, AppApi, AppEvents, AudioApi, Curtain, GameSession, InputApi, LoadView, RenderApi, ScreenId, SystemState } from '../contracts/app';
 import { EXPEDITION_REGIONS, type ClassId, type CompanionId, type DifficultyId, type EquipSlot, type RegionId } from '../contracts/ids';
 import type { MetaAction, OpenRun, ProfileSave, RunSummary, SettingsSave, ActionResult } from '../contracts/meta';
-import type { GameCommand, MapSpec, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
+import type { GameCommand, LevelMap, MapSpec, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
 import type { LeaveReason, RunReceipt } from '../contracts/net';
 import { rank } from '../data/items';
 import { StaleSaveError, type SaveStore } from '../meta/save';
@@ -138,6 +138,7 @@ export class App implements AppApi {
   private *raise(s: GameSession): LoadSteps {
     const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
     if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); if (this.render.raiseLevel) yield* this.render.raiseLevel(s.map); else this.render.setLevel(s.map);
+    if (this.draft) try { yield* this.draft(s.map); } catch (e) { console.error('Karte vorzeichnen', e); } // dann zeichnet die Anzeige selbst
   }
   /** `ready`: Alles Nötige lud schon hinter einem Film, die Ankunft wartet auf nichts mehr. */
   private enter(s: GameSession, sent: string, ready = false) {
@@ -357,6 +358,7 @@ export class App implements AppApi {
   async reload() { this.saveNow(); await Promise.race([this.writing, new Promise((ok) => setTimeout(ok, 1500))]); location.reload(); }
   /** Speichert Offenes und wartet darauf; false = der Stand liegt nicht sicher auf dem Gerät. */
   async flush() { this.save(); await this.writing; return !this.dirty && !this.saveFailed && !this.system.conflict; }
+  /** Von der Oberfläche gesetzt: was sie für eine neue Karte vorzeichnet, in Schritten hinter dem Ladebild */ draft: ((map: LevelMap) => Generator<void, unknown, void>) | null = null;
   /** Von der Oberfläche gesetzt: Ein Fenster oder Gespräch ist offen (die Pause zählt nicht). */ uiBusy: () => boolean = () => false;
   /** Hauptmenü ohne offenes Fenster, ohne Störung und ohne Raum: Nur hier darf eine neue Fassung geladen werden. */
   get inMenu() { const { lost, conflict, recovered } = this.system; return this.screen === 'title' && !this.session && !this.nextWorld && !this.coop.active && !this.awaiting && !lost && !conflict && !recovered && !this.uiBusy(); }
