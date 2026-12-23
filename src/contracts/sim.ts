@@ -123,7 +123,7 @@ export interface Actor {
   potions: number;
   elite: EliteModId[];
   boss: { id: BossId; phase: number; phases: number; /** 0..1 Übergang */ transition: number } | null;
-  look: FigureLook | null;
+  look: FigureLook | null; /** Farbsatz, der gleiche Klassen unterscheidet; fehlt = 0 */ tint?: 0 | 1 | 2 | 3;
   intent: Intent;
   /** Privater Speicher für KI/Kampf. Wird NICHT übers Netz synchronisiert und darf nicht vom Rendering gelesen werden. */
   mem: Record<string, any>;

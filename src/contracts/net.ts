@@ -3,8 +3,9 @@ import type { ClassId, CompanionId, DifficultyId, RegionId, EquipSlot } from './
 import type { RunSummary } from './meta';
 import type { GameCommand, RunPlayerLoot } from './sim';
 import type { HostMsg, RunBrief } from '../net/protocol';
+import type { Handover, HandoverReply } from './social';
 
-/** Fassung der Raumnachrichten; 3 = Spielserver statt Direktverbindung */ export const ROOM_PROTOCOL = 3;
+/** Fassung der Nachrichten; 3 = Spielserver statt Direktverbindung, 4 = eine Leitung für Freunde, Gruppe, Zuflucht, Chat und Mission (contracts/social.ts) */ export const ROOM_PROTOCOL = 4;
 /** Pfade relativ zur Spielseite: Das Spiel liegt in einem Unterverzeichnis einer anderen Webseite */ export const API_BASE = 'api/', SOCKET_PATH = 'api/raum';
 
 /** Grenzen, die Seite und Dienst gleich kennen müssen. Zeiten in Sekunden. */
@@ -60,6 +61,8 @@ export interface ApiRoutes {
   /** `account`: öffentliche Kennung des erwarteten Kontos; ein anderes Fenster kann sich inzwischen anders angemeldet haben */ 'POST saves/restore': { in: { rev: number; base: number; account?: string }; out: { rev: number } };
   'GET runs/unseen': { in: void; out: RunReceipt[] };
   'POST runs/seen': { in: { runIds: string[] }; out: void };
+  /** Übergabe einer allein begonnenen Mission, siehe docs/ZUSAMMENSPIEL.md */ 'POST expedition': { in: Handover; out: HandoverReply };
+  /** Kennt der Server diese Übergabe? Dann gilt seine Abrechnung */ 'GET expedition': { in: { ticket: string }; out: { known: boolean; runId?: string } };
 }
 
 /** Ergebnis eines Mehrspielerlaufs für einen Spieler, wie es verbucht wird. lost = getrennt: Alles Gefundene bleibt, kein Siegbonus, keine Niederlage */

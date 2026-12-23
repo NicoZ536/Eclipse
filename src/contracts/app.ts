@@ -2,7 +2,8 @@
 import type { ClassId, DifficultyId, EquipSlot, RegionId, CompanionId, WeaponType } from './ids';
 import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave, StorageState } from './meta';
 import type { ApiErrorCode, DeviceInfo, RoomPhase, SaveBrief, SaveVersion } from './net';
-import type { DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
+import type { SocialApi } from './social';
+import type { Actor, DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
 
 /** solo: im Browser gerechnet · client: Welt eines Raums, für alle Spieler gleich; wer führt, sagt nur LobbyState.role · host: @deprecated kommt nicht mehr vor */
 export type SessionRole = 'solo' | 'host' | 'client';
@@ -13,6 +14,7 @@ export interface GameSession {
   /** Akteur-ID des lokalen Spielers */ readonly localId: number;
   /** 0..1 zwischen vorigem (px/pz/pf) und aktuellem Tick */ readonly alpha: number;
   /** Gebiete, in die es von hier aus weitergehen kann: Die Darstellung baut deren Figuren vor, solange Ruhe herrscht. */ reach?: RegionId[];
+  /** Andere Spieler in der Zuflucht: nur Bild, nie Teil der Simulation. Eigene, negative IDs. */ readonly visitors?: readonly Actor[];
   update(dt: number, input: PlayerInput): void;
   /** Ereignisse seit dem letzten Aufruf */ drain(): SimEvent[];
   command(c: GameCommand): void;
@@ -86,7 +88,7 @@ export interface Curtain {
 export interface AppApi {
   readonly screen: ScreenId; readonly profile: ProfileSave; readonly character: CharacterSave | null;
   readonly session: GameSession | null; readonly lobby: LobbyState; readonly summary: RunSummary | null; readonly settings: SettingsSave;
-  readonly paused: boolean; readonly account: AccountApi;
+  readonly paused: boolean; readonly account: AccountApi; /** Freunde, Gruppe, gemeinsame Zuflucht, Chat */ readonly social: SocialApi;
   /** Setzt die Oberfläche. Ohne Ladebild wechselt die Welt sofort. */ curtain?: Curtain | null;
   /** Einladungscode aus dem aufgerufenen Link; joinCoop() löscht ihn */ readonly invite: string | null;
   go(screen: ScreenId): void;

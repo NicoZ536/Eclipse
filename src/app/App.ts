@@ -18,6 +18,8 @@ import { Loader, STILL, type LoadSteps } from './loading';
 import { RoomClient, browserRoomEnv, cleanCode, type RoomEnv } from '../net/RoomClient';
 import { ClientSession } from '../net/ClientSession';
 import { noAccount } from './account';
+import type { SocialApi } from '../contracts/social';
+import { idleSocial } from './social';
 import type { RoomSave } from './roomSave';
 import { pageBuild } from './update';
 
@@ -39,7 +41,7 @@ export class App implements AppApi {
   /** Laufzeit und Wegmarke (geräumte Orte, Boss, seltene Funde), die der letzte Zwischenstand enthält */ private runSaved = -1; private runMark = 0;
   system: SystemState = { lost: false, conflict: false, saveError: null, recovered: null };
   invite: string | null = /[?&]koop=/i.test(location.search) ? cleanCode(location.search) : null;
-  readonly coop: RoomClient;
+  readonly coop: RoomClient; readonly social: SocialApi = idleSocial();
   constructor(public profile: ProfileSave, private store: SaveStore, private render: RenderApi, private input: InputApi, private audio: AudioApi, readonly account: AccountApi & RoomSave = noAccount(), env?: RoomEnv) {
     this.coop = new RoomClient({
       build: pageBuild(), setup: () => buildSetup(this.profile, this.character!), hero: () => ({ characterId: this.character?.id ?? '', companion: this.settings.companion, classId: this.character?.classId ?? 'eclipse' as ClassId }),
