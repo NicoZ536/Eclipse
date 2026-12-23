@@ -73,4 +73,4 @@ export function* prewarmFigures(ids: Iterable<string | { id: string; look: Figur
     yield m;
   }
 }
-const BOSS: Record<string, true> = { hollow_stag: true, fallen_guardian: true, drowned_oracle: true, ash_tyrant: true, eclipse_heart: true };
+const BOSS: Record<string, true> = { hollow_stag: true, fallen_guardian: true, drowned_oracle: true, ash_tyrant: true, eclipse_heart: true, frost_nurse: true, snow_warden: true };
