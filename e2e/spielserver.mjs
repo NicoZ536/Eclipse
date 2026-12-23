@@ -57,9 +57,20 @@ export function devices(browser, g, base, shots) {
   /** Zustand aller Seiten, damit ein Fehlschlag ohne Wiederholung erklärbar ist */
   const report = async () => { for (const [name, p] of pages) console.error(name, await Promise.race([wait(8000).then(() => 'antwortet nicht'), p.evaluate(async () => {
     const a = window.__app; if (!a) return location.href; const st = a.session?.state; let n = 0; const t0 = performance.now(); while (performance.now() - t0 < 1500) { await new Promise((r) => requestAnimationFrame(r)); n++; }
-    return JSON.stringify({ screen: a.screen, meldungen: window.__said, konto: a.account.state, lobby: { ...a.lobby, players: a.lobby.players.map((q) => [q.name, q.classId, q.ready, q.connected, q.inWorld]) }, bilder: n, phase: st?.run.phase, region: st?.spec.regionId, actors: st?.actors.filter((q) => q.kind !== 'enemy').map((q) => [q.name, +q.x.toFixed(1), +q.z.toFixed(1), Math.round(q.hp), q.downed]) });
+    return JSON.stringify({ screen: a.screen, meldungen: window.__said, konto: a.account.state, leitung: a.social.status, instanz: a.social.instance, besucher: a.social.visitors.length, gruppe: a.social.party?.members.map((q) => [q.name, q.hero?.classId, q.tint, q.where, q.inRun, q.joining]) ?? null, lauf: a.social.party?.run ?? null, wartet: a.social.waiting, rolle: a.session?.role, bilder: n, phase: st?.run.phase, region: st?.spec.regionId, actors: st?.actors.filter((q) => q.kind !== 'enemy').map((q) => [q.name, +q.x.toFixed(1), +q.z.toFixed(1), Math.round(q.hp), q.downed]) });
   }).catch(String)])); console.error('Dienst', JSON.stringify(await g.act({ do: 'state' }).catch(String)).slice(0, 1500), '\n', g.log()); };
   return { device, visit, reload, close, report, errors, outside, pages };
+}
+/** Steht in einer Welt dieses Gebiets, mit `n` Helden */ export const inside = (p, region, n = 1) => until(p, ([r, k]) => window.__app.screen === 'game' && !window.__app.curtain?.up && window.__app.session?.state.spec.regionId === r && window.__app.session.state.actors.filter((a) => a.kind === 'player').length === k, [region, n]);
+/** Alle in die Zuflucht und über den Einladungslink des Ersten in eine Gruppe */
+export async function together(l) {
+  const [lead, ...others] = l; for (const p of l) await until(p, () => window.__app.social.status === 'online' && !!window.__app.character); for (const p of l) await p.evaluate(() => window.__app.enterHub()); for (const p of l) await inside(p, 'hub'); const code = new URL(await lead.evaluate(() => window.__app.social.inviteLink())).searchParams.get('mit');
+  for (const p of others) await p.evaluate((c) => window.__app.social.useLink(c), code); for (const p of l) await until(p, (k) => window.__app.social.party?.members.length === k, l.length); return code;
+}
+/** Aufbruch der ganzen Gruppe: Der Erste wählt das Ziel, die anderen sagen zu. */
+export async function depart(l, region = 'woods') {
+  const [lead, ...others] = l; for (const p of l) await until(p, (k) => window.__app.social.status === 'online' && window.__app.social.party?.members.filter((m) => m.online && m.where === 'hub').length === k, l.length); const r = await lead.evaluate((x) => window.__app.startExpedition(x, 'wanderer'), region); if (!r.ok) throw new Error(r.message);
+  for (const p of others) { await until(p, () => !!window.__app.social.embark); await p.evaluate(() => window.__app.social.answerEmbark(true)); } for (const p of l) await inside(p, region, l.length); await until(lead, () => window.__app.social.party.members.every((m) => m.inRun));
 }
 /** Der Spieler tut in jedem Bild, was `window.__act` sagt. */
 export const steer = (p) => p.evaluate(() => { const s = window.__app.session, o = s.update.bind(s); let n = 0; s.update = (dt, i) => { window.__act?.(i, s, n++); o(dt, i); }; });
