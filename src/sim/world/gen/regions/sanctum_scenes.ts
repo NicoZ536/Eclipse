@@ -1,6 +1,6 @@
 /** Das Versunkene Heiligtum: Raumformen, Wasserflächen, Wege und Rand der überfluteten Tempelanlage. */
 import type { PropKind } from '../../../../contracts/ids';
-import { TAU, clamp, dist, wrapAngle } from '../../../../core/math';
+import { TAU, clamp, dist, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND as G, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';
 import type { GenLink, GenRoom } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
@@ -31,7 +31,7 @@ export const rear = (s: Stage): 1 | -1 => { const p = s.w(1, 0); return p.x + p.
 export const turn = (s: Stage, max = 0.8) => { const d = wrapAngle(BACK + Math.PI - s.rot); return Math.abs(d) > 2.3 ? 0 : clamp(d * 0.6, -max, max); };
 /** Halbe Breite großer Modelle: Reihen am Rand halten Abstand, damit nichts ineinandersteckt. */
 const BULK: Partial<Record<PropKind, number>> = { statue_giant: 3, giant_ribs: 5, arch: 2.7, arch_broken: 2.7, obelisk: 1.5, monolith: 1.5, statue: 1, bookshelf: 1.2, well: 1.5, altar: 1.5, table: 1.1, cart: 2, coffin: 1.3 };
-export const crowded = (c: MapCanvas, x: number, z: number, r = 1) => c.props.some((p) => { const b = BULK[p.kind]; return !!b && Math.hypot(p.x - x, p.z - z) < b * p.scale + r; });
+export const crowded = (c: MapCanvas, x: number, z: number, r = 1) => c.props.some((p) => { const b = BULK[p.kind]; return !!b && hypot(p.x - x, p.z - z) < b * p.scale + r; });
 
 // ---------------------------------------------------------------- Boden
 /** Malt nur auf raumeigene Zellen, damit die Stege davor ihren Belag behalten. */
@@ -69,14 +69,14 @@ export const chasm = (x: RoomCtx, r: number, fill: number) => x.c.block(sdCircle
 export function corona(x: RoomCtx, disc: number, rays: number, len: number, ground: number) {
   const { x: cx, z: cz } = x.room, list = Array.from({ length: rays }, (_, i) => ({ a: ((i + x.rng.range(-0.14, 0.14)) / rays) * TAU, l: len * (i % 2 ? x.rng.range(0.42, 0.6) : x.rng.range(0.82, 1.05)) }));
   x.c.paint((px, pz) => {
-    const q = Math.hypot(px - cx, pz - cz), a = Math.atan2(px - cx, pz - cz), d = q - disc; if (d < 1.3) return d < 0 ? 1 : -1;
+    const q = hypot(px - cx, pz - cz), a = Math.atan2(px - cx, pz - cz), d = q - disc; if (d < 1.3) return d < 0 ? 1 : -1;
     for (const s of list) if (d < s.l && Math.abs(Math.sin(a - s.a)) * q < 1.7 * (1 - d / s.l) + 0.3 && Math.cos(a - s.a) > 0) return -1;
     return 1;
   }, x.room, disc + len + 2, ground);
 }
 /** Ein großer Reif im Boden, an zwei Stellen vom Wasser verschluckt. */
 export function wheel(x: RoomCtx, r: number, half: number, ground: number) {
-  const { x: cx, z: cz } = x.room, gone = x.rng.range(0, TAU); x.c.paint((px, pz) => { const a = Math.atan2(px - cx, pz - cz) - gone; return Math.cos(a) > 0.93 || Math.cos(a - 2.5) > 0.97 ? 1 : Math.abs(Math.hypot(px - cx, pz - cz) - r) - half; }, x.room, r + half + 1, ground, 0.35);
+  const { x: cx, z: cz } = x.room, gone = x.rng.range(0, TAU); x.c.paint((px, pz) => { const a = Math.atan2(px - cx, pz - cz) - gone; return Math.cos(a) > 0.93 || Math.cos(a - 2.5) > 0.97 ? 1 : Math.abs(hypot(px - cx, pz - cz) - r) - half; }, x.room, r + half + 1, ground, 0.35);
 }
 /** Halbrunde Wandnische hinter dem Raum, nur wenn dort nichts anderes liegt. */
 export function apse(x: RoomCtx, ang: number, rad = 3.4) {
@@ -117,7 +117,7 @@ const wild = (c: MapCanvas, x: number, z: number, r: number) => { if (!c.inside(
 export function adrift(s: Stage, kind: PropKind, lx: number, lz: number, r: number, rot = 0, scale = 1) { const p = s.w(lx, lz); return wild(s.c, p.x, p.z, r) ? s.put(kind, lx, lz, rot, { inSolid: true, scale }) : null; }
 /** Säulen, die draußen im Wasser weiterlaufen, bis der Dunst sie nimmt */
 export function drownedGrove(x: RoomCtx, n: number, far: number) {
-  const { c, room: r } = x; c.each((px, pz) => { const a = Math.atan2(px - r.x, pz - r.z); return depthOf(a) < -0.3 ? 1 : Math.hypot(px - r.x, pz - r.z) - r.r - far; }, r, r.r + far + 1, 0, (i) => { if (c.solid[i]) c.fill[i] = SOLID.water; });
+  const { c, room: r } = x; c.each((px, pz) => { const a = Math.atan2(px - r.x, pz - r.z); return depthOf(a) < -0.3 ? 1 : hypot(px - r.x, pz - r.z) - r.r - far; }, r, r.r + far + 1, 0, (i) => { if (c.solid[i]) c.fill[i] = SOLID.water; });
   for (let i = 0; i < n; i++) { const a = BACK + x.rng.range(-1.7, 1.7); adrift(x.at(a, r.r + x.rng.range(2, far)), x.rng.chance(0.7) ? 'pillar' : 'pillar_broken', 0, 0, 1.5, x.rng.range(0, TAU), x.rng.range(0.95, 1.35)); }
 }
 /** Überflutetes Kirchenschiff hinter dem Raum: Bögen stehen im Wasser und führen den Blick aus dem Bild. */

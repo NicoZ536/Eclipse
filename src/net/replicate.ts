@@ -9,6 +9,7 @@ import type { Actor, WorldState, Zone, Projectile, Pickup, Interactable, Gate, R
 import type { ItemInstance } from '../contracts/meta';
 import { Reader, Writer, clipIndex, clipName } from './protocol';
 import { emptyIntent } from '../sim/World';
+import { hypot } from '../core/math';
 
 type Key = 'actors' | 'projectiles' | 'zones' | 'pickups' | 'interactables' | 'gates';
 const KEYS: Key[] = ['actors', 'projectiles', 'zones', 'pickups', 'interactables', 'gates'];
@@ -103,7 +104,7 @@ export function encodeSnapshot(w: Writer, s: WorldState, session: number, viewer
   w.reset(); w.u8(2); w.u8(session & 255); w.u32(s.tick); w.f32(s.time); w.f32(s.run.time); w.f32(s.run.endT); w.u32(0);
   // Ultimate abrunden: 100 darf nur ankommen, wenn der Server sie wirklich zulässt.
   // Interessensgebiet: Weit entfernte Akteure ändern sich für niemanden sichtbar.
-  const near = far ? s.actors : s.actors.filter((a) => a.team === 'heroes' || a.boss || viewers.some((v) => Math.hypot(a.x - v.x, a.z - v.z) < 45));
+  const near = far ? s.actors : s.actors.filter((a) => a.team === 'heroes' || a.boss || viewers.some((v) => hypot(a.x - v.x, a.z - v.z) < 45));
   w.u16(near.length);
   for (const a of near) {
     w.u32(a.id); w.pos(a.x); w.pos(a.z); w.angle(a.facing); w.u8(a.y * 25); w.i16(a.vx * 100); w.i16(a.vz * 100); w.f32(a.hp); w.u16(a.shield); w.frac(a.energy / (a.stats.maxEnergy || 1)); w.frac(a.stamina / (a.stats.maxStamina || 1)); w.u8(Math.floor(a.ult * 2)); w.frac(a.poise / (a.maxPoise || 1)); w.frac(a.revive);
@@ -148,20 +149,29 @@ function setActor(s: WorldState, cur: Actor | undefined, o: any) {
   if (st) a.mem.st = st; if (ac !== undefined) a.mem.ac = ac; if (cd) a.mem.cd = cd; if (bo !== undefined) a.bleedout = bo;
   if (!cur) s.actors.push(a);
 }
+/** Statusliste mit laufenden Restzeiten. Neue Objekte gibt es nur, wenn der Server eine neue Liste schickt (`mem.st`); dazwischen laufen nur die Zeiten. */
+function runStatuses(a: Actor, time: number) {
+  const m = a.mem, src: any[] | undefined = m.st; if (m.stOf !== src) { m.stOf = src; m.stAll = (src ?? []).map((x) => ({ ...x })); a.statuses = []; } const all: any[] | undefined = m.stAll, out: any[] = a.statuses; if (!all) return;
+  let n = 0; for (const x of all) { x.t = x.end - time; if (x.t > -0.3) out[n++] = x; } if (out.length !== n) out.length = n;
+}
+/** Laufende Aktion eines Fremden; ein neues Objekt je Aktion (`mem.ac`). */
+function runAction(a: Actor, time: number) {
+  const m = a.mem, ac = m.ac; if (!ac) { a.action = null; return; } const t = time - ac.start, total = ac.windup + ac.active + ac.recover; if (t > total + 0.3) { a.action = null; return; }
+  if (m.acOf !== ac) { m.acOf = ac; m.acRun = { ...ac, t: 0, hit: 0, phase: 'windup' }; } const r = m.acRun; r.t = Math.max(0, t); r.phase = t < ac.windup ? 'windup' : t < ac.windup + ac.active ? 'active' : 'recover'; a.action = r;
+}
 /** Leitet laufende Zeiten für den aktuellen Darstellungszeitpunkt ab. */
 export function tickDerived(s: WorldState, dt: number, localId: number) {
   for (const a of s.actors) {
     if (a.dead) a.deadT += dt;
     // Beim Aufrichten ruht die Blutungszeit auf dem Server. Der Fortschritt kommt in Stufen, darum gilt er kurz nach.
     if (a.downed) { const up = a.revive - (a.mem.rv ?? 0); a.mem.rv = a.revive; a.mem.held = up > 0 ? 0.2 : up < 0 ? 0 : (a.mem.held ?? 0) - dt; if (a.mem.held <= 0) a.bleedout = Math.max(0, a.bleedout - dt); }
-    a.statuses = (a.mem.st ?? []).map((x: any) => ({ ...x, t: x.end - s.time })).filter((x: any) => x.t > -0.3);
-    if (a.id !== localId) { const ac = a.mem.ac; if (!ac) a.action = null; else { const t = s.time - ac.start, total = ac.windup + ac.active + ac.recover; a.action = t > total + 0.3 ? null : { ...ac, t: Math.max(0, t), hit: 0, phase: t < ac.windup ? 'windup' : t < ac.windup + ac.active ? 'active' : 'recover' }; } }
+    runStatuses(a, s.time); if (a.id !== localId) runAction(a, s.time);
   }
   for (const z of s.zones) { z.t = Math.max(0, s.time - z.mem.start); if (z.followId) { const f = s.actors.find((a) => a.id === z.followId); if (f) { z.x = f.x; z.z = f.z; } } }
   for (const p of s.pickups) p.t += dt;
 }
 export function applyFast(a: Actor, p: FastActor, n: FastActor, k: number, lerpAngle: (a: number, b: number, t: number) => number) {
-  const jump = Math.hypot(n.x - p.x, n.z - p.z) > 4; const m = jump ? (k < 0.5 ? 0 : 1) : k;
+  const jump = hypot(n.x - p.x, n.z - p.z) > 4; const m = jump ? (k < 0.5 ? 0 : 1) : k;
   a.x = a.px = p.x + (n.x - p.x) * m; a.z = a.pz = p.z + (n.z - p.z) * m; a.facing = a.pf = lerpAngle(p.f, n.f, m); a.y = p.y + (n.y - p.y) * k; a.vx = n.vx; a.vz = n.vz;
   applyBars(a, k < 0.5 ? p : n);
   const q = k < 0.5 ? p : n; if (a.anim.seq !== q.seq || a.anim.clip !== clipName(q.clip)) { a.anim.seq = q.seq; a.anim.clip = clipName(q.clip); } a.anim.dur = q.dur; a.anim.t = q.seq === n.seq && q.seq === p.seq ? p.at + (n.at - p.at) * k : q.at;

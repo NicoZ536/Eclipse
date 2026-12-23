@@ -4,28 +4,33 @@ import type { World } from '../World';
 import { Abilities } from '../registry';
 import { shapeHits } from '../combat/actions';
 import { navOf } from './nav';
+import { hypot } from '../../core/math';
 
 export interface Danger { shape: Shape; x: number; z: number; rot: number; /** Sekunden bis zur Wirkung, ≤ 0 = aktiv */ in: number; srcId: number; /** schwer, unblockbar oder vom Boss */ heavy: boolean; zone: boolean; unblockable: boolean }
-interface Cache { tick: number; count: number; heroes: Danger[]; foes: Danger[] }
+/** Beide Listen gelten einen Tick; ihre Einträge werden danach wiederverwendet. */ interface Cache { tick: number; heroes: Danger[]; foes: Danger[]; pool: Danger[]; used: number }
 const caches = new WeakMap<World, Cache>();
 
 /** Zonen mit diesen Schlagworten sind keine lokal ausweichbaren Gefahren. */
 const IGNORED = ['global', 'mark'];
 
-/** Gefahren, die Akteure des angegebenen Teams bedrohen. */
+const heavy = (h: { heavy?: boolean }) => !!h.heavy, ignored = (t: string) => IGNORED.includes(t);
+function note(c: Cache, foe: boolean, shape: Shape, x: number, z: number, rot: number, wait: number, srcId: number, zone: boolean, unblockable: boolean, hard: boolean) {
+  const d = (c.pool[c.used] ??= {} as Danger); c.used++; d.shape = shape; d.x = x; d.z = z; d.rot = rot; d.in = wait; d.srcId = srcId; d.zone = zone; d.unblockable = unblockable; d.heavy = hard; (foe ? c.heroes : c.foes).push(d);
+}
+/** Gefahren, die Akteure des angegebenen Teams bedrohen. Nur in diesem Tick gültig, nicht aufheben. */
 export function dangersFor(w: World, team: Team): Danger[] {
   let c = caches.get(w); const s = w.state;
   if (!c || c.tick !== s.tick) {
-    caches.set(w, (c = { tick: s.tick, count: 0, heroes: [], foes: [] }));
+    if (c) { c.tick = s.tick; c.used = c.heroes.length = c.foes.length = 0; } else caches.set(w, (c = { tick: s.tick, heroes: [], foes: [], pool: [], used: 0 }));
     for (const a of s.actors) {
       const act = a.action; if (a.dead || !act || act.phase === 'recover') continue; const d = Abilities.find(act.id); if (!d || d.telegraph === null) continue;
       const first = d.hits?.[0], shape = d.telegraph ?? first?.shape; if (!shape) continue;
       const atAim = first?.origin === 'aim';
-      (a.team === 'foes' ? c.heroes : c.foes).push({ shape, x: atAim ? act.aimX : a.x, z: atAim ? act.aimZ : a.z, rot: act.aim, in: act.windup - act.t + (first?.at ?? 0), srcId: a.id, zone: false, unblockable: !!d.unblockable, heavy: !!a.boss || !!d.unblockable || d.tags.includes('heavy') || !!d.hits?.some((h) => h.heavy) });
+      note(c, a.team === 'foes', shape, atAim ? act.aimX : a.x, atAim ? act.aimZ : a.z, act.aim, act.windup - act.t + (first?.at ?? 0), a.id, false, !!d.unblockable, !!a.boss || !!d.unblockable || d.tags.includes('heavy') || !!d.hits?.some(heavy));
     }
     for (const z of s.zones) {
-      if (!(z.mem.spec || z.tags.includes('danger')) || z.tags.some((t) => IGNORED.includes(t))) continue;
-      (z.team === 'foes' ? c.heroes : c.foes).push({ shape: z.shape, x: z.x, z: z.z, rot: z.rot, in: z.arm - z.t, srcId: z.ownerId, zone: true, unblockable: true, heavy: !!z.mem.spec?.heavy });
+      if (!(z.mem.spec || z.tags.includes('danger')) || z.tags.some(ignored)) continue;
+      note(c, z.team === 'foes', z.shape, z.x, z.z, z.rot, z.arm - z.t, z.ownerId, true, true, !!z.mem.spec?.heavy);
     }
   }
   return c[team];
@@ -38,11 +43,12 @@ export function threatAt(list: Danger[], x: number, z: number, r: number, horizo
 /** Körper, die auf dem Weg stehen. An Spielern, Bossen und Kolossen kommt niemand vorbei, Leichtere lassen sich beiseiteschieben. */
 function crowd(w: World, a: Actor, dir: number, r: number): number {
   let cost = 0; const fx = Math.sin(dir), fz = Math.cos(dir);
-  w.grid.each(a.x, a.z, r + 1.5, (b) => {
-    if (b === a || b.dead || b.downed) return; const dx = b.x - a.x, dz = b.z - a.z, along = dx * fx + dz * fz; if (along <= 0 || along > r + b.radius) return;
+  const near = w.grid.take(), n = w.grid.collect(a.x, a.z, r + 1.5, near);
+  for (let i = 0; i < n; i++) {
+    const b = near[i]!; if (b === a || b.dead || b.downed) continue; const dx = b.x - a.x, dz = b.z - a.z, along = dx * fx + dz * fz; if (along <= 0 || along > r + b.radius) continue;
     if (Math.abs(dx * fz - dz * fx) < (a.radius + b.radius) * 0.95) cost += b.kind === 'player' || b.boss || b.maxPoise >= 200 ? 6 : 1.5;
-  });
-  return cost;
+  }
+  w.grid.give(near); return cost;
 }
 /** Nächster sicherer, begehbarer Punkt, zu dem weder Wand noch Körper den Weg versperren. Bevorzugt Punkte nahe `near`. */
 export function safeSpot(w: World, a: Actor, list: Danger[], near?: { x: number; z: number }, horizon = 1.6): { x: number; z: number } | null {
@@ -51,7 +57,7 @@ export function safeSpot(w: World, a: Actor, list: Danger[], near?: { x: number;
     for (let i = 0; i < 12; i++) {
       const an = (i / 12) * Math.PI * 2 + a.id, x = a.x + Math.sin(an) * r, z = a.z + Math.cos(an) * r;
       if (!n.fits(x, z, a.radius) || threatAt(list, x, z, a.radius + 0.3, horizon + 0.6) || !n.walkable(a.x, a.z, x, z, a.radius)) continue;
-      const s = r + crowd(w, a, an, r) + (near ? Math.hypot(near.x - x, near.z - z) * 0.25 : 0); if (s < bs) { bs = s; best = { x, z }; }
+      const s = r + crowd(w, a, an, r) + (near ? hypot(near.x - x, near.z - z) * 0.25 : 0); if (s < bs) { bs = s; best = { x, z }; }
     }
     if (best && bs < r + 1.2) break; // weiter außen wird es nicht mehr günstiger
   }

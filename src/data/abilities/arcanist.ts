@@ -2,7 +2,7 @@
 import type { AbilityCtx } from '../../contracts/defs';
 import type { Actor, Zone } from '../../contracts/sim';
 import type { World } from '../../sim/World';
-import { angleTo, clamp, dist, dist2 } from '../../core/math';
+import { angleTo, clamp, dist, dist2, hypot } from '../../core/math';
 import { Abilities, reg } from '../../sim/registry';
 import { cooldownOf } from '../../sim/combat/actions';
 import { spendCharge } from '../../sim/combat/charges';
@@ -89,7 +89,7 @@ function chainBolt(c: AbilityCtx) {
 
 // ------------------------------------------------------------ Phasenschritt
 function phaseStep(c: AbilityCtx) {
-  const { w, a, def } = c, i = a.intent, dir = Math.hypot(i.mx, i.mz) > 0.1 ? Math.atan2(i.mx, i.mz) : c.aim, r = 2.8 * grow(c);
+  const { w, a, def } = c, i = a.intent, dir = hypot(i.mx, i.mz) > 0.1 ? Math.atan2(i.mx, i.mz) : c.aim, r = 2.8 * grow(c);
   w.status(a, 'invulnerable', 0.3, { src: a });
   burst(w, a, a.x, a.z, r, dmg(c, 1.8, { knockback: 0.9, poise: 26 }), 'phase_burst');
   blink(w, a, a.x + Math.sin(dir) * 6.5, a.z + Math.cos(dir) * 6.5);

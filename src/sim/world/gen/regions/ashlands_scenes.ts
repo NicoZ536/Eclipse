@@ -1,6 +1,6 @@
 /** Geländeformen und Szenen der Aschelande. Vorn (+z) liegt immer die Raummitte. */
 import type { PropKind } from '../../../../contracts/ids';
-import { TAU, dist, wrapAngle } from '../../../../core/math';
+import { TAU, dist, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';
 import type { GenRoom, Plan } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
@@ -8,7 +8,7 @@ import { landmark } from './shared';
 
 const G = GROUND;
 const around = (r: GenRoom, ang: number, d: number): Pt => ({ x: r.x + Math.sin(ang) * d, z: r.z + Math.cos(ang) * d });
-const sdRing = (at: Pt, r: number, half: number): Sdf => (x, z) => Math.abs(Math.hypot(x - at.x, z - at.z) - r) - half;
+const sdRing = (at: Pt, r: number, half: number): Sdf => (x, z) => Math.abs(hypot(x - at.x, z - at.z) - r) - half;
 
 // ------------------------------------------------------------ Umland
 
@@ -108,7 +108,7 @@ export function hall(x: RoomCtx, ground: number, rot = x.exits[0]!): number {
   const { c, room: r } = x, half = r.r * 0.9, box = sdBox(r.x, r.z, half, half, rot, r.r * 0.36), reach = r.r + 5;
   const gates = x.plan.links.filter((l) => l.a === r || l.b === r).flatMap((l) => l.pts.filter((q) => dist(q.x, q.z, r.x, r.z) < reach + 4).map((q) => ({ ...q, h: Math.max(2.2, l.width / 2 - 0.4) })));
   c.carve(box, r, reach, ground, 0, r.id + 1);
-  const outside: Sdf = (px, pz) => { const d = Math.max(0.01 - box(px, pz), Math.hypot(px - r.x, pz - r.z) - r.r - 3); return d > 0 ? d : gates.reduce((m, q) => Math.max(m, q.h - Math.hypot(px - q.x, pz - q.z)), d); };
+  const outside: Sdf = (px, pz) => { const d = Math.max(0.01 - box(px, pz), hypot(px - r.x, pz - r.z) - r.r - 3); return d > 0 ? d : gates.reduce((m, q) => Math.max(m, q.h - hypot(px - q.x, pz - q.z)), d); };
   // Hinten und seitlich steht die Festungsmauer, vorn sind nur Grundmauern geblieben
   c.block(outside, r, reach, SOLID.ruin); c.tint((px, pz) => Math.max(outside(px, pz), (px - r.x + pz - r.z) * 0.7071 - r.r * 0.3), r, reach, SOLID.wall); c.paint(box, r, reach, ground);
   return half;
@@ -159,7 +159,7 @@ export const oreStore = (s: Stage) => {
 export function field(x: RoomCtx, rot: number, sx: number, sz: number, from: number, jitter: number, fn: (s: Stage, lx: number, lz: number, i: number, j: number) => void) {
   const s = x.mid(rot), r = x.room.r, n = Math.ceil((r * 1.15) / Math.min(sx, sz));
   for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
-    const lx = i * sx + s.rng.range(-jitter, jitter), lz = j * sz + s.rng.range(-jitter, jitter), d = Math.hypot(lx, lz);
+    const lx = i * sx + s.rng.range(-jitter, jitter), lz = j * sz + s.rng.range(-jitter, jitter), d = hypot(lx, lz);
     if (d > r * from && d < r * 1.15) fn(s, lx, lz, i, j);
   }
 }
@@ -175,7 +175,7 @@ export const bladeField = (x: RoomCtx) => field(x, x.exits[0]!, 2.6, 2.9, 0.62, 
   const rack = (i + j * 2) % 5 === 0; s.put(rack ? 'weapon_rack' : 'gravestone', lx, lz); if (!rack && (i * 3 + j) % 7 === 0) s.put('candles', lx, lz + 0.8);
 });
 /** Brandwald: verkohlte Stämme, dichter zum Rand hin */
-export const burntWood = (x: RoomCtx) => field(x, 0, 2.7, 2.7, 0.56, 0.7, (s, lx, lz) => { if (s.rng.chance(Math.hypot(lx, lz) / x.room.r - 0.2)) s.put(s.rng.chance(0.85) ? 'charred_tree' : 'stump', lx, lz, 0, { scale: s.rng.range(0.9, 1.5) }); });
+export const burntWood = (x: RoomCtx) => field(x, 0, 2.7, 2.7, 0.56, 0.7, (s, lx, lz) => { if (s.rng.chance(hypot(lx, lz) / x.room.r - 0.2)) s.put(s.rng.chance(0.85) ? 'charred_tree' : 'stump', lx, lz, 0, { scale: s.rng.range(0.9, 1.5) }); });
 /** Aufgebrochenes Schlotfeld: jeder dritte Kegel atmet noch */
 export const ventField = (x: RoomCtx) => field(x, 0.4, 3.4, 3.4, 0.55, 0.6, (s, lx, lz, i, j) => {
   if (s.rng.chance(0.3)) return; const live = (i + j * 2) % 3 === 0, p = s.w(lx, lz);

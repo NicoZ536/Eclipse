@@ -5,7 +5,7 @@
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { Abilities, Brains, Classes, Enemies } from '../registry';
-import { angleDiff, angleTo, clamp, dist } from '../../core/math';
+import { angleDiff, angleTo, clamp, dist, hypot } from '../../core/math';
 import { isGroup, presentPlayers } from '../party';
 import { canCast } from '../combat/actions';
 import { BLEEDOUT } from '../combat/downed';
@@ -108,7 +108,7 @@ function rescue(d: Duo): boolean {
 function follow(d: Duo): boolean {
   const { w, a, o } = d, m = a.mem, dl = dist(a.x, a.z, o.x, o.z), i = a.intent;
   // Schräg hinter dem Spieler, damit weder Weg noch Sicht verstellt sind.
-  const side = (m.side ??= a.id % 2 ? 1 : -1), back = o.facing + Math.PI - side * 0.7, moving = Math.hypot(o.vx, o.vz) > 1; let x = o.x + Math.sin(back) * 2.4, z = o.z + Math.cos(back) * 2.4; if (!navOf(w).walkable(o.x, o.z, x, z, a.radius)) { x = o.x; z = o.z; }
+  const side = (m.side ??= a.id % 2 ? 1 : -1), back = o.facing + Math.PI - side * 0.7, moving = hypot(o.vx, o.vz) > 1; let x = o.x + Math.sin(back) * 2.4, z = o.z + Math.cos(back) * 2.4; if (!navOf(w).walkable(o.x, o.z, x, z, a.radius)) { x = o.x; z = o.z; }
   if (dl < 1.3) { const an = angleTo(o.x, o.z, a.x, a.z); i.mx = Math.sin(an); i.mz = Math.cos(an); i.speed = 0.6; i.face = null; return true; }
   if (m.following ? dl < 2.8 && !moving : dl < 4.2) { m.following = false; if (!moving && d.now > (m.lookAt ?? 0)) { m.lookAt = d.now + w.rng.range(2, 5); m.look = o.facing + w.rng.range(-1, 1); } i.face = m.look ?? null; return true; }
   m.following = true; walkTo(w, a, dl > 8 ? o.x : x, dl > 8 ? o.z : z, dl > 7 ? 1.3 : dl > 3.5 ? 1.05 : 0.8, dl > 8 ? o.id : 0); return true;

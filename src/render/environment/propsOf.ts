@@ -1,0 +1,22 @@
+/** Baut alle Requisiten einer Karte, ohne sie aufzustellen. Läuft im Helfer (`props.worker.ts`), damit das Betreten sie fertig vorfindet. Was hier fehlt, baut die Umgebung wie bisher selbst. */
+import * as THREE from 'three';
+import type { LevelMap } from '../../contracts/sim';
+import type { QualitySettings } from '../quality';
+import { createWorldUniforms } from '../core/world';
+import { findDef, propGeometry, propLod, propShadow } from '../props';
+import { createBorders } from './borders';
+import { buildField } from './field';
+import { createGates } from './gates';
+import { createInteractables } from './interactables';
+import { Occluders } from './occluders';
+import { THEMES } from './theme';
+import type { EnvCtx, Placed } from './types';
+
+export function buildPropsOf(map: LevelMap, q: Pick<QualitySettings, 'tier' | 'shadows'>) {
+  const theme = THEMES[map.regionId], high = q.tier === 'high', cell = high ? 0 : q.tier === 'medium' ? 0.09 : 0.11, done = new Set<THREE.BufferGeometry>();
+  const add = (p: Pick<Placed, 'kind' | 'variant'>) => { if (!findDef(p.kind)) return; const g = propGeometry(p.kind, p.variant, theme); if (done.has(g)) return; done.add(g); propLod(g, cell); if (q.shadows) propShadow(g, high ? 1 : 2); };
+  const ctx = { root: new THREE.Group(), map, field: buildField(map), theme, q, u: createWorldUniforms(), occluders: new Occluders(), place: add, light() {}, material: () => new THREE.MeshLambertMaterial() } as unknown as EnvCtx;
+  for (const p of map.props) add(p); createBorders(ctx);
+  // Nur Zugabe: Diese Bauteile rechnen sonst beim Betreten
+  try { createInteractables(ctx); createGates(ctx); } catch { /* dann eben dort */ }
+}

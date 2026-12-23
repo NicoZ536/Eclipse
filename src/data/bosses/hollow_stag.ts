@@ -4,7 +4,7 @@ import type { AbilityDef } from '../../contracts/defs';
 import type { Actor, Zone } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { Abilities, Enemies, reg } from '../../sim/registry';
-import { angleTo } from '../../core/math';
+import { angleTo, hypot } from '../../core/math';
 import { shapeHits } from '../../sim/combat/actions';
 import { area, callMinions, ringWave } from '../../sim/ai/kit';
 import { navOf } from '../../sim/ai/nav';
@@ -34,13 +34,13 @@ interface RushOpts { dmg: number; width: number; knockback: number; /** am Rand 
 const rush = (o: RushOpts): NonNullable<AbilityDef['onTick']> => ({ w, a, def, aim }, t, dt) => {
   const m = a.mem, fx = Math.sin(aim), fz = Math.cos(aim), ripe = (z: Zone) => z.ownerId === a.id && z.t >= z.arm && z.tags.includes(THORNS);
   if (m.rush?.seq !== a.anim.seq) m.rush = { seq: a.anim.seq, seen: [], hits: 0, x: a.x, z: a.z, still: 0, way: 0, run: 0, skip: w.state.zones.filter((z) => ripe(z) && shapeHits(z.shape, z.x, z.z, z.rot, a.x, a.z, a.radius)).map((z) => z.id) };
-  const r = m.rush, step = Math.hypot(a.x - r.x, a.z - r.z), c = edge(w, a), px = a.x + fx * a.radius, pz = a.z + fz * a.radius; r.x = a.x; r.z = a.z; r.run += step;
+  const r = m.rush, step = hypot(a.x - r.x, a.z - r.z), c = edge(w, a), px = a.x + fx * a.radius, pz = a.z + fz * a.radius; r.x = a.x; r.z = a.z; r.run += step;
   for (const b of w.enemiesOf(a, a.x + fx * a.radius * 0.6, a.z + fz * a.radius * 0.6, o.width)) {
     if (r.seen.includes(b.id)) continue; r.seen.push(b.id);
     const shield = b.shield, hurt = w.damage(a, b, { amount: o.dmg, element: def.element, heavy: true, knockback: o.knockback, tags: def.tags }) > 0; if ((hurt || b.shield < shield) && b.kind === 'player') r.hits++;
   }
   if (o.sow && (r.way += step) >= 2.8) { r.way = 0; layThorns(w, a, aim); }
-  const far = Math.hypot(px - c.x, pz - c.z), out = far > c.r - 0.3 && (t > 0.12 || far > c.r + 1) && (px - c.x) * fx + (pz - c.z) * fz > 0;
+  const far = hypot(px - c.x, pz - c.z), out = far > c.r - 0.3 && (t > 0.12 || far > c.r + 1) && (px - c.x) * fx + (pz - c.z) * fz > 0;
   r.still = t > dt * 2.5 && step < (def.lunge! / def.active) * dt * 0.3 ? r.still + 1 : 0;
   const snared = !o.fade && t > 0.1 && w.state.zones.some((z) => ripe(z) && !r.skip.includes(z.id) && shapeHits(z.shape, z.x, z.z, z.rot, px, pz, 0.15)), stuck = r.still >= 3;
   // Frost dehnt die Laufzeit, nicht das Tempo: Weiter als angekündigt trägt ihn kein Lauf.
@@ -52,7 +52,7 @@ const rush = (o: RushOpts): NonNullable<AbilityDef['onTick']> => ({ w, a, def, a
 };
 
 /** Der Satz zurück führt nicht aus der Arena hinaus. */
-const stayInside: NonNullable<AbilityDef['onTick']> = ({ w, a, aim }) => { const c = edge(w, a), x = a.x - Math.sin(aim) * a.radius - c.x, z = a.z - Math.cos(aim) * a.radius - c.z; if (Math.hypot(x, z) > c.r - 0.3 && x * Math.sin(aim) + z * Math.cos(aim) < 0) { const act = a.action!; act.phase = 'recover'; act.t = act.windup + act.active; a.vx = a.vz = 0; } };
+const stayInside: NonNullable<AbilityDef['onTick']> = ({ w, a, aim }) => { const c = edge(w, a), x = a.x - Math.sin(aim) * a.radius - c.x, z = a.z - Math.cos(aim) * a.radius - c.z; if (hypot(x, z) > c.r - 0.3 && x * Math.sin(aim) + z * Math.cos(aim) < 0) { const act = a.action!; act.phase = 'recover'; act.t = act.windup + act.active; a.vx = a.vz = 0; } };
 
 /** Eine Reihe Geweihranken, die von (x, z) in Richtung `dir` aufbricht und kurz festhält. Fugen in Heldenbreite: je Reihe höchstens ein Treffer. */
 function rootRow(w: World, a: Actor, x: number, z: number, dir: number, len: number, arm: number) {

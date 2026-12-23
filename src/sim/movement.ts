@@ -1,6 +1,6 @@
 import type { Actor, Gate, LevelMap } from '../contracts/sim';
 import type { World } from './World';
-import { clamp, turnTowards } from '../core/math';
+import { clamp, turnTowards, hypot } from '../core/math';
 import { Enemies } from './registry';
 import { bodiesNear, bodyAt, bodyDist } from './colliders';
 
@@ -24,7 +24,7 @@ export function resolveAt(map: LevelMap, gates: readonly Gate[], x: number, z: n
     for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
       if (cx >= 0 && cz >= 0 && cx < w && cz < h && solid[cz * w + cx] !== 1) continue;
       const nx = x < cx ? cx : x > cx + 1 ? cx + 1 : x, nz = z < cz ? cz : z > cz + 1 ? cz + 1 : z, dx = x - nx, dz = z - nz; if (dx * dx + dz * dz > r2) continue;
-      const d = Math.hypot(dx, dz); if (d >= r) continue;
+      const d = hypot(dx, dz); if (d >= r) continue;
       hit = true;
       if (d > 1e-5) { x = nx + (dx / d) * r; z = nz + (dz / d) * r; }
       else { // Mittelpunkt in der Wand: über die nächste freie Kante hinaus
@@ -33,10 +33,10 @@ export function resolveAt(map: LevelMap, gates: readonly Gate[], x: number, z: n
       }
     }
     const near = bodiesNear(map, x, z);
-    for (let i = 0; i < near.length; i++) { const b = near[i]!, t = bodyAt(b, x, z), px = b.x + b.dx * t, pz = b.z + b.dz * t, dx = x - px, dz = z - pz, rr = r + b.r; if (dx * dx + dz * dz > rr * rr * NEAR) continue; const d = Math.hypot(dx, dz); if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 0; x = k ? px + dx * k : px + rr; z = k ? pz + dz * k : pz; } }
+    for (let i = 0; i < near.length; i++) { const b = near[i]!, t = bodyAt(b, x, z), px = b.x + b.dx * t, pz = b.z + b.dz * t, dx = x - px, dz = z - pz, rr = r + b.r; if (dx * dx + dz * dz > rr * rr * NEAR) continue; const d = hypot(dx, dz); if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 0; x = k ? px + dx * k : px + rr; z = k ? pz + dz * k : pz; } }
     for (let i = 0; i < gates.length; i++) { const g = gates[i]!; if (!g.closed) continue;
       const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), dx = x - g.x, dz = z - g.z, along = clamp(dx * ux + dz * uz, -g.len / 2, g.len / 2);
-      const nx = g.x + ux * along, nz = g.z + uz * along, ex = x - nx, ez = z - nz, d = Math.hypot(ex, ez), rr = r + 0.3;
+      const nx = g.x + ux * along, nz = g.z + uz * along, ex = x - nx, ez = z - nz, d = hypot(ex, ez), rr = r + 0.3;
       if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 1; x = nx + ex * k; z = nz + ez * k; }
     }
     if (x === ox && z === oz) break;
@@ -53,14 +53,14 @@ export function isFree(w: World, x: number, z: number, r: number): boolean {
 
 /** Führt von a nach b eine Gerade ohne Wand, Wasser, Hindernis oder geschlossenes Tor? (Gleiche Seite, nicht volle Körperbreite.) */
 export function pathClear(w: World, ax: number, az: number, bx: number, bz: number): boolean {
-  const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.3));
+  const n = Math.max(1, Math.ceil(hypot(bx - ax, bz - az) / 0.3));
   for (let i = 1; i <= n; i++) { const t = i / n; if (!isFree(w, ax + (bx - ax) * t, az + (bz - az) * t, 0.2)) return false; }
   return true;
 }
 
 /** Freie Gerade zwischen zwei Punkten (für Projektile und KI-Sicht). Hohe Hindernisse blockieren, Deko nicht. */
 export function lineClear(w: World, ax: number, az: number, bx: number, bz: number, r = 0.1): boolean {
-  const d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 0.5));
+  const d = hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 0.5));
   for (let i = 1; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (blocksShot(w, x, z, r)) return false; }
   return true;
 }
@@ -69,8 +69,8 @@ export function blocksShot(w: World, x: number, z: number, r = 0.1): boolean {
   const cx = Math.floor(x), cz = Math.floor(z), m = w.map;
   if (cx < 0 || cz < 0 || cx >= m.w || cz >= m.h) return true;
   const i = cz * m.w + cx; if (m.solid[i] === 1) { const f = m.fill[i]; if (f !== 1 && f !== 5 && f !== 6) return true; }
-  for (const b of bodiesNear(m, x, z)) if (b.cover && bodyDist(b, x, z) < r) return true;
-  for (const g of w.state.gates) if (g.closed) { const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), dx = x - g.x, dz = z - g.z, al = dx * ux + dz * uz; if (Math.abs(al) < g.len / 2 && Math.abs(dx * uz - dz * ux) < 0.4) return true; }
+  const near = bodiesNear(m, x, z), gates = w.state.gates; for (let i = 0; i < near.length; i++) if (near[i]!.cover && bodyDist(near[i]!, x, z) < r) return true;
+  for (let i = 0; i < gates.length; i++) { const g = gates[i]!; if (!g.closed) continue; const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), dx = x - g.x, dz = z - g.z, al = dx * ux + dz * uz; if (Math.abs(al) < g.len / 2 && Math.abs(dx * uz - dz * ux) < 0.4) return true; }
   return false;
 }
 
@@ -84,21 +84,24 @@ export function moveActors(w: World, dt: number) {
     integrate(w.map, w.state.gates, a, dt);
   }
   // Weiche Trennung: Akteure überlappen nicht, Spieler werden von Gegnern nicht geschoben, Verbündete weichen aus.
+  const near = w.grid.take();
   for (const a of list) {
     if (a.dead || a.downed || a.y > 1 || veiled(a)) continue;
-    w.grid.each(a.x, a.z, a.radius + 2, (b) => {
-      if (b.id <= a.id || b.dead || b.downed || b.y > 1 || veiled(b)) return;
-      const dx = b.x - a.x, dz = b.z - a.z, rr = (a.radius + b.radius) * 0.95, d2 = dx * dx + dz * dz; if (d2 >= rr * rr) return;
+    const n = w.grid.collect(a.x, a.z, a.radius + 2, near);
+    for (let i = 0; i < n; i++) {
+      const b = near[i]!; if (b.id <= a.id || b.dead || b.downed || b.y > 1) continue;
+      const dx = b.x - a.x, dz = b.z - a.z, rr = (a.radius + b.radius) * 0.95, d2 = dx * dx + dz * dz; if (d2 >= rr * rr || veiled(b)) continue;
       const dodge = a.action?.id === 'dodge' || b.action?.id === 'dodge';
       // Rollen gehen durch jeden Gegner. Unter Verbündeten weichen Begleiter und Beschwörungen trotzdem aus.
-      if (a.team !== b.team ? dodge : (dodge || a.kind === 'player' || b.kind === 'player') && !yields(a) && !yields(b)) return;
+      if (a.team !== b.team ? dodge : (dodge || a.kind === 'player' || b.kind === 'player') && !yields(a) && !yields(b)) continue;
       const d = Math.sqrt(d2) || 0.01, ux = d2 ? dx / d : 1, uz = d2 ? dz / d : 0;
       separate(w, a, b, ux, uz, rr - d);
-    });
+    }
   }
+  w.grid.give(near);
 }
 /** Unsichtbare Gegner sind auch nicht im Weg, sonst liefe man gegen Luft. */
-const veiled = (a: Actor) => a.team === 'foes' && a.statuses.some((s) => s.id === 'invisible');
+function veiled(a: Actor) { if (a.team !== 'foes') return false; const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === 'invisible') return true; return false; }
 const yields = (a: Actor) => a.kind === 'companion' || a.kind === 'summon';
 /** Akteure mit Grundgeschwindigkeit 0 (Trainingspuppe) sind unverrückbar. Status wie Betäubung zählt nicht. */
 const fixed = (a: Actor) => a.kind === 'enemy' && Enemies.find(a.defId)?.speed === 0;
@@ -106,16 +109,16 @@ const mass = (a: Actor) => (fixed(a) ? Infinity : a.kind === 'player' ? 1000 : a
 /** So weit löst sich je Tick höchstens eine Überlappung mit Bossen oder Unverrückbaren (6 m/s): kein Sprung nach einer Rolle; schnelle Bossstürme gehen durch den Spieler hindurch. */
 const EASE = 0.1;
 
+/** Eigener Weg dieses Ticks in Richtung (ux, uz), höchstens `o` */
+const own = (m: Actor, ux: number, uz: number, sign: number, o: number) => clamp(((m.x - m.px) * ux + (m.z - m.pz) * uz) * sign, 0, o);
 /** Löst die Überlappung `o` auf; (ux, uz) zeigt von a nach b. */
 function separate(w: World, a: Actor, b: Actor, ux: number, uz: number, o: number) {
   const ma = mass(a), mb = mass(b); let sa: number, sb: number;
-  /** Eigener Weg dieses Ticks auf den anderen zu, höchstens die Überlappung */
-  const own = (m: Actor) => clamp(((m.x - m.px) * ux + (m.z - m.pz) * uz) * (m === a ? 1 : -1), 0, o);
-  if (ma === Infinity || mb === Infinity) { if (ma === mb) return; sa = ma === Infinity ? 0 : Math.min(o, own(a) + EASE); sb = mb === Infinity ? 0 : Math.min(o, own(b) + EASE); }
+  if (ma === Infinity || mb === Infinity) { if (ma === mb) return; sa = ma === Infinity ? 0 : Math.min(o, own(a, ux, uz, 1, o) + EASE); sb = mb === Infinity ? 0 : Math.min(o, own(b, ux, uz, -1, o) + EASE); }
   else if (a.team !== b.team && (a.kind === 'player') !== (b.kind === 'player')) {
     const pa = a.kind === 'player', p = pa ? a : b, foe = pa ? b : a; let sp = 0, sf = o;
     if (foe.boss) { // Der Spieler schiebt keine Bosse weg: Er nimmt höchstens den eigenen Weg dieses Ticks zurück, wird also gebremst, nie geschoben.
-      sp = own(p); sf = Math.min(o - sp, EASE);
+      sp = own(p, ux, uz, pa ? 1 : -1, o); sf = Math.min(o - sp, EASE);
     }
     sa = pa ? sp : sf; sb = pa ? sf : sp;
   } else { sa = o * (mb / (ma + mb)); sb = o * (ma / (ma + mb)); }
@@ -123,13 +126,13 @@ function separate(w: World, a: Actor, b: Actor, ux: number, uz: number, o: numbe
 }
 /** In Teilschritten, damit der Mittelpunkt nie über eine Tor- oder Wandlinie springt. */
 function shift(w: World, a: Actor, dx: number, dz: number) {
-  const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.3));
+  const n = Math.max(1, Math.ceil(hypot(dx, dz) / 0.3));
   for (let i = 0; i < n; i++) { const p = resolveAt(w.map, w.state.gates, a.x + dx / n, a.z + dz / n, a.radius); a.x = p.x; a.z = p.z; }
 }
 
 /** Auch von der clientseitigen Vorhersage benutzt. */
 export function integrate(map: LevelMap, gates: Gate[], a: Pick<Actor, 'x' | 'z' | 'vx' | 'vz' | 'kx' | 'kz' | 'radius'>, dt: number) {
-  const dx = (a.vx + a.kx) * dt, dz = (a.vz + a.kz) * dt, n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.35));
+  const dx = (a.vx + a.kx) * dt, dz = (a.vz + a.kz) * dt, n = Math.max(1, Math.ceil(hypot(dx, dz) / 0.35));
   for (let i = 0; i < n; i++) { const p = resolveAt(map, gates, a.x + dx / n, a.z + dz / n, a.radius); a.x = p.x; a.z = p.z; }
   const f = Math.exp(-6 * dt); a.kx *= f; a.kz *= f; if (Math.abs(a.kx) + Math.abs(a.kz) < 0.05) a.kx = a.kz = 0;
 }

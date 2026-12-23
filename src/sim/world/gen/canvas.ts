@@ -2,17 +2,17 @@
 import { GROUND, SOLID } from '../../../contracts/ids';
 import type { PropKind } from '../../../contracts/ids';
 import type { Gate, Interactable, InteractableKind, LightPlacement, PropPlacement } from '../../../contracts/sim';
-import { clamp, smoothstep } from '../../../core/math';
+import { clamp, smoothstep, hypot } from '../../../core/math';
 import { Rng, hash2 } from '../../../core/rng';
 
 /** Vorzeichenbehafteter Abstand: innen negativ. */
 export type Sdf = (x: number, z: number) => number;
 export interface Pt { x: number; z: number }
 
-export const sdCircle = (cx: number, cz: number, r: number): Sdf => (x, z) => Math.hypot(x - cx, z - cz) - r;
+export const sdCircle = (cx: number, cz: number, r: number): Sdf => (x, z) => hypot(x - cx, z - cz) - r;
 export const sdEllipse = (cx: number, cz: number, rx: number, rz: number, rot = 0): Sdf => {
   const c = Math.cos(rot), s = Math.sin(rot), m = Math.min(rx, rz);
-  return (x, z) => { const dx = x - cx, dz = z - cz; return (Math.hypot((dx * c - dz * s) / rx, (dx * s + dz * c) / rz) - 1) * m; };
+  return (x, z) => { const dx = x - cx, dz = z - cz; return (hypot((dx * c - dz * s) / rx, (dx * s + dz * c) / rz) - 1) * m; };
 };
 /** Gedrehtes Rechteck mit halben Maßen; `cut` schrägt die Ecken ab. */
 export const sdBox = (cx: number, cz: number, hw: number, hd: number, rot = 0, cut = 0): Sdf => {
@@ -121,7 +121,7 @@ export class MapCanvas {
       const x0 = Math.max(2, Math.floor(Math.min(a.x, b.x) - m)), x1 = Math.min(this.w - 3, Math.ceil(Math.max(a.x, b.x) + m)), z0 = Math.max(2, Math.floor(Math.min(a.z, b.z) - m)), z1 = Math.min(this.h - 3, Math.ceil(Math.max(a.z, b.z) + m));
       for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
         const i = cz * this.w + cx; if (hit.has(i)) continue;
-        const px = cx + 0.5 - a.x, pz = cz + 0.5 - a.z, t = clamp((px * dx + pz * dz) / l2, 0, 1), d = Math.hypot(px - dx * t, pz - dz * t) - half;
+        const px = cx + 0.5 - a.x, pz = cz + 0.5 - a.z, t = clamp((px * dx + pz * dz) / l2, 0, 1), d = hypot(px - dx * t, pz - dz * t) - half;
         if (d > rough * 1.2 + 0.01 || (rough && d + this.rough(cx, cz) * rough > 0) || (!rough && d > 0)) continue;
         hit.add(i); fn(i);
       }
@@ -150,10 +150,10 @@ export class MapCanvas {
   clear(x: number, z: number, r: number, o: { lane?: boolean; solid?: boolean } = {}): boolean {
     if (!this.inside(x, z)) return false;
     for (let cz = Math.floor(z - r); cz <= Math.floor(z + r); cz++) for (let cx = Math.floor(x - r); cx <= Math.floor(x + r); cx++) {
-      const i = cz * this.w + cx, nx = clamp(x, cx, cx + 1), nz = clamp(z, cz, cz + 1); if (Math.hypot(nx - x, nz - z) >= r) continue;
+      const i = cz * this.w + cx, nx = clamp(x, cx, cx + 1), nz = clamp(z, cz, cz + 1); if (hypot(nx - x, nz - z) >= r) continue;
       if ((!o.solid && this.solid[i]) || (!o.lane && this.lane[i])) return false;
     }
-    for (const p of this.near(x, z) ?? []) if (Math.hypot(p.x - x, p.z - z) < p.collide + r) return false;
+    for (const p of this.near(x, z) ?? []) if (hypot(p.x - x, p.z - z) < p.collide + r) return false;
     return true;
   }
   /** Setzt eine Requisite, sofern Platz ist. Hindernisse blockieren nie einen Weg. */
@@ -168,7 +168,7 @@ export class MapCanvas {
     return p;
   }
   /** Liegt der Punkt im vorderen Drittel eines Raums (zur Kamera hin)? */
-  isFront(x: number, z: number): boolean { for (const s of this.stages) { const dx = x - s.x, dz = z - s.z; if (Math.hypot(dx, dz) < s.r + 3) return (dx + dz) * 0.7071 > s.r * 0.35; } return false; }
+  isFront(x: number, z: number): boolean { for (const s of this.stages) { const dx = x - s.x, dz = z - s.z; if (hypot(dx, dz) < s.r + 3) return (dx + dz) * 0.7071 > s.r * 0.35; } return false; }
   /** Steht zwischen diesem Punkt und der Kamera (+x,+z) etwas Hohes? */
   hidden(x: number, z: number): boolean { return this.props.some((p) => { if (!(p.kind in LOW) || p.kind in OPENWORK || p.collide <= 0) return false; const dx = p.x - x, dz = p.z - z, along = (dx + dz) * 0.7071, side = Math.abs(dx - dz) * 0.7071; return along > -0.3 && along < 4 && side < p.collide + 0.9; }); }
   removeProps(filter: (p: PropPlacement) => boolean) {

@@ -4,7 +4,7 @@
  */
 import type { AbilityDef, HitSpec } from '../../contracts/defs';
 import { Abilities, reg } from '../../sim/registry';
-import { angleTo, dist } from '../../core/math';
+import { angleTo, dist, hypot } from '../../core/math';
 import { stagger } from '../../sim/combat/damage';
 import { lineClear, resolveCircle } from '../../sim/movement';
 import { seen } from '../../sim/ai/senses';
@@ -27,7 +27,7 @@ export function chargeTick(hit: { dmg: number; width: number; knockback: number;
   return ({ w, a, def, aim }, t, dt) => {
     const m = a.mem, now = w.state.time;
     if (!(t > (m.chargeT ?? Infinity)) || now > m.chargeNow + 0.1) { m.chargeSeen = []; m.chargeHit = []; m.chargeX = a.x; m.chargeZ = a.z; m.chargeStill = 0; m.chargeRun = 0; }
-    m.chargeT = t; m.chargeNow = now; const moved = Math.hypot(a.x - m.chargeX, a.z - m.chargeZ); m.chargeRun += moved;
+    m.chargeT = t; m.chargeNow = now; const moved = hypot(a.x - m.chargeX, a.z - m.chargeZ); m.chargeRun += moved;
     // Die Warnfläche ist ein Versprechen: Nach der angekündigten Strecke ist Schluss, auch wenn Kälte die Aktion dehnt.
     if (m.chargeRun >= def.lunge! && a.action) { a.vx = a.vz = 0; a.action.phase = 'recover'; a.action.t = a.action.windup + a.action.active; return; }
     for (const b of w.enemiesOf(a, a.x + Math.sin(aim) * a.radius * 0.6, a.z + Math.cos(aim) * a.radius * 0.6, hit.width)) {

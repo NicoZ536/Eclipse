@@ -12,6 +12,7 @@ export interface GameSession {
   readonly state: WorldState; readonly map: LevelMap;
   /** Akteur-ID des lokalen Spielers */ readonly localId: number;
   /** 0..1 zwischen vorigem (px/pz/pf) und aktuellem Tick */ readonly alpha: number;
+  /** Gebiete, in die es von hier aus weitergehen kann: Die Darstellung baut deren Figuren vor, solange Ruhe herrscht. */ reach?: RegionId[];
   update(dt: number, input: PlayerInput): void;
   /** Ereignisse seit dem letzten Aufruf */ drain(): SimEvent[];
   command(c: GameCommand): void;

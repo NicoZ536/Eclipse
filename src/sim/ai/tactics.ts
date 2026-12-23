@@ -3,7 +3,7 @@ import type { Actor } from '../../contracts/sim';
 import type { AbilityDef, EnemyDef } from '../../contracts/defs';
 import type { World } from '../World';
 import { Abilities, Enemies } from '../registry';
-import { angleDiff, angleTo, dist } from '../../core/math';
+import { angleDiff, angleTo, dist, hypot } from '../../core/math';
 import { canCast, setAction } from '../combat/actions';
 import { lineClear } from '../movement';
 import { heading, navOf, walkTo } from './nav';
@@ -37,7 +37,8 @@ export function requestSlot(c: Ctx, ranged = false, hold = 2.6, force = false): 
 /** In der Gruppe bleibt es voll: Leichte schlüpften sonst in jede Lücke, und ein Ritter käme den ganzen Kampf nicht dran. Wer lange ansteht, bekommt den nächsten Platz. */
 function yieldsTo(w: World, a: Actor, t: Actor, now: number, ranged: boolean): boolean {
   const own = a.mem.wait?.[+ranged] as Wait | undefined, mine = own?.on === t.id ? own.from : now;
-  return w.state.actors.some((b) => { const q = b.mem.wait?.[+ranged] as Wait | undefined; return !!q && b !== a && !b.dead && b.team === a.team && q.on === t.id && now - q.at < 0.2 && now - q.from > PATIENCE && q.from < mine; });
+  for (const b of w.state.actors) { const q = b.mem.wait?.[+ranged] as Wait | undefined; if (q && b !== a && !b.dead && b.team === a.team && q.on === t.id && now - q.at < 0.2 && now - q.from > PATIENCE && q.from < mine) return true; }
+  return false;
 }
 export function releaseSlot(a: Actor) { a.mem.slotUntil = 0; }
 
@@ -63,9 +64,10 @@ export const ready = (c: Ctx, id: string) => (c.a.cooldowns[id] ?? 0) <= 0 && (c
 const faceTarget = (c: Ctx) => { c.a.intent.face = c.dir; c.a.intent.targetId = c.t.id; c.a.intent.aimX = c.t.x; c.a.intent.aimZ = c.t.z; };
 /** Abstoßung von Gefährten, damit Gruppen nicht verklumpen */
 export function spread(c: Ctx, r = 1.5) {
-  const { w, a } = c, i = a.intent; let sx = 0, sz = 0;
-  w.grid.each(a.x, a.z, r + a.radius, (b) => { if (b === a || b.dead || b.team !== a.team) return; const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz) || 0.01, rr = r + (a.radius + b.radius) * 0.5; if (d < rr) { sx += (dx / d) * (1 - d / rr); sz += (dz / d) * (1 - d / rr); } });
-  if (!sx && !sz) return; i.mx += sx * 0.8; i.mz += sz * 0.8; const l = Math.hypot(i.mx, i.mz); if (l > 1) { i.mx /= l; i.mz /= l; }
+  const { w, a } = c, i = a.intent, near = w.grid.take(), n = w.grid.collect(a.x, a.z, r + a.radius, near); let sx = 0, sz = 0;
+  for (let k = 0; k < n; k++) { const b = near[k]!; if (b === a || b.dead || b.team !== a.team) continue; const dx = a.x - b.x, dz = a.z - b.z, d = hypot(dx, dz) || 0.01, rr = r + (a.radius + b.radius) * 0.5; if (d < rr) { sx += (dx / d) * (1 - d / rr); sz += (dz / d) * (1 - d / rr); } }
+  w.grid.give(near);
+  if (!sx && !sz) return; i.mx += sx * 0.8; i.mz += sz * 0.8; const l = hypot(i.mx, i.mz); if (l > 1) { i.mx /= l; i.mz /= l; }
 }
 export function approach(c: Ctx, speed = 1) {
   const m = c.a.mem;
@@ -80,12 +82,12 @@ export function orbit(c: Ctx, r: number, speed = 0.6) {
   const err = c.gap - r, radial = Math.max(-1, Math.min(1, err * 0.7)), side = m.orbitPause ? 0 : m.orbitSide * (1 - Math.abs(radial) * 0.6);
   const vx = Math.sin(c.dir) * radial + Math.cos(c.dir) * side, vz = Math.cos(c.dir) * radial - Math.sin(c.dir) * side;
   if (side && now > (m.sightAt ?? 0) && !lineClear(w, a.x + Math.cos(c.dir) * Math.sign(side) * 0.8, a.z - Math.sin(c.dir) * Math.sign(side) * 0.8, c.t.x, c.t.z)) { m.orbitSide = -m.orbitSide; m.orbitUntil = now + 1.5; m.sightAt = now + 0.4; } // nicht um die Ecke kreisen
-  stepSafely(c, vx, vz, speed, () => { m.orbitSide = -m.orbitSide; }); faceTarget(c); spread(c);
+  stepSafely(c, vx, vz, speed); faceTarget(c); spread(c);
 }
-/** Geht in Richtung (vx, vz), sofern dort Boden ist; sonst `blocked` und zurück zum Weg. */
-function stepSafely(c: Ctx, vx: number, vz: number, speed: number, blocked: () => void) {
-  const { w, a } = c, l = Math.hypot(vx, vz); if (l < 0.05) return; const n = navOf(w), k = 1.3 / l;
-  if (n.walkable(a.x, a.z, a.x + vx * k, a.z + vz * k, a.radius)) { const s = Math.min(1, l) / l; a.intent.mx = vx * s; a.intent.mz = vz * s; a.intent.speed = speed; } else { blocked(); if (!n.fits(a.x, a.z, a.radius)) walkTo(w, a, c.t.x, c.t.z, speed, c.t.id); }
+/** Geht in Richtung (vx, vz), sofern dort Boden ist; sonst kreist er andersherum und findet zurück zum Weg. */
+function stepSafely(c: Ctx, vx: number, vz: number, speed: number) {
+  const { w, a } = c, l = hypot(vx, vz); if (l < 0.05) return; const n = navOf(w), k = 1.3 / l;
+  if (n.walkable(a.x, a.z, a.x + vx * k, a.z + vz * k, a.radius)) { const s = Math.min(1, l) / l; a.intent.mx = vx * s; a.intent.mz = vz * s; a.intent.speed = speed; } else { a.mem.orbitSide = -a.mem.orbitSide; if (!n.fits(a.x, a.z, a.radius)) walkTo(w, a, c.t.x, c.t.z, speed, c.t.id); }
 }
 /** Hält Schussabstand und Sichtlinie. Liefert true, wenn die Stellung taugt. */
 export function keepDistance(c: Ctx, keep = c.def.keep, speed = 1): boolean {
@@ -93,10 +95,11 @@ export function keepDistance(c: Ctx, keep = c.def.keep, speed = 1): boolean {
   if (c.gap < keep * 0.6) { retreat(c, speed); return true; }
   orbit(c, keep * 0.95, 0.5 * speed); return true;
 }
+/** Versuchte Richtungen, vom Ziel weg gerechnet */ const FAN = [0, 0.5, -0.5, 1, -1, 1.5, -1.5];
 /** Weicht vom Ziel zurück und wählt die freieste Richtung. */
 export function retreat(c: Ctx, speed = 1): boolean {
   const { w, a } = c, n = navOf(w), away = c.dir + Math.PI; let best = NaN, bs = -Infinity;
-  for (const o of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) { const an = away + o; let free = 0; for (let s = 1; s <= 4; s++) { if (!n.fits(a.x + Math.sin(an) * s, a.z + Math.cos(an) * s, a.radius)) break; free = s; } const v = free - Math.abs(o) * 1.1 + (a.mem.fleeSide ?? 0) * o * 0.2; if (free >= 1 && v > bs) { bs = v; best = an; } }
+  for (const o of FAN) { const an = away + o; let free = 0; for (let s = 1; s <= 4; s++) { if (!n.fits(a.x + Math.sin(an) * s, a.z + Math.cos(an) * s, a.radius)) break; free = s; } const v = free - Math.abs(o) * 1.1 + (a.mem.fleeSide ?? 0) * o * 0.2; if (free >= 1 && v > bs) { bs = v; best = an; } }
   faceTarget(c); if (Number.isNaN(best)) return false; a.intent.mx = Math.sin(best); a.intent.mz = Math.cos(best); a.intent.speed = speed; a.intent.face = c.gap > 5 ? null : c.dir; spread(c, 1); return true;
 }
 /** Bewegt sich in den Rücken des Ziels. true, sobald die Flanke erreicht ist. */
@@ -119,7 +122,7 @@ export function sidestep(c: Ctx, useDodge: boolean): boolean {
 }
 /** Wer gerade ausgewichen ist, wartet vor der Fläche, statt vor dem Einschlag wieder hineinzulaufen. */
 export function holdOutside(w: World, a: Actor) {
-  const m = a.mem, i = a.intent, l = Math.hypot(i.mx, i.mz); if (!m.evade || l < 0.05 || i.dodge || w.state.time - (m.evadeAt ?? -9) > 1.5) return;
+  const m = a.mem, i = a.intent, l = hypot(i.mx, i.mz); if (!m.evade || l < 0.05 || i.dodge || w.state.time - (m.evadeAt ?? -9) > 1.5) return;
   const list = dangersFor(w, a.team), k = (a.radius + 0.3) / l; if (!list.length || threatAt(list, a.x, a.z, a.radius, EVADE_AHEAD)) return;
   if (threatAt(list, a.x + i.mx * k, a.z + i.mz * k, a.radius, EVADE_AHEAD)) i.mx = i.mz = 0;
 }

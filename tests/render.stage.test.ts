@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { GameSession } from '../src/contracts/app';
 import type { Actor } from '../src/contracts/sim';
 import { createWorldUniforms } from '../src/render/core/world';
-import { createFigure } from '../src/render/figures';
+import { createFigure, prewarmFigures } from '../src/render/figures';
+import { Regions } from '../src/sim/registry';
 import type { RiggedFigure } from '../src/render/figures/figure';
 import { qualityFor } from '../src/render/quality';
 import { FigureStage, FINE_PARTY, makeFigure } from '../src/render/stage';
@@ -31,5 +32,10 @@ describe('Figuren in der Gruppe', () => {
   it('ganz zerfallene Figuren zeichnen nichts mehr', () => { const t = party(1, 1), a = t.w.state.actors[1]!; t.step(40); expect(t.fig(a).root.visible).toBe(true); a.dead = true; a.deadT = 1; t.step(); expect(t.fig(a).root.visible).toBe(true); a.deadT = 2.5; t.step(); expect(t.fig(a).root.visible).toBe(false); });
   it('Geister sind auf Mittel und Niedrig vereinfacht, auf Hoch unverändert', () => {
     for (const id of ['shadow_clone', 'spirit_guard', 'lost_soul'] as const) { const a = { kind: 'summon', defId: id } as Actor, raw = tris((createFigure(a, qualityFor('high')) as RiggedFigure).model.geometry); expect(tris((makeFigure(a, qualityFor('high')) as RiggedFigure).model.geometry)).toBe(raw); const before = tris((createFigure(a, qualityFor('medium')) as RiggedFigure).model.geometry), after = tris((makeFigure(a, qualityFor('medium')) as RiggedFigure).model.geometry); expect(after).toBeLessThan(before * 0.7); expect(after).toBeGreaterThan(before * 0.35); expect(tris((makeFigure(a, qualityFor('medium')) as RiggedFigure).model.geometry)).toBe(after); }
+  });
+  it('baut Figuren späterer Gebiete nur vor, solange der eigene Held stillsteht; ins Bild kommt davon nichts', () => {
+    const { w, p } = world({ region: 'hub', empty: true }), q = qualityFor('low'), scene = new THREE.Scene(), stage = new FigureStage(scene, createWorldUniforms(), () => q), s = { localId: p.id, state: w.state, map: w.map, alpha: 1, reach: ['citadel'] } as unknown as GameSession, known = () => !!prewarmFigures([Regions.get('citadel').enemies[0]!.id], q).next().value;
+    p.px = p.x - 0.1; for (let i = 0; i < 40; i++) stage.sync(s, 1 / 60); expect((stage as any).queue).toBeNull(); const kids = scene.children.length;
+    p.px = p.x; p.pz = p.z; stage.sync(s, 1 / 60); for (let i = 0; i < 4000 && (stage as any).queue; i++) stage.sync(s, 1 / 60); expect(known()).toBe(true); expect(scene.children.length).toBe(kids);
   });
 });

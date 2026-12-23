@@ -1,6 +1,6 @@
 /** Festung und Boden der Aschelande: Mauerzüge im Umland, Hallenmauern, Schwarze Sonne, Straßen und Aschewehen. */
 import type { PropKind } from '../../../../contracts/ids';
-import { TAU, dist, wrapAngle } from '../../../../core/math';
+import { TAU, dist, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import type { GenRoom, Plan } from '../plan';
 import type { RoomCtx, Stage } from '../stage';
@@ -16,7 +16,7 @@ const before = (r: GenRoom, q: Pt, reach: number) => dist(q.x, q.z, r.x, r.z) < 
 const spots = new WeakMap<MapCanvas, (Pt & { rot: number })[]>();
 /** Zwei geborstene Mauerringe um den Krater, aus geraden Stücken mit Türmen an den Knicken. */
 export function curtain(c: MapCanvas, p: Plan) {
-  const b = p.boss, out: (Pt & { rot: number })[] = [], ways = p.links.flatMap((l) => l.pts.map((q, i) => { const a = l.pts[i - 1] ?? q, e = l.pts[i + 1] ?? q, h = Math.hypot(e.x - a.x, e.z - a.z) || 1; return { x: q.x, z: q.z, ux: (e.x - a.x) / h, uz: (e.z - a.z) / h }; }));
+  const b = p.boss, out: (Pt & { rot: number })[] = [], ways = p.links.flatMap((l) => l.pts.map((q, i) => { const a = l.pts[i - 1] ?? q, e = l.pts[i + 1] ?? q, h = hypot(e.x - a.x, e.z - a.z) || 1; return { x: q.x, z: q.z, ux: (e.x - a.x) / h, uz: (e.z - a.z) / h }; }));
   for (const [dist0, n] of [[b.r + 21, 9], [b.r + 50, 14]] as const) {
     const off = c.rng.range(0, TAU), v = Array.from({ length: n }, (_, i) => { const a = off + ((i + c.rng.range(-0.2, 0.2)) / n) * TAU, d = dist0 * c.rng.range(0.9, 1.12); return { x: b.x + Math.sin(a) * d, z: b.z + Math.cos(a) * d }; });
     for (let i = 0; i < n; i++) {
@@ -35,7 +35,7 @@ export function towers(c: MapCanvas) {
 /** Feste des Aschefürsten: hinter der Arena steht die letzte Mauer in der Lava. */
 export function keep(x: RoomCtx) {
   const { c, room: r } = x, mid = r.r + 6.4;
-  c.tint((px, pz) => { const a = Math.abs(wrapAngle(Math.atan2(px - r.x, pz - r.z) - BACK)); return Math.max(Math.abs(Math.hypot(px - r.x, pz - r.z) - mid) - 1.8, (a - 1.05) * mid); }, r, r.r + 10, SOLID.wall, 0.4);
+  c.tint((px, pz) => { const a = Math.abs(wrapAngle(Math.atan2(px - r.x, pz - r.z) - BACK)); return Math.max(Math.abs(hypot(px - r.x, pz - r.z) - mid) - 1.8, (a - 1.05) * mid); }, r, r.r + 10, SOLID.wall, 0.4);
 }
 export function keepTowers(x: RoomCtx) {
   for (const [k, scale] of [[-1.02, 1.2], [0.12, 1], [0.94, 1.05]] as const) { const a = BACK + k; if (x.exits.every((e) => Math.abs(wrapAngle(e - a)) > 0.32)) x.at(a, x.room.r + 6.4).put('tower_ruin', 0, 0, 0, { inSolid: true, scale }); }
@@ -83,7 +83,7 @@ export function crossWall(x: RoomCtx) {
 export function blackSun(x: RoomCtx, disc: number, reach: number, n: number, dark: number = G.ash) {
   const { c, room: r } = x, off = x.exits[0]! + 0.2, step = TAU / (n || 1), lost = x.rng.int(0, n - 1), rays = Array.from({ length: n }, (_, i) => (i === lost ? 0.25 : (i % 2 ? 0.5 : 1) * x.rng.range(0.86, 1.04)) * (reach - disc - 1.8)), w0 = Math.min(2.1, ((disc + 1.8) * step) / 2);
   c.each(sdCircle(r.x, r.z, reach + 1), r, reach + 2, 0, (i, px, pz) => {
-    if (c.solid[i]) return; const d = Math.hypot(px - r.x, pz - r.z); if (d < disc) { c.ground[i] = dark; return; }
+    if (c.solid[i]) return; const d = hypot(px - r.x, pz - r.z); if (d < disc) { c.ground[i] = dark; return; }
     if (c.noise(px, pz, 3, 51) > 0.86) return; if (d < (n ? disc + 1.8 : reach)) { c.ground[i] = G.tile; return; }
     if (!n) return; const a = wrapAngle(Math.atan2(px - r.x, pz - r.z) - off), k = Math.round(a / step), t = (d - disc - 1.8) / rays[((k % n) + n) % n]!;
     if (t < 1 && Math.abs(a - k * step) * d < Math.max(0.6, (1 - t * t) * w0)) c.ground[i] = G.tile;

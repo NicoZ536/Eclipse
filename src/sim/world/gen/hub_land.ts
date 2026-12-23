@@ -1,6 +1,6 @@
 /** Heimatbasis: Gelände, Laufwege, Bewuchs und Bodenbelag. */
 import type { BuildingId } from '../../../contracts/ids';
-import { clamp } from '../../../core/math';
+import { clamp, hypot } from '../../../core/math';
 import { GROUND as G, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from './canvas';
 import { CAMP, F, HALL, PLAZA_R, POND, Q, SAND, SHORE, SITES, TRAILS, at, entry, host } from './hub_sites';
 import { edge, scatter } from './regions/shared';
@@ -94,7 +94,7 @@ function roundPlaza(c: MapCanvas, l: number, worn: (sd: Sdf, o: Pt, reach: numbe
   const all = sdCircle(F.x, F.z, PLAZA_R); c.each(all, F, PLAZA_R + 1, 0, (i, _x, _z, d) => { if (!c.solid[i]) c.ground[i] = d > -1.5 ? G.tile : G.stone; }); worn(all, F, PLAZA_R + 1, l, G.moss, 2.2);
   const n = 9, len = [8, 6.4, 7.4, 6, 8, 6.8, 7.7, 6.2, 7.2];
   c.each(sdCircle(F.x, F.z, 8), F, 10, 0, (i, x, z) => {
-    const r = Math.hypot(x - F.x, z - F.z), u = ((Math.atan2(x - F.x, z - F.z) / (Math.PI * 2) + 1) % 1) * n, k = Math.floor(u), side = Math.abs(u - k - 0.5) * 2 * ((r * Math.PI) / n);
+    const r = hypot(x - F.x, z - F.z), u = ((Math.atan2(x - F.x, z - F.z) / (Math.PI * 2) + 1) % 1) * n, k = Math.floor(u), side = Math.abs(u - k - 0.5) * 2 * ((r * Math.PI) / n);
     if (r < 4 || (r < len[k]! && side < 1.4 * (1 - (r - 4) / (len[k]! - 4)) + 0.35)) c.ground[i] = G.dirt; if (r < 2.7) c.ground[i] = G.ash;
   });
 }
@@ -102,5 +102,5 @@ const PLANT = /^(fern|bush|vines)$/, FIRE = /^(candles|torch|brazier|lantern|cam
 /** Lichtet Bewuchs, der in Requisiten, Feuern oder Objekten steckt. */
 export function tidy(c: MapCanvas) {
   const things = c.props.filter((p) => !PLANT.test(p.kind) && (p.collide > 0 || FIRE.test(p.kind)));
-  c.removeProps((p) => PLANT.test(p.kind) && (things.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < Math.max(q.collide, 0.3) + (p.kind === 'bush' ? 1.15 : 0.85) * p.scale) || c.interactables.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 1.4)));
+  c.removeProps((p) => PLANT.test(p.kind) && (things.some((q) => hypot(q.x - p.x, q.z - p.z) < Math.max(q.collide, 0.3) + (p.kind === 'bush' ? 1.15 : 0.85) * p.scale) || c.interactables.some((q) => hypot(q.x - p.x, q.z - p.z) < 1.4)));
 }

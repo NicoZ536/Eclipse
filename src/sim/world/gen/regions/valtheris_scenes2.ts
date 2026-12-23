@@ -1,5 +1,5 @@
 /** Valtheris: Hofböden, Straßenzüge, Bodensiegel und die großen Formen (Apsis, Häuserzeilen, Gerippe, Glockenturm). */
-import { TAU, lerp } from '../../../../core/math';
+import { TAU, lerp, hypot } from '../../../../core/math';
 import { GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import type { GenLink } from '../plan';
 import type { RoomCtx, Stage } from '../stage';
@@ -24,7 +24,7 @@ export const grain = (c: MapCanvas, i: number, size: number, salt: number) => c.
 export function ways(x: RoomCtx, stop = 0) {
   const { c, room: r } = x, own = x.plan.links.filter((l) => l.kind !== 'secret' && (l.a === r || l.b === r)).sort((a, b) => (a.kind === 'main' ? 1 : 0) - (b.kind === 'main' ? 1 : 0));
   for (const l of own) for (const half of [3, 2]) street(c, bends(l.pts), half, (i) => {
-    if (c.solid[i] || c.owner[i] !== r.id + 1 || (stop && Math.hypot((i % c.w) + 0.5 - r.x, ((i / c.w) | 0) + 0.5 - r.z) < stop)) return;
+    if (c.solid[i] || c.owner[i] !== r.id + 1 || (stop && hypot((i % c.w) + 0.5 - r.x, ((i / c.w) | 0) + 0.5 - r.z) < stop)) return;
     if (half === 3 ? grain(c, i, 2.8, 61) > 0.62 && c.ground[i] !== G.tile : grain(c, i, 3.4, 62) < 0.8) c.ground[i] = half === 3 ? (l.kind === 'main' ? G.stone : c.ground[i]!) : paving(l);
   });
 }
@@ -47,7 +47,7 @@ export function plaza(x: RoomCtx, radius: number, ground: number) {
 export function blackSun(x: RoomCtx, disc: number, reach: number, rays: number, turn: number) {
   const { c, room: r } = x, step = TAU / rays, rim = disc + 1.2, len = Array.from({ length: rays }, (_, k) => (rim + (reach - rim) * (k % 2 ? 0.62 : 1)) * (x.rng.chance(0.2) ? 0.78 : x.rng.range(0.92, 1.04)));
   c.each(sdCircle(r.x, r.z, reach + 1), r, reach + 2, 0, (i, px, pz) => {
-    if (c.solid[i] || c.owner[i] !== r.id + 1) return; const dx = px - r.x, dz = pz - r.z, d = Math.hypot(dx, dz);
+    if (c.solid[i] || c.owner[i] !== r.id + 1) return; const dx = px - r.x, dz = pz - r.z, d = hypot(dx, dz);
     if (d < disc) { c.ground[i] = G.corrupted; return; } if (d < rim) { c.ground[i] = G.tile; return; }
     const a = (Math.atan2(dx, dz) - turn + TAU * 2) / step, k = Math.round(a), l = len[k % rays]!; if (d < l && Math.abs(a - k) * step * d < lerp(1, 0.45, (d - rim) / (l - rim))) c.ground[i] = G.tile;
   });

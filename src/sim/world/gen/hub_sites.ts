@@ -1,6 +1,6 @@
 /** Heimatbasis: Lageplan. Alle Koordinaten sind Versatz zum Feuer in Metern; (-x, -z) liegt hinten im Bild, (+x, +z) vorn. */
 import type { BuildingId, PropKind } from '../../../contracts/ids';
-import { clamp } from '../../../core/math';
+import { clamp, hypot } from '../../../core/math';
 import type { Pt } from './canvas';
 
 export const W = 96, H = 96, SEED = 0x61c7, F: Pt = { x: 48, z: 50 }, Q = Math.PI / 4;
@@ -13,7 +13,7 @@ export const PLAZA_R = 9.8;
 function curve(...k: XZ[]): Pt[] {
   const out: Pt[] = [], p = (i: number) => k[clamp(i, 0, k.length - 1)]!;
   for (let i = 0; i + 1 < k.length; i++) {
-    const a = p(i - 1), b = p(i), c = p(i + 1), d = p(i + 2), n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1])));
+    const a = p(i - 1), b = p(i), c = p(i + 1), d = p(i + 2), n = Math.max(1, Math.round(hypot(c[0] - b[0], c[1] - b[1])));
     const f = (j: 0 | 1, t: number) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3);
     for (let s = 0; s < n; s++) out.push(at(f(0, s / n), f(1, s / n)));
   }
@@ -56,4 +56,4 @@ export const HALL: XZ = [-23, -1.5], SAND: XZ = [18, 20.5], POND: XZ = [-14.7, 9
 export const entry = (s: Site): Pt => at(s.pos[0] + Math.sin(s.rot) * s.front, s.pos[1] + Math.cos(s.rot) * s.front);
 export const host = (s: Site): Pt => at(s.pos[0] + s.host[0], s.pos[1] + s.host[1]);
 /** Richtung, in der ein Weg den Platz verlässt */
-export const mouth = (s: Site) => { const p = s.way.find((q) => Math.hypot(q.x - F.x, q.z - F.z) > PLAZA_R) ?? s.way[s.way.length - 1]!; return Math.atan2(p.x - F.x, p.z - F.z); };
+export const mouth = (s: Site) => { const p = s.way.find((q) => hypot(q.x - F.x, q.z - F.z) > PLAZA_R) ?? s.way[s.way.length - 1]!; return Math.atan2(p.x - F.x, p.z - F.z); };

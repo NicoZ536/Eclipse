@@ -6,7 +6,7 @@ import type {
 } from '../contracts/sim';
 import { TICK } from '../contracts/sim';
 import { Rng, hash2 } from '../core/rng';
-import { clamp, dist2 } from '../core/math';
+import { clamp, dist2, hypot } from '../core/math';
 import { Classes, Companions, DialogHandlers, Enemies, Summons } from './registry';
 import { ActorGrid } from './spatial';
 import { moveActors, isFree, pathClear } from './movement';
@@ -112,7 +112,7 @@ export class World {
   }
   /** Eingaben Gegangener und Bedrohung durch längst Verschwundene (Geister). Verklungene Reste ändern keine Summe mehr; Puppen hegen keinen Groll, bei ihnen klingt nichts ab. */
   private forget() {
-    for (const id of this.inputs.keys()) if (!this.byId.has(id)) this.inputs.delete(id);
+    this.grid.trim(); for (const id of this.inputs.keys()) if (!this.byId.has(id)) this.inputs.delete(id);
     for (const a of this.state.actors) { const t = a.mem.threat as Record<string, number> | undefined; for (const k in t) if (!this.byId.has(+k) && (t[k]! < 1e-17 || a.defId === 'training_dummy')) delete t[k]; }
   }
 
@@ -122,9 +122,16 @@ export class World {
 
   // ------------------------------------------------------------ Akteure
   actor(id: number): Actor | undefined { return this.byId.get(id); }
-  get players() { return this.state.actors.filter((a) => a.kind === 'player'); }
-  /** Spieler und Begleiter */
-  get heroes() { return this.state.actors.filter((a) => a.kind === 'player' || a.kind === 'companion'); }
+  /** Spieler, in der Reihenfolge der Akteure. Das Feld gilt, bis jemand dazukommt oder geht, und wird nie verändert, sondern ersetzt: nur lesen. */
+  get players(): Actor[] { this.muster(); return this.playerList; }
+  /** Spieler und Begleiter; wie `players` nur zum Lesen */
+  get heroes(): Actor[] { this.muster(); return this.heroList; }
+  private playerList: Actor[] = []; private heroList: Actor[] = []; private mustered: Actor[] | null = null; private count = 0; private last: Actor | undefined;
+  /** Beide Listen werden je Schritt dutzendfach gefragt. Die Art eines Akteurs steht fest, neue hängen hinten an: Feld, Länge und Letzter verraten jede Änderung. */
+  private muster() {
+    const l = this.state.actors, n = l.length; if (l === this.mustered && n === this.count && l[n - 1] === this.last) return;
+    this.mustered = l; this.count = n; this.last = l[n - 1]; this.playerList = l.filter((a) => a.kind === 'player'); this.heroList = l.filter((a) => a.kind === 'player' || a.kind === 'companion');
+  }
   isAlive(a: Actor | null | undefined): a is Actor { return !!a && !a.dead && !a.downed && a.hp > 0; }
   hostile(a: Actor, b: Actor) { return a.team !== b.team; }
 
@@ -234,7 +241,7 @@ export class World {
   heal(src: Actor | null, target: Actor, amount: number): number { return healActor(this, src, target, amount); }
   status(target: Actor, id: StatusId, dur: number, o: { src?: Actor | null; stacks?: number; value?: number; linkId?: number } = {}) { applyStatus(this, target, id, dur, o); }
   clearStatus(target: Actor, id: StatusId) { removeStatus(this, target, id); }
-  has(a: Actor, id: StatusId) { for (const s of a.statuses) if (s.id === id) return true; return false; }
+  has(a: Actor, id: StatusId) { const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === id) return true; return false; }
   /** Stößt weg (positiv) oder zieht heran (negativ), Betrag in Metern. */
   push(a: Actor, dir: number, meters: number) {
     if (a.boss || a.maxPoise >= 400) return;
@@ -244,15 +251,19 @@ export class World {
   // ------------------------------------------------------------ Abfragen
   /** Lebende Akteure im Kreis (Rand zählt mit Akteurradius). */
   query(x: number, z: number, r: number, filter?: (a: Actor) => boolean): Actor[] {
-    const out: Actor[] = [];
-    this.grid.each(x, z, r + 2.5, (a) => { if (!a.dead && !a.downed && dist2(a.x, a.z, x, z) <= (r + a.radius) ** 2 && (!filter || filter(a))) out.push(a); });
-    return out;
+    const out: Actor[] = []; out.length = this.gather(x, z, r, filter, out); return out;
+  }
+  /** Wie `query`, schreibt ab Stelle 0 nach `out` und liefert die Zahl. */
+  private gather(x: number, z: number, r: number, filter: ((a: Actor) => boolean) | undefined, out: Actor[]): number {
+    const n = this.grid.collect(x, z, r + 2.5, out); let k = 0;
+    for (let i = 0; i < n; i++) { const a = out[i]!; if (!a.dead && !a.downed && dist2(a.x, a.z, x, z) <= (r + a.radius) ** 2 && (!filter || filter(a))) out[k++] = a; }
+    return k;
   }
   enemiesOf(a: Actor, x: number, z: number, r: number) { return this.query(x, z, r, (b) => b.team !== a.team); }
   nearest(x: number, z: number, r: number, filter: (a: Actor) => boolean): Actor | null {
-    let best: Actor | null = null, bd = Infinity;
-    for (const a of this.query(x, z, r, filter)) { const d = dist2(a.x, a.z, x, z); if (d < bd) { bd = d; best = a; } }
-    return best;
+    let best: Actor | null = null, bd = Infinity; const l = this.grid.take(), n = this.gather(x, z, r, filter, l);
+    for (let i = 0; i < n; i++) { const a = l[i]!, d = dist2(a.x, a.z, x, z); if (d < bd) { bd = d; best = a; } }
+    this.grid.give(l); return best;
   }
   /**
    * Nächster freier Platz. Mit `from` nur Plätze, die von dort geradlinig erreichbar sind (nicht hinter Wand oder geschlossenem Tor);
@@ -264,7 +275,7 @@ export class World {
     for (let d = 0.7; d < 14; d += 0.7) for (let i = 0; i < 12; i++) { const an = (i / 12) * Math.PI * 2 + d; const nx = x + Math.sin(an) * d, nz = z + Math.cos(an) * d; if (ok(nx, nz)) return { x: nx, z: nz }; }
     return from ? { x: from.x, z: from.z } : { x, z };
   }
-  room(x: number, z: number) { let best = -1, bd = Infinity; for (const r of this.map.rooms) { const d = Math.hypot(r.x - x, r.z - z) / r.r; if (d < bd) { bd = d; best = r.id; } } return bd < 1.15 ? best : -1; }
+  room(x: number, z: number) { let best = -1, bd = Infinity; for (const r of this.map.rooms) { const d = hypot(r.x - x, r.z - z) / r.r; if (d < bd) { bd = d; best = r.id; } } return bd < 1.15 ? best : -1; }
 
   // ------------------------------------------------------------ Dialoge, Befehle, Beute
   openDialog(playerId: number, dialog: DialogSpec, handler: string, data: any = {}) {

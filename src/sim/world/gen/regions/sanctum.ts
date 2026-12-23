@@ -1,5 +1,5 @@
 /** Das Versunkene Heiligtum: stille Wasserflächen zwischen gepflasterten Stegen, Könige und Rippenbögen am Rand, dahinter die ertrunkene Stadt. */
-import { dist } from '../../../../core/math';
+import { dist, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle } from '../canvas';
 import { Stage } from '../stage';
 import type { RegionGen, RoomModule } from './types';
@@ -62,7 +62,7 @@ const fights: RoomModule[] = [
     name: 'Allee der Kopflosen Heiligen',
     shape: (x) => { T.flood(x, G.moss); T.bank(x, T.free(x, FRONT), 3.6, G.shallow, 0.3); const s = x.mid(T.axis(x)), r = x.room.r; x.c.paint(sdBox(s.x, s.z, 2.9, r - 0.5, s.rot), s, r + 3, G.stone, 0.8); T.ways(x); },
     dress: (x) => {
-      const s = x.mid(T.axis(x)), far = x.room.r * 0.4; for (let i = -4; i <= 4; i++) for (const k of [-1, 1]) { const lz = i * 3.3 + k * 0.4, q = s.w(k * 4.4, lz); if (Math.hypot(4.4, lz) < far + 1 || Math.abs(lz) > x.room.r - 1.5 || (i * 2 + k) % 5 === 1) continue; const back = T.depthOf(Math.atan2(q.x - x.room.x, q.z - x.room.z)) > -0.15; if (x.c.isFront(q.x, q.z)) { if (i % 2) s.put('rubble', k * 4.6, lz, 0, { scale: 0.7 }); continue; } s.put(back && i % 3 ? 'statue' : 'statue_broken', k * 4.4, lz, -k * 1.57); if (i % 2 && k > 0) s.put('candles', k * 3.4, lz + 0.8); }
+      const s = x.mid(T.axis(x)), far = x.room.r * 0.4; for (let i = -4; i <= 4; i++) for (const k of [-1, 1]) { const lz = i * 3.3 + k * 0.4, q = s.w(k * 4.4, lz); if (hypot(4.4, lz) < far + 1 || Math.abs(lz) > x.room.r - 1.5 || (i * 2 + k) % 5 === 1) continue; const back = T.depthOf(Math.atan2(q.x - x.room.x, q.z - x.room.z)) > -0.15; if (x.c.isFront(q.x, q.z)) { if (i % 2) s.put('rubble', k * 4.6, lz, 0, { scale: 0.7 }); continue; } s.put(back && i % 3 ? 'statue' : 'statue_broken', k * 4.4, lz, -k * 1.57); if (i % 2 && k > 0) s.put('candles', k * 3.4, lz + 0.8); }
       place(x, 2.4, D.king(1.05), D.fallenKing); T.fringe(x, 9, 1.4, (p, i, b) => { p.put(b > -0.1 && i % 3 ? 'statue' : 'statue_broken', 0, 0, 0, { scale: 1.1 }); if (i % 2) p.put('vines', 0.9, 0.5); if (i % 4 === 0) p.put('candles', -0.9, 0.7); }, { keep: 0.8, gap: 0.34, from: -0.3 });
     },
   },
@@ -151,7 +151,7 @@ export const sanctum: RegionGen = {
     // Die Mitte der Räume bleibt ein ruhiger Spiegel, Tang und Moos sammeln sich am Rand
     p.links.forEach((l, i) => { const q = T.plaza(l); if (q) D.PLAZAS[(i + c.rng.int(0, 1)) % D.PLAZAS.length]!(new Stage(c, c.rng, q.x, q.z, q.rot), q.r); });
     focus(c, p, G.moss, () => ({ kind: 'statue', size: 0.8, scale: 1.5 })); lowFront(c);
-    const calm = (x: number, z: number) => p.rooms.some((r) => Math.hypot(x - r.x, z - r.z) < r.r * (r === p.boss ? 0.82 : 0.6));
+    const calm = (x: number, z: number) => p.rooms.some((r) => hypot(x - r.x, z - r.z) < r.r * (r === p.boss ? 0.82 : 0.6));
     for (let i = 0; i < c.ground.length; i++) if (!c.solid[i] && !c.lane[i] && c.ground[i] === G.stone && c.noise(i % c.w, (i / c.w) | 0, 8, 21) > 0.68 && !calm(i % c.w, (i / c.w) | 0)) c.ground[i] = G.moss;
     scatter(c, 2.6, 0.37, 7, 23, ['reeds'], (g, x, z) => g === G.shallow && !calm(x, z), [0.7, 1.2]); scatter(c, 2.6, 0.42, 6, 24, ['vines', 'reeds', 'fern'], (g, x, z) => g === G.moss && !calm(x, z), [0.7, 1.2]);
     // Leben an den Riffen: Korallen im Wasser vor dem Fels, Schilf an überwucherten Kanten

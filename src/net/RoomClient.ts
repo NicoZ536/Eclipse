@@ -1,7 +1,7 @@
 import type { LobbyPlayer, LobbyState } from '../contracts/app';
 import type { ClassId, CompanionId, DifficultyId, EquipSlot, RegionId } from '../contracts/ids';
 import { LIMITS, ROOM_PROTOCOL, SOCKET_PATH, type LeaveReason, type RoomClientMsg, type RoomErrorCode, type RoomServerMsg, type RoomState, type RunReceipt } from '../contracts/net';
-import type { PlayerSetup } from '../contracts/sim';
+import type { LevelMap, MapSpec, PlayerSetup } from '../contracts/sim';
 import { ClientSession } from './ClientSession';
 import { SocketTransport, type Transport } from './transport';
 
@@ -15,6 +15,7 @@ export interface RoomHooks {
   /** Abrechnung; kann mehrfach kommen */ booked(r: RunReceipt): void;
   /** Der Server hat einen Fund doch noch angelegt, obwohl hier schon niemand mehr wartete */ wornLate(uid: string, rev: number): void;
   /** Der Charakterwechsel wurde abgelehnt */ heroRefused(): void;
+  /** vorgebaute Karte dieser Welt, falls vorhanden */ map?(spec: MapSpec): LevelMap | undefined;
   /** Seite und Dienst passen nicht zusammen: neu laden. false = hat schon einmal nicht geholfen */ outdated(): boolean;
   /** Warum der Dienst keine Verbindung annimmt */ check(): Promise<'ok' | 'unauthorized' | 'offline'>;
 }
@@ -145,7 +146,7 @@ export class RoomClient {
   }
   private enter(m: Extract<RoomServerMsg, { t: 'start' }>) {
     const w = this.world; if (w && w.sessionNo === m.session && w.localId === m.playerId) return w.attach(this.t!); // dieselbe Welt nach einer Unterbrechung
-    const s = (this.world = new ClientSession(m.session, m.spec, m.playerId, this.h.setup(), this.t)); this.h.world(s);
+    const s = (this.world = new ClientSession(m.session, m.spec, m.playerId, this.h.setup(), this.t, this.h.map?.(m.spec))); this.h.world(s);
   }
   private refused(code: RoomErrorCode, message: string, taken?: ClassId[]) {
     if (code === 'outdated') { if (this.lobby.code) this.remember(this.lobby.code); if (!this.h.outdated()) { if (this.room) this.vanish(message); else this.fail(message); } return; }

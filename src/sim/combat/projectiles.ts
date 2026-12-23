@@ -27,7 +27,7 @@ export function updateProjectiles(w: World, dt: number) {
     }
     if (p.life <= 0 && !p.mem.done) impact(w, p, 0);
   }
-  s.projectiles = s.projectiles.filter((p) => !p.mem.done);
+  for (const p of s.projectiles) if (p.mem.done) { s.projectiles = s.projectiles.filter((o) => !o.mem.done); break; } // ein neues Feld nur, wenn etwas endet
 }
 function strike(w: World, p: Projectile, h: Actor) {
   if (p.mem.spec) w.damage(w.actor(p.ownerId) ?? null, h, { ...(p.mem.spec as DamageSpec), x: p.x - Math.sin(p.dir), z: p.z - Math.cos(p.dir) });

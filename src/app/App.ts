@@ -1,7 +1,7 @@
 import type { AccountApi, AppApi, AppEvents, AudioApi, GameSession, InputApi, RenderApi, ScreenId, SystemState } from '../contracts/app';
-import type { ClassId, CompanionId, DifficultyId, EquipSlot, RegionId } from '../contracts/ids';
+import { EXPEDITION_REGIONS, type ClassId, type CompanionId, type DifficultyId, type EquipSlot, type RegionId } from '../contracts/ids';
 import type { MetaAction, OpenRun, ProfileSave, RunSummary, SettingsSave, ActionResult } from '../contracts/meta';
-import type { GameCommand, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
+import type { GameCommand, MapSpec, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
 import type { LeaveReason, RunReceipt } from '../contracts/net';
 import { rank } from '../data/items';
 import { StaleSaveError, type SaveStore } from '../meta/save';
@@ -11,6 +11,9 @@ import { buildSetup } from '../meta/setup';
 import { BAG_FULL, applyRunResult, canEnter, equipFind } from '../meta/actions';
 import { recordStory } from '../meta/story';
 import { LocalSession } from './LocalSession';
+import { settleChart } from './chart';
+import { charts } from './charts';
+import { PropsAhead } from './props';
 import { RoomClient, browserRoomEnv, cleanCode, type RoomEnv } from '../net/RoomClient';
 import { ClientSession } from '../net/ClientSession';
 import { noAccount } from './account';
@@ -19,6 +22,7 @@ import { pageBuild } from './update';
 
 /** Sekunden zwischen zwei Zwischenständen eines Laufs, falls nichts Wichtiges geschieht: So viel kostet ein Absturz im Vordergrund höchstens. */
 const RUN_SAVE = 15;
+/** Die Zuflucht sieht immer gleich aus, bis auf den Ausbau. */ const HUB_SEED = 7;
 
 /** Ablaufsteuerung: Bildschirme, Spielstand, Sitzungen. Einziger Ort, der alle Teilsysteme kennt. */
 export class App implements AppApi {
@@ -38,7 +42,7 @@ export class App implements AppApi {
     this.coop = new RoomClient({
       build: pageBuild(), setup: () => buildSetup(this.profile, this.character!), hero: () => ({ characterId: this.character?.id ?? '', companion: this.settings.companion, classId: this.character?.classId ?? 'eclipse' as ClassId }),
       prepare: () => this.upload(), check: () => this.account.check(), changed: () => this.roomChanged(), toast: (text, tone) => this.emit('toast', { text, tone }),
-      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r) => void this.booked(r), heroRefused: () => this.heroRefused(), wornLate: (uid, rev) => this.wornLate(uid, rev), outdated: () => reloadOnce(() => this.flush()),
+      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r) => void this.booked(r), heroRefused: () => this.heroRefused(), wornLate: (uid, rev) => this.wornLate(uid, rev), outdated: () => reloadOnce(() => this.flush()), map: (spec) => { const c = charts.take(spec); return c ? settleChart(c) : undefined; },
     }, env ?? browserRoomEnv());
     if (store.volatile) this.system.saveError = 'Dieser Browser speichert nichts. Wenn du die Seite schließt, ist dein Fortschritt weg.';
     this.recover(); this.applySettings(); render.onLost?.((v) => this.imageLost(v)); this.on('account', () => this.greet());
@@ -55,7 +59,7 @@ export class App implements AppApi {
   on<K extends keyof AppEvents>(t: K, fn: (e: AppEvents[K]) => void) { let s = this.ls.get(t); if (!s) this.ls.set(t, (s = new Set())); s.add(fn); return () => { s!.delete(fn); }; }
   emit<K extends keyof AppEvents>(t: K, e: AppEvents[K]) { this.ls.get(t)?.forEach((f) => f(e)); }
 
-  go(s: ScreenId) { this.screen = s; if (s === 'title') this.render.setBackdrop({ kind: 'title' }); else if (s === 'game') this.render.setBackdrop(null); this.emit('screen', s); }
+  go(s: ScreenId) { this.screen = s; if (s === 'title') this.render.setBackdrop({ kind: 'title' }); else if (s === 'game') this.render.setBackdrop(null); this.scoutIn = 1.5; this.emit('screen', s); }
   // ---- Charaktere
   /** Mitten in einem Lauf steht der Charakter fest: Figur, Vorhersage und Beute gehören zu ihm. */
   private get locked() { const s = this.session; return !!this.awaiting || (!!s && s.state.run.phase !== 'hub' && !this.isSettled(s)); }
@@ -72,8 +76,26 @@ export class App implements AppApi {
     if (!this.character && this.session) { this.setSession(null); this.go('title'); } this.touch(); this.save();
   }
   private denyChange() { this.emit('toast', { text: 'Während einer Expedition kannst du den Wanderer nicht wechseln.', tone: 'info' }); }
+  // ---- Vorarbeit
+  /** Sekunden bis zum Blick voraus nach einem Wechsel des Bildschirms, 0 = erledigt */ private scoutIn = 0;
+  private specOf(regionId: RegionId, difficulty: DifficultyId, seed: number): MapSpec { return { regionId, seed, difficulty, buildings: { ...this.profile.hub.buildings } }; }
+  /** Offene Gebiete, das zuletzt erschlossene zuerst */
+  private get open() { return EXPEDITION_REGIONS.filter((r) => this.profile.story.unlockedRegions.includes(r)).reverse(); }
+  /** Lässt die Karten rechnen, die als Nächstes gebraucht werden. Expeditionen eines Raums würfelt der Server, dort lohnt nur die Zuflucht. */
+  private scout() {
+    const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { charts.plan([hub]); return this.furnish(this.hubSeen ? [] : ['hub']); }
+    if (s.state.run.phase === 'hub' && !this.coop.active) { charts.plan(this.open.map((r) => this.specOf(r, 'wanderer', charts.seed(r)))); this.furnish([...new Set([this.open[0]!, ...(this.lastRegion && this.open.includes(this.lastRegion) ? [this.lastRegion] : [])])]); }
+  }
+  /** Danach die Requisiten: höchstens zwei Gebiete (das neueste und das zuletzt besuchte), sie belegen je rund 30 MB */
+  private props = new PropsAhead(); private hubSeen = false; private lastRegion: RegionId | null = null;
+  private furnish(regions: RegionId[]) {
+    const left = regions.filter((r) => !this.props.has(r)); if (!left.length || charts.off || this.props.off) return; const map = this.props.busy ? null : charts.peek(left[0]!), tier = this.render.perf.tier; if (map) this.props.build({ map, q: { tier, shadows: tier !== 'low' } }); this.scoutIn = 1;
+  }
   // ---- Sitzungen
-  private setSession(s: GameSession | null) { this.session?.dispose(); this.session = s; this.render.setLevel(s?.map ?? null); this.emit('session', s); }
+  private setSession(s: GameSession | null) {
+    this.session?.dispose(); this.session = s; if (s) { const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else this.lastRegion = r; }
+    this.render.setLevel(s?.map ?? null); this.emit('session', s);
+  }
   /** Allein in die eigene Zuflucht; als Raumleitung alle Bereiten in die gemeinsame. */
   enterHub() {
     if (this.lobby.needClass) { this.coop.again(); return this.go('lobby'); }
@@ -92,11 +114,11 @@ export class App implements AppApi {
     if (this.coop.active) this.coop.leave(); // Reste eines gescheiterten oder noch offenen Beitritts
     this.owed = this.behind = null; // Wer jetzt allein weiterspielt, dessen Stand darf nicht mehr still ersetzt werden. Das Konto fragt dann nach.
     if (this.session) this.settle(this.session); // vor dem Setup: Aufstieg und Beute gelten schon in der neuen Welt
-    const seed = regionId === 'hub' ? 7 : (Math.random() * 2 ** 31) | 0; this.enterWorld(new LocalSession({ regionId, seed, difficulty, buildings: { ...this.profile.hub.buildings } }, buildSetup(this.profile, c), this.settings.companion));
+    this.enterWorld(new LocalSession(this.specOf(regionId, difficulty, regionId === 'hub' ? HUB_SEED : charts.seed(regionId)), buildSetup(this.profile, c), this.settings.companion));
   }
   private enterWorld(s: GameSession) {
     if (this.session && this.session !== s) this.settle(this.session); if (this.nextWorld === s) this.nextWorld = null; this.dropNext();
-    this.waiting = false; this.summary = null; this.endT = 0; this.setSession(s); if (s.role === 'client') (s as ClientSession).enter(); this.setPaused(false); this.go('game');
+    this.waiting = false; this.summary = null; this.endT = 0; if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); this.setSession(s); if (s.role === 'client') (s as ClientSession).enter(); this.setPaused(false); this.go('game');
   }
   private dropNext() { this.nextWorld?.dispose(); this.nextWorld = null; }
   returnToHub() {
@@ -333,7 +355,7 @@ export class App implements AppApi {
       const r = s.state.run; if (r.phase === 'victory' || r.phase === 'failed') { this.endT += dt; if (s instanceof LocalSession) { if (this.endT > 3) this.finishRun(s); } else if (!this.isSettled(s)) { if (this.pushIn > 0) void this.syncRoom(); this.settleUp(true); } }
     }
     this.roomTime(dt); this.watchRun(); this.render.frame(this.session, dt); this.audio.update(this.session, this.screen, dt); this.emit('frame', { dt });
-    if (this.saveIn > 0 && (this.saveIn -= dt) <= 0) this.save();
+    if (this.saveIn > 0 && (this.saveIn -= dt) <= 0) this.save(); if (this.scoutIn > 0 && (this.scoutIn -= dt) <= 0) this.scout();
     if ((this.saveT += dt) > RUN_SAVE) { this.saveT = 0; this.noteRun(); this.save(); }
   }
   private onSim(e: SimEvent, s: GameSession) {

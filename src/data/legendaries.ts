@@ -4,6 +4,7 @@ import type { ClassId } from '../contracts/ids';
 import type { EffectRef } from '../contracts/sim';
 import type { ItemInstance, ItemSlotType } from '../contracts/meta';
 import { Effects, reg } from '../sim/registry';
+import { hypot } from '../core/math';
 
 export interface SetDef {
   id: string; name: string; lore: string;
@@ -66,7 +67,7 @@ const oathShield: NonNullable<EffectDef['onDodge']> = (c) => {
 };
 reg(Effects,
   // Klassenneutrales Beinteil aus legendaryIds; das Verhalten der übrigen liefert Paket „Kampf“
-  { id: 'lg_pilgrims_burden', incoming(c) { let n = 0; c.w.grid.each(c.a.x, c.a.z, 6, (b) => { if (b.team !== c.a.team && !b.dead && Math.hypot(b.x - c.a.x, b.z - c.a.z) <= 6 + b.radius) n++; }); return 1 - (c.value / 100) * Math.min(1, n / 5); } },
+  { id: 'lg_pilgrims_burden', incoming(c) { let n = 0; c.w.grid.each(c.a.x, c.a.z, 6, (b) => { if (b.team !== c.a.team && !b.dead && hypot(b.x - c.a.x, b.z - c.a.z) <= 6 + b.radius) n++; }); return 1 - (c.value / 100) * Math.min(1, n / 5); } },
   { id: 'set_last_oath_2', stats(s, v) { s.maxHp *= pct(v); s.armor *= pct(v); } },
   { id: 'set_last_oath_4', onHurt(c) { if (c.a.hp > 0 && c.a.hp < c.a.stats.maxHp * 0.5) oathShield(c); }, onParry: oathShield },
   { id: 'set_moonless_hunt_2', stats(s, v) { s.critChance += v / 100; s.moveSpeed *= 1.05; } },

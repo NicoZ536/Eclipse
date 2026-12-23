@@ -3,7 +3,7 @@ import type { Actor, ActionState } from '../../contracts/sim';
 import type { AbilityCtx, AbilityDef, HitSpec } from '../../contracts/defs';
 import type { World } from '../World';
 import { Abilities } from '../registry';
-import { angleDiff, angleTo, clamp, dist } from '../../core/math';
+import { angleDiff, angleTo, clamp, dist, hypot } from '../../core/math';
 import { face, lineClear } from '../movement';
 import { fv, runEffects } from './effects';
 import { hitShape, shapeHits } from './shapes';
@@ -80,7 +80,7 @@ export function refundCast(a: Actor) {
   if ((a.cooldowns[c.id] ?? 0) > 1) a.cooldowns[c.id] = 1;
 }
 const ctx = (w: World, a: Actor, def: AbilityDef, act: ActionState): AbilityCtx => ({ w, a, def, aim: act.aim, aimX: act.aimX, aimZ: act.aimZ, target: act.targetId ? w.actor(act.targetId) ?? null : null });
-function begin(w: World, a: Actor, d: AbilityDef, c: AbilityCtx) { d.onActive?.(c); w.emit({ type: 'cast', actorId: a.id, ability: d.id, phase: 'active' }); }
+function begin(w: World, a: Actor, d: AbilityDef, c: AbilityCtx | null) { d.onActive?.(c!); w.emit({ type: 'cast', actorId: a.id, ability: d.id, phase: 'active' }); }
 
 /** Löst einen deklarativen Treffer aus und liefert die Getroffenen. */
 export function applyHit(w: World, a: Actor, def: AbilityDef, h: HitSpec, aim: number, aimX: number, aimZ: number): Actor[] {
@@ -135,8 +135,9 @@ function advance(w: World, a: Actor, act: ActionState, dt: number) {
       face(a, angleTo(a.x, a.z, act.aimX, act.aimZ), d.turn, dt); act.aim = a.facing;
     } else face(a, act.aim, 14, dt);
   }
-  const c = d ? ctx(w, a, d, act) : null;
-  if (act.phase === 'windup' && act.t >= act.windup) { act.phase = 'active'; if (d) begin(w, a, d, c!); }
+  // Der Kontext wird nur gebaut, wenn ihn in diesem Tick jemand liest: Ausholen und Ausklang brauchen keinen.
+  const c = d && (d.onActive || d.onTick || d.onEnd) && (act.phase === 'active' || (act.phase === 'windup' && act.t >= act.windup)) ? ctx(w, a, d, act) : null;
+  if (act.phase === 'windup' && act.t >= act.windup) { act.phase = 'active'; if (d) begin(w, a, d, c); }
   if (act.phase === 'active' && a.action === act) {
     const t = act.t - act.windup, k = d && d.active > 0 ? act.active / d.active : 1;
     if (d) {
@@ -174,7 +175,7 @@ export function updateActions(w: World, dt: number) {
     a.hp = Math.min(a.stats.maxHp, a.hp + a.stats.hpRegen * dt); a.energy = Math.min(a.stats.maxEnergy, a.energy + a.stats.energyRegen * dt);
 
     const i = a.intent;
-    if (i.dodge) startDodge(w, a, Math.hypot(i.mx, i.mz) > 0.1 ? Math.atan2(i.mx, i.mz) : a.facing);
+    if (i.dodge) startDodge(w, a, hypot(i.mx, i.mz) > 0.1 ? Math.atan2(i.mx, i.mz) : a.facing);
     else if (i.cast) tryCast(w, a, i.cast, i.aimX, i.aimZ, i.targetId);
     // Deckung bricht den Ausklang eigener Angriffe ab.
     else if (i.guard && a.kind === 'player' && a.action?.phase === 'recover' && Abilities.find(a.action.id) && a.stamina > 0) a.action = null;
@@ -193,7 +194,7 @@ function move(w: World, a: Actor, dt: number) {
   const slow = rooted ? 0 : (w.has(a, 'chill') ? 0.65 : 1) * (w.has(a, 'slow') ? 0.6 : 1) * (w.has(a, 'haste') ? 1.25 : 1) * (a.guarding ? 0.45 : 1);
   // Außer Atem: Wer sich leer sprintet, braucht erst wieder etwas Ausdauer. Sonst flackerte der Lauf an der Nullgrenze.
   if (a.stamina <= 1) a.mem.winded = true; else if (a.stamina >= SECOND_WIND) a.mem.winded = false;
-  const len = Math.min(1, Math.hypot(i.mx, i.mz)), sprint = i.sprint && len > 0.3 && !act && !a.guarding && !a.mem.winded;
+  const len = Math.min(1, hypot(i.mx, i.mz)), sprint = i.sprint && len > 0.3 && !act && !a.guarding && !a.mem.winded;
   if (sprint && a.kind === 'player') a.stamina = Math.max(0, a.stamina - 9 * dt);
   else if (!a.guarding && act?.id !== 'dodge') a.stamina = Math.min(a.stats.maxStamina, a.stamina + a.stats.staminaRegen * (act ? 0.35 : 1) * dt);
   const k = a.stats.moveSpeed * i.speed * slow * (act ? d?.move ?? 0 : 1) * (sprint ? 1.4 : 1), tx = i.mx * k, tz = i.mz * k;
@@ -217,6 +218,6 @@ function move(w: World, a: Actor, dt: number) {
   if (i.face !== null) face(a, i.face, 12, dt);
   else if (a.kind === 'player' && a.guarding) face(a, angleTo(a.x, a.z, i.aimX, i.aimZ), 14, dt); // Deckung zeigt zum Ziel
   else if (len > 0.1) face(a, Math.atan2(i.mx, i.mz), a.kind === 'player' ? 16 : 8, dt);
-  const v = Math.hypot(a.vx, a.vz), clip: AnimClip = a.guarding ? 'guard' : v < 0.4 ? 'idle' : sprint ? 'sprint' : v < 2.2 ? 'walk' : 'run';
+  const v = hypot(a.vx, a.vz), clip: AnimClip = a.guarding ? 'guard' : v < 0.4 ? 'idle' : sprint ? 'sprint' : v < 2.2 ? 'walk' : 'run';
   if (a.anim.clip !== clip && !(a.anim.clip === 'revive' && a.anim.t < a.anim.dur)) playAnim(a, clip);
 }

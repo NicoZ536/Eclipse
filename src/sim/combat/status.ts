@@ -5,6 +5,7 @@ import { TICK } from '../../contracts/sim';
 import { Statuses } from '../registry';
 import { fv } from './effects';
 import { damagePoise } from './damage';
+import { hypot } from '../../core/math';
 
 const HARD: StatusId[] = ['stun', 'freeze', 'root'];
 const BOSS_IMMUNE: StatusId[] = ['stun', 'root', 'taunt', 'silence'];
@@ -75,7 +76,7 @@ export function updateStatuses(w: World, dt: number) {
         dotsOf(a)[s.id]! += d.tick;
         const src = w.actor(s.srcId) ?? null, base = s.value || (src?.stats.power ?? 10) * 0.07;
         // Blutung reißt in Bewegung stärker auf.
-        const k = s.id === 'bleed' && Math.hypot(a.vx, a.vz) > 1 ? 1.5 : 1;
+        const k = s.id === 'bleed' && hypot(a.vx, a.vz) > 1 ? 1.5 : 1;
         if (d.good) w.heal(null, a, base * s.stacks);
         else w.damage(src, a, { amount: base * s.stacks * k, flat: true, element: d.element, dot: true, secondary: true });
       }

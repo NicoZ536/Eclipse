@@ -1,0 +1,46 @@
+/**
+ * Karten im Voraus. Eine Karte samt Wegenetz zu erzeugen kostet einige Hundert Millisekunden, die beim Betreten im Stillstand stünden. Darum rechnet ein
+ * Helfer sie schon, während der Spieler noch im Menü oder am Feuer steht. Der Generator ist deterministisch: Vorgebaut oder selbst gebaut ist dieselbe Karte.
+ * Fehlt der Helfer, scheitert er oder ist er noch nicht so weit, entsteht die Karte wie bisher beim Betreten.
+ */
+import type { RegionId } from '../contracts/ids';
+import type { MapSpec } from '../contracts/sim';
+import type { Chart } from './chart';
+
+/** Wovon die Karte abhängt: Gebiet und Startwert, in der Zuflucht auch der Ausbau. */
+const keyOf = (s: MapSpec) => (s.regionId === 'hub' ? `hub|${s.seed}|${JSON.stringify(Object.entries(s.buildings).sort())}` : `${s.regionId}|${s.seed}`);
+
+/** Was der Helfer können muss; Tests setzen einen eigenen ein. */
+export interface ChartWorker { postMessage(s: MapSpec): void; terminate(): void; onmessage: ((e: { data: Chart }) => void) | null; onerror: ((e: unknown) => void) | null }
+const browserWorker = (): ChartWorker | null => (typeof Worker === 'undefined' ? null : (new Worker(new URL('./charts.worker.ts', import.meta.url), { type: 'module' }) as unknown as ChartWorker));
+
+export class Charts {
+  /** Fertiges liegt noch verpackt im Ereignis: Der Browser packt es erst beim Lesen aus, also beim Betreten und nicht mitten in einem Bild. */
+  private ready = new Map<string, { spec: MapSpec; e: { data: Chart } }>(); private todo: MapSpec[] = []; private worker: ChartWorker | null = null; private busy: MapSpec | null = null; private broken = false;
+  constructor(private spawn: () => ChartWorker | null = browserWorker) {}
+  /** Diese Karten vorbereiten, in dieser Reihenfolge. Fertige Gebiete bleiben bis zum Betreten liegen, eine Zuflucht nur im jetzigen Ausbau. */
+  plan(specs: MapSpec[]) {
+    for (const s of specs) if (s.regionId === 'hub') for (const [k, r] of this.ready) if (r.spec.regionId === 'hub' && k !== keyOf(s)) this.ready.delete(k);
+    this.todo = specs.filter((s) => { const k = keyOf(s); return !this.ready.has(k) && (!this.busy || k !== keyOf(this.busy)); }); this.next();
+  }
+  /** Startwert eines vorbereiteten oder begonnenen Gebiets, sonst ein frischer */
+  seed(region: RegionId): number { for (const r of this.ready.values()) if (r.spec.regionId === region) return r.spec.seed; return this.busy?.regionId === region ? this.busy.seed : (Math.random() * 2 ** 31) | 0; }
+  /** Blick auf eine fertige Karte, ohne sie auszugeben */
+  peek(region: RegionId) { if (!this.busy) for (const r of this.ready.values()) if (r.spec.regionId === region) return r.e.data.map; return null; }
+  /** kein Helfer verfügbar */ get off() { return this.broken; }
+  /** Karte zu dieser Welt oder `null`. Ein Gebiet wird nur einmal ausgegeben, die Zuflucht jedes Mal als eigene Fassung. */
+  take(spec: MapSpec): Chart | null {
+    const k = keyOf(spec), r = this.ready.get(k); if (!r) return null; if (spec.regionId === 'hub') return structuredClone(r.e.data); this.ready.delete(k); return r.e.data;
+  }
+  /** Im Gefecht gehört die Rechenleistung dem Spiel. */
+  stop() { this.todo = []; this.end(); }
+  private end() { const w = this.worker; this.worker = null; this.busy = null; if (w) { w.onmessage = w.onerror = null; w.terminate(); } }
+  private next() {
+    if (this.busy || this.broken) return; const spec = this.todo.shift(); if (!spec) return this.end(); // fertig: Der Helfer gibt seinen Speicher frei
+    try {
+      const w = (this.worker ??= this.spawn()); if (!w) { this.broken = true; return; }
+      this.busy = spec; w.onmessage = (e) => { this.ready.set(keyOf(spec), { spec, e }); this.busy = null; this.next(); }; w.onerror = () => { this.broken = true; this.end(); }; w.postMessage(spec);
+    } catch { this.broken = true; this.end(); }
+  }
+}
+export const charts = new Charts();
