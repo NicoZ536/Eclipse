@@ -46,9 +46,7 @@ export const THEMES: Record<RegionId, Theme> = {
 /** Die alte Straße bei Nacht: derselbe Wald unter kaltem Mond. Nur Laternen und Feuer sind warm, sie zeigen den Weg. */
 const NIGHT: Theme = { ...THEMES.woods, moon: '#b4c2ee', moonI: 1.95, ambSky: '#7a82c0', ambGround: '#474262', ambI: 0.86, fog: '#2f2c4a', fogDeep: '#120f22', warm: '#ffb45a', gradeLo: '#100c22', gradeHi: '#e6e8ff', sat: 0.96, sickles: 0.35, grassCol: ['#3c4434', '#87906c'],
   ground: G({ 0: ['#3c4434', '#848c6c', '#525a42'], 1: ['#585062', '#a9a2a4', '#bcb6b4'], 3: ['#4a4048', '#91848a', '#776a6c'] }, BASE) };
-/** Zuflucht, sobald die Sonne frei ist: warmer Morgen statt violettem Abend. Dieselben Baustoffe, damit die Modelle dieselben bleiben. */
-const DAWN: Theme = { ...THEMES.hub, ambSky: '#cfdcf4', ambGround: '#b89a72', ambI: 1.3, moon: '#ffd98c', moonI: 4.4, fog: '#d9b498', fogDeep: '#8d7fa6', exposure: 1.1, gradeLo: '#33202a', gradeHi: '#fff0cf', sat: 1.16, rim: '#ffe2a0', sickles: 0, grass: 1, grassCol: ['#586a2c', '#b4bc5c'],
-  ground: THEMES.hub.ground.map((g, i) => (i === 0 ? ['#54662e', '#b0b468', '#66763a', 0] : i === 8 ? ['#4c622a', '#a2b25c', '#b8c276', 0] : g)) };
-/** Ist die Sonne an diesem Ort schon frei? */
-export const sunFree = (m: { regionId: RegionId; life?: number }) => m.regionId === 'hub' && (m.life ?? 0) >= 5;
-export const themeOf = (m: { regionId: RegionId; scene?: string; life?: number }): Theme => (m.scene === 'prolog' ? NIGHT : sunFree(m) ? DAWN : THEMES[m.regionId]);
+/** Die Zuflucht bei Tag, seit die Sonne wieder frei ist. Die Stoffe bleiben dieselben, nur Licht, Himmel und Gras ändern sich. */
+const DAY: Theme = { ...THEMES.hub, moon: '#ffe4ac', moonI: 4.5, ambSky: '#ccd9f0', ambGround: '#b0966c', ambI: 1.35, fog: '#cdbb9c', fogDeep: '#6f86a8', gradeLo: '#2c2836', gradeHi: '#fff8e6', sat: 1.16, exposure: 1.12, grass: 1, grassCol: ['#5c6c30', '#b4b868'], sickles: 0.9,
+  ground: G({ 0: ['#5c6832', '#aeb46c', '#707c3c'], 1: ['#806a4e', '#dcc498', '#e8d8b0'], 2: ['#80705c', '#dcc8a4', '#78743e'], 4: ['#4c7494', '#9cc4cc', '#c0c8b8'], 6: ['#7c6a60', '#dcc4a0', '#685858'] }, BASE) };
+export const themeOf = (m: { regionId: RegionId; scene?: string; dawn?: true }): Theme => (m.scene === 'prolog' ? NIGHT : m.dawn ? DAY : THEMES[m.regionId]);

@@ -17,7 +17,7 @@ export function createWorldUniforms() {
     uLightMap: { value: null as THREE.Texture | null }, uMapInv: { value: new THREE.Vector2(1, 1) }, uDetail: { value: null as THREE.Texture | null }, /** Randabstand: (r-0.5)*16 m, positiv = Füllung */ uEdgeMap: { value: null as THREE.Texture | null },
     uFogCol: { value: new THREE.Color() }, uFogDeep: { value: new THREE.Color() }, /** nah, fern, Bodennebel, Nässe */ uFogP: { value: new THREE.Vector4(24, 46, 0.3, 0) },
     /** eclipse, danger, arena, Wind */ uMood: { value: new THREE.Vector4(0, 0, 0, 1) }, uArena: { value: new THREE.Vector4(-1e4, -1e4, 1, 0) }, uAccent: { value: new THREE.Color() },
-    uHeroGlow: { value: new THREE.Color(0.25, 0.32, 0.5) }, uRim: { value: new THREE.Color(0.2, 0.3, 0.5) }, uMoon: { value: new THREE.Vector3(0.4, 0.8, -0.3) }, uMoonCol: { value: new THREE.Color(1, 1, 1) }, /** 1 = Randlinien aus dem Blickwinkel, wenn kein Kantenpass läuft (Niedrig) */ uRimInk: { value: 0 }, /** gebackene Sonnenschatten, nur ohne Schattenkarte */ uShadeMap: { value: null as THREE.Texture | null }, uShadeK: { value: 0 },
+    uHeroGlow: { value: new THREE.Color(0.25, 0.32, 0.5) }, uRim: { value: new THREE.Color(0.2, 0.3, 0.5) }, uMoon: { value: new THREE.Vector3(0.4, 0.8, -0.3) }, uMoonCol: { value: new THREE.Color(1, 1, 1) }, /** 1 = Randlinien aus dem Blickwinkel, wenn kein Kantenpass läuft (Niedrig) */ uRimInk: { value: 0 }, /** gebackene Sonnenschatten, nur ohne Schattenkarte */ uShadeMap: { value: null as THREE.Texture | null }, uShadeK: { value: 0 }, /** 0 = verfinsterte Sonne, 1 = sie scheint wieder */ uDawn: { value: 0 },
   };
 }
 /** Anteil der Weltbewegung, der bei „Bewegung verringern“ bleibt: Feuer lebt noch, nichts schwingt mehr aus */

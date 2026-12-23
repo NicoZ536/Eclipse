@@ -8,4 +8,6 @@ export function homeLife(p: Pick<WorldSave, 'story'>): number {
   let n = 0; for (const r of EXPEDITION_REGIONS) { const b = Regions.find(r)?.boss; if (!b || p.story.bosses[b] === undefined) break; n++; } return n;
 }
 /** Dieselbe Zuflucht mit dem Stand dieses Betrachters. Körper und Objekte bleiben gleich, darum darf im Raum jedes Gerät seinen eigenen einsetzen. */
-export const ownHome = (spec: MapSpec, p: Pick<WorldSave, 'story'>): MapSpec => (spec.regionId === 'hub' && !spec.scene ? { ...spec, life: homeLife(p) } : spec);
+export const ownHome = ({ dawn, ...spec }: MapSpec, p: Pick<WorldSave, 'story'>): MapSpec => (spec.regionId === 'hub' && !spec.scene ? { ...spec, ...homeOf(p) } : { ...spec, ...(dawn ? { dawn } : {}) });
+/** Stand der Zuflucht für ihre Karte: Kapitel und, nach dem Sieg über das Herz der Eclipse, das Tageslicht */
+export const homeOf = (p: Pick<WorldSave, 'story'>): Pick<MapSpec, 'life' | 'dawn'> => ({ life: homeLife(p), ...(p.story.bosses.eclipse_heart ? { dawn: true as const } : {}) });

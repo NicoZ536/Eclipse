@@ -1,7 +1,7 @@
 /**
  * Heimatbasis: was mit den Kapiteln einzieht. Jede Stufe zeigt, wen und was das Kapitel gebracht hat:
  * 1 Holzfäller und Fuhrleute, 2 Maurer und eine Familie aus Valtheris, 3 Fischer, Pilger und ein Zeichner, 4 Schmied, Bote und Laternen aus Glutglas,
- * 5 die Sonne ist frei: Morgenlicht (render/environment/theme), Musik und Festtafeln.
+ * 5 die Sonne ist frei (`MapSpec.dawn`): Tageslicht und die Neuerungen aus hub_dress `furnishDay`, dazu Musik, Gäste und Wimpel um die Festtafel.
  * Jeder Betrachter sieht seinen eigenen Stand. Darum gilt für alles hier: nur Bild, nie ein Körper. Bodenständiges steht auf Plätzen, die auf jeder Stufe
  * belegt sind (`LOTS`, `SWAPS`) oder die niemand betritt; über Wegen hängen nur Leinen. tests/world.hub.life.test.ts prüft das.
  */
@@ -16,14 +16,14 @@ type Item = readonly [PropKind, number, number, number?, number?, number?];
 /** Fester Bauplatz: Sein Körper steht immer da, das Bild wechselt mit den Kapiteln. */
 interface Lot { pos: XZ; r: number; /** Bild je Stufe; es gilt das letzte erreichte */ view: Partial<Record<0 | Life, readonly Item[]>> }
 const LOTS: readonly Lot[] = [
-  // Zwischen Platz und Zeltwiese: Bruchholz, dann der Vorrat der Holzfäller
-  { pos: [11.7, 9.9], r: 1.2, view: { 0: [['stump', -0.6, -0.3, 0, 0.9], ['log', 0.2, 0.65, 0.4, 0.7, 0], ['rubble', 0.5, -0.5, 1, 1], ['rock', -0.5, 0.4, 0, 0.8]], 1: [['woodpile', -0.15, -0.3, 0.75, 1.05, 1]] } },
+  // Auf der Zeltwiese, hinter der späteren Festtafel: Bruchholz, dann der Vorrat der Holzfäller
+  { pos: [13.2, 6.6], r: 1.2, view: { 0: [['stump', -0.6, -0.3, 0, 0.9], ['log', 0.2, 0.65, 0.4, 0.7, 0], ['rubble', 0.5, -0.5, 1, 1], ['rock', -0.5, 0.4, 0, 0.8]], 1: [['woodpile', -0.15, -0.3, 0.75, 1.05, 1]] } },
   // Zwischen Schmiede und Gasse: Schutt der Hofmauer, dann die Baustelle der Maurer
   { pos: [12, -11.7], r: 1.2, view: { 0: [['rubble', -0.5, 0.2, 0, 1.2], ['pillar_broken', 0.3, -0.4, 0.6, 0.8, 0], ['rubble', 0.6, 0.6, 2, 1], ['rubble', -0.4, -0.6, 1, 0.9]], 2: [['blocks', -0.2, 0.1, 0.5, 1.15]] } },
   // Am Weiher: Steine, dann die Kerzen der Pilger
   { pos: [-12.6, 10.4], r: 1.1, view: { 0: [['rock', -0.2, 0, 0, 1.2], ['rock', 0.6, 0.4, 1, 0.8]], 3: [['candles', -0.7, 0.4], ['candles', 0.7, 0.5, 1], ['urn', -0.6, -0.5]] } },
-  // Vor dem Platz: ein Stumpf, dann Mehl und Brot der Fuhrleute, zuletzt eine Festtafel
-  { pos: [4, 14.3], r: 0.85, view: { 0: [['stump', 0, 0, 0, 1.2], ['rubble', 0.4, 0.4, 0, 0.75], ['rock', -0.45, -0.35, 0, 0.75]], 1: [['sacks', 0, 0, 0.6, 1.05]], 5: [['feast', 0, 0, 0.75, 1]] } },
+  // Vor dem Platz: ein Stumpf, dann Mehl und Brot der Fuhrleute
+  { pos: [4, 14.3], r: 0.85, view: { 0: [['stump', 0, 0, 0, 1.2], ['rubble', 0.4, 0.4, 0, 0.75], ['rock', -0.45, -0.35, 0, 0.75]], 1: [['sacks', 0, 0, 0.6, 1.05]] } },
   // An der Klippenlinde: ein umgestürzter Stamm, dann das Zelt der Familie
   { pos: [31.6, 12.6], r: 1.45, view: { 0: [['log', 0, 0.5, 0.4, 0.85, 1], ['log', 0.1, -0.5, -0.5, 0.8, 0], ['rock', 0.9, -0.9, 0, 1], ['rock', -0.9, -0.7, 0, 1], ['rock', 0.5, 1.2, 0, 0.9]], 2: [['tent', 0, 0, -0.6, 0.85, 1]] } },
 ];
@@ -31,22 +31,22 @@ const LOTS: readonly Lot[] = [
 const SWAPS: readonly (readonly [Life, Life, XZ, PropKind, PropKind | null, number?, number?])[] = [
   [1, 5, [7.35, -7.4], 'crate', 'sacks', 0.6, 0.9], [2, 5, [0.4, -11.3], 'crate', 'blocks', 0.3, 0.85], [3, 5, [-2.6, 23.2], 'barrel', 'nets', 0.5, 0.95], [3, 5, [-3.1, 24.4], 'crate', 'stump', 0, 0.95],
   [3, 5, [-16.8, 4.4], 'crate', 'easel', 0.9, 1], [2, 5, [12.17, -0.85], 'crate', null], [4, 5, [0.4, -22.1], 'crate', null], [4, 5, [11, -0.38], 'crate', null],
-  [5, 5, [-1.13, 10.74], 'table', 'feast', 0, 1], [5, 5, [24.2, 7.9], 'table', 'feast', 0.5, 0.95],
+  [5, 5, [11.8, 10], 'table', 'feast', 0, 1], [5, 5, [15.6, 10], 'table', 'feast', 0, 1], [5, 5, [-1.13, 10.74], 'table', 'feast', 0, 1], [5, 5, [24.2, 7.9], 'table', 'feast', 0.5, 0.95],
 ];
 /** Leinen über Wegen und Wiesen: [ab, Art, Ort, Drehung]. Nur ihre dünnen Pfosten stehen am Boden, dort, wo niemand läuft. */
 const LINES: readonly (readonly [Life, PropKind, XZ, number])[] = [
   [1, 'lamp_line', [8.9, -8.9], 0.79], [2, 'lamp_line', [-8.7, -1.9], 1.4], [2, 'laundry', [33.7, 10.4], -0.5], [3, 'lamp_line', [-6.4, 13], 0.6], [4, 'lamp_line', [11, 5.4], -1.2], [4, 'lamp_line', [2.4, -21.6], 0.1], [4, 'lamp_line', [20.5, -3.2], 0.1],
-  [5, 'bunting', [3.6, -11], 0.25], [5, 'bunting', [-10.6, 4.4], 1.9], [5, 'bunting', [12.2, -4.6], 1.45], [5, 'bunting', [-9.6, -9.6], 0.79], [5, 'bunting', [18.6, 9.6], 0.1],
+  [5, 'bunting', [3.6, -11], 0.25], [5, 'bunting', [-10.6, 4.4], 1.9], [5, 'bunting', [12.2, -4.6], 1.45], [5, 'bunting', [-9.6, -9.6], 0.79], [5, 'bunting', [13.7, 10.1], 0.1],
 ];
 /** Auf dem Wasser und in unzugänglichem Gelände */
-const AFAR: readonly (readonly [Life, PropKind, XZ, number, number?])[] = [[3, 'barrel', [-15.8, 4.95], 0, 0.85], [3, 'boat', [3.6, 31], 0.9], [3, 'boat', [-4.4, 29.5], -0.5, 0.9], [1, 'woodpile', [15.5, -27.2], -0.3], [2, 'blocks', [27.5, -14.6], 0.4]];
+const AFAR: readonly (readonly [0 | Life, PropKind, XZ, number, number?])[] = [[0, 'rock', [-4.5, -14.4], 0.4, 0.9], [3, 'barrel', [-15.8, 4.95], 0, 0.85], [3, 'boat', [3.6, 31], 0.9], [3, 'boat', [-4.4, 29.5], -0.5, 0.9], [1, 'woodpile', [15.5, -27.2], -0.3], [2, 'blocks', [27.5, -14.6], 0.4]];
 /** Leute: [ab, bis, Modell, Ort, Blick als Winkel oder zum Feuer]. Sie sitzen auf Stämmen oder stehen auf belegten Plätzen. */
 const FOLK: readonly (readonly [Life, Life, string, XZ, number?])[] = [
-  [1, 5, 'woodcutter_sit', [4.37, -2.22]], [1, 5, 'woodcutter2', [12.5, 10.7], -2.2], [1, 5, 'woodcutter_trader', [-7.9, 7.9], 2.2],
+  [1, 5, 'woodcutter_sit', [4.37, -2.22]], [1, 5, 'woodcutter2', [14, 7.4], 0.4], [1, 5, 'woodcutter_trader', [-7.9, 7.9], 2.2],
   [2, 5, 'woodcutter1_sit', [-2, 4.48]], [2, 5, 'woodcutter_mason', [12.9, -11.1], -1.2], [2, 5, 'woodcutter_mason1', [12.17, -0.85], -1.4],
   [3, 5, 'woodcutter_fisher_sit', [-3.1, 24.5], 0.5], [3, 5, 'woodcutter_painter_sit', [-18, 4.5], 1.5], [3, 5, 'woodcutter_pilgrim', [-12.6, 10.5], -2.2],
   [4, 5, 'woodcutter_smith', [0.4, -22.1], 1.1], [4, 5, 'woodcutter_courier1', [11, -0.38], -1.5],
-  [5, 5, 'woodcutter_minstrel_sit', [2.7, -4.3]], [5, 5, 'woodcutter_minstrel2_sit', [-4.45, 1.8]],
+  [5, 5, 'woodcutter_minstrel_sit', [11.4, 8.3], 0.2], [5, 5, 'woodcutter_minstrel2_sit', [15.5, 7.9], -0.1], [5, 5, 'woodcutter_sit', [11.6, 11.9], Math.PI], [5, 5, 'woodcutter1_sit', [15.8, 11.9], Math.PI],
 ];
 /** Rundlauf der Kinder am Rand des Platzes */
 const RUN = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * TAU, r = 7.35 + Math.sin(a * 2) * 0.3; return at(Math.sin(a) * r, Math.cos(a) * r); });

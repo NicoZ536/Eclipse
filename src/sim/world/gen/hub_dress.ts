@@ -145,3 +145,19 @@ function wayside(c: MapCanvas, s: Site, l: number, rng: Rng) {
     }
   }
 }
+
+/** Seit die Sonne wieder scheint: Was die Bewohner sich vorgenommen hatten, steht jetzt da. Alles liegt neben den Wegen und kommt zur übrigen Ausstattung dazu. */
+export function furnishDay(c: MapCanvas) {
+  const scene = (salt: number, p: XZ, rot = 0) => { const q = at(...p); return new Scene(c, new Rng(hash2(SEED, salt)), q.x, q.z, rot); };
+  // Festtafel auf der Wiese zwischen Feuer und Zelten: zwei lange Tische, Bänke aus Stämmen und Banner
+  const feast = scene(60, [14, 10]); for (const x of [-2.2, 1.6]) { feast.put('table', x, 0, 0); feast.put('log', x, 1.9, 0.05, { variant: 0 }); feast.put('stump', x - 0.4, -1.7); }
+  feast.put('lantern', -4.2, 0.6); feast.put('banner', 3.6, -1.6, 0.2); feast.put('banner', -4.4, -1.6, -0.2);
+  // Reesas Sitzplatz neben dem Portal, daneben ihre Laterne
+  const seat = scene(61, [-4, -16]); seat.put('stump', 0, 0); seat.put('lantern', 1.6, -0.2);
+  // Corvins Garten südlich der Krämergasse: drei Reihen Tomaten und eine Bank zum Sitzen
+  const garden = scene(62, [26, 2.4]); garden.paint(3, G.dirt, 1.4); for (let row = 0; row < 2; row++) for (let i = 0; i < 3; i++) garden.put('bush', -1.7 + i * 1.7, -1.5 + row * 1.8, i, { scale: 0.85, variant: i }); garden.put('fence', 0.2, -3, 0.05); garden.put('crate', 2.6, 2.3, 0.4, { variant: 2 }); garden.put('log', -0.4, 2.7, 0.05, { variant: 0 });
+  // Joren hat ein eigenes Grab, etwas abseits der anderen, wo morgens zuerst die Sonne hinscheint
+  const grave = scene(63, [NOOKS[0]!.pos[0] - 5.6, NOOKS[0]!.pos[1] + 1.4]); grave.put('gravestone', 0, 0, 0.1); grave.put('candles', 0.8, 0.8); grave.put('bush', -1.1, 0.4, 0, { scale: 0.5, collide: 0 });
+  // Waffen von Tallas alten Schülern über dem Sandplatz, dahinter Platz für die neuen
+  const wall = scene(64, SAND); wall.put('weapon_rack', -3.4, -7.6, 0); wall.put('banner', -5.4, -7.9, 0);
+}

@@ -57,7 +57,7 @@ describe('Hindernisse sind sichtbar', () => {
     }
   }, 240000);
   it.each([[0, 0], [1, 1], [2, 3], [3, 5], [0, 5], [3, 0]])('Zuflucht, Ausbau %i nach Kapitel %i: Der gemeinsame Körper passt zum eigenen Bild', (l, life) => {
-    const r = survey(generateLevel({ regionId: 'hub', seed: 7, difficulty: 'wanderer', life, buildings: Object.fromEntries(BUILDINGS.map((b) => [b, l])) as never })); expect(beyond(r.props, 0.6)).toEqual([]); expect(share(r.props, 0.3)).toBeLessThan(0.02);
+    const r = survey(generateLevel({ regionId: 'hub', seed: 7, difficulty: 'wanderer', life, ...(life === 5 ? { dawn: true as const } : {}), buildings: Object.fromEntries(BUILDINGS.map((b) => [b, l])) as never })); expect(beyond(r.props, 0.6)).toEqual([]); expect(share(r.props, 0.3)).toBeLessThan(0.02);
   }, 60000);
   it('Bewuchs und Flaches sperrt nirgends', () => {
     const bad = new Set<string>(); let arches = 0;

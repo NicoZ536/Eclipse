@@ -99,7 +99,10 @@ describe('Heimatbasis: Karte', () => {
 
 describe('Heimatbasis: Laufzeit', () => {
   const start = (l: number) => { const w = new World(hubSpec(l)); const p = w.addPlayer(setupFor()); return { w, p }; }, dummies = (w: World) => w.state.actors.filter((a) => a.defId === 'training_dummy');
-  it('zeigt das Portal als Ziel', () => { const { w } = start(0), g = w.state.interactables.find((i) => i.data.building === 'portal')!; expect(w.state.run.objective).toContain('Portal'); expect(w.state.run.goal).toEqual({ x: g.x, z: g.z }); });
+  it('zeigt erst zu Reesa, solange sie etwas zu sagen hat, dann durch das Portal', () => {
+    const { w } = start(0), g = w.state.interactables.find((i) => i.data.building === 'portal')!, reesa = w.state.interactables.find((i) => i.data.npc === 'veyra')!; w.step(); expect(w.state.run.objective).toBe('Sprecht mit Reesa am Portal'); expect(w.state.run.goal).toEqual({ x: reesa.x, z: reesa.z });
+    const spy = vi.spyOn(talk, 'hasNews').mockImplementation(() => false); run(w, 1.2); spy.mockRestore(); expect(w.state.run.objective).toContain('Geht durch das Portal'); expect(w.state.run.goal).toEqual({ x: g.x, z: g.z });
+  });
   it('stellt drei bis fünf Puppen auf, die nicht verschwinden', () => {
     for (const [l, n] of [[0, 3], [1, 3], [2, 4], [3, 5]] as const) { const { w } = start(l), room = w.map.rooms.find((r) => r.tags.includes('training'))!; expect(dummies(w)).toHaveLength(0); w.step(); expect(dummies(w)).toHaveLength(n); for (const d of dummies(w)) expect(Math.hypot(d.x - room.x, d.z - room.z)).toBeLessThan(room.r); }
     const { w, p } = start(0); w.step(); const d = dummies(w)[0]!, at = [d.x, d.z];
@@ -109,5 +112,15 @@ describe('Heimatbasis: Laufzeit', () => {
   it('meldet Neuigkeiten der Bewohner und des Feuers', () => {
     const spy = vi.spyOn(talk, 'hasNews').mockImplementation((_w, _p, id) => id === 'maera' || id === 'fire'); const { w, p } = start(0); run(w, 0.6); const of = (f: (d: Record<string, unknown>) => boolean) => w.state.interactables.find((i) => f(i.data))!.data.news;
     expect([of((d) => d.npc === 'maera'), of((d) => d.npc === 'talla'), of((d) => !!d.hub)]).toEqual([[p.id], [], [p.id]]); spy.mockImplementation(() => false); run(w, 0.6); expect([of((d) => d.npc === 'maera'), of((d) => !!d.hub)]).toEqual([[], []]); spy.mockRestore();
+  });
+});
+
+describe('Der Hof, seit die Sonne wieder scheint', () => {
+  it('ist hell und neu eingerichtet, bei jedem Ausbau überall erreichbar und auf jedem Gerät gleich', () => {
+    for (const l of [0, 1, 2, 3]) {
+      const s = { ...spec('hub', 1), buildings: { smithy: l, archive: l, sanctuary: l, market: l, training: l, portal: l } }, night = generateLevel(s), day = generateLevel({ ...s, dawn: true }), seen = flood(walkMask(day, 0.55), day.w, day.spawn.x, day.spawn.z);
+      expect([night.dawn, day.dawn]).toEqual([undefined, true]); expect(JSON.stringify(generateLevel({ ...s, dawn: true }).props)).toBe(JSON.stringify(day.props)); for (const i of day.interactables) expect(reached(seen, day.w, i.x, i.z, i.radius + 1.3), `${l} ${i.kind}`).toBe(true);
+      const count = (m: typeof day, k: RegExp) => m.props.filter((p) => !p.hidden && k.test(p.kind)).length; expect(count(day, /^(table|feast)$/)).toBe(count(night, /^(table|feast)$/) + 2); expect(count(day, /^gravestone$/)).toBe(count(night, /^gravestone$/) + 1); // Festtafel, Jorens Grab
+    }
   });
 });

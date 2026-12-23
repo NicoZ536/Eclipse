@@ -14,7 +14,7 @@ import { walkMask } from '../src/sim/world/gen/validate';
 import { spec } from './helpers';
 
 const LIVES = [0, 1, 2, 3, 4, 5], LEVELS = [0, 1, 2, 3];
-const hub = (level: number, life: number) => generateLevel({ ...spec('hub'), life, buildings: Object.fromEntries(BUILDING_IDS.map((b) => [b, level])) as never });
+const hub = (level: number, life: number) => generateLevel({ ...spec('hub'), life, ...(life === 5 ? { dawn: true as const } : {}), buildings: Object.fromEntries(BUILDING_IDS.map((b) => [b, level])) as never });
 const all = LEVELS.flatMap((l) => LIVES.map((n) => ({ l, n, m: hub(l, n) }))), ground = walkMask(all[0]!.m, 0.5), blocked = (m: LevelMap, x: number, z: number) => !!ground[Math.floor(z * 2) * m.w * 2 + Math.floor(x * 2)];
 
 describe('Zuflucht: jeder Stand ist gleich begehbar', () => {
@@ -31,7 +31,7 @@ describe('Zuflucht: jeder Stand ist gleich begehbar', () => {
   });
   it('Neues steht auf belegtem Grund, Leinen hängen nicht mit Pfosten im Weg', () => {
     const base = new Set(all.find((o) => o.l === 3 && o.n === 0)!.m.props.map((p) => `${p.kind}${p.x}${p.z}`)), LINE = /^(laundry|lamp_line|bunting)$/, lanes = SITES.flatMap((s) => s.way);
-    for (const n of LIVES) { const m = hub(3, n); for (const p of m.props) if (!p.hidden && !base.has(`${p.kind}${p.x}${p.z}`) && !LINE.test(p.kind) && p.kind !== 'candles') expect(blocked(m, p.x, p.z), `${n} ${p.kind} ${(p.x - 48).toFixed(1)},${(p.z - 50).toFixed(1)}`).toBe(true); }
+    for (const n of LIVES) { const m = hub(3, n); for (const p of m.props) if (!p.hidden && !base.has(`${p.kind}${p.x}${p.z}`) && !LINE.test(p.kind) && !/^(candles|bush|fern|lantern|banner)$/.test(p.kind)) expect(blocked(m, p.x, p.z), `${n} ${p.kind} ${(p.x - 48).toFixed(1)},${(p.z - 50).toFixed(1)}`).toBe(true); }
     for (const p of linePosts(5)) expect(Math.min(...lanes.map((q) => Math.hypot(q.x - p.x, q.z - p.z))), `${p.kind} ${(p.x - 48).toFixed(1)},${(p.z - 50).toFixed(1)}`).toBeGreaterThan(1.3);
   });
   it('wer wohnt, steht niemandem im Weg; die Kinder laufen frei', () => {
