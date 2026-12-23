@@ -20,16 +20,16 @@ import type { Move } from './anim/strikes';
 import { Feet } from './anim/feet';
 import { bodyOf, gaitOf, nameOf } from './anim/gaits';
 import { GAIT, Locomotion, type Gait } from './anim/locomotion';
-import { Inertia, Spring } from './anim/motion';
+import { Inertia, Spring, cos, decay, sin } from './anim/motion';
 import { C, newPose, poseOf, sampleClip, type Clip, type Pose } from './anim/pose';
-import { Q4, QuadGait, quadClip, quadMove, quadStance, solveQuad } from './anim/quad';
+import { Q4, QUAD_FEET, QUAD_GESTURES, QuadGait, quadClip, quadVariants, quadMove, quadStance, solveQuad } from './anim/quad';
 import { CONTACT, phaseU, strikeU } from './anim/timing';
 import { StatusVisuals, hasStatus } from './status';
 import type { ExtraCtx, FigureModel } from './model';
 import type { Figure } from './index';
 import { shadowOnly } from '../core/shadowOnly';
 
-/** Kanäle, die feet.ts selbst stetig hält: Lage und Drehung beider Füße */ const FEET = [C.fR, C.fR + 2, C.fR + 4, C.fL, C.fL + 2, C.fL + 4];
+/** Kanäle, die feet.ts selbst stetig hält: Lage und Drehung beider Füße */ const FEET = [C.fR, C.fR + 2, C.fR + 4, C.fL, C.fL + 2, C.fL + 4], FEET4 = QUAD_FEET.flatMap((c) => [c, c + 2]);
 
 /** gemeinsames Material der Schattennetze (beidseitig, da Rückseiten entfallen) */
 const SHADOW_MAT = shadowOnly(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })), /** eigenes Tiefenmaterial: Teilten Figuren, Stapel und Netze eines, suchte Three.js bei jedem Wechsel das Programm neu */ SHADOW_DEPTH = new THREE.MeshDepthMaterial();
@@ -64,7 +64,7 @@ export class RiggedFigure implements Figure {
   readonly root = new THREE.Group(); readonly mesh: THREE.SkinnedMesh; readonly mat: FigureMaterial; readonly S: BoneState;
   private skel: FlatSkeleton; private chains: ChainSim; /** fertige Pose, Clippose und deren Tempo, Rechenpuffer */ private P = newPose(); private A = newPose(); private V = newPose(); private K = newPose(); private N = newPose(); private stance: Float32Array;
   private loco = new Locomotion(); private gait4 = new QuadGait(); private gait: Gait; private opts: BipedOpts; private feet: Feet | null = null; readonly body: BodyDynamics; private inertia = new Inertia(); private seq = -1; private clip: Clip | null = null; private clipName = ''; /** Überblendzeit des gerade begonnenen Clips, 0 = keiner */ private cut = 0;
-  private animT = 0; private last = new THREE.Vector3(NaN, 0, 0); private lastYaw = 0; /** Weg und Drehung seit dem letzten Bild im Figurenraum (m, rad) */ private mx = 0; private mz = 0; private turn = 0; /** Geschwindigkeit in der Welt (Modellmaßstab) */ private vx = 0; private vz = 0; private spin = 0; private legW = new Spring(); private upW = new Spring(); private restW = new Spring(); private look = new Spring(); private sag = new Spring(); private hp = NaN; private flash = 0; private time = Math.random() * 50; private acc = 0; private frame = (Math.random() * 4) | 0; private phase = 0; private spawnT = 1; private status: StatusVisuals; private hidden = 1; private LL: number; private quad: boolean;
+  private animT = 0; private last = new THREE.Vector3(NaN, 0, 0); private lastYaw = 0; /** Weg und Drehung seit dem letzten Bild im Figurenraum (m, rad) */ private mx = 0; private mz = 0; private turn = 0; /** Geschwindigkeit in der Welt (Modellmaßstab) */ private vx = 0; private vz = 0; private legW = new Spring(); private upW = new Spring(); private restW = new Spring(); private look = new Spring(); private sag = new Spring(); private hp = NaN; private flash = 0; private time = Math.random() * 50; private acc = 0; private frame = (Math.random() * 4) | 0; private phase = 0; private spawnT = 1; private status: StatusVisuals; private hidden = 1; private LL: number; private quad: boolean;
   constructor(readonly model: FigureModel, q: QualitySettings, tint?: string) {
     const m = model, rig = m.rig; this.quad = rig.kind === 'quad'; this.S = new BoneState(rig); this.skel = new FlatSkeleton(rig.names.length); this.mat = createFigureMaterial(!!m.ghost); const u = this.mat.u;
     u.uTint.value.copy(tintColor(tint ?? m.tint ?? '#5a3fa0')); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
@@ -76,15 +76,15 @@ export class RiggedFigure implements Figure {
     probe(!!m.ghost, m.geometry, this.skel, this.root, bound);
     // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
     const always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; u.uCoronaK.value = (q as { outline?: string }).outline === 'depth' ? 0 : 1; // Kontur und Goldkante kommen dann aus dem Kantenpass
-    this.mesh.onBeforeRender = (_r, _s, cam) => { const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); const g = this.mesh.geometry; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = () => this.mesh.geometry.setDrawRange(0, Infinity);
+    this.mesh.onBeforeRender = (_r, _s, cam) => { this.drawn = this.frame; const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); const g = this.mesh.geometry; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = () => this.mesh.geometry.setDrawRange(0, Infinity);
     this.gait = { ...GAIT, ...m.gait, ...gaitOf(m.key) }; this.body = new BodyDynamics(bodyOf(m.key)); this.legW.set(1); this.upW.set(1); this.restW.set(1); this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...m.opts }; this.LL = this.quad ? m.quad!.spec.back[0] + m.quad!.spec.back[1] + m.quad!.spec.back[2] : rig.body.legU + rig.body.legL;
-    this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.A.set(this.stance); const over = (k: Parameters<typeof poseOf>[0] | undefined) => { if (!k || this.quad || m.moves || m.stance?.R) return null; const p = poseOf(k, this.stance); for (let i = 0; i < C.N; i++) p[i]! -= this.stance[i]!; return p; }; this.carry = over(CARRY[m.style]); this.ease = over(RELAXED[m.style]); if (!this.quad && !this.opts.hover) { const o = this.opts, L = this.LL, r = rig.pos; this.feet = new Feet([C.fR, C.fL], [r[B.footR * 3]! / L - o.wide, r[B.footL * 3]! / L + o.wide], [r[B.footR * 3 + 2]! / L, r[B.footL * 3 + 2]! / L], true); } this.chains = new ChainSim(this.S, rig.chains, m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1; this.status = new StatusVisuals(this);
+    this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.A.set(this.stance); const over = (k: Parameters<typeof poseOf>[0] | undefined) => { if (!k || this.quad || m.moves || m.stance?.R) return null; const p = poseOf(k, this.stance); for (let i = 0; i < C.N; i++) p[i]! -= this.stance[i]!; return p; }; this.carry = over(CARRY[m.style]); this.ease = over(RELAXED[m.style]); if (this.quad) { const L = this.LL, r = rig.pos, at = [Q4.FL, Q4.FR, Q4.BL, Q4.BR]; this.feet = new Feet(QUAD_FEET, at.map((b) => r[b * 3]! / L), at.map((b, i) => (r[b * 3 + 2]! + (i < 2 ? 0.02 : 0.02 * L)) / L), false); } else if (!this.opts.hover) { const o = this.opts, L = this.LL, r = rig.pos; this.feet = new Feet([C.fR, C.fL], [r[B.footR * 3]! / L - o.wide, r[B.footL * 3]! / L + o.wide], [r[B.footR * 3 + 2]! / L, r[B.footL * 3 + 2]! / L], true); } this.chains = new ChainSim(this.S, rig.chains, m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1; this.status = new StatusVisuals(this);
   }
   /** Aktualisierung ohne Simulation (Menü, NPC). */
   tick(dt: number, a?: Partial<Actor>) { this.update({ ...IDLE_ACTOR, ...a } as Actor, dt, null); }
   update(a: Actor, dt: number, s: GameSession | null) {
     dt = Math.min(dt, 0.1); this.root.scale.setScalar((a.scale || 1) * (this.model.size ?? 1)); this.time += dt; this.acc += dt; this.frame++;
-    const far = lodDistance(a, s), skip = far > 30 ? 4 : far > 20 ? 2 : 1; if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.mesh.geometry = far > (a.kind === 'player' || a.boss ? FAR : lodNear) - (this.mesh.geometry === this.model.far ? 1 : 0) ? this.model.far : this.model.geometry; this.effects(a, dt, s); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
+    const far = lodDistance(a, s), skip = far > 30 || (this.drawn >= 0 && this.frame - this.drawn > 12) ? 4 : far > 20 ? 2 : 1; if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.mesh.geometry = far > (a.kind === 'player' || a.boss ? FAR : lodNear) - (this.mesh.geometry === this.model.far ? 1 : 0) ? this.model.far : this.model.geometry; this.effects(a, dt, s); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
     if (this.phase !== this.wasPhase) { this.phaseT = this.wasPhase ? 0 : 99; this.wasPhase = this.phase; } else this.phaseT += dt;
     this.motion(a, dt); this.animate(a, dt, s); const S = this.S, m = this.model;
     if (this.quad) solveQuad(S, this.P, m.quad!); else { if (this.feet) settleHips(S, this.P, m.rig.body, this.opts, this.sag, dt); solveBiped(S, this.P, m.rig.body, this.opts); }
@@ -100,27 +100,27 @@ export class RiggedFigure implements Figure {
   /** tatsächliche Geschwindigkeit und Drehrate aus der Bewegung der Wurzel */
   private motion(a: Actor, dt: number) {
     const p = this.root.position, yaw = this.root.rotation.y, sc = this.root.scale.x; if (Number.isNaN(this.last.x) || this.last.distanceToSquared(p) > 9) { this.last.copy(p); this.lastYaw = yaw; this.chains.reset(); this.feet?.reset(); this.body.reset(); this.vx = this.vz = 0; }
-    const dx = (p.x - this.last.x) / sc, dz = (p.z - this.last.z) / sc, c = Math.cos(yaw), si = Math.sin(yaw); this.mx = dx * c - dz * si; this.mz = dx * si + dz * c; this.turn = angleDiff(this.lastYaw, yaw);
-    if (dt > 1e-4) { const wx = dx / dt, wz = dz / dt; if (wx * wx + wz * wz < 400) { this.vx = damp(this.vx, wx, 34, dt); this.vz = damp(this.vz, wz, 34, dt); } this.spin = damp(this.spin, clamp(this.turn / dt, -20, 20), 10, dt); /* im Trefferstopp läuft die Zeit langsamer als der Weg: altes Tempo behalten */ }
+    const dx = (p.x - this.last.x) / sc, dz = (p.z - this.last.z) / sc, c = cos(yaw), si = sin(yaw); this.mx = dx * c - dz * si; this.mz = dx * si + dz * c; this.turn = angleDiff(this.lastYaw, yaw);
+    if (dt > 1e-4) { const wx = dx / dt, wz = dz / dt; if (wx * wx + wz * wz < 400) { const k = 1 - decay(34 * dt); this.vx += (wx - this.vx) * k; this.vz += (wz - this.vz) * k; } /* im Trefferstopp läuft die Zeit langsamer als der Weg: altes Tempo behalten */ }
     this.last.copy(p); this.lastYaw = yaw; if (p.y < 0.02 && this.high > 0.25) this.body.land(Math.min(1.4, this.high)); this.high = p.y < 0.02 ? 0 : Math.max(this.high, p.y);
     this.faced = yaw - this.turn + this.body.lag; if (this.body.hold && this.clipName !== 'dodge') this.body.free();
     const x = a.action, w = x && x.windup > 0 && x.t < x.windup ? x.windup - x.t : 0; this.body.move(this.vx, this.vz, yaw, this.turn, dt, w ? Math.max(0.03, w) : x && x.id !== 'dodge' && x.phase === 'active' ? 0.05 : 0);
   }
-  private high = 0;
+  private high = 0; /** letztes Bild, in dem die Figur im Blick war; außerhalb rechnet sie nur jedes vierte */ private drawn = -1;
   private inserted = false; private other = false; private resumed = false;
   private play(name: AnimClip, a: Actor, resume = false) {
     const m = this.model, mv = a.dead || a.downed ? undefined : m.moves, x = a.action, id = x?.id ?? '';
     // Eigene Bewegung der Aktion; ein eingeschobener Clip (Hammerschlag mitten im Schmieden) erkennt sich an seiner abweichenden Dauer
     let own: Clip | null = null; this.inserted = false; this.resumed = resume; const move = (n: string) => (this.quad ? quadMove(n, m.key, m.stance, mv!) : getMove(m.style, n, m.key, m.stance, mv!));
     if (mv && x) { const main = resume || Math.abs((a.anim.dur || 0) - x.windup - x.active - x.recover) < 0.06; if (!main) this.inserted = !!(own = move(`${id}:${name}`)); else { if (mv[id + '~']) this.other = !this.other; own = move(this.other && mv[id + '~'] ? id + '~' : id); } }
-    const next = own ?? (this.quad ? quadClip(name, m.key, m.stance, m.clips) : this.varied(name, a) ?? getClip(m.style, name, m.key, m.stance, m.clips)); if (!next && !this.clip) { this.clipName = name; return; }
+    const next = own ?? (this.varied(name, a) ?? (this.quad ? quadClip(name, m.key, m.stance, m.clips) : getClip(m.style, name, m.key, m.stance, m.clips))); if (!next && !this.clip) { this.clipName = name; return; }
     this.clip = next; this.clipName = name; this.animT = resume && x ? x.t : a.anim.t; this.cut = next ? next.blend * (next.strike || next.phased ? 1.15 : 1.3) : m.moves ? 0.42 : 0.36; const w = x && next?.phased ? x.windup : 0; if (w > 0 && !resume) this.cut = Math.min(Math.max(this.cut, 0.16), w * 0.8);
   }
   /** Wählt unter den Fassungen eines Clips: nie dieselbe zweimal, bei Schlägen möglichst die, deren Ausholen der jetzigen Hand am nächsten liegt */
   private varied(name: AnimClip, a: Actor): Clip | null {
     const m = this.model; if (m.clips?.[name]) return null; let side: Side = this.struck; const B0 = this.body;
     if (name === 'dodge') { const h = angleDiff(this.root.rotation.y, this.faced); side = Math.abs(h) < 0.8 ? 'front' : Math.abs(h) > 2.25 ? 'back' : h > 0 ? 'right' : 'left'; B0.hold = side === 'front' ? 0 : side === 'back' ? (h < 0 ? -Math.PI : Math.PI) : Math.sign(h) * Math.PI * 0.5; }
-    const list = variants(m.style, name, side, nameOf(m.key)); if (!list.length) return null; const last = this.lastOf.get(name); let best = list[0]!, low = Infinity; const A = this.A;
+    const list = this.quad ? quadVariants(name, side) : variants(m.style, name, side, nameOf(m.key)); if (!list.length) return null; const last = this.lastOf.get(name); let best = list[0]!, low = Infinity; const A = this.A;
     if (list.length > 1) for (const v of list) { let c = Math.random() * 0.9 + (v === last ? 9 : 0); if (v.o?.strike) { const k = v.k.find((q) => q.u > 0.6 && q.R)?.R; if (k) c += Math.hypot(k[0] - A[C.R]!, k[1] - A[C.R + 1]!, k[2] - A[C.R + 2]!) * 0.7; } if (c < low) { low = c; best = v; } }
     this.lastOf.set(name, best); return bakeMove(best, this.stance);
   }
@@ -143,26 +143,26 @@ export class RiggedFigure implements Figure {
     if (a.anim.seq !== this.seq || name !== this.clipName) { this.seq = a.anim.seq; this.play(name, a); }
     // kurz vor dem Auslösen übernimmt wieder die Bewegung der Aktion selbst
     if (this.inserted && a.action && a.action.t > a.action.windup - 0.45) this.play(name, a, true);
-    const goal = this.clip && !this.inserted && this.resumed ? a.action?.t ?? a.anim.t : a.anim.t; this.animT += dt; const err = goal - this.animT; if (Math.abs(err) > 0.12) this.animT = goal; else this.animT += err * (1 - 0.75 ** (dt * 60));
+    const goal = this.clip && !this.inserted && this.resumed ? a.action?.t ?? a.anim.t : a.anim.t; this.animT += dt; const err = goal - this.animT; if (Math.abs(err) > 0.12) this.animT = goal; else this.animT += err * (1 - decay(17.26 * dt));
     // Clip: neue Bewegung sofort, der Versatz der alten klingt darüber aus
     const T = this.K, B0 = this.body; let c = this.clip, u = -1, was = this.u; if (c && (u = this.clock(c, a, this.animT)) < 0) { this.clip = c = null; this.cut = 0.36; } // ausgelaufen: zurück in die Haltung
     if (c) this.u = this.pose(c, u, a, T); else { T.set(this.stance); this.u = 0; }
     let since = dt; if (this.cut > 0) { since = 0; // im ersten Bild gilt genau die fortgeschriebene alte Pose
       const N = this.N, h = 1 / 120, v2 = c ? this.clock(c, a, this.animT + h) : -1; if (c && v2 >= 0) { this.pose(c, v2, a, N); for (let i = 0; i < C.N; i++) N[i] = (N[i]! - T[i]!) / h; } else N.fill(0);
-      this.inertia.start(this.A, this.V, T, N, this.cut, dt); if (this.feet) { this.inertia.release(FEET); this.feet.cut = true; } this.cut = 0; was = 0;
+      this.inertia.start(this.A, this.V, T, N, this.cut, dt); if (this.feet) { this.inertia.release(this.quad ? FEET4 : FEET); this.feet.cut = true; } this.cut = 0; was = 0;
     }
     if (c?.strike && was < CONTACT && this.u >= CONTACT) B0.blow(c.spin, c.heft);
-    this.inertia.apply(T, since); if (dt > 1e-5) { const A = this.A, V = this.V; for (let i = 0; i < C.N; i++) V[i] = (T[i]! - A[i]!) / dt; } this.A.set(T);
+    if (c || this.inertia.active) { this.inertia.apply(T, since); this.resting = false; } if (!this.resting) { const A = this.A, V = this.V; if (dt > 1e-5) for (let i = 0; i < C.N; i++) V[i] = (T[i]! - A[i]!) / dt; A.set(T); this.resting = !c && !this.inertia.active; if (this.resting) V.fill(0); }
     // Beine und Oberkörper: Anteil des Gangs über dem Clip
-    const P = this.P; P.set(T); const yaw = this.root.rotation.y + B0.lag, cs = Math.cos(yaw), sn = Math.sin(yaw), speed = Math.sqrt(this.vx * this.vx + this.vz * this.vz), way = 1 / Math.sqrt(speed * speed + 0.16), lx = (this.vx * cs - this.vz * sn) * way, lz = (this.vx * sn + this.vz * cs) * way; // Richtung ohne Sprung, auch wenn das Tempo durch null geht
+    const P = this.P; P.set(T); const yaw = this.root.rotation.y + B0.lag, cs = cos(yaw), sn = sin(yaw), speed = Math.sqrt(this.vx * this.vx + this.vz * this.vz), way = 1 / Math.sqrt(speed * speed + 0.16), lx = (this.vx * cs - this.vz * sn) * way, lz = (this.vx * sn + this.vz * cs) * way; // Richtung ohne Sprung, auch wenn das Tempo durch null geht
     const act = a.action, blow = !!c && c.phased && this.u > 0.9 && this.u < 2, legs = clamp01(this.legW.step(!c ? 1 : c.fullBody || (blow && !c.run) ? 0 : clamp01((speed - 0.7) / 1.1), 26, 1, dt)), up = clamp01(this.upW.step(!c ? 1 : c.fullBody ? 0 : c.loop ? 0.45 : 0.25, 16, 1, dt)), whole = !!c?.fullBody; void act;
-    if (this.quad) this.gait4.apply(P, this.model.quad!, speed, lx, lz, this.spin, dt, up, legs);
+    if (this.quad) this.gait4.apply(P, this.model.quad!, this.feet!, this.LL, speed, lx, lz, dt, up, legs);
     else if (this.feet) this.loco.apply(P, this.gait, this.feet, this.LL, speed, lx, lz, this.vx * way, this.vz * way, dt, up, legs);
-    else { const k = clamp01(speed / 4) * (c ? 0.4 : 1); P[C.hipR]! += 0.34 * k * lz; P[C.hipR + 2]! -= 0.3 * k * lx; P[C.head]! -= 0.28 * k * lz; P[C.hip + 1]! += Math.sin(this.time * 1.7) * 0.035 + Math.sin(this.time * 0.9 + 1) * 0.02; P[C.fR + 2]! -= 0.25 * k; P[C.fL + 2]! -= 0.32 * k; }
+    else { const k = clamp01(speed / 4) * (c ? 0.4 : 1); P[C.hipR]! += 0.34 * k * lz; P[C.hipR + 2]! -= 0.3 * k * lx; P[C.head]! -= 0.28 * k * lz; P[C.hip + 1]! += sin(this.time * 1.7) * 0.035 + sin(this.time * 0.9 + 1) * 0.02; P[C.fR + 2]! -= 0.25 * k; P[C.fL + 2]! -= 0.32 * k; }
     const still = 1 - clamp01(speed / 2), rest = clamp01(this.restW.step(c ? 0 : 1, 13, 1, dt)); this.mood(a, dt, s); if (rest > 0) this.settle(P, dt, rest, still, !!c); B0.breathe(P, dt, rest, still, this.root.scale.x, a.dead);
-    this.aim(a, dt, P, !!c); B0.apply(P, dt, whole ? 0.3 : 1, whole ? 0.25 : 1);
+    this.aim(a, dt, P, !!c); B0.apply(P, dt, whole ? 0.3 : 1, whole ? 0.25 : 1); if (this.quad) { const b = clamp(B0.lag - B0.hold, -1.2, 1.2); P[C.spine + 1]! -= b * 0.24; P[C.chest + 1]! -= b * 0.2; } // Vierbeiner biegen sich in die Wendung
     if (this.feet) {
-      const L = this.LL, F = this.feet, yaw0 = Math.abs(P[C.root]!), loose = a.dead || this.high > 0 || this.clipName === 'dodge' || Math.min(yaw0, Math.abs(yaw0 - TAU)) + Math.abs(P[C.root + 1]!) + Math.abs(P[C.root + 2]!) > 0.35; F.step(P, dt, this.mx / L, this.mz / L, this.turn, B0.lag, this.loco.legs, loose, c && !c.loop ? 0.2 : still > 0.98 ? 0.09 : 0.14, clamp(-B0.fx * 0.03, -0.2, 0.2), clamp(-B0.fz * 0.03, -0.2, 0.26));
+      const L = this.LL, F = this.feet, yaw0 = Math.abs(P[C.root]!), loose = a.dead || this.high > 0 || this.clipName === 'dodge' || Math.min(yaw0, Math.abs(yaw0 - TAU)) + Math.abs(P[C.root + 1]!) + Math.abs(P[C.root + 2]!) > 0.35; F.step(P, dt, this.mx / L, this.mz / L, this.turn, B0.lag, this.quad ? this.gait4.legs : this.loco.legs, loose, c && !c.loop ? 0.2 : still > 0.98 ? 0.09 : 0.14, clamp(-B0.fx * 0.03, -0.2, 0.2), clamp(-B0.fz * 0.03, -0.2, 0.26));
       P[C.hip]! += F.cx * 0.15 - F.shift * 0.03; P[C.hip + 2]! += F.cz * 0.15;
     }
     if (this.model.life) this.model.life(this.context(a, dt, s));
@@ -172,13 +172,13 @@ export class RiggedFigure implements Figure {
     if (a.action && a.action.id !== 'interact') this.fought = this.time; const foe = a.team === 'foes', heat = this.time - this.fought < 3.5 || (foe ? !!a.intent?.targetId : (s?.state.mood.danger ?? 0) > 0.05), max = a.stats?.maxHp ?? 0; this.calm = !!s && !foe;
     this.body.mood(heat ? 1 : 0, max > 0 && !a.boss && !a.dead ? clamp01((0.32 - a.hp / max) * 6) : 0, dt);
   }
-  private fought = -9; private calm = false; private gesture: Clip | null = null; private gestT = 0; private gestW = new Spring(); private gestAt = 5 + Math.random() * 3; private lastGesture: Move | null = null; private carry: Pose | null; private ease: Pose | null; private G = newPose();
+  private fought = -9; /** Clipebene steht in der Haltung, nichts zu tun */ private resting = false; private calm = false; private gesture: Clip | null = null; private gestT = 0; private gestW = new Spring(); private gestAt = this.time + 5 + Math.random() * 6; private lastGesture: Move | null = null; private carry: Pose | null; private ease: Pose | null; private G = newPose();
   /** Ohne laufenden Clip: Waffe im Lauf tragen, in Ruhe senken, ab und zu eine Geste */
   private settle(P: Pose, dt: number, rest: number, still: number, busy: boolean) {
     const st = this.stance, B0 = this.body, run = rest * this.loco.w * (0.25 + 0.75 * this.loco.run); if (this.carry && run > 0.001) for (let i = C.R; i < C.fR; i++) P[i]! += this.carry[i]! * run;
     const ease = this.ease && this.calm ? rest * still * (1 - B0.alert) : 0; if (ease > 0.001) for (let i = 0; i < C.two; i++) P[i]! += this.ease![i]! * ease;
     const quiet = !busy && still > 0.97 && B0.alert < 0.15 && B0.tired < 0.2; if (!quiet) this.gestAt = Math.max(this.gestAt, this.time + 3.5);
-    if (quiet && !this.gesture && this.time > this.gestAt && !this.quad) { const l = GESTURES[this.model.style], n = l.length; let m = l[Math.floor(Math.random() * n)]!; if (m === this.lastGesture) m = l[(l.indexOf(m) + 1) % n]!; this.lastGesture = m; this.gesture = bakeMove(m, st); this.gestT = 0; }
+    if (quiet && !this.gesture && this.time > this.gestAt) { const l = this.quad ? QUAD_GESTURES : GESTURES[this.model.style], n = l.length; let m = l[Math.floor(Math.random() * n)]!; if (m === this.lastGesture) m = l[(l.indexOf(m) + 1) % n]!; this.lastGesture = m; this.gesture = bakeMove(m, st); this.gestT = 0; }
     const G = this.gesture; if (!G) return; this.gestT += dt; const w = this.gestW.step(quiet ? 1 : 0, quiet ? 9 : 14, 1, dt), over = this.gestT >= G.dur;
     if (over || (!quiet && w < 0.01)) { this.gesture = null; this.gestW.set(0); this.gestAt = this.time + 6 + Math.random() * 8; return; } sampleClip(G, this.gestT / G.dur, this.G); for (let i = 0; i < C.N; i++) P[i]! += (this.G[i]! - st[i]!) * w * (1 - ease * 0.5);
   }
@@ -190,7 +190,7 @@ export class RiggedFigure implements Figure {
   /** Gerichteter Ruck eines schweren Treffers; Bosse spüren ihn höchstens alle 0,25 s, sonst zittern sie im Dauerfeuer */
   jolt(dir: number, power = 1) { if (this.time - this.joltAt < 0.25) return; this.joltAt = this.time; this.blow(dir, power * 0.55); }
   /** Stoß in Weltrichtung `dir`: merkt sich die Seite für Zucken, Taumeln und Sturz */
-  private blow(dir: number, power: number) { const yaw = this.root.rotation.y, d = angleDiff(yaw + this.body.lag, dir), c = Math.cos(d); this.struck = c > 0.6 ? 'back' : c < -0.5 ? 'front' : d > 0 ? 'right' : 'left'; this.body.hit(yaw, dir, power); }
+  private blow(dir: number, power: number) { const yaw = this.root.rotation.y, d = angleDiff(yaw + this.body.lag, dir), c = cos(d); this.struck = c > 0.6 ? 'back' : c < -0.5 ? 'front' : d > 0 ? 'right' : 'left'; this.body.hit(yaw, dir, power); }
   private joltAt = -9; private ward = 0;
   /** Wohin ein leichter Treffer stößt: Rückstoß der Simulation, sonst weg vom nächsten Gegner, der gerade handelt */
   private shoved(a: Actor, s: GameSession | null): number {
