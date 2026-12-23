@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ARM_OUT, B, type Body, type Rig } from '../core/rig';
 import { C, type Pose } from './pose';
+import type { Spring } from './motion';
 
 const V = THREE.Vector3, Q = THREE.Quaternion;
 const q1 = new Q(), q2 = new Q(), v1 = new V(), v2 = new V(), v3 = new V(), vx = new V(), vy = new V(), vz = new V(), m = new THREE.Matrix4(), pole = new V(), tgt = new V(), dir = new V(), nrm = new V(), qRoot = new Q(), pivot = new V();
@@ -35,8 +36,9 @@ function limbQuat(d: THREE.Vector3, bendBack: THREE.Vector3, out: THREE.Quaterni
   vy.copy(d).negate(); vz.copy(bendBack).negate(); vz.addScaledVector(vy, -vz.dot(vy)); if (vz.lengthSq() < 1e-6) vz.set(0, 0, 1).addScaledVector(vy, -vy.z); vz.normalize(); vx.crossVectors(vy, vz); return out.setFromRotationMatrix(m.makeBasis(vx, vy, vz));
 }
 /** Zweigelenk-IK. `pole` zeigt in Richtung des Gelenks. Schreibt Lage von a, b, c. */
-export function twoBone(S: BoneState, a: number, b: number, c: number, la: number, lb: number, target: THREE.Vector3, poleDir: THREE.Vector3, bendSign: 1 | -1, restA: THREE.Quaternion) {
-  const pa = S.p[a]!; dir.copy(target).sub(pa); let d = dir.length(); const mx = (la + lb) * 0.998; if (d > mx) d = mx; if (d < Math.abs(la - lb) + 0.02) d = Math.abs(la - lb) + 0.02; dir.normalize(); if (!Number.isFinite(dir.x)) dir.set(0, -1, 0);
+export function twoBone(S: BoneState, a: number, b: number, c: number, la: number, lb: number, target: THREE.Vector3, poleDir: THREE.Vector3, bendSign: 1 | -1, restA: THREE.Quaternion, soft = 0) {
+  const pa = S.p[a]!; dir.copy(target).sub(pa); let d = dir.length(); const mx = (la + lb) * 0.998, lim = mx * (1 - soft); if (soft && d > lim) d = mx - (mx - lim) * Math.exp((lim - d) / (mx - lim)); else if (d > mx) d = mx; // weich in die Streckung: Knie und Ellbogen schnappen nie durch
+  if (d < Math.abs(la - lb) + 0.02) d = Math.abs(la - lb) + 0.02; dir.normalize(); if (!Number.isFinite(dir.x)) dir.set(0, -1, 0);
   nrm.copy(poleDir).addScaledVector(dir, -poleDir.dot(dir)); if (nrm.lengthSq() < 1e-6) nrm.set(0, 0, 1); nrm.normalize();
   const x = (la * la - lb * lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, la * la - x * x));
   S.p[b]!.copy(pa).addScaledVector(dir, x).addScaledVector(nrm, h); S.p[c]!.copy(pa).addScaledVector(dir, d);
@@ -68,7 +70,7 @@ function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
   if (two > 0.001) { // Griffpunkt an der Waffe
     v2.set(0, 0, o.grip2).applyQuaternion(S.q[B.wpnR]!).add(S.p[B.wpnR]!); v3.set(0, 0.07, 0).applyQuaternion(S.q[B.wpnR]!); v2.add(v3); tgt.lerp(v2, two);
   }
-  twoBone(S, o0 + 1, o0 + 2, o0 + 3, b.armU, b.armL, tgt, pole, 1, right ? armRest.R : armRest.L);
+  twoBone(S, o0 + 1, o0 + 2, o0 + 3, b.armU, b.armL, tgt, pole, 1, right ? armRest.R : armRest.L, 0.03);
   // Hand: Waffenachse +Z entlang d, Knöchel (-Y) in Unterarmrichtung
   const mode = right ? o.handR : o.handL, hand = o0 + 3, wpn = o0 + 4; dir.set(P[od]!, P[od + 1]!, P[od + 2]!).normalize().applyQuaternion(cq); if (!Number.isFinite(dir.x)) dir.set(0, 0, 1); if (right && o.reach) liftTip(dir, S.p[hand]!.y, o.reach);
   v1.copy(S.p[hand]!).sub(S.p[o0 + 2]!).normalize();
@@ -87,11 +89,22 @@ function solveLeg(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
   const o0 = right ? B.legR : B.legL, of = right ? C.fR : C.fL, sg = right ? -1 : 1; S.follow(o0);
   const yaw = P[of + 4]! + sg * o.toeOut, pitch = P[of + 3]!, sy = Math.sin(yaw), cy = Math.cos(yaw);
   tgt.copy(rest[o0 + 2]!); tgt.x += sg * o.wide * LL + P[of]! * LL; tgt.y += P[of + 1]! * LL + o.hover * 0.8; tgt.z += P[of + 2]! * LL;
-  if (pitch > 0) { tgt.y += Math.sin(pitch) * b.foot * 0.75; tgt.z += (1 - Math.cos(pitch)) * b.foot * 0.75; }
+  if (pitch > 0) { const h = (1 - Math.cos(pitch)) * b.foot * 0.75; tgt.y += Math.sin(pitch) * b.foot * 0.75; tgt.x += h * sy; tgt.z += h * cy; }
   pole.set(sy, 0.12, cy); if (o.digi) pole.set(-sy * 0.2, 0.1, -cy); else pole.lerp(v3.set(0, 0, 1).applyQuaternion(S.q[0]!), 0.4);
-  twoBone(S, o0, o0 + 1, o0 + 2, b.legU, b.legL, tgt, pole, o.digi ? 1 : -1, I);
+  twoBone(S, o0, o0 + 1, o0 + 2, b.legU, b.legL, tgt, pole, o.digi ? 1 : -1, I, 0.035);
   turn(pitch, yaw, 0, S.q[o0 + 2]!); S.follow(o0 + 3); if (pitch > 0) S.q[o0 + 3]!.multiply(turn(-pitch * 0.85, 0, 0, q1));
 }
+/** Senkt das Becken so weit, dass beide Standbeine ihren Fuß mit gebeugtem Knie erreichen. Ohne das schweben weit stehende Füße oder rutschen nach. */
+export function settleHips(S: BoneState, P: Pose, b: Body, o: BipedOpts, sag: Spring, dt: number) {
+  const LL = b.legU + b.legL, r = S.rest, yaw = P[C.hipR + 1]!, cy = Math.cos(yaw), sy = Math.sin(yaw), top = LL * 0.965; let max = Infinity;
+  for (let i = 0; i < 2; i++) { const R = i === 0, f = R ? C.fR : C.fL, l = R ? B.legR : B.legL, y = P[f + 1]!; if (y > 0.2) continue; const jx = r[l]!.x, p = Math.max(0, P[f + 3]!), dx = r[l + 2]!.x + ((R ? -o.wide : o.wide) + P[f]! - P[C.hip]!) * LL - jx * cy, dz = r[l + 2]!.z + (P[f + 2]! - P[C.hip + 2]!) * LL + jx * sy, d = dx * dx + dz * dz; max = Math.min(max, r[l + 2]!.y + y * LL + Math.sin(p) * b.foot * 0.75 + Math.sqrt(Math.max(top * top * 0.16, top * top - d)) + y * LL * 2); }
+  const now = r[0]!.y + P[C.hip + 1]! * LL, over = Math.min(0.5, now - max + 0.02), sink = sag.step(over <= 0 ? 0 : (over > 0.04 ? over - 0.02 : (over * over) / 0.08) / LL, 48, 1, dt); if (sink > 0) P[C.hip + 1]! -= sink; // gefedert: Das Becken fällt nicht in einem Bild
+}
+/** Hebt eine gedrehte Figur (Rolle, Sturz) so weit an, dass kein Körperteil im Boden steckt. */
+export function clearFloor(S: BoneState, P: Pose, size: number) {
+  if (Math.abs(P[C.root + 1]!) + Math.abs(P[C.root + 2]!) < 0.02) return; let up = 0; for (let k = 0; k < SOLID.length; k += 2) up = Math.max(up, SOLID[k + 1]! * size - S.p[SOLID[k]!]!.y); if (up > 0) for (let i = 0; i < S.n; i++) S.p[i]!.y += up;
+}
+/** Körperteil und Halbmesser */ const SOLID = [B.hips, 0.15, B.chest, 0.17, B.head, 0.1, B.armL, 0.1, B.armR, 0.1, B.foreL, 0.05, B.foreR, 0.05, B.shinL, 0.07, B.shinR, 0.07, B.footL, 0.05, B.footR, 0.05];
 export function solveBiped(S: BoneState, P: Pose, b: Body, o: BipedOpts) {
   const LL = b.legU + b.legL, rest = S.rest;
   // Rumpf

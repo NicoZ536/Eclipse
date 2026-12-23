@@ -2,6 +2,9 @@
 import type { AnimClip } from '../../../contracts/ids';
 import type { V3 } from '../core/rig';
 import { C, bakeClip, poseOf, type Clip, type ClipOpt, type Key, type Pose } from './pose';
+import { REPERTOIRE } from './repertoire';
+import { DEATHS, DODGES, HITS, STAGGERS, STAGGERS2, STATES, type Side } from './reactions';
+import type { Move } from './strikes';
 
 export type StyleId = 'sword' | 'shield' | 'great' | 'maul' | 'dual' | 'staff' | 'focus' | 'claw' | 'bow' | 'totem' | 'float';
 type Base = Omit<Key, 'u'>;
@@ -202,6 +205,14 @@ export function getClip(style: StyleId, clip: AnimClip, key = '', over?: Base, o
   const snap = !own?.[clip] && style !== 'bow' && (STRIKES.has(clip) || clip === 'roar') && d.o?.phased !== false;
   c = bakeClip(stancePose(style, key, over), snap ? tension(d.k).map((q) => ({ ...q, u: snapU(q.u) })) : d.k, d.o); cache.set(k, c); return c;
 }
+/** Alle Fassungen eines Clips im jeweiligen Stil, gerichtete nach der Seite; leer, wenn es nur die eine aus `getClip` gibt. `kind` = Ausweichart (Klasse) */
+export function variants(style: StyleId, clip: AnimClip, side: Side, kind: string): readonly Move[] {
+  switch (clip) { case 'dodge': return (DODGES[kind] ?? DODGES.other!)[side]; case 'hit': return HITS[side]; case 'stagger': return (STANCE[style].two ? STAGGERS2 : STAGGERS)[side]; case 'death': return DEATHS[side]; }
+  return REPERTOIRE[style][clip] ?? (SPECIAL[style]?.[clip] ? NONE : REPERTOIRE.common[clip] ?? STATES[clip] ?? NONE);
+}
+const NONE: readonly Move[] = [], baked = new WeakMap<Move, Map<Pose, Clip>>();
+/** Bäckt eine Fassung über der Haltung der Figur, einmal je Haltung */
+export function bakeMove(m: Move, stance: Pose): Clip { let l = baked.get(m); if (!l) baked.set(m, (l = new Map())); let c = l.get(stance); if (!c) l.set(stance, (c = bakeClip(stance, m.k, m.o))); return c; }
 /** Eigene Bewegungen einer Figur je Aktionskennung (`at_hammer`), wahlweise je Clip darin (`at_forge:slam`) oder für Zustände (`intro`, `phase`, `stagger`). */
 export type MoveSet = Record<string, { k: Key[]; o?: ClipOpt }>;
 export function getMove(style: StyleId, id: string, key: string, over: Base | undefined, own: MoveSet): Clip | null {
