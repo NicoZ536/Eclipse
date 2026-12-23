@@ -133,6 +133,7 @@ WebSocket unter `api/raum`. Text = geordnet, Binär = Eingaben (hinauf) und Schn
 | `room` | ganzer Raumzustand bei jeder Änderung |
 | `refuse`, `left`, `notice`, `draining` | Ablehnung mit Code und Text; Ende des Platzes; Hinweis; Erneuerung angekündigt |
 | `start`, `tick`, `end`, `pong` | wie bisher |
+| `aim { region }` | Die Leitung hat am Portal ein Ziel gewählt oder bricht auf: Der Browser lädt schon die Klänge des ersten Kampfs. Ohne Folgen für das Spiel |
 | `worn {uid, ok, rev, stale, message}` | Antwort auf `wear`: neue Fassung des Spielstands oder Ablehnung; `stale` = erst abgleichen |
 | `booked {receipt}` | Lauf ist verbucht: Abrechnung und neue Fassung des Spielstands |
 | Binär | Schnappschuss, 20-mal je Sekunde |

@@ -93,7 +93,7 @@ export function dialogView(ui: Ui, spec: DialogSpec): View {
     if (sent || !lull.accepts(performance.now())) return; sent = performance.now(); lost.hidden = true;
     el.classList.add('answered'); picked?.classList.add('picked');
     if (spec.kind === 'boon' && picked) { ui.audio.ui('success'); timer = window.setTimeout(() => send(option), app.settings.reducedMotion ? 60 : 260); }
-    else { ui.click(); send(option); }
+    else { ui.audio.ui('ui_dialog_next'); send(option); }
   };
   const onPick = (o: DialogOption, el: () => HTMLElement) => (e: MouseEvent) => { if ((e.detail === 0 && stale.size) || !lull.accepts(performance.now())) return; if (o.disabled) { ui.audio.ui('error'); return; } answer(o.id, el()); };
   const close = () => {

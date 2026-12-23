@@ -35,6 +35,14 @@ export const searching = (l: Pick<LobbyState, 'status' | 'role' | 'phase'>) => l
 /** Kann noch jemand dazukommen? */
 export const roomOpen = (l: Pick<LobbyState, 'players' | 'code' | 'role' | 'status' | 'phase'>) => !!l.role && !!l.code && roomKnown(l) && !searching(l) && l.players.length < MAX_PLAYERS;
 
+// ---------------------------------------------------------------- Zu hören
+/** Verbundene je Platz (Klasse) und ob sie bereit sind */
+export const crewOf = (players: readonly LobbyPlayer[]) => new Map(players.filter((p) => p.local || p.connected).map((p) => [p.classId, p.ready]));
+/** Klang zur Änderung; wer selbst eben erst dazukam oder geht, hört nichts. */
+export function crewSound(was: ReadonlyMap<string, boolean>, now: ReadonlyMap<string, boolean>): 'ui_join' | 'ui_leave' | 'ui_ready' | null {
+  if (!was.size || !now.size) return null; if (now.size > was.size) return 'ui_join'; if (now.size < was.size) return 'ui_leave'; for (const [k, ready] of now) if (ready && was.get(k) === false) return 'ui_ready'; return null;
+}
+
 // ---------------------------------------------------------------- Aufbruch ans Feuer
 /** Anwesende Mitspieler; Getrennte zählen nicht, niemand wartet auf sie. */
 const here = (l: Pick<LobbyState, 'players'>) => mates(l).filter((p) => p.connected);

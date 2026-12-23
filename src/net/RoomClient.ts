@@ -14,6 +14,7 @@ export interface RoomHooks {
   /** Der Platz ist weg. `inRun`: Eine Abrechnung kommt noch nach. */ gone(reason: LeaveReason | 'lost', message: string, inRun: boolean): void;
   /** Abrechnung; kann mehrfach kommen */ booked(r: RunReceipt): void;
   /** Der Server hat einen Fund doch noch angelegt, obwohl hier schon niemand mehr wartete */ wornLate(uid: string, rev: number): void;
+  /** Die Leitung hat am Portal ein Ziel gewählt */ aimed?(region: RegionId): void;
   /** Der Charakterwechsel wurde abgelehnt */ heroRefused(): void;
   /** vorgebaute Karte dieser Welt, falls vorhanden */ map?(spec: MapSpec): LevelMap | undefined;
   /** Seite und Dienst passen nicht zusammen: neu laden. false = hat schon einmal nicht geholfen */ outdated(): boolean;
@@ -98,7 +99,7 @@ export class RoomClient {
 
   // ------------------------------------------------------------ Wünsche
   setReady(v: boolean) { this.wantReady = v; this.send({ t: 'ready', v }); }
-  hub() { this.send({ t: 'hub' }); } start(region: RegionId, difficulty: DifficultyId) { this.send({ t: 'start', region, difficulty }); } abandon() { this.send({ t: 'abandon' }); } kick(slot: number) { this.send({ t: 'kick', slot }); }
+  hub() { this.send({ t: 'hub' }); } start(region: RegionId, difficulty: DifficultyId) { this.send({ t: 'start', region, difficulty }); } /** Meldet der Gruppe das gewählte Ziel */ aim(region: RegionId) { if (this.seated && this.isLeader) this.send({ t: 'aim', region }); } abandon() { this.send({ t: 'abandon' }); } kick(slot: number) { this.send({ t: 'kick', slot }); }
   /** Der Charakter hat sich geändert und liegt als Fassung `rev` auf dem Server. */
   hero(rev: number) { if (this.room) { const { characterId, companion } = this.h.hero(); this.send({ t: 'hero', characterId, companion, rev }); } }
   /** Bittet den Server, einen Fund dieser Expedition anzulegen. null: keine Antwort, der Ausgang ist offen. */
@@ -123,6 +124,7 @@ export class RoomClient {
       case 'worn': if (this.wearing?.uid === m.uid) this.wearing.done(m); else if (m.ok && m.rev) this.h.wornLate(m.uid, m.rev); return;
       case 'notice': return this.h.toast(m.text, m.tone);
       case 'draining': return this.set({ draining: m.v });
+      case 'aim': return this.h.aimed?.(m.region);
       case 'refuse': return this.refused(m.code, m.message, m.taken);
       case 'left': { const run = this.phase === 'run', had = this.active; this.want = null; if (m.reason !== 'replaced') this.remember(null); this.stop(); this.clear(); this.lobby = blank(); if (had) this.h.gone(m.reason, m.message, run && m.reason !== 'replaced'); return this.h.changed(); }
     }

@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { MANIFEST } from '../src/audio/manifest';
+import { BOSS_KEY, KEY, trimOf } from '../src/audio/music';
+import { DEATH, Score, type ScoreInput } from '../src/audio/score';
+import { BOSS_IDS, EXPEDITION_REGIONS, type RegionId } from '../src/contracts/ids';
+
+const make = () => { const s = new Score(); let now = 0; const base: ScoreInput = { screen: 'game', region: 'woods', phase: 'active', boss: null, danger: 0, now: 0, ended: false }; return { s, run: (o: Partial<ScoreInput> = {}, sec = 0.1) => { let r = s.update({ ...base, ...o, now }); for (let t = 0; t < sec; t += 0.1) { now += 0.1; r = s.update({ ...base, ...o, now }); } return r; }, now: () => now }; };
+
+describe('Zustände der Musik', () => {
+  it('Titel, Lager, Gebiet', () => { const m = make(); expect(m.run({ screen: 'title', region: null }).piece).toBe('title'); expect(m.run({ region: 'hub', phase: 'hub', danger: 1 })).toMatchObject({ piece: 'hub', level: 0 }); expect(m.run()).toMatchObject({ piece: 'woods', level: 0 }); });
+  it('Kampfschichten kommen sofort und gehen erst nach einer Ruhezeit', () => {
+    const m = make(); m.run(); expect(m.run({ danger: 0.2 }).level).toBe(0); expect(m.run({ danger: 0.25 }).level).toBe(1); expect(m.run({ danger: 0.6 }).level).toBe(2); expect(m.run({ danger: 0.4 }, 10).level).toBe(2); m.run({ danger: 0.6 }); expect(m.run({ danger: 0.3 }, 1).level).toBeGreaterThan(0); expect(m.run({ danger: 0.05 }, 12).level).toBe(0);
+    let flips = 0, last = 0; for (let i = 0; i < 100; i++) { const l = m.run({ danger: i % 2 ? 0.23 : 0.09 }).level; if (l !== last) flips++; last = l; } expect(flips).toBeLessThanOrEqual(5); // kein Flattern an der Schwelle
+  });
+  it('Boss: eigenes Stück, je Phase ein Abschnitt; danach Schnitt, Akkord, Stille, nur noch das Bett', () => {
+    const m = make(); m.run(); for (const p of [1, 2, 3]) expect(m.run({ boss: { id: 'hollow_stag', phase: p }, danger: 1 })).toMatchObject({ piece: 'boss_hollow_stag', section: p - 1 });
+    m.s.bossDown('hollow_stag', m.now()); expect(m.run({ danger: 0.8 }, 0)).toMatchObject({ piece: '', cut: true }); expect(m.s.due(m.now() + DEATH.chord - 0.1)).toBeNull(); expect(m.s.due(m.now() + DEATH.chord)).toBe('ak_boss_tod_hollow_stag'); expect(m.s.due(m.now() + 9)).toBeNull();
+    const at = m.now(); expect(m.run({}, 7.8).piece).toBe(''); while (m.now() - at < 12) m.run(); expect(m.run({ danger: 0.9 })).toMatchObject({ piece: 'woods', level: 0 }); expect(m.now() - at).toBeLessThan(13);
+  });
+  it.each(['victory', 'failed'] as const)('%s spielt zu Ende, auch auf dem Ergebnisbild, dann das Lager', (phase) => {
+    const m = make(), piece = phase === 'failed' ? 'defeat' : phase; m.run(); expect(m.run({ phase }).piece).toBe(piece); expect(m.run({ screen: 'result', region: null, phase: null }, 20).piece).toBe(piece); expect(m.run({ screen: 'result', region: null, phase: null, ended: true }).piece).toBe('hub'); expect(m.run({ screen: 'result', region: null, phase: null }).piece).toBe('hub');
+  });
+  it('Aufstieg: genau eine Fanfare in der Tonart des Ortes; nach dem Boss wartet sie die Stille ab', () => {
+    const m = make(); m.s.levelUp('woods', 5); expect(m.s.due(5)).toBe('ak_aufstieg_e'); expect(m.s.due(6)).toBeNull(); m.s.bossDown('ash_tyrant', 10); m.s.levelUp('ashlands', 10.1); expect(m.s.due(12)).toBe('ak_boss_tod_ash_tyrant'); expect(m.s.due(19)).toBeNull(); expect(m.s.due(20)).toBe('ak_aufstieg_f');
+  });
+  it('jedes Stück und jeder Akzent, den die Musik verlangen kann, liegt vor und hat einen brauchbaren Pegel', () => {
+    for (const p of ['title', 'hub', 'victory', 'defeat', ...EXPEDITION_REGIONS, ...BOSS_IDS.map((b) => `boss_${b}`)]) { expect(MANIFEST.music[p], p).toBeTruthy(); for (const l of [0, 1, 2]) { expect(trimOf(p, l), p).toBeGreaterThan(-20); expect(trimOf(p, l), p).toBeLessThan(3); } }
+    for (const r of ['hub', ...EXPEDITION_REGIONS] as RegionId[]) expect(MANIFEST.sfx[`ak_aufstieg_${KEY[r]}`]).toHaveLength(1); for (const b of BOSS_IDS) { expect(MANIFEST.sfx[`ak_boss_tod_${b}`]).toHaveLength(1); expect(BOSS_KEY[b]).toBeTruthy(); }
+  });
+});

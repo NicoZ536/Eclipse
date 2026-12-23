@@ -1,5 +1,5 @@
 /** Spielt einen ganzen Lauf: folgt dem Wegweiser, kämpft mit dem Kampf-Bot, öffnet Truhen, wählt den ersten Segen. */
-import type { Actor } from '../src/contracts/sim';
+import type { Actor, SimEvent } from '../src/contracts/sim';
 import { BTN } from '../src/contracts/sim';
 import type { ClassId, DifficultyId, RegionId } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
@@ -14,13 +14,14 @@ import { drive, hero } from './ai.bot';
 import { spec } from './helpers';
 
 export interface RunReport { region: RegionId; phase: string; minutes: number; bossAt: number; kills: number; downs: number; rooms: string; xp: number; items: number; boons: number; fights: { room: string; kind: string; sec: number }[]; stuck: string; /** Verblutete */ deaths: number; /** meiste Gegner zugleich */ most: number; /** Erfahrung je Kopf */ xps: number[]; /** Prozessorzeit je Tick in ms */ tick: number; w: World }
-export function playRun(o: { region: RegionId; seed: number; cls?: ClassId; cls2?: ClassId; /** ganze Gruppe, ersetzt cls und cls2 */ party?: ClassId[]; level?: number; boost?: number; /** öffnet Truhen am Weg */ explore?: boolean; /** besucht vor dem Boss jeden bekannten Raum */ full?: boolean; /** geht nach dem Boss zum Start zurück und wieder zum Portal */ back?: boolean; difficulty?: DifficultyId; maxMin?: number }): RunReport {
+export function playRun(o: { region: RegionId; seed: number; cls?: ClassId; cls2?: ClassId; /** ganze Gruppe, ersetzt cls und cls2 */ party?: ClassId[]; level?: number; boost?: number; /** öffnet Truhen am Weg */ explore?: boolean; /** besucht vor dem Boss jeden bekannten Raum */ full?: boolean; /** geht nach dem Boss zum Start zurück und wieder zum Portal */ back?: boolean; difficulty?: DifficultyId; maxMin?: number; /** nach jedem Tick, mit dessen Ereignissen */ watch?: (w: World, me: Actor, events: SimEvent[]) => void }): RunReport {
   const w = new World({ ...spec(o.region, o.seed), difficulty: o.difficulty ?? 'wanderer' }), level = o.level ?? Regions.get(o.region).level, list = o.party ?? [o.cls ?? 'guardian', ...(o.cls2 ? [o.cls2] : [])], heroes = list.map((c) => hero(w, c, level, o.boost ?? 1)), p = heroes[0]!; if (heroes.length < 2) w.addCompanion(p.id, 'c_healer', level);
   const began = new Map<number, number>(), fights: RunReport['fights'] = [], skip = new Set<number>(); let bossAt = 0, still = 0, lx = 0, lz = 0, stuck = '', downs = 0, boons = 0, deaths = 0, most = 0, cpu = 0, ticks = 0; const max = (o.maxMin ?? 25) * 3600;
   for (let i = 0; i < max && w.state.run.phase === 'active'; i++) {
     for (const f of fightsOf(w)) if (f.active && !began.has(f.roomId)) began.set(f.roomId, w.state.time);
     for (const h of heroes) act(w, h, o.explore ?? true, !!o.full, !!o.back, skip); const c0 = process.cpuUsage(); w.step(); const c = process.cpuUsage(c0); cpu += c.user + c.system; ticks++; most = Math.max(most, w.state.run.enemiesLeft);
-    for (const e of w.drain()) {
+    const events = w.drain(); o.watch?.(w, p, events);
+    for (const e of events) {
       if (e.type === 'room' && e.what === 'cleared') { const r = w.map.rooms.find((x) => x.id === e.roomId)!; fights.push({ room: r.name, kind: r.type, sec: Math.round(w.state.time - (began.get(r.id) ?? w.state.time)) }); }
       if (e.type === 'bossIntro') bossAt = w.state.run.time; if (e.type === 'downed' && heroes.some((h) => h.id === e.actorId)) downs++; if (e.type === 'death' && heroes.some((h) => h.id === e.actorId)) deaths++; if (e.type === 'boon') boons++;
       if (e.type === 'dialog') { const d = e.dialog; w.command(e.playerId, { cmd: 'dialog', dialogId: d.id, option: d.kind === 'boon' ? d.options[0]!.id : 'close' }); }
@@ -46,7 +47,7 @@ function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean,
   const portal = w.state.run.objective.startsWith('Kehrt') && (!back || w.mem.botHome) ? w.state.interactables.find((i) => i.kind === 'exit_portal') : undefined, t = near ?? portal ?? tour ?? w.state.run.goal; if (!t) return;
   const thing = near ?? portal, d = dist(h.x, h.z, t.x, t.z); if (thing && d < thing.radius + 1.35) { inp.buttons = BTN.interact; h.mem.botHold = (h.mem.botHold ?? 0) + 1; if (h.mem.botHold > 240) { skip.add(thing.id); h.mem.botHold = 0; } return; }
   // Ein Wegpunkt gilt, bis er erreicht ist: Auf der Scheitellinie zweier gleich langer Wege pendelt der Bot sonst.
-  const key = `${t.x},${t.z}`, old = h.mem.botWp as { key: string; x: number; z: number; until: number } | undefined, wp = old && old.key === key && w.state.tick < old.until && dist(h.x, h.z, old.x, old.z) > 0.4 ? old : way(w, h, t); if (!wp) { if (near) skip.add(near.id); const push = angleTo(h.x, h.z, t.x, t.z); inp.mx = Math.sin(push); inp.mz = Math.cos(push); return; } // ohne Weg drückt er wie ein Mensch Richtung Ziel
+  const key = `${t.x},${t.z}`, old = h.mem.botWp as { key: string; x: number; z: number; until: number } | undefined, wp = old && old.key === key && w.state.tick < old.until && dist(h.x, h.z, old.x, old.z) > 0.4 ? old : way(w, h, t, !thing); if (!wp) { if (near) skip.add(near.id); const push = angleTo(h.x, h.z, t.x, t.z); inp.mx = Math.sin(push); inp.mz = Math.cos(push); return; } // ohne Weg drückt er wie ein Mensch Richtung Ziel
   if (wp !== old) h.mem.botWp = { key, x: wp.x, z: wp.z, until: w.state.tick + 50 };
   if (Math.hypot(h.x - h.px, h.z - h.pz) < 0.02) h.mem.botJam = (h.mem.botJam ?? 0) + 1; else if (h.mem.botJam > 0 && h.mem.botJam < 20) h.mem.botJam = 0; if (h.mem.botJam > 60) h.mem.botJam = 0;
   const a = angleTo(h.x, h.z, wp.x, wp.z) + (h.mem.botJam >= 20 ? (Math.floor(w.state.tick / 90) % 2 ? 1.3 : -1.3) : 0); if (h.mem.botJam >= 20) h.mem.botJam++; inp.mx = Math.sin(a); inp.mz = Math.cos(a); inp.aimX = wp.x; inp.aimZ = wp.z;
@@ -55,13 +56,16 @@ function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean,
 /** Eigene Wegsuche über die ganze Karte (die der KI reicht nur 90 m): Entfernungsfeld je Ziel, Halbmeterraster. */
 interface Way { key: string; dist: Int32Array }
 const ways = new WeakMap<World, Way[]>();
-function way(w: World, h: Actor, t: { x: number; z: number }): { x: number; z: number } | null {
-  const W = w.map.w * 2, sig = w.state.gates.map((g) => (g.closed ? 1 : 0)).join(''), cell = (x: number, z: number) => Math.floor(z * 2) * W + Math.floor(x * 2), key = `${cell(t.x, t.z)}|${sig}`; let l = ways.get(w); if (!l) ways.set(w, (l = []));
+function way(w: World, h: Actor, t: { x: number; z: number }, /** Raum statt Gegenstand: ungefähr dorthin genügt */ about: boolean): { x: number; z: number } | null {
+  const W = w.map.w * 2, sig = w.state.gates.map((g) => (g.closed ? 1 : 0)).join(''), cell = (x: number, z: number) => Math.floor(z * 2) * W + Math.floor(x * 2), key = `${cell(t.x, t.z)}|${sig}|${about}`; let l = ways.get(w); if (!l) ways.set(w, (l = []));
   let f = l.find((o) => o.key === key);
   if (!f) {
     const mask = walkMask({ w: w.map.w, h: w.map.h, solid: w.map.solid, props: w.map.props }, h.radius + 0.03, w.state.gates.filter((g) => g.closed)), d = new Int32Array(mask.length).fill(-1), q: number[] = [];
-    for (let r = 0; r < 16 && !q.length; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const i = cell(t.x, t.z) + dz * W + dx; if (mask[i] === 0 && d[i] === -1) { d[i] = 0; q.push(i); } }
-    for (let k = 0; k < q.length; k++) for (const o of [1, -1, W, -W]) { const n = q[k]! + o; if (n >= 0 && n < mask.length && !mask[n] && d[n] === -1) { d[n] = d[q[k]!]! + 1; q.push(n); } }
+    // Liegt das Ziel in einer umstellten Lücke (Lagerfeuer), zählt die nächste Stelle, von der aus man weiterkommt
+    for (let r = 0, k = 0; r < 16 && q.length < (about ? 400 : 1); r++) {
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const i = cell(t.x, t.z) + dz * W + dx; if (mask[i] === 0 && d[i] === -1) { d[i] = 0; q.push(i); } }
+      for (; k < q.length; k++) for (const o of [1, -1, W, -W]) { const n = q[k]! + o; if (n >= 0 && n < mask.length && !mask[n] && d[n] === -1) { d[n] = d[q[k]!]! + 1; q.push(n); } }
+    }
     f = { key, dist: d }; l.push(f); if (l.length > 6) l.shift();
   }
   let at = cell(h.x, h.z); if (f.dist[at]! < 0) { const here = at; let best = -1; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const i = here + dz * W + dx, v = f.dist[i] ?? -1; if (v >= 0 && (best < 0 || Math.abs(dx) + Math.abs(dz) < best)) { best = Math.abs(dx) + Math.abs(dz); at = i; } } if (best < 0) return null; }

@@ -23,6 +23,7 @@ import { pageBuild } from './update';
 /** Sekunden zwischen zwei Zwischenständen eines Laufs, falls nichts Wichtiges geschieht: So viel kostet ein Absturz im Vordergrund höchstens. */
 const RUN_SAVE = 15;
 /** Die Zuflucht sieht immer gleich aus, bis auf den Ausbau. */ const HUB_SEED = 7;
+/** So lange wartet eine Ankunft allein höchstens auf die Klänge des ersten Kampfs, ms */ const ARRIVE_MS = 3000;
 
 /** Ablaufsteuerung: Bildschirme, Spielstand, Sitzungen. Einziger Ort, der alle Teilsysteme kennt. */
 export class App implements AppApi {
@@ -42,7 +43,7 @@ export class App implements AppApi {
     this.coop = new RoomClient({
       build: pageBuild(), setup: () => buildSetup(this.profile, this.character!), hero: () => ({ characterId: this.character?.id ?? '', companion: this.settings.companion, classId: this.character?.classId ?? 'eclipse' as ClassId }),
       prepare: () => this.upload(), check: () => this.account.check(), changed: () => this.roomChanged(), toast: (text, tone) => this.emit('toast', { text, tone }),
-      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r) => void this.booked(r), heroRefused: () => this.heroRefused(), wornLate: (uid, rev) => this.wornLate(uid, rev), outdated: () => reloadOnce(() => this.flush()), map: (spec) => { const c = charts.take(spec); return c ? settleChart(c) : undefined; },
+      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r) => void this.booked(r), heroRefused: () => this.heroRefused(), wornLate: (uid, rev) => this.wornLate(uid, rev), aimed: (region) => this.audio.prepare?.(region), outdated: () => reloadOnce(() => this.flush()), map: (spec) => { const c = charts.take(spec); return c ? settleChart(c) : undefined; },
     }, env ?? browserRoomEnv());
     if (store.volatile) this.system.saveError = 'Dieser Browser speichert nichts. Wenn du die Seite schließt, ist dein Fortschritt weg.';
     this.recover(); this.applySettings(); render.onLost?.((v) => this.imageLost(v)); this.on('account', () => this.greet());
@@ -101,11 +102,20 @@ export class App implements AppApi {
     if (this.lobby.needClass) { this.coop.again(); return this.go('lobby'); }
     if (this.coop.seated) { if (!this.coop.isLeader) { this.coop.setReady(true); return this.go('lobby'); } return this.synced(() => this.coop.hub()); } this.begin('hub', 'wanderer');
   }
+  /** Am Portal gewählt, noch nicht aufgebrochen: Der erste Kampf dieses Gebiets lädt schon, im Raum bei allen. */
+  aim(region: RegionId) { this.audio.prepare?.(region); this.coop.aim(region); }
   startExpedition(region: RegionId, difficulty: DifficultyId) {
+    const r = this.depart(region, difficulty); if (r.ok) this.audio.prepare?.(region); return r;
+  }
+  private depart(region: RegionId, difficulty: DifficultyId): { ok: boolean; message?: string } {
     if (this.coop.seated && !this.coop.isLeader) return { ok: false, message: 'Die Raumleitung wählt das Ziel.' };
     if (region !== 'hub' && this.character && this.character.inventory.length >= BAG_FULL) return { ok: false, message: `Dein Gepäck ist randvoll: ${this.character.inventory.length} Gegenstände. Zerlege oder verkaufe zuerst etwas.` };
     if (region !== 'hub' && !canEnter(this.profile, region, difficulty)) return { ok: false, message: 'Dieses Gebiet ist noch versiegelt.' };
     if (this.coop.seated) { if (this.lobby.status === 'reconnecting') return { ok: false, message: 'Gerade fehlt die Verbindung zum Server. Einen Moment bitte.' }; if (this.lobby.draining) return { ok: false, message: 'Der Server startet gleich neu. Neue Expeditionen sind erst danach möglich.' }; this.synced(() => this.coop.start(region, difficulty)); } else this.begin(region, difficulty); return { ok: true };
+  }
+  /** Ankunft allein: So lange (Zeitpunkt in ms) hält die Welt höchstens still, bis der erste Kampf zu hören ist. Der Name des Gebiets steht derweil im Bild. */ private arriving = 0;
+  private arrives(s: GameSession): boolean {
+    if (!this.arriving) return false; if (this.alone && !document.hidden && performance.now() < this.arriving && this.audio.settling?.(s)) return true; this.arriving = 0; return false;
   }
   /** Kein zweiter Mensch in dieser Welt: Sie darf anhalten. */ get alone() { return this.session instanceof LocalSession; }
   private begin(regionId: RegionId, difficulty: DifficultyId) {
@@ -118,7 +128,7 @@ export class App implements AppApi {
   }
   private enterWorld(s: GameSession) {
     if (this.session && this.session !== s) this.settle(this.session); if (this.nextWorld === s) this.nextWorld = null; this.dropNext();
-    this.waiting = false; this.summary = null; this.endT = 0; if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); this.setSession(s); if (s.role === 'client') (s as ClientSession).enter(); this.setPaused(false); this.go('game');
+    this.waiting = false; this.summary = null; this.endT = 0; if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); this.setSession(s); if (s.role === 'client') (s as ClientSession).enter(); this.setPaused(false); this.arriving = s instanceof LocalSession && s.state.spec.regionId !== 'hub' ? performance.now() + ARRIVE_MS : 0; this.go('game');
   }
   private dropNext() { this.nextWorld?.dispose(); this.nextWorld = null; }
   returnToHub() {
@@ -350,7 +360,7 @@ export class App implements AppApi {
   frame(dt: number) {
     const s = this.session;
     if (s && this.screen === 'game') {
-      if (!((this.paused || this.system.lost || this.system.conflict) && this.alone)) { const c = this.character; if (c) c.playTime += dt; s.update(dt, this.input.sample(s, this.render)); }
+      if (!((this.paused || this.system.lost || this.system.conflict) && this.alone) && !this.arrives(s)) { const c = this.character; if (c) c.playTime += dt; s.update(dt, this.input.sample(s, this.render)); }
       for (const e of s.drain()) this.onSim(e, s);
       const r = s.state.run; if (r.phase === 'victory' || r.phase === 'failed') { this.endT += dt; if (s instanceof LocalSession) { if (this.endT > 3) this.finishRun(s); } else if (!this.isSettled(s)) { if (this.pushIn > 0) void this.syncRoom(); this.settleUp(true); } }
     }

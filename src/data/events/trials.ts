@@ -32,7 +32,7 @@ const bloodDeals = ({ w, i }: Ctx): Deal[] => round(i) === 0 ? [
   { id: `take${round(i)}`, label: 'Den Lohn nehmen', tone: 'good', desc: `Ihr erhaltet: ${prizeText(w, round(i))}. Der Altar erlischt.`, run: ({ w, i }) => bloodPrize(w, i) },
   { id: `more${round(i)}`, label: 'Weiterkämpfen', tone: 'bad', desc: `Zwei stärkere Wellen mit ${round(i)} Elite${round(i) > 1 ? 'n' : ''}. Danach stattdessen: ${prizeText(w, round(i) + 1)}.`, run: ({ w, a, i }) => bloodRound(w, i, a.id) },
 ];
-const askBlood = (c: Ctx) => offer(c, { text: round(c.i) === 0 ? 'Die Rinne im Stein ist sauber geleckt. Etwas darunter hat lange gewartet. Es fragt nicht, wer ihr seid. Es fragt, wie viel.' : 'Der Stein trinkt und wird warm. „Mehr“, sagt er. Oder war das eure Stimme?', deals: bloodDeals(c), decline: round(c.i) === 0 ? 'Den Altar meiden' : 'Abwarten' });
+const askBlood = (c: Ctx) => offer(c, { text: round(c.i) === 0 ? 'Die Blutrinne im Altar ist sauber geleckt. Darunter wartet etwas, das lange nichts bekommen hat. Je mehr ihr wagt, desto größer wird euer Lohn.' : 'Der Altar hat getrunken und wird warm. „Mehr“, sagt eine Stimme, und vielleicht war es sogar eure eigene.', deals: bloodDeals(c), decline: round(c.i) === 0 ? 'Den Altar meiden' : 'Abwarten' });
 addEvent({
   id: 'blood_altar', name: 'Die Blutprüfung', room: 'event', weight: 3, lock: true,
   place(s) { s.paint(3, GROUND.corrupted, 0.8); s.thing('blood_altar', 0, 0, { prompt: 'Blutaltar berühren', hold: 0.6, radius: 1, data: { event: 'blood_altar', round: 0 } }); s.put('skull_pile', -1.9, -0.5); s.put('skull_pile', 2, -0.7); s.put('candles', -1.2, 0.8); s.put('candles', 1.2, 0.8); s.put('banner_torn', 0, -2.2); },
@@ -57,7 +57,7 @@ addEvent({
   id: 'caged_messenger', name: 'Der Bote im Käfig', room: 'event', weight: 2.5, lock: true,
   place(s) { s.paint(2.8, GROUND.dirt, 1); centerpiece(s, 'cage'); s.thing('lost_soul', 0, 0, { prompt: 'Mit dem Gefangenen reden', radius: 1, data: { event: 'caged_messenger' } }); s.put('cage', -2.4, -1.4, 0.4); s.put('torch', 1.9, -0.2); s.put('bones', 1.2, 0.9); s.put('weapon_rack', 2.6, -1.7, -0.4); },
   canUse: (_w, i) => i.state === 0,
-  use(w, i, a) { const c = { w, a, i }; offer(c, { speaker: 'Gefangener Bote', text: '„Ich trug Feldpost für zwei Geschwister. Die Post gibt es nicht mehr, die Geschwister auch nicht, nur mich haben sie vergessen. Das Schloss ist käuflich. Die Wärter hören auf Lärm.“', deals: cageDeals(c), decline: 'Ihn sitzen lassen' }); },
+  use(w, i, a) { const c = { w, a, i }; offer(c, { speaker: 'Gefangener Bote', text: '„Ich habe früher die Feldpost von zwei Geschwistern ausgetragen. Die beiden sind längst tot, und mich hat man hier einfach vergessen. Für Gold springt das Schloss auf. Aufbrechen geht auch, nur hören das die Wärter.“', deals: cageDeals(c), decline: 'Ihn sitzen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, cageDeals); },
 });
 
@@ -66,7 +66,7 @@ const SHADOW_LIFE = 3, SHADOW_LIFE_GROUP = 2.5;
 const lifeOf = (w: World) => (isGroup(w) ? SHADOW_LIFE_GROUP : SHADOW_LIFE);
 function duel(w: World, i: Interactable) {
   i.state = 1; i.prompt = ''; const names = w.players.map((p) => p.name), mods = (): EliteModId[] => eliteMods(w, depthOf(w, i)).slice(0, 2);
-  startFight(w, i.roomId, { kind: 'trial', lock: true, waves: [names.map((_, k) => ({ id: 'shadow_hunter' as const, elite: k < 2 ? mods() : undefined }))], onSpawn: (_w, e, k) => { e.name = `Schatten von ${names[k]}`; e.hp = e.stats.maxHp *= lifeOf(w); w.emit({ type: 'bark', actorId: e.id, text: k ? 'Ich war zuerst hier.' : 'Endlich. Ein Umriss, der passt.' }); }, onDone: () => {
+  startFight(w, i.roomId, { kind: 'trial', lock: true, waves: [names.map((_, k) => ({ id: 'shadow_hunter' as const, elite: k < 2 ? mods() : undefined }))], onSpawn: (_w, e, k) => { e.name = `Schatten von ${names[k]}`; e.hp = e.stats.maxHp *= lifeOf(w); w.emit({ type: 'bark', actorId: e.id, text: k ? 'Ich war zuerst hier.' : 'Endlich habe ich eine Gestalt, die mir passt.' }); }, onDone: () => {
     i.state = 2; fx(w, i, 'mirror_break', 'shadow', 4); storyAll(w, 'event_empty_mirror'); const r = roomById(w, i.roomId)!; spawnChest(w, i.roomId, r.x, r.z, 2);
     everyone(w, (p) => { runEffect(w, p, 'w_might', 0.1); giveXp(w, p.id, 60); w.toast(p.id, 'Der Spiegel ist zersprungen, und du fühlst dich stärker. +10 % Schaden.', 'epic'); });
   } });
@@ -80,7 +80,7 @@ addEvent({
   id: 'empty_mirror', name: 'Der leere Spiegel', room: 'event', weight: 2.5, lock: true,
   place(s) { s.paint(3, GROUND.tile, 0.4); centerpiece(s, 'monolith', 0, { variant: 1 }); s.thing('event', 0, 0, { prompt: 'In den Spiegel sehen', hold: 0.5, radius: 1.2, data: { event: 'empty_mirror' } }); s.put('candles', -1.6, 0.9); s.put('candles', 1.6, 0.9); s.put('obsidian', -2.3, -0.8); s.put('obsidian', 2.3, -0.9, 0.7, { scale: 0.75 }); },
   canUse: (_w, i) => i.state === 0,
-  use(w, i, a) { const c = { w, a, i }; offer(c, { text: 'Schwarzes Glas, spiegelblank. Es zeigt den Raum, die Kerzen, den Staub. Euch zeigt es nicht. Dann bewegt sich darin etwas, das eure Haltung trägt.', deals: mirrorDeals(c), decline: 'Den Blick abwenden' }); },
+  use(w, i, a) { const c = { w, a, i }; offer(c, { text: 'Vor euch steht ein Spiegel aus schwarzem Glas. Er zeigt den Raum und die Kerzen, aber euch zeigt er nicht. Dann bewegt sich etwas darin, und es steht genauso da wie ihr.', deals: mirrorDeals(c), decline: 'Den Blick abwenden' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, mirrorDeals); },
 });
 

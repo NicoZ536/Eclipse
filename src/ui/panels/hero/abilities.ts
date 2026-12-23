@@ -28,7 +28,7 @@ export function abilitiesTab(ui: Ui, again: () => void): HeroPage {
   const collect = (): Entry[] => { const c = hero(); return learnables(c).map((l) => { const s = l.kind === 'special' ? SPECIALS.find((x) => x.id === l.id) : undefined; return { ...l, icon: l.def?.icon || s?.icon || l.id, element: l.def?.element ?? 'physical', desc: l.def?.desc || s?.desc || '', learned: c.unlockedAbilities.includes(l.id) }; }); };
   const assign = (s: Slot, e: Entry) => {
     if (!e.learned) { ui.audio.ui('error'); return ui.toast(learnBlock(app.profile, hero(), e.id) ?? 'Erst im Archiv erlernen.', 'bad'); }
-    active = null; sel = e.id; ui.act(s === 'ultimate' ? setUltimate(e.id) : s === 'special' ? setSpecial(e.id) : setAbility(+s as 0 | 1 | 2 | 3, e.id), undefined, 'equip');
+    active = null; sel = e.id; ui.act(s === 'ultimate' ? setUltimate(e.id) : s === 'special' ? setSpecial(e.id) : setAbility(+s as 0 | 1 | 2 | 3, e.id), undefined, s === 'special' ? 'ui_potion_slot' : 'equip');
   };
   const tapSlot = (s: Slot) => { ui.click(); const id = inSlot(s); if (active === s) active = null; else { active = s; if (id) sel = id; } again(); };
   const tapEntry = (e: Entry) => { if (active && fits(active, e) && e.learned && inSlot(active) !== e.id) return assign(active, e); ui.click(); active = null; sel = e.id; again(); };

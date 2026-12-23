@@ -30,7 +30,7 @@ export function archivePanel(ui: Ui, arg?: string): View {
     const d = cur.def, fact = (k: string, v: string) => h('li', h('small', k), h('b', v)), cost = abilityCost(p, c, cur.id), done = known(cur);
     return split(list, detail('teach-' + cur.id, [h('div.al-head', rune(cur), h('div', h('h3', cur.name), h('p.dim', `${KIND[cur.kind].one}${d ? ' · ' + ELEMENT_NAME[d.element] : ''}`))), h('p', nbsp(d?.desc || sp(cur)?.desc || 'Dazu gibt es keine Beschreibung.')),
       d ? h('ul.ar-facts', cur.kind === 'ultimate' ? fact('Aufladung', 'durch Treffer') : fact('Abklingzeit', d.cooldown ? `${num1(d.cooldown)} s` : 'keine'), d.energy ? fact('Energie', num1(d.energy)) : null, d.stamina ? fact('Ausdauer', num1(d.stamina)) : null, fact('Reichweite', d.aim === 'self' ? 'um dich' : `${num1(d.range)} m`), fact('Ab Level', String(cur.level))) : null, done ? h('p.bl-note', 'Im Charakterfenster kannst du sie auf einen Platz legen.') : null],
-    done ? null : actBar(ui, { label: 'Erlernen', icon: 'archive', cost, block: learnBlock(p, c, cur.id), run: () => { pick.teach = cur.id; ui.act(unlockAbility(cur.id), undefined, 'levelup'); } })));
+    done ? null : actBar(ui, { label: 'Erlernen', icon: 'archive', cost, block: learnBlock(p, c, cur.id), run: () => { pick.teach = cur.id; ui.act(unlockAbility(cur.id), undefined, 'ui_ability_learn'); } })));
   };
 
   // ---- Aufzeichnungen

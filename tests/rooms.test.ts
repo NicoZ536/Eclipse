@@ -40,6 +40,11 @@ describe('Raum: Leitung, Zuflucht, Aufbruch', () => {
     b.send({ t: 'start', region: 'woods', difficulty: 'wanderer' }); await settle(); expect(b.refused).toBe('not_leader'); a.send({ t: 'start', region: 'citadel', difficulty: 'eclipse' }); await settle(); expect(a.refused).toBe('locked_region');
     await depart(s, a); expect([a.last('start')!.spec, a.room!.phase]).toEqual([b.last('start')!.spec, 'run']); expect(a.last('start')!.playerId).not.toBe(b.last('start')!.playerId); expect(s.backend.runs.size).toBe(1);
   });
+  it('sagt den Gästen das gewählte Ziel vor dem Aufbruch, auch wer später dazukommt; nur die Leitung wählt', async () => {
+    const s = serve(), [a, b] = await party(s, 'guardian', 'shade'); b!.send({ t: 'aim', region: 'woods' }); a!.send({ t: 'aim', region: 'mond' }); a!.send({ t: 'aim' }); await settle(); expect([a!.all('aim'), b!.all('aim')]).toEqual([[], []]);
+    a!.send({ t: 'aim', region: 'woods' }); a!.send({ t: 'aim', region: 'woods' }); await settle(); expect(b!.all('aim')).toEqual([{ t: 'aim', region: 'woods' }]); expect(a!.all('aim')).toEqual([]); expect(a!.room!.phase).toBe('hub');
+    const c = s.player('arcanist').connect(); await join(c, a!.room!.code); c.send({ t: 'ready', v: true }); await settle(); expect(c.last('aim')).toEqual({ t: 'aim', region: 'woods' }); await depart(s, a!); expect(b!.all('aim').length).toBe(1); expect(s.errors).toEqual([]);
+  });
   it('gibt einem Einzelnen seinen Begleiter und schickt ihn weg, sobald jemand dazukommt', async () => {
     const s = serve(), [a] = await party(s, 'guardian'); expect(mates(s).map((m) => m.defId)).toEqual(['c_healer']); const b = s.player('shade').connect(); await join(b, a!.room!.code); expect(b.all('start')).toEqual([]);
     b.send({ t: 'ready', v: true }); await settle(); await s.run(0.1); expect(b.all('start').length).toBe(1); expect(heroes(s).length).toBe(2); expect(mates(s)).toEqual([]);

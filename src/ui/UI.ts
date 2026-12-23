@@ -1,4 +1,4 @@
-import type { AppApi, AudioApi, GameSession, InputApi, RenderApi, ScreenId } from '../contracts/app';
+import type { AppApi, AudioApi, GameSession, InputApi, RenderApi, ScreenId, UiSound } from '../contracts/app';
 import type { ActionResult, MetaAction } from '../contracts/meta';
 import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
 import { h } from './core/dom';
@@ -13,6 +13,7 @@ import { titleScreen } from './screens/title';
 import { selectScreen } from './screens/select';
 import { createScreen } from './screens/create';
 import { lobbyKey, lobbyScreen } from './screens/lobby';
+import { crewOf, crewSound } from './screens/lobby/seats';
 import { resultScreen } from './screens/result';
 import { createHud } from './hud/hud';
 import { followRoom } from './hud/link';
@@ -35,6 +36,7 @@ import './core/shell.css';
 import './cursor/cursor.css';
 
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, lobby: lobbyScreen, result: resultScreen };
+/** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open' };
 /** So lange nimmt eine frisch geöffnete Rückfrage keine Antwort an: Der Tastendruck, der sie öffnete, darf sie nicht beantworten. */ const ASK_GUARD_MS = 250;
 warmFonts();
 /** Fließtext wird auch bei kleinster Größe nicht kleiner. */ const MIN_REM = 12;
@@ -60,7 +62,7 @@ class UiShell implements Ui {
     addEventListener('pageshow', (e) => { if (e.persisted) { this.size = ''; sized(); this.refresh(); } });
     app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
-    app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged()); app.on('account', () => { this.refresh(); this.desk.sync(); });
+    app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('paused', () => this.hush()); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged()); app.on('account', () => { this.refresh(); this.desk.sync(); });
     app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking || this.desk.open || !!this.system.window;
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog && !this.desk.open && (app.alone || !this.system.window)) this.open('pause'); });
     app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) { this.dropDialog(); this.uncover(); } if (e.type === 'runEnd') this.clear(); });
@@ -92,12 +94,14 @@ class UiShell implements Ui {
     this.hudLayer.replaceChildren(...(this.hud ? [this.hud.el] : []));
   }
   /** Der Ping ändert sich jede Sekunde und betrifft nur die Lobby; ein voller Neuaufbau risse Fingern und Kurzinfos den Boden weg. */
-  private lobbyChanged() { const k = lobbyKey(this.app.lobby); if (k === this.lobbySeen) { if (this.app.screen === 'lobby') this.screen?.update?.(); return; } this.lobbySeen = k; this.refresh(); }
+  private lobbyChanged() { const k = lobbyKey(this.app.lobby); if (k === this.lobbySeen) { if (this.app.screen === 'lobby') this.screen?.update?.(); return; } this.lobbySeen = k; this.noteCrew(); this.refresh(); }
+  /** Wer kommt, geht oder sich bereit meldet, ist zu hören; ein Klang je Änderung. */ private crew = crewOf([]);
+  private noteCrew() { const l = this.app.lobby, now = crewOf(l.status === 'offline' ? [] : l.players), sound = crewSound(this.crew, now); this.crew = now; if (sound) this.audio.ui(sound); }
   private refresh() { hideTip(); this.screen?.update?.(); this.panelView?.update?.(); this.hud?.update?.(); }
 
   // ---- Fenster
   open(name: PanelName, arg?: string) {
-    if (this.panel === name && !arg) return; const focus = markFocus(this.root); if (this.panel) { if (name === 'settings' || name === 'guide') this.stack.push({ name: this.panel, focus }); else this.stack = []; } else { this.below.panel = focus; this.audio.ui('open'); }
+    if (this.panel === name && !arg) return; const focus = markFocus(this.root); if (this.panel) { if (name === 'settings' || name === 'guide') this.stack.push({ name: this.panel, focus }); else this.stack = []; } else { this.below.panel = focus; this.audio.ui(OPENS[name] ?? 'open'); }
     this.mountPanel(name, arg);
   }
   private mountPanel(name: PanelName, arg?: string, focus: FocusMark | null = null) {
@@ -105,7 +109,7 @@ class UiShell implements Ui {
     this.panelLayer.replaceChildren(h('div.layer.veil', { onclick: (e: MouseEvent) => { if (e.target === e.currentTarget && !this.phone) this.close(); } }, this.panelView.el)); this.syncInput(); this.startFocus(this.panelView, focus);
   }
   close() {
-    if (!this.panel) return; const prev = this.stack.pop(); this.audio.ui('close'); if (prev) return this.mountPanel(prev.name, prev.arg, prev.focus); this.dropPanel(); this.uncover(); this.giveBack(this.below.panel);
+    if (!this.panel) return; const prev = this.stack.pop(); this.audio.ui(this.panel === 'map' ? 'ui_map_close' : 'close'); if (prev) return this.mountPanel(prev.name, prev.arg, prev.focus); this.dropPanel(); this.uncover(); this.giveBack(this.below.panel);
   }
   closeAll() { this.stack = []; if (this.panel) { this.dropPanel(); this.uncover(); } }
   /** Schloss ein Tipp das letzte Fenster, ruht seine Stelle kurz: Der zweite eines Doppeltipps träfe sonst, was darunter lag. */
@@ -125,7 +129,7 @@ class UiShell implements Ui {
     if (this.input.device === 'touch' || !(this.panel || this.dialog || this.screen) || restoreFocus(this.root, mark) || !mark) return; const top = topLayer(this.root); if (top) initialFocus(top)?.focus({ preventScroll: true });
   }
   private showDialog(spec: DialogSpec) {
-    this.closeAll(); this.dropDialog(); this.audio.ui('open');
+    this.closeAll(); this.dropDialog(); // Den Klang bringt das Ereignis selbst mit, ein Segen klingt anders als ein Gespräch.
     const view = dialogView(this, spec); view.el.dataset.dialog = spec.kind; view.el.dataset.dialogId = spec.id; view.el.setAttribute('aria-modal', 'true'); this.dialog = { view, id: spec.id }; this.modalLayer.replaceChildren(h('div.layer.dialog-veil', view.el)); this.syncInput();
   }
   /** Notausgang für Dialoge, deren Bestätigung nie eintrifft (z. B. nach einem Verbindungsabbruch). */
@@ -135,9 +139,11 @@ class UiShell implements Ui {
   private syncInput() {
     const busy = !!(this.panel || this.dialog || this.asking || this.desk.open || this.system.window), game = this.app.screen === 'game';
     this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); this.root.classList.toggle('resting', this.panel === 'pause'); this.root.classList.toggle('asked', !!(this.asking || this.system.window)); document.body.classList.toggle('fight', game && !busy && this.app.session?.map.regionId !== 'hub'); this.ground(); this.seal();
-    if (game) this.app.setPaused(busy && worldRests(this.app.session));
+    if (game) this.app.setPaused(busy && worldRests(this.app.session)); this.hush();
     this.render.calm?.(busy); // auch in Räumen, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
   }
+  /** Welt und Musik treten hinter Fenstern zurück, nicht aber hinter Gesprächen und den Einstellungen: Dort will man hören, was man regelt. */
+  private hush() { const game = this.app.screen === 'game', p = this.panel; this.audio.focus?.(game && p && p !== 'settings' ? (p === 'pause' ? 'pause' : 'window') : null, game && this.app.paused); }
   /** Seitengrund in der Farbe dessen, was den Bildrand füllt (shell.css): Fenster füllen das Telefon, Rückfragen und Störungen verdunkeln es wieder. Safari bis 18 färbt seine Leisten nach `theme-color`, ab 26 nach dem Seitengrund. */
   private ground() {
     const night = this.phone && !!(this.panel || this.desk.open) && !this.asking && !this.system?.window; document.documentElement.classList.toggle('night', night);
@@ -155,7 +161,7 @@ class UiShell implements Ui {
   }
   private action(a: 'inventory' | 'character' | 'map' | 'menu') {
     if (this.app.screen !== 'game' || this.system.window) return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.desk.open) { if (a === 'menu') this.desk.back(); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
-    if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) this.closeAll(); else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a, a === 'inventory' ? bestNews(this.app)?.uid : undefined);
+    if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) { this.audio.ui(a === 'map' ? 'ui_map_close' : 'close'); this.closeAll(); } else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a, a === 'inventory' ? bestNews(this.app)?.uid : undefined);
   }
   private back() {
     if (this.system.back()) return; if (this.asking) return this.answer(false); if (this.desk.open) return this.desk.back(); if (this.dialog) return void this.dialog.view.back?.();

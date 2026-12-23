@@ -12,10 +12,10 @@ import { heroFigure } from './figure';
 import { confirmReset, points } from './parts';
 
 export function statsTab(ui: Ui): HeroPage {
-  const { app } = ui, before = new Map<string, string>();
+  const { app } = ui, before = new Map<string, string>(); /** Punkte in rascher Folge klingen höher */ let row = 0, last = 0;
   const spend = (id: AttributeId, n: number) => { before.clear(); for (const g of statSheet(app.profile, app.character!)) for (const r of g.rows) before.set(r.id, r.text); 
     // Kein Hinweis je Punkt – die Zahl springt sichtbar. Nur erreichte Ziele werden genannt.
-    const r = app.act(spendAttribute(id, n)); ui.audio.ui(r.ok ? 'click' : 'error'); if (!r.ok) ui.toast(r.message ?? 'Das geht gerade nicht.', 'bad'); else for (const x of (r.message ?? '').split(' · ').slice(1)) ui.toast(x, 'good');
+    const r = app.act(spendAttribute(id, n)); const now = performance.now(); row = now - last < 1200 ? Math.min(1, row + 0.1) : 0.4; last = now; if (r.ok) ui.audio.ui('ui_attribute', row); else ui.audio.ui('error'); if (!r.ok) ui.toast(r.message ?? 'Das geht gerade nicht.', 'bad'); else for (const x of (r.message ?? '').split(' · ').slice(1)) ui.toast(x, 'good');
   };
   const reset = async () => { const c = app.character!; if (await confirmReset(ui, 'Attribute', attributeResetCost(app.profile, c))) { before.clear(); ui.act(resetAttributes()); } };
   const view = () => {
