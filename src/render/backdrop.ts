@@ -5,8 +5,10 @@ import type { Theme } from './environment/theme';
 import { createSelect } from './backdrop/select';
 import { createStage, type Stage } from './backdrop/stage';
 import { createTitle } from './backdrop/title';
+import { films } from './film/film';
+import type { Steps } from './figures/core/tables';
 /** Eigenständige Menüszene mit Kamera; nutzt dieselben Materialien und Texturen wie die Spielwelt. */
-export interface BackdropScene { scene: THREE.Scene; camera: THREE.PerspectiveCamera; theme: Theme; update(dt: number, aspect: number): void; dispose(): void }
+export interface BackdropScene { /** Film: Farbe und Belichtung wechseln je Schnitt, Stufe und Umbau ruhen */ film?: boolean; scene: THREE.Scene; camera: THREE.PerspectiveCamera; theme: Theme; update(dt: number, aspect: number): void; dispose(): void }
 type Deps = Omit<EnvDeps, 'scene'>;
 
 /** Teure Bühnen überleben kurze Wechsel (Klasse, Titel ↔ Auswahl) und werden nach KEEP ungenutzt freigegeben. */
@@ -21,7 +23,8 @@ class Keeper<T extends { dispose(): void }> {
 }
 const stages = new Keeper<Stage>(), titles = new Keeper<BackdropScene>();
 
-export function createBackdrop(b: Backdrop, d: Deps): BackdropScene | null {
+export function createBackdrop(b: Backdrop, d: Deps, compile: (s: BackdropScene) => Steps = function* () {}): BackdropScene | null {
+  if (b.kind === 'film') { const f = films.take(b.id, b.cast, d, compile); f.used = true; return f; }
   if (b.kind === 'select') { const s = stages.take(d.q.tier, () => createStage(d)); return createSelect(b, d, s, () => stages.give(s)); }
   const t = titles.take(d.q.tier, () => createTitle(d)); return { scene: t.scene, camera: t.camera, theme: t.theme, update: t.update, dispose: () => titles.give(t) };
 }

@@ -1,0 +1,38 @@
+/** Oberfläche des Films: Balken, Untertitel, Blenden, Überspringen durch Halten (Finger, Maus, Taste, Gamepad) oder über den Knopf für Vorleseprogramme. */
+import './film.css';
+import type { Deck } from '../film/deck';
+import { barsAt, barsFor } from '../film/frame';
+import { captionAt, veilAt } from '../film/script';
+import { SkipHold } from '../film/skip';
+
+export interface FilmScreenOpts { subtitles: boolean; onSkip(): void }
+export interface FilmScreen { open(o: FilmScreenOpts): void; frame(k: Deck, dt: number): void; close(): void }
+const el = (tag: string, cls: string, parent?: HTMLElement) => { const e = document.createElement(tag); e.className = cls; parent?.append(e); return e; };
+const VEIL = { black: '#000', white: '#fff', gold: '#ffe2a6' };
+
+export function createFilmScreen(root: HTMLElement): FilmScreen {
+  let box: HTMLElement | null = null, veils: HTMLElement[] = [], bars: HTMLElement[] = [], text!: HTMLElement, tip!: HTMLElement, ring!: SVGCircleElement, said = '', opts: FilmScreenOpts | null = null, off: AbortController | null = null, pad = false, size = '', done = false; const skip = new SkipHold();
+  const touch = () => matchMedia('(pointer: coarse)').matches;
+  function open(o: FilmScreenOpts) {
+    close(); opts = o; done = false; skip.clear(); skip.hint = 0; said = ''; size = ''; box = el('div', 'film'); box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Film'); veils = [el('div', 'film-veil', box), el('div', 'film-veil', box), el('div', 'film-veil', box)]; veils[0]!.style.opacity = '1'; veils[0]!.style.background = '#000'; bars = [el('div', 'film-bar top', box), el('div', 'film-bar low', box)];
+    text = el('p', 'film-text', box); text.setAttribute('aria-live', 'polite'); text.hidden = !o.subtitles;
+    tip = el('div', 'film-tip', box); tip.setAttribute('aria-hidden', 'true'); tip.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="run" cx="18" cy="18" r="15" pathLength="1"/></svg><span></span>'; ring = tip.querySelector('.run')!; tip.querySelector('span')!.textContent = 'Halten zum Überspringen';
+    const b = el('button', 'film-skip', box) as HTMLButtonElement; b.type = 'button'; b.textContent = 'Film überspringen'; b.addEventListener('click', () => end());
+    off = new AbortController(); const on = { signal: off.signal, capture: true }, key = (e: KeyboardEvent) => ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || (e.target === b && (e.key === 'Enter' || e.key === ' ')) || /^F\d+$/.test(e.key);
+    addEventListener('pointerdown', (e) => { if (e.target !== b) skip.press('p' + e.pointerId); }, on); for (const t of ['pointerup', 'pointercancel'] as const) addEventListener(t, (e) => skip.release('p' + e.pointerId), on);
+    addEventListener('keydown', (e) => { if (key(e)) return; e.preventDefault(); if (!e.repeat) skip.press(e.code); }, on); addEventListener('keyup', (e) => skip.release(e.code), on); addEventListener('blur', () => skip.clear(), on); addEventListener('contextmenu', (e) => e.preventDefault(), on);
+    root.append(box); tip.classList.toggle('touch', touch());
+  }
+  function end() { if (done) return; done = true; opts?.onSkip(); }
+  function frame(k: Deck, dt: number) {
+    if (!box) return; const w = box.clientWidth || innerWidth, h = box.clientHeight || innerHeight, s = k.script, t = k.clock.t, b = barsFor(w / h), open = k.rolling ? barsAt(t, s.handover, s.bars) : 1, sz = `${w}x${h}`;
+    if (sz !== size) { size = sz; bars[0]!.style.height = `${(b.top * 100).toFixed(2)}%`; bars[1]!.style.height = `${(b.bottom * 100).toFixed(2)}%`; box.classList.toggle('tall', w < h); box.style.setProperty('--low', `${(b.bottom * h).toFixed(0)}px`); }
+    bars[0]!.style.transform = `translateY(${((open - 1) * 101).toFixed(2)}%)`; bars[1]!.style.transform = `translateY(${((1 - open) * 101).toFixed(2)}%)`;
+    veils.forEach((e, i) => { const v = s.veils[i], a = !k.rolling ? (i ? 0 : 1) : v ? veilAt(v, t) : 0; e.style.opacity = a.toFixed(3); if (v) e.style.background = VEIL[v.color]; });
+    const line = k.rolling ? captionAt(s, t) : ''; if (line !== said) { said = line; text.textContent = line; text.classList.toggle('on', !!line); }
+    const down = [...(navigator.getGamepads?.() ?? [])].some((g) => g?.buttons.some((x) => x.pressed)); if (down !== pad) { pad = down; if (down) skip.press('pad'); else skip.release('pad'); }
+    if (t < s.handover && skip.step(dt)) end(); tip.classList.toggle('on', skip.hint > 0 && t < s.handover); ring.style.strokeDashoffset = String(1 - skip.k);
+  }
+  function close() { off?.abort(); off = null; box?.remove(); box = null; opts = null; pad = false; }
+  return { open, frame, close };
+}

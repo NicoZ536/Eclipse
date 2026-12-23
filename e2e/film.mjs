@@ -1,0 +1,17 @@
+/**
+ * Entwicklerwerkzeug: Standbilder des Films als Kontaktbogen.
+ * node e2e/film.mjs <ziel.png> --t 1,2.5,4 [--film laterne] [--size 393x852] [--dpr 1] [--q high] [--cls shade] [--cols 5] [--tile 300] [--single]
+ */
+import { chromium } from '@playwright/test';
+import { createServer } from 'vite';
+const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
+const [width, height] = opt('size', '1280x720').split('x').map(Number), times = opt('t', '1').split(',').map(Number), cols = +opt('cols', Math.min(5, times.length)), tile = +opt('tile', Math.round(width / (width > height ? 2.6 : 1.2)));
+const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: +opt('dpr', '1') }); page.setDefaultTimeout(400000);
+page.on('pageerror', (e) => console.log('Fehler:', e.message.slice(0, 600))); page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text())) console.log(m.type(), m.text().slice(0, 1200)); });
+await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/film.html?film=${opt('film', 'kette')}&q=${opt('q', 'high')}&cls=${opt('cls', 'guardian')}`); await page.waitForFunction(() => window.__ready !== undefined, null, { timeout: 300000 }); console.log('Aufbau ms', await page.evaluate(() => window.__ready));
+const shots = []; for (const t of times) { const p = await page.evaluate((x) => window.__still(x), t); shots.push((await page.screenshot({ type: 'jpeg', quality: 88 })).toString('base64')); console.log(t, JSON.stringify(p)); }
+const h = Math.round((tile * height) / width), sheet = await browser.newPage({ viewport: { width: cols * (tile + 4), height: Math.ceil(times.length / cols) * (h + 4) } });
+await sheet.setContent(`<body style="margin:0;background:#888;display:flex;flex-wrap:wrap;font:12px monospace">${shots.map((s, i) => `<div style="position:relative;margin:2px"><img src="data:image/jpeg;base64,${s}" width=${tile} height=${h} style="display:block"><b style="position:absolute;left:3px;top:2px;color:#fff;background:#0008">${times[i]}</b></div>`).join('')}</body>`); await sheet.waitForTimeout(200); await sheet.screenshot({ path: a[0] });
+await browser.close(); await server.close();

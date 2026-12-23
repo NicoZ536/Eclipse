@@ -1,0 +1,63 @@
+/** Einstellung 3 und 4a: Die Kette fliegt zur Sonne, die Hüter halten dagegen, der Ruck, das Zerreißen. */
+import * as THREE from 'three';
+import { line } from '../../../film/curve';
+import { SUN_AT, SUN_R } from '../../../film/shots';
+import { THEMES } from '../../environment/theme';
+import { box, ico, lathe } from '../../geo/Part';
+import { C } from '../../figures/anim/pose';
+import type { Steps } from '../../figures/core/tables';
+import { act, breathe, tremble, type Hold } from '../act';
+import { keeper } from '../cast/keeper';
+import { BLACK, BREAK, HEAVEN } from '../moods';
+import { acting, type Hands, type Puppet } from '../puppet';
+import type { FilmStage } from '../stage';
+import { layChain, linkGeo, SunBall } from '../sun';
+import { kit, mix, own, PI, rng, SetBase, smooth, TAU, type Shot } from './common';
+
+const S = new THREE.Vector3(...SUN_AT), v = new THREE.Vector3(), w = new THREE.Vector3(), LINK = 1.25, RISE = 78;
+/** Hüter: stemmen sich gegen die Kette, dann reißt es sie zusammen */
+const HOLDS = (g: 1 | -1): Hold => ({ hip: [0, -0.12, -0.1], hipR: [-0.1, 0, 0], spine: [-0.14, 0.05 * g, 0], chest: [-0.12, 0.2 * g, 0], head: [0.1, -0.2 * g, 0], R: [-0.1, -0.1, 0.95], L: [0.1, -0.1, 0.95], dR: [0, 1, 0.2], dL: [0, 1, 0.2], fR: [-0.1, 0, -0.3, 0.3, 0], fL: [0.1, 0, 0.3, -0.1, 0] });
+const FIGHT = (g: 1 | -1) => act(HOLDS(g), [{ t: 0 }, { t: 0.7, hip: [0, -0.2, -0.2], spine: [-0.26, 0.05 * g, 0], chest: [-0.2, 0.25 * g, 0], head: [-0.05, -0.2 * g, 0] }, { t: 1.4, hip: [0, -0.14, -0.12], spine: [-0.18, 0, 0], head: [0.05, -0.25 * g, 0] },
+  { t: 1.75, hip: [0, 0.02, 0.06], spine: [-0.1, 0, 0.1 * g], chest: [-0.3, 0, 0.1 * g], head: [-0.6, 0.1 * g, 0], R: [-0.24, -0.86, -0.1], L: [0.24, -0.86, -0.1], fR: [-0.02, -0.02, -0.1, 0.7, 0], fL: [0.02, -0.02, -0.02, 0.7, 0] }, { t: 2.4, chest: [-0.22, 0.1 * g, -0.08 * g], head: [-0.35, 0.3 * g, 0.1 * g], R: [-0.2, -0.88, 0.06], L: [0.2, -0.88, 0.06] }, { t: 3, head: [0.1, 0.34 * g, 0.14 * g], chest: [-0.05, 0.1 * g, -0.1 * g] }]);
+export class HeavenSet extends SetBase {
+  private ball = new SunBall(); private chain!: THREE.InstancedMesh; private wrap!: THREE.InstancedMesh; private twins: Puppet[] = []; private hook = new THREE.Group(); private keep = new THREE.Group(); private clouds = new THREE.Group(); private bits: THREE.Mesh[] = []; private down = 0;
+  static *build(st: FilmStage): Steps<HeavenSet> {
+    const s = new HeavenSet(st), link = st.own(linkGeo(0.1).build()), mk = (n: number) => { const m = new THREE.InstancedMesh(link, st.mat, n); m.frustumCulled = false; s.group.add(m); st.own(m); return m; }; st.own(s.ball); s.group.add(s.ball.mesh, s.hook, s.keep, s.clouds); s.chain = mk(230); s.wrap = mk(120);
+    const h = kit(THEMES.ashlands, 3), glow = h.metal({ c: '#d8a468', lo: '#7a4a34', glow: 0.15, vivid: true }); h.g.add(lathe([[0.02, 2.2], [0.5, 0.9], [0.34, 0], [0.26, -0.9]].reverse() as [number, number][], 6).rotX(PI / 2), glow); for (let i = 0; i < 3; i++) h.g.add(box(0.2, 1.6, 0.26, 0.05).taper(0, 1.6, 1, 0.1).rotX(-2.5).move(0, 0.5, 0.9).rotZ((i / 3) * TAU), glow); s.hook.add(new THREE.Mesh(st.own(h.g.build()), st.mat)); yield;
+    s.keep.add(new THREE.Mesh(st.own(citadel()), st.mat)); yield;
+    const c = kit(THEMES.hub, 8), r = rng(12); for (let i = 0; i < 34; i++) { const a = r.range(-1.3, 1.3), d = r.range(30, 90), y = r.range(-34, 26), q = r.range(3, 8), x = Math.sin(a) * d * 1.2 + Math.sign(a) * 9, z = -d * Math.cos(a) * 0.7 + 10; for (let j = 0; j < 4; j++) c.g.add(ico(1, 1).scale(q * r.range(0.8, 1.7), q * r.range(0.22, 0.4), q * 0.8).rough(0.4, 0.7, i + j).move(x + (j - 1.5) * q * 0.9, y + r.range(-0.6, 0.6), z), { c: '#e8c49a', lo: '#8a5e6a', y0: y - q * 0.4, y1: y + q * 0.4, vary: 0.05, noAo: true, smooth: true }); } s.clouds.add(new THREE.Mesh(st.own(c.g.build()), st.mat)); yield;
+    for (const sister of [false, true]) { const g = sister ? 1 : -1; s.twins.push(s.puppet(yield* own(() => keeper(sister, 1)), { scale: 3.2, soft: 0.7, play: acting(FIGHT(g as 1 | -1), (P, t) => { breathe(P, t, 1.4, 0.5); tremble(P, t, 1.6); P[C.hip + 1]! += 0.03 * Math.sin(t * 2 + g); }), hands: (t: number, o: Hands) => { const k = smooth(1.75, 1.5, t); o.kR = o.kL = k; o.R = s.grip(g, 0.35, t, v); o.L = s.grip(g, -0.1, t, w); } })); }
+    for (let i = 0; i < 5; i++) { const b = kit(THEMES.hub, 40 + i); b.g.add(ico(1, 0).scale(0.9, 2.1, 0.7).rough(0.35, 1.2, i), b.glow('#ffc65a', 1)); b.g.add(ico(1, 0).scale(1.05, 1.5, 0.85).rough(0.4, 1.1, i + 9).move(0.25, -0.3, -0.15), { c: '#2a2440', lo: '#120e24', edge: 0.6 }); const m = new THREE.Mesh(st.own(b.g.build()), st.mat); s.group.add(m); s.bits.push(m); } return s;
+  }
+  /** Griff an der Kette, die zwischen den beiden aufsteigt, im Raum der Figur */
+  private grip(g: number, y: number, t: number, o: THREE.Vector3) { const p = this.twins[g > 0 ? 1 : 0]!; const d = 0.12 * Math.sin(t * 1.9); o.set(0, 45.1 + y * 3 + d, -49.6); return p.root.worldToLocal(o); }
+  enter(cut: string) {
+    const { st, ball } = this, c = cut === '3c'; st.reach(0, 45, -52, 12); this.keep.visible = cut === '3e' || cut === '3b'; this.clouds.visible = cut !== '4a'; for (const p of this.twins) { p.root.visible = c; p.reset(); } this.twins[0]!.at(-2.5, 41.6, -50.6, PI * 0.44); this.twins[1]!.at(2.5, 41.6, -50.6, -PI * 0.44); this.wrap.visible = cut !== '3b'; for (const b of this.bits) b.visible = cut === '4a'; ball.u.uCrack.value = ball.u.uDark.value = 0; ball.u.uGlow.value = 1; this.hook.visible = cut === '3b'; this.down = 0;
+  }
+  /** Bahn der Kette: vom Turm in weitem Bogen zur Sonne, dann in Schlingen um sie herum */
+  private path = (s: number, o: THREE.Vector3) => { const R = SUN_R * 1.07, y0 = -2; if (s < RISE - 4) { const k = s / (RISE - 4), e = k * k * (3 - 2 * k), bx = Math.sin(k * PI) * 3.4 * this.slack, y = S.y - this.down; o.set(bx, mix(y0, y - R * 0.72, k * 0.55 + e * 0.45), mix(0, S.z + R * 0.72, k * 0.3 + e * 0.7) + Math.sin(k * PI) * 7 * this.slack); return; }
+    const q = s - (RISE - 4), lat = Math.min(1, q / 150), la = mix(-0.8, 0.75, lat), a = (q / R) * 1.02; o.set(S.x + Math.sin(a) * Math.cos(la) * R, S.y - this.down + Math.sin(la) * R, S.z + Math.cos(a) * Math.cos(la) * R); };
+  private slack = 1;
+  update({ cut, t, dt, live }: Shot) {
+    const { st, ball } = this; ball.u.uTime.value = live; ball.mesh.position.copy(S); ball.mesh.scale.setScalar(SUN_R); ball.mesh.rotation.set(0.1, live * 0.02, 0);
+    if (cut === '3b') { st.mood(HEAVEN); this.slack = 1; const e = line([0, 5], [0.35, 14], [1.9, 60], [2.7, 80], [3.7, 118])(t); layChain(this.chain, this.path, 0, e, LINK, 0); this.path(e, v); this.path(e + 0.8, w); this.hook.position.copy(v); this.hook.lookAt(w); }
+    else if (cut === '3c') {
+      st.mood(HEAVEN); this.slack = 0.3; layChain(this.chain, this.path, 0, 224, LINK, 0); for (const p of this.twins) p.tick(t, dt); const pull = smooth(1.45, 1.85, t), x = 2.5 - 1.0 * pull; this.twins[0]!.root.position.x = -x; this.twins[1]!.root.position.x = x; this.twins[0]!.root.rotation.y = mix(PI * 0.44, 0.25, pull); this.twins[1]!.root.rotation.y = mix(-PI * 0.44, -0.25, pull);
+      // Vorgezogener Strang: steigt zwischen ihnen auf und schnürt sie in Schlingen ein
+      const rx = mix(6.4, 3.0, pull), rz = mix(4.4, 1.5, pull), turns = mix(1.2, 4.2, smooth(0.2, 2.1, t)); layChain(this.wrap, (s, o) => { if (s < 15) { o.set(Math.sin(s * 0.3) * 0.25 * (1 - pull), 33.6 + s + 0.1 * Math.sin(t * 1.9), -49.6); return; } const q = (s - 15) / 118, a = q * turns * TAU + PI * 0.5 * 0; o.set(Math.sin(a) * rx * smooth(0, 0.05, q), 48.4 - q * 6.2, -50.6 + Math.cos(a) * rz + (1 - smooth(0, 0.05, q)) * 1); }, 0, 15 + 118 * smooth(0.1, 1.7, t), LINK * 0.92, 0);
+    } else if (cut === '3e') {
+      st.mood(HEAVEN); this.slack = mix(1, 0.05, smooth(0.1, 0.32, t)); this.down = line([0.26, 0], [0.42, 5.4], [0.62, 4.6], [1.3, 5], [1.5, 8.2], [1.75, 7.6], [2.1, 8])(t); ball.mesh.position.y = S.y - this.down; ball.mesh.scale.set(SUN_R * (1 - 0.03 * smooth(0.26, 0.4, t)), SUN_R * (1 + 0.05 * smooth(0.26, 0.4, t)), SUN_R); layChain(this.chain, this.path, 0, 224, LINK, 0); ball.u.uCrack.value = 0.1 * smooth(1.45, 1.6, t); this.wrap.count = 0;
+    } else {
+      this.down = 8; ball.mesh.position.y = S.y - 8; const dark = smooth(1.5, 3.1, t); st.mood(BREAK, BLACK, dark); st.sky.uS.value.copy(ball.mesh.position).sub(st.camera.position).normalize(); const d = ball.mesh.position.distanceTo(st.camera.position); st.sky.uSX.value.crossVectors(st.sky.uS.value, v.set(0, 1, 0)).normalize(); st.sky.uSY.value.crossVectors(st.sky.uSX.value, st.sky.uS.value); st.sky.uA.value.x = (SUN_R / Math.sqrt(d * d - SUN_R * SUN_R)) * 0.995; st.sky.uA.value.y = mix(1, 0.5, dark); st.sky.uA.value.z = dark; ball.u.uCrack.value = 0.24 + 0.2 * smooth(0, 0.25, t) + 0.3 * smooth(0.9, 2.2, t); ball.u.uDark.value = smooth(1.3, 3.0, t) * 0.98 + 0.02 * smooth(3, 3.4, t); ball.u.uGlow.value = 1 + 0.5 * Math.exp(-t * 3) - 0.1 * smooth(0.4, 1.3, t); this.chain.count = 0; this.wrap.count = 0;
+      // die fünf Stücke lösen sich zögernd, dann stürzen sie auseinander
+      this.bits.forEach((b, i) => { const a = -PI / 2 + (i - 2) * 0.62, k = Math.max(0, t - 2.1 - Math.abs(i - 2) * 0.1), f = 0.5 * k + 4.4 * k * k * k, r = SUN_R * 0.78; b.visible = k > 0; b.position.set(S.x + Math.cos(a) * (r + f), S.y - 8 + Math.sin(a) * (r + f * 0.8) - 0.5 * k * k, S.z + SUN_R * 0.75 + k * 3); b.rotation.set(k * (1 + i * 0.3), k * 1.4, a + PI / 2); b.scale.setScalar(0.7); st.lights.set(i, b.position.x, b.position.y, b.position.z + 1, 7, '#ffc65a', b.visible ? Math.min(1, k * 2) : 0); });
+    }
+    if (cut !== '4a') this.chain.count = this.chain.instanceMatrix.count; if (cut === '3c') this.wrap.count = this.wrap.instanceMatrix.count; this.chain.visible = cut !== '4a';
+  }
+}
+/** Zitadelle von weit: ein Bündel schwarzer Nadeln, unten Schmiedeglut */
+function citadel() {
+  const k = kit(THEMES.citadel, 2), g = k.g, r = rng(8), wall = k.stone({ c: '#5a4a62', lo: '#2a1e34', topAmt: 0.1 }), fire = k.glow('#ff8a34', 1, { flicker: true }); const needle = (x: number, z: number, w: number, y0: number, y1: number) => { const h = y1 - y0; g.add(lathe([[w * 1.5, 0], [w * 1.1, h * 0.2], [w * 0.9, h * 0.72], [w * 1.2, h * 0.76], [w * 0.7, h * 0.84], [0.04, h]], 7).move(x, y0, z), wall); for (let i = 1; i < 5; i++) g.add(box(w * 0.3, h * 0.035, 0.3).move(x + (i % 2 ? w * 0.25 : -w * 0.25), y0 + h * (0.14 * i), z + w * 1.0), fire); };
+  g.add(lathe([[3.2, 0], [2.7, 6], [2.3, 20], [2.2, 33], [3.1, 34], [3.1, 35.4], [2.6, 35.4], [2.6, 34.6], [0, 34.6]], 10).move(0, -38, 0), wall); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; g.add(box(0.7, 1.3, 0.5).rotY(a).move(Math.sin(a) * 2.8, -2.7, Math.cos(a) * 2.8), wall); }
+  for (let i = 0; i < 22; i++) { const a = r.range(0, TAU), d = r.range(4, 22); needle(Math.sin(a) * d, Math.cos(a) * d * 0.8, r.range(0.9, 2), -40, -40 + r.range(12, 34) * (1.1 - d / 34)); } g.add(ico(1, 2).scale(60, 9, 40).rough(3, 0.12, 4).move(0, -44, 0), { c: '#4a3c4e', lo: '#241a2e' }); for (let i = 0; i < 16; i++) { const a = r.range(0, TAU), d = r.range(5, 20); g.add(ico(r.range(0.5, 1.2), 0).move(Math.sin(a) * d, -35 + r.range(-1, 2), Math.cos(a) * d * 0.8 + 3), fire); } return g.build();
+}
