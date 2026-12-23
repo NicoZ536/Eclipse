@@ -76,6 +76,14 @@ describe('Interaktionen', () => {
     }
   });
   it('segnet am Schrein und behält den Segen beim Ausrüsten', () => { const { w, p, i } = find('shrine', (s) => !!s.data.blessing); i.data.blessing = 'might'; const base = p.stats.power; hold(w, p, i); expect(p.stats.power).toBeCloseTo(base * 1.1, 1); w.updateSetup(p.id, setupFor('guardian')); run(w, 0.1); expect(p.stats.power).toBeCloseTo(base * 1.1, 1); });
+  it('Segen der Seelen: Lebensregeneration als fester Anteil am Höchstleben, unabhängig von der Reihenfolge', () => {
+    const { w, p } = find('shrine'), base = { ...p.stats }; runEffect(w, p, 'w_soul', 0.15); const gain = p.stats.hpRegen - base.hpRegen; expect(gain).toBeCloseTo(base.maxHp * 0.003); expect(p.stats.healPower).toBeCloseTo(base.healPower * 1.15); expect(p.stats.energyRegen).toBeCloseTo(base.energyRegen * 1.225);
+    // Der Wert wird bei jeder Neuberechnung frisch gebildet, nicht aufgeschaukelt
+    for (let i = 0; i < 5; i++) w.updateSetup(p.id, setupFor('guardian')); run(w, 0.1); expect(p.stats.hpRegen).toBeCloseTo(base.hpRegen + gain);
+    p.hp = 10; run(w, 10); expect(p.hp).toBeCloseTo(10 + p.stats.hpRegen * 10, 0); p.downed = true; p.hp = 0; run(w, 1); expect(p.hp).toBe(0); p.downed = false; p.hp = p.stats.maxHp;
+    // Höchstleben danach: gleiche Regeneration wie in umgekehrter Reihenfolge
+    runEffect(w, p, 'w_vigor', 0.1); expect(p.stats.hpRegen).toBeCloseTo(base.hpRegen + p.stats.maxHp * 0.003); const other = find('shrine'); runEffect(other.w, other.p, 'w_vigor', 0.1); runEffect(other.w, other.p, 'w_soul', 0.15); expect(p.stats).toEqual(other.p.stats);
+  });
   it('heilt am Lagerfeuer einmal je Lauf und löst Erschöpfung', () => { const { w, p, i } = find('campfire'); runEffect(w, p, 'w_weary', 0.3); const tired = p.stats.staminaRegen; p.hp = 10; p.potions = 0; hold(w, p, i); expect(p.hp).toBeGreaterThan(p.stats.maxHp * 0.6); expect(p.potions).toBe(2); expect(p.stats.staminaRegen).toBeGreaterThan(tired); expect(i.state).toBe(2); });
   it('öffnet Geheimwände', () => { const { w, p, i } = find('secret_wall'); const g = w.state.gates.find((q) => q.id === i.data.gate)!; expect(g.closed).toBe(true); hold(w, p, w.freeSpot(i.x + Math.sin(i.rot + Math.PI) * 1.2, i.z + Math.cos(i.rot + Math.PI) * 1.2, 0.45)); expect(g.closed).toBe(false); expect(w.state.run.secrets).toBe(1); });
   it('Siegelplatten: allein hilft der Begleiter, zu zweit beide Spieler', () => {
