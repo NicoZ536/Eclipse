@@ -5,7 +5,7 @@ import type { ClipSet } from '../anim/clips';
 import type { FigureModel } from '../model';
 import { arm, bone, cloth, foreFrame, glow, leather, neck, skin } from '../parts/body';
 import { chainSkin, skirtChains } from '../parts/gear';
-import { PI, VOID, bump, clamp01, clawHand, lerp, profile, rift, ropeRing, surface, tatter, type Surf } from './enemies_a_util';
+import { about, PI, VOID, bump, clamp01, clawHand, lerp, profile, rift, ropeRing, surface, tatter, type Surf } from './enemies_a_util';
 
 type SkinFn = (x: number, y: number, z: number, u: number, v: number) => (string | number)[];
 /** Knorriger Ast mit Seitentrieben; jede Gabel wird dünner. */
@@ -28,15 +28,15 @@ export function mistWitch(detail: number): FigureModel {
   rig.chain('ve', 'head', line.slice(1), { stiff: 0.016, gravity: 24, drag: 9, pad: 0.07 }); // schwer und weich: fällt auch bei gebeugtem Kopf
   for (const [S, m] of [['L', 1], ['R', -1]] as const) { const a = rig.at('hand' + S), f = rig.at('fore' + S); rig.chain('slv' + S, 'fore' + S, [[lerp(f[0], a[0], 0.7), lerp(f[1], a[1], 0.7), -0.02], [a[0] + m * 0.02, a[1] - 0.12, -0.05], [a[0] + m * 0.02, a[1] - 0.34, -0.07]], { stiff: 0.05, gravity: 7, drag: 3, pad: 0.02 }); }
   const s = new Sculpt(rig, detail);
-  const slate = cloth('#4a5561', '#36404c', { raw: true, noise: 0.3 }), slate2 = cloth('#566570', '#8b9a9b', { raw: true, noise: 0.25 }), mist = cloth('#5f6f78', '#b3bfb8', { raw: true, noise: 0.2 }), veilP = cloth('#8a9896', '#6d7d82', { raw: true, noise: 0.18 });
-  const pale = skin('#a3a698', '#747b74', { raw: true }), wet: Paint = cloth('#2f3843', '#46545a', { raw: true, noise: 0.3 }), bark = leather('#67594b', '#8c7b61', { raw: true, noise: 0.35 }), moss = cloth('#69734e', '#7d8660', { raw: true, noise: 0.35 }), mask = bone('#ece9d8', '#d6d3bf', { raw: true, noise: 0.1 }), fahl = glow('#bfeedd', 0.95), eye = glow('#bfeedd', 0.9);
+  const slate = cloth('#4d7f8a', '#33586a', { raw: true, noise: 0.3 }), slate2 = cloth('#5f98a0', '#9cc8c0', { raw: true, noise: 0.25 }), mist = cloth('#86b4b4', '#dcebdc', { raw: true, noise: 0.2 }), veilP = cloth('#dfe8d8', '#a5c4bc', { raw: true, noise: 0.18 });
+  const pale = skin('#bcc6ae', '#8d9c8c', { raw: true }), wet: Paint = cloth('#34505e', '#4f7078', { raw: true, noise: 0.3 }), bark = leather('#8a6846', '#b8925e', { raw: true, noise: 0.35 }), moss = cloth('#7f9048', '#a3b062', { raw: true, noise: 0.35 }), mask = bone('#fbf7e4', '#e6e0c8', { raw: true, noise: 0.1 }), fahl = glow('#bfeedd', 0.95), eye = glow('#bfeedd', 0.9);
 
   const Y = (t: number) => H + (sh - H) * t, P = profile([[Y(-0.2), 0.1, 0.085, 0.09, 0], [Y(0), 0.112, 0.085, 0.095, 0], [Y(0.28), 0.084, 0.068, 0.076, 0], [Y(0.65), 0.122, 0.1, 0.1, 0], [Y(0.95), 0.125, 0.074, 0.095, -0.012], [Y(1.1), 0.066, 0.054, 0.062, -0.012], [Y(1.22), 0.042, 0.042, 0.042, -0.006]]);
   surface(s, (u, v) => P(u * 2 * PI + PI, Y(lerp(-0.2, 1.22, v))), slate, { skin: ['hips', 'spine', 'chest'], nu: 14, nv: 8, from: [0, Y(0.5), 0], hatch: 0.6, shade: (u, v) => 0.9 + 0.2 * Math.cos(u * 2 * PI * 5) - 0.25 * bump(v, 0.35, 0.12) });
   for (const m of [1, -1]) s.cloth((u, v) => { const a = m * lerp(1.15, -0.95, v); return P(a, Y(lerp(1.02, 0.12, v)) + (u - 0.5) * 0.13, 0.01 + (m > 0 ? 0.006 : 0) + 0.006 * Math.cos((u - 0.5) * 6)); }, m > 0 ? slate2 : slate, { skin: ['spine', 'chest'], nu: 3, nv: 6, from: [0, Y(0.5), 0], thick: 0.006, hatch: 0.1, shade: (u) => 0.85 + 0.3 * Math.cos((u - 0.5) * 7) });
   const brust: Surf = (u, v) => P(lerp(-1.1, 1.1, u), Y(lerp(0.16, 1.0, v)), 0.02), bo = { skin: ['spine', 'chest'], from: [0, Y(0.5), 0] as V3, lift: 0.012 }; // das Mieder klafft, dahinter fahles Licht
   rift(s, brust, [[0.5, 0.02], [0.42, 0.2], [0.55, 0.38], [0.44, 0.6], [0.58, 0.78], [0.5, 0.97]], 0.05, fahl, bo); rift(s, brust, [[0.55, 0.38], [0.7, 0.46], [0.8, 0.4]], 0.026, fahl, bo); rift(s, brust, [[0.44, 0.6], [0.28, 0.66], [0.2, 0.6]], 0.022, fahl, bo);
-  s.both(() => { arm(s, slate, { r: 0.82, sleeve: 0.35, to: 0.82 }); arm(s, pale, { r: 0.66, from: 0.7 }); clawHand(s, skin('#a3a698', '#4d5654', { raw: true }), { len: 0.18, r: 0.0125, k: 0.95, curl: 0.8, seg: 4 }); });
+  s.both(() => { arm(s, slate, { r: 0.82, sleeve: 0.35, to: 0.82 }); arm(s, pale, { r: 0.85, from: 0.7 }); clawHand(s, skin('#c4ceb6', '#7a8a7c', { raw: true }), { len: 0.18, r: 0.019, k: 1.2, curl: 0.8, seg: 4 }); });
   // weite Ärmel, hinten lang herabhängend
   s.both(() => foreFrame(s, () => { const L = rig.body.armL, low = (u: number) => bump(Math.cos(u * 2 * PI - PI * 1.5), 1, 0.9); s.cloth((u, v) => { const a = u * 2 * PI, r = lerp(0.048, 0.125, v ** 1.3) * (1 + 0.12 * v * Math.sin(a * 5)); return [Math.cos(a) * r, -L * (0.3 + v * 0.55) - v ** 2 * 0.32 * low(u), Math.sin(a) * r * 1.2 - 0.015 * v]; }, slate2, { skin: (_x, _y, _z, u, v) => { const k = v ** 2 * low(u); return ['foreL', 1 - k, 'slvL0', k * (1 - v), 'slvL1', k * v]; }, nu: 10, nv: 4, from: [0, -L * 0.5, 0], wear: 0.3, thick: 0.008, crease: 45, hatch: 0.05, shade: (u, v) => 0.92 + 0.45 * Math.sin(u * 10 * PI) * v }); }));
   // Robe: dunkle Unterlage, vorn ein Spalt mit fahlem Schein, darüber Bahnen, die unten zu hellem Nebel werden
@@ -57,7 +57,9 @@ export function mistWitch(detail: number): FigureModel {
   for (const [a, l] of [[0.6, 0.24], [0.95, 0.16]] as const) { const q = P(a, H + 0.05, 0.035); s.tube([q, [q[0] * 1.2, q[1] - l * 0.6, q[2] * 1.3], [q[0] * 1.3, q[1] - l, q[2] * 1.4]], 0.006, bark, { skin: ['hips', 'robeb0'], seg: 3, steps: 2 }); s.gem([q[0] * 1.3, q[1] - l - 0.03, q[2] * 1.4], 0.024, 0.042, bone('#d8ccae', undefined, { raw: true }), { skin: ['hips', 'robeb0'], seg: 5 }); }
 
   // Kopf: dunkel, davor die runde Mondmaske mit schmalen Augen und Tuscheläufen
-  neck(s, pale, 0.72); s.ball([0, mc[1] - 0.01, c[2] + 0.012], [h * 0.42, h * 0.56, h * 0.47], wet, { skin: 'head', seg: 9, rows: 5 });
+  neck(s, pale, 0.72);
+  about(s, [0, mc[1] - 0.12, mc[2] - 0.12], 1.3, () => { // übergroß: Mondmaske und Reisigkranz tragen in Spielgröße das Gesicht
+  s.ball([0, mc[1] - 0.01, c[2] + 0.012], [h * 0.42, h * 0.56, h * 0.47], wet, { skin: 'head', seg: 9, rows: 5 });
   const mf: V3 = [0, mc[1], mc[2] - 0.2], WID = [[0, 0.045], [0.1, 0.1], [0.24, 0.12], [0.36, 0.114], [0.54, 0.13], [0.7, 0.096], [0.88, 0.056], [1, 0.03]] as const; // halbe Breite: Stirn, Schläfe, Wangenkante, langes Kinn
   const wide = (v: number) => { let i = 0; while (i < WID.length - 2 && v > WID[i + 1]![0]) i++; const a = WID[i]!, b = WID[i + 1]!; return lerp(a[1], b[1], clamp01((v - a[0]) / (b[0] - a[0]))); };
   const full: Surf = (u, v) => { const y = lerp(0.158, -0.228, v), a = ((u * 2 - 1) * wide(v)) / 0.142; return [Math.sin(a) * 0.142, mc[1] + y, mc[2] - 0.012 + Math.cos(a) * 0.125 - 1.7 * Math.max(0, y) ** 2 - 0.24 * y - 0.9 * Math.min(0, y + 0.06) ** 2]; };
@@ -69,8 +71,9 @@ export function mistWitch(detail: number): FigureModel {
 
   // Reisigkranz um das Gesicht: drei verflochtene Ruten, Spitze nach links versetzt, nur dort lange Zweige
   const arch = (t: number, k = 1): V3 => { const g = (t - 0.5) * 4.5, up = Math.max(0, Math.cos(g)); return [Math.sin(g) * 0.178 * k + 0.055 * up ** 4, mc[1] - 0.005 + Math.cos(g) * (up > 0 ? 0.185 : 0.2) * k + 0.105 * up ** 5, mc[2] + 0.0 - 0.13 * up ** 2 + 0.03 * (1 - up)]; };
-  for (let j = 0; j < 3; j++) { const pts: V3[] = []; for (let i = 0; i <= 12; i++) { const t = i / 12, w = t * 17 + j * 2.1, q = arch(t, 1 + 0.07 * Math.sin(w)); pts.push([q[0], q[1], q[2] + 0.022 * Math.cos(w)]); } s.tube(pts, (t) => 0.0145 * (1 - 0.35 * Math.abs(t - 0.5) * 2) * (1 + 0.15 * Math.sin(t * 50 + j)), bark, { skin: 'head', seg: 5, steps: 16, hatch: 0 }); }
-  for (let i = 0; i < 10; i++) { const t = 0.2 + i * 0.066 + 0.05 * noise3(i * 3.1, 2, 7), q = arch(t), g = (t - 0.5) * 4.5 + 1.5 * (noise3(i * 2.3, 1, 4) - 0.5) - 0.25, l = 0.04 + 0.19 * bump(t, 0.66, 0.13) * (0.4 + noise3(i * 1.9, 5, 2)); s.horn([q, [q[0] + Math.sin(g) * l * 0.55, q[1] + Math.cos(g) * l * 0.5, q[2] - 0.01], [q[0] + Math.sin(g + 0.45) * l, q[1] + Math.cos(g + 0.45) * l, q[2] - 0.07]], 0.0135, bark, { skin: 'head', seg: 4, steps: 2, hatch: 0, noOcc: true }); }
+  for (let j = 0; j < 3; j++) { const pts: V3[] = []; for (let i = 0; i <= 12; i++) { const t = i / 12, w = t * 17 + j * 2.1, q = arch(t, 1 + 0.07 * Math.sin(w)); pts.push([q[0], q[1], q[2] + 0.022 * Math.cos(w)]); } s.tube(pts, (t) => 0.021 * (1 - 0.35 * Math.abs(t - 0.5) * 2) * (1 + 0.15 * Math.sin(t * 50 + j)), bark, { skin: 'head', seg: 5, steps: 16, hatch: 0 }); }
+  for (let i = 0; i < 10; i++) { const t = 0.2 + i * 0.066 + 0.05 * noise3(i * 3.1, 2, 7), q = arch(t), g = (t - 0.5) * 4.5 + 1.5 * (noise3(i * 2.3, 1, 4) - 0.5) - 0.25, l = 0.07 + 0.24 * bump(t, 0.66, 0.13) * (0.4 + noise3(i * 1.9, 5, 2)); s.horn([q, [q[0] + Math.sin(g) * l * 0.55, q[1] + Math.cos(g) * l * 0.5, q[2] - 0.01], [q[0] + Math.sin(g + 0.45) * l, q[1] + Math.cos(g + 0.45) * l, q[2] - 0.07]], 0.026, bark, { skin: 'head', seg: 4, steps: 2, hatch: 0, noOcc: true }); }
+  });
 
   // Tropfenschleier: Querschnitt des Kranzes, der nach hinten schmaler wird und ausfranst
   const scale = [1, 1.0, 0.98, 0.82, 0.62, 0.2], sec = (u: number, v: number): V3 => { const C = curve(line, v), A = curve(line, Math.max(0, v - 0.03)), B = curve(line, Math.min(1, v + 0.03)), l = Math.hypot(B[1] - A[1], B[2] - A[2]) || 1, ny = -(B[2] - A[2]) / l, nz = (B[1] - A[1]) / l, f = v * 5, i = Math.min(4, Math.floor(f)), k = lerp(scale[i]!, scale[i + 1]!, f - i), g = (u - 0.5) * 4.3, up = Math.cos(g), r = (up > 0 ? 0.18 + 0.09 * up ** 4 * (1 - v) : 0.13) * up * (1 - 0.45 * clamp01(v * 1.6 - 0.3)) * k; return [C[0] + Math.sin(g) * 0.176 * k * (1 + 0.05 * Math.sin(u * 40) * v) + 0.05 * Math.max(0, up) ** 4 * (1 - v), C[1] + ny * r, C[2] + nz * r]; };
@@ -82,8 +85,8 @@ export function mistWitch(detail: number): FigureModel {
 
   // Rute: gekrümmter Ast, im Haken schwebt fahles Licht
   s.weapon('R', (k) => {
-    branch(s, [[0.02, -1.06, 0], [-0.03, -0.45, 0.015], [0.0, 0, 0], [0.04, 0.4, -0.01], [-0.05, 0.7, 0], [0.04, 0.92, 0], [0.2, 0.93, 0], [0.25, 0.77, 0], [0.17, 0.68, 0]], 0.03, bark, k, [[0.44, [-0.1, 0.13, 0.05], 0.5], [0.56, [-0.13, 0.2, 0.02], 0.6], [0.66, [-0.05, 0.2, -0.04], 0.5]]);
-    s.gem([0.1, 0.78, 0], 0.056, 0.082, fahl, { skin: k, seg: 6, noOcc: true, waist: 0.25 });
+    branch(s, [[0.02, -1.06, 0], [-0.03, -0.45, 0.015], [0.0, 0, 0], [0.04, 0.4, -0.01], [-0.05, 0.7, 0], [0.04, 0.92, 0], [0.2, 0.93, 0], [0.25, 0.77, 0], [0.17, 0.68, 0]], 0.046, bark, k, [[0.44, [-0.1, 0.13, 0.05], 0.6], [0.56, [-0.13, 0.2, 0.02], 0.7], [0.66, [-0.05, 0.2, -0.04], 0.5]]);
+    s.gem([0.1, 0.78, 0], 0.105, 0.15, fahl, { skin: k, seg: 6, noOcc: true, waist: 0.25 });
     for (const [x, y, l] of [[0.0, 0.5, 0.3], [0.035, 0.44, 0.2]] as const) s.cloth((u, v) => [x + 0.015 + v * 0.04, y - v * l, (u - 0.5) * 0.06 * (1 - v * 0.6)], veilP, { skin: k, nu: 3, nv: 3, side: 1, thick: 0.005, noOcc: true, hatch: 0 });
   });
   return {
