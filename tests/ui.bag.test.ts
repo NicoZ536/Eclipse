@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import '../src/sim/content';
+import { GEAR_SLOTS } from '../src/contracts/sim';
 import type { CharacterSave, ItemInstance, ProfileSave } from '../src/contracts/meta';
 import { Rng } from '../src/core/rng';
 import { generateItem } from '../src/data/items';
@@ -10,7 +11,8 @@ import { newCharacter, newProfile } from '../src/meta/profile';
 import { buildSetup, lookOf } from '../src/meta/setup';
 import { activeFilters, arrange, defaultFilter, isValuable, pickWeaker, shelves, traitGroups } from '../src/ui/panels/hero/bag';
 import { gauge, isBetter, planBest } from '../src/ui/panels/hero/better';
-import { DRAWINGS, wareSvg } from '../src/ui/panels/wares/draw';
+import { stillKey } from '../src/ui/panels/hero/still';
+import { DRAWINGS, motif } from '../src/ui/panels/wares/draw';
 
 const rng = new Rng(7), make = (o: Partial<Parameters<typeof generateItem>[1]>, patch: Partial<ItemInstance> = {}): ItemInstance => Object.assign(generateItem(rng, { itemLevel: 12, classId: 'guardian', ...o }), { isNew: false }, patch);
 
@@ -51,12 +53,20 @@ describe('Fächer des Gepäcks', () => {
 
 describe('Ausrüstungsbilder', () => {
   it('kennt jede Grundform, und jede Güte sieht anders aus', () => {
-    expect(ITEM_BASES.filter((b) => !wareSvg(b.id)).map((b) => b.id), 'Diesen Grundformen fehlt ein Motiv in src/ui/panels/wares/draw.ts (Anleitung: docs/MENUES.md, „Neues Motiv hinzufügen“)').toEqual([]);
-    const drawn = new Map(ITEM_BASES.map((b) => [b.id, wareSvg(b.id)])); for (const [id, svg] of drawn) { expect(svg, id).toBeTruthy(); expect(svg, id).not.toMatch(/NaN|undefined/); } expect(new Set(drawn.values()).size).toBe(ITEM_BASES.length); const kinds = new Set(ITEM_BASES.map((b) => b.id.replace(/_\d$/, ''))); expect(Object.keys(DRAWINGS).filter((k) => !kinds.has(k)), 'Motive ohne Grundform').toEqual([]);
+    expect(ITEM_BASES.filter((b) => !motif(b.id)).map((b) => b.id), 'Diesen Grundformen fehlt ein Motiv in src/ui/panels/wares/draw.ts (Anleitung: docs/MENUES.md, „Neues Motiv hinzufügen“)').toEqual([]);
+    const drawn = new Map(ITEM_BASES.map((b) => [b.id, motif(b.id)])); for (const [id, svg] of drawn) { expect(svg, id).toBeTruthy(); expect(svg, id).not.toMatch(/NaN|undefined/); } expect(new Set(drawn.values()).size).toBe(ITEM_BASES.length); const kinds = new Set(ITEM_BASES.filter((b) => !b.look).map((b) => b.id.replace(/_\d$/, ''))); expect(Object.keys(DRAWINGS).filter((k) => !kinds.has(k)), 'Motive ohne Grundform').toEqual([]);
   });
-  it('gibt für Fremdes nichts zurück', () => { expect(wareSvg('x_1')).toBeNull(); expect(wareSvg('a_helm_heavy_4')).toBeNull(); expect(wareSvg('')).toBeNull(); });
+  it('gibt für Fremdes nichts zurück', () => { expect(motif('x_1')).toBeNull(); expect(motif('a_helm_heavy_4')).toBeNull(); expect(motif('')).toBeNull(); });
 });
 
 describe('Der Held im Fenster', () => {
-  it('trägt genau das Aussehen, das die Welt zeigt', () => { const p = newProfile(), c = newCharacter('Torvald', 'guardian'); p.characters.push(c); c.equipment.weapon = make({ slot: 'weapon', rarity: 'epic' }); c.equipment.chest = make({ slot: 'chest', rarity: 'rare' }); expect(lookOf(c)).toMatchObject({ weapon: c.equipment.weapon.weapon, armorTier: 2, weaponTier: 3 }); expect(lookOf(c)).toEqual(buildSetup(p, c).look); delete c.equipment.chest; expect(lookOf(c).armorTier).toBe(0); expect(lookOf(c)).toEqual(buildSetup(p, c).look); });
+  const dressed = () => { const p = newProfile(), c = newCharacter('Torvald', 'guardian'); p.characters.push(c); c.equipment.weapon = make({ slot: 'weapon', rarity: 'epic' }); c.equipment.chest = make({ slot: 'chest', rarity: 'rare' }); return { p, c }; };
+  it('trägt genau das Aussehen, das die Welt zeigt', () => { const { p, c } = dressed(); expect(lookOf(c)).toEqual(buildSetup(p, c).look); expect(lookOf(c)).toMatchObject({ weapon: c.equipment.weapon!.weapon, armorTier: 2, weaponTier: 3 }); delete c.equipment.chest; expect(lookOf(c).armorTier).toBe(0); expect(lookOf(c)).toEqual(buildSetup(p, c).look); });
+  it('wird für jedes sichtbare Teil neu gezeichnet, sonst nicht', () => {
+    for (const slot of GEAR_SLOTS) {
+      const base = ITEM_BASES.find((b) => b.slot === slot && b.look && (!b.classId || b.classId === 'guardian')); expect(base, slot).toBeDefined(); const { c } = dressed(); if (base!.weapon) c.equipment.weapon = make({ slot: 'weapon', weapon: base!.weapon, rarity: 'epic' }, { baseId: 'ohne' }); const was = stillKey(c), worn = make({ slot, rarity: slot === 'weapon' ? 'epic' : 'rare' }, { baseId: base!.id, ...(base!.weapon ? { weapon: base!.weapon } : {}) });
+      c.equipment[slot] = worn; const now = stillKey(c); expect(now, slot).not.toBe(was); worn.upgrade = 3; worn.locked = true; expect(stillKey(c), slot).toBe(now);
+    }
+    const { c } = dressed(), was = stillKey(c); c.equipment.helm = make({ slot: 'helm' }, { baseId: ITEM_BASES.find((b) => b.slot === 'helm' && !b.look)!.id }); expect(stillKey(c)).toBe(was);
+  });
 });

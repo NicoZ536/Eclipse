@@ -29,6 +29,7 @@ export interface ItemInstance {
 export interface CharacterSave {
   id: string; name: string; classId: ClassId; createdAt: number; playTime: number;
   level: number; xp: number;
+  /** Fassung der Erfahrungskurve, in der `xp` zählt (data/pace); fehlt bei Ständen von vor Fassung 2 */ xpCurve?: number;
   attributes: Record<AttributeId, number>; attributePoints: number;
   /** Talent-ID -> Rang */ talents: Record<string, number>; talentPoints: number;
   /** freigeschaltete Fähigkeiten */ unlockedAbilities: string[];
@@ -53,6 +54,16 @@ export interface StorySave {
   /** besiegte Bosse je höchster Schwierigkeit */ bosses: Record<string, DifficultyId>;
   unlockedRegions: RegionId[]; unlockedDifficulties: DifficultyId[];
   /** gelöste Ziele/Erfolge */ goals: string[];
+  /** Stand der Kapitel. Nur über src/meta/chapters.ts lesen und schreiben */ chapters?: Partial<Record<RegionId, ChapterSave>>;
+}
+/** Fortschritt in einem Kapitel; ein besiegter Boss (`bosses`) schließt es ab. */
+export interface ChapterSave {
+  /** laufende Etappe ab 0; gleich der Zahl der Etappen: Der Weg zum Boss ist offen */ stage: number;
+  /** freie Aufträge, die in dieser Etappe erfüllt sind */ free: number;
+  /** erledigte Teile des laufenden Schritts der Geschichte */ have: number;
+  /** Niederlagen in Folge am laufenden Schritt */ fails: number;
+  /** erfüllte Aufträge dieses Kapitels; bestimmt, was als Nächstes zur Wahl steht */ n: number;
+  /** zuletzt gespielte Aufträge samt Kartenausschnitt, der jüngste am Ende */ log: { id: string; site: string }[];
 }
 
 export type QualityChoice = 'auto' | 'low' | 'medium' | 'high';
@@ -82,11 +93,12 @@ export interface SettingsSave {
  * Zwischenstand einer laufenden Expedition: alles, was `applyRunResult` liest. Er gehört genau zu dem Spielstand, in dem er liegt;
  * beim nächsten Laden wird er dort einmal abgerechnet und verschwindet. Nur für Läufe auf diesem Gerät; in Räumen rechnet der Spielserver ab.
  */
-export interface OpenRun extends Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown'> {
+export interface OpenRun extends Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown' | 'quest'> {
   /** Lauf-ID */ id: string; characterId: string; savedAt: number; phase: 'active' | 'victory' | 'failed'; loot: RunPlayerLoot;
 }
 
-/** Höchste Formatfassung, die dieses Spiel lesen kann: 2 = mehrere Welten */ export const SAVE_VERSION = 2;
+/** Höchste Formatfassung, die dieses Spiel lesen kann: 3 = Einzelstücke und Sets mit Fundort (seit Fassung 35) */ export const SAVE_VERSION = 3;
+/** Format mit mehreren Welten */ export const WORLDS_SAVE = 2;
 /** Format mit einer einzigen Welt. Stände bekommen immer die niedrigste passende Fassung: Alte Fenster und die vorige Fassung des Dienstes können sie dann weiter lesen. */ export const PLAIN_SAVE = 1;
 /** Was ein Spiel ausmacht, außer seinen Charakteren */
 export interface WorldSave { resources: Record<ResourceId, number>; hub: HubSave; story: StorySave }
@@ -115,6 +127,7 @@ export interface RunSummary {
   /** schon in der Reise angelegte Funde; immer behalten, nicht in itemsKept */ itemsWorn?: ItemInstance[]; /** zurückgebliebene Funde; nur in Abrechnungen aus älteren Fassungen */ itemsGone?: ItemInstance[];
   /** zerlegte Funde und ihr Ertrag */ salvagedItems?: ItemInstance[]; salvageGain?: Partial<Record<ResourceId, number>>;
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
+  /** Ergebnis des Auftrags; `next` nennt, was jetzt im Kapitel ansteht */ quest?: { id: string; complete: boolean; /** Etappe geschafft */ stageUp?: boolean; next: string };
   /** Mehrspielerlauf: alle Beteiligten nach Platz, auch man selbst */ party?: { slot: number; name: string; classId: ClassId; damage: number; revives: number; own: boolean }[];
 }
 

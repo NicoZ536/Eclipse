@@ -119,7 +119,7 @@ class AudioEngine implements AudioApi {
     else if (e.type === 'runEnd') { this.utter.close(); }
     else if (e.type === 'room') { if (e.what === 'cleared') this.mood.cleared(); }
     else if (e.type === 'bark') {
-      const a = g.state.actors.find((x) => x.id === e.actorId); if (a) this.utter.call(personOf(e.voice ?? a.boss?.id ?? a.defId, a.name), e.tone ?? 'neutral', a, !!(a.boss ?? a.midboss), e.text.endsWith('JETZT!'), (g.state.mood?.danger ?? 0) >= FIGHT || !!g.state.run.bossId);
+      const a = g.state.actors.find((x) => x.id === e.actorId); if (a) this.utter.call(personOf(e.voice ?? a.boss?.id ?? a.defId, a.name), e.tone ?? 'neutral', a, !!a.boss, e.text.endsWith('JETZT!'), (g.state.mood?.danger ?? 0) >= FIGHT || !!g.state.run.bossId);
     }
   }
   private owed = 0;
@@ -161,7 +161,7 @@ class AudioEngine implements AudioApi {
     if (key !== this.lot) {
       this.lot = key; const p = s ? planFor(s, this.parts.map((x) => x.wants?.(s) ?? []), this.aim, this.speaker) : { names: START, later: [], first: [] };
       if (s) this.bank.want(p.names, p.later); /* Ergebnis und Titel behalten, was da ist */ this.preload.want(key, () => p.names, () => p.later, () => p.first);
-      if (s) this.utter.want(peopleFor(s.g.state.spec.regionId, s.g.state.actors.filter((x) => x.kind === 'companion').map((x) => x.defId).concat(midsOf(s.g.state.actors)), Regions.find(s.g.state.spec.regionId)?.boss ?? null));
+      if (s) this.utter.want(peopleFor(s.g.state.spec.regionId, s.g.state.actors.filter((x) => x.kind === 'companion').map((x) => x.defId), Regions.find(s.g.state.spec.regionId)?.boss ?? null));
     }
     if (this.ctx!.state === 'running') this.preload.pump(dt, held);
   }

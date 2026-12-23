@@ -31,6 +31,6 @@ reg(Abilities,
   } }),
   heavy('hp_guard', 'Tempelwache', 20, 1, 26, { element: 'ice', anim: 'summon', aim: 'self', turn: 0, recover: 0.6, telegraph: null, tags: ['summon', 'protect'], onActive: ({ w, a }) => { callMinions(w, a, 'drowned', guards(w), guards(w), 3); addShield(w, a, a.stats.maxHp * 0.06); } }),
 );
-reg(Enemies, midbossDef('high_priest', 'sanctum', 'Der Oberpriester', 'Hüter des Orakels', 'Er hat dem Orakel nicht geglaubt und ist mit allen anderen ertrunken. Jetzt führt er die Tempelwache. Lock ihn von seinen Becken weg, denn sie brechen weiter auf, als sie breit sind.', 'caster', {
+reg(Enemies, midbossDef('high_priest', 'sanctum', 'Der Oberpriester', 'Hüter des Orakels', 'Er hat die Warnung des Orakels ausgelacht und ist mit der Tempelwache ertrunken, die er noch immer führt. Lock ihn von seinen Becken weg, denn sie brechen weiter auf, als sie breit sind.', 'caster', {
   hp: 4250, power: 26, armor: 8, speed: 2.9, radius: 0.7, poise: 220, keep: 4.5, resist: { ice: 0.4, lightning: -0.25 }, abilities: ['hp_lances', 'hp_staff', 'hp_basins', 'hp_surge', 'hp_tide', 'hp_guard'],
 }));

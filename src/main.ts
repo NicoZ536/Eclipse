@@ -14,10 +14,12 @@ import { mountUI } from './ui/UI';
 import { createFilm } from './app/film';
 import { previewFilm } from './app/filmPreview';
 import { previewMidboss } from './app/midbossPreview';
+import { chaptersByAddress } from './app/kapitel';
 import { Updater, browserEnv } from './app/update';
 import { updateSign } from './ui/updateSign';
 
 async function boot() {
+  chaptersByAddress(); // vor dem Laden des Spielstands
   watchViewport();
   const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
   // Stand von der bisherigen Seite: aus der Adresse nehmen, bevor irgendetwas sie weitergibt

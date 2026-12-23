@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/sim/content';
 import type { App as AppType } from '../src/app/App';
+import { usePace } from '../src/data/pace';
 import { newProfile } from '../src/meta/profile';
 import { createSaveStore } from '../src/meta/save';
 import { DialogHandlers } from '../src/sim/registry';
@@ -50,6 +51,7 @@ const buddies = (a: any) => a.session.state.actors.filter((x: any) => x.kind ===
 
 describe('Laufabrechnung solo', () => {
   it('gibt die Belohnung auch beim Verlassen in den Sekunden nach dem Sieg', () => { const { a, w } = solo(); w.endRun(true); a.frame(0.016); a.quitToTitle(); expect(booked(a)).toEqual([1, true]); expect(a.profile.story.bosses).not.toEqual({}); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); });
+  it('neues Tempo: Ein Auftrag zählt fürs Kapitel, nicht als Bosssieg', () => { usePace(true); try { const { a, w } = solo(); w.state.run.quest!.complete = true; w.endRun(true); a.frame(0.016); a.quitToTitle(); expect(booked(a)).toEqual([1, true]); expect(a.profile.story.chapters.woods.free).toBe(1); expect(a.profile.story.bosses).toEqual({}); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); } finally { usePace(); } });
   it('wertet das Verlassen mitten im Lauf als Abbruch', () => { const { a } = solo(); a.quitToTitle(); expect(a.summary.victory).toBe(false); expect(a.character.stats.runs).toBe(1); expect(a.profile.resources.gold).toBeGreaterThan(0); expect(a.profile.resources.gold).toBeLessThan(300); });
   it.each(['pagehide', 'visibilitychange'])('sichert einen beendeten Lauf bei %s, ohne ihn danach doppelt zu zählen', (type) => {
     const { a, w } = solo(); w.endRun(true); a.frame(0.016); hidden = true; events[type]!(); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); expect(a.saves.at(-1).resources.gold).toBeGreaterThan(0); expect(a.character.stats.runs).toBe(0);

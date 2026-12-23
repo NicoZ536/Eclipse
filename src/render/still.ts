@@ -14,7 +14,7 @@ import { engraveUniforms } from './style/engraving';
 
 interface Order { id: ClassId; look: FigureLook; w: number; h: number; done: (c: HTMLCanvasElement | null) => void; steps: Steps<FigureModel> | null }
 /** Höhe des Bildes in Metern und Drehung des Helden, je Klasse nach Hörnern, Stab und Ausfallschritt. Die Füße stehen immer gleich hoch. */
-const FRAME: Record<ClassId, [tall: number, turn: number]> = { guardian: [2.56, 0.42], shade: [2.35, 0.78], arcanist: [2.86, 0.4], soulcaller: [2.98, 0.42] }, FEET = 0.045, FOV = 18;
+const FRAME: Record<ClassId, [tall: number, turn: number]> = { guardian: [2.56, 0.42], shade: [2.35, 0.78], arcanist: [3, 0.4], soulcaller: [2.98, 0.42] }, FEET = 0.045, FOV = 18;
 /** Schritte, bis Haltung, Umhang und Haar zur Ruhe gekommen sind */ const REST = 26;
 const VERT = 'varying vec2 vUv; void main(){ vUv=vec2(position.x,-position.y)*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
 /** Anzeigefarben mit freiem Rand: Deckung aus dem Alpha, Farbe davon befreit, wie es ein Bild auf der Seite erwartet */

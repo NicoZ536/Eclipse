@@ -15,7 +15,7 @@ Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücke
 - **Rahmen** (`frame`, `.framed`): Am Rechner und quer stehen die Reiter im Kopf. Hochkant liegen Reiter und Schließen als Leiste am unteren Rand, jede Fläche mindestens 48 Punkte hoch.
 - **Heldenbuch** (`hero/nav.ts`): Gepäck, Werte, Fähigkeiten, Talente und Ziele sind fünf Reiter eines Buchs. Ein Tipp wechselt, ohne zu schließen.
 - **Ausrüstungsbilder** (`panels/wares`): 41 kolorierte Stiche in je drei Güteklassen. Höhere Güte fügt Formen hinzu, nicht nur Gold. Jedes Bild entsteht einmal und wird von allen Zellen geteilt.
-- **Held** (`hero/still.ts`, `render/still.ts`): das echte Modell als Standbild. Der Renderer zeichnet es einmal in einem freien Augenblick, danach ist es ein gewöhnliches Bild; neu entsteht es nur bei anderer Brust, Waffe oder Farbe. Bis es da ist oder falls es ausbleibt, steht der gestochene Held. Ansehen: `node src/render/dev/still.mjs <ordner>`.
+- **Held** (`hero/still.ts`, `render/still.ts`): das echte Modell als Standbild. Der Renderer zeichnet es einmal in einem freien Augenblick, danach ist es ein gewöhnliches Bild; neu entsteht es nur, wenn sich das Aussehen ändert (jedes sichtbar getragene Teil, Rang von Brust und Waffe, Farbe). Bis es da ist oder falls es ausbleibt, steht der gestochene Held. Ansehen: `node src/render/dev/still.mjs <ordner>`.
 - **Zelle:** Bild; Grund und Rangzeichen für die Seltenheit; am linken Rand die Art jeder Prägung; im Fuß die Veränderung von Schaden und Zähigkeit in Prozent. Grün hinterlegt heißt: stärker als das Angelegte. Farbe steht nie allein, immer mit Zeichen oder Zahl.
 - **Siegel:** Prägungen tragen ein rundes Siegel mit Art und Stufe und stehen vor den Zahlenwerten.
 - **Einzelblatt:** hochkant ein Bodenblatt mit Bild, Urteil, Siegeln und Tasten; der Griff zieht alle Werte auf. Quer nimmt es den Platz der Figur ein. Am Rechner ist es die dritte Spalte.
@@ -44,7 +44,7 @@ Einstellungen und Wegweiser bekommen nur den Rahmen.
 Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster.
 
 ## Neues Motiv hinzufügen
-Jede Grundform aus `src/data/items/bases.ts` heißt `<motiv>_<güte>`, zum Beispiel `w_hammer_2`. Ein Motiv gilt für alle drei Güteklassen.
+Jede Grundform aus `src/data/items/bases.ts` heißt `<motiv>_<güte>`, zum Beispiel `w_hammer_2`. Ein Motiv gilt für alle drei Güteklassen. Grundformen mit Bauplan (`look`, siehe `docs/BEUTE.md`) brauchen keins: `motif()` leitet ihr Bild aus dem Bauplan ab.
 1. In `src/ui/panels/wares/draw.ts` unter Waffen, Nebenhand, Rüstung oder Schmuck eintragen. `t` ist die Güte 0 bis 2, `p` der Stichel, das Blatt misst 96 × 96, das Licht kommt von links oben:
    ```ts
    w_spear: (p, t) => {

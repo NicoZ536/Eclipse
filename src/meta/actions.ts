@@ -30,6 +30,7 @@ export {
 // Anzeige
 export { BESIDE, attributeHint, compareItem, describeItem, itemScore, legendaryText, statSheet, traitLines, weaponName, type ItemCompare, type ItemInfo, type ItemLine, type StatGroup, type StatRow, type TraitLine } from './stats';
 export { goalList, type GoalEntry } from './goals';
+export { nextSteps, type NextStep } from './next';
 export { SPECIALS } from '../data/specials';
 // Lauf
-export { DIFFICULTY_NAME, applyRunResult, canEnter, entryHint, keepShare, type RunOutcome } from './run';
+export { DIFFICULTY_NAME, applyRunResult, canEnter, entryHint, keepShare, waitingHere, type RunOutcome } from './run';
