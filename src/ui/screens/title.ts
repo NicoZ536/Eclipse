@@ -7,8 +7,9 @@ import { icon } from '../icons/icon';
 import { swell } from '../icons/engraving';
 import { Classes } from '../../sim/registry';
 import { env, inIphoneTab, markTip, tipSeen, tipText, titleTip } from '../panels/settings/keep';
-import { createFrom } from './create';
-import { accessArea, together } from '../account/access';
+import { accessArea } from '../account/access';
+import { followInvite } from '../social/link';
+import { presentFriends, socialBadge } from '../social/logic';
 import { NO_SERVER } from '../account/logic';
 
 /** Wortmarke; die Linie darunter trägt das Leitmotiv, damit es auch vor der 3D-Szene erscheint. */
@@ -88,17 +89,17 @@ export function eclipseEmblem(cls = ''): HTMLElement {
 }
 
 // ---- Einträge des Menüs (reine Logik, geprüft in tests/ui.menu.test.ts)
-export type EntryId = 'invite' | 'resume' | 'new' | 'coop' | 'load' | 'heroes' | 'settings' | 'guide';
+export type EntryId = 'invite' | 'resume' | 'new' | 'friends' | 'load' | 'heroes' | 'settings' | 'guide';
 /** `hero`: Name des Wanderers vor `sub`; nur er darf bei Platzmangel gekürzt werden */
-export interface Entry { id: EntryId; label: string; glyph: string; sub: string; hero?: string; main?: boolean; closed?: boolean }
-export interface MenuState { hero: { name: string; classId: ClassId; level: number } | null; count: number; invite: string | null; status: AccountStatus; /** vom Home-Bildschirm gestartet */ app: boolean }
+export interface Entry { id: EntryId; label: string; glyph: string; sub: string; hero?: string; main?: boolean; closed?: boolean; /** wartet auf dich */ count?: number }
+export interface MenuState { hero: { name: string; classId: ClassId; level: number } | null; count: number; invite: string | null; status: AccountStatus; /** vom Home-Bildschirm gestartet */ app: boolean; /** Freunde, die gerade da sind */ present?: number; /** Anfragen, Einladungen, Ungelesenes */ waiting?: number }
 /** Oben stehen immer zwei oder drei Einträge, unten eine Zeile mit zwei oder drei: So bleibt der Aufbau in jeder Lage derselbe. */
 export function menuEntries(s: MenuState): { big: Entry[]; small: Entry[] } {
   const closed = s.status === 'unavailable', invited = !!s.invite && !closed, c = s.hero, big: Entry[] = [], small: Entry[] = [];
-  if (invited) big.push({ id: 'invite', label: 'Einladung annehmen', glyph: 'duo', sub: `Code ${s.invite}. ${s.count ? 'Wähle' : 'Wecke'} deinen Wanderer.`, main: true });
+  if (invited) big.push({ id: 'invite', label: 'Einladung annehmen', glyph: 'duo', sub: s.count ? 'Ein Freund wartet auf dich' : 'Wecke deinen ersten Wanderer', main: true });
   if (c) big.push({ id: 'resume', label: 'Fortsetzen', glyph: 'campfire', hero: c.name, sub: `${(Classes.find(c.classId)?.name ?? '').replace(/^(Der|Die|Das) /, '')} · Level\u00a0${c.level}`, main: !invited });
   big.push({ id: 'new', label: 'Neues Spiel', glyph: 'star', sub: s.count ? 'Einen weiteren Wanderer wecken' : 'Wecke deinen ersten Wanderer', main: !c && !invited });
-  if (!invited) big.push({ id: 'coop', label: 'Gemeinsam', glyph: 'duo', sub: closed ? NO_SERVER : 'Für zwei bis vier Spieler', closed });
+  if (!invited) big.push({ id: 'friends', label: 'Freunde', glyph: 'duo', sub: closed ? NO_SERVER : s.waiting ? 'Es gibt Neues für dich' : s.present ? `${s.present} ${s.present === 1 ? 'Freund ist' : 'Freunde sind'} da` : 'Einladen und zusammen spielen', closed, count: s.waiting });
   // Die App vom Home-Bildschirm beginnt mit leerem Speicher, auch wenn in Safari schon ein Wanderer wartet.
   if (s.app && !s.count) big.push({ id: 'load', label: 'Spielstand laden', glyph: 'save', sub: 'Kopierten Stand aus Safari einfügen' });
   if (s.count) small.push({ id: 'heroes', label: 'Wanderer', glyph: 'character', sub: '' });
@@ -118,14 +119,13 @@ export function titleScreen(ui: Ui): View {
   const { app } = ui, access = accessArea(ui), nav = h('nav.menu', { 'aria-label': 'Hauptmenü' }), slot = h('div.title-slot'), here = env();
   const el = h('div.screen.title', titleArt(), h('div.title-body', access.el, h('div.title-mark', wordmark()), nav, slot)); let seen = 0;
   ui.render.setBackdrop({ kind: 'title' });
-  const coop = () => { if (!app.character) { ui.toast('Dafür brauchst du erst einen Wanderer.'); createFrom(app, 'coop'); } else app.go('lobby'); };
   const act: Record<EntryId, () => void> = {
-    /** Mit Einladung: erst den Wanderer wählen oder wecken, dann führt jene Ansicht in die Lobby. */
-    invite: () => void together(ui, () => app.go(app.profile.characters.length ? 'select' : 'create')), coop: () => void together(ui, coop),
+    /** Mit Einladung: Wer noch keinen Wanderer hat, weckt erst einen; danach löst jene Ansicht den Link ein. */
+    invite: () => (app.profile.characters.length ? void followInvite(ui) : app.go('create')), friends: () => ui.open('friends'),
     resume: () => app.enterHub(), new: () => app.go('create'), load: () => ui.open('settings', 'save'), heroes: () => app.go('select'), settings: () => ui.open('settings'), guide: () => ui.open('guide'),
   };
   const entry = (e: Entry) => h('button.menu-entry', { type: 'button', class: `${e.main ? 'main' : ''}${e.closed ? ' acc-locked' : ''}`, disabled: e.closed, 'data-autofocus': !!e.main, 'data-fk': e.label, onclick: () => { ui.click(); act[e.id](); } },
-    icon(e.glyph), h('span', h('b', e.label), e.hero ? h('small.menu-hero', h('span', e.hero), h('span', `\u00a0· ${e.sub}`)) : e.sub ? h('small', e.sub) : null));
+    icon(e.glyph), h('span', h('b', e.label), e.hero ? h('small.menu-hero', h('span', e.hero), h('span', `\u00a0· ${e.sub}`)) : e.sub ? h('small', e.sub) : null), e.count ? h('b.badge', { 'aria-label': `${e.count} neu` }, e.count > 99 ? '99' : e.count) : null);
   // ---- Einmaliger Hinweis: Er gilt als gelesen, sobald er weggetippt oder das Titelblatt verlassen wird.
   let tip: ReturnType<typeof titleTip> = null, tipKey = '', gone = false, tipAt = 0;
   const drawTip = () => {
@@ -137,13 +137,13 @@ export function titleScreen(ui: Ui): View {
   };
   let drawn = '';
   const draw = () => {
-    drawTip(); const c = app.character, m = menuEntries({ hero: c && { name: c.name, classId: c.classId, level: c.level }, count: app.profile.characters.length, invite: app.invite, status: app.account.state.status, app: here.app }), key = JSON.stringify(m); if (key === drawn) return; drawn = key;
+    drawTip(); const c = app.character, m = menuEntries({ hero: c && { name: c.name, classId: c.classId, level: c.level }, count: app.profile.characters.length, invite: app.invite, status: app.account.state.status, app: here.app, present: presentFriends(app.social.state.friends), waiting: socialBadge(app.social) }), key = JSON.stringify(m); if (key === drawn) return; drawn = key;
     redraw(nav, [...m.big.map(entry), h('div.menu-minor', m.small.map(entry))]);
   };
-  draw();
+  draw(); const offSocial = app.social.on('change', draw);
   return {
     el, update: () => { draw(); access.update(); }, back: () => true,
-    dispose: () => { gone = true; access.dispose(); if (tip && performance.now() - tipAt > TIP_READ_MS) markTip(app, tip); },
+    dispose: () => { gone = true; access.dispose(); offSocial(); if (tip && performance.now() - tipAt > TIP_READ_MS) markTip(app, tip); },
     frame: () => { if (seen < 0) return; seen = ui.render.perf.drawCalls >= SCENE_CALLS ? seen + 1 : 0; if (seen > 20) { seen = -1; el.classList.add('has-scene'); } },
   };
 }

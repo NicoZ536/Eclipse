@@ -6,7 +6,7 @@ import { attachTip } from '../core/tip';
 import { engravedSvg, icon } from '../icons/icon';
 import { LifeText, StatusRow, boonText, fill, part } from './chips';
 import { alive, dip, type HudFrame, type HudPart } from './frame';
-import { absence } from '../core/party';
+import { absence, memberFor } from '../core/party';
 import { DamageTrail, memberState, stateNote } from './logic';
 import { inRows } from './partyrows';
 import { aside } from './space';
@@ -54,9 +54,9 @@ export class PartnerPanel implements HudPart {
     setFlag(this.el, 'down', a.downed && !a.dead); setFlag(this.el, 'gone', a.dead); setFlag(this.el, 'helped', a.downed && f.mends.helped(a)); setFlag(this.el, 'low', hp < 0.3 && alive(a)); setFlag(this.el, 'ult', a.ult >= 100); if (a.downed) part(this.ring, a.revive);
   }
   slow(f: HudFrame) {
-    const m = inRows(f) ? undefined : f.party[0]; if (!m) return; const a = m.actor, s = memberState(m, f.mends.helped(a)), lost = s === 'lost'; setText(this.name, a.name); this.statuses.update(a.statuses);
+    const m = inRows(f) ? undefined : f.party[0]; if (!m) return; const a = m.actor, s = memberState(m, f.mends.helped(a)), lost = s === 'lost'; setText(this.name, m.name); this.statuses.update(a.statuses);
     // Nur die Verbindung dieses einen zählt; über alle anderen und den Raum spricht die Leiste oben (link.ts)
-    setText(this.note, s ? stateNote(s, a, lost ? absence.left(this.ui.app.lobby, a.defId, performance.now() / 1000) : 0) : a.kind === 'player' ? `Level ${a.level}` : ''); setFlag(this.el, 'lost', lost);
+    setText(this.note, s ? stateNote(s, a, lost ? absence.left(memberFor(this.ui.app.social.party, a)?.id ?? '', performance.now() / 1000) : 0) : a.kind === 'player' ? `Level ${a.level}` : ''); setFlag(this.el, 'lost', lost);
   }
   event(e: SimEvent, f: HudFrame) { if (e.type === 'revived' && e.actorId === f.party[0]?.actor.id) dip(this.el, 300); }
 }

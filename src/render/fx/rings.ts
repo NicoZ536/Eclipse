@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { lerp } from '../../core/math';
+import { MATE_COLORS } from '../../data/mates';
 import { EliteMods } from '../../sim/registry';
 import type { LobbyPlayer } from '../../contracts/app';
 import type { Actor } from '../../contracts/sim';
@@ -8,8 +9,6 @@ import { engraveUniforms } from '../style/engraving';
 import { bandGeometry, InstMesh } from './zonesGl';
 import type { FxKit, FxModule } from './types';
 
-/** Farben der Mitspieler nach ihrem Platz im Raum, dieselben wie in der Anzeige (ui/core/party.ts): einer allein bleibt Seelentürkis */
-export const MATE_COLORS = ['#44e6cf', '#9dbdf0', '#cda4f4'] as const;
 type Seats = readonly Pick<LobbyPlayer, 'classId' | 'local' | 'slot'>[];
 /** Fester Platz im Raum (jede Klasse gibt es dort einmal); ohne Angabe die Akteur-ID. In der Zuflucht nimmt ein Rückkehrer den freien Platz ein, seine ID aber ist die höchste. */
 const rank = (a: Actor, seats: Seats) => { for (const p of seats) if (!p.local && p.classId === a.defId) return p.slot ?? 100 + a.id; return 100 + a.id; };

@@ -149,10 +149,11 @@ export interface RenderApi {
   /** Bericht der letzten zehn Minuten als Text: Bildrate, Rechen- und Grafikzeit je Abschnitt. Ohne Namen, Konto oder Spielstand. */ report?(): string;
   /** Meldet, wenn das Gerät das 3D-Bild entzieht (true) und zurückgibt (false) */ onLost?(fn: (lost: boolean) => void): void;
 }
+export type UiAction = 'inventory' | 'character' | 'map' | 'menu' | 'friends' | 'chat' | 'quickchat' | 'interact';
 export interface InputApi {
   /** Eingabe für diesen Frame, in Weltkoordinaten */ sample(session: GameSession, render: RenderApi): PlayerInput;
   readonly touch: boolean;
-  /** UI-Aktionen (Inventar, Karte, Menü …) */ onAction(fn: (a: 'inventory' | 'character' | 'map' | 'menu') => void): void;
+  /** UI-Aktionen (Inventar, Karte, Menü …). `down` ist nur bei gehaltenen (`quickchat`) auch einmal false. `interact` meldet sich zusätzlich zur Spielsteuerung. */ onAction(fn: (a: UiAction, down?: boolean) => void): void;
   /** Spielsteuerung sperren, solange ein Menü offen ist */ setEnabled(v: boolean): void;
   applySettings(s: SettingsSave): void;
   /** zuletzt benutztes Eingabegerät */ readonly device?: 'mouse' | 'touch' | 'gamepad';

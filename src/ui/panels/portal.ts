@@ -12,14 +12,15 @@ import { greeting } from './buildings/keepers';
 import { realmSvg, ROUTE, TALL, WIDE } from './buildings/realm';
 import { someOf } from './buildings/goods';
 import { difficultyNotes, judge, startRegion, twoLines } from './buildings/travel';
-import { DRAINING } from '../screens/lobby/seats';
-import { chooserText, fellowRow, fellows, inCoop, isGuest, travelText, withOthers } from './buildings/partner';
+import { fellowRow, fellows, travelText } from './buildings/partner';
+import { runButton } from '../social/parts';
+import { runOffer } from '../social/logic';
 import { buildingView, keeperStrip, type BuildingView } from './buildings/shared';
 
 type Goal = Exclude<RegionId, 'hub'>;
 export function portalPanel(ui: Ui, arg?: string): View {
   const { app } = ui, said = greeting('portal'); let region: Goal = startRegion(app.profile) as Goal, diff: DifficultyId = 'wanderer', drawn = '';
-  /** Schon beim Wählen lädt der erste Kampf dieses Gebiets */ const aim = () => { if (!isGuest(ui) && canEnter(app.profile, region, diff)) app.aim?.(region); }; aim();
+  /** Schon beim Wählen lädt der erste Kampf dieses Gebiets */ const aim = () => { if (canEnter(app.profile, region, diff)) app.aim?.(region); }; aim();
   const choose = (r: Goal) => { if (r === region) return; ui.click(); region = r; if (!canEnter(app.profile, r, diff)) diff = 'wanderer'; aim(); view.redraw(); };
 
   const map = () => {
@@ -35,14 +36,15 @@ export function portalPanel(ui: Ui, arg?: string): View {
     const p = app.profile, c = app.character!, r = Regions.get(region), open = p.story.unlockedRegions.includes(region), hint = entryHint(p, region, 'wanderer'), foe = r.boss ? Enemies.find(r.boss) : null, won = r.boss ? p.story.bosses[r.boss] : undefined;
     if (!open) return h('aside.rm-card', h('div.rm-info.scroll', { 'data-keep': 'rm-' + region }, h('h3', 'Weißer Fleck'), h('p.rm-sub', 'Weiter reicht die Karte nicht.'), h('p.rm-desc', 'Hier ist nur ein Kreis eingezeichnet. Veyra sagt, der sei schon immer da gewesen.'), h('p.rm-lock', icon('lock'), hint)), h('footer', h('p.rm-why', 'Der Weg dorthin ist noch versiegelt.')));
     const level = r.level + DIFFICULTY[diff].level, j = judge(c.level, level), fact = (glyph: string, k: string, v: unknown, cls = '') => h('li', { class: cls }, icon(glyph), h('span', h('small', k), v as string));
-    const guest = isGuest(ui), group = fellows(app), why = guest ? chooserText(ui) : canEnter(p, region, diff) ? null : entryHint(p, region, diff), waits = inCoop(ui) && !!app.lobby.draining;
+    const group = fellows(app), why = canEnter(p, region, diff) ? null : entryHint(p, region, diff), offer = runOffer(app.social.party), join = offer.kind === 'join' || offer.kind === 'waits', gone = join ? app.social.party?.run : null;
     // Entscheidendes zuerst: Level, Rohstoff und Herr des Gebiets stehen ohne Blättern da, die Beschreibung darunter. Bestandene Grade tragen die Krone.
     return h('aside.rm-card', h('div.rm-info.scroll', { 'data-keep': 'rm-' + region }, h('h3', r.name), h('p.rm-sub', r.subtitle),
       h('ul.rm-facts', fact('empower', `Empfohlen: Level ${level}`, h('b', { class: 'j-' + j.tone }, j.text)), fact(REGION_RESOURCE[region], 'Rohstoff', h('b', RESOURCE_NAME[REGION_RESOURCE[region]]), 'res-' + REGION_RESOURCE[region]), fact(won ? 'crown' : 'skull', won ? 'Besiegt' : 'Boss des Gebiets', won && foe ? h('b', foe.name) : h('b', 'Noch unbekannt'))),
       h('p.rm-desc', r.desc), h('p.rm-seen', h('b', 'Gesichtet: '), someOf(r.enemies.map((e) => Enemies.find(e.id)?.name).filter((n): n is string => !!n), ui.phone ? 4 : 6))),
       h('div.rm-diff', h('div.rm-grades', { role: 'radiogroup', 'aria-label': 'Schwierigkeit' }, DIFFICULTY_IDS.map((d) => { const ok = canEnter(p, region, d), done = !!won && DIFFICULTY_IDS.indexOf(d) <= DIFFICULTY_IDS.indexOf(won); return h('button', { type: 'button', role: 'radio', 'aria-checked': String(d === diff), 'data-fk': 'df-' + d, class: ok ? '' : 'shut', 'aria-label': DIFFICULTY_NAME[d] + (ok ? done ? ', hier bestanden' : '' : `, verschlossen: ${entryHint(p, region, d)}`), onclick: () => { ui.click(); diff = d; view.redraw(); } }, ok ? done ? icon('crown') : null : icon('lock'), h('span', DIFFICULTY_NAME[d])); })),
         h('p.rm-effect', h('b', DIFFICULTY_TEXT[diff]), h('span', difficultyNotes(DIFFICULTY[diff]).join(', ')))),
-      h('footer', fellowRow(group), c.inventory.length >= INVENTORY_CAP - 10 ? h('p.rm-why', { class: c.inventory.length >= INVENTORY_CAP ? '' : 'calm' }, icon('bag'), c.inventory.length >= BAG_FULL ? `Dein Gepäck ist randvoll: ${c.inventory.length} Gegenstände. Zerlege oder verkaufe zuerst etwas.` : c.inventory.length >= INVENTORY_CAP ? `Dein Gepäck ist übervoll: ${c.inventory.length} von ${INVENTORY_CAP}. Ab ${BAG_LIMIT} werden gewöhnliche und ungewöhnliche Funde zerlegt.` : `Dein Gepäck ist fast voll: ${c.inventory.length} von ${INVENTORY_CAP}.`) : null, waits ? h('p.rm-band', { role: 'status' }, icon('clock'), h('span', DRAINING)) : null, why ? h('p.rm-why', { class: guest ? 'calm' : '' }, icon(guest ? 'duo' : 'lock'), why) : withOthers(ui) && !waits && !(ui.phone && group.length > 1) ? h('p.rm-why.calm', icon('duo'), travelText(group)) : null, guest ? null : btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(region, diff); ui.audio.ui(res.ok ? 'ui_embark' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal öffnet sich nicht.', 'bad'); }, { tone: 'primary', icon: 'portal', disabled: !!why || waits, fk: 'go', sound: false })));
+      h('footer', fellowRow(group), c.inventory.length >= INVENTORY_CAP - 10 ? h('p.rm-why', { class: c.inventory.length >= INVENTORY_CAP ? '' : 'calm' }, icon('bag'), c.inventory.length >= BAG_FULL ? `Dein Gepäck ist randvoll: ${c.inventory.length} Gegenstände. Zerlege oder verkaufe zuerst etwas.` : c.inventory.length >= INVENTORY_CAP ? `Dein Gepäck ist übervoll: ${c.inventory.length} von ${INVENTORY_CAP}. Ab ${BAG_LIMIT} werden gewöhnliche und ungewöhnliche Funde zerlegt.` : `Dein Gepäck ist fast voll: ${c.inventory.length} von ${INVENTORY_CAP}.`) : null, // Ist die Gruppe schon unterwegs, führt der kürzere Weg zu ihr
+        gone ? h('div.rm-band', { role: 'status' }, icon('duo'), h('span', `Deine Gruppe ist schon unterwegs: ${Regions.find(gone.region)?.name ?? 'Mission'}.`), runButton(ui)) : null, why ? h('p.rm-why', icon('lock'), why) : group.length && !gone ? h('p.rm-why.calm', icon('duo'), travelText(group)) : null, btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(region, diff); ui.audio.ui(res.ok ? 'ui_embark' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal öffnet sich nicht.', 'bad'); }, { tone: gone ? undefined : 'primary', icon: 'portal', disabled: !!why, fk: 'go', sound: false })));
   };
   const view: BuildingView = buildingView(ui, 'portal', [{ id: 'map', label: 'Reisekarte', icon: 'map', draw: () => h('div.rm', h('div.rm-sheet', h('div.sheet.paper.rm-paper', h('div.rm-field', map())), card()), ui.phone ? null : keeperStrip(ui, 'portal', said)) }], { start: arg, keeper: 'none' });
   return view;

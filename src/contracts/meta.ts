@@ -57,7 +57,8 @@ export type QualityChoice = 'auto' | 'low' | 'medium' | 'high';
 export type TargetMode = 'smart' | 'nearest' | 'facing' | 'weakest' | 'manual';
 export type ActionId =
   | 'up' | 'down' | 'left' | 'right' | 'attack' | 'heavy' | 'guard' | 'dodge' | 'sprint' | 'ability1' | 'ability2' | 'ability3' | 'ability4'
-  | 'ultimate' | 'interact' | 'potion' | 'special' | 'inventory' | 'character' | 'map' | 'menu' | 'lockTarget' | 'ping';
+  | 'ultimate' | 'interact' | 'potion' | 'special' | 'inventory' | 'character' | 'map' | 'menu' | 'lockTarget' | 'ping'
+  | /** Fenster „Freunde“ */ 'friends' | /** Unterhaltung öffnen */ 'chat' | /** Schnellchat, solange gehalten */ 'quickchat';
 export type AudioOutput = 'speaker' | 'headphones';
 export interface SettingsSave {
   quality: QualityChoice; showFps: boolean; /** Bilder je Sekunde: so viele, wie die Anzeige kann (ohne Angabe), oder höchstens 60 */ frameRate?: 'auto' | '60';
@@ -74,6 +75,7 @@ export interface SettingsSave {
   /** Größe der Oberfläche, 1 = normal */ uiScale?: number; highContrast?: boolean;
   /** Umschalten statt Halten */ toggleGuard?: boolean; toggleSprint?: boolean;
   /** Einführungshinweise anzeigen; bereits gesehene Hinweise */ hints?: boolean; seenHints?: string[];
+  /** Andere Spieler in der Zuflucht zeigen; ohne Angabe ja */ showOthers?: boolean; /** Nachrichten anderer anzeigen und selbst schreiben; ohne Angabe ja */ chat?: boolean;
 }
 
 /**

@@ -36,5 +36,7 @@ export function displayPage(ui: Ui): Page {
     toggleField(ui, 'Weniger Bewegung', 'Kamera, Übergänge und Texte bewegen sich weniger.', (s) => s.reducedMotion, (s, v) => { s.reducedMotion = v; })]);
   const hints = group('Einführung', [toggleField(ui, 'Hinweise anzeigen', 'Kurze Erklärungen, wenn etwas zum ersten Mal passiert.', (s) => s.hints !== false, (s, v) => { s.hints = v; })], undefined,
     h('div.set-actions', btn(ui, 'Hinweise erneut zeigen', () => { ui.app.updateSettings((s) => { s.seenHints = []; s.hints = true; }); ui.toast('Alle Hinweise werden wieder angezeigt.', 'good'); }, { icon: 'refresh', tone: 'quiet' })));
-  return { el: h('div.set-cols', read.el, hints.el), sync: () => { read.sync(); hints.sync(); } };
+  const others = group('Miteinander', [toggleField(ui, 'Andere Spieler in der Zuflucht zeigen', 'Aus heißt: Du siehst dort nur dich und deine Leute vom Lager.', (s) => s.showOthers !== false, (s, v) => { s.showOthers = v; }),
+    toggleField(ui, 'Nachrichten anzeigen', 'Aus heißt: Geschriebenes bleibt verborgen. Schnellnachrichten siehst du weiterhin.', (s) => s.chat !== false, (s, v) => { s.chat = v; })]);
+  return { el: h('div.set-cols', read.el, h('div', others.el, hints.el)), sync: () => { read.sync(); others.sync(); hints.sync(); } };
 }

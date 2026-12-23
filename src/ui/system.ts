@@ -28,9 +28,9 @@ export function recoveredText({ hero, summary: s }: NonNullable<SystemState['rec
   };
 }
 
-/** Was das Neuladen kostet. Im Raum wartet der Platz auf dem Server, allein wird der Lauf abgerechnet. */
-export function reloadText(inRun: boolean, who: 'solo' | 'room'): string {
-  if (who === 'room') return 'Nach dem Neuladen kommst du von selbst zu den anderen zurück. Dein Platz bleibt eine Weile frei.';
+/** Was das Neuladen kostet. In der Gruppe wartet der Platz auf dem Server, allein wird der Lauf abgerechnet. */
+export function reloadText(inRun: boolean, who: 'solo' | 'group'): string {
+  if (who === 'group') return 'Nach dem Neuladen kommst du von selbst zu den anderen zurück. Dein Platz bleibt eine Weile frei.';
   if (inRun) return `Wenn du neu lädst, endet diese Expedition und zählt als aufgegeben. Deine Beute wird danach verrechnet.`;
   return 'Dein Fortschritt ist gesichert.';
 }
@@ -44,7 +44,7 @@ export class SystemLayer {
   /** `changed`: Ein Fenster ging auf oder zu. Der erste Abgleich (`sync`) ist Sache des Aufrufers. */
   constructor(private ui: Ui, private changed: () => void) {
     this.sign.addEventListener('click', () => { ui.click(); ui.open('settings', 'save'); });
-    this.el.append(this.sign, this.note); for (const t of ['system', 'screen', 'session', 'lobby'] as const) ui.app.on(t, () => this.sync());
+    this.el.append(this.sign, this.note); for (const t of ['system', 'screen', 'session'] as const) ui.app.on(t, () => this.sync());
     ui.app.on('frame', ({ dt }) => { if (!ui.app.system.lost || this.late || document.hidden) return; this.waited += dt; if (this.waited >= LOST_PATIENCE) { this.late = true; this.sync(); } });
   }
   sync() {
@@ -59,7 +59,7 @@ export class SystemLayer {
   /** Zurück-Taste: Nur was reine Mitteilung ist, lässt sich wegdrücken. true = behandelt */
   back(): boolean { if (!this.window) return false; if (this.window === 'recovered') this.ui.app.dismissRecovered(); return true; }
 
-  private reloadText() { const { session } = this.ui.app; return reloadText(session?.state.run.phase === 'active', session?.role === 'client' ? 'room' : 'solo'); }
+  private reloadText() { const { session } = this.ui.app; return reloadText(session?.state.run.phase === 'active', session?.role === 'client' ? 'group' : 'solo'); }
   private box(title: string, body: Child, ...buttons: HTMLElement[]) { return h('div.ask', { role: 'alertdialog', 'aria-label': title }, h('h3', title), body, buttons.length ? h('div.row', buttons) : null); }
   private build(w: SystemWindow): HTMLElement {
     const { ui } = this, { app } = ui;

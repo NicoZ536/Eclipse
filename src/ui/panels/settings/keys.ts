@@ -11,11 +11,11 @@ import { group, heading, toggleField } from './fields';
 export const ACTION_NAME: Record<ActionId, string> = {
   up: 'Vorwärts', down: 'Rückwärts', left: 'Links', right: 'Rechts', sprint: 'Sprinten', dodge: 'Ausweichen', attack: 'Angriff', heavy: 'Schwerer Angriff', guard: 'Blocken und Parieren', lockTarget: 'Ziel festlegen',
   ability1: 'Fähigkeit 1', ability2: 'Fähigkeit 2', ability3: 'Fähigkeit 3', ability4: 'Fähigkeit 4', ultimate: 'Ultimative Fähigkeit', potion: 'Heiltrank', special: 'Spezialgegenstand',
-  interact: 'Interagieren, Aufrichten', ping: 'Stelle markieren', inventory: 'Gepäck', character: 'Charakter', map: 'Karte', menu: 'Rast und Zurück',
+  interact: 'Interagieren, Aufrichten', ping: 'Stelle markieren', inventory: 'Gepäck', character: 'Charakter', map: 'Karte', menu: 'Rast und Zurück', friends: 'Freunde', chat: 'Schreiben', quickchat: 'Schnellchat (halten)',
 };
 export const KEY_GROUPS: { title: string; actions: ActionId[] }[] = [
   { title: 'Bewegung', actions: ['up', 'down', 'left', 'right', 'sprint', 'dodge'] }, { title: 'Kampf', actions: ['attack', 'heavy', 'guard', 'lockTarget'] },
-  { title: 'Fähigkeiten', actions: ['ability1', 'ability2', 'ability3', 'ability4', 'ultimate'] }, { title: 'Vorräte und Welt', actions: ['potion', 'special', 'interact', 'ping'] }, { title: 'Fenster', actions: ['inventory', 'character', 'map', 'menu'] },
+  { title: 'Fähigkeiten', actions: ['ability1', 'ability2', 'ability3', 'ability4', 'ultimate'] }, { title: 'Vorräte und Welt', actions: ['potion', 'special', 'interact', 'ping'] }, { title: 'Fenster', actions: ['inventory', 'character', 'map', 'menu'] }, { title: 'Miteinander', actions: ['friends', 'chat', 'quickchat'] },
 ];
 const MOUSE: Record<string, string> = { Mouse0: 'Maus links', Mouse1: 'Maus Mitte', Mouse2: 'Maus rechts', Mouse3: 'Maus 4', Mouse4: 'Maus 5' };
 /** Ausgeschriebene Maustasten; im HUD stehen aus Platzgründen Kürzel. */
