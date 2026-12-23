@@ -65,7 +65,7 @@ export class Thumbs {
       for (;;) {
         const t = typeof target === 'function' ? await target() : target, v = await this.look(t);
         if (v.screen !== 'game' || (v.phase !== 'hub' && v.phase !== 'active')) return 'ende'; if (v.dialog || v.panel) return 'dialog'; if (v.downed) return 'gefallen'; if (v.dist <= near) return 'da';
-        const where = `${v.x.toFixed(1)},${v.z.toFixed(1)} → ${t.x.toFixed(1)},${t.z.toFixed(1)} (${v.region}, Startwert ${v.seed})`; if (v.noWay) throw new Error(`Kein begehbarer Weg: ${where}`); begin ??= v.clock;
+        const where = `${v.x.toFixed(1)},${v.z.toFixed(1)} → ${t.x.toFixed(1)},${t.z.toFixed(1)} (${v.region}, Startwert ${v.seed})`; if (v.noWay && o.until && (await o.until())) return 'halt'; /* Der Raum hat sich gerade hinter uns geschlossen: erst kämpfen */ if (v.noWay) throw new Error(`Kein begehbarer Weg: ${where}`); begin ??= v.clock;
         if (o.until && (await o.until(v))) return 'halt';
         if (v.clock - begin > limit || asides > 6 || Date.now() > wall) throw new Error(`${asides > 6 ? 'Bleibt hängen' : 'Kommt nicht rechtzeitig an'}: noch ${v.dist.toFixed(1)} m, ${where}`);
         // Steht er trotz Daumen still, weicht er wie ein Mensch seitlich aus; die Stelle wird gemerkt
