@@ -36,7 +36,7 @@ effect(
       const t = a.cooldowns.potion ?? 0, was = a.mem.lgPotion ?? t; a.mem.lgPotion = t;
       if (t > was) burst(w, a, a.x, a.z, 5, { amount: value / 100, element: 'ice', secondary: true, poise: 30, status: [{ id: 'wet', dur: WET }] }, 'water_burst');
     } },
-  { id: 'lg_ashen_wreath', outgoing: ({ a, value, tags }) => (tags.includes('light') && a.energy < a.stats.maxEnergy * 0.5 ? more(value) : 1) },
+  { id: 'lg_ashen_wreath', outgoing: ({ a, value, tags }) => (tags.includes('light') ? more(value * (1 - Math.min(1, a.energy / a.stats.maxEnergy))) : 1) },
   { id: 'lg_open_eye',
     onTick: ({ w, a }) => {
       if (!a.mem.lgOpen) { if ((a.mem.lgOpenT ?? -1) > now(w)) return; a.mem.lgOpen = true; w.emit({ type: 'fx', fx: 'open_eye', x: a.x, z: a.z, r: 0.9, element: 'arcane' }); }
@@ -59,7 +59,7 @@ function statusTick(w: World, a: Actor, element: Element): boolean {
 effect(
   { id: 'lg_bramble_mail',
     onHurt: ({ w, a, value, source }) => { if (source && source.team !== a.team && dist(a.x, a.z, source.x, source.z) <= 3.5 + source.radius && !fromStatus(w, a)) w.damage(a, source, { amount: value / 100, element: 'physical', secondary: true, poise: 8 }); } },
-  { id: 'lg_quiet_robe', onHurt: ({ w, a }) => { a.mem.lgQuiet = now(w); }, outgoing: ({ w, a, value }) => (now(w) - (a.mem.lgQuiet ?? -9) >= 3 ? more(value) : 1) },
+  { id: 'lg_quiet_robe', onHurt: ({ w, a }) => { a.mem.lgQuiet = now(w); }, outgoing: ({ w, a, value }) => (now(w) - (a.mem.lgQuiet ?? -9) >= 2 ? more(value) : 1) },
   { id: 'lg_pearl_coat', // Geblocktes und Statusschaden verbrauchen die Perle nicht
     incoming: ({ w, a, value, source, element }) => {
       if ((a.mem.lgPearl ?? -1) >= now(w) || statusTick(w, a, element) || (source && a.guarding && guardCheck(a, angleTo(source.x, source.z, a.x, a.z)) !== 'none')) return 1;
@@ -113,7 +113,7 @@ effect(
   { id: 'lg_hare_leap', // paarweise: Die dritte Rolle ist wieder eine erste
     onDodge: ({ w, a, value }) => {
       if (now(w) - (a.mem.lgHare ?? -9) > 1.5) { a.mem.lgHare = now(w); return; }
-      a.mem.lgHare = -9; a.stamina = Math.min(a.stats.maxStamina, a.stamina + (dodgeOf(a).stamina * Math.min(100, value)) / 100);
+      a.mem.lgHare = -9; a.stamina = Math.min(a.stats.maxStamina, a.stamina + (dodgeOf(a).stamina * Math.min(100, value)) / 100); w.status(a, 'haste', 3, { src: a });
     } },
   { id: 'lg_star_steps', // je Rolle und Gegner einmal
     onTick: ({ w, a, value }) => {
@@ -162,6 +162,7 @@ effect(
   { id: 'lg_white_heart', // der aufgeschobene Teil kann töten, löst aber selbst nichts aus
     incoming: ({ value }) => less(Math.min(90, value)),
     onHurt: ({ w, a, value, amount }) => { const v = Math.min(90, value) / 100; ((a.mem.lgLater ??= []) as Later[]).push({ until: now(w) + HEART_TIME, rate: (amount * v) / (1 - v) / HEART_TIME }); },
+    onKill: ({ a }) => { for (const e of (a.mem.lgLater ?? []) as Later[]) e.rate *= 0.5; },
     onTick: ({ w, a }, dt) => {
       const q = a.mem.lgLater as Later[] | undefined; if (!q?.length) return; let pay = 0, n = 0;
       for (const e of q) if (e.until > now(w) - dt + 1e-6) { pay += e.rate * dt; q[n++] = e; } q.length = n; if (!pay) return;

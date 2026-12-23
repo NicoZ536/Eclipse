@@ -6,7 +6,7 @@ import type { World } from '../../sim/World';
 import { dist, hypot } from '../../core/math';
 import { energyOf } from '../../sim/combat/actions';
 import { healActor, kill } from '../../sim/combat/damage';
-import { alliesNear, away, bolt, burst, field, foesNear, giveEnergy } from '../../sim/combat/kit';
+import { alliesNear, away, bolt, burst, field, foesNear, giveEnergy, grantShield } from '../../sim/combat/kit';
 import { wallBetween } from '../../sim/combat/shapes';
 import { stacksOf } from '../../sim/combat/status';
 import { effect } from './build';
@@ -87,7 +87,7 @@ export const WET = 5;
 
 // ------------------------------------------------------------ Wächter
 const DEBT_FULL = 0.3; // ab so viel verlorenem Leben (Anteil) ist die Schuld voll
-const BARK_TIME = 5;
+const BARK_TIME = 5, PROMISE = 5;
 const gateShelter = shelter('lg_half_gate');
 
 effect(
@@ -119,11 +119,12 @@ effect(
       if (a.shield <= 0 && gate(w, a, 'lgBarkFx', 2)) w.emit({ type: 'fx', fx: 'living_bark', x: a.x, z: a.z, r: 1.3, element: 'poison' });
       a.shield = Math.min(full, a.shield + (full * dt) / BARK_TIME); a.mem.shieldT = Math.max(a.mem.shieldT ?? 0, 1);
     } },
-  { id: 'lg_kings_promise',
+  { id: 'lg_kings_promise', // Machtwort: Antwort, Schutz für alle in Reichweite und neue Fähigkeiten zugleich
     onParry: ({ w, a, value }) => {
       if (!gate(w, a, 'lgPromise', 4)) return;
       for (const k in a.cooldowns) if (k !== 'potion') a.cooldowns[k]! *= 1 - Math.min(0.9, value / 100);
-      w.emit({ type: 'fx', fx: 'kings_promise', x: a.x, z: a.z, r: 1.8, element: 'arcane' });
+      for (const b of alliesNear(w, a, a.x, a.z, PROMISE)) grantShield(w, a, b, b.stats.maxHp * 0.1, 5);
+      burst(w, a, a.x, a.z, PROMISE, { amount: 2, element: 'physical', secondary: true, poise: 40 }, 'kings_promise');
     } },
 );
 
@@ -135,11 +136,15 @@ effect(
       w.emit({ type: 'fx', fx: 'needle_thread', x: target.x, z: target.z, r: 1.2, element: 'physical' });
       w.damage(a, target, { amount: value / 100, element: 'physical', secondary: true, poise: 10, status: [{ id: 'bleed', dur: 4 }] });
     } },
-  { id: 'lg_last_word', // entscheidend ist das Leben vor dem Treffer
-    outgoing: ({ a, value, target }) => { a.mem.lgWord = life(target) < value / 100 && !target.boss && !target.elite.length && target.defId !== 'training_dummy' ? target.id : 0; return 1; },
-    onHit: ({ w, a, target }) => {
-      if (a.mem.lgWord !== target.id || !w.isAlive(target)) return; a.mem.lgWord = 0;
-      if (gate(w, a, 'lgWordFx', 0.4)) w.emit({ type: 'fx', fx: 'last_word', x: target.x, z: target.z, r: 1.4, element: 'shadow' }); kill(w, target, a);
+  { id: 'lg_last_word', // entscheidend ist das Leben vor dem Treffer; Elite und Bosse sterben nicht sofort, spüren die Grenze aber auch
+    outgoing: ({ a, value, target }) => {
+      a.mem.lgWord = 0; if (life(target) >= value / 100 || target.defId === 'training_dummy') return 1;
+      if (target.boss || target.elite.length) return 1.4; a.mem.lgWord = target.id; return 1;
+    },
+    onHit: ({ w, a, target }) => { if (a.mem.lgWord === target.id && w.isAlive(target)) kill(w, target, a); },
+    onKill: ({ w, a, target }) => {
+      if (a.mem.lgWord !== target.id) return; a.mem.lgWord = 0; for (const k in a.cooldowns) if (k !== 'potion') a.cooldowns[k] = Math.max(0, a.cooldowns[k]! - 1);
+      if (gate(w, a, 'lgWordFx', 0.4)) w.emit({ type: 'fx', fx: 'last_word', x: target.x, z: target.z, r: 1.4, element: 'shadow' });
     } },
   { id: 'lg_second_moon', // erneutes Ausweichen verlängert; der Takt hängt am Helden, zwei Klingen treffen nie doppelt
     onDodge: ({ w, a, value }) => {
@@ -170,10 +175,11 @@ effect(
   { id: 'lg_flood_staff',
     onHit: ({ w, a, value, target }) => { if (countHits(w, a, 'lgFlood') < 8) return; a.mem.lgFlood = 0; burst(w, a, target.x, target.z, 3.5, { amount: value / 100, element: 'ice', secondary: true, poise: 12, status: [{ id: 'wet', dur: WET }] }, 'water_burst'); } },
   { id: 'lg_clockwork', // zählt ausgeführte Fähigkeiten mit Energiekosten: Die ultimative kostet keine, ein Abbruch gibt sie ohnehin zurück
-    onCast: ({ a, ability }) => { if (ability.slot === 'active' && ability.energy) { announce(a, 'lgClock', ability); a.mem.lgClockCost = energyOf(a, ability); } },
+    onCast: ({ a, ability }) => { if (ability.slot === 'active' && ability.energy) { announce(a, 'lgClock', ability); a.mem.lgClockCost = energyOf(a, ability); a.mem.lgClockId = ability.id; } },
     onTick: ({ w, a, value }) => {
       if (!performed(a, 'lgClock') || (a.mem.lgClockN = (a.mem.lgClockN ?? 0) + 1) < 3) return; a.mem.lgClockN = 0;
-      giveEnergy(a, (a.mem.lgClockCost * Math.min(100, value)) / 100); w.emit({ type: 'fx', fx: 'clockwork', x: a.x, z: a.z, r: 1.2, element: 'arcane' });
+      giveEnergy(a, (a.mem.lgClockCost * Math.min(100, value)) / 100); if (a.cooldowns[a.mem.lgClockId]) a.cooldowns[a.mem.lgClockId]! *= 0.5;
+      w.emit({ type: 'fx', fx: 'clockwork', x: a.x, z: a.z, r: 1.2, element: 'arcane' });
     } },
   { id: 'lg_hollow_star', // ein Stern zur Zeit; stirbt sein Träger, entlädt er sich dort zur selben Zeit
     onHit: ({ w, a, target, amount }) => {

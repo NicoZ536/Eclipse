@@ -67,8 +67,8 @@ export const SETS: readonly SetDef[] = [
     id: 'ash_chain', name: 'Kette des Aschefürsten', lore: 'Zweitausend Glieder reichten bis zur Sonne. Vier davon trägst du.', from: 'ash_tyrant',
     pieces: [{ slot: 'gloves', name: 'Erstes Glied', base: 's_ash_chain_gloves' }, { slot: 'legs', name: 'Zweites Glied', base: 's_ash_chain_legs' }, { slot: 'boots', name: 'Drittes Glied', base: 's_ash_chain_boots' }, { slot: 'amulet', name: 'Viertes Glied', base: 's_ash_chain_amulet' }],
     bonuses: [
-      { count: 2, effect: { id: 'set_ash_chain_2', value: 10 }, text: '+10 % körperlicher Schaden und Feuerschaden.' },
-      { count: 4, effect: { id: 'set_ash_chain_4', value: 180 }, text: 'Jeder zwölfte Treffer spannt die Kette: Gegner im Umkreis von 6 m werden zu dir gezogen und erleiden 180 % Schaden.' },
+      { count: 2, effect: { id: 'set_ash_chain_2', value: 8 }, text: '+8 % körperlicher Schaden und Feuerschaden.' },
+      { count: 4, effect: { id: 'set_ash_chain_4', value: 80 }, text: 'Jeder zwölfte Treffer spannt die Kette: Gegner im Umkreis von 6 m werden zu dir gezogen und erleiden 80 % Schaden.' },
     ],
   },
   {
