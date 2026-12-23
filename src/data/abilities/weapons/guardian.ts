@@ -16,7 +16,7 @@ reg(
     ],
     heavy: {
       name: 'Eidschlag',
-      desc: 'Du schlägst hinter dem Schild hervor zu und verursachst 220 % Schaden. Dabei bist du kaum zu unterbrechen.',
+      desc: 'Du schlägst mit dem Schwert zu und verursachst 220 % Schaden. Dabei kannst du kaum unterbrochen werden.',
       t: [0.32, 0.14, 0.34],
       anim: 'heavy',
       lunge: 1.2,
@@ -42,7 +42,7 @@ reg(
     ],
     heavy: {
       name: 'Grabenbrecher',
-      desc: 'Du zertrümmerst den Boden vor dir und verursachst 340 % Schaden. Kein anderer Schlag trifft die Haltung so hart, aber er braucht Zeit.',
+      desc: 'Du zertrümmerst den Boden vor dir und verursachst 340 % Schaden. Das verursacht sehr viel Haltungsschaden, dauert aber etwas länger.',
       t: [0.52, 0.14, 0.46],
       anim: 'slam',
       lunge: 0.8,

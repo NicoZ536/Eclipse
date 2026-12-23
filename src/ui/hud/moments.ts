@@ -9,7 +9,7 @@ import { h, setAlpha, setFlag, setStyle, setText, type Child } from '../core/dom
 import { icon } from '../icons/icon';
 import { part } from './chips';
 import { alive, bodyBox, dip, type HudFrame, type HudPart } from './frame';
-import { helpLine, roman, roomTitle } from './logic';
+import { finaleLines, helpLine, roman, roomTitle } from './logic';
 import { measureSpace, titleFits, type Rect, type Spot } from './space';
 import { progressRing, sunburst } from './svg';
 import type { XpTally } from './xp';
@@ -27,12 +27,14 @@ export class Titles implements HudPart {
   }
   /** Ortsname, Bossfall oder Phasenwechsel im Bild oder gleich dran */
   get big() { return (this.cur?.rank ?? -1) >= 2 || this.queue.some((q) => q.rank >= 2); }
+  /** Irgendein Titel steht im Bild: Der Zielpfeil läge oft genau darauf, die Auftragszeile weist den Weg weiter */
+  get showing() { return !!this.cur && this.t <= this.cur.time - 0.35; }
   /** Der Ortsname steht im Bild: Randmarken treten solange zurück */
   get naming() { return !!this.cur && this.t <= this.cur.time - 0.35 && this.cur.el.classList.contains('region'); }
   /** Liefert false, wenn derselbe Ort nur neu aufgebaut wurde (Ausbau, anderer Begleiter, Mission zieht zum Server um): Dann entfällt der Titel. */
   region(f: HudFrame): boolean {
     const r = Regions.find(f.s.state.run.regionId), run = f.s.state.run; if (!r) return true; const rebuilt = left.region === r.id && performance.now() - left.at < 1500, again = rebuilt || run.time > 20; this.here = r.id;
-    if (!again) this.show('region', 4.6, 2, h('h2', r.name), h('div.zone-rule', h('i')), h('p', run.phase === 'hub' ? r.subtitle : `${r.subtitle} · ${DIFFICULTY_NAME[run.difficulty]}`)); this.rooms = run.discovered.length; return !rebuilt;
+    if (!again && f.s.map.scene) this.show('region', 4.6, 2, h('h2', 'Die alte Straße'), h('div.zone-rule', h('i')), h('p', 'Mitten in der Nacht')); else if (!again) this.show('region', 4.6, 2, h('h2', r.name), h('div.zone-rule', h('i')), h('p', run.phase === 'hub' ? r.subtitle : `${r.subtitle} · ${DIFFICULTY_NAME[run.difficulty]}`)); this.rooms = run.discovered.length; return !rebuilt;
   }
   private here = '';
   dispose() { left.region = this.here; left.at = performance.now(); }
@@ -104,9 +106,9 @@ export class Fate implements HudPart {
     // Die Ebene liegt nur im Bild, solange sie etwas zeigt; der Puls ändert allein ihre Deckkraft
     setStyle(this.edge, 'display', low > 0 ? 'block' : ''); if (low > 0) setAlpha(this.edge, 0.35 + low * 0.5 + (this.ui.app.settings.reducedMotion || a.dead ? 0 : Math.sin(this.pulse) * 0.1));
     if (this.sting > 0 && (this.sting -= f.dt) <= 0) setStyle(this.hurt, 'display', '');
-    const down = a.downed && !a.dead && !this.ended; setFlag(this.down, 'on', down); if (!down) { this.placed = ''; return; }
-    const help = f.mends.helped(a); setFlag(this.down, 'helped', help); part(this.ring, help ? a.revive : a.bleedout / BLEEDOUT); setText(this.sec, help ? `${Math.round(a.revive * 100)} %` : String(Math.ceil(a.bleedout)));
-    const line = helpLine(f.party, a, help); setText(this.who, line); if (line !== this.placed || (this.look -= f.dt) <= 0) { this.placed = line; this.look = 0.5; this.settle(f); }
+    const mission = f.s.state.run.prolog, down = a.downed && !a.dead && !this.ended && mission?.step !== 'many'; /* „Zu viele“ ist keine Niederlage */ setFlag(this.down, 'on', down); if (!down) { this.placed = ''; return; }
+    const help = f.mends.helped(a); setFlag(this.down, 'helped', help); part(this.ring, help ? a.revive : a.bleedout / BLEEDOUT); setText(this.sec, help ? `${Math.round(a.revive * 100)} %` : mission ? '' : String(Math.ceil(a.bleedout)));
+    const line = mission && !f.party.some((m) => alive(m.actor)) ? '' : helpLine(f.party, a, help); setText(this.who, line); if (line !== this.placed || (this.look -= f.dt) <= 0) { this.placed = line; this.look = 0.5; this.settle(f); }
   }
   /** Die Tafel steht über dem Helden und weicht Leisten, Gruppe, Joystick und Tasten aus. */
   private settle(f: HudFrame) {
@@ -119,7 +121,7 @@ export class Fate implements HudPart {
     if (e.type === 'runEnd') this.finish(e.victory, f);
   }
   finish(victory: boolean, f: HudFrame) {
-    if (this.ended) return; this.ended = true; const region = Regions.find(f.s.state.run.regionId)?.name ?? '';
-    this.end.className = `finale on ${victory ? 'won' : 'lost'}`; this.end.replaceChildren(h('span.fin-sun', { html: sunburst(72) }), h('h2', victory ? 'Die Finsternis weicht' : 'Die Glut erlischt'), h('div.zone-rule', h('i')), h('p', victory ? `${region}, befreit für eine Nacht` : 'Gleich wacht ihr wieder am Feuer auf'));
+    if (this.ended) return; this.ended = true; if (f.s.map.scene) return; /* dort geht es ohne Tafel weiter */ const r = Regions.find(f.s.state.run.regionId), fin = finaleLines(victory, r?.id === 'citadel', (r?.boss && Enemies.find(r.boss)?.name) || '');
+    this.end.className = `finale on ${victory ? 'won' : 'lost'}`; this.end.replaceChildren(h('span.fin-sun', { html: sunburst(72) }), h('h2', fin.title), h('div.zone-rule', h('i')), h('p', fin.text));
   }
 }

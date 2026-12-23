@@ -56,7 +56,7 @@ export class PartnerPanel implements HudPart {
   slow(f: HudFrame) {
     const m = inRows(f) ? undefined : f.party[0]; if (!m) return; const a = m.actor, s = memberState(m, f.mends.helped(a)), lost = s === 'lost'; setText(this.name, m.name); this.statuses.update(a.statuses);
     // Nur die Verbindung dieses einen zählt; über alle anderen und die Gruppe spricht die Leiste oben (link.ts)
-    setText(this.note, s ? stateNote(s, a, lost ? absence.left(memberFor(this.ui.app.social.party, a)?.id ?? '', performance.now() / 1000) : 0) : a.kind === 'player' ? `Level ${a.level}` : ''); setFlag(this.el, 'lost', lost);
+    setText(this.note, s ? stateNote(s, a, lost ? absence.left(memberFor(this.ui.app.social.party, a)?.id ?? '', performance.now() / 1000) : 0, undefined, !f.s.state.run.prolog) : a.kind === 'player' ? `Level ${a.level}` : ''); setFlag(this.el, 'lost', lost);
   }
   event(e: SimEvent, f: HudFrame) { if (e.type === 'revived' && e.actorId === f.party[0]?.actor.id) dip(this.el, 300); }
 }

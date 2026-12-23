@@ -2,8 +2,10 @@
  * Begleiter. Reihenfolge der Entscheidungen: Überleben (ausweichen) → Lagebefehl des Bosses → Wiederbeleben →
  * abgehängt? → Fähigkeiten je Rolle → Stellung halten → folgen.
  */
+import type { CompanionId } from '../../contracts/ids';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
+import { COMPANION_LINES } from '../../data/story/companions';
 import { findTrait } from '../../data/traits';
 import { Abilities, Brains, Classes, Enemies } from '../registry';
 import { angleDiff, angleTo, clamp, dist, hypot } from '../../core/math';
@@ -100,7 +102,7 @@ function fallen(d: Duo): Actor | null {
   return t;
 }
 function rescue(d: Duo): boolean {
-  const { w, a } = d, t = fallen(d); a.mem.reviving = 0; if (!t) return false; if (!a.mem.rescueBark) { a.mem.rescueBark = true; bark(w, a, 'Halte durch. Ich bin bei dir!'); }
+  const { w, a } = d, t = fallen(d); a.mem.reviving = 0; if (!t) return false; if (!a.mem.rescueBark) { a.mem.rescueBark = true; const l = COMPANION_LINES[a.defId as CompanionId].rescue; bark(w, a, l.text, 0, undefined, l.tone); }
   if (a.defId === 'c_guardian' && dist(a.x, a.z, t.x, t.z) < 5 && cast(d, 'cg_challenge', a)) return true;
   if (dist(a.x, a.z, t.x, t.z) > 1.5) { if (walkTo(w, a, t.x, t.z, 1.15, t.id)) a.mem.cutOff = 0; else if ((a.mem.cutOff = (a.mem.cutOff ?? 0) + d.dt) > 1) { a.mem.cutOff = 0; warp(d, t); } } else a.intent.face = angleTo(a.x, a.z, t.x, t.z);
   if (dist(a.x, a.z, t.x, t.z) < 2.1) a.mem.reviving = t.id; return true;

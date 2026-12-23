@@ -13,7 +13,7 @@ describe('Musikdateien', () => {
   it('jede angeforderte Musik hat einen Eintrag', () => {
     for (const n of ['title', 'hub', 'victory', 'defeat', 'boss', ...Regions.all().map((r) => r.id), ...Regions.all().flatMap((r) => (r.boss ? [`boss_${r.boss}`] : []))]) expect(MANIFEST.music[n], n).toBeTruthy();
   });
-  it('alle Dateien des Verzeichnisses liegen vor', () => { for (const f of [...Object.values(MANIFEST.sfx).flat(), ...files.map((x) => x[0]), ...Object.values(MANIFEST.ambience), ...Object.values(MANIFEST.voice)]) expect(existsSync(new URL(f, root)), f).toBe(true); });
+  it('alle Dateien des Verzeichnisses liegen vor', () => { for (const f of [...Object.values(MANIFEST.sfx).flat(), ...files.map((x) => x[0]), ...Object.values(MANIFEST.ambience), ...Object.values(MANIFEST.voice).flatMap((p) => Object.values(p).flat())]) expect(existsSync(new URL(f, root)), f).toBe(true); });
   it.each(files)('%s: gleich lange Rahmen, Schleife innerhalb der Datei', (f, first) => {
     const b = readFileSync(new URL(f, root)), n = frameBytes(b); expect(n).toBeGreaterThan(0); expect(b.length % n).toBe(0); expect(b.length).toBeLessThan(2.5e6);
     for (let i = 0; i < b.length; i += n) if (frameBytes(b.subarray(i, i + 4)) !== n || (b[i + 4]! | (b[i + 5]! & 0x80)) !== 0) throw new Error(`Rahmen bei ${i}: andere Länge oder Bitreservoir`); // main_data_begin = 0

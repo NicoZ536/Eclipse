@@ -1,13 +1,14 @@
+import type { Tone } from '../../contracts/sim';
 /** Datenform für Gespräche, Visionen und das Ende. Die Ausführung liegt in `sim/world/talk.ts`. */
 
 /** Antwort: Beschriftung, nächster Schritt (fehlt = Ende, 'close' = folgenlos gehen), gemerktes Flag */
 export type TalkOption = [label: string, to?: string, mark?: string];
 export interface TalkStep {
-  /** Sprecher, falls abweichend von der Figur; '' = Erzählstimme */ who?: string;
-  text: string;
-  /** Ersatztexte, sobald ein Flag gesetzt ist (erstes passendes gilt) */ alt?: [flag: string, text: string][];
+  /** Sprecher, falls abweichend von der Figur; '' = Erzählstimme */ who?: string; /** Kennung für den Laut eines abweichenden Sprechers */ sound?: string;
+  text: string; /** Stimmung für den Laut; fehlt = neutral */ tone?: Tone;
+  /** Ersatztexte, sobald ein Flag gesetzt ist (erstes passendes gilt) */ alt?: [flag: string, text: string, tone?: Tone][];
   options: TalkOption[];
-  /** Fassung für drei und vier Spieler, wo der Text ihre Zahl nennt; `labels` ersetzt Beschriftungen der Reihe nach */ group?: { text: string; labels?: string[] };
+  /** Fassung für drei und vier Spieler, wo der Text ihre Zahl nennt; `labels` ersetzt Beschriftungen der Reihe nach */ group?: { text: string; labels?: string[]; tone?: Tone };
 }
 export interface TalkGate {
   /** Flags, die alle gesetzt sein müssen */ needs?: string[];
@@ -19,7 +20,7 @@ export interface TalkDef extends TalkGate {
   title?: string;
   start: string; steps: Record<string, TalkStep>;
 }
-export interface TalkLine extends TalkGate { text: string }
+export interface TalkLine extends TalkGate { text: string; tone?: Tone }
 export interface NpcDef {
   id: string; name: string; role: string;
   talks: TalkDef[]; /** kurze Alltagszeilen, wenn nichts Neues ansteht */ idle: TalkLine[];

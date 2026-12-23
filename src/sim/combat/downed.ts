@@ -56,7 +56,8 @@ export function updateDowned(w: World, dt: number) {
     if (a.kind === 'player') { if (a.bleedout <= 0) bleedOut(w, a); } else if (a.bleedout < BLEEDOUT - COMPANION_RISE) reviveActor(w, a, 0, 0.5);
   }
   const players = w.players;
-  if (!players.length) return; if (allWell(players)) { w.mem.forsaken = 0; return; }
+  if (!players.length || w.map.scene === 'prolog') return; // die erste Mission kennt keine Niederlage, siehe world/prolog
+  if (allWell(players)) { w.mem.forsaken = 0; return; }
   const helper = heroes.some((h) => h.kind === 'companion' && w.isAlive(h));
   if (players.every((p) => p.dead) || (players.every((p) => p.dead || p.downed) && !helper)) return w.endRun(false);
   const here = players.filter((p) => !p.mem.absent); w.mem.forsaken = here.length && here.every((p) => p.dead) && !helper ? ((w.mem.forsaken as number | undefined) ?? 0) + dt : 0; if (w.mem.forsaken > FORSAKEN) w.endRun(false);

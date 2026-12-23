@@ -1,9 +1,10 @@
 /** Schnittstellen zwischen App, Rendering, Eingabe, UI und Netz. */
 import type { ClassId, DifficultyId, EquipSlot, RegionId, CompanionId, WeaponType } from './ids';
+import type { FilmCast, FilmId, FilmTone } from './film';
 import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave, StorageState } from './meta';
 import type { ApiErrorCode, DeviceInfo, SaveBrief, SaveVersion } from './net';
 import type { SocialApi, Tint } from './social';
-import type { Actor, DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
+import type { Actor, DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, Tone, WorldState } from './sim';
 
 /** solo: im Browser gerechnet · client: Welt eines Raums, für alle Spieler gleich; host: @deprecated kommt nicht mehr vor */
 export type SessionRole = 'solo' | 'host' | 'client';
@@ -21,7 +22,7 @@ export interface GameSession {
   dispose(): void;
 }
 
-export type ScreenId = 'loading' | 'title' | 'select' | 'create' | 'game' | 'result';
+export type ScreenId = 'loading' | 'title' | 'select' | 'create' | 'game' | 'result' | 'film';
 export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean; /** fester Platz 0–3; bestimmt Farbe und Reihenfolge */ slot?: number; /** Kontoname des Spielers */ account?: string; /** steht in der laufenden Welt; false = wartet auf die Rückkehr der anderen */ inWorld?: boolean; /** Farbsatz: unterscheidet gleiche Klassen */ tint?: Tint }
 /** Höchstens vier Spieler je Gruppe und Mission */ export const MAX_PLAYERS = 4;
 
@@ -69,7 +70,7 @@ export interface SystemState {
 }
 
 /** Was gerade lädt. `why`: Die Zuflucht wird nur neu aufgebaut (Ausbau, anderer Begleiter), offene Fenster bleiben. */
-export interface LoadView { place: RegionId | 'title' | 'select' | 'create'; why?: 'build' | 'mate' }
+export interface LoadView { place: RegionId | 'title' | 'select' | 'create'; why?: 'build' | 'mate'; /** von Hand gebaute Szene in diesem Gebiet */ scene?: 'prolog' }
 /** Ladebild über dem ganzen Spiel. Die Oberfläche stellt es, der Ablauf zieht es auf und zu. */
 export interface Curtain {
   /** Aufziehen; erfüllt, sobald es wirklich gezeichnet ist und der Hauptfaden blockieren darf */ raise(v: LoadView): Promise<void>;
@@ -88,6 +89,7 @@ export interface AppApi {
   go(screen: ScreenId): void;
   createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
   /** Betritt die eigene Zuflucht mit dem aktiven Charakter; aus einer gemeinsamen Mission heraus verlässt er sie damit */ enterHub(): void;
+  /** Allein losspielen: beim ersten Mal Film und erste Mission, sonst ans Feuer */ setOut(): void; /** Anfangsfilm und erste Mission; null = in dieser Umgebung nicht vorgesehen */ readonly prolog: PrologApi | null;
   startExpedition(region: RegionId, difficulty: DifficultyId): ActionResult;
   /** Ziel am Portal gewählt, noch kein Aufbruch */ aim?(region: RegionId): void;
   returnToHub(): void; abandonRun(): void; quitToTitle(): void;
@@ -109,18 +111,26 @@ export interface AppApi {
   /** Die Oberfläche meldet hier offene Fenster und Gespräche, damit eine neue Fassung nicht dazwischen geladen wird */ uiBusy?: () => boolean;
   on<K extends keyof AppEvents>(type: K, fn: (e: AppEvents[K]) => void): () => void;
 }
+/** Der Anfang des Spiels, siehe docs/ANFANG.md */
+export interface PrologApi {
+  /** Die erste Mission läuft */ readonly active: boolean; /** Ein Film läuft */ readonly filming: boolean; /** Den Film im Hintergrund vorbauen, sobald feststeht, dass er kommt; `cls`: gerade gewählte Klasse des künftigen Wanderers */ prepare(cls?: ClassId): void; /** Film und Wiederholung sind gerade möglich */ readonly canWatch: boolean;
+  /** Mission überspringen: derselbe Lohn, weiter am Feuer */ skip(): void; /** Anfangsfilm noch einmal zeigen */ watch(): void; /** Mission noch einmal spielen, ohne weiteren Lohn */ repeat(): void;
+  /** Antwort auf `prologOffer` */ accept(): void; decline(): void;
+}
 export interface AppEvents {
+  /** Der Anfang wurde übersprungen, weil jemand zuerst mit anderen spielte: jetzt nachholen? */ prologOffer: void;
   screen: ScreenId; profile: void; settings: void; /** Konto, Abgleich oder offene Entscheidung verändert */ account: void; session: GameSession | null; paused: boolean; system: SystemState;
   /** alle Simulationsereignisse des Frames */ sim: SimEvent; dialog: DialogSpec; panel: PanelId; toast: { text: string; tone: 'info' | 'good' | 'bad' | 'epic' };
   /** je gerendertem Bild, für HUD */ frame: { dt: number };
 }
 
 export interface PerfInfo { fps: number; frameMs: number; tier: 'low' | 'medium' | 'high'; drawCalls: number; triangles: number; pixelRatio: number; memoryMb: number; /** Dichte des Bewuchses, 0..1 */ detail?: number; /** Das Gerät lässt gerade nur 30 Bilder zu (Wärme, Stromsparmodus), weniger Pixel helfen nicht */ held?: boolean }
-export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; look: FigureLook };
+export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; look: FigureLook } | { kind: 'film'; id: FilmId; cast: FilmCast };
 export interface RenderApi {
   setLevel(map: LevelMap | null): void;
   /** Wie `setLevel`, in Schritten: Zwischen ihnen darf der Browser arbeiten, gezeichnet wird solange nicht. */ raiseLevel?(map: LevelMap): Generator<void, void, void>;
   /** Hintergrund für Menüs, null = Spielwelt */ setBackdrop(b: Backdrop | null): void;
+  /** Baut eine Filmszene im Hintergrund vor */ prepareFilm?(id: FilmId, cast: FilmCast): void;
   frame(session: GameSession | null, dt: number): void;
   handle(ev: SimEvent, session: GameSession): void; /** Aufstieg des Helden in der Welt zeigen */ levelUp?(actorId: number): void;
   applySettings(s: SettingsSave): void;
@@ -157,4 +167,6 @@ export interface AudioApi { unlock(): void; handle(ev: SimEvent, session: GameSe
   | 'ui_tab' | 'ui_toggle_on' | 'ui_toggle_off' | 'ui_slide' | 'ui_map_open' | 'ui_map_close' | 'ui_open_smithy' | 'ui_open_archive' | 'ui_open_sanctuary' | 'ui_open_market' | 'ui_open_training' | 'ui_open_portal' | 'ui_attribute' | 'ui_ability_learn' | 'ui_vow' | 'ui_enhance' | 'ui_reforge' | 'ui_craft' | 'ui_salvage' | 'ui_coin_pay' | 'ui_potion_slot' | 'ui_dialog_next' | 'ui_join' | 'ui_leave' | 'ui_ready' | 'ui_embark' | 'build_up', /** 0..1, hebt die Tonhöhe: Stellung eines Reglers, Punkt einer Reihe */ value?: number): void; applySettings(s: SettingsSave): void;
   /** Oberfläche über dem Spiel: `dim` legt Welt und Musik zurück, `rests` heißt, die Welt steht still. */ focus?(dim: 'window' | 'pause' | null, rests: boolean): void;
   /** Das nächste Gebiet steht fest: Sein erster Kampf lädt ab jetzt zuerst. */ prepare?(region: RegionId): void;
+  /** Begrüßung ohne Gespräch: ein kurzer Laut von `who` in der Stimmung der Zeile. */ greet?(who: string, tone: Tone, text: string): void;
+  /** Tonspur für Filmszenen */ film?(): FilmTone;
   /** Dieser Welt fehlen noch Klänge für den ersten Kampf, und sie kommen voran */ settling?(session: GameSession): boolean }

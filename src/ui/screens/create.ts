@@ -26,8 +26,9 @@ export function createScreen(ui: Ui): View {
   let id: ClassId = first ?? 'guardian', name = '', suggestion = '';
   const suggest = () => { const l = NAMES[id].filter((n) => n !== suggestion); suggestion = l[Math.floor(Math.random() * l.length)]!; };
   const input = h<HTMLInputElement>('input.field', { type: 'text', maxlength: 16, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Name', oninput: () => { name = input.value; }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') input.blur(); } });
-  const choose = (c: ClassId) => { id = c; suggest(); input.placeholder = suggestion; ui.render.setBackdrop({ kind: 'select', classId: c, look: buildSetup(app.profile, newCharacter('', c)).look }); draw(); };
-  const start = () => { app.createCharacter(name.trim() || suggestion, id); if (!app.invite) return app.enterHub(); void followInvite(ui).then((went) => { if (!went) app.enterHub(); }); };
+  /** Wer allein beginnt, sieht gleich den Film: Er baut sich schon vor, sobald die Wahl kurz steht. */ let soon = 0; const ahead = (c: ClassId) => { clearTimeout(soon); if (from === 'title' && !app.invite) soon = window.setTimeout(() => app.prolog?.prepare(c), 700); };
+  const choose = (c: ClassId) => { id = c; suggest(); input.placeholder = suggestion; ui.render.setBackdrop({ kind: 'select', classId: c, look: buildSetup(app.profile, newCharacter('', c)).look }); draw(); ahead(c); };
+  const start = () => { app.createCharacter(name.trim() || suggestion, id); if (!app.invite) return app.setOut(); void followInvite(ui).then((went) => { if (!went) app.enterHub(); }); };
   const draw = () => {
     const c = Classes.get(id), specs = Specs.all().filter((s) => s.classId === id), kit = [...c.startAbilities, c.ultimate].map((a) => Abilities.get(a));
     redraw(el, [
@@ -39,8 +40,8 @@ export function createScreen(ui: Ui): View {
         h('ul.kit', kit.map((a) => h('li', { style: `--e:${ELEMENT_COLOR[a.element]}` }, h('span.rune', { class: a.slot === 'ultimate' ? 'ult' : '' }, engraved(a.icon || a.id, a.element)), h('span', h('b', a.name), h('small', nbsp(a.desc)))))),
         h('div.weapons', c.weapons.map((w) => h('span', { title: w.desc }, icon(w.type), w.name))),
         specs.length ? h('p.specs', h('b', 'Pfade: '), specs.map((s) => s.name).join(' · ')) : null),
-      h('div.name-row', h('div.name-field', input, iconBtn(ui, 'dice', 'Anderen Namen vorschlagen', () => { suggest(); name = input.value = suggestion; })), btn(ui, 'Erwachen', start, { tone: 'primary' }))),
+      h('div.name-row', h('div.name-field', input, iconBtn(ui, 'dice', 'Anderen Namen vorschlagen', () => { suggest(); name = input.value = suggestion; })), btn(ui, 'Erstellen', start, { tone: 'primary' }))),
     ]);
   };
-  choose(id); return { el, back: () => { back(); return true; } };
+  choose(id); return { el, back: () => { back(); return true; }, dispose: () => clearTimeout(soon) };
 }

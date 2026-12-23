@@ -35,6 +35,10 @@ export function pausePanel(ui: Ui, _arg?: string): View {
   /** Anteil, der beim Abbruch bleibt. Ohne jeden Fortschritt zählt der Lauf nicht (vgl. meta/run). */
   const share = () => { const l = loot(); return !run.cleared.length && !l?.xp && !l?.items.length && !RESOURCE_IDS.some((k) => l?.resources[k]) ? null : keepShare(app.profile, run); };
   const abandon = () => void ui.confirm({ title: role() === 'with' ? 'Mission verlassen?' : 'Expedition aufgeben?', text: abandonText(share(), role(), worldNames(s)), yes: role() === 'with' ? 'Verlassen' : 'Aufgeben', no: 'Weiterkämpfen', danger: true }).then((ok) => { if (!ok) return; ui.closeAll(); app.abandonRun(); });
+  /** Die erste Mission: Sie lässt sich nicht verlieren, nur überspringen oder später fortsetzen. */
+  const first = () => !!app.prolog?.active;
+  const skip = () => void ui.confirm({ title: 'Mission überspringen?', text: 'Du wachst gleich am Feuer auf und bekommst alles, was du hier gefunden hättest.', yes: 'Überspringen', no: 'Weiterspielen' }).then((ok) => { if (!ok) return; ui.closeAll(); app.prolog?.skip(); });
+  const pack = () => void ui.confirm({ title: 'Zum Titel zurück?', text: 'Beim nächsten Mal geht es am letzten Rastplatz weiter.', yes: 'Zum Titel', no: 'Weiterspielen' }).then((ok) => { if (ok) quit(); });
   const quit = () => { ui.closeAll(); app.quitToTitle(); }, leave = () => void ui.confirm(leaveText(role(), inRun, share(), worldNames(s))).then((ok) => { if (ok) quit(); });
 
   // ---- Reisetagebuch: laufende Werte ändern nur ihren Text
@@ -51,7 +55,7 @@ export function pausePanel(ui: Ui, _arg?: string): View {
     if (bk !== shownBoons || !boons.firstChild) { shownBoons = bk; boons.replaceChildren(...(own.length ? own.map((b) => boonRow(b.id, b.rank) as Node) : [h('p.dim', 'Noch kein Segen. Du bekommst sie an Schreinen und in geräumten Orten.')])); }
   };
   const journal = (): Child => [
-    h('header', h('h3', region?.name ?? 'Expedition'), h('p.dim', `${DIFFICULTY_NAME[run.difficulty]}${run.objective ? ` · ${run.objective}` : ''}`)),
+    h('header', h('h3', first() ? 'Die alte Straße' : region?.name ?? 'Expedition'), h('p.dim', first() ? run.objective : `${DIFFICULTY_NAME[run.difficulty]}${run.objective ? ` · ${run.objective}` : ''}`)),
     h('div.rest-facts', fact('Zeit', time), fact('Besiegt', kills), fact('Erfahrung', xp), fact('Funde', items)), h('h4', 'Vorräte aus diesem Lauf'), supplies, h('h4', 'Segen'), boons];
   /** In der Zuflucht: der Wanderer, sein Vorrat und die nächsten Ziele. */
   const hearth = (): Child => {
@@ -67,7 +71,7 @@ export function pausePanel(ui: Ui, _arg?: string): View {
     const r = role(), soc = app.social, mine = mates(soc.party), here = presentFriends(soc.state.friends), n = socialBadge(soc), note = restNote(worldRests(s)), sub = mine.length ? `Mit ${names(mine.map((m) => m.name))}` : here ? `${here} ${here === 1 ? 'ist' : 'sind'} da` : 'Einladen und zusammen spielen', key = [r, note, sub, n].join('|'); if (key === drawn) return; drawn = key;
     redraw(menu, [btn(ui, 'Weiter', () => ui.closeAll(), { tone: 'primary', icon: 'campfire', fk: 'rest-go' }), note ? h('p.rest-note', icon('duo'), h('span', note)) : null,
       h('div.rest-list.scroll', { 'data-keep': 'menu' }, entry('Freunde', 'duo', () => ui.open('friends'), { sub, fk: 'rest-friends', n }), go('Gepäck', 'bag', 'inventory'), go('Charakter', 'character', 'character'), go('Karte', 'map', 'map'), go('Einstellungen', 'gear', 'settings'), go('Wegweiser', 'book', 'guide')),
-      h('div.rest-end', inRun ? entry(r === 'with' ? 'Mission verlassen' : 'Expedition aufgeben', 'flag', abandon, { risky: true, fk: 'rest-abandon' }) : null, entry('Zum Titel', 'door', leave, { fk: 'rest-leave' }))]);
+      h('div.rest-end', first() ? entry('Mission überspringen', 'flag', skip, { fk: 'rest-skip' }) : inRun ? entry(r === 'with' ? 'Mission verlassen' : 'Expedition aufgeben', 'flag', abandon, { risky: true, fk: 'rest-abandon' }) : null, entry('Zum Titel', 'door', first() ? pack : leave, { fk: 'rest-leave' }))]);
   };
   drawMenu();
   const el = frame(ui, { title: 'Rast', icon: 'campfire', cls: 'rest' }, [menu, h('section.rest-journal', h('div.scroll', { 'data-keep': 'journal' }, inRun ? journal() : hearth()))]);

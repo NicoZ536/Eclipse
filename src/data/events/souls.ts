@@ -13,9 +13,9 @@ import { banish, blessing, everyone, fx, greet, memo, offer, settle, stalk, type
 
 const ID = 'lost_soul';
 const VOICES = [
-  '„Ich weiß noch, wie das Gras an meinem Grab gerochen hat, aber ich finde es nicht mehr. Ihr riecht nach gar nichts. Habt ihr euch auch verlaufen?“',
-  '„Früher konnte man einfach ins Licht gehen. Jetzt laufe ich immer nur im Kreis. Irgendwo hier steht ein Stein mit meinem Namen. Bringt ihr mich hin?“',
-  '„Ihr habt ja gar keinen Schatten. Entschuldigung, so etwas sagt man bestimmt nicht. Ich suche mein Grab. Es war doch gar nicht weit. Helft ihr mir?“',
+  'Bitte helft mir! Ich finde mein Grab nicht mehr. Bringt ihr mich hin? Dann schenke ich euch einen Segen.',
+  'Ich bin gestorben und will nur noch schlafen. Das kann ich aber nur in meinem Grab. Bringt ihr mich bitte dorthin?',
+  'Mein Grab ist gar nicht weit von hier. Aber die Schattlinge lassen mich nicht vorbei. Kommt ihr mit und passt auf mich auf?',
 ];
 const graveOf = (w: World, i: Interactable) => w.state.interactables.find((o) => o.data.event === ID && o.data.grave && o !== i);
 interface Walk { /** Startabstand */ d0?: number; ambush?: number; ping?: number; foes?: number[] }
@@ -23,12 +23,12 @@ interface Walk { /** Startabstand */ d0?: number; ambush?: number; ping?: number
 const choices = ({ w, i }: Ctx): Deal[] => {
   const g = graveOf(w, i), place = g ? roomById(w, g.roomId)?.name : undefined;
   return [
-    { id: 'guide', label: 'Die Seele heimführen', tone: 'spirit', desc: `Sie folgt dir zu ihrem Grab${place ? ` (${place})` : ''}. Unterwegs greifen Schattlinge an. Am Ziel: Segen und Heilung für jeden von euch.`, block: () => (g && i.state === 0 ? null : 'sie ist schon unterwegs'), run: ({ a }) => {
+    { id: 'guide', label: 'Die Seele zu ihrem Grab bringen', tone: 'spirit', desc: `Sie folgt dir zu ihrem Grab${place ? ` (${place})` : ''}. Unterwegs greifen Schattlinge an. Am Ziel: Segen und Heilung für jeden von euch.`, block: () => (g && i.state === 0 ? null : 'sie ist schon unterwegs'), run: ({ a }) => {
       i.state = 1; i.prompt = ''; i.data.follow = a.id; g!.state = 1; Object.assign(memo<Walk>(w, i), { d0: dist(i.x, i.z, g!.x, g!.z), ambush: 0, ping: 0, foes: [] });
       for (const p of w.players) w.toast(p.id, `Bringt die Seele zu ihrem Grab: ${place ?? 'dem Wegzeichen nach'}.`, 'info');
     } },
     { id: 'take', label: 'Ihre Kraft nehmen', tone: 'bad', desc: 'Du: +15 % Schaden, aber −10 % Höchstleben bis Laufende. Jeder von euch: Seelenessenz. Die Seele vergeht.', block: () => (i.state === 0 ? null : 'sie ist schon unterwegs'), run: ({ a }) => {
-      i.state = 2; runEffect(w, a, 'w_might', 0.15); runEffect(w, a, 'w_frail', 0.1); dropForAll(w, 'essence', 8, i.x, i.z); fx(w, i, 'soul_drain', 'shadow'); storyAll(w, 'event_soul_taken'); w.toast(a.id, 'Sie hat sich nicht gewehrt, weil sie dachte, du bringst sie nach Hause.', 'bad');
+      i.state = 2; runEffect(w, a, 'w_might', 0.15); runEffect(w, a, 'w_frail', 0.1); dropForAll(w, 'essence', 8, i.x, i.z); fx(w, i, 'soul_drain', 'shadow'); storyAll(w, 'event_soul_taken'); w.toast(a.id, 'Die Seele ist vergangen. Du bist stärker, aber ihr Grab findet sie nie mehr.', 'bad');
     } },
   ];
 };
@@ -49,11 +49,11 @@ function walk(w: World, i: Interactable, dt: number) {
   const home = dist(i.x, i.z, g.x, g.z), near = dist(lead.x, lead.z, g.x, g.z) < 5, to = near ? g : lead, d = dist(i.x, i.z, to.x, to.z), stop = near ? 0.2 : 1.7;
   if (d > stop) { const v = Math.min(d - stop, clamp(d * 1.6, 1.5, 11) * dt); i.x += ((to.x - i.x) / d) * v; i.z += ((to.z - i.z) / d) * v; i.rot = Math.atan2(to.x - i.x, to.z - i.z); }
   if ((m.ping = (m.ping ?? 0) - dt) <= 0) { m.ping = 9; w.emit({ type: 'ping', playerId: lead.id, x: g.x, z: g.z }); }
-  if (m.ambush! < 2 && home < m.d0! * (m.ambush ? 0.35 : 0.7) && home > 6) { m.ambush!++; m.foes!.push(...stalk(w, lead, 'shadeling', Math.min(6, 2 + w.players.length))); w.toast(lead.id, 'Schattlinge haben das Licht der Seele gewittert!', 'bad'); }
+  if (m.ambush! < 2 && home < m.d0! * (m.ambush ? 0.35 : 0.7) && home > 6) { m.ambush!++; m.foes!.push(...stalk(w, lead, 'shadeling', Math.min(6, 2 + w.players.length))); w.toast(lead.id, 'Schattlinge greifen an! Sie wollen die Seele!', 'bad'); }
   if (home > 0.8) return;
   i.state = g.state = 2; i.x = g.x; i.z = g.z; banish(w, m.foes!, 'spirit');
   fx(w, g, 'soul_release', 'spirit', 5); storyAll(w, 'event_soul_home'); healOrb(w, g.x, g.z, 0.35);
-  everyone(w, (p) => { giveXp(w, p.id, 60); w.toast(p.id, '„Da steht er ja, mein Name.“', 'epic'); blessing(w, p, { title: 'Dank einer Seele', text: 'Was sie nicht mehr braucht, lässt sie euch da.' }); });
+  everyone(w, (p) => { giveXp(w, p.id, 60); w.toast(p.id, 'Die Seele sagt: „Da ist ja mein Grab! Danke!“', 'epic'); blessing(w, p, { title: 'Dank einer Seele', text: 'Die Seele hat ihre Ruhe gefunden. Wähle deinen Segen.' }); });
 }
 
 addEvent({
@@ -64,7 +64,7 @@ addEvent({
     s.put('statue_broken', 0, -2); s.put('candles', -1.3, -0.6); s.put('candles', 1.2, -0.8); s.put('bones', 1.9, 0.3); placeGrave(s, x);
   },
   canUse: (_w, i) => i.state === 0 && !i.data.grave,
-  use(w, i, a) { const c = { w, a, i }; if (!greet(c, 'lost_soul')) offer(c, { speaker: 'Verlorene Seele', text: VOICES[i.data.voice] ?? VOICES[0]!, deals: choices(c), decline: 'Sie stehen lassen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!greet(c, 'lost_soul')) offer(c, { speaker: 'Verlorene Seele', who: 'lost_soul', tone: 'sad', text: VOICES[i.data.voice] ?? VOICES[0]!, deals: choices(c), decline: 'Nicht helfen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, choices); },
   tick(w, i, dt) { if (i.state === 1 && !i.data.grave) walk(w, i, dt); },
 });

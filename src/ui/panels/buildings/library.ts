@@ -32,7 +32,7 @@ export const loreShelf = (): LorePage[] => (shelf ??= collectLore(texts));
 export function visions(p: ProfileSave, mods: Record<string, unknown> = texts): LorePage[] {
   const out: LorePage[] = [];
   const told = Object.values(mods).flatMap((mod) => { const m = (mod ?? {}) as { VISIONS?: Raw[]; ENDING?: Raw }; return [...(m.VISIONS ?? []), ...(m.ENDING ? [m.ENDING] : [])]; });
-  for (const d of told.sort((a, b) => Number(str(a.id) === 'story_ending') - Number(str(b.id) === 'story_ending'))) {
+  for (const d of told.sort((a, b) => Number(str(a.id).startsWith('story_ending')) - Number(str(b.id).startsWith('story_ending')))) {
     const id = str(d.id), steps = (d.steps ?? {}) as Record<string, { text?: unknown; options?: unknown[][] } | undefined>, text: string[] = []; if (!id || !p.story.flags[id]) continue;
     for (let at = str(d.start), n = 0; at && steps[at] && n < 12; n++) { const s = steps[at]!; if (str(s.text)) text.push(str(s.text)); at = str(s.options?.[0]?.[1]); } if (text.length) out.push({ id, title: str(d.title) || 'Eine Vision', text, region: 'hub', from: '' });
   }
@@ -40,10 +40,9 @@ export function visions(p: ProfileSave, mods: Record<string, unknown> = texts): 
 }
 export const hasFound = (p: ProfileSave, id: string) => p.story.lore.includes(id) || !!p.story.flags[id] || !!p.story.flags['lore_' + id] || !!p.story.flags['lore:' + id];
 export interface LoreGroup { region: RegionId | null; name: string; found: LorePage[]; total: number }
-/** Nach Regionen geordnet; Funde ohne vorhandenen Text erscheinen als unleserlich. */
+/** Nach Regionen geordnet. Funde aus alten Spielständen, deren Text es nicht mehr gibt, fallen still weg. */
 export function loreGroups(p: ProfileSave, pages: LorePage[] = loreShelf()): LoreGroup[] {
   const groups: LoreGroup[] = ['hub' as const, ...EXPEDITION_REGIONS, null].map((r) => { const of = pages.filter((x) => x.region === r); return { region: r, name: r ? Regions.find(r)?.name ?? r : 'Verstreute Blätter', found: of.filter((x) => hasFound(p, x.id)), total: of.length }; });
-  const lost = p.story.lore.filter((id) => !pages.some((x) => x.id === id)); if (lost.length) { const g = groups[groups.length - 1]!; g.found.push(...lost.map((id, i) => ({ id, title: `Verwittertes Blatt ${i + 1}`, text: ['Die Tinte ist verlaufen, davon lässt sich nichts mehr lesen.'], region: null, from: '' }))); g.total += lost.length; }
   return groups.filter((g) => g.total);
 }
 

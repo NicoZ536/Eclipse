@@ -96,9 +96,9 @@ export interface MenuState { hero: { name: string; classId: ClassId; level: numb
 /** Oben stehen immer zwei oder drei Einträge, unten eine Zeile mit zwei oder drei: So bleibt der Aufbau in jeder Lage derselbe. */
 export function menuEntries(s: MenuState): { big: Entry[]; small: Entry[] } {
   const closed = s.status === 'unavailable', invited = !!s.invite && !closed, c = s.hero, big: Entry[] = [], small: Entry[] = [];
-  if (invited) big.push({ id: 'invite', label: 'Einladung annehmen', glyph: 'duo', sub: s.count ? 'Ein Freund wartet auf dich' : 'Wecke deinen ersten Wanderer', main: true });
+  if (invited) big.push({ id: 'invite', label: 'Einladung annehmen', glyph: 'duo', sub: s.count ? 'Ein Freund wartet auf dich' : 'Erstelle deinen ersten Wanderer', main: true });
   if (c) big.push({ id: 'resume', label: 'Fortsetzen', glyph: 'campfire', hero: c.name, sub: `${(Classes.find(c.classId)?.name ?? '').replace(/^(Der|Die|Das) /, '')} · Level\u00a0${c.level}`, main: !invited });
-  big.push({ id: 'new', label: 'Neues Spiel', glyph: 'star', sub: s.count ? 'Einen weiteren Wanderer wecken' : 'Wecke deinen ersten Wanderer', main: !c && !invited });
+  big.push({ id: 'new', label: 'Neues Spiel', glyph: 'star', sub: s.count ? 'Einen weiteren Wanderer erstellen' : 'Erstelle deinen ersten Wanderer', main: !c && !invited });
   if (!invited) big.push({ id: 'friends', label: 'Freunde', glyph: 'duo', sub: closed ? NO_SERVER : s.waiting ? 'Es gibt Neues für dich' : s.present ? `${s.present} ${s.present === 1 ? 'Freund ist' : 'Freunde sind'} da` : 'Einladen und zusammen spielen', closed, count: s.waiting });
   // Die App vom Home-Bildschirm beginnt mit leerem Speicher, auch wenn in Safari schon ein Wanderer wartet.
   if (s.app && !s.count) big.push({ id: 'load', label: 'Spielstand laden', glyph: 'save', sub: 'Kopierten Stand aus Safari einfügen' });
@@ -118,11 +118,11 @@ const TIP_READ_MS = 1500;
 export function titleScreen(ui: Ui): View {
   const { app } = ui, access = accessArea(ui), nav = h('nav.menu', { 'aria-label': 'Hauptmenü' }), slot = h('div.title-slot'), here = env();
   const el = h('div.screen.title', titleArt(), h('div.title-body', access.el, h('div.title-mark', wordmark()), nav, slot)); let seen = 0;
-  ui.render.setBackdrop({ kind: 'title' });
+  ui.render.setBackdrop({ kind: 'title' }); if (!app.invite) app.prolog?.prepare(); // angefangener Wanderer: Der Film steht bereit, wenn er weiterspielt
   const act: Record<EntryId, () => void> = {
-    /** Mit Einladung: Wer noch keinen Wanderer hat, weckt erst einen; danach löst jene Ansicht den Link ein. */
+    /** Mit Einladung: Wer noch keinen Wanderer hat, erstellt erst einen; danach löst jene Ansicht den Link ein. */
     invite: () => (app.profile.characters.length ? void followInvite(ui) : app.go('create')), friends: () => ui.open('friends'),
-    resume: () => app.enterHub(), new: () => app.go('create'), load: () => ui.open('settings', 'save'), heroes: () => app.go('select'), settings: () => ui.open('settings'), guide: () => ui.open('guide'),
+    resume: () => app.setOut(), new: () => app.go('create'), load: () => ui.open('settings', 'save'), heroes: () => app.go('select'), settings: () => ui.open('settings'), guide: () => ui.open('guide'),
   };
   const entry = (e: Entry) => h('button.menu-entry', { type: 'button', class: `${e.main ? 'main' : ''}${e.closed ? ' acc-locked' : ''}`, disabled: e.closed, 'data-autofocus': !!e.main, 'data-fk': e.label, onclick: () => { ui.click(); act[e.id](); } },
     icon(e.glyph), h('span', h('b', e.label), e.hero ? h('small.menu-hero', h('span', e.hero), h('span', `\u00a0· ${e.sub}`)) : e.sub ? h('small', e.sub) : null), e.count ? h('b.badge', { 'aria-label': `${e.count} neu` }, e.count > 99 ? '99' : e.count) : null);

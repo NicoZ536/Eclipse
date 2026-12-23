@@ -1,6 +1,6 @@
 /** Werkzeugkasten für Ereignisse, Interaktionen und Dialoge. Inhalte in `data/events` benutzen nur dies und `World`. */
 import type { ResourceId } from '../../contracts/ids';
-import type { DialogOption, DialogSpec, Interactable } from '../../contracts/sim';
+import type { DialogOption, DialogSpec, Interactable, Tone } from '../../contracts/sim';
 import type { World } from '../World';
 import { rollChest } from '../loot';
 import { grantBoon, rollBoons } from '../combat/boons';
@@ -19,8 +19,8 @@ export const calm = (w: World, roomId: number) => !fightIn(w, roomId);
 /** Laufende Nummer für Dialogkennungen, je Welt */
 const nextSerial = (w: World): number => (w.mem.serial = (w.mem.serial ?? 0) + 1);
 /** Stellt eine Frage im Namen eines Ereignisses; die Antwort landet in dessen `choose` ('close' = weggegangen). */
-export function ask(w: World, playerId: number, i: Interactable, d: { title?: string; speaker?: string; text: string; options: DialogOption[]; kind?: DialogSpec['kind'] }) {
-  const ev = eventDef(i.data.event)!; showDialog(w, playerId, { id: `ev_${ev.id}_${nextSerial(w)}`, title: d.title ?? ev.name, speaker: d.speaker, text: d.text, kind: d.kind ?? 'choice', options: d.options }, 'event', { i: i.id });
+export function ask(w: World, playerId: number, i: Interactable, d: { title?: string; speaker?: string; text: string; who?: string; tone?: Tone; options: DialogOption[]; kind?: DialogSpec['kind'] }) {
+  const ev = eventDef(i.data.event)!; showDialog(w, playerId, { id: `ev_${ev.id}_${nextSerial(w)}`, title: d.title ?? ev.name, speaker: d.speaker, text: d.text, ...(d.who ? { who: d.who, tone: d.tone ?? 'neutral' } : {}), kind: d.kind ?? 'choice', options: d.options }, 'event', { i: i.id });
 }
 DialogHandlers.add('event', (w, pid, option, data) => { const i = w.state.interactables.find((o) => o.id === data.i), ev = i && eventDef(i.data.event); if (ev && i) ev.choose?.(w, pid, option, i); });
 export const story = (w: World, playerId: number, flag: string) => { const s = storyOf(w, playerId); if (!s.has(flag)) { s.add(flag); w.emit({ type: 'story', playerId, flag }); } };
@@ -53,8 +53,8 @@ export function spawnChest(w: World, roomId: number, x: number, z: number, tier:
 /** Zieht `n` verschiedene Segen, die dieser Spieler noch verbessern kann (Rang nach der Wahl in `rank`). */
 export const drawBoons = rollBoons;
 /** Segenauswahl; ohne verfügbare Segen gibt es Essenz. */
-export function offerBoons(w: World, playerId: number, o: { n?: number; title?: string; text?: string; /** zusätzliche Ränge */ extra?: number } = {}) {
-  const list = drawBoons(w, playerId, o.n ?? 3), a = w.actor(playerId); if (!a) return; if (!list.length) { dropResource(w, playerId, 'essence', 6, a.x, a.z); return; }
+export function offerBoons(w: World, playerId: number, o: { n?: number; title?: string; text?: string; /** zusätzliche Ränge */ extra?: number; /** festes Angebot statt eines gewürfelten */ list?: string[] } = {}) {
+  const list = o.list?.map((id) => ({ ...Boons.get(id), rank: 1 })) ?? drawBoons(w, playerId, o.n ?? 3), a = w.actor(playerId); if (!a) return; if (!list.length) { dropResource(w, playerId, 'essence', 6, a.x, a.z); return; }
   showDialog(w, playerId, { id: `boon_${nextSerial(w)}`, kind: 'boon', title: o.title ?? 'Ein neuer Segen', text: o.text ?? 'Wähle einen Segen für diesen Lauf.', options: list.map((b) => { const r = b.rank + Math.min(o.extra ?? 0, b.maxRank - b.rank); return { id: b.id, label: r > 1 ? `${b.name} ${'I'.repeat(Math.min(3, r))}` : b.name, desc: b.desc(r), tone: b.element, icon: b.icon }; }) }, 'boon', { extra: o.extra ?? 0, list: list.map((b) => b.id) }, true);
 }
 DialogHandlers.add('boon', (w, pid, option, data) => {
