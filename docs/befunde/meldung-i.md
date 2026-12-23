@@ -1,0 +1,56 @@
+# Meldung I an Lead: Leistung über die Zeit (23.12.)
+
+Stand: Zweig `claude/eclipse-i-leistung`, `origin/main` (Fassung 31) ist eingemischt. Kein iPhone war beteiligt: Gemessen sind Rechenzeit, Aufrufe, Pixel im Softwarerenderer und Zuwachs auf dem Entwicklungsrechner.
+
+## 1. Dauerlauf
+`node e2e/dauerlauf.mjs`: ein Bot spielt die echte App als iPhone (2,25 Pixel je Punkt, Mittel), Gebiet um Gebiet samt Boss, Ergebnis und Zuflucht. Zeichenaufrufe werden gezählt, nicht ausgeführt.
+
+| In der Zuflucht, nach erzwungener Müllabfuhr | vorher (48 min Echtzeit, 11 Besuche) | jetzt (42 min Spielzeit, achtfaches Tempo, 13 Besuche) |
+|---|---|---|
+| Netze auf der Grafikkarte | 87 -> 190 | 96 -> 95 |
+| Rechenfelder in MB, ab dem zweiten Besuch | 182 -> 274 | 172 -> 178 |
+| JS-Heap in MB, ab dem zweiten Besuch | 43 -> 51 | 42 -> 45 |
+| Tonknoten, Empfänger, Texturen | gleich | gleich |
+
+Der Abnahmelauf mit dem neuen Stand in Echtzeit läuft bei dieser Fassung noch; sein Ergebnis wird hier nachgetragen.
+
+Drei Ursachen, alle behoben. Three.js hält ein Netz samt Rechenfeldern fest, bis jemand `dispose` ruft:
+- Gegnermodelle früherer Gebiete blieben auf der Grafikkarte (`releaseModels`; gerechnet bleiben sie).
+- Nebenmodelle der Requisiten wurden nie freigegeben (`clearPropCache`).
+- Die Konturen der Sichtfenster behielten ihr letztes Modell; das Vorwärmen der nächsten Karte lud es erneut hoch (`SightContour.clear`).
+
+Ohne Befund: JS-Heap, Tonknoten, DOM, Empfänger, Texturen, Programme, alte Welten.
+
+## 2. Bildtakt nach Überlast
+`tests/render.pace.test.ts` rechnet Takt und Schärfe zusammen gegen dasselbe Gerät ohne den Kampf davor: 30, 60, 80 und 120 Hz, sechs Ruhelasten, sechs Kampflasten, drei Stufen Unruhe, mit und ohne wartendes Skript (1728 Fälle mit `TAKT=1`).
+
+| | vorher | jetzt |
+|---|---|---|
+| Fälle, die länger als 12 s zur alten Rate brauchten | 148, darunter fast alle schweren Kämpfe auf 120 Hz | nur solche, deren Ruhe selbst zu schwer ist (24 ms je Bild) |
+| 120 Hz nach 30 s Kampf mit 25 bis 50 ms je Bild | 23 bis 57 s im halben Takt | höchstens 10 s |
+
+- Ursache: `points` in `pacing.ts` wuchs im Kampf ohne Grenze und lief danach im selben Tempo zurück. Jetzt gedeckelt.
+- Überlast galt zudem als Bremse des Systems und zog eine Minute Schonung nach sich. Als Bremse zählt nur noch, was fünf Sekunden auch außerhalb des Kampfs anhält. Stromsparmodus und Wärmedrosselung werden weiter geschont.
+- Das erklärt 60 statt 120 Bilder nach dem Kampf. Die gemeldeten 30 Bilder ließen sich im Modell nicht herstellen; dafür braucht es einen Bericht vom Gerät.
+
+## 3. Hänger
+Bilder ab 8 ms einzeln über das Profil erklärt (`--erklaere 8`). Im laufenden Spiel sind Bilder über 20 ms selten und fast immer Störungen dieses Rechners: Eine beliebige winzige Funktion steht mehrere Millisekunden. Wiederkehrend sind nur, alle außerhalb meines Bereichs:
+- Ankunft in einer Karte: Oberfläche 20 bis 50 ms (`contour.ts`, `drawImage` der Minikarte), Ton 12 bis 23 ms (`Audio.update`: Hall, neue Decks).
+- Kampf: 2 bis 6 ms erzwungenes Layout durch `measureSpace` (`space.ts`), vor allem aus `moments.ts`.
+
+## 4. Schlimmster Fall: vier Helden, 18 Gegner, alle Effekte (citadel, Mittel)
+- Rechnen samt Simulation 5,5 ms je Bild; größter Posten ist die Müllabfuhr mit 0,9 ms, danach Stoff und Ketten (`chains.ts`) mit zusammen 0,7 ms. `collide` in `chains.ts` legt 164 von 604 KB je Bild an. Vermutlich verpackte Zahlen von V8; ob Safari sie auch anlegt, ist ungeprüft.
+- 90 Zeichenaufrufe (26 im Schatten), 244 000 Dreiecke, davon Figuren 84 000.
+- Pixellast im Softwarerenderer, größte zuerst: Boden, Welt, Schlussbild, aufgeschnittene Dinge, Figuren, Maske und Linie der Sichtfenster, Leuchthof, Zonen.
+- Gesenkt: Maske und Linie der Sichtfenster rechnen nur noch im Rechteck der offenen Fenster. Vor einem nahen Baum 33,7 -> 13,7 ms und 11,4 -> 5,2 ms; steht das Ding ganz im Fenster, bleibt es gleich. Bildvergleich in fünf Gebieten mit Sichtfenster, dazu Kampf und Boss in citadel: größte Abweichung 0.
+- Boden, Welt und Schlussbild habe ich nicht angefasst: Ohne sichtbaren Unterschied war dort nichts Sicheres zu holen.
+- Ganze App zu viert am lokalen Dienst, 22 Gegner (`e2e/perf.mjs --szenen koop --drossel 1 --jedes 1 --sek 20`, neben anderer Last): Rechenzeit je Bild 5,8 ms in der Mitte, 8,9 ms bei p95, 14,9 ms höchstens. In den 20 s wurden 181 Klänge (23 MB) dekodiert; das gehört zum Ton und ist nicht näher untersucht.
+
+## 5. Messblatt
+Adresse mit `?messen` öffnen, `?messen=aus` beendet es. Der Knopf „Bericht kopieren“ genügt für einen Tipp. Gewünscht ist ein Bericht nach 15 bis 20 Minuten Spiel mit mindestens einem wilden Kampf. Darin stehen: Verlauf je Minute mit Bildrate in Kampf und Ruhe, Takt der Anzeige, Hänger mit Grund, Rechenzeit nach Teilen, Netze, DOM und Ton. Ohne den Parameter wird nichts davon geladen.
+
+## Nur auf dem Gerät prüfbar
+Tatsächliche Bildrate, Grafikzeit, Wärme und Drosselung, Speichergrenze und Müllabfuhr von Safari, Kopieren in Safari.
+
+## Geprüft
+Typprüfung, ganze Testsuite (3187 grün, 4 übersprungen), `e2e/aufloesung.mjs` für `takt` und `solo` (nicht `koop`), `e2e/messblatt.mjs`. Bildvergleich gegen `origin/main` in allen sechs Gebieten, 28 Szenen auf Mittel: größte Abweichung 0; Hoch und Niedrig sind nicht verglichen. Die Prüfung `takt` schlug schon auf `main` fehl, weil sie die 7/8-Schärfe im gebremsten Takt nicht kannte, und ist angepasst.
