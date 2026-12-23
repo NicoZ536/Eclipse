@@ -283,3 +283,11 @@ describe('Hinweise', () => {
 describe('Lebensanzeige', () => {
   it('steht nie über dem Höchstwert und nie auf 0, solange der Held lebt', () => { expect(shownLife(194.4, 194.4)).toBe(194); expect(shownLife(0.2, 194.4)).toBe(1); expect(shownLife(100.1, 194.6)).toBe(101); expect(shownLife(194.6, 194.6)).toBe(195); });
 });
+
+describe('Vorzeichnen hinter dem Ladebild', () => {
+  it('liefert in Häppchen dieselben Küstenlinien und rechnet sie je Karte einmal', async () => {
+    const { coastOf, coastSteps, traceContours, walkField } = await import('../src/ui/hud/contour'), w = 60, h = 50, solid = new Uint8Array(w * h).fill(1); for (let z = 8; z < 40; z++) for (let x = 6; x < 50; x++) if (Math.hypot(x - 28, z - 24) < 15 || (z > 20 && z < 26)) solid[z * w + x] = 0;
+    const map = { w, h, solid } as unknown as Parameters<typeof coastOf>[0], work = coastSteps(map); let steps = 0, r = work.next(); while (!r.done) { steps++; r = work.next(); }
+    expect(steps).toBeGreaterThan(1); expect(r.value).toEqual(traceContours(walkField(map), w, h)); expect(coastOf(map)).toBe(r.value); expect(coastSteps(map).next()).toEqual({ done: true, value: r.value });
+  });
+});

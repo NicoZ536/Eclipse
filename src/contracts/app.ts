@@ -117,6 +117,7 @@ export interface AppApi {
   /** Sichert und lädt die Seite neu; bei einem Konflikt gilt der Stand des anderen Fensters */ reload(): Promise<void>;
   /** Bei einem Konflikt: Der Stand dieses Fensters gilt, der andere bleibt als Sicherung */ takeOver(): void; /** Meldung über die abgerechnete Expedition gelesen */ dismissRecovered(): void;
   /** Die Oberfläche meldet hier offene Fenster und Gespräche, damit eine neue Fassung nicht dazwischen geladen wird */ uiBusy?: () => boolean;
+  /** Was die Oberfläche für eine neue Karte vorzeichnet, in Schritten: Es läuft hinter dem Ladebild */ draft?: ((map: LevelMap) => Generator<void, unknown, void>) | null;
   on<K extends keyof AppEvents>(type: K, fn: (e: AppEvents[K]) => void): () => void;
 }
 export interface AppEvents {

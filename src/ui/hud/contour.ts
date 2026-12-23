@@ -50,4 +50,6 @@ function chaikin(p: number[], rounds: number): Float32Array {
 
 const lines = new WeakMap<LevelMap, Float32Array[]>();
 /** Einmal je Karte berechnet; Minimap und große Karte teilen sich das Ergebnis. */
+/** Dasselbe in Häppchen, für die Ladezeit */
+export function* coastSteps(m: LevelMap): Generator<void, Float32Array[], void> { let l = lines.get(m); if (l) return l; const f = walkField(m); yield; l = yield* traceSteps(f, m.w, m.h); lines.set(m, l); return l; }
 export function coastOf(m: LevelMap): Float32Array[] { let l = lines.get(m); if (!l) lines.set(m, (l = traceContours(walkField(m), m.w, m.h))); return l; }
