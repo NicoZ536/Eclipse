@@ -1,5 +1,6 @@
 /** Schnittstellen zwischen App, Rendering, Eingabe, UI und Netz. */
 import type { ClassId, DifficultyId, EquipSlot, RegionId, CompanionId, WeaponType } from './ids';
+import type { FilmCast, FilmId } from './film';
 import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave, StorageState } from './meta';
 import type { ApiErrorCode, DeviceInfo, RoomErrorCode, RoomPhase, SaveBrief, SaveVersion } from './net';
 import type { DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
@@ -19,7 +20,7 @@ export interface GameSession {
   dispose(): void;
 }
 
-export type ScreenId = 'loading' | 'title' | 'select' | 'create' | 'lobby' | 'game' | 'result';
+export type ScreenId = 'loading' | 'title' | 'select' | 'create' | 'lobby' | 'game' | 'result' | 'film';
 export type NetStatus = 'offline' | 'opening' | 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'failed';
 export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean; /** fester Platz 0–3; bestimmt Farbe und Reihenfolge */ slot?: number; /** Kontoname des Spielers */ account?: string; /** steht in der laufenden Welt; false = wartet auf die Rückkehr der anderen */ inWorld?: boolean }
 /** Höchstens vier Spieler je Raum, jede Klasse nur einmal */ export const MAX_PLAYERS = 4;
@@ -126,7 +127,7 @@ export interface AppEvents {
 }
 
 export interface PerfInfo { fps: number; frameMs: number; tier: 'low' | 'medium' | 'high'; drawCalls: number; triangles: number; pixelRatio: number; memoryMb: number; /** Dichte des Bewuchses, 0..1 */ detail?: number; /** Das Gerät lässt gerade nur 30 Bilder zu (Wärme, Stromsparmodus), weniger Pixel helfen nicht */ held?: boolean }
-export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; look: FigureLook };
+export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; look: FigureLook } | { kind: 'film'; id: FilmId; cast: FilmCast };
 export interface RenderApi {
   setLevel(map: LevelMap | null): void;
   /** Wie `setLevel`, in Schritten: Zwischen ihnen darf der Browser arbeiten, gezeichnet wird solange nicht. */ raiseLevel?(map: LevelMap): Generator<void, void, void>;
