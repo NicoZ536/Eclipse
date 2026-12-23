@@ -16,7 +16,7 @@ interface Item { m: THREE.Matrix4; from: number; count: number }
 const KEYS: [RegExp, string][] = [[/ground/, 'Boden'], [/grass/, 'Bewuchs'], [/liquid|water|deep|chasm|lava/, 'Flüssigkeit']];
 function nameOf(o: THREE.Mesh, m: THREE.Material, p: Peek): string {
   let top: THREE.Object3D = o, inEnv = false, fig = false; while (top.parent) { if (top.parent === p.env.root) inEnv = true; for (const f of p.stage.figs.values()) if (f.root === top) fig = true; top = top.parent; }
-  if (fig) return 'Figuren'; if (!inEnv) return (m as THREE.ShaderMaterial).isShaderMaterial ? 'Effekte' : 'Figuren';
+  if (fig || (o as THREE.SkinnedMesh).isSkinnedMesh) return 'Figuren'; if (!inEnv) return (m as THREE.ShaderMaterial).isShaderMaterial ? 'Effekte' : 'Figuren';
   const key = m.customProgramCacheKey?.() ?? ''; if ((o as unknown as THREE.BatchedMesh).isBatchedMesh) return o.castShadow ? 'Requisiten' : /^w\d+f/.test(key) ? 'Requisiten hoch' : 'Requisiten niedrig';
   for (const [r, n] of KEYS) if (r.test(key)) return n; if (o.parent === p.env.root) return (m as THREE.ShaderMaterial).isShaderMaterial ? 'Wetter, Ringe, Flüssigkeit' : m.type === 'MeshBasicMaterial' ? 'Boden' : /^w\d+h/.test(key) ? 'Sichtfenster' : 'Flüssigkeit'; return 'Interaktives und Tore';
 }
