@@ -15,8 +15,8 @@ export const sanctum: ChapterTalks = {
   maera: [
     talk('talk_maera_stairs', { needs: [done('sluices')], until: [done('brother'), B.oracle] }, {
       a: { tone: 'surprised', text: 'Die Treppe ist frei? Dann könnt ihr nach meinem Bruder sehen! Joren ist vor elf Jahren gestorben, und ein toter Soldat hat mir erzählt, dass er diese Treppe hinuntergegangen ist.', options: [['Woran erkennen wir ihn?', 'scarf']] },
-      scarf: { tone: 'laugh', text: 'An seinem roten Schal. Den habe ich gestrickt, und er ist schrecklich geworden. Überall gehen Fäden ab. Folgt einfach der roten Wolle.', options: [['Möchtest du mitkommen?', 'come']] },
-      come: { tone: 'sad', text: 'Sehr gern, aber unten steht das Wasser noch zu hoch, und kämpfen kann ich nicht. Findet bitte nur heraus, wo er ist und wie es ihm geht.', options: [['Das machen wir.']] },
+      scarf: { tone: 'laugh', text: 'An seinem roten Schal. Den habe ich gestrickt, und er ist schrecklich geworden. Überall gehen Fäden ab. Die Seele des Soldaten zeigt euch den Weg, und ihr achtet auf rote Wolle.', options: [['Möchtest du mitkommen?', 'come']] },
+      come: { tone: 'sad', text: 'Sehr gern, aber unten steht das Wasser noch zu hoch, und kämpfen kann ich nicht. Findet bitte heraus, wie es Joren geht. Und bringt mir die Seele heil zurück!', options: [['Das machen wir.']] },
     }),
     talk('talk_maera_found', { needs: [done('brother')], until: [done('priest'), B.oracle] }, {
       a: { tone: 'surprised', text: 'Ihr habt Joren gefunden? Sagt schon, was macht er?', options: [['Er sitzt auf der Treppe und tut niemandem etwas.', 'waits']] },
@@ -27,7 +27,7 @@ export const sanctum: ChapterTalks = {
   ysolde: [
     talk('talk_ysolde_notebooks', { needs: [done('priest')], until: [done('notebooks'), B.oracle] }, {
       a: { tone: 'happy', text: 'Der Oberpriester ist besiegt, also kommt ihr jetzt in die Zimmer der Schüler! Dort hat Elin gewohnt. Sie hat beim Orakel gelernt und alles aufgeschrieben, wirklich alles!', options: [['Wobei helfen uns ihre Hefte?', 'why']] },
-      why: { tone: 'think', text: 'Das Orakel sitzt hinter einem Tor, und nur ihre Schüler wussten, wie es aufgeht. Einzelne Seiten von Elin liegen überall herum, aber ich brauche die ganzen Hefte. Es sind drei.', options: [['Wir suchen sie.']] },
+      why: { tone: 'think', text: 'Das Orakel sitzt hinter einem Tor, und nur ihre Schüler wussten, wie es aufgeht. Einzelne Seiten von Elin liegen überall herum, aber ich brauche die ganzen Hefte. Sie liegen in den Truhen der Schüler, nehmt also den Karren mit.', options: [['Wir suchen sie.']] },
     }),
     talk('talk_ysolde_bells', { needs: [done('notebooks')], until: [done('bells'), B.oracle] }, {
       a: { tone: 'sad', text: 'Ich habe Elins Hefte gelesen. Das Orakel hat alle Schüler vor der Flut hinausgeschickt und ist selbst beim Splitter geblieben. Elin hat sie rufen hören, aber niemand hat sich hinuntergetraut.', options: [['Darum gibt sie allen die Schuld.', 'sorry']] },
