@@ -25,6 +25,13 @@ describe('Kachelblatt', () => {
     const { sheet } = TileSheet.join(tiles(), new THREE.MeshBasicMaterial())!, index = sheet.mesh.geometry.index!; sheet.look(view(20, 20)); const n = index.version; sheet.look(view(20, 20)); sheet.look(view(20.001, 20)); expect(index.version).toBe(n);
     sheet.look(view(500, 500)); expect(sheet.mesh.visible).toBe(false); sheet.look(view(20, 20)); expect(sheet.mesh.visible).toBe(true);
   });
+  it('hält die Grafikkarte mit Teilstücken auf demselben Stand wie die ganze Liste, auch wenn Hochladen ausfällt', () => {
+    const { sheet } = TileSheet.join(tiles().map((t) => ({ ...t, split: 2 })), new THREE.MeshBasicMaterial())!, g = sheet.mesh.geometry, index = g.index!, card = new Uint32Array(index.array.length); let sent = 0, whole = 0, seen = index.version - 1;
+    // wie Three.js: nur Gemeldetes hinüber, danach ist die Meldung verbraucht
+    const upload = () => { if (index.version === seen) return; seen = index.version; for (const r of index.updateRanges) { card.set(index.array.slice(r.start, r.start + r.count), r.start); sent += r.count; } index.clearUpdateRanges(); whole += g.drawRange.count; };
+    upload(); for (let k = 0; k < 240; k++) { const jump = k % 40 === 39; sheet.look(jump ? view(500, 500) : view(12 + (k % 60) * 0.9, 20 + Math.sin(k / 9) * 18)); if (k % 7 === 3) continue; upload(); const n = g.drawRange.count; expect(card.slice(0, n), `Bild ${k}`).toEqual(Uint32Array.from(index.array.slice(0, n))); }
+    expect(sent).toBeLessThan(whole);
+  });
   it('teilt die Eckpunkte mit dem Schattenblatt, das nur Schattenwerfer enthält', () => {
     const mat = new THREE.MeshBasicMaterial(), { sheet, casts } = TileSheet.join(tiles(), mat, mat)!; expect(casts!.mesh.geometry.attributes.position).toBe(sheet.mesh.geometry.attributes.position);
     for (const v of drawn(casts!)) expect(Math.floor(v / 4) % 2).toBe(0); casts!.pick((p) => p.x < SIZE); expect(drawn(casts!).size).toBe(N * 4);

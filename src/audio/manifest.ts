@@ -622,6 +622,36 @@ ak_welle_d ton:d demand 32 0 -16.1 200.9 _ 0.6
 ak_welle_e ton:e demand 32 0 -16.1 215.4 _ 0.6
 ak_welle_f ton:f demand 32 0 -16.1 227 _ 0.6
 ak_welle_g ton:g demand 32 0 -16.1 212.1 _ 0.6
+mb_raven_intro fam:raven_hunter demand 32 3 -16.9 _ _ _
+mb_raven_attack fam:raven_hunter demand 32 -2 -17,-16.9,-16.8 _ _ _
+mb_raven_hurt fam:raven_hunter demand 32 -4 -16.9,-16.9 _ _ _
+mb_raven_turn fam:raven_hunter demand 32 4 -16.9 _ _ _
+mb_raven_death fam:raven_hunter demand 32 3 -16.9 _ _ _
+mb_captain_intro fam:wall_captain demand 32 3 -16.9 _ _ _
+mb_captain_attack fam:wall_captain demand 32 -2 -17,-16.9,-16.8 _ _ _
+mb_captain_hurt fam:wall_captain demand 32 -4 -16.9,-16.9 _ _ _
+mb_captain_turn fam:wall_captain demand 32 4 -16.9 _ _ _
+mb_captain_death fam:wall_captain demand 32 3 -16.9 _ _ _
+mb_priest_intro fam:high_priest demand 32 3 -16.9 _ _ _
+mb_priest_attack fam:high_priest demand 32 -2 -16.9,-17,-16.9 _ _ _
+mb_priest_hurt fam:high_priest demand 32 -4 -16.9,-17 _ _ _
+mb_priest_turn fam:high_priest demand 32 4 -16.9 _ _ _
+mb_priest_death fam:high_priest demand 32 3 -17 _ _ _
+mb_smith_intro fam:chain_smith demand 32 3 -16.9 _ _ _
+mb_smith_attack fam:chain_smith demand 32 -2 -16.9,-16.9,-17 _ _ _
+mb_smith_hurt fam:chain_smith demand 32 -4 -17,-17 _ _ _
+mb_smith_turn fam:chain_smith demand 32 4 -17 _ _ _
+mb_smith_death fam:chain_smith demand 32 3 -16.9 _ _ _
+mb_master_intro fam:chain_master demand 32 3 -16.9 _ _ _
+mb_master_attack fam:chain_master demand 32 -2 -17,-16.9,-17 _ _ _
+mb_master_hurt fam:chain_master demand 32 -4 -16.9,-16.9 _ _ _
+mb_master_turn fam:chain_master demand 32 4 -16.9 _ _ _
+mb_master_death fam:chain_master demand 32 3 -17 _ _ _
+mb_snare_set fam:raven_hunter demand 32 -3 -17,-16.6 _ _ _
+mb_snare_snap fam:raven_hunter demand 32 4 -17,-17 _ _ _
+mb_ravens_dive fam:raven_hunter demand 32 1 -16.9,-16.9 _ _ _
+mb_chain_hit fam:chain_master demand 32 2 -16.9,-17,-16.9 _ _ _
+mb_hook_throw fam:chain_smith demand 32 3 -16.9,-16.9 _ _ _
 `;
 const files: Record<string, string[]> = {}, beds: Record<string, string> = {};
 export const SOUNDS: Record<string, SoundInfo> = {};

@@ -157,7 +157,7 @@ export function kill(w: World, t: Actor, src: Actor | null) {
   w.emit({ type: 'death', actorId: t.id, killerId: src?.id ?? 0, kind: t.kind, defId: t.defId, x: t.x, z: t.z, elite: t.elite.length > 0, boss: !!t.boss });
   if (!src || src.team === t.team) return;
   const o = ownerOf(w, src);
-  if (o.kind === 'player') { w.lootOf(o.id).kills++; giveUlt(o, t.boss ? 0 : t.elite.length ? 6 : 1.5); }
+  if (o.kind === 'player') { w.lootOf(o.id).kills++; giveUlt(o, t.boss ? 0 : t.elite.length || t.midboss ? 6 : 1.5); }
   runEffects(w, o, 'onKill', { target: t });
 }
 
@@ -168,12 +168,12 @@ export function damagePoise(w: World, t: Actor, v: number) {
   t.poise -= v / (t.mem.steady ?? 1); t.mem.poiseT = 2.5; // Standfestigkeit nach Gruppengröße, siehe sim/party
   if (t.poise <= 0) { t.poise = t.maxPoise; stagger(w, t); return; }
   // Kurzes Zucken: nur kleine Gegner, nur außerhalb eigener Angriffe und nicht in Dauerschleife.
-  if (t.kind === 'enemy' && !t.boss && !t.action && t.maxPoise < 120 && v >= 5 && (t.mem.flinchT ?? 0) <= w.state.time) {
+  if (t.kind === 'enemy' && !t.boss && !t.midboss && !t.action && t.maxPoise < 120 && v >= 5 && (t.mem.flinchT ?? 0) <= w.state.time) {
     t.mem.flinchT = w.state.time + 0.75; setAction(t, 'hit', 0, 0, 0.2, 'hit');
   }
 }
 export function stagger(w: World, t: Actor) {
-  const d = t.boss ? 2.4 : t.kind === 'player' ? 0.45 : 1.1;
+  const d = t.boss ? 2.4 : t.midboss ? 2 : t.kind === 'player' ? 0.45 : 1.1;
   refundCast(t); setAction(t, 'stagger', 0, 0, d, 'stagger'); t.guarding = false; w.emit({ type: 'stagger', actorId: t.id });
 }
 

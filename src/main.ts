@@ -13,6 +13,7 @@ import { createApi } from './net/api';
 import { mountUI } from './ui/UI';
 import { createFilm } from './app/film';
 import { previewFilm } from './app/filmPreview';
+import { previewMidboss } from './app/midbossPreview';
 import { chaptersByAddress } from './app/kapitel';
 import { Updater, browserEnv } from './app/update';
 import { updateSign } from './ui/updateSign';
@@ -37,7 +38,7 @@ async function boot() {
   let last = performance.now();
   const loop = (now: number) => { requestAnimationFrame(loop); const dt = render.pace ? render.pace(now) : Math.min(0.1, (now - last) / 1000); last = now; if (dt <= 0) return; const t = performance.now(); frame(dt); render.load?.(performance.now() - t); };
   const updater = new Updater({ inMenu: () => app.inMenu, flush: () => app.flush(), sign: updateSign(root, app) }, browserEnv());
-  document.getElementById('boot')?.remove(); app.go('title'); previewFilm(film, render, root); requestAnimationFrame(loop);
+  document.getElementById('boot')?.remove(); app.go('title'); previewFilm(film, render, root); previewMidboss(app); requestAnimationFrame(loop);
   // Erst anmelden, dann zurück in den Raum: Ohne Konto gibt es dort keinen Platz.
   void account.connect().finally(() => app.resumeCoop());
   setInterval(() => { if (!document.hidden) { void updater.tick(); void account.wake(); } }, 1000);
