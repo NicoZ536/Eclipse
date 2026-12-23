@@ -15,7 +15,7 @@ describe('Motive', () => {
     expect(wareSvg('w_hammer_1')).toBeUndefined(); expect(wareSvg('gibt es nicht')).toBeUndefined();
   });
   it('füllen das Feld und bleiben darin', () => {
-    for (const b of goods) { const r = raster(patches(b)), n = r.on.reduce((s, v) => s + v, 0) / r.on.length; expect(n, `${b.id} zu klein`).toBeGreaterThan(0.06) /* ohne Tuschekontur gezählt */; expect(n, `${b.id} zu voll`).toBeLessThan(0.86); for (const p of patches(b)) for (const [x, y] of p.pts) { expect(x, b.id).toBeGreaterThan(-6); expect(x, b.id).toBeLessThan(102); expect(y, b.id).toBeGreaterThan(-6); expect(y, b.id).toBeLessThan(102); } }
+    for (const b of goods) { const r = raster(patches(b)), n = r.on.reduce((s, v) => s + v, 0) / r.on.length; expect(n, `${b.id} zu klein`).toBeGreaterThan(0.06) /* ohne Tuschekontur gezählt */; expect(n, `${b.id} zu voll`).toBeLessThan(0.86); for (const p of patches(b)) for (const [x, y] of p.pts) { expect(x, b.id).toBeGreaterThanOrEqual(1.9); expect(x, b.id).toBeLessThanOrEqual(94.1); expect(y, b.id).toBeGreaterThanOrEqual(1.9); expect(y, b.id).toBeLessThanOrEqual(94.1); } }
   });
   it('zeigen die Güte in Formen', () => { const by = (g: number) => goods.filter((b) => gradeOf(b, mythic.has(b.id)) === g).length; expect(by(0)).toBeGreaterThan(100); expect(by(1)).toBeGreaterThan(100); expect(by(3)).toBe(6); expect(wareArt('u_black_sun', true)).toContain('<circle'); expect(wareArt('u_oak_oath')).not.toContain('<circle'); });
   it('keine zwei sehen in einer Zelle von 60 Bildpunkten gleich aus, auch nicht ohne Farbe', () => {

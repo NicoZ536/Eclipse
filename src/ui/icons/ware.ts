@@ -30,6 +30,12 @@ function hatch(l: readonly P2[], step: number, hole?: readonly P2[]): string {
 }
 
 const tones = (c: Palette, m: Tone): [light: string, shade: string] => (m === 'glow' ? [mix(c.glow, '#ffffff', 0.28), mix(c.glow, INK, 0.16)] : [mix(c[m], PAPER, m === 'dark' ? 0.16 : 0.24), mix(c[m], INK, 0.4)]);
+/** Ragt eine Komposition über den Rand, rückt sie als Ganzes zusammen, statt abgeschnitten zu werden */
+function inside(l: Patch[]): Patch[] {
+  const { a, b, c, d } = reach(l.flatMap((p) => p.pts)), M = 2, W = WARE_BOX - M; if (a >= M && c >= M && b <= W && d <= W) return l;
+  const k = Math.min(1, (W - M) / (b - a), (W - M) / (d - c)), slide = (lo: number, hi: number) => Math.min(Math.max(48 - 48 * k, M - lo * k), W - hi * k), dx = slide(a, b), dy = slide(c, d), to = (q: P2[]): P2[] => q.map(([x, y]) => [x * k + dx, y * k + dy]);
+  return l.map((p) => ({ ...p, pts: to(p.pts), dark: to(p.dark), ...(p.hole ? { hole: to(p.hole) } : {}) }));
+}
 const bases = new Map<string, Patch[]>(), PAIRS = new Set(['daggers', 'shadowblades']);
 /** Neigung der Teile, damit Nachbarfamilien verschieden dastehen */
 const LEAN: Partial<Record<ItemBase['slot'], number>> = { gloves: 0.42, boots: 0.2, helm: 0.13 };
@@ -61,7 +67,7 @@ export function patches(b: ItemBase): Patch[] {
     const x = sign[0] + (lean ? (turn === 2 ? -1 : 1) * (b.slot === 'gloves' ? -7 : 2) : 0); add([{ pts: disc(0.055, BADGE[nth % BADGE.length]!, 1, nth % 2 ? 0 : Math.PI / BADGE[nth % BADGE.length]!), m: nth % 2 ? 'trim' : 'dark', z: 1 }], sign[2] + 5, x, sign[1]); add(traceSolids([mark(FAMILIES[nth]!.mark, 0.05, [0, 0, 0], nth % 2 ? 'dark' : 'trim')], 0, 1), sign[2] - 1.5, x, sign[1]);
   }
   const done = [...(study?.under?.() ?? []), ...out.filter((p) => reach(p.pts).size > 3.4), ...(study?.over?.() ?? [])]; // Kleineres verschwimmt nur
-  bases.set(b.id, done); return done;
+  const fit = inside(done); bases.set(b.id, fit); return fit;
 }
 /** Güte in Formen: ab Gegenstandslevel 10 ein Glanzstern und eine Koronakante, Einzelstücke und Sets zwei Sterne, Mythisches eine kleine schwarze Sonne */
 export type Grade = 0 | 1 | 2 | 3;
