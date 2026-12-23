@@ -5,7 +5,7 @@
 import type { RegionId } from '../../../contracts/ids';
 
 export type Slot = 'start' | 'fight' | 'key' | 'side' | 'camp' | 'secret' | 'boss';
-export interface Layout { name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string }
+export interface Layout { name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string; /** nur Ausschnitte (sites): Räume für Anfang und Ende, sonst S und X */ start?: string; end?: string }
 
 export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
   woods: [
@@ -26,6 +26,16 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
         L: ['side', 26, 34, 8], N: ['fight', 150, 40, 12], O: ['side', 184, 32, 8.5], X: ['boss', 104, 30, 17], Q: ['secret', 104, 96, 7],
       },
       links: 'S-A S-B A-D B-E D-G E-H G-K H-N K-X N-X A~C C~D B~F F~E D~I I~G E~J J~H G~L L~K N~O O~H J?Q',
+    },
+    {
+      // Der Weg läuft außen um den Hang herum und dann nach innen auf die Lichtung zu.
+      name: 'Rabenhang', w: 208, h: 192,
+      nodes: {
+        S: ['start', 24, 146, 10], A: ['fight', 58, 154, 12], B: ['side', 90, 174, 8.5], C: ['fight', 114, 146, 12], D: ['key', 160, 154, 13], E: ['side', 186, 118, 8.5],
+        F: ['fight', 162, 90, 12], G: ['camp', 184, 52, 8.5], H: ['fight', 146, 30, 12], I: ['side', 108, 20, 8.5], J: ['key', 70, 32, 13], K: ['fight', 32, 62, 12],
+        L: ['side', 20, 102, 8.5], M: ['fight', 60, 104, 12], X: ['boss', 108, 86, 17], Q: ['secret', 22, 26, 6],
+      },
+      links: 'S-A A-C C-D D-F F-H H-J J-K K-M M-X A~B B~C D~E E~F F~G G~H H~I I~J K~L L~M A~M K?Q',
     },
   ],
   valtheris: [

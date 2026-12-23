@@ -18,6 +18,8 @@ import { slotsFor } from '../inventory';
 import { defaultSettings, newProfile } from '../profile';
 import { XP_CURVE } from '../../data/pace';
 import { MAX_LEVEL, attributePointsAt, barOf, carryXp, learnables, talentPointsAt } from '../progress';
+import { questText } from '../../data/chapters';
+import { adoptChapters, repairChapters } from '../chapters';
 import { updateUnlocks } from '../run';
 
 export interface Repaired { profile: ProfileSave; /** verständliche Hinweise auf Korrekturen */ issues: string[] }
@@ -99,6 +101,11 @@ function repairSettings(raw: unknown): SettingsSave {
   optional(s.touch, 'offsetX', limit(-400, 400)); optional(s.touch, 'offsetY', limit(-400, 400)); optional(s.touch, 'attackHold', (v) => (v === 'heavy' || v === 'repeat' ? v : undefined)); return s;
 }
 
+/** Stand des Auftrags; unbekannte Aufträge fallen weg, dann zählt der Lauf wie eine freie Expedition ohne Boss */
+function repairQuest(raw: unknown): OpenRun['quest'] {
+  if (!isObj(raw) || typeof raw.id !== 'string' || !questText(raw.id) || typeof raw.site !== 'string') return undefined; const t = questText(raw.id)!, need = int(raw.need, 1, 9, 1);
+  return { id: raw.id, kind: t.kind, step: oneOf(raw.step, ['free', 'story', 'boss'], 'free'), stage: int(raw.stage, 0, 9, 0), level: int(raw.level, 1, 60, 1), site: raw.site, need, done: int(raw.done, 0, need, 0), complete: raw.complete === true, marks: [], what: t.what };
+}
 /** Zwischenstand einer unterbrochenen Expedition; Beute wird wie Gepäck geprüft. null = nicht abrechenbar */
 function repairOpenRun(raw: unknown): OpenRun | null {
   if (!isObj(raw) || !isObj(raw.loot) || typeof raw.id !== 'string' || !raw.id || typeof raw.characterId !== 'string' || !EXPEDITION_REGIONS.includes(raw.regionId) || !DIFFICULTY_IDS.includes(raw.difficulty)) return null;
@@ -108,7 +115,7 @@ function repairOpenRun(raw: unknown): OpenRun | null {
     time: num(raw.time, 0, 1e7, 0), cleared: [...new Set(list(raw.cleared).filter((x): x is number => Number.isInteger(x)))].slice(0, 100), secrets: int(raw.secrets, 0, 100, 0),
     loot: { xp: num(l.xp, 0, big, 0), resources, items: list(l.items).slice(0, 1000).map(repairItem).filter((i) => i !== null), kills: int(l.kills, 0, big, 0), damage: num(l.damage, 0, 1e15, 0), healing: num(l.healing, 0, 1e15, 0), downs: int(l.downs, 0, big, 0) },
   };
-  const claimed = strings(l.claimed); if (claimed.length) out.loot.claimed = claimed.slice(0, 1000); if (raw.bossDown === true) out.bossDown = true; return out;
+  const claimed = strings(l.claimed); if (claimed.length) out.loot.claimed = claimed.slice(0, 1000); if (raw.bossDown === true) out.bossDown = true; const quest = repairQuest(raw.quest); if (quest) out.quest = quest; return out;
 }
 
 /** Wirft, wenn die Daten nicht einmal entfernt nach einem Spielstand aussehen. */
@@ -126,10 +133,10 @@ export function repairProfile(raw: unknown): Repaired {
     resources: Object.fromEntries(RESOURCE_IDS.map((r) => [r, int(obj(raw.resources)[r], 0, RESOURCE_CAP, 0)])) as ProfileSave['resources'],
     hub: { ...hub, buildings: Object.fromEntries(BUILDING_IDS.map((b) => [b, int(obj(hub.buildings)[b], 0, 3, 0)])) as ProfileSave['hub']['buildings'], sanctuary,
       market: { ...market, seed: int(market.seed, 1, 2 ** 32, 1), items: offers(market.items), ...(isObj(market.others) ? { others: Object.fromEntries(Object.entries(market.others).filter(([k]) => ids.has(k)).map(([k, v]) => [k, offers(v)])) } : {}) } },
-    story: { ...story, flags, lore: strings(story.lore), bosses, unlockedRegions: EXPEDITION_REGIONS.filter((r) => r === 'woods' || list(story.unlockedRegions).includes(r)), unlockedDifficulties: DIFFICULTY_IDS.filter((x) => x === 'wanderer' || list(story.unlockedDifficulties).includes(x)), goals: strings(story.goals) },
+    story: { ...story, flags, lore: strings(story.lore), bosses, unlockedRegions: EXPEDITION_REGIONS.filter((r) => r === 'woods' || list(story.unlockedRegions).includes(r)), unlockedDifficulties: DIFFICULTY_IDS.filter((x) => x === 'wanderer' || list(story.unlockedDifficulties).includes(x)), goals: strings(story.goals), chapters: repairChapters(story.chapters) },
     settings: repairSettings(raw.settings),
   };
   if (raw.openRun !== undefined) { const r = repairOpenRun(raw.openRun); if (r) profile.openRun = r; else { delete profile.openRun; issues.push('Eine unterbrochene Expedition war nicht lesbar.'); } }
   if (typeof profile.lastRun !== 'string') delete profile.lastRun;
-  updateUnlocks(profile); return { profile, issues };
+  updateUnlocks(profile); adoptChapters(profile); return { profile, issues };
 }

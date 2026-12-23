@@ -4,12 +4,14 @@ import { DIFFICULTY_IDS, EXPEDITION_REGIONS, RESOURCE_IDS } from '../contracts/i
 import type { CharacterSave, ItemInstance, ProfileSave, RunSummary } from '../contracts/meta';
 import type { RunPlayerLoot, RunState } from '../contracts/sim';
 import { generateItem, rank } from '../data/items';
+import { CHAPTERS } from '../data/chapters';
 import { DIFFICULTY_FROM, REGION_FROM } from '../data/pace';
 import { sanctuaryPerk } from '../data/sanctuary';
 import { dropLevel } from '../sim/loot';
 import { DIFFICULTY } from '../sim/world/director';
 import { Regions } from '../sim/registry';
 import { COUNTER, type Cost, addCost, count, counter, grant, metaRng, newId } from './common';
+import { bookQuest, chapterView } from './chapters';
 import { settleGoals } from './goals';
 import { restockMarket } from './hub';
 import { BAG_LIMIT, salvageValue } from './inventory';
@@ -59,7 +61,7 @@ const byValue = (a: ItemInstance, b: ItemInstance) => rank(b.rarity) - rank(a.ra
 /** Ist der Boss des Gebiets in diesem Lauf gefallen? Ohne `bossDown` verrät es das Geschichts-Flag, solange noch kein Sieg verbucht ist. */
 function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: BossId; on: DifficultyId } | null {
   const boss = Regions.find(run.regionId)?.boss; if (!boss) return null;
-  if (victory || run.bossDown) return { boss, on: run.difficulty };
+  if ((victory && !run.quest) || run.bossDown) return { boss, on: run.difficulty };
   return p.story.bosses[boss] === undefined && p.story.flags[`boss_${boss}`] ? { boss, on: 'wanderer' } : null; // das Flag nennt keinen Grad
 }
 /** Verbucht einen Bosssieg. Der erste je Schwierigkeitsgrad bringt besondere Beute im Rahmen dessen, was dort auch sonst fällt. */
@@ -90,7 +92,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   // Gegenstände gehen nie verloren: Angelegtes gehört schon dem Charakter, alles übrige kommt ins Gepäck, wie die Reise auch endet.
   const claimed = new Set(loot.claimed), worn = loot.items.filter((i) => claimed.has(i.uid)), rescued = loot.items.filter((i) => !claimed.has(i.uid)).map((i) => ({ ...structuredClone(i), isNew: true }));
 
-  const fell = bossFell(p, run, victory);
+  const fell = bossFell(p, run, victory), closed = chapterView(p, run.regionId)?.done ?? true;
   if (fell) {
     const first = creditBoss(p, c, run, fell.boss, fell.on); c.stats.bosses++;
     if (first) { Object.assign(kept, addCost(kept, first.bonus)); rescued.push(first.item); unlocked.push(`Erster Sieg auf ${DIFFICULTY_NAME[fell.on]}: besondere Beute`); }
@@ -110,12 +112,14 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
     c.stats.victories++; if (run.time < 600) count(p, 'swift'); if (!loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
   } else if (real && !lostHost) { c.stats.deaths++; count(p, failedKey); }
 
+  const quest = real ? bookQuest(p, run, { lost: !victory && !lostHost, before: closed }) : null;
+  if (quest?.stageUp) unlocked.push(`Etappe geschafft: ${CHAPTERS[run.regionId]!.stages[run.quest!.stage]!.name}`);
   const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))), xp = gainXp(p, c, xpGained); unlocked.push(...updateUnlocks(p)); if (real) restockMarket(p, c); // erst jetzt: passend zum neuen Level
   for (const id of xp.learnable) { const l = learnables(c).find((x) => x.id === id)!; unlocked.push(l.archive > p.hub.buildings.archive ? `Neu ab Archiv Stufe ${l.archive}: ${l.name}` : `Im Archiv erlernbar: ${l.name}`); }
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');
   const goals = settleGoals(p, c); for (const g of goals) unlocked.push(`Ziel erreicht: ${g.name}`);
   return {
     victory, regionId: run.regionId, difficulty: run.difficulty, time: run.time, kills: loot.kills, damage: loot.damage, secrets: run.secrets, xpGained, levelsGained: xp.levels, kept, lost, itemsKept, itemsLost: 0, unlocked,
-    autoSalvaged: scrap.length, goals: goals.map((g) => g.id), ...(worn.length ? { itemsWorn: structuredClone(worn) } : {}), ...(scrap.length ? { salvagedItems: scrap, salvageGain: gain } : {}), ...(lostHost ? { disconnected: true } : {}),
+    autoSalvaged: scrap.length, goals: goals.map((g) => g.id), ...(worn.length ? { itemsWorn: structuredClone(worn) } : {}), ...(scrap.length ? { salvagedItems: scrap, salvageGain: gain } : {}), ...(lostHost ? { disconnected: true } : {}), ...(quest ? { quest } : {}),
   };
 }

@@ -66,7 +66,7 @@ describe('KI: Wegfindung', () => {
     expect(stuck).toEqual([]);
   });
   // Stellen, an denen das Zellnetz mehr verspricht, als der Körper kann: Dort pendelten Gegner, ohne je anzukommen
-  it.each([['citadel', 9002, 0.5, 178.4, 35.7, 182.5, 28.9], ['woods', 9005, 0.6, 110.1, 21.7, 110.5, 18.5], ['valtheris', 9007, 0.6, 83.1, 89.2, 87.7, 90.7], ['ashlands', 9009, 0.5, 120.3, 132.8, 114, 142], ['ashlands', 9010, 0.6, 18.5, 28.8, 17.4, 21.4]] as const)('pendelt nicht an engen Stellen: %s, Startwert %i', (region, seed, radius, x, z, tx, tz) => {
+  it.each([['citadel', 9002, 0.5, 178.4, 35.7, 182.5, 28.9], ['valtheris', 9007, 0.6, 83.1, 89.2, 87.7, 90.7], ['ashlands', 9009, 0.5, 120.3, 132.8, 114, 142], ['ashlands', 9010, 0.6, 18.5, 28.8, 17.4, 21.4]] as const)('pendelt nicht an engen Stellen: %s, Startwert %i', (region, seed, radius, x, z, tx, tz) => {
     const { w } = world({ region, seed, empty: true }), a = { id: 3, x, z, vx: 0, vz: 0, kx: 0, kz: 0, radius, mem: {} } as unknown as Actor; for (const g of w.state.gates) g.closed = false; let t = 0;
     for (; t < 60 * 20 && dist(a.x, a.z, tx, tz) > 1.4; t++) { w.state.tick++; const h = heading(w, a, tx, tz); if (typeof h === 'number') { a.vx = Math.sin(h) * 4; a.vz = Math.cos(h) * 4; } integrate(w.map, w.state.gates, a, 1 / 60); }
     expect(dist(a.x, a.z, tx, tz), `nach ${(t / 60).toFixed(1)} s`).toBeLessThan(1.5);

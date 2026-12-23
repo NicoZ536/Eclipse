@@ -9,7 +9,7 @@ export const LOOT_SOUND: Record<Rarity, string> = { common: 'item', uncommon: 'i
 /** null = still, weil Bild, Effekt oder Dialog schon einen Klang mitbringt */
 export const USE_SOUND: Record<InteractableKind, string | null> = {
   chest: 'chest', exit_portal: 'portal', lever: 'lever', lore: 'lore_read', sealed_gate: 'lore_read',
-  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null,
+  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, quest: null,
 };
 /** Truhen nach Stufe; bis 2 die schlichte */ export const chestSound = (tier: number) => (tier >= 4 ? 'chest_t4' : tier === 3 ? 'chest_t3' : 'chest');
 /** So lange nach dem Öffnen fliegt der Inhalt heraus, in s */ export const BURST = 0.25;

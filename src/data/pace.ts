@@ -28,3 +28,11 @@ export const BUILDING_PACE = { gold: [1.8, 2, 4], goods: [1, 2, 3] };
 export const SANCTUARY_PACE = { first: 1.8, growth: 1.15 };
 /** Verstärken: Faktor auf Gold und Essenz; ab Schmiedestufe 6 kostet jede Stufe um `late` mehr. Mehr Expeditionen je Level sollen Helden nicht stärker in dieselben Gebiete schicken. */
 export const FORGE_PACE = { cost: 2, late: 0.2 };
+
+/**
+ * Freie Aufträge je Etappe, bevor der Schritt der Geschichte kommt. Die einzige Stellschraube für die Länge eines Kapitels:
+ * Läufe bis zum Boss = Summe + Zahl der Etappen + 1. Kapitel 1 bleibt bei höchstens elf, weil es dort nur den Wald gibt.
+ */
+export const CHAPTER_QUESTS: Partial<Record<RegionId, readonly number[]>> = { woods: [1, 2, 1, 2], valtheris: [3, 2, 3, 2, 3], sanctum: [3, 2, 3, 2, 3], ashlands: [3, 2, 3, 2, 3], citadel: [3, 2, 3, 2, 3] };
+/** So viele Niederlagen in Folge am selben Schritt, dann wird er leichter: ein Level niedriger, ein Segen und ein Trank dazu. */
+export const QUEST_MERCY = 2;

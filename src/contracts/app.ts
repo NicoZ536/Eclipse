@@ -95,8 +95,8 @@ export interface AppApi {
   createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
   /** Betritt die Heimatbasis mit dem aktiven Charakter (solo); als Raumleitung führt er alle Bereiten dorthin */ enterHub(): void;
   /** Allein losspielen: beim ersten Mal Film und erste Mission, sonst ans Feuer; in einem Raum wie `enterHub` */ setOut(): void; /** Anfangsfilm und erste Mission; null = in dieser Umgebung nicht vorgesehen */ readonly prolog: PrologApi | null;
-  startExpedition(region: RegionId, difficulty: DifficultyId): ActionResult;
-  /** Ziel am Portal gewählt, noch kein Aufbruch */ aim?(region: RegionId): void;
+  /** `quest`: gewählter Auftrag (meta/chapters), sonst der erste angebotene */ startExpedition(region: RegionId, difficulty: DifficultyId, quest?: string): ActionResult;
+  /** Ziel am Portal gewählt, noch kein Aufbruch */ aim?(region: RegionId, quest?: string): void;
   returnToHub(): void; abandonRun(): void; quitToTitle(): void;
   setCompanion(id: CompanionId): void;
   act(action: MetaAction): ActionResult;

@@ -1,0 +1,12 @@
+/** Bot spielt Aufträge durch. `QUEST=woods_fog SEEDS=1,2 CLS=guardian npx vite-node tests/quests.play.ts` */
+import './helpers';
+import type { ClassId } from '../src/contracts/ids';
+import { CHAPTERS } from '../src/data/chapters';
+import { playRun } from './world.bot';
+const all = Object.values(CHAPTERS).flatMap((c) => [...c.stages.map((s) => ({ t: s.story, level: s.level })), { t: c.boss, level: c.bossLevel }, ...c.pool.map((t) => ({ t, level: 2 }))]);
+const want = process.env.QUEST?.split(','), seeds = (process.env.SEEDS ?? '1').split(',').map(Number), classes = (process.env.CLS ?? 'guardian,arcanist').split(',') as ClassId[];
+for (const { t, level } of all) if (!want || want.includes(t.id)) for (const site of t.sites) for (const seed of seeds) {
+  const cls = classes[(seed + t.sites.indexOf(site)) % classes.length]!, r = playRun({ region: 'woods', seed: seed * 101, cls, level: level + 1, full: process.env.FULL === '1', maxMin: 25, quest: { id: t.id, kind: t.kind, step: 'free', stage: 0, level, site, ...(t.foe ? { foe: t.foe } : {}) } }), q = r.w.state.run.quest!;
+  if (process.env.WHY && r.phase !== 'victory') { const w = r.w, p = w.players[0]!; console.log(p.x, p.z, p.mem.botHold, w.mem.here, JSON.stringify((w.mem.fights ?? []).map((f: any) => [f.roomId, f.kind, f.active, f.locked, f.wave, f.waves.length, f.waiting.length, f.ids.map((i: number) => { const a = w.actor(i); return a && !a.dead ? [a.defId, Math.round(a.x), Math.round(a.z), !!a.mem.alert, a.hp] : 0; }).filter(Boolean)])), JSON.stringify(w.state.interactables.filter((i) => i.state === 0 && i.prompt && Math.hypot(i.x - p.x, i.z - p.z) < 6).map((i) => [i.kind, i.x, i.z, i.roomId, i.progress, i.data])), Object.keys(w.mem.dialogs ?? {}), w.mem.endingT, JSON.stringify(w.heroes.map((h) => [h.kind, h.downed, h.dead, h.bleedout, +h.x.toFixed(1), +h.z.toFixed(1)])), p.mem.interactLock, w.inputs.get(p.id)?.buttons); }
+  console.log([t.id.padEnd(15), site.padEnd(11), cls.padEnd(9), r.phase.padEnd(8), `${r.minutes} min`, `Teile ${q.done}/${q.need}${q.complete ? ' fertig' : ''}`, `Räume ${r.rooms}`, `XP ${r.xp}`, `Funde ${r.items}`, `Segen ${r.boons}`, `Stürze ${r.downs}`, r.stuck].join(' | '));
+}

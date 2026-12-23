@@ -7,7 +7,7 @@ import type { ItemInstance } from '../../src/contracts/meta';
 import type { RunReceipt, RunResult } from '../../src/contracts/net';
 import type { NavBase } from '../../src/sim/ai/nav';
 import type { Terrain } from '../../src/sim/world/rescue';
-import type { LevelMap, MapSpec, PlayerSetup } from '../../src/contracts/sim';
+import type { LevelMap, MapSpec, QuestSpec, PlayerSetup } from '../../src/contracts/sim';
 
 export interface RoomAccount { /** Kennung, unter der der Dienst das Konto führt */ id: string; /** Kennung, die der Browser kennt */ publicId?: string; name: string; /** Kennung der Anmeldung (Gerät), damit Abmelden nur dieses Gerät trennt */ session: string; /** Anschluss, von dem die Verbindung kommt; nur im Speicher, nie abgelegt */ from?: string }
 /** Charakter samt dem, was er in einen Raum mitbringt; vollständig aus dem gespeicherten Stand gerechnet */
@@ -15,7 +15,7 @@ export interface Hero {
   characterId: string; /** Fassung, aus der gerechnet wurde */ rev: number; setup: PlayerSetup;
   /** Fingerabdrücke seiner Gegenstände: getragene und alle. In einer Expedition darf er nur tragen, was er mitbrachte oder dort fand. */ gear: { worn: string[]; all: string[] };
   /** Funde offener Läufe, die laut Laufeintrag schon angelegt sind; fehlt, wenn nicht nachgesehen wurde */ claims?: string[];
-  /** gilt, solange dieser Spieler den Raum leitet */ base: { buildings: Record<BuildingId, number>; /** Darf er dorthin aufbrechen? */ regions: RegionId[]; difficulties: DifficultyId[] };
+  /** gilt, solange dieser Spieler den Raum leitet */ base: { buildings: Record<BuildingId, number>; /** Darf er dorthin aufbrechen? */ regions: RegionId[]; difficulties: DifficultyId[]; /** offene Aufträge je Gebiet mit Kapitel; fehlt in Räumen aus älteren Fassungen */ quests?: Partial<Record<RegionId, QuestSpec[]>> };
 }
 export interface RunStart { runId: string; region: RegionId; difficulty: DifficultyId; seed: number; startedAt: number; players: { accountId: string; characterId: string }[] }
 /** angelegt, mit dem neuen Stand · stale: Der gespeicherte Stand hat eine andere Fassung · error: geht nicht, Text für den Spieler */

@@ -66,7 +66,7 @@ describe('Unterbrochene Expedition', () => {
     }
   });
   it('verliert einen Sieg nicht, wenn die Seite vor der Abrechnung abstürzt', async () => {
-    const a = await tab(), w = expedition(a); w.endRun(true); frames(a, 1.5); expect(a.screen).toBe('game'); expect(saved().openRun.phase).toBe('victory'); kill(a); const b = await tab(); expect(b.system.recovered.summary.victory).toBe(true); expect(b.character.stats.victories).toBe(1); expect(b.profile.story.bosses).not.toEqual({}); expect(recoveredText(b.system.recovered).title).toContain('Sieg');
+    const a = await tab(), w = expedition(a); w.state.run.quest!.complete = true; w.endRun(true); frames(a, 1.5); expect(a.screen).toBe('game'); expect(saved().openRun.phase).toBe('victory'); kill(a); const b = await tab(); expect(b.system.recovered.summary.victory).toBe(true); expect(b.character.stats.victories).toBe(1); expect(b.profile.story.chapters.woods.free).toBe(1); expect(recoveredText(b.system.recovered).title).toContain('Sieg');
   });
   it('schweigt, wenn nichts zu bergen war', async () => { const a = await tab(); expedition(a, false); fire('pagehide'); kill(a); const b = await tab(); expect(b.system.recovered).toBeNull(); expect(b.character.stats.runs).toBe(0); expect(saved().openRun).toBeUndefined(); });
   it('übersteht gelöschte Charaktere und beschädigte Zwischenstände', async () => {
