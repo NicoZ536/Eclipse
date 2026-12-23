@@ -87,6 +87,16 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
       },
       links: 'S-A A-C C-H A-D D-F D~I I~H F-J J-N N-X H-L L-X A~B B~D C~E E~H F~G G~K K~J H~M M~L I~N L?Q',
     },
+    {
+      // Der Damm läuft im Ring um das Becken, in dessen Mitte das Orakel wartet.
+      name: 'Alter Damm', quest: true, w: 206, h: 206,
+      nodes: {
+        S: ['start', 24, 26, 10], A: ['fight', 64, 24, 11], B: ['side', 102, 20, 8.5], C: ['fight', 142, 28, 12], D: ['key', 180, 52, 13], E: ['side', 184, 94, 8.5],
+        F: ['fight', 172, 134, 12], G: ['camp', 182, 178, 8.5], H: ['fight', 136, 170, 12], I: ['side', 98, 184, 8.5], J: ['key', 58, 168, 13], K: ['fight', 24, 136, 12],
+        L: ['side', 20, 96, 8.5], M: ['fight', 48, 66, 12], N: ['fight', 66, 114, 12], X: ['boss', 118, 98, 17], Q: ['secret', 142, 62, 6],
+      },
+      links: 'S-A A-B B-C C-D D-E E-F F-H H-J J-K K-N N-X S-M M-N F-X A~M M~L L~K F~G G~H H~I I~J D?Q',
+    },
   ],
   ashlands: [
     {

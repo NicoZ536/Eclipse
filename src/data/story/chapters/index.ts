@@ -3,9 +3,10 @@
  * Die Merker `due_`, `open_` und `done_` leitet meta/chapters ab. Ohne Kapitel gibt es sie nicht, dann erscheint auch keines dieser Gespräche.
  */
 import type { NpcDef, TalkDef } from '../types';
+import { sanctum } from './sanctum';
 import { valtheris } from './valtheris';
 
 export type ChapterTalks = Record<string, TalkDef[]>;
-const ALL: ChapterTalks[] = [valtheris];
+const ALL: ChapterTalks[] = [valtheris, sanctum];
 /** Hängt die Kapitelgespräche an: Was der Bewohner sonst zu sagen hat, kommt zuerst. */
 export const withChapters = (n: NpcDef): NpcDef => ({ ...n, talks: [...n.talks, ...ALL.flatMap((c) => c[n.id] ?? [])] });
