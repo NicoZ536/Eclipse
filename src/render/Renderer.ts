@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Backdrop, GameSession, PerfInfo, RenderApi } from '../contracts/app';
-import type { LevelMap, SimEvent } from '../contracts/sim';
+import type { ClassId } from '../contracts/ids';
+import type { FigureLook, LevelMap, SimEvent } from '../contracts/sim';
 import type { SettingsSave } from '../contracts/meta';
 import { lerp } from '../core/math';
 import { environmentSteps, type Environment, type EnvDeps } from './environment';
@@ -23,6 +24,7 @@ import { deviceInfo, Governor, guessPhone, guessTier, pixelScale, qualityFor, re
 import { ProgramKeeper, linked, warmSteps, type WarmPlan } from './core/warm';
 import { SightWindows } from './sight';
 import { FigureStage, watchActor } from './stage';
+import { Stills } from './still';
 import type { Figure } from './figures';
 import { finishSteps, meanwhile, type Steps } from './figures/core/tables';
 import { Warmup } from './warm';
@@ -44,9 +46,9 @@ export class Renderer implements RenderApi {
     gl.debug.checkShaderErrors = !!import.meta.env?.DEV; // die Fehlerabfrage wartet auf jede Übersetzung einzeln
     const d = deviceInfo(gl.getContext()); this.phone = guessPhone(d); this.top = topTier(d); this.guess = guessTier(d); this.device = recallTier(this.guess); this.gov = this.govern(true, this.device); this.meter = new GpuMeter(gl.getContext() as WebGL2RenderingContext, (ms) => this.trace.measured(ms)); this.q = qualityFor(this.device, this.phone); this.programs = new ProgramKeeper(gl);
     // Kontextverlust (iOS bei Speicherdruck): Three.js lädt Puffer selbst neu, die GPU-gebackenen Texturen müssen wir neu erzeugen
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.tellLost(true); });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.stills.drop(); this.tellLost(true); });
     canvas.addEventListener('webglcontextrestored', () => { installShadowPass(gl); installShadowOnly(gl); /* der Schattendurchgang ist ein neuer */ this.tex.bake(gl); gl.shadowMap.needsUpdate = true; this.lost = false; this.gov.rest(3); this.sized = this.face = ''; this.resize(); this.tellLost(false); });
-    this.tex = createTextures(gl); this.lights = new LightPool(this.scene, this.q); this.fx = this.makeFx(); this.applyQuality(); this.resize();
+    this.stills = new Stills(gl, () => this.q); this.tex = createTextures(gl); this.lights = new LightPool(this.scene, this.q); this.fx = this.makeFx(); this.applyQuality(); this.resize();
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(canvas);
   }
   private tellLost: (lost: boolean) => void = () => {}; onLost(fn: (lost: boolean) => void) { this.tellLost = fn; }
@@ -132,6 +134,8 @@ export class Renderer implements RenderApi {
   zoomCamera(d: number) { this.rig.zoomBy(d); }
   handle(e: SimEvent, s: GameSession) { this.fx.handle(e, s); this.stage.handle(e, s); }
   watch(actorId: number | null) { watchActor(actorId); }
+  private stills: Stills;
+  still(id: ClassId, look: FigureLook, w: number, h: number, tint = 0) { return this.lost ? Promise.resolve(null) : this.stills.order(id, look, w, h, tint); }
   levelUp(actorId: number) { this.fx.levelUp?.(actorId); }
 
   // ---- Bild
@@ -146,7 +150,7 @@ export class Renderer implements RenderApi {
     }
     flushUploads(gl); if (!back && s && this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); })) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1); gl.info.reset(); }
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger); else { gl.setRenderTarget(null); gl.render(scene, cam); }
-    this.programs.keep(scene); back?.drawn?.(gl.domElement); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms);
+    this.programs.keep(scene); back?.drawn?.(gl.domElement); this.stills.work(); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms);
   }
   /** Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = auslassen, siehe pacing.ts */
   pace(now: number) { return this.pacer.step(now, this.spent, this.fight, this.quiet); }

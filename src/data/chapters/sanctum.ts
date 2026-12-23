@@ -77,7 +77,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_fishers', kind: 'free', by: 'talla', name: 'Das leere Boot', what: 'Fischer', sites: ['s_damm', 's_grund', 's_kanal'],
-      why: 'Am Ufer ist ein leeres Fischerboot angetrieben. Die drei Fischer haben Ertrunkene ins Heiligtum verschleppt, und zu Hause warten ihre Kinder.',
+      why: 'Am Ufer ist ein leeres Fischerboot angetrieben. Ertrunkene haben die drei Fischer ins Heiligtum verschleppt, und zu Hause warten ihre Kinder.',
       mark: CAGE,
       goal: 'Befreit die Fischer', found: ['Der erste Fischer ist frei. Er bleibt bei euch.', 'Zwei sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
       then: 'Bringt die Fischer zurück', won: 'Die Fischer sind in Sicherheit. Heute Abend gibt es Fisch!',
@@ -105,7 +105,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_crystals', kind: 'seals', by: 'brannoc', name: 'Eiskalte Kristalle', what: 'Kristalle', sites: ['s_damm', 's_tief', 's_grund'],
-      why: 'Drei blaue Kristalle machen das Wasser im Heiligtum eiskalt. Euer Metall wird davon spröde und bricht, sagt Brannoc. Also zerschlagt die Kristalle.',
+      why: 'Drei blaue Kristalle machen das Wasser im Heiligtum eiskalt. Davon wird Metall spröde, sagt Brannoc, und dann brechen eure Waffen. Zerschlagt sie!',
       mark: { look: 'crystal_blue', prompt: '' },
       goal: 'Zerschlagt die Kristalle', found: ['Ein Kristall ist zersprungen. Zwei fehlen noch.', 'Zwei sind zersprungen. Einer fehlt noch.', 'Alle Kristalle sind zersprungen! Das Klirren hört jeder. Lauft zum Portal!'],
       then: 'Lauft zum Portal', won: 'Das Wasser wird wärmer. Baden würde Brannoc darin trotzdem nicht.',

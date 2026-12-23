@@ -31,7 +31,7 @@ export const valtheris: ChapterDef = {
         id: 'valtheris_wall', kind: 'hunt', by: 'ysolde', name: 'Die Mauerhauptfrau', what: 'Kämpfe', sites: ['v_mauer', 'v_koenig'], foe: 'wall_captain', rooms: ['Garnison der Nachtwache', '', 'Wehrgang der Schützen'],
         why: 'Der Weg zum Marktplatz führt an der Stadtmauer entlang. Dort schießen tote Schützen auf jeden, weil ihre Hauptfrau es ihnen noch immer befiehlt.',
         goal: 'Findet die Mauerhauptfrau', found: ['Sie zieht sich zurück! Folgt ihr.', 'Sie ist schwer verletzt und zieht sich noch einmal zurück!'],
-        won: 'Die Mauerhauptfrau ist besiegt. Niemand schießt mehr auf euch.',
+        won: 'Die Mauerhauptfrau ist besiegt. Der Weg zum Marktplatz ist frei.',
       },
     },
     {
@@ -105,7 +105,7 @@ export const valtheris: ChapterDef = {
     },
     {
       id: 'valtheris_jailer', kind: 'hunt', by: 'talla', name: 'Der Kerkermeister', what: 'Kämpfe', sites: ['v_tor', 'v_garten', 'v_west'], foe: 'jailer',
-      why: 'Ein toter Kerkermeister sperrt jeden ein, der durch Valtheris reist. Solange er dort umgeht, müssen wir immer wieder Leute befreien.',
+      why: 'Ein toter Kerkermeister sperrt jeden ein, den er in Valtheris erwischt. Talla hat genug davon, ständig Leute aus Käfigen zu holen.',
       goal: 'Findet den Kerkermeister', found: ['Er läuft davon! Folgt seiner Spur.', 'Er blutet und läuft noch einmal davon!'],
       won: 'Der Kerkermeister ist besiegt. Er sperrt niemanden mehr ein.',
     },
