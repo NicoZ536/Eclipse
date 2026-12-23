@@ -15,6 +15,7 @@ Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücke
 - **Rahmen** (`frame`, `.framed`): Am Rechner und quer stehen die Reiter im Kopf. Hochkant liegen Reiter und Schließen als Leiste am unteren Rand, jede Fläche mindestens 48 Punkte hoch.
 - **Heldenbuch** (`hero/nav.ts`): Gepäck, Werte, Fähigkeiten, Talente und Ziele sind fünf Reiter eines Buchs. Ein Tipp wechselt, ohne zu schließen.
 - **Ausrüstungsbilder** (`panels/wares`): 41 kolorierte Stiche in je drei Güteklassen. Höhere Güte fügt Formen hinzu, nicht nur Gold. Jedes Bild entsteht einmal und wird von allen Zellen geteilt.
+- **Held** (`hero/still.ts`, `render/still.ts`): das echte Modell als Standbild. Der Renderer zeichnet es einmal in einem freien Augenblick, danach ist es ein gewöhnliches Bild; neu entsteht es nur, wenn sich das Aussehen ändert (jedes sichtbar getragene Teil, Rang von Brust und Waffe, Farbe). Bis es da ist oder falls es ausbleibt, steht der gestochene Held. Ansehen: `node src/render/dev/still.mjs <ordner>`.
 - **Zelle:** Bild; Grund und Rangzeichen für die Seltenheit; am linken Rand die Art jeder Prägung; im Fuß die Veränderung von Schaden und Zähigkeit in Prozent. Grün hinterlegt heißt: stärker als das Angelegte. Farbe steht nie allein, immer mit Zeichen oder Zahl.
 - **Siegel:** Prägungen tragen ein rundes Siegel mit Art und Stufe und stehen vor den Zahlenwerten.
 - **Einzelblatt:** hochkant ein Bodenblatt mit Bild, Urteil, Siegeln und Tasten; der Griff zieht alle Werte auf. Quer nimmt es den Platz der Figur ein. Am Rechner ist es die dritte Spalte.
@@ -39,10 +40,15 @@ Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücke
 | **Karte** | Volle Fläche. Legende und Auftrag liegen als Zettel am Rand und lassen sich wegklappen. |
 | **Rast** | Ein Lagerfeuer in der Mitte, die Wege als große Tafeln darum, „Weiter“ am Daumen. Vorräte und Ziele rücken auf ein eigenes Blatt. |
 
-Einstellungen und Wegweiser bekommen nur den Rahmen.
+| **Wegweiser** | Ein aufgeschlagenes Buch auf hellem Papier: Lesezeichen, je Kapitel ein Kopfbild mit der Person, die davon erzählt, unten weiterblättern. |
+
+Einstellungen bekommen nur den Rahmen.
 
 ## Reihenfolge
-Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster.
+Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster. Händler, Archiv, Heiligtum, Trainingsplatz, Rast und Wegweiser sind fertig; `node e2e/stationen.mjs` spielt sie in drei Größen durch.
+
+## Neue Gegner im Bestiarium
+Ein Gegner erscheint von selbst, sobald ihn ein Gebiet in `src/data/regions.ts` nennt, gleich in welcher Liste. Mit Bossangabe steht er bei den Bossen, mit einer unbekannten Rolle bei den Zwischengegnern. Sein Bildnis zeichnet `node src/ui/dev/portraits.mjs <kennung>`.
 
 ## Neues Motiv hinzufügen
 Jede Grundform aus `src/data/items/bases.ts` heißt `<motiv>_<güte>`, zum Beispiel `w_hammer_2`. Ein Motiv gilt für alle drei Güteklassen. Grundformen mit Bauplan (`look`, siehe `docs/BEUTE.md`) brauchen keins: `motif()` leitet ihr Bild aus dem Bauplan ab.
