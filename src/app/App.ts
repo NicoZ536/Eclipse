@@ -57,7 +57,7 @@ export class App implements AppApi {
     this.line = new Line({
       build: pageBuild(), setup: () => buildSetup(this.profile, this.character!), account: () => this.account.id ?? null,
       check: () => this.account.check(), changed: () => this.lineChanged(), up: (now) => this.lineUp(now), heard: (m) => this.heard(m), toast: (text, tone) => this.emit('toast', { text, tone }),
-      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r, here) => void this.booked(r, here), wornLate: (uid, rev) => this.wornLate(uid, rev), aimed: (m) => this.head(m.region), refused: (code, text) => { if (code === 'no_save' || code === 'no_character') { this.missed = this.told; this.told = ''; this.tellIn = 30; } /* der Stand ist noch nicht oben: später noch einmal, ohne den Spieler damit zu behelligen */ else this.emit('toast', { text, tone: 'bad' }); }, outdated: () => this.inMenu && reloadOnce(() => this.flush()),
+      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r, here) => void this.booked(r, here), wornLate: (uid, rev) => this.wornLate(uid, rev), aimed: (m) => this.head(m.region), refused: (code, text) => { if (code === 'no_save' || code === 'no_character') { this.missed = this.told; this.told = this.knownHero = ''; this.tellIn = 30; } /* der Stand ist noch nicht oben: später noch einmal, ohne den Spieler damit zu behelligen */ else this.emit('toast', { text, tone: 'bad' }); }, outdated: () => this.inMenu && reloadOnce(() => this.flush()),
       soon: (spec) => this.roomSoon(spec), lapsed: () => this.unload(), map: (spec) => { if (this.continues(spec)) return this.session!.map; const c = charts.take(spec); return c ? settleChart(c) : undefined; }, // eine übergebene Mission behält ihre Karte, damit nichts neu gebaut wird
     }, env);
     this.social = new Social({ send: (m) => this.line.send(m), status: () => this.lineStatus, ping: () => this.line.ping, name: () => this.account.state.name ?? '', follow: (into, then) => this.follow(into, then), quit: () => { if (this.line.seated) this.abandonRun(); }, shows: () => this.settings.showOthers !== false, store: env.store });
@@ -211,7 +211,7 @@ export class App implements AppApi {
   private lineChanged() {
     const { status, seated } = this.line; if (this.wasUp && status !== 'online' && status !== 'connecting') { this.wasUp = false; this.social.lost(); } if (!seated && !this.audience) this.pushIn = 0; this.account.setRoom(seated || !!this.social.party); this.social.changed();
   }
-  private lineUp(now?: number) { this.wasUp = true; this.told = ''; this.tellIn = 0; this.asked = ''; this.social.greeted(now); if (this.hand?.stage === 'wait') this.dropHand(); /* wer dazu will, fragt neu */ this.useInvite(); }
+  private lineUp(now?: number) { this.wasUp = true; this.told = this.knownHero = ''; this.tellIn = 0; this.asked = ''; this.social.greeted(now); if (this.hand?.stage === 'wait') this.dropHand(); /* wer dazu will, fragt neu */ this.useInvite(); }
   /** Wie rasch (s) andere eine Änderung am eigenen Wanderer erfahren sollen; 0 = niemand da */
   private get audience() { return this.line.seated || this.social.party ? 1 : this.social.instance ? 3 : 0; }
   private heard(m: SocialServerMsg) {
@@ -227,7 +227,7 @@ export class App implements AppApi {
     }
   }
   // ---- Wo ich bin
-  /** zuletzt gemeldeter Aufenthalt; leer = neu melden */ private told = ''; private telling = false; private tellIn = 0; /** was zuletzt nicht ankam: nur das wartet */ private missed = ''; private step = new Whereabout(); /** eigener Farbsatz in dieser Zuflucht-Instanz */ private tint: 0 | 1 | 2 | 3 = 0;
+  /** zuletzt gemeldeter Aufenthalt; leer = neu melden */ private told = ''; /** Wanderer, dessen Stand oben und dessen Aufenthalt gemeldet ist */ private knownHero = ''; private telling = false; private tellIn = 0; /** was zuletzt nicht ankam: nur das wartet */ private missed = ''; private step = new Whereabout(); /** eigener Farbsatz in dieser Zuflucht-Instanz */ private tint: 0 | 1 | 2 | 3 = 0;
   /** null = gerade nichts zu melden: In der gemeinsamen Mission weiß es der Server, beim Laden steht es noch nicht fest. */
   private whereabouts(): Extract<SocialClientMsg, { t: 'presence' }> | null {
     if (this.line.seated || this.awaiting || this.loader.busy) return null; const c = this.character, s = this.session, r = s?.state.run, who = { t: 'presence' as const, characterId: c?.id ?? '', companion: this.settings.companion };
@@ -237,7 +237,7 @@ export class App implements AppApi {
     this.tellIn = Math.max(0, this.tellIn - dt); if (!this.line.online || this.telling) return; const p = this.whereabouts(); if (!p) { if (this.line.seated) this.told = ''; return; } const key = JSON.stringify(p); if (key === this.told || (this.tellIn > 0 && key === this.missed)) return;
     // Der Server zeigt anderen nur, was er aus dem gespeicherten Stand kennt: Der muss vorher dort sein.
     const say = () => { if (JSON.stringify(this.whereabouts()) === key && this.line.send(p)) { this.told = key; this.step.reset(); } }, failed = () => { if (p.where === 'menu') say(); this.missed = key; this.tellIn = 5; }; // auf dem Titelbild genügt es, dass er davon weiß
-    this.telling = true; void this.upload().then((r) => { if ('error' in r) failed(); else say(); }, failed).finally(() => { this.telling = false; });
+    this.telling = true; void this.upload().then((r) => { if ('error' in r) return failed(); say(); if (this.told === key) this.knownHero = p.characterId; }, failed).finally(() => { this.telling = false; });
   }
   /** Andere in der eigenen Zuflucht: Sie laufen auch weiter, wenn die eigene Welt hinter einem Fenster ruht. */
   private company(dt: number) {
@@ -250,11 +250,12 @@ export class App implements AppApi {
   private follow(into: 'party' | 'run', then: () => void): boolean {
     if (!this.character) { this.go('create'); return false; } if (into === 'party') { then(); return true; } const full = this.bagFull; if (full) { this.emit('toast', { text: full, tone: 'bad' }); return false; } if (this.departing) this.calledOff();
     if (this.line.seated) this.leaveRoom(false); const s = this.session, home = s instanceof LocalSession && s.state.run.phase === 'hub' && this.screen === 'game'; this.waiting = true;
-    void (this.awaiting ? this.upload() : Promise.resolve()).then(() => { if (!home && !this.loader.busy && !this.line.seated) this.begin('hub', 'wanderer'); this.waiting = true; return this.upload(); }).then((r) => { if ('error' in r) this.emit('toast', { text: r.error, tone: 'bad' }); else then(); }); return true;
+    void (this.awaiting ? this.upload() : Promise.resolve()).then(() => { if (!home && !this.loader.busy && !this.line.seated) this.begin('hub', 'wanderer'); this.waiting = true; return this.upload(); }).then((r) => { if ('error' in r) this.emit('toast', { text: r.error, tone: 'bad' }); else { this.introduce(); then(); } }); return true;
   }
-  /** Der Einladungslink aus der Adresse: Er gilt, sobald jemand angemeldet ist und einen Wanderer hat. */
-  /** Erst wenn der Server den Wanderer kennt (`told`): Mit einem frischen Konto käme man sonst in die Gruppe, aber nicht in deren laufende Mission. */
-  private useInvite() { if (!this.invite || !this.character || !this.line.online || !(this.told || this.line.seated)) return; if (this.line.send({ t: 'invite.use', code: this.invite })) { this.invite = null; history.replaceState(null, '', location.pathname); } }
+  /** Stellt dem Server den gewählten Wanderer vor, dessen Stand eben hochgeladen wurde; er bearbeitet beides der Reihe nach. */
+  private introduce() { const c = this.character; if (!c || this.line.seated || this.knownHero === c.id) return; if (this.line.send(this.whereabouts() ?? { t: 'presence', where: 'menu', characterId: c.id, companion: this.settings.companion })) this.knownHero = c.id; }
+  /** Der Einladungslink aus der Adresse gilt, sobald der Server genau diesen Wanderer kennt: Mit einem frischen Konto käme man sonst in die Gruppe, aber nicht in deren laufende Mission. */
+  private useInvite() { if (!this.invite || !this.character || !this.line.online || (this.knownHero !== this.character.id && !this.line.seated)) return; if (this.line.send({ t: 'invite.use', code: this.invite })) { this.invite = null; history.replaceState(null, '', location.pathname); } }
   /** Links der früheren Räume führen nirgends mehr hin. */
   private oldLink = /[?&]koop=/i.test(location.search);
 

@@ -45,7 +45,7 @@ try {
   await d.reload(phone); await same(phone, two, 'erstes Gerät nach dem gemeinsamen Lauf'); ok('Die Belohnung steht im Konto: Das erste Gerät sieht sie auch');
 
   // ---- Neustart in der Zuflucht
-  for (const p of [desk, mate]) await p.evaluate(() => window.__app.returnToHub()); await desk.keyboard.press('Shift'); /* zuletzt war das Telefon dran: Wer hier spielt, holt die Leitung zurück */ for (const p of [desk, mate]) await until(p, inHub); await g.stop(); for (const p of [desk, mate]) await until(p, () => window.__app.social.status !== 'online'); await g.start();
+  for (const p of [desk, mate]) await p.evaluate(() => window.__app.returnToHub()); await until(phone, () => window.__app.social.status === 'online'); await until(desk, () => window.__app.social.status !== 'online'); await desk.keyboard.press('Shift'); /* zuletzt war das Telefon dran: Wer hier spielt, holt die Leitung zurück */ for (const p of [desk, mate]) await until(p, inHub); await g.stop(); for (const p of [desk, mate]) await until(p, () => window.__app.social.status !== 'online'); await g.start();
   for (const p of [desk, mate]) { await until(p, inHub); assert.equal(await p.evaluate(() => window.__app.social.party.id), room); } ok('Neustart: beide finden von selbst in dieselbe Gruppe und ans Feuer zurück');
 
   // ---- Neustart mitten in der Expedition

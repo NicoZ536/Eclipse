@@ -44,7 +44,7 @@ export const soon = async (what, f, ms = 150_000) => { for (const end = Date.now
 /** Browserseiten eines Laufs. Jede ist ein eigenes Gerät mit eigenem Anschluss; Fehler und Zugriffe außerhalb des Unterpfads werden gesammelt. */
 export function devices(browser, g, base, shots) {
   const pages = new Map(), errors = [], outside = []; let n = 0;
-  const visit = async (p, q = '') => { await p.goto(`${g.url}?debug${q}`); await until(p, () => !!window.__app && window.__app.screen !== 'loading'); await thin(p); };
+  const visit = async (p, q = '') => { await p.goto(`${g.url}?debug${q}`, { timeout: 120_000 }); await until(p, () => !!window.__app && window.__app.screen !== 'loading'); await thin(p); };
   const reload = async (p) => { await p.reload(); await until(p, () => !!window.__app && window.__app.screen !== 'loading'); await thin(p); };
   const device = async (name, q = '', viewport = { width: 320, height: 180 }) => {
     // Die Drosselung zählt je Anschluss; der Dienst glaubt der Angabe, weil sie wie vom Webserver auf demselben Rechner kommt.

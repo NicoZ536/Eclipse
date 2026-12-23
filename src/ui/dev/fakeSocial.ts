@@ -2,6 +2,7 @@
  * Steuerbarer Nachbau des Zusammenspiels für Tests und Entwicklungsseite (social.mjs). Kommt im ausgelieferten Bau nicht vor: Nichts aus src/ führt hierher.
  * Er antwortet wie der Server, nur sofort: Einladen legt eine Einladung an, Schreiben eine Zeile. `calls` nennt alles, was die Oberfläche verlangt hat.
  */
+import type { Social } from '../../app/social';
 import type { ChatChannel, ChatLine, Friend, Invite, PartyMember, PartyState, PlayerCard, QuickId, ReportReason, SocialApi, SocialEvents, SocialState, SocialStatus, Visitor } from '../../contracts/social';
 import type { ClassId } from '../../contracts/ids';
 
@@ -73,3 +74,8 @@ export const STAGES: Record<string, (s: FakeSocial) => void> = {
   fehler: (s) => { STAGES.einer!(s); s.broken = 'Mira spielt gerade mit jemand anderem.'; s.link = null; },
 };
 export const makeSocial = (stage = 'leer') => { const s = new FakeSocial(); STAGES[stage]?.(s); return s; };
+/** Der Nachbau steht vor dem echten `Social`: Was nur das Spiel braucht (Takt, Figuren der Besucher), beantwortet weiter das echte. */
+export function behind(real: Social, fake: FakeSocial) {
+  fake.on('change', () => real.guests.enter(1, fake.visitors.map((v, i) => ({ n: i + 1, ...v }))));
+  return new Proxy(fake, { get(t, k) { const o = (k in t ? t : real) as unknown as Record<PropertyKey, unknown>, v = o[k]; return typeof v === 'function' ? v.bind(o) : v; }, set(t, k, v) { (t as unknown as Record<PropertyKey, unknown>)[k] = v; return true; } });
+}
