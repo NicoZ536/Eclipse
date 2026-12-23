@@ -116,6 +116,7 @@ export interface Actor {
   charges?: Record<string, { max: number; spare: string }>;
   anim: { clip: AnimClip; /** Laufzeit */ t: number; /** Zieldauer, 0 = Schleife */ dur: number; /** erhöht sich bei jedem Neustart */ seq: number };
   guarding: boolean;
+  /** Mitspieler ohne Verbindung oder noch nicht in der Welt: steht unverwundbar still und braucht keine Hilfe. Setzt nur der Spielserver. */ away?: boolean;
   downed: boolean; /** 0..1 */ revive: number; /** Restzeit bis zum endgültigen Tod */ bleedout: number;
   dead: boolean; deadT: number;
   ownerId: number;

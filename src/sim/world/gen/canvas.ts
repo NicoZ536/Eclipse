@@ -158,7 +158,8 @@ export class MapCanvas {
   }
   /** Setzt eine Requisite, sofern Platz ist. Hindernisse blockieren nie einen Weg. */
   prop(kind: PropKind, x: number, z: number, o: PropOpts = {}): PropPlacement | null {
-    if (!o.tall && kind in LOW && this.isFront(x, z)) { const low = LOW[kind]; if (!low || o.onLane) return null; /* niedrige Fassung eines Bogens läge als Schutt im Weg */ return this.prop(low, x, z, { ...o, collide: undefined, tall: true, scale: Math.min(1.1, o.scale ?? 1) }); }
+    if (!o.tall && kind in LOW && this.isFront(x, z)) { const low = LOW[kind], scale = Math.min(1.1, o.scale ?? 1); if (!low || o.onLane) return null; /* niedrige Fassung eines Bogens läge als Schutt im Weg */
+      const p = this.prop(low, x, z, { ...o, collide: undefined, tall: true, scale }); if (p?.kind === 'statue_broken' && this.solid[this.idx(x, z)]) p.kind = 'pillar_broken'; /* die Trümmer einer Statue lägen unsichtbar unter Wasser und hielten trotzdem auf */ return p; }
     const scale = o.scale ?? 1, collide = o.collide ?? (COLLIDE[kind] ?? 0) * scale;
     if (collide > 0) { if (!this.clear(x, z, collide + 0.05, { lane: o.onLane, solid: o.inSolid })) return null; }
     else if (!this.inside(x, z) || (!o.inSolid && this.solid[this.idx(x, z)])) return null;

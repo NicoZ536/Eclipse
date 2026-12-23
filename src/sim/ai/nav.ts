@@ -5,7 +5,7 @@
 import type { Actor, Gate, LevelMap } from '../../contracts/sim';
 import type { World } from '../World';
 import { resolveAt } from '../movement';
-import { allBodies, bodiesNear, bodyDist, type Body } from '../colliders';
+import { allBodies, bodiesNear, bodyDist, lintelsOf, type Body } from '../colliders';
 import { hypot } from '../../core/math';
 
 const INF = 65535;
@@ -57,6 +57,7 @@ export class Nav {
   private spot: Uint8Array; private spotSlim: Uint8Array;
   /** Tore, wie sie beim letzten Abgleich standen (1 = zu) */ private shut: number[] = []; private version = 0;
   private fields: Field[] = []; /** Fächer der Ausbreitung; gezählt statt gekürzt, sonst gäben sie ihren Speicher bei jedem Feld wieder ab */ private buckets: number[][] = Array.from({ length: 16 }, () => []); private fill = new Int32Array(16);
+  /** 1 = Zelle unter einem niedrigen Bogen: für große Körper zu */ private low: Uint8Array;
   private gates: Gate[] = []; /** Zwischenspeicher eines Flussfelds */ private pass: Uint8Array;
   private tick = -1; private built = 0; /** Tick des letzten Umwegs */ private searched = -99;
   /** Zähler für Tests und Leistungsmessung */ rebuilds = 0;
@@ -68,6 +69,7 @@ export class Nav {
     this.ground = done?.base.length === n ? done : { base: new Float32Array(n), baseWide: new Float32Array(n), baseSlim: new Float32Array(n), jam: new Uint8Array(n), jamMid: new Uint8Array(n), spot: new Uint8Array(n), spotSlim: new Uint8Array(n) };
     ({ base: this.base, baseWide: this.baseWide, baseSlim: this.baseSlim, jam: this.jam, jamMid: this.jamMid, spot: this.spot, spotSlim: this.spotSlim } = this.ground);
     if (this.ground !== done) this.computeBase();
+    this.low = new Uint8Array(n); for (const b of lintelsOf(map)) this.eachCell(b.x + b.dx / 2, b.z + b.dz / 2, b.r + 1.3 + hypot(b.dx, b.dz) / 2, (i, x, z) => { if (bodyDist(b, x, z) < CLASSES[2]!) this.low[i] = 1; });
   }
 
   // ------------------------------------------------------------ Freiraum
@@ -112,8 +114,11 @@ export class Nav {
     for (let i = 0; i < props.length; i++) best = Math.min(best, bodyDist(props[i]!, x, z)); return best;
   }
   private carve(out: Float32Array, x: number, z: number, r: number, d: (x: number, z: number) => number) {
+    this.eachCell(x, z, r, (i, cx, cz) => { out[i] = Math.min(out[i]!, d(cx, cz)); });
+  }
+  private eachCell(x: number, z: number, r: number, fn: (i: number, x: number, z: number) => void) {
     const x0 = Math.max(0, Math.floor(x - r)), x1 = Math.min(this.w - 1, Math.floor(x + r)), z0 = Math.max(0, Math.floor(z - r)), z1 = Math.min(this.h - 1, Math.floor(z + r));
-    for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) { const i = cz * this.w + cx; out[i] = Math.min(out[i]!, d(cx + 0.5, cz + 0.5)); }
+    for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) fn(cz * this.w + cx, cx + 0.5, cz + 0.5);
   }
   /** Tore (auch Geheimwände) ändern sich zur Laufzeit; dann gelten alle Felder als veraltet. Fels bleibt, wie er ist. */
   sync(w: World) {
@@ -132,11 +137,12 @@ export class Nav {
   clearance(x: number, z: number): number {
     const cx = Math.floor(x), cz = Math.floor(z); return cx < 0 || cz < 0 || cx >= this.w || cz >= this.h ? -1 : this.clear[cz * this.w + cx]!;
   }
-  fits(x: number, z: number, radius: number) { return this.clearance(x, z) >= CLASSES[sizeClass(radius)]!; }
+  fits(x: number, z: number, radius: number) { return this.clearance(x, z) >= CLASSES[sizeClass(radius)]! && !this.barred(x, z, radius); }
+  private barred(x: number, z: number, radius: number) { return sizeClass(radius) === 2 && this.low[Math.floor(z) * this.w + Math.floor(x)] === 1; }
   /** Ist die gerade Strecke für diesen Radius begehbar? */
   walkable(ax: number, az: number, bx: number, bz: number, radius: number): boolean {
     const need = CLASSES[sizeClass(radius)]!, d = hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 0.45));
-    for (let i = 1; i <= n; i++) { const t = i / n; if (this.clearance(ax + (bx - ax) * t, az + (bz - az) * t) < need) return false; }
+    for (let i = 1; i <= n; i++) { const t = i / n; const x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (this.clearance(x, z) < need || this.barred(x, z, radius)) return false; }
     return true;
   }
 
@@ -168,9 +174,9 @@ export class Nav {
   private flood(f: Field) {
     const { w, h, clear, buckets, fill } = this, need = CLASSES[f.cls]!, cost = f.cost, max = this.reach * 10; cost.fill(INF); fill.fill(0);
     // Zielumgebung großzügig: Ein Held an der Wand bleibt auch für große Gegner erreichbar.
-    const room = isMid(f.cls) ? this.wide : f.cls === 0 ? this.slim : clear, lax = isMid(f.cls) ? 1 : 2, jam = this.jamFor(f.cls), pass = this.pass.fill(0);
+    const room = isMid(f.cls) ? this.wide : f.cls === 0 ? this.slim : clear, lax = isMid(f.cls) ? 1 : 2, jam = this.jamFor(f.cls), pass = this.pass.fill(0), low = f.cls === 2 ? this.low : null;
     /** 2 = offen, 1 = zu; jede Zelle wird höchstens einmal bewertet */
-    const { gx, gz } = f, open = (i: number) => (pass[i] ||= room[i]! >= need || (clear[i]! >= 0.25 && Math.abs((i % w) - gx) <= lax && Math.abs(((i / w) | 0) - gz) <= lax) ? 2 : 1) === 2;
+    const { gx, gz } = f, open = (i: number) => (pass[i] ||= (room[i]! >= need && !low?.[i]) || (clear[i]! >= 0.25 && Math.abs((i % w) - gx) <= lax && Math.abs(((i / w) | 0) - gz) <= lax) ? 2 : 1) === 2;
     cost[f.goal] = 0; buckets[0]![fill[0]!++] = f.goal; let left = 1;
     const spread = (from: number) => { for (let c = from; left > 0 && c < max; c++) {
       const at = c & 15, b = buckets[at]!, size = fill[at]!, near = c + 10, far = c + 14, kn = near & 15, kf = far & 15, bn = buckets[kn]!, bf = buckets[kf]!; let nn = fill[kn]!, nf = fill[kf]!; // in das eigene Fach kommt beim Leeren nichts hinzu

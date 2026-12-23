@@ -53,6 +53,11 @@ describe('Gruppe bis vier', () => {
     for (const l of [[me, a, b, c, down, soul, far], [far, soul, down, c, b, a, me]]) expect(woundedAlly(l, me, 10).id).toBe(3);
     expect(woundedAlly([me, mate(2, 21, 20, { hp: 79 })], me, 10).id).toBe(1);
   });
+  it('Heilung geht nicht an Mitspieler ohne Verbindung, auch nicht zu zweit und nicht unter dem Daumen', () => {
+    const me = mate(1, 20, 20, { hp: 80 }), gone = mate(2, 22, 20, { hp: 10, away: true }), hurt = mate(3, 18, 20, { hp: 60 }), heal = { range: 10, aim: 'target' as const, tags: ['heal'] };
+    expect(woundedAlly([me, gone, hurt], me, 10).id).toBe(3); expect(woundedAlly([me, gone], me, 10).id).toBe(1); expect(woundedAlly([me, { ...gone, away: false } as Actor, hurt], me, 10).id).toBe(2);
+    expect(dragAim(heal, me, 1, 0, 1, q([], { actors: [me, gone, hurt], me })).targetId).toBe(1); expect(dragAim(heal, me, -1, 0, 1, q([], { actors: [me, gone, hurt], me })).targetId).toBe(3);
+  });
   it('Antippen meint nie einen Verbündeten', () => {
     const me = mate(1, 0, 0), foe = actor(9, 100, 100, { scale: 1 }), friend = mate(2, 110, 100), at = (a: Actor) => ({ x: a.x, y: a.z, visible: true }), l = [me, friend, foe];
     expect(tapTarget(l, me, 112, 100, at)?.id).toBe(9); expect(tapTarget([me, friend], me, 112, 100, at)).toBeUndefined(); expect(tapTarget(l, me, 300, 300, at)).toBeNull(); expect(tapTarget([me, actor(9, 100, 100, { scale: 1, statuses: [{ id: 'invisible' }] as Actor['statuses'] })], me, 100, 100, at)).toBeNull();

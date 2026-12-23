@@ -137,7 +137,8 @@
 /* ---- Einstellungen, Reiter Konto */
 .acc-away{display:flex;flex-direction:column;align-items:center;gap:.6rem;max-width:30rem;margin:2.2rem auto 0;text-align:center;color:var(--mist);text-wrap:pretty}
 .acc-away>.icon{width:2.8rem;height:2.8rem;color:var(--edge-hi)}.acc-away h3{font-size:1.4rem;color:var(--moon)}.acc-away .btn{margin-top:.6rem}
-.phone.land .acc-away{margin-top:.6rem}
+.acc-ways{display:flex;flex-direction:column;align-items:center}.acc-ways .btn+.btn{margin-top:.3rem}
+.phone.land .acc-away{margin-top:.6rem}.phone.land .acc-ways{flex-direction:row;gap:.8rem}.phone.land .acc-ways .btn+.btn{margin-top:.6rem}
 /* Der Name steht in einer Zeile: Ein langer wird kleiner, statt mitten im Wort zu brechen. */
 .acc-head{container-type:inline-size}.acc-head h3{font-size:1.4rem;font-size:clamp(1rem,120cqi/var(--len,8),1.75rem);overflow-wrap:anywhere}
 .acc-state{display:flex;align-items:center;gap:.7rem;margin-top:.45rem}.acc-word{line-height:1.3}

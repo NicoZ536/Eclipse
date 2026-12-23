@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { hiddenSides } from '../src/ui/core/edges';
+import { describe, expect, it, vi } from 'vitest';
+import { hiddenSides, ScrollEdges } from '../src/ui/core/edges';
+import { Renderer } from '../src/render/Renderer';
+import { qualityFor } from '../src/render/quality';
 import { canScroll, pickInDirection } from '../src/ui/core/focusnav';
 import { Calm } from '../src/ui/core/guard';
 import { nbsp as tie } from '../src/ui/core/format';
@@ -30,4 +32,21 @@ describe('Rollkanten', () => {
 describe('Fokus in einer Richtung', () => {
   const r = (x: number, y: number) => ({ x, y, width: 40, height: 20 }) as DOMRect;
   it('nimmt das nächste in der Spur', () => { const list = [r(0, 40), r(200, 30), r(0, 90)].map((q, i) => ({ r: q, i })); expect(pickInDirection(r(0, 0), list, 0, 1)).toBe(0); expect(pickInDirection(r(0, 0), list, 0, -1)).toBe(-1); expect(pickInDirection(r(0, 30), list, 1, 0)).toBe(1); });
+});
+
+describe('Fenster öffnen ohne erzwungenes Layout', () => {
+  it('Rollbereiche: erst alle Maße lesen, dann schreiben', () => {
+    const log: string[] = []; let fire: (l: { target: unknown }[]) => void = () => {};
+    const bare = () => ({ style: { cssText: '', setProperty() {} }, append() {}, remove() {}, getBoundingClientRect: () => ({ bottom: 0 }), addEventListener() {} });
+    const area = (n: number) => { const on = new Set<string>(); return { isConnected: true, matches: () => false, scrollTop: 0, scrollLeft: 0, scrollWidth: 10, clientWidth: 10, clientHeight: 100, get scrollHeight() { log.push('lesen'); return 100 + n * 100; }, style: { setProperty: () => log.push('schreiben') }, classList: { contains: (c: string) => on.has(c), toggle: (c: string, v: boolean) => { log.push('schreiben'); if (v) on.add(c); else on.delete(c); } }, on }; };
+    vi.stubGlobal('document', { createElement: bare }); vi.stubGlobal('MutationObserver', class { observe() {} }); vi.stubGlobal('ResizeObserver', class { constructor(f: typeof fire) { fire = f; } observe() {} unobserve() {} });
+    vi.stubGlobal('getComputedStyle', () => { log.push('lesen'); return { display: 'flex', rowGap: '8px', paddingBottom: '4px', paddingLeft: '0px', paddingRight: '0px' }; });
+    try { new ScrollEdges(bare() as never); const list = [0, 1, 2].map(area); fire(list.map((target) => ({ target }))); expect(list.map((e) => e.on.has('ov-d'))).toEqual([false, true, true]); expect(log.filter((x) => x === 'lesen').length).toBe(6); expect(log.lastIndexOf('lesen')).toBeLessThan(log.indexOf('schreiben')); } finally { vi.unstubAllGlobals(); }
+  });
+  it('Renderer: Ruhe hinter einem Fenster misst die Leinwand nicht neu', () => {
+    let reads = 0; const canvas = { get clientWidth() { reads++; return 393; }, get clientHeight() { reads++; return 760; } }, gov = { scale: 1, min: 0, still() {} };
+    const r = Object.assign(Object.create(Renderer.prototype), { w: 0, h: 0, sized: '', face: '', backSpec: null, q: qualityFor('low'), gov, rig: { touch: false, resize() {} }, perf: {}, post: null, gl: { domElement: canvas, getPixelRatio: () => 1, setPixelRatio() {}, setSize() {} } }) as Renderer;
+    vi.stubGlobal('ResizeObserver', class {}); vi.stubGlobal('matchMedia', () => ({ matches: true })); vi.stubGlobal('devicePixelRatio', 3);
+    try { r.resize(); expect(reads).toBe(2); r.calm(true); r.calm(false); expect(reads).toBe(2); r.resize(); expect(reads).toBe(4); } finally { vi.unstubAllGlobals(); }
+  });
 });

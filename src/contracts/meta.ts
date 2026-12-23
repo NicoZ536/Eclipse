@@ -78,7 +78,7 @@ export interface SettingsSave {
 
 /**
  * Zwischenstand einer laufenden Expedition: alles, was `applyRunResult` liest. Er gehört genau zu dem Spielstand, in dem er liegt;
- * beim nächsten Laden wird er dort einmal abgerechnet und verschwindet. Nur für Alleinspieler und Gastgeber.
+ * beim nächsten Laden wird er dort einmal abgerechnet und verschwindet. Nur für Läufe auf diesem Gerät; in Räumen rechnet der Spielserver ab.
  */
 export interface OpenRun extends Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown'> {
   /** Lauf-ID */ id: string; characterId: string; savedAt: number; phase: 'active' | 'victory' | 'failed'; loot: RunPlayerLoot; /** Ticket, mit dem dieser Lauf an den Server überging; kennt der es, rechnet er ab */ handed?: string;
@@ -104,13 +104,15 @@ export interface RunSummary {
   kept: Partial<Record<ResourceId, number>>; lost: Partial<Record<ResourceId, number>>;
   itemsKept: ItemInstance[]; itemsLost: number;
   /** fertige Anzeigetexte: Regionen, Schwierigkeitsgrade, Erlernbares, Ziele (Aufstiege: levelsGained) */ unlocked: string[];
-  /** Lauf endete ohne eigenes Zutun (Verbindung zum Host verloren): keine Niederlage */ disconnected?: boolean;
+  /** Lauf endete ohne eigenes Zutun (Verbindung zum Spielserver verloren): keine Niederlage */ disconnected?: boolean;
   /** wegen vollem Gepäck automatisch zerlegte Funde */ autoSalvaged?: number;
   /** schon in der Reise angelegte Funde; immer behalten, nicht in itemsKept */ itemsWorn?: ItemInstance[]; /** zurückgebliebene Funde; nur in Abrechnungen aus älteren Fassungen */ itemsGone?: ItemInstance[];
   /** zerlegte Funde und ihr Ertrag */ salvagedItems?: ItemInstance[]; salvageGain?: Partial<Record<ResourceId, number>>;
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
   /** Mehrspielerlauf: alle Beteiligten nach Platz, auch man selbst */ party?: { slot: number; name: string; classId: ClassId; damage: number; revives: number; own: boolean }[];
 }
+
+/** Taten eines Beteiligten in der Abrechnung */ export type RunDeed = NonNullable<RunSummary['party']>[number];
 
 /** Älterer Spielstand auf diesem Gerät */
 /** Wie sicher der Browser den Spielstand aufbewahrt */

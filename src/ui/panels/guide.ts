@@ -62,7 +62,7 @@ const ELEMENT_TEXT: Record<Element, string> = { physical: 'Wirkt gegen fast alle
 function elementsPage(): Page {
   const all = Synergies.all();
   return page('Elemente und Synergien', 'Triff einen Gegner mit zwei Elementen, und sie verstärken sich gegenseitig.', h('div.guide-grid.tight', ELEMENTS.map((e) => entry(e, ELEMENT_NAME[e], ELEMENT_TEXT[e], { element: e, coin: true }))),
-    part('Synergien', all.length ? grid(all.map((s) => entry(s.icon || s.id, s.name, [synergyRecipe(s), s.desc], { element: s.element, coin: true, aside: s.coop ? h('small', ' zu zweit') : null }))) : h('p.dim', 'Belege einen Gegner mit einem Zustand und triff ihn dann mit einem anderen Element. Beides können auch Mitspieler und Begleiter übernehmen.')));
+    part('Synergien', all.length ? grid(all.map((s) => entry(s.icon || s.id, s.name, [synergyRecipe(s), s.desc], { element: s.element, coin: true, aside: s.coop ? h('small', ' braucht zwei Helden') : null }))) : h('p.dim', 'Belege einen Gegner mit einem Zustand und triff ihn dann mit einem anderen Element. Beides können auch Mitspieler und Begleiter übernehmen.')));
 }
 function statusPage(): Page {
   const all = Statuses.all(), list = (good: boolean) => h('div.guide-grid.tight', all.filter((s) => s.good === good).map((s) => entry(s.icon || s.id, s.name, s.desc, { element: s.element, coin: true, aside: s.maxStacks > 1 ? h('small', ` bis ${s.maxStacks}-fach`) : null })));
