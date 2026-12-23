@@ -1,0 +1,85 @@
+/**
+ * Durchspielprüfung: ein Spielstand geht alle fünf Gebiete samt Bossen durch, mit echtem Bild und echten Tipps in allen Fenstern. Gelaufen und gekämpft wird mit dem Laufbot
+ * über die Eingabe der App; der Held bekommt nur Ausrüstung passend zum Gebiet. Je Gebiet wechselt die Klasse.
+ * node e2e/durchspielen.mjs <bildordner> [--size 393x852] [--maus] [--klassen guardian,arcanist] [--regionen woods,valtheris] [--tempo 16] [--quality low] [--voll]
+ * --voll: besucht vor dem Boss jeden Raum. Gemeldet werden Hängenbleiben, unerreichbare Funde, verlorene Beute, Textfehler, Überstand, Überlappung und Seitenfehler, je mit Startwert.
+ */
+import { chromium } from '@playwright/test';
+import { createServer } from 'vite';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { Thumbs, wait } from './solo/kit.mjs';
+import { inspect } from '../src/ui/dev/checks.mjs';
+
+const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0], size = opt('size', '393x852').split('x').map(Number), mouse = a.includes('--maus'), TEMPO = +opt('tempo', 16), full = a.includes('--voll');
+const REGIONS = opt('regionen', 'woods,valtheris,sanctum,ashlands,citadel').split(','), CLASSES = opt('klassen', 'guardian,arcanist,shade,soulcaller').split(','), NAMES = { guardian: 'Torvald', arcanist: 'Elowen', shade: 'Nyxa', soulcaller: 'Morwen' }; mkdirSync(dir, { recursive: true });
+const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'silent' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, ...(mouse ? {} : { hasTouch: true, isMobile: true }) }), page = await ctx.newPage(), t0 = Date.now(), secs = () => Math.round((Date.now() - t0) / 1000);
+const finds = new Map(), note = (kind, text, where = '') => { const k = `${kind}: ${text}`; if (finds.has(k)) return finds.get(k).n++; finds.set(k, { kind, text, where, n: 1 }); console.log(`  ! ${k}${where ? ` [${where}]` : ''} (${secs()} s)`); };
+page.on('pageerror', (e) => note('Seitenfehler', `${e.message} ${(e.stack ?? '').split('\n')[1] ?? ''}`)); page.on('console', (m) => { if (m.type() === 'error' && !/\/api\//.test(m.location().url)) note('Konsole', m.text().slice(0, 300)); });
+let n = 0, where = 'Titel'; const get = (f, x) => page.evaluate(f, x), until = (f, x, ms = 120000) => page.waitForFunction(f, x, { timeout: ms, polling: 100 });
+/** Texte, die kein Mensch geschrieben hat, und Wörter, denen im Kasten der Platz fehlt */
+const words = () => get(() => { const out = []; for (const e of document.querySelectorAll('#ui *')) { const own = [...e.childNodes].filter((c) => c.nodeType === 3 && c.data.trim()).map((c) => c.data.trim()).join(' '); if (!own || !e.getClientRects().length || e.closest('svg,.sr')) continue; const s = getComputedStyle(e); if (s.visibility === 'hidden') continue;
+  if (/undefined|\bNaN\b|\[object|\bnull\b|\$\{|Infinity|[a-z]_[a-z]/.test(own)) out.push(['Text', `${e.className}: ${own.slice(0, 80)}`]); if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && /hidden|clip/.test(s.overflowX)) out.push(['Abgeschnitten', `${e.className}: ${own.slice(0, 60)}`]); } return out; });
+const look = async (name, more = true) => { for (const [k, v] of await words()) note(k, v, where); for (const [k, l] of await inspect(page, more)) for (const x of l) note(k, x, `${where}, ${name}`); };
+/** Bild bei normalem Tempo: Im Zeitraffer hingen Figuren und Effekte sonst ein Stück hinter der Welt */
+const shot = async (name) => { const f = `${String(++n).padStart(3, '0')}-${name}.png`, was = await get(() => { const b = window.__bot, o = b?.slow; if (b) b.slow = true; return !!o; }); if (!was) await wait(500); await page.screenshot({ path: `${dir}/${f}` }); await get((o) => { if (window.__bot) window.__bot.slow = o; }, was); return f; };
+const both = async (name) => { await wait(500); await look(name); await shot(name); };
+
+const t = await Thumbs.on(page); if (mouse) { t.press = async (x, y, ms = 70) => { await page.mouse.move(x, y); await page.mouse.down(); await wait(ms); await page.mouse.up(); }; t.swipe = async (x0, y0, x1, y1) => { await page.mouse.move(x0, y0); await page.mouse.wheel(x0 - x1, y0 - y1); await wait(250); }; }
+/** In der Seite: Bot, Tempo und Wächter */
+async function arm({ TEMPO, full }) {
+  const app = window.__app, bot = await import('/tests/world.bot.ts'), B = (window.__bot = { goal: null, out: [], full, seen: {}, ev: [], done: 0 }), sample = app.input.sample.bind(app.input), r = app.render, draw = r.frame.bind(r); let owed = 0, skip = false, lx = 0, lz = 0, jam = 0;
+  const say = (kind, text) => B.out.push([kind, text]), at = (s, me) => `${s.state.spec.regionId}, Startwert ${s.state.spec.seed}, ${me.x.toFixed(1)}/${me.z.toFixed(1)}`;
+  r.frame = (s, dt) => { owed += dt; if (!skip) { draw(s, Math.min(owed, 0.5)); owed = 0; } };
+  const frame = app.frame.bind(app); app.frame = (dt) => { const k = app.screen === 'game' && !app.curtain?.up && !app.paused && !B.slow ? TEMPO : 1; for (let i = 0; i < k; i++) { skip = i < k - 1; frame(k > 1 ? 1 / 60 : dt); } skip = false; };
+  app.input.sample = (s, x) => {
+    const i = sample(s, x), w = s.world, me = w?.actor(s.localId); if (!me || B.stop) return i; const phase = s.state.run.phase, foe = s.state.actors.some((e) => e.team === 'foes' && !e.dead && e.hp > 0 && Math.hypot(e.x - me.x, e.z - me.z) < 14);
+    if (phase === 'hub') { if (!B.goal) return i; const d = Math.hypot(B.goal.x - me.x, B.goal.z - me.z); if (d < B.goal.near) { B.goal = null; return i; } const p = bot.way(w, me, B.goal, false); if (!p) { say('Kein Weg', at(s, me)); B.goal = null; return i; } const l = Math.hypot(p.x - me.x, p.z - me.z) || 1; Object.assign(i, { mx: (p.x - me.x) / l, mz: (p.z - me.z) / l, buttons: 0 }); }
+    else { bot.act(w, me, true, B.full, false, (s.__skip ??= new Set())); Object.assign(i, w.inputs.get(me.id), { seq: i.seq }); }
+    // Steht trotz Eingabe: unsichtbares Hindernis oder Klemme
+    if (Math.hypot(i.mx, i.mz) > 0.5 && !me.action && !me.downed && !foe && Math.hypot(me.x - lx, me.z - lz) < 0.015) { if (++jam === 45) { const near = [...s.map.props, ...s.state.interactables, ...s.state.actors.filter((q) => q !== me)].map((q) => ({ id: q.defId ?? q.asset ?? q.id ?? q.kind, d: +(Math.hypot(q.x - me.x, q.z - me.z) - (q.r ?? q.radius ?? 0)).toFixed(2) })).sort((p, q) => p.d - q.d).slice(0, 3); say('Klemmt', `${at(s, me)} Richtung ${i.mx.toFixed(2)}/${i.mz.toFixed(2)} an ${near.map((q) => `${q.id} ${q.d}`).join(', ')}`); B.jam = true; } if (jam === 600) say('Hängt fest', at(s, me)); } else jam = 0; lx = me.x; lz = me.z;
+    if (![me.x, me.z, me.hp, me.energy, me.stamina].every(Number.isFinite)) say('Zahl', at(s, me));
+    // Funde müssen erreichbar sein
+    if (s.state.tick % 30 === 0) for (const k of s.state.pickups) { B.seen[k.id + ':' + s.state.spec.seed] ??= (() => { if (phase !== 'hub' && !bot.way(w, me, k, false) && !s.state.gates.some((g) => g.closed)) say('Fund unerreichbar', `${k.kind} bei ${k.x.toFixed(1)}/${k.z.toFixed(1)}, ${at(s, me)}`); return 1; })(); }
+    return i;
+  };
+  app.on('sim', (e) => { const s = app.session, me = s?.state.actors.find((q) => q.id === s.localId); if (!me) return; if (e.type === 'room' || e.type === 'bossIntro' || e.type === 'downed' && e.actorId === me.id || e.type === 'death' && e.actorId === me.id) B.ev.push({ type: e.type, what: e.what, room: e.roomId, time: Math.round(s.state.run.time) }); });
+}
+/** Rüstet den Wanderer passend zum Gebiet aus; alles andere bleibt, wie er es verdient hat */
+const gear = (region) => get(async (id) => { const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), { Regions } = await import('/src/sim/registry.ts'), app = window.__app, c = app.character, lv = Regions.get(id).level + 2, rng = new Rng(77 + lv); c.level = Math.max(c.level, lv); for (const [k, slot] of [['weapon', 'weapon'], ['offhand', 'offhand'], ['helm', 'helm'], ['chest', 'chest'], ['gloves', 'gloves'], ['legs', 'legs'], ['boots', 'boots'], ['amulet', 'amulet'], ['ring1', 'ring'], ['ring2', 'ring']]) c.equipment[k] = { ...generateItem(rng, { itemLevel: lv, classId: c.classId, slot, rarity: 'rare' }), isNew: false }; app.act(() => ({ ok: true })); return lv; }, region);
+const inHub = () => until(() => window.__app.screen === 'game' && window.__app.session?.state.run.phase === 'hub' && !window.__app.curtain?.up), close = async () => { for (let i = 0; i < 5 && (await t.find('.window')); i++) { await t.tap('.window [aria-label="Schließen"]', undefined, { ms: 6000 }).catch((e) => note('Knopf', e.message, where)); await wait(250); } };
+const talk = async () => { for (let i = 0; i < 20 && (await t.find('.dialog-veil')); i++) { await t.tap('.dialog-veil .gift, .dialog-veil .talk-row:not(.off), .dialog-veil button:not([disabled])', undefined, { ms: 8000 }).catch((e) => note('Knopf', e.message, where)); await wait(300); } };
+/** Alle Reiter eines Fensters */
+const tabs = async (name) => { await both(name); const l = await get(() => [...document.querySelectorAll('.window .tab, .window .folio-tab')].filter((e) => e.getClientRects().length).map((e) => e.innerText.replace(/\u00ad/g, '').trim() || e.getAttribute('aria-label'))); for (const x of [...new Set(l)].slice(1)) { if (!x) continue; try { await t.tap('.window .tab, .window .folio-tab', x, { ms: 7000 }); await both(`${name}-${x.toLowerCase().replace(/[^a-zäöüß0-9]+/g, '_')}`); } catch (e) { note('Knopf', e.message, name); } } };
+async function visit(id) {
+  const g = await get((b) => { const i = window.__app.session.state.interactables.find((x) => x.kind === 'building' && x.data.building === b); return i && { x: i.x, z: i.z, near: i.radius + 1.1 }; }, id); if (!g) return note('Gebäude', `${id} fehlt`); await get((x) => { window.__bot.goal = x; }, g); await until(() => !window.__bot.goal || document.querySelector('.window,.dialog-veil'), null, 90000).catch(() => note('Weg', `${id} nicht erreicht`)); await wait(300);
+  await talk(); if (!(await t.find('.window'))) { if (mouse) await page.keyboard.press('KeyE'); else await t.tap('.t-pill.on', undefined, { ms: 8000 }).catch((e) => note('Knopf', `${id}: ${e.message}`)); await wait(600); await talk(); } if (!(await t.find('.window'))) note('Gebäude', `${id} öffnet nicht`);
+}
+async function expedition(region, i) {
+  where = region; await visit('portal'); await both(`portal-${region}`); await t.tap(`[data-fk="rg-${region}"]`); await wait(400); await both(`ziel-${region}`); const before = await get(() => ({ bag: window.__app.character.inventory.map((x) => x.uid), res: { ...window.__app.profile.resources } })); await get(() => { window.__bot.ev = []; }); await t.tap('.window button', 'Aufbrechen');
+  await until((r) => window.__app.session?.state.spec.regionId === r && window.__app.session.state.run.phase === 'active' && !window.__app.curtain?.up, region); await get(() => { window.__bot.slow = true; }); await wait(1500); await both(`${region}-start`); await get(() => { window.__bot.slow = false; });
+  const seed = await get(() => window.__app.session.state.spec.seed), cls = await get(() => window.__app.character.classId); where = `${region} ${seed}`; console.log(`${region} mit ${cls}, Startwert ${seed} (${secs()} s)`); let last = Date.now(), tick = -1, rooms = 0, phase = 0, loot = [], boons = 0, fights = 0;
+  for (let k = 0; ; k++) {
+    const v = await get(() => { const app = window.__app, s = app.session, B = window.__bot, r = s?.state.run, me = s?.state.actors.find((x) => x.id === s.localId), b = s?.state.actors.find((x) => x.boss && !x.dead && x.mem.alert), out = B.out.splice(0), ev = B.ev.splice(0), jam = B.jam; B.jam = false; return { jam, out, ev, screen: app.screen, phase: r?.phase, time: r?.time, tick: s?.state.tick, boss: b?.boss.phase ?? 0, dialog: document.querySelector('.dialog-veil')?.innerText.slice(0, 60), loot: r && me ? (r.loot[me.id]?.items ?? []).map((x) => x.uid) : null, objective: r?.objective, down: me?.downed, foes: s?.state.actors.filter((x) => x.team === 'foes' && !x.dead && x.mem.alert).length }; });
+    for (const [x, y] of v.out) note(x, y); if (v.jam) await shot(`${region}-klemmt`); if (v.screen !== 'game') break; if (v.loot) loot = v.loot;
+    for (const e of v.ev) { console.log(`  ${e.time} s: ${e.type} ${e.what ?? ''} ${e.room ?? ''}`); if (e.type === 'room' && e.what !== 'cleared' && rooms++ % 3 === 0) { await look('unterwegs'); await shot(`${region}-raum${e.room}`); } if (e.type === 'downed' || e.type === 'death') await shot(`${region}-gefallen`); if (e.type === 'bossIntro') await shot(`${region}-auftritt`); }
+    if (v.foes > 3 && fights++ % 12 === 0) await shot(`${region}-kampf`); if (v.boss > phase) { phase = v.boss; await wait(1500); await look('Boss'); await shot(`${region}-boss${phase}`); }
+    if (v.dialog) { await get(() => { window.__bot.slow = true; }); if (boons++ % 3 === 0) await both(`${region}-wahl`); await talk(); await get(() => { window.__bot.slow = false; }); }
+    if (v.tick !== tick) { tick = v.tick; last = Date.now(); } else if (Date.now() - last > 60000) { note('Steht', `Welt rührt sich nicht: ${v.objective}`); await shot(`${region}-steht`); break; } if (v.time > 2400) { note('Dauert', `nach 40 min Spielzeit noch „${v.objective}“`); await shot(`${region}-dauert`); break; } if (k % 20 === 0) await look('unterwegs'); await wait(400);
+  }
+  await until(() => window.__app.screen === 'result', null, 90000); await wait(3500); await both(`${region}-ergebnis`); const s = await get(() => ({ victory: window.__app.summary.victory, time: Math.round(window.__app.summary.time), bag: window.__app.character.inventory.map((x) => x.uid), worn: Object.values(window.__app.character.equipment).filter(Boolean).map((x) => x.uid), kept: window.__app.summary.itemsKept.length, unlocked: window.__app.summary.unlocked, open: window.__app.profile.story.unlockedRegions, level: window.__app.character.level }));
+  const gone = loot.filter((u) => !s.bag.includes(u) && !s.worn.includes(u)), old = before.bag.filter((u) => !s.bag.includes(u) && !s.worn.includes(u)); if (gone.length && !s.unlocked.some((x) => /zerlegt/.test(x))) note('Beute verloren', `${gone.length} von ${loot.length} Funden`, where); if (old.length) note('Gepäck verloren', `${old.length} Stücke`, where);
+  console.log(`  ${s.victory ? 'Sieg' : 'Niederlage'} nach ${s.time} s, ${s.kept} Funde, Level ${s.level}, frei: ${s.open.join(', ')} · ${s.unlocked.join(' | ')} (${secs()} s)`); await t.tap('.screen.result button', 'Ans Feuer', { ms: 30000 }); await inHub(); await wait(800); await talk(); await both(`zuflucht-nach-${region}`); return s.victory;
+}
+let code = 0;
+try {
+  await page.goto(url + '?debug'); await until(() => window.__app?.screen === 'title'); await get((q) => window.__app.updateSettings((s) => { s.quality = q; }), opt('quality', 'low')); await both('titel'); await get(arm, { TEMPO, full });
+  const used = {}; for (const [i, region] of REGIONS.entries()) {
+    const cls = CLASSES[i % CLASSES.length]; where = 'Zuflucht'; await get(([name, c, id, regions]) => { const app = window.__app; if (app.screen !== 'title') app.go('title'); app.createCharacter(name, c); const s = app.profile.story; s.flags.prolog_done = 1; for (const r of regions) if (!s.unlockedRegions.includes(r)) s.unlockedRegions.push(r); }, [NAMES[cls], cls, used[cls], REGIONS.slice(0, i + 1)]); used[cls] = 1; await gear(region);
+    await get(() => window.__app.go('title')); await wait(500); await t.tap('.menu-entry[data-fk="Fortsetzen"]'); await inHub(); await wait(1200); await talk(); await both(`zuflucht-${cls}`); await expedition(region, i);
+    if (i < 1 || i === REGIONS.length - 1) { where = 'Menüs'; for (const b of await get(() => [...document.querySelectorAll('.layer-hud .hud-btn')].filter((e) => e.getClientRects().length).map((e) => e.dataset.id))) { await t.tap(`.hud-btn[data-id="${b}"]`, undefined, { ms: 9000 }).catch((e) => note('Knopf', e.message)); await tabs(`menue-${b}`); await close(); } await get(() => { const r = window.__app.profile.resources; for (const k in r) r[k] = 5000; }); for (const b of ['smithy', 'market', 'archive', 'sanctuary', 'training']) { where = b; await visit(b); await tabs(b); await close(); await talk(); } }
+  }
+} catch (e) { code = 1; console.log('✗', e.message.split('\n').slice(0, 4).join(' '), `bei ${where}`); await shot('abbruch').catch(() => {}); }
+const list = [...finds.values()]; writeFileSync(`${dir}/befunde.json`, JSON.stringify(list, null, 1)); console.log(`\n${list.length} Auffälligkeiten, ${secs()} s`); for (const f of list) console.log(`${f.n}× ${f.kind}: ${f.text} [${f.where}]`);
+await Promise.race([browser.close().then(() => server.close()), wait(5000)]); process.exit(code);
