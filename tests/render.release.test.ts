@@ -26,7 +26,7 @@ describe('Freigabe beim Kartenwechsel', () => {
 });
 describe('Ausschnitt der Sichtfenster', () => {
   it('enthält jeden Punkt, an dem Maske oder Linie etwas zeigen können, und bleibt im Bild', () => {
-    const cam = new THREE.PerspectiveCamera(30, 852 / 393, 1, 160), u = createWorldUniforms(), W = 1917, H = 884, out = new THREE.Vector4(), tan = Math.tan(Math.PI / 12); cam.updateProjectionMatrix();
+    const cam = new THREE.PerspectiveCamera(30, 852 / 393, 1, 160), u = createWorldUniforms(), W = 1917, H = 884, out = new THREE.Vector4(), tan = Math.tan(Math.PI / 12); cam.updateProjectionMatrix(); u.uWinB.value.forEach((b) => b.set(0, 0, 0, 0));
     expect(SightContour.frame(u, cam, W, H, 5, out).z * out.w).toBe(0); // kein Fenster offen
     for (const wins of [[[0, 0, 9, 7]], [[0.1, -0.05, 12, 10], [-0.3, 0.12, 8, 8]], [[0.56, 0.25, 5, 5]]]) {
       u.uWinB.value.forEach((b) => b.set(0, 0, 0, 0)); wins.forEach((w, i) => { u.uWinA.value[i]!.fromArray(w); u.uWinB.value[i]!.w = 0.6; }); SightContour.frame(u, cam, W, H, 0, out); let inside = 0;
