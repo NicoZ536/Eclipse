@@ -1,8 +1,10 @@
 /** Ziele und Erfolge. Fortschritt wird aus dem Spielstand berechnet, Belohnungen verbucht meta/goals. */
 import { pace } from './pace';
 import type { BossId, ResourceId } from '../contracts/ids';
-import { BOSS_IDS, DIFFICULTY_IDS, EQUIP_SLOTS } from '../contracts/ids';
+import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
+import { JOBS, jobFlag } from './hunts/jobs';
+import { DOOR, DOORS_READY, FROST, FROST_READY, HUNT, HUNTS_READY } from './stages';
 import { housemates } from '../meta/common';
 export type GoalCategory = 'journey' | 'combat' | 'collection' | 'hub';
 export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reise', combat: 'Kampf', collection: 'Sammlung', hub: 'Zuflucht' };
@@ -18,6 +20,7 @@ const reached = (p: ProfileSave, boss: BossId, diff: number) => (p.story.bosses[
 const items = (c: CharacterSave) => [...Object.values(c.equipment), ...c.inventory].filter((i) => !!i);
 const g = (id: string, category: GoalCategory, icon: string, name: string, desc: string, target: number, reward: GoalDef['reward'], progress: GoalDef['progress']): GoalDef => ({ id, category, icon, name, desc, target, reward, progress });
 
+const doors = (p: ProfileSave) => DOOR_IDS.filter((d) => p.story.flags[`door_${d}`]).length;
 export const GOALS: readonly GoalDef[] = [
   // Reise
   g('g_first_run', 'journey', 'portal', 'Der erste Schritt', 'Kehre von einer Expedition zurück.', 1, { gold: 150, essence: 15 }, (p) => sum(p, (c) => c.stats.runs)),
@@ -26,8 +29,8 @@ export const GOALS: readonly GoalDef[] = [
   g('g_oracle', 'journey', 'boss', 'Der dritte Splitter', 'Besiege das Ertrunkene Orakel.', 1, { gold: 700, essence: 70, shards: 6 }, (p) => reached(p, 'drowned_oracle', 0)),
   g('g_tyrant', 'journey', 'boss', 'Der vierte Splitter', 'Besiege Karhaz, den Aschefürsten.', 1, { gold: 900, essence: 90, shards: 8 }, (p) => reached(p, 'ash_tyrant', 0)),
   g('g_heart', 'journey', 'eclipse', 'Die Sonne ist frei', 'Besiege das Herz der Eclipse.', 1, { gold: 1500, essence: 150, shards: 15 }, (p) => reached(p, 'eclipse_heart', 0)),
-  g('g_veteran', 'journey', 'eclipse', 'Kampferprobt', 'Besiege jeden Boss auf Veteran oder höher.', 5, { essence: 300, shards: 25 }, (p) => BOSS_IDS.reduce((s, b) => s + reached(p, b, 1), 0)),
-  g('g_nightmare', 'journey', 'eclipse', 'Wach im Albtraum', 'Besiege jeden Boss auf Albtraum oder höher.', 5, { essence: 600, shards: 50 }, (p) => BOSS_IDS.reduce((s, b) => s + reached(p, b, 2), 0)),
+  g('g_veteran', 'journey', 'eclipse', 'Kampferprobt', 'Besiege die fünf Bosse der Hauptreise auf Veteran oder höher.', 5, { essence: 300, shards: 25 }, (p) => STORY_BOSSES.reduce((s, b) => s + reached(p, b, 1), 0)),
+  g('g_nightmare', 'journey', 'eclipse', 'Wach im Albtraum', 'Besiege die fünf Bosse der Hauptreise auf Albtraum oder höher.', 5, { essence: 600, shards: 50 }, (p) => STORY_BOSSES.reduce((s, b) => s + reached(p, b, 2), 0)),
   g('g_eclipse', 'journey', 'eclipse', 'Sonnenfinsternis', 'Besiege das Herz der Eclipse auf dem höchsten Schwierigkeitsgrad.', 1, { gold: 10000, essence: 1000, shards: 100 }, (p) => reached(p, 'eclipse_heart', 3)),
   g('g_level10', 'journey', 'level', 'Kein Anfänger mehr', 'Erreiche Level 10.', 10, { gold: 400, essence: 40 }, (p) => best(p, (c) => c.level)),
   g('g_level20', 'journey', 'level', 'Erfahren', 'Erreiche Level 20.', 20, { gold: 1200, essence: 120, shards: 10 }, (p) => best(p, (c) => c.level)),
@@ -56,4 +59,41 @@ export const GOALS: readonly GoalDef[] = [
   g('g_smith', 'hub', 'forge', 'Funkenflug', 'Bringe einen Gegenstand auf +5.', 5, { gold: 500, essence: 60 }, (p) => best(p, (c) => Math.max(0, ...items(c).map((i) => i!.upgrade)))),
   g('g_master', 'hub', 'forge', 'Meisterstück', 'Bringe einen Gegenstand auf +10.', 10, { gold: 2500, shards: 25 }, (p) => best(p, (c) => Math.max(0, ...items(c).map((i) => i!.upgrade)))),
   g('g_ancestors', 'hub', 'sanctuary', 'Dank der Seelen', 'Erwirb 10 Ränge im Heiligtum.', 10, { essence: 200, shards: 10 }, (p) => Object.values(p.hub.sanctuary).reduce((a, b) => a + b, 0)),
+  ...(FROST_READY ? frostGoals() : []),
+  ...(DOORS_READY ? doorGoals() : []),
 ];
+/** Frostkrone */
+function frostGoals() { return [
+  g('g_nurse', 'journey', 'boss', 'Ein Licht für Linn', 'Besiege Edda, die Amme, in der Frostkrone.', 1, FROST.goals.nurse, (p) => reached(p, 'frost_nurse', 0)),
+  g('g_nurse_dark', 'journey', 'boss', 'Der längste Winter', 'Besiege Edda, die Amme, auf Albtraum oder höher.', 1, FROST.goals.nurseDark, (p) => reached(p, 'frost_nurse', 2)),
+  g('g_warden', 'combat', 'boss', 'Freie Fahrt', 'Besiege Halvar, den Schneeräumer, auf dem Pass.', 1, FROST.goals.warden, (p) => (p.story.flags.boss_snow_warden ? 1 : 0)),
+  g('g_unfrozen', 'combat', 'shield', 'Warme Hände', 'Kehre siegreich aus der Frostkrone zurück, ohne dass einer von euch ganz erfriert.', 1, FROST.goals.unfrozen, (p) => n(p, 'unfrozen')),
+  g('g_fires', 'collection', 'fire', 'Laternenanzünder', 'Entzündet zusammen 60 Feuer in der Frostkrone.', 60, FROST.goals.fires, (p) => n(p, 'fires')),
+  g('g_frostlore', 'collection', 'lore', 'Was der Schnee bewahrt', 'Finde alle acht Aufzeichnungen der Frostkrone.', 8, FROST.goals.lore, (p) => p.story.lore.filter((id) => id.startsWith('frost_')).length),
+  g('g_frostevents', 'collection', 'eye', 'Gäste im Winter', 'Erlebe alle fünf Ereignisse der Frostkrone.', 5, FROST.goals.events, (p) => ['table', 'prisoner', 'lanterns', 'hound', 'coat'].filter((k) => p.story.flags[`event_frost_${k}`]).length),
+  g('g_lantern', 'hub', 'sp_lantern', 'Ein Feuer zum Mitnehmen', 'Lerne im Archiv, Linns Laterne zu benutzen.', 1, FROST.goals.lantern, (p) => best(p, (c) => (c.unlockedAbilities.includes('sp_lantern') ? 1 : 0))),
+  ...(HUNTS_READY ? huntGoals() : []),
+]; }
+/** Jagdbrett */
+const flags = (p: ProfileSave, pre: string) => Object.keys(p.story.flags).filter((f) => f.startsWith(pre)).length;
+function huntGoals() { return [
+  g('g_hunt', 'journey', 'mark', 'Das erste Glied', 'Besiege einen Hauptmann vom Jagdbrett und bring das Kettenglied nach Hause.', 1, HUNT.goals.first, (p) => flags(p, 'hunt_cap_')),
+  g('g_hunt_half', 'journey', 'mark', 'Sechs Barren', 'Bringe Brannoc die Kettenglieder von sechs Hauptleuten.', 6, HUNT.goals.half, (p) => flags(p, 'hunt_cap_')),
+  g('g_hunt_all', 'journey', 'mark', 'Keine neue Kette', 'Bringe Brannoc die Kettenglieder aller elf Hauptleute.', 11, HUNT.goals.all, (p) => flags(p, 'hunt_cap_')),
+  g('g_hunt_hard', 'combat', 'boss', 'Harte Jagd', 'Beende drei Jagden auf Veteran oder höher.', 3, HUNT.goals.hard, (p) => n(p, 'hunts_hard')),
+  g('g_tracks', 'collection', 'eye', 'Fährtenleser', 'Lest zusammen 20 Spuren der Hauptleute.', 20, HUNT.goals.tracks, (p) => n(p, 'tracks')),
+  g('g_job', 'hub', 'scroll', 'Gern geschehen', 'Erfülle fünf verschiedene Aufträge vom Jagdbrett.', 5, HUNT.goals.jobs, (p) => JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).length),
+  g('g_jobs', 'hub', 'scroll', 'Auf euch ist Verlass', 'Erfülle fünfzehn verschiedene Aufträge vom Jagdbrett.', 15, HUNT.goals.jobsMany, (p) => JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).length),
+  g('g_rules', 'hub', 'scroll', 'Alles schon gemacht', 'Erfülle Aufträge mit allen acht verschiedenen Regeln.', 8, HUNT.goals.rules, (p) => new Set(JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).map((d) => d.rule)).size),
+]; }
+/** Vereiste Türen */
+function doorGoals() { return [
+  g('g_door', 'journey', 'lock', 'Aufgetaut', 'Öffne mit Linns Laterne eine vereiste Tür und befreie die Menschen dahinter.', 1, DOOR.goals.first, (p) => doors(p)),
+  g('g_doors_half', 'journey', 'lock', 'Vier Türen offen', 'Befreie die Menschen hinter vier verschiedenen vereisten Türen.', 4, DOOR.goals.half, (p) => doors(p)),
+  g('g_doors_all', 'journey', 'lock', 'Niemand mehr im Eis', 'Befreie die Menschen hinter allen acht vereisten Türen.', 8, DOOR.goals.all, (p) => doors(p)),
+  g('g_doors_hard', 'combat', 'boss', 'Harte Wärter', 'Besiege drei Wärter auf Veteran oder höher.', 3, DOOR.goals.hard, (p) => n(p, 'doors_hard')),
+  g('g_doors_clean', 'combat', 'shield', 'Alle bleiben stehen', 'Besiege einen Wärter, ohne dass jemand von euch zu Boden geht.', 1, DOOR.goals.unscathed, (p) => n(p, 'doors_clean')),
+  g('g_tricked', 'combat', 'eye', 'Mit eigenen Waffen', 'Bringe Wärter zehnmal dazu, in ihre eigene Falle zu laufen.', 10, DOOR.goals.trick, (p) => n(p, 'tricked')),
+  g('g_jorid', 'collection', 'person', 'Eine Zeugin', 'Befreie die Jägerin Jorid aus dem Jägerhaus in den Verlorenen Wäldern.', 1, DOOR.goals.jorid, (p) => (p.story.flags.door_lodge ? 1 : 0)),
+  g('g_guests', 'hub', 'person', 'Neue Nachbarn', 'Sprich in der Zuflucht mit vier Menschen, die du aus dem Eis befreit hast.', 4, DOOR.goals.guests, (p) => DOOR_IDS.filter((d) => p.story.flags[`talk_guest_${d}`]).length),
+]; }

@@ -18,11 +18,11 @@ export class Spacing {
 
 /** Arbeitszustand eines Randaufbaus: Zufall, Freihalteflächen, Kurzschreibweisen. */
 export class BorderKit {
-  readonly r: Rng; /** Requisiten, Tore und Objekte der Karte */ readonly keep = new Spacing(4);
-  constructor(readonly c: EnvCtx) {
+  readonly r: Rng; /** Requisiten, Tore und Objekte der Karte */ readonly keep = new Spacing(4); private readonly end: number = Infinity;
+  constructor(readonly c: EnvCtx, /** Innenraum hinter einer vereisten Tür: Dort streut keine Landschaft */ hall?: { z: number }) { if (hall) this.end = Math.floor(hall.z - 26) * c.map.w;
     const m = c.map; this.r = new Rng(hash2(m.seed, 0x51ab));
     for (const p of m.props) this.keep.add(p.x, p.z, p.kind.startsWith('b_') ? 4.6 : Math.max(0.5, p.collide));
-    for (const i of m.interactables) this.keep.add(i.x, i.z, i.kind === 'building' ? 3 : Math.max(0.8, i.radius * 0.7));
+    for (const i of m.interactables) this.keep.add(i.x, i.z, i.kind === 'building' ? 3 : i.kind === 'ice_door' ? 1.9 : Math.max(0.8, i.radius * 0.7));
     for (const g of m.gates) for (let t = -g.len / 2; t <= g.len / 2; t += 1) this.keep.add(g.x + Math.cos(g.rot) * t, g.z - Math.sin(g.rot) * t, 0.7);
   }
   sd(x: number, z: number) { return this.c.field.sdAt(x, z); }
@@ -36,7 +36,7 @@ export class BorderKit {
   /** Alle Füllungszellen einer Art mit Randabstand in [a, b), deterministisch gemischt */
   cells(fill: number, a: number, b: number): { x: number; z: number; s: number }[] {
     const { w, sd, near } = this.c.field, solid = this.c.map.solid, o: { x: number; z: number; s: number }[] = [];
-    for (let i = 0; i < sd.length; i++) if (near[i] === fill && solid[i] && sd[i]! >= a && sd[i]! < b) o.push({ x: (i % w) + 0.5, z: ((i / w) | 0) + 0.5, s: sd[i]! });
+    for (let i = 0; i < Math.min(sd.length, this.end); i++) if (near[i] === fill && solid[i] && sd[i]! >= a && sd[i]! < b) o.push({ x: (i % w) + 0.5, z: ((i / w) | 0) + 0.5, s: sd[i]! });
     return this.r.shuffle(o);
   }
   /** Poisson-Streuung: je Zelle ein Versuch; radius(s) = halber Mindestabstand, put liefert false zum Verwerfen */

@@ -33,7 +33,7 @@ describe('Autoziel mit den echten Fähigkeiten', () => {
   const q: TargetQuery = { actors: [me, ally, foe], me, mode: 'smart', map: null, dirX: 0, dirZ: 0, current: 0 };
   const all = [...IDS.flatMap((c) => { const d = Classes.get(c); return [...d.abilities, ...d.ultimates].map((x) => Abilities.get(x.id)); }), ...Abilities.all().filter((d) => d.slot === 'special')];
   it('Angriffe suchen den Gegner, Heilung und Schutzflächen den Verletzten', () => {
-    expect(all.length).toBeGreaterThanOrEqual(45); const support = all.filter(isSupport).map((d) => d.id).sort(); expect(support).toEqual(['life_return', 'soul_well', 'warding_banner']);
+    expect(all.length).toBeGreaterThanOrEqual(45); const support = all.filter(isSupport).map((d) => d.id).sort(); expect(support).toEqual(['life_return', 'soul_well', 'sp_lantern', 'warding_banner']);
     for (const d of all) expect(autoAim(d, me, foe, false, q).targetId, d.id).toBe(isSupport(d) ? 2 : 3);
   });
   it('Ziehen: Heilung nimmt den Verbündeten in Zugrichtung, sonst einen selbst', () => {

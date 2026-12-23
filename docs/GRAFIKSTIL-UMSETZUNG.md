@@ -19,8 +19,9 @@ Der Umfang bleibt; das Aussehen wird übernommen. Namen im Spiel ändern sich ni
 | Das Versunkene Heiligtum (`sanctum`) | Das versunkene Königreich |
 | Die Aschelande (`ashlands`) | Aschelande |
 | Die Zitadelle der Eclipse (`citadel`) | Der Abgrund |
+| Die Frostkrone (`frostcrown`) | Die Frostkrone |
 
-Vernichter und Druidin sowie Frostkrone und Wüste haben keine Entsprechung; einzelne Motive dürfen bei Gegnern, Begleitern und Bossen einfließen
+Vernichter und Druidin sowie die Wüste haben keine Entsprechung; einzelne Motive dürfen bei Gegnern, Begleitern und Bossen einfließen
 (z. B. Geweihkrone beim Hohlen Hirsch, Stahlkeil beim Gefallenen Wächter).
 
 ## Figuren bauen

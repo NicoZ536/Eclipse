@@ -48,4 +48,8 @@ reg(Abilities,
       for (const h of alliesNear(w, a, a.x, a.z, 7)) w.heal(null, h, h.stats.maxHp * 0.08);
       callSpirit(w, a, 'lost_soul', a.x + Math.sin(a.facing) * 1.5, a.z + Math.cos(a.facing) * 1.5, { life: 8 });
     } }),
+  special({ id: 'sp_lantern', name: 'Linns Laterne', desc: 'Stellt am Zielpunkt 12 s lang eine Laterne auf. Du und Verbündete im Umkreis von 5 m erhaltet pro Sekunde 1,5 % Leben und verursacht 12 % mehr Schaden. Unterkühlung, Nässe und Verlangsamung enden. In der Frostkrone wärmt sie wie eine Feuerschale.', element: 'fire', cooldown: 28, range: 6, anim: 'interact', tags: ['protect'],
+    onActive: ({ w, a, aimX, aimZ }) => {
+      field(w, a, { look: 'linn_lantern', element: 'fire', x: aimX, z: aimZ, r: 5, arm: 0.3, life: 12, every: 0.5, tags: ['warmth'], allies: (w2, z, t) => { if (z.mem.lit?.[t.id] > z.t) return; (z.mem.lit ??= {})[t.id] = z.t + 0.5; w2.heal(a, t, t.stats.maxHp * 0.0075); w2.status(t, 'warm', 1, { src: a }); for (const id of ['chill', 'wet', 'slow'] as const) w2.clearStatus(t, id); } });
+    } }),
 );

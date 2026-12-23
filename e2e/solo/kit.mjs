@@ -60,12 +60,12 @@ export class Thumbs {
   }
   /** Läuft mit dem Joystick zu einem Ort. Ergebnis: 'da' | 'dialog' | 'ende' | 'gefallen'; wirft bei Festhängen. */
   async walk(target, o = {}) {
-    const near = o.near ?? 1.2, cx = 110, cy = 285; let on = false, begin = null, px = 0, pz = 0, still = 0, side = 1, asides = 0; /* Fristen in Spielzeit: Ein ausgelasteter Rechner macht das Spiel langsam, nicht falsch */ const limit = (o.ms ?? 60000) / 1000, wall = Date.now() + Math.max(60000, (o.ms ?? 60000) * 6);
+    const near = o.near ?? 1.2, view = this.page.viewportSize(), tall = view && view.height > view.width, cx = tall ? 78 : 110, cy = tall ? view.height - 92 : 285; let on = false, begin = null, px = 0, pz = 0, still = 0, side = 1, asides = 0; /* Fristen in Spielzeit: Ein ausgelasteter Rechner macht das Spiel langsam, nicht falsch */ const limit = (o.ms ?? 60000) / 1000, wall = Date.now() + Math.max(60000, (o.ms ?? 60000) * 6);
     try {
       for (;;) {
         const t = typeof target === 'function' ? await target() : target, v = await this.look(t);
         if (v.screen !== 'game' || (v.phase !== 'hub' && v.phase !== 'active')) return 'ende'; if (v.dialog || v.panel) return 'dialog'; if (v.downed) return 'gefallen'; if (v.dist <= near) return 'da';
-        const where = `${v.x.toFixed(1)},${v.z.toFixed(1)} → ${t.x.toFixed(1)},${t.z.toFixed(1)} (${v.region}, Startwert ${v.seed})`; if (v.noWay) throw new Error(`Kein begehbarer Weg: ${where}`); begin ??= v.clock;
+        const where = `${v.x.toFixed(1)},${v.z.toFixed(1)} → ${t.x.toFixed(1)},${t.z.toFixed(1)} (${v.region}, Startwert ${v.seed})`; if (v.noWay && o.until && (await o.until())) return 'halt'; /* Der Raum hat sich gerade hinter uns geschlossen: erst kämpfen */ if (v.noWay) throw new Error(`Kein begehbarer Weg: ${where}`); begin ??= v.clock;
         if (o.until && (await o.until(v))) return 'halt';
         if (v.clock - begin > limit || asides > 6 || Date.now() > wall) throw new Error(`${asides > 6 ? 'Bleibt hängen' : 'Kommt nicht rechtzeitig an'}: noch ${v.dist.toFixed(1)} m, ${where}`);
         // Steht er trotz Daumen still, weicht er wie ein Mensch seitlich aus; die Stelle wird gemerkt

@@ -2,6 +2,7 @@ import type { SimEvent } from '../../../contracts/sim';
 import { ELEM, TINT } from '../palette';
 import { SPR } from '../types';
 import { chips, dust, motes, scatter, strike, type Blow } from './elements';
+import { FROST_FOES, iceHit } from './frost';
 import { chest, onScreen, rnd, tall, type Stage } from './util';
 
 type Ev<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
@@ -17,6 +18,7 @@ export function onHit(st: Stage, e: Ev<'hit'>) {
     const s = e.element === 'fire' ? SPR.flame : e.element === 'poison' ? SPR.bubble : e.element === 'physical' ? SPR.splat : SPR.star;
     k.emit({ sprite: s, n: 2, x, y, z, r: 0.35, up: [0.6, 1.5], life: [0.25, 0.45], size: [0.22, 0.45], grow: 0.6, color: e.element === 'physical' ? TINT.blood : c.main, color2: c.dark, hdr: e.element === 'physical' ? 1 : 1.9 }); return;
   }
+  if (e.shielded && !e.blocked && a && FROST_FOES.has(a.defId)) { iceHit(st, x, y, z, e.dir, e.heavy); if (mine) k.ctx.kick(e.dir, e.heavy ? 0.13 : 0.04); return; }
   if (e.blocked || e.shielded) {
     const col = e.shielded ? '#7fb4ff' : '#ffc860', S = (e.heavy ? 1.75 : 1.3) * Math.sqrt(a?.scale ?? 1), fx = x - sx * 0.25, fz = z - sz * 0.25;
     // Der Schild steht als Zeichen zwischen Schlag und Figur, weicht einen Schritt zurück und zerfällt; der Schlag selbst gleitet seitlich ab
