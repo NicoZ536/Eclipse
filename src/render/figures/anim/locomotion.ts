@@ -25,6 +25,7 @@ export const reach = (s: number, L: number, m: number) => { const s2 = s * s, s3
 const cube = (x: number) => (x > 0 ? x * x * x : 0);
 
 export class Locomotion {
+  /** Verletzt: hinkt so stark 0..1 */ hurt = 0;
   phase = Math.random(); /** 0 = Gehen, 1 = Laufen */ run = 0; /** Anteil des Sprints */ dash = 0; /** Anteil der Gangart 0..1 */ w = 0; /** Gewicht der Beine im letzten Bild */ legs = 0;
   private fade = new Spring(); private pace = new Spring(); private moving = false; /** Becken zeigt zur Laufrichtung, rückwärts von ihr weg */ private hips = new Spring(); private front = new Spring(); /** Laufrichtung der letzten Zeit */ private ux = 0; private uz = 1; private astern = false; /** Phasenversatz des Oberkörpers nach einer Kehrtwende, klingt weich aus */ private slip = new Spring(); /** langsam wandernder Takt, damit Taumelnde nicht wie ein Metronom pendeln */ private drift = Math.random() * 6;
   /** Der Gang übernimmt die Beine mitten aus einer anderen Bewegung (Ende der Rolle): Der hintere Fuß schwingt zuerst */
@@ -38,7 +39,7 @@ export class Locomotion {
     // Schrittlänge und Takt: erst wird der Schritt länger, dann schneller
     const most = LL * lerp(1.65, lerp(3.35, 4.3, dash), run) * G.stride * (1 - 0.3 * back) * (1 - 0.25 * side); let T = (lerp(1.02, lerp(0.62, 0.54, dash), run) * size) / G.cadence; if (v * T > most) T = most / v; T = Math.max(0.27, T); this.phase = fr(this.phase + dt / T);
     const duty = lerp(0.62, lerp(0.35, 0.25, dash), run), path = (v * T) / LL, turned = this.ux * wx + this.uz * wz; if (turned < -0.15) { const was = this.phase; this.phase = fr(duty - was + 1); this.slip.x = fr(this.slip.x + was - this.phase + 0.5) - 0.5; feet.flip = true; this.ux = wx; this.uz = wz; } else { this.ux += (wx - this.ux) * near; this.uz += (wz - this.uz) * near; } // Kehrt: Der Standfuß bleibt der Standfuß, nur liegt er jetzt auf der anderen Seite
-    const L = path * duty, m = path * (1 - duty), k = this.legs, lame = G.limp * (1 - 0.5 * run);
+    const L = path * duty, m = path * (1 - duty), k = this.legs, lame = Math.max(G.limp, this.hurt) * (1 - 0.5 * run);
     // Schlurfende treten ungleichmäßig: Das kranke Bein wird schneller entlastet
     const pR = fr(this.phase + (lame && 0.05 * lame * sin(TAU * this.phase))), pL = fr(pR + 0.5 + 0.07 * lame);
     this.foot(P, C.fR, -1, pR, duty, L, m, hx, hz, lx, lz, k, lame, G, 0, feet); this.foot(P, C.fL, 1, pL, duty, L, m, hx, hz, lx, lz, k, 0, G, 1, feet); if (lame) { P[C.fR + 4]! -= k * lame * 0.45; P[C.fR]! -= k * lame * 0.04; } // das kranke Bein schleift nach außen gedreht

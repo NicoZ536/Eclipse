@@ -15,7 +15,8 @@ import { BoneState, applyRoot, clearFloor, groundWeapon, settleHips, solveBiped,
 import { BodyDynamics } from './anim/body';
 import { ChainSim, type Capsule } from './anim/chains';
 import { bakeMove, fan, getClip, stancePose, variants } from './anim/clips';
-import { CARRY, GESTURES, RELAXED } from './anim/gestures';
+import { CARRY, RELAXED } from './anim/gestures';
+import { HURT, actsOf, speech, stirsFor, type Act, type Stirs } from './anim/stir';
 import type { Side } from './anim/reactions';
 import type { Move } from './anim/strikes';
 import { Feet } from './anim/feet';
@@ -23,7 +24,7 @@ import { bodyOf, gaitOf, nameOf } from './anim/gaits';
 import { GAIT, Locomotion, Pace, type Gait } from './anim/locomotion';
 import { Course, Inertia, Spring, cos, decay, sin } from './anim/motion';
 import { C, newPose, poseOf, sampleClip, type Clip, type Pose } from './anim/pose';
-import { Q4, QUAD_FEET, QUAD_GESTURES, QuadGait, quadClip, quadVariants, quadStance, solveQuad } from './anim/quad';
+import { Q4, QUAD_FEET, QuadGait, quadClip, quadVariants, quadStance, solveQuad } from './anim/quad';
 import { CONTACT, phaseU, strikeU, sustainU } from './anim/timing';
 import { StatusVisuals, hasStatus } from './status';
 import type { ExtraCtx, FigureModel } from './model';
@@ -81,13 +82,13 @@ export class RiggedFigure implements Figure {
     const always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; u.uCoronaK.value = (q as { outline?: string }).outline === 'depth' ? 0 : 1; // Kontur und Goldkante kommen dann aus dem Kantenpass
     this.mesh.onBeforeRender = (_r, _s, cam) => { this.drawn = this.frame; const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); if (m.far) seeFrom(cam); const g = this.mesh.geometry; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = () => this.mesh.geometry.setDrawRange(0, Infinity);
     this.gait = { ...GAIT, ...m.gait, ...gaitOf(m.key) }; this.body = new BodyDynamics(bodyOf(m.key)); this.legW.set(1); this.upW.set(1); this.restW.set(1); this.stillW.set(1); this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...m.opts }; this.LL = this.quad ? m.quad!.spec.back[0] + m.quad!.spec.back[1] + m.quad!.spec.back[2] : rig.body.legU + rig.body.legL;
-    this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.A.set(this.stance); this.B.set(this.stance); const over = (k: Parameters<typeof poseOf>[0] | undefined) => { if (!k || this.quad || m.moves || m.stance?.R) return null; const p = poseOf(k, this.stance); for (let i = 0; i < C.N; i++) p[i]! -= this.stance[i]!; return p; }; this.carry = over(CARRY[m.style]); this.ease = over(RELAXED[m.style]); if (this.quad) { const L = this.LL, r = rig.pos, at = [Q4.FL, Q4.FR, Q4.BL, Q4.BR]; this.feet = new Feet(QUAD_FEET, at.map((b) => r[b * 3]! / L), at.map((b, i) => (r[b * 3 + 2]! + (i < 2 ? 0.02 : 0.02 * L)) / L), false); } else if (!this.opts.hover) { const o = this.opts, L = this.LL, r = rig.pos; this.feet = new Feet([C.fR, C.fL], [r[B.footR * 3]! / L - o.wide, r[B.footL * 3]! / L + o.wide], [r[B.footR * 3 + 2]! / L, r[B.footL * 3 + 2]! / L], true); this.feet.ball = (r[B.toeR * 3 + 2]! - r[B.footR * 3 + 2]!) / L; } this.chains = new ChainSim(this.S, rig.chains, m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1; this.status = new StatusVisuals(this);
+    this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.A.set(this.stance); this.B.set(this.stance); const over = (k: Parameters<typeof poseOf>[0] | undefined) => { if (!k || this.quad || m.moves || m.stance?.R) return null; const p = poseOf(k, this.stance); for (let i = 0; i < C.N; i++) p[i]! -= this.stance[i]!; return p; }; this.carry = over(CARRY[m.style]); this.wound = over(HURT[m.style]); this.stirs = stirsFor(m); this.folk = m.key.startsWith('npc_'); this.ease = over(RELAXED[m.style]); if (this.quad) { const L = this.LL, r = rig.pos, at = [Q4.FL, Q4.FR, Q4.BL, Q4.BR]; this.feet = new Feet(QUAD_FEET, at.map((b) => r[b * 3]! / L), at.map((b, i) => (r[b * 3 + 2]! + (i < 2 ? 0.02 : 0.02 * L)) / L), false); } else if (!this.opts.hover) { const o = this.opts, L = this.LL, r = rig.pos; this.feet = new Feet([C.fR, C.fL], [r[B.footR * 3]! / L - o.wide, r[B.footL * 3]! / L + o.wide], [r[B.footR * 3 + 2]! / L, r[B.footL * 3 + 2]! / L], true); this.feet.ball = (r[B.toeR * 3 + 2]! - r[B.footR * 3 + 2]!) / L; } this.chains = new ChainSim(this.S, rig.chains, m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1; this.status = new StatusVisuals(this);
   }
   /** Aktualisierung ohne Simulation (Menü, NPC). */
   tick(dt: number, a?: Partial<Actor>) { this.update({ ...IDLE_ACTOR, ...a } as Actor, dt, null); }
   update(a: Actor, dt: number, s: GameSession | null) {
     dt = Math.min(dt, 0.1); this.root.scale.setScalar((a.scale || 1) * (this.model.size ?? 1)); this.time += dt; this.acc += dt; this.frame++;
-    const far = lodDistance(a, s), skip = far > 30 || (this.drawn >= 0 && this.frame - this.drawn > 12) ? 4 : far > 20 || (far > lodNear && !a.boss && a.kind !== 'player' && dt < 0.0115) ? 2 : 1; /* bei 120 Bildern genügen der hinteren Reihe 60 */ if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.restage(far, a.kind === 'player' || !!a.boss); this.effects(a, dt, s); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
+    const far = lodDistance(a, s), skip = far > 30 || (this.drawn >= 0 && this.frame - this.drawn > 12) ? 4 : far > 20 || (far > lodNear && !a.boss && a.kind !== 'player' && dt < 0.0115) ? 2 : 1; /* bei 120 Bildern genügen der hinteren Reihe 60 */ if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.restage(far, a.kind === 'player' || !!a.boss); this.near = far; this.effects(a, dt, s); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
     if (this.phase !== this.wasPhase) { this.phaseT = this.wasPhase ? 0 : 99; this.wasPhase = this.phase; } else this.phaseT += dt;
     this.motion(a, dt); this.animate(a, dt, s); const S = this.S, m = this.model;
     if (this.quad) solveQuad(S, this.P, m.quad!); else { S.dt = dt; if (this.feet) settleHips(S, this.P, m.rig.body, this.opts, this.sag, dt); solveBiped(S, this.P, m.rig.body, this.opts); }
@@ -109,7 +110,7 @@ export class RiggedFigure implements Figure {
 
   /** tatsächliche Geschwindigkeit und Drehrate aus der Bewegung der Wurzel */
   private motion(a: Actor, dt: number) {
-    const p = this.root.position, yaw = this.root.rotation.y, sc = this.root.scale.x; if (Number.isNaN(this.last.x) || this.last.distanceToSquared(p) > 9) { this.last.copy(p); this.lastYaw = yaw; this.chains.reset(); this.feet?.reset(); this.body.reset(); this.course.reset(); this.S.edgeR.reset(); this.S.edgeL.reset(); this.vx = this.vz = 0; }
+    const p = this.root.position, yaw = this.root.rotation.y, sc = this.root.scale.x; if (Number.isNaN(this.last.x) || this.last.distanceToSquared(p) > 9) { this.last.copy(p); this.lastYaw = yaw; this.chains.reset(); this.feet?.reset(); this.body.reset(); this.course.reset(); this.S.edgeR.reset(); this.S.edgeL.reset(); this.S.gripR.reset(); this.S.gripL.reset(); this.S.gripW.reset(); this.vx = this.vz = 0; }
     const dx = (p.x - this.last.x) / sc, dz = (p.z - this.last.z) / sc, c = cos(yaw), si = sin(yaw); this.mx = dx * c - dz * si; this.mz = dx * si + dz * c; this.turn = angleDiff(this.lastYaw, yaw);
     if (dt > 1e-4) { const wx = dx / dt, wz = dz / dt; if (wx * wx + wz * wz < 400) { const k = 1 - decay(34 * dt); this.vx += (wx - this.vx) * k; this.vz += (wz - this.vz) * k; } /* im Trefferstopp läuft die Zeit langsamer als der Weg: altes Tempo behalten */ }
     this.last.copy(p); this.lastYaw = yaw; if (p.y < 0.02 && this.high > 0.25) this.body.land(Math.min(1.4, this.high)); this.high = p.y < 0.02 ? 0 : Math.max(this.high, p.y);
@@ -180,10 +181,10 @@ export class RiggedFigure implements Figure {
     const blow = !!c && c.phased && this.u > 0.9 && this.u < 2, away = name === 'dodge' && !!c && this.u > 0.7 && speed > 2.2 && off(P[C.root + 1]!) + off(P[C.root + 2]!) < 0.5, legs = clamp01(this.legW.step(!c || away ? 1 : c.fullBody || (blow && !c.run) ? 0 : clamp01((speed - 0.7) / 1.1), away ? 40 : 26, 1, dt)), up = clamp01(this.upW.step(!c ? 1 : c.fullBody ? 0 : c.loop ? 0.45 : 0.25, 16, 1, dt)), whole = !!c?.fullBody;
     if (away && !this.away && this.feet && !this.quad) this.loco.enter(this.feet, hx, hz); this.away = away; // wer noch in Fahrt ist, kommt aus der Rolle ins Laufen, statt auf stehenden Füßen auszugleiten
     if (this.quad) this.gait4.apply(P, this.model.quad!, this.feet!, this.LL, speed, lx, lz, hx, hz, dt, up, legs);
-    else if (this.feet) { const I = this.pace; I.LL = this.LL; I.v = speed; I.lx = lx; I.lz = lz; I.hx = hx; I.hz = hz; I.wx = W.x; I.wz = W.z; I.dt = dt; I.upper = up; I.legs = legs; this.loco.apply(P, this.gait, this.feet, I); }
+    else if (this.feet) { this.loco.hurt = this.body.tired * 0.5; const I = this.pace; I.LL = this.LL; I.v = speed; I.lx = lx; I.lz = lz; I.hx = hx; I.hz = hz; I.wx = W.x; I.wz = W.z; I.dt = dt; I.upper = up; I.legs = legs; this.loco.apply(P, this.gait, this.feet, I); }
     else { const k = clamp01(speed / 4) * (c ? 0.4 : 1); P[C.hipR]! += 0.34 * k * lz; P[C.hipR + 2]! -= 0.3 * k * lx; P[C.head]! -= 0.28 * k * lz; P[C.hip + 1]! += sin(this.time * 1.7) * 0.035 + sin(this.time * 0.9 + 1) * 0.02; P[C.fR + 2]! -= 0.25 * k; P[C.fL + 2]! -= 0.32 * k; }
-    const still = clamp01(this.stillW.step(1 - clamp01(speed / 2), 15, 1, dt)), rest = clamp01(this.restW.step(c ? 0 : 1, 13, 1, dt)); this.mood(a, dt, s); if (rest > 0) this.settle(P, dt, rest, still, !!c); B0.breathe(P, dt, rest, still, this.root.scale.x, a.dead);
-    this.aim(a, dt, P, !!c); const free = 1 - 0.72 * clamp01(this.wholeW.step(whole ? 1 : 0, 22, 1, dt)); B0.apply(P, dt, free, free); if (this.quad) { const b = clamp(B0.lead, -1.2, 1.2); P[C.spine + 1]! -= b * 0.24; P[C.chest + 1]! -= b * 0.2; } // Vierbeiner biegen sich in die Wendung
+    const still = clamp01(this.stillW.step(1 - clamp01(speed / 2), 15, 1, dt)), rest = clamp01(this.restW.step(c ? 0 : 1, 13, 1, dt)); this.mood(a, dt, s); if (rest > 0) this.settle(P, rest, still); this.stir(P, dt, rest, still, !!c, a); B0.breathe(P, dt, rest, still, this.root.scale.x, a.dead);
+    this.aim(a, dt, P, !!c, s); const free = 1 - 0.72 * clamp01(this.wholeW.step(whole ? 1 : 0, 22, 1, dt)); B0.apply(P, dt, free, free); if (this.quad) { const b = clamp(B0.lead, -1.2, 1.2); P[C.spine + 1]! -= b * 0.24; P[C.chest + 1]! -= b * 0.2; } // Vierbeiner biegen sich in die Wendung
     if (this.feet) {
       const L = this.LL, F = this.feet, loose = a.dead || this.high > 0 || off(P[C.root]!) * 0.4 + off(P[C.root + 1]!) + off(P[C.root + 2]!) > 0.35, gy = P[C.root]!, dy = gy - this.pivot, cy = gy ? Math.cos(gy) : 1, sy = gy ? Math.sin(gy) : 0; F.spin = dt > 0 ? (dy / dt) * 0.25 : 0; this.pivot = gy; F.mx = (this.mx * cy - this.mz * sy) / L; F.mz = (this.mx * sy + this.mz * cy) / L; F.turn = this.turn + (Math.abs(dy) < 1 ? dy : 0); F.lag = B0.lag; F.gait = this.quad ? this.gait4.legs : this.loco.legs; F.slack = c && !c.loop ? 0.2 : still > 0.98 ? 0.09 : 0.14; F.bx = clamp(-B0.fx * 0.03, -0.2, 0.2); F.bz = clamp(-B0.fz * 0.03, -0.2, 0.26); F.step(P, dt, loose, this.clipName === 'dodge');
       P[C.hip]! += this.over.step(F.cx * 0.15 - F.shift * 0.03, 26, 1, dt); P[C.hip + 2]! += this.past.step(F.cz * 0.15, 26, 1, dt); // gefedert: Welcher Fuß trägt, wechselt von Bild zu Bild
@@ -197,18 +198,40 @@ export class RiggedFigure implements Figure {
   }
   private fought = -9; /** Clipebene steht in der Haltung, nichts zu tun */ private resting = false; private calm = false; private gesture: Clip | null = null; private gestT = 0; private gestW = new Spring(); private gestAt = this.time + 5 + Math.random() * 6; private lastGesture: Move | null = null; private carry: Pose | null; private ease: Pose | null; private G = newPose();
   /** Ohne laufenden Clip: Waffe im Lauf tragen, in Ruhe senken, ab und zu eine Geste */
-  private settle(P: Pose, dt: number, rest: number, still: number, busy: boolean) {
+  private settle(P: Pose, rest: number, still: number) {
     const st = this.stance, B0 = this.body, run = rest * this.loco.w * (0.25 + 0.75 * this.loco.run); if (this.carry && run > 0.001) for (let i = C.R; i < C.fR; i++) P[i]! += this.carry[i]! * run;
     const ease = this.ease && this.calm ? rest * still * (1 - B0.alert) : 0; if (ease > 0.001) for (let i = 0; i < C.two; i++) P[i]! += this.ease![i]! * ease;
-    const quiet = !busy && still > 0.97 && B0.alert < 0.15 && B0.tired < 0.2; if (!quiet) this.gestAt = Math.max(this.gestAt, this.time + 3.5);
-    if (quiet && !this.gesture && this.time > this.gestAt) { const l = this.quad ? QUAD_GESTURES : GESTURES[this.model.style], n = l.length; let m = l[Math.floor(Math.random() * n)]!; if (m === this.lastGesture) m = l[(l.indexOf(m) + 1) % n]!; this.lastGesture = m; this.gesture = bakeMove(m, st); this.gestT = 0; }
-    const G = this.gesture; if (!G) return; this.gestT += dt; const w = this.gestW.step(quiet ? 1 : 0, quiet ? 9 : 14, 1, dt), over = this.gestT >= G.dur;
-    if (over || (!quiet && w < 0.01)) { this.gesture = null; this.gestW.set(0); this.gestAt = this.time + 6 + Math.random() * 8; return; } sampleClip(G, this.gestT / G.dur, this.G); for (let i = 0; i < C.N; i++) P[i]! += (this.G[i]! - st[i]!) * w * (1 - ease * 0.5);
+    const hurt = B0.tired * rest * (1 - 0.6 * run), H = this.wound; if (H && hurt > 0.01) for (let i = C.L; i < C.fR; i++) P[i]! += H[i]! * hurt; // hält sich die Seite
+    this.eased = ease;
   }
+  private eased = 0; /** Haltung eines Verletzten */ private wound: Pose | null = null; private stirs: Stirs;
+  /** laufende Geste: Ruhe, Gefecht, Handlung (trinken, anlegen …) oder Gespräch */ private kind: 'calm' | 'alert' | 'act' | 'talk' = 'calm'; private stirAt = 0; private wish: { m: Move; at: number } | null = null;
+  /** Handlung außerhalb des Kampfs, in `delay` Sekunden; verfällt, wenn die Figur bis dahin nicht dazu kommt */
+  emote(act: Act, delay = 0) { if (this.quad || !this.feet) return; const l = actsOf(nameOf(this.model.key), this.model.style, act); this.wish = { m: l[Math.floor(Math.random() * l.length)]!, at: this.time + delay }; }
+  /** Gesten zwischen den Handlungen: auftragen, was läuft, und auswählen, was als Nächstes kommt */
+  private stir(P: Pose, dt: number, rest: number, still: number, busy: boolean, a: Actor) {
+    const B0 = this.body, gone = a.dead || a.downed, quiet = !busy && !gone && still > 0.97 && B0.alert < 0.15 && B0.tired < 0.2, fight = !busy && !gone && B0.alert > 0.6, W = this.wish, talks = this.folk && !gone && this.near < 3.8 && performance.now() < speech.until;
+    if (!quiet) this.gestAt = Math.max(this.gestAt, this.time + 3.5); if (!fight) this.stirAt = Math.max(this.stirAt, this.time + (a.boss ? 0.25 : 0.7));
+    const start = (m: Move | undefined, kind: RiggedFigure['kind']) => { if (!m) return; this.lastGesture = m; this.kind = kind; this.gesture = bakeMove(m, this.stance, this.quad); this.gestT = 0; };
+    const from = (l: readonly Move[]) => { const n = l.length; let m = l[Math.floor(Math.random() * n)]; if (m && m === this.lastGesture) m = l[(l.indexOf(m) + 1) % n]; return m; };
+    if (W && this.time >= W.at) { if (this.time > W.at + 3 || gone) this.wish = null; else if (!busy && (!this.gesture || this.kind !== 'act')) { if (this.gesture) this.gestW.set(0); start(W.m, 'act'); this.wish = null; } }
+    else if (talks && this.kind !== 'talk' && this.gesture) this.kind = 'talk'; // was gerade läuft, geht im Gespräch auf
+    else if (!this.gesture) { if (talks) { if (this.time > this.talkAt) start(from(this.stirs.talk), 'talk'); } else if (quiet && this.time > this.gestAt) start(from(this.stirs.calm), 'calm'); else if (fight && this.time > this.stirAt) start(from(this.stirs.alert), 'alert'); }
+    const G = this.gesture; if (!G) return; const kind = this.kind, on = !busy && !gone && (kind === 'calm' ? quiet : kind === 'alert' ? fight : kind === 'talk' ? still > 0.9 : true); this.gestT += dt; const w = this.gestW.step(on ? 1 : 0, on ? 9 : 14, 1, dt), over = this.gestT >= G.dur;
+    if (over || (!on && w < 0.01)) { this.gesture = null; this.gestW.set(0); this.gestAt = this.time + (this.folk ? 2.5 : 6) + Math.random() * (this.folk ? 5 : 8); this.stirAt = this.time + (a.boss ? 0.7 : a.kind === 'player' ? 3 : 1.4) + Math.random() * (a.boss ? 1.6 : 3.2); this.talkAt = this.time + 0.15 + Math.random() * 0.7; return; }
+    sampleClip(G, this.gestT / G.dur, this.G); const st = this.stance, k = w * rest * (kind === 'calm' ? 1 - this.eased * 0.5 : 1), legs = k * still; for (let i = 0; i < C.N; i++) P[i]! += (this.G[i]! - st[i]!) * (i < C.spine || (i >= C.fR && i < C.two) || (i >= C.root && i < C.jaw) ? legs : k); // im Gehen nur der Oberkörper
+  }
+  /** Bewohner; Abstand zum eigenen Helden (m); frühester nächster Satz Gestik */ private folk = false; private near = 99; private talkAt = 0;
   /** Kopf und Oberkörper wenden sich dem Ziel zu. */
-  private aim(a: Actor, dt: number, T: Float32Array, busy: boolean) {
+  private aim(a: Actor, dt: number, T: Float32Array, busy: boolean, s: GameSession | null) {
     let yaw = 0; if (!a.dead && !a.downed) { if (a.action && a.action.id !== 'dodge') yaw = angleDiff(this.root.rotation.y, a.action.aim); else if (a.intent && (a.intent.targetId || a.kind === 'player')) { const dx = a.intent.aimX - this.root.position.x, dz = a.intent.aimZ - this.root.position.z; if (dx * dx + dz * dz > 0.25 && (a.intent.aimX || a.intent.aimZ)) yaw = angleDiff(this.root.rotation.y, Math.atan2(dx, dz)); } }
+    if (!yaw && !busy && this.calm && s && !a.dead && !a.downed) yaw = this.attend(a, s);
     if (Math.abs(yaw) > 2.3) yaw = 0; yaw = clamp(yaw, -1.05, 1.05); const y = this.look.step(yaw, 11, 0.85, dt); if (this.quad) { T[C.chest + 1]! += y * 0.4; T[C.head + 1]! += y * 0.3; return; } T[C.head + 1]! += y * (busy ? 0.3 : 0.6); T[C.chest + 1]! += y * 0.22; T[C.spine + 1]! += y * 0.12;
+  }
+  /** Ohne Gefahr: Bewohner sehen den eigenen Helden an, wenn er herantritt, Begleiter und Mitspieler werfen ihm ab und zu einen Blick zu */
+  private attend(a: Actor, s: GameSession): number {
+    if (a.id === s.localId || this.near > (this.folk ? 5 : 7) || this.near < 0.3) return 0; const h = sin(this.time * (this.folk ? 0.37 : 0.53) + a.x * 1.7 + a.id); if (h < (this.folk ? -0.75 : 0.35) && performance.now() > speech.until) return 0;
+    const d = angleDiff(a.facing, Math.atan2(lodX - a.x, lodZ - a.z)); return Math.abs(d) > 1.9 ? 0 : d;
   }
   /** Gerichteter Ruck eines schweren Treffers; Bosse spüren ihn höchstens alle 0,25 s, sonst zittern sie im Dauerfeuer */
   jolt(dir: number, power = 1) { if (this.time - this.joltAt < 0.25) return; this.joltAt = this.time; this.blow(dir, power * 0.55); }
@@ -244,6 +267,7 @@ export function* rehearse(m: FigureModel): Steps {
   const quad = m.rig.kind === 'quad', st = quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance), all = new Set<Move>();
   for (const o of [...Object.values(m.moves ?? {}), ...Object.values(m.clips ?? {})]) if (o) for (const s of SIDES) for (const v of fan(o, s)) all.add(v);
   for (const c of FIRST) if (!m.clips?.[c]) for (const s of SIDES) for (const v of quad ? quadVariants(c, s) : variants(m.style, c, s, nameOf(m.key))) all.add(v);
+  for (const v of stirsFor(m).alert) all.add(v);
   for (const v of all) { bakeMove(v, st, quad); yield; }
 }
 const SIDES: readonly Side[] = ['front', 'back', 'left', 'right'], FIRST: readonly AnimClip[] = ['spawn', 'attack1', 'attack2', 'heavy', 'cast', 'hit', 'stagger', 'death'];

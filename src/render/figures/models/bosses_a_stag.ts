@@ -158,7 +158,7 @@ function live(c: ExtraCtx) {
   PARTS.mist.forEach((n, i) => { const q = show(c, n, p3 * on * (0.95 + 0.12 * Math.sin(c.t * 2.3 + i))); S.q[q]!.multiply(TURN.setFromAxisAngle(X, 0.16 * Math.sin(c.t * 1.7 + i * 1.3) - c.speed * 0.25)).multiply(TURN.setFromAxisAngle(Z, 0.2 * Math.sin(c.t * 1.3 + i * 2.1))); });
 }
 
-const CLIPS: ClipSet = { death: { o: { phased: false, dur: 1.4, hold: true, fullBody: true, blend: 0.06 }, k: STAG_DEATH } };
+const CLIPS: ClipSet = { death: { o: { phased: false, dur: 2.7, fix: true, hold: true, fullBody: true, blend: 0.06 }, k: STAG_DEATH } };
 /** Lebenszeichen: tiefes Atmen, Gewicht wandert, das Haupt wittert reihum und schnaubt; Ohrzucken als kurzer Ruck */
 function life(c: ExtraCtx) {
   if (c.clip === 'death') return; const p = c.P, t = c.t, q = (c.clip ? 0.25 : 1) * (1 - Math.min(1, c.speed * 1.6)), br = Math.sin(t * 1.55), sway = Math.sin(t * 0.62), slow = Math.sin(t * 0.41), sniff = Math.max(0, Math.sin(t * 0.47 + 1.3)) ** 6, twitch = Math.max(0, Math.sin(t * 1.13)) ** 40;
@@ -172,5 +172,5 @@ function life(c: ExtraCtx) {
 
 export function hollowStag(_l: unknown, detail: number): FigureModel {
   const rig = rigStag(), s = new Sculpt(rig, detail); for (const part of [trunk, coat, legs, wounds, skull, antlers]) part(s);
-  return { key: 'hollow_stag', geometry: s.finish(), rig, style: 'claw', quad: { spec: SPEC, gallop: 1, heavy: 0.8, fold: 0.66 }, stance: { hip: [0, -0.075, 0], chest: [0.02, 0, 0], head: [0.02, 0, 0] }, clips: CLIPS, moves: STAG_MOVES, life, extra: live, tip: [0, 0.4, 0.6], height: 2.5, size: 1.12, bound: 2.8, wind: 1.4, dissolve: '#7fe8cc', decay: [1.15, 1.5] };
+  return { key: 'hollow_stag', geometry: s.finish(), rig, style: 'claw', quad: { spec: SPEC, gallop: 1, heavy: 0.8, fold: 0.66 }, stance: { hip: [0, -0.075, 0], chest: [0.02, 0, 0], head: [0.02, 0, 0] }, clips: CLIPS, moves: STAG_MOVES, life, extra: live, tip: [0, 0.4, 0.6], height: 2.5, size: 1.12, bound: 2.8, wind: 1.4, dissolve: '#7fe8cc', decay: [2.1, 1.6] };
 }

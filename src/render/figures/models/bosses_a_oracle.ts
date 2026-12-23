@@ -113,7 +113,7 @@ function live(c: ExtraCtx) {
   });
 }
 
-const CLIPS: ClipSet = { death: { o: { phased: false, dur: 1.7, hold: true, fullBody: true, blend: 0.08 }, k: ORACLE_DEATH } };
+const CLIPS: ClipSet = { death: { o: { phased: false, dur: 2.8, fix: true, hold: true, fullBody: true, blend: 0.08 }, k: ORACLE_DEATH } };
 
 /** Winkel des ersten Blickstrahls gegen die Blickrichtung */
 function gazeYaw(a: Actor, s: GameSession): number { if (a.action?.id !== 'do_gaze') return 0; for (const z of s.state.zones) if (z.look === 'gaze_beam' && z.ownerId === a.id) { const d = z.rot - a.facing; return Math.atan2(Math.sin(d), Math.cos(d)); } return 0; }
@@ -122,7 +122,7 @@ function build(detail: number, lite: boolean): FigureModel {
   depths(s, robe, tents); bust(s, lite); face(s, lite);
   LOCKS.forEach((p, i) => wisps(s, lite ? [MIST_HAIR] : i % 2 ? [HAIR, HAIR2] : [HAIR2, HAIR, HAIR], p, 0.056, lite ? 3 : 5, chainOf(s, `hair${i}_`), { spread: 1.5, seg: 4, steps: 7 }));
   crown(s, lite); halo(s, lite); fins(s, lite); if (!lite) shards(s);
-  return { key: 'drowned_oracle', geometry: s.finish(), rig, style: 'float', height: 2.5, size: 0.95, bound: 2.8, extra: live, clips: CLIPS, moves: ORACLE_MOVES, life: oracleLife, sense: gazeYaw, decay: [1.3, 1.3], wind: 1.2, dissolve: '#7cc6ff', capsules: [{ a: 0, b: 2, r: 0.11 }, { a: 2, b: 3, r: 0.11 }],
+  return { key: 'drowned_oracle', geometry: s.finish(), rig, style: 'float', height: 2.5, size: 0.95, bound: 2.8, extra: live, clips: CLIPS, moves: ORACLE_MOVES, life: oracleLife, sense: gazeYaw, decay: [2, 1.4], wind: 1.2, dissolve: '#7cc6ff', capsules: [{ a: 0, b: 2, r: 0.11 }, { a: 2, b: 3, r: 0.11 }],
     stance: { hipR: [0.06, 0.12, 0], spine: [0.02, 0.02, 0.03], chest: [-0.04, 0.04, 0.02], head: [-0.44, -0.06, -0.05], R: [-0.52, -0.42, 0.56], L: [0.56, -0.06, 0.62] }, opts: { hover: 0.36, handR: 'up', handL: 'up' }, tip: [0, 0, 0.12] };
 }
 export const drownedOracle = (_l: FigureLook, detail: number): FigureModel => build(detail, false);
