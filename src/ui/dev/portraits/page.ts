@@ -13,6 +13,7 @@ import '../../../sim/content';
 import { Companions, Enemies } from '../../../sim/registry';
 
 const WEAPON: Record<string, FigureLook['weapon']> = { c_guardian: 'sword_shield', c_arcanist: 'staff', c_hunter: 'bow', c_healer: 'soulstaff' };
+/** Klassen: Waffe und Umhangfarbe des Bildnisses, Kennung `hero_…` */ const HERO: Record<string, [FigureLook['weapon'], string]> = { guardian: ['sword_shield', '#2f5fb0'], shade: ['daggers', '#a03cff'], arcanist: ['staff', '#5a48c0'], soulcaller: ['soulstaff', '#2fa894'] };
 /** Blattmaß beim Zeichnen; verkleinert wird danach, das glättet die Linien */ const S = 1600;
 const canvas = document.createElement('canvas'), gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
 gl.shadowMap.enabled = true; installShadowOnly(gl); gl.setPixelRatio(1); gl.setSize(S, S, false); gl.setClearColor(0, 0); gl.toneMapping = THREE.NeutralToneMapping;
@@ -20,12 +21,12 @@ engraveUniforms.uInk.value.set('#160f24'); engraveUniforms.uResolution.value.set
 const q = { ...qualityFor('high'), outline: 'hull' as const };
 
 export interface Shot { /** Kennung aus den Registern oder `npc_…` */ id: string; /** Drehung zum Betrachter */ yaw: number; /** sichtbarer Anteil der Höhe, vom Scheitel an */ part: number; /** Höhe des fertigen Bilds */ h: number; /** Höhe der Linien im Verhältnis zum fertigen Bild */ line: number }
-export const lists = () => ({ enemies: Enemies.all().map((e) => ({ id: e.id as string, boss: !!e.boss })), mates: Companions.all().map((c) => c.id as string) });
+export const lists = () => ({ enemies: Enemies.all().map((e) => ({ id: e.id as string, boss: !!e.boss })), mates: Companions.all().map((c) => c.id as string), heroes: Object.keys(HERO).map((k) => 'hero_' + k) });
 
 function figureOf(id: string) {
   if (id.startsWith('npc_')) { const f = createNpcFigure(id.slice(4), q); for (let t = 0; t < 1; t += 1 / 60) f.tick?.(1 / 60); return f; }
-  const mate = id.startsWith('c_'), boss = !!Enemies.find(id)?.boss, look = mate ? { weapon: WEAPON[id] ?? 'none', armorTier: 2, weaponTier: 2, tint: '#888' } : null;
-  const a = { ...IDLE_ACTOR, kind: mate ? 'player' : 'enemy', team: mate ? 'heroes' : 'foes', defId: id, look, hp: 100, stats: { maxHp: 100 }, scale: 1, statuses: [], elite: [], shield: 0, boss: boss ? { id, phase: 1, phases: 3, transition: 0 } : null, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 } } as unknown as Actor;
+  const own = id.startsWith('hero_') ? HERO[id.slice(5)] : undefined, mate = !!own || id.startsWith('c_'), boss = !!Enemies.find(id)?.boss, look = own ? { weapon: own[0], armorTier: 3, weaponTier: 2, tint: own[1] } : mate ? { weapon: WEAPON[id] ?? 'none', armorTier: 2, weaponTier: 2, tint: '#888' } : null;
+  const a = { ...IDLE_ACTOR, kind: mate ? 'player' : 'enemy', team: mate ? 'heroes' : 'foes', defId: own ? id.slice(5) : id, look, hp: 100, stats: { maxHp: 100 }, scale: 1, statuses: [], elite: [], shield: 0, boss: boss ? { id, phase: 1, phases: 3, transition: 0 } : null, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 } } as unknown as Actor;
   const f = createFigure(a, q); for (let t = 0; t < 1; t += 1 / 60) { a.anim.t += 1 / 60; f.update(a, 1 / 60, null); } return f;
 }
 /** Zeilen und Spalten mit Farbe */
