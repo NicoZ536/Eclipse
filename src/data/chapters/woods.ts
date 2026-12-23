@@ -7,7 +7,7 @@ export const woods: ChapterDef = {
     {
       level: 1, name: 'Der Waldrand',
       story: {
-        id: 'woods_fog', kind: 'traces', name: 'Die Wegsteine', what: 'Wegsteine', sites: ['w_hoefe', 'w_see', 'w_hang'],
+        id: 'woods_fog', kind: 'traces', by: 'veyra', name: 'Die Wegsteine', what: 'Wegsteine', sites: ['w_hoefe', 'w_see', 'w_hang'],
         why: 'Der Nebel führt jeden im Kreis. Wo ein Wegstein leuchtet, weicht er zurück, und ihr kommt tiefer in den Wald.',
         mark: { look: 'rune_stone', prompt: 'Wegstein entzünden', hold: 1.4, lit: true },
         goal: 'Entzündet die Wegsteine', found: ['Der erste Wegstein leuchtet. Der Nebel weicht zurück!', 'Der zweite leuchtet. Das Licht lockt Verlorene an!', 'Alle Wegsteine leuchten. Jetzt kommen sie von überall!'],
@@ -17,7 +17,7 @@ export const woods: ChapterDef = {
     {
       level: 2, name: 'Der Holzfällerweg',
       story: {
-        id: 'woods_cutters', kind: 'free', name: 'Die verschwundenen Holzfäller', what: 'Holzfäller', sites: ['w_moor', 'w_grat', 'w_bach'],
+        id: 'woods_cutters', kind: 'free', by: 'veyra', name: 'Die verschwundenen Holzfäller', what: 'Holzfäller', sites: ['w_moor', 'w_grat', 'w_bach'],
         why: 'Drei Holzfäller sitzen im Wald in Käfigen. Sie kennen jeden Pfad und wissen, wo der Hohle Hirsch schläft.',
         mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
         goal: 'Befreit die Holzfäller', found: ['Der erste Holzfäller ist frei. Er bleibt bei euch.', 'Der zweite ist frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
@@ -27,7 +27,7 @@ export const woods: ChapterDef = {
     {
       level: 3, name: 'Das Revier des Jägers',
       story: {
-        id: 'woods_hunter', kind: 'hunt', name: 'Der Rabenjäger', what: 'Kämpfe', sites: ['w_strasse', 'w_hang'], foe: 'raven_hunter',
+        id: 'woods_hunter', kind: 'hunt', by: 'talla', name: 'Der Rabenjäger', what: 'Kämpfe', sites: ['w_strasse', 'w_hang'], foe: 'raven_hunter',
         why: 'Der Rabenjäger hat die Holzfäller als Köder benutzt. Er lauert jedem auf, der zur Geweihlichtung will, also stellt ihn zuerst.',
         goal: 'Findet den Rabenjäger', found: ['Er flieht! Folgt seiner Spur.', 'Er ist schwer verletzt und flieht noch einmal!'],
         won: 'Der Rabenjäger ist besiegt. Niemand lauert euch mehr auf.',
@@ -36,7 +36,7 @@ export const woods: ChapterDef = {
     {
       level: 4, name: 'Die Dornenhecke',
       story: {
-        id: 'woods_thorns', kind: 'seals', name: 'Die Dornensiegel', what: 'Dornensiegel', sites: ['w_grat', 'w_bach', 'w_moor'],
+        id: 'woods_thorns', kind: 'seals', by: 'veyra', name: 'Die Dornensiegel', what: 'Dornensiegel', sites: ['w_grat', 'w_bach', 'w_moor'],
         why: 'Eine Hecke aus Dornen versperrt die Geweihlichtung. Drei Siegel halten sie am Leben, und Verlorene bewachen jedes davon.',
         mark: { look: 'altar', prompt: '' },
         goal: 'Brecht die Dornensiegel', found: ['Ein Dornensiegel ist gebrochen. Zwei fehlen noch.', 'Zwei sind gebrochen. Eines fehlt noch.', 'Alle Siegel sind gebrochen! Der ganze Wald ist wach. Lauft zum Portal!'],
@@ -45,13 +45,13 @@ export const woods: ChapterDef = {
     },
   ],
   boss: {
-    id: 'woods_stag', kind: 'boss', name: 'Der Hohle Hirsch', what: 'Boss', sites: ['w_hirsch_1', 'w_hirsch_2', 'w_hirsch_3'],
+    id: 'woods_stag', kind: 'boss', by: 'veyra', name: 'Der Hohle Hirsch', what: 'Boss', sites: ['w_hirsch_1', 'w_hirsch_2', 'w_hirsch_3'],
     why: 'Der Hirsch hat den ersten Splitter der Sonne verschluckt. Ihr kennt den Weg zu ihm, und nichts versperrt ihn mehr.',
     goal: 'Geht zum Hohlen Hirsch', found: [], won: '',
   },
   pool: [
     {
-      id: 'woods_letters', kind: 'traces', name: 'Der verlorene Postsack', what: 'Briefe', sites: ['w_heimweg', 'w_moor'],
+      id: 'woods_letters', kind: 'traces', by: 'corvin', name: 'Der verlorene Postsack', what: 'Briefe', sites: ['w_heimweg', 'w_moor'],
       why: 'Ein Bote hat auf der Flucht drei Briefe an den Hof verloren. Corvin zahlt gut dafür, denn einer ist an ihn.',
       mark: { look: 'crate', prompt: 'Nach Briefen suchen', hold: 1.2 },
       goal: 'Sucht die verlorenen Briefe', found: ['Der erste Brief! Er ist an Brannoc.', 'Der zweite ist an Maera. Hinter euch knackt es!', 'Der dritte ist an Corvin. Jemand hat euch beobachtet!'],
@@ -72,7 +72,7 @@ export const woods: ChapterDef = {
       then: 'Verteidigt den Karren', won: 'Das Mehl ist gerettet. Morgen gibt es wieder Brot!',
     },
     {
-      id: 'woods_scouts', kind: 'free', name: 'Tallas Späher', what: 'Späher', sites: ['w_bach', 'w_hang'],
+      id: 'woods_scouts', kind: 'free', by: 'talla', name: 'Tallas Späher', what: 'Späher', sites: ['w_bach', 'w_hang'],
       why: 'Talla hat drei Späher losgeschickt, und keiner kam zurück. Sie sitzen in Käfigen und brauchen eure Hilfe.',
       mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
       goal: 'Befreit die Späher', found: ['Der erste Späher ist frei. Er bleibt bei euch.', 'Zwei sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
@@ -86,20 +86,20 @@ export const woods: ChapterDef = {
       then: 'Haltet das Feuer am Brennen', won: 'Aus diesen Gräbern steht niemand mehr auf.',
     },
     {
-      id: 'woods_roots', kind: 'seals', name: 'Faule Wurzeln', what: 'Wurzeln', sites: ['w_hang', 'w_moor'],
+      id: 'woods_roots', kind: 'seals', by: 'maera', name: 'Faule Wurzeln', what: 'Wurzeln', sites: ['w_hang', 'w_moor'],
       why: 'Drei kranke Wurzeln vergiften den Bach, aus dem der Hof sein Wasser holt. Verlorene bewachen sie.',
       mark: { look: 'roots', prompt: '' },
       goal: 'Zerstört die kranken Wurzeln', found: ['Die erste Wurzel ist zerstört. Zwei fehlen noch.', 'Zwei sind zerstört. Eine fehlt noch.', 'Alle Wurzeln sind zerstört! Der Wald wehrt sich. Lauft zum Portal!'],
       then: 'Lauft zum Portal', won: 'Der Bach wird wieder klar.',
     },
     {
-      id: 'woods_greymaw', kind: 'hunt', name: 'Graumähne', what: 'Kämpfe', sites: ['w_hoefe', 'w_grat'], foe: 'greymaw',
+      id: 'woods_greymaw', kind: 'hunt', by: 'brannoc', name: 'Graumähne', what: 'Kämpfe', sites: ['w_hoefe', 'w_grat'], foe: 'greymaw',
       why: 'Eine riesige Dornenbestie rennt am Waldrand Zäune um. Brannoc will sie weghaben, bevor sie den Hof findet.',
       goal: 'Findet Graumähne', found: ['Sie läuft davon! Folgt ihrer Spur.', 'Sie blutet und läuft noch einmal davon!'],
       won: 'Graumähne ist besiegt. Der Hof ist sicher.',
     },
     {
-      id: 'woods_piper', kind: 'hunt', name: 'Die Nebelfrau', what: 'Kämpfe', sites: ['w_moor', 'w_heimweg'], foe: 'fogwife',
+      id: 'woods_piper', kind: 'hunt', by: 'talla', name: 'Die Nebelfrau', what: 'Kämpfe', sites: ['w_moor', 'w_heimweg'], foe: 'fogwife',
       why: 'Eine Nebelhexe singt am Weg, und wer ihr folgt, kommt nicht wieder. Bringt sie zum Schweigen.',
       goal: 'Findet die Nebelfrau', found: ['Sie löst sich in Nebel auf! Folgt ihrer Spur.', 'Sie wird schwächer und flieht noch einmal!'],
       won: 'Die Nebelfrau singt nicht mehr.',

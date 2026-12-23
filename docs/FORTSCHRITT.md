@@ -8,10 +8,10 @@ Stand: Bauteil A und alle acht Auftragsarten samt Boss sind gebaut (Bauteile B, 
 
 **Auflagen aus der Freigabe**, sie gehen dem Text darunter vor:
 
-- Kapitel 1 hat höchstens 11 Läufe bis zum Hirsch und nie mehr als drei hintereinander auf demselben Grundriss. Der dritte Grundriss (Rabenhang) und die alte Straße gehören dazu. Die Zeit verteilt sich auf Kapitel 2 bis 5, dort sind es je 19 Läufe.
+- Kapitel 1 hat höchstens 11 Läufe bis zum Hirsch und nie mehr als drei hintereinander auf demselben Grundriss. Der dritte Grundriss (Rabenhang) und die alte Straße gehören dazu. Die Zeit verteilt sich auf Kapitel 2 bis 5, dort sind es je 26 Läufe.
 - Die Zahl der freien Aufträge je Etappe steht nur in `CHAPTER_QUESTS` (`src/data/pace.ts`). Es bleibt bei der geschätzten Dauer je Lauf, auf dem Server gibt es noch nicht genug Spielstände zum Messen.
 - Im Code heißen Aufträge `Quest…`, der Plan sagt noch „order“.
-- Kapitel 4 und 5 liegen als Daten vor (`src/data/chapters/ashlands.ts`, `citadel.ts`, Gespräche in `src/data/story/chapters`). Ihre Etappen haben Level 16 bis 20 (Karhaz 21) und 21 bis 25 (Herz 26), also ab dem empfohlenen Level des Gebiets statt 19 und 25: Mit der Erfahrung der Bots kommt man mit Level 14 und 17 dort an.
+- Kapitel 4 und 5 liegen als Daten vor (`src/data/chapters/ashlands.ts`, `citadel.ts`, Gespräche in `src/data/story/chapters`). Ihre Etappen haben Level 16 bis 20 (Karhaz 21) und 21 bis 25 (Herz 26). **Entschieden:** Das bleibt so, obwohl der Boss von Kapitel 3 auf 17 liegt. In den gemessenen Laufbahnen kommt man mit Level 19 und 23 dort an, also zwei bis drei über dem Auftrag. Niederlagen gibt es trotzdem erst ab hier, ein höherer Beginn würde sie häufen.
 - Je Kapitel gibt es einen Wunsch (`ChapterDef.wish`): ein freier Auftrag, der ab einer Etappe einmal bevorzugt angeboten wird.
 - Kapitel gehören zur Welt (`src/meta/worlds.ts`): Jedes neue Spiel beginnt vorn. Einziger Zugriff ist `src/meta/chapters.ts`.
 - Kennungen der Zwischengegner: raven_hunter, wall_captain, high_priest, chain_smith, chain_master.
@@ -34,7 +34,7 @@ Was der Bot auslässt, ist je Lauf gezählt und mit angenommenen Zeiten belegt: 
 
 ## Aufbau eines Kapitels
 
-Jedes Gebiet ist ein Kapitel aus **fünf Etappen** (Wälder: vier) und dem Boss. Eine Etappe besteht aus zwei Aufträgen, die man aus drei angebotenen wählt, und einem Schritt der Geschichte. Jede Etappe öffnet auf der Reisekarte sichtbar ein Stück des Wegs. Dazu kommt je Kapitel ein Wunsch eines Bewohners.
+Jedes Gebiet ist ein Kapitel aus **fünf Etappen** (Wälder: vier) und dem Boss. Eine Etappe besteht aus vier Aufträgen (Wälder: ein oder zwei), die man aus drei angebotenen wählt, und einem Schritt der Geschichte. Jede Etappe öffnet auf der Reisekarte sichtbar ein Stück des Wegs. Dazu kommt je Kapitel ein Wunsch eines Bewohners.
 
 | Kapitel | Schritte der Geschichte (Grund in einem Satz) | Zwischengegner |
 | --- | --- | --- |
@@ -70,31 +70,41 @@ Für die Anzeige stehen in `run.quest`: `guard` (Name, Anteil Leben, übrige St�
 
 Bei der Jagd auf einen Zwischengegner mit eigenen Daten sind die Begleiter in den ersten beiden Treffen wenige, im letzten Raum kämpft er allein.
 
-**Abwechslung, vom Spiel zugesichert:** nie zweimal dieselbe Auftragsart hintereinander, nie zweimal derselbe Kartenausschnitt, bei jeder Etappe eine andere Gegnermischung und ein neues Elitemerkmal oder Ereignis. Ab Kapitel 2 führt in jeder Etappe einer der drei angebotenen Aufträge in ein früheres Gebiet auf Veteran. Gleichartige Läufe hintereinander: **einer**. Dieselbe Paarung aus Art und Gebiet kommt im Mittel 1,2-mal vor (48 Aufträge auf 40 Paarungen). Schwachstelle: In Kapitel 1 gibt es nur den Wald, also bis zu 16 Läufe in einem Gebiet. Dagegen helfen ein dritter Grundriss und die alte Straße als zweiter Schauplatz.
+**Abwechslung, vom Spiel zugesichert:** nie zweimal dieselbe Auftragsart hintereinander, nie zweimal derselbe Kartenausschnitt, bei jeder Etappe eine andere Gegnermischung und ein neues Elitemerkmal oder Ereignis. Ab Kapitel 2 führt in jeder Etappe einer der drei angebotenen Aufträge zurück in ein früheres Gebiet, auf dem Level der laufenden Etappe statt „auf Veteran“ (`ChapterDef.back`, `src/data/chapters/back.ts`, je fünf). Er zählt für das Kapitel, das ihn vergibt (`QuestSpec.chapter`). Gleichartige Läufe hintereinander: **einer**. Dieselbe Paarung aus Art und Gebiet kommt im Mittel 1,2-mal vor (Planwert). Wer immer das erste Angebot nimmt, spielt in einem Kapitel höchstens einen Auftrag zweimal, dann an einem anderen Ort. In Kapitel 1 gibt es nur den Wald, deshalb der dritte Grundriss, die alte Straße und höchstens elf Läufe; Geleit, Bergen und Feuer halten kommen dort schon vor.
 
 ## Zeitleiste
 
-| Stunden (normal) | Kapitel | Expeditionen | Level | Das Große |
-| --- | --- | ---: | --- | --- |
-| 0 bis 0,5 | Film, alte Straße | 1 | 1 → 2 | erste Waffe, erstes Gebäude |
-| 0,5 bis 5,7 | Wälder | 14 + 2 | 2 → 6 | alle Gebäude I einzeln, 5. Fähigkeit, Rabenjäger, Hirsch |
-| 5,7 bis 12 | Valtheris | 17 + 2 | 6 → 12 | Gebäude II beginnen, Veteran, erstes Set, 6. Fähigkeit, erstes Legendäres |
-| 12 bis 18,3 | Heiligtum | 17 + 2 | 12 → 18 | zweite ultimative Fähigkeit, 7. Fähigkeit, Seelenglocke, Maeras Bruder |
-| 18,3 bis 24,6 | Aschelande | 17 + 2 | 18 → 24 | 8. Fähigkeit, Gebäude III beginnen, Karhaz |
-| 24,6 bis 31 | Zitadelle | 17 + 2 | 24 → 29 | Prägungen Stufe V, letzter Talentzweig, Herz der Eclipse |
-| ab 31 | danach | frei | 30 | Albtraum, Eclipse, Vollausbau, Mythisches, +10 |
+Gemessen mit `tests/quests.career.ts`: je Klasse eine ganze Laufbahn auf echten Karten vom ersten bis zum letzten Auftrag, mit echten Funden, Ausbauten und Fähigkeiten. Der Bot reagiert wie ein mittlerer Spieler. Kämpfe und Wege sind gemessen; Lesen, Suchen, Segen, Funde (etwa vier Minuten je Lauf), vier Minuten Zuflucht je Lauf und 13 Minuten Anfang sind angenommen.
 
-Die Zahl hinter dem Plus sind erwartete Niederlagen. Zügige Spieler kommen auf rund 21 Stunden, gemütliche auf 41. Rechnung: Auftrag 14,5, Geschichte 20, Boss 16 Minuten, Zuflucht 4.
+| Kapitel | Läufe | Level | Wächter | Arkanist | Schattenläufer | Seelenrufer | Mittel je Kapitel |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 Wälder, mit Anfang | 11 | 2 → 6 | 2,7 | 2,4 | 2,5 | 2,5 | 2,5 Std. |
+| 2 Valtheris | 26 | 6 → 13 | 6,7 | 5,8 | 5,8 | 5,9 | 6,1 Std. |
+| 3 Heiligtum | 26 | 13 → 19 | 7,5 | 5,5 | 5,7 | 6,0 | 6,2 Std. |
+| 4 Aschelande | 26 | 19 → 23 | 6,9 | 5,7 | 5,5 | 6,2 | 6,0 Std. |
+| 5 Zitadelle | 26 | 23 → 28 | 6,1 | 6,4 | 5,3 | 5,5 | 5,8 Std. |
+| **Ende der Handlung** | 115 | 28 | **29,8** | **25,7** | **24,8** | **26,1** | **26,6 Std.** |
+
+Niederlagen dabei: 2, 6, 0 und 3, alle ab den Aschelanden. **Nicht enthalten:** freie Expeditionen, Erkunden abseits des Wegs, Gruppen, Menschen, die öfter verlieren. Kein Mensch ist gemessen; mit einem Drittel Unsicherheit liegt die Spanne bei 18 bis 35 Stunden. „Rund 30“ ist damit plausibel, aber nicht bewiesen.
+
+**Stellschrauben** (`src/data/pace.ts`): `CHAPTER_QUESTS` für die Zahl der Läufe (ein Auftrag mehr je Etappe in Kapitel 2 bis 5 sind rund 4,5 Stunden), `quest` für Leben und Zahl der Gegner in Aufträgen (Bosse und Zwischengegner halb, Eliten gar nicht, Schützlinge halten im selben Maß mehr aus) und für die Fundchance. Schritte der Geschichte laufen über den ganzen Grundriss (`QuestSpec.long`), freie Aufträge über einen Ausschnitt.
 
 **Neues alle 15 bis 20 Minuten** braucht rund 105 Anlässe. Vorhanden sind etwa 175, wenn sie einzeln kommen: 28 Level, 11 Fähigkeiten und Gegenstände, 12 Ausbauten, 48 Gespräche, 7 Bilder am Feuer, 19 Ereignisse, 10 Elitemerkmale, 29 Schritte und Wünsche, 10 Zwischengegner und Bosse. **Großes alle zwei bis drei Stunden:** Zwischengegner in der Mitte, Boss am Ende, dazwischen Fähigkeit oder Ausbaustufe.
 
-**Zahlen:** Das Gebietslevel steigt mit jeder Etappe um eins (Wälder 1 bis 6, Zitadelle 25 bis 30). So wächst die Schwierigkeit mit, und die Levelsperren 4/6/9/12 entfallen. Bis zum Ende kommen rund 430.000 Erfahrung zusammen; die Kurve wird darauf gelegt, statt wie jetzt ab Level 20 steil zu steigen.
+**Zahlen:** Das Gebietslevel steigt mit jeder Etappe um eins (Wälder 1 bis 5, Zitadelle 21 bis 26). So wächst die Schwierigkeit mit, und die Levelsperren 4/6/9/12 entfallen. Bis zum Ende kommen rund 330.000 Erfahrung zusammen; die Kurve steigt gleichmäßig (`480 · Level^1,32`), statt ab Level 20 steil.
 
 **Niederlagen:** Funde und Erfahrung bleiben, erledigte Teile eines Schritts bleiben, jede Etappe bleibt. Nach zwei Niederlagen am selben Schritt bietet Reesa eine leichtere Vorbereitung an (Trank, Segen, niedrigere Gefahr).
 
 ## Vorhandene Spielstände
 
-Nichts wird zurückgenommen. Besiegter Boss: Kapitel gilt als abgeschlossen, seine Aufträge sind freiwillig. Offenes Gebiet ohne besiegten Boss: Der Weg zum Boss bleibt offen. Gespeichert wird ein zusätzliches Feld `story.chapters`; alte Clients behalten es. Die Kurve 2 ist nie erschienen und wird ersetzt, umgerechnet wird also nur einmal. Wer die Geschichte schon beendet hat, bekommt die neuen Schritte als Angebot.
+Nichts wird zurückgenommen: Level, Ausrüstung, Vorräte, Gebäude, Gebiete und Grade bleiben. `adoptChapters` setzt den Kapitelstand beim ersten Laden, je Welt für sich:
+
+- **Boss besiegt:** Das Kapitel ist abgeschlossen. Im Gebiet gibt es weiter freie Expeditionen wie heute, die neuen Schritte werden nicht nachgeholt.
+- **Gebiet offen, Boss nicht besiegt:** Man beginnt auf der Etappe, die zum eigenen Level passt. Wer stark genug für den Boss ist, kann gleich zu ihm; wer mit Level 9 vor dem Orakel steht (heute Level 14, jetzt 17), spielt sich über die Aufträge heran. Vorher war der Weg zum Boss immer offen, das hätte in eine Wand geführt.
+- **Übersprungene Etappen** merkt sich `ChapterSave.skip`: Bewohner reden nicht davon, als hätte man sie gespielt.
+- **Geschichte beendet:** Alles bleibt offen, kein Auftrag drängt sich auf.
+
+Gespeichert wird nur das zusätzliche Feld `story.chapters`. Die Kurve 2 ist nie erschienen, umgerechnet wird einmal.
 
 ## Bauteile
 

@@ -1,6 +1,6 @@
 /**
  * Kapitel im echten Spiel (?kapitel): Auftragswahl am Portal, Auftrag im Lauf, Karte, Ergebnis, Reesas Gespräch. Ein Bot spielt die Wege im Zeitraffer.
- * node e2e/kapitel.mjs <Bildordner> [--size 1280x720] [--touch] [--etappe 0] [--frei 0] [--auftrag woods_herbs] [--nur portal,lauf,ergebnis,rede]
+ * node e2e/kapitel.mjs <Bildordner> [--size 1280x720] [--touch] [--etappe 0] [--frei 0] [--gebiet valtheris] [--auftrag woods_herbs | zurueck (Rückweg)] [--nur portal,lauf,ergebnis,rede]
  */
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
@@ -21,14 +21,14 @@ const play = (until) => p.evaluate(async (until) => {
 let code = 0;
 try {
   await p.goto(`http://127.0.0.1:${server.httpServer.address().port}/?kapitel`); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120_000 });
-  await p.evaluate(([stage, free]) => { const a = window.__app; a.updateSettings((s) => { s.quality = 'low'; s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; }); a.createCharacter('Nyxa', 'guardian'); const q = a.profile; if (stage || free) q.story.chapters = { woods: { stage, free, have: 0, fails: 0, n: stage * 2 + free, log: [] } }; a.character.level = 1 + stage; a.enterHub(); }, [+opt('etappe', '0'), +opt('frei', '0')]); await ready(); await wait(1);
+  const region = opt('gebiet', 'woods'); await p.evaluate(([stage, free, region]) => { const a = window.__app; a.updateSettings((s) => { s.quality = 'low'; s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; }); a.createCharacter('Nyxa', 'guardian'); const q = a.profile; if (stage || free) q.story.chapters = { [region]: { stage, free, have: 0, fails: 0, n: stage * 2 + free, log: [] } }; const way = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'], k = way.indexOf(region); q.story.unlockedRegions = way.slice(0, k + 1); ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant'].slice(0, k).forEach((b) => { q.story.bosses[b] = 'wanderer'; }); a.character.level = 1 + stage + k * 6; a.enterHub(); }, [+opt('etappe', '0'), +opt('frei', '0'), region]); await ready(); await wait(1);
   if (only.includes('rede')) {
     await p.evaluate(async () => { const { openTalk } = await import('/src/sim/world/talk.ts'), s = window.__app.session, me = s.world.actor(s.localId); (me.setup.story ??= []).push('talk_veyra_start'); openTalk(s.world, s.localId, 'veyra'); });
     for (let k = 1; k < 5; k++) { await wait(4); if (!(await p.locator('.dlg-talk').count())) break; await shot(`rede-${k}`); await p.locator('.dlg-talk .talk-row').first().click(); }
   }
   const want = opt('auftrag', ''); await p.evaluate(() => window.__app.emit('panel', 'portal')); await wait(1.5);
   const cards = await p.locator('.rm-quest').count(); assert.ok(cards >= 1, 'Aufträge stehen zur Wahl'); if (only.includes('portal')) { await shot('portal-1'); if (cards > 1) { await p.locator('.rm-quest').nth(1).click(); await wait(0.5); await shot('portal-2'); } }
-  if (want) await p.locator(`[data-fk="q-${want}"]`).click(); const id = await p.locator('.rm-quest[aria-checked=true]').getAttribute('data-fk');
+  if (want === 'zurueck') { await p.locator('.rm-quest').filter({ hasText: 'Verlorenen Wälder' }).first().click(); await wait(0.5); await shot('rueckweg'); } else if (want) await p.locator(`[data-fk="q-${want}"]`).click(); const id = await p.locator('.rm-quest[aria-checked=true]').first().getAttribute('data-fk');
   if (only.includes('lauf') || only.includes('ergebnis')) {
     await p.locator('[data-fk="go"]').click(); await p.waitForFunction(() => window.__app.session?.state.run.phase === 'active', null, { timeout: 180_000 }); await ready(); assert.equal(await p.evaluate(() => 'q-' + window.__app.session.state.run.quest.id), id, 'der gewählte Auftrag bricht auf'); await wait(2); if (only.includes('lauf')) await shot('lauf-1');
     console.log('erster Teil', JSON.stringify(await play('half'))); await wait(1.5); if (only.includes('lauf')) { await shot('lauf-2'); await p.evaluate(() => window.__app.emit('panel', 'map')); await wait(2.5); await shot('karte'); await shut(); }

@@ -30,4 +30,10 @@ it('verbucht je Mitglied: Der Schritt zählt nur, wo er ansteht, den Lohn bekomm
   const [a, b] = l.map((p) => ({ v: chapterView(p.profile, 'woods')!, sum: s.backend.unseen(p.account.id)[0]!.summary, p: p.profile })); expect([a!.sum.quest, b!.sum.quest].map((q) => [q!.id, q!.complete])).toEqual([[id, true], [id, true]]); expect(a!.v).toMatchObject({ stage: 0, free: 1 }); expect(b!.v).toMatchObject({ stage: 3, free: 1 });
   for (const x of [a!, b!]) { expect(x.sum.xpGained).toBeGreaterThan(0); expect(x.p.story.bosses).toEqual({}); }
 });
+it('ein Rückweg führt in das frühere Gebiet und zählt im Kapitel, das ihn vergibt; ohne Kennung bleibt es bei der freien Wahl dort', async () => {
+  const s = serve(), a = s.player('guardian'); lift(s, a, { stage: 4 }, (q) => { q.story.bosses.hollow_stag = 'wanderer'; q.story.unlockedRegions = ['woods', 'valtheris']; q.characters[0]!.level = 8; }); a.connect(); a.send({ t: 'open', characterId: a.characterId, companion: 'c_healer' }); await settle(); a.send({ t: 'hub' }); await settle(); await s.run(0.2);
+  const o = chapterView(a.profile, 'valtheris')!.offers.find((x) => x.region !== 'valtheris')!; expect(o.region).toBe('woods'); await start(a, { quest: o.spec.id }); expect(s.room().phase).toBe('run'); expect(s.world().state.spec.regionId).toBe('woods'); expect(quest(s)).toEqual(o.spec); expect(o.spec.chapter).toBe('valtheris');
+  const w = s.world(); await s.run(1); Object.assign(w.state.run.quest!, { done: 3, complete: true }); w.state.run.cleared.push(1); w.endRun(true); await s.run(6);
+  expect(chapterView(a.profile, 'valtheris')).toMatchObject({ stage: 0, free: 1 }); expect(a.profile.story.chapters!.woods).toMatchObject({ stage: 4, n: 0 }); expect(s.errors).toEqual([]);
+});
 it('Aus: Der Server kennt keine Aufträge, auch wenn ein Gerät einen nennt', async () => { usePace(false); const s = serve(), [a] = await party(s, 'guardian'); await start(a!, { quest: 'woods_fog' }); expect(s.room().phase).toBe('run'); expect(quest(s)).toBeUndefined(); expect(a!.profile.story.chapters).toBeUndefined(); });
