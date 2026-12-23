@@ -79,7 +79,7 @@ class GameInput implements InputApi, Deck {
     const pad = currentPad(); if (pad) this.pad.read(pad); else this.pad.idle();
     this.kit = kitOf(me, this.reported); this.zoom(r, dt);
     // Bewegung: stärkste Quelle gewinnt
-    const key = this.keys.axis(), st = this.touchUi.stick, pm = this.pad.move; let m = { x: key.x, y: key.y }; if (pm.len > Math.hypot(m.x, m.y)) m = pm; if (st.len > Math.hypot(m.x, m.y)) m = st;
+    const key = this.keys.axis(), st = this.touchUi.stick, pm = this.pad.move; let m: { x: number; y: number } = key; if (pm.len > Math.hypot(m.x, m.y)) m = pm; if (st.len > Math.hypot(m.x, m.y)) m = st;
     const mv = this.enabled ? toWorld(m.x, m.y, r.yaw) : { x: 0, z: 0 }, len = Math.hypot(mv.x, mv.z); this.sprinting(st.sprint, len, dt);
     // Ziel und Zielpunkt
     const steer = this.pad.aim.len ? toWorld(this.pad.aim.x, this.pad.aim.y, r.yaw) : mv, q = this.query(g, me, steer); this.taps(g, me, r); const aim = this.aim(g, me, r, q, now);
@@ -88,7 +88,7 @@ class GameInput implements InputApi, Deck {
     const bits = this.enabled ? this.latch.sample(now) : 0, fresh = bits & ~this.prevBits; this.prevBits = bits; if (fresh) this.remember(fresh, me, r, q, now);
     const mem = this.memory; if (mem && (now > mem.until || me.action?.id === mem.ability)) this.memory = null; const p = this.memory?.point ?? aim;
     this.sendPings(g, r, p);
-    return { ...idle, mx: mv.x, mz: mv.z, aimX: p.x, aimZ: p.z, buttons: bits, targetId: p.targetId };
+    idle.mx = mv.x; idle.mz = mv.z; idle.aimX = p.x; idle.aimZ = p.z; idle.buttons = bits; idle.targetId = p.targetId; return idle;
   }
   private query(g: GameSession, me: Actor, dir: { x: number; z: number }): TargetQuery {
     return { actors: g.state.actors, me, mode: this.settings?.targetMode ?? 'smart', map: g.map, gates: g.state.gates, dirX: dir.x, dirZ: dir.z, current: this.tracker.id, ...(this.pad.aim.len ? { mode: 'facing' as const, cone: 0.7 } : {}) };

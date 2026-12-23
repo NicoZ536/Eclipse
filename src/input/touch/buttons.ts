@@ -1,7 +1,7 @@
 import type { Element } from '../../contracts/ids';
 import type { Actor } from '../../contracts/sim';
 import type { AbilityDef } from '../../contracts/defs';
-import { h, setAttr, setClass, setHtml, setStyle, setText, setVar } from '../../ui/core/dom';
+import { h, setAttr, setFlag, setHtml, setStyle, setText, setVar } from '../../ui/core/dom';
 import { ELEMENT_COLOR, engravedSvg, iconSvg } from '../../ui/icons/icon';
 import { cooldownOf } from '../../sim/combat/actions';
 import { chargesOf } from '../../sim/combat/charges';
@@ -24,13 +24,13 @@ export class TouchButton {
   place(s: Spot) { this.spot = s; const st = this.el.style; st.left = `${(s.x - s.r).toFixed(1)}px`; st.top = `${(s.y - s.r).toFixed(1)}px`; st.width = st.height = `${(s.r * 2).toFixed(1)}px`; st.fontSize = `${(s.r * 0.5).toFixed(2)}px`; }
   glyph(name: string, el?: Element, large = true) { setHtml(this.face, large ? engravedSvg(name, el) : iconSvg(name, el)); if (el) setVar(this.el, '--e', ELEMENT_COLOR[el]); }
   label(t: string) { setAttr(this.el, 'aria-label', t); }
-  press(on: boolean) { setClass(this.el, 'down', on); }
-  aim(on: boolean, cancel: boolean) { setClass(this.el, 'aiming', on); setClass(this.el, 'cancel', on && cancel); }
-  hide(v: boolean) { setClass(this.el, 'off', v); }
-  dim(v: boolean) { setClass(this.el, 'dim', v); }
+  press(on: boolean) { setFlag(this.el, 'down', on); }
+  aim(on: boolean, cancel: boolean) { setFlag(this.el, 'aiming', on); setFlag(this.el, 'cancel', on && cancel); }
+  hide(v: boolean) { setFlag(this.el, 'off', v); }
+  dim(v: boolean) { setFlag(this.el, 'dim', v); }
   /** Ring 0..1, null = kein Ring */
-  progress(v: number | null, full = false) { setClass(this.el, 'has-ring', v !== null); if (v !== null) setVar(this.ring, '--p', `${Math.round(Math.min(1, v) * STEPS * 2) * (180 / STEPS)}deg`); setClass(this.el, 'full', full); }
-  count(v: string) { setText(this.tag, v); setClass(this.tag, 'on', v !== ''); }
+  progress(v: number | null, full = false) { setFlag(this.el, 'has-ring', v !== null); if (v !== null) setVar(this.ring, '--p', `${Math.round(Math.min(1, v) * STEPS * 2) * (180 / STEPS)}deg`); setFlag(this.el, 'full', full); }
+  count(v: string) { setText(this.tag, v); setFlag(this.tag, 'on', v !== ''); }
 
   /** Zustand einer Fähigkeit: Abklingzeit, Energie, Ladung. `blind`: vorhanden, aber (beim Mitspieler) noch nicht namentlich bekannt. */
   ability(a: Actor, def: AbilityDef | undefined, blind = false) {
@@ -39,16 +39,16 @@ export class TouchButton {
     const cd = def ? a.cooldowns[def.id] ?? 0 : 0; if (def && cd > this.cdMax) this.cdMax = Math.max(cd, cooldownOf(a, def)); if (cd <= 0) this.cdMax = 0;
     if (ult) { const full = a.ult >= 100; this.progress(a.ult / 100, full); this.dim(!full); if (full && !this.wasFull) this.flash(); this.wasFull = full; setText(this.num, full ? '' : String(Math.floor(a.ult))); return; }
     this.charges(a, def); const cooling = cd > 0.05; this.cooldown(cooling ? cd / (this.cdMax || 1) : 0, cooling ? (cd >= 1 ? String(Math.ceil(cd)) : cd.toFixed(1).replace('.', ',')) : '');
-    if (this.wasCooling && !cooling) this.flash(); this.wasCooling = cooling; setClass(this.el, 'dry', !!def?.energy && a.energy < def.energy && !cooling);
+    if (this.wasCooling && !cooling) this.flash(); this.wasCooling = cooling; setFlag(this.el, 'dry', !!def?.energy && a.energy < def.energy && !cooling);
   }
   /** Mehrere Ladungen: Zahl der bereiten am Rand; solange noch eine bereit ist, zeigt nur ein feiner Bogen das Nachladen. */
   private charges(a: Actor, def: AbilityDef | undefined) {
-    const c = def ? chargesOf(a, def.id) : null, had = this.charged; this.charged = !!c; setClass(this.el, 'has-charges', !!c); if (!c) { if (had) { this.count(''); setClass(this.el, 'spent', false); setClass(this.el, 'refilling', false); this.left = this.fillMax = 0; } return; }
-    this.count(String(c.left)); setClass(this.el, 'spent', !c.left); if (this.left && c.left > this.left) this.flash(); this.left = c.left;
+    const c = def ? chargesOf(a, def.id) : null, had = this.charged; this.charged = !!c; setFlag(this.el, 'has-charges', !!c); if (!c) { if (had) { this.count(''); setFlag(this.el, 'spent', false); setFlag(this.el, 'refilling', false); this.left = this.fillMax = 0; } return; }
+    this.count(String(c.left)); setFlag(this.el, 'spent', !c.left); if (this.left && c.left > this.left) this.flash(); this.left = c.left;
     const filling = c.left > 0 && c.left < c.max; this.fillMax = filling ? Math.max(this.fillMax, c.next, cooldownOf(a, def!)) : 0;
-    setVar(this.refill, '--p', `${filling ? Math.round((1 - c.next / this.fillMax) * STEPS) * (360 / STEPS) : 0}deg`); setClass(this.el, 'refilling', filling);
+    setVar(this.refill, '--p', `${filling ? Math.round((1 - c.next / this.fillMax) * STEPS) * (360 / STEPS) : 0}deg`); setFlag(this.el, 'refilling', filling);
   }
-  private cooldown(frac: number, text: string) { setClass(this.el, 'cooling', frac > 0); if (frac > 0) setVar(this.sweep, '--p', `${Math.ceil(frac * STEPS) * (360 / STEPS)}deg`); setText(this.num, text); }
+  private cooldown(frac: number, text: string) { setFlag(this.el, 'cooling', frac > 0); if (frac > 0) setVar(this.sweep, '--p', `${Math.ceil(frac * STEPS) * (360 / STEPS)}deg`); setText(this.num, text); }
   flash() { this.el.classList.remove('flash'); requestAnimationFrame(() => this.el.classList.add('flash')); }
 }
 
@@ -56,11 +56,11 @@ export class TouchButton {
 export class AimRing {
   private knob = h('i.t-aim-knob'); private ray = h('i.t-aim-ray'); readonly el = h('div.t-aim', this.ray, this.knob);
   show(s: Spot, dx: number, dy: number, reach: number, cancel: boolean) {
-    const d = Math.hypot(dx, dy), k = d > reach ? reach / d : 1; setClass(this.el, 'on', true); setClass(this.el, 'cancel', cancel);
+    const d = Math.hypot(dx, dy), k = d > reach ? reach / d : 1; setFlag(this.el, 'on', true); setFlag(this.el, 'cancel', cancel);
     setVar(this.el, '--r', `${reach.toFixed(0)}px`); setStyle(this.el, 'transform', `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`); setStyle(this.knob, 'transform', `translate(${(dx * k).toFixed(1)}px,${(dy * k).toFixed(1)}px)`);
     setStyle(this.ray, 'transform', `rotate(${Math.atan2(dy, dx).toFixed(3)}rad) scaleX(${(Math.min(d, reach) / Math.max(1, reach)).toFixed(3)})`);
   }
-  hide() { setClass(this.el, 'on', false); }
+  hide() { setFlag(this.el, 'on', false); }
 }
 
 /** Aktionsschild: erscheint, sobald etwas benutzt oder jemand wiederbelebt werden kann. */
@@ -68,8 +68,8 @@ export class ActionPill {
   private face = h('i.t-pill-icon'); private text = h('b'); private hint = h('small'); private fill = h('i.t-pill-fill');
   readonly el = h('div.t-pill', { role: 'button' }, this.fill, this.face, h('span', this.text, this.hint)); visible = false;
   show(icon: string, text: string, hint: string, progress: number, urgent: boolean, /** Zeichen benennt den Mitspieler; neutral, seine Farbe trägt die Anzeige */ who = false) {
-    this.visible = true; setClass(this.el, 'on', true); setClass(this.el, 'urgent', urgent); setClass(this.el, 'who', who); setHtml(this.face, engravedSvg(icon)); setText(this.text, text); setText(this.hint, hint); setAttr(this.el, 'aria-label', text);
+    this.visible = true; setFlag(this.el, 'on', true); setFlag(this.el, 'urgent', urgent); setFlag(this.el, 'who', who); setHtml(this.face, engravedSvg(icon)); setText(this.text, text); setText(this.hint, hint); setAttr(this.el, 'aria-label', text);
     setVar(this.fill, '--p', `${Math.round(Math.min(1, progress) * 100)}%`);
   }
-  hide() { this.visible = false; setClass(this.el, 'on', false); }
+  hide() { this.visible = false; setFlag(this.el, 'on', false); }
 }

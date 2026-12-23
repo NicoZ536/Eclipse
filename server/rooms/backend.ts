@@ -6,6 +6,7 @@ import type { BuildingId, CompanionId, DifficultyId, EquipSlot, RegionId } from 
 import type { ItemInstance } from '../../src/contracts/meta';
 import type { RunReceipt, RunResult } from '../../src/contracts/net';
 import type { NavBase } from '../../src/sim/ai/nav';
+import type { Terrain } from '../../src/sim/world/rescue';
 import type { LevelMap, MapSpec, PlayerSetup } from '../../src/contracts/sim';
 
 export interface RoomAccount { /** Kennung, unter der der Dienst das Konto führt */ id: string; /** Kennung, die der Browser kennt */ publicId?: string; name: string; /** Kennung der Anmeldung (Gerät), damit Abmelden nur dieses Gerät trennt */ session: string; /** Anschluss, von dem die Verbindung kommt; nur im Speicher, nie abgelegt */ from?: string }
@@ -21,8 +22,8 @@ export interface RunStart { runId: string; region: RegionId; difficulty: Difficu
 export type Worn = { hero: Hero } | { stale: true } | { error: string };
 /** Raum über einen Neustart des Dienstes hinweg */
 export interface RoomRecord { code: string; leader: number; seats: { slot: number; account: { id: string; name: string }; characterId: string; companion: CompanionId; joinedAt: number }[]; /** von der Leitung gewiesene Konten */ barred?: string[] }
-/** Karte, dazu das vorgerechnete Wegenetz: Ohne es baut der erste Schritt der Welt das Netz im Hauptfaden (50 bis 70 ms). */
-export interface PreparedMap { map: LevelMap; nav?: NavBase }
+/** Karte, dazu Wegenetz und Begehbarkeit fertig gerechnet: Ohne sie baut der erste Schritt der Welt beides im Hauptfaden (je 50 bis 100 ms), und alle Räume warten. */
+export interface PreparedMap { map: LevelMap; nav?: NavBase; land?: Terrain }
 
 export interface RoomBackend {
   /** `buildSetup` aus dem gespeicherten Stand, mindestens Fassung `rev`. no_save: noch nichts gespeichert; no_character: diesen Charakter gibt es dort nicht. */

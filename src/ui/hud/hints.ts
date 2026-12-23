@@ -39,8 +39,8 @@ export class Hints implements HudPart {
   /** `hold`: solange jemand spricht, wartet der Hinweis */
   constructor(private ui: Ui, private hold: () => boolean = () => false) { const list = ui.app.settings.seenHints ?? []; this.known = list.length; this.guide = new HintGuide(list); this.off = ui.app.on('paused', (p) => { clearTimeout(this.later); if (p) this.later = window.setTimeout(() => this.save(), 600); }); }
   private later = 0;
-  /** Gesehenes gebündelt speichern: in Pausen, beim Verlassen und gelegentlich zwischendurch. Das zieht alle Einstellungen nach und misst die ganze Seite neu; darum nie im selben Bild, in dem ein Fenster aufgeht, und nie mitten im Kampf. */
-  private save() { this.pending.push(...this.guide.takeSeen()); if (!this.pending.length) return; const add = this.pending; this.pending = []; this.ui.app.updateSettings((s) => { s.seenHints = [...new Set([...(s.seenHints ?? []), ...add])]; }); }
+  /** Gesehenes gebündelt speichern: in Pausen, beim Verlassen und gelegentlich zwischendurch. Nie im selben Bild, in dem ein Fenster aufgeht, und nie mitten im Kampf. */
+  private save() { this.pending.push(...this.guide.takeSeen()); if (!this.pending.length) return; const add = this.pending; this.pending = []; this.ui.app.updateSettings((s) => { s.seenHints = [...new Set([...(s.seenHints ?? []), ...add])]; this.known = s.seenHints.length; }, true); }
   refresh() {
     // „Hinweise erneut zeigen“ leert die Liste in den Einstellungen: sofort von vorn beginnen
     const list = this.ui.app.settings.seenHints ?? []; if (list.length < this.known) { this.guide = new HintGuide(list); this.pending = []; this.f = null; this.sense = blank(); this.shown = null; setFlag(this.el, 'on', false); } this.known = list.length;

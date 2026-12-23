@@ -88,7 +88,7 @@ export interface AppApi {
   act(action: MetaAction): ActionResult;
   /** Fund der laufenden Reise anlegen. Allein sofort; im Raum entscheidet der Server, bis dahin zeigt die Figur ihn schon. Danach gehört er dem Charakter, auch nach einer Niederlage. */ wearFind(uid: string, slot?: EquipSlot): Promise<ActionResult>;
   /** Fund, dessen Anlegen gerade läuft */ readonly wearing: string | null;
-  updateSettings(fn: (s: SettingsSave) => void): void;
+  updateSettings(fn: (s: SettingsSave) => void, /** nur merken und sichern: für Einträge, an denen weder Bild noch Ton noch Eingabe hängt */ quiet?: boolean): void;
   command(c: GameCommand): void;
   setPaused(v: boolean): void;
   exportSave(): string; importSave(text: string): ActionResult;

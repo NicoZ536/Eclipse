@@ -47,7 +47,11 @@ export class PadReader {
   mute(p?: PadState | null) { p?.buttons.forEach((b, i) => { if (b.pressed || b.value > TRIGGER) this.active.set(i, null); }); for (const i of this.active.keys()) this.active.set(i, null); this.move = this.aim = { x: 0, y: 0, len: 0 }; this.zoom = 0; }
   idle() { this.active.clear(); this.move = this.aim = { x: 0, y: 0, len: 0 }; this.zoom = 0; }
 }
+/** Ohne Gamepad fragt höchstens alle halbe Sekunde jemand nach: Die Abfrage selbst kostet in jedem Bild messbar Zeit. Ein neues meldet der Browser. */
+const ASK_MS = 500; let askAt = 0;
+if (typeof addEventListener !== 'undefined') addEventListener('gamepadconnected', () => { askAt = 0; });
 /** Erstes angeschlossenes Gamepad mit Standardbelegung. */
 export function currentPad(): Gamepad | null {
-  const list = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []; for (const g of list) if (g?.connected && g.mapping === 'standard') return g; return null;
+  const now = performance.now(); if (now < askAt) return null;
+  const list = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []; for (const g of list) if (g?.connected && g.mapping === 'standard') return g; askAt = now + ASK_MS; return null;
 }

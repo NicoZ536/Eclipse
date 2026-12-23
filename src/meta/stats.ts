@@ -56,6 +56,15 @@ export function rating(s: StatBlock, level: number, classId: ClassId, setup?: Pl
   const hp = s.maxHp + s.hpRegen * 10, weapons = hp / armor, magic = hp / (1 - s.resist); return { damage, toughness: 0.6 * weapons + 0.4 * magic, weapons, magic };
 }
 
+/** Setup, Endwerte und Vergleichszahlen eines Charakters, wie er dasteht */
+interface Standing { setup: PlayerSetup; stats: StatBlock; score: ReturnType<typeof rating> }
+let standing: (Standing & { key: string }) | null = null;
+/** Ein Fenster fragt dieselben Werte je Gegenstand und Abschnitt neu ab. Gemerkt wird der letzte Stand; der Schlüssel enthält alles, was hineinrechnet (nicht das Gepäck). Nur lesen. */
+function standingOf(p: ProfileSave, c: CharacterSave): Standing {
+  const key = JSON.stringify([p.hub.sanctuary, { ...c, inventory: 0, stats: 0, playTime: 0 }]); if (standing?.key === key) return standing;
+  const setup = buildSetup(p, c), stats = finalStats(setup); standing = { key, setup, stats, score: rating(stats, c.level, c.classId, setup) }; return standing;
+}
+
 export interface ItemCompare {
   slot: EquipSlot; current: ItemInstance | null;
   rows: { stat: AffixStat; label: string; from: number; to: number; diff: number; text: string }[];
@@ -69,8 +78,8 @@ export function compareItem(p: ProfileSave, c: CharacterSave, it: ItemInstance, 
   const to = targetSlot(c, it, slot, p); if (!to) return null;
   const current = c.equipment[to] ?? null, a = current ? itemStats(current) : new Map<AffixStat, number>(), b = itemStats(it);
   const rows = AFFIXES.filter((x) => a.has(x.stat) || b.has(x.stat)).map((x) => { const from = a.get(x.stat) ?? 0, v = b.get(x.stat) ?? 0; return { stat: x.stat, label: x.label, from, to: v, diff: v - from, text: formatStat(x.stat, v - from) }; });
-  const swapped: CharacterSave = { ...c, equipment: { ...c.equipment, [to]: it } }, before = buildSetup(p, c), after = buildSetup(p, swapped);
-  const r0 = rating(finalStats(before), c.level, c.classId, before), r1 = rating(finalStats(after), c.level, c.classId, after), key = (l: { id: string; value: number }[]) => l.map((e) => `${e.id}:${e.value}`).sort().join();
+  const swapped: CharacterSave = { ...c, equipment: { ...c.equipment, [to]: it } }, { setup: before, score: r0 } = standingOf(p, c), after = buildSetup(p, swapped);
+  const r1 = rating(finalStats(after), c.level, c.classId, after), key = (l: { id: string; value: number }[]) => l.map((e) => `${e.id}:${e.value}`).sort().join();
   return { slot: to, current, rows, damage: (r1.damage / r0.damage - 1) * 100, toughness: (r1.toughness / r0.toughness - 1) * 100, guard: { weapons: (r1.weapons / r0.weapons - 1) * 100, magic: (r1.magic / r0.magic - 1) * 100 }, effectChange: key(before.effects) !== key(after.effects), styleChange: before.weapon !== after.weapon };
 }
 
@@ -90,7 +99,7 @@ export function attributeHint(classId: ClassId, id: (typeof ATTRIBUTE_IDS)[numbe
 }
 /** Alle Werte des Charakters in lesbaren Gruppen. */
 export function statSheet(p: ProfileSave, c: CharacterSave): StatGroup[] {
-  const setup = buildSetup(p, c), s = finalStats(setup), r = rating(s, c.level, c.classId, setup), a = totalAttributes(c), red = s.armor / (s.armor + 60 + 12 * c.level);
+  const { stats: s, score: r } = standingOf(p, c), a = totalAttributes(c), red = s.armor / (s.armor + 60 + 12 * c.level);
   const row = (id: string, label: string, text: string, hint: string): StatRow => ({ id, label, text, hint });
   const groups: StatGroup[] = [
     { title: 'Attribute', rows: ATTRIBUTE_IDS.map((id) => row(id, ATTRIBUTE_NAME[id], a[id] > c.attributes[id] ? `${int(a[id])} (${c.attributes[id]} + ${int(a[id] - c.attributes[id])})` : int(a[id]), attributeHint(c.classId, id))) },

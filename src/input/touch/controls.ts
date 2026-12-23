@@ -32,7 +32,7 @@ export class TouchControls {
   private btns = Object.fromEntries(TOUCH_IDS.map((id) => [id, new TouchButton(id)])) as Record<TouchId, TouchButton>;
   private pill = new ActionPill(); private pillPointer = -1; private ring = new AimRing(); private presses = new Map<number, Press>();
   private cluster = h('div.t-cluster', TOUCH_IDS.map((id) => this.btns[id].el)); private layer = h('div.touch-layer', this.stick.el, this.cluster, this.ring.el, this.pill.el); private probe = h('div.touch-probe');
-  private settings: SettingsSave | null = null; private abilities: Partial<Record<Cast, AbilityDef>> = {}; private measured = ''; private w = innerWidth; private ht = innerHeight;
+  private settings: SettingsSave | null = null; private abilities: Partial<Record<Cast, AbilityDef>> = {}; private measured = ''; private wanted = ''; private w = innerWidth; private ht = innerHeight;
   /** Letzter Druck auf „schwer“ (0 = angenommen) und Frist, bis zu der er wiederholt wird */ private heavyAt = 0; private heavyEnd = 0;
   /** letzter Finger, der bei gesperrter Steuerung abhob */ private echo = { x: 0, y: 0, t: -1e9 }; private party: Member[] = []; private fallen = 0;
   /** losgelassener Zielwurf, vom Zielsystem abzuholen */ fired: TouchAim | null = null;
@@ -50,7 +50,8 @@ export class TouchControls {
   }
   private root: HTMLElement;
 
-  applySettings(s: SettingsSave) { this.settings = s; this.measured = ''; this.measure(); }
+  /** Neu gemessen (und damit die Seite neu ausgelegt) wird nur, wenn sich an den Tasten etwas geändert hat */
+  applySettings(s: SettingsSave) { const t = s.touch, key = [t.scale, t.offsetX, t.offsetY, t.mirrored, t.floatingStick, t.opacity].join(); this.settings = s; if (key === this.wanted) return; this.wanted = key; this.measured = ''; this.measure(); }
   /** Liest den sicheren Bereich einmal je Größenänderung und stellt alles neu auf. */
   private measure() {
     const p = this.probe.getBoundingClientRect(), t = this.settings?.touch, w = innerWidth, ht = innerHeight; const key = [w, ht, p.left, p.top, p.right, p.bottom, t?.scale, t?.offsetX, t?.offsetY, t?.mirrored, t?.floatingStick, t?.opacity].join();

@@ -40,4 +40,15 @@ describe('Sieb', () => {
       for (let i = 0; i < n; i++) expect(mesh.getVisibleAt(i)).toBe(near[i]! && !out[i]! && f.intersectsSphere(new THREE.Sphere(at[i], r)));
     }
   });
+  it('lässt im Schattenstapel nur weg, was weder selbst noch mit seinem Schatten ins Bild fällt', () => {
+    const n = 200, box = new THREE.BoxGeometry(1, 2, 1), mesh = new THREE.BatchedMesh(n, 24, 36, new THREE.MeshBasicMaterial()), g = mesh.addGeometry(box), s = new Sieve(mesh, n, true), at: THREE.Vector3[] = [], cam = view(20, 20), f = frustum(cam);
+    const lamp = new THREE.OrthographicCamera(-30, 30, 30, -30, 1, 90), dir = new THREE.Vector3(0.6, -0.8, 0).normalize(); lamp.position.set(20, 0, 20).addScaledVector(dir, -40); lamp.up.set(-1, 0, -1); lamp.lookAt(20, 0, 20); lamp.updateMatrixWorld();
+    for (let i = 0; i < n; i++) { const p = new THREE.Vector3((i * 37) % 60 - 10, 1, (i * 53) % 61 - 10); at.push(p); mesh.setMatrixAt(mesh.addInstance(g), new THREE.Matrix4().makeTranslation(p)); s.add(i, g); s.reach(i, true); }
+    mesh.onBeforeShadow({} as never, null as never, cam, lamp, mesh.geometry, mesh.material as THREE.Material, null as never); const r = box.boundingSphere?.radius ?? Math.sqrt(1.5), light = frustum(lamp); let kept = 0, all = 0;
+    for (let i = 0; i < n; i++) {
+      const lit = light.intersectsSphere(new THREE.Sphere(at[i], r)), shown = mesh.getVisibleAt(i); if (shown) kept++; if (lit) all++; if (!lit) { expect(shown).toBe(false); continue; }
+      let hits = false; for (let d = 0; d <= 4; d += 0.25) hits ||= f.intersectsSphere(new THREE.Sphere(at[i]!.clone().addScaledVector(dir, d), r)); if (hits) expect(shown).toBe(true); // bis zum Boden abgelaufen
+    }
+    expect(kept).toBeGreaterThan(5); expect(kept).toBeLessThan(all);
+  });
 });

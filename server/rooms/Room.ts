@@ -5,6 +5,7 @@ import { MAX_PLAYERS } from '../../src/contracts/app';
 import type { MapSpec } from '../../src/contracts/sim';
 import { BAG_FULL } from '../../src/meta/inventory';
 import { adoptNav } from '../../src/sim/ai/nav';
+import { adoptTerrain } from '../../src/sim/world/rescue';
 import type { Transport } from '../../src/net/transport';
 import type { HostLink } from '../../src/net/HostLink';
 import type { Hero, RoomAccount, RoomBackend, RoomRecord } from './backend';
@@ -175,7 +176,7 @@ export class Room {
   /** Erzeugt Karte und Welt; null = überholt. Solange läuft die bisherige Welt weiter. */
   private async make(spec: MapSpec, before?: () => Promise<void>): Promise<RoomWorld | null> {
     const n = (this.build = ++this.builds);
-    try { const { map, nav } = await this.env.backend.map(spec); if (this.closed || this.build !== n) return null; await before?.(); if (this.closed || this.build !== n) return null; this.build = 0; if (nav) adoptNav(map, nav); return new RoomWorld(++this.session, spec, map, this.offset); }
+    try { const { map, nav, land } = await this.env.backend.map(spec); if (this.closed || this.build !== n) return null; await before?.(); if (this.closed || this.build !== n) return null; this.build = 0; if (nav) adoptNav(map, nav); if (land) adoptTerrain(map, land); return new RoomWorld(++this.session, spec, map, this.offset); }
     catch (e) { this.env.log(`Raum ${this.code}: Welt nicht erzeugt`, e); if (this.build === n) this.build = 0; this.notice('Die Expedition lässt sich gerade nicht starten. Versucht es noch einmal.', 'bad'); return null; }
   }
   private spec(regionId: RegionId, seed: number, difficulty: DifficultyId): MapSpec { return { regionId, seed, difficulty, buildings: { ...(this.lead ?? this.seats[0]!).hero.base.buildings } }; }

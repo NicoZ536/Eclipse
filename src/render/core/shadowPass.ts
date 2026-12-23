@@ -14,10 +14,10 @@ export class CastFrustum extends THREE.Frustum {
   private view = new THREE.Frustum(); private dir = new THREE.Vector3(); private on = false;
   /** Vor jedem Durchgang: Blick der Kamera und Richtung des Lichts. Steht das Licht zu flach, gilt nur der Ausschnitt */
   aim(cam: THREE.Camera, dir: THREE.Vector3) { this.on = dir.y < -0.2; this.dir.copy(dir); this.view.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth); }
-  override intersectsSphere(s: THREE.Sphere) { return super.intersectsSphere(s) && (!this.on || this.reaches(s)); }
+  override intersectsSphere(s: THREE.Sphere) { return super.intersectsSphere(s) && this.reaches(s); }
   /** Kugel samt Schattenweg: verworfen nur, wenn beide Enden hinter derselben Bildebene liegen */
-  private reaches({ center, radius }: THREE.Sphere) {
-    const far = -radius - SLACK, tip = TIP.copy(center).addScaledVector(this.dir, Math.max(0, (center.y + radius - FLOOR) / -this.dir.y));
+  reaches({ center, radius }: THREE.Sphere) {
+    if (!this.on) return true; const far = -radius - SLACK, tip = TIP.copy(center).addScaledVector(this.dir, Math.max(0, (center.y + radius - FLOOR) / -this.dir.y));
     for (const p of this.view.planes) if (p.distanceToPoint(center) < far && p.distanceToPoint(tip) < far) return false; return true;
   }
 }

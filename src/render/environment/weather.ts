@@ -46,10 +46,15 @@ void main(){ float r=length(vP); vec3 c=vec3(0.); float a=0.;
  #include <colorspace_fragment>
  gl_FragColor=vec4(gl_FragColor.rgb*m,a);
 }`;
-/** Nebel als Stich: flache Schleier aus an- und abschwellenden Wellenlinien über einem Hauch Lasur, um die Helden offen */
+/** Felder je Nebelschleier (längs, quer) */ const VEIL = [8, 4] as const;
+/**
+ * Nebel als Stich: flache Schleier aus an- und abschwellenden Wellenlinien über einem Hauch Lasur, um die Helden offen.
+ * Die meisten Schleier liegen über dem Spielfeld, wo keiner stehen darf. Darum ist jeder in Felder geteilt: Eines, dessen Umkreis ganz im Spielfeld liegt, fällt schon hier weg.
+ * Der Randabstand ändert sich je Meter höchstens um einen Meter, zwischen den Rasterpunkten um das 1,5-fache. Höhe und Lage bleiben über die Felder hinweg eben.
+ */
 const MV = /* glsl */`
-attribute vec4 aSeed; uniform float uTime,uAmt; uniform vec3 uFocus,uHero,uHero2; uniform vec4 uMood; varying vec2 vP; varying vec3 vW; varying float vA,vR;
-void main(){ vP=position.xy; float s=aSeed.w, B=46.; vec2 o=uFocus.xz-B*.5+vec2(0.,3.); vec2 c=o+mod(aSeed.xz*B+uTime*vec2(.16,.07)*(.6+s)*uMood.w-o,B); float edge=max(abs(c.x-uFocus.x),abs(c.y-uFocus.z-3.)); vA=smoothstep(B*.5,B*.5-6.,edge)*(.65+.35*sin(uTime*.13+s*40.)); float a=.55+(aSeed.y-.5)*.5; vec2 e=vec2(cos(a),-sin(a)); vec2 p=vP*vec2(5.4+3.6*s,1.5+1.1*aSeed.y); vec3 w=vec3(c.x+e.x*p.x-e.y*p.y,.22+.55*aSeed.y,c.y+e.y*p.x+e.x*p.y); w.y+=.18*sin(vP.x*3.+s*20.); vR=s*31.; vW=w; gl_Position=vA*uAmt<.006?vec4(0.,0.,2.,1.):projectionMatrix*viewMatrix*vec4(w,1.); }`;
+attribute vec4 aSeed; attribute vec2 aCell; uniform sampler2D uEdgeMap; uniform vec2 uMapInv; uniform float uTime,uAmt; uniform vec3 uFocus,uHero,uHero2; uniform vec4 uMood; varying vec2 vP; varying vec3 vW; varying float vA,vR;
+void main(){ vP=position.xy; float s=aSeed.w, B=46.; vec2 o=uFocus.xz-B*.5+vec2(0.,3.); vec2 c=o+mod(aSeed.xz*B+uTime*vec2(.16,.07)*(.6+s)*uMood.w-o,B); float edge=max(abs(c.x-uFocus.x),abs(c.y-uFocus.z-3.)); vA=smoothstep(B*.5,B*.5-6.,edge)*(.65+.35*sin(uTime*.13+s*40.)); float a=.55+(aSeed.y-.5)*.5; vec2 e=vec2(cos(a),-sin(a)),half_=vec2(5.4+3.6*s,1.5+1.1*aSeed.y),p=vP*half_,m=aCell*half_; float solid=(textureLod(uEdgeMap,(c+vec2(e.x*m.x-e.y*m.y,e.y*m.x+e.x*m.y))*uMapInv,0.).r-.5)*16.+1.5*length(half_/vec2(${VEIL[0]}.,${VEIL[1]}.)); vec3 w=vec3(c.x+e.x*p.x-e.y*p.y,.22+.55*aSeed.y,c.y+e.y*p.x+e.x*p.y); w.y+=.18*mix(sin(s*20.-3.),sin(s*20.+3.),vP.x*.5+.5); vR=s*31.; vW=w; gl_Position=vA*uAmt<.006||solid<.3?vec4(0.,0.,2.,1.):projectionMatrix*viewMatrix*vec4(w,1.); }`;
 const MF = /* glsl */`
 uniform sampler2D uDetail,uEdgeMap; uniform vec2 uMapInv; uniform float uTime,uLinePx,uAmt; uniform vec3 uFogCol,uHero,uHero2,uInkM; varying vec2 vP; varying vec3 vW; varying float vA,vR;
 ${ENGRAVE_GLSL}
@@ -75,15 +80,17 @@ void main(){ float h=vP.y*.5+.5,id=floor(vX*7.),n=texture2D(uDetail,vec2(id*.137
 
 export function createWeather(ctx: EnvCtx): EnvModule {
   const { map, theme: t, q, u, root } = ctx, id = map.regionId, kind = Regions.get(id).weather, quads: { g: THREE.InstancedBufferGeometry; m: THREE.ShaderMaterial; o: THREE.Mesh }[] = []; let sd = map.seed + 1; const rnd = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return ((sd ^ (sd >>> 15)) >>> 0) / 4294967296; };
-  const C = (h: string) => new THREE.Color(h), add = (n: number, vertexShader: string, fragmentShader: string, uniforms: Record<string, THREE.IUniform>, order: number, modes?: Float32Array) => {
-    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; const s = new Float32Array(n * 4); for (let i = 0; i < s.length; i++) s[i] = rnd(); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(s, 4)); if (modes) g.setAttribute('aMode', new THREE.InstancedBufferAttribute(modes, 1));
+  const C = (h: string) => new THREE.Color(h), add = (n: number, vertexShader: string, fragmentShader: string, uniforms: Record<string, THREE.IUniform>, order: number, modes?: Float32Array, [nx, ny]: readonly [number, number] = [1, 1]) => {
+    const g = new THREE.InstancedBufferGeometry(); const pos: number[] = [], mid: number[] = [], tri: number[] = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = (k: number) => (k / nx) * 2 - 1, y = (k: number) => (k / ny) * 2 - 1, v = pos.length / 3; pos.push(x(i), y(j), 0, x(i + 1), y(j), 0, x(i + 1), y(j + 1), 0, x(i), y(j + 1), 0); for (let k = 0; k < 4; k++) mid.push(x(i + 0.5), y(j + 0.5)); tri.push(v, v + 1, v + 2, v, v + 2, v + 3); }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); if (nx * ny > 1) g.setAttribute('aCell', new THREE.BufferAttribute(new Float32Array(mid), 2)); g.setIndex(tri); g.instanceCount = n; const s = new Float32Array(n * 4); for (let i = 0; i < s.length; i++) s[i] = rnd(); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(s, 4)); if (modes) g.setAttribute('aMode', new THREE.InstancedBufferAttribute(modes, 1));
     const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true }), o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; root.add(o); quads.push({ g, m, o });
   };
   const mix = [...base[kind], ...(extra[id] ?? [])].map(([m, c]) => [m, Math.round(c * q.particles)] as [M, number]), total = mix.reduce((a, b) => a + b[1], 0), pale = C(t.fog).lerp(C(t.moon), 0.72);
   if (total) { const modes = new Float32Array(total); let i = 0; for (const [m, c] of mix) for (let k = 0; k < c; k++) modes[i++] = m;
     const glow = C(id === 'hub' ? '#ffc070' : t.glow), wet = kind === 'rain', flake = wet ? C('#a8d8dc').multiplyScalar(0.8) : C('#a89a92').multiplyScalar(0.55);
     add(total, PV, PF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uMood: u.uMood, uInk: engraveUniforms.uInk, uGlow: { value: glow }, uLeafA: { value: C('#b58a46').multiplyScalar(0.75) }, uLeafB: { value: C('#8f9a58').multiplyScalar(0.7) }, uFlake: { value: flake }, uEmber: { value: C('#ff6a1e') } }, 6, modes); }
-  const [mn, amt] = MIST[id], fogs = Math.round(mn * (0.4 + 0.6 * q.particles)); add(fogs, MV, MF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uHero2: u.uHero2, uMood: u.uMood, uDetail: u.uDetail, uEdgeMap: u.uEdgeMap, uMapInv: u.uMapInv, uFogCol: u.uFogCol, uLinePx: engraveUniforms.uLinePx, uAmt: { value: amt * 0.55 }, uInkM: { value: pale } }, 4);
+  const [mn, amt] = MIST[id], fogs = Math.round(mn * (0.4 + 0.6 * q.particles)); add(fogs, MV, MF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uHero2: u.uHero2, uMood: u.uMood, uDetail: u.uDetail, uEdgeMap: u.uEdgeMap, uMapInv: u.uMapInv, uFogCol: u.uFogCol, uLinePx: engraveUniforms.uLinePx, uAmt: { value: amt * 0.55 }, uInkM: { value: pale } }, 4, undefined, VEIL);
   if (q.tier !== 'low' && (id === 'woods' || id === 'hub')) add(id === 'woods' ? 9 : 5, SV, SF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uMoon: u.uMoon, uMoonCol: u.uMoonCol, uDetail: u.uDetail, uLinePx: engraveUniforms.uLinePx }, 5);
   return { dispose() { for (const { g, m, o } of quads) { root.remove(o); g.dispose(); m.dispose(); } } };
 }
