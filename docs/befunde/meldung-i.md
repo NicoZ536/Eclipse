@@ -5,14 +5,15 @@ Stand: Zweig `claude/eclipse-i-leistung`, `origin/main` (Fassung 31) ist eingemi
 ## 1. Dauerlauf
 `node e2e/dauerlauf.mjs`: ein Bot spielt die echte App als iPhone (2,25 Pixel je Punkt, Mittel), Gebiet um Gebiet samt Boss, Ergebnis und Zuflucht. Zeichenaufrufe werden gezählt, nicht ausgeführt.
 
-| In der Zuflucht, nach erzwungener Müllabfuhr | vorher (48 min Echtzeit, 11 Besuche) | jetzt (42 min Spielzeit, achtfaches Tempo, 13 Besuche) |
+| In der Zuflucht, nach erzwungener Müllabfuhr | vorher (48 min Echtzeit, 11 Besuche) | jetzt (46 min Echtzeit, 12 Besuche) |
 |---|---|---|
-| Netze auf der Grafikkarte | 87 -> 190 | 96 -> 95 |
-| Rechenfelder in MB, ab dem zweiten Besuch | 182 -> 274 | 172 -> 178 |
-| JS-Heap in MB, ab dem zweiten Besuch | 43 -> 51 | 42 -> 45 |
+| Netze auf der Grafikkarte | 87 -> 190 | 87 -> 95, ab dem zweiten Besuch gleich |
+| Rechenfelder in MB | 140 -> 274, bis zuletzt rund 10 je Runde | 136 -> 181, ab dem dritten Besuch gleich |
+| JS-Heap in MB, ab dem zweiten Besuch | 43 -> 51 | 43 -> 46 |
 | Tonknoten, Empfänger, Texturen | gleich | gleich |
 
-Der Abnahmelauf mit dem neuen Stand in Echtzeit läuft bei dieser Fassung noch; sein Ergebnis wird hier nachgetragen.
+Ein zweiter Lauf mit achtfachem Tempo (13 Besuche) zeigt dasselbe Bild. Rechenzeit je Bild ab Minute 24: 3,3 -> 3,0 ms in der Mitte, 6,2 -> 4,4 ms bei p95, Bilder über 20 ms 29 -> 1. Das ist kein sauberer Vergleich: Beim alten Lauf arbeitete der Rechner nebenher.
+Langsam wachsen nur noch Merklisten im Ton (`player.limits`, `zones.looks`), je Klangname oder Fähigkeit höchstens ein Eintrag, zuletzt 250.
 
 Drei Ursachen, alle behoben. Three.js hält ein Netz samt Rechenfeldern fest, bis jemand `dispose` ruft:
 - Gegnermodelle früherer Gebiete blieben auf der Grafikkarte (`releaseModels`; gerechnet bleiben sie).
