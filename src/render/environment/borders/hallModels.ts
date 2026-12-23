@@ -15,7 +15,7 @@ import { beam, mix, timber } from '../../props/stonework';
 export const HIGH = 4.3; const HEIGHT = [HIGH, HIGH, HIGH, HIGH, 2.3, 0.75, 0.12];
 const INK: Paint = { c: '#15101e', lo: '#15101e', glow: 0.52, vary: 0, edge: 0, noAo: true, /* keine Kontur: sonst zögen die Stufen Linien ins Schwarz */ surf: SURF.air };
 function mass(k: Kit, H: number) {
-  const p = new Part(), a = 1.02, b = 7, z0 = -0.42, z1 = -12.6, h = H - 0.05, V: V3[] = [[-a, h, z0], [a, h, z0], [b, h, z1], [-b, h, z1], [-a, -1, z0], [a, -1, z0], [b, -1, z1], [-b, -1, z1]]; for (const v of V) p.vert(...v);
+  const p = new Part(), a = 1.3, b = 7, z0 = -0.42, z1 = -12.6, /* deutlich unter der Krone: Im Raster der vereinfachten Stufen (bis 11 cm) fielen ihre Ecken sonst zusammen, und die Masse übernähme deren helle Farbe */ h = H - 0.32, V: V3[] = [[-a, h, z0], [a, h, z0], [b, h, z1], [-b, h, z1], [-a, -1, z0], [a, -1, z0], [b, -1, z1], [-b, -1, z1]]; for (const v of V) p.vert(...v);
   p.quad(0, 1, 2, 3); p.quad(1, 5, 6, 2); p.quad(4, 0, 3, 7); p.quad(5, 1, 0, 4); k.add(p.autoUV(), INK);
 }
 /** Mauerwerk als gefaste Vorderseite: je Stein fünf Flächen, versetzt; `miss` lässt Steine weg */
