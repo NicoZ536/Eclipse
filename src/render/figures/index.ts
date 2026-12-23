@@ -24,8 +24,8 @@ export interface Figure {
 }
 const DEFAULT_LOOK: FigureLook = { weapon: 'none', armorTier: 1, weaponTier: 1, tint: '#5a3fa0' };
 /** Rasterweiten und Flächenanteile je Figurenart in Modellmetern; Bosse stehen etwa doppelt so groß da, gewöhnliche Gegner sind im Spielbild nur 60–90 Bildpunkte hoch. */
-const NEAR = { hero: { body: 0.038, keep: 0.7, drop: 0.0012 }, mate: { body: 0.046, keep: 0.7, drop: 0.0015 }, ally: { body: 0.06, keep: 0.64 }, foe: { body: 0.09, keep: 0.58, drop: 0.002, swell: 0.016 }, giant: { body: 0.058, keep: 0.38, drop: 0.006, swell: 0.008 }, boss: { body: 0.044, keep: 0.66, swell: 0.007 } };
-export const FAR = { hero: { body: 0.09, keep: 0.55, drop: 0.006 }, mate: { body: 0.095, keep: 0.54, drop: 0.006 }, ally: { body: 0.095, keep: 0.52, drop: 0.006 }, foe: { body: 0.13, keep: 0.45, drop: 0.012, swell: 0.018 }, giant: { body: 0.075, keep: 0.45, drop: 0.008, swell: 0.009 }, boss: { body: 0.07, keep: 0.58, drop: 0.005, swell: 0.008 } };
+const NEAR = { hero: { body: 0.038, keep: 0.7, drop: 0.0012 }, mate: { body: 0.046, keep: 0.7, drop: 0.0015 }, ally: { body: 0.06, keep: 0.64 }, foe: { body: 0.092, keep: 0.55, drop: 0.002, swell: 0.016 }, giant: { body: 0.063, keep: 0.36, drop: 0.006, swell: 0.008 }, boss: { body: 0.045, keep: 0.6, swell: 0.007 } };
+export const FAR = { hero: { body: 0.094, keep: 0.52, drop: 0.006 }, mate: { body: 0.095, keep: 0.54, drop: 0.006 }, ally: { body: 0.095, keep: 0.52, drop: 0.006 }, foe: { body: 0.142, keep: 0.38, drop: 0.014, swell: 0.018 }, giant: { body: 0.085, keep: 0.4, drop: 0.008, swell: 0.009 }, boss: { body: 0.077, keep: 0.52, drop: 0.007, swell: 0.008 } };
 /** Netze fürs Spiel: vereinfacht für die Spielansicht und die Ferne, dazu eine grobe Hülle, die nur farbige Umrisse trägt. Das volle Netz (`solid`) kommt nur ins Bild, wenn die Kamera ganz nah ist. */
 function* slim(m: FigureModel, id: string, detail: number): Steps {
   const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : id === 'colossus' ? 'giant' : 'foe', fine = new Set([m.rig.id('head')]), hull = m.height / 24, full = m.geometry;
@@ -69,7 +69,7 @@ export function draftFigures(ids: Iterable<string>, q: QualitySettings) { for (c
 export function* prewarmFigures(ids: Iterable<string | { id: string; look: FigureLook }>, q: QualitySettings): Generator<FigureModel | null, void, void> {
   for (const e of ids) {
     const steps = stepsOf(e, q); let r = steps.next(); while (!r.done) { yield null; r = steps.next(); }
-    const m = r.value; if (q.shadows && !m.ghost) for (const s = shadowSteps(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34); !s.next().done; ) yield null;
+    const m = r.value; if (q.shadows && !m.ghost) for (const s = shadowSteps(m.solid ?? m.geometry, m.height, m.solid ? 18 : 34); !s.next().done; ) yield null; // gröber als der Rückfall in figure.ts: die Hände, Hörner und Waffen sind dicker geworden
     yield m;
   }
 }
