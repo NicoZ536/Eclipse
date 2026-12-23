@@ -50,7 +50,7 @@ Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, H
 Ein Gegner erscheint von selbst, sobald ihn ein Gebiet in `src/data/regions.ts` nennt, gleich in welcher Liste. Mit Bossangabe steht er bei den Bossen, mit einer unbekannten Rolle bei den Zwischengegnern. Sein Bildnis zeichnet `node src/ui/dev/portraits.mjs <kennung>`.
 
 ## Neues Motiv hinzufügen
-Jede Grundform aus `src/data/items/bases.ts` heißt `<motiv>_<güte>`, zum Beispiel `w_hammer_2`. Ein Motiv gilt für alle drei Güteklassen.
+Jede Grundform aus `src/data/items/bases.ts` heißt `<motiv>_<güte>`, zum Beispiel `w_hammer_2`. Ein Motiv gilt für alle drei Güteklassen. Grundformen mit Bauplan (`look`, siehe `docs/BEUTE.md`) brauchen keins: `motif()` leitet ihr Bild aus dem Bauplan ab.
 1. In `src/ui/panels/wares/draw.ts` unter Waffen, Nebenhand, Rüstung oder Schmuck eintragen. `t` ist die Güte 0 bis 2, `p` der Stichel, das Blatt misst 96 × 96, das Licht kommt von links oben:
    ```ts
    w_spear: (p, t) => {

@@ -5,6 +5,11 @@ import type { Pickup } from '../../contracts/sim';
 import { lerp } from '../../core/math';
 import { drawMaterial, InstMesh, PULL_GLSL, SolidBatch, unitQuad, zoneUniforms } from './zonesGl';
 import { actorOf } from './pool';
+import { findBase, localBases } from '../../data/items';
+import type { ItemLook } from '../../data/items/looks/solids';
+import type { GameSession } from '../../contracts/app';
+import { sourcesOf } from '../../sim/loot';
+import { gearGeometry } from './lootGear';
 import { itemModel, LOOT, lootGeometries, resourceModel, type LootModel } from './lootModels';
 import { TINT } from './palette';
 import { SPR, type FxKit, type FxModule } from './types';
@@ -27,29 +32,40 @@ void main(){ float T=uFxT,rk=vC.w; vec3 c=vC.rgb,hot=mix(c,vec3(1.),.55); int k=
  else { metric(vU*vSz.x*.5); float r=length(vU); float n=rk>3.5?14.:10.; float a=pol(vU)*n+T*.18; float h=h1(mod(floor(a),n)+vSz.z*9.); float s=abs(fract(a)-.5)/n*TAU*r*vSz.x*.5; float len=.55+.42*h*(.8+.2*sin(T*3.+h*20.)); lay(c*1.25,ln(s,.045*(1.-r/len))*step(r,len)*step(.3,r)*.8); lay(c*.9,inside((r-.42)*vSz.x*.5)*.22); }
  L*=vSz.w; outFx(); }`;
 
-interface Look { model: LootModel; color: string; rank: number; scale: number; y: number; /** Schweben und Drehen */ float: boolean; spin: number; light: number }
+interface Look { /** Grundform mit eigenem Bodenstück */ base?: string; model: LootModel; color: string; rank: number; scale: number; y: number; /** Schweben und Drehen */ float: boolean; spin: number; light: number }
 const RES: Record<string, string> = { gold: '#ffc24a', essence: '#4fe8b8', shards: '#a85bff', moonwood: '#8fd0ff', valtherite: '#6f9cff', tidepearl: '#8ff0dc', emberglass: '#ff7a2c', voidcore: '#b04bff' };
 function lookOf(p: Pickup): Look {
-  if (p.kind === 'item') { const r = (p.item?.rarity ?? 'common') as Rarity, rank = RARITIES.indexOf(r), model = itemModel(p.item); return { model, color: RARITY_COLOR[r], rank, scale: (model === 'ring' || model === 'amulet' ? 0.95 : 0.88) + rank * 0.03, y: 0.95, float: true, spin: 1.1, light: rank < 1 ? 1.5 : 3 + rank * 2.8 }; }
+  if (p.kind === 'item') { const r = (p.item?.rarity ?? 'common') as Rarity, rank = RARITIES.indexOf(r), model = itemModel(p.item); return { ...(p.item && findBase(p.item.baseId)?.look ? { base: p.item.baseId } : {}), model, color: RARITY_COLOR[r], rank, scale: (model === 'ring' || model === 'amulet' ? 0.95 : 0.88) + rank * 0.03, y: 0.95, float: true, spin: 1.1, light: rank < 1 ? 1.5 : 3 + rank * 2.8 }; }
   if (p.kind === 'health') return { model: 'ember', color: TINT.heal, rank: -1, scale: 1.05, y: 0.6, float: true, spin: 1.6, light: 5 };
   if (p.kind === 'potion') return { model: 'potion', color: TINT.heal, rank: -1, scale: 1, y: 0.6, float: true, spin: 0.9, light: 3 };
   const r = p.resource ?? 'essence'; if (r === 'gold') return { model: 'gold', color: RES.gold!, rank: -2, scale: 0.75 + Math.min(0.5, Math.log10(Math.max(1, p.amount)) * 0.2), y: 0, float: false, spin: 0, light: 0 };
   return { model: resourceModel(r), color: RES[r] ?? '#ffffff', rank: -1, scale: 0.85, y: 0.62, float: true, spin: 0.8, light: 4 };
 }
 interface Vis { id: number; l: Look; tint: THREE.Color; soft: THREE.Color; x: number; y: number; z: number; age: number; seed: number; seen: number; landed: boolean; emit: number; /** Einsaugen: Zeit, Ziel */ pull: number; hero: number; sx: number; sy: number; sz: number }
+/** Bauzeit je Bild und Höchstzahl gleichzeitig liegender Stücke mit eigener Gestalt */ const STOCK_MS = 2, GEAR_CAP = 48;
 const PULL = 0.3, POP = 0.5;
 
 export function createLoot(kit: FxKit): FxModule {
   const { ctx } = kit, time = { value: 0 }, light = new InstMesh(ctx.scene, unitQuad(), drawMaterial(zoneUniforms(ctx, time), VERT, FRAG), 150, ['iPos', 'iSz', 'iCol'], 5), D = light.data, solids = new SolidBatch(ctx, lootGeometries(), 90, ctx.q.tier === 'high');
+  // Bodenstücke des Gebiets: Beim Betreten entstehen sie in kleinen Schritten, fertig gehen sie in einem Zug auf die Grafikkarte. Bis dahin und für Fremdes vertritt das Modell der Art.
+  const slots = new Map<string, number>(); let gear: SolidBatch | null = null, place = '', todo: { id: string; look: ItemLook }[] = [], done: THREE.BufferGeometry[] = [];
+  const clearGear = () => { gear?.dispose(); gear = null; slots.clear(); for (const g of done) g.dispose(); done = []; todo = []; };
+  function stock(s: GameSession) {
+    const region = s.state.spec.regionId, me = s.state.actors.find((a) => a.id === s.localId), cls = me?.setup?.classId; if (!cls) return; const key = `${region}|${cls}`;
+    if (key !== place) { place = key; clearGear(); todo = localBases(sourcesOf(region), cls).map((b) => ({ id: b.id, look: b.look!() })); }
+    if (!todo.length) return; const t = performance.now(); do { const e = todo.pop()!; slots.set(e.id, done.push(gearGeometry(e.look, done.length + 40)) - 1); } while (todo.length && performance.now() - t < STOCK_MS);
+    if (!todo.length) { gear = new SolidBatch(ctx, done, GEAR_CAP, ctx.q.tier === 'high'); gear.begin(); gear.end(); done = []; }
+  }
+  const body = (l: Look, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, tint: THREE.Color) => { const k = gear && l.base ? slots.get(l.base) : undefined; if (k === undefined) solids.put(LOOT[l.model], x, y, z, ry, rx, rz, s, tint); else gear!.put(k, x, y, z, ry, rx, rz, s * 1.08, tint); };
   const live = new Map<number, Vis>(); let tick = 0;
   const sheet = (kind: number, x: number, y: number, z: number, w: number, h: number, v: Vis, a: number, rank: number) => { const o = light.push(); if (o < 0) return; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = kind; D[o + 4] = w; D[o + 5] = h; D[o + 6] = v.seed; D[o + 7] = a; D[o + 8] = v.tint.r; D[o + 9] = v.tint.g; D[o + 10] = v.tint.b; D[o + 11] = rank; };
   function draw(v: Vis, dt: number) {
     const l = v.l, t = v.age, pop = Math.min(1, t / POP), rest = ctx.heightAt(v.x, v.z), T = time.value;
-    if (v.pull >= 0) { const k = v.pull / PULL, s = l.scale * (1 - k * 0.75); solids.put(LOOT[l.model], v.x, v.y, v.z, T * 9, 0, 0, s, v.soft); sheet(2, v.x, v.y, v.z, 1.1 * (1 - k * 0.4), 0, v, 1 - k * k, Math.max(0, l.rank)); return; }
+    if (v.pull >= 0) { const k = v.pull / PULL, s = l.scale * (1 - k * 0.75); body(l, v.x, v.y, v.z, T * 9, 0, 0, s, v.soft); sheet(2, v.x, v.y, v.z, 1.1 * (1 - k * 0.4), 0, v, 1 - k * k, Math.max(0, l.rank)); return; }
     // hochspringen, aufsetzen, einmal nachfedern, dann schweben
     const arc = pop < 1 ? Math.sin(pop * Math.PI) * 1.15 : 0, hop = pop >= 1 && t < POP + 0.22 ? Math.sin(((t - POP) / 0.22) * Math.PI) * 0.16 : 0, lift = l.float ? Math.min(1, Math.max(0, t - POP) / 0.45) : 0, bob = l.float ? Math.sin(T * 1.9 + v.seed * 6.283) * 0.07 : 0, base = l.float ? l.y * (0.45 + 0.55 * lift * lift * (3 - 2 * lift)) : 0;
     v.y = rest + base + arc + hop + bob * lift; const s = l.scale * Math.min(1, 0.25 + pop * 1.1), ang = l.model === 'ember' ? 0.785 + Math.sin(T * 1.7 + v.seed * 6) * 0.65 : l.float ? T * l.spin + v.seed * 6.283 + (1 - pop) * 7 : v.seed * 6.283;
-    solids.put(LOOT[l.model], v.x, v.y, v.z, ang, l.float ? (1 - pop) * 5 : 0, l.float && l.rank >= 0 ? 0.16 : 0, s, v.soft);
+    body(l, v.x, v.y, v.z, ang, l.float ? (1 - pop) * 5 : 0, l.float && l.rank >= 0 ? 0.16 : 0, s, v.soft);
     const on = Math.min(1, Math.max(0, t - POP * 0.75) / 0.35); if (on > 0) {
       if (l.rank >= 0) { const big = l.rank >= 4, h = (l.rank < 1 ? 0.9 : l.rank < 2 ? 1.6 : 2.4 + l.rank * 0.62 + (big ? 1.6 : 0)) * (0.3 + 0.7 * on); /* Gewöhnliches bleibt leise, Seltenes ruft */ sheet(1, v.x, rest + 0.05, v.z, 1.35 + l.rank * 0.17, 0, v, on, l.rank); sheet(0, v.x, rest + 0.04, v.z, 0.75 + l.rank * 0.12, h, v, on, l.rank); if (l.rank >= 2) sheet(2, v.x, v.y, v.z, 1.5 + l.rank * 0.16, 0, v, on * 0.9, l.rank); }
       else if (l.rank === -1) { sheet(2, v.x, v.y, v.z, 1.15, 0, v, on * 0.75, 0); sheet(1, v.x, rest + 0.05, v.z, 0.95, 0, v, on * 0.8, 0); }
@@ -65,7 +81,7 @@ export function createLoot(kit: FxKit): FxModule {
       if (best) { best.pull = 0; best.hero = a.id; best.sx = best.x; best.sy = best.y; best.sz = best.z; }
     },
     update(dt, s) {
-      time.value = (time.value + dt) % 3600; tick++; light.begin(); solids.begin();
+      time.value = (time.value + dt) % 3600; tick++; light.begin(); solids.begin(); if (s) stock(s); gear?.begin();
       if (s) for (const p of s.state.pickups) {
         if ((p.ownerId && p.ownerId !== s.localId) || p.t < -1) continue; let v = live.get(p.id);
         if (!v) { const l = lookOf(p), tint = new THREE.Color(l.color); live.set(p.id, (v = { id: p.id, l, tint, soft: l.rank >= 0 ? tint.clone().lerp(new THREE.Color(1, 1, 1), 0.18) : new THREE.Color(1, 1, 1), x: p.x, y: 0, z: p.z, age: p.t, seed: (p.id * 0.618) % 1, seen: tick, landed: p.t > POP + 0.3, emit: 0, pull: -1, hero: 0, sx: 0, sy: 0, sz: 0 })); }
@@ -80,9 +96,9 @@ export function createLoot(kit: FxKit): FxModule {
         }
         draw(v, dt);
       }
-      light.end(); solids.end();
+      light.end(); solids.end(); gear?.end();
     },
-    reset() { live.clear(); light.begin(); light.end(); solids.begin(); solids.end(); },
-    dispose() { live.clear(); light.dispose(); solids.dispose(); },
+    reset() { place = ''; clearGear(); live.clear(); light.begin(); light.end(); solids.begin(); solids.end(); },
+    dispose() { clearGear(); live.clear(); light.dispose(); solids.dispose(); },
   };
 }

@@ -1,4 +1,5 @@
-import type { BossId, RegionId } from '../contracts/ids';
+import { midbossCues } from './midbosses';
+import type { BossId, MidbossId, RegionId } from '../contracts/ids';
 import type { GameSession } from '../contracts/app';
 import type { Actor } from '../contracts/sim';
 import { EXPEDITION_REGIONS } from '../contracts/ids';
@@ -44,12 +45,15 @@ const packOf = (id: BossId, heroes: number): string[] => { const r = SEALERS[id]
 /** Gefahrenzeichen und Material eines Gegners */
 const signsFor = (defId: string): string[] => [...(Enemies.find(defId)?.abilities ?? []).flatMap((a) => { const d = Abilities.find(a), s = d && signOf(d); return s ? [s] : []; }), ...(MATERIAL[defId] ? [MATERIAL[defId]] : [])];
 const voicesOf = (defId: string): string[] => {
-  const f = Enemies.find(defId)?.family as string | undefined, strike = strikeOf(defId), being = BEING[defId]; return [...signsFor(defId), ...(being ? [`fw_${being}`] : []), ...(strike ? [strike] : []), ...(f && FAMILIES.includes(f) ? [`en_${f}_hurt`, `en_${f}_death`] : []), ...(OWN[defId] ?? [])];
+  const f = Enemies.find(defId)?.family as string | undefined, strike = strikeOf(defId), being = BEING[defId]; return [...signsFor(defId), ...(being ? [`fw_${being}`] : []), ...(strike ? [strike] : []), ...(f && FAMILIES.includes(f) && !Enemies.find(defId)?.midboss ? [`en_${f}_hurt`, `en_${f}_death`] : []), ...(OWN[defId] ?? [])];
 };
 /** Gegner eines Gebiets: Zeichen, Material, Wesen beim Ausholen, Schlag, Schmerz und Tod */
 export const foeSounds = (id: RegionId): string[] => [...new Set((Regions.find(id)?.enemies ?? []).flatMap((e) => voicesOf(e.id)))];
 /** Vor dem Bosstor macht das Gebiet Platz: Angriffe bleiben, Schmerz schweigt, der Tod klingt allgemein. */
 export const fewSounds = (id: RegionId): string[] => foeSounds(id).filter((n) => !/^en_.*_(hurt|death)$/.test(n));
+/** Zwischengegner dieser Lage, auch gefallene, bis sie verklungen sind; ihre Klänge kommen erst, wenn einer aufgestellt ist. */
+export const midsOf = (actors: readonly Actor[]): MidbossId[] => [...new Set(actors.flatMap((a) => (a.midboss ? [a.midboss.id] : [])))];
+export const midbossSounds = (id: MidbossId): string[] => [...new Set([...voicesOf(id), ...midbossCues(id, Enemies.find(id)?.abilities ?? []), ...treadsOf(id)])];
 /** Böden, Tore und Truhen eines Gebiets. Alle Böden: Fast jede Karte enthält fast alle, die Arena oft einen eigenen; zusammen 1,1 MiB. */
 export const placeSounds = (id: RegionId): string[] => [...STEP_SOUNDS, ...(id === 'hub' ? HUB : [...new Set([GATES[id], ...ALL_GATES])].flatMap((g) => [`gate_${g}_close`, `gate_${g}_open`]).concat('chest', 'seal_break'))];
 export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...foeSounds(id)];

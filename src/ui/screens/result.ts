@@ -4,7 +4,8 @@ import type { GameSession, LobbyState } from '../../contracts/app';
 import type { ItemInstance, RunSummary } from '../../contracts/meta';
 import { GOALS } from '../../data/goals';
 import { Classes, Regions } from '../../sim/registry';
-import { MAX_LEVEL, costText, xpForLevel } from '../../meta/actions';
+import { pace } from '../../data/pace';
+import { MAX_LEVEL, costText, nextSteps, xpForLevel } from '../../meta/actions';
 import type { Ui, View } from '../core/ctx';
 import { append, h, setText, type Child } from '../core/dom';
 import { clock, DIFFICULTY_NAME, itemIcon, num } from '../core/format';
@@ -72,7 +73,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
   const fact = (label: string, to: number, show?: (v: number) => string) => { const c = counted(to, show); return later(h('div', c.b, h('small', label)), c.count); };
 
   // Nachgereichte Abrechnungen können zu einem anderen Wanderer gehören: Dann stehen Level und Erfahrung des aktiven hier falsch.
-  const ending = endingOf(r), c = app.moreReceipts ? null : app.character, resources = RESOURCE_IDS.filter((k) => r.kept[k] || r.lost[k]), lines = unlockLines(r), goals = (r.goals ?? []).map((id) => GOALS.find((g) => g.id === id)).filter((g) => !!g);
+  const ending = endingOf(r), c = app.moreReceipts ? null : app.character, next = c && pace().chapters ? nextSteps(app.profile, c) : [], resources = RESOURCE_IDS.filter((k) => r.kept[k] || r.lost[k]), lines = unlockLines(r), goals = (r.goals ?? []).map((id) => GOALS.find((g) => g.id === id)).filter((g) => !!g);
   const supply = (k: ResourceId) => { const v = counted(r.kept[k] ?? 0); return later(h('li', { class: 'res-' + k }, icon(k), v.b, h('span', RESOURCE_NAME[k], r.lost[k] ? h('small.bad', `${num(r.lost[k]!)} verloren`) : null)), v.count); };
   const find = (it: ItemInstance) => { const cell = h('button.cell', { type: 'button', style: `--r:${RARITY_COLOR[it.rarity]}`, 'aria-label': `${it.name}, ${RARITY_NAME[it.rarity]}` }, icon(itemIcon(it)), rarityMark(it.rarity)); attachTip(ui, cell, () => itemTip(ui, it)); return later(cell); };
   /** Wer dabei war: aus der Abrechnung mit Taten, dort steht auch der eigene Schaden. */ const deeds = deedsOf(r.party);
@@ -94,7 +95,8 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
       h('section', h('h3', ending === 'lost' ? 'Gerettet' : 'Heimgebracht'), resources.length ? h('ul.res-list', resources.map(supply)) : h('p.dim', 'Keine Vorräte mitgebracht.')),
       h('section', h('h3', found ? `Funde (${found})` : 'Funde'), r.itemsKept.length ? pile(r.itemsKept) : found ? null : h('p.dim', 'Keine Ausrüstung gefunden.'), worn.length ? [later(h('p.dim', 'Schon unterwegs angelegt:')), pile(worn)] : null,
         r.itemsLost ? later(h('p.bad', r.itemsGone?.length ? `Verloren: ${names_(r.itemsGone)}.` : `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} unterwegs zurück.`)) : null,
-        r.autoSalvaged ? later(h('p.dim', `Gepäck übervoll, zerlegt: ${r.salvagedItems?.length ? names_(r.salvagedItems) : `${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund' : 'Funde'}`}.${r.salvageGain ? ` Dafür erhältst du ${costText(r.salvageGain)}.` : ''}`)) : null)));
+        r.autoSalvaged ? later(h('p.dim', `Gepäck übervoll, zerlegt: ${r.salvagedItems?.length ? names_(r.salvagedItems) : `${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund' : 'Funde'}`}.${r.salvageGain ? ` Dafür erhältst du ${costText(r.salvageGain)}.` : ''}`)) : null)),
+    next.length ? h('section.result-news', h('h3', 'Als Nächstes'), h('ul', next.map((s) => later(h('li', engraved(s.icon), h('div', h('b', s.title), h('small', s.text))))))) : null);
   return { head: headOf(HEADING[ending], r.regionId, r.difficulty, crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'cut' ? h('p.result-word', 'Du behältst alles, was du gefunden hast.') : null), body, look: ending, stages, risky };
 }
 
