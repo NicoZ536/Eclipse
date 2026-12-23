@@ -18,11 +18,11 @@ export const sanctum: ChapterDef = {
     {
       level: 13, name: 'Die große Treppe',
       story: {
-        id: 'sanctum_brother', kind: 'traces', by: 'maera', name: 'Der rote Schal', what: 'Spuren', sites: ['s_zisterne', 's_becken', 's_ufer'], rooms: ['', '', 'Die große Treppe'],
-        why: 'Maeras Bruder Joren ist vor elf Jahren gestorben und irgendwo auf dieser Treppe unterwegs. Er trägt einen roten Schal. Findet heraus, wo er ist.',
-        mark: { look: 'urn', prompt: 'Spur untersuchen', hold: 1.2 },
-        goal: 'Sucht Joren', found: ['Hier hängt ein roter Wollfaden. Joren war hier!', 'Noch ein Faden, und er ist trocken. Aber ihr seid nicht allein!', 'Da unten sitzt er auf der Treppe! Haltet ihm die Verlorenen vom Leib!'],
-        then: 'Beschützt Joren', won: 'Joren sitzt auf der Treppe und tut niemandem etwas. Sagt es Maera!',
+        id: 'sanctum_brother', kind: 'escort', by: 'maera', name: 'Der rote Schal', what: 'Spuren', sites: ['s_zisterne', 's_becken', 's_ufer'], rooms: ['', '', 'Die große Treppe'],
+        why: 'Maeras Bruder Joren ist vor elf Jahren gestorben und auf dieser Treppe unterwegs. Die Seele eines Soldaten hat ihn gesehen und führt euch zu ihm.',
+        mark: { look: 'lantern', prompt: '', npc: 'lost_soul' },
+        goal: 'Folgt mit der Seele Jorens Spur', found: ['Hier hängt ein roter Wollfaden. Joren war hier!', 'Noch ein roter Faden, und er ist trocken. Joren muss nah sein!', 'Da sitzt Joren auf der Treppe, mit seinem roten Schal!'],
+        then: 'Bringt die Seele zum Portal', won: 'Joren sitzt auf der Treppe und tut niemandem etwas. Sagt es Maera!',
       },
     },
     {
@@ -37,11 +37,11 @@ export const sanctum: ChapterDef = {
     {
       level: 15, name: 'Die Zimmer der Schüler',
       story: {
-        id: 'sanctum_notebooks', kind: 'traces', by: 'ysolde', name: 'Elins Hefte', what: 'Hefte', sites: ['s_grund', 's_kanal', 's_ufer'], rooms: ['', 'Versunkenes Skriptorium'],
-        why: 'Das Orakel lässt niemanden an sich heran. Ihre Schülerin Elin hat damals alles aufgeschrieben, auch, wie man zu ihr kommt. Ysolde braucht ihre Hefte.',
-        mark: { look: 'bookshelf', prompt: 'Nach Elins Heften suchen', hold: 1.4 },
-        goal: 'Sucht Elins Hefte', found: ['Das erste Heft! Es ist nass, aber man kann es lesen.', 'Das zweite Heft! Darin steht etwas über drei Glocken.', 'Das dritte Heft! Elin hat sich darin beim Orakel entschuldigt.'],
-        then: 'Besiegt die Verlorenen', won: 'Ihr habt alle drei Hefte. Bringt sie Ysolde, bevor sie auseinanderfallen!',
+        id: 'sanctum_notebooks', kind: 'salvage', by: 'ysolde', name: 'Elins Hefte', what: 'Truhen', sites: ['s_grund', 's_kanal', 's_ufer'], rooms: ['', 'Versunkenes Skriptorium'],
+        why: 'Das Orakel lässt niemanden an sich heran. Ihre Schülerin Elin hat aufgeschrieben, wie man zu ihr kommt. Ihre Hefte liegen in den Truhen der Schüler.',
+        mark: { look: 'crate', prompt: 'Truhe hochheben', hold: 0.8 },
+        goal: 'Bringt die Truhen zum Karren', found: ['Die erste Truhe ist auf dem Karren. „Elin“ steht auf dem Deckel!', 'Die zweite Truhe ist auf dem Karren. Eine fehlt noch.', 'Alle Truhen sind verladen. Jetzt greifen sie den Karren an!'],
+        then: 'Verteidigt den Karren', won: 'Elins Hefte sind in Sicherheit. Bringt sie Ysolde!',
       },
     },
     {
@@ -91,7 +91,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_painters', kind: 'free', by: 'ysolde', name: 'Ysoldes Zeichner', what: 'Zeichner', sites: ['s_becken', 's_damm', 's_zisterne'],
-      why: 'Ysolde kann nicht schwimmen. Darum hat sie drei Zeichner losgeschickt, um die Bilder im Heiligtum abzumalen. Keiner von ihnen ist zurück.',
+      why: 'Drei Zeichner wollten für Ysoldes Buch die Bilder im Heiligtum abmalen. Keiner von ihnen ist zurück, und Ysolde macht sich große Vorwürfe.',
       mark: CAGE,
       goal: 'Befreit die Zeichner', found: ['Der erste Zeichner ist frei. Sein Papier ist leider nass.', 'Zwei sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
       then: 'Bringt die Zeichner zurück', won: 'Die Zeichner sind in Sicherheit. Eine Zeichnung ist sogar trocken geblieben.',
@@ -127,6 +127,34 @@ export const sanctum: ChapterDef = {
       why: 'Ein Koloss voller Muscheln liegt im Heiligtum herum und versperrt mit seinem Bauch den Weg. Weckt ihn auf, dann muss er wenigstens aufstehen.',
       goal: 'Findet den Muschelriesen', found: ['Er sucht sich einen anderen Schlafplatz! Folgt ihm.', 'Er bröckelt schon und stapft noch einmal davon!'],
       won: 'Der Muschelriese ist besiegt, und der Weg ist wieder breit genug.',
+    },
+    {
+      id: 'sanctum_visit', kind: 'escort', by: 'ysolde', name: 'Ysoldes großer Ausflug', what: 'Inschriften', sites: ['s_fall', 's_kanal', 's_schleuse'],
+      why: 'Seit zwanzig Jahren will Ysolde die drei Inschriften im Heiligtum lesen. Sie kann weder schwimmen noch kämpfen. Bringt sie hin und heil zurück!',
+      mark: { look: 'rune_stone', prompt: '', npc: 'ysolde' },
+      goal: 'Bringt Ysolde zu den Inschriften', found: ['Ysolde hat die erste Inschrift abgeschrieben. Sie redet ohne Pause.', 'Auch die zweite ist abgeschrieben. Eine fehlt noch.', 'Alle drei sind abgeschrieben. Ysolde möchte trotzdem noch bleiben. Nein!'],
+      then: 'Bringt Ysolde zum Portal', won: 'Ysolde ist wieder zu Hause und schreibt schon. Trocken geblieben ist sie auch.',
+    },
+    {
+      id: 'sanctum_boat', kind: 'hold', by: 'corvin', name: 'Corvins Lieferung', what: 'Holzstapel', sites: ['s_becken', 's_grund', 's_damm'],
+      why: 'Ein Boot bringt Ware für Corvin und findet im Dunkeln das Ufer nicht. Ein großes Feuer hilft ihm. Was geliefert wird, will Corvin nicht sagen.',
+      mark: { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 },
+      goal: 'Holt Brennholz', found: ['Der erste Stapel ist halbwegs trocken. Einen braucht ihr noch.', 'Das reicht. Zündet das Feuer an!', 'Das Feuer brennt!'],
+      then: 'Haltet das Feuer am Brennen', won: 'Das Boot ist da. Geladen hat es drei Säcke Zwiebeln.',
+    },
+    {
+      id: 'sanctum_copper', kind: 'salvage', by: 'brannoc', name: 'Ein Dach für die Schmiede', what: 'Kisten', sites: ['s_zisterne', 's_fall', 's_tief'],
+      why: 'Bei Brannoc regnet es durch das Dach in die Glut. Im Heiligtum stehen drei Kisten mit Kupferplatten vom alten Tempeldach. Die hätte er gern.',
+      mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
+      goal: 'Bringt die Kisten zum Karren', found: ['Die erste Kiste ist auf dem Karren. Kupfer ist ganz schön schwer.', 'Zwei Kisten sind auf dem Karren. Eine fehlt noch.', 'Alle Kisten sind verladen. Jetzt greifen sie den Karren an!'],
+      then: 'Verteidigt den Karren', won: 'Das Kupfer reicht. Ab morgen bleibt Brannocs Feuer trocken.',
+    },
+    {
+      id: 'sanctum_blackwater', kind: 'dark', by: 'veyra', name: 'Schwarzes Wasser', what: 'Risse', sites: ['s_ufer', 's_becken', 's_schleuse'],
+      why: 'Aus drei Rissen läuft Finsternis ins Wasser, und die Fische werden schwarz. Schließt so viele, wie ihr schafft. Es wird dort schnell dunkler!',
+      mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
+      goal: 'Schließt die Risse', found: ['Ein Riss ist zu. Zwei sind noch offen.', 'Zwei Risse sind zu. Einer ist noch offen.', 'Alle drei Risse sind zu!'],
+      then: 'Schließt weitere Risse oder kehrt heim', won: 'Das Wasser wird wieder klar. Die Fische brauchen noch etwas länger.',
     },
   ],
   wish: { from: 1, quest: {
