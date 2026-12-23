@@ -52,6 +52,6 @@ export class Finds {
 }
 /** Klänge je Ereignis, geholt beim Näherkommen */
 const EVENT_SOUNDS: Record<string, string[]> = {
-  cursed_shrine: ['curse_bind'], soul_scales: ['scales_tip'], whisper_obelisk: ['rune_on', 'rune_fail'], bone_dice: ['dice'], bottomless_well: ['well_drop'], memorial_fire: ['campfire_rest'], will_o_wisp: ['soul_release', 'blood_rite'], glowing_link: ['chain_break'], echo_of_two: ['campfire_rest'],
+  prolog_well: ['well_drop'], cursed_shrine: ['curse_bind'], soul_scales: ['scales_tip'], whisper_obelisk: ['rune_on', 'rune_fail'], bone_dice: ['dice'], bottomless_well: ['well_drop'], memorial_fire: ['campfire_rest'], will_o_wisp: ['soul_release', 'blood_rite'], glowing_link: ['chain_break'], echo_of_two: ['campfire_rest'],
   lost_soul: ['soul_release', 'blood_rite'], caged_messenger: ['soul_release'], blood_altar: ['blood_rite'], empty_mirror: ['mirror_break'], open_rift: ['rift_close'],
 };

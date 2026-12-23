@@ -10,10 +10,12 @@ import { MATERIAL, familyOf, impactSound } from './hits';
 export const FOE_FX: Record<string, [name: string, db: number, every: number, rate?: number]> = {
   explosion: ['ex_small', 0, 0.1], ignition: ['imp_fire', 5, 0.1], plague_burst: ['imp_poison', 6, 0.1], lightning_strike: ['lightning_strike', 0, 0.06], syn_thunderstorm: ['lightning_strike', -2, 0.15], flood_burst: ['flood_burst', 0, 0.3], water_wave: ['flood_burst', -2, 0.2], meteor_impact: ['meteor_impact', -2, 0.1],
   slam: ['slam', -3, 0.1], totem_slam: ['slam', -4, 0.1], shield_break: ['el_shield_pop', 0, 0.2], shock: ['slam', -4, 0.15], curse_leap: ['imp_dark', 2, 0.2], poison_leap: ['imp_poison', 2, 0.2], frost_spread: ['imp_ice', 2, 0.2],
+  // Rufer, Strahl der Akolythen, Felswurf
+  summon_circle: ['foe_summon', 0, 0.4], eclipse_beam: ['foe_beam', 0, 0.2], boulder: ['foe_heave', 0, 0.2], /* gegen die Wand gerannt */ wall_crash: ['wall_crash', -5, 0.3],
   // Segen, Legendäres und Sätze: kleine Entladungen am Ziel
   bursting_husk: ['ex_small', -5, 0.12, 1.2], prism_tear: ['imp_arcane', 5, 0.1], echo_blade: ['by_sharp', 3, 0.1], grave_choir: ['imp_soul', 4, 0.2], set_ash_voices: ['imp_fire', 6, 0.1], portal_pull: ['portal', -6, 0.5], companion_step: ['imp_soul', -10, 0.3],
 };
-/** Versetzt sich: Klang am neuen Ort */ const ARRIVE = new Set(['shadowstep', 'fold_step', 'mist_step', 'raven_step']), BLINK = [{ key: 'foe_blink', every: 0.12 }]; /** Heilung unter Gegnern */ const MEND = [{ key: 'foe_heal', every: 0.4 }];
+/** Versetzt sich: Klang am neuen Ort */ const ARRIVE = new Set(['shadowstep', 'fold_step', 'mist_step', 'raven_step']), BLINK = [{ key: 'foe_blink', every: 0.12 }]; /** Ein Schleier schützt mehrere zugleich */ const SHUT = [{ key: 'shield:foe', every: 0.25 }]; /** Heilung unter Gegnern */ const MEND = [{ key: 'foe_heal', every: 0.4 }];
 /** Eine Elite gibt sich zu erkennen, m */ const MARK = 16; /** Ihr Fall liegt knapp über dem Todeslaut, s */ const HEAVY = 0.04;
 /** Gegner: Schlag beim Wirken, Tod, Taumeln, Auftauchen und die Eigenheiten der Elite. Bosse übernimmt bossClock.ts. */
 export class Foes {
@@ -39,8 +41,11 @@ export class Foes {
   /** Eine Elite kommt in Sicht. Schild eines Gegners zerspringt; beim Aschenfürsten erzählt das der Sturz */
   update(s: Scene, desk: Desk) {
     for (const a of s.g.state.actors) {
-      if (a.team !== 'foes') continue; if (a.elite?.length && !a.dead && !this.met.has(a.id) && s.me && Math.hypot(a.x - s.me.x, a.z - s.me.z) < MARK) { this.met.add(a.id); desk.play({ name: 'elite_mark', bus: 'foe', prio: PRIO.key, at: { x: a.x, z: a.z }, limits: MARKS }); } const was = this.shields.get(a.id) ?? 0; if (was <= 0 && a.shield <= 0) continue; if (was > 0 && a.shield <= 0 && !a.dead && a.defId !== 'ash_tyrant') desk.play({ name: 'el_shield_pop', bus: a.boss ? 'boss' : 'foe', prio: PRIO.key, at: { x: a.x, z: a.z }, limits: [{ key: 'pop:foe', every: 0.3 }] }); this.shields.set(a.id, a.shield);
+      if (a.team !== 'foes') continue; if (a.elite?.length && !a.dead && !this.met.has(a.id) && s.me && Math.hypot(a.x - s.me.x, a.z - s.me.z) < MARK) { this.met.add(a.id); desk.play({ name: 'elite_mark', bus: 'foe', prio: PRIO.key, at: { x: a.x, z: a.z }, limits: MARKS }); } const seen = this.shields.get(a.id), was = seen ?? 0; if (seen === undefined || (was <= 0 && a.shield <= 0)) { if (seen === undefined) this.shields.set(a.id, a.shield); continue; }
+      // Aus dem Nichts schließt sich ein Schild; den Panzer des Aschenfürsten meldet bossClock.ts
+      if (was <= 0 && !a.dead && a.defId !== 'ash_tyrant') desk.play({ name: 'foe_shield_on', bus: a.boss ? 'boss' : 'foe', prio: s.me && Math.hypot(a.x - s.me.x, a.z - s.me.z) < BLAST ? PRIO.own : PRIO.normal, at: { x: a.x, z: a.z }, limits: SHUT });
+      if (was > 0 && a.shield <= 0 && !a.dead && a.defId !== 'ash_tyrant') desk.play({ name: 'el_shield_pop', bus: a.boss ? 'boss' : 'foe', prio: PRIO.key, at: { x: a.x, z: a.z }, limits: [{ key: 'pop:foe', every: 0.3 }] }); this.shields.set(a.id, a.shield);
     }
-    if (this.shields.size > 60) this.shields.clear(); if (this.met.size > 60) for (const id of this.met) if (!s.g.state.actors.some((a) => a.id === id)) this.met.delete(id);
+    if (this.shields.size > 60) for (const id of this.shields.keys()) if (!s.g.state.actors.some((a) => a.id === id)) this.shields.delete(id); if (this.met.size > 60) for (const id of this.met) if (!s.g.state.actors.some((a) => a.id === id)) this.met.delete(id);
   }
 }

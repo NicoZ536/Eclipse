@@ -7,6 +7,7 @@ import type { Ui, View } from '../core/ctx';
 import { h, redraw, setClass, setText, type Child } from '../core/dom';
 import { findSeen, markFindSeen, runFinds } from '../core/finds';
 import { SLOT_NAME, nbsp } from '../core/format';
+import { wearSound } from '../core/gearSound';
 import { hideTip } from '../core/tip';
 import { btn, frame, iconBtn } from '../core/widgets';
 import { icon } from '../icons/icon';
@@ -71,15 +72,15 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
     if (r.bottom > floor) box.scrollTop += r.bottom - floor; else if (r.top < b.top) box.scrollTop -= b.top - r.top + 4;
   };
   const tap = (it: ItemInstance, from: Pick['from']) => (e: MouseEvent) => {
-    if (multi) { if (from !== 'bag') return; if (it.locked) return ui.toast(`${it.name} ist gesperrt.`); ui.click(); if (!multi.delete(it.uid)) multi.add(it.uid); patch(); return drawDetail(); }
+    if (multi) { if (from !== 'bag') return; if (it.locked) { ui.audio.ui('error'); return ui.toast(`${it.name} ist gesperrt.`); } ui.audio.ui('ui_pick'); if (!multi.delete(it.uid)) multi.add(it.uid); patch(); return drawDetail(); }
     // Zweites Antippen, Doppelklick oder erneutes Enter legt an.
     const now = e.timeStamp, again = sel?.uid === it.uid && (e.detail === 0 || (last.uid === it.uid && now - last.t < DOUBLE_TAP)); last = { uid: it.uid, t: now };
-    if (again && from !== 'worn') return on.equip(it, ring ?? slot ?? undefined); ui.click(); if (from !== 'worn' && slot && slotType(slot) !== it.slot) slot = null; select({ uid: it.uid, from });
+    if (again && from !== 'worn') return on.equip(it, ring ?? slot ?? undefined); ui.audio.ui('ui_pick'); if (from !== 'worn' && slot && slotType(slot) !== it.slot) slot = null; select({ uid: it.uid, from });
   };
   const pickSlot = (s: EquipSlot, e: MouseEvent) => {
     const it = hero().equipment[s], now = e.timeStamp, key = 'slot-' + s; if (multi) return;
     if (it && slot === s && last.uid === key && now - last.t < DOUBLE_TAP && e.detail !== 0) return on.unequip(s);
-    last = { uid: key, t: now }; ui.click(); slot = f.slot = s; onlyBetter = false; drawBag(); select(it ? { uid: it.uid, from: 'worn' } : null); if (!it) drawDetail();
+    last = { uid: key, t: now }; if (it) ui.audio.ui('ui_pick'); else ui.click(); slot = f.slot = s; onlyBetter = false; drawBag(); select(it ? { uid: it.uid, from: 'worn' } : null); if (!it) drawDetail();
   };
   const clearSlot = () => { slot = f.slot = null; onlyBetter = false; if (sel?.from === 'worn') sel = null; draw(); };
 
@@ -104,7 +105,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
   /** Einen Fund der Reise anlegen. Im Raum entscheidet der Server; bis dahin steht „Wird angelegt …“ da. */
   const wear = async (it: ItemInstance, s?: EquipSlot) => {
     if (app.wearing) { if (!waits(it.uid)) { queue.push({ uid: it.uid, slot: s }); ui.click(); patch(); drawDetail(); } return; }
-    const before = marksOf(ui), at = row().findIndex((x) => x.uid === it.uid), fly = flight(ui, cells.get('run' + it.uid)), asked = app.wearFind(it.uid, s); if (app.wearing) drawDetail(); const r = await asked; ui.audio.ui(r.ok ? 'equip' : 'error'); if (!r.ok) ui.toast(r.message ?? 'Der Fund ließ sich nicht anlegen.', 'bad');
+    const before = marksOf(ui), at = row().findIndex((x) => x.uid === it.uid), fly = flight(ui, cells.get('run' + it.uid)), asked = app.wearFind(it.uid, s); if (app.wearing) drawDetail(); const r = await asked; ui.audio.ui(r.ok ? wearSound(it) : 'error'); if (!r.ok) ui.toast(r.message ?? 'Der Fund ließ sich nicht anlegen.', 'bad');
     // Der Reihe nach weiter, auch wenn das Fenster inzwischen zu ist. Klappt einer nicht, bleiben die übrigen lose: Der Grund gilt meist auch für sie.
     if (!r.ok) queue.length = 0;
     for (let q = queue.shift(); q; q = queue.shift()) { const next = runItems().find((i) => i.uid === q!.uid); if (next) { void wear(next, q.slot); break; } }
@@ -115,14 +116,14 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
   let undo: { n: number; want: { slot: EquipSlot; uid: string | null }[]; worn: string } | null = null; const wornKey = () => Object.values(hero().equipment).map((i) => i?.uid ?? '').join();
   const wearBest = async () => {
     const plan = await askPlan(ui); if (!plan || closed) return; const before = marksOf(ui), want = plan.swaps.map((s) => ({ slot: s.slot, uid: s.prev?.uid ?? null })), fly = plan.swaps.map((s) => [s.next.uid, flight(ui, cells.get('bag' + s.next.uid))] as const);
-    if (!perform(wearAll(plan.swaps.map((s) => ({ slot: s.slot, uid: s.next.uid }))), '', 'equip').ok) return; undo = { n: want.length, want, worn: wornKey() }; sel = null; slot = f.slot = null; was = before; draw(); bagHost.querySelector('.bag-scroll')?.scrollTo(0, 0);
+    if (!perform(wearAll(plan.swaps.map((s) => ({ slot: s.slot, uid: s.next.uid }))), '', 'ui_wear_all').ok) return; undo = { n: want.length, want, worn: wornKey() }; sel = null; slot = f.slot = null; was = before; draw(); bagHost.querySelector('.bag-scroll')?.scrollTo(0, 0);
     for (const [uid, go] of fly) go(placeOf(uid)); if (ui.input.device !== 'touch') bagHost.querySelector<HTMLElement>('[data-fk="undo"]')?.focus({ preventScroll: true });
   };
-  const takeBack = () => { const u = undo; if (!u) return; const before = marksOf(ui); if (!perform(wearAll(u.want), 'Du trägst wieder, was du vorher anhattest.', 'equip').ok) return; undo = null; was = before; sel = null; draw(); refocus(); };
+  const takeBack = () => { const u = undo; if (!u) return; const before = marksOf(ui); if (!perform(wearAll(u.want), 'Du trägst wieder, was du vorher anhattest.', 'ui_unwear').ok) return; undo = null; was = before; sel = null; draw(); refocus(); };
   const on: DetailHooks = {
-    equip: (it, s) => { if (!canEquip(hero(), it)) { ui.audio.ui('error'); return ui.toast('Diese Ausrüstung kann deine Klasse nicht tragen.', 'bad'); } if (runItems().some((i) => i.uid === it.uid)) return void wear(it, s); const before = marksOf(ui), at = row().findIndex((x) => x.uid === it.uid), fly = flight(ui, cells.get('bag' + it.uid)); if (perform(equip(it.uid, s), undefined, 'equip').ok) { hole = at; sel = { uid: it.uid, from: 'worn' }; if (slot) slot = f.slot = wornSlot(it.uid); was = before; draw(); refocus(); fly(placeOf(it.uid)); } },
-    unequip: (s) => { const it = hero().equipment[s], before = marksOf(ui); if (it && perform(unequip(s), undefined, 'equip').ok) { sel = { uid: it.uid, from: 'bag' }; was = before; draw(); } },
-    lock: (it) => { if (perform(toggleLock(it.uid), undefined, 'click').ok) { patch(); drawDetail(); drawDoll(); signature = sign(); } }, salvage: (l) => void dispose_(l, 'salvage'), sell: (l) => void dispose_(l, 'sell'),
+    equip: (it, s) => { if (!canEquip(hero(), it)) { ui.audio.ui('error'); return ui.toast('Diese Ausrüstung kann deine Klasse nicht tragen.', 'bad'); } if (runItems().some((i) => i.uid === it.uid)) return void wear(it, s); const before = marksOf(ui), at = row().findIndex((x) => x.uid === it.uid), fly = flight(ui, cells.get('bag' + it.uid)); if (perform(equip(it.uid, s), undefined, wearSound(it)).ok) { hole = at; sel = { uid: it.uid, from: 'worn' }; if (slot) slot = f.slot = wornSlot(it.uid); was = before; draw(); refocus(); fly(placeOf(it.uid)); } },
+    unequip: (s) => { const it = hero().equipment[s], before = marksOf(ui); if (it && perform(unequip(s), undefined, 'ui_unwear').ok) { sel = { uid: it.uid, from: 'bag' }; was = before; draw(); } },
+    lock: (it) => { if (perform(toggleLock(it.uid), undefined, it.locked ? 'ui_unlock' : 'ui_lock').ok) { patch(); drawDetail(); drawDoll(); signature = sign(); } }, salvage: (l) => void dispose_(l, 'salvage'), sell: (l) => void dispose_(l, 'sell'),
     ring: (s) => { ring = s; drawDetail(); }, close: () => { full = false; if (f.slot || slot) { sel = null; return clearSlot(); } select(null); }, pick: (r) => setMulti(new Set(r ? pickUpTo(visible(), r, (i) => isBetter(app.profile, hero(), i)) : [])), pickWeaker: () => setMulti(new Set(pickWeaker(visible(), (i) => gauge(app.profile, hero(), i)))), showBetter: () => { onlyBetter = true; f.slot = slot = null; draw(); },
     stretch: () => { full = !full; drawDetail(); reveal(); }, step: (by) => { const l = row(), i = place(l), to = l[i + (Number.isInteger(i) ? by : by / 2)]; if (to) { select(to); settled(); reveal(); } },
   };

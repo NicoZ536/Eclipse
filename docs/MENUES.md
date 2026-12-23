@@ -45,7 +45,7 @@ Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücke
 Einstellungen bekommen nur den Rahmen.
 
 ## Reihenfolge
-Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster. Händler, Archiv, Heiligtum, Trainingsplatz, Rast und Wegweiser sind fertig; `node e2e/stationen.mjs` spielt sie in drei Größen durch.
+Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster. Gepäck, Schmiede, Händler, Archiv, Heiligtum, Trainingsplatz, Rast und Wegweiser sind fertig; `node e2e/stationen.mjs` spielt sie in drei Größen durch.
 
 ## Neue Gegner im Bestiarium
 Ein Gegner erscheint von selbst, sobald ihn ein Gebiet in `src/data/regions.ts` nennt, gleich in welcher Liste. Mit Bossangabe steht er bei den Bossen, mit einer unbekannten Rolle bei den Zwischengegnern. Sein Bildnis zeichnet `node src/ui/dev/portraits.mjs <kennung>`.
@@ -65,3 +65,8 @@ Jede Grundform aus `src/data/items/bases.ts` heißt `<motiv>_<güte>`, zum Beisp
 3. `npx vitest run tests/ui.bag.test.ts` nennt fehlende Motive je `baseId` und Motive ohne Grundform.
 
 Mehr ist nicht nötig: Zellen, Blatt, Schmiede und Händler finden das Bild über die `baseId`. Fehlt es, steht dort das gestochene Zeichen des Platzes in der Farbe der Seltenheit.
+
+## Schmiede
+- `panels/smithy.ts` baut die vier Reiter auf der Bühne der Stationen. Das Blatt ist immer offen (`fixed`), sein Kopf ist die Szene aus `panels/forge/stage.ts`.
+- `forge/scene.ts` zeichnet Esse, Amboss und Tiegel als Grafik, `forge/stage.ts` legt Stück, Kerben und Funken darüber. `strike`, `blaze` und `melt` laufen erst nach dem Neuaufbau, sonst wären sie sofort zu Ende. Mit „Weniger Bewegung“ bleiben sie aus.
+- `forge/gain.ts` sagt vorher, was danach gilt: Werte der nächsten Stufe, mögliche Ergebnisse beim Umschmieden, mögliche Formen beim Herstellen. Es nutzt dieselben Listen, aus denen gewürfelt wird (`basePool`, `affixRange`, `traitRange`); `tests/ui.forge.test.ts` hält beides zusammen.

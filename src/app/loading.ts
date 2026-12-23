@@ -8,7 +8,7 @@ import { finishSteps } from '../render/figures/core/tables';
 
 /** Aufbau in Schritten; jedes `yield` ist eine Stelle, an der der Browser drankommen darf. */
 /** `'wait'`: Gerade rechnet ein anderer, der Hauptfaden legt sich kurz hin. */ export type LoadSteps = Generator<void | 'wait', void, void>;
-/** So lange am Stück (ms) wird höchstens gerechnet, wo sich der Aufbau teilen lässt */ const SLICE = 24; /** … und hinter einem Film, der weiterlaufen soll */ const SLICE_QUIET = 8; /** Pause (ms), wenn der Aufbau auf andere wartet */ const NAP = 4;
+/** So lange am Stück (ms) wird höchstens gerechnet, wo sich der Aufbau teilen lässt */ const SLICE = 50; /** … und hinter einem Film, der weiterlaufen soll */ const SLICE_QUIET = 8; /** Pause (ms), wenn der Aufbau auf andere wartet */ const NAP = 4;
 /** Ab hier (ms) fällt ein Standbild auf und braucht ein Ladebild */ export const STILL = 200;
 /** So viele fertige Bilder müssen gezeichnet sein: Das erste wärmt noch vor und ruckelt */ const FRAMES = 2;
 /** So lange (ms) wartet das Ladebild höchstens auf ein fertiges Bild */ export const PATIENCE = 6000;
