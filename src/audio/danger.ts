@@ -99,7 +99,7 @@ export class Danger {
       l.t = act.t; l.seen = frame; l.left = Math.max(0, (act.windup + (late ? act.active : 0) - act.t) / slowed(a)); l.x = a.x; l.z = a.z;
       l.gap = me ? Math.hypot(a.x - me.x, a.z - me.z) : 0; l.mine = !!me && !me.dead && (threatens(d, a, me) || (late && act.phase === 'active' && lands(s, a.id, me)));
       // Galt er beim Ausholen einem anderen und nun mir: Laufendes auf vollen Pegel, Verdrängtes meldet sich neu
-      if (l.mine && l.on && l.db < LEVEL.mine) { const db = LEVEL.mine + nearer(l.gap) + (minor ? LEVEL.minor : 0); if (l.lost && l.left > WORTH) { l.lead = l.lost; l.lost = l.being = ''; l.on = false; } desk.lift?.(l.id, db - l.db); l.db = db; }
+      const full = LEVEL.mine + (minor ? LEVEL.minor : 0); if (l.mine && l.on && l.db < full) { const db = full + nearer(l.gap); if (l.lost && l.left > WORTH) { l.lead = l.lost; l.lost = l.being = ''; l.on = false; } desk.lift?.(l.id, db - l.db); l.db = db; }
       if (l.mine) { if (l.lead) threat = true; if (l.go) this.call(l, s, desk); }
       if (!l.on && l.left > WORTH) { const loud = l.mine || l.gap < CLOSE || l.boss || l.sign === 'dg_red'; if (loud) { l.db = l.mine ? LEVEL.mine + nearer(l.gap) : l.gap < CLOSE ? LEVEL.near : LEVEL.far; if (minor) l.db += LEVEL.minor; this.wait.push(l); } }
     }

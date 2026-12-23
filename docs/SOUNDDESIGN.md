@@ -190,7 +190,7 @@ Die Zeiten der Bosszeilen stammen aus dem Musikteil und sind beim Einbau gegen `
 | **Gefallener Wächter** | Jeder Hieb beginnt mit `fg_draw`. Urteil: `fg_judge_loop` 12,5 s, Rate 0,8 → 1,35. Jedes Siegel (`fg_seal_on`, `fg_seal_done`) nimmt eine Lage weg. Gelöst `fg_kneel`, verfehlt `fg_doom` |
 | **Ertrunkenes Orakel** | **Nur das echte Bild weint** (`do_weep`). Ertränken: `do_drown_up`, ab 2 s Tiefpass bis 600 Hz auf Welt und Musik; in der Luftblase wird es sofort klar, `zl_ward`. Blick: `zl_beam`, Panorama folgt der Drehung |
 | **Aschentyrann** | Weißglut: `at_bellows` 9 s schneller werdend, alle 1,5 s `at_blow` eine Stufe höher. Der sechste Schlag ist der tödliche. Schild fällt: Balg reißt mitten im Atem ab, `at_ward_break`. Verfehlt `at_white` |
-| **Herz der Eclipse** | `eh_beat` auf dem Takt der Musik: Phase 1 einmal je Takt, Phase 2 zweimal, Phase 3 zweimal mit leisem Nachschlag; setzt im Schadensfenster **aus**. Finsternis: draußen `eh_dark_loop`, **im gemeinsamen Licht Stille** |
+| **Herz der Eclipse** | `eh_beat` auf dem Takt der Musik: Phase 1 einmal je Takt, Phase 2 zweimal, Phase 3 zweimal mit leisem Nachschlag; setzt im Schadensfenster **aus**, sonst nie: Er hat einen eigenen Platz (5.3). Finsternis: draußen `eh_dark_loop`, **im gemeinsamen Licht Stille** |
 
 ---
 
@@ -247,9 +247,11 @@ Heute liegt die Musik bei rechnerisch −36 (Gebiet) und −33 LUFS (Boss) [M+C]
 | Partner | 3 (2) | 0 | zusammenfassen |
 | Welt, Oberfläche, fremde Schritte | 4 (3) | 1 | leisester |
 | **Summe Einzelklänge** | **32 (24)** | | |
+| Puls, zählt nicht mit: Hauptschlag von `eh_beat` | 2 (2) | 2 | – |
 | Schleifen, getrennt gezählt | 8 (5) | Kampf 4 (3) | im Kampf Welt höchstens 3 |
 
 Verdrängte Klänge in 25 ms ausblenden, **nie in ihren ersten 80 ms**.
+**Nichts weit im Voraus bestellen:** Was erst in Sekunden klingt, belegt schon jetzt einen Platz und weicht jedem Angriff. Der Herzschlag wird darum je Schlag 0,1 s vorher bestellt.
 
 **Dichte** (`BUDGET` in `player.ts`): höchstens 16 Anschläge und 20 Klänge je Sekunde (ruhige Klangdichte 8 und 12), darüber schweigt fremdes Normales, Beiwerk schon 3 früher, nahe Angriffe erst ab 6 Klängen darüber. **Schichten desselben Ereignisses sind ein Anschlag**, sonst verdrängte ein satter Treffer drei kleine Gegner. Ausgenommen sind Eigenes, Gefahr, Boss, jeder Tod und jeder gebrochene Schild. Was nicht erklingt, verbraucht auch keine Bündelungsregel.
 
@@ -529,12 +531,15 @@ Ohne diese Regeln wären es rund 80 MiB.
 Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, Weltgrund stereo 96. Lange Musikstücke tauschen in etwa größengleich und zählen darum nicht mit; das ist nach der Fertigung zu messen.
 
 **Beim ersten Start:** Titelbildschirm lädt nur Titelmusik (gestreamt) und die Oberflächenfamilie (`start`, unter 0,1 MB). In der Basis zuerst deren eigene Klänge, dann Kern und eigene Klasse für den ersten Kampf, danach undekodiert der Vorrat für alle Gebiete. Boss ab dem letzten gebrochenen Siegel. Höchstens vier Abrufe zugleich (zehn, solange der erste Kampf fehlt) mit niedriger Priorität, Musik und Spiel haben Vorrang. Preis: Die erste Basis holt mehr als früher (vorher 130 Dateien, 3,7 MB), dafür fehlt danach fast nichts mehr.
-**Der erste Kampf** (`firstFight`: Gefahr, eigene Waffe, Stimmen und Material der Gegner, Böden) lädt vor allem anderen, sobald am Portal ein Ziel gewählt ist, spätestens beim Aufbruch; von jedem Klang zuerst eine Fassung. Fehlt bei der Ankunft noch etwas davon, hält die Welt **allein höchstens 3 s** still, während der Name des Gebiets im Bild steht. Im Raum wartet nie jemand, ebenso nicht ohne Ton, im Hintergrund oder auf Dateien, die nicht zu bekommen sind.
+**Der erste Kampf** (`firstFight`: Gefahr, eigene Waffe, Stimmen und Material der Gegner, Böden) lädt vor allem anderen, sobald am Portal ein Ziel gewählt ist, spätestens beim Aufbruch; von jedem Klang zuerst eine Fassung. Im Raum erfahren alle das Ziel, sobald die Leitung es wählt (`aim`, `docs/SERVER.md`), und laden mit. Fehlt bei der Ankunft noch etwas davon, hält die Welt **allein höchstens 3 s** still, während der Name des Gebiets im Bild steht. Im Raum wartet nie jemand, ebenso nicht ohne Ton (stumm, Gesamt oder Klänge auf 0), im Hintergrund oder auf Dateien, die nicht zu bekommen sind.
 **Im Kampf** wird nur geholt, was er braucht: nie zwei Klänge zugleich dekodiert, höchstens einer je 50 ms, was eben gefehlt hat zuerst, darunter die kleinen zuerst; weitere Fassungen und Übriges alle 0,4 s. Beiwerk wartet auf das Ende. Ein Auftrag wartet 0,12 s (Eigenes) bis 0,5 s (Fund) auf seine Datei, dann kommt der Ersatz, falls es einen gibt. Wer mitten in einen Kampf hinein beitritt oder neu lädt, lädt 8 s lang ohne diese Bremse.
+
+**Netzaussetzer:** Ein gescheiterter Abruf geht nicht verloren. Er wartet nach seinem ersten Fehlschlag kurz, danach länger, und ist sofort wieder dran, sobald irgendeine Datei ankommt; im Kampf wie in Ruhe. Was der Server nicht hat (404), wird nicht wieder verlangt. Schlimmster Fall, das Netz fällt bei der Ankunft mit leerem Vorrat aus: Rund 7 s nach seiner Rückkehr ist der erste Kampf vollständig (nachgerechnet mit den echten Ladeklassen, 12 Mbit/s, 50 Bilder/s); schneller ginge es nur mit mehr als 20 Dekodierungen je Sekunde.
+**Störer am Siegel** (Valtheris, Zitadelle) kommen ab drei Helden mitten im Bosskampf. Ihre Laute liegen am Tor im Vorrat und werden zu Beginn des Kampfs dekodiert.
 
 ### 9.3 Last
 - 32 Einzelklänge und 8 Schleifen, klein 24 und 5; ein Hall, während der Blende zwei.
-- Klangzuteilung im Bild höchstens 0,5 ms im Mittel auf dem Entwicklungsrechner, kaum neue Objekte je Bild außer Audioknoten (gemessen 5 bis 6 KB).
+- Klangzuteilung im Bild höchstens 0,5 ms im Mittel auf dem Entwicklungsrechner, wenig neue Objekte je Bild. Gemessen in Bosskämpfen von 40 s (Node, nachgestellter AudioContext): Regie samt Abspielen 0,11 bis 0,16 ms je Bild allein, 0,27 bis 0,41 ms zu viert auf ausgelastetem Rechner; die Gegenprüfung kam auf 0,13 bis 0,18 ms. Abfall ohne Audioknoten und Player rund 6 KB je Bild allein, 11 bis 13 KB zu viert (V8-Stichprobe). Er besteht fast nur aus Fließkommazahlen; Objekte wiederzuverwenden brachte bei den Geschossen unter 0,3 KB und blieb darum weg.
 - **Hall:** Die Antwort endet, wo sie unter −42 dB fällt (Halle und Arena rund 1,4 statt 2,4 s), am Handy mono, 0,8 s. Gerechnet und eingesetzt wird je Karte ein Raum nach dem anderen in kurzen Schritten, nie im Kampf.
 - Verdeckung höchstens 12 Strahlen je Durchgang, viermal je Sekunde.
 
@@ -569,6 +574,8 @@ Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, W
 | Sprache mitten im Kampf, Verständlichkeit (STOI, 0..1) | 0,39–0,69 | ≥ 0,55, jede Zeile |
 | Musik über die ganze Schleife | – | je Gebiet −26 ± 1, je Bossphase −23,5 ± 1,5 LUFS |
 | Bossmusik samt Absenkung | −28,0 bis −27,4 | ≥ −27,5 LUFS |
+| Musik im Kampf, solange ich stehe: Verlust durch Absenken | nicht gemessen | ≤ 4 dB, jede Szene |
+| … Abstand unter Eigenem und Gefahr, Raumkämpfe, auf die ganze Schleife umgerechnet | nicht gemessen | ≤ 12 dB (hält den Stand fest, kein Hörziel) |
 | dekodierter Speicher | nicht gemessen | ≤ 56 MB |
 
 **Von Menschen, durch nichts zu ersetzen:** zehn Gefahrenzeichen je dreimal am iPhone-Lautsprecher, nach fünf Minuten mindestens 80 % richtig. Danach 20 Minuten Spiel mit Lautsprecher und Kopfhörern.
@@ -690,7 +697,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Einzelpegel, 963 Fassungen | ±1,5 dB | kein Ausreißer |
 | eingestimmte Töne, 115 | ≤ 10 Cent | höchstens 4 |
 | dekodierter Speicher, teuerster Fall | ≤ 56 MB | 54,0 |
-| Klangregie je Bild | – | im Mittel 0,05 bis 0,09 ms, einzelne Bilder bis 10 ms auf ausgelastetem Rechner |
+| Klangregie je Bild | – | nur Abspielen und Schleifen: im Mittel 0,05 bis 0,15 ms, einzelne Bilder bis 15 ms auf ausgelastetem Rechner; samt Regie siehe 9.3 |
 
 Je Szene geprüft wird der Median ab fünf Fällen; was seltener vorkommt, steht nur da (Schaden beim Gefallenen Wächter: ein Fall, am Handy 1,3 dB). **Einzelne Klänge gehen weiter unter:** zu viert mit 18 Gegnern liegen 32 bis 37 % der Schadensklänge unter 3 dB, beim Hohlen Hirsch die Hälfte von acht Warnungen. Die Zahlen gelten für einen festen Zufall; mit anderen Startwerten (`--zufall=2`) wandern die Mediane kleiner Gruppen um 1 bis 3 dB. Ein STOI um 0,6 heißt: Der Satz ist zu verstehen, aber nicht mühelos.
 

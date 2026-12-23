@@ -43,6 +43,10 @@ describe('Netzaussetzer', () => {
     const { bank, pre, net, asked, go } = cut(); bank.held = true; net.down = true; pre.want('a', () => names, () => [], () => names); await go(0.2, true); for (const n of names) pre.ask(n, true); await go(2, true); expect(asked.length).toBeGreaterThan(0); expect(asked.length).toBeLessThanOrEqual(names.flatMap((n) => MANIFEST.sfx[n]!).length); // kein Dauerabruf
     net.down = false; await go(6, true); for (const n of names.slice(0, 3)) expect(bank.has(n), n).toBe(true); const tries = asked.filter((f) => f === file('slam')).length; await go(20, true); expect(asked.filter((f) => f === file('slam')).length).toBe(tries); // was es nicht gibt, wird nicht wieder verlangt
   });
+  it('fällt das Netz bei der Ankunft mit leerem Vorrat für 7 s aus, ist der erste Kampf 8 s nach seiner Rückkehr vollständig', async () => {
+    const { bank, pre, net, go } = cut(), p = planFor(scene('woods'), [], null, false), need = p.first.filter((n) => MANIFEST.sfx[n]?.length && !n.includes('slam')); expect(need.length).toBeGreaterThan(100); net.down = true; pre.want('a', () => p.names, () => p.later, () => p.first); await go(0.2, false); bank.held = true; await go(7, true); expect(need.some((n) => bank.has(n))).toBe(false);
+    net.down = false; await go(8, true); expect(need.filter((n) => !bank.has(n))).toEqual([]);
+  });
   it('in Ruhe: Gescheitertes bleibt in der Reihe, auch der Vorrat; danach ist sie leer', async () => {
     const { bank, pre, net, go } = cut(); net.down = true; pre.want('a', () => names, () => ['en_lost_death'], () => []); await go(2, false); expect(pre.pending).toBeGreaterThan(0); net.down = false; await go(6, false); for (const n of names.slice(0, 3)) expect(bank.complete(n), n).toBe(true); expect(bank.stocked(file('en_lost_death'))).toBe(true); expect(pre.pending).toBe(0);
   });

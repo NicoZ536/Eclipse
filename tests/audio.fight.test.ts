@@ -37,6 +37,10 @@ describe('Der Sturm des Hirschs', () => {
 
 describe('Ansagen', () => {
   it('jeder Bossangriff mit längerem Ausholen kündigt sich an', () => { for (const id of ['hs_vanish', 'eh_dusk']) expect(BOSS_CUES[id]![0], id).toBeTruthy(); });
+  it('auch das leisere Zeichen eines Spiegelbilds wird nur einmal angehoben, nicht in jedem Bild', () => {
+    const lifts: number[] = [], desk = { play() {}, loop() {}, stop() {}, retime() {}, lift: (_: string, db: number) => lifts.push(db), duck: { trigger() {}, hold() {} } } as unknown as Desk, me: any = { id: 1, team: 'heroes', x: 0, z: 0, radius: 0.5 }, image: any = { id: 9, kind: 'summon', team: 'foes', defId: 'mirror_image', x: 3, z: 0, facing: Math.PI / 2, statuses: [], action: { id: 'at_hammer', phase: 'windup', t: 0, windup: 1, active: 0.2, recover: 1, targetId: 2 } };
+    const d = new Danger(), at = (t: number) => { image.action.t = t; d.update({ g: { state: { actors: [me, image], zones: [] } }, me, now: 5 + t } as unknown as Scene, desk); }; at(0.02); image.facing = -Math.PI / 2; for (let t = 0.1; t < 0.5; t += 1 / 60) at(t); expect(lifts).toEqual([8]);
+  });
   it('gilt der Angriff erst einem Partner und dann mir, wird sein Zeichen laut', () => {
     const lifts: [string, number][] = [], heard: Cue[] = [], desk = { play: (c: Cue) => heard.push(c), loop() {}, stop() {}, retime() {}, lift: (id: string, db: number) => lifts.push([id, db]), duck: { trigger() {}, hold() {} } } as unknown as Desk, me: any = { id: 1, team: 'heroes', x: 0, z: 0, radius: 0.5 }, boss: any = { id: 9, team: 'foes', defId: 'ash_tyrant', boss: { id: 'ash_tyrant', phase: 1 }, x: 3, z: 0, facing: Math.PI / 2, statuses: [], action: { id: 'at_hammer', phase: 'windup', t: 0, windup: 1, active: 0.2, recover: 1, targetId: 2 } };
     const d = new Danger(), at = (t: number) => { boss.action.t = t; d.update({ g: { state: { actors: [me, boss], zones: [] } }, me, now: 5 + t } as unknown as Scene, desk); }; at(0.02); const red = heard.find((c) => c.name === 'dg_red')!; expect(red.db).toBe(-8); at(0.1); expect(lifts).toEqual([]);
