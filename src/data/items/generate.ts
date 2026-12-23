@@ -20,9 +20,9 @@ export const RARITY_DEF: Record<Rarity, RarityDef> = {
   common: { weight: 500, luck: 0, affixes: [0, 0], quality: [0.8, 1], base: 1, minLevel: 1 },
   uncommon: { weight: 330, luck: 0.4, affixes: [1, 2], quality: [0.75, 1], base: 1.05, minLevel: 1 },
   rare: { weight: 135, luck: 0.9, affixes: [2, 3], quality: [0.8, 1.1], base: 1.12, minLevel: 1 },
-  epic: { weight: 30, luck: 1.3, affixes: [3, 4], quality: [0.9, 1.2], base: 1.2, minLevel: 3 },
-  legendary: { weight: 5, luck: 1.6, affixes: [4, 4], quality: [1, 1.3], base: 1.3, minLevel: 5 },
-  mythic: { weight: 0.5, luck: 2, affixes: [5, 5], quality: [1.2, 1.45], base: 1.42, minLevel: 24 },
+  epic: { weight: 22, luck: 1.3, affixes: [3, 4], quality: [0.9, 1.2], base: 1.2, minLevel: 3 },
+  legendary: { weight: 3, luck: 1.6, affixes: [4, 4], quality: [1, 1.3], base: 1.3, minLevel: 10 },
+  mythic: { weight: 0.2, luck: 2, affixes: [5, 5], quality: [1.2, 1.45], base: 1.42, minLevel: 24 },
 };
 export const rank = (r: Rarity): number => RARITIES.indexOf(r);
 export const MAX_ITEM_LEVEL = 50;

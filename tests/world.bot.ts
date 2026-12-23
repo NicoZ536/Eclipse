@@ -1,7 +1,7 @@
 /** Spielt einen ganzen Lauf: folgt dem Wegweiser, kämpft mit dem Kampf-Bot, öffnet Truhen, wählt den ersten Segen. */
-import type { Actor, SimEvent } from '../src/contracts/sim';
+import type { Actor, PlayerSetup, SimEvent } from '../src/contracts/sim';
 import { BTN } from '../src/contracts/sim';
-import type { ClassId, DifficultyId, RegionId } from '../src/contracts/ids';
+import type { ClassId, CompanionId, DifficultyId, RegionId } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
 import { Regions } from '../src/sim/registry';
 import { navOf } from '../src/sim/ai/nav';
@@ -14,8 +14,8 @@ import { drive, hero } from './ai.bot';
 import { spec } from './helpers';
 
 export interface RunReport { region: RegionId; phase: string; minutes: number; bossAt: number; kills: number; downs: number; rooms: string; xp: number; items: number; boons: number; fights: { room: string; kind: string; sec: number }[]; stuck: string; /** Verblutete */ deaths: number; /** meiste Gegner zugleich */ most: number; /** Erfahrung je Kopf */ xps: number[]; /** Prozessorzeit je Tick in ms */ tick: number; w: World }
-export function playRun(o: { region: RegionId; seed: number; cls?: ClassId; cls2?: ClassId; /** ganze Gruppe, ersetzt cls und cls2 */ party?: ClassId[]; level?: number; boost?: number; /** öffnet Truhen am Weg */ explore?: boolean; /** besucht vor dem Boss jeden bekannten Raum */ full?: boolean; /** geht nach dem Boss zum Start zurück und wieder zum Portal */ back?: boolean; difficulty?: DifficultyId; maxMin?: number; /** nach jedem Tick, mit dessen Ereignissen */ watch?: (w: World, me: Actor, events: SimEvent[]) => void }): RunReport {
-  const w = new World({ ...spec(o.region, o.seed), difficulty: o.difficulty ?? 'wanderer' }), level = o.level ?? Regions.get(o.region).level, list = o.party ?? [o.cls ?? 'guardian', ...(o.cls2 ? [o.cls2] : [])], heroes = list.map((c) => hero(w, c, level, o.boost ?? 1)), p = heroes[0]!; if (heroes.length < 2) w.addCompanion(p.id, 'c_healer', level);
+export function playRun(o: { region: RegionId; seed: number; cls?: ClassId; cls2?: ClassId; /** ganze Gruppe, ersetzt cls und cls2 */ party?: ClassId[]; level?: number; boost?: number; /** öffnet Truhen am Weg */ explore?: boolean; /** besucht vor dem Boss jeden bekannten Raum */ full?: boolean; /** geht nach dem Boss zum Start zurück und wieder zum Portal */ back?: boolean; difficulty?: DifficultyId; maxMin?: number; /** fertige Helden aus Spielständen, ersetzen Klasse, Level und boost */ setups?: PlayerSetup[]; companion?: CompanionId; /** nach jedem Tick, mit dessen Ereignissen */ watch?: (w: World, me: Actor, events: SimEvent[]) => void }): RunReport {
+  const w = new World({ ...spec(o.region, o.seed), difficulty: o.difficulty ?? 'wanderer' }), level = o.level ?? Regions.get(o.region).level, list = o.party ?? [o.cls ?? 'guardian', ...(o.cls2 ? [o.cls2] : [])], heroes = o.setups ? o.setups.map((s) => w.addPlayer(structuredClone(s))) : list.map((c) => hero(w, c, level, o.boost ?? 1)), p = heroes[0]!; if (heroes.length < 2) w.addCompanion(p.id, o.companion ?? 'c_healer', o.setups ? p.level : level);
   const began = new Map<number, number>(), fights: RunReport['fights'] = [], skip = new Set<number>(); let bossAt = 0, still = 0, lx = 0, lz = 0, stuck = '', downs = 0, boons = 0, deaths = 0, most = 0, cpu = 0, ticks = 0; const max = (o.maxMin ?? 25) * 3600;
   for (let i = 0; i < max && w.state.run.phase === 'active'; i++) {
     for (const f of fightsOf(w)) if (f.active && !began.has(f.roomId)) began.set(f.roomId, w.state.time);

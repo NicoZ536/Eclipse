@@ -16,7 +16,8 @@ import { Classes, Talents } from '../../sim/registry';
 import { RESOURCE_CAP, newId } from '../common';
 import { slotsFor } from '../inventory';
 import { defaultSettings, newProfile } from '../profile';
-import { AFTERGLOW_XP, MAX_LEVEL, attributePointsAt, learnables, talentPointsAt, xpForLevel } from '../progress';
+import { XP_CURVE } from '../../data/pace';
+import { MAX_LEVEL, attributePointsAt, barOf, carryXp, learnables, talentPointsAt } from '../progress';
 import { updateUnlocks } from '../run';
 
 export interface Repaired { profile: ProfileSave; /** verständliche Hinweise auf Korrekturen */ issues: string[] }
@@ -76,7 +77,7 @@ function repairCharacter(raw: unknown, issues: string[], ids: Set<string>, uids:
   const picked: string[] = [0, 1, 2, 3].map((i) => list(lo.abilities)[i]).map((a, i, l) => (has(a, 'ability') && l.indexOf(a) === i ? a : '')), rest = [...cls.startAbilities, ...unlockedAbilities.filter((a) => has(a, 'ability'))].filter((a) => !picked.includes(a));
   const abilities = picked.map((a) => a || rest.shift()!) as CharacterSave['loadout']['abilities'];
   return {
-    ...(raw as CharacterSave), id, name, classId, createdAt: num(raw.createdAt, 0, 1e15, Date.now()), playTime: num(raw.playTime, 0, 1e10, 0), level, xp: int(raw.xp, 0, (level >= MAX_LEVEL ? AFTERGLOW_XP : xpForLevel(level)) - 1, 0),
+    ...(raw as CharacterSave), id, name, classId, createdAt: num(raw.createdAt, 0, 1e15, Date.now()), playTime: num(raw.playTime, 0, 1e10, 0), level, xp: carryXp(level, int(raw.xp, 0, 1e9, 0), raw.xpCurve), xpCurve: int(raw.xpCurve, XP_CURVE, 99, XP_CURVE),
     attributes, attributePoints: earned - spent, talents, talentPoints: talentPointsAt(level) - ranks, unlockedAbilities,
     loadout: { ...lo, abilities, ultimate: has(lo.ultimate, 'ultimate') ? lo.ultimate : cls.ultimate, special: has(lo.special, 'special') ? lo.special : null }, equipment, inventory,
     tint: /^#[0-9a-f]{6}$/i.test(raw.tint) ? raw.tint : cls.color, stats: { ...st, kills: int(st.kills, 0, 1e9, 0), bosses: int(st.bosses, 0, 1e9, 0), runs: int(st.runs, 0, 1e9, 0), victories: int(st.victories, 0, 1e9, 0), deaths: int(st.deaths, 0, 1e9, 0) }, pity: int(raw.pity, 0, 1e6, 0),

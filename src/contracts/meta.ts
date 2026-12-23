@@ -29,6 +29,7 @@ export interface ItemInstance {
 export interface CharacterSave {
   id: string; name: string; classId: ClassId; createdAt: number; playTime: number;
   level: number; xp: number;
+  /** Fassung der Erfahrungskurve, in der `xp` zählt (data/pace); fehlt bei Ständen von vor Fassung 2 */ xpCurve?: number;
   attributes: Record<AttributeId, number>; attributePoints: number;
   /** Talent-ID -> Rang */ talents: Record<string, number>; talentPoints: number;
   /** freigeschaltete Fähigkeiten */ unlockedAbilities: string[];

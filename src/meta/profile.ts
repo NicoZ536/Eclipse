@@ -4,6 +4,7 @@ import type { ClassId } from '../contracts/ids';
 import { Classes } from '../sim/registry';
 import { generateItem } from '../data/items';
 import { Rng, hashString } from '../core/rng';
+import { XP_CURVE } from '../data/pace';
 import { newId } from './common';
 
 export const defaultSettings = (): SettingsSave => ({
@@ -22,7 +23,7 @@ export function newCharacter(name: string, classId: ClassId): CharacterSave {
   const c = Classes.get(classId), weapon = generateItem(new Rng(hashString(classId)), { itemLevel: 1, classId, slot: 'weapon', weapon: c.weapons[0]!.type, rarity: 'common' }); weapon.isNew = false; weapon.uid = newId();
   const unlockedAbilities = [...new Set([...c.startAbilities, ...c.abilities.filter((a) => a.level <= 1).map((a) => a.id), c.ultimate])];
   return {
-    id: newId(), name, classId, createdAt: Date.now(), playTime: 0, level: 1, xp: 0, attributes: { ...c.startAttributes }, attributePoints: 0, talents: {}, talentPoints: 0, unlockedAbilities,
+    id: newId(), name, classId, createdAt: Date.now(), playTime: 0, level: 1, xp: 0, xpCurve: XP_CURVE, attributes: { ...c.startAttributes }, attributePoints: 0, talents: {}, talentPoints: 0, unlockedAbilities,
     loadout: { abilities: [...c.startAbilities], ultimate: c.ultimate, special: null }, equipment: { weapon }, inventory: [], tint: c.color, stats: { kills: 0, bosses: 0, runs: 0, victories: 0, deaths: 0 }, pity: 0,
   };
 }

@@ -3,6 +3,7 @@ import type { EquipSlot, Rarity, RegionId, ResourceId } from '../contracts/ids';
 import { EQUIP_SLOTS, EXPEDITION_REGIONS, REGION_RESOURCE } from '../contracts/ids';
 import type { CharacterSave, ItemInstance, MetaAction, ProfileSave } from '../contracts/meta';
 import { rank } from '../data/items';
+import { FORGE_PACE } from '../data/pace';
 import { traitWorth } from '../data/traits';
 import { type Cost, addCost, costText, count, done, fail, findItem, grant } from './common';
 import { betterHand, itemScore } from './stats';
@@ -69,7 +70,7 @@ export function regionalFor(itemLevel: number, p?: ProfileSave): ResourceId {
 export const rarityCost = (it: ItemInstance): number => 1 + rank(it.rarity) * 0.35;
 /** Kosten der Schmiedestufe `n` (1..10). */
 export function upgradeStepCost(it: ItemInstance, n: number, p?: ProfileSave): Cost {
-  const f = n * (1 + it.itemLevel * 0.06) * rarityCost(it), out: Cost = { gold: Math.round(18 * f), essence: Math.round(2 * f) };
+  const f = n * FORGE_PACE.cost * (1 + Math.max(0, n - 5) * FORGE_PACE.late) * (1 + it.itemLevel * 0.06) * rarityCost(it), out: Cost = { gold: Math.round(18 * f), essence: Math.round(2 * f) };
   if (n >= 4) out[regionalFor(it.itemLevel, p)] = Math.round((n - 2) * rarityCost(it)); if (n >= 7) out.shards = (n - 6) * 2; return out;
 }
 /** Anteil von Gold, Essenz und Splittern der Aufwertung, den Zerlegen zurückgibt – Umsteigen auf bessere Funde soll sich lohnen. */
