@@ -27,6 +27,8 @@ export class Titles implements HudPart {
   }
   /** Ortsname, Bossfall oder Phasenwechsel im Bild oder gleich dran */
   get big() { return (this.cur?.rank ?? -1) >= 2 || this.queue.some((q) => q.rank >= 2); }
+  /** Irgendein Titel steht im Bild: Der Zielpfeil läge oft genau darauf, die Auftragszeile weist den Weg weiter */
+  get showing() { return !!this.cur && this.t <= this.cur.time - 0.35; }
   /** Der Ortsname steht im Bild: Randmarken treten solange zurück */
   get naming() { return !!this.cur && this.t <= this.cur.time - 0.35 && this.cur.el.classList.contains('region'); }
   /** Liefert false, wenn dieselbe Zuflucht nur neu aufgebaut wurde (Ausbau, anderer Begleiter): Dann entfällt der Titel. */
