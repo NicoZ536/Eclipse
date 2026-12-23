@@ -2,6 +2,8 @@
 import { ELEMENTS, EXPEDITION_REGIONS, type Element, type RegionId } from '../../../contracts/ids';
 import type { EnemyDef, SynergyDef } from '../../../contracts/defs';
 import type { ProfileSave } from '../../../contracts/meta';
+import { CHAPTERS_LIVE } from '../../../data/pace';
+import { midbossCodex } from '../../../data/story/midbossTales';
 import { Enemies, Regions, Statuses } from '../../../sim/registry';
 import { ELEMENT_NAME } from '../../icons/icon';
 
@@ -65,15 +67,21 @@ export const familyOf = (d: EnemyDef): { word: string; icon: string } => (FAMILY
 export const roleOf = (d: EnemyDef): string => (ROLE as Record<string, string | undefined>)[d.role] ?? '';
 export type Rank = 'common' | 'mid' | 'boss';
 export const RANK_NAME: Record<Rank, string> = { boss: 'Bosse', mid: 'Zwischengegner', common: 'Die Verlorenen und ihresgleichen' };
-/** Bosse haben eine Bossangabe; was keine der üblichen Rollen spielt, steht zwischen ihnen und den gewöhnlichen Gegnern. */
-export const rankOf = (d: EnemyDef): Rank => (d.boss ? 'boss' : d.role in ROLE && d.role !== 'boss' && d.family !== 'boss' ? 'common' : 'mid');
-export interface Beast { def: EnemyDef; regions: RegionId[]; known: boolean; rank: Rank }
+/** Bosse und Zwischengegner nennen es in ihren Daten; was sonst keine der üblichen Rollen spielt, steht ebenfalls zwischen ihnen und den gewöhnlichen Gegnern. */
+export const rankOf = (d: EnemyDef): Rank => (d.boss ? 'boss' : d.midboss ? 'mid' : d.role in ROLE && d.role !== 'boss' && d.family !== 'boss' ? 'common' : 'mid');
+export interface Beast { def: EnemyDef; regions: RegionId[]; known: boolean; rank: Rank; /** Vorgeschichte, Hinweise und Bild eines Zwischengegners */ tale?: ReturnType<typeof midbossCodex>[number] }
 /** Steht diese Kennung irgendwo in den Angaben des Gebiets? Neue Listen dort (etwa für Zwischengegner) zählen damit von selbst. */
 const livesIn = (r: RegionId, id: string): boolean => { const d = Regions.find(r); return !!d && Object.values(d).some((v) => v === id || (Array.isArray(v) && v.some((x) => x === id || (x as { id?: unknown } | null)?.id === id))); };
-/** Gegner gelten als bekannt, sobald eine ihrer Regionen offen ist; Bosse erst nach ihrem Fall. */
-export function bestiary(p: ProfileSave): Beast[] {
-  const order: Rank[] = ['common', 'mid', 'boss']; return Enemies.all().filter((d) => d.family !== 'dummy').map((def): Beast => { const regions = EXPEDITION_REGIONS.filter((r) => livesIn(r, def.id)); return { def, regions, rank: rankOf(def), known: def.boss ? !!p.story.bosses[def.boss.id] : regions.some((r) => p.story.unlockedRegions.includes(r)) }; }).filter((b) => b.regions.length)
-    .sort((a, b) => order.indexOf(a.rank) - order.indexOf(b.rank) || EXPEDITION_REGIONS.indexOf(a.regions[0]!) - EXPEDITION_REGIONS.indexOf(b.regions[0]!));
+/**
+ * Gegner gelten als bekannt, sobald eine ihrer Regionen offen ist; Bosse erst nach ihrem Fall, Zwischengegner nach der ersten Begegnung.
+ * Zwischengegner treten nur in Kapiteln auf: Solange die ruhen (`live`), stehen sie weder in der Liste noch in der Zählung.
+ */
+export function bestiary(p: ProfileSave, live: boolean = CHAPTERS_LIVE): Beast[] {
+  const order: Rank[] = ['common', 'mid', 'boss'], tales = new Map(midbossCodex(p.story.flags).map((t) => [t.id as string, t]));
+  return Enemies.all().filter((d) => d.family !== 'dummy' && (live || !d.midboss)).map((def): Beast => {
+    const regions = def.midboss ? [def.midboss.region] : EXPEDITION_REGIONS.filter((r) => livesIn(r, def.id)), tale = def.midboss && tales.get(def.midboss.id);
+    return { def, regions, rank: rankOf(def), tale, known: tale ? tale.met : def.boss ? !!p.story.bosses[def.boss.id] : regions.some((r) => p.story.unlockedRegions.includes(r)) };
+  }).filter((b) => b.regions.length).sort((a, b) => order.indexOf(a.rank) - order.indexOf(b.rank) || EXPEDITION_REGIONS.indexOf(a.regions[0]!) - EXPEDITION_REGIONS.indexOf(b.regions[0]!));
 }
 /** Was einen Gegner ausmacht, in fünf Stufen gegen die übrigen seines Rangs gemessen */
 export function traitsOf(d: EnemyDef): { label: string; icon: string; n: number }[] {
