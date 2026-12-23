@@ -5,6 +5,7 @@ import type { CharacterSave, ItemInstance, MetaAction, ProfileSave } from '../co
 import { Rng, hash2, hashString } from '../core/rng';
 import { ITEM_SLOT_TYPES, MAX_UPGRADE, findBase, generateItem, rank, rollAffix } from '../data/items';
 import { formatStat } from '../data/affixes';
+import { findTrait, rollTrait, traitPower, traitAmount, traitsOf } from '../data/traits';
 import { SANCTUARY, findSanctuary, type SanctuaryDef } from '../data/sanctuary';
 import { type Cost, activeCharacter, costText, count, done, fail, findItem, grant, metaRng, newId, pay } from './common';
 import { INVENTORY_CAP, canEquip, rarityCost as tier, regionalFor, sellValue, upgradeStepCost } from './inventory';
@@ -59,6 +60,13 @@ export const rerollAffix = (uid: string, index: number): MetaAction => (p, c) =>
   const cost = rerollCost(p, it); if (!cost) return fail('Benötigt Schmiede Stufe 1'); const no = pay(p, cost); if (no) return no;
   const a = rollAffix(metaRng(), it.slot, it.itemLevel, it.rarity, it.classId ?? c.classId, it.affixes.map((x) => x.stat), elementsOf(c))!;
   it.affixes[index] = a; it.rerolls = (it.rerolls ?? 0) + 1; return done(`Neu: ${formatStat(a.stat, a.value)}`);
+};
+/** Ersetzt eine Prägung durch eine andere derselben Stufe. Preis und Zähler teilt sie sich mit den übrigen Eigenschaften. */
+export const rerollTrait = (uid: string, index: number): MetaAction => (p, c) => {
+  const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); const it = at.item, traits = traitsOf(it); if (!traits[index]) return fail('Keine Prägung gewählt');
+  const cost = rerollCost(p, it); if (!cost) return fail('Benötigt Schmiede Stufe 1'); const fresh = rollTrait(metaRng(), it.slot, it.rarity, { classId: it.classId ?? c.classId, elements: elementsOf(c) }, traits.map((t) => t.id));
+  if (!fresh) return fail('Dafür gibt es keine andere Prägung'); const no = pay(p, cost); if (no) return no;
+  it.traits = traits.map((t, i) => (i === index ? fresh : { ...t })); it.rerolls = (it.rerolls ?? 0) + 1; const def = findTrait(fresh.id)!; return done(`Neu: ${def.name}, ${traitAmount(def, fresh.value * traitPower(it.upgrade))}`);
 };
 const CRAFT_BASE: Record<Rarity, Cost | null> = {
   common: { gold: 30, essence: 4 }, uncommon: { gold: 75, essence: 12 }, rare: { gold: 180, essence: 30 }, epic: { gold: 480, essence: 80, shards: 10 }, legendary: { gold: 1500, essence: 240, shards: 50 }, mythic: null,

@@ -10,6 +10,7 @@ import { isAffixStat, statUnit } from '../../data/affixes';
 import { ITEM_SLOT_TYPES, LEGENDARY_ROLL, MAX_ITEM_LEVEL, MAX_UPGRADE, SLOT_NAME, findBase } from '../../data/items';
 import { findSet } from '../../data/legendaries';
 import { LEGENDARIES } from '../../data/legendaryIds';
+import { repairTraits } from '../../data/traits';
 import { SANCTUARY } from '../../data/sanctuary';
 import { Classes, Talents } from '../../sim/registry';
 import { RESOURCE_CAP, newId } from '../common';
@@ -45,6 +46,7 @@ export function repairItem(raw: unknown): ItemInstance | null {
     base: values(raw.base), affixes: values(raw.affixes), legendary: spec ? { id: spec.id, value: legendaryValue(raw.legendary.value, spec.value) } : null,
     upgrade: int(raw.upgrade, 0, MAX_UPGRADE, 0), locked: raw.locked === true, isNew: raw.isNew === true,
   };
+  const traits = repairTraits(raw.traits, out); if (traits.length) out.traits = traits; else delete out.traits;
   if (weapon) out.weapon = weapon; else delete out.weapon; if (set) out.setId = set.id; else delete out.setId; if (raw.rerolls !== undefined) out.rerolls = int(raw.rerolls, 0, 1e6, 0); return out;
 }
 

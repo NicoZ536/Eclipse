@@ -21,14 +21,14 @@ export const { setAbility, setUltimate, setSpecial } = prog;
 export const unlockAbility = withGoals(prog.unlockAbility);
 export { MAX_LEVEL, abilityCost, attributeResetCost, learnBlock, learnables, talentGate, talentResetCost, talentStatus, xpForLevel, type Learnable, type TalentState } from './progress';
 // Basis
-export const upgradeBuilding = withGoals(hub.upgradeBuilding), upgradeItem = withGoals(hub.upgradeItem), rerollAffix = withGoals(hub.rerollAffix), craftItem = withGoals(hub.craftItem);
+export const upgradeBuilding = withGoals(hub.upgradeBuilding), upgradeItem = withGoals(hub.upgradeItem), rerollAffix = withGoals(hub.rerollAffix), rerollTrait = withGoals(hub.rerollTrait), craftItem = withGoals(hub.craftItem);
 export const buyMarketItem = withGoals(hub.buyMarketItem), refreshMarket = withGoals(hub.refreshMarket), buySanctuary = withGoals(hub.buySanctuary), exchange = withGoals(hub.exchange);
 export {
   BUILDING_NAME, buildingCost, buildingInfo, craftCost, craftLevel, exchangeYield, exchangeable, itemUpgradeCost, marketOffers, marketRefreshCost, maxCraftRarity, maxUpgrade,
   rerollCost, sanctuaryCost, sanctuaryList, type MarketOffer, type SanctuaryEntry,
 } from './hub';
 // Anzeige
-export { BESIDE, attributeHint, compareItem, describeItem, itemScore, legendaryText, statSheet, weaponName, type ItemCompare, type ItemInfo, type ItemLine, type StatGroup, type StatRow } from './stats';
+export { BESIDE, attributeHint, compareItem, describeItem, itemScore, legendaryText, statSheet, traitLines, weaponName, type ItemCompare, type ItemInfo, type ItemLine, type StatGroup, type StatRow, type TraitLine } from './stats';
 export { goalList, type GoalEntry } from './goals';
 export { SPECIALS } from '../data/specials';
 // Lauf
