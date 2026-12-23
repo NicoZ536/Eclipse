@@ -23,7 +23,9 @@ function heap(rx: number, h: number, rz: number, seed: number, o: { lee?: number
   return (x, y, z) => { const a = Math.atan2(x, z), q = 0.82 + noise3(Math.sin(a) * 1.3 + 4, seed * 1.7, Math.cos(a) * 1.3 + 4, 5) * 0.36, X = x * rx * q, Z = z * rz * q; return [X + Math.max(0, y) * (o.lee ?? 0) * rx + (o.bow ?? 0) * Z * Z, y * h * (0.9 + noise3(X * 2, seed, Z * 2, 6) * 0.2), Z]; };
 }
 /** Seitenflächen von Stoff, Holz und Stein aufhellen, damit die Zeichnung im Schatten lesbar bleibt; Schnee und Eis sind es schon */
-function lift(k: Kit, side: number) { const { tone, nor, mat } = k.g; for (let i = 0; i < tone.length; i++) if (mat[i * 4]! < 0.25 && mat[i * 4 + 2] !== SURF.leaf) tone[i]! *= 1 + (side - 1) * Math.min(1, Math.max(0, (0.8 - Math.abs(nor[i * 3 + 1]!)) * 2.5)); }
+export function lift(k: Kit, side: number) { const { tone, nor, mat } = k.g; for (let i = 0; i < tone.length; i++) if (mat[i * 4]! < 0.25 && mat[i * 4 + 2] !== SURF.leaf) tone[i]! *= 1 + (side - 1) * Math.min(1, Math.max(0, (0.8 - Math.abs(nor[i * 3 + 1]!)) * 2.5)); }
+/** Hauch Eigenlicht auf allem, was nicht schon leuchtet: hält Drinnen die Schraffur dünn, damit man Form und Farbe erkennt */
+export function soften(k: Kit, g: number) { const { mat } = k.g; for (let i = 0; i < mat.length; i += 4) if (mat[i]! < g) mat[i] = g; }
 /** Windrippeln auf einer Wehe: feine Bögen quer zum Wind, gleiche Maße wie bei `mound` */
 function ripples(k: Kit, rx: number, h: number, rz: number, seed: number, o: { lee?: number; bow?: number }, x: number, z: number, n: number) {
   const f = heap(rx, h, rz, seed, o), P = [[0, 1], [0.2, 0.97], [0.47, 0.8], [0.74, 0.42], [0.93, 0.1], [1, -0.12]], y = (r: number) => { for (let i = 1; i < P.length; i++) if (r <= P[i]![0]!) { const [a, b] = P[i - 1]!, [c, d] = P[i]!; return b! + ((d! - b!) * (r - a!)) / (c! - a!); } return -0.12; }, p = new Part();

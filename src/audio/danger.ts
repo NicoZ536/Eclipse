@@ -14,15 +14,15 @@ const table = (rows: Record<Sign, string>): Record<string, Sign | null> => Objec
 /** Fähigkeit -> Zeichen; null = eigene Dramaturgie oder harmlos */
 export const GEFAHR: Record<string, Sign | null> = {
   ...table({
-    dg_red: 'ck_judgement gl_slam sn_erupt hv_slam ed_staff co_slam at_hammer at_hammer_chain at_leap fg_overhead fg_rings eh_echo_tyrant',
-    dg_blade: 'rw_wedge rw_crush ih_bite ih_pounce sn_claw wa_butt wt_grab gl_sweep hv_sweep hv_push ed_swing lost_claw lost_lunge ra_kick ck_cleave ck_bash co_sweep dr_slam dr_grab sh_slash sh_backstab sl_scratch sl_leap tb_bite ef_slash se_bite hs_gore hs_toss hs_kick fg_cleave fg_backswing at_sweep do_lash eh_lash',
-    dg_ground: 'wa_icicles we_threads hv_load hv_avalanche ed_icicles ed_sledge ed_storm co_quake tp_wave mw_mist as_pool ea_rifts dr_spew hs_hoof hs_roots fg_wave fg_pools do_geysers do_tide do_crosstide at_fissures at_ashrain at_hunt at_flood eh_thorns eh_rifts eh_fold eh_nova eh_echo_guardian eh_echo_oracle',
-    dg_shot: 'wa_bolt wa_volley gl_roll ed_embers ra_shot ra_volley tb_spikes co_boulder at_sparks',
+    dg_red: 'gu_slam to_slam bw_smash bo_stomp sg_crack kw_kettle kw_stoke ck_judgement gl_slam sn_erupt hv_slam ed_staff co_slam at_hammer at_hammer_chain at_leap fg_overhead fg_rings eh_echo_tyrant',
+    dg_blade: 'gu_swing gu_whirl ul_jab ul_sweep sm_staff sm_sweep to_swing to_shove bw_ladle bo_jab bo_swing sg_lash sg_whirl kw_poke kw_rake rw_wedge rw_crush ih_bite ih_pounce sn_claw wa_butt wt_grab gl_sweep hv_sweep hv_push ed_swing lost_claw lost_lunge ra_kick ck_cleave ck_bash co_sweep dr_slam dr_grab sh_slash sh_backstab sl_scratch sl_leap tb_bite ef_slash se_bite hs_gore hs_toss hs_kick fg_cleave fg_backswing at_sweep do_lash eh_lash',
+    dg_ground: 'gu_throw ul_traps ul_pounce sm_wax sm_snuff sm_blackout to_weights bw_bucket bw_glaze bo_net sg_beat sg_links kw_embers wa_icicles we_threads hv_load hv_avalanche ed_icicles ed_sledge ed_storm co_quake tp_wave mw_mist as_pool ea_rifts dr_spew hs_hoof hs_roots fg_wave fg_pools do_geysers do_tide do_crosstide at_fissures at_ashrain at_hunt at_flood eh_thorns eh_rifts eh_fold eh_nova eh_echo_guardian eh_echo_oracle',
+    dg_shot: 'bo_harpoon wa_bolt wa_volley gl_roll ed_embers ra_shot ra_volley tb_spikes co_boulder at_sparks',
     dg_magic: 'we_needle mw_bolt mw_hex tp_bolt ea_orb as_embers do_tears do_echo fg_crescent eh_spiral',
-    dg_charge: 'hv_plow tb_charge ef_dash hs_bound hs_charge hs_mistrun hs_stampede fg_shadowrush eh_echo_stag',
-    dg_fuse: 'ef_detonate', dg_pull: 'wt_sap wt_flare se_drain se_burst do_undertow', dg_beam: 'ea_beam do_gaze eh_beams', dg_call: 'ih_howl we_shell we_snuff ed_gather ed_hounds mw_call as_rally tp_mend tp_veil hs_call at_call',
+    dg_charge: 'to_charge bw_slide bo_rush sg_drive kw_haul hv_plow tb_charge ef_dash hs_bound hs_charge hs_mistrun hs_stampede fg_shadowrush eh_echo_stag',
+    dg_fuse: 'ef_detonate', dg_pull: 'gu_chain ul_snare wt_sap wt_flare se_drain se_burst do_undertow', dg_beam: 'ea_beam do_gaze eh_beams', dg_call: 'to_toll bw_pump ih_howl we_shell we_snuff ed_gather ed_hounds mw_call as_rally tp_mend tp_veil hs_call at_call',
   }),
-  ea_blink: null, sh_shadowstep: null, hs_vanish: null, fg_fade: null, fg_judgement: null, do_fade: null, do_mirrors: null, do_drown: null, at_forge: null, ed_lullaby: null, sn_dive: null, eh_dusk: null, eh_sealed: null,
+  ul_back: null, sm_glide: null, ea_blink: null, sh_shadowstep: null, hs_vanish: null, fg_fade: null, fg_judgement: null, do_fade: null, do_mirrors: null, do_drown: null, at_forge: null, ed_lullaby: null, sn_dive: null, eh_dusk: null, eh_sealed: null,
 };
 /** Zeichen einer Fähigkeit; Unbekanntes warnt nach Blockbarkeit */
 export const signOf = (d: Pick<AbilityDef, 'id' | 'unblockable'>): Sign | null => (d.id in GEFAHR ? GEFAHR[d.id]! : d.unblockable ? 'dg_red' : 'dg_blade');
@@ -39,6 +39,14 @@ export const BEING: Record<string, string> = {
 };
 /** Boss: Ansage beim Ausholen, Schlag beim Wirken. Leer = das übernimmt eine Zone, ein fx oder bossClock.ts. */
 export const BOSS_CUES: Record<string, [say: string, hit: string]> = {
+  bw_ladle: ['do_breath', 'swing_big'], bw_smash: ['do_breath', 'slam'], bw_bucket: ['do_breath', 'flood_burst'], bw_glaze: ['do_breath', 'swing_big'], bw_slide: ['do_breath', 'ab_hs_charge'], bw_pump: ['do_breath', 'flood_burst'],
+  bo_jab: ['fg_draw', 'swing_big'], bo_swing: ['fg_draw', 'swing_big'], bo_harpoon: ['fg_draw', ''], bo_stomp: ['fg_draw', 'slam'], bo_rush: ['fg_draw', 'ab_hs_charge'], bo_net: ['fg_draw', 'swing_big'],
+  sg_lash: ['at_lift', 'swing_big'], sg_whirl: ['at_lift', 'swing_big'], sg_crack: ['at_lift', 'slam'], sg_drive: ['at_lift', 'ab_hs_charge'], sg_beat: ['at_lift', ''], sg_links: ['at_lift', 'at_blow'],
+  kw_poke: ['at_lift', 'swing_big'], kw_rake: ['at_lift', 'swing_big'], kw_kettle: ['at_lift', 'at_blow'], kw_embers: ['at_lift', 'at_spark'], kw_haul: ['at_lift', 'ab_hs_charge'], kw_stoke: ['at_lift', 'at_blow'],
+  gu_swing: ['fg_draw', 'swing_big'], gu_chain: ['fg_draw', 'swing_big'], gu_slam: ['fg_draw', 'slam'], gu_whirl: ['fg_draw', 'swing_big'], gu_throw: ['fg_draw', 'swing_big'],
+  ul_jab: ['hs_gore_w', 'swing_big'], ul_sweep: ['hs_gore_w', 'swing_big'], ul_snare: ['hs_gore_w', 'swing_big'], ul_traps: ['hs_gore_w', 'swing_big'], ul_pounce: ['hs_hoof_w', 'hs_leap'], ul_back: ['', 'hs_leap'],
+  sm_staff: ['do_breath', 'swing_big'], sm_sweep: ['do_breath', 'swing_big'], sm_snuff: ['do_breath', ''], sm_wax: ['do_breath', 'swing_big'], sm_glide: ['do_fade_out', ''], sm_blackout: ['do_breath', 'slam'],
+  to_swing: ['fg_draw', 'swing_big'], to_shove: ['fg_draw', 'swing_big'], to_slam: ['fg_draw', 'slam'], to_charge: ['fg_draw', 'ab_hs_charge'], to_weights: ['fg_draw', ''], to_toll: ['fg_draw', 'swing_big'],
   hv_sweep: ['fg_draw', 'swing_big'], hv_push: ['fg_draw', 'swing_big'], hv_plow: ['fg_draw', 'ab_hs_charge'], hv_slam: ['fg_draw', 'slam'], hv_load: ['fg_draw', 'swing_big'], hv_avalanche: ['fg_draw', 'slam'],
   ed_swing: ['do_breath', 'swing_big'], ed_staff: ['do_breath', 'slam'], ed_icicles: ['do_breath', ''], ed_embers: ['do_breath', 'at_spark'], ed_gather: ['do_breath', 'do_mirror_on'], ed_storm: ['do_breath', 'flood_burst'], ed_sledge: ['do_breath', ''], ed_hounds: ['do_breath', 'hs_call2'], ed_lullaby: ['do_drown_up', ''],
   hs_gore: ['hs_gore_w', 'hs_antler'], hs_toss: ['hs_gore_w', 'hs_antler'], hs_kick: ['hs_hoof_w', 'hs_antler'], hs_hoof: ['hs_hoof_w', 'slam'], hs_bound: ['hs_hoof_w', 'hs_leap'], hs_charge: ['hs_gore_w', 'ab_hs_charge'], hs_mistrun: ['hs_gore_w', 'ab_hs_charge'], hs_stampede: ['hs_gore_w', 'ab_hs_charge'], hs_roots: ['hs_hoof_w', 'hs_root_plant'], hs_call: ['', 'hs_call2'], hs_vanish: ['hs_vanish_w', 'hs_vanish2'],

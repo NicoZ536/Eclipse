@@ -15,6 +15,10 @@ const GAITS: Record<string, Partial<Gait>> = {
   // Wuchtig: der Fuß fällt, der Körper sackt nach
   colossus: { stomp: 1, bob: 1.1, sway: 1.7, cadence: 0.82, lift: 1.25, heel: 0.4, track: 0.05, rise: 0 }, cursed_knight: { stomp: 0.8, bob: 1.1, sway: 1.2, heel: 0.5, cadence: 0.92, rise: 0.2 }, ash_tyrant: { stomp: 0.9, bob: 1.2, heel: 0.5, rise: 0.1 }, fallen_guardian: { stomp: 0.6, heel: 0.6, rise: 0.2 },
   glacier: { stomp: 1, bob: 1.2, sway: 1.9, cadence: 0.72, lift: 1.1, heel: 0.3, track: 0.07, rise: 0, limp: 0.12 }, snow_warden: { stomp: 0.7, bob: 1, sway: 1.4, cadence: 0.9, heel: 0.5, track: 0.03, rise: 0.1 },
+  // Wärter aus Wäldern und Valtheris: der Eintreiber wälzt sich voran, der Fallensteller schleicht, der Verdunkler gleitet, der Turmwächter stampft auf Stroh
+  mill_warden: { stomp: 0.8, bob: 1.1, sway: 1.8, cadence: 0.92, heel: 0.4, track: 0.06, rise: 0.05, wobble: 0.3 }, lodge_warden: { prowl: 0.55, stride: 1.15, lift: 1.15, heel: 1, twist: 1.1, rise: 0.2 }, archive_warden: { lift: 0.3, bob: 0.15, stride: 0.55, cadence: 1.1, heel: 0.15, rise: 0 }, belfry_warden: { stomp: 0.55, bob: 1, sway: 1.3, cadence: 0.92, heel: 0.4, track: 0.04, rise: 0.05 },
+  // Wärter aus Heiligtum und Aschelande: Holzschuhe klappern, der Harpunier federt, die Aufseherin schreitet, der Köhler schleppt den Kessel
+  bath_warden: { stomp: 0.5, bob: 1.1, sway: 1.5, cadence: 0.95, heel: 0.6, track: 0.03, rise: 0.1 }, boat_warden: { stride: 1.1, prowl: 0.25, lift: 1.05, heel: 0.9, twist: 1.2, rise: 0.3 }, forge_warden: { stomp: 0.35, stride: 1.05, heel: 0.9, sway: 0.9, bob: 0.8, rise: 0.4 }, kiln_warden: { stomp: 0.5, limp: 0.35, wobble: 0.7, crouch: 0.03, cadence: 0.88, heel: 0.4, rise: 0 },
   // Schreitend: kleine, ruhige Schritte unter langer Robe
   frost_nurse: { lift: 0.4, bob: 0.3, stride: 0.6, cadence: 1.15, heel: 0.2, rise: 0, wobble: 0.3 },
   frost_weaver: { lift: 0.4, bob: 0.25, stride: 0.72, cadence: 0.85, heel: 0.25, rise: 0 },
@@ -28,6 +32,8 @@ const BODIES: Record<string, Partial<BodyTraits>> = {
   colossus: { mass: 5, lean: 0.6, breath: 1.6, bounce: 0.4, sway: 1.2 }, cursed_knight: { mass: 2.2, lean: 0.8, bounce: 0.5, breath: 1.2 }, training_dummy: { lean: 0, breath: 0, bounce: 0, sway: 0 },
   frost_nurse: { mass: 2.4, lean: 0.45, bounce: 0.2 },
   frost_weaver: { mass: 1.6, lean: 0.4, bounce: 0.2, sway: 0.8 }, warmth_thief: { mass: 0.8, lean: 1.1, bounce: 1.1, breath: 1.3 }, glacier: { mass: 6, lean: 0.55, breath: 1.5, bounce: 0.2, sway: 1.1 }, snow_warden: { mass: 3, lean: 0.6, breath: 1.5, bounce: 0.2 },
+  mill_warden: { mass: 3.4, lean: 0.5, breath: 1.6, bounce: 0.6, sway: 1.3 }, lodge_warden: { mass: 1.1, lean: 1.1, breath: 1.3, bounce: 0.7 }, archive_warden: { mass: 1.5, lean: 0.5, breath: 0.7, bounce: 0 }, belfry_warden: { mass: 3.2, lean: 0.55, breath: 1.4, bounce: 0.2 },
+  bath_warden: { mass: 2.4, lean: 0.6, breath: 1.4, bounce: 0.4 }, boat_warden: { mass: 1.4, lean: 0.9, breath: 1.1, bounce: 0.6 }, forge_warden: { mass: 1.8, lean: 0.6, breath: 1, bounce: 0.3 }, kiln_warden: { mass: 2.6, lean: 0.7, breath: 1.7, bounce: 0.3, sway: 1.2 },
   hollow_stag: { mass: 3, lean: 0.4, bounce: 0 }, fallen_guardian: { mass: 3.2, lean: 0.55, bounce: 0.3 }, ash_tyrant: { mass: 4.5, lean: 0.5, bounce: 0.3 }, drowned_oracle: { mass: 2, lean: 0.5, bounce: 0 }, eclipse_heart: { mass: 2, lean: 0.5, bounce: 0 }, thorn_beast: { mass: 1.2, lean: 0.8 },
   rime_walker: { mass: 1.3, sway: 1.4, bounce: 0.3, breath: 1.2 }, ice_hound: { mass: 0.7, lean: 1.2 }, snow_lurker: { mass: 1.5, lean: 0.5, bounce: 0.3, sway: 0.7 }, crown_archer: { mass: 1.5, lean: 0.8, bounce: 0.4 },
 };

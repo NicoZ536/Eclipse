@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Interactable, LightPlacement } from '../../contracts/sim';
 import { damp } from '../../core/math';
+import { spotsOf } from '../../data/doors/layout';
 import type { LiveLight } from '../core/lights';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import { createView, resourceOf, type View } from './objects/kinds';
@@ -12,7 +13,8 @@ const RANGE = 40, HINT = 7, RINGS = 8;
 /** Bodenring jedes nutzbaren Objekts: Koronagold. Rot am Boden gehört allein den gegnerischen Angriffen. */
 const RING = new THREE.Color('#ffd58a');
 /** Grundlicht je Art für die Lichtkarte: Höhe, Farbe, Stärke, Reichweite, Flackern */
-const LIGHT: Partial<Record<Interactable['kind'], [number, string, number, number, number]>> = { campfire: [0.9, 'warm', 24, 12, 0.5], shrine: [1.6, '#7cc6ff', 6, 7, 0.08], cursed_shrine: [1.5, '#b04bff', 9, 7, 0.25], blood_altar: [1.2, 'warm', 4, 5, 0.35], exit_portal: [2, '#a884ff', 16, 10, 0.15], merchant: [1.8, 'warm', 12, 8, 0.15], lost_soul: [1.2, '#5fe8d8', 7, 6, 0.1], lore: [1.2, '#ffb648', 2, 4, 0.05], firebowl: [1.5, 'warm', 26, 12, 0.5] };
+const LIGHT: Partial<Record<Interactable['kind'], [number, string, number, number, number]>> = { campfire: [0.9, 'warm', 24, 12, 0.5], shrine: [1.6, '#7cc6ff', 6, 7, 0.08], cursed_shrine: [1.5, '#b04bff', 9, 7, 0.25], blood_altar: [1.2, 'warm', 4, 5, 0.35], exit_portal: [2, '#a884ff', 16, 10, 0.15], merchant: [1.8, 'warm', 12, 8, 0.15], lost_soul: [1.2, '#5fe8d8', 7, 6, 0.1], lore: [1.2, '#ffb648', 2, 4, 0.05], firebowl: [1.5, 'warm', 26, 12, 0.5], ice_door: [1.4, '#ffbe62', 26, 9, 0.2] };
+/** Feuerschalen und vereiste Türen: Licht folgt dem Zustand */ const LIVE = new Set<Interactable['kind']>(['firebowl', 'ice_door']);
 const RES_LIGHT: Record<string, string> = { moonwood: '#8fdcff', valtherite: '#a85bff', tidepearl: '#5ff0d0', emberglass: '#ff7a24', voidcore: '#b04bff', wintersilver: '#a6dcff' };
 
 /**
@@ -45,8 +47,10 @@ export function createInteractables(ctx: EnvCtx, ahead = ctx.map.regionId !== 'h
   const M = createMaterials(ctx), rings = hintRings(ctx), views = new Map<number, { v: View | null; kind: string; stamp: number; /** Licht, das dem Zustand folgt */ fire?: LiveLight }>(), fires: LiveLight[] = [], group = new THREE.Group(); let t = 0, stamp = 0; ctx.root.add(group, M.warm);
   for (const i of ctx.map.interactables) { const l = LIGHT[i.kind], res = i.kind === 'resource' ? RES_LIGHT[resourceOf(i, ctx.theme.id)] : undefined, p: LightPlacement | null = l ? { x: i.x, z: i.z, y: l[0], color: l[1] === 'warm' ? ctx.theme.warm : l[1], intensity: l[2], range: l[3], flicker: l[4] } : res ? { x: i.x, z: i.z, y: 0.8, color: res, intensity: 4, range: 6, flicker: 0.06 } : null;
     // Feuerschalen gehen im Spiel an und aus: Ihr Licht steht mit wechselnder Stärke auf der Karte (LiveLights)
-    if (p && i.kind === 'firebowl') { const l: LiveLight = { ...p, full: p.intensity, intensity: i.state === 1 ? p.intensity : 0 }; fires.push(l); ctx.light(l); continue; }
+    if (p && LIVE.has(i.kind)) { const l: LiveLight = { ...p, full: p.intensity, intensity: i.state === 1 ? p.intensity : 0 }; fires.push(l); ctx.light(l); continue; }
     if (p && !ctx.map.lights.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 1.5)) ctx.light(p); }
+  // Die Lampen des Archivs stellt erst die Regel des Ortes hin; ihr Licht muss beim Laden schon auf der Karte stehen
+  const den = ctx.map.rooms.find((r) => r.tags.includes('door:archive')); if (den) for (const q of spotsOf('archive', 'lamps', den)) if (!fires.some((l) => Math.abs(l.x - q.x) + Math.abs(l.z - q.z) < 0.5)) { const l: LiveLight = { x: q.x, z: q.z, y: 1.5, color: ctx.theme.warm, intensity: 0, full: 24, range: 9, flicker: 0.3 }; fires.push(l); ctx.light(l); }
   // Jede Art einmal beim Laden bauen, statt beim ersten Näherkommen das Bild anzuhalten: alles auf der Karte (Kennungen vergibt die Welt der Reihe nach ab 1, sie bestimmen die Spielart) und was die Regie später hinstellt.
   // Die Muster stehen bis zum ersten echten Bild da, damit auch ihre Programme gezeichnet sind. Die Zuflucht steht ohnehin vom ersten Bild an im Blick.
   const later = ([['exit_portal', {}], ['chest', { tier: 1 }], ['chest', { tier: 2 }], ['chest', { tier: 3 }], ['chest', { tier: 4 }]] as const).map(([kind, data]) => ({ kind, data })), blank = { x: 0, z: 0, rot: 0, radius: 1, state: 0, prompt: '', hold: 0, roomId: -1, progress: 0 };
@@ -57,7 +61,7 @@ export function createInteractables(ctx: EnvCtx, ahead = ctx.map.regionId !== 'h
       if (!s) return; if (samples.length) clear(); t += dt; stamp++; rings.begin(); let live = 0; const hero = ctx.u.uHero.value;
       for (const i of s.state.interactables) {
         let e = views.get(i.id); if (e && e.kind !== i.kind) { if (e.v) { group.remove(e.v.root); e.v.dispose(); } views.delete(i.id); e = undefined; }
-        const d = Math.sqrt((i.x - f.x) ** 2 + (i.z - f.z) ** 2); if (!e) { if (d > RANGE) continue; e = { v: createView(ctx, M, i), kind: i.kind, stamp, fire: i.kind === 'firebowl' ? fires.find((l) => Math.abs(l.x - i.x) + Math.abs(l.z - i.z) < 0.5) : undefined }; views.set(i.id, e); if (e.v) group.add(e.v.root); }
+        const d = Math.sqrt((i.x - f.x) ** 2 + (i.z - f.z) ** 2); if (!e) { if (d > RANGE) continue; e = { v: createView(ctx, M, i), kind: i.kind, stamp, fire: LIVE.has(i.kind) ? fires.find((l) => Math.abs(l.x - i.x) + Math.abs(l.z - i.z) < 0.5) : undefined }; views.set(i.id, e); if (e.v) group.add(e.v.root); }
         e.stamp = stamp; live++; const v = e.v; if (!v) continue; v.root.visible = d < RANGE; if (d >= RANGE) continue;
         const h = Math.sqrt((i.x - hero.x) ** 2 + (i.z - hero.z) ** 2), want = v.usable(i) && h < HINT ? Math.min(1, (HINT - h) / 1.5) : 0; v.near = damp(v.near, want, 5, dt); if (v.near < 0.005) v.near = 0; v.root.position.x = i.x; v.root.position.z = i.z; v.draw(i, dt, t, s, cam);
         if (v.heat) { if (e.fire) e.fire.intensity = e.fire.full * v.heat.k; if (v.heat.ring > 0.01) rings.warm.add(i.x, v.root.position.y + 0.08, i.z, v.heat.r * (0.7 + 0.3 * v.heat.ring), HEAT, 1 + v.heat.ring); }

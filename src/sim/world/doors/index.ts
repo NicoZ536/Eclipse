@@ -13,6 +13,14 @@ import { showDialog } from '../dialogs';
 import { fightsOf, gatherHeroes, startFight, type Fight } from '../encounters';
 import { moveTo, spotInside } from '../rescue';
 import { RULES, type Scene } from './rules';
+import './mill';
+import './lodge';
+import './archive';
+import './belfry';
+import './bath';
+import './boathouse';
+import './chainforge';
+import './kiln';
 
 /** Merker im Spielstand: Edda besiegt, also trägt man Linns Laterne */ const LANTERN = 'boss_frost_nurse';
 interface Visit { id: DoorId; roomId: number; door: number; t: number; fight: Fight | null; won: boolean; m: Record<string, any> }

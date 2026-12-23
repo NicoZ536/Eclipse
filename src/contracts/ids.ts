@@ -74,7 +74,8 @@ export type StatusId =
   | 'burn' | 'chill' | 'freeze' | 'shock' | 'wet' | 'weaken' | 'mark' | 'poison' | 'bleed'
   | 'stun' | 'root' | 'slow' | 'silence' | 'vulnerable' | 'soulbind' | 'taunt' | 'curse'
   | 'invisible' | 'invulnerable' | 'haste' | 'regen' | 'fortify' | 'empower' | 'enrage'
-  /** Kälte der Frostkrone: steigt fern von Feuern in Stufen */ | 'cold' /** aufgewärmt */ | 'warm';
+  /** Kälte der Frostkrone: steigt fern von Feuern in Stufen */ | 'cold' /** aufgewärmt */ | 'warm'
+  /** Rauch der Köhlerhütte: Atemnot */ | 'breathless';
 
 export type EliteModId = 'volatile' | 'summoner' | 'defiler' | 'mender' | 'frenzied' | 'shielded' | 'swift' | 'vampiric' | 'frostbound' | 'stormcharged';
 
@@ -132,5 +133,7 @@ export type PropKind =
   | 'lava_vent' | 'charred_tree' | 'obsidian' | 'giant_ribs' | 'forge_ruin'
   // Frostkrone
   | 'ice_spire' | 'snow_drift' | 'sledge' | 'frozen_traveler' | 'frozen_fountain' | 'firewood' | 'child_bed'
+  // Orte hinter vereisten Türen
+  | 'millstone' | 'gearwork' | 'flour_sacks' | 'pelt_rack' | 'hearth' | 'fur_rug' | 'archive_shelf' | 'lectern' | 'book_pile' | 'bell_frame' | 'bell_rope' | 'straw_mat' | 'plinth' | 'bath_stove' | 'pipes' | 'bath_tub' | 'boat_wreck' | 'net_rack' | 'mooring' | 'chain_link' | 'drop_hammer' | 'hammer_pad' | 'cold_forge' | 'charcoal_kiln' | 'bellows'
   // Heimatbasis: Gebäude (scale = 1, variant = Ausbaustufe 0..3)
   | 'b_smithy' | 'b_archive' | 'b_sanctuary' | 'b_market' | 'b_training' | 'b_portal';

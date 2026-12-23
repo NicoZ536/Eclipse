@@ -3,6 +3,7 @@ import type { RegionDef } from '../../contracts/defs';
 import type { RegionId } from '../../contracts/ids';
 import { Regions } from '../../sim/registry';
 import { engraveUniforms, ENGRAVE_GLSL } from '../style/engraving';
+import { hallOf, hallTop } from './borders/hall';
 import type { EnvCtx, EnvModule } from './types';
 
 /**
@@ -97,5 +98,7 @@ export function createWeather(ctx: EnvCtx): EnvModule {
     add(total, PV, PF, { uTime: u.uTime, uMotion: u.uMotion, uFocus: u.uFocus, uHero: u.uHero, uMood: u.uMood, uInk: engraveUniforms.uInk, uGlow: { value: glow }, uLeafA: { value: C('#b58a46').multiplyScalar(0.75) }, uLeafB: { value: C('#8f9a58').multiplyScalar(0.7) }, uFlake: { value: flake }, uEmber: { value: C('#ff6a1e') } }, 6, modes); }
   const [mn, amt] = MIST[id], fogs = Math.round(mn * (0.4 + 0.6 * q.particles)); add(fogs, MV, MF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uHero2: u.uHero2, uMood: u.uMood, uDetail: u.uDetail, uEdgeMap: u.uEdgeMap, uMapInv: u.uMapInv, uFogCol: u.uFogCol, uLinePx: engraveUniforms.uLinePx, uAmt: { value: amt * 0.55 }, uInkM: { value: pale } }, 4, undefined, VEIL);
   if (q.tier !== 'low' && (id === 'woods' || id === 'hub')) add(id === 'woods' ? 9 : 5, SV, SF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uMoon: u.uMoon, uMoonCol: u.uMoonCol, uDetail: u.uDetail, uLinePx: engraveUniforms.uLinePx }, 5);
-  return { dispose() { for (const { g, m, o } of quads) { root.remove(o); g.dispose(); m.dispose(); } } };
+  // In den Orten hinter vereisten Türen regnet, schneit und nebelt es nicht; nur die Lichtbahnen fallen durchs Dach
+  const hall = hallOf(ctx), roof = hall ? hallTop(hall) : Infinity;
+  return { update(_dt, f) { for (let i = 0; i < quads.length; i++) quads[i]!.o.visible = f.z < roof || quads[i]!.m.fragmentShader === SF; }, dispose() { for (const { g, m, o } of quads) { root.remove(o); g.dispose(); m.dispose(); } } };
 }
