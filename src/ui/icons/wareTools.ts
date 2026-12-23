@@ -17,10 +17,10 @@ const RAD = Math.PI / 180;
 export function cut(pts: P2[], color: string, lit = false, hole?: P2[]): Patch { const [x, y] = center(pts); return { pts, ...(hole ? { hole } : {}), light: mix(color, lit ? '#ffffff' : PAPER, lit ? 0.25 : 0.18), shade: mix(color, INK, lit ? 0.16 : 0.4), dark: shadeOf(pts, [x + 0.5, y + 0.5]), tone: lit ? 'glow' : 'steel' }; }
 /** Umriss in eigenem Maß (Spitze oben) an seinen Platz drehen */
 const put = (x: number, y: number, k: number, turn: number, pts: readonly (readonly [number, number])[]): P2[] => { const s = Math.sin(turn * RAD), c = Math.cos(turn * RAD); return pts.map(([a, b]) => [x + (a * c - b * s) * k, y + (a * s + b * c) * k]); };
-const round = (x: number, y: number, r: number, n = 14): P2[] => Array.from({ length: n }, (_, i): P2 => [x + Math.cos((i / n) * 2 * Math.PI) * r, y + Math.sin((i / n) * 2 * Math.PI) * r]);
+const round = (x: number, y: number, r: number, n = 20): P2[] => Array.from({ length: n }, (_, i): P2 => [x + Math.cos((i / n) * 2 * Math.PI) * r, y + Math.sin((i / n) * 2 * Math.PI) * r]);
 
 export const orb = (x: number, y: number, r: number, c: string, lit = false): Patch[] => [cut(round(x, y, r), c, lit)];
-export const hoop = (x: number, y: number, r: number, w: number, c: string): Patch[] => [cut(round(x, y, r + w / 2, 18), c, false, round(x, y, r - w / 2, 18))];
+export const hoop = (x: number, y: number, r: number, w: number, c: string): Patch[] => [cut(round(x, y, r + w / 2, 28), c, false, round(x, y, r - w / 2, 28))];
 export const spike = (x: number, y: number, len: number, w: number, turn: number, c: string, lit = false): Patch[] => [cut(put(x, y, 1, turn, [[-w / 2, 0], [0, -len], [w / 2, 0], [0, len * 0.14]]), c, lit)];
 export const shard = (x: number, y: number, len: number, turn: number, c: string): Patch[] => [cut(put(x, y, len, turn, [[0, -0.5], [0.2, -0.12], [0, 0.5], [-0.2, -0.12]]), c, true)];
 export const leaf = (x: number, y: number, len: number, turn: number, c: string): Patch[] => [cut(put(x, y, len, turn, [[0, 0], [0.24, -0.3], [0.2, -0.62], [0, -1], [-0.2, -0.62], [-0.24, -0.3]]), c)];

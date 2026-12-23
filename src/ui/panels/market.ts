@@ -17,6 +17,7 @@ import { awning, hoard, scalesBeam, scalesPan, scalesPost, stallBack, stallFront
 import { plateImg } from './stations/art/etch';
 import { stationView, whenSeen, type Sheet, type StageView } from './stations/stage';
 import { ware } from './wares';
+import { wearSound } from '../core/gearSound';
 
 export function marketPanel(ui: Ui, arg?: string): View {
   const { app } = ui, offers = () => marketOffers(app.profile, app.character!), at = (pick: string | null): MarketOffer | undefined => (pick === null ? undefined : offers()[+pick]);
@@ -41,7 +42,7 @@ export function marketPanel(ui: Ui, arg?: string): View {
     const buy = () => { const cell = view.el.querySelector(`[data-fk="ware${pick}"] .stall-hook`), fly = flight(ui, cell); if (ui.act(buyMarketItem(+pick!), undefined, 'ui_coin_pay').ok) fly(view.el.querySelector('.bl-purse')); };
     return { key: it.uid, head: itemHead(it), step, brief: [cmp ? h('div.versus', h('p', cur ? ['Statt ', h('b', { style: rarityStyle(cur) }, itemTitle(cur))] : `Platz „${SLOT_NAME[cmp.slot]}“ ist noch frei`), compareVerdict(cmp)) : null, notes.length ? h('p.quick-note', notes.join(' ')) : null, ui.phone && ui.portrait ? traitChips(ui, it) : null],
       more: [itemBody(ui, it), cmp ? itemCompare(ui, it, { table: true }) : null],
-      foot: o.sold && inBag(it.uid) ? h('footer.bl-act', h('p.bl-note', 'Liegt jetzt in deinem Gepäck.'), btn(ui, 'Anlegen', () => { if (ui.act(equip(it.uid), undefined, 'equip').ok) view.redraw(); }, { tone: 'primary', icon: 'bag', fk: 'wear', sound: false }))
+      foot: o.sold && inBag(it.uid) ? h('footer.bl-act', h('p.bl-note', 'Liegt jetzt in deinem Gepäck.'), btn(ui, 'Anlegen', () => { if (ui.act(equip(it.uid), undefined, wearSound(it)).ok) view.redraw(); }, { tone: 'primary', icon: 'bag', fk: 'wear', sound: false }))
         : actBar(ui, { label: o.sold ? 'Verkauft' : 'Kaufen', icon: 'gold', cost: o.sold ? null : { gold: o.price }, block: o.sold ? (worn(it.uid) ? 'Du trägst ihn schon' : 'Das ist schon verkauft') : c.inventory.length >= INVENTORY_CAP ? 'Dein Gepäck ist voll' : null, run: buy }) };
   };
 
@@ -50,7 +51,7 @@ export function marketPanel(ui: Ui, arg?: string): View {
   const mark = () => { for (const e of view.el.querySelectorAll<HTMLElement>('.stall-bag .cell')) e.classList.toggle('sel', chosen.has(e.dataset.fk!)); for (const e of view.el.querySelectorAll<HTMLElement>('.stall-quick .bl-chip')) { const free = loose(e.dataset.rarity!); e.setAttribute('aria-pressed', String(free.length > 0 && free.every((i) => chosen.has(i.uid)))); } };
   const loose = (r: string) => app.character!.inventory.filter((i) => i.rarity === r && !i.locked && !better(i));
   const weigh = () => { mark(); view.pick(null); };
-  const toss = (i: ItemInstance) => () => { if (i.locked) return ui.toast('Dieser Gegenstand ist gesperrt. Entsperre ihn zuerst im Gepäck.'); if (!chosen.delete(i.uid)) chosen.add(i.uid); ui.click(); weigh(); };
+  const toss = (i: ItemInstance) => () => { if (i.locked) { ui.audio.ui('error'); return ui.toast('Dieser Gegenstand ist gesperrt. Entsperre ihn zuerst im Gepäck.'); } if (!chosen.delete(i.uid)) chosen.add(i.uid); ui.audio.ui('ui_pick'); weigh(); };
   const trade = () => {
     const all = bag(); chosen = new Set(all.filter((i) => chosen.has(i.uid) && !i.locked).map((i) => i.uid)); stop();
     if (!all.length) return { cls: 'trade', list: h('div.empty', icon('bag'), h('h3', 'Dein Gepäck ist leer'), h('p', 'Corvin kauft alles, was du von draußen mitbringst.')) };

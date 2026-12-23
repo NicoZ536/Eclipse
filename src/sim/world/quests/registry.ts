@@ -12,6 +12,7 @@ export interface QuestDef {
   /** beim Bau der Karte: Rolle der Zielräume festlegen, z. B. absperrbar */ plan?(marks: GenRoom[]): void;
   /** beim Bau der Karte: Objekt und Requisiten eines Zielraums; `n` = Nummer des Ziels. Fehlt es, steht dort das Objekt aus dem Kapitel */ place?(s: Stage, mark: QuestMark | undefined, n: number): void;
   setup(w: World): void; update(w: World, dt: number): void; aim(w: World): QuestAim;
+  /** Der Auftrag ist schon erfüllt, es gibt aber noch mehr zu holen: Das Ziel bleibt bei `aim`, statt zum Portal zu weisen */ more?(w: World): boolean;
 }
 export const QuestKinds = new Registry<QuestDef>('Auftragsart');
 export const addQuest = (kind: QuestKind, d: QuestDef) => QuestKinds.add(kind, d);

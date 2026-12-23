@@ -55,12 +55,13 @@ export class BossClock {
       case 'fx': {
         const boss = this.id; if (!boss) return false; if (e.fx === 'mirror_ward') { say('ward_deflect', e, { ...WARD, rate: 1.2 }); return true; } if (e.fx === 'shot_absorbed' && !this.open) { say('ward_deflect', e, { ...WARD, rate: 1.35, db: -4 }); return true; }
         const come = ARRIVE[e.fx]; if (come && e.x2 !== undefined && e.z2 !== undefined) { const b = this.boss, to = { x: e.x2, z: e.z2 }; if (!b || Math.min(Math.hypot(b.x - to.x, b.z - to.z), Math.hypot(b.x - e.x, b.z - e.z)) > SELF) return false; say(come, to); return true; }
+        /* gleich verlischt das Licht, das vor der Finsternis schützt */ if (e.fx === 'light_fades') { say('eh_light_fade', e, { prio: PRIO.key }); return true; }
         if (e.fx === 'mirror_rise') { say('do_fade_in', e, { prio: PRIO.normal, rate: 1.25, db: -5, when: NEXT_IMAGE * (1 + this.mirrors++) }); return true; }
         if (e.fx === 'dark_bite') { const me = this.hero; if (me && Math.hypot(e.x - me.x, e.z - me.z) < 0.3) desk.play({ name: 'imp_dark', bus: 'own', prio: PRIO.normal, db: 2, rate: 0.85, limits: [{ key: 'bite', every: 0.4 }] }); return true; }
         if (e.fx === 'flood_burst' && boss === 'drowned_oracle') { say('flood_burst', undefined, { prio: PRIO.key, limits: [{ key: 'flood_burst', every: 0.3 }] }); return true; } if (FALL[e.fx]) { this.cause = { name: e.fx, at: this.now }; return true; }
         if (e.fx === 'eclipse_nova' && this.last !== 'fg_judgement') return false; const doom = DOOM[e.fx]; if (doom) { say(doom, e, { prio: PRIO.key }); return true; }
         if (e.fx === 'forge_strike') { say('at_blow', e, { rate: 1 + 0.03 * this.strokes++, db: -3 }); return true; } if (e.fx === 'seal_complete') { say('fg_seal_done', e); return true; }
-        return e.fx === 'forge_slam' || e.fx === 'water_burst' || e.fx === 'eclipse_burst' || e.fx === 'slam'; // das trägt schon der Schlag selbst
+        return e.fx === 'forge_slam' || /* sonst ist es der Wasserstoß eines Fundstücks (gifts.ts) */ (e.fx === 'water_burst' && this.boss?.action?.id === 'do_undertow' && Math.hypot(this.boss.x - e.x, this.boss.z - e.z) < 1) || e.fx === 'eclipse_burst' || e.fx === 'slam'; // das trägt schon der Schlag selbst
       }
     }
     return false;
@@ -110,13 +111,22 @@ export class BossClock {
   /** Nur das echte Bild weint; unter Wasser wird alles dumpf, in der Luftblase sofort klar. */
   private oracle(b: Actor, s: Scene, t: number, drowning: boolean, desk: Desk) {
     if (this.id === 'drowned_oracle') { const v = b.action || b.boss!.transition > 0 ? 0 : Math.hypot(b.vx, b.vz); this.pace += (v - this.pace) * Math.min(1, s.dt * 6); if (this.pace > GLIDE[0]) desk.loop('glide', { name: 'do_glide', bus: 'boss', at: { x: b.x, z: b.z }, range: 34, db: 20 * Math.log10(Math.min(1, this.pace / GLIDE[1])), rate: 0.9 + 0.15 * Math.min(1, this.pace / GLIDE[1]), fade: 0.4, send: 0.3 }); }
-    const { actors, zones } = s.g.state, me = s.me; if (this.id === 'drowned_oracle' && actors.some((a) => a.defId === 'mirror_image' && !a.dead)) desk.loop('weep', { name: 'do_weep', bus: 'boss', at: { x: b.x, z: b.z }, range: 34, fade: 0.3, send: 0.3 });
+    const { actors, zones } = s.g.state, me = s.me; if (this.id === 'drowned_oracle' && this.shadows(actors, me, desk)) desk.loop('weep', { name: 'do_weep', bus: 'boss', at: { x: b.x, z: b.z }, range: 34, fade: 0.3, send: 0.3 });
     const safe = !me || zones.some((z) => z.look === 'safe_bubble' && z.shape.k === 'circle' && Math.hypot(z.x - me.x, z.z - me.z) <= z.shape.r + 0.25); desk.duck.hold('drown', drowning && t >= FLOODED && !safe);
+  }
+  /** Spiegelbilder klirren trocken, die beiden nächsten hört man; so bleibt das weinende Echte herauszuhören. Liefert, ob es welche gibt. */
+  private shadows(actors: readonly Actor[], me: Actor | undefined, desk: Desk): boolean {
+    let a: Actor | null = null, b: Actor | null = null, da = Infinity, db = Infinity; for (const x of actors) { if (x.defId !== 'mirror_image' || x.dead) continue; const d = me ? Math.hypot(x.x - me.x, x.z - me.z) : 0; if (d < da) { b = a; db = da; a = x; da = d; } else if (d < db) { b = x; db = d; } }
+    for (const x of [a, b]) if (x) desk.loop(`image:${x.id}`, { name: 'do_image_loop', bus: 'boss', at: { x: x.x, z: x.z }, range: 22, rate: 0.94 + (x.id % 5) * 0.03, fade: 0.25, send: 0.3 }); return !!a;
+  }
+  /** Das Herz schwebt: leise im Stand, lauter und heller in Bewegung */
+  private hover(b: Actor, s: Scene, desk: Desk) {
+    this.pace += ((b.action ? 0 : Math.hypot(b.vx, b.vz)) - this.pace) * Math.min(1, s.dt * 5); const k = Math.min(1, this.pace / GLIDE[1]); desk.loop('hover', { name: 'eh_hover_loop', bus: 'boss', at: { x: b.x, z: b.z }, range: 34, db: -4 + 4 * k, rate: 0.92 + 0.2 * k, fade: 0.6, send: 0.3 });
   }
   /** Der Puls folgt dem Takt der Musik und setzt aus, solange das Herz offen liegt. */
   private heart(b: Actor, s: Scene, desk: Desk) {
     const phase = b.boss!.phase, me = s.me; if (me && s.g.state.zones.some((z) => z.look === 'eclipse_dark' && z.t >= z.arm) && !lit(s, me)) desk.loop('dark', { name: 'eh_dark_loop', bus: 'boss', fade: 0.3, send: 0 });
-    if (this.open || b.boss!.transition > 0) { this.beats.length = 0; return; } const wait = s.beat?.(true) ?? null, { beats } = this; let when = 0, len = (60 / PULSE[phase - 1]!) * (phase > 1 ? 2 : 1), fresh = false;
+    if (this.open || b.boss!.transition > 0) { this.beats.length = 0; return; } this.hover(b, s, desk); const wait = s.beat?.(true) ?? null, { beats } = this; let when = 0, len = (60 / PULSE[phase - 1]!) * (phase > 1 ? 2 : 1), fresh = false;
     if (wait === null) { if (s.now >= this.beat) { fresh = true; this.beat = s.now + len; } } else { const one = s.now + wait; if (wait <= 0.1 && one - this.bar >= 0.5) { fresh = true; const since = one - this.bar; if (since > 1 && since < 6) len = since; this.bar = one; this.beat = one + len; when = wait; } }
     if (fresh) { const at = s.now + when; beats.length = 0; beats.push(at); if (phase > 1) beats.push(at + len / 2); if (phase > 2) beats.push(-at - len / 8, -at - (len * 5) / 8); }
     // Jeden Schlag erst kurz vorher bestellen: Weit Vorgeplantes belegt Plätze und müsste jedem Angriff weichen. Nach einem Hänger lieber etwas zu spät als gar nicht.

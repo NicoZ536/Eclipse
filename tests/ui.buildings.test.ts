@@ -11,7 +11,7 @@ import { leanAmount } from '../src/ui/panels/buildings/altar';
 import { rose } from '../src/ui/panels/stations/art/chapel';
 import { asPage, bestiary, collectLore, familyOf, loreGroups, rankOf, roleOf, synergyCues, traitsOf, visions } from '../src/ui/panels/buildings/library';
 import { difficultyNotes, judge, startRegion, twoLines } from '../src/ui/panels/buildings/travel';
-import { legPoints, realmSvg, ROUTE, TALL, WIDE } from '../src/ui/panels/buildings/realm';
+import { legPoints, realmSvg, ROUTE, TALL, trailSvg, WIDE } from '../src/ui/panels/buildings/realm';
 import { chainLength, finisher, lessons } from '../src/ui/panels/buildings/lessons';
 import { INK } from '../src/ui/icons/engraving';
 import { nightInk, vignetteSvg } from '../src/ui/panels/buildings/vignettes';
@@ -33,7 +33,9 @@ describe('Stichel', () => {
 
 describe('Reisekarte', () => {
   it('zeichnet offene Gebiete und lässt verschlossene weiß', () => {
-    for (const l of [WIDE, TALL]) { const few = realmSvg(l, { open: ['woods'], beaten: [], target: 'woods' }), all = realmSvg(l, { open: EXPEDITION_REGIONS, beaten: [], target: 'citadel' }); expect(all.length).toBeGreaterThan(few.length * 1.5); expect(few + all).not.toMatch(/NaN|undefined/); expect(few.match(/class="march/g)).toHaveLength(1); expect(all.match(/class="march/g)).toHaveLength(5); }
+    for (const l of [WIDE, TALL]) {
+      const none = { beaten: [], miles: [] }, land = [realmSvg(l, ['woods']), realmSvg(l, EXPEDITION_REGIONS)]; expect(land.join('')).not.toMatch(/NaN|undefined/); expect(land.map((s) => s.match(/opacity="\.46"/g)?.length ?? 0), 'verschlossene Gebiete bleiben blasse Zeichnungen').toEqual([4, 0]);
+      const few = trailSvg(l, { ...none, open: ['woods'], target: 'woods' }), all = trailSvg(l, { ...none, open: EXPEDITION_REGIONS, target: 'citadel' }); expect(all.length).toBeGreaterThan(few.length * 1.5); expect(few + all).not.toMatch(/NaN|undefined/); expect(few.match(/class="march/g)).toHaveLength(1); expect(all.match(/class="march/g)).toHaveLength(5); }
   });
   it('hält Orte und Wege im Blatt', () => { for (const l of [WIDE, TALL]) for (const r of ROUTE) { const p = l.places[r]; expect(p.x).toBeGreaterThan(0); expect(p.y).toBeLessThan(l.h - 40); for (const [x, y] of legPoints(l, r)) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(l.w); expect(y).toBeLessThan(l.h); } } });
   it('schätzt Gefahr und Schwierigkeit ein', () => {

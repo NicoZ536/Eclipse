@@ -100,7 +100,7 @@ export type Team = 'heroes' | 'foes';
 export interface Actor {
   id: number; kind: ActorKind; team: Team;
   /** ClassId | CompanionId | EnemyId | SummonId, je nach kind */ defId: ClassId | CompanionId | EnemyId | SummonId;
-  name: string; level: number; /** Farbsatz des Helden, wenn mehrere dieselbe Klasse spielen (data/tints.ts); fehlt = 0 = gewohntes Aussehen */ tint?: 0 | 1 | 2 | 3;
+  name: string; level: number; /** Farbsatz des Helden, wenn mehrere dieselbe Klasse spielen (data/tints.ts); fehlt = 0 = gewohntes Aussehen */ tint?: 0 | 1 | 2 | 3; /** Figur eines Schützlings (`npc_<Name>`), sonst entscheidet defId */ npc?: string;
   x: number; z: number; /** Blickrichtung: Vorwärts = (sin f, cos f) */ facing: number;
   /** Position/Richtung des vorigen Ticks, nur für Interpolation */ px: number; pz: number; pf: number;
   vx: number; vz: number;
@@ -229,6 +229,9 @@ export interface QuestState extends QuestSpec {
   /** erfüllt; gilt auch, wenn der Lauf danach scheitert */ complete: boolean;
   /** Ziele auf der Karte */ marks: { x: number; z: number; done: boolean }[];
   /** kurze Benennung der Ziele, z. B. „Wegsteine“ */ what: string;
+  /** Geleit und Feuer halten: wer oder was beschützt wird, Lebensanteil 0..1, wie oft es noch fallen darf */ guard?: { name: string; share: number; spare: number };
+  /** Bergen: Kennung des Trägers, 0 = niemand trägt */ carrier?: number;
+  /** Dunkle Stunde: Gefahrenstufe ab 1 */ danger?: number;
 }
 
 // ---------------------------------------------------------------- Lauf

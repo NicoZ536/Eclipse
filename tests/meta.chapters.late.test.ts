@@ -44,7 +44,7 @@ describe.each(CASES)('Kapitel %s', (region, talks, idle) => {
         if (o.wish) wish++; book(p, c, o.spec); won.push(o.spec);
       }
       expect(chapterView(p, region)!.done, `${seed}`).toBe(true); expect(won, `${seed}`).toHaveLength(24); expect(p.story.bosses[boss]).toBe('wanderer'); expect(won.filter((q) => q.step === 'story').map((q) => q.id)).toEqual(ch.stages.map((s) => s.story.id)); expect(wish, `${seed}`).toBeLessThanOrEqual(1);
-      if (seed % 3 !== 2) expect(new Set(won.map((q) => `${q.id} ${q.site}`)).size, `${seed}: derselbe Auftrag am selben Ort`).toBeGreaterThanOrEqual(23); if (!seed) { expect(new Set(won.map((q) => q.id)).size, 'das erste Angebot ist neu, höchstens drei kommen an anderem Ort wieder').toBeGreaterThanOrEqual(21); expect(wish).toBe(1); }
+      if (seed % 3 !== 2) expect(new Set(won.map((q) => `${q.id} ${q.site}`)).size, `${seed}: derselbe Auftrag am selben Ort`).toBe(24); if (!seed) { expect(new Set(won.map((q) => q.id)).size, 'das erste Angebot ist neu, kein Auftrag kommt wieder').toBe(24); expect(wish).toBe(1); }
     }
   });
   it('merkt sich den erfüllten Wunsch, auch nach dem Laden, und bietet ihn nie wieder an', () => {
