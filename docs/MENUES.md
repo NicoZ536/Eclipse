@@ -43,7 +43,7 @@ Einstellungen und Wegweiser bekommen nur den Rahmen.
 Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster.
 
 ## Neues Motiv hinzufügen
-Jede Grundform aus `src/data/items/bases.ts` heißt `<motiv>_<güte>`, zum Beispiel `w_hammer_2`. Ein Motiv gilt für alle drei Güteklassen.
+Jede Grundform aus `src/data/items/bases.ts` heißt `<motiv>_<güte>`, zum Beispiel `w_hammer_2`. Ein Motiv gilt für alle drei Güteklassen. Grundformen mit Bauplan (`look`, siehe `docs/BEUTE.md`) brauchen keins: `motif()` leitet ihr Bild aus dem Bauplan ab.
 1. In `src/ui/panels/wares/draw.ts` unter Waffen, Nebenhand, Rüstung oder Schmuck eintragen. `t` ist die Güte 0 bis 2, `p` der Stichel, das Blatt misst 96 × 96, das Licht kommt von links oben:
    ```ts
    w_spear: (p, t) => {

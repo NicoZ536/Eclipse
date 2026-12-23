@@ -4,6 +4,7 @@
  */
 import type { ItemBase } from '../../data/items/bases';
 import { findBase } from '../../data/items';
+import { LEGENDARIES } from '../../data/legendaryIds';
 import { mark } from '../../data/items/looks/marks';
 import { FAMILIES } from '../../data/items/wardrobe';
 import { colorsOf, disc, type Palette, type P2, type Tone } from '../../data/items/looks/solids';
@@ -14,6 +15,8 @@ import { CORONA, PAPER, center, mix, shadeOf, star, type Patch } from './wareToo
 export type { Patch } from './wareTools';
 
 export const WARE_BOX = 96;
+/** Grundformen, die es nur mythisch gibt */
+export const MYTHIC_BASES: ReadonlySet<string> = new Set(LEGENDARIES.flatMap((l) => (l.mythic && l.base ? [l.base] : [])));
 /** Abstand der Stichellinien */
 const HATCH = 3.8;
 const num = (v: number) => String(+v.toFixed(1));

@@ -15,6 +15,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   },
   // 1: eine Welt für alle. Ohne Vermerk bleiben alle Charaktere gemeinsam in der ersten, umzuschreiben gibt es nichts (worlds.ts).
   1: (raw) => raw,
+  // 2: neue Einzelstücke und Sets. Alte Gegenstände bleiben, wie sie sind (format.ts).
+  2: (raw) => raw,
 };
 /** Führt alle nötigen Schritte der Reihe nach aus. Arbeitet auf einer Kopie. */
 export function migrate(raw: unknown, from: number, to = SAVE_VERSION, chain: Record<number, Migration> = MIGRATIONS): unknown {
