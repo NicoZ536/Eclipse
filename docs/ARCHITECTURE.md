@@ -29,6 +29,7 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 - **Einheiten:** Meter, Sekunden, Radiant. Vorwärts = `(sin f, cos f)`; Modelle blicken nach +Z. Boden liegt bei y = 0, Höhen sind rein optisch.
 - **`actor.mem`, `zone.mem`, `projectile.mem`** sind privat und werden nicht synchronisiert. Was der Client sehen muss, gehört in Vertragsfelder oder ein `SimEvent`.
 - **Fortschritt im Koop:** Charakter, Ausrüstung, Beute, Ressourcen und Geschichte gehören jedem Spieler selbst. Region und Schwierigkeitsgrad wählt die Raumleitung, die sichtbare Heimatbasis ist die ihre. Belohnungen bucht der Server, der Browser holt den Stand danach ab. Beute ist je Spieler getrennt.
+- **Jedes neue Spiel ist ein eigener Spielstand** (`src/meta/worlds.ts`): Vorräte, Zuflucht und Geschichte bilden eine Welt, jeder Charakter lebt in einer. `resources`, `hub` und `story` des Profils sind immer die Welt des aktiven Charakters, die übrigen liegen in `worlds`. Den aktiven Charakter wechselt nur `activate`, für einen anderen rechnet man in `inWorldOf`, lesen lässt sich seine Welt mit `worldFor`. Charaktere aus älteren Ständen teilen sich weiter eine Welt. Einstellungen gelten für das ganze Konto. Prüfung: `tests/meta.worlds.test.ts`, `tests/app.worlds.test.ts`, `node e2e/spielstand.mjs`.
 - **3D-Modelle sind prozedural** (kein Lizenzrisiko, wenige Kilobyte Download).
 
 ## Bildstil: handkolorierter Kupferstich (Vorgabe des Auftraggebers)

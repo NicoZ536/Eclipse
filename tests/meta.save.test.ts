@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hero, item } from './meta.helpers';
 import type { ProfileSave } from '../src/contracts/meta';
-import { SAVE_VERSION } from '../src/contracts/meta';
+import { PLAIN_SAVE, SAVE_VERSION } from '../src/contracts/meta';
 import { StaleSaveError, createSaveStore, planSave } from '../src/meta/save';
 import { type Backend, localStorageBackend, memoryBackend } from '../src/meta/saving/backends';
 import { NewerSaveError, checksum, exportText, importText, open, seal } from '../src/meta/saving/envelope';
@@ -59,7 +59,7 @@ describe('Legendäre nach geänderten Standardwerten', () => {
 
 describe('Umwandlung alter Versionen', () => {
   it('führt Schritte der Reihe nach auf einer Kopie aus', () => { const raw = { log: [] as number[] }, chain = { 0: (r: any) => ({ log: [...r.log, 0] }), 1: (r: any) => ({ log: [...r.log, 1] }), 2: (r: any) => ({ log: [...r.log, 2] }) }; expect(migrate(raw, 0, 3, chain)).toEqual({ log: [0, 1, 2], version: 3 }); expect(migrate(raw, 2, 3, chain)).toEqual({ log: [2], version: 3 }); expect(raw).toEqual({ log: [] }); expect(() => migrate(raw, 0, 4, chain)).toThrow('Version'.toLowerCase()); });
-  it('hebt Vorabstände ohne Version an; die Kette ist lückenlos', () => { for (let v = 0; v < SAVE_VERSION; v++) expect(MIGRATIONS[v]).toBeTypeOf('function'); const p = importText(JSON.stringify({ characters: [{ name: 'Alt', classId: 'shade', level: 3, resources: { gold: 50 } }], resources: { gold: 5 } })).profile; expect(p.version).toBe(SAVE_VERSION); expect(p.resources.gold).toBe(55); expect(p.characters[0]).toMatchObject({ name: 'Alt', level: 3, talentPoints: 2 }); });
+  it('hebt Vorabstände ohne Version an; die Kette ist lückenlos', () => { for (let v = 0; v < SAVE_VERSION; v++) expect(MIGRATIONS[v]).toBeTypeOf('function'); const p = importText(JSON.stringify({ characters: [{ name: 'Alt', classId: 'shade', level: 3, resources: { gold: 50 } }], resources: { gold: 5 } })).profile; expect(p.version).toBe(PLAIN_SAVE); expect(p.resources.gold).toBe(55); expect(p.characters[0]).toMatchObject({ name: 'Alt', level: 3, talentPoints: 2 }); });
 });
 
 describe('Export und Import', () => {
