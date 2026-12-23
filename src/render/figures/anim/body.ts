@@ -13,13 +13,13 @@ export const BODY: BodyTraits = { mass: 1, lean: 1, breath: 1, bounce: 1, sway: 
 export class BodyDynamics {
   /** Geschwindigkeit in Weltrichtung (Modellmaßstab), ihr träger Schatten und die Eile dazwischen im Figurenraum */ vx = 0; vz = 0; private sx = new Spring(); private sz = new Spring(); fx = 0; fz = 0;
   private leanX = new Spring(); private leanZ = new Spring();
-  /** Um so viel steht der Leib noch hinter der Blickrichtung (rad) */ lag = 0; private lagV = 0; /** Zusatzdrehung: Rückwärtssprünge behalten die alte Richtung */ hold = 0;
+  /** Um so viel steht der Leib noch hinter der Blickrichtung (rad) */ lag = 0; private lagV = 0; /** So weit eilen Brust und Kopf der Hüfte voraus (rad), weich angefahren */ lead = 0; private ahead = new Spring(); /** Zusatzdrehung: Rückwärtssprünge behalten die alte Richtung */ hold = 0;
   /** Ausweichen vorbei: Der Leib dreht sich gelassen in die neue Richtung */ free() { this.hold = 0; this.easy = 0.45; } private easy = 0;
   private hitX = new Spring(); private hitZ = new Spring(); private hipX = new Spring(); private hipZ = new Spring(); private sink = new Spring(); private twist = new Spring(); private roll = new Spring(); private press = new Spring(); /** Stoßfedern schwingen noch */ private struck = false;
   /** Kampfbereitschaft 0..1, Erschöpfung 0..1 */ alert = 0; tired = 0; private t = Math.random() * 50; private life = 1;
   /** 1/√Masse */ private slow: number;
   constructor(readonly traits: BodyTraits) { this.slow = 1 / Math.sqrt(traits.mass); }
-  reset() { for (const s of [this.sx, this.sz, this.leanX, this.leanZ, this.hitX, this.hitZ, this.hipX, this.hipZ, this.sink, this.twist, this.roll, this.press]) s.set(0); this.vx = this.vz = this.lag = this.lagV = this.hold = 0; }
+  reset() { for (const s of [this.ahead, this.sx, this.sz, this.leanX, this.leanZ, this.hitX, this.hitZ, this.hipX, this.hipZ, this.sink, this.twist, this.roll, this.press]) s.set(0); this.vx = this.vz = this.lag = this.lagV = this.hold = 0; }
   /** `wx`, `wz`: Weltgeschwindigkeit, `turn`: Drehung der Figur seit dem letzten Bild, `quick`: so viele Sekunden bleiben, bis der Leib genau stehen muss */
   move(wx: number, wz: number, yaw: number, turn: number, dt: number, quick: number) {
     this.vx = wx; this.vz = wz; const m = this.slow, y = 15 * m; this.sx.step(wx, y, 1, dt); this.sz.step(wz, y, 1, dt);
@@ -41,7 +41,7 @@ export class BodyDynamics {
     P[C.hipR]! += clamp(fz * 0.042, -0.26, 0.3); P[C.hipR + 2]! -= clamp(fx * 0.042, -0.26, 0.26); P[C.spine]! += up * clamp(fz * 0.034, -0.2, 0.2); P[C.spine + 2]! -= up * clamp(fx * 0.012, -0.08, 0.08); P[C.chest]! += up * clamp(fz * 0.024, -0.14, 0.14);
     P[C.head]! -= up * clamp(fz * 0.062, -0.3, 0.38); P[C.head + 2]! += up * clamp(fx * 0.036, -0.2, 0.2); P[C.L]! += up * Math.min(0.12, brake * 0.02); P[C.R]! -= up * Math.min(0.1, brake * 0.016); P[C.L + 1]! += up * Math.min(0.14, brake * 0.024);
     // Drehfolge: Hüfte zuletzt, Brust früher, Kopf zuerst
-    const lag = clamp(this.lag - this.hold, -1.5, 1.5); P[C.hipR + 1]! += this.lag; P[C.spine + 1]! -= lag * 0.12; P[C.chest + 1]! -= lag * 0.2; P[C.head + 1]! -= clamp(lag * 0.62, -0.8, 0.8); P[C.hipR + 2]! += clamp(this.lagV * 0.006, -0.06, 0.06);
+    const lag = (this.lead = this.ahead.step(clamp(this.lag - this.hold, -1.5, 1.5), 40, 1, dt)); P[C.hipR + 1]! += this.lag; P[C.spine + 1]! -= lag * 0.12; P[C.chest + 1]! -= lag * 0.2; P[C.head + 1]! -= clamp(lag * 0.62, -0.8, 0.8); P[C.hipR + 2]! += clamp(this.lagV * 0.006, -0.06, 0.06);
     if (!this.struck) return; const m = this.slow, hz = this.hitZ.step(0, 20 * m, 0.42, dt), hx = this.hitX.step(0, 20 * m, 0.42, dt), pz = this.hipZ.step(0, 9.5 * m, 0.72, dt), px = this.hipX.step(0, 9.5 * m, 0.72, dt), sk = this.sink.step(0, 13 * m, 0.6, dt), tw = this.twist.step(0, 15 * m, 0.42, dt), ro = this.roll.step(0, 12 * m, 0.4, dt), pr = this.press.step(0, 17 * m, 0.55, dt);
     if (pr) { P[C.L + 2]! -= pr; P[C.R + 2]! -= pr * 0.7; P[C.L + 1]! += pr * 0.35; P[C.R + 1]! += pr * 0.25; P[C.head]! += pr * 0.5; }
     this.shake(P, hz, hx, pz, px, sk, tw, ro); if (!(hz || hx || pz || px || sk || tw || ro || pr)) this.struck = false;

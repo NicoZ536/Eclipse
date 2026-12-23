@@ -40,6 +40,18 @@ function jerk(id: string, weapon: string | null, steps: Step[], end: number) {
   const list = [B.hips, B.spine, B.chest, B.head, B.armL, B.foreL, B.armR, B.foreR, B.legL, B.shinL, B.legR, B.shinR], was = list.map(() => new THREE.Quaternion()), vel = list.map(() => new THREE.Vector3()); let n = 0, worst = 0;
   play(id, weapon, steps, end, 240, (f, _t, dt) => { list.forEach((b, i) => { q.copy(was[i]!).invert().premultiply(f.S.q[b]); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); const s = Math.hypot(q.x, q.y, q.z); v.set(q.x, q.y, q.z).multiplyScalar(s > 1e-9 ? (2 * Math.atan2(s, q.w)) / s / dt : 0); if (n > 2) worst = Math.max(worst, v.distanceTo(vel[i]!)); vel[i]!.copy(v); was[i]!.copy(f.S.q[b]); }); n++; }); return worst;
 }
+/** Umkehr aus dem Lauf bei 2 s: Tempo, Richtung vorher und nachher, `spin` = dreht sich dabei mit (12 rad/s, ab 1,9 s) */
+const REVERSALS: [string, number, number, number, boolean][] = [['Kehrtwende', 5.5, 0, Math.PI, true], ['Kehrtwende im Gehen', 1.6, 0, Math.PI, true], ['rückwärts', 3.4, 0, Math.PI, false], ['aus dem Rückwärtsgang', 3.4, Math.PI, 0, false], ['seitwärts', 3.4, Math.PI / 2, -Math.PI / 2, false], ['quer', 5.5, 0, Math.PI / 2, false]];
+/** Größtes Drehtempo in der Welt (rad/s) und größte waagerechte Beschleunigung gegen die Figur (m/s²) von Hüfte und Brust */
+function whip(id: string, weapon: string | null, [, speed, from, to, spin]: (typeof REVERSALS)[number], fps: number) {
+  const a: any = { ...IDLE_ACTOR, kind: weapon ? 'player' : 'enemy', team: weapon ? 'heroes' : 'foes', defId: id, look: weapon ? { weapon, armorTier: 3, weaponTier: 2, tint: '#5a3fa0' } : null, stats: { maxHp: 100 }, hp: 100, statuses: [], anim: { clip: 'run', t: 0, dur: 0, seq: 1 } }, f: any = createFigure(a as Actor, qualityFor('medium')), dt = 1 / fps, up = new THREE.Vector3(0, 1, 0), yaw = new THREE.Quaternion();
+  const bones = f.model.rig.kind === 'quad' ? [0, 2] : [B.hips, B.chest], was = bones.map(() => ({ q: new THREE.Quaternion(), x: 0, z: 0, vx: 0, vz: 0 })); let x = 0, z = 0, turn = 0, push = 0;
+  for (let n = 1; n <= 3 * fps; n++) {
+    const t = n * dt, d = t <= 2 + 1e-9 ? from : to; x += Math.sin(d) * speed * dt; z += Math.cos(d) * speed * dt; a.anim.t = t; const r = spin ? Math.min(Math.PI, Math.max(0, (t - 1.9) * 12)) : 0; f.root.position.set(x, 0, z); f.root.rotation.y = r; f.update(a, dt, null); yaw.setFromAxisAngle(up, r);
+    bones.forEach((b, i) => { const o = was[i]!; q.copy(f.S.q[b]).premultiply(yaw); v.copy(f.S.p[b]).applyQuaternion(yaw); const vx = (v.x - o.x) / dt, vz = (v.z - o.z) / dt; if (t > 1.7) { turn = Math.max(turn, (2 * Math.acos(Math.min(1, Math.abs(q.dot(o.q))))) / dt); push = Math.max(push, Math.hypot(vx - o.vx, vz - o.vz) / dt); } o.q.copy(q); o.x = v.x; o.z = v.z; o.vx = vx; o.vz = vz; });
+  }
+  f.dispose(); return { turn, push };
+}
 const CHAIN: Step[] = [{ t: 0.1, act: ['attack1', 0.13, 0.1, 0.22] }, { t: 0.42, act: ['attack2', 0.12, 0.1, 0.22] }, { t: 0.74, act: ['attack3', 0.18, 0.12, 0.3] }];
 
 describe('Bewegung', () => {
@@ -58,6 +70,12 @@ describe('Bewegung', () => {
     for (const [id, w] of HEROES) {
       expect(jerk(id, w, CHAIN, 1.8), `${id} Folge`).toBeLessThan(170); // vorher bis 730
       expect(jerk(id, w, [{ t: 0, run: [0, 5.2] }, { t: 0.6, act: ['attack1', 0.13, 0.1, 0.22] }, { t: 1.2, roll: 0 }, { t: 1.6, run: null }], 2.2), `${id} Lauf`).toBeLessThan(120); // vorher bis 718
+    }
+  });
+  it('Umkehr aus dem Lauf: Hüfte und Brust verdrehen sich nicht in einem Bild und springen nicht zur Seite', () => {
+    // Die Geschwindigkeit geht dabei durch null; vorher kippte die ganze Vorlage in diesem einen Bild (Brust bis 45 rad/s, 1700 m/s²)
+    for (const [id, w] of [...HEROES, ['thorn_beast', null]] as [string, string | null][]) for (const form of REVERSALS) for (const fps of [60, 120]) {
+      const r = whip(id, w, form, fps), at = `${id} ${form[0]} bei ${fps}`; expect(r.turn, at).toBeLessThan(form[4] ? 20 : 10); expect(r.push, at).toBeLessThan(90);
     }
   });
   it('dieselbe Bewegung bei 60 und 120 Bildern', () => {

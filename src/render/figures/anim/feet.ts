@@ -14,6 +14,7 @@ export class Feet {
   /** Ist-Lage */ readonly x: Float64Array; readonly z: Float64Array; readonly w: Float64Array;
   private ox: Float64Array; private oz: Float64Array; private ow: Float64Array; private lx: Float64Array; private lz: Float64Array; private ly: Float64Array; private lp: Float64Array; private ry: Float64Array; private rp: Float64Array; private at: Float64Array; private mode: Uint8Array; private wait = 0; /** So lange nach dem Gang bewegt noch dessen Ausklang die Wunschlage und kein Clip */ private hush = 0; private fresh = true;
   /** Clipwechsel in diesem Bild: die Wunschlage springt, der Fuß nicht */ cut = false;
+  /** Die Laufrichtung ist in diesem Bild umgeschlagen */ flip = false;
   /** vom Gang gesetzt: Fuß trägt; Stand der Schwungphase 0..1 */ readonly planted: Uint8Array; readonly swing: Float64Array;
   /** Mittlerer Versatz der tragenden Füße: Das Becken folgt ihnen */ cx = 0; cz = 0; /** Seite, die gerade umsetzt, und wie weit: −1..1 */ shift = 0;
   /** `ch` = erster Kanal je Fuß (x, y, z, Neigung, Drehung); `rx`, `rz` = Ruhelage; ohne `turns` haben die Füße keine eigenen Winkelkanäle */
@@ -38,7 +39,7 @@ export class Feet {
       if (now === M.stand && (was === M.swing || was === M.air) && this.ly[i]! > 0.03) { now = M.step; at[i] = clamp(was === M.swing ? this.swing[i]! : 0.4, 0.3, 0.7); ox[i] = this.x[i]! - dx; oz[i] = this.z[i]! - dz; ow[i] = ww - dw; } // mitten im Schritt angehalten: Der Fuß kommt noch auf
       if (this.cut && now !== M.stand && now !== M.stance) { ox[i] = this.x[i]! - dx; oz[i] = this.z[i]! - dz; ow[i] = this.w[i]! - turn - dw; if (now === M.step) at[i] = Math.min(at[i]!, 0.55); } // neues Ziel: Der Schritt braucht noch Zeit dorthin
       if (now === M.air) { const k = decay(16 * dt); ox[i]! *= k; oz[i]! *= k; ow[i]! *= k; }
-      else if (now === M.swing) { const s1 = this.swing[i]!; if (was !== M.swing || s1 < at[i]! - 0.1) { at[i] = was === M.swing || was === M.stance ? 0 : s1; /* auch, wenn eine Kehrtwende die Schwungphase von vorn beginnt */ ox[i] = wx - dx; oz[i] = wz - dz; ow[i] = ww - dw; } const k = s1 > at[i]! ? (1 - S(s1)) / Math.max(1e-6, 1 - S(at[i]!)) : 1; at[i] = Math.max(at[i]!, s1); ox[i]! *= k; oz[i]! *= k; ow[i]! *= k; }
+      else if (now === M.swing) { const s1 = this.swing[i]!; if (was !== M.swing || this.flip || s1 < at[i]! - 0.1) { at[i] = this.flip ? s1 : was === M.swing || was === M.stance ? 0 : s1; /* auch, wenn eine Kehrtwende die Schwungphase von vorn beginnt */ ox[i] = wx - dx; oz[i] = wz - dz; ow[i] = ww - dw; } const k = s1 > at[i]! ? (1 - S(s1)) / Math.max(1e-6, 1 - S(at[i]!)) : 1; at[i] = Math.max(at[i]!, s1); ox[i]! *= k; oz[i]! *= k; ow[i]! *= k; }
       else if (now === M.step) {
         const far = Math.sqrt(ox[i]! ** 2 + oz[i]! ** 2), T = clamp(0.3 - far * 0.18 - Math.abs(ow[i]!) * 0.05, 0.17, 0.3), s0 = at[i]!, s1 = Math.min(1, s0 + dt / T), k = (1 - S(s1)) / Math.max(1e-6, 1 - S(s0)); at[i] = s1; ox[i]! *= k; oz[i]! *= k; ow[i]! *= k;
         const e = 2 * s1 - 1, a = 1 - e * e * e * e; /* schnell vom Boden, spät wieder hin: am Boden ruht der Fuß */ lift = a * this.high[i]!; tip = sin(Math.PI * Math.min(1, s1 * 1.5)) * this.high[i]! * 3.2; this.shift += (this.rx[i]! > 0 ? 1 : -1) * a; if (s1 >= 1) { now = M.stand; this.wait = 0.04; }
@@ -53,7 +54,7 @@ export class Feet {
       mode[i] = now; this.x[i] = dx + ox[i]!; this.z[i] = dz + oz[i]!; this.w[i] = dw + ow[i]!; P[c] = this.x[i]! - this.rx[i]!; P[c + 2] = this.z[i]! - this.rz[i]!; P[c + 1] = this.ly[i] = Math.max(0, y + lift + this.ry[i]!); if (this.turns) { P[c + 3] = this.lp[i] = pitch + tip + this.rp[i]!; P[c + 4] = this.w[i]!; }
       if (now !== M.swing && now !== M.air) { const k = now === M.step ? at[i]! : 1; sx += ox[i]! * k; sz += oz[i]! * k; down++; }
     }
-    this.fresh = this.cut = false; this.cx = sx / Math.max(1, down); this.cz = sz / Math.max(1, down);
+    this.fresh = this.cut = this.flip = false; this.cx = sx / Math.max(1, down); this.cz = sz / Math.max(1, down);
     if (worst >= 0 && (n === 4 ? stepping < 2 && (busy < 0 ? this.wait <= 0 : at[busy]! > 0.2) : !stepping && this.wait <= 0) && !walk && !free) { mode[worst] = M.step; at[worst] = 0; this.high[worst] = clamp(0.035 + 0.22 * Math.hypot(ox[worst]!, oz[worst]!) + 0.03 * Math.abs(ow[worst]!), 0.04, 0.13); }
   }
   private high = new Float64Array(4).fill(0.06);

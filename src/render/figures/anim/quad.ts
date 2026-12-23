@@ -127,18 +127,18 @@ export const QUAD_FEET = [C.fL, C.fR, C.dL, C.dR];
  */
 const WALK = [0.75, 0.25, 0, 0.5], TROT = [0.5, 0, 0, 0.5], GALLOP = [0.56, 0.44, 0, 0.12];
 export class QuadGait {
-  phase = Math.random(); /** Anteil der Gangart 0..1 */ w = 0; /** Galopp 0..1 */ run = 0; /** Trab 0..1 */ trot = 0; /** Gewicht der Beine */ legs = 0; private fade = new Spring(); private pace = new Spring(); private jog = new Spring(); private moving = false;
-  apply(P: Pose, o: QuadOpts, feet: Feet, LL: number, v: number, lx: number, lz: number, dt: number, upper: number, legs: number) {
+  phase = Math.random(); /** Anteil der Gangart 0..1 */ w = 0; /** Galopp 0..1 */ run = 0; /** Trab 0..1 */ trot = 0; /** Gewicht der Beine */ legs = 0; private fade = new Spring(); private pace = new Spring(); private jog = new Spring(); private moving = false; private ux = 0; private uz = 0;
+  apply(P: Pose, o: QuadOpts, feet: Feet, LL: number, v: number, lx: number, lz: number, hx: number, hz: number, dt: number, upper: number, legs: number) {
     const size = Math.sqrt(LL), goal = smoothstep((v - 0.12) / 0.5), w = (this.w = clamp01(this.fade.step(goal, goal > this.w ? 26 : 14, 1, dt))); this.legs = legs * w; if (w <= 0.001) { this.moving = false; return; }
-    if (goal > 0.02 && !this.moving) { this.moving = true; if (w < 0.2) this.phase = fr([0.25, 0.75, 0, 0.5][feet.rear(lx, lz)]! + 0.64 - 0.02); } // das am weitesten hinten stehende Bein löst sich zuerst
+    if (goal > 0.02 && !this.moving) { this.moving = true; if (w < 0.2) this.phase = fr([0.25, 0.75, 0, 0.5][feet.rear(hx, hz)]! + 0.64 - 0.02); } // das am weitesten hinten stehende Bein löst sich zuerst
     const run = (this.run = clamp01(this.pace.step(smoothstep((v - 2.6 * size) / (2.2 * size)) * o.gallop, 9, 1, dt))), trot = (this.trot = clamp01(this.jog.step(smoothstep((v - 1.15 * size) / (0.9 * size)), 11, 1, dt)) * (1 - run)), walk = Math.max(0, 1 - run - trot);
     // Erst wird der Schritt länger, dann schneller; schwere Tiere treten langsamer
-    const most = LL * (1.35 * walk + 1.9 * trot + 4 * run); let T = (1.12 * walk + 0.68 * trot + 0.56 * run) * size * (1 + 0.14 * o.heavy); if (v * T > most) T = Math.max(0.3, most / v); this.phase = fr(this.phase + dt / T);
+    const most = LL * (1.35 * walk + 1.9 * trot + 4 * run); let T = (1.12 * walk + 0.68 * trot + 0.56 * run) * size * (1 + 0.14 * o.heavy); if (v * T > most) T = Math.max(0.3, most / v); this.phase = fr(this.phase + dt / T); if (this.ux * hx + this.uz * hz < 0) feet.flip = true; this.ux = hx; this.uz = hz;
     const duty = 0.64 * walk + 0.46 * trot + 0.3 * run, path = (v * T) / LL, L = path * duty, m = path * (1 - duty), k = this.legs, p = this.phase, high = 0.13 * walk + 0.2 * trot + 0.27 * run;
     for (let i = 0; i < 4; i++) {
       const ch = QUAD_FEET[i]!, q = fr(p + WALK[i]! * walk + TROT[i]! * trot + GALLOP[i]! * run), front = i < 2, sg = i % 2 ? -1 : 1; let a: number, y = 0;
       if (q < duty) { a = L * (0.5 - q / duty); feet.planted[i] = 1; feet.swing[i] = 0; } else { const s = (q - duty) / (1 - duty); a = reach(s, L, m); y = high * (front ? 1.12 : 0.92) * hump(s, 0.4); feet.planted[i] = 0; feet.swing[i] = s; }
-      a += (front ? 0.06 : -0.02) * run; const x = a * lx - sg * 0.035 * run, z = a * lz; P[ch] = lerp(P[ch]!, x, k); P[ch + 1] = lerp(P[ch + 1]!, y, k); P[ch + 2] = lerp(P[ch + 2]!, z, k);
+      a += (front ? 0.06 : -0.02) * run; const x = a * hx - sg * 0.035 * run, z = a * hz; P[ch] = lerp(P[ch]!, x, k); P[ch + 1] = lerp(P[ch + 1]!, y, k); P[ch + 2] = lerp(P[ch + 2]!, z, k);
     }
     const up = upper * w, c1 = cos(TAU * p), s1 = sin(TAU * p), cc = 2 * c1 * c1 - 1, ss = 2 * s1 * c1, cd = cos(TAU * duty), sd = sin(TAU * duty), two = cc * cd + ss * sd, lag2 = ss * cd - cc * sd, nod = (cc * -0.809017 + ss * -0.587785); // alle Schwingungen aus einem Kreis
     // Schritt: Hüfte und Schultern wiegen gegeneinander, der Kopf nickt mit jedem Vorderfuß

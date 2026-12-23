@@ -28,6 +28,15 @@ export class Spring {
 }
 
 /**
+ * Laufrichtung in der Welt. Bei einer Umkehr geht die Geschwindigkeit durch null, und die Richtung kippt in einem einzigen Bild. Die Füße dürfen das (der Gang spiegelt dabei seinen Takt), der Körper nicht:
+ * `x`, `z` = Richtung der Füße, stets Länge 1, im Stillstand die letzte; `sx`, `sz` = Richtung des Körpers, schwenkt weich hinüber und ist im Stand kürzer.
+ */
+export class Course {
+  x = 0; z = 1; sx = 0; sz = 0; private a = new Spring(); private b = new Spring();
+  step(vx: number, vz: number, dt: number) { const v2 = vx * vx + vz * vz; if (v2 > 0.06) { const k = 1 / Math.sqrt(v2); this.x = vx * k; this.z = vz * k; } const way = 1 / Math.sqrt(v2 + 0.16); this.sx = this.a.step(vx * way, 17, 1, dt); this.sz = this.b.step(vz * way, 17, 1, dt); }
+  reset() { this.a.set(0); this.b.set(0); this.sx = this.sz = 0; }
+}
+/**
  * Trägheits-Überblendung: Beim Clipwechsel gilt sofort die neue Bewegung, und der Versatz der alten Pose klingt samt ihrer Geschwindigkeit darüber aus (kritisch gedämpft).
  * Lage und Tempo bleiben stetig, es gibt also weder Ruck noch stehenden Übergang.
  */
