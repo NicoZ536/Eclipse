@@ -30,6 +30,7 @@ const FEAR = act({ ...REST, head: [-0.22, 0, 0] }, [
   { t: 0, L: [0.3, -0.84, 0.14], R: [-0.3, -0.84, 0.14] }, { t: 0.9, head: [-0.3, 0.1, 0.03] }, { t: 1.5, head: [-0.5, 0.02, 0], chest: [-0.08, 0, 0], R: [-0.24, -0.74, 0.3], L: [0.24, -0.72, 0.3], fR: [0, 0, 0, 0, 0] }, { t: 1.85, fR: [-0.03, 0.09, -0.12, 0.2, -0.1] },
   { t: 2.15, hip: [0, -0.05, -0.08], fR: [-0.05, 0, -0.26, 0, -0.15], spine: [0.1, 0, 0], chest: [0.12, -0.08, 0], R: [0.3, -0.34, 0.5], dR: [0.5, 0.75, 0.3], L: [-0.26, -0.36, 0.52], dL: [-0.5, 0.75, 0.3], head: [-0.36, 0, 0] }, { t: 2.9, head: [-0.08, -0.12, -0.04], spine: [0.14, 0, 0] }, { t: 3.7, head: [0.0, -0.16, -0.05], hip: [0, -0.07, -0.09] }]);
 
+/** Dämmerung ohne Streiflicht: Das Land liegt im Dunkeln */ const FAR = { ...DUSK, keyI: 0.2 };
 export class HillSet extends SetBase {
   private child!: Puppet; private awe!: Puppet; private mill = new THREE.Group(); /** Korn weiter hinten: mitten hindurch fährt nur die erste Einstellung, danach ist es Hintergrund */ private deep = new THREE.Group(); private plain = new THREE.Group(); private shard: THREE.Vector3[] = []; private head = new THREE.Vector3(); private tail = new THREE.Vector3();
   static *build(st: FilmStage): Steps<HillSet> {
@@ -62,12 +63,16 @@ export class HillSet extends SetBase {
     this.deep.visible = cut === '1a'; this.plain.visible = cut !== '1a';
     const { st, child, awe } = this; child.root.visible = cut === '1a' || cut === '1b'; awe.root.visible = cut === '4c'; st.front.value.set(0, 1, -1e5, 6); st.lampA.intensity = st.lampB.intensity = 0; child.root.scale.setScalar(GIRL);
     if (cut === '1a') { child.reset(); child.at(0, hillAt(0, 15.95), 15.95, PI); st.reach(0, 2, 6, 14); } if (cut === '1b') { child.at(0, hillAt(0, 0), child.root.position.z, PI); st.reach(0, 4, 0, 2.6); }
-    if (cut === '4c') { awe.reset(); awe.at(0, hillAt(0, 0), 0, PI); st.reach(0, 4, 0, 2.6); } if (cut === '4b') st.reach(0, 2, 6, 12);
+    if (cut === '4c') { awe.reset(); awe.at(0, hillAt(0, 0), 0, PI); st.reach(0, 4, 0, 2.6); } if (cut === '4b' || cut === 'zw' || cut === 's3') st.reach(0, 2, 6, 12);
   }
   update({ cut, t, dt, live }: Shot) {
     const { st, child, awe } = this; this.mill.children[0]!.rotation.z = -live * 0.35;
     if (cut === '1a' || cut === '1b') {
       st.mood(DAWN); const T = cut === '1a' ? t : t + 6.7; child.tick(T, dt); const p = child.root.position; p.x = 0.35 * Math.sin(p.z * 0.22) * smooth(2, 6, p.z); p.y = hillAt(p.x, p.z);
+    } else if (cut === 'zw') { // Kapitelende im Wald: Der Splitter weist über das dunkle Land nach Valtheris
+      st.mood(FAR); st.front.value.set(0, 1, 1e5, 6); const k = smooth(0.2, 3.6, t), a = this.head.set(1.5, 5.2, 4), b = this.tail.set(6, 14, -250); b.lerpVectors(a, b, k); st.streaks.set(0, b, a, 1.1 + 1.6 * k, '#ffc45e', 0.75 * smooth(0.1, 0.8, t) * (1 - 0.45 * smooth(4, 6.8, t))); st.lights.set(0, b.x, b.y, b.z, 3 + 9 * k, '#ffd27a', smooth(0.1, 0.6, t)); const hit = smooth(3.3, 3.9, t); st.lights.set(1, 6, 12, -246, 14 + 20 * hit * Math.exp(-Math.max(0, t - 3.6)), '#ffcf7a', hit * 0.9);
+    } else if (cut === 's3') { // Schlussfilm: Das Licht kommt vom Horizont her über Stadt und Felder
+      const k = smooth(0.4, 4.6, t); st.mood(DUSK, DAWN, k); st.sky.uA.value.z = 1 - smooth(0.2, 1.4, t); st.front.value.set(-0.12, -1, -(-330 + 390 * smooth(0.5, 6.4, t)), 12);
     } else if (cut === '4b') {
       st.mood(DAWN, DUSK, 0.72 + 0.28 * smooth(0.5, 5.5, t)); st.sky.uA.value.z = 1; const z = -360 + 392 * smooth(0.9, 6.1, t) ** 1.15; st.front.value.set(0.12, 1, z, 9 + Math.max(0, -z) * 0.05);
       const from = this.head.set(8, 34, -330); this.shard.forEach((to, i) => { const a = 0.15 + i * 0.42, k = Math.min(1, Math.max(0, (t - a) / (3.1 + (i % 2) * 0.5))), e = k * k * 0.75 + k * 0.25, y0 = 8 + 26, w = new THREE.Vector3().lerpVectors(from, to, e); w.y = y0 + Math.sin(e * PI) * (14 + i * 3) * (1 - e * 0.3) - e * 43; const q = Math.max(0, e - 0.17), b = this.tail.lerpVectors(from, to, q); b.y = y0 + Math.sin(q * PI) * (14 + i * 3) * (1 - q * 0.3) - q * 43; const on = k > 0 && k < 1 ? 1 : 0; st.streaks.set(i, w, b, 1.5, '#ffc45e', on); st.lights.set(i, w.x, w.y, w.z, 11, '#ffd27a', on); const hit = k >= 1 ? Math.exp(-(t - a - 3.1 - (i % 2) * 0.5) * 1.6) : 0; if (k >= 1) st.lights.set(i, to.x, -7, to.z, 26 * (0.5 + hit), '#ffcf7a', Math.min(1, hit * 1.6)); });

@@ -1,10 +1,13 @@
 /** Drehbuch: Schnitte, Texte, Stimme, Klang und Musik auf einer Zeitachse in Sekunden. Rein, ohne DOM und Three.js. */
 import type { FilmId } from '../contracts/film';
 import type { Jolt } from './camera';
+import { CHAPTER_SCRIPTS } from './chapters';
+import { cutList, steps } from './cuts';
 import { CAMS } from './shots';
+import { CHAPTER_CAMS } from './shotsChapters';
 
 /** Schauplätze; jeder wird einmal gebaut, manche dienen mehreren Schnitten */
-export type SetId = 'hill' | 'yard' | 'forge' | 'sky' | 'tower' | 'field' | 'glade' | 'gate' | 'deep' | 'throne' | 'dark' | 'lamp' | 'road';
+export type SetId = 'hill' | 'yard' | 'forge' | 'sky' | 'tower' | 'field' | 'glade' | 'gate' | 'deep' | 'throne' | 'dark' | 'lamp' | 'road' | 'court';
 export interface Cut { id: string; /** Einstellung im Bauplan */ shot: number; set: SetId; at: number; dur: number; /** Erschütterungen in Schnittzeit */ jolts?: Jolt[] }
 /** Gesprochenes: `name` ist die Datei in public/audio/film */
 export interface Spoken { name: string; at: number; dur: number }
@@ -17,13 +20,7 @@ export interface Score { at: number; to: number; track: string; gain: number; fa
 export interface Bed { at: number; to: number; snd: string; gain: number; fade?: number }
 /** Bildfläche: Farbe und Deckung über die Zeit (Auf- und Abblenden, Lichtblitze) */
 export interface Veil { color: 'black' | 'white' | 'gold'; keys: [number, number][] }
-export interface Script { id: FilmId; dur: number; cuts: Cut[]; voice: Spoken[]; captions: Caption[]; cues: Cue[]; score: Score[]; beds: Bed[]; veils: Veil[]; /** bis hierher darf gewartet werden, wenn das Danach noch nicht bereit ist */ hold: number; /** ab hier gehört das Bild der Spielwelt; danach fahren nur noch die Balken auf */ handover: number; /** Dauer, in der die Balken auf- bzw. zufahren */ bars: number }
-
-/** Schnittfolge aus Dauern: die Anfänge ergeben sich */
-function cutList(rows: [id: string, shot: number, set: SetId, dur: number, jolts?: Jolt[]][]): Cut[] { let at = 0; return rows.map(([id, shot, set, dur, jolts]) => { const c: Cut = { id, shot, set, at: Math.round(at * 1000) / 1000, dur, ...(jolts ? { jolts } : {}) }; at += dur; return c; }); }
-
-/** Schritte: Zeitpunkte, an denen ein Fuß in der Bewegung aufsetzt; links und rechts klingen verschieden schwer */
-const steps = (snd: string, gain: number, rate: number, at: number[]): Cue[] => at.map((t, i) => ({ at: t, snd, gain: gain * (i % 2 ? 0.85 : 1), rate: rate * (1 + ((i * 7) % 5) * 0.012) }));
+export interface Script { id: FilmId; dur: number; cuts: Cut[]; voice: Spoken[]; captions: Caption[]; cues: Cue[]; score: Score[]; beds: Bed[]; veils: Veil[]; /** bis hierher darf gewartet werden, wenn das Danach noch nicht bereit ist */ hold: number; /** ab hier gehört das Bild der Spielwelt; danach fahren nur noch die Balken auf */ handover: number; /** Dauer, in der die Balken auf- bzw. zufahren */ bars: number; /** so lange blendet der Rest des Bildes am Ende aus (s) */ soft?: number }
 
 const KETTE: Script = {
   id: 'kette',
@@ -77,7 +74,7 @@ const KETTE: Script = {
 const LATERNE: Script = {
   id: 'laterne',
   cuts: cutList([['L1', 1, 'road', 4.2], ['L2', 1, 'road', 4.6, [{ t: 0.5, k: 0.03, dur: 0.6 }]], ['L3', 1, 'road', 7]]),
-  dur: 16.4, hold: 14.6, handover: 16, bars: 0.4,
+  dur: 16.4, hold: 14.6, handover: 16, bars: 0.4, soft: 1.1,
   voice: [{ name: 'laterne_1', at: 9, dur: 1.9 }, { name: 'laterne_2', at: 11.15, dur: 4.13 }],
   captions: [{ from: 8.95, to: 11.05, text: 'Steh auf. Ich bin bei dir.' }, { from: 11.1, to: 13.55, text: 'Hier draußen bleibt keiner lange tot.' }, { from: 13.6, to: 15.7, text: 'Und keiner lange am Leben.' }],
   cues: [{ at: 0.4, snd: 'fw_lost', gain: 0.6 }, { at: 1.3, snd: 'sig_whisper', gain: 0.6 }, { at: 2.6, snd: 'fw_lost', gain: 0.7, rate: 0.88 }, { at: 4.3, snd: 'loot_beam', gain: 0.5, rate: 0.7, dur: 5 }, { at: 5.1, snd: 'soul_release', gain: 0.8 }, { at: 6.2, snd: 'soul_release', gain: 0.6, rate: 0.85 }],
@@ -85,9 +82,9 @@ const LATERNE: Script = {
   beds: [{ at: 0, to: 16.4, snd: 'wx_rain_stone', gain: 0.35 }],
   veils: [{ color: 'black', keys: [[0, 1], [0.1, 1], [0.8, 0]] }, { color: 'white', keys: [[14.9, 0], [15.8, 1], [16.4, 1]] }],
 };
-export const SCRIPTS: Record<FilmId, Script> = { kette: KETTE, laterne: LATERNE };
+export const SCRIPTS: Record<FilmId, Script> = { kette: KETTE, laterne: LATERNE, ...CHAPTER_SCRIPTS };
 /** Kamerafahrt eines Schnitts */
-export const camOf = (c: Cut) => CAMS[c.id]!;
+export const camOf = (c: Cut) => (CAMS[c.id] ?? CHAPTER_CAMS[c.id])!;
 /** Schnitt zur Filmzeit */
 export function cutAt(s: Script, t: number): Cut { let c = s.cuts[0]!; for (const x of s.cuts) if (t >= x.at - 1e-6) c = x; return c; }
 export function captionAt(s: Script, t: number): string { for (const c of s.captions) if (t >= c.from && t < c.to) return c.text; return ''; }

@@ -20,7 +20,7 @@ export interface PrologHost {
   readonly profile: ProfileSave; readonly character: CharacterSave | null; readonly session: GameSession | null; readonly screen: ScreenId; /** In einem Raum gilt nur dessen Welt */ readonly roomed: boolean;
   spec(seed: number): MapSpec; hubSpec(): MapSpec; /** Zuflucht für den aktiven Wanderer */ home(): LocalSession;
   /** Räumt die bisherige Welt und Reste eines Raums ab. false = gerade nicht möglich */ clear(): boolean;
-  /** Baut eine Welt auf und liefert den Schritt hinein. `quiet`: ohne Ladebild, ein Film deckt den Aufbau */ stage(view: LoadView, make: () => LocalSession, quiet: boolean, spec: MapSpec): Promise<() => void>;
+  /** Baut eine Welt auf und liefert den Schritt hinein. `quiet`: ohne Ladebild, ein Film deckt den Aufbau */ stage(view: LoadView, make: () => GameSession, quiet: boolean, spec: MapSpec | null): Promise<() => void>;
   turn(s: ScreenId): void; failed(e: unknown): void; /** Spielstand geändert: melden und sichern */ changed(): void; /** Fragt, ob jetzt gespielt werden soll. false = niemand kann fragen */ offer(): boolean; enterHub(): void; prepareSounds(): void;
 }
 /** Die Karte ist von Hand gebaut, der Startwert streut nur das Beiwerk. */ const SEED = 11;
@@ -61,13 +61,17 @@ export class Prolog implements PrologApi {
       const s = new LocalSession(h.spec(SEED), buildSetup(h.profile, c), mateOf(c)); if (rest > 0) resumeProlog(s.world, rest, !ownsFound(c)); return s;
     });
   }
+  /** Diesen Film schon vorbauen */
+  ahead(id: FilmId, cast: FilmCast) { this.film.prepare(id, cast); }
+  /** Ende eines Kapitels: erst der Film, dahinter baut sich die Zuflucht auf. Allein die eigene, im Raum die gemeinsame. */
+  closing(id: FilmId, cast: FilmCast, /** null: Die Karte liegt schon bereit */ spec: MapSpec | null, make: () => GameSession) { return this.cross(id, { place: 'hub' }, spec, make, cast); }
   /** Von hier in eine neue Welt, mit Film dazwischen oder ohne. */
-  private async cross(id: FilmId | null, view: LoadView, spec: MapSpec, make: () => LocalSession) {
+  private async cross(id: FilmId | null, view: LoadView, spec: MapSpec | null, make: () => GameSession, cast = this.cast) {
     const { h, film } = this, nr = ++this.nr; let ready!: (f: () => void) => void, broken!: (e: unknown) => void, enter: (() => void) | null = null, inside = false;
     const next = new Promise<() => void>((a, b) => { ready = a; broken = b; }); next.then((f) => { enter = f; }, () => {});
     const over = () => { if (inside || nr !== this.nr || !enter) return; inside = true; if (id === 'kette') this.seen(); enter(); };
-    const end = id ? film.play(id, this.cast, { next, handover: over }) : null, quiet = !!id && !!film.playing;
-    if (quiet) { h.turn('film'); await this.charted(spec, nr); if (nr !== this.nr) return; } h.stage(view, make, quiet, spec).then(ready, broken);
+    const end = id ? film.play(id, cast, { next, handover: over }) : null, quiet = !!id && !!film.playing;
+    if (quiet) { h.turn('film'); if (spec) await this.charted(spec, nr); if (nr !== this.nr) return; } h.stage(view, make, quiet, spec).then(ready, broken);
     await end; if (nr !== this.nr || inside) return; // übersprungen oder nicht zeigbar: sobald die Welt steht, geht es ohne Übergabe hinein
     try { await next; over(); } catch (e) { if (nr === this.nr) { this.nr++; film.stop(); h.failed(e); } }
   }
