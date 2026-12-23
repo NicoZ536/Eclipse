@@ -1,4 +1,4 @@
-/** Kartenfenster: gestochene Landkarte zum Verschieben und Vergrößern, mit Orten, Markierungen, Auftrag und Legende. */
+/** Kartenfenster: Die gestochene Landkarte füllt die Fläche und lässt sich schieben und vergrößern; Auftrag und Legende liegen als Zettel darauf und klappen weg. */
 import type { Interactable, MapRoom, RoomType, SimEvent } from '../../contracts/sim';
 import { BUILDING_NAME, DIFFICULTY_NAME } from '../../meta/actions';
 import { Regions } from '../../sim/registry';
@@ -22,6 +22,8 @@ const THING: Partial<Record<Interactable['kind'], [glyph: string, label: string]
   lore: ['scroll', 'Aufzeichnung'], resource: ['shards', 'Rohstoff'], npc: ['person', 'Gefährte'], exit_portal: ['portal', 'Heimweg'] };
 const TAP = 9, MAX_ZOOM = 15, /** Millisekunden, die das Zeichnen je Bild höchstens beansprucht */ SLICE = 9;
 
+/** Gilt, bis das Spiel neu geladen wird: Wer einen Zettel wegklappt, findet ihn beim nächsten Öffnen so wieder. Ohne Wahl entscheidet der Platz. */
+const slips: { task: boolean | null; key: boolean | null } = { task: null, key: null };
 interface Pin { el: HTMLElement; u: number; v: number; w: number; rank: number; label: HTMLElement | null }
 export function mapPanel(ui: Ui): View {
   const { app } = ui, s = app.session; if (!s) return { el: frame(ui, { title: 'Karte', icon: 'map' }, h('div')) };
@@ -29,7 +31,7 @@ export function mapPanel(ui: Ui): View {
   const sheet = sheetFor(map, ui.render.yaw, fog), view: MapView = { u: 0, v: 0, k: 4, w: 0, h: 0 };
   const cv = h<HTMLCanvasElement>('canvas.map-cv'), pins = h('div.map-pins'), live = h('div.map-live'), rose = h('div.map-rose', { html: roseSvg() }), scale = h('div.map-scale', h('i'), h('span', '20 m'));
   const host = h('div.map-view', { role: 'img', 'aria-label': `Karte: ${region?.name ?? ''}` }, rose, cv, pins, live, scale);
-  const facts = { time: h('dd.tnum'), found: h('dd.tnum'), secrets: h('dd.tnum'), goal: h('span.map-goal-d') }, order = h('p.map-order');
+  const facts = { time: h('dd.tnum'), found: h('dd.tnum'), secrets: h('dd.tnum'), goal: h('span.map-far') }, order = h('p.map-order');
 
   // ---- Zeichnen: Während der Bewegung werden vorhandene Bilder verschoben, in Ruhe wird über mehrere Bilder neu gestochen
   interface Shot { img: HTMLCanvasElement; at: MapView | null }
@@ -89,7 +91,11 @@ export function mapPanel(ui: Ui): View {
   };
 
   // ---- Ausschnitt
-  const fit = () => { const a = s.state.actors.find((q) => q.id === s.localId), b = sheet.revealed([...(a ? [a] : []), ...rumoured(map, run.discovered)]), f = mapFit(b, list.filter((p) => p.label && p.rank !== 2).map((p) => ({ u: p.u, v: p.v, w: rem * 2, h: rem * 2.2 })), view.w, view.h, ui.phone ? 7 : 18, least(), ui.phone ? 7 : 9); view.k = f.k; view.u = f.u; view.v = f.v; };
+  /** Erster Blick: alles Bekannte, neben (hochkant unter) dem Auftragszettel */
+  const fit = () => {
+    const wide = view.w > view.h * 1.15, left = wide ? task.offsetWidth + rem * 0.6 : 0, top = wide ? 0 : task.offsetHeight + rem * 0.4, foot = wide ? 0 : rem * 3.2, right = wide ? tools.offsetWidth + rem * 0.8 : 0, a = s.state.actors.find((q) => q.id === s.localId), b = sheet.revealed([...(a ? [a] : []), ...rumoured(map, run.discovered)]);
+    const f = mapFit(b, list.filter((p) => p.label && p.rank !== 2).map((p) => ({ u: p.u, v: p.v, w: rem * 2, h: rem * 2.2 })), view.w - left - right, view.h - top - foot, ui.phone ? 7 : 18, least(), ui.phone ? 7 : 9); view.k = f.k; const free = view.w / 2 - ((b.u1 - b.u0) * f.k) / 2; view.u = f.u - Math.max(0, Math.min((left - right) / 2, left - free)) / f.k; view.v = f.v - (top - foot) / 2 / f.k;
+  };
   const least = () => { const b = sheet.bounds; return Math.min(3, view.w / (b.u1 - b.u0 + 20), view.h / (b.v1 - b.v0 + 20)); };
   const limit = () => { const b = sheet.bounds; view.k = Math.max(least(), Math.min(MAX_ZOOM, view.k)); view.u = Math.max(b.u0, Math.min(b.u1, view.u)); view.v = Math.max(b.v0, Math.min(b.v1, view.v)); };
   const touched = () => { limit(); moving = 0.16; dirty = true; };
@@ -114,19 +120,23 @@ export function mapPanel(ui: Ui): View {
   };
   host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up); host.addEventListener('wheel', (e) => { e.preventDefault(); const r = host.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 
-  // ---- Randspalte
+  // ---- Zettel
   const key = h('ul.map-key'); const legend = () => {
     const rows = new Map<string, HTMLElement>(), add = (g: string, t: string, cls = '') => { if (!rows.has(g)) rows.set(g, h('li', { class: cls }, icon(g), h('span', t))); };
     if (group().length > 1) for (const m of party) { add(m.glyph, m.actor.name, 'ally'); rows.get(m.glyph)?.style.setProperty('--c', m.color); }
     if (run.goal) add('star', 'Auftrag', 'goal'); if (!hub) for (const r of map.rooms) { if (!run.discovered.includes(r.id)) continue; const m = markIn(run, map, r.id); if (m) add(m.done ? 'check' : m.icon, m.done ? 'Erledigt' : m.label); else if (ROOM[r.type]) add(...ROOM[r.type]!); }
     for (const i of s.state.interactables) { const d = THING[i.kind]; if (d && i.state !== 2 && fog.seen(i.x, i.z) && (i.kind !== 'npc' || hub)) add(...d); } key.replaceChildren(...rows.values());
   };
-  const side = h('aside.map-side.scroll', { 'data-keep': 'map-side' }, h('h3', region?.name ?? ''), h('p.map-sub', region?.subtitle ?? ''),
-    h('div.map-task', ...questLine(run), order, run.goal ? h('p.map-far', icon('star'), facts.goal) : null),
-    hub ? null : h('dl.facts', h('dt', 'Schwierigkeit'), h('dd', DIFFICULTY_NAME[run.difficulty]), h('dt', 'Unterwegs'), facts.time, h('dt', 'Entdeckt'), facts.found, h('dt', 'Geheimnisse'), facts.secrets), key,
-    h('p.map-help', ui.root.classList.contains('touch') ? 'Tippe auf die Karte, um einen Ort zu markieren.' : 'Ein Klick markiert einen Ort, das Mausrad vergrößert.'));
-  const tools = h('div.map-tools', iconBtn(ui, 'plus', 'Vergrößern', () => zoom(1.45)), iconBtn(ui, 'minus', 'Verkleinern', () => zoom(1 / 1.45)), iconBtn(ui, 'target', 'Zu mir', home)); host.append(tools);
-  const el = frame(ui, { title: 'Karte', icon: 'map', cls: 'map-window' }, h('div.map-sheet', h('div.map-paper.sheet.paper', host), side));
+  const roomy = !ui.phone; if (!roomy) slips.key = null; /* auf dem Telefon deckt die Legende die Karte zu, sie bleibt deshalb nie von allein offen */ const open = (k: 'task' | 'key') => slips[k] ?? roomy, [quest, why] = questLine(run), folds = !!why || !hub;
+  /** Auftrag: Ziel und Entfernung stehen immer da, Grund und Stand des Laufs auf Wunsch */
+  const fold = h('button.map-fold', { type: 'button', 'data-fk': 'task', onclick: () => { ui.click(); slips.task = !open('task'); show(); } }, icon('arrow'));
+  const task = h('section.map-task', h('header', quest, folds ? fold : null), h('div.map-now', order, run.goal ? facts.goal : null),
+    folds ? h('div.map-rest', why, hub ? null : h('dl.map-facts', [['clock', 'Unterwegs', facts.time], ['map', 'Entdeckt', facts.found], ['lever', 'Geheimnisse', facts.secrets], ['skull', 'Schwierigkeit', h('dd', DIFFICULTY_NAME[run.difficulty])]].map(([g, t, v]) => h('div', icon(g as string), h('dt', t), v as HTMLElement)))) : null);
+  const signs = h('section.map-signs', h('h4', 'Legende'), h('div.scroll', { 'data-keep': 'map-key' }, key), h('p.map-help', ui.phone || ui.root.classList.contains('touch') ? 'Tippe auf die Karte, um einen Ort zu markieren.' : 'Ein Klick markiert einen Ort, das Mausrad vergrößert.'));
+  const legendBtn = iconBtn(ui, 'scroll', 'Legende', () => { slips.key = !open('key'); show(); }, 'map-legend'), show = () => { setClass(task, 'folded', folds && !open('task')); fold.setAttribute('aria-expanded', String(open('task'))); fold.setAttribute('aria-label', open('task') ? 'Weniger zum Auftrag' : 'Mehr zum Auftrag'); setClass(signs, 'gone', !open('key')); legendBtn.setAttribute('aria-pressed', String(open('key'))); }; show();
+  const toGoal = () => { if (!run.goal) return; const p = at(run.goal.x, run.goal.z); view.u = p.x; view.v = p.y; view.k = Math.max(view.k, 6); touched(); };
+  const tools = h('div.map-tools', iconBtn(ui, 'plus', 'Vergrößern', () => zoom(1.45)), iconBtn(ui, 'minus', 'Verkleinern', () => zoom(1 / 1.45)), iconBtn(ui, 'target', 'Zu mir', home), run.goal ? iconBtn(ui, 'star', 'Zum Auftrag', toGoal) : null, legendBtn);
+  const el = frame(ui, { title: region?.name ?? 'Karte', icon: 'map', cls: 'map-window' }, h('div.map-field', h('div.map-paper.sheet.paper', host), task, signs, tools));
   const north = toView(0, -1, sheet.yaw); rose.style.transform = `rotate(${Math.round((Math.atan2(north.x, -north.y) * 180) / Math.PI)}deg)`;
   const off = app.on('sim', (e: SimEvent) => { if (e.type === 'ping' && e.playerId !== s.localId) flag(e.x, e.z, e.playerId); }); build(); stateKey = state();
   return {
