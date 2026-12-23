@@ -32,7 +32,7 @@ export function soulEater(detail: number): FigureModel {
   const T = 0.72, ring = (a: number, r: number, y: number): V3 => { const z = Math.cos(a) * r; return [Math.sin(a) * r, hd[1] - 0.05 + y * Math.cos(T) - z * Math.sin(T), 0.03 + z * Math.cos(T) + y * Math.sin(T)]; };
   SOULS.forEach(([p], i) => rig.bone('x_s' + i, 'spine', [p[0], by + p[1], p[2]])); FINGERS.forEach(([a], i) => rig.bone('x_f' + i, 'head', ring(a, 0.18, 0.08)));
   const s = new Sculpt(rig, detail);
-  const flesh: Paint = skin('#8e7fae', '#5f5284', { raw: true, noise: 0.25 }), belly: Paint = skin('#baa9c8', '#8470a2', { raw: true, noise: 0.2 }), rib = bone('#f6ebcf', '#d0bf9c', { raw: true }), claw = bone('#fbf0d6', '#c2b094', { raw: true }), linen = cloth('#4f4a78', '#38345c', { raw: true, noise: 0.35 }), linen2 = cloth('#676096', '#484272', { raw: true, noise: 0.35 }), iron = metal('#66626e', '#45424e', { raw: true });
+  const flesh: Paint = skin('#a08fc4', '#6e609a', { raw: true, noise: 0.25 }), belly: Paint = skin('#baa9c8', '#8470a2', { raw: true, noise: 0.2 }), rib = bone('#f6ebcf', '#d0bf9c', { raw: true }), claw = bone('#fbf0d6', '#c2b094', { raw: true }), linen = cloth('#4f4a78', '#38345c', { raw: true, noise: 0.35 }), linen2 = cloth('#676096', '#484272', { raw: true, noise: 0.35 }), iron = metal('#66626e', '#45424e', { raw: true });
   const soul = glow('#5fe3d0', 0.85), deep = glow('#1f6f78', 0.45), hot = glow('#c4fff2', 1);
 
   // Leib: unten schmal, praller Bauch, buckliger Rücken; vorn klafft die Bauchhöhle
@@ -58,7 +58,7 @@ export function soulEater(detail: number): FigureModel {
   // dürre lange Arme; links eine Schelle mit gerissener Kette
   s.both((sd) => {
     const L = rig.body.armU, F = rig.body.armL;
-    armFrame(s, () => limb(s, [[0.07, 0.075, -0.05], [0, 0.084], [-0.09, 0.074], [-L * 0.6, 0.056], [-L * 0.94, 0.054], [-L * 1.03, 0.066], [-L - F * 0.25, 0.064], [-L - F * 0.6, 0.05], [-L - F, 0.044]], flesh, { skin: ['shL', 'armL', 'foreL'], seg: 7, cord: 0.35, caps: 'start' }));
+    armFrame(s, () => limb(s, [[0.07, 0.075, -0.05], [0, 0.084], [-0.09, 0.074], [-L * 0.6, 0.064], [-L * 0.94, 0.064], [-L * 1.03, 0.078], [-L - F * 0.25, 0.078], [-L - F * 0.6, 0.066], [-L - F, 0.056]], flesh, { skin: ['shL', 'armL', 'foreL'], seg: 7, cord: 0.35, caps: 'start' }));
     clawHand(s, skin('#8e7fae', '#f4e8cc', { raw: true }), { len: sd > 0 ? 0.26 : 0.33, r: 0.023, k: sd > 0 ? 1.35 : 1.6, spread: 1.4, seg: 4 });
     if (sd > 0) armFrame(s, () => { s.loft([[L * 1.12, 0.066], [L * 1.13, 0.08], [L * 1.24, 0.076], [L * 1.25, 0.06]].map(([y, r]) => ({ p: [0, -y!, 0] as V3, r: r! })), iron, { skin: 'foreL', seg: 8, crease: 30 }); for (let i = 0; i < 3; i++) s.gem([0.084, -L * 1.27 - i * 0.055, 0], 0.017, 0.036, iron, { skin: 'foreL', seg: 4, waist: 0.4, noOcc: true }); });
   });

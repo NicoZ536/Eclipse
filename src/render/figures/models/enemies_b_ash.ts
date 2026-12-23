@@ -4,7 +4,7 @@ import { Sculpt, type Paint, type Skin } from '../core/sculpt';
 import type { FigureModel } from '../model';
 import { arm, bone, cloth, fist, glow, leather, metal, torso } from '../parts/body';
 import { skirtChains } from '../parts/gear';
-import { DARK, PI, boneRod, bump, lerp, links, ribbon, robePanel, sleeve } from './enemies_b_bits';
+import { about, DARK, PI, boneRod, bump, lerp, links, ribbon, robePanel, sleeve } from './enemies_b_bits';
 
 type Pal = Record<'robe' | 'rag' | 'ragD' | 'ochre' | 'pelt' | 'peltD' | 'b' | 'bd' | 'ember' | 'iron' | 'lth' | 'crown', Paint>;
 
@@ -15,8 +15,8 @@ export function ashShaman(detail: number): FigureModel {
   const yL: V3 = [0.5, sh + 0.08, -0.16], yR: V3 = [-0.27, sh + 0.2, -0.2], drop = 0.38;
   rig.chain('cenL', 'chest', [yL, [yL[0], yL[1] - drop * 0.5, yL[2]], [yL[0], yL[1] - drop, yL[2]]], { stiff: 0.04, gravity: 11, drag: 3, collide: false });
   const raw = { raw: true, noise: 0.35 }, s = new Sculpt(rig, detail), m: Pal = {
-    robe: cloth('#5f5a60', '#4a464e', raw), rag: cloth('#96908a', '#716b69', raw), ragD: cloth('#6b6563', '#524d50', raw), ochre: cloth('#a08c66', '#5d5248', raw), pelt: cloth('#77716f', '#5f595c', { ...raw, stipple: false }), peltD: cloth('#5a555b', '#474249', raw),
-    b: bone('#e4d8ba', '#c6b898', { raw: true, noise: 0.2 }), crown: bone('#6f6151', '#8a7a62', raw), bd: bone('#a5977c', '#7d715d', raw), ember: glow('#ff941a', 0.62, '#ffb52e'), iron: metal('#66625f', '#4e4a4b', { ...raw, metal: 0.4 }), lth: leather('#5e5046', '#463c37', raw) };
+    robe: cloth('#7c5a5c', '#563e48', raw), rag: cloth('#c8b69a', '#94826e', raw), ragD: cloth('#94786a', '#6c5650', raw), ochre: cloth('#dc9444', '#93502c', raw), pelt: cloth('#c0b4aa', '#948880', { ...raw, stipple: false }), peltD: cloth('#857880', '#62565e', raw),
+    b: bone('#fbf0d4', '#e2d2ac', { raw: true, noise: 0.12 }), crown: bone('#8a6248', '#f0d6a0', raw), bd: bone('#d8c8a2', '#a8966e', raw), ember: glow('#ff941a', 0.78, '#ffb52e'), iron: metal('#66625f', '#4e4a4b', { ...raw, metal: 0.4 }), lth: leather('#5e5046', '#463c37', raw) };
   torso(s, m.robe, { waist: 1.1, depth: 1.12 });
   s.both((sd) => { arm(s, m.lth, { r: 0.9 }); sleeve(s, m.robe, { r0: 0.07, r1: 0.125, drop: 0.16, len: 0.19, wear: 0.4, nu: 10, nv: 3 }); fist(s, m.peltD, { size: 1.02, open: sd > 0 ? 1 : 0, claw: m.bd, clawLen: 0.045 }); });
   robePanel(s, rn, R, m.robe, { a0: 0, a1: 2 * PI, nu: 18, nv: 5, foldN: 8, folds: 1.3, wear: 0.14 });
@@ -24,7 +24,7 @@ export function ashShaman(detail: number): FigureModel {
   robePanel(s, rn, R, m.ochre, { a0: -0.42, a1: 0.28, v1: 0.78, off: 0.17, nu: 4, nv: 4, folds: 0.6, wear: 0.3 }); // Schurz, zum Saum hin verkohlt
   s.loft([{ p: [0, hip + 0.02, 0], r: [0.168, 0.145] }, { p: [0, hip + 0.055, 0], r: [0.192, 0.168] }, { p: [0, hip + 0.09, 0], r: [0.168, 0.145] }], m.lth, { skin: ['hips', 'spine'], seg: 10, flat: true, hatch: 0.8 });
   for (const [a, l] of [[-0.75, 0.24], [-0.3, 0.17], [0.55, 0.2]] as const) { const x = Math.sin(a) * 0.19, z = Math.cos(a) * 0.185; boneRod(s, [x, hip + 0.04, z], [x * 1.14, hip - l, z * 1.22], 0.017, m.b, 'hips', 5); }
-  mantle(s, m, sh); mask(s, m); yoke(s, m, yL, yR, drop); const tip = boneStaff(s, m);
+  mantle(s, m, sh); const hd = rig.at('head'); about(s, [0, hd[1] - 0.05, -0.05], 1.22, () => mask(s, m)); yoke(s, m, yL, yR, drop); const tip = boneStaff(s, m);
   return {
     key: 'ash_shaman', geometry: s.finish(), rig, style: 'staff', height: 1.8, size: 0.95, bound: 1.8, dissolve: '#ff7a24', tip: [0, 0, tip], opts: { wide: 0.03 }, gait: { swing: 0.4, swingR: 0, sway: 0.8, limp: 0.35, bob: 0.9, stride: 0.85 },
     stance: { hip: [0, -0.09, -0.02], hipR: [0.12, -0.1, 0], spine: [0.34, 0.03, 0.05], chest: [0.26, 0.05, 0.05], head: [-0.62, 0, -0.12], R: [-0.62, -0.3, 0.44], dR: [-0.24, 0.8, -0.5], L: [0.3, -0.58, 0.54] },
@@ -48,7 +48,7 @@ function mask(s: Sculpt, m: Pal) {
   s.plate(f, m.b, { skin: sk, trimPaint: m.bd, nu: 10, nv: 11, trim: 0.045, from: P(0, 0.4, -0.1), thick: 0.02, crease: 40, hatch: 0.15, inner: true });
   s.both((sd) => {
     const e = f(0.5 + 0.55 / 2.5, 0.39); s.ball([e[0], e[1], e[2] + 0.026], [0.18 * H, 0.155 * H, 0.17 * H], DARK, { skin: sk, seg: 8, rows: 4, noOcc: true }); s.gem([e[0], e[1] + 0.004, e[2] + 0.068], 0.07 * H, 0.115 * H, m.ember, { skin: sk, rot: [0, 0.4, -1.2], noOcc: true, waist: 0.3 });
-    for (const [a, l] of [[0.22, 0.72], [0.62, 0.8], [1.02, 0.66]] as const) { const L = sd > 0 ? l * 1.15 : a > 0.9 ? 0.2 : l * 0.6, x = Math.sin(a), y = Math.cos(a); s.horn([P(x * 0.34, 0.8 + y * 0.18, 0.02), P(x * (0.5 + L * 0.65), 0.86 + y * (0.3 + L * 0.6), -0.22), P(x * (0.56 + L * 1.05), 0.86 + y * (0.36 + L * 1.15), -0.12)], 0.046, m.crown, { skin: sk, seg: 5, steps: 5, flat: 0.65, tip: sd > 0 ? 0.2 : 0.5, taper: 1.6 }); }
+    for (const [a, l] of [[0.22, 0.72], [0.62, 0.8], [1.02, 0.66]] as const) { const L = sd > 0 ? l * 1.15 : a > 0.9 ? 0.2 : l * 0.6, x = Math.sin(a), y = Math.cos(a); s.horn([P(x * 0.34, 0.8 + y * 0.18, 0.02), P(x * (0.5 + L * 0.65), 0.86 + y * (0.3 + L * 0.6), -0.22), P(x * (0.56 + L * 1.05), 0.86 + y * (0.36 + L * 1.15), -0.12)], 0.064, m.crown, { skin: sk, seg: 5, steps: 5, flat: 0.65, tip: sd > 0 ? 0.2 : 0.5, taper: 1.6 }); }
   });
   s.tube([0.06, 0.28, 0.5, 0.72, 0.94].map((u): V3 => { const p = f(u, 0.09 + 0.05 * Math.abs(u - 0.5)); return [p[0], p[1], p[2] + 0.016]; }), 0.017, m.ochre, { skin: sk, seg: 5, steps: 6 }); // Stirnband
   for (const u of [0.44, 0.5, 0.56]) { const p = f(u, 0.9), q = f(u, 0.82); s.tube([[p[0], p[1], p[2] + 0.022], [q[0], q[1], q[2] + 0.022]], 0.006, DARK, { skin: sk, seg: 4, steps: 1, noOcc: true }); } // Zahnspalten
@@ -56,24 +56,24 @@ function mask(s: Sculpt, m: Pal) {
 /** Tragjoch aus einem Riesenknochen; an der linken Seite pendelt die Glutschale. */
 function yoke(s: Sculpt, m: Pal, yL: V3, yR: V3, l: number) {
   const at = (k: number, dy = 0): V3 => [lerp(yR[0], yL[0], k), lerp(yR[1], yL[1], k) + dy, lerp(yR[2], yL[2], k)];
-  s.loft([[1.09, 0.03], [1.04, 0.056], [0.94, 0.034], [0.3, 0.03], [0.05, 0.036], [0, 0.03]].map(([k, r]) => ({ p: at(k!, 0.03), r: [r!, r! * 0.9] as [number, number] })), m.bd, { skin: 'chest', seg: 7, caps: true, crease: 45, hatch: 0.25 });
+  s.loft([[1.09, 0.045], [1.04, 0.075], [0.94, 0.052], [0.3, 0.048], [0.05, 0.054], [0, 0.045]].map(([k, r]) => ({ p: at(k!, 0.03), r: [r!, r! * 0.9] as [number, number] })), m.bd, { skin: 'chest', seg: 7, caps: true, crease: 45, hatch: 0.25 });
   s.horn([at(0.04, 0.03), at(-0.06, 0.05), at(-0.12, 0.045)], 0.028, m.bd, { skin: 'chest', seg: 4, steps: 2 }); // Bruchspitze
   s.tube([at(0.3, 0.03), at(0.4, 0.03)], 0.044, m.lth, { skin: 'chest', seg: 7, steps: 1 });
-  const [x, t, z] = yL, yb = t - l, lo = 'cenL1', r = 0.135, k: Skin = ['cenL0', 'cenL1'];
-  links(s, [[x, t, z], [x, t - l * 0.3, z], [x, t - l * 0.58, z]], 3, 0.038, m.iron, k, { thick: 0.014 });
+  const [x, t, z] = yL, yb = t - l, lo = 'cenL1', r = 0.2, k: Skin = ['cenL0', 'cenL1'];
+  links(s, [[x, t, z], [x, t - l * 0.3, z], [x, t - l * 0.58, z]], 3, 0.055, m.iron, k, { thick: 0.024 });
   s.loft([{ p: [x, yb - 0.1, z], r: 0.03 }, { p: [x, yb - 0.08, z], r: r * 0.6 }, { p: [x, yb - 0.02, z], r: r * 0.95 }, { p: [x, yb + 0.025, z], r: r * 1.04 }, { p: [x, yb + 0.03, z], r: r * 0.82 }], m.iron, { skin: lo, seg: 9, flat: true, caps: 'start', crease: 30 });
-  s.ball([x, yb + 0.022, z], [r * 0.86, 0.055, r * 0.86], m.ember, { skin: lo, seg: 8, rows: 4, noOcc: true });
-  for (let i = 0; i < 3; i++) { const a = (i / 3) * 2 * PI + 0.4; s.tube([[x + Math.sin(a) * r, yb + 0.02, z + Math.cos(a) * r], [x + Math.sin(a) * r * 0.62, yb + 0.1, z + Math.cos(a) * r * 0.62], [x, yb + l * 0.42, z]], 0.012, m.iron, { skin: lo, seg: 4, steps: 2 }); }
+  s.ball([x, yb + 0.022, z], [r * 0.86, 0.1, r * 0.86], m.ember, { skin: lo, seg: 8, rows: 4, noOcc: true });
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * 2 * PI + 0.4; s.tube([[x + Math.sin(a) * r, yb + 0.02, z + Math.cos(a) * r], [x + Math.sin(a) * r * 0.62, yb + 0.1, z + Math.cos(a) * r * 0.62], [x, yb + l * 0.42, z]], 0.022, m.iron, { skin: lo, seg: 4, steps: 2 }); }
 }
 /** Stab aus einer Wirbelsäule; zwischen zwei Kieferknochen glimmt eine Kohle. */
 function boneStaff(s: Sculpt, m: Pal): number {
   s.weapon('R', (k) => {
     const o = { skin: k, noOcc: true } as const;
-    s.tube([[0, -0.86, 0], [0.018, -0.35, 0.008], [-0.012, 0.25, 0], [0, 0.64, 0]], (t) => 0.024 + 0.004 * Math.sin(t * 31), m.bd, { ...o, seg: 6, steps: 9, hatch: 0.1 }); s.tube([[0.008, -0.12, 0.004], [0, 0.12, 0]], 0.034, m.lth, { ...o, seg: 6, steps: 2 });
+    s.tube([[0, -0.86, 0], [0.018, -0.35, 0.008], [-0.012, 0.25, 0], [0, 0.64, 0]], (t) => 0.04 + 0.005 * Math.sin(t * 31), m.bd, { ...o, seg: 6, steps: 9, hatch: 0.1 }); s.tube([[0.008, -0.12, 0.004], [0, 0.12, 0]], 0.05, m.lth, { ...o, seg: 6, steps: 2 });
     // Zwei kräftige Wirbel mit Dornfortsätzen, der obere nur noch einseitig
-    for (const [y, r, zs] of [[0.36, 0.044, [1, -1]], [0.55, 0.052, [1]]] as const) { s.loft([{ p: [0, y - 0.04, 0], r: r * 0.7 }, { p: [0, y - 0.012, 0], r: [r * 1.35, r * 1.2] }, { p: [0, y + 0.02, 0], r: [r * 1.3, r * 1.15] }, { p: [0, y + 0.045, 0], r: r * 0.7 }], m.bd, { ...o, seg: 7, caps: true, crease: 30 }); for (const z of zs) s.horn([[0, y, z * r], [0, y + 0.015, z * (r + 0.07)], [0, y + 0.085, z * (r + 0.12)]], 0.028, m.bd, { ...o, seg: 5, steps: 3 }); }
+    for (const [y, r, zs] of [[0.36, 0.062, [1, -1]], [0.55, 0.07, [1]]] as const) { s.loft([{ p: [0, y - 0.04, 0], r: r * 0.7 }, { p: [0, y - 0.012, 0], r: [r * 1.35, r * 1.2] }, { p: [0, y + 0.02, 0], r: [r * 1.3, r * 1.15] }, { p: [0, y + 0.045, 0], r: r * 0.7 }], m.bd, { ...o, seg: 7, caps: true, crease: 30 }); for (const z of zs) s.horn([[0, y, z * r], [0, y + 0.015, z * (r + 0.07)], [0, y + 0.085, z * (r + 0.12)]], 0.028, m.bd, { ...o, seg: 5, steps: 3 }); }
     s.horn([[0, 0.68, 0.02], [0, 0.75, 0.16], [0, 0.94, 0.19], [0, 1.13, 0.05]], 0.042, m.b, { ...o, seg: 6, steps: 6 }); s.horn([[0, 0.68, -0.02], [0, 0.75, -0.15], [0, 0.9, -0.18], [0, 1.0, -0.12]], 0.042, m.b, { ...o, seg: 6, steps: 5, tip: 0.3 });
-    s.gem([0, 0.88, 0], 0.07, 0.11, m.ember, o); ribbon(s, [[0.02, 0.68, 0.06], [0.07, 0.5, 0.1], [0.05, 0.3, 0.1]], 0.04, m.ochre, { skin: k, side: [0, 0, 1], nv: 4, wear: 0.4 });
+    s.gem([0, 0.89, 0], 0.115, 0.16, m.ember, o); ribbon(s, [[0.02, 0.68, 0.06], [0.07, 0.5, 0.1], [0.05, 0.3, 0.1]], 0.04, m.ochre, { skin: k, side: [0, 0, 1], nv: 4, wear: 0.4 });
   });
   return 1.02;
 }
