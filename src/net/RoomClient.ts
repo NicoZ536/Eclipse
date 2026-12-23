@@ -16,6 +16,7 @@ export interface RoomHooks {
   /** Der Server hat einen Fund doch noch angelegt, obwohl hier schon niemand mehr wartete */ wornLate(uid: string, rev: number): void;
   /** Die Leitung hat am Portal ein Ziel gewählt */ aimed?(region: RegionId): void;
   /** Der Charakterwechsel wurde abgelehnt */ heroRefused(): void;
+  /** Gleich entsteht eine Welt: Erst soll das Ladebild stehen. null = sofort bauen */ soon?(spec: MapSpec): Promise<void> | null; /** Sie kommt doch nicht */ lapsed?(): void;
   /** vorgebaute Karte dieser Welt, falls vorhanden */ map?(spec: MapSpec): LevelMap | undefined;
   /** Seite und Dienst passen nicht zusammen: neu laden. false = hat schon einmal nicht geholfen */ outdated(): boolean;
   /** Warum der Dienst keine Verbindung annimmt */ check(): Promise<'ok' | 'unauthorized' | 'offline'>;
@@ -68,7 +69,7 @@ export class RoomClient {
     this.openedAt = this.env.now(); t.onOpen = hello; t.onReliable = (x) => { if (this.t === t) this.hear(x); }; t.onFast = (b) => { if (this.t === t) { this.heardAt = this.env.now(); this.wakeBy = 0; this.world?.onFast(b); this.ping(); } }; t.onClose = () => { if (this.t === t) this.dropped(); };
     if (t.open) hello();
   }
-  private hang() { this.wearing?.done(null); const t = this.t; this.t = null; this.up = this.greeted = false; this.wakeBy = 0; this.world?.detach(); t?.close(); }
+  private hang() { if (this.pile) { this.pile = null; this.h.lapsed?.(); } this.wearing?.done(null); const t = this.t; this.t = null; this.up = this.greeted = false; this.wakeBy = 0; this.world?.detach(); t?.close(); }
   /** Verbindung weg: der Platz wartet, das Spiel sucht den Weg von selbst. */
   private dropped() {
     this.paused(); const was = this.greeted, now = this.env.now(); this.hang(); if (!this.want && !this.room) return; if (was || !this.lostAt) { this.lostAt = this.goneAt = now; this.tries = 0; }
@@ -113,7 +114,7 @@ export class RoomClient {
 
   // ------------------------------------------------------------ Nachrichten
   private hear(x: string) {
-    this.heardAt = this.env.now(); this.wakeBy = 0; this.ping(); const m = parse(x); if (!m) return;
+    this.heardAt = this.env.now(); this.wakeBy = 0; this.ping(); if (this.pile) { this.pile.push(x); return; } const m = parse(x); if (!m) return;
     switch (m.t) {
       case 'pong': { const d = this.env.now() - m.at; if (d >= 0 && d < 60_000) { this.lobby.ping = this.lobby.ping ? this.lobby.ping * 0.7 + d * 0.3 : d; } return; }
       case 'tick': case 'end': return this.world?.onServer(m);
@@ -146,8 +147,16 @@ export class RoomClient {
     // Der Server hat sich erneuert, die gemeinsame Welt ist fort: Wer darin stand, geht von selbst zurück ans Feuer.
     if (inside && r.phase === 'lobby' && me && !me.ready) { if (r.seats.length === 1) this.hub(); else this.setReady(true); }
   }
+  /** Was eintrifft, während das Ladebild aufzieht; gelesen wird es, sobald die Welt steht. */ private pile: string[] | null = null;
   private enter(m: Extract<RoomServerMsg, { t: 'start' }>) {
     const w = this.world; if (w && w.sessionNo === m.session && w.localId === m.playerId) return w.attach(this.t!); // dieselbe Welt nach einer Unterbrechung
+    const soon = this.h.soon?.(m.spec); if (!soon) return this.build(m); const pile: string[] = (this.pile = []);
+    void soon.catch(() => {}).then(() => {
+      if (this.pile !== pile) return; this.pile = null; try { this.build(m); } catch (e) { this.world = null; this.h.lapsed?.(); throw e; }
+      for (const x of pile) if (this.pile) (this.pile as string[]).push(x); else this.hear(x);
+    });
+  }
+  private build(m: Extract<RoomServerMsg, { t: 'start' }>) {
     const s = (this.world = new ClientSession(m.session, m.spec, m.playerId, this.h.setup(), this.t, this.h.map?.(m.spec))); this.h.world(s);
   }
   private refused(code: RoomErrorCode, message: string, taken?: ClassId[]) {

@@ -84,9 +84,10 @@ export class FigureStage {
    * im laufenden Spiel gebaut, hielt jedes davon das Bild an. Gebaut wird je Sitzung und Stufe nur einmal. Zurück kommen Probefiguren zum Vorwärmen,
    * eine davon mit allen Zusatzhüllen (Flammen, Schild, Eis). Fern- und Schattennetze laden danach einzeln hoch, Gruppennetze entstehen in kleinen Schritten. Begleiter baut `sync` im Raum; allein wechseln sie nur in der Zuflucht, dort lädt die Welt ohnehin neu.
    */
-  preload(region: RegionId): Figure[] {
+  preload(region: RegionId): Figure[] { return finishSteps(this.preloading(region)); }
+  *preloading(region: RegionId): Steps<Figure[]> {
     const r = Regions.find(region), ids = castOf(region), q = this.q(); this.scouted.clear();
-    for (const _ of prewarmFigures(ids, q)); this.queue = this.prepare(ids, q); const sample = (id: string, boss: boolean) => makeFigure({ ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, boss: boss ? { phase: 1 } : null } as unknown as Actor, q);
+    for (const _ of prewarmFigures(ids, q)) yield; this.queue = this.prepare(ids, q); const sample = (id: string, boss: boolean) => makeFigure({ ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, boss: boss ? { phase: 1 } : null } as unknown as Actor, q);
     const figs = [...new Set([...ids, 'lost_soul'])].map((id) => sample(id, id === r?.boss)); // der Geist hat eigene Programme
     figs[0]?.tick(0.05, { shield: 1, statuses: [{ id: 'burn' }, { id: 'freeze' }] as Actor['statuses'] }); for (const f of figs.slice(1)) f.tick(0.05); return figs;
   }

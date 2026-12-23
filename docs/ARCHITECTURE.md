@@ -144,6 +144,19 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
 - **Anzeige:** Alle Störungen stehen in `AppApi.system`; `src/ui/system.ts` zeigt sie über allem anderen. Startfehler vor dem Programm behandelt das Skript in `index.html`.
 - Prüfung: `tests/app.recovery.test.ts`, `npx vite build && node e2e/outage.mjs [Bildordner]`.
 
+## Ladebild und Ladering
+Kein Warten ohne Anzeige, und die Anzeige bewegt sich auch, während der Hauptfaden rechnet.
+
+- **Ablauf:** `App` baut jede Welt über `Loader` (`src/app/loading.ts`): Ladebild aufziehen, warten, bis es gezeichnet ist (zwei Bilder und das Aufblenden), dann `App.build` in Schritten ausführen, zwischen denen der Browser drankommt. Erst zwei fertige Bilder der neuen Welt geben sie frei, allein muss auch der Klang des ersten Kampfs da sein (`arrives`). Bis dahin gilt die bisherige Sitzung, `App.screen` heißt `loading`, und ein zweiter Druck zählt nicht. Allein steht die neue Welt still, solange das Ladebild sie verdeckt; im Raum läuft sie auf dem Server weiter, der den Helden bis `entered` schützt.
+- **Ohne Vorhang** (`AppApi.curtain`, setzt die Oberfläche) läuft alles wie früher sofort und am Stück. So bleiben Tests und Werkzeuge gleich.
+- **Fehler:** Wirft der Aufbau, geht es zum Titel, im Raum in die Lobby. Gelingt danach kein Bild, verschwindet das Ladebild nach sechs Sekunden trotzdem. Reißt die Verbindung ab, bevor die Welt gebaut ist, meldet `RoomClient` das über `lapsed`.
+- **Räume:** Die Karte entsteht erst mit der Nachricht des Servers. `RoomClient` fragt vorher `soon`, sammelt, was bis zum gezeichneten Ladebild eintrifft, und liest es danach in derselben Reihenfolge.
+- **Geteilt** wird zwischen Aufräumen, Umgebung, einzelnen Figuren, Übersetzen und Probezeichnen (`Renderer.raiseLevel`). `createEnvironment` bleibt am Stück: Halbfertig gäbe niemand seine Netze und Texturen frei, und die Reihenfolge der Zufallszahlen bestimmt das Bild.
+- **Bewegung** nur über `transform` und `opacity` ganzer HTML-Elemente (`loading.css`, geprüft in `tests/ui.loading.test.ts`). Bei weniger Bewegung pulsiert die Deckkraft.
+- **Menüs:** Aus der Welt zum Titel oder in die Lobby steht das Ladebild immer, vor der ersten Erschaffung auch. Sonst nur, wo der letzte Wechsel auf diesem Gerät über 200 ms dauerte (`App.heavy`).
+- **Ladering** (`src/ui/core/ring.ts`) für alles Kleinere: Lobby, Wiederverbinden, Konto, Listen, Verrechnen, Update.
+- Prüfung: `tests/app.test.ts`, `node e2e/laden.mjs`. Browserprüfungen warten auf `__app.screen !== 'loading' && !__app.curtain.up`, nicht auf feste Zeiten.
+
 ## Hauptfaden ohne Hänger
 - **Gleichlauf:** Was sich mit der Figur bewegt, entsteht in jedem Bild und auf den Zwischenpositionen (`lerpX`/`lerpZ`): Figuren, Schatten auf allen Stufen, Minikarte. Der Zehnertakt `slow` gilt nur für Texte, Listen und Nebel. Prüfung: `npx vite build && node e2e/gleichlauf.mjs`.
 - **PC-Bedienung:** Blocken liegt auf der rechten Maustaste, der schwere Angriff auf C; beide stehen mit Taste in der Kampfleiste. Ändert sich die Standardbelegung, steigt `settings.keySet`, und `repairSettings` stellt nur Belegungen um, die nie von Hand geändert wurden. Mauszeiger: gezeichnet von `tools/mauszeiger.mjs`, zugeordnet in `src/ui/cursor/cursor.css`; `body.fight` schaltet auf den Zielzeiger, `body.caught` meldet ein erfasstes Ziel. Prüfung: `node e2e/maus.mjs`.

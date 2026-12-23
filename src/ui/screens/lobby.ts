@@ -2,6 +2,7 @@ import type { LobbyPlayer, LobbyState, NetStatus } from '../../contracts/app';
 import type { ActionResult } from '../../contracts/meta';
 import type { Ui, View } from '../core/ctx';
 import { h, redraw, setText, type Child } from '../core/dom';
+import { loadRing } from '../core/ring';
 import { initialFocus, topLayer } from '../core/focusnav';
 import { btn, iconBtn } from '../core/widgets';
 import { engraved, icon } from '../icons/icon';
@@ -85,7 +86,7 @@ export function lobbyScreen(ui: Ui): View {
     const turn = leaderNote(leader, l); leader = leaderKey(l) ?? (on ? leader : null); if (turn) ui.toast(turn);
     const typing = document.activeElement === code, held = body.contains(document.activeElement), was = sight, now = (sight = sightOf(l));
     const out = iconBtn(ui, 'back', on && !picking ? 'Raum verlassen' : 'Zurück', back); out.dataset.fk = 'back';
-    redraw(body, [h('header.screen-head', out, h('h1', 'Gemeinsam'), on ? h('div.lobby-net', { class: netTone(l.status), role: 'status' }, icon('signal'), h('span', NET_TEXT[l.status]), ping) : null), drainBand(l),
+    redraw(body, [h('header.screen-head', out, h('h1', 'Gemeinsam'), on ? h('div.lobby-net', { class: netTone(l.status), role: 'status' }, ['opening', 'connecting', 'reconnecting'].includes(l.status) && !l.needClass ? loadRing() : icon('signal'), h('span', NET_TEXT[l.status]), ping) : null), drainBand(l),
       now === 'room' ? h('div.lobby-body', roomView(ui, l, { hero: app.session || !canSwap(l) ? null : choose, go, going: !!going, menu, openMenu, kick }))
         : h('div.lobby-body.scroll', { 'data-keep': now }, now === 'failed' ? failed(l) : now === 'heroes' ? heroes(l) : [entrance(), l.error ? h('p.bad.center', { role: 'alert' }, plainError(l.error)) : null])]);
     if (typing) code.focus({ preventScroll: true }); focusAfter(was, now, held);

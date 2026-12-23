@@ -22,6 +22,7 @@ import { dialogView } from './panels/dialog';
 import type { DialogSpec } from '../contracts/sim';
 import { hideTip } from './core/tip';
 import { SystemLayer } from './system';
+import { LoadScreen } from './loading';
 import { installEngraving } from './icons/engraving';
 import { Desk } from './account/desk';
 import './styles/base.css';
@@ -48,11 +49,12 @@ class UiShell implements Ui {
   private screen: View | null = null; private hud: View | null = null; private panelView: View | null = null; private dialog: { view: View; id: string } | null = null; private asking: ((v: boolean) => void) | null = null;
   /** Störungen: liegen über allem, auch über Rückfragen */ private system: SystemLayer;
   /** Fenster, aus dem ein weiteres geöffnet wurde (Pause → Einstellungen), samt Fokus darin */ private stack: { name: PanelName; arg?: string; focus: FocusMark | null }[] = [];
-  /** Fokus unter dem Fenster, unter der Rückfrage und unter einer Störung */ private below: Record<'panel' | 'ask' | 'system', FocusMark | null> = { panel: null, ask: null, system: null };
+  /** Fokus unter dem Fenster, unter der Rückfrage und unter einer Störung */ private below: Record<'panel' | 'ask' | 'system' | 'load', FocusMark | null> = { panel: null, ask: null, system: null, load: null };
+  /** Ladebild: liegt über dem Spiel und allen Fenstern, nur Störungen und Meldungen bleiben davor */ private loading = new LoadScreen((up) => this.veiled(up));
   private guard: PressGuard; private lobbySeen = ''; private hudFor: GameSession | null = null;
   /** Blätter rund ums Konto, über Fenstern und Dialogen */ private desk: Desk;
   constructor(readonly root: HTMLElement, readonly app: AppApi, readonly input: InputApi, readonly render: RenderApi, readonly audio: AudioApi) {
-    installEngraving(root); this.desk = new Desk(this, () => { this.guard?.cover(); this.syncInput(); }); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer, h('div.layer.layer-toast', this.toastBox));
+    installEngraving(root); this.desk = new Desk(this, () => { this.guard?.cover(); this.syncInput(); }); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer, h('div.layer.layer-toast', this.toastBox), this.loading.el); app.curtain = this.loading;
     this.system = new SystemLayer(this, () => this.disturbed()); this.system.el.addEventListener('focusin', (e) => { const from = e.relatedTarget; if (from instanceof HTMLElement && !this.system.el.contains(from)) this.below.system = markFocus(root, from); }); root.append(this.system.el); this.system.sync();
     this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings(); this.lobbySeen = lobbyKey(app.lobby); followRoom(this);
     const edges = new ScrollEdges(root); for (const l of [this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer]) edges.watch(l);
@@ -60,14 +62,14 @@ class UiShell implements Ui {
     const sized = () => this.measure(); new ResizeObserver(sized).observe(root); addEventListener('resize', sized); addEventListener('orientationchange', () => setTimeout(sized, 250)); visualViewport?.addEventListener('resize', sized);
     // Zurück aus dem Seitenspeicher des Browsers: Inzwischen kann das Gerät gedreht worden sein, und die Seite liegt mitunter verschoben.
     addEventListener('pageshow', (e) => { if (e.persisted) { this.size = ''; sized(); this.refresh(); } });
-    app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); });
+    app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if ((this.acting || this.keeping) && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
     app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('paused', () => this.hush()); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged()); app.on('account', () => { this.refresh(); this.desk.sync(); });
     app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking || this.desk.open || !!this.system.window;
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog && !this.desk.open && (app.alone || !this.system.window)) this.open('pause'); });
     app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) { this.dropDialog(); this.uncover(); } if (e.type === 'runEnd') this.clear(); });
     // Geht der letzte Mitspieler, während ein Fenster offen ist, darf die Welt von da an ruhen. Gespräche regeln das selbst: Ihre Antwort braucht einen Schritt.
-    app.on('frame', ({ dt }) => { this.syncDevice(); if (this.panel && !this.dialog && !app.paused && app.screen === 'game' && worldRests(app.session)) app.setPaused(true); this.hud?.frame?.(dt); this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
+    app.on('frame', ({ dt }) => { this.syncDevice(); if (this.panel && !this.dialog && !app.paused && app.screen === 'game' && worldRests(app.session)) app.setPaused(true); if (!(this.loading.up && this.loading.solid)) this.hud?.frame?.(dt); /* Titel und Hinweise beginnen erst, wenn man sie sieht */ this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
     input.onAction((a) => this.action(a));
     root.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = (e.target as Element).closest?.('button:not(:disabled)'); if (b && !b.contains(e.relatedTarget as Node | null)) audio.ui('hover'); }, { passive: true });
     installFocusNav(this, () => this.back());
@@ -79,7 +81,12 @@ class UiShell implements Ui {
 
   // ---- Bildschirme
   /** Ein Ausbau baut die Zuflucht mitten in einer Aktion neu auf; das Fenster, aus dem er kam, bleibt dann offen. */
-  private acting = false; private rebuilt = false;
+  private acting = false; private rebuilt = false; /** Dasselbe, wenn der Aufbau erst hinter dem Ladebild folgt */ private keeping = false;
+  /** Das Ladebild kam oder ging. Solange es steht, nimmt darunter nichts etwas an; beim Umbau der Zuflucht bleiben offene Fenster bedienbar. */
+  private veiled(up: boolean) {
+    this.keeping = up && this.acting; if (!this.loading.solid) return this.syncInput(); if (up) { this.below.load = markFocus(this.root); hideTip(); return this.syncInput(); }
+    this.syncInput(); const mark = this.below.load, top = this.dialog?.view ?? this.panelView ?? this.screen; this.below.load = null; if (top && !this.asking && !this.desk.open && !this.system.window) this.startFocus(top, mark);
+  }
   private showScreen(s: ScreenId) {
     if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
     this.rebuilt = false; this.guard.cover();
@@ -137,10 +144,10 @@ class UiShell implements Ui {
   private dropDialog() { if (!this.dialog) return; this.dialog.view.dispose?.(); this.dialog = null; this.modalLayer.replaceChildren(); this.syncInput(); }
   /** Solange etwas offen ist, ruht die Spielsteuerung. Anhalten darf nur eine Welt auf diesem Gerät ohne weitere Menschen; in Räumen läuft sie weiter. */
   private syncInput() {
-    const busy = !!(this.panel || this.dialog || this.asking || this.desk.open || this.system.window), game = this.app.screen === 'game';
-    this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); this.root.classList.toggle('resting', this.panel === 'pause'); this.root.classList.toggle('asked', !!(this.asking || this.system.window)); document.body.classList.toggle('fight', game && !busy && this.app.session?.map.regionId !== 'hub'); this.ground(); this.seal();
-    if (game) this.app.setPaused(busy && worldRests(this.app.session)); this.hush();
-    this.render.calm?.(busy); // auch in Räumen, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
+    const busy = !!(this.panel || this.dialog || this.asking || this.desk.open || this.system.window), veil = this.loading.up, game = this.app.screen === 'game' || (this.app.screen === 'loading' && !!this.hud);
+    this.input.setEnabled(game && !busy && !veil); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); this.root.classList.toggle('resting', this.panel === 'pause'); this.root.classList.toggle('asked', !!(this.asking || this.system.window)); document.body.classList.toggle('fight', game && !busy && !veil && this.app.session?.map.regionId !== 'hub'); this.ground(); this.seal();
+    if (this.app.screen === 'game') this.app.setPaused(busy && worldRests(this.app.session)); this.hush();
+    this.render.calm?.(busy || veil); // auch in Räumen, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
   }
   /** Welt und Musik treten hinter Fenstern zurück, nicht aber hinter Gesprächen und den Einstellungen: Dort will man hören, was man regelt. */
   private hush() { const game = this.app.screen === 'game', p = this.panel; this.audio.focus?.(game && p && p !== 'settings' ? (p === 'pause' ? 'pause' : 'window') : null, game && this.app.paused); }
@@ -151,8 +158,8 @@ class UiShell implements Ui {
   }
   /** Was unter der obersten Ebene liegt, ist weder antippbar noch mit Tab erreichbar. Die Touch-Ebene legt src/input selbst an. */
   private seal() {
-    const lost = !!this.system?.window, top = lost ? 5 : this.asking || this.desk.open ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');
-    const rule: [HTMLElement | null, boolean][] = [[touch, top > 1], [this.hudLayer, top > 1], [this.screenLayer, top > 1], [this.panelLayer, top > 2], [this.modalLayer, top > 3], [this.desk.layer, lost || !!this.asking], [this.askLayer, lost]]; for (const [el, off] of rule) if (el && el.inert !== off) el.inert = off;
+    const lost = !!this.system?.window, top = lost ? 6 : this.loading.up && this.loading.solid ? 5 : this.asking || this.desk.open ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');
+    const rule: [HTMLElement | null, boolean][] = [[touch, top > 1 || this.loading.up], [this.hudLayer, top > 1 || this.loading.up], [this.screenLayer, top > 1], [this.panelLayer, top > 2], [this.modalLayer, top > 3], [this.desk.layer, top > 4 || !!this.asking], [this.askLayer, top > 4]]; for (const [el, off] of rule) if (el && el.inert !== off) el.inert = off;
   }
   /** Eine Störung kam oder ging. Danach steht der Fokus wieder dort, wo er vorher war; vom Finger bedient braucht es keinen. */
   private disturbed() {
@@ -160,11 +167,11 @@ class UiShell implements Ui {
     const top = topLayer(this.root); if (top) initialFocus(top)?.focus({ preventScroll: true });
   }
   private action(a: 'inventory' | 'character' | 'map' | 'menu') {
-    if (this.app.screen !== 'game' || this.system.window) return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.desk.open) { if (a === 'menu') this.desk.back(); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
+    if (this.app.screen !== 'game' || this.system.window || this.loading.up) return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.desk.open) { if (a === 'menu') this.desk.back(); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
     if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) { this.audio.ui(a === 'map' ? 'ui_map_close' : 'close'); this.closeAll(); } else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a, a === 'inventory' ? bestNews(this.app)?.uid : undefined);
   }
   private back() {
-    if (this.system.back()) return; if (this.asking) return this.answer(false); if (this.desk.open) return this.desk.back(); if (this.dialog) return void this.dialog.view.back?.();
+    if (this.system.back() || (this.loading.up && this.loading.solid)) return; if (this.asking) return this.answer(false); if (this.desk.open) return this.desk.back(); if (this.dialog) return void this.dialog.view.back?.();
     if (this.panel) { if (!this.panelView?.back?.()) this.close(); return; } this.screen?.back?.();
   }
 

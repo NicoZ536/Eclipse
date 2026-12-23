@@ -73,11 +73,21 @@ export interface SystemState {
   /** Unterbrochene Expedition, die beim Laden abgerechnet wurde */ recovered: { hero: string; summary: RunSummary } | null;
 }
 
+/** Was gerade lädt. `why`: Die Zuflucht wird nur neu aufgebaut (Ausbau, anderer Begleiter), offene Fenster bleiben. */
+export interface LoadView { place: RegionId | 'title' | 'lobby' | 'select' | 'create'; why?: 'build' | 'mate' }
+/** Ladebild über dem ganzen Spiel. Die Oberfläche stellt es, der Ablauf zieht es auf und zu. */
+export interface Curtain {
+  /** Aufziehen; erfüllt, sobald es wirklich gezeichnet ist und der Hauptfaden blockieren darf */ raise(v: LoadView): Promise<void>;
+  /** Das Neue steht im Bild: weich ausblenden, frühestens nach einer kurzen Mindestdauer */ lower(): void;
+  /** verdeckt das Spiel; schon mit Beginn des Ausblendens nicht mehr */ readonly up: boolean;
+}
+
 /** Einziger Zugang der UI zum Spiel. */
 export interface AppApi {
   readonly screen: ScreenId; readonly profile: ProfileSave; readonly character: CharacterSave | null;
   readonly session: GameSession | null; readonly lobby: LobbyState; readonly summary: RunSummary | null; readonly settings: SettingsSave;
   readonly paused: boolean; readonly account: AccountApi;
+  /** Setzt die Oberfläche. Ohne Ladebild wechselt die Welt sofort. */ curtain?: Curtain | null;
   /** Einladungscode aus dem aufgerufenen Link; joinCoop() löscht ihn */ readonly invite: string | null;
   go(screen: ScreenId): void;
   createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
@@ -118,6 +128,7 @@ export interface PerfInfo { fps: number; frameMs: number; tier: 'low' | 'medium'
 export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; look: FigureLook };
 export interface RenderApi {
   setLevel(map: LevelMap | null): void;
+  /** Wie `setLevel`, in Schritten: Zwischen ihnen darf der Browser arbeiten, gezeichnet wird solange nicht. */ raiseLevel?(map: LevelMap): Generator<void, void, void>;
   /** Hintergrund für Menüs, null = Spielwelt */ setBackdrop(b: Backdrop | null): void;
   frame(session: GameSession | null, dt: number): void;
   handle(ev: SimEvent, session: GameSession): void; /** Aufstieg des Helden in der Welt zeigen */ levelUp?(actorId: number): void;

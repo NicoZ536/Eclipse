@@ -3,6 +3,7 @@ import type { SaveChoice } from '../../contracts/app';
 import type { SaveBrief } from '../../contracts/net';
 import type { Ui } from '../core/ctx';
 import { h, type Child } from '../core/dom';
+import { loadLine } from '../core/ring';
 import { btn, longName } from '../core/widgets';
 import { engraved } from '../icons/icon';
 import { Classes } from '../../sim/registry';
@@ -39,7 +40,7 @@ export function choiceSheet(ui: Ui, desk: Desk, first: SaveChoice): Sheet & { /*
 interface Cards { el: HTMLElement; /** gesperrt, bis die Antwort da ist */ wait(p: Pick): void; /** wieder frei, mit dem Grund */ rest(error: string): void }
 function cards(ui: Ui, c: SaveChoice, pick: (p: Pick) => void, close: () => void): Cards {
   const t = choiceText(c.kind), note = h('p.acc-note', { role: 'alert' }), buttons = new Map<Pick, { b: HTMLButtonElement; text: string }>();
-  const lock = (on: boolean, busy?: Pick) => { for (const [p, { b, text }] of buttons) { b.querySelector('span')!.textContent = on && p === busy ? 'Einen Moment …' : text; b.toggleAttribute('data-off', on); if (on) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); } };
+  const lock = (on: boolean, busy?: Pick) => { for (const [p, { b, text }] of buttons) { b.querySelector('span')!.replaceChildren(on && p === busy ? loadLine('Einen Moment …') : text); b.toggleAttribute('data-off', on); if (on) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); } };
   const knob = (p: Pick, text: string, tone?: 'ghost') => { const b = btn(ui, text, () => pick(p), { tone, fk: 'choice-' + p }); buttons.set(p, { b, text }); return b; };
   const card = (b: SaveBrief, side: 'local' | 'server'): Child => {
     const v = brief(b, Date.now()), id = 'acc-card-' + side;

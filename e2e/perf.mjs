@@ -104,7 +104,7 @@ async function layers() {
   let list = []; const on = (e) => { if (e.layers) list = e.layers; }; cdp.on('LayerTree.layerTreeDidChange', on); await cdp.send('LayerTree.enable'); await page.waitForTimeout(250); await cdp.send('LayerTree.disable'); cdp.off('LayerTree.layerTreeDidChange', on);
   const v = page.viewportSize(), area = v.width * v.height, l = list.filter((x) => x.drawsContent && !x.invisible); return { zahl: l.length, flaeche: +(sum(l.map((x) => x.width * x.height)) / area).toFixed(2) };
 }
-const enter = async (region) => { await page.evaluate((r) => { window.__probe.act = null; const t = performance.now(); r === 'hub' ? window.__app.enterHub() : window.__app.startExpedition(r, 'wanderer'); window.__entered = performance.now() - t; }, region); await page.waitForTimeout(1500); };
+const enter = async (region) => { await page.evaluate(async (r) => { window.__probe.act = null; const a = window.__app, t = performance.now(); r === 'hub' ? a.enterHub() : a.startExpedition(r, 'wanderer'); while (a.screen === 'loading') await new Promise((ok) => setTimeout(ok, 5)); window.__entered = performance.now() - t; }, region); await page.waitForFunction(() => !window.__app.curtain?.up); await page.waitForTimeout(1500); };
 const FOES = { woods: ['lost', 'thorn_beast', 'shadow_hunter', 'mist_witch'], valtheris: ['lost', 'cursed_knight', 'ruin_archer', 'soul_eater', 'colossus'], sanctum: ['drowned', 'tide_priest', 'soul_eater', 'mist_witch', 'colossus'], ashlands: ['ember_fiend', 'ash_shaman', 'cursed_knight', 'thorn_beast', 'colossus'], citadel: ['eclipse_acolyte', 'shadow_hunter', 'cursed_knight', 'soul_eater', 'colossus'] };
 /** Kämpft gegen den nächsten Gegner, auf dem gemessenen Gerät wie bei den Gefährten */
 function brawl() {
