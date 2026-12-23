@@ -37,11 +37,16 @@ export const valtheris: ChapterDef = {
     {
       level: 9, name: 'Der Marktplatz',
       story: {
-        id: 'valtheris_market', kind: 'hold', by: 'veyra', name: 'Ein Portal am Marktplatz', what: 'Holzstapel', sites: ['v_gassen', 'v_oben', 'v_turm'], rooms: ['', '', 'Marktgasse der Tuchweber'],
-        why: 'Vom Lager bis zum Königstor ist es zu weit. Brennt am Marktplatz ein Feuer mit Glut aus dem Hof, kann Reesa dort ein zweites Portal öffnen.',
-        mark: { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 },
-        goal: 'Holt Brennholz', found: ['Das Holz ist trocken. Einen Stapel braucht ihr noch.', 'Das reicht. Bringt das Holz zum Marktplatz!', 'Das Feuer brennt!'],
-        then: 'Haltet das Feuer am Brennen', won: 'Das zweite Portal steht fest. Bis zum Königstor ist es nicht mehr weit!',
+        id: 'valtheris_market', kind: 'hold', by: 'veyra', name: 'Ein Portal am Marktplatz', what: 'Kristalle', sites: ['v_gassen', 'v_oben', 'v_turm'], rooms: ['', '', 'Marktgasse der Tuchweber'],
+        why: 'Vom Lager bis zum Königstor ist es zu weit. Am Marktplatz steht ein alter Portalstein. Mit zwei Kristallen kann Reesa dort ein Portal öffnen.',
+        mark: { look: 'crystal_blue', prompt: 'Kristall herausbrechen', hold: 1.2 },
+        keep: {
+          look: 'rune_stone', stock: 'crystal_blue', name: 'Das Portal', short: 'Portal', bring: 'Bringt die Kristalle zum Marktplatz', start: 'Öffnet das Portal', prompt: 'Portal öffnen',
+          seen: 'Die Verlorenen haben das Licht gesehen. Folgt dem Pfeil, von dort kommen sie!', feed: 'Kristall einsetzen', fell: 'Das Portal ist zugegangen. Öffnet es wieder!', again: 'Öffnet das Portal wieder', retry: 'Portal wieder öffnen',
+          lost: 'Der Portalstein ist zerbrochen. Der Auftrag ist gescheitert.', boon: 'Das Portal gibt euch Kraft',
+        },
+        goal: 'Holt die Kristalle', found: ['Der erste Kristall leuchtet noch. Einen braucht ihr noch.', 'Das sind genug. Bringt die Kristalle zum Marktplatz!', 'Das Portal öffnet sich!'],
+        then: 'Beschützt das Portal', won: 'Das zweite Portal steht fest. Bis zum Königstor ist es nicht mehr weit!',
       },
     },
     {
