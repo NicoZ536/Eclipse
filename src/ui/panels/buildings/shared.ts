@@ -74,7 +74,7 @@ export function buildingView(ui: Ui, id: BuildingId, list: BuildingTab[], o: { s
   };
   /** Alle Reiter müssen ohne Wischen zu sehen sein: Bei Platzmangel weichen erst die Zeichen, dann Titel, Vorrat und Beschriftungen (`bl-fit1`–`4`). Gemessen statt aus der Fensterbreite geraten, denn Kerbe und Anzeigegröße zählen mit. */
   const fit = () => {
-    const nav = head.querySelector<HTMLElement>('.tabs'), set = (n: number) => { for (let i = 1; i <= 4; i++) el.classList.toggle('bl-fit' + i, i <= n); }; if (!nav || !nav.isConnected) return set(0);
+    const nav = head.querySelector<HTMLElement>('.tabs'), set = (n: number) => { for (let i = 1; i <= 4; i++) el.classList.toggle('bl-fit' + i, i <= n); }; if (!nav || !nav.isConnected || (ui.phone && ui.portrait)) return set(0); // hochkant liegen die Reiter als Leiste unten und teilen sich die Breite
     fitStep(4, (n) => { set(n); return nav.scrollWidth <= nav.clientWidth + 1; }); const on = nav.querySelector<HTMLElement>('[aria-selected="true"]'); if (on && nav.scrollWidth > nav.clientWidth + 1) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   };
   const watch = new ResizeObserver(fit); watch.observe(el);

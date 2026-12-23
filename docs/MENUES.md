@@ -1,0 +1,43 @@
+# Spielmenüs: Bestand, Bausteine, Bildideen
+
+Gilt für Gepäck, Charakter, Karte, Rast und die Stationen der Zuflucht. Aussehen nach `GRAFIKSTIL.md`, Texte nach `SCHREIBSTIL.md`. Regeln und Preise stehen hier nicht: Menüs zeigen sie nur.
+
+## Was am Bestand stört
+Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücken im Gepäck (`node src/ui/dev/panels.mjs <ordner>`).
+1. **Gegenstände sehen gleich aus.** Je Platz gibt es ein einziges Strichzeichen; zehn Stiefel sind zehnmal derselbe orange Stiefel. Name, Prägung und Güte erfährt man erst nach dem Antippen.
+2. **„Lohnt es sich?“ kostet einen Tipp je Stück.** Der Pfeil sagt nur ja. Wie viel, und ob Schaden oder Zähigkeit, steht erst im Blatt.
+3. **Alle Stationen sind dasselbe Fenster:** Liste oben, Kasten unten. Schmiede, Archiv, Händler und Trainingsplatz unterscheiden sich nur im Text. Nur Reisekarte und Seelenlichter haben ein eigenes Bild.
+4. **Zwei kleine Rollbereiche übereinander.** Hochkant bleiben je Hälfte rund 250 Punkte: Prägungen, Fähigkeiten und Kosten sind fast immer angeschnitten.
+5. **Oben liegt, was der Daumen braucht:** Reiter, Schließen, Filter. Zwischen Gepäck und Charakter wechselt nur ein kleines Zeichen neben dem Kreuz.
+6. **Leere am falschen Ort.** „Verkaufen“ zeigt ohne Auswahl ein halbes Bild Händler, während die Ware auf drei Reihen schrumpft.
+
+## Gemeinsame Bausteine
+- **Rahmen** (`frame`, `.framed`): Am Rechner und quer stehen die Reiter im Kopf. Hochkant liegen Reiter und Schließen als Leiste am unteren Rand, jede Fläche mindestens 48 Punkte hoch.
+- **Heldenbuch** (`hero/nav.ts`): Gepäck, Werte, Fähigkeiten, Talente und Ziele sind fünf Reiter eines Buchs. Ein Tipp wechselt, ohne zu schließen.
+- **Ausrüstungsbilder** (`panels/wares`): 41 kolorierte Stiche in je drei Güteklassen. Höhere Güte fügt Formen hinzu, nicht nur Gold. Jedes Bild entsteht einmal und wird von allen Zellen geteilt.
+- **Zelle:** Bild; Grund und Rangzeichen für die Seltenheit; am linken Rand die Art jeder Prägung; im Fuß die Veränderung von Schaden und Zähigkeit in Prozent. Grün hinterlegt heißt: stärker als das Angelegte. Farbe steht nie allein, immer mit Zeichen oder Zahl.
+- **Siegel:** Prägungen tragen ein rundes Siegel mit Art und Stufe und stehen vor den Zahlenwerten.
+- **Einzelblatt:** hochkant ein Bodenblatt mit Bild, Urteil, Siegeln und Tasten; der Griff zieht alle Werte auf. Quer nimmt es den Platz der Figur ein. Am Rechner ist es die dritte Spalte.
+- **Bühne** (für die Stationen): oben oder links das Bild der Station, das auf jede Handlung antwortet; darunter eine durchgehende Liste; die Handlungsleiste mit Kosten und Ergebnis steht immer fest unten. Nie zwei Rollbereiche übereinander.
+- **Rückmeldung:** höchstens 0,4 s, nur Bewegung und Deckkraft, dazu ein vorhandener Klang. „Weniger Bewegung“ schaltet sie ab. Nichts läuft dauernd.
+- **Schutz:** Gesperrtes ist nie wählbar. Ab Selten, bei Stärkerem und bei mehreren Stücken wird gefragt, und die Frage nennt Ertrag und Wertvolles beim Namen.
+
+## Eine Bildidee je Fenster
+| Fenster | Bild und Bedienung |
+|---|---|
+| **Gepäck** | Der Held zwischen seinen zehn Plätzen, darunter Fächer je Platz. Obenauf liegt „Stärker als angelegt“ mit „Alles anlegen“. Stücke fliegen an ihren Platz, Zerlegtes zerfällt. |
+| **Schmiede** | Ein Amboss vor der Esse, darauf das gewählte Stück in groß. Je Schmiedestufe glüht eine Kerbe. Beim Verstärken fällt der Hammer, das Stück blitzt auf, die Werte springen um. Umschmieden legt nur die gewählte Eigenschaft ins Feuer, Zerlegen wirft die Auswahl in den Tiegel. |
+| **Charakter** | Werte als vier Säulen, die mit jedem Punkt wachsen; daneben steht vorher, was der Punkt bringt. |
+| **Talente** | Drei Sternbilder in Gestalt ihres Baums (Schild, Faust, Riss). Gelernte Sterne leuchten, Linien zeigen den Weg. Das Blatt nennt jetzige und nächste Wirkung nebeneinander. |
+| **Händler** | Corvins Auslage: Tuch, Haken und Borde, jedes Angebot hängt oder liegt als Ware da, mit Preisschild. Verkauft wird, indem Stücke in die Waagschale wandern; das Gold gegenüber wächst mit. |
+| **Portal** | Die Reisekarte füllt das Fenster. Der Weg zum gewählten Gebiet zeichnet sich ein, das Siegel der Schwierigkeit hängt daran, „Aufbrechen“ liegt am Daumen. |
+| **Archiv** | Ein Regal mit fünf Borden statt fünf gleicher Listen. Lehren sind Buchrücken, Bestien Tafeln eines Bestiariums, Schriften Blätter. Ein Tipp schlägt das Buch auf. |
+| **Heiligtum** | Ein Kirchenfenster: Jedes Seelenlicht ist eine Scheibe. Entzünden füllt sie mit Farbe, jeder Rang macht sie heller. Der Tausch wird zur Opferschale mit zwei Seiten. |
+| **Trainingsplatz** | Die Begleiter stehen als gestochene Figuren in einer Reihe. Wer mitkommt, tritt vor. Der Übungskampf zeigt die Puppe und die letzten Ergebnisse. |
+| **Karte** | Volle Fläche. Legende und Auftrag liegen als Zettel am Rand und lassen sich wegklappen. |
+| **Rast** | Ein Lagerfeuer in der Mitte, die Wege als große Tafeln darum, „Weiter“ am Daumen. Vorräte und Ziele rücken auf ein eigenes Blatt. |
+
+Einstellungen und Wegweiser bekommen nur den Rahmen.
+
+## Reihenfolge
+Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster.
