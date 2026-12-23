@@ -50,6 +50,11 @@ Bilder ab 8 ms einzeln über das Profil erklärt (`--erklaere 8`). Im laufenden 
 ## 5. Messblatt
 Adresse mit `?messen` öffnen, `?messen=aus` beendet es. Der Knopf „Bericht kopieren“ genügt für einen Tipp. Gewünscht ist ein Bericht nach 15 bis 20 Minuten Spiel mit mindestens einem wilden Kampf. Darin stehen: Verlauf je Minute mit Bildrate in Kampf und Ruhe, Takt der Anzeige, Hänger mit Grund, Rechenzeit nach Teilen, Netze, DOM und Ton. Ohne den Parameter wird nichts davon geladen.
 
+## 6. Nachtrag: Klang im Kampf und Ankunft
+- **Dekodieren im Kampf:** Die 181 Klänge in 20 s waren ein Messfehler. `e2e/perf.mjs --szenen koop` beginnt den Kampf im Augenblick der Ankunft, das Vorladen des Gebiets lief noch. Mit 12 s Weg davor: 0 Klänge in rund 35 s Kampf zu viert, dafür 389 vorher. Es bleiben je 3 s zwei Musikabschnitte neben dem Hauptfaden. Vorabladen je Gebiet und eine feste Obergrenze gibt es schon (`CAPS` und `TOTAL` in `bank.ts`, 38 MiB für Klänge), daran ist nichts geändert.
+- **Ankunft** (`node e2e/ankunft.mjs`, je ein Lauf, schwankt um einige ms): längstes Bild der Oberfläche nach dem Ladebild woods 50 -> 19 ms, citadel 30 -> 10 ms. Küstenlinien und Minikarte entstehen als Ladeschritte (`App.draft`), der erste Umbruch hinter dem Ladebild (`View.prepare`). Der Hall baut sein Filternetz in drei Teilen, der Posten je Klang wird gemerkt. Der Ton braucht im ersten Bild weiter 7 bis 22 ms, das liegt noch hinter dem Ladebild; danach höchstens einmal rund 5 ms je eingesetztem Hall.
+- Im ersten Bild hinter dem Ladebild entstehen weiter Figuren am Stück: Held 220 ms auf der ersten Karte, Bewohner der Zuflucht rund 230 ms, wenn der Titel nur kurz stand. Das gehört zum Zerlegen des Aufbaus (Session L).
+
 ## Nur auf dem Gerät prüfbar
 Tatsächliche Bildrate, Grafikzeit, Wärme und Drosselung, Speichergrenze und Müllabfuhr von Safari, Kopieren in Safari.
 
