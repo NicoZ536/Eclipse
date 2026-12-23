@@ -84,5 +84,3 @@ export function buildingView(ui: Ui, id: BuildingId, list: BuildingTab[], o: { s
   // Der erste Aufbau folgt nach der Rückgabe, damit Reiter auf die Ansicht zugreifen können.
   const view: BuildingView = { el, redraw: draw, update: draw, dispose: () => watch.disconnect(), show, get tab() { return tab; } }; queueMicrotask(draw); requestAnimationFrame(reveal); return view;
 }
-/** Hüter und Ausbau als waagerechter Streifen (Portal) */
-export const keeperStrip = (ui: Ui, id: BuildingId, said: string) => { const k = KEEPER[id]; return h('div.bl-strip', h('span.bl-cameo', { html: cameo(id) }), h('div.bl-say', h('h3', k.name, h('small', k.role)), h('p', `„${said}“`)), works(ui, id)); };
