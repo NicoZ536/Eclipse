@@ -2,9 +2,11 @@
 import { char, need, party, play } from './util.mjs';
 
 const wait = (p, ms) => p.waitForTimeout(ms);
-const account = (p, status = 'active') => p.evaluate(async (s) => { const m = await import('/src/ui/dev/fakeAccount.mjs'); m.install(window.__app, { status: s, name: 'Ich' }); }, status);
+const account = (p, status = 'active') => p.evaluate(async (s) => { const m = await import('/src/ui/dev/fakeAccount.mjs'); m.install(window.__app, { status: s, name: 'Falk' }); }, status);
 /** Lage aus fakeSocial.ts einsetzen */
-const stage = (p, name) => p.evaluate(async (n) => { const { STAGES } = await import('/src/ui/dev/fakeSocial.ts'); STAGES[n](window.__social); }, name);
+const stage = (p, name) => p.evaluate(async (n) => { const { STAGES } = await import('/src/ui/dev/fakeSocial.ts'); STAGES[n](window.__social);
+  // Besucher stehen im Nachbau um den Nullpunkt; hier rücken sie um den eigenen Helden.
+  const s = window.__social, g = window.__app.session, me = g?.state.actors.find((a) => a.id === g.localId); if (me && s.visitors.length) { const list = s.visitors.map((v) => ({ ...v, x: v.x + me.x, z: v.z + me.z })); s.set({ visitors: list, nearby: list.find((v) => v.id === s.nearby?.id) ?? null }); } }, name);
 const hub = async (p, name) => { await play(p, 'hub'); await account(p); if (name) await stage(p, name); await wait(p, 300); };
 const run = async (p, name) => { await play(p, 'woods'); await account(p); if (name) await stage(p, name); await wait(p, 300); };
 const calls = (p) => p.evaluate(() => window.__social.calls), press = (p, sel) => p.locator(sel).first().click();
@@ -25,7 +27,7 @@ export default {
   soc_hinweis_zug: async (p) => { await hub(p, 'einladung'); },
   soc_rueckfrage: async (p) => { await run(p, 'einladung'); await wait(p, 600); await press(p, '.soc-card .btn'); },
   soc_warten: async (p) => { await run(p); await p.evaluate(() => window.__social.set({ waiting: { kind: 'others', names: ['Mira'] } })); },
-  soc_besuch: async (p) => { await hub(p, 'besuch'); await wait(p, 600); },
+  soc_besuch: async (p) => { await hub(p, 'besuch'); await wait(p, 4000); },
   soc_person: async (p) => { await hub(p, 'besuch'); await wait(p, 500); await press(p, '.soc-near'); },
   soc_melden: async (p) => { await hub(p, 'besuch'); await wait(p, 500); await press(p, '.soc-near'); await wait(p, 300); await press(p, '.soc-item:has-text("Melden")'); },
   soc_blasen: async (p) => { await hub(p, 'besuch'); await say(p, { quick: 'hello', from: { id: 'p0', name: 'Mira' } }); await say(p, { text: 'Hat jemand Lust auf die Wälder? Ich brauche noch Mondholz für die Schmiede.', from: { id: 'p2', name: 'x' } }); await say(p, { quick: 'loot', from: { id: 'me', name: 'Ich' } }); await wait(p, 500); },

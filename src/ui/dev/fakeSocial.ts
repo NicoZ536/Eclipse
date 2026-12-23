@@ -11,7 +11,7 @@ export const LONG = 'WWWWWWWWWWWWWWWW';
 export const card = (i: number, name = NAMES[i % NAMES.length]! + (i >= NAMES.length ? i : '')): PlayerCard => ({ id: `p${i}`, name, hero: { name: ['Aldric', 'Sable', 'Thessaly', 'Oriel'][i % 4]!, classId: CLASSES[i % 4]!, level: 3 + ((i * 7) % 38) } });
 export const friend = (i: number, o: Partial<Friend> = {}): Friend => ({ ...card(i), where: (['hub', 'run', 'menu', 'offline', 'offline'] as const)[i % 5]!, region: i % 5 === 1 ? 'woods' : null, near: i % 5 === 0, inParty: false, lastSeen: Date.now() - i * 5_400_000, unread: 0, ...o });
 export const member = (i: number, slot: number, o: Partial<PartyMember> = {}): PartyMember => ({ ...card(i), slot, tint: 0, online: true, where: 'hub', region: null, inRun: false, joining: false, ...o });
-export const me = (o: Partial<PartyMember> = {}): PartyMember => ({ id: ME, name: 'Ich', hero: { name: 'Isolde', classId: 'guardian', level: 12 }, slot: 0, tint: 0, online: true, where: 'hub', region: null, inRun: false, joining: false, ...o });
+export const me = (o: Partial<PartyMember> = {}): PartyMember => ({ id: ME, name: 'Falk', hero: { name: 'Isolde', classId: 'guardian', level: 12 }, slot: 0, tint: 0, online: true, where: 'hub', region: null, inRun: false, joining: false, ...o });
 export const partyOf = (members: PartyMember[], o: Partial<PartyState> = {}): PartyState => ({ id: 'g1', you: ME, lead: ME, members, run: null, invited: [], ...o });
 export const visitor = (i: number, x: number, z: number, o: Partial<Visitor> = {}): Visitor => { const c = card(i); return { ...c, hero: c.hero!, look: { weapon: 'none', armorTier: i % 6, weaponTier: i % 6, tint: '#5a3fa0' }, tint: (i % 4) as Visitor['tint'], x, z, f: 0, friend: i % 5 === 0, inParty: false, ...o }; };
 export const invite = (i: number, o: Partial<Invite> = {}): Invite => ({ id: `i${i}`, from: card(i), region: null, difficulty: null, until: Date.now() + 60_000, ...o });
@@ -52,8 +52,8 @@ export class FakeSocial implements SocialApi {
   removeMember(id: string) { this.ask('removeMember', [id], () => { if (this.party) this.party = { ...this.party, members: this.party.members.filter((m) => m.id !== id) }; }); }
   answerEmbark(yes: boolean) { this.ask('answerEmbark', [yes], () => { this.embark = null; }); }
   joinRun(v: boolean) { this.ask('joinRun', [v], () => { if (this.party) this.party = { ...this.party, members: this.party.members.map((m) => (m.id === ME ? { ...m, joining: v } : m)) }; this.waiting = v ? { kind: 'you', names: this.party?.members.filter((m) => m.inRun).map((m) => m.name) ?? [] } : null; }); }
-  say(ch: ChatChannel, text: string, peer?: string) { this.ask('say', [ch, text, peer], () => this.hear({ id: `m${this.calls.length}`, ch, from: { id: ME, name: 'Ich' }, peer, text, at: Date.now() })); }
-  quick(id: QuickId, ch: 'near' | 'party' = 'near') { this.ask('quick', [id, ch], () => this.hear({ id: `q${this.calls.length}`, ch, from: { id: ME, name: 'Ich' }, text: '', quick: id, at: Date.now() })); }
+  say(ch: ChatChannel, text: string, peer?: string) { this.ask('say', [ch, text, peer], () => this.hear({ id: `m${this.calls.length}`, ch, from: { id: ME, name: 'Falk' }, peer, text, at: Date.now() })); }
+  quick(id: QuickId, ch: 'near' | 'party' = 'near') { this.ask('quick', [id, ch], () => this.hear({ id: `q${this.calls.length}`, ch, from: { id: ME, name: 'Falk' }, text: '', quick: id, at: Date.now() })); }
   markRead(ch: ChatChannel, peer?: string) { this.calls.push(['markRead', ch, peer]); if (ch !== 'friend') this.unread[ch] = 0; else this.state.friends = this.state.friends.map((f) => { if (f.id !== peer || !f.unread) return f; this.unread.friends = Math.max(0, this.unread.friends - f.unread); return { ...f, unread: 0 }; }); this.emit('change', undefined); }
   history(peer: string) { this.calls.push(['history', peer]); }
 }

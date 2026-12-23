@@ -17,6 +17,8 @@ export const seenAs = (f: Pick<Friend, 'where'>): Presence => (f.where === 'offl
 export const className = (id: string) => (Classes.find(id as never)?.name ?? '').replace(/^(Der|Die|Das) /, '');
 /** Klassenzeichen im Ring; ein kleiner Punkt sagt, ob jemand da ist. */
 export const crest = (c: Pick<PlayerCard, 'hero'>, o: { color?: string; seen?: Presence } = {}) => h('span.soc-crest', { style: o.color ? `--c:${o.color}` : undefined, 'data-seen': o.seen }, icon(c.hero?.classId ?? 'person'), o.seen ? h('i.soc-dot') : null);
+/** Name in einer Zeile; ab zwölf Zeichen kleiner und umbrechend */
+export const nameTag = (name: string, color?: string) => h('b', { class: name.length > 11 ? 'long' : '', style: color ? `color:${color}` : undefined }, name);
 export const nameColor = (ui: Ui, id: string) => { const p = ui.app.social.party; return p?.members.some((m) => m.id === id) ? mateColor(p, id) : undefined; };
 
 /** Der eine Knopf neben einem Spieler: Einladen, Eingeladen, Dazukommen */

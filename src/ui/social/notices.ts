@@ -1,6 +1,6 @@
 /**
  * Hinweise des Zusammenspiels: Einladung, „Kommst du mit?“, Warten auf eine Kampfpause. Sie liegen über Spiel und Fenstern, halten nichts an und nehmen
- * keinen Fokus an sich; getippt wird nur auf ihre Knöpfe, alles daneben geht ans Spiel. Mehr als zwei stehen nie zugleich da, der Rest wartet im Freundesfenster.
+ * keinen Fokus an sich; getippt wird nur auf ihre Knöpfe, alles daneben geht ans Spiel. Mehr als zwei, im Lauf am Telefon mehr als einer, stehen nie zugleich da; der Rest wartet im Freundesfenster.
  */
 import type { Ui } from '../core/ctx';
 import { h } from '../core/dom';
@@ -10,8 +10,9 @@ import { btn, iconBtn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { progressRing } from '../hud/svg';
 import { accept } from './accept';
-import { crewEvents, crewText, type CrewEvent, inviteText, secondsLeft, serverNow, waitText } from './logic';
-import { SORRY, placeText } from './words';
+import { crewEvents, crewText, type CrewEvent, inMission, inviteText, secondsLeft, serverNow, waitText } from './logic';
+import { nameTag } from './parts';
+import { SORRY, placeText, regionName } from './words';
 import { SOCIAL, type PartyState } from '../../contracts/social';
 
 /** So lange nimmt ein frischer Hinweis nichts an: Ein Tipp, der gerade der Welt galt, soll nichts beantworten. */ const CALM_MS = 450;
@@ -41,19 +42,19 @@ export class Notices {
       for (const i of s.invites) if (i.until > now) want.push({ key: `invite-${i.id}`, until: i.until, span: SOCIAL.inviteTtl, make: () => this.invite(i) });
       const w = s.waiting; if (w) want.push({ key: `wait-${w.kind}-${w.names.join()}`, until: Infinity, span: 0, make: () => this.wait(w) });
     }
-    const keep = want.slice(0, MOST), fresh = keep.filter((k) => !this.cards.some((c) => c.key === k.key)); this.cards = this.cards.filter((c) => { const on = keep.some((k) => k.key === c.key); if (!on) c.el.remove(); return on; });
+    const keep = want.slice(0, this.ui.phone && inMission(app.session) ? 1 : MOST), fresh = keep.filter((k) => !this.cards.some((c) => c.key === k.key)); this.cards = this.cards.filter((c) => { const on = keep.some((k) => k.key === c.key); if (!on) c.el.remove(); return on; });
     for (const f of fresh) { const { el, ring, say } = f.make(), c: Card = { key: f.key, el, ring, until: f.until, span: f.span, born: performance.now() }; el.addEventListener('click', (e) => { if (performance.now() - c.born < CALM_MS) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); this.cards.push(c); this.live.textContent = say; if (f.until !== Infinity) this.ui.audio.ui('ui_ready'); }
     const els = keep.map((k) => this.cards.find((c) => c.key === k.key)!.el); if (els.length !== this.box.childElementCount || els.some((e, i) => this.box.children[i] !== e)) this.box.replaceChildren(...els); this.ui.root.classList.toggle('noted', keep.length > 0); this.ui.root.classList.toggle('noted-2', keep.length > 1); this.tick(); clearInterval(this.timer); if (this.cards.some((c) => c.until !== Infinity)) this.timer = window.setInterval(() => this.tick(), 250);
   }
   private tick() { const now = serverNow(this.ui.app.social); let over = false; for (const c of this.cards) { if (c.until === Infinity) continue; const left = (c.until - now) / 1000; over ||= left <= 0; c.ring?.style.setProperty('--f', String(Math.max(0, Math.min(1, left / c.span)))); const sec = c.el.querySelector('.soc-sec'); if (sec) sec.textContent = String(secondsLeft(c.until, now)); } if (over) queueMicrotask(() => this.sync()); }
 
-  private card(glyph: string, title: string, sub: string, acts: (HTMLElement | null)[], timed: boolean) {
+  private card(glyph: string, title: string, sub: string, acts: (HTMLElement | null)[], timed: boolean, /** gesprochen, falls anders als gezeigt */ spoken = `${title}. ${sub}`) {
     const ring = timed ? h('span.soc-ring', { html: progressRing() }) : null;
-    return { ring, say: `${title}. ${sub}`, el: h('div.soc-card', { role: 'group', 'aria-label': title }, h('span.soc-dial', ring ?? loadRing(), icon(glyph), timed ? h('b.soc-sec.tnum', { 'aria-hidden': 'true' }) : null), h('span.soc-who', h('b', title), sub ? h('small', sub) : null), h('span.soc-acts', acts)) };
+    return { ring, say: spoken, el: h('div.soc-card', { role: 'group', 'aria-label': spoken }, h('span.soc-dial', ring ?? loadRing(), icon(glyph), timed ? h('b.soc-sec.tnum', { 'aria-hidden': 'true' }) : null), h('span.soc-who', nameTag(title), sub ? h('small', sub) : null), h('span.soc-acts', acts)) };
   }
   private invite(i: Parameters<typeof accept>[1]) {
     const t = inviteText(i), { ui } = this, no = iconBtn(ui, 'close', `Einladung von ${i.from.name} ablehnen`, () => ui.app.social.answerInvite(i.id, false));
-    return this.card(i.from.hero?.classId ?? 'person', t.title, i.region ? `Mission läuft: ${placeText(i.region, i.difficulty)}` : t.sub, [no, btn(ui, 'Annehmen', () => void accept(ui, i), { tone: 'primary', cls: 'soc-act', title: `Einladung von ${i.from.name} annehmen` })], true);
+    return this.card(i.from.hero?.classId ?? 'person', i.from.name, i.region ? `lädt dich ein: ${regionName(i.region)}` : 'lädt dich ein', [no, btn(ui, 'Annehmen', () => void accept(ui, i), { tone: 'primary', cls: 'soc-act', title: `Einladung von ${i.from.name} annehmen` })], true, `${t.title}. ${t.sub}`);
   }
   private embark(e: NonNullable<Ui['app']['social']['embark']>) {
     const { ui } = this, s = ui.app.social; return this.card('portal', 'Kommst du mit?', `${e.name} bricht auf: ${placeText(e.region, e.difficulty)}`, [iconBtn(ui, 'close', 'Diesmal nicht', () => s.answerEmbark(false)), btn(ui, 'Mitkommen', () => { s.answerEmbark(true); ui.closeAll(); }, { tone: 'primary', cls: 'soc-act' })], true);

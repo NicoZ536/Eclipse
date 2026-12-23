@@ -8,7 +8,7 @@ import { h, redraw, type Child } from '../core/dom';
 import { btn, iconBtn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { CHANNEL, chatOn, cleanText, inMission, isMine, showsLine, startChannel, talks } from './logic';
-import { crest, gateView, linkLine, nameColor, onShift, seenAs, socialKey } from './parts';
+import { crest, gateView, linkLine, nameColor, nameTag, onShift, seenAs, socialKey } from './parts';
 import { QUICK, QUICK_PAGES, clockText, whereText } from './words';
 
 /** zuletzt gewählter Kanal, gilt bis zum Neuladen */ let lastChannel: ChatChannel | null = null;
@@ -43,7 +43,7 @@ export function chatPanel(ui: Ui, arg = ''): View {
   const channels = (): Child => (['near', 'party', 'friend'] as const).map((id) => { const n = id === 'friend' ? s.unread.friends : s.unread[id]; return h('button.tab', { type: 'button', role: 'tab', 'aria-selected': String(ch === id), 'data-fk': `ch-${id}`, onclick: () => { ui.audio.ui('ui_tab'); go(id); } }, h('span', CHANNEL[id].label), n && ch !== id ? h('b.badge', { 'aria-label': `${n} ungelesen` }, n > 99 ? '99' : n) : null); });
   const drawHead = () => {
     const f = ch === 'friend' && peer ? s.state.friends.find((x) => x.id === peer) : null;
-    redraw(head, f ? [iconBtn(ui, 'back', 'Alle Unterhaltungen', () => go('friend')), h('button.soc-face', { type: 'button', 'data-fk': 'peer', 'aria-label': `${f.name}, Auswahl öffnen`, onclick: () => { ui.click(); ui.open('person', f.id); } }, crest(f, { seen: seenAs(f) }), h('span.soc-who', h('b', f.name), h('small', whereText(f, Date.now())))), iconBtn(ui, 'close', 'Schließen', () => ui.close())]
+    redraw(head, f ? [iconBtn(ui, 'back', 'Alle Unterhaltungen', () => go('friend')), h('button.soc-face', { type: 'button', 'data-fk': 'peer', 'aria-label': `${f.name}, Auswahl öffnen`, onclick: () => { ui.click(); ui.open('person', f.id); } }, crest(f, { seen: seenAs(f) }), h('span.soc-who', nameTag(f.name), h('small', whereText(f, Date.now())))), iconBtn(ui, 'close', 'Schließen', () => ui.close())]
       : [h('nav.tabs', { role: 'tablist', 'aria-label': 'Kanäle' }, channels()), iconBtn(ui, 'close', 'Schließen', () => ui.close())]);
   };
   /** Zeilen desselben Absenders kurz nacheinander stehen unter einem Namen. */
@@ -55,7 +55,7 @@ export function chatPanel(ui: Ui, arg = ''): View {
   const nobody = (text: string, action?: Child) => h('div.soc-quietroom', icon(CHANNEL[ch].icon), h('p', text), action);
   const conversations = (): Child => {
     const list = talks(s.state.friends, (id) => s.lines('friend', id).at(-1)); if (!list.length) return nobody('Mit Freunden kannst du hier schreiben, auch wenn sie gerade nicht spielen.', btn(ui, 'Freund hinzufügen', () => ui.open('friends'), { icon: 'plus', fk: 'to-friends' }));
-    return list.map(({ friend: f, last }) => h('button.soc-face.soc-talkrow', { type: 'button', 'data-fk': `talk-${f.id}`, onclick: () => { ui.click(); go('friend', f.id); } }, crest(f, { seen: seenAs(f) }), h('span.soc-who', h('b', f.name), h('small', last ? `${isMine(last, s.party, account()) ? 'Du: ' : ''}${last.quick ? QUICK[last.quick]?.text ?? '' : last.text}` : whereText(f, Date.now()))), f.unread ? h('b.badge', f.unread > 99 ? '99' : f.unread) : last ? h('time', clockText(last.at, Date.now())) : null));
+    return list.map(({ friend: f, last }) => h('button.soc-face.soc-talkrow', { type: 'button', 'data-fk': `talk-${f.id}`, onclick: () => { ui.click(); go('friend', f.id); } }, crest(f, { seen: seenAs(f) }), h('span.soc-who', nameTag(f.name), h('small', last ? `${isMine(last, s.party, account()) ? 'Du: ' : ''}${last.quick ? QUICK[last.quick]?.text ?? '' : last.text}` : whereText(f, Date.now()))), f.unread ? h('b.badge', f.unread > 99 ? '99' : f.unread) : last ? h('time', clockText(last.at, Date.now())) : null));
   };
   const alone = () => (ch === 'near' ? !s.visitors.length && !inMission(app.session) : ch === 'party' ? (s.party?.members.length ?? 0) < 2 : false);
   const draw = () => {

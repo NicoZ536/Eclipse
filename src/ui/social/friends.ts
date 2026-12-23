@@ -9,7 +9,7 @@ import { btn, frame, iconBtn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { heroLine, inviteText, presentFriends, secondsLeft, serverNow, signedIn, sortFriends } from './logic';
 import { accept } from './accept';
-import { className, crest, gateView, linkLine, onShift, socialKey, offerButton, runButton, seenAs, type Presence } from './parts';
+import { className, crest, gateView, linkLine, nameTag, onShift, socialKey, offerButton, runButton, seenAs, type Presence } from './parts';
 import { placeText, regionName, whereText } from './words';
 import { cleanName, nameProblem } from '../account/logic';
 
@@ -31,7 +31,7 @@ export function friendsPanel(ui: Ui): View {
 
   const title = (text: string, count?: Child) => h('h3', text, count ? h('small', count) : null);
   const face = (c: PlayerCard, sub: string, o: { color?: string; seen?: Presence; plain?: boolean } = {}) => {
-    const inner = [crest(c, { color: o.color, seen: o.seen }), h('span.soc-who', h('b', { style: o.color ? `color:${o.color}` : undefined }, c.name), h('small', sub))];
+    const inner = [crest(c, { color: o.color, seen: o.seen }), h('span.soc-who', nameTag(c.name, o.color), h('small', sub))];
     return o.plain ? h('div.soc-face', inner) : h('button.soc-face', { type: 'button', 'data-fk': `who-${c.id}`, 'aria-label': `${c.name}. ${sub}. Auswahl öffnen`, onclick: () => { ui.click(); ui.open('person', c.id); } }, inner);
   };
   const now = () => serverNow(s);
@@ -47,7 +47,7 @@ export function friendsPanel(ui: Ui): View {
   const party = (): Child => {
     const p = s.party, open = p?.invited.filter((i) => i.until > now()) ?? []; if (!p || (p.members.length < 2 && !open.length)) return null; const run = p.run;
     return h('section.soc-part.crew', title('Deine Gruppe', `${p.members.length} von ${SOCIAL.partySize}`), [...p.members].sort((a, b) => Number(b.id === p.you) - Number(a.id === p.you) || a.slot - b.slot).map(memberRow),
-      open.map((i) => h('div.soc-row.mate.open', h('span.soc-crest', icon('person')), h('span.soc-who', h('b', i.name), h('small', 'Eingeladen', h('i.soc-left', { 'data-until': i.until }, ` noch ${secondsLeft(i.until, now())}\u00a0s`))))),
+      open.map((i) => h('div.soc-row.mate.open', h('span.soc-crest', icon('person')), h('span.soc-who', nameTag(i.name), h('small', 'Eingeladen', h('i.soc-left', { 'data-until': i.until }, ` noch ${secondsLeft(i.until, now())}\u00a0s`))))),
       h('div.soc-crewacts', run && !p.members.find((m) => m.id === p.you)?.inRun ? h('span.soc-run', h('small', `${regionName(run.region)}${run.door === 'quiet' ? '. Es geht hinein, sobald dort Ruhe ist.' : ''}`), runButton(ui)) : null, p.members.length > 1 ? btn(ui, 'Gruppe verlassen', () => void ui.confirm({ title: 'Gruppe verlassen?', text: 'Deine Freunde bleiben deine Freunde. Ihr könnt euch jederzeit wieder einladen.', yes: 'Verlassen' }).then((ok) => { if (ok) s.leaveParty(); }), { tone: 'quiet', fk: 'soc-leave' }) : null));
   };
   const requests = (): Child => (s.state.incoming.length ? h('section.soc-part', title('Anfragen an dich'), s.state.incoming.map((c) => h('div.soc-row', face(c, heroLine(c, className) || 'Möchte dein Freund sein', { plain: true }), h('span.soc-acts', btn(ui, 'Annehmen', () => { s.answerFriend(c.id, true); ui.audio.ui('success'); }, { cls: 'soc-act', tone: 'primary', fk: `ask-${c.id}`, title: `Anfrage von ${c.name} annehmen` }), iconBtn(ui, 'close', `Anfrage von ${c.name} ablehnen`, () => s.answerFriend(c.id, false)))))) : null);
