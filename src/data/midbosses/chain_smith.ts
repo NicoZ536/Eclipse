@@ -16,12 +16,12 @@ const burn = (a: Actor) => [{ id: 'burn' as const, dur: 2, value: a.stats.power 
 /** Hammerschlag vor die Füße; mit glühendem Hammer bleibt Glut liegen */
 const strike = (r: number, off: number, damage: number) => ({
   unblockable: true, tags: ['heavy', 'aoe'], hits: [{ at: 0, shape: { k: 'circle' as const, r, offset: off }, damage, heavy: true, knockback: 1.4, fx: 'forge_slam' }],
-  onActive: ({ w, a, aim }: { w: World; a: Actor; aim: number }) => { w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.5 }); if (a.midboss!.phase > 1) area(w, a, { x: a.x + Math.sin(aim) * off, z: a.z + Math.cos(aim) * off, shape: { k: 'circle', r: r * 0.85 }, look: 'ember_pool', element: 'fire', arm: 0.8, life: 3.5, every: 0.6, dmg: 0.25, status: burn(a) }); },
+  onActive: ({ w, a, aim }: { w: World; a: Actor; aim: number }) => { w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.5 }); if (a.midboss!.phase > 1) area(w, a, { x: a.x + Math.sin(aim) * off, z: a.z + Math.cos(aim) * off, shape: { k: 'circle', r: r * 0.85 }, look: 'ember_pool', element: 'fire', arm: 0.8, life: 3.5, every: 0.6, dmg: 0.2, status: burn(a) }); },
 });
 /** Glühende Kette quer durch den Raum, durch den Punkt (x, z) */
 function chain(w: World, a: Actor, x: number, z: number, dir: number, arm: number) {
   const n = navOf(w), run = (d: number) => { let k = 0; while (k < 13 && n.clearance(x + Math.sin(d) * (k + 0.5), z + Math.cos(d) * (k + 0.5)) >= 0) k += 0.5; return k; }; if (n.clearance(x, z) < 0) return; const back = run(dir + Math.PI), l = back + run(dir);
-  if (l > 2) area(w, a, { x, z, rot: dir, shape: { k: 'rect', l, w: 1.1, offset: -back }, look: 'hot_chain', element: 'fire', arm, life: 5, every: 0.5, dmg: 0.42, status: burn(a) });
+  if (l > 2) area(w, a, { x, z, rot: dir, shape: { k: 'rect', l, w: 1.1, offset: -back }, look: 'hot_chain', element: 'fire', arm, life: 5, every: 0.5, dmg: 0.26, status: burn(a) });
 }
 /** So weit vor den Füßen landet, wen der Haken holt: genau unter dem Hammer */ const REACH = 2.6;
 /** So viel seines Lebens muss er beim Flicken verlieren, damit er abbricht */ export const BREAK = 0.035;
@@ -46,5 +46,5 @@ reg(Abilities,
   heavy('cs_mend', 'Kette flicken', 99, 3, 0, { element: 'fire', anim: 'channel', aim: 'self', turn: 0, armored: false, recover: 0.6, telegraph: null, tags: ['heal', 'mechanic'], onActive: ({ w, a }) => { w.heal(a, a, a.stats.maxHp * 0.08); w.emit({ type: 'fx', fx: 'forge_strike', x: a.x, z: a.z, r: 2.4, element: 'fire' }); } }),
 );
 reg(Enemies, midbossDef('chain_smith', 'ashlands', 'Der Kettenschmied', 'Er flickt die Kette der Sonne', 'Seit hundert Jahren schmiedet er jedes Glied neu, das die Sonne sprengt. Weich dem Haken zur Seite aus und schlag kräftig zu, wenn er seine Kette flickt.', 'giant', {
-  hp: 4500, power: 23.5, armor: 16, speed: 2.7, radius: 0.95, scale: 1.65, poise: 340, resist: { fire: 0.6, ice: -0.25 }, abilities: ['cs_hammer', 'cs_hammer2', 'cs_back', 'cs_hook', 'cs_lay', 'cs_mend'],
+  hp: 4500, power: 20.5, armor: 16, speed: 2.7, radius: 0.95, scale: 1.65, poise: 340, resist: { fire: 0.6, ice: -0.25 }, abilities: ['cs_hammer', 'cs_hammer2', 'cs_back', 'cs_hook', 'cs_lay', 'cs_mend'],
 }));

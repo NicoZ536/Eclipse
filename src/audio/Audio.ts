@@ -17,7 +17,7 @@ import { pulseOf, trimOf } from './music';
 import { FilmSound } from './film';
 import { Hearing } from './occlusion';
 import { BUDGET, Player } from './player';
-import { Preloader, START, planFor } from './preload';
+import { Preloader, START, midsOf, planFor } from './preload';
 import { Reverb } from './reverb';
 import { RoomMap } from './rooms';
 import { DEATH, Score } from './score';
@@ -119,7 +119,7 @@ class AudioEngine implements AudioApi {
     else if (e.type === 'runEnd') { this.utter.close(); }
     else if (e.type === 'room') { if (e.what === 'cleared') this.mood.cleared(); }
     else if (e.type === 'bark') {
-      const a = g.state.actors.find((x) => x.id === e.actorId); if (a) this.utter.call(personOf(e.voice ?? a.boss?.id ?? a.defId, a.name), e.tone ?? 'neutral', a, !!a.boss, e.text.endsWith('JETZT!'), (g.state.mood?.danger ?? 0) >= FIGHT || !!g.state.run.bossId);
+      const a = g.state.actors.find((x) => x.id === e.actorId); if (a) this.utter.call(personOf(e.voice ?? a.boss?.id ?? a.defId, a.name), e.tone ?? 'neutral', a, !!(a.boss ?? a.midboss), e.text.endsWith('JETZT!'), (g.state.mood?.danger ?? 0) >= FIGHT || !!g.state.run.bossId);
     }
   }
   private owed = 0;
@@ -148,7 +148,7 @@ class AudioEngine implements AudioApi {
   }
   /** Hat sich etwas geändert, wonach geladen wird? Erst dann entsteht der Schlüssel: Das läuft in jedem Bild. */
   private moved(s: Scene | null): boolean {
-    let heroes = 0; if (s) for (const x of s.g.state.actors) if (x.kind === 'player' || x.kind === 'companion') heroes++; const { last } = this, region = s?.g.state.spec.regionId ?? '', boss = s?.boss?.boss?.id ?? '', cleared = s?.g.state.run.cleared?.length ?? 0;
+    let heroes = 0; if (s) for (const x of s.g.state.actors) if (x.kind === 'player' || x.kind === 'companion') heroes++; const { last } = this, region = s?.g.state.spec.regionId ?? '', boss = s?.boss?.boss?.id ?? (s ? midsOf(s.g.state.actors)[0] ?? '' : ''), cleared = s?.g.state.run.cleared?.length ?? 0;
     if (last.region === region && last.boss === boss && last.cleared === cleared && last.kits === this.kits && last.heroes === heroes && last.speaker === this.speaker && last.aim === this.aim && last.some === !!s && this.lot) return false;
     last.region = region; last.boss = boss; last.cleared = cleared; last.kits = this.kits; last.heroes = heroes; last.speaker = this.speaker; last.aim = this.aim; last.some = !!s; return true;
   }
@@ -157,11 +157,11 @@ class AudioEngine implements AudioApi {
   private fetch(s: Scene | null, hold: boolean, dt: number) {
     const a = s?.me, region = s?.g.state.spec.regionId, kit = a?.setup ?? a?.defId ?? null; if (kit !== this.kit) { this.kit = kit; this.kits++; } if (a?.kind === 'player') this.bank.own = a.defId as ClassId; const held = (this.bank.held = hold && !this.thrown);
     if ((s && this.ctx!.currentTime - this.fell < DEATH.silence) || !this.moved(s)) { /* Der Boss fällt: Sein Paket bleibt, bis er verklungen ist */ if (this.ctx!.state === 'running') this.preload.pump(dt, held); return; }
-    const key = s ? `${region}/${s.boss?.boss?.id ?? ''}/${s.g.state.run.cleared?.length ?? 0}/${this.kits}/${s.g.state.actors.reduce((n, x) => n + +(x.kind === 'player' || x.kind === 'companion'), 0)}/${+this.speaker}/${+!!s.g.state.run.bossDown}/${this.aim ?? ''}` : 'start';
+    const key = s ? `${region}/${s.boss?.boss?.id ?? ''}/${s.g.state.run.cleared?.length ?? 0}/${this.kits}/${s.g.state.actors.reduce((n, x) => n + +(x.kind === 'player' || x.kind === 'companion'), 0)}/${+this.speaker}/${+!!s.g.state.run.bossDown}/${this.aim ?? ''}/${midsOf(s.g.state.actors).join('+')}` : 'start';
     if (key !== this.lot) {
       this.lot = key; const p = s ? planFor(s, this.parts.map((x) => x.wants?.(s) ?? []), this.aim, this.speaker) : { names: START, later: [], first: [] };
       if (s) this.bank.want(p.names, p.later); /* Ergebnis und Titel behalten, was da ist */ this.preload.want(key, () => p.names, () => p.later, () => p.first);
-      if (s) this.utter.want(peopleFor(s.g.state.spec.regionId, s.g.state.actors.filter((x) => x.kind === 'companion').map((x) => x.defId), Regions.find(s.g.state.spec.regionId)?.boss ?? null));
+      if (s) this.utter.want(peopleFor(s.g.state.spec.regionId, s.g.state.actors.filter((x) => x.kind === 'companion').map((x) => x.defId).concat(midsOf(s.g.state.actors)), Regions.find(s.g.state.spec.regionId)?.boss ?? null));
     }
     if (this.ctx!.state === 'running') this.preload.pump(dt, held);
   }
