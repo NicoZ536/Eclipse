@@ -19,7 +19,7 @@ import { TileSheet, type Tile } from '../src/render/environment/tileSheet';
 import type { EnvCtx, Placed } from '../src/render/environment/types';
 import { extent, placeReach, reachOf, SPAN } from '../src/render/geo/reach';
 import { splitGeometry } from '../src/render/geo/split';
-import { propGeometry, propLod, propParts } from '../src/render/props';
+import { findDef, propGeometry, propLod, propParts } from '../src/render/props';
 import { generateLevel } from '../src/sim/world/generator';
 
 /** Spielkamera: 55° geneigt, Blick auf (x, z) aus der Entfernung d */
@@ -122,11 +122,11 @@ describe('Nach dem Vorwärmen', () => {
     const run = (warm: boolean, x: number, z: number) => {
       const root = new THREE.Group(), scene = new THREE.Scene(), cam = look(x, z), f = new THREE.Vector3(x, 0, z), sun = new THREE.OrthographicCamera(-30, 30, 30, -30, 1, 90), material = () => new THREE.MeshLambertMaterial(), ctx = { root, map, field, theme, q: { tier: 'medium', detail: 0.75, shadows: true, viewDistance: 60 }, u, occluders: new Occluders(), material } as unknown as EnvCtx; scene.add(root); sun.position.copy(f).addScaledVector(down, -40); sun.lookAt(f); sun.updateMatrixWorld();
       const ground = createGround(map, field, theme, u, { value: 1 }, new Map(), new THREE.Texture(), 1.25, true); root.add(...ground.meshes); const mods = [createGrass(ctx), createPropField(ctx, map.props as Placed[])];
-      const hooks = () => root.traverse((o) => { const m = o as THREE.Mesh, no = null as never; if (!m.isMesh || !m.visible) return; if (m.castShadow) m.onBeforeShadow(no, scene, cam, sun, m.geometry, { needsUpdate: false } as never, no); if (m.userData.sieve) { if (!m.castShadow) (m.userData.sieve as Sieve).look(cam); } }), frame = () => { ground.look(cam); ground.shade(cam, down, f, X, Y, 30, 30); for (const m of mods) m.update!(0.016, f, null, cam); for (const o of root.children) { const v = (o as THREE.Mesh).userData.sieve as Sieve | undefined; if (v) v.look((o as THREE.Mesh).castShadow ? sun : cam, (o as THREE.Mesh).castShadow ? cam : undefined); } };
-      frame(); if (warm) { warmDraw({ shadowMap: {}, getRenderTarget: () => null, setRenderTarget() {}, render: hooks } as unknown as THREE.WebGLRenderer, scene, cam, null); frame(); }
+      const hooks = () => root.traverse((o) => { const m = o as THREE.Mesh, no = null as never; if (!m.isMesh || !m.visible) return; if (m.castShadow) m.onBeforeShadow(no, scene, cam, sun, m.geometry, { needsUpdate: false } as never, no); if (m.userData.sieve) { if (!m.castShadow) (m.userData.sieve as Sieve).look(cam); } }), tick = () => { ground.look(cam); ground.shade(cam, down, f, X, Y, 30, 30); for (const m of mods) m.update!(0.016, f, null, cam); }, frame = () => { tick(); for (const o of root.children) { const v = (o as THREE.Mesh).userData.sieve as Sieve | undefined; if (v) v.look((o as THREE.Mesh).castShadow ? sun : cam, (o as THREE.Mesh).castShadow ? cam : undefined); } };
+      /* wie beim Laden: Das Sieb prüft zum ersten Mal mitten im Vorwärmen */ tick(); if (warm) { warmDraw({ shadowMap: {}, getRenderTarget: () => null, setRenderTarget() {}, render: hooks } as unknown as THREE.WebGLRenderer, scene, cam, null); } frame();
       const out = root.children.filter((o) => (o as THREE.Mesh).isMesh).map((o) => { const b = o as THREE.BatchedMesh, i = o as unknown as THREE.InstancedMesh, r = b.geometry.drawRange; return b.isBatchedMesh ? Array.from({ length: b.instanceCount }, (_, k) => +b.getVisibleAt(k)).join('') : i.isInstancedMesh ? `${i.visible} ${i.count} ${Array.from(i.instanceMatrix.array.slice(0, i.count * 16)).reduce((a, v) => a + v, 0)}` : `${o.visible} ${r.start} ${r.count} ${Array.from(b.geometry.index?.array.slice(0, Math.min(r.count, 1e6)) ?? []).reduce((a, v) => a + v, 0)}`; });
       for (const m of mods) m.dispose(); ground.dispose(); return out;
     };
-    const { x, z } = map.props.find((p) => p.kind.startsWith('b_'))!; for (const [a, b] of [[x, z], [map.spawn.x, map.spawn.z]] as const) { const plain = run(false, a, b); expect(plain.filter((q) => /^[01]*1[01]*$/.test(q)).length).toBeGreaterThanOrEqual(3); expect(run(true, a, b)).toEqual(plain); }
+    /* vor dem ersten Eintrag jedes Stapels, denn an ihm dreht das Vorwärmen */ const first = (tall: boolean) => map.props.find((p) => !!findDef(p.kind)?.tall === tall)!; for (const { x: a, z: b } of [first(false), first(true), map.spawn]) { const plain = run(false, a, b); expect(plain.filter((q) => /^[01]*1[01]*$/.test(q)).length).toBeGreaterThanOrEqual(3); expect(run(true, a, b)).toEqual(plain); }
   });
 });
