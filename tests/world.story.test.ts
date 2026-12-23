@@ -187,7 +187,7 @@ describe('Handlung', () => {
   });
   it('beantwortet in Veyras erstem Gespräch alle fünf Fragen', () => {
     const v = NPCS[0]!.talks[0]!; for (const path of paths(v)) { let at = v.start; const text = [v.steps[at]!.text]; for (const k of path) { const to = v.steps[at]!.options[k]![1]; if (!to) break; at = to; text.push(v.steps[at]!.text); } const all = text.join(' ');
-      for (const [frage, re] of Object.entries({ 'Wer bin ich?': /auf der Straße überfallen/, 'Wo bin ich?': /Die Letzte Glut/, 'Warum stehe ich wieder auf?': /holt er euch hierher zurück/, 'Was soll ich tun?': /Vier mächtige Wesen haben je einen Splitter/, 'Wohin zuerst?': /Hohlen Hirsch im Wald/, 'Wer hilft mir?': /Leute hier im Hof helfen/ })) expect(all, frage).toMatch(re); }
+      for (const [frage, re] of Object.entries({ 'Wer bin ich?': /auf der alten Straße überfallen/, 'Wo bin ich?': /Die Letzte Glut/, 'Warum stehe ich wieder auf?': /holt er euch hierher zurück/, 'Was soll ich tun?': /Vier mächtige Wesen haben je einen Splitter/, 'Wohin zuerst?': /Hohlen Hirsch im Wald/, 'Wer hilft mir?': /Leute hier im Hof helfen/ })) expect(all, frage).toMatch(re); }
   });
   it('schickt den Spieler erst zu Veyra und danach ins nächste Gebiet', () => {
     for (let k = 0; k <= BOSS_FLAGS.length; k++) {

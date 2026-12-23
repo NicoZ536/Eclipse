@@ -38,13 +38,13 @@ function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean,
   // Ein einmal gewähltes Objekt bleibt Ziel, sonst pendelt der Bot zwischen zweien
   const near = things.find((i) => i.id === h.mem.botThing) ?? things.sort((a, b) => dist(a.x, a.z, h.x, h.z) - dist(b.x, b.z, h.x, h.z))[0]; h.mem.botThing = near?.id;
   // Rundgang: der nächste unbesuchte Raum bleibt Ziel, bis er betreten ist
-  let tour: { x: number; z: number } | null = null; if (full && !w.state.run.objective.startsWith('Kehrt') && w.mem.here !== undefined) {
+  let tour: { x: number; z: number } | null = null; if (full && !w.state.run.bossDown && w.mem.here !== undefined) {
     const left = w.map.rooms.filter((r) => r.type !== 'secret' && r.type !== 'boss' && !w.state.run.discovered.includes(r.id)).map((r) => r.id); if (!left.includes(w.mem.botRoom)) { let best = Infinity; for (const id of left) { const d = distances(w.map.rooms, w.mem.here)[id]!; if (d < best) { best = d; w.mem.botRoom = id; } } }
     const n = left.length ? nextRoom(w, w.mem.here, [w.mem.botRoom]) : null; if (n) tour = { x: n.x, z: n.z };
   }
   // Rückweg: erst wieder zum Start, dann durch das Portal
   const home = w.map.rooms.find((r) => r.type === 'start')!; if (back && w.mem.bossDown && !w.mem.botHome) { if (dist(h.x, h.z, home.x, home.z) < 4) w.mem.botHome = true; else { const n = nextRoom(w, w.mem.here ?? home.id, [home.id]); tour = n ? { x: n.x, z: n.z } : home; } }
-  const portal = w.state.run.objective.startsWith('Kehrt') && (!back || w.mem.botHome) ? w.state.interactables.find((i) => i.kind === 'exit_portal') : undefined, t = near ?? portal ?? tour ?? w.state.run.goal; if (!t) return;
+  const portal = w.state.run.bossDown && (!back || w.mem.botHome) ? w.state.interactables.find((i) => i.kind === 'exit_portal') : undefined, t = near ?? portal ?? tour ?? w.state.run.goal; if (!t) return;
   const thing = near ?? portal, d = dist(h.x, h.z, t.x, t.z); if (thing && d < thing.radius + 1.35) { inp.buttons = BTN.interact; h.mem.botHold = (h.mem.botHold ?? 0) + 1; if (h.mem.botHold > 240) { skip.add(thing.id); h.mem.botHold = 0; } return; }
   // Ein Wegpunkt gilt, bis er erreicht ist: Auf der Scheitellinie zweier gleich langer Wege pendelt der Bot sonst.
   const key = `${t.x},${t.z}`, old = h.mem.botWp as { key: string; x: number; z: number; until: number } | undefined, wp = old && old.key === key && w.state.tick < old.until && dist(h.x, h.z, old.x, old.z) > 0.4 ? old : way(w, h, t, !thing); if (!wp) { if (near) skip.add(near.id); const push = angleTo(h.x, h.z, t.x, t.z); inp.mx = Math.sin(push); inp.mz = Math.cos(push); return; } // ohne Weg drückt er wie ein Mensch Richtung Ziel

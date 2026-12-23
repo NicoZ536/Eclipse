@@ -62,7 +62,7 @@ addEvent({
     s.put('statue_broken', 0, -2); s.put('candles', -1.3, -0.6); s.put('candles', 1.2, -0.8); s.put('bones', 1.9, 0.3); placeGrave(s, x);
   },
   canUse: (_w, i) => i.state === 0 && !i.data.grave,
-  use(w, i, a) { const c = { w, a, i }; if (!greet(c, 'lost_soul')) offer(c, { speaker: 'Verlorene Seele', who: 'lost_soul', tone: 'sad', text: VOICES[i.data.voice] ?? VOICES[0]!, deals: choices(c), decline: 'Sie stehen lassen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!greet(c, 'lost_soul')) offer(c, { speaker: 'Verlorene Seele', who: 'lost_soul', tone: 'sad', text: VOICES[i.data.voice] ?? VOICES[0]!, deals: choices(c), decline: 'Nicht helfen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, choices); },
   tick(w, i, dt) { if (i.state === 1 && !i.data.grave) walk(w, i, dt); },
 });

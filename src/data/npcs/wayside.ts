@@ -9,7 +9,7 @@ export const merchant: NpcDef = {
     }),
     talk('talk_merchant_sunrise', { needs: [B.heart] }, {
       a: { tone: 'happy', text: 'Ihr habt die Sonne befreit! Gestern stand ich auf der Straße, und plötzlich wurde es hell. So etwas Schönes habe ich noch nie gesehen.', options: [['Gibt es dafür einen Rabatt?', 'price']] },
-      price: { tone: 'laugh', text: 'Nein! Aber ihr bekommt meinen herzlichsten Dank. Den gab es bisher noch für keinen Preis.', options: [['Zeig uns deine Ware.']] },
+      price: { tone: 'laugh', text: 'Nein! Aber ihr bekommt meinen herzlichsten Dank. Den bekommt sonst niemand.', options: [['Zeig uns deine Ware.']] },
     }),
   ],
   idle: [

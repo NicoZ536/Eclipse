@@ -18,7 +18,7 @@ export const maera: NpcDef = {
       below: { tone: 'neutral', text: 'Schon gut. Ein Soldat aus der Stadt hat mir gesagt, dass Joren hinunter ins Heiligtum gestiegen ist. Er wartet also nur noch eine Treppe tiefer.', options: [['Dort müssen wir sowieso hin.']] },
     }),
     talk('talk_maera_after_oracle', { needs: [B.oracle, 'talk_maera_after_guardian'] }, {
-      a: { tone: 'happy', text: 'Ich habe meinen Bruder gefunden! Als das Orakel besiegt war, ist das Wasser im Heiligtum gesunken. Und da saß Joren auf der Treppe, mit seinem roten Schal.', options: [['Hat er dich erkannt?', 'knew'], ['Wie geht es ihm jetzt?', 'rest']] },
+      a: { tone: 'happy', text: 'Ich habe meinen Bruder gefunden! Seit ihr das Orakel besiegt habt, steht im Heiligtum weniger Wasser, also bin ich hingegangen. Da saß Joren auf der Treppe, mit seinem roten Schal.', options: [['Hat er dich erkannt?', 'knew'], ['Wie geht es ihm jetzt?', 'rest']] },
       knew: { tone: 'laugh', text: 'Ja. Er hat gesagt, dass ich alt geworden bin. Da wusste ich, dass er es wirklich ist.', options: [['Und wie geht es ihm jetzt?', 'rest']] },
       rest: { tone: 'sad', text: 'Er schläft. Ich habe seine Hand gehalten und das Gebet gesprochen, und er steht nicht mehr auf. Danke. Ohne euch wäre ich nie zu ihm gekommen.', options: [['Das haben wir gern getan.']] },
     }),

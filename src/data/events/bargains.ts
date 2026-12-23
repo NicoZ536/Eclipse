@@ -52,7 +52,7 @@ const RIDDLE_PRICE = 0.12;
 const riddleOf = ({ w, a, i }: Ctx) => { const m = memo<Riddle>(w, i, a.id); m.n ??= (i.data.riddle + w.players.findIndex((p) => p.id === a.id)) % RIDDLES.length; m.order ??= w.rng.shuffle([0, 1, 2]); return m as Required<Riddle>; };
 const riddleDeals = (c: Ctx): Deal[] => {
   const { w } = c, m = riddleOf(c), r = RIDDLES[m.n]!;
-  return m.order.map((n, k): Deal => ({ id: `a${k}`, label: r.a[n]!, desc: `Richtig: ein Segen. Falsch: ${RIDDLE_PRICE * 100} % deines Höchstlebens und drei Schattlinge.`, tone: 'arcane', run: (x) => {
+  return m.order.map((n, k): Deal => ({ id: `a${k}`, label: r.a[n]!, desc: `Richtig: Du bekommst einen Segen. Falsch: Du verlierst ${RIDDLE_PRICE * 100} % deines Höchstlebens, und drei Schattlinge greifen an.`, tone: 'arcane', run: (x) => {
     finish(x); fx(w, x.i, n ? 'obelisk_wrong' : 'obelisk_right', n ? 'shadow' : 'arcane');
     if (n) { bleed(w, x.a, RIDDLE_PRICE); stalk(w, x.a, 'shadeling', 3, 5.5, x.i.roomId); w.toast(x.a.id, `Falsch. Die richtige Antwort war: ${r.a[0]}.`, 'bad'); return; }
     giveXp(w, x.a.id, 50); story(w, x.a.id, 'event_obelisk_answer'); blessing(w, x.a, { title: 'Richtig geantwortet' });

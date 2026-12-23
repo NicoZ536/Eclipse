@@ -31,7 +31,7 @@ on('chest', { canUse: (w, i) => i.state === 0 && !i.data.sealed && calm(w, i.roo
 
 const BLESSING: Record<string, { id: RunEffectId; value: number; text: string }> = {
   might: { id: 'w_might', value: 0.1, text: 'Segen der Wucht: +10 % Schaden bis Laufende.' }, swift: { id: 'w_swift', value: 0.1, text: 'Segen der Eile: +6 % Lauftempo und +10 % Angriffstempo bis Laufende.' },
-  ward: { id: 'w_ward', value: 0.12, text: 'Segen der Wehr: +24 % Rüstung und +6 % Widerstand bis Laufende.' }, soul: { id: 'w_soul', value: 0.15, text: 'Segen der Seelen: +15 % Heilung, und Energie kommt 22 % schneller zurück, bis Laufende.' },
+  ward: { id: 'w_ward', value: 0.12, text: 'Segen der Wehr: +24 % Rüstung und +6 % Widerstand bis Laufende.' }, soul: { id: 'w_soul', value: 0.15, text: 'Segen der Seelen: +15 % Heilkraft und +22 % Energieregeneration bis Laufende.' },
 };
 on('shrine', {
   canUse: (w, i) => i.state === 0 && calm(w, i.roomId),

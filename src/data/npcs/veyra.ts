@@ -4,9 +4,9 @@ export const veyra: NpcDef = {
   id: 'veyra', name: 'Veyra', role: 'Portalwächterin', bye: 'Danke, Veyra.',
   talks: [
     talk('talk_veyra_start', {}, {
-      a: { tone: 'happy', text: 'Ihr seid wach, wie schön! Ich bin Veyra. Verlorene haben euch auf der Straße überfallen, und ich habe euch in unseren Hof gebracht. Er heißt „Die Letzte Glut“, und hier seid ihr sicher.', options: [['Was sind Verlorene?', 'lost']] },
-      lost: { tone: 'sad', text: 'Tote, die wieder aufstehen. Das passiert, seit Fürst Karhaz vor hundert Jahren die Sonne an seine Zitadelle gekettet hat. Er wollte sie für sich allein haben, und seitdem ist es überall dunkel.', options: [['Warum sind wir hier sicher?', 'fire']] },
-      fire: { tone: 'neutral', text: 'Weil in unserem Feuer ein Splitter der Sonne liegt. Davor haben die Verlorenen Angst. Euch hat er das Leben gerettet, und wenn ihr im Kampf fallt, holt er euch hierher zurück.', options: [['Und was sollen wir tun?', 'goal']] },
+      a: { tone: 'happy', text: 'Ihr seid wach, wie schön! Ich bin Veyra. Tote haben euch auf der alten Straße überfallen, und ich habe euch in unseren Hof gebracht. Er heißt „Die Letzte Glut“, und hier seid ihr sicher.', options: [['Warum stehen Tote wieder auf?', 'lost']] },
+      lost: { tone: 'sad', text: 'Weil die Sonne fehlt. Vor hundert Jahren hat Fürst Karhaz sie an seine Zitadelle gekettet, um sie für sich allein zu haben. Seitdem ist es dunkel, und die Toten finden keine Ruhe. Wir nennen sie die Verlorenen.', options: [['Warum sind wir hier sicher?', 'fire']] },
+      fire: { tone: 'neutral', text: 'Weil in unserem Feuer ein Splitter der Sonne liegt. Davor haben die Verlorenen Angst. Euch hat er das Leben gerettet, und seitdem holt er euch hierher zurück, wenn ihr im Kampf fallt.', options: [['Und was sollen wir tun?', 'goal']] },
       goal: {
         tone: 'neutral', text: 'Holt uns die Sonne zurück! Vier mächtige Wesen haben je einen Splitter, und mit allen vieren öffnet sich die Zitadelle. Der erste ist beim Hohlen Hirsch im Wald hinter diesem Portal. Die Leute hier im Hof helfen euch.',
         alt: [[B.stag, 'Holt uns die Sonne zurück! Vier mächtige Wesen haben je einen Splitter, und mit allen vieren öffnet sich die Zitadelle. Den vom Hohlen Hirsch habt ihr ja schon. Die Leute hier im Hof helfen euch weiter.']],
@@ -33,7 +33,7 @@ export const veyra: NpcDef = {
     }),
     talk('talk_veyra_after_oracle', { needs: [B.oracle, 'talk_veyra_after_guardian'] }, {
       a: { tone: 'surprised', text: 'Drei Splitter, jetzt fehlt nur noch einer! Aber ihr seht erschrocken aus. Was ist passiert?', options: [['Das Orakel sagt, Karhaz lebt noch.', 'alive']] },
-      alive: { tone: 'surprised', text: 'Er lebt? Nach hundert Jahren? Dann hat er bestimmt auch einen Splitter, und der hält ihn am Leben.', options: [['Hast du ihn gekannt?', 'known'], ['Dann holen wir uns seinen Splitter.', 'next']] },
+      alive: { tone: 'sad', text: 'Das habe ich befürchtet. Dann hat er den vierten Splitter, und der hält ihn am Leben. So wie mich der Splitter in unserem Feuer.', options: [['Hast du ihn gekannt?', 'known'], ['Dann holen wir uns seinen Splitter.', 'next']] },
       known: { tone: 'sad', text: 'Ich habe ihn einmal gesehen, als Kind. Er trug seine kleine Tochter Linn auf den Schultern und lachte. Im Winter danach ist sie erfroren, und er wollte nie wieder einen Winter erleben.', options: [['Trotzdem müssen wir ihn aufhalten.', 'next']] },
       next: {
         tone: 'neutral', text: 'Ja. Geht in die Aschelande, dort war früher sein Land. Wenn ihr seinen Splitter habt, sind es vier, und die Zitadelle öffnet sich. Wählt am Portal „Die Aschelande“.',
@@ -47,8 +47,8 @@ export const veyra: NpcDef = {
       free: { tone: 'neutral', text: 'Nein, ihr müsst die Kette zerschlagen. Sie zwingt die beiden zu kämpfen, obwohl sie das gar nicht wollen. Wenn die Kette reißt, sind sie frei, und die Sonne auch.', options: [['Dann befreien wir sie.', 'next']] },
       next: {
         tone: 'think', text: 'Wählt am Portal „Die Zitadelle der Eclipse“. Und noch etwas: Ich war sieben, als die Sonne verschwand. Einen Sonnenaufgang würde ich gern noch einmal sehen.',
-        alt: [[B.heart, 'Das habt ihr ja auch getan. Wisst ihr, ich war sieben, als die Sonne verschwand. Ich hatte mir so gewünscht, noch einmal einen Sonnenaufgang zu sehen.', 'happy']],
-        options: [['Den sollst du bekommen.']],
+        alt: [[B.heart, 'Aber das habt ihr ja längst getan! Ich war sieben, als die Sonne verschwand. Morgen früh stelle ich mich ans Tor und sehe zu, wie sie aufgeht.', 'happy']],
+        options: [['Das hast du dir verdient.']],
       },
     }),
     talk('talk_veyra_after_heart', { needs: [B.heart, 'talk_veyra_after_tyrant'] }, {
@@ -58,7 +58,7 @@ export const veyra: NpcDef = {
     }),
     talk('talk_veyra_long_days', { needs: [B.heart], later: 'talk_veyra_after_heart' }, {
       a: { tone: 'happy', text: 'Ich habe mir einen Stuhl nach draußen gestellt. Jeden Morgen sitze ich dort und sehe zu, wie die Sonne aufgeht.', options: [['Wie alt bist du eigentlich?', 'age'], ['Was können wir noch tun?', 'more']] },
-      age: { tone: 'laugh', text: 'Hundertsieben. Der Splitter im Feuer hält mich gesund, und außerdem war ich viel zu neugierig, um vorher zu sterben.', options: [['Und was können wir noch tun?', 'more']] },
+      age: { tone: 'laugh', text: 'Hundertsieben. Der Splitter im Feuer hält mich am Leben, und außerdem war ich viel zu neugierig, um vorher zu sterben.', options: [['Und was können wir noch tun?', 'more']] },
       more: { tone: 'neutral', text: 'Besiegt die Bosse, sooft sie zurückkommen, dann bleibt es jeden Tag länger hell. Wird es euch zu leicht, dann stellt am Portal eine höhere Schwierigkeit ein.', options: [['Das machen wir.']] },
     }),
   ],
