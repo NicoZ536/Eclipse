@@ -99,6 +99,7 @@ export class Parties implements Tickets {
   }
   private found(lead: Person) { const party = new Party(randomBytes(9).toString('base64url')); party.lead = lead; this.all.add(party); this.add(party, lead); return party; }
   private add(party: Party, p: Person, r: { slot?: number; tint?: Tint; joinedAt?: number } = {}) {
+    for (const l of this.links.values()) l.waiting.delete(p); // Wer jetzt eine Gruppe hat, wartet auf keinen Link mehr: Er risse ihn später aus ihr heraus.
     // Wer noch in einer Mission steht, behält dort Platz und Farbe; die Gruppe richtet sich danach.
     const keep = p.mission ? p.kept : null, slot = [r.slot ?? keep?.slot ?? -1, 0, 1, 2, 3].find((n) => n >= 0 && !party.members.some((m) => m.slot === n))!; if (keep) r = { ...r, tint: keep.tint };
     party.members.push({ p, slot, tint: r.tint ?? this.tint(party, p), joinedAt: r.joinedAt ?? this.d.now(), lostAt: p.online ? 0 : this.d.now(), wish: null }); party.members.sort((a, b) => a.slot - b.slot); p.party = party; this.moved(party); this.d.hubs.follow(p); this.changed(party);
@@ -112,7 +113,7 @@ export class Parties implements Tickets {
   // ------------------------------------------------------------ Gehen
   leave(p: Person, why: Reason) {
     const party = p.party, m = p.member; if (!party || !m) return; this.unwish(m); this.quit(p); this.unembark(party, p); party.members.splice(party.members.indexOf(m), 1); p.party = null; p.send({ t: 'party', party: null });
-    if (party.host === p) party.host = null; if (this.tickets.has(p)) this.forsake(p, `${p.name} hat die Gruppe verlassen.`);
+    if (party.host === p) party.host = null; if (this.tickets.has(p) || party.members.some((o) => o.wish && 'owner' in o.wish && o.wish.owner === p)) this.forsake(p, `${p.name} hat die Gruppe verlassen.`);
     if (party.lead === p && party.members.length) { const l = [...party.members].sort((a, b) => a.joinedAt - b.joinedAt); party.lead = (l.find((x) => x.p.online) ?? l[0]!).p; } // den Wechsel melden die Geräte selbst
     for (const o of party.members) o.p.notice(GONE[why](p.name)); if (party.members.length < 2) this.dissolve(party); this.moved(party, p); this.changed(party);
   }
@@ -181,7 +182,7 @@ export class Parties implements Tickets {
   arrived(e: Expedition) {
     const from = this.d.people.get(e.members[0] ?? '')?.account.from; if (from && !this.origins.has(e)) this.origins.set(e, from);
     const live = new Set(e.members), host = this.d.people.get(e.members[0] ?? ''), strays: Person[] = []; for (const id of live) {
-      const p = this.d.people.get(id); if (!p || this.d.expeditions().of(id) !== e) continue; const m = p.member; if (p.mission !== e) { p.mission = e; p.missionAt = this.d.now(); p.where = 'run'; p.solo = null; p.later = null; this.tickets.delete(p); if (p.hero) e.hero(id, p.hero, p.companion); /* geändert, während die Welt entstand */ if (m) { m.wish = null; p.kept = { slot: m.slot, tint: m.tint, classId: p.hero?.setup.classId }; } if (host && p !== host && (!p.party || p.party !== host.party)) strays.push(p); this.d.hubs.leave(p); this.d.touched(p); }
+      const p = this.d.people.get(id); if (!p || this.d.expeditions().of(id) !== e) continue; const m = p.member; if (p.mission !== e) { p.mission = e; p.missionAt = this.d.now(); p.where = 'run'; p.solo = null; p.later = null; this.tickets.delete(p); if (p.hero) e.hero(id, p.hero, p.companion); /* geändert, während die Welt entstand */ const stray = !!host && p !== host && (!p.party || p.party !== host.party), w = m?.wish; if (m) { if (w && 'expedition' in w && w.expedition !== e) { if (!stray) this.unwish(m); } else m.wish = null; p.kept = { slot: m.slot, tint: m.tint, classId: p.hero?.setup.classId }; } if (stray) strays.push(p); this.d.hubs.leave(p); this.d.touched(p); }
       const line = p.online ? p.line : null; if (p.missionLine !== line) { p.missionLine = line; if (line) e.resume(id, line); else e.lost(id); } this.changed(p.party);
     }
     // Wollte jemand noch dazu, während die Mission umzog, gilt sein Wunsch jetzt ihr. Wer gerade getrennt ist, wird bei der Rückkehr eingereiht (`back`).

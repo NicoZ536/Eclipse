@@ -66,8 +66,8 @@ export class Rooms {
     // Je Konto höchstens zwei, die sich noch nicht gemeldet haben: Sonst füllte einer allein alle Verbindungen.
     for (const x of [...this.all].filter((x) => x.account.id === account.id && !x.hello).slice(0, -1)) this.cut(x); this.all.add(c);
     // Was eine Nachricht auch auslöst: Es trifft nur ihren Absender.
-    const safe = (f: () => void) => { try { f(); } catch (e) { this.o.log('Nachricht verworfen, Verbindung getrennt', e); this.cut(c); } };
-    t.onReliable = (x) => safe(() => this.text(c, x)); t.onFast = (b) => safe(() => this.binary(c, b)); t.onControl = (pong) => safe(() => this.control(c, pong)); t.onClose = () => this.gone(c);
+    const safe = (f: () => void) => { try { f(); } catch (e) { this.o.log('Nachricht verworfen, Verbindung getrennt', e); this.guard('Trennung', () => this.cut(c)); } };
+    t.onReliable = (x) => safe(() => this.text(c, x)); t.onFast = (b) => safe(() => this.binary(c, b)); t.onControl = (pong) => safe(() => this.control(c, pong)); t.onClose = () => this.guard('Trennung', () => this.gone(c)); // kommt vom Netz: Ein Fehler hier beendete sonst den ganzen Dienst
   }
   private gone(c: Link) { if (c.closed) return; c.closed = true; this.all.delete(c); if (this.links.get(c.account.id) === c) this.links.delete(c.account.id); c.wake(); if (c.person) this.society.part(c.person, c); }
   private drop(c: Link) { c.t.close(); this.gone(c); }
@@ -126,11 +126,12 @@ export class Rooms {
   /** Fristen, Stille, Rückstau, Last; alle 250 ms */
   care() {
     const now = this.o.now(), load = this.load, every = load > 0.85 ? Math.min(6, this.every + 1) : load < 0.6 ? 3 : this.every; this.every = every; this.guard('Fristen der Missionen', () => this.expeditions.care(every)); this.guard('Fristen der Gruppen', () => this.society.care());
-    for (const c of [...this.all]) {
-      c.wake(); const m = c.person?.mission, /** in einer Welt; beim Betreten beginnt die Zählung neu */ still = now - Math.max(c.heardAt, c.person?.missionAt ?? 0), gone = now - Math.max(c.heardAt, c.aliveAt), backlog = c.t.backlog ?? 0; if ((!c.hello && now - c.since > HELLO_MS) || gone > LIMITS.dead * 1000) { this.cut(c); continue; }
-      c.stuckAt = backlog > 65_536 ? c.stuckAt || now : 0; if (backlog > MAX_BACKLOG || (c.stuckAt && now - c.stuckAt > STUCK_MS)) { this.cut(c); continue; }
+    const look = (c: Link) => {
+      c.wake(); const m = c.person?.mission, /** in einer Welt; beim Betreten beginnt die Zählung neu */ still = now - Math.max(c.heardAt, c.person?.missionAt ?? 0), gone = now - Math.max(c.heardAt, c.aliveAt), backlog = c.t.backlog ?? 0; if ((!c.hello && now - c.since > HELLO_MS) || gone > LIMITS.dead * 1000) return this.cut(c);
+      c.stuckAt = backlog > 65_536 ? c.stuckAt || now : 0; if (backlog > MAX_BACKLOG || (c.stuckAt && now - c.stuckAt > STUCK_MS)) return this.cut(c);
       if (c.hello && !c.quiet && (m ? still > LIMITS.silence * 1000 : gone > LIMITS.silenceLobby * 1000)) { c.quiet = true; if (c.person?.line === c) this.society.hush(c.person, true); }
-    }
+    };
+    for (const c of [...this.all]) this.guard('Fristen einer Leitung', () => look(c));
     for (const [id, t] of this.banned) if (t <= now) this.banned.delete(id); this.checkDrain(); this.keep(now);
   }
   private guard(what: string, f: () => void) { try { f(); } catch (e) { this.o.log(what, e); } }
