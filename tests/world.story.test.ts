@@ -185,20 +185,20 @@ describe('Handlung', () => {
     const OLD = [/\bdie zwei\b(?! (?:Siegel|Anker|Platten|Glocken|Menschen))/i, /schatten der zwei/i, /\bhaken\b/i, /zudeck|zugedeckt/i, /kein(en)? schatten/i, /göttin/i, /ein andermal erzähl|das erzähle ich (dir|euch) (später|ein andermal)/i, /nicht (einmal )?echt\b/i];
     const all = everything(); expect(all.length).toBeGreaterThan(300); for (const t of all) for (const re of OLD) expect(re.test(t), `${re}: ${t}`).toBe(false);
   });
-  it('beantwortet in Veyras erstem Gespräch alle fünf Fragen', () => {
+  it('beantwortet in Reesas erstem Gespräch alle fünf Fragen', () => {
     const v = NPCS[0]!.talks[0]!; for (const path of paths(v)) { let at = v.start; const text = [v.steps[at]!.text]; for (const k of path) { const to = v.steps[at]!.options[k]![1]; if (!to) break; at = to; text.push(v.steps[at]!.text); } const all = text.join(' ');
       for (const [frage, re] of Object.entries({ 'Wer bin ich?': /auf der alten Straße überfallen/, 'Wo bin ich?': /Die Letzte Glut/, 'Warum stehe ich wieder auf?': /holt er euch hierher zurück/, 'Was soll ich tun?': /Vier mächtige Wesen haben je einen Splitter/, 'Wohin zuerst?': /Hohlen Hirsch im Wald/, 'Wer hilft mir?': /Leute hier im Hof helfen/ })) expect(all, frage).toMatch(re); }
   });
-  it('schickt den Spieler erst zu Veyra und danach ins nächste Gebiet', () => {
+  it('schickt den Spieler erst zu Reesa und danach ins nächste Gebiet', () => {
     for (let k = 0; k <= BOSS_FLAGS.length; k++) {
       const { w, p } = hub(BOSS_FLAGS.slice(0, k)), npc = w.state.interactables.find((i) => i.data.npc === 'veyra')!, wait = () => { for (let i = 0; i < 90; i++) w.step(1 / 30); };
-      wait(); expect(w.state.run.objective, `${k}`).toBe('Sprecht mit Veyra am Portal'); expect(w.state.run.goal).toEqual({ x: npc.x, z: npc.z });
+      wait(); expect(w.state.run.objective, `${k}`).toBe('Sprecht mit Reesa am Portal'); expect(w.state.run.goal).toEqual({ x: npc.x, z: npc.z });
       const said: string[] = []; w.drain(); while (hasNews(w, p.id, 'veyra')) { openTalk(w, p.id, 'veyra'); said.push(...play(w, p.id, first).seen.map((d) => d.text)); }
       const next = EXPEDITION_REGIONS[k]; wait(); if (next) { const name = Regions.get(next).name.replace(/^D/, 'd'); expect(w.state.run.objective).toBe(`Geht durch das Portal in ${name}`); if (k) expect(said.join(' ')).toContain(Regions.get(next).name); } else expect(w.state.run.objective).toMatch(/besiegt die Bosse noch einmal/);
       const idle = NPCS[0]!.idle.filter((l) => (l.needs ?? []).every((f) => BOSS_FLAGS.slice(0, k).includes(f)) && !(l.until && BOSS_FLAGS.slice(0, k).includes(l.until)) && (l.needs || l.until)); expect(idle.length, `Alltagszeile zum Ziel ${k}`).toBeGreaterThanOrEqual(1);
     }
   });
-  it('nennt nach jedem ersten Sieg den Splitter und den Weg zu Veyra', () => {
-    EXPEDITION_REGIONS.forEach((r, i) => { const t = REGION_TEXT[r]!; if (i < 4) { expect(t.bossDown).toMatch(/Splitter/); expect(t.leave).toMatch(/Veyra/); } else expect(t.leave).toMatch(/nach Hause/); expect(t.again.leave).toBeTruthy(); expect(t.toBoss).toMatch(/^Geht zu/); });
+  it('nennt nach jedem ersten Sieg den Splitter und den Weg zu Reesa', () => {
+    EXPEDITION_REGIONS.forEach((r, i) => { const t = REGION_TEXT[r]!; if (i < 4) { expect(t.bossDown).toMatch(/Splitter/); expect(t.leave).toMatch(/Reesa/); } else expect(t.leave).toMatch(/nach Hause/); expect(t.again.leave).toBeTruthy(); expect(t.toBoss).toMatch(/^Geht zu/); });
   });
 });

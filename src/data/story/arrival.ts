@@ -3,8 +3,8 @@ import type { RegionId } from '../../contracts/ids';
 import { BOSS_FLAG as B, type TalkLine } from './types';
 export const ARRIVAL: Record<RegionId, TalkLine[]> = {
   hub: [
-    { tone: 'neutral', text: 'Die Frau dort am Portal ist Veyra. Sie hat mich gerettet und hierher ans Feuer gebracht.' },
-    { needs: [B.stag], tone: 'happy', text: 'Zurück am Feuer. Veyra weiß, wo der nächste Splitter ist.' },
+    { tone: 'neutral', text: 'Die Frau dort am Portal ist Reesa. Sie hat mich gerettet und hierher ans Feuer gebracht.' },
+    { needs: [B.stag], tone: 'happy', text: 'Zurück am Feuer. Reesa weiß, wo der nächste Splitter ist.' },
     { needs: [B.guardian], tone: 'happy', text: 'Wieder zu Hause, und zwei Splitter haben wir schon.' },
     { needs: [B.oracle], tone: 'think', text: 'Drei Splitter haben wir. Der letzte liegt bei Karhaz.' },
     { needs: [B.tyrant], tone: 'happy', text: 'Alle vier Splitter! Jetzt kommen wir in die Zitadelle.' },

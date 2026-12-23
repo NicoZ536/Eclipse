@@ -37,11 +37,11 @@ const scene = (a: any) => a.session?.map.scene ?? a.session?.map.regionId;
 const win = async (a: any) => { a.session.world.endRun(true); for (let i = 0; i < 80; i++) a.frame(1 / 60); await calm(); };
 
 describe('Der Anfang: Ablauf', () => {
-  it('neuer Wanderer: Mission, dann mit Lohn ans Feuer, wo Veyra ihn anspricht', async () => {
+  it('neuer Wanderer: Mission, dann mit Lohn ans Feuer, wo Reesa ihn anspricht', async () => {
     for (const cls of CLASS_IDS) {
       const a = fresh(cls); a.setOut(); await calm(); expect(scene(a)).toBe('prolog'); expect(a.prolog.active).toBe(true); expect(a.session.state.actors.find((x: any) => x.kind === 'companion').defId).toBe(cls === 'guardian' ? 'c_arcanist' : 'c_guardian');
       await win(a); expect(scene(a)).toBe('hub'); expect(a.screen).toBe('game'); const c = a.character; expect([c.level, c.xp, c.talentPoints > 0, c.attributePoints > 0]).toEqual([2, 0, true, true]); expect(c.inventory.map((i: any) => i.uid)).toEqual([foundId(cls as any)]); expect(a.profile.resources.gold).toBe(PROLOG_RESOURCES.gold); expect(c.stats.runs).toBe(0); expect(a.settings.companion).toBe(cls === 'guardian' ? 'c_arcanist' : 'c_guardian');
-      const talks: any[] = []; a.on('dialog', (d: any) => talks.push(d)); for (let i = 0; i < 200; i++) a.frame(1 / 60); expect(talks[0].speaker).toBe('Veyra'); a.setOut(); await calm(); expect(scene(a)).toBe('hub');
+      const talks: any[] = []; a.on('dialog', (d: any) => talks.push(d)); for (let i = 0; i < 200; i++) a.frame(1 / 60); expect(talks[0].speaker).toBe('Reesa'); a.setOut(); await calm(); expect(scene(a)).toBe('hub');
     }
   });
   it('ohne Film im Konstruktor beginnt jeder am Feuer', () => { const a = fresh('shade', null); a.setOut(); expect(scene(a)).toBe('hub'); });
@@ -79,10 +79,10 @@ describe('Der Anfang: Unterbrechungen', () => {
 });
 
 describe('Der Anfang: Anschluss in der Zuflucht', () => {
-  it('Veyra, Talla, Brannoc und das Portal der Reihe nach; die Gespräche münden in Punkte und Schmiede', async () => {
+  it('Reesa, Talla, Brannoc und das Portal der Reihe nach; die Gespräche münden in Punkte und Schmiede', async () => {
     const a = fresh('arcanist'); a.setOut(); await calm(); a.prolog.skip(); await calm(); const panels: string[] = [], who: string[] = []; let d: any = null; a.on('dialog', (x: any) => { d = x; who.push(x.speaker); }); a.on('panel', (x: string) => panels.push(x));
     const run = (n: number) => { for (let i = 0; i < n; i++) a.frame(1 / 60); }, goal = () => a.session.state.run.objective, chat = () => { for (let i = 0; i < 12 && d; i++) { const x = d; d = null; a.command({ cmd: 'dialog', dialogId: x.id, option: x.options[0].id }); run(5); } run(60); };
-    run(130); expect(who[0]).toBe('Veyra'); expect(goal()).toMatch(/Veyra/); chat(); expect(goal()).toMatch(/Talla/); expect(panels).toEqual([]);
+    run(130); expect(who[0]).toBe('Reesa'); expect(goal()).toMatch(/Reesa/); chat(); expect(goal()).toMatch(/Talla/); expect(panels).toEqual([]);
     openTalk(a.session.world, a.session.localId, 'talla'); run(5); chat(); expect(panels).toEqual(['character']); expect(goal()).toMatch(/Brannoc/); openTalk(a.session.world, a.session.localId, 'brannoc'); run(5); chat(); expect(panels).toEqual(['character', 'smithy']); expect(goal()).toMatch(/Portal/);
   });
   it('der Lohn reicht, um die gefundene Waffe zu verstärken', () => { for (const cls of CLASS_IDS) { const p = newProfile(), c = newCharacter('N', cls); completeProlog(p, c); for (const n of [1, 2]) for (const [k, v] of Object.entries(upgradeStepCost(c.inventory[0]!, n))) expect((p.resources as any)[k] -= v!, `${cls} ${n} ${k}`).toBeGreaterThanOrEqual(0); } });

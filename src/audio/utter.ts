@@ -29,7 +29,7 @@ export const WEIGHT: Record<Tone, number> = { neutral: 0, happy: 0, laugh: 0, sa
 /** dekodiert, der Rest liegt klein im Vorrat */ const TAKES = 24, BYTES = 1024 * 1024, RATE = 24000; /** Abrufe zugleich */ const LANES = 2;
 
 /** Sprechernamen aus der Zeit vor `DialogSpec.who`. Obelisk, Bücher und Erzähler bleiben stumm. */
-const NAMES: Record<string, string> = { Veyra: 'veyra', Brannoc: 'brannoc', Talla: 'talla', Maera: 'maera', Corvin: 'corvin', Ysolde: 'ysolde', Wanderhändler: 'merchant', 'Händler ohne Gesicht': 'merchant', 'Verlorene Seele': 'lost_soul', Aldric: 'c_guardian', Ilvara: 'c_arcanist', Renn: 'c_hunter', Seraphe: 'c_healer', 'Eure eigenen Stimmen': 'eclipse_heart', 'Die Sonnenhüter': 'eclipse_heart' };
+const NAMES: Record<string, string> = { Reesa: 'veyra', Brannoc: 'brannoc', Talla: 'talla', Maera: 'maera', Corvin: 'corvin', Ysolde: 'ysolde', Wanderhändler: 'merchant', 'Händler ohne Gesicht': 'merchant', 'Verlorene Seele': 'lost_soul', Aldric: 'c_guardian', Ilvara: 'c_arcanist', Renn: 'c_hunter', Seraphe: 'c_healer', 'Eure eigenen Stimmen': 'eclipse_heart', 'Die Sonnenhüter': 'eclipse_heart' };
 /** Wer den Laut macht; null = niemand */
 export const personOf = (who: string | undefined, speaker?: string): string | null => (who && MANIFEST.voice[who] ? who : speaker !== undefined && NAMES[speaker] ? NAMES[speaker]! : null);
 /** Fassungen einer Stimmung, notfalls der nächstliegenden */

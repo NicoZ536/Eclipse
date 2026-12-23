@@ -1,6 +1,6 @@
 {
  "cast": {
-  "Veyra": {
+  "Reesa": {
    "voice": "Kassandra Weiss - Alte Seherin & Orakel",
    "voice_id": "KFcKSkKkWqMVhCbLkuvh"
   }
@@ -8,7 +8,7 @@
  "takes": [
   {
    "id": "film_v01",
-   "speaker": "Veyra",
+   "speaker": "Reesa",
    "segments": [
     [
      "film/kette_1",
@@ -49,7 +49,7 @@
   },
   {
    "id": "film_v02",
-   "speaker": "Veyra",
+   "speaker": "Reesa",
    "segments": [
     [
      "film/kette_6",

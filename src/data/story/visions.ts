@@ -4,7 +4,7 @@ export const VISION_TITLE = 'Am Feuer';
 export const VISIONS: TalkDef[] = [
   talk('vision_rescue', { title: 'Der Überfall' }, {
     a: { text: 'Ihr setzt euch ans Feuer und denkt an den Überfall zurück. Ihr wart nachts auf der alten Straße unterwegs, als die Verlorenen aus dem Graben kamen. Es waren zu viele.', options: [['Wer hat uns geholfen?', 'veyra']] },
-    veyra: { text: 'Veyra. Sie kam mit einer Laterne die Straße entlang. Darin brannte Feuer von hier, und vor diesem Licht liefen die Verlorenen davon. Dann hat sie euch auf ihren Karren gelegt und hierher gebracht.', options: [['Aufstehen.']] },
+    veyra: { text: 'Reesa. Sie kam mit einer Laterne die Straße entlang. Darin brannte Feuer von hier, und vor diesem Licht liefen die Verlorenen davon. Dann hat sie euch auf ihren Karren gelegt und hierher gebracht.', options: [['Aufstehen.']] },
   }),
   talk('vision_deer', { needs: [B.stag], title: 'Der Hirsch von früher' }, {
     a: { text: 'Der Splitter im Feuer zeigt euch Bilder von früher. Ihr seht den Hirsch, groß und gesund. Er führt zwei verirrte Kinder aus dem Wald.', options: [['Warum hat er den Splitter verschluckt?', 'soldiers']] },

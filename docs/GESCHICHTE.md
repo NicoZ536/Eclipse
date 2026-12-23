@@ -6,7 +6,7 @@ Verbindlich für jeden Text im Spiel. Anlass: Der Auftraggeber fand die Texte zw
 Vor hundert Jahren hat Fürst Karhaz die Sonne an seine Zitadelle gekettet, um sie für sich zu haben. Seitdem ist es dunkel, und die Toten stehen als Verlorene wieder auf. Ihr holt euch vier Splitter der Sonne, öffnet damit die Zitadelle und befreit die Sonne.
 
 ## Was jeder Spieler nach fünf Minuten weiß
-- **Wer bin ich?** Ein Wanderer. Ihr wart unterwegs, Verlorene haben euch überfallen, Veyra hat euch gefunden und ans Feuer gebracht.
+- **Wer bin ich?** Ein Wanderer. Ihr wart unterwegs, Verlorene haben euch überfallen, Reesa hat euch gefunden und ans Feuer gebracht.
 - **Wo bin ich?** In der Letzten Glut, dem einzigen sicheren Ort. In ihrem Feuer liegt ein kleiner Splitter der Sonne, darum trauen sich die Verlorenen nicht heran.
 - **Warum stehe ich wieder auf, wenn ich falle?** Weil dieser Splitter euch gerettet hat, holt er euch jedes Mal ans Feuer zurück.
 - **Was soll ich tun?** Vier Splitter holen. Vier mächtige Wesen haben je einen. Mit allen vieren öffnet sich das Tor der Zitadelle. Dort das Herz der Eclipse zerstören, das die Sonne gefangen hält.
@@ -25,7 +25,7 @@ Vor hundert Jahren hat Fürst Karhaz die Sonne an seine Zitadelle gekettet, um s
 
 ## Die Leute im Hof
 Jeder: ein Beruf, eine Eigenart, ein Wunsch. Der Wunsch löst sich im Lauf der Geschichte.
-- **Veyra**, Portalwächterin, die Älteste. Ruhig, warm, direkt. War als Kind dabei, als die Sonne verschwand, und hat ihren Splitter seitdem bewahrt. Erklärt immer das nächste Ziel. Wunsch: einmal noch einen Sonnenaufgang sehen.
+- **Reesa**, Portalwächterin, die Älteste. Ruhig, warm, direkt. War als Kind dabei, als die Sonne verschwand, und hat ihren Splitter seitdem bewahrt. Erklärt immer das nächste Ziel. Wunsch: einmal noch einen Sonnenaufgang sehen.
 - **Brannoc**, Schmied. Brummig, kurz, ehrlich. Seine Familie hat für Karhaz die Kette geschmiedet; das sagt er nach dem Wächter offen. Wunsch: das wiedergutmachen.
 - **Talla**, Ausbilderin. Laut, herzlich, lobt gern. Wunsch: dass endlich niemand mehr stirbt, den sie ausgebildet hat.
 - **Maera**, Priesterin. Freundlich, müde, trockener Humor. Hilft den Seelen der Verlorenen zur Ruhe. Wunsch: ihren Bruder unter den Verlorenen finden; das gelingt im Heiligtum.

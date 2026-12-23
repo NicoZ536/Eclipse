@@ -1,4 +1,4 @@
-/** Zwei Mädchen: Veyra mit sieben Jahren und Linn, die Tochter des Fürsten. Gebaut im Erwachsenenmaß mit Kinderproportionen, auf der Bühne mit GIRL verkleinert. */
+/** Zwei Mädchen: Reesa mit sieben Jahren und Linn, die Tochter des Fürsten. Gebaut im Erwachsenenmaß mit Kinderproportionen, auf der Bühne mit GIRL verkleinert. */
 import { bipedRig, body, type V3 } from '../../figures/core/rig';
 import { Sculpt, type Paint } from '../../figures/core/sculpt';
 import type { FigureModel } from '../../figures/model';

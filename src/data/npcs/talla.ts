@@ -4,7 +4,7 @@ export const talla: NpcDef = {
   id: 'talla', name: 'Talla', role: 'Ausbilderin', bye: 'Bis dann, Talla!',
   talks: [
     talk('talk_talla_start', {}, {
-      a: { tone: 'happy', text: 'Da sind ja unsere Neuen! Ich bin Talla, ich bilde hier alle aus. Veyra sagt, ihr habt euch gegen Dutzende Verlorene auf einmal gewehrt!', options: [['Was können wir bei dir lernen?', 'learn'], ['Wir haben aber verloren.', 'lost']] },
+      a: { tone: 'happy', text: 'Da sind ja unsere Neuen! Ich bin Talla, ich bilde hier alle aus. Reesa sagt, ihr habt euch gegen Dutzende Verlorene auf einmal gewehrt!', options: [['Was können wir bei dir lernen?', 'learn'], ['Wir haben aber verloren.', 'lost']] },
       lost: { tone: 'laugh', text: 'Na und? Ihr steht hier und atmet, also war es ein guter Kampf! Den Rest bringe ich euch bei.', options: [['Was denn zum Beispiel?', 'learn']] },
       learn: { tone: 'happy', text: 'Schlagen, Blocken und vor allem Ausweichen! An den Puppen auf dem Sandplatz könnt ihr alles gefahrlos üben. Bei mir könnt ihr auch eure Klasse wechseln und euren Begleiter wählen.', options: [['Das probieren wir aus.']] },
     }),

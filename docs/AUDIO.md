@@ -8,7 +8,7 @@ Technik in `docs/ARCHITECTURE.md`, Abschnitt Audio. Hier: Herkunft, Besetzung, N
 | `sfx/<name>_<n>.mp3` | Einzelklänge und kurze Schleifen | meist mono, 72–96 kbit/s | ElevenLabs, Soundeffekte, teils geschichtet |
 | `ambience/bed_<gebiet>.mp3` | 6 Schleifen zu 64 s | stereo, 96 kbit/s | ebenso |
 | `voice/<person>/<stimmung>_<n>.mp3` | 346 wortlose Laute, 17 Personen und Bosse, zusammen 2,2 MB | mono, trocken, 44,1 kHz, 64 kbit/s, −18 LUFS | ElevenLabs, Sprachmodell mit Regie |
-| `film/*.mp3` | 12 Zeilen von Veyra für die Filme „Die Kette“ und „Die Laterne“ | mono, trocken, 44,1 kHz, 56 kbit/s, −18,5 LUFS | ElevenLabs, Sprache |
+| `film/*.mp3` | 12 Zeilen von Reesa für die Filme „Die Kette“ und „Die Laterne“ | mono, trocken, 44,1 kHz, 56 kbit/s, −18,5 LUFS | ElevenLabs, Sprache |
 | `music/*.mp3` | Stücke, Kampfschichten, Akzente `ak_*` | stereo, siehe `docs/MUSIK.md` | Suno |
 
 **Vom Klang zum Spiel**
@@ -23,7 +23,9 @@ Technik in `docs/ARCHITECTURE.md`, Abschnitt Audio. Hier: Herkunft, Besetzung, N
 Alle Effekte, Umgebungen und Stimmen wurden im Dezember 2026 mit dem ElevenLabs-Konto des Auftraggebers erzeugt. Nutzungsrechte richten sich nach dem Tarif dieses Kontos und den dort gültigen Bedingungen. Vor einer kommerziellen Veröffentlichung sind Tarif, Nennungspflicht und die Bedingungen der verwendeten Bibliotheksstimmen zu prüfen; hier ist das nicht geschehen.
 
 ## Laute statt Sprache
-Im Spiel spricht niemand; nur die beiden Filme erzählt Veyra mit gesprochenen Sätzen (`film/*`, Stimme Kassandra Weiss). Zu jeder Zeile macht die Person genau einen kurzen Laut ohne Worte (0,3–1,2 s, Bosse bis 1,6 s), der zur Stimmung der Zeile passt; der Text bleibt zu lesen. Erzähler, Bücher und Obelisk haben keinen Laut.
+Im Spiel spricht niemand; nur die beiden Filme erzählt Reesa mit gesprochenen Sätzen (`film/*`, Stimme Kassandra Weiss). Zu jeder Zeile macht die Person genau einen kurzen Laut ohne Worte (0,3–1,2 s, Bosse bis 1,6 s), der zur Stimmung der Zeile passt; der Text bleibt zu lesen. Erzähler, Bücher und Obelisk haben keinen Laut.
+
+**Aussprache:** „Reesa“ klingt wie das Ende des englischen „Theresa“, also „Riesa“ mit langem i und weichem s. Bisher spricht keine Aufnahme den Namen aus; für neue Zeilen steht im Sprechtext „Riesa“, im Untertitel „Reesa“. Die Kennung `veyra` (Dateien, Ordner, Spielstände) ist ihr früherer Name und bleibt.
 
 **Wer und wie:** `DialogSpec.who` und `tone`, beim Zuruf `bark.voice` oder der Handelnde und `bark.tone`; beim Öffnen eines Gebäudes begrüßt der Hüter (`welcome` in `keepers.ts`, `AudioApi.greet`). Spielfiguren haben keine Laute. Fehlt `who`, gilt der Sprechername (`NAMES` in `src/audio/utter.ts`), fehlt `tone`, gilt `neutral`. Gibt es eine Stimmung nicht, kommt die nächstliegende (`NEAREST`), nie Stille.
 
@@ -31,7 +33,7 @@ Im Spiel spricht niemand; nur die beiden Filme erzählt Veyra mit gesprochenen S
 
 | Person | Kennung | Stimme | Art |
 |---|---|---|---|
-| Veyra | `veyra` | Oma Elisabeth | alte Frau, warm und brüchig |
+| Reesa | `veyra` | Oma Elisabeth | alte Frau, warm und brüchig |
 | Brannoc | `brannoc` | Fjalar Gruff Dwarf | Schmied, tief und rau, breite Brust |
 | Talla | `talla` | Fiona | junge Frau, kratzig und frech |
 | Maera | `maera` | Anne May | Heilerin in mittleren Jahren, weich, dunkel, müde |
@@ -78,7 +80,7 @@ Alle Dateien sind gemessen (Pegel, Dauer, Ränder, Format), aber noch von nieman
 - Filme (`film/*`): Die Spracherkennung liest beide Aufnahmen wortgetreu, nur in `kette_2a` statt „Karhaz“ „Kachas“; den Namen bitte zuerst anhören. Wortlaut mit Regie und Stimme stehen in `tools/audio/film.json`, Einsatzzeiten, Geräusche und Musik in `src/film/script.ts`, die Mischung in `src/audio/film.ts`.
 - Kampf: die zehn Gefahrenzeichen `dg_*`, eigener Treffer (`tx_*`, `bd_*`, `mt_*`), `pr_hit`/`pr_gold`, `hurt_*`; danach die Klassen (`gu_*`, `sh_*`, `ar_*`, `so_*`), Bosse und Welt.
 - Neue Bossklänge, zuerst die fraglichen: `do_strain_loop_1` (die Klangerkennung hört Hund und Knurren), `do_idle_1`, `hs_strain_loop_1`, `hs_hurt_1/2`, `hs_skid_1`, `seal_appear_1`, `arrow_rain_1`; dann die wichtigsten: `boss_hollow_stag_roar_1`, `at_meteor_fall_1`, `do_wave_loop_1`.
-- Laute: jede Person einmal am Stück. Passt der Laut zur Stimmung, klingt keiner wie ein Wort? Zuerst die Bosse und die einander ähnlichsten: Brannoc/Aldric, Veyra/Ilvara, Händler/Gefallener Wächter.
+- Laute: jede Person einmal am Stück. Passt der Laut zur Stimmung, klingt keiner wie ein Wort? Zuerst die Bosse und die einander ähnlichsten: Brannoc/Aldric, Reesa/Ilvara, Händler/Gefallener Wächter.
 
 **Laute, gemessen:** 346 Dateien, 0,31–1,6 s, −18,6 bis −17,7 LUFS (lauteste 250 ms), Spitze höchstens −2,8 dBTP, Einsatz nach höchstens 4 ms. Eine Spracherkennung hörte vor dem letzten Schnitt fast nur „Ah“, „Hm“, „Ha“; bei Schnauben und Zischen riet sie vereinzelt Wörter („Hass“, „Yes“, „What?“, „Show“). Zwei Rufe („Yay“) sind danach neu geschnitten. `node e2e/audio.laute.mjs` prüft im Browser: Dialog, Zuruf und Bosswort lösen je genau einen Laut aus.
 

@@ -38,10 +38,10 @@ describe('HUD: Wegweisung', () => {
     expect(goalMark(run('hub'), { x: 0, z: 0 }, true)).toBe('spot'); expect(goalMark(run('hub'), { x: 15, z: 0 }, true)).toBe('spot'); expect(goalMark(run('hub'), { x: 18, z: 0 }, true)).toBeNull();
     expect(goalMark(run('active'), { x: 0, z: 0 }, true)).toBe('edge'); expect(goalMark(run('active'), { x: 15, z: 0 }, true)).toBeNull(); expect(goalMark(run('active'), { x: 0, z: 0 }, false)).toBeNull(); expect(goalMark(run('victory'), { x: 0, z: 0 }, true)).toBeNull(); expect(goalMark({ phase: 'hub', goal: null }, { x: 0, z: 0 }, true)).toBeNull();
   });
-  it('führt vom Aufwachen an wirklich zu Veyra', () => {
+  it('führt vom Aufwachen an wirklich zu Reesa', () => {
     const w = new World({ ...spec('hub', 7) }), p = w.addPlayer(setupFor()), v = w.state.interactables.find((i) => i.data.npc === 'veyra')!; w.step(); expect(w.state.run.goal).toEqual({ x: v.x, z: v.z }); expect(goalMark(w.state.run, p, true)).toBe('spot');
   });
-  it('Neuigkeiten: erst nach Veyra, nur die eigenen, nicht direkt davor', () => {
+  it('Neuigkeiten: erst nach Reesa, nur die eigenen, nicht direkt davor', () => {
     const at = (npc: string, news: number[]) => ({ x: 10, z: 0, data: { npc, news } }), m = at('maera', [1]), quiet = [m, at('veyra', [])];
     expect(newsAt(m, quiet, { x: 0, z: 0 }, 1)).toBe(true); expect(newsAt(m, quiet, { x: 0, z: 0 }, 2)).toBe(false); expect(newsAt(m, quiet, { x: 9, z: 0 }, 1)).toBe(false); expect(newsAt(m, [m, at('veyra', [1])], { x: 0, z: 0 }, 1)).toBe(false); expect(newsAt(m, [m, at('veyra', [2])], { x: 0, z: 0 }, 1)).toBe(true); expect(newsAt(m, [m, { ...at('talla', [1]), x: 5, z: 5 }] as never, { x: 0, z: 0 }, 1, { x: 5, z: 5 })).toBe(false); expect(newsAt(m, [m, { ...at('talla', [1]), x: 5, z: 5 }] as never, { x: 0, z: 0 }, 1, { x: 6, z: 5 })).toBe(true); expect(newsAt({ x: 1, z: 1, data: {} }, quiet, { x: 0, z: 0 }, 1)).toBe(false);
   });
