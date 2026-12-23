@@ -3,6 +3,7 @@ import { ORDER, type EnvCtx, type EnvModule, type Placed } from './types';
 import { shadowOnly } from '../core/shadowOnly';
 import { uploadBatch, uploadEarly } from '../core/uploads';
 import { primerGeometry } from '../geo/primer';
+import { reachOf } from '../geo/reach';
 import { findDef, propGeometry, propLod, propShadow } from '../props';
 import { Sieve } from './sieve';
 
@@ -32,7 +33,7 @@ export function createPropField(ctx: EnvCtx, items: Placed[]): EnvModule {
       const g = geo(p), gid = geos.get(g); if (gid === undefined) continue; const k = Math.floor(p.x / TILE) + 4 + (Math.floor(p.z / TILE) + 4) * 256, id = mesh.addInstance(gid), s = p.scale ?? 1, sy = p.sy ?? s;
       Q.setFromEuler(E.set(p.tx ?? 0, p.rot, p.tz ?? 0, 'YXZ')); mesh.setMatrixAt(id, M.compose(P.set(p.x, p.y ?? ctx.field.heightAt(p.x, p.z) - 0.03, p.z), Q, S.set(s, sy, s)));
       if (mode === 'tall') ctx.occluders.add(g, M, p.kind, (out) => sieve.lift(id, out));
-      sieve.add(id, gid); let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(id);
+      sieve.add(id, gid, reachOf(g)); let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(id);
     }
     if (mode !== 'shadow') mesh.renderOrder = ORDER[mode]; ctx.root.add(mesh); batches.push({ sieve, tiles, on: new Set(), next: new Set(), shadow: mode === 'shadow' });
   };

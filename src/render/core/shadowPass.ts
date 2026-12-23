@@ -4,6 +4,7 @@
  * Gezeichnet wird weiter in jedem Bild: Eine zwischengespeicherte Karte der ruhenden Welt müsste bei jeder Kamerabewegung neu entstehen und sonst je Bild kopiert werden, beides ist teurer als ihre rund zehn Aufrufe.
  */
 import * as THREE from 'three';
+import { extent } from '../geo/reach';
 import { uploadBatch } from './uploads';
 
 const PV = new THREE.Matrix4(), DIR = new THREE.Vector3(), TIP = new THREE.Vector3();
@@ -19,6 +20,11 @@ export class CastFrustum extends THREE.Frustum {
   reaches({ center, radius }: THREE.Sphere) {
     if (!this.on) return true; const far = -radius - SLACK, tip = TIP.copy(center).addScaledVector(this.dir, Math.max(0, (center.y + radius - FLOOR) / -this.dir.y));
     for (const p of this.view.planes) if (p.distanceToPoint(center) < far && p.distanceToPoint(tip) < far) return false; return true;
+  }
+  /** Dasselbe für den Raum eines aufgestellten Dings (`placeReach`), der enger sitzt als seine Kugel */
+  reachesBox(b: Float64Array, o: number) {
+    if (!this.on) return true; const x = b[o]!, y = b[o + 1]!, z = b[o + 2]!, d = this.dir, l = Math.max(0, (y + extent(b, o, 0, 1, 0) - FLOOR) / -d.y);
+    for (const { normal: n, constant } of this.view.planes) { const at = n.x * x + n.y * y + n.z * z + constant; if (Math.max(at, at + (n.x * d.x + n.y * d.y + n.z * d.z) * l) < -extent(b, o, n.x, n.y, n.z) - SLACK) return false; } return true;
   }
 }
 
