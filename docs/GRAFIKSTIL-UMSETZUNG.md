@@ -23,6 +23,14 @@ Der Umfang bleibt; das Aussehen wird übernommen. Namen im Spiel ändern sich ni
 Vernichter und Druidin sowie Frostkrone und Wüste haben keine Entsprechung; einzelne Motive dürfen bei Gegnern, Begleitern und Bossen einfließen
 (z. B. Geweihkrone beim Hohlen Hirsch, Stahlkeil beim Gefallenen Wächter).
 
+## Figuren bauen
+Bausteine in `src/render/figures/parts`; neue Modelle setzen daraus zusammen, was zu ihnen passt, statt eigene Grundformen zu bauen.
+- **Körper** (`body.ts`): `torso`, `arm`, `leg` mit Muskeln über `muscle`, unter Roben `leg({ from })`; `fist` umgreift die Waffe mit Fingern und Daumen, `open` streckt sie; `lock` für Haarsträhnen.
+- **Gesicht** (`face.ts`): `head` mit `FaceOpt` (Höhlen, Lider, Nase, Lippen, Kiefer, Ohren). Charakter entsteht über die Werte, nicht über neue Netze.
+- **Rüstung** (`gear.ts`, `helms.ts`): `cuirass`, `pauldron`, `tassets`, `vambrace`, `greave`, `strap`, `belt`; Platten haben Dicke, Kante und Nieten (`studs`). Zeichen auf Stoff: `sunMark`, `starMark`.
+- **Klassen:** Wächter breit, Platte über Waffenrock, Sonne. Arkanist schmale Taille, Faltenrobe, Sternstickerei. Schatten drei Ledertöne, Lamellen, Messergurt. Seelenrufer offener Rippenkorb, Knochenanhänger, zwei zerrissene Stofflagen. Höhere Stufen fügen Formen hinzu, nicht nur Gold.
+- **Stich:** Die Linien schwellen mit dem Schatten an und folgen der Form; an der Lichtkante bleibt die Fläche ruhig. Metall ist feiner gestochen als Tuch, damit helle Platten nicht streifig wirken.
+
 ## Feste Werte
 - Kamera: Neigung 55°, Bildwinkel 35°, **keine Drehung** (auch keine Einstellung und keine Taste dafür). Zoom bleibt.
 - Sonne: links oben im Bild, 50° hoch; Schatten fallen nach rechts unten. Da die Kamera sich nie dreht, ist die Richtung in Weltkoordinaten fest.

@@ -17,7 +17,9 @@ export function updateInteractables(w: World, dt: number) {
   const list = w.state.interactables;
   for (const i of list) InteractableHandlers.find(i.kind)?.tick?.(w, i, dt);
   hands.clear();
-  for (const a of w.players) {
+  // Nach dem Laufende bleibt alles zu: Was eine Truhe jetzt noch auswürfe, läge beim Übergang zur Auswertung auf dem Boden. Aufsammeln geht weiter.
+  const { phase } = w.state.run, over = phase === 'victory' || phase === 'failed';
+  if (!over) for (const a of w.players) {
     const b = w.inputs.get(a.id)?.buttons ?? 0, held = !!(b & BTN.interact), was = !!a.mem.interactHeld; a.mem.interactHeld = held;
     if (!held || !w.isAlive(a)) { a.mem.interactLock = false; continue; }
     if (a.mem.interactLock || fallenNear(w, a)) continue;

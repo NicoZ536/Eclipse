@@ -5,7 +5,7 @@ import { Sculpt, type Paint } from '../core/sculpt';
 import { boot, cloth, fist, glow, hairCap, leather, strands, torso } from '../parts/body';
 import { belt, cowl, hood, sash, skirt, skirtChains } from '../parts/gear';
 import type { Builder } from './index';
-import { type FaceOpt, facePaint, limbPaint, shapeOf, visage } from './npcs_head';
+import { type FaceOpt, facePaint, limbPaint, shapeOf, visage } from '../parts/face';
 import { PI, add, bronze, feather, girdle, gold, hat, hoop, lathe, lerp, mantleChains, mantleCloth, onHead, sleeve, trouser, trunk, wrap, type MantleShape, poised } from './npcs_parts';
 
 const SOLE = leather('#2a211d'), FLAME = glow('#ffd27a', 0.9), FIRE = glow('#ff9a3c', 0.75), WAX: Paint = { c: '#e8dcbc', c2: '#cdbb90', noise: 0.1, ao: false };

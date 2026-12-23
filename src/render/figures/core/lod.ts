@@ -8,7 +8,9 @@ import { borrowTable, finishSteps, hypot3, pickPoints, returnTable, type KeyTabl
 export interface ThinOpts { /** Rasterweite des Körpers in Metern; 0 = unverändert */ body: number; /** Rasterweite der Umrisshülle */ hull: number; /** Anteil der Fläche, den jedes Einzelteil behalten muss */ keep: number; /** Einzelteile mit weniger Oberfläche (m²) entfallen, sofern sie nicht leuchten oder an einem feinen Knochen sitzen (Brauen, Lippen) */ drop?: number; /** Knochen mit halber Rasterweite */ fine?: Set<number> }
 const COPY = ['normal', 'color', 'hatchDir', 'aMat', 'skinIndex', 'skinWeight'] as const;
 /** Rasterstufen: verliert ein Teil zu viel Fläche, wird es feiner gerastert, zuletzt gar nicht */
-const LEVELS = [1, 0.6, 0.35, 0], EXACT = [0];
+const LEVELS = [1, 0.86, 0.74, 0.63, 0.54, 0.46, 0.38, 0.3, 0], EXACT = [0];
+/** Jedes Teil wird längs in so viele Abschnitte geteilt; keiner darf mehr als diesen Anteil verlieren, sonst schnürt es Horn oder Arm in der Mitte ab */
+const SPANS = 6, SPAN_LOSS = 0.55;
 const r = Math.round, key3 = (x: number, y: number, z: number, bits: number) => ((x + bits / 2) * bits + y + bits / 2) * bits + z + bits / 2; // Ganzzahlschlüssel, unter 2^53
 const c16 = (x: number) => { const v = r(x * 9); return v < 0 ? 0 : v > 15 ? 15 : v; };
 /** doppelte Fläche des Dreiecks aus drei Punkten in `Q` */
@@ -52,10 +54,10 @@ class Section {
   private special(s: number) { return this.glow[s] === 1 || (this.fine !== undefined && this.fine.has(this.t.B[this.first[s]! * 4]!)); }
   /** 3. Orte eines Teils je Zelle und Hauptknochen zusammenfassen; verliert es dabei zu viel Fläche (dünne Glieder, Sehnen, Risse), wird es feiner gerastert */
   gather(p: number) {
-    const { t: { src, P }, a, cell, spotList, triList, cellOf } = this, base = this.cells, s0 = this.spotStart[p]!, s1 = this.spotStart[p + 1]!, t0 = this.triStart[p]!, t1 = this.triStart[p + 1]!; let full = 0;
-    for (let j = t0; j < t1; j++) { const i = a + triList[j]!; full += area2(P, src[i]! * 3, src[i + 1]! * 3, src[i + 2]! * 3); }
+    const { t: { src, P }, a, cell, spotList, triList, cellOf } = this, base = this.cells, s0 = this.spotStart[p]!, s1 = this.spotStart[p + 1]!, t0 = this.triStart[p]!, t1 = this.triStart[p + 1]!, axis = this.span(s0, s1), whole = this.whole.fill(0); let full = 0;
+    for (let j = t0; j < t1; j++) { const i = a + triList[j]!, A = area2(P, src[i]! * 3, src[i + 1]! * 3, src[i + 2]! * 3); full += A; whole[this.binOf(j, axis)]! += A; }
     if (full < this.drop * 2) { let some = false; for (let j = s0; j < s1 && !some; j++) some = this.special(spotList[j]!); if (!some) { for (let j = s0; j < s1; j++) cellOf[spotList[j]!] = -1; return; } }
-    for (const f of cell > 0 ? LEVELS : EXACT) { this.cells = this.fill(base, s0, s1, cell * f); if (!f || this.area(t0, t1) >= full * this.keep) break; }
+    for (const f of cell > 0 ? LEVELS : EXACT) { this.cells = this.fill(base, s0, s1, cell * f); if (!f || this.holds(t0, t1, full, axis)) break; }
   }
   /** Orte auf Zellen der Weite c verteilen und deren Mittelpunkte bilden; c = 0: jeder Ort bleibt für sich */
   private fill(base: number, s0: number, s1: number, c: number): number {
@@ -66,7 +68,17 @@ class Section {
     }
     for (let q = base; q < cells; q++) { const h = hits[q]!; if (h > 1) { mid[q * 3]! /= h; mid[q * 3 + 1]! /= h; mid[q * 3 + 2]! /= h; } } return cells;
   }
-  private area(t0: number, t1: number): number { const { triList, corner, cellOf, mid } = this; let sum = 0; for (let j = t0; j < t1; j++) { const i = triList[j]!; sum += area2(mid, cellOf[corner[i]!]! * 3, cellOf[corner[i + 1]!]! * 3, cellOf[corner[i + 2]!]! * 3); } return sum; }
+  /** Fläche der Vorlage und des vereinfachten Teils je Längsabschnitt; Anfang und Kehrwert der Länge */ private whole = new Float64Array(SPANS); private left = new Float64Array(SPANS); private lo = 0; private per = 0;
+  /** längste Achse des Teils */
+  private span(s0: number, s1: number): number {
+    const { t: { P }, first, spotList } = this; let axis = 0, best = -1; for (let k = 0; k < 3; k++) { let lo = Infinity, hi = -Infinity; for (let j = s0; j < s1; j++) { const x = P[first[spotList[j]!]! * 3 + k]!; if (x < lo) lo = x; if (x > hi) hi = x; } if (hi - lo > best) { best = hi - lo; axis = k; this.lo = lo; } } this.per = best > 0 ? SPANS / best : 0; return axis;
+  }
+  private binOf(j: number, axis: number): number { const { t: { src, P }, a, triList } = this, i = a + triList[j]!, b = ((P[src[i]! * 3 + axis]! + P[src[i + 1]! * 3 + axis]! + P[src[i + 2]! * 3 + axis]!) / 3 - this.lo) * this.per | 0; return b < 0 ? 0 : b >= SPANS ? SPANS - 1 : b; }
+  /** Behält das Teil im Ganzen und in jedem Längsabschnitt genug Fläche? Die Spitzen dürfen schwinden. */
+  private holds(t0: number, t1: number, full: number, axis: number): boolean {
+    const { triList, corner, cellOf, mid, whole, keep } = this, left = this.left.fill(0); let sum = 0; for (let j = t0; j < t1; j++) { const i = triList[j]!, A = area2(mid, cellOf[corner[i]!]! * 3, cellOf[corner[i + 1]!]! * 3, cellOf[corner[i + 2]!]! * 3); sum += A; left[this.binOf(j, axis)]! += A; }
+    if (sum < full * keep) return false; for (let b = 1; b < SPANS - 1; b++) if (left[b]! < whole[b]! * (1 - SPAN_LOSS)) return false; return true;
+  }
   private seen!: KeyTable; private base = 0;
   /** 4. Punkte zusammenlegen, wenn auch Knochen, Richtung, Farbe und Schraffurlage zueinander passen (sonst verschmieren Kanten und Nähte) */
   merge(from: number, to: number) {

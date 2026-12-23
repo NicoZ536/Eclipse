@@ -22,6 +22,8 @@ export interface Ring {
 const fract = (x: number) => x - Math.floor(x);
 const h3 = (x: number, y: number, z: number) => fract(Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453);
 const mixHash = (h: number) => { h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/** Tusche der eingeschnittenen Linien: Violettschwarz, ungeschönt */
+export const SEAM: Paint = { c: '#1d1630', noise: 0, ao: false, raw: true };
 /** Farbtexte nur einmal umrechnen */
 const colors = new Map<string | number, THREE.Color>();
 const HSL = { h: 0, s: 0, l: 0 };
@@ -58,13 +60,13 @@ function facing(fn: (u: number, v: number) => V3, from: V3): 1 | -1 { const p = 
 /** gemeinsame Teilangaben an loft weiterreichen */
 const pass = (o: PartOpt) => ({ skin: o.skin, noOcc: !!o.noOcc, ...(o.hatch !== undefined ? { hatch: o.hatch } : {}), ...(o.line !== undefined ? { line: o.line } : {}) });
 export type LoftOpt = PartOpt & { seg?: number; caps?: boolean | 'start' | 'end'; flat?: boolean; twist?: number; shade?: (a: number, v: number) => number };
-export type PlateOpt = PartOpt & { nu?: number; nv?: number; trim?: number; trimPaint?: Paint; thick?: number; raise?: number; closedU?: boolean; side?: 1 | -1; /** Punkt im Inneren, bestimmt die Außenseite automatisch */ from?: V3; ridge?: (u: number, v: number) => number; inner?: boolean };
+export type PlateOpt = PartOpt & { nu?: number; nv?: number; trim?: number; trimPaint?: Paint; thick?: number; raise?: number; closedU?: boolean; side?: 1 | -1; /** Punkt im Inneren, bestimmt die Außenseite automatisch */ from?: V3; ridge?: (u: number, v: number) => number; inner?: boolean; /** Nieten je Längsrand auf dem Kantenband (nur Nahstufe) */ studs?: number; studPaint?: Paint };
 export type ClothOpt = PartOpt & { nu: number; nv: number; hem?: Paint; /** Saumbreite als Anteil der Länge */ hemW?: number; hemRows?: number; edgeW?: number; edge?: Paint; wear?: number; shade?: (u: number, v: number) => number; thick?: number; side?: 1 | -1; from?: V3 };
 export type HornOpt = PartOpt & { seg?: number; steps?: number; flat?: number; taper?: number; ribs?: number; tip?: number };
 export type BladeOpt = PartOpt & { fuller?: Paint };
 export type BallOpt = PartOpt & { seg?: number; rows?: number };
 export type TubeOpt = PartOpt & { seg?: number; steps?: number; caps?: boolean; flat?: number };
-export type CrackOpt = PartOpt & { side?: 1 | -1; from?: V3; lift?: number };
+export type CrackOpt = PartOpt & { side?: 1 | -1; from?: V3; lift?: number; /** gleichmäßig breites Band mit stumpfen Enden (Stickerei, Reif) statt eines auslaufenden Risses */ even?: boolean };
 interface Part { v0: number; v1: number; f0: number; f1: number; crease: number; occ: boolean; line: boolean; /** Teile mit gleicher Gruppe teilen sich eine Hülle */ group: number }
 /** Knochen einer Gewichtsliste samt Segment Anfang → Ende */
 interface Limb { id: number; ax: number; ay: number; az: number; dx: number; dy: number; dz: number; dd: number }
@@ -93,6 +95,10 @@ export class Sculpt {
   /** detail: 1 = volle Unterteilung, 0.5 = halb (Schwärme, niedrige Qualität) */
   constructor(readonly rig: Rig, readonly detail = 1) {}
 
+  /** Nahstufe (Menü, große Bildhöhe): Nur hier lohnt, was auf Spielgröße unter einem Bildpunkt liegt */
+  get close() { return this.detail > 0.85; }
+  /** Zeichnet nur in der Nahstufe: Nieten, Schnallen, Nähte, Lider, Fingerglieder. In der Spielfassung kosten sie weder Bauzeit noch Dreiecke. */
+  fine(fn: () => void) { if (this.close) fn(); }
   seg(n: number, min = 3) { return Math.max(min, Math.round(n * this.detail)); }
 
   /** Zeichnet innerhalb einer Transformation. */
@@ -172,7 +178,11 @@ export class Sculpt {
    * Gewölbte Rüstplatte über einer Flächenfunktion (u, v in 0..1 → Punkt). Mit hellem Kantenband, Stärke und Fase.
    * `side` legt fest, in welche Richtung die Fläche nach außen zeigt.
    */
-  plate(fn: (u: number, v: number) => V3, paint: Paint, o: PlateOpt) { this.later(() => this.plateNow(fn, paint, o)); }
+  plate(fn: (u: number, v: number) => V3, paint: Paint, o: PlateOpt) {
+    this.later(() => this.plateNow(fn, paint, o)); if (!o.studs || !this.close) return;
+    const t = (o.trim ?? 0.09) * 0.5, n = o.studs, pts: [number, number][] = []; for (let i = 0; i < n; i++) { const u = n > 1 ? t + 0.02 + ((0.96 - 2 * t) * i) / (n - 1) : 0.5; pts.push([u, t], [u, 1 - t]); }
+    this.rivets(fn, pts, 0.0062, o.studPaint ?? o.trimPaint ?? paint, { skin: o.skin, ...(o.side ? { side: o.side } : {}), ...(o.from ? { from: o.from } : {}), lift: (o.thick ?? 0.018) + (o.raise ?? 0.007) });
+  }
   private *plateNow(fn: (u: number, v: number) => V3, paint: Paint, o: PlateOpt): Steps {
     const side = o.side ?? (o.from ? facing(fn, o.from) : 1), nu = this.seg(o.nu ?? 5, 2), nv = this.seg(o.nv ?? 4, 2), trim = o.trim ?? 0.09, tp = o.trimPaint ?? paint, th = (o.thick ?? 0.018), raise = o.raise ?? 0.007;
     const nrm = (u: number, v: number): V3 => {
@@ -184,7 +194,7 @@ export class Sculpt {
     const spots = new Map<number, { u: number; v: number; p: V3; n: V3; r: number }>();
     const spotAt = (u: number, v: number) => { const k = u * 4099 + v; let q = spots.get(k); if (!q || q.u !== u || q.v !== v) spots.set(k, (q = { u, v, p: fn(u, v), n: nrm(u, v), r: o.ridge ? o.ridge(u, v) : 0 })); return q; };
     const at = (u: number, v: number, h: number): V3 => { const { p, n, r: grat } = spotAt(u, v), r = h + grat; return [p[0] + n[0] * r, p[1] + n[1] * r, p[2] + n[2] * r]; };
-    const [SU, SV] = span(fn), hAng = o.hatch ?? 1.42, hc = (u: number, v: number): V3 => [u * SU, v * SV, hAng];
+    const [SU, SV] = span(fn), hAng = o.hatch ?? 0.7, hc = (u: number, v: number): V3 => [u * SU, v * SV, hAng];
     // Rasterlinien: Kantenband, dann Innenfläche
     const lines = (n: number, t: number, closed: boolean) => { const l: number[] = closed ? [] : [0, t]; for (let i = closed ? 0 : 1; closed ? i <= n : i < n; i++) l.push(closed ? i / n : t + ((1 - 2 * t) * i) / n); if (!closed) l.push(1 - t, 1); return l; };
     const us = lines(nu, trim, !!o.closedU), vs = lines(nv, trim, false), P = us.length, Q = vs.length;
@@ -262,10 +272,25 @@ export class Sculpt {
     const part = this.begin({ ...o, noOcc: true, line: false }), sd = o.side ?? (o.from ? facing(fn, o.from) : 1); let prev: number[] | null = null;
     pts.forEach(([u, v], i) => {
       const e = 0.02, p = fn(u, v), n = norm(cross(sub(fn(u + e, v), fn(u - e, v)), sub(fn(u, v + e), fn(u, v - e)))), q = pts[Math.min(pts.length - 1, i + 1)]!, l = pts[Math.max(0, i - 1)]!, d = norm(sub(fn(q[0], q[1]), fn(l[0], l[1]))), s = norm(cross(n, d));
-      const w = width * (i === 0 || i === pts.length - 1 ? 0.1 : 0.6 + 0.6 * h3(i, 2, u * 9)), k = (o.lift ?? 0.022) * sd, mk = (f: number): V3 => [p[0] + n[0] * k + s[0] * w * f, p[1] + n[1] * k + s[1] * w * f, p[2] + n[2] * k + s[2] * w * f];
+      const w = width * (o.even ? 1 : i === 0 || i === pts.length - 1 ? 0.1 : 0.6 + 0.6 * h3(i, 2, u * 9)), k = (o.lift ?? 0.022) * sd, mk = (f: number): V3 => [p[0] + n[0] * k + s[0] * w * f, p[1] + n[1] * k + s[1] * w * f, p[2] + n[2] * k + s[2] * w * f];
       const a = this.vert(mk(-1), paint, o.skin, u, v), b = this.vert(mk(1), paint, o.skin, u, v); if (prev) { if (sd > 0) this.quad(prev[0]!, a, b, prev[1]!); else this.quad(prev[1]!, b, a, prev[0]!); } prev = [a, b];
     }); this.end(part);
   }
+
+  /** Nieten auf einer Flächenfunktion: flache Kuppen, eine Seite dunkel, ohne eigene Umrisshülle. Nur in der Nahstufe. */
+  rivets(fn: (u: number, v: number) => V3, pts: [number, number][], r: number, paint: Paint, o: CrackOpt) { if (this.close) this.later(() => this.rivetsNow(fn, pts, r, paint, o)); }
+  private rivetsNow(fn: (u: number, v: number) => V3, pts: [number, number][], r: number, paint: Paint, o: CrackOpt) {
+    const part = this.begin({ ...o, noOcc: true, line: false, crease: 70 }), sd = o.side ?? (o.from ? facing(fn, o.from) : 1), e = 0.02, n = 4;
+    for (const [u, v] of pts) {
+      const p = fn(u, v), a = norm(sub(fn(u + e, v), fn(u - e, v))), c = norm(cross(a, sub(fn(u, v + e), fn(u, v - e)))), b = cross(c, a), l = o.lift ?? 0.016, at = (k: number, w: number, h: number): V3 => { const x = Math.cos((k / n) * 2 * Math.PI) * w, y = Math.sin((k / n) * 2 * Math.PI) * w, z = (l + h) * sd; return [p[0] + a[0] * x + b[0] * y + c[0] * z, p[1] + a[1] * x + b[1] * y + c[1] * z, p[2] + a[2] * x + b[2] * y + c[2] * z]; };
+      const foot: number[] = [], top = this.vert(at(0, 0, r * 0.8), paint, o.skin, u, v, 1.35); for (let k = 0; k < n; k++) foot.push(this.vert(at(k, r * 1.1, 0), paint, o.skin, u, v, k < 2 ? 0.9 : 0.2)); // eine Seite im Schatten
+      for (let k = 0; k < n; k++) { const m = (k + 1) % n; if (sd > 0) this.tri(foot[k]!, foot[m]!, top); else this.tri(foot[k]!, top, foot[m]!); }
+    } this.end(part);
+  }
+  /** Eingeschnittene Tuschelinie auf einer Fläche: Plattenstoß, Naht, Kerbe. Nur in der Nahstufe. */
+  seam(fn: (u: number, v: number) => V3, pts: [number, number][], width: number, o: CrackOpt & { paint?: Paint }) { // Zwischenpunkte, damit die Linie auf der Wölbung liegt
+    if (!this.close) return; const n = Math.max(3, pts.length * 2 - 1), l: [number, number][] = []; for (let i = 0; i < n; i++) { const f = Math.min(pts.length - 1.0001, (i / (n - 1)) * (pts.length - 1)), k = Math.floor(f), a = pts[k]!, b = pts[k + 1]!; l.push([a[0] + (b[0] - a[0]) * (f - k), a[1] + (b[1] - a[1]) * (f - k)]); }
+    this.crack(fn, l, width, o.paint ?? SEAM, { lift: 0.017, ...o }); }
 
   /** Waffenrahmen einer Hand: +Y = Klingenrichtung, +X = Schneide, Ursprung in der Faust. */
   weapon(hand: 'R' | 'L', fn: (skin: string) => void) {

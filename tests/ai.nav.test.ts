@@ -18,6 +18,15 @@ describe('KI: Wegfindung', () => {
     for (let i = 0; i < 60 * 14 && !reached; i++) { w.step(); w.drain(); p.hp = p.stats.maxHp; reached = dist(e.x, e.z, p.x, p.z) < 6 && e.x > 41; } expect(reached).toBe(true);
   });
   it('schickt große Gegner nicht durch zu enge Lücken', () => { const { w } = setup(34, 35), n = navOf(w); expect(n.pathLength(32, 30, 46, 35, 1.3)).toBe(Infinity); expect(n.pathLength(32, 30, 46, 35, 0.4)).toBeLessThan(30); });
+  it('schickt Riesen um niedrige Bögen herum, kleinere Gegner hindurch', () => {
+    const arch = (scale: number, kind: 'arch' | 'arch_broken' = 'arch') => { const w = arenaWorld({ r: 16 }); w.map = { ...w.map, props: [{ kind, x: 40, z: 35.5, rot: Math.PI / 2, scale, variant: 0, collide: 0.5 * scale }] }; return w; };
+    const walk = (w: World, radius: number) => { const n = new Nav(w.map), a = { x: 33, z: 35.5, vx: 0, vz: 0, kx: 0, kz: 0, radius }; let side = 0; w.state.tick++; n.sync(w);
+      for (let i = 0; i < 900 && dist(a.x, a.z, 47, 35.5) > 0.5; i++) { const p = n.waypoint(a.x, a.z, 47, 35.5, radius)!, d = dist(a.x, a.z, p.x, p.z) || 1; a.vx = ((p.x - a.x) / d) * 3; a.vz = ((p.z - a.z) / d) * 3; integrate(w.map, [], a, 1 / 60); if (Math.abs(a.x - 40) < 0.1) side = Math.abs(a.z - 35.5); } expect(dist(a.x, a.z, 47, 35.5), `Halbmesser ${radius}`).toBeLessThan(0.6); return side; };
+    for (const scale of [1.2, 1.3]) { expect(walk(arch(scale), 1.3)).toBeGreaterThan(2); expect(walk(arch(scale), 0.45)).toBeLessThan(1); expect(walk(arch(scale), 0.69)).toBeLessThan(1); }
+    expect(walk(arch(1.5), 1.3)).toBeLessThan(1); expect(walk(arch(1.4, 'arch_broken'), 1.3)).toBeLessThan(1);
+    // Auch geradeaus geschoben kommt er nicht unter den Scheitel
+    const w = arch(1.3), a = { x: 38, z: 35.5, vx: 4, vz: 0, kx: 0, kz: 0, radius: 1.3 }; for (let i = 0; i < 240; i++) { a.vx = 4; integrate(w.map, [], a, 1 / 60); } expect(a.x).toBeLessThan(39);
+  });
   it('beachtet geschlossene Tore und bemerkt das Öffnen', () => {
     const { w } = setup(33, 37); w.state.gates.push({ id: 999, x: 40.5, z: 35, rot: Math.PI / 2, len: 5, closed: true, look: 'portcullis' }); w.step(); expect(navOf(w).pathLength(34, 35, 46, 35, 0.45)).toBe(Infinity);
     w.state.gates[0]!.closed = false; w.step(); expect(navOf(w).pathLength(34, 35, 46, 35, 0.45)).toBeLessThan(16);

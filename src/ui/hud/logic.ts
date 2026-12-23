@@ -138,6 +138,8 @@ export function helpLine(party: readonly Member[], me: Pick<Actor, 'x' | 'z'>, h
 /** Wer steht noch, während ich zuschaue? `eye` = wen ich sehe. */
 export function fightLine(party: readonly Member[], eye: number): string {
   const up = party.filter((m) => m.human && m.connected && !m.actor.dead && !m.actor.downed), low = party.filter((m) => m.human && m.connected && !m.actor.dead && m.actor.downed);
+  // Nur Getrennte stehen noch: Die Welt wartet kurz auf sie (FORSAKEN in sim/combat/downed.ts)
+  if (!up.length && !low.length) { const gone = party.filter((m) => m.human && !m.connected && !m.actor.dead).map((m) => m.actor.name); return gone.length ? `${shortNames(gone)} ${gone.length > 1 ? 'sind' : 'ist'} getrennt. Kehrt ${gone.length > 1 ? 'niemand' : `${gone[0]} nicht`} gleich zurück, endet die Expedition.` : ''; }
   if (!up.length) return ''; if (up.length > 1) return `${shortNames(up.map((m) => m.actor.name), 34)} kämpfen weiter`;
   const one = up[0]!.actor; return low.length ? `${one.name} kämpft weiter, ${shortNames(low.map((m) => m.actor.name))} ${low.length > 1 ? 'liegen' : 'liegt'} am Boden` : one.id === eye ? 'Sonst steht keiner mehr' : `${one.name} kämpft weiter`;
 }

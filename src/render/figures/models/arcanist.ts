@@ -6,10 +6,10 @@ import * as THREE from 'three';
 import type { FigureLook } from '../../../contracts/sim';
 import type { StyleId } from '../anim/clips';
 import { bipedRig, body, type V3 } from '../core/rig';
-import { Sculpt, type Paint } from '../core/sculpt';
+import { Sculpt, type Paint, type Ring } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
 import { arm, boot, fist, glow, leg, skin, tinted, torso } from '../parts/body';
-import { belt, cape, capeChains, skirt, skirtChains } from '../parts/gear';
+import { belt, cape, capeChains, skirt, skirtChains, starMark } from '../parts/gear';
 import { MOON, arcStaff, bellSleeve, moonCradle, pelerine, runeDisc, runeSlab, shardCrystal, sleeveChains } from './arcanist_gear';
 import { hairChains, moonHead, wingCollar } from './arcanist_head';
 import type { Builder } from './index';
@@ -22,13 +22,24 @@ const ROBE: [string, string][] = [['#5d6282', '#444963'], ['#545b85', '#3d4366']
 const VIOLET_IN: [string, string][] = [['#6b6283', '#51496a'], ['#6c5d8e', '#4f436f'], ['#6b5798', '#4b3b74'], ['#6a529c', '#483677'], ['#694da0', '#46327a'], ['#6a4aa6', '#452e7e']];
 const qa = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0), vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3(), basis = new THREE.Matrix4();
 
+/** Taille: Mieder mit Schnürung, breite Schärpe mit Knoten, daran drei Mondphasen an einer Kette */
+function waist(s: Sculpt, y: number, coat: Paint, tr: Paint, gl: Paint) {
+  const sk = ['hips', 'spine'], R = (a: number, r: number): V3 => [Math.sin(a) * 0.128 * r, 0, Math.cos(a) * 0.108 * r];
+  s.loft([[-0.03, 1.02], [-0.022, 1.1], [0.02, 1.07], [0.055, 1.0], [0.06, 0.94]].map(([d, r]): Ring => ({ p: [0, y + d!, 0], r: [0.124 * r!, 0.104 * r!], f: (a) => 1 + 0.025 * Math.sin(a * 5 + d! * 60) })), coat, { skin: sk, seg: 16, flat: true, crease: 60, hatch: 1.25, shade: (a, v) => 1 + 0.22 * Math.sin(v * 16 + a * 2) });
+  belt(s, tr, { r: [0.13, 0.109], h: 0.011, y: y - 0.004 });
+  s.at([0.066, y + 0.002, 0.103], [0, 0.55, 0], 1, () => { s.ball([0, 0, 0.012], [0.034, 0.026, 0.02], coat, { skin: 'hips', seg: 8, rows: 4 }); s.gem([0, 0, 0.034], 0.015, 0.018, gl, { skin: 'hips', rot: [PI / 2, 0, 0], noOcc: true });
+    for (const [x, l, r] of [[-0.012, 0.3, -0.1], [0.018, 0.22, 0.12]] as const) s.cloth((u, v) => { const q = (u - 0.5) * (0.05 + 0.03 * v); return [x + q + r * v * l, -0.012 - v * l + 0.03 * Math.abs(u - 0.5) * v, 0.016 + 0.05 * v + 0.006 * Math.cos(q * 90)]; }, coat, { skin: (_x, _y, _z, _u, v) => ['hips', 1 - v * 0.35, 'legL', v * 0.35], nu: 3, nv: 4, from: [0, 0, -1], thick: 0.006, hem: tr, hemW: 0.1 }); });
+  // Mondphasen: Sichel, Halbmond, Scheibe
+  for (let i = 0; i < 3; i++) { const a = -0.55 - i * 0.3, p = R(a, 1.24), d = -0.05 - 0.035 * Math.sin((i + 0.7) * 1.2); s.at([p[0], y + d, p[2]], [0, a, 0], 1, () => s.ball([0, 0, 0], [0.018 + i * 0.002, 0.018 + i * 0.002, 0.006], tr, { skin: 'hips', seg: 8, rows: 4, noOcc: true })); }
+  s.fine(() => { s.tube([0, 1, 2, 3, 4].map((i) => { const a = -0.3 - i * 0.24, p = R(a, 1.2); return [p[0], y - 0.012 - 0.022 * Math.sin((i / 4) * PI), p[2]] as V3; }), 0.0035, tr, { skin: 'hips', seg: 4, steps: 8, noOcc: true, line: false }); });
+}
 function arcanist(look: FigureLook, detail: number): FigureModel {
   const t = look.armorTier, wt = look.weaponTier, w = look.weapon === 'runefocus' || look.weapon === 'crystal' ? look.weapon : 'staff', rig = bipedRig(body({ shW: 0.168, hipW: 0.095, legU: 0.475, legL: 0.465, neckH: 0.235, neck: 0.105, head: 0.236, armU: 0.285, armL: 0.27 }));
   const hip = rig.body.hipH, sh = rig.at('armL')[1], ny = rig.at('neck')[1];
   // Tuch: Schleppe, enge Robe mit ausgestelltem Saum, Vorderbahn, ungleiche Ärmel, Haar
   const train = { y0: ny - 0.13, y1: 0.05, w0: 0.15, w1: [0.2, 0.23, 0.26, 0.29, 0.33, 0.37][t]!, z0: -0.13, z1: [-0.34, -0.42, -0.5, -0.56, -0.64, -0.74][t]!, cols: 3, segs: 5 }, back = rig.bone('x_back', 'chest', [0, train.y0, train.z0]), cn = capeChains(rig, { ...train, parent: 'x_back', stiff: 0.05 });
-  const robeShape = { y0: hip + 0.13, y1: 0.05, r0: [0.122, 0.1] as [number, number], r1: [0.255, 0.27] as [number, number], n: 8, segs: 4, az: [0.26, 2 * PI - 0.26] as [number, number] }, rn = skirtChains(rig, { ...robeShape, stiff: 0.13 });
-  const front = panelChains(rig, 'fp', 'hips', [[[0, hip + 0.13, 0.104], [0, hip - 0.2, 0.128], [0, hip - 0.55, 0.16], [0, 0.14, 0.23]]], 4, { out: [0, 0, 1], stiff: 0.13 });
+  const robeShape = { y0: hip + 0.13, y1: 0.05, r0: [0.114, 0.096] as [number, number], r1: [0.325, 0.335] as [number, number], n: 8, segs: 4, az: [0.36, 2 * PI - 0.36] as [number, number] }, rn = skirtChains(rig, { ...robeShape, stiff: 0.13 });
+  const front = panelChains(rig, 'fp', 'hips', [[[0, hip + 0.13, 0.104], [0, hip - 0.2, 0.128], [0, hip - 0.55, 0.19], [0, 0.12, 0.275]]], 4, { out: [0, 0, 1], stiff: 0.13 });
   sleeveChains(rig, 1.25 + t * 0.07, 0.6); const hair = hairChains(rig, 0.9 + t * 0.06);
   // schwebende Teile
   const nRunes = [2, 3, 3, 4, 5, 6][t]!, runes = Array.from({ length: nRunes }, (_, i) => rig.bone('x_rune' + i, 'chest', [0.6 * Math.cos((i / nRunes) * 2 * PI), sh + 0.1, 0.6 * Math.sin((i / nRunes) * 2 * PI)]));
@@ -36,17 +47,20 @@ function arcanist(look: FigureLook, detail: number): FigureModel {
   if (w === 'runefocus') foc.push(rig.bone('x_core', 'wpnL', [wl[0], wl[1] + 0.22, wl[2] + 0.04]), rig.bone('x_ring', 'wpnL', [wl[0], wl[1] + 0.22, wl[2] + 0.04]));
   if (w === 'crystal') { foc.push(rig.bone('x_core', 'wpnL', [wl[0], wl[1] + 0.3, wl[2] + 0.03])); for (let i = 0; i < 3 + (wt >= 3 ? 2 : 0); i++) foc.push(rig.bone('x_bit' + i, 'wpnL', [wl[0], wl[1] + 0.3, wl[2] + 0.03])); }
 
-  const s = new Sculpt(rig, detail), robe = dark(...ROBE[t]!), lining = dark(...VIOLET_IN[t]!), coat = tinted('#b0b0bc', '#7c7c88'), gold = goldTrim(t), tr: Paint = t ? gold : dark('#8b88a0'), band: Paint = t ? { c: gold.c, rough: 0.6 } : dark('#8b88a0'), gl = glow(MOON[t]!, 0.85), flesh = skin('#f0d9c8', '#e2c6b4', { stipple: false, raw: true, noise: 0.03, glow: 0.36 }), silver: Paint = { c: '#ccd1e4', c2: '#989fc2', raw: true, noise: 0.08 };
+  const s = new Sculpt(rig, detail < 0.85 ? detail * 0.88 : detail), robe = dark(...ROBE[t]!), lining = dark(...VIOLET_IN[t]!), coat = tinted('#b0b0bc', '#7c7c88'), gold = goldTrim(t), tr: Paint = t ? gold : dark('#8b88a0'), band: Paint = t ? { c: gold.c, rough: 0.6 } : dark('#8b88a0'), gl = glow(MOON[t]!, 0.85), flesh = skin('#f0d9c8', '#e2c6b4', { stipple: false, raw: true, noise: 0.03, glow: 0.36 }), silver: Paint = { c: '#ccd1e4', c2: '#989fc2', raw: true, noise: 0.08 };
 
-  torso(s, robe, { chest: 0.96, waist: 0.84, depth: 0.95, bust: 0.5 }); jerkin(s, robe, lining, tr, { top: 0.72 });
+  torso(s, robe, { chest: 0.97, waist: 0.78, hip: 1.04, depth: 0.95, bust: 0.75 }); jerkin(s, robe, lining, tr, { top: 0.72 });
   s.both((side) => { arm(s, robe, { r: 0.86, from: 0.1, to: 0.56 }); arm(s, side > 0 ? lining : robe, { r: 0.9, from: 0.5 }); fist(s, flesh, { size: 0.9, open: w === 'staff' && side < 0 ? 0 : 1 }); leg(s, robe, { r: 0.78 }); boot(s, dark('#4a4668'), { sole: dark('#2c2840'), shaft: 0.16, size: 0.92, toe: 0.25 }); bellSleeve(s, robe, { hem: band, len: side > 0 ? 1.25 + t * 0.07 : 0.6 }); });
-  skirt(s, rn, robe, { ...robeShape, hem: band, edge: band, folds: 1.1, foldN: 8, nu: 19, nv: 7, wear: t ? 0.02 : 0.09, bulge: -0.26 });
-  const fp = panel(s, front, lining, { w: (v) => 0.05 + 0.055 * v * v + 0.01, nu: 4, nv: 9, folds: 0.005, foldN: 1.5, hem: band, hemW: 0.05, wear: t ? 0 : 0.08 });
-  if (t >= 2) for (let i = 0; i < 3; i++) rune(s, fp.f, i + 1, 0.5, 0.42 + i * 0.17, 0.24, 0.045, { c: gold.c, rough: 0.5 }, { skin: fp.skin, from: fp.from, w: 0.012 });
-  belt(s, tr, { r: [0.128, 0.106], h: 0.02, y: hip + 0.14 });
+  // Robe klafft vorn: außen Mitternachtsblau mit Goldborte und Sternzug, darunter der gefältelte violette Rock
+  const outer = skirt(s, rn, robe, { ...robeShape, hem: band, edge: band, folds: 1.25, foldN: 8, nu: 21, nv: 7, wear: t ? 0.02 : 0.09, bulge: -0.3 }), mid: V3 = [0, hip - 0.4, 0];
+  const fp = panel(s, front, lining, { w: (v) => 0.062 + 0.125 * v ** 1.3, bow: (v) => 0.012 + 0.1 * v, nu: 9, nv: 8, folds: 0.016, foldN: 3.2, hem: band, hemW: 0.05, wear: t ? 0 : 0.08 });
+  const thread: Paint = { c: gold.c, rough: 0.5 }; if (t >= 2) for (let i = 0; i < 3; i++) rune(s, fp.f, i + 1, 0.5, 0.42 + i * 0.17, 0.17, 0.045, thread, { skin: fp.skin, from: fp.from, w: 0.012 });
+  if (t >= 1) for (const m of [1, -1]) { const U = (u: number) => (m > 0 ? u : 1 - u), n = t >= 3 ? 4 : 3; starMark(s, outer, ([[0.115, 0.86], [0.15, 0.7], [0.11, 0.55], [0.15, 0.42]] as [number, number][]).slice(0, n).map(([u, v]): [number, number] => [U(u), v]), [0.02, 0.036], thread, { from: mid }); }
+  waist(s, hip + 0.125, coat, tr, gl);
   cape(s, cn, coat, { ...train, hem: band, edge: band, folds: 1.35, wear: t ? 0.02 : 0.13, nu: 11, nv: 9, wrap: 0.06 });
   // Schultern: knapper Mantel in Spielerfarbe, links mit ausgezogener Spitze; darüber der Flügelkragen
-  pelerine(s, coat, { y0: ny + 0.015, drop: 0.2 + t * 0.008, w: 1.2, wing: 0.02 + t * 0.02, hem: band, ph: 0.4, ...(t >= 3 ? { over: { paint: robe, hem: band, to: 0.5 } } : {}) });
+  const mantle = pelerine(s, coat, { y0: ny + 0.015, drop: 0.2 + t * 0.008, w: 1.2, wing: 0.02 + t * 0.02, hem: band, ph: 0.4, ...(t >= 3 ? { over: { paint: robe, hem: band, to: 0.5 } } : {}) });
+  if (t >= 2) starMark(s, { fn: mantle.f, skin: mantle.skin }, [[0.04, 0.72], [0.09, 0.62], [0.14, 0.74], [0.86, 0.74], [0.91, 0.62], [0.96, 0.72]], [0.014, 0.13], thread, { from: mantle.from, w: 0.006 });
   wingCollar(s, robe, coat, tr, { h: [0.48, 0.5, 0.54, 0.57, 0.61, 0.66][t]!, ...(t >= 4 ? { tips: tr } : {}) });
   s.gem([0, ny - 0.06, 0.135], 0.028 + t * 0.002, 0.04, t ? gl : tr, { skin: 'chest', noOcc: true });
   moonHead(s, hair, { skin: flesh, hair: silver, eyes: glow(MOON[Math.max(2, t)]!, 0.9), circlet: tr, stone: t ? gl : tr, tier: t });

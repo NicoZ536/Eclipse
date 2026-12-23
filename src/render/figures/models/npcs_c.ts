@@ -6,7 +6,7 @@ import { arm, armFrame, boot, cloth, fist, glow, hairCap, leather, metal, strand
 import { belt, cape, capeChains, cuirass, greave, pauldron, skirt, skirtChains, vambrace } from '../parts/gear';
 import { gorget } from '../parts/helms';
 import type { Builder } from './index';
-import { type FaceOpt, facePaint, limbPaint, shapeOf, throat, visage } from './npcs_head';
+import { type FaceOpt, facePaint, limbPaint, shapeOf, throat, visage } from '../parts/face';
 import { robeSkirt } from './npcs_robe';
 import { PI, add, armBand, box, braid, faceLine, girdle, gold, hoop, iron, lerp, links, mantleChains, mantleCloth, onHead, sleeve, trouser, trunk, wood, wrap, type MantleShape, poised } from './npcs_parts';
 

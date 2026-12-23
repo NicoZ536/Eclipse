@@ -43,7 +43,12 @@ export function shield(s: Sculpt, sk: string, t: number, face: Paint, o: { k?: n
   const fn = (u: number, v: number): V3 => { const x = u * 2 - 1, y = 1 - v * 2, w = y > 0 ? W * (1 - 0.1 * y * y) : W * Math.max(0, 1 - Math.abs(y) ** 1.9) ** 0.8 + 0.002, yy = y > 0 ? y * HT - 0.035 * Math.abs(x) * (y > 0.9 ? 1 : y) + (y > 0.95 && Math.abs(x) < 0.2 ? 0.03 : 0) : y * HB * 1; return [x * w, yy, 0.075 - 0.085 * x * x - 0.03 * y * y]; };
   s.plate(fn, face, { skin: sk, trimPaint: tr, nu: 8, nv: 8, trim: 0.09, side: -1, thick: 0.014, raise: 0.014, noOcc: true, ridge: (u) => 0.02 * Math.exp(-(((u - 0.5) / 0.05) ** 2)) });
   const b = s.begin({ skin: sk, noOcc: true }), n = 8, id: number[][] = []; for (let j = 0; j <= n; j++) { const r: number[] = []; for (let i = 0; i <= 6; i++) { const q = fn(i / 6, j / n); r.push(s.vert([q[0], q[1], q[2] - 0.006], leather('#2e221c'), sk)); } id.push(r); } for (let j = 0; j < n; j++) for (let i = 0; i < 6; i++) s.quad(id[j]![i]!, id[j]![i + 1]!, id[j + 1]![i + 1]!, id[j + 1]![i]!); s.end(b);
-  // Emblem: geteilte Sonne
-  s.at([0, 0.04, 0.115], [0, 0, 0], 1, () => { s.gem([0, 0, 0], 0.05 * k, 0.02, t >= 2 ? glow(TIER_GLOW[t]!, 0.8) : st, { skin: sk, rot: [Math.PI / 2, 0, 0], seg: 8, noOcc: true, waist: 0.4 }); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, l = i % 2 ? 0.09 : 0.15; s.horn([[Math.sin(a) * 0.05 * k, Math.cos(a) * 0.05 * k, -0.01], [Math.sin(a) * (0.05 + l * 0.5) * k, Math.cos(a) * (0.05 + l * 0.5) * k, -0.012], [Math.sin(a) * (0.05 + l) * k, Math.cos(a) * (0.05 + l) * k, -0.03]], 0.018 * k, tr, { skin: sk, seg: 4, steps: 2, flat: 0.5, noOcc: true }); } });
+  s.at([0, 0.04, 0.112], [0, 0, 0], 1, () => sunRelief(s, sk, 1.25 * k, tr, t >= 2 ? glow(TIER_GLOW[t]!, 0.8) : st)); // Emblem: Sonne
+}
+/** Erhabenes Sonnenzeichen in der xy-Ebene, Blick +Z: gefasster Stein mit abwechselnd langen und kurzen Strahlen */
+export function sunRelief(s: Sculpt, sk: string, k: number, p: Paint, stone: Paint, n = 12) {
+  s.gem([0, 0, 0.004], 0.044 * k, 0.02, stone, { skin: sk, rot: [Math.PI / 2, 0, 0], seg: 8, noOcc: true, waist: 0.4 });
+  s.loft(Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return { p: [Math.sin(a) * 0.056 * k, Math.cos(a) * 0.056 * k, 0] as V3, r: 0.0095 * k }; }), p, { skin: sk, seg: 5, crease: 60, noOcc: true });
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, l = i % 2 ? 0.055 : 0.115; s.horn([[Math.sin(a) * 0.06 * k, Math.cos(a) * 0.06 * k, -0.004], [Math.sin(a) * (0.06 + l * 0.5) * k, Math.cos(a) * (0.06 + l * 0.5) * k, -0.008], [Math.sin(a) * (0.06 + l) * k, Math.cos(a) * (0.06 + l) * k, -0.022]], (i % 2 ? 0.012 : 0.017) * k, p, { skin: sk, seg: 4, steps: 2, flat: 0.5, noOcc: true }); }
 }
 export { steelFor, edgeFor, trimFor, grip };
