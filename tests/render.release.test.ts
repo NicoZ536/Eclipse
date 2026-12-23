@@ -24,3 +24,14 @@ describe('Freigabe beim Kartenwechsel', () => {
   });
   it('lädt nach dem Wechsel auch bekannte Netze wieder vorab hoch', () => { const u = new Uploads(new THREE.Scene()), g = new THREE.BufferGeometry(); u.add(g); expect(u.next()).toBe(true); u.add(g); expect(u.next()).toBe(false); u.clear(); u.add(g); expect(u.next()).toBe(true); });
 });
+describe('Ausschnitt der Sichtfenster', () => {
+  it('enthält jeden Punkt, an dem Maske oder Linie etwas zeigen können, und bleibt im Bild', () => {
+    const cam = new THREE.PerspectiveCamera(30, 852 / 393, 1, 160), u = createWorldUniforms(), W = 1917, H = 884, out = new THREE.Vector4(), tan = Math.tan(Math.PI / 12); cam.updateProjectionMatrix();
+    expect(SightContour.frame(u, cam, W, H, 5, out).z * out.w).toBe(0); // kein Fenster offen
+    for (const wins of [[[0, 0, 9, 7]], [[0.1, -0.05, 12, 10], [-0.3, 0.12, 8, 8]], [[0.56, 0.25, 5, 5]]]) {
+      u.uWinB.value.forEach((b) => b.set(0, 0, 0, 0)); wins.forEach((w, i) => { u.uWinA.value[i]!.fromArray(w); u.uWinB.value[i]!.w = 0.6; }); SightContour.frame(u, cam, W, H, 0, out); let inside = 0;
+      for (let y = 0; y < H; y += 6) for (let x = 0; x < W; x += 6) { const tx = (((x + 0.5) / W) * 2 - 1) * tan * cam.aspect, ty = (((y + 0.5) / H) * 2 - 1) * tan; if (!wins.some(([cx, cy, kx, ky]) => Math.hypot((tx - cx!) * kx!, (ty - cy!) * ky!) < 1.05)) continue; inside++; expect(x >= out.x && x < out.x + out.z && y >= out.y && y < out.y + out.w, `${x},${y}`).toBe(true); }
+      expect(inside).toBeGreaterThan(20); expect(out.x).toBeGreaterThanOrEqual(0); expect(out.x + out.z).toBeLessThanOrEqual(W); expect(out.y + out.w).toBeLessThanOrEqual(H);
+    }
+  });
+});
