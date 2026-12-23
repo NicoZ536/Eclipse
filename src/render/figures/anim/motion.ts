@@ -91,9 +91,9 @@ export class Heading {
 export class Grip {
   private x = 0; private y = 0; private z = 0; private w = 1; private on = false;
   reset() { this.on = false; }
-  step(q: { x: number; y: number; z: number; w: number; set(x: number, y: number, z: number, w: number): unknown }, dt: number) {
+  step(q: { x: number; y: number; z: number; w: number; set(x: number, y: number, z: number, w: number): unknown }, dt: number, /** gemächlich: die Hand löst sich oder greift zu */ easy = false) {
     let x = q.x, y = q.y, z = q.z, w = q.w, c = this.x * x + this.y * y + this.z * z + this.w * w; if (c < 0) { c = -c; x = -x; y = -y; z = -z; w = -w; }
-    const most = Math.min(3, Math.max(0.42, TURN * dt)); if (this.on && c < 1 - (most * most) / 8) { const a = 2 * Math.acos(Math.min(1, c)); if (a > most) { const k = most / a, n = 1 / Math.sin(a / 2), p = Math.sin((a / 2) * (1 - k)) * n, r = Math.sin((a / 2) * k) * n; x = this.x * p + x * r; y = this.y * p + y * r; z = this.z * p + z * r; w = this.w * p + w * r; q.set(x, y, z, w); } }
+    const most = easy ? 40 * dt : Math.min(3, Math.max(0.42, TURN * dt)); if (this.on && c < 1 - (most * most) / 8) { const a = 2 * Math.acos(Math.min(1, c)); if (a > most) { const k = most / a, n = 1 / Math.sin(a / 2), p = Math.sin((a / 2) * (1 - k)) * n, r = Math.sin((a / 2) * k) * n; x = this.x * p + x * r; y = this.y * p + y * r; z = this.z * p + z * r; w = this.w * p + w * r; q.set(x, y, z, w); } }
     this.x = x; this.y = y; this.z = z; this.w = w; this.on = true;
   }
 }

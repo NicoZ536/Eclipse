@@ -4,7 +4,7 @@ import { glow, metal } from '../parts/body';
 import { VIOLET, dark, goldTrim } from './shade_gear';
 
 const grip = dark('#3a3246', '#51475f');
-const steel = (t: number): Paint => metal(['#6f6a78', '#77718a', '#746c94', '#6b6194', '#62568e', '#5b4d8c'][t]!, ['#a49fae', '#aaa3c0', '#aca2cc', '#a598d0', '#9f8ed4', '#a190e0'][t]!);
+const steel = (t: number): Paint => metal(['#8f8a98', '#9a94b0', '#9a90c0', '#9084c4', '#8474c0', '#7a66c0'][t]!, ['#c4bfce', '#ccc4e0', '#cec2ec', '#c8b8f2', '#c2aef6', '#c4b0ff'][t]!, { raw: true });
 const edge = (t: number): Paint => (t >= 3 ? { ...glow('#dcc8ff', 0.3 + (t - 3) * 0.12), metal: 0.3 } : metal('#e2ddec', '#f4f0fa'));
 const fuller = (t: number): Paint => (t >= 1 ? glow(VIOLET[t]!, 0.5 + t * 0.09) : metal('#4c4658'));
 

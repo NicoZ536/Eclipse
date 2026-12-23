@@ -5,7 +5,7 @@ import { h, setFlag, setPlace, setStyle, setText } from '../core/dom';
 import { memberOf } from '../core/party';
 import { engravedSvg, iconSvg } from '../icons/icon';
 import { heroColor, lerpX, lerpZ, type HudFrame, type HudPart } from './frame';
-import { TILT, metres, toView } from './logic';
+import { TILT, goalMark, metres, newsAt, toView } from './logic';
 import type { Point } from './project';
 import { labelAbove, type Spot } from './space';
 import { pointer, reticle } from './svg';
@@ -38,9 +38,9 @@ class Beacon {
   /** hält den Platz einer Randmarke von Rufen und Namen frei */ hold(f: HudFrame) { if (!Number.isNaN(this.x)) f.space.hold(this.x, this.y + SIZE.half + SIZE.label, SIZE.half * 2, SIZE.half * 2 + SIZE.label * 2); }
   hide() { setStyle(this.el, 'display', 'none'); this.x = NaN; }
   /** Von dem aus, dessen Sicht gilt. Ohne freien Platz schweigt die Marke lieber, als auf einer Taste zu liegen: Die Minimap kennt die Richtung. Nur der Pfeil zu einem Gefallenen sucht weiter. */
-  place(ui: Ui, f: HudFrame, x: number, y: number, z: number, onlyEdge: boolean, /** Im Bild trägt ein Gefallener immer seinen Ring (prompt.ts), darum gilt der Pfeil nur außerhalb */ ring = false) {
+  place(ui: Ui, f: HudFrame, x: number, y: number, z: number, onlyEdge: boolean, /** Im Bild trägt ein Gefallener immer seinen Ring (prompt.ts), darum gilt der Pfeil nur außerhalb */ ring = false, /** Nie am Rand: Dorthin weist schon ein anderer Pfeil */ onlySpot = false) {
     const { space, eye } = f, me = f.cam.at(eye.x, 0.9, eye.z, this.me), p = f.cam.at(x, y, z, this.p), v = toView(x - eye.x, z - eye.z, ui.render.yaw), { half, label, tip } = SIZE;
-    const on = space.inside(p) && (ring || !space.blocked(p.x, p.y + 6, 12, 12)); if (on && onlyEdge) return this.hide(); setStyle(this.el, 'display', ''); setFlag(this.el, 'edge', !on);
+    const on = space.inside(p) && (ring || !space.blocked(p.x, p.y + 6, 12, 12)); if (on ? onlyEdge : onlySpot) return this.hide(); setStyle(this.el, 'display', ''); setFlag(this.el, 'edge', !on);
     if (on) { this.x = NaN; setPlace(this.el, p.x, p.y); setText(this.far, ''); return; }
     // Hinter der Kamera kippt die Projektion um; darum zählt die Weltrichtung.
     const dx = v.x, dy = v.y * TILT, o = space.edge(this.o, me.x, me.y, dx, dy, half, label, tip, ring); if (space.cramped || (onlyEdge && !ring && p.visible && (Math.hypot(o.x - p.x, o.y - p.y) < half * 2.6 || Math.hypot(x - eye.x, z - eye.z) < NEAR))) return this.hide(); /* steht die Marke fast auf dem Ort selbst oder der Ort gleich nebenan, zeigt sie nichts */ const k = Number.isNaN(this.x) ? 1 : 1 - Math.exp(-f.dt * 12); if (k === 1) { this.x = o.x; this.y = o.y; } else { this.x += (o.x - this.x) * k; this.y += (o.y - this.y) * k; }
@@ -58,6 +58,18 @@ export class SealArrows implements HudPart {
       let b = this.seals[i]; if (!b) { b = this.seals[i] = new Beacon('oath'); b.glyph('seal', iconSvg('lock'), 'var(--partner)'); this.el.append(b.el); }
       const z = seals[i]; if (z && (z.progress ?? 0) < 1) { b.place(this.ui, f, z.x, 0.1, z.z, true); b.hold(f); } else b.hide();
     }
+  }
+}
+/** Kleines Zeichen über Bewohnern und Feuer der Zuflucht, die etwas Neues zu erzählen haben. Nur im Bild, nie am Rand. */
+export class NewsMarks implements HudPart {
+  readonly el = h('div.beacons'); private marks: HTMLElement[] = []; private p = point();
+  frame(f: HudFrame) {
+    const all = f.s.state.interactables; let n = 0;
+    if (f.s.state.run.phase === 'hub') for (const i of all) {
+      if (!i.data.news?.length || !newsAt(i, all, f.eye, f.me.id, f.s.state.run.goal)) continue; const p = f.cam.at(i.x, i.kind === 'npc' ? 2.5 : 1.7, i.z, this.p); if (!f.space.inside(p) || f.space.buried(p.x, p.y, 10)) continue;
+      let m = this.marks[n]; if (!m) { m = this.marks[n] = h('b.news-mark', '!'); this.el.append(m); } n++; setStyle(m, 'display', ''); setPlace(m, p.x, p.y, ' translate(-50%,-50%)');
+    }
+    for (let i = n; i < this.marks.length; i++) setStyle(this.marks[i]!, 'display', 'none');
   }
 }
 export class Beacons implements HudPart {
@@ -79,7 +91,7 @@ export class Beacons implements HudPart {
       b.ally(glyph, color, a.downed, group); setFlag(b.el, 'lost', !connected); b.place(ui, f, a.x, 0.9, a.z, true, a.downed);
     }
     for (let i = f.party.length; i < this.allies.length; i++) this.allies[i]?.hide();
-    if (g && f.calm && r.phase === 'active' && Math.hypot(g.x - f.eye.x, g.z - f.eye.z) > 9) { this.goal.glyph('goal', iconSvg('star'), 'var(--moon)'); this.goal.place(ui, f, g.x, 0.5, g.z, true); } else this.goal.hide(); // Der Zielpfeil schweigt im Kampf
+    const to = goalMark(r, f.eye, f.calm); if (g && to) { this.goal.glyph('goal', iconSvg('star'), 'var(--moon)'); this.goal.place(ui, f, g.x, to === 'spot' ? 2.7 : 0.5, g.z, to === 'edge', false, to === 'spot'); /* in der Zuflucht weist die Auftragszeile die Richtung, ein zweiter Pfeil verwirrt */ } else this.goal.hide();
     for (const q of this.pings) { if (q.t <= 0) continue; q.t -= f.dt; if (q.t <= 0) q.b.hide(); else q.b.place(ui, f, q.x, 0.2, q.z, false); }
   }
 }

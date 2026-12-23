@@ -18,24 +18,24 @@ export function ruinArcher(detail: number): FigureModel {
   rig.chain('tabF', 'hips', front, { stiff: 0.07, gravity: 6, drag: 4, pad: 0.05, radial: [0, 0, 1] });
   const cs = { y0: sh + 0.05, y1: 0.42, w0: 0.2, w1: 0.34, z0: -0.13, z1: -0.34, cols: 3, segs: 3 }, cn = capeChains(rig, cs);
   const w = rig.at('wpnL'); rig.bone('x_string', 'wpnL', [w[0], w[1] - STRING, w[2]]); rig.bone('x_arrow', 'wpnL', w);
-  const raw = { raw: true, noise: 0.3 }, s = new Sculpt(rig, detail), b = bone('#ddd2b4', '#b5a684', raw), bd = bone('#9c8f74', '#7c705a', raw), slate = stone('#777882', '#565761', { ...raw, stipple: false }), trim = metal('#b39256', '#8f7342', { raw: true, metal: 0.5 }), lth = leather('#5b4c40', '#43382f', raw), rag = cloth('#65657a', '#484858', raw), ochre = cloth('#7d7360', '#5c5449', raw), soul = glow('#b483ff', 0.75), core = glow('#7f5cc4', 0.34), rib = bone('#ece2c6', '#d6c9a8', { raw: true, noise: 0.2 }), torsoS: Skin = ['hips', 'spine', 'chest'];
+  const raw = { raw: true, noise: 0.3 }, s = new Sculpt(rig, detail), b = bone('#f6ebca', '#d6c69e', raw), bd = bone('#bfae88', '#988866', raw), slate = stone('#969aa8', '#686c7e', { ...raw, stipple: false }), trim = metal('#dcb862', '#a88440', { raw: true, metal: 0.5 }), lth = leather('#7a5840', '#57402f', raw), rag = cloth('#b09262', '#75604a', raw), ochre = cloth('#c4a066', '#8a6c44', raw), soul = glow('#b483ff', 0.75), core = glow('#7f5cc4', 0.34), rib = bone('#fbf2d8', '#e8dab4', { raw: true, noise: 0.2 }), torsoS: Skin = ['hips', 'spine', 'chest'];
   torsoBones(s, rib, bd, soul, core, torsoS);
   s.both((sd) => {
     boneRod(s, [0.03, sh - 0.005, 0.065], [0.19, sh + 0.012, -0.01], 0.014, b, ['chest', 'shL'], 5);
-    armFrame(s, () => { boneRod(s, [0, 0.02, 0], [0, -rig.body.armU + 0.01, 0], 0.025, b, 'armL', 6); });
-    foreFrame(s, () => { const L = rig.body.armL; boneRod(s, [0.012, -0.01, 0.012], [0.004, -L + 0.012, 0.018], 0.015, b, 'foreL'); boneRod(s, [-0.01, 0.02, -0.016], [0, -L + 0.02, -0.016], 0.014, bd, 'foreL'); });
-    hand(s, b, { k: 1.05 });
+    armFrame(s, () => { boneRod(s, [0, 0.02, 0], [0, -rig.body.armU + 0.01, 0], 0.04, b, 'armL', 6); });
+    foreFrame(s, () => { const L = rig.body.armL; boneRod(s, [0.012, -0.01, 0.012], [0.004, -L + 0.012, 0.018], 0.027, b, 'foreL'); boneRod(s, [-0.01, 0.02, -0.016], [0, -L + 0.02, -0.016], 0.024, bd, 'foreL'); });
+    hand(s, b, { k: 1.4 });
     const l = rig.at('legL'), k = rig.at('shinL'), f = rig.at('footL');
-    boneRod(s, [l[0] + 0.004, l[1] + 0.015, 0], [k[0], k[1] + 0.02, 0.004], 0.031, b, 'legL', 6);
-    s.ball([k[0], k[1] + 0.005, 0.042], [0.03, 0.034, 0.018], bd, { skin: ['legL', 'shinL'], seg: 6, rows: 3 }); boneRod(s, [k[0] - 0.006, k[1] - 0.02, 0.006], [f[0], f[1] + 0.01, 0], 0.026, b, 'shinL', 6);
+    boneRod(s, [l[0] + 0.004, l[1] + 0.015, 0], [k[0], k[1] + 0.02, 0.004], 0.044, b, 'legL', 6);
+    s.ball([k[0], k[1] + 0.005, 0.042], [0.03, 0.034, 0.018], bd, { skin: ['legL', 'shinL'], seg: 6, rows: 3 }); boneRod(s, [k[0] - 0.006, k[1] - 0.02, 0.006], [f[0], f[1] + 0.01, 0], 0.04, b, 'shinL', 6);
     if (sd > 0) boot(s, lth, { shaft: 0.36, cuff: ochre, size: 1.05 }); else bareFoot(s, b);
   });
   armour(s, { slate, trim, lth, rust: bd }, sh);
-  helmet(s, { slate, trim, plume: cloth('#7a6c5c', '#4a4350', raw) }); skull(s, b, { eyes: soul, jaw: 0.05, k: 1.2 });
+  const hd = rig.at('head'), g = 1.26; s.at([0, hd[1] * (1 - g) + 0.02, hd[2] * (1 - g)], [0, 0, 0], g, () => { helmet(s, { slate, trim, plume: cloth('#7c5fa0', '#4c3a70', raw) }); skull(s, b, { eyes: soul, jaw: 0.05, k: 1.2 }); }); // übergroß: heller Schädel unter fahlviolettem Kamm
   belt(s, lth, { y: hip + 0.03, r: [0.135, 0.108], buckle: trim, h: 0.024 }); sash(s, 'tabF', ochre, { pts: front, w0: 0.09, w1: 0.12, wear: 0.4, nu: 4, nv: 4 });
   cape(s, cn, rag, { ...cs, wear: 0.5, folds: 1.3, nu: 10, nv: 5, wrap: 0.14 });
-  quiver(s, { lth, trim, wood: bd, edge: bd, fletch: cloth('#d8cfb8', '#a39c98', raw) }); strap(s, lth, [-0.15, sh + 0.02, 0.07], [0.12, 1.04, 0.1], { w: 0.016, bulge: 0.095 });
-  longbow(s, { wood: bone('#cdbf9d', '#a3946f', raw), horn: b, lth, str: cloth('#cfc6b0'), trim, soul });
+  quiver(s, { lth, trim, wood: bd, edge: bd, fletch: cloth('#fbf3de', '#d8cdb4', raw) }); strap(s, lth, [-0.15, sh + 0.02, 0.07], [0.12, 1.04, 0.1], { w: 0.016, bulge: 0.095 });
+  longbow(s, { wood: bone('#f4e6c0', '#d2bd8c', raw), horn: trim, lth, str: cloth('#cfc6b0'), trim, soul });
   const iS = rig.id('x_string'), iA = rig.id('x_arrow'), iR = rig.id('wpnR'), iL = rig.id('wpnL'), p = new THREE.Vector3(), d = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
   return {
     key: 'ruin_archer', geometry: s.finish(), rig, style: 'bow', height: 1.88, size: 0.94, bound: 1.8, dissolve: '#b06bff', gait: { swing: 0.35, swingR: 0.8, bob: 0.9, sway: 0.7 }, stance: { hip: [0, -0.07, 0], spine: [0.2, 0.1, 0.03], chest: [0.16, 0.16, 0.04], head: [-0.24, -0.05, -0.08], L: [0.5, -0.46, 0.46], dL: [0.42, 0.86, 0.05] }, opts: { wide: 0.03 },
@@ -94,19 +94,19 @@ function quiver(s: Sculpt, m: Record<'lth' | 'trim' | 'wood' | 'fletch' | 'edge'
     s.cloth((u, v) => { const k = 1 - v, gap = 0.12 + 0.62 * k ** 2 + 0.08 * Math.sin(k * 21), a = PI + lerp(gap, 2 * PI - gap, u), q = r(k) * (1 + 0.22 * k * bump(Math.abs(u - 0.5), 0.5, 0.16)); return [Math.sin(a) * q, lerp(-0.28, 0.27 + 0.025 * Math.sin(a * 3), k), Math.cos(a) * q * 0.84]; }, m.lth, { ...o, nu: 8, nv: 5, from: [0, 0, 0], thick: 0.01, crease: 45, edge: m.edge, edgeW: 0.045, hatch: 0.2 });
     s.loft([{ p: [0, -0.31, 0], r: [0.03, 0.026] }, { p: [0, -0.285, 0], r: [0.058, 0.05] }, { p: [0, -0.2, 0], r: [0.06, 0.051] }, { p: [0, -0.19, 0], r: [0.048, 0.04] }], m.trim, { ...o, seg: 8, caps: 'start', crease: 30 });
     s.loft([{ p: [0, -0.27, 0], r: [0.034, 0.028] }, { p: [0, 0.2, 0], r: [0.045, 0.036] }], { c: '#0a0a10', noise: 0, ao: false }, { ...o, seg: 6, caps: 'end', noOcc: true });
-    for (const [x, z, l, rx, rz] of [[0.04, 0.02, 0.2, 0.1, -0.2], [-0.045, 0.015, 0.16, 0.05, 0.26], [0, -0.03, 0.3, -0.12, -0.04], [0.03, -0.04, 0.13, -0.3, -0.14], [-0.03, -0.02, 0.24, -0.08, 0.12]] as const) s.at([x, 0.22, z], [rx, l * 9, rz], 1, () => { s.tube([[0, -0.18, 0], [0, l, 0]], 0.0085, m.wood, { ...o, seg: 4, steps: 1, caps: false }); for (const q of [0, 1.57]) s.at([0, 0, 0], [0, q, 0], 1, () => leaf(s, [[[-0.012, l + 0.008, 0], [0.012, l + 0.008, 0]], [[-0.046, l - 0.03, 0], [0.046, l - 0.03, 0]], [[-0.04, l - 0.13, 0], [0.04, l - 0.13, 0]]], m.fletch, 'chest')); });
+    for (const [x, z, l, rx, rz] of [[0.04, 0.02, 0.2, 0.1, -0.2], [-0.045, 0.015, 0.16, 0.05, 0.26], [0, -0.03, 0.3, -0.12, -0.04], [0.03, -0.04, 0.13, -0.3, -0.14], [-0.03, -0.02, 0.24, -0.08, 0.12]] as const) s.at([x, 0.22, z], [rx, l * 9, rz], 1, () => { s.tube([[0, -0.18, 0], [0, l, 0]], 0.014, m.wood, { ...o, seg: 4, steps: 1, caps: false }); for (const q of [0, 1.57]) s.at([0, 0, 0], [0, q, 0], 1, () => leaf(s, [[[-0.012, l + 0.008, 0], [0.012, l + 0.008, 0]], [[-0.075, l - 0.02, 0], [0.075, l - 0.02, 0]], [[-0.065, l - 0.16, 0], [0.065, l - 0.16, 0]]], m.fletch, 'chest')); });
   });
 }
 function longbow(s: Sculpt, m: Record<'wood' | 'horn' | 'lth' | 'str' | 'trim' | 'soul', Paint>) {
   s.weapon('L', (k) => {
     for (const sg of [1, -1]) {
-      s.tube([0, 0.12, 0.3, 0.5, 0.7, 0.86].map((t) => limb(t, sg)), (t) => 0.032 - 0.014 * t, m.wood, { skin: k, seg: 6, steps: 7, flat: 1.3, noOcc: true });
-      s.horn([limb(0.84, sg), limb(0.94, sg), [limb(1, sg)[0] + 0.07, sg * (TIP + 0.05), 0]], 0.03, m.horn, { skin: k, seg: 6, steps: 4, noOcc: true, tip: 0.3 });
-      for (const t of [0.17, 0.8]) { const a = limb(t - 0.02, sg), b = limb(t + 0.02, sg); s.tube([a, b], 0.037 - 0.012 * t, t < 0.5 ? m.lth : m.trim, { skin: k, seg: 5, steps: 1, flat: 1.35, noOcc: true }); }
-      const e = limb(0.95, sg); s.tube([e, [STRING, 0, 0]], 0.0045, m.str, { skin: (_x, _y, _z, _u, v) => [k, 1 - v, 'x_string', v], seg: 3, steps: 1, noOcc: true, caps: false });
+      s.tube([0, 0.12, 0.3, 0.5, 0.7, 0.86].map((t) => limb(t, sg)), (t) => 0.066 - 0.024 * t, m.wood, { skin: k, seg: 6, steps: 7, flat: 1.3, noOcc: true });
+      s.horn([limb(0.84, sg), limb(0.94, sg), [limb(1, sg)[0] + 0.07, sg * (TIP + 0.05), 0]], 0.05, m.horn, { skin: k, seg: 6, steps: 4, noOcc: true, tip: 0.3 });
+      for (const t of [0.17, 0.8]) { const a = limb(t - 0.02, sg), b = limb(t + 0.02, sg); s.tube([a, b], 0.064 - 0.02 * t, t < 0.5 ? m.lth : m.trim, { skin: k, seg: 5, steps: 1, flat: 1.35, noOcc: true }); }
+      const e = limb(0.95, sg); s.tube([e, [STRING, 0, 0]], 0.009, m.str, { skin: (_x, _y, _z, _u, v) => [k, 1 - v, 'x_string', v], seg: 3, steps: 1, noOcc: true, caps: false });
     }
-    s.tube([[0.03, -0.075, 0], [0.034, 0, 0], [0.03, 0.075, 0]], 0.026, m.lth, { skin: k, seg: 7, steps: 4, noOcc: true });
+    s.tube([[0.03, -0.075, 0], [0.034, 0, 0], [0.03, 0.075, 0]], 0.042, m.lth, { skin: k, seg: 7, steps: 4, noOcc: true });
   });
   // Pfeil: Ursprung an der Sehne, Spitze in +Z des Knochens
-  s.at(s.rig.at('x_arrow'), [0, 0, 0], 1, () => { const o = { skin: 'x_arrow', noOcc: true } as const; s.tube([[0, 0, 0], [0, 0, 0.68]], 0.008, m.horn, { ...o, seg: 4, steps: 1 }); s.at([0, 0, 0.7], [PI / 2, 0, 0], 1, () => s.gem([0, 0, 0], 0.02, 0.05, m.soul, { ...o, seg: 4 })); for (const r of [0, 2.1, 4.2]) s.at([0, 0, 0.03], [0, 0, r], 1, () => leaf(s, [[[0, 0.006, 0.02], [0, 0.034, 0]], [[0, 0.006, 0.12], [0, 0.034, 0.09]]], m.str, 'x_arrow')); });
+  s.at(s.rig.at('x_arrow'), [0, 0, 0], 1, () => { const o = { skin: 'x_arrow', noOcc: true } as const; s.tube([[0, 0, 0], [0, 0, 0.68]], 0.015, m.wood, { ...o, seg: 4, steps: 1 }); s.at([0, 0, 0.7], [PI / 2, 0, 0], 1, () => s.gem([0, 0, 0], 0.04, 0.09, m.soul, { ...o, seg: 4 })); for (const r of [0, 2.1, 4.2]) s.at([0, 0, 0.03], [0, 0, r], 1, () => leaf(s, [[[0, 0.006, 0.02], [0, 0.034, 0]], [[0, 0.006, 0.12], [0, 0.034, 0.09]]], m.str, 'x_arrow')); });
 }

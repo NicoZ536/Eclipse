@@ -125,6 +125,14 @@ describe('Bewegung', () => {
     expect(jerk('shadeling', null, run, 1.6), 'Schattling läuft').toBeLessThan(75); expect(jerk('guardian', 'sword_shield', back, 1.7), 'Wächter Wende').toBeLessThan(45); // vorher 174 und 72: Fuß bis an die Hüfte, Fuß in einem Bild versetzt
     for (const [id, w] of HEROES) expect(jerk(id, w, roll, 1.6), `${id} Rolle`).toBeLessThan(52);
   });
+  it('Schwung über das Haupt: Der freie Arm greift nicht durch den eigenen Kopf, beim Treffer fasst er wieder zu', () => {
+    for (const [id, act] of [['ash_tyrant', 'at_hammer'], ['fallen_guardian', 'fg_overhead']] as const) fan(figureModel(id, null, 1).moves![act]!).forEach((one, n) => {
+      const d = Abilities.get(act as never) as any, a: any = { ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, look: null, statuses: [], anim: { clip: 'idle', t: 0, dur: 0, seq: 1 } }, f: any = createFigure(a, qualityFor('medium')), dt = 1 / 60, bulk = f.opts.bulk; expect(bulk.r).toBeGreaterThan(0.1);
+      for (let i = 0; i < 40; i++) f.update(a, dt, null); f.model = { ...f.model, moves: { ...f.model.moves, [act]: { k: one.k, o: one.o } } }; const L = d.windup + d.active + d.recover; a.action = { id: act, phase: 'windup', t: 0, windup: d.windup, active: d.active, recover: d.recover, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 }; a.anim = { clip: d.anim, t: 0, dur: L, seq: 2 };
+      let near = 9; const c = new THREE.Vector3(), seg = new THREE.Line3(), at = new THREE.Vector3(); for (let t = dt; t < L; t += dt) { a.anim.t = a.action.t = t; f.update(a, dt, null); if (t > d.windup * 0.4 && t < d.windup) { c.set(bulk.x, bulk.y, bulk.z).applyQuaternion(f.S.q[B.head]).add(f.S.p[B.head]); seg.set(f.S.p[B.foreL], f.S.p[B.handL]).closestPointToPoint(c, true, at); near = Math.min(near, at.distanceTo(c) / bulk.r); } }
+      expect(near, `${act}:${n}`).toBeGreaterThan(0.55); f.dispose();
+    });
+  });
   it('Schattling: kurze Beine heben sichtbar ab, in der Drehung und wenn der Leib im Sturm weiterzieht', () => {
     expect(slide('shadeling', null, [{ t: 0.5, face: Math.PI * 0.9 }], 1.5, 0.5), 'Drehung').toBeLessThan(10); // vorher 34 cm
     const f: any = createFigure({ ...IDLE_ACTOR, defId: 'shadeling', team: 'foes', look: null } as Actor, qualityFor('medium')); expect(f.feet.hub).toBeGreaterThan(1.5); f.dispose();

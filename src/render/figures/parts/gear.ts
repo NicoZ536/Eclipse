@@ -30,10 +30,14 @@ export function cape(s: Sculpt, names: string[], p: Paint, o: CapeShape & { hem?
 }
 
 /** Aufgesticktes Sonnenzeichen auf einer Stofffläche: Ring mit Strahlen um (u, v), Halbmesser je Richtung; `have` Strahlen von `n` (Bruchstück) */
-export function sunMark(s: Sculpt, f: { fn: (u: number, v: number) => V3; skin: Skin }, c: [number, number], r: [number, number], p: Paint, o: { n?: number; have?: number; side?: 1 | -1; from?: V3; lift?: number; w?: number } = {}) {
-  const n = o.n ?? 12, w = o.w ?? 0.011, opt = { skin: f.skin, lift: o.lift ?? 0.012, ...(o.side ? { side: o.side } : {}), ...(o.from ? { from: o.from } : {}) }, at = (a: number, k: number): [number, number] => [c[0] + Math.sin(a) * r[0] * k, c[1] - Math.cos(a) * r[1] * k];
+export function sunMark(s: Sculpt, f: { fn: (u: number, v: number) => V3; skin: Skin }, c: [number, number], r: [number, number], p: Paint, o: { n?: number; have?: number; side?: 1 | -1; from?: V3; lift?: number; w?: number; /** Strahlenlänge als Vielfaches des Rings; r · ray muss im Tuch bleiben */ ray?: number; /** gefüllter Stern statt Ring mit Strahlen: bleibt auch im groben Netz ein Zeichen */ star?: boolean } = {}) {
+  const n = o.n ?? 12, long = o.ray ?? 1.95, w = o.w ?? 0.011, opt = { skin: f.skin, lift: o.lift ?? 0.012, ...(o.side ? { side: o.side } : {}), ...(o.from ? { from: o.from } : {}) }, at = (a: number, k: number): [number, number] => [c[0] + Math.sin(a) * r[0] * k, c[1] - Math.cos(a) * r[1] * k];
+  if (o.star) { // Zacke, Kerbe, Zacke …: jede zweite lang; fehlende Zacken (niedrige Stufe) bleiben auf Kerbenlänge
+    const tip = (i: number) => { const j = i / 2, len = i % 2 ? 0.58 : j >= (o.have ?? n) ? 0.6 : j % 2 ? 1 : long; return at((i / (2 * n)) * 2 * PI, len); };
+    s.patch(f.fn, c, Array.from({ length: 2 * n }, (_, i) => tip(i)), p, opt); return;
+  }
   s.crack(f.fn, Array.from({ length: 17 }, (_, i) => at((i / 16) * 2 * PI, 1)), w * 0.9, p, { ...opt, even: true });
-  for (let i = 0; i < (o.have ?? n); i++) { const a = (i / n) * 2 * PI, l = i % 2 ? 1.5 : 1.95; s.crack(f.fn, [at(a, 1.12), at(a, (1.12 + l) * 0.45), at(a, l)], w * (i % 2 ? 0.9 : 1.35), p, opt); }
+  for (let i = 0; i < (o.have ?? n); i++) { const a = (i / n) * 2 * PI, l = i % 2 ? 1 + (long - 1) * 0.53 : long; s.crack(f.fn, [at(a, 1.05), at(a, (1.05 + l) * 0.47), at(a, l)], w * (i % 2 ? 0.9 : 1.35), p, opt); }
 }
 
 /** Gestickter Sternzug: vierstrahlige Sterne an den Punkten, dazwischen feine Fäden (Fäden nur in der Nahstufe) */

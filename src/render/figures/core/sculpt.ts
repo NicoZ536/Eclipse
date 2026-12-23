@@ -61,7 +61,7 @@ function facing(fn: (u: number, v: number) => V3, from: V3): 1 | -1 { const p = 
 const pass = (o: PartOpt) => ({ skin: o.skin, noOcc: !!o.noOcc, ...(o.hatch !== undefined ? { hatch: o.hatch } : {}), ...(o.line !== undefined ? { line: o.line } : {}) });
 export type LoftOpt = PartOpt & { seg?: number; caps?: boolean | 'start' | 'end'; flat?: boolean; twist?: number; shade?: (a: number, v: number) => number };
 export type PlateOpt = PartOpt & { nu?: number; nv?: number; trim?: number; trimPaint?: Paint; thick?: number; raise?: number; closedU?: boolean; side?: 1 | -1; /** Punkt im Inneren, bestimmt die Außenseite automatisch */ from?: V3; ridge?: (u: number, v: number) => number; inner?: boolean; /** Nieten je Längsrand auf dem Kantenband (nur Nahstufe) */ studs?: number; studPaint?: Paint };
-export type ClothOpt = PartOpt & { nu: number; nv: number; hem?: Paint; /** Saumbreite als Anteil der Länge */ hemW?: number; hemRows?: number; edgeW?: number; edge?: Paint; wear?: number; shade?: (u: number, v: number) => number; thick?: number; side?: 1 | -1; from?: V3 };
+export type ClothOpt = PartOpt & { nu: number; nv: number; hem?: Paint; /** Saumbreite als Anteil der Länge */ hemW?: number; hemRows?: number; edgeW?: number; edge?: Paint; wear?: number; shade?: (u: number, v: number) => number; /** Helle der Innenseite, sonst 0,42 */ inner?: number; thick?: number; side?: 1 | -1; from?: V3 };
 export type HornOpt = PartOpt & { seg?: number; steps?: number; flat?: number; taper?: number; ribs?: number; tip?: number };
 export type BladeOpt = PartOpt & { fuller?: Paint };
 export type BallOpt = PartOpt & { seg?: number; rows?: number };
@@ -229,7 +229,7 @@ export class Sculpt {
     const us: number[] = ew ? [0, ew] : [0], vs: number[] = [0]; for (let i = 1; i < nu; i++) us.push(ew + ((1 - 2 * ew) * i) / nu); if (ew) us.push(1 - ew); us.push(1); for (let j = 1; j < nv; j++) vs.push(((1 - hw) * j) / nv); if (hw) vs.push(1 - hw); vs.push(1);
     const P = us.length, Q = vs.length, spots: V3[] = []; // Flächenpunkte je Rasterstelle, für beide Seiten
     const surf = function* (this: Sculpt, back: number): Steps {
-      const seen = new Int32Array(P * Q * 3).fill(-1), get = (i: number, j: number, pa: Paint, tag: number) => { const k = (j * P + i) * 3 + tag; let id = seen[k]!; if (id >= 0) return id; const u = us[i]!, v = vs[j]! * (1 - cut(i, u)); let p = (spots[j * P + i] ??= fn(u, v)); if (back) { const e = 0.03, a = sub(fn(Math.min(1, u + e), v), fn(Math.max(0, u - e), v)), b = sub(fn(u, Math.min(1, v + e)), fn(u, Math.max(0, v - e))), n = norm(cross(a, b)); p = [p[0] - n[0] * back * sd, p[1] - n[1] * back * sd, p[2] - n[2] * back * sd]; } id = this.vert(p, pa, o.skin, u, v, (o.shade ? o.shade(u, v) : 1) * (back ? 0.42 : 1), [u * SU, v * SV, hAng]); seen[k] = id; return id; };
+      const seen = new Int32Array(P * Q * 3).fill(-1), get = (i: number, j: number, pa: Paint, tag: number) => { const k = (j * P + i) * 3 + tag; let id = seen[k]!; if (id >= 0) return id; const u = us[i]!, v = vs[j]! * (1 - cut(i, u)); let p = (spots[j * P + i] ??= fn(u, v)); if (back) { const e = 0.03, a = sub(fn(Math.min(1, u + e), v), fn(Math.max(0, u - e), v)), b = sub(fn(u, Math.min(1, v + e)), fn(u, Math.max(0, v - e))), n = norm(cross(a, b)); p = [p[0] - n[0] * back * sd, p[1] - n[1] * back * sd, p[2] - n[2] * back * sd]; } id = this.vert(p, pa, o.skin, u, v, (o.shade ? o.shade(u, v) : 1) * (back ? (o.inner ?? 0.42) : 1), [u * SU, v * SV, hAng]); seen[k] = id; return id; };
       for (let j = 0; j < Q - 1; j++) { if (j % 4 === 3) yield; for (let i = 0; i < P - 1; i++) { const h = hw && j === Q - 2, g = ew && (i === 0 || i === P - 2), pa = h ? o.hem! : g ? o.edge! : paint, t = h ? 1 : g ? 2 : 0, a = get(i, j, pa, t), b = get(i + 1, j, pa, t), c = get(i + 1, j + 1, pa, t), d = get(i, j + 1, pa, t); if (sd > 0 !== back > 0) this.quad(a, b, c, d); else this.quad(a, d, c, b); } }
     }.bind(this);
     yield* surf(0); this.end(part); yield; const p2 = this.begin({ ...o, crease: 60, noOcc: true }); yield* surf(o.thick ?? 0.012); this.end(p2);
@@ -275,6 +275,19 @@ export class Sculpt {
       const w = width * (o.even ? 1 : i === 0 || i === pts.length - 1 ? 0.1 : 0.6 + 0.6 * h3(i, 2, u * 9)), k = (o.lift ?? 0.022) * sd, mk = (f: number): V3 => [p[0] + n[0] * k + s[0] * w * f, p[1] + n[1] * k + s[1] * w * f, p[2] + n[2] * k + s[2] * w * f];
       const a = this.vert(mk(-1), paint, o.skin, u, v), b = this.vert(mk(1), paint, o.skin, u, v); if (prev) { if (sd > 0) this.quad(prev[0]!, a, b, prev[1]!); else this.quad(prev[1]!, b, a, prev[0]!); } prev = [a, b];
     }); this.end(part);
+  }
+
+  /** Aufnäher auf einer Flächenfunktion: Umriss um eine Mitte, in Ringe und kurze Stücke geteilt; jeder Punkt liegt auf dem Stoff. So folgt er den Falten, statt in ihnen zu verschwinden. */
+  patch(fn: (u: number, v: number) => V3, mid: [number, number], outline: [number, number][], paint: Paint, o: CrackOpt) {
+    this.later(() => {
+      const part = this.begin({ ...o, noOcc: true, line: false }), sd = o.side ?? (o.from ? facing(fn, o.from) : 1), e = 0.14, k = (o.lift ?? 0.014) * sd; // weite Spanne: Richtung der Bahn, nicht der einzelnen Falte
+      const put = ([u, v]: [number, number]) => { const p = fn(u, v), n = norm(cross(sub(fn(u + e, v), fn(u - e, v)), sub(fn(u, v + e), fn(u, v - e)))); return this.vert([p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k], paint, o.skin, u, v); };
+      const edge = outline.flatMap((p, i) => { const q = outline[(i + 1) % outline.length]!, m = Math.max(1, Math.ceil(Math.abs(q[0] - p[0]) / (this.close ? 0.05 : 0.07))); return Array.from({ length: m }, (_, j): [number, number] => [p[0] + ((q[0] - p[0]) * j) / m, p[1] + ((q[1] - p[1]) * j) / m]); });
+      const n = 2, rows = Array.from({ length: n }, (_, j) => edge.map(([u, v]): [number, number] => { const f = (j + 1) / n; return [mid[0] + (u - mid[0]) * f, mid[1] + (v - mid[1]) * f]; }));
+      const hub = put(mid); let inner: number[] | null = null;
+      for (const row of rows) { const ids = row.map(put), m = ids.length; for (let i = 0; i < m; i++) { const j = (i + 1) % m, a = ids[i]!, b = ids[j]!; if (inner) { if (sd > 0) this.quad(inner[i]!, a, b, inner[j]!); else this.quad(inner[j]!, b, a, inner[i]!); } else if (sd > 0) this.quad(hub, a, b, hub); else this.quad(hub, b, a, hub); } inner = ids; }
+      this.end(part);
+    });
   }
 
   /** Nieten auf einer Flächenfunktion: flache Kuppen, eine Seite dunkel, ohne eigene Umrisshülle. Nur in der Nahstufe. */

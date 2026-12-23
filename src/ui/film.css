@@ -1,0 +1,22 @@
+.film{position:absolute;inset:0;z-index:60;overflow:hidden;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:none}
+.film-last{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .75s ease-in-out}
+.film-last.go{opacity:0}
+.film-veil{position:absolute;inset:0;opacity:0;pointer-events:none}
+.film-bar{position:absolute;left:0;right:0;background:#000}
+.film-bar.top{top:0}.film-bar.low{bottom:0}
+.film-text{position:absolute;left:0;right:0;bottom:calc(var(--low,7vh) + 1.1rem);margin:0 auto;padding:0 max(1.6rem,var(--sr,0px)) 0 max(1.6rem,var(--sl,0px));max-width:46rem;text-align:center;text-wrap:balance;font:500 clamp(1.1rem,2.7vh + .35rem,1.75rem)/1.28 var(--text,'Alegreya Sans',system-ui,sans-serif);color:#fbf3df;text-shadow:0 0 .2em #000,0 .06em .14em #000,0 0 .7em #000c;opacity:0;transition:opacity .22s}
+.film:not(.tall) .film-text{width:fit-content;z-index:0}
+.film:not(.tall) .film-text:not(:empty)::before{content:'';position:absolute;inset:-.45em 0;z-index:-1;background:radial-gradient(closest-side,#000000b3 35%,#0000)}
+.film-text.on{opacity:1}
+.film.tall .film-text{bottom:auto;top:calc(100% - var(--low,19vh) + 1rem);max-width:none;padding:0 1.35rem;font-size:clamp(1.12rem,4.9vw,1.6rem);text-shadow:none}
+.film-wait{position:absolute;left:0;right:0;top:50%;margin:0;text-align:center;font:500 1.2rem/1.2 var(--text,system-ui,sans-serif);color:#fbf3df;opacity:.85;will-change:opacity;animation:film-late .3s ease-out 1.2s backwards}
+.film-wait.gone{visibility:hidden}
+@keyframes film-late{from{opacity:0}}
+.film-tip{position:absolute;right:max(1.2rem,var(--sr,0px));top:max(1rem,calc(var(--st,0px) + .3rem));display:flex;align-items:center;gap:.6rem;font:500 1rem/1 var(--text,system-ui,sans-serif);color:#fbf3df;text-shadow:0 0 .3em #000,0 0 .8em #000;opacity:0;transition:opacity .25s;pointer-events:none}
+.film-tip.on{opacity:1}
+.film-tip svg{width:1.9rem;height:1.9rem;transform:rotate(-90deg)}
+.film-tip circle{fill:#0006;stroke:#fbf3df4d;stroke-width:3}
+.film-tip .run{fill:none;stroke:#ffd58a;stroke-dasharray:1;stroke-dashoffset:1}
+.film-skip{position:absolute;left:max(1rem,var(--sl,0px));top:max(1rem,var(--st,0px));padding:.6rem 1rem;background:#000c;color:#fbf3df;border:1px solid #ffd58a;font:500 1rem/1.1 var(--text,system-ui,sans-serif);clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.film-skip:focus-visible{clip-path:none;width:auto;height:auto}
+@media (prefers-reduced-motion:reduce){.film-text,.film-tip{transition:none}}

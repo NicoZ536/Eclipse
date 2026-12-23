@@ -1,0 +1,38 @@
+/** Baut beide Filme ohne Grafikkarte und spielt sie Bild für Bild: keine kaputten Haltungen, haftende Füße, sauberes Aufräumen. */
+import * as THREE from 'three';
+import { afterAll, describe, expect, it } from 'vitest';
+import type { FilmId } from '../src/contracts/film';
+import { previewCast } from '../src/app/filmPreview';
+import { makeDeck } from '../src/film/deck';
+import { cutAt, SCRIPTS } from '../src/film/script';
+import { B } from '../src/render/figures/core/rig';
+import { FilmKeeper, FilmScene } from '../src/render/film/film';
+import type { Puppet } from '../src/render/film/puppet';
+import { qualityFor } from '../src/render/quality';
+
+const deps = { q: qualityFor('low'), tex: { detail: { texture: new THREE.Texture() } } } as never, scenes = new Map<FilmId, FilmScene>();
+type Inside = { sets: Map<string, { group: THREE.Object3D; cast: Puppet[] }> };
+const built = (id: FilmId) => { let s = scenes.get(id); if (!s) { scenes.set(id, (s = new FilmScene(id, previewCast('guardian'), deps))); s.finish(); } return s; };
+afterAll(() => { for (const s of scenes.values()) s.dispose(); });
+/** Spielt wie im Spiel: Vor dem Haltepunkt steht noch nicht fest, wann die Kamera sich hebt. */
+function roll(id: FilmId, from: number, to: number, each: (p: Puppet[], t: number, s: FilmScene) => void, fps = 30) {
+  const s = built(id), k = makeDeck(id, previewCast('guardian')); k.rolling = true; k.clock.seek(from); for (; k.clock.t < to; k.clock.step(1 / fps, null)) { if (k.clock.t >= k.script.hold && k.lift === Infinity) k.lift = k.clock.t; s.show(k, 1 / fps, 393 / 852); const set = (s as unknown as Inside).sets.get(cutAt(k.script, k.clock.t).set)!; each(set.cast, k.clock.t, s); }
+}
+describe('Schauplätze', () => {
+  for (const id of ['kette', 'laterne'] as const) it(`${id}: jede Haltung, jeder Stoff und die Kamera bleiben in jedem Bild gültig`, () => {
+    let shown = 0; roll(id, 0, SCRIPTS[id].dur, (cast, t, s) => { for (const p of cast) { if (!p.root.visible) continue; shown++; const { S, model } = p.fig; for (let i = 0; i < S.n; i++) { const v = S.p[i]!; if (!(Math.abs(v.x) + Math.abs(v.y) + Math.abs(v.z) < 12)) throw new Error(`${model.key} ${model.rig.names[i]} bei ${t.toFixed(2)}: ${v.toArray()}`); } } expect(s.camera.matrix.elements.every(Number.isFinite)).toBe(true); }); expect(shown).toBeGreaterThan(300);
+  });
+  it('wer geht, dessen stehender Fuß haftet am Boden', () => {
+    // Der ruhigere Fuß jedes Bilds im Verhältnis zum Körper. Beim Rennen gibt es Flugphasen, darum zählt die Mitte aller Bilder; gemessen wird am Knöchel, der beim Abrollen etwas wandert.
+    const slip = (from: number, to: number, who: number) => { const at = [new THREE.Vector3(), new THREE.Vector3()], was = [new THREE.Vector3(), new THREE.Vector3()], root = new THREE.Vector3(), k: number[] = []; let way = 0, n = 0; roll('kette', from, to, (cast) => { const p = cast[who]!, flat = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z); p.root.updateMatrixWorld(true); [B.footL, B.footR].forEach((b, i) => p.fig.boneWorld(b, at[i]!)); const d = flat(p.root.position, root); if (n++ > 3) { way += d; k.push(Math.min(flat(at[0]!, was[0]!), flat(at[1]!, was[1]!)) / d); } was[0]!.copy(at[0]!); was[1]!.copy(at[1]!); root.copy(p.root.position); }, 60); return { way, mid: k.sort((a, b) => a - b)[k.length >> 1]! }; };
+    for (const [name, r] of [['Held', slip(83.6, 86.8, 0)], ['Gefährte', slip(83.6, 86.8, 1)], ['Kind', slip(1, 4.6, 0)]] as const) { expect(r.way, name).toBeGreaterThan(3); expect(r.mid, name).toBeLessThan(0.25); }
+  });
+});
+describe('Vorbau', () => {
+  it('derselbe Film wird nur einmal gebaut, nach dem Abspielen neu', () => {
+    const k = new FilmKeeper(), none = (() => { throw new Error(); }) as never, a = k.take('laterne', previewCast('shade'), deps, none); expect(k.take('laterne', previewCast('shade'), deps, none)).toBe(a); const b = k.take('laterne', previewCast('arcanist'), deps, none); expect(b).not.toBe(a); expect(a.gone).toBe(true); b.dispose(); expect(k.take('laterne', previewCast('arcanist'), deps, none)).not.toBe(b); k.drop();
+  });
+  it('gibt alle Netze und Texturen der Bühne wieder frei', () => {
+    const s = new FilmScene('laterne', previewCast('soulcaller'), deps); s.finish(); const open = new Set<THREE.BufferGeometry>(); s.scene.traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh) { open.add(m.geometry); m.geometry.addEventListener('dispose', () => open.delete(m.geometry)); } }); const all = open.size; s.dispose(); expect(all).toBeGreaterThan(3); expect(open.size).toBeLessThan(all); expect(s.gone).toBe(true);
+  });
+});

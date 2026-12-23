@@ -62,7 +62,7 @@ float figLines(float lt) {
 float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) * .85 - .06) : figLines(lt); }
 `;
   s.fragmentShader = 'varying float vSmall; varying float vStip;\n' + s.fragmentShader.replace('* uLinePx)', '* uLinePx * (1. + 1.2 * vSmall))')
-    .replace('float ink = engHatch(tone) * uHatch * uEngHatch;', 'float ink = mix(figInk(tone, lt), smoothstep(.3, .95, 1. - tone) * .62, vSmall * .9) * uHatch * uEngHatch;')
+    .replace('float ink = engHatch(tone) * uHatch * uEngHatch;', 'float ink = mix(figInk(tone, lt), smoothstep(.45, 1., 1. - tone) * .4, vSmall * .9) * uHatch * uEngHatch;')
     .replace('#include <common>', FRAG_HEAD).replace('void main() {', dots + 'void main() {')
     .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
       ${cut ? `float edgeBurn = 0.;
@@ -92,7 +92,9 @@ float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1.
       vec3 light0 = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(alb0, vec3(.02)); float lt = (dot(light0, vec3(.3, .59, .11)) + .2 + .1 * dot(fN, upV)) * form, aw = fwidth(lt) * .8 + .008;
       float sHalf = smoothstep(.36 - aw, .36 + aw, lt), sLit = smoothstep(.60 - aw, .60 + aw, lt), sDeep = smoothstep(.17 - aw, .17 + aw, lt);
       float stepped = mix(mix(.20, .42, sDeep), mix(.68, .98, sLit), sHalf);
-      diffuseColor.rgb *= mix(mix(vec3(.60, .55, .92), vec3(.74, .69, .98), sDeep), vec3(1.), sHalf);
+      stepped = mix(stepped, mix(mix(.40, .62, sDeep), mix(.90, 1.16, sLit), sHalf), vSmall); // klein im Bild: Die Kamera sieht fast nur Schattenseiten und die Kontur frisst den Rand, also hellere Flächen, gleiche Stufen
+      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, 1. + .12 * vSmall);
+      diffuseColor.rgb *= mix(mix(mix(vec3(.60, .55, .92), vec3(.74, .69, .98), sDeep), vec3(1.), sHalf), vec3(1.), .35 * vSmall);
       vec3 hue = light0 / max(dot(light0, vec3(.3, .59, .11)), .02);
       reflectedLight.directDiffuse = vec3(0.); reflectedLight.indirectDiffuse = diffuseColor.rgb * stepped * mix(vec3(1.), hue, .35);`)
     .replace('#include <opaque_fragment>', /* glsl */ `

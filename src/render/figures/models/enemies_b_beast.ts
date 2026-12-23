@@ -25,11 +25,11 @@ function hide(a: number, t: number, k = 1): V3 {
 export function thornBeast(detail: number): FigureModel {
   const rig = quadRig(Q); rig.bone('x_crest', 'chest', CREST);
   const s = new Sculpt(rig, detail), raw = { raw: true, noise: 0.35 };
-  const bark = leather('#5b524c', '#48403c', raw), root = leather('#7a6e62', '#5a5049', raw), pale = bone('#e4d8ba', '#a8987a', { raw: true, noise: 0.25 }), thorn = bone('#4f4136', '#d9c9a4', raw), moss = cloth('#7a7d5e', '#585c46', { ...raw, stipple: true }), amber = glow('#ffa726', 0.6);
+  const bark = leather('#625a4e', '#46403a', raw), root = leather('#8f7f66', '#665a4a', raw), pale = bone('#f8edd2', '#d8c6a0', { raw: true, noise: 0.12 }), thorn = bone('#b06a34', '#ffe0a4', raw), moss = cloth('#93a64a', '#667c38', { ...raw, stipple: true }), amber = glow('#ffa726', 0.85);
   // Rumpf: Rinde in Längswülsten
   s.loft(HULL.map(([t, w, up, dn]): Ring => ({ p: [0, Q.hipH + (Q.shH - Q.hipH) * t + (up - dn) * 0.5, Q.len * (t - 0.5)], r: [w, (up + dn) / 2], n: 2.1, v: t, f: (a) => 1 + 0.035 * Math.cos(a * 7 + t * 3) })), bark, { skin: TRUNK, seg: 14, crease: 60, caps: true, hatch: 0.12, shade: (a, t) => 0.95 + 0.25 * Math.cos(a * 7 + t * 3) });
   s.loft([{ p: [0, 0.86, 0.3], r: [0.17, 0.2] }, { p: [0, 0.89, 0.46], r: [0.21, 0.23] }, { p: [0, 0.87, 0.6], r: [0.17, 0.19] }, { p: [0, 0.86, 0.74], r: [0.12, 0.12] }], bark, { skin: ['chest', 'neck', 'neck2', 'head'], seg: 10, crease: 60, hatch: 0.12, shade: (a) => 0.9 + 0.25 * Math.cos(a * 6) });
-  roots(s, root, amber); legs(s, bark, root, thorn); crest(s, thorn, moss); skullHead(s, pale, bark, root, thorn, amber);
+  roots(s, root, amber); legs(s, bark, root, thorn); crest(s, thorn, moss); const h = rig.at('head'); s.at([-h[0] * 0.24, -h[1] * 0.24, -h[2] * 0.24 + 0.03], [0, 0, 0], 1.24, () => skullHead(s, pale, bark, root, thorn, amber)); // übergroß: heller Lesepunkt
   const tail = Q.tail!; s.horn([[0, 0.8, -0.4], ...tail], 0.062, root, { skin: ['hips', 'tail0', 'tail1', 'tail2'], seg: 5, steps: 7, taper: 1.5 });
   for (const [k, l, sd] of [[0.45, 0.13, 1], [0.7, 0.1, -1]] as const) { const p = curve(tail, k); s.horn([p, [p[0] + sd * l * 0.6, p[1] + l * 0.7, p[2] - 0.03], [p[0] + sd * l * 0.7, p[1] + l * 1.2, p[2] - 0.1]], 0.025, thorn, { skin: ['tail0', 'tail1', 'tail2'], seg: 4, steps: 2 }); }
   const xc = rig.id('x_crest');
@@ -63,7 +63,7 @@ function legs(s: Sculpt, bark: Paint, root: Paint, thorn: Paint) {
       const st: [number, number, number, number][] = [[-0.1, 0.09, 0.8, 0], [U * 0.18, 0.115, 1, 0.01 * b], [U * 0.62, 0.088, 1, 0], [U, 0.068, 1, 0.014 * b], [U + L[1] * 0.35, 0.068, 1, -0.01], [M - 0.04, 0.05, 1, 0], [M + 0.02, 0.06, 1, 0], [F - 0.05, 0.062, 1, 0.015], [F - 0.015, 0.085, 1, 0.04]];
       if (b > 0) { st[1]![1] = 0.142; st[2]![1] = 0.104; st[3] = [U, 0.07, 1, -0.02]; st[4] = [U + L[1] * 0.35, 0.062, 1, -0.035]; st[5] = [M - 0.05, 0.05, 1, -0.03]; st[6] = [M + 0.015, 0.074, 1, -0.025]; }
       s.loft(st.map(([d, r, x, z]): Ring => ({ p: [a[0] * x, y(d), a[2] + z], r: [r * k, r * k * 1.25], f: (q) => 1 + 0.09 * Math.cos(q * 3 + d * 9) })), bark, { skin: sk, seg: 8, crease: 60, flat: true, caps: true, hatch: 0.1, shade: (q, v) => 0.95 + 0.28 * Math.cos(q * 3 + v * 8) });
-      for (let i = 0; i < 3; i++) { const x = a[0] + (i - 1) * 0.055, f = y(F); s.horn([[x * 0.98 + a[0] * 0.02, f + 0.09, a[2] + 0.01], [x + (i - 1) * 0.012, f + 0.055, a[2] + 0.1], [x + (i - 1) * 0.03, f + 0.004, a[2] + 0.2]], 0.04, thorn, { skin: n + 'F', seg: 5, steps: 3 }); }
+      for (let i = 0; i < 3; i++) { const x = a[0] + (i - 1) * 0.055, f = y(F); s.horn([[x * 0.98 + a[0] * 0.02, f + 0.09, a[2] + 0.01], [x + (i - 1) * 0.012, f + 0.055, a[2] + 0.1], [x + (i - 1) * 0.03, f + 0.004, a[2] + 0.22]], 0.052, thorn, { skin: n + 'F', seg: 5, steps: 3 }); }
       if (b > 0) {
         s.horn([[a[0], y(M + 0.05), a[2] + 0.01], [a[0], y(M - 0.03), a[2] - 0.1], [a[0], y(M - 0.17), a[2] - 0.15]], 0.066, root, { skin: [n + 'M', n + 'F'], seg: 6, steps: 4, flat: 0.8, tip: 0.35 }); // Fersenbein mit Sehnenansatz
         for (const [x, d, l] of [[-0.05, 0.07, 0.2], [0.055, 0.05, 0.26]] as const) s.horn([[a[0] + x * 0.4, y(F - d - 0.03), a[2] - 0.02], [a[0] + x, y(F - d + 0.01), a[2] - l * 0.55], [a[0] + x * 1.5, y(F - 0.005), a[2] - l]], 0.042, root, { skin: n + 'F', seg: 5, steps: 3 });
@@ -77,9 +77,9 @@ function legs(s: Sculpt, bark: Paint, root: Paint, thorn: Paint) {
 /** Segel aus neun mächtigen Dornen, seitlich kürzere Reihe; Moosdecke auf dem Widerrist, links länger. */
 function crest(s: Sculpt, thorn: Paint, moss: Paint) {
   const spike = (b: V3, l: number, sx: number, back: number, r: number, skin: Skin) => s.horn([[b[0] * 0.8, b[1] - 0.05, b[2] + 0.02], [b[0] + sx * l * 0.45, b[1] + l * 0.55, b[2] - back * l * 0.25], [b[0] + sx * l * 0.7, b[1] + l, b[2] - back * l * 0.95]], r, thorn, { skin, seg: 6, steps: 5, flat: 1.5, taper: 1.35 });
-  const row: [number, number, number][] = [[1.1, 0.22, 0.5], [0.99, 0.4, 0.6], [0.86, 0.6, 0.7], [0.71, 0.56, 0.85], [0.56, 0.47, 0.95], [0.4, 0.33, 1], [0.24, 0.28, 1.05], [0.07, 0.17, 1.1]];
-  row.forEach(([t, l, back], i) => spike(hide(0.12 * (i % 2 ? 1 : -1), t), l, i % 2 ? 0.16 : -0.12, back, 0.036 + l * 0.062, t > 0.5 ? 'x_crest' : TRUNK));
-  for (const [a, t, l] of [[0.62, 1.0, 0.34], [0.72, 0.78, 0.42], [0.66, 0.52, 0.3], [-0.66, 0.92, 0.38], [-0.74, 0.66, 0.4], [-0.6, 0.32, 0.24]] as const) spike(hide(a, t), l, Math.sign(a) * 0.75, 0.8, 0.032 + l * 0.05, t > 0.5 ? 'x_crest' : TRUNK);
+  const row: [number, number, number][] = [[1.08, 0.3, 0.5], [0.92, 0.6, 0.62], [0.74, 0.64, 0.8], [0.55, 0.5, 0.95], [0.36, 0.36, 1], [0.15, 0.26, 1.1]];
+  row.forEach(([t, l, back], i) => spike(hide(0.12 * (i % 2 ? 1 : -1), t), l, i % 2 ? 0.16 : -0.12, back, 0.05 + l * 0.085, t > 0.5 ? 'x_crest' : TRUNK));
+  for (const [a, t, l] of [[0.85, 0.96, 0.36], [0.9, 0.62, 0.42], [-0.85, 0.86, 0.4], [-0.95, 0.5, 0.36]] as const) spike(hide(a, t), l, Math.sign(a) * 0.75, 0.8, 0.045 + l * 0.075, t > 0.5 ? 'x_crest' : TRUNK);
   for (const [sg, len, t0, t1] of [[1, 1.75, 1.14, 0.3], [-1, 1.15, 1.1, 0.46]] as const) s.cloth((u, v) => { const t = lerp(t0, t1, u); return hide(sg * lerp(-0.1, len * (0.8 + 0.2 * Math.sin(u * 9)), v), t, 1.13 + 0.05 * Math.sin(u * 17 + v * 5) * v); }, moss, { skin: TRUNK, nu: 12, nv: 5, from: [0, 0.8, 0.1], wear: 0.45, thick: 0.02, hatch: 0.3, shade: (u, v) => 1 + 0.25 * Math.sin(u * 17 + v * 5) - 0.2 * v });
 }
 /** Eberschädel als Maske über dem Wurzelkopf; der linke Hauer ist abgebrochen. */
