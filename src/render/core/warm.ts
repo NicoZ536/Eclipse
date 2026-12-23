@@ -29,8 +29,10 @@ function* settled(gl: THREE.WebGLRenderer): Steps {
 }
 /** Bindet die übersetzten Programme einzeln: Das erste Zeichnen wartete sonst im Stillstand auf alle zugleich. Übersetzt die Grafikkarte nebenher, wird erst auf sie gewartet. */
 export function* linked(gl: THREE.WebGLRenderer): Steps {
-  const all = [...(gl.info.programs ?? [])] as unknown as { isReady?(): boolean; getUniforms?(): unknown }[]; yield* settled(gl); yield* waitFor(() => all.every((p) => p.isReady?.() ?? true), LINK_MS); for (const p of all) { p.getUniforms?.(); yield; }
+  const unbound = ([...(gl.info.programs ?? [])] as unknown as { isReady?(): boolean; getUniforms?(): unknown }[]).filter((p) => !bound.has(p)); if (!unbound.length) return; // im nächsten Gebiet meist: nichts Neues, also auch nichts abzuwarten
+  if (unbound.length > FEW) yield* settled(gl); yield* waitFor(() => unbound.every((p) => p.isReady?.() ?? true), LINK_MS); for (const p of unbound) { p.getUniforms?.(); bound.add(p); yield; }
 }
+/** Schon gebundene Programme */ const bound = new WeakSet<object>(); /** So wenige binden schneller, als die Grafikkarte ihre übrige Arbeit beendet */ const FEW = 4;
 /** Alles auf einmal, siehe `warmSteps` */
 export function warmDraw(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, target: THREE.WebGLRenderTarget | null) { finishSteps(warmSteps(gl, scene, cam, target, { first: Infinity })); }
 /** Ebene für alles, was gerade nicht an der Reihe ist */ const ASIDE = 31;
@@ -56,7 +58,7 @@ export function* warmSteps(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THR
   const todo = list().filter((o) => !done.has(o)), lead = samplesOf(todo), led = new Set(lead), all = samples ? lead : [...lead, ...todo.filter((o) => !led.has(o))];
   for (let at = 0, n = first; at < all.length || !at; ) {
     const from = performance.now(), known = gl.info?.programs?.length, some = all.slice(at, at + n), turn = new Set(some), rest = list().filter((o) => !turn.has(o)), masks = rest.map((o) => o.layers.mask); for (const o of rest) o.layers.set(ASIDE);
-    try { portion(gl, scene, cam, target); } finally { rest.forEach((o, i) => { o.layers.mask = masks[i]!; }); } for (const o of some) done.add(o);
+    try { portion(gl, scene, cam, target); } finally { rest.forEach((o, i) => { o.layers.mask = masks[i]!; }); } for (const o of some) done.add(o); for (const p of gl.info?.programs ?? []) bound.add(p); // Gezeichnetes ist gebunden, alles Übrige war es vorher
     at += Math.max(1, some.length); const ms = performance.now() - from; n = ms > PORTION ? Math.max(1, n >> 1) : ms < PORTION / 2 ? n * 2 : n; yield; if (at < all.length && gl.info?.programs?.length !== known) yield* settled(gl); // nach der letzten fragt niemand mehr
   }
 }
