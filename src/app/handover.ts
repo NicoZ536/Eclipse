@@ -4,7 +4,7 @@ import type { World } from '../sim/World';
 
 /**
  * Was der Browser von seiner allein begonnenen Mission abgibt. Schmale Stelle zu Z2 (src/sim/world/handover.ts):
- * Sobald es dort `quiet` und `pack` gibt, tauscht `setHandoverKit` diese einfache Fassung aus; der Ablauf in App.ts bleibt.
+ * `setHandoverKit({ quiet, closed: joinClosed, pack: giveHandover })` tauscht diese einfache Fassung aus; der Ablauf in App.ts bleibt.
  */
 export interface HandoverKit {
   /** Ruhe: Jetzt darf jemand dazukommen */ quiet(w: World): boolean;
@@ -21,7 +21,7 @@ const plain: HandoverKit = {
     const s = w.state, r = s.run, a = w.actor(id)!, copy = <T>(v: T): T => JSON.parse(JSON.stringify(v ?? null)) as T;
     return copy({
       run: { time: r.time, discovered: r.discovered, cleared: r.cleared, secrets: r.secrets, bossDown: r.bossDown, boons: (r.boons[id] ?? []).map((b) => ({ id: b.id as string, rank: b.rank })) }, loot: w.lootOf(id),
-      hero: { x: a.x, z: a.z, f: a.facing, hp: a.hp, energy: a.energy, ult: a.ult, potions: a.potions }, world: { things: s.interactables.map(({ progress: _, ...i }) => i), gates: s.gates.map((g) => g.closed), mem: {} },
+      hero: { x: a.x, z: a.z, f: a.facing, hp: a.hp, energy: a.energy, ult: a.ult, potions: a.potions }, world: { things: s.interactables.flatMap((i, n) => (i.state !== w.map.interactables[n]?.state ? [{ n, s: i.state }] : [])), gates: s.gates.map((g) => g.closed), mem: {} },
     });
   },
 };

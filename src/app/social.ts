@@ -4,7 +4,7 @@ import { Visitors } from './visitors';
 /** Was das Zusammenspiel vom Spiel braucht */
 export interface SocialHost {
   /** false = gerade keine Leitung */ send(m: SocialClientMsg): boolean; status(): SocialStatus; ping(): number; /** eigener Kontoname */ name(): string;
-  /** Vor einer Zusage: Wer mitgeht, lässt seine eigene Mission enden und bringt seinen neuesten Stand mit. `then` läuft, sobald beides geschehen ist. */ follow(into: 'party' | 'run', then: () => void): void;
+  /** Vor einer Zusage: Wer mitgeht, lässt seine eigene Mission enden und bringt seinen neuesten Stand mit. `then` läuft, sobald beides geschehen ist. false = geht gerade nicht, der Spieler weiß warum. */ follow(into: 'party' | 'run', then: () => void): boolean;
   /** Eigene Mission der Gruppe verlassen, bevor die Gruppe verlassen wird */ quit(): void;
   /** Die Einstellung „Andere Spieler in der Zuflucht zeigen“ */ shows(): boolean;
   /** Merkzettel des Geräts */ store: Pick<Storage, 'getItem' | 'setItem'> | null;
@@ -109,8 +109,8 @@ export class Social implements SocialApi {
     this.party = { ...this.party!, invited: [...p.invited, { id, name, until: this.now() + SOCIAL.inviteTtl * 1000 }] }; this.changed();
   }
   answerInvite(id: string, yes: boolean) {
-    const i = this.invites.find((x) => x.id === id); if (!i) return; if (this.status !== 'online') return void this.ask({ t: 'invite.answer', id, yes }); this.invites = without(this.invites, id); this.changed();
-    if (!yes) return void this.ask({ t: 'invite.answer', id, yes }); this.h.follow(i.region ? 'run' : 'party', () => { this.ask({ t: 'invite.answer', id, yes }); });
+    const i = this.invites.find((x) => x.id === id); if (!i) return; if (this.status !== 'online') return void this.ask({ t: 'invite.answer', id, yes }); const send = () => { this.ask({ t: 'invite.answer', id, yes }); };
+    if (!yes) send(); else if (!this.h.follow(i.region ? 'run' : 'party', send)) return; this.invites = without(this.invites, id); this.changed();
   }
   inviteLink(): Promise<string | null> {
     this.link?.done(null); if (!this.ask({ t: 'invite.link' })) return Promise.resolve(null);
@@ -119,8 +119,8 @@ export class Social implements SocialApi {
   /** Eingelöst wird über das Spiel: Ohne Konto, Leitung oder Wanderer wartet der Code. */ useLink(code: string) { this.redeem(code); } redeem: (code: string) => void = () => {};
   leaveParty() { if (!this.party) return; this.h.quit(); if (!this.ask({ t: 'party.leave' })) return; this.crew = null; this.joinWish = null; this.derive(); this.changed(); }
   removeMember(id: string) { if (this.ask({ t: 'party.remove', id }) && this.party) { this.party = { ...this.party, members: without(this.party.members, id) }; this.changed(); } }
-  answerEmbark(yes: boolean) { if (!this.embark) return; this.embark = null; this.changed(); if (!yes) return void this.ask({ t: 'embark.answer', yes }); this.h.follow('run', () => { this.ask({ t: 'embark.answer', yes }); }); }
-  joinRun(v: boolean) { const go = () => { if (!this.ask({ t: 'join', v })) return; this.joinWish = { v, until: Date.now() + TRUST }; this.derive(); this.changed(); }; if (v) this.h.follow('run', go); else go(); }
+  answerEmbark(yes: boolean) { if (!this.embark) return; const send = () => { this.ask({ t: 'embark.answer', yes }); }; if (!yes) send(); else if (!this.h.follow('run', send)) return; this.embark = null; this.changed(); }
+  joinRun(v: boolean) { const wish = (w: typeof this.joinWish) => { this.joinWish = w; this.derive(); this.changed(); }, go = () => { wish(this.ask({ t: 'join', v }) ? { v, until: Date.now() + TRUST } : null); }; if (!v) go(); else if (this.h.follow('run', go)) wish({ v, until: Date.now() + 2 * TRUST }); }
 
   // ------------------------------------------------------------ Chat
   private key(ch: ChatChannel, peer?: string) { return ch === 'friend' ? `friend:${peer ?? ''}` : ch; }

@@ -1,4 +1,4 @@
-import type { AccountApi, AppApi, LobbyState, AppEvents, AudioApi, Curtain, GameSession, InputApi, LoadView, RenderApi, ScreenId, SystemState } from '../contracts/app';
+import type { AccountApi, AppApi, LobbyPlayer, LobbyState, AppEvents, AudioApi, Curtain, GameSession, InputApi, LoadView, RenderApi, ScreenId, SystemState } from '../contracts/app';
 import { EXPEDITION_REGIONS, type ClassId, type CompanionId, type DifficultyId, type EquipSlot, type RegionId } from '../contracts/ids';
 import type { MetaAction, OpenRun, ProfileSave, RunSummary, SettingsSave, ActionResult } from '../contracts/meta';
 import type { GameCommand, MapSpec, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
@@ -158,10 +158,11 @@ export class App implements AppApi {
   private depart(region: RegionId, difficulty: DifficultyId): { ok: boolean; message?: string } {
     if (this.loader.busy) return { ok: false, message: 'Das Spiel lädt gerade noch. Einen Moment bitte.' };
     if (this.departing) return { ok: false, message: 'Deine Gruppe wird gerade gefragt. Einen Moment bitte.' };
-    if (region !== 'hub' && this.character && this.character.inventory.length >= BAG_FULL) return { ok: false, message: `Dein Gepäck ist randvoll: ${this.character.inventory.length} Gegenstände. Zerlege oder verkaufe zuerst etwas.` };
+    if (region !== 'hub' && this.bagFull) return { ok: false, message: this.bagFull };
     if (region !== 'hub' && !canEnter(this.profile, region, difficulty)) return { ok: false, message: 'Dieses Gebiet ist noch versiegelt.' };
     if (region !== 'hub' && this.line.online && !this.line.draining && this.social.mates.some((m) => m.online && !m.inRun)) this.askParty(region, difficulty); else this.begin(region, difficulty); return { ok: true };
   }
+  /** Warum niemand so aufbrechen darf, leer = darf */ private get bagFull() { const n = this.character?.inventory.length ?? 0; return n >= BAG_FULL ? `Dein Gepäck ist randvoll: ${n} Gegenstände. Zerlege oder verkaufe zuerst etwas.` : ''; }
   /** Aufbruch, zu dem die Gruppe gerade gefragt wird; die Zuflucht läuft solange weiter */ departing: { readonly region: RegionId; readonly difficulty: DifficultyId; /** Serverzeit (ms) */ readonly until: number } | null = null; private departIn = 0;
   private askParty(region: RegionId, difficulty: DifficultyId) {
     const q = (this.departing = { region, difficulty, until: this.social.now() + SOCIAL.embarkTtl * 1000 }); this.departIn = SOCIAL.embarkTtl + 6; this.social.changed(); this.emit('lobby', undefined);
@@ -181,7 +182,7 @@ export class App implements AppApi {
     if (this.awaiting) return this.emit('toast', { text: 'Deine Funde werden noch verbucht. Einen Moment bitte.', tone: 'info' });
     if (this.line.seated) this.line.leave(); // eine Welt, die noch gar nicht stand
     this.calledOff(); if (regionId !== 'hub' && this.doubt) this.recoverRun(this.doubt); // länger lässt sich nicht warten: Vor dem nächsten Lauf muss der vorige verbucht sein
-    this.owed = this.behind = null; // Wer jetzt allein weiterspielt, dessen Stand darf nicht mehr still ersetzt werden. Das Konto fragt dann nach.
+    if (regionId !== 'hub') this.owed = this.behind = null; // Wer jetzt allein weiterspielt, dessen Stand darf nicht mehr still ersetzt werden. Das Konto fragt dann nach.
     if (this.session) this.settle(this.session); // vor dem Setup: Aufstieg und Beute gelten schon in der neuen Welt
     const spec = this.specOf(regionId, difficulty, regionId === 'hub' ? HUB_SEED : charts.seed(regionId));
     this.enterWorld({ place: regionId, why }, () => { const s = new LocalSession(spec, buildSetup(this.profile, c), this.settings.companion); moved?.(s); return s; });
@@ -242,10 +243,10 @@ export class App implements AppApi {
     if (g.update(dt, me)) this.social.changed(); s.visitors = this.settings.showOthers === false ? undefined : g.actors; if (g.instance) this.step.step(dt, me, (m) => this.line.send(m));
   }
   /** Zusage zu einer Einladung oder einem Aufbruch: Die eigene Mission endet wie beim Abbrechen, Funde bleiben. Gewartet wird in der Zuflucht. */
-  private follow(into: 'party' | 'run', then: () => void) {
-    if (into === 'party') return then(); if (!this.character) return this.go('create'); if (this.departing) this.calledOff();
+  private follow(into: 'party' | 'run', then: () => void): boolean {
+    if (!this.character) { this.go('create'); return false; } if (into === 'party') { then(); return true; } const full = this.bagFull; if (full) { this.emit('toast', { text: full, tone: 'bad' }); return false; } if (this.departing) this.calledOff();
     if (this.line.seated) this.leaveRoom(false); const s = this.session, home = s instanceof LocalSession && s.state.run.phase === 'hub' && this.screen === 'game'; this.waiting = true;
-    void (this.awaiting ? this.upload() : Promise.resolve()).then(() => { if (!home && !this.loader.busy && !this.line.seated) this.begin('hub', 'wanderer'); this.waiting = true; return this.upload(); }).then((r) => { if ('error' in r) this.emit('toast', { text: r.error, tone: 'bad' }); else then(); });
+    void (this.awaiting ? this.upload() : Promise.resolve()).then(() => { if (!home && !this.loader.busy && !this.line.seated) this.begin('hub', 'wanderer'); this.waiting = true; return this.upload(); }).then((r) => { if ('error' in r) this.emit('toast', { text: r.error, tone: 'bad' }); else then(); }); return true;
   }
   /** Der Einladungslink aus der Adresse: Er gilt, sobald jemand angemeldet ist und einen Wanderer hat. */
   private useInvite() { if (!this.invite || !this.character || !this.line.online) return; if (this.line.send({ t: 'invite.use', code: this.invite })) { this.invite = null; history.replaceState(null, '', location.pathname); } }
@@ -289,7 +290,9 @@ export class App implements AppApi {
   // ---- Gemeinsame Mission
   /** Eine gemeinsame Welt ist da. Eine noch offene Abrechnung und ihr Ergebnis kommen zuerst. */
   private roomWorld(s: ClientSession) {
-    const no = this.declined; this.declined = null; if (no !== null && no === s.state.spec.seed) { s.dispose(); return this.line.leave(); } this.calledOff(); if (this.doubt) this.ownDoubt(null); if (this.continues(s.state.spec)) { this.incoming = s; this.incomingT = 0; return; }
+    const no = this.declined; this.declined = null; if (no !== null && no === s.state.spec.seed) { s.dispose(); return this.line.leave(); }
+    const old = this.session; if (old instanceof LocalSession && this.handed.has(old) && !this.isSettled(old) && old.state.run.phase !== 'active' && old.state.run.seed === s.state.spec.seed) { this.dropHand(); this.settleUp(true, 15); s.dispose(); return this.line.leave(); } // währenddessen hier abgebrochen: Der Server verbucht das
+    this.calledOff(); if (this.doubt) this.ownDoubt(null); if (this.continues(s.state.spec)) { this.incoming = s; this.incomingT = 0; return; }
     if (this.later) { this.unload(); this.dropNext(); this.nextWorld = s; } else this.enterRoom(s);
   }
   private get later() { return !!this.awaiting || (this.screen === 'result' && !this.waiting); }
@@ -337,7 +340,7 @@ export class App implements AppApi {
     const world = this.session; if (o && (!world || this.isSettled(world) || (world instanceof LocalSession && world.state.run.phase === 'hub')) && (o.in -= dt) <= 0) { o.in = 5; void this.collect(); }
     if (!w || (this.line.seated && !this.line.online)) return; const before = w.left; w.left -= dt; if (Math.floor(before / 2) !== Math.floor(w.left / 2)) void this.collect(); if (w.left > 0 || this.awaiting !== w) return;
     this.awaiting = null; this.owed = { stand: null, in: 5 }; this.emit('toast', { text: 'Der Server antwortet nicht. Deine Auswertung ist in deinem Konto gesichert.', tone: 'info' });
-    if (this.nextWorld) this.enterRoom(this.nextWorld); else if (this.session instanceof ClientSession) { this.setSession(null); this.begin('hub', 'wanderer'); }
+    if (this.nextWorld) this.enterRoom(this.nextWorld); else if (this.session && this.isSettled(this.session)) { this.setSession(null); this.begin('hub', 'wanderer'); }
   }
   /** Lädt den Stand hoch; vorher muss eine ausstehende Abrechnung da sein. */
   private async upload(): Promise<{ rev: number } | { error: string }> {
@@ -492,11 +495,15 @@ export class App implements AppApi {
   private adopted() {
     this.leaveRoom(false); this.dropHand(); this.calledOff(); this.owed = this.behind = this.doubt = null; this.waiting = false; this.summary = null; this.setPaused(false); this.setSession(null); this.setSystem({ recovered: null }); this.recover(); this.store.adjusted(this.profile); this.touch(); this.save(); this.emit('settings', undefined); this.go('title');
   }
+  private crew: { of: unknown; list: readonly LobbyPlayer[] } = { of: null, list: [] };
+  /** Plätze der Gruppe für das Bild (Ringfarben); wird in jedem Bild gelesen, darum gemerkt */
+  get seats(): readonly LobbyPlayer[] {
+    const p = this.social.party; if (this.crew.of !== p) this.crew = { of: p, list: (p?.members ?? []).flatMap((m) => (m.hero ? [{ name: m.hero.name, classId: m.hero.classId, level: m.hero.level, ready: true, host: m.id === p!.lead, local: m.id === p!.you, connected: m.online, slot: m.slot, account: m.name, inWorld: m.inRun, tint: m.tint }] : [])) }; return this.crew.list;
+  }
   // ---- Veraltet: nur noch, bis die neue Oberfläche steht. Räume mit Lobby, Code und Bereitmelden gibt es nicht mehr.
   /** @deprecated Gruppe in der früheren Form; neu: `social` */
   get lobby(): LobbyState {
-    const p = this.social.party, l = this.line; return { status: !p && !l.seated ? 'offline' : l.online ? 'connected' : 'reconnecting', role: p || l.seated ? 'host' : null, code: '', link: '', error: null, ping: l.ping, note: null, phase: l.seated ? 'run' : p ? 'hub' : null, region: p?.run?.region ?? null, draining: l.draining, needClass: null, refusal: null,
-      players: (p?.members ?? []).flatMap((m) => (m.hero ? [{ name: m.hero.name, classId: m.hero.classId, level: m.hero.level, ready: true, host: m.id === p!.lead, local: m.id === p!.you, connected: m.online, slot: m.slot, account: m.name, inWorld: m.inRun, tint: m.tint }] : [])) };
+    const p = this.social.party, l = this.line; return { status: !p && !l.seated ? 'offline' : l.online ? 'connected' : 'reconnecting', role: p || l.seated ? 'host' : null, code: '', link: '', error: null, ping: l.ping, note: null, phase: l.seated ? 'run' : p ? 'hub' : null, region: p?.run?.region ?? null, draining: l.draining, needClass: null, refusal: null, players: [...this.seats] };
   }
   /** @deprecated */ hostCoop() { this.emit('toast', { text: 'Spiel einfach los: Freunde lädst du jetzt direkt im Spiel ein.', tone: 'info' }); }
   /** @deprecated neu: `social.useLink` */ joinCoop(c: string) { this.social.useLink(c); } /** @deprecated */ setReady(_v: boolean) {} /** @deprecated neu: `social.leaveParty` */ leaveCoop() { this.social.leaveParty(); }
@@ -535,7 +542,7 @@ export class App implements AppApi {
     for (const e of s.drain()) if (e.type === 'story' && e.playerId === s.localId) this.story(e.flag); // die Welt wird nicht mehr gezeigt, Geschichte bleibt
     this.settled.add(s); this.profile.lastRun = s.runId; const r = s.state.run; this.summary = applyRunResult(this.profile, this.character, r, this.lootOf(s), r.phase === 'victory'); this.touch(); this.save(); return true;
   }
-  private finishRun(s: GameSession) { if (this.settle(s)) this.go('result'); }
+  private finishRun(s: GameSession) { if (this.settle(s)) this.go('result'); else if (!this.awaiting) this.settleUp(true, 15); /* der Server hat den Lauf und verbucht ihn */ }
 }
 
 const RELOADED = 'rogue-duo-eclipse:neu-geladen';
