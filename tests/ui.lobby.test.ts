@@ -3,7 +3,7 @@ import type { LobbyPlayer, LobbyState } from '../src/contracts/app';
 import { Regions } from '../src/sim/registry';
 import '../src/data/regions';
 import { lobbyKey } from '../src/ui/screens/lobby';
-import { canGo, canKick, canReady, canSwap, leaderKey, leaderNote, leaveRoomText, onRoomServer, plainError, plainNote, retryWay, roomHints, roomOpen, searching, seatState, traceOf, WHERE } from '../src/ui/screens/lobby/seats';
+import { canGo, canKick, canReady, canSwap, isBarred, leaderKey, leaderNote, leaveRoomText, onRoomServer, plainError, plainNote, retryWay, roomHints, roomOpen, searching, seatState, traceOf, WHERE } from '../src/ui/screens/lobby/seats';
 import { copyNote } from '../src/ui/panels/settings/vault';
 
 const NAMES = ['Torvald', 'Nyx', 'Elowen', 'Morwen'], CLASSES = ['guardian', 'shade', 'arcanist', 'soulcaller'] as const;
@@ -56,6 +56,15 @@ describe('Die Übrigen', () => {
   it('kennen jedes Gebiet bei seinem Namen', () => { for (const [id, text] of Object.entries(WHERE)) if (id !== 'hub') { const words = Regions.get(id as never).name.split(' ').slice(1).map((w) => w.slice(0, 5)); for (const w of words) expect(text, id).toContain(w); } });
 });
 
+describe('Warten auf eine verwaiste Expedition', () => {
+  const wait = (...others: LobbyPlayer[]) => roomHints(guest([...others, seat(3, { local: true, inWorld: false })], { phase: 'run', region: 'woods' }));
+  it('sagt, dass es gleich weitergeht, statt auf Getrennte zu vertrösten', () => {
+    expect(wait(seat(0, { inWorld: true, ...lost }))).toEqual(['Torvald hat unterwegs die Verbindung verloren.', 'Kommt Torvald nicht gleich zurück, endet die Expedition und es geht hier weiter.']);
+    expect(wait(seat(0, { inWorld: true, ...lost }), seat(1, { inWorld: true, ...lost }), seat(2, { inWorld: false }))).toEqual(['Torvald und Nyx haben unterwegs die Verbindung verloren.', 'Kommt niemand gleich zurück, endet die Expedition und es geht hier weiter.']);
+    expect(wait(seat(0, { inWorld: true, ...lost }), seat(1, { inWorld: true }))[0]).toContain('Die anderen sind in den Verlorenen Wäldern.');
+  });
+});
+
 describe('Zustand des Raums', () => {
   it('nennt je Platz, was bekannt ist, und sonst nichts', () => {
     const on = { phase: 'lobby' as const }, run = { phase: 'run' as const }; expect([seat(1), seat(1, ready), seat(1, lost), seat(0), seat(0, ready)].map((p) => seatState(p, on))).toEqual(['waits', 'ready', 'lost', 'leads', 'ready']);
@@ -72,6 +81,7 @@ describe('Zustand des Raums', () => {
   it('behauptet beim Verbinden nichts', () => { expect(roomHints(guest([seat(1, { local: true })], { status: 'connecting', phase: null }))).toEqual([]); });
   it('zeichnet neu, wenn sich Phase, Gebiet oder Erneuerung ändern', () => { const l = room([me]); for (const o of [{ phase: 'run' as const }, { region: 'woods' as const }, { draining: true }]) expect(lobbyKey({ ...l, ...o })).not.toBe(lobbyKey(l)); expect(lobbyKey({ ...l, ping: 80 })).toBe(lobbyKey(l)); });
   it('überlebt den Weggang der Raumleitung nur auf dem Server', () => { const l = room([me, seat(1)]); expect(leaveRoomText(l)).toMatch(/^Nyx übernimmt die Raumleitung\. Mit demselben Code/); expect(leaveRoomText(room([me, seat(1), seat(2)]))).toMatch(/^Ein anderer übernimmt/); expect(leaveRoomText(room([me, seat(1, lost), seat(2)]))).toMatch(/^Elowen übernimmt/); expect(leaveRoomText(room([me, seat(1, lost)]))).toBe('Mit demselben Code kommst du zurück, solange ein Platz frei ist.'); expect(leaveRoomText({ ...l, phase: undefined })).toContain('schließt er sich auch für Nyx'); expect(leaveRoomText(room([me]))).toBeNull(); });
+  it('bietet Gewiesenen keinen neuen Versuch an', () => { const l = room([], { status: 'failed', role: null, code: '' }); expect(isBarred({ ...l, refusal: 'barred' })).toBe(true); expect(isBarred(l)).toBe(false); expect(isBarred({ ...l, refusal: 'room_full' })).toBe(false); expect(isBarred({ ...l, status: 'offline', refusal: 'barred' })).toBe(false); });
   it('findet nach einem Fehlschlag den Weg zurück', () => {
     const none = { role: null, code: '', phase: null }, via = (l: LobbyState) => retryWay(traceOf(traceOf(null, l), none)), g = guest([seat(1, { local: true })]);
     expect(retryWay(traceOf(null, none))).toBeNull(); expect(via(g)).toEqual({ join: 'GLUT42' }); expect(via({ ...g, phase: undefined })).toEqual({ join: 'GLUT42' }); expect(via(room([me])), 'der Raum besteht auf dem Server weiter').toEqual({ join: 'GLUT42' });

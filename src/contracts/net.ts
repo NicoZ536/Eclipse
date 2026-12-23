@@ -1,6 +1,6 @@
 /** Vertrag zwischen Browser und Spielserver: Konto-API, Raumnachrichten, Grenzen. Beschreibung in docs/SERVER.md. */
 import type { ClassId, CompanionId, DifficultyId, RegionId, EquipSlot } from './ids';
-import type { RunSummary } from './meta';
+import type { RunDeed, RunSummary } from './meta';
 import type { GameCommand, RunPlayerLoot } from './sim';
 import type { HostMsg, RunBrief } from '../net/protocol';
 
@@ -11,7 +11,7 @@ import type { HostMsg, RunBrief } from '../net/protocol';
 export const LIMITS = {
   nameMin: 3, nameMax: 16, passwordMin: 8, passwordMax: 128,
   /** Hülle des Spielstands, entpackt, in Bytes */ saveBytes: 1_000_000,
-  codeLength: 6, /** Platz in Zuflucht und Lobby */ rejoinHub: 120, /** Platz in einer laufenden Expedition */ rejoinRun: 180, /** so lange bleibt die Leitung in Zuflucht und Expedition bei einem Getrennten; dann führt ein Anwesender, der Platz bleibt frei */ leaderAway: 20,
+  codeLength: 6, /** Platz in Zuflucht und Lobby */ rejoinHub: 120, /** Platz in einer laufenden Expedition */ rejoinRun: 180, /** dasselbe, solange dort nur noch Getrennte stehen und jemand im Raum auf sie wartet */ rejoinWaited: 45, /** so lange bleibt die Leitung in Zuflucht und Expedition bei einem Getrennten; dann führt ein Anwesender, der Platz bleibt frei */ leaderAway: 20,
   /** Raum ohne Anwesende und ohne laufende Expedition: Wer den Link verschickt, sitzt oft minutenlang im Messenger */ emptyRoom: 1800,
   /** ohne Eingabe aller Spieler endet der Lauf wie bei einer Trennung */ idleRun: 1200,
   /** geordnete Nachricht vom Browser, Bytes */ textBytes: 8192, /** Eingabepaket, Bytes */ inputBytes: 1024, /** geordnete Nachrichten je Sekunde */ textRate: 30, /** Eingabepakete je Sekunde, im Mittel */ inputRate: 60,
@@ -63,7 +63,7 @@ export interface ApiRoutes {
 }
 
 /** Ergebnis eines Mehrspielerlaufs für einen Spieler, wie es verbucht wird. lost = getrennt: Alles Gefundene bleibt, kein Siegbonus, keine Niederlage */
-export interface RunResult { phase: 'victory' | 'failed' | 'lost'; run: RunBrief; loot: RunPlayerLoot; /** Geschichts-Flags aus diesem Lauf */ story: string[] }
+export interface RunResult { phase: 'victory' | 'failed' | 'lost'; run: RunBrief; loot: RunPlayerLoot; /** Geschichts-Flags aus diesem Lauf */ story: string[]; /** Taten aller, die mit aufgebrochen sind, aus Sicht dieses Spielers; fehlt, wer allein war */ party?: RunDeed[] }
 
 // ---------------------------------------------------------------- Raum (WebSocket: Text = geordnet, Binär = Eingaben und Schnappschüsse)
 export type RoomPhase = 'lobby' | 'hub' | 'run';
