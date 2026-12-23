@@ -134,7 +134,7 @@ export function createLiquids(c: EnvCtx): EnvModule {
     const tiles: Tile[] = []; for (let tz = -pad; tz < h + pad; tz += T) for (let tx = -pad; tx < w + pad; tx += T) {
       const pos: number[] = [], as: number[] = [], idx: number[] = [], seen = new Map<number, number>(); const v = (x: number, z: number) => { const k = (z + pad) * (w + pad * 2 + 1) + x + pad; let i = seen.get(k); if (i === undefined) { seen.set(k, (i = as.length / 2)); if (shore) { const e = Math.max(mask![at(x, z)]!, mask![at(x - 1, z)]!, mask![at(x, z - 1)]!, mask![at(x - 1, z - 1)]!); pos.push(x, rim(x, z) ? Math.min(y, c.field.heightAt(x, z) - 0.3) : y, z); as.push(Math.min(shore.at(x, z), Math.max(c.field.sdAt(x, z), -0.6)), e); } else { pos.push(x, y, z); as.push(c.field.sdAt(x, z), 0); } } return i; };
       for (let z = tz; z < Math.min(h + pad, tz + T); z++) for (let x = tx; x < Math.min(w + pad, tx + T); x++) { const i = at(x, z); if (shore ? !mask![i] : !under(x, z)) continue; if (sd[i]! < from || sd[i]! > far) continue; const a = v(x, z), b = v(x + 1, z), d = v(x + 1, z + 1), e = v(x, z + 1); idx.push(a, e, b, b, e, d); }
-      if (idx.length) tiles.push({ attrs: { position: new THREE.Float32BufferAttribute(pos, 3), aSd: new THREE.Float32BufferAttribute(as, 2) }, index: idx, split: 4 });
+      if (idx.length) tiles.push({ attrs: { position: new THREE.Float32BufferAttribute(pos, 3), aSd: new THREE.Float32BufferAttribute(as, 2) }, index: idx, split: 2 });
     }
     const s = TileSheet.join(tiles, m)?.sheet; if (s) { s.mesh.renderOrder = order; sheets.push(s); c.root.add(s.mesh); }
   };
