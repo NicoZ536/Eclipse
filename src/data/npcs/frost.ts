@@ -32,7 +32,7 @@ const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   },
   ysolde: {
     talk: talk('talk_ysolde_frost', after, {
-      a: { tone: 'happy', text: 'Ich habe es gefunden! Im Burgbuch der Frostkrone steht: ein Schlitten, darin Linn und ihre Amme Edda, dazu Halvar, der Kutscher. Unter „Ankunft“ steht nichts.', options: [['Warum waren sie im Winter unterwegs?', 'why'], ['Was wurde aus Halvar?', 'coach']] },
+      a: { tone: 'happy', text: 'Ich habe es gefunden! Im Burgbuch der Frostkrone steht: der große Reiseschlitten, nicht ihr kleiner zum Spielen, darin Linn und ihre Amme Edda, dazu Halvar, der Kutscher. Unter „Ankunft“ steht nichts.', options: [['Warum waren sie im Winter unterwegs?', 'why'], ['Was wurde aus Halvar?', 'coach']] },
       why: { tone: 'sad', text: 'Weil bei Karhaz das Brennholz aus war. In der Winterburg lag noch genug, darum hat er Linn dorthin geschickt. Danach wollte er nie wieder einen Winter.', options: [['Dann hat alles auf dem Pass angefangen.', 'lamp']] },
       coach: { tone: 'sad', text: 'Er hat Hilfe geholt und kam zu spät. Danach hat er den Pass jeden Tag freigeräumt, damit so etwas nie wieder passiert. Auch als Toter noch.', options: [['Das wissen wir jetzt.', 'lamp']] },
       lamp: { tone: 'happy', text: 'Das schreibe ich alles auf! Und eure Laterne könnt ihr gleich hier im Archiv lernen. Stellt sie im Kampf auf, dann heilt ihr in ihrem Licht und schlagt härter zu.', options: [['Danke, Ysolde.']] },
@@ -41,8 +41,8 @@ const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   },
   maera: {
     talk: talk('talk_maera_frost', after, {
-      a: { tone: 'think', text: 'Ich habe unter den Toten nach der kleinen Linn gefragt. Keiner hat sie gesehen, und das ist eine gute Nachricht.', options: [['Warum ist das gut?', 'sum']] },
-      sum: { tone: 'happy', text: 'Weil sie gestorben ist, bevor Karhaz die Sonne angekettet hat. Damals sind die Toten noch nicht aufgestanden. Linn hat also schon lange ihre Ruhe.', options: [['Und Edda?', 'tell'], ['Das ist schön zu hören.']] },
+      a: { tone: 'think', text: 'Linn und ihr Vater sind schon zusammen gegangen, das wisst ihr ja. Aber Edda wusste es nicht. Ich habe es ihr heute Nacht erzählt.', options: [['Was hat sie gesagt?', 'sum']] },
+      sum: { tone: 'happy', text: 'Erst nichts. Dann hat sie gefragt, ob Linn warme Handschuhe anhatte. Ich habe Ja gesagt, und da hat sie zum ersten Mal gelacht.', options: [['Kommt sie noch öfter?', 'tell'], ['Das ist schön zu hören.']] },
       tell: { tone: 'neutral', text: 'Sie kommt manchmal nachts vorbei, seit ihr sie befreit habt. Sie fragt dann, ob mir kalt ist. Mir ist nicht kalt, ich bin nur müde.', options: [['Schlaf ein bisschen, Maera.']] },
     }),
     idle: [{ ...rumor, tone: 'neutral', text: 'Von der Frostkrone kommt nie eine Seele zu mir. Die Leute dort oben haben vielleicht noch gar nicht gemerkt, dass sie tot sind.' }],
