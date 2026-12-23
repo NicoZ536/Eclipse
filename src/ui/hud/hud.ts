@@ -52,6 +52,7 @@ export function createHud(ui: Ui): View {
     const me = f.byId.get(session.localId); if (!me) return false; f.me = me; f.kit = me.setup ?? app.character?.loadout ?? NO_KIT;
     readParty(st.actors, me.id, app.lobby, f.party); f.away = session.role === 'solo' ? NOBODY : awaySeats(app.lobby, f.party); f.eye = watch.eye(st.actors, me);
     for (const a of st.actors) if ((a.boss || a.id === st.run.bossId) && a.team === 'foes' && (!f.boss || a.id === st.run.bossId)) f.boss = a;
+    if (!f.boss) for (const a of st.actors) if (a.midboss && a.team === 'foes' && (!f.boss || f.boss.dead)) f.boss = a; // Zwischengegner nur, solange kein Boss da ist
     f.veiled = !!f.boss && unseen(f.boss); return true;
   };
   const look = (x: number, y: number, z: number) => ui.render.worldToScreen(x, y, z);

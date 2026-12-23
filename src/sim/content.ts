@@ -10,6 +10,7 @@ import '../data/enemies';
 import '../data/elites';
 import '../data/companions';
 import '../data/bosses';
+import '../data/midbosses';
 import '../data/regions';
 import '../data/legendaries';
 import '../data/events';

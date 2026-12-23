@@ -111,7 +111,7 @@ function think(s: BossSpec, w: World, a: Actor, dt: number) {
   if (s.move) s.move(b); else stalk(b, s.keep, s.speed[b.phase - 1] ?? 1);
 }
 /** In der Gruppe reihum: Keiner ist zweimal hintereinander dran, solange andere stehen. Ein Angriff samt Folgeschlägen zählt als eine Runde. */
-function turnTarget(w: World, a: Actor): Actor | null {
+export function turnTarget(w: World, a: Actor): Actor | null {
   const m = a.mem, l = visibleHeroes(w, a).filter((h) => dist(h.x, h.z, a.x, a.z) < LEASH), cur = l.find((h) => h.id === m.turnOf); if (!l.length) return null;
   const busy = !!a.action || !!m.queue?.length; if (cur && (busy || (m.lastAt === m.turnAt && w.state.time < m.turnUntil))) return cur;
   const t = inTurn(a, 'target', l, 1)[0]!; m.turnOf = m.target = t.id; m.turnAt = m.lastAt; m.turnUntil = w.state.time + PATIENCE; return t;
