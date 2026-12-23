@@ -1,5 +1,5 @@
 /**
- * Stationen der Zuflucht von Anfang bis Ende: kaufen und anlegen, wiegen und verkaufen, lernen, lesen, entzünden, tauschen, Begleiter wählen, rasten, nachschlagen.
+ * Stationen der Zuflucht von Anfang bis Ende: kaufen und anlegen, wiegen und verkaufen, lernen, lesen, entzünden, tauschen, Begleiter wählen, rasten, nachschlagen, Karte lesen, Ziel wählen und aufbrechen.
  * Dazu in jedem Reiter: alles mit Pfeiltasten erreichbar, nichts unter Rändern oder Aussparung, Öffnen ohne Ruckler.
  * node e2e/stationen.mjs [pc|hoch|quer]      ohne Angabe alle drei nebeneinander
  */
@@ -11,7 +11,7 @@ const only = process.argv[2], kill = setTimeout(() => { console.error('✗ zu la
 /** Breite, Höhe, sicherer Bereich links, rechts, oben, unten */ const SIZES = { pc: [1440, 900], hoch: [393, 852, 0, 0, 59, 34], quer: [852, 393, 59, 59, 0, 21] };
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error', plugins: [{ name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_q, r) => { r.statusCode = 503; r.end(); }); } }] }); await server.listen();
 const url = `http://127.0.0.1:${server.httpServer.address().port}/`, browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const TABS = { market: ['buy', 'sell'], archive: ['teach', 'records', 'story', 'syn', 'beasts'], sanctuary: ['altar', 'barter'], training: ['mates', 'heroes', 'yard'] };
+const TABS = { market: ['buy', 'sell'], archive: ['teach', 'records', 'story', 'syn', 'beasts'], sanctuary: ['altar', 'barter'], training: ['mates', 'heroes', 'yard'], portal: ['map'] };
 
 async function run(size) {
   const [width, height, ...inset] = SIZES[size], touch = size !== 'pc', ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), p = await ctx.newPage(), errors = [], ok = (t) => console.log(`✓ ${size}: ${t}`); p.on('pageerror', (e) => errors.push(e.message)); p.setDefaultTimeout(8000);
@@ -42,9 +42,15 @@ async function run(size) {
     // ---- Rast und Wegweiser
     await open('pause'); if (touch) { await tab('book'); assert.ok(await p.locator('.rest-supplies').isVisible()); await tab('camp'); } await hit('[data-fk="rest-guide"]'); assert.ok(await p.locator('.window.guide').count()); await hit('[data-fk="page-defence"]'); await hit('[data-fk="turn"]'); assert.equal(await p.locator('[data-fk="page-elements"]').getAttribute('aria-selected'), 'true', 'weiterblättern'); await p.keyboard.press('Escape'); await p.waitForTimeout(300); assert.ok(await p.locator('.window.rest').count(), 'zurück zur Rast'); await hit('[data-fk="rest-go"]'); assert.equal(await p.locator('.window').count(), 0, 'Weiter schließt'); ok('Rast und Wegweiser');
 
+    // ---- Karte: Zettel klappen weg, die Legende geht auf und zu
+    await open('map'); const key = () => p.locator('.map-signs').isVisible(), was = await key(); assert.equal(was, !touch, 'Legende: am Rechner offen, auf dem Telefon zu'); await hit('.map-legend'); assert.equal(await key(), !was); await hit('.map-legend'); assert.match(await p.locator('.map-order').innerText(), /\S/); { const f = (await p.evaluate(audit)).filter((x) => touch || !/^Tippfläche/.test(x)); assert.deepEqual(f, [], 'Karte'); } ok('Karte: Auftrag und Legende');
+    // ---- Portal: Gebiete auf der Karte wählen, Verschlossenes erklärt sich, Schwierigkeit
+    await open('portal'); const at = () => p.locator('.rm-spot[aria-pressed="true"]').getAttribute('data-pick'), paper = () => p.locator('.st-sheet').innerText(); assert.equal(await p.locator('.rm-spot').count(), 5, 'fünf Gebiete'); assert.equal(await at(), 'valtheris', 'das nächste Ziel ist vorgewählt'); assert.match(await p.locator('.rm-shards').innerText(), /1 von 4/);
+    await hit('[data-fk="rg-woods"] .rm-tag'); assert.equal(await at(), 'woods'); assert.match(await paper(), /Mondholz/); if (touch && !(await p.evaluate(() => innerWidth > innerHeight))) { await hit('.sheet-bar .next'); assert.equal(await at(), 'valtheris', 'weiterblättern'); } await p.evaluate(() => document.querySelector('[data-fk="rg-citadel"]').click()); await p.waitForTimeout(300); assert.match(await paper(), /Besiege zuerst/); await hit('[data-fk="ahead"]'); assert.equal(await at(), 'valtheris'); ok('Portal: Gebiete wählen, Verschlossenes, zurück zum Ziel');
+
     // ---- Jeder Reiter: Maße und Erreichbarkeit
     const bad = []; for (const [n, list] of Object.entries(TABS)) for (const t of touch ? [...list, 'works'] : list) {
-      await open(n); await tab(t); const f = (await p.evaluate(audit)).filter((x) => touch || !/^Tippfläche/.test(x)); if (f.length) bad.push(`${n}/${t}: ${f.slice(0, 4).join(' · ')}`);
+      await open(n); if (await p.locator(`[data-fk="tab-${t}"]`).count()) await tab(t); const f = (await p.evaluate(audit)).filter((x) => touch || !/^Tippfläche/.test(x)); if (f.length) bad.push(`${n}/${t}: ${f.slice(0, 4).join(' · ')}`);
       if (size === 'pc') { const miss = await p.evaluate(() => {
         const SEL = 'button:not(:disabled),input:not(:disabled),[tabindex="0"]', scope = document.querySelector('.layer-panel .veil'), all = () => [...scope.querySelectorAll(SEL)].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'), first = all()[0], seen = new Set([first]), todo = [first], boxes = [...scope.querySelectorAll('.scroll')];
         while (todo.length) { const e = todo.pop(); for (const code of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) { if (e.matches('input') && /Left|Right/.test(code)) continue; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); let last = ''; for (let k = 0; k < 40; k++) { e.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true })); const to = document.activeElement, pos = boxes.map((b) => b.scrollTop).join(); if (to !== e) { if (!seen.has(to)) { seen.add(to); todo.push(to); } break; } if (pos === last) break; last = pos; } } } return all().filter((e) => !seen.has(e)).map((e) => (e.getAttribute('aria-label') ?? e.textContent).trim().slice(0, 40)); }); if (miss.length) bad.push(`${n}/${t} nicht erreichbar: ${miss.join(', ')}`); }
@@ -52,6 +58,8 @@ async function run(size) {
     assert.deepEqual(bad, []); ok('jeder Reiter: Ränder, Tippflächen und Pfeiltasten in Ordnung');
     // ---- Öffnen: Mittel aus mehreren Malen, Aufbau samt Satz. Großzügig bemessen, denn Prüfrechner sind langsam.
     const ms = {}; for (const n of Object.keys(TABS)) { const l = []; for (let i = 0; i < 5; i++) { await shut(); l.push(await p.evaluate(async (x) => { const t = performance.now(); window.__app.emit('panel', x); await 0; await 0; document.body.offsetHeight; return performance.now() - t; }, n)); } ms[n] = +l.sort((x, y) => x - y)[2].toFixed(1); } console.log(`   ${size}: Öffnen in ms ${JSON.stringify(ms)}`); for (const [n, v] of Object.entries(ms)) assert.ok(v < 160, `${n} öffnet in ${v} ms`);
+    // ---- Aufbruch
+    await p.waitForFunction(() => !window.__app.loader.busy, null, { timeout: 60_000 }); await open('portal'); await hit('[data-fk="go"]'); await p.waitForFunction(() => window.__app.session?.state.run.regionId === 'valtheris', null, { timeout: 60_000 }); ok('Portal: aufbrechen');
     assert.deepEqual(errors, []); return 0;
   } catch (e) { console.error(`✗ ${size}:`, e.message, errors); return 1; } finally { await ctx.close(); }
 }

@@ -93,7 +93,7 @@ export function mapPanel(ui: Ui): View {
   // ---- Ausschnitt
   /** Erster Blick: alles Bekannte, neben (hochkant unter) dem Auftragszettel */
   const fit = () => {
-    const wide = view.w > view.h * 1.15, left = wide ? task.offsetWidth + rem * 0.6 : 0, top = wide ? 0 : task.offsetHeight + rem * 0.4, foot = wide ? 0 : rem * 3.2, right = wide ? tools.offsetWidth + rem * 0.8 : 0, a = s.state.actors.find((q) => q.id === s.localId), b = sheet.revealed([...(a ? [a] : []), ...rumoured(map, run.discovered)]);
+    const wide = view.w > view.h * 1.15, left = wide ? task.offsetWidth + rem * 0.6 : 0, top = wide ? 0 : task.offsetHeight + rem * 0.4, foot = wide ? 0 : rem * 3.2, right = wide ? tools.offsetWidth + rem * 0.8 : 0, a = s.state.actors.find((q) => q.id === s.localId), b = sheet.revealed([...(a ? [a] : []), ...(run.goal ? [run.goal] : []), ...rumoured(map, run.discovered)]);
     const f = mapFit(b, list.filter((p) => p.label && p.rank !== 2).map((p) => ({ u: p.u, v: p.v, w: rem * 2, h: rem * 2.2 })), view.w - left - right, view.h - top - foot, ui.phone ? 7 : 18, least(), ui.phone ? 7 : 9); view.k = f.k; const free = view.w / 2 - ((b.u1 - b.u0) * f.k) / 2; view.u = f.u - Math.max(0, Math.min((left - right) / 2, left - free)) / f.k; view.v = f.v - (top - foot) / 2 / f.k;
   };
   const least = () => { const b = sheet.bounds; return Math.min(3, view.w / (b.u1 - b.u0 + 20), view.h / (b.v1 - b.v0 + 20)); };

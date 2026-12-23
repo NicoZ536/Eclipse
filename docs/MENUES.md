@@ -33,11 +33,11 @@ Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücke
 | **Charakter** | Werte als vier Säulen, die mit jedem Punkt wachsen; daneben steht vorher, was der Punkt bringt. |
 | **Talente** | Drei Sternbilder in Gestalt ihres Baums (Schild, Faust, Riss). Gelernte Sterne leuchten, Linien zeigen den Weg. Das Blatt nennt jetzige und nächste Wirkung nebeneinander. |
 | **Händler** | Corvins Auslage: Tuch, Haken und Borde, jedes Angebot hängt oder liegt als Ware da, mit Preisschild. Verkauft wird, indem Stücke in die Waagschale wandern; das Gold gegenüber wächst mit. |
-| **Portal** | Die Reisekarte füllt das Fenster. Der Weg zum gewählten Gebiet zeichnet sich ein, das Siegel der Schwierigkeit hängt daran, „Aufbrechen“ liegt am Daumen. |
+| **Portal** | Die Reisekarte füllt das Fenster: nächtliches Meer, darauf fünf Gebiete. Offene sind ausgemalt, verschlossene bleiben eine blasse Zeichnung hinter Wolken. Der Weg zum gewählten Gebiet zeichnet sich ein, die Splittersonne zeigt, wie weit man ist. Das Blatt nennt Lage und Schwierigkeit oder, mit Kapiteln, Etappe, Hauptauftrag und Aufträge; „Aufbrechen“ liegt am Daumen. Hochkant steigt die Karte von der Letzten Glut zur Zitadelle auf und lässt sich hinter dem Blatt verschieben. Platz für Freunde und Einladungen: ein weiterer Reiter in `portal.ts` neben der Reisekarte. |
 | **Archiv** | Ein Regal mit fünf Borden statt fünf gleicher Listen. Lehren sind Buchrücken, Bestien Tafeln eines Bestiariums, Schriften Blätter. Ein Tipp schlägt das Buch auf. |
 | **Heiligtum** | Ein Kirchenfenster: Jedes Seelenlicht ist eine Scheibe. Entzünden füllt sie mit Farbe, jeder Rang macht sie heller. Der Tausch wird zur Opferschale mit zwei Seiten. |
 | **Trainingsplatz** | Die Begleiter stehen als gestochene Figuren in einer Reihe. Wer mitkommt, tritt vor. Der Übungskampf zeigt die Puppe und die letzten Ergebnisse. |
-| **Karte** | Volle Fläche. Legende und Auftrag liegen als Zettel am Rand und lassen sich wegklappen. |
+| **Karte** | Volle Fläche. Auftrag und Legende liegen als Zettel am Rand und lassen sich wegklappen; am Telefon ist die Legende anfangs zu. Beim Öffnen liegt alles Bekannte samt Ziel neben oder unter dem Zettel. |
 | **Rast** | Ein Lagerfeuer in der Mitte, die Wege als große Tafeln darum, „Weiter“ am Daumen. Vorräte und Ziele rücken auf ein eigenes Blatt. |
 
 | **Wegweiser** | Ein aufgeschlagenes Buch auf hellem Papier: Lesezeichen, je Kapitel ein Kopfbild mit der Person, die davon erzählt, unten weiterblättern. |
@@ -45,7 +45,7 @@ Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücke
 Einstellungen bekommen nur den Rahmen.
 
 ## Reihenfolge
-Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster. Händler, Archiv, Heiligtum, Trainingsplatz, Rast und Wegweiser sind fertig; `node e2e/stationen.mjs` spielt sie in drei Größen durch.
+Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster. Händler, Archiv, Heiligtum, Trainingsplatz, Rast, Wegweiser, Portal und Karte sind fertig; `node e2e/stationen.mjs` spielt sie in drei Größen durch.
 
 ## Neue Gegner im Bestiarium
 Ein Gegner erscheint von selbst, sobald ihn ein Gebiet in `src/data/regions.ts` nennt, gleich in welcher Liste. Mit Bossangabe steht er bei den Bossen, mit einer unbekannten Rolle bei den Zwischengegnern. Sein Bildnis zeichnet `node src/ui/dev/portraits.mjs <kennung>`.
