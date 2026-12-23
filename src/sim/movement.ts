@@ -2,7 +2,7 @@ import type { Actor, Gate, LevelMap } from '../contracts/sim';
 import type { World } from './World';
 import { clamp, turnTowards, hypot } from '../core/math';
 import { Enemies } from './registry';
-import { bodiesNear, bodyAt, bodyDist } from './colliders';
+import { bodiesNear, bodyAt, bodyDist, GIANT, lintelsOf } from './colliders';
 
 export function solidAt(map: LevelMap, x: number, z: number): boolean {
   const cx = Math.floor(x), cz = Math.floor(z);
@@ -32,8 +32,11 @@ export function resolveAt(map: LevelMap, gates: readonly Gate[], x: number, z: n
         if (m === l) x = cx - r; else if (m === ri) x = cx + 1 + r; else if (m === t) z = cz - r; else z = cz + 1 + r;
       }
     }
-    const near = bodiesNear(map, x, z);
-    for (let i = 0; i < near.length; i++) { const b = near[i]!, t = bodyAt(b, x, z), px = b.x + b.dx * t, pz = b.z + b.dz * t, dx = x - px, dz = z - pz, rr = r + b.r; if (dx * dx + dz * dz > rr * rr * NEAR) continue; const d = hypot(dx, dz); if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 0; x = k ? px + dx * k : px + rr; z = k ? pz + dz * k : pz; } }
+    // Riesen stoßen zusätzlich an niedrige Bogenscheitel
+    for (let near = bodiesNear(map, x, z), more = r >= GIANT; ; near = lintelsOf(map), more = false) {
+      for (let i = 0; i < near.length; i++) { const b = near[i]!, t = bodyAt(b, x, z), px = b.x + b.dx * t, pz = b.z + b.dz * t, dx = x - px, dz = z - pz, rr = r + b.r; if (dx * dx + dz * dz > rr * rr * NEAR) continue; const d = hypot(dx, dz); if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 0; x = k ? px + dx * k : px + rr; z = k ? pz + dz * k : pz; } }
+      if (!more) break;
+    }
     for (let i = 0; i < gates.length; i++) { const g = gates[i]!; if (!g.closed) continue;
       const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), dx = x - g.x, dz = z - g.z, along = clamp(dx * ux + dz * uz, -g.len / 2, g.len / 2);
       const nx = g.x + ux * along, nz = g.z + uz * along, ex = x - nx, ez = z - nz, d = hypot(ex, ez), rr = r + 0.3;

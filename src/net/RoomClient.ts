@@ -26,7 +26,7 @@ export interface RoomEnv { connect(): Transport; now(): number; every(ms: number
 const HINT = 'rogue-duo-eclipse:raum', BEAT = 250, PING = 1000, /** Stille bis zur Unterbrechung */ SILENCE = 7000, /** Antwortzeit nach dem Aufwachen */ WAKE = 2000, /** Zeit bis zur ersten Antwort */ OPEN = 10_000, RETRY = [300, 1000, 2000, 3000, 5000];
 /** so lange sucht das Spiel einen Raum, in dem noch kein Platz bestand */ const SEEK = 20_000, /** so lange eine verlorene Verbindung zum eigenen Platz: Der Raum wartet in einer Expedition kürzer als am Feuer */ keepFor = (run: boolean) => (run ? LIMITS.rejoinRun + 30 : LIMITS.emptyRoom) * 1000, /** so lange wartet ein Abschied auf seine Abrechnung */ FAREWELL = 10_000, /** so lange wartet er höchstens auf das letzte Hochladen; so lange bleibt der Platz im Raum noch besetzt */ BEFORE = 8000, /** so lange wartet ein Fund auf die Antwort des Servers */ WORN = 8000;
 export const cleanCode = (t: string) => { const m = /[?&#]koop=([A-Z0-9]+)/i.exec(t); return (m ? m[1]! : t).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, LIMITS.codeLength); };
-const blank = (): LobbyState => ({ status: 'offline', role: null, code: '', link: '', error: null, ping: 0, players: [], note: null, phase: null, draining: false, needClass: null });
+const blank = (): LobbyState => ({ status: 'offline', role: null, code: '', link: '', error: null, ping: 0, players: [], note: null, phase: null, draining: false, needClass: null, refusal: null });
 
 export function browserRoomEnv(): RoomEnv {
   // Alles hängt am Ordner der Spielseite, nie an der Wurzel: Das Spiel liegt im Unterverzeichnis einer anderen Seite.
@@ -78,7 +78,7 @@ export class RoomClient {
     // Lehnt der Dienst die Verbindung ab, erfährt der Browser den Grund nur über die Konto-Schnittstelle.
     this.asking = true; const g = this.gen; void this.h.check().then((r) => { if (g !== this.gen && this.up) return; if (r === 'unauthorized' && this.active) { const text = 'Melde dich an, um gemeinsam zu spielen.'; if (this.room) this.vanish(text); else this.fail(text); } }).finally(() => { this.asking = false; });
   }
-  private fail(error: string) { this.want = null; this.remember(null); this.stop(); this.set({ status: 'failed', error, note: null, needClass: null }); }
+  private fail(error: string, refusal: RoomErrorCode | null = null) { this.want = null; this.remember(null); this.stop(); this.set({ status: 'failed', error, note: null, needClass: null, refusal }); }
   private stop() { this.gen++; this.stopBeat?.(); this.stopBeat = null; this.retryAt = 0; this.hang(); }
   /** Der Platz ist ohne Abschied verloren gegangen. `maybe`: Der Raum besteht vielleicht noch, sein Code bleibt gemerkt. */
   private vanish(message: string, maybe = false) { const run = this.phase === 'run'; this.want = null; if (!maybe) this.remember(null); this.stop(); this.clear(); this.lobby = blank(); this.h.gone('lost', message, run); this.h.changed(); }
@@ -164,7 +164,7 @@ export class RoomClient {
     if (code === 'unauthorized') return this.room ? this.vanish(message) : this.fail(message);
     if (this.room && !this.want) { if (code === 'class_taken' || code === 'no_character' || code === 'in_run') this.h.heroRefused(); return this.h.toast(message, 'bad'); }
     if (code === 'class_taken') { this.want = null; this.stop(); return this.set({ status: 'connecting', note: message, needClass: { taken: taken ?? [] } }); }
-    if (code === 'too_fast' && !this.want) return; this.fail(code === 'no_room' && this.restarted ? 'Der Server musste neu starten, euren Raum gibt es nicht mehr. Öffnet einen neuen.' : message);
+    if (code === 'too_fast' && !this.want) return; this.fail(code === 'no_room' && this.restarted ? 'Der Server musste neu starten, euren Raum gibt es nicht mehr. Öffnet einen neuen.' : message, code);
   }
 
   // ------------------------------------------------------------ Lebenszeichen

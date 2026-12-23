@@ -26,6 +26,11 @@ describe('Ausfall der Leitung', () => {
     const s = serve(), [a, b] = await party(s, 'guardian', 'shade'); await depart(s, a!); const c = await join(s.player('arcanist').connect(), a!.room!.code, true); a!.wire!.close(); b!.wire!.close(); await s.run(LIMITS.leaderAway + 5); expect(c.room!.leader).toBe(0); c.send({ t: 'abandon' }); await settle(); expect(c.refused).toBe('not_leader');
     b!.connect(); await s.run(1); expect(c.room!.leader).toBe(1); b!.send({ t: 'abandon' }); await s.run(5); expect(c.room!.phase).toBe('hub');
   });
+  it('lässt Wartende nicht drei Minuten sitzen, wenn unterwegs nur noch Getrennte stehen', async () => {
+    const s = serve(), [a, b] = await party(s, 'guardian', 'shade'); await depart(s, a!); const code = a!.room!.code; a!.wire!.close(); b!.wire!.close(); await s.run(LIMITS.rejoinWaited + 15); expect(s.room().phase, 'ohne Wartende gilt die volle Frist').toBe('run');
+    const c = await join(s.player('arcanist').connect(), code, true); await s.run(LIMITS.rejoinWaited - 5); expect(c.room!.phase, 'die Frist zählt erst ab dem Warten').toBe('run'); b!.connect(); await s.run(10); expect(c.room!.seats.length, 'einer kam zurück').toBe(3); b!.wire!.close(); await s.run(LIMITS.rejoinWaited - 5); expect(c.room!.phase, 'zählt neu').toBe('run');
+    await s.run(10); expect(c.room).toMatchObject({ phase: 'hub', leader: 2 }); expect(c.room!.seats.length).toBe(1); for (const p of [a!, b!]) expect(s.backend.unseen(p.account.id)[0]!.summary.disconnected).toBe(true); expect(s.errors).toEqual([]);
+  });
   it('lässt niemanden drei Minuten am Boden warten, wenn nur noch ein Getrennter steht', async () => {
     const s = serve(), [a, b, c] = await party(s, 'guardian', 'shade', 'arcanist'), w = await depart(s, a!); c!.wire!.close(); await s.run(0.2); for (const h of w.players.slice(0, 2)) { h.dead = true; h.hp = 0; } await s.run(FORSAKEN - 2); expect(b!.room!.phase).toBe('run'); await s.run(8); expect(b!.room!.phase).toBe('hub'); expect(b!.last('booked')!.receipt.summary.victory).toBe(false);
   });

@@ -1,7 +1,7 @@
 import type { GameSession } from '../contracts/app';
 import type { Actor, LevelMap, MapRoom, SimEvent } from '../contracts/sim';
 
-/** Was die Musik aus dem Spielstand liest. Nur Übertragenes, damit Gastgeber und Koop-Gast dasselbe hören (kein `mem`). */
+/** Was die Musik aus dem Spielstand liest. Nur Übertragenes, damit im Koop alle dasselbe hören (kein `mem`). */
 export interface Senses {
   /** Abstand des nächsten lebenden Gegners und der nächsten Elite in m, sonst Infinity */ foe: number; elite: number; /** ID dieser Elite */ eliteId: number;
   /** in einem Raum mit Sperre oder Siegel, der noch nicht geräumt ist */ guarded: boolean;

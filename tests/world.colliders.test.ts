@@ -46,7 +46,7 @@ function survey(map: LevelMap) {
 const beyond = (l: { at: string; gap: number }[], max: number) => l.filter((e) => e.gap > max).sort((a, b) => b.gap - a.gap).map((e) => `${e.at} ${e.gap.toFixed(2)} m`), share = (l: { gap: number }[], max: number) => l.filter((e) => e.gap > max).length / Math.max(1, l.length);
 
 describe('Hindernisse sind sichtbar', () => {
-  it.each([['hub', [2, 3]], ['woods', [3, 9, 7001, 8001, 8006, 8016]], ['valtheris', [12, 16]], ['sanctum', [4, 16]], ['ashlands', [9, 14, 7001, 7002]], ['citadel', [2, 12]]] as [RegionId, number[]][])('%s: wo man anstößt, steht auch etwas', (region, seeds) => {
+  it.each([['hub', [2, 3]], ['woods', [3, 9, 7001, 8001, 8006, 8016]], ['valtheris', [12, 16]], ['sanctum', [4, 16, 7001]], ['ashlands', [9, 14, 7001, 7002]], ['citadel', [2, 12]]] as [RegionId, number[]][])('%s: wo man anstößt, steht auch etwas', (region, seeds) => {
     for (const seed of seeds) { const r = survey(level(region, seed));
       if (process.env.SURVEY) for (const k of ['props', 'edges', 'drops'] as const) appendFileSync(process.env.SURVEY, `${region} ${seed} ${k} ${r[k].length} ${[0.15, 0.3, 0.45, 0.6, 1].map((m) => (share(r[k], m) * 100).toFixed(2) + '%').join(' ')} ${beyond(r[k], 0.3).slice(0, 7).join(' | ')}\n`);
       expect(r.props.length).toBeGreaterThan(500); expect(r.edges.length + r.drops.length).toBeGreaterThan(100);

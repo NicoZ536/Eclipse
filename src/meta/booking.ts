@@ -9,5 +9,5 @@ export function bookRun(p: ProfileSave, c: CharacterSave, r: RunResult): RunSumm
   for (const f of r.story) recordStory(p, f);
   // Was der Charakter schon besitzt, kommt nicht ein zweites Mal, auch wenn der Vermerk über das Anlegen verloren ging.
   const own = new Set([...c.inventory, ...Object.values(c.equipment)].map((i) => i?.uid)), had = r.loot.items.filter((i) => own.has(i.uid)).map((i) => i.uid), loot = had.length ? { ...r.loot, claimed: [...new Set([...(r.loot.claimed ?? []), ...had])] } : r.loot;
-  return applyRunResult(p, c, { ...r.run, phase: r.phase === 'victory' ? 'victory' : 'failed' } as RunState, loot, r.phase === 'victory', { disconnected: r.phase === 'lost' });
+  const s = applyRunResult(p, c, { ...r.run, phase: r.phase === 'victory' ? 'victory' : 'failed' } as RunState, loot, r.phase === 'victory', { disconnected: r.phase === 'lost' }); return r.party?.length ? { ...s, party: r.party } : s;
 }
