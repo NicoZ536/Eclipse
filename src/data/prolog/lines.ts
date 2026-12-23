@@ -95,7 +95,7 @@ export const prologLines = (mate: string | undefined): Lines => (mate === ('c_ar
 export const CHIEF = {
   intro: { tone: 'threat', text: 'Dreißig Jahre bin ich diese Straße gefahren. Hier kommt keiner mehr durch!' } as TalkLine,
   ram: { tone: 'threat', text: 'Aus dem Weg!' } as TalkLine,
-  death: { tone: 'sad', text: 'Endlich darf ich absteigen.' } as TalkLine,
+  death: { tone: 'sad', text: 'So müde … Lass mich endlich absteigen.' } as TalkLine,
 };
 /** Aufgabe am Bildrand */
 export const GOALS = {

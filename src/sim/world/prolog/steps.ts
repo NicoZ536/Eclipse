@@ -146,9 +146,9 @@ export const STEPS: Step[] = [
         if (c.u < 228) { if (c.u > 219) say(c, 'block'); return false; } start(c); bar(w, 'blockIn', true); if (mate && !mate.dead && dist(mate.x, mate.z, p.x, p.z) > 5) { const q = w.freeSpot(p.x + 1.2, p.z + 1.2, mate.radius, p); mate.x = mate.px = q.x; mate.z = mate.pz = q.z; }
         for (const [u, v] of [[241, -6], [243, 1], [241, 7.5]] as const) spawn(c, 'guard', u, v); f.s.wave = 1; return false;
       }
-      fetchStrays(c); if (f.s.wave === 3) { const ch = w.actor(f.s.chief); if (ch?.action?.id === 'pl_ram' && !f.s.ram && f.on - f.s.met > 9) { f.s.ram = true; speak(c, ch.id, CHIEF.ram); } }
+      fetchStrays(c); if (f.s.wave === 3) { const ch = w.actor(f.s.chief); if (ch?.action?.id === 'pl_ram' && !f.s.ram && f.on - f.s.met > 9) { f.s.ram = true; speak(c, ch.id, CHIEF.ram); } if (ch && ch.hp < ch.stats.maxHp * 0.16 && !f.s.bye) { f.s.bye = true; speak(c, ch.id, CHIEF.death); } }
       if (f.s.wave > 1 && p.ult >= 100 && f.on - f.s.from > 7 && !f.did.ultimate) say(c, 'blockUlt');
-      if (alive(c).length) return false; f.s.gap = (f.s.gap ?? 0) + c.dt; if (f.s.gap < 1.4) return false; f.s.gap = 0;
+      if (alive(c).length) return false; f.s.gap = (f.s.gap ?? 0) + c.dt; if (f.s.gap < (f.s.wave === 3 ? 2.4 : 1.4)) return false; f.s.gap = 0;
       if (f.s.wave === 1) { f.s.wave = 2; f.s.from = f.on; p.ult = 100; say(c, 'blockWave'); for (const [u, v] of [[242, -7], [244, -2.4], [244, 3.6], [242, 8.6]] as const) spawn(c, 'guard', u, v); spawn(c, 'raider', 246, 0.6); return false; }
       if (f.s.wave === 2) { f.s.wave = 3; p.ult = 100; const a = spawn(c, 'chief', 244.4, 0.8); f.s.chief = a.id; f.s.met = f.on; w.state.run.bossId = a.id; w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.7 }); speak(c, a.id, CHIEF.intro, 0.5); say(c, 'blockChief', 4); return false; }
       w.state.run.bossId = 0; return true;
