@@ -14,11 +14,13 @@ const mapOf = (region: MapSpec['regionId'], q: (typeof chapters)[number][1][numb
 
 describe.each(chapters)('Zielplätze %s', (region, quests) => {
   it('jeder Auftrag erzählt am Ziel seine Geschichte', () => { expect(quests.filter((q) => !hasVignette(q.id)).map((q) => q.id)).toEqual([]); });
-  it('jedes Ziel steht mit Körper da, und nichts steckt in ihm', () => {
+  it('jedes feste Ziel steht mit Körper da, Tragbares ohne, und nichts steckt darin', () => {
     for (const q of quests) if (q.mark) for (const site of q.sites) {
       const m = mapOf(region, q, site), goals = m.interactables.filter((i) => i.kind === 'quest'), at = `${q.id}@${site}`; expect(goals.length, at).toBe(3);
       for (const g of goals) {
-        const body = m.props.find((p) => p.hidden && Math.hypot(p.x - g.x, p.z - g.z) < 0.01); if (q.kind === 'salvage') expect(body, `${at}: Die Last wird weggetragen, ein Körper bliebe unsichtbar stehen`).toBeUndefined(); else expect(body, at).toBeTruthy();
+        const body = m.props.find((p) => p.hidden && Math.hypot(p.x - g.x, p.z - g.z) < 0.01);
+        // Beim Bergen wird die Last fortgetragen: Bliebe ein Körper zurück, stieße man gegen nichts
+        if (q.kind === 'salvage') expect(body, at).toBeUndefined(); else expect(body, at).toBeTruthy();
         expect(m.props.filter((p) => p !== body && p.collide > 0.3 && Math.hypot(p.x - g.x, p.z - g.z) < p.collide + 0.3).map((p) => p.kind), at).toEqual([]);
         // Kein Baum hängt von der Kamera aus vor dem Ziel
         expect(m.props.filter((p) => /^tree_(giant|pine|twisted|dead)$/.test(p.kind) && Math.abs(p.x - p.z - g.x + g.z) < 1.4 && p.x + p.z > g.x + g.z && p.x + p.z < g.x + g.z + 4), at).toEqual([]);

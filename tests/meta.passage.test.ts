@@ -1,10 +1,10 @@
-/** Trägt die Beute über den ersten Durchgang? Ausführlich, vier Laufbahnen je Klasse: `PASSAGE=1 npx vitest run tests/meta.passage.test.ts` */
+/** Trägt die Beute über den ersten Durchgang? Ausführlich, vier statt drei Laufbahnen je Klasse: `PASSAGE=1 npx vitest run tests/meta.passage.test.ts` */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CLASS_IDS, type ClassId } from '../src/contracts/ids';
 import { usePace } from '../src/data/pace';
 import { drought, openWishes, passage, type Leg, type Passage } from './meta.passage';
 
-const FULL = !!process.env.PASSAGE, runs: Passage[] = [], list: [ClassId, number][] = (FULL ? [1, 2, 3, 4] : [1]).flatMap((seed) => CLASS_IDS.map((cls) => [cls, seed] as [ClassId, number]));
+const FULL = !!process.env.PASSAGE, runs: Passage[] = [], list: [ClassId, number][] = (FULL ? [1, 2, 3, 4] : [1, 2, 3]).flatMap((seed) => CLASS_IDS.map((cls) => [cls, seed] as [ClassId, number]));
 /** Ein Lauf macht Freude, wenn man danach etwas Neues trägt, gekauft oder geschmiedet hat oder ein Einzelstück oder Set-Teil gefunden hat. */
 const joy = (l: Leg) => l.wore > 0 || l.named.length > 0 || l.bought > 0 || l.crafted > 0;
 const line = (r: Passage) => { const first = r.log.find((l) => l.named.length)!, half = r.log.find((l) => l.setParts >= 2), end = r.log.at(-1)!; return `${r.cls.padEnd(10)} ${r.log.length} Läufe ${end.h.toFixed(1)} Std Level ${end.level} | Freude in ${Math.round((100 * r.log.filter(joy).length) / r.log.length)} % der Läufe, längste Pause ${drought(r.log, joy)} | erstes Einzelstück Lauf ${first.n} | halbes Set Lauf ${half?.n ?? '–'} | benannt ${r.named.length} | nie aufgeräumt: voll nach Lauf ${r.log.find((l) => l.hoard >= 120)?.n} | übrig ${end.left.gold} Gold ${end.left.essence} Essenz ${end.left.shards} Splitter | offen ${JSON.stringify(openWishes(r.p, r.c))}`; };
