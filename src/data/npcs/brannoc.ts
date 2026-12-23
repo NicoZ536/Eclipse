@@ -10,7 +10,7 @@ export const brannoc: NpcDef = {
       cost: { tone: 'neutral', text: 'Gold und Material. Das findet ihr unterwegs. Ausrüstung, die ihr nicht tragt, zerlege ich euch, dann habt ihr noch mehr Material.', options: [['Gut, wir kommen wieder.']] },
     }),
     talk('talk_brannoc_after_stag', { needs: [B.stag] }, {
-      a: { tone: 'surprised', text: 'Ihr habt den Hirsch besiegt? Respekt. Ich kannte drei Leute, die in diesen Wald gegangen sind. Zurück kam keiner.', options: [['Hast du einen Rat für uns?', 'advice']] },
+      a: { tone: 'surprised', text: 'Ihr habt den Hirsch besiegt? Respekt. Ich kannte drei Leute, die in diesen Wald gegangen sind. Zurück kam keiner.', alt: [[doneFlag('woods_cutters'), 'Ihr habt den Hirsch besiegt? Respekt. Bevor ihr kamt, ist aus diesem Wald lange keiner mehr zurückgekommen.', 'surprised']], options: [['Hast du einen Rat für uns?', 'advice']] },
       advice: { tone: 'neutral', text: 'Ja. Verstärkt zuerst eure Waffe. An der hängt, wie viel Schaden ihr macht. Rüstung kommt danach.', options: [['Das machen wir.']] },
     }),
     talk('talk_brannoc_confession', { needs: [B.guardian] }, {

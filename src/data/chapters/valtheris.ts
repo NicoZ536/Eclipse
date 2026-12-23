@@ -41,7 +41,7 @@ export const valtheris: ChapterDef = {
         why: 'Vom Lager bis zum Königstor ist es zu weit. Am Marktplatz steht ein alter Portalstein. Mit zwei Kristallen kann Reesa dort ein Portal öffnen.',
         mark: { look: 'crystal_blue', prompt: 'Kristall herausbrechen', hold: 1.2 },
         keep: {
-          look: 'rune_stone', stock: 'crystal_blue', name: 'Das Portal', short: 'Portal', bring: 'Bringt die Kristalle zum Marktplatz', start: 'Öffnet das Portal', prompt: 'Portal öffnen',
+          look: 'rune_stone', portal: true, stock: 'crystal_blue', name: 'Das Portal', short: 'Portal', bring: 'Bringt die Kristalle zum Marktplatz', start: 'Öffnet das Portal', prompt: 'Portal öffnen',
           seen: 'Die Verlorenen haben das Licht gesehen. Folgt dem Pfeil, von dort kommen sie!', feed: 'Kristall einsetzen', fell: 'Das Portal ist zugegangen. Öffnet es wieder!', again: 'Öffnet das Portal wieder', retry: 'Portal wieder öffnen',
           lost: 'Der Portalstein ist zerbrochen. Der Auftrag ist gescheitert.', boon: 'Das Portal gibt euch Kraft',
         },
