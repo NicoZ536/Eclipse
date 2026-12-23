@@ -237,7 +237,7 @@ export class Account implements AccountApi, RoomSave {
   async check(): Promise<'ok' | 'unauthorized' | 'offline'> { try { const a = await this.whoami(); return !this.owner || a.id === this.owner ? 'ok' : 'unauthorized'; } catch (e) { return e instanceof ApiFault && e.code === 'unauthorized' ? 'unauthorized' : 'offline'; } }
   /** Ohne Rückfrage, wer angemeldet ist: Das Ticket gilt nur für das Konto, dem der Server es gab. */
   async handOver(h: Handover): Promise<AccountResult<{ runId: string }>> { try { return { ok: true, ...(await this.d.api.call('POST expedition', h)) }; } catch (e) { const f = failed(e); return f.code === 'internal' && !(e instanceof ApiFault) ? { ...f, code: 'offline' } : f; } }
-  async knows(ticket: string): Promise<boolean | null> { try { return (await this.d.api.call('GET expedition', { ticket })).known; } catch (e) { return e instanceof ApiFault && e.code === 'not_found' ? false : null; } }
+  async knows(ticket: string, run: string): Promise<boolean | null> { try { return (await this.d.api.call('GET expedition', { ticket, run })).known; } catch (e) { return e instanceof ApiFault && e.code === 'not_found' ? false : null; } }
   async unseenRuns(): Promise<RunReceipt[]> { try { return await this.mine(() => this.d.api.call('GET runs/unseen')); } catch { return []; } }
   async seenRuns(runIds: string[]): Promise<void> { try { if (runIds.length) await this.mine(() => this.d.api.call('POST runs/seen', { runIds })); } catch { /* kommt beim nächsten Start noch einmal */ } }
 

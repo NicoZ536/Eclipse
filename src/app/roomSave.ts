@@ -10,6 +10,6 @@ export interface RoomSave {
   /** Abrechnungen, die noch niemand gesehen hat */ unseenRuns(): Promise<RunReceipt[]>; seenRuns(runIds: string[]): Promise<void>;
   /** Spielt mit anderen: Änderungen gehen rascher hinüber */ setRoom(v: boolean): void;
   /** öffentliche Kennung des angemeldeten Kontos; null = Gast */ readonly id?: string | null;
-  /** Übergibt eine allein begonnene Mission. `offline` heißt: Der Ausgang ist offen. */ handOver?(h: Handover): Promise<AccountResult<{ runId: string }>>; /** Hat der Server die Mission mit diesem Ticket übernommen? null = nicht zu erfahren */ knows?(ticket: string): Promise<boolean | null>;
+  /** Übergibt eine allein begonnene Mission. `offline` heißt: Der Ausgang ist offen. */ handOver?(h: Handover): Promise<AccountResult<{ runId: string }>>; /** Hat der Server die Mission mit diesem Ticket übernommen? null = nicht zu erfahren */ knows?(ticket: string, /** `OpenRun.id` */ run: string): Promise<boolean | null>;
   /** Warum der Dienst keine Verbindung annimmt */ check(): Promise<'ok' | 'unauthorized' | 'offline'>;
 }

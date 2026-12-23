@@ -276,13 +276,13 @@ export class App implements AppApi {
     if (h.stage === 'wait') { if ((h.ask -= dt) > 0) return; h.ask = 0.25; const k = handoverKit(); if (k.closed(s.world)) { this.hand = null; return; } if (this.line.online && this.handRest <= 0 && !this.doubt && !this.handed.has(s) && !this.wearing && !this.behind && k.quiet(s.world)) { h.ask = 0; void this.handOver(h, s); } return; }
     h.held = (h.held ?? 0) + dt; if (h.held > 3 && h.held - dt <= 3) this.emit('toast', { text: 'Deine Mission zieht auf den Spielserver um, damit andere dazukommen können. Einen Moment bitte.', tone: 'info' });
     if (h.stage === 'move') return; h.left -= dt; if (h.stage === 'start') { if (h.left <= 0) { h.stage = 'doubt'; h.left = HAND_DOUBT; } return; }
-    if ((h.ask -= dt) <= 0) { h.ask = 2.5; void this.account.knows?.(h.ticket).then((v) => { if (this.hand !== h) return; if (v === false) this.keepRun(true); else h.known ||= v === true; }); if (h.known) this.line.wake(); }
+    if ((h.ask -= dt) <= 0) { h.ask = 2.5; void this.account.knows?.(h.ticket, s.runId).then((v) => { if (this.hand !== h) return; if (v === false) this.keepRun(true); else h.known ||= v === true; }); if (h.known) this.line.wake(); }
     if (h.left > 0 || this.hand !== h) return; if (!h.known) return this.keepRun(false);
     // Der Server hat die Mission, aber sie kommt hier nicht an: Er rechnet ab, sobald die Leitung wieder steht, geht es dort weiter.
     this.settled.add(s); this.dirty = true; this.save(); this.dropHand(); this.setSession(null); this.go('title'); this.emit('toast', { text: 'Deine Mission läuft jetzt auf dem Server. Sobald die Verbindung steht, bist du wieder dabei.', tone: 'info' });
   }
   /** Allein weitergespielt, ohne zu wissen, ob der Server die Mission hat: Sobald er antwortet, klärt sich das. Hat er sie, schickt er ihre Welt von selbst. */
-  private askAgain(dt: number) { const s = this.session, t = s && this.handed.get(s); if (!s || !t || this.handing || this.isSettled(s) || !this.line.online || (this.askIn -= dt) > 0) return; this.askIn = 5; void this.account.knows?.(t).then((v) => { if (v === false && this.handed.get(s) === t && !this.hand) { this.handed.delete(s); this.dirty = true; } }); }
+  private askAgain(dt: number) { const s = this.session, t = s && this.handed.get(s); if (!(s instanceof LocalSession) || !t || this.handing || this.isSettled(s) || !this.line.online || (this.askIn -= dt) > 0) return; this.askIn = 5; void this.account.knows?.(t, s.runId).then((v) => { if (v === false && this.handed.get(s) === t && !this.hand) { this.handed.delete(s); this.dirty = true; } }); }
   /** Der Spieler ging, während der Server die Mission schon übernahm: Startwert der Welt, die gleich wieder verlassen wird. */ private declined: number | null = null;
   /** Umstieg ohne Ladebild: Die alte Welt bleibt im Bild, bis die neue die eigene Figur kennt. */
   private crossOver(dt: number) {
@@ -431,7 +431,7 @@ export class App implements AppApi {
   private ownDoubt(book: OpenRun | null) { this.doubt = null; if (!book) { this.dirty = true; return this.save(); } const w = this.awaiting; this.awaiting = null; this.recoverRun(book, w?.show); }
   private doubtTime(dt: number) {
     const r = this.doubt, a = this.account.state.status; if (!r || a === 'checking' || this.handing || (this.doubtIn -= dt) > 0) return; this.doubtIn = 3; if (!this.account.state.name) return this.ownDoubt(r); if (a !== 'active') return;
-    void this.account.knows!(r.handed!).then((v) => { if (this.doubt !== r || v === null) return; this.ownDoubt(v ? null : r); if (v) void this.collect(); });
+    void this.account.knows!(r.handed!, r.id).then((v) => { if (this.doubt !== r || v === null) return; this.ownDoubt(v ? null : r); if (v) void this.collect(); });
   }
   private recoverRun(r: OpenRun, show = false) {
     const p = structuredClone(this.profile), c = p.characters.find((x) => x.id === r.characterId);

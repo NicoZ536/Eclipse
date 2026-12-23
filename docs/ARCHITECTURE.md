@@ -1,6 +1,6 @@
 # Architektur – ROGUE DUO: ECLIPSE
 
-Browserspiel (TypeScript, Three.js/WebGL2, Vite). Solo rechnet der Browser allein. Räume für bis zu vier Spieler rechnet der Spielserver mit derselben Simulation; die Browser sind dort alle Gäste und sprechen über eine WebSocket-Verbindung mit ihm. Derselbe Dienst (`server/`, Node ohne DOM) liefert die Seite aus und führt Konten und Spielstände; im Browser stehen dafür `src/app/account.ts` (Anmeldung und Abgleich) und `src/net/api.ts`. Ohne erreichbaren Dienst gilt das Konto als nicht verfügbar, Solo läuft unverändert. Festlegungen: `docs/SERVER.md`.
+Browserspiel (TypeScript, Three.js/WebGL2, Vite). Solo rechnet der Browser allein. Missionen, die mehrere spielen (bis vier), rechnet der Spielserver mit derselben Simulation; die Browser sind dort alle Gäste. Mit ihm verbindet sie eine Leitung (WebSocket), die vom Anmelden bis zum Abmelden steht. Derselbe Dienst (`server/`, Node ohne DOM) liefert die Seite aus und führt Konten und Spielstände; im Browser stehen dafür `src/app/account.ts` (Anmeldung und Abgleich) und `src/net/api.ts`. Ohne erreichbaren Dienst gilt das Konto als nicht verfügbar, Solo läuft unverändert. Festlegungen: `docs/SERVER.md`.
 
 ```
 Eingabe ─▶ PlayerInput ─▶ World.step (60 Hz, src/sim) ─▶ WorldState + SimEvent[] ─▶ Rendering · Audio · UI
@@ -12,12 +12,12 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 | Schicht | Ordner | Regel |
 |---|---|---|
 | Verträge | `src/contracts` | Alle geteilten Typen und IDs. Nur additiv ändern. |
-| Simulation | `src/sim` | Kein DOM, kein Three.js, kein `Math.random`/`Date`. Deterministisch über `w.rng`. Im Raum gilt allein die Welt des Servers. |
+| Simulation | `src/sim` | Kein DOM, kein Three.js, kein `Math.random`/`Date`. Deterministisch über `w.rng`. In einer gemeinsamen Mission gilt allein die Welt des Servers. |
 | Inhalte | `src/data` | Definitionen, registriert über `src/sim/registry.ts`, geladen durch `src/sim/content.ts`. |
 | Spielstand | `src/meta` | Reine Funktionen auf `ProfileSave`. Die Simulation kennt den Spielstand nicht. |
 | Darstellung | `src/render` | Liest nur `WorldState`/`SimEvent`, verändert nie die Simulation, liest nie `actor.mem`. |
 | Oberfläche | `src/ui`, `src/input` | Zugriff nur über `AppApi`, `RenderApi`, `InputApi`, `AudioApi`. |
-| Netz | `src/net` | Protokoll, Abgleich und Vorhersage, `RoomClient` (Verbindung des Browsers). Repliziert `WorldState` ohne `mem`. |
+| Netz | `src/net` | Protokoll, Abgleich und Vorhersage, `Line` (die eine Leitung des Browsers, siehe „Zusammenspiel im Browser“). Repliziert `WorldState` ohne `mem`. |
 | Spielserver | `server` | `rooms`: Räume, Takt, Plätze, Abrechnung. `socket.ts`: WebSocket. Konten und Spielstände nur über `rooms/backend.ts`; im Dienst erfüllt das `rooms/service.ts`. |
 | App | `src/app` | Einziger Ort, der alle Teile verbindet. |
 
@@ -28,7 +28,7 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 - **Karte statt Kartendaten:** `generateLevel(MapSpec)` ist deterministisch, über das Netz geht nur `MapSpec`.
 - **Einheiten:** Meter, Sekunden, Radiant. Vorwärts = `(sin f, cos f)`; Modelle blicken nach +Z. Boden liegt bei y = 0, Höhen sind rein optisch.
 - **`actor.mem`, `zone.mem`, `projectile.mem`** sind privat und werden nicht synchronisiert. Was der Client sehen muss, gehört in Vertragsfelder oder ein `SimEvent`.
-- **Fortschritt im Koop:** Charakter, Ausrüstung, Beute, Ressourcen und Geschichte gehören jedem Spieler selbst. Region und Schwierigkeitsgrad wählt die Raumleitung, die sichtbare Heimatbasis ist die ihre. Belohnungen bucht der Server, der Browser holt den Stand danach ab. Beute ist je Spieler getrennt.
+- **Fortschritt im Koop:** Charakter, Ausrüstung, Beute, Ressourcen und Geschichte gehören jedem Spieler selbst. Region und Schwierigkeitsgrad wählt, wer am Portal aufbricht; seine Zuflucht sieht jeder so, wie er selbst sie ausgebaut hat. Belohnungen bucht der Server, der Browser holt den Stand danach ab. Beute ist je Spieler getrennt.
 - **3D-Modelle sind prozedural** (kein Lizenzrisiko, wenige Kilobyte Download).
 
 ## Bildstil: handkolorierter Kupferstich (Vorgabe des Auftraggebers)
@@ -139,7 +139,7 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
 ## Unterbrochene Läufe und Störungen
 - **Zwischenstand:** Solange eine eigene Welt (Solo) nicht abgerechnet ist, schreibt `App.snapshot()` in jeden Spielstand das Feld `openRun`: beim Verdecken und Verlassen der Seite sofort, nach geräumten Orten, Boss, Laufende und seltenen Funden nach 0,8 s, sonst alle 15 s. Nach der Abrechnung fehlt es; beides ändert sich in einem Speichervorgang.
 - **Abrechnung:** `App.recover()` verrechnet `openRun` beim Laden, Importieren und Wiederherstellen einmal nach den Regeln von „Zum Titel“ (`applyRunResult`). Der Zwischenstand gehört zu genau dem Spielstand, in dem er liegt, deshalb zählt kein Stand einen Lauf doppelt. `repairProfile` prüft ihn, Unbrauchbares entfällt. Nach Import und Wiederherstellen meldet die App den verrechneten Stand mit `SaveStore.adjusted()`, damit er beim nächsten Import nicht als eigener gilt und `beforeImport` verdrängt.
-- **Im Raum** schreibt der Browser keinen Zwischenstand: Den Lauf verbucht der Server im Konto, auch nach Trennung, Absturz oder Neustart (`docs/SERVER.md`, 1.9 und 2.5). Der Platz wartet 180 s im Lauf und 120 s sonst. Nicht gesehene Abrechnungen zeigt die App nach dem nächsten Anmelden.
+- **In einer gemeinsamen Mission** schreibt der Browser keinen Zwischenstand: Den Lauf verbucht der Server im Konto, auch nach Trennung, Absturz oder Neustart (`docs/SERVER.md`, 1.9 und 2.5). Der Platz wartet 180 s. Nicht gesehene Abrechnungen zeigt die App nach dem nächsten Anmelden.
 - **Zwei Fenster:** `createSaveStore` hält mit `onConflict` an, statt einen neueren Stand zu ersetzen. Neuer heißt: unbekannt und mit höherem Zähler als der geladene. Ein älterer stammt aus einer Ablage, die beim Laden schwieg, und kommt ohne Frage nach `conflictOld`. `App.system.conflict` steht dann bis „Neu laden“ oder „Hier weiterspielen“.
 - **Anzeige:** Alle Störungen stehen in `AppApi.system`; `src/ui/system.ts` zeigt sie über allem anderen. Startfehler vor dem Programm behandelt das Skript in `index.html`.
 - Prüfung: `tests/app.recovery.test.ts`, `npx vite build && node e2e/outage.mjs [Bildordner]`.
@@ -149,13 +149,26 @@ Kein Warten ohne Anzeige, und die Anzeige bewegt sich auch, während der Hauptfa
 
 - **Ablauf:** `App` baut jede Welt über `Loader` (`src/app/loading.ts`): Ladebild aufziehen, warten, bis es gezeichnet ist (zwei Bilder und das Aufblenden), dann `App.build` in Schritten ausführen, zwischen denen der Browser drankommt. Erst zwei fertige Bilder der neuen Welt geben sie frei, allein muss auch der Klang des ersten Kampfs da sein (`arrives`). Bis dahin gilt die bisherige Sitzung, `App.screen` heißt `loading`, und ein zweiter Druck zählt nicht. Allein steht die neue Welt still, solange das Ladebild sie verdeckt; im Raum läuft sie auf dem Server weiter, der den Helden bis `entered` schützt.
 - **Ohne Vorhang** (`AppApi.curtain`, setzt die Oberfläche) läuft alles wie früher sofort und am Stück. So bleiben Tests und Werkzeuge gleich.
-- **Fehler:** Wirft der Aufbau, geht es zum Titel, im Raum in die Lobby. Gelingt danach kein Bild, verschwindet das Ladebild nach sechs Sekunden trotzdem. Reißt die Verbindung ab, bevor die Welt gebaut ist, meldet `RoomClient` das über `lapsed`.
-- **Räume:** Die Karte entsteht erst mit der Nachricht des Servers. `RoomClient` fragt vorher `soon`, sammelt, was bis zum gezeichneten Ladebild eintrifft, und liest es danach in derselben Reihenfolge.
+- **Fehler:** Wirft der Aufbau, geht es zum Titel, auch aus einer gemeinsamen Mission. Gelingt danach kein Bild, verschwindet das Ladebild nach sechs Sekunden trotzdem. Reißt die Verbindung ab, bevor die Welt gebaut ist, meldet `Line` das über `lapsed`.
+- **Gemeinsame Mission:** Die Karte entsteht erst mit der Nachricht des Servers. `Line` fragt vorher `soon`, sammelt, was bis zum gezeichneten Ladebild eintrifft, und liest es danach in derselben Reihenfolge.
 - **Geteilt** wird zwischen Aufräumen, Umgebung, einzelnen Figuren, Übersetzen und Probezeichnen (`Renderer.raiseLevel`). `createEnvironment` bleibt am Stück: Halbfertig gäbe niemand seine Netze und Texturen frei, und die Reihenfolge der Zufallszahlen bestimmt das Bild.
 - **Bewegung** nur über `transform` und `opacity` ganzer HTML-Elemente (`loading.css`, geprüft in `tests/ui.loading.test.ts`). Bei weniger Bewegung pulsiert die Deckkraft.
-- **Menüs:** Aus der Welt zum Titel oder in die Lobby steht das Ladebild immer, vor der ersten Erschaffung auch. Sonst nur, wo der letzte Wechsel auf diesem Gerät über 200 ms dauerte (`App.heavy`).
+- **Menüs:** Aus der Welt zum Titel steht das Ladebild immer, vor der ersten Erschaffung auch. Sonst nur, wo der letzte Wechsel auf diesem Gerät über 200 ms dauerte (`App.heavy`).
 - **Ladering** (`src/ui/core/ring.ts`) für alles Kleinere: Lobby, Wiederverbinden, Konto, Listen, Verrechnen, Update.
 - Prüfung: `tests/app.test.ts`, `node e2e/laden.mjs`. Browserprüfungen warten auf `__app.screen !== 'loading' && !__app.curtain.up`, nicht auf feste Zeiten.
+
+## Zusammenspiel im Browser
+
+Regeln und Nachrichten stehen in `docs/ZUSAMMENSPIEL.md` und `docs/SERVER.md`. Ohne Konto oder Server fehlt nur das Zusammenspiel; alles andere läuft allein weiter.
+
+- **`src/net/Line.ts`** hält die Verbindung: Neuverbinden mit Wartezeiten, Aufwachen auf dem iPhone, zweites Fenster (`resting`), neue Fassung. Sie kennt den Platz in der Mission (`seated`, `world`), aber keine Bildschirme und keinen Spielstand.
+- **`src/app/social.ts`** erfüllt `SocialApi`. Ungefährliche Wünsche (Anfrage, Einladung, Chatzeile) gelten sofort als Vermutung und werden vom Stand des Servers, einem `sorry` oder einer Frist abgelöst. Fristen laufen nach der Uhr des Servers (`now()`).
+- **Aufenthalt:** `App.whereabouts` nennt Titelbild, Zuflucht oder eigene Mission; `App.tell` meldet jede Änderung und nach jedem Wiederverbinden erneut, aber erst, wenn der Spielstand oben ist.
+- **Besucher:** `src/app/visitors.ts` macht aus zehn Meldungen je Sekunde eine weiche Bewegung und führt um Gebäude herum, die nur in der eigenen Zuflucht stehen. `GameSession.visitors` sind reine Bilder mit negativer Kennung. Sie stehen nie in `state.actors`, darum wissen Zielwahl, Kollision und Kamera nichts von ihnen. `src/render/guests.ts` zeichnet sie: feines Netz für die zwei Nächsten, Haltung nur im Bild und bei 120 Hz in jedem zweiten, Modelle in Schritten gebaut und wieder freigegeben. Messen: `node e2e/besucher.mjs`.
+- **Aufbruch in der Gruppe:** `startExpedition` fragt die anderen (`departing`). Kommt niemand oder schweigt der Server, geht es allein im Browser los.
+- **Umzug einer laufenden Mission** (jemand will dazu): auf Ruhe warten, anhalten, Stand hochladen, am offenen Lauf `handed: <Ticket>` vermerken, `POST expedition`. Die alte Welt bleibt im Bild, bis die neue die eigene Figur kennt; Karte, Kamera und Figur bleiben stehen (`App.crossOver`, `FigureStage.moved`). Scheitert es, geht es ungestört weiter. Was die Mission dafür liefert, steckt hinter `src/app/handover.ts` (`HandoverKit`).
+- **Nie doppelt, nie verloren:** Ein Lauf mit `handed` wird hier erst verbucht, wenn der Server auf `GET expedition` sagt, dass er ihn nicht kennt. Bis dahin bleibt er im Zwischenstand liegen, auch über Neuladen und die nächste Mission hinweg (`OpenRun.earlier`).
+- **Alte Namen:** `lobby`, der Bildschirm `lobby`, `hostCoop`, `joinCoop`, `kickPlayer`, `setReady`, `leaveCoop` und `coopHero` sind leere Hüllen (`@deprecated`) und entfallen, sobald die Oberfläche sie nicht mehr nutzt.
 
 ## Hauptfaden ohne Hänger
 - **Gleichlauf:** Was sich mit der Figur bewegt, entsteht in jedem Bild und auf den Zwischenpositionen (`lerpX`/`lerpZ`): Figuren, Schatten auf allen Stufen, Minikarte. Der Zehnertakt `slow` gilt nur für Texte, Listen und Nebel. Prüfung: `npx vite build && node e2e/gleichlauf.mjs`.

@@ -62,7 +62,7 @@ export interface ApiRoutes {
   'GET runs/unseen': { in: void; out: RunReceipt[] };
   'POST runs/seen': { in: { runIds: string[] }; out: void };
   /** Übergabe einer allein begonnenen Mission, siehe docs/ZUSAMMENSPIEL.md */ 'POST expedition': { in: Handover; out: HandoverReply };
-  /** Kennt der Server diese Übergabe? Dann gilt seine Abrechnung */ 'GET expedition': { in: { ticket: string }; out: { known: boolean; runId?: string } };
+  /** Kennt der Server diese Übergabe? Dann gilt seine Abrechnung. Aufruf: `expedition?ticket=…&run=…` */ 'GET expedition': { in: { ticket: string; /** `OpenRun.id`: Danach sucht der Server, Tickets überleben keinen Neustart */ run: string }; out: { known: boolean; runId?: string } };
 }
 
 /** Ergebnis eines Mehrspielerlaufs für einen Spieler, wie es verbucht wird. lost = getrennt: Alles Gefundene bleibt, kein Siegbonus, keine Niederlage */
