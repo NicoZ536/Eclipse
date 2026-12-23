@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { installShadowOnly } from '../core/shadowOnly';
+import '../../data/items'; // meldet die Baupläne an
 import type { AnimClip, StatusId, EliteModId } from '../../contracts/ids';
 import type { Actor, FigureLook } from '../../contracts/sim';
 import { qualityFor, type Tier } from '../quality';

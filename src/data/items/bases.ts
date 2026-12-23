@@ -4,7 +4,7 @@ import type { AffixStat, ItemSlotType } from '../../contracts/meta';
 import { GEAR_SLOTS, type GearSlot } from '../../contracts/sim';
 import { ARSENAL } from './arsenal';
 import { JEWELRY } from './jewelry';
-import type { ItemLook } from './looks/solids';
+import { provideLooks, type ItemLook } from './looks/solids';
 import { RELICS } from './relics';
 import { SIDEARMS } from './sidearms';
 import type { Source } from './sources';
@@ -90,6 +90,7 @@ bases.push(...ARSENAL, ...SIDEARMS, ...WARDROBE, ...JEWELRY, ...RELICS);
 export const ITEM_BASES: readonly ItemBase[] = bases;
 const byId = new Map(bases.map((b) => [b.id, b]));
 export const findBase = (id: string): ItemBase | undefined => byId.get(id);
+provideLooks(findBase);
 /** Alles mit eigener Gestalt, was an diesen Fundorten für eine Klasse fallen kann, Einzelstücke und Sets eingeschlossen */
 export const localBases = (at: readonly Source[], classId: ClassId): ItemBase[] => bases.filter((b) => !!b.look && !!b.from && at.includes(b.from) && (!b.classId || b.classId === classId));
 /** Trägt nur Stücke mit eigener Gestalt ein und verwirft Unbekanntes: gemeinsame Prüfung für Spielstand, Server und Simulation. */

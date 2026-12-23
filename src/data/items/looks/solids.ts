@@ -96,3 +96,9 @@ export const standing = (l: ItemLook): Solid[] => l.item ?? l.main;
 export const colorsOf = (l: ItemLook): Palette => ({ ...PALETTES[l.pal], ...l.tint });
 /** Höhe nach dem Stauchen */
 export const squeezed = (l: ItemLook, y: number): number => (l.squeeze !== undefined && y < l.squeeze ? l.squeeze + (y - l.squeeze) * 0.34 : y);
+
+/** Nachschlagen der Baupläne getragener Stücke. Die Grundformen melden sich selbst an; wer nur Landschaft baut (Arbeiter), lädt sie so nicht mit. */
+export type LookUp = (id: string) => { kind: string; look?: () => ItemLook } | undefined;
+let lookUp: LookUp = () => undefined;
+export const provideLooks = (f: LookUp): void => { lookUp = f; };
+export const lookedUp: LookUp = (id) => lookUp(id);

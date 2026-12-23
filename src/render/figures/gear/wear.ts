@@ -1,7 +1,6 @@
 /** Getragene Stücke mit eigener Gestalt an der Figur: löst die Kennungen auf und setzt jedes Teil in seinen Rahmen. */
 import type { FigureLook, GearSlot } from '../../../contracts/sim';
-import { findBase } from '../../../data/items';
-import { type ItemLook, type Solid } from '../../../data/items/looks/solids';
+import { lookedUp, type ItemLook, type Solid } from '../../../data/items/looks/solids';
 import type { V3 } from '../core/rig';
 import type { Sculpt, Skin } from '../core/sculpt';
 import { armFrame, foreFrame } from '../parts/body';
@@ -11,7 +10,7 @@ export interface Fitted { id: string; kind: string; look: ItemLook; P: Paints }
 export type Outfit = Partial<Record<GearSlot, Fitted>>;
 /** Rüstung richtet ihren Glanz nach der Brust, Waffe und Nebenhand nach der Waffe: Mehr Stufen kennt das Aussehen nicht. */
 export function outfit(look: FigureLook): Outfit {
-  const out: Outfit = {}; for (const [slot, id] of Object.entries(look.gear ?? {}) as [GearSlot, string][]) { const b = findBase(id), l = b?.look?.(); if (b && l) out[slot] = { id, kind: b.kind, look: l, P: paintsFor(l, slot === 'weapon' || slot === 'offhand' ? look.weaponTier : look.armorTier) }; } return out;
+  const out: Outfit = {}; for (const [slot, id] of Object.entries(look.gear ?? {}) as [GearSlot, string][]) { const b = lookedUp(id), l = b?.look?.(); if (b && l) out[slot] = { id, kind: b.kind, look: l, P: paintsFor(l, slot === 'weapon' || slot === 'offhand' ? look.weaponTier : look.armorTier) }; } return out;
 }
 /** Maße, an denen sich die Klassen unterscheiden */
 export interface Fit { /** Helmzier: Maßstab und Lage zur Schädelmitte */ crest?: { k: number; y?: number; z?: number; tilt?: number }; shoulder?: number; /** Brustfläche: Höhe über dem Brustknochen, Tiefe */ chest?: { y: number; z: number; k?: number }; back?: { y: number; z: number; k?: number } }
