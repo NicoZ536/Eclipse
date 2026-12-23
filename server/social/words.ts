@@ -5,14 +5,14 @@ import { SOCIAL } from '../../src/contracts/social';
  * Das Ergebnis ist reiner Text; die Oberfläche setzt ihn nie als HTML ein.
  */
 
-const /** Umkehrzeichen, breitenlose Zeichen, Marken, Nichtzeichen, private Zeichen */ HIDDEN = /[\u00ad\u034f\u061c\u180e\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\uffff]|[\u{e0000}-\u{e0fff}]|\p{Co}|\p{Cn}/gu;
+const /** Umkehrzeichen, breitenlose Zeichen, Marken, Nichtzeichen, private Zeichen */ HIDDEN = /[\u00ad\u034f\u061c\u180e\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\uffff]|[\u{e0000}-\u{e0fff}]|\p{Co}|\p{Cn}|\p{Cs}/gu;
 const /** Der Verbinder bleibt nur zwischen Bildzeichen stehen, etwa in Familien */ JOINER = /(?<!\p{Extended_Pictographic}\ufe0f?|[\u{1f3fb}-\u{1f3ff}])\u200d|\u200d(?!\p{Extended_Pictographic})/gu;
 const /** Zeilenumbrüche, übrige Steuerzeichen und Zeichen, die wie nichts aussehen */ BLANK = /[\p{Cc}\p{Zs}\p{Zl}\p{Zp}\u115f\u1160\u2800\u3164\uffa0]+/gu, /** gestapelte Zusatzzeichen, die in andere Zeilen ragen */ STACK = /(\p{M}{2})\p{M}+/gu;
 
 /** Eine Zeile sichtbarer Text, höchstens `most` Zeichen; leer = nichts zu sagen */
 export function tidy(raw: string, most: number = SOCIAL.chatLength): string {
   // Vorab kürzen: Mehr als das Vierfache kann nach dem Säubern nicht zählen, und das Säubern selbst soll nichts kosten.
-  const s = raw.slice(0, most * 4).toWellFormed().normalize('NFC').replace(HIDDEN, '').replace(JOINER, '').replace(STACK, '$1').replace(BLANK, ' ').trim(), list = [...s]; return (list.length > most ? list.slice(0, most).join('') : s).trim();
+  const s = raw.slice(0, most * 4).normalize('NFC').replace(HIDDEN, '').replace(JOINER, '').replace(STACK, '$1').replace(BLANK, ' ').trim(), list = [...s]; return (list.length > most ? list.slice(0, most).join('') : s).trim();
 }
 
 /**

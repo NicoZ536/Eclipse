@@ -25,12 +25,15 @@ class WsTransport implements Transport {
   cut() { this.ws.terminate(); }
 }
 
-/** Übernimmt Raumverbindungen. Pfad, Ursprung und Anmeldung hat `http.ts` geprüft. `max`: gleichzeitige Verbindungen insgesamt, `perLine`: von einem Anschluss (ein Haushalt, ein Wohnheim) */
-export function roomSockets(max = 200, perLine = 40) {
+/**
+ * Übernimmt die Leitungen der Spieler. Pfad, Ursprung und Anmeldung hat `http.ts` geprüft. `max`: gleichzeitige Verbindungen insgesamt, `perLine`: von einem Anschluss (ein Haushalt, ein Wohnheim).
+ * Jeder Angemeldete hält eine, vom Titelbild an, auch wer allein spielt: darum mehr, als je zugleich zusammen spielen. 500 brauchen unter 100 MB.
+ */
+export function roomSockets(max = 500, perLine = 40) {
   const lines = new WeakMap<WebSocket, string>();
   // maxPayload begrenzt jeden Rahmen, bevor er im Speicher liegt. Ohne permessage-deflate: spart Speicher und Rechenzeit je Verbindung.
   const wss = new WebSocketServer({ noServer: true, maxPayload: LIMITS.textBytes, perMessageDeflate: false, clientTracking: true });
-  // Lebenszeichen halten die Verbindung durch vorgeschaltete Webserver offen, auch wenn in der Lobby nichts geschieht.
+  // Lebenszeichen halten die Verbindung durch vorgeschaltete Webserver offen, auch wenn gerade nichts geschieht.
   const beat = setInterval(() => { for (const ws of wss.clients) if (ws.readyState === 1) ws.ping(); }, LIMITS.heartbeat * 1000); beat.unref();
   return {
     get size() { return wss.clients.size; },

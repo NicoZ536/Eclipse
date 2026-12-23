@@ -52,7 +52,7 @@ export type SocialClientMsg =
   | { t: 'party.leave' } | { t: 'party.remove'; id: string }
   /** Aufbruch vom Portal: Allein ist das nicht nötig. Die anderen werden gefragt; wer nicht will, bleibt. */ | { t: 'embark'; region: RegionId; difficulty: DifficultyId } | { t: 'embark.answer'; yes: boolean }
   /** In die laufende Mission der Gruppe, sobald Ruhe ist; `v: false` nimmt den Wunsch zurück */ | { t: 'join'; v: boolean }
-  | { t: 'chat'; ch: ChatChannel; to?: string; text: string } | { t: 'quick'; ch: 'near' | 'party'; id: QuickId } | { t: 'chat.read'; peer: string } | { t: 'chat.history'; peer: string; before?: number }
+  | { t: 'chat'; ch: ChatChannel; to?: string; text: string } | { t: 'quick'; ch: 'near' | 'party'; id: QuickId } | { t: 'chat.read'; peer: string } | { t: 'chat.history'; peer: string; /** `at` der ältesten bekannten Zeile: die Seite davor */ before?: number }
   | { t: 'report'; id: string; reason: ReportReason };
 export type SocialServerMsg =
   | { t: 'social'; state: SocialState } | { t: 'party'; party: PartyState | null } | { t: 'invited'; invite: Invite } | { t: 'invite.gone'; id: string } | { t: 'invite.link'; url: string; until: number }

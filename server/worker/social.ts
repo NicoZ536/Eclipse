@@ -100,10 +100,10 @@ export class Social {
       return { ok: true, other: o, line: { id: r.id, from: id, text, at } };
     });
   }
-  /** Seite vor der Zeile `before`, älteste zuerst */
+  /** Seite vor der Uhrzeit `before`, älteste zuerst */
   history(id: number, publicId: string, before?: number): { other: Other; lines: StoredLine[]; more: boolean } | null {
     const o = this.byPublic(publicId), have = o && this.bond(id, o.id); if (!o || !have || have.asked_by !== null) return null; const [a, b] = this.pair(id, o.id);
-    const l = this.db.all<{ id: number; from_id: number; text: string; sent_at: number }>('SELECT id, from_id, text, sent_at FROM messages WHERE a=? AND b=? AND id<? AND sent_at>? ORDER BY id DESC LIMIT ?', a, b, before ?? Number.MAX_SAFE_INTEGER, this.now() - SOCIAL.dmDays * DAY, PAGE + 1);
+    const l = this.db.all<{ id: number; from_id: number; text: string; sent_at: number }>('SELECT id, from_id, text, sent_at FROM messages WHERE a=? AND b=? AND sent_at<? AND sent_at>? ORDER BY id DESC LIMIT ?', a, b, before ?? Number.MAX_SAFE_INTEGER, this.now() - SOCIAL.dmDays * DAY, PAGE + 1);
     return { other: o, lines: l.slice(0, PAGE).reverse().map((m) => ({ id: m.id, from: m.from_id, text: m.text, at: m.sent_at })), more: l.length > PAGE };
   }
   read(id: number, publicId: string) { const o = this.byPublic(publicId); if (!o) return; const [a, b] = this.pair(id, o.id); this.db.run(`UPDATE friendships SET ${a === id ? 'read_a' : 'read_b'}=coalesce((SELECT max(id) FROM messages WHERE a=?1 AND b=?2),0) WHERE a=?1 AND b=?2 AND asked_by IS NULL`, a, b); }

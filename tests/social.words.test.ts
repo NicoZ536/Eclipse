@@ -9,7 +9,7 @@ describe('Chat: Zeichen', () => {
     expect(tidy('  Hallo\u0000\u202eWelt\u200b\r\n\tda\u2066!\ufeff ')).toBe('Hallo Welt da!'); expect(tidy('\u202e\u200b\u3164\n ')).toBe(''); expect(tidy('a\u{e0041}b\ue000c\ud800d')).toBe('abcd'); expect(tidy('\u001b[31mrot')).toBe('[31mrot');
   });
   it('lässt Bildzeichen, Umlaute und fremde Schriften stehen, stapelt aber keine Zusatzzeichen', () => { expect(tidy('Grüße 👨‍👩‍👧 ❤️ Привет')).toBe('Grüße 👨‍👩‍👧 ❤️ Привет'); expect([...tidy(`a${'\u0317'.repeat(40)}b`)].length).toBeLessThanOrEqual(4); expect(tidy('a\u200db')).toBe('ab'); });
-  it('kürzt auf die erlaubte Länge, ohne ein Zeichen zu zerteilen', () => { expect([...tidy('🔥'.repeat(500))].length).toBe(SOCIAL.chatLength); expect(tidy('🔥'.repeat(500)).isWellFormed()).toBe(true); expect(tidy('x'.repeat(1e6)).length).toBe(SOCIAL.chatLength); });
+  it('kürzt auf die erlaubte Länge, ohne ein Zeichen zu zerteilen', () => { expect([...tidy('🔥'.repeat(500))].length).toBe(SOCIAL.chatLength); expect(tidy('🔥'.repeat(500))).not.toMatch(/\p{Cs}/u); expect(tidy('x'.repeat(1e6)).length).toBe(SOCIAL.chatLength); });
 });
 describe('Chat: Wortfilter', () => {
   it.each(['Hurensohn', 'du HURENSÖHNE', 'f i c k dich', 'f.i.c.k', 'f-1-c-k', 'F1ck', 'fuuuuck', 'fu ck', 'Arsch loch', 'arschl0ch', 'Wichser!', 'w1chs3r', 'bitch', 'b!tch', 'b i t c h', 'a s s h o l e', 'Nutte', 'du Hure', 'h u r e', 'nigg3r', 'Fotze', 'motherfucker', 'fúck', 'fuсk', 'Kanaken', 'f*u*c*k', 'fu\u0301ck', 'huren sohn', 'k y s'])('verdeckt „%s“', (x) => { expect(mask(tidy(x)).replace(/[ .-]/g, '')).toContain('***'); });

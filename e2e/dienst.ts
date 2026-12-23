@@ -7,6 +7,7 @@ import { readConfig } from '../server/config';
 import { fileLog } from '../server/log';
 import { openRooms } from '../server/rooms';
 import type { Rooms } from '../server/rooms/Rooms';
+import type { World } from '../src/sim/World';
 import { startService } from '../server/service';
 import { Rng } from '../src/core/rng';
 import { generateItem } from '../src/data/items';
@@ -19,8 +20,9 @@ const config = readConfig(), at = paths(config.home); let rooms!: Rooms;
 const helper = await threadHelper(pathToFileURL(process.env.ECLIPSE_WORKER!), { db: at.db, backups: at.backups, backupDays: config.backupDays }, (e) => { console.error('Helfer', e); process.exit(1); });
 const service = await startService({ config, helper, log: fileLog(at.log), createRooms: async (d) => { const r = await openRooms(d); rooms = r.rooms; return r; } });
 
+/** Laufende Welten; der Missionsteil reicht sie nur für diese Prüfungen heraus. */ const worlds = (): World[] => (rooms.expeditions as { worlds?(): World[] }).worlds?.() ?? [];
 function act(x: Wish) {
-  const w = [...rooms.rooms.values()][0]?.world?.world; if (!w) return { rooms: rooms.rooms.size }; const p = w.players.find((a) => a.name === x.name); let id = 0;
+  const w = worlds()[0]; if (!w) return { rooms: rooms.stats.rooms }; const p = w.players.find((a) => a.name === x.name); let id = 0;
   if (x.do === 'calm') { w.mem.spawned = Object.fromEntries(w.map.rooms.map((q) => [q.id, true])); for (const e of w.state.actors.filter((a) => a.kind === 'enemy')) w.removeActor(e.id); for (const a of w.players) { const l = w.lootOf(a.id); l.xp ||= 100; l.resources.gold ||= 300; } }
   if (x.do === 'boon' && p) offerBoons(w, p.id, { title: 'Lohn des Kampfes' });
   if (x.do === 'foe' && p) { const e = w.spawnEnemy('cursed_knight', p.x + 2, p.z, { level: 1 }); e.stats.moveSpeed = 0; id = e.id; for (const a of w.players) if (a !== p) w.status(a, 'invulnerable', 600); }
