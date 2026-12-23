@@ -1,21 +1,4 @@
-# Beute: Bestand und Bauweise
-
-## Bestand vor der Erweiterung (gezählt am 23.12.2026)
-
-| Platz | Aufteilung | Stücke |
-|---|---|---|
-| Waffen | 12 Waffenarten (je Klasse 3) × 3 Güteklassen | 36 |
-| Nebenhände | je Klasse 2 Arten × 3 Güteklassen | 24 |
-| Rüstung | 5 Plätze × 3 Gewichte (schwer, leicht, Gewand) × 3 Güteklassen | 45 |
-| Schmuck | 3 Amulette und 3 Ringe × 3 Güteklassen | 18 |
-| **Grundformen** | | **123** |
-| Einzelstücke | 18 legendäre, 3 mythische (Waffe 4, Nebenhand 2, Kopf 2, Brust 2, Hände 2, Beine 3, Füße 1, Amulett 3, Ring 2) | 21 |
-| Sets | 3 Sets mit je 4 Teilen | 12 |
-| **Zusammen** | | **156** |
-
-- **Seltenheit:** Jede Grundform gibt es von gewöhnlich bis episch. Legendäres ist ein Einzelstück oder Set-Teil auf einer Grundform.
-- **Gebiet:** keines. Alles fällt überall, die Güteklasse folgt nur dem Gegenstandslevel (1, 10, 21).
-- **Aussehen:** An der Figur unterscheiden nur Waffenart und Seltenheit (Waffe, Brust). Kopf, Hände, Beine, Füße, Nebenhand und Schmuck ändern nichts. Am Boden 17 Modelle, in der Tasche 26 Zeichen.
+# Beute: Bestand und Messungen
 
 ## Bestand jetzt
 
@@ -29,36 +12,65 @@
 | Set-Teile | 12 | 44 in elf Sets |
 | **Zusammen** | **156** | **630** |
 
-## Bauweise
+Jede Grundform gibt es von gewöhnlich bis episch. Legendäres und Mythisches ist immer ein Einzelstück oder Set-Teil.
 
-1. **Ein Bauplan, drei Bilder.** Jedes neue Stück hat einen Bauplan (`ItemLook`, reine Zahlen, `src/data/items/looks`). Daraus entstehen das Modell an der Figur (`render/figures/gear`), das Stück am Boden (`render/fx/lootGear.ts`) und das Zeichen in der Tasche (`ui/icons/gear.ts`, Name `gear:<baseId>`).
-   - **Kolorierte Motive** auf 96×96 liefert `wareArt(baseId, mythisch)` in `ui/icons/ware.ts` als SVG-Inhalt ohne Rahmen und Grund, `wareSvg` als fertiges Bild; der alte Bestand ergibt `undefined`. Einzelstücke und Set-Teile sind in `wareStudies.ts` von Hand komponiert (Werkzeug: `wareTools.ts`). `tests/ui.wares.test.ts` misst auf 60 Bildpunkten, dass keine zwei gleich aussehen, mit und ohne Farbe.
-2. **Rüstungsfamilien** beschreiben Helmzier, Schultern, Brust, Hände, Beine und Füße einzeln; jedes getragene Teil ist zu sehen. Die Grundgestalt der Klasse bleibt erkennbar.
-3. **Fundorte** (`from`, Liste in `sources.ts`): Der alte Bestand fällt überall. Neues fällt nur an seinem Ort, dort aber bevorzugt. `generateItem` erfährt den Ort über `at`; ohne `at` gibt es nur den alten Bestand. `ItemInfo.origin` nennt den Ort für die Anzeige.
-4. **Werte:** Die Quelldatei nennt nur eine Mischung, `make.ts` bringt sie auf die gemeinsame Gesamtmenge. Kosten je Wert gleichen aus, was er im Vergleich bringt; an Rüstung und Ringen ist Angriff teurer. Spätere Fundorte geben bis zu 6 % mehr.
-5. **Einzelstücke und Sets** haben eine eigene Wirkung (`data/effects/relics.ts`, `relics2.ts`, `sets.ts`) und einen festen Fundort. Mythisches kommt ab Gegenstandslevel 24.
+Bauweise, Fundorte und wie man ein Stück hinzufügt: `docs/BEUTE-FORMEN.md`.
 
-| Fundort | ab Level Gebiet / Boss | Stoffe und Zeichen |
+## Im Kampf gemessen
+
+84 Einzelstücke und Sets, je passender Klasse gegen zwei Bosse (je 10 Kämpfe) und auf einem ganzen Auftrag (6 Läufe), jeweils mit und ohne die Wirkung, sonst gleiche Ausrüstung: 14.040 Kämpfe und Läufe mit Bots. Zahlen sind mehr Schaden je Sekunde in Prozent, Streuung etwa ±1 bis 2 gegen Bosse, ±3 bis 7 im Auftrag. Alle Werte in `docs/BEUTE-KAMPF.md`. Angeglichen und mit 14 bis 16 Kämpfen und 8 bis 10 Läufen nachgemessen:
+
+| Stück | Änderung | zwei Bosse, % | Auftrag, % |
+|---|---|---|---|
+| Nadel und Faden | 140 → 80 % | +37 → +21 | +9 → +10 |
+| Haube des Richters | 24 → 18 % | +21 → +17 | +6 → +11 |
+| Das letzte Glied | höchstens 5 Treffer je Sekunde zählen | +23 → +17 | +14 → +11 |
+| Halbe Finsternis (Set) | 30 → 22 % | +18 → +15 | +18 → +11 |
+| Gebete der Ertrunkenen (Set) | 18 → 12 % | +19 → +13 | +12 → +4 |
+| Lebende Rinde | Schild 20 → 10 % | 0 → −2 | +3 → −10 |
+| Fährmannsstab | 110 → 170 % | +3 → +4 | −1 → +6 |
+| Brombeerpanzer | 60 → 140 % | +1 → +4 | −1 → +2 |
+| Lange Schuld | 60 → 90 %, halb so viel Schuld nötig | +2 → +4 | −5 → +2 |
+| Glutschurz | 350 → 500 %, unter 60 statt 40 % Leben, alle 10 statt 20 s | +1 → +1 | 0 → +5 |
+| Aschekranz | 45 → 60 % | 0 → +1 | +1 → +4 |
+| Kette des Fürsten | 40 → 55 % | 0 → +1 | +2 → +6 |
+| Totengräberzunft (Set) | Seelen 60 → 100 % Stärke | +1 → 0 | 0 → +10 |
+| Letzte Kohle | 3 → 8 % | 0 → 0 | +3 → +2 |
+| Gefrorene Träne | 130 → 180 % | −1 → 0 | 0 → 0 |
+| Flutkrone | 300 → 450 % | 0 → 0 | +1 → 0 |
+| Grabgänger | 2 → 4 % | 0 → +1 | 0 → −2 |
+
+- **Oben:** Kein neues Stück bringt mehr als 21 % gegen Bosse (vorher 37). Beim Arkanisten hielten viele kleine Treffer das letzte Glied dauernd am Glühen (+41 bis +46, jetzt +26 bis +28).
+- **Lebende Rinde** halbierte gegen Bosse den erlittenen Schaden (Zähigkeit +114 %, jetzt +18 %).
+- **Nicht messbar mit diesem Bot** sind Stücke, die Sprint, Block, Parade, Trank, Rolle im letzten Moment oder wenig Leben brauchen. Für sie gilt die Messreise (`tests/combat.journey.bench.ts`): Flutkrone +11 % Schaden, Grabgänger +14 % Zähigkeit im Messgefecht. Letzte Kohle bleibt auch dort unter 1 %.
+- Unverändert, weil alter Bestand: **Königsbrecher** mit +30 % gegen Bosse.
+
+## Über den ersten Durchgang (nur Kapiteltempo)
+
+Echte Aufträge, Würfe, Preise und Spielstand-Aktionen, je 32 Laufbahnen (acht je Klasse, rund 90 Läufe). Gemessen ist der Umfang der Läufe (258 Bot-Läufe); der Ausgang ist ein Modell, die Stunden sind geschätzt. Freude heißt: Fund angelegt, Einzelstück oder Set-Teil gefunden, gekauft oder geschmiedet.
+
+| | vorher | jetzt |
 |---|---|---|
-| Verlorene Wälder, Hohler Hirsch | 1 / 2 | Mondholz, Geweih, Moos, Dornen |
-| Valtheris, Gefallener Wächter | 5 / 6 | Schiefer, Altgold, Königswappen |
-| Versunkenes Heiligtum, Orakel | 9 / 10 | Grünspan, Koralle, Perlen, Muscheln |
-| Aschelande, Aschefürst | 13 / 14 | Basalt, Kupfer, Glutglas, Kettenglieder |
-| Zitadelle, Herz der Eclipse | 17 / 18 | bleicher Stein, Kristall, Korona |
-| Truhen · Händler · Schmiede | 3 · 2 (Ausbau 2: 10) · 2 (Ausbau 2: 10) | Reisegut, Handelsware, Brannocs Arbeit |
+| erstes Einzelstück | Lauf 27, etwa 9,4 Std. | Lauf 11, etwa 4,1 Std. (Hirsch) |
+| Läufe mit Beutefreude | 62 % | 72 % |
+| längste Pause: Mitte / schlechtestes Zehntel | 5 / 8 Läufe | 3 / 5 Läufe |
+| Sitzungen zu drei Läufen ohne Beutefreude | 8,5 % | 3 % |
+| Einzelstücke und Set-Teile | 14 | 26 |
+| halbes Set (zwei Teile) | 11 von 32, Lauf 62 | alle, Lauf 40 |
+| ganzes Set | 0 von 32 | 9 von 32 |
+| Splitter / Gold ungenutzt am Ende | 604 / 6.900 | 282 / 2.600 |
+| Gebäude auf Stufe III am Ende | 0,2 | 0,6 |
+| noch offen am Ende | 215.000 Gold | 173.000 Gold, 23.000 Essenz |
 
-Alle neuen Grundformen mit einem Satz zur Silhouette stehen in `docs/BEUTE-FORMEN.md`.
+Je Lauf kommen rund 10 Funde: Ohne Aufräumen ist das Gepäck (120) nach 11 Läufen voll, mit Zerlegen bleiben höchstens 86 Stücke. Die Stärke der Helden steigt durch die Änderungen um 1 bis 5 %.
 
-## Ein Stück hinzufügen
+**Bleibt dünn:** Funde, die den Helden um mindestens 3 % verbessern, kommen im Wald in jedem zweiten Lauf (56 %), in der Zitadelle nur in jedem achten (13 %, vorher 12 %). Die Freude tragen dort Einzelstücke, Set-Teile und die Schmiede. Rund 4.600 Rohstoffe der Gebiete bleiben ungenutzt.
 
-- **Grundform:** eine Zeile in `arsenal.ts` (Waffen), `sidearms.ts` (Nebenhände), `wardrobe.ts` (Rüstungsfamilie) oder `jewelry.ts`: Kennung, Name, Geschlecht, Fundort, Mischung, Bauplan.
-- **Einzelstück:** Grundform in `relics.ts`, Eintrag mit `from` und `base` in `legendaryIds.ts`, Motiv in `wareStudies.ts`, Verhalten in `data/effects`, Effektname in `render/fx/recipes/named.ts`.
-- **Bilderbögen:** `docs/befunde/beute-motive.jpg`, `beute-einzelstuecke.jpg`, `beute-figuren.jpg`.
-- **Prüfen:** `tests/meta.arsenal.test.ts` verlangt eigenen Namen, eigene Form, eigenes Zeichen, Bodenmodell, Fundort, faire Werte und Dreieckszahl. Ansehen: `figures.html?id=guardian&weapon=hammer&gear=weapon:w_hammer_emberkiln,helm:a_helm_kiln`.
+**Stellschrauben:** `src/data/pace.ts` (`quest`: Pechschutz 30/60 und Legendäres zum Abschluss jedes Kapitels, nur in Aufträgen; dazu Gebäude III 2,2- statt 4-fach und Herstellen mit weniger Essenz, mehr Splittern), `AIM_EPIC` in `src/sim/loot.ts` (die Truhe am Ziel bringt etwas für den schwächsten Platz, ab Gebietslevel 8 mindestens episch), `BEGUN_PULL` in `src/data/items/generate.ts` (begonnene Sets fallen bevorzugt). Ohne `CHAPTERS_LIVE` gilt nichts davon. Nachrechnen: `PASSAGE=1 npx vitest run tests/meta.passage.test.ts`.
 
 ## Zusagen
 
 - Alte Spielstände laden unverändert. Kein altes Stück ändert Kennung, Name oder Werte (Fingerabdruck im Test).
 - `src/sim` bleibt deterministisch. `look.gear` ist freiwillig; fehlt es, sieht die Figur aus wie bisher.
 - **Leistung:** Die Dreieckszahlen der Stufen gelten weiter. Bodenmodelle entstehen in Schritten von 2 ms, bis dahin liegt das Artmodell; Zeichen entstehen bei Bedarf. Der Arbeiter für die Landschaft lädt die Baupläne nicht.
-- Menge der Funde, Preise, Glück und Zahl der Prägungen bleiben, wie sie sind.
+- Im freien Spiel bleiben Menge der Funde, Preise, Glück und Zahl der Prägungen, wie sie sind.

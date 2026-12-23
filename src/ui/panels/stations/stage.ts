@@ -19,7 +19,7 @@ export interface StageTab {
   id: string; label: string; /** Kurzform für das Telefon */ short?: string; icon: string; badge?(): number;
   /** Liste; `foot` steht fest darunter */ draw(): { list: Child; foot?: Child; /** Klasse am Fenster, solange der Reiter offen ist */ cls?: string; /** eigenes Bild statt der Person */ scene?: Child };
   /** Blatt zur Auswahl, null = nichts gewählt */ sheet?(pick: string | null): Sheet | null; /** rechte Spalte am Rechner ohne Auswahl */ idle?(): Child;
-  /** Vorauswahl am Rechner: So steht dort nie eine leere Spalte */ first?(): string | null;
+  /** Vorauswahl am Rechner: So steht dort nie eine leere Spalte */ first?(): string | null; /** gilt die Vorauswahl auch auf dem Telefon? Das Blatt gehört dann zum Fenster: Zurück verlässt die Station */ eager?: boolean;
 }
 export interface StageView extends View { redraw(): void; show(tab: string): void; /** wählen, ohne die Liste neu zu bauen */ pick(id: string | null): void; readonly picked: string | null; readonly tab: string }
 
@@ -37,7 +37,7 @@ export function stationView(ui: Ui, id: BuildingId, list: StageTab[], o: { start
   const k = KEEPER[id], said = welcome(ui, id), head = h('div.st-tabs'), tools = h('div.st-tools'), scene = h('section.st-scene'), main = h('section.st-main'), sheetHost = h('aside.st-sheet', { 'aria-live': 'polite' });
   let tab = list.some((t) => t.id === o.start) || o.start === 'works' ? o.start! : list[0]!.id, full = false; const picks = new Map<string, string | null>();
   const el = frame(ui, { title: buildingInfo(ui.app.profile, id).name, icon: id, cls: `station st-${id}`, tabs: head, tools }, [scene, main, sheetHost]);
-  const upright = () => ui.phone && ui.portrait, cur = () => list.find((t) => t.id === tab), chosen = (): string | null => picks.get(tab) ?? (ui.phone ? null : cur()?.first?.() ?? null);
+  const upright = () => ui.phone && ui.portrait, cur = () => list.find((t) => t.id === tab), chosen = (): string | null => picks.get(tab) ?? (ui.phone && (picks.has(tab) || !cur()?.eager) ? null : cur()?.first?.() ?? null);
   const picture = () => h('div.st-picture', o.back(), portrait('npc_' + k.npc, 'st-who'), o.front?.()), speech = () => h('div.st-say', h('h3', k.name, h('small', k.role)), h('p', `„${said}“`));
   const affordable = () => { const c = buildingInfo(ui.app.profile, id).cost; return !!c && canAfford(ui.app.profile, c); };
 
@@ -61,10 +61,10 @@ export function stationView(ui: Ui, id: BuildingId, list: StageTab[], o: { start
     const all = [...list.map((t) => ({ id: t.id, label: ui.phone && t.short ? t.short : t.label, icon: t.icon, badge: t.badge?.() })), ...(ui.phone ? [{ id: 'works', label: 'Ausbau', icon: 'hammerup', badge: undefined }] : [])]; if (!all.some((t) => t.id === tab)) tab = all[0]!.id;
     redraw(head, [all.length > 1 ? tabs(ui, all, tab, show) : null]); head.querySelector('[data-fk="tab-works"]')?.classList.toggle('ready', affordable()); redraw(tools, [purse(ui)]);
     const t = cur(), d = t?.draw(); el.dataset.tab = tab; el.className = el.className.replace(/ at-\S+/g, '') + (d?.cls ? ` at-${d.cls}` : '');
-    redraw(scene, d?.scene ? [d.scene] : [picture(), speech(), ui.phone ? null : works(ui, id)]); redraw(main, d ? [d.list, d.foot] : [worksTab()]); drawSheet();
+    redraw(scene, d?.scene ? [d.scene] : [picture(), speech(), ui.phone ? null : works(ui, id)]); redraw(main, d ? [d.list, d.foot] : [worksTab()]); drawSheet(); if (t?.eager) requestAnimationFrame(reveal);
   };
   const show = (v: string) => { tab = v; full = false; draw(); };
   /** Der erste Aufbau folgt nach der Rückgabe, damit Reiter auf die Ansicht zugreifen können. */
-  const view: StageView = { el, redraw: draw, update: draw, show, pick, dispose: () => o.dispose?.(), back: () => { if (!ui.phone || !el.classList.contains('st-open')) return false; pick(null); return true; }, get tab() { return tab; }, get picked() { return chosen(); } };
+  const view: StageView = { el, redraw: draw, update: draw, show, pick, dispose: () => o.dispose?.(), back: () => { if (!ui.phone || cur()?.eager || !el.classList.contains('st-open')) return false; pick(null); return true; }, get tab() { return tab; }, get picked() { return chosen(); } };
   queueMicrotask(draw); return view;
 }

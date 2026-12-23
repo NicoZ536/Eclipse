@@ -38,6 +38,8 @@ import './styles/panels.css';
 import './styles/bag.css';
 import './styles/buildings.css';
 import './styles/stations.css';
+import './styles/forge.css';
+import './styles/portal.css';
 import './styles/chapters.css';
 import './styles/talk.css';
 import './styles/account.css';
@@ -45,7 +47,8 @@ import './core/shell.css';
 import './cursor/cursor.css';
 
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, lobby: lobbyScreen, result: resultScreen };
-/** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open' };
+/** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
+/** … und schließt sich so */ const SHUTS: Partial<Record<PanelName, UiSound>> = { map: 'ui_map_close', inventory: 'ui_bag_close' };
 /** So lange nimmt eine frisch geöffnete Rückfrage keine Antwort an: Der Tastendruck, der sie öffnete, darf sie nicht beantworten. */ const ASK_GUARD_MS = 250;
 warmFonts();
 /** Fließtext wird auch bei kleinster Größe nicht kleiner. */ const MIN_REM = 12;
@@ -128,7 +131,7 @@ class UiShell implements Ui {
     this.panelLayer.replaceChildren(h('div.layer.veil', { onclick: (e: MouseEvent) => { if (e.target === e.currentTarget && !this.phone) this.close(); } }, this.panelView.el)); this.syncInput(); this.startFocus(this.panelView, focus);
   }
   close() {
-    if (!this.panel) return; const prev = this.stack.pop(); this.audio.ui(this.panel === 'map' ? 'ui_map_close' : 'close'); if (prev) return this.mountPanel(prev.name, prev.arg, prev.focus); this.dropPanel(); this.uncover(); this.giveBack(this.below.panel);
+    if (!this.panel) return; const prev = this.stack.pop(); this.audio.ui(SHUTS[this.panel] ?? 'close'); if (prev) return this.mountPanel(prev.name, prev.arg, prev.focus); this.dropPanel(); this.uncover(); this.giveBack(this.below.panel);
   }
   closeAll() { this.stack = []; if (this.panel) { this.dropPanel(); this.uncover(); } }
   /** Schloss ein Tipp das letzte Fenster, ruht seine Stelle kurz: Der zweite eines Doppeltipps träfe sonst, was darunter lag. */
@@ -180,7 +183,7 @@ class UiShell implements Ui {
   }
   private action(a: 'inventory' | 'character' | 'map' | 'menu') {
     if (this.app.screen !== 'game' || this.system.window || this.loading.up) return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.desk.open) { if (a === 'menu') this.desk.back(); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
-    if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) { this.audio.ui(a === 'map' ? 'ui_map_close' : 'close'); this.closeAll(); } else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a, a === 'inventory' ? bestNews(this.app)?.uid : undefined);
+    if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) { this.audio.ui(SHUTS[a] ?? 'close'); this.closeAll(); } else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a, a === 'inventory' ? bestNews(this.app)?.uid : undefined);
   }
   private back() {
     if (this.system.back() || (this.loading.up && this.loading.solid)) return; if (this.asking) return this.answer(false); if (this.desk.open) return this.desk.back(); if (this.dialog) return void this.dialog.view.back?.();

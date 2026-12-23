@@ -7,6 +7,8 @@ import type { World } from '../../sim/World';
 import { compose, giveXp, healOrb, startFight, waveBudget } from '../../sim/world/api';
 import { inRoom } from '../../sim/world/encounters';
 import { addQuest, finishQuest, markDone, markRooms, questOf, spawnNamed, textOf } from '../../sim/world/quests';
+import { Enemies } from '../../sim/registry';
+import type { EnemyId } from '../../contracts/ids';
 import { everyone } from '../events/kit';
 
 /** Lebensanteile, bei denen er flieht */ const FLEE = [0.66, 0.33];
@@ -19,7 +21,7 @@ addQuest('hunt', {
   setup() {},
   update(w, dt) {
     const q = questOf(w), m = memo(w), rooms = markRooms(w), r = rooms[m.at]; if (!r || q.complete || m.slain) return;
-    if (m.gone > 0) { if ((m.gone -= dt) <= 0) { const a = w.actor(m.id); if (a) { w.emit({ type: 'fx', fx: 'mist_step', x: a.x, z: a.z, r: 2, element: 'shadow' }); w.removeActor(a.id); } m.id = w.state.run.bossId = 0; m.at++; } return; }
+    if (m.gone > 0) { if ((m.gone -= dt) <= 0) { const a = w.actor(m.id); if (a) { w.emit({ type: 'fx', fx: 'mist_step', x: a.x, z: a.z, r: 2, element: 'shadow' }); /* seine Fallen und Helfer gehen mit */ w.state.zones = w.state.zones.filter((z) => z.ownerId !== a.id); for (const o of w.state.actors.filter((o) => o.ownerId === a.id)) w.removeActor(o.id); w.removeActor(a.id); } m.id = w.state.run.bossId = 0; m.at++; } return; }
     const foe = w.actor(m.id), last = m.at === rooms.length - 1;
     if (!m.id) { if (w.players.some((p) => w.isAlive(p) && inRoom(r, p, last ? -2 : 6))) appear(w, m, r.id, last); return; }
     if (!foe || foe.dead) { m.id = w.state.run.bossId = 0; if (last) m.slain = true; else { m.at = rooms.length; win(w, r.id); } return; }
@@ -28,9 +30,10 @@ addQuest('hunt', {
   aim(w) { const q = questOf(w), m = memo(w), r = markRooms(w)[m.at], foe = w.actor(m.id); if (foe && !m.gone) return { text: `Besiegt: ${foe.name}`, at: { x: foe.x, z: foe.z } }; return { text: m.slain ? 'Besiegt das Gefolge' : q.done ? 'Folgt der Spur' : textOf(w)?.goal ?? 'Findet das Ziel', rooms: r ? [r.id] : [] }; },
 });
 function appear(w: World, m: Hunt, roomId: number, last: boolean) {
-  const r = markRooms(w)[m.at]!, k = last ? 0.9 : 0.55, waves = [compose(w, waveBudget(w, r.depth, k), r.depth)]; if (last) waves.push(compose(w, waveBudget(w, r.depth, 0.7), r.depth));
+  const r = markRooms(w)[m.at]!, id = questOf(w).foe ?? 'greymaw', /** Zwischengegner mit eigenen Daten kämpfen im letzten Raum allein (45 bis 90 s, tests/ai.midboss.test.ts); eine einspringende Elite braucht ihr Gefolge */ own = !!Enemies.find(id as EnemyId)?.midboss;
+  const k = last ? 0.9 : own ? 0.3 : 0.55, waves = own && last ? [[]] : [compose(w, waveBudget(w, r.depth, k), r.depth)]; if (last && !own) waves.push(compose(w, waveBudget(w, r.depth, 0.7), r.depth));
   const f = startFight(w, roomId, { kind: last ? 'arena' : 'ambush', lock: last, waves, onDone: () => { if (last) win(w, roomId); } });
-  const a = spawnNamed(w, questOf(w).foe ?? 'greymaw', r.x, r.z, roomId, { share: m.share }), p = w.players.find((o) => w.isAlive(o)); a.mem.alert = true; if (p) a.facing = a.pf = Math.atan2(p.x - a.x, p.z - a.z);
+  const a = spawnNamed(w, id, r.x, r.z, roomId, { share: m.share }), p = w.players.find((o) => w.isAlive(o)); a.mem.alert = true; if (p) a.facing = a.pf = Math.atan2(p.x - a.x, p.z - a.z);
   m.id = w.state.run.bossId = a.id; if (last) f.ids.push(a.id); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.5 });
 }
 function flee(w: World, m: Hunt, a: Actor) {

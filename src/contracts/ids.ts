@@ -50,7 +50,7 @@ export type MidbossId = 'raven_hunter' | 'wall_captain' | 'high_priest' | 'chain
 export const MIDBOSS_IDS: MidbossId[] = ['raven_hunter', 'wall_captain', 'high_priest', 'chain_smith', 'chain_master'];
 
 /** Beschworene Verbündete. */
-export type SummonId = 'spirit_guard' | 'lost_soul' | 'shadow_clone'
+export type SummonId = /** Schützlinge der Aufträge, siehe data/quests/ward.ts */ 'ward_guest' | 'ward_fire' | 'ward_site' | 'spirit_guard' | 'lost_soul' | 'shadow_clone'
   /** Spiegelbild des Ertrunkenen Orakels (gegnerisch, verblasste Kopie des Bosses) */ | 'mirror_image';
 
 export type StatusId =

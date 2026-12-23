@@ -4,3 +4,7 @@ import './traces';
 import './free';
 import './seals';
 import './hunt';
+import './escort';
+import './hold';
+import './salvage';
+import './dark';

@@ -109,7 +109,7 @@ effect(
     onDodge: ({ w, a }) => { field(w, a, { look: 'cold_spring', element: 'ice', x: a.x, z: a.z, r: 2.4, life: 4, onTick: (w2, z) => { if (z.t < (z.mem.next ?? 0)) return; z.mem.next = z.t + 0.25; for (const t of foesNear(w2, a, z.x, z.z, 2.4)) w2.status(t, 'wet', WET, { src: a }); } }); },
     outgoing: ({ w, value, target }) => (w.has(target, 'wet') ? more(value) : 1) },
   { id: 'lg_ember_apron',
-    onHurt: ({ w, a, value, amount }) => { const line = a.stats.maxHp * 0.4; if (a.hp > 0 && a.hp < line && a.hp + amount >= line && gate(w, a, 'lgApron', 20)) burst(w, a, a.x, a.z, 5, { amount: value / 100, element: 'fire', secondary: true, poise: 40 }, 'ember_apron'); } },
+    onHurt: ({ w, a, value, amount }) => { const line = a.stats.maxHp * 0.6; if (a.hp > 0 && a.hp < line && a.hp + amount >= line && gate(w, a, 'lgApron', 10)) burst(w, a, a.x, a.z, 5, { amount: value / 100, element: 'fire', secondary: true, poise: 40 }, 'ember_apron'); } },
   { id: 'lg_hare_leap', // paarweise: Die dritte Rolle ist wieder eine erste
     onDodge: ({ w, a, value }) => {
       if (now(w) - (a.mem.lgHare ?? -9) > 1.5) { a.mem.lgHare = now(w); return; }
@@ -175,11 +175,11 @@ effect(
       if ((a.mem.lgDeep ?? -1) >= now(w) || !gate(w, a, 'lgDeepT', 0.25) || !w.nearest(a.x, a.z, 8, (b) => b.team !== a.team && !!b.mem.alert)) return;
       gate(w, a, 'lgDeep', 10); reelIn(w, a, 8, value / 100, 'ice', 'water_burst', WET);
     } },
-  { id: 'lg_final_link', // während der Glut wird nicht gezählt
+  { id: 'lg_final_link', // während der Glut wird nicht gezählt, sonst höchstens fünf Treffer je Sekunde: Salven und Flächen des Arkanisten hielten sie sonst dauernd am Glühen
     outgoing: ({ w, a, value }) => ((a.mem.lgGlow ?? -1) > now(w) ? more(value) : 1),
     onHit: ({ w, a, target }) => {
       if ((a.mem.lgGlow ?? -1) > now(w)) { w.status(target, 'burn', 3, { src: a }); return; }
-      if (countHits(w, a, 'lgLinks') < LINKS) return; a.mem.lgLinks = 0; a.mem.lgGlow = now(w) + GLOW; w.emit({ type: 'fx', fx: 'final_link', x: a.x, z: a.z, r: 2, element: 'fire' });
+      if (!gate(w, a, 'lgLinkT', 0.2) || countHits(w, a, 'lgLinks') < LINKS) return; a.mem.lgLinks = 0; a.mem.lgGlow = now(w) + GLOW; w.emit({ type: 'fx', fx: 'final_link', x: a.x, z: a.z, r: 2, element: 'fire' });
     } },
   { id: 'lg_black_sun', // nach 1 s 2 m, dann jede Sekunde 1 m mehr
     onTick: ({ w, a, value }) => {

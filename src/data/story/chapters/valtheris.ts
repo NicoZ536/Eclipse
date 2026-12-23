@@ -12,8 +12,8 @@ export const valtheris: ChapterTalks = {
     }),
     talk('talk_veyra_market', { needs: [done('wall')], until: [done('market'), B.guardian] }, {
       a: { tone: 'happy', text: 'Ohne ihre Hauptfrau bewachen die Schützen die Stadtmauer nicht mehr. Dann kommen wir jetzt an den Marktplatz heran. Darauf habe ich gewartet!', options: [['Was wollen wir am Marktplatz?', 'stones']] },
-      stones: { tone: 'neutral', text: 'Dort stehen drei alte Portalsteine. Wenn ihr sie aufweckt, kann ich ein zweites Portal öffnen, und ihr müsst nicht mehr durch die halbe Stadt laufen.', options: [['Und was ist daran schwierig?', 'light']] },
-      light: { tone: 'think', text: 'Die Steine leuchten, wenn sie wach sind, und das sehen auch die Verlorenen. Ihr müsst sie aufhalten, bis das Portal fest steht.', options: [['Das schaffen wir.']] },
+      stones: { tone: 'neutral', text: 'Ein zweites Portal! Am Marktplatz steht ein alter Portalstein, er braucht nur zwei Kristalle. Dann müsst ihr nicht mehr durch die halbe Stadt laufen.', options: [['Und was ist daran schwierig?', 'light']] },
+      light: { tone: 'think', text: 'Bis das Portal fest steht, dauert es eine Weile, und die Verlorenen wollen es zerstören. Beschützt es, und setzt neue Kristalle ein, wenn es schwächer wird.', options: [['Das schaffen wir.']] },
     }),
   ],
   talla: [
@@ -29,8 +29,8 @@ export const valtheris: ChapterTalks = {
   ysolde: [
     talk('talk_ysolde_chronicle', { needs: [done('camp')], until: [done('chronicle'), B.guardian] }, {
       a: { tone: 'happy', text: 'Ihr sucht den Weg zum Königstor? Dafür gibt es ein Buch! Die Stadtchronik von Valtheris hat drei Bände, und in einem klebt ein Stadtplan.', options: [['Wo finden wir die Chronik?', 'where'], ['Steht darin auch etwas über den Wächter?', 'oath']] },
-      where: { tone: 'think', text: 'In den Ruinen, nur leider nicht in einem Regal. Als Karhaz’ Soldaten kamen, haben drei Archivare je einen Band versteckt. Sucht in den alten Bücherregalen!', options: [['Wir bringen sie dir.']] },
-      oath: { tone: 'happy', text: 'Ja! Er war Hauptmann der Stadt und hat dem König etwas geschworen. Ich will wissen, was genau. Sucht in den alten Bücherregalen und bringt mir alle drei Bände!', options: [['Wir bringen sie dir.']] },
+      where: { tone: 'think', text: 'In den Ruinen, nur leider nicht an einem Ort. Als Karhaz’ Soldaten kamen, haben drei Archivare je einen Band in einer Truhe versteckt. Die Truhen sind schwer, nehmt den Karren mit!', options: [['Wir bringen sie dir.']] },
+      oath: { tone: 'happy', text: 'Ja! Er war Hauptmann der Stadt und hat dem König etwas geschworen. Ich will wissen, was genau. Die Bände liegen in drei schweren Truhen, nehmt also den Karren mit!', options: [['Wir bringen sie dir.']] },
     }),
     talk('talk_ysolde_oath', { needs: [done('chronicle')], until: [done('wall'), B.guardian] }, {
       a: { tone: 'surprised', text: 'Ich habe die ganze Nacht in der Chronik gelesen! Der Wächter hat geschworen, den Splitter zu bewachen, bis die Sonne zurück ist. Und weil sie nicht zurück ist, hört er nicht auf.', options: [['Und wie kommen wir zu ihm?', 'way']] },
