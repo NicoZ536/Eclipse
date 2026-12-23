@@ -31,7 +31,9 @@ flags(
   'st_poise', // eigene Haltung
   'st_ult', // Ultimate-Ladung
   'st_thrift', // Energiekosten aller Fähigkeiten
-  'poise_damage', 'threat', 'shield_power', 'parry_window', 'dodge_cost', 'dodge_dist',
+  'poise_damage', 'threat', 'shield_power', 'parry_window', 'dodge_cost', 'dodge_dist', 'sprint_cost',
+  'potion_power', // Heilung durch Heiltränke
+  'find_gold', 'find_matter', 'find_reach', // Gold, Essenz und Rohstoffe, Reichweite beim Aufsammeln
   'chain_jumps', // Blitzketten: zusätzliche Sprünge (Anzahl)
   'summon_life', 'summon_power', 'summon_hp',
   'pow_burn', 'pow_poison', 'pow_bleed', // Schaden über Zeit

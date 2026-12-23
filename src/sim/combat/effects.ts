@@ -43,7 +43,7 @@ export function recomputeStats(w: World, a: Actor) {
   refreshCharges(a);
 }
 
-type Hook = 'onHit' | 'onHurt' | 'onKill' | 'onCast' | 'onDodge' | 'onEvade' | 'onParry' | 'onHeal' | 'onSynergy';
+type Hook = 'onHit' | 'onHurt' | 'onKill' | 'onCast' | 'onDodge' | 'onEvade' | 'onParry' | 'onBlock' | 'onHeal' | 'onSynergy';
 let depth = 0;
 /** Ruft einen Haken aller Effekte auf. Verschachtelung ist begrenzt, damit sich Effekte nicht endlos gegenseitig auslösen. */
 export function runEffects(w: World, a: Actor, hook: Hook, extra: any) {

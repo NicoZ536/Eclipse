@@ -3,6 +3,7 @@ import type { Rng } from '../../core/rng';
 import type { ClassId, Element, Rarity, WeaponType } from '../../contracts/ids';
 import { RARITIES } from '../../contracts/ids';
 import type { AffixStat, ItemInstance, ItemSlotType } from '../../contracts/meta';
+import { rollTraits } from '../traits';
 import { AFFIXES, affixWeight, roundStat, statUnit } from '../affixes';
 import { LEGENDARIES, type LegendarySpec } from '../legendaryIds';
 import { LEGENDARY_CLASSES, SETS, type SetDef } from '../legendaries';
@@ -96,6 +97,7 @@ export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
   };
   item.name = unique?.item ?? piece?.name ?? itemName(rng, base, rarity, affixes.map((a) => a.stat));
   if (base.weapon) item.weapon = base.weapon; if (set) item.setId = set.id;
+  const traits = rollTraits(item, { classId: o.classId, elements: o.elements }); if (traits.length) item.traits = traits; // aus der Kennung gewürfelt, der Zufallsstrom läuft weiter wie zuvor
   return item;
 }
 

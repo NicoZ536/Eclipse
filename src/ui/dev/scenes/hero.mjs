@@ -22,6 +22,7 @@ const run = async (page, keep = false) => {
     for (const item of all) { l.items.push(item); a.emit('sim', { type: 'pickup', playerId: s.localId, kind: 'item', item, amount: 1, x: 0, z: 0 }); } for (const resource of ['gold', 'essence', 'moonwood']) a.emit('sim', { type: 'pickup', playerId: s.localId, kind: 'resource', resource, amount: 12, x: 0, z: 0 });
   }); await page.waitForTimeout(keep ? 250 : 500);
 };
+const best = async (p) => { await pick(p, '.bag-grid .cell.fine'); await p.waitForTimeout(150); if (await p.locator('[data-fk="grip"][aria-expanded="false"]').count()) await p.locator('[data-fk="grip"]').click(); await p.waitForTimeout(300); };
 const pick = (page, sel) => page.evaluate((s) => document.querySelector(s)?.click(), sel);
 
 /** Verteilt Punkte über die echte Aktion in den ersten Baum (Reihe für Reihe) und ein paar in den zweiten. */
@@ -84,6 +85,9 @@ const SCENES = {
     if (s.touch && s.height > s.width) { const g = await p.evaluate((q) => { const c = document.querySelector(q).getBoundingClientRect(), d = document.querySelector('.inv-detail').getBoundingClientRect(); return { cell: c.bottom, sheet: d.top, h: d.height / innerHeight }; }, next); need(g.cell <= g.sheet, `gewählte Zelle liegt über dem Blatt (${Math.round(g.cell)} vor ${Math.round(g.sheet)}, Blatt ${Math.round(g.h * 100)} %)`); await tap('.sheet-bar .next'); await p.waitForTimeout(300); need(!(await p.locator(next + '.sel').count()), 'Pfeil blättert zum nächsten Stück'); await tap('.inv-detail .sheet-close'); await p.waitForTimeout(300); need(!(await p.locator('.inv-detail.open').count()), 'X schließt das Blatt'); }
   },
   invItem: async (p) => { await open(p); await pick(p, '.bag-grid .cell:nth-child(2)'); },
+  /** Prägungen: das erste Mythische oder Legendäre ganz aufgezogen, zu seinem Abschnitt und zum Vergleich gerollt */
+  invTraits: async (p) => { await open(p); await best(p); await p.evaluate(() => document.querySelector('.inv-detail .item-traits').scrollIntoView({ block: 'start' })); },
+  invTraitsCmp: async (p) => { await open(p); await best(p); await p.evaluate(() => document.querySelector('.inv-detail .cmp-traits').scrollIntoView({ block: 'end' })); },
   invHead: async (p) => { await open(p); await pick(p, '.bag-grid .cell:nth-child(4)'); },
   invRing: async (p) => { await open(p); await pick(p, '[data-fk="slot-ring2"]'); await pick(p, '.bag-grid .cell'); },
   invVacant: async (p) => { await open(p); await pick(p, '[data-fk="slot-legs"]'); },
