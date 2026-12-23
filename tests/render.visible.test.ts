@@ -14,7 +14,8 @@ import { THEMES } from '../src/render/environment/theme';
 import { TileSheet, type Tile } from '../src/render/environment/tileSheet';
 import type { EnvCtx } from '../src/render/environment/types';
 import { extent, placeReach, reachOf, SPAN } from '../src/render/geo/reach';
-import { propGeometry, propLod } from '../src/render/props';
+import { splitGeometry } from '../src/render/geo/split';
+import { propGeometry, propLod, propParts } from '../src/render/props';
 import { generateLevel } from '../src/sim/world/generator';
 
 /** Spielkamera: 55° geneigt, Blick auf (x, z) aus der Entfernung d */
@@ -78,6 +79,16 @@ describe('Sieb mit engem Platz', () => {
       at.forEach((m, i) => { const lit = corners.some((q) => { p.copy(q).applyMatrix4(m); p.addScaledVector(dir, p.y / -dir.y); return f.containsPoint(p); }); if (lit) { need++; expect(mesh.getVisibleAt(i)).toBe(true); } }); expect(count(mesh)).toBeLessThan(n * 0.4); } expect(need).toBeGreaterThan(40);
   });
   it('Kasten und Kugel urteilen gleich, wenn die Lampe zu flach steht: Dann gilt nur ihr Ausschnitt', () => { const f = new CastFrustum(), b = new Float64Array(SPAN); placeReach(reachOf(box), new THREE.Matrix4().makeTranslation(500, 0, 500), b, 0); f.aim(look(0, 0), new THREE.Vector3(1, -0.1, 0).normalize()); expect(f.reachesBox(b, 0)).toBe(true); f.aim(look(0, 0), new THREE.Vector3(0.64, -0.77, 0)); expect(f.reachesBox(b, 0)).toBe(false); });
+});
+
+describe('Große Modelle in Stücken', () => {
+  /** jedes Dreieck mit allen Eckwerten */
+  const tris = (g: THREE.BufferGeometry) => { const ix = g.index!.array, at = Object.values(g.attributes) as THREE.BufferAttribute[], out: string[] = []; for (let i = 0; i < ix.length; i += 3) out.push([0, 1, 2].map((k) => at.map((a) => Array.from(a.array.slice(ix[i + k]! * a.itemSize, (ix[i + k]! + 1) * a.itemSize)).join()).join('/')).join('|')); return out; };
+  it('ergeben zusammen genau das ganze Modell, Ecke für Ecke', () => {
+    const g = propLod(propGeometry('tree_giant', 0, THEMES.woods), 0.09), parts = splitGeometry(g); expect(parts.length).toBeGreaterThan(1); expect(parts.flatMap(tris).sort()).toEqual(tris(g).sort());
+    expect(Math.max(...parts.map((p) => p.index!.count / 3))).toBeLessThan(g.index!.count / 4); expect(parts.reduce((s, p) => s + p.attributes.position!.count, 0)).toBeLessThan(g.attributes.position!.count * 1.1);
+    const again = propParts(propGeometry('tree_giant', 0, THEMES.woods), 0.09); propParts(propGeometry('tree_giant', 0, THEMES.woods), 0.09).forEach((p, i) => expect(p).toBe(again[i])); const small = propGeometry('urn', 0, THEMES.woods); expect(propParts(small, 0.09)).toEqual([propLod(small, 0.09)]);
+  });
 });
 
 describe('Geteilte Kacheln', () => {

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { LevelMap } from '../../contracts/sim';
 import type { QualitySettings } from '../quality';
 import { createWorldUniforms } from '../core/world';
-import { findDef, propGeometry, propLod, propShadow } from '../props';
+import { findDef, propGeometry, propLod, propParts, propShadow } from '../props';
 import { createBorders } from './borders';
 import { buildField } from './field';
 import { createGates } from './gates';
@@ -19,7 +19,7 @@ export type PropsQuality = Pick<QualitySettings, 'tier' | 'shadows' | 'detail'>;
 /** `built` nach jedem fertigen Modell samt seinen Fassungen */
 export function buildPropsOf(map: LevelMap, q: PropsQuality, built: () => void = () => {}) {
   const theme = THEMES[map.regionId], high = q.tier === 'high', cell = high ? 0 : q.tier === 'medium' ? 0.09 : 0.11, done = new Set<THREE.BufferGeometry>();
-  const add = (p: Pick<Placed, 'kind' | 'variant'>) => { const d = findDef(p.kind); if (!d) return; const g = propGeometry(p.kind, p.variant, theme); if (done.has(g)) return; done.add(g); const l = propLod(g, cell); reachOf(l); if (d.tall) gridOf(l); if (!SOFT.has(p.kind)) planOf(g); if (q.shadows) reachOf(propShadow(g, high ? 1 : 2)); built(); };
+  const add = (p: Pick<Placed, 'kind' | 'variant'>) => { const d = findDef(p.kind); if (!d) return; const g = propGeometry(p.kind, p.variant, theme); if (done.has(g)) return; done.add(g); const l = propLod(g, cell); for (const p of propParts(g, cell)) reachOf(p); if (d.tall) gridOf(l); if (!SOFT.has(p.kind)) planOf(g); if (q.shadows) reachOf(propShadow(g, high ? 1 : 2)); built(); };
   const ctx = { root: new THREE.Group(), map, field: buildField(map), theme, q, u: createWorldUniforms(), occluders: new Occluders(), place: add, light() {}, material: () => new THREE.MeshLambertMaterial() } as unknown as EnvCtx;
   for (const p of map.props) add(p); createBorders(ctx);
   // Nur Zugabe: Diese Bauteile rechnen sonst beim Betreten

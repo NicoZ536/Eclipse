@@ -12,7 +12,7 @@ import { createBorders } from '../src/render/environment/borders';
 import { buildField } from '../src/render/environment/field';
 import type { EnvCtx, Placed } from '../src/render/environment/types';
 import { qualityFor } from '../src/render/quality';
-import { clearPropCache, findDef, propCache, propGeometry, propLod, propShadow } from '../src/render/props';
+import { clearPropCache, findDef, propCache, propGeometry, propLod, propParts, propShadow } from '../src/render/props';
 import { adoptProps, PropsPacker, type PackedProp } from '../src/render/props/pack';
 import { generateLevel } from '../src/sim/world/generator';
 import { spec } from './helpers';
@@ -23,12 +23,12 @@ describe('Requisiten im Voraus', () => {
     const map = generateLevel(spec('citadel', 3)); clearPropCache(); buildPropsOf({ ...map, props: map.props.slice(0, 60), interactables: map.interactables.slice(0, 4) }, { tier: 'medium', shadows: true, detail: 0.75 });
     const sent = structuredClone(new PropsPacker().next().props), keys = sent.map((p) => p.key); expect(keys.length).toBeGreaterThan(40); expect(keys.some((k) => k.includes('/i_'))).toBe(true);
     const gates = keys.filter((k) => k.includes('/tor_')); expect(gates.length).toBeGreaterThan(0); // Tore kommen mit
-    clearPropCache(); adoptProps(sent); const got = new Map(keys.map((k) => [k, propCache.get(k)!])), t = THEMES.citadel; let plans = 0, grids = 0, spans = 0; const same = (a: THREE.BufferGeometry, b: THREE.BufferGeometry) => { const x = geoTables.get(a); if (x?.plan) { plans++; planOf(b); } if (x?.grid) { grids++; gridOf(b); } if (x?.reach) { spans++; reachOf(b); } }; propCache.clear();
+    clearPropCache(); adoptProps(sent); const got = new Map(keys.map((k) => [k, propCache.get(k)!])), t = THEMES.citadel; let plans = 0, grids = 0, spans = 0, split = 0; const same = (a: THREE.BufferGeometry, b: THREE.BufferGeometry) => { const x = geoTables.get(a); if (x?.plan) { plans++; planOf(b); } if (x?.grid) { grids++; gridOf(b); } if (x?.reach) { spans++; reachOf(b); } }; propCache.clear();
     buildPropsOf({ ...map, props: [], interactables: [] }, { tier: 'medium', shadows: true, detail: 0.75 }); for (const k of gates) { expect(propCache.get(k)).not.toBe(got.get(k)); expect(plain(got.get(k)!)).toEqual(plain(propCache.get(k)!)); } propCache.clear();
     for (const k of keys.filter((k) => !gates.includes(k)).filter((_, i) => i % 4 === 0)) {
       const [, kind, v] = k.split('/'), own = propGeometry(kind!, +v!, t), g = got.get(k)!; same(g, own); expect(plain(g)).toEqual(plain(own)); const more = sent.find((p) => p.key === k)!.more; if (!more.length) continue;
-      const lod = propLod(g, 0.09), shade = propShadow(g, 2); expect(lod.index!.array).toBe(more.find((m) => m[0] === 'd0.09')![1].index); const low = propLod(own, 0.09); same(lod, low); expect(plain(lod)).toEqual(plain(low)); const low2 = propShadow(own, 2); same(shade, low2); expect(plain(shade)).toEqual(plain(low2));
-    } expect(plans).toBeGreaterThan(5); expect(grids).toBeGreaterThan(2); expect(spans).toBeGreaterThan(20); clearPropCache(); // auch Grundriss, Raumgitter und Platz
+      const lod = propLod(g, 0.09), shade = propShadow(g, 2); expect(lod.index!.array).toBe(more.find((m) => m[0] === 'd0.09')![1].index); const low = propLod(own, 0.09); same(lod, low); expect(plain(lod)).toEqual(plain(low)); const parts = propParts(g, 0.09), mine = propParts(own, 0.09); expect(parts.length).toBe(mine.length); if (parts.length > 1) split++; parts.forEach((p, i) => { same(p, mine[i]!); expect(plain(p)).toEqual(plain(mine[i]!)); }); const low2 = propShadow(own, 2); same(shade, low2); expect(plain(shade)).toEqual(plain(low2));
+    } expect(plans).toBeGreaterThan(5); expect(grids).toBeGreaterThan(2); expect(spans).toBeGreaterThan(20); expect(split).toBeGreaterThan(1); clearPropCache(); // auch Grundriss, Raumgitter und Platz
   });
   it('verwirft Fremdes beim Betreten, übersteht Fehler und lässt schon Gebautes in Ruhe', () => {
     clearPropCache(); const made: (PropsWorker & { over: boolean })[] = [], ahead = new PropsAhead(() => { const w = { over: false, onmessage: null, onerror: null, postMessage() {}, terminate() { w.over = true; } } as (typeof made)[number]; made.push(w); return w; });

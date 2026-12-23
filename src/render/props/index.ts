@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Theme } from '../environment/theme';
 import { Geo } from '../geo/Geo';
 import { detailLod, shadowProxy } from '../geo/simplify';
+import { splitGeometry } from '../geo/split';
 import { hashString } from '../../core/rng';
 import { Kit, PropDefs, type PropDef } from './kit';
 import './nature';
@@ -26,6 +27,11 @@ export const propDerived = new WeakMap<THREE.BufferGeometry, Map<string, THREE.B
 const derive = (g: THREE.BufferGeometry, key: string, make: () => THREE.BufferGeometry) => { let m = derived.get(g); if (!m) derived.set(g, (m = new Map())); let d = m.get(key); if (!d) m.set(key, (d = make())); return d; };
 /** ohne Details unter `cell` Metern */
 export const propLod = (g: THREE.BufferGeometry, cell: number) => derive(g, 'd' + cell, () => detailLod(g, cell));
+/** dieselbe Fassung in Stücken, siehe geo/split.ts; Kleines besteht aus sich selbst */
+export function propParts(g: THREE.BufferGeometry, cell: number): THREE.BufferGeometry[] {
+  const lod = propLod(g, cell), key = `d${cell}#`, own = derived.get(g)!, out: THREE.BufferGeometry[] = []; for (let i = 0, p; (p = own.get(key + i)); i++) out.push(p); if (out.length || lod.userData.whole) return out.length ? out : [lod];
+  const parts = splitGeometry(lod); if (parts.length < 2) { lod.userData.whole = true; return parts; } parts.forEach((p, i) => own.set(key + i, p)); return parts;
+}
 /** grobes Schattenmodell zu einer Requisite */
 export const propShadow = (g: THREE.BufferGeometry, coarse = 1) => derive(g, 's' + coarse, () => shadowProxy(g, coarse));
 export function clearPropCache(keep: string[] = []) { for (const [k, g] of cache) if (!keep.some((r) => k.startsWith(r + '/'))) { g.dispose(); cache.delete(k); } }
