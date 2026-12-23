@@ -27,6 +27,8 @@ const cube = (x: number) => (x > 0 ? x * x * x : 0);
 export class Locomotion {
   phase = Math.random(); /** 0 = Gehen, 1 = Laufen */ run = 0; /** Anteil des Sprints */ dash = 0; /** Anteil der Gangart 0..1 */ w = 0; /** Gewicht der Beine im letzten Bild */ legs = 0;
   private fade = new Spring(); private pace = new Spring(); private moving = false; /** Becken zeigt zur Laufrichtung, rückwärts von ihr weg */ private hips = new Spring(); private front = new Spring(); /** Laufrichtung der letzten Zeit */ private ux = 0; private uz = 1; private astern = false; /** Phasenversatz des Oberkörpers nach einer Kehrtwende, klingt weich aus */ private slip = new Spring(); /** langsam wandernder Takt, damit Taumelnde nicht wie ein Metronom pendeln */ private drift = Math.random() * 6;
+  /** Der Gang übernimmt die Beine mitten aus einer anderen Bewegung (Ende der Rolle): Der hintere Fuß schwingt zuerst */
+  enter(feet: Feet, hx: number, hz: number) { const was = this.phase; this.phase = feet.rear(hx, hz) === 0 ? 0.42 : 0.92; this.slip.x = fr(this.slip.x + was - this.phase + 0.5) - 0.5; }
   /** `I`: LL: Beinlänge, v: Geschwindigkeit in m/s (Modellmaßstab), lx/lz: Richtung des Körpers im Raum des Leibs, hx/hz: Richtung der Füße dort, wx/wz: in der Welt (siehe `Course`), upper/legs: Anteil an Oberkörper und Beinen */
   apply(P: Pose, G: Gait, feet: Feet, I: Pace) {
     const { LL, v, lx, lz, hx, hz, wx, wz, dt, upper, legs } = I;

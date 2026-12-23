@@ -118,6 +118,12 @@ describe('Bewegung', () => {
       expect(slide(id, w, [{ t: 0.5, face: Math.PI * 0.9 }], 1.5, 0.5), `${id} Drehung`).toBeLessThan(10);
     }
   });
+  it('auch Arkanist, Hexe und Schattling setzen sauber auf, kein Bein schlägt um', () => {
+    const run: Step[] = [{ t: 0, run: [0, 5.2] }], roll: Step[] = [...run, { t: 0.5, roll: 0 }, { t: 0.95, run: null }], back: Step[] = [...run, { t: 1, run: [Math.PI * 0.98, 5.2] }];
+    expect(slide('arcanist', 'staff', roll, 1.6, 0.45), 'Arkanist Rolle').toBeLessThan(14); expect(slide('mist_witch', null, back, 1.7, 0.95), 'Hexe Wende').toBeLessThan(12); // vorher 30 und 52 cm
+    expect(jerk('shadeling', null, run, 1.6), 'Schattling läuft').toBeLessThan(75); expect(jerk('guardian', 'sword_shield', back, 1.7), 'Wächter Wende').toBeLessThan(45); // vorher 174 und 72: Fuß bis an die Hüfte, Fuß in einem Bild versetzt
+    for (const [id, w] of HEROES) expect(jerk(id, w, roll, 1.6), `${id} Rolle`).toBeLessThan(52);
+  });
   it('Ausweichen aus dem Stand: dieselbe Seite bei jeder Bildrate, auch wenn die Drehung erst im Gang ist', () => {
     for (const fps of [30, 60, 120]) for (const [to, side] of [[0, 'front'], [Math.PI, 'back'], [-Math.PI, 'back'], [Math.PI / 2, 'left'], [-Math.PI / 2, 'right']] as const) {
       const a: any = { ...IDLE_ACTOR, defId: 'shade', look: { weapon: 'daggers', armorTier: 3, weaponTier: 2, tint: '#5a3fa0' }, stats: { maxHp: 100 }, hp: 100, statuses: [], anim: { clip: 'idle', t: 0, dur: 0, seq: 1 } }, f: any = createFigure(a as Actor, qualityFor('medium')), dt = 1 / fps; for (let i = 0; i < 10; i++) f.update(a, dt, null);

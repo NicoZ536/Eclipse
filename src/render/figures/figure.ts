@@ -125,7 +125,7 @@ export class RiggedFigure implements Figure {
   }
   /** Becken über den tragenden Füßen */ private over = new Spring(); private past = new Spring();
   /** Ganzkörperclip: Trägheit des Leibs nur gedämpft, weich ein- und ausgeblendet */ private wholeW = new Spring();
-  private high = 0; /** Ausdauer im letzten Bild */ private wind = 0; /** letztes Bild, in dem die Figur im Blick war; außerhalb rechnet sie nur jedes vierte */ private drawn = -1;
+  private away = false; private high = 0; /** Ausdauer im letzten Bild */ private wind = 0; /** letztes Bild, in dem die Figur im Blick war; außerhalb rechnet sie nur jedes vierte */ private drawn = -1;
   private inserted = false; private other = false; private resumed = false;
   private play(name: AnimClip, a: Actor, resume = false) {
     const m = this.model, mv = a.dead || a.downed ? undefined : m.moves, x = a.action, id = x?.id ?? '';
@@ -170,14 +170,15 @@ export class RiggedFigure implements Figure {
     const T = this.K, B0 = this.body; let c = this.clip, u = -1, was = this.u; if (c && (u = this.clock(c, a, this.animT)) < 0) { this.clip = c = null; this.cut = 0.36; } // ausgelaufen: zurück in die Haltung
     const quiet = !c && this.resting && this.cut <= 0; if (c) this.u = this.pose(c, u, a, T); else { if (!quiet) T.set(this.stance); this.u = 0; }
     let since = dt; if (this.cut > 0) { since = 0; // im ersten Bild gilt genau die fortgeschriebene alte Pose
-      const N = this.N, h = 1 / 120, v2 = c ? this.clock(c, a, this.animT + h) : -1; if (c && v2 >= 0) { this.pose(c, v2, a, N); for (let i = 0; i < C.N; i++) N[i] = (N[i]! - T[i]!) / h; } else N.fill(0);
+      const N = this.N, h = 1 / 960, v2 = c ? this.clock(c, a, this.animT + h) : -1; if (c && v2 >= 0) { this.pose(c, v2, a, N); for (let i = 0; i < C.N; i++) N[i] = (N[i]! - T[i]!) / h; } else N.fill(0);
       const A = this.A, B = this.B, V = this.V, r = this.gap > 1e-5 ? 1 / this.gap : 0; for (let i = 0; i < C.N; i++) V[i] = (A[i]! - B[i]!) * r; this.inertia.start(A, V, T, N, this.cut, dt); if (this.feet) { this.inertia.release(this.quad ? FEET4 : FEET); this.feet.cut = true; } this.cut = 0; was = 0;
     }
     if (c?.strike && was < CONTACT && this.u >= CONTACT) B0.blow(c.spin, c.heft);
     if (c || this.inertia.active) { this.inertia.apply(T, since); this.resting = false; } if (!this.resting) { const B = this.B; this.B = this.A; this.A = B; B.set(T); this.gap = dt; this.resting = !c && !this.inertia.active; if (this.resting) this.B.set(T); }
     // Beine und Oberkörper: Anteil des Gangs über dem Clip
     const P = this.P; P.set(quiet ? this.stance : T); const yaw = this.root.rotation.y + B0.lag, cs = cos(yaw), sn = sin(yaw), speed = Math.sqrt(this.vx * this.vx + this.vz * this.vz), W = this.course; W.step(this.vx, this.vz, dt); const lx = W.sx * cs - W.sz * sn, lz = W.sx * sn + W.sz * cs, hx = W.x * cs - W.z * sn, hz = W.x * sn + W.z * cs;
-    const blow = !!c && c.phased && this.u > 0.9 && this.u < 2, legs = clamp01(this.legW.step(!c ? 1 : c.fullBody || (blow && !c.run) ? 0 : clamp01((speed - 0.7) / 1.1), 26, 1, dt)), up = clamp01(this.upW.step(!c ? 1 : c.fullBody ? 0 : c.loop ? 0.45 : 0.25, 16, 1, dt)), whole = !!c?.fullBody;
+    const blow = !!c && c.phased && this.u > 0.9 && this.u < 2, away = name === 'dodge' && !!c && this.u > 0.7 && speed > 2.2 && off(P[C.root + 1]!) + off(P[C.root + 2]!) < 0.5, legs = clamp01(this.legW.step(!c || away ? 1 : c.fullBody || (blow && !c.run) ? 0 : clamp01((speed - 0.7) / 1.1), away ? 40 : 26, 1, dt)), up = clamp01(this.upW.step(!c ? 1 : c.fullBody ? 0 : c.loop ? 0.45 : 0.25, 16, 1, dt)), whole = !!c?.fullBody;
+    if (away && !this.away && this.feet && !this.quad) this.loco.enter(this.feet, hx, hz); this.away = away; // wer noch in Fahrt ist, kommt aus der Rolle ins Laufen, statt auf stehenden Füßen auszugleiten
     if (this.quad) this.gait4.apply(P, this.model.quad!, this.feet!, this.LL, speed, lx, lz, hx, hz, dt, up, legs);
     else if (this.feet) { const I = this.pace; I.LL = this.LL; I.v = speed; I.lx = lx; I.lz = lz; I.hx = hx; I.hz = hz; I.wx = W.x; I.wz = W.z; I.dt = dt; I.upper = up; I.legs = legs; this.loco.apply(P, this.gait, this.feet, I); }
     else { const k = clamp01(speed / 4) * (c ? 0.4 : 1); P[C.hipR]! += 0.34 * k * lz; P[C.hipR + 2]! -= 0.3 * k * lx; P[C.head]! -= 0.28 * k * lz; P[C.hip + 1]! += sin(this.time * 1.7) * 0.035 + sin(this.time * 0.9 + 1) * 0.02; P[C.fR + 2]! -= 0.25 * k; P[C.fL + 2]! -= 0.32 * k; }
