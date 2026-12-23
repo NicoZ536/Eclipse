@@ -2,8 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';
-import { createFigure } from '../src/render/figures';
-import { bakeMove, stancePose, variants } from '../src/render/figures/anim/clips';
+import '../src/sim/content';
+import { Abilities, Enemies } from '../src/sim/registry';
+import { createFigure, figureModel } from '../src/render/figures';
+import { bakeMove, fan, stancePose, variants } from '../src/render/figures/anim/clips';
 import { C } from '../src/render/figures/anim/pose';
 import { quadVariants } from '../src/render/figures/anim/quad';
 import type { Side } from '../src/render/figures/anim/reactions';
@@ -107,6 +109,40 @@ describe('Bewegung', () => {
   it('Treffer, Taumeln, Sturz und Ausweichen kennen ihre Richtung', () => {
     const sides: Side[] = ['front', 'back', 'left', 'right']; for (const clip of ['hit', 'stagger', 'death', 'dodge'] as const) { expect(new Set(sides.map((s) => variants('shield', clip, s, 'guardian')[0])).size, clip).toBe(4); expect(new Set(sides.map((s) => quadVariants(clip, s)[0])).size, clip).toBe(4); }
     expect(new Set(HEROES.map(([id]) => variants('shield', 'dodge', 'front', id)[0])).size).toBe(4); const lean = (dir: number) => { let x = 0; play('guardian', 'sword_shield', [{ t: 0.1, hurt: dir }], 0.24, 60, (f, t) => { if (t > 0.13) x += f.P[C.chest] - f.stance[C.chest]; }); return x; }; expect(lean(Math.PI)).toBeLessThan(lean(0) - 0.05); // von vorn getroffen: zurück
+  });
+  it('Rolle, Kehrtwende und Drehen auf der Stelle: kein Fuß gleitet', () => {
+    const run: Step[] = [{ t: 0, run: [0, 5.2] }];
+    for (const [id, w] of HEROES.slice(0, 2)) {
+      expect(slide(id, w, [...run, { t: 0.5, roll: 0 }, { t: 0.95, run: null }], 1.6, 0.45), `${id} Rolle`).toBeLessThan(24);
+      expect(slide(id, w, [...run, { t: 1, run: [Math.PI * 0.98, 5.2] }], 1.7, 0.95), `${id} Kehrtwende`).toBeLessThan(16);
+      expect(slide(id, w, [{ t: 0.5, face: Math.PI * 0.9 }], 1.5, 0.5), `${id} Drehung`).toBeLessThan(10);
+    }
+  });
+  it('Ausweichen aus dem Stand: dieselbe Seite bei jeder Bildrate, auch wenn die Drehung erst im Gang ist', () => {
+    for (const fps of [30, 60, 120]) for (const [to, side] of [[0, 'front'], [Math.PI, 'back'], [-Math.PI, 'back'], [Math.PI / 2, 'left'], [-Math.PI / 2, 'right']] as const) {
+      const a: any = { ...IDLE_ACTOR, defId: 'shade', look: { weapon: 'daggers', armorTier: 3, weaponTier: 2, tint: '#5a3fa0' }, stats: { maxHp: 100 }, hp: 100, statuses: [], anim: { clip: 'idle', t: 0, dur: 0, seq: 1 } }, f: any = createFigure(a as Actor, qualityFor('medium')), dt = 1 / fps; for (let i = 0; i < 10; i++) f.update(a, dt, null);
+      a.anim = { clip: 'dodge', t: 0, dur: 0.42, seq: 2 }; a.facing = to; a.action = { id: 'dodge', phase: 'active', t: 0, windup: 0, active: 0.3, recover: 0.12, aim: to, aimX: 0, aimZ: 0, targetId: 0, hit: 0 }; let turned = 0;
+      for (let t = dt; t < 0.12; t += dt) { a.anim.t = t; f.root.rotation.y = to * Math.min(1, t * 30); f.update(a, dt, null); if (side !== 'front') turned = Math.max(turned, Math.abs(Math.sin((f.root.rotation.y + f.body.lag) / 2))); }
+      expect(f.flee, `${fps} B, ${to.toFixed(1)}`).toBe(side); expect(turned, `Leib dreht sich mit, ${fps} B, ${to.toFixed(1)}`).toBeLessThan(0.2); f.dispose();
+    }
+  });
+  it('Bosse und Gegner mit eigenen Bewegungen: mehrere Fassungen, alle mit Ziel, Zeitmaß und Treffer in derselben Richtung', () => {
+    const many: Record<string, string[]> = { fallen_guardian: ['fg_cleave', 'fg_backswing', 'fg_overhead', 'fg_wave', 'fg_pools', 'fg_rings', 'fg_crescent'], drowned_oracle: ['do_tears', 'do_lash', 'do_geysers', 'do_tide', 'do_crosstide'], hollow_stag: ['hs_gore', 'hs_toss', 'hs_hoof', 'hs_kick', 'hs_roots', 'hs_charge'], ash_tyrant: ['at_hammer', 'at_hammer_chain', 'at_sweep', 'at_sparks', 'at_fissures', 'at_leap', 'at_call'], eclipse_heart: ['eh_lash', 'eh_thorns', 'eh_nova', 'eh_rifts', 'eh_echo_stag', 'eh_echo_guardian'] };
+    for (const [id, l] of Object.entries(many)) for (const a of l) {
+      const m = figureModel(id, null, 1), all = fan(m.moves![a]!); expect(all.length, a).toBeGreaterThan(1); expect(new Set(all.map((x) => JSON.stringify(x.k))).size, a).toBe(all.length);
+      for (const x of all) { const b = x.o?.back; if (!b) continue; let last = -1; for (let u = 0; u <= 3; u += 0.02) { const t = b(u); expect(t, `${a} läuft zurück`).toBeGreaterThanOrEqual(last); last = t; } expect(b(CONTACT), a).toBeGreaterThan(0.98); expect(b(CONTACT), a).toBeLessThan(1.32); }
+    }
+    for (const [id, clips] of [['cursed_knight', ['thrust', 'slam', 'stagger']], ['shadow_hunter', ['attack1', 'stagger']], ['mist_witch', ['stagger']], ['soul_eater', ['roar']], ['ruin_archer', ['thrust']], ['drowned', ['attack1', 'slam', 'stagger']]] as const) for (const c of clips) { const o = figureModel(id, null, 1).clips![c]!; if (o.side) for (const s of ['front', 'back', 'left', 'right'] as const) expect(fan(o, s).length, `${id} ${c} ${s}`).toBeGreaterThan(0); else expect(fan(o).length, `${id} ${c}`).toBeGreaterThan(1); }
+    // Der Bogen des Effekts liegt fest: Jede Fassung fährt am Treffer in dieselbe Richtung, und dort ist die Waffe am schnellsten
+    for (const [id, a] of [['fallen_guardian', 'fg_cleave'], ['fallen_guardian', 'fg_backswing'], ['fallen_guardian', 'fg_overhead'], ['ash_tyrant', 'at_hammer'], ['ash_tyrant', 'at_sweep'], ['drowned_oracle', 'do_lash'], ['eclipse_heart', 'eh_lash']] as const) {
+      expect(Enemies.get(id).abilities).toContain(a); const d = Abilities.get(a), way: THREE.Vector3[] = []; fan(figureModel(id, null, 1).moves![a]!).forEach((one, n) => {
+        const act = { id: a, phase: 'windup', t: 0, windup: d.windup, active: d.active, recover: d.recover, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 }, x: any = { ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, stats: { maxHp: 100 }, hp: 100, boss: { id, phase: 1, phases: 3, transition: 0 }, anim: { clip: 'idle', t: 0, dur: 1, seq: 1 } }, f: any = createFigure(x as Actor, qualityFor('medium')), S = 1 / 120; f.model = { ...f.model, moves: { ...f.model.moves, [a]: { k: one.k, o: one.o } } };
+        for (let i = 0; i < 40; i++) { x.anim.t += S; f.update(x, S, null); } x.anim = { clip: d.anim, t: 0, dur: d.windup + d.active + d.recover, seq: 2 }; x.action = act; const tip = new THREE.Vector3(), old = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(); let fast = 0, when = 0;
+        for (let t = S; t < act.windup + 0.5; t += S) { act.t = x.anim.t = t; act.phase = t < d.windup ? 'windup' : 'active'; f.update(x, S, null); f.socket(f.model.tip ? 'weaponTip' : 'hand', tip); if (t > S * 2 && tip.distanceTo(old) > fast) { fast = tip.distanceTo(old); when = t - d.windup; } old.copy(tip); if (t < d.windup - 0.06) from.copy(tip); if (t < d.windup + 0.06) to.copy(tip); }
+        expect(Math.abs(when), `${a} Fassung ${n}: schnellster Augenblick ${when.toFixed(2)} s neben dem Treffer`).toBeLessThan(0.13); way.push(to.sub(from).normalize()); f.dispose();
+      });
+      for (const w of way) expect(w.dot(way[0]!), a).toBeGreaterThan(0.7);
+    }
   });
   it('Vierbeiner setzen die Füße in echter Folge', () => {
     const falls = (speed: number) => { const out: [number, number][] = [], was = [1, 1, 1, 1]; let air = 0, n = 0; play('thorn_beast', null, [{ t: 0, run: [0, speed] }], 3.2, 120, (f, t) => { if (t < 1.6) return; const p = f.feet.planted; n++; if (!(p[0] + p[1] + p[2] + p[3])) air++; for (let i = 0; i < 4; i++) { if (p[i] && !was[i]) out.push([i, t]); was[i] = p[i]; } }); return { order: out.map((o) => 'abcd'[o[0]]).join(''), out, air: air / n }; };

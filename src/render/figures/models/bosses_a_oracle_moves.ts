@@ -3,6 +3,8 @@
  * Ausholen 0..1, Wirkteil 1..2, Erholung 2..3; Hände in Armlängen ab Schulter (rechts = -X), root = [Drehung, Neigung, Rolle, Höhe, Drehpunkt].
  */
 import type { MoveSet } from '../anim/clips';
+import type { Move } from '../anim/strikes';
+import { weighted } from '../anim/weight';
 import { C, type Key, type Pose } from '../anim/pose';
 import type { ExtraCtx } from '../model';
 import { gesture } from './bosses_gesture';
@@ -13,7 +15,7 @@ const quake = (p: Pose, t: number, k: number) => { p[C.R]! += Math.sin(t * 41) *
 /** beide Arme gespiegelt */
 const both = (R: V3, d: V3 = [0, 0.3, 1]) => ({ R, dR: d, L: [-R[0], R[1], R[2]] as V3, dL: [-d[0], d[1], d[2]] as V3 });
 
-export const ORACLE_MOVES: MoveSet = {
+const BASE: Record<string, Move> = {
   // Tränen: Hände sammeln das Wasser vor dem Auge, der Kopf stößt vor
   do_tears: { o: { blend: 0.16, add: (p, _t, u) => sway(p, u, 1.3, C.chest, 0.1) }, k: [
     { u: 0.5, ...both([-0.16, 0.3, 0.6], [0.3, 0.9, 0.1]), hip: [0, 0.02, -0.12], spine: [-0.1, 0, 0], chest: [-0.18, 0, 0], head: [-0.2, 0, 0] },
@@ -118,6 +120,21 @@ export const ORACLE_MOVES: MoveSet = {
     { u: 0.78, R: [-0.42, -0.84, 0.32], dR: [0, -0.8, 0.5], L: [0.38, -0.86, 0.36], dL: [0, -0.8, 0.5], hip: [0, -0.68, 0], hipR: [0.26, 0, 0], spine: [0.42, 0, -0.06], chest: [0.4, 0, -0.08], head: [0.42, 0, -0.16], jaw: 0.3 },
     { u: 0.9, ...both([-0.7, 0.1, 0.4], [-0.3, 0.6, 0.5]), hip: [0, 0.12, 0], hipR: [0, 0, 0], spine: [-0.06, 0, 0], chest: [-0.12, 0, 0], head: [-0.3, 0, 0], jaw: 0 }] },
 };
+/** Gewicht und weitere Fassungen; der Leib ist beiderseits gleich, darum darf sie vieles auch spiegelverkehrt */
+export const ORACLE_MOVES: MoveSet = weighted(BASE, {
+  do_tears: { heft: 0.45, follow: 0.18, mirror: true, alts: [
+    [{ u: 0.5, R: [-0.72, -0.3, 0.4], dR: [-0.3, 0.2, 0.9], L: [0.05, 0.3, 0.66], dL: [-0.4, 0.9, 0.1], hipR: [-0.04, -0.3, 0], spine: [-0.1, -0.2, 0.06], chest: [-0.16, -0.3, 0.1], head: [-0.2, 0.6, 0.1] }, { u: 1.5, R: [-0.6, 0.3, 0.8], dR: [-0.3, 0.6, 0.8] }]] },
+  do_lash: { heft: 0.8, swing: 0.13, follow: 0.2, alts: [
+    [{ u: 0.5, R: [-0.74, -0.52, -0.38], dR: [-0.6, -0.4, -0.7], hip: [-0.06, -0.22, -0.1] }, { u: 0.94, R: [-0.8, -0.3, -0.56], dR: [-0.5, -0.1, -0.86], hip: [-0.1, -0.18, -0.16] }, { u: 1.3, R: [0.5, 0.06, 0.84], hip: [0.1, 0.02, 0.2] }, { u: 1.8, R: [0.68, 0.4, 0.48], dR: [0.86, 0.5, 0.1], hip: [0.12, 0.06, 0.14] }],
+    [{ u: 0.25, R: [-0.2, 0.5, 0.7], dR: [0.2, 0.9, 0.3] }, { u: 0.5, R: [-0.34, 0.9, -0.05], dR: [0.1, 0.9, -0.4], L: [0.5, -0.1, 0.6], hip: [-0.02, 0.1, -0.1] }, { u: 0.76, R: [-0.68, 0.68, -0.44], dR: [-0.4, 0.6, -0.7] }] ] },
+  do_geysers: { heft: 0.6, follow: 0.2, mirror: true, alts: [
+    [{ u: 0.28, ...both([-0.86, 0, 0.3], [-0.6, 0.4, 0.6]), hip: [0, 0.02, 0] }, { u: 1.4, R: [-0.5, 0.92, 0.1], L: [0.66, 0.44, 0.44], dL: [0.3, 0.8, 0.4], chest: [-0.2, 0.2, -0.08], hipR: [-0.1, 0.16, 0] }, { u: 2.1, R: [-0.56, 0.86, 0.12], L: [0.62, 0.66, 0.34], dL: [0.3, 0.9, 0.2] }]] },
+  do_tide: { heft: 0.6, follow: 0.22, swing: 0.13, mirror: true, alts: [[{ u: 0.28, R: [-0.4, 0.5, 0.4], dR: [-0.2, 0.9, 0.2], L: [0.36, 0.44, 0.5], dL: [0, 0.9, 0.2], hip: [0, 0.1, -0.06] }, { u: 0.95, hip: [-0.08, -0.14, -0.3] }, { u: 1.4, hip: [0, 0.02, 0.4], R: [-0.44, 0.24, 0.9], L: [0.44, 0.24, 0.9] }]] },
+  do_crosstide: { heft: 0.7, follow: 0.18, mirror: true, alts: [[{ u: 0.5, ...both([-0.74, -0.5, 0.12], [-0.6, -0.2, 0.4]), hip: [0, -0.14, -0.06] }]] },
+  do_undertow: { heft: 0.7, follow: 0.2, dip: 0, mirror: true },
+  do_mirrors: { heft: 0.7, follow: 0.2, mirror: true },
+  do_echo: { heft: 0.3, alts: [[{ u: 0.5, R: [-0.6, -0.4, 0.2], hip: [0, -0.06, -0.06] }, { u: 0.9, R: [-0.56, -0.1, -0.2], dR: [-0.2, 0.4, 0.6] }]] },
+});
 /** Tod: bäumt sich auf, greift nach oben und sinkt drehend in sich selbst zurück; das Auge bleibt bis zuletzt offen */
 export const ORACLE_DEATH: Key[] = [
   { u: 0.08, ...both([-0.76, 0.4, 0.1], [-0.5, 0.8, 0]), hip: [0, 0.16, -0.08], hipR: [-0.12, 0, 0], spine: [-0.24, 0, 0], chest: [-0.42, 0, 0], head: [-0.6, 0, 0], jaw: 1, root: [0, 0, 0, 0, 0] },

@@ -38,11 +38,11 @@ const GUARD: Partial<Record<StyleId, Base>> & { other: Base } = {
 const cache = new Map<string, Clip>(), stances = new Map<string, Pose>();
 /** Grundhaltung eines Stils, optional mit figurspezifischen Abweichungen (Buckel, Krallen …). */
 export function stancePose(style: StyleId, key = '', over?: Base): Pose { const k = style + key; let p = stances.get(k); if (!p) stances.set(k, (p = poseOf({ ...STANCE[style], ...over }))); return p; }
-/** Eigener Clip des Modells, Deckung oder die erste Fassung aus dem Repertoire */
-export function getClip(style: StyleId, clip: AnimClip, key = '', over?: Base, own?: ClipSet): Clip | null {
+/** Deckung oder die erste Fassung aus dem Repertoire */
+export function getClip(style: StyleId, clip: AnimClip, key = '', over?: Base): Clip | null {
   if (clip === 'idle' || clip === 'walk' || clip === 'run' || clip === 'sprint') return null;
-  const k = `${style}|${key}|${clip}`; let c = cache.get(k); if (c) return c; const stance = stancePose(style, key, over), d = own?.[clip];
-  if (d) c = bakeClip(stance, d.k, d.o); else if (clip === 'guard') { const g = GUARD[style] ?? GUARD.other; c = bakeClip(stance, [{ u: 0, ...g }, { u: 1, ...g }], { phased: false, dur: 1.5, loop: true, blend: 0.07 }); }
+  const k = `${style}|${key}|${clip}`; let c = cache.get(k); if (c) return c; const stance = stancePose(style, key, over);
+  if (clip === 'guard') { const g = GUARD[style] ?? GUARD.other; c = bakeClip(stance, [{ u: 0, ...g }, { u: 1, ...g }], { phased: false, dur: 1.5, loop: true, blend: 0.07 }); }
   else { const m = variants(style, clip, 'front', 'other')[0]; if (!m) return null; c = bakeMove(m, stance); }
   cache.set(k, c); return c;
 }
@@ -54,10 +54,9 @@ export function variants(style: StyleId, clip: AnimClip, side: Side, kind: strin
 const NONE: readonly Move[] = [], baked = new WeakMap<Move, Map<Pose, Clip>>();
 /** Bäckt eine Fassung über der Haltung der Figur, einmal je Haltung */
 export function bakeMove(m: Move, stance: Pose, paws = false): Clip { let l = baked.get(m); if (!l) baked.set(m, (l = new Map())); let c = l.get(stance); if (!c) l.set(stance, (c = bakeClip(stance, m.k, m.o, paws))); return c; }
+/** Eine eigene Bewegung */ export interface Own extends Move { /** weitere Fassungen davon */ more?: readonly Move[]; /** statt dessen Fassungen je Seite, von der der Stoß kommt */ side?: Record<Side, readonly Move[]> }
+/** alle Fassungen einer eigenen Bewegung */ export const fan = (o: Own, side: Side = 'front'): readonly Move[] => o.side?.[side] ?? (o.more ? [o, ...o.more] : [o]);
 /** Eigene Bewegungen einer Figur je Aktionskennung (`at_hammer`), wahlweise je Clip darin (`at_forge:slam`) oder für Zustände (`intro`, `phase`, `stagger`). */
-export type MoveSet = Record<string, { k: Key[]; o?: ClipOpt }>;
-export function getMove(style: StyleId, id: string, key: string, over: Base | undefined, own: MoveSet): Clip | null {
-  const d = own[id]; if (!d) return null; const k = `${style}|${key}|#${id}`; let c = cache.get(k); if (!c) cache.set(k, (c = bakeClip(stancePose(style, key, over), d.k, d.o))); return c;
-}
-/** Eigene Clips eines Modells */ export type ClipSet = Partial<Record<AnimClip, { k: Key[]; o?: ClipOpt }>>;
+export type MoveSet = Record<string, Own>;
+/** Eigene Clips eines Modells */ export type ClipSet = Partial<Record<AnimClip, Own>>;
 export type { Base as StanceOverride };

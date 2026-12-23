@@ -5,7 +5,7 @@ import type { AnimClip } from '../../../contracts/ids';
 import { clamp01, lerp, smoothstep } from '../../../core/math';
 import { HERO, Rig, type V3 } from '../core/rig';
 import { I, euler, turn, twoBone, type BoneState } from './biped';
-import type { ClipSet, MoveSet, StanceOverride } from './clips';
+import type { StanceOverride } from './clips';
 import type { Feet } from './feet';
 import { hump, reach } from './locomotion';
 import { Spring, cos, sin } from './motion';
@@ -45,7 +45,7 @@ const stomp: Key[] = [
   { u: 0.55, hip: [0, 0.22, -0.2], hipR: [-0.55, 0, 0], spine: [-0.1, 0, 0], chest: [-0.05, 0, 0], head: [0.2, 0, 0], fR: [0, 0.75, 0.35], fL: [0, 0.6, 0.45], dR: [0.03, 0, -0.02], dL: [0.03, 0, 0.08], jaw: 0.6 }, { u: 0.9, hip: [0, 0.27, -0.24], hipR: [-0.66, 0, 0], chest: [-0.1, 0, 0], fR: [0, 0.95, 0.3], fL: [0, 0.8, 0.45], jaw: 1 },
   { u: 1.1, hip: [0, -0.2, 0.08], hipR: [0.16, 0, 0], spine: [0.08, 0, 0], chest: [0.35, 0, 0], head: [0.15, 0, 0], fR: [-0.05, 0, 0.12], fL: [0.05, 0, 0.16], jaw: 0.3 }, { u: 2, hip: [0, -0.18, 0.06], hipR: [0.13, 0, 0], chest: [0.3, 0, 0], head: [0.1, 0, 0], fR: [-0.05, 0, 0.12], fL: [0.05, 0, 0.16] }];
 const call: Key[] = [{ u: 0.7, hip: [0, -0.12, -0.05], chest: [0.4, 0, 0], head: [0.3, 0, 0], jaw: 0.1 }, { u: 1.1, hip: [0, 0, 0.03], hipR: [-0.08, 0, 0], chest: [-0.45, 0, 0], head: [-0.35, 0, 0], jaw: 1, fR: [-0.08, 0, 0.08], fL: [0.08, 0, 0.02] }, { u: 1.95, hip: [0, 0, 0.03], hipR: [-0.08, 0, 0], chest: [-0.42, 0, 0], head: [-0.3, 0, 0], jaw: 1, fR: [-0.08, 0, 0.08], fL: [0.08, 0, 0.02] }];
-const SET: ClipSet = {
+const SET: Partial<Record<AnimClip, Move>> = {
   attack1: { k: gore(1) }, attack2: { k: gore(-1) }, sweep: { k: gore(1) }, attack3: { k: leapKeys(0.4) }, thrust: { k: leapKeys(0.2, 0.6) }, leap: { k: leapKeys(1), o: { fullBody: true } }, heavy: { k: stomp }, slam: { k: stomp }, roar: { k: call }, shout: { k: call }, cast: { k: call }, castUp: { k: call }, summon: { k: call }, channel: { k: call }, castGround: { k: stomp }, throw: { k: gore(-1) }, bow: { k: call }, spin: { k: gore(1).map((k) => ({ ...k, ...(k.u > 1 ? { root: [Math.PI * 2, 0, 0, 0, 0] } : { root: [0, 0, 0, 0, 0] }) })).concat([{ u: 3, root: [Math.PI * 2, 0, 0, 0, 0] }]) },
   dash: { o: { blend: 0.08, run: true }, k: [{ u: 0.4, hip: [0, -0.12, -0.12], chest: [0.4, 0, 0], head: [0.35, 0, 0], fR: [0, 0.35, 0.1] }, { u: 0.6, fR: [0, 0, -0.25] }, { u: 0.8, hip: [0, -0.18, -0.16], chest: [0.5, 0, 0], head: [0.4, 0, 0], fR: [0, 0.35, 0.12] }, { u: 1, fR: [0, 0, 0.1], chest: [0.55, 0, 0], head: [0.4, 0, 0] }, { u: 1.95, hip: [0, -0.08, 0.05], chest: [0.55, 0, 0], head: [0.4, 0, 0] }] },
   dodge: { o: { phased: false, dur: 0.42, blend: 0.05 }, k: [{ u: 0.15, hip: [0, -0.2, 0], hipR: [0.05, 0, 0] }, { u: 0.45, hip: [0, 0.15, 0.05], hipR: [-0.12, 0, 0], fR: [0, 0.4, 0.3], fL: [0, 0.35, 0.35], dR: [0, 0.3, -0.35], dL: [0, 0.25, -0.3] }, { u: 0.8, hip: [0, -0.18, 0] }] },
@@ -114,9 +114,7 @@ export const QUAD_GESTURES: Move[] = [
 ];
 const cache = new Map<string, Clip>(), stances = new Map<string, Pose>();
 export function quadStance(key: string, over?: StanceOverride): Pose { let p = stances.get(key); if (!p) stances.set(key, (p = poseOf({ ...QUAD_STANCE, ...over }))); return p; }
-export function quadClip(clip: AnimClip, key: string, over?: StanceOverride, own?: ClipSet): Clip | null { if (clip === 'idle' || clip === 'walk' || clip === 'run' || clip === 'sprint') return null; const k = `${key}|${clip}`; let c = cache.get(k); if (c) return c; const d = own?.[clip] ?? SET[clip]; if (!d) return null; c = bakeClip(quadStance(key, over), d.k, d.o, true); cache.set(k, c); return c; }
-/** Eigene Bewegung einer Aktion, Gegenstück zu getMove der Zweibeiner */
-export function quadMove(id: string, key: string, over: StanceOverride | undefined, own: MoveSet): Clip | null { const d = own[id]; if (!d) return null; const k = `${key}|#${id}`; let c = cache.get(k); if (!c) cache.set(k, (c = bakeClip(quadStance(key, over), d.k, d.o, true))); return c; }
+export function quadClip(clip: AnimClip, key: string, over?: StanceOverride): Clip | null { if (clip === 'idle' || clip === 'walk' || clip === 'run' || clip === 'sprint') return null; const k = `${key}|${clip}`; let c = cache.get(k); if (c) return c; const d = SET[clip]; if (!d) return null; c = bakeClip(quadStance(key, over), d.k, d.o, true); cache.set(k, c); return c; }
 
 const fr = (x: number) => x - Math.floor(x), TAU = Math.PI * 2;
 /** Beine in der Reihenfolge vorn links, vorn rechts, hinten links, hinten rechts; diagonale Partner ergänzen sich zu 3 */
