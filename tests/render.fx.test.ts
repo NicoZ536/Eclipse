@@ -49,7 +49,7 @@ const OTHER = new Set(['none', 'summon', 'emerge', 'portal', 'thorns', 'portcull
 describe('Darstellungsnamen', () => {
   it('jede Zone und jedes Geschoss hat eine eigene Zuordnung', () => {
     const zones = new Set<string>(), shots = new Set<string>(), either = new Set<string>();
-    for (const f of [...files('src/sim'), ...files('src/data')]) { const t = readFileSync(f, 'utf8'); for (const m of t.matchAll(/\blook: ([^,}\n]+)/g)) for (const q of m[1]!.matchAll(/'([a-z_0-9]+)'/g)) { const x = literal(t, m.index), n = q[1]!; if (OTHER.has(n)) continue; (/\bshape\b/.test(x) ? zones : /\b(speed|pierce|homing|explode)\b/.test(x) ? shots : either).add(n); } }
+    for (const f of [...files('src/sim'), ...files('src/data')]) { if (/data.items/.test(f)) continue; /* dort ist `look` der Bauplan eines Gegenstands */ const t = readFileSync(f, 'utf8'); for (const m of t.matchAll(/\blook: ([^,}\n]+)/g)) for (const q of m[1]!.matchAll(/'([a-z_0-9]+)'/g)) { const x = literal(t, m.index), n = q[1]!; if (OTHER.has(n)) continue; (/\bshape\b/.test(x) ? zones : /\b(speed|pierce|homing|explode)\b/.test(x) ? shots : either).add(n); } }
     expect(zones.size).toBeGreaterThan(40); expect([...zones].filter((n) => !hasZoneLook(n)).sort()).toEqual([]); expect([...shots].filter((n) => !hasShotLook(n)).sort()).toEqual([]); expect([...either].filter((n) => !hasZoneLook(n) && !hasShotLook(n)).sort()).toEqual([]);
   });
   it('rotierende und wandernde Zonen laufen zwischen den Schritten weich, Sprünge bleiben Sprünge', () => {
