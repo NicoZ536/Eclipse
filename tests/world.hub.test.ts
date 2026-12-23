@@ -8,6 +8,8 @@ import { generateLevel } from '../src/sim/world/generator';
 import { SITES, TRAILS, mouth } from '../src/sim/world/gen/hub_sites';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 import * as talk from '../src/sim/world/talk';
+import { NPCS as FOLK } from '../src/data/npcs';
+import { storyOf } from '../src/sim/world/api';
 
 const hubSpec = (levels: number | Partial<Record<BuildingId, number>>, seed = 7) => ({ ...spec('hub', seed), buildings: Object.fromEntries(BUILDING_IDS.map((b) => [b, typeof levels === 'number' ? levels : levels[b] ?? 0])) as Record<BuildingId, number> });
 const hub = (levels: number | Partial<Record<BuildingId, number>>, seed = 7) => generateLevel(hubSpec(levels, seed));
@@ -99,7 +101,11 @@ describe('Heimatbasis: Karte', () => {
 
 describe('Heimatbasis: Laufzeit', () => {
   const start = (l: number) => { const w = new World(hubSpec(l)); const p = w.addPlayer(setupFor()); return { w, p }; }, dummies = (w: World) => w.state.actors.filter((a) => a.defId === 'training_dummy');
-  it('zeigt das Portal als Ziel', () => { const { w } = start(0), g = w.state.interactables.find((i) => i.data.building === 'portal')!; expect(w.state.run.objective).toContain('Portal'); expect(w.state.run.goal).toEqual({ x: g.x, z: g.z }); });
+  it('zeigt mit der Ankunft den Weg: Neulingen zu Reesa, danach zum Portal', () => {
+    const { w, p } = start(0); w.step(); const reesa = w.state.interactables.find((i) => i.kind === 'npc' && i.data.npc === 'veyra')!, gate = w.state.interactables.find((i) => i.data.building === 'portal')!;
+    expect(w.state.run.objective).toContain('Portal'); expect(w.state.run.goal).toEqual({ x: reesa.x, z: reesa.z });
+    for (const t of FOLK.find((n) => n.id === 'veyra')!.talks) storyOf(w, p.id).add(t.id); run(w, 1); expect(w.state.run.objective).toContain('Portal'); expect(w.state.run.goal).toEqual({ x: gate.x, z: gate.z });
+  });
   it('stellt drei bis fünf Puppen auf, die nicht verschwinden', () => {
     for (const [l, n] of [[0, 3], [1, 3], [2, 4], [3, 5]] as const) { const { w } = start(l), room = w.map.rooms.find((r) => r.tags.includes('training'))!; expect(dummies(w)).toHaveLength(0); w.step(); expect(dummies(w)).toHaveLength(n); for (const d of dummies(w)) expect(Math.hypot(d.x - room.x, d.z - room.z)).toBeLessThan(room.r); }
     const { w, p } = start(0); w.step(); const d = dummies(w)[0]!, at = [d.x, d.z];
