@@ -32,7 +32,11 @@ export interface FigureLook {
   /** 0..5: optische Rüstungsstufe (Seltenheit der Brust) */ armorTier: number;
   /** 0..5: Leuchten der Waffe (Seltenheit) */ weaponTier: number;
   /** Hauptfarbe des Umhangs als Hex, z. B. '#5a3fa0' */ tint: string;
+  /** Kennungen getragener Grundformen mit eigener Gestalt; was fehlt, sieht aus wie die Grundausstattung der Klasse */ gear?: Partial<Record<GearSlot, string>>;
 }
+/** Plätze, deren Stück man an der Figur sieht */
+export type GearSlot = 'weapon' | 'offhand' | 'helm' | 'chest' | 'gloves' | 'legs' | 'boots';
+export const GEAR_SLOTS: readonly GearSlot[] = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'legs', 'boots'];
 
 /** Alles, was die Simulation über einen Spielercharakter wissen muss. Wird aus dem Spielstand berechnet und an den Host gesendet. */
 export interface PlayerSetup {

@@ -1,6 +1,14 @@
 /** Basisgegenstände: 12 Waffentypen, Nebenhände je Klasse, Rüstung in drei Gewichten, Schmuck. Drei Güteklassen nach Gegenstandslevel. */
 import type { ClassId, WeaponType } from '../../contracts/ids';
 import type { AffixStat, ItemSlotType } from '../../contracts/meta';
+import { GEAR_SLOTS, type GearSlot } from '../../contracts/sim';
+import { ARSENAL } from './arsenal';
+import { JEWELRY } from './jewelry';
+import type { ItemLook } from './looks/solids';
+import { RELICS } from './relics';
+import { SIDEARMS } from './sidearms';
+import type { Source } from './sources';
+import { WARDROBE } from './wardrobe';
 
 /** Grammatisches Geschlecht für die Beugung der Beiwörter ('p' = Mehrzahl). */
 export type Gender = 'm' | 'f' | 'n' | 'p';
@@ -9,6 +17,8 @@ export interface ItemBase {
   id: string; name: string; gender: Gender; slot: ItemSlotType; /** Güteklasse */ tier: 0 | 1 | 2; minLevel: number;
   classId: ClassId | null; weapon?: WeaponType; weight?: ArmorWeight; /** Bezeichnung der Art, z. B. "Schwere Rüstung" */ kind: string;
   /** Grundwerte als Vielfaches der Einheitsgröße des Werts */ stats: { stat: AffixStat; k: number }[];
+  /** Fundort; fehlt = überall */ from?: Source; /** eigener Bauplan; fehlt beim ersten Bestand, der seine festen Modelle behält */ look?: () => ItemLook;
+  /** Klasse, der dieses Gewand besonders steht */ favors?: ClassId; /** gehört fest zu diesem Einzelstück oder Set und fällt nie für sich allein */ unique?: string;
 }
 
 type Name = [name: string, gender: Gender];
@@ -75,9 +85,17 @@ add('j_ring_edge', 'ring', 'Ring', [['Kupferring', 'm'], ['Dornenring', 'm'], ['
 add('j_ring_ward', 'ring', 'Ring', [['Eisenring', 'm'], ['Bannring', 'm'], ['Schwurring', 'm']], [['resist', 1]]);
 add('j_ring_flow', 'ring', 'Ring', [['Silberring', 'm'], ['Mondring', 'm'], ['Seelenring', 'm']], [['energyRegen', 0.9]]);
 
+/** Der erste Bestand steht oben und bleibt, wie er ist. */
+bases.push(...ARSENAL, ...SIDEARMS, ...WARDROBE, ...JEWELRY, ...RELICS);
 export const ITEM_BASES: readonly ItemBase[] = bases;
 const byId = new Map(bases.map((b) => [b.id, b]));
 export const findBase = (id: string): ItemBase | undefined => byId.get(id);
+/** Alles mit eigener Gestalt, was an diesen Fundorten für eine Klasse fallen kann, Einzelstücke und Sets eingeschlossen */
+export const localBases = (at: readonly Source[], classId: ClassId): ItemBase[] => bases.filter((b) => !!b.look && !!b.from && at.includes(b.from) && (!b.classId || b.classId === classId));
+/** Trägt nur Stücke mit eigener Gestalt ein und verwirft Unbekanntes: gemeinsame Prüfung für Spielstand, Server und Simulation. */
+export function visibleGear(at: (slot: GearSlot) => unknown, classId: ClassId, weapon: string): Partial<Record<GearSlot, string>> | undefined {
+  let out: Partial<Record<GearSlot, string>> | undefined; for (const slot of GEAR_SLOTS) { const id = at(slot), b = typeof id === 'string' ? byId.get(id) : undefined; if (b?.look && b.slot === slot && (!b.classId || b.classId === classId) && (!b.weapon || b.weapon === weapon)) (out ??= {})[slot] = b.id; } return out;
+}
 export const SLOT_NAME: Record<ItemSlotType, string> = {
   weapon: 'Waffe', offhand: 'Nebenhand', helm: 'Kopf', chest: 'Brust', gloves: 'Hände', legs: 'Beine', boots: 'Füße', amulet: 'Amulett', ring: 'Ring',
 };
