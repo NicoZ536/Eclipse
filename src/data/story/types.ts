@@ -28,6 +28,7 @@ export interface NpcDef {
 
 export const BOSS_FLAG = {
   stag: 'boss_hollow_stag', guardian: 'boss_fallen_guardian', oracle: 'boss_drowned_oracle', tyrant: 'boss_ash_tyrant', heart: 'boss_eclipse_heart',
+  /** Nebengebiet Frostkrone */ nurse: 'boss_frost_nurse',
 } as const;
 
 /** Der erste Schritt ist der Einstieg. */

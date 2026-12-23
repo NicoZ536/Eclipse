@@ -108,4 +108,6 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
       links: 'S-A S-B A-D B-E D-G E-H G-L H-L L-X A~I B~I I~L A~C C~D B~F F~E D~N N~G E~M M~H G~J H~K K~X J?Q',
     },
   ],
+  frostcrown: [],
 };
+LAYOUTS.frostcrown = LAYOUTS.valtheris; // vorläufig

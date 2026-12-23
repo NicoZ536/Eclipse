@@ -74,4 +74,30 @@ export const BOSS_LINES: Record<BossId, { first: Moments; again: Moments; group?
       death: ['Das ging schneller als gestern. – Ein bisschen. – Das zählt auch.', 'Ist schon Morgen? – Gleich. – Dann lass los.'],
     },
   },
+  frost_nurse: {
+    first: {
+      intro: ['Leise, das Kind schläft. Und macht die Tür zu, ihr lasst ja die ganze Wärme hinaus.'],
+      phase2: ['Ihr habt Feuer gemacht! Gebt es her, meine Kleine hat eiskalte Hände!'],
+      phase3: ['Ich war nur Holz holen! Ich war doch nur ganz kurz weg!'],
+      death: ['Der Schlitten ist leer. … Das weiß ich schon lange. Lasst ihr bitte ein Licht an?'],
+    },
+    again: {
+      intro: ['Da seid ihr ja wieder. Kommt herein, aber zieht die nassen Stiefel aus.', 'Habt ihr Linn gesehen? Sie wollte nur kurz hinaus in den Schnee.'],
+      phase2: ['Das Feuer bleibt hier! Ich habe lange genug daran gesammelt!', 'Wer hat euch erlaubt, mit dem Feuer zu spielen?'],
+      phase3: ['Noch einmal lasse ich sie nicht allein! Diesmal bleibe ich bei ihr!'],
+      death: ['Ich setze mich nur kurz hin. Weckt mich, wenn der Schlitten kommt.', 'Es ist gar nicht mehr so kalt, oder? Dann kann ich ja aufhören.'],
+    },
+  },
+  snow_warden: {
+    first: {
+      intro: ['Halt! Hier kommt gleich ein Schlitten durch, und ich bin noch nicht fertig!'],
+      phase2: ['Jetzt habt ihr mir alles wieder zugetrampelt!'], phase3: [],
+      death: ['Der Pass ist frei. Sagt in der Burg Bescheid, dass sie losfahren können.'],
+    },
+    again: {
+      intro: ['Ihr schon wieder. Und über Nacht hat es wieder geschneit.', 'Geht außen herum! In der Mitte habe ich gerade geräumt.'],
+      phase2: ['Immer tretet ihr genau dahin, wo ich fertig bin!'], phase3: [],
+      death: ['Dann mache ich eben Pause. Aber nur, bis es wieder schneit.'],
+    },
+  },
 };

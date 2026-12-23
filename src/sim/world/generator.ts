@@ -36,7 +36,8 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number)
   // Raumbausteine ziehen, ohne Wiederholung innerhalb eines Laufs
   const deck = (l: RoomModule[]) => { let d: RoomModule[] = []; return () => { if (!d.length) d = rng.shuffle([...l]); return d.pop()!; }; }, fight = deck(g.fights), key = deck(g.keys), side = new Map(Object.entries(g.sides).map(([k, l]) => [k, deck(l!)]));
   const pick = (r: GenRoom): RoomModule => r.slot === 'fight' ? fight() : r.slot === 'key' ? key() : r.slot === 'side' ? side.get(r.type)!() : g[r.slot];
-  const mods = new Map(plan.rooms.map((r) => { const m = pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
+  const den = g.mini ? plan.rooms.filter((r) => r.slot === 'key').reduce((a, b) => (b.depth > a.depth ? b : a)) : null; if (den) den.tags.push(`mini:${g.mini!.boss}`);
+  const mods = new Map(plan.rooms.map((r) => { const m = r === den ? g.mini! : pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
 
   // Laufwege freihalten: Verbindungen bis zur Raummitte, Ring um Wahrzeichen, freie Kampffläche
   for (const l of plan.links) c.keepPath(l.pts, l.kind === 'secret' ? 1.2 : 1.6);

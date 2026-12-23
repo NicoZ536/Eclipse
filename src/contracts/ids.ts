@@ -22,8 +22,11 @@ export const CLASS_WEAPONS: Record<ClassId, WeaponType[]> = {
   soulcaller: ['soulstaff', 'totem', 'cursedbook'],
 };
 
-export type RegionId = 'hub' | 'woods' | 'valtheris' | 'sanctum' | 'ashlands' | 'citadel';
-export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
+export type RegionId = 'hub' | 'woods' | 'valtheris' | 'sanctum' | 'ashlands' | 'citadel'
+  /** Nebengebiet: hängt über REGION_GATE an einem Boss, nicht an der Reihenfolge der Haupthandlung */ | 'frostcrown';
+export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown'];
+/** Gebiete der Haupthandlung: Jedes öffnet sich mit dem Boss des vorigen. */
+export const STORY_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 
 export type EnemyId =
   // Grundrollen (alle Regionen, Auswahl je Region)
@@ -36,12 +39,26 @@ export type EnemyId =
   | 'ember_fiend'      // Aschelande: schnell, explodiert
   | 'ash_shaman'       // Aschelande: Feuerzonen, Verstärkung
   | 'eclipse_acolyte'  // Zitadelle: teleportierender Zauberer
+  // Frostkrone
+  | 'rime_walker'      // erfrorener Reisender, Eispanzer
+  | 'ice_hound'        // Schlittenhund, jagt im Rudel
+  | 'snow_lurker'      // gräbt sich durch den Schnee
+  | 'crown_archer'     // Armbrust von den Zinnen
+  | 'frost_weaver'     // löscht Feuer, panzert andere
+  | 'warmth_thief'     // stiehlt Wärme
+  | 'glacier'          // Eisriese, rollt Schneekugeln
   // Bosse
   | BossId
   // Trainingsplatz
   | 'training_dummy';
-export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart';
-export const BOSS_IDS: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
+export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart' | 'frost_nurse'
+  /** Zwischenbosse: stehen in Siegelräumen, zählen nicht als Boss des Gebiets */ | MiniBossId;
+export type MiniBossId = 'snow_warden';
+/** Bosse der Gebiete, in der Reihenfolge von EXPEDITION_REGIONS */
+export const BOSS_IDS: Exclude<BossId, MiniBossId>[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse'];
+/** Bosse der Haupthandlung */
+export const STORY_BOSSES: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
+export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden'];
 
 /** Beschworene Verbündete. */
 export type SummonId = 'spirit_guard' | 'lost_soul' | 'shadow_clone'
@@ -50,7 +67,8 @@ export type SummonId = 'spirit_guard' | 'lost_soul' | 'shadow_clone'
 export type StatusId =
   | 'burn' | 'chill' | 'freeze' | 'shock' | 'wet' | 'weaken' | 'mark' | 'poison' | 'bleed'
   | 'stun' | 'root' | 'slow' | 'silence' | 'vulnerable' | 'soulbind' | 'taunt' | 'curse'
-  | 'invisible' | 'invulnerable' | 'haste' | 'regen' | 'fortify' | 'empower' | 'enrage';
+  | 'invisible' | 'invulnerable' | 'haste' | 'regen' | 'fortify' | 'empower' | 'enrage'
+  /** Kälte der Frostkrone: steigt fern von Feuern in Stufen */ | 'cold' /** aufgewärmt */ | 'warm';
 
 export type EliteModId = 'volatile' | 'summoner' | 'defiler' | 'mender' | 'frenzied' | 'shielded' | 'swift' | 'vampiric' | 'frostbound' | 'stormcharged';
 
@@ -70,14 +88,14 @@ export type EquipSlot = 'weapon' | 'offhand' | 'helm' | 'chest' | 'gloves' | 'le
 export const EQUIP_SLOTS: EquipSlot[] = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'legs', 'boots', 'amulet', 'ring1', 'ring2'];
 
 /** Dauerhafte Ressourcen. `gold`/`essence`/`shards` überall, der Rest regional. */
-export type ResourceId = 'gold' | 'essence' | 'shards' | 'moonwood' | 'valtherite' | 'tidepearl' | 'emberglass' | 'voidcore';
-export const RESOURCE_IDS: ResourceId[] = ['gold', 'essence', 'shards', 'moonwood', 'valtherite', 'tidepearl', 'emberglass', 'voidcore'];
+export type ResourceId = 'gold' | 'essence' | 'shards' | 'moonwood' | 'valtherite' | 'tidepearl' | 'emberglass' | 'voidcore' | 'wintersilver';
+export const RESOURCE_IDS: ResourceId[] = ['gold', 'essence', 'shards', 'moonwood', 'valtherite', 'tidepearl', 'emberglass', 'voidcore', 'wintersilver'];
 export const RESOURCE_NAME: Record<ResourceId, string> = {
   gold: 'Gold', essence: 'Seelenessenz', shards: 'Eclipse-Splitter', moonwood: 'Mondholz',
-  valtherite: 'Valtherit', tidepearl: 'Gezeitenperle', emberglass: 'Glutglas', voidcore: 'Leerenkern',
+  valtherite: 'Valtherit', tidepearl: 'Gezeitenperle', emberglass: 'Glutglas', voidcore: 'Leerenkern', wintersilver: 'Wintersilber',
 };
 export const REGION_RESOURCE: Record<Exclude<RegionId, 'hub'>, ResourceId> = {
-  woods: 'moonwood', valtheris: 'valtherite', sanctum: 'tidepearl', ashlands: 'emberglass', citadel: 'voidcore',
+  woods: 'moonwood', valtheris: 'valtherite', sanctum: 'tidepearl', ashlands: 'emberglass', citadel: 'voidcore', frostcrown: 'wintersilver',
 };
 
 export type BuildingId = 'smithy' | 'archive' | 'sanctuary' | 'market' | 'training' | 'portal';
@@ -91,7 +109,7 @@ export type AnimClip =
   | 'guard' | 'parry' | 'hit' | 'stagger' | 'stun' | 'downed' | 'death' | 'revive' | 'interact' | 'spawn' | 'victory';
 
 /** Bodenarten der begehbaren Zellen. */
-export const GROUND = { grass: 0, path: 1, stone: 2, dirt: 3, shallow: 4, ash: 5, tile: 6, corrupted: 7, moss: 8, ember: 9, wood: 10 } as const;
+export const GROUND = { grass: 0, path: 1, stone: 2, dirt: 3, shallow: 4, ash: 5, tile: 6, corrupted: 7, moss: 8, ember: 9, wood: 10, snow: 11, ice: 12 } as const;
 /** Füllung nicht begehbarer Zellen (bestimmt, was die Umgebung dort zeigt). */
 export const SOLID = { none: 0, void: 1, cliff: 2, wall: 3, forest: 4, water: 5, lava: 6, ruin: 7 } as const;
 
@@ -106,5 +124,7 @@ export type PropKind =
   | 'torch' | 'brazier' | 'lantern' | 'crystal_blue' | 'crystal_violet' | 'rune_stone' | 'rift' | 'monolith' | 'chain_pillar' | 'eclipse_shard'
   // Aschelande
   | 'lava_vent' | 'charred_tree' | 'obsidian' | 'giant_ribs' | 'forge_ruin'
+  // Frostkrone
+  | 'ice_spire' | 'snow_drift' | 'sledge' | 'frozen_traveler' | 'frozen_fountain' | 'firewood'
   // Heimatbasis: Gebäude (scale = 1, variant = Ausbaustufe 0..3)
   | 'b_smithy' | 'b_archive' | 'b_sanctuary' | 'b_market' | 'b_training' | 'b_portal';

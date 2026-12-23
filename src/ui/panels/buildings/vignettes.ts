@@ -122,7 +122,7 @@ function hub() {
   pl.line(smooth([[-1, -34], [-7, -46], [2, -56], [-4, -68], [6, -80]]), 1.1).line(smooth([[4, -36], [0, -47], [8, -57], [3, -68]]), 0.8); return pl.strokes([[-60, 8, 0, 11, 0.2, 1.2], [0, 11, 60, 8, 1.2, 0.2]]);
 }
 
-const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel };
+const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown: citadel };
 const cache = new Map<RegionId, Plate>();
 /** Zeichnung einer Region; einmal berechnet, dann wiederverwendet. */
 export function vignette(id: RegionId): Plate { let p = cache.get(id); if (!p) cache.set(id, (p = DRAW[id]())); return p; }

@@ -5,4 +5,4 @@ import { citadel } from './citadel';
 import { sanctum } from './sanctum';
 import { valtheris } from './valtheris';
 import { woods } from './woods';
-export const REGION_GENS: Record<Exclude<RegionId, 'hub'>, RegionGen> = { woods, valtheris, sanctum, ashlands, citadel };
+export const REGION_GENS: Record<Exclude<RegionId, 'hub'>, RegionGen> = { woods, valtheris, sanctum, ashlands, citadel, frostcrown: valtheris };

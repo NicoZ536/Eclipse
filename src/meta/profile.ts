@@ -14,7 +14,7 @@ export const defaultSettings = (): SettingsSave => ({
 });
 export const newProfile = (): ProfileSave => ({
   version: SAVE_VERSION, createdAt: Date.now(), updatedAt: Date.now(), characters: [], activeCharacter: null,
-  resources: { gold: 0, essence: 0, shards: 0, moonwood: 0, valtherite: 0, tidepearl: 0, emberglass: 0, voidcore: 0 },
+  resources: { gold: 0, essence: 0, shards: 0, moonwood: 0, valtherite: 0, tidepearl: 0, emberglass: 0, voidcore: 0, wintersilver: 0 },
   hub: { buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 }, sanctuary: {}, market: { seed: 1, items: [] } },
   story: { flags: {}, lore: [], bosses: {}, unlockedRegions: ['woods'], unlockedDifficulties: ['wanderer'], goals: [] }, settings: { ...defaultSettings(), notesSeen: LATEST_NOTE /* wer neu beginnt, hat nichts verpasst */ },
 });

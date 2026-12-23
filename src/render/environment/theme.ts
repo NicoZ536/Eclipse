@@ -42,4 +42,5 @@ export const THEMES: Record<RegionId, Theme> = {
   citadel: { ...base, id: 'citadel', stone: '#b4aaa6', stoneLo: '#4c4262', moss: '#8a7ca0', mossAmt: 0.25, wood: '#6a5a6c', bark: '#5e5470', barkLo: '#2a2238', leafA: '#6e5a8c', leafB: '#9c86b4', leafLo: '#382c50', cloth: '#4a2a78', clothB: '#b0904a', glow: '#e04bd0', warm: '#ffd58a', rock: '#7c728e', rockLo: '#362e48', metal: '#a8925c',
     ground: G({ 0: ['#4e4660', '#988eaa', '#6a5e80'], 1: ['#5e566a', '#b2a8b4', '#c8bcc0'], 2: ['#564e68', '#aea4b2', '#403654'], 3: ['#4c4458', '#968aa0', '#6e6280'], 6: ['#5a5068', '#c2b6b4', '#463a5c'], 7: ['#342a44', '#7a6a90', '#e04bd0', 1], 8: ['#4c4460', '#988cac', '#aa9cba'] }, BASE),
     ambSky: '#9c92cc', ambGround: '#84706a', ambI: 1.1, moon: '#ffe8c4', moonI: 2.7, fog: '#40345c', fogDeep: '#2a1a3e', grass: 0.08, grassCol: ['#4c4262', '#a294b8'], fern: 0, sickles: 0 },
+  frostcrown: { ...base, id: 'frostcrown' },
 };

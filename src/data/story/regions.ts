@@ -12,6 +12,7 @@ export const REGION_TEXT: Partial<Record<RegionId, RegionText>> = {
   sanctum: { seals: 'Läutet die versunkenen Glocken', sealBroken: 'Eine Glocke läutet unter Wasser. Eine fehlt noch.', bossOpen: 'Der Weg zur Orakelkammer ist frei.', toBoss: 'Steigt hinab zum Orakel', bossDown: 'Das Wasser wird still.', leave: 'Kehrt heim oder erkundet das Heiligtum', gloom: 0.45 },
   ashlands: { seals: 'Löscht die Schmiedefeuer', sealBroken: 'Ein Schmiedefeuer ist aus. Eines brennt noch.', bossOpen: 'Der Weg zum Krater ist frei.', toBoss: 'Überquert den Krater', bossDown: 'Die Asche sinkt zu Boden.', leave: 'Kehrt heim oder durchstreift die Aschelande', gloom: 0.5 },
   citadel: { seals: 'Zerschlagt die Anker der Finsternis', sealBroken: 'Ein Anker ist zerschlagen. Einer hält noch.', bossOpen: 'Das Auge öffnet sich.', toBoss: 'Geht zum Herzen', bossDown: 'Zwischen den Fingern kommt Licht hindurch.', leave: 'Kehrt heim, es wird Morgen', gloom: 0.8 },
+  frostcrown: { seals: 'Zerschlagt die Eisschlösser', sealBroken: 'Ein Eisschloss ist zersprungen. Eines hält noch.', bossOpen: 'Das Tor zum Schlittenhof ist frei.', toBoss: 'Betretet den Schlittenhof', bossDown: 'Der Wind legt sich.', leave: 'Kehrt heim oder durchsucht die Burg', gloom: 0.3 },
 };
 export type BossMoment = 'intro' | 'phase2' | 'phase3' | 'death';
 /** Bosswort zum Kampfmoment. Wählt über den Kartenstartwert, damit der Zufallsstrom der Simulation unberührt bleibt. */
