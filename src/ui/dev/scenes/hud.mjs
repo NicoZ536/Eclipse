@@ -19,7 +19,7 @@ const burst = (p) => sim(p, (w, me) => {
   const f = w.state.actors.filter((a) => a.team === 'foes' && !a.dead && Math.hypot(a.x - me.x, a.z - me.z) < 9), hit = (a, amount, o = {}) => w.emit({ type: 'hit', srcId: me.id, dstId: a.id, x: a.x, z: a.z, amount, crit: false, element: 'physical', heavy: false, blocked: false, shielded: false, dot: false, dir: 0, ...o });
   const t = f.find((a) => a.elite.length) ?? f[0]; if (t) { hit(t, 148, { crit: true }); hit(t, 36, { element: 'ice' }); } if (f[1]) hit(f[1], 52, { element: 'fire' }); if (f[2]) hit(f[2], 0); if (f[3]) hit(f[3], 23); hit(me, 21); w.emit({ type: 'heal', srcId: 0, dstId: me.id, amount: 34 });
   if (t) w.emit({ type: 'synergy', id: 'toxic_blast', name: 'Toxische Explosion', x: me.x + 1, z: me.z - 1, byId: me.id, withId: 1 });
-  const c = w.state.actors.find((a) => a.kind === 'companion'); if (c) w.emit({ type: 'bark', actorId: c.id, text: 'Hinter mich. Ich halte sie auf.' });
+  const c = w.state.actors.find((a) => a.kind === 'companion'); if (c) w.emit({ type: 'bark', actorId: c.id, text: 'Du blutest! Hinter mich, und trink einen Trank!' });
   w.emit({ type: 'reward', playerId: me.id, xp: 26 }); w.emit({ type: 'pickup', playerId: me.id, kind: 'resource', resource: 'gold', amount: 40 });
   w.emit({ type: 'pickup', playerId: me.id, kind: 'item', amount: 1, item: { name: 'Eidbrecher des Winters', slot: 'weapon', weapon: 'hammer', rarity: 'legendary' } });
 });
@@ -111,14 +111,14 @@ const scenes = {
   mapHub: async (p) => { await play(p, 'hub'); await p.evaluate(() => window.__app.emit('panel', 'map')); await p.waitForTimeout(900); },
   hudEnd: async (p) => { await play(p); await sim(p, (w) => w.endRun(true)); await p.waitForTimeout(1200); },
   hudFail: async (p) => { await play(p, 'valtheris'); await sim(p, (w) => w.endRun(false)); await p.waitForTimeout(1200); },
-  hudBossDown: async (p) => { await fight(p, 'valtheris'); await quiet(p); await p.waitForTimeout(4800); await sim(p, (w) => { w.emit({ type: 'bossDown', bossId: 'fallen_guardian' }); w.state.run.objective = 'Kehrt heim oder durchsucht die Ruinen'; w.state.actors = w.state.actors.filter((a) => a.team !== 'foes'); }); await p.waitForTimeout(900); },
+  hudBossDown: async (p) => { await fight(p, 'valtheris'); await quiet(p); await p.waitForTimeout(4800); await sim(p, (w) => { w.emit({ type: 'bossDown', bossId: 'fallen_guardian' }); w.state.run.objective = 'Kehrt heim oder erkundet die Ruinen'; w.state.actors = w.state.actors.filter((a) => a.team !== 'foes'); }); await p.waitForTimeout(900); },
 };
 /** Zu mehreren im gestellten Kampf. `at` rückt die Mitspieler, opts wie bei party() */
 const crowd = async (p, n, opts = {}, cls = 'guardian') => { await fight(p, 'woods', cls); await quiet(p); await sim(p, (w) => { w.state.run.boons = {}; }); return party(p, n, opts); };
 const pings = (p, ids) => sim(p, (w, me, l) => { l.forEach((id, i) => w.command(id, { cmd: 'ping', x: me.x + [2, -3, 1, -2][i % 4], z: me.z + [1.4, 1, -3, 3][i % 4] })); }, ids);
 Object.assign(scenes, {
   /** Zu viert: verwundet, gefallen in der Nähe, getrennt; dazu Funde und Rufe */
-  hudParty: async (p) => { await crowd(p, 4); await p.waitForTimeout(5200); await burst(p); await sim(p, (w) => { const l = w.state.actors.filter((a) => a.kind === 'player'); w.emit({ type: 'bark', actorId: l[1].id, text: 'Hinter mich. Ich halte sie auf.' }); }); await still(p, 4); },
+  hudParty: async (p) => { await crowd(p, 4); await p.waitForTimeout(5200); await burst(p); await sim(p, (w) => { const l = w.state.actors.filter((a) => a.kind === 'player'); w.emit({ type: 'bark', actorId: l[1].id, text: 'Du blutest! Hinter mich, und trink einen Trank!' }); }); await still(p, 4); },
   hudParty3: async (p) => { await crowd(p, 3, { states: ['ok', 'wounded'] }, 'arcanist'); await p.waitForTimeout(5200); await burst(p); await still(p, 4); },
   /** alle außerhalb des Bildes, einer davon gefallen; jeder hat eine Stelle markiert */
   hudPartyFar: async (p) => { const m = await crowd(p, 4, { states: ['ok', 'fallen', 'lost'] }); await sim(p, (w, me, ids) => { const at = [[-26, -6], [-22, 14], [8, 30]]; ids.forEach((id, i) => { const a = w.actor(id); a.x = a.px = me.x + at[i][0]; a.z = a.pz = me.z + at[i][1]; }); }, m.map((x) => x.id)); await p.waitForTimeout(4600); await pings(p, m.map((x) => x.id)); await sim(p, (w, me) => w.command(me.id, { cmd: 'ping', x: me.x + 2, z: me.z + 4 })); await p.waitForTimeout(900); },
@@ -142,7 +142,7 @@ Object.assign(scenes, {
   hudBarkGoal: async (p, v) => {
     await way(p, v, 0, 30); const bad = [];
     for (let i = 0; i < 12; i++) {
-      const w = (i / 12) * Math.PI * 2; await goalAt(p, Math.cos(w) * 30, Math.sin(w) * 30); await sim(p, (x) => { const c = x.state.actors.find((q) => q.kind === 'companion'); x.emit({ type: 'bark', actorId: c.id, text: 'Der Wald ist älter als jeder Schwur. Bleib nah bei mir.' }); }); await run(p, 1.2);
+      const w = (i / 12) * Math.PI * 2; await goalAt(p, Math.cos(w) * 30, Math.sin(w) * 30); await sim(p, (x) => { const c = x.state.actors.find((q) => q.kind === 'companion'); x.emit({ type: 'bark', actorId: c.id, text: 'Bleibt dicht bei mir. In diesem Nebel verläuft man sich nach drei Schritten.' }); }); await run(p, 1.2);
       const r = await p.evaluate(() => { const b = document.querySelector('.bark:not([style*="display: none"])')?.getBoundingClientRect(), g = document.querySelector('.beacon.goal'); if (!b?.width) return 'kein Ruf'; if (g.style.display === 'none') return 'still'; return [...g.querySelectorAll('.bc-f,.bc-d')].some((e) => { const q = document.createRange(); q.selectNodeContents(e); const c = e.className === 'bc-f' ? e.getBoundingClientRect() : q.getBoundingClientRect(); return c.left < b.right - 1 && c.right > b.left + 1 && c.top < b.bottom - 1 && c.bottom > b.top + 1; }) ? 'verdeckt' : 'frei'; });
       console.log('   ', i * 30, r); if (r === 'verdeckt') bad.push(i * 30);
     }
@@ -237,7 +237,7 @@ Object.assign(scenes, {
   hudPartyArrows: async (p) => {
     const m = await crowd(p, 4, { states: ['ok', 'fallen', 'ok'] }); await boss(p, 2); await p.waitForTimeout(3600); await freeze(p); let hidden = 0;
     for (let i = 0; i < 12; i++) {
-      await sim(p, (w, me, [ids, k]) => { ids.forEach((id, j) => { const a = w.actor(id), t = ((k + j * 0.6) / 12) * Math.PI * 2; a.x = a.px = me.x + Math.cos(t) * 26; a.z = a.pz = me.z + Math.sin(t) * 26; }); const b = w.state.actors.find((q) => q.boss); w.emit({ type: 'bark', actorId: b.id, text: 'Der Wald hat euch längst gezählt. Einer von euch bleibt hier.' }); }, [m.map((x) => x.id), i]); await run(p, 0.9); await clear(p, `Richtung ${i * 30}`);
+      await sim(p, (w, me, [ids, k]) => { ids.forEach((id, j) => { const a = w.actor(id), t = ((k + j * 0.6) / 12) * Math.PI * 2; a.x = a.px = me.x + Math.cos(t) * 26; a.z = a.pz = me.z + Math.sin(t) * 26; }); const b = w.state.actors.find((q) => q.boss); w.emit({ type: 'bark', actorId: b.id, text: 'Niemand verlässt meinen Wald! Niemand verrät Karhaz, wo der Splitter ist!' }); }, [m.map((x) => x.id), i]); await run(p, 0.9); await clear(p, `Richtung ${i * 30}`);
       hidden += await p.evaluate(() => { const b = [...document.querySelectorAll('.bark')].find((e) => e.style.display !== 'none' && e.style.opacity !== '0')?.getBoundingClientRect(), l = [...document.querySelectorAll('.beacon.ally')]; if (b) for (const a of l) if (a.style.display !== 'none') { const c = a.querySelector('.bc-f').getBoundingClientRect(); if (c.left < b.right - 1 && c.right > b.left + 1 && c.top < b.bottom - 1 && c.bottom > b.top + 1) throw new Error('Ruf verdeckt Pfeil'); } return l.filter((a) => a.style.display === 'none').length; });
     }
     console.log('    Pfeile ohne Platz:', hidden, 'von 36');
@@ -246,7 +246,7 @@ Object.assign(scenes, {
   hudSealArrows: async (p) => {
     await crowd(p, 4, { states: ['ok', 'ok', 'ok'] }); await boss(p, 2); await sim(p, (w, me) => { for (const k of [1, -1]) w.spawnZone({ look: 'oath', element: 'physical', team: 'heroes', ownerId: 1, x: me.x + 24 * k, z: me.z, shape: { k: 'circle', r: 2 }, arm: 0, life: 60, tags: ['seal'], progress: 0.2 }); }); await p.waitForTimeout(3600); await freeze(p); let shown = 0;
     for (let i = 0; i < 8; i++) {
-      await sim(p, (w, me, k) => { const t = (k / 8) * Math.PI * 2; w.state.zones.filter((z) => z.tags.includes('seal')).forEach((z, j) => { z.x = me.x + Math.cos(t + j * 2.4) * 24; z.z = me.z + Math.sin(t + j * 2.4) * 24; }); const b = w.state.actors.find((q) => q.boss); w.emit({ type: 'bark', actorId: b.id, text: 'Ein Schwur hält nur, solange einer von euch noch steht.' }); }, i); await run(p, 0.9); await clear(p, `Siegel ${i * 45}`);
+      await sim(p, (w, me, k) => { const t = (k / 8) * Math.PI * 2; w.state.zones.filter((z) => z.tags.includes('seal')).forEach((z, j) => { z.x = me.x + Math.cos(t + j * 2.4) * 24; z.z = me.z + Math.sin(t + j * 2.4) * 24; }); const b = w.state.actors.find((q) => q.boss); w.emit({ type: 'bark', actorId: b.id, text: 'Gleich leuchten zwei Siegel auf! Haltet beide, dann bin ich wehrlos!' }); }, i); await run(p, 0.9); await clear(p, `Siegel ${i * 45}`);
       shown += await p.evaluate(() => { const b = [...document.querySelectorAll('.bark')].find((e) => e.style.display !== 'none' && e.style.opacity !== '0')?.getBoundingClientRect(), l = [...document.querySelectorAll('.beacon.oath')].filter((e) => e.style.display !== 'none'); for (const a of l) { const c = a.querySelector('.bc-f').getBoundingClientRect(); if (b && c.left < b.right - 1 && c.right > b.left + 1 && c.top < b.bottom - 1 && c.bottom > b.top + 1) throw new Error('Ruf verdeckt Siegelpfeil'); } return l.length; });
     }
     need(shown >= 14, `Siegelpfeile gezeigt: ${shown} von 16`);
