@@ -12,7 +12,7 @@ import { fingers } from '../scenes/util.mjs';
 export { PASSWORD, soon, wait };
 export const ROOT = resolve(import.meta.dirname, '../../../..');
 const SERVICE = ['dist-server/main.mjs', 'dist-server/worker.mjs', 'dist-e2e/dienst.mjs'];
-/** Mit gezeichneter Welt läuft alles um ein Vielfaches langsamer */ const SLOW = process.env.WORLD ? 5 : 1;
+/** Mit gezeichneter Welt oder auf belegtem Rechner (GEDULD=3) läuft alles um ein Vielfaches langsamer */ const SLOW = +(process.env.GEDULD ?? (process.env.WORLD ? 5 : 1));
 /** So meldet sich das Telefon; danach richten sich Hinweise auf dem Titel und der Gerätename im Konto. */
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 

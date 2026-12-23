@@ -6,7 +6,7 @@
  *
  * Abläufe sind die Dateien in live/ (konto, freunde, lauf) oder ein Pfad auf eine eigene .mjs-Datei. `--fertig`: vorhandenen Dienst benutzen, nie bauen.
  * Ohne es baut ein Lauf nur, wenn server/ oder die Simulation neuer sind als der Bau, und dann allein für sich.
- * WORLD=1 zeichnet für jede Aufnahme die Welt mit, WORLD=expedition,sieg nur für die genannten (mit vier Geräten dauert der Lauf dann mehrere Minuten) · SCALE=0.85|1.3 Schriftgröße · SAFE=0 ohne sichere Ränder · QUALITY, DPR, REDUCED=1 · LIMIT Sekunden je Ablauf (240, mit WORLD 900)
+ * WORLD=1 zeichnet für jede Aufnahme die Welt mit, WORLD=expedition,sieg nur für die genannten (mit vier Geräten dauert der Lauf dann mehrere Minuten) · SCALE=0.85|1.3 Schriftgröße · SAFE=0 ohne sichere Ränder · QUALITY, DPR, REDUCED=1 · GEDULD=3 dreifache Wartezeiten auf belegtem Rechner · LIMIT Sekunden je Ablauf (240, mit WORLD 900)
  * Mehrere Läufe zugleich stören sich nicht; nur der Bilderordner darf nicht derselbe sein.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
