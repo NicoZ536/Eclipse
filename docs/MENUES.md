@@ -19,6 +19,8 @@ Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücke
 - **Siegel:** Prägungen tragen ein rundes Siegel mit Art und Stufe und stehen vor den Zahlenwerten.
 - **Einzelblatt:** hochkant ein Bodenblatt mit Bild, Urteil, Siegeln und Tasten; der Griff zieht alle Werte auf. Quer nimmt es den Platz der Figur ein. Am Rechner ist es die dritte Spalte.
 - **Bühne** (für die Stationen): oben oder links das Bild der Station, das auf jede Handlung antwortet; darunter eine durchgehende Liste; die Handlungsleiste mit Kosten und Ergebnis steht immer fest unten. Nie zwei Rollbereiche übereinander.
+- **Umsetzung der Bühne** (`panels/stations/stage.ts`, Stile `styles/stations.css`): Eine Station nennt je Reiter Liste, Blatt und Vorauswahl; Aufteilung, Griff, Schließen, Ausbau und Hüter kommen von dort. Bilder zeichnet `stations/art` mit demselben Stichel wie die Ausrüstung.
+- **Bildnisse** (`panels/stations/portraits`): Hüter, Begleiter, Gegner und Bosse sind die Figuren des Spiels, freigestellt gezeichnet von `node src/ui/dev/portraits.mjs [kennungen]`. Nach neuen oder geänderten Figuren einmal laufen lassen; bis dahin steht dort das Zeichen der Art.
 - **Rückmeldung:** höchstens 0,4 s, nur Bewegung und Deckkraft, dazu ein vorhandener Klang. „Weniger Bewegung“ schaltet sie ab. Nichts läuft dauernd.
 - **Schutz:** Gesperrtes ist nie wählbar. Ab Selten, bei Stärkerem und bei mehreren Stücken wird gefragt, und die Frage nennt Ertrag und Wertvolles beim Namen.
 

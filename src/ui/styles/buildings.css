@@ -29,7 +29,7 @@
 .bl-purse .icon,.bl-cost .icon,.bl-stock .icon,.bl-yield .icon{color:var(--rc,var(--moon))}
 .bl-cost{display:flex;flex-wrap:wrap;gap:.2rem .95rem}
 .bl-cost li{display:inline-flex;align-items:center;gap:.28rem;white-space:nowrap}.bl-cost b{font-size:1.08rem}.bl-cost small{color:var(--faint);font-size:max(12px,.86rem)}
-.bl-cost .lack b,.bl-cost .lack small,.bl-price.lack{color:var(--blood)}.bl-cost .free{color:var(--good)}
+.bl-cost .lack b,.bl-cost .lack small{color:var(--blood)}.bl-cost .free{color:var(--good)}
 .bl-stock{min-width:13rem}.bl-stock li,.bl-yield li{display:flex;align-items:center;gap:.55rem;padding:.16rem 0}.bl-stock b{margin-left:auto;padding-left:1.4rem}
 .bl-yield li b{min-width:3.2rem;font:500 1.25rem/1 var(--display)}.bl-yield .icon{width:1.5rem;height:1.5rem}.bl-yield span{color:var(--mist)}
 /* Gruppe ab drei Spielern: Klassenzeichen, Farbe und Name */
@@ -88,16 +88,6 @@
 .bl-sparks::before{content:'';position:absolute;width:11rem;height:11rem;margin:-5.5rem;background:var(--ember);-webkit-mask:var(--rays) center/100% no-repeat;mask:var(--rays) center/100% no-repeat;animation:bl-spark .22s ease-out both}
 @keyframes bl-spark{from{opacity:.9;transform:scale(.6)}to{opacity:0}}
 .bl-count{font-size:1.2rem}.bl-names{display:flex;flex-wrap:wrap;gap:.1rem .9rem;max-height:9.5rem;overflow:hidden}.bl-names li{color:var(--r);font-size:.98rem}
-
-/* ==== Händler ==== */
-.bl-wares{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.5rem;align-content:start}
-.bl-ware{display:flex;align-items:center;gap:.7rem;padding:.45rem .7rem .45rem .45rem;border-left:3px double var(--edge);background:var(--hatch-paper),var(--slate);min-width:0}
-.bl-ware.sel{border-left-color:var(--ember);background:var(--hatch-paper),var(--slate-2)}
-.bl-ware-text{flex:1;min-width:0;text-align:left;align-self:stretch}.bl-ware-text b{display:block;font-weight:700;line-height:1.15;color:var(--r)}.bl-ware-text small{display:block;line-height:1.25;font-size:max(12px,.9rem)}.bl-ware-text small span{white-space:nowrap}.bl-ware-text small span:not(:last-child){margin-right:.6em}
-.bl-ware.sold{opacity:.5}.bl-ware .sold-mark{color:var(--faint)}
-.bl-price{display:inline-flex;align-items:center;gap:.25rem;font-weight:700}.bl-price .icon{color:var(--gold)}
-.bl-refresh{flex:none;display:flex;align-items:center;gap:1rem;padding-top:.6rem;border-top:1px solid var(--edge)}.bl-refresh p{flex:1;line-height:1.2}
-@container (max-width:25rem){.bl-refresh{flex-wrap:wrap;justify-content:space-between;gap:.3rem 1rem}.bl-refresh p{flex:1 1 100%}}
 
 /* ==== Heiligtum ==== */
 .bl-split.altar{grid-template-columns:minmax(0,1fr) minmax(0,21rem)}
@@ -215,7 +205,6 @@
 .phone .bl-grid h4{margin:.1rem 0 .3rem}.phone .bl-grid h4:not(:first-child){margin-top:.6rem}
 .phone .ex-chips{grid-template-columns:repeat(auto-fill,minmax(9.6rem,1fr));gap:.35rem}.phone .ex-chips button{padding:.2rem .5rem;min-height:44px;gap:.4rem;line-height:1.05}.phone .ex-scale .icon{width:2.2rem;height:2.2rem}.phone .ex-scale{padding:0}
 .phone .al-star{width:auto;min-width:44px}.phone .al-star b{display:none}
-.phone .bl-refresh p{font-size:max(12px,.9rem)}@container (max-width:22rem){.phone .bl-refresh p{display:none}}
 .phone .tab.ready .icon{color:var(--good)}.phone .tab.ready span::after{content:'';display:inline-block;margin:0 0 .15em .45em;width:.45rem;height:.45rem;transform:rotate(45deg);background:var(--good)}
 /* Kopfzeile bei Platzmangel, Stufen nach Messung in shared.ts: Zeichen, Titel, Vorrat, Beschriftung weichen. „Ausbau“ und der offene Reiter behalten ihr Wort. */
 .phone.land .building.bl-fit1 .tab{padding:.3rem .5rem}.building.bl-fit1:not(.bl-fit4) .tab .icon{display:none}

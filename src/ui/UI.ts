@@ -36,6 +36,7 @@ import './styles/touch.css';
 import './styles/panels.css';
 import './styles/bag.css';
 import './styles/buildings.css';
+import './styles/stations.css';
 import './styles/talk.css';
 import './styles/account.css';
 import './core/shell.css';
