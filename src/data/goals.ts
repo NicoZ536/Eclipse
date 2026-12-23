@@ -2,6 +2,7 @@
 import type { BossId, ResourceId } from '../contracts/ids';
 import { DIFFICULTY_IDS, EQUIP_SLOTS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
+import { FROST } from './stages';
 export type GoalCategory = 'journey' | 'combat' | 'collection' | 'hub';
 export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reise', combat: 'Kampf', collection: 'Sammlung', hub: 'Zuflucht' };
 export interface GoalDef {
@@ -55,12 +56,12 @@ export const GOALS: readonly GoalDef[] = [
   g('g_master', 'hub', 'forge', 'Meisterstück', 'Bringe einen Gegenstand auf +10.', 10, { gold: 2500, shards: 25 }, (p) => best(p, (c) => Math.max(0, ...items(c).map((i) => i!.upgrade)))),
   g('g_ancestors', 'hub', 'sanctuary', 'Die Ahnen hören zu', 'Erwirb 10 Ränge im Heiligtum.', 10, { essence: 200, shards: 10 }, (p) => Object.values(p.hub.sanctuary).reduce((a, b) => a + b, 0)),
   // Frostkrone
-  g('g_nurse', 'journey', 'boss', 'Ein Licht für Linn', 'Besiege Edda, die Amme, in der Frostkrone.', 1, { gold: 1100, essence: 110, shards: 10 }, (p) => reached(p, 'frost_nurse', 0)),
-  g('g_nurse_dark', 'journey', 'boss', 'Der längste Winter', 'Besiege Edda, die Amme, auf Albtraum oder höher.', 1, { essence: 500, shards: 40 }, (p) => reached(p, 'frost_nurse', 2)),
-  g('g_warden', 'combat', 'boss', 'Freie Fahrt', 'Besiege Halvar, den Schneeräumer, auf dem Pass.', 1, { gold: 500, essence: 50, shards: 4 }, (p) => (p.story.flags.boss_snow_warden ? 1 : 0)),
-  g('g_unfrozen', 'combat', 'shield', 'Warme Hände', 'Kehre siegreich aus der Frostkrone zurück, ohne dass einer von euch ganz erfriert.', 1, { gold: 700, essence: 80 }, (p) => n(p, 'unfrozen')),
-  g('g_fires', 'collection', 'fire', 'Laternenanzünder', 'Entzündet zusammen 60 Feuer in der Frostkrone.', 60, { gold: 900, essence: 90 }, (p) => n(p, 'fires')),
-  g('g_frostlore', 'collection', 'lore', 'Was der Schnee bewahrt', 'Finde alle acht Aufzeichnungen der Frostkrone.', 8, { essence: 200, shards: 15 }, (p) => p.story.lore.filter((id) => id.startsWith('frost_')).length),
-  g('g_frostevents', 'collection', 'eye', 'Gäste im Winter', 'Erlebe alle fünf Ereignisse der Frostkrone.', 5, { gold: 1000, shards: 12 }, (p) => ['table', 'prisoner', 'lanterns', 'hound', 'coat'].filter((k) => p.story.flags[`event_frost_${k}`]).length),
-  g('g_lantern', 'hub', 'sp_lantern', 'Ein Feuer zum Mitnehmen', 'Lerne im Archiv, Linns Laterne zu benutzen.', 1, { essence: 100, shards: 8 }, (p) => best(p, (c) => (c.unlockedAbilities.includes('sp_lantern') ? 1 : 0))),
+  g('g_nurse', 'journey', 'boss', 'Ein Licht für Linn', 'Besiege Edda, die Amme, in der Frostkrone.', 1, FROST.goals.nurse, (p) => reached(p, 'frost_nurse', 0)),
+  g('g_nurse_dark', 'journey', 'boss', 'Der längste Winter', 'Besiege Edda, die Amme, auf Albtraum oder höher.', 1, FROST.goals.nurseDark, (p) => reached(p, 'frost_nurse', 2)),
+  g('g_warden', 'combat', 'boss', 'Freie Fahrt', 'Besiege Halvar, den Schneeräumer, auf dem Pass.', 1, FROST.goals.warden, (p) => (p.story.flags.boss_snow_warden ? 1 : 0)),
+  g('g_unfrozen', 'combat', 'shield', 'Warme Hände', 'Kehre siegreich aus der Frostkrone zurück, ohne dass einer von euch ganz erfriert.', 1, FROST.goals.unfrozen, (p) => n(p, 'unfrozen')),
+  g('g_fires', 'collection', 'fire', 'Laternenanzünder', 'Entzündet zusammen 60 Feuer in der Frostkrone.', 60, FROST.goals.fires, (p) => n(p, 'fires')),
+  g('g_frostlore', 'collection', 'lore', 'Was der Schnee bewahrt', 'Finde alle acht Aufzeichnungen der Frostkrone.', 8, FROST.goals.lore, (p) => p.story.lore.filter((id) => id.startsWith('frost_')).length),
+  g('g_frostevents', 'collection', 'eye', 'Gäste im Winter', 'Erlebe alle fünf Ereignisse der Frostkrone.', 5, FROST.goals.events, (p) => ['table', 'prisoner', 'lanterns', 'hound', 'coat'].filter((k) => p.story.flags[`event_frost_${k}`]).length),
+  g('g_lantern', 'hub', 'sp_lantern', 'Ein Feuer zum Mitnehmen', 'Lerne im Archiv, Linns Laterne zu benutzen.', 1, FROST.goals.lantern, (p) => best(p, (c) => (c.unlockedAbilities.includes('sp_lantern') ? 1 : 0))),
 ];
