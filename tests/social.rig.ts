@@ -20,7 +20,7 @@ export const START = new Date('2026-06-01T12:00:00Z').getTime();
 /** Nachbau der Mission: keine Welt, nur wer darin steht, wer wartet und was die Leitung ihr sagte. */
 export class FakeExpedition implements Expedition {
   door: Door = 'open'; members: string[] = []; waiting: Traveler[] = []; seats = new Map<string, Traveler & { on: boolean }>(); log: string[] = []; inputs = 0; readonly id: string;
-  constructor(private all: FakeExpeditions, readonly region: RegionId, readonly difficulty: DifficultyId, n: number) { this.id = `m${n}`; }
+  constructor(private all: FakeExpeditions, readonly region: RegionId, readonly difficulty: DifficultyId, n: number, readonly quest?: string) { this.id = `m${n}`; }
   /** nächste Ruhe: Wer wartet, betritt die Welt */ calm() { const l = this.waiting.splice(0); for (const w of l) this.enter(w); if (l.length) this.all.env.events.changed(this); }
   enter(w: Traveler) { this.seats.set(w.account.id, { ...w, on: !!w.line }); this.members.push(w.account.id); if (this.members.length >= 4) this.door = 'full'; }
   join(w: Traveler, beside: string) { if (this.door === 'closed' || this.door === 'full') return false; this.log.push(`join ${w.account.name} neben ${this.name(beside)}`); this.waiting = [...this.waiting.filter((x) => x.account.id !== w.account.id), w]; return true; }
@@ -35,7 +35,7 @@ export class FakeExpeditions implements Expeditions {
   list: FakeExpedition[] = []; steps = 0; every = 0; fail: string | null = null; /** hält `open` an, bis freigegeben */ hold: Promise<void> | null = null; private n = 0; opened: { lead: Traveler; others: Traveler[] }[] = [];
   constructor(readonly env: ExpeditionEnv) {}
   get count() { return this.list.length; } get max() { return this.env.max; } of(id: string) { return this.list.find((e) => e.members.includes(id)) ?? null; }
-  async open(lead: Traveler, others: Traveler[], region: RegionId, difficulty: DifficultyId) { this.opened.push({ lead, others }); await this.hold; if (this.fail) return this.fail; const e = new FakeExpedition(this, region, difficulty, ++this.n); for (const w of [lead, ...others]) e.enter(w); this.list.push(e); this.env.events.changed(e); return e; }
+  async open(lead: Traveler, others: Traveler[], region: RegionId, difficulty: DifficultyId, quest?: string) { this.opened.push({ lead, others }); await this.hold; if (this.fail) return this.fail; const e = new FakeExpedition(this, region, difficulty, ++this.n, quest); for (const w of [lead, ...others]) e.enter(w); this.list.push(e); this.env.events.changed(e); return e; }
   async adopt(owner: Traveler, others: Traveler[], h: { spec: { regionId: RegionId; difficulty: DifficultyId } }) { return this.open(owner, others, h.spec.regionId, h.spec.difficulty); }
   step() { this.steps++; return this.list.length > 0; } care(every: number) { this.every = every; } async halt() { for (const e of [...this.list]) e.end(); }
 }

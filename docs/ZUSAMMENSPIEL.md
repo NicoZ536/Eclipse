@@ -15,7 +15,7 @@ Man spielt ganz normal. Zusammenspielen ist kein eigener Modus, sondern jemand k
 - Verbindungsverlust: Der Platz bleibt 180 s.
 
 ## Aufbruch
-Wer in einer Gruppe am Portal aufbricht, nimmt mit, wer zustimmt: Die anderen sehen 20 s lang „Kommst du mit?“, Schweigen heißt nein. Haben alle geantwortet, geht es sofort los. Freigeschaltete Gebiete und Grade zählen beim Aufbrechenden. Auch der Auftrag kommt aus dem Kapitel des Aufbrechenden; verbucht wird er je Spieler nur, wo er ansteht. Will niemand mit, spielt er allein im Browser weiter wie immer. Wer absagte, kann später dazukommen.
+Wer in einer Gruppe am Portal aufbricht, nimmt mit, wer zustimmt: Die anderen sehen 20 s lang „Kommst du mit?“, Schweigen heißt nein. Haben alle geantwortet, geht es sofort los. Freigeschaltete Gebiete und Grade zählen beim Aufbrechenden. Auch der Auftrag kommt aus dem Kapitel des Aufbrechenden; verbucht wird er je Spieler nur, wo er ansteht. Frage, Gruppe („Dazukommen“) und Portal („Schon unterwegs“) nennen ihn beim Namen; den Namen kennt nur der Server sicher, er nennt den, der wirklich gespielt wird. Will niemand mit, spielt er allein im Browser weiter wie immer. Wer absagte, kann später dazukommen.
 Nach der Mission steht jeder wieder in seiner eigenen Zuflucht, die Gruppe bleibt.
 
 ## Dazukommen
@@ -31,7 +31,8 @@ Wer dazukommt, erscheint neben dem Einladenden, ist geschützt, bis seine Karte 
 5. Scheitert irgendetwas vor `start`, läuft die Welt im Browser weiter, als wäre nichts gewesen.
 
 **Nie doppelt, nie verloren:** Findet der Browser nach einem Absturz einen Lauf mit `handed`, fragt er den Server (`GET expedition`, gesucht wird nach `OpenRun.id`, denn Tickets überleben keinen Neustart). Kennt der die Mission, gilt dessen Abrechnung; sonst rechnet der Browser ab. Antwortet niemand, bleibt der Lauf liegen (`openRunRule` in `src/meta/run.ts`).
-**Aufträge:** Der Browser nennt Kennung und erledigte Ziele, den Auftrag selbst nimmt der Server aus dem Spielstand. Ziele zählen nur in besuchten Räumen, den letzten Akt spielt jeder Auftrag immer selbst zu Ende. Was eine Auftragsart darüber hinaus behält, legen ihr `note` und `resume` fest.
+**Aufträge:** Der Browser nennt Kennung und erledigte Ziele, den Auftrag selbst nimmt der Server aus dem Spielstand. Ziele zählen nur in besuchten Räumen, den letzten Akt spielt jeder Auftrag immer selbst zu Ende. Was eine Auftragsart darüber hinaus behält, legen ihr `note` und `resume` fest: Beim Geleit schließt der Schützling mit Leben und Reserve zum Helden auf, beim Bergen liegen angehobene Lasten dort, wo sie waren (`moved`, nur auf freiem, besuchtem Boden), in der Dunklen Stunde bleibt die Gefahr. Brennt das Feuer schon, beginnt sein Kampf von vorn.
+**Gemeinsam:** Schützling und Feuer werden mit jedem, der dazukommt oder geht, neu bemessen, ihr Lebensanteil bleibt. Wer beim Gehen, Stürzen oder Verbindungsverlust eine Last trägt, legt sie ab. In der Dunklen Stunde ist nach dem ersten Riss der Sieg sicher; ab da kommt niemand mehr dazu, auch wenn die Gruppe bleibt.
 **Was nicht mitkommt:** Abklingzeiten, Zustände auf der Figur, Beschworene, Lebenskugeln am Boden, offene Gespräche ohne Pflicht; übrige Funde am Boden landen in der Beute. Ein entfernter, halb geräumter Raum beginnt wieder mit der ersten Welle, die Jagd auf ein Irrlicht von vorn. Verirrte Gegner, auf die niemand mehr warten muss, gelten als besiegt.
 **Prüfung:** Der Server vertraut der Übergabe nur in den Grenzen, die für Spielstände gelten (SERVER.md 2.6 und 2.7): bekannte Kennungen, erlaubte Ränge, Gegenstände durch dieselbe Reparatur, Mengen gedeckelt nach Zeit und Räumen. Alles andere erzeugt er selbst.
 

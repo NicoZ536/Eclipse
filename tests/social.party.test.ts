@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SOCIAL } from '../src/contracts/social';
 import { LIMITS } from '../src/contracts/net';
+import { chapterView } from '../src/meta/chapters';
+import { usePace } from '../src/data/pace';
+import { profile } from './server.kit';
 import { settle, world, type FakeExpedition, type P, type World } from './social.rig';
 
 const names = (p: P) => p.party?.members.map((m) => m.name) ?? null, notes = (p: P) => p.all('notice').map((n) => n.text).join('\n');
@@ -65,6 +68,20 @@ describe('Gruppe: Aufbruch', () => {
     const w = world(), [a, b, c] = await group(w, 'guardian', 'shade', 'arcanist') as [P, P, P]; let go = () => {}; w.missions.hold = new Promise((ok) => { go = ok; }); await embark(a); await yes(b); await yes(c); await b.drop(); await c.say({ t: 'party.leave' }); go(); await settle(); const m = w.missions.list[0]!; expect(m.members).toEqual([String(a.num), String(b.num)]); expect(m.log).toContain('lost B'); expect(m.log).toContain('leave C'); await b.connect(); expect(b.last('welcome')!.seated).toBe(true); expect(m.log).toContain('resume B'); expect(w.errors).toEqual([]);
   });
 });
+describe('Gruppe: Auftrag', () => {
+  beforeEach(() => usePace(true)); afterEach(() => usePace()); const open = () => chapterView(profile('W', 'guardian'), 'woods')!.offers.map((o) => o.spec.id), ask = (p: P, quest?: string, more = {}) => p.say({ t: 'embark', region: 'woods', difficulty: 'wanderer', quest, ...more });
+  it('nennt den Gefragten den Auftrag, der wirklich gespielt wird, und zeigt ihn an der laufenden Mission', async () => {
+    const ids = open(); expect(ids.length).toBeGreaterThan(1); for (const [said, plays] of [[ids[1], ids[1]], ['gibt_es_nicht', ids[0]], [undefined, ids[0]]]) {
+      const w = world(), [a, b, c] = await group(w, 'guardian', 'guardian', 'arcanist') as [P, P, P]; await ask(a, said); for (const p of [b, c]) expect(p.last('embark')!.quest, String(said)).toBe(plays); await yes(b); await yes(c, false); expect(w.missions.list[0]!.quest).toBe(plays); expect(c.party!.run).toMatchObject({ quest: plays, solo: false }); expect(w.errors).toEqual([]);
+    }
+  });
+  it('zeigt auch den Auftrag dessen, der allein spielt, aber nur einen, der bei ihm ansteht', async () => {
+    const w = world(), [a, b] = await group(w, 'guardian', 'shade') as [P, P], id = open()[1]!; await a.solo('woods', 'wanderer', id); expect(b.party!.run).toMatchObject({ quest: id, solo: true }); for (const odd of ['erfunden', 7 as never, 'citadel_x']) { await a.solo('woods', 'wanderer', odd); expect(b.party!.run!.quest).toBeUndefined(); }
+    await a.solo('woods', 'veteran', id); expect(b.party!.run!.quest).toBeUndefined();
+  });
+  it('ohne Kapitel gibt es keinen', async () => { usePace(false); const w = world(), [a, b] = await group(w, 'guardian', 'shade') as [P, P]; await ask(a, 'woods_fog'); expect(b.last('embark')).not.toHaveProperty('quest'); await yes(b); expect(a.party!.run).not.toHaveProperty('quest'); });
+});
+
 describe('Gruppe: Mission', () => {
   it('meldet Trennung und Rückkehr, hält den Platz, solange die Mission ihn hält', async () => {
     const w = world(), [a, b] = await group(w, 'guardian', 'shade') as [P, P], m = await mission(w, [a, b]); await b.drop(); expect(m.log).toContain('lost B'); await w.run(200); expect(names(a)).toEqual(['A', 'B']); expect(a.party!.members[1]).toMatchObject({ inRun: true, online: false }); await b.connect(); expect(b.last('welcome')!.seated).toBe(true); expect(m.log).toContain('resume B');

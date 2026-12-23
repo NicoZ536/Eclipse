@@ -9,6 +9,12 @@ import { QUICK, QUICK_PAGES, REPORT, SORRY, clockText, placeText, sinceText, whe
 import { nameRank } from '../src/ui/social/hudparts';
 import { sector } from '../src/ui/social/wheel';
 import { onShift, socialKey } from '../src/ui/social/parts';
+import * as THREE from 'three';
+import type { Actor } from '../src/contracts/sim';
+import { questText } from '../src/data/chapters';
+import { badgeOf } from '../src/render/fx/rings';
+import { mateColor, readParty } from '../src/ui/core/party';
+import { deedsOf } from '../src/ui/screens/result';
 import { GLYPHS } from '../src/ui/icons/glyphs';
 import { repairProfile } from '../src/meta/saving/repair';
 import { defaultSettings, newProfile } from '../src/meta/profile';
@@ -32,7 +38,13 @@ describe('Freunde', () => {
   it('zählen auf der Taste alles, was wartet', () => { const s = makeSocial('einladung'); s.set({ state: { incoming: [friend(3)] }, unread: { near: 4, party: 2, friends: 3 } }); expect(socialBadge(s), 'Umgebung zählt nicht').toBe(8); expect(socialBadge(makeSocial())).toBe(0); STAGES.aufbruch!(s); expect(socialBadge(s)).toBe(9); });
   it('sagen, wo sie sind und wann sie zuletzt da waren', () => {
     expect(whereText(friend(0, { where: 'hub', near: true }), NOW)).toBe('Bei dir in der Zuflucht'); expect(whereText(friend(0, { where: 'run', region: 'woods' }), NOW)).toMatch(/^Unterwegs: .*Wälder/); expect(whereText(friend(0, { where: 'offline', lastSeen: 0 }), NOW)).toBe('Nicht da');
-    const ago = (min: number) => sinceText(NOW - min * 60_000, NOW); expect([ago(0), ago(5), ago(180), ago(1500), ago(4 * 1440), ago(21 * 1440), ago(999 * 1440)]).toEqual(['gerade eben', 'vor 5\u00a0min', 'vor 3\u00a0Std.', 'gestern', 'vor 4\u00a0Tagen', 'vor 3\u00a0Wochen', 'vor langer Zeit']); expect(placeText(null, null)).toBe('');
+    const ago = (min: number) => sinceText(NOW - min * 60_000, NOW); expect([ago(0), ago(5), ago(180), ago(1500), ago(4 * 1440), ago(21 * 1440), ago(999 * 1440)]).toEqual(['gerade eben', 'vor 5\u00a0min', 'vor 3\u00a0Std.', 'gestern', 'vor 4\u00a0Tagen', 'vor 3\u00a0Wochen', 'vor langer Zeit']); expect(placeText(null, null)).toBe(''); expect(placeText('woods', 'veteran')).toMatch(/, Veteran$/); expect(placeText('woods', 'wanderer', 'woods_fog')).toBe(`„${questText('woods_fog')!.name}“, ${placeText('woods', null)}`); expect(placeText('woods', 'wanderer', 'kennt_diese_fassung_nicht')).toBe(placeText('woods', 'wanderer'));
+  });
+  it('geben gleichen Klassen in Gruppe, Mission, Ringen und Abrechnung dieselbe Farbe, wer auch hinsieht', () => {
+    const cls = ['guardian', 'guardian', 'shade', 'guardian'] as const, tints = [0, 1, 0, 2] as const, all = cls.map((classId, i) => member(i, i, { hero: { name: 'Isolde', classId, level: 9 }, tint: tints[i] })), actors = cls.map((defId, i) => ({ id: i + 1, kind: 'player', defId, name: 'Isolde', tint: tints[i] || undefined })) as unknown as Actor[];
+    const seen = all.map((own, k) => { const crew = { you: own.id, members: all }, rows = readParty(actors, k + 1, crew), deeds = deedsOf(all.map((m, i) => ({ slot: i, name: m.name, classId: cls[i]!, damage: 1, revives: 0, own: i === k, tint: tints[i] })));
+      return all.map((m, i) => { const c = mateColor(crew, m.id); if (i === k) return null; const row = rows.find((r) => r.actor === actors[i])!; expect([row.name, row.color, deeds[i]!.color]).toEqual([m.name, c, c]); const ring = badgeOf(actors[i]!); if (tints[i]) expect(`#${ring!.getHexString(THREE.SRGBColorSpace)}`).toBe(c); else expect(ring).toBeNull(); return c; }); });
+    for (const i of [1, 3]) expect(new Set(seen.map((l) => l[i]).filter(Boolean)).size, 'bei allen gleich').toBe(1); for (const l of seen) expect(new Set(l.filter(Boolean)).size, 'unter den Mitspielern verschieden').toBe(3);
   });
   it('zeichnen ihr Fenster nur neu, wenn sich darin etwas ändert', () => {
     const s = makeSocial('viele'); let n = 0; const off = onShift(s, () => socialKey(s), () => { n++; }); for (let i = 0; i < 20; i++) s.set({ visitors: [visitor(1, i, 0)], nearby: null, ping: i }); expect(n, 'Besucher laufen umher').toBe(0); s.invite('p0'); expect(n).toBe(1); s.invite('p0'); off(); s.leaveParty(); expect(n).toBeLessThanOrEqual(2);

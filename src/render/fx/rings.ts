@@ -25,7 +25,8 @@ export function mateIndex(actors: readonly Actor[], own: number, mate: Actor, se
 const MATES = MATE_COLORS.map((c) => new THREE.Color(c));
 const MAX = 64, GOLD = new THREE.Color('#ffd58a'), TEAL = new THREE.Color('#44e6cf'), RED = new THREE.Color('#ff2f14'), VIOLET = new THREE.Color('#b04bff');
 /** Ringfarben der Farbsätze, einmal je Farbe angelegt */
-const badges = new Map<string, THREE.Color>(), badgeOf = (a: Actor): THREE.Color | null => { const t = tintOf(a.defId, a.tint); if (!t) return null; let c = badges.get(t.badge); if (!c) badges.set(t.badge, (c = new THREE.Color(t.badge))); return c; };
+const badges = new Map<string, THREE.Color>();
+export const badgeOf = (a: Actor): THREE.Color | null => { const t = tintOf(a.defId, a.tint); if (!t) return null; let c = badges.get(t.badge); if (!c) badges.set(t.badge, (c = new THREE.Color(t.badge))); return c; };
 const SEGS = 20;
 /** Das Netz ist ein Reif um den gezeichneten Teil, je Stil verschieden breit; dazu zwei Bildpunkte Luft für die geglätteten Kanten. */
 const VERT = /* glsl */`
