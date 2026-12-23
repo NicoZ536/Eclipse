@@ -89,7 +89,7 @@ const wellDeals = (x: Ctx): Deal[] => {
   return [
     { id: 'gold', label: 'Gold: der Wunsch nach Kraft', desc: `Preis: ${price(w, 55)} Gold. Dafür bis Laufende: +8 % Schaden.`, block: lacks.gold(price(w, 55)), run: wish(({ a }) => { payRes(w, a, 'gold', price(w, 55)); runEffect(w, a, 'w_might', 0.08); }, 'Du hörst kein Platschen, aber deine Hände fühlen sich kräftiger an.') },
     { id: 'potion', label: 'Ein Trank: der Wunsch nach Zeit', desc: 'Preis: 1 Trank. Dafür bis Laufende: Fähigkeiten laden 8 % schneller.', tone: 'arcane', block: lacks.potion, run: wish(({ a }) => { a.potions--; runEffect(w, a, 'w_haste', 0.08); }, 'Tief unten läuft eine Uhr wieder an.') },
-    { id: 'memory', label: 'Eine Erinnerung: der Wunsch für alle', desc: `Preis: ${memoryText(x, 0.2)}. Dafür: Ihr alle werdet voll geheilt. Jeder erhält bis Laufende +10 % Heilkraft und mehr Energieregeneration.`, tone: 'spirit', block: lacks.memory, run: wish((c) => { forget(c, 0.2); for (const p of w.players) runEffect(w, p, 'w_soul', 0.1); healPair(w); }, 'Du hast etwas vergessen. Aber du weißt noch, für wen.') },
+    { id: 'memory', label: 'Eine Erinnerung: der Wunsch für alle', desc: `Preis: ${memoryText(x, 0.2)}. Dafür: Ihr alle werdet voll geheilt. Jeder erhält bis Laufende +10 % Heilkraft und mehr Energie- und Lebensregeneration.`, tone: 'spirit', block: lacks.memory, run: wish((c) => { forget(c, 0.2); for (const p of w.players) runEffect(w, p, 'w_soul', 0.1); healPair(w); }, 'Du hast etwas vergessen. Aber du weißt noch, für wen.') },
   ];
 };
 addEvent({

@@ -10,6 +10,7 @@ const writer = new Writer();
 /** Eine Welt auf dem Spielserver mit bis zu vier Spielern. Was für alle gleich ist, wird je Sendung einmal kodiert. */
 export class RoomWorld {
   readonly world: World; links: HostLink[] = []; private diff = new WorldDiff(); private ev: string[] = []; private sentAt = 0; private farAt = 0; private endAt = 0;
+  /** Akteur-ID → wen er alles aufgerichtet hat, gezählt für die Abrechnung */ readonly revives = new Map<number, number>();
   /** Schritte zwischen zwei Sendungen; bei Überlast mehr */ every = SNAP_EVERY;
   constructor(readonly session: number, spec: MapSpec, map?: LevelMap, /** versetzt das Senden der Räume gegeneinander */ private offset = 0) { this.world = new World(spec, map); }
   get state() { return this.world.state; }
@@ -24,6 +25,7 @@ export class RoomWorld {
   }
   step() {
     const w = this.world, was = this.over; for (const l of this.links) l.beforeTick(); w.step(); const e: SimEvent[] = w.drain(); for (const l of this.links) l.collect(e);
+    for (const x of e) if (x.type === 'revived' && x.byId && x.byId !== x.actorId) this.revives.set(x.byId, (this.revives.get(x.byId) ?? 0) + 1);
     if (this.links.some((l) => l.connected)) for (const x of e) if (x.type !== 'step' && !personal(x)) this.ev.push(JSON.stringify(x));
     const s = w.state; if ((this.over && !was) || (s.tick + this.offset) % this.every === 0) this.send();
   }

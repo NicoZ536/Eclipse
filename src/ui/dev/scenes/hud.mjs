@@ -173,7 +173,7 @@ const clear = async (p, what) => { const l = await clash(p); need(!l.length, `${
 const rowsLow = async (p, v) => { const hs = await p.evaluate(() => [...document.querySelectorAll('.hp-row')].filter((e) => e.offsetHeight).map((e) => Math.max(e.offsetHeight, e.scrollHeight))); need(hs.length > 0 && (!phone(v) && !v.touch || hs.every((x) => x <= 28)), `Gruppenzeilen ${hs.join(', ')} px hoch`); };
 const LONG = ['Schattenwanderer', 'Morgendämmerung', 'Kerzenflüsterin'], dieMe = (p) => sim(p, (w, me) => { me.downed = me.dead = true; me.hp = 0; me.bleedout = 0; me.shield = 0; me.statuses = []; }), lieMe = (p, revive = 0) => sim(p, (w, me, r) => { me.downed = true; me.hp = 0; me.bleedout = 31; me.shield = 0; me.statuses = []; me.revive = r; }, revive);
 const spoils = (p) => sim(p, (w, me) => { w.emit({ type: 'reward', playerId: me.id, xp: 26 }); w.emit({ type: 'pickup', playerId: me.id, kind: 'resource', resource: 'gold', amount: 40 }); w.emit({ type: 'pickup', playerId: me.id, kind: 'item', amount: 1, item: { name: 'Eidbrecher des Winters', slot: 'weapon', weapon: 'hammer', rarity: 'legendary' } }); });
-const watchable = (p) => p.evaluate(() => { const r = window.__app.render; window.__watch = []; r.watch = (id) => window.__watch.push(id); });
+const watchable = (p) => p.evaluate(() => { const r = window.__app.render; window.__watch = []; const real = r.watch.bind(r); r.watch = (id) => { window.__watch.push(id); real(id); }; });
 /** Leeres Feld, stehende Welt */
 const calmField = (p) => sim(p, (w) => { w.step = () => {}; w.state.actors = w.state.actors.filter((a) => a.team !== 'foes'); w.state.run.goal = null; });
 const crowd4 = async (p, states = ['fallen', 'ok', 'ok']) => { const m = await party(p, 4, { states, hold: false, at: [[2, 2], [-2, -2], [-2, 2]] }); await run(p, 0.5); return m.map((x) => x.id); };
@@ -210,7 +210,7 @@ const TIPS = () => {
 };
 Object.assign(scenes, {
   /** Selbst tot, die anderen kämpfen: ohne `render.watch` nur Auskunft, mit ihm auch Wechseln per Tab und Tippen */
-  hudWatch: async (p) => { await crowd(p, 4, { states: ['ok', 'fallen', 'ok'], at: [[6, 3], [9, 1], [-20, 8]] }); await dieMe(p); await p.waitForTimeout(5200); need(await p.locator('.wt.on').count() === 1, 'Tafel „Gefallen“ steht'); need(!(await p.locator('.wt-next').isVisible()), 'ohne Kamerawahl kein Wechseln'); },
+  hudWatch: async (p) => { await p.evaluate(() => { window.__app.render.watch = undefined; }); await crowd(p, 4, { states: ['ok', 'fallen', 'ok'], at: [[6, 3], [9, 1], [-20, 8]] }); await dieMe(p); await p.waitForTimeout(5200); need(await p.locator('.wt.on').count() === 1, 'Tafel „Gefallen“ steht'); need(!(await p.locator('.wt-next').isVisible()), 'ohne Kamerawahl kein Wechseln'); },
   hudWatchTurn: async (p, v) => {
     await watchable(p); const m = await crowd(p, 4, { states: ['ok', 'wounded', 'ok'], names: LONG }); await dieMe(p); await p.waitForTimeout(4200); const who = () => p.locator('.wt-who b').textContent(), a = await who();
     if (v.touch) await p.locator('.wt-next').tap(); else await p.keyboard.press('Tab'); await p.waitForTimeout(500); const b = await who(), sent = await p.evaluate(() => window.__watch); need(a === LONG[0] && b === LONG[1] && sent.at(-1) === m[1].id, `gewechselt von ${a} zu ${b}`); need(!(await p.locator('[data-panel]').count()), 'kein Fenster ging auf');

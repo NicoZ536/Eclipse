@@ -22,7 +22,7 @@ function stickyInset(root: HTMLElement): number {
 
 export class ScrollEdges {
   private live = new Set<HTMLElement>(); private drawn = new WeakMap<Element, number>(); /** zuletzt gezeigter Reiter je Fenster */ private shown = new WeakMap<Element, string>();
-  private size = new ResizeObserver((list) => { const els = list.map((e) => e.target as HTMLElement); for (const e of els) { this.reveal(e); this.fit(e); } const bits = els.map(sides); els.forEach((e, i) => this.paint(e, bits[i]!)); });
+  private size = new ResizeObserver((list) => { const els = list.map((e) => e.target as HTMLElement); els.forEach((e) => this.reveal(e)); /* erst alles lesen, dann alles schreiben: abwechselnd rechnete der Browser je Bereich den Stil der ganzen Seite neu */ const fits = els.map((e) => this.fit(e)), bits = els.map(sides); els.forEach((e, i) => { fits[i]!(); this.paint(e, bits[i]!); }); });
   private tree = new MutationObserver(() => this.scan());
 
   constructor(private root: HTMLElement) { root.style.setProperty('--ovk', String(stickyInset(root))); root.addEventListener('scroll', (e) => { const t = e.target as HTMLElement; if (this.live.has(t)) this.paint(t, sides(t)); }, { capture: true, passive: true }); }
@@ -37,10 +37,10 @@ export class ScrollEdges {
   private paint(e: HTMLElement, bits: number) {
     if ((this.drawn.get(e) ?? 0) === bits && e.classList.contains('ov') === bits > 0) return; this.drawn.set(e, bits); e.classList.toggle('ov', bits > 0); SIDES.forEach((c, i) => e.classList.toggle(c, !!(bits & (1 << i))));
   }
-  /** Maße für das haftende Zeichen (base.css): Zeilenabstand und Innenränder. Läuft nur im ResizeObserver, das Layout ist dort fertig. */
-  private fit(e: HTMLElement) {
-    const s = getComputedStyle(e), px = (v: string) => parseFloat(v) || 0, foot = px(s.paddingBottom); feet.set(e, foot); setClass(e, 'ov-raster', s.display === 'grid');
-    setVar(e, '--ovg', `${s.display === 'flex' ? px(s.rowGap) : 0}px`); setVar(e, '--ovp', `${foot}px`); setVar(e, '--ovl', `${px(s.paddingLeft)}px`); setVar(e, '--ovr', `${px(s.paddingRight)}px`);
+  /** Maße für das haftende Zeichen (base.css): Zeilenabstand und Innenränder. Läuft nur im ResizeObserver, das Layout ist dort fertig. Liest sofort, das Schreiben kommt als Funktion zurück. */
+  private fit(e: HTMLElement): () => void {
+    const s = getComputedStyle(e), px = (v: string) => parseFloat(v) || 0, foot = px(s.paddingBottom), grid = s.display === 'grid', gap = s.display === 'flex' ? px(s.rowGap) : 0, left = px(s.paddingLeft), right = px(s.paddingRight); feet.set(e, foot);
+    return () => { setClass(e, 'ov-raster', grid); setVar(e, '--ovg', `${gap}px`); setVar(e, '--ovp', `${foot}px`); setVar(e, '--ovl', `${left}px`); setVar(e, '--ovr', `${right}px`); };
   }
   /** Der gewählte Reiter darf nicht außerhalb der Leiste liegen; von Hand verschobene Leisten bleiben, wo sie sind. */
   private reveal(e: HTMLElement) {

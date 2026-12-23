@@ -95,8 +95,8 @@ const AHEAD = 6;
 export function aimAhead(me: Pick<Actor, 'x' | 'z' | 'facing'>, dirX: number, dirZ: number, far = AHEAD): AimPoint {
   const l = Math.hypot(dirX, dirZ), fx = l > 0.2 ? dirX / l : Math.sin(me.facing), fz = l > 0.2 ? dirZ / l : Math.cos(me.facing); return { x: me.x + fx * far, z: me.z + fz * far, targetId: 0 };
 }
-/** Zählt als Mitstreiter, dem Heilung gelten kann: Mitspieler und Begleiter, keine Beschworenen, keine Gefallenen. */
-const mendable = (a: Actor, team: Actor['team']) => a.team === team && a.kind !== 'summon' && !a.dead && !a.downed;
+/** Zählt als Mitstreiter, dem Heilung gelten kann: Mitspieler und Begleiter, keine Beschworenen, keine Gefallenen, keine Getrennten. */
+const mendable = (a: Actor, team: Actor['team']) => a.team === team && a.kind !== 'summon' && !a.dead && !a.downed && !a.away;
 /** Der Verletzteste aller Verbündeten in Reichweite. Man selbst hat bei fast gleichem Stand Vorrang. */
 export function woundedAlly(actors: readonly Actor[], me: Actor, range: number): Actor {
   let best = me, bh = me.hp / Math.max(1, me.stats.maxHp) - 0.02;

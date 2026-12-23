@@ -168,6 +168,7 @@ describe('HUD: Gruppe', () => {
   it('sagt dem Gefallenen, wer noch kämpft', () => {
     expect(fightLine([m('Nyx', { id: 2 }), m('Elowen', { id: 3 })], 2)).toBe('Nyx und Elowen kämpfen weiter'); expect(fightLine([m('Nyx', { id: 2 }), m('Elowen', { id: 3, downed: true })], 2)).toBe('Nyx kämpft weiter, Elowen liegt am Boden');
     expect(fightLine([m('Nyx', { id: 2 }), m('Elowen', { id: 3, downed: true, dead: true })], 2)).toBe('Sonst steht keiner mehr'); expect(fightLine([m('Nyx', { id: 2 }, { connected: false }), m('Elowen', { id: 3 })], 2)).toBe('Elowen kämpft weiter'); expect(fightLine([m('Nyx', { downed: true })], 0)).toBe('');
+    const off = { connected: false }; expect(fightLine([m('Nyx', { id: 2 }, off), m('Elowen', { id: 3, dead: true })], 2)).toBe('Nyx ist getrennt. Kehrt Nyx nicht gleich zurück, endet die Expedition.'); expect(fightLine([m('Nyx', { id: 2 }, off), m('Elowen', { id: 3 }, off)], 2)).toBe('Nyx und Elowen sind getrennt. Kehrt niemand gleich zurück, endet die Expedition.'); expect(fightLine([m('Nyx', { id: 2 }, off), m('Elowen', { id: 3, downed: true })], 2)).toBe('');
   });
   it('reiht beim Zuschauen um und bietet allein keinen Wechsel', () => {
     const l = [m('Nyx', { id: 2 }), m('Elowen', { id: 3, dead: true }), m('Morwen', { id: 4, downed: true })]; expect(nextWatched(l, 2)?.actor.id).toBe(4); expect(nextWatched(l, 4)?.actor.id).toBe(2); expect(nextWatched(l, 2, -1)?.actor.id).toBe(4); expect(nextWatched(l.slice(0, 2), 2)).toBeNull();

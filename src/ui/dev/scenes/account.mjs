@@ -28,6 +28,9 @@ export default {
   accTitleGuest: async (p) => { await char(p); await fake(p); await go(p, 'title'); },
   accTitleActive: async (p) => { await char(p); await fake(p, { status: 'active' }); await go(p, 'title'); },
   accTitleExpired: async (p) => { await char(p); await fake(p, { status: 'expired', name: 'Astra' }); await go(p, 'title'); },
+  /** Abgelaufen, und ohne Konto weiter: erst die Rückfrage, dann Gast */
+  accTitleStay: async (p) => { await char(p); await fake(p, { status: 'expired', name: 'Astra' }); await go(p, 'title'); await wait(p, 200); await p.locator('[data-fk="acc-guest"]').click(); await wait(p, 250); need((await text(p, '.ask, .dialog, [role=alertdialog]')).includes('Ohne Konto weiterspielen?'), 'fragt nach'); },
+  accPageStay: async (p) => { await char(p); await fake(p, { status: 'expired', name: 'Astra' }); await page(p); await p.locator('.btn[data-fk="acc-guest"]').click(); await wait(p, 200); await p.locator('.btn', { hasText: 'Ohne Konto spielen' }).click(); await wait(p, 250); need((await p.evaluate(() => window.__app.account.state.status)) === 'guest', 'spielt als Gast'); },
   accTitleConflict: async (p) => { await char(p); await fake(p, { status: 'active' }); await choice(p, 'conflict', 'phone', 'desk'); await p.locator('.acc-choice .window-tools button').click(); await wait(p, 200); need(!(await p.locator('.acc-sheet').count()), 'Konflikt lässt sich schließen'); await ctl(p, (f) => f.ctl.onChange()); await wait(p, 100); need(!(await p.locator('.acc-sheet').count()), 'und drängt sich nicht erneut auf'); need((await text(p, '.acc-door')).includes('Zwei Stände'), 'Hinweis bleibt'); },
 
   accLogin: async (p) => { await fake(p); await door(p); await fill(p, 'username', 'Astra'); await fill(p, 'password', 'mondlicht'); },

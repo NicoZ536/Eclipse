@@ -75,6 +75,8 @@ export const WHERE: Record<RegionId, string> = { hub: 'in der Zuflucht', woods: 
 export function roomHints(l: Room): string[] {
   if (searching(l)) return ['Das Spiel verbindet dich von selbst wieder. Dein Platz bleibt frei.']; if (!roomKnown(l)) return [];
   const out: string[] = [], me = l.players.find((p) => p.local), gone = mates(l).filter((p) => !p.connected), with_ = here(l), late = with_.filter((p) => !p.ready && !p.host), lead = l.role === 'host';
+  // Unterwegs ist niemand mehr verbunden: Die Expedition steht still und endet bald, das sagt eine Zeile für beides
+  const afield = mates(l).filter((p) => p.inWorld); if (l.phase === 'run' && !me?.inWorld && afield.length && afield.every((p) => !p.connected)) return [`${names(afield.map((p) => p.name))} ${afield.length > 1 ? 'haben' : 'hat'} unterwegs die Verbindung verloren.`, `${afield.length > 1 ? 'Kommt niemand' : `Kommt ${afield[0]!.name} nicht`} gleich zurück, endet die Expedition und es geht hier weiter.`];
   if (l.phase === 'run' && !me?.inWorld) out.push(`Die anderen sind ${(l.region && WHERE[l.region]) || 'unterwegs'}. Du kommst dazu, sobald sie zurück sind.`);
   if (gone.length) out.push(`${names(gone.map((p) => p.name))} ${gone.length > 1 ? 'haben' : 'hat'} die Verbindung verloren. ${gone.length > 1 ? 'Die Plätze bleiben' : 'Der Platz bleibt'} eine Weile frei.`);
   if (l.phase === 'run') return out;
@@ -96,6 +98,9 @@ export function leaveRoomText(l: Room): string | null {
   const n = mates(l).length; if (!n) return null; const back = 'Mit demselben Code kommst du zurück, solange ein Platz frei ist.'; if (l.role !== 'host') return back;
   const next = here(l); return served(l) ? (next.length ? `${next.length > 1 ? 'Ein anderer' : next[0]!.name} übernimmt die Raumleitung. ${back}` : back) : `Du hast den Raum geöffnet. Wenn du gehst, schließt er sich auch für ${n > 1 ? 'die anderen' : names(mates(l).map((p) => p.name))}.`;
 }
+
+/** Von der Leitung gewiesen: Dieser Raum lässt einen nicht mehr ein, ein neuer Versuch wäre vergeblich. */
+export const isBarred = (l: Pick<LobbyState, 'status' | 'refusal'>) => l.status === 'failed' && l.refusal === 'barred';
 
 // ---------------------------------------------------------------- Noch einmal
 export interface Trace { role: 'host' | 'client'; code: string; /** Raum auf dem Spielserver */ served: boolean }
