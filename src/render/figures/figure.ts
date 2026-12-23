@@ -204,8 +204,8 @@ export class RiggedFigure implements Figure {
   }
   /** Schützling, Befreiter oder Träger: Haltung nach der Lage (folk.ts) */ private role: Folk | null = null;
   private act(P: Pose, dt: number, rest: number, still: number, speed: number, a: Actor, s: GameSession | null) {
-    if (this.quad || !this.feet) return; if (!this.role) { if (!Folk.wants(a, s)) return; this.role = new Folk(this.stance, this.model.style, nameOf(this.model.key), (k, d) => this.emote(k, d)); }
-    this.role.apply(P, dt, rest, still, speed, a, s); if (!this.role.busy && !Folk.wants(a, s)) this.role = null;
+    if (this.quad || !this.feet) return; if (!this.role) { if (!Folk.wants(a, s, nameOf(this.model.key))) return; this.role = new Folk(this.stance, this.model.style, nameOf(this.model.key), (k, d) => this.emote(k, d)); }
+    this.role.apply(P, dt, rest, still, speed, a, s); if (!this.role.busy && !Folk.wants(a, s, nameOf(this.model.key))) this.role = null;
   }
   private fought = -9; /** Clipebene steht in der Haltung, nichts zu tun */ private resting = false; private calm = false; private gesture: Clip | null = null; private gestT = 0; private gestW = new Spring(); private gestAt = this.time + 5 + Math.random() * 6; private lastGesture: Move | null = null; private carry: Pose | null; private ease: Pose | null; private G = newPose();
   /** Ohne laufenden Clip: Waffe im Lauf tragen, in Ruhe senken, ab und zu eine Geste */
