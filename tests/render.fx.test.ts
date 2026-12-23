@@ -15,8 +15,9 @@ import { SolidBatch } from '../src/render/fx/zonesGl';
 import { briarGeometry, ZONE_SOLID, zoneGeometries } from '../src/render/fx/zonesModels';
 import { createWorldUniforms } from '../src/render/core/world';
 import { qualityFor } from '../src/render/quality';
-import { MATE_COLORS, mateIndex } from '../src/render/fx/rings';
-import { ALLY_COLORS, readParty } from '../src/ui/core/party';
+import { mateIndex } from '../src/render/fx/rings';
+import { MATE_COLORS } from '../src/data/mates';
+import { readParty } from '../src/ui/core/party';
 import { ZoneMotion } from '../src/render/fx/zoneMotion';
 import { hasRecipe, shapeOf } from '../src/render/fx/recipes/named';
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = `${d}/${f}`; return statSync(p).isDirectory() ? files(p) : p.endsWith('.ts') ? [p] : []; });
@@ -108,11 +109,11 @@ describe('Überlagerte Schutzkuppeln', () => {
 });
 describe('Platzfarben', () => {
   it('Bodenringe tragen dieselben Farben wie die Gruppenanzeige, der eigene Held zählt nicht mit', () => {
-    expect([...MATE_COLORS]).toEqual([...ALLY_COLORS]); const l = [4, 9, 2, 7].map((id) => ({ id, kind: 'player' })).concat([{ id: 1, kind: 'enemy' }]) as never as Actor[], at = (own: number, id: number) => mateIndex(l, own, l.find((a) => a.id === id)!); expect([2, 7, 9].map((id) => at(4, id))).toEqual([0, 1, 2]); expect(at(2, 4)).toBe(0);
+    for (const f of ['src/render/fx/rings.ts', 'src/ui/core/party.ts']) { const text = readFileSync(f, 'utf8'); expect(text, f).toMatch(/import \{[^}]*MATE_COLORS[^}]*\} from '[./]*data\/mates'/); expect(text, `${f}: keine eigene Liste`).not.toMatch(/MATE_COLORS\s*[:=]/); } const l = [4, 9, 2, 7].map((id) => ({ id, kind: 'player' })).concat([{ id: 1, kind: 'enemy' }]) as never as Actor[], at = (own: number, id: number) => mateIndex(l, own, l.find((a) => a.id === id)!); expect([2, 7, 9].map((id) => at(4, id))).toEqual([0, 1, 2]); expect(at(2, 4)).toBe(0);
   });
-  it('und denselben Platz im Raum, auch wenn ein Rückkehrer die höchste Akteur-ID trägt', () => {
-    const cls = ['guardian', 'arcanist', 'shade', 'soulcaller'] as const, l = ([[30, 0], [32, 2], [33, 3], [37, 1]] as const).map(([id, k]) => ({ id, kind: 'player', defId: cls[k] })) as never as Actor[], all = cls.map((classId, slot) => ({ classId, slot }));
-    for (const own of l) { const players = all.map((p) => ({ ...p, local: p.classId === own.defId })) as never as LobbyPlayer[], party = readParty(l, own.id, { players }); for (const m of party) expect(MATE_COLORS[mateIndex(l, own.id, m.actor, players)], `${own.defId} sieht ${m.actor.defId}`).toBe(m.color); }
+  it('und denselben Platz in der Gruppe, auch wenn ein Rückkehrer die höchste Akteur-ID trägt', () => {
+    const cls = ['guardian', 'arcanist', 'shade', 'soulcaller'] as const, l = ([[30, 0], [32, 2], [33, 3], [37, 1]] as const).map(([id, k]) => ({ id, kind: 'player', defId: cls[k] })) as never as Actor[], all = cls.map((classId, slot) => ({ classId, slot })), crew = (mine: string) => ({ id: 'A', you: mine, members: cls.map((classId, slot) => ({ id: classId, name: classId, hero: { name: classId, classId, level: 1 }, slot, tint: 0, online: true })) }) as never as Parameters<typeof readParty>[2];
+    for (const own of l) { const players = all.map((p) => ({ ...p, local: p.classId === own.defId })) as never as LobbyPlayer[], party = readParty(l, own.id, crew(own.defId)); for (const m of party) expect(MATE_COLORS[mateIndex(l, own.id, m.actor, players)], `${own.defId} sieht ${m.actor.defId}`).toBe(m.color); }
     const players = all.map((p) => ({ ...p, local: !p.slot })) as never as LobbyPlayer[]; expect([37, 32, 33].map((id) => mateIndex(l, 30, l.find((a) => a.id === id)!, players))).toEqual([0, 1, 2]);
   });
 });

@@ -17,7 +17,8 @@ import { RECIPES } from '../src/audio/synth';
 import { WorldPart } from '../src/audio/world';
 import { HARVEST, UI_NEXT, UI_SOUND, WORLD_FX, worldCues } from '../src/audio/worldCues';
 import { BOSS_IDS, CLASS_WEAPONS, EXPEDITION_REGIONS, GROUND, type ClassId } from '../src/contracts/ids';
-import { crewOf, crewSound } from '../src/ui/screens/lobby/seats';
+import { crewEvents } from '../src/ui/social/logic';
+import { crewCue } from '../src/ui/social/notices';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), measured = JSON.parse(readFileSync(`${root}tools/audio/messwerte.json`, 'utf8')) as Record<string, [number]>;
 const known = (n: string) => !!MANIFEST.sfx[n]?.length, longest = (n: string) => Math.max(...(MANIFEST.sfx[n] ?? []).map((f) => measured[f]![0]));
@@ -94,7 +95,10 @@ describe('C6 Oberfläche', () => {
   const api = readFileSync(`${root}src/contracts/app.ts`, 'utf8').match(/\bui\(sound: ([^,]+),/)![1]!, names = [...api.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]!), ui = readdirSync(`${root}src/ui`, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && !f.startsWith('dev')).map((f) => readFileSync(`${root}src/ui/${f}`, 'utf8')).join('\n');
   it('jeder Name aus AudioApi.ui hat eine Datei, dazu ein Ersatz mit Datei oder Rezept', () => { expect(names.length).toBeGreaterThan(30); expect(Object.keys(UI_SOUND).sort()).toEqual([...names].sort()); for (const n of names) { const [name, fallback] = UI_SOUND[n as keyof typeof UI_SOUND]; expect(known(name), `${n}: ${name}`).toBe(true); if (fallback) expect(known(fallback) || fallback in RECIPES, `${n}: ${fallback}`).toBe(true); } for (const l of Object.values(UI_NEXT)) for (const n of l) expect(known(n), n).toBe(true); });
   it('jeder eigene Klang der Oberfläche wird dort auch ausgelöst', () => { expect(names.filter((n) => n.includes('_') && !ui.includes(`'${n}'`))).toEqual([]); });
-  it('wer kommt, geht oder bereit ist, ist zu hören; der eigene Beitritt nicht', () => { const p = (classId: string, ready = false, connected = true) => ({ classId, ready, connected, local: classId === 'guardian' }) as any, a = crewOf([p('guardian')]), b = crewOf([p('guardian'), p('shade')]), c = crewOf([p('guardian'), p('shade', true)]), d = crewOf([p('guardian'), p('shade', true, false)]); expect([crewSound(crewOf([]), b), crewSound(a, b), crewSound(b, c), crewSound(c, d), crewSound(b, b)]).toEqual([null, 'ui_join', 'ui_ready', 'ui_leave', null]); });
+  it('wer kommt oder geht, ist zu hören; ohne Änderung bleibt es still', () => {
+    const crew = (...list: [string, boolean?][]) => ({ id: 'A', you: 'ich', lead: 'ich', members: [['ich'], ...list].map(([id, online = true]) => ({ id, name: id, online, inRun: false })) }) as any, a = crew(), b = crew(['Nyx']), c = crew(['Nyx', false]), cue = (was: any, now: any) => crewCue(crewEvents(was, now));
+    expect([cue(null, a), cue(null, b), cue(a, b), cue(b, c), cue(c, b), cue(b, a), cue(b, b)]).toEqual([null, 'ui_join', 'ui_join', 'ui_leave', 'ui_join', 'ui_leave', null]);
+  });
 });
 
 describe('Speicher mit der ganzen Welt', () => {

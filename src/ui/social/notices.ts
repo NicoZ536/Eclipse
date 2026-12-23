@@ -10,13 +10,17 @@ import { btn, iconBtn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { progressRing } from '../hud/svg';
 import { accept } from './accept';
-import { crewEvents, crewText, inviteText, secondsLeft, serverNow, waitText } from './logic';
+import { crewEvents, crewText, type CrewEvent, inviteText, secondsLeft, serverNow, waitText } from './logic';
 import { SORRY, placeText } from './words';
 import { SOCIAL, type PartyState } from '../../contracts/social';
 
 /** So lange nimmt ein frischer Hinweis nichts an: Ein Tipp, der gerade der Welt galt, soll nichts beantworten. */ const CALM_MS = 450;
 const MOST = 2;
 interface Card { key: string; el: HTMLElement; until: number; span: number; born: number; ring: HTMLElement | null }
+
+const ARRIVES: readonly string[] = ['formed', 'joined', 'entered', 'back'];
+/** Ein Klang je Änderung; Ankunft geht vor. */
+export const crewCue = (events: readonly CrewEvent[]) => (events.some((e) => ARRIVES.includes(e.kind)) ? 'ui_join' : events.some((e) => e.kind !== 'lead') ? 'ui_leave' : null);
 
 export class Notices {
   readonly layer = h('div.layer.layer-soc'); private box = h('div.soc-notices', { role: 'region', 'aria-label': 'Hinweise der Gruppe' }); private live = h('p.soc-live', { role: 'status', 'aria-live': 'polite' }); private cards: Card[] = []; private was: PartyState | null; private timer = 0;
@@ -28,8 +32,7 @@ export class Notices {
   /** Wer kam, wer ging, wer fehlt: als Meldung und Klang; ein Klang je Änderung. */
   private crew() {
     const s = this.ui.app.social, events = crewEvents(this.was, s.party); absence.watch(s.party, performance.now() / 1000, s.status !== 'online'); this.was = s.party; if (!events.length) return;
-    for (const e of events) this.ui.toast(crewText(e), e.kind === 'formed' || e.kind === 'joined' || e.kind === 'entered' || e.kind === 'back' ? 'good' : 'info'); const kinds = events.map((e) => e.kind);
-    this.ui.audio.ui(kinds.some((k) => k === 'formed' || k === 'joined' || k === 'entered' || k === 'back') ? 'ui_join' : 'ui_leave');
+    for (const e of events) this.ui.toast(crewText(e), ARRIVES.includes(e.kind) ? 'good' : 'info'); const cue = crewCue(events); if (cue) this.ui.audio.ui(cue);
   }
   sync() {
     this.crew(); const { app } = this.ui, s = app.social, now = serverNow(s), want: { key: string; until: number; span: number; make(): { el: HTMLElement; ring: HTMLElement | null; say: string } }[] = [], quietly = app.screen === 'loading';

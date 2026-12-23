@@ -9,7 +9,6 @@ import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
 import { traceContours, walkField } from '../src/ui/hud/contour';
 import { Fog } from '../src/ui/hud/fog';
 import { nextWatched } from '../src/ui/hud/watch';
-import { followRoom } from '../src/ui/hud/link';
 import { absence } from '../src/ui/core/party';
 import type { LobbyPlayer } from '../src/contracts/app';
 import type { Ui } from '../src/ui/core/ctx';
@@ -89,22 +88,10 @@ describe('HUD: Kamera', () => {
 });
 
 describe('HUD: Verbindung', () => {
-  const me = { name: 'Torvald', classId: 'guardian' as const, level: 3, ready: true, host: false, local: true, connected: true }, mate = { ...me, name: 'Nyx', host: true, local: false };
   const OWN = 'Das Spiel verbindet dich von selbst wieder. Dein Platz bleibt frei.';
-  it('schweigt allein und bei stehender Verbindung', () => {
-    expect(linkNote('solo', { status: 'offline', players: [] })).toBe(null); expect(linkNote('client', { status: 'connected', players: [me, mate] })).toBe(null); expect(linkNote('host', { status: 'failed', players: [] })).toBeTruthy();
-  });
-  it('spricht im Raum des Spielservers von der eigenen Verbindung, auch bei der Raumleitung', () => {
-    expect(linkNote('client', { status: 'reconnecting', players: [me, mate] })).toBe(OWN); expect(linkNote('client', { status: 'reconnecting', players: [{ ...me, host: true }, { ...mate, host: false }] })).toBe(OWN);
-  });
-  it('meint bei der Direktverbindung den anderen und bleibt ohne Namen grammatisch', () => {
-    expect(linkNote('host', { status: 'reconnecting', players: [me, mate] })).toBe('Nyx ist gerade getrennt. Der Platz bleibt frei.'); expect(linkNote('host', { status: 'reconnecting', players: [me] }, 'Astra')).toContain('Astra ist gerade getrennt'); expect(linkNote('host', { status: 'reconnecting', players: [me] })).toBe('Die Verbindung wird wiederhergestellt\u00a0…');
-  });
-  it('nennt zu mehreren genau die Fehlenden, mit Restzeit nur, wenn sie bekannt ist', () => {
-    const e = { ...mate, name: 'Elowen', connected: false }, m = { ...mate, name: 'Morwen', connected: false };
-    expect(linkNote('host', { status: 'connected', players: [me, mate, e] })).toBe('Warte auf Elowen\u00a0…'); expect(linkNote('client', { status: 'connected', players: [me, mate, e, m] }, '', 130)).toBe('Warte auf Elowen und Morwen, noch etwa 2\u00a0min');
-    expect(linkNote('host', { status: 'reconnecting', players: [me, mate, e, m] })).toBe('Elowen und Morwen sind gerade getrennt. Die Plätze bleiben frei.');
-  });
+  it('schweigt allein und bei stehender Verbindung', () => { for (const s of ['offline', 'connecting', 'online', 'guest'] as const) expect(linkNote('solo', s, ['Nyx'])).toBe(null); expect(linkNote('client', 'online')).toBe(null); });
+  it('spricht zuerst von der eigenen Verbindung, auch wenn andere fehlen', () => { expect(linkNote('client', 'offline', ['Nyx'])).toBe(OWN); expect(linkNote('client', 'connecting')).toBe(OWN); expect(linkNote('client', 'guest')).toBe('Die Verbindung ist abgebrochen'); });
+  it('nennt zu mehreren genau die Fehlenden, mit Restzeit nur, wenn sie bekannt ist', () => { expect(linkNote('client', 'online', ['Elowen'])).toBe('Warte auf Elowen\u00a0…'); expect(linkNote('client', 'online', ['Elowen', 'Morwen'], 130)).toBe('Warte auf Elowen und Morwen, noch etwa 2\u00a0min'); });
 });
 
 describe('HUD: Ring eines Gefallenen', () => {
@@ -127,29 +114,8 @@ describe('HUD: Randpfeil', () => {
   });
 });
 
-describe('HUD: Raum', () => {
-  const p = (name: string, classId: string, slot: number | undefined, o: Partial<LobbyPlayer> = {}) => ({ name, classId, slot, level: 1, ready: true, host: false, local: false, connected: true, ...o }) as LobbyPlayer;
-  const room = (players: LobbyPlayer[], code = 'A') => {
-    const said: string[] = [], on: (() => void)[] = [], app = { screen: 'game', lobby: { status: 'connected', role: 'client', code, phase: 'run', players }, on: (_: string, fn: () => void) => { on.push(fn); return () => {}; } }, ui = { app, toast: (t: string) => said.push(t) } as unknown as Ui;
-    followRoom(ui); return { ui, app, said, on, tell: (l: Partial<typeof app.lobby>) => { app.lobby = { ...app.lobby, ...l }; for (const f of on) f(); } };
-  };
-  const me = p('Torvald', 'guardian', 1, { local: true }), nyx = p('Nyx', 'shade', 0, { host: true }), elowen = p('Elowen', 'arcanist', 2);
-  it('meldet den Wechsel der Raumleitung einmal, auch über einen Weltwechsel hinweg', () => {
-    const r = room([me, nyx, elowen]); r.tell({}); expect(r.said).toEqual([]); followRoom(r.ui); expect(r.on).toHaveLength(1);
-    const next = [me, { ...nyx, host: false }, { ...elowen, host: true }]; r.tell({ players: next }); r.tell({ players: next }); expect(r.said).toEqual(['Elowen leitet jetzt den Raum.']); r.tell({ role: 'host', players: [{ ...me, host: true }, elowen] }); expect(r.said.at(-1)).toBe('Du leitest jetzt den Raum.');
-  });
-  it('schweigt in der Lobby, in einem anderen Raum und ohne feste Plätze', () => {
-    const r = room([me, nyx]), turn = [{ ...me, host: true }, { ...nyx, host: false }]; r.app.screen = 'lobby'; r.tell({ players: turn }); r.app.screen = 'game'; r.tell({ players: turn }); r.tell({ code: 'B', players: [me, nyx] }); expect(r.said).toEqual([]);
-    const d = room([p('Torvald', 'guardian', undefined, { local: true }), p('Nyx', 'shade', undefined, { host: true })]); d.tell({ players: [p('Torvald', 'guardian', undefined, { local: true, host: true })] }); expect(d.said).toEqual([]);
-  });
-  it('misst einen Abbruch auch, während Lobby oder Abrechnung offen ist', () => {
-    const r = room([me, nyx], 'C'); r.app.screen = 'result'; r.tell({ players: [me, { ...nyx, connected: false }] }); expect(absence.left({ phase: 'run' }, 'shade', performance.now() / 1000 + 150)).toBeCloseTo(30, 0);
-    const late = room([me, { ...nyx, connected: false }], 'D'); expect(late.said).toEqual([]); expect(absence.left({ phase: 'run' }, 'shade', performance.now() / 1000)).toBe(0);
-  });
-});
-
 describe('HUD: Gruppe', () => {
-  const m = (name: string, o: Partial<Actor> = {}, x: Partial<Member> = {}): Member => ({ actor: { name, x: 0, z: 0, downed: false, dead: false, revive: 0, bleedout: 45, action: null, ...o } as Actor, glyph: 'shade', color: '#fff', human: true, connected: true, ...x });
+  const m = (name: string, o: Partial<Actor> = {}, x: Partial<Member> = {}): Member => ({ name, actor: { name, x: 0, z: 0, downed: false, dead: false, revive: 0, bleedout: 45, action: null, ...o } as Actor, glyph: 'shade', color: '#fff', human: true, connected: true, ...x });
   const me = { x: 0, z: 0 }, asks = (l: Member[]) => helpLine(l, me, false), helped = (l: Member[]) => helpLine(l, me, true);
   it('sagt am Boden, wer helfen könnte', () => {
     expect(asks([m('Aldric', {}, { human: false })])).toBe('Aldric kämpft sich zu dir durch'); expect(asks([m('Nyx')])).toBe('Nyx kann dich aufrichten');
