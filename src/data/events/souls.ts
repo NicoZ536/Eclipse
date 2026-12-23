@@ -4,6 +4,7 @@ import { GROUND } from '../../contracts/ids';
 import { TAU, clamp, dist } from '../../core/math';
 import type { World } from '../../sim/World';
 import { dropForAll, giveXp, healOrb, roomById, runEffect, storyAll } from '../../sim/world/api';
+import { flag, int, num } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import { isGroup } from '../../sim/party';
 import { distances } from '../../sim/world/gen/plan';
@@ -56,6 +57,7 @@ function walk(w: World, i: Interactable, dt: number) {
 }
 
 addEvent({
+  keep: { all: { d0: num(0, 500), ambush: int(0, 2), ping: num(-60, 60) }, own: { met: flag }, live(w, i, m, owner) { const g = graveOf(w, i); if (i.data.grave) return true; if (!g) return false; i.prompt = ''; i.data.follow = owner.id; g.state = 1; m.d0 ??= dist(i.x, i.z, g.x, g.z); m.ambush ??= 0; m.foes = []; return true; } },
   id: ID, name: 'Die verlorene Seele', room: 'event', weight: 3,
   place(s, x) {
     s.paint(2.2, GROUND.moss, 1); s.thing('lost_soul', 0, 0.3, { prompt: 'Die Seele ansprechen', radius: 0.8, data: { event: ID, voice: s.rng.int(0, VOICES.length - 1) } });
