@@ -58,7 +58,7 @@ effect(...([
   { id: 'tr_riposte', ...guarded, outgoing: ({ w, a, value }) => (isOpen(w, a, 'trGuard') ? more(value) : 1) },
   { id: 'tr_bloodrush', onKill: ({ w, a }) => open(w, a, 'trKill', AFTER_KILL), outgoing: ({ w, a, value }) => (isOpen(w, a, 'trKill') ? more(value) : 1) },
   { id: 'tr_unbroken', outgoing: ({ a, value }) => (life(a) > HIGH ? more(value) : 1) },
-  afflict('tr_ember', 'burn', 4), afflict('tr_rime', 'chill', 3), afflict('tr_venom', 'poison', 4), afflict('tr_gash', 'bleed', 4),
+  afflict('tr_ember', 'burn', 4), afflict('tr_rime', 'chill', 3), afflict('tr_venom', 'poison', 4), afflict('tr_gash', 'bleed', 3),
   { id: 'tr_shards', onKill: ({ w, a, value, target }) => { burst(w, a, target.x, target.z, 2.5, { amount: value / 100, element: 'physical', secondary: true, poise: 8 }, 'bursting_husk', target.id); } },
   { id: 'tr_flow', onHit: ({ w, a, value, crit }) => { if (crit && Object.keys(a.cooldowns).length && gate(w, a, 'trFlow', 2)) reduceCooldowns(a, value); } },
   { id: 'tr_breach', outgoing: ({ value, target }) => (target.action?.id === 'stagger' ? more(value) : 1) },

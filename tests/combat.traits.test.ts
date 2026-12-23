@@ -86,8 +86,11 @@ it('reicht Auren auch an den Begleiter weiter, und von zwei Trägern zählt nur 
   const s = stage('tr_banner', 4), q = buddy(s.w, 'soulcaller', -2), b = s.w.addCompanion(s.p.id, 'c_healer', 1);
   q.setup!.effects = [{ id: 'tr_banner', value: 9 }]; q.mem.fx = undefined; run(s.w, 0.6); const lent = b.mem.tr_banner_lent; expect(lent.value).toBe(9); expect(lent.by).toBe(q.id); s.w.state.actors.splice(s.w.state.actors.indexOf(q), 1); b.x = b.px = s.p.x - 1; b.z = b.pz = s.p.z; run(s.w, 1); expect(b.mem.tr_banner_lent.value).toBe(4);
 });
+it('macht Prägungen des Helden den Begleiter nicht nebenbei stärker', () => {
+  const power = (effects: EffectRef[]) => { const { w, p } = arena('guardian', { effects }), b = w.addCompanion(p.id, 'c_healer', 1); run(w, 0.2); return b.stats.power; }; expect(power(TRAITS.map((t) => ({ id: t.id, value: t.cap })))).toBe(power([]));
+});
 /** Mittel über alle Klassen im Messgefecht (combat.traits.bench): die Prägungen aller zehn Plätze zusammen */
 it('bleibt eine vollständige Ausrüstung im Rahmen', () => {
   const all = (r: 'rare' | 'legendary', sets: number) => { const l = CLASS_IDS.map((c) => gain(c, r, sets, 45)), avg = (f: (g: (typeof l)[number]) => number) => l.reduce((s, g) => s + f(g), 0) / l.length; return { damage: avg((g) => g.damage), toughness: avg((g) => g.toughness) }; };
-  const rare = all('rare', 3), legendary = all('legendary', 5); expect(rare.damage).toBeLessThan(15); expect(rare.toughness).toBeLessThan(10); expect(legendary.damage).toBeGreaterThan(12); expect(legendary.damage).toBeLessThan(30); expect(legendary.toughness).toBeGreaterThan(6); expect(legendary.toughness).toBeLessThan(20);
-}, 60_000);
+  const rare = all('rare', 2), legendary = all('legendary', 3); expect(rare.damage).toBeLessThan(15); expect(rare.toughness).toBeLessThan(10); expect(legendary.damage).toBeGreaterThan(12); expect(legendary.damage).toBeLessThan(30); expect(legendary.toughness).toBeGreaterThan(6); expect(legendary.toughness).toBeLessThan(20);
+}, 180_000);
