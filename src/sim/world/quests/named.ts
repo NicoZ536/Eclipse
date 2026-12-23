@@ -15,6 +15,7 @@ export const NAMED: Record<string, Named> = {
   jailer: { name: 'Der Kerkermeister', stand: 'cursed_knight', hp: 2.1, scale: 1.15 }, glutton: { name: 'Der Nimmersatt', stand: 'soul_eater', hp: 2.1, scale: 1.25 }, stonefoot: { name: 'Der Koloss von Valtheris', stand: 'colossus', hp: 0.8, power: 0.9 },
   // Kapitel 4 und 5
   rusttusk: { name: 'Rostzahn', stand: 'thorn_beast', hp: 2.8, scale: 1.3 }, embercaller: { name: 'Der Glutrufer', stand: 'ash_shaman', hp: 3.4, scale: 1.2 }, slag_giant: { name: 'Der Schlackenriese', stand: 'colossus', hp: 1.1, power: 0.75, scale: 1.1 },
+  black_knight: { name: 'Der Schwarze Ritter', stand: 'cursed_knight', hp: 2.1, scale: 1.2 }, night_preacher: { name: 'Der Nachtprediger', stand: 'eclipse_acolyte', hp: 3.2, scale: 1.2 }, prowler: { name: 'Der Schleicher', stand: 'shadow_hunter', hp: 3.2, scale: 1.15 },
 };
 /** Setzt einen benannten Gegner. `share` = Lebensanteil, mit dem er erscheint, wenn er zuvor geflohen ist. */
 export function spawnNamed(w: World, id: string, x: number, z: number, roomId: number, o: { share?: number; look?: 'none' | 'emerge' } = {}): Actor {

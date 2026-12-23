@@ -10,7 +10,7 @@ import { playRun } from './world.bot';
 usePace(true); // die neue Stellung, siehe CHAPTERS_LIVE
 
 const CLASSES: ClassId[] = ['shade', 'guardian', 'soulcaller', 'arcanist'];
-describe.each(['ashlands'] as const)('%s', (region) => {
+describe.each(['ashlands', 'citadel'] as const)('%s', (region) => {
   const ch = CHAPTERS[region]!, steps = [...ch.stages.map((s) => ({ t: s.story, level: s.level })), { t: ch.boss, level: ch.bossLevel }, { t: ch.wish!.quest, level: ch.stages[ch.wish!.from]!.level }];
   it('jeder gejagte Gegner hat einen Namen', () => { for (const q of questsOf(ch)) if (q.kind === 'hunt') expect(NAMED[q.foe!]?.name, q.id).toBeTruthy(); });
   it.each(steps.map((s, i) => [s.t.id, s, CLASSES[i % 4]!] as const))('%s lässt sich zu Ende spielen', (_id, { t, level }, cls) => {

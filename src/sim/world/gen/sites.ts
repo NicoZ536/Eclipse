@@ -68,6 +68,17 @@ export const SITES: Site[] = [
   site('a_karhaz_1', 'ashlands', 'Kraterrand', 'Der Krater', { keep: 'S A B C D E F G H X', start: 'S' }),
   site('a_karhaz_2', 'ashlands', 'Glutader', 'Der Krater', { keep: 'S C D I J O M X L H', start: 'S' }),
   site('a_karhaz_3', 'ashlands', 'Schmiedegassen', 'Der Krater', { keep: 'F H I G J K L M N O X', start: 'F' }),
+  // ---- Kapitel 5: Zitadelle
+  site('z_vorhof', 'citadel', 'Doppelhelix', 'Im Vorhof der Zitadelle', { keep: 'S A B C D E F G H M', start: 'S', marks: 'D M F', end: 'S' }),
+  site('z_hallen', 'citadel', 'Doppelhelix', 'In den oberen Hallen', { keep: 'N I D H M J F O X G', start: 'N', marks: 'D F X', end: 'I', slots: { X: 'key' } }),
+  site('z_sued', 'citadel', 'Das Auge', 'An der Südmauer', { keep: 'S B F E M H K L I A', start: 'S', marks: 'E H L', end: 'A' }),
+  site('z_nord', 'citadel', 'Das Auge', 'An der Nordmauer', { keep: 'J G N D C A I L X K', start: 'J', marks: 'G A X', end: 'L', slots: { X: 'key' } }),
+  site('z_turm', 'citadel', 'Nordturm', 'Am Nordturm', { keep: 'F E G O N H D K L M', start: 'F', marks: 'G K L', end: 'D' }),
+  site('z_ketten', 'citadel', 'Nordturm', 'In den Kettenhallen', { keep: 'S A B C D E H I J K L', start: 'S', marks: 'E K L', end: 'C' }),
+  // Der Weg zum Herzen
+  site('z_herz_1', 'citadel', 'Doppelhelix', 'Das Herz der Zitadelle', { keep: 'S A C D E H I M N X', start: 'S' }),
+  site('z_herz_2', 'citadel', 'Das Auge', 'Das Herz der Zitadelle', { keep: 'S A C D N G J I L X', start: 'S' }),
+  site('z_herz_3', 'citadel', 'Nordturm', 'Das Herz der Zitadelle', { keep: 'S C I J K L M D H N X', start: 'S' }),
 ];
 const byId = new Map(SITES.map((s) => [s.id, s]));
 export const siteOf = (id: string): Site | undefined => byId.get(id);

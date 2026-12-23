@@ -2,6 +2,7 @@
 import type { RegionId } from '../../contracts/ids';
 import type { ChapterDef, QuestText } from './types';
 import { ashlands } from './ashlands';
+import { citadel } from './citadel';
 import { valtheris } from './valtheris';
 import { woods } from './woods';
 
@@ -9,7 +10,7 @@ export type { ChapterDef, QuestMark, QuestText, StageDef } from './types';
 export const CHAPTERS: Partial<Record<RegionId, ChapterDef>> = {
   woods, valtheris,
   // Kapitel 4 und 5
-  ashlands,
+  ashlands, citadel,
 };
 /** Alle Aufträge eines Kapitels: Schritte, Boss, freie Aufträge und der Wunsch */
 export const questsOf = (c: ChapterDef): QuestText[] => [...c.stages.map((s) => s.story), c.boss, ...c.pool, ...(c.wish ? [c.wish.quest] : [])];

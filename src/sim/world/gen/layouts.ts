@@ -137,5 +137,15 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
       },
       links: 'S-A S-B A-D B-E D-G E-H G-L H-L L-X A~I B~I I~L A~C C~D B~F F~E D~N N~G E~M M~H G~J H~K K~X J?Q',
     },
+    {
+      // Der Weg steigt schräg durch die Zitadelle; oben rechts der Nordturm, unten links die alten Kammern
+      name: 'Nordturm', quest: true, w: 208, h: 204,
+      nodes: {
+        S: ['start', 184, 180, 10], A: ['fight', 146, 172, 12], B: ['side', 108, 184, 8.5], C: ['fight', 178, 136, 12], D: ['key', 134, 128, 13], E: ['fight', 90, 146, 12],
+        F: ['side', 50, 172, 8.5], G: ['key', 44, 126, 13], H: ['camp', 92, 102, 9.5], I: ['fight', 176, 90, 12], J: ['side', 186, 48, 8.5], K: ['fight', 138, 74, 12],
+        L: ['fight', 144, 28, 12], M: ['side', 104, 42, 8.5], N: ['fight', 60, 78, 12], O: ['side', 20, 84, 8.5], X: ['boss', 42, 30, 17], Q: ['secret', 98, 14, 6],
+      },
+      links: 'S-A S-C A-D C-D D-E E-G G-N D-H H-N N-X C-I I-K K-D K-L L-M M-X A~B B~E E~F F~G G~O O~N I~J J~L K~H M?Q',
+    },
   ],
 };
