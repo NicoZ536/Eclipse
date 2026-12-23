@@ -76,7 +76,7 @@ Auslöser ist `hit`. Das Gewicht steht in `hit.stop`: 0,02 leicht · 0,05 kritis
 ### 2.2 Gegnerischer Angriff
 | Schicht | Zeitpunkt | Klang |
 |---|---|---|
-| Was droht | Beginn des Ausholens | Zeichen `dg_*` |
+| Was droht | Beginn des Ausholens | Zeichen `dg_*`; am Handylautsprecher +2 dB (`WARN_SMALL`), weil dort ihr tiefer Anteil fehlt |
 | Wer | gleichzeitig, −9 dB unter dem Zeichen | Wesen `fw_*`, beim Boss seine Ansage (`hs_gore_w`, `fg_draw`, `at_lift` …) |
 | Wann | endet auf dem Wirken: Rot 0,28 s, Klinge 0,20 s vorher | `dg_red_go`, `dg_blade_go` |
 | Schlag | Wirken | `en_*_attack` (**zieht vom Ausholen hierher um**), `fa_drowned`, `fa_ember`, Bossschlag |
@@ -249,7 +249,7 @@ stimme, oberfläche ──────────────────┘
 | Dauerklang | Ziel am Ausgang (integriert) |
 |---|---|
 | Sprache | −19 LUFS |
-| Musik Gebiet / Kampf / Boss | −25 / −24 / −21,5 LUFS; Eigenes und Gefahr dafür −0,8 dB (`CLOSE_TRIM` in `mixer.ts`) |
+| Musik Gebiet / Kampf / Boss | −25 / −24,4 / −21,5 LUFS; Eigenes und Gefahr dafür −0,8 dB (`CLOSE_TRIM` in `mixer.ts`) |
 | Weltgrund, gemessen über 350 Hz | −40 LUFS; schweigt die Musik: +6 dB |
 | Kampf zu viert, gesamt | −18 ± 2 LUFS |
 | Spitze, immer | ≤ −1 dBTP |
@@ -590,7 +590,7 @@ Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, W
 | Bossangriffe ohne Ansage | 42 von 55 | 0 |
 | Gesamtlautheit | – | −18 ± 2 LUFS, jede Szene |
 | Sprache mitten im Kampf, Verständlichkeit (STOI, 0..1) | 0,39–0,69 | ≥ 0,55, jede Zeile |
-| Musik über die ganze Schleife | – | je Gebiet −24 ± 1, je Bossphase −21,5 ± 1,5 LUFS |
+| Musik über die ganze Schleife | – | je Gebiet −24,4 ± 1, je Bossphase −21,5 ± 1,5 LUFS |
 | Bossmusik samt Absenkung | −28,0 bis −27,4 | ≥ −25,5 LUFS |
 | Musik im Kampf, solange ich stehe: Verlust durch Absenken | nicht gemessen | ≤ 4 dB, jede Szene |
 | … Abstand unter Eigenem und Gefahr, Raumkämpfe, auf die ganze Schleife umgerechnet | nicht gemessen | ≤ 12 dB (hält den Stand fest, kein Hörziel) |
@@ -664,7 +664,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Geräumt, Welle, Bosstod, Niederlage: Effekt oder Musik? | **Musik** (`ak_*`, Stück `defeat`); Weltklänge dafür entfallen | nie zwei Schlussgesten zugleich |
 | Legendärer Fund: Effekt oder Musikakzent? | **Effekt** `drop_*`, auf die Tonart gestimmt; Musik weicht nur | ein Klang am Ort des Gegenstands |
 | Gefahrenbett der Welt? | entfällt, die Musik trägt Spannung, die Welt schweigt | sonst zwei Spannungsflächen |
-| Musik −9/−6 dB unter dem Treffer oder −27/−24 LUFS? | −25 / −24 / −21,5 LUFS, dazu Absenken durch Ereignisse. Zuerst 2 dB leiser geplant; der Auftraggeber verlangt bei gleicher Prozentzahl etwa gleiche Lautstärke, und im dichten Kampf wären es über 10 dB Abstand gewesen | heute kaum hörbar; Klarheit kommt aus dem Absenken |
+| Musik −9/−6 dB unter dem Treffer oder −27/−24 LUFS? | −25 / −24,4 / −21,5 LUFS, dazu Absenken durch Ereignisse. Zuerst 2 dB leiser geplant; der Auftraggeber verlangt bei gleicher Prozentzahl etwa gleiche Lautstärke, und im dichten Kampf wären es über 10 dB Abstand gewesen | heute kaum hörbar; Klarheit kommt aus dem Absenken |
 | Herzschlag nach eigenem Puls oder Takt? | Einzelschläge auf dem Takt der Musik | zwei Zeitmaße klingen nach Fehler |
 | Bossruf sofort oder nach Stille? | 0,5 s Stille, dann Ruf, dann Motiv | ein Auftritt, eine Uhr |
 | Phasenakzent und 0,6 s Stille? | Akzent beginnt sofort, seine ersten 0,6 s sind fast still | beides erfüllt |
@@ -705,12 +705,12 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Anschläge je Sekunde | ≤ 25 | bis 24,0 / 23,1 |
 | eigene Treffer stumm; vor 80 ms verdrängt | 0; 0 | 0; 0 |
 | Bossangriffe ohne Ansage | 0 | 0 von 54 (harmloses Ausweichen zählt nicht) |
-| Gefahr über der Mischung, Median je Szene | ≥ 3 dB | ab 3 dB, im Mittel 7,8 / 8,3 dB |
-| „jetzt“ | ≥ 3 dB | ab 4,6 dB |
-| schwerer Treffer / Schaden an mir | ≥ 3 dB | ab 3,7 / ab 4,6 dB (Median ab fünf Fällen) |
+| Gefahr über der Mischung, Median je Szene | ≥ 3 dB | ab 4,6 dB, im Mittel 7,9 / 9,8 dB |
+| „jetzt“ | ≥ 3 dB | ab 5,3 dB |
+| schwerer Treffer / Schaden an mir | ≥ 3 dB | ab 3,1 / ab 4,3 dB (Median ab fünf Fällen) |
 | Verständlichkeit der Sprache (STOI) | ≥ 0,55 | 0,58 bis 0,79; vorher 0,39 bis 0,69 |
 | Bossmusik samt Absenkung (Phase 2) | ≥ −25,5 LUFS | −23,9 bis −24,5 |
-| Musik über die ganze Schleife | siehe 10 | Gebiete −24,3 bis −24,8; je Phase innerhalb ±1,5 |
+| Musik über die ganze Schleife | siehe 10 | Gebiete −24,7 bis −25,2; je Phase innerhalb ±1,5 |
 | leichter Treffer, alle Schichten | −20 LUFS | −21,4; schwer +3,5, tödlich +4,9 dB |
 | Einzelpegel, 1044 Fassungen | ±1,5 dB | kein Ausreißer |
 | eingestimmte Töne, 110 | ≤ 10 Cent | höchstens 4 |

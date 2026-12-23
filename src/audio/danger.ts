@@ -51,7 +51,7 @@ export interface How { /** Ansage schwillt an und endet mit dem Ausholen */ swel
 export const BOSS_HOW: Record<string, { say?: How; hit?: How; more?: (How & { name: string })[] }> = {
   // Verschwinden, Schritt und Finsternis laufen auf den Augenblick des Wirkens zu
   hs_vanish: { say: { swell: true } }, fg_fade: { say: { swell: true } }, do_fade: { say: { swell: true } }, eh_dusk: { say: { swell: true } }, fg_judgement: { say: { rate: 0.7 } },
-  at_sweep: { hit: { rate: 0.8, db: 7 } }, /* der Schlag auf den Boden, darunter bricht der Fels */ at_fissures: { hit: { rate: 0.9, db: -3 }, more: [{ name: 'at_crack' }] }, at_hunt: { hit: { rate: 0.9, db: -3 }, more: [{ name: 'at_crack' }] },
+  at_sweep: { hit: { rate: 0.8, db: 7 } }, /* der Schlag auf den Boden, darunter bricht der Fels */ at_fissures: { hit: { rate: 0.9, db: -3 }, more: [{ name: 'at_crack', db: -4 }] }, at_hunt: { hit: { rate: 0.9, db: -3 }, more: [{ name: 'at_crack', db: -4 }] },
   at_call: { hit: { db: -7, rate: 0.95 } },
   eh_rifts: { hit: { rate: 0.65, db: 4 } }, /* je Erinnerung ihr eigener Ton, damit man sie auseinanderhält */ eh_echo_stag: { say: { take: 0 } }, eh_echo_guardian: { say: { take: 1 } }, eh_echo_oracle: { say: { take: 2 } }, eh_echo_tyrant: { say: { take: 3 } },
 };

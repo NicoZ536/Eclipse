@@ -11,7 +11,7 @@ export interface DuckRow {
 }
 const back = (world: number, music: number, ally = 0, foe = 0) => ({ world, hall: world, music, ally, foe });
 export const DUCKS = {
-  /** Gefahr gilt mir, bis zum Einschlag */ danger: { db: { ...back(-5, -2, -10, -7), own: -2, boss: -5 }, in: 0.015, hold: null, out: 0.15 },
+  /** Gefahr gilt mir, bis zum Einschlag */ danger: { db: { ...back(-5, -2, -10, -7), own: -2, boss: -6.5 }, in: 0.015, hold: null, out: 0.15 },
   /** Rot, „jetzt ausweichen“ */ dangerGo: { db: { ...back(-8, -4, -14, -10), own: -3, boss: -7 }, in: 0.01, hold: 0.28, out: 0.15 },
   heavyHit: { db: back(-3, -1, -5, -3), in: 0.005, hold: 0.1, out: 0.12 },
   heavyHurt: { db: { ...back(-5, -3, -9, -7), boss: -5 }, in: 0.005, hold: 0.16, out: 0.2 },

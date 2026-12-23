@@ -21,9 +21,9 @@ try {
     check(!far.length, `${rows.length} Fassungen einzeln auf ±1,5 dB am Ziel, ${far.length} Ausreißer ${far.map((r) => `${r.name}/${r.take} ${r.off}`).join(', ')}`); console.log(`  ${held.length} sehr laute hält die Verdichtung 1,5 bis ${-Math.min(...held.map((r) => r.off))} dB unter dem Ziel: ${[...new Set(held.map((r) => r.name))].join(' ')}`); check(rows.every((r) => r.peak <= -1), `höchste Spitze einzeln ${Math.max(...rows.map((r) => r.peak))} dBTP`);
   }
   if (on('treffer')) {
-    const s = await run('strikes'), a = s.leicht.short, up = [s.schwer.short - a, s['tödlich'].short - a], gap = -24 + 40 * Math.log10(0.8 / 0.7) - s.leicht.long;
+    const s = await run('strikes'), a = s.leicht.short, up = [s.schwer.short - a, s['tödlich'].short - a], gap = -24.4 + 40 * Math.log10(0.8 / 0.7) - s.leicht.long;
     check(Math.abs(a + 20) <= 2.5, `leichter Treffer mit allen Schichten ${a} LUFS (Ziel −20)`); check(up[0] >= 2.5 && up[1] >= 2.5, `schwer +${up[0].toFixed(1)} dB, tödlich +${up[1].toFixed(1)} dB darüber`);
-    /* Ein einzelner Treffer steht allein; im Kampf fallen rund 20 Klänge je Sekunde, dort zählt der Abstand in den Szenen (höchstens 7,5 dB) */ check(Math.abs(gap) <= 6, `Kampfmusik (−24 LUFS, siehe „musik“) bei gleichem Regler ${gap >= 0 ? '+' : ''}${gap.toFixed(1)} dB gegen den leichten Treffer (400 ms)`);
+    /* Ein einzelner Treffer steht allein; im Kampf fallen rund 20 Klänge je Sekunde, dort zählt der Abstand in den Szenen (höchstens 7,5 dB) */ check(Math.abs(gap) <= 6, `Kampfmusik (−24,4 LUFS, siehe „musik“) bei gleichem Regler ${gap >= 0 ? '+' : ''}${gap.toFixed(1)} dB gegen den leichten Treffer (400 ms)`);
   }
   if (on('musik')) for (const [name, { all, parts, want, off }] of Object.entries(await run('tracks'))) check(Math.abs(all - want) <= off, `Musik ${name}: ${all} LUFS über die ganze Schleife (Ziel ${want} ± ${off}), je 20 s ${parts[0]} bis ${parts[1]}`);
   if (on('töne')) { const rows = await run('tuning'), top = rows.reduce((x, y) => (y.cents > x.cents ? y : x)); check(top.cents <= 10, `${rows.length} eingestimmte Töne, höchstens ${top.cents} Cent daneben (${top.name} in ${top.key}), höchstens ${Math.max(...rows.map((r) => Math.abs(r.semis)))} Halbtöne verschoben`); }
