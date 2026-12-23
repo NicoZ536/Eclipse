@@ -51,7 +51,7 @@ export interface PlayerSetup {
   /** Fundglück: 0.2 = +20 % Gewicht seltener Beute */ luck?: number;
   /** 0.1 = +10 % Gold */ goldFind?: number;
   /** Gegenstände ohne legendären Fund (Pechschutz über Läufe hinweg) */ pity?: number;
-  /** Was der Ausrüstung am meisten fehlt, nur im Kapiteltempo: schwächster Platz und fehlende Teile begonnener Sets (`set:platz`) */ wants?: { slot: ItemSlotType | null; pieces: string[] };
+  /** Was der Ausrüstung am meisten fehlt, nur im Kapiteltempo: schwächster Platz und fehlende Teile begonnener Sets (`set:platz`), Prägungen, auf die er schon baut */ wants?: { slot: ItemSlotType | null; pieces: string[]; traits?: string[]; /** Plätze ohne besondere Wirkung */ plain?: ItemSlotType[] };
   /** gesetzte Geschichts-Flags des Spielers (Schlüssel aus StorySave.flags); steuert NPC-Dialoge und Fundstücke */ story?: string[];
 }
 

@@ -3,6 +3,7 @@ import { CLASS_WEAPONS } from '../contracts/ids';
 import type { PlayerInput, PlayerSetup, StatBlock } from '../contracts/sim';
 import { Abilities, Classes, Effects } from '../sim/registry';
 import { ITEM_SLOT_TYPES, visibleGear } from '../data/items';
+import { findTrait } from '../data/traits';
 import { clamp, hypot } from '../core/math';
 
 const num = (v: unknown, a: number, b: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : d);
@@ -26,7 +27,7 @@ export function sanitizeSetup(raw: any): PlayerSetup {
   const own = new Set([...cls.abilities.filter((a) => a.level <= level).map((a) => a.id), ...cls.startAbilities]), abilities = cls.startAbilities.map((d, i) => { const a = raw.abilities?.[i]; return typeof a === 'string' && own.has(a) ? a : d; }) as PlayerSetup['abilities'];
   const ultimate = cls.ultimates.some((u) => u.id === raw.ultimate && u.level <= level) ? raw.ultimate : cls.ultimate;
   const effects = (Array.isArray(raw.effects) ? raw.effects : []).slice(0, 160).filter((e: any) => typeof e?.id === 'string' && Effects.find(e.id)).map((e: any) => ({ id: e.id as string, value: num(e.value, -1000, 1000, 0) }));
-  const wants = raw.wants && typeof raw.wants === 'object' ? { slot: ITEM_SLOT_TYPES.includes(raw.wants.slot) ? raw.wants.slot : null, pieces: (Array.isArray(raw.wants.pieces) ? raw.wants.pieces : []).filter((f: unknown) => typeof f === 'string' && /^\w{1,48}:\w{1,12}$/.test(f)).slice(0, 100) } : null;
+  const wants = raw.wants && typeof raw.wants === 'object' ? { slot: ITEM_SLOT_TYPES.includes(raw.wants.slot) ? raw.wants.slot : null, pieces: (Array.isArray(raw.wants.pieces) ? raw.wants.pieces : []).filter((f: unknown) => typeof f === 'string' && /^\w{1,48}:\w{1,12}$/.test(f)).slice(0, 100), ...(Array.isArray(raw.wants.traits) ? { traits: raw.wants.traits.filter((f: unknown) => !!findTrait(f)).slice(0, 100) } : {}), ...(Array.isArray(raw.wants.plain) ? { plain: raw.wants.plain.filter((f: any) => ITEM_SLOT_TYPES.includes(f)).slice(0, 9) } : {}) } : null;
   const special = typeof raw.special === 'string' && Abilities.find(raw.special)?.slot === 'special' ? raw.special : null, l = raw.look ?? {}, gear = visibleGear((slot) => l.gear?.[slot], id, weapon);
   return { name: String(raw.name ?? 'Wanderer').replace(/[<>&"]/g, '').slice(0, 16) || 'Wanderer', classId: id, level, weapon, stats, abilities, ultimate, effects, potions: Math.round(num(raw.potions, 0, 8, 3)), special, luck: num(raw.luck, 0, 2, 0), goldFind: num(raw.goldFind, 0, 2, 0), pity: Math.round(num(raw.pity, 0, 1000, 0)), ...(wants ? { wants } : {}),
     story: (Array.isArray(raw.story) ? raw.story : []).filter((f: unknown) => typeof f === 'string' && /^[\w-]{1,48}$/.test(f)).slice(0, 400),
