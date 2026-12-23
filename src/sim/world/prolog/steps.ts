@@ -38,7 +38,7 @@ export const STEPS: Step[] = [
     id: 'road', place: 'road', back: [0, 0], goal: [26, 3.4], rest: 0, aim: () => GOALS.road,
     tick(c) {
       const { f, u } = c; if (f.t > 1.2) say(c, 'road'); if (u > 11) say(c, 'road2');
-      const way = [[7.5, 0.2], [15.5, 3], [22.8, 5.8]] as const, k = (f.s.k ??= 0) as number, [a, b] = way[k]!; if (f.t > 0.8) post(c, a, b); // geht voraus, bleibt stehen, wartet
+      const way = [[7.5, 0.2], [15.5, 3], [22.8, 5.8]] as const, k = (f.s.k ??= 0) as number, [a, b] = way[k]!; if (f.t > 1.1) post(c, a, b); else if (c.mate && !f.s.resumed) order(c.mate, c.mate.x, c.mate.z); // steht erst wie im letzten Filmbild, geht dann voraus, bleibt stehen, wartet
       if (c.mate && k < 2 && Math.hypot(a - u, b - c.v) < 5.5) f.s.k = k + 1; return u > 20.5;
     },
     need: (c) => (c.u < 3 ? 'move' : null),

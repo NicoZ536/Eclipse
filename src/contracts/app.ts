@@ -1,6 +1,6 @@
 /** Schnittstellen zwischen App, Rendering, Eingabe, UI und Netz. */
 import type { ClassId, DifficultyId, EquipSlot, RegionId, CompanionId, WeaponType } from './ids';
-import type { FilmCast, FilmId } from './film';
+import type { FilmCast, FilmId, FilmTone } from './film';
 import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave, StorageState } from './meta';
 import type { ApiErrorCode, DeviceInfo, RoomErrorCode, RoomPhase, SaveBrief, SaveVersion } from './net';
 import type { DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, Tone, WorldState } from './sim';
@@ -123,7 +123,7 @@ export interface AppApi {
 }
 /** Der Anfang des Spiels, siehe docs/ANFANG.md */
 export interface PrologApi {
-  /** Die erste Mission läuft */ readonly active: boolean; /** Film und Wiederholung sind gerade möglich */ readonly canWatch: boolean;
+  /** Die erste Mission läuft */ readonly active: boolean; /** Ein Film läuft */ readonly filming: boolean; /** Den Film im Hintergrund vorbauen, sobald feststeht, dass er kommt; `cls`: gerade gewählte Klasse des künftigen Wanderers */ prepare(cls?: ClassId): void; /** Film und Wiederholung sind gerade möglich */ readonly canWatch: boolean;
   /** Mission überspringen: derselbe Lohn, weiter am Feuer */ skip(): void; /** Anfangsfilm noch einmal zeigen */ watch(): void; /** Mission noch einmal spielen, ohne weiteren Lohn */ repeat(): void;
   /** Antwort auf `prologOffer` */ accept(): void; decline(): void;
 }
@@ -140,6 +140,7 @@ export interface RenderApi {
   setLevel(map: LevelMap | null): void;
   /** Wie `setLevel`, in Schritten: Zwischen ihnen darf der Browser arbeiten, gezeichnet wird solange nicht. */ raiseLevel?(map: LevelMap): Generator<void, void, void>;
   /** Hintergrund für Menüs, null = Spielwelt */ setBackdrop(b: Backdrop | null): void;
+  /** Baut eine Filmszene im Hintergrund vor */ prepareFilm?(id: FilmId, cast: FilmCast): void;
   frame(session: GameSession | null, dt: number): void;
   handle(ev: SimEvent, session: GameSession): void; /** Aufstieg des Helden in der Welt zeigen */ levelUp?(actorId: number): void;
   applySettings(s: SettingsSave): void;
@@ -176,4 +177,5 @@ export interface AudioApi { unlock(): void; handle(ev: SimEvent, session: GameSe
   /** Oberfläche über dem Spiel: `dim` legt Welt und Musik zurück, `rests` heißt, die Welt steht still. */ focus?(dim: 'window' | 'pause' | null, rests: boolean): void;
   /** Das nächste Gebiet steht fest: Sein erster Kampf lädt ab jetzt zuerst. */ prepare?(region: RegionId): void;
   /** Begrüßung ohne Gespräch: ein kurzer Laut von `who` in der Stimmung der Zeile. */ greet?(who: string, tone: Tone, text: string): void;
+  /** Tonspur für Filmszenen */ film?(): FilmTone;
   /** Dieser Welt fehlen noch Klänge für den ersten Kampf, und sie kommen voran */ settling?(session: GameSession): boolean }

@@ -1,0 +1,82 @@
+{
+ "cast": {
+  "Veyra": {
+   "voice": "Kassandra Weiss - Alte Seherin & Orakel",
+   "voice_id": "KFcKSkKkWqMVhCbLkuvh"
+  }
+ },
+ "takes": [
+  {
+   "id": "film_v01",
+   "speaker": "Veyra",
+   "segments": [
+    [
+     "film/kette_1",
+     0,
+     "[old woman remembering, warm, slowly] Ich war sieben Jahre alt, als ich die Sonne zum LETZTEN Mal gesehen habe. [pause]"
+    ],
+    [
+     "film/kette_2a",
+     0,
+     "[sorrowful, quiet] In jenem Winter war die Tochter von Fürst Karhaz erfroren."
+    ],
+    [
+     "film/kette_2b",
+     0,
+     "[low, grave] Er schwor: Nie wieder soll es Winter werden. [pause]"
+    ],
+    [
+     "film/kette_3",
+     0,
+     "[bitter, storytelling] Also ließ er eine KETTE schmieden und zog die Sonne zu sich herunter, [cold] damit sie nur noch für IHN scheint. [pause]"
+    ],
+    [
+     "film/kette_4a",
+     0,
+     "[shaken, slowly] Aber die Sonne zerbrach."
+    ],
+    [
+     "film/kette_4b",
+     0,
+     "[awed] Fünf Splitter fielen vom Himmel. [hushed, heavy] Und überall wurde es dunkel. [pause]"
+    ],
+    [
+     "film/kette_5",
+     0,
+     "[low, ominous] Seitdem bleiben die Toten nicht mehr liegen. [whispering] Wir nennen sie die Verlorenen."
+    ]
+   ]
+  },
+  {
+   "id": "film_v02",
+   "speaker": "Veyra",
+   "segments": [
+    [
+     "film/kette_6",
+     0,
+     "[old woman telling a story, grave, measured] VIER Splitter gehören heute den mächtigsten Wesen im Land. [firm, hopeful] Wer sie alle holt, kann die Sonne befreien. [regretful] Viele sind losgezogen. [quiet] Keiner kam zurück. [pause]"
+    ],
+    [
+     "film/kette_7",
+     0,
+     "[tender, intimate] Den fünften habe ICH gefunden. [warm, slowly] Sein Licht hält die Verlorenen fern, und es hält mich am Leben, [weary, with a small smile] seit hundert Jahren. [pause]"
+    ],
+    [
+     "film/kette_8",
+     0,
+     "[leaning in, warm, curious] Und dann kamt IHR die alte Straße entlang. [low] Mitten in der Nacht. [pause]"
+    ],
+    [
+     "film/laterne_1",
+     0,
+     "[firm, kind] Steh auf, mein Kind."
+    ],
+    [
+     "film/laterne_2",
+     0,
+     "[calm] Hier draußen bleibt keiner lange tot. [grave] Und keiner lange am Leben."
+    ]
+   ]
+  }
+ ]
+}

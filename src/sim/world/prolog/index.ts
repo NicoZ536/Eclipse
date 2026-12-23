@@ -31,11 +31,13 @@ export function resumeProlog(w: World, rest: number, weapon = true) {
 function place(c: Ctx, [u, v]: [number, number]) {
   const { w, p, mate } = c, q = at(u, v), a = w.freeSpot(q.x, q.z, p.radius); for (const [h, s] of [[p, a], [mate, mate && w.freeSpot(q.x + 1.3, q.z - 0.4, mate.radius, { ...p, ...a } as Actor)]] as const) if (h && s) { h.x = h.px = s.x; h.z = h.pz = s.z; h.vx = h.vz = h.kx = h.kz = 0; h.facing = h.pf = Math.atan2(-1, -1); h.action = null; h.mem.order = undefined; h.mem.target = 0; }
 }
+/** Der Gefährte beginnt dort, wo ihn das letzte Bild des Films zeigt. */
+function beside(w: World, p: Actor, m: Actor) { const s = w.freeSpot(p.x + 1.4, p.z, m.radius, p); m.x = m.px = s.x; m.z = m.pz = s.z; m.facing = m.pf = p.facing; m.vx = m.vz = 0; }
 function aim(w: World, f: Flow) { const s = STEPS[f.i]; if (!s) return; const run = w.state.run, c = ctx(w, 0), q = at(...s.goal); view(w).step = s.id; if (c) run.objective = s.aim(c); if (run.goal?.x !== q.x || run.goal.z !== q.z) run.goal = q; }
 
 export function updateProlog(w: World, dt: number) {
   const c = ctx(w, dt); if (!c) return; const { f, p, mate } = c, run = w.state.run, v = view(w);
-  if (!f.s.id) f.s.id = STEPS[f.i]!.id; if (f.potions < 0) { f.potions = p.potions; f.again = storyOf(w, p.id).has(DONE); if (mate) mate.stats.power *= 0.6; /* Der Spieler soll es selbst schaffen */ }
+  if (!f.s.id) f.s.id = STEPS[f.i]!.id; if (f.potions < 0) { if (mate && !f.s.resumed) beside(w, p, mate); f.potions = p.potions; f.again = storyOf(w, p.id).has(DONE); if (mate) mate.stats.power *= 0.6; /* Der Spieler soll es selbst schaffen */ }
   listen(c); const here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; updateLines(c); if (p.downed && STEPS[f.i]!.id !== 'many') return fallen(c); f.down = 0; if (v.dark && f.t > 0.35) v.dark = false;
   f.t += dt; if (f.on >= 0) f.on += dt; if (f.i < STEPS.length - 2) p.ult = Math.min(p.ult, 70); // voll wird sie erst an der Straßensperre
   const s = STEPS[f.i]!;

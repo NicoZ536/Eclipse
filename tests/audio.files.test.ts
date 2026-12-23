@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { FILM_FILES } from '../src/audio/film';
 import { BEING, BOSS_CUES, GEFAHR, signOf, strikeOf } from '../src/audio/danger';
 import { FOE_FX } from '../src/audio/foes';
 import { FAMILIES, MATERIAL, impactSound } from '../src/audio/hits';
@@ -121,6 +122,6 @@ describe('Klangnamen', () => {
     expect(START.flatMap((n) => MANIFEST.sfx[n]!).reduce((s, f) => s + size(f), 0)).toBeLessThan(100_000); for (const r of EXPEDITION_REGIONS) for (const n of placeSounds(r)) expect(SOUNDS[n]?.load, n).not.toBe('stream');
   });
   it('die Listen nennen jede Musikdatei, und keine Datei liegt unbenutzt im Ordner', () => {
-    const listed = new Set([...Object.values(MANIFEST.sfx).flat(), ...voices, ...Object.values(MANIFEST.ambience), ...Object.values(PIECES).flatMap((p) => p.files)]), found = readdirSync(`${root}public/audio`, { recursive: true, encoding: 'utf8' }).filter((f) => /\.\w+$/.test(f)); expect(found.filter((f) => !listed.has(f))).toEqual([]);
+    const listed = new Set([...Object.values(MANIFEST.sfx).flat(), ...voices, ...Object.values(MANIFEST.ambience), ...Object.values(PIECES).flatMap((p) => p.files), ...FILM_FILES]), found = readdirSync(`${root}public/audio`, { recursive: true, encoding: 'utf8' }).filter((f) => /\.\w+$/.test(f)); expect(found.filter((f) => !listed.has(f))).toEqual([]);
   });
 });

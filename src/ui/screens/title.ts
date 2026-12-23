@@ -117,7 +117,7 @@ const TIP_READ_MS = 1500;
 export function titleScreen(ui: Ui): View {
   const { app } = ui, access = accessArea(ui), nav = h('nav.menu', { 'aria-label': 'Hauptmenü' }), slot = h('div.title-slot'), here = env();
   const el = h('div.screen.title', titleArt(), h('div.title-body', access.el, h('div.title-mark', wordmark()), nav, slot)); let seen = 0;
-  ui.render.setBackdrop({ kind: 'title' });
+  ui.render.setBackdrop({ kind: 'title' }); if (!app.invite) app.prolog?.prepare(); // angefangener Wanderer: Der Film steht bereit, wenn er weiterspielt
   const coop = () => { if (!app.character) { ui.toast('Dafür brauchst du erst einen Wanderer.'); createFrom(app, 'coop'); } else app.go('lobby'); };
   const act: Record<EntryId, () => void> = {
     /** Mit Einladung: erst den Wanderer wählen oder erstellen, dann führt jene Ansicht in die Lobby. */

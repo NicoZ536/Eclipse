@@ -3,12 +3,12 @@
  * Die Welten bauen sich hinter dem Film auf. Läuft keiner (Platzhalter, Fehler), deckt das gewöhnliche Ladebild den Aufbau zu.
  */
 import type { GameSession, LoadView, PrologApi, ScreenId } from '../contracts/app';
-import type { CompanionId } from '../contracts/ids';
+import type { ClassId, CompanionId } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import type { MapSpec } from '../contracts/sim';
 import { FILM_SEEN, type FilmApi, type FilmCast, type FilmId } from '../contracts/film';
 import { newCharacter } from '../meta/profile';
-import { PROLOG_REST, completeProlog, ownsFound, prologDone, prologState } from '../meta/prolog';
+import { PROLOG_REST, completeProlog, ownsFound, prologDone, prologState, seasoned } from '../meta/prolog';
 import { buildSetup } from '../meta/setup';
 import { Companions } from '../sim/registry';
 import { resumeProlog } from '../sim/world/prolog';
@@ -35,7 +35,8 @@ export class Prolog implements PrologApi {
   get active() { return isProlog(this.h.session) && this.h.screen === 'game' && this.ending !== this.h.session; }
   get filming() { return !!this.film.playing; }
   get canWatch() { const { h } = this, s = h.session; return !h.roomed && !this.film.playing && (!s || s.state.run.phase === 'hub'); }
-  private get cast(): FilmCast { const c = this.h.character ?? newCharacter('', 'guardian'), id = mateOf(c); return { hero: { classId: c.classId, look: buildSetup(this.h.profile, c).look }, mate: { defId: id, look: Companions.get(id).look! } }; }
+  private get cast(): FilmCast { return this.castOf(this.h.character ?? newCharacter('', 'guardian')); }
+  private castOf(c: CharacterSave): FilmCast { const id = mateOf(c); return { hero: { classId: c.classId, look: buildSetup(this.h.profile, c).look }, mate: { defId: id, look: Companions.get(id).look! } }; }
 
   /** Allein losspielen. true = Der Anfang übernimmt (oder fragt erst), false = ans Feuer */
   begin(): boolean {
@@ -45,7 +46,10 @@ export class Prolog implements PrologApi {
   /** Der Wanderer ist neu erschaffen: Der Anfang beginnt für ihn von vorn. */
   reborn() { const f = this.h.profile.story.flags; if (!prologDone(this.h.profile)) { delete f[PROLOG_REST]; delete f[FILM_SEEN]; } }
   /** Vor der ersten Einstellung: Bild und Karte im Hintergrund vorbereiten */
-  prepare() { if (prologState(this.h.profile) !== 'new' || !this.h.character) return; charts.plan([this.h.spec(SEED)]); this.film.prepare('kette', this.cast); }
+  prepare(cls?: ClassId) {
+    const { profile: p, character } = this.h, f = p.story.flags, c = cls ? newCharacter('', cls) : character; if (!c || this.h.roomed || this.h.session || prologDone(p) || seasoned(p) || (!cls && (f[FILM_SEEN] || f[PROLOG_REST]))) return;
+    charts.plan([this.h.spec(SEED)]); this.film.prepare('kette', this.castOf(c));
+  }
   accept() { const f = this.h.profile.story.flags; void this.road(!f[FILM_SEEN] && !f[PROLOG_REST], false); }
   /** Nein danke: Der Lohn gilt trotzdem, das Angebot kommt nicht wieder. */
   decline() { this.book(); this.h.enterHub(); }

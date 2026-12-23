@@ -10,7 +10,8 @@ import { Account } from './app/account';
 import { readMove } from './app/move';
 import { createApi } from './net/api';
 import { mountUI } from './ui/UI';
-import { idleFilm } from './contracts/film';
+import { createFilm } from './app/film';
+import { previewFilm } from './app/filmPreview';
 import { Updater, browserEnv } from './app/update';
 import { updateSign } from './ui/updateSign';
 
@@ -22,8 +23,7 @@ async function boot() {
   let app!: App, local: Storage | null = null; try { local = localStorage; } catch { /* gesperrt */ }
   const account = new Account({ api: createApi(), stores: (owner) => createSaveStore(browserBackends(owner), { onConflict: () => app?.conflict() }), forget: forgetPlace, local }), store = account.store, profile = await account.start(moved);
   const render = createRenderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw);
-  // Platz für den Film: Hier kommt die echte Fabrik statt des Platzhalters hin, sonst ändert sich nichts.
-  const film = idleFilm();
+  const film = createFilm({ render, audio, root, settings: () => app?.profile.settings ?? null });
   app = new App(profile, store, render, input, audio, account, undefined, film); render.seats = () => app.lobby.players;
   account.attach({ get profile() { return app.profile; }, useProfile: (p, quiet) => app.useProfile(p, quiet), get idle() { return app.idle; }, flush: () => app.flush(), leave: () => { if (app.session) app.quitToTitle(); }, changed: () => app.emit('account', undefined), toast: (text, tone) => app.emit('toast', { text, tone }) });
   mountUI(root, app, input, render, audio);
@@ -33,7 +33,7 @@ async function boot() {
   let last = performance.now();
   const loop = (now: number) => { requestAnimationFrame(loop); const dt = render.pace ? render.pace(now) : Math.min(0.1, (now - last) / 1000); last = now; if (dt <= 0) return; const t = performance.now(); app.frame(dt); render.load?.(performance.now() - t); };
   const updater = new Updater({ inMenu: () => app.inMenu, flush: () => app.flush(), sign: updateSign(root, app) }, browserEnv());
-  document.getElementById('boot')?.remove(); app.go('title'); requestAnimationFrame(loop);
+  document.getElementById('boot')?.remove(); app.go('title'); previewFilm(film, render, root); requestAnimationFrame(loop);
   // Erst anmelden, dann zurück in den Raum: Ohne Konto gibt es dort keinen Platz.
   void account.connect().finally(() => app.resumeCoop());
   setInterval(() => { if (!document.hidden) { void updater.tick(); void account.wake(); } }, 1000);

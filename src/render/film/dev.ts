@@ -1,0 +1,17 @@
+/** Filmvorschau (nur Entwicklung): film.html?film=kette&cls=guardian&q=high. `__still(t)` stellt ein Standbild her, siehe e2e/film.mjs */
+import '../../ui/styles/base.css';
+import { defaultSettings } from '../../meta/profile';
+import type { ClassId } from '../../contracts/ids';
+import type { FilmCast, FilmId } from '../../contracts/film';
+import type { Backdrop } from '../../contracts/app';
+import { makeDeck, theDeck } from '../../film/deck';
+import { LIFT, type FilmScene } from './film';
+import { createRenderer } from '../Renderer';
+import { createFilmScreen } from '../../ui/film';
+
+const Q = new URLSearchParams(location.search), get = (k: string, d: string) => Q.get(k) ?? d, id = get('film', 'kette') as FilmId, cls = get('cls', 'guardian') as ClassId, weapon = { guardian: 'sword_shield', shade: 'daggers', arcanist: 'staff', soulcaller: 'soulstaff' }[cls as string] ?? 'sword_shield';
+const cast: FilmCast = { hero: { classId: cls, look: { weapon, armorTier: 1, weaponTier: 1, tint: '#7a3040' } as never }, mate: { defId: cls === 'guardian' ? 'c_arcanist' : 'c_guardian', look: { weapon: cls === 'guardian' ? 'staff' : 'sword_shield', armorTier: 1, weaponTier: 1, tint: '#3a5a8a' } as never } };
+const render = createRenderer(document.getElementById('game') as HTMLCanvasElement) as ReturnType<typeof createRenderer> & { gov: { frame(): string; scale: number }; back: FilmScene; post: { flash?: unknown } };
+render.applySettings({ ...defaultSettings(), quality: get('q', 'high') as never }); render.gov.frame = () => 'none'; render.gov.scale = 1; render.resize();
+const deck = makeDeck(id, cast); theDeck.now = deck; const ui = createFilmScreen(document.getElementById('ui')!); ui.open({ subtitles: true, onSkip() {} }); const t0 = performance.now(); render.setBackdrop({ kind: 'film', id, cast } as Backdrop); render.back.finish(); deck.stage = 'ready'; deck.rolling = true; deck.lift = deck.script.handover - LIFT;
+Object.assign(window, { __cost: () => { const o: Record<string, number> = {}; render.back.scene.traverseVisible((m: any) => { if (!m.isMesh) return; const g = m.geometry, n = ((g.index?.count ?? g.attributes.position?.count ?? 0) / 3) * (m.isInstancedMesh ? m.count : 1), k = `${m.name || m.type}${m.isInstancedMesh ? ' x' + m.count : ''} ${m.castShadow ? 'S' : ''} ${Math.round((g.index?.count ?? g.attributes.position?.count ?? 0) / 3)}`; o[k] = (o[k] ?? 0) + n; }); return Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${k}: ${Math.round(v)}`); }, __ready: Math.round(performance.now() - t0), __deck: deck, __render: render, __still(t: number) { render.back.still(deck, t, innerWidth / innerHeight); render.frame(null, 0); ui.frame(deck, 0); return { calls: render.perf.drawCalls, tris: render.perf.triangles }; } });
