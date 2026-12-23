@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';
 import '../src/sim/content';
 import { Abilities, Enemies } from '../src/sim/registry';
-import { createFigure, figureModel } from '../src/render/figures';
+import { createFigure, createNpcFigure, figureModel } from '../src/render/figures';
 import { bakeMove, fan, stancePose, variants } from '../src/render/figures/anim/clips';
-import { C } from '../src/render/figures/anim/pose';
+import { C, sampleClip } from '../src/render/figures/anim/pose';
 import { quadVariants } from '../src/render/figures/anim/quad';
 import type { Side } from '../src/render/figures/anim/reactions';
 import { CONTACT, LOAD, THROUGH, strikeU, sustainU } from '../src/render/figures/anim/timing';
+import { speech, stirsFor } from '../src/render/figures/anim/stir';
 import { B } from '../src/render/figures/core/rig';
 import { IDLE_ACTOR } from '../src/render/figures/figure';
 import { qualityFor } from '../src/render/quality';
@@ -169,6 +170,20 @@ describe('Bewegung', () => {
       x.anim = { clip: d.anim, t: 0, dur: L, seq: 2 }; x.action = { id: act, phase: 'windup', t: 0, windup: d.windup, active: d.active, recover: d.recover, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 }; const was = Array.from({ length: N }, (_, i) => f.S.q[i].clone()), vel = was.map(() => new THREE.Vector3()); let worst = 0, where = '';
       const far = Math.max(S, d.windup - 1.2); for (let t = far; t < Math.min(L, d.windup + 1.4); t += S) { x.action.t = x.anim.t = t; x.action.phase = t < d.windup ? 'windup' : t < d.windup + d.active ? 'active' : 'recover'; f.update(x, S, null); for (let i = 0; i < N; i++) { q.copy(was[i]!).invert().premultiply(f.S.q[i]); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); const s = Math.hypot(q.x, q.y, q.z); v.set(q.x, q.y, q.z).multiplyScalar(s > 1e-9 ? (2 * Math.atan2(s, q.w)) / s / S : 0); const j = v.distanceTo(vel[i]!); if (t > far + 0.1 && j > worst) { worst = j; where = `${M.rig.names[i]} bei ${(t - d.windup).toFixed(2)} s`; } vel[i]!.copy(v); was[i]!.copy(f.S.q[i]); } }
       expect(worst, `${act} Fassung ${n}: ${where}`).toBeLessThan(160); f.dispose(); }); } } // vorher bis 677: Die Hand schlug zwischen Griff und Waffe um, der Hammer kippte am Boden
+  });
+  it('Regungen zwischen den Kämpfen: jede beginnt und endet in der Haltung', () => {
+    for (const id of ['guardian', 'shade', 'ash_tyrant', 'drowned_oracle', 'hollow_stag', 'fallen_guardian', 'eclipse_heart', 'npc_corvin', 'thorn_beast', 'shadeling']) {
+      const f: any = createFigure({ ...IDLE_ACTOR, defId: id, team: 'foes', look: null } as Actor, qualityFor('medium')), quad = f.quad, st = f.stance, l = stirsFor(f.model); f.dispose(); expect(l.alert.length + l.talk.length, id).toBeGreaterThan(0);
+      for (const g of [...l.calm, ...l.alert]) { const c = bakeMove(g, st, quad), p = new Float32Array(C.N); for (const u of [0, 1]) { sampleClip(c, u, p); for (let i = 0; i < C.N; i++) expect(Math.abs(p[i]! - st[i]!), `${id} ${u} Kanal ${i}`).toBeLessThan(0.02); } }
+    }
+  });
+  it('Trinken führt die freie Hand zum Mund und hält den Lauf nicht auf; ein Schlag bricht es ab', () => {
+    const sip = (steps: Step[]) => { let at: number | null = null, near = 9, late = 9; play('shade', 'daggers', steps, 1.8, 60, (f, t) => { if (at === null) { at = t; f.emote('drink'); } const d = f.S.p[B.handL].distanceTo(f.S.p[B.head]); if (t < 1.2) near = Math.min(near, d); else late = Math.min(late, d); }); return { near, late }; };
+    const stand = sip([]), run = sip([{ t: 0, run: [0, 5] }]), cut = sip([{ t: 0.1, act: ['attack1', 0.13, 0.1, 1.4] }]); expect(stand.near).toBeLessThan(0.42); expect(run.near).toBeLessThan(0.45); expect(stand.late).toBeGreaterThan(stand.near); expect(cut.near).toBeGreaterThan(stand.near + 0.05);
+  });
+  it('Bewohner sprechen mit den Händen, solange eine Zeile läuft', () => {
+    const roam = (until: number) => { const f: any = createNpcFigure('corvin', qualityFor('medium')), a: any = { ...IDLE_ACTOR, team: 'heroes', defId: 'npc_corvin', statuses: [], anim: { clip: 'idle', t: 0, dur: 0, seq: 1 } }, was = new THREE.Vector3(); let way = 0; speech.until = until; for (let n = 0; n < 240; n++) { a.anim.t += 1 / 60; f.update(a, 1 / 60, null); const h = f.S.p[B.handL]; if (n > 30) way += was.distanceTo(h); was.copy(h); } f.dispose(); speech.until = 0; return way; };
+    const talk = roam(performance.now() + 1e6), idle = roam(0); expect(talk).toBeGreaterThan(idle * 2); expect(talk).toBeGreaterThan(0.4);
   });
   it('Vierbeiner setzen die Füße in echter Folge', () => {
     const falls = (speed: number) => { const out: [number, number][] = [], was = [1, 1, 1, 1]; let air = 0, n = 0; play('thorn_beast', null, [{ t: 0, run: [0, speed] }], 3.2, 120, (f, t) => { if (t < 1.6) return; const p = f.feet.planted; n++; if (!(p[0] + p[1] + p[2] + p[3])) air++; for (let i = 0; i < 4; i++) { if (p[i] && !was[i]) out.push([i, t]); was[i] = p[i]; } }); return { order: out.map((o) => 'abcd'[o[0]]).join(''), out, air: air / n }; };

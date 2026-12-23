@@ -44,7 +44,7 @@ export function strike(b: Blow): Move {
   const off = b.off ?? [[0.1, -0.28, 0.68], [0.42, -0.42, 0.24], [0.62, -0.42, -0.28]] as [V3, V3, V3];
   if (!(b.two ?? 0)) k.push(...[0.5, 0.86, 1.06, 1.36, 1.9].map((u, i): Key => ({ u, L: off[[0, 0, 1, 2, 2][i]!]!, ...(b.offDir ? { dL: b.offDir[[0, 0, 1, 2, 2][i]!]! } : {}) }))); else k.push({ u: 0.5, two: b.two! }, { u: 2.4, two: b.two! });
   if (w || hop) k.push({ u: 0.5, root: [-0.22 * Math.sign(w), 0, 0, 0, 0] }, { u: 0.7, root: [w * TAU * 0.02, 0, 0, 0, 0] }, { u: 0.86, root: [w * TAU * 0.24, 0, 0, hop * 0.7, 0] }, { u: 0.96, root: [w * TAU * 0.58, 0, 0, hop, 0], ...(w ? { fR: [-0.05, 0.05, -0.14, 0.6], fL: [0.05, 0.05, 0.1, 0.4] } : {}) }, { u: 1.06, root: [w * TAU * 0.84, 0, 0, hop * 0.3, 0] }, { u: 1.3, root: [w * TAU, 0, 0, 0, 0] }, { u: 3, root: [w * TAU, 0, 0, 0, 0] });
-  return { k: join(k, b.more ?? []), o: { strike: true, gaze: 0.85, heft: b.heft ?? 0.5, blend: 0.16, ...b.o } };
+  return { k: join(k, b.more ?? []), o: { strike: true, gaze: 0.85, heft: b.heft ?? 0.5, blend: 0.16, ...(w ? { swing: 0.2, follow: 0.15 } : {}), /* eine ganze Drehung braucht ihre Zeit */ ...b.o } };
 }
 
 // ---------------------------------------------------------------- einhändige Klinge
