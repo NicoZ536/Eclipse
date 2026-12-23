@@ -26,7 +26,7 @@ async function flatten(rule: CSSStyleRule, src: string) {
   if (--pending === 0 || done.length >= BATCH) swap();
 }
 /** Wartende Bilder in der Reihenfolge, in der das Fenster sie verlangt: Sichtbares zuerst. Gezeichnet wird in kurzen Schritten nach dem Aufbau des Fensters, 200 Stücke auf einmal hielten es beim ersten Öffnen spürbar auf. */
-const due: string[] = [], drawn: [id: string, svg: string][] = [], SLICE = 6; let busy = false;
+const due: string[] = [], drawn: [id: string, svg: string][] = [], SLICE = 6; let busy = false, /** Schub ist angemeldet */ hung = false;
 function hang() {
   if (!sheet) { const el = h('style', { 'data-wares': true }) as unknown as HTMLStyleElement; document.head.append(el); sheet = el.sheet; } if (!sheet) return;
   // Als Blob lädt der Browser das SVG nebenher; eine eingebettete Adresse entpackte er mitten in der Stilberechnung. Zum Rastern bleibt sie nötig, Safari sperrt sonst die Leinwand.
@@ -42,7 +42,12 @@ function want(id: string): boolean {
   let ok = known.get(id); if (ok !== undefined) return ok; ok = /^\w+$/.test(id) && hasMotif(id); known.set(id, ok);
   if (ok) { due.push(id); if (!busy) { busy = true; setTimeout(work); } } return ok;
 }
+/** Was gleich zu sehen ist, wird sofort gezeichnet: Leere Zellen fallen mehr auf als ein paar Millisekunden. Das Gepäck füllt nur sichtbare Zellen, der Rest kommt über `warmWares`. */
+function now(id: string): boolean {
+  if (!want(id)) return false; const at = due.indexOf(id); if (at < 0) return true;
+  due.splice(at, 1); const svg = motif(id); if (svg) { drawn.push([id, svg]); if (!hung) { hung = true; queueMicrotask(() => { hung = false; hang(); }); } } return true;
+}
 /** Bilder vorab anlegen, damit das Gepäck beim ersten Öffnen nur noch zusammensetzt. Läuft in freien Augenblicken, ein Bild nach dem anderen. */
 export function warmWares(items: Iterable<Pick<ItemInstance, 'baseId'>>): void { for (const id of new Set([...items].map((i) => i.baseId))) if (!known.has(id)) line = line.then(breath).then(() => { want(id); }); }
 /** Bild eines Stücks; ohne eigenes Bild (fremde Grundform) sein gestochenes Zeichen. */
-export function ware(it: Pick<ItemInstance, 'slot' | 'weapon' | 'baseId'>): HTMLElement { return want(it.baseId) ? h(`i.ware.ware-${it.baseId}`, { 'aria-hidden': 'true' }) : engraved(itemIcon(it)); }
+export function ware(it: Pick<ItemInstance, 'slot' | 'weapon' | 'baseId'>): HTMLElement { return now(it.baseId) ? h(`i.ware.ware-${it.baseId}`, { 'aria-hidden': 'true' }) : engraved(itemIcon(it)); }

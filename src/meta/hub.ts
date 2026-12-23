@@ -81,12 +81,14 @@ export function craftCost(p: ProfileSave, r: Rarity): Cost | null {
   const base = CRAFT_BASE[r]; if (!base || rank(r) > rank(maxCraftRarity(p))) return null; const level = craftLevel(p, activeCharacter(p)), f = 1 + level * 0.05;
   const out: Cost = { gold: Math.round(base.gold! * f), essence: Math.round(base.essence! * f) }; if (base.shards) out.shards = base.shards; if (CRAFT_REGIONAL[r]) out[regionalFor(level, p)] = CRAFT_REGIONAL[r]; return out;
 }
+/** Fundorte, deren Stücke der Schmied fertigt */
+export const craftSources = (p: ProfileSave) => (p.hub.buildings.smithy >= 2 ? ['smithy', 'smithy2'] as const : ['smithy'] as const);
 export const craftItem = (o: { slot: ItemInstance['slot']; weapon?: WeaponType; rarity: Rarity }): MetaAction => (p, c) => {
   if (!ITEM_SLOT_TYPES.includes(o.slot) || !RARITIES.includes(o.rarity)) return fail('Ungültige Auswahl');
   if (o.slot === 'weapon' && o.weapon && !CLASS_WEAPONS[c.classId].includes(o.weapon)) return fail('Diese Waffe kann deine Klasse nicht tragen');
   const cost = craftCost(p, o.rarity); if (!cost) return fail(o.rarity === 'mythic' ? 'Mythisches lässt sich nicht schmieden' : 'Dafür muss die Schmiede ausgebaut werden');
   if (c.inventory.length >= INVENTORY_CAP) return fail('Dein Gepäck ist voll'); const no = pay(p, cost); if (no) return no;
-  const it = generateItem(metaRng(), { itemLevel: craftLevel(p, c), classId: c.classId, slot: o.slot, weapon: o.slot === 'weapon' ? o.weapon : undefined, rarity: o.rarity, elements: elementsOf(c), at: p.hub.buildings.smithy >= 2 ? ['smithy', 'smithy2'] : ['smithy'] });
+  const it = generateItem(metaRng(), { itemLevel: craftLevel(p, c), classId: c.classId, slot: o.slot, weapon: o.slot === 'weapon' ? o.weapon : undefined, rarity: o.rarity, elements: elementsOf(c), at: craftSources(p) });
   c.inventory.push(it); count(p, 'crafted'); return done(`Geschmiedet: ${it.name} (${RARITY_NAME[it.rarity]})`);
 };
 

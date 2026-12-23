@@ -44,6 +44,8 @@ export class Stage {
   /** bis dahin läuft eine kurze Bildtönung; der Eisrand wartet so lange */ flashed = -1;
   light(x: number, y: number, z: number, color: string, power: number, range = 8, dur = 0.3) { this.k.ctx.lights.flash(x, y, z, color, power, range, dur); }
 }
+/** Weltrichtung als Winkel im Bild (Kamera fest: 45° gedreht, 55° steil); passt zu `rot` von Hieb und Krallen, deren Bauch in Schlagrichtung zeigt */
+export const onScreen = (dir: number) => { const x = Math.sin(dir), z = Math.cos(dir); return Math.atan2(-(x + z) * 0.58, (x - z) * 0.707); };
 /** Höhe und Brusthöhe eines Akteurs */
 export const tall = (a: Actor) => 1.8 * a.scale;
 export const chest = (a: Actor) => 1.05 * a.scale + a.y;

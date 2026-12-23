@@ -51,7 +51,7 @@ export function marketPanel(ui: Ui, arg?: string): View {
   const mark = () => { for (const e of view.el.querySelectorAll<HTMLElement>('.stall-bag .cell')) e.classList.toggle('sel', chosen.has(e.dataset.fk!)); for (const e of view.el.querySelectorAll<HTMLElement>('.stall-quick .bl-chip')) { const free = loose(e.dataset.rarity!); e.setAttribute('aria-pressed', String(free.length > 0 && free.every((i) => chosen.has(i.uid)))); } };
   const loose = (r: string) => app.character!.inventory.filter((i) => i.rarity === r && !i.locked && !better(i));
   const weigh = () => { mark(); view.pick(null); };
-  const toss = (i: ItemInstance) => () => { if (i.locked) return ui.toast('Dieser Gegenstand ist gesperrt. Entsperre ihn zuerst im Gepäck.'); if (!chosen.delete(i.uid)) chosen.add(i.uid); ui.click(); weigh(); };
+  const toss = (i: ItemInstance) => () => { if (i.locked) { ui.audio.ui('error'); return ui.toast('Dieser Gegenstand ist gesperrt. Entsperre ihn zuerst im Gepäck.'); } if (!chosen.delete(i.uid)) chosen.add(i.uid); ui.audio.ui('ui_pick'); weigh(); };
   const trade = () => {
     const all = bag(); chosen = new Set(all.filter((i) => chosen.has(i.uid) && !i.locked).map((i) => i.uid)); stop();
     if (!all.length) return { cls: 'trade', list: h('div.empty', icon('bag'), h('h3', 'Dein Gepäck ist leer'), h('p', 'Corvin kauft alles, was du von draußen mitbringst.')) };
