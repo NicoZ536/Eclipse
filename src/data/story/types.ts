@@ -30,7 +30,7 @@ export interface NpcDef {
 
 export const BOSS_FLAG = {
   stag: 'boss_hollow_stag', guardian: 'boss_fallen_guardian', oracle: 'boss_drowned_oracle', tyrant: 'boss_ash_tyrant', heart: 'boss_eclipse_heart',
-  /** Nebengebiet Frostkrone */ nurse: 'boss_frost_nurse',
+  /** Nebengebiet Frostkrone */ nurse: 'boss_frost_nurse', /** Land im Morgen */ steward: 'boss_house_steward',
 } as const;
 
 /** Der Boss davor ist besiegt, für dieses Gebiet fehlt aber noch Level. Wird nie gespeichert, `buildSetup` leitet das Flag aus dem Spielstand ab. */

@@ -10,11 +10,14 @@ type Price = Partial<Record<ResourceId, number>>;
  * Schalter: je Etappe einer, sie bauen aufeinander auf. Aus heißt: Die Etappe kommt im Spiel nicht vor, auch nicht als verschlossener Ort.
  * Alles hier geschieht nach dem Sieg über das Herz der Eclipse, also nach Kapitel 5.
  */
-const ON = { frost: true, doors: true, hunts: true };
+const ON = { frost: true, doors: true, hunts: true, /** Schalter bleibt bis zur Abnahme aus */ morning: false };
 export const FROST_READY: boolean = ON.frost;
 export const DOORS_READY: boolean = ON.frost && ON.doors;
 /** Jorid zeichnet die Hauptleute erst, wenn sie aus ihrem Jagdhaus befreit ist */
 export const HUNTS_READY: boolean = DOORS_READY && ON.hunts;
+
+/** E8 hängt an der letzten fertigen Etappe. Sobald E7 (Unterstadt) da ist, gehört deren READY hierher und ihr Boss in REGION_GATE. */
+export const MORNING_READY: boolean = HUNTS_READY && ON.morning;
 
 /** E1 · Die Frostkrone */
 export const FROST = {
@@ -46,5 +49,16 @@ export const HUNT = {
   goals: {
     first: { gold: 700, essence: 70 }, half: { gold: 1500, essence: 150, shards: 12 }, all: { essence: 600, shards: 50 }, hard: { essence: 350, shards: 30 },
     jobs: { gold: 900, essence: 90 }, jobsMany: { gold: 2000, shards: 20 }, tracks: { gold: 800, essence: 80 }, rules: { essence: 250, shards: 20 },
+  } satisfies Record<string, Price>,
+};
+
+/** E8 · Das Land im Morgen */
+export const MORNING = {
+  get level() { return pace().chapters ? 30 : 26; },
+  /** Alte Gebiete am frühen Morgen: so viele Level unter dem Mittel der Helden, nie unter dem Gebiet */ below: 2,
+  early: { gold: 700, essence: 70, shards: 6 } as Price,
+  goals: {
+    steward: { gold: 1600, essence: 160, shards: 14 }, stewardDark: { essence: 600, shards: 50 }, weaver: { gold: 700, essence: 70, shards: 6 }, rested: { gold: 1000, essence: 100 },
+    bright: { gold: 900, essence: 90, shards: 8 }, lore: { essence: 250, shards: 18 }, events: { gold: 1200, shards: 14 }, early: { gold: 800, essence: 80 }, earlyAll: { essence: 400, shards: 35 },
   } satisfies Record<string, Price>,
 };

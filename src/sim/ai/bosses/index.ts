@@ -24,3 +24,5 @@ import './cap_shield';
 import './cap_drummer';
 import './cap_ferryman';
 import './cap_surgeon';
+import './cloth_weaver';
+import './house_steward';

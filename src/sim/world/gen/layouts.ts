@@ -158,6 +158,17 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
       links: 'S-A S-C A-D C-D D-E E-G G-N D-H H-N N-X C-I I-K K-D K-L L-M M-X A~B B~E E~F F~G G~O O~N I~J J~L K~H M?Q',
     },
   ],
+  morningland: [
+    {
+      // vorläufig
+      name: 'Tal', w: 208, h: 204,
+      nodes: {
+        S: ['start', 24, 180, 10], A: ['fight', 62, 172, 12], B: ['side', 100, 185, 8.5], C: ['fight', 100, 154, 12], D: ['key', 143, 168, 13], E: ['side', 187, 172, 8.5],
+        F: ['fight', 178, 130, 12], G: ['camp', 138, 122, 9], H: ['fight', 97, 109, 12], I: ['side', 58, 132, 8.5], J: ['key', 54, 92, 13], M: ['fight', 60, 47, 12],
+        N: ['side', 21, 66, 8.5], O: ['fight', 164, 82, 12], P: ['side', 191, 49, 8.5], X: ['boss', 114, 46, 17], Q: ['secret', 164, 19, 6.5],
+      },
+      links: 'S-A A-C C-D D-F F-O O-X C-H H-J J-M M-X A~B B~D D~E E~F A~I I~J G~F G~H G~O J~N N~M O~P P?Q',
+    },  ],
   frostcrown: [
     {
       // Die Passstraße steigt in Kehren zur Burg; zwei Flügel, oben der Hof
