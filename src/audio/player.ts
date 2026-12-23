@@ -25,6 +25,7 @@ export interface Density { /** Anschläge je s */ events: number; /** Klänge je
 export const BUDGET: Record<'full' | 'calm', Density> = { full: { events: 16, sounds: 20 }, calm: { events: 8, sounds: 12 } };
 /** So viel früher schweigt Beiwerk */ const EARLIER = 3; /** So viele Klänge mehr dürfen nahe Angriffe und eigene Geister noch, dann halten auch sie sich zurück */ const NEAR_MORE = 6; /** Näher beieinander ist es dasselbe Ereignis, m */ const TOGETHER = 1.5;
 
+/** Leisere Warnzeichen gelten anderen und bekommen keinen Vorrang, dB */ const AIMED = -3.01;
 /** So lange wartet ein Auftrag auf seinen Klang, s: Eigenes und Gefahr müssen sitzen, ein Fund darf einen Wimpernschlag später klingen. */
 const WAIT: Record<Cue['bus'], number> = { own: 0.12, danger: 0.15, boss: 0.3, foe: 0.25, ally: 0.25, world: 0.5, air: 0, ui: 0.5, score: 0.5 }, WAITING = 12;
 interface Late { c: Cue; at: number }
@@ -83,6 +84,7 @@ export class Player {
     let pan: AudioParam | undefined; if (c.at && mono) { const p = ctx.createStereoPanner(), x = panOf(c.at, this.ear, this.yaw()); p.pan.value = c.wide ? Math.max(-WIDE_MAX, Math.min(WIDE_MAX, x * WIDE)) : x; pan = p.pan; tail.connect(p).connect(out); nodes.push(p); }
     else { const p = ctx.createGain(); p.gain.value = mono ? CENTER : 1; tail.connect(p).connect(out); nodes.push(p); }
     const v: Voice = { ...wish, id: c.id, start, src, gain, nodes, until: start + ((buffer.duration || 0.5) - offset + from) / rate + 0.2, rest: (c.end === undefined ? buffer.duration : stop) - offset, since: start, rate, pan, follow: pan && near > 0 ? c.follow : undefined, range, base: vol / near }; this.voices.push(v); if (v.follow !== undefined) this.moving++;
+    if (c.bus === 'danger' && c.prio >= PRIO.key && (c.db ?? 0) >= AIMED && c.name.startsWith('dg_')) mixer.alert?.(start);
     src.onended = () => this.drop(v); src.start(start > now ? start : 0, offset);
     if (c.len !== undefined && c.len < (buffer.duration - offset) / rate) { const end = start + Math.max(c.len, 2 * FADE); gain.gain.setValueAtTime(vol, end - FADE); gain.gain.linearRampToValueAtTime(0, end); src.stop(end + 0.005); v.fade = end; }
     return true;

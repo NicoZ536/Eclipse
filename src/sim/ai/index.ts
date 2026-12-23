@@ -25,7 +25,7 @@ export function runAI(w: World, dt: number) {
       for (const id of a.elite) EliteMods.find(id)?.onTick?.(w, a, dt);
       if (w.has(a, 'stun') || w.has(a, 'freeze')) continue;
     }
-    const id = a.kind === 'enemy' ? Enemies.get(a.defId).brain : a.kind === 'companion' ? Companions.get(a.defId).brain : Summons.get(a.defId).brain;
+    const id = a.kind === 'enemy' ? (a.mem.brain as string | undefined) ?? Enemies.get(a.defId).brain : a.kind === 'companion' ? Companions.get(a.defId).brain : Summons.get(a.defId).brain;
     Brains.get(id)(w, a, dt);
     if (a.kind === 'enemy') holdOutside(w, a);
   }

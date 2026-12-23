@@ -2,7 +2,7 @@
  * Schreibt src/audio/manifest.ts aus den Klanglisten und dem Inhalt von public/audio: node tools/audiomanifest.mjs
  *   tools/audio/listen/{bestand,kampf,gegner,welt,akzente}.json  Klänge mit Paket, Ladeart, Rate, Zielpegel
  *   tools/audio/listen/stuecke.json                              Musikstücke mit Schleifen und Taktraster
- *   tools/audio/listen/stimme.json                               Hallzubringer der Sprechzeilen
+ *   tools/audio/laute.json, laute.messwerte.json                 Laute der Personen und Bosse (laute.py)
  *   tools/audio/messwerte.json                                   gemessene Lautheit und Tonhöhe je Datei (messen.py)
  * Listen, Messwerte und Dateien müssen genau zusammenpassen, sonst bricht das Werkzeug ab. --check prüft nur, ob das Verzeichnis aktuell ist.
  */
@@ -13,9 +13,8 @@ const REGIONS = ['hub', 'woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'],
 const MUSIC = ['title', ...REGIONS, ...BOSSES.map((b) => `boss_${b}`), 'victory', 'defeat'];
 const LOAD = { sofort: 'now', bedarf: 'demand', strom: 'stream' };
 const read = (f) => JSON.parse(readFileSync(`${root}tools/audio/${f}`, 'utf8')), problems = [];
-const wrap = (words, w = 170) => words.reduce((l, x) => (l.length && l.at(-1).length + x.length < w ? (l[l.length - 1] += ` ${x}`) : l.push(x), l), []).map((l) => `  ${l}`).join('\n');
 
-const lists = ['bestand', 'kampf', 'gegner', 'welt', 'akzente'].map((n) => read(`listen/${n}.json`)), pieces = read('listen/stuecke.json'), sends = read('listen/stimme.json'), measured = read('messwerte.json');
+const lists = ['bestand', 'kampf', 'gegner', 'welt', 'akzente'].map((n) => read(`listen/${n}.json`)), pieces = read('listen/stuecke.json'), people = read('laute.json'), uttered = read('laute.messwerte.json'), measured = read('messwerte.json');
 const sounds = {}; for (const l of lists) for (const [n, e] of Object.entries(l)) { if (sounds[n]) problems.push(`doppelt: ${n}`); sounds[n] = e; }
 const value = (f) => measured[f] ?? (problems.push(`nicht gemessen: ${f}`), [0, 0, 0, null]);
 
@@ -35,17 +34,19 @@ for (const [name, p] of Object.entries(pieces)) {
 }
 for (const m of MUSIC) if (!pieces[m]) problems.push(`Musik fehlt: ${m}`);
 for (const r of REGIONS) if (!ambience.includes(`bed_${r}`)) problems.push(`Umgebung fehlt: ${r}`);
-const voice = readdirSync(`${root}public/audio/voice`).filter((f) => f.endsWith('.mp3')).map((f) => f.slice(0, -4)).sort();
+const voice = Object.entries(people).map(([who, p]) => [who, Object.entries(p.cuts).map(([tone, l]) => { l.forEach((_, i) => { const f = `${who}/${tone}_${i + 1}`; listed.add(`voice/${f}.mp3`); if (!uttered[f]) problems.push(`nicht gemessen: voice/${f}`); }); return `${tone}:${l.length}`; }).join(' ')]);
+for (const f of readdirSync(`${root}public/audio/voice`, { recursive: true, encoding: 'utf8' })) if (/\.\w+$/.test(f) && !listed.has(`voice/${f}`)) problems.push(`nicht verzeichnet: voice/${f}`);
 for (const dir of ['sfx', 'ambience', 'music']) for (const f of readdirSync(`${root}public/audio/${dir}`)) if (!listed.has(`${dir}/${f}`)) problems.push(`nicht verzeichnet: ${dir}/${f}`);
 for (const f of listed) if (!existsSync(`${root}public/audio/${f}`)) problems.push(`Datei fehlt: ${f}`);
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-const wet = Object.entries(sends).filter(([db]) => +db > -20);
 
 const text = `/**
  * ERZEUGT von tools/audiomanifest.mjs aus tools/audio/listen und public/audio – nicht von Hand ändern.
- * \`sfx\`: Name -> Dateien (wechselnde Fassungen) · \`music\`/\`ambience\`: eine Datei · \`voice\`: Text-Hash (voiceKey) -> Datei.
+ * \`sfx\`: Name -> Dateien (wechselnde Fassungen) · \`music\`/\`ambience\`: eine Datei · \`voice\`: Person -> Stimmung -> Fassungen.
  */
-export interface AudioManifest { sfx: Record<string, string[]>; music: Record<string, string>; ambience: Record<string, string>; voice: Record<string, string> }
+import type { Tone } from '../contracts/sim';
+
+export interface AudioManifest { sfx: Record<string, string[]>; music: Record<string, string>; ambience: Record<string, string>; voice: Record<string, Partial<Record<Tone, string[]>>> }
 export interface SoundInfo {
   /** Wozu er gehört: kern, klasse:guardian, fam:lost, boss:ash_tyrant, region:woods … */ pack: string;
   /** now: liegt dekodiert bereit · demand: wird dekodiert, wenn er gebraucht wird · stream: läuft über ein Audio-Element */ load: 'now' | 'demand' | 'stream';
@@ -80,19 +81,15 @@ const beats = (s: string) => { let at = 0; return words(s).map((x) => (at += par
 export const PIECES: Record<string, Piece> = {
 ${Object.entries(scores).map(([n, p]) => `  ${n}: { files: ${JSON.stringify(p.files)}, loops: ${JSON.stringify(p.loops)}, lufs: ${JSON.stringify(p.lufs)}, bars: ${JSON.stringify(p.bars)}, beats: beats('${p.beats}') },`).join('\n')}
 };
-/** Hallzubringer in dB für Sprechzeilen, die mehr Raum bekommen als die üblichen −20 */
-export const VOICE_SEND: Record<string, number> = Object.fromEntries(([
-${wet.map(([db, keys]) => `  [${db}, \`\n${wrap(keys)}\n  \`],`).join('\n')}
-] as [number, string][]).flatMap(([db, keys]) => words(keys).map((k) => [k, db])));
 export const MANIFEST: AudioManifest = {
   sfx: files,
   /** \`boss\`: Ersatz für Bosse, deren eigenes Stück nicht lädt */
   music: { ...Object.fromEntries(Object.entries(PIECES).map(([n, p]) => [n, p.files[0]!])), boss: 'music/boss_fallen_guardian.mp3' },
   ambience: beds,
-  voice: Object.fromEntries(words(\`
-${wrap(voice)}
-  \`).map((k) => [k, \`voice/\${k}.mp3\`])),
+  voice: Object.fromEntries(Object.entries({
+${voice.map(([w, t]) => `    ${w}: '${t}',`).join('\n')}
+  }).map(([who, tones]) => [who, Object.fromEntries(words(tones).map((t) => { const [tone, n] = t.split(':') as [Tone, string]; return [tone, Array.from({ length: +n }, (_, i) => \`voice/\${who}/\${tone}_\${i + 1}.mp3\`)]; }))])),
 };
 `;
-console.log(`${rows.length - ambience.length} Klänge (${[...listed].filter((f) => !f.startsWith('ambience/')).length} Dateien samt Musik), ${ambience.length} Umgebungen, ${voice.length} Sprechzeilen, ${Object.keys(pieces).length} Musikstücke`);
+console.log(`${rows.length - ambience.length} Klänge (${[...listed].filter((f) => !/^(ambience|voice)\//.test(f)).length} Dateien samt Musik), ${ambience.length} Umgebungen, ${voice.length} Personen mit ${Object.keys(uttered).length} Lauten, ${Object.keys(pieces).length} Musikstücke`);
 if (process.argv.includes('--check')) { if (!existsSync(out) || readFileSync(out, 'utf8') !== text) { console.error('src/audio/manifest.ts ist veraltet: node tools/audiomanifest.mjs'); process.exitCode = 1; } } else writeFileSync(out, text);

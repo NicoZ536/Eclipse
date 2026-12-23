@@ -1,19 +1,22 @@
-/** Fundstücke und Vision der Frostkrone. Eingehängt in data/lore und data/story/visions. */
+/** Fundstücke und Bild im Feuer zur Frostkrone. Eingehängt in data/lore und data/story/visions. */
 import type { LoreDef } from '../lore';
 import { BOSS_FLAG as B, talk } from './types';
-export const FROST_LORE: LoreDef[] = [
-  { id: 'frost_letter', region: 'frostcrown', title: 'Brief an die Burg', text: 'Wir fahren morgen früh los und sind zum Abendessen da. Linn hat ihre Handschuhe verloren und trägt jetzt meine, sie reichen ihr bis zu den Ellbogen. Macht bitte überall Licht, sie zählt so gern die Laternen am Weg.\n\nEdda' },
-  { id: 'frost_kitchen', region: 'frostcrown', title: 'Küchenzettel', text: 'Heute Abend: Hühnersuppe, Milchbrot, Bratäpfel. Der größte Apfel ist für Linn. Warm halten, bis sie da ist.\n\nAndere Tinte: Noch einmal aufwärmen.\nAndere Tinte: Noch einmal.' },
-  { id: 'frost_watch', region: 'frostcrown', title: 'Dienstplan der Zinnenwache', text: 'Erste Wache: Ingvar.\nZweite Wache: Ingvar, weil Bo Fieber hat.\nDritte Wache: Ingvar.\n\nWenn der Schlitten kommt, bitte alle wecken. Wirklich alle, auch Bo.' },
-  { id: 'frost_halvar', region: 'frostcrown', title: 'Halvars Kalender', text: 'Pass geräumt.\nPass geräumt.\nPass geräumt, danach Schneefall.\nPass geräumt. Edda hat gerufen, sie braucht mich nicht mehr. Ich habe gesagt, der Schlitten braucht mich noch.\nPass geräumt.' },
-  { id: 'frost_firewood', region: 'frostcrown', title: 'Mahnung eines Holzhändlers', text: 'An die Burg Frostkrone: Ihr habt in einer Woche vierzig Wagen Brennholz bestellt. Ich liefere gern. Aber meine Fahrer sagen, eure Amme trägt jedes Feuer in den Hof zu dem leeren Schlitten. Bitte kümmert sich jemand um die Frau.' },
-  { id: 'frost_stoves', region: 'frostcrown', title: 'Befehl des Fürsten', text: 'Alle Öfen der Burg sind Tag und Nacht zu heizen, egal, was es kostet. Meine Tochter soll es warm haben, wenn sie gefunden wird.\n\nDarunter: Herr, wir haben sie gefunden. Bitte kommt herunter. Karhaz hat nicht unterschrieben.' },
-  { id: 'frost_rhyme', region: 'frostcrown', title: 'Kreideschrift, in Kinderhöhe', text: 'Am Weg stehen fünf Laternen. Wenn ich die fünfte sehe, sind wir da. Papa wartet dann schon oben am Tor.\n\nLinn' },
-  { id: 'frost_note', region: 'frostcrown', title: 'Zettel aus dem Schlitten', text: 'Edda ist nur kurz Holz holen. Ich darf so lange auf das Licht aufpassen. Bitte nicht auspusten.\n\nLinn' },
+
+/** Halvars Fahrtenbuch: der Reihe nach, was mit Linn geschah. */
+const PAGES: string[] = [
+  'Bei Fürst Karhaz gibt es kein Brennholz mehr, sie heizen schon mit den Stühlen. In seiner Winterburg am Pass liegt noch welches. Ich soll seine Tochter Linn und ihre Amme Edda hinaufbringen. Halvar, Kutscher',
+  'Linn ist sechs und hustet. Sie hält eine kleine Laterne fest, die der Schmied für sie gebaut hat. Alle zehn Minuten fragt sie, ob wir bald da sind. Ich sage jedes Mal Ja. Halvar, Kutscher',
+  'Auf dem Pass hat uns ein Schneesturm erwischt, und der Schlitten steckt fest. Edda sucht Holz für ein Feuer. Ich laufe ins Tal und hole Hilfe. Linn passt so lange auf die Laterne auf. Halvar, Kutscher',
+  'Ich kam mit acht Männern zurück, aber der Pass war zugeschneit. Wir haben die ganze Nacht geschaufelt. Als wir den Schlitten fanden, war Linn erfroren. Edda saß neben ihr und hielt ihre Hand. Halvar, Kutscher',
+  'Ich habe es dem Fürsten gesagt. Er hat lange nichts geantwortet. Dann hat er gesagt: „Es darf nie wieder Winter werden.“ Am nächsten Tag hat er eine Kette für die Sonne bestellt. Halvar, Kutscher',
+  'Edda ist oben in der Burg geblieben. Sie trägt jedes Feuer hinaus in den Hof zu dem leeren Schlitten. Ich habe ihr gesagt, dass Linn nicht mehr friert. Sie hat mich nicht gehört. Halvar, Kutscher',
+  'Die Sonne ist fort, und hier hört es nicht mehr auf zu schneien. Ich räume den Pass jetzt jeden Tag. Wenn noch einmal ein Kind hier hinaufmuss, soll der Weg frei sein. Halvar, Kutscher',
+  'Ich glaube, ich bin heute Nacht gestorben. Es hat kaum wehgetan. Aber der Pass ist schon wieder zugeschneit, also stehe ich besser auf und mache weiter. Halvar, Kutscher',
 ];
-export const FROST_VISION = talk('vision_frost', { needs: [B.nurse], title: 'Vision: Der Schlitten' }, {
-  a: { text: 'Im Feuer liegt Schnee. Auf dem Pass steht ein Schlitten schief, und unter drei Decken schaut ein Kind hervor. „Ich bin gleich wieder da, Linn“, sagt Edda, die Amme, und nimmt die Axt.', options: [['Edda nachgehen.', 'wood'], ['Bei Linn bleiben.', 'child']] },
-  wood: { text: 'Edda hat den Arm voll Holz, aber der Sturm hat ihre Spur zugeschneit. Sie findet den Weg nicht mehr. Halvar, der Kutscher, ist ins Tal gelaufen, um Hilfe zu holen.', options: [['Weiter hinsehen.', 'end']] },
-  child: { text: 'Linn hält ihre Laterne fest und passt auf, dass sie nicht ausgeht. Sie wartet auf Edda und wird immer müder.', options: [['Weiter hinsehen.', 'end']] },
-  end: { text: 'Als Edda den Schlitten wiederfindet, ist Linn erfroren. Ihr Vater Karhaz lässt danach die Kette für die Sonne schmieden, damit nie wieder ein Kind friert.', options: [['Aufstehen.']] },
+export const FROST_LORE: LoreDef[] = PAGES.map((text, i) => ({ id: `frost_${i + 1}`, region: 'frostcrown', title: `Halvars Fahrtenbuch, ${i === PAGES.length - 1 ? 'letzte Seite' : `Seite ${i + 1}`}`, text }));
+
+export const FROST_VISION = talk('vision_frost', { needs: [B.nurse], title: 'Linns letzte Nacht' }, {
+  a: { text: 'Der Splitter im Feuer zeigt euch den Pass vor hundert Jahren. Ein Schlitten steckt im Schnee fest. Darin sitzt Linn, die Tochter von Karhaz, und Edda, ihre Amme, steht auf, um Holz zu suchen.', options: [['Warum waren sie auf dem Pass?', 'why'], ['Was ist dann passiert?', 'end']] },
+  why: { text: 'Weil es bei Karhaz kein Brennholz mehr gab. In der Winterburg lag noch welches, darum hat er Linn dorthin geschickt. Es war seine Entscheidung, und das hat er sich nie verziehen.', options: [['Was ist dann passiert?', 'end']] },
+  end: { text: 'Der Sturm hat Eddas Spur zugeschneit, und sie fand den Schlitten erst am Morgen wieder. Linn war erfroren. Danach hat Karhaz die Sonne angekettet, damit nie wieder ein Winter kommt.', options: [['Aufstehen.']] },
 });

@@ -45,7 +45,7 @@ const fill = async (p, o) => { for (const [k, v] of Object.entries(o)) await p.l
 const confirm = async (p, text) => { await p.locator('.layer-ask .ask').waitFor(); await wait(500); await tap(p, text, '.layer-ask'); await p.locator('.layer-ask .ask').waitFor({ state: 'detached' }); };
 /** Das Register rollt beim Öffnen erst an seine Stelle. */
 const leaf = async (p, tab) => { await p.locator('.settings').waitFor(); await wait(300); await hit(p, `[data-fk="page-${tab}"]`); await p.locator(`[data-fk="page-${tab}"][aria-selected="true"]`).waitFor(); }, page = async (p, tab) => { await tap(p, 'Einstellungen', '.menu-minor'); await leaf(p, tab); }, shut = (p) => p.locator('.settings .window-tools button').last().tap();
-const wake = async (p, name, cls = 'guardian') => { await tap(p, 'Neues Spiel'); await hit(p, `[data-fk="${cls}"]`); await p.locator('.name-row input').fill(name); await tap(p, 'Erwachen'); await until(p, () => window.__app.screen === 'game'); };
+const wake = async (p, name, cls = 'guardian') => { await tap(p, 'Neues Spiel'); await hit(p, `[data-fk="${cls}"]`); await p.locator('.name-row input').fill(name); await tap(p, 'Erstellen'); await until(p, () => window.__app.screen === 'game'); };
 /** Wanderer ohne den Weg durch die Zuflucht: Jede Welt kostet hier vier Sekunden Rechenzeit. Den Weg mit dem Finger geht Teil 1. */
 const born = (p, name) => p.evaluate((n) => { window.__app.createCharacter(n, 'guardian'); return window.__app.flush(); }, name);
 const toTitle = async (p) => { await hit(p, '.hud-btn[data-id="menu"]'); await tap(p, 'Zum Titel'); await confirm(p, 'Zum Titel'); await until(p, () => window.__app.screen === 'title'); };

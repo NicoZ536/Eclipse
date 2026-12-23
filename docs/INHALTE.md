@@ -41,7 +41,8 @@ wird nachts. Der Himmel passt also immer, nur Gespräche über die Sonne brauche
 **Licht bedeutet überall dasselbe:** Es macht Verlorene schwach, weil sie sich darin erinnern, wer sie waren. Im Dunkeln vergessen sie es.
 
 ### E1 · Die Frostkrone (Gebiet, Level 19; ab dem Sieg über Karhaz)
-- **Warum es den Ort gibt:** Es ist Karhaz' Winterburg. Auf dem Pass davor ist seine Tochter Linn erfroren, deshalb hat er die Sonne angekettet.
+- **Warum es den Ort gibt:** Es ist Karhaz' Winterburg. Als bei ihm das Brennholz ausging, schickte er seine kranke Tochter Linn dorthin. Auf dem
+  Pass davor ist sie erfroren, deshalb hat er die Sonne angekettet.
 - **Warum jetzt:** Karhaz ist besiegt, niemand sperrt mehr den Weg. Die Helden wollen wissen, was damals wirklich passiert ist.
 - **Wer kämpft:** Edda, Linns Amme. Sie war nur Holz holen, als das Kind erfror, und nimmt nun jedem das Feuer weg, damit Linn es warm hat.
   Zwischenboss Halvar, der Kutscher, räumt noch immer den Pass für Linns Schlitten.

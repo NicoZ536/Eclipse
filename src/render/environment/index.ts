@@ -21,7 +21,7 @@ import { createGates } from './gates';
 import { createInteractables } from './interactables';
 import { propLight } from './propLights';
 import { bakeShadeMap } from './shadeMap';
-import { THEMES, type Theme } from './theme';
+import { themeOf, type Theme } from './theme';
 import { Occluders } from './occluders';
 import type { EnvCtx, EnvModule, Placed } from './types';
 
@@ -36,7 +36,7 @@ export interface EnvDeps { scene: THREE.Scene; q: QualitySettings; u: WorldUnifo
 
 /** Baut aus einer LevelMap die vollständige Umgebung. Reihenfolge: Felder → Platzierungen → Lichtkarte → Netze. */
 export function createEnvironment(d: EnvDeps, map: LevelMap): Environment {
-  const { scene, u, q } = d, theme = THEMES[map.regionId], field = buildField(map), root = new THREE.Group(), mats = d.mats, placed: Placed[] = [], lights: LightPlacement[] = map.lights.slice(), occluders = new Occluders(); scene.add(root); clearPropCache([map.regionId, 'hub']);
+  const { scene, u, q } = d, theme = themeOf(map), field = buildField(map), root = new THREE.Group(), mats = d.mats, placed: Placed[] = [], lights: LightPlacement[] = map.lights.slice(), occluders = new Occluders(); scene.add(root); clearPropCache([map.regionId, 'hub']);
   const ctx: EnvCtx = { root, map, field, theme, q, u, tex: d.tex, occluders, place: (p) => placed.push(p), light: (l) => lights.push(l),
     material(w: WorldMatOpts = {}) { const o = w.hole ? { ...w, smooth: q.tier !== 'low' } : w, k = JSON.stringify([o.hole, o.firm, o.side, o.key, o.transparent, o.local, o.hatch]); let m = mats.get(k); if (!m) mats.set(k, (m = worldMaterial(u, d.lights.skip, o))); return m; } };
   for (const p of map.props) { placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: propY(field, p) }); if (p.kind.startsWith('b_')) for (const b of buildingLights(p.kind, p.variant)) { const sn = Math.sin(p.rot), cs = Math.cos(p.rot); lights.push({ x: p.x + (b.dx * cs + b.dz * sn) * p.scale, z: p.z + (b.dz * cs - b.dx * sn) * p.scale, y: b.y * p.scale, color: b.color, intensity: b.intensity, range: b.range, flicker: b.flicker }); }

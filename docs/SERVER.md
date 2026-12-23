@@ -515,9 +515,9 @@ Spalte „1 und 2“ ist heutiges Verhalten und bleibt.
 
 **Texte.** Drei Gruppen:
 
-1. *Die Zwei der Geschichte* (Fundstücke, Visionen, Veyra, Ende, „Das Echo der Zwei“) bleiben. Sie erzählen von zwei Gestalten, nicht von der Gruppe.
+1. *Die zwei Sonnenhüter der Geschichte* (Fundstücke, Visionen, Ende, „Die Stimmen der Sonnenhüter“) bleiben zwei. Sie sind Figuren, nicht die Gruppe.
 2. *Texte, die Spieler zählen oder „Partner“ sagen,* werden so gefasst, dass sie für jede Zahl stimmen: „dein Partner“ → „ein Gefährte“, „beide Helden“ → „alle Helden in der Nähe“, „zu zweit“ → „gemeinsam“. Betroffen: `data/synergies.ts`, `data/boons.ts` (36, 53, 91), `data/legendaryIds.ts` (7, 18), `data/talents/` (`soulcaller` 17, 20, 40; `guardian` 4, 11; `arcanist` 27; `shade` 13), `data/classes.ts` 32, `data/specials.ts` 7, `data/companions.ts` 34, Beschreibungen in `data/abilities/guardian.ts` und `soulcaller.ts`, `data/events/souls.ts`, `trials.ts`, `regional.ts`.
-3. *Zurufe mit genauer Zahl* erhalten eine Fassung für 3 und 4: „Zwei Schatten. Zwei Siegel.“ gilt weiter, weil es zwei Siegel sind. „Ihr seid auch zwei“ (Bosszeile) und „Geht zu zweit. Immer.“ (Veyra) brauchen eine Alternative, wenn n > 2.
+3. *Zurufe mit genauer Zahl* erhalten eine Fassung für 3 und 4: „Zwei Schatten. Zwei Siegel.“ gilt weiter, weil es zwei Siegel sind. „Ihr seid auch zwei“ (Bosszeile) und „Geht zu zweit. Immer.“ (Reesa) brauchen eine Alternative, wenn n > 2.
 
 Beschreibungstexte und Wirkung müssen zusammen geändert werden.
 

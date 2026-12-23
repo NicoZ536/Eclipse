@@ -17,17 +17,18 @@ interface Job { steps: LoadSteps | null; running: boolean }
 export class Loader {
   curtain: Curtain | null = null; private job: Job | null = null; /** Aufbau fertig, das erste Bild fehlt noch: seit wann */ private since = 0; private frames = 0;
   /** Es wird aufgebaut: Welt und Bild ruhen, ein zweiter Druck zählt nicht. */ get busy() { return !!this.job; }
+  /** Ohne Ladebild im Hintergrund: Ein Film ist zu sehen und läuft weiter. */ quiet = false;
   /** Das Ladebild verdeckt noch, was dahinter geschieht. */ get veiled() { return !!this.curtain?.up; }
   /** Zieht das Ladebild schon auf, der Aufbau (`run`) folgt gleich. null = ohne Ladebild, sofort weiter */
-  announce(view: LoadView): Promise<void> | null { const c = this.curtain; if (!c) return null; this.halt(); this.job = { steps: null, running: false }; return c.raise(view); }
-  /** Baut hinter dem Ladebild auf. Ein neuer Auftrag ersetzt den laufenden. */
-  run(view: LoadView, make: () => LoadSteps, fail: (e: unknown) => void) {
+  announce(view: LoadView): Promise<void> | null { const c = this.curtain; if (!c) return null; this.halt(); this.quiet = false; this.job = { steps: null, running: false }; return c.raise(view); }
+  /** Baut hinter dem Ladebild auf, mit `quiet` hinter einem Film. Ein neuer Auftrag ersetzt den laufenden. */
+  run(view: LoadView, make: () => LoadSteps, fail: (e: unknown) => void, quiet = false) {
     const c = this.curtain; if (!c) { for (const _ of make()); return; }
-    this.halt(); const job: Job = (this.job = { steps: null, running: false });
+    this.halt(); this.quiet = quiet; const job: Job = (this.job = { steps: null, running: false });
     void this.work(job, c, view, make).catch((e) => { if (this.job !== job) return console.error('Laden', e); this.job = null; this.since = 0; c.lower(); fail(e); });
   }
   private async work(job: Job, c: Curtain, view: LoadView, make: () => LoadSteps) {
-    await c.raise(view); if (this.job !== job) return; const steps = (job.steps = make());
+    if (!this.quiet) await c.raise(view); if (this.job !== job) return; const steps = (job.steps = make());
     for (let from = performance.now(); ; ) {
       job.running = true; let done: boolean | undefined; try { done = steps.next().done; } finally { job.running = false; }
       if (this.job !== job) { steps.return(); return; } if (done) break; if (performance.now() - from > SLICE) { await breathe(); from = performance.now(); if (this.job !== job) return; }

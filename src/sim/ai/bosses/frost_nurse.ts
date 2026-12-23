@@ -56,7 +56,7 @@ function sing(b: Boss): boolean {
 function reset(w: World, a: Actor) { a.mem.storm = a.mem.song = null; clearOrder(w); }
 
 defineBoss({
-  id: 'frost_nurse', intro: 'Ich bin Edda, die Amme von Linn. Das Kind friert, also brauche ich jedes Feuer. Eures auch!', lines: ['Gebt mir das Feuer! Linn hat eiskalte Hände, und ihr steht hier und wärmt euch!', 'Ich war nur kurz Holz holen! Als ich zurückkam, war sie schon erfroren!'], death: 'Linn ist tot. … Das weiß ich schon lange. Nehmt ihre Laterne mit, sie soll nicht hier im Dunkeln stehen.',
+  id: 'frost_nurse',
   keep: 1.6, rest: [[1.1, 1.8], [0.9, 1.5], [0.8, 1.3]], speed: [0.95, 1.2, 1.2], arena: [0, 1, 2], eclipse: [0.1, 0.25, 0.4],
   moves: [
     { id: 'ed_swing', w: 4, then: (b) => (b.phase > 1 && b.w.rng.chance(0.45) ? ['ed_staff'] : []) }, { id: 'ed_staff', w: 3 }, { id: 'ed_icicles', w: 3 }, { id: 'ed_embers', w: 2.5, min: 2 },

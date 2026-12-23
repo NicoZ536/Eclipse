@@ -84,7 +84,7 @@ void main(){ float h=vP.y*.5+.5,id=floor(vX*7.),n=texture2D(uDetail,vec2(id*.137
 }`;
 
 export function createWeather(ctx: EnvCtx): EnvModule {
-  const { map, theme: t, q, u, root } = ctx, id = map.regionId, kind = Regions.get(id).weather, quads: { g: THREE.InstancedBufferGeometry; m: THREE.ShaderMaterial; o: THREE.Mesh }[] = []; let sd = map.seed + 1; const rnd = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return ((sd ^ (sd >>> 15)) >>> 0) / 4294967296; };
+  const { map, theme: t, q, u, root } = ctx, id = map.regionId, kind = map.scene === 'prolog' ? 'rain' as const : Regions.get(id).weather, quads: { g: THREE.InstancedBufferGeometry; m: THREE.ShaderMaterial; o: THREE.Mesh }[] = []; let sd = map.seed + 1; const rnd = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return ((sd ^ (sd >>> 15)) >>> 0) / 4294967296; };
   const C = (h: string) => new THREE.Color(h), add = (n: number, vertexShader: string, fragmentShader: string, uniforms: Record<string, THREE.IUniform>, order: number, modes?: Float32Array, [nx, ny]: readonly [number, number] = [1, 1]) => {
     const g = new THREE.InstancedBufferGeometry(); const pos: number[] = [], mid: number[] = [], tri: number[] = [];
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = (k: number) => (k / nx) * 2 - 1, y = (k: number) => (k / ny) * 2 - 1, v = pos.length / 3; pos.push(x(i), y(j), 0, x(i + 1), y(j), 0, x(i + 1), y(j + 1), 0, x(i), y(j + 1), 0); for (let k = 0; k < 4; k++) mid.push(x(i + 0.5), y(j + 0.5)); tri.push(v, v + 1, v + 2, v, v + 2, v + 3); }
