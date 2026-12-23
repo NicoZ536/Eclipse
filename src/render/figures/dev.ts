@@ -1,5 +1,7 @@
 /**
  * Figurenvorschau (nur Entwicklung): figures.html?id=guardian&weapon=sword_shield&tier=2&wt=2&clip=attack1&view=close|game|back|side|top
+ * Bewegungen: &act=at_hammer,at_hammer:1,intro&at=-0.5,-0.1,0,0.1,0.4 – Zeilen = Aktion samt Nummer der Fassung mit ihren wirklichen Zeiten, Spalten = Sekunden ab dem Auslösen (ohne `at` gleichmäßig verteilt)
+ * Gesten in denselben Zeilen: &act=calm:0,alert:1,talk:0,drink,wear:1,cheer,help (anim/stir.ts), mit `ids=guardian,shade` je Zeile eine andere Figur
  * Bilderbogen (auch ~0,~1,~2 für eigene Ruhegesten): &sheet=<clip,clip,…>&n=<Bilder je Clip> · Aufstellung: &lineup=id,id,… · &status=burn,freeze&elite=volatile&phase=2&bg=light
  */
 import * as THREE from 'three';
@@ -45,11 +47,25 @@ function place(id: string, x: number, z: number, yaw: number, clip = 'idle'): Un
   g.add(f.root); scene.add(g); g.position.set(x, 0, z); { const m = get('mien', ''); if (m && f instanceof RiggedFigure) (f as unknown as { xc: { mien: unknown } }).xc.mien = Object.fromEntries(m.split(',').map((e) => { const [k, v] = e.split(':'); return [k, k === 'look' ? v!.split('/').map(Number) : +v!]; })); } // mien=smile:1,talk:0.3 hält den Ausdruck fest
   const n: Unit = { f, a, x, z, yaw, clip }; setClip(a, clip); units.push(n); return n; }
 const settle = (n: Unit) => { if (!treadmill) return; const p = n.f.root.position; n.f.root.parent!.position.set(n.x - p.x, 0, n.z - p.z); };
-const sheet = list('sheet'), lineup = list('lineup'), id = get('id', 'guardian'), view = get('view', 'close'), cx = new THREE.Vector3(0, 0.95, 0); let radius = 3.6;
+const acts = list('act'), sheet = list('sheet'), lineup = list('lineup'), id = get('id', 'guardian'), view = get('view', 'close'), cx = new THREE.Vector3(0, 0.95, 0); let radius = 3.6;
 const YAW: Record<string, number> = { front: 0, close: 0.6, side: Math.PI / 2, back: Math.PI - 0.5, left: -Math.PI / 2, game: 0.7, top: 0 };
 function frameCam(w: number, h: number, zoom: number) { const el = view === 'game' ? 0.96 : view === 'top' ? 1.35 : +get('el', '0.22'); const fov = (35 * Math.PI) / 360, d = view === 'game' && !sheet.length && !Q.get('fit') ? 26 : Math.max(h / 2 / Math.tan(fov), w / 2 / Math.tan(fov) / cam.aspect) * 1.12 * zoom; cam.position.set(cx.x, cx.y + Math.sin(el) * d, cx.z + Math.cos(el) * d); cam.lookAt(cx); }
 const H = +get('h', '2.1'), zoom = +get('zoom', '1'), face = +get('yaw', String(YAW[view] ?? 0.6));
-if (sheet.length) { // Zeilen = Clips, Spalten = Zeitpunkte
+/** Sekunden je Zustand, die keine Fähigkeit sind */ const SCENES: Record<string, number> = { intro: 2.6, phase: 3.2, stagger: 3.6, death: 4, 'at_forge:slam': 1.5 };
+if (acts.length) {
+  await import('../../sim/content'); const { Abilities } = await import('../../sim/registry'), { fan } = await import('./anim/clips'), { actsOf, stirsFor } = await import('./anim/stir'), { nameOf } = await import('./anim/gaits'), cast = list('ids'), at = list('at').map(Number), n = at.length || +get('n', '9'), sp = +get('gap', String(H * 0.9)), rowH = H * 1.18;
+  const el = view === 'game' ? 0.96 : +get('el', '0.22'), upY = Math.cos(el), upZ = -Math.sin(el), W = n * sp + 0.3, T = Math.max(acts.length * rowH, (W * innerHeight) / innerWidth) * 1.02, eye = new THREE.OrthographicCamera((-T * innerWidth) / innerHeight / 2, (T * innerWidth) / innerHeight / 2, T / 2, -T / 2, 0.1, 400); // gleichlaufend: jede Zeile im selben Blickwinkel
+  { const k = -((acts.length - 1) * rowH) / 2, c = new THREE.Vector3(((n - 1) * sp) / 2, k * upY + H * 0.48, k * upZ); eye.position.set(c.x, c.y + Math.sin(el) * 100, c.z + Math.cos(el) * 100); eye.lookAt(c); }
+  floor.visible = warm.visible = false; scene.background = new THREE.Color('#cbbd9c');
+  acts.forEach((e, r) => { const [, name = '', nr] = /^(.*?)(?::(\d+))?$/.exec(e)!, who = cast[r] ?? cast[cast.length - 1] ?? id, model = (createFigure(makeActor(who), q) as RiggedFigure).model, gest = (name === 'calm' || name === 'alert' || name === 'talk' ? stirsFor(model)[name] : ['drink', 'wear', 'cheer', 'help'].includes(name) ? actsOf(nameOf(model.key), model.style, name as 'drink') : null)?.[+(nr ?? 0)], scene_ = SCENES[name], d = gest ? { windup: 0, active: gest.o?.dur ?? 2, recover: 0, anim: 'idle' } : scene_ ? { windup: 0, active: scene_, recover: 0, anim: 'roar' } : Abilities.get(name), L = d.windup + d.active + d.recover, hop = +get('hop', '0');
+    for (let i = 0; i < n; i++) {
+      const u = place(who, i * sp, 0, face, 'idle'), a = u.a, f = u.f as RiggedFigure, m = f.model.moves?.[name], T = at.length ? d.windup + at[i]! : (L * (i + 0.5)) / n; if (m && nr !== undefined) { const v = fan(m)[+nr]!; (f as unknown as { model: unknown }).model = { ...f.model, moves: { ...f.model.moves, [name]: { k: v.k, o: v.o } } }; }
+      for (let k = 0; k < 40; k++) advance(u, 1 / 60); if (gest) Object.assign(f, { wish: { m: gest, at: (f as unknown as { time: number }).time } }); else if (name === 'death') setClip(a, 'death'); else { a.action = { id: name, phase: 'windup', t: 0, windup: d.windup, active: d.active, recover: d.recover, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } as Actor['action']; a.anim = { clip: d.anim as AnimClip, t: 0, dur: L, seq: ++seq }; }
+      for (let t = 0; t < T; t += 1 / 60) { if (a.action) { a.action.t += 1 / 60; a.action.phase = a.action.t < d.windup ? 'windup' : a.action.t < d.windup + d.active ? 'active' : 'recover'; const p = (a.action.t - d.windup) / d.active; f.root.position.y = a.y = hop && p > 0 && p < 1 ? hop * 4 * p * (1 - p) : 0; } a.anim.t += 1 / 60; if (a.dead) a.deadT += 1 / 60; f.root.rotation.y = u.yaw; f.update(a, 1 / 60, null); }
+      const p = f.root.position; f.root.parent!.position.set(u.x - p.x, -r * rowH * upY, -r * rowH * upZ - p.z);
+    } });
+  gl.render(scene, eye); Object.assign(window, { __ready: true });
+} else if (sheet.length) { // Zeilen = Clips, Spalten = Zeitpunkte
   const n = +get('n', '8'), sp = +get('gap', String(H * 0.8)), rowH = H * 1.18; cx.set(((n - 1) * sp) / 2, (-(sheet.length - 1) * rowH) / 2 + H * 0.48, 0); floor.visible = false; warm.visible = false; scene.background = new THREE.Color('#cbbd9c');
   sheet.forEach((c, r) => { const L = restOf(id, c)?.o?.dur ?? clipLength(c); for (let i = 0; i < n; i++) { const u = place(id, i * sp, 0, face, 'idle'); u.f.root.parent!.position.y = -r * rowH; for (let k = 0; k < 20; k++) advance(u, 1 / 60); u.clip = c; startRest(u, c); const loop = c in SPEED; setClip(u.a, c); const T = loop ? 1.2 + (i / n) * L : (L * (i + 0.5)) / n; if (loop) (u.f as unknown as { loco: { phase: number } }).loco && ((u.f as unknown as { loco: { phase: number } }).loco.phase = 0); for (let t = 0; t < T; t += 1 / 60) advance(u, 1 / 60); const p = u.f.root.position; u.f.root.parent!.position.set(u.x - p.x, -r * rowH - u.a.y, -p.z); } });
   frameCam(n * sp + 0.3, sheet.length * rowH, zoom); Object.assign(window, { __ready: true }); gl.render(scene, cam);

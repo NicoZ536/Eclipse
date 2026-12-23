@@ -1,3 +1,4 @@
+import { baseSteps } from './hud/minimap';
 import { viewH } from '../input/viewport';
 import { followNews } from './panels/news';
 import type { AppApi, AudioApi, GameSession, InputApi, RenderApi, ScreenId, UiSound } from '../contracts/app';
@@ -5,6 +6,7 @@ import type { ActionResult, MetaAction } from '../contracts/meta';
 import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
 import { h } from './core/dom';
 import { bestNews } from './core/finds';
+import { warmWares } from './panels/wares';
 import { btn } from './core/widgets';
 import { initialFocus, installFocusNav, markFocus, restoreFocus, topLayer, type FocusMark } from './core/focusnav';
 import { PressGuard } from './core/guard';
@@ -32,6 +34,7 @@ import './styles/screens.css';
 import './styles/hud.css';
 import './styles/touch.css';
 import './styles/panels.css';
+import './styles/bag.css';
 import './styles/buildings.css';
 import './styles/talk.css';
 import './styles/account.css';
@@ -67,12 +70,13 @@ class UiShell implements Ui {
     app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if ((this.acting || this.keeping) && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
     app.on('prologOffer', () => { const at = app.screen; void this.confirm({ title: 'Die alte Straße', text: 'Willst du erleben, wie deine Reise begonnen hat? Es dauert etwa zehn Minuten.', yes: 'Ja, zeig es mir', no: 'Nein, ans Feuer' }).then((ok) => { if (ok) app.prolog?.accept(); else if (app.screen === at) app.prolog?.decline(); /* sonst ging es inzwischen woandershin */ }); });
-    app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('paused', () => this.hush()); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged()); app.on('account', () => { this.refresh(); this.desk.sync(); });
+    app.on('profile', () => { this.syncKit(); this.warm(); this.refresh(); }); app.on('paused', () => this.hush()); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged()); app.on('account', () => { this.refresh(); this.desk.sync(); });
+    app.draft = baseSteps;
     app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking || this.desk.open || !!this.system.window;
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog && !this.desk.open && (app.alone || !this.system.window)) this.open('pause'); });
     app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) { this.dropDialog(); this.uncover(); } if (e.type === 'runEnd') this.clear(); });
     // Geht der letzte Mitspieler, während ein Fenster offen ist, darf die Welt von da an ruhen. Gespräche regeln das selbst: Ihre Antwort braucht einen Schritt.
-    app.on('frame', ({ dt }) => { this.syncDevice(); if (this.panel && !this.dialog && !app.paused && app.screen === 'game' && worldRests(app.session)) app.setPaused(true); if (!(this.loading.up && this.loading.solid)) this.hud?.frame?.(dt); /* Titel und Hinweise beginnen erst, wenn man sie sieht */ this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
+    app.on('frame', ({ dt }) => { this.syncDevice(); if (this.panel && !this.dialog && !app.paused && app.screen === 'game' && worldRests(app.session)) app.setPaused(true); if (this.loading.up && this.loading.solid) this.hud?.prepare?.(); else this.hud?.frame?.(dt); /* Titel und Hinweise beginnen erst, wenn man sie sieht */ this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
     input.onAction((a) => this.action(a));
     root.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = (e.target as Element).closest?.('button:not(:disabled)'); if (b && !b.contains(e.relatedTarget as Node | null)) audio.ui('hover'); }, { passive: true });
     installFocusNav(this, () => this.back());
@@ -101,8 +105,10 @@ class UiShell implements Ui {
   private mountHud() {
     const s = this.app.screen === 'game' ? this.app.session : null; if (s && this.hud && this.hudFor === s) return;
     this.hud?.dispose?.(); this.hudFor = s; this.hud = s ? createHud(this) : null;
-    this.hudLayer.replaceChildren(...(this.hud ? [this.hud.el] : []));
+    this.hudLayer.replaceChildren(...(this.hud ? [this.hud.el] : [])); this.warm();
   }
+  /** In der Zuflucht ist Zeit: Die Bilder der eigenen Ausrüstung entstehen dort im Voraus. */
+  private warm() { const c = this.app.character; if (c && this.app.screen === 'game' && this.app.session?.map.regionId === 'hub') warmWares([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)]); }
   /** Der Ping ändert sich jede Sekunde und betrifft nur die Lobby; ein voller Neuaufbau risse Fingern und Kurzinfos den Boden weg. */
   private lobbyChanged() { const k = lobbyKey(this.app.lobby); if (k === this.lobbySeen) { if (this.app.screen === 'lobby') this.screen?.update?.(); return; } this.lobbySeen = k; this.noteCrew(); this.refresh(); }
   /** Wer kommt, geht oder sich bereit meldet, ist zu hören; ein Klang je Änderung. */ private crew = crewOf([]);
@@ -195,7 +201,7 @@ class UiShell implements Ui {
     if (this.asking) this.answer(false); this.below.ask = markFocus(this.root); const born = performance.now();
     const reply = (v: boolean) => () => { if (performance.now() - born < ASK_GUARD_MS) return; this.click(); this.answer(v); };
     const no = btn(this, spec.no ?? 'Abbrechen', reply(false), { sound: false }), yes = btn(this, spec.yes, reply(true), { tone: spec.danger ? 'danger' : 'primary', sound: false });
-    this.askLayer.replaceChildren(h('div.layer.veil.ask-veil', h('div.ask', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': spec.title, 'aria-describedby': 'ask-text' }, h('h3', spec.title), h('p.scroll', { id: 'ask-text' }, spec.text), h('div.row', no, yes))));
+    this.askLayer.replaceChildren(h('div.layer.veil.ask-veil', h('div.ask', { class: spec.body ? 'roomy' : '', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': spec.title, 'aria-describedby': 'ask-text' }, h('h3', spec.title), spec.body ? [h('p.sr', { id: 'ask-text' }, spec.text), spec.body] : h('p.scroll', { id: 'ask-text' }, spec.text), h('div.row', no, yes))));
     return new Promise((res) => { this.asking = res; this.syncInput(); (spec.danger ? no : yes).focus({ preventScroll: true }); });
   }
   private askLayer = h('div.layer.layer-ask');

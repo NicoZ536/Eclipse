@@ -54,7 +54,7 @@ export class StatusVisuals {
   private armWash?: [string, number]; private armRim?: [string, number];
   constructor(private f: RiggedFigure) { this.base = f.model.rim ? new THREE.Color(f.model.rim) : null; }
   private overlay(k: OverlayKind, on: number, color: string, dt: number, t: number) {
-    let o = this.overlays.get(k); if (!o) { if (!on) return; const m = new THREE.Mesh(overlayGeometry(k), borrow(k, color)), M = this.f.model, r = M.rig.kind === 'quad' ? M.height * 0.6 : Math.max(0.42, M.height * 0.27); m.renderOrder = 3;
+    if (!on && !this.overlays.size) return; let o = this.overlays.get(k); if (!o) { if (!on) return; const m = new THREE.Mesh(overlayGeometry(k), borrow(k, color)), M = this.f.model, r = M.rig.kind === 'quad' ? M.height * 0.6 : Math.max(0.42, M.height * 0.27); m.renderOrder = 3;
       if (k === 'shield') { m.position.y = M.height * 0.5; m.scale.set(r * 1.45, M.height * 0.57, r * 1.45); } else if (k === 'flame') m.scale.set(r * 0.95, M.height * 0.95, r * 0.95); else if (k === 'rime') m.scale.set(r * 0.98, M.height * 0.98, r * (M.rig.kind === 'quad' ? 1.25 : 0.98)); else m.scale.set(r * 1.05, M.height * 0.5, r * 1.05); this.f.root.add(m); o = { m, a: 0 }; this.overlays.set(k, o); }
     o.a = damp(o.a, on, 9, dt); const mat = o.m.material as THREE.ShaderMaterial; o.m.visible = o.a > 0.02; mat.uniforms.uA!.value = o.a; mat.uniforms.uT!.value = t; if (on) (mat.uniforms.uC!.value as THREE.Color).copy(lin(color));
   }
@@ -64,11 +64,11 @@ export class StatusVisuals {
     for (let i = 0; i < a.statuses.length; i++) { const s = a.statuses[i]!; wash = WASH[s.id] ?? wash; rim = RIM[s.id] ?? rim; if (s.id === 'burn') burn = 1; else if (s.id === 'freeze') ice = 1; } if (gone) { rim = null; burn = ice = 0; }
     const frozen = ice, rime = a.shield > 0 && !gone && !a.dead && ICED.has(a.defId) ? 0.55 + 0.45 * Math.min(1, a.shield / Math.max(1, (a.stats?.maxHp ?? 1) * 0.25)) : 0; if (rime) { rim ??= FROSTED; ice = Math.max(ice, rime * 0.62); }
     const armour = this.f.model.armour && a.shield > 0 && !gone && !a.dead ? this.f.model.armour : null; if (armour) { this.armWash ??= [armour, 0.12]; this.armRim ??= [armour, 2.6]; wash = this.armWash; rim = this.armRim; }
-    const w = u.uWash.value, k = wash ? wash[1] : 0; if (wash) { const c = lin(wash[0]); w.x = c.r; w.y = c.g; w.z = c.b; } w.w = damp(w.w, k, 8, dt); if (!wash) rest(w); const cold = damp(u.uIce.value, ice, ice ? 18 : 6, dt); u.uIce.value = cold < GONE ? 0 : cold;
+    const w = u.uWash.value, k = wash ? wash[1] : 0; if (wash) { const c = lin(wash[0]); w.x = c.r; w.y = c.g; w.z = c.b; } if (w.w || k) { w.w = damp(w.w, k, 8, dt); if (!wash) rest(w); } if (ice || u.uIce.value) { const cold = damp(u.uIce.value, ice, ice ? 18 : 6, dt); u.uIce.value = cold < GONE ? 0 : cold; }
     const el = a.elite?.length && !gone ? eliteColor(a.elite[Math.floor(t * 0.5) % a.elite.length]!) : null; const flick = rim?.[0] === '#cfd8ff' ? (Math.sin(t * 47) > 0.2 ? 1 : 0.3) : 1;
     const L = u.uLine.value, line = rim ? lin(rim[0]) : el ? lin(el) : gone ? null : this.base; // Umriss wechselt von Tusche zur Bedeutungsfarbe
-    if (line) { const q = L.w < 0.05 ? 1 : Math.min(1, dt * 9); L.x += (line.r - L.x) * q; L.y += (line.g - L.y) * q; L.z += (line.b - L.z) * q; } L.w = damp(L.w, line ? flick : 0, 12, dt); if (!line) rest(L);
-    const wide = rim ? rim[1] : el ? 1.9 + 0.3 * Math.sin(t * 3.2) : this.base ? 1.05 : 1, now = damp(u.uLineW.value, wide, 10, dt); u.uLineW.value = Math.abs(now - wide) < GONE ? wide : now;
+    if (line) { const q = L.w < 0.05 ? 1 : Math.min(1, dt * 9); L.x += (line.r - L.x) * q; L.y += (line.g - L.y) * q; L.z += (line.b - L.z) * q; } if (line || L.w) { L.w = damp(L.w, line ? flick : 0, 12, dt); if (!line) rest(L); }
+    const lw = u.uLineW, wide = rim ? rim[1] : el ? 1.9 + 0.3 * Math.sin(t * 3.2) : this.base ? 1.05 : 1, was = lw.value; if (was !== wide) { const now = damp(was, wide, 10, dt); lw.value = Math.abs(now - wide) < GONE ? wide : now; }
     const alive = a.dead || gone ? 0 : 1; this.overlay('flame', burn * alive, '#ff6a1c', dt, t); this.overlay('shield', a.shield > 0 && !this.f.model.armour && !rime ? alive * 0.9 : 0, '#6fb4ff', dt, t); this.overlay('ice', frozen * alive, '#a8e4ff', dt, t); this.overlay('rime', rime * alive, '#9fdcfa', dt, t);
   }
   dispose() { for (const [k, o] of this.overlays) giveBack(k, o.m.material as THREE.ShaderMaterial); this.overlays.clear(); }

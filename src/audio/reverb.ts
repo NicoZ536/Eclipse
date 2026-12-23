@@ -58,20 +58,21 @@ export const lengthOf = (room: RoomClass, mono = false): number => { const r = R
  * Fahne und Reflexionen entstehen auf getrennten Kanälen, weil ihr Verhältnis erst nach dem Rechnen genau feststeht.
  */
 export async function renderRoom(room: RoomClass, rate: number, mono = false, taps = true): Promise<AudioBuffer> {
-  const r = taps ? ROOMS[room] : { ...ROOMS[room], taps: [] }, rt = decayOf(r).map((s, k) => s * (TUNE[room]?.[k] ?? 1)), t0 = r.pre / 1000, size = Math.ceil(lengthOf(room, mono) * rate), ctx = new OfflineAudioContext(4, size, rate), source = noiseFor(ctx);
+  const r = taps ? ROOMS[room] : { ...ROOMS[room], taps: [] }, rt = decayOf(r).map((s, k) => s * (TUNE[room]?.[k] ?? 1)), t0 = r.pre / 1000, size = Math.ceil(lengthOf(room, mono) * rate), ctx = new OfflineAudioContext(4, size, rate), source = noiseFor(ctx); await breathe();
   const out = ctx.createChannelMerger(4), lane = [0, 1, 2, 3].map((c) => { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 180; f.Q.value = -3; f.connect(out, 0, c); return f; }); out.connect(ctx.destination);
   // Fahne: Rauschen -> je Band Filter, Abklingen, Farbe
   const src = ctx.createBufferSource(), split = ctx.createChannelSplitter(3), rise = [0, 1].map((c) => { const g = ctx.createGain(); g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, t0 + Math.max(0.006, r.rise / 1000)); g.connect(lane[c]!); return g; });
   src.buffer = source; src.connect(split);
-  BANDS.forEach((hz, k) => {
+  for (const [k, hz] of BANDS.entries()) {
+    if (k === BANDS.length >> 1) await breathe(); // das Netz aus Filtern kostet am Stück mehrere Millisekunden
     const color = 10 ** (r.color[k]! / 20), band = (from: number, amount: number) => {
       const g = ctx.createGain(), v = color * amount; g.gain.setValueAtTime(v, 0); g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(v * 1e-6, t0 + 2 * rt[k]!);
       let n: AudioNode = split; const edge = (type: 'lowpass' | 'highpass', at: number) => { for (const q of STEEP) { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = at; f.Q.value = q; if (n === split) split.connect(f, from); else n.connect(f); n = f; } };
       if (k) edge('highpass', hz * Math.SQRT1_2); if (k < BANDS.length - 1) edge('lowpass', hz * Math.SQRT2); return n.connect(g);
     };
     band(0, 1).connect(rise[0]!); band(1, 1).connect(rise[1]!); const low = band(2, SHARED[k]!); low.connect(rise[0]!); low.connect(rise[1]!);
-  });
-  src.start();
+  }
+  src.start(); await breathe();
   // Reflexionen: kurze Rauschstöße, je Seite 0,17 ms versetzt
   const burst = ctx.createBuffer(1, Math.ceil(0.0022 * rate), rate), d = burst.getChannelData(0), n = source.getChannelData(0); d[0] = 2.2; for (let i = 1; i < d.length; i++) d[i] = n[i * 7]! * 1.7 * Math.exp((-4 * i) / d.length);
   for (const [ms, db, pan, hz] of r.taps) for (const side of [0, 1]) {
@@ -115,7 +116,7 @@ export class Reverb {
   get room() { return this.now?.room ?? null; }
   /** Neue Karte: rechnet ihre Räume nacheinander, den ersten zuerst. Was die alte Karte schon hatte, bleibt. */
   async load(rooms: RoomMap): Promise<void> {
-    if (this.map === rooms.map) return; this.map = rooms.map; const job = ++this.job; this.done = []; if (typeof OfflineAudioContext === 'undefined') return;
+    if (this.map === rooms.map) return; this.map = rooms.map; const job = ++this.job; this.done = []; await breathe(); if (job !== this.job) return; /* nicht im ersten Bild der Karte */ if (typeof OfflineAudioContext === 'undefined') return;
     const want = pickHalls(rooms.classes), first = nearest(rooms.current, want); want.sort((a, b) => +(b === first) - +(a === first)); for (const h of this.halls) if (!want.includes(h.room)) { this.free(h); if (this.now === h) this.now = null; } this.halls = this.halls.filter((h) => want.includes(h.room));
     for (const room of want) { if (this.halls.some((h) => h.room === room)) continue; const buffer = await renderRoom(room, this.ctx.sampleRate, this.mono).catch(() => null); if (job !== this.job) return; if (buffer) this.done.push({ room, buffer }); }
     noise = null;

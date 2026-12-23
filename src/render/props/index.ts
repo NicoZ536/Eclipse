@@ -31,4 +31,5 @@ const derive = (g: THREE.BufferGeometry, key: string, make: () => THREE.BufferGe
 export const propLod = (g: THREE.BufferGeometry, cell: number) => derive(g, 'd' + cell, () => detailLod(g, cell));
 /** grobes Schattenmodell zu einer Requisite */
 export const propShadow = (g: THREE.BufferGeometry, coarse = 1) => derive(g, 's' + coarse, () => shadowProxy(g, coarse));
-export function clearPropCache(keep: string[] = []) { for (const [k, g] of cache) if (!keep.some((r) => k.startsWith(r + '/'))) { g.dispose(); cache.delete(k); } }
+/** Auch die Nebenmodelle: Sichtfenster zeichnen sie einzeln, ohne Freigabe hielte Three.js sie samt Rechenfeldern für immer */
+export function clearPropCache(keep: string[] = []) { for (const [k, g] of cache) if (!keep.some((r) => k.startsWith(r + '/'))) { g.dispose(); for (const d of derived.get(g)?.values() ?? []) d.dispose(); cache.delete(k); } }

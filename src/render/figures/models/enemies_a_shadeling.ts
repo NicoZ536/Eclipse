@@ -6,7 +6,7 @@ import { C } from '../anim/pose';
 import type { ExtraCtx, FigureModel } from '../model';
 import { armFrame, bone, cloth, glow, skin } from '../parts/body';
 import { chainSkin } from '../parts/gear';
-import { PI, VOID, bump, clawHand, lerp, limb, rift, surface, tatter, type Surf } from './enemies_a_util';
+import { PI, VOID, about, bump, clawHand, lerp, limb, rift, surface, tatter, type Surf } from './enemies_a_util';
 
 export function shadeling(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.17, legL: 0.17, ankle: 0.07, foot: 0.1, hipW: 0.065, spine: 0.08, chest: 0.1, shW: 0.1, shH: 0.1, neckH: 0.11, neck: 0.03, armU: 0.22, armL: 0.24, head: 0.36 })), H = rig.body.hipH, c = rig.at('head'), cy = c[1] + rig.body.head * 0.42, sh = rig.at('armL')[1];
@@ -16,9 +16,10 @@ export function shadeling(detail: number): FigureModel {
   const plumeA: V3[] = [[0.05, cy + 0.05, -0.08], [0.11, cy + 0.06, -0.27], [0.12, cy - 0.04, -0.46], [0.18, cy - 0.08, -0.7]], plumeB: V3[] = [[-0.07, cy + 0.02, -0.08], [-0.14, cy - 0.02, -0.22], [-0.15, cy - 0.12, -0.34], [-0.2, cy - 0.16, -0.46]]; 
   rig.bone('x_haar', 'head', [0, cy, 0]); trail('ea', 'x_haar', plumeA, 0.05); trail('eb', 'x_haar', plumeB, 0.05); // eigener Knochen in der Kopfmitte: der Schopf gleitet beim Beugen in den Nacken
   const s = new Sculpt(rig, detail);
-  const dark: Paint = skin('#474260', '#322e48', { raw: true, noise: 0.35 }), wisp: Paint = cloth('#585074', '#37315a', { raw: true }), wisp2: Paint = cloth('#454061', '#7a6aa8', { raw: true }), mask = bone('#efe5cb', '#d6c8a6', { raw: true, noise: 0.14 }), claw = skin('#4d4766', '#d8cdb2', { raw: true }), eye = glow('#d3a8ff', 1), rot = glow('#a35cff', 0.9);
+  const dark: Paint = skin('#5b4f8a', '#3c3266', { raw: true, noise: 0.2 }), wisp: Paint = cloth('#7a58c8', '#4a3390', { raw: true }), wisp2: Paint = cloth('#5c45a0', '#a78be0', { raw: true }), mask = bone('#fbf2da', '#e6d8b6', { raw: true, noise: 0.08 }), claw = skin('#6b5ea0', '#f0e4c8', { raw: true }), eye = glow('#d3a8ff', 1), rot = glow('#a35cff', 0.9);
 
   // Kopf: dunkler Rauchball, darauf die schiefe Maske mit gezackter Bruchkante auf der rechten Seite
+  about(s, [0, cy - 0.15, -0.05], 1.22, () => {
   s.ball([0, cy - 0.003, 0.008], [0.15, 0.165, 0.166], dark, { skin: 'head', seg: 11, rows: 7, hatch: 1 });
   s.at([0, cy, 0.0], [-0.06, 0.05, 0.13], 1, () => {
     const from: V3 = [0, 0, -0.1], edge = (v: number) => 0.3 + 0.12 * Math.sin(v * 19) * (0.5 + noise3(v * 9, 3, 1)) + 0.12 * bump(v, 0.45, 0.16); // fehlender Anteil rechts
@@ -33,7 +34,8 @@ export function shadeling(detail: number): FigureModel {
     // Fangzähne am Maskenrand, dahinter der dunkle Schlund
     for (let i = 0; i < 6; i++) { const u = 0.4 + i * 0.095, q = full(u, 0.97), l = 0.052 + 0.045 * noise3(i * 1.9, 1, 1); s.horn([[q[0], q[1] + 0.025, q[2]], [q[0] * 1.02, q[1] - l * 0.4, q[2] + 0.012], [q[0] * 0.95, q[1] - l, q[2] - 0.004]], 0.0165, mask, { skin: 'head', seg: 4, steps: 2, noOcc: true }); }
   });
-  s.horn(plumeA, 0.085, wisp, { skin: chainSkin(rig, ['ea']), seg: 6, steps: 8, flat: 0.7, taper: 1.4, hatch: 0 }); s.horn(plumeB, 0.065, wisp2, { skin: chainSkin(rig, ['eb']), seg: 5, steps: 6, flat: 0.7, taper: 1.4, hatch: 0 });
+  });
+  s.horn(plumeA, 0.115, wisp, { skin: chainSkin(rig, ['ea']), seg: 6, steps: 8, flat: 0.7, taper: 1.4, hatch: 0 }); s.horn(plumeB, 0.09, wisp2, { skin: chainSkin(rig, ['eb']), seg: 5, steps: 6, flat: 0.7, taper: 1.4, hatch: 0 });
   for (let i = 0; i < 6; i++) { const a = (i - 2.5) * 0.55, l = 0.15 + 0.14 * noise3(i * 2.1, 4, 2), x = Math.sin(a) * 0.13, y = Math.cos(a) * 0.1; s.horn([[x, cy + y - 0.02, 0.02], [x * 1.2, cy + y + 0.055, -0.08], [x * 1.4, cy + y + 0.03, -0.1 - l * 0.6], [x * 1.3, cy + y + 0.07, -0.12 - l]], 0.05, i % 2 ? wisp2 : wisp, { skin: 'x_haar', seg: 4, steps: 5, flat: 0.6, taper: 1.6, hatch: 0 }); }
 
   // Leib, Glieder, Glutriss in der Brust
@@ -43,7 +45,7 @@ export function shadeling(detail: number): FigureModel {
   s.both((sd) => {
     const k = sd > 0 ? 0.8 : 1.05, a = rig.at('footL'), l = rig.at('legL'); // rechts die größere Kralle
     armFrame(s, () => { limb(s, [[0.02, 0.03, -0.03], [-0.03, 0.036], [-0.13, 0.023], [-0.21, 0.024], [-0.29, 0.03], [-0.44, 0.018 * k]], dark, { skin: ['shL', 'armL', 'foreL'], seg: 6 }); s.horn([[0.0, -0.2, -0.01], [0.02, -0.17, -0.08], [0.03, -0.1, -0.16]], 0.026, wisp2, { skin: 'foreL', seg: 4, steps: 3 }); });
-    clawHand(s, claw, { k, len: sd > 0 ? 0.15 : 0.21, n: 3, r: 0.021, seg: 4 });
+    clawHand(s, claw, { k: k * 1.25, len: sd > 0 ? 0.15 : 0.22, n: 3, r: 0.027, seg: 4 });
     limb(s, [[l[1] + 0.02, 0.038, l[0]], [l[1] - 0.09, 0.04, l[0], 0.006], [l[1] - 0.19, 0.024, l[0]], [a[1] - 0.02, 0.019, l[0]]], dark, { skin: ['legL', 'shinL'], seg: 6, flat: true });
     for (const x of [-0.028, 0, 0.028]) s.horn([[a[0] + x * 0.4, 0.05, -0.02], [a[0] + x, 0.045, 0.06], [a[0] + x * 1.7, 0.006, 0.15]], 0.022, claw, { skin: ['footL', 'toeL'], seg: 4, steps: 3 });
   });

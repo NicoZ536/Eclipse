@@ -31,8 +31,8 @@ export function saveRoutes(helper: Helper, now?: Clock): [string, Route][] {
       return new Answer({ raw: s.raw, headers: { 'Content-Type': 'text/plain; charset=utf-8', ETag: `"${s.rev}"`, Vary: 'Accept-Encoding', ...(pack ? { 'Content-Encoding': 'gzip' } : {}) } });
     }],
     ['PUT save', async (c): Promise<ApiRoutes['PUT save']['out']> => {
-      const l = await c.login(), base = whole(/^"(\d+)"$/.exec(c.req.headers['if-match'] ?? '')?.[1]), reason = REASONS.find((r) => r === (c.req.headers['x-save-reason'] ?? 'client')); if (!reason) throw FAULT.request(); limit(l.accountId);
-      const r = await store(c, l.accountId, (b) => helper.savePut(l.accountId, base, reason, b, c.device)); c.note({ rev: r.rev }); return r;
+      const l = await c.login(), base = whole(/^"(\d+)"$/.exec(c.req.headers['if-match'] ?? '')?.[1]), reason = REASONS.find((r) => r === (c.req.headers['x-save-reason'] ?? 'client')); if (!reason) throw FAULT.request(); /** höchste Formatfassung, die dieser Browser kennt; ältere nennen keine */ const reads = whole(c.req.headers['x-save-reads'] ?? '1'); limit(l.accountId);
+      const r = await store(c, l.accountId, (b) => helper.savePut(l.accountId, base, reason, b, c.device, reads)); c.note({ rev: r.rev }); return r;
     }],
     ['POST save/keep', async (c): Promise<ApiRoutes['POST save/keep']['out']> => { const l = await c.login(); limit(l.accountId); return store(c, l.accountId, (b) => helper.saveKeep(l.accountId, b, c.device)); }],
     ['GET saves', async (c): Promise<ApiRoutes['GET saves']['out']> => helper.saveList((await c.login()).accountId)],

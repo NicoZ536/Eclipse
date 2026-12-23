@@ -4,10 +4,11 @@ import { noise2, rand2 } from '../core/noise';
 import { Geo, SURF, type Paint } from '../geo/Geo';
 import { ico, Part } from '../geo/Part';
 import { frond, mixHex, shadeFrom } from '../props/foliage';
+import { HeldView } from '../core/heldView';
 import { ORDER, type EnvCtx, type EnvModule } from './types';
 import type { Theme } from './theme';
 
-/** Kleinpflanzen und Bodenkram. Kacheln entstehen erst, wenn sie ins Bild kommen; je Art ein InstancedMesh, das beim Weitergehen neu gefüllt wird. */
+/** Kleinpflanzen und Bodenkram. Kacheln entstehen erst, wenn sie ins Bild kommen; je Art ein InstancedMesh, das beim Weitergehen mit dem gefüllt wird, was im Bild steht. */
 const TILE = 8, STEP = 0.62;
 /** Art: Büschel, hohes Büschel, Wedel, Blüten, Streu, Kissen */
 const enum K { tuft, tall, sprig, bloom, litter, cushion }
@@ -102,15 +103,23 @@ export function createGrass(ctx: EnvCtx): EnvModule {
   }
   /** Kacheln knapp außerhalb, je Bild wird eine davon vorgebaut: sonst entstünde beim Weitergehen eine ganze Reihe in einem Bild */ const next: [number, number][] = [];
   const bed = (x: number, z: number) => { const k = key(x, z); let d = tiles.get(k); if (!d) tiles.set(k, (d = build(x, z))); return d; };
-  let lx = 1e9, lz = 1e9, ldx = 0, ldz = 0; const dir = new THREE.Vector3(), fr = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), TILE * 0.71 + 3.2), cnt = new Int32Array(KINDS);
+  /** Platz einer Pflanze um ihren Fuß bei Maßstab 1, samt Wind und Ausweichen */ const size = geos.map((g) => { const p = g.attributes.position!; let r = 0; for (let i = 0; i < p.count; i++) r = Math.max(r, Math.hypot(p.getX(i), p.getY(i) * 1.15, p.getZ(i))); return r; }), WIND = 0.35;
+  const view = new HeldView(1), cnt = new Int32Array(KINDS);
+  /** Pflanzen eines Beets übernehmen, die bis zur nächsten Auswahl im Bild auftauchen können; jenseits von R sind sie auf nichts geschrumpft */
+  const pick = (b: Bed, k: number, c: number): number => {
+    const { m, tint: t } = b, to = mesh[k]!.instanceMatrix.array, tone = tint[k]!.array, r = size[k]!;
+    for (let i = 0; i < b.n && c < cap[k]!; i++) {
+      const o = i * 16, x = m[o + 12]!, z = m[o + 14]!; if (view.nearest(x, z) > R || !view.sees(x, m[o + 13]!, z, r * Math.hypot(m[o]!, m[o + 1]!, m[o + 2]!) + WIND)) continue;
+      for (let e = 0, q = c * 16; e < 16; e++) to[q + e] = m[o + e]!; tone[c * 2] = t[i * 2]!; tone[c * 2 + 1] = t[i * 2 + 1]!; c++;
+    } return c;
+  };
   return {
     update(_dt, f, _s, cam) {
-      cam.getWorldDirection(dir); if (Math.hypot(f.x - lx, f.z - lz) < 2.4 && Math.abs(dir.x - ldx) + Math.abs(dir.z - ldz) < 0.1) { for (let q; (q = next.pop()); ) if (!tiles.has(key(q[0], q[1]))) { bed(q[0], q[1]); break; } return; } lx = f.x; lz = f.z; ldx = dir.x; ldz = dir.z; cnt.fill(0); fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+      if (!view.turn(cam, f)) { for (let q; (q = next.pop()); ) if (!tiles.has(key(q[0], q[1]))) { bed(q[0], q[1]); break; } return; } cnt.fill(0);
       const n = Math.ceil(R / TILE), cx = Math.floor(f.x / TILE), cz = Math.floor(f.z / TILE); next.length = 0; for (let z = cz - n - 1; z <= cz + n + 1; z++) for (let x = cx - n - 1; x <= cx + n + 1; x++) if (!tiles.has(key(x, z)) && Math.hypot((x + 0.5) * TILE - f.x, (z + 0.5) * TILE - f.z) < R + TILE) next.push([x, z]);
       for (let z = cz - n; z <= cz + n; z++) for (let x = cx - n; x <= cx + n; x++) {
-        const wx = (x + 0.5) * TILE, wz = (z + 0.5) * TILE; if (Math.hypot(Math.max(0, Math.abs(wx - f.x) - TILE / 2), Math.max(0, Math.abs(wz - f.z) - TILE / 2)) > R) continue; sph.center.set(wx, 0, wz); if (!fr.intersectsSphere(sph)) continue;
-        const d = bed(x, z);
-        for (let k = 0; k < KINDS; k++) { const b = d[k]!, c = cnt[k]!, n = Math.min(b.n, cap[k]! - c); if (n <= 0) continue; mesh[k]!.instanceMatrix.array.set(n < b.n ? b.m.subarray(0, n * 16) : b.m, c * 16); tint[k]!.array.set(n < b.n ? b.tint.subarray(0, n * 2) : b.tint, c * 2); cnt[k] = c + n; }
+        const wx = (x + 0.5) * TILE, wz = (z + 0.5) * TILE; if (Math.hypot(Math.max(0, Math.abs(wx - f.x) - TILE / 2), Math.max(0, Math.abs(wz - f.z) - TILE / 2)) > R + view.spare || !view.sees(wx, 0, wz, TILE * 0.71 + 3)) continue;
+        const d = bed(x, z); for (let k = 0; k < KINDS; k++) cnt[k] = pick(d[k]!, k, cnt[k]!);
       }
       for (let k = 0; k < KINDS; k++) { const m = mesh[k]!, c = cnt[k]!; m.count = c; m.visible = c > 0; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, c * 16); m.instanceMatrix.needsUpdate = true; tint[k]!.clearUpdateRanges(); tint[k]!.addUpdateRange(0, c * 2); tint[k]!.needsUpdate = true; }
     },

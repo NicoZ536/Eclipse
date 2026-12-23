@@ -6,9 +6,10 @@ import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
 import { thinSteps } from './core/lod';
 import { bakeSteps } from './core/sculpt';
-import { shadowSteps } from './core/shadow';
+import { knownShadow, shadowSteps } from './core/shadow';
 import { limitsFor } from './core/stages';
 import { finishSteps, type Steps } from './core/tables';
+import type { Act } from './anim/stir';
 import { RiggedFigure } from './figure';
 import { HERO_MODELS, MODELS } from './models';
 import type { FigureModel } from './model';
@@ -20,18 +21,22 @@ export interface Figure {
   /** Weltposition von Waffe/Hand für Effekte */ socket(name: 'hand' | 'offhand' | 'weaponTip' | 'chest' | 'head', out: THREE.Vector3): THREE.Vector3;
   /** Weltposition eines benannten Knochens; null, wenn das Modell ihn nicht hat */ bone?(name: string, out: THREE.Vector3): THREE.Vector3 | null;
   /** Ruck eines schweren Treffers in Richtung dir (Welt) */ jolt?(dir: number, power?: number): void;
+  /** Handlung außerhalb des Kampfs: trinken, anlegen, jubeln, aufhelfen */ emote?(act: Act, delay?: number): void;
   /** Merker der Bühne: Nummer des Bildes, in dem die Figur zuletzt gebraucht wurde bzw. das Netz der Gruppe trug */ seenAt?: number; coarseAt?: number;
   dispose(): void;
 }
 const DEFAULT_LOOK: FigureLook = { weapon: 'none', armorTier: 1, weaponTier: 1, tint: '#5a3fa0' };
 /** Rasterweiten und Flächenanteile je Figurenart in Modellmetern; Bosse stehen etwa doppelt so groß da, gewöhnliche Gegner sind im Spielbild nur 60–90 Bildpunkte hoch. */
-const NEAR = { hero: { body: 0.038, keep: 0.7, drop: 0.0012 }, mate: { body: 0.046, keep: 0.7, drop: 0.0015 }, ally: { body: 0.06, keep: 0.64 }, foe: { body: 0.09, keep: 0.58, drop: 0.002 }, boss: { body: 0.044, keep: 0.66 } };
-export const FAR = { hero: { body: 0.09, keep: 0.55, drop: 0.006 }, mate: { body: 0.095, keep: 0.54, drop: 0.006 }, ally: { body: 0.095, keep: 0.52, drop: 0.006 }, foe: { body: 0.13, keep: 0.45, drop: 0.012 }, boss: { body: 0.07, keep: 0.58, drop: 0.005 } };
+const NEAR = { hero: { body: 0.04, keep: 0.68, drop: 0.0014, swell: 0.006 }, mate: { body: 0.046, keep: 0.7, drop: 0.0015 }, ally: { body: 0.06, keep: 0.64 }, foe: { body: 0.104, keep: 0.5, drop: 0.003, swell: 0.016 }, giant: { body: 0.063, keep: 0.36, drop: 0.006, swell: 0.008 }, boss: { body: 0.045, keep: 0.6, swell: 0.007 } };
+export const FAR = { hero: { body: 0.096, keep: 0.5, drop: 0.007, swell: 0.012 }, mate: { body: 0.095, keep: 0.54, drop: 0.006 }, ally: { body: 0.095, keep: 0.52, drop: 0.006 }, foe: { body: 0.155, keep: 0.36, drop: 0.014, swell: 0.018 }, giant: { body: 0.085, keep: 0.4, drop: 0.008, swell: 0.009 }, boss: { body: 0.077, keep: 0.52, drop: 0.007, swell: 0.008 } };
+const BARE = 0.05;
+/** dasselbe für die Ferne und die Netze der Gruppe */
+export const BARE_FAR = BARE * 1.7;
 /** Netze fürs Spiel: vereinfacht für die Spielansicht und die Ferne, dazu eine grobe Hülle, die nur farbige Umrisse trägt. Das volle Netz (`solid`) kommt nur ins Bild, wenn die Kamera ganz nah ist. */
 function* slim(m: FigureModel, id: string, detail: number): Steps {
-  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : 'foe', fine = new Set(m.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' || (n.startsWith('x_') && m.rig.names[m.rig.parent[i]!] === 'head') ? [i] : []))), hull = m.height / 24, full = m.geometry;
+  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : id === 'colossus' ? 'giant' : 'foe', fine = new Set(m.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' || (n.startsWith('x_') && m.rig.names[m.rig.parent[i]!] === 'head') ? [i] : []))), hull = m.height / (kind === 'foe' ? 18 : 24), full = m.geometry;
   const near = NEAR[kind].body * (high ? 0.75 : 1); m.limits = limitsFor(near, FAR[kind].body);
-  m.geometry = yield* thinSteps(full, { ...NEAR[kind], body: near, hull, fine }); m.far = yield* thinSteps(full, { ...FAR[kind], hull, fine }); m.solid = full; full.userData.unseen = true;
+  m.geometry = yield* thinSteps(full, { ...NEAR[kind], body: near, hull, fine, bare: BARE }); m.far = yield* thinSteps(full, { ...FAR[kind], hull: hull * 1.6, fine, bare: BARE_FAR }); m.solid = full; full.userData.unseen = true;
 }
 const cache = new Map<string, FigureModel>();
 /** angefangene Modelle; wer eines davon braucht, führt es zu Ende */
@@ -50,6 +55,13 @@ export function* figureModelSteps(id: string, look: FigureLook | null, detail = 
 }
 /** Liefert das geteilte Modell einer Figur; `id` ist ClassId, CompanionId, EnemyId, SummonId oder NPC-ID. */
 export function figureModel(id: string, look: FigureLook | null, detail = 1): FigureModel { return finishSteps(figureModelSteps(id, look, detail)); }
+/**
+ * Gegner, Bosse und Beschwörungen anderer Gebiete von der Grafikkarte nehmen; gerechnet bleiben sie und gehen beim nächsten Besuch zur Ladezeit wieder hinüber. Sonst sammelten sich dort nach und nach
+ * die Netze aller Gebiete. Nur zwischen zwei Karten aufrufen, wenn keine Figur mehr steht. `more`: weitere Netze eines Modells.
+ */
+export function releaseModels(keep: Iterable<string>, more: (m: FigureModel) => THREE.BufferGeometry | undefined) {
+  const stay = new Set(keep); for (const [k, m] of cache) { const id = k.slice(0, k.indexOf('|')); if (stay.has(id) || id in HERO_MODELS || id.startsWith('npc_') || id.startsWith('c_')) continue; for (const g of [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry), more(m)]) g?.dispose(); }
+}
 /** Aufwand je Stufe; genau 1 heißt Menüvorschau: volles Netz ohne Vereinfachung. Über 0,85 zeichnet Sculpt auch die Nahstufe (Nieten, Nähte, Lider). */
 const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.65 : q.tier === 'medium' ? 0.78 : 0.95) : q.tier === 'low' ? 0.5 : q.tier === 'medium' ? 0.65 : 0.9);
 /** Woran man eine Heldenfigur unterscheidet: Waffe, Stufe von Rüstung und Waffe, Farbe */
@@ -86,7 +98,7 @@ export function draftFigures(ids: Iterable<string>, q: QualitySettings) { for (c
 export function* prewarmFigures(ids: Iterable<string | { id: string; look: FigureLook }>, q: QualitySettings): Generator<FigureModel | null, void, void> {
   for (const e of ids) {
     const steps = stepsOf(e, q); let r = steps.next(); while (!r.done) { yield null; r = steps.next(); }
-    const m = r.value; if (q.shadows && !m.ghost) for (const s = shadowSteps(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34); !s.next().done; ) yield null;
+    const m = r.value; if (q.shadows && !m.ghost) for (const s = shadowSteps(m.solid ?? m.geometry, m.height, m.solid ? 18 : 34); !s.next().done; ) yield null; // gröber als der Rückfall in figure.ts: die Hände, Hörner und Waffen sind dicker geworden
     yield m;
   }
 }

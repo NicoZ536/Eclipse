@@ -4,7 +4,6 @@ import type { V3 } from '../core/rig';
 import type { Paint, Sculpt, Skin } from '../core/sculpt';
 import { C, type Key, type Pose } from '../anim/pose';
 import type { BoneState } from '../anim/biped';
-import { basis } from '../anim/biped';
 import { cloth, glow, leather, metal, stone } from '../parts/body';
 import { PI, lerp, type Fn } from './bosses_b_parts';
 
@@ -43,6 +42,7 @@ export const ramp = (u: number, a: number, b: number) => { const t = Math.min(1,
 
 const x3 = new THREE.Vector3(), z3 = new THREE.Vector3();
 /** Lage aus Längsachse +Z und ungefährer Oberseite +Y */
-export function aimQ(z: THREE.Vector3, up: THREE.Vector3, out: THREE.Quaternion) { z3.copy(z).normalize(); x3.crossVectors(up, z3); if (x3.lengthSq() < 1e-6) x3.set(1, 0, 0); x3.normalize(); const y = up.clone().crossVectors(z3, x3); return basis(x3.x, x3.y, x3.z, y.x, y.y, y.z, z3.x, z3.y, z3.z, out); }
+const M4 = new THREE.Matrix4(), y3 = new THREE.Vector3();
+export function aimQ(z: THREE.Vector3, up: THREE.Vector3, out: THREE.Quaternion) { z3.copy(z).normalize(); x3.crossVectors(up, z3); if (x3.lengthSq() < 1e-6) x3.set(1, 0, 0); x3.normalize(); return out.setFromRotationMatrix(M4.makeBasis(x3, y3.crossVectors(z3, x3), z3)); }
 /** Abgesprungenes Teil: fliegt in Richtung d, dreht sich und verschwindet; liefert falsch, sobald es fort ist */
 export function fling(S: BoneState, i: number, d: V3, f: number, spin = 5): boolean { if (f <= 0) { S.s[i] = 1; return true; } if (f > 0.75) return false; const q = S.q[i]!, v = new THREE.Vector3(d[0] * f * 2, d[1] * f * 2 - 3.4 * f * f, d[2] * f * 2).applyQuaternion(q); S.p[i]!.add(v); q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(d[2] * f * spin, 0, -d[0] * f * spin))); S.s[i] = 1 - 0.4 * (f / 0.75); return true; }

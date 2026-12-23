@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { AnimClip } from '../../../contracts/ids';
 import { clamp01, lerp, smoothstep } from '../../../core/math';
 import { HERO, Rig, type V3 } from '../core/rig';
-import { I, euler, turn, twoBone, type BoneState } from './biped';
+import { I, LIMB, euler, turn, twoBone, type BoneState } from './biped';
 import type { StanceOverride } from './clips';
 import type { Feet } from './feet';
 import { hump, reach } from './locomotion';
@@ -164,6 +164,6 @@ export function solveQuad(S: BoneState, P: Pose, o: QuadOpts) {
     tgt.y += cos(pitch) * hoof; tgt.z -= sin(pitch) * hoof; if (front && o.fold) { const p = S.p[i]!, d = p.distanceTo(tgt), min = (L[0] + L[1]) * o.fold; if (d < min) tgt.sub(p).multiplyScalar(min / Math.max(d, 1e-3)).add(p); }
     const h = S.p[i]!, min = (L[0] + L[1]) * 0.4, rest = min * min - (tgt.x - h.x) ** 2 - (tgt.z - h.z) ** 2; if (rest > 0) { const top = h.y - Math.sqrt(rest); if (tgt.y > top) tgt.y = top; } // nie durch die eigene Hüfte hindurch
     const dy = tgt.y - h.y, dz = tgt.z - h.z; if (front) pole.set(0, -dz, dy); else pole.set(0, dz, -dy); // stets quer zum Bein: Auch liegend klappt kein Knie um
-    twoBone(S, i, i + 1, i + 2, L[0], L[1], tgt, pole, front ? 1 : -1, I); turn(-pitch, 0, 0, S.q[i + 2]!); // -Y des Fußes zeigt zur Hufspitze
+    LIMB[0] = L[0]; LIMB[1] = L[1]; LIMB[2] = 0; twoBone(S, i, i + 1, i + 2, tgt, pole, front ? 1 : -1, I); turn(-pitch, 0, 0, S.q[i + 2]!); // -Y des Fußes zeigt zur Hufspitze
   }
 }

@@ -7,6 +7,7 @@ import type { RunPlayerLoot, RunState } from '../../src/contracts/sim';
 import { equipFind } from '../../src/meta/actions';
 import { bookRun } from '../../src/meta/booking';
 import { seedMeta } from '../../src/meta/common';
+import { inWorldOf } from '../../src/meta/worlds';
 import { seal } from '../../src/meta/saving/envelope';
 import { FAULT } from '../fault';
 import type { Worn } from '../rooms/backend';
@@ -45,7 +46,7 @@ export class Booking {
       const r = this.row(runId, accountId), over = { error: 'Diese Expedition ist schon abgerechnet.' }; if (!r || r.state !== 'open' || (r.payload && (JSON.parse(r.payload) as KeptShare).final)) return over;
       const { rev: have, profile, envelopeRev } = this.saves.profile(accountId), c = profile.characters.find((x) => x.id === r.character_id), now = withClaims(share, r.payload), claimed = now.loot.claimed ?? []; if (!c) return over;
       if (claimed.includes(w.item.uid)) return { hero: heroOf(profile, c.id, have) as Exclude<ReturnType<typeof heroOf>, string> }; // schon geschehen, nur die Antwort ging verloren
-      if (have !== w.rev) return { stale: true }; const done = equipFind(w.item, w.slot)(profile, c); if (!done.ok) return { error: done.message ?? 'Das geht gerade nicht.' };
+      if (have !== w.rev) return { stale: true }; const done = inWorldOf(profile, c, () => equipFind(w.item, w.slot)(profile, c)); if (!done.ok) return { error: done.message ?? 'Das geht gerade nicht.' };
       const t = this.now(); profile.updatedAt = t; const rev = this.saves.store(accountId, checkEnvelope(Buffer.from(seal(profile, Math.max(envelopeRev + 1, t), this.saves.mark(accountId), t))), 'run', null, null);
       this.db.run('UPDATE run_results SET payload=? WHERE run_id=? AND account_id=?', JSON.stringify({ ...now, loot: { ...now.loot, claimed: [...claimed, w.item.uid] } }), runId, accountId); return { hero: heroOf(profile, c.id, rev) as Exclude<ReturnType<typeof heroOf>, string> };
     });

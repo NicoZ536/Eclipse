@@ -10,6 +10,7 @@ import type { Theme } from './theme';
 import { ORDER } from './types';
 import { TileSheet, type Tile } from './tileSheet';
 import { shadowOnly } from '../core/shadowOnly';
+import { CastFrustum } from '../core/shadowPass';
 
 const HEAD = /* glsl */`
 uniform highp sampler2DArray uGround; uniform highp sampler2D uKind; uniform sampler2D uEdge; /* Farben je Bodenart; in w: Kosinus und Sinus ihrer Drehung mal Dehnung, Leuchten der Fugen (negativ: Maske ist ein Abstandsfeld; -2 nur streckenweise) */ uniform vec4 uLo[KINDS],uHi[KINDS],uGap[KINDS]; uniform vec3 uGapRaw[KINDS]; uniform vec3 uRock,uRockLo,uWatLo,uWatHi,/* Einlage der schwarzen Sonne im Arenaboden */uSeal; uniform float uSickle; float sickle=0.;
@@ -86,8 +87,8 @@ export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, 
     let mn = 1e9, mx = -1e9; for (let z = 0; z <= T; z += 2) for (let x = 0; x <= T; x += 2) { const s = f.sdAt(cx + x, cz + z); mn = Math.min(mn, s); mx = Math.max(mx, s); } if (mn > 22) continue;
     const st = mx < -2 ? 2 : mn > 9 ? 2 : fine, n = Math.round(T / st), P = new Float32Array((n + 1) ** 2 * 3), N = new Int8Array((n + 1) ** 2 * 4), I: number[] = []; let top = 0;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const k = j * (n + 1) + i, x = cx + i * st, z = cz + j * st, y = f.heightAt(x, z), e = 0.3, nx = f.heightAt(x - e, z) - f.heightAt(x + e, z), nz = f.heightAt(x, z - e) - f.heightAt(x, z + e), l = Math.hypot(nx, 2 * e, nz); P[k * 3] = x; P[k * 3 + 1] = y; top = Math.max(top, y); P[k * 3 + 2] = z; N[k * 4] = (nx / l) * 127; N[k * 4 + 1] = ((2 * e) / l) * 127; N[k * 4 + 2] = (nz / l) * 127; if (i < n && j < n) I.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); }
-    tiles.push({ attrs: { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 4, true) }, index: I, cast: top > 1.2 && mn < 6 });
+    tiles.push({ attrs: { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 4, true) }, index: I, cast: top > 1.2 && mn < 6, split: 2 });
   }
-  const { sheet, casts } = TileSheet.join(tiles, mat, shadows ? CASTS : undefined)!; sheet.mesh.receiveShadow = true; sheet.mesh.renderOrder = ORDER.ground; if (casts) casts.mesh.castShadow = true;
-  return { meshes: casts ? [sheet.mesh, casts.mesh] : [sheet.mesh], look: (cam: THREE.Camera) => sheet.look(cam), /** Schattenwerfer im Ausschnitt der Sonne: Mitte und halbe Kantenlängen entlang der Achsen x und y */ shade(at: THREE.Vector3, x: THREE.Vector3, y: THREE.Vector3, w: number, h: number) { casts?.pick((p) => { const dx = p.x - at.x, dy = p.y - at.y, dz = p.z - at.z; return Math.abs(dx * x.x + dy * x.y + dz * x.z) < w + p.r && Math.abs(dx * y.x + dy * y.y + dz * y.z) < h + p.r; }); }, dispose() { sheet.dispose(); casts?.dispose(); kt.dispose(); et.dispose(); } };
+  const throws = new CastFrustum(), ball = new THREE.Sphere(); const { sheet, casts } = TileSheet.join(tiles, mat, shadows ? CASTS : undefined)!; sheet.mesh.receiveShadow = true; sheet.mesh.renderOrder = ORDER.ground; if (casts) casts.mesh.castShadow = true;
+  return { meshes: casts ? [sheet.mesh, casts.mesh] : [sheet.mesh], look: (cam: THREE.Camera) => sheet.look(cam), /** Schattenwerfer im Ausschnitt der Sonne (Mitte und halbe Kantenlängen entlang der Achsen x und y), deren Schatten in Richtung `dir` das Bild erreicht */ shade(cam: THREE.Camera, dir: THREE.Vector3, at: THREE.Vector3, x: THREE.Vector3, y: THREE.Vector3, w: number, h: number) { if (!casts) return; throws.aim(cam, dir); casts.pick((p) => { const dx = p.x - at.x, dy = p.y - at.y, dz = p.z - at.z; return Math.abs(dx * x.x + dy * x.y + dz * x.z) < w + p.r && Math.abs(dx * y.x + dy * y.y + dz * y.z) < h + p.r && throws.reaches(ball.set(ball.center.set(p.x, p.y, p.z), p.r)); }); }, dispose() { sheet.dispose(); casts?.dispose(); kt.dispose(); et.dispose(); } };
 }

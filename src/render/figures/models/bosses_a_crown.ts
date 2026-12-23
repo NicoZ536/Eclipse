@@ -4,13 +4,13 @@ import { Sculpt, curve, type Paint, type Ring, type Skin } from '../core/sculpt'
 import { bone, cloth, glow, leather } from '../parts/body';
 import { add, bell, leaves, lerp, ribbon, shag, slab, vapor, type Station } from './bosses_a_kit';
 
-const PI = Math.PI, SKULL = 1.55;
-export const BONE: Paint = bone('#efe6cf', '#cbbd9d'), DARK: Paint = { c: '#17131f', noise: 0, ao: false }, TOOTH: Paint = bone('#f0e7cf');
-export const FUR: Paint = cloth('#4a4238', '#2f2b2a', { noise: 0.35, stipple: true }), MOSS: Paint = cloth('#55673a', '#8d8d4a', { noise: 0.3, stipple: true }), MOSS2: Paint = cloth('#33432f', '#5f6b3c', { noise: 0.3, stipple: true }), GOLD: Paint = cloth('#8a7a3c', '#c79f54', { noise: 0.25 });
-const ANT: Paint = bone('#77684f', '#d9caa6', { noise: 0.3 }), PALM: Paint = bone('#8d7c5e', '#c9b98f', { noise: 0.3 }), BEAD: Paint = leather('#c9b98f');
+const PI = Math.PI, SKULL = 1.85;
+export const BONE: Paint = bone('#fff6de', '#d8c8a2', { raw: true }), DARK: Paint = { c: '#17131f', noise: 0, ao: false }, TOOTH: Paint = bone('#f0e7cf');
+export const FUR: Paint = cloth('#8a6248', '#553c38', { noise: 0.3, stipple: true, raw: true }), MOSS: Paint = cloth('#55673a', '#8d8d4a', { noise: 0.3, stipple: true }), MOSS2: Paint = cloth('#3f6146', '#7f8f48', { noise: 0.25, stipple: true, raw: true }), GOLD: Paint = cloth('#8a7a3c', '#c79f54', { noise: 0.25 });
+const ANT: Paint = bone('#a08660', '#f2e4be', { noise: 0.2, raw: true }), PALM: Paint = bone('#b0946a', '#e2d0a2', { noise: 0.2, raw: true }), BEAD: Paint = leather('#c9b98f');
 /** Blätterkleid: ein ruhiger Verlauf von Moos (Rücken) nach Ocker (Brust, Säume) */
-export const COAT: Paint = cloth('#3d5136', '#b18f4c', { noise: 0.1, stipple: true });
-export const SOUL = glow('#58b89e', 0.6), EYE = glow('#c4ffe8', 1), BLAZE = glow('#3f9c88', 0.5, '#6cc4ae');
+export const COAT: Paint = cloth('#67805a', '#cfa254', { noise: 0.1, stipple: true, raw: true });
+export const SOUL = glow('#58b89e', 0.6), EYE = glow('#c4ffe8', 1), BLAZE = glow('#52c4a8', 0.72, '#a6f2dc');
 
 export function skull(s: Sculpt) {
   const h = s.rig.at('head'), sk = 'head', K = SKULL;
@@ -70,14 +70,14 @@ export function antlers(s: Sculpt) {
     const end = L ? 1 : 0.84;
     TINES.forEach((q, i) => {
       if (q.t > end) return; const a = along(B0, q.t, q.x), k = L ? 1 : 0.88 + 0.2 * Math.sin(i * 2.3), pts: V3[] = [add(a, q.d[0]!, -0.25), a, ...q.d.map((d) => add(a, d, k))], cut = !L && i === 2;
-      s.horn(cut ? pts.slice(0, 4) : pts, q.r, ANT, { skin: sk, seg: 6, steps: 7, taper: 1.8, flat: 0.8, ...(cut ? { tip: 0.55 } : {}) });
+      s.horn(cut ? pts.slice(0, 4) : pts, q.r * 1.45, ANT, { skin: sk, seg: 6, steps: 7, taper: 1.8, flat: 0.8, ...(cut ? { tip: 0.55 } : {}) });
       if (i > 1) { const c = along(B0, Math.max(0.36, q.t - 0.3), q.x * 0.35), m = along(B0, q.t - 0.1, q.x * 0.62); s.tube([add(c, [-0.005, 0.02, 0]), add(m, [-0.012, 0.018, 0]), add(a, q.d[0]!, 0.25)], (t) => 0.02 + 0.014 * t, ANT, { skin: sk, seg: 5, steps: 4, caps: false, noOcc: true }); } // Rippen der Schaufel laufen in die Sprossen aus
       if (cut) return; // Glut der dritten Phase: schmale, dunkle Hülle mit Tuscherand um die Sprossenspitze, damit das Herz am hellsten bleibt
-      const g = [0.36, 0.55, 0.78, 1].map((t, j) => add(curve(pts, t), [-0.004, 0.008, 0.008], 1.4 - j * 0.4)); vapor(s, g.slice(1), q.r * 0.62, BLAZE, 'x_blaze', { steps: 6, flat: 0.9, peak: 0.4, line: true });
+      const g = [0.36, 0.55, 0.78, 1].map((t, j) => add(curve(pts, t), [-0.004, 0.008, 0.008], 1.4 - j * 0.4)); vapor(s, g.slice(1), q.r * 1.15, BLAZE, 'x_blaze', { steps: 6, flat: 0.9, peak: 0.4, line: true });
     });
     if (!L) for (const x of [-0.75, -0.2, 0.45]) { const b = along(B, 1, x); s.horn([add(b, [-0.05, -0.06, 0]), add(b, [0.02, 0.03, 0]), add(b, [0.05, 0.11 + 0.05 * x, 0.02 * x])], 0.04, ANT, { skin: sk, seg: 4, steps: 3, flat: 0.5 }); }
     // Glutadern über der Schaufel
-    for (const [x0, x1] of [[0.1, 0.6], [-0.1, -0.5]] as const) { const pts = [0.08, 0.3, 0.55, 0.78, 0.95].filter((t) => t <= end + 0.1).map((t) => add(along(B0, Math.min(end, t), lerp(0, x0 + x1, t)), [-0.018, 0.034, 0])); vapor(s, pts, 0.017, BLAZE, 'x_blaze', { seg: 4, steps: 9, flat: 1, line: true }); }
+    for (const [x0, x1] of [[0.1, 0.6], [-0.1, -0.5]] as const) { const pts = [0.08, 0.3, 0.55, 0.78, 0.95].filter((t) => t <= end + 0.1).map((t) => add(along(B0, Math.min(end, t), lerp(0, x0 + x1, t)), [-0.018, 0.034, 0])); vapor(s, pts, 0.034, BLAZE, 'x_blaze', { seg: 4, steps: 9, flat: 1, line: true }); }
     // Moospolster, wo die Stange in die Schaufel übergeht
     for (const [t, l, r] of [[0.42, 0.13, 0.1], [0.62, 0.16, 0.16]] as const) shag(s, t > 0.5 ? MOSS2 : MOSS, 4, (q) => add(along(B0, t + (q - 0.5) * 0.22, -0.2), [0, 0.045, 0]), () => [0.02, -l * 0.4, -r], () => [0, 1, 0.2], { skin: sk, seed: t * 20 + sd, puff: 0.03, back: true });
   });

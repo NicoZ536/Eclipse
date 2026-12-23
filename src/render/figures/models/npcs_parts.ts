@@ -147,7 +147,9 @@ export function mantleChains(rig: Rig, o: MantleShape): string[] {
 /** Umhang über Schulter und Rücken; bei einseitigem Azimutbereich ein Halbmantel. */
 export function mantleCloth(s: Sculpt, names: string[], p: Paint, o: MantleShape & { hem?: Paint; hemW?: number; edge?: Paint; wear?: number; folds?: number; foldN?: number; nu?: number; nv?: number; hatch?: number }) {
   const f = mantleAt(s.rig, o), fall = chainSkin(s.rig, names), fo = o.folds ?? 1, m = o.foldN ?? 4, wave = (u: number, v: number) => fo * v * (Math.sin(u * 2 * PI * m + v) * 0.62 + Math.sin(u * 2 * PI * m * 1.7 + 1.4) * 0.38);
-  s.cloth((u, v) => { const q = f(u, v), a = lerp(o.az[0], o.az[1], u), w = 0.03 * wave(u, v); return [q[0] + Math.sin(a) * w, q[1], q[2] + Math.cos(a) * w]; }, p, { skin: (x, y, z, u, v) => (v < YOKE || typeof fall !== 'function' ? ['chest', 1] : fall(x, y, z, u, (v - YOKE) / (1 - YOKE))), nu: o.nu ?? 16, nv: o.nv ?? 9, from: [0, s.rig.at('chest')[1], 0], thick: 0.014, crease: 70, wear: o.wear ?? 0, hatch: o.hatch ?? 0.08, ...(o.hem ? { hem: o.hem, hemW: o.hemW ?? 0.06 } : {}), ...(o.edge ? { edge: o.edge, edgeW: 0.05 } : {}), shade: (u, v) => 1 + 0.3 * wave(u, v) - 0.08 * v });
+  const fn = (u: number, v: number): V3 => { const q = f(u, v), a = lerp(o.az[0], o.az[1], u), w = 0.03 * wave(u, v); return [q[0] + Math.sin(a) * w, q[1], q[2] + Math.cos(a) * w]; }, skin: Skin = (x, y, z, u, v) => (v < YOKE || typeof fall !== 'function' ? ['chest', 1] : fall(x, y, z, u, (v - YOKE) / (1 - YOKE)));
+  s.cloth(fn, p, { skin, nu: o.nu ?? 16, nv: o.nv ?? 9, from: [0, s.rig.at('chest')[1], 0], thick: 0.014, crease: 70, wear: o.wear ?? 0, hatch: o.hatch ?? 0.08, ...(o.hem ? { hem: o.hem, hemW: o.hemW ?? 0.06 } : {}), ...(o.edge ? { edge: o.edge, edgeW: 0.05 } : {}), shade: (u, v) => 1 + 0.3 * wave(u, v) - 0.08 * v });
+  return { fn, skin };
 }
 // ---------------------------------------------------------------- Haltung und Gespräch
 /** Ruhehaltung samt Gesprächsgeste: `interact` läuft als ruhige Schleife von der Haltung zur Geste (über `via`) und zurück, statt sich zu bücken. */
