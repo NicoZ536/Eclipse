@@ -5,6 +5,7 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 31, date: '2026-12-23', lines: ['Bosse schlagen mit mehr Gewicht und wechseln zwischen mehreren Bewegungen.', 'Sechs Gegner haben neue Angriffe und taumeln in Stoßrichtung.', 'Ausweichen aus dem Stand: Salto rückwärts oder Rad zur Seite.', 'Füße rutschen deutlich weniger über den Boden.'] },
   { nr: 30, date: '2026-12-23', lines: ['Neu: Patchnotes. Sie erscheinen nach jedem Update und stehen in den Einstellungen.', 'iPhone: Das Bild füllt den Bildschirm gleich beim Start, ohne leeren Streifen unten.'] },
   { nr: 29, date: '2026-12-23', lines: ['Neu: Prägungen. Gegenstände ab „Ungewöhnlich“ haben besondere Eigenschaften.', 'Neue, flüssigere Animationen für Helden und Gegner.', 'Umhänge bewegen sich bei 60 und 120 Bildern gleich.'] },
   { nr: 28, date: '2026-12-23', lines: ['Ausgebaute Gebäude bleiben sichtbar.'] },
