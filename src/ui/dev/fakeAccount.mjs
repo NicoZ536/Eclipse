@@ -67,5 +67,5 @@ export function fillFake(api) {
 }
 /** Ersetzt das Konto einer laufenden App (nur Entwicklung). */
 export function install(app, state = {}, options = {}) {
-  const api = createFakeAccount({ ...options, onChange: () => app.emit('account', undefined) }); fillFake(api); app.account = api; if (state.status === 'active') api.ctl.enter('Astra'); api.ctl.set(state); return api;
+  const api = createFakeAccount({ ...options, onChange: () => app.emit('account', undefined) }); fillFake(api); const real = app.account; for (const k of ['setRoom', 'check', 'ready', 'unseenRuns', 'seenRuns', 'knows']) api[k] ??= real[k]?.bind(real); /* was nur das Spiel braucht */ app.account = api; if (state.status === 'active') api.ctl.enter('Astra'); api.ctl.set(state); return api;
 }

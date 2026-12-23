@@ -119,6 +119,9 @@ describe('Abmelden und Löschen', () => {
     const expelled = async (s: Served, a: Win) => { const b = await device(s).open(); await b.account.login('Mira', PASSWORD); expect((await b.account.logoutAll()).ok).toBe(true); a.gold_(9); await until(() => a.st.status !== 'active'); await sleep(50); expect(seen(a)).toEqual(['expired', 'Held', 9]); expect(a.toasts).not.toContain(GONE); };
     it('vergisst den Löschversuch, sobald der Server wieder einen Stand annimmt', async () => { const { s, a } = await doubt('offline'); a.gold_(8); await gold(s, 8); await a.settle(); await expelled(s, a); });
     it('… und sobald er beim Zurückkehren noch für das Konto antwortet', async () => { const { s, a } = await doubt('offline'); (a.account as any).lastCheck = 1; await a.account.wake(true); await expelled(s, a); });
+    it('… aber nicht durch eine Nachfrage, während das Löschen noch unterwegs ist', async () => {
+      const { d, a } = await start(); a.gold_(7); await a.settle(); d.rule = (_m, p) => (p.includes('delete-account') ? 'hold' : 'ok'); const gone = a.account.deleteAccount(PASSWORD); await until(() => d.held.length); expect(await (a.account as any).check()).toBe('ok'); expect((a.account as any).note.erased).toBe(true); d.held.forEach((f) => f()); expect((await gone).ok).toBe(true); expect(seen(a)).toEqual(['guest', 'Held', 7]);
+    });
     it('aber nicht durch die Antwort auf etwas, das vor dem Löschen hinausging', async () => {
       const { d, a } = await start(); await sleep(100); d.rule = (m, p) => (m === 'PUT' ? 'late' : p.includes('delete-account') ? 'lost' : 'ok'); a.gold_(8); await until(() => d.held.length); await sleep(100); expect(await a.account.deleteAccount(PASSWORD)).toMatchObject({ code: 'offline' }); d.rule = () => 'ok'; d.held.forEach((f) => f()); expect(await a.settle()).toBe('saved'); expect(await a.account.logout()).toEqual({ ok: true }); expect(seen(a)).toEqual(['guest', 'Held', 8]);
     });

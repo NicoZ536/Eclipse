@@ -68,7 +68,7 @@ export class Line {
   stop() { if (!this.stopBeat) return; this.stopBeat(); this.stopBeat = null; this.gen++; this.retryAt = this.lostAt = this.quit = 0; this.hang(); this.vacate(); this.draining = false; this.set('off'); }
   private vacate() { this.world?.detach(); this.world = null; this.seated = this.ended = false; }
   private dial() {
-    this.retryAt = 0; this.hang(); this.gen++; const t = (this.t = this.env.connect()), hello = () => { if (this.t !== t || this.up) return; this.up = true; this.heardAt = this.env.now(); this.send({ t: 'hello', v: ROOM_PROTOCOL, build: this.h.build }); };
+    this.retryAt = 0; this.hang(); this.gen++; let t: Transport; try { t = this.t = this.env.connect(); } catch { return this.dropped(); /* gesperrt: Anmelden und Spielen dürfen daran nicht scheitern */ } const hello = () => { if (this.t !== t || this.up) return; this.up = true; this.heardAt = this.env.now(); this.send({ t: 'hello', v: ROOM_PROTOCOL, build: this.h.build }); };
     this.openedAt = this.env.now(); t.onOpen = hello; t.onReliable = (x) => { if (this.t === t) this.hear(x); }; t.onFast = (b) => { if (this.t === t) { this.heardAt = this.env.now(); this.wakeBy = 0; this.world?.onFast(b); this.sign(); } }; t.onClose = () => { if (this.t === t) this.dropped(); };
     if (t.open) hello();
   }

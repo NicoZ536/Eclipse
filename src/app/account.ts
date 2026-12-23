@@ -207,7 +207,7 @@ export class Account implements AccountApi, RoomSave {
   private async send(reason: 'client' | 'adopt' | 'resolve', leaving = false, again = false): Promise<Fail | null> {
     this.halt(); if (!leaving) await this.saving; let s = this.latest; if (leaving && s && s.sum === this.packed?.sum) s = this.packed; if (!this.canSend) return this.s.choice ? CONFLICT : this.s.sync === 'blocked' ? { ok: false, code: 'save_invalid', message: 'Der Server nimmt diesen Stand nicht an.' } : { ok: false, code: 'offline', message: OFFLINE }; if (!s || !this.open(s)) { this.set({ sync: 'saved' }); return null; }
     this.set({ sync: 'sending' }); this.lastSend = Date.now(); const why = this.replaced && reason === 'client' ? 'adopt' : reason;
-    this.sending(s.sum); const doubt = this.note.erased; try { const { rev } = await this.d.api.store(this.note.base, why, s.text, leaving); this.replaced = false; if (doubt) this.lives(); this.confirmed(rev, s); return null; }
+    this.sending(s.sum); const doubt = this.note.erased && !this.deleting; try { const { rev } = await this.d.api.store(this.note.base, why, s.text, leaving); this.replaced = false; if (doubt) this.lives(); this.confirmed(rev, s); return null; }
     catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { try { await this.meet(e.server ?? null); } catch (e2) { return this.trouble(e2); } if (this.s.choice) return CONFLICT; return !again && this.canSend && this.open(this.latest) ? this.send(reason, leaving, true) : null; } return this.trouble(e); }
   }
   private sending(sum: string) { this.note.sent = [...(this.note.sent ?? []).filter((x) => x !== sum), sum].slice(-SENT_MAX); this.writeNote(); }
@@ -280,7 +280,7 @@ export class Account implements AccountApi, RoomSave {
   async deleteAccount(password: string): Promise<AccountResult> {
     const id = this.owner; if (!id || !this.host) return { ok: false, code: 'unauthorized', message: 'Du bist nicht angemeldet.' }; await this.host.flush();
     // Ging die Antwort auf einen früheren Versuch verloren, war er erfolgreich: Die Anmeldung gilt danach nicht mehr. Der Vermerk übersteht auch das Neuladen.
-    try { await this.mine(() => { this.note.erased = true; this.writeNote(); return this.d.api.call('POST delete-account', { password }); }); }
+    try { await this.mine(() => { this.note.erased = true; this.writeNote(); this.deleting++; return this.d.api.call('POST delete-account', { password }).finally(() => { this.deleting--; }); }); }
     catch (e) { const { code } = failed(e); if (code !== 'unauthorized' || !this.note.erased) { if (code !== 'offline') this.lives(); return this.asked(e); } }
     if (this.owner === id) await this.erase(id); return { ok: true };
   }
@@ -293,7 +293,8 @@ export class Account implements AccountApi, RoomSave {
   /** Der Server hat nach dem Löschversuch noch für dieses Konto geantwortet: Es besteht. */
   private lives() { if (!this.note.erased) return; this.note.erased = undefined; if (!this.stale) this.writeNote(); }
   /** Wer ist angemeldet? Eine Antwort auf eine Frage von vor dem Löschversuch sagt über ihn nichts. */
-  private async whoami(): Promise<AccountInfo> { const doubt = this.note.erased, a = await this.d.api.call('GET account'); if (doubt && a.id === this.owner) this.lives(); return a; }
+  /** Das Löschen ist unterwegs: Was jetzt noch für das Konto antwortet, kann davor beantwortet worden sein. */ private deleting = 0;
+  private async whoami(): Promise<AccountInfo> { const doubt = this.note.erased && !this.deleting, a = await this.d.api.call('GET account'); if (doubt && a.id === this.owner) this.lives(); return a; }
   /** Die Anmeldung gilt nicht mehr. Fehlt noch die Antwort auf das Löschen, ist damit klar: Es gelang. */
   private async lapsed() {
     this.set({ status: 'expired', sync: 'offline' }); const id = this.owner; if (!id || !this.note.erased) return;
