@@ -43,8 +43,8 @@ export class Uploads {
   private list: THREE.BufferGeometry[] = []; private known = new WeakSet<THREE.BufferGeometry>(); private carrier: THREE.SkinnedMesh | null = null;
   constructor(private scene: THREE.Scene) {}
   add(g: THREE.BufferGeometry) { if (this.known.has(g)) return; this.known.add(g); this.list.push(g); }
-  /** Ausstehendes verwerfen; es darf später erneut angemeldet werden */
-  clear() { for (const g of this.list) this.known.delete(g); this.list.length = 0; this.carrier?.removeFromParent(); }
+  /** Von vorn beginnen: Ausstehendes verwerfen, alles darf erneut angemeldet werden (zwischen zwei Karten wird die Grafikkarte geleert) */
+  clear() { this.known = new WeakSet(); this.list.length = 0; this.carrier?.removeFromParent(); }
   /** Das nächste Netz mit dem kommenden Bild hochladen; false, wenn nichts aussteht. */
   next(): boolean { const g = this.list.shift(); if (!g) { this.carrier?.removeFromParent(); return false; } const c = (this.carrier ??= makeCarrier()); c.geometry = g; this.scene.add(c); return true; }
 }

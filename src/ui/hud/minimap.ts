@@ -5,7 +5,7 @@ import { h, setStyle } from '../core/dom';
 import type { Ui } from '../core/ctx';
 import { memberOf } from '../core/party';
 import { glyphFor } from '../icons/icon';
-import { coastOf } from './contour';
+import { coastSteps } from './contour';
 import { fogOf, type Fog } from './fog';
 import { lerpX, lerpZ, type HudFrame, type HudPart } from './frame';
 import { unseen } from './logic';
@@ -16,16 +16,21 @@ const PX = 4, RANGE = 25, TWO = Math.PI * 2;
 const INK = { land: '#3a3150', line: '#c9b68e', hatch: '#7d7160', foe: '#dd7a74', me: '#ffd58a', ally: '#44e6cf', goal: '#fff6e2', thing: '#c0b5a2', portal: '#b79aff', edge: '#0b0a10' };
 
 /** Grundkarte in Weltausrichtung, einmal je Karte gezeichnet. */
-function drawBase(m: LevelMap): HTMLCanvasElement {
+const bases = new WeakMap<LevelMap, HTMLCanvasElement>();
+/** In Häppchen hinter dem Ladebild; im ersten Bild der Welt gezeichnet, hielt sie es 20 bis 30 ms auf. */
+export function* baseSteps(m: LevelMap): Generator<void, HTMLCanvasElement, void> {
+  const known = bases.get(m); if (known) return known; const coast = yield* coastSteps(m); yield;
   const c = document.createElement('canvas'); c.width = m.w * PX; c.height = m.h * PX; const g = c.getContext('2d')!; g.scale(PX, PX);
   const land = new Path2D(), ticks = new Path2D();
-  for (const l of coastOf(m)) {
+  for (const l of coast) {
     land.moveTo(l[0]!, l[1]!); for (let i = 2; i < l.length; i += 2) land.lineTo(l[i]!, l[i + 1]!); land.closePath();
     // Schraffen von der Küste nach außen (Land liegt links der Laufrichtung)
     let run = 0; for (let i = 0; i < l.length; i += 2) { const j = (i + 2) % l.length, dx = l[j]! - l[i]!, dz = l[j + 1]! - l[i + 1]!, d = Math.hypot(dx, dz); if ((run += d) < 0.9 || !d) continue; run = 0; const n = 0.9 + ((i * 7) % 5) * 0.18; ticks.moveTo(l[i]! - (dz / d) * 0.25, l[i + 1]! + (dx / d) * 0.25); ticks.lineTo(l[i]! - (dz / d) * n, l[i + 1]! + (dx / d) * n); }
   }
-  g.fillStyle = INK.land; g.fill(land, 'evenodd'); g.strokeStyle = INK.hatch; g.lineWidth = 0.28; g.stroke(ticks); g.strokeStyle = INK.line; g.lineWidth = 0.5; g.lineJoin = 'round'; g.stroke(land); return c;
+  yield; g.fillStyle = INK.land; g.fill(land, 'evenodd'); g.strokeStyle = INK.hatch; g.lineWidth = 0.28; g.stroke(ticks); yield; g.strokeStyle = INK.line; g.lineWidth = 0.5; g.lineJoin = 'round'; g.stroke(land); bases.set(m, c); return c;
 }
+/** Fehlt die Vorarbeit, entsteht die Karte am Stück. */
+function drawBase(m: LevelMap): HTMLCanvasElement { const work = baseSteps(m); for (;;) { const r = work.next(); if (r.done) return r.value; } }
 /** Nebel als Alphamaske in Zellauflösung. Übernimmt nur, was sich seit dem letzten Mal geändert hat. */
 class Mask {
   readonly cv = document.createElement('canvas'); private data: ImageData; private g: CanvasRenderingContext2D;

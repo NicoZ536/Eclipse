@@ -4,6 +4,7 @@
  */
 import type { ItemBase } from '../../data/items/bases';
 import { findBase } from '../../data/items';
+import { LEGENDARIES } from '../../data/legendaryIds';
 import { mark } from '../../data/items/looks/marks';
 import { FAMILIES } from '../../data/items/wardrobe';
 import { colorsOf, disc, type Palette, type P2, type Tone } from '../../data/items/looks/solids';
@@ -83,14 +84,16 @@ function paint(l: readonly Patch[], grade: Grade): string {
   }
   return s;
 }
-const GLINTS: Record<Grade, readonly (readonly [number, number, number])[]> = { 0: [], 1: [[85, 13, 7]], 2: [[86, 12, 8], [12, 84, 5]], 3: [[12, 84, 6]] };
+const GLINTS: Record<Grade, readonly (readonly [number, number, number])[]> = { 0: [], 1: [[11, 85, 7]], 2: [[11, 85, 8], [87, 88, 5]], 3: [[87, 88, 5]] }; // oben rechts steht im Gepäck der Stärker-Pfeil
 const cache = new Map<string, string>();
 /** Inhalt eines 96er-SVG für eine Grundform mit Bauplan; `undefined` für den alten Bestand */
 export function wareArt(baseId: string, mythic = false): string | undefined {
   const b = findBase(baseId); if (!b?.look) return undefined; const key = `${baseId}|${mythic}`; let s = cache.get(key); if (s) return s;
   const grade = gradeOf(b, mythic); s = paint(patches(b), grade);
   for (const [x, y, r] of GLINTS[grade]) s += `<path d="${path(star(x, y, r)[0]!.pts)}" fill="${PAPER}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`;
-  if (grade === 3) { s += `<path d="${Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2, r = i % 2 ? 10.5 : 13; return `M${num(83 + Math.cos(a - 0.2) * 7)} ${num(13 + Math.sin(a - 0.2) * 7)}L${num(83 + Math.cos(a) * r)} ${num(13 + Math.sin(a) * r)}L${num(83 + Math.cos(a + 0.2) * 7)} ${num(13 + Math.sin(a + 0.2) * 7)}Z`; }).join('')}" fill="${CORONA}" stroke="${INK}" stroke-width=".8"/><circle cx="83" cy="13" r="6.4" fill="${INK}" stroke="${CORONA}" stroke-width="1.5"/>`; }
+  if (grade === 3) { s += `<path d="${Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2, r = i % 2 ? 10.5 : 13; return `M${num(14 + Math.cos(a - 0.2) * 7)} ${num(82 + Math.sin(a - 0.2) * 7)}L${num(14 + Math.cos(a) * r)} ${num(82 + Math.sin(a) * r)}L${num(14 + Math.cos(a + 0.2) * 7)} ${num(82 + Math.sin(a + 0.2) * 7)}Z`; }).join('')}" fill="${CORONA}" stroke="${INK}" stroke-width=".8"/><circle cx="14" cy="82" r="6.4" fill="${INK}" stroke="${CORONA}" stroke-width="1.5"/>`; }
   cache.set(key, s); return s;
 }
-export const wareSvg = (baseId: string, mythic = false, cls = 'ware'): string | undefined => { const a = wareArt(baseId, mythic); return a && `<svg class="${cls}" viewBox="0 0 96 96" aria-hidden="true">${a}</svg>`; };
+const MYTHIC = new Set(LEGENDARIES.flatMap((l) => (l.mythic && l.base ? [l.base] : [])));
+/** Fertiges Bild für die Motiv-Schnittstelle des Gepäcks (panels/wares), im selben Format wie deren Zeichnungen */
+export const lootSvg = (baseId: string): string | undefined => { const a = wareArt(baseId, MYTHIC.has(baseId)); return a && `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="192" height="192">${a}</svg>`; };

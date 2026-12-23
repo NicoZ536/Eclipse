@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import { ITEM_BASES } from '../src/data/items';
 import { LEGENDARIES } from '../src/data/legendaryIds';
-import { gradeOf, patches, wareArt, wareSvg } from '../src/ui/icons/ware';
+import { gradeOf, lootSvg, patches, wareArt } from '../src/ui/icons/ware';
+import { wareSvg } from '../src/ui/panels/wares/draw';
 import { STUDIES } from '../src/ui/icons/wareStudies';
 import { apart, raster, shapeApart } from './ui.wares.kit';
 
@@ -12,8 +13,9 @@ describe('Motive', () => {
   it('jede neue Grundform hat eines, Einzelstücke und Set-Teile eine eigene Handarbeit', () => {
     expect(goods.length).toBe(474); for (const b of goods) { const s = wareArt(b.id, mythic.has(b.id))!; expect(s, b.id).toMatch(/^<path/); expect(s, b.id).not.toMatch(/NaN|undefined|Infinity|url\(| id=/); }
     expect(handmade.map((b) => b.id).sort()).toEqual(Object.keys(STUDIES).sort()); for (const [id, s] of Object.entries(STUDIES)) expect((s.under?.().length ?? 0) + (s.over?.().length ?? 0), id).toBeGreaterThan(0);
-    expect(wareSvg('w_hammer_1')).toBeUndefined(); expect(wareSvg('gibt es nicht')).toBeUndefined();
+    expect(lootSvg('w_hammer_1')).toBeUndefined(); expect(lootSvg('gibt es nicht')).toBeUndefined();
   });
+  it('ergänzen die Zeichnungen des Gepäcks lückenlos: jede Grundform hat genau ein Bild', () => { for (const b of ITEM_BASES) { expect([!!wareSvg(b.id), !!lootSvg(b.id)], b.id).toEqual([!b.look, !!b.look]); if (b.look) expect(lootSvg(b.id)).toMatch(/^<svg xmlns/); } });
   it('füllen das Feld und bleiben darin', () => {
     for (const b of goods) { const r = raster(patches(b)), n = r.on.reduce((s, v) => s + v, 0) / r.on.length; expect(n, `${b.id} zu klein`).toBeGreaterThan(0.06) /* ohne Tuschekontur gezählt */; expect(n, `${b.id} zu voll`).toBeLessThan(0.86); for (const p of patches(b)) for (const [x, y] of p.pts) { expect(x, b.id).toBeGreaterThanOrEqual(1.9); expect(x, b.id).toBeLessThanOrEqual(94.1); expect(y, b.id).toBeGreaterThanOrEqual(1.9); expect(y, b.id).toBeLessThanOrEqual(94.1); } }
   });
