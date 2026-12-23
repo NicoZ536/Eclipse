@@ -1,69 +1,41 @@
 import type { ResourceId } from '../../contracts/ids';
 import { RESOURCE_IDS, RESOURCE_NAME } from '../../contracts/ids';
-import type { GameSession, LobbyState } from '../../contracts/app';
 import { goalList, keepShare, xpForLevel, MAX_LEVEL } from '../../meta/actions';
 import { Boons, Classes, Regions } from '../../sim/registry';
 import type { ConfirmSpec, PanelName, Ui, View } from '../core/ctx';
 import { h, redraw, setText, type Child } from '../core/dom';
 import { clock, DIFFICULTY_NAME, nbsp, num } from '../core/format';
-import { mates, names } from '../core/party';
-import { accompanied, follows, roomCrew, worldNames, worldRests, type Crew } from '../core/room';
+import { mates, names, type Crew } from '../core/party';
+import { accompanied, worldNames, worldRests, type World } from '../core/room';
 import { bar, btn, frame } from '../core/widgets';
-import { roomOpen } from '../screens/lobby/seats';
+import { presentFriends, socialBadge } from '../social/logic';
 import { ELEMENT_COLOR, engraved, icon } from '../icons/icon';
 
-/**
- * Wer hängt an dieser Welt? open: allein, der eigene Raum steht offen · joining: Mitspieler sitzen im Raum, aber nicht in dieser Welt ·
- * lead: Ich führe die Gruppe · follow: Eine andere führt.
- */
-export type RestRole = 'solo' | 'open' | 'joining' | 'lead' | 'follow';
-export function restRole(session: Pick<GameSession, 'role' | 'state'> | null, lobby: Pick<LobbyState, 'role' | 'status' | 'players'>): RestRole {
-  if (session?.role !== 'solo' && follows(session, lobby)) return 'follow'; if (accompanied(session)) return 'lead';
-  return mates(lobby).length ? 'joining' : lobby.role === 'host' && (lobby.status === 'waiting' || lobby.status === 'connected') ? 'open' : 'solo';
-}
-const NOBODY: Crew = { names: [], stays: false };
+/** with: Andere spielen in dieser Welt mit · group: Ich gehöre zu einer Gruppe, bin hier aber allein · solo */
+export type RestRole = 'solo' | 'group' | 'with';
+export const restRole = (session: World | null, crew: Crew | null): RestRole => (accompanied(session) ? 'with' : mates(crew).length ? 'group' : 'solo');
 /** Abrechnung eines abgebrochenen Laufs nach den Regeln des Spielstands; `share` null = noch nichts errungen, der Lauf zählt nicht. */
 const settled = (share: number | null) => (share === null ? ['Du hast noch nichts erreicht, deshalb zählt der Abbruch nicht als Niederlage.'] : ['Die Expedition gilt als gescheitert.', `Du behältst die ganze Erfahrung, rund ${Math.round(share * 100)}\u00a0% der Vorräte und alle deine Funde.`]);
-/** `who`: nur die Figuren dieser Welt. Wer im Raum wartet, verliert durch den Abbruch nichts. */
-export const abandonText = (share: number | null, role: RestRole, who: readonly string[] = []) => [...settled(share), ...(role === 'lead' ? [`Auch für ${names(who) || 'die anderen'} endet sie hier.`] : [])].join('\n');
-/**
- * Was mein Weggang für die anderen heißt. Die Leitung übernimmt nur, wer verbunden ist; unter mehreren entscheidet der Server.
- * Ist niemand verbunden, steht die Welt still und die Leitung wartet auf den ersten Rückkehrer: Dann verspricht der Text nur den Platz.
- */
-function partingText(role: RestRole, inRun: boolean, { names: who, present = who, stays }: Crew): string {
-  const many = who.length > 1, one = who[0] ?? 'Dein Mitspieler', only = present.length === 1 ? present[0]! : null;
-  if ((stays || role === 'follow') && who.length && !present.length) return `${names(who)} ${many ? 'sind' : 'ist'} gerade getrennt.${stays ? (many ? ' Ihre Plätze bleiben eine Weile frei.' : ' Der Platz bleibt eine Weile frei.') : ''}`;
-  if (role === 'follow') return !many ? `${one} zieht mit einem Begleiter weiter.` : only ? `${only} zieht ohne dich weiter.` : 'Die anderen ziehen ohne dich weiter.';
-  if (stays && role === 'joining') return many && !only ? 'Die anderen bleiben im Raum. Einer von ihnen übernimmt die Leitung.' : `${only ?? one} bleibt im Raum und übernimmt die Leitung.`;
-  if (stays) return !many ? `${one} übernimmt die Leitung und zieht mit einem Begleiter weiter.` : only ? `${only} übernimmt die Leitung.` : 'Die anderen ziehen weiter. Einer von ihnen übernimmt die Leitung.';
-  const all = names(who) || one;
-  if (role === 'joining') return `Wenn du gehst, schließt sich der Raum. Auch ${all} ${many ? 'kehren' : 'kehrt'} zum Titel zurück.`;
-  return inRun ? `Auch für ${all} endet die Expedition. Alle Funde bleiben ${many ? 'ihnen' : one} erhalten.` : `Wenn du gehst, schließt sich der Raum. Auch ${all} ${many ? 'kehren' : 'kehrt'} zum Titel zurück.`;
-}
+/** Was mein Weggang für die anderen heißt: Ihre Mission geht weiter, zu mir zurück kommt niemand dadurch. */
+const parting = (who: readonly string[]) => (who.length > 1 ? `${names(who)} spielen ohne dich weiter.` : `${who[0] ?? 'Dein Mitspieler'} spielt mit einem Begleiter weiter.`);
+/** Abbrechen. Mit anderen zusammen gehe nur ich; ihre Mission läuft weiter. */
+export const abandonText = (share: number | null, role: RestRole, who: readonly string[] = []) => [...(role === 'with' ? ['Für dich endet die Expedition hier.', ...settled(share).slice(share === null ? 0 : 1)] : settled(share)), ...(role === 'with' ? [parting(who)] : [])].join('\n');
 /** Rückfrage vor dem Weg zum Titel. Auch dieser Weg rechnet einen laufenden Lauf ab, genau wie das Aufgeben. */
-export function leaveText(role: RestRole, inRun: boolean, share: number | null = null, crew: Crew = NOBODY): ConfirmSpec {
-  const lines = inRun ? settled(share) : [], group = role === 'lead' || role === 'follow' || role === 'joining';
-  if (group) lines.push(partingText(role, inRun, crew)); else if (!inRun) lines.push('Dein Fortschritt ist gesichert.');
-  if (role === 'open') lines.push('Dein offener Raum wird geschlossen.');
-  return { title: group ? (crew.names.length > 1 ? 'Die Gruppe verlassen?' : 'Das Duo verlassen?') : 'Zum Titel zurück?', text: lines.join('\n'), yes: group ? 'Verlassen' : 'Zum Titel', danger: inRun || group };
+export function leaveText(role: RestRole, inRun: boolean, share: number | null = null, who: readonly string[] = []): ConfirmSpec {
+  const lines = inRun ? settled(share) : ['Dein Fortschritt ist gesichert.']; if (role === 'with') lines.push(parting(who)); if (role !== 'solo') lines.push('Du bleibst in der Gruppe.'); return { title: 'Zum Titel zurück?', text: lines.join('\n'), yes: 'Zum Titel', danger: inRun };
 }
-/** Zeile unter „Weiter“: ob die Welt weiterläuft und was im Raum gerade ansteht. */
-export function restNote(role: RestRole, inRun: boolean, rests: boolean, who: readonly string[], code = ''): string {
-  const out = rests ? [] : ['Die Welt läuft weiter.'], many = who.length > 1;
-  if (role === 'joining') out.push(inRun ? `${names(who)} ${many ? 'kommen' : 'kommt'} nach dieser Expedition zu dir.` : `${names(who)} ${many ? 'sitzen' : 'sitzt'} noch im Raum.`);
-  if (role === 'open' && code) out.push(`Dein Raum ist offen. Code: ${code}`);
-  return out.join(' ');
-}
+/** Zeile unter „Weiter“: ob die Welt weiterläuft. */
+export const restNote = (rests: boolean) => (rests ? '' : 'Die Welt läuft weiter.');
 
 export function pausePanel(ui: Ui, _arg?: string): View {
   const { app } = ui, s = app.session; if (!s) return { el: frame(ui, { title: 'Rast', icon: 'campfire' }, '') };
-  const run = s.state.run, inRun = run.phase === 'active', loot = () => run.loot[s.localId], region = Regions.find(run.regionId), role = () => restRole(s, app.lobby), crew = () => roomCrew(s, app.lobby);
+  const run = s.state.run, inRun = run.phase === 'active', loot = () => run.loot[s.localId], region = Regions.find(run.regionId), role = () => restRole(s, app.social.party);
   const go = (label: string, glyph: string, panel: PanelName) => h('button.rest-entry', { type: 'button', 'data-fk': 'rest-' + panel, onclick: () => { ui.click(); ui.open(panel); } }, icon(glyph), h('span', label));
 
   /** Anteil, der beim Abbruch bleibt. Ohne jeden Fortschritt zählt der Lauf nicht (vgl. meta/run). */
   const share = () => { const l = loot(); return !run.cleared.length && !l?.xp && !l?.items.length && !RESOURCE_IDS.some((k) => l?.resources[k]) ? null : keepShare(app.profile, run); };
-  const abandon = () => void ui.confirm({ title: 'Expedition aufgeben?', text: abandonText(share(), role(), worldNames(s)), yes: 'Aufgeben', no: 'Weiterkämpfen', danger: true }).then((ok) => { if (!ok) return; ui.closeAll(); app.abandonRun(); });
-  const quit = () => { ui.closeAll(); app.quitToTitle(); }, leave = () => void ui.confirm(leaveText(role(), inRun, share(), crew())).then((ok) => { if (ok) quit(); });
+  const abandon = () => void ui.confirm({ title: role() === 'with' ? 'Mission verlassen?' : 'Expedition aufgeben?', text: abandonText(share(), role(), worldNames(s)), yes: role() === 'with' ? 'Verlassen' : 'Aufgeben', no: 'Weiterkämpfen', danger: true }).then((ok) => { if (!ok) return; ui.closeAll(); app.abandonRun(); });
+  const quit = () => { ui.closeAll(); app.quitToTitle(); }, leave = () => void ui.confirm(leaveText(role(), inRun, share(), worldNames(s))).then((ok) => { if (ok) quit(); });
 
   // ---- Reisetagebuch: laufende Werte ändern nur ihren Text
   const time = h('b.tnum'), kills = h('b.tnum'), xp = h('b.tnum'), items = h('b.tnum'), supplies = h('ul.rest-supplies'), boons = h('div.rest-boons');
@@ -89,19 +61,16 @@ export function pausePanel(ui: Ui, _arg?: string): View {
   };
   sync();
 
-  const entry = (label: string, glyph: string, fn: () => void, o: { risky?: boolean; sub?: string; fk?: string } = {}) => h('button.rest-entry', { type: 'button', class: o.risky ? 'risky' : '', 'data-fk': o.fk, onclick: () => { ui.click(); fn(); } }, icon(glyph), h('span', label, o.sub ? h('small', o.sub) : null));
+  const entry = (label: string, glyph: string, fn: () => void, o: { risky?: boolean; sub?: string; fk?: string; n?: number } = {}) => h('button.rest-entry', { type: 'button', class: o.risky ? 'risky' : '', 'data-fk': o.fk, onclick: () => { ui.click(); fn(); } }, icon(glyph), h('span', label, o.sub ? h('small', o.sub) : null), o.n ? h('b.badge', { 'aria-label': `${o.n} neu` }, o.n > 99 ? '99' : o.n) : null);
   const menu = h('nav.rest-menu'); let drawn = '';
   const drawMenu = () => {
-    const r = role(), l = app.lobby, who = crew().names, code = r === 'open' || (l.role === 'host' && roomOpen(l)) ? l.code : '', note = restNote(r, inRun, worldRests(s), who, code), key = [r, note, code].join('|'); if (key === drawn) return; drawn = key;
+    const r = role(), soc = app.social, mine = mates(soc.party), here = presentFriends(soc.state.friends), n = socialBadge(soc), note = restNote(worldRests(s)), sub = mine.length ? `Mit ${names(mine.map((m) => m.name))}` : here ? `${here} ${here === 1 ? 'ist' : 'sind'} da` : 'Einladen und zusammen spielen', key = [r, note, sub, n].join('|'); if (key === drawn) return; drawn = key;
     redraw(menu, [btn(ui, 'Weiter', () => ui.closeAll(), { tone: 'primary', icon: 'campfire', fk: 'rest-go' }), note ? h('p.rest-note', icon('duo'), h('span', note)) : null,
-      h('div.rest-list.scroll', { 'data-keep': 'menu' }, go('Gepäck', 'bag', 'inventory'), go('Charakter', 'character', 'character'), go('Karte', 'map', 'map'), go('Einstellungen', 'gear', 'settings'), go('Wegweiser', 'book', 'guide'),
-        // In der Zuflucht ist alles gesichert: Der Weg in die Lobby braucht keine Rückfrage. Solange im eigenen Raum ein Platz frei ist, lässt sich hier weiter einladen.
-        code ? entry('Einladung', 'link', () => void ui.copy(l.link || code, 'Einladung kopiert.'), { sub: r === 'open' ? undefined : `Code ${code}` }) : !inRun && (r === 'solo' || r === 'open') ? entry('Gemeinsam', 'duo', () => { quit(); app.go('lobby'); }, { fk: 'rest-together' }) : null),
-      // Abbrechen kann nur, wer führt oder allein ist; alle anderen können immer gehen.
-      h('div.rest-end', inRun && r !== 'follow' ? entry('Expedition aufgeben', 'flag', abandon, { risky: true, fk: 'rest-abandon' }) : null, entry(r === 'solo' || r === 'open' ? 'Zum Titel' : 'Verlassen', 'door', leave, { fk: 'rest-leave' }))]);
+      h('div.rest-list.scroll', { 'data-keep': 'menu' }, entry('Freunde', 'duo', () => ui.open('friends'), { sub, fk: 'rest-friends', n }), go('Gepäck', 'bag', 'inventory'), go('Charakter', 'character', 'character'), go('Karte', 'map', 'map'), go('Einstellungen', 'gear', 'settings'), go('Wegweiser', 'book', 'guide')),
+      h('div.rest-end', inRun ? entry(r === 'with' ? 'Mission verlassen' : 'Expedition aufgeben', 'flag', abandon, { risky: true, fk: 'rest-abandon' }) : null, entry('Zum Titel', 'door', leave, { fk: 'rest-leave' }))]);
   };
   drawMenu();
   const el = frame(ui, { title: 'Rast', icon: 'campfire', cls: 'rest' }, [menu, h('section.rest-journal', h('div.scroll', { 'data-keep': 'journal' }, inRun ? journal() : hearth()))]);
   if (ui.input.device !== 'touch') requestAnimationFrame(() => el.querySelector<HTMLElement>('[data-fk="rest-go"]')?.focus({ preventScroll: true }));
-  let t = 0; return { el, update: () => { sync(); drawMenu(); }, frame: (dt) => { if (!worldRests(s) && (t += dt) > 0.5) { t = 0; sync(); } } };
+  const off = app.social.on('change', drawMenu); let t = 0; return { el, dispose: off, update: () => { sync(); drawMenu(); }, frame: (dt) => { if (!worldRests(s) && (t += dt) > 0.5) { t = 0; sync(); } } };
 }

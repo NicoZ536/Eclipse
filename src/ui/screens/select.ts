@@ -8,7 +8,7 @@ import { buildSetup } from '../../meta/setup';
 import { num, playtime } from '../core/format';
 import { createFrom } from './create';
 import { classWord } from './classword';
-import { together } from '../account/access';
+import { followInvite } from '../social/link';
 
 export function selectScreen(ui: Ui): View {
   const { app } = ui, el = h('div.screen.select'); let shown = '';
@@ -21,7 +21,7 @@ export function selectScreen(ui: Ui): View {
         h('button.char-row.new', { type: 'button', onclick: () => { ui.click(); createFrom(app, 'select'); } }, h('span.crest', icon('plus')), h('span', h('b', 'Neuer Wanderer')))),
       h('aside.char-card', { class: app.invite ? 'invited' : '', style: `--c:${cls.color}` }, h('div.eyebrow', cls.title), h('h2', c.name), h('p.dim', `${cls.name}, Level ${c.level}`), rule(),
         h('dl.sel-facts', [['Spielzeit', playtime(c.playTime)], ['Expeditionen', num(c.stats.runs)], ['Siege', num(c.stats.victories)], ['Bosse besiegt', num(c.stats.bosses)], ['Gegner besiegt', num(c.stats.kills)]].map(([k, v]) => [h('dt', k as string), h('dd', v as string)])),
-        h('div.actions', btn(ui, 'Ans Feuer', () => app.enterHub(), { tone: app.invite ? undefined : 'primary', icon: 'campfire', fk: 'enter' }), btn(ui, app.invite ? 'Einladung annehmen' : 'Koop', () => void together(ui, () => { if (app.invite) app.joinCoop(app.invite); app.go('lobby'); }), { tone: app.invite ? 'primary' : undefined, icon: 'duo' }),
+        h('div.actions', btn(ui, 'Ans Feuer', () => app.enterHub(), { tone: app.invite ? undefined : 'primary', icon: 'campfire', fk: 'enter' }), app.invite ? btn(ui, 'Einladung annehmen', () => void followInvite(ui), { tone: 'primary', icon: 'duo' }) : null,
           btn(ui, 'Löschen', () => void ui.confirm({ title: `${c.name} löschen?`, text: 'Dieser Wanderer wird mit Level und Ausrüstung endgültig gelöscht. Zuflucht und Vorräte bleiben dir erhalten.', yes: 'Löschen', danger: true }).then((ok) => { if (!ok) return; app.deleteCharacter(c.id); if (!app.profile.characters.length) app.go('title'); }), { tone: 'ghost' }))),
     ]);
   };

@@ -45,12 +45,13 @@ export class KeyMouse {
       if ((MENU_ACTIONS as readonly string[]).includes(id)) { menu = true; this.deck.menu(id as typeof MENU_ACTIONS[number]); }
       else if (bit) this.deck.button(bit, 'key:' + code, true);
       else if (id === 'lockTarget') this.deck.lock(true);
+      else if (id === 'quickchat') this.deck.quick(true);
       else if (id === 'ping') this.deck.ping(this.x, this.y);
     }
     if (code === 'Escape' && !menu && !this.bound('Escape')) this.deck.menu('menu');
   }
   private release(code: string) {
-    const k = this.keys(); if (k) for (const a in k) if (k[a as ActionId] === code) { const bit = ACTION_BIT[a as ActionId]; if (bit) this.deck.button(bit, 'key:' + code, false); else if (a === 'lockTarget') this.deck.lock(false); }
+    const k = this.keys(); if (k) for (const a in k) if (k[a as ActionId] === code) { const bit = ACTION_BIT[a as ActionId]; if (bit) this.deck.button(bit, 'key:' + code, false); else if (a === 'lockTarget') this.deck.lock(false); else if (a === 'quickchat') this.deck.quick(false); }
   }
 
   private keyDown = (e: KeyboardEvent) => {

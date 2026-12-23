@@ -344,8 +344,8 @@
 .phone.touch .hud-btn[data-id=map]{display:none!important}
 .phone .st{width:1.5rem;height:1.5rem}.phone .st .icon{width:1.1rem;height:1.1rem}
 .phone.touch .feed{max-width:15rem;gap:min(.22rem,3px)}.phone .fd.item{padding-block:.06rem}
-.phone .hud-tc{left:calc(var(--left) + var(--tl) + .6rem);right:calc(var(--right) + var(--mm) + var(--mb)*3 + .8rem);width:auto;transform:none;gap:.25rem}
-.phone:not(.touch) .hud-tc{right:calc(var(--right) + var(--mm) + var(--mb)*4 + .8rem)}
+.phone .hud-tc{left:calc(var(--left) + var(--tl) + .6rem);right:calc(var(--right) + var(--mm) + var(--mb)*4 + .8rem);width:auto;transform:none;gap:.25rem}
+.phone:not(.touch) .hud-tc{right:calc(var(--right) + var(--mm) + var(--mb)*5 + .8rem)}
 .phone .objective{padding:.12rem .7rem .16rem}.phone .ob-t{font-size:1rem;line-height:1.1}.phone .ob-w{font-size:.92rem}.phone .linkbar{font-size:.95rem;padding:.12rem .6rem}
 .phone .bb-head h3{font-size:1rem}.phone .bb-ph{font-size:.86rem}.phone .bb-head{gap:.5rem}.phone .bb-bar{height:.72rem;margin-top:.12rem}.phone .bossbar .st-row{margin-top:.2rem}.phone .sealrow{font-size:.95rem;margin-top:.15rem}.phone .sr-pip{width:1.4rem;height:1.4rem}
 .phone .titles{top:20%}.phone .zone h2{font-size:1.75em;-webkit-text-stroke-width:3.5px}.phone .zone h3{font-size:1.2em}.phone .zone.note h3{font-size:1.1em}.phone .zone.phase h3{font-size:1.35em}.phone .phase-n{font-size:1.1em;margin-bottom:.15em}.phone .zone p{font-size:1em}.phone .zone-rule{margin:.3em auto;width:min(22em,70vw)}

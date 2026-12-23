@@ -7,27 +7,25 @@ import { nbsp, playtime } from '../core/format';
 import { btn } from '../core/widgets';
 import { ELEMENT_COLOR, engraved, icon } from '../icons/icon';
 import { lessons, temper, type Device } from './buildings/lessons';
-import { fellowRow, fellows, holder, onServer, restText, withOthers } from './buildings/partner';
+import { fellowRow, fellows, restText } from './buildings/partner';
 import { actBar, buildingView, detail, split, type BuildingView } from './buildings/shared';
 
 export function trainingPanel(ui: Ui, arg?: string): View {
   const { app } = ui; let mate: string = app.settings.companion, hero = app.character?.id ?? '', weapon: WeaponType | null = null;
   const mates = () => {
-    const all = Companions.all(), cur = all.find((c) => c.id === mate) ?? all[0]!, own = app.settings.companion === cur.id, coop = withOthers(ui), group = fellows(app);
-    const list = h('div.tr-mates.scroll', { 'data-keep': 'mates' }, all.map((c) => h('button.tr-mate', { type: 'button', 'aria-pressed': String(c === cur), 'data-fk': c.id, style: `--c:${c.look?.tint ?? 'var(--line)'}`, onclick: () => { ui.click(); mate = c.id; view.redraw(); } }, h('span.tr-crest', engraved(c.id)), h('span', h('b', c.name), h('small', c.role), app.settings.companion === c.id ? h('small.with', coop ? 'Wartet am Feuer' : 'An deiner Seite') : null))));
+    const all = Companions.all(), cur = all.find((c) => c.id === mate) ?? all[0]!, own = app.settings.companion === cur.id, group = fellows(app);
+    const list = h('div.tr-mates.scroll', { 'data-keep': 'mates' }, all.map((c) => h('button.tr-mate', { type: 'button', 'aria-pressed': String(c === cur), 'data-fk': c.id, style: `--c:${c.look?.tint ?? 'var(--line)'}`, onclick: () => { ui.click(); mate = c.id; view.redraw(); } }, h('span.tr-crest', engraved(c.id)), h('span', h('b', c.name), h('small', c.role), app.settings.companion === c.id ? h('small.with', 'An deiner Seite') : null))));
     const kit = cur.abilities.map((id) => Abilities.find(id)).filter((a) => !!a);
     return split([fellowRow(group), list], detail('mate-' + cur.id, [h('div.al-head', h('span.tr-crest', { style: `--c:${cur.look?.tint ?? 'var(--line)'}` }, engraved(cur.id)), h('div', h('h3', cur.name), h('p.dim', cur.role))), h('p', nbsp(cur.desc)), kit.length ? [h('h4', 'Fähigkeiten'), h('ul.kit', kit.map((a) => h('li', { style: `--e:${ELEMENT_COLOR[a.element]}` }, h('span.rune', engraved(a.icon || a.id, a.element)), h('span', h('b', a.name), a.desc ? h('small', nbsp(a.desc)) : null))))] : null],
-      actBar(ui, { label: own ? 'Begleitet dich' : 'Mitnehmen', icon: own ? 'check' : 'duo', block: coop ? restText(group.length) : null, settled: own, note: own ? 'Ist schon mit dir unterwegs.' : onServer(ui) ? 'Begleitet dich, solange du ohne Mitspieler unterwegs bist.' : 'Kommt in der Zuflucht sofort zu dir.', run: () => { ui.audio.ui('ui_join'); ui.keepOpen(() => app.setCompanion(cur.id)); ui.toast(`${cur.name} begleitet dich.`, 'good'); } })), 'mates');
+      actBar(ui, { label: own ? 'Begleitet dich' : 'Mitnehmen', icon: own ? 'check' : 'duo', settled: own, note: own ? 'Ist schon mit dir unterwegs.' : group.length ? restText : 'Kommt in der Zuflucht sofort zu dir.', run: () => { ui.audio.ui('ui_join'); ui.keepOpen(() => app.setCompanion(cur.id)); ui.toast(`${cur.name} begleitet dich.`, 'good'); } })), 'mates');
   };
   const heroes = () => {
-    const all = app.profile.characters, cur = all.find((c) => c.id === hero) ?? app.character!, cls = Classes.get(cur.classId), active = cur.id === app.character?.id, group = fellows(app), served = onServer(ui), coop = withOthers(ui), other = active ? undefined : holder(group, cur.classId);
-    // Auf dem Spielserver wechselt der Raum den Wanderer; die Direktverbindung kann das nicht, dort muss die Gruppe erst auseinandergehen.
-    const taken = other ? `Diese Klasse spielt schon ${other.name}. Jede gibt es in der Gruppe nur einmal.` : null, block = served ? taken : coop ? taken ?? (group.length > 1 ? 'In der Gruppe nicht möglich. Verlasse sie zuerst.' : 'Zu zweit nicht möglich. Trenne zuerst die Verbindung.') : null;
-    const swap = () => { ui.click(); if (!served) { app.selectCharacter(cur.id); return app.enterHub(); } const r = app.coopHero(cur.id); if (r.ok) return ui.close(); ui.audio.ui('error'); ui.toast(r.message ?? 'Dieser Wanderer kann hier nicht mitspielen.', 'bad'); };
+    const all = app.profile.characters, cur = all.find((c) => c.id === hero) ?? app.character!, cls = Classes.get(cur.classId), active = cur.id === app.character?.id;
+    const swap = () => { ui.click(); app.selectCharacter(cur.id); app.enterHub(); };
     const list = h('div.bl-grid.scroll', { 'data-keep': 'heroes' }, h('div.ar-rows', all.map((c) => h('button.bl-row', { type: 'button', 'aria-pressed': String(c === cur), 'data-fk': c.id, style: `--c:${Classes.get(c.classId).color}`, onclick: () => { ui.click(); hero = c.id; view.redraw(); } }, h('span.crest', engraved(c.classId)), h('span', h('b', c.name), h('small', Classes.get(c.classId).name.replace(/^(Der|Die) /, ''), c.id === app.character?.id ? h('span.gold', ', im Einsatz') : null)), h('span.tr-lvl', c.level))),
-      h('button.bl-row.far', { type: 'button', disabled: coop || served, 'data-fk': 'new', onclick: () => { ui.click(); app.go('create'); } }, h('span.crest', icon('plus')), h('span', h('b', 'Neuer Wanderer'), h('small', coop || served ? 'Erst, wenn du den Raum verlässt' : 'Eine andere Klasse wählen')))));
+      h('button.bl-row.far', { type: 'button', 'data-fk': 'new', onclick: () => { ui.click(); app.go('create'); } }, h('span.crest', icon('plus')), h('span', h('b', 'Neuer Wanderer'), h('small', 'Eine andere Klasse wählen')))));
     return split(list, detail('hero-' + cur.id, [h('div.al-head', { style: `--c:${cls.color}` }, h('span.crest.big', engraved(cur.classId)), h('div', h('h3', cur.name), h('p.dim', `${cls.name}, Level ${cur.level}`))), h('p', nbsp(cls.desc)), h('dl.facts', [['Spielzeit', playtime(cur.playTime)], ['Expeditionen', cur.stats.runs], ['Siege', cur.stats.victories], ['Bosse besiegt', cur.stats.bosses]].map(([k, v]) => [h('dt', k!), h('dd', v!)])), h('p.bl-note', 'Vorräte, Gebäude und Geschichte teilen sich alle deine Wanderer. Level und Ausrüstung hat jeder für sich.')],
-      actBar(ui, { label: active ? 'Im Einsatz' : 'Wechseln', icon: 'character', block, settled: active, note: active ? 'Mit diesem Wanderer bist du gerade hier.' : 'Kommt gleich ans Feuer.', run: swap })));
+      actBar(ui, { label: active ? 'Im Einsatz' : 'Wechseln', icon: 'character', settled: active, note: active ? 'Mit diesem Wanderer bist du gerade hier.' : 'Kommt gleich ans Feuer.', run: swap })));
   };
   const yard = () => {
     const c = app.character!, cls = Classes.get(c.classId), kinds = cls.weapons, held = c.equipment.weapon?.weapon, w = weapon && kinds.some((k) => k.type === weapon) ? weapon : kinds.some((k) => k.type === held) ? held! : kinds[0]!.type, device: Device = ui.input.device ?? (ui.input.touch ? 'touch' : 'mouse');

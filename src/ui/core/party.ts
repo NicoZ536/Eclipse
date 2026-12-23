@@ -1,39 +1,46 @@
 /**
  * Die Gruppe aus Sicht des eigenen Helden: bis zu drei Mitspieler oder, allein, der Begleiter.
- * Gold bleibt immer „ich“. Mitspieler unterscheiden sich doppelt: durch das Zeichen ihrer Klasse (jede gibt es im Raum nur einmal)
- * und durch eine kühle Farbe. Zu zweit ist sie Seelentürkis wie bisher; erst ab dem zweiten Mitspieler kommen Mondblau und Flieder dazu.
+ * Gold bleibt immer „ich“. Gleiche Klassen sind erlaubt: Mitspieler unterscheiden sich durch Farbe und Namen, das Zeichen nennt nur die Klasse.
  */
-import type { LobbyPlayer, LobbyState } from '../../contracts/app';
-import type { ClassId } from '../../contracts/ids';
-import { LIMITS } from '../../contracts/net';
+import { MATE_COLORS } from '../../data/mates';
+import type { PartyMember, PartyState } from '../../contracts/social';
+import { SOCIAL } from '../../contracts/social';
 import type { Actor } from '../../contracts/sim';
 
-export const ALLY_COLORS = ['#44e6cf', '#9dbdf0', '#cda4f4'] as const;
 export interface Member {
-  actor: Actor; /** Zeichen: Klasse bzw. Begleiter-ID */ glyph: string; color: string;
+  actor: Actor; /** So kennt man ihn: der Name aus der Freundesliste, sonst der seiner Figur */ name: string; /** Zeichen: Klasse bzw. Begleiter-ID */ glyph: string; color: string;
   /** echter Mitspieler (sonst KI-Begleiter) */ human: boolean; /** false = Verbindung verloren */ connected: boolean;
 }
-type Seats = Pick<LobbyState, 'players'>;
-/** Fester Platz eines Mitspielers; ohne Angabe entscheidet die Akteur-ID, die in Beitrittsreihenfolge wächst. */
-const seatOf = (lobby: Seats | null, a: Actor) => lobby?.players.find((p) => p.classId === a.defId && !p.local);
-const rankOf = (lobby: Seats, p: LobbyPlayer) => p.slot ?? lobby.players.indexOf(p);
-/** Farbe eines Platzes: seine Stelle unter den Mitspielern, auch derer ohne Figur in der Welt. So tragen Lobby und Spiel dieselben Farben. */
-export function seatColor(lobby: Seats, p: LobbyPlayer): string { const r = rankOf(lobby, p); let i = 0; for (const o of lobby.players) if (!o.local && o !== p && rankOf(lobby, o) < r) i++; return ALLY_COLORS[i % ALLY_COLORS.length]!; }
+/** Was die Anzeigen von einer Gruppe wissen müssen */
+export type Crew = Pick<PartyState, 'you' | 'members'>;
+/** Alle außer mir, nach Platz */
+export const mates = (p: Crew | null): PartyMember[] => (p ? p.members.filter((m) => m.id !== p.you).sort((a, b) => a.slot - b.slot) : []);
+/** Zu welchem Mitglied gehört diese Figur? Klasse und Farbsatz zusammen gibt es in einer Gruppe nur einmal. */
+export function memberFor(p: Crew | null, a: Pick<Actor, 'defId' | 'tint' | 'name'>): PartyMember | undefined {
+  if (!p) return undefined; let named: PartyMember | undefined;
+  for (const m of p.members) { if (m.id === p.you || m.hero?.classId !== a.defId) continue; if (m.tint === (a.tint ?? 0)) return m; if (m.hero.name === a.name) named = m; }
+  return named;
+}
+/** Farbe eines Mitglieds: seine Stelle unter den Mitspielern, auch derer ohne Figur in der Welt. So tragen Freundesfenster, Chat und Spiel dieselben Farben. */
+export function mateColor(p: Crew, id: string): string {
+  if (id === p.you) return 'var(--gold)'; const own = p.members.find((m) => m.id === id); if (!own) return 'var(--moon)';
+  let i = 0; for (const m of p.members) if (m.id !== p.you && m !== own && m.slot < own.slot) i++; return MATE_COLORS[i % MATE_COLORS.length]!;
+}
 
 /** Schreibt die Gruppe in `out` (wird wiederverwendet, kein Müll je Bild). Menschen nach Platz; der Begleiter nur, wenn sonst niemand da ist. */
-export function readParty(actors: readonly Actor[], ownId: number, lobby: Seats | null, out: Member[] = []): Member[] {
+export function readParty(actors: readonly Actor[], ownId: number, crew: Crew | null, out: Member[] = []): Member[] {
   let n = 0; const put = (a: Actor, human: boolean, connected: boolean) => {
-    const m = out[n] ?? (out[n] = { actor: a, glyph: '', color: '', human, connected }); m.actor = a; m.glyph = a.defId; m.human = human; m.connected = connected; n++;
+    const m = out[n] ?? (out[n] = { actor: a, name: '', glyph: '', color: '', human, connected }); m.actor = a; m.name = (human && memberFor(crew, a)?.name) || a.name; m.glyph = a.defId; m.human = human; m.connected = connected; n++;
   };
-  for (const a of actors) if (a.kind === 'player' && a.id !== ownId) put(a, true, seatOf(lobby, a)?.connected ?? true);
+  for (const a of actors) if (a.kind === 'player' && a.id !== ownId) put(a, true, memberFor(crew, a)?.online ?? !a.away);
   if (!n) for (const a of actors) if (a.kind === 'companion') { put(a, false, true); break; }
-  out.length = n; if (n > 1) { const rank = (m: Member) => seatOf(lobby, m.actor)?.slot ?? 100 + m.actor.id; out.sort((x, y) => rank(x) - rank(y)); }
-  const known = !!lobby && out.every((m) => m.human && seatOf(lobby, m.actor)); // kennt der Raum einen nicht, zählt für alle die Reihenfolge
-  for (let i = 0; i < n; i++) out[i]!.color = known ? seatColor(lobby, seatOf(lobby, out[i]!.actor)!) : ALLY_COLORS[i % ALLY_COLORS.length]!;
+  out.length = n; if (n > 1) { const rank = (m: Member) => memberFor(crew, m.actor)?.slot ?? 100 + m.actor.id; out.sort((x, y) => rank(x) - rank(y)); }
+  const known = !!crew && out.every((m) => m.human && memberFor(crew, m.actor)); // ist einer unbekannt, zählt für alle die Reihenfolge
+  for (let i = 0; i < n; i++) out[i]!.color = known ? mateColor(crew, memberFor(crew, out[i]!.actor)!.id) : MATE_COLORS[i % MATE_COLORS.length]!;
   return out;
 }
-/** Plätze ohne Figur in der laufenden Welt. Fehlt die Angabe, wird nichts behauptet. */
-export const awaySeats = (lobby: Seats | null, party: readonly Member[]) => (lobby?.players ?? []).filter((p) => !p.local && p.inWorld === false && !party.some((m) => m.human && m.actor.defId === p.classId));
+/** Mitglieder ohne Figur in der laufenden Welt */
+export const awayMates = (crew: Crew | null, party: readonly Member[]): PartyMember[] => { if (!crew) return []; const here = new Set(party.filter((m) => m.human).map((m) => memberFor(crew, m.actor)?.id)); return mates(crew).filter((m) => !here.has(m.id)); };
 
 /** Wessen Sicht gilt: der eigene Held, nach seinem Tod der gewählte, sonst der erste lebende Mitspieler. Dieselbe Regel wie `viewActor` in render/stage.ts. */
 export function watchedActor(actors: readonly Actor[], ownId: number, pick: number | null = null): Actor | undefined {
@@ -41,20 +48,17 @@ export function watchedActor(actors: readonly Actor[], ownId: number, pick: numb
   return me && !me.dead ? me : chosen ?? first ?? me;
 }
 
-/** Hier hören wir den Raum nicht: Was derweil geschah, hat niemand gemessen. */
-const DEAF: readonly (LobbyState['status'] | undefined)[] = ['offline', 'opening', 'connecting', 'reconnecting', 'failed'];
-/** Seit wann fehlt wer? Der Raum nennt keine Zeit, darum zählt nur ein miterlebter Abbruch; Anzeigen sagen „noch etwa“. Wer beim ersten Blick schon fehlt, bekommt keine Zeit. */
+/** Seit wann fehlt wer? Die Gruppe nennt keine Zeit, darum zählt nur ein miterlebter Abbruch; Anzeigen sagen „noch etwa“. Wer beim ersten Blick schon fehlt, bekommt keine Zeit. */
 export class AbsenceClock {
-  /** NaN = fehlt, seit wann ist unbekannt */ private since = new Map<string, number>(); private here = new Set<string>(); private room = '';
-  /** Bei jeder Änderung des Raums; `now` in Sekunden. Vergisst Wiedergekehrte, Gegangene und fremde Räume. */
-  watch(l: Pick<LobbyState, 'players' | 'code'> & Partial<Pick<LobbyState, 'status'>>, now: number) {
-    if (l.code !== this.room) { this.room = l.code; this.since.clear(); this.here.clear(); }
-    if (DEAF.includes(l.status)) return this.here.clear();
-    for (const m of [this.since, this.here]) for (const id of m.keys()) if (!l.players.some((p) => p.classId === id)) m.delete(id);
-    for (const { classId, local, connected } of l.players) { if (local) continue; if (connected) { this.here.add(classId); this.since.delete(classId); } else if (!this.since.has(classId)) { this.since.set(classId, this.here.has(classId) ? now : NaN); this.here.delete(classId); } }
+  /** NaN = fehlt, seit wann ist unbekannt */ private since = new Map<string, number>(); private here = new Set<string>(); private crew = '';
+  /** Bei jeder Änderung der Gruppe; `now` in Sekunden. Vergisst Wiedergekehrte, Gegangene und fremde Gruppen. `deaf`: Wir hören den Server gerade nicht, was derweil geschah, hat niemand gemessen. */
+  watch(p: Pick<PartyState, 'id' | 'you' | 'members'> | null, now: number, deaf = false) {
+    if ((p?.id ?? '') !== this.crew) { this.crew = p?.id ?? ''; this.since.clear(); this.here.clear(); } if (!p) return; if (deaf) return this.here.clear();
+    for (const m of [this.since, this.here]) for (const id of m.keys()) if (!p.members.some((x) => x.id === id)) m.delete(id);
+    for (const { id, online } of p.members) { if (id === p.you) continue; if (online) { this.here.add(id); this.since.delete(id); } else if (!this.since.has(id)) { this.since.set(id, this.here.has(id) ? now : NaN); this.here.delete(id); } }
   }
-  /** Restzeit in Sekunden, bis der Platz verfällt; 0 = unbekannt. Ohne `phase` (Direktverbindung) gilt keine Frist. */
-  left(l: Pick<LobbyState, 'phase'>, classId: string, now: number): number { const t = this.since.get(classId); return t === undefined || Number.isNaN(t) || !l.phase ? 0 : Math.max(0, (l.phase === 'run' ? LIMITS.rejoinRun : LIMITS.rejoinHub) - (now - t)); }
+  /** Restzeit in Sekunden, bis der Platz verfällt; 0 = unbekannt */
+  left(id: string, now: number): number { const t = this.since.get(id); return t === undefined || Number.isNaN(t) ? 0 : Math.max(0, SOCIAL.partyGrace - (now - t)); }
 }
 /** Eine Uhr für alle Ansichten: Die Spielanzeige entsteht mit jeder Welt neu, der Abbruch bleibt derselbe. */
 export const absence = new AbsenceClock();
@@ -65,9 +69,5 @@ export const memberOf = (party: readonly Member[], id: number) => party.find((m)
 export function nearestFallen(party: readonly Member[], x: number, z: number, reach = Infinity): Member | null {
   let best: Member | null = null, bd = reach; for (const m of party) { if (!m.actor.downed || m.actor.dead) continue; const d = Math.hypot(m.actor.x - x, m.actor.z - z); if (d < bd) { bd = d; best = m; } } return best;
 }
-/** Mitspieler in der Lobby (ohne mich). */
-export const mates = (lobby: Seats) => lobby.players.filter((p) => !p.local);
 /** „Nyx“, „Nyx und Elowen“, „Nyx, Elowen und Morwen“ */
 export const names = (list: readonly string[]) => (list.length < 2 ? list[0] ?? '' : `${list.slice(0, -1).join(', ')} und ${list[list.length - 1]}`);
-/** Klassen, die im Raum noch frei sind */
-export const freeClasses = (all: readonly ClassId[], taken: readonly ClassId[]) => all.filter((c) => !taken.includes(c));

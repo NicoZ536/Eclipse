@@ -13,7 +13,6 @@ import { toTop } from './focus';
 import { reveal, type Memory } from './form';
 import { signInSheet, type SignInOpts } from './signin';
 import { choiceSheet } from './choice';
-import { guardLobby } from './access';
 
 export interface Sheet {
   el: HTMLElement;
@@ -42,7 +41,7 @@ export class Desk {
     this.layer.addEventListener('click', (e) => { if (e.timeStamp >= this.ready) return; e.preventDefault(); e.stopImmediatePropagation(); }, true);
     // Eine neue Fassung der Seite darf nicht geladen werden, solange ein Blatt offen ist: Der Wiederherstellungscode wäre verloren.
     const app = ui.app, was = app.uiBusy?.bind(app); app.uiBusy = () => this.open || !!was?.();
-    ui.app.on('screen', () => { if (this.deciding && ui.app.screen === 'game') this.close(); this.sync(); }); guardLobby(ui); this.sync();
+    ui.app.on('screen', () => { if (this.deciding && ui.app.screen === 'game') this.close(); this.sync(); }); this.sync();
   }
   get open() { return !!this.sheet; }
   /** Was Formulare überdauert: Wartezeiten und eine laufende Anmeldung. */

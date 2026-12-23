@@ -87,6 +87,9 @@ function repairSettings(raw: unknown): SettingsSave {
   const d = defaultSettings(), s = merge(d, raw) as SettingsSave; for (const k in s.volume) { const v = k as keyof SettingsSave['volume']; s.volume[v] = num(s.volume[v], 0, 1, d.volume[v] ?? 0.8); }
   // Blocken lag bis Satz 1 auf C, der schwere Angriff auf der rechten Maustaste. Nur wer beides nie geändert hat, bekommt den Tausch; die zwei Hinweise dazu erscheinen dann noch einmal.
   if (obj(raw).keySet === undefined && s.keys.guard === 'KeyC' && s.keys.heavy === 'Mouse2') { s.keys.guard = 'Mouse2'; s.keys.heavy = 'KeyC'; if (Array.isArray(s.seenHints)) s.seenHints = s.seenHints.filter((x) => x !== 'block' && x !== 'heavy'); }
+  // Später dazugekommene Aktionen nehmen nur eine freie Taste, nie eine selbst belegte
+  const known = obj(obj(raw).keys), spare = ['KeyB', 'KeyN', 'KeyU', 'KeyI', 'KeyP', 'KeyL', 'KeyJ', 'KeyH', 'KeyY', 'KeyZ'];
+  for (const a of ['friends', 'chat', 'quickchat'] as const) { const used = (c: string) => Object.entries(s.keys).some(([k, v]) => k !== a && v === c); if (known[a] === undefined && used(s.keys[a])) s.keys[a] = spare.find((c) => !used(c)) ?? s.keys[a]; }
   s.quality = oneOf(s.quality, ['auto', 'low', 'medium', 'high'], 'auto'); s.targetMode = oneOf(s.targetMode, ['smart', 'nearest', 'facing', 'weakest', 'manual'], 'smart'); s.companion = oneOf(s.companion, COMPANION_IDS, d.companion);
   s.shake = num(s.shake, 0, 2, 1); s.cameraZoom = num(s.cameraZoom, 0.3, 3, 1); s.touch.scale = num(s.touch.scale, 0.5, 2, 1); s.touch.opacity = num(s.touch.opacity, 0.1, 1, d.touch.opacity);
   // Freiwillige Felder: gültig begrenzen, Ungültiges entfernen (dann greift der Standard der Oberfläche)

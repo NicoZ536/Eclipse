@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { lerp } from '../../core/math';
+import { MATE_COLORS } from '../../data/mates';
 import { EliteMods } from '../../sim/registry';
 import type { LobbyPlayer } from '../../contracts/app';
 import type { Actor } from '../../contracts/sim';
@@ -8,14 +9,18 @@ import { engraveUniforms } from '../style/engraving';
 import { bandGeometry, InstMesh } from './zonesGl';
 import type { FxKit, FxModule } from './types';
 
-/** Farben der Mitspieler nach ihrem Platz im Raum, dieselben wie in der Anzeige (ui/core/party.ts): einer allein bleibt Seelentürkis */
-export const MATE_COLORS = ['#44e6cf', '#9dbdf0', '#cda4f4'] as const;
 type Seats = readonly Pick<LobbyPlayer, 'classId' | 'local' | 'slot' | 'tint'>[];
-/** Fester Platz in der Gruppe, erkannt an Klasse und Farbsatz (zusammen einmalig); ohne Angabe die Akteur-ID. Wer später dazukommt, hat die höchste ID, aber vielleicht einen freien vorderen Platz. */
-const rank = (a: Actor, seats: Seats) => { for (const p of seats) if (!p.local && p.classId === a.defId && (p.tint ?? a.tint ?? 0) === (a.tint ?? 0)) return p.slot ?? 100 + a.id; return 100 + a.id; };
-const NO_SEATS: Seats = [];
-/** Stelle eines Mitspielers unter allen außer dem eigenen Helden, wie in readParty() der Anzeige */
-export function mateIndex(actors: readonly Actor[], own: number, mate: Actor, seats: Seats = NO_SEATS): number { const r = rank(mate, seats); let n = 0; for (const a of actors) if (a.kind === 'player' && a.id !== own && a !== mate && rank(a, seats) < r) n++; return n; }
+/** Klasse und Farbsatz zusammen gibt es in einer Gruppe nur einmal. */
+const seatOf = (a: Actor, seats: Seats) => seats.find((p) => !p.local && p.classId === a.defId && (p.tint ?? 0) === (a.tint ?? 0)), NO_SEATS: Seats = [];
+/**
+ * Stelle eines Mitspielers unter allen außer dem eigenen Helden, dieselbe Regel wie `readParty` und `mateColor` der Anzeige (ui/core/party.ts): der Platz in der Gruppe,
+ * auch wenn jemand davor gerade nicht in der Welt steht. Ist einer der Anwesenden unbekannt, zählt für alle die Reihenfolge der Anwesenden.
+ */
+export function mateIndex(actors: readonly Actor[], own: number, mate: Actor, seats: Seats = NO_SEATS): number {
+  const mine = seatOf(mate, seats)?.slot ?? 100 + mate.id; let n = 0, known = mine < 100;
+  for (const a of actors) if (a.kind === 'player' && a.id !== own && a !== mate) { const slot = seatOf(a, seats)?.slot ?? 100 + a.id; if (slot >= 100) known = false; if (slot < mine) n++; }
+  if (known) { n = 0; for (const p of seats) if (!p.local && (p.slot ?? 100) < mine) n++; } return n;
+}
 const MATES = MATE_COLORS.map((c) => new THREE.Color(c));
 const MAX = 64, GOLD = new THREE.Color('#ffd58a'), TEAL = new THREE.Color('#44e6cf'), RED = new THREE.Color('#ff2f14'), VIOLET = new THREE.Color('#b04bff');
 const SEGS = 20;

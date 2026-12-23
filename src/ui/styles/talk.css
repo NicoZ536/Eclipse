@@ -1,5 +1,4 @@
 @import '../panels/settings/settings.css';
-@import '../screens/lobby/lobby.css';
 @import './title.css';
 /* Dunkle Tafel wie `.window`, für alles, was kein Fenster ist */
 .dlg-slab{position:relative;isolation:isolate;background:var(--night);border:28px solid transparent;border-image:var(--frame-plate) 28/28px/0 stretch;clip-path:inset(3px)}

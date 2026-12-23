@@ -1,11 +1,11 @@
 /** Schnittstellen zwischen App, Rendering, Eingabe, UI und Netz. */
 import type { ClassId, DifficultyId, EquipSlot, RegionId, CompanionId, WeaponType } from './ids';
 import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave, StorageState } from './meta';
-import type { ApiErrorCode, DeviceInfo, RoomErrorCode, RoomPhase, SaveBrief, SaveVersion } from './net';
+import type { ApiErrorCode, DeviceInfo, SaveBrief, SaveVersion } from './net';
 import type { SocialApi, Tint } from './social';
 import type { Actor, DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
 
-/** solo: im Browser gerechnet · client: Welt eines Raums, für alle Spieler gleich; wer führt, sagt nur LobbyState.role · host: @deprecated kommt nicht mehr vor */
+/** solo: im Browser gerechnet · client: Welt eines Raums, für alle Spieler gleich; host: @deprecated kommt nicht mehr vor */
 export type SessionRole = 'solo' | 'host' | 'client';
 /** Laufende Welt – lokal simuliert oder vom Spielserver übertragen. Rendering und UI kennen nur diese Sicht. */
 export interface GameSession {
@@ -21,17 +21,9 @@ export interface GameSession {
   dispose(): void;
 }
 
-export type ScreenId = 'loading' | 'title' | 'select' | 'create' | 'lobby' | 'game' | 'result';
-export type NetStatus = 'offline' | 'opening' | 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'failed';
+export type ScreenId = 'loading' | 'title' | 'select' | 'create' | 'game' | 'result';
 export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean; /** fester Platz 0–3; bestimmt Farbe und Reihenfolge */ slot?: number; /** Kontoname des Spielers */ account?: string; /** steht in der laufenden Welt; false = wartet auf die Rückkehr der anderen */ inWorld?: boolean; /** Farbsatz: unterscheidet gleiche Klassen */ tint?: Tint }
 /** Höchstens vier Spieler je Gruppe und Mission */ export const MAX_PLAYERS = 4;
-export interface LobbyState {
-  status: NetStatus; /** host = Raumleitung */ role: 'host' | 'client' | null; /** Einladungscode */ code: string; link: string; error: string | null; ping: number; players: LobbyPlayer[];
-  /** Wo der Raum gerade steht; null = kein Raum */ phase?: RoomPhase | null; /** Gebiet der laufenden Expedition (phase 'run'), für „Die anderen sind in …“ */ region?: RegionId | null; /** Der Server erneuert sich gleich: Aufbruch gesperrt */ draining?: boolean;
-  /** Hinweis zum laufenden Verbindungsaufbau; kein Fehler, es geht von selbst weiter */ note?: string | null;
-  /** Die eigene Klasse ist im Raum schon vergeben. `taken` nennt die belegten Klassen; weiter mit AppApi.coopHero() */ needClass?: { taken: ClassId[] } | null;
-  /** Warum der Server ablehnte, solange `status` „failed“ ist; fehlt, wenn es an der Verbindung lag */ refusal?: RoomErrorCode | null;
-}
 
 // ---------------------------------------------------------------- Konto
 /** checking: Anmeldung wird geprüft · unavailable: kein Spielserver (Entwicklung, offline) · guest: nicht angemeldet · active: angemeldet · expired: Anmeldung abgelaufen, der lokale Stand bleibt nutzbar */
@@ -77,7 +69,7 @@ export interface SystemState {
 }
 
 /** Was gerade lädt. `why`: Die Zuflucht wird nur neu aufgebaut (Ausbau, anderer Begleiter), offene Fenster bleiben. */
-export interface LoadView { place: RegionId | 'title' | 'lobby' | 'select' | 'create'; why?: 'build' | 'mate' }
+export interface LoadView { place: RegionId | 'title' | 'select' | 'create'; why?: 'build' | 'mate' }
 /** Ladebild über dem ganzen Spiel. Die Oberfläche stellt es, der Ablauf zieht es auf und zu. */
 export interface Curtain {
   /** Aufziehen; erfüllt, sobald es wirklich gezeichnet ist und der Hauptfaden blockieren darf */ raise(v: LoadView): Promise<void>;
@@ -88,7 +80,7 @@ export interface Curtain {
 /** Einziger Zugang der UI zum Spiel. */
 export interface AppApi {
   readonly screen: ScreenId; readonly profile: ProfileSave; readonly character: CharacterSave | null;
-  readonly session: GameSession | null; readonly lobby: LobbyState; readonly summary: RunSummary | null; readonly settings: SettingsSave;
+  readonly session: GameSession | null; readonly summary: RunSummary | null; readonly settings: SettingsSave;
   readonly paused: boolean; readonly account: AccountApi; /** Freunde, Gruppe, gemeinsame Zuflucht, Chat */ readonly social: SocialApi;
   /** Setzt die Oberfläche. Ohne Ladebild wechselt die Welt sofort. */ curtain?: Curtain | null;
   /** Code aus dem aufgerufenen Einladungslink (`?mit=CODE`); wird eingelöst, sobald jemand angemeldet ist und einen Wanderer hat */ readonly invite: string | null;
@@ -109,12 +101,7 @@ export interface AppApi {
   exportSave(): string; importSave(text: string): ActionResult;
   /** Ältere Spielstände auf diesem Gerät; wiederherstellen sichert den laufenden Stand zuvor */ backups(): Promise<BackupInfo[]>; restoreBackup(id: string): Promise<ActionResult>;
   /** Wie sicher der Browser den Stand aufbewahrt */ storage(): StorageState;
-  // Früheres Zusammenspiel, @deprecated: `lobby`, der Bildschirm `lobby` und alles bis `coopHero` entfallen, sobald die Oberfläche nur noch `social` nutzt
-  hostCoop(): void; joinCoop(code: string): void;
-  /** Leitung: einen Mitspieler aus dem Raum entfernen */ kickPlayer(slot: number): ActionResult;
-  setReady(v: boolean): void; leaveCoop(): void;
   /** Noch nicht gesehene Abrechnungen aus Mehrspielerläufen: `summary` zeigt die vorderste, `left` zählt die weiteren, `next()` hakt sie ab und legt die nächste nach (ohne weitere: zurück zum vorigen Bildschirm) */ readonly moreReceipts?: { readonly left: number; next(): void } | null;
-  /** Im Raum mit einem anderen eigenen Charakter spielen (nur vor dem Aufbruch); lehnt belegte Klassen ab */ coopHero(characterId: string): ActionResult;
   // Störungen
   readonly system: SystemState; /** Kein zweiter Mensch in dieser Welt: Sie darf anhalten */ readonly alone: boolean;
   /** Sichert und lädt die Seite neu; bei einem Konflikt gilt der Stand des anderen Fensters */ reload(): Promise<void>;
@@ -123,7 +110,7 @@ export interface AppApi {
   on<K extends keyof AppEvents>(type: K, fn: (e: AppEvents[K]) => void): () => void;
 }
 export interface AppEvents {
-  screen: ScreenId; profile: void; settings: void; lobby: void; /** Konto, Abgleich oder offene Entscheidung verändert */ account: void; session: GameSession | null; paused: boolean; system: SystemState;
+  screen: ScreenId; profile: void; settings: void; /** Konto, Abgleich oder offene Entscheidung verändert */ account: void; session: GameSession | null; paused: boolean; system: SystemState;
   /** alle Simulationsereignisse des Frames */ sim: SimEvent; dialog: DialogSpec; panel: PanelId; toast: { text: string; tone: 'info' | 'good' | 'bad' | 'epic' };
   /** je gerendertem Bild, für HUD */ frame: { dt: number };
 }
@@ -144,16 +131,17 @@ export interface RenderApi {
   rotateCamera(delta: number): void; zoomCamera(delta: number): void;
   /** Zuschauen nach dem eigenen Tod: Akteur-ID des Mitspielers, dem die Kamera folgt; null = von selbst wählen. Fehlt die Funktion, bietet die Oberfläche kein Wechseln an. */ watch?(actorId: number | null): void;
   readonly perf: PerfInfo;
-  /** Spieler im Raum: Bodenringe folgen damit demselben Platz wie die Gruppenanzeige */ seats?: () => readonly LobbyPlayer[];
+  /** Plätze der Gruppe: Bodenringe folgen damit demselben Platz wie die Gruppenanzeige */ seats?: () => readonly LobbyPlayer[];
   /** Irgendein Fenster, Gespräch oder eine Rückfrage ist offen: Die Qualitätsmessung ruht so lange und kurz danach */ calm?(on: boolean): void; /** Rechenzeit des ganzen letzten Bildes in ms (Simulation, Oberfläche, Bild) */ load?(ms: number): void;
   /** Bei jedem Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = diesen Takt auslassen. Fehlt die Funktion, wird jeder Takt gezeichnet. */ pace?(now: number): number;
   /** Bericht der letzten zehn Minuten als Text: Bildrate, Rechen- und Grafikzeit je Abschnitt. Ohne Namen, Konto oder Spielstand. */ report?(): string;
   /** Meldet, wenn das Gerät das 3D-Bild entzieht (true) und zurückgibt (false) */ onLost?(fn: (lost: boolean) => void): void;
 }
+export type UiAction = 'inventory' | 'character' | 'map' | 'menu' | 'friends' | 'chat' | 'quickchat' | 'interact';
 export interface InputApi {
   /** Eingabe für diesen Frame, in Weltkoordinaten */ sample(session: GameSession, render: RenderApi): PlayerInput;
   readonly touch: boolean;
-  /** UI-Aktionen (Inventar, Karte, Menü …) */ onAction(fn: (a: 'inventory' | 'character' | 'map' | 'menu') => void): void;
+  /** UI-Aktionen (Inventar, Karte, Menü …). `down` ist nur bei gehaltenen (`quickchat`) auch einmal false. `interact` meldet sich zusätzlich zur Spielsteuerung. */ onAction(fn: (a: UiAction, down?: boolean) => void): void;
   /** Spielsteuerung sperren, solange ein Menü offen ist */ setEnabled(v: boolean): void;
   applySettings(s: SettingsSave): void;
   /** zuletzt benutztes Eingabegerät */ readonly device?: 'mouse' | 'touch' | 'gamepad';

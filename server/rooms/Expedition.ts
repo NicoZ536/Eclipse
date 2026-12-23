@@ -75,6 +75,7 @@ export class Mission implements Expedition {
   enter(list: { who: Traveler; beside: string; entry: string }[]) {
     const now = this.env.now();
     for (const { who, beside, entry } of list) {
+      const again = this.guests.find((g) => g.who.account.id === who.account.id); if (again) this.drop(again); // Beim Umzug reiht ihn die Gruppe schon ein, während die Welt entsteht: Er darf nicht zweimal darin stehen.
       const host = this.seatOf(beside), by = host?.line ? host : this.seats.find((s) => s.line) ?? host ?? this.seats[0]; const s = this.place(who, entry, this.world.add(who.hero.setup, { tint: who.tint, beside: by?.link.player.id ?? 0 })); const { run } = this.world.state; s.from = { cleared: run.cleared.length, secrets: run.secrets }; this.show(s); this.notice(`${who.hero.setup.name} ist jetzt dabei.`, 'good', s);
     }
     this.activeAt = now; this.save(); this.tell();

@@ -1,4 +1,4 @@
-import type { AccountApi, AppApi, LobbyPlayer, LobbyState, AppEvents, AudioApi, Curtain, GameSession, InputApi, LoadView, RenderApi, ScreenId, SystemState } from '../contracts/app';
+import type { AccountApi, AppApi, LobbyPlayer, AppEvents, AudioApi, Curtain, GameSession, InputApi, LoadView, RenderApi, ScreenId, SystemState } from '../contracts/app';
 import { EXPEDITION_REGIONS, type ClassId, type CompanionId, type DifficultyId, type EquipSlot, type RegionId } from '../contracts/ids';
 import type { MetaAction, OpenRun, ProfileSave, RunSummary, SettingsSave, ActionResult } from '../contracts/meta';
 import type { GameCommand, MapSpec, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
@@ -78,7 +78,6 @@ export class App implements AppApi {
   emit<K extends keyof AppEvents>(t: K, e: AppEvents[K]) { this.ls.get(t)?.forEach((f) => f(e)); }
 
   go(s: ScreenId) {
-    if (s === 'lobby') s = 'title'; // eine Lobby gibt es nicht mehr
     this.unload(); if (!this.loader.curtain || !this.builds(s)) return this.turn(s);
     this.load({ place: s as LoadView['place'] }, function* (this: App) { this.unveil(); this.turn(s); }.bind(this), (e) => { console.error('Laden', e); this.unveil(); this.screen = s; this.emit('screen', s); });
   }
@@ -168,12 +167,12 @@ export class App implements AppApi {
   /** Warum niemand so aufbrechen darf, leer = darf */ private get bagFull() { const n = this.character?.inventory.length ?? 0; return n >= BAG_FULL ? `Dein Gepäck ist randvoll: ${n} Gegenstände. Zerlege oder verkaufe zuerst etwas.` : ''; }
   /** Aufbruch, zu dem die Gruppe gerade gefragt wird; die Zuflucht läuft solange weiter */ departing: { readonly region: RegionId; readonly difficulty: DifficultyId; /** Serverzeit (ms) */ readonly until: number } | null = null; private departIn = 0;
   private askParty(region: RegionId, difficulty: DifficultyId) {
-    const q = (this.departing = { region, difficulty, until: this.social.now() + SOCIAL.embarkTtl * 1000 }); this.departIn = SOCIAL.embarkTtl + 6; this.social.changed(); this.emit('lobby', undefined);
+    const q = (this.departing = { region, difficulty, until: this.social.now() + SOCIAL.embarkTtl * 1000 }); this.departIn = SOCIAL.embarkTtl + 6; this.social.changed();
     void this.synced().then(() => this.upload()).then((r) => { if (this.departing === q && ('error' in r || !this.line.send({ t: 'embark', region, difficulty }))) this.departAlone(); });
   }
   /** Niemand kommt mit, oder der Server antwortet nicht: allein los, wie immer. */
   private departAlone() { const q = this.departing; this.calledOff(); const s = this.session; if (q && s instanceof LocalSession && s.state.run.phase === 'hub' && this.screen === 'game' && !this.loader.busy) this.begin(q.region, q.difficulty); }
-  private calledOff() { if (!this.departing) return; this.departing = null; this.social.changed(); this.emit('lobby', undefined); }
+  private calledOff() { if (!this.departing) return; this.departing = null; this.social.changed(); }
   /** Ankunft allein: So lange (Zeitpunkt in ms) hält die Welt höchstens still, bis der erste Kampf zu hören ist. Der Name des Gebiets steht derweil im Bild. */ private arriving = 0;
   private arrives(s: GameSession): boolean {
     if (!this.arriving) return false; if (this.alone && !document.hidden && performance.now() < this.arriving && this.audio.settling?.(s)) return true; this.arriving = 0; return false;
@@ -208,7 +207,7 @@ export class App implements AppApi {
   }
   /** Konto, dem die Leitung gilt */ private lineOf = ''; private wasUp = false;
   private lineChanged() {
-    const { status, seated } = this.line; if (this.wasUp && status !== 'online' && status !== 'connecting') { this.wasUp = false; this.social.lost(); } if (!seated && !this.audience) this.pushIn = 0; this.account.setRoom(seated || !!this.social.party); this.social.changed(); this.emit('lobby', undefined);
+    const { status, seated } = this.line; if (this.wasUp && status !== 'online' && status !== 'connecting') { this.wasUp = false; this.social.lost(); } if (!seated && !this.audience) this.pushIn = 0; this.account.setRoom(seated || !!this.social.party); this.social.changed();
   }
   private lineUp(now?: number) { this.wasUp = true; this.told = ''; this.tellIn = 0; this.asked = ''; this.social.greeted(now); if (this.hand?.stage === 'wait') this.dropHand(); /* wer dazu will, fragt neu */ this.useInvite(); }
   /** Wie rasch (s) andere eine Änderung am eigenen Wanderer erfahren sollen; 0 = niemand da */
@@ -216,7 +215,7 @@ export class App implements AppApi {
   private heard(m: SocialServerMsg) {
     this.social.hear(m);
     switch (m.t) {
-      case 'party': this.account.setRoom(this.line.seated || !!m.party); this.emit('lobby', undefined); return;
+      case 'party': this.account.setRoom(this.line.seated || !!m.party); return;
       case 'hub': this.tint = m.tint ?? 0; this.step.reset(); return;
       case 'embark': return this.head(m.region);
       case 'embark.gone': if (m.alone || this.departing) this.departAlone(); return;
@@ -507,15 +506,6 @@ export class App implements AppApi {
   get seats(): readonly LobbyPlayer[] {
     const p = this.social.party; if (this.crew.of !== p) this.crew = { of: p, list: (p?.members ?? []).flatMap((m) => (m.hero ? [{ name: m.hero.name, classId: m.hero.classId, level: m.hero.level, ready: true, host: m.id === p!.lead, local: m.id === p!.you, connected: m.online, slot: m.slot, account: m.name, inWorld: m.inRun, tint: m.tint }] : [])) }; return this.crew.list;
   }
-  // ---- Veraltet: nur noch, bis die neue Oberfläche steht. Räume mit Lobby, Code und Bereitmelden gibt es nicht mehr.
-  /** @deprecated Gruppe in der früheren Form; neu: `social` */
-  get lobby(): LobbyState {
-    const p = this.social.party, l = this.line; return { status: !p && !l.seated ? 'offline' : l.online ? 'connected' : 'reconnecting', role: p || l.seated ? 'host' : null, code: '', link: '', error: null, ping: l.ping, note: null, phase: l.seated ? 'run' : p ? 'hub' : null, region: p?.run?.region ?? null, draining: l.draining, needClass: null, refusal: null, players: [...this.seats] };
-  }
-  /** @deprecated */ hostCoop() { this.emit('toast', { text: 'Spiel einfach los: Freunde lädst du jetzt direkt im Spiel ein.', tone: 'info' }); }
-  /** @deprecated neu: `social.useLink` */ joinCoop(c: string) { this.social.useLink(c); } /** @deprecated */ setReady(_v: boolean) {} /** @deprecated neu: `social.leaveParty` */ leaveCoop() { this.social.leaveParty(); }
-  /** @deprecated neu: `selectCharacter` */ coopHero(id: string): ActionResult { if (this.locked) return { ok: false, message: 'Während einer Expedition kannst du den Wanderer nicht wechseln.' }; this.selectCharacter(id); return { ok: true }; }
-  /** @deprecated neu: `social.removeMember` */ kickPlayer(slot: number): ActionResult { const m = this.social.mates.find((x) => x.slot === slot); if (!m) return { ok: false, message: 'Diesen Platz hat niemand.' }; this.social.removeMember(m.id); return { ok: true }; }
   // ---- Bild
   frame(dt: number) {
     this.loader.tick(); const s = this.session;
