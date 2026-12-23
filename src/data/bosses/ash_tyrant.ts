@@ -72,7 +72,7 @@ reg(Abilities,
     for (const f of [...w.state.actors]) if (f.ownerId === a.id && !f.dead) { w.emit({ type: 'fx', fx: 'explosion', x: f.x, z: f.z, r: 1.2, element: 'fire' }); w.damage(null, f, { amount: 1e9, flat: true, element: 'arcane', secondary: true }); }
   } }),
 );
-reg(Enemies, bossDef('ash_tyrant', 'Karhaz, der Aschefürst', 'König über nichts', 'Er hat sich eine Krone geschmiedet. Von dem Reich, das dazugehört, ist nur noch Asche übrig.', 'Die Esse wird kalt. In der Schlacke liegt eine Krone, die niemand mehr haben will.', {
+reg(Enemies, bossDef('ash_tyrant', 'Karhaz, der Aschefürst', 'Er hat die Sonne angekettet', 'Seine Tochter Linn ist im Winter erfroren. Darum hat er die Sonne angekettet, damit es bei ihm nie wieder kalt wird. Sie hat sein Land verbrannt.', 'Am Ende hat er eingesehen, was er angerichtet hat. Er hat euch gebeten, die Sonne freizulassen.', {
   hp: 13300, power: 20.5, armor: 12, speed: 2.5, radius: 1.5, scale: 2.5, xp: 620, resist: { fire: 0.6, ice: -0.2 },
   abilities: ['at_hammer', 'at_hammer_chain', 'at_sweep', 'at_sparks', 'at_fissures', 'at_leap', 'at_ashrain', 'at_call', 'at_forge', 'at_hunt', 'at_flood'],
 }));

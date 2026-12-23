@@ -25,7 +25,7 @@ export const BOSS_LINES: Record<BossId, { first: BossMoments; again: BossMoments
       intro: [l('threat', 'Halt, Diebe! Ich bin der Wächter von Valtheris. Ich habe geschworen, den Splitter dieser Stadt zu beschützen!')],
       phase2: [l('angry', 'Für Diebe kämpft ihr gut. Aber an mir ist in hundert Jahren keiner vorbeigekommen!')],
       phase3: [l('hurt', 'Ich habe es dem König geschworen! Ich darf nicht aufhören!')],
-      death: [l('sad', 'Ihr seid keine Diebe, ihr wollt die Sonne retten. Dann nehmt den Splitter. Meine Wache ist zu Ende.')],
+      death: [l('sad', 'Jetzt verstehe ich. Ihr wollt den Splitter nicht stehlen, ihr wollt die Sonne retten. Nehmt ihn. Meine Wache ist zu Ende.')],
     },
     again: {
       intro: [l('sad', 'Ich weiß, dass ihr keine Diebe seid. Aber die Kette der Sonne lässt mich nicht los. Verteidigt euch!'), l('threat', 'Ihr schon wieder! Die Kette hat mich geweckt, und ich muss das Tor bewachen. Zieht eure Waffen!')],

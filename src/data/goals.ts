@@ -19,11 +19,11 @@ const g = (id: string, category: GoalCategory, icon: string, name: string, desc:
 export const GOALS: readonly GoalDef[] = [
   // Reise
   g('g_first_run', 'journey', 'portal', 'Der erste Schritt', 'Kehre von einer Expedition zurück.', 1, { gold: 150, essence: 15 }, (p) => sum(p, (c) => c.stats.runs)),
-  g('g_stag', 'journey', 'boss', 'Stille im Wald', 'Besiege den Hohlen Hirsch.', 1, { gold: 300, essence: 30 }, (p) => reached(p, 'hollow_stag', 0)),
-  g('g_guardian', 'journey', 'boss', 'Ein Eid endet', 'Besiege den Gefallenen Wächter.', 1, { gold: 500, essence: 50, shards: 4 }, (p) => reached(p, 'fallen_guardian', 0)),
-  g('g_oracle', 'journey', 'boss', 'Die letzte Weissagung', 'Besiege das Ertrunkene Orakel.', 1, { gold: 700, essence: 70, shards: 6 }, (p) => reached(p, 'drowned_oracle', 0)),
-  g('g_tyrant', 'journey', 'boss', 'Asche zu Asche', 'Besiege Karhaz, den Aschefürsten.', 1, { gold: 900, essence: 90, shards: 8 }, (p) => reached(p, 'ash_tyrant', 0)),
-  g('g_heart', 'journey', 'eclipse', 'Morgenrot', 'Besiege das Herz der Eclipse.', 1, { gold: 1500, essence: 150, shards: 15 }, (p) => reached(p, 'eclipse_heart', 0)),
+  g('g_stag', 'journey', 'boss', 'Der erste Splitter', 'Besiege den Hohlen Hirsch.', 1, { gold: 300, essence: 30 }, (p) => reached(p, 'hollow_stag', 0)),
+  g('g_guardian', 'journey', 'boss', 'Der zweite Splitter', 'Besiege den Gefallenen Wächter.', 1, { gold: 500, essence: 50, shards: 4 }, (p) => reached(p, 'fallen_guardian', 0)),
+  g('g_oracle', 'journey', 'boss', 'Der dritte Splitter', 'Besiege das Ertrunkene Orakel.', 1, { gold: 700, essence: 70, shards: 6 }, (p) => reached(p, 'drowned_oracle', 0)),
+  g('g_tyrant', 'journey', 'boss', 'Der vierte Splitter', 'Besiege Karhaz, den Aschefürsten.', 1, { gold: 900, essence: 90, shards: 8 }, (p) => reached(p, 'ash_tyrant', 0)),
+  g('g_heart', 'journey', 'eclipse', 'Die Sonne ist frei', 'Besiege das Herz der Eclipse.', 1, { gold: 1500, essence: 150, shards: 15 }, (p) => reached(p, 'eclipse_heart', 0)),
   g('g_veteran', 'journey', 'eclipse', 'Narben, die zählen', 'Besiege jeden Boss auf Veteran oder höher.', 5, { essence: 300, shards: 25 }, (p) => BOSS_IDS.reduce((s, b) => s + reached(p, b, 1), 0)),
   g('g_nightmare', 'journey', 'eclipse', 'Wach im Albtraum', 'Besiege jeden Boss auf Albtraum oder höher.', 5, { essence: 600, shards: 50 }, (p) => BOSS_IDS.reduce((s, b) => s + reached(p, b, 2), 0)),
   g('g_eclipse', 'journey', 'eclipse', 'Sonnenfinsternis', 'Besiege das Herz der Eclipse auf dem höchsten Schwierigkeitsgrad.', 1, { gold: 10000, essence: 1000, shards: 100 }, (p) => reached(p, 'eclipse_heart', 3)),
@@ -45,7 +45,7 @@ export const GOALS: readonly GoalDef[] = [
   g('g_set', 'collection', 'set', 'Aus einem Guss', 'Trage alle vier Teile eines Sets.', 4, { essence: 300, shards: 30 }, (p) => best(p, (c) => { const m = new Map<string, Set<string>>(); for (const i of Object.values(c.equipment)) if (i?.setId) m.set(i.setId, (m.get(i.setId) ?? new Set()).add(i.slot)); return Math.max(0, ...[...m.values()].map((s) => s.size)); })),
   g('g_dressed', 'collection', 'armor', 'Gerüstet', 'Belege alle zehn Ausrüstungsplätze.', 10, { gold: 300, essence: 25 }, (p) => best(p, (c) => EQUIP_SLOTS.filter((s) => c.equipment[s]).length)),
   g('g_lore1', 'collection', 'lore', 'Spurenleser', 'Finde 10 Aufzeichnungen.', 10, { essence: 120 }, (p) => p.story.lore.length),
-  g('g_lore2', 'collection', 'lore', 'Gedächtnis der Welt', 'Finde 30 Aufzeichnungen.', 30, { essence: 500, shards: 30 }, (p) => p.story.lore.length),
+  g('g_lore2', 'collection', 'lore', 'Volles Bücherregal', 'Finde 30 Aufzeichnungen.', 30, { essence: 500, shards: 30 }, (p) => p.story.lore.length),
   g('g_secrets', 'collection', 'secret', 'Hinter den Wänden', 'Entdecke 10 Geheimnisse.', 10, { gold: 800, essence: 100 }, (p) => n(p, 'secrets')),
   // Zuflucht
   g('g_hearth', 'hub', 'building', 'Die Glut nähren', 'Baue ein Gebäude aus.', 1, { gold: 150, moonwood: 10 }, (p) => Object.values(p.hub.buildings).reduce((a, b) => a + b, 0)),

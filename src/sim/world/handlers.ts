@@ -30,8 +30,8 @@ on('exit_portal', { canUse: (w) => !(w.mem.endingT > 0) && !pendingDialogs(w), u
 on('chest', { canUse: (w, i) => i.state === 0 && !i.data.sealed && calm(w, i.roomId), use(w, i) { i.state = 2; openChest(w, i.data.tier ?? 1, i.x, i.z); } });
 
 const BLESSING: Record<string, { id: RunEffectId; value: number; text: string }> = {
-  might: { id: 'w_might', value: 0.1, text: 'Segen der Wucht: +10 % Schaden für diesen Lauf.' }, swift: { id: 'w_swift', value: 0.1, text: 'Segen der Eile: Ihr lauft und kämpft schneller.' },
-  ward: { id: 'w_ward', value: 0.12, text: 'Segen der Wehr: mehr Rüstung und Widerstand.' }, soul: { id: 'w_soul', value: 0.15, text: 'Segen der Seelen: mehr Energie und Heilung.' },
+  might: { id: 'w_might', value: 0.1, text: 'Segen der Wucht: +10 % Schaden bis Laufende.' }, swift: { id: 'w_swift', value: 0.1, text: 'Segen der Eile: +6 % Lauftempo und +10 % Angriffstempo bis Laufende.' },
+  ward: { id: 'w_ward', value: 0.12, text: 'Segen der Wehr: +24 % Rüstung und +6 % Widerstand bis Laufende.' }, soul: { id: 'w_soul', value: 0.15, text: 'Segen der Seelen: +15 % Heilung, und Energie kommt 22 % schneller zurück, bis Laufende.' },
 };
 on('shrine', {
   canUse: (w, i) => i.state === 0 && calm(w, i.roomId),
@@ -42,7 +42,7 @@ on('campfire', {
   use(w, i, by) {
     if (i.data.hub) return openVision(w, by.id);
     i.state = 2; raiseFallen(w, i); // Rast: einmal je Lauf
-    for (const h of w.heroes) { if (h.dead) continue; if (h.downed) reviveActor(w, h, by.id, 0.6); w.heal(null, h, h.stats.maxHp * 0.7); if (h.kind !== 'player') continue; h.energy = h.stats.maxEnergy; h.stamina = h.stats.maxStamina; const max = h.setup?.potions ?? 3; if (h.potions < max) h.potions = Math.min(max, h.potions + 2); const eased = easeRunEffects(w, h, ['w_weary', 'w_brittle']); w.toast(h.id, eased ? 'Ihr rastet. Was euch schwächt, wirkt nur noch halb so stark.' : 'Ihr rastet und kommt wieder zu Kräften.', 'good'); }
+    for (const h of w.heroes) { if (h.dead) continue; if (h.downed) reviveActor(w, h, by.id, 0.6); w.heal(null, h, h.stats.maxHp * 0.7); if (h.kind !== 'player') continue; h.energy = h.stats.maxEnergy; h.stamina = h.stats.maxStamina; const max = h.setup?.potions ?? 3; if (h.potions < max) h.potions = Math.min(max, h.potions + 2); const eased = easeRunEffects(w, h, ['w_weary', 'w_brittle']); w.toast(h.id, eased ? 'Du hast dich ausgeruht: Leben, Energie und Tränke sind aufgefüllt, Nachteile wirken nur noch halb so stark.' : 'Du hast dich ausgeruht: Leben, Energie und Tränke sind aufgefüllt.', 'good'); }
     w.emit({ type: 'fx', fx: 'rest', x: i.x, z: i.z, r: 5, element: 'fire' });
   },
 });
@@ -53,7 +53,7 @@ on('lore', {
 });
 on('resource', { canUse: (w, i) => i.state === 0 && calm(w, i.roomId), use(w, i) { i.state = 2; dropForAll(w, i.data.resource, i.data.amount, i.x, i.z); w.emit({ type: 'fx', fx: 'harvest', x: i.x, z: i.z, r: 1, element: 'arcane' }); } });
 on('secret_wall', {
-  use(w, i, by) { i.state = 2; openGate(w, i.data.gate); w.state.run.secrets++; w.emit({ type: 'fx', fx: 'wall_crumble', x: i.x, z: i.z, r: 2.5, element: 'physical' }); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.4 }); for (const p of w.players) { giveXp(w, p.id, 30); w.toast(p.id, p.id === by.id ? 'Du hast einen verborgenen Weg gefunden.' : `${by.name} hat einen verborgenen Weg gefunden.`, 'good'); } },
+  use(w, i, by) { i.state = 2; openGate(w, i.data.gate); w.state.run.secrets++; w.emit({ type: 'fx', fx: 'wall_crumble', x: i.x, z: i.z, r: 2.5, element: 'physical' }); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.4 }); for (const p of w.players) { giveXp(w, p.id, 30); w.toast(p.id, p.id === by.id ? 'Du hast einen geheimen Raum gefunden!' : `${by.name} hat einen geheimen Raum gefunden!`, 'good'); } },
 });
 
 /** Zerbrechliches: Schläge, Ausweichrollen und Geschosse der Helden. */
