@@ -3,6 +3,7 @@
  * Eine Szene bewegt den ganzen Leib: Gewicht auf ein Bein, Drehung in der Hüfte, erst dann der Arm. Gesten in Sekunden (`g`), Schläge in Clipzeit (`strikes.ts`).
  */
 import type { V3 } from '../core/rig';
+import { ARMS } from './arms';
 import type { MoveSet } from './clips';
 import { g, stay } from './gestures';
 import type { Stir } from './stir';
@@ -94,6 +95,7 @@ export const PEOPLE: Record<string, Stir> = {
 const up: [V3, V3, V3] = [[0, 1, 0.1], [0, 1, 0.05], [0, 1, 0.05]];
 /** je Aktion eigene Fassungen; was fehlt, kommt aus dem Repertoire des Stils */
 export const SIGNATURE: Record<string, MoveSet> = {
+  ...ARMS,
   c_guardian: {
     cg_challenge: family([ // Klinge gegen den Schild, dann reißt er beide auf und brüllt
       spell({ R: [[-0.02, -0.3, 0.66], [-0.82, 0.12, 0.26], [-0.8, -0.02, 0.3]], dR: [[0.8, 0.5, 0.3], [-0.6, 0.76, 0.2], [-0.6, 0.6, 0.4]], L: [[0, -0.36, 0.66], [0.8, 0, 0.3], [0.76, -0.12, 0.34]], dL: [[0.2, 0.3, 0.9], [0.9, 0.3, 0.3], [0.9, 0.3, 0.3]], pitch: -0.26, lift: 0.4, drive: 0.9, jaw: 1 }),
