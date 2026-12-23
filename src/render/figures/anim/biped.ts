@@ -30,30 +30,39 @@ export class BoneState {
     }
   }
 }
+/** Zahlen reisen zwischen den Funktionen dieser Datei in festen Feldern: Als Argumente legt der Browser sie einzeln im Speicher ab, bei 30 Figuren einige tausend je Bild */
+const E = new Float64Array(3), AX = new Float64Array(9), LQ = new Float64Array(6), UP = new Float64Array(5); /** Längen beider Glieder und Anteil der weichen Streckung für `twoBone` */ export const LIMB = new Float64Array(3);
 /** Drehung aus Nick, Gier und Roll in der Reihenfolge YXZ */
-export function turn(x: number, y: number, z: number, out: THREE.Quaternion) { const c1 = cos(x / 2), c2 = cos(y / 2), c3 = cos(z / 2), s1 = sin(x / 2), s2 = sin(y / 2), s3 = sin(z / 2); return out.set(s1 * c2 * c3 + c1 * s2 * s3, c1 * s2 * c3 - s1 * c2 * s3, c1 * c2 * s3 - s1 * s2 * c3, c1 * c2 * c3 + s1 * s2 * s3); }
-export const euler = (p: Pose, o: number, out: THREE.Quaternion, k = 1) => turn(p[o]! * k, p[o + 1]! * k, p[o + 2]! * k, out);
+export function turn(x: number, y: number, z: number, out: THREE.Quaternion) { E[0] = x; E[1] = y; E[2] = z; return spin(out); }
+/** Kleine Winkel (fast alle) rechnet es an Ort und Stelle, dieselben Reihen wie `sin` und `cos` */
+function spin(out: THREE.Quaternion) {
+  const x = E[0]! / 2, y = E[1]! / 2, z = E[2]! / 2; let c1: number, c2: number, c3: number, s1: number, s2: number, s3: number;
+  if (x < 0.8 && x > -0.8) { const q = x * x; s1 = x * (1 - q * (0.16666667 - q * (0.0083333333 - q * 0.0001984127))); c1 = 1 - q * (0.5 - q * (0.041666667 - q * (0.0013888889 - q * 0.0000248))); } else { s1 = sin(x); c1 = cos(x); }
+  if (y < 0.8 && y > -0.8) { const q = y * y; s2 = y * (1 - q * (0.16666667 - q * (0.0083333333 - q * 0.0001984127))); c2 = 1 - q * (0.5 - q * (0.041666667 - q * (0.0013888889 - q * 0.0000248))); } else { s2 = sin(y); c2 = cos(y); }
+  if (z < 0.8 && z > -0.8) { const q = z * z; s3 = z * (1 - q * (0.16666667 - q * (0.0083333333 - q * 0.0001984127))); c3 = 1 - q * (0.5 - q * (0.041666667 - q * (0.0013888889 - q * 0.0000248))); } else { s3 = sin(z); c3 = cos(z); }
+  return out.set(s1 * c2 * c3 + c1 * s2 * s3, c1 * s2 * c3 - s1 * c2 * s3, c1 * c2 * s3 - s1 * s2 * c3, c1 * c2 * c3 + s1 * s2 * s3); }
+export const euler = (p: Pose, o: number, out: THREE.Quaternion, k = 1) => { E[0] = p[o]! * k; E[1] = p[o + 1]! * k; E[2] = p[o + 2]! * k; return spin(out); };
 
-/** Drehung aus drei zueinander senkrechten Achsen (Spalten X, Y, Z), wie `setFromRotationMatrix`, ohne den Umweg über eine Matrix */
-export function basis(xx: number, xy: number, xz: number, yx: number, yy: number, yz: number, zx: number, zy: number, zz: number, out: THREE.Quaternion) {
-  const tr = xx + yy + zz; if (tr > 0) { const s = 0.5 / Math.sqrt(tr + 1); return out.set((yz - zy) * s, (zx - xz) * s, (xy - yx) * s, 0.25 / s); }
+/** Drehung aus drei zueinander senkrechten Achsen (Spalten X, Y, Z in `AX`), wie `setFromRotationMatrix`, ohne den Umweg über eine Matrix */
+function basis(out: THREE.Quaternion) {
+  const xx = AX[0]!, xy = AX[1]!, xz = AX[2]!, yx = AX[3]!, yy = AX[4]!, yz = AX[5]!, zx = AX[6]!, zy = AX[7]!, zz = AX[8]!, tr = xx + yy + zz; if (tr > 0) { const s = 0.5 / Math.sqrt(tr + 1); return out.set((yz - zy) * s, (zx - xz) * s, (xy - yx) * s, 0.25 / s); }
   if (xx > yy && xx > zz) { const s = 2 * Math.sqrt(1 + xx - yy - zz); return out.set(0.25 * s, (yx + xy) / s, (zx + xz) / s, (yz - zy) / s); }
   if (yy > zz) { const s = 2 * Math.sqrt(1 + yy - xx - zz); return out.set((yx + xy) / s, 0.25 * s, (zy + yz) / s, (zx - xz) / s); }
   const s = 2 * Math.sqrt(1 + zz - xx - yy); return out.set((zx + xz) / s, (zy + yz) / s, 0.25 * s, (xy - yx) / s);
 }
-/** Knochen entlang `d` (-Y), Beugeebene mit Normalrichtung `n`: beide Richtungen haben Länge 1, `k` = Seite der Beugung */
-function limbQuat(dx: number, dy: number, dz: number, nx: number, ny: number, nz: number, k: number, restA: THREE.Quaternion, out: THREE.Quaternion) {
-  const yx = -dx, yy = -dy, yz = -dz; let zx = -nx * k, zy = -ny * k, zz = -nz * k, t = zx * yx + zy * yy + zz * yz; zx -= yx * t; zy -= yy * t; zz -= yz * t; let l = zx * zx + zy * zy + zz * zz; if (l < 1e-6) { zx = -yx * yz; zy = -yy * yz; zz = 1 - yz * yz; l = zx * zx + zy * zy + zz * zz || 1; }
-  t = 1 / Math.sqrt(l); zx *= t; zy *= t; zz *= t; basis(yy * zz - yz * zy, yz * zx - yx * zz, yx * zy - yy * zx, yx, yy, yz, zx, zy, zz, out); if (restA !== I) out.multiply(restA);
+/** Knochen entlang `d` (-Y), Beugeebene mit Normalrichtung `n`, beide in `LQ` und von Länge 1; `k` = Seite der Beugung */
+function limbQuat(k: number, restA: THREE.Quaternion, out: THREE.Quaternion) {
+  const yx = -LQ[0]!, yy = -LQ[1]!, yz = -LQ[2]!; let zx = -LQ[3]! * k, zy = -LQ[4]! * k, zz = -LQ[5]! * k, t = zx * yx + zy * yy + zz * yz; zx -= yx * t; zy -= yy * t; zz -= yz * t; let l = zx * zx + zy * zy + zz * zz; if (l < 1e-6) { zx = -yx * yz; zy = -yy * yz; zz = 1 - yz * yz; l = zx * zx + zy * zy + zz * zz || 1; }
+  t = 1 / Math.sqrt(l); zx *= t; zy *= t; zz *= t; AX[0] = yy * zz - yz * zy; AX[1] = yz * zx - yx * zz; AX[2] = yx * zy - yy * zx; AX[3] = yx; AX[4] = yy; AX[5] = yz; AX[6] = zx; AX[7] = zy; AX[8] = zz; basis(out); if (restA !== I) out.multiply(restA);
 }
-/** Zweigelenk-IK. `pole` zeigt in Richtung des Gelenks. Schreibt Lage von a, b, c. `soft` = Anteil der Länge, auf dem die Streckung ausläuft. */
-export function twoBone(S: BoneState, a: number, b: number, c: number, la: number, lb: number, target: THREE.Vector3, poleDir: THREE.Vector3, bendSign: 1 | -1, restA: THREE.Quaternion, soft = 0) {
-  const pa = S.p[a]!, ax = pa.x, ay = pa.y, az = pa.z; let dx = target.x - ax, dy = target.y - ay, dz = target.z - az, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d > 1e-9) { dx /= d; dy /= d; dz /= d; } else { dx = dz = 0; dy = -1; }
+/** Zweigelenk-IK. `pole` zeigt in Richtung des Gelenks. Schreibt Lage von a, b, c. Vorher in `LIMB`: beide Längen und der Anteil, auf dem die Streckung ausläuft. */
+export function twoBone(S: BoneState, a: number, b: number, c: number, target: THREE.Vector3, poleDir: THREE.Vector3, bendSign: 1 | -1, restA: THREE.Quaternion) {
+  const la = LIMB[0]!, lb = LIMB[1]!, soft = LIMB[2]!, pa = S.p[a]!, ax = pa.x, ay = pa.y, az = pa.z; let dx = target.x - ax, dy = target.y - ay, dz = target.z - az, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d > 1e-9) { dx /= d; dy /= d; dz /= d; } else { dx = dz = 0; dy = -1; }
   const mx = (la + lb) * 0.998, lim = mx * (1 - soft), low = Math.abs(la - lb) + 0.02; if (soft && d > lim) d = mx - (mx - lim) * Math.exp((lim - d) / (mx - lim)); else if (d > mx) d = mx; if (d < low) d = low; // weich in die Streckung: Knie und Ellbogen schnappen nie durch
   const t = poleDir.x * dx + poleDir.y * dy + poleDir.z * dz; let nx = poleDir.x - dx * t, ny = poleDir.y - dy * t, nz = poleDir.z - dz * t, l = nx * nx + ny * ny + nz * nz; if (l < 1e-6) { nx = ny = 0; nz = l = 1; } l = 1 / Math.sqrt(l); nx *= l; ny *= l; nz *= l;
   const x = (la * la - lb * lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, la * la - x * x)), ux = dx * x + nx * h, uy = dy * x + ny * h, uz = dz * x + nz * h, vx1 = dx * d - ux, vy1 = dy * d - uy, vz1 = dz * d - uz, iu = 1 / Math.sqrt(ux * ux + uy * uy + uz * uz), iv = 1 / Math.sqrt(vx1 * vx1 + vy1 * vy1 + vz1 * vz1);
   S.p[b]!.set(ax + ux, ay + uy, az + uz); S.p[c]!.set(ax + dx * d, ay + dy * d, az + dz * d);
-  limbQuat(ux * iu, uy * iu, uz * iu, nx, ny, nz, bendSign, restA, S.q[a]!); limbQuat(vx1 * iv, vy1 * iv, vz1 * iv, nx, ny, nz, bendSign, restA, S.q[b]!);
+  LQ[0] = ux * iu; LQ[1] = uy * iu; LQ[2] = uz * iu; LQ[3] = nx; LQ[4] = ny; LQ[5] = nz; limbQuat(bendSign, restA, S.q[a]!); LQ[0] = vx1 * iv; LQ[1] = vy1 * iv; LQ[2] = vz1 * iv; limbQuat(bendSign, restA, S.q[b]!);
 }
 
 export type HandMode = 'grip' | 'up';
@@ -77,8 +86,8 @@ const turned = (x: number, y: number, z: number, out: THREE.Vector3) => { out.x 
 const D0 = new THREE.Vector3(0.5, -0.12, 0.86).normalize(), N0 = new THREE.Vector3(0.66, -0.66, -0.36).addScaledVector(D0, -new THREE.Vector3(0.66, -0.66, -0.36).dot(D0)).normalize();
 /** `D0` und `N0` im Figurenraum, je in den Anteil quer zum Leib und den Rest zerlegt: beide Arme teilen sich die Rechnung */ const DX = new Float64Array(12);
 function aim() { for (let r = 0; r < 3; r++) { const i = r * 3, a = M[i]!, b = M[i + 1]!, c = M[i + 2]!; DX[r] = a * D0.x; DX[r + 3] = b * D0.y + c * D0.z; DX[r + 6] = a * N0.x; DX[r + 9] = b * N0.y + c * N0.z; } }
-function elbow(x: number, y: number, z: number, sg: number) {
-  const l = 1 / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); x *= l; y *= l; z *= l; const dx = DX[0]! * sg + DX[3]!, dy = DX[1]! * sg + DX[4]!, dz = DX[2]! * sg + DX[5]!, nx = DX[6]! * sg + DX[9]!, ny = DX[7]! * sg + DX[10]!, nz = DX[8]! * sg + DX[11]!, k = (nx * x + ny * y + nz * z) / Math.max(0.05, 1 + dx * x + dy * y + dz * z);
+function elbow(sh: THREE.Vector3, sg: number) {
+  let x = tgt.x - sh.x, y = tgt.y - sh.y, z = tgt.z - sh.z; const l = 1 / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); x *= l; y *= l; z *= l; const dx = DX[0]! * sg + DX[3]!, dy = DX[1]! * sg + DX[4]!, dz = DX[2]! * sg + DX[5]!, nx = DX[6]! * sg + DX[9]!, ny = DX[7]! * sg + DX[10]!, nz = DX[8]! * sg + DX[11]!, k = (nx * x + ny * y + nz * z) / Math.max(0.05, 1 + dx * x + dy * y + dz * z);
   pole.x = nx - (dx + x) * k; pole.y = ny - (dy + y) * k; pole.z = nz - (dz + z) * k;
 }
 /** Schulter, Arm, Hand und Waffe einer Seite. Rechts zuerst: Die linke Hand greift mit nach der Waffe. */
@@ -95,18 +104,18 @@ function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
   }
   // Dicht an der eigenen Schulter vorbei führt der Weg der Hand vorn und außen herum, sonst schlüge der ganze Arm um
   const ex = tgt.x - sh.x, ey = tgt.y - sh.y, ez = tgt.z - sh.z, e2 = ex * ex + ey * ey + ez * ez, room = 0.52 * arm; if (e2 < room * room) { const k = room - Math.sqrt(e2); turned(0.5 * sg * k, -0.35 * k, 0.79 * k, v1); tgt.add(v1); }
-  elbow(tgt.x - sh.x, tgt.y - sh.y, tgt.z - sh.z, sg); twoBone(S, o0 + 1, o0 + 2, o0 + 3, b.armU, b.armL, tgt, pole, 1, right ? armRest.R : armRest.L, 0.03);
+  elbow(sh, sg); LIMB[0] = b.armU; LIMB[1] = b.armL; LIMB[2] = 0.03; twoBone(S, o0 + 1, o0 + 2, o0 + 3, tgt, pole, 1, right ? armRest.R : armRest.L);
   // Hand: Waffenachse +Z entlang d, Knöchel (-Y) in Unterarmrichtung
   const mode = right ? o.handR : o.handL, hand = o0 + 3, wpn = o0 + 4; turned(P[od]!, P[od + 1]!, P[od + 2]!, dir).normalize(); if (!Number.isFinite(dir.x)) dir.set(0, 0, 1); if (right && o.reach) liftTip(dir, S.p[hand]!.y, o.reach); (right ? S.edgeR : S.edgeL).step(dir, S.dt);
   if (mode === 'grip' || two > 0.5) { // Knöchel zeigen in Unterarmrichtung, leicht nach unten
-    if (two >= 0.999) q2.copy(S.q[B.wpnR]!); else { const h = S.p[hand]!, e = S.p[o0 + 2]!, x = h.x - e.x, y = h.y - e.y, z = h.z - e.z, l = 1 / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); hold(0.35 * M[1]! - x * l, 0.35 * M[4]! - y * l, 0.35 * M[7]! - z * l, 0, 1, q2); if (two > 0) q2.slerp(S.q[B.wpnR]!, two); }
+    if (two >= 0.999) q2.copy(S.q[B.wpnR]!); else { const h = S.p[hand]!, e = S.p[o0 + 2]!, x = h.x - e.x, y = h.y - e.y, z = h.z - e.z, l = 1 / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); UP[0] = 0.35 * M[1]! - x * l; UP[1] = 0.35 * M[4]! - y * l; UP[2] = 0.35 * M[7]! - z * l; UP[3] = 0; UP[4] = 1; hold(q2); if (two > 0) q2.slerp(S.q[B.wpnR]!, two); }
     S.q[hand]!.copy(q2).multiply(right ? armRest.R : armRest.L); S.follow(wpn); S.q[wpn]!.copy(q2);
-  } else { S.q[hand]!.copy(S.q[o0 + 2]!); S.follow(wpn); hold(0.5 * M[1]!, 0.5 * M[4]! + 0.5, 0.5 * M[7]!, -1, 0, S.q[wpn]!); }
+  } else { S.q[hand]!.copy(S.q[o0 + 2]!); S.follow(wpn); UP[0] = 0.5 * M[1]!; UP[1] = 0.5 * M[4]! + 0.5; UP[2] = 0.5 * M[7]!; UP[3] = -1; UP[4] = 0; hold(S.q[wpn]!); }
 }
-/** Lage einer Waffe: +Z entlang `dir`, +Y so nah wie möglich an (x, y, z); liegt beides aufeinander, gilt (0, ey, ez) */
-function hold(x: number, y: number, z: number, ez: number, ey: number, out: THREE.Quaternion) {
-  const a = dir.x, b = dir.y, c = dir.z; let k = x * a + y * b + z * c, ux = x - a * k, uy = y - b * k, uz = z - c * k, l = ux * ux + uy * uy + uz * uz; if (l < 1e-5) { k = ey * b + ez * c; ux = -a * k; uy = ey - b * k; uz = ez - c * k; l = ux * ux + uy * uy + uz * uz; }
-  l = 1 / Math.sqrt(l || 1); ux *= l; uy *= l; uz *= l; basis(uy * c - uz * b, uz * a - ux * c, ux * b - uy * a, ux, uy, uz, a, b, c, out);
+/** Lage einer Waffe: +Z entlang `dir`, +Y so nah wie möglich an (x, y, z); liegt beides aufeinander, gilt (0, ey, ez). Alles in `UP`: x, y, z, ez, ey */
+function hold(out: THREE.Quaternion) {
+  const x = UP[0]!, y = UP[1]!, z = UP[2]!, ez = UP[3]!, ey = UP[4]!, a = dir.x, b = dir.y, c = dir.z; let k = x * a + y * b + z * c, ux = x - a * k, uy = y - b * k, uz = z - c * k, l = ux * ux + uy * uy + uz * uz; if (l < 1e-5) { k = ey * b + ez * c; ux = -a * k; uy = ey - b * k; uz = ez - c * k; l = ux * ux + uy * uy + uz * uz; }
+  l = 1 / Math.sqrt(l || 1); ux *= l; uy *= l; uz *= l; AX[0] = uy * c - uz * b; AX[1] = uz * a - ux * c; AX[2] = ux * b - uy * a; AX[3] = ux; AX[4] = uy; AX[5] = uz; AX[6] = a; AX[7] = b; AX[8] = c; basis(out);
 }
 function solveLeg(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) {
   const LL = b.legU + b.legL, rest = S.rest;
@@ -117,7 +126,7 @@ function solveLeg(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
   pole.set(sy, 0.12, cy); if (o.digi) pole.set(-sy * 0.2, 0.1, -cy); else { const q = S.q[0]!, k = 0.4; pole.x += (2 * (q.x * q.z + q.y * q.w) - pole.x) * k; pole.y += (2 * (q.y * q.z - q.x * q.w) - pole.y) * k; pole.z += (1 - 2 * (q.x * q.x + q.y * q.y) - pole.z) * k; }
   // Knie nach vorn; hebt sich das Bein nach vorn, dreht sich diese Richtung mit nach oben, statt mit ihm zusammenzufallen
   const hp = S.p[o0]!, dx = tgt.x - hp.x, dy = tgt.y - hp.y, dz = tgt.z - hp.z, il = 1 / Math.max(1e-6, Math.sqrt(dx * dx + dy * dy + dz * dz)), k = ((pole.x * dx + pole.z * dz) * il) / Math.max(0.05, 1 - dy * il); pole.x -= dx * il * k; pole.y = (1 - dy * il) * k; pole.z -= dz * il * k;
-  twoBone(S, o0, o0 + 1, o0 + 2, b.legU, b.legL, tgt, pole, o.digi ? 1 : -1, I, 0.035);
+  LIMB[0] = b.legU; LIMB[1] = b.legL; LIMB[2] = 0.035; twoBone(S, o0, o0 + 1, o0 + 2, tgt, pole, o.digi ? 1 : -1, I);
   turn(pitch, yaw, 0, S.q[o0 + 2]!); S.follow(o0 + 3); if (pitch > 0) S.q[o0 + 3]!.multiply(turn(-pitch * 0.85, 0, 0, q1));
 }
 /** Senkt das Becken so weit, dass beide Standbeine ihren Fuß mit gebeugtem Knie erreichen. Ohne das schweben weit stehende Füße oder rutschen nach. */

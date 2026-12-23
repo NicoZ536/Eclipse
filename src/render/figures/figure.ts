@@ -20,7 +20,7 @@ import type { Side } from './anim/reactions';
 import type { Move } from './anim/strikes';
 import { Feet } from './anim/feet';
 import { bodyOf, gaitOf, nameOf } from './anim/gaits';
-import { GAIT, Locomotion, type Gait } from './anim/locomotion';
+import { GAIT, Locomotion, Pace, type Gait } from './anim/locomotion';
 import { Course, Inertia, Spring, cos, decay, sin } from './anim/motion';
 import { C, newPose, poseOf, sampleClip, type Clip, type Pose } from './anim/pose';
 import { Q4, QUAD_FEET, QUAD_GESTURES, QuadGait, quadClip, quadVariants, quadStance, solveQuad } from './anim/quad';
@@ -28,9 +28,10 @@ import { CONTACT, phaseU, strikeU } from './anim/timing';
 import { StatusVisuals, hasStatus } from './status';
 import type { ExtraCtx, FigureModel } from './model';
 import type { Figure } from './index';
+import type { Steps } from './core/tables';
 import { shadowOnly } from '../core/shadowOnly';
 
-/** Abstand einer Drehung von der aufrechten Lage; ein ganzer Überschlag zählt nicht */ const off = (x: number) => { const a = Math.abs(x) % TAU; return Math.min(a, TAU - a); };
+/** Abstand einer Drehung von der aufrechten Lage; ein ganzer Überschlag zählt nicht */ const off = (x: number) => { let a = Math.abs(x); if (a <= Math.PI) return a; a %= TAU; return Math.min(a, TAU - a); };
 /** Kanäle, die feet.ts selbst stetig hält: Lage und Drehung beider Füße */ const FEET = [C.fR, C.fR + 2, C.fR + 4, C.fL, C.fL + 2, C.fL + 4], FEET4 = QUAD_FEET.flatMap((c) => [c, c + 2]);
 
 /** gemeinsames Material der Schattennetze (beidseitig, da Rückseiten entfallen) */
@@ -65,10 +66,10 @@ const VARIED: ReadonlySet<string> = new Set(['hit', 'stagger', 'stun']), SIDEWAY
 export class RiggedFigure implements Figure {
   readonly root = new THREE.Group(); readonly mesh: THREE.SkinnedMesh; readonly mat: FigureMaterial; readonly S: BoneState;
   private skel: FlatSkeleton; private chains: ChainSim; /** fertige Pose, die letzten beiden Clipposen (Abstand `gap` Sekunden), Rechenpuffer */ private P = newPose(); private A = newPose(); private B = newPose(); private gap = 0; private V = newPose(); private K = newPose(); private N = newPose(); private stance: Float32Array;
-  private loco = new Locomotion(); private gait4 = new QuadGait(); private gait: Gait; private opts: BipedOpts; private feet: Feet | null = null; readonly body: BodyDynamics; private inertia = new Inertia(); private seq = -1; /** Drehung des ganzen Leibs im Bild davor */ private pivot = 0; private clip: Clip | null = null; private clipName = ''; /** Überblendzeit des gerade begonnenen Clips, 0 = keiner */ private cut = 0;
+  private loco = new Locomotion(); private pace = new Pace(); private gait4 = new QuadGait(); private gait: Gait; private opts: BipedOpts; private feet: Feet | null = null; readonly body: BodyDynamics; private inertia = new Inertia(); private seq = -1; /** Drehung des ganzen Leibs im Bild davor */ private pivot = 0; private clip: Clip | null = null; private clipName = ''; /** Überblendzeit des gerade begonnenen Clips, 0 = keiner */ private cut = 0;
   private animT = 0; private last = new THREE.Vector3(NaN, 0, 0); private lastYaw = 0; /** Weg und Drehung seit dem letzten Bild im Figurenraum (m, rad) */ private mx = 0; private mz = 0; private turn = 0; /** Geschwindigkeit in der Welt (Modellmaßstab) */ private vx = 0; private vz = 0; private course = new Course(); private legW = new Spring(); private upW = new Spring(); private restW = new Spring(); /** Stand 0..1, träge: Bei einer Umkehr steht die Figur nur ein Bild lang */ private stillW = new Spring(); private look = new Spring(); private sag = new Spring(); private hp = NaN; private flash = 0; private time = Math.random() * 50; private acc = 0; private frame = (Math.random() * 4) | 0; private phase = 0; private spawnT = 1; private status: StatusVisuals; private hidden = 1; private LL: number; private quad: boolean;
   constructor(readonly model: FigureModel, q: QualitySettings, tint?: string) {
-    const m = model, rig = m.rig; this.quad = rig.kind === 'quad'; this.S = new BoneState(rig); this.skel = new FlatSkeleton(rig.names.length); this.mat = createFigureMaterial(!!m.ghost); const u = this.mat.u;
+    const m = model, rig = m.rig; this.quad = rig.kind === 'quad'; this.S = new BoneState(rig); { const need = new Set<number>(), from: number = this.quad ? Q4.COUNT : B.COUNT, hung = (i: number) => rig.chains.some((c) => i >= c.first && i < c.first + c.count); for (let i: number = from; i < rig.names.length; i++) if (!hung(i)) for (let j = i; j >= from; j = rig.parent[j]!) need.add(j); this.stiff = [...need].sort((a, b) => a - b); } this.skel = new FlatSkeleton(rig.names.length); this.mat = createFigureMaterial(!!m.ghost); const u = this.mat.u;
     u.uTint.value.copy(tintColor(tint ?? m.tint ?? '#5a3fa0')); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
     const bound = new THREE.Sphere(new THREE.Vector3(0, m.height * 0.5, 0), m.bound ?? m.height * 1.15); this.mesh = new FlatMesh(m.geometry, this.mat.material).bindTo(this.skel, this.root, bound); this.mesh.castShadow = false; this.casts = q.shadows && !m.ghost; this.shadowFar = q.tier === 'high' ? 32 : 17; this.mesh.receiveShadow = q.shadows && q.tier === 'high' && !m.ghost;
     if (this.casts) { // Schatten wirft ein grobes Netz am selben Skelett, im Hauptbild kommt es nicht vor
@@ -90,10 +91,11 @@ export class RiggedFigure implements Figure {
     if (this.phase !== this.wasPhase) { this.phaseT = this.wasPhase ? 0 : 99; this.wasPhase = this.phase; } else this.phaseT += dt;
     this.motion(a, dt); this.animate(a, dt, s); const S = this.S, m = this.model;
     if (this.quad) solveQuad(S, this.P, m.quad!); else { S.dt = dt; if (this.feet) settleHips(S, this.P, m.rig.body, this.opts, this.sag, dt); solveBiped(S, this.P, m.rig.body, this.opts); }
-    for (let i = this.quad ? Q4.COUNT : B.COUNT; i < S.n; i++) S.follow(i); // Zusatzknochen starr, Ketten überschreiben sich danach
+    for (const i of this.stiff) S.follow(i); // Zusatzknochen starr; Ketten setzen ihre Knochen danach selbst
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = cos(ry), sn = sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
     applyRoot(S, this.P, this.LL, S.n); if (!this.quad) clearFloor(S, this.P, this.LL / 0.89); if (this.opts.reach) groundWeapon(S, this.opts.reach); this.root.updateWorldMatrix(true, false); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
   }
+  /** Zusatzknochen ohne eigene Kette, dazu jene, an denen ein solcher hängt */ private stiff: number[];
   private stage: Stage = 1;
   /** Netz nach der Größe im Bild; ehe das erste Bild steht, nach dem Abstand */
   private restage(far: number, chief: boolean) {
@@ -177,12 +179,12 @@ export class RiggedFigure implements Figure {
     const P = this.P; P.set(quiet ? this.stance : T); const yaw = this.root.rotation.y + B0.lag, cs = cos(yaw), sn = sin(yaw), speed = Math.sqrt(this.vx * this.vx + this.vz * this.vz), W = this.course; W.step(this.vx, this.vz, dt); const lx = W.sx * cs - W.sz * sn, lz = W.sx * sn + W.sz * cs, hx = W.x * cs - W.z * sn, hz = W.x * sn + W.z * cs;
     const blow = !!c && c.phased && this.u > 0.9 && this.u < 2, legs = clamp01(this.legW.step(!c ? 1 : c.fullBody || (blow && !c.run) ? 0 : clamp01((speed - 0.7) / 1.1), 26, 1, dt)), up = clamp01(this.upW.step(!c ? 1 : c.fullBody ? 0 : c.loop ? 0.45 : 0.25, 16, 1, dt)), whole = !!c?.fullBody;
     if (this.quad) this.gait4.apply(P, this.model.quad!, this.feet!, this.LL, speed, lx, lz, hx, hz, dt, up, legs);
-    else if (this.feet) this.loco.apply(P, this.gait, this.feet, this.LL, speed, lx, lz, hx, hz, W.x, W.z, dt, up, legs);
+    else if (this.feet) { const I = this.pace; I.LL = this.LL; I.v = speed; I.lx = lx; I.lz = lz; I.hx = hx; I.hz = hz; I.wx = W.x; I.wz = W.z; I.dt = dt; I.upper = up; I.legs = legs; this.loco.apply(P, this.gait, this.feet, I); }
     else { const k = clamp01(speed / 4) * (c ? 0.4 : 1); P[C.hipR]! += 0.34 * k * lz; P[C.hipR + 2]! -= 0.3 * k * lx; P[C.head]! -= 0.28 * k * lz; P[C.hip + 1]! += sin(this.time * 1.7) * 0.035 + sin(this.time * 0.9 + 1) * 0.02; P[C.fR + 2]! -= 0.25 * k; P[C.fL + 2]! -= 0.32 * k; }
     const still = clamp01(this.stillW.step(1 - clamp01(speed / 2), 15, 1, dt)), rest = clamp01(this.restW.step(c ? 0 : 1, 13, 1, dt)); this.mood(a, dt, s); if (rest > 0) this.settle(P, dt, rest, still, !!c); B0.breathe(P, dt, rest, still, this.root.scale.x, a.dead);
     this.aim(a, dt, P, !!c); const free = 1 - 0.72 * clamp01(this.wholeW.step(whole ? 1 : 0, 22, 1, dt)); B0.apply(P, dt, free, free); if (this.quad) { const b = clamp(B0.lead, -1.2, 1.2); P[C.spine + 1]! -= b * 0.24; P[C.chest + 1]! -= b * 0.2; } // Vierbeiner biegen sich in die Wendung
     if (this.feet) {
-      const L = this.LL, F = this.feet, loose = a.dead || this.high > 0 || off(P[C.root]!) * 0.4 + off(P[C.root + 1]!) + off(P[C.root + 2]!) > 0.35, gy = P[C.root]!, dy = gy - this.pivot, cy = Math.cos(gy), sy = Math.sin(gy); F.spin = dt > 0 ? (dy / dt) * 0.25 : 0; this.pivot = gy; F.step(P, dt, (this.mx * cy - this.mz * sy) / L, (this.mx * sy + this.mz * cy) / L, this.turn + (Math.abs(dy) < 1 ? dy : 0), B0.lag, this.quad ? this.gait4.legs : this.loco.legs, loose, this.clipName === 'dodge', c && !c.loop ? 0.2 : still > 0.98 ? 0.09 : 0.14, clamp(-B0.fx * 0.03, -0.2, 0.2), clamp(-B0.fz * 0.03, -0.2, 0.26));
+      const L = this.LL, F = this.feet, loose = a.dead || this.high > 0 || off(P[C.root]!) * 0.4 + off(P[C.root + 1]!) + off(P[C.root + 2]!) > 0.35, gy = P[C.root]!, dy = gy - this.pivot, cy = gy ? Math.cos(gy) : 1, sy = gy ? Math.sin(gy) : 0; F.spin = dt > 0 ? (dy / dt) * 0.25 : 0; this.pivot = gy; F.mx = (this.mx * cy - this.mz * sy) / L; F.mz = (this.mx * sy + this.mz * cy) / L; F.turn = this.turn + (Math.abs(dy) < 1 ? dy : 0); F.lag = B0.lag; F.gait = this.quad ? this.gait4.legs : this.loco.legs; F.slack = c && !c.loop ? 0.2 : still > 0.98 ? 0.09 : 0.14; F.bx = clamp(-B0.fx * 0.03, -0.2, 0.2); F.bz = clamp(-B0.fz * 0.03, -0.2, 0.26); F.step(P, dt, loose, this.clipName === 'dodge');
       P[C.hip]! += this.over.step(F.cx * 0.15 - F.shift * 0.03, 26, 1, dt); P[C.hip + 2]! += this.past.step(F.cz * 0.15, 26, 1, dt); // gefedert: Welcher Fuß trägt, wechselt von Bild zu Bild
     }
     if (this.model.life) this.model.life(this.context(a, dt, s));
@@ -236,4 +238,12 @@ export class RiggedFigure implements Figure {
   }
   dispose() { this.mat.material.dispose(); (this.pre?.material as THREE.Material | undefined)?.dispose(); this.skel.dispose(); this.status.dispose(); }
 }
+/** Bewegungen, die im ersten Gefecht gebraucht werden, bäckt die Bühne vorher: Eine kostet 0,3 bis 1 ms, und eine ganze Gruppe holt oft im selben Bild aus. Ein Schritt je Bewegung. */
+export function* rehearse(m: FigureModel): Steps {
+  const quad = m.rig.kind === 'quad', st = quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance), all = new Set<Move>();
+  for (const o of [...Object.values(m.moves ?? {}), ...Object.values(m.clips ?? {})]) if (o) for (const s of SIDES) for (const v of fan(o, s)) all.add(v);
+  for (const c of FIRST) if (!m.clips?.[c]) for (const s of SIDES) for (const v of quad ? quadVariants(c, s) : variants(m.style, c, s, nameOf(m.key))) all.add(v);
+  for (const v of all) { bakeMove(v, st, quad); yield; }
+}
+const SIDES: readonly Side[] = ['front', 'back', 'left', 'right'], FIRST: readonly AnimClip[] = ['spawn', 'attack1', 'attack2', 'heavy', 'cast', 'hit', 'stagger', 'death'];
 export const IDLE_ACTOR = { id: 0, kind: 'player', team: 'heroes', scale: 1, x: 0, z: 0, y: 0, vx: 0, vz: 0, hp: 1, shield: 0, facing: 0, action: null, statuses: [], elite: [], boss: null, dead: false, deadT: 0, downed: false, guarding: false, look: null, setup: null, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 } } as unknown as Actor;

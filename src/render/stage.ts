@@ -9,7 +9,7 @@ import { FAR, createFigure, draftFigures, hasModel, lookKey, prewarmFigures, typ
 import { thinSteps } from './figures/core/lod';
 import { shadowGeometry } from './figures/core/shadow';
 import { dropTables, finishSteps, type Steps } from './figures/core/tables';
-import { IDLE_ACTOR, type RiggedFigure } from './figures/figure';
+import { IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
 import { Uploads } from './warm';
@@ -58,6 +58,7 @@ export class FigureStage {
       if (show) { this.uploads.add(m.geometry); if (m.far) this.uploads.add(m.far); if (q.shadows && !m.ghost) this.uploads.add(shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34)); } if (this.party && m.far) yield* this.group(m, false, show); yield;
     }
     for (const m of done) if (this.party && m.far) yield* this.group(m, false, !m.key.startsWith('c_'));
+    for (const m of done) yield* rehearse(m);
   }
   private *group(m: FigureModel, hero: boolean, show = true): Steps { if (groupMesh.has(m)) return; yield* groupSteps(m, hero); if (show) this.uploads.add(groupMesh.get(m)!); }
   /** Modelle eines späteren Gebiets, nur gerechnet: Auf die Grafikkarte kommen sie erst dort. */

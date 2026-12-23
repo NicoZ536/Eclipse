@@ -25,14 +25,15 @@ export class Feet {
   }
   /** Abstand des Ballens vor der Fußlage (Beinlängen) */ ball = 0;
   /** Drehtempo des Leibs auf der Stelle (rad/s): Dabei wandern auch ruhende Füße */ spin = 0;
+  mx = 0; mz = 0; turn = 0; lag = 0; gait = 0; slack = 0; bx = 0; bz = 0;
   /** nach Sprung oder Neuaufbau: ohne Versatz beginnen */ reset() { this.fresh = true; }
   /** Welcher Fuß steht in Richtung (dx, dz) weiter hinten? Er macht den ersten Schritt. */ rear(dx: number, dz: number): number { let b = 0; for (let i = 1; i < this.x.length; i++) if (this.x[i]! * dx + this.z[i]! * dz < this.x[b]! * dx + this.z[b]! * dz) b = i; return b; }
   /**
-   * `mx`, `mz`, `turn`: Weg und Drehung der Figur seit dem letzten Bild im neuen Figurenraum; `lag`: um so viel steht der Leib hinter der Blickrichtung zurück; `gait`: Anteil der Gangart;
+   * Vorher zu setzen (als Felder, Zahlen als Argumente legten je Aufruf Müll an): `mx`, `mz`, `turn`: Weg und Drehung der Figur seit dem letzten Bild im neuen Figurenraum; `lag`: um so viel steht der Leib hinter der Blickrichtung zurück; `gait`: Anteil der Gangart;
    * `free`: nichts festhalten (Sprung, Sturz, gedrehter Leib); `roll`: Ausweichen, nur ein Fuß in der Luft ist frei; `slack`: ab diesem Versatz wird im Stand umgesetzt; `bx`, `bz`: Auffangschritt in Laufrichtung.
    */
-  step(P: Pose, dt: number, mx: number, mz: number, turn: number, lag: number, gait: number, free: boolean, roll: boolean, slack: number, bx: number, bz: number) {
-    const soft = decay(20 * dt), fade = decay(CARRY * dt), glide = (1 - fade) / CARRY, n = this.ch.length, ct = cos(turn), st = sin(turn), cl = cos(lag), sl = sin(lag), walk = gait > 0.5, { ox, oz, ow, mode, at } = this; let stepping = 0, busy = -1, sx = 0, sz = 0, down = 0, worst = -1, bad = slack; this.wait -= dt; this.shift = 0; if (this.cut) this.hush = 0; else if (walk) this.hush = 0.3; else this.hush -= dt;
+  step(P: Pose, dt: number, free: boolean, roll: boolean) {
+    const { mx, mz, turn, lag, gait, slack, bx, bz } = this, soft = decay(20 * dt), fade = decay(CARRY * dt), glide = (1 - fade) / CARRY, n = this.ch.length, ct = cos(turn), st = sin(turn), cl = cos(lag), sl = sin(lag), walk = gait > 0.5, { ox, oz, ow, mode, at } = this; let stepping = 0, busy = -1, sx = 0, sz = 0, down = 0, worst = -1, bad = slack; this.wait -= dt; this.shift = 0; if (this.cut) this.hush = 0; else if (walk) this.hush = 0.3; else this.hush -= dt;
     if (dt > 0) this.rate += (turn / dt - this.rate) * (1 - decay(18 * dt));
     const quick = n === 2 && !walk ? Math.abs(this.rate) : 0, soon = quick > 3 ? 0.4 : 0.62;
     for (let i = 0; i < n; i++) if (mode[i] === M.step && at[i]! < soon) { stepping++; busy = i; }

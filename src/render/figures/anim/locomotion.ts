@@ -14,6 +14,8 @@ export interface Gait {
   /** Beckensenkung unterwegs in Beinlängen */ crouch: number; /** Wie weit der Lauf eine geduckte Grundhaltung aufrichtet 0..1 */ rise: number; /** Schrittfolge, 1 = üblich */ cadence: number; /** Anfersen im Lauf 0..1 */ heel: number; /** Fußabstand unterwegs, + = breiter */ track: number; /** Gegendrehung der Schultern */ twist: number;
 }
 export const GAIT: Gait = { swing: 1, swingR: 0.6, lean: 1, sway: 1, lift: 1, stride: 1, bob: 1, limp: 0, stomp: 0, prowl: 0, wobble: 0, crouch: 0, rise: 0.55, cadence: 1, heel: 1, track: 0, twist: 1 };
+/** Eingaben des Gangs in einem Bild, siehe `apply` */
+export class Pace { LL = 1; v = 0; lx = 0; lz = 0; hx = 0; hz = 0; wx = 0; wz = 0; dt = 0; upper = 0; legs = 0; }
 const TAU = Math.PI * 2, fr = (x: number) => x - Math.floor(x);
 /** Buckel über 0..1 mit Scheitel bei `at`, Höhe 1; steigt und endet ohne Knick */
 export const hump = (s: number, at: number) => { const t = s < at ? s / at : (1 - s) / (1 - at); return t <= 0 ? 0 : t * t * (3 - 2 * t); };
@@ -25,8 +27,9 @@ const cube = (x: number) => (x > 0 ? x * x * x : 0);
 export class Locomotion {
   phase = Math.random(); /** 0 = Gehen, 1 = Laufen */ run = 0; /** Anteil des Sprints */ dash = 0; /** Anteil der Gangart 0..1 */ w = 0; /** Gewicht der Beine im letzten Bild */ legs = 0;
   private fade = new Spring(); private pace = new Spring(); private moving = false; /** Becken zeigt zur Laufrichtung, rückwärts von ihr weg */ private hips = new Spring(); private front = new Spring(); /** Laufrichtung der letzten Zeit */ private ux = 0; private uz = 1; private astern = false; /** Phasenversatz des Oberkörpers nach einer Kehrtwende, klingt weich aus */ private slip = new Spring(); /** langsam wandernder Takt, damit Taumelnde nicht wie ein Metronom pendeln */ private drift = Math.random() * 6;
-  /** v: Geschwindigkeit in m/s (Modellmaßstab), lx/lz: Richtung des Körpers im Raum des Leibs, hx/hz: Richtung der Füße dort, wx/wz: in der Welt (siehe `Course`), upper/legs: Anteil an Oberkörper und Beinen */
-  apply(P: Pose, G: Gait, feet: Feet, LL: number, v: number, lx: number, lz: number, hx: number, hz: number, wx: number, wz: number, dt: number, upper: number, legs: number) {
+  /** `I`: LL: Beinlänge, v: Geschwindigkeit in m/s (Modellmaßstab), lx/lz: Richtung des Körpers im Raum des Leibs, hx/hz: Richtung der Füße dort, wx/wz: in der Welt (siehe `Course`), upper/legs: Anteil an Oberkörper und Beinen */
+  apply(P: Pose, G: Gait, feet: Feet, I: Pace) {
+    const { LL, v, lx, lz, hx, hz, wx, wz, dt, upper, legs } = I;
     const goal = smoothstep((v - 0.15) / 0.6), size = Math.sqrt(LL / 0.89); if (goal > 0.02 && !this.moving) { this.moving = true; if (this.w < 0.2) { this.ux = wx; this.uz = wz; } const r = feet.rear(hx, hz) === 0; this.phase = this.w < 0.2 ? (r ? 0.64 : 0.14) : this.phase; } else if (goal <= 0.02) this.moving = false;
     const w = (this.w = clamp01(this.fade.step(goal, goal > this.w ? 34 : 17, 1, dt))); this.legs = legs * w; if (w <= 0.001) return;
     const near = 1 - decay(9 * dt), run = (this.run = clamp01(this.pace.step(smoothstep((v - 1.75 * size) / (2.3 * size)), 16, 1, dt))), dash = (this.dash += (clamp01((v - 6 * size) / (1.4 * size)) - this.dash) * near), back = clamp01(-lz), side = Math.abs(lx);

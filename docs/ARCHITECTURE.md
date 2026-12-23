@@ -145,6 +145,7 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
   - Füße (`feet.ts`): Ein tragender Fuß steht in der Welt, auch in der Rolle, solange er den Boden berührt; wo ein Clip oder der Leib ihn doch zöge, hebt er ab.
   - Gang (`locomotion.ts`, Vierbeiner `quad.ts`, Eigenarten je Figur in `gaits.ts`) setzt nur Wünsche; `feet.ts` hält tragende Füße in der Welt fest und setzt um, wenn einer zu weit weg steht. Clips bewegen Füße deshalb mit Hub, nie am Boden.
   - Gewicht (`body.ts`): Trägheit, Neigung, Drehfolge Kopf → Brust → Hüfte, Stöße aus ihrer Richtung, Rückstoß, Atem, Erschöpfung. Treffer, Taumeln, Sturz und Ausweichen nach Seiten in `reactions.ts`, Gesten in `gestures.ts`.
+  - Rechenzeit: Zahlen reisen in den heißen Teilen (`biped.ts`, `chains.ts`, `feet.ts`) in festen Feldern statt als Argumente, sonst legt der Browser je Aufruf Müll an. `rehearse` bäckt die Bewegungen eines Gebiets vorab. Messstand mit Prüfsumme aller Lagen: `tests/figures.bench.ts`.
   - Prüfung: `tests/figures.motion.test.ts` (Rutschen, Rucken, Bildrate, Gelenke, Fassungen, Fußfolge).
 - **Figur:** `FigureStage` baut die Figur neu, sobald sich `look` ändert.
 - Prüfung: `tests/app.gear.test.ts`, `tests/meta.finds.test.ts`, `node e2e/inventar.mjs [Bildordner]` (Fingertipps, Überdeckung), `node e2e/funde.mjs` (zwei Browser, echter Dienst).
