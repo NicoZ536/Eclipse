@@ -6,6 +6,7 @@ import { ATTRIBUTE_IDS, ATTRIBUTE_NAME } from '../contracts/meta';
 import type { EffectRef, PlayerSetup, StatBlock } from '../contracts/sim';
 import { AFFIXES, affixDef, affixWeight, formatStat, formatValue, num, statUnit } from '../data/affixes';
 import { SLOT_NAME, affixRange, findBase, itemStats, upgradeFactor } from '../data/items';
+import { SOURCE_TEXT } from '../data/items/sources';
 import { countSets, findSet } from '../data/legendaries';
 import { PACE, WEAPON_RATE } from '../data/fightRates';
 import { LEGENDARIES } from '../data/legendaryIds';
@@ -28,7 +29,7 @@ export interface ItemInfo {
   name: string; /** z. B. "Seltenes Großschwert" */ typeLine: string; rarityName: string; slotName: string; kind: string; itemLevel: number; upgrade: number; score: number | null;
   base: ItemLine[]; affixes: ItemLine[]; legendary: string | null; traits: TraitLine[];
   set: { name: string; lore: string; worn: number; total: number; pieces: { name: string; worn: boolean }[]; bonuses: { count: number; text: string; active: boolean }[] } | null;
-  usable: boolean; className: string | null;
+  usable: boolean; className: string | null; /** Fundort in Worten; fehlt bei Stücken, die es überall gibt */ origin?: string;
 }
 export const legendaryText = (e: { id: string; value: number }): string => { const l = LEGENDARIES.find((x) => x.id === e.id); return l ? l.text.replace('{v}', String(Math.round(e.value))) : ''; };
 
@@ -50,7 +51,7 @@ export function describeItem(it: ItemInstance, c?: CharacterSave | null): ItemIn
     affixes: it.affixes.map(({ stat, value }) => { const [lo, hi] = affixRange(stat, it.itemLevel, it.rarity), v = value * f; return { stat, value: v, text: formatStat(stat, v), idle: idle(stat), range: `${formatValue(stat, lo * f)} – ${formatValue(stat, hi * f)}`, quality: hi > lo ? Math.max(0, Math.min(1, (value - lo) / (hi - lo))) : 1 }; }),
     legendary: it.legendary ? legendaryText(it.legendary) : null, traits: traitLines(it),
     set: set ? { name: set.name, lore: set.lore, worn: n, total: set.pieces.length, pieces: set.pieces.map((x) => ({ name: x.name, worn: worn.some((w) => w?.slot === x.slot) })), bonuses: set.bonuses.map((b) => ({ count: b.count, text: b.text, active: n >= b.count })) } : null,
-    usable: !c || !it.classId || it.classId === c.classId, className: it.classId ? Classes.find(it.classId)?.name ?? null : null,
+    usable: !c || !it.classId || it.classId === c.classId, className: it.classId ? Classes.find(it.classId)?.name ?? null : null, ...(base?.from ? { origin: SOURCE_TEXT[base.from] } : {}),
   };
 }
 

@@ -1,6 +1,8 @@
 import type { Element } from '../../contracts/ids';
+import { findBase } from '../../data/items';
 import { stencil } from '../core/dom';
 import { GLYPHS } from './glyphs';
+import { gearGlyph } from './gear';
 import { ALIASES, KEYWORDS } from './aliases';
 import { CONTENT_ALIASES } from './content';
 
@@ -16,6 +18,7 @@ const cache = new Map<string, string>();
 export function glyphFor(id: string, element?: Element): string {
   const key = `${id}|${element ?? ''}`; let g = cache.get(key);
   if (g === undefined) {
+    const look = id.startsWith('gear:') ? findBase(id.slice(5))?.look?.() : undefined; if (look) { g = gearGlyph(look); cache.set(key, g); return g; }
     g = GLYPHS[id] ?? GLYPHS[CONTENT_ALIASES[id] ?? ALIASES[id] ?? ''];
     if (!g) { const low = id.toLowerCase(); for (const [word, target] of KEYWORDS) if (low.includes(word)) { g = GLYPHS[target]; break; } }
     g ??= GLYPHS[element ?? 'diamond'] ?? GLYPHS.diamond!; cache.set(key, g);

@@ -10,6 +10,7 @@ import { pace } from '../src/data/pace';
 import { inflect } from '../src/data/items/names';
 import { LEGENDARY_CLASSES, SETS, countSets, setEffects } from '../src/data/legendaries';
 import { LEGENDARIES } from '../src/data/legendaryIds';
+import { SOURCE_TEXT, type Source } from '../src/data/items/sources';
 import type { World } from '../src/sim/World';
 import { dropLevel, rollChest, rollDrops, rollItem, updatePickups } from '../src/sim/loot';
 import { Effects } from '../src/sim/registry';
@@ -17,9 +18,10 @@ import { Effects } from '../src/sim/registry';
 const N = 20000;
 describe('Gegenstände', () => {
   it('kennt Waffen aller Typen, zwei Nebenhände je Klasse und drei Rüstungsgewichte in jeder Güteklasse', () => {
-    for (const c of CLASS_IDS) for (const tier of [0, 1, 2]) { for (const w of CLASS_WEAPONS[c]) expect(ITEM_BASES.filter((b) => b.weapon === w && b.tier === tier && b.classId === c)).toHaveLength(1); expect(ITEM_BASES.filter((b) => b.slot === 'offhand' && b.classId === c && b.tier === tier)).toHaveLength(2); }
-    for (const s of ['helm', 'chest', 'gloves', 'legs', 'boots']) for (const w of ['heavy', 'light', 'cloth']) expect(ITEM_BASES.filter((b) => b.slot === s && b.weight === w)).toHaveLength(3);
-    expect(new Set(ITEM_BASES.map((b) => b.name)).size).toBeGreaterThan(ITEM_BASES.length * 0.97);
+    const old = ITEM_BASES.filter((b) => !b.from); // überall zu haben; Örtliches prüft meta.arsenal
+    for (const c of CLASS_IDS) for (const tier of [0, 1, 2]) { for (const w of CLASS_WEAPONS[c]) expect(old.filter((b) => b.weapon === w && b.tier === tier && b.classId === c)).toHaveLength(1); expect(old.filter((b) => b.slot === 'offhand' && b.classId === c && b.tier === tier)).toHaveLength(2); }
+    for (const s of ['helm', 'chest', 'gloves', 'legs', 'boots']) for (const w of ['heavy', 'light', 'cloth']) expect(old.filter((b) => b.slot === s && b.weight === w)).toHaveLength(3);
+    expect(new Set(old.map((b) => b.name)).size).toBeGreaterThan(old.length * 0.97);
   });
   it('erzeugt gültige Gegenstände über alle Klassen, Level und Seltenheiten', () => {
     const rng = new Rng(5), stats = new Set(AFFIXES.map((a) => a.stat)), names = new Set<string>();
@@ -40,8 +42,8 @@ describe('Gegenstände', () => {
   it('bringt jeden legendären, mythischen und Set-Gegenstand hervor – für jede Klasse', () => {
     for (const classId of CLASS_IDS) { for (const l of LEGENDARIES) { const it = generateItem(new Rng(1), { itemLevel: 30, classId, legendary: l.id }); expect(it).toMatchObject({ name: l.item, slot: l.slot, rarity: l.mythic ? 'mythic' : 'legendary' }); expect(it.legendary!.id).toBe(l.id); expect(it.legendary!.value).toBeGreaterThanOrEqual(Math.floor(l.value * 0.9)); }
       for (const s of SETS) for (const p of s.pieces) expect(generateItem(new Rng(2), { itemLevel: 30, classId, set: s.id, slot: p.slot })).toMatchObject({ name: p.name, setId: s.id, slot: p.slot, rarity: 'legendary' }); }
-    const seen = new Set<string>(), rng = new Rng(4); for (let i = 0; i < 6000; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: 'legendary' }); seen.add(it.legendary?.id ?? `${it.setId}:${it.slot}`); } expect(seen.size).toBe(LEGENDARIES.length + SETS.reduce((n, s) => n + s.pieces.length, 0));
-    for (const [id, classes] of Object.entries(LEGENDARY_CLASSES)) { const l = LEGENDARIES.find((x) => x.id === id)!; for (const classId of CLASS_IDS) { let n = 0; for (let i = 0; i < 300; i++) if (generateItem(rng, { itemLevel: 30, classId, slot: l.slot, rarity: 'legendary' }).legendary?.id === id) n++; expect(n > 0).toBe(classes.includes(classId)); } }
+    const at = Object.keys(SOURCE_TEXT) as Source[], seen = new Set<string>(), rng = new Rng(4); for (let i = 0; i < 24000; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: 'legendary', at }); seen.add(it.legendary?.id ?? `${it.setId}:${it.slot}`); } expect(seen.size).toBe(LEGENDARIES.length + SETS.reduce((n, s) => n + s.pieces.length, 0));
+    for (const [id, classes] of Object.entries(LEGENDARY_CLASSES)) { const l = LEGENDARIES.find((x) => x.id === id)!; for (const classId of CLASS_IDS) { let n = 0; for (let i = 0; i < 300; i++) if (generateItem(rng, { itemLevel: 40, classId, slot: l.slot, rarity: l.mythic ? 'mythic' : 'legendary', at: l.from ? [l.from] : undefined }).legendary?.id === id) n++; expect(n > 0).toBe(classes.includes(classId)); } }
   });
 });
 

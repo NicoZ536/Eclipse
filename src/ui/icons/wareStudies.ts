@@ -1,0 +1,110 @@
+/**
+ * Von Hand komponierte Motive: Einzelstücke (`u_…`) und Set-Teile (`s_…`). Der Körper kommt aus dem Bauplan, damit Bild und Figur dasselbe Stück zeigen;
+ * Lage, Ausschnitt und alles Erzählende – was die Wirkung oder die Geschichte des Stücks zeigt – ist hier für jedes einzeln gesetzt.
+ */
+import { antler, bar, chain, crown, drop, eye, feather, flame, hoop, leaf, moon, orb, plank, rays, shard, skull, spike, star, strand, wave, type Patch } from './wareTools';
+
+export interface Study { /** Drehung im Bogenmaß */ tilt?: number; zoom?: number; at?: readonly [number, number]; under?: () => Patch[]; over?: () => Patch[] }
+const GOLD = '#d8ac52', BONE = '#f4efe2', BRASS = '#c07a44', EMBER = '#ff9a3c', TIDE = '#6fd8f0', MOSS = '#7f9a56', DUSK = '#d28cff', NIGHT = '#2a2140', STEEL = '#a7a9b8', SOUL = '#6fe0c8', ASH = '#4a4340', ROSE = '#b79ad8';
+export const STUDIES: Record<string, Study> = {
+  // ---------------------------------------------------------------- Waffen
+  u_oak_oath: { zoom: 0.92, at: [0, 2], over: () => [...leaf(16, 84, 16, -60, MOSS), ...leaf(16, 84, 15, 10, MOSS), ...orb(22, 85, 4, '#8f7a48')] },
+  u_death_knell: { zoom: 0.94, at: [-3, 3], over: () => [...strand([[78, 44], [86, 36], [88, 24]], 3, GOLD), ...strand([[66, 60], [80, 58], [91, 47]], 3, GOLD), ...skull(17, 20, 11)] },
+  u_horizon: { under: () => [...rays(30, 34, 15, 29, 14, GOLD), ...orb(30, 34, 15, '#ffc46a', true)], over: () => bar(4, 44, 40, 44, 3, DUSK, true) },
+  u_anvil_song: { zoom: 0.94, at: [-3, 4], over: () => [...star(82, 22, 11, '#ffcf70'), ...star(88, 45, 6, '#ffcf70'), ...star(62, 11, 6, '#ffcf70')] },
+  u_long_debt: { under: () => chain(8, 14, 50, 88, 9, BRASS, 5.4), over: () => [...drop(80, 66, 5, EMBER), ...drop(70, 80, 4, EMBER)] },
+  u_needle_thread: { zoom: 0.96, over: () => strand([[20, 80], [6, 56], [30, 44], [52, 54], [74, 40], [88, 62], [68, 86], [46, 78]], 3.2, '#e8d49a', { lit: true }) },
+  u_last_word: { zoom: 0.96, under: () => plank([[8, 12], [56, 8], [58, 40], [26, 44], [16, 54], [18, 43], [9, 42]], '#efe4c8'), over: () => bar(17, 26, 40, 24, 3, NIGHT) },
+  u_second_moon: { zoom: 0.94, under: () => moon(50, 44, 40, 180, '#e6ecff') },
+  u_kindled_crown: { zoom: 0.96, at: [-3, 5], over: () => [...flame(80, 28, 25), ...flame(66, 21, 17, EMBER, -20), ...flame(88, 42, 15, EMBER, 30)] },
+  u_flood_staff: { zoom: 0.9, at: [-4, 5], under: () => [...wave(66, 52, 28, '#3f8fa8'), ...wave(46, 82, 22, '#3f8fa8', -1)], over: () => [...drop(88, 60, 5, TIDE), ...drop(24, 40, 4, TIDE)] },
+  u_clockwork: { zoom: 0.92, over: () => [...star(16, 16, 9, '#cfe0ff'), ...star(80, 80, 9, '#cfe0ff'), ...star(16, 80, 6, '#cfe0ff')] },
+  u_hollow_star: { zoom: 0.96, over: () => [...orb(48, 48, 12, '#0c0618'), ...hoop(48, 48, 13, 2.4, DUSK), ...shard(20, 22, 12, -45, DUSK), ...shard(77, 75, 12, -45, DUSK)] },
+  u_ferryman: { zoom: 0.92, at: [2, -3], under: () => [...wave(24, 88, 20, '#3f8fa8'), ...wave(68, 90, 18, '#3f8fa8')], over: () => [...orb(76, 47, 3.4, SOUL, true), ...orb(86, 58, 2.6, SOUL, true)] },
+  u_ancestor_drum: { zoom: 0.94, over: () => [...bar(10, 66, 34, 40, 4.4, BONE), ...orb(35, 39, 5, BRASS), ...bar(86, 66, 62, 40, 4.4, BONE), ...orb(61, 39, 5, BRASS)] },
+  u_unwritten_name: { zoom: 0.94, at: [0, 5], over: () => [...feather(64, 62, 58, 24, '#8a6ad0'), ...strand([[64, 63], [54, 68], [44, 62], [34, 69]], 2.4, DUSK, { lit: true })] },
+  // ---------------------------------------------------------------- Nebenhände
+  u_half_gate: { at: [-12, 0], under: () => [...rays(52, 48, 12, 42, 9, '#ffe2a0', 30, 120)], over: () => [...hoop(66, 58, 8, 3, GOLD), ...bar(66, 66, 66, 80, 4, GOLD), ...bar(66, 78, 74, 78, 4, GOLD)] },
+  u_living_bark: { zoom: 0.94, over: () => [...strand([[14, 88], [30, 66], [42, 48], [66, 24]], 6, '#6d5a3c', { taper: true }), ...leaf(30, 66, 18, -50, '#8fc06a'), ...leaf(42, 48, 18, 78, '#8fc06a'), ...leaf(56, 34, 16, -38, '#8fc06a')] },
+  u_smoke_mirror: { zoom: 0.94, over: () => [...strand([[26, 84], [14, 70], [26, 56], [12, 42], [20, 26]], 9, '#8d88a4', { taper: true }), ...strand([[70, 86], [84, 74], [74, 60], [86, 44]], 8, '#8d88a4', { taper: true })] },
+  u_venom_ledger: { zoom: 0.94, over: () => [...skull(48, 25, 13), ...drop(84, 82, 7, '#a9d26c'), ...drop(12, 86, 5, '#a9d26c')] },
+  u_borrowed_hour: { zoom: 0.94, over: () => [...hoop(48, 48, 44, 3, BRASS), ...spike(48, 9, 9, 6, 180, EMBER, true), ...spike(87, 48, 9, 6, 270, EMBER, true), ...spike(9, 48, 9, 6, 90, EMBER, true)] },
+  u_name_lantern: { zoom: 0.92, over: () => [...plank([[4, 46], [22, 44], [23, 58], [5, 60]], BONE), ...bar(8, 52, 19, 51, 2, NIGHT), ...plank([[74, 42], [92, 44], [91, 58], [73, 56]], BONE), ...bar(77, 49, 88, 50, 2, NIGHT)] },
+  u_kings_promise: { zoom: 0.9, at: [0, 5], under: () => rays(48, 48, 34, 46, 16, GOLD), over: () => [...crown(48, 14, 34), ...orb(48, 13, 3, '#ffd58a', true)] },
+  // ---------------------------------------------------------------- Kopf
+  u_white_antlers: { zoom: 1, over: () => [...star(48, 20, 10, '#e8fff4'), ...leaf(12, 88, 14, 30, MOSS), ...leaf(84, 88, 14, -30, MOSS)] },
+  u_judges_hood: { zoom: 0.94, over: () => [...bar(12, 30, 84, 30, 3.4, GOLD), ...plank([[4, 46], [22, 46], [17, 54], [9, 54]], GOLD), ...plank([[74, 46], [92, 46], [87, 54], [79, 54]], GOLD), ...bar(13, 30, 13, 46, 1.8, GOLD), ...bar(83, 30, 83, 46, 1.8, GOLD)] },
+  u_flood_crown: { zoom: 0.9, at: [0, 4], over: () => [...wave(24, 36, 17, TIDE, -1), ...wave(72, 36, 17), ...drop(48, 16, 6, TIDE), ...drop(14, 66, 4, TIDE), ...drop(83, 68, 4, TIDE)] },
+  u_ashen_wreath: { zoom: 0.92, at: [0, 4], under: () => [...flame(28, 40, 32, EMBER, -14), ...flame(68, 40, 32, EMBER, 14)], over: () => [...orb(16, 20, 2.6, EMBER, true), ...orb(82, 14, 2.6, EMBER, true), ...orb(10, 44, 2, EMBER, true)] },
+  u_open_eye: { zoom: 0.94, over: () => eye(48, 52, 25, '#f0e2ff', '#5a2a90') },
+  u_deep_voice: { zoom: 0.94, over: () => [...hoop(48, 78, 8, 2.4, TIDE), ...strand([[22, 90], [30, 78], [24, 68]], 4, '#3f7a86', { taper: true }), ...strand([[74, 90], [66, 78], [72, 68]], 4, '#3f7a86', { taper: true })] },
+  // ---------------------------------------------------------------- Brust
+  u_bramble_mail: { zoom: 0.94, over: () => [...strand([[20, 90], [40, 72], [34, 54], [62, 42], [76, 22]], 4, '#5a4a30'), ...spike(37, 66, 9, 5, 60, '#5a4a30'), ...spike(50, 47, 9, 5, -20, '#5a4a30'), ...orb(66, 66, 5, '#6a3f8a'), ...orb(73, 72, 5, '#6a3f8a'), ...orb(64, 75, 5, '#6a3f8a')] },
+  u_quiet_robe: { zoom: 0.94, over: () => [...moon(48, 58, 15, -30, '#e4e0ff'), ...star(70, 80, 5, '#e4e0ff'), ...star(27, 74, 4, '#e4e0ff')] },
+  u_pearl_coat: { zoom: 0.92, over: () => [...[[26, 58], [33, 68], [43, 74], [54, 74], [64, 68], [70, 58]].flatMap(([x, y]) => orb(x!, y!, 4.4, '#f2fbff', true)), ...orb(48, 84, 6.4, '#bfeaf6', true)] },
+  u_oven_heart: { zoom: 0.94, over: () => [...plank([[30, 46], [66, 46], [66, 78], [30, 78]], ASH), ...flame(48, 77, 28), ...bar(40, 46, 40, 78, 3, '#2a2422'), ...bar(56, 46, 56, 78, 3, '#2a2422')] },
+  u_mended_sky: { zoom: 0.96, over: () => [...plank([[30, 40], [52, 38], [54, 60], [32, 62]], '#6f8fd8'), ...star(43, 50, 7, '#fff2c8'), ...plank([[54, 58], [70, 56], [72, 76], [56, 78]], '#3c4a86'), ...star(63, 67, 5, '#fff2c8'), ...bar(26, 44, 34, 44, 2, BONE), ...bar(50, 66, 58, 66, 2, BONE)] },
+  u_white_heart: { zoom: 0.94, over: () => [...plank([[48, 82], [30, 62], [28, 50], [35, 43], [43, 44], [48, 51], [53, 44], [61, 43], [68, 50], [66, 62]], '#f6fff8', true), ...strand([[48, 51], [44, 60], [51, 66], [47, 76]], 2, '#8fb8a4')] },
+  // ---------------------------------------------------------------- Hände
+  u_juggler: { zoom: 0.86, at: [-4, 10], over: () => [...spike(70, 38, 26, 9, 24, STEEL), ...bar(69, 39, 65, 49, 5, '#7f5f9a'), ...spike(84, 66, 22, 8, 60, STEEL), ...bar(83, 67, 74, 72, 5, '#7f5f9a'), ...spike(42, 22, 18, 8, -14, STEEL), ...bar(42, 22, 45, 31, 5, '#7f5f9a')] },
+  u_root_grip: { zoom: 0.94, tilt: 0.35, over: () => [...strand([[14, 92], [22, 70], [40, 62], [60, 68], [70, 54]], 6, '#6d5a3c', { taper: true }), ...strand([[34, 94], [44, 78], [66, 80], [84, 66]], 5.4, '#6d5a3c', { taper: true }), ...leaf(84, 66, 14, 50, '#8fc06a')] },
+  u_slag_hands: { zoom: 0.94, tilt: -0.3, over: () => [...drop(24, 78, 6, EMBER), ...drop(38, 90, 4.6, EMBER), ...strand([[36, 40], [46, 52], [40, 64], [52, 76]], 4, EMBER, { lit: true }), ...strand([[56, 36], [60, 50], [54, 60]], 3.4, EMBER, { lit: true })] },
+  u_borrowed_hands: { zoom: 0.8, at: [13, 8], under: () => [...plank([[14, 88], [30, 84], [28, 56], [36, 44], [31, 40], [26, 46], [25, 22], [20, 22], [19, 40], [16, 18], [11, 19], [12, 41], [7, 25], [3, 28], [8, 56]], '#cfe4dc', true)], over: () => bar(50, 72, 76, 68, 4, '#e8d49a') },
+  u_final_link: { zoom: 0.92, at: [0, -2], over: () => [...hoop(48, 66, 21, 8, EMBER), ...hoop(48, 66, 21, 2.4, '#ffe9b0'), ...chain(10, 90, 30, 78, 3, ASH, 5), ...chain(86, 90, 66, 78, 3, ASH, 5)] },
+  // ---------------------------------------------------------------- Beine
+  u_long_march: { zoom: 0.9, at: [0, -4], under: () => strand([[2, 92], [30, 84], [62, 90], [94, 82]], 9, '#c9a878'), over: () => [...plank([[60, 8], [48, 38], [58, 38], [46, 68], [74, 30], [62, 30], [74, 8]], '#ffe27a', true)] },
+  u_drowned_train: { zoom: 0.94, at: [0, -4], over: () => [...wave(24, 90, 20, TIDE, -1), ...wave(66, 91, 21), ...drop(40, 56, 4, TIDE), ...drop(60, 46, 4, TIDE)] },
+  u_ember_apron: { zoom: 0.96, over: () => [...plank([[30, 26], [66, 26], [70, 72], [48, 88], [26, 72]], '#4a3a32'), ...flame(48, 74, 36), ...bar(28, 27, 68, 27, 5, BRASS)] },
+  // ---------------------------------------------------------------- Füße
+  u_hare_leap: { zoom: 0.82, at: [-4, 10], tilt: -0.25, over: () => [...leaf(38, 34, 34, 8, BONE), ...leaf(48, 34, 34, 34, BONE), ...leaf(39, 31, 20, 8, '#d9a8b0'), ...leaf(49, 31, 20, 34, '#d9a8b0'), ...strand([[8, 78], [4, 64], [14, 56]], 3.4, '#e8fff4', { taper: true }), ...strand([[16, 92], [6, 90], [2, 80]], 3, '#e8fff4', { taper: true })] },
+  u_star_steps: { zoom: 0.88, at: [6, -4], over: () => [...star(20, 78, 11, '#e6c8ff', 5), ...star(10, 54, 7, '#e6c8ff', 5), ...star(52, 34, 10, '#f6e8ff', 5), ...star(38, 90, 7, '#e6c8ff', 5)] },
+  u_gravewalker: { zoom: 0.86, at: [4, -6], under: () => plank([[4, 94], [6, 78], [30, 72], [66, 74], [90, 78], [92, 94]], '#5a5248'), over: () => [...skull(44, 34, 13), ...flame(16, 80, 20, SOUL)] },
+  u_black_sun: { zoom: 0.96, over: () => [...rays(40, 36, 15, 28, 14, GOLD), ...orb(40, 36, 16, '#0c0618'), ...hoop(40, 36, 16, 2.6, '#ffd58a')] },
+  // ---------------------------------------------------------------- Schmuck
+  u_empty_locket: { zoom: 0.96, over: () => [...orb(48, 74, 9, '#120c1e'), ...strand([[70, 86], [80, 90], [90, 84]], 2.4, '#8d88a4')] },
+  u_frozen_tear: { zoom: 0.94, over: () => [...shard(22, 70, 22, 24, '#c8f2ff'), ...shard(74, 70, 22, -24, '#c8f2ff'), ...shard(13, 86, 12, 40, '#c8f2ff'), ...shard(83, 86, 12, -40, '#c8f2ff')] },
+  u_tyrants_chain: { zoom: 0.94, over: () => [...crown(48, 53, 26, BRASS), ...chain(8, 92, 30, 74, 4, ASH, 5), ...chain(88, 92, 66, 74, 4, ASH, 5)] },
+  u_wager: { zoom: 0.96, over: () => [...plank([[20, 78], [34, 74], [38, 88], [24, 92]], '#7d2f8a'), ...orb(29, 83, 2, '#ffffff', true)] },
+  u_last_coal: { zoom: 0.94, at: [0, 4], over: () => [...flame(48, 22, 20), ...orb(30, 14, 2.4, EMBER, true), ...orb(68, 10, 2.4, EMBER, true)] },
+  u_two_shadows: { zoom: 0.94, over: () => [...moon(26, 30, 16, 180, '#2a2140', false), ...moon(70, 30, 16, 0, '#2a2140', false), ...star(48, 62, 13, '#fff2c8')] },
+  // ---------------------------------------------------------------- Fährte des Weißen Hirsches: weißes Geweih und Birkenlaub
+  s_white_trail_helm: { zoom: 0.78, at: [0, 14], under: () => [...antler(56, 52, 38, 1), ...antler(40, 52, 38, -1)], over: () => [...leaf(48, 40, 13, 0, MOSS), ...leaf(44, 42, 12, -50, MOSS), ...leaf(52, 42, 12, 50, MOSS)] },
+  s_white_trail_chest: { zoom: 0.94, over: () => [...antler(49, 76, 24, 1), ...antler(47, 76, 24, -1), ...orb(48, 78, 5, '#e8fff4', true)] },
+  s_white_trail_legs: { zoom: 0.94, over: () => [...strand([[14, 20], [48, 34], [82, 20]], 5, BONE), ...leaf(48, 32, 24, 180, MOSS), ...leaf(40, 32, 20, 205, MOSS), ...leaf(56, 32, 20, 155, MOSS)] },
+  s_white_trail_boots: { zoom: 0.84, at: [2, -8], tilt: 0.2, over: () => [...plank([[20, 92], [16, 80], [24, 72], [28, 84]], BONE), ...plank([[32, 92], [31, 84], [36, 72], [44, 80], [40, 92]], BONE), ...leaf(74, 90, 18, 60, MOSS)] },
+  // ---------------------------------------------------------------- Wacht am Königstor: Zinnen und Krone
+  s_kings_gate_helm: { zoom: 0.9, at: [0, 6], over: () => [...crown(48, 15, 34), ...bar(30, 30, 66, 30, 4, GOLD)] },
+  s_kings_gate_chest: { zoom: 0.94, over: () => [...plank([[34, 82], [34, 58], [40, 50], [48, 47], [56, 50], [62, 58], [62, 82]], '#4a5080'), ...[41, 48, 55].flatMap((x) => bar(x, 52, x, 82, 2.6, GOLD)), ...bar(34, 66, 62, 66, 2.6, GOLD)] },
+  s_kings_gate_gloves: { zoom: 0.94, tilt: 0.3, over: () => [...plank([[24, 74], [24, 60], [31, 60], [31, 66], [38, 66], [38, 60], [45, 60], [45, 66], [52, 66], [52, 60], [59, 60], [59, 76]], '#c2bba6')] },
+  s_kings_gate_ring: { zoom: 0.92, at: [0, 4], over: () => [...crown(48, 15, 34), ...plank([[40, 92], [40, 80], [48, 74], [56, 80], [56, 92]], '#4a5080')] },
+  // ---------------------------------------------------------------- Gebete der Ertrunkenen: Welle und betende Hände
+  s_drowned_prayers_helm: { zoom: 0.94, over: () => [...wave(28, 92, 18, TIDE, -1), ...wave(66, 92, 18), ...drop(20, 34, 5, TIDE), ...drop(78, 40, 4, TIDE)] },
+  s_drowned_prayers_chest: { zoom: 0.94, over: () => [...plank([[47, 80], [38, 76], [40, 58], [46, 40]], '#e9dccb'), ...plank([[49, 80], [58, 76], [56, 58], [50, 40]], '#e9dccb'), ...bar(36, 78, 60, 78, 5, '#7fae96')] },
+  s_drowned_prayers_amulet: { zoom: 0.94, over: () => [...wave(24, 94, 15, TIDE, -1), ...wave(72, 94, 15), ...star(48, 74, 7, '#eafcff')] },
+  s_drowned_prayers_ring: { zoom: 0.94, over: () => [...wave(48, 68, 15), ...drop(82, 80, 5, TIDE), ...drop(14, 78, 4, TIDE)] },
+  // ---------------------------------------------------------------- Kette des Aschefürsten: Glieder und Glut
+  s_ash_chain_gloves: { zoom: 0.9, tilt: 0.45, over: () => [...chain(6, 50, 52, 92, 7, BRASS, 5.4), ...orb(64, 56, 4, EMBER, true)] },
+  s_ash_chain_legs: { zoom: 0.94, over: () => [...chain(12, 34, 84, 34, 9, BRASS, 5), ...chain(24, 44, 40, 86, 5, BRASS, 5), ...hoop(48, 34, 9, 5, EMBER)] },
+  s_ash_chain_boots: { zoom: 0.92, at: [2, -4], over: () => [...chain(20, 92, 78, 88, 8, BRASS, 5.2), ...chain(26, 40, 54, 48, 4, BRASS, 5), ...orb(84, 74, 3, EMBER, true)] },
+  s_ash_chain_amulet: { zoom: 0.94, over: () => [...hoop(40, 68, 10, 5, EMBER), ...hoop(56, 76, 10, 5, BRASS)] },
+  // ---------------------------------------------------------------- Halbe Finsternis: halb verdeckte Scheibe
+  s_half_dark_helm: { zoom: 0.92, at: [0, 5], under: () => orb(48, 34, 30, GOLD, true), over: () => moon(48, 56, 17, 200, DUSK) },
+  s_half_dark_gloves: { zoom: 0.9, tilt: -0.4, over: () => [...orb(66, 70, 14, GOLD, true), ...moon(64, 70, 14, 0, NIGHT, false), ...feather(22, 88, 26, -20, '#5a5072')] },
+  s_half_dark_boots: { zoom: 0.92, at: [2, -2], over: () => [...orb(38, 36, 14, NIGHT), ...moon(38, 36, 15, 180, GOLD), ...feather(74, 76, 28, 20, '#5a5072')] },
+  s_half_dark_ring: { zoom: 0.94, over: () => [...orb(48, 58, 16, GOLD, true), ...moon(50, 58, 17, 0, NIGHT, false)] },
+  // ---------------------------------------------------------------- Totengräberzunft: Spaten, Erde, Schädel
+  s_gravediggers_chest: { zoom: 0.92, over: () => [...bar(74, 12, 26, 72, 4.4, '#7a5a40'), ...plank([[31, 66], [22, 58], [10, 74], [8, 90], [24, 88], [36, 76]], STEEL)] },
+  s_gravediggers_gloves: { zoom: 0.92, tilt: 0.55, over: () => [...plank([[4, 94], [12, 82], [30, 78], [50, 84], [60, 94]], '#5a4a38'), ...skull(28, 74, 10)] },
+  s_gravediggers_legs: { zoom: 0.94, over: () => [...plank([[22, 60], [44, 58], [44, 78], [22, 80]], '#5a5648'), ...plank([[52, 58], [74, 60], [74, 80], [52, 78]], '#5a5648'), ...bar(26, 64, 40, 74, 2, BONE), ...bar(40, 64, 26, 74, 2, BONE), ...skull(48, 32, 9)] },
+  s_gravediggers_boots: { zoom: 0.84, at: [4, -8], over: () => [...plank([[2, 94], [10, 80], [34, 76], [68, 80], [92, 86], [94, 94]], '#5a4a38'), ...bar(20, 84, 34, 90, 4, BONE), ...bar(72, 90, 84, 84, 4, BONE), ...bar(12, 78, 12, 58, 3.4, '#7a5a40'), ...bar(5, 65, 19, 65, 3.4, '#7a5a40')] },
+  // ---------------------------------------------------------------- Straße ohne Ende: Weg und Wegstern
+  s_endless_road_legs: { zoom: 0.94, over: () => [...plank([[14, 22], [82, 22], [80, 32], [16, 32]], '#a08a68'), ...plank([[60, 28], [80, 28], [82, 54], [58, 54]], '#7a5a40'), ...star(70, 42, 7, '#fff2c8'), ...strand([[24, 30], [22, 52], [30, 66]], 3, BONE)] },
+  s_endless_road_boots: { zoom: 0.84, at: [4, -8], over: () => [...strand([[4, 93], [30, 84], [56, 92], [92, 82]], 8, '#c9a878'), ...feather(22, 46, 26, -50, '#d8ccac'), ...feather(24, 54, 22, -70, '#d8ccac')] },
+  s_endless_road_amulet: { zoom: 0.94, over: () => [...rays(48, 72, 13, 24, 8, '#a08a68'), ...hoop(48, 72, 14, 3, GOLD), ...spike(48, 72, 13, 7, 30, '#fff2c8', true), ...spike(48, 72, 11, 7, 210, STEEL)] },
+  s_endless_road_ring: { zoom: 0.94, over: () => [...strand([[26, 66], [42, 58], [54, 68], [72, 58]], 6, '#c9a878'), ...star(48, 46, 6, '#fff2c8')] },
+  // ---------------------------------------------------------------- Rücken an Rücken: zwei halbe Sonnen
+  s_back_to_back_helm: { zoom: 0.94, over: () => [...rays(48, 60, 8, 18, 5, GOLD, 200, 140), ...moon(43, 60, 9, 180, GOLD), ...moon(53, 60, 9, 0, DUSK)] },
+  s_back_to_back_chest: { zoom: 0.94, over: () => [...moon(40, 62, 14, 180, GOLD), ...moon(56, 62, 14, 0, DUSK), ...rays(40, 62, 14, 22, 4, GOLD, 210, 120), ...rays(56, 62, 14, 22, 4, DUSK, 30, 120)] },
+  s_back_to_back_legs: { zoom: 0.94, over: () => [...moon(42, 34, 12, 180, GOLD), ...moon(54, 34, 12, 0, DUSK), ...bar(48, 48, 48, 84, 4, ROSE)] },
+  s_back_to_back_amulet: { zoom: 0.94, over: () => [...moon(40, 74, 15, 180, GOLD), ...moon(56, 74, 15, 0, DUSK)] },
+};
