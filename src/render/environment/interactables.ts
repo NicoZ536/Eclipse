@@ -5,6 +5,7 @@ import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import { createView, resourceOf, type View } from './objects/kinds';
 import { createMaterials } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
+import { finishSteps, type Steps } from '../figures/core/tables';
 
 const RANGE = 40, HINT = 7, RINGS = 8;
 /** Bodenring jedes nutzbaren Objekts: Koronagold. Rot am Boden gehört allein den gegnerischen Angriffen. */
@@ -27,13 +28,14 @@ void main(){ float r=length(vQ)*vR,a=atan(vQ.y,vQ.x),e=vR-.06; float fw=fwidth(r
   return { begin() { mesh.count = 0; }, add(x: number, y: number, z: number, r: number, c: THREE.Color, a: number) { const n = mesh.count; if (n >= RINGS) return; mesh.setMatrixAt(n, M.makeScale(r, 1, r).setPosition(x, y, z)); tint.setXYZW(n, c.r, c.g, c.b, a); mesh.count = n + 1; }, end() { if ((mesh.visible = mesh.count > 0)) mesh.instanceMatrix.needsUpdate = tint.needsUpdate = true; }, dispose() { mesh.dispose(); g.dispose(); m.dispose(); } };
 }
 /** Zeichnet alle Interaktionsobjekte des Zustands; Liste darf sich jederzeit ändern (Zuordnung über id). */
-export function createInteractables(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hub'): EnvModule {
+export const createInteractables = (ctx: EnvCtx, ahead?: boolean): EnvModule => finishSteps(interactableSteps(ctx, ahead));
+export function* interactableSteps(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hub'): Steps<EnvModule> {
   const M = createMaterials(ctx), rings = hintRings(ctx), views = new Map<number, { v: View | null; kind: string; stamp: number }>(), group = new THREE.Group(); let t = 0, stamp = 0; ctx.root.add(group, M.warm);
   for (const i of ctx.map.interactables) { const l = LIGHT[i.kind], res = i.kind === 'resource' ? RES_LIGHT[resourceOf(i, ctx.theme.id)] : undefined, p: LightPlacement | null = l ? { x: i.x, z: i.z, y: l[0], color: l[1] === 'warm' ? ctx.theme.warm : l[1], intensity: l[2], range: l[3], flicker: l[4] } : res ? { x: i.x, z: i.z, y: 0.8, color: res, intensity: 4, range: 6, flicker: 0.06 } : null; if (p && !ctx.map.lights.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 1.5)) ctx.light(p); }
   // Jede Art einmal beim Laden bauen, statt beim ersten Näherkommen das Bild anzuhalten: alles auf der Karte (Kennungen vergibt die Welt der Reihe nach ab 1, sie bestimmen die Spielart) und was die Regie später hinstellt.
   // Die Muster stehen bis zum ersten echten Bild da, damit auch ihre Programme gezeichnet sind. Die Zuflucht steht ohnehin vom ersten Bild an im Blick.
   const later = ([['exit_portal', {}], ['chest', { tier: 1 }], ['chest', { tier: 2 }], ['chest', { tier: 3 }], ['chest', { tier: 4 }]] as const).map(([kind, data]) => ({ kind, data })), blank = { x: 0, z: 0, rot: 0, radius: 1, state: 0, prompt: '', hold: 0, roomId: -1, progress: 0 };
-  let samples = !ahead ? [] : [...ctx.map.interactables, ...later].flatMap((i, n) => createView(ctx, M, { ...blank, ...i, id: n + 1 } as Interactable) ?? []); for (const v of samples) group.add(v.root);
+  let samples: View[] = [], n = 0; if (ahead) for (const i of [...ctx.map.interactables, ...later]) { const v = createView(ctx, M, { ...blank, ...i, id: ++n } as Interactable); if (v) samples.push(v); yield; } for (const v of samples) group.add(v.root);
   const clear = () => { for (const v of samples) { group.remove(v.root); v.dispose(); } samples = []; };
   return {
     update(dt, f, s, cam) {

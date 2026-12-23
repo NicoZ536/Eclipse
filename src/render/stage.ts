@@ -94,6 +94,12 @@ export class FigureStage {
     const figs = [...new Set([...ids, 'lost_soul'])].map((id) => sample(id, id === r?.boss)); // der Geist hat eigene Programme
     figs[0]?.tick(0.05, { shield: 1, statuses: [{ id: 'burn' }, { id: 'freeze' }] as Actor['statuses'] }); for (const f of figs.slice(1)) f.tick(0.05); return figs;
   }
+  /** Figuren, die im ersten Bild stehen (Held, Begleiter, Bewohner), in Schritten bauen, dazu den Programmtext der Gegner erreichbarer Gebiete: Sonst täte es `sync` beim ersten Bild am Stück. */
+  *casting(s: GameSession): Steps {
+    const q = this.q(); if (s.map.regionId === 'hub') yield* this.gather(HUB_FOLK, q); // mit demselben Schattennetz wie hinter dem Titel
+    for (const _ of prewarmFigures(s.state.actors.map((a) => { const look = a.look ?? a.setup?.look; return look ? { id: a.defId as string, look } : (a.defId as string); }), q, 20)) yield;
+    if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) for (const id of castOf(r)) { draftFigures([id], q); yield; } }
+  }
   /** Der nächste lebende Mitspieler; der bisherige bleibt es, solange kein anderer deutlich näher steht. */
   private nearestMate(s: GameSession, view: Actor): number {
     let id = 0, bd = Infinity; for (const a of s.state.actors) { if (a.kind !== 'player' || a.dead || a === view) continue; const d = hypot(a.x - view.x, a.z - view.z) - (a.id === this.mateId ? 1.5 : 0); if (d < bd) { bd = d; id = a.id; } } return id;
