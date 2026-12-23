@@ -32,6 +32,7 @@
 .vb .num{position:absolute;right:.9em;top:50%;transform:translateY(-50%);font-size:.86rem}
 .v-crest{position:relative;width:2.6rem;height:2.6rem;flex:none;display:grid;place-items:center;color:var(--gold)}
 .v-crest::before{content:'';position:absolute;inset:0;transform:rotate(45deg) scale(.72);background:var(--pl-2);border:1.4px solid currentColor}
+.vitals .v-crest::after{content:'';position:absolute;inset:0;transform:rotate(45deg) scale(.86);border:2.5px solid var(--dye,transparent);pointer-events:none}/* Farbsatz bei gleicher Klasse: Ring um das eigene Zeichen */
 .v-crest .icon{position:relative;width:1.45rem;height:1.45rem}
 .v-crest b{position:absolute;bottom:-.32rem;left:50%;transform:translateX(-50%);min-width:1.5em;padding:0 .3em;text-align:center;font:700 .82rem/1.25 var(--text);color:var(--gold);background:var(--void);border:1px solid var(--fine)}
 .vitals{display:none;grid-template-columns:auto 1fr;column-gap:.2rem;width:13.6rem}

@@ -8,7 +8,7 @@ import { nbsp, num, playtime } from '../../core/format';
 import { bar, btn } from '../../core/widgets';
 import { engraved } from '../../icons/icon';
 import type { HeroPage } from '../character';
-import { heroFigure } from './figure';
+import { heroFigure, ownCloak } from './figure';
 import { confirmReset, points } from './parts';
 
 export function statsTab(ui: Ui): HeroPage {
@@ -23,7 +23,7 @@ export function statsTab(ui: Ui): HeroPage {
     const spent = ATTRIBUTE_IDS.some((a) => c.attributes[a] > cls.startAttributes[a]), fact = (k: string, v: string) => h('div', h('dt', k), h('dd', v));
     const plus = (id: AttributeId, n: number) => h('button.plus', { type: 'button', disabled: c.attributePoints < n, 'aria-label': `${ATTRIBUTE_NAME[id]} um ${n} erhöhen`, 'data-fk': `${id}+${n}`, 'data-rapid': true, onclick: () => spend(id, n) }, `+${n}`);
     return [
-      h('section.hero-card', { style: `--c:${cls.color}` }, heroFigure(c.classId, c.equipment.weapon?.weapon ?? cls.weapons[0]!.type, cls.color, c.tint),
+      h('section.hero-card', { style: `--c:${cls.color}` }, heroFigure(c.classId, c.equipment.weapon?.weapon ?? cls.weapons[0]!.type, cls.color, ownCloak(app, c)),
         h('div.hero-id', h('p.eyebrow', cls.title), h('h3', c.name), h('p.dim', cls.name)),
         h('div.hero-xp', h('p', h('b', `Level ${c.level}`), h('span', top ? `Nachglut ${num(c.xp)} / ${num(need)}` : `${num(c.xp)} / ${num(need)} Erfahrung`)), bar(c.xp / need)),
         h('dl.hero-facts', fact('Läufe', num(c.stats.runs)), fact('Siege', num(c.stats.victories)), fact('Besiegt', num(c.stats.kills)), fact('Spielzeit', playtime(c.playTime)))),

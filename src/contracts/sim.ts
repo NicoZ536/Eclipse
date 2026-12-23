@@ -100,7 +100,7 @@ export type Team = 'heroes' | 'foes';
 export interface Actor {
   id: number; kind: ActorKind; team: Team;
   /** ClassId | CompanionId | EnemyId | SummonId, je nach kind */ defId: ClassId | CompanionId | EnemyId | SummonId;
-  name: string; level: number;
+  name: string; level: number; /** Farbsatz des Helden, wenn mehrere dieselbe Klasse spielen (data/tints.ts); fehlt = 0 = gewohntes Aussehen */ tint?: 0 | 1 | 2 | 3;
   x: number; z: number; /** Blickrichtung: Vorwärts = (sin f, cos f) */ facing: number;
   /** Position/Richtung des vorigen Ticks, nur für Interpolation */ px: number; pz: number; pf: number;
   vx: number; vz: number;
