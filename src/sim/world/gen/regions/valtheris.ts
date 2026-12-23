@@ -299,7 +299,20 @@ function ramparts(c: MapCanvas) {
   for (let x = 5; x < c.w - 8; x += c.rng.range(26, 44)) put(x, 5); for (let z = 5 + c.rng.range(26, 44); z < c.h - 8; z += c.rng.range(26, 44)) put(5, z);
 }
 
+/** Schauplätze der Kapitelschritte */
+const extra: RoomModule[] = [
+  {
+    name: 'Lager am Stadtrand', shape: grown(G.dirt, G.moss, 2.5),
+    dress: (x) => { const h = new Court(x); h.corners(V.bivouac, V.bivouac, V.strandedCart, V.drill); hang(h, 5, 8.5, ['torch', 'banner', 'torch']); },
+  },
+  {
+    // Hier standen die Schützen, während unten die Familien flohen.
+    name: 'Wehrgang der Schützen', shape: (x) => { built(G.stone, G.dirt, 2.6)(x); ways(x); },
+    dress: (x) => { const h = new Court(x); h.corners(V.watchPost, V.armoury, V.watchPost, W.debris); h.run(3, 0.9, 7.4, (s, i) => s.put((['weapon_rack', 'banner', 'barrel', 'banner_torn'] as const)[i % 4]!, 0, 0), REAR); h.run(3.4, 0.9, 5, (s, i) => s.put(i % 3 === 1 ? 'crate' : 'rubble', 0, 0, 0, { scale: 0.8 }), [0, 1]); },
+  },
+];
 export const valtheris: RegionGen = {
+  extra,
   glow: ['#ffd58a', '#9a6bff'],
   route: 'ortho', base: SOLID.ruin, ground: G.stone, gate: 'portcullis', fights, keys, land, link, start, boss,
   room(c, r, ctx) {

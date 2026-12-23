@@ -95,8 +95,8 @@ export interface AppApi {
   createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
   /** Betritt die Heimatbasis mit dem aktiven Charakter (solo); als Raumleitung führt er alle Bereiten dorthin */ enterHub(): void;
   /** Allein losspielen: beim ersten Mal Film und erste Mission, sonst ans Feuer; in einem Raum wie `enterHub` */ setOut(): void; /** Anfangsfilm und erste Mission; null = in dieser Umgebung nicht vorgesehen */ readonly prolog: PrologApi | null;
-  startExpedition(region: RegionId, difficulty: DifficultyId): ActionResult;
-  /** Ziel am Portal gewählt, noch kein Aufbruch */ aim?(region: RegionId): void;
+  /** `quest`: gewählter Auftrag (meta/chapters), sonst der erste angebotene */ startExpedition(region: RegionId, difficulty: DifficultyId, quest?: string): ActionResult;
+  /** Ziel am Portal gewählt, noch kein Aufbruch */ aim?(region: RegionId, quest?: string): void;
   returnToHub(): void; abandonRun(): void; quitToTitle(): void;
   setCompanion(id: CompanionId): void;
   act(action: MetaAction): ActionResult;
@@ -141,7 +141,7 @@ export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; l
 export interface Laps { add(part: string, ms: number): void; /** Mittel je Bild seit dem letzten Abholen, in ms */ take(): Map<string, number>; /** Das Bild ist fertig und dauerte so viele ms */ close(ms: number): void }
 export interface RenderApi {
   setLevel(map: LevelMap | null): void;
-  /** Wie `setLevel`, in Schritten: Zwischen ihnen darf der Browser arbeiten, gezeichnet wird solange nicht. */ raiseLevel?(map: LevelMap): Generator<void, void, void>;
+  /** Wie `setLevel`, in Schritten: Zwischen ihnen darf der Browser arbeiten, gezeichnet wird solange nicht. */ raiseLevel?(map: LevelMap, /** Wer gleich zu sehen ist, dessen Figur entsteht mit */ s?: GameSession): Generator<void | 'wait', void, void>;
   /** Hintergrund für Menüs, null = Spielwelt */ setBackdrop(b: Backdrop | null): void;
   /** Baut eine Filmszene im Hintergrund vor */ prepareFilm?(id: FilmId, cast: FilmCast): void;
   frame(session: GameSession | null, dt: number): void;
@@ -154,6 +154,7 @@ export interface RenderApi {
   rotateCamera(delta: number): void; zoomCamera(delta: number): void;
   /** Zuschauen nach dem eigenen Tod: Akteur-ID des Mitspielers, dem die Kamera folgt; null = von selbst wählen. Fehlt die Funktion, bietet die Oberfläche kein Wechseln an. */ watch?(actorId: number | null): void;
   readonly perf: PerfInfo;
+  /** Held als Standbild auf durchsichtigem Grund, einmal gezeichnet; `null`, wenn gerade nicht gezeichnet werden kann oder eine neuere Bestellung kam */ still?(classId: ClassId, look: FigureLook, w: number, h: number, /** Farbsatz (data/tints.ts) */ tint?: number): Promise<HTMLCanvasElement | null>;
   /** Spieler im Raum: Bodenringe folgen damit demselben Platz wie die Gruppenanzeige */ seats?: () => readonly LobbyPlayer[];
   /** Irgendein Fenster, Gespräch oder eine Rückfrage ist offen: Die Qualitätsmessung ruht so lange und kurz danach */ calm?(on: boolean): void; /** Rechenzeit des ganzen letzten Bildes in ms (Simulation, Oberfläche, Bild) */ load?(ms: number): void;
   /** Bei jedem Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = diesen Takt auslassen. Fehlt die Funktion, wird jeder Takt gezeichnet. */ pace?(now: number): number;

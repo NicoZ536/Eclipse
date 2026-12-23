@@ -100,7 +100,7 @@ export class RoomClient {
 
   // ------------------------------------------------------------ Wünsche
   setReady(v: boolean) { this.wantReady = v; this.send({ t: 'ready', v }); }
-  hub() { this.send({ t: 'hub' }); } start(region: RegionId, difficulty: DifficultyId) { this.send({ t: 'start', region, difficulty }); } /** Meldet der Gruppe das gewählte Ziel */ aim(region: RegionId) { if (this.seated && this.isLeader) this.send({ t: 'aim', region }); } abandon() { this.send({ t: 'abandon' }); } kick(slot: number) { this.send({ t: 'kick', slot }); }
+  hub() { this.send({ t: 'hub' }); } start(region: RegionId, difficulty: DifficultyId, quest?: string) { this.send({ t: 'start', region, difficulty, ...(quest ? { quest } : {}) }); } /** Meldet der Gruppe das gewählte Ziel */ aim(region: RegionId) { if (this.seated && this.isLeader) this.send({ t: 'aim', region }); } abandon() { this.send({ t: 'abandon' }); } kick(slot: number) { this.send({ t: 'kick', slot }); }
   /** Der Charakter hat sich geändert und liegt als Fassung `rev` auf dem Server. */
   hero(rev: number) { if (this.room) { const { characterId, companion } = this.h.hero(); this.send({ t: 'hero', characterId, companion, rev }); } }
   /** Bittet den Server, einen Fund dieser Expedition anzulegen. null: keine Antwort, der Ausgang ist offen. */

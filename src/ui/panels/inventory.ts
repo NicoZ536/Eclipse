@@ -15,6 +15,7 @@ import { doll, marksOf, type Marks } from './hero/doll';
 import { draggable } from './hero/dragdrop';
 import { itemDetail, multiDetail, overview, type DetailHooks } from './hero/itemdetail';
 import { dissolve, flight } from './hero/feel';
+import { breath } from './wares';
 import { bookTabs } from './hero/nav';
 import { rarityGem } from './hero/parts';
 import { gauge, isBetter } from './hero/better';
@@ -164,13 +165,17 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
       list.length ? racked.map((s) => h('section.shelf', { class: 'at-' + s.id }, racked.length > 1 || multi || s.id === 'better' || found.length ? shelfHead(s) : null, h('div.bag-grid', s.items.map((i) => cell(i, 'bag'))))) : found.length ? null : h('div.bag-none', icon('bag'), h('p', any ? 'Nichts davon passt zu deiner Auswahl.' : 'Dein Gepäck ist leer. Beute findest du auf Expeditionen.'), any ? btn(ui, 'Alles zeigen', () => { Object.assign(f, defaultFilter(), { sort: f.sort }); clearSlot(); }, { tone: 'quiet' }) : null))]);
     patch(); fillNear();
   };
-  /** Nur was zu sehen ist oder gleich ins Bild rollt, bekommt Bild und Zahlen; 200 volle Zellen kosten sonst beim Öffnen spürbar Zeit. */
+  /** Nur was zu sehen ist oder gleich ins Bild rollt, bekommt sofort Bild und Zahlen; 200 volle Zellen kosten sonst beim Öffnen spürbar Zeit. Der Rest folgt in freien Augenblicken, dann ist beim Rollen nichts mehr zu bauen. */
   const NEAR = 320, near = typeof IntersectionObserver === 'function' ? { io: null as IntersectionObserver | null } : null;
   const fillNear = () => {
     const box = bagHost.querySelector<HTMLElement>('.bag-scroll'), list = [...cells.values()]; near?.io?.disconnect(); if (!near || !box) return list.forEach(fillCell);
     // Noch nicht im Bild: Die ersten Reihen genügen. Sonst entscheidet die Lage, denn nach einem Umbau steht das Gepäck schon gerollt da.
     if (!box.isConnected) list.slice(0, ui.phone ? 20 : 40).forEach(fillCell); else { const b = box.getBoundingClientRect(); for (const e of list) { const r = e.getBoundingClientRect(); if (r.top > b.bottom + NEAR) break; if (r.bottom > b.top - NEAR) fillCell(e); } }
-    const io = (near.io = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { io.unobserve(x.target); fillCell(x.target); } }, { root: box, rootMargin: `${NEAR}px 0px` })); for (const e of list) io.observe(e);
+    const io = (near.io = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { io.unobserve(x.target); fillCell(x.target); } }, { root: box, rootMargin: `${NEAR}px 0px` })); for (const e of list) io.observe(e); void fillRest(list);
+  };
+  let filling = 0;
+  const fillRest = async (list: HTMLElement[]) => {
+    const nr = ++filling; await new Promise((r) => setTimeout(r, 250)); for (let i = 0; i < list.length;) { await breath(); if (closed || nr !== filling) return; const t = performance.now(); do fillCell(list[i++]!); while (i < list.length && performance.now() - t < 3); } near?.io?.disconnect();
   };
   /** Marken an vorhandenen Zellen nachführen, ohne das Raster neu zu bauen. */
   const patch = () => {

@@ -32,7 +32,7 @@ const IMPACT: Partial<Record<Element, string>> = { fire: 'imp_fire', ice: 'imp_i
 export const impactSound = (e: Element): string | null => IMPACT[e] ?? null;
 /** Rufe je Gegnerfamilie; Übungspuppen schweigen */
 export const FAMILIES = ['lost', 'beast', 'knight', 'caster', 'demon', 'giant'];
-export const familyOf = (a: { defId: string } | undefined) => { const f = a && Enemies.find(a.defId)?.family; return f && FAMILIES.includes(f) ? f : null; };
+export const familyOf = (a: { defId: string } | undefined) => { const d = a && Enemies.find(a.defId), f = d?.midboss ? null : d?.family; /* Zwischengegner haben eigene Laute (midbosses.ts) */ return f && FAMILIES.includes(f) ? f : null; };
 
 /** Ermüdung: ab dem achten leichten Treffer in 4 s wird der Anriss leiser, nach 1,5 s Pause wieder frisch. */
 export class Fatigue {

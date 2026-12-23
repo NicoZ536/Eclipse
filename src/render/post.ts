@@ -90,6 +90,6 @@ export class Post {
     gl.autoClear = false; gl.setRenderTarget(null); gl.render(this.scene, this.cam); /* rechnet zuerst den Leuchthof, siehe glow */ gl.autoClear = ac; return { calls: calls + 10, tris };
   }
   /** Ziel der Szene: Proben müssen in dasselbe Format zeichnen */ get target() { return this.rt; }
-  /** Shader mit den Parametern des Szenenziels übersetzen */ warm(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera) { gl.setRenderTarget(this.rt); gl.compile(scene, cam); gl.setRenderTarget(null); }
+  /** Shader mit den Parametern des Szenenziels übersetzen */ warm(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, /** nur diesen Teil der Szene */ part: THREE.Object3D = scene) { gl.setRenderTarget(this.rt); gl.compile(part, cam, part === scene ? null : scene); gl.setRenderTarget(null); }
   dispose() { this.rt.dispose(); for (const m of [...this.mips, ...this.sums]) m.dispose(); this.down.dispose(); this.up.dispose(); this.fin.dispose(); this.grit.dispose(); this.grain.dispose(); this.quad.geometry.dispose(); }
 }

@@ -71,9 +71,11 @@ describe('Legendäre: Vertrag', () => {
     lg_unbroken_sun: 'arcanist',
     lg_first_shadow: 'shade',
   };
-  for (const l of LEGENDARIES)
+  // Sprint, Trank, Doppelrolle oder acht Kills kommen im Drehbuch nicht vor: Diese Stücke beweist combat.relics.test.ts
+  const elsewhere = ['lg_unwritten_name', 'lg_half_gate', 'lg_borrowed_hour', 'lg_white_antlers', 'lg_flood_crown', 'lg_ashen_wreath', 'lg_ember_apron', 'lg_hare_leap', 'lg_star_steps', 'lg_kings_promise'];
+  for (const l of LEGENDARIES.filter((x) => !elsewhere.includes(x.id)))
     it(`${l.id} verändert den Kampfverlauf`, () => {
-      expect(differs(fit[l.id] ?? 'guardian', [{ id: l.id, value: l.value }])).toBe(true);
+      expect(differs(fit[l.id] ?? l.classes?.[0] ?? 'guardian', [{ id: l.id, value: l.value }])).toBe(true);
     }, 30000);
   it('alle zusammen bleiben deterministisch und stabil', () => {
     const all = LEGENDARIES.map(({ id, value }) => ({ id, value }));

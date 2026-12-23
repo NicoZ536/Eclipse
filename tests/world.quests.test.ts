@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import './helpers';
+import { run, setupFor, spec } from './helpers';
+import { playRun } from './world.bot';
+import type { LevelMap, QuestSpec } from '../src/contracts/sim';
+import { CHAPTERS, questsOf, type QuestText } from '../src/data/chapters';
+import { usePace } from '../src/data/pace';
+import { World } from '../src/sim/World';
+import { SITES, siteOf } from '../src/sim/world/gen/sites';
+import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
+import { generateLevel } from '../src/sim/world/generator';
+import { QuestKinds } from '../src/sim/world/quests';
+
+usePace(true); // die neue Stellung, siehe CHAPTERS_LIVE
+
+const texts = Object.values(CHAPTERS).flatMap(questsOf);
+export const questSpec = (t: QuestText, site = t.sites[0]!, o: Partial<QuestSpec> = {}): QuestSpec => ({ id: t.id, kind: t.kind, step: 'free', stage: 0, level: 1, site, ...(t.foe ? { foe: t.foe } : {}), ...o });
+const pairs = texts.flatMap((t) => t.sites.map((s) => [t.id, s, t] as const));
+
+describe('Karten der Aufträge', () => {
+  it('jeder Schauplatz wird gebraucht, jede Auftragsart ist gebaut', () => {
+    for (const s of SITES) expect(texts.some((t) => t.sites.includes(s.id)), s.id).toBe(true);
+    for (const t of texts) { expect(QuestKinds.find(t.kind), t.id).toBeTruthy(); for (const s of t.sites) { expect(siteOf(s), `${t.id} ${s}`).toBeTruthy(); expect(siteOf(s)!.marks.length > 0, `${t.id} ${s}`).toBe(t.kind !== 'boss'); } }
+  });
+  it.each(pairs)('%s auf %s: Ziele erreichbar, Tore dicht, überall gleich', (_id, site, t) => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const s = { ...spec(siteOf(site)!.region, seed * 7919), quest: questSpec(t, site) }, m = generateLevel(s), seen = flood(walkMask(m, 0.55), m.w, m.spawn.x, m.spawn.z), at = `${site} ${seed}`;
+      for (const r of m.rooms) expect(reached(seen, m.w, r.x, r.z, 6), `${at} Raum ${r.name}`).toBe(true);
+      for (const i of m.interactables) expect(reached(seen, m.w, i.x, i.z, i.radius + 1.2), `${at} ${i.kind}`).toBe(true);
+      expect(m.rooms.filter((r) => r.tags.some((v) => v.startsWith('mark:'))).length, at).toBe(t.kind === 'boss' ? 0 : 3); expect(m.rooms.length, at).toBeLessThanOrEqual(13);
+      if (t.kind !== 'boss') expect(m.rooms.some((r) => r.type === 'boss' || r.tags.includes('key')), at).toBe(false);
+      for (const r of m.rooms.filter((q) => q.tags.includes('lock'))) { const g = m.gates.filter((q) => q.roomId === r.id || (q.closed && q.look === 'hidden')); expect(g.length, `${at} ${r.name}`).toBeGreaterThan(0); expect(r.tags, `${at} ${r.name}`).not.toContain('leaky'); const cut = flood(walkMask(m, 0.3, g), m.w, r.x, r.z); for (const o of m.rooms) if (o !== r && o.type !== 'secret') expect(reached(cut, m.w, o.x, o.z, 1), `${at} ${r.name} offen nach ${o.name}`).toBe(false); }
+      if (seed === 1) { const pack = (o: LevelMap) => JSON.stringify([o.props, o.interactables, o.gates, [...o.solid].join('')]); expect(pack(generateLevel(s))).toBe(pack(m)); const w = new World(s); expect(w.state.run.quest!.need).toBe(t.kind === 'boss' ? 1 : 3); expect(w.state.run.objective).not.toBe(''); }
+    }
+  });
+});
+
+describe('Aufträge im Lauf', () => {
+  // je Art einmal vollständig, der Rest zeigt sich in tests/quests.play.ts
+  it.each([['woods_fog', 'w_hang'], ['woods_cutters', 'w_moor'], ['woods_thorns', 'w_bach'], ['woods_hunter', 'w_strasse'], ['woods_stag', 'w_hirsch_2']])('%s auf %s lässt sich vom Aufbruch bis zum Portal spielen', (id, site) => {
+    const t = texts.find((o) => o.id === id)!, seen: string[] = [], r = playRun({ region: 'woods', seed: 7, cls: 'guardian', level: 5, maxMin: 12, quest: questSpec(t, site, { level: 2 }), watch: (w) => { const o = w.state.run.objective; if (seen.at(-1) !== o) seen.push(o); } }), q = r.w.state.run.quest!;
+    expect(r.phase, `${r.stuck} ${JSON.stringify(seen)}`).toBe('victory'); expect(q.complete).toBe(true); expect(q.done).toBe(q.need); expect(!!r.w.state.run.bossDown).toBe(t.kind === 'boss');
+    if (t.kind !== 'boss') { expect(seen.at(-1)).toBe('Kehrt durch das Portal heim'); expect(r.w.state.run.bossId).toBe(0); } if (t.then) expect(seen).toContain(t.then);
+  });
+  it('kennt Teile aus früheren Versuchen und Reesas Hilfe', () => {
+    const t = texts.find((o) => o.id === 'woods_cutters')!, w = new World({ ...spec('woods', 3), quest: questSpec(t, 'w_moor', { have: 2, help: true }) }), p = w.addPlayer(setupFor()), before = p.potions; const ev = run(w, 1), q = w.state.run.quest!;
+    expect([q.done, q.marks.map((m) => m.done)]).toEqual([2, [true, true, false]]); expect(p.potions).toBe(before + 1); expect(ev.some((e) => e.type === 'dialog' && e.dialog.title === 'Reesas Hilfe')).toBe(true);
+    expect(w.state.interactables.filter((i) => i.kind === 'npc' && i.data.caged)).toHaveLength(1);
+  });
+  it('Befreite folgen, der gejagte Gegner flieht zweimal und behält seine Wunden', () => {
+    const t = texts.find((o) => o.id === 'woods_greymaw')!, hp: number[] = []; let last = 0; const r = playRun({ region: 'woods', seed: 5, cls: 'arcanist', level: 5, maxMin: 12, quest: questSpec(t, 'w_hoefe', { level: 2 }), watch: (w) => { const id = w.state.run.bossId, a = id ? w.actor(id) : null; if (a && id !== last) { last = id; hp.push(a.hp / a.stats.maxHp); expect(a.name).toBe('Graumähne'); } } });
+    expect(r.phase).toBe('victory'); expect(hp).toHaveLength(3); expect(hp[1]).toBeCloseTo(0.66, 1); expect(hp[2]).toBeCloseTo(0.33, 1);
+  });
+});

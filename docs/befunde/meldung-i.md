@@ -55,6 +55,24 @@ Adresse mit `?messen` öffnen, `?messen=aus` beendet es. Der Knopf „Bericht ko
 - **Ankunft** (`node e2e/ankunft.mjs`, je ein Lauf, schwankt um einige ms): längstes Bild der Oberfläche nach dem Ladebild woods 50 -> 19 ms, citadel 30 -> 10 ms. Küstenlinien und Minikarte entstehen als Ladeschritte (`App.draft`), der erste Umbruch hinter dem Ladebild (`View.prepare`). Der Hall baut sein Filternetz in drei Teilen, der Posten je Klang wird gemerkt. Der Ton braucht im ersten Bild weiter 7 bis 22 ms, das liegt noch hinter dem Ladebild; danach höchstens einmal rund 5 ms je eingesetztem Hall.
 - Im ersten Bild hinter dem Ladebild entstehen weiter Figuren am Stück: Held 220 ms auf der ersten Karte, Bewohner der Zuflucht rund 230 ms, wenn der Titel nur kurz stand. Das gehört zum Zerlegen des Aufbaus (Session L).
 
+## 7. Nachtrag: Fassung 33 und Auswahl nach Sichtbarkeit
+`node src/render/dev/auswahl.mjs` läuft denselben Weg durch ein Gebiet und wechselt zwischen den Bäumen ab, damit fremde Last alle gleich trifft (Median, ms je Bild, laufende Kamera).
+
+| citadel | Fassung 32 | Fassung 33 | jetzt |
+|---|---|---|---|
+| Dreiecke in Tausend | 97 | 86 | 86 |
+| Hochgeladen je Bild in KB | 7,5 | 11,0 | 6,5 |
+| Geländekacheln | 0,046 | 0,117 | 0,032 |
+| Auswahl zusammen | 0,206 | 0,262 | 0,127 |
+
+- In woods ist der Unterschied klein (Auswahl 0,135 / 0,140 / 0,120). Mit umgekehrter Reihenfolge der Bäume in citadel: Kacheln 0,081 -> 0,037, Auswahl 0,222 -> 0,156, ganzes Bild 0,61 -> 0,59.
+- Fassung 33 kostet im ganzen Bild auf ruhigem Rechner nicht mehr als Fassung 32 (woods 0,60 -> 0,57, citadel gleich). Teurer war nur `TileSheet`: Bei jeder Änderung ging die ganze Dreiecksliste neu hinüber, und mit vier Feldern je Kachel ändert sie sich öfter. Jetzt wird erst ab dem ersten geänderten Feld geschrieben und hochgeladen; die Reihenfolge der Dreiecke bleibt gleich. Geändert ist dafür nur `environment/tileSheet.ts`, der Aufbau der Kacheln nicht.
+
+- Geprüft gegen Fassung 33: Bildvergleich auf Mittel in 28 Szenen, auf Hoch und Niedrig je 8 (woods, sanctum), größte Abweichung 0. Testsuite 3324 grün, 4 übersprungen.
+
+**Nach einem wilden Kampf** (`node e2e/nachkampf.mjs`, 60 s gegen 24 Gegner, dieselbe Stelle davor und danach): Bild 1,20 / 3,90 / 1,10 ms (davor, im Kampf, danach), Aufrufe 31 / 87 / 33, Szenenobjekte 117 / 196 / 120. In Echtzeit 45 s: 2,0 / 5,9 / 2,2 ms, Tonknoten 104 / 431 / 107. Es bleibt also keine Last liegen. Was danach noch bremst, wäre der Bildtakt (Abschnitt 2, behoben) oder das Gerät selbst.
+**Dauerkämpfe** (`e2e/dauerlauf.mjs --horde 20`, fünf Gebiete): Netze in der Zuflucht gleich bleibend 95, Rechenfelder ab dem zweiten Besuch 164 bis 170 MB.
+
 ## Nur auf dem Gerät prüfbar
 Tatsächliche Bildrate, Grafikzeit, Wärme und Drosselung, Speichergrenze und Müllabfuhr von Safari, Kopieren in Safari.
 

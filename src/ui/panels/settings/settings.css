@@ -89,5 +89,4 @@
 .backups{border-top:1px solid var(--edge)}.backups li{display:flex;align-items:center;gap:.8rem;padding:.45rem 0;border-bottom:1px solid var(--edge)}.backups li>div{flex:1;min-width:0}.backups b{display:block;font-weight:500}.backups small{color:var(--mist)}
 .backups li{min-height:46px;line-height:1.25}
 /* Wegweiser: Warnflächen brauchen die ganze Zeile, die sechs Zeichen stehen auf dem Telefon in zwei gleichen Reihen. */
-.folio .guide-warns{grid-template-columns:minmax(0,1fr)}.phone .folio .guide-rarity{display:grid;grid-template-columns:repeat(3,auto);justify-content:start}
-.folio .guide-page small{font-size:max(12px,.95rem)}.folio .guide-page>header p{text-wrap:balance}
+.folio .guide-page small{font-size:max(12px,.95rem)}

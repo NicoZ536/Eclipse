@@ -11,7 +11,7 @@ export interface GenRoom extends MapRoom {
   /** Tore schließen beim Kampf */ lock: boolean;
 }
 export interface GenLink { a: GenRoom; b: GenRoom; kind: 'main' | 'side' | 'secret'; pts: Pt[]; /** Verlauf ohne die Raummitten, für sichtbare Spuren */ trail: Pt[]; width: number }
-export interface Plan { w: number; h: number; rooms: GenRoom[]; links: GenLink[]; start: GenRoom; boss: GenRoom; layout: string }
+export interface Plan { w: number; h: number; rooms: GenRoom[]; links: GenLink[]; start: GenRoom; /** Bossraum, bei Aufträgen das Ende der Karte */ boss: GenRoom; layout: string; /** Räume nach ihrem Zeichen im Grundriss */ byKey: Record<string, GenRoom> }
 
 const FIXED: Record<Exclude<Slot, 'side'>, RoomType> = { start: 'start', fight: 'combat', key: 'elite', camp: 'camp', secret: 'secret', boss: 'boss' };
 
@@ -34,7 +34,7 @@ export function makePlan(layout: Layout, rng: Rng, style: 'organic' | 'ortho' | 
     a.links.push(b.id); b.links.push(a.id);
     return { a, b, kind, pts: [], trail: [], width: kind === 'main' ? (style === 'ortho' ? 7 : 6) : kind === 'side' ? 5 : 4.2 };
   });
-  const start = byKey.S!, boss = byKey.X!, plan: Plan = { w, h, rooms, links, start, boss, layout: layout.name };
+  const start = byKey[layout.start ?? 'S']!, boss = byKey[layout.end ?? 'X']!, plan: Plan = { w, h, rooms, links, start, boss, layout: layout.name, byKey };
   for (const l of links) { l.pts = route(plan, l, rng, style); l.trail = l.pts.filter((q) => dist(q.x, q.z, l.a.x, l.a.z) > l.a.r * 0.6 && dist(q.x, q.z, l.b.x, l.b.z) > l.b.r * 0.6); }
   const far = distances(rooms, start.id), end = distances(rooms, boss.id);
   for (const r of rooms) r.depth = r === boss ? 1 : clamp01(far[r.id]! / Math.max(1, far[r.id]! + end[r.id]!));

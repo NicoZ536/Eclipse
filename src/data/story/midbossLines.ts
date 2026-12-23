@@ -6,9 +6,9 @@ export interface MidbossLines { intro: BossLine; turn: BossLine; death: BossLine
 export const MIDBOSS_LINES: Record<MidbossId, MidbossLines> = {
   // Geduldig und höflich; für ihn ist alles Beute
   raven_hunter: {
-    intro: { tone: 'threat', text: 'Guten Abend. Ich bin der Rabenjäger. Die Holzfäller sind mein Köder, und ihr seid mir schön in die Falle gegangen.' },
+    intro: { tone: 'threat', text: 'Guten Abend. Ich bin der Rabenjäger. Ihr habt mir meine Köder weggenommen, die Holzfäller. Dann jage ich jetzt eben euch.' },
     turn: { tone: 'angry', text: 'Ihr wehrt euch gut. Dann jage ich euch eben aus dem Schwarm heraus!' },
-    death: { tone: 'sad', text: 'Kein Köder mehr, keine Jagd. Bindet die Holzfäller los und lasst meine Raben fliegen.' },
+    death: { tone: 'sad', text: 'Keine Köder mehr, keine Jagd. Dann ist es wohl gut. Lasst nur meine Raben fliegen.' },
     calls: { snare: { tone: 'happy', text: 'Vorsicht, wo ihr hintretet!' } },
   },
   // Knapp und pflichtbewusst; niemand hat ihren Befehl je aufgehoben
@@ -20,7 +20,7 @@ export const MIDBOSS_LINES: Record<MidbossId, MidbossLines> = {
   },
   // Sanft und schuldbewusst; er hat das Orakel verlacht und bewacht es nun
   high_priest: {
-    intro: { tone: 'sad', text: 'Ich bin der Oberpriester. Ich habe das Orakel ausgelacht, darum sind hier alle ertrunken. Nun lasse ich niemanden mehr zu ihm.' },
+    intro: { tone: 'sad', text: 'Ich bin der Oberpriester. Das Orakel warnte uns vor der Flut, und ich habe gelacht. Nun lasse ich niemanden mehr zu ihm.' },
     turn: { tone: 'hurt', text: 'Tempelwache, steht auf! Beschützt das Orakel, wie ich es nie getan habe!' },
     death: { tone: 'sad', text: 'Sagt dem Orakel, dass es recht hatte. Ich hätte zuhören müssen.' },
     calls: { surge: { tone: 'threat', text: 'Weg von den Becken, oder sie reißen euch mit!' } },

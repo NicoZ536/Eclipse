@@ -19,8 +19,8 @@ export const ZONE_SOUND: Record<string, Impact> = {
   hex: Z('imp_dark', 0.1, { db: 3 }), rift: Z('imp_dark', 0.08, { db: 8, rate: 0.85, run: [-1, 0] }), void_rift_line: Z('eh_rift', 0.1, { run: [-0.4, 0.01] }), fold_exit: Z('imp_dark', 0.1, { db: 8 }), void_thorn: Z('imp_dark', 0.08, { db: 6, run: [-0.5, 0.02] }), shadow_pool: Z('imp_dark', 0.08, { db: 7, rate: 0.85, run: [-1, 0] }), fold_scar: Z('imp_dark', 0.1, { db: 2, rate: 0.8 }), crystal_mine: Z('imp_arcane', 0.1, { db: 5 }),
   smoke: Z('sp_smoke_burst', 0.1), arrow_rain: Z('arrow_rain', 0.3), poison_pool: Z('pool_poison', 0.25),
   // Zwischengegner
-  iron_snare: Z('hit_metal', 0.2, { db: -4, rate: 0.8 }), raven_dive: Z('sp_throw', 0.12, { db: 2, rate: 0.9, run: [-1, 0.03] }), arrow_volley: Z('arrow_rain', 0.4), arrow_mark: Z('arrow_rain', 0.35, { db: -3, rate: 1.1 }), baptism_pool: Z('boss_drowned_oracle_geyser', 0.15, { db: -8, rate: 1.25 }), baptism_burst: Z('boss_drowned_oracle_geyser', 0.07, { run: [-1, 0.01] }), tide_ring: Z('boss_drowned_oracle_tide', 0.4, { db: -7, rate: 1.25 }),
-  hot_chain: Z('imp_fire', 0.1, { db: 2, rate: 0.85, plus: 'hit_metal' }), chain_hand: Z('hit_metal', 0.12, { db: 1, rate: 0.62, run: [-0.3, 0.01] }), chain_ring: Z('hit_metal', 0.4, { db: 3, rate: 0.55 }), shackle: Z('hit_metal', 0.1, { db: 2, rate: 0.7 }), chain_link: Z('wall_crash', 0.1, { db: -4, rate: 1.05 }),
+  arrow_volley: Z('arrow_rain', 0.4), arrow_mark: Z('arrow_rain', 0.35, { db: -3, rate: 1.1 }), baptism_pool: Z('boss_drowned_oracle_geyser', 0.15, { db: -8, rate: 1.25 }), baptism_burst: Z('boss_drowned_oracle_geyser', 0.07, { run: [-1, 0.01] }), tide_ring: Z('boss_drowned_oracle_tide', 0.4, { db: -7, rate: 1.25 }),
+  hot_chain: Z('imp_fire', 0.1, { db: 2, rate: 0.85, plus: 'hit_metal' }), chain_ring: Z('hit_metal', 0.4, { db: 3, rate: 0.55 }), shackle: Z('hit_metal', 0.1, { db: 2, rate: 0.7 }), chain_link: Z('wall_crash', 0.1, { db: -4, rate: 1.05 }),
 };
 /** Schleife je Zone, solange sie wirkt. Wände in Bewegung (`WALL_LOOP`) klingen schon kurz vorher. */
 export const ZONE_LOOP: Record<string, string> = {
