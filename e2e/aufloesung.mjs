@@ -58,7 +58,7 @@ async function windows(p, name) {
 let code = 0, server = null, g = null;
 try {
   if (only !== 'koop') { server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'silent' }); await server.listen(); }
-  const local = () => `http://127.0.0.1:${server.httpServer.address().port}/`, woods = (p) => p.evaluate(() => { const a = window.__app; if (!a.character) a.createCharacter('Nyxa', 'shade'); a.profile.story.unlockedRegions = ['woods']; a.startExpedition('woods', 'wanderer'); });
+  const local = () => `http://127.0.0.1:${server.httpServer.address().port}/`, woods = async (p) => { await p.evaluate(() => { const a = window.__app; if (!a.character) a.createCharacter('Nyxa', 'shade'); a.profile.story.unlockedRegions = ['woods']; a.startExpedition('woods', 'wanderer'); }); await until(p, () => window.__app.screen === 'game' && !!window.__app.session); }; // auf belegten Rechnern lädt die Karte länger
   if (!only || only === 'takt') {
     // Gemerkte Senkung: gilt der Welt, nicht dem leichten Menü. Von Hand ist Hoch schärfer als Mittel.
     let p = await open(local(), undefined, { low: true }); await wait(3000); const m = await now(p); assert.equal(m.tier, 'low'); assert.ok(m.ratio >= 2, `Hauptmenü nach gemerkter Stufe Niedrig mit ${m.ratio.toFixed(2)} Pixeln je Punkt`);

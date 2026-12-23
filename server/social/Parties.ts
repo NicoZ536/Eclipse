@@ -90,12 +90,12 @@ export class Parties implements Tickets {
     // Wer den Link verschickt, steckt oft gerade im Messenger, und sein Browser schläft.
     if (!l.by.party && !l.by.online) { l.waiting.add(p); return no('offline', `${l.by.name} ist gerade nicht da. Kommt ${l.by.name} zurück, seid ihr sofort in einer Gruppe.`); } this.enter(p, l.by, 'invite.use');
   }
-  /** Tritt der Gruppe des Einladenden bei; gibt es noch keine, entsteht sie jetzt. Läuft dort eine Mission, will er gleich dazu. */
+  /** Tritt der Gruppe des Einladenden bei; gibt es noch keine, entsteht sie jetzt. Läuft dort eine Mission, will er gleich dazu. Wer kam, sagt jedem seine eigene Anzeige. */
   private enter(p: Person, host: Person, re: 'invite.answer' | 'invite.use') {
     if (p.apart(host)) return p.sorry('expired', 'Diese Einladung gilt nicht mehr.', re); const have = host.party; if (have && have === p.party) return;
     if (have?.barred.has(p.id)) return p.sorry('not_allowed', 'Die Gruppenleitung hat dich aus dieser Gruppe entfernt.', re); if (have && have.members.length >= SOCIAL.partySize) return p.sorry('party_full', 'Diese Gruppe ist schon zu viert.', re);
     if (p.party) this.leave(p, 'left'); else this.quit(p); const party = have ?? this.found(host); this.add(party, p);
-    for (const m of party.members) if (m.p !== p) m.p.notice(`${p.name} ist jetzt in eurer Gruppe.`, 'good'); if (host.mission || host.solo) this.want(p, host, re);
+    if (host.mission || host.solo) this.want(p, host, re);
   }
   private found(lead: Person) { const party = new Party(randomBytes(9).toString('base64url')); party.lead = lead; this.all.add(party); this.add(party, lead); return party; }
   private add(party: Party, p: Person, r: { slot?: number; tint?: Tint; joinedAt?: number } = {}) {
@@ -115,7 +115,7 @@ export class Parties implements Tickets {
     const party = p.party, m = p.member; if (!party || !m) return; this.unwish(m); this.quit(p); this.unembark(party, p); party.members.splice(party.members.indexOf(m), 1); p.party = null; p.send({ t: 'party', party: null });
     if (party.host === p) party.host = null; if (this.tickets.has(p) || party.members.some((o) => o.wish && 'owner' in o.wish && o.wish.owner === p)) this.forsake(p, `${p.name} hat die Gruppe verlassen.`);
     if (party.lead === p && party.members.length) { const l = [...party.members].sort((a, b) => a.joinedAt - b.joinedAt); party.lead = (l.find((x) => x.p.online) ?? l[0]!).p; } // den Wechsel melden die Geräte selbst
-    for (const o of party.members) o.p.notice(GONE[why](p.name)); if (party.members.length < 2) this.dissolve(party); this.moved(party, p); this.changed(party);
+    /* Bleibt die Gruppe, zeigt der Browser den Weggang selbst an; sonst fehlte der Grund für ihr Ende */ if (party.members.length < 2) { for (const o of party.members) o.p.notice(GONE[why](p.name)); this.dissolve(party); } this.moved(party, p); this.changed(party);
   }
   private dissolve(party: Party) { party.gone = true; this.all.delete(party); if (party.embark) this.close(party); for (const m of party.members) { this.unwish(m); m.p.party = null; m.p.send({ t: 'party', party: null }); this.d.hubs.refresh(m.p); this.d.hubs.review(m.p); this.d.touched(m.p); if (this.tickets.has(m.p)) this.forsake(m.p, ''); } party.members = []; }
   /** Verlässt die Mission auf dem Server; verbucht wird dort, wie beim Abbrechen */

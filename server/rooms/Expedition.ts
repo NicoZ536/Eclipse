@@ -90,7 +90,7 @@ export class Mission implements Expedition {
   lost(accountId: string) {
     const g = this.guests.find((x) => x.who.account.id === accountId); if (g) g.who = { ...g.who, line: null };
     const s = this.seatOf(accountId); if (!s?.line) return; s.line = null; s.lostAt = this.env.now(); if (s.link.entered) s.outAt = s.lostAt; s.link.detach();
-    this.notice(`${s.hero.setup.name} hat die Verbindung verloren. Der Platz bleibt frei.`, 'bad'); this.tell();
+    this.tell(); // Die anderen lesen es an ihrer Gruppenanzeige
   }
   resume(accountId: string, line: Line) {
     const g = this.guests.find((x) => x.who.account.id === accountId); if (g) g.who = { ...g.who, line };
