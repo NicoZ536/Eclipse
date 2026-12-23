@@ -11,13 +11,14 @@ import type { FilmSet } from './sets/common';
 import { FilmStage, type Deps } from './stage';
 
 /** Dauer des Hebens in die Spielsicht (s) */ export const LIFT = 3.4;
+/** „noch nicht“ für die Schauplätze: endlich, damit Übergänge rechenbar bleiben */ const NEVER = 1e6;
 export class FilmScene implements BackdropScene {
   readonly film = true; readonly st: FilmStage; private sets = new Map<SetId, FilmSet>(); private work: Steps; private cut: Cut | null = null; built = false; failed = false; used = false; gone = false; /** vom Renderer: übersetzt und lädt hoch, was gerade steht */ compile: (() => Steps) | null = null;
   constructor(readonly id: FilmId, readonly cast: FilmCast, d: Deps) { this.st = new FilmStage(d); this.work = this.build(); }
   get scene() { return this.st.scene; } get camera() { return this.st.camera; } get theme() { return this.st.theme; }
   private *build(): Steps {
     const order = [...new Set(SCRIPTS[this.id].cuts.map((c) => c.set))];
-    for (const s of order) { const make = SETS[s]; if (!make) continue; const set = yield* make(this.st, this.cast, this.id); if (this.gone) { set.dispose(); return; } this.sets.set(s, set); yield; const c = SCRIPTS[this.id].cuts.find((x) => x.set === s)!, on = this.cut; if (this.compile && !on) { set.group.visible = true; set.enter(c.id); set.update({ cut: c.id, t: 0, dt: 0.016, live: 0, lift: Infinity }); this.st.settle(0); yield* this.compile(); set.group.visible = false; } yield; }
+    for (const s of order) { const make = SETS[s]; if (!make) continue; const set = yield* make(this.st, this.cast, this.id); if (this.gone) { set.dispose(); return; } this.sets.set(s, set); yield; const c = SCRIPTS[this.id].cuts.find((x) => x.set === s)!, on = this.cut; if (this.compile && !on) { set.group.visible = true; set.enter(c.id); set.update({ cut: c.id, t: 0, dt: 0.016, live: 0, lift: NEVER }); this.st.settle(0); yield* this.compile(); set.group.visible = false; } yield; }
   }
   /** so viel Arbeit am Vorbau, wie in `ms` passt; true = fertig */
   step(ms: number): boolean { if (this.built || this.failed) return true; const end = performance.now() + ms; try { do { if (this.work.next().done) { this.built = true; return true; } } while (performance.now() < end); } catch (e) { console.warn('Film: Szene ließ sich nicht bauen', e); this.failed = true; } return this.built || this.failed; }
@@ -26,7 +27,7 @@ export class FilmScene implements BackdropScene {
   private clear() { this.st.lights.clear(); this.st.streaks.clear(); this.st.front.value.set(0, 1, -1e5, 6); this.st.lampA.intensity = this.st.lampB.intensity = 0; }
   /** Bild zur Filmzeit `t`; `dt` = verstrichene Zeit für Stoff und Atem */
   show(k: Deck, dt: number, aspect: number) {
-    const t = k.clock.t, c = cutAt(k.script, t), set = this.sets.get(c.set); if (!set) return; const local = t - c.at, lift = k.lift - c.at;
+    const t = k.clock.t, c = cutAt(k.script, t), set = this.sets.get(c.set); if (!set) return; const local = t - c.at, lift = Math.min(k.lift, NEVER) - c.at;
     if (c !== this.cut) { const was = this.cut && this.sets.get(this.cut.set); if (was) was.group.visible = false; this.cut = c; set.group.visible = true; this.clear(); set.enter(c.id); }
     set.update({ cut: c.id, t: local, dt, live: k.clock.live, lift });
     let p: CamPose = cameraAt(camOf(c), local, aspect, k.calm), rise = centreOf(barsFor(aspect)); if (c.set === 'road' && c.id === '8') { const w = Math.min(1, Math.max(0, (t - k.lift) / LIFT)); if (w > 0) { const e = w * w * w * (w * (6 * w - 15) + 10), g = local2game(gameView(0, 0, aspect, k.zoom)); p = mixCam(p, g, e); rise *= 1 - e; } }
