@@ -163,7 +163,8 @@ export function stateNote(s: MemberState, a: Pick<Actor, 'revive' | 'bleedout'> 
 
 // ---------------------------------------------------------------- Boss
 /** Siegel wollen gehalten werden. Lichter (Kennung `light`) tragen ebenfalls `progress`, meinen damit aber ihre Helligkeit. */
-export const isSeal = (z: Zone) => z.progress !== undefined && z.team === 'heroes' && !z.tags.includes('light');
+/** Der Mühlboden zählt nicht: Sein Fortschritt ist die Drehzahl. */
+export const isSeal = (z: Zone) => z.progress !== undefined && z.team === 'heroes' && z.look !== 'mill_floor' && !z.tags.includes('light');
 /** Zeile unter der Bossleiste, solange die Finsternis nur in Lichtkreisen erträglich ist. */
 export const lightLine = (zones: readonly Zone[]) => { let any = false; for (const z of zones) if (z.tags.includes('light')) { if (z.look === 'shared_light') return 'Bleibt zusammen im Licht'; any = true; } return any ? 'Bleibt im Licht' : ''; };
 export const unseen = (a: Pick<Actor, 'statuses'>) => a.statuses.some((s) => s.id === 'invisible');

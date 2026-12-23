@@ -9,16 +9,16 @@ Gezählt aus dem Programm (Registry, Kartenbau), Stand dieser Datei. „Orte“ 
 | | heute | E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | Summe | Faktor |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Orte | 5 | 1 | 8 | – | 1 | 1 | 4 | 1 | 1 | 22 | 4,4 |
-| Gegnerarten | 14 | 7 | 4 | 4 | 7 | 2 | 7 | 6 | 6 | 57 | 4,1 |
+| Gegnerarten | 14 | 7 | – | 8 | 7 | 2 | 7 | 6 | 6 | 57 | 4,1 |
 | Bosse, Zwischenbosse, benannte Gegner | 5 | 2 | 8 | 12 | 2 | 2 | 4 | 2 | 2 | 39 | 7,8 |
 | Ereignisse und Rätsel | 19 | 5 | 8 | 6 | 8 | 6 | 10 | 8 | 8 | 78 | 4,1 |
-| Raumbausteine | 110 | 29 | 40 | 12 | 28 | 16 | 80 | 64 | 64 | 443 | 4,0 |
+| Raumbausteine | 110 | 29 | 8 | 28 | 28 | 32 | 80 | 64 | 64 | 443 | 4,0 |
 | Aufgaben und Aufträge | 33 | 8 | 8 | 36 | 10 | 12 | 10 | 8 | 10 | 135 | 4,1 |
-| Bewohner der Zuflucht | 6 | – | – | 1 | 1 | – | 2 | 1 | 1 | 12 | 2 |
+| Bewohner der Zuflucht | 6 | – | 8 | – | 1 | – | 2 | 1 | 1 | 19 | 3,2 |
 | Spielweisen | 1 | – | 1 | 2 | – | 2 | 1 | – | – | 7 | 7 |
 
-Bewohner werden bewusst nur verdoppelt: Der Hof ist auf dem Telefon klein, und jeder soll etwas zu tun und zu erzählen haben. „Spielweisen“
-heute: die Expedition in vier Schwierigkeitsgraden. Die Zahlen ab E2 sind Planung und werden je Etappe nachgezählt.
+Bewohner wachsen langsamer: Der Hof ist auf dem Telefon klein, und jeder soll etwas zu tun und zu erzählen haben. „Spielweisen“
+heute: die Expedition in vier Schwierigkeitsgraden. E1 und E2 sind nachgezählt, ab E3 sind die Zahlen Planung und werden je Etappe nachgezählt. Die vier Gegnerarten aus E2 (Karhaz' Soldaten) kommen mit den Hauptleuten in E3.
 
 ## 2. Regeln für jede Etappe
 - **Vorher sichtbar:** auf der Reisekarte, als Tor im Gebiet oder als Gerücht eines Bewohners, immer mit der Bedingung in Klartext.
@@ -141,3 +141,12 @@ Bis eigene Aufnahmen da sind, klingen vorhandene Dateien (`src/audio/standIns.ts
 | Schneesturm | Aufziehen, Schleife, Ende | Windschleifen |
 
 Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda und Halvar brauchen solche Laute (müde, streng, traurig).
+
+**E2 · Vereiste Türen**
+| Was | klingt vorerst wie |
+|---|---|
+| Tür taut auf, Raum taut auf | brechendes Eis, vorhandenes Feuer |
+| Mühle: Boden, Mühlstein, Bremse · Falle schnappt · Lampe an und aus · Glockenschlag mit Ankündigung | verwandte Bossklänge, teils noch stumm |
+| Flut, Eimer, Loch im Eis, Harpune · Fallhammer, Kettenglied · Blasebalg, Rauch, Husten | verwandte Bossklänge, teils noch stumm |
+| Laute der acht Wärter und acht Geretteten je Stimmung | vorhandene Bosse und Bewohner (`src/audio/standIns.ts`) |
+| Innenraum je Ort (Holz, Stein, Kacheln, Eisen) | Klangteppich des Gebiets |

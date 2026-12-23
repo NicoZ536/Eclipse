@@ -61,7 +61,7 @@ function enter(w: World, i: Interactable) {
   v.fight = startFight(w, room.id, { kind: 'arena', waves: [[{ id: DOORS[id].warden }]], onDone: () => win(w, v) });
 }
 function win(w: World, v: Visit) {
-  if (v.won) return; v.won = true; RULES[v.id]?.calm?.(scene(w, v, 0)); const room = w.map.rooms.find((r) => r.id === v.roomId)!;
+  if (v.won) return; v.won = true; for (const i of w.state.interactables) if (i.kind === 'ice_door' && i.data.exit && i.data.door === v.id) i.prompt = 'Hinausgehen'; RULES[v.id]?.calm?.(scene(w, v, 0)); const room = w.map.rooms.find((r) => r.id === v.roomId)!;
   storyAll(w, `door_${v.id}`); const run = w.state.run; (run.doors ??= []).push(v.id); if (downs(w) === v.downs) run.doorsClean = (run.doorsClean ?? 0) + 1; w.emit({ type: 'fx', fx: 'thaw', x: room.x, z: room.z, r: room.r, element: 'fire' }); spawnChest(w, room.id, room.x, room.z, 3); healOrb(w, room.x, room.z + 1.5, 0.4);
   for (const p of w.players) { giveXp(w, p.id, DOOR.xp); w.toast(p.id, `${DOORS[v.id].sleepers.length > 1 ? 'Sie sind' : `${DOORS[v.id].sleepers[0]} ist`} frei.`, 'epic'); offerBoons(w, p.id, { title: 'Das Eis ist getaut' }); }
 }

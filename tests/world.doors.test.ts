@@ -45,12 +45,12 @@ describe('Hinein und wieder hinaus', () => {
   it.each([1, 2, 3, 4])('%i Spieler: gemeinsam hinein, erst nach dem Sieg hinaus, die Tür ist danach leer', (n) => {
     const keep = DOORS.mill.warden; DOORS.mill.warden = 'snow_warden';
     try {
-      const { w, ps, door, exit, room, inside, go } = party(n), d = go(); expect(d?.type === 'dialog' && d.dialog.options[0]!.desc).toContain(DOORS.mill.rule); expect(inside()).toEqual(ps.map(() => true)); expect(door.state).toBe(1);
+      const { w, ps, door, exit, room, inside, go } = party(n), d = go(); expect(d?.type === 'dialog' && d.dialog.options[0]!.desc).toContain(DOORS.mill.rule); expect(inside()).toEqual(ps.map(() => true)); expect(door.state).toBe(1); expect(exit.prompt, 'während des Kampfs kein Schild am Ausgang').toBe('');
       for (const p of ps) p.stats.maxHp = p.hp = 1e7; run(w, 3); expect(inside(), 'niemand wird zurückgeholt').toEqual(ps.map(() => true)); const boss = w.state.actors.find((a) => a.boss)!; expect(boss.mem.den).toMatchObject({ x: room.x, z: room.z }); expect(w.state.run.objective).toContain(boss.name);
       // Wer draußen steht (Nachzügler), kommt nach
       ps[0]!.x = ps[0]!.px = w.map.spawn.x; ps[0]!.z = ps[0]!.pz = w.map.spawn.z; run(w, 2); expect(inside()).toEqual(ps.map(() => true));
       w.clearStatus(boss, 'invulnerable'); for (let k = 0; k < 4 && !boss.dead; k++) { w.damage(ps[0]!, boss, { amount: 1e9, flat: true, element: 'arcane' }); run(w, 4); w.clearStatus(boss, 'invulnerable'); } expect(boss.dead).toBe(true); run(w, 2);
-      expect(w.state.interactables.some((i) => i.kind === 'chest' && i.roomId === room.id)).toBe(true); expect(w.state.run.objective).toBe('Geht wieder hinaus'); expect(w.state.run.bossDown ?? false).toBe(false);
+      expect(w.state.interactables.some((i) => i.kind === 'chest' && i.roomId === room.id)).toBe(true); expect(w.state.run.objective).toBe('Geht wieder hinaus'); expect(exit.prompt).toBe('Hinausgehen'); expect(w.state.run.bossDown ?? false).toBe(false);
       use(w, exit, ps[0]!); expect(inside()).toEqual(ps.map(() => false)); expect(door.state).toBe(2); run(w, 1); expect(inside()).toEqual(ps.map(() => false)); expect(ps.every((p) => Math.hypot(p.x - door.x, p.z - door.z) < 6)).toBe(true);
     } finally { DOORS.mill.warden = keep; }
   });
