@@ -20,6 +20,7 @@ export interface Step {
   /** true = geschafft */ tick(c: Ctx): boolean; /** Was dieser Schritt an der Welt ändert, auch beim Fortsetzen */ done?(c: Ctx): void; /** zurück auf Anfang */ undo?(c: Ctx): void;
   /** Was hier weiterhilft */ need?(c: Ctx): Lesson | null;
 }
+/** So lange steht der Name der Mission im Bild (ui/hud/moments); vorher Gesagtes ginge unter, s */ const TITLE = 5.2;
 const thing = (c: Ctx, event: string): Interactable | undefined => c.w.state.interactables.find((i) => i.data.event === event);
 const used = (c: Ctx, event: string) => thing(c, event)?.state === 2;
 /** Gefährte geht an einen Platz und schaut sich nach dem Spieler um. */
@@ -37,7 +38,7 @@ export const STEPS: Step[] = [
   {
     id: 'road', place: 'road', back: [0, 0], goal: [26, 3.4], rest: 0, aim: () => GOALS.road,
     tick(c) {
-      const { f, u } = c; if (f.t > 1.2) say(c, 'road'); if (u > 11) say(c, 'road2');
+      const { f, u } = c; if (f.t > TITLE) { say(c, 'road'); if (u > 11) say(c, 'road2'); }
       const way = [[7.5, 0.2], [15.5, 3], [22.8, 5.8]] as const, k = (f.s.k ??= 0) as number, [a, b] = way[k]!; if (f.t > 1.1) post(c, a, b); else if (c.mate && !f.s.resumed) order(c.mate, c.mate.x, c.mate.z); // steht erst wie im letzten Filmbild, geht dann voraus, bleibt stehen, wartet
       if (c.mate && k < 2 && Math.hypot(a - u, b - c.v) < 5.5) f.s.k = k + 1; return u > 20.5;
     },
@@ -146,7 +147,7 @@ export const STEPS: Step[] = [
         if (c.u < 228) { if (c.u > 219) say(c, 'block'); return false; } start(c); bar(w, 'blockIn', true); if (mate && !mate.dead && dist(mate.x, mate.z, p.x, p.z) > 5) { const q = w.freeSpot(p.x + 1.2, p.z + 1.2, mate.radius, p); mate.x = mate.px = q.x; mate.z = mate.pz = q.z; }
         for (const [u, v] of [[241, -6], [243, 1], [241, 7.5]] as const) spawn(c, 'guard', u, v); f.s.wave = 1; return false;
       }
-      fetchStrays(c); if (f.s.wave === 3) { const ch = w.actor(f.s.chief); if (ch?.action?.id === 'pl_ram' && !f.s.ram && f.on - f.s.met > 9) { f.s.ram = true; speak(c, ch.id, CHIEF.ram); } if (ch && ch.hp < ch.stats.maxHp * 0.16 && !f.s.bye) { f.s.bye = true; speak(c, ch.id, CHIEF.death); } }
+      fetchStrays(c); if (f.s.wave === 3) { const ch = w.actor(f.s.chief); if (ch?.action?.id === 'pl_ram' && !f.s.ram && f.on - f.s.met > 9) { f.s.ram = true; speak(c, ch.id, CHIEF.ram); } if (ch && ch.hp < ch.stats.maxHp * 0.25 && !f.s.bye) { f.s.bye = true; speak(c, ch.id, CHIEF.death); } }
       if (f.s.wave > 1 && p.ult >= 100 && f.on - f.s.from > 7 && !f.did.ultimate) say(c, 'blockUlt');
       if (alive(c).length) return false; f.s.gap = (f.s.gap ?? 0) + c.dt; if (f.s.gap < (f.s.wave === 3 ? 2.4 : 1.4)) return false; f.s.gap = 0;
       if (f.s.wave === 1) { f.s.wave = 2; f.s.from = f.on; p.ult = 100; say(c, 'blockWave'); for (const [u, v] of [[242, -7], [244, -2.4], [244, 3.6], [242, 8.6]] as const) spawn(c, 'guard', u, v); spawn(c, 'raider', 246, 0.6); return false; }
