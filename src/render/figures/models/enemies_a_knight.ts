@@ -7,7 +7,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { knightHelm, knightMace, knightShield } from './enemies_a_knight_gear';
 import { armFrame, bone, boot, cloth, foreFrame, glow, handFrame, leather, metal } from '../parts/body';
 import { capeChains, chainSkin, skirtChains } from '../parts/gear';
-import { PI, bump, lerp, limb, profile, rift, ropeRing, surface, tatter, type Surf } from './enemies_a_util';
+import { PI, about, bump, lerp, limb, profile, rift, ropeRing, surface, tatter, type Surf } from './enemies_a_util';
 
 /** Eigene Bewegungen: der Schild schlägt beim Stoß, beim Urteil und Taumeln steht er frei neben dem Körper, im Tod klappt er nach außen und bleibt neben der Hand liegen. */
 const CLIPS: ClipSet = {
@@ -50,8 +50,8 @@ export function cursedKnight(detail: number): FigureModel {
   const cap = { y0: sh + 0.05, y1: 0.3, w0: 0.19, w1: 0.36, z0: -0.18, z1: -0.34, cols: 2, segs: 3 }, cn = capeChains(rig, { ...cap, stiff: 0.02, gravity: 14, drag: 6 });
   const coat = { y0: H + 0.02, y1: 0.36, r0: [0.165, 0.14] as [number, number], r1: [0.255, 0.26] as [number, number], n: 5, segs: 2, name: 'coat' }, sn = skirtChains(rig, coat);
   const s = new Sculpt(rig, detail);
-  const slate: Paint = metal('#5b606e', '#3b3e4c', { raw: true, metal: 0.55, noise: 0.45 }), gold: Paint = metal('#97814f', '#6f5c3c', { raw: true, metal: 0.4, noise: 0.5 }), mail = metal('#474857', '#33333f', { raw: true, metal: 0.3, noise: 0.5 });
-  const wine = cloth('#5a4866', '#3d3249', { raw: true, noise: 0.35 }), wine2 = cloth('#493c57', '#332b41', { raw: true, noise: 0.35 }), hide = leather('#4a4046', '#353039', { raw: true }), visorP = bone('#ece1c6', '#cdbf9e', { raw: true, noise: 0.15 }), rot = glow('#a35cff', 0.85), eye = glow('#c78bff', 1);
+  const slate: Paint = metal('#8d96b0', '#5c6382', { raw: true, metal: 0.5, noise: 0.3 }), gold: Paint = metal('#dcb862', '#a5813e', { raw: true, metal: 0.4, noise: 0.3 }), mail = metal('#565a74', '#3e4058', { raw: true, metal: 0.3, noise: 0.5 });
+  const wine = cloth('#7a4478', '#50305a', { raw: true, noise: 0.25 }), wine2 = cloth('#5e3768', '#402a50', { raw: true, noise: 0.35 }), hide = leather('#4a4046', '#353039', { raw: true }), visorP = bone('#fbf0d6', '#e2d4b0', { raw: true, noise: 0.1 }), rot = glow('#a35cff', 0.85), eye = glow('#c78bff', 1);
 
   // Rumpf unter der Platte; Harnisch aus zwei Schalen mit Grat, darunter ein Schurz aus Lamellen
   const P = profile([[H - 0.13, 0.12, 0.1, 0.11, 0], [H, 0.155, 0.12, 0.13, 0], [H + 0.12, 0.15, 0.115, 0.115, 0], [H + 0.27, 0.205, 0.16, 0.145, 0], [sh - 0.04, 0.215, 0.15, 0.145, -0.01], [sh + 0.06, 0.16, 0.1, 0.12, -0.02], [sh + 0.13, 0.08, 0.075, 0.08, -0.015]], 2.3), tr: Skin = ['hips', 'spine', 'chest'];
@@ -84,7 +84,7 @@ export function cursedKnight(detail: number): FigureModel {
   plateArm(1.02, 3, 0); s.right(() => { plateArm(1.3, 2, 0.4); armFrame(s, () => { for (const [a, l] of [[0.15, 0.3], [-0.8, 0.2], [0.95, 0.22]] as const) s.horn([[Math.cos(a) * 0.08, 0.09, Math.sin(a) * 0.1], [Math.cos(a) * 0.15, 0.13 + l * 0.35, Math.sin(a) * 0.18], [Math.cos(a) * 0.17, 0.13 + l, Math.sin(a) * 0.22]], 0.036, gold, { skin: ['armL', 'shL'], seg: 5, steps: 3 }); }); });
 
   const paints = { slate, gold, hide, visor: visorP, rot, eye };
-  knightHelm(s, paints);
+  const hd = rig.at('head'); about(s, [0, hd[1] - 0.06, hd[2] - 0.03], 1.22, () => knightHelm(s, paints)); // übergroß: heller Schnabel und Goldkamm tragen den Umriss
   tatter(s, mail, (u, v) => { const a = u * 2 * PI, n = rig.at('neck'); return [Math.sin(a) * lerp(0.115, 0.2, v), n[1] + 0.1 - v * 0.17, n[2] + Math.cos(a) * lerp(0.12, 0.165, v)]; }, { skin: ['chest', 'neck'], n: 6, nv: 2, from: [0, sh, 0], seed: 6, min: 0.8, tip: 0.3, hatch: 1.4 });
 
   // Zerrissener Waffenrock und Umhang
@@ -92,7 +92,7 @@ export function cursedKnight(detail: number): FigureModel {
   tatter(s, wine, (u, v) => { const x = u * 2 - 1; return [x * lerp(cap.w0, cap.w1, v), lerp(cap.y0, cap.y1, v) + 0.03 * (1 - v) * (1 - x * x), lerp(cap.z0, cap.z1, v ** 0.8) + x * x * 0.09 * (1 - v) + 0.02 * Math.sin(x * 7) * v]; }, { skin: chainSkin(rig, cn), n: 4, nv: 5, from: [0, 1, 0.3], seed: 4, min: 0.6, p2: wine2, over: 0.34, fray: 0.18, tip: 0.18 });
   ropeRing(s, P, () => H + 0.03, 0.022, hide, ['hips', 'spine'], 0.024, 12);
 
-  knightShield(s, paints, bone('#b3a47f', '#80735c', { raw: true, noise: 0.45 }), leather('#8b745c', '#6d5a4a', { raw: true, noise: 0.35 })); knightMace(s, paints, metal('#a39d95', '#ddd3c0', { raw: true, metal: 0.4 }));
+  knightShield(s, paints, bone('#efe0b8', '#c6b284', { raw: true, noise: 0.3 }), leather('#8b745c', '#6d5a4a', { raw: true, noise: 0.35 })); knightMace(s, paints, metal('#c9c6cc', '#f4eddc', { raw: true, metal: 0.4 }));
   return {
     key: 'cursed_knight', geometry: s.finish(), rig, style: 'shield', height: 2, clips: CLIPS,
     stance: { hip: [0, -0.08, 0], hipR: [0.05, -0.3, 0], spine: [0.15, 0.08, 0], chest: [0.12, 0.12, 0], head: [-0.24, 0.05, 0.03], R: [-0.44, -0.72, 0.2], dR: [-0.25, 0.3, 0.9], L: [0.2, -0.56, 0.58], dL: [0.2, 0.42, 0.9] },

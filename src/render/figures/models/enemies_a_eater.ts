@@ -26,13 +26,13 @@ const BITE = new Set(['attack1', 'attack2', 'attack3', 'heavy', 'thrust', 'leap'
 
 export function soulEater(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.3, legL: 0.3, ankle: 0.08, hipW: 0.09, spine: 0.24, chest: 0.24, shW: 0.225, shH: 0.2, neckH: 0.17, neck: 0.1, armU: 0.42, armL: 0.44, head: 0.26 })), H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), by = H + 0.17;
-  const tent = ([['ta', 0.12, 0.1, 0.62], ['tb', -0.13, 0.08, 0.5], ['tc', 0.0, -0.02, 0.82], ['td', 0.13, -0.12, 0.66]] as const).map(([n, x, z, l]) => { const pts: V3[] = [[x, H, z], [x * 1.35, H - l * 0.33, z * 1.5 - 0.02], [x * 1.1, H - l * 0.68, z * 1.4 - 0.06], [x * 1.6, H - l, z * 1.6 - 0.02]]; rig.chain(n, 'hips', pts, { stiff: 0.05, gravity: 3, drag: 2.2, collide: false }); return { n, pts, r: n === 'tc' ? 0.07 : 0.056 }; });
+  const tent = ([['ta', 0.12, 0.1, 0.62], ['tb', -0.13, 0.08, 0.5], ['tc', 0.0, -0.02, 0.82], ['td', 0.13, -0.12, 0.66]] as const).map(([n, x, z, l]) => { const pts: V3[] = [[x, H, z], [x * 1.35, H - l * 0.33, z * 1.5 - 0.02], [x * 1.1, H - l * 0.68, z * 1.4 - 0.06], [x * 1.6, H - l, z * 1.6 - 0.02]]; rig.chain(n, 'hips', pts, { stiff: 0.05, gravity: 3, drag: 2.2, collide: false }); return { n, pts, r: n === 'tc' ? 0.085 : 0.07 }; });
   const shroud = { y0: sh + 0.12, y1: H - 0.42, w0: 0.2, w1: 0.26, z0: -0.17, z1: -0.3, cols: 2, segs: 3, name: 'lt' }, ln = capeChains(rig, { ...shroud, stiff: 0.016, gravity: 20, drag: 8, pad: 0.12 });
   // Schlund: Ebene nach vorn oben geneigt, damit die Kamera hineinsieht
   const T = 0.72, ring = (a: number, r: number, y: number): V3 => { const z = Math.cos(a) * r; return [Math.sin(a) * r, hd[1] - 0.05 + y * Math.cos(T) - z * Math.sin(T), 0.03 + z * Math.cos(T) + y * Math.sin(T)]; };
   SOULS.forEach(([p], i) => rig.bone('x_s' + i, 'spine', [p[0], by + p[1], p[2]])); FINGERS.forEach(([a], i) => rig.bone('x_f' + i, 'head', ring(a, 0.18, 0.08)));
   const s = new Sculpt(rig, detail);
-  const flesh: Paint = skin('#756b83', '#4f475f', { raw: true, noise: 0.35 }), belly: Paint = skin('#857a8c', '#625971', { raw: true, noise: 0.3 }), rib = bone('#e6dbbf', '#a99a80', { raw: true }), claw = bone('#eadfc4', '#8c7d72', { raw: true }), linen = cloth('#5c586c', '#423e54', { raw: true, noise: 0.35 }), linen2 = cloth('#6d6878', '#4b465c', { raw: true, noise: 0.35 }), iron = metal('#66626e', '#45424e', { raw: true });
+  const flesh: Paint = skin('#8e7fae', '#5f5284', { raw: true, noise: 0.25 }), belly: Paint = skin('#baa9c8', '#8470a2', { raw: true, noise: 0.2 }), rib = bone('#f6ebcf', '#d0bf9c', { raw: true }), claw = bone('#fbf0d6', '#c2b094', { raw: true }), linen = cloth('#4f4a78', '#38345c', { raw: true, noise: 0.35 }), linen2 = cloth('#676096', '#484272', { raw: true, noise: 0.35 }), iron = metal('#66626e', '#45424e', { raw: true });
   const soul = glow('#5fe3d0', 0.85), deep = glow('#1f6f78', 0.45), hot = glow('#c4fff2', 1);
 
   // Leib: unten schmal, praller Bauch, buckliger Rücken; vorn klafft die Bauchhöhle
@@ -53,14 +53,14 @@ export function soulEater(detail: number): FigureModel {
   const rim: V3[] = []; for (let i = 0; i <= 18; i++) rim.push(ring((i / 18) * 2 * PI, 0.196, 0.125)); s.tube(rim, (t) => 0.027 + 0.007 * Math.sin(t * PI * 14), belly, { skin: 'head', seg: 5, steps: 18, caps: false, hatch: 0 });
   surface(s, (u, v) => ring(u * 2 * PI, lerp(0.19, 0.012, v ** 0.8), 0.125 - 0.075 * v), { ...deep, c: '#2b8f92', c2: '#c9fff4', glow: 0.8 }, { skin: 'head', nu: 14, nv: 4, from: ring(0, 0, -0.6), noOcc: true, line: false });
   s.at(ring(0, 0, 0.07), [T, 0, 0], 1, () => s.ball([0.008, 0.02, -0.006], [0.085, 0.055, 0.075], hot, { skin: 'head', seg: 8, rows: 5, noOcc: true, line: false, crease: 18 }));
-  FINGERS.forEach(([a, l], i) => s.horn([ring(a, 0.175, 0.06), ring(a, 0.265, 0.08 + l * 0.4), ring(a + 0.05, 0.255, 0.08 + l * 0.78), ring(a + 0.12, 0.165, 0.08 + l * 1.04)], 0.042, claw, { skin: 'x_f' + i, seg: 6, steps: 7, ribs: 0.12, taper: 1.9, hatch: 0.2 }));
+  FINGERS.forEach(([a, l], i) => s.horn([ring(a, 0.175, 0.06), ring(a, 0.265, 0.08 + l * 0.4), ring(a + 0.05, 0.255, 0.08 + l * 0.78), ring(a + 0.12, 0.165, 0.08 + l * 1.04)], 0.056, claw, { skin: 'x_f' + i, seg: 6, steps: 7, ribs: 0.12, taper: 1.9, hatch: 0.2 }));
 
   // dürre lange Arme; links eine Schelle mit gerissener Kette
   s.both((sd) => {
     const L = rig.body.armU, F = rig.body.armL;
-    armFrame(s, () => limb(s, [[0.07, 0.075, -0.05], [0, 0.084], [-0.09, 0.062], [-L * 0.6, 0.039], [-L * 0.94, 0.038], [-L * 1.03, 0.047], [-L - F * 0.25, 0.044], [-L - F * 0.6, 0.029], [-L - F, 0.027]], flesh, { skin: ['shL', 'armL', 'foreL'], seg: 7, cord: 0.35, caps: 'start' }));
-    clawHand(s, skin('#6a6177', '#d8cdb4', { raw: true }), { len: sd > 0 ? 0.26 : 0.33, r: 0.0185, k: sd > 0 ? 1.05 : 1.2, spread: 1.4, seg: 4 });
-    if (sd > 0) armFrame(s, () => { s.loft([[L * 1.12, 0.05], [L * 1.13, 0.061], [L * 1.24, 0.058], [L * 1.25, 0.046]].map(([y, r]) => ({ p: [0, -y!, 0] as V3, r: r! })), iron, { skin: 'foreL', seg: 8, crease: 30 }); for (let i = 0; i < 3; i++) s.gem([0.066, -L * 1.27 - i * 0.055, 0], 0.017, 0.036, iron, { skin: 'foreL', seg: 4, waist: 0.4, noOcc: true }); });
+    armFrame(s, () => limb(s, [[0.07, 0.075, -0.05], [0, 0.084], [-0.09, 0.074], [-L * 0.6, 0.056], [-L * 0.94, 0.054], [-L * 1.03, 0.066], [-L - F * 0.25, 0.064], [-L - F * 0.6, 0.05], [-L - F, 0.044]], flesh, { skin: ['shL', 'armL', 'foreL'], seg: 7, cord: 0.35, caps: 'start' }));
+    clawHand(s, skin('#8e7fae', '#f4e8cc', { raw: true }), { len: sd > 0 ? 0.26 : 0.33, r: 0.023, k: sd > 0 ? 1.35 : 1.6, spread: 1.4, seg: 4 });
+    if (sd > 0) armFrame(s, () => { s.loft([[L * 1.12, 0.066], [L * 1.13, 0.08], [L * 1.24, 0.076], [L * 1.25, 0.06]].map(([y, r]) => ({ p: [0, -y!, 0] as V3, r: r! })), iron, { skin: 'foreL', seg: 8, crease: 30 }); for (let i = 0; i < 3; i++) s.gem([0.084, -L * 1.27 - i * 0.055, 0], 0.017, 0.036, iron, { skin: 'foreL', seg: 4, waist: 0.4, noOcc: true }); });
   });
   // Rückgrat bricht durch die Haut, links davon ein Nest aus Seelenblasen
   for (let i = 0; i < 3; i++) { const y = sh + 0.09 - i * 0.15, q = P(PI, y), l = 0.16 - i * 0.025; s.horn([[0.01, y + 0.01, q[2] + 0.03], [0.0, y + 0.05, q[2] - l * 0.6], [0, y - l * 0.2, q[2] - l * 1.2]], 0.044, claw, { skin: ['spine', 'chest'], seg: 5, steps: 3, flat: 1.5 }); }
@@ -71,7 +71,7 @@ export function soulEater(detail: number): FigureModel {
   tatter(s, linen, hang, { skin: chainSkin(rig, ln), n: 4, nv: 6, from: [0, sh, 0.2], seed: 14, min: 0.6, over: 0.32, p2: linen2, tip: 0.3 });
   s.right(() => armFrame(s, () => tatter(s, linen2, (u, v) => { const a = lerp(-2.6, 2.2, u), r = lerp(0.055, 0.125, v ** 0.6); return [Math.cos(a) * r - 0.05 * (1 - v), 0.11 - 0.32 * v ** 1.3, Math.sin(a) * r * 1.15]; }, { skin: ['shL', 'armL'], n: 4, nv: 3, from: [0, -0.1, 0], seed: 4, min: 0.62, over: 0.26, tip: 0.4 })));
   tatter(s, linen, (u, v) => { const a = u * 2 * PI + 0.4, q = P(a, H + 0.02 - v * 0.02, 0.012); return [q[0] * (1 + v * 0.15), H + 0.05 - v * 0.36, q[2] * (1 + v * 0.15)]; }, { skin: (x, _y, z, _u, v) => ['hips', 1 - v * 0.7, z > 0.02 ? (x > 0 ? 'ta0' : 'tb0') : x > 0 ? 'td0' : 'tc0', v * 0.7], n: 7, nv: 3, from: [0, H, 0], seed: 6, min: 0.5, tip: 0.45 });
-  for (const t of tent) s.horn(t.pts, t.r, skin('#5d5470', '#4faea5', { raw: true }), { skin: chainSkin(rig, [t.n]), seg: 6, steps: 8, ribs: 0.09, taper: 1.35, hatch: 1.45 });
+  for (const t of tent) s.horn(t.pts, t.r, skin('#5a5684', '#6fe0cc', { raw: true }), { skin: chainSkin(rig, [t.n]), seg: 6, steps: 8, ribs: 0.09, taper: 1.35, hatch: 1.45 });
 
   // Seelen treiben im Käfig; die Finger spreizen sich beim Ausholen und schnappen beim Biss zusammen
   const ids = SOULS.map((_, i) => rig.id('x_s' + i)), fin = FINGERS.map((_, i) => rig.id('x_f' + i)), axes = FINGERS.map(([a]) => { const p = ring(a + PI / 2, 1, 0), o = ring(0, 0, 0); return new THREE.Vector3(p[0] - o[0], p[1] - o[1], p[2] - o[2]).normalize(); });
