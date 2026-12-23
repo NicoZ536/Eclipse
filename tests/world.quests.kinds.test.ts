@@ -16,6 +16,11 @@ describe('Eigenheiten', () => {
     for (const spare of [1, 0]) { calm(w); w.damage(null, ward()!, { amount: 1e9, flat: true, element: 'physical' }); run(w, 0.3); expect(q.guard!.spare).toBe(spare); const i = w.state.interactables.find((o) => o.data.help)!; p.x = p.px = i.x + 1; p.z = p.pz = i.z; for (let t = 0; t < 130; t++) { w.inputs.get(p.id)!.buttons = BTN.interact; w.step(); w.drain(); if (ward()) break; } w.inputs.get(p.id)!.buttons = 0; run(w, 0.2); expect(ward()!.hp / ward()!.stats.maxHp).toBeGreaterThan(0.45); }
     w.damage(null, ward()!, { amount: 1e9, flat: true, element: 'physical' }); run(w, 0.3); expect(w.state.run.phase).toBe('failed');
   });
+  it('Geleit: Bleibt er zurück, zeigt der Pfeil sofort zu ihm', () => {
+    const { w, ps } = start('escort'), p = ps[0]!, ward = w.state.actors.find((a) => a.defId === 'ward_guest')!, away = (d: number, s: number) => { for (let t = 0; t < s * 60; t++) { p.x = p.px = ward.x + d; p.z = p.pz = ward.z; w.step(); w.drain(); } };
+    away(30, 1); away(3, 0.1); expect(w.state.run.objective).not.toContain('wartet auf euch'); const at = { x: ward.x, z: ward.z }; away(11.5, 1); expect(Math.hypot(ward.x - at.x, ward.z - at.z)).toBeLessThan(0.8);
+    expect(w.state.run.objective).toContain('wartet auf euch'); expect(Math.hypot(w.state.run.goal!.x - ward.x, w.state.run.goal!.z - ward.z)).toBeLessThan(0.5);
+  });
   it('Bergen: tragen macht langsam, zuschlagen legt ab, wer verschwindet, lässt die Last liegen', () => {
     const { w, ps, q } = start('salvage', 0, 2), [a, b] = ps as [typeof ps[0], typeof ps[0]], i = markThing(w, 0)!, use = QuestKinds.get('salvage'); expect(use).toBeTruthy(); w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); const lift = (p: typeof a) => { calm(w); w.mem.fights = []; p.x = p.px = i.x + 0.8; p.z = p.pz = i.z; for (let t = 0; t < 90 && i.state !== 1; t++) { w.inputs.get(p.id)!.buttons = BTN.interact; w.step(); w.drain(); } w.inputs.get(p.id)!.buttons = 0; run(w, 0.1); expect(i.state).toBe(1); expect(q.carrier).toBe(p.id); };
     lift(a); expect(w.has(a, 'slow')).toBe(true); run(w, 0.4); w.inputs.get(a.id)!.buttons = BTN.attack; run(w, 0.3); w.inputs.get(a.id)!.buttons = 0; expect(i.state).toBe(0); expect(q.carrier).toBe(0); expect(i.prompt).not.toBe('');

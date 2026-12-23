@@ -99,9 +99,10 @@ describe('Heimatbasis: Karte', () => {
 
 describe('Heimatbasis: Laufzeit', () => {
   const start = (l: number) => { const w = new World(hubSpec(l)); const p = w.addPlayer(setupFor()); return { w, p }; }, dummies = (w: World) => w.state.actors.filter((a) => a.defId === 'training_dummy');
-  it('zeigt erst zu Reesa, solange sie etwas zu sagen hat, dann durch das Portal', () => {
-    const { w } = start(0), g = w.state.interactables.find((i) => i.data.building === 'portal')!, reesa = w.state.interactables.find((i) => i.data.npc === 'veyra')!; w.step(); expect(w.state.run.objective).toBe('Sprecht mit Reesa am Portal'); expect(w.state.run.goal).toEqual({ x: reesa.x, z: reesa.z });
-    const spy = vi.spyOn(talk, 'hasNews').mockImplementation(() => false); run(w, 1.2); spy.mockRestore(); expect(w.state.run.objective).toContain('Geht durch das Portal'); expect(w.state.run.goal).toEqual({ x: g.x, z: g.z });
+  it('zeigt erst auf Reesa am Portal, danach auf das Portal selbst', () => {
+    const { w } = start(0), at = (f: (i: (typeof w.state.interactables)[number]) => boolean) => { const i = w.state.interactables.find(f)!; return { x: i.x, z: i.z }; };
+    w.step(); expect(w.state.run.objective).toContain('Portal'); expect(w.state.run.goal).toEqual(at((i) => i.kind === 'npc' && i.data.npc === 'veyra'));
+    const news = vi.spyOn(talk, 'hasNews').mockReturnValue(false); run(w, 2); news.mockRestore(); expect(w.state.run.objective).toContain('Geht durch das Portal'); expect(w.state.run.goal).toEqual(at((i) => i.data.building === 'portal'));
   });
   it('stellt drei bis fünf Puppen auf, die nicht verschwinden', () => {
     for (const [l, n] of [[0, 3], [1, 3], [2, 4], [3, 5]] as const) { const { w } = start(l), room = w.map.rooms.find((r) => r.tags.includes('training'))!; expect(dummies(w)).toHaveLength(0); w.step(); expect(dummies(w)).toHaveLength(n); for (const d of dummies(w)) expect(Math.hypot(d.x - room.x, d.z - room.z)).toBeLessThan(room.r); }
