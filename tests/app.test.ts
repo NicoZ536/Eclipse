@@ -259,3 +259,58 @@ describe('Funde der Reise anlegen', () => {
     a.act((_p: any, c: any) => { c.equipment.chest = fake; return { ok: true }; }); await g.sim(2); expect(w.players[0]!.stats.maxHp).toBe(power); expect(w.players[0]!.setup!.look.armorTier).toBeLessThan(5);
   });
 });
+
+describe('Laden hinter dem Ladebild', () => {
+  /** Ladebild von Hand: `paint` meldet, dass es auf dem Schirm steht */
+  const veil = (a: any, auto = false) => { const c: any = { up: false, views: [], lowered: 0, waits: [], raise: (v: any) => { c.up = true; c.views.push(v); return auto ? Promise.resolve() : new Promise<void>((ok) => c.waits.push(ok)); }, lower: () => { if (c.up) c.lowered++; c.up = false; }, paint: async () => { for (const w of c.waits.splice(0)) w(); await rest(); } }; a.curtain = c; return c; };
+  const rest = async () => { for (let i = 0; i < 6; i++) await new Promise((ok) => setTimeout(ok, 0)); }, look = (a: any, n = 2) => { for (let i = 0; i < n; i++) a.frame(1 / 60); };
+  const built = (a: any) => { const log: string[] = []; a.render.setLevel = (m: any) => void log.push(m?.regionId ?? '-'); return log; };
+
+  it('zeigt es, bevor gebaut wird, und räumt es erst nach den ersten fertigen Bildern weg', async () => {
+    const a = make(), c = veil(a), log = built(a), drawn = vi.fn(); a.render.frame = drawn; a.enterHub(); await rest(); look(a);
+    expect([a.screen, a.session, log, c.up, drawn.mock.calls.length]).toEqual(['loading', null, [], true, 0]); expect(c.views).toEqual([{ place: 'hub', why: undefined }]);
+    await c.paint(); expect([a.screen, a.session.map.regionId, log, c.up]).toEqual(['game', 'hub', ['hub'], true]); look(a, 1); expect(c.up).toBe(true); look(a, 1); expect([c.up, c.lowered, drawn.mock.calls.length]).toEqual([false, 1, 2]);
+  });
+  it('hält die Welt an, solange man sie nicht sieht', async () => { const a = make(), c = veil(a); built(a); a.startExpedition('woods', 'wanderer'); await c.paint(); const at = a.session.state.time; look(a, 2); expect(a.session.state.time).toBe(at); look(a, 2); expect(a.session.state.time).toBeGreaterThan(at); });
+  it('startet kein zweites Mal', async () => {
+    const a = make(), c = veil(a), log = built(a); a.profile.story.unlockedRegions = ['woods', 'valtheris']; expect(a.startExpedition('woods', 'wanderer').ok).toBe(true); expect(a.startExpedition('valtheris', 'wanderer').ok).toBe(false); a.enterHub(); a.returnToHub();
+    await c.paint(); look(a); expect([log, c.views.length, a.session.map.regionId, a.character.stats.runs]).toEqual([['woods'], 1, 'woods', 0]);
+  });
+  it('gibt bei einem Fehler im Aufbau den Titel frei, und danach geht es wieder', async () => {
+    const a = make(), c = veil(a), say = vi.spyOn(console, 'error').mockImplementation(() => {}); a.render.setLevel = (m: any) => { if (m) throw new Error('kein Speicher'); };
+    a.enterHub(); await c.paint(); expect([a.screen, a.session, c.up]).toEqual(['title', null, false]); expect(a.toasts.at(-1)).toMatch(/ließ sich nicht aufbauen/); expect(say).toHaveBeenCalled();
+    built(a); a.enterHub(); await c.paint(); look(a); expect([a.screen, c.up]).toEqual(['game', false]); say.mockRestore();
+  });
+  it('bleibt auch dann nicht stehen, wenn nach dem Aufbau kein Bild mehr gelingt', async () => {
+    const a = make(), c = veil(a); built(a); a.enterHub(); await c.paint(); a.render.frame = () => { throw new Error('Bild'); }; const late = performance.now() + 6100, clock = vi.spyOn(performance, 'now');
+    expect(() => look(a, 1)).toThrow(); expect(c.up).toBe(true); clock.mockReturnValue(late); expect(() => look(a, 1)).toThrow(); expect(c.up).toBe(false); clock.mockRestore();
+  });
+  it('baut in Schritten und räumt Halbfertiges ab, wenn es anders kommt', async () => {
+    const a = make(), c = veil(a); let steps = 0, tidy = 0; built(a); a.render.raiseLevel = function* () { try { for (;;) { steps++; const until = performance.now() + 30; while (performance.now() < until); yield; } } finally { tidy++; } };
+    a.enterHub(); await c.paint(); expect(steps).toBeGreaterThan(1); expect(a.screen).toBe('loading'); a.quitToTitle(); await rest(); const n = steps; await rest(); expect([steps - n, tidy, a.screen, a.session, c.up]).toEqual([0, 1, 'title', null, false]);
+  });
+  it('gilt auch für den Weg zurück zum Titel', async () => {
+    const a = make(); a.enterHub(); const c = veil(a), back = vi.fn(); a.render.setBackdrop = back; a.quitToTitle(); expect([c.up, a.screen, a.session, back.mock.calls.length]).toEqual([true, 'loading', null, 0]); await c.paint(); look(a); expect([a.screen, c.up, back.mock.calls.length]).toEqual(['title', false, 1]);
+  });
+  it('deckt in den Menüs nur zu, was wirklich dauert', async () => {
+    const a = make(), c = veil(a), slow = (ms: number) => { a.render.setBackdrop = () => { const until = performance.now() + ms; while (performance.now() < until); }; }; a.go('create'); expect(a.screen).toBe('loading'); await c.paint(); look(a); expect([a.screen, c.up]).toEqual(['create', false]);
+    a.go('title'); a.go('create'); a.go('select'); expect([a.screen, c.views.length]).toEqual(['select', 1]); slow(230); a.go('title'); expect(c.views.length).toBe(1); a.go('select'); a.go('title'); expect([a.screen, c.views.at(-1)]).toEqual(['loading', { place: 'title' }]); await c.paint(); look(a); expect(a.screen).toBe('title');
+  });
+  it('baut die Zuflucht unter dem offenen Fenster um, der Held bleibt an seinem Platz', async () => {
+    const a = make(); a.enterHub(); const p = a.session.world.players.find((x: any) => x.id === a.session.localId); p.x += 1.5; const at = [p.x, p.z], old = a.session, c = veil(a); a.rebuildHub(); expect(c.views).toEqual([{ place: 'hub', why: 'build' }]); expect(a.session).toBe(old);
+    await c.paint(); const q = a.session.world.players.find((x: any) => x.id === a.session.localId); expect(a.session).not.toBe(old); expect(Math.hypot(q.x - at[0]!, q.z - at[1]!)).toBeLessThan(0.6);
+  });
+
+  it('hält im Raum niemanden auf: Wer noch lädt, kommt nach', async () => {
+    const g = await group('guardian', 'arcanist'), [a, b] = g.l, c = veil(b); built(b); expect(a.startExpedition('woods', 'wanderer').ok).toBe(true); await settle(); await g.sim(0.5);
+    expect([a.screen, a.session.map.regionId]).toEqual(['game', 'woods']); expect([b.screen, c.up, c.views.at(-1).place]).toEqual(['loading', true, 'woods']); const w = g.s.world(), t = w.state.time; await g.sim(1); expect(w.state.time).toBeGreaterThan(t);
+    await c.paint(); await c.paint(); await settle(); await g.sim(0.5); expect([b.screen, b.session.map.regionId, c.up]).toEqual(['game', 'woods', false]); expect(b.session.state.actors.some((x: any) => x.id === b.session.localId)).toBe(true);
+  });
+  it('gibt im Raum wieder frei, wenn die Leitung beim Laden abreißt, und kommt danach doch an', async () => {
+    const g = await group('guardian', 'arcanist'), [a, b] = g.l, c = veil(b); built(b); a.startExpedition('woods', 'wanderer'); await settle(); await g.sim(0.3); expect(c.up).toBe(true);
+    b.coop.t.close(); await settle(); expect([c.up, b.screen]).toEqual([false, 'game']); await g.sim(3); await settle(); expect(c.up).toBe(true); await c.paint(); await c.paint(); await settle(); await g.sim(0.5); expect([b.screen, b.session.map.regionId, c.up]).toEqual(['game', 'woods', false]);
+  });
+  it('schließt es, wenn der Platz beim Laden verloren geht', async () => {
+    const g = await group('guardian', 'arcanist'), [a, b] = g.l, c = veil(b); built(b); a.startExpedition('woods', 'wanderer'); await settle(); await g.sim(0.3); expect(b.screen).toBe('loading'); b.leaveCoop(); await c.paint(); await settle(); look(b); expect([c.up, b.session, b.screen === 'loading']).toEqual([false, null, false]);
+  });
+});

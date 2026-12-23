@@ -21,6 +21,7 @@ import { deviceInfo, Governor, guessPhone, guessTier, pixelScale, qualityFor, re
 import { ProgramKeeper, warmDraw } from './core/warm';
 import { SightWindows } from './sight';
 import { FigureStage } from './stage';
+import { finishSteps, type Steps } from './figures/core/tables';
 import { Warmup } from './warm';
 
 /** Verbindet Kamera, Umgebung, Figuren, Effekte, Nachbearbeitung und Qualitätsautomatik. */
@@ -84,15 +85,21 @@ class Renderer implements RenderApi {
   }
 
   // ---- Welt und Menüs
-  setLevel(map: LevelMap | null) { this.pacer.onLevel(); if (map && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } this.buildLevel(map); }
-  private buildLevel(map: LevelMap | null) {
-    this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return;
-    this.env = createEnvironment(this.deps, map); this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z);
+  setLevel(map: LevelMap | null) { finishSteps(this.raiseLevel(map)); }
+  /** Dasselbe in Schritten, siehe app/loading.ts. Bricht jemand ab, räumt der nächste Aufbau das Halbfertige weg. */
+  *raiseLevel(map: LevelMap | null): Steps { this.pacer.onLevel(); if (map && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } yield* this.levelSteps(map); }
+  private buildLevel(map: LevelMap | null) { finishSteps(this.levelSteps(map)); }
+  /** zählt die Aufbauten: Ein neuer beendet den, der noch zwischen zwei Schritten steht */ private building = 0;
+  private *levelSteps(map: LevelMap | null): Steps {
+    const nr = ++this.building;
+    this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return;
+    this.env = createEnvironment(this.deps, map); this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z); yield; if (nr !== this.building) return;
     // Shader vor dem ersten Bild übersetzen, auch die unsichtbarer Effektnetze
-    this.env.update(0.016, this.rig.focus, null, this.rig.cam); const figs = this.stage.preload(map.regionId); for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); }
-    this.compile(this.scene, this.rig.cam); for (const f of figs) { this.scene.remove(f.root); f.dispose(); }
+    this.env.update(0.016, this.rig.focus, null, this.rig.cam); const figs = yield* this.stage.preloading(map.regionId); // auch hier zählt nur der letzte Aufbau, siehe unten
+    try { for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } yield; if (nr !== this.building) return; yield* this.compiling(this.scene, this.rig.cam); } finally { for (const f of figs) { this.scene.remove(f.root); f.dispose(); } }
   }
-  private compile(scene: THREE.Scene, cam: THREE.Camera) { const { gl } = this; if (this.post) this.post.warm(gl, scene, cam); else gl.compile(scene, cam); warmDraw(gl, scene, cam, this.post?.target ?? null); this.programs.scan(scene); gl.shadowMap.needsUpdate = true; this.warmup.reset(); this.gov.rest(3); this.pacer.rest(1.5); }
+  private compile(scene: THREE.Scene, cam: THREE.Camera) { finishSteps(this.compiling(scene, cam)); }
+  private *compiling(scene: THREE.Scene, cam: THREE.Camera): Steps { const { gl } = this; if (this.post) this.post.warm(gl, scene, cam); else gl.compile(scene, cam); yield; warmDraw(gl, scene, cam, this.post?.target ?? null); this.programs.scan(scene); gl.shadowMap.needsUpdate = true; this.warmup.reset(); this.gov.rest(3); this.pacer.rest(1.5); }
   setBackdrop(b: Backdrop | null) {
     this.backSpec = b; this.gov.enter(b ? 'menu' : 'world'); this.resize();
     this.back?.dispose(); this.back = null; if (!b) { if (this.env) this.post?.theme(this.env.theme); return; }
