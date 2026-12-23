@@ -3,18 +3,15 @@ import type { ClassId } from '../../contracts/ids';
 import type { Gender, ItemBase } from './bases';
 import { homePalette } from './arsenal';
 import { suitLook, type Suit, type SuitPart, type Weight } from './looks/armor';
-import { base, weigh, worthOf, type Mix } from './make';
+import { base, suitStats, worthOf, type Mix } from './make';
 import type { Source } from './sources';
 
 type Piece = readonly [name: string, gender: Gender];
 export interface Family extends Omit<Suit, 'pal'> { id: string; from: Source; favors?: ClassId; pal?: Suit['pal']; /** Eigenart neben Rüstung und dem Wert des Gewichts */ mix: Mix; names: readonly [helm: Piece, chest: Piece, gloves: Piece, legs: Piece, boots: Piece] }
 export const SUIT_PARTS: readonly SuitPart[] = ['helm', 'chest', 'gloves', 'legs', 'boots'];
 const KIND: Record<Weight, string> = { heavy: 'Schwere Rüstung', light: 'Leichte Rüstung', cloth: 'Gewand' };
-/** Anteil des Platzes und Gesamtmenge; wie beim ersten Bestand */
-const PART: Record<SuitPart, number> = { helm: 1, chest: 1.6, gloves: 0.8, legs: 1.3, boots: 0.8 }, SUM = 1.36;
-/** Mindestanteil Rüstung: hält die Gewichte auseinander */
-const ARMOR: Record<Weight, number> = { heavy: 1.18, light: 0.82, cloth: 0.5 };
-const part = (weight: Weight, mix: Mix, p: SuitPart, worth: number): ItemBase['stats'] => { const a = PART[p] * worth; return [{ stat: 'armor', k: Math.round(ARMOR[weight] * a * 1000) / 1000 }, ...weigh(mix, (SUM - ARMOR[weight] * 0.8) * a)]; };
+/** Größe des Platzes, wie beim ersten Bestand */
+const PART: Record<SuitPart, number> = { helm: 1, chest: 1.6, gloves: 0.8, legs: 1.3, boots: 0.8 };
 
 const f = (id: string, weight: Weight, from: Source, look: Pick<Suit, 'crest' | 'shoulder' | 'chest' | 'mark' | 'glove' | 'leg' | 'boot' | 'back' | 'flair'>, mix: Mix, names: Family['names'], o: Partial<Pick<Family, 'favors' | 'pal' | 'tint'>> = {}): Family => ({ id, weight, from, mix, names, ...look, ...o });
 export const FAMILIES: readonly Family[] = [
@@ -59,5 +56,5 @@ export const FAMILIES: readonly Family[] = [
 ];
 export const suitOf = (u: Family): Suit => ({ ...u, pal: u.pal ?? homePalette(u.from) });
 /** Alle fünf Teile einer Familie als Grundformen */
-export const familyBases = (u: Family, unique?: string): ItemBase[] => SUIT_PARTS.map((p, i) => base(p, KIND[u.weight], [`a_${p}_${u.id}`, u.names[i]![0], u.names[i]![1], u.from], part(u.weight, u.mix, p, worthOf(u.from)), () => suitLook(suitOf(u), p), { weight: u.weight, ...(u.favors ? { favors: u.favors } : {}), ...(unique ? { unique } : {}) }));
+export const familyBases = (u: Family, unique?: string): ItemBase[] => SUIT_PARTS.map((p, i) => base(p, KIND[u.weight], [`a_${p}_${u.id}`, u.names[i]![0], u.names[i]![1], u.from], suitStats(u.weight, u.mix, PART[p] * worthOf(u.from)), () => suitLook(suitOf(u), p), { weight: u.weight, ...(u.favors ? { favors: u.favors } : {}), ...(unique ? { unique } : {}) }));
 export const WARDROBE: ItemBase[] = FAMILIES.flatMap((u) => familyBases(u));

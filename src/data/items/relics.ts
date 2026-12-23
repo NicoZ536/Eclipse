@@ -10,7 +10,7 @@ import { amulet, finger } from './looks/jewels';
 import { mark } from './looks/marks';
 import { lantern, shield, tome, vials } from './looks/offhands';
 import { around, ball, band, both, disc, gem, group, horn, lathe, mirrored, outline, plate, rays, ring, tube, type ItemLook, type PaletteId, type Solid } from './looks/solids';
-import { RING_COST, base, weaponStats, weigh, worthOf, type Mix } from './make';
+import { RING_COST, base, suitStats, weaponStats, weigh, worthOf, type Mix } from './make';
 import type { Source } from './sources';
 
 type Look = () => Omit<ItemLook, 'pal'> & { pal?: PaletteId };
@@ -77,7 +77,6 @@ const UNIQUES: ItemBase[] = [
 
 // ---------------------------------------------------------------- Sets: vier Teile aus einem Guss
 interface Kit { id: string; from: Source; weight: Suit['weight']; look: Partial<Suit> & Omit<Suit, 'pal' | 'weight'>; mix: Mix; jewel?: { slot: 'amulet' | 'ring'; mix: Mix; main: () => Solid[] }[]; parts: SuitPart[] }
-const ARMOR = { heavy: 1.18, light: 0.82, cloth: 0.5 } as const;
 const KITS: Kit[] = [
   { id: 'white_trail', from: 'hollow_stag', weight: 'light', parts: ['helm', 'chest', 'legs', 'boots'], mix: { moveSpeed: 0.15, dexterity: 0.6 }, look: { crest: 'antlers', shoulder: 'fur', chest: 'leaves', mark: 'stag', glove: 'bracer', leg: 'leaves', boot: 'fur', flair: 'ribbon', back: 'branches', tint: { bone: '#f4efe2', cloth: '#8a937a' } } },
   { id: 'kings_gate', from: 'fallen_guardian', weight: 'heavy', parts: ['helm', 'chest', 'gloves'], mix: { maxHp: 0.6, resist: 0.3 }, look: { crest: 'tower', shoulder: 'rampart', chest: 'plates', mark: 'crown', glove: 'plates', leg: 'greaves', boot: 'plates', flair: 'spikes', back: 'standards', tint: { steel: '#c2bba6' } }, jewel: [{ slot: 'ring', mix: { armor: 0.7, strength: 0.4 }, main: () => finger('wide', 'signet', 'crown') }] },
@@ -90,6 +89,6 @@ const KITS: Kit[] = [
 ];
 const GEAR_NAME: Record<ItemSlotType, [string, Gender]> = { helm: ['Haube', 'f'], chest: ['Mantel', 'm'], gloves: ['Handschuhe', 'p'], legs: ['Beinkleider', 'p'], boots: ['Stiefel', 'p'], amulet: ['Anhänger', 'm'], ring: ['Ring', 'm'], weapon: ['Waffe', 'f'], offhand: ['Nebenhand', 'f'] };
 const SET_BASES: ItemBase[] = KITS.flatMap((k) => { const w = worthOf(k.from), at = (slot: ItemSlotType) => [`s_${k.id}_${slot}`, ...GEAR_NAME[slot], k.from] as const, suit: Suit = { ...k.look, bandFlair: true, weight: k.weight, pal: k.look.pal ?? homePalette(k.from) };
-  return [...k.parts.map((p) => base(p, KIND[k.weight], at(p), [{ stat: 'armor' as const, k: Math.round(ARMOR[k.weight] * PART[p] * w * 1000) / 1000 }, ...weigh(k.mix, (1.36 - ARMOR[k.weight] * 0.8) * PART[p] * w)], () => suitLook(suit, p), { weight: k.weight, unique: `set_${k.id}` })), ...(k.jewel ?? []).map((j) => base(j.slot, j.slot === 'ring' ? 'Ring' : 'Amulett', at(j.slot), j.slot === 'ring' ? weigh(j.mix, w, RING_COST) : weigh(j.mix, 1.1 * w), () => ({ pal: homePalette(k.from), ...(k.look.tint ? { tint: k.look.tint } : {}), main: j.main() }), { unique: `set_${k.id}` }))]; });
+  return [...k.parts.map((p) => base(p, KIND[k.weight], at(p), suitStats(k.weight, k.mix, PART[p] * w), () => suitLook(suit, p), { weight: k.weight, unique: `set_${k.id}` })), ...(k.jewel ?? []).map((j) => base(j.slot, j.slot === 'ring' ? 'Ring' : 'Amulett', at(j.slot), j.slot === 'ring' ? weigh(j.mix, w, RING_COST) : weigh(j.mix, 1.1 * w), () => ({ pal: homePalette(k.from), ...(k.look.tint ? { tint: k.look.tint } : {}), main: j.main() }), { unique: `set_${k.id}` }))]; });
 export const RELICS: ItemBase[] = [...UNIQUES, ...SET_BASES];
 
