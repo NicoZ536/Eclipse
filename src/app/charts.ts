@@ -8,7 +8,7 @@ import type { MapSpec } from '../contracts/sim';
 import type { Chart } from './chart';
 
 /** Wovon die Karte abhängt: Gebiet, Startwert und Auftrag, in der Zuflucht auch der Ausbau. */
-const keyOf = (s: MapSpec) => (s.scene ? `${s.scene}|${s.seed}` : s.regionId === 'hub' ? `hub|${s.seed}|${JSON.stringify(Object.entries(s.buildings).sort())}` : `${s.regionId}|${s.seed}${s.quest ? `|${s.quest.id}|${s.quest.site}` : ''}`);
+const keyOf = (s: MapSpec) => (s.scene ? `${s.scene}|${s.seed}` : s.regionId === 'hub' ? `hub|${s.seed}${s.dawn ? '|tag' : ''}|${JSON.stringify(Object.entries(s.buildings).sort())}` : `${s.regionId}|${s.seed}${s.quest ? `|${s.quest.id}|${s.quest.site}` : ''}`);
 
 /** Was der Helfer können muss; Tests setzen einen eigenen ein. */
 export interface ChartWorker { postMessage(s: MapSpec): void; terminate(): void; onmessage: ((e: { data: Chart }) => void) | null; onerror: ((e: unknown) => void) | null }

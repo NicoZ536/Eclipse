@@ -31,7 +31,7 @@ export const brannoc: NpcDef = {
       weak: { tone: 'neutral', text: 'Wo die Kette schwach ist. Zwei Anker halten sie in der Zitadelle fest, und ganz am Ende zwei Siegel. Wenn ihr dort seid, zerschlagt zuerst die Anker.', options: [['Das hilft uns sehr.']] },
     }),
     talk('talk_brannoc_after_tyrant', { needs: [B.tyrant, 'talk_brannoc_after_oracle'] }, {
-      a: { tone: 'think', text: 'Ihr habt mit Karhaz gekämpft. Hat er gesagt, wofür er die Kette wollte?', options: [['Damit nie wieder ein Kind erfriert.', 'linn']] },
+      a: { tone: 'think', text: 'Ihr habt mit Karhaz gekämpft. Hat er gesagt, wofür er die Kette wollte?', alt: [[doneFlag('ash_sled'), 'Ihr habt mit Karhaz gekämpft. Hat er am Ende noch etwas gesagt?', 'think']], options: [['Damit nie wieder ein Kind erfriert.', 'linn']] },
       linn: { tone: 'sad', text: 'Seine Tochter, ja. Mein Urgroßvater hat ihr einmal einen Schlitten gebaut, das steht in seinem Auftragsbuch. Es entschuldigt nichts. Aber jetzt verstehe ich es.', alt: [[doneFlag('ash_sled'), 'Seine Tochter, ja. Ihren Schlitten sehe ich jeden Tag, er steht ja neben meinem Feuer. Es entschuldigt nichts, was Karhaz getan hat. Aber jetzt verstehe ich es.', 'sad']], options: [['Als Nächstes gehen wir in die Zitadelle.', 'smash']] },
       smash: { tone: 'angry', text: 'Dann bringt mir vorher eure Waffen, ich mache sie so stark, wie ich kann. Und dann schlagt diese verdammte Kette kaputt!', options: [['Verlass dich auf uns.']] },
     }),

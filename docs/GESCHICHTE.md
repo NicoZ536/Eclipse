@@ -23,6 +23,10 @@ Vor hundert Jahren hat Fürst Karhaz die Sonne an seine Zitadelle gekettet, um s
 
 **Nach dem Sieg weiterspielen:** Die Kette ist gerissen, aber ihre Reste ziehen sich nachts wieder zusammen, und mit ihnen kehren die Bosse zurück, jedes Mal schwächer im Willen, stärker im Kampf. Jeder Sieg macht die Tage länger. Mehr Erklärung braucht es nicht.
 
+**Was sich nach dem Sieg zeigt:** In der Zitadelle wird die schwarze Sonne golden (`uDawn` in `src/render/core/world.ts`). Die Zuflucht liegt danach im Tageslicht (`MapSpec.dawn`) und ist neu eingerichtet (`furnishDay` in `src/sim/world/gen/hub_dress.ts`): Festtafel, Corvins Garten, Jorens Grab, Reesas Sitzplatz, Tallas Waffenständer. Jeder im Hof schließt beim nächsten Besuch seinen Faden ab: Reesas Laternen brennen jeden Abend in der Zitadelle, die Sonnenhüter schreiben Ysolde, Linns Schlitten steht für den nächsten Winter bereit, der Kettenmeister hat gespürt, dass die Sonne nur warm ist. Nur oben am Pass liegt noch Schnee, dort geht es weiter.
+
+**Linns Tod:** Bei Karhaz ging das Brennholz aus. Er schickte Linn in seine Winterburg am Pass, und auf dem Weg dorthin ist sie erfroren. Der kleine Schlitten in Kapitel 4 ist ihr Spielzeug, nicht das Gefährt dieser Reise.
+
 ## Die Zwischengegner
 Vorgeschichten und Rahmensätze: `src/data/story/midbossTales.ts`. In einem Satz:
 - **Rabenjäger** (Wälder): Fallensteller, verhungert, als die Wege zuwuchsen; fängt jetzt Menschen statt Hasen.
