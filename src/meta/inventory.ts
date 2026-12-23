@@ -47,6 +47,11 @@ export const unequip = (slot: EquipSlot): MetaAction => (_p, c) => {
   const it = c.equipment[slot]; if (!it) return fail('Platz ist leer'); if (c.inventory.length >= INVENTORY_CAP) return fail('Dein Gepäck ist voll');
   delete c.equipment[slot]; c.inventory.push(it); return done();
 };
+/** Mehrere Plätze in einem Zug umrüsten; ohne `uid` wird der Platz leer. Klappt einer nicht, bleibt alles, wie es war. Erst anlegen, dann ablegen: So ist im Gepäck wieder frei, was vorher frei war. */
+export const wearAll = (want: readonly { slot: EquipSlot; uid: string | null }[]): MetaAction => (p, c) => {
+  const t: CharacterSave = { ...c, equipment: { ...c.equipment }, inventory: [...c.inventory] };
+  for (const w of [...want].sort((a, b) => Number(!a.uid) - Number(!b.uid))) { const r = (w.uid ? equip(w.uid, w.slot) : unequip(w.slot))(p, t); if (!r.ok) return r; } c.equipment = t.equipment; c.inventory = t.inventory; return done();
+};
 export const toggleLock = (uid: string): MetaAction => (_p, c) => { const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); at.item.locked = !at.item.locked; return done(at.item.locked ? 'Gesperrt' : 'Entsperrt'); };
 /** Entfernt die Neu-Markierung; `'*'` gilt für das ganze Gepäck, eine Liste für genau diese Stücke. */
 export const markSeen = (uid: string | readonly string[]): MetaAction => (_p, c) => {
