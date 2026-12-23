@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { hero, item, loot, runState } from './meta.helpers';
 import { CLASS_IDS } from '../src/contracts/ids';
-import { PLAIN_SAVE, SAVE_VERSION, type OpenRun, type ProfileSave } from '../src/contracts/meta';
+import { PLAIN_SAVE, WORLDS_SAVE, type OpenRun, type ProfileSave } from '../src/contracts/meta';
 import { goalList } from '../src/meta/goals';
 import { bookRun } from '../src/meta/booking';
 import { worldFor } from '../src/meta/common';
@@ -40,7 +40,7 @@ describe('Alte Stände', () => {
     }
   });
   it('ein neues Spiel nimmt ihnen nichts, und zurück ist alles wieder da', () => {
-    const p = old(4), was = json(p), c = fresh(p); expect(p.version).toBe(SAVE_VERSION); expect(p.resources.gold).toBe(0); expect(p.hub.buildings.smithy).toBe(0); expect(p.story).toMatchObject({ lore: [], bosses: {}, goals: [], unlockedRegions: ['woods'], unlockedDifficulties: ['wanderer'] }); expect(sharers(p, c)).toEqual([]); expect(p.settings).toEqual(was.settings);
+    const p = old(4), was = json(p), c = fresh(p); expect(p.version).toBe(WORLDS_SAVE); expect(p.resources.gold).toBe(0); expect(p.hub.buildings.smithy).toBe(0); expect(p.story).toMatchObject({ lore: [], bosses: {}, goals: [], unlockedRegions: ['woods'], unlockedDifficulties: ['wanderer'] }); expect(sharers(p, c)).toEqual([]); expect(p.settings).toEqual(was.settings);
     const q = load(p); expect(q.activeCharacter).toBe(c.id); activate(q, was.activeCharacter); expect([q.resources, q.hub, q.story, q.characters.slice(0, 4)]).toEqual([was.resources, was.hub, was.story, was.characters]); removeCharacter(q, c.id); expect(q).toEqual(was);
   });
   it('eine verlassene Zuflucht ohne Charakter bleibt aufgehoben, das neue Spiel beginnt trotzdem von vorn', () => { const p = old(1); p.characters = []; p.activeCharacter = null; const c = fresh(p); expect(p.resources.gold).toBe(0); const q = load(p); expect(Object.values(q.worlds!).map((w) => w.resources.gold)).toEqual([777]); removeCharacter(q, c.id); expect(load(q).worlds).toEqual(q.worlds); });

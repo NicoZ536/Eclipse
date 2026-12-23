@@ -106,11 +106,11 @@ export const ashlands: ChapterDef = {
       then: 'Bringt die Helfer zurück', won: 'Alle Helfer leben. Maera schläft heute bestimmt besser.',
     },
     {
-      id: 'ash_banners', kind: 'seals', by: 'talla', name: 'Karhaz’ alte Fahnen', what: 'Fahnen', sites: ['a_ader', 'a_haus', 'a_rand'], rooms: ['Friedhof der Klingen'],
-      why: 'Um drei alte Fahnen sammeln sich Karhaz’ tote Soldaten. Talla sagt: Reißt die Fahnen um, dann laufen sie auseinander.',
-      mark: { look: 'banner_torn', prompt: '' },
-      goal: 'Reißt die Fahnen um', found: ['Die erste Fahne liegt am Boden. Zwei stehen noch.', 'Zwei Fahnen liegen am Boden. Eine steht noch.', 'Alle Fahnen liegen am Boden! Die Soldaten sind wütend. Lauft zum Portal!'],
-      then: 'Lauft zum Portal', won: 'Ohne ihre Fahnen laufen die Soldaten auseinander. Talla hatte recht.',
+      id: 'ash_arsenal', kind: 'seals', by: 'talla', name: 'Schwerter für die Toten', what: 'Waffenständer', sites: ['a_ader', 'a_haus', 'a_rand'], rooms: ['Friedhof der Klingen'],
+      why: 'Karhaz’ tote Soldaten holen sich an drei Waffenständern immer neue Schwerter. Talla sagt: Macht sie kaputt, dann bleiben ihnen nur die Fäuste.',
+      mark: { look: 'weapon_rack', prompt: '' },
+      goal: 'Zerstört die Waffenständer', found: ['Der erste Waffenständer ist Kleinholz. Zwei stehen noch.', 'Zwei sind Kleinholz. Einer steht noch.', 'Alle drei sind Kleinholz! Die Soldaten sind wütend. Lauft zum Portal!'],
+      then: 'Lauft zum Portal', won: 'Keine neuen Schwerter mehr für die Toten. Talla ist sehr zufrieden.',
     },
     {
       id: 'ash_vents', kind: 'seals', by: 'maera', name: 'Die Ascheschlote', what: 'Schlote', sites: ['a_zoll', 'a_gassen'], rooms: ['Das Schlotfeld'],

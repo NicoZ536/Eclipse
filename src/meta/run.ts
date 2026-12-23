@@ -6,6 +6,7 @@ import type { RunPlayerLoot, RunState } from '../contracts/sim';
 import { generateItem, rank } from '../data/items';
 import { CHAPTERS } from '../data/chapters';
 import { pace } from '../data/pace';
+import type { Source } from '../data/items/sources';
 import { sanctuaryPerk } from '../data/sanctuary';
 import { dropLevel } from '../sim/loot';
 import { DIFFICULTY } from '../sim/world/director';
@@ -71,7 +72,7 @@ function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: Boss
 function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: BossId, on: DifficultyId): { bonus: Cost; item: ItemInstance } | null {
   const before = p.story.bosses[boss], d = level(on); if (before !== undefined && level(before) >= d) return null;
   p.story.bosses[boss] = on; const area = Regions.get(run.regionId).level + DIFFICULTY[on].level;
-  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= pace().bossLegend ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c) });
+  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= pace().bossLegend ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source, boss] });
   return { bonus: { shards: 4 + d * 6, essence: 30 + d * 40 }, item };
 }
 /** Packt Funde ein, auch über die Grenze des Gepäcks hinaus. Erst ab BAG_LIMIT wird Gewöhnliches und Ungewöhnliches zerlegt, das Geringste zuerst. */

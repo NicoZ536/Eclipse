@@ -3,12 +3,13 @@ import type { RegionId } from '../../contracts/ids';
 import type { ChapterDef, QuestText } from './types';
 import { ashlands } from './ashlands';
 import { citadel } from './citadel';
+import { sanctum } from './sanctum';
 import { valtheris } from './valtheris';
 import { woods } from './woods';
 
 export type { ChapterDef, QuestMark, QuestText, StageDef } from './types';
 export const CHAPTERS: Partial<Record<RegionId, ChapterDef>> = {
-  woods, valtheris,
+  woods, valtheris, sanctum,
   // Kapitel 4 und 5
   ashlands, citadel,
 };

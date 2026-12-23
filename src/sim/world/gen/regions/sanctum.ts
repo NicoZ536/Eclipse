@@ -89,7 +89,22 @@ const keys: RoomModule[] = [
 /** Säulen und Bruchstücke am Rand kleiner Kammern */
 const ruinedRim = (x: Parameters<RoomModule['dress']>[0], n = 8) => T.fringe(x, n, 1.1, (s, i, b) => { s.put(b > 0 && i % 2 ? 'pillar' : i % 3 ? 'pillar_broken' : 'urn', 0, 0); if (i % 2) s.put('vines', 0.9, 0.4); }, { keep: 0.72 });
 
+/** Schauplätze der Kapitelschritte */
+const extra: RoomModule[] = [
+  {
+    name: 'Das alte Schleusenwerk',
+    shape: (x) => { T.flood(x, G.stone); T.bank(x, BACK, 3.4, G.moss, 0.15); T.pool(x, T.free(x, FRONT), x.room.r * 0.8, x.room.r * 0.5, 3.6, G.shallow); T.ways(x, 3.4); },
+    dress: (x) => { place(x, 3, D.conduit, D.anchor, D.flotsam); T.fringe(x, 10, 1.2, (s, i, b) => { s.put(b > 0 && i % 2 ? 'chain_pillar' : i % 3 ? 'pillar_broken' : 'barrel', 0, 0); if (i % 3 === 1) s.put('vines', 1, 0.3); }, { keep: 0.75 }); },
+  },
+  {
+    // Am Fuß der Treppe steht das Wasser. Hier sitzt Joren.
+    name: 'Die große Treppe',
+    shape: (x) => { T.flood(x, G.stone); T.bank(x, T.free(x, FRONT), x.room.r * 0.55, G.shallow, 0.1); T.ways(x, 3); },
+    dress: (x) => { place(x, 3, (s) => { landmark(s, 'stairs', 0, 1.4, { scale: 1.5, ground: G.stone }); s.put('statue', -3.6, 0.2, 0.2, { scale: 1.1 }); s.put('statue_broken', 3.7, 0.3, -0.2, { scale: 1.1 }); s.put('candles', -2.2, 1.8); s.put('candles', 2.3, 1.7, 0, { light: false }); s.put('reeds', 4.6, 1.2); s.thing('npc', 0.9, 3.4, { radius: 0.5, data: { npc: 'joren' } }); }, D.offerings); T.fringe(x, 10, 1.2, (s, i, b) => { s.put(b > 0 && i % 3 ? 'pillar' : 'pillar_broken', 0, 0); if (i % 2) s.put('vines', 1, 0.3); }, { keep: 0.75 }); },
+  },
+];
 export const sanctum: RegionGen = {
+  extra,
   glow: ['#ffc070', '#4aa8ff'],
   route: 'straight', base: SOLID.water, ground: G.stone, gate: 'veil', fights, keys,
   land(c, p) {

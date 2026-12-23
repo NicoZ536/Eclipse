@@ -8,7 +8,7 @@ export const valtheris: ChapterDef = {
     {
       level: 6, name: 'Der Stadtrand',
       story: {
-        id: 'valtheris_camp', kind: 'traces', by: 'veyra', name: 'Ein Lager in der Stadt', what: 'Feuerschalen', sites: ['v_tor', 'v_terrasse', 'v_mauer'],
+        id: 'valtheris_camp', kind: 'traces', by: 'veyra', name: 'Ein Lager in der Stadt', what: 'Feuerschalen', sites: ['v_tor', 'v_terrasse', 'v_mauer'], rooms: ['', '', 'Lager am Stadtrand'],
         why: 'Kaum kommt ihr aus dem Portal, fallen Verlorene über euch her. Vor der Glut aus Reesas Feuer haben sie Angst. Zündet damit drei Feuerschalen an!',
         mark: { look: 'brazier', prompt: 'Feuerschale anzünden', hold: 1.4, lit: true },
         goal: 'Zündet die Feuerschalen an', found: ['Die erste Feuerschale brennt. Die Verlorenen weichen zurück!', 'Die zweite brennt. Ein paar wollen sie wieder löschen!', 'Alle drei brennen. Jetzt greifen sie das Lager an!'],
@@ -28,7 +28,7 @@ export const valtheris: ChapterDef = {
     {
       level: 8, name: 'Die Stadtmauer',
       story: {
-        id: 'valtheris_wall', kind: 'hunt', by: 'ysolde', name: 'Die Mauerhauptfrau', what: 'Kämpfe', sites: ['v_mauer', 'v_koenig'], foe: 'wall_captain', rooms: ['Garnison der Nachtwache'],
+        id: 'valtheris_wall', kind: 'hunt', by: 'ysolde', name: 'Die Mauerhauptfrau', what: 'Kämpfe', sites: ['v_mauer', 'v_koenig'], foe: 'wall_captain', rooms: ['Garnison der Nachtwache', '', 'Wehrgang der Schützen'],
         why: 'Der Weg zum Marktplatz führt an der Stadtmauer entlang. Dort schießen tote Schützen auf jeden, weil ihre Hauptfrau es ihnen noch immer befiehlt.',
         goal: 'Findet die Mauerhauptfrau', found: ['Sie zieht sich zurück! Folgt ihr.', 'Sie ist schwer verletzt und zieht sich noch einmal zurück!'],
         won: 'Die Mauerhauptfrau ist besiegt. Niemand schießt mehr auf euch.',

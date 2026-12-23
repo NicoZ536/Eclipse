@@ -98,7 +98,8 @@ export interface OpenRun extends Pick<RunState, 'regionId' | 'difficulty' | 'see
   /** Lauf-ID */ id: string; characterId: string; savedAt: number; phase: 'active' | 'victory' | 'failed'; loot: RunPlayerLoot;
 }
 
-/** Höchste Formatfassung, die dieses Spiel lesen kann: 2 = mehrere Welten */ export const SAVE_VERSION = 2;
+/** Höchste Formatfassung, die dieses Spiel lesen kann: 3 = Einzelstücke und Sets mit Fundort (seit Fassung 35) */ export const SAVE_VERSION = 3;
+/** Format mit mehreren Welten */ export const WORLDS_SAVE = 2;
 /** Format mit einer einzigen Welt. Stände bekommen immer die niedrigste passende Fassung: Alte Fenster und die vorige Fassung des Dienstes können sie dann weiter lesen. */ export const PLAIN_SAVE = 1;
 /** Was ein Spiel ausmacht, außer seinen Charakteren */
 export interface WorldSave { resources: Record<ResourceId, number>; hub: HubSave; story: StorySave }
