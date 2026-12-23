@@ -123,7 +123,7 @@ describe('Der Hof, seit die Sonne wieder scheint', () => {
     for (const l of [0, 1, 2, 3]) {
       const s = { ...spec('hub', 1), buildings: { smithy: l, archive: l, sanctuary: l, market: l, training: l, portal: l } }, night = generateLevel(s), day = generateLevel({ ...s, dawn: true }), seen = flood(walkMask(day, 0.55), day.w, day.spawn.x, day.spawn.z);
       expect([night.dawn, day.dawn]).toEqual([undefined, true]); expect(JSON.stringify(generateLevel({ ...s, dawn: true }).props)).toBe(JSON.stringify(day.props)); for (const i of day.interactables) expect(reached(seen, day.w, i.x, i.z, i.radius + 1.3), `${l} ${i.kind}`).toBe(true);
-      const count = (m: typeof day, k: string) => m.props.filter((p) => p.kind === k).length; expect(count(day, 'table')).toBe(count(night, 'table') + 2); expect(count(day, 'gravestone')).toBe(count(night, 'gravestone') + 1); // Festtafel, Jorens Grab
+      const count = (m: typeof day, k: RegExp) => m.props.filter((p) => !p.hidden && k.test(p.kind)).length; expect(count(day, /^(table|feast)$/)).toBe(count(night, /^(table|feast)$/) + 2); expect(count(day, /^gravestone$/)).toBe(count(night, /^gravestone$/) + 1); // Festtafel, Jorens Grab
     }
   });
 });

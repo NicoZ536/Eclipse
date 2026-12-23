@@ -135,6 +135,14 @@ export async function clues(speaker = false) {
     'Sog des Orakels': { clue: { name: 'do_pull_loop', bus: 'foe', db: 3, loop: true }, piece: 'boss_drowned_oracle', with: [{ name: 'arena_do', bus: 'air', loop: true }, { name: 'dg_pull', bus: 'danger' }] },
     'Dornenboden': { clue: { name: 'zl_briar', bus: 'foe', db: 3, loop: true }, piece: 'boss_hollow_stag', with: [{ name: 'arena_hs', bus: 'air', loop: true }] },
     'Talent bereit': { clue: { name: 'wk_ready', bus: 'own' }, piece: 'woods', with: [{ name: 'dodge', bus: 'own' }] },
+    'Feuer geht aus': { clue: { name: 'qu_fire_out', bus: 'world', db: 0 }, piece: 'woods', with: [{ name: 'bd_light', bus: 'own' }, { name: 'tx_blade', bus: 'own' }, { name: 'fw_lost', bus: 'foe', at: away }] },
+    'Feuer brennt im Kampf': { clue: { name: 'em_fire', bus: 'world', db: 6, loop: true }, piece: 'woods', with: [] },
+    'Feuer droht auszugehen': { clue: { name: 'steam_hiss', bus: 'world', db: 4, rate: 0.86 }, piece: 'woods', with: [{ name: 'tx_blade', bus: 'own' }] },
+    'Portal droht zuzugehen': { clue: { name: 'rune_fail', bus: 'world', db: 3, rate: 1.12 }, piece: 'valtheris', with: [{ name: 'tx_blade', bus: 'own' }] },
+    'Portal am Marktplatz geht zu': { clue: { name: 'qu_portal_out', bus: 'world' }, piece: 'valtheris', with: [{ name: 'bd_light', bus: 'own' }, { name: 'tx_blade', bus: 'own' }] },
+    'Tor geht ein Stück auf': { clue: { name: 'qu_lock_turn', bus: 'world', db: -1 }, piece: 'citadel', with: [{ name: 'tx_blade', bus: 'own' }] },
+    'Riss reißt auf': { clue: { name: 'qu_rift_tear', bus: 'world' }, piece: '', with: [] }, 'Schützling stürzt': { clue: { name: 'qu_fall', bus: 'world' }, piece: 'sanctum', with: [{ name: 'tx_blade', bus: 'own' }] },
+    'Last auf dem Karren': { clue: { name: 'qu_load', bus: 'world' }, piece: 'sanctum', with: [] },
     'Geste: Klinge am Schild': { clue: { name: 'ge_tap', bus: 'world' }, piece: '', with: [] },
   };
   const random = Math.random; Math.random = () => 0.5; const bank = new Bank(BASE, new OfflineAudioContext(1, 1, SR)), raw = new SoundCache(BASE, new OfflineAudioContext(2, 1, SR)), SEC = 2.6, out: Record<string, { over: number; side: number; loud: number }> = {}; for (const c of Object.values((bank as any).posts) as any[]) c.maxBytes = Infinity;

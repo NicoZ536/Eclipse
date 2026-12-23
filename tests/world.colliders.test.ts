@@ -27,7 +27,7 @@ const level = (regionId: RegionId, seed: number): LevelMap => generateLevel({ re
 function survey(map: LevelMap) {
   const field = buildField(map), theme = THEMES[map.regionId], cover = new Cover(map, field, theme), { w, h, solid } = map;
   const ctx = { map, field, theme, q: qualityFor('low'), root: new THREE.Group(), place: (p: Placed) => cover.add(p), light() {} } as unknown as EnvCtx;
-  for (const p of map.props) cover.add({ ...p, y: propY(field, p) }); createBorders(ctx);
+  for (const p of map.props) if (!p.hidden || map.regionId !== 'hub') cover.add({ ...p, y: propY(field, p) }); /* in der Zuflucht liegt unter anderen Bildern derselbe Körper: Dort zählt nur, was man sieht */ for (const f of map.folk ?? []) if (!f.path) cover.add({ kind: 'barrel', variant: 0, x: f.x, z: f.z, rot: 0, scale: 1, y: 0 }); createBorders(ctx);
   const seen = flood(walkMask(map, HERO), w, map.spawn.x, map.spawn.z), stands = (x: number, z: number) => { const p = resolveCircle(map, [], x, z, HERO - 0.03); return !p.hit && reached(seen, w, x, z, 0.6); };
   const thing = (x: number, z: number) => map.interactables.some((i) => Math.hypot(i.x - x, i.z - z) < i.radius + 1);
   const props: { at: string; gap: number }[] = [], edges: { at: string; gap: number }[] = [], drops: { at: string; gap: number }[] = [], at = (what: string, x: number, z: number) => `${what} ${map.regionId}/${map.seed} ${x.toFixed(1)},${z.toFixed(1)}`;
@@ -56,6 +56,9 @@ describe('Hindernisse sind sichtbar', () => {
       expect(beyond(r.drops, 0.7)).toEqual([]); expect(share(r.drops, 0.35)).toBeLessThan(0.05); expect(share(r.drops, 0.5)).toBeLessThan(0.01);
     }
   }, 240000);
+  it.each([[0, 0], [1, 1], [2, 3], [3, 5], [0, 5], [3, 0]])('Zuflucht, Ausbau %i nach Kapitel %i: Der gemeinsame Körper passt zum eigenen Bild', (l, life) => {
+    const r = survey(generateLevel({ regionId: 'hub', seed: 7, difficulty: 'wanderer', life, ...(life === 5 ? { dawn: true as const } : {}), buildings: Object.fromEntries(BUILDINGS.map((b) => [b, l])) as never })); expect(beyond(r.props, 0.6)).toEqual([]); expect(share(r.props, 0.3)).toBeLessThan(0.02);
+  }, 60000);
   it('Bewuchs und Flaches sperrt nirgends', () => {
     const bad = new Set<string>(); let arches = 0;
     for (const region of ['hub', 'woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'] as const) for (let seed = 8001; seed < (region === 'woods' ? 8013 : 8004); seed++) { const map = level(region, seed), sd = buildField(map);

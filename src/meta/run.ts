@@ -12,7 +12,7 @@ import { dropLevel } from '../sim/loot';
 import { DIFFICULTY } from '../sim/world/director';
 import { Regions } from '../sim/registry';
 import { COUNTER, type Cost, addCost, count, counter, grant, housemates, metaRng, newId } from './common';
-import { bookQuest, chapterView, homeOf } from './chapters';
+import { bookQuest, chapterView, chapterFor } from './chapters';
 import { settleGoals } from './goals';
 import { restockMarket } from './hub';
 import { BAG_LIMIT, salvageValue } from './inventory';
@@ -72,7 +72,7 @@ function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: Boss
 function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: BossId, on: DifficultyId): { bonus: Cost; item: ItemInstance } | null {
   const before = p.story.bosses[boss], d = level(on); if (before !== undefined && level(before) >= d) return null;
   p.story.bosses[boss] = on; const area = Regions.get(run.regionId).level + DIFFICULTY[on].level;
-  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= pace().bossLegend || (run.quest?.step === 'boss' && pace().quest.bossLegend) ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source, boss], ...(pace().chapters ? { begun: wantsOf(c).pieces } : {}) });
+  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= pace().bossLegend || (run.quest?.step === 'boss' && pace().quest.bossLegend) ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source, boss], ...(pace().chapters ? { begun: wantsOf(c).pieces, ...(run.quest ? { fit: wantsOf(c).traits, plain: wantsOf(c).plain } : {}) } : {}) });
   return { bonus: { shards: 4 + d * 6, essence: 30 + d * 40 }, item };
 }
 /** Packt Funde ein, auch über die Grenze des Gepäcks hinaus. Erst ab BAG_LIMIT wird Gewöhnliches und Ungewöhnliches zerlegt, das Geringste zuerst. */
@@ -96,7 +96,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   // Gegenstände gehen nie verloren: Angelegtes gehört schon dem Charakter, alles übrige kommt ins Gepäck, wie die Reise auch endet.
   const claimed = new Set(loot.claimed), worn = loot.items.filter((i) => claimed.has(i.uid)), rescued = loot.items.filter((i) => !claimed.has(i.uid)).map((i) => ({ ...structuredClone(i), isNew: true }));
 
-  const fell = bossFell(p, run, victory), home = homeOf(run), closed = chapterView(p, home)?.done ?? true;
+  const fell = bossFell(p, run, victory), home = chapterFor(run), closed = chapterView(p, home)?.done ?? true;
   if (fell) {
     const first = creditBoss(p, c, run, fell.boss, fell.on); c.stats.bosses++;
     if (first) { Object.assign(kept, addCost(kept, first.bonus)); rescued.push(first.item); unlocked.push(`Erster Sieg auf ${DIFFICULTY_NAME[fell.on]}: besondere Beute`); }

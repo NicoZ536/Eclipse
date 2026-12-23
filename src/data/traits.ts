@@ -82,9 +82,9 @@ const roundTo = (v: number, digits: number) => { const f = 10 ** digits; return 
 /** Möglicher Bereich einer Prägung auf dieser Seltenheit; null = gibt es dort nicht */
 export function traitRange(def: TraitDef, r: Rarity): [number, number] | null { const mid = def.tiers[traitTier(r) - 1]; return mid ? [roundTo(mid * (1 - SPREAD), def.digits), roundTo(mid * (1 + SPREAD), def.digits)] : null; }
 
-export interface TraitOwner { classId: ClassId | null; /** Elemente, die der Held einsetzt */ elements?: readonly Element[] }
+export interface TraitOwner { classId: ClassId | null; /** Elemente, die der Held einsetzt */ elements?: readonly Element[]; /** Prägungen, auf die er schon baut: Sie kommen häufiger */ style?: readonly string[] }
 function traitWeight(def: TraitDef, slot: ItemSlotType, o: TraitOwner): number {
-  const base = (def.slots[slot] ?? 0) * (o.classId ? def.classes?.[o.classId] ?? 1 : 1);
+  const base = (def.slots[slot] ?? 0) * (o.classId ? def.classes?.[o.classId] ?? 1 : 1) * (o.style?.includes(def.id) ? 4 : 1);
   return def.element && o.elements?.length ? base * (o.elements.includes(def.element) ? 1.8 : 0.3) : base;
 }
 /** Würfelt eine Prägung, die auf Platz und Seltenheit passt und noch nicht vorhanden ist. */

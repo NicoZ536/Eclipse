@@ -2,6 +2,7 @@
  * Heimatbasis „Die Letzte Glut“: ein Lager um das große Feuer, von Hand entworfen.
  * Gelände, Wege, Gebäude und Objekte sind immer gleich; nur die Ausstattung (Requisiten, Licht, Bodenbelag) folgt den Ausbaustufen.
  * Bildaufbau: Portal hinten in der Achse Startpunkt–Feuer, hohe Häuser hinten und seitlich; vorn liegen Zeltwiese, Sandplatz und See flach und offen.
+ * Woran man stößt, ist auf allen Stufen gleich: hub_body. Was mit den Kapiteln einzieht: hub_life.
  * Lageplan: hub_sites, Gelände und Boden: hub_land, Ausstattung: hub_dress.
  */
 import type { BuildingId } from '../../../contracts/ids';
@@ -9,19 +10,27 @@ import type { LevelMap, MapRoom, MapSpec } from '../../../contracts/sim';
 import { TAU, clamp } from '../../../core/math';
 import { Rng } from '../../../core/rng';
 import { GROUND as G, MapCanvas, SOLID, sdCircle, type Pt } from './canvas';
+import { bodiesOfHub, embody, type Shared } from './hub_body';
 import { furnish, furnishDay } from './hub_dress';
+import { enliven, lotBodies } from './hub_life';
 import { floors, land, lanes, nature, pond, tidy } from './hub_land';
 import { settle, sink } from './validate';
 import { F, H, NOOKS, Q, SEED, SITES, W, at, entry, host, type XZ } from './hub_sites';
 
 export function generateHub(spec: MapSpec): LevelMap {
-  const level = (b: BuildingId) => clamp(Math.floor(spec.buildings[b] ?? 0), 0, 3), c = new MapCanvas(W, H, new Rng(SEED), SOLID.forest, G.grass);
+  const day = !!spec.dawn, life = day ? 5 : clamp(Math.floor(spec.life ?? 0), 0, 4), m = build((b) => clamp(Math.floor(spec.buildings[b] ?? 0), 0, 3), spec.seed, day);
+  BODIES ??= bodiesOfHub(build(() => 0, 0, false).props, build(() => 3, 0, false).props, build(() => 3, 0, true).props); m.props = [...embody(m.props, BODIES), ...lotBodies()];
+  enliven(m, life); if (day) m.dawn = true; return m;
+}
+/** Körper aller Stufen, einmal je Sitzung gerechnet: Sie hängen von nichts ab */ let BODIES: Shared | null = null;
+function build(level: (b: BuildingId) => number, seed: number, day: boolean): LevelMap {
+  const c = new MapCanvas(W, H, new Rng(SEED), SOLID.forest, G.grass);
   /** Der Platz lebt vom Ausbau aller Gebäude. */
   const plaza = Math.floor(SITES.reduce((n, s) => n + level(s.id), 0) / SITES.length), map = rooms();
   c.stages = map; // Bühnenregel: vorn in jedem Ort nur Niedriges
-  land(c); lanes(c); pond(c); place(c, level); nature(c); floors(c, level, plaza); furnish(c, level, plaza); if (spec.dawn) furnishDay(c); tidy(c); settle(c); sink(c);
+  land(c); lanes(c); pond(c); place(c, level); nature(c); floors(c, level, plaza); furnish(c, level, plaza); if (day) furnishDay(c); tidy(c); settle(c); sink(c);
   const start = { x: F.x + 4.35, z: F.z + 4.35 }; sealPockets(c, start); c.tone('#ffb45e', '#9a86ff');
-  return { regionId: 'hub', ...(spec.dawn ? { dawn: true as const } : {}), seed: spec.seed, w: W, h: H, solid: c.solid, fill: c.fill, ground: c.ground, rooms: map, props: c.props, lights: c.lights, interactables: c.interactables, gates: [], spawn: { ...start, facing: -Math.PI + Q }, arena: null };
+  return { regionId: 'hub', seed, w: W, h: H, solid: c.solid, fill: c.fill, ground: c.ground, rooms: map, props: c.props, lights: c.lights, interactables: c.interactables, gates: [], spawn: { ...start, facing: -Math.PI + Q }, arena: null };
 }
 
 // ---------------------------------------------------------------- Feste Objekte

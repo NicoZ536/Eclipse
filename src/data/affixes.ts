@@ -71,6 +71,10 @@ const PRIMARY: Record<ClassId, AttributeId> = { guardian: 'strength', shade: 'de
 const ELEMENT_FOCUS: Record<ClassId, Element[]> = {
   guardian: ['physical', 'fire'], shade: ['physical', 'shadow', 'poison'], arcanist: ['arcane', 'fire', 'ice', 'lightning', 'shadow'], soulcaller: ['spirit', 'shadow', 'lightning'],
 };
+/** Angriffswerte, die jede Klasse nutzt */
+const CORE: readonly AffixStat[] = ['power', 'critChance', 'critDamage', 'attackSpeed'];
+/** Gewicht bei gezielten Funden: Unpassendes entfällt, Angriffswerte kommen etwas häufiger. Die Größe der Werte bleibt dieselbe. */
+export const fitWeight = (a: AffixDef, classId: ClassId, used?: readonly Element[]): number => { const w = affixWeight(a, classId, used); return w < a.weight * 0.9 ? 0 : w * (CORE.includes(a.stat) ? 1.2 : 1); };
 /** Gewicht eines Affixes für eine Klasse: passende Werte erscheinen häufiger, unpassende bleiben möglich. `used` = Elemente von Waffe und belegten Fähigkeiten; was der Held gar nicht einsetzt, fällt dann kaum noch. */
 export function affixWeight(a: AffixDef, classId: ClassId, used?: readonly Element[]): number {
   if (a.stat === PRIMARY[classId]) return a.weight * 2.4;
