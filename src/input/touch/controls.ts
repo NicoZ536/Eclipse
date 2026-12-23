@@ -17,7 +17,7 @@ import { Surface } from './surface';
 
 /** Halten der Angriffstaste bis zum schweren Angriff */ export const HEAVY_MS = 320;
 /** Abstand, in dem ein noch nicht angenommener schwerer Angriff wiederholt wird */ const HEAVY_RETRY = 180, HEAVY_PATIENCE = 1100;
-const AIM_REACH = 92, FLICK = 34;
+const AIM_REACH = 92, FLICK = 34, /** ms: schneller wechselt an den Tasten nichts sein Aussehen */ STEADY = 10;
 /** Der zweite Tipp eines Doppeltipps auf „Schließen“ darf die Taste darunter nicht drücken: Ruhe an dieser Stelle. */ const ECHO_MS = 320, ECHO_PX = 56;
 const CAST_BIT: Record<Cast, number> = { a1: BTN.a1, a2: BTN.a2, a3: BTN.a3, a4: BTN.a4, ult: BTN.ult, special: BTN.special };
 const isCast = (id: TouchId): id is Cast => id in CAST_BIT;
@@ -33,7 +33,7 @@ export class TouchControls {
   private pill = new ActionPill(); private pillPointer = -1; private ring = new AimRing(); private presses = new Map<number, Press>();
   private cluster = h('div.t-cluster', TOUCH_IDS.map((id) => this.btns[id].el)); private layer = h('div.touch-layer', this.stick.el, this.cluster, this.ring.el, this.pill.el); private probe = h('div.touch-probe');
   private settings: SettingsSave | null = null; private abilities: Partial<Record<Cast, AbilityDef>> = {}; private measured = ''; private wanted = ''; private w = innerWidth; private ht = innerHeight;
-  /** Letzter Druck auf „schwer“ (0 = angenommen) und Frist, bis zu der er wiederholt wird */ private heavyAt = 0; private heavyEnd = 0;
+  /** Letzter Druck auf „schwer“ (0 = angenommen) und Frist, bis zu der er wiederholt wird */ private heavyAt = 0; private heavyEnd = 0; /** zuletzt gezeichnete Tasten: Zeit und Ausrüstung */ private drawn = 0; private kit: Kit | null = null;
   /** letzter Finger, der bei gesperrter Steuerung abhob */ private echo = { x: 0, y: 0, t: -1e9 }; private party: Member[] = []; private fallen = 0;
   /** losgelassener Zielwurf, vom Zielsystem abzuholen */ fired: TouchAim | null = null;
 
@@ -135,9 +135,11 @@ export class TouchControls {
 
   // ---- Anzeige je Bild
   frame(g: GameSession, me: Actor, kit: Kit | null, now: number) {
-    const b = this.btns, ab = this.abilities;
-    for (const k in CAST_BIT) { const id = k as Cast; ab[id] = abilityIn(kit, id); b[id].ability(me, ab[id], !kit && id !== 'special'); }
-    b.attack.glyph(kit?.weapon ?? 'physical'); b.potion.count(String(me.potions)); b.potion.dim(me.potions <= 0); b.dodge.dim(me.stamina < DODGE.stamina * 0.6); b.guard.press(me.guarding || !!this.pressOf(b.guard));
+    const b = this.btns, ab = this.abilities, since = now - this.drawn, still = since > 0 && since < STEADY && kit === this.kit; // was nur anzeigt, zeichnet auf schnellen Anzeigen jedes zweite Bild
+    if (!still) {
+      this.drawn = now; this.kit = kit; for (const k in CAST_BIT) { const id = k as Cast; ab[id] = abilityIn(kit, id); b[id].ability(me, ab[id], !kit && id !== 'special'); }
+      b.attack.glyph(kit?.weapon ?? 'physical'); b.potion.count(String(me.potions)); b.potion.dim(me.potions <= 0); b.dodge.dim(me.stamina < DODGE.stamina * 0.6); b.guard.press(me.guarding || !!this.pressOf(b.guard));
+    }
     let aim: Press | null = null, attack: Press | null = null;
     for (const p of this.presses.values()) {
       if (p.aiming) { aim = p; p.btn.aim(true, p.cancel); }
@@ -146,7 +148,7 @@ export class TouchControls {
     if (this.heavyAt) this.insist(me, now);
     b.attack.progress(attack ? (attack.spent ? 1 : Math.max(0, (now - attack.t0 - 70) / (HEAVY_MS - 70))) : null, !!attack?.spent);
     setClass(this.cluster, 'aiming', !!aim); if (aim) this.ring.show({ x: aim.x0, y: aim.y0, r: aim.btn.spot.r }, aim.dx, aim.dy, this.reachOf(aim), aim.cancel);
-    setStyle(this.cluster, 'opacity', me.downed || me.dead ? '0.3' : '1'); this.prompt(g, me);
+    if (still) return; setStyle(this.cluster, 'opacity', me.downed || me.dead ? '0.3' : '1'); this.prompt(g, me);
   }
   private heavy(now: number) { this.heavyAt = now; this.heavyEnd = now + HEAVY_PATIENCE; this.tap(BTN.heavy); this.buzz(18); }
   /** Langsame Waffen schlagen länger, als die Simulation einen Druck vormerkt: Bis zur nächsten Taste wird der schwere Angriff nachgereicht. */

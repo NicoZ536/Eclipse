@@ -27,6 +27,7 @@ import { WorldPart } from './world';
 import { UI_NEXT, UI_SOUND, uiRate } from './worldCues';
 
 export { voiceKey } from './speech';
+/** s */ const STEADY = 0.01;
 const BASE = `${import.meta.env?.BASE_URL ?? './'}audio/`;
 /** Ruhestellung der Kamera, siehe Renderer.applySettings */ const BASE_YAW = Math.PI * 1.25;
 /** Umgebungsschleifen überblenden sich selbst, weil el.loop bei MP3 eine kleine Lücke lässt. */ const AMBIENCE_BLEND = 2.5;
@@ -117,8 +118,10 @@ class AudioEngine implements AudioApi {
       if (a?.boss || d < 40) this.speech.call(e.text, a?.boss || d < 12 ? 1 : 1 / (1 + ((d - 12) / 10) ** 2), !!a?.boss, e.text.endsWith('JETZT!'));
     }
   }
+  private owed = 0;
+  /** Auf schnellen Anzeigen nur jedes zweite Bild: 60-mal je Sekunde ist dem Ohr mehr als genug. Klänge zu Ereignissen gehen über `handle` und warten nicht. */
   update(g: GameSession | null, screen: ScreenId, dt: number) {
-    if (!this.ctx) return; this.sync(g); this.watch(dt); this.screen = screen; const now = this.ctx.currentTime, s = g?.state, playing = !!(g && s && screen === 'game');
+    if (!this.ctx || (dt > 0 && (this.owed += dt) < STEADY && screen === this.screen)) return; dt = Math.max(dt, this.owed); this.owed = 0; this.sync(g); this.watch(dt); this.screen = screen; const now = this.ctx.currentTime, s = g?.state, playing = !!(g && s && screen === 'game');
     if (screen === 'title') { this.prevLevel = 0; this.feted = false; } // nur über den Titel lässt sich der Charakter wechseln; Lauf -> Hub behält die Fanfare
     const me = playing ? s!.actors.find((x) => x.id === g!.localId) : undefined, boss = playing && s!.run.bossId ? s!.actors.find((x) => x.id === s!.run.bossId && !x.dead) ?? null : null;
     const danger = playing ? s!.mood?.danger ?? 0 : 0, eclipse = playing ? s!.mood?.eclipse ?? 0 : 0, hold = !!boss || danger >= FIGHT; this.mood.update(danger, !!boss, dt); if (playing) { this.calm ||= !hold; this.thrown = !this.calm && (this.age += dt) < THROWN; }

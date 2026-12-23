@@ -50,7 +50,7 @@ export class Minimap implements HudPart {
   refresh() { this.size = 0; }
   event(e: SimEvent, f: HudFrame) { if (e.type === 'ping') this.pings.push({ x: e.x, z: e.z, t: f.now, c: e.playerId === f.me.id ? INK.me : memberOf(f.party, e.playerId)?.color ?? INK.ally }); }
   private prepare(f: HudFrame) {
-    const m = f.s.map, fog = fogOf(m); if (m !== this.map) { this.map = m; this.base = drawBase(m); this.shown.width = this.base.width; this.shown.height = this.base.height; this.version = -1; this.mask = new Mask(fog); }
+    const m = f.s.map, fog = fogOf(m); if (m !== this.map) { this.map = m; this.last = NaN; this.base = drawBase(m); this.shown.width = this.base.width; this.shown.height = this.base.height; this.version = -1; this.mask = new Mask(fog); }
     fog.sync(f.s.state.run.discovered); fog.walk(f.eye.x, f.eye.z); if (fog.version === this.version) return; this.version = fog.version; const k = this.mask!; if (!k.update()) return;
     // Nur den neuen Fleck neu zeichnen; eine Zelle Rand, weil die Vergrößerung zwischen Nachbarn mittelt
     const g = this.shown.getContext('2d')!; g.save(); g.beginPath(); g.rect((k.x0 - 1) * PX, (k.y0 - 1) * PX, (k.x1 - k.x0 + 2) * PX, (k.y1 - k.y0 + 2) * PX); g.clip();
@@ -58,7 +58,7 @@ export class Minimap implements HudPart {
   }
   /** Was sich selten ändert: Größe, Nebel und die Liste der ortsfesten Zeichen */
   slow(f: HudFrame) {
-    this.prepare(f); if (!this.size) { this.size = this.cv.clientWidth; if (this.size) this.cv.width = this.cv.height = Math.round(this.size * Math.min(2.5, devicePixelRatio || 1)); }
+    this.prepare(f); if (!this.size) { this.size = this.cv.clientWidth; this.last = NaN; if (this.size) this.cv.width = this.cv.height = Math.round(this.size * Math.min(2.5, devicePixelRatio || 1)); }
     const fog = fogOf(f.s.map); let n = 0; for (const i of f.s.state.interactables) if (i.state !== 2 && i.prompt && i.kind !== 'breakable' && i.kind !== 'secret_wall' && fog.seen(i.x, i.z)) this.things[n++] = i; this.things.length = n;
   }
   /** Kamera dieses Bildes: Mitte in der Welt, Drehung, Maßstab und Halbmesser in Leinwandpunkten */ private mx = 0; private mz = 0; private sin = 0; private cos = 1; private k = 1; private R = 1; /** zuletzt gesetzter Punkt */ private x = 0; private y = 0; private a = 0; private out = false;
@@ -69,10 +69,19 @@ export class Minimap implements HudPart {
   }
   /** Blickrichtung einer Figur im Bild */
   private heading(a: Actor, alpha: number) { const t = lerpAngle(a.pf, a.facing, alpha), dx = Math.sin(t), dz = Math.cos(t); return Math.atan2(-(dx * this.sin + dz * this.cos), dz * this.sin - dx * this.cos); }
+  private last = NaN;
+  /** Kennzahl für alles, was die Karte zeigt, Orte auf einen Viertelpunkt genau. Bleibt sie gleich, steht das Bild schon richtig da: Eine neu gezeichnete Leinwand kostet die Grafik auch dann, wenn sich nichts geändert hat. */
+  private stamp({ s, party, boss, veiled, seals, eye }: HudFrame): number {
+    const k = this.k * 4, { alpha } = s, { goal } = s.state.run, fog = fogOf(s.map); let n = 17; const add = (v: number) => { n = (Math.imul(n, 31) + Math.round(v)) | 0; }, put = (x: number, z: number) => { add(x * k); add(z * k); }, turn = (a: Actor) => add(lerpAngle(a.pf, a.facing, alpha) * 60);
+    put(this.mx, this.mz); add(this.yaw() * 1e4); add(this.R); add(this.version); add(this.things.length); add(arrived); for (const i of this.things) put(i.x, i.z); for (const t of s.state.gates) add(t.closed ? t.x : -1);
+    for (const a of s.state.actors) if (a.team === 'foes' && !a.dead && a !== boss && !unseen(a) && fog.seen(a.x, a.z)) put(lerpX(a, s), lerpZ(a, s)); if (goal) put(goal.x, goal.z); for (const z of seals) put(z.x, z.z); if (boss && !boss.dead && !veiled) put(lerpX(boss, s), lerpZ(boss, s));
+    for (const { actor: a, connected } of party) if (!a.dead) { put(lerpX(a, s), lerpZ(a, s)); turn(a); add((connected ? 1 : 0) + (a.downed ? 2 : 0)); } add(eye.id); turn(eye); return n;
+  }
   /** Jedes Bild und auf denselben Zwischenpositionen wie die Welt, sonst ruckt die Karte beim Laufen hinterher */
   frame(f: HudFrame) {
     const { s, party } = f, { alpha } = s, m = this.map, g = this.g; if (!this.size || !m || s.map !== m) return;
     const R = (this.R = this.cv.width / 2), k = (this.k = R / RANGE), yaw = this.yaw(), sin = (this.sin = Math.sin(yaw)), cos = (this.cos = Math.cos(yaw)), u = (R / this.size) * 2 * (0.63 + this.size * 0.004), mx = (this.mx = lerpX(f.eye, s)), mz = (this.mz = lerpZ(f.eye, s));
+    const stamp = this.pings.length ? NaN : this.stamp(f); if (stamp === this.last) return; this.last = stamp;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, R * 2, R * 2); g.save(); g.beginPath(); g.arc(R, R, R * 0.93, 0, TWO); g.clip();
     g.setTransform(-cos * k, -sin * k, sin * k, -cos * k, R, R); g.drawImage(this.shown, -mx, -mz, m.w, m.h);
     for (const t of s.state.gates) { if (!t.closed) continue; g.save(); g.translate(t.x - mx, t.z - mz); g.rotate(-t.rot); g.fillStyle = INK.foe; g.fillRect(-t.len / 2, -0.4, t.len, 0.8); g.restore(); }
@@ -106,10 +115,10 @@ const ink = (g: G, color: string, u: number) => { g.lineWidth = 1.6 * u; g.strok
 /** Punkt einer gedrehten Form anfügen, ohne den Zustand der Leinwand zu sichern */
 const turned = (g: G, x: number, y: number, c: number, s: number, dx: number, dy: number, first = false) => { const X = x + dx * c - dy * s, Y = y + dx * s + dy * c; if (first) g.moveTo(X, Y); else g.lineTo(X, Y); };
 const dot = (g: G, x: number, y: number, r: number, c: string, line = r / 2.7) => { g.beginPath(); g.arc(x, y, r, 0, TWO); ink(g, c, line); };
-const crests = new Map<string, HTMLImageElement>();
+const crests = new Map<string, HTMLImageElement>(); /** so viele davon sind geladen */ let arrived = 0;
 /** Klassenzeichen in Tusche als Bild, einmal je Zeichen. Es gelten dieselben Regeln wie für `.ic` im Stylesheet. */
 function crestImage(id: string): HTMLImageElement {
-  let i = crests.get(id); if (i) return i; i = new Image(); crests.set(id, i);
+  let i = crests.get(id); if (i) return i; i = new Image(); i.onload = () => arrived++; crests.set(id, i);
   i.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 48 48" color="${INK.edge}" fill="${INK.edge}" fill-rule="evenodd"><style>.g2{opacity:.5}.gl{fill:none;stroke:${INK.edge};stroke-linecap:round;stroke-linejoin:round}</style>${glyphFor(id)}</svg>`)}`; return i;
 }
 const diamond = (g: G, x: number, y: number, r: number, c: string) => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); ink(g, c, r / 4); };
