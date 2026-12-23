@@ -14,6 +14,9 @@ import { LEGENDARIES } from '../src/data/legendaryIds';
 import { SETS } from '../src/data/legendaries';
 import { Regions } from '../src/sim/registry';
 import type { World } from '../src/sim/World';
+import { seedMeta } from '../src/meta/common';
+import { newCharacter, newProfile } from '../src/meta/profile';
+import { completeProlog } from '../src/meta/prolog';
 import { buildSetup } from '../src/meta/setup';
 import { arenaWorld, drive } from './ai.bot';
 import { tempo } from './meta.tempo';
@@ -36,7 +39,7 @@ export const KITS: Kit[] = [
 const grown = new Map<string, { p: ProfileSave; c: CharacterSave }>();
 /** Held mit den Talenten, Fähigkeiten und dem Heiligtum, die er auf diesem Level hat */
 function veteran(cls: ClassId, level: number) {
-  const key = `${cls}${level}`; let r = grown.get(key); if (!r) { const t = withPace(true, () => tempo({ cls, seed: 3, runs: 120, until: (x) => x.c.level >= level })); r = { p: t.p, c: t.c }; grown.set(key, r); } return structuredClone(r);
+  const key = `${cls}${level}`; let r = grown.get(key); if (!r) { const t = withPace(true, () => { const p = newProfile(), c = newCharacter('Probe', cls); c.id = `probe-${cls}`; /* die Kennung bestimmt das Angebot des Händlers */ p.characters.push(c); p.activeCharacter = c.id; seedMeta(3); completeProlog(p, c); return tempo({ cls, seed: 3, runs: 120, start: { p, c }, until: (x) => x.c.level >= level }); }); r = { p: t.p, c: t.c }; grown.set(key, r); } return structuredClone(r);
 }
 const SLOTS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'legs', 'boots', 'amulet', 'ring1', 'ring2'] as const;
 /** `bare`: dieselben Stücke mit denselben Werten, nur ohne die besondere Wirkung */

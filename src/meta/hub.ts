@@ -6,6 +6,7 @@ import { Rng, hash2, hashString } from '../core/rng';
 import { ITEM_SLOT_TYPES, MAX_UPGRADE, findBase, generateItem, rank, rollAffix } from '../data/items';
 import { formatStat } from '../data/affixes';
 import { findTrait, rollTrait, traitPower, traitAmount, traitsOf } from '../data/traits';
+import { SETS, type SetDef } from '../data/legendaries';
 import { pace } from '../data/pace';
 import { SANCTUARY, findSanctuary, type SanctuaryDef } from '../data/sanctuary';
 import { type Cost, activeCharacter, costText, count, done, fail, findItem, grant, metaRng, newId, pay } from './common';
@@ -90,6 +91,24 @@ export const craftItem = (o: { slot: ItemInstance['slot']; weapon?: WeaponType; 
   if (c.inventory.length >= INVENTORY_CAP) return fail('Dein Gepäck ist voll'); const no = pay(p, cost); if (no) return no;
   const it = generateItem(metaRng(), { itemLevel: craftLevel(p, c), classId: c.classId, slot: o.slot, weapon: o.slot === 'weapon' ? o.weapon : undefined, rarity: o.rarity, elements: elementsOf(c), at: craftSources(p), ...(pace().chapters ? { begun: wantsOf(c).pieces } : {}) });
   c.inventory.push(it); count(p, 'crafted'); return done(`Geschmiedet: ${it.name} (${RARITY_NAME[it.rarity]})`);
+};
+
+/** Was der Schmied auf Bestellung fertigt: Teile begonnener Sets, die fehlen oder deutlich hinter dem eigenen Level liegen. Leer, solange es keine Auftragsarbeit gibt. */
+export function commissions(p: ProfileSave, c: CharacterSave): { set: SetDef; slot: ItemInstance['slot']; name: string; baseId?: string; /** Level des besten eigenen Teils */ own: number | null }[] {
+  const rule = pace().commission; if (!rule) return []; const level = craftLevel(p, c), best = new Map<string, number>(); for (const i of [...Object.values(c.equipment), ...c.inventory]) if (i?.setId) { const k = `${i.setId}:${i.slot}`; best.set(k, Math.max(best.get(k) ?? 0, i.itemLevel)); }
+  const count = (s: SetDef) => s.pieces.filter((x) => best.has(`${s.id}:${x.slot}`)).length;
+  return SETS.filter((s) => count(s) > 0).sort((a, b) => count(b) - count(a)).flatMap((s) => s.pieces.map((x) => ({ set: s, slot: x.slot, name: x.name, baseId: x.base, own: best.get(`${s.id}:${x.slot}`) ?? null }))).filter((x) => x.own === null || x.own <= level - rule.stale);
+}
+/** `null`: Die Schmiede ist noch nicht weit genug. */
+export function commissionCost(p: ProfileSave): Cost | null {
+  const rule = pace().commission; if (!rule || p.hub.buildings.smithy < rule.smithy) return null; const known = EXPEDITION_REGIONS.filter((r) => p.story.unlockedRegions.includes(r)), out: Cost = { gold: Math.round((rule.gold * (1 + craftLevel(p, activeCharacter(p)) * 0.05)) / 10) * 10, shards: rule.shards };
+  known.forEach((r, i) => { out[REGION_RESOURCE[r as keyof typeof REGION_RESOURCE]] = Math.round((rule.goods * (i + 1) * 2) / (known.length * (known.length + 1))); }); return out; // spätere Gebiete tragen mehr, weil sich dort am meisten ansammelt
+}
+export const commissionPiece = (o: { set: string; slot: ItemInstance['slot'] }): MetaAction => (p, c) => {
+  if (!commissions(p, c).some((x) => x.set.id === o.set && x.slot === o.slot)) return fail('Dieses Teil fertigt der Schmied gerade nicht'); const cost = commissionCost(p); if (!cost) return fail('Dafür muss die Schmiede ausgebaut werden');
+  if (c.inventory.length >= INVENTORY_CAP) return fail('Dein Gepäck ist voll'); const no = pay(p, cost); if (no) return no;
+  const it = generateItem(metaRng(), { itemLevel: craftLevel(p, c), classId: c.classId, set: o.set, slot: o.slot, elements: elementsOf(c), fit: wantsOf(c).traits });
+  c.inventory.push(it); count(p, 'crafted'); return done(`Geschmiedet: ${it.name}`);
 };
 
 // ---------------------------------------------------------------- Händler
