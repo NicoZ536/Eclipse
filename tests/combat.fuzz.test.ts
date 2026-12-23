@@ -51,7 +51,7 @@ function randomSetup(r: Rng, cls: ClassId, weapon: WeaponType, level: number, to
   c.loadout = {
     abilities: pickN(r, def.abilities, 4).map((a) => a.id) as PlayerSetup['abilities'],
     ultimate: r.pick(def.ultimates).id,
-    special: r.chance(0.8) ? r.pick(SPECIALS).id : null,
+    special: r.chance(0.95) ? r.pick(SPECIALS).id : null,
   };
   const s = { ...buildSetup(p, c), weapon };
   s.effects = [...s.effects, ...pickN(r, LEGENDARIES, r.int(0, 3)).map((l) => ({ id: l.id, value: l.value }))];
