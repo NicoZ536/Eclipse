@@ -29,7 +29,8 @@ Ziel: beim Betreten eines Gebiets und während des Films nie über 200 ms am St�
 - Vergleichsbilder alt gegen neu, sieben Orte, hohe und niedrige Stufe: 12 von 14 auf den Bildpunkt gleich. In der Zuflucht weichen rund 380 Punkte ab (höchstens um 13 von 255), beim alten Stand gegen sich selbst sind es 691. Dort bewegt sich etwas mit der Zeit.
 - Nach der letzten Änderung am Vorwärmen sechs Orte auf hoher Stufe wiederholt (ohne Zuflucht): alle gleich.
 - Verglichen wird die Umgebung am Startpunkt, ohne Figuren und Effekte.
-- Die Shaderprogramme sind in Sanctum, Aschelanden und Zitadelle dieselben; an den übrigen Orten stimmt ihre Zahl.
+- Die Shaderprogramme sind an allen sieben Orten dieselben wie vorher.
+- `node e2e/laden.mjs` läuft hochkant, quer und am PC fehlerfrei durch.
 
 ## Was sich geändert hat
 - Umgebung, Vorwärmen und Figuren entstehen in Schritten (`environmentSteps`, `warmSteps`, `FigureStage.casting`). Bricht das Laden ab, räumt die Umgebung ihr Halbfertiges weg.
