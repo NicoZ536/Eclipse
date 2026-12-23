@@ -25,6 +25,8 @@ export interface Clip {
   /** Überblendzeit beim Start */ blend: number;
   /** eigene Dauer gilt, auch wenn die Simulation eine andere nennt */ fix: boolean;
   /** Schlag mit eigener Zeitkarte (timing.ts) */ strike: boolean; /** Wucht 0..1, lässt den Körper nach der Berührung ausschwingen */ heft: number; /** Drehsinn des Schlags, + = nach links */ spin: number;
+  /** Sekunden bis zum Ziel und bis ans Ende des Durchschwungs, siehe `strikeU` */ swing?: number; follow?: number;
+  /** Clipzeit → Zeit, in der die Bewegung geschrieben ist (weight.ts); `add` und die Eigenbewegung der Figur rechnen darin */ back?: (u: number) => number;
   /** laufende Überlagerung */ add?: (p: Pose, t: number, u: number) => void;
 }
 
@@ -58,7 +60,8 @@ class Curve {
 
 export interface ClipOpt {
   phased?: boolean; dur?: number; loop?: boolean; hold?: boolean; fullBody?: boolean; run?: boolean; blend?: number; fix?: boolean; add?: Clip['add'];
-  /** Schlag mit eigener Zeitkarte, siehe `strikeU` in timing.ts */ strike?: boolean; /** Anteil, zu dem der Kopf gegen die Drehung des Rumpfs am Ziel bleibt */ gaze?: number; /** Wucht des Schlags 0..1: Ausschwingen des Körpers danach */ heft?: number;
+  /** Schlag mit eigener Zeitkarte, siehe `strikeU` in timing.ts */ strike?: boolean; /** Anteil, zu dem der Kopf gegen die Drehung des Rumpfs am Ziel bleibt */ gaze?: number; /** Wucht des Schlags 0..1: Ausschwingen des Körpers danach */ heft?: number; swing?: number; follow?: number; back?: Clip['back'];
+  /** Gegenbewegung vor dem Ausholen: Hüfte und Rumpf gehen erst um diesen Anteil in die andere Richtung */ dip?: number;
 }
 /** Liegen zwei Waffenrichtungen einander fast gegenüber, führt der Weg oben und außen herum: Geradewegs dazwischen liegt null, dort schlüge die Waffe um. `t` = Lage im Abschnitt von a nach b */
 function arch(d: Float32Array, o: number, a: number[], b: number[], t: number, out: number) {
@@ -75,6 +78,7 @@ export function bakeClip(stance: Pose, keys: Key[], o: ClipOpt = {}, paws = fals
     const xs = ks.map((k) => k.u), val = (k: Key, i: number) => { const v = k[n]!; return typeof v === 'number' ? v : (v[i] ?? 0); };
     const pre = xs[0]! > 0, post = !hold && !loop && xs[xs.length - 1]! < end, X = [...(pre ? [0] : []), ...xs, ...(post ? [end] : [])], cols: number[][] = [];
     for (let i = 0; i < c; i++) cols.push([...(pre ? [stance[off + i]!] : []), ...ks.map((k) => val(k, i)), ...(post ? [stance[off + i]!] : [])]);
+    if (o.dip && pre && xs[0]! > 0.2 && off < C.head) { X.splice(1, 0, xs[0]! * 0.36); for (const y of cols) y.splice(1, 0, y[0]! - o.dip * (y[1]! - y[0]!)); }
     const curves = cols.map((y) => new Curve(X, y, loop)), reach = n === 'R' || n === 'L' ? new Curve(X, X.map((_, j) => Math.hypot(cols[0]![j]!, cols[1]![j]!, cols[2]![j]!)), loop) : null;
     for (let f = 0; f <= frames; f++) {
       const u = (f / frames) * end, b = f * C.N + off; for (let i = 0; i < c; i++) data[b + i] = curves[i]!.at(u);
@@ -83,7 +87,7 @@ export function bakeClip(stance: Pose, keys: Key[], o: ClipOpt = {}, paws = fals
   }
   if (o.gaze) for (let f = 0, rest = stance[C.hipR + 1]! + stance[C.spine + 1]! + stance[C.chest + 1]!; f <= frames; f++) { const b = f * C.N; data[b + C.head + 1]! -= o.gaze * (data[b + C.hipR + 1]! + data[b + C.spine + 1]! + data[b + C.chest + 1]! - rest); }
   const spin = o.strike ? data[Math.round((1.36 / 3) * frames) * C.N + C.chest + 1]! - data[Math.round((0.86 / 3) * frames) * C.N + C.chest + 1]! : 0;
-  return { phased, data, frames, end, dur: o.dur ?? 0.6, loop, hold, fullBody: o.fullBody ?? false, run: o.run ?? false, blend: o.blend ?? 0.1, fix: o.fix ?? false, strike: o.strike ?? false, heft: o.heft ?? 0, spin, ...(o.add ? { add: o.add } : {}) };
+  return { phased, data, frames, end, dur: o.dur ?? 0.6, loop, hold, fullBody: o.fullBody ?? false, run: o.run ?? false, blend: o.blend ?? 0.1, fix: o.fix ?? false, strike: o.strike ?? false, heft: o.heft ?? 0, spin, ...(o.add ? { add: o.add } : {}), ...(o.back ? { back: o.back } : {}), ...(o.swing ? { swing: o.swing } : {}), ...(o.follow ? { follow: o.follow } : {}) };
 }
 /** Pose zur Clipzeit u: kubisch zwischen den Rasterbildern, damit auch lange Ausholbewegungen bei 120 Bildern keine Knicke zeigen. */
 export function sampleClip(c: Clip, u: number, out: Pose) {

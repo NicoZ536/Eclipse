@@ -2,7 +2,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, noise3, type Paint, type Skin } from '../core/sculpt';
-import type { ClipSet } from '../anim/clips';
+import { KNIGHT } from '../anim/foes';
 import type { ExtraCtx, FigureModel } from '../model';
 import { knightHelm, knightMace, knightShield } from './enemies_a_knight_gear';
 import { armFrame, bone, boot, cloth, foreFrame, glow, handFrame, leather, metal } from '../parts/body';
@@ -10,32 +10,6 @@ import { capeChains, chainSkin, skirtChains } from '../parts/gear';
 import { PI, bump, lerp, limb, profile, rift, ropeRing, surface, tatter, type Surf } from './enemies_a_util';
 
 /** Eigene Bewegungen: der Schild schlägt beim Stoß, beim Urteil und Taumeln steht er frei neben dem Körper, im Tod klappt er nach außen und bleibt neben der Hand liegen. */
-const CLIPS: ClipSet = {
-  thrust: { k: [
-    { u: 0.7, L: [-0.12, -0.36, 0.42], dL: [-0.35, 0.3, 0.9], R: [-0.5, -0.62, -0.2], dR: [-0.3, 0.45, 0.8], hip: [-0.02, -0.14, -0.12], hipR: [0.06, 0.3, 0], spine: [0.1, 0.2, 0], chest: [0.04, 0.3, 0], head: [-0.15, -0.7, 0], fR: [-0.05, 0, -0.28, 0], fL: [0.04, 0.02, 0.04, -0.12] },
-    { u: 0.92, L: [-0.12, -0.36, 0.38], dL: [-0.35, 0.3, 0.9], R: [-0.5, -0.62, -0.24], dR: [-0.3, 0.45, 0.8], hipR: [0.06, 0.34, 0], chest: [0.04, 0.34, 0], head: [-0.15, -0.76, 0] },
-    { u: 1.15, L: [0.18, 0, 0.99], dL: [0.4, 0.36, 0.9], R: [-0.5, -0.66, -0.36], dR: [-0.35, 0.5, 0.75], hip: [0.03, -0.17, 0.22], hipR: [0.14, -0.2, 0], spine: [0.16, -0.12, 0], chest: [0.08, -0.18, 0], head: [-0.32, 0.5, 0], fR: [-0.04, 0, -0.4, 0.6], fL: [0.05, 0, 0.44] },
-    { u: 1.85, L: [0.2, -0.04, 0.96], dL: [0.42, 0.36, 0.88], R: [-0.5, -0.66, -0.32], dR: [-0.35, 0.5, 0.75], hip: [0.02, -0.17, 0.2], hipR: [0.13, -0.18, 0], spine: [0.15, -0.1, 0], chest: [0.08, -0.16, 0], head: [-0.32, 0.45, 0], fR: [-0.04, 0, -0.38, 0.55], fL: [0.05, 0, 0.44] },
-  ] },
-  slam: { k: [
-    { u: 0.6, R: [-0.12, 0.9, -0.12], dR: [0, 0.6, -0.8], L: [0.62, -0.3, 0.3], dL: [0.7, 0.2, 0.7], hip: [0, 0.02, -0.08], hipR: [-0.1, -0.1, 0], spine: [-0.14, -0.05, 0], chest: [-0.18, -0.1, 0], head: [0.1, 0.2, 0], fR: [-0.05, 0, -0.18, 0.35], fL: [0.05, 0, 0.1, 0.3] },
-    { u: 0.88, R: [-0.12, 0.94, -0.2], dR: [0, 0.45, -0.9], L: [0.66, -0.28, 0.24], dL: [0.75, 0.2, 0.65], hip: [0, 0.05, -0.06], hipR: [-0.14, -0.12, 0], spine: [-0.18, -0.05, 0], chest: [-0.22, -0.12, 0], head: [0.12, 0.24, 0], fR: [-0.05, 0, -0.18, 0.5], fL: [0.05, 0, 0.1, 0.45] },
-    { u: 1.12, R: [0.02, -0.16, 0.94], dR: [0, 0.15, 1], L: [0.6, -0.32, 0.32], dL: [0.85, 0.45, 0.35], hip: [0, -0.2, 0.08], hipR: [0.26, 0.06, 0], spine: [0.28, 0.05, 0], chest: [0.22, 0.08, 0], head: [-0.42, -0.1, 0], fR: [-0.1, 0, -0.26, 0.4], fL: [0.1, 0, 0.34] },
-    { u: 1.35, R: [0.02, -0.52, 0.74], dR: [0, 0.1, 1], L: [0.58, -0.34, 0.36], dL: [0.85, 0.5, 0.3], hip: [0, -0.26, 0.08], hipR: [0.3, 0.08, 0], spine: [0.3, 0.05, 0], chest: [0.26, 0.08, 0], head: [-0.5, -0.12, 0], fR: [-0.1, 0, -0.26, 0.5], fL: [0.1, 0, 0.34] },
-    { u: 2.2, R: [0.02, -0.52, 0.72], dR: [0, 0.12, 1], L: [0.58, -0.36, 0.36], dL: [0.85, 0.48, 0.32], hip: [0, -0.24, 0.08], hipR: [0.27, 0.06, 0], spine: [0.27, 0.05, 0], chest: [0.23, 0.08, 0], head: [-0.45, -0.1, 0], fR: [-0.1, 0, -0.26, 0.45], fL: [0.1, 0, 0.34] },
-  ] },
-  stagger: { o: { phased: false, dur: 1.1, fullBody: true, blend: 0.05 }, k: [
-    { u: 0.1, hip: [0.03, -0.12, -0.2], hipR: [-0.24, 0.15, 0], spine: [-0.2, 0.1, 0.06], chest: [-0.24, 0.2, 0.08], head: [0.35, -0.2, 0], R: [-0.75, -0.3, 0.2], dR: [-0.6, 0.6, 0.3], L: [0.72, -0.3, 0.3], dL: [0.75, 0.05, 0.65], fR: [-0.05, 0, -0.42, 0.3], fL: [0.05, 0.06, 0.14, -0.2] },
-    { u: 0.35, hip: [-0.05, -0.28, -0.1], hipR: [0.26, 0.1, 0.05], spine: [0.3, 0, 0.08], chest: [0.26, -0.1, 0.1], head: [0.1, 0, 0.1], R: [-0.5, -0.66, 0.4], dR: [-0.4, 0, 0.9], L: [0.52, -0.4, 0.38], dL: [0.85, 0.42, 0.35], fR: [-0.08, 0, -0.35, 0.5], fL: [0.08, 0, 0.2] },
-    { u: 0.72, hip: [0.02, -0.25, -0.06], hipR: [0.26, 0, -0.03], spine: [0.3, 0, -0.05], chest: [0.24, 0.05, -0.06], head: [0.02, 0, -0.08], R: [-0.48, -0.66, 0.4], dR: [-0.35, 0.05, 0.9], L: [0.5, -0.42, 0.38], dL: [0.85, 0.4, 0.4], fR: [-0.08, 0, -0.32, 0.45], fL: [0.08, 0, 0.2] },
-  ] },
-  death: { o: { phased: false, dur: 1.2, hold: true, fullBody: true, blend: 0.06 }, k: [
-    { u: 0.12, hip: [0, -0.08, -0.12], hipR: [-0.2, 0.2, 0], spine: [-0.26, 0.2, 0.05], chest: [-0.36, 0.25, 0.1], head: [0.4, 0, 0], R: [-0.8, -0.1, 0.1], dR: [-0.7, 0.5, 0.2], L: [0.85, 0, 0.15], dL: [0.75, 0.25, 0.6], fR: [-0.05, 0, -0.3, 0.2], fL: [0.05, 0.03, 0.1], root: [0, 0, 0, 0, 0] },
-    { u: 0.42, hip: [0, -0.42, -0.05], hipR: [0.15, 0.25, 0.08], spine: [0.4, 0.1, 0.1], chest: [0.4, 0.05, 0.1], head: [0.6, 0, 0.1], R: [-0.5, -0.75, 0.3], dR: [-0.5, -0.2, 0.8], L: [0.8, -0.2, 0.3], dL: [0.95, -0.05, 0.25], fR: [-0.1, 0.03, -0.42, 1.3], fL: [0.1, 0.02, -0.3, 1.2], root: [0, 0, 0, 0, 0] },
-    { u: 0.62, hip: [0, -0.46, -0.02], hipR: [0.2, 0.25, 0.1], spine: [0.45, 0.1, 0.1], chest: [0.4, 0, 0.12], head: [0.65, 0, 0.1], L: [0.8, -0.1, 0.3], dL: [1, 0, 0], fR: [-0.1, 0.03, -0.44, 1.4], fL: [0.1, 0.02, -0.36, 1.3], root: [0.1, 0.1, 0.05, 0, 0] },
-    { u: 0.8, L: [0.85, 0.05, 0.2], dL: [0.85, 0.05, -0.5], fR: [-0.12, 0.05, -0.3, 1.2], fL: [0.12, 0.06, -0.2, 1.1] },
-    { u: 1, hip: [0, -0.015, 0], hipR: [-0.02, 0, 0], spine: [0.03, -0.05, 0], chest: [-0.02, -0.08, 0.05], head: [0.05, 0.6, 0.1], R: [-0.78, 0.32, 0.4], dR: [-0.5, 0.86, -0.06], L: [0.76, 0.34, 0.2], dL: [-0.07, 0.12, -0.98], fR: [-0.12, -0.08, 0.0, 1.0], fL: [0.14, -0.06, 0.0, 1.0], root: [0.2, 1.5, 0, 0.2, 0] } ] },
-};
 
 /** Weg des Schilds im Tod relativ zur Hand (Brustsystem, z = zum Boden) und Drehung um die eigene Achse */
 const SLIP = new Vector3(0.36, -0.1, 0.005), TWIST = -0.32, slip = new Vector3(), twist = new Quaternion(), FACE = new Vector3(0, 0, 1);
@@ -94,7 +68,7 @@ export function cursedKnight(detail: number): FigureModel {
 
   knightShield(s, paints, bone('#b3a47f', '#80735c', { raw: true, noise: 0.45 }), leather('#8b745c', '#6d5a4a', { raw: true, noise: 0.35 })); knightMace(s, paints, metal('#a39d95', '#ddd3c0', { raw: true, metal: 0.4 }));
   return {
-    key: 'cursed_knight', geometry: s.finish(), rig, style: 'shield', height: 2, clips: CLIPS,
+    key: 'cursed_knight', geometry: s.finish(), rig, style: 'shield', height: 2, clips: KNIGHT,
     stance: { hip: [0, -0.08, 0], hipR: [0.05, -0.3, 0], spine: [0.15, 0.08, 0], chest: [0.12, 0.12, 0], head: [-0.24, 0.05, 0.03], R: [-0.44, -0.72, 0.2], dR: [-0.25, 0.3, 0.9], L: [0.2, -0.56, 0.58], dL: [0.2, 0.42, 0.9] },
     gait: { swingR: 0.35, swing: 0.2, sway: 1.1, bob: 1.5, lift: 0.8, stride: 0.9 }, opts: { handL: 'up', wide: 0.05, reach: 1.3 }, tip: [0, 0, 1.0], // reach: der Kolbenkopf ist dick, er soll aufliegen statt einsinken
     extra: dropShield,
