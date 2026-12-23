@@ -65,10 +65,11 @@ export function releaseModels(keep: Iterable<string>, more: (m: FigureModel) => 
 const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.65 : q.tier === 'medium' ? 0.78 : 0.95) : q.tier === 'low' ? 0.5 : q.tier === 'medium' ? 0.65 : 0.9);
 /** Woran man eine Heldenfigur unterscheidet: Waffe, Stufe von Rüstung und Waffe, Farbe */
 export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.weapon}|${l.armorTier}|${l.weaponTier}|${l.tint}` : '');
+/** Schützlinge tragen die Gestalt eines Bewohners */ const figureId = (a: Actor): string => { const n = a.npc && `npc_${a.npc}`; return n && n in MODELS ? n : a.defId; };
 /** Steht das Modell dieser Figur schon bereit? Sonst kostet ihr Bau 50 bis 400 ms am Stück. */
-export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${a.defId}|${detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)}|${l.weapon}|${l.armorTier}|${l.weaponTier}`); };
+export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${figureId(a)}|${detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)}|${l.weapon}|${l.armorTier}|${l.weaponTier}`); };
 export function createFigure(a: Actor, q: QualitySettings): Figure {
-  const look = a.look ?? a.setup?.look ?? null, id = a.defId as string; const m = figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
+  const look = a.look ?? a.setup?.look ?? null, id = figureId(a); const m = figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
 }
 /** Vorschaufigur für Menüs. */
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }

@@ -45,4 +45,6 @@ export const SITES: Site[] = [
   site('w_hirsch_3', 'woods', 'Rabenhang', 'Die Geweihlichtung', { keep: 'H G I J K L M X A Q', start: 'H' }),
 ];
 const byId = new Map(SITES.map((s) => [s.id, s]));
+/** Ausschnitt anmelden, ohne ihn einem Kapitel zuzuordnen (Prüfungen auf Karten aller Gebiete) */
+export function addSite(...o: Parameters<typeof site>) { const s = site(...o); byId.set(s.id, s); }
 export const siteOf = (id: string): Site | undefined => byId.get(id);

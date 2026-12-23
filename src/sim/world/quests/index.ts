@@ -56,7 +56,7 @@ export function updateQuest(w: World, dt: number) {
 }
 export function questAim(w: World): QuestAim {
   const q = questOf(w), portal = w.state.interactables.find((i) => i.kind === 'exit_portal');
-  if (q.complete) return { text: 'Kehrt durch das Portal heim', at: portal ?? null };
+  if (q.complete && !QuestKinds.get(q.kind).more?.(w)) return { text: 'Kehrt durch das Portal heim', at: portal ?? null };
   return QuestKinds.get(q.kind).aim(w);
 }
 /** Übliches Ziel, solange Teile fehlen: Zähler und der Weg zu den offenen Zielräumen, im Raum selbst zum Objekt. */

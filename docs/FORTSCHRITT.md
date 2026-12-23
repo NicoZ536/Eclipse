@@ -4,7 +4,7 @@
 
 # Teil 1: Plan für 30 Stunden (freigegeben, im Bau)
 
-Stand: Bauteil A und die Auftragsarten Spuren, Befreien, Siegel, Jagd und Boss sind gebaut, dazu Kapitel 1 als Daten (`src/data/chapters/woods.ts`).
+Stand: Bauteil A und alle acht Auftragsarten samt Boss sind gebaut (Bauteile B, C und E), dazu Kapitel 1 als Daten (`src/data/chapters/woods.ts`).
 
 **Auflagen aus der Freigabe**, sie gehen dem Text darunter vor:
 
@@ -54,6 +54,19 @@ Jedes Gebiet ist ein Kapitel aus **fünf Etappen** (Wälder: vier) und dem Boss.
 | Feuer halten | Wellen, Barrikade der ersten Mission | Ziel zum Verteidigen |
 | Bergen | Rohstoffe, Truhen | Tragen, Verfolger |
 | Dunkle Stunde | Finsternis, Risse, Prüfungen | steigende Gefahr, Abbruch jederzeit mit Lohn |
+
+**Geleit, Feuer halten, Bergen, Dunkle Stunde (Bauteil C).** Ablauf und die Felder, die ein Auftragstext füllt. Fehlt ein Feld, gilt eine Vorgabe.
+
+| Art | Ablauf | Scheitert | Textfelder |
+| --- | --- | --- | --- |
+| `escort` | Die Figur geht zu drei Orten, arbeitet dort 16 s und wird dreimal angegriffen. Auf dem Rückweg kommt noch ein Rudel. Sie bleibt stehen, wenn niemand bei ihr ist oder Gegner nah sind. | beim dritten Sturz | `mark.npc` Figur, `mark.look` was am Ort steht, `goal` Hinweg, `then` Rückweg |
+| `hold` | Zweimal Brennholz holen, Feuer entzünden, sechs Wellen aus wechselnden Richtungen. Holz nachlegen macht es wieder groß. Die sechste Welle gibt nach 80 s auf. | beim dritten Erlöschen | `mark` die Holzstelle, `goal` Holz holen, `then` Feuer halten |
+| `salvage` | Drei Lasten einzeln zum Karren tragen. Wer trägt, ist langsam und wird verfolgt; jede Aktion legt die Last ab. Am Karren folgt ein Schlusskampf in zwei Wellen. | nur wenn alle fallen | `mark.look` die Last, `mark.prompt` Aufheben, `goal`, `then` Schlusskampf |
+| `dark` | Drei Risse schließen, die Gefahr steigt alle 75 s um eine Stufe, höchstens auf 7. Das Portal steht von Anfang an offen, nach dem ersten Riss zählt der Auftrag. | nur wenn alle fallen | `mark.look` und `mark.prompt` der Riss, `goal`, `then` nach dem ersten Riss |
+
+Für die Anzeige stehen in `run.quest`: `guard` (Name, Anteil Leben, übrige Stürze), `carrier` (wer trägt), `danger` (1 bis 7). Schauplätze, auf denen alle vier geprüft sind, stehen in `tests/quests.kinds.ts` (`w_hoefe` und vier `t_…` für die übrigen Gebiete) und lassen sich als Vorlage für `sites` der Kapitel 2 bis 5 nehmen. Messen: `KIND=hold REGION=ashlands SEEDS=1,2 CLS=shade npx vite-node tests/quests.kinds.ts`.
+
+Bei der Jagd auf einen Zwischengegner mit eigenen Daten sind die Begleiter in den ersten beiden Treffen wenige, im letzten Raum kämpft er allein.
 
 **Abwechslung, vom Spiel zugesichert:** nie zweimal dieselbe Auftragsart hintereinander, nie zweimal derselbe Kartenausschnitt, bei jeder Etappe eine andere Gegnermischung und ein neues Elitemerkmal oder Ereignis. Ab Kapitel 2 führt in jeder Etappe einer der drei angebotenen Aufträge in ein früheres Gebiet auf Veteran. Gleichartige Läufe hintereinander: **einer**. Dieselbe Paarung aus Art und Gebiet kommt im Mittel 1,2-mal vor (48 Aufträge auf 40 Paarungen). Schwachstelle: In Kapitel 1 gibt es nur den Wald, also bis zu 16 Läufe in einem Gebiet. Dagegen helfen ein dritter Grundriss und die alte Straße als zweiter Schauplatz.
 
