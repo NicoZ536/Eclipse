@@ -60,6 +60,7 @@ export class Utter {
     const now = this.ctx.currentTime, again = text === this.said.text && now - this.said.at < FRESH; this.talk = { id: dialog, at: now }; if (again) return; this.stop(); this.said = { text, at: now };
     if (person) void this.start({ person, tone, rank: TALKING, dist: 0, up: 0 });
   }
+  /** Begrüßung ohne Gespräch */ greet(person: string | null, tone: Tone, text: string) { this.say(person, tone, text, 'greet'); this.close('greet'); }
   /** Gespräch zu Ende; sein letzter Laut klingt aus. */
   close(dialog?: string) { if (dialog === undefined || this.talk?.id === dialog) this.talk = null; }
   /** Zuruf im Feld: schweigt im Gespräch. Der jüngste wartet, bis der laufende ausklingt, ein Boss verdrängt Begleiter; `urgent` wartet nicht. */

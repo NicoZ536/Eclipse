@@ -1,7 +1,7 @@
 /** Talente des Seelenrufers: Rufer (Beschwörer), Hüter (Unterstützer), Fluch (Schaden). */
 import { spec } from './build';
 
-spec('soulcaller', { id: 'c_rufer', name: 'Rufer', desc: 'Ruft mehr Geister, die länger bleiben, härter zuschlagen und am Ende explodieren.' }, [
+spec('soulcaller', { id: 'c_rufer', name: 'Rufer', desc: 'Du rufst mehr Geister. Sie bleiben länger, schlagen härter zu und explodieren am Ende.' }, [
   { id: 'c_rufer_call', name: 'Grabesstimme', row: 0, col: 0, kind: 'passive', max: 3, text: 'Deine Geister verursachen {0} % mehr Schaden.', fx: [['summon_power', 5]] },
   { id: 'c_rufer_bond', name: 'Festes Band', row: 0, col: 2, kind: 'passive', max: 3, text: 'Deine Geister haben {0} % mehr Leben und bleiben {1} % länger.', fx: [['summon_hp', 12], ['summon_life', 8]] },
   { id: 'c_rufer_arrival', name: 'Wuchtige Ankunft', row: 1, col: 0, kind: 'upgrade', max: 2, requires: ['c_rufer_call'], text: 'Die Schockwelle des Geisterwächters verursacht {0} % mehr Schaden und reicht {1} % weiter.', fx: [['dmg_spirit_guardian', 40], ['area_spirit_guardian', 15]] },
@@ -14,7 +14,7 @@ spec('soulcaller', { id: 'c_rufer', name: 'Rufer', desc: 'Ruft mehr Geister, die
   { id: 'c_rufer_choir', name: 'Chor der Verlorenen', row: 6, col: 1, kind: 'keystone', requires: ['c_rufer_voice'], text: 'Solange mindestens 3 deiner Geister kämpfen, verursachst du {0} % mehr Schaden. Ihre Hiebe verursachen dann 15 % zusätzlichen Schaden im Element deines letzten Treffers und heilen dich um 0,5 % deines Lebens.', fx: [['c_choir', 15]] },
 ]);
 
-spec('soulcaller', { id: 'c_hueter', name: 'Hüter', desc: 'Hält alle am Leben, mit stärkerer Heilung, Schilden und Segen.' }, [
+spec('soulcaller', { id: 'c_hueter', name: 'Hüter', desc: 'Du heilst besser und gibst deinen Gefährten Schilde und Segen.' }, [
   { id: 'c_hueter_hands', name: 'Warme Hände', row: 0, col: 0, kind: 'passive', max: 3, text: 'Deine Heilung wirkt {0} % stärker.', fx: [['st_heal', 8]] },
   { id: 'c_hueter_shell', name: 'Zähe Hülle', row: 0, col: 2, kind: 'passive', max: 3, text: '+{0} % maximales Leben, +{1} % Widerstand gegen Magie.', fx: [['st_hp', 4], ['st_resist', 2]] },
   { id: 'c_hueter_gift', name: 'Geteilter Funke', row: 1, col: 0, kind: 'upgrade', max: 2, requires: ['c_hueter_hands'], text: 'Trifft dein Seelenfunke, erhältst du {0} Energie zusätzlich und der nächste Gefährte {1}.', fx: [['c_spark_gift', 3], ['c_spark_gift_ally', 5]] },
@@ -27,7 +27,7 @@ spec('soulcaller', { id: 'c_hueter', name: 'Hüter', desc: 'Hält alle am Leben,
   { id: 'c_hueter_blessing', name: 'Segen der Heimkehr', row: 6, col: 1, kind: 'keystone', requires: ['c_hueter_overflow'], text: 'Heilst du jemanden auf einmal um mehr als 10 % seines Lebens, verursacht er 4 s lang 30 % mehr Schaden und ist in Eile. Je Ziel höchstens alle 8 s.', fx: [['c_benediction', 1]] },
 ]);
 
-spec('soulcaller', { id: 'c_fluch', name: 'Fluch', desc: 'Schwächt, bindet und verflucht Gegner, bis sie unter euren Schlägen zerfallen.' }, [
+spec('soulcaller', { id: 'c_fluch', name: 'Fluch', desc: 'Du schwächst und verfluchst Gegner, damit ihr alle mehr Schaden an ihnen verursacht.' }, [
   { id: 'c_fluch_dark', name: 'Dunkle Liturgie', row: 0, col: 0, kind: 'passive', max: 3, text: '+{0} % Schattenschaden, +{1} % Geistschaden.', fx: [['el_shadow', 3], ['el_spirit', 3]] },
   { id: 'c_fluch_torment', name: 'Salz in die Wunde', row: 0, col: 2, kind: 'passive', max: 3, text: 'Du verursachst {0} % mehr Schaden an verfluchten oder geschwächten Gegnern.', fx: [['c_torment', 4]] },
   { id: 'c_fluch_dirge', name: 'Langer Nachhall', row: 1, col: 0, kind: 'upgrade', max: 2, requires: ['c_fluch_dark'], text: 'Klagelied verursacht {0} % mehr Schaden. Deine Schwächungen halten {1} % länger.', fx: [['dmg_lament', 20], ['dur_weaken', 20]] },

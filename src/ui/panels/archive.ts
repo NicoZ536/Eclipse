@@ -47,10 +47,10 @@ export function archivePanel(ui: Ui, arg?: string): View {
     const p = app.profile, s = p.story, seen = visions(p);
     return h('div.ar-story', h('div.scroll', { 'data-keep': 'story' }, EXPEDITION_REGIONS.map((id, i) => {
       const r = Regions.find(id); if (!r) return null; const open = s.unlockedRegions.includes(id), foe = r.boss ? Enemies.find(r.boss) : null, won = r.boss ? s.bosses[r.boss] : undefined;
-      if (!open) return h('section.ar-chapter.blank', h('div.ar-vig', h('i.ar-ring')), h('div', h('h3', `Kapitel ${i + 1}`), h('p.dim', 'Diese Seite ist noch unbeschrieben.'), h('p.ar-hint', icon('lock'), entryHint(p, id, 'wanderer') ?? '')));
+      if (!open) return h('section.ar-chapter.blank', h('div.ar-vig', h('i.ar-ring')), h('div', h('h3', `Kapitel ${i + 1}`), h('p.dim', 'Hier warst du noch nicht.'), h('p.ar-hint', icon('lock'), entryHint(p, id, 'wanderer') ?? '')));
       return h('section.ar-chapter', h('div.ar-vig', { html: vignetteSvg(id, true) }), h('div', h('h3', r.name), h('p.ar-sub', r.subtitle), h('p', r.desc),
         won && foe ? h('p.ar-seal', icon('crown'), h('span', h('b', `${foe.name} ist gefallen.`), foe.boss?.epitaph ? ` ${foe.boss.epitaph}` : '', h('small', `Schon besiegt auf: ${DIFFICULTY_NAME[won]}`))) : h('p.ar-hint', icon('eye'), 'Den Boss dieses Gebiets hast du noch nicht besiegt.')));
-    }), seen.length ? h('section.ar-visions', h('h3', 'Was dir die Glut gezeigt hat'), seen.map((v) => h('div', h('h4', v.title.replace(/^Vision: /, '')), v.text.map((t) => h('p', t))))) : null));
+    }), seen.length ? h('section.ar-visions', h('h3', 'Was du am Feuer gesehen hast'), seen.map((v) => h('div', h('h4', v.title.replace(/^Vision: /, '')), v.text.map((t) => h('p', t))))) : null));
   };
 
   // ---- Synergien

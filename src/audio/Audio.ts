@@ -1,7 +1,7 @@
 import type { AudioApi, GameSession, ScreenId, UiSound } from '../contracts/app';
 import type { BossId, ClassId, RegionId } from '../contracts/ids';
 import type { SettingsSave } from '../contracts/meta';
-import type { Actor, SimEvent } from '../contracts/sim';
+import type { Actor, SimEvent, Tone } from '../contracts/sim';
 import { Regions } from '../sim/registry';
 import { YIELD, type Accent } from './accents';
 import { Bank, type Post } from './bank';
@@ -105,6 +105,8 @@ class AudioEngine implements AudioApi {
     if (n === 'levelup' && this.screen === 'game' && this.seen && this.seen.state.spec.regionId !== 'hub') return; // im Lauf feiert die Musik den Aufstieg
     const [name, fallback] = UI_SOUND[n]; this.play({ name, bus: 'ui', prio: PRIO.own, fallback, rate: value === undefined ? undefined : uiRate(value) }); for (const next of UI_NEXT[n] ?? []) this.preload.soon(next);
   }
+  /** Begrüßung im Gebäude: ein Laut, aber kein Gespräch, das Zurufe sperrt */
+  greet(who: string, tone: Tone, text: string) { if (this.ctx) this.utter.greet(personOf(who), tone, text); }
   handle(e: SimEvent, g: GameSession) {
     if (!this.ctx) return; this.sync(g); const me = g.localId;
     if (e.type === 'bossDown') { this.fell = this.ctx.currentTime; this.player.silence(DEATH.cut); if (this.utter.dialog === null) this.utter.stop(); } this.score.handle(e, g, this.ctx.currentTime);
@@ -114,7 +116,7 @@ class AudioEngine implements AudioApi {
     else if (e.type === 'runEnd') { this.utter.close(); }
     else if (e.type === 'room') { if (e.what === 'cleared') this.mood.cleared(); }
     else if (e.type === 'bark') {
-      const a = g.state.actors.find((x) => x.id === e.actorId); if (a) this.utter.call(personOf(a.boss?.id ?? a.defId, a.name), e.tone ?? 'neutral', a, !!a.boss, e.text.endsWith('JETZT!'), (g.state.mood?.danger ?? 0) >= FIGHT || !!g.state.run.bossId);
+      const a = g.state.actors.find((x) => x.id === e.actorId); if (a) this.utter.call(personOf(e.voice ?? a.boss?.id ?? a.defId, a.name), e.tone ?? 'neutral', a, !!a.boss, e.text.endsWith('JETZT!'), (g.state.mood?.danger ?? 0) >= FIGHT || !!g.state.run.bossId);
     }
   }
   private owed = 0;

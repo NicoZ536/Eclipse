@@ -711,7 +711,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Gefahr über der Mischung, Median je Szene | ≥ 3 dB | ab 4,6 dB, im Mittel 7,9 / 9,8 dB |
 | „jetzt“ | ≥ 3 dB | ab 5,3 dB |
 | schwerer Treffer / Schaden an mir | ≥ 3 dB | ab 3,1 / ab 4,3 dB (Median ab fünf Fällen) |
-@@LAUT@@
+| Laute im Kampf gegen alles Übrige | ≥ −5 dB | ab −4,4 dB |
 | Bossmusik samt Absenkung (Phase 2) | ≥ −25,5 LUFS | −23,9 bis −24,5 |
 | Musik über die ganze Schleife | siehe 10 | Gebiete −24,7 bis −25,2; je Phase innerhalb ±1,5 |
 | leichter Treffer, alle Schichten | −20 LUFS | −21,4; schwer +3,5, tödlich +4,9 dB |
@@ -719,6 +719,8 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | eingestimmte Töne, 110 | ≤ 10 Cent | höchstens 4 |
 | dekodierter Speicher, teuerster Fall | ≤ 56 MB | 54,6 |
 | Klangregie je Bild | – | nur Abspielen und Schleifen: im Mittel 0,05 bis 0,15 ms, einzelne Bilder bis 15 ms auf ausgelastetem Rechner; samt Regie siehe 9.3 |
+
+**Offen seit der Umstellung auf Laute (nur Kopfhörer gemessen):** Die Tabelle stammt aus Szenen mit langen Sprechzeilen, die alles außer Gefahr absenkten. Ohne sie hebt sich Gefahr in drei Bosskämpfen nur 1,2 bis 1,7 dB ab (Wächter, Tyrann, Herz), „jetzt“ beim Orakel 2,5 dB; `vier_citadel` liegt bei −20,6 LUFS. Ganz ohne Stimmen misst man dasselbe: Die Schwäche liegt in der Kampfmischung und war vorher verdeckt. `node e2e/audio.mjs szenen` meldet sie als Fehler, die Schwellen sind nicht gesenkt.
 
 Je Szene geprüft wird der Median ab fünf Fällen; was seltener vorkommt, steht nur da (Schaden beim Gefallenen Wächter: ein Fall, am Handy 1,3 dB). **Einzelne Klänge gehen weiter unter:** zu viert mit 18 Gegnern liegen 32 bis 37 % der Schadensklänge unter 3 dB, beim Hohlen Hirsch die Hälfte von acht Warnungen. Die Zahlen gelten für einen festen Zufall; mit anderen Startwerten (`--zufall=2`) wandern die Mediane kleiner Gruppen um 1 bis 3 dB. Ein STOI um 0,6 heißt: Der Satz ist zu verstehen, aber nicht mühelos.
 

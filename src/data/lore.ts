@@ -1,54 +1,68 @@
-/** Fundstücke: kurze Schriftstücke vieler Stimmen. Reihenfolge je Region = Lesereihenfolge. */
+/** Fundstücke. Je Gebiet schreibt eine Person, und die Seiten erzählen der Reihe nach eine kleine Geschichte. Reihenfolge = Lesereihenfolge. */
 import type { RegionId } from '../contracts/ids';
 export interface LoreDef { id: string; region: RegionId; title: string; text: string }
+/** Seiten eines Schreibers: Kennung, Überschrift, Text */
+const pages = (region: RegionId, list: [id: string, title: string, text: string][]): LoreDef[] => list.map(([id, title, text]) => ({ id, region, title, text }));
 export const LORE: LoreDef[] = [
-  // ------------------------------------------------------------ Die Letzte Glut
-  { id: 'hub_inventory', region: 'hub', title: 'Inventar des Hofes, erste Seite', text: 'Ein Kind, etwa sieben Jahre. Ein Feuer, von niemandem hier angezündet. Zwei Decken, neben dem Feuer ausgebreitet, unbenutzt. Das Kind sagt, die seien reserviert.' },
-  { id: 'hub_rules', region: 'hub', title: 'Hofordnung, mit Kreide', text: '1. Das Feuer geht nicht aus.\n2. Wer zurückkommt, bekommt erst Suppe, dann Fragen.\n3. Keine Haken. (Brannoc)\n4. Tote bitte nacheinander. (Maera)\n5. Wer diese Liste ergänzt, spült.' },
-  { id: 'hub_rhyme', region: 'hub', title: 'Abzählreim, aus einem Heft', text: 'Einer links und einer rechts,\nin der Mitte keine Nacht.\n… hat das Kind getragen,\n… hat das Licht gebracht.\nEins, zwei, wer lässt los?\nKeiner. Beide sind zu groß.\n\n(Zwei Namen fehlen, sauber herausgeschnitten.)' },
-  { id: 'hub_receipt', region: 'hub', title: 'Quittung', text: 'Verkauft: ein Schatten, gebraucht, an den Abenden etwas ausgeleiert. Preis: vierzig Silber und ein Rat. Der Rat lautet: „Achte darauf, wer sonst noch keinen hat.“ Verkäufer: Corvin. Käufer: ein Daumenabdruck, kalt.' },
-  { id: 'hub_prayer', region: 'hub', title: 'Gebet, mehrfach durchgestrichen', text: 'Göttin, gib uns Licht. Göttin, gib uns ein Zeichen. Göttin, gib uns Bescheid. Göttin, bist du müde? Dann schlaf. Ich passe so lange auf. Maera' },
-  { id: 'hub_doorframe', region: 'hub', title: 'Kerben im Türrahmen', text: 'Jedes Jahr eine Kerbe, jedes Jahr etwas höher. Irgendwann steigen sie nicht mehr, später sinken sie ein wenig. Es sind hundert. Neben der untersten steht in Kinderschrift: „Falls sie fragen, wie groß ich geworden bin.“' },
-  // ------------------------------------------------------------ Die Verlorenen Wälder
-  { id: 'woods_miller', region: 'woods', title: 'Rechnungsbuch der Grundmühle', text: 'Frau Odel, zwei Sack Roggen, gemahlen am Mittag.\nFrau Odel, zwei Sack Roggen, gemahlen am Mittag.\nFrau Odel, zwei Sack, Mittag.\n\nAnmerkung: Es ist seit neun Tagen Mittag. Das Rad läuft heiß. Keiner schläft. Hadrich, Müller' },
-  { id: 'woods_warrant', region: 'woods', title: 'Befehl an alle Streifen', text: 'Gesucht: zwei Personen mit einem Kind. Sie tragen etwas bei sich, das leuchtet. Wer sie findet, bekommt Sommer auf Lebenszeit. Wer sie versteckt, auch.\n\nIm Namen des Aschefürsten' },
-  { id: 'woods_ranger', region: 'woods', title: 'Försterbuch, letzter Eintrag', text: 'Der weiße Hirsch stand an der Furt. Er legte sein Herz ins Moos, behutsam wie ein Ei. Danach führte der Weg zur Furt nicht mehr zur Furt. Die Soldaten kamen dreimal an mir vorbei, immer aus derselben Richtung.' },
-  { id: 'woods_jorin', region: 'woods', title: 'Zettel an einer Tanne', text: 'Jorin, bleib hier sitzen! Ich gehe im Kreis und komme jede Stunde an diesem Baum vorbei. Mutter\n\nDarunter, in Kinderschrift: Ich sitze auf der anderen Seite.' },
-  { id: 'woods_rule', region: 'woods', title: 'Jägerregel, in Rinde geritzt', text: 'Was keine Fährte hinterlässt, das jage nicht. Was nach nichts riecht, das ruf nicht an. Kommen zwei davon auf dich zu, dann geh vom Weg und lass sie vorbei. Sie haben es eilig.' },
-  { id: 'woods_odel', region: 'woods', title: 'Brief, nie abgeschickt', text: 'Lieber Hadrich, mein Keller ist voll Mehl. Ich backe gar nicht. Ich wollte nur, dass Sie zweimal die Woche vor der Tür stehen. Jetzt ist es dunkel, und ich finde die Mühle nicht. Klappern Sie doch einmal. Ihre Odel' },
-  { id: 'woods_stone', region: 'woods', title: 'Stein an der Furt', text: 'An dieser Furt gab der weiße Hirsch sein Herz her, um zwei Fremde zu verstecken. Geht leise. Er ist jetzt hohl, und jeder Schritt hallt in ihm nach.' },
-  // ------------------------------------------------------------ Die Ruinen von Valtheris
-  { id: 'val_oswin_first', region: 'valtheris', title: 'Feldpost: Oswin an Mirle', text: 'Liebe Schwester, ich bin bei der Torwache! Der Hauptmann blinzelt nie, wir haben Wetten laufen. Heute ließ er zwei mit einem Kind hinaus, das hat ihm gewinkt. „Wann kommt ihr zurück?“, fragte er. „Bald“, sagten sie. Seitdem steht er anders da.' },
-  { id: 'val_oath', region: 'valtheris', title: 'Schwur am Königstor', text: 'Ich halte dieses Tor, bis die Zwei zurückkehren. Nicht bis zum Abend. Nicht bis zum Befehl. Nicht bis zum Tod, denn der hat mir nichts zu sagen.' },
-  { id: 'val_bread', region: 'valtheris', title: 'Brotmarke', text: 'Gültig für ein Brot. Ausgabe bei Sonnenaufgang.\n(durchgestrichen) Ausgabe zum sechsten Glockenschlag.\n(durchgestrichen) Ausgabe, wenn der Ofen warm ist.\n(durchgestrichen) Ausgabe.' },
-  { id: 'val_plaque', region: 'valtheris', title: 'Dankestafel', text: 'Die Stadt Valtheris dankt … und … für das, was sie auf sich nehmen.\n\nDer Stein ist unversehrt bis auf die Namen. Ganz unten, in kleiner Schrift: „Entfernt auf eigenen Wunsch.“' },
-  { id: 'val_orders', region: 'valtheris', title: 'Tagesbefehle', text: 'Tag 1: Die Nacht ist vorübergehend. Laternen sparsam verwenden.\nTag 212: Die Nacht ist vorübergehend.\nTag 960: Wer noch weiß, was „vorübergehend“ heißt, melde sich beim Hauptmann am Tor. Er hätte gern Gesellschaft.' },
-  { id: 'val_school', region: 'valtheris', title: 'Aushang der Fechtschule', text: 'Der Stand Rücken an Rücken wird nicht mehr gelehrt. Er braucht zwei, die einander vertrauen, ohne hinzusehen.\n\nMit Kohle darunter: Ich zeige ihn trotzdem. Hinterhof, nach der Schicht. Ilka, Torwache' },
-  { id: 'val_oswin_last', region: 'valtheris', title: 'Feldpost: Oswin an Mirle, letzter Brief', text: 'Entschuldige die Schrift, ich übe mit links. Die andere Hand hat ein Verlorener. Er trug unsere Uniform. Ich glaube, er wollte sie nur schütteln. Komm nicht her, Mirle. Geh zum Heiligtum. Dort ist Wasser, dort brennt nichts.' },
-  // ------------------------------------------------------------ Das Versunkene Heiligtum
-  { id: 'san_mirle_first', region: 'sanctum', title: 'Bittzettel', text: 'Mirle aus Valtheris. Eine Kerze, kein Geld. Ich bitte um die rechte Hand meines Bruders Oswin, Torwache. Falls das zu viel ist: Passt auf die linke auf.' },
-  { id: 'san_pilgrims', region: 'sanctum', title: 'Regeln der Pilgerhalle', text: 'Schuhe aus. Stimmen leise. Ins Becken sieht man einzeln. Wer sich darin nicht sieht, melde sich beim Küster.\n\nNachtrag: Wer sich nicht sieht und zu zweit ist, melde sich nicht. Man weiß Bescheid.' },
-  { id: 'san_builder', region: 'sanctum', title: 'Der Baumeister an den Abt', text: 'Ehrwürdiger, das Wasser steigt nicht. Ich habe gemessen. Der Boden sinkt, weil so viele darauf knien. Ich bitte darum, dass wenigstens ein Drittel der Gläubigen im Stehen verzweifelt.' },
-  { id: 'san_transcript', region: 'sanctum', title: 'Niederschrift des Orakels, Blatt 3', text: 'Die Reisenden fragen: Kann man eine Sonne verbinden? Antwort: –\nDie Reisenden fragen: Wie lange? Antwort: –\n\nDer Schreiber vermerkt: Auf die zweite Frage schwieg das Orakel. Auf die erste nicht. Ich habe nur nicht gewagt, es mitzuschreiben.' },
-  { id: 'san_lullaby', region: 'sanctum', title: 'Wiegenlied der Taucher', text: 'Schlaf, mein Fisch, die Nacht ist lang,\noben brennt kein Morgen.\nWer das Licht genommen hat,\nhält es nur geborgen.\nSchlaf, mein Fisch, und frag nicht mehr,\nwer da hält und bittet:\nManche Tür ist nur ein Arm,\nder die Welt behütet.' },
-  { id: 'san_bells', region: 'sanctum', title: 'Rechnung des Glockengießers', text: 'Zwei Glocken, auf denselben Ton gestimmt. Der Abt beschwert sich, einzeln klängen sie falsch. Ja. So sind sie bestellt. Man läute sie zu zweit oder lasse es bleiben. Betrag offen seit elf Jahren.' },
-  { id: 'san_mirle_second', region: 'sanctum', title: 'Durchnässter Zettel', text: 'Oswin, das Orakel sagt, die Toten stehen alle vor einer Wand. Man kommt hin, wenn man erst dem Rauch folgt und dann der Kälte. Ich habe dir Strümpfe gestrickt. Du hattest immer kalte Füße. Mirle' },
-  // ------------------------------------------------------------ Die Aschelande
-  { id: 'ash_payroll', region: 'ashlands', title: 'Lohnliste des Kettenwerks', text: 'Glied 1 bis 900: bezahlt in Silber.\nGlied 901 bis 1400: bezahlt in Wasser.\nGlied 1401 bis 2000: bezahlt in Schatten, je eine Stunde.\nHaken: ein Schmied. Hat den Lohn liegen lassen, als er sah, wofür.' },
-  { id: 'ash_edict', region: 'ashlands', title: 'Erlass des Aschefürsten', text: 'Der Winter ist ab heute verboten. Wolken sind zu melden. In meinem Reich erfriert kein Kind mehr.\n\nAm Rand, andere Hand: Er meint es ernst, und genau das macht mir Angst.' },
-  { id: 'ash_puller', region: 'ashlands', title: 'Tagebuch der Kettenzieherin Fenna', text: 'Zu tausend zogen wir an der Kette, und die Sonne kam wirklich näher. Alle jubelten. Dann sah ich, dass vom Haken Licht tropfte. Wo es hinfiel, stand vorher ein Dorf.' },
-  { id: 'ash_report', region: 'ashlands', title: 'Meldung vom Kraterrand', text: 'Herr, zwei sind die Kette hinaufgestiegen. Sie stehen jetzt vor der Sonne, mit den Rücken aneinander. Es wird dunkel. Die Brände gehen aus. Die Männer lassen fragen, ob sie sich freuen dürfen.' },
-  { id: 'ash_drawing', region: 'ashlands', title: 'Kinderzeichnung, angesengt', text: 'Zwei große Figuren, eine kleine in der Mitte. Darüber eine Sonne, in der ein Haken steckt. Die Sonne weint gelb. Auf der Rückseite: „Veyra, 7. Bitte nicht wegwerfen.“' },
-  { id: 'ash_lesson', region: 'ashlands', title: 'Schulheft: Von Licht und Schatten', text: 'Lehrsatz: Was vor einem Licht steht, wirft einen Schatten.\nAufgabe: Stelle zwei Freunde vor eine Lampe und zeichne, was du dahinter siehst.\n\nIn Rot: Sehr schön! Aber warum hast du den Schatten Gesichter gegeben?' },
-  { id: 'ash_linn', region: 'ashlands', title: 'Brief des Aschefürsten', text: 'An meine Tochter Linn. Es ist jetzt warm bei uns. Du hättest den Garten gemocht. Ich kann ihn nicht betreten, er brennt. Aber er ist warm. Er ist so warm, Linn.' },
-  // ------------------------------------------------------------ Die Zitadelle der Eclipse
-  { id: 'cit_rule', region: 'citadel', title: 'Regel der Akolythen', text: '1. Das Auge blinzelt nicht.\n2. Wer zwei Stimmen hört, höre nur eine.\n3. Die Stimmen streiten, wer zuerst müde sein darf. Darüber wird geschwiegen.\n4. Wer mitweint, wird versetzt.' },
-  { id: 'cit_gauge', region: 'citadel', title: 'Messblatt der Sternwarte', text: 'Wunde der Sonne.\nJahr 1: offen.\nJahr 12: nässt.\nJahr 40: Schorf.\nJahr 58: verheilt.\nJahr 59: verheilt.\nJahr 60: Ich habe es hinaufgerufen. Sie haben nur fester gehalten.' },
-  { id: 'cit_confession', region: 'citadel', title: 'Beichte eines Akolythen', text: 'Ich bete die Finsternis an, seit ich sprechen kann. Gestern hat sie geniest. Dann sagte eine zweite Stimme: „Gesundheit.“ Ich weiß nicht, wie ich das den Brüdern erklären soll.' },
-  { id: 'cit_table', region: 'citadel', title: 'Gedeckter Tisch', text: 'Zwei Teller aus schwarzem Stein, zwei Becher und ein steinernes Brot, genau in der Mitte geteilt. Jemand hat versucht, sich an ein Abendessen zu erinnern. Die Löffel haben keine Mulde, das wusste wohl keiner mehr.' },
-  { id: 'cit_mirle', region: 'citadel', title: 'Zettel, sorgfältig gefaltet', text: 'Ich stehe jetzt in der Menge vor der Wand. Sie ist warm, wenn man lange genug wartet. Falls einer kommt, der mit links grüßt: Ich bin weiter hinten, die mit den Strümpfen. Mirle' },
-  { id: 'cit_wall', region: 'citadel', title: 'In die Wand geritzt', text: '„Schläfst du?“ – „Nein.“ – „Ich auch nicht.“\n\nDarunter dasselbe noch einmal. Und noch einmal. Die Wand ist vierzig Schritte lang.' },
-  { id: 'cit_last', region: 'citadel', title: 'Der letzte Stein vor dem Herzen', text: 'Wir haben vergessen, wie das Kind hieß. Wir wissen nur noch, wie schwer es beim Tragen war. Falls uns je einer ablöst, richtet dem Kind bitte aus: Das Festhalten war nicht schlimm. Es hat nur sehr lange gedauert.' },
+  // Die Letzte Glut: Veyra als Kind und wie der Hof entstand
+  ...pages('hub', [
+    ['veyra_1', 'Veyras Tagebuch, Tag 1', 'Ich heiße Veyra und bin sieben. Heute ist die Sonne weggegangen. Auf unserem Feld lag danach ein Stein, der leuchtet und warm ist. Mama sagt, ich soll ihn niemandem zeigen.'],
+    ['veyra_2', 'Veyras Tagebuch, Tag 3', 'Unser Nachbar ist gestorben und am nächsten Tag wieder aufgestanden. Er wollte in unser Haus. Da habe ich ihm den warmen Stein gezeigt, und er ist weggelaufen.'],
+    ['veyra_3', 'Veyras Tagebuch, Tag 40', 'Mama hat den Stein ins Feuer gelegt. Seitdem kommt kein Toter mehr auf unseren Hof. Elf Leute wohnen jetzt bei uns. Ich muss mein Bett mit zwei Kindern teilen.'],
+    ['veyra_4', 'Veyras Tagebuch, Jahr 12', 'Wir nennen unseren Hof jetzt „Die Letzte Glut“. Mama ist im Herbst gestorben. Sie ist nicht wieder aufgestanden, das Feuer hat sie beschützt. Jetzt passe ich darauf auf.'],
+    ['veyra_5', 'Veyras Tagebuch, Jahr 60', 'Ein Reisender hat erzählt, dass es noch vier Splitter gibt. Mächtige Wesen bewachen sie. Mit allen vieren könnte man die Zitadelle öffnen. Wir bräuchten nur jemanden, der sich das traut.'],
+    ['veyra_6', 'Veyras Tagebuch, Jahr 100', 'Heute Nacht habe ich Wanderer von der Straße geholt. Sie waren fast tot, aber der Splitter im Feuer hat sie gerettet. Sobald sie wach sind, frage ich sie, ob sie uns helfen.'],
+  ]),
+  // Die Verlorenen Wälder: Jost, der Holzfäller, sieht, wie der Hirsch den Splitter verschluckt
+  ...pages('woods', [
+    ['jost_1', 'Jost an Anna, erster Brief', 'Liebe Anna, ich fälle heute Holz bei den alten Eichen. Gestern hatte ich mich verlaufen, aber der große Hirsch hat mir den Weg gezeigt. Das macht er bei jedem. Morgen bin ich zu Hause. Dein Jost'],
+    ['jost_2', 'Jost an Anna, zweiter Brief', 'Liebe Anna, heute ist die Sonne verschwunden, und etwas Leuchtendes ist in den Wald gefallen. Der Hirsch steht davor und lässt niemanden heran. Ich warte, bis es wieder hell wird. Dein Jost'],
+    ['jost_3', 'Jost an Anna, dritter Brief', 'Liebe Anna, hier sind Soldaten von Fürst Karhaz. Sie suchen das leuchtende Ding. Der Hirsch hat es verschluckt, damit sie es nicht finden! Ich habe es gesehen und nichts verraten. Dein Jost'],
+    ['jost_4', 'Jost an Anna, vierter Brief', 'Liebe Anna, der Hirsch ist krank. Er leuchtet von innen und schreit die ganze Nacht. Gestern hat er alle zwölf Soldaten umgerannt. Früher hat er nicht einmal Hasen erschreckt. Dein Jost'],
+    ['jost_5', 'Jost an Anna, fünfter Brief', 'Liebe Anna, ich finde nicht mehr aus dem Wald. Hinter mir wachsen die Wege zu. Ich glaube, der Hirsch lässt niemanden mehr gehen, damit keiner Karhaz etwas erzählt. Dein Jost'],
+    ['jost_6', 'Jost an Anna, sechster Brief', 'Liebe Anna, die toten Soldaten laufen wieder herum. Ich schlafe jetzt oben in einem Baum. Mach dir keine Sorgen, ich habe noch Käse. Dein Jost'],
+    ['jost_7', 'Josts letzter Zettel', 'An alle, die das hier finden: Bitte helft dem Hirsch! Er war immer gut zu uns, und er kann nichts dafür. Und wenn ihr aus dem Wald kommt, grüßt meine Anna von mir. Jost, Holzfäller'],
+  ]),
+  // Die Ruinen von Valtheris: Mira von der Stadtwache über ihren Hauptmann, den späteren Gefallenen Wächter
+  ...pages('valtheris', [
+    ['mira_1', 'Wachbuch von Valtheris, Seite 1', 'Der König hat unserem Hauptmann einen Splitter der Sonne gegeben. Er soll ihn bewachen, bis die Sonne zurück ist. Der Hauptmann hat es geschworen, und er hält immer sein Wort. Mira, Stadtwache'],
+    ['mira_2', 'Wachbuch von Valtheris, Seite 2', 'Die Soldaten von Fürst Karhaz stehen vor der Stadt. Sie wollen den Splitter. Der König hat Nein gesagt. Wir haben das Königstor mit zwei Siegeln verschlossen. Mira, Stadtwache'],
+    ['mira_3', 'Wachbuch von Valtheris, Seite 3', 'Tag zwölf der Belagerung. Das Brot wird knapp. Der Hauptmann gibt seines den Kindern und behauptet, er hätte schon gegessen. Hat er nicht. Mira, Stadtwache'],
+    ['mira_4', 'Wachbuch von Valtheris, Seite 4', 'Karhaz’ Soldaten sind in der Stadt! Wir haben alle Familien durch die Keller hinausgebracht, vierhundert Menschen. Der Hauptmann ist allein am Königstor geblieben, damit wir Zeit haben. Mira, Stadtwache'],
+    ['mira_5', 'Wachbuch von Valtheris, Seite 5', 'Der Hauptmann ist tot. Er ist am Königstor gefallen, aber den Splitter haben sie nicht bekommen. Er hielt ihn so fest, dass ihn niemand aus seiner Hand lösen konnte. Mira, Stadtwache'],
+    ['mira_6', 'Wachbuch von Valtheris, Seite 6', 'Ich war noch einmal in der Stadt. Der Hauptmann steht wieder am Tor, als Toter. Er hat mich nicht erkannt. „Halt, Dieb!“, hat er gerufen, und ich bin weggelaufen. Mira, Stadtwache'],
+    ['mira_7', 'Wachbuch von Valtheris, letzte Seite', 'Ich bin jetzt alt und komme nicht mehr her. Falls jemand den Hauptmann einmal ablöst: Sagt ihm bitte, dass alle vierhundert überlebt haben. Das wollte er bestimmt wissen. Mira, Stadtwache'],
+  ]),
+  // Das Versunkene Heiligtum: Elin, Schülerin des Orakels
+  ...pages('sanctum', [
+    ['elin_1', 'Elins Heft, Seite 1', 'Heute war mein erster Tag im Heiligtum! Ich darf beim Orakel lernen. Sie sieht die Zukunft im Wasser, aber nur, wenn es ganz still ist. Ich rede leider sehr viel. Elin, neun Jahre'],
+    ['elin_2', 'Elins Heft, Seite 2', 'Das Orakel hat heute geweint. Sie hat im Wasser gesehen, wie Fürst Karhaz die Sonne ankettet. Morgen geht sie in die Stadt und warnt alle. Elin'],
+    ['elin_3', 'Elins Heft, Seite 3', 'Alle haben sie ausgelacht. Der Bürgermeister hat gesagt, dass man die Sonne nicht anketten kann, das weiß doch jedes Kind. Auf dem Heimweg hat das Orakel kein Wort gesagt. Elin'],
+    ['elin_4', 'Elins Heft, Seite 4', 'Die Sonne ist weg, das Orakel hatte recht. Ein Splitter ist durch unser Dach ins Wasser gefallen. Sie bewacht ihn jetzt. Jetzt würden ihr alle glauben, aber sie will mit niemandem mehr reden. Elin'],
+    ['elin_5', 'Elins Heft, Seite 5', 'Karhaz’ Soldaten sind am Damm. Das Orakel sagt, dass sie ihn heute Nacht öffnen. Sie hat uns alle hinausgeschickt. Sie selbst bleibt beim Splitter. Elin'],
+    ['elin_6', 'Elins Heft, Seite 6', 'Das Heiligtum ist voll Wasser gelaufen. Wir standen oben und haben sie rufen hören. Keiner ist hineingegangen, alle hatten zu viel Angst. Ich auch. Elin'],
+    ['elin_7', 'Elins Heft, letzte Seite', 'Liebes Orakel, es tut mir so leid. Wir hätten dir glauben und dich retten müssen. Wenn jemand das hier liest und dich trifft, soll er dir das bitte sagen. Deine Elin'],
+  ]),
+  // Die Aschelande: Berta, Köchin bei Karhaz, über Linn und die Kette
+  ...pages('ashlands', [
+    ['berta_1', 'Bertas Küchenbuch, Sommer', 'Die kleine Linn hat heute sechs Pfannkuchen gegessen und den siebten dem Hund gegeben. Ihr Vater, Fürst Karhaz, hat so gelacht, dass er sich hinsetzen musste. Berta, Köchin'],
+    ['berta_2', 'Bertas Küchenbuch, Winter', 'So einen kalten Winter hatten wir noch nie. Wir heizen schon mit den Stühlen. Linn hustet. Der Fürst trägt sie die ganze Nacht im Haus herum, damit ihr warm bleibt. Berta, Köchin'],
+    ['berta_3', 'Bertas Küchenbuch, ein Morgen', 'Linn ist heute Nacht erfroren. Sie war sechs. Ich habe trotzdem Pfannkuchen gemacht, weil ich nicht wusste, was ich sonst tun soll. Berta, Köchin'],
+    ['berta_4', 'Bertas Küchenbuch, Frühling', 'Der Fürst redet nur noch mit dem Schmied. Er lässt eine Kette bauen, dicker als ein Baum. Damit will er die Sonne festbinden. „Nie wieder Winter“, sagt er immer. Berta, Köchin'],
+    ['berta_5', 'Bertas Küchenbuch, der Tag danach', 'Er hat es wirklich getan. Die Sonne hängt an der Zitadelle, gleich hinter den Hügeln. Bei uns ist es so heiß, dass die Fenster schmelzen. Überall sonst soll es jetzt dunkel sein. Berta, Köchin'],
+    ['berta_6', 'Bertas Küchenbuch, Ernte', 'Unsere Felder brennen, und die Leute ziehen fort. Ich habe den Fürsten gebeten, die Sonne loszulassen. Er hat gesagt: „Dann wird es wieder Winter.“ Berta, Köchin'],
+    ['berta_7', 'Bertas Küchenbuch, letzte Seite', 'Ich gehe heute auch. Der Fürst sitzt allein am Krater, mit einem Splitter der Sonne in der Hand. Ich habe ihm Pfannkuchen hingestellt. Er war einmal ein guter Mann. Berta, Köchin'],
+  ]),
+  // Die Zitadelle der Eclipse: das Dienstbuch der beiden Sonnenhüter, die zum Herzen werden
+  ...pages('citadel', [
+    ['keepers_1', 'Dienstbuch der Sonnenhüter, Seite 1', 'Sonne pünktlich aufgegangen, 5 Uhr 12. Meine Schwester hat verschlafen, ich habe alles allein gemacht. Das steht jetzt für immer in diesem Buch.\n\nDer Bruder'],
+    ['keepers_2', 'Dienstbuch der Sonnenhüter, Seite 2', 'Sonne pünktlich aufgegangen, 5 Uhr 10. Mein Bruder vergisst, dass ich dieses Buch auch lese. Er schnarcht übrigens. Das steht jetzt auch für immer hier.\n\nDie Schwester'],
+    ['keepers_3', 'Dienstbuch der Sonnenhüter, Seite 3', 'Fürst Karhaz hat uns besucht. Er wollte wissen, wie schwer die Sonne ist. Er tut mir leid, seine Tochter ist gestorben. Aber die Frage war seltsam.\n\nDie Schwester'],
+    ['keepers_4', 'Dienstbuch der Sonnenhüter, Seite 4', 'Karhaz baut eine Festung um unser Haus. Angeblich will er uns beschützen. Heute haben seine Leute eine Kette gebracht, länger als die ganze Straße.\n\nDer Bruder'],
+    ['keepers_5', 'Dienstbuch der Sonnenhüter, Seite 5', 'Er hat die Kette um die Sonne geworfen! Wir haben versucht, sie loszumachen, und jetzt hält die Kette uns auch fest. Mein Bruder hält meine Hand.\n\nDie Schwester'],
+    ['keepers_6', 'Dienstbuch der Sonnenhüter, Seite 6', 'Wir können unsere Hände nicht mehr voneinander lösen. Kommt jemand in unsere Nähe, zwingt uns die Kette, ihn anzugreifen. Wir wollen das nicht.\n\nDer Bruder'],
+    ['keepers_7', 'Dienstbuch der Sonnenhüter, letzte Seite', 'Wer auch immer das liest: Zerschlagt die Kette! Habt keine Angst, uns wehzutun. Wir möchten nur noch einmal sehen, wie die Sonne aufgeht.\n\nBeide'],
+  ]),
 ];
 const byId = new Map(LORE.map((l) => [l.id, l]));
 export const loreById = (id: string): LoreDef | undefined => byId.get(id);

@@ -4,11 +4,11 @@ import type { Tone } from '../../contracts/sim';
 /** Antwort: Beschriftung, nächster Schritt (fehlt = Ende, 'close' = folgenlos gehen), gemerktes Flag */
 export type TalkOption = [label: string, to?: string, mark?: string];
 export interface TalkStep {
-  /** Sprecher, falls abweichend von der Figur; '' = Erzählstimme */ who?: string;
+  /** Sprecher, falls abweichend von der Figur; '' = Erzählstimme */ who?: string; /** Kennung für den Laut eines abweichenden Sprechers */ sound?: string;
   text: string; /** Stimmung für den Laut; fehlt = neutral */ tone?: Tone;
-  /** Ersatztexte, sobald ein Flag gesetzt ist (erstes passendes gilt) */ alt?: [flag: string, text: string][];
+  /** Ersatztexte, sobald ein Flag gesetzt ist (erstes passendes gilt) */ alt?: [flag: string, text: string, tone?: Tone][];
   options: TalkOption[];
-  /** Fassung für drei und vier Spieler, wo der Text ihre Zahl nennt; `labels` ersetzt Beschriftungen der Reihe nach */ group?: { text: string; labels?: string[] };
+  /** Fassung für drei und vier Spieler, wo der Text ihre Zahl nennt; `labels` ersetzt Beschriftungen der Reihe nach */ group?: { text: string; labels?: string[]; tone?: Tone };
 }
 export interface TalkGate {
   /** Flags, die alle gesetzt sein müssen */ needs?: string[];

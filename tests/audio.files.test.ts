@@ -16,6 +16,7 @@ import { CORE, CORE_LOOPS, DEEP, ELITE, RARE, START, bossSounds, foeSounds, kitS
 import { STEP_SOUNDS } from '../src/audio/steps';
 import { NPCS } from '../src/data/npcs';
 import '../src/sim/content';
+import { KEEPER } from '../src/ui/panels/buildings/keepers';
 import type { Tone } from '../src/contracts/sim';
 import { RECIPES } from '../src/audio/synth';
 import { ARENA, LOOT_SOUND, UI_SOUND, USE_SOUND, WORLD_FX, gateSound } from '../src/audio/worldCues';
@@ -53,6 +54,12 @@ describe('Laute der Personen', () => {
   it('jede Person hat zu jeder Stimmung einen Laut in mindestens zwei Fassungen', () => {
     for (const p of people) for (const t of TONES) expect(MANIFEST.voice[p]?.[t]?.length ?? 0, `${p}/${t}`).toBeGreaterThanOrEqual(['neutral', 'think', 'happy'].includes(t) ? 3 : 2);
     for (const b of BOSS_IDS) for (const t of BOSS_TONES) expect(MANIFEST.voice[b]?.[t]?.length ?? 0, `${b}/${t}`).toBeGreaterThanOrEqual(2);
+  });
+  it('jeder Sprecher in den Texten hat genau die Stimmung, die seine Zeile verlangt', () => {
+    const lines: [who: string, tone: Tone, text: string][] = [], own = (w: string | undefined, d: string) => (w === undefined ? d : null);
+    for (const n of NPCS) { for (const l of n.idle) lines.push([n.id, l.tone ?? 'neutral', l.text]); for (const t of n.talks) for (const s of Object.values(t.steps)) { const who = s.sound ?? own(s.who, n.id); if (who) for (const [tone, text] of [[s.tone, s.text], ...(s.alt ?? []).map((a) => [a[2] ?? s.tone, a[1]]), ...(s.group ? [[s.group.tone ?? s.tone, s.group.text]] : [])] as [Tone | undefined, string][]) lines.push([who, tone ?? 'neutral', text]); } }
+    for (const k of Object.values(KEEPER)) for (const l of k.lines) lines.push([k.npc, l.tone, l.text]);
+    for (const [who, tone, text] of lines) expect(MANIFEST.voice[who]?.[tone]?.length ?? 0, `${who}/${tone}: ${text}`).toBeGreaterThan(0); expect(lines.length).toBeGreaterThan(100);
   });
   it('jede Datei gehört zu einer Person und einer Stimmung, keine zwei sind gleich', () => {
     expect(Object.keys(MANIFEST.voice).sort()).toEqual([...people, ...BOSS_IDS].sort()); const found = readdirSync(`${root}public/audio/voice`, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.mp3')).map((f) => `voice/${f}`).sort(); expect(found).toEqual([...voices].sort()); expect(new Set(voices.map((f) => readFileSync(`${root}public/audio/${f}`).toString('base64'))).size).toBe(voices.length);

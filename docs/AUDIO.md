@@ -24,7 +24,7 @@ Alle Effekte, Umgebungen und Stimmen wurden im Dezember 2026 mit dem ElevenLabs-
 ## Laute statt Sprache
 Niemand spricht. Zu jeder Zeile macht die Person genau einen kurzen Laut ohne Worte (0,3–1,2 s, Bosse bis 1,6 s), der zur Stimmung der Zeile passt; der Text bleibt zu lesen. Erzähler, Bücher und Obelisk haben keinen Laut.
 
-**Wer und wie:** `DialogSpec.who` und `tone`, beim Zuruf der Handelnde und `bark.tone`. Fehlt `who`, gilt der Sprechername (`NAMES` in `src/audio/utter.ts`), fehlt `tone`, gilt `neutral`. Gibt es eine Stimmung nicht, kommt die nächstliegende (`NEAREST`), nie Stille.
+**Wer und wie:** `DialogSpec.who` und `tone`, beim Zuruf `bark.voice` oder der Handelnde und `bark.tone`; beim Öffnen eines Gebäudes begrüßt der Hüter (`welcome` in `keepers.ts`, `AudioApi.greet`). Spielfiguren haben keine Laute. Fehlt `who`, gilt der Sprechername (`NAMES` in `src/audio/utter.ts`), fehlt `tone`, gilt `neutral`. Gibt es eine Stimmung nicht, kommt die nächstliegende (`NEAREST`), nie Stille.
 
 **Fassungen:** Personen und Begleiter haben alle zehn Stimmungen, `neutral`, `think`, `happy` dreifach, die übrigen zweifach (23 Laute). Bosse haben `neutral`, `threat`, `angry`, `hurt`, `triumph`, `laugh`, `sad` je zweifach (14 Laute).
 
@@ -76,5 +76,9 @@ Jede Erzeugung kostet Guthaben des Kontos. Regietext kostet je nach Stimme 0,5 b
 Alle Dateien sind gemessen (Pegel, Dauer, Ränder, Format), aber noch von niemandem angehört. Zuerst anhören:
 - Kampf: die zehn Gefahrenzeichen `dg_*`, eigener Treffer (`tx_*`, `bd_*`, `mt_*`), `pr_hit`/`pr_gold`, `hurt_*`; danach die Klassen (`gu_*`, `sh_*`, `ar_*`, `so_*`), Bosse und Welt.
 - Neue Bossklänge, zuerst die fraglichen: `do_strain_loop_1` (die Klangerkennung hört Hund und Knurren), `do_idle_1`, `hs_strain_loop_1`, `hs_hurt_1/2`, `hs_skid_1`, `seal_appear_1`, `arrow_rain_1`; dann die wichtigsten: `boss_hollow_stag_roar_1`, `at_meteor_fall_1`, `do_wave_loop_1`.
-@@PRUEF@@
+- Laute: jede Person einmal am Stück. Passt der Laut zur Stimmung, klingt keiner wie ein Wort? Zuerst die Bosse und die einander ähnlichsten: Brannoc/Aldric, Veyra/Ilvara, Händler/Gefallener Wächter.
+
+**Laute, gemessen:** 346 Dateien, 0,31–1,6 s, −18,6 bis −17,7 LUFS (lauteste 250 ms), Spitze höchstens −2,8 dBTP, Einsatz nach höchstens 4 ms. Eine Spracherkennung hörte vor dem letzten Schnitt fast nur „Ah“, „Hm“, „Ha“; bei Schnauben und Zischen riet sie vereinzelt Wörter („Hass“, „Yes“, „What?“, „Show“). Zwei Rufe („Yay“) sind danach neu geschnitten. `node e2e/audio.laute.mjs` prüft im Browser: Dialog, Zuruf und Bosswort lösen je genau einen Laut aus.
+
+Außerdem:
 - Auf einem echten iPhone: Schleifennaht und Lautstärke der Umgebung, Verzögerung der ersten Treffer, Balance von Stimmen, Musik und Kampf.

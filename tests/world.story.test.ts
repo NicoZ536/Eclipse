@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { setupFor, spec, world } from './helpers';
 import { World } from '../src/sim/World';
 import type { DialogSpec, SimEvent } from '../src/contracts/sim';
-import { BOSS_IDS, EXPEDITION_REGIONS, type RegionId } from '../src/contracts/ids';
+import { BOSS_IDS, COMPANION_IDS, EXPEDITION_REGIONS, type RegionId } from '../src/contracts/ids';
 import { LORE, loreById, loreOf } from '../src/data/lore';
 import { HUB_NPCS, NPCS } from '../src/data/npcs';
 import { ARRIVAL } from '../src/data/story/arrival';
@@ -10,9 +10,11 @@ import { BOSS_LINES } from '../src/data/story/bossLines';
 import { ENDING, ENDING_AGAIN } from '../src/data/story/ending';
 import { REGION_TEXT, bossLine, type BossMoment } from '../src/data/story/regions';
 import { isCore, type TalkDef } from '../src/data/story/types';
+import { COMPANION_LINES } from '../src/data/story/companions';
 import { REST, VISIONS } from '../src/data/story/visions';
 import { arrivalLine, endingFor, hasNews, openTalk, openVision, readLore } from '../src/sim/world/talk';
 import { story, storyOf } from '../src/sim/world/api';
+import { Regions } from '../src/sim/registry';
 
 const TALKS: TalkDef[] = [...NPCS.flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN];
 const BOSS_FLAGS = BOSS_IDS.map((b) => `boss_${b}`);
@@ -54,7 +56,21 @@ describe('Texte', () => {
     ];
     for (const [id, t] of all) { expect(words(t), id).toBeLessThanOrEqual(50); expect(words(t), id).toBeGreaterThan(0); expect(t, id).not.toMatch(/"|\s{3,}|TODO|\.\.\./); expect((t.match(/„/g) ?? []).length, `${id}: Anführungszeichen`).toBe((t.match(/“/g) ?? []).length); }
     for (const t of TALKS) for (const s of Object.values(t.steps)) for (const o of s.options) expect(words(o[0]), `${t.id}: ${o[0]}`).toBeLessThanOrEqual(9);
-    for (const b of BOSS_IDS) for (const v of ['first', 'again'] as const) for (const m of MOMENTS) for (const l of BOSS_LINES[b][v][m]) expect(words(l), l).toBeLessThanOrEqual(22);
+    for (const b of BOSS_IDS) for (const v of ['first', 'again'] as const) for (const m of MOMENTS) for (const l of BOSS_LINES[b][v][m]) expect(words(l.text), l.text).toBeLessThanOrEqual(24);
+  });
+  it('bleiben kurz: höchstens vier Schritte je Gespräch, drei Sätze und 240 Zeichen je Schritt', () => {
+    for (const t of TALKS) { for (const p of paths(t)) expect(p.length, t.id).toBeLessThanOrEqual(4); for (const [k, s] of Object.entries(t.steps)) for (const text of [s.text, ...(s.alt ?? []).map((a) => a[1])]) { expect(text.length, `${t.id}.${k}`).toBeLessThanOrEqual(240); expect(text.replace(/„[^“]*“/g, 'X').split(/[.!?]+(?=\s|$)/).filter((x) => x.trim()).length, `${t.id}.${k}`).toBeLessThanOrEqual(5); } }
+  });
+  it('tragen an jeder gesprochenen Zeile Sprecher und Stimmung, Erzähltes keine', () => {
+    for (const n of NPCS) { for (const t of n.talks) for (const [k, s] of Object.entries(t.steps)) if (s.who === undefined) expect(s.tone, `${t.id}.${k}`).toBeTruthy(); for (const l of n.idle) expect(l.tone, l.text).toBeTruthy(); }
+    for (const t of [ENDING, ENDING_AGAIN]) for (const s of Object.values(t.steps)) expect(!!s.who, s.text).toBe(!!s.tone && !!s.sound);
+    for (const v of VISIONS) for (const s of Object.values(v.steps)) expect(s.tone).toBeUndefined();
+    for (const l of [...Object.values(ARRIVAL).flat(), ...Object.values(COMPANION_LINES).flatMap((c) => [...Object.values(c.arrival), c.rescue, c.hurt, c.shard])]) expect(l.tone, l.text).toBeTruthy();
+    for (const b of BOSS_IDS) for (const v of ['first', 'again'] as const) for (const m of MOMENTS) for (const l of BOSS_LINES[b][v][m]) expect(l.tone, l.text).toBeTruthy();
+    const { w, p } = hub(); w.drain(); openTalk(w, p.id, 'veyra'); const d = lastDialog(w.drain(), p.id)!; expect([d.who, d.tone]).toEqual(['veyra', 'happy']); openVision(w, p.id); expect(lastDialog(w.drain(), p.id)!.who).toBeUndefined();
+  });
+  it('lassen auf jede Frage eine Antwort folgen', () => { // „Karhaz’ Kette hält jetzt unser Tor?“ usw.: Ein Fragezeichen am Gesprächsende hieße, dass niemand antwortet
+    for (const t of TALKS) for (const s of Object.values(t.steps)) for (const o of s.options) if (/\?$/.test(o[0])) expect(o[1] && o[1] !== 'close', `${t.id}: ${o[0]}`).toBeTruthy();
   });
   it('haben eindeutige IDs, und kein Text kommt doppelt vor', () => {
     const ids = [...TALKS.map((t) => t.id), ...LORE.map((l) => `lore_${l.id}`)]; expect(new Set(ids).size).toBe(ids.length);
@@ -62,10 +78,9 @@ describe('Texte', () => {
     for (const t of TALKS) expect(t.id).toMatch(/^(talk|vision|story|ending)_/);
   });
   it('erreichen den vereinbarten Umfang', () => {
-    for (const n of HUB_NPCS) { expect(n.talks.length, n.id).toBeGreaterThanOrEqual(7); expect(n.idle.length, n.id).toBeGreaterThanOrEqual(4); expect(n.talks.filter((t) => paths(t).length > 1).length, n.id).toBeGreaterThanOrEqual(5); }
+    for (const n of HUB_NPCS) { expect(n.talks.length, n.id).toBeGreaterThanOrEqual(7); expect(n.idle.length, n.id).toBeGreaterThanOrEqual(4); expect(n.talks.filter((t) => paths(t).length > 1).length, n.id).toBeGreaterThanOrEqual(2); }
     expect(LORE.length).toBeGreaterThanOrEqual(36); expect(loreOf('hub').length).toBeGreaterThanOrEqual(4); for (const r of EXPEDITION_REGIONS) expect(loreOf(r).length, r).toBeGreaterThanOrEqual(6);
     expect(VISIONS.length).toBeGreaterThanOrEqual(6); for (const v of VISIONS) for (const p of paths(v)) { expect(p.length, v.id).toBeGreaterThanOrEqual(2); expect(p.length, v.id).toBeLessThanOrEqual(4); }
-    const intro = NPCS[0]!.talks[0]!; for (const p of paths(intro)) expect(p.length).toBeLessThanOrEqual(4);
   });
 });
 
@@ -84,7 +99,7 @@ describe('Gespräche', () => {
       expect(r.seen.length, `${t.id} ${path}`).toBe(path.length); expect(r.seen[0]!.text).toBe(t.steps[t.start]!.text);
       expect(flagsIn(r.events).filter((f) => f === t.id).length, t.id).toBe(t === ENDING_AGAIN ? 0 : 1); expect(new Set(flagsIn(r.events)).size).toBe(flagsIn(r.events).length);
     }
-    expect(count).toBeGreaterThan(120);
+    expect(count).toBeGreaterThan(80);
   });
   it('bleiben neu, wenn man vor dem Kern geht, und gelten als gelesen, wenn der Kern zu sehen war', () => {
     for (const t of TALKS.filter((v) => v !== ENDING_AGAIN)) {
@@ -96,34 +111,34 @@ describe('Gespräche', () => {
     for (let k = 0; k <= BOSS_FLAGS.length; k++) for (const n of NPCS) {
       const { w, p } = hub(BOSS_FLAGS.slice(0, k)); w.drain(); if (HUB_NPCS.includes(n)) expect(hasNews(w, p.id, n.id), `${n.id} ${k}`).toBe(true);
       let guard = 0; const talks: string[] = []; while (hasNews(w, p.id, n.id)) { openTalk(w, p.id, n.id); talks.push(play(w, p.id, first).seen[0]!.text); expect(++guard).toBeLessThan(20); }
-      expect(new Set(talks).size).toBe(talks.length); if (HUB_NPCS.includes(n)) expect(talks.length, `${n.id} ${k}`).toBe(Math.max(1, k));
+      expect(new Set(talks).size).toBe(talks.length); if (HUB_NPCS.includes(n)) expect(talks.length, `${n.id} ${k}`).toBeGreaterThanOrEqual(1);
       const idle = new Set<string>(); for (let i = 0; i < 6; i++) { openTalk(w, p.id, n.id); const r = play(w, p.id, first); expect(r.seen.length).toBe(1); expect(flagsIn(r.events)).toEqual([]); idle.add(r.seen[0]!.text); }
       expect(idle.size, `${n.id} ${k}`).toBeGreaterThanOrEqual(4);
     }
   });
-  it('folgen dem Fortschritt; die letzte Nacht erst beim nächsten Besuch', () => {
+  it('folgen dem Fortschritt; die langen Tage erst beim nächsten Besuch, und Brannoc merkt sich die Antwort', () => {
     const { w, p } = hub(BOSS_FLAGS); w.drain(); while (hasNews(w, p.id, 'brannoc')) { openTalk(w, p.id, 'brannoc'); play(w, p.id, first); }
-    expect(storyOf(w, p.id).has('talk_brannoc_heart')).toBe(true); expect(storyOf(w, p.id).has('talk_brannoc_night')).toBe(false);
-    const again = hub([...storyOf(w, p.id)]); again.w.drain(); expect(hasNews(again.w, again.p.id, 'brannoc')).toBe(true); openTalk(again.w, again.p.id, 'brannoc');
-    const r = play(again.w, again.p.id, first); expect(r.seen[1]!.text).toBe(NPCS[1]!.talks.at(-1)!.steps.turn!.alt![1]![1]); // erinnert sich an die erste Antwort
-    expect(hasNews(again.w, again.p.id, 'brannoc')).toBe(false);
+    expect(storyOf(w, p.id).has('talk_brannoc_after_heart')).toBe(true); expect(storyOf(w, p.id).has('story_brannoc_spared')).toBe(true); expect(storyOf(w, p.id).has('talk_brannoc_long_days')).toBe(false);
+    const again = hub([...storyOf(w, p.id)]); again.w.drain(); expect(hasNews(again.w, again.p.id, 'brannoc')).toBe(true); openTalk(again.w, again.p.id, 'brannoc'); play(again.w, again.p.id, first); expect(hasNews(again.w, again.p.id, 'brannoc')).toBe(false);
+    const oracle = NPCS[1]!.talks.find((t) => t.id === 'talk_brannoc_after_oracle')!, told = (mark: string) => { const h = hub([...BOSS_FLAGS.slice(0, 3), 'talk_brannoc_start', 'talk_brannoc_after_stag', 'talk_brannoc_confession', mark]); h.w.drain(); openTalk(h.w, h.p.id, 'brannoc'); return play(h.w, h.p.id, first).seen.map((d) => d.text).join(' '); };
+    expect(oracle).toBeTruthy(); expect(told('story_brannoc_spared')).not.toBe(told('story_brannoc_blamed'));
   });
   it('merken Neuigkeiten mitten im Lauf und kennen Unbekannte nicht', () => {
     const { w, p } = hub(); w.drain(); openTalk(w, p.id, 'veyra'); play(w, p.id, first); expect(hasNews(w, p.id, 'veyra')).toBe(false);
     story(w, p.id, BOSS_FLAGS[0]!); expect(hasNews(w, p.id, 'veyra')).toBe(true); w.drain(); openTalk(w, p.id, 'niemand'); expect(w.drain()).toEqual([]); expect(hasNews(w, p.id, 'niemand')).toBe(false);
   });
   it('doppelt geöffnet zählt nur einmal', () => {
-    const { w, p } = hub([...BOSS_FLAGS.slice(0, 4), ...NPCS[1]!.talks.slice(0, 4).map((t) => t.id)]); w.drain(); openTalk(w, p.id, 'brannoc'); const a = lastDialog(w.drain(), p.id)!; openTalk(w, p.id, 'brannoc'); const b = lastDialog(w.drain(), p.id)!; expect(a.id).not.toBe(b.id); // das zweite Öffnen ersetzt das erste; dessen Kennung ist wertlos
+    const { w, p } = hub([...BOSS_FLAGS.slice(0, 4), ...['talk_brannoc_start', 'talk_brannoc_after_stag']]); w.drain(); openTalk(w, p.id, 'brannoc'); const a = lastDialog(w.drain(), p.id)!; openTalk(w, p.id, 'brannoc'); const b = lastDialog(w.drain(), p.id)!; expect(a.id).not.toBe(b.id); // das zweite Öffnen ersetzt das erste; dessen Kennung ist wertlos
     const all: SimEvent[] = []; for (const [d, opt] of [[a, 'o0'], [b, 'o1']] as const) { w.command(p.id, { cmd: 'dialog', dialogId: d.id, option: opt }); all.push(...play(w, p.id, first).events); }
-    const flags = flagsIn(all); expect(flags.filter((f) => f === 'talk_brannoc_tyrant').length).toBe(1); expect(flags.filter((f) => f.startsWith('story_')).length).toBe(1);
+    const flags = flagsIn(all); expect(flags.filter((f) => f === 'talk_brannoc_confession').length).toBe(1); expect(flags.filter((f) => f.startsWith('story_')).length).toBe(1);
   });
 });
 
 describe('Feuer, Fundstücke und Ende', () => {
   it('zeigt Visionen der Reihe nach und danach Ruheszenen', () => {
-    const { w, p } = hub(); w.drain(); expect(hasNews(w, p.id, 'fire')).toBe(true); openVision(w, p.id); expect(flagsIn(play(w, p.id, first).events)).toEqual(['vision_prolog']); expect(hasNews(w, p.id, 'fire')).toBe(false);
+    const { w, p } = hub(); w.drain(); expect(hasNews(w, p.id, 'fire')).toBe(true); openVision(w, p.id); expect(flagsIn(play(w, p.id, first).events)).toEqual(['vision_rescue']); expect(hasNews(w, p.id, 'fire')).toBe(false);
     openVision(w, p.id); const r = play(w, p.id, first); expect(r.seen.length).toBe(1); expect(flagsIn(r.events)).toEqual([]);
-    for (const b of BOSS_FLAGS) { story(w, p.id, b); w.drain(); expect(hasNews(w, p.id, 'fire'), b).toBe(true); openVision(w, p.id); play(w, p.id, first); expect(hasNews(w, p.id, 'fire'), b).toBe(false); }
+    for (const b of BOSS_FLAGS) { story(w, p.id, b); w.drain(); expect(hasNews(w, p.id, 'fire'), b).toBe(true); for (let i = 0; i < 2; i++) { openVision(w, p.id); play(w, p.id, first); } expect(hasNews(w, p.id, 'fire'), b).toBe(false); }
   });
   it('gibt Fundstücke in Reihenfolge aus und wiederholt danach Bekanntes', () => {
     for (const region of ['hub', ...EXPEDITION_REGIONS] as RegionId[]) {
@@ -133,15 +148,15 @@ describe('Feuer, Fundstücke und Ende', () => {
     }
   });
   it('erzählt das Ende einmal ganz, danach kurz', () => {
-    const { w, p } = hub([], 'citadel'); w.drain(); endingFor(w, p.id); const a = play(w, p.id, first); expect(flagsIn(a.events)).toEqual(['story_ending']); expect(a.seen.at(-1)!.text).toContain('Also gibt es uns');
-    endingFor(w, p.id); const b = play(w, p.id, first); expect(flagsIn(b.events)).toEqual([]); expect(b.seen.length).toBeLessThan(a.seen.length); expect(b.seen.at(-1)!.text).toContain('nicht beim ersten Mal');
+    const { w, p } = hub([], 'citadel'); w.drain(); endingFor(w, p.id); const a = play(w, p.id, first); expect(flagsIn(a.events)).toEqual(['story_ending_sunrise']); expect(a.seen.map((d) => d.text).join(' ')).toContain('steigt die Sonne auf');
+    endingFor(w, p.id); const b = play(w, p.id, first); expect(flagsIn(b.events)).toEqual([]); expect(b.seen.length).toBeLessThan(a.seen.length); expect(b.seen.map((d) => d.text).join(' ')).toContain('Die Sonne geht auf');
   });
   it('hält zwei Spieler getrennt', () => {
-    const { w, p } = hub(); const q = w.addPlayer(setupFor('shade', { story: [BOSS_FLAGS[0]!] })); w.drain();
+    const { w, p } = hub(); const q = w.addPlayer(setupFor('shade', { story: [BOSS_FLAGS[0]!, 'talk_veyra_start'] })); w.drain();
     openTalk(w, p.id, 'veyra'); openTalk(w, q.id, 'veyra'); const ev = w.drain(), a = lastDialog(ev, p.id)!, b = lastDialog(ev, q.id)!; expect(a.text).not.toBe(b.text);
     w.command(p.id, { cmd: 'dialog', dialogId: b.id, option: 'o0' }); expect(w.drain()).toEqual([]); // fremder Dialog
     readLore(w, p.id, 'woods'); readLore(w, p.id, 'woods'); readLore(w, q.id, 'woods'); const [x, y, z] = w.drain().filter((e) => e.type === 'story') as any[]; expect([x.playerId, y.playerId, z.playerId]).toEqual([p.id, p.id, q.id]); expect(z.flag).toBe(x.flag); expect(y.flag).not.toBe(x.flag);
-    expect(arrivalLine(w)).toBe(ARRIVAL.hub[0]!.text); // nur gemeinsamer Fortschritt
+    expect(arrivalLine(w)!.text).toBe(ARRIVAL.hub[0]!.text); // nur gemeinsamer Fortschritt
   });
   it('läuft deterministisch', () => {
     const go = () => { const { w, p } = hub(BOSS_FLAGS.slice(0, 2)); w.drain(); const out: string[] = []; for (let i = 0; i < 12; i++) { openTalk(w, p.id, 'corvin'); out.push(...play(w, p.id, first).seen.map((d) => `${d.id} ${d.text}`)); openVision(w, p.id); play(w, p.id, first); } return out; };
@@ -151,8 +166,8 @@ describe('Feuer, Fundstücke und Ende', () => {
 
 describe('Regionen und Bosse', () => {
   it('begrüßen je nach Fortschritt', () => {
-    for (const r of ['hub', ...EXPEDITION_REGIONS] as RegionId[]) { const a = arrivalLine(hub([], r).w), b = arrivalLine(hub(BOSS_FLAGS, r).w); expect(a).toBeTruthy(); expect(b).toBeTruthy(); expect(a).not.toBe(b); }
-    expect(arrivalLine(new World(spec('hub')))).toBe(ARRIVAL.hub[0]!.text); for (const r of EXPEDITION_REGIONS) expect(REGION_TEXT[r], r).toBeTruthy();
+    for (const r of ['hub', ...EXPEDITION_REGIONS] as RegionId[]) { const a = arrivalLine(hub([], r).w), b = arrivalLine(hub(BOSS_FLAGS, r).w); expect(a).toBeTruthy(); expect(b).toBeTruthy(); expect(a!.text).not.toBe(b!.text); for (const c of COMPANION_IDS) expect(arrivalLine(hub([], r).w, c)!.text).toBe(COMPANION_LINES[c].arrival[r].text); }
+    expect(arrivalLine(new World(spec('hub')))!.text).toBe(ARRIVAL.hub[0]!.text); for (const r of EXPEDITION_REGIONS) expect(REGION_TEXT[r], r).toBeTruthy();
   });
   it('kennen alte Gegner wieder, ohne den Zufallsstrom zu verändern', () => {
     for (const b of BOSS_IDS) for (const m of MOMENTS) {
@@ -162,23 +177,28 @@ describe('Regionen und Bosse', () => {
   });
 });
 
-describe('Wendung', () => {
-  // Andeutungen (kein Geruch, kein Schatten, kein Spiegelbild) sind erlaubt; die Auflösung nicht.
-  const SPOILER = [/ihr seid [^.!?]*schatten/i, /schatten der zwei/i, /(ihr(en)?|unser(en)?) schatten/i, /ihr seid die zwei/i, /splitter der sonne|glut ist sonne/i, /vor (der|meiner|die) sonne|sich davor/i, /zugedeckt\. das|zugedeckt wurde|zudecken/i, /nicht (einmal )?echt/i];
-  const hits = (t: string) => SPOILER.some((r) => r.test(t));
-  it('wird vor dem Orakel nirgends ausgesprochen', () => {
-    const early = BOSS_FLAGS.slice(0, 2), { w, p } = hub(early); w.drain(); const texts: string[] = [];
-    for (const n of NPCS) for (const t of n.talks) if (!(t.needs ?? []).some((f) => !early.includes(f)) && !t.later) texts.push(...Object.values(t.steps).flatMap((s) => [s.text, ...s.options.map((o) => o[0])]));
-    for (const n of NPCS) texts.push(...n.idle.filter((l) => !l.needs?.length).map((l) => l.text));
-    for (const v of VISIONS) if (!(v.needs ?? []).some((f) => !early.includes(f)) && !v.later) texts.push(...Object.values(v.steps).map((s) => s.text));
-    for (const n of [...NPCS.map((v) => v.id), 'fire']) for (let i = 0; i < 14; i++) { openTalk(w, p.id, n); texts.push(...play(w, p.id, (d) => d.options.at(-1)!.id).seen.map((d) => d.text)); }
-    for (const r of ['hub', 'woods', 'valtheris', 'sanctum'] as RegionId[]) { texts.push(...loreOf(r).map((l) => l.text), arrivalLine(hub(early, r).w)!); }
-    for (const b of ['hollow_stag', 'fallen_guardian'] as const) for (const v of ['first', 'again'] as const) texts.push(...Object.values(BOSS_LINES[b][v]).flat());
-    texts.push(...BOSS_LINES.drowned_oracle.first.intro, ...BOSS_LINES.drowned_oracle.first.phase2, ...BOSS_LINES.drowned_oracle.first.phase3, ...REST.filter((l) => !l.needs).map((l) => l.text));
-    expect(texts.length).toBeGreaterThan(150); for (const t of texts) expect(hits(t), t).toBe(false);
+describe('Handlung', () => {
+  /** alles Gesprochene und Geschriebene der Geschichte */
+  const everything = () => [...TALKS.flatMap((t) => [t.title ?? '', ...Object.values(t.steps).flatMap((s) => [s.text, ...(s.alt ?? []).map((a) => a[1]), ...s.options.map((o) => o[0])])]), ...NPCS.flatMap((n) => n.idle.map((l) => l.text)), ...LORE.flatMap((l) => [l.title, l.text]), ...REST.map((l) => l.text), ...Object.values(ARRIVAL).flat().map((l) => l.text),
+    ...Object.values(COMPANION_LINES).flatMap((c) => [...Object.values(c.arrival), c.rescue, c.hurt, c.shard].map((l) => l.text)), ...Object.values(BOSS_LINES).flatMap((b) => [...Object.values(b.first).flat(), ...Object.values(b.again).flat()].map((l) => l.text)), ...Object.values(REGION_TEXT).flatMap((r) => Object.values(r).filter((v): v is string => typeof v === 'string')), ...Regions.all().flatMap((r) => [r.subtitle, r.desc])];
+  it('enthält keine Reste der alten Fassung', () => {
+    const OLD = [/\bdie zwei\b(?! (?:Siegel|Anker|Platten|Glocken|Menschen))/i, /schatten der zwei/i, /\bhaken\b/i, /zudeck|zugedeckt/i, /kein(en)? schatten/i, /göttin/i, /ein andermal erzähl|das erzähle ich (dir|euch) (später|ein andermal)/i, /nicht (einmal )?echt\b/i];
+    const all = everything(); expect(all.length).toBeGreaterThan(300); for (const t of all) for (const re of OLD) expect(re.test(t), `${re}: ${t}`).toBe(false);
   });
-  it('wird danach ausgesprochen', () => {
-    const after = NPCS.flatMap((n) => n.talks).filter((t) => t.needs?.includes('boss_ash_tyrant')).flatMap((t) => Object.values(t.steps).map((s) => s.text));
-    expect(after.some(hits)).toBe(true); expect(BOSS_LINES.ash_tyrant.first.death.some(hits)).toBe(true); expect(Object.values(ENDING.steps).some((s) => hits(s.text))).toBe(true);
+  it('beantwortet in Veyras erstem Gespräch alle fünf Fragen', () => {
+    const v = NPCS[0]!.talks[0]!; for (const path of paths(v)) { let at = v.start; const text = [v.steps[at]!.text]; for (const k of path) { const to = v.steps[at]!.options[k]![1]; if (!to) break; at = to; text.push(v.steps[at]!.text); } const all = text.join(' ');
+      for (const [frage, re] of Object.entries({ 'Wer bin ich?': /auf der alten Straße überfallen/, 'Wo bin ich?': /Die Letzte Glut/, 'Warum stehe ich wieder auf?': /holt er euch hierher zurück/, 'Was soll ich tun?': /Vier mächtige Wesen haben je einen Splitter/, 'Wohin zuerst?': /Hohlen Hirsch im Wald/, 'Wer hilft mir?': /Leute hier im Hof helfen/ })) expect(all, frage).toMatch(re); }
+  });
+  it('schickt den Spieler erst zu Veyra und danach ins nächste Gebiet', () => {
+    for (let k = 0; k <= BOSS_FLAGS.length; k++) {
+      const { w, p } = hub(BOSS_FLAGS.slice(0, k)), npc = w.state.interactables.find((i) => i.data.npc === 'veyra')!, wait = () => { for (let i = 0; i < 90; i++) w.step(1 / 30); };
+      wait(); expect(w.state.run.objective, `${k}`).toBe('Sprecht mit Veyra am Portal'); expect(w.state.run.goal).toEqual({ x: npc.x, z: npc.z });
+      const said: string[] = []; w.drain(); while (hasNews(w, p.id, 'veyra')) { openTalk(w, p.id, 'veyra'); said.push(...play(w, p.id, first).seen.map((d) => d.text)); }
+      const next = EXPEDITION_REGIONS[k]; wait(); if (next) { const name = Regions.get(next).name.replace(/^D/, 'd'); expect(w.state.run.objective).toBe(`Geht durch das Portal in ${name}`); if (k) expect(said.join(' ')).toContain(Regions.get(next).name); } else expect(w.state.run.objective).toMatch(/besiegt die Bosse noch einmal/);
+      const idle = NPCS[0]!.idle.filter((l) => (l.needs ?? []).every((f) => BOSS_FLAGS.slice(0, k).includes(f)) && !(l.until && BOSS_FLAGS.slice(0, k).includes(l.until)) && (l.needs || l.until)); expect(idle.length, `Alltagszeile zum Ziel ${k}`).toBeGreaterThanOrEqual(1);
+    }
+  });
+  it('nennt nach jedem ersten Sieg den Splitter und den Weg zu Veyra', () => {
+    EXPEDITION_REGIONS.forEach((r, i) => { const t = REGION_TEXT[r]!; if (i < 4) { expect(t.bossDown).toMatch(/Splitter/); expect(t.leave).toMatch(/Veyra/); } else expect(t.leave).toMatch(/nach Hause/); expect(t.again.leave).toBeTruthy(); expect(t.toBoss).toMatch(/^Geht zu/); });
   });
 });

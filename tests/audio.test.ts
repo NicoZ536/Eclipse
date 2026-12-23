@@ -150,6 +150,9 @@ describe('Laute', () => {
   it('eine während des Ladens erneut gezeigte Zeile macht genau einen Laut', async () => {
     voiced('A'); const go = slow('A.mp3'), g = session(), a = createAudio(); await tap(a); a.handle(line('A'), g); a.handle(line('A'), g); await go(); expect(files()).toEqual(['A.mp3']); expect(fetches).toEqual(['A.mp3']);
   });
+  it('begrüßt im Gebäude mit einem Laut, ohne danach Zurufe zu sperren', async () => {
+    MANIFEST.voice.talla = { happy: ['h.mp3'] }; voiced('c_healer'); const g = session(), a = createAudio(); await tap(a); cast(g, 5, 'c_healer'); a.handle({ type: 'log' } as never, g); a.greet!('talla', 'happy', 'Da bist du ja!'); await flush(); expect(files()).toEqual(['h.mp3']); expect((a as any).utter.dialog).toBeNull();
+  });
   it('nimmt Person und Stimmung aus der Zeile, sonst den Sprecher und neutral', async () => {
     MANIFEST.voice.talla = { neutral: ['n.mp3'], angry: ['a.mp3'] }; const g = session(), a = createAudio(); await tap(a); a.handle(line('talla', 'd', { text: '1', tone: 'angry' }), g); await flush(); a.handle(line('', 'e', { text: '2', who: undefined, speaker: 'Talla' }), g); await flush(); a.handle(line('', 'f', { text: '3', who: undefined, speaker: 'Obelisk' }), g); await flush(); expect(files()).toEqual(['a.mp3', 'n.mp3']); expect(stopped('n.mp3')).toBe(true);
   });

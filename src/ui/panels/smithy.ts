@@ -75,7 +75,7 @@ export function smithyPanel(ui: Ui, arg?: string): View {
   };
 
   const scrap = bulkPane(ui, () => view.redraw(), {
-    key: 'scrap', verb: 'Zerlegen', icon: 'salvage', run: salvage, emptyText: 'Was du trägst, wird nicht zerlegt. Bring von draußen etwas für die Esse mit.', warn: 'Zerlegte Gegenstände sind endgültig weg.',
+    key: 'scrap', verb: 'Zerlegen', icon: 'salvage', run: salvage, emptyText: 'Was du trägst, wird nicht zerlegt. Bring von draußen etwas anderes mit.', warn: 'Zerlegte Gegenstände sind endgültig weg.',
     idle: hush('smithy', 'Altes Eisen nehme ich immer.', 'Wähle aus, was du zerlegen willst. Gesperrte Gegenstände sind sicher.'),
     preview: (items) => [h('h4', 'Du erhältst'), yields(items.reduce<Cost>((s, i) => addCost(s, salvageValue(i)), {}))],
   });
