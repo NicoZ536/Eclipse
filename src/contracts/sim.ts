@@ -231,8 +231,11 @@ export interface WorldState {
 // ---------------------------------------------------------------- Dialoge und Ereignisse
 
 export interface DialogOption { id: string; label: string; desc?: string; /** Farbakzent */ tone?: 'good' | 'bad' | 'neutral' | Element; disabled?: boolean; icon?: string }
+/** Stimmung einer Zeile; bestimmt den kurzen Laut, den die Person dazu macht (docs/GESCHICHTE.md) */
+export type Tone = 'neutral' | 'happy' | 'laugh' | 'sad' | 'surprised' | 'angry' | 'think' | 'hurt' | 'threat' | 'triumph';
+
 export interface DialogSpec {
-  id: string; title: string; speaker?: string; text: string;
+  id: string; title: string; speaker?: string; text: string; /** Wer den Laut macht: NpcDef.id, CompanionId oder BossId; fehlt bei Erzähler und Schriftstücken */ who?: string; tone?: Tone;
   kind: 'choice' | 'boon' | 'merchant' | 'talk' | 'lore';
   options: DialogOption[];
 }
@@ -257,7 +260,7 @@ export type SimEvent =
   | { type: 'fx'; fx: string; x: number; z: number; r: number; element: Element; dir?: number; x2?: number; z2?: number }
   | { type: 'synergy'; id: string; name: string; x: number; z: number; byId: number; withId: number }
   | { type: 'bossIntro'; actorId: number; bossId: BossId } | { type: 'bossPhase'; actorId: number; bossId: BossId; phase: number } | { type: 'bossDown'; bossId: BossId }
-  | { type: 'bark'; actorId: number; text: string; voice?: string }
+  | { type: 'bark'; actorId: number; text: string; voice?: string; /** Stimmung für den Laut, fehlt = neutral */ tone?: Tone }
   | { type: 'pickup'; playerId: number; kind: Pickup['kind']; item?: ItemInstance; resource?: ResourceId; amount: number }
   | { type: 'reward'; playerId: number; xp: number }
   | { type: 'boon'; playerId: number; boon: BoonRef }

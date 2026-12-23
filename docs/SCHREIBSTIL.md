@@ -9,24 +9,8 @@
 5. In gesprochener Rede Perfekt statt Präteritum („ich habe gesehen“), außer bei sein, haben und Modalverben. „ja, doch, mal, schon, eben“ höchstens einmal je Zeile.
 6. **Gute Zeilen bleiben stehen**, zum Beispiel: „Es ist wirklich Glas.“ · „Er war zu tief! Ich habe die Zwei verbessert! Oh, Großmutter würde platzen.“ · „Salbe steht im Regal, gelber Topf. Nicht der blaue.“ · „Nur noch diese eine Nacht. – Das sagst du jede Nacht.“ · die Briefe von Odel, Mirle und Oswin.
 
-## 1. Handlung: Was wirklich geschah
-Vor hundert Jahren erfror **Linn**, die Tochter des Aschefürsten **Karhaz**. Er wollte den Winter abschaffen und ließ eine Kette bis zur Sonne schmieden (2000 Glieder, 1000 Leute). Den Haken daran machte **Brannoc**. Die Sonne kam näher, tagelang war Mittag. Der Haken riss sie auf, ihr auslaufendes Licht verbrannte das Land.
-
-**Die Zwei**, zwei Wanderer, retteten das Mädchen **Veyra** (7) aus dem Feuer und flohen vor den Soldaten. Der weiße **Hirsch** gab sein Herz her, damit die Wege im Wald sie verbergen. Am Königstor von Valtheris fragte der **Wächter**, wann sie wiederkommen: „Bald.“ Vom **Orakel** erfuhren sie, dass man die Sonne nicht verbinden, sich aber davorstellen kann. Einen Splitter der Sonne, den sie bei sich trugen, ließen sie mit Veyra im Hof zurück („Halt ihn warm, bis wir wiederkommen“). Sie baten **Ysolde**, ihre Namen überall herauszuschneiden, damit niemand sie ruft. Dann stiegen sie die Kette hinauf und stellten sich Rücken an Rücken vor die Sonne. Das ist die Eclipse. Ihre Rücken sind die „Wand“, vor der die Toten nicht weiterkommen.
-
-Seit rund vierzig Jahren ist die Sonne verheilt. Die Zwei halten trotzdem fest, aus Angst und Gewohnheit.
-
-**Die Spieler** sind der Schatten der Zwei. Ihn wirft Veyras Feuer, denn darin brennt der Splitter. Darum haben sie keinen Schatten, keinen Geruch, keine Spur und kein Spiegelbild, darum kehren sie nach dem Tod ans Feuer zurück, darum können sie Tallas Kampfstand. In früheren Leben liefen sie wortlos in die Nacht und starben. Am Ende überreden sie die Zwei, „Jetzt“ zu sagen und loszulassen. Es wird Morgen. Nachts greifen die Zwei im Schlaf wieder zu, darum geht das Spiel weiter.
-
-| Zeit | Spieler wissen | erlaubt |
-|---|---|---|
-| Anfang, nach Hirsch, nach Wächter | nichts über sich | klar benannte Merkwürdigkeiten: kein Geruch, kein Schatten auf dem Pflaster, „ihr steht wie …“. Nie die Erklärung |
-| nach Orakel | die Sonne ist nicht erloschen, zwei haben sie zugedeckt | Verdacht aussprechen, ohne Auflösung |
-| nach Karhaz | alles: Schatten, Splitter, Haken, verheilte Sonne | offen reden, keine Rätselsprache mehr |
-| nach dem Herz | das Ende und dass es wieder dunkel wird | gelöst, konkret, Alltag |
-
-Wer was weiß: **Veyra** alles; sie schweigt, weil sie sonst zugeben müsste, dass die Zwei nie zurückgekommen sind. **Ysolde** alles, durch ihr Versprechen gebunden. **Brannoc** kennt Haken und Schuld. **Talla** erkennt nur den Stand ihrer Großmutter Ilka, die ihn von den Zweien hatte. **Maera** merkt nach dem Wächter, dass der Schatten fehlt. **Corvin** sieht es am ersten Tag und wird nervös. Die **Bosse** halten die Spieler für die Zwei oder erkennen den Schatten.
-Der Test „Wendung“ (`tests/world.story.test.ts`) verbietet vor dem Orakel u. a. „ihr seid … Schatten“, „euren/unseren Schatten“, „vor der Sonne“, „zudecken“, „nicht echt“.
+## 1. Handlung
+Steht in `docs/GESCHICHTE.md`. Wo dieses Blatt widerspricht, gilt jenes.
 
 ## 2. Figuren
 Anrede an die Gruppe „ihr“; nur wo ein einzelner Spieler vor einem Fenster steht (Begrüßung in den Gebäuden `keepers.ts`, Handel), heißt es „du“. „v:“ vorher, „n:“ nachher; n ist Muster für den Ton und darf übernommen werden.
