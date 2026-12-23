@@ -19,7 +19,7 @@ import { bakeMove, fan, getClip, stancePose, variants } from './anim/clips';
 import { CARRY, RELAXED } from './anim/gestures';
 import { SIGNATURE } from './anim/people';
 import { bulkOf } from './anim/bulk';
-import { HURT, actsOf, speech, stirsFor, type Act, type Stirs } from './anim/stir';
+import { HURT, actsOf, listener, speech, stirsFor, type Act, type Stirs } from './anim/stir';
 import type { Side } from './anim/reactions';
 import type { Move } from './anim/strikes';
 import { Feet } from './anim/feet';
@@ -210,16 +210,22 @@ export class RiggedFigure implements Figure {
     this.eased = ease;
   }
   private eased = 0; /** Haltung eines Verletzten */ private wound: Pose | null = null; private stirs: Stirs;
-  /** laufende Geste: Ruhe, Gefecht, Handlung (trinken, anlegen …) oder Gespräch */ private kind: 'calm' | 'alert' | 'act' | 'talk' = 'calm'; private stirAt = 0; private wish: { m: Move; at: number } | null = null;
+  /** laufende Geste: Ruhe, Gefecht, Handlung (trinken, anlegen …) oder Gespräch */ private kind: 'calm' | 'alert' | 'act' | 'talk' = 'calm'; private stirAt = 0; private wish: { m: Move; at: number; act: Act } | null = null;
   /** Handlung außerhalb des Kampfs, in `delay` Sekunden; verfällt, wenn die Figur bis dahin nicht dazu kommt */
-  emote(act: Act, delay = 0) { if (this.quad || !this.feet) return; const l = actsOf(nameOf(this.model.key), this.model.style, act); this.wish = { m: l[Math.floor(Math.random() * l.length)]!, at: this.time + delay }; }
+  emote(act: Act, delay = 0) { if (this.quad || !this.feet) return; const l = actsOf(nameOf(this.model.key), this.model.style, act); this.wish = { m: l[Math.floor(Math.random() * l.length)]!, at: this.time + delay, act }; }
+  /** letzte Handlung */ private doing: Act | undefined;
+  /** Meldet die begonnene Geste, damit man sie an der Figur hört */
+  private announce(m: Move, kind: RiggedFigure['kind']) {
+    const at = this.root.matrixWorld.elements, i = kind === 'act' ? 0 : this.stirs[kind].indexOf(m), shared = kind === 'act' ? 0 : this.stirs.shared[kind], own = i >= shared;
+    listener.tell!({ who: nameOf(this.model.key), style: this.quad ? 'quad' : this.model.style, kind, nr: own ? i - shared : i, own, act: kind === 'act' ? this.doing : undefined, x: at[12]!, z: at[14]!, dur: this.gesture!.dur });
+  }
   /** Gesten zwischen den Handlungen: auftragen, was läuft, und auswählen, was als Nächstes kommt */
   private stir(P: Pose, dt: number, rest: number, still: number, busy: boolean, a: Actor) {
     const B0 = this.body, gone = a.dead || a.downed, quiet = !busy && !gone && still > 0.97 && B0.alert < 0.15 && B0.tired < 0.2, fight = !busy && !gone && B0.alert > 0.6, W = this.wish, talks = this.folk && !gone && this.near < 3.8 && performance.now() < speech.until;
     if (!quiet) this.gestAt = Math.max(this.gestAt, this.time + 3.5); if (!fight) this.stirAt = Math.max(this.stirAt, this.time + (a.boss ? 0.25 : 0.7));
-    const start = (m: Move | undefined, kind: RiggedFigure['kind']) => { if (!m) return; this.lastGesture = m; this.kind = kind; this.gesture = bakeMove(m, this.stance, this.quad); this.gestT = 0; };
+    const start = (m: Move | undefined, kind: RiggedFigure['kind']) => { if (!m) return; this.lastGesture = m; this.kind = kind; this.gesture = bakeMove(m, this.stance, this.quad); this.gestT = 0; if (listener.tell) this.announce(m, kind); };
     const from = (l: readonly Move[]) => { const n = l.length; let m = l[Math.floor(Math.random() * n)]; if (m && m === this.lastGesture) m = l[(l.indexOf(m) + 1) % n]; return m; };
-    if (W && this.time >= W.at) { if (this.time > W.at + 3 || gone) this.wish = null; else if (!busy && (!this.gesture || this.kind !== 'act')) { if (this.gesture) this.gestW.set(0); start(W.m, 'act'); this.wish = null; } }
+    if (W && this.time >= W.at) { if (this.time > W.at + 3 || gone) this.wish = null; else if (!busy && (!this.gesture || this.kind !== 'act')) { if (this.gesture) this.gestW.set(0); this.doing = W.act; start(W.m, 'act'); this.wish = null; } }
     else if (talks && this.kind !== 'talk' && this.gesture) this.kind = 'talk'; // was gerade läuft, geht im Gespräch auf
     else if (!this.gesture) { if (talks) { if (this.time > this.talkAt) start(from(this.stirs.talk), 'talk'); } else if (quiet && this.time > this.gestAt) start(from(this.stirs.calm), 'calm'); else if (fight && this.time > this.stirAt) start(from(this.stirs.alert), 'alert'); }
     const G = this.gesture; if (!G) return; const kind = this.kind, on = !busy && !gone && (kind === 'calm' ? quiet : kind === 'alert' ? fight : kind === 'talk' ? still > 0.9 : true); this.gestT += dt; const w = this.gestW.step(on ? 1 : 0, on ? 9 : 14, 1, dt), over = this.gestT >= G.dur;

@@ -16,6 +16,7 @@ import { actBar, buildingView, detail, hush, split, yields, type BuildingView } 
 import { bulkPane } from './buildings/bulk';
 import { byWorth, fromTo } from './buildings/goods';
 import { itemBody, itemCell, itemHead } from './itemview';
+import { wearSound } from '../core/gearSound';
 
 const rank = (r: Rarity) => RARITIES.indexOf(r);
 
@@ -72,7 +73,7 @@ export function smithyPanel(ui: Ui, arg?: string): View {
       h('h4', 'Seltenheit'), h('div.bl-grades', { role: 'radiogroup', 'aria-label': 'Seltenheit' }, RARITIES.filter((x) => x !== 'mythic').map((x) => { const shut = rank(x) > rank(best); return h('button.bl-chip.bl-rar', { type: 'button', role: 'radio', 'aria-checked': String(x === r), 'data-fk': 'rar-' + x, disabled: shut, style: `--r:${RARITY_COLOR[x]}`, onclick: set(() => { rarity = x; }) }, shut ? icon('lock') : null, h('span', RARITY_NAME[x])); })));
     if (fresh) return split(choice, detail('made', [h('div.bl-reveal', h('p.bl-ask', 'Noch heiß vom Amboss'), itemHead(fresh), h('i.bl-sparks'), itemBody(ui, fresh, { compare: true }))],
       // Unter dem Finger, der eben „Schmieden“ traf, liegt das Harmlose. Eigene Kennungen, damit auch der Fokus nicht auf „Anlegen“ springt.
-      h('footer.bl-act', canEquip(c, fresh) ? btn(ui, 'Anlegen', () => { if (ui.act(equip(fresh.uid), undefined, 'equip').ok) { made = null; view.redraw(); } }, { tone: 'primary', icon: 'check', fk: 'made-equip', sound: false }) : h('span'), btn(ui, 'Weiter', () => { made = null; view.redraw(); }, { icon: 'smithy', fk: 'made-next' }))));
+      h('footer.bl-act', canEquip(c, fresh) ? btn(ui, 'Anlegen', () => { if (ui.act(equip(fresh.uid), undefined, wearSound(fresh)).ok) { made = null; view.redraw(); } }, { tone: 'primary', icon: 'check', fk: 'made-equip', sound: false }) : h('span'), btn(ui, 'Weiter', () => { made = null; view.redraw(); }, { icon: 'smithy', fk: 'made-next' }))));
     return split(choice, detail('craft', [h('div.bl-blank', { style: `--r:${RARITY_COLOR[r]}` }, h('span.bl-mould', engraved(slot === 'weapon' ? w : slot)), h('div', h('h3', what), h('p', { class: 'rar' }, RARITY_NAME[r]), h('p.dim', `Gegenstandslevel ${craftLevel(p, c)}`))),
       h('ul.bl-facts', h('li', icon('empower'), 'Grundwerte passend zu deinem Level'), affixes[1] ? h('li', icon('star'), affixes[0] === affixes[1] ? `${affixes[0]} zufällige Eigenschaften` : `${affixes[0]} bis ${affixes[1]} zufällige Eigenschaften`) : h('li', icon('minus'), 'Keine weiteren Eigenschaften'), marks[1] ? h('li', icon('rune'), marks[1] === 1 ? `Eine Prägung der Stufe ${tier}` : `${marks[0] === marks[1] ? marks[0] : `${marks[0]} bis ${marks[1]}`} Prägungen der Stufe ${tier}`) : null, rank(r) >= rank('legendary') ? h('li', icon('eclipse'), 'Legendäre Wirkung oder Teil eines Sets') : null)],
     actBar(ui, { label: 'Schmieden', icon: 'smithy', cost, block: c.inventory.length >= INVENTORY_CAP ? 'Dein Gepäck ist voll' : null, run: () => { const had = new Set(c.inventory.map((i) => i.uid)); if (ui.act(craftItem({ slot, weapon: slot === 'weapon' ? w : undefined, rarity: r }), undefined, 'ui_craft').ok) { made = hero().inventory.find((i) => !had.has(i.uid))?.uid ?? null; view.redraw(); } } })));

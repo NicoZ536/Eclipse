@@ -32,7 +32,7 @@
 ## Bauweise
 
 1. **Ein Bauplan, drei Bilder.** Jedes neue Stück hat einen Bauplan (`ItemLook`, reine Zahlen, `src/data/items/looks`). Daraus entstehen das Modell an der Figur (`render/figures/gear`), das Stück am Boden (`render/fx/lootGear.ts`) und das Zeichen in der Tasche (`ui/icons/gear.ts`, Name `gear:<baseId>`).
-   - **Kolorierte Motive** auf 96×96 liefert `wareArt(baseId, mythisch)` in `ui/icons/ware.ts` als SVG-Inhalt ohne Rahmen und Grund, `wareSvg` als fertiges Bild; der alte Bestand ergibt `undefined`. Einzelstücke und Set-Teile sind in `wareStudies.ts` von Hand komponiert (Werkzeug: `wareTools.ts`). `tests/ui.wares.test.ts` misst auf 60 Bildpunkten, dass keine zwei gleich aussehen, mit und ohne Farbe.
+   - **Kolorierte Motive** auf 96×96 liefert `wareArt(baseId, mythisch)` in `ui/icons/ware.ts` ohne Rahmen und Grund. `motif()` in `ui/panels/wares/draw.ts` nimmt die gezeichneten Bilder des alten Bestands, sonst dieses. Einzelstücke und Set-Teile sind in `wareStudies.ts` von Hand komponiert (Werkzeug: `wareTools.ts`). `tests/ui.wares.test.ts` misst auf 60 Bildpunkten, dass keine zwei gleich aussehen, mit und ohne Farbe.
 2. **Rüstungsfamilien** beschreiben Helmzier, Schultern, Brust, Hände, Beine und Füße einzeln; jedes getragene Teil ist zu sehen. Die Grundgestalt der Klasse bleibt erkennbar.
 3. **Fundorte** (`from`, Liste in `sources.ts`): Der alte Bestand fällt überall. Neues fällt nur an seinem Ort, dort aber bevorzugt. `generateItem` erfährt den Ort über `at`; ohne `at` gibt es nur den alten Bestand. `ItemInfo.origin` nennt den Ort für die Anzeige.
 4. **Werte:** Die Quelldatei nennt nur eine Mischung, `make.ts` bringt sie auf die gemeinsame Gesamtmenge. Kosten je Wert gleichen aus, was er im Vergleich bringt; an Rüstung und Ringen ist Angriff teurer. Spätere Fundorte geben bis zu 6 % mehr.
@@ -53,7 +53,7 @@ Alle neuen Grundformen mit einem Satz zur Silhouette stehen in `docs/BEUTE-FORME
 
 - **Grundform:** eine Zeile in `arsenal.ts` (Waffen), `sidearms.ts` (Nebenhände), `wardrobe.ts` (Rüstungsfamilie) oder `jewelry.ts`: Kennung, Name, Geschlecht, Fundort, Mischung, Bauplan.
 - **Einzelstück:** Grundform in `relics.ts`, Eintrag mit `from` und `base` in `legendaryIds.ts`, Motiv in `wareStudies.ts`, Verhalten in `data/effects`, Effektname in `render/fx/recipes/named.ts`.
-- **Bilderbögen:** `docs/befunde/beute-motive.jpg`, `beute-einzelstuecke.jpg`, `beute-figuren.jpg`.
+- **Bilderbögen:** `docs/befunde/beute-motive.jpg`, `beute-einzelstuecke.jpg`, `beute-figuren.jpg`, `beute-quer.jpg`, `beute-hoch.jpg`, `beute-pc.jpg` (`node e2e/beute.mjs <Ordner>`; `nur=messen` misst das erste Öffnen eines Gepäcks mit 200 Stücken).
 - **Prüfen:** `tests/meta.arsenal.test.ts` verlangt eigenen Namen, eigene Form, eigenes Zeichen, Bodenmodell, Fundort, faire Werte und Dreieckszahl. Ansehen: `figures.html?id=guardian&weapon=hammer&gear=weapon:w_hammer_emberkiln,helm:a_helm_kiln`.
 
 ## Zusagen
