@@ -10,7 +10,7 @@ export const QUICK: Record<QuickId, { text: string; short: string; icon: string 
   help: { text: 'Hilfe!', short: 'Hilfe!', icon: 'warn' }, heal: { text: 'Ich brauche Heilung!', short: 'Heilung', icon: 'heart' }, wait: { text: 'Wartet kurz.', short: 'Wartet', icon: 'clock' }, go: { text: 'Los geht’s!', short: 'Los!', icon: 'arrow' },
   yes: { text: 'Ja!', short: 'Ja', icon: 'check' }, no: { text: 'Nein.', short: 'Nein', icon: 'close' }, here: { text: 'Hierher!', short: 'Hierher', icon: 'ping' }, thanks: { text: 'Danke!', short: 'Danke', icon: 'star' },
   hello: { text: 'Hallo!', short: 'Hallo', icon: 'hand' }, nice: { text: 'Stark gemacht!', short: 'Stark!', icon: 'crown' }, sorry: { text: 'Tut mir leid.', short: 'Pardon', icon: 'soulbind' }, bye: { text: 'Bis bald!', short: 'Bis bald', icon: 'door' },
-  follow: { text: 'Folgt mir!', short: 'Folgt mir', icon: 'boots' }, boss: { text: 'Auf zum Boss!', short: 'Zum Boss', icon: 'skull' }, loot: { text: 'Hier liegt Beute.', short: 'Beute', icon: 'chestbox' }, ready: { text: 'Bin bereit.', short: 'Bereit', icon: 'sword' },
+  follow: { text: 'Folgt mir!', short: 'Folgt mir', icon: 'boots' }, boss: { text: 'Auf zum Boss!', short: 'Boss', icon: 'skull' }, loot: { text: 'Hier liegt Beute.', short: 'Beute', icon: 'chestbox' }, ready: { text: 'Bin bereit.', short: 'Bereit', icon: 'sword' },
 };
 /** Erst was im Kampf zählt, dann der Umgang. Oben beginnt das Rad, dann im Uhrzeigersinn. */
 export const QUICK_PAGES: readonly (readonly QuickId[])[] = [['here', 'yes', 'go', 'heal', 'help', 'wait', 'no', 'thanks'], ['hello', 'nice', 'ready', 'loot', 'boss', 'follow', 'sorry', 'bye']];
