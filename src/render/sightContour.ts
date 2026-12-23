@@ -5,6 +5,7 @@ import type { Shape } from './environment/occluders';
 import { primerGeometry } from './geo/primer';
 import { engraveUniforms } from './style/engraving';
 
+const RECT = new THREE.Vector4(), WHOLE = new THREE.Vector4();
 const SLOTS = 8, /** Dreiecke, bis zu denen der Umriss viermal versetzt gezeichnet wird */ SLIM = 1600;
 /**
  * Die Linie sitzt im Bild auf dem Umriss des Objekts, in der Tiefe aber hinter der Figur (den Sehstrahl entlang bis hinter sie oder bis zum Boden).
@@ -29,13 +30,25 @@ const LINE = `uniform vec3 uInk; varying vec3 vP,vT; ${SIGHT_GLSL} void main(){ 
  */
 export class SightContour {
   private masks: THREE.Mesh[] = []; private lines: THREE.InstancedMesh[] = []; private home = new THREE.Matrix4(); /** leeres Netz mit allen Feldern */ private none = primerGeometry(['position', 'normal', 'aMat', 'aUv', 'aMove']); /** Weitung entlang der Flächen (große Modelle) bzw. viermal versetzt (schlanke, auch Tücher und Ketten) */ private push: THREE.Material; private turn: THREE.Material;
+  /**
+   * Rechteck um alle offenen Fenster in Bildpunkten des Ziels. Maske und Linie verwerfen außerhalb ohnehin alles (Ellipse bis 1,05), rechneten dafür aber jeden Bildpunkt des Modells, bei nahen Bäumen das halbe Bild.
+   * `pad`: Die Linie steht um ihre Breite neben dem Punkt, für den gerechnet wird.
+   */
+  static frame(u: Pick<WorldUniforms, 'uWinA' | 'uWinB'>, cam: THREE.PerspectiveCamera, w: number, h: number, pad: number, out: THREE.Vector4): THREE.Vector4 {
+    const p = cam.projectionMatrix.elements, sx = p[0]!, sy = p[5]!, ox = p[8]!, oy = p[9]!; let x0 = 1, y0 = 1, x1 = -1, y1 = -1;
+    for (let i = 0; i < u.uWinB.value.length; i++) { if (u.uWinB.value[i]!.w <= 0) break; const a = u.uWinA.value[i]!, rx = 1.05 / a.z, ry = 1.05 / a.w; x0 = Math.min(x0, (a.x - rx) * sx - ox); x1 = Math.max(x1, (a.x + rx) * sx - ox); y0 = Math.min(y0, (a.y - ry) * sy - oy); y1 = Math.max(y1, (a.y + ry) * sy - oy); }
+    const l = Math.max(0, Math.floor((x0 * 0.5 + 0.5) * w - pad)), b = Math.max(0, Math.floor((y0 * 0.5 + 0.5) * h - pad)), r = Math.min(w, Math.ceil((x1 * 0.5 + 0.5) * w + pad)), t = Math.min(h, Math.ceil((y1 * 0.5 + 0.5) * h + pad)); return out.set(l, b, Math.max(0, r - l), Math.max(0, t - b));
+  }
   constructor(scene: THREE.Scene, u: WorldUniforms) {
     const { none } = this;
     const uniforms = { uTime: u.uTime, uMotion: u.uMotion, uMood: u.uMood, uWinA: u.uWinA, uWinB: u.uWinB, uInk: engraveUniforms.uInk, uOutlinePx: engraveUniforms.uOutlinePx, uResolution: engraveUniforms.uResolution }, base = { uniforms, side: THREE.DoubleSide, depthWrite: false, stencilWrite: true, stencilRef: 1, toneMapped: false };
     const mask = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(false), fragmentShader: MASK, depthTest: false, colorWrite: false, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
     const line = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(true), fragmentShader: LINE, stencilFunc: THREE.NotEqualStencilFunc });
     this.push = line; this.turn = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(true, true), fragmentShader: LINE, stencilFunc: THREE.NotEqualStencilFunc });
-    const add = (m: THREE.Mesh, order: number) => { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; m.visible = false; m.renderOrder = order; scene.add(m); };
+    const add = (m: THREE.Mesh, order: number) => { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; m.visible = false; m.renderOrder = order; scene.add(m);
+      // Über den Zustand von Three.js, damit dessen Merker stimmen. Beim Vorwärmen gilt schon ein eigener Ausschnitt (ein Bildpunkt), der bleibt
+      m.onBeforeRender = (gl, _s, cam) => { const q = gl.getRenderTarget(); if (!q || q.scissorTest || !(cam as THREE.PerspectiveCamera).isPerspectiveCamera) return; gl.state.scissor(SightContour.frame(u, cam as THREE.PerspectiveCamera, q.width, q.height, Math.ceil(engraveUniforms.uOutlinePx.value * 2) + 2, RECT)); gl.state.setScissorTest(true); };
+      m.onAfterRender = (gl) => { const q = gl.getRenderTarget(); if (!q || q.scissorTest) return; gl.state.setScissorTest(false); gl.state.scissor(WHOLE.copy(q.scissor)); }; };
     for (let i = 0; i < SLOTS; i++) { const a = new THREE.Mesh(none, mask), b = new THREE.InstancedMesh(none, line, 4); this.masks.push(a); this.lines.push(b); add(a, 1); add(b, 1.5); }
     const spare = new THREE.InstancedMesh(none, this.turn, 1); spare.visible = false; scene.add(spare); /* nie gezeigt: so kennt das Vorwärmen (warm.ts) auch die zweite Fassung der Linie */
   }
