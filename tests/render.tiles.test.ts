@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { warmDraw } from '../src/render/core/warm';
 import { Sieve } from '../src/render/environment/sieve';
 import { TileSheet, type Tile } from '../src/render/environment/tileSheet';
 
@@ -50,5 +51,12 @@ describe('Sieb', () => {
       let hits = false; for (let d = 0; d <= 4; d += 0.25) hits ||= f.intersectsSphere(new THREE.Sphere(at[i]!.clone().addScaledVector(dir, d), r)); if (hits) expect(shown).toBe(true); // bis zum Boden abgelaufen
     }
     expect(kept).toBeGreaterThan(5); expect(kept).toBeLessThan(all);
+  });
+  it('das Vorwärmen lässt nichts unsichtbar zurück, was vor der Kamera steht', () => {
+    const mesh = new THREE.BatchedMesh(3, 24, 36, new THREE.MeshBasicMaterial()), g = mesh.addGeometry(new THREE.BoxGeometry(2, 4, 2)), s = new Sieve(mesh, 3), scene = new THREE.Scene(); scene.add(mesh);
+    [[20, 20], [21, 22], [400, 400]].forEach(([x, z], i) => { mesh.setMatrixAt(mesh.addInstance(g), new THREE.Matrix4().makeTranslation(x!, 2, z!)); s.add(i, g); s.reach(i, true); });
+    let at = view(20, 20); const seen: boolean[] = [], gl = { shadowMap: {}, getRenderTarget: () => null, setRenderTarget() {}, render: () => { seen.push(mesh.getVisibleAt(0)); s.look(at); } } as unknown as THREE.WebGLRenderer, shown = () => [0, 1, 2].map((i) => mesh.getVisibleAt(i));
+    warmDraw(gl, scene, at, null); expect(seen).toEqual([true]); s.look(at); expect(shown()).toEqual([true, true, false]);
+    at = view(400, 400); s.look(at); warmDraw(gl, scene, at, null); s.look(at); expect(shown()).toEqual([false, false, true]);
   });
 });
