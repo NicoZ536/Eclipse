@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Visitors, Whereabout, type Numbered } from '../src/app/visitors';
+import { Visitors, Whereabout, arrival, type Numbered } from '../src/app/visitors';
 
 const who = (n: number, x = 0, z = 0, o: object = {}): Numbered => ({ n, id: 'k' + n, name: 'Konto' + n, hero: { name: 'Held' + n, classId: 'shade', level: 3 }, look: { weapon: 'dagger', armorTier: 1, weaponTier: 1, tint: '#336699' }, tint: 0, x, z, f: 0, friend: false, inParty: false, ...o }) as unknown as Numbered;
 /** Läuft `sec` Sekunden mit 60 Bildern; `at` nennt den wahren Ort, gemeldet wird zehnmal je Sekunde mit schwankender Laufzeit. */
@@ -38,5 +38,12 @@ describe('eigene Ortsmeldungen', () => {
   it('höchstens zehn je Sekunde, nur bei Bewegung, und der letzte Halt kommt an', () => {
     const w = new Whereabout(), out: any[] = [], a = { x: 0, z: 0, facing: 0 }, step = (n: number, vx: number) => { for (let i = 0; i < n; i++) { a.x += vx / 60; w.step(1 / 60, a, (m) => { out.push(m); return true; }); } };
     step(60, 0); expect(out).toHaveLength(1); step(120, 5); expect(out.length).toBeGreaterThan(17); expect(out.length).toBeLessThanOrEqual(21); step(60, 0); const n = out.length; expect(out.at(-1).x).toBeCloseTo(a.x, 1); step(120, 0); expect(out).toHaveLength(n); w.step(0, a, () => { throw new Error('ohne Bewegung'); }); w.reset(); w.step(0, a, () => false); w.step(0, a, (m) => { out.push(m); return true; }); expect(out).toHaveLength(n + 1);
+  });
+});
+
+describe('Ankunft', () => {
+  it('stellt sechzehn Ankommende nebeneinander und nie in etwas hinein', () => {
+    const wall = (x: number, z: number) => (x > 2 ? { x: 2, z } : { x, z }), all: { x: number; z: number }[] = []; for (let i = 0; i < 16; i++) all.push(arrival({ x: 0, z: 0 }, all, wall));
+    expect(all[0]).toEqual({ x: 0, z: 0 }); for (const [i, a] of all.entries()) { expect(a.x).toBeLessThanOrEqual(2); expect(Math.hypot(a.x, a.z)).toBeLessThan(6.5); for (const b of all.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(1.2); }
   });
 });

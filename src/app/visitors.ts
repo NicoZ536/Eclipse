@@ -5,7 +5,7 @@ import { SOCIAL, type Visitor, type VisitorMove } from '../contracts/social';
 /** So alt (s) ist, was man von anderen sieht: Zwei Meldungen lang, dann überbrückt die Bewegung auch eine verspätete. */ const DELAY = 0.2, /** gewöhnlicher Abstand zweier Meldungen */ STEP = 0.1;
 /** Nach so langer Stille stand jemand; die nächste Meldung ist ein neuer Aufbruch und kein langsames Gleiten */ const STOOD = 0.26;
 /** So schnell (m/s) holt jemand nach einer Lücke auf, */ const RUSH = 9, /** … und schneller als so läuft nie jemand; */ TOP = 14, /** weiter als so (m) wird nicht gelaufen: Er verschwindet hier und erscheint dort */ HOP = 7;
-/** Radius einer Figur für freie Plätze */ const BODY = 0.45, /** So rasch (1/s) folgt das Ausweichen, */ YIELD = 5, /** … höchstens mit diesem Tempo (m/s) */ ASIDE = 6, /** Vorsprung (m), den der schon Angesprochene behält */ STICKY = 0.6;
+/** Radius einer Figur für freie Plätze */ const BODY = 0.45, /** So rasch (1/s) folgt das Ausweichen, */ YIELD = 5, /** … höchstens mit diesem Tempo (m/s) */ ASIDE = 6, /** Abstand (m) zu anderen beim Ankommen */ ROOM = 1.2, /** Vorsprung (m), den der schon Angesprochene behält */ STICKY = 0.6;
 
 interface Sample { t: number; x: number; z: number; f: number }
 /** Freier Platz in der eigenen Zuflucht, möglichst nah an (x, z) */ export type FreeSpot = (x: number, z: number, r: number) => { x: number; z: number };
@@ -76,6 +76,12 @@ export class Visitors {
     for (const [n, g] of this.all) { g.step(this.now, dt, this.free); if (!me) continue; const d = Math.hypot(g.a.x - me.x, g.a.z - me.z), kept = n === this.near; if (d < SOCIAL.reach + (kept ? STICKY : 0) && d - (kept ? STICKY : 0) < bd) { bd = d - (kept ? STICKY : 0); best = g; id = n; } }
     const was = this.nearby?.id; this.near = id; this.nearby = best?.card ?? null; return was !== this.nearby?.id;
   }
+}
+
+/** Platz zum Ankommen: Alle treten am selben Fleck ein. Steht dort schon jemand, der nächste freie Fleck ringsum, damit niemand im anderen steckt. */
+export function arrival(at: { x: number; z: number }, taken: readonly { x: number; z: number }[], free: FreeSpot): { x: number; z: number } {
+  const ok = (x: number, z: number) => { const p = free(x, z, BODY); return Math.hypot(p.x - x, p.z - z) < 0.01 && !taken.some((o) => Math.hypot(o.x - x, o.z - z) < ROOM); }; if (ok(at.x, at.z)) return { x: at.x, z: at.z };
+  for (let ring = 1; ring < 5; ring++) for (let i = 0; i < ring * 6; i++) { const w = (i / (ring * 6)) * Math.PI * 2 + ring * 0.5, x = at.x + Math.sin(w) * ring * ROOM * 1.05, z = at.z + Math.cos(w) * ring * ROOM * 1.05; if (ok(x, z)) return { x, z }; } return { x: at.x, z: at.z };
 }
 
 /** Eigene Ortsmeldungen: höchstens zehn je Sekunde und nur, wenn sich etwas geändert hat; der letzte Halt kommt immer an. */

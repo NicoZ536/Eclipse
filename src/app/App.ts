@@ -26,7 +26,7 @@ import { ClientSession } from '../net/ClientSession';
 import { noAccount } from './account';
 import { SOCIAL, type SocialClientMsg, type SocialServerMsg, type SocialStatus } from '../contracts/social';
 import { NO_LINE, Social } from './social';
-import { Whereabout } from './visitors';
+import { Whereabout, arrival } from './visitors';
 import { giveHandover } from '../sim/world/handover';
 import { sweep } from '../sim/loot';
 import { isWin, joinClosed, quiet } from '../sim/world/quiet';
@@ -261,7 +261,7 @@ export class App implements AppApi {
   /** Wie rasch (s) andere eine Änderung am eigenen Wanderer erfahren sollen; 0 = niemand da */
   private get audience() { return this.line.seated || this.social.party ? 1 : this.social.instance ? 3 : 0; }
   private heard(m: SocialServerMsg) {
-    this.social.hear(m);
+    const fresh = m.t === 'hub' && m.instance !== this.social.guests.instance; this.social.hear(m); if (fresh) this.makeRoom();
     switch (m.t) {
       case 'party': this.account.setRoom(this.line.seated || !!m.party); return;
       case 'hub': this.tint = m.tint ?? 0; this.step.reset(); return;
@@ -284,6 +284,11 @@ export class App implements AppApi {
     // Der Server zeigt anderen nur, was er aus dem gespeicherten Stand kennt: Der muss vorher dort sein.
     const say = () => { if (JSON.stringify(this.whereabouts()) === key && this.line.send(p)) { this.told = key; this.step.reset(); } }, failed = () => { if (p.where === 'menu') say(); this.missed = key; this.tellIn = 5; }; // auf dem Titelbild genügt es, dass er davon weiß
     this.telling = true; void this.upload().then((r) => { if ('error' in r) return failed(); say(); if (this.told === key) this.knownHero = p.characterId; }, failed).finally(() => { this.telling = false; });
+  }
+  /** Gerade angekommen und noch keinen Schritt gegangen: nicht in jemandem stehen, der auch eben kam */
+  private makeRoom() {
+    const s = this.session, me = s instanceof LocalSession ? s.world.actor(s.localId) : undefined; if (!me || !(s instanceof LocalSession) || s.state.run.phase !== 'hub') return; const w = s.world, at = w.map.spawn; if (Math.hypot(me.x - at.x, me.z - at.z) > 0.1) return;
+    const p = arrival(at, [...this.social.guests.actors, ...w.state.actors.filter((a) => a !== me && !a.dead)], (x, z, r) => (isFree(w, x, z, r) ? { x, z } : w.freeSpot(x, z, r))); me.x = me.px = p.x; me.z = me.pz = p.z;
   }
   /** Andere in der eigenen Zuflucht: Sie laufen auch weiter, wenn die eigene Welt hinter einem Fenster ruht. */
   private company(dt: number) {
