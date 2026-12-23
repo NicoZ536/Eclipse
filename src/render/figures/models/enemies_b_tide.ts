@@ -4,7 +4,7 @@ import { Sculpt, type Paint } from '../core/sculpt';
 import type { FigureModel } from '../model';
 import { arm, bone, cloth, glow, leather, metal, stone, torso } from '../parts/body';
 import { cape, capeChains, skirtChains } from '../parts/gear';
-import { bump, DARK, hand, lerp, PI, ribbon, rift, robePanel, sleeve } from './enemies_b_bits';
+import { about, bump, DARK, hand, lerp, PI, ribbon, rift, robePanel, sleeve } from './enemies_b_bits';
 
 type Pal = Record<'deep' | 'deepD' | 'kelp' | 'kelpL' | 'lime' | 'limeL' | 'verd' | 'coral' | 'flesh' | 'rib' | 'sea', Paint>;
 
@@ -15,8 +15,8 @@ export function tidePriest(detail: number): FigureModel {
   const g = rig.at('wpnR'), lan: V3[] = [[g[0] - 0.33, g[1], g[2] + 0.96], [g[0] - 0.33, g[1], g[2] + 0.83], [g[0] - 0.33, g[1], g[2] + 0.66]]; rig.chain('lan', 'wpnR', lan, { stiff: 0.05, gravity: 14, drag: 5, collide: false });
   for (let i = 0; i < 3; i++) rig.bone('x_drop' + i, 'wpnR', lan[1]!);
   const raw = { raw: true, noise: 0.3 }, s = new Sculpt(rig, detail), m: Pal = {
-    deep: cloth('#4f6a72', '#3a5059', raw), deepD: cloth('#3f545c', '#33454d', raw), kelp: cloth('#566058', '#626c60', raw), kelpL: cloth('#838c7e', '#667063', raw), lime: stone('#cfc8b4', '#a39d8b', { ...raw, stipple: false }), limeL: stone('#e0d8c2', undefined, { raw: true, stipple: false }),
-    verd: metal('#6b8b7e', '#4d6b62', { ...raw, metal: 0.35 }), coral: stone('#b89c92', '#d2bfb2', raw), flesh: leather('#7f918e', '#647775', raw), rib: bone('#bdb59f', '#8f8874', raw), sea: glow('#3fb4e6', 0.8) };
+    deep: cloth('#557f9c', '#3c5a78', raw), deepD: cloth('#44627e', '#334a64', raw), kelp: cloth('#5e7058', '#748664', raw), kelpL: cloth('#8c9e74', '#6c7e5a', raw), lime: stone('#f0d6bc', '#cba48c', { ...raw, stipple: false }), limeL: stone('#fff2dc', undefined, { raw: true, stipple: false }),
+    verd: metal('#7cc0a4', '#4c8a78', { ...raw, metal: 0.35 }), coral: stone('#e09c86', '#f6d2ba', raw), flesh: leather('#9ab8ae', '#6f9490', raw), rib: bone('#efe4c4', '#c2b28c', raw), sea: glow('#3fb4e6', 0.8) };
   torso(s, m.deep, { waist: 0.96 });
   s.both((sd) => { arm(s, m.deepD, { r: 1.05, to: 0.7 }); sleeve(s, m.deep, { r0: 0.07, r1: 0.15, drop: 0.3, len: 0.25, nu: 12, nv: 4, wear: 0.3 }); hand(s, m.flesh, { k: 1.08, fat: 1, open: sd > 0, claw: m.lime, clawLen: 0.04 }); });
   // Gewand: petrolblaue Unterlage, zwei ungleiche Überwürfe, Kalkstola mit Gezeitenmarken
@@ -26,7 +26,7 @@ export function tidePriest(detail: number): FigureModel {
   const front = robePanel(s, rn, R, m.lime, { a0: -0.26, a1: 0.24, v1: 0.8, off: 0.15, nu: 4, nv: 5, folds: 0.4, point: 0.16, edge: m.verd });
   for (const v of [0.3, 0.52, 0.74]) { const q: V3[] = [0.14, 0.32, 0.5, 0.68, 0.86].map((u, i) => { const p = front(u, v + (i % 2 ? 0.02 : -0.012)); return [p[0], p[1], p[2] + 0.014]; }); s.tube(q, 0.011, m.deepD, { skin: [rn[0]! + 0, rn[0]! + 1, rn[0]! + 2], seg: 4, steps: 5, noOcc: true }); } // Wellenlinien
   for (const [y, p] of [[hip + 0.07, m.kelpL], [hip + 0.11, m.verd]] as const) s.loft([{ p: [0, y - 0.022, 0], r: [0.13, 0.112] }, { p: [0, y, 0], r: [0.155, 0.135] }, { p: [0, y + 0.022, 0], r: [0.13, 0.112] }], p, { skin: ['hips', 'spine'], seg: 12, flat: true });
-  mantle(s, m, cn, cs, sh); mask(s, m); fan(s, m); staff(s, m, lan);
+  mantle(s, m, cn, cs, sh); const hd = rig.at('head'); about(s, [0, hd[1] - 0.05, -0.05], 1.22, () => mask(s, m)); fan(s, m); staff(s, m, lan);
   const dr = [0, 1, 2].map((i) => rig.id('x_drop' + i)), wp = rig.id('wpnR');
   return {
     key: 'tide_priest', geometry: s.finish(), rig, style: 'staff', height: 1.95, size: 0.95, bound: 1.9, dissolve: '#4fb0cc', tip: [-0.33, 0, 0.66], opts: { wide: 0.0, reach: 1.12 }, gait: { swing: 0.25, swingR: 0.12, sway: 0.8, bob: 0.6, stride: 0.8, lift: 0.7, limp: 0.2 },
@@ -69,7 +69,7 @@ function mask(s: Sculpt, m: Pal) {
 /** Muschelfächer hinter dem Haupt: rechts ausgebrochen, links wächst bleiche Koralle durch den Bruch. */
 function fan(s: Sculpt, m: Pal) {
   const H = s.rig.body.head, h = s.rig.at('head'), ribs = 7, a0 = -1.12, a1 = 1.5, r0 = 0.09;
-  s.at([0, h[1] + 0.52 * H, h[2] - 0.34 * H], [-0.42, 0, -0.1], 1, () => {
+  s.at([0, h[1] + 0.52 * H, h[2] - 0.34 * H], [-0.5, 0, -0.1], 1.5, () => { // übergroß: der helle Fächer ist das Zeichen des Heilers
     for (let i = 0; i < ribs; i++) { // jede Rippe ein eigenes, gewölbtes Blatt mit eigener Länge
       const c = lerp(a0, a1, (i + 0.5) / ribs), w = ((a1 - a0) / ribs) * 0.56, L = [0.24, 0.37, 0.43, 0.47, 0.46, 0.4, 0.31][i]!;
       s.plate((u, v) => { const x = u * 2 - 1, a = c + x * w * (0.75 + 0.25 * v), q = r0 + (L - r0) * v - 0.05 * x * x * v; return [Math.sin(a) * q, Math.cos(a) * q, 0.035 * (1 - x * x) + 0.05 * v * v + 0.004 * i]; }, i % 2 ? m.lime : m.limeL, { skin: 'head', trimPaint: m.verd, nu: 2, nv: 2, trim: 0.09, side: 1, thick: 0.016, inner: true, hatch: 0 });
@@ -81,17 +81,18 @@ function fan(s: Sculpt, m: Pal) {
 function staff(s: Sculpt, m: Pal, lan: V3[]) {
   s.weapon('R', (k) => {
     const o = { skin: k, noOcc: true } as const;
-    s.tube([[0.02, -0.95, 0], [-0.015, -0.5, 0.01], [0, 0, 0], [-0.02, 0.5, -0.03], [0, 0.86, -0.02], [0.01, 1.09, 0.09], [0, 1.1, 0.24], [0, 0.98, 0.33]], (t) => 0.024 + 0.013 * bump(t, 0.72, 0.2) - 0.012 * Math.max(0, t - 0.85) * 5, m.rib, { ...o, seg: 6, steps: 16, hatch: 0.1 });
-    for (const y of [-0.12, 0.14, 0.62]) s.loft([{ p: [-0.004, y - 0.035, -y * 0.03], r: 0.024 }, { p: [-0.004, y - 0.024, -y * 0.03], r: 0.038 }, { p: [-0.004, y + 0.024, -y * 0.03], r: 0.038 }, { p: [-0.004, y + 0.035, -y * 0.03], r: 0.024 }], m.verd, { ...o, seg: 7, caps: true });
+    s.tube([[0.02, -0.95, 0], [-0.015, -0.5, 0.01], [0, 0, 0], [-0.02, 0.5, -0.03], [0, 0.86, -0.02], [0.01, 1.09, 0.09], [0, 1.1, 0.24], [0, 0.98, 0.33]], (t) => 0.04 + 0.014 * bump(t, 0.72, 0.2) - 0.012 * Math.max(0, t - 0.85) * 5, m.rib, { ...o, seg: 6, steps: 16, hatch: 0.1 });
+    for (const y of [-0.12, 0.14, 0.62]) s.loft([{ p: [-0.004, y - 0.035, -y * 0.03], r: 0.042 }, { p: [-0.004, y - 0.024, -y * 0.03], r: 0.056 }, { p: [-0.004, y + 0.024, -y * 0.03], r: 0.056 }, { p: [-0.004, y + 0.035, -y * 0.03], r: 0.042 }], m.verd, { ...o, seg: 7, caps: true });
     for (const [z, y] of [[0.03, 0.8], [-0.03, 0.72]] as const) s.horn([[z * 0.5, y, -0.04], [z * 2.4, y + 0.07, -0.1], [z * 3, y + 0.17, -0.11]], 0.02, m.coral, { ...o, seg: 5, steps: 3, tip: 0.3 });
     ribbon(s, [[0.0, 0.6, 0.03], [0.03, 0.42, 0.07], [0.02, 0.22, 0.05]], 0.04, m.kelpL, { skin: k, nv: 4, wear: 0.3 });
     // Laterne im Waffenrahmen: hängt an eigener Kette
     const z = 0.33, q = { skin: 'lan1', noOcc: true } as const, yb = lan[2]![2] - s.rig.at('wpnR')[2];
-    s.tube([[0, 0.99, z], [0, yb + 0.12, z]], 0.009, m.verd, { ...o, skin: ['lan0', 'lan1'], seg: 4, steps: 2 });
+    s.tube([[0, 0.99, z], [0, yb + 0.12, z]], 0.018, m.verd, { ...o, skin: ['lan0', 'lan1'], seg: 4, steps: 2 });
+    s.at([0, yb * -0.5, z * -0.5], [0, 0, 0], 1.5, () => {
     s.loft([{ p: [0, yb + 0.14, z], r: 0.016 }, { p: [0, yb + 0.105, z], r: 0.05 }, { p: [0, yb + 0.08, z], r: 0.088 }, { p: [0, yb + 0.07, z], r: 0.06 }], m.verd, { ...q, seg: 8, caps: true, crease: 30 });
     s.ball([0, yb, z], [0.078, 0.082, 0.078], m.sea, { ...q, seg: 9, rows: 6 });
     s.loft([{ p: [0, yb - 0.07, z], r: 0.05 }, { p: [0, yb - 0.085, z], r: 0.066 }, { p: [0, yb - 0.12, z], r: 0.03 }, { p: [0, yb - 0.17, z], r: 0.006 }], m.verd, { ...q, seg: 8, caps: true, crease: 30 });
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * 2 * PI + 0.4, c = Math.cos(a), d = Math.sin(a); s.tube([[c * 0.075, yb + 0.075, z + d * 0.075], [c * 0.093, yb, z + d * 0.093], [c * 0.056, yb - 0.08, z + d * 0.056]], 0.0095, m.verd, { ...q, seg: 4, steps: 3 }); }
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * 2 * PI + 0.4, c = Math.cos(a), d = Math.sin(a); s.tube([[c * 0.075, yb + 0.075, z + d * 0.075], [c * 0.093, yb, z + d * 0.093], [c * 0.056, yb - 0.08, z + d * 0.056]], 0.0095, m.verd, { ...q, seg: 4, steps: 3 }); } });
   });
   for (let i = 0; i < 3; i++) s.gem(s.rig.at('x_drop' + i), 0.026, 0.046, m.sea, { skin: 'x_drop' + i, noOcc: true, seg: 5, waist: 0.4 });
 }

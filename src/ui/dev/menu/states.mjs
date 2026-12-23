@@ -80,7 +80,7 @@ export const STATES = {
   anmelden: async (p) => { await start(p); await tap(p, '.acc-door'); await p.locator('.acc-sheet').waitFor(); },
   registrieren: async (p) => { await start(p); await tap(p, '.acc-door'); await tap(p, '.acc-sheet [role=tab]', 'Registrieren'); },
   konto: async (p) => { await member(p); await tap(p, '.acc-door'); await p.locator('.window').waitFor(); },
-  wanderer: async (p) => { await member(p, MORE); await tap(p, '.menu-entry[data-fk=Wanderer]'); await until(p, () => window.__app.screen === 'select'); },
+  wanderer: async (p) => { await member(p, MORE); await tap(p, '.menu-entry[data-fk=Spielstände]'); await until(p, () => window.__app.screen === 'select'); },
   erstellen: async (p) => { await start(p); await entry(p, 'Neues Spiel'); },
   einstellungen: async (p) => { await member(p); await entry(p, 'Einstellungen'); await p.locator('.window').waitFor(); },
   wegweiser: async (p) => { await member(p); await entry(p, 'Wegweiser'); await p.locator('.window').waitFor(); },
@@ -105,7 +105,7 @@ export const STATES = {
   },
   doppeltipp: async (p) => {
     await start(p); await wake(p, HERO); for (const fk of ['Einstellungen', 'Wegweiser']) { await twice(p, `.menu-entry[data-fk=${fk}]`, () => p.locator('.window').waitFor()); await sleep(400); await twice(p, '.window-tools .icon-btn'); await sleep(400); }
-    await twice(p, '.menu-entry[data-fk=Gemeinsam]', () => p.locator('.acc-sheet').waitFor()); await sleep(400); await twice(p, '[data-fk=acc-close]'); await sleep(400); await twice(p, '[data-fk=Wanderer]', () => p.locator('.screen.select').waitFor()); await sleep(400); await twice(p, '.screen-head .icon-btn'); await sleep(400); await twice(p, '.menu-entry[data-fk="Neues Spiel"]', () => p.locator('.screen.create').waitFor());
+    await twice(p, '.menu-entry[data-fk=Gemeinsam]', () => p.locator('.acc-sheet').waitFor()); await sleep(400); await twice(p, '[data-fk=acc-close]'); await sleep(400); await twice(p, '[data-fk=Spielstände]', () => p.locator('.screen.select').waitFor()); await sleep(400); await twice(p, '.screen-head .icon-btn'); await sleep(400); await twice(p, '.menu-entry[data-fk="Neues Spiel"]', () => p.locator('.screen.create').waitFor());
   },
   unterDemFinger: async (p) => {
     await start(p); await wake(p, HERO); for (const to of ['create', 'select', 'title']) { const b = await p.locator('.screen button').last().boundingBox(); await watchClicks(p); await p.finger('touchStart', [{ x: b.x + 10, y: b.y + b.height / 2 }]); await sleep(60); await app(p, (s) => window.__app.go(s), to); await sleep(120); await p.finger('touchEnd', []); await sleep(300); const hits = await app(p, () => window.__hits); if (hits.length) throw new Error(`Finger lag beim Wechsel nach ${to} auf, danach ausgelöst: ${hits}`); }

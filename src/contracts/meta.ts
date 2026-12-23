@@ -38,6 +38,7 @@ export interface CharacterSave {
   tint: string;
   stats: { kills: number; bosses: number; runs: number; victories: number; deaths: number };
   /** Funde seit dem letzten legendären Gegenstand (Pechschutz) */ pity?: number;
+  /** Welt, in der er lebt; fehlt = die erste, die sich alle Charaktere aus älteren Ständen teilen (src/meta/worlds.ts) */ world?: string; /** zuletzt gespielt; fehlt = vor Einführung der Angabe */ playedAt?: number;
 }
 
 export interface HubSave {
@@ -85,13 +86,17 @@ export interface OpenRun extends Pick<RunState, 'regionId' | 'difficulty' | 'see
   /** Lauf-ID */ id: string; characterId: string; savedAt: number; phase: 'active' | 'victory' | 'failed'; loot: RunPlayerLoot;
 }
 
-export const SAVE_VERSION = 1;
+/** Höchste Formatfassung, die dieses Spiel lesen kann: 2 = mehrere Welten */ export const SAVE_VERSION = 2;
+/** Format mit einer einzigen Welt. Stände bekommen immer die niedrigste passende Fassung: Alte Fenster und die vorige Fassung des Dienstes können sie dann weiter lesen. */ export const PLAIN_SAVE = 1;
+/** Was ein Spiel ausmacht, außer seinen Charakteren */
+export interface WorldSave { resources: Record<ResourceId, number>; hub: HubSave; story: StorySave }
 export interface ProfileSave {
   version: number; createdAt: number; updatedAt: number;
   characters: CharacterSave[]; activeCharacter: string | null;
-  /** Ressourcen, Basis und Geschichte gelten für das ganze Profil */
+  /** Ressourcen, Basis und Geschichte der offenen Welt: der des aktiven Charakters. Gewechselt wird nur über `activate` (src/meta/worlds.ts) */
   resources: Record<ResourceId, number>;
-  hub: HubSave; story: StorySave; settings: SettingsSave;
+  hub: HubSave; story: StorySave; /** Einstellungen gelten für alle Welten */ settings: SettingsSave;
+  /** Kennung der offenen Welt; fehlt = die erste */ world?: string; /** die übrigen Welten; fehlt = es gibt nur eine */ worlds?: Record<string, WorldSave>;
   /** nicht abgerechnete Expedition */ openRun?: OpenRun; /** ID der zuletzt abgerechneten */ lastRun?: string;
 }
 
