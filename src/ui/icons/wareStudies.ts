@@ -1,5 +1,6 @@
 /**
  * Von Hand komponierte Motive: Einzelstücke (`u_…`) und Set-Teile (`s_…`). Der Körper kommt aus dem Bauplan, damit Bild und Figur dasselbe Stück zeigen;
+ * Oben links stehen im Gepäck die Prägungen, oben rechts der Stärker-Pfeil: Wichtiges gehört in die Mitte oder nach unten.
  * Lage, Ausschnitt und alles Erzählende – was die Wirkung oder die Geschichte des Stücks zeigt – ist hier für jedes einzeln gesetzt.
  */
 import { antler, bar, chain, crown, drop, eye, feather, flame, hoop, leaf, moon, orb, plank, rays, shard, skull, spike, star, strand, wave, type Patch } from './wareTools';
@@ -9,12 +10,12 @@ const GOLD = '#d8ac52', BONE = '#f4efe2', BRASS = '#c07a44', EMBER = '#ff9a3c', 
 export const STUDIES: Record<string, Study> = {
   // ---------------------------------------------------------------- Waffen
   u_oak_oath: { zoom: 0.92, at: [0, 2], over: () => [...leaf(16, 84, 16, -60, MOSS), ...leaf(16, 84, 15, 10, MOSS), ...orb(22, 85, 4, '#8f7a48')] },
-  u_death_knell: { zoom: 0.94, at: [-3, 3], over: () => [...strand([[78, 44], [86, 36], [88, 24]], 3, GOLD), ...strand([[66, 60], [80, 58], [91, 47]], 3, GOLD), ...skull(17, 20, 11)] },
+  u_death_knell: { zoom: 0.94, at: [-3, 3], over: () => [...strand([[78, 44], [86, 36], [88, 24]], 3, GOLD), ...strand([[66, 60], [80, 58], [91, 47]], 3, GOLD), ...skull(76, 80, 13)] },
   u_horizon: { under: () => [...rays(30, 34, 15, 29, 14, GOLD), ...orb(30, 34, 15, '#ffc46a', true)], over: () => bar(4, 44, 40, 44, 3, DUSK, true) },
   u_anvil_song: { zoom: 0.94, at: [-3, 4], over: () => [...star(82, 22, 11, '#ffcf70'), ...star(88, 45, 6, '#ffcf70'), ...star(62, 11, 6, '#ffcf70')] },
   u_long_debt: { under: () => chain(8, 14, 50, 88, 9, BRASS, 5.4), over: () => [...drop(80, 66, 5, EMBER), ...drop(70, 80, 4, EMBER)] },
   u_needle_thread: { zoom: 0.96, over: () => strand([[20, 80], [6, 56], [30, 44], [52, 54], [74, 40], [88, 62], [68, 86], [46, 78]], 3.2, '#e8d49a', { lit: true }) },
-  u_last_word: { zoom: 0.96, under: () => plank([[8, 12], [56, 8], [58, 40], [26, 44], [16, 54], [18, 43], [9, 42]], '#efe4c8'), over: () => bar(17, 26, 40, 24, 3, NIGHT) },
+  u_last_word: { zoom: 0.96, under: () => plank([[46, 58], [92, 54], [93, 84], [66, 88], [56, 95], [57, 88], [47, 87]], '#efe4c8'), over: () => [...bar(66, 68, 86, 66, 3, NIGHT), ...bar(66, 76, 80, 75, 3, NIGHT)] },
   u_second_moon: { zoom: 0.94, under: () => moon(50, 44, 40, 180, '#e6ecff') },
   u_kindled_crown: { zoom: 0.96, at: [-3, 5], over: () => [...flame(80, 28, 25), ...flame(66, 21, 17, EMBER, -20), ...flame(88, 42, 15, EMBER, 30)] },
   u_flood_staff: { zoom: 0.9, at: [-4, 5], under: () => [...wave(66, 52, 28, '#3f8fa8'), ...wave(46, 82, 22, '#3f8fa8', -1)], over: () => [...drop(88, 60, 5, TIDE), ...drop(24, 40, 4, TIDE)] },
