@@ -1,4 +1,5 @@
 /** Bilder im Feuer: Der Splitter darin zeigt der Reihe nach, was damals geschah. Erzählstimme, ohne Laut. */
+import { doneFlag } from '../chapters/flags';
 import { BOSS_FLAG as B, talk, type TalkDef, type TalkLine } from './types';
 export const VISION_TITLE = 'Am Feuer';
 export const VISIONS: TalkDef[] = [
@@ -25,6 +26,10 @@ export const VISIONS: TalkDef[] = [
   talk('vision_keepers', { needs: [B.tyrant], title: 'Die Sonnenhüter' }, {
     a: { text: 'Im Feuer seht ihr einen Bruder und eine Schwester. Sie sind die Sonnenhüter. Jeden Morgen sorgen sie dafür, dass die Sonne pünktlich aufgeht.', options: [['Was hat Karhaz mit ihnen gemacht?', 'caught']] },
     caught: { text: 'Als er die Kette nach der Sonne warf, hielten die beiden die Sonne fest. Die Kette wickelte sich auch um sie. So wurden sie zum Herzen der Eclipse.', options: [['Aufstehen.']] },
+  }),
+  talk('vision_last_evening', { needs: [doneFlag('cit_anchors')], until: B.heart, title: 'Der letzte Abend' }, {
+    a: { text: 'Das Feuer brennt heute heller als sonst. Alle aus dem Hof sitzen darum herum: Reesa, Brannoc, Talla, Maera, Corvin und Ysolde. Keiner geht schlafen.', options: [['Was zeigt uns der Splitter?', 'keepers']] },
+    keepers: { text: 'Er zeigt euch die beiden Sonnenhüter. Sie haben gehört, wie die Anker gefallen sind. Die Schwester lächelt, und der Bruder drückt ihre Hand.', options: [['Aufstehen.']] },
   }),
   talk('vision_morning', { needs: [B.heart], title: 'Der erste Morgen' }, {
     a: { text: 'Das Feuer brennt ruhig, und im Osten wird es hell. Alle aus dem Hof stehen an der Mauer und sehen zu, wie die Sonne aufgeht. Keiner sagt etwas.', options: [['Brauchen wir das Feuer noch?', 'fire']] },
