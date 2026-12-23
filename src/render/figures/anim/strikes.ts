@@ -95,3 +95,51 @@ export function smash(o: { R: V3; dR: V3; L?: V3; two?: number; hop?: number; si
     { u: 2.45, hip: [0, -0.14, 0], fR: [-0.07, 0, -0.22, 0.2], fL: [0.07, 0.05, 0.22, 0.1], R: [o.R[0] - 0.05, -0.7, 0.5], root: [0, 0, 0, 0, 0] },
   ] };
 }
+
+// ---------------------------------------------------------------- Bewegungen mit gleichmäßiger Zeitkarte (`phaseU`): 1..2 dauert so lange wie die Wirkung
+export interface Carry { /** Waffenhand und freie Hand während der Bewegung */ R: V3; dR: V3; L: V3; dL?: V3; two?: number }
+const held = (c: Carry): Partial<Key> => ({ R: c.R, dR: c.dR, ...(c.two ? { two: 1 } : { L: c.L, ...(c.dL ? { dL: c.dL } : {}) }) });
+/** Wirbel um die eigene Achse, dir + = nach links. Der Leib dreht gegen, reißt sich los und fängt sich mit dem Stützfuß; die Klinge zieht hinterher. */
+export function whirl(c: Carry, dir: 1 | -1, sink = 0.05): Move {
+  const lag = -0.22 * dir, step = (u: number, turn: number, up: number, a: number): Key => ({ u, root: [dir * TAU * turn, 0, 0, up, 0], fR: [-0.12, a > 0 ? 0.05 : 0, -0.12 * a, a > 0 ? 0.5 : 0.1], fL: [0.12, a > 0 ? 0 : 0.05, 0.14 * a, a > 0 ? 0.1 : 0.5] });
+  return { o: { fullBody: true, blend: 0.12, gaze: 0.2 }, k: join([
+    { u: 0.55, hip: [0, -0.14 - sink, 0], hipR: [0.05, -0.3 * dir, 0], spine: [0.1, -0.25 * dir, 0], chest: [0.05, -0.4 * dir, 0], head: [0, 0.5 * dir, 0], R: dir > 0 ? [-0.7, -0.1, -0.3] : [0.4, -0.12, 0.5], dR: dir > 0 ? [-0.5, 0.15, -0.8] : [0.9, 0.1, -0.3], ...(c.two ? { two: 1 } : { L: dir > 0 ? [0.1, -0.2, 0.7] : [0.8, -0.1, -0.1] }), root: [-0.3 * dir, 0, 0, 0, 0] },
+    { u: 0.86, hip: [0, -0.17 - sink, 0], hipR: [0.05, -0.36 * dir, 0], chest: [0.05, -0.5 * dir, 0], root: [-0.36 * dir, 0, 0, 0, 0] },
+    { u: 1.1, hip: [0, -0.18 - sink, 0], hipR: [0.08, 0.1 * dir, 0], spine: [0.12, lag, -0.06 * dir], chest: [0.08, lag * 1.3, -0.1 * dir], head: [-0.05, 0.4 * dir, 0], ...held(c) },
+    { u: 1.9, hip: [0, -0.16 - sink, 0], hipR: [0.08, 0.06 * dir, 0], spine: [0.12, lag * 0.8, -0.05 * dir], chest: [0.08, lag, -0.08 * dir], head: [-0.05, 0.3 * dir, 0], ...held(c) },
+    { u: 2.15, hip: [0, -0.2 - sink, 0.02], hipR: [0.1, 0.3 * dir, 0], spine: [0.14, 0.3 * dir, 0], chest: [0.1, 0.45 * dir, 0], head: [-0.05, -0.5 * dir, 0] }, { u: 2.5, hip: [0, -0.1, 0], hipR: [0.05, 0.1 * dir, 0], spine: [0.08, 0.08 * dir, 0], chest: [0.05, 0.1 * dir, 0] },
+  ], [step(1.1, 0.12, 0, 1), step(1.35, 0.4, 0.02, -1), step(1.6, 0.7, 0.02, 1), step(1.85, 0.94, 0, -1), { u: 2, root: [dir * TAU, 0, 0, 0, 0], fR: [-0.12, 0, -0.2, 0.3], fL: [0.12, 0, 0.24] }, { u: 3, root: [dir * TAU, 0, 0, 0, 0] }]) };
+}
+/** Weiter Sprung: tief einfedern, Armschwung, im Flug zusammenziehen, Landung mit nachgebenden Knien. `land` = Hände beim Aufprall */
+export function vault(up: Carry, land: Carry, o: { lead?: 1 | -1; twist?: number; kneel?: number } = {}): Move {
+  const s = o.lead ?? 1, t = o.twist ?? 0.2, kn = o.kneel ?? 0, legs = (front: number[], rear: number[]): Partial<Key> => (s > 0 ? { fL: [0.05, ...front], fR: [-0.05, ...rear] } : { fR: [-0.05, ...front], fL: [0.05, ...rear] });
+  return { o: { fullBody: true, blend: 0.12, gaze: 0.5 }, k: [
+    { u: 0.55, hip: [0, -0.34, -0.06], hipR: [0.34, -0.3 * t, 0], spine: [0.3, -0.3 * t, 0], chest: [0.14, -0.4 * t, 0], head: [-0.5, 0, 0], ...(up.two ? { R: [-0.34, -0.6, 0.2], dR: [-0.55, 0.3, -0.75], two: 1 } : { R: [-0.5, -0.56, -0.4], dR: [-0.1, 0.1, -1], L: [0.46, -0.56, -0.4] }), ...legs([0, 0.12], [0, -0.18, 0.4]) },
+    { u: 0.9, hip: [0, 0.02, 0.06], hipR: [0.1, 0, 0], spine: [-0.06, -0.2 * t, 0], chest: [-0.12, -0.3 * t, 0], head: [-0.1, 0, 0], ...(up.two ? { R: [-0.16, 0.3, 0.5], dR: [-0.2, 0.95, -0.1], two: 1 } : { R: [-0.3, 0.5, 0.3], dR: [-0.1, 0.9, 0.2], L: [0.36, 0.5, 0.4] }), ...legs([0.1, 0.12, 0.2], [0.02, -0.3, 0.95]) },
+    { u: 1.3, hip: [0, 0.04, 0.02], hipR: [0.06, -0.6 * t, 0], spine: [-0.14, -0.6 * t, 0], chest: [-0.2, -0.8 * t, 0], head: [0.05, 0.6 * t, 0], ...held(up), ...legs([0.42, 0.24, -0.15], [0.3, -0.24, 1.1]), root: [0, 0, 0, 0.1, 0] },
+    { u: 1.62, hip: [0, 0.03, 0.03], hipR: [0.16, 0, 0], spine: [0.02, -0.2 * t, 0], chest: [-0.02, -0.3 * t, 0], head: [-0.15, 0, 0], ...held(up), ...legs([0.16, 0.34, -0.3], [0.14, -0.1, 0.5]), root: [0, 0, 0, 0.06, 0] },
+    { u: 1.82, hip: [0, -0.24 - kn * 0.1, 0.06], hipR: [0.34, 0.4 * t, 0], spine: [0.32, 0.4 * t, 0], chest: [0.24, 0.4 * t, 0], head: [-0.42, 0, 0], ...held(land), ...legs([0, 0.3], [0.01, -0.28, 0.5 + kn * 0.6]), root: [0, 0, 0, 0, 0] },
+    { u: 1.98, hip: [0, -0.36 - kn * 0.12, 0.08], hipR: [0.42, 0.4 * t, 0], spine: [0.4, 0.4 * t, 0], chest: [0.32, 0.4 * t, 0], head: [-0.56, 0, 0], ...held(land), ...legs([0, 0.3], [0.01, -0.3, 0.55 + kn * 0.7]) },
+    { u: 2.3, hip: [0, -0.27 - kn * 0.14, 0.05], hipR: [0.3, 0.3 * t, 0], spine: [0.28, 0.3 * t, 0], chest: [0.2, 0.2 * t, 0], head: [-0.4, 0, 0], ...held(land), ...legs([0, 0.3], [0.01, -0.28, 0.5 + kn * 0.6]) },
+    { u: 2.7, hip: [0, -0.12, 0], hipR: [0.1, 0, 0], ...legs([0.04, 0.2, 0.1], [0, -0.2, 0.2]) },
+  ] };
+}
+/** Ansturm: abstoßen, flach hinter Schulter oder Schild her, am Ende auf den vorderen Fuß abbremsen */
+export function rush(c: Carry, lead: 1 | -1, o: { twist?: number; low?: number } = {}): Move {
+  const t = o.twist ?? 0.25, d = o.low ?? 0, legs = (front: number[], rear: number[]): Partial<Key> => (lead > 0 ? { fL: [0.03, ...front], fR: [-0.03, ...rear] } : { fR: [-0.03, ...front], fL: [0.03, ...rear] });
+  return { o: { fullBody: true, blend: 0.08, gaze: 0.5 }, k: [
+    { u: 0.6, hip: [0, -0.24 - d, -0.09], hipR: [0.3, -t * lead, 0], spine: [0.22, -0.4 * t * lead, 0], chest: [0.12, -0.6 * t * lead, 0], head: [-0.5, 0, 0], ...legs([0, 0.16], [0, -0.32, 0.6]) },
+    { u: 1.12, hip: [0, -0.24 - d, 0.14], hipR: [0.54, 0.3 * t * lead, 0], spine: [0.3, 0.5 * t * lead, 0], chest: [0.14, 0.8 * t * lead, 0], head: [-0.75, 0, 0], ...held(c), ...legs([0.16, 0.36, -0.2], [0.14, -0.7, 1.2]) },
+    { u: 1.5, hip: [0, -0.2 - d, 0.15], hipR: [0.56, 0.4 * t * lead, 0], spine: [0.3, 0.5 * t * lead, 0], chest: [0.14, 0.9 * t * lead, 0], head: [-0.76, 0, 0], ...held(c), ...legs([0.05, 0.46, -0.1], [0.2, -0.62, 1.3]) },
+    { u: 1.85, hip: [0, -0.26 - d, 0.1], hipR: [0.42, 0.4 * t * lead, 0], spine: [0.24, 0.4 * t * lead, 0], chest: [0.1, 0.8 * t * lead, 0], head: [-0.6, 0, 0], ...held(c), ...legs([0, 0.44], [0.05, -0.5, 0.9]) },
+    { u: 2.15, hip: [0, -0.27 - d, -0.04], hipR: [0.02, 0.2 * t * lead, 0], spine: [0.02, 0, 0], chest: [-0.08, 0, 0], head: [-0.05, 0, 0], ...legs([0, 0.38, -0.12], [0, -0.3, 0.5]) }, { u: 2.6, hip: [0, -0.1, -0.01], ...legs([0, 0.22], [0.03, -0.18, 0.2]) },
+  ] };
+}
+/** Abwehrschlag: kurz ansaugen, der Waffe entgegenschlagen, offen stehen bleiben */
+export function deflect(from: Carry, to: Carry, twist: number, up = 0): Move {
+  return { o: { blend: 0.05, gaze: 0.8 }, k: [
+    { u: 0.6, hip: [0, -0.15, -0.04], hipR: [0.04, -0.2 * twist, 0], spine: [0.1, -0.2 * twist, 0], chest: [0.05, -0.35 * twist, 0], ...held(from), fR: [-0.05, 0, -0.22, 0.1], fL: [0.05, 0, 0.2] },
+    { u: 1.05, hip: [0, -0.13 + up * 0.08, 0.1], hipR: [0.05, 0.25 * twist, 0], spine: [0.06 - up * 0.12, 0.25 * twist, 0], chest: [-0.02 - up * 0.2, 0.4 * twist, 0], head: [up * 0.1, 0, 0], ...held(to), fR: [-0.05, 0, -0.26, 0.4], fL: [0.05, 0, 0.3] },
+    { u: 1.3, hip: [0, -0.12 + up * 0.08, 0.12], chest: [-0.03 - up * 0.22, 0.5 * twist, 0], ...held({ ...to, R: mul(to.R, 1.04), L: mul(to.L, 1.04) }) }, { u: 1.95, hip: [0, -0.11, 0.08], hipR: [0.05, 0.2 * twist, 0], spine: [0.05, 0.2 * twist, 0], chest: [0, 0.35 * twist, 0], ...held({ ...to, R: mul(to.R, 0.94), L: mul(to.L, 0.94) }), fR: [-0.05, 0, -0.26, 0.3], fL: [0.05, 0, 0.3] },
+  ] };
+}

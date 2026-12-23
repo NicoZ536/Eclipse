@@ -12,7 +12,7 @@ const S = (x: number) => x * x * (3 - 2 * x);
 
 export class Feet {
   /** Ist-Lage */ readonly x: Float64Array; readonly z: Float64Array; readonly w: Float64Array;
-  private ox: Float64Array; private oz: Float64Array; private ow: Float64Array; private lx: Float64Array; private lz: Float64Array; private ly: Float64Array; private lp: Float64Array; private ry: Float64Array; private rp: Float64Array; private at: Float64Array; private mode: Uint8Array; private wait = 0; private fresh = true;
+  private ox: Float64Array; private oz: Float64Array; private ow: Float64Array; private lx: Float64Array; private lz: Float64Array; private ly: Float64Array; private lp: Float64Array; private ry: Float64Array; private rp: Float64Array; private at: Float64Array; private mode: Uint8Array; private wait = 0; /** So lange nach dem Gang bewegt noch dessen Ausklang die Wunschlage und kein Clip */ private hush = 0; private fresh = true;
   /** Clipwechsel in diesem Bild: die Wunschlage springt, der Fuß nicht */ cut = false;
   /** vom Gang gesetzt: Fuß trägt; Stand der Schwungphase 0..1 */ readonly planted: Uint8Array; readonly swing: Float64Array;
   /** Mittlerer Versatz der tragenden Füße: Das Becken folgt ihnen */ cx = 0; cz = 0; /** Seite, die gerade umsetzt, und wie weit: −1..1 */ shift = 0;
@@ -27,25 +27,26 @@ export class Feet {
    * `free`: nichts festhalten (Rolle, Sprung, Sturz); `slack`: ab diesem Versatz wird im Stand umgesetzt; `bx`, `bz`: Auffangschritt in Laufrichtung.
    */
   step(P: Pose, dt: number, mx: number, mz: number, turn: number, lag: number, gait: number, free: boolean, slack: number, bx: number, bz: number) {
-    const soft = decay(20 * dt), n = this.ch.length, ct = cos(turn), st = sin(turn), cl = cos(lag), sl = sin(lag), walk = gait > 0.5, { ox, oz, ow, mode, at } = this; let stepping = 0, busy = -1, sx = 0, sz = 0, down = 0, worst = -1, bad = slack; this.wait -= dt; this.shift = 0;
+    const soft = decay(20 * dt), n = this.ch.length, ct = cos(turn), st = sin(turn), cl = cos(lag), sl = sin(lag), walk = gait > 0.5, { ox, oz, ow, mode, at } = this; let stepping = 0, busy = -1, sx = 0, sz = 0, down = 0, worst = -1, bad = slack; this.wait -= dt; this.shift = 0; if (this.cut) this.hush = 0; else if (walk) this.hush = 0.3; else this.hush -= dt;
     for (let i = 0; i < n; i++) if (mode[i] === M.step && at[i]! < 0.62) { stepping++; busy = i; }
     for (let i = 0; i < n; i++) {
       const c = this.ch[i]!, px = P[c]!, pz = P[c + 2]!, X = this.rx[i]! + px + (walk ? 0 : bx), Z = this.rz[i]! + pz + (walk ? 0 : bz), dx = X * cl + Z * sl, dz = Z * cl - X * sl, dw = (this.turns ? P[c + 4]! : 0) + lag, y = P[c + 1]!, pitch = this.turns ? P[c + 3]! : 0;
       if (this.fresh) { this.x[i] = dx; this.z[i] = dz; this.w[i] = dw; ox[i] = oz[i] = ow[i] = this.ry[i] = this.rp[i] = 0; this.lx[i] = px; this.lz[i] = pz; this.ly[i] = y; this.lp[i] = pitch; mode[i] = M.stand; continue; }
       // Wo steht der Fuß, wenn er in der Welt geblieben ist?
-      const wx = this.x[i]! * ct - this.z[i]! * st - mx, wz = this.x[i]! * st + this.z[i]! * ct - mz, ww = this.w[i]! - turn, moved = dt > 0 ? Math.sqrt((px - this.lx[i]!) ** 2 + (pz - this.lz[i]!) ** 2) / dt : 0; this.lx[i] = px; this.lz[i] = pz;
-      const was = mode[i]!; let now: number = walk ? (this.planted[i] ? M.stance : M.swing) : was === M.step ? M.step : M.stand; if (free) now = M.air; let lift = 0, tip = 0;
+      const wx = this.x[i]! * ct - this.z[i]! * st - mx, wz = this.x[i]! * st + this.z[i]! * ct - mz, ww = this.w[i]! - turn, jx = px - this.lx[i]!, jz = pz - this.lz[i]!; this.lx[i] = px; this.lz[i] = pz;
+      const was = mode[i]!; let now: number = was === M.step ? M.step : walk ? (this.planted[i] ? M.stance : M.swing) : M.stand; if (free) now = M.air; let lift = 0, tip = 0;
       if (now === M.stand && (was === M.swing || was === M.air) && this.ly[i]! > 0.03) { now = M.step; at[i] = clamp(was === M.swing ? this.swing[i]! : 0.4, 0.3, 0.7); ox[i] = this.x[i]! - dx; oz[i] = this.z[i]! - dz; ow[i] = ww - dw; } // mitten im Schritt angehalten: Der Fuß kommt noch auf
-      if (this.cut && now !== M.stand && now !== M.stance) { ox[i] = this.x[i]! - dx; oz[i] = this.z[i]! - dz; ow[i] = this.w[i]! - turn - dw; }
+      if (this.cut && now !== M.stand && now !== M.stance) { ox[i] = this.x[i]! - dx; oz[i] = this.z[i]! - dz; ow[i] = this.w[i]! - turn - dw; if (now === M.step) at[i] = Math.min(at[i]!, 0.55); } // neues Ziel: Der Schritt braucht noch Zeit dorthin
       if (now === M.air) { const k = decay(16 * dt); ox[i]! *= k; oz[i]! *= k; ow[i]! *= k; }
-      else if (now === M.swing) { const s1 = this.swing[i]!; if (was !== M.swing) { at[i] = was === M.stance ? 0 : s1; ox[i] = wx - dx; oz[i] = wz - dz; ow[i] = ww - dw; } const k = s1 > at[i]! ? (1 - S(s1)) / Math.max(1e-6, 1 - S(at[i]!)) : 1; at[i] = Math.max(at[i]!, s1); ox[i]! *= k; oz[i]! *= k; ow[i]! *= k; }
+      else if (now === M.swing) { const s1 = this.swing[i]!; if (was !== M.swing || s1 < at[i]! - 0.1) { at[i] = was === M.swing || was === M.stance ? 0 : s1; /* auch, wenn eine Kehrtwende die Schwungphase von vorn beginnt */ ox[i] = wx - dx; oz[i] = wz - dz; ow[i] = ww - dw; } const k = s1 > at[i]! ? (1 - S(s1)) / Math.max(1e-6, 1 - S(at[i]!)) : 1; at[i] = Math.max(at[i]!, s1); ox[i]! *= k; oz[i]! *= k; ow[i]! *= k; }
       else if (now === M.step) {
         const far = Math.sqrt(ox[i]! ** 2 + oz[i]! ** 2), T = clamp(0.3 - far * 0.18 - Math.abs(ow[i]!) * 0.05, 0.17, 0.3), s0 = at[i]!, s1 = Math.min(1, s0 + dt / T), k = (1 - S(s1)) / Math.max(1e-6, 1 - S(s0)); at[i] = s1; ox[i]! *= k; oz[i]! *= k; ow[i]! *= k;
-        const a = sin(Math.PI * s1); lift = a * this.high[i]!; tip = sin(Math.PI * Math.min(1, s1 * 1.5)) * this.high[i]! * 3.2; this.shift += (this.rx[i]! > 0 ? 1 : -1) * a; if (s1 >= 1) { now = M.stand; this.wait = 0.04; }
+        const e = 2 * s1 - 1, a = 1 - e * e * e * e; /* schnell vom Boden, spät wieder hin: am Boden ruht der Fuß */ lift = a * this.high[i]!; tip = sin(Math.PI * Math.min(1, s1 * 1.5)) * this.high[i]! * 3.2; this.shift += (this.rx[i]! > 0 ? 1 : -1) * a; if (s1 >= 1) { now = M.stand; this.wait = 0.04; }
       } else {
         // Steht: Bewegt der Clip den Fuß selbst, geht er mit und der Versatz verschwindet dabei
-        ox[i] = wx - dx; oz[i] = wz - dz; ow[i] = ww - dw; const go = walk ? 0 : clamp01((moved - 0.35) * 1.2 + y * 20); if (go > 0) { const k = decay(11 * go * dt); ox[i]! *= k; oz[i]! *= k; ow[i]! *= k; }
-        const far = Math.sqrt(ox[i]! ** 2 + oz[i]! ** 2), top = 0.42; if (far > top) { ox[i]! *= top / far; oz[i]! *= top / far; } ow[i] = clamp(ow[i]!, -0.75, 0.75);
+        ox[i] = wx - dx; oz[i] = wz - dz; ow[i] = ww - dw; const go = walk || dt <= 0 || this.hush > 0 ? 0 : clamp01((Math.sqrt(jx * jx + jz * jz) / dt - 0.35) * 1.2 + y * 20); if (go > 0) { const k = decay(11 * go * dt); ox[i]! *= k; oz[i]! *= k; ow[i]! *= k; }
+        const a = ox[i]!, b = oz[i]!, d2 = a * a + b * b, top = 0.42, far = d2 > 1e-10 && (!walk || d2 > 0.1) ? Math.sqrt(d2) : 0; if (far > top) { ox[i]! *= top / far; oz[i]! *= top / far; } ow[i] = clamp(ow[i]!, -0.75, 0.75);
+        if (walk && far > 0.34 && n === 2 && busy < 0) { now = M.step; at[i] = 0; busy = i; this.high[i] = 0.1; } // nach einer Kehrtwende steht er zu weit weg: umsetzen statt schleifen
         if (now === M.stand && go < 0.4 && (busy < 0 || (n === 4 && busy + i === 3))) { const e = far + 0.3 * Math.abs(ow[i]!); if (e > bad) { bad = e; worst = i; } }
       }
       if (walk !== (was === M.stance || was === M.swing) || (now === M.air) !== (was === M.air)) { this.ry[i] = this.ly[i]! - y - lift; this.rp[i] = this.lp[i]! - pitch - tip; } else { this.ry[i]! *= soft; this.rp[i]! *= soft; }

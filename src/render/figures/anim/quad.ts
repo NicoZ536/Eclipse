@@ -114,9 +114,9 @@ export const QUAD_GESTURES: Move[] = [
 ];
 const cache = new Map<string, Clip>(), stances = new Map<string, Pose>();
 export function quadStance(key: string, over?: StanceOverride): Pose { let p = stances.get(key); if (!p) stances.set(key, (p = poseOf({ ...QUAD_STANCE, ...over }))); return p; }
-export function quadClip(clip: AnimClip, key: string, over?: StanceOverride, own?: ClipSet): Clip | null { if (clip === 'idle' || clip === 'walk' || clip === 'run' || clip === 'sprint') return null; const k = `${key}|${clip}`; let c = cache.get(k); if (c) return c; const d = own?.[clip] ?? SET[clip]; if (!d) return null; c = bakeClip(quadStance(key, over), d.k, d.o); cache.set(k, c); return c; }
+export function quadClip(clip: AnimClip, key: string, over?: StanceOverride, own?: ClipSet): Clip | null { if (clip === 'idle' || clip === 'walk' || clip === 'run' || clip === 'sprint') return null; const k = `${key}|${clip}`; let c = cache.get(k); if (c) return c; const d = own?.[clip] ?? SET[clip]; if (!d) return null; c = bakeClip(quadStance(key, over), d.k, d.o, true); cache.set(k, c); return c; }
 /** Eigene Bewegung einer Aktion, Gegenstück zu getMove der Zweibeiner */
-export function quadMove(id: string, key: string, over: StanceOverride | undefined, own: MoveSet): Clip | null { const d = own[id]; if (!d) return null; const k = `${key}|#${id}`; let c = cache.get(k); if (!c) cache.set(k, (c = bakeClip(quadStance(key, over), d.k, d.o))); return c; }
+export function quadMove(id: string, key: string, over: StanceOverride | undefined, own: MoveSet): Clip | null { const d = own[id]; if (!d) return null; const k = `${key}|#${id}`; let c = cache.get(k); if (!c) cache.set(k, (c = bakeClip(quadStance(key, over), d.k, d.o, true))); return c; }
 
 const fr = (x: number) => x - Math.floor(x), TAU = Math.PI * 2;
 /** Beine in der Reihenfolge vorn links, vorn rechts, hinten links, hinten rechts; diagonale Partner ergänzen sich zu 3 */
@@ -140,15 +140,15 @@ export class QuadGait {
       if (q < duty) { a = L * (0.5 - q / duty); feet.planted[i] = 1; feet.swing[i] = 0; } else { const s = (q - duty) / (1 - duty); a = reach(s, L, m); y = high * (front ? 1.12 : 0.92) * hump(s, 0.4); feet.planted[i] = 0; feet.swing[i] = s; }
       a += (front ? 0.06 : -0.02) * run; const x = a * lx - sg * 0.035 * run, z = a * lz; P[ch] = lerp(P[ch]!, x, k); P[ch + 1] = lerp(P[ch + 1]!, y, k); P[ch + 2] = lerp(P[ch + 2]!, z, k);
     }
-    const up = upper * w, c1 = cos(TAU * p), s1 = sin(TAU * p), two = cos(2 * TAU * (p - duty / 2)), nod = cos(2 * TAU * (p - 0.3));
+    const up = upper * w, c1 = cos(TAU * p), s1 = sin(TAU * p), cc = 2 * c1 * c1 - 1, ss = 2 * s1 * c1, cd = cos(TAU * duty), sd = sin(TAU * duty), two = cc * cd + ss * sd, lag2 = ss * cd - cc * sd, nod = (cc * -0.809017 + ss * -0.587785); // alle Schwingungen aus einem Kreis
     // Schritt: Hüfte und Schultern wiegen gegeneinander, der Kopf nickt mit jedem Vorderfuß
-    P[C.hip]! += k * walk * 0.035 * s1; P[C.hipR + 2]! += k * (walk * 0.055 * s1); P[C.hipR + 1]! += k * walk * 0.06 * c1; P[C.spine + 1]! -= k * walk * 0.1 * c1; P[C.spine + 2]! -= k * walk * 0.05 * s1; P[C.hip + 1]! -= k * walk * (0.02 + 0.012 * nod); P[C.chest]! += up * walk * 0.07 * nod; P[C.head]! -= up * walk * 0.05 * cos(2 * TAU * (p - 0.36));
+    P[C.hip]! += k * walk * 0.035 * s1; P[C.hipR + 2]! += k * (walk * 0.055 * s1); P[C.hipR + 1]! += k * walk * 0.06 * c1; P[C.spine + 1]! -= k * walk * 0.1 * c1; P[C.spine + 2]! -= k * walk * 0.05 * s1; P[C.hip + 1]! -= k * walk * (0.02 + 0.012 * nod); P[C.chest]! += up * walk * 0.07 * nod; P[C.head]! -= up * walk * 0.05 * (cc * -0.187381 + ss * -0.982287);
     // Trab: zwei federnde Stöße je Takt, der Kopf steht ruhig
-    P[C.hip + 1]! += k * trot * (-0.035 - 0.045 * two); P[C.hipR]! += k * trot * 0.02 * lz; P[C.spine + 1]! -= k * trot * 0.045 * c1; P[C.chest]! += up * trot * (-0.05 + 0.05 * cos(2 * TAU * (p - duty / 2 - 0.08))); P[C.head]! += up * trot * 0.03 * two;
+    P[C.hip + 1]! += k * trot * (-0.035 - 0.045 * two); P[C.hipR]! += k * trot * 0.02 * lz; P[C.spine + 1]! -= k * trot * 0.045 * c1; P[C.chest]! += up * trot * (-0.05 + 0.05 * (two * 0.535827 + lag2 * 0.844328)); P[C.head]! += up * trot * 0.03 * two;
     // Galopp: Der Rücken krümmt sich, wenn die Beine sich sammeln, und streckt sich im Abdruck; Bug und Becken schaukeln, der Hals gleicht aus
     if (run > 0.001) {
-      const flex = cos(TAU * (p - 0.94)), rock = cos(TAU * (p - 0.62)), fly = cos(TAU * (p - 0.86)); P[C.hip + 1]! += k * run * (-0.05 + 0.085 * fly); P[C.hip + 2]! += k * run * 0.05 * cos(TAU * (p - 0.3)) * lz; P[C.hipR]! += k * run * (0.13 * rock - 0.09 * flex + 0.02); P[C.spine]! += k * run * 0.21 * flex; P[C.hipR + 2]! += k * run * 0.04 * s1;
-      P[C.chest]! += up * run * (0.16 - 0.16 * cos(TAU * (p - 0.68)) - 0.12 * cos(TAU * (p - 0.99))); P[C.head]! -= up * run * (0.1 + 0.07 * cos(TAU * (p - 0.72)));
+      const flex = (c1 * 0.929776 + s1 * -0.368125), rock = (c1 * -0.728969 + s1 * -0.684547), fly = (c1 * 0.637424 + s1 * -0.770513); P[C.hip + 1]! += k * run * (-0.05 + 0.085 * fly); P[C.hip + 2]! += k * run * 0.05 * (c1 * -0.309017 + s1 * 0.951057) * lz; P[C.hipR]! += k * run * (0.13 * rock - 0.09 * flex + 0.02); P[C.spine]! += k * run * 0.21 * flex; P[C.hipR + 2]! += k * run * 0.04 * s1;
+      P[C.chest]! += up * run * (0.16 - 0.16 * (c1 * -0.425779 + s1 * -0.904827) - 0.12 * (c1 * 0.998027 + s1 * -0.062791)); P[C.head]! -= up * run * (0.1 + 0.07 * (c1 * -0.187381 + s1 * -0.982287));
     }
   }
 }

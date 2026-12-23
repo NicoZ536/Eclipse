@@ -60,8 +60,14 @@ export interface ClipOpt {
   phased?: boolean; dur?: number; loop?: boolean; hold?: boolean; fullBody?: boolean; run?: boolean; blend?: number; fix?: boolean; add?: Clip['add'];
   /** Schlag mit eigener Zeitkarte, siehe `strikeU` in timing.ts */ strike?: boolean; /** Anteil, zu dem der Kopf gegen die Drehung des Rumpfs am Ziel bleibt */ gaze?: number; /** Wucht des Schlags 0..1: Ausschwingen des Körpers danach */ heft?: number;
 }
-/** Bäckt Schlüsselbilder in ein gleichmäßiges Raster. Fehlende Kanäle bleiben in der Grundhaltung. */
-export function bakeClip(stance: Pose, keys: Key[], o: ClipOpt = {}): Clip {
+/** Liegen zwei Waffenrichtungen einander fast gegenüber, führt der Weg oben und außen herum: Geradewegs dazwischen liegt null, dort schlüge die Waffe um. `t` = Lage im Abschnitt von a nach b */
+function arch(d: Float32Array, o: number, a: number[], b: number[], t: number, out: number) {
+  const la = Math.hypot(...a) || 1, lb = Math.hypot(...b) || 1, c = (a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!) / (la * lb), w = Math.min(1, Math.max(0, (-0.15 - c) / 0.45)) * 4 * t * (1 - t); if (w <= 0) return;
+  let ax = b[0]! / lb - a[0]! / la, ay = b[1]! / lb - a[1]! / la, az = b[2]! / lb - a[2]! / la; const l = Math.hypot(ax, ay, az) || 1; ax /= l; ay /= l; az /= l;
+  let x = 0.5 * out, y = 0.85 * Math.tanh(3 * (a[1]! / la + b[1]! / lb) + 0.9), z = 0.15; /* Schwünge von unten bleiben unten */ const k = x * ax + y * ay + z * az; x -= ax * k; y -= ay * k; z -= az * k; const n = Math.hypot(x, y, z) || 1; d[o]! += (x / n) * w; d[o + 1]! += (y / n) * w; d[o + 2]! += (z / n) * w;
+}
+/** Bäckt Schlüsselbilder in ein gleichmäßiges Raster. Fehlende Kanäle bleiben in der Grundhaltung. `paws`: Vierbeiner, dort sind dR und dL Hinterpfoten und keine Richtungen. */
+export function bakeClip(stance: Pose, keys: Key[], o: ClipOpt = {}, paws = false): Clip {
   const phased = o.phased ?? true, end = phased ? 3 : 1, frames = phased ? 96 : 48, data = new Float32Array((frames + 1) * C.N), hold = o.hold ?? false, loop = o.loop ?? false;
   for (let f = 0; f <= frames; f++) data.set(stance, f * C.N);
   for (const [n, off, c] of CHANNELS) {
@@ -72,7 +78,7 @@ export function bakeClip(stance: Pose, keys: Key[], o: ClipOpt = {}): Clip {
     const curves = cols.map((y) => new Curve(X, y, loop)), reach = n === 'R' || n === 'L' ? new Curve(X, X.map((_, j) => Math.hypot(cols[0]![j]!, cols[1]![j]!, cols[2]![j]!)), loop) : null;
     for (let f = 0; f <= frames; f++) {
       const u = (f / frames) * end, b = f * C.N + off; for (let i = 0; i < c; i++) data[b + i] = curves[i]!.at(u);
-      if (reach) { const l = Math.hypot(data[b]!, data[b + 1]!, data[b + 2]!) || 1, q = reach.at(u) / l - 1, k = 1 + 0.4 * Math.tanh(q / 0.4); data[b]! *= k; data[b + 1]! *= k; data[b + 2]! *= k; } // Bogen statt Sehne, aber gedeckelt: Dicht an der Schulter vorbei schlüge die Hand sonst um
+      if (reach) { const l = Math.hypot(data[b]!, data[b + 1]!, data[b + 2]!) || 1, q = reach.at(u) / l - 1, k = 1 + 0.4 * Math.tanh(q / 0.4); data[b]! *= k; data[b + 1]! *= k; data[b + 2]! *= k; } else if (!paws && (n === 'dR' || n === 'dL')) { let i = 0; while (i < X.length - 2 && u > X[i + 1]!) i++; if (u > X[i]! && u < X[i + 1]!) arch(data, b, cols.map((y) => y[i]!), cols.map((y) => y[i + 1]!), (u - X[i]!) / (X[i + 1]! - X[i]!), n === 'dR' ? -1 : 1); } // Bogen statt Sehne, aber gedeckelt: Dicht an der Schulter vorbei schlüge die Hand sonst um
     }
   }
   if (o.gaze) for (let f = 0, rest = stance[C.hipR + 1]! + stance[C.spine + 1]! + stance[C.chest + 1]!; f <= frames; f++) { const b = f * C.N; data[b + C.head + 1]! -= o.gaze * (data[b + C.hipR + 1]! + data[b + C.spine + 1]! + data[b + C.chest + 1]! - rest); }

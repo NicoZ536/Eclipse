@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ARM_OUT, B, type Body, type Rig } from '../core/rig';
 import { C, type Pose } from './pose';
-import { cos, sin, type Spring } from './motion';
+import { Heading, cos, sin, type Spring } from './motion';
 
 const V = THREE.Vector3, Q = THREE.Quaternion;
 const q1 = new Q(), q2 = new Q(), v1 = new V(), v2 = new V(), v3 = new V(), vx = new V(), vy = new V(), vz = new V(), pole = new V(), tgt = new V(), dir = new V(), qRoot = new Q(), pivot = new V();
@@ -12,6 +12,7 @@ const q1 = new Q(), q2 = new Q(), v1 = new V(), v2 = new V(), v3 = new V(), vx =
 /** Knochenlagen im Modellraum einer Figur. */
 export class BoneState {
   readonly p: THREE.Vector3[]; readonly q: THREE.Quaternion[]; readonly s: Float32Array; readonly rest: THREE.Vector3[]; readonly n: number; /** Ruhelage relativ zum Elternknochen */ private rel: Float64Array;
+  /** Waffenrichtung im letzten Bild, dazu dessen Dauer */ readonly edgeR = new Heading(); readonly edgeL = new Heading(); dt = 1 / 60;
   constructor(readonly rig: Rig) { this.n = rig.names.length; this.rest = Array.from({ length: this.n }, (_, i) => new V(rig.pos[i * 3]!, rig.pos[i * 3 + 1]!, rig.pos[i * 3 + 2]!)); this.p = this.rest.map((v) => v.clone()); this.q = this.rest.map(() => new Q()); this.s = new Float32Array(this.n).fill(1); this.rel = Float64Array.from(rig.pos, (v, k) => { const a = rig.parent[(k / 3) | 0]!; return a < 0 ? v : v - rig.pos[a * 3 + (k % 3)]!; }); }
   /** starre Weitergabe vom Elternknochen */
   follow(i: number) {
@@ -64,33 +65,46 @@ for (const [k, s] of [['L', 1], ['R', -1]] as const) armRest[k].setFromAxisAngle
 function liftTip(d: THREE.Vector3, y: number, len: number) { const lim = clampY((0.03 - y) / len); if (d.y >= lim) return; let h = Math.hypot(d.x, d.z); if (h < 0.05) { d.z += 0.05; h = Math.hypot(d.x, d.z); } const k = Math.sqrt(1 - lim * lim) / h; d.set(d.x * k, lim, d.z * k); }
 const clampY = (v: number) => Math.min(0.98, Math.max(-0.98, v));
 /** Dasselbe nach der Gesamtdrehung (Sturz): dreht den Waffenknochen um den Griff. */
-export function groundWeapon(S: BoneState, reach: number) { const q = S.q[B.wpnR]!, p = S.p[B.wpnR]!; if (p.y < 0.06) { const up = 0.06 - p.y; p.y += up; S.p[B.handR]!.y += up; for (let i = B.COUNT; i < S.n; i++) if (S.rig.parent[i] === B.wpnR) S.p[i]!.y += up; } v1.set(0, 0, 1).applyQuaternion(q); if (p.y + v1.y * reach > 0.02) return; v2.copy(v1); liftTip(v2, p.y, reach); q.premultiply(q1.setFromUnitVectors(v1, v2)); for (let i = B.COUNT; i < S.n; i++) if (S.rig.parent[i] === B.wpnR) { S.p[i]!.sub(p).applyQuaternion(q1).add(p); S.q[i]!.premultiply(q1); } }
+export function groundWeapon(S: BoneState, reach: number) { const q = S.q[B.wpnR]!, p = S.p[B.wpnR]!; if (p.y < 0.06) { const up = 0.06 - p.y; p.y += up; S.p[B.handR]!.y += up; for (let i = B.COUNT; i < S.n; i++) if (S.rig.parent[i] === B.wpnR) S.p[i]!.y += up; } if (p.y + 2 * (q.y * q.z - q.x * q.w) * reach > 0.02) return; v1.set(0, 0, 1).applyQuaternion(q); v2.copy(v1); liftTip(v2, p.y, reach); q.premultiply(q1.setFromUnitVectors(v1, v2)); for (let i = B.COUNT; i < S.n; i++) if (S.rig.parent[i] === B.wpnR) { S.p[i]!.sub(p).applyQuaternion(q1).add(p); S.q[i]!.premultiply(q1); } }
 
+/** Brustsystem als Matrix: Je Arm drehen sich darin fünf Richtungen */ const M = new Float64Array(9);
+function frame(q: THREE.Quaternion) { const x = q.x, y = q.y, z = q.z, w = q.w; M[0] = 1 - 2 * (y * y + z * z); M[1] = 2 * (x * y - z * w); M[2] = 2 * (x * z + y * w); M[3] = 2 * (x * y + z * w); M[4] = 1 - 2 * (x * x + z * z); M[5] = 2 * (y * z - x * w); M[6] = 2 * (x * z - y * w); M[7] = 2 * (y * z + x * w); M[8] = 1 - 2 * (x * x + y * y); }
+const turned = (x: number, y: number, z: number, out: THREE.Vector3) => { out.x = M[0]! * x + M[1]! * y + M[2]! * z; out.y = M[3]! * x + M[4]! * y + M[5]! * z; out.z = M[6]! * x + M[7]! * y + M[8]! * z; return out; };
+/**
+ * Wohin der Ellbogen zeigt: Vor dem Körper nach außen und unten; für jede andere Handlage dreht sich diese Richtung mit dem Arm mit, auf dem kürzesten Weg. Mit einer festen Richtung schlug der Ellbogen um,
+ * sobald die Hand an ihr vorbeikam. Unbestimmt ist sie so nur noch dort, wo keine Hand hinkommt: quer hinter dem eigenen Rücken.
+ */
+const D0 = new THREE.Vector3(0.5, -0.12, 0.86).normalize(), N0 = new THREE.Vector3(0.66, -0.66, -0.36).addScaledVector(D0, -new THREE.Vector3(0.66, -0.66, -0.36).dot(D0)).normalize();
+function elbow(x: number, y: number, z: number, sg: number) {
+  const l = 1 / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); x *= l; y *= l; z *= l; turned(D0.x * sg, D0.y, D0.z, v1); turned(N0.x * sg, N0.y, N0.z, pole); const k = (pole.x * x + pole.y * y + pole.z * z) / Math.max(0.05, 1 + v1.x * x + v1.y * y + v1.z * z);
+  pole.x -= (v1.x + x) * k; pole.y -= (v1.y + y) * k; pole.z -= (v1.z + z) * k;
+}
 /** Schulter, Arm, Hand und Waffe einer Seite. Rechts zuerst: Die linke Hand greift mit nach der Waffe. */
 function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) {
-  const arm = b.armU + b.armL, cq = S.q[B.chest]!;
+  const arm = b.armU + b.armL;
   const o0 = right ? B.shR : B.shL, oh = right ? C.R : C.L, od = right ? C.dR : C.dL, sg = right ? -1 : 1, two = right ? 0 : P[C.two]!;
   S.follow(o0); S.follow(o0 + 1);
   const hx = P[oh]!, hy = P[oh + 1]!, hz = P[oh + 2]!;
   // Schlüsselbein folgt der Hand
-  v1.set(hx * 0.035, Math.max(0, hy + 0.35) * 0.07, hz * 0.06).multiplyScalar(arm / 0.56).applyQuaternion(cq); S.p[o0 + 1]!.add(v1); turn(-hz * 0.12, -sg * hz * 0.18, sg * Math.max(0, hy + 0.3) * 0.28, q1); S.q[o0]!.multiply(q1);
-  tgt.set(hx, hy, hz).multiplyScalar(arm).applyQuaternion(cq).add(S.p[o0 + 1]!);
-  pole.set(sg * (0.85 + 0.5 * Math.max(0, hy)), -0.62 + 1.1 * Math.min(1, Math.max(0, -hz)) + 0.3 * Math.max(0, hy), -0.55).applyQuaternion(cq);
+  const k0 = arm / 0.56, sh = S.p[o0 + 1]!; sh.add(turned(hx * 0.035 * k0, Math.max(0, hy + 0.35) * 0.07 * k0, hz * 0.06 * k0, v1)); turn(-hz * 0.12, -sg * hz * 0.18, sg * Math.max(0, hy + 0.3) * 0.28, q1); S.q[o0]!.multiply(q1);
+  turned(hx * arm, hy * arm, hz * arm, tgt).add(sh);
   if (two > 0.001) { // Griffpunkt an der Waffe
     v2.set(0, 0, o.grip2).applyQuaternion(S.q[B.wpnR]!).add(S.p[B.wpnR]!); v3.set(0, 0.07, 0).applyQuaternion(S.q[B.wpnR]!); v2.add(v3); tgt.lerp(v2, two);
   }
-  twoBone(S, o0 + 1, o0 + 2, o0 + 3, b.armU, b.armL, tgt, pole, 1, right ? armRest.R : armRest.L, 0.03);
+  // Dicht an der eigenen Schulter vorbei führt der Weg der Hand vorn und außen herum, sonst schlüge der ganze Arm um
+  const ex = tgt.x - sh.x, ey = tgt.y - sh.y, ez = tgt.z - sh.z, e2 = ex * ex + ey * ey + ez * ez, room = 0.52 * arm; if (e2 < room * room) { const k = room - Math.sqrt(e2); turned(0.5 * sg * k, -0.35 * k, 0.79 * k, v1); tgt.add(v1); }
+  elbow(tgt.x - sh.x, tgt.y - sh.y, tgt.z - sh.z, sg); twoBone(S, o0 + 1, o0 + 2, o0 + 3, b.armU, b.armL, tgt, pole, 1, right ? armRest.R : armRest.L, 0.03);
   // Hand: Waffenachse +Z entlang d, Knöchel (-Y) in Unterarmrichtung
-  const mode = right ? o.handR : o.handL, hand = o0 + 3, wpn = o0 + 4; dir.set(P[od]!, P[od + 1]!, P[od + 2]!).normalize().applyQuaternion(cq); if (!Number.isFinite(dir.x)) dir.set(0, 0, 1); if (right && o.reach) liftTip(dir, S.p[hand]!.y, o.reach);
+  const mode = right ? o.handR : o.handL, hand = o0 + 3, wpn = o0 + 4; turned(P[od]!, P[od + 1]!, P[od + 2]!, dir).normalize(); if (!Number.isFinite(dir.x)) dir.set(0, 0, 1); if (right && o.reach) liftTip(dir, S.p[hand]!.y, o.reach); (right ? S.edgeR : S.edgeL).step(dir, S.dt);
   v1.copy(S.p[hand]!).sub(S.p[o0 + 2]!).normalize();
   if (mode === 'grip' || two > 0.5) {
-    v2.set(0, -0.35, 0).applyQuaternion(cq).add(v1); // Knöchelrichtung
+    turned(0, -0.35, 0, v2).add(v1); // Knöchelrichtung
     vz.copy(dir); vy.copy(v2).negate().addScaledVector(vz, v2.dot(vz)); if (vy.lengthSq() < 1e-5) vy.set(0, 1, 0).addScaledVector(vz, -vz.y); vy.normalize(); vx.crossVectors(vy, vz); basis(vx.x, vx.y, vx.z, vy.x, vy.y, vy.z, vz.x, vz.y, vz.z, q2);
     if (two > 0) q2.slerp(S.q[B.wpnR]!, two);
     S.q[hand]!.copy(q2).multiply(right ? armRest.R : armRest.L); S.follow(wpn); S.q[wpn]!.copy(q2);
   } else {
     S.q[hand]!.copy(S.q[o0 + 2]!); S.follow(wpn);
-    vz.copy(dir); vy.set(0, 1, 0).applyQuaternion(cq); vy.lerp(v3.set(0, 1, 0), 0.5); vy.addScaledVector(vz, -vy.dot(vz)); if (vy.lengthSq() < 1e-5) vy.set(0, 0, -1); vy.normalize(); vx.crossVectors(vy, vz); basis(vx.x, vx.y, vx.z, vy.x, vy.y, vy.z, vz.x, vz.y, vz.z, S.q[wpn]!);
+    vz.copy(dir); turned(0, 1, 0, vy); vy.lerp(v3.set(0, 1, 0), 0.5); vy.addScaledVector(vz, -vy.dot(vz)); if (vy.lengthSq() < 1e-5) vy.set(0, 0, -1); vy.normalize(); vx.crossVectors(vy, vz); basis(vx.x, vx.y, vx.z, vy.x, vy.y, vy.z, vz.x, vz.y, vz.z, S.q[wpn]!);
   }
 }
 function solveLeg(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) {
@@ -99,7 +113,9 @@ function solveLeg(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
   const yaw = P[of + 4]! + sg * o.toeOut, pitch = P[of + 3]!, sy = sin(yaw), cy = cos(yaw);
   tgt.copy(rest[o0 + 2]!); tgt.x += sg * o.wide * LL + P[of]! * LL; tgt.y += P[of + 1]! * LL + o.hover * 0.8; tgt.z += P[of + 2]! * LL;
   if (pitch > 0) { const h = (1 - cos(pitch)) * b.foot * 0.75; tgt.y += sin(pitch) * b.foot * 0.75; tgt.x += h * sy; tgt.z += h * cy; }
-  pole.set(sy, 0.12, cy); if (o.digi) pole.set(-sy * 0.2, 0.1, -cy); else pole.lerp(v3.set(0, 0, 1).applyQuaternion(S.q[0]!), 0.4);
+  pole.set(sy, 0.12, cy); if (o.digi) pole.set(-sy * 0.2, 0.1, -cy); else { const q = S.q[0]!, k = 0.4; pole.x += (2 * (q.x * q.z + q.y * q.w) - pole.x) * k; pole.y += (2 * (q.y * q.z - q.x * q.w) - pole.y) * k; pole.z += (1 - 2 * (q.x * q.x + q.y * q.y) - pole.z) * k; }
+  // Knie nach vorn; hebt sich das Bein nach vorn, dreht sich diese Richtung mit nach oben, statt mit ihm zusammenzufallen
+  const hp = S.p[o0]!, dx = tgt.x - hp.x, dy = tgt.y - hp.y, dz = tgt.z - hp.z, il = 1 / Math.max(1e-6, Math.sqrt(dx * dx + dy * dy + dz * dz)), k = ((pole.x * dx + pole.z * dz) * il) / Math.max(0.05, 1 - dy * il); pole.x -= dx * il * k; pole.y = (1 - dy * il) * k; pole.z -= dz * il * k;
   twoBone(S, o0, o0 + 1, o0 + 2, b.legU, b.legL, tgt, pole, o.digi ? 1 : -1, I, 0.035);
   turn(pitch, yaw, 0, S.q[o0 + 2]!); S.follow(o0 + 3); if (pitch > 0) S.q[o0 + 3]!.multiply(turn(-pitch * 0.85, 0, 0, q1));
 }
@@ -120,7 +136,7 @@ export function solveBiped(S: BoneState, P: Pose, b: Body, o: BipedOpts) {
   S.p[0]!.copy(rest[0]!); S.p[0]!.x += P[C.hip]! * LL; S.p[0]!.y += P[C.hip + 1]! * LL + o.hover; S.p[0]!.z += P[C.hip + 2]! * LL; euler(P, C.hipR, S.q[0]!);
   S.follow(B.spine); S.q[B.spine]!.multiply(euler(P, C.spine, q1)); S.follow(B.chest); S.q[B.chest]!.multiply(euler(P, C.chest, q1));
   S.follow(B.neck); S.q[B.neck]!.multiply(euler(P, C.head, q1, 0.45)); S.follow(B.head); S.q[B.head]!.multiply(euler(P, C.head, q1, 0.55));
-  solveArm(S, P, b, o, true); solveArm(S, P, b, o, false); solveLeg(S, P, b, o, true); solveLeg(S, P, b, o, false);
+  frame(S.q[B.chest]!); solveArm(S, P, b, o, true); solveArm(S, P, b, o, false); solveLeg(S, P, b, o, true); solveLeg(S, P, b, o, false);
 }
 /** Dreht die ganze Figur (Rolle, Sturz, Wirbel). */
 export function applyRoot(S: BoneState, P: Pose, LL: number, upTo: number) {
