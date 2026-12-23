@@ -165,7 +165,7 @@ export async function openStage(bench, { flow, size, dir, note }) {
   const stage = {
     flow, size, width, height, devices: list, errors, wait,
     /** Eingriff in die Welt des ersten Raums (e2e/dienst.ts): state, calm, foe, fell, gather, end */ act: g.act,
-    /** Neues Gerät auf dem Titel. `query`: Adresse, z. B. `?koop=CODE` */
+    /** Neues Gerät auf dem Titel. `query`: Adresse, z. B. `?mit=CODE` */
     async device(name, query = '') {
       const ip = `10.0.0.${++serial}`, inset = env.SAFE === '0' ? null : SAFE[size] ?? null;
       const ctx = await bench.browser.newContext({ viewport: { width, height }, hasTouch: !!touch, isMobile: !!touch, deviceScaleFactor: +(env.DPR ?? (touch ? 1.5 : 1)), userAgent: touch ? IPHONE : undefined, extraHTTPHeaders: { 'x-forwarded-for': ip }, reducedMotion: env.REDUCED ? 'reduce' : undefined }), page = await ctx.newPage();
@@ -181,7 +181,7 @@ export async function openStage(bench, { flow, size, dir, note }) {
     },
     /** Der erste bricht am Portal auf, die anderen kommen mit; fertig, sobald alle auf der Karte stehen. `calm`: ohne Gegner */
     async depart(all, { region = 'woods', calm = true, before } = {}) {
-      const [lead] = all; await lead.app(() => window.__app.emit('panel', 'portal')); await lead.expectVisible('Aufbrechen'); await before?.(); await lead.tap('Aufbrechen'); for (const d of all.slice(1)) await d.tap(['.soc-card .btn', 'Mitkommen']); for (const d of all) await d.world(region, all.length, 60_000); if (calm) await g.act({ do: 'calm' });
+      const [lead] = all; await lead.app(() => window.__app.emit('panel', 'portal')); await lead.expectVisible('Aufbrechen'); await before?.(); await lead.tap('Aufbrechen'); await Promise.all(all.slice(1).map((d) => d.tap(['.soc-card .btn', 'Mitkommen']))); /* zugleich: Die Frage gilt nur 20 s */ for (const d of all) await d.world(region, all.length, 60_000); if (calm) await g.act({ do: 'calm' });
     },
     async close() { for (const d of list) await d.close().catch(() => {}); await g.close(); },
     /** Bild und Zustand jedes Geräts nach einem Fehlschlag */
