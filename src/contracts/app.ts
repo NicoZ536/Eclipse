@@ -141,7 +141,7 @@ export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; l
 export interface Laps { add(part: string, ms: number): void; /** Mittel je Bild seit dem letzten Abholen, in ms */ take(): Map<string, number>; /** Das Bild ist fertig und dauerte so viele ms */ close(ms: number): void }
 export interface RenderApi {
   setLevel(map: LevelMap | null): void;
-  /** Wie `setLevel`, in Schritten: Zwischen ihnen darf der Browser arbeiten, gezeichnet wird solange nicht. */ raiseLevel?(map: LevelMap): Generator<void, void, void>;
+  /** Wie `setLevel`, in Schritten: Zwischen ihnen darf der Browser arbeiten, gezeichnet wird solange nicht. */ raiseLevel?(map: LevelMap, /** Wer gleich zu sehen ist, dessen Figur entsteht mit */ s?: GameSession): Generator<void | 'wait', void, void>;
   /** Hintergrund für Menüs, null = Spielwelt */ setBackdrop(b: Backdrop | null): void;
   /** Baut eine Filmszene im Hintergrund vor */ prepareFilm?(id: FilmId, cast: FilmCast): void;
   frame(session: GameSession | null, dt: number): void;

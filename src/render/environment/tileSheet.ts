@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishSteps, type Steps } from '../figures/core/tables';
 
 /** Netz einer Kachel; `cast` = wirft Schatten, `split` = in so viele Felder je Kante wird sie für die Sichtprüfung geteilt (Netz und Ecken bleiben, wie sie sind) */
 export interface Tile { attrs: Record<string, THREE.BufferAttribute>; index: ArrayLike<number>; cast?: boolean; split?: number }
@@ -25,11 +26,13 @@ export class TileSheet {
     this.balls = Float64Array.from(pieces.flatMap((p) => [p.x, p.y, p.z, p.r])); this.starts = new Uint32Array(pieces.length); this.seen = new Uint8Array(pieces.length).fill(1); this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = this.mesh.matrixAutoUpdate = false; this.fill(0);
   }
   /** Kacheln zusammenlegen; mit `castMat` entsteht ein zweites Blatt über denselben Eckpunkten, das nur die Schattenwerfer enthält */
-  static join(tiles: readonly Tile[], mat: THREE.Material, castMat?: THREE.Material): { sheet: TileSheet; casts: TileSheet | null } | null {
+  static join(tiles: readonly Tile[], mat: THREE.Material, castMat?: THREE.Material) { return finishSteps(TileSheet.joining(tiles, mat, castMat)); }
+  /** Dasselbe Kachel für Kachel */
+  static *joining(tiles: readonly Tile[], mat: THREE.Material, castMat?: THREE.Material): Steps<{ sheet: TileSheet; casts: TileSheet | null } | null> {
     const first = tiles[0]; if (!first) return null; const nv = tiles.reduce((s, t) => s + t.attrs.position!.count, 0), attrs: Record<string, THREE.BufferAttribute> = {};
     for (const [k, a] of Object.entries(first.attrs)) { const all = new (a.array.constructor as Float32ArrayConstructor)(nv * a.itemSize); let o = 0; for (const t of tiles) { const { array } = t.attrs[k]!; all.set(array, o); o += array.length; } attrs[k] = new THREE.BufferAttribute(all, a.itemSize, a.normalized); }
     let v = 0; const pieces: Piece[] = [], cast: Piece[] = [];
-    for (const t of tiles) { const from = v, p = t.attrs.position as THREE.BufferAttribute; v += p.count; for (const list of fields(t)) { BOX.makeEmpty(); for (const i of list) BOX.expandByPoint(P.fromBufferAttribute(p, i)); BOX.getCenter(C); let r = 0; for (const i of list) r = Math.max(r, P.fromBufferAttribute(p, i).distanceTo(C)); const q = { list: Uint32Array.from(list, (i) => i + from), x: C.x, y: C.y, z: C.z, r: r + 0.05 }; pieces.push(q); if (t.cast) cast.push(q); } }
+    for (const t of tiles) { const from = v, p = t.attrs.position as THREE.BufferAttribute; v += p.count; for (const list of fields(t)) { BOX.makeEmpty(); for (const i of list) BOX.expandByPoint(P.fromBufferAttribute(p, i)); BOX.getCenter(C); let r = 0; for (const i of list) r = Math.max(r, P.fromBufferAttribute(p, i).distanceTo(C)); const q = { list: Uint32Array.from(list, (i) => i + from), x: C.x, y: C.y, z: C.z, r: r + 0.05 }; pieces.push(q); if (t.cast) cast.push(q); } yield; }
     return { sheet: new TileSheet(attrs, pieces, mat), casts: castMat && cast.length ? new TileSheet(attrs, cast, castMat) : null };
   }
   /** Dreiecksliste ab Feld `first` neu schreiben. Die Reihenfolge bleibt immer dieselbe, davor hat sich also nichts verschoben */

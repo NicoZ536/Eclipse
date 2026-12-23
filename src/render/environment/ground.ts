@@ -9,6 +9,7 @@ import { WATER_TONE } from './liquids';
 import type { Theme } from './theme';
 import { ORDER } from './types';
 import { TileSheet, type Tile } from './tileSheet';
+import { finishSteps, type Steps } from '../figures/core/tables';
 import { shadowOnly } from '../core/shadowOnly';
 import { CastFrustum } from '../core/shadowPass';
 
@@ -66,7 +67,8 @@ function shallows(m: LevelMap, f: Field, t: Theme) {
 
 /** Nur Tiefe: Gelände wirft Schatten wie sein eigenes, einseitiges Material */ const CASTS = shadowOnly(new THREE.MeshBasicMaterial());
 
-export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, skip: { value: number }, mats: Map<string, THREE.MeshLambertMaterial>, layers: THREE.Texture, /** Rasterweite in Metern */ fine: number, shadows: boolean) {
+export const createGround = (...a: Parameters<typeof groundSteps>) => finishSteps(groundSteps(...a));
+export function* groundSteps(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, skip: { value: number }, mats: Map<string, THREE.MeshLambertMaterial>, layers: THREE.Texture, /** Rasterweite in Metern */ fine: number, shadows: boolean) {
   const { w, h } = m, { kind, sd: pool, all } = shallows(m, f, t), edge = new Uint8Array(w * h * 4), B = (v: number) => Math.max(0, Math.min(255, Math.round((v + 0.5) * 255)));
   for (let i = 0; i < w * h; i++) { edge[i * 4] = B(f.sd[i]! / 16); edge[i * 4 + 1] = B(pool[i]! / 8); edge[i * 4 + 2] = B(all[i]! / 8); }
   // je Stelle die Arten der vier umliegenden Zellen: ein Zugriff statt vier
@@ -74,6 +76,7 @@ export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, 
   // Alpha der Uferkarte: 255, wo alle Zellen im Umkreis von zwei gleich sind. So weit reicht das Verwerfen der Ränder samt Nachbarzelle: Das Rauschen der Detailtextur schlägt höchstens 1,3 m aus, 1,5 m wären erlaubt
   const same = (axis: 0 | 1, from: Uint8Array) => { const o = new Uint8Array(w * h); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const v = from[z * w + x]!; let ok = v !== 255; for (let d = -2; ok && d <= 2; d++) ok = from[axis ? Math.min(h - 1, Math.max(0, z + d)) * w + x : z * w + Math.min(w - 1, Math.max(0, x + d))] === v; o[z * w + x] = ok ? v : 255; } return o; };
   same(1, same(0, kind)).forEach((v, i) => { edge[i * 4 + 3] = v === 255 ? 0 : 255; });
+  yield;
   const kt = new THREE.DataTexture(four, w + 1, h + 1, THREE.RGBAFormat); kt.unpackAlignment = 1; kt.needsUpdate = true;
   const et = new THREE.DataTexture(edge, w, h, THREE.RGBAFormat); et.unpackAlignment = 1; et.minFilter = et.magFilter = THREE.LinearFilter; et.needsUpdate = true; u.uEdgeMap.value = et;
   const W = (h: string) => new THREE.Color(...washColor(h)), C = (i: 0 | 1 | 2, w: (k: number, g: Theme['ground'][number]) => number) => /* flach: Listen aus Farben packte Three.js bei jedem Zeichnen neu um */ new Float32Array(t.ground.flatMap((g, k) => [...W(g[i]).toArray(), w(k, g)])), /** Drehung je Bodenart, damit ihre Muster nicht parallel liegen; Holz (10) folgt den Achsen */ turn = (k: number) => (k === 10 ? 0 : k * 1.1), extra = { uGround: { value: layers }, uKind: { value: kt }, uEdge: { value: et }, uLo: { value: C(0, (k) => Math.cos(turn(k))) }, uHi: { value: C(1, (k) => Math.sin(turn(k))) }, uGap: { value: C(2, (_, g) => g[3]) }, uGapRaw: { value: new Float32Array(t.ground.flatMap((g) => new THREE.Color(g[2]).toArray())) }, uSickle: { value: t.sickles }, uRock: { value: W(t.rock) }, uRockLo: { value: W(t.rockLo) }, uWatLo: { value: W(WATER_TONE[t.id][0]) }, uWatHi: { value: W(WATER_TONE[t.id][1]) } };
@@ -84,11 +87,11 @@ export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, 
   // Gelände in Kacheln, 0,5-m-Raster nahe Rändern, sonst 1 m
   const tiles: Tile[] = [], T = 20, pad = 8;
   for (let cz = -pad; cz < h + pad; cz += T) for (let cx = -pad; cx < w + pad; cx += T) {
-    let mn = 1e9, mx = -1e9; for (let z = 0; z <= T; z += 2) for (let x = 0; x <= T; x += 2) { const s = f.sdAt(cx + x, cz + z); mn = Math.min(mn, s); mx = Math.max(mx, s); } if (mn > 22) continue;
+    let mn = 1e9, mx = -1e9; for (let z = 0; z <= T; z += 2) for (let x = 0; x <= T; x += 2) { const s = f.sdAt(cx + x, cz + z); mn = Math.min(mn, s); mx = Math.max(mx, s); } if (mn > 22) continue; yield;
     const st = mx < -2 ? 2 : mn > 9 ? 2 : fine, n = Math.round(T / st), P = new Float32Array((n + 1) ** 2 * 3), N = new Int8Array((n + 1) ** 2 * 4), I: number[] = []; let top = 0;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const k = j * (n + 1) + i, x = cx + i * st, z = cz + j * st, y = f.heightAt(x, z), e = 0.3, nx = f.heightAt(x - e, z) - f.heightAt(x + e, z), nz = f.heightAt(x, z - e) - f.heightAt(x, z + e), l = Math.hypot(nx, 2 * e, nz); P[k * 3] = x; P[k * 3 + 1] = y; top = Math.max(top, y); P[k * 3 + 2] = z; N[k * 4] = (nx / l) * 127; N[k * 4 + 1] = ((2 * e) / l) * 127; N[k * 4 + 2] = (nz / l) * 127; if (i < n && j < n) I.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); }
     tiles.push({ attrs: { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 4, true) }, index: I, cast: top > 1.2 && mn < 6, split: 2 });
   }
-  const throws = new CastFrustum(), ball = new THREE.Sphere(); const { sheet, casts } = TileSheet.join(tiles, mat, shadows ? CASTS : undefined)!; sheet.mesh.receiveShadow = true; sheet.mesh.renderOrder = ORDER.ground; if (casts) casts.mesh.castShadow = true;
+  const throws = new CastFrustum(), ball = new THREE.Sphere(); const { sheet, casts } = (yield* TileSheet.joining(tiles, mat, shadows ? CASTS : undefined))!; sheet.mesh.receiveShadow = true; sheet.mesh.renderOrder = ORDER.ground; if (casts) casts.mesh.castShadow = true;
   return { meshes: casts ? [sheet.mesh, casts.mesh] : [sheet.mesh], look: (cam: THREE.Camera) => sheet.look(cam), /** Schattenwerfer im Ausschnitt der Sonne (Mitte und halbe Kantenlängen entlang der Achsen x und y), deren Schatten in Richtung `dir` das Bild erreicht */ shade(cam: THREE.Camera, dir: THREE.Vector3, at: THREE.Vector3, x: THREE.Vector3, y: THREE.Vector3, w: number, h: number) { if (!casts) return; throws.aim(cam, dir); casts.pick((p) => { const dx = p.x - at.x, dy = p.y - at.y, dz = p.z - at.z; return Math.abs(dx * x.x + dy * x.y + dz * x.z) < w + p.r && Math.abs(dx * y.x + dy * y.y + dz * y.z) < h + p.r && throws.reaches(ball.set(ball.center.set(p.x, p.y, p.z), p.r)); }); }, dispose() { sheet.dispose(); casts?.dispose(); kt.dispose(); et.dispose(); } };
 }
