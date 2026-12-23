@@ -68,7 +68,7 @@ export class RiggedFigure implements Figure {
     probe(!!m.ghost, m.geometry, this.skel, this.root, bound);
     // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
     const always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; u.uCoronaK.value = (q as { outline?: string }).outline === 'depth' ? 0 : 1; // Kontur und Goldkante kommen dann aus dem Kantenpass
-    this.mesh.onBeforeRender = (_r, _s, cam) => { const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); if (m.far) seeFrom(cam); const g = this.mesh.geometry; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = () => this.mesh.geometry.setDrawRange(0, Infinity);
+    this.mesh.onBeforeRender = (_r, _s, cam) => { const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); if (m.far) seeFrom(cam); this.shown = true; const g = this.mesh.geometry; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = () => this.mesh.geometry.setDrawRange(0, Infinity);
     this.gait = { ...GAIT, ...m.gait }; this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...m.opts }; this.LL = this.quad ? m.quad!.spec.back[0] + m.quad!.spec.back[1] + m.quad!.spec.back[2] : rig.body.legU + rig.body.legL;
     this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.chains = new ChainSim(this.S, rig.chains, m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1; this.status = new StatusVisuals(this);
   }
@@ -84,6 +84,8 @@ export class RiggedFigure implements Figure {
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = Math.cos(ry), sn = Math.sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
     applyRoot(S, this.P, this.LL, S.n); if (this.opts.reach) groundWeapon(S, this.opts.reach); this.root.updateWorldMatrix(true, false); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
   }
+  /** 0..1: weiches Erscheinen und Verschwinden, gesetzt von der Bühne */ presence = 1; /** wurde seit dem letzten Zurücksetzen gezeichnet */ shown = true;
+  /** Nach einer Pause außerhalb des Bildes: Der Weg seither war kein Schritt. */ rest() { this.last.x = NaN; this.acc = 0; }
   private stage: Stage = 1;
   /** Netz nach der Größe im Bild; ehe das erste Bild steht, nach dem Abstand */
   private restage(far: number, chief: boolean) {
@@ -154,7 +156,7 @@ export class RiggedFigure implements Figure {
     this.flash = Math.max(0, this.flash - dt * 17); u.uFlash.value.set(1, 0.93, 0.86, this.flash * (a.boss ? 0.075 : 0.75)); this.phase = a.boss?.phase ?? 1;
     this.spawnT = Math.min(1, this.spawnT + dt / 0.8); const dieT = m.key === 'training_dummy' ? 0 : clamp01((a.deadT - (m.decay?.[0] ?? (a.boss ? 3 : 0.95))) / (m.decay?.[1] ?? (a.boss ? 3.2 : 1.35))); u.uDissolve.value = a.dead && a.kind !== 'player' ? Math.max(dieT, 0.0001) : this.spawnT < 1 ? 1 - this.spawnT : 0;
     // Helden im Schleier bleiben schemenhaft sichtbar, Gegner verschwinden ganz samt Schatten, Umriss und Hüllen
-    const inv = hasStatus(a, 'invisible'), foe = a.team === 'foes', gone = inv && foe; this.hidden = damp(this.hidden, gone ? 0 : inv ? 0.32 : 1, foe ? 16 : 9, dt); const veil = this.model.veil && a.action && !a.dead ? this.model.veil(a.action.id, this.u) : 1; u.uFade.value = this.hidden * veil > 0.985 ? 1 : this.hidden * veil; const seen = this.hidden * veil > 0.03; this.mesh.visible = seen; if (this.shadow) this.shadow.visible = this.hidden > 0.5 || !foe;
+    const inv = hasStatus(a, 'invisible'), foe = a.team === 'foes', gone = inv && foe; this.hidden = damp(this.hidden, gone ? 0 : inv ? 0.32 : 1, foe ? 16 : 9, dt); const veil = this.model.veil && a.action && !a.dead ? this.model.veil(a.action.id, this.u) : 1; const show = this.hidden * veil * this.presence; u.uFade.value = show > 0.985 ? 1 : show; const seen = show > 0.03; this.mesh.visible = seen; if (this.shadow) this.shadow.visible = (this.hidden > 0.5 || !foe) && this.presence > 0.4;
     if (this.pre) this.pre.visible = seen && u.uDissolve.value === 0 && u.uFade.value >= 1; this.mat.cut(u.uDissolve.value > 0 || u.uFade.value < 1); this.status.update(a, dt, this.time, gone);
   }
   boneWorld(i: number, out: THREE.Vector3, x = 0, y = 0, z = 0) { const S = this.S; if (x || y || z) out.set(x, y, z).multiplyScalar(S.s[i]!).applyQuaternion(S.q[i]!).add(S.p[i]!); else out.copy(S.p[i]!); return out.applyMatrix4(this.root.matrixWorld); }

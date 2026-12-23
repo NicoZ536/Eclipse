@@ -5,7 +5,7 @@ import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
 import { thinSteps } from './core/lod';
 import { bakeSteps } from './core/sculpt';
-import { shadowSteps } from './core/shadow';
+import { builtShadow, shadowSteps } from './core/shadow';
 import { limitsFor } from './core/stages';
 import { finishSteps, type Steps } from './core/tables';
 import { RiggedFigure } from './figure';
@@ -19,7 +19,7 @@ export interface Figure {
   /** Weltposition von Waffe/Hand für Effekte */ socket(name: 'hand' | 'offhand' | 'weaponTip' | 'chest' | 'head', out: THREE.Vector3): THREE.Vector3;
   /** Weltposition eines benannten Knochens; null, wenn das Modell ihn nicht hat */ bone?(name: string, out: THREE.Vector3): THREE.Vector3 | null;
   /** Ruck eines schweren Treffers in Richtung dir (Welt) */ jolt?(dir: number, power?: number): void;
-  /** Merker der Bühne: Nummer des Bildes, in dem die Figur zuletzt gebraucht wurde bzw. das Netz der Gruppe trug */ seenAt?: number; coarseAt?: number;
+  /** Merker der Bühne: Nummer des Bildes, in dem die Figur zuletzt gebraucht wurde bzw. das Netz der Gruppe trug */ seenAt?: number; coarseAt?: number; /** … und wen sie darstellt */ who?: string;
   dispose(): void;
 }
 const DEFAULT_LOOK: FigureLook = { weapon: 'none', armorTier: 1, weaponTier: 1, tint: '#5a3fa0' };
@@ -55,6 +55,8 @@ const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'lo
 export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.weapon}|${l.armorTier}|${l.weaponTier}|${l.tint}` : '');
 /** Steht das Modell dieser Figur schon bereit? Sonst kostet ihr Bau 50 bis 400 ms am Stück. */
 export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${a.defId}|${detailFor(q, a.kind === 'player' || !!a.boss)}|${l.weapon}|${l.armorTier}|${l.weaponTier}`); };
+/** Gibt ein Heldenmodell wieder frei, das niemand mehr trägt. Es entsteht bei Bedarf neu. */
+export function forgetModel(m: FigureModel) { for (const [k, x] of cache) if (x === m) { cache.delete(k); for (const g of new Set([m.geometry, m.far, m.solid, builtShadow(m.solid ?? m.geometry)])) g?.dispose(); return; } }
 export function createFigure(a: Actor, q: QualitySettings): Figure {
   const look = a.look ?? a.setup?.look ?? null, id = a.defId as string; const m = figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss)); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
 }

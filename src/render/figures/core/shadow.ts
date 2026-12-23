@@ -20,4 +20,5 @@ export function* shadowSteps(g: THREE.BufferGeometry, height: number, rows = 34)
   else for (const name of NAMES) out.setAttribute(name, g.getAttribute(name));
   const used = ix.subarray(0, m); out.setIndex(new THREE.BufferAttribute(top > 65535 ? new Uint32Array(used) : new Uint16Array(used), 1)); if (!cache.has(g)) cache.set(g, out); return cache.get(g)!;
 }
+/** Schattennetz, falls es schon steht */ export const builtShadow = (g: THREE.BufferGeometry) => cache.get(g);
 export const shadowGeometry = (g: THREE.BufferGeometry, height: number, rows = 34): THREE.BufferGeometry => cache.get(g) ?? finishSteps(shadowSteps(g, height, rows));
