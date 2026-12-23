@@ -51,3 +51,14 @@ describe('Stoff springt nicht', () => {
     lie.f.dispose(); expect(rest, 'Unruhe im Liegen').toBeLessThan(0.015); expect(low, 'unter dem Boden').toBeGreaterThan(-0.05);
   }, 30000);
 });
+
+/** Ohne Trägheit hängt der Umhang wie ein Brett am Rücken. Er soll im Lauf wehen, beim Halten nachschwingen und sich dann legen. */
+describe('Umhang und Haar haben Schwung', () => {
+  for (const [id, chain, wide] of [['guardian', 'capea', 0.35], ['arcanist', 'capea', 0.28], ['arcanist', 'hbb', 0.3], ['shade', 'taa', 0.3]] as const) it(`${id}: ${chain}`, () => {
+    const random = Math.random; Math.random = () => 0.5; const a = { ...IDLE_ACTOR, kind: 'player', defId: id, look: { weapon: weaponOf(id), armorTier: 3, weaponTier: 2, tint: '#5a3fa0' }, stats: { maxHp: 100 }, hp: 100 } as unknown as Actor, f = createFigure(a, qualityFor('medium')) as any; Math.random = random;
+    const s = f.chains.sims.find((x: any) => x.def.name === chain), path: THREE.Vector3[] = []; let z = 0;
+    for (let i = 0; i < 360; i++) { const run = i > 60 && i <= 180, clip = run ? 'run' : 'idle'; if (a.anim.clip !== clip) a.anim = { clip, t: 0, dur: 0.6, seq: i + 2 } as Actor['anim']; a.anim.t += DT; if (run) z += 5.5 * DT; f.root.position.set(0, 0, z); f.update(a, DT, null); q.copy(f.S.q[s.def.parent]).invert(); path.push(f.S.p[s.def.first + s.n - 1].clone().sub(f.S.p[s.def.parent]).applyQuaternion(q)); }
+    f.dispose(); const still = path[359]!, far = (from: number, to: number) => Math.max(...path.slice(from, to).map((p) => p.distanceTo(still)));
+    expect(far(70, 180), 'weht im Lauf').toBeGreaterThan(wide); expect(far(195, 240), 'schwingt nach dem Halt nach').toBeGreaterThan(0.06); if (chain !== 'taa') expect(far(300, 359), 'liegt nach zwei Sekunden').toBeLessThan(0.05); // der Schal der Schattenklinge schwebt immer ein wenig
+  });
+});
