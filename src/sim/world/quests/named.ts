@@ -12,6 +12,8 @@ export const NAMED: Record<string, Named> = {
   high_priest: { name: 'Der Oberpriester', stand: 'tide_priest', hp: 4.5, scale: 1.2 }, chain_smith: { name: 'Der Kettenschmied', stand: 'cursed_knight', hp: 2.4, scale: 1.15 }, chain_master: { name: 'Der Kettenmeister', stand: 'cursed_knight', hp: 2.8, power: 1.1, scale: 1.2 },
   // Ziele freier Jagden
   greymaw: { name: 'Graumähne', stand: 'thorn_beast', hp: 2.8, scale: 1.25 }, fogwife: { name: 'Die Nebelfrau', stand: 'mist_witch', hp: 3.4, scale: 1.15 },
+  // Kapitel 4 und 5
+  rusttusk: { name: 'Rostzahn', stand: 'thorn_beast', hp: 2.8, scale: 1.3 }, embercaller: { name: 'Der Glutrufer', stand: 'ash_shaman', hp: 3.4, scale: 1.2 }, slag_giant: { name: 'Der Schlackenriese', stand: 'colossus', hp: 1.1, power: 0.75, scale: 1.1 },
 };
 /** Setzt einen benannten Gegner. `share` = Lebensanteil, mit dem er erscheint, wenn er zuvor geflohen ist. */
 export function spawnNamed(w: World, id: string, x: number, z: number, roomId: number, o: { share?: number; look?: 'none' | 'emerge' } = {}): Actor {

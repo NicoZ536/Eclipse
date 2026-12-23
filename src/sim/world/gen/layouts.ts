@@ -97,6 +97,16 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
       },
       links: 'S-A S-C A-D C-D A~B B~E D-E E-G G-K K-L L-X E~F F~G D~H H~L C~I I~J J~D J-O O~M M-X K~N N~L N?Q',
     },
+    {
+      // Zwei Schleifen, die sich in der Mitte kreuzen: die Schmiedegassen im Osten, die Wohnhäuser im Westen
+      name: 'Schmiedegassen', quest: true, w: 208, h: 196,
+      nodes: {
+        S: ['start', 104, 176, 10], A: ['fight', 66, 158, 12], B: ['fight', 142, 158, 12], C: ['side', 28, 150, 8.5], D: ['key', 36, 112, 13], E: ['fight', 78, 118, 12],
+        F: ['side', 180, 152, 8.5], G: ['camp', 112, 124, 8.5], H: ['key', 172, 112, 13], I: ['fight', 134, 92, 12], J: ['fight', 92, 78, 12], K: ['side', 52, 74, 8.5],
+        L: ['fight', 176, 66, 12], M: ['side', 184, 28, 8.5], N: ['fight', 142, 40, 12], O: ['side', 100, 36, 8.5], X: ['boss', 42, 30, 17], Q: ['secret', 14, 70, 6],
+      },
+      links: 'S-A S-B A-E D-E H-I B-I E-J I-J J-X H-L L-N O-X A~C C~D B~F F~H E~G G~I L~M M~N N~O J~K K~X D~K K?Q',
+    },
   ],
   citadel: [
     {

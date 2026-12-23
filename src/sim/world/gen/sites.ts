@@ -43,6 +43,17 @@ export const SITES: Site[] = [
   site('w_hirsch_1', 'woods', 'Mäander', 'Die Geweihlichtung', { keep: 'S A C D E H I M N X', start: 'S', slots: { N: 'camp' } }),
   site('w_hirsch_2', 'woods', 'Schwarzer See', 'Die Geweihlichtung', { keep: 'S A B F E J H O N X', start: 'S', slots: { J: 'camp' } }),
   site('w_hirsch_3', 'woods', 'Rabenhang', 'Die Geweihlichtung', { keep: 'H G I J K L M X A Q', start: 'H' }),
+  // ---- Kapitel 4: Aschelande
+  site('a_zoll', 'ashlands', 'Kraterrand', 'Hinter dem alten Zolltor', { keep: 'S A B C D E F G X M N', start: 'S', marks: 'C F X', end: 'S', slots: { D: 'camp', X: 'key' } }),
+  site('a_rand', 'ashlands', 'Kraterrand', 'Am Nordrand des Kraters', { keep: 'H G F I J K L M N X', start: 'H', marks: 'I K X', end: 'G', slots: { F: 'camp', X: 'key' } }),
+  site('a_ader', 'ashlands', 'Glutader', 'An der Glutader', { keep: 'S A B C D E F G K L H', start: 'S', marks: 'E K L', end: 'D', slots: { L: 'key' } }),
+  site('a_erzweg', 'ashlands', 'Glutader', 'Am alten Erzweg', { keep: 'N K L X M O J I D H', start: 'N', marks: 'K X J', end: 'L', slots: { X: 'key' } }),
+  site('a_haus', 'ashlands', 'Schmiedegassen', 'Bei Karhaz’ altem Haus', { keep: 'S A B C D E G I J K', start: 'S', marks: 'D J I', end: 'B' }),
+  site('a_gassen', 'ashlands', 'Schmiedegassen', 'In den Schmiedegassen', { keep: 'M L N O X K J I H F G', start: 'M', marks: 'N X H', end: 'L', slots: { X: 'key' } }),
+  // Der Weg zu Karhaz
+  site('a_karhaz_1', 'ashlands', 'Kraterrand', 'Der Krater', { keep: 'S A B C D E F G H X', start: 'S' }),
+  site('a_karhaz_2', 'ashlands', 'Glutader', 'Der Krater', { keep: 'S C D I J O M X L H', start: 'S' }),
+  site('a_karhaz_3', 'ashlands', 'Schmiedegassen', 'Der Krater', { keep: 'F H I G J K L M N O X', start: 'F' }),
 ];
 const byId = new Map(SITES.map((s) => [s.id, s]));
 export const siteOf = (id: string): Site | undefined => byId.get(id);

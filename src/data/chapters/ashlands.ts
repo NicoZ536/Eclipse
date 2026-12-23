@@ -1,0 +1,159 @@
+/**
+ * Kapitel 4: Die Aschelande. Erst jemanden finden, der den Weg kennt, dann die Schmiede der Kette, dann den, der sie flickt.
+ * Erst danach lässt sich die Kette hier zerschlagen, und ohne ihre Hitze gehen die Feuer aus, die Karhaz schützen.
+ */
+import type { ChapterDef } from './types';
+
+export const ashlands: ChapterDef = {
+  region: 'ashlands', bossLevel: 21,
+  stages: [
+    {
+      level: 16, name: 'Das alte Zolltor',
+      story: {
+        id: 'ash_couriers', kind: 'free', name: 'Die Boten in der Asche', what: 'Boten', sites: ['a_zoll', 'a_erzweg'],
+        why: 'Die Asche hat alle Wege begraben. Drei Boten von Reesa kennen noch einen, der zu Karhaz führt, aber Verlorene halten sie gefangen.',
+        mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
+        goal: 'Befreit Reesas Boten', found: ['Der erste Bote ist frei. Er bleibt bei euch.', 'Zwei Boten sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
+        then: 'Bringt die Boten zurück', won: 'Die Boten sagen: „Der Weg zum Krater führt an Karhaz’ altem Haus vorbei.“',
+      },
+    },
+    {
+      level: 17, name: 'Karhaz’ altes Haus',
+      story: {
+        id: 'ash_sled', kind: 'traces', name: 'Linns Schlitten', what: 'Trümmerhaufen', sites: ['a_haus', 'a_rand'],
+        why: 'Brannoc sucht die Schmiede der Kette. Ihr Ort steht unter einem Schlitten, den sein Urgroßvater für Karhaz’ Tochter Linn gebaut hat.',
+        mark: { look: 'crate', prompt: 'Trümmer durchsuchen', hold: 1.6 },
+        goal: 'Sucht Linns Schlitten', found: ['Ein kleiner Handschuh. Innen ist ein Name eingestickt: Linn.', 'Ein Brief von Karhaz: „Linn ist erfroren. Es darf nie wieder Winter werden.“', 'Linns Schlitten! Darunter steht: „Gebaut in der Schmiede hinter dem Krater.“'],
+        then: 'Beschützt den Schlitten', won: 'Der Schlitten ist gerettet, und ihr wisst jetzt, wo die Schmiede steht.',
+      },
+    },
+    {
+      level: 18, name: 'Die Schmiede der Kette',
+      story: {
+        id: 'ash_smith', kind: 'hunt', name: 'Der Kettenschmied', what: 'Kämpfe', sites: ['a_gassen', 'a_ader'], foe: 'chain_smith',
+        why: 'In der Schmiede flickt ein Toter jedes Glied, das an der Kette der Sonne bricht. Brannoc sagt: Solange er hämmert, reißt sie nie.',
+        goal: 'Findet den Kettenschmied', found: ['Er läuft zum nächsten Amboss! Folgt ihm.', 'Er ist schwer verletzt und läuft noch einmal davon!'],
+        won: 'Der Kettenschmied ist besiegt. Was jetzt an der Kette bricht, bleibt kaputt.',
+      },
+    },
+    {
+      level: 19, name: 'Das Ende der Kette',
+      story: {
+        id: 'ash_links', kind: 'seals', name: 'Die glühenden Kettenglieder', what: 'Kettenglieder', sites: ['a_rand', 'a_zoll', 'a_haus'],
+        why: 'Ein Ende der Kette liegt in den Aschelanden. Es leitet die Hitze der Sonne in Karhaz’ Feuer. Zerschlagt es, jetzt flickt es keiner mehr.',
+        mark: { look: 'chain_pillar', prompt: '' },
+        goal: 'Zerschlagt die Kettenglieder', found: ['Ein Kettenglied ist zerschlagen. Zwei glühen noch.', 'Zwei sind zerschlagen. Eines glüht noch.', 'Die Kette ist kalt! Karhaz schickt euch alle hinterher. Lauft zum Portal!'],
+        then: 'Lauft zum Portal', won: 'Karhaz’ Feuer bekommen keine Hitze mehr. Jetzt kann man sie löschen!',
+      },
+    },
+    {
+      level: 20, name: 'Der Feuerring',
+      story: {
+        id: 'ash_fires', kind: 'traces', name: 'Die Schmiedefeuer', what: 'Schmiedefeuer', sites: ['a_erzweg', 'a_gassen', 'a_ader'],
+        why: 'Drei Schmiedefeuer brennen rund um den Krater und lassen niemanden zu Karhaz durch. Ohne die Kette sind sie schwach genug zum Löschen.',
+        mark: { look: 'brazier', prompt: 'Feuer löschen', hold: 2 },
+        goal: 'Löscht die Schmiedefeuer', found: ['Das erste Feuer ist aus. Zwei brennen noch.', 'Das zweite Feuer ist aus. Eines brennt noch.', 'Alle Feuer sind aus! Jetzt kommen die letzten Soldaten von Karhaz.'],
+        then: 'Besiegt Karhaz’ Soldaten', won: 'Der Weg zum Krater ist frei. Karhaz ist allein!',
+      },
+    },
+  ],
+  boss: {
+    id: 'ash_karhaz', kind: 'boss', name: 'Fürst Karhaz', what: 'Boss', sites: ['a_karhaz_1', 'a_karhaz_2', 'a_karhaz_3'],
+    why: 'Karhaz sitzt am Krater und hält den vierten Splitter der Sonne fest. Nehmt ihn ihm ab, dann öffnet sich die Zitadelle.',
+    goal: 'Geht zu Karhaz am Krater', found: [], won: '',
+  },
+  pool: [
+    {
+      id: 'ash_wells', kind: 'traces', name: 'Die verschütteten Brunnen', what: 'Brunnen', sites: ['a_erzweg', 'a_haus', 'a_rand'],
+      why: 'Wer durch die Aschelande muss, hat nach einem Tag kein Wasser mehr. Reesa weiß von drei Brunnen unter der Asche. Legt sie bitte frei.',
+      mark: { look: 'well', prompt: 'Brunnen freilegen', hold: 1.8 },
+      goal: 'Legt die Brunnen frei', found: ['Unter der Asche ist Wasser! Zwei Brunnen fehlen noch.', 'Zwei Brunnen sind frei. Einer fehlt noch.', 'Alle Brunnen sind frei. Verlorene haben euch graben hören!'],
+      then: 'Verteidigt den Brunnen', won: 'Alle drei Brunnen haben Wasser. Niemand muss hier mehr verdursten.',
+    },
+    {
+      id: 'ash_glass', kind: 'traces', name: 'Glas für die Laternen', what: 'Glutglas', sites: ['a_rand', 'a_gassen', 'a_ader'],
+      why: 'Auf der Hofmauer sind drei Laternen gesprungen, und die Wache sieht nachts nichts mehr. Brannoc braucht Glutglas, um neue zu machen.',
+      mark: { look: 'obsidian', prompt: 'Glutglas abschlagen', hold: 1.6 },
+      goal: 'Schlagt Glutglas ab', found: ['Das reicht für die erste Laterne.', 'Das reicht für zwei Laternen. Der Lärm lockt Verlorene an!', 'Das reicht für alle drei. Jetzt haben euch die Verlorenen gefunden!'],
+      then: 'Besiegt die Verlorenen', won: 'Brannoc hat genug Glas. Heute Nacht leuchten wieder alle Laternen.',
+    },
+    {
+      id: 'ash_pay', kind: 'traces', name: 'Der vergessene Lohn', what: 'Kisten', sites: ['a_ader', 'a_zoll'],
+      why: 'Karhaz’ Arbeiter sind geflohen, bevor sie ihren Lohn bekamen. Corvin weiß, wo die Kisten stehen, und teilt mit euch. Fast gerecht, sagt er.',
+      mark: { look: 'crate', prompt: 'Kiste öffnen', hold: 1.4 },
+      goal: 'Sucht die Lohnkisten', found: ['Die erste Kiste ist bis oben voll mit Gold!', 'Die zweite Kiste! Hinter euch klirren Rüstungen.', 'Die dritte Kiste! Die alten Wachen wollen den Lohn behalten.'],
+      then: 'Besiegt die Wachen', won: 'Alle drei Kisten gehören euch. Und ein bisschen auch Corvin.',
+    },
+    {
+      id: 'ash_glaziers', kind: 'free', name: 'Die Glassucher', what: 'Glassucher', sites: ['a_gassen', 'a_rand', 'a_erzweg'],
+      why: 'Drei Glassucher wollten gestern Abend zurück sein. Verlorene haben sie eingesperrt, und ihre Familien warten bei Reesa am Portal.',
+      mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
+      goal: 'Befreit die Glassucher', found: ['Einer der Glassucher ist frei. Er bleibt bei euch.', 'Zwei sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
+      then: 'Bringt die Glassucher zurück', won: 'Alle Glassucher sind wieder bei ihren Familien.',
+    },
+    {
+      id: 'ash_siblings', kind: 'free', name: 'Der alte Bauernhof', what: 'Geschwister', sites: ['a_haus', 'a_ader', 'a_zoll'],
+      why: 'Drei Geschwister wollten nachsehen, ob vom Bauernhof ihrer Urgroßeltern noch etwas steht. Jetzt sitzen sie in Käfigen, sagt ein Händler.',
+      mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
+      goal: 'Befreit die Geschwister', found: ['Das erste der Geschwister ist frei. Zwei fehlen noch.', 'Zwei Geschwister sind wieder zusammen. Eines fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
+      then: 'Bringt die Geschwister zurück', won: 'Die Geschwister sind in Sicherheit. Vom Bauernhof steht noch der Schornstein.',
+    },
+    {
+      id: 'ash_buriers', kind: 'free', name: 'Maeras Helfer', what: 'Helfer', sites: ['a_erzweg', 'a_zoll'],
+      why: 'Maera hat drei Helfer losgeschickt, um hier die Toten zu begraben. Keiner ist zurück, und sie bittet euch, die drei zu suchen.',
+      mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
+      goal: 'Befreit Maeras Helfer', found: ['Der erste Helfer ist frei. Er bleibt bei euch.', 'Zwei Helfer sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
+      then: 'Bringt die Helfer zurück', won: 'Alle Helfer leben. Maera schläft heute bestimmt besser.',
+    },
+    {
+      id: 'ash_banners', kind: 'seals', name: 'Karhaz’ alte Fahnen', what: 'Fahnen', sites: ['a_ader', 'a_haus', 'a_rand'],
+      why: 'Um drei alte Fahnen sammeln sich Karhaz’ tote Soldaten. Talla sagt: Reißt die Fahnen um, dann laufen sie auseinander.',
+      mark: { look: 'banner_torn', prompt: '' },
+      goal: 'Reißt die Fahnen um', found: ['Die erste Fahne liegt am Boden. Zwei stehen noch.', 'Zwei Fahnen liegen am Boden. Eine steht noch.', 'Alle Fahnen liegen am Boden! Die Soldaten sind wütend. Lauft zum Portal!'],
+      then: 'Lauft zum Portal', won: 'Ohne ihre Fahnen laufen die Soldaten auseinander. Talla hatte recht.',
+    },
+    {
+      id: 'ash_vents', kind: 'seals', name: 'Die Ascheschlote', what: 'Schlote', sites: ['a_zoll', 'a_gassen'],
+      why: 'Drei Schlote blasen so viel Asche in die Luft, dass sie bis in den Hof weht. Maera muss davon husten und kann nicht schlafen.',
+      mark: { look: 'lava_vent', prompt: '' },
+      goal: 'Bringt die Schlote zum Einsturz', found: ['Der erste Schlot ist eingestürzt. Zwei fehlen noch.', 'Zwei sind eingestürzt. Einer fehlt noch.', 'Alle Schlote sind eingestürzt! Das hat jeder gehört. Lauft zum Portal!'],
+      then: 'Lauft zum Portal', won: 'Die Luft im Hof ist wieder klar. Maera hat aufgehört zu husten.',
+    },
+    {
+      id: 'ash_urns', kind: 'seals', name: 'Die Seelen in den Urnen', what: 'Urnen', sites: ['a_rand', 'a_erzweg', 'a_haus'],
+      why: 'Aschenschamanen haben Seelen in drei Urnen gesperrt und heizen damit ihre Feuer. Maera bittet euch, die Seelen freizulassen.',
+      mark: { look: 'urn', prompt: '' },
+      goal: 'Lasst die Seelen frei', found: ['Die Seelen aus der ersten Urne sind frei.', 'Zwei Urnen sind zerbrochen. Eine fehlt noch.', 'Alle Seelen sind frei! Die Schamanen toben. Lauft zum Portal!'],
+      then: 'Lauft zum Portal', won: 'Die Seelen sind schon auf dem Weg zu Maera.',
+    },
+    {
+      id: 'ash_tusk', kind: 'hunt', name: 'Rostzahn', what: 'Kämpfe', sites: ['a_zoll', 'a_ader', 'a_gassen'], foe: 'rusttusk',
+      why: 'Eine riesige Bestie rennt jeden Karren um, der in die Aschelande fährt. Zwei davon gehörten Corvin. Er nennt sie Rostzahn und ist sauer.',
+      goal: 'Findet Rostzahn', found: ['Rostzahn läuft davon! Folgt seiner Spur.', 'Er blutet und läuft noch einmal davon!'],
+      won: 'Rostzahn ist besiegt. Die Karren können wieder fahren.',
+    },
+    {
+      id: 'ash_caller', kind: 'hunt', name: 'Der Glutrufer', what: 'Kämpfe', sites: ['a_haus', 'a_rand', 'a_erzweg'], foe: 'embercaller',
+      why: 'Ein Schamane ruft jede Nacht neue Glutteufel aus dem Krater. Ysolde hat mitgezählt: Gestern waren es vierzig. Es dürfen nicht mehr werden.',
+      goal: 'Findet den Glutrufer', found: ['Er verschwindet im Rauch! Folgt seiner Spur.', 'Er wird schwächer und flieht noch einmal!'],
+      won: 'Der Glutrufer ist besiegt. Aus dem Krater kommen keine neuen Glutteufel mehr.',
+    },
+    {
+      id: 'ash_giant', kind: 'hunt', name: 'Der Schlackenriese', what: 'Kämpfe', sites: ['a_erzweg', 'a_gassen'], foe: 'slag_giant',
+      why: 'Ein Riese aus Schlacke lässt niemanden mehr ans Erz. Brannoc hat nur noch eine Kiste, und die reicht nicht für eure Waffen.',
+      goal: 'Findet den Schlackenriesen', found: ['Er stampft davon! Folgt seiner Spur.', 'Er bröckelt schon und stampft noch einmal davon!'],
+      won: 'Der Schlackenriese ist zerfallen. Brannoc bekommt wieder Erz.',
+    },
+  ],
+  // Ab der dritten Etappe: Erst der Schlitten zeigt, wo die Schmiede steht
+  wish: {
+    from: 2,
+    quest: {
+      id: 'ash_hammer', kind: 'traces', name: 'Der Hammer des Urgroßvaters', what: 'Werkzeugkisten', sites: ['a_gassen', 'a_erzweg', 'a_ader'],
+      why: 'Brannoc will etwas schmieden, das die Kette zerschlägt. Dafür wünscht er sich den Hammer, mit dem sein Urgroßvater sie gemacht hat.',
+      mark: { look: 'crate', prompt: 'Werkzeugkiste durchsuchen', hold: 1.6 },
+      goal: 'Sucht den Hammer', found: ['Eine Zange mit dem Zeichen von Brannocs Familie. Der Hammer ist nicht hier.', 'Ein Zettel vom Urgroßvater: „Ich gehe. So etwas schmiede ich nie wieder.“', 'Der Hammer! Er liegt ganz unten in der Kiste. Verlorene haben euch gehört!'],
+      then: 'Verteidigt den Hammer', won: 'Ihr habt den Hammer. Brannoc wird Augen machen!',
+    },
+  },
+};
