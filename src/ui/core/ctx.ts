@@ -4,7 +4,7 @@ import type { PanelId } from '../../contracts/sim';
 
 export type PanelName = PanelId | 'pause' | 'settings' | 'guide' | 'news';
 export type Tone = 'info' | 'good' | 'bad' | 'epic';
-export interface ConfirmSpec { title: string; text: string; yes: string; no?: string; danger?: boolean }
+export interface ConfirmSpec { title: string; text: string; yes: string; no?: string; danger?: boolean; /** Inhalt statt des reinen Textes; `text` bleibt die Beschreibung für Vorleser */ body?: HTMLElement }
 
 /** Ein Bildschirm oder Fenster. `update` nach Datenänderungen, `frame` je Bild. */
 export interface View {

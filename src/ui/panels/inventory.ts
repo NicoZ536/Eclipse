@@ -2,7 +2,7 @@
 import type { EquipSlot } from '../../contracts/ids';
 import { RARITIES, RARITY_NAME } from '../../contracts/ids';
 import type { ItemInstance } from '../../contracts/meta';
-import { INVENTORY_CAP, canEquip, costText, equip, markSeen, salvage, sell, toggleLock, unequip } from '../../meta/actions';
+import { INVENTORY_CAP, canEquip, costText, equip, markSeen, salvage, sell, toggleLock, unequip, wearAll } from '../../meta/actions';
 import type { Ui, View } from '../core/ctx';
 import { h, redraw, setClass, setText, type Child } from '../core/dom';
 import { findSeen, markFindSeen, runFinds } from '../core/finds';
@@ -17,9 +17,10 @@ import { itemDetail, multiDetail, overview, type DetailHooks } from './hero/item
 import { dissolve, flight } from './hero/feel';
 import { bookTabs } from './hero/nav';
 import { rarityGem } from './hero/parts';
-import { gauge, isBetter, nextBest } from './hero/better';
+import { gauge, isBetter } from './hero/better';
+import { askPlan } from './hero/plan';
 import { purse } from './buildings/shared';
-import { itemCell } from './itemview';
+import { fillCell, itemCell } from './itemview';
 
 type Pick = { uid: string; from: 'bag' | 'worn' | 'run' };
 /** Nur die Sortierung bleibt zwischen zwei Besuchen erhalten: Ein vergessener Filter ließe Funde verschwunden aussehen. */
@@ -108,11 +109,14 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
     if (closed || !app.character) return; if (r.ok && (!sel || sel.uid === it.uid)) { hole = at; sel = { uid: it.uid, from: 'worn' }; if (slot) slot = f.slot = wornSlot(it.uid); } was = r.ok ? before : null; draw(); refocus(); if (r.ok) fly(placeOf(it.uid));
   };
   const placeOf = (uid: string) => { const s = wornSlot(uid); return s && dollHost.querySelector<HTMLElement>(`[data-fk="slot-${s}"]`); };
-  /** Alles Stärkere der Reihe nach anlegen. Nach jedem Stück wird neu geurteilt: Was danach nichts mehr bringt, bleibt liegen. */
-  const wearBest = () => {
-    const before = marksOf(ui), tried = new Set<string>(); let n = 0; for (let it = nextBest(app.profile, hero()); it && tried.size < 24; it = nextBest(app.profile, hero(), tried)) { tried.add(it.uid); if (!perform(equip(it.uid), undefined, n ? undefined : 'equip').ok) break; n++; }
-    if (!n) return; sel = null; slot = f.slot = null; was = before; draw(); refocus(); ui.toast(n === 1 ? 'Ein stärkeres Stück angelegt.' : `${n} stärkere Stücke angelegt.`, 'good');
+  /** Womit sich „Alles anlegen“ zurücknehmen lässt; gilt, bis sich an der Ausrüstung sonst etwas ändert */
+  let undo: { n: number; want: { slot: EquipSlot; uid: string | null }[]; worn: string } | null = null; const wornKey = () => Object.values(hero().equipment).map((i) => i?.uid ?? '').join();
+  const wearBest = async () => {
+    const plan = await askPlan(ui); if (!plan || closed) return; const before = marksOf(ui), want = plan.swaps.map((s) => ({ slot: s.slot, uid: s.prev?.uid ?? null })), fly = plan.swaps.map((s) => [s.next.uid, flight(ui, cells.get('bag' + s.next.uid))] as const);
+    if (!perform(wearAll(plan.swaps.map((s) => ({ slot: s.slot, uid: s.next.uid }))), '', 'equip').ok) return; undo = { n: want.length, want, worn: wornKey() }; sel = null; slot = f.slot = null; was = before; draw(); bagHost.querySelector('.bag-scroll')?.scrollTo(0, 0);
+    for (const [uid, go] of fly) go(placeOf(uid)); if (ui.input.device !== 'touch') bagHost.querySelector<HTMLElement>('[data-fk="undo"]')?.focus({ preventScroll: true });
   };
+  const takeBack = () => { const u = undo; if (!u) return; const before = marksOf(ui); if (!perform(wearAll(u.want), 'Du trägst wieder, was du vorher anhattest.', 'equip').ok) return; undo = null; was = before; sel = null; draw(); refocus(); };
   const on: DetailHooks = {
     equip: (it, s) => { if (!canEquip(hero(), it)) { ui.audio.ui('error'); return ui.toast('Diese Ausrüstung kann deine Klasse nicht tragen.', 'bad'); } if (runItems().some((i) => i.uid === it.uid)) return void wear(it, s); const before = marksOf(ui), at = row().findIndex((x) => x.uid === it.uid), fly = flight(ui, cells.get('bag' + it.uid)); if (perform(equip(it.uid, s), undefined, 'equip').ok) { hole = at; sel = { uid: it.uid, from: 'worn' }; if (slot) slot = f.slot = wornSlot(it.uid); was = before; draw(); refocus(); fly(placeOf(it.uid)); } },
     unequip: (s) => { const it = hero().equipment[s], before = marksOf(ui); if (it && perform(unequip(s), undefined, 'equip').ok) { sel = { uid: it.uid, from: 'bag' }; was = before; draw(); } },
@@ -140,23 +144,32 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
       h('div.gems', { role: 'group', 'aria-label': 'Seltenheit' }, RARITIES.map((r) => rarityGem(ui, r, f.rarities.includes(r), RARITY_NAME[r], () => { f.rarities = f.rarities.includes(r) ? f.rarities.filter((x) => x !== r) : [...f.rarities, r]; drawBag(); }))),
       h('div.bag-chips', chip('Tragbar', f.usable, () => { f.usable = !f.usable; }), chip('Neu', f.fresh, () => { f.fresh = !f.fresh; }), chip('Set', f.set, () => { f.set = !f.set; }),
         h('button.chip.sort', { type: 'button', 'aria-label': `Sortierung: ${sort.label}`, 'data-fk': 'sort', onclick: () => { ui.click(); f.sort = SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length]!.id; order = f.sort; drawBag(); } }, icon('sort'), sort.label)),
-      h('div.bag-chips.by-trait', { role: 'group', 'aria-label': 'Prägung' }, h('span', 'Prägung'), TRAIT_GROUPS.map((g) => h('button.chip', { type: 'button', 'aria-pressed': String(f.trait === g.id), 'aria-label': `Prägung: ${g.label}`, title: g.label, 'data-fk': 'trait-' + g.id, onclick: () => { ui.click(); f.trait = f.trait === g.id ? null : g.id; drawBag(); } }, icon(g.icon)))))];
+      h('div.bag-chips.by-trait', { role: 'group', 'aria-label': 'Prägung' }, h('span', 'Prägung'), TRAIT_GROUPS.map((g) => h('button.chip', { type: 'button', 'aria-pressed': String(f.trait === g.id), 'aria-label': `Prägung: ${g.label}`, title: g.label, 'data-fk': 'trait-' + g.id, onclick: () => { ui.click(); f.trait = f.trait === g.id ? null : g.id; drawBag(); } }, icon(g.icon), h('span', g.label)))))];
   };
   /** Kopf eines Fachs. Beim Sammeln wählt er das ganze Fach, über dem Lohnenden legt er alles auf einmal an. */
   const shelfHead = (s: Shelf): Child => {
     const free = s.items.filter((i) => !i.locked), all = !!multi && free.length > 0 && free.every((i) => multi!.has(i.uid));
     return h('h3.shelf-head', icon(s.icon), h('span', s.label), h('small', s.items.length),
       multi ? btn(ui, all ? 'Keins' : 'Alle', () => { for (const i of free) if (all) multi!.delete(i.uid); else multi!.add(i.uid); drawBag(); drawDetail(); }, { tone: 'quiet', fk: 'shelf-' + s.id, disabled: !free.length, title: `${s.label}: ${all ? 'keins' : 'alle'} auswählen` })
-        : s.id === 'better' && nextBest(app.profile, hero()) ? btn(ui, 'Alles anlegen', wearBest, { tone: 'quiet', fk: 'wear-best', sound: false }) : null);
+        : s.id === 'better' && s.items.some((i) => !gauge(app.profile, hero(), i)?.style) ? btn(ui, 'Alles anlegen', () => void wearBest(), { tone: 'quiet', fk: 'wear-best', sound: false }) : null);
   };
   const drawBag = () => {
     cells.clear(); const all = runItems(), found = multi ? [] : visible(all), list = visible(), racked = racks(), c = hero(), any = c.inventory.length + all.length > 0; runCount = runKey();
-    const cell = (it: ItemInstance, from: Pick['from']) => { const e = itemCell(ui, it, { fk: from + it.uid, onclick: tap(it, from), gauged: true }); cells.set(from + it.uid, e); shown.add(it.uid); if (from === 'run') setClass(e, 'new', !findSeen(it.uid)); dress(e, it, from); return e; };
+    const cell = (it: ItemInstance, from: Pick['from']) => { const e = itemCell(ui, it, { fk: from + it.uid, onclick: tap(it, from), gauged: true, later: true }); cells.set(from + it.uid, e); shown.add(it.uid); if (from === 'run') setClass(e, 'new', !findSeen(it.uid)); dress(e, it, from); return e; };
     redraw(bagHost, [toolbar(), h('div.bag-scroll.scroll', { 'data-keep': 'bag' },
+      undo && undo.worn === wornKey() ? h('p.undo-bar', { role: 'status' }, icon('check'), h('span', undo.n === 1 ? 'Ein Stück angelegt.' : `${undo.n} Stücke angelegt.`), btn(ui, 'Rückgängig', takeBack, { tone: 'quiet', fk: 'undo', sound: false })) : null,
       found.length ? h('section.shelf.run-finds', h('h3.shelf-head', icon('flag'), h('span', 'Auf dieser Expedition gefunden'), h('small', found.length)), sheet() ? h('p.dim.stakes', 'Du behältst sie auch bei einer Niederlage.') : null, h('div.bag-grid', found.map((i) => cell(i, 'run')))) : null,
       multi && all.length ? h('p.dim.stakes', 'Funde dieser Expedition kannst du erst danach zerlegen oder verkaufen.') : null,
       list.length ? racked.map((s) => h('section.shelf', { class: 'at-' + s.id }, racked.length > 1 || multi || s.id === 'better' || found.length ? shelfHead(s) : null, h('div.bag-grid', s.items.map((i) => cell(i, 'bag'))))) : found.length ? null : h('div.bag-none', icon('bag'), h('p', any ? 'Nichts davon passt zu deiner Auswahl.' : 'Dein Gepäck ist leer. Beute findest du auf Expeditionen.'), any ? btn(ui, 'Alles zeigen', () => { Object.assign(f, defaultFilter(), { sort: f.sort }); clearSlot(); }, { tone: 'quiet' }) : null))]);
-    patch();
+    patch(); fillNear();
+  };
+  /** Nur was zu sehen ist oder gleich ins Bild rollt, bekommt Bild und Zahlen; 200 volle Zellen kosten sonst beim Öffnen spürbar Zeit. */
+  const NEAR = 320, near = typeof IntersectionObserver === 'function' ? { io: null as IntersectionObserver | null } : null;
+  const fillNear = () => {
+    const box = bagHost.querySelector<HTMLElement>('.bag-scroll'), list = [...cells.values()]; near?.io?.disconnect(); if (!near || !box) return list.forEach(fillCell);
+    // Noch nicht im Bild: Die ersten Reihen genügen. Sonst entscheidet die Lage, denn nach einem Umbau steht das Gepäck schon gerollt da.
+    if (!box.isConnected) list.slice(0, ui.phone ? 20 : 40).forEach(fillCell); else { const b = box.getBoundingClientRect(); for (const e of list) { const r = e.getBoundingClientRect(); if (r.top > b.bottom + NEAR) break; if (r.bottom > b.top - NEAR) fillCell(e); } }
+    const io = (near.io = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { io.unobserve(x.target); fillCell(x.target); } }, { root: box, rootMargin: `${NEAR}px 0px` })); for (const e of list) io.observe(e);
   };
   /** Marken an vorhandenen Zellen nachführen, ohne das Raster neu zu bauen. */
   const patch = () => {
@@ -191,6 +204,6 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
     el, update: () => { if (!closed && !quiet && app.character && sign() !== signature) draw(); else if (!closed && app.character) patch(); },
     frame: () => { if (runKey() !== runCount && !multi) draw(); },
     back: () => { if (multi) { setMulti(null); return true; } if (drawer && ui.phone) { drawer = false; drawBag(); return true; } if (sel || slot) { on.close(); return true; } return false; },
-    dispose: () => { closed = true; clearTimeout(calm); for (const u of shown) markFindSeen(u); if (app.character?.inventory.some((i) => i.isNew && shown.has(i.uid))) app.act(markSeen([...shown])); },
+    dispose: () => { closed = true; clearTimeout(calm); near?.io?.disconnect(); for (const u of shown) markFindSeen(u); if (app.character?.inventory.some((i) => i.isNew && shown.has(i.uid))) app.act(markSeen([...shown])); },
   };
 }

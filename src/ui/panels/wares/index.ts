@@ -24,6 +24,8 @@ function prepare(baseId: string): boolean {
   if (!sheet) { const el = h('style', { 'data-wares': true }) as unknown as HTMLStyleElement; document.head.append(el); sheet = el.sheet; } if (!sheet) return false;
   const i = sheet.insertRule(`.ware-${baseId}{background-image:${css(src)}}`, sheet.cssRules.length); const rule = sheet.cssRules[i] as CSSStyleRule; line = line.then(breath).then(() => flatten(rule, src)); return true;
 }
+/** Bilder vorab anlegen, damit das Gepäck beim ersten Öffnen nur noch zusammensetzt. Läuft in freien Augenblicken, ein Bild nach dem anderen. */
+export function warmWares(items: Iterable<Pick<ItemInstance, 'baseId'>>): void { for (const id of new Set([...items].map((i) => i.baseId))) if (!known.has(id)) line = line.then(breath).then(() => { if (!known.has(id)) known.set(id, /^\w+$/.test(id) && prepare(id)); }); }
 /** Bild eines Stücks; ohne eigenes Bild (fremde Grundform) sein gestochenes Zeichen. */
 export function ware(it: Pick<ItemInstance, 'slot' | 'weapon' | 'baseId'>): HTMLElement {
   const id = it.baseId; let ok = known.get(id); if (ok === undefined) known.set(id, (ok = /^\w+$/.test(id) && prepare(id))); return ok ? h(`i.ware.ware-${id}`, { 'aria-hidden': 'true' }) : engraved(itemIcon(it));

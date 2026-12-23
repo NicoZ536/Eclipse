@@ -15,7 +15,7 @@ import { NIL, gauge, type Gauge } from './hero/better';
 import { rarityMark } from './hero/raritymark';
 import { ware } from './wares';
 
-export interface CellOpts { selected?: boolean; equipped?: boolean; onclick?: (e: MouseEvent) => void; fk?: string; /** Fußstreifen mit der Veränderung gegenüber dem Getragenen und die Arten der Prägungen */ gauged?: boolean }
+export interface CellOpts { selected?: boolean; equipped?: boolean; onclick?: (e: MouseEvent) => void; fk?: string; /** Fußstreifen mit der Veränderung gegenüber dem Getragenen und die Arten der Prägungen */ gauged?: boolean; /** nur die leere Zelle; den Inhalt setzt `fillCell`, sobald sie in Sicht kommt */ later?: boolean }
 export interface BodyOpts { /** Vergleich mit dem Getragenen anhängen */ compare?: boolean; /** Vergleichsplatz, z. B. ring2 */ slot?: EquipSlot; /** gekürzt für Kurzinfos */ brief?: boolean; /** nur die Gegenüberstellung, ohne Kurzurteil */ table?: boolean }
 
 export const rarityRank = (it: Pick<ItemInstance, 'rarity'>): number => RARITIES.indexOf(it.rarity);
@@ -29,13 +29,16 @@ const brief = (v: number) => { const a = Math.abs(v); return a < NIL ? '±0' : (
 const tone = (v: number) => (Math.abs(v) < NIL ? '' : v > 0 ? 'good' : 'bad');
 /** Fußstreifen: Schaden links, Zähigkeit rechts, in Prozent gegenüber dem Getragenen */
 const strip = (g: Gauge | null, usable: boolean) => h('span.c-gauge', { class: g?.verdict === 'up' ? 'up' : '' }, g ? ([['physical', g.damage], ['guardian', g.toughness]] as const).map(([glyph, v]) => h('b', { class: tone(v) }, icon(glyph), brief(v))) : h('b.none', usable ? 'angelegt' : 'andere Klasse'));
+/** Noch leere Zellen und was in sie gehört */ const waiting = new WeakMap<Element, () => void>();
+/** Füllt eine Zelle, die mit `later` entstand; sonst geschieht nichts */
+export const fillCell = (e: Element): void => { const f = waiting.get(e); if (f) { waiting.delete(e); f(); } };
 /** Gegenstandszelle mit Seltenheitsfarbe, Schmiedestufe und Marken. Kurzinfo bei Maus und Tastaturfokus. */
 export function itemCell(ui: Ui, it: ItemInstance, o: CellOpts = {}): HTMLButtonElement {
   const c = ui.app.character, g = c && !o.equipped ? gauge(ui.app.profile, c, it) : null, verdict = g?.verdict ?? null, usable = !c || canEquip(c, it), label = [itemTitle(it), RARITY_NAME[it.rarity], SLOT_NAME[it.slot], o.equipped ? 'angelegt' : '', it.locked ? 'gesperrt' : '', it.isNew ? 'neu' : '', verdict === 'up' ? 'stärker als das, was du trägst' : verdict ? 'mit besonderer Wirkung' : '', o.gauged && g ? `Schaden ${percent(g.damage)}, Zähigkeit ${percent(g.toughness)}` : ''].filter(Boolean).join(', ');
   const cell = h<HTMLButtonElement>('button.cell.it', {
     type: 'button', style: rarityStyle(it), 'aria-label': label, 'data-fk': o.fk, onclick: o.onclick,
     class: ['q-' + it.rarity, o.gauged ? 'gauged' : '', o.selected ? 'sel' : '', o.equipped ? 'worn' : '', it.isNew ? 'new' : '', it.locked ? 'locked' : '', usable ? '' : 'off'].join(' '),
-  }, ware(it), o.gauged ? traitMarks(it) : null, rarityMark(it.rarity), h('i.c-new'), h('i.c-lock', icon('lock')), it.setId ? h('i.c-set') : null, it.upgrade ? h('b.c-up', `+${it.upgrade}`) : null, verdict === 'up' ? h('i.c-better', icon('arrow')) : verdict ? h('i.c-better.odd', icon('eclipse')) : null, o.gauged ? strip(g, usable) : null);
+  }), fill = () => cell.append(...[ware(it), o.gauged ? traitMarks(it) : null, rarityMark(it.rarity), h('i.c-new'), h('i.c-lock', icon('lock')), it.setId ? h('i.c-set') : null, it.upgrade ? h('b.c-up', `+${it.upgrade}`) : null, verdict === 'up' ? h('i.c-better', icon('arrow')) : verdict ? h('i.c-better.odd', icon('eclipse')) : null, o.gauged ? strip(g, usable) : null].filter((x) => x !== null)); if (o.later) waiting.set(cell, fill); else fill();
   attachTip(ui, cell, () => itemTip(ui, it), !o.onclick); return cell;
 }
 
@@ -54,9 +57,13 @@ const affixLine = (l: ItemLine, brief?: boolean) => h('li', { class: l.idle ? 'i
 /** Siegel einer Prägung: Zeichen ihrer Art, darunter die Stufe */
 const seal = (t: TraitLine) => h('i.seal', { title: `${groupOf(t.id)?.label ?? 'Prägung'}, Stufe ${t.tier}` }, icon(groupOf(t.id)?.icon ?? 'star'), h('b', t.tier));
 /** Prägungen: eigener Abschnitt vor den Zahlen, jede mit Siegel und in der Farbe der Seltenheit. */
-const traitList = (list: TraitLine[], brief?: boolean) => h('div.item-traits', h('h4', list.length > 1 ? 'Prägungen' : 'Prägung'), h('ul', list.map((t) => h('li', seal(t), h('div', h('b', t.name), h('span', nbsp(t.text)), brief ? null : h('small', nbsp(`Möglich: ${t.range}. Von mehreren Stücken höchstens ${t.cap}.`)))))));
-/** Dieselben Prägungen nur mit Siegel und Namen, für das verkürzte Blatt auf dem Telefon */
-export const traitChips = (it: ItemInstance): HTMLElement | null => { const l = traitLines(it); return l.length ? h('ul.trait-chips', { style: rarityStyle(it), 'aria-label': l.length > 1 ? 'Prägungen' : 'Prägung' }, l.map((t) => h('li', seal(t), t.name))) : null; };
+const traitList = (list: TraitLine[], brief?: boolean) => h('div.item-traits', h('h4', list.length > 1 ? 'Prägungen' : 'Prägung'), h('ul', list.map((t) => h('li', seal(t), h('div', h('b', t.name, h('em', groupOf(t.id)?.label ?? '')), h('span', nbsp(t.text)), brief ? null : h('small', nbsp(`Möglich: ${t.range}. Von mehreren Stücken höchstens ${t.cap}.`)))))));
+/** Dieselben Prägungen nur mit Siegel und Namen, für das verkürzte Blatt auf dem Telefon. Ein Tipp nennt Art und Wirkung. */
+export function traitChips(ui: Ui, it: ItemInstance): HTMLElement | null {
+  const l = traitLines(it); if (!l.length) return null; const say = h('p.trait-say', { hidden: true, role: 'status' }); let open = '';
+  const chips = l.map((t) => h('button.trait-chip', { type: 'button', 'aria-expanded': 'false', 'data-fk': 'trait-' + t.id, onclick: () => { ui.click(); open = open === t.id ? '' : t.id; chips.forEach((c, i) => c.setAttribute('aria-expanded', String(l[i]!.id === open))); say.hidden = !open; say.replaceChildren(h('b', groupOf(t.id)?.label ?? 'Prägung'), ' ', nbsp(t.text)); } }, seal(t), h('span', t.name)));
+  return h('div.trait-brief', { style: rarityStyle(it) }, h('div.trait-chips', { role: 'group', 'aria-label': l.length > 1 ? 'Prägungen' : 'Prägung' }, chips), say);
+}
 /** Werte, legendäre Wirkung, Prägungen und Set. Mit `compare` folgt der Vergleich zum Getragenen. */
 export function itemBody(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLElement {
   const c = ui.app.character, d = describeItem(it, c), s = d.set;

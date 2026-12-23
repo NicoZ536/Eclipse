@@ -41,3 +41,19 @@ Einstellungen und Wegweiser bekommen nur den Rahmen.
 
 ## Reihenfolge
 Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster.
+
+## Neues Motiv hinzufügen
+Jede Grundform aus `src/data/items/bases.ts` heißt `<motiv>_<güte>`, zum Beispiel `w_hammer_2`. Ein Motiv gilt für alle drei Güteklassen.
+1. In `src/ui/panels/wares/draw.ts` unter Waffen, Nebenhand, Rüstung oder Schmuck eintragen. `t` ist die Güte 0 bis 2, `p` der Stichel, das Blatt misst 96 × 96, das Licht kommt von links oben:
+   ```ts
+   w_spear: (p, t) => {
+     p.part(bar(46, 50, 20, 100, 40), WOOD, 2);                                    // Schaft, um 40° gedreht
+     p.part(turn('M48 -4L58 16L48 30L38 16Z', 40), pick(t, IRON, STEEL, SILVER), 4); // Blatt: je Güte ein Stoff
+     if (t) p.line(turn('M48 0L48 26', 40), 1.4);                                  // höhere Güte bekommt neue Formen
+     if (t > 1) p.gem(...at(48, 34, 40), 4, TEAL[0]);
+   },
+   ```
+2. Wirkt das Stück klein im Blatt, in `CLOSE` einen engeren Ausschnitt nennen.
+3. `npx vitest run tests/ui.bag.test.ts` nennt fehlende Motive je `baseId` und Motive ohne Grundform.
+
+Mehr ist nicht nötig: Zellen, Blatt, Schmiede und Händler finden das Bild über die `baseId`. Fehlt es, steht dort das gestochene Zeichen des Platzes in der Farbe der Seltenheit.

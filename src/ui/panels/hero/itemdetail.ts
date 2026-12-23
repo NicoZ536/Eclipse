@@ -50,7 +50,7 @@ export function itemDetail(ui: Ui, it: ItemInstance, o: DetailOpts, on: DetailHo
   const notes = cmp ? verdictNotes(it, cmp) : [], cur = cmp?.current ?? null,
     // Die Antwort auf „Lohnt es sich?“ in einer Zeile: was es ersetzt und was sich dadurch ändert
     versus = cmp ? h('div.versus', h('p', cur ? ['Statt ', h('b', { style: rarityStyle(cur) }, itemTitle(cur))] : `Platz „${SLOT_NAME[cmp.slot]}“ ist noch frei`), compareVerdict(cmp)) : null,
-    quick = [hands, versus, o.sheet === 'short' ? traitChips(it) : null, notes.length ? h('p.quick-note', notes.join(' ')) : null];
+    quick = [hands, versus, o.sheet === 'short' ? traitChips(ui, it) : null, notes.length ? h('p.quick-note', notes.join(' ')) : null];
   return [
     o.sheet ? sheetBar(ui, o, on) : null,
     h('header.detail-head', itemHead(it), h('div.detail-tools', o.run ? null : iconBtn(ui, it.locked ? 'lock' : 'unlock', it.locked ? 'Entsperren' : 'Vor Zerlegen und Verkauf schützen', () => on.lock(it), it.locked ? 'on' : ''), iconBtn(ui, 'close', 'Auswahl schließen', on.close, 'sheet-close'))),
