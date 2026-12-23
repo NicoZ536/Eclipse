@@ -1,0 +1,52 @@
+# Geschichte
+
+Verbindlich für jeden Text im Spiel. Anlass: Der Auftraggeber fand die Texte zweimal unverständlich. Schuld war nicht die Wortwahl, sondern eine Handlung aus Rätseln und Andeutungen. Diese Fassung ersetzt sie ganz.
+
+## In drei Sätzen
+Vor hundert Jahren hat Fürst Karhaz die Sonne an seine Zitadelle gekettet, um sie für sich zu haben. Seitdem ist es dunkel, und die Toten stehen als Verlorene wieder auf. Ihr holt euch vier Splitter der Sonne, öffnet damit die Zitadelle und befreit die Sonne.
+
+## Was jeder Spieler nach fünf Minuten weiß
+- **Wer bin ich?** Ein Wanderer. Ihr wart unterwegs, Verlorene haben euch überfallen, Veyra hat euch gefunden und ans Feuer gebracht.
+- **Wo bin ich?** In der Letzten Glut, dem einzigen sicheren Ort. In ihrem Feuer liegt ein kleiner Splitter der Sonne, darum trauen sich die Verlorenen nicht heran.
+- **Warum stehe ich wieder auf, wenn ich falle?** Weil dieser Splitter euch gerettet hat, holt er euch jedes Mal ans Feuer zurück.
+- **Was soll ich tun?** Vier Splitter holen. Vier mächtige Wesen haben je einen. Mit allen vieren öffnet sich das Tor der Zitadelle. Dort das Herz der Eclipse zerstören, das die Sonne gefangen hält.
+- **Wer hilft mir?** Jeder im Hof hat eine Aufgabe und sagt sie gleich.
+
+## Die Gebiete: Wer hat den Splitter, warum kämpfen wir?
+| Gebiet | Boss | Was los ist | Warum es weitergeht |
+|---|---|---|---|
+| Verlorene Wälder | Der Hohle Hirsch, früher Hüter des Waldes | Er hat den Splitter verschluckt, um ihn vor Karhaz zu verstecken. Der Splitter hat ihn krank und wild gemacht; er lässt niemanden mehr aus dem Wald. | Der Splitter zeigt nach Valtheris. |
+| Ruinen von Valtheris | Der Gefallene Wächter | Er hatte geschworen, den Splitter der Stadt zu bewachen, und tut es noch als Toter. Er hält jeden für einen Dieb. | Unter der Stadt liegt das Heiligtum. |
+| Versunkenes Heiligtum | Das Ertrunkene Orakel | Es hat den Menschen vorausgesagt, was Karhaz vorhat, und niemand hat geglaubt. Als das Heiligtum überflutet wurde, ist es ertrunken und gibt allen die Schuld. | Es verrät: Karhaz lebt noch, in den Aschelanden. |
+| Aschelande | Karhaz, der Aschefürst | Der Mann, der die Sonne angekettet hat. Seine Tochter Linn ist in einem harten Winter erfroren, danach wollte er nie wieder Winter. Die Sonne hat sein Land verbrannt. Er gibt nicht auf. | Mit seinem Splitter sind es vier: Die Zitadelle ist offen. |
+| Zitadelle der Eclipse | Das Herz der Eclipse | Zwei Sonnenhüter, Bruder und Schwester, wurden mit angekettet und sind zu diesem Wesen verwachsen. Sie wollen frei sein, aber die Kette zwingt sie zu kämpfen; darum reden sie mit zwei Stimmen. | Sieg: Die beiden sind frei, die Sonne geht auf. |
+
+**Nach dem Sieg weiterspielen:** Die Kette ist gerissen, aber ihre Reste ziehen sich nachts wieder zusammen, und mit ihnen kehren die Bosse zurück, jedes Mal schwächer im Willen, stärker im Kampf. Jeder Sieg macht die Tage länger. Mehr Erklärung braucht es nicht.
+
+## Die Leute im Hof
+Jeder: ein Beruf, eine Eigenart, ein Wunsch. Der Wunsch löst sich im Lauf der Geschichte.
+- **Veyra**, Portalwächterin, die Älteste. Ruhig, warm, direkt. War als Kind dabei, als die Sonne verschwand, und hat ihren Splitter seitdem bewahrt. Erklärt immer das nächste Ziel. Wunsch: einmal noch einen Sonnenaufgang sehen.
+- **Brannoc**, Schmied. Brummig, kurz, ehrlich. Seine Familie hat für Karhaz die Kette geschmiedet; das sagt er nach dem Wächter offen. Wunsch: das wiedergutmachen.
+- **Talla**, Ausbilderin. Laut, herzlich, lobt gern. Wunsch: dass endlich niemand mehr stirbt, den sie ausgebildet hat.
+- **Maera**, Priesterin. Freundlich, müde, trockener Humor. Hilft den Seelen der Verlorenen zur Ruhe. Wunsch: ihren Bruder unter den Verlorenen finden; das gelingt im Heiligtum.
+- **Corvin**, Händler. Schlagfertig, will immer verdienen, hilft am Ende doch umsonst. Wunsch: angeblich nur Gold; in Wahrheit ein Zuhause.
+- **Ysolde**, Archivarin. Genau, neugierig, redet schnell. Sammelt, was über die Sonne und die Bosse bekannt ist, und gibt vor jedem Gebiet einen brauchbaren Rat zum Kampf. Wunsch: ein Buch zu Ende schreiben.
+- **Aldric, Ilvara, Renn, Seraphe**: Begleiter mit je eigener, sofort erkennbarer Art; ihre Zurufe sind Hinweise zum Kampf oder kurze Bemerkungen zu dem, was man gerade sieht.
+- **Der Wanderhändler** und **die Verlorenen Seelen** unterwegs sagen in einem Satz, was sie anbieten oder wollen.
+
+## Regeln für jeden Satz
+1. **Beim ersten Lesen klar.** Jemand, der nur diesen einen Text sieht, weiß, wer spricht, worum es geht und was er tun kann.
+2. **Fragen werden beantwortet**, und zwar im ersten Satz der Antwort. Kein „Das erzähle ich dir ein andermal“.
+3. **Sagen, was ist.** Keine Rätsel, keine Andeutungen, keine Bilder, die man deuten muss, keine geheimnisvollen Gegenstände oder Gesten. Ein Vergleich nur, wenn er etwas klarer macht.
+4. **Nichts voraussetzen.** Jeder Name wird beim ersten Mal erklärt. Bezüge auf Früheres nennen es noch einmal.
+5. **Kurz.** Ein Gespräch hat höchstens vier Schritte, ein Schritt höchstens drei Sätze und rund 220 Zeichen. Das Ziel steht am Ende.
+6. **Antworten des Spielers** sind echte Fragen oder klare Zusagen, und die Erwiderung passt genau dazu.
+7. **So reden Menschen.** Laut vorlesen: Klingt es wie jemand, der einem gegenübersteht? Gefühl und Humor sind erwünscht, wenn man den Witz sofort versteht.
+8. **Fundstücke** sind kleine, abgeschlossene Texte: Wer schreibt, was ist passiert, was hat es mit dem Ort zu tun. Je Gebiet ergeben sie der Reihe nach eine nachvollziehbare kleine Geschichte.
+9. **Regeltexte** (Fähigkeiten, Segen, Zustände, Gegenstände, Angebote) sagen zuerst, was passiert, mit Zahl. Stimmung höchstens als eigener kurzer Satz danach.
+10. **Bosse** sagen vor dem Kampf, wer sie sind und warum sie kämpfen; Zwischenzeilen passen zum Moment; die letzte Zeile schließt ihre Geschichte ab.
+
+## Stimmung statt Sprachausgabe
+Gesprochen wird nicht mehr. Zu jeder Zeile gehört eine Stimmung, aus der das Spiel einen kurzen Laut der Person wählt. `Tone` in `src/contracts/sim.ts`:
+`neutral` (kurzes „Hm“, Ansprechen) · `happy` · `laugh` · `sad` · `surprised` · `angry` · `think` (Zögern, Nachdenken) · `hurt` (Schmerz, Erschöpfung) · `threat` (Drohen, Kampfansage) · `triumph`.
+Erzählstimme und Schriftstücke haben keinen Laut.

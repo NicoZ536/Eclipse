@@ -95,9 +95,9 @@ export interface MenuState { hero: { name: string; classId: ClassId; level: numb
 /** Oben stehen immer zwei oder drei Einträge, unten eine Zeile mit zwei oder drei: So bleibt der Aufbau in jeder Lage derselbe. */
 export function menuEntries(s: MenuState): { big: Entry[]; small: Entry[] } {
   const closed = s.status === 'unavailable', invited = !!s.invite && !closed, c = s.hero, big: Entry[] = [], small: Entry[] = [];
-  if (invited) big.push({ id: 'invite', label: 'Einladung annehmen', glyph: 'duo', sub: `Code ${s.invite}. ${s.count ? 'Wähle' : 'Wecke'} deinen Wanderer.`, main: true });
+  if (invited) big.push({ id: 'invite', label: 'Einladung annehmen', glyph: 'duo', sub: `Code ${s.invite}. ${s.count ? 'Wähle' : 'Erstelle'} deinen Wanderer.`, main: true });
   if (c) big.push({ id: 'resume', label: 'Fortsetzen', glyph: 'campfire', hero: c.name, sub: `${(Classes.find(c.classId)?.name ?? '').replace(/^(Der|Die|Das) /, '')} · Level\u00a0${c.level}`, main: !invited });
-  big.push({ id: 'new', label: 'Neues Spiel', glyph: 'star', sub: s.count ? 'Einen weiteren Wanderer wecken' : 'Wecke deinen ersten Wanderer', main: !c && !invited });
+  big.push({ id: 'new', label: 'Neues Spiel', glyph: 'star', sub: s.count ? 'Einen weiteren Wanderer erstellen' : 'Erstelle deinen ersten Wanderer', main: !c && !invited });
   if (!invited) big.push({ id: 'coop', label: 'Gemeinsam', glyph: 'duo', sub: closed ? NO_SERVER : 'Für zwei bis vier Spieler', closed });
   // Die App vom Home-Bildschirm beginnt mit leerem Speicher, auch wenn in Safari schon ein Wanderer wartet.
   if (s.app && !s.count) big.push({ id: 'load', label: 'Spielstand laden', glyph: 'save', sub: 'Kopierten Stand aus Safari einfügen' });
@@ -120,7 +120,7 @@ export function titleScreen(ui: Ui): View {
   ui.render.setBackdrop({ kind: 'title' });
   const coop = () => { if (!app.character) { ui.toast('Dafür brauchst du erst einen Wanderer.'); createFrom(app, 'coop'); } else app.go('lobby'); };
   const act: Record<EntryId, () => void> = {
-    /** Mit Einladung: erst den Wanderer wählen oder wecken, dann führt jene Ansicht in die Lobby. */
+    /** Mit Einladung: erst den Wanderer wählen oder erstellen, dann führt jene Ansicht in die Lobby. */
     invite: () => void together(ui, () => app.go(app.profile.characters.length ? 'select' : 'create')), coop: () => void together(ui, coop),
     resume: () => app.enterHub(), new: () => app.go('create'), load: () => ui.open('settings', 'save'), heroes: () => app.go('select'), settings: () => ui.open('settings'), guide: () => ui.open('guide'),
   };

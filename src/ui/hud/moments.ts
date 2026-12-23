@@ -9,7 +9,7 @@ import { h, setAlpha, setFlag, setStyle, setText, type Child } from '../core/dom
 import { icon } from '../icons/icon';
 import { part } from './chips';
 import { alive, bodyBox, dip, type HudFrame, type HudPart } from './frame';
-import { helpLine, roman, roomTitle } from './logic';
+import { finaleLines, helpLine, roman, roomTitle } from './logic';
 import { measureSpace, titleFits, type Rect, type Spot } from './space';
 import { progressRing, sunburst } from './svg';
 import type { XpTally } from './xp';
@@ -119,7 +119,7 @@ export class Fate implements HudPart {
     if (e.type === 'runEnd') this.finish(e.victory, f);
   }
   finish(victory: boolean, f: HudFrame) {
-    if (this.ended) return; this.ended = true; const region = Regions.find(f.s.state.run.regionId)?.name ?? '';
-    this.end.className = `finale on ${victory ? 'won' : 'lost'}`; this.end.replaceChildren(h('span.fin-sun', { html: sunburst(72) }), h('h2', victory ? 'Die Finsternis weicht' : 'Die Glut erlischt'), h('div.zone-rule', h('i')), h('p', victory ? `${region}, befreit für eine Nacht` : 'Gleich wacht ihr wieder am Feuer auf'));
+    if (this.ended) return; this.ended = true; const r = Regions.find(f.s.state.run.regionId), fin = finaleLines(victory, r?.id === 'citadel', (r?.boss && Enemies.find(r.boss)?.name) || '');
+    this.end.className = `finale on ${victory ? 'won' : 'lost'}`; this.end.replaceChildren(h('span.fin-sun', { html: sunburst(72) }), h('h2', fin.title), h('div.zone-rule', h('i')), h('p', fin.text));
   }
 }

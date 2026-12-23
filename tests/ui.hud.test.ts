@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
 import type { Actor, LevelMap, MapRoom, Zone } from '../src/contracts/sim';
+import { World } from '../src/sim/World';
+import { setupFor, spec } from './helpers';
 import type { Member } from '../src/ui/core/party';
-import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseNotches, projectXp, rumoured, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
+import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseNotches, projectXp, finaleLines, goalMark, newsAt, rumoured, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
 import { Projector } from '../src/ui/hud/project';
 import { Space, aside, besideBody, labelAbove, titleFits } from '../src/ui/hud/space';
 import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
@@ -28,6 +30,22 @@ describe('HUD: Richtungen', () => {
     }
   });
   it('fromView kehrt toView um', () => { const v = toView(3, -7, 2.1), w = fromView(v.x, v.y, 2.1); expect(w.x).toBeCloseTo(3); expect(w.z).toBeCloseTo(-7); });
+});
+
+describe('HUD: Wegweisung', () => {
+  const run = (phase: 'hub' | 'active' | 'victory') => ({ phase, goal: { x: 20, z: 0 } });
+  it('zeigt das Ziel auch in der Zuflucht, dort bis kurz davor und im Bild', () => {
+    expect(goalMark(run('hub'), { x: 0, z: 0 }, true)).toBe('spot'); expect(goalMark(run('hub'), { x: 15, z: 0 }, true)).toBe('spot'); expect(goalMark(run('hub'), { x: 18, z: 0 }, true)).toBeNull();
+    expect(goalMark(run('active'), { x: 0, z: 0 }, true)).toBe('edge'); expect(goalMark(run('active'), { x: 15, z: 0 }, true)).toBeNull(); expect(goalMark(run('active'), { x: 0, z: 0 }, false)).toBeNull(); expect(goalMark(run('victory'), { x: 0, z: 0 }, true)).toBeNull(); expect(goalMark({ phase: 'hub', goal: null }, { x: 0, z: 0 }, true)).toBeNull();
+  });
+  it('führt vom Aufwachen an wirklich zu Veyra', () => {
+    const w = new World({ ...spec('hub', 7) }), p = w.addPlayer(setupFor()), v = w.state.interactables.find((i) => i.data.npc === 'veyra')!; w.step(); expect(w.state.run.goal).toEqual({ x: v.x, z: v.z }); expect(goalMark(w.state.run, p, true)).toBe('spot');
+  });
+  it('Neuigkeiten: erst nach Veyra, nur die eigenen, nicht direkt davor', () => {
+    const at = (npc: string, news: number[]) => ({ x: 10, z: 0, data: { npc, news } }), m = at('maera', [1]), quiet = [m, at('veyra', [])];
+    expect(newsAt(m, quiet, { x: 0, z: 0 }, 1)).toBe(true); expect(newsAt(m, quiet, { x: 0, z: 0 }, 2)).toBe(false); expect(newsAt(m, quiet, { x: 9, z: 0 }, 1)).toBe(false); expect(newsAt(m, [m, at('veyra', [1])], { x: 0, z: 0 }, 1)).toBe(false); expect(newsAt(m, [m, at('veyra', [2])], { x: 0, z: 0 }, 1)).toBe(true); expect(newsAt({ x: 1, z: 1, data: {} }, quiet, { x: 0, z: 0 }, 1)).toBe(false);
+  });
+  it('Schlusstafel sagt, was geschehen ist und wohin es geht', () => { expect(finaleLines(true, false, 'Der Hohle Hirsch')).toEqual({ title: 'Geschafft!', text: 'Der Hohle Hirsch ist besiegt. Jetzt geht es nach Hause.' }); expect(finaleLines(true, true, 'Das Herz der Eclipse').title).toBe('Die Sonne ist frei!'); expect(finaleLines(false, false, '').text).toContain('Letzte Glut'); });
 });
 
 describe('HUD: Platzordnung', () => {

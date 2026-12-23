@@ -1,7 +1,7 @@
 /** Reine Rechenregeln der Spielanzeige – ohne DOM, damit sie testbar bleiben. */
 import type { LobbyState, SessionRole } from '../../contracts/app';
 import type { ActionId, CharacterSave } from '../../contracts/meta';
-import type { Actor, LevelMap, MapRoom, Shape, SimEvent, Zone } from '../../contracts/sim';
+import type { Actor, Interactable, LevelMap, MapRoom, RunState, Shape, SimEvent, Zone } from '../../contracts/sim';
 import { clamp, clamp01 } from '../../core/math';
 import { REVIVE_RANGE } from '../../sim/combat/downed';
 import { mates, names, roughly, type Member } from '../core/party';
@@ -17,6 +17,16 @@ export function fromView(x: number, y: number, yaw: number): { x: number; z: num
   const s = Math.sin(yaw), c = Math.cos(yaw);
   return { x: -x * c - y * s, z: x * s - y * c };
 }
+
+/** Schlusstafel am Ende eines Laufs */
+export const finaleLines = (victory: boolean, last: boolean, boss: string) => (victory ? { title: last ? 'Die Sonne ist frei!' : 'Geschafft!', text: `${boss ? `${boss} ist besiegt. ` : ''}Jetzt geht es nach Hause.` } : { title: 'Nicht geschafft', text: 'Das Feuer holt euch zurück in die Letzte Glut.' });
+/** Weist die Zielmarke gerade den Weg? In der Zuflucht steht sie auch im Bild über dem Ziel, bis man davorsteht; unterwegs nur als Pfeil am Rand. Im Kampf schweigt sie. */
+export const goalMark = (run: Pick<RunState, 'phase' | 'goal'>, eye: { x: number; z: number }, calm: boolean): 'spot' | 'edge' | null => {
+  const g = run.goal, hub = run.phase === 'hub'; if (!g || !calm || (!hub && run.phase !== 'active') || Math.hypot(g.x - eye.x, g.z - eye.z) <= (hub ? 3 : 9)) return null; return hub ? 'spot' : 'edge';
+};
+const fresh = (i: Pick<Interactable, 'data'>, me: number) => !!(i.data.news as number[] | undefined)?.includes(me);
+/** Wer etwas Neues zu erzählen hat, trägt ein Zeichen: erst wenn das Gespräch mit Veyra geführt ist, und nicht dort, wo schon die Zielmarke steht oder man gleich anspricht. */
+export const newsAt = (i: Pick<Interactable, 'x' | 'z' | 'data'>, all: readonly Pick<Interactable, 'data'>[], eye: { x: number; z: number }, me: number): boolean => fresh(i, me) && !all.some((o) => o.data.npc === 'veyra' && fresh(o, me)) && Math.hypot(i.x - eye.x, i.z - eye.z) > 2.6;
 
 /** Stauchung waagerechter Kreise im Bild bei 55° Kameraneigung. */
 export const TILT = 0.82;

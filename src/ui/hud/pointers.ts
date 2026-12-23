@@ -5,7 +5,7 @@ import { h, setFlag, setPlace, setStyle, setText } from '../core/dom';
 import { memberOf } from '../core/party';
 import { engravedSvg, iconSvg } from '../icons/icon';
 import { heroColor, lerpX, lerpZ, type HudFrame, type HudPart } from './frame';
-import { TILT, metres, toView } from './logic';
+import { TILT, goalMark, metres, newsAt, toView } from './logic';
 import type { Point } from './project';
 import { labelAbove, type Spot } from './space';
 import { pointer, reticle } from './svg';
@@ -60,6 +60,18 @@ export class SealArrows implements HudPart {
     }
   }
 }
+/** Kleines Zeichen über Bewohnern und Feuer der Zuflucht, die etwas Neues zu erzählen haben. Nur im Bild, nie am Rand. */
+export class NewsMarks implements HudPart {
+  readonly el = h('div.beacons'); private marks: HTMLElement[] = []; private p = point();
+  frame(f: HudFrame) {
+    const all = f.s.state.interactables; let n = 0;
+    if (f.s.state.run.phase === 'hub') for (const i of all) {
+      if (!i.data.news?.length || !newsAt(i, all, f.eye, f.me.id)) continue; const p = f.cam.at(i.x, i.kind === 'npc' ? 2.5 : 1.7, i.z, this.p); if (!f.space.inside(p) || f.space.buried(p.x, p.y, 10)) continue;
+      let m = this.marks[n]; if (!m) { m = this.marks[n] = h('b.news-mark', '!'); this.el.append(m); } n++; setStyle(m, 'display', ''); setPlace(m, p.x, p.y, ' translate(-50%,-50%)');
+    }
+    for (let i = n; i < this.marks.length; i++) setStyle(this.marks[i]!, 'display', 'none');
+  }
+}
 export class Beacons implements HudPart {
   readonly el = h('div.beacons'); private allies: Beacon[] = []; private goal = new Beacon('goal'); private pings: Ping[] = []; private order: number[] = [];
   constructor(private ui: Ui) { this.el.append(this.goal.el); this.refresh(); }
@@ -79,7 +91,7 @@ export class Beacons implements HudPart {
       b.ally(glyph, color, a.downed, group); setFlag(b.el, 'lost', !connected); b.place(ui, f, a.x, 0.9, a.z, true, a.downed);
     }
     for (let i = f.party.length; i < this.allies.length; i++) this.allies[i]?.hide();
-    if (g && f.calm && r.phase === 'active' && Math.hypot(g.x - f.eye.x, g.z - f.eye.z) > 9) { this.goal.glyph('goal', iconSvg('star'), 'var(--moon)'); this.goal.place(ui, f, g.x, 0.5, g.z, true); } else this.goal.hide(); // Der Zielpfeil schweigt im Kampf
+    const to = goalMark(r, f.eye, f.calm); if (g && to) { this.goal.glyph('goal', iconSvg('star'), 'var(--moon)'); this.goal.place(ui, f, g.x, to === 'spot' ? 2.7 : 0.5, g.z, to === 'edge'); } else this.goal.hide();
     for (const q of this.pings) { if (q.t <= 0) continue; q.t -= f.dt; if (q.t <= 0) q.b.hide(); else q.b.place(ui, f, q.x, 0.2, q.z, false); }
   }
 }

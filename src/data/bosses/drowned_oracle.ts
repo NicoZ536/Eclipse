@@ -41,6 +41,6 @@ reg(Abilities,
   heavy('do_echo', 'Matter Tropfen', 20, 0.9, 1, { ...ice, armored: false, telegraph: null, recover: 0.5, tags: [], onActive: ({ w, a, aim }) => fan(w, a, 3, 0.6, { look: 'echo_tear', element: 'ice', dir: aim, speed: 5.5, radius: 0.32, life: 3, dmg: 0.3 }) }),
 );
 reg(Summons, { id: 'mirror_image', name: 'Spiegelbild', brain: 'mirror_image', hp: 105, power: 1, speed: 2.6, radius: 0.9, scale: 2.2, life: 20, abilities: ['do_echo'] });
-reg(Enemies, bossDef('drowned_oracle', 'Das Ertrunkene Orakel', 'Sie sah alles, nur nicht das Ende', 'Sie hat die Zukunft im Wasser gelesen, bis es sie zu sich hinabgezogen hat.', 'Die Flut geht zurück. Was jetzt kommt, kann niemand mehr vorhersagen.', {
+reg(Enemies, bossDef('drowned_oracle', 'Das Ertrunkene Orakel', 'Sie hat alle vor Karhaz gewarnt', 'Sie wusste, dass Karhaz die Sonne stehlen will, aber niemand hat ihr geglaubt. Er hat ihr Heiligtum überflutet, und sie ist ertrunken.', 'Endlich hat ihr jemand zugehört. Sie hat euch verraten, dass Karhaz noch lebt.', {
   hp: 10700, power: 24, armor: 22, speed: 3, radius: 1.1, scale: 2.4, keep: 6, xp: 720, abilities: ['do_tears', 'do_lash', 'do_geysers', 'do_tide', 'do_crosstide', 'do_undertow', 'do_fade', 'do_mirrors', 'do_drown', 'do_gaze'], resist: { ice: 0.35, lightning: -0.2, fire: 0.1 },
 }));

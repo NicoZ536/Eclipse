@@ -27,9 +27,9 @@ const grid = (...items: Child[]) => h('div.guide-grid', items);
 
 function journeyPage(ui: Ui): Page {
   const open = ui.app.profile.story.unlockedRegions, steps: [string, string, string][] = [
-    ['campfire', 'Bereite dich in der Letzten Glut vor', 'Hier kannst du schmieden, lernen, üben und deinen Begleiter wählen.'], ['portal', 'Geh durch das Portal', 'Von Gebiet und Schwierigkeit hängen Gegner und Beute ab.'],
-    ['map', 'Such den Boss des Gebiets', 'In geräumten Orten bekommst du Segen, Truhen und Geheimnisse. Ein Zeiger weist dir die Richtung.'], ['skull', 'Besiege den Boss', 'Nach jedem Boss geht es weiter, und manche schalten auch eine neue Schwierigkeit frei.']];
-  return page('Deine Reise', 'Seit hundert Jahren ist es dunkel. Zieh los und finde heraus, was mit der Sonne passiert ist.', h('ol.guide-steps', steps.map(([g, t, d], i) => h('li', h('span.guide-sign', engraved(g)), h('div', h('b', `${i + 1}. ${t}`), h('p', d))))),
+    ['campfire', 'Sprich mit Veyra am Portal', 'Sie sagt dir, wohin es als Nächstes geht. Im Hof kannst du auch schmieden, üben und deinen Begleiter wählen.'], ['portal', 'Geh durch das Portal', 'Von Gebiet und Schwierigkeit hängen Gegner und Beute ab.'],
+    ['map', 'Such den Boss des Gebiets', 'In geräumten Orten bekommst du Segen, Truhen und Geheimnisse. Ein Zeiger weist dir die Richtung.'], ['skull', 'Besiege den Boss', 'Er hat einen Splitter der Sonne. Danach öffnet sich das nächste Gebiet, bei manchen Bossen auch eine neue Schwierigkeit.']];
+  return page('Deine Reise', 'Fürst Karhaz hat die Sonne an seine Zitadelle gekettet. Hol dir von vier Bossen je einen Splitter der Sonne. Damit öffnest du die Zitadelle und befreist sie.', h('ol.guide-steps', steps.map(([g, t, d], i) => h('li', h('span.guide-sign', engraved(g)), h('div', h('b', `${i + 1}. ${t}`), h('p', d))))),
     part('Die fünf Gebiete', h('div.guide-lands', EXPEDITION_REGIONS.map((id) => { const r = Regions.find(id); return r ? h('div', { class: open.includes(id) ? '' : 'sealed' }, icon(open.includes(id) ? 'flag' : 'lock'), h('b', r.name), h('small', open.includes(id) ? `ab Level ${r.level}` : 'versiegelt')) : null; }))));
 }
 
@@ -81,7 +81,7 @@ const havenPage = (ui: Ui): Page => page('Die Letzte Glut', 'Deine Zuflucht kann
 
 function returnPage(ui: Ui): Page {
   const pct = (rooms: number) => `${Math.round(keepShare(ui.app.profile, { cleared: Array.from({ length: rooms }, (_, i) => i) }) * 100)} %`;
-  return page('Fallen und Zurückkehren', 'Wenn du stirbst, wachst du am Feuer wieder auf.', grid(
+  return page('Fallen und Zurückkehren', 'Wenn du stirbst, wachst du am Feuer wieder auf. Der Splitter der Sonne darin holt dich zurück.', grid(
     entry('soulbind', 'Am Boden', nbsp(`Wenn du am Boden liegst, kann dich ein Mitspieler oder dein Begleiter aufrichten. Dafür bleiben ${BLEEDOUT} Sekunden. Solange jemand hilft, läuft die Zeit nicht weiter.`)), entry('skull', 'Niederlage', 'Wenn niemand mehr helfen kann, endet die Expedition. Erfahrung und Freischaltungen behältst du immer.'),
     entry('bag', 'Was du rettest', `Derzeit zwischen ${pct(0)} und ${pct(99)} der Vorräte, je nachdem, wie weit du kommst. Deine Funde behältst du alle.`), entry('trophy', 'Sieg', 'Du behältst alles und bekommst einen Aufschlag. Der erste Sieg über einen Boss bringt besondere Beute. Auf dem höchsten Level sammelst du mit Erfahrung Nachglut, und jede volle Leiste bringt dir Vorräte.')),
   part('Gemeinsam', h('p', 'Bis zu vier Spieler können zusammen losziehen, jede Klasse gibt es nur einmal. Je mehr ihr seid, desto zäher und zahlreicher werden die Gegner. Beute, Level und Geschichte behält jeder für sich. Ziel und Schwierigkeit wählt die Raumleitung. Solange ihr zusammen spielt, läuft die Welt auch während der Rast weiter. Bricht eine Verbindung ab, bleibt der Platz eine Weile frei.')));
