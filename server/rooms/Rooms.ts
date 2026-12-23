@@ -96,7 +96,7 @@ export class Rooms {
     switch (m.t) {
       case 'ready': return r.setReady(s, !!m.v);
       case 'hub': return no(r.hub(s));
-      case 'start': { if (!EXPEDITION_REGIONS.includes(m.region) || !DIFFICULTY_IDS.includes(m.difficulty)) return; const e = r.start(s, m.region, m.difficulty); return e ? no(e.code, e.message) : undefined; }
+      case 'start': { if (!EXPEDITION_REGIONS.includes(m.region) || !DIFFICULTY_IDS.includes(m.difficulty)) return; const e = r.start(s, m.region, m.difficulty, typeof m.quest === 'string' ? m.quest : undefined); return e ? no(e.code, e.message) : undefined; }
       case 'aim': return EXPEDITION_REGIONS.includes(m.region) ? r.aimAt(s, m.region) : undefined;
       case 'abandon': return no(r.abandon(s));
       case 'kick': return no(r.kick(s, num(m.slot, -1)));

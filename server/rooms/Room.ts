@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { ClassId, CompanionId, DifficultyId, EquipSlot, RegionId } from '../../src/contracts/ids';
 import { LIMITS, type LeaveReason, type RoomErrorCode, type RoomPhase, type RoomServerMsg, type RoomState, type RunReceipt, type RunResult } from '../../src/contracts/net';
 import { MAX_PLAYERS } from '../../src/contracts/app';
-import type { MapSpec } from '../../src/contracts/sim';
+import type { MapSpec, QuestSpec } from '../../src/contracts/sim';
 import { BAG_FULL } from '../../src/meta/inventory';
 import { adoptNav } from '../../src/sim/ai/nav';
 import { adoptTerrain } from '../../src/sim/world/rescue';
@@ -131,12 +131,13 @@ export class Room {
     if (seat.slot !== this.leader) return 'not_leader'; if (this.phase !== 'lobby' || this.build) return null; if (this.online.some((s) => s !== seat && !s.ready)) return 'not_ready';
     this.touch(); seat.ready = true; void this.toHub(); return null;
   }
-  start(seat: Seat, region: RegionId, difficulty: DifficultyId): { code: RoomErrorCode; message?: string } | null {
+  start(seat: Seat, region: RegionId, difficulty: DifficultyId, quest?: string): { code: RoomErrorCode; message?: string } | null {
     if (seat.slot !== this.leader) return { code: 'not_leader' }; if (this.phase !== 'hub' || this.build || !this.world) return { code: 'not_ready' }; if (this.env.draining) return { code: 'draining' };
     if (!seat.hero.base.regions.includes(region) || !seat.hero.base.difficulties.includes(difficulty)) return { code: 'locked_region' };
     const late = this.env.now() - this.worldAt < GATHER && this.online.find((s) => s.link && !s.link.entered); if (late) return { code: 'not_ready', message: `${late.hero.setup.name} ist noch nicht am Feuer.` };
     const full = this.online.find((s) => s.link && s.hero.gear.all.length - s.hero.gear.worn.length >= BAG_FULL); if (full) return { code: 'not_ready', message: `${full.hero.setup.name} muss erst Platz im Gepäck schaffen.` };
-    this.touch(); this.aimAt(seat, region); void this.toRun(region, difficulty); return null;
+    const open = difficulty === 'wanderer' ? seat.hero.base.quests?.[region] ?? [] : []; // es zählt das Kapitel der Leitung
+    this.touch(); this.aimAt(seat, region); void this.toRun(region, difficulty, open.find((q) => q.id === quest) ?? open[0]); return null;
   }
   /** Gewähltes Ziel der Leitung, solange die Zuflucht steht */ private aim: RegionId | null = null;
   aimAt(seat: Seat, region: RegionId) { if (seat.slot !== this.leader || this.phase !== 'hub' || this.aim === region || !seat.hero.base.regions.includes(region)) return; this.aim = region; for (const s of this.seats) if (s !== seat && s.link) s.conn?.send({ t: 'aim', region }); }
@@ -181,7 +182,7 @@ export class Room {
     try { const { map, nav, land } = await this.env.backend.map(spec); if (this.closed || this.build !== n) return null; await before?.(); if (this.closed || this.build !== n) return null; this.build = 0; if (nav) adoptNav(map, nav); if (land) adoptTerrain(map, land); return new RoomWorld(++this.session, spec, map, this.offset); }
     catch (e) { this.env.log(`Raum ${this.code}: Welt nicht erzeugt`, e); if (this.build === n) this.build = 0; this.notice('Die Expedition lässt sich gerade nicht starten. Versucht es noch einmal.', 'bad'); return null; }
   }
-  private spec(regionId: RegionId, seed: number, difficulty: DifficultyId): MapSpec { return { regionId, seed, difficulty, buildings: { ...(this.lead ?? this.seats[0]!).hero.base.buildings } }; }
+  private spec(regionId: RegionId, seed: number, difficulty: DifficultyId, quest?: QuestSpec): MapSpec { return { regionId, seed, difficulty, buildings: { ...(this.lead ?? this.seats[0]!).hero.base.buildings }, ...(quest ? { quest } : {}) }; }
   private enter(w: RoomWorld, who: Seat[], phase: RoomPhase, region: RegionId | null, difficulty: DifficultyId | null) {
     this.world = w; this.worldAt = this.env.now(); this.phase = phase; this.region = region; this.difficulty = difficulty; this.aim = null; for (const s of this.seats) s.link = null;
     for (const s of who) { s.link = w.add(s.hero.setup); s.activeAt = 0; s.outAt = this.worldAt; } this.balance(); w.every = this.every || w.every; this.changed();
@@ -194,9 +195,9 @@ export class Room {
     for (const [s, p] of at) if (s.link) { const a = s.link.player, f = w.world.freeSpot(p.x, p.z, a.radius); a.x = a.px = f.x; a.z = a.pz = f.z; a.facing = a.pf = p.facing; }
     for (const s of this.seats) if (s.link && s.conn) this.show(s);
   }
-  private toRun(region: RegionId, difficulty: DifficultyId) { this.starting++; return this.safely('Aufbruch', this.beginRun(region, difficulty).finally(() => { this.starting--; })); }
-  private async beginRun(region: RegionId, difficulty: DifficultyId) {
-    const id = randomUUID(), spec = this.spec(region, randomInt(2 ** 31 - 1), difficulty); let who: Seat[] = [], off = false; const undo = () => void Promise.allSettled(who.map((s) => this.env.backend.cancelRun(id, s.account.id)));
+  private toRun(region: RegionId, difficulty: DifficultyId, quest?: QuestSpec) { this.starting++; return this.safely('Aufbruch', this.beginRun(region, difficulty, quest).finally(() => { this.starting--; })); }
+  private async beginRun(region: RegionId, difficulty: DifficultyId, quest?: QuestSpec) {
+    const id = randomUUID(), spec = this.spec(region, randomInt(2 ** 31 - 1), difficulty, quest); let who: Seat[] = [], off = false; const undo = () => void Promise.allSettled(who.map((s) => this.env.backend.cancelRun(id, s.account.id)));
     // Kündigt sich inzwischen die Erneuerung an, unterbleibt der Aufbruch; ist der Eintrag schon angelegt, wartet sie auf ihn.
     const w = await this.make(spec, async () => { if ((off = this.env.draining)) return; who = this.seats.filter((s) => s.link); await this.env.backend.openRun({ runId: id, region, difficulty, seed: spec.seed, startedAt: Date.now(), players: who.map((s) => ({ accountId: s.account.id, characterId: s.hero.characterId })) }); });
     if (off) this.notice('Der Server startet gleich neu. Neue Expeditionen sind erst danach möglich.'); if (!w || off) { this.admitAll(); return undo(); }

@@ -18,7 +18,7 @@ export const allWorlds = (p: ProfileSave): WorldSave[] => [p, ...Object.values(p
 /** Steht in dieser Welt noch nichts, was jemand vermissen könnte? */
 function blank({ resources, hub, story }: WorldSave): boolean {
   const early: string[] = [PROLOG_OPEN, PROLOG_REST, FILM_SEEN], some = (l: object) => Object.values(l).some((n) => n > 0);
-  return !some(resources) && !some(hub.buildings) && !some(hub.sanctuary) && !Object.keys(story.bosses).length && !story.lore.length && !story.goals.length && Object.keys(story.flags).every((f) => early.includes(f));
+  return !some(resources) && !some(hub.buildings) && !some(hub.sanctuary) && !Object.keys(story.bosses).length && !story.lore.length && !story.goals.length && !Object.keys(story.chapters ?? {}).length && Object.keys(story.flags).every((f) => early.includes(f));
 }
 /**
  * Räumt leere Welten ohne Bewohner weg und setzt die Formatfassung. Bleibt nur eine Welt, gilt wieder der frühere Aufbau, den auch die vorige

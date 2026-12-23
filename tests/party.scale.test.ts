@@ -5,7 +5,8 @@ import type { ClassId, RegionId } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
 import { Enemies } from '../src/sim/registry';
 import { rollDrops } from '../src/sim/loot';
-import { PARTY, inTurn, livingFoes, partyScale, type PartySize } from '../src/sim/party';
+import { partyXp, PARTY, inTurn, livingFoes, partyScale, type PartySize } from '../src/sim/party';
+import { withPace } from '../src/data/pace';
 import { compose, fightsOf, startFight, waveBudget } from '../src/sim/world/encounters';
 
 const CLASSES: ClassId[] = ['guardian', 'arcanist', 'shade', 'soulcaller'], SIZES: PartySize[] = [1, 2, 3, 4];
@@ -81,4 +82,8 @@ describe('Mehrere Welten in einem Prozess', () => {
     const all = plans.map((p) => make(...p)); for (let t = 0; t < T; t++) for (const w of t % 2 ? all : [...all].reverse()) play(w, t); expect(all.map(hash)).toEqual(alone);
   });
   it('Räumen einer Welt lässt die andere unberührt', () => { const a = make(4, 'woods', 5), b = make(4, 'woods', 5); run(a, 0.5); run(b, 0.5); const n = livingFoes(b); expect(n).toBeGreaterThan(0); slay(a); run(a, 0.1); expect(livingFoes(b)).toBe(n); });
+});
+it('neues Tempo: Erfahrung je Kopf sinkt mit der Gruppe, je Lauf bleibt sie für alle zusammen mehr', () => {
+  expect([1, 2, 3, 4].map((n) => [partyXp(n), PARTY[n as PartySize].reward])).toEqual([1, 2, 3, 4].map((n) => [PARTY[n as PartySize].reward, PARTY[n as PartySize].reward])); // bisherige Stellung: wie die Fundchance
+  withPace(true, () => { for (const n of [2, 3, 4]) { expect(partyXp(n)).toBeLessThan(partyXp(n - 1)); expect(partyXp(n) * n).toBeGreaterThan(partyXp(n - 1) * (n - 1)); } });
 });

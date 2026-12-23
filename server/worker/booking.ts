@@ -17,7 +17,7 @@ import { type Saves, checkEnvelope } from './saves';
 
 export interface RunStart { /** zufällig, eindeutig */ id: string; region: RegionId; difficulty: DifficultyId; seed: number; players: { accountId: number; characterId: string }[] }
 /** Was ein Spieler aus einem Lauf mitnimmt. `left`: selbst gegangen, zählt wie ein Abbruch · `disconnected`: Trennung oder Ende des Dienstes, alles Gefundene bleibt */
-export interface RunShare { run: Pick<RunState, 'time' | 'cleared' | 'secrets' | 'bossDown'>; loot: RunPlayerLoot; /** Geschichts-Ereignisse in ihrer Reihenfolge */ story: string[]; /** Taten aller Beteiligten; fehlt in Einträgen aus älteren Fassungen */ party?: RunDeed[]; outcome: 'victory' | 'failed' | 'left' | 'disconnected' }
+export interface RunShare { run: Pick<RunState, 'time' | 'cleared' | 'secrets' | 'bossDown' | 'quest'>; loot: RunPlayerLoot; /** Geschichts-Ereignisse in ihrer Reihenfolge */ story: string[]; /** Taten aller Beteiligten; fehlt in Einträgen aus älteren Fassungen */ party?: RunDeed[]; outcome: 'victory' | 'failed' | 'left' | 'disconnected' }
 /** Abgelegte Beute eines offenen Laufs; `final` = Endstand, sonst Zwischenstand */ type KeptShare = RunShare & { final?: true };
 interface ResultRow { run_id: string; account_id: number; character_id: string; state: 'open' | 'booked'; payload: string | null; summary: string | null; rev: number | null; region: RegionId; difficulty: DifficultyId; seed: number; ended_at: number | null }
 

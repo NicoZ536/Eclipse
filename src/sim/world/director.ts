@@ -6,7 +6,7 @@ import { damp, dist2, hypot } from '../../core/math';
 import { Enemies, Regions } from '../registry';
 import { rollDrops } from '../loot';
 import { raiseFallen, reviveActor } from '../combat/downed';
-import { leadPlayer, partyOf, isGroup } from '../party';
+import { leadPlayer, partyOf, partyXp, isGroup } from '../party';
 import { updateDialogs } from './dialogs';
 import { keepRunEffects } from './effects';
 import { compose, fightIn, gatherHeroes, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget } from './encounters';
@@ -19,6 +19,7 @@ import { updateRescue } from './rescue';
 import { updateOrders } from './orders';
 import { arrivalLine, endingFor } from './talk';
 import { initProlog, updateProlog } from './prolog';
+import { initQuest, questAim, updateQuest } from './quests';
 
 export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: number; level: number; reward: number }> = {
   wanderer: { name: 'Wanderer', hp: 1, dmg: 1, level: 0, reward: 1 }, veteran: { name: 'Veteran', hp: 1.5, dmg: 1.35, level: 6, reward: 1.5 },
@@ -35,11 +36,11 @@ const isKey = (r: MapRoom) => r.tags.includes('key');
 const bossRoom = (w: World) => w.map.rooms.find((r) => r.type === 'boss');
 
 export function initDirector(w: World) {
-  const s = w.state, d = DIFFICULTY[s.spec.difficulty]; w.mem.level = (Regions.find(s.spec.regionId)?.level ?? 1) + d.level; w.mem.reward = d.reward; w.mem.spawned = {};
+  const s = w.state, d = DIFFICULTY[s.spec.difficulty]; w.mem.level = (s.spec.quest?.level ?? Regions.find(s.spec.regionId)?.level ?? 1) + d.level; w.mem.reward = d.reward; w.mem.spawned = {};
   if (s.run.phase === 'hub') { initHub(w); return; } if (w.map.scene === 'prolog') { initProlog(w); return; }
   // Kartenverweise auf Tore (Index) in echte IDs übersetzen; Geheimwände und Rätseltore öffnet kein Raumkampf.
   w.mem.keepGate = {}; for (const i of s.interactables) if (i.data.gate !== undefined) { i.data.gate = s.gates[i.data.gate]!.id; w.mem.keepGate[i.data.gate] = true; }
-  w.mem.keysLeft = w.map.rooms.filter(isKey).length; w.mem.goalT = 0; updateObjective(w);
+  w.mem.keysLeft = w.map.rooms.filter(isKey).length; w.mem.goalT = 0; if (s.spec.quest) initQuest(w); updateObjective(w);
 }
 
 export function updateDirector(w: World, dt: number) {
@@ -48,7 +49,7 @@ export function updateDirector(w: World, dt: number) {
   if (s.run.phase === 'hub') { updateHub(w, dt); updateScenes(w, dt); return; }
   for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
   if (w.map.scene === 'prolog') { if (s.run.phase === 'active') { keepRunEffects(w); updateProlog(w, dt); updateRescue(w, dt); } s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0); updateOrders(w, dt); updateMood(w, dt); return; } // die erste Mission führt sich selbst
-  if (s.run.phase === 'active') { keepRunEffects(w); triggerRooms(w); updateFights(w, dt); updateRescue(w, dt); updateBoss(w, dt); openExit(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
+  if (s.run.phase === 'active') { keepRunEffects(w); triggerRooms(w); updateFights(w, dt); updateRescue(w, dt); updateBoss(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
   s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0);
   updateOrders(w, dt); updateMood(w, dt); updateScenes(w, dt);
 }
@@ -66,10 +67,11 @@ function updateScenes(w: World, dt: number) {
 }
 
 // ---------------------------------------------------------------- Räume
+/** Auftragsarten, die ihre Zielräume selbst besetzen */ const OWN_ROOMS = new Set<string>(['free', 'seals', 'hunt']);
 function triggerRooms(w: World) {
-  const seen = w.mem.spawned as Record<number, boolean>;
+  const seen = w.mem.spawned as Record<number, boolean>, own = OWN_ROOMS.has(w.state.spec.quest?.kind ?? '');
   for (const r of w.map.rooms) {
-    if (seen[r.id]) continue; const locked = r.tags.includes('lock');
+    if (seen[r.id] || (own && r.tags.some((t) => t.startsWith('mark:')))) continue; const locked = r.tags.includes('lock');
     if (r.type === 'boss') { if (w.players.some((p) => w.isAlive(p) && inRoom(r, p, -3))) enterBoss(w, r); continue; }
     if (r.type === 'elite') { if (w.players.some((p) => w.isAlive(p) && inRoom(r, p, -1))) keyFight(w, r); continue; }
     if (r.type === 'treasure' && r.tags.includes('guarded')) { if (near(w, r, 12)) startFight(w, r.id, { kind: 'guard', waves: [compose(w, waveBudget(w, r.depth, 0.6), r.depth, r.depth > 0.6 ? 1 : 0)] }); continue; }
@@ -134,7 +136,7 @@ function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {
   raiseFallen(w, room ?? { x, z }); for (const p of w.players) { if (p.downed && !p.dead) reviveActor(w, p, 0, 0.4); w.toast(p.id, w.mem.firstWin ? text.bossDown : text.again.bossDown, 'epic'); }
   if (room) { setRoomGates(w, room.id, false); if (!s.run.cleared.includes(room.id)) s.run.cleared.push(room.id); w.emit({ type: 'room', roomId: room.id, what: 'cleared' }); }
   spawnChest(w, room?.id ?? -1, x - 2.5, z + 1, 4); w.mem.exit = { t: EXIT_DELAY, x: x + 2.5, z: z + 1, roomId: room?.id ?? -1 };
-  healOrb(w, x, z + 3, 0.5); w.mem.bossDown = s.run.bossDown = true; if (def.id === 'eclipse_heart') w.mem.endingT = 6; updateObjective(w);
+  healOrb(w, x, z + 3, 0.5); w.mem.bossDown = s.run.bossDown = true; if (s.run.quest) { s.run.quest.complete = true; s.run.quest.done = s.run.quest.need; } if (def.id === 'eclipse_heart') w.mem.endingT = 6; updateObjective(w);
 }
 
 // ---------------------------------------------------------------- Ereignisse der übrigen Systeme
@@ -144,7 +146,7 @@ function readEvents(w: World) {
     const e = w.events[w.mem.seen]!; if (e.type === 'bossIntro') w.mem.intro = true;
     if (e.type !== 'death' || e.kind !== 'enemy' || w.actor(e.actorId)?.ownerId) continue; // Beschwörungen zählen nicht
     const d = Enemies.get(e.defId), lvl = w.mem.level as number;
-    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyOf(w).reward)); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss ? 'boss' : e.elite ? 'elite' : 'normal'); }
+    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyXp(w.players.length))); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss ? 'boss' : e.elite ? 'elite' : 'normal'); }
     if (e.boss && d.boss) bossFallen(w, e);
   }
 }
@@ -166,12 +168,14 @@ function guide(w: World, aim: MapRoom[]): Actor | undefined {
 }
 function updateObjective(w: World) {
   const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active') return; const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = keys.filter((r) => !run.cleared.includes(r.id));
-  const aim = w.mem.bossDown || run.bossId ? [] : open.length ? open : boss ? [boss] : [];
+  const quest = run.quest && run.quest.kind !== 'boss' ? questAim(w) : null;
+  const aim = quest ? w.map.rooms.filter((r) => quest.rooms?.includes(r.id)) : w.mem.bossDown || run.bossId ? [] : open.length ? open : boss ? [boss] : [];
   const p = (isGroup(w) ? guide(w, aim) : null) ?? w.players.find((o) => !o.dead) ?? w.map.spawn, here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; const from = w.mem.here ?? w.map.rooms.find((r) => r.type === 'start')?.id ?? 0;
   const point = (targets: number[]) => { const r = nextRoom(w, from, targets); return r ? { x: r.x, z: r.z } : null; };
   const fight = fightsOf(w).find((f) => f.locked && !f.done);
-  if (w.mem.bossDown) { const portal = w.state.interactables.find((i) => i.kind === 'exit_portal'); run.objective = w.mem.firstWin === false ? t.again.leave : t.leave; run.goal = portal ? { x: portal.x, z: portal.z } : null; }
-  else if (run.bossId) { const b = w.actor(run.bossId); run.objective = `Besiege: ${b?.name ?? 'den Boss des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
+  if (quest && !fight) { run.objective = quest.text; run.goal = quest.at ? { x: quest.at.x, z: quest.at.z } : aim.length ? point(aim.map((r) => r.id)) : null; }
+  else if (w.mem.bossDown) { const portal = w.state.interactables.find((i) => i.kind === 'exit_portal'); run.objective = w.mem.firstWin === false ? t.again.leave : t.leave; run.goal = portal ? { x: portal.x, z: portal.z } : null; }
+  else if (run.bossId && !quest) { const b = w.actor(run.bossId); run.objective = `Besiege: ${b?.name ?? 'den Boss des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
   else if (fight) { const r = roomById(w, fight.roomId)!; run.objective = fight.waves.length > 1 ? `Überlebt – Welle ${fight.wave} von ${fight.waves.length}` : 'Besiegt alle Gegner'; run.goal = { x: r.x, z: r.z }; }
   else if (open.length) { run.objective = `${t.seals} (${keys.length - open.length}/${keys.length})`; run.goal = point(open.map((r) => r.id)); }
   else { run.objective = t.toBoss; run.goal = boss ? point([boss.id]) : null; }

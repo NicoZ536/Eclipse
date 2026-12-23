@@ -412,7 +412,8 @@ Einzige Quelle: `PARTY` in `src/sim/party.ts`. Keine andere Datei vergleicht `pl
 | Wellenbudget | 1 | 1,3 | 1,65 | 2 |
 | Köpfe je Welle höchstens | 9 | 9 | 10 | 12 |
 | Eliten im Schlüsselkampf | 1 | 2 | 2 | 3 |
-| Erfahrung je Gegner und Fundchance je gewöhnlichem Gegner, je Kopf | 1 | 1 | 0,82 | 0,72 |
+| Erfahrung je Gegner, je Kopf | 1 | 0,85 | 0,68 | 0,55 |
+| Fundchance je gewöhnlichem Gegner, je Kopf | 1 | 1 | 0,82 | 0,72 |
 | Fundchance je Elite, je Kopf | 1 | 1 | 0,6 | 0,45 |
 | Abklingzeit der Synergien je Ziel | 1 | 1 | 1,25 | 1,5 |
 | Lebende Gegner je Welt höchstens | 24 | 24 | 18 | 18 |

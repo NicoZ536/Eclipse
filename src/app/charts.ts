@@ -7,8 +7,8 @@ import type { RegionId } from '../contracts/ids';
 import type { MapSpec } from '../contracts/sim';
 import type { Chart } from './chart';
 
-/** Wovon die Karte abhängt: Gebiet und Startwert, in der Zuflucht auch der Ausbau. */
-const keyOf = (s: MapSpec) => (s.scene ? `${s.scene}|${s.seed}` : s.regionId === 'hub' ? `hub|${s.seed}|${JSON.stringify(Object.entries(s.buildings).sort())}` : `${s.regionId}|${s.seed}`);
+/** Wovon die Karte abhängt: Gebiet, Startwert und Auftrag, in der Zuflucht auch der Ausbau. */
+const keyOf = (s: MapSpec) => (s.scene ? `${s.scene}|${s.seed}` : s.regionId === 'hub' ? `hub|${s.seed}|${JSON.stringify(Object.entries(s.buildings).sort())}` : `${s.regionId}|${s.seed}${s.quest ? `|${s.quest.id}|${s.quest.site}` : ''}`);
 
 /** Was der Helfer können muss; Tests setzen einen eigenen ein. */
 export interface ChartWorker { postMessage(s: MapSpec): void; terminate(): void; onmessage: ((e: { data: Chart }) => void) | null; onerror: ((e: unknown) => void) | null }
@@ -21,6 +21,8 @@ export class Charts {
   /** Diese Karten vorbereiten, in dieser Reihenfolge. Fertige Gebiete bleiben bis zum Betreten liegen, eine Zuflucht nur im jetzigen Ausbau. */
   plan(specs: MapSpec[]) {
     for (const s of specs) if (s.regionId === 'hub') for (const [k, r] of this.ready) if (r.spec.regionId === 'hub' && k !== keyOf(s)) this.ready.delete(k);
+    // Ein anderer Auftrag im selben Gebiet braucht eine andere Karte: Die nicht mehr passende gibt ihren Speicher frei.
+    const keys = new Set(specs.map(keyOf)); for (const [k, r] of this.ready) if (r.spec.quest && !keys.has(k) && specs.some((s) => s.regionId === r.spec.regionId && !s.scene)) this.ready.delete(k);
     this.todo = specs.filter((s) => { const k = keyOf(s); return !this.ready.has(k) && (!this.busy || k !== keyOf(this.busy)); }); this.next();
   }
   /** Startwert eines vorbereiteten, begonnenen oder vorgemerkten Gebiets, sonst ein frischer */

@@ -6,6 +6,7 @@ import { Rng, hash2, hashString } from '../core/rng';
 import { ITEM_SLOT_TYPES, MAX_UPGRADE, findBase, generateItem, rank, rollAffix } from '../data/items';
 import { formatStat } from '../data/affixes';
 import { findTrait, rollTrait, traitPower, traitAmount, traitsOf } from '../data/traits';
+import { pace } from '../data/pace';
 import { SANCTUARY, findSanctuary, type SanctuaryDef } from '../data/sanctuary';
 import { type Cost, activeCharacter, costText, count, done, fail, findItem, grant, metaRng, newId, pay } from './common';
 import { INVENTORY_CAP, canEquip, rarityCost as tier, regionalFor, sellValue, upgradeStepCost } from './inventory';
@@ -14,6 +15,7 @@ import { elementsOf } from './setup';
 // ---------------------------------------------------------------- Gebäude
 export const MAX_BUILDING = 3;
 export const BUILDING_NAME: Record<BuildingId, string> = { smithy: 'Schmiede', archive: 'Archiv', sanctuary: 'Heiligtum', market: 'Händler', training: 'Trainingsplatz', portal: 'Portal' };
+/** Grundkosten; das Tempo setzt data/pace.ts. */
 const BUILDING_COST: Record<BuildingId, [Cost, Cost, Cost]> = {
   smithy: [{ gold: 600, moonwood: 20 }, { gold: 2000, essence: 120, valtherite: 35, moonwood: 30 }, { gold: 5000, essence: 350, emberglass: 45, shards: 30 }],
   archive: [{ gold: 450, essence: 60, moonwood: 15 }, { gold: 1600, essence: 180, valtherite: 25, tidepearl: 20 }, { gold: 4200, essence: 450, voidcore: 20, shards: 25 }],
@@ -31,7 +33,8 @@ export const BUILDING_EFFECT: Record<BuildingId, [string, string, string, string
   training: ['Klasse und Begleiter wählen.', '+5 % Erfahrung, Zurücksetzen zum halben Preis.', '+10 % Erfahrung, Zurücksetzen kostenlos.', '+15 % Erfahrung.'],
   portal: ['Reise in freigeschaltete Gebiete.', '+5 % Vorräte bei einem Sieg, +7 % gerettete Vorräte bei einer Niederlage.', '+10 % Vorräte bei einem Sieg, +14 % gerettete Vorräte bei einer Niederlage.', '+15 % Vorräte bei einem Sieg, +21 % gerettete Vorräte bei einer Niederlage.'],
 };
-export const buildingCost = (p: ProfileSave, id: BuildingId): Cost | null => BUILDING_COST[id][p.hub.buildings[id]] ?? null;
+const paced = (c: Cost | undefined, i: number): Cost | null => { if (!c) return null; const out: Cost = {}; for (const k in c) { const r = k as ResourceId; out[r] = Math.round(c[r]! * pace().building[r === 'gold' ? 'gold' : 'goods'][i]!); } return out; };
+export const buildingCost = (p: ProfileSave, id: BuildingId): Cost | null => paced(BUILDING_COST[id][p.hub.buildings[id]], p.hub.buildings[id]);
 export const buildingInfo = (p: ProfileSave, id: BuildingId) => { const level = p.hub.buildings[id]; return { id, name: BUILDING_NAME[id], level, max: MAX_BUILDING, cost: buildingCost(p, id), current: BUILDING_EFFECT[id][level]!, next: BUILDING_EFFECT[id][level + 1] ?? null }; };
 export const upgradeBuilding = (id: BuildingId): MetaAction => (p, c) => {
   if (!BUILDING_IDS.includes(id)) return fail('Unbekanntes Gebäude'); const cost = buildingCost(p, id); if (!cost) return fail('Vollständig ausgebaut');

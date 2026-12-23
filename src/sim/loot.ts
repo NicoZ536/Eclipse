@@ -5,6 +5,7 @@ import type { DifficultyId, Rarity, ResourceId } from '../contracts/ids';
 import { REGION_RESOURCE } from '../contracts/ids';
 import { dist } from '../core/math';
 import { generateItem, rank } from '../data/items';
+import { pace } from '../data/pace';
 import { DIFFICULTY } from './world/director';
 import { fv } from './combat/effects';
 import { usedElements } from './elements';
@@ -14,8 +15,6 @@ import { Regions } from './registry';
 export type LootRank = 'normal' | 'elite' | 'boss';
 /** Fundglück je Schwierigkeitsgrad: bessere Seltenheiten statt bloß mehr Gegenstände. */
 export const DIFFICULTY_LUCK: Record<DifficultyId, number> = { wanderer: 0, veteran: 0.4, nightmare: 0.9, eclipse: 1.6 };
-/** Pechschutz: ab SOFT Funden ohne Legendäres steigt das Glück, bei HARD ist der nächste sicher. */
-export const PITY_SOFT = 30, PITY_HARD = 75;
 
 type Range = [number, number];
 interface Table {
@@ -33,7 +32,7 @@ const TABLES: Record<LootRank | 'chest1' | 'chest2' | 'chest3' | 'chest4', Table
 };
 
 /** Gegnerlevel des laufenden Gebiets. */
-export const areaLevel = (w: World): number => (Regions.find(w.state.spec.regionId)?.level ?? 1) + DIFFICULTY[w.state.spec.difficulty].level;
+export const areaLevel = (w: World): number => (w.state.spec.quest?.level ?? Regions.find(w.state.spec.regionId)?.level ?? 1) + DIFFICULTY[w.state.spec.difficulty].level;
 export const regionResource = (w: World): ResourceId | null => { const r = w.state.spec.regionId; return r === 'hub' ? null : REGION_RESOURCE[r]; };
 /** Gegenstandslevel: folgt dem Gegner, bleibt aber für den Träger nutzbar (Koop mit stärkerem Host). Höchstlevel ohne Deckel. */
 export const dropLevel = (enemyLevel: number, playerLevel: number): number => (playerLevel >= 30 ? enemyLevel : Math.min(enemyLevel, playerLevel + 4));
@@ -44,8 +43,8 @@ const put = (w: World, p: Actor, x: number, z: number, r: number, o: Partial<Pic
 /** Würfelt einen Gegenstand für einen Spieler (Klasse, Glück, Pechschutz) – ohne ihn abzulegen. */
 export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; level?: number } = {}) {
   const setup = p.setup!, pity = (w.mem.pity ??= {}) as Record<number, number>, n = (pity[p.id] ??= setup.pity ?? 0), itemLevel = dropLevel(o.level ?? areaLevel(w), p.level);
-  const luck = (o.luck ?? 0) + (setup.luck ?? 0) + DIFFICULTY_LUCK[w.state.spec.difficulty] + Math.max(0, n - PITY_SOFT) / 20;
-  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= PITY_HARD && itemLevel >= 5 ? 'legendary' : o.min, prefer: setup.weapon, elements: usedElements(setup) });
+  const luck = (o.luck ?? 0) + (setup.luck ?? 0) + DIFFICULTY_LUCK[w.state.spec.difficulty] + Math.max(0, n - pace().pity.soft) / 20;
+  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= pace().pity.hard && itemLevel >= pace().pity.from ? 'legendary' : o.min, prefer: setup.weapon, elements: usedElements(setup) });
   pity[p.id] = rank(it.rarity) >= rank('legendary') ? 0 : n + 1; return it;
 }
 /** `find` senkt alle Fundchancen: Größere Gruppen erschlagen mehr Gegner, jeder soll je Lauf etwa gleich viel finden. */

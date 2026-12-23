@@ -5,13 +5,13 @@ import { ATTRIBUTE_IDS, ATTRIBUTE_NAME } from '../contracts/meta';
 import { Abilities, Classes, Talents } from '../sim/registry';
 import { SPECIALS, findSpecial } from '../data/specials';
 import { sanctuaryPerk } from '../data/sanctuary';
+import { CURVES, afterglowXp, pace, xpForLevel } from '../data/pace';
 import { type Cost, done, fail, grant, pay } from './common';
 
 export const MAX_LEVEL = 30, ATTRIBUTES_PER_LEVEL = 3, TALENTS_PER_LEVEL = 1;
-/** Anfangs etwa gleichmäßig mit den Regionen, ab Level 20 deutlich steiler. Erfahrung für den Aufstieg von `level` auf `level + 1`. `character.xp` zählt innerhalb des aktuellen Levels. */
-export const xpForLevel = (level: number): number => Math.round((230 * level * (1 + (level / 19) ** 3)) / 10) * 10;
+export { xpForLevel };
 /** Auf Höchstlevel füllt Erfahrung die „Nachglut“: Jede volle Leiste schenkt Rohstoffe. */
-export const AFTERGLOW_XP = xpForLevel(MAX_LEVEL), AFTERGLOW_REWARD: Cost = { gold: 1200, essence: 120, shards: 10 };
+export const AFTERGLOW_REWARD: Cost = { gold: 1200, essence: 120, shards: 10 };
 
 export const attributePointsAt = (level: number) => (level - 1) * ATTRIBUTES_PER_LEVEL;
 export const talentPointsAt = (level: number) => (level - 1) * TALENTS_PER_LEVEL;
@@ -20,11 +20,18 @@ export const talentRanks = (c: CharacterSave): number => Object.values(c.talents
 /** Boni auf erhaltene Erfahrung durch Basis und Heiligtum. */
 export const xpBonus = (p: ProfileSave): number => p.hub.buildings.training * 0.05 + p.hub.buildings.archive * 0.03 + sanctuaryPerk(p.hub.sanctuary, 'xp');
 
+/** Erfahrung, die der Balken auf diesem Level fasst (`character.xp` zählt innerhalb des Levels). */
+export const barOf = (level: number): number => (level >= MAX_LEVEL ? afterglowXp() : xpForLevel(level));
+/** Rechnet einen angefangenen Balken aus einer anderen Kurve um, vor wie zurück: Der Anteil bleibt, nie kommt dadurch ein Aufstieg hinzu oder geht einer verloren. */
+export function carryXp(level: number, xp: number, curve: unknown): number {
+  const from = typeof curve === 'number' ? curve : 1, old = CURVES[from], bar = barOf(level); if (from === pace().curve || !old) return Math.min(bar - 1, xp);
+  return Math.min(bar - 1, Math.floor((Math.max(0, xp) / (level >= MAX_LEVEL ? old.afterglow : old.level(level))) * bar));
+}
 /** Schreibt Erfahrung gut; liefert Aufstiege und gefüllte Nachglut-Leisten. */
 export function gainXp(p: ProfileSave, c: CharacterSave, amount: number): { levels: number; afterglow: number; learnable: string[] } {
   c.xp += Math.max(0, Math.round(amount)); let levels = 0, afterglow = 0; const from = c.level;
   while (c.level < MAX_LEVEL && c.xp >= xpForLevel(c.level)) { c.xp -= xpForLevel(c.level); c.level++; levels++; c.attributePoints += ATTRIBUTES_PER_LEVEL; c.talentPoints += TALENTS_PER_LEVEL; }
-  if (c.level >= MAX_LEVEL) while (c.xp >= AFTERGLOW_XP) { c.xp -= AFTERGLOW_XP; afterglow++; grant(p, AFTERGLOW_REWARD); }
+  if (c.level >= MAX_LEVEL) while (c.xp >= afterglowXp()) { c.xp -= afterglowXp(); afterglow++; grant(p, AFTERGLOW_REWARD); }
   const learnable = levels ? learnables(c).filter((a) => a.level > from && a.level <= c.level && !c.unlockedAbilities.includes(a.id)).map((a) => a.id) : [];
   return { levels, afterglow, learnable };
 }

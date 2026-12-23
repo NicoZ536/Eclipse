@@ -6,11 +6,12 @@ import type { ItemInstance } from '../src/contracts/meta';
 import { Rng } from '../src/core/rng';
 import { AFFIXES } from '../src/data/affixes';
 import { ITEM_BASES, ITEM_SLOT_TYPES, RARITY_DEF, affixRange, findBase, generateItem, rank, rollRarity } from '../src/data/items';
+import { pace } from '../src/data/pace';
 import { inflect } from '../src/data/items/names';
 import { LEGENDARY_CLASSES, SETS, countSets, setEffects } from '../src/data/legendaries';
 import { LEGENDARIES } from '../src/data/legendaryIds';
 import type { World } from '../src/sim/World';
-import { PITY_HARD, dropLevel, rollChest, rollDrops, rollItem, updatePickups } from '../src/sim/loot';
+import { dropLevel, rollChest, rollDrops, rollItem, updatePickups } from '../src/sim/loot';
 import { Effects } from '../src/sim/registry';
 
 const N = 20000;
@@ -70,8 +71,8 @@ describe('Beutewürfe', () => {
     const s = world(lvl(10)); for (let i = 0; i < 200; i++) rollDrops(s.w, 'shadeling', s.p.x, s.p.z, 'normal'); expect(s.w.state.pickups.every((x) => x.kind === 'health')).toBe(true);
   });
   it('schützt vor Pechsträhnen und nimmt den Stand aus dem Spielstand mit', () => {
-    for (const seed of [1, 2, 3, 4, 5]) { const { w, p } = world({ ...lvl(10), seed }); let since = 0, max = 0; for (let i = 0; i < 1500; i++) { since = rank(rollItem(w, p, { level: 10 }).rarity) >= 4 ? 0 : since + 1; max = Math.max(max, since); } expect(max).toBeLessThanOrEqual(PITY_HARD); }
-    const { w, p } = world(lvl(10, { pity: PITY_HARD })); expect(rank(rollItem(w, p, { level: 10 }).rarity)).toBeGreaterThanOrEqual(4); expect(w.mem.pity[p.id]).toBe(0);
+    for (const seed of [1, 2, 3, 4, 5]) { const { w, p } = world({ ...lvl(10), seed }); let since = 0, max = 0; for (let i = 0; i < 1500; i++) { since = rank(rollItem(w, p, { level: 10 }).rarity) >= 4 ? 0 : since + 1; max = Math.max(max, since); } expect(max).toBeLessThanOrEqual(pace().pity.hard); }
+    const { w, p } = world(lvl(10, { pity: pace().pity.hard })); expect(rank(rollItem(w, p, { level: 10 }).rarity)).toBeGreaterThanOrEqual(4); expect(w.mem.pity[p.id]).toBe(0);
   });
   it('wirkt Goldfund und Schwierigkeit aus, deckelt Gegenstandslevel', () => {
     const gold = (goldFind: number) => { const { w, p } = world(lvl(10, { goldFind })); for (let i = 0; i < 100; i++) rollDrops(w, 'lost', p.x, p.z, 'elite'); return w.state.pickups.reduce((s, x) => s + (x.resource === 'gold' ? x.amount : 0), 0); }; expect(gold(0.5) / gold(0)).toBeCloseTo(1.5, 1);
