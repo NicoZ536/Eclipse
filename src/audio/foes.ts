@@ -34,7 +34,7 @@ export class Foes {
   /** Schild eines Gegners zerspringt; beim Aschenfürsten erzählt das der Sturz */
   update(s: Scene, desk: Desk) {
     for (const a of s.g.state.actors) {
-      if (a.team !== 'foes') continue; const was = this.shields.get(a.id) ?? 0; if (was <= 0 && a.shield <= 0) continue; if (was > 0 && a.shield <= 0 && !a.dead && a.defId !== 'ash_tyrant') desk.play({ name: 'el_shield_pop', bus: a.boss ? 'boss' : 'foe', prio: PRIO.own, at: { x: a.x, z: a.z }, limits: [{ key: 'pop:foe', every: 0.3 }] }); this.shields.set(a.id, a.shield);
+      if (a.team !== 'foes') continue; const was = this.shields.get(a.id) ?? 0; if (was <= 0 && a.shield <= 0) continue; if (was > 0 && a.shield <= 0 && !a.dead && a.defId !== 'ash_tyrant') desk.play({ name: 'el_shield_pop', bus: a.boss ? 'boss' : 'foe', prio: PRIO.key, at: { x: a.x, z: a.z }, limits: [{ key: 'pop:foe', every: 0.3 }] }); this.shields.set(a.id, a.shield);
     }
     if (this.shields.size > 60) this.shields.clear();
   }

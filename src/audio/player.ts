@@ -17,12 +17,12 @@ export { PRIO, type Cue, type Point, type Prio } from './desk';
 /** Streuung je Anschlag */ const RATE = 0.04, LEVEL = 1.5;
 
 /**
- * Dichte: Ab so vielen Klängen je Sekunde schweigt fremdes Beiwerk, etwas später auch fremdes Normales. Eigenes, Gefahr, Boss und Wichtiges
- * (Tod, naher Angriff) nie. Schichten eines Ereignisses zählen als ein Anschlag; `sounds` begrenzt zusätzlich die Zahl der Stimmen.
+ * Dichte: Ab so vielen Klängen je Sekunde schweigt fremdes Beiwerk, etwas später auch fremdes Normales. Nahe Angriffe weichen erst ganz
+ * zuletzt; Eigenes, Gefahr, Boss, Tod und Schildbruch nie. Schichten eines Ereignisses zählen als ein Anschlag; `sounds` begrenzt zusätzlich die Zahl der Stimmen.
  */
 export interface Density { /** Anschläge je s */ events: number; /** Klänge je s */ sounds: number }
-export const BUDGET: Record<'full' | 'calm', Density> = { full: { events: 17, sounds: 23 }, calm: { events: 8, sounds: 12 } };
-/** So viel früher schweigt Beiwerk */ const EARLIER = 3; /** Näher beieinander ist es dasselbe Ereignis, m */ const TOGETHER = 1.5;
+export const BUDGET: Record<'full' | 'calm', Density> = { full: { events: 16, sounds: 20 }, calm: { events: 8, sounds: 12 } };
+/** So viel früher schweigt Beiwerk */ const EARLIER = 3; /** So viele Klänge mehr dürfen nahe Angriffe und eigene Geister noch, dann halten auch sie sich zurück */ const NEAR_MORE = 6; /** Näher beieinander ist es dasselbe Ereignis, m */ const TOGETHER = 1.5;
 
 /** So lange wartet ein Auftrag auf seinen Klang, s: Eigenes und Gefahr müssen sitzen, ein Fund darf einen Wimpernschlag später klingen. */
 const WAIT: Record<Cue['bus'], number> = { own: 0.12, danger: 0.15, boss: 0.3, foe: 0.25, ally: 0.25, world: 0.5, air: 0, ui: 0.5, score: 0.5 }, WAITING = 12;
@@ -35,8 +35,8 @@ export class Player {
   /** Material in m zwischen Ohr und Quelle; Audio.ts verbindet es mit der Karte */ blocked: ((at: Point) => number) | null = null;
   private synth = new Map<string, AudioBuffer>(); private limits = new Limits(); private voices: Voice[] = []; private told = new Set<string>();
   /** Klänge der letzten Sekunde als Ring; `heads` gilt nur für den ersten jedes Ereignisses */ private starts = new Float64Array(64).fill(-9); private heads = new Float64Array(64).fill(-9); private places = new Float64Array(192); private turn = 0; budget = BUDGET.full;
-  private crowded(now: number, back: boolean) {
-    let n = 0, m = 0; for (let i = 0; i < this.starts.length; i++) if (now - this.starts[i]! < 1) { n++; if (now - this.heads[i]! < 1) m++; } const less = back ? EARLIER : 0; return m >= this.budget.events - less || n >= this.budget.sounds - less;
+  private crowded(now: number, prio: Cue['prio']) {
+    let n = 0, m = 0; for (let i = 0; i < this.starts.length; i++) if (now - this.starts[i]! < 1) { n++; if (now - this.heads[i]! < 1) m++; } if (prio === PRIO.own) return n >= this.budget.sounds + NEAR_MORE; const less = prio === PRIO.back ? EARLIER : 0; return m >= this.budget.events - less || n >= this.budget.sounds - less;
   }
   /** Trägt einen Klang ein. Gleicher Augenblick, gleicher Bus, gleicher Ort: weitere Schicht desselben Anschlags. */
   private count(c: Cue, now: number) {
@@ -60,7 +60,7 @@ export class Player {
   play(c: Cue): boolean {
     const { ctx, mixer } = this, now = ctx.currentTime; if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') return false;
     let dist = 0, near = 1; if (c.at) { dist = Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z); near = c.level ? 1 : distanceGain(dist, c.far ? FAR_RANGE : RANGE); if (near < 0.01) return false; }
-    if (c.prio < PRIO.own && (c.bus === 'foe' || c.bus === 'ally') && this.crowded(now, c.prio === PRIO.back)) return false;
+    if (c.prio < PRIO.key && (c.bus === 'foe' || c.bus === 'ally') && this.crowded(now, c.prio)) return false;
     const limits = c.limits ?? limitsOf(c.name); if (!this.limits.free(limits, now)) return false;
     const vital = c.prio >= PRIO.own && c.bus !== 'ally' && c.bus !== 'world'; if (!this.again) this.tally.asked++;
     if (!this.again && c.take === undefined && !this.bank.has(c.name) && this.close(c.name)) { this.fetch(c.name, vital); if (this.hold(c, now)) return false; }

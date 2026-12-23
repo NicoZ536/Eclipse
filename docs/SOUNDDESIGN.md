@@ -180,7 +180,7 @@ Synergie: `sy_core` plus beide Elemente, zu zweit (`withId ≠ byId`) zusätzlic
 | 2,8 s | letzte Zeile | Sprache über Nachhall |
 | 8–12 s | Truhe, Portal | Stille, dann Bett ohne Schlagwerk |
 
-**Körper (`bossBody.ts`).** Kein Boss schweigt länger als eine Sekunde: Zwischen zwei Angriffen atmet oder rasselt er alle 1,1 bis 1,5 s, nie im Gleichmaß. Liegt er offen, klagt er im Wechsel oder als leise Schleife. Schwere Treffer entlocken Hirsch, Wächter und Tyrann höchstens alle 1,6 s einen Schmerzlaut; Orakel und Herz haben keinen passenden. Alles aus vorhandenen Klängen der eigenen Gattung, tiefer gestimmt. Eigene Ansagen und Schläge je Angriff samt Rate, Pegel und fester Fassung stehen in `BOSS_HOW` (`danger.ts`), etwa ein eigener Ton je Erinnerung des Herzens.
+**Körper (`bossBody.ts`).** Ein Boss soll nie länger als eine Sekunde schweigen (gemessen: eine Lücke von 1,02 s in 15 Kämpfen): Zwischen zwei Angriffen atmet oder rasselt er alle 1,1 bis 1,5 s, nie im Gleichmaß. Liegt er offen, klagt er im Wechsel oder als leise Schleife. Schwere Treffer entlocken Hirsch, Wächter und Tyrann höchstens alle 1,6 s einen Schmerzlaut; Orakel und Herz haben keinen passenden. Alles aus vorhandenen Klängen der eigenen Gattung, tiefer gestimmt. Eigene Ansagen und Schläge je Angriff samt Rate, Pegel und fester Fassung stehen in `BOSS_HOW` (`danger.ts`), etwa ein eigener Ton je Erinnerung des Herzens.
 
 Die Zeiten der Bosszeilen stammen aus dem Musikteil und sind beim Einbau gegen `bark` zu prüfen.
 
@@ -251,7 +251,7 @@ Heute liegt die Musik bei rechnerisch −36 (Gebiet) und −33 LUFS (Boss) [M+C]
 
 Verdrängte Klänge in 25 ms ausblenden, **nie in ihren ersten 80 ms**.
 
-**Dichte** (`BUDGET` in `player.ts`): höchstens 17 Anschläge und 23 Klänge je Sekunde (ruhige Klangdichte 8 und 12), darüber schweigt fremdes Normales, Beiwerk schon 3 früher. **Schichten desselben Ereignisses sind ein Anschlag**, sonst verdrängte ein satter Treffer drei kleine Gegner. Ausgenommen sind Eigenes, Gefahr, Boss, jeder Tod und Angriffe in der Nähe oder auf mich. Was nicht erklingt, verbraucht auch keine Bündelungsregel.
+**Dichte** (`BUDGET` in `player.ts`): höchstens 16 Anschläge und 20 Klänge je Sekunde (ruhige Klangdichte 8 und 12), darüber schweigt fremdes Normales, Beiwerk schon 3 früher, nahe Angriffe erst ab 6 Klängen darüber. **Schichten desselben Ereignisses sind ein Anschlag**, sonst verdrängte ein satter Treffer drei kleine Gegner. Ausgenommen sind Eigenes, Gefahr, Boss, jeder Tod und jeder gebrochene Schild. Was nicht erklingt, verbraucht auch keine Bündelungsregel.
 
 **Bündeln** (30 ms Sammelfenster; eigene Treffer, Parade und Gefahr sind ausgenommen und spielen sofort):
 
