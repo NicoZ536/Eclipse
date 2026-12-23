@@ -687,7 +687,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Liste | Inhalt |
 |---|---|
 | `kampf.json`, `gegner.json`, `welt.json` | 143, 117 und 161 neue Klänge mit Auslöser, Block, Paket, Ladeart, Rate und Zielpegel `rel_db` |
-| `abgeleitet.json` | 53 Klänge (55 Dateien), allein aus vorhandenen Aufnahmen gebaut; Rezepte in `../ableitungen.json`, Werkzeug `../ableiten.py` |
+| `abgeleitet.json` | 58 Klänge (61 Dateien), allein aus vorhandenen Aufnahmen gebaut; Rezepte in `../ableitungen.json`, Werkzeug `../ableiten.py` |
 | `akzente.json`, `stuecke.json` | musikalische Akzente je Tonart und Boss; Stücke mit Schleifen und Taktraster |
 | `bestand.json` | weitergenutzte ältere Klänge |
 | `../laute.json` | Laute der Personen: Stimme, Regie, Verfremdung, Schnitt |
@@ -708,13 +708,14 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Anlass | Klang | wo im Code |
 |---|---|---|
 | Talente, Segen, Funde, Begleiter | `wk_*`, `co_*`, am Ort der Wirkung, eine Stufe unter dem auslösenden Schlag; geladen nur, was die Figur trägt | `gifts.ts` |
+| Geschosse und Flächen aus Fundstücken | Sichelwelle `wk_crescent`, Messer `sp_throw`, zweiter Mond `ar_ring` | `kits.ts` (`LAUNCH`), `zones.ts` (`MOON`) |
 | Schild eines Gegners schließt sich | `foe_shield_on`: das Zerspringen rückwärts; am Zustand abgelesen, nie beim ersten Anblick | `foes.ts` |
 | Lücke in der Flut | `do_gap` beim Entstehen, `do_gap_loop` solange sie offen ist; läuft über `own`, damit Gefahr sie nicht wegdrückt | `zones.ts` (`LAID`, `GUIDE`) |
 | Spiegelbilder | `do_image_loop`, die zwei nächsten: trockenes Glas, das Echte weint | `bossClock.ts` |
 | Herz schwebt | `eh_hover_loop`, steigt mit dem Tempo, schweigt im Schadensfenster | `bossClock.ts` |
 | Schutzlicht verlischt, Strahl reißt ab | `eh_light_fade`, `beam_out` | `bossClock.ts`, `zones.ts` |
 | Sog, steigendes Wasser, Dornenboden | `do_pull_loop`, `zl_briar` | `zones.ts` |
-| Portal zur Heimkehr | `portal_build`, 1,8 s bis zum Einrasten wie im Bild, am Portal | `world.ts` |
+| Portal zur Heimkehr | `portal_build`, 1,8 s bis zum Einrasten wie im Bild, am Portal; nach dem Boss und am Ende eines Auftrags | `world.ts` |
 | Leise eigene Zustände (nass, unterkühlt, Schock, Blutung, Brand, Gift, unsichtbar …) | vorhandene Klänge, Beiwerk, höchstens alle 0,6 s | `self.ts` (`MY_SOFT`) |
 | Gesten (Fassung 34) | `ge_*` und Rüstung, auf dem Augenblick der Berührung, bis 12 m | `gestures.ts`; die Figur meldet sie über `RenderApi.onStir` |
 | Gepäck | `ui_bag_*`, `ui_pick`, `ui_wear_*` nach Stoff, `ui_unwear`, `ui_lock` | `src/ui/core/gearSound.ts` |

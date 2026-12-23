@@ -11,6 +11,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import type { ClipSet, StanceOverride, StyleId } from '../anim/clips';
 import { arm, bone, boot, cloth, fist, glow, leather, leg, neck, tinted, torso } from '../parts/body';
 import { belt, cape, capeChains, cowl, skirtChains } from '../parts/gear';
+import { outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
 import { FAN, boneMask, charm, fanHalf, ribPlate, soulLight, spineRidge } from './soulcaller_bone';
 import { ragHood, scapula, thornRag } from './soulcaller_garb';
 import { HOLLOW, PI, SOUL, banner, bannerChain, bellSleeve, lerp, robe, tatters, trimMetal } from './soulcaller_parts';
@@ -34,7 +35,7 @@ const PULLED: ClipSet = {
 PULLED.castUp = PULLED.summon!;
 
 function soulcaller(look: FigureLook, detail: number): FigureModel {
-  const t = look.armorTier, wt = look.weaponTier, w = look.weapon;
+  const g = outfit(look), t = look.armorTier, wt = look.weaponTier, w = look.weapon;
   const rig = bipedRig(body({ shW: 0.2, shH: 0.232, hipW: 0.092, neckH: 0.205, neck: 0.085, head: 0.232, legU: 0.475, legL: 0.465, armU: 0.3, armL: 0.29 })), hip = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), H = rig.body.head;
   // Ketten: Mantel, Robe, helle Bahn vorn; danach starre Zusatzknochen
   rig.bone('x_hang', 'chest', [0, sh, -0.13]);
@@ -61,15 +62,16 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   // aufgemalte Wirbelsäule: Rauten in Knochenweiß, je Stufe eine mehr
   for (let i = 0; i < Math.min(5, t + 1); i++) { const v = 0.34 + i * 0.125, k = 1 - i * 0.13; s.patch(back.fn, [0.5, v], [[0.5, v - 0.055 * k], [0.5 + 0.17 * k, v - 0.03], [0.5, v + 0.05 * k], [0.5 - 0.17 * k, v - 0.03]], { c: '#efe4c4', c2: '#c9bb94', raw: true }, { skin: back.skin, side: 1, lift: 0.06 }); }
   // Brust: offener Brustkorb als Panzer; ab Stufe 3 glimmt die gefangene Seele dahinter
-  ribPlate(s, old, { y0: sh - 0.085, n: t >= 2 ? 3 : 2, w: 0.158, d: 0.142, ...(t >= 3 ? { soul: glow(soulGlow(t), 0.8) } : {}), bind: wrap });
+  if (g.chest) { wearShoulders(s, g.chest, 1.08); wearChest(s, g.chest, { y: 0.05, z: 0.165, k: 0.9 }); wearBack(s, g.chest, { y: 0.06, z: -0.24, k: 0.85 }); } else ribPlate(s, old, { y0: sh - 0.085, n: t >= 2 ? 3 : 2, w: 0.158, d: 0.142, ...(t >= 3 ? { soul: glow(soulGlow(t), 0.8) } : {}), bind: wrap });
   // Taille: mehrfach gewickeltes Seil, daran Knochenanhänger
   belt(s, lth, { y: hip + 0.03, r: [0.155, 0.126], h: 0.03, buckle: t >= 2 ? tr : bn });
   for (const [y, k, z] of [[0.072, 0.93, 0.012], [0.098, 0.87, -0.014]] as const) s.tube(Array.from({ length: 13 }, (_, i): V3 => { const a = (i / 12) * 2 * PI; return [Math.sin(a) * 0.142 * k, hip + y + z * Math.cos(a), Math.cos(a) * 0.12 * k]; }), 0.0115, wrap, { skin: ['hips', 'spine'], seg: 5, steps: 16, noOcc: true });
   const hung = [[-0.62, 0.09, 0], [0.7, 0.07, 1], [-0.98, 0.05, 2], [1.02, 0.12, 0]] as const; for (const [a, l, kind] of hung.slice(0, 1 + Math.min(3, t))) s.at([Math.sin(a) * 0.182, hip + 0.02, Math.cos(a) * 0.164], [-0.24, a, 0], 1, () => charm(s, t >= 4 ? bn : old, lth, l, kind, 'hips'));
   // Schultern: rechts gebrochenes Schulterblatt, links nur Tuch, ab Stufe 4 mit Fetzenlagen und einem einzelnen Dorn
   cowl(s, cap, { w: 1.12, h: 0.1, drop: 0.24, ...(t >= 2 ? { edge: hem } : {}) });
-  if (t >= 2) s.right(() => scapula(s, old, t >= 3 ? tr : bn, 0.98 + t * 0.035));
-  if (t >= 4) thornRag(s, cap, mantle, old, wrap, { k: 0.95 + (t - 4) * 0.12, hem, second: t >= 5 });
+  if (g.helm) wearCrest(s, g.helm, { k: 1.38, y: 0.02, z: -0.02, tilt: -0.1 }); if (g.gloves) wearGloves(s, g.gloves, 1.05); if (g.legs) wearLegs(s, g.legs, 1.3); if (g.boots) wearBoots(s, g.boots, 1); if (g.offhand) stow(s, g.offhand, { hip: [0.27, hip + 0.03, 0.08], back: -0.2 });
+  if (t >= 2 && !g.chest) s.right(() => scapula(s, old, t >= 3 ? tr : bn, 0.98 + t * 0.035));
+  if (t >= 4 && !g.chest) thornRag(s, cap, mantle, old, wrap, { k: 0.95 + (t - 4) * 0.12, hem, second: t >= 5 });
   // Kopf: Schattenkern, Kapuze, Maske
   s.ball([0, hd[1] + H * 0.44, hd[2] - 0.01], [H * 0.36, H * 0.48, H * 0.4], HOLLOW, { skin: 'head', seg: 9, rows: 6 });
   ragHood(s, cap, t >= 2 ? hem : mantle, t >= 2 ? tr : bn);
@@ -81,9 +83,9 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   for (let i = 0; i < 3; i++) soulLight(s, 'x_soul' + i, SOULS[i]![1] * (1 + t * 0.03), SOUL, [1, -1, 0.6][i]!);
 
   let style: StyleId = 'staff', tip = 0.74;
-  if (w === 'totem') { style = 'totem'; s.weapon('R', (k) => s.at([0, 0, 0], [0, 0, 0], [1.25, 1, 1.25], () => { tip = totem(s, k, wt, rags); })); }
-  else if (w === 'cursedbook') { style = 'focus'; s.at(rig.at('x_book'), [-0.62, 0, 0], 1.06 + wt * 0.02, () => cursedBook(s, 'x_book', wt)); s.weapon('R', (k) => { tip = boneWand(s, k, wt); }); }
-  else s.weapon('R', (k) => s.at([0, 0, 0], [0, 0, 0], [1.3, 1, 1.7], () => { tip = soulstaff(s, k, wt, rags); }));
+  if (w === 'totem') { style = 'totem'; s.weapon('R', (k) => { if (g.weapon) { s.at([0, 0, 0], [0, 0, 0], [1.2, 1, 1.2], () => wield(s, k, g.weapon!, g.weapon!.look.main, [0, PI / 2, 0], 1.08)); tip = 0.66; } else s.at([0, 0, 0], [0, 0, 0], [1.25, 1, 1.25], () => { tip = totem(s, k, wt, rags); }); }); }
+  else if (w === 'cursedbook') { style = 'focus'; s.at(rig.at('x_book'), [-0.62, 0, 0], 1.06 + wt * 0.02, () => (g.weapon ? wield(s, 'x_book', g.weapon, g.weapon.look.main, [-PI / 2, 0, 0]) : cursedBook(s, 'x_book', wt))); s.weapon('R', (k) => { tip = boneWand(s, k, wt); }); }
+  else s.weapon('R', (k) => { if (g.weapon) { s.at([0, 0, 0], [0, 0, 0], [1.3, 1, 1.3], () => wield(s, k, g.weapon!, g.weapon!.look.main, [0, PI / 2, 0], 1.08)); tip = 0.96; } else s.at([0, 0, 0], [0, 0, 0], [1.3, 1, 1.7], () => { tip = soulstaff(s, k, wt, rags); }); });
   const id = { hang: rig.id('x_hang'), fanL: rig.id('x_fanL'), fanR: rig.id('x_fanR'), soul: rig.id('x_soul0'), book: rig.has('x_book') ? rig.id('x_book') : -1, lay: style === 'staff' ? 2.3 : 0 };
   const hand: StanceOverride = style === 'staff' ? { R: [-0.74, -0.18, 0.42], dR: [-0.2, 0.82, -0.52] } : style === 'focus' ? { L: [0.14, -0.4, 0.62], dL: [0.1, 0.05, 1], R: [-0.34, -0.84, 0.3] } : { R: [-0.62, -0.46, 0.5], dR: [-0.16, 0.86, -0.42] };
   return { key: `soulcaller|${w}|${t}|${wt}`, geometry: s.finish(), rig, style, height: 1.95, size: 1.1, tip: [0, 0, tip], clips: PULLED, stance: { ...STANCE, ...hand }, gait: { swing: 0.55, swingR: w === 'soulstaff' ? 0.1 : 0.4, sway: 1.35, bob: 0.55, lift: 0.7, stride: 0.95, lean: 0.8 }, opts: { handL: w === 'cursedbook' ? 'up' : 'grip', wide: -0.005, reach: tip + (style === 'staff' ? 0.9 : style === 'totem' ? 0.14 : 0) }, extra: (x) => haunt(x, id) };

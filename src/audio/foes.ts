@@ -15,7 +15,7 @@ export const FOE_FX: Record<string, [name: string, db: number, every: number, ra
   // Segen, Legendäres und Sätze: kleine Entladungen am Ziel
   bursting_husk: ['ex_small', -5, 0.12, 1.2], prism_tear: ['imp_arcane', 5, 0.1], echo_blade: ['by_sharp', 3, 0.1], grave_choir: ['imp_soul', 4, 0.2], set_ash_voices: ['imp_fire', 6, 0.1], portal_pull: ['portal', -6, 0.5], companion_step: ['imp_soul', -10, 0.3],
 };
-/** Versetzt sich: Klang am neuen Ort */ const ARRIVE = new Set(['shadowstep', 'fold_step', 'mist_step']), BLINK = [{ key: 'foe_blink', every: 0.12 }]; /** Ein Schleier schützt mehrere zugleich */ const SHUT = [{ key: 'shield:foe', every: 0.25 }]; /** Heilung unter Gegnern */ const MEND = [{ key: 'foe_heal', every: 0.4 }];
+/** Versetzt sich: Klang am neuen Ort */ const ARRIVE = new Set(['shadowstep', 'fold_step', 'mist_step', 'raven_step']), BLINK = [{ key: 'foe_blink', every: 0.12 }]; /** Ein Schleier schützt mehrere zugleich */ const SHUT = [{ key: 'shield:foe', every: 0.25 }]; /** Heilung unter Gegnern */ const MEND = [{ key: 'foe_heal', every: 0.4 }];
 /** Eine Elite gibt sich zu erkennen, m */ const MARK = 16; /** Ihr Fall liegt knapp über dem Todeslaut, s */ const HEAVY = 0.04;
 /** Gegner: Schlag beim Wirken, Tod, Taumeln, Auftauchen und die Eigenheiten der Elite. Bosse übernimmt bossClock.ts. */
 export class Foes {

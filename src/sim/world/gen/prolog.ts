@@ -7,8 +7,13 @@ import type { LevelMap, MapRoom, MapSpec } from '../../../contracts/sim';
 import { Rng } from '../../../core/rng';
 import { BACK, GROUND as G, MapCanvas, SOLID, sdCircle, sdEllipse, type Pt } from './canvas';
 import { dress, nature } from './prolog_dress';
-import { BARS, LINKS, PLACES, RIVER, ROAD, SHORE, SIDE, SIZE, START, at, type Bar } from './prolog_sites';
+import { BARS, LINKS, PLACES, RIVER, ROAD, SHORE, SIDE, SIZE, START, at, placeId, type Bar } from './prolog_sites';
+import type { Site } from './sites';
+import { Stage } from './stage';
+import { placeMark } from '../quests/map';
+import { QuestKinds } from '../quests/registry';
 import { landmass } from './regions/shared';
+import { BLESSINGS } from './populate';
 import { settle, sink } from './validate';
 
 const SEED = 0x51a7;
@@ -19,6 +24,31 @@ export function generateProlog(spec: MapSpec): LevelMap {
   const spawn = at(START.u, START.v); seal(c, spawn); bars(c); c.tone('#ffb35c', '#44e6cf');
   return { regionId: 'woods', scene: 'prolog', seed: spec.seed, w: SIZE, h: SIZE, solid: c.solid, fill: c.fill, ground: c.ground, rooms, props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates, spawn: { ...spawn, facing: BACK }, arena: null };
 }
+
+/**
+ * Dieselbe Straße als Schauplatz eines Auftrags: ohne Sperren und ohne die Handgriffe der ersten Mission, dafür mit den Zielen des Auftrags.
+ * Man betritt sie an einem beliebigen Ort; Tiefe und damit Stärke der Kämpfe wachsen mit dem Abstand davon.
+ */
+export function generateRoad(spec: MapSpec, site: Site): LevelMap {
+  const quest = spec.quest!, start = placeId(site.road!), way = steps(start), far = Math.max(...way), c = new MapCanvas(SIZE, SIZE, new Rng(SEED), SOLID.forest, G.grass);
+  const rooms = PLACES.map((p, id): MapRoom => {
+    const n = site.marks.indexOf(p.id), type = id === start ? 'start' : p.type === 'start' || p.type === 'boss' || p.type === 'event' ? 'combat' : p.type;
+    return { id, type, ...at(p.u, p.v), r: p.r, name: p.name, links: LINKS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])), depth: way[id]! / far, tags: [p.id, ...(n >= 0 ? [`mark:${n}`] : []), ...(p.id === site.end ? ['end'] : [])] };
+  });
+  c.stages = rooms; land(c); things(c, true);
+  const marks = site.marks.map((m) => rooms[placeId(m as Parameters<typeof placeId>[0])]!), locks = new Set<number>(); QuestKinds.get(quest.kind).plan?.(marks.map((r) => ({ ...r, slot: 'fight', core: 0, get lock() { return locks.has(r.id); }, set lock(v: boolean) { if (v) locks.add(r.id); else locks.delete(r.id); } })));
+  marks.forEach((r, n) => { const p = beside(c, r); placeMark(quest, new Stage(c, c.rng, p.x, p.z, Math.atan2(r.x - p.x, r.z - p.z), r.id), n); });
+  dress(c); nature(c); settle(c); sink(c);
+  const s = rooms[start]!, next = rooms[s.links[0]!]!; seal(c, s); c.tone('#ffb35c', '#44e6cf');
+  for (const id of locks) { rooms[id]!.tags.push('lock'); for (const b of ROOM_BARS[PLACES[id]!.id] ?? []) c.gates.push({ ...bar(c, { ...BARS.find((o) => o.id === b)!, closed: false, look: 'thorns' }), roomId: id }); }
+  return { regionId: 'woods', seed: spec.seed, w: SIZE, h: SIZE, solid: c.solid, fill: c.fill, ground: c.ground, rooms, props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates, spawn: { x: s.x, z: s.z, facing: Math.atan2(next.x - s.x, next.z - s.z) }, arena: null };
+}
+/** Sperren, die einen Ort an beiden Enden schließen */
+const ROOM_BARS: Partial<Record<string, Bar['id'][]>> = { hollow: ['gorge', 'hollow'], yard: ['yardIn', 'yardOut'], block: ['blockIn'] };
+/** Zahl der Orte zwischen `from` und jedem anderen */
+function steps(from: number): number[] { const d = PLACES.map(() => Infinity), open = [from]; d[from] = 0; for (const a of open) for (const [p, q] of LINKS) { const b = p === a ? q : q === a ? p : -1; if (b >= 0 && d[b] === Infinity) { d[b] = d[a]! + 1; open.push(b); } } return d; }
+/** Freier Platz neben der Fahrbahn */
+function beside(c: MapCanvas, r: MapRoom): Pt { for (const k of [0.62, 0.72, 0.5, 0.8, 0.35]) for (let i = 0; i < 16; i++) { const a = BACK + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.39, x = r.x + Math.sin(a) * r.r * k, z = r.z + Math.cos(a) * r.r * k; if (c.clear(x, z, 1.2)) return { x, z }; } return { x: r.x, z: r.z }; }
 
 // ---------------------------------------------------------------- Gelände
 const line = (pts: readonly (readonly [number, number])[]): Pt[] => pts.map(([u, v]) => at(u, v));
@@ -38,11 +68,11 @@ function land(c: MapCanvas) {
 }
 
 // ---------------------------------------------------------------- Objekte
-function things(c: MapCanvas) {
+function things(c: MapCanvas, quest = false) {
   for (const [roomId, p] of PLACES.entries()) for (const t of p.things ?? []) {
-    const q = at(t.u, t.v);
-    if (t.kind === 'breakable') { c.interactables.push({ kind: 'breakable', x: q.x, z: q.z, rot: 0, radius: 0.4, state: 0, prompt: '', hold: 0, roomId, data: { look: 'crate', ...t.data } }); c.keep(sdCircle(q.x, q.z, 0.8), q, 2, 2); }
-    else c.thing(t.kind, q.x, q.z, { rot: t.rot ?? Math.PI / 4, radius: t.radius ?? 0.8, prompt: t.prompt ?? '', hold: t.hold ?? 0, roomId, data: { ...t.data } });
+    if (quest && t.data?.stack) continue; const q = at(t.u, t.v), data = { ...t.data }; if (quest) { if (t.kind === 'event' || t.kind === 'lever') continue; delete data.event; if (t.kind === 'shrine') data.blessing = c.rng.pick(BLESSINGS); }
+    if (t.kind === 'breakable') { c.interactables.push({ kind: 'breakable', x: q.x, z: q.z, rot: 0, radius: 0.4, state: 0, prompt: '', hold: 0, roomId, data: { look: 'crate', ...data } }); c.keep(sdCircle(q.x, q.z, 0.8), q, 2, 2); }
+    else c.thing(t.kind, q.x, q.z, { rot: t.rot ?? Math.PI / 4, radius: t.radius ?? 0.8, prompt: t.prompt ?? '', hold: t.hold ?? 0, roomId, data });
   }
 }
 /** Sperren über die Straße: Die Breite wird am fertigen Gelände gemessen, damit nichts daran vorbeiführt. */

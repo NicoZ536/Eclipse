@@ -1,5 +1,7 @@
 /** Reesa, Portalwächterin: herzlich, ruhig, direkt, manchmal schelmisch. 107 Jahre alt, sieht aber jung aus, weil der Splitter sie jung hält. Erklärt immer das nächste Ziel. Wunsch: einmal noch einen Sonnenaufgang sehen. Die Kennung `veyra` ist ihr früherer Name und bleibt überall (Spielstände, Laute, Modell). */
-import { BOSS_FLAG as B, talk, type NpcDef } from '../story/types';
+import { REGION_FROM } from '../pace';
+import { BOSS_FLAG as B, talk, waitFlag as wait, type NpcDef } from '../story/types';
+const from = (r: keyof typeof REGION_FROM) => `Level ${REGION_FROM[r]}`;
 export const veyra: NpcDef = {
   id: 'veyra', name: 'Reesa', role: 'Portalwächterin', bye: 'Danke, Reesa.',
   talks: [
@@ -18,7 +20,7 @@ export const veyra: NpcDef = {
       why: { tone: 'sad', text: 'Der Splitter hat ihn krank gemacht. Der Hirsch hat ihn verschluckt, damit Karhaz ihn nicht findet, aber so viel Hitze im Bauch hält niemand aus. Früher hat er verirrte Leute aus dem Wald geführt.', options: [['Und wohin müssen wir jetzt?', 'next']] },
       next: {
         tone: 'neutral', text: 'Nach Valtheris, denn in diese Richtung leuchtet euer Splitter. In den Ruinen der Stadt bewacht ein toter Ritter den zweiten, der Gefallene Wächter. Wählt am Portal „Die Ruinen von Valtheris“.',
-        alt: [[B.guardian, 'Nach Valtheris, denn in diese Richtung hat der Splitter geleuchtet. Dort wart ihr ja inzwischen und habt den Gefallenen Wächter besiegt.']],
+        alt: [[B.guardian, 'Nach Valtheris, denn in diese Richtung hat der Splitter geleuchtet. Dort wart ihr ja inzwischen und habt den Gefallenen Wächter besiegt.'], [wait('valtheris'), `Nach Valtheris, dort bewacht ein toter Ritter den zweiten Splitter, der Gefallene Wächter. Er ist stark, darum öffne ich euch den Weg dorthin erst ab ${from('valtheris')}. Sammelt bis dahin im Wald Erfahrung.`]],
         options: [['Alles klar.']],
       },
     }),
@@ -27,7 +29,7 @@ export const veyra: NpcDef = {
       rest: { tone: 'sad', text: 'Das freut mich für ihn. Hundert Jahre lang stand er allein an diesem Tor, nur weil er es dem König versprochen hatte.', options: [['Wo ist der dritte Splitter?', 'next']] },
       next: {
         tone: 'neutral', text: 'Unter der Stadt, im Versunkenen Heiligtum. Dort ist das Orakel ertrunken, eine Frau, die in die Zukunft sehen konnte. Sie hat den Splitter bei sich. Wählt am Portal „Das Versunkene Heiligtum“.',
-        alt: [[B.oracle, 'Unter der Stadt, im Versunkenen Heiligtum, beim Ertrunkenen Orakel. Aber das wisst ihr ja schon, ihr habt ihn euch inzwischen geholt.']],
+        alt: [[B.oracle, 'Unter der Stadt, im Versunkenen Heiligtum, beim Ertrunkenen Orakel. Aber das wisst ihr ja schon, ihr habt ihn euch inzwischen geholt.'], [wait('sanctum'), `Unter der Stadt, im Versunkenen Heiligtum. Dort hat ihn das Orakel, eine ertrunkene Frau, die in die Zukunft sehen konnte. Ich öffne euch den Weg ab ${from('sanctum')}, vorher ist es dort zu gefährlich.`]],
         options: [['Alles klar.']],
       },
     }),
@@ -37,17 +39,17 @@ export const veyra: NpcDef = {
       known: { tone: 'sad', text: 'Ich habe ihn einmal gesehen, als Kind. Er trug seine kleine Tochter Linn auf den Schultern und lachte. Im Winter danach ist sie erfroren, und er wollte nie wieder einen Winter erleben.', options: [['Trotzdem müssen wir ihn aufhalten.', 'next']] },
       next: {
         tone: 'neutral', text: 'Ja. Geht in die Aschelande, dort war früher sein Land. Wenn ihr seinen Splitter habt, sind es vier, und die Zitadelle öffnet sich. Wählt am Portal „Die Aschelande“.',
-        alt: [[B.tyrant, 'Ja. Und das habt ihr inzwischen auch geschafft: Karhaz ist besiegt, und ihr habt alle vier Splitter.']],
+        alt: [[B.tyrant, 'Ja. Und das habt ihr inzwischen auch geschafft: Karhaz ist besiegt, und ihr habt alle vier Splitter.'], [wait('ashlands'), `Ja. Er ist in den Aschelanden, und mit seinem Splitter öffnet sich die Zitadelle. Das Portal in die Aschelande öffne ich euch ab ${from('ashlands')}, vorher ist es dort zu gefährlich.`]],
         options: [['Alles klar.']],
       },
     }),
     talk('talk_veyra_after_tyrant', { needs: [B.tyrant, 'talk_veyra_after_oracle'] }, {
-      a: { tone: 'triumph', text: 'Alle vier Splitter! Jetzt ist die Zitadelle offen. Dort wartet das Herz der Eclipse. Es hält die Sonne an der Kette fest.', options: [['Was ist das Herz der Eclipse?', 'heart']] },
+      a: { tone: 'triumph', text: 'Alle vier Splitter! Jetzt ist die Zitadelle offen. Dort wartet das Herz der Eclipse. Es hält die Sonne an der Kette fest.', alt: [[wait('citadel'), 'Alle vier Splitter! Damit kann ich euch die Zitadelle öffnen. Dort wartet das Herz der Eclipse. Es hält die Sonne an der Kette fest.', 'triumph']], options: [['Was ist das Herz der Eclipse?', 'heart']] },
       heart: { tone: 'sad', text: 'Zwei Menschen, ein Bruder und eine Schwester. Sie waren die Sonnenhüter. Karhaz hat sie mit der Sonne zusammen angekettet, und in hundert Jahren sind sie zu einem Wesen verwachsen.', options: [['Müssen wir sie töten?', 'free']] },
       free: { tone: 'neutral', text: 'Nein, ihr müsst die Kette zerschlagen. Sie zwingt die beiden zu kämpfen, obwohl sie das gar nicht wollen. Wenn die Kette reißt, sind sie frei, und die Sonne auch.', options: [['Dann befreien wir sie.', 'next']] },
       next: {
         tone: 'think', text: 'Wählt am Portal „Die Zitadelle der Eclipse“. Und noch etwas: Ich war sieben, als die Sonne verschwand. Einen Sonnenaufgang würde ich gern noch einmal sehen.',
-        alt: [[B.heart, 'Aber das habt ihr ja längst getan! Ich war sieben, als die Sonne verschwand. Morgen früh stelle ich mich ans Tor und sehe zu, wie sie aufgeht.', 'happy']],
+        alt: [[B.heart, 'Aber das habt ihr ja längst getan! Ich war sieben, als die Sonne verschwand. Morgen früh stelle ich mich ans Tor und sehe zu, wie sie aufgeht.', 'happy'], [wait('citadel'), `Ich öffne euch das Portal zur Zitadelle ab ${from('citadel')}, vorher ist es dort zu gefährlich. Und noch etwas: Ich war sieben, als die Sonne verschwand. Einen Sonnenaufgang würde ich gern noch einmal sehen.`]],
         options: [['Das hast du dir verdient.']],
       },
     }),
@@ -64,10 +66,14 @@ export const veyra: NpcDef = {
   ],
   idle: [
     { tone: 'neutral', text: 'Der erste Splitter ist in den Verlorenen Wäldern, beim Hohlen Hirsch. Geht einfach hier durch das Portal.', until: B.stag },
-    { tone: 'neutral', text: 'Der zweite Splitter ist in Valtheris, beim Gefallenen Wächter. Wählt am Portal die Ruinen aus.', needs: [B.stag], until: B.guardian },
-    { tone: 'neutral', text: 'Der dritte Splitter ist im Versunkenen Heiligtum, beim Ertrunkenen Orakel. Wählt es am Portal aus.', needs: [B.guardian], until: B.oracle },
-    { tone: 'neutral', text: 'Den vierten Splitter hat Karhaz. Ihr findet ihn in den Aschelanden, das Portal bringt euch hin.', needs: [B.oracle], until: B.tyrant },
-    { tone: 'neutral', text: 'Ihr habt alle vier Splitter. Geht durch das Portal in die Zitadelle und zerschlagt die Kette!', needs: [B.tyrant], until: B.heart },
+    { tone: 'neutral', text: 'Der zweite Splitter ist in Valtheris, beim Gefallenen Wächter. Wählt am Portal die Ruinen aus.', needs: [B.stag], until: [B.guardian, wait('valtheris')] },
+    { tone: 'neutral', text: `Der zweite Splitter ist in Valtheris, beim Gefallenen Wächter. Das Portal dorthin öffne ich euch ab ${from('valtheris')}.`, needs: [wait('valtheris')] },
+    { tone: 'neutral', text: 'Der dritte Splitter ist im Versunkenen Heiligtum, beim Ertrunkenen Orakel. Wählt es am Portal aus.', needs: [B.guardian], until: [B.oracle, wait('sanctum')] },
+    { tone: 'neutral', text: `Der dritte Splitter ist im Versunkenen Heiligtum, beim Ertrunkenen Orakel. Ich öffne euch den Weg ab ${from('sanctum')}.`, needs: [wait('sanctum')] },
+    { tone: 'neutral', text: 'Den vierten Splitter hat Karhaz. Ihr findet ihn in den Aschelanden, das Portal bringt euch hin.', needs: [B.oracle], until: [B.tyrant, wait('ashlands')] },
+    { tone: 'neutral', text: `Den vierten Splitter hat Karhaz in den Aschelanden. Ich öffne euch das Portal dorthin ab ${from('ashlands')}.`, needs: [wait('ashlands')] },
+    { tone: 'neutral', text: 'Ihr habt alle vier Splitter. Geht durch das Portal in die Zitadelle und zerschlagt die Kette!', needs: [B.tyrant], until: [B.heart, wait('citadel')] },
+    { tone: 'neutral', text: `Ihr habt alle vier Splitter. Das Portal zur Zitadelle öffne ich euch ab ${from('citadel')}.`, needs: [wait('citadel')] },
     { tone: 'neutral', text: 'Nachts kommen die Bosse zurück. Jedes Mal, wenn ihr einen besiegt, wird der nächste Tag etwas länger.', needs: [B.heart] },
     { tone: 'neutral', text: 'Wenn ihr im Kampf fallt, wacht ihr hier am Feuer wieder auf. Ihr verliert dabei einen Teil eurer Vorräte, aber nie eure Ausrüstung.' },
     { tone: 'happy', text: 'Redet auch mit den anderen. Brannoc verbessert eure Waffen, und Ysolde weiß, wie die Bosse kämpfen.' },

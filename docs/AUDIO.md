@@ -6,6 +6,7 @@ Technik in `docs/ARCHITECTURE.md`, Abschnitt Audio. Hier: Herkunft, Besetzung, N
 | Ordner unter `public/audio` | Inhalt | Format | Quelle |
 |---|---|---|---|
 | `sfx/<name>_<n>.mp3` | Einzelklänge und kurze Schleifen | meist mono, 72–96 kbit/s | ElevenLabs, Soundeffekte, teils geschichtet |
+| `sfx/mb_*.mp3` | 51 Dateien: Laute und Klänge der fünf Zwischengegner | mono, 80 kbit/s | selbst gebaut aus `sfx`, `tools/audio/zwischen.py` |
 | `ambience/bed_<gebiet>.mp3` | 6 Schleifen zu 64 s | stereo, 96 kbit/s | ebenso |
 | `voice/<person>/<stimmung>_<n>.mp3` | 346 wortlose Laute, 17 Personen und Bosse, zusammen 2,2 MB | mono, trocken, 44,1 kHz, 64 kbit/s, −18 LUFS | ElevenLabs, Sprachmodell mit Regie |
 | `film/*.mp3` | 12 Zeilen von Reesa für die Filme „Die Kette“ und „Die Laterne“ | mono, trocken, 44,1 kHz, 56 kbit/s, −18,5 LUFS | ElevenLabs, Sprache |

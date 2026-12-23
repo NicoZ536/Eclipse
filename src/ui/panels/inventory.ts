@@ -60,7 +60,8 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
    */
   let calm = 0;
   const settle = () => {
-    if (!sheet() || !sel || multi) return; clearTimeout(calm); detailHost.classList.add('settling'); calm = window.setTimeout(() => { settled(); reveal(); }, SETTLE);
+    // Ein eingerücktes Blatt verdeckt nichts und bleibt, wo es ist: Rückte es kurz aus, läge beim zweiten Tipp ein anderes Stück unter dem Finger
+    if (!sheet() || !sel || multi) return; clearTimeout(calm); if (!el.classList.contains('docked')) detailHost.classList.add('settling'); calm = window.setTimeout(() => { settled(); reveal(); }, SETTLE);
   };
   const settled = () => { clearTimeout(calm); detailHost.classList.remove('settling'); stand(); };
   /** Stand des Blatts am Fenster: `docked` rückt es in die Spalte, `on-doll` heißt, dass die Wahl an der Figur liegt */

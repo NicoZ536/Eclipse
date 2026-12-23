@@ -18,12 +18,21 @@ Zweig `claude/eclipse-p-klang`. **Niemand hat etwas angehört.** Alles hier ist 
 
 **Grenzen des Abgleichs.** Namen findet er über Muster im Quelltext; ein erst zur Laufzeit zusammengesetzter Name entginge ihm. Dass eine Wirkung „nur Zahlen ändert“, liest er am Code ihrer Haken ab. Oberfläche und Gesten sind von Hand geprüft: Alle Schaltflächen haben einen Klang, außer dem Schließen des Update-Hinweises und Antippen neben ein Fenster.
 
+### Nachtrag: Fassung 35 eingemischt
+Mit den Fundstücken, Sets, Zwischengegnern und Aufträgen kamen 44 Einträge ohne Klang dazu. Heute sind es 198 Effekte, 105 Flächen, 29 Geschosse und 259 Fähigkeiten, keiner davon ohne Klang oder Grund.
+- **33 Wirkungen der neuen Einzelstücke und Sets** klingen jetzt, dazu Sichelwelle, Wurfmesser und der zweite Mond. Fünf Klänge sind dafür neu gebaut (Totenglocke, Uhrwerk, Wurzeln, Sichelwelle, Namen im Buch), der Rest schichtet Vorhandenes um.
+- **13 vermeintlich stumme Fähigkeiten der Zwischengegner** klangen schon; das Prüfskript stellte die Gegner falsch auf. Ebenso sechs Requisiten, die es für Flächen hielt.
+- **Das Skript hatte selbst eine Lücke:** Neu gefasste Bildrezepte und der Sog der Kettenfunde entgingen ihm. Seit der Korrektur sieht es 17 Effekte mehr; Schwarze Sonne und Aschekette waren dabei wirklich stumm.
+- **Portal am Ende eines Auftrags** erschien ohne Klang, weil er am Boss hing. Er hängt jetzt am Portal selbst.
+- **Wasserstoß eines Fundstücks** im Kampf gegen einen Boss wurde als dessen Schlag verschluckt. Beide werden jetzt getrennt.
+- **Gesten:** Alle Zuordnungen der Begleiter und Bewohner sind an den neuen Listen (`people.ts`) neu vergeben, jede auf den Augenblick der Berührung. Rabenjäger und Holzfäller teilen den Stil der Zauberer und bekamen deren Glyphe; das ist behoben.
+
 ## 2. Geschlossene Lücken
-53 Klänge in 55 Dateien, zusammen unter 0,5 MB, allein aus Aufnahmen im Repository gebaut (`tools/audio/ableiten.py`, Rezepte in `ableitungen.json`). Nichts wurde neu erzeugt oder zugekauft.
+58 Klänge in 61 Dateien, zusammen unter 0,5 MB, allein aus Aufnahmen im Repository gebaut (`tools/audio/ableiten.py`, Rezepte in `ableitungen.json`). Nichts wurde neu erzeugt oder zugekauft.
 
 - **Bosse:** Lücke in der Flut (Zeichen und Dauer), Spiegelbilder, Sog und steigendes Wasser, Schweben des Herzens, verlöschendes Schutzlicht, Ende von Blick und Strahl, Dornenboden.
 - **Gegner:** Schild schließt sich, Rufer, Strahl der Akolythen, Felswurf, Anprall an der Wand.
-- **Talente, Segen, Fundstücke, Begleiter:** 28 Wirkungen mit eigenem Klang, dazu Sog, Fangeisen und die drei Sterne des dritten Verses.
+- **Talente, Segen, Fundstücke, Begleiter:** 28 Wirkungen mit eigenem Klang (mit Fassung 35 sind es 61), dazu Sog, Fangeisen und die drei Sterne des dritten Verses.
 - **Welt:** Portal zur Heimkehr baut sich auf, im Takt des Bildes. Der Brunnen der ersten Mission klingt nach Wasser, vorher nach Lagerfeuer.
 - **Gesten (Fassung 34):** Klinge an den Schild, Dolch in der Hand, Spitze über den Stein, Stab auf den Boden, Glyphe, Gurt beim Anlegen, Hammer und Feder der Bewohner, Stampfen des Tyrannen. Der Klang fällt auf die Berührung und hängt an der Figur.
 - **Gepäck:** auf, zu, nehmen, anlegen nach Stoff (Klinge, Schaft, Platte, Stoff, Schmuck), alles anlegen, ablegen, sperren, entsperren. Auch Schmiede und Händler nutzen die Stoffklänge.
@@ -36,7 +45,7 @@ Zweig `claude/eclipse-p-klang`. **Niemand hat etwas angehört.** Alles hier ist 
 | Warnzeichen über allem Übrigen, Median je Szene | ≥ 3 dB | ab 3,3 | ab 5,9 |
 | Musik gegen Eigenes und Gefahr bei gleicher Prozentzahl | ± 3 dB | −1,8 bis +2,4 | −2,4 bis +2,4 |
 | eigene Treffer stumm | 0 | 0 | 0 |
-| einzelne Fassungen am Zielpegel (1093) | ± 1,5 dB | kein Ausreißer | – |
+| einzelne Fassungen am Zielpegel (1150) | ± 1,5 dB | kein Ausreißer | – |
 | dekodierter Speicher, teuerster Fall | ≤ 56 MB | 54,4 (vorher 54,6) | – |
 
 - **Musik und Klänge:** Kampfmusik um 0,5 dB angehoben. Neue Prüfung „bei gleicher Prozentzahl“ im Messstand. Die Regler stehen ab Werk weiter auf 70 % Musik und 80 % Klänge; wer das nicht ändert, hört die Musik rund 2,3 dB leiser als bei Gleichstand.
@@ -45,14 +54,14 @@ Zweig `claude/eclipse-p-klang`. **Niemand hat etwas angehört.** Alles hier ist 
 - **Speicher:** Damit das Neue Platz hat, werden 15 vorhandene Klänge mit kleinerer Rate dekodiert. Was dabei wegfällt, liegt mindestens 44 dB unter dem Klang.
 
 ## 4. Geprüft
-Typprüfung, alle Tests (3355 bestanden, 4 übersprungen wie zuvor), Build. Messstand: Szenen für Kopfhörer und Handy, Pegel, Hinweise, Töne, Speicher. Im laufenden Spiel (`node e2e/audio.neu.mjs`, Chromium ohne Grafikkarte): Gepäck, Geste und Portal klingen, am richtigen Ort und ohne fehlende Datei.
+Typprüfung, alle Tests (nach dem Einmischen 3717 bestanden, 5 übersprungen), Build. Messstand: Szenen für Kopfhörer und Handy, Pegel, Hinweise, Töne, Speicher. Im laufenden Spiel (`node e2e/audio.neu.mjs`, Chromium ohne Grafikkarte): Gepäck, Geste und Portal klingen, am richtigen Ort und ohne fehlende Datei.
 `node e2e/audio.spiel.mjs --ohne-bild sanctum boss` (ein Kampf im Heiligtum, der Hohle Hirsch): 0 von 198 und 0 von 213 Aufträgen stumm oder ersetzt, im Kampf 0 und 12 Klänge dekodiert, nie zwei zugleich, höchstens 43,9 MB, keine Fehler. Das Prüfskript griff noch auf einen alten Namen zu und brach ab; das ist behoben. Die übrigen Gebiete und das Handy sind dort nicht erneut gelaufen.
 
 ## 5. Offen
 - **Hörprobe durch Menschen**, am iPhone-Lautsprecher und mit Kopfhörern. Zuerst: `portal_build`, `foe_shield_on`, `do_gap` mit `do_gap_loop`, `eh_hover_loop`, `ui_wear_*`, `ge_*`.
 - **Die erste Geste einer Art** kann ausfallen, wenn ihre Datei länger als eine halbe Sekunde braucht: Sie liegt aus Speichergründen nicht vorab bereit.
 - **Beim Gast im Raum** fehlen die Angaben zu Talenten. Deren Klang lädt dort beim ersten Auslösen, bis dahin vertritt ihn ein allgemeiner.
-- Gesten sind über ihre Stelle in den Listen von `stir.ts` und `gestures.ts` zugeordnet. Kommt dort eine dazu, meldet das ein Test.
+- Gesten sind über ihre Stelle in den Listen von `stir.ts`, `people.ts` und `gestures.ts` zugeordnet. Kommt dort eine dazu, meldet das ein Test.
 
 ## 6. Wunschliste für neue Aufnahmen
 Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufnahme am meisten; trocken, mono, ohne Musik, ohne Worte.
@@ -73,36 +82,46 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 ## 7. Liste
 ### Effekt
 
-156 Einträge: 127 klingen, 29 bewusst still, 0 ohne Klang.
+198 Einträge: 168 klingen, 30 bewusst still, 0 ohne Klang.
 
 | Name | Herkunft | Zu hören |
 |---|---|---|
+| `absolute_zero` | data/abilities/arcanist | `ab_absolute_zero` `ar_zero_out` |
 | `aftershock` | data/abilities/guardian | `gu_rift` |
 | `ambush_ready` | data/effects/shade | `wk_ready_dark` |
+| `ancestor_drum` | data/effects/relics | `so_drum` |
 | `arcane_beam` | data/abilities/weapons/arcanist | still: Trefferbild eines Angriffs; dessen Zeichen klingt im selben Augenblick (KITS) |
+| `army_of_lost` | data/abilities/soulcaller | `ab_army_of_lost` |
+| `ash_chain` | data/effects/sets | `chain_break` `swing_big` |
 | `benediction` | data/effects/soulcaller | `wk_bless` |
+| `black_sun` | data/effects/relics2 | `imp_dark` `bd_low` |
 | `blade_storm` | data/abilities/shade | `ab_blade_storm` `sh_flurry` |
 | `bless` | data/companions | `wk_bless` |
 | `blink` | sim/combat/kit, sim/world/orders | `foe_blink` |
 | `blood_rite` | data/events/trials | `blood_rite` |
+| `borrowed_hour` | data/effects/relics | `wk_clock` |
 | `boulder` | data/enemies/abilities | `foe_heave` |
 | `break_crate` | sim/world/prolog/steps | `break_object` |
 | `bulwark` | data/abilities/guardian | `gu_dome` `ab_bulwark` |
 | `burning_death` | data/effects/arcanist | `wk_ember_leap` |
 | `bursting_husk` | data/effects/boons, data/effects/traits | `ex_small` |
-| `chain_break` | data/events/regional | `chain_break` |
+| `chain_break` | data/events/regional, data/quests/free | `chain_break` |
+| `chain_hook` | data/midbosses/chain_smith | still: steckt im Wurf des Kettenschmieds (mb_hook_throw) |
 | `chain_lightning` | sim/combat/elements, data/synergies … | `ab_chain_lightning` `ar_chain` |
 | `challenge` | data/abilities/guardian | `gu_challenge` |
-| `charge_ready` | data/effects/procs | `wk_ready` |
+| `charge_ready` | data/effects/procs, data/effects/relics2 … | `wk_ready` |
 | `chest_open` | sim/world/api, sim/world/prolog/things | `chest_burst` |
 | `cleanse` | data/events/journeys | `campfire_rest` |
+| `clockwork` | data/effects/relics | `wk_clock` |
 | `companion_step` | sim/ai/companions | `imp_soul` |
 | `curse_bind` | data/events/bargains | `curse_bind` |
 | `curse_leap` | data/effects/soulcaller | `imp_dark` |
 | `cursed_chapter` | data/abilities/weapons/soulcaller | still: Trefferbild eines Angriffs; dessen Zeichen klingt im selben Augenblick (KITS) |
 | `dance_cut` | data/abilities/shade | `sh_flurry` |
+| `dance_finale` | data/abilities/shade | `sh_flurry_end` |
 | `dance_gather` | data/abilities/shade | still: gehört zur Ansage des Ultimates (cs_shade_ult, ar_nova_in) |
 | `dark_bite` | sim/ai/bosses/eclipse_heart | still: nur, wen es trifft, hört es (imp_dark am eigenen Helden) |
+| `death_knell` | data/effects/relics | `wk_knell` |
 | `deathblades` | data/abilities/shade | `sh_flurry` |
 | `deathblades_end` | data/abilities/shade | `sh_flurry_end` |
 | `earthsplitter` | data/abilities/guardian, data/prolog/foes | `gu_rift` |
@@ -114,6 +133,7 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `eclipse_eye` | data/effects/legendaries | `wk_eye` |
 | `eclipse_gather` | data/abilities/arcanist | still: gehört zur Ansage des Ultimates (cs_shade_ult, ar_nova_in) |
 | `eclipse_nova` | data/abilities/arcanist, data/bosses/fallen_guardian | `ar_nova_out` |
+| `ember_apron` | data/effects/relics2 | `ex_small` `wk_ember_leap` |
 | `ember_oath` | data/effects/legendaries | `wk_ember_leap` |
 | `enrage` | data/elites | still: klingt über den Zustand der Gestärkten (el_frenzy) |
 | `epicenter` | data/effects/guardian | `wk_quake` |
@@ -121,31 +141,41 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `execution_dash` | data/abilities/shade | still: der Schritt klingt beim Wirken (sh_step) |
 | `execution_reset` | data/abilities/shade | `sh_exec_reset` |
 | `explosion` | data/bosses/ash_tyrant, data/enemies/abilities | `ex_small` |
+| `ferryman` | data/effects/relics | `so_spark` |
 | `fg_judgement` | sim/ai/bosses/fallen_guardian | `swing_big` |
+| `final_link` | data/effects/relics2 | `chain_break` `wk_ember_leap` |
 | `first_shadow` | data/effects/legendaries | `wk_first_shadow` |
 | `flood_burst` | sim/ai/bosses/drowned_oracle | `flood_burst` |
-| `forge_slam` | data/bosses/ash_tyrant | still: Trefferbild eines Bossangriffs; dessen Schlag klingt im selben Augenblick (BOSS_CUES) |
-| `forge_strike` | sim/ai/bosses/ash_tyrant | `at_blow` |
+| `forge_slam` | data/bosses/ash_tyrant, data/midbosses/chain_smith | still: Trefferbild eines Bossangriffs; dessen Schlag klingt im selben Augenblick (BOSS_CUES) |
+| `forge_strike` | sim/ai/bosses/ash_tyrant, data/midbosses/chain_smith | `at_blow` |
 | `frost_nova` | data/abilities/arcanist | `ab_frost_nova` |
 | `frost_spread` | data/effects/arcanist | `imp_ice` |
+| `frozen_tear` | data/effects/relics2 | `ar_frost_echo` |
 | `grave_choir` | data/effects/legendaries | `imp_soul` |
+| `gravediggers` | data/effects/sets | `so_army_rise` |
+| `half_dark` | data/effects/sets | `wk_first_shadow` |
 | `harvest` | sim/world/handlers | `harvest_wood` |
 | `heart_collapse` | data/bosses/eclipse_heart | `heart_collapse` |
 | `heart_fold` | sim/ai/bosses/eclipse_heart, data/bosses/eclipse_heart | `eh_fold_in` |
+| `hollow_star` | data/effects/relics | `ar_rift_shut` `ar_star_hit` |
 | `hunger` | data/effects/legendaries | `wk_hunger` |
 | `ignition` | data/effects/arcanist | `imp_fire` |
 | `iron_answer` | data/effects/boons | `wk_quake` `hit_metal` |
 | `iron_charge` | data/abilities/guardian | `gu_charge` |
 | `king_shockwave` | data/effects/legendaries | `wk_quake` |
+| `kings_gate_stone` | data/effects/sets | `mt_rock` |
+| `kings_promise` | data/effects/relics | `gu_challenge` `wk_quake` |
 | `lament` | data/abilities/soulcaller | `so_lament` `ab_lament` |
 | `lament_round` | data/abilities/soulcaller | still: Trefferbild eines Angriffs; dessen Zeichen klingt im selben Augenblick (KITS) |
 | `last_breath` | data/effects/soulcaller | `wk_choir` |
 | `last_ember` | data/effects/boons | `wk_ember_leap` `ex_small` |
 | `last_stand` | data/effects/guardian | `revive` |
 | `last_watch` | data/effects/legendaries | `revive` |
+| `last_word` | data/effects/relics | `sh_claimed` |
 | `life_return` | data/abilities/soulcaller | `so_life` |
 | `light_fades` | sim/ai/bosses/eclipse_heart | `eh_light_fade` |
-| `lightning_strike` | data/abilities/arcanist | `lightning_strike` |
+| `lightning_strike` | data/abilities/arcanist, data/effects/relics2 | `lightning_strike` |
+| `living_bark` | data/effects/relics | `wk_roots` |
 | `mark` | data/companions | `co_mark` |
 | `markprey` | data/abilities/shade | `sh_mark` |
 | `meteor_impact` | data/abilities/arcanist | `ar_star_hit` |
@@ -153,15 +183,25 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `mirror_break` | data/events/trials | `mirror_break` |
 | `mirror_rise` | sim/ai/bosses/drowned_oracle | `do_fade_in` |
 | `mirror_ward` | sim/ai/bosses/drowned_oracle | `ward_deflect` |
+| `mist_step` | data/quests/hunt | `foe_blink` |
 | `mist_veil` | data/bosses/hollow_stag | still: Trefferbild eines Bossangriffs; dessen Schlag klingt im selben Augenblick (BOSS_CUES) |
 | `miststep` | data/abilities/shade | `ab_miststep` |
+| `name_lantern` | data/effects/relics | `wk_bless` |
+| `needle_thread` | data/effects/relics | `sh_stab` |
 | `night_of_knives` | data/abilities/shade | `sh_clone` `ab_night_of_knives` |
+| `oak_roots` | data/effects/relics | `wk_roots` |
 | `oath` | data/events/regional | `shrine` |
 | `oath_alone` | data/abilities/guardian | `st_boon` |
 | `oath_fury` | data/effects/guardian | `gu_wrath_wave` |
 | `oath_link` | data/abilities/guardian | `gu_oath` |
+| `one_light` | data/effects/relics2 | `wk_bless` |
+| `open_eye` | data/effects/relics2 | `wk_ready_arc` |
+| `open_eye_strike` | data/effects/relics2 | `wk_eye` |
+| `oven_heart` | data/effects/relics2 | `imp_fire` |
 | `pass_through` | data/abilities/weapons/shade | still: Trefferbild eines Angriffs; dessen Zeichen klingt im selben Augenblick (KITS) |
+| `pearl_coat` | data/effects/relics2 | `sh_absorb` `harvest_pearl` |
 | `perfect_dodge` | sim/combat/damage | still: klingt zusammen mit dem Verfehlen (pd_in, pd_chime) |
+| `phase_burst` | data/abilities/arcanist | `imp_arcane` |
 | `plague_burst` | data/effects/shade | `imp_poison` |
 | `poison_leap` | data/effects/shade | `imp_poison` |
 | `portal_pull` | sim/combat/downed | `portal` |
@@ -169,6 +209,7 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `prey_claimed` | data/abilities/shade | `sh_claimed` |
 | `prism_tear` | data/effects/boons | `imp_arcane` |
 | `rally` | data/enemies/abilities | still: klingt über den Zustand der Gestärkten (el_frenzy) |
+| `raven_step` | data/midbosses/raven_hunter | `foe_blink` |
 | `regen` | sim/ai/enemies | `foe_heal` |
 | `rest` | sim/world/handlers, sim/world/prolog/things | `campfire_rest` |
 | `rift_close` | data/events/trials | `rift_close` |
@@ -176,7 +217,7 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `rune_on` | sim/world/puzzles | `rune_on` |
 | `rune_ring` | data/abilities/weapons/arcanist | still: Trefferbild eines Angriffs; dessen Zeichen klingt im selben Augenblick (KITS) |
 | `scales_tip` | data/events/bargains | `scales_tip` |
-| `seal_break` | sim/world/director, sim/world/puzzles | `seal_break` |
+| `seal_break` | sim/world/director, sim/world/puzzles … | `seal_break` |
 | `seal_complete` | sim/ai/bosses/seals | `fg_seal_done` |
 | `set_ash_voices` | data/legendaries | `imp_fire` |
 | `set_last_oath` | data/legendaries | `wk_bless` |
@@ -187,12 +228,13 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `shadowstrike` | data/abilities/shade | `sh_step` `sh_stab` |
 | `shield` | sim/ai/kit | still: klingt am Zustand: foe_shield_on, sh_gain, co_ward |
 | `shield_bash` | data/abilities/guardian | `ab_shield_bash` |
-| `shield_break` | sim/ai/bosses/ash_tyrant | still: nennt nur die Ursache; der Sturz danach klingt danach (hs_snared, at_ward_break) |
+| `shield_break` | sim/ai/bosses/ash_tyrant, sim/ai/midbosses/chain_smith | still: nennt nur die Ursache; der Sturz danach klingt danach (hs_snared, at_ward_break) |
 | `shield_crush` | data/abilities/guardian | still: Trefferbild eines Angriffs; dessen Zeichen klingt im selben Augenblick (KITS) |
 | `shield_gain` | sim/combat/kit | still: klingt am Zustand: foe_shield_on, sh_gain, co_ward |
 | `shot_absorbed` | sim/combat/zones | `sh_absorb` |
 | `shrine_bless` | sim/world/handlers, sim/world/prolog/steps … | `shrine` |
 | `slam` | data/bosses/fallen_guardian, data/bosses/hollow_stag … | `slam` |
+| `snare_snap` | data/midbosses/raven_hunter | `mb_snare_snap` |
 | `soul_bind` | data/abilities/soulcaller | `so_bind` |
 | `soul_choir` | data/effects/soulcaller | `wk_choir` |
 | `soul_drain` | data/events/souls | `blood_rite` |
@@ -202,8 +244,11 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `soul_return` | data/abilities/soulcaller | `so_exchange` |
 | `soul_rise` | data/abilities/soulcaller | `so_army_rise` |
 | `soul_wave` | data/abilities/weapons/soulcaller | still: Trefferbild eines Angriffs; dessen Zeichen klingt im selben Augenblick (KITS) |
+| `soulbell` | data/abilities/specials | still: klingt beim Wirken (sp_soulbell_hit) |
+| `spirit_arrival` | data/abilities/soulcaller | `so_drum` |
 | `splash` | data/events/regional | `step_water` |
 | `stag_call` | data/bosses/hollow_stag | still: Trefferbild eines Bossangriffs; dessen Schlag klingt im selben Augenblick (BOSS_CUES) |
+| `star_steps` | data/effects/relics2 | `ar_blink` |
 | `steam` | data/events/regional | `steam_hiss` |
 | `summon_circle` | data/elites | `foe_summon` |
 | `summon_fade` | sim/ai/index, sim/ai/bosses/drowned_oracle | `sum_out` |
@@ -217,18 +262,24 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `tide_step` | sim/ai/bosses/drowned_oracle | `do_fade_in` |
 | `totem_slam` | data/abilities/weapons/soulcaller | `slam` |
 | `trade` | data/events/merchants | `trade` |
+| `two_shadows` | data/effects/relics2 | `wk_ready_dark` |
+| `tyrants_chain` | data/effects/relics2 | `chain_break` `imp_fire` |
+| `unwritten_name` | data/effects/relics | `wk_names` |
 | `unyielding` | data/abilities/guardian | `cs_guardian` `gu_unyielding` |
 | `venom_fan` | data/abilities/shade | `sh_fan` |
 | `vigil_done` | data/events/journeys | `campfire_rest` |
 | `void_sweep` | data/bosses/eclipse_heart | still: Trefferbild eines Bossangriffs; dessen Schlag klingt im selben Augenblick (BOSS_CUES) |
+| `wager_blow` | data/effects/relics2 | `dice` `wk_ready` |
+| `wager_ward` | data/effects/relics2 | `dice` `sh_gain` |
 | `wall_crash` | data/bosses/hollow_stag, data/enemies/abilities | `wall_crash` |
 | `wall_crumble` | sim/world/handlers | `wall_crumble` |
 | `ward` | data/abilities/specials | `sh_gain` |
 | `warding_banner` | data/abilities/guardian | `gu_banner` |
-| `water_burst` | data/bosses/drowned_oracle | still: Trefferbild eines Bossangriffs; dessen Schlag klingt im selben Augenblick (BOSS_CUES) |
+| `water_burst` | data/bosses/drowned_oracle | `flood_burst` |
 | `water_lash` | data/bosses/drowned_oracle | still: Trefferbild eines Bossangriffs; dessen Schlag klingt im selben Augenblick (BOSS_CUES) |
 | `water_wave` | data/enemies/abilities | `flood_burst` |
 | `white_heat_nova` | data/bosses/ash_tyrant | `at_white` |
+| `white_trail_hoof` | data/effects/sets | `hoof_step` `wk_quake` |
 | `wish` | data/events/bargains | `well_drop` |
 | `wisp_touch` | data/events/journeys | `soul_release` |
 | `wrath_of_oath` | data/abilities/guardian | `ab_wrath_of_oath` |
@@ -236,20 +287,27 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 
 ### Fläche
 
-93 Einträge: 87 klingen, 6 bewusst still, 0 ohne Klang.
+105 Einträge: 99 klingen, 6 bewusst still, 0 ohne Klang.
 
 | Name | Herkunft | Zu hören |
 |---|---|---|
 | `aftershock` | data/abilities/guardian | still: klingt mit dem Nachbeben (fx aftershock, gu_rift) |
 | `antler_roots` | data/bosses/hollow_stag | `dg_ground` `boss_hollow_stag_roots` |
+| `arrow_mark` | sim/ai/midbosses/wall_captain | `dg_ground` `arrow_rain` |
 | `arrow_rain` | data/enemies/abilities | `dg_ground` `arrow_rain` |
+| `arrow_volley` | data/midbosses/wall_captain | `dg_ground` `arrow_rain` |
 | `ash_meteor` | sim/ai/bosses/ash_tyrant | `dg_ground` `at_meteor_fall` `meteor_impact` |
 | `ash_ring` | data/bosses/ash_tyrant | `dg_ground` `imp_fire` |
+| `baptism_burst` | data/midbosses/high_priest | `dg_ground` `do_gurgle` `boss_drowned_oracle_geyser` |
+| `baptism_pool` | data/midbosses/high_priest | `dg_ground` `boss_drowned_oracle_geyser` |
 | `blizzard` | data/abilities/arcanist | `zl_frost` |
 | `boulder` | data/enemies/abilities | `dg_ground` `wall_crash` |
 | `bulwark` | data/abilities/guardian | `zl_ward` |
-| `burning_ground` | data/abilities/arcanist, data/abilities/specials | `zl_fire` |
-| `cold_spring` | data/bosses/drowned_oracle | `dg_ground` `imp_ice` `zl_frost` |
+| `burning_ground` | data/abilities/arcanist, data/abilities/specials … | `zl_fire` |
+| `chain_hand` | data/midbosses/chain_master | `dg_ground` `mb_chain_hit` |
+| `chain_link` | data/midbosses/chain_master | `dg_ground` `wall_crash` |
+| `chain_ring` | data/midbosses/chain_master | `dg_ground` `hit_metal` |
+| `cold_spring` | data/bosses/drowned_oracle, data/effects/relics2 | `dg_ground` `imp_ice` `zl_frost` |
 | `crystal_mine` | data/abilities/weapons/arcanist | `imp_arcane` |
 | `drowning_flood` | sim/ai/bosses/drowned_oracle | `dg_ground` `do_drain` `do_pull_loop` |
 | `echo_embers` | data/bosses/eclipse_heart | `dg_ground` `imp_fire` `zl_fire` |
@@ -264,12 +322,12 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `eclipse_void` | sim/ai/bosses/fallen_guardian | `dg_ground` `eclipse_blast` `zl_dark` |
 | `eclipse_wave` | data/bosses/fallen_guardian | `dg_ground` `fg_blade_run` |
 | `ember_burst` | sim/ai/enemies | `dg_ground` `imp_fire` |
-| `ember_pool` | data/bosses/ash_tyrant | `dg_ground` `imp_fire` `zl_fire` |
+| `ember_pool` | data/bosses/ash_tyrant, data/midbosses/chain_smith | `dg_ground` `imp_fire` `zl_fire` |
 | `fire_burst` | data/companions | `ex_small` |
 | `fire_pool` | data/enemies/abilities | `dg_ground` `imp_fire` `zl_fire` |
 | `fire_trail` | data/abilities/guardian | `zl_fire` |
 | `firebomb` | data/abilities/specials | `ex_small` `imp_fire` |
-| `flame_circle` | data/abilities/arcanist | `zl_fire` |
+| `flame_circle` | data/abilities/arcanist, data/effects/relics | `zl_fire` |
 | `flame_mantle` | data/abilities/arcanist | `zl_fire` |
 | `fold_exit` | data/bosses/eclipse_heart | `dg_ground` `imp_dark` |
 | `fold_scar` | data/bosses/eclipse_heart | `dg_ground` `imp_dark` `zl_dark` |
@@ -286,15 +344,17 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `heart_ring` | data/bosses/eclipse_heart | `dg_ground` `eh_nova2` |
 | `hex` | data/enemies/abilities | `dg_ground` `imp_dark` |
 | `hoof_ring` | data/bosses/hollow_stag | `dg_ground` `slam` |
+| `hot_chain` | data/midbosses/chain_smith | `dg_ground` `imp_fire` `hit_metal` `zl_fire` |
 | `hunting_fissure` | sim/ai/bosses/ash_tyrant | `dg_ground` `boss_ash_tyrant_fissure` `zl_fire` |
 | `ice_burst` | data/elites | `dg_ground` `imp_ice` |
 | `ice_ground` | data/abilities/specials | `zl_frost` |
+| `iron_snare` | data/midbosses/raven_hunter | `dg_ground` `mb_snare_set` |
 | `judgement_mark` | data/abilities/guardian | `zl_dark` |
 | `judgement_pull` | data/abilities/guardian | `wk_pull_loop` |
 | `lava_fissure` | data/bosses/ash_tyrant | `dg_ground` `boss_ash_tyrant_fissure` `zl_fire` |
 | `lava_flood` | sim/ai/bosses/ash_tyrant | `dg_ground` `boss_ash_tyrant_fissure` `zl_roll` |
 | `leap_landing` | data/bosses/ash_tyrant | `dg_ground` `at_leap_fall` `at_land` |
-| `life_thread` | data/abilities/soulcaller | still: jeder Puls heilt hörbar (heal) |
+| `life_thread` | data/abilities/soulcaller, data/effects/relics2 | still: jeder Puls heilt hörbar (heal) |
 | `lightning_strike` | data/elites | `dg_ground` `lightning_strike` |
 | `maw` | data/abilities/guardian | `wk_pull_loop` |
 | `meteor` | data/abilities/arcanist | `ar_star_hit` |
@@ -302,12 +362,14 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `oath_ring` | data/abilities/guardian | still: klingt beim Wirken und beim Auslösen (gu_oath, sh_mark, sh_snare_*, so_army_rise) |
 | `open_graves` | data/abilities/soulcaller | still: klingt beim Wirken und beim Auslösen (gu_oath, sh_mark, sh_snare_*, so_army_rise) |
 | `poison_pool` | data/elites | `dg_ground` `pool_poison` `zl_poison` |
-| `prey_mark` | data/abilities/shade | still: klingt beim Wirken und beim Auslösen (gu_oath, sh_mark, sh_snare_*, so_army_rise) |
+| `prey_mark` | data/abilities/shade, data/effects/relics | still: klingt beim Wirken und beim Auslösen (gu_oath, sh_mark, sh_snare_*, so_army_rise) |
 | `protect_field` | data/companions | `zl_ward` |
 | `quake` | data/enemies/abilities | `dg_ground` `slam` |
+| `raven_dive` | data/midbosses/raven_hunter | `dg_ground` `mb_ravens_dive` |
 | `rift` | data/enemies/abilities | `dg_ground` `imp_dark` |
 | `safe_bubble` | sim/ai/bosses/drowned_oracle | `dg_ground` `zl_ward` |
 | `seal` | sim/ai/bosses/seals | `dg_ground` `seal_appear` `fg_seal_on` |
+| `shackle` | data/midbosses/chain_master | `dg_ground` `hit_metal` |
 | `shade_mist` | data/abilities/shade | `zl_dark` |
 | `shadow_echo` | data/effects/legendaries | `imp_dark` |
 | `shadow_pool` | data/bosses/fallen_guardian | `dg_ground` `imp_dark` `zl_dark` |
@@ -321,8 +383,9 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `thorn_trail` | data/bosses/hollow_stag | `dg_ground` `hs_thorn_ripe` `zl_briar` |
 | `tidal_wave` | sim/ai/bosses/drowned_oracle | `dg_ground` `do_wave_go` `boss_drowned_oracle_tide` `do_wave_loop` |
 | `tide_gap` | sim/ai/bosses/drowned_oracle | `dg_ground` `do_gap` `do_gap_loop` |
+| `tide_ring` | data/midbosses/high_priest | `dg_ground` `boss_drowned_oracle_tide` |
 | `undertow` | data/bosses/drowned_oracle | `dg_ground` `do_pull_loop` |
-| `venom_wake` | data/effects/boons | `zl_poison` |
+| `venom_wake` | data/effects/boons, data/effects/relics | `zl_poison` |
 | `void_beam` | data/bosses/eclipse_heart | `dg_ground` `beam_ignite` `beam_out` `zl_beam` |
 | `void_beam_lead` | data/bosses/eclipse_heart | `dg_ground` |
 | `void_heart` | data/effects/legendaries | `wk_pull_loop` |
@@ -336,7 +399,7 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 
 ### Geschoss
 
-27 Einträge: 14 klingen, 13 bewusst still, 0 ohne Klang.
+29 Einträge: 16 klingen, 13 bewusst still, 0 ohne Klang.
 
 | Name | Herkunft | Zu hören |
 |---|---|---|
@@ -345,9 +408,11 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `arcane_lance` | data/abilities/weapons/arcanist | still: der Wurf klingt mit dem Angriff, der Einschlag als Treffer |
 | `arcane_missile` | data/abilities/arcanist | `ar_missile` |
 | `arrow` | data/companions, data/enemies/abilities … | `pj_bow` `by_magic` |
+| `crescent` | data/effects/relics | `wk_crescent` |
 | `crystal_charge` | data/abilities/weapons/arcanist | still: der Wurf klingt mit dem Angriff, der Einschlag als Treffer |
 | `crystal_prism` | data/abilities/weapons/arcanist | still: der Wurf klingt mit dem Angriff, der Einschlag als Treffer |
 | `cursed_page` | data/abilities/weapons/soulcaller | still: der Wurf klingt mit dem Angriff, der Einschlag als Treffer |
+| `dagger` | data/effects/relics2 | `sp_throw` |
 | `echo_stag` | data/bosses/eclipse_heart | `by_magic` |
 | `echo_tear` | data/bosses/drowned_oracle | `do_tear` `imp_ice` `pj_loop_magic` |
 | `eclipse_orb` | data/enemies/abilities | `pj_loop_magic` |
@@ -366,11 +431,11 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `thorn` | data/enemies/abilities | `by_sharp` |
 | `venom_dagger` | data/abilities/shade | still: der Wurf klingt mit dem Angriff, der Einschlag als Treffer |
 | `verse_star` | data/effects/boons | `ar_missile` |
-| `water_bolt` | data/enemies/abilities | `by_magic` |
+| `water_bolt` | data/enemies/abilities, data/midbosses/high_priest | `by_magic` |
 
 ### Fähigkeit
 
-229 Einträge: 229 klingen, 0 bewusst still, 0 ohne Klang.
+259 Einträge: 259 klingen, 0 bewusst still, 0 ohne Klang.
 
 | Name | Herkunft | Zu hören |
 |---|---|---|
@@ -561,7 +626,25 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `eh_echo_tyrant` | eclipse_heart | `dg_red` `eh_echo` `dg_red_go` |
 | `eh_dusk` | eclipse_heart | `eh_dusk_w` `ab_eh_dusk` |
 | `eh_beams` | eclipse_heart | `dg_beam` `eh_draw` `dg_red_go` `ab_eh_beams` |
-| `eh_sealed` | eclipse_heart | `eh_seal_start` `eh_sealed_loop` |
+| `eh_sealed` | eclipse_heart | `eh_seal_start` `wx_gust` `eh_sealed_loop` |
+| `hp_lances` | high_priest | `mb_priest_attack` `dg_magic` `dg_blade_go` `do_tear` |
+| `hp_staff` | high_priest | `mb_priest_attack` `dg_blade` `dg_blade_go` `do_whip` |
+| `hp_basins` | high_priest | `mb_priest_attack` `do_gurgle` |
+| `hp_surge` | high_priest | `mb_priest_attack` `do_gurgle` `slam` |
+| `hp_tide` | high_priest | `mb_priest_attack` `do_wave_go` |
+| `hp_guard` | high_priest | `mb_priest_attack` `dg_call` `do_drown_up` |
+| `cs_hammer` | chain_smith | `mb_smith_attack` `dg_red` `dg_red_go` `boss_ash_tyrant_hammer` |
+| `cs_hammer2` | chain_smith | `mb_smith_attack` `dg_red` `dg_red_go` `boss_ash_tyrant_hammer` |
+| `cs_back` | chain_smith | `mb_smith_attack` `dg_blade` `dg_blade_go` `swing_big` |
+| `cs_hook` | chain_smith | `mb_smith_attack` `dg_pull` `dg_blade_go` `mb_hook_throw` |
+| `cs_lay` | chain_smith | `mb_smith_attack` `chain_break` |
+| `cs_mend` | chain_smith | `dg_call` `forge_hammer` `foe_heal` |
+| `cm_lash` | chain_master | `mb_master_attack` `dg_blade` `dg_blade_go` `swing_big` `mb_chain_hit` |
+| `cm_whirl` | chain_master | `mb_master_attack` `dg_blade` `dg_blade_go` `swing_big` `mb_chain_hit` |
+| `cm_shackle` | chain_master | `mb_master_attack` `sp_throw` |
+| `cm_cage` | chain_master | `mb_master_attack` `gate_portcullis_close` |
+| `cm_clock` | chain_master | `mb_master_attack` `chain_break` |
+| `cm_rain` | chain_master | `mb_master_attack` `chain_break` `slam` |
 | `cg_strike` | companion | `cs_guardian` `swing_big` |
 | `cg_bash` | companion | `cs_guardian` `swing_big` |
 | `cg_crush` | companion | `cs_guardian` `swing_big` |
@@ -591,7 +674,7 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `fg_pools` | fallen_guardian | `fg_draw` |
 | `fg_rings` | fallen_guardian | `dg_red` `fg_draw` `dg_red_go` `fg_ring` |
 | `fg_crescent` | fallen_guardian | `dg_magic` `fg_draw` `dg_blade_go` `fg_cut` |
-| `fg_judgement` | fallen_guardian | `fg_ring` `wx_gust` `fg_judge_loop` |
+| `fg_judgement` | fallen_guardian | `fg_ring` `fg_judge_loop` |
 | `do_tears` | drowned_oracle | `dg_magic` `do_breath` `dg_blade_go` |
 | `do_lash` | drowned_oracle | `dg_blade` `do_breath` `dg_blade_go` `do_whip` |
 | `do_geysers` | drowned_oracle | `do_breath` |
@@ -603,6 +686,18 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `do_drown` | drowned_oracle | `do_drown_up` |
 | `do_gaze` | drowned_oracle | `dg_beam` `do_breath` `dg_red_go` |
 | `do_echo` | mirror_image | `dg_magic` |
+| `rh_thrust` | raven_hunter | `mb_raven_attack` `dg_blade` `dg_blade_go` `swing_big` |
+| `rh_hook` | raven_hunter | `mb_raven_attack` `dg_blade` `dg_blade_go` `swing_big` |
+| `rh_rush` | raven_hunter | `mb_raven_attack` `dg_charge` `dg_red_go` `swing_big` |
+| `rh_snares` | raven_hunter | `mb_raven_attack` `sp_throw` `hit_metal` |
+| `rh_ravens` | raven_hunter | `mb_raven_attack` `sig_ravens` `sp_throw` |
+| `rh_flock` | raven_hunter | `mb_raven_attack` `sig_ravens` |
+| `wc_thrust` | wall_captain | `mb_captain_attack` `dg_blade` `dg_blade_go` `swing_big` |
+| `wc_bash` | wall_captain | `mb_captain_attack` `dg_blade` `dg_blade_go` `guard_hit` |
+| `wc_plant` | wall_captain | `mb_captain_attack` `dg_red` `dg_red_go` `swing_big` |
+| `wc_salvo` | wall_captain | `mb_captain_attack` `bow` |
+| `wc_hunt` | wall_captain | `mb_captain_attack` `bow` |
+| `wc_call` | wall_captain | `mb_captain_attack` `dg_call` `gate_portcullis_open` |
 
 ### Zustand an mir
 
@@ -690,12 +785,12 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 
 ### Gegenstand der Welt
 
-18 Einträge: 5 klingen, 13 bewusst still, 0 ohne Klang.
+19 Einträge: 5 klingen, 14 bewusst still, 0 ohne Klang.
 
 | Name | Herkunft | Zu hören |
 |---|---|---|
 | `chest` |  | `chest_t3` `chest` |
-| `exit_portal` |  | `portal` |
+| `exit_portal` |  | `portal_build` `portal` |
 | `lever` |  | `lever` |
 | `lore` |  | `lore_read` |
 | `sealed_gate` |  | `lore_read` |
@@ -712,6 +807,7 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `npc` |  | still: klingt über sein eigenes Ereignis: Laut der Person |
 | `building` |  | still: klingt über sein eigenes Ereignis: ui_open_* |
 | `breakable` |  | still: klingt über sein eigenes Ereignis: break_* |
+| `quest` |  | still: klingt über sein eigenes Ereignis: shrine_bless, cleanse, chain_break, seal_break |
 
 ### Tor
 
@@ -750,7 +846,7 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 
 ### Augenblick
 
-11 Einträge: 11 klingen, 0 bewusst still, 0 ohne Klang.
+28 Einträge: 28 klingen, 0 bewusst still, 0 ohne Klang.
 
 | Name | Herkunft | Zu hören |
 |---|---|---|
@@ -760,6 +856,23 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `Spiegelbilder stehen da` | Ertrunkenes Orakel | `do_image_loop` `do_weep` |
 | `Herz schwebt` | Herz der Eclipse | `eh_hover_loop` `arena_eh` |
 | `Elite kommt in Sicht` |  | `elite_mark` |
+| `raven_hunter: Auftritt` | Zwischengegner | `sig_ravens` `mb_raven_intro` |
+| `raven_hunter: Wendung` | Zwischengegner | `sig_ravens` `foe_blink` `mb_raven_turn` |
+| `raven_hunter: Fall` | Zwischengegner | `elite_death` `sig_ravens` `mb_raven_death` |
+| `wall_captain: Auftritt` | Zwischengegner | `gate_portcullis_close` `guard_hit` `mb_captain_intro` |
+| `wall_captain: Wendung` | Zwischengegner | `guard_break` `bow` `mb_captain_turn` |
+| `wall_captain: Fall` | Zwischengegner | `elite_death` `hit_metal` `mb_captain_death` |
+| `high_priest: Auftritt` | Zwischengegner | `do_drown_up` `mb_priest_intro` |
+| `high_priest: Wendung` | Zwischengegner | `boss_drowned_oracle_geyser` `do_drown_up` `mb_priest_turn` |
+| `high_priest: Fall` | Zwischengegner | `elite_death` `do_drain` `mb_priest_death` |
+| `chain_smith: Auftritt` | Zwischengegner | `forge_hammer` `chain_break` `mb_smith_intro` |
+| `chain_smith: Wendung` | Zwischengegner | `at_white` `forge_hammer` `mb_smith_turn` |
+| `chain_smith: Fall` | Zwischengegner | `elite_death` `chain_break` `mb_smith_death` |
+| `chain_master: Auftritt` | Zwischengegner | `chain_break` `mb_master_intro` |
+| `chain_master: Wendung` | Zwischengegner | `eclipse_blast` `chain_break` `mb_master_turn` |
+| `chain_master: Fall` | Zwischengegner | `elite_death` `chain_break` `mb_master_death` |
+| `Zweiter Mond geht auf` | lg_second_moon | `ar_ring` |
+| `Portal am Ende eines Auftrags` | Aufträge | `portal_build` |
 | `Held: wenig Leben` |  | `low_hp` |
 | `Held: Ausdauer leer` |  | `no_stamina` |
 | `Held: Ultimate bereit` |  | `ult_ready` |
@@ -811,57 +924,748 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 
 ### Wirkung
 
-673 Einträge: 48 klingen, 625 bewusst still, 0 ohne Klang.
+741 Einträge: 88 klingen, 653 bewusst still, 0 ohne Klang.
 
 | Name | Herkunft | Zu hören |
 |---|---|---|
+| `lg_pilgrims_burden` |  | still: reine Zahl, nichts zu sehen |
+| `set_last_oath_2` |  | still: reine Zahl, nichts zu sehen |
+| `set_last_oath_4` |  | `wk_bless` |
+| `set_moonless_hunt_2` |  | still: reine Zahl, nichts zu sehen |
+| `set_moonless_hunt_4` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `set_ash_voices_2` |  | still: reine Zahl, nichts zu sehen |
+| `set_ash_voices_4` |  | `imp_fire` |
+| `g_aura_ward` |  | still: reine Zahl, nichts zu sehen |
+| `g_aura_oath` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
 | `g_aura_wrath` |  | `ab_wrath_of_oath` `wk_quake` |
+| `g_banner_ward` | Talent Weite Wacht | still: reine Zahl, nichts zu sehen |
+| `g_banner_carried` | Talent Getragene Standarte | still: reine Zahl, nichts zu sehen |
+| `g_ward_shield` | Talent Schildwelle | still: reine Zahl, nichts zu sehen |
+| `g_uny_shield` | Talent Eherner Wille | still: reine Zahl, nichts zu sehen |
+| `g_uny_dur` | Talent Eherner Wille | still: reine Zahl, nichts zu sehen |
+| `g_uny_share` | Talent Geteilter Schutz | still: reine Zahl, nichts zu sehen |
+| `g_uny_might` | Talent Eherner Wille | still: reine Zahl, nichts zu sehen |
+| `g_parry_heal` | Talent Wacher Blick | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
 | `g_thorns` | Talent Dornenwall | `wk_thorns` |
 | `g_last_stand` | Talent Letzter Stand | `revive` |
+| `g_bash_crush` | Talent Zermalmender Stoß | still: reine Zahl, nichts zu sehen |
+| `g_charge_fire` | Talent Glutspur | still: reine Zahl, nichts zu sehen |
+| `g_wrath_wave` | Talent Endloser Zorn | still: reine Zahl, nichts zu sehen |
+| `g_wrath_dur` | Talent Endloser Zorn | still: reine Zahl, nichts zu sehen |
+| `g_kill_heal` | Talent Blutzoll | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `g_dmg_controlled` | Talent Sollbruchstelle | still: reine Zahl, nichts zu sehen |
 | `g_fury` | Talent Eid der Raserei | `gu_wrath_wave` |
+| `g_split_after` | Talent Nachbeben | still: reine Zahl, nichts zu sehen |
+| `g_split_pull` | Talent Hungrige Spalte | still: reine Zahl, nichts zu sehen |
+| `g_leap_pull` | Talent Schwerkraft der Schuld | still: reine Zahl, nichts zu sehen |
+| `g_roar_dmg` | Talent Donnerruf | still: reine Zahl, nichts zu sehen |
+| `g_roar_poise` | Talent Donnerruf | still: reine Zahl, nichts zu sehen |
+| `g_bash_stun` | Talent Schildkante | still: reine Zahl, nichts zu sehen |
+| `g_dmg_stunned` | Talent Dröhnender Schädel | still: reine Zahl, nichts zu sehen |
 | `g_epicenter` | Talent Epizentrum | `wk_quake` |
+| `st_power` | Segen Blutpreis | still: reine Zahl, nichts zu sehen |
+| `st_hp` | Segen Blutpreis | still: reine Zahl, nichts zu sehen |
+| `st_armor` | Talent Eid der Raserei | still: reine Zahl, nichts zu sehen |
+| `st_armor_flat` |  | still: reine Zahl, nichts zu sehen |
+| `st_resist` | Talent Zähe Hülle | still: reine Zahl, nichts zu sehen |
+| `st_crit` | Segen Geschliffenes Dunkel | still: reine Zahl, nichts zu sehen |
+| `st_critdmg` | Segen Geschliffenes Dunkel | still: reine Zahl, nichts zu sehen |
+| `st_haste` | Talent Rastlose Hände | still: reine Zahl, nichts zu sehen |
+| `st_move` | Segen Langer Atem | still: reine Zahl, nichts zu sehen |
+| `st_cdr` | Segen Hohler Pakt | still: reine Zahl, nichts zu sehen |
+| `st_energy` | Talent Tragende Stimme | still: reine Zahl, nichts zu sehen |
+| `st_energy_regen` | Talent Bodenloser Brunnen | still: reine Zahl, nichts zu sehen |
+| `st_hp_regen` |  | still: reine Zahl, nichts zu sehen |
+| `st_stamina` |  | still: reine Zahl, nichts zu sehen |
+| `st_stamina_regen` | Talent Leise Sohlen | still: reine Zahl, nichts zu sehen |
+| `st_heal` | Talent Warme Hände | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `st_lifesteal` |  | still: reine Zahl, nichts zu sehen |
+| `el_physical` |  | still: reine Zahl, nichts zu sehen |
+| `el_fire` | Talent Heißes Blut | still: reine Zahl, nichts zu sehen |
+| `el_ice` | Talent Kaltes Herz | still: reine Zahl, nichts zu sehen |
+| `el_lightning` | Talent Verbotene Schrift | still: reine Zahl, nichts zu sehen |
+| `el_shadow` | Talent Dunkle Liturgie | still: reine Zahl, nichts zu sehen |
+| `el_arcane` | Talent Verbotene Schrift | still: reine Zahl, nichts zu sehen |
+| `el_poison` | Talent Bitterer Sud | still: reine Zahl, nichts zu sehen |
+| `el_spirit` | Talent Dunkle Liturgie | still: reine Zahl, nichts zu sehen |
+| `el_all` |  | still: reine Zahl, nichts zu sehen |
+| `st_poise` | Talent Fester Stand | still: reine Zahl, nichts zu sehen |
+| `st_ult` | Segen Schwarze Sonne | still: reine Zahl, nichts zu sehen |
+| `st_thrift` |  | still: reine Zahl, nichts zu sehen |
+| `poise_damage` | Segen Eidbrecher | still: reine Zahl, nichts zu sehen |
+| `threat` |  | still: reine Zahl, nichts zu sehen |
+| `shield_power` |  | still: reine Zahl, nichts zu sehen |
+| `parry_window` | Talent Wacher Blick | still: reine Zahl, nichts zu sehen |
+| `dodge_cost` | Segen Langer Atem | still: reine Zahl, nichts zu sehen |
+| `dodge_dist` |  | still: reine Zahl, nichts zu sehen |
+| `sprint_cost` |  | still: reine Zahl, nichts zu sehen |
+| `potion_power` |  | still: reine Zahl, nichts zu sehen |
+| `find_gold` |  | still: reine Zahl, nichts zu sehen |
+| `find_matter` |  | still: reine Zahl, nichts zu sehen |
+| `find_reach` |  | still: reine Zahl, nichts zu sehen |
+| `chain_jumps` | Talent Verästelung | still: reine Zahl, nichts zu sehen |
+| `summon_life` | Talent Festes Band | still: reine Zahl, nichts zu sehen |
+| `summon_power` | Segen Geistermahl | still: reine Zahl, nichts zu sehen |
+| `summon_hp` | Segen Geistermahl | still: reine Zahl, nichts zu sehen |
+| `pow_burn` | Talent Zähe Glut | still: reine Zahl, nichts zu sehen |
+| `pow_poison` | Talent Schwärende Wunden | still: reine Zahl, nichts zu sehen |
+| `pow_bleed` |  | still: reine Zahl, nichts zu sehen |
+| `add_burn` | Talent Funkenflug | still: reine Zahl, nichts zu sehen |
+| `add_poison` |  | still: reine Zahl, nichts zu sehen |
+| `dur_burn` | Talent Zähe Glut | still: reine Zahl, nichts zu sehen |
+| `dur_freeze` | Segen Langer Frost | still: reine Zahl, nichts zu sehen |
+| `dur_stun` | Talent Dröhnender Schädel | still: reine Zahl, nichts zu sehen |
+| `dur_root` |  | still: reine Zahl, nichts zu sehen |
+| `dur_mark` | Talent Witterung | still: reine Zahl, nichts zu sehen |
+| `dur_weaken` | Talent Langer Nachhall | still: reine Zahl, nichts zu sehen |
+| `dur_taunt` |  | still: reine Zahl, nichts zu sehen |
+| `revive_hp` | Talent Noch nicht | still: reine Zahl, nichts zu sehen |
+| `revive_speed` | Talent Noch nicht | still: reine Zahl, nichts zu sehen |
+| `dmg_light` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_heavy` | Talent Wucht des Eides | still: reine Zahl, nichts zu sehen |
+| `dmg_stagger` | Segen Eidbrecher | still: reine Zahl, nichts zu sehen |
+| `dmg_low` | Segen Abendernte | still: reine Zahl, nichts zu sehen |
+| `dmg_full` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_taken` | Segen Hohler Pakt | still: reine Zahl, nichts zu sehen |
+| `syn_all` | Segen Verwobene Sterne | still: reine Zahl, nichts zu sehen |
+| `dmg_sword_shield_l1` |  | still: reine Zahl, nichts zu sehen |
+| `cd_sword_shield_l1` |  | still: reine Zahl, nichts zu sehen |
+| `en_sword_shield_l1` |  | still: reine Zahl, nichts zu sehen |
+| `area_sword_shield_l1` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_sword_shield_l2` |  | still: reine Zahl, nichts zu sehen |
+| `cd_sword_shield_l2` |  | still: reine Zahl, nichts zu sehen |
+| `en_sword_shield_l2` |  | still: reine Zahl, nichts zu sehen |
+| `area_sword_shield_l2` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_sword_shield_l3` |  | still: reine Zahl, nichts zu sehen |
+| `cd_sword_shield_l3` |  | still: reine Zahl, nichts zu sehen |
+| `en_sword_shield_l3` |  | still: reine Zahl, nichts zu sehen |
+| `area_sword_shield_l3` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_sword_shield_h` |  | still: reine Zahl, nichts zu sehen |
+| `cd_sword_shield_h` |  | still: reine Zahl, nichts zu sehen |
+| `en_sword_shield_h` |  | still: reine Zahl, nichts zu sehen |
+| `area_sword_shield_h` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_hammer_l1` |  | still: reine Zahl, nichts zu sehen |
+| `cd_hammer_l1` |  | still: reine Zahl, nichts zu sehen |
+| `en_hammer_l1` |  | still: reine Zahl, nichts zu sehen |
+| `area_hammer_l1` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_hammer_l2` |  | still: reine Zahl, nichts zu sehen |
+| `cd_hammer_l2` |  | still: reine Zahl, nichts zu sehen |
+| `en_hammer_l2` |  | still: reine Zahl, nichts zu sehen |
+| `area_hammer_l2` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_hammer_l3` |  | still: reine Zahl, nichts zu sehen |
+| `cd_hammer_l3` |  | still: reine Zahl, nichts zu sehen |
+| `en_hammer_l3` |  | still: reine Zahl, nichts zu sehen |
+| `area_hammer_l3` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_hammer_h` |  | still: reine Zahl, nichts zu sehen |
+| `cd_hammer_h` |  | still: reine Zahl, nichts zu sehen |
+| `en_hammer_h` |  | still: reine Zahl, nichts zu sehen |
+| `area_hammer_h` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_greatsword_l1` |  | still: reine Zahl, nichts zu sehen |
+| `cd_greatsword_l1` |  | still: reine Zahl, nichts zu sehen |
+| `en_greatsword_l1` |  | still: reine Zahl, nichts zu sehen |
+| `area_greatsword_l1` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_greatsword_l2` |  | still: reine Zahl, nichts zu sehen |
+| `cd_greatsword_l2` |  | still: reine Zahl, nichts zu sehen |
+| `en_greatsword_l2` |  | still: reine Zahl, nichts zu sehen |
+| `area_greatsword_l2` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_greatsword_l3` |  | still: reine Zahl, nichts zu sehen |
+| `cd_greatsword_l3` |  | still: reine Zahl, nichts zu sehen |
+| `en_greatsword_l3` |  | still: reine Zahl, nichts zu sehen |
+| `area_greatsword_l3` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_greatsword_h` |  | still: reine Zahl, nichts zu sehen |
+| `cd_greatsword_h` |  | still: reine Zahl, nichts zu sehen |
+| `en_greatsword_h` |  | still: reine Zahl, nichts zu sehen |
+| `area_greatsword_h` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_daggers_l1` |  | still: reine Zahl, nichts zu sehen |
+| `cd_daggers_l1` |  | still: reine Zahl, nichts zu sehen |
+| `en_daggers_l1` |  | still: reine Zahl, nichts zu sehen |
+| `area_daggers_l1` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_daggers_l2` |  | still: reine Zahl, nichts zu sehen |
+| `cd_daggers_l2` |  | still: reine Zahl, nichts zu sehen |
+| `en_daggers_l2` |  | still: reine Zahl, nichts zu sehen |
+| `area_daggers_l2` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_daggers_l3` |  | still: reine Zahl, nichts zu sehen |
+| `cd_daggers_l3` |  | still: reine Zahl, nichts zu sehen |
+| `en_daggers_l3` |  | still: reine Zahl, nichts zu sehen |
+| `area_daggers_l3` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_daggers_l4` |  | still: reine Zahl, nichts zu sehen |
+| `cd_daggers_l4` |  | still: reine Zahl, nichts zu sehen |
+| `en_daggers_l4` |  | still: reine Zahl, nichts zu sehen |
+| `area_daggers_l4` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_daggers_h` |  | still: reine Zahl, nichts zu sehen |
+| `cd_daggers_h` |  | still: reine Zahl, nichts zu sehen |
+| `en_daggers_h` |  | still: reine Zahl, nichts zu sehen |
+| `area_daggers_h` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_shortsword_l1` |  | still: reine Zahl, nichts zu sehen |
+| `cd_shortsword_l1` |  | still: reine Zahl, nichts zu sehen |
+| `en_shortsword_l1` |  | still: reine Zahl, nichts zu sehen |
+| `area_shortsword_l1` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_shortsword_l2` |  | still: reine Zahl, nichts zu sehen |
+| `cd_shortsword_l2` |  | still: reine Zahl, nichts zu sehen |
+| `en_shortsword_l2` |  | still: reine Zahl, nichts zu sehen |
+| `area_shortsword_l2` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_shortsword_l3` |  | still: reine Zahl, nichts zu sehen |
+| `cd_shortsword_l3` |  | still: reine Zahl, nichts zu sehen |
+| `en_shortsword_l3` |  | still: reine Zahl, nichts zu sehen |
+| `area_shortsword_l3` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_shortsword_h` |  | still: reine Zahl, nichts zu sehen |
+| `cd_shortsword_h` |  | still: reine Zahl, nichts zu sehen |
+| `en_shortsword_h` |  | still: reine Zahl, nichts zu sehen |
+| `area_shortsword_h` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_shadowblades_l1` |  | still: reine Zahl, nichts zu sehen |
+| `cd_shadowblades_l1` |  | still: reine Zahl, nichts zu sehen |
+| `en_shadowblades_l1` |  | still: reine Zahl, nichts zu sehen |
+| `area_shadowblades_l1` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_shadowblades_l2` |  | still: reine Zahl, nichts zu sehen |
+| `cd_shadowblades_l2` |  | still: reine Zahl, nichts zu sehen |
+| `en_shadowblades_l2` |  | still: reine Zahl, nichts zu sehen |
+| `area_shadowblades_l2` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_shadowblades_l3` |  | still: reine Zahl, nichts zu sehen |
+| `cd_shadowblades_l3` |  | still: reine Zahl, nichts zu sehen |
+| `en_shadowblades_l3` |  | still: reine Zahl, nichts zu sehen |
+| `area_shadowblades_l3` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_shadowblades_l4` |  | still: reine Zahl, nichts zu sehen |
+| `cd_shadowblades_l4` |  | still: reine Zahl, nichts zu sehen |
+| `en_shadowblades_l4` |  | still: reine Zahl, nichts zu sehen |
+| `area_shadowblades_l4` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_shadowblades_h` |  | still: reine Zahl, nichts zu sehen |
+| `cd_shadowblades_h` |  | still: reine Zahl, nichts zu sehen |
+| `en_shadowblades_h` |  | still: reine Zahl, nichts zu sehen |
+| `area_shadowblades_h` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_staff_l1` |  | still: reine Zahl, nichts zu sehen |
+| `cd_staff_l1` |  | still: reine Zahl, nichts zu sehen |
+| `en_staff_l1` |  | still: reine Zahl, nichts zu sehen |
+| `area_staff_l1` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_staff_l2` |  | still: reine Zahl, nichts zu sehen |
+| `cd_staff_l2` |  | still: reine Zahl, nichts zu sehen |
+| `en_staff_l2` |  | still: reine Zahl, nichts zu sehen |
+| `area_staff_l2` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_staff_l3` |  | still: reine Zahl, nichts zu sehen |
+| `cd_staff_l3` |  | still: reine Zahl, nichts zu sehen |
+| `en_staff_l3` |  | still: reine Zahl, nichts zu sehen |
+| `area_staff_l3` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_staff_h` |  | still: reine Zahl, nichts zu sehen |
+| `cd_staff_h` |  | still: reine Zahl, nichts zu sehen |
+| `en_staff_h` |  | still: reine Zahl, nichts zu sehen |
+| `area_staff_h` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_runefocus_l1` |  | still: reine Zahl, nichts zu sehen |
+| `cd_runefocus_l1` |  | still: reine Zahl, nichts zu sehen |
+| `en_runefocus_l1` |  | still: reine Zahl, nichts zu sehen |
+| `area_runefocus_l1` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_runefocus_l2` |  | still: reine Zahl, nichts zu sehen |
+| `cd_runefocus_l2` |  | still: reine Zahl, nichts zu sehen |
+| `en_runefocus_l2` |  | still: reine Zahl, nichts zu sehen |
+| `area_runefocus_l2` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_runefocus_l3` |  | still: reine Zahl, nichts zu sehen |
+| `cd_runefocus_l3` |  | still: reine Zahl, nichts zu sehen |
+| `en_runefocus_l3` |  | still: reine Zahl, nichts zu sehen |
+| `area_runefocus_l3` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_runefocus_l4` |  | still: reine Zahl, nichts zu sehen |
+| `cd_runefocus_l4` |  | still: reine Zahl, nichts zu sehen |
+| `en_runefocus_l4` |  | still: reine Zahl, nichts zu sehen |
+| `area_runefocus_l4` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_runefocus_h` |  | still: reine Zahl, nichts zu sehen |
+| `cd_runefocus_h` |  | still: reine Zahl, nichts zu sehen |
+| `en_runefocus_h` |  | still: reine Zahl, nichts zu sehen |
+| `area_runefocus_h` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_crystal_l1` |  | still: reine Zahl, nichts zu sehen |
+| `cd_crystal_l1` |  | still: reine Zahl, nichts zu sehen |
+| `en_crystal_l1` |  | still: reine Zahl, nichts zu sehen |
+| `area_crystal_l1` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_crystal_l2` |  | still: reine Zahl, nichts zu sehen |
+| `cd_crystal_l2` |  | still: reine Zahl, nichts zu sehen |
+| `en_crystal_l2` |  | still: reine Zahl, nichts zu sehen |
+| `area_crystal_l2` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_crystal_l3` |  | still: reine Zahl, nichts zu sehen |
+| `cd_crystal_l3` |  | still: reine Zahl, nichts zu sehen |
+| `en_crystal_l3` |  | still: reine Zahl, nichts zu sehen |
+| `area_crystal_l3` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_crystal_h` |  | still: reine Zahl, nichts zu sehen |
+| `cd_crystal_h` |  | still: reine Zahl, nichts zu sehen |
+| `en_crystal_h` |  | still: reine Zahl, nichts zu sehen |
+| `area_crystal_h` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_soulstaff_l1` |  | still: reine Zahl, nichts zu sehen |
+| `cd_soulstaff_l1` |  | still: reine Zahl, nichts zu sehen |
+| `en_soulstaff_l1` |  | still: reine Zahl, nichts zu sehen |
+| `area_soulstaff_l1` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_soulstaff_l2` |  | still: reine Zahl, nichts zu sehen |
+| `cd_soulstaff_l2` |  | still: reine Zahl, nichts zu sehen |
+| `en_soulstaff_l2` |  | still: reine Zahl, nichts zu sehen |
+| `area_soulstaff_l2` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_soulstaff_l3` |  | still: reine Zahl, nichts zu sehen |
+| `cd_soulstaff_l3` |  | still: reine Zahl, nichts zu sehen |
+| `en_soulstaff_l3` |  | still: reine Zahl, nichts zu sehen |
+| `area_soulstaff_l3` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_soulstaff_h` |  | still: reine Zahl, nichts zu sehen |
+| `cd_soulstaff_h` |  | still: reine Zahl, nichts zu sehen |
+| `en_soulstaff_h` |  | still: reine Zahl, nichts zu sehen |
+| `area_soulstaff_h` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_totem_l1` |  | still: reine Zahl, nichts zu sehen |
+| `cd_totem_l1` |  | still: reine Zahl, nichts zu sehen |
+| `en_totem_l1` |  | still: reine Zahl, nichts zu sehen |
+| `area_totem_l1` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_totem_l2` |  | still: reine Zahl, nichts zu sehen |
+| `cd_totem_l2` |  | still: reine Zahl, nichts zu sehen |
+| `en_totem_l2` |  | still: reine Zahl, nichts zu sehen |
+| `area_totem_l2` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_totem_l3` |  | still: reine Zahl, nichts zu sehen |
+| `cd_totem_l3` |  | still: reine Zahl, nichts zu sehen |
+| `en_totem_l3` |  | still: reine Zahl, nichts zu sehen |
+| `area_totem_l3` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_totem_h` |  | still: reine Zahl, nichts zu sehen |
+| `cd_totem_h` |  | still: reine Zahl, nichts zu sehen |
+| `en_totem_h` |  | still: reine Zahl, nichts zu sehen |
+| `area_totem_h` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_cursedbook_l1` |  | still: reine Zahl, nichts zu sehen |
+| `cd_cursedbook_l1` |  | still: reine Zahl, nichts zu sehen |
+| `en_cursedbook_l1` |  | still: reine Zahl, nichts zu sehen |
+| `area_cursedbook_l1` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_cursedbook_l2` |  | still: reine Zahl, nichts zu sehen |
+| `cd_cursedbook_l2` |  | still: reine Zahl, nichts zu sehen |
+| `en_cursedbook_l2` |  | still: reine Zahl, nichts zu sehen |
+| `area_cursedbook_l2` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_cursedbook_l3` |  | still: reine Zahl, nichts zu sehen |
+| `cd_cursedbook_l3` |  | still: reine Zahl, nichts zu sehen |
+| `en_cursedbook_l3` |  | still: reine Zahl, nichts zu sehen |
+| `area_cursedbook_l3` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_cursedbook_h` |  | still: reine Zahl, nichts zu sehen |
+| `cd_cursedbook_h` |  | still: reine Zahl, nichts zu sehen |
+| `en_cursedbook_h` |  | still: reine Zahl, nichts zu sehen |
+| `area_cursedbook_h` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_basic_light1` |  | still: reine Zahl, nichts zu sehen |
+| `cd_basic_light1` |  | still: reine Zahl, nichts zu sehen |
+| `en_basic_light1` |  | still: reine Zahl, nichts zu sehen |
+| `area_basic_light1` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_basic_light2` |  | still: reine Zahl, nichts zu sehen |
+| `cd_basic_light2` |  | still: reine Zahl, nichts zu sehen |
+| `en_basic_light2` |  | still: reine Zahl, nichts zu sehen |
+| `area_basic_light2` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_basic_light3` |  | still: reine Zahl, nichts zu sehen |
+| `cd_basic_light3` |  | still: reine Zahl, nichts zu sehen |
+| `en_basic_light3` |  | still: reine Zahl, nichts zu sehen |
+| `area_basic_light3` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_basic_heavy` |  | still: reine Zahl, nichts zu sehen |
+| `cd_basic_heavy` |  | still: reine Zahl, nichts zu sehen |
+| `en_basic_heavy` |  | still: reine Zahl, nichts zu sehen |
+| `area_basic_heavy` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_shield_bash` | Talent Schildkante | still: reine Zahl, nichts zu sehen |
+| `cd_shield_bash` |  | still: reine Zahl, nichts zu sehen |
+| `en_shield_bash` |  | still: reine Zahl, nichts zu sehen |
+| `area_shield_bash` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_earthsplitter` | Talent Tiefe Narbe | still: reine Zahl, nichts zu sehen |
+| `cd_earthsplitter` | Talent Tiefe Narbe | still: reine Zahl, nichts zu sehen |
+| `en_earthsplitter` |  | still: reine Zahl, nichts zu sehen |
+| `area_earthsplitter` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_unyielding` |  | still: reine Zahl, nichts zu sehen |
+| `cd_unyielding` | Segen Ungebeugt | still: reine Zahl, nichts zu sehen |
+| `en_unyielding` |  | still: reine Zahl, nichts zu sehen |
+| `area_unyielding` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_challenge` |  | still: reine Zahl, nichts zu sehen |
+| `cd_challenge` | Segen Ungebeugt | still: reine Zahl, nichts zu sehen |
+| `en_challenge` |  | still: reine Zahl, nichts zu sehen |
+| `area_challenge` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_iron_charge` |  | still: reine Zahl, nichts zu sehen |
+| `cd_iron_charge` |  | still: reine Zahl, nichts zu sehen |
+| `en_iron_charge` |  | still: reine Zahl, nichts zu sehen |
+| `area_iron_charge` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_warding_banner` |  | still: reine Zahl, nichts zu sehen |
+| `cd_warding_banner` |  | still: reine Zahl, nichts zu sehen |
+| `en_warding_banner` |  | still: reine Zahl, nichts zu sehen |
+| `area_warding_banner` | Talent Weite Wacht | still: reine Zahl, nichts zu sehen |
+| `dmg_oath_link` |  | still: reine Zahl, nichts zu sehen |
+| `cd_oath_link` |  | still: reine Zahl, nichts zu sehen |
+| `en_oath_link` |  | still: reine Zahl, nichts zu sehen |
+| `area_oath_link` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_judgement_leap` | Talent Himmelssturz | still: reine Zahl, nichts zu sehen |
+| `cd_judgement_leap` |  | still: reine Zahl, nichts zu sehen |
+| `en_judgement_leap` |  | still: reine Zahl, nichts zu sehen |
+| `area_judgement_leap` | Talent Himmelssturz | still: reine Zahl, nichts zu sehen |
+| `dmg_bulwark` |  | still: reine Zahl, nichts zu sehen |
+| `cd_bulwark` |  | still: reine Zahl, nichts zu sehen |
+| `en_bulwark` |  | still: reine Zahl, nichts zu sehen |
+| `area_bulwark` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_wrath_of_oath` |  | still: reine Zahl, nichts zu sehen |
+| `cd_wrath_of_oath` |  | still: reine Zahl, nichts zu sehen |
+| `en_wrath_of_oath` |  | still: reine Zahl, nichts zu sehen |
+| `area_wrath_of_oath` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_shadowstrike` | Talent Zwischen die Wirbel | still: reine Zahl, nichts zu sehen |
+| `cd_shadowstrike` |  | still: reine Zahl, nichts zu sehen |
+| `en_shadowstrike` |  | still: reine Zahl, nichts zu sehen |
+| `area_shadowstrike` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_deathblades` |  | still: reine Zahl, nichts zu sehen |
+| `cd_deathblades` |  | still: reine Zahl, nichts zu sehen |
+| `en_deathblades` |  | still: reine Zahl, nichts zu sehen |
+| `area_deathblades` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_miststep` |  | still: reine Zahl, nichts zu sehen |
+| `cd_miststep` |  | still: reine Zahl, nichts zu sehen |
+| `en_miststep` |  | still: reine Zahl, nichts zu sehen |
+| `area_miststep` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_markprey` |  | still: reine Zahl, nichts zu sehen |
+| `cd_markprey` |  | still: reine Zahl, nichts zu sehen |
+| `en_markprey` |  | still: reine Zahl, nichts zu sehen |
+| `area_markprey` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_venom_fan` |  | still: reine Zahl, nichts zu sehen |
+| `cd_venom_fan` |  | still: reine Zahl, nichts zu sehen |
+| `en_venom_fan` |  | still: reine Zahl, nichts zu sehen |
+| `area_venom_fan` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_shadow_snare` |  | still: reine Zahl, nichts zu sehen |
+| `cd_shadow_snare` | Talent Giftige Dornen | still: reine Zahl, nichts zu sehen |
+| `en_shadow_snare` |  | still: reine Zahl, nichts zu sehen |
+| `area_shadow_snare` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_blade_storm` |  | still: reine Zahl, nichts zu sehen |
+| `cd_blade_storm` |  | still: reine Zahl, nichts zu sehen |
+| `en_blade_storm` |  | still: reine Zahl, nichts zu sehen |
+| `area_blade_storm` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_execution` |  | still: reine Zahl, nichts zu sehen |
+| `cd_execution` |  | still: reine Zahl, nichts zu sehen |
+| `en_execution` |  | still: reine Zahl, nichts zu sehen |
+| `area_execution` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_dance_of_darkness` |  | still: reine Zahl, nichts zu sehen |
+| `cd_dance_of_darkness` |  | still: reine Zahl, nichts zu sehen |
+| `en_dance_of_darkness` |  | still: reine Zahl, nichts zu sehen |
+| `area_dance_of_darkness` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_night_of_knives` |  | still: reine Zahl, nichts zu sehen |
+| `cd_night_of_knives` |  | still: reine Zahl, nichts zu sehen |
+| `en_night_of_knives` |  | still: reine Zahl, nichts zu sehen |
+| `area_night_of_knives` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_arcane_missiles` |  | still: reine Zahl, nichts zu sehen |
+| `cd_arcane_missiles` |  | still: reine Zahl, nichts zu sehen |
+| `en_arcane_missiles` |  | still: reine Zahl, nichts zu sehen |
+| `area_arcane_missiles` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_frost_nova` | Talent Schneidende Nova | still: reine Zahl, nichts zu sehen |
+| `cd_frost_nova` | Talent Schneidende Nova | still: reine Zahl, nichts zu sehen |
+| `en_frost_nova` |  | still: reine Zahl, nichts zu sehen |
+| `area_frost_nova` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_void_rift` | Talent Klaffender Riss | still: reine Zahl, nichts zu sehen |
+| `cd_void_rift` |  | still: reine Zahl, nichts zu sehen |
+| `en_void_rift` |  | still: reine Zahl, nichts zu sehen |
+| `area_void_rift` | Talent Klaffender Riss | still: reine Zahl, nichts zu sehen |
+| `dmg_flame_circle` | Talent Weiter Bannkreis | still: reine Zahl, nichts zu sehen |
+| `cd_flame_circle` |  | still: reine Zahl, nichts zu sehen |
+| `en_flame_circle` |  | still: reine Zahl, nichts zu sehen |
+| `area_flame_circle` | Talent Weiter Bannkreis | still: reine Zahl, nichts zu sehen |
+| `dmg_chain_lightning` | Talent Verästelung | still: reine Zahl, nichts zu sehen |
+| `cd_chain_lightning` |  | still: reine Zahl, nichts zu sehen |
+| `en_chain_lightning` |  | still: reine Zahl, nichts zu sehen |
+| `area_chain_lightning` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_phase_step` | Talent Zweiter Schritt | still: reine Zahl, nichts zu sehen |
+| `cd_phase_step` |  | still: reine Zahl, nichts zu sehen |
+| `en_phase_step` |  | still: reine Zahl, nichts zu sehen |
+| `area_phase_step` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_sky_tear` |  | still: reine Zahl, nichts zu sehen |
+| `cd_sky_tear` |  | still: reine Zahl, nichts zu sehen |
+| `en_sky_tear` |  | still: reine Zahl, nichts zu sehen |
+| `area_sky_tear` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_starfall` | Talent Schwerer Stern | still: reine Zahl, nichts zu sehen |
+| `cd_starfall` | Talent Schwerer Stern | still: reine Zahl, nichts zu sehen |
+| `en_starfall` |  | still: reine Zahl, nichts zu sehen |
+| `area_starfall` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_eclipse_nova` |  | still: reine Zahl, nichts zu sehen |
+| `cd_eclipse_nova` |  | still: reine Zahl, nichts zu sehen |
+| `en_eclipse_nova` |  | still: reine Zahl, nichts zu sehen |
+| `area_eclipse_nova` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_absolute_zero` |  | still: reine Zahl, nichts zu sehen |
+| `cd_absolute_zero` |  | still: reine Zahl, nichts zu sehen |
+| `en_absolute_zero` |  | still: reine Zahl, nichts zu sehen |
+| `area_absolute_zero` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_soul_spark` |  | still: reine Zahl, nichts zu sehen |
+| `cd_soul_spark` |  | still: reine Zahl, nichts zu sehen |
+| `en_soul_spark` |  | still: reine Zahl, nichts zu sehen |
+| `area_soul_spark` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_spirit_guardian` | Talent Wuchtige Ankunft | still: reine Zahl, nichts zu sehen |
+| `cd_spirit_guardian` | Segen Geistermahl | still: reine Zahl, nichts zu sehen |
+| `en_spirit_guardian` |  | still: reine Zahl, nichts zu sehen |
+| `area_spirit_guardian` | Talent Wuchtige Ankunft | still: reine Zahl, nichts zu sehen |
+| `dmg_soul_bind` | Talent Tiefe Bindung | still: reine Zahl, nichts zu sehen |
+| `cd_soul_bind` |  | still: reine Zahl, nichts zu sehen |
+| `en_soul_bind` |  | still: reine Zahl, nichts zu sehen |
+| `area_soul_bind` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_life_return` |  | still: reine Zahl, nichts zu sehen |
+| `cd_life_return` |  | still: reine Zahl, nichts zu sehen |
+| `en_life_return` |  | still: reine Zahl, nichts zu sehen |
+| `area_life_return` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_lament` | Talent Langer Nachhall | still: reine Zahl, nichts zu sehen |
+| `cd_lament` |  | still: reine Zahl, nichts zu sehen |
+| `en_lament` |  | still: reine Zahl, nichts zu sehen |
+| `area_lament` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_soul_well` |  | still: reine Zahl, nichts zu sehen |
+| `cd_soul_well` |  | still: reine Zahl, nichts zu sehen |
+| `en_soul_well` |  | still: reine Zahl, nichts zu sehen |
+| `area_soul_well` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_grave_grasp` | Talent Hungrige Erde | still: reine Zahl, nichts zu sehen |
+| `cd_grave_grasp` |  | still: reine Zahl, nichts zu sehen |
+| `en_grave_grasp` |  | still: reine Zahl, nichts zu sehen |
+| `area_grave_grasp` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_soul_exchange` |  | still: reine Zahl, nichts zu sehen |
+| `cd_soul_exchange` |  | still: reine Zahl, nichts zu sehen |
+| `en_soul_exchange` |  | still: reine Zahl, nichts zu sehen |
+| `area_soul_exchange` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_army_of_lost` |  | still: reine Zahl, nichts zu sehen |
+| `cd_army_of_lost` |  | still: reine Zahl, nichts zu sehen |
+| `en_army_of_lost` |  | still: reine Zahl, nichts zu sehen |
+| `area_army_of_lost` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_requiem` |  | still: reine Zahl, nichts zu sehen |
+| `cd_requiem` |  | still: reine Zahl, nichts zu sehen |
+| `en_requiem` |  | still: reine Zahl, nichts zu sehen |
+| `area_requiem` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_sp_firebomb` |  | still: reine Zahl, nichts zu sehen |
+| `cd_sp_firebomb` |  | still: reine Zahl, nichts zu sehen |
+| `en_sp_firebomb` |  | still: reine Zahl, nichts zu sehen |
+| `area_sp_firebomb` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_sp_smoke` |  | still: reine Zahl, nichts zu sehen |
+| `cd_sp_smoke` |  | still: reine Zahl, nichts zu sehen |
+| `en_sp_smoke` |  | still: reine Zahl, nichts zu sehen |
+| `area_sp_smoke` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_sp_ward` |  | still: reine Zahl, nichts zu sehen |
+| `cd_sp_ward` |  | still: reine Zahl, nichts zu sehen |
+| `en_sp_ward` |  | still: reine Zahl, nichts zu sehen |
+| `area_sp_ward` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_sp_frostflask` |  | still: reine Zahl, nichts zu sehen |
+| `cd_sp_frostflask` |  | still: reine Zahl, nichts zu sehen |
+| `en_sp_frostflask` |  | still: reine Zahl, nichts zu sehen |
+| `area_sp_frostflask` |  | still: reine Zahl, nichts zu sehen |
+| `dmg_sp_soulbell` |  | still: reine Zahl, nichts zu sehen |
+| `cd_sp_soulbell` |  | still: reine Zahl, nichts zu sehen |
+| `en_sp_soulbell` |  | still: reine Zahl, nichts zu sehen |
+| `area_sp_soulbell` |  | still: reine Zahl, nichts zu sehen |
+| `syn_shatter` | Talent Splitterregen | still: reine Zahl, nichts zu sehen |
+| `syn_shadowburn` | Talent Schwarze Flamme | still: reine Zahl, nichts zu sehen |
+| `syn_charged_bulwark` | Talent Bund der Lebenden | still: reine Zahl, nichts zu sehen |
+| `syn_collapse` | Talent Kettenreaktion | still: reine Zahl, nichts zu sehen |
+| `syn_soulstorm` | Talent Gewitter der Seelen | still: reine Zahl, nichts zu sehen |
+| `syn_thunderstorm` | Talent Kettenreaktion | still: reine Zahl, nichts zu sehen |
+| `syn_toxic_blast` | Talent Schwarze Flamme | still: reine Zahl, nichts zu sehen |
+| `syn_steam_burst` | Talent Splitterregen | still: reine Zahl, nichts zu sehen |
+| `syn_overload` | Talent Kettenreaktion | still: reine Zahl, nichts zu sehen |
+| `syn_blood_rite` | Talent Bund der Lebenden | still: reine Zahl, nichts zu sehen |
+| `syn_soul_harvest` | Talent Gewitter der Seelen | still: reine Zahl, nichts zu sehen |
+| `syn_landslide` | Talent Sollbruchstelle | still: reine Zahl, nichts zu sehen |
+| `syn_pincer` | Talent Geteiltes Blut | still: reine Zahl, nichts zu sehen |
+| `syn_firestorm` | Talent Schwarze Flamme | still: reine Zahl, nichts zu sehen |
+| `syn_mist_reaping` | Talent Schwarze Ernte | still: reine Zahl, nichts zu sehen |
+| `cls_guardian` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `cls_shade` |  | still: reine Zahl, nichts zu sehen |
+| `cls_arcanist` |  | still: reine Zahl, nichts zu sehen |
+| `cls_soulcaller` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `s_blades_more` | Talent Klingenregen | still: reine Zahl, nichts zu sehen |
+| `s_verdict` | Talent Letztes Urteil | still: reine Zahl, nichts zu sehen |
+| `s_venomblades` | Talent Natternzähne | still: reine Zahl, nichts zu sehen |
+| `s_fan_more` | Talent Voller Gürtel | still: reine Zahl, nichts zu sehen |
+| `s_snare_poison` | Talent Giftige Dornen | still: reine Zahl, nichts zu sehen |
+| `s_mist_dur` | Talent Zäher Nebel | still: reine Zahl, nichts zu sehen |
+| `s_image` | Talent Falsches Gesicht | still: reine Zahl, nichts zu sehen |
+| `s_charges` | Talent Doppelschritt | still: reine Zahl, nichts zu sehen |
+| `s_back` | Talent Zwischen die Wirbel | still: reine Zahl, nichts zu sehen |
 | `s_prey_crit` | Talent Witterung | `co_mark` |
 | `s_rite` | Talent Geteiltes Blut | `blood_rite` |
+| `s_flow` | Talent Ohne Atempause | still: reine Zahl, nichts zu sehen |
+| `s_touch` | Talent Benetzte Klingen | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
 | `s_leech` | Talent Zehrendes Gift | `heal` |
 | `s_spread` | Talent Ansteckung | `imp_poison` |
+| `s_spark` | Talent Zündfunke | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
 | `s_plague` | Talent Pesthauch | `imp_poison` |
+| `s_instinct` | Talent Im letzten Augenblick | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
 | `s_kill_step` | Talent Weiter, nur weiter | `sh_step` `sh_stab` |
+| `s_kill_energy` | Talent Weiter, nur weiter | still: reine Zahl, nichts zu sehen |
 | `s_mist_rush` | Talent Schwarze Ernte | `ab_miststep` |
 | `s_ambush` | Talent Aus dem Nichts | `wk_ready_dark` |
+| `a_mantle` | Talent Flammenmantel | still: reine Zahl, nichts zu sehen |
+| `a_split` | Talent Sternschauer | still: reine Zahl, nichts zu sehen |
+| `a_nova_far` | Talent Ferner Frost | still: reine Zahl, nichts zu sehen |
+| `a_nova_echo` | Talent Nachhall | still: reine Zahl, nichts zu sehen |
+| `a_lance` | Talent Komet der Leere | still: reine Zahl, nichts zu sehen |
+| `a_hungry` | Talent Hungrige Leere | still: reine Zahl, nichts zu sehen |
+| `a_scorched` | Talent Heißes Blut | still: reine Zahl, nichts zu sehen |
 | `a_deathfire` | Talent Letzter Funke | `wk_ember_leap` |
 | `a_ignite` | Talent Weltenbrand | `imp_fire` |
+| `a_crit_frozen` | Talent Haarrisse | still: reine Zahl, nichts zu sehen |
+| `a_brittle` | Talent Spröde | still: reine Zahl, nichts zu sehen |
 | `a_ice_skin` | Talent Eishaut | `sh_gain` |
+| `a_endless_winter` | Talent Endloser Winter | still: reine Zahl, nichts zu sehen |
+| `a_shocked` | Talent Spannungsbogen | still: reine Zahl, nichts zu sehen |
+| `a_twin_step` | Talent Zweiter Schritt | still: reine Zahl, nichts zu sehen |
 | `a_surge` | Talent Vierte Wahrheit | `wk_ready_arc` `wk_surge` |
+| `c_twin_guard` | Talent Doppelte Wache | still: reine Zahl, nichts zu sehen |
+| `c_swarm` | Talent Ruf der Vielen | still: reine Zahl, nichts zu sehen |
+| `c_spark_gift` | Talent Geteilter Funke | still: reine Zahl, nichts zu sehen |
+| `c_spark_gift_ally` | Talent Geteilter Funke | still: reine Zahl, nichts zu sehen |
+| `c_spark_mend` | Talent Heimkehrender Funke | still: reine Zahl, nichts zu sehen |
+| `c_overflow` | Talent Überfließendes Licht | still: reine Zahl, nichts zu sehen |
+| `c_return_leap` | Talent Zweites Leben | still: reine Zahl, nichts zu sehen |
+| `c_well_might` | Talent Quell des Mutes | still: reine Zahl, nichts zu sehen |
+| `c_bind_depth` | Talent Tiefe Bindung | still: reine Zahl, nichts zu sehen |
+| `c_bind_chain` | Talent Seelenkette | still: reine Zahl, nichts zu sehen |
+| `c_storm_bind` | Talent Gewitter der Seelen | still: reine Zahl, nichts zu sehen |
+| `c_lament_round` | Talent Chor ringsum | still: reine Zahl, nichts zu sehen |
+| `c_grasp_more` | Talent Hungrige Erde | still: reine Zahl, nichts zu sehen |
+| `c_reap` | Talent Kein Ende | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
 | `c_last_breath` | Talent Letzter Atem | `wk_choir` |
+| `c_harvest_soul` | Talent Schnitter im Gefolge | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
 | `c_choir` | Talent Chor der Verlorenen | `wk_choir` |
 | `c_covenant` | Talent Bund der Lebenden | `blood_rite` |
 | `c_benediction` | Talent Segen der Heimkehr | `wk_bless` |
+| `c_torment` | Talent Salz in die Wunde | still: reine Zahl, nichts zu sehen |
 | `c_contagion` | Talent Wandernder Fluch | `imp_dark` |
+| `c_verdict` | Talent Urteil der Vergessenen | still: reine Zahl, nichts zu sehen |
+| `b_ember_touch` | Segen Glutfinger | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
 | `b_stone_calm` | Segen Steinerne Ruhe | `sh_gain` |
+| `b_gathered_force` | Segen Gesammelte Wucht | still: reine Zahl, nichts zu sehen |
+| `b_crimson_ebb` | Segen Rote Neige | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
 | `b_frost_trail` | Segen Raureifspur | `zl_frost` |
 | `b_venom_wake` | Segen Giftiger Abschied | `zl_poison` |
+| `b_close_ranks` | Segen Schulter an Schulter | still: reine Zahl, nichts zu sehen |
+| `b_close_ranks_guard` | Segen Schulter an Schulter | still: reine Zahl, nichts zu sehen |
 | `b_moon_ward` | Segen Mondschild | `sh_gain` |
 | `b_storm_tally` | Segen Zorn der Sechs | `imp_lightning` |
 | `b_bursting_husks` | Segen Berstende Hüllen | `ex_small` |
+| `b_perfect_moment` | Segen Zwischen zwei Herzschlägen | still: reine Zahl, nichts zu sehen |
+| `b_accord` | Segen Einklang | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `b_black_sun` | Segen Schwarze Sonne | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
 | `b_last_ember` | Segen Die letzte Glut | `wk_ember_leap` `ex_small` |
+| `b_dusk_harvest` | Segen Abendernte | still: reine Zahl, nichts zu sehen |
 | `b_iron_answer` | Segen Eiserne Antwort | `wk_quake` `hit_metal` |
 | `b_unbowed` | Segen Ungebeugt | `cs_guardian` `gu_unyielding` `gu_challenge` `sh_gain` |
+| `b_night_venom` | Segen Nachtgift | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `b_mist_dancer` | Segen Nebeltänzer | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `b_twin_shades` | Segen Geborgte Schatten | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
 | `b_prism_tear` | Segen Prismenriss | `imp_arcane` |
+| `b_deep_winter` | Segen Langer Frost | still: reine Zahl, nichts zu sehen |
 | `b_third_verse` | Segen Der dritte Vers | `ar_missile` |
+| `b_open_gate` | Segen Offene Pforte | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
 | `b_soul_tide` | Segen Überfließende Seele | `sh_gain` |
 | `lg_fallen_king` |  | `wk_quake` |
 | `lg_thousand_shadows` |  | `imp_dark` `wk_shade_leap` |
 | `lg_eclipse_eye` |  | `wk_eye` |
+| `lg_soul_anchor` |  | still: reine Zahl, nichts zu sehen |
+| `lg_ember_oath` |  | still: reine Zahl, nichts zu sehen |
+| `lg_winters_grip` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
 | `lg_storm_crown` |  | `imp_lightning` |
 | `lg_mirror_bulwark` |  | `wk_mirror_beam` |
+| `lg_wanderer_boots` |  | still: reine Zahl, nichts zu sehen |
 | `lg_blood_moon` |  | `heal` |
 | `lg_grave_choir` |  | `imp_soul` |
+| `lg_plague_thread` |  | still: reine Zahl, nichts zu sehen |
 | `lg_last_watch` |  | `revive` |
+| `lg_twin_fates` |  | still: reine Zahl, nichts zu sehen |
+| `lg_kingbreaker` |  | still: reine Zahl, nichts zu sehen |
 | `lg_hunger` |  | `wk_hunger` |
 | `lg_echo_blade` |  | `by_sharp` |
 | `lg_void_heart` |  | `wk_pull_loop` |
+| `lg_unbroken_sun` |  | still: reine Zahl, nichts zu sehen |
 | `lg_first_shadow` |  | `wk_first_shadow` |
-| `set_last_oath_4` |  | `wk_bless` |
-| `set_ash_voices_4` |  | `imp_fire` |
-
-Dazu 603 Wirkungen, die nur Zahlen ändern, und 22, die Schaden oder einen Zustand am Ziel auslösen und dort als Treffer oder Zustand klingen. Vollständig mit `--alles`.
+| `tr_hunter` |  | still: reine Zahl, nichts zu sehen |
+| `tr_opener` |  | still: reine Zahl, nichts zu sehen |
+| `tr_mercy` |  | still: reine Zahl, nichts zu sehen |
+| `tr_pursuit` |  | still: reine Zahl, nichts zu sehen |
+| `tr_riposte` |  | still: reine Zahl, nichts zu sehen |
+| `tr_bloodrush` |  | still: reine Zahl, nichts zu sehen |
+| `tr_unbroken` |  | still: reine Zahl, nichts zu sehen |
+| `tr_ember` |  | still: reine Zahl, nichts zu sehen |
+| `tr_rime` |  | still: reine Zahl, nichts zu sehen |
+| `tr_venom` |  | still: reine Zahl, nichts zu sehen |
+| `tr_gash` |  | still: reine Zahl, nichts zu sehen |
+| `tr_shards` |  | still: reine Zahl, nichts zu sehen |
+| `tr_flow` |  | still: reine Zahl, nichts zu sehen |
+| `tr_breach` |  | still: reine Zahl, nichts zu sehen |
+| `tr_arc` |  | still: reine Zahl, nichts zu sehen |
+| `tr_echo` |  | still: reine Zahl, nichts zu sehen |
+| `tr_ward` |  | still: reine Zahl, nichts zu sehen |
+| `tr_feast` |  | still: reine Zahl, nichts zu sehen |
+| `tr_thorns` |  | still: reine Zahl, nichts zu sehen |
+| `tr_bastion` |  | still: reine Zahl, nichts zu sehen |
+| `tr_deflect` |  | still: reine Zahl, nichts zu sehen |
+| `tr_respite` |  | still: reine Zahl, nichts zu sehen |
+| `tr_brace` |  | still: reine Zahl, nichts zu sehen |
+| `tr_draught` |  | still: reine Zahl, nichts zu sehen |
+| `tr_vigil` |  | still: reine Zahl, nichts zu sehen |
+| `tr_defiance` |  | still: reine Zahl, nichts zu sehen |
+| `tr_lightfoot` |  | still: reine Zahl, nichts zu sehen |
+| `tr_stride` |  | still: reine Zahl, nichts zu sehen |
+| `tr_rush` |  | still: reine Zahl, nichts zu sehen |
+| `tr_burrs` |  | still: reine Zahl, nichts zu sehen |
+| `tr_gold` |  | still: reine Zahl, nichts zu sehen |
+| `tr_gather` |  | still: reine Zahl, nichts zu sehen |
+| `tr_reach` |  | still: reine Zahl, nichts zu sehen |
+| `tr_spark` |  | still: reine Zahl, nichts zu sehen |
+| `tr_banner` |  | still: reine Zahl, nichts zu sehen |
+| `tr_aegis` |  | still: reine Zahl, nichts zu sehen |
+| `tr_share` |  | still: reine Zahl, nichts zu sehen |
+| `lg_oak_oath` |  | `wk_roots` |
+| `lg_death_knell` |  | `wk_knell` |
+| `lg_horizon` |  | `wk_crescent` |
+| `lg_anvil_song` |  | still: reine Zahl, nichts zu sehen |
+| `lg_long_debt` |  | still: reine Zahl, nichts zu sehen |
+| `lg_half_gate` |  | still: reine Zahl, nichts zu sehen |
+| `lg_living_bark` |  | `wk_roots` |
+| `lg_kings_promise` |  | `potion` `gu_challenge` `wk_quake` `sh_gain` |
+| `lg_needle_thread` |  | `sh_stab` |
+| `lg_last_word` |  | `potion` `sh_claimed` |
+| `lg_second_moon` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `lg_smoke_mirror` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `lg_venom_ledger` |  | `zl_poison` |
+| `lg_kindled_crown` |  | `zl_fire` |
+| `lg_flood_staff` |  | `flood_burst` |
+| `lg_clockwork` |  | `wk_clock` |
+| `lg_hollow_star` |  | `ar_rift_shut` `ar_star_hit` |
+| `lg_borrowed_hour` |  | `wk_clock` |
+| `lg_ferryman` |  | `so_spark` |
+| `lg_ancestor_drum` |  | `so_drum` |
+| `lg_unwritten_name` |  | `wk_names` |
+| `lg_name_lantern` |  | `wk_bless` `heal` |
+| `lg_white_antlers` |  | still: reine Zahl, nichts zu sehen |
+| `lg_judges_hood` |  | still: reine Zahl, nichts zu sehen |
+| `lg_flood_crown` |  | `flood_burst` |
+| `lg_ashen_wreath` |  | still: reine Zahl, nichts zu sehen |
+| `lg_open_eye` |  | `wk_ready_arc` `wk_eye` |
+| `lg_bramble_mail` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `lg_quiet_robe` |  | still: reine Zahl, nichts zu sehen |
+| `lg_pearl_coat` |  | `sh_absorb` `harvest_pearl` `heal` |
+| `lg_oven_heart` |  | `imp_fire` |
+| `lg_mended_sky` |  | still: reine Zahl, nichts zu sehen |
+| `lg_juggler` |  | `sp_throw` |
+| `lg_root_grip` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `lg_slag_hands` |  | `zl_fire` |
+| `lg_borrowed_hands` |  | still: reine Zahl, nichts zu sehen |
+| `lg_long_march` |  | `wk_ready` `dg_ground` `lightning_strike` |
+| `lg_drowned_train` |  | `dg_ground` `imp_ice` `zl_frost` |
+| `lg_ember_apron` |  | `ex_small` `wk_ember_leap` |
+| `lg_hare_leap` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `lg_star_steps` |  | `ar_blink` `co_mark` |
+| `lg_gravewalker` |  | `heal` |
+| `lg_empty_locket` |  | still: reine Zahl, nichts zu sehen |
+| `lg_frozen_tear` |  | `ar_frost_echo` |
+| `lg_tyrants_chain` |  | `chain_break` `imp_fire` |
+| `lg_wager` |  | `dice` `wk_ready` `sh_gain` |
+| `lg_last_coal` |  | still: reine Zahl, nichts zu sehen |
+| `lg_white_heart` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `lg_deep_voice` |  | `flood_burst` |
+| `lg_final_link` |  | `chain_break` `wk_ember_leap` |
+| `lg_black_sun` |  | `imp_dark` `bd_low` |
+| `lg_two_shadows` |  | `wk_ready_dark` `wk_bless` |
+| `set_white_trail_2` |  | still: reine Zahl, nichts zu sehen |
+| `set_white_trail_4` |  | `wk_ready` `hoof_step` `wk_quake` |
+| `set_kings_gate_2` |  | still: reine Zahl, nichts zu sehen |
+| `set_kings_gate_4` |  | `mt_rock` |
+| `set_drowned_prayers_2` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `set_drowned_prayers_4` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `set_ash_chain_2` |  | still: reine Zahl, nichts zu sehen |
+| `set_ash_chain_4` |  | `chain_break` `swing_big` |
+| `set_half_dark_2` |  | still: reine Zahl, nichts zu sehen |
+| `set_half_dark_4` |  | `wk_first_shadow` |
+| `set_gravediggers_2` |  | still: reine Zahl, nichts zu sehen |
+| `set_gravediggers_4` |  | `so_army_rise` |
+| `set_endless_road_2` |  | still: reine Zahl, nichts zu sehen |
+| `set_endless_road_4` |  | still: reine Zahl, nichts zu sehen |
+| `set_back_to_back_2` |  | still: reine Zahl, nichts zu sehen |
+| `set_back_to_back_4` |  | still: reine Zahl, nichts zu sehen |
+| `w_might` |  | still: reine Zahl, nichts zu sehen |
+| `w_swift` |  | still: reine Zahl, nichts zu sehen |
+| `w_ward` |  | still: reine Zahl, nichts zu sehen |
+| `w_soul` |  | still: Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand |
+| `w_vigor` |  | still: reine Zahl, nichts zu sehen |
+| `w_focus` |  | still: reine Zahl, nichts zu sehen |
+| `w_haste` |  | still: reine Zahl, nichts zu sehen |
+| `w_frail` |  | still: reine Zahl, nichts zu sehen |
+| `w_brittle` |  | still: reine Zahl, nichts zu sehen |
+| `w_weary` |  | still: reine Zahl, nichts zu sehen |
+| `w_dull` |  | still: reine Zahl, nichts zu sehen |

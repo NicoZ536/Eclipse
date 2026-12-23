@@ -50,7 +50,7 @@ export const KIT_FX: Record<string, Fx> = {
 /** Fähigkeiten, deren Geister wieder vergehen */ const SUMMONS = ['night_of_knives', 'spirit_guardian', 'army_of_lost'];
 /** Taktgeber in Flächen: Klang je so viele s, solange ein Held oder Gegner darin steht */
 export const ZONE_TICK: Record<string, [name: string, every: number]> = { soul_well: ['so_well_tick', 1], grave_hands: ['so_grasp_tick', 0.5] };
-/** Geschosse, die beim Entstehen klingen */ export const LAUNCH: Record<string, [name: string, rate: number]> = { arcane_missile: ['ar_missile', 1], arcane_comet: ['ar_missile', 0.8], /* dritter Vers: drei Sterne */ verse_star: ['ar_missile', 1.25] };
+/** Geschosse, die beim Entstehen klingen */ export const LAUNCH: Record<string, [name: string, rate: number]> = { arcane_missile: ['ar_missile', 1], arcane_comet: ['ar_missile', 0.8], /* dritter Vers: drei Sterne */ verse_star: ['ar_missile', 1.25], /* Fundstücke */ crescent: ['wk_crescent', 1], dagger: ['sp_throw', 1.28] };
 
 const list = (l: Entry[]): Step[] => l.map((x) => (typeof x === 'string' ? { name: x } : x));
 const COMPILED = new Map(Object.entries(KITS).map(([id, k]) => [id, { say: k.say && list(k.say), hang: k.hang ?? 0, on: list(k.on) }]));

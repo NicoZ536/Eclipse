@@ -25,7 +25,7 @@ export function canPerceive(w: World, a: Actor, b: Actor, sense: number): boolea
 export function raiseAlarm(w: World, a: Actor) {
   const now = w.state.time; a.mem.alert = true; a.mem.alarmed = true;
   for (const b of w.state.actors) {
-    if (b === a || b.dead || b.team !== a.team || b.boss || b.mem.alert || b.mem.alarmAt) continue; const d = dist(a.x, a.z, b.x, b.z);
+    if (b === a || b.dead || b.team !== a.team || b.boss || b.midboss || b.mem.alert || b.mem.alarmAt) continue; const d = dist(a.x, a.z, b.x, b.z);
     if (d < 8 || (d < 18 && a.mem.roomId >= 0 && b.mem.roomId === a.mem.roomId)) b.mem.alarmAt = now + 0.15 + d * 0.04 + w.rng.range(0, 0.25);
   }
 }

@@ -10,7 +10,7 @@ export interface InteractableHandler {
 }
 export type DialogHandler = (w: World, playerId: number, option: string, data: any) => void;
 
-class Registry<T> {
+export class Registry<T> {
   private m = new Map<string, T>();
   constructor(private label: string) {}
   add(id: string, v: T) { if (this.m.has(id)) throw new Error(`${this.label} doppelt registriert: ${id}`); this.m.set(id, v); }

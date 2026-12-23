@@ -33,6 +33,9 @@ describe('Ablauf eines Laufs', () => {
     expect(veil().some((g) => g.closed)).toBe(false); const arena = w.map.arena!; put(p, arena.x + 5, arena.z); ev.push(...run(w, 0.6)); const boss = w.actor(w.state.run.bossId)!; expect(boss?.boss).toBeTruthy(); expect(veil().every((g) => g.closed)).toBe(true);
     expect(ev.filter((e) => e.type === 'bossIntro').length).toBe(1);
     for (let k = 0; k < 40 && !boss.dead; k++) { p.hp = 1e9; slay(w); ev.push(...run(w, 1)); } expect(boss.dead).toBe(true); expect(ev.filter((e) => e.type === 'bossDown').length).toBe(1); expect(ev.some((e) => e.type === 'story' && e.flag === `boss_${boss.boss!.id}`)).toBe(true);
+    // Das Portal wartet, bis der Boss zerfällt; Sieg und Truhe stehen sofort fest.
+    const exit = () => w.state.interactables.filter((i) => i.kind === 'exit_portal').length; expect(w.state.run.bossDown).toBe(true); expect(boss.deadT).toBeLessThan(2); expect(exit()).toBe(0); expect(w.state.run.goal).toBeNull();
+    while (boss.deadT < 4) { ev.push(...run(w, 0.05)); expect(exit()).toBe(0); } ev.push(...run(w, 0.5)); expect(exit()).toBe(1); ev.push(...run(w, 6)); expect(exit()).toBe(1);
     expect(veil().some((g) => g.closed)).toBe(false); const portal = w.state.interactables.find((i) => i.kind === 'exit_portal')!; expect(w.state.interactables.some((i) => i.kind === 'chest' && i.data.tier === 4)).toBe(true); expect(w.state.run.goal).toEqual({ x: portal.x, z: portal.z });
     hold(w, p, portal, 1.5); if (region === 'citadel') expect(w.state.run.phase).toBe('active'); settleAll(w, [...ev, ...run(w, 7)]);
     if (region === 'citadel') expect(w.mem.story[p.id].has('story_ending_sunrise')).toBe(true); expect(w.state.run.bossDown).toBe(true); if (w.state.run.phase === 'active') hold(w, p, portal, 1.5); expect(w.state.run.phase).toBe('victory');

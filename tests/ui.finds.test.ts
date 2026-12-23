@@ -53,7 +53,7 @@ describe('Funde der Reise in der Oberfläche', () => {
     const r = (...l: number[]) => l.map((rank) => ({ rank })); expect(feedDrop(r(2, 1, 0, 0))).toBe(2); expect(feedDrop(r(1, 1, 1, 0))).toBe(0); expect(feedDrop(r(2, 2, 1, 2))).toBe(2); expect(feedDrop(r(0, 2, 2, 2))).toBe(0); expect(feedDrop(r(2, 0))).toBe(0);
   });
   it('kennt für jede Nebenhand ein eigenes Zeichen und ein eigenes Bodenmodell, Beinschutz ist kein Stiefel', () => {
-    const kinds = [...new Set(ITEM_BASES.filter((b) => b.slot === 'offhand').map((b) => b.id.replace(/_\d+$/, '')))], of = (id: string) => ({ slot: 'offhand', baseId: id + '_2' }) as ItemInstance; expect(kinds).toHaveLength(8);
+    const kinds = [...new Set(ITEM_BASES.filter((b) => b.slot === 'offhand' && !b.from).map((b) => b.id.replace(/_\d+$/, '')))], of = (id: string) => ({ slot: 'offhand', baseId: id + '_2' }) as ItemInstance; expect(kinds).toHaveLength(8);
     expect(new Set(kinds.map((k) => itemIcon(of(k)))).size).toBe(8); for (const k of kinds) expect(GLYPHS[itemIcon(of(k))], k).toBeTruthy(); expect(new Set(kinds.map((k) => itemModel(of(k)))).size).toBe(8); expect(itemModel({ slot: 'legs', baseId: 'a_legs_heavy_1' } as ItemInstance)).toBe('legs');
   });
 });

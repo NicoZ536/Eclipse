@@ -23,6 +23,14 @@ Vor hundert Jahren hat Fürst Karhaz die Sonne an seine Zitadelle gekettet, um s
 
 **Nach dem Sieg weiterspielen:** Die Kette ist gerissen, aber ihre Reste ziehen sich nachts wieder zusammen, und mit ihnen kehren die Bosse zurück, jedes Mal schwächer im Willen, stärker im Kampf. Jeder Sieg macht die Tage länger. Mehr Erklärung braucht es nicht.
 
+## Die Zwischengegner
+Vorgeschichten und Rahmensätze: `src/data/story/midbossTales.ts`. In einem Satz:
+- **Rabenjäger** (Wälder): Fallensteller, verhungert, als die Wege zuwuchsen; fängt jetzt Menschen statt Hasen.
+- **Mauerhauptfrau** (Valtheris): hielt mit ihren Schützen die Mauer, damit die vierhundert fliehen konnten, und weiß nicht, dass es gelang.
+- **Oberpriester** (Heiligtum): lachte über die Warnung des Orakels vor der Flut, blieb mit der Tempelwache sitzen und ertrank; alle anderen waren fort.
+- **Kettenschmied** (Aschelande): Geselle von Brannocs Urgroßvater, flickt die Kette bis heute.
+- **Kettenmeister** (Zitadelle): Karhaz’ Aufseher, glaubt, dass die freie Sonne alles verbrennt.
+
 ## Die Leute im Hof
 Jeder: ein Beruf, eine Eigenart, ein Wunsch. Der Wunsch löst sich im Lauf der Geschichte.
 - **Reesa**, Portalwächterin. Herzlich, ruhig, direkt, ein wenig schelmisch. 107 Jahre alt, aber jung geblieben: Der Splitter lässt sie nicht altern. War als Kind dabei, als die Sonne verschwand, und hat ihren Splitter seitdem bewahrt. Erklärt immer das nächste Ziel. Wunsch: einmal noch einen Sonnenaufgang sehen.

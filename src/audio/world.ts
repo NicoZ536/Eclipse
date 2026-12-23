@@ -38,12 +38,12 @@ export class WorldPart implements Part {
   wants(s: Scene) {
     const { regionId } = s.g.state.spec, gear = GEAR[s.me?.defId as ClassId], base = [...placeSounds(regionId), ...(gear ? [gear] : []), LAND, WET]; if (regionId === 'hub') return [...base, ...RUN_SOUNDS, ...packSounds('basis', true)];
     const region = Regions.find(regionId), late = !!s.boss || s.g.state.run.cleared?.length > 0, feet = [...(region?.enemies ?? []).map((e) => e.id), ...(late && region?.boss ? [region.boss] : [])].flatMap((id) => treadsOf(id));
-    return [...base, ...feet, ...RUN_SOUNDS, ...DUSK_SOUNDS, ...(bossAhead(s) ? ['chest_t4', 'portal_build'] : ELITE)]; // die Truhe des Bosses öffnet sich gleich nach dem Kampf
+    return [...base, ...feet, ...RUN_SOUNDS, ...DUSK_SOUNDS, ...(bossAhead(s) ? ['chest_t4', 'portal_build'] : s.g.state.run.quest ? [...ELITE, 'portal_build'] : ELITE)]; // die Truhe des Bosses öffnet sich gleich nach dem Kampf
   }
   /** Das Portal zur Heimkehr baut sich auf, wo es steht. Wer später dazukommt, findet es fertig vor. */
   private portal(s: Scene, desk: Desk) {
-    const down = !!s.g.state.run?.bossDown, was = this.gone; if (down === was) return; if (!down || was === null) { this.gone = down; return; }
-    /* beim Gast kann es ein paar Bilder später eintreffen */ const p = s.g.state.interactables?.find((i) => i.kind === 'exit_portal'); if (!p) return; this.gone = true; desk.play({ name: 'portal_build', bus: 'world', prio: PRIO.own, at: { x: p.x, z: p.z }, far: true, db: UNDER, fallback: 'portal' });
+    /* nach dem Boss oder am Ende eines Auftrags */ const p = s.g.state.interactables?.find((i) => i.kind === 'exit_portal'), was = this.gone; if (!!p === was) return; this.gone = !!p; if (!p || was === null) return;
+    desk.play({ name: 'portal_build', bus: 'world', prio: PRIO.own, at: { x: p.x, z: p.z }, far: true, db: UNDER, fallback: 'portal' });
   }
   private coin() { const c = this.coins; c.n = this.now - c.at < RUN ? Math.min(STEPS, c.n + 1) : 0; c.at = this.now; return 2 ** (c.n / 12); }
   private flush(ear: Point, desk: Desk) {

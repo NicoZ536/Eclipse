@@ -17,7 +17,7 @@ from messen import AUDIO, HERE, SR, decode, loudest, peak
 
 SFX = os.path.join(AUDIO, 'sfx')
 LISTS = {}
-for n in ('bestand', 'kampf', 'gegner', 'welt', 'abgeleitet'):
+for n in ('bestand', 'kampf', 'gegner', 'welt', 'zwischengegner', 'abgeleitet'):
     LISTS.update(json.load(open(os.path.join(HERE, 'listen', n + '.json'))))
 cache = {}
 

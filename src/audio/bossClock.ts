@@ -61,7 +61,7 @@ export class BossClock {
         if (e.fx === 'flood_burst' && boss === 'drowned_oracle') { say('flood_burst', undefined, { prio: PRIO.key, limits: [{ key: 'flood_burst', every: 0.3 }] }); return true; } if (FALL[e.fx]) { this.cause = { name: e.fx, at: this.now }; return true; }
         if (e.fx === 'eclipse_nova' && this.last !== 'fg_judgement') return false; const doom = DOOM[e.fx]; if (doom) { say(doom, e, { prio: PRIO.key }); return true; }
         if (e.fx === 'forge_strike') { say('at_blow', e, { rate: 1 + 0.03 * this.strokes++, db: -3 }); return true; } if (e.fx === 'seal_complete') { say('fg_seal_done', e); return true; }
-        return e.fx === 'forge_slam' || e.fx === 'water_burst' || e.fx === 'eclipse_burst' || e.fx === 'slam'; // das trägt schon der Schlag selbst
+        return e.fx === 'forge_slam' || /* sonst ist es der Wasserstoß eines Fundstücks (gifts.ts) */ (e.fx === 'water_burst' && this.boss?.action?.id === 'do_undertow' && Math.hypot(this.boss.x - e.x, this.boss.z - e.z) < 1) || e.fx === 'eclipse_burst' || e.fx === 'slam'; // das trägt schon der Schlag selbst
       }
     }
     return false;
