@@ -45,6 +45,7 @@ export function createFakeAccount(o = {}) {
     playAsGuest: run('playAsGuest', () => { if (state.status !== 'expired') return bad('invalid_request'); leave(); return { ok: true }; }, true),
     logoutAll: run('logoutAll', () => { const n = user.devices.length; user.devices = user.devices.filter((d) => d.current); return { ok: true, ended: n - user.devices.length }; }),
     changePassword: run('changePassword', (current, next) => { if (current !== user.password) return bad('wrong_credentials', { message: 'Das ist nicht dein bisheriges Passwort.' }); user.password = next; user.devices = user.devices.filter((d) => d.current); return { ok: true }; }),
+    unseenRuns: async () => [], seenRuns: async () => {},
     newRecoveryCode: run('newRecoveryCode', (password) => { if (password !== user.password) return bad('wrong_credentials', { message: 'Das Passwort stimmt nicht.' }); user.code = code(); return { ok: true, recoveryCode: user.code }; }),
     deleteAccount: run('deleteAccount', (password) => { if (password !== user.password) return bad('wrong_credentials', { message: 'Das Passwort stimmt nicht.' }); accounts.delete(fold(user.name)); leave(); return { ok: true }; }),
     devices: run('devices', () => ({ ok: true, devices: user.devices.map((d) => ({ ...d })) })),

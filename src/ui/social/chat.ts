@@ -18,7 +18,7 @@ const keyOf = (ch: ChatChannel, peer: string) => (ch === 'friend' ? `friend:${pe
 
 export function chatPanel(ui: Ui, arg = ''): View {
   const { app } = ui, s = app.social, account = () => app.account.state.name; const [first = '', rest = ''] = arg.split(/:(.*)/s);
-  let ch: ChatChannel = first === 'near' || first === 'party' || first === 'friend' ? first : startChannel(s, lastChannel), peer = ch === 'friend' ? rest : '', tray = false, drawn = '', stick = true, sent: { key: string; text: string } | null = null;
+  let ch: ChatChannel = first === 'near' || first === 'party' || first === 'friend' ? first : startChannel(s, lastChannel), peer = ch === 'friend' ? rest : '', tray = false, drawn = '', stick = ch !== 'friend' || !!peer, sent: { key: string; text: string } | null = null;
   const body = h('div.soc-log.scroll', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Verlauf', tabindex: '0' }), head = h('header.soc-chathead'), quick = h('div.soc-tray'), hint = h('p.soc-note', { role: 'status' }), count = h('span.soc-count.tnum', { 'aria-hidden': 'true' });
   const field = h<HTMLInputElement>('input.field', { type: 'text', maxlength: SOCIAL.chatLength, 'aria-label': 'Nachricht', autocomplete: 'off', enterkeyhint: 'send', 'data-autofocus': '', name: 'nachricht', onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' && (e.repeat || e.isComposing)) e.preventDefault(); /* die Taste, die das Fenster öffnete, liegt noch */ }, oninput: () => { drafts.set(keyOf(ch, peer), field.value); measure(); } });
   const measure = () => { const left = SOCIAL.chatLength - field.value.length; count.textContent = left <= WARN ? String(left) : ''; };
@@ -32,7 +32,7 @@ export function chatPanel(ui: Ui, arg = ''): View {
     const text = cleanText(field.value); if (!text) { if (ui.input.device !== 'touch') ui.close(); return; }
     sent = { key: keyOf(ch, peer), text }; hint.textContent = ''; field.value = ''; drafts.delete(keyOf(ch, peer)); measure(); stick = true; s.say(ch, text, ch === 'friend' ? peer : undefined);
   };
-  const go = (to: ChatChannel, who = '') => { ch = to; peer = who; lastChannel = to; tray = false; stick = true; drawn = ''; hint.textContent = ''; field.value = drafts.get(keyOf(ch, peer)) ?? ''; measure(); if (ch === 'friend' && peer) s.history(peer); read(); draw(); if (ui.input.device !== 'touch') field.focus(); };
+  const go = (to: ChatChannel, who = '') => { ch = to; peer = who; lastChannel = to; tray = false; stick = to !== 'friend' || !!who; body.scrollTop = 0; drawn = ''; hint.textContent = ''; field.value = drafts.get(keyOf(ch, peer)) ?? ''; measure(); if (ch === 'friend' && peer) s.history(peer); read(); draw(); if (ui.input.device !== 'touch') field.focus(); };
   const unreadHere = () => (ch === 'friend' ? (s.state.friends.find((f) => f.id === peer)?.unread ?? 0) > 0 : s.unread[ch] > 0);
   let reading = false; const read = () => { if (reading || (ch === 'friend' && !peer) || !unreadHere() || document.hidden) return; reading = true; try { s.markRead(ch, peer || undefined); } finally { reading = false; } };
 
@@ -65,7 +65,7 @@ export function chatPanel(ui: Ui, arg = ''): View {
     const lines = s.lines(ch, peer || undefined).filter((l) => showsLine(l, s.muted, true)), key = [ch, peer, lines.length, lines.at(-1)?.id, lines[0]?.id, s.status, s.party?.members.length, alone()].join('|'); if (key === drawn) return; drawn = key;
     redraw(body, [linkLine(ui), lines.length ? bubbles(lines) : nobody(ch === 'friend' ? 'Noch habt ihr euch nichts geschrieben.' : alone() ? (ch === 'party' ? 'Du spielst gerade allein. Lade jemanden ein, dann könnt ihr hier schreiben.' : 'Gerade ist niemand in deiner Nähe.') : 'Sag etwas. Alle in der Nähe können es lesen.', ch === 'party' && alone() ? btn(ui, 'Freunde einladen', () => ui.open('friends'), { icon: 'duo', fk: 'to-friends' }) : null)]); if (stick) body.scrollTop = body.scrollHeight;
   };
-  body.addEventListener('scroll', () => { stick = body.scrollHeight - body.scrollTop - body.clientHeight < 40; }, { passive: true });
+  body.addEventListener('scroll', () => { stick = (ch !== 'friend' || !!peer) && body.scrollHeight - body.scrollTop - body.clientHeight < 40; }, { passive: true });
 
   /** Am Telefon füllt die Tafel genau den sichtbaren Ausschnitt: Safari verkleinert für die Tastatur nur ihn, nicht die Seite. */
   const fit = () => {
@@ -73,7 +73,7 @@ export function chatPanel(ui: Ui, arg = ''): View {
   };
   visualViewport?.addEventListener('resize', fit); visualViewport?.addEventListener('scroll', fit); const seen = () => read(); document.addEventListener('visibilitychange', seen);
   const off = [onShift(s, () => `${socialKey(s)}${JSON.stringify(s.unread)}${s.visitors.length}${s.lines(ch, peer || undefined).at(-1)?.id}`, () => { read(); draw(); }), s.on('line', () => { read(); draw(); }), s.on('sorry', (e) => { if (e.re !== 'chat' && e.re !== 'say' && e.re !== 'quick') return; hint.textContent = e.message; if (sent && sent.key === keyOf(ch, peer) && !field.value) { field.value = sent.text; measure(); } sent = null; })];
-  field.value = drafts.get(keyOf(ch, peer)) ?? (ch === 'near' && rest ? `@${rest} ` : ''); measure(); fit(); if (ch === 'friend' && peer) s.history(peer); read(); draw(); requestAnimationFrame(() => { fit(); body.scrollTop = body.scrollHeight; });
+  field.value = drafts.get(keyOf(ch, peer)) ?? (ch === 'near' && rest ? `@${rest} ` : ''); measure(); fit(); if (ch === 'friend' && peer) s.history(peer); read(); draw(); requestAnimationFrame(() => { fit(); if (stick) body.scrollTop = body.scrollHeight; });
   return { el, update: () => { fit(); draw(); }, back: () => { if (!tray) return false; tray = false; drawTray(); return true; },
     dispose: () => { visualViewport?.removeEventListener('resize', fit); visualViewport?.removeEventListener('scroll', fit); document.removeEventListener('visibilitychange', seen); for (const f of off) f(); if (ui.phone) scrollTo(0, 0); } };
 }

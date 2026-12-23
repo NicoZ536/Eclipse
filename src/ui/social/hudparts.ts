@@ -39,7 +39,7 @@ export class VisitorNames implements HudPart {
     const s = this.ui.app.social, hub = f.s.state.run.phase === 'hub' && this.ui.app.settings.showOthers !== false, list = hub ? s.visitors : []; this.seats.frame(f, list); const near = s.nearby?.id, { o, q, order } = this; order.length = 0;
     for (const [id, t] of this.tags) if (!list.some((v) => v.id === id)) { t.el.remove(); this.tags.delete(id); }
     for (const v of list) {
-      const seat = this.seats.at.get(v.id)!, t = this.tag(v.id, seat), key = `${v.name}|${v.id === near}|${v.friend}|${v.inParty}`; if (key !== t.key) { t.key = key; t.w = 0; setText(t.name, v.name); setText(t.sub, v.id === near ? `${className(v.hero.classId)}, Level\u00a0${v.hero.level}` : ''); setFlag(t.el, 'near', v.id === near); setFlag(t.el, 'friend', v.friend); setFlag(t.el, 'crew', v.inParty); setVar(t.el, '--c', v.inParty ? nameColor(this.ui, v.id) ?? 'var(--partner)' : 'var(--moon)'); }
+      const seat = this.seats.at.get(v.id)!, t = this.tag(v.id, seat), key = `${v.name}|${v.id === near}|${v.friend}|${v.inParty}`; if (key !== t.key) { t.key = key; t.w = 0; setText(t.name, v.name); setFlag(t.name, 'long', v.name.length > 11); setText(t.sub, v.id === near ? `${className(v.hero.classId)}, Level\u00a0${v.hero.level}` : ''); setFlag(t.el, 'near', v.id === near); setFlag(t.el, 'friend', v.friend); setFlag(t.el, 'crew', v.inParty); setVar(t.el, '--c', v.inParty ? nameColor(this.ui, v.id) ?? 'var(--partner)' : 'var(--moon)'); }
       t.rank = nameRank(v, near, Math.hypot(seat.x - f.eye.x, seat.z - f.eye.z)); order.push(t);
     }
     order.sort((a, b) => a.rank - b.rank); for (const t of order) if (!t.w) { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight + 2; }

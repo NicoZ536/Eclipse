@@ -29,7 +29,9 @@ export function friendsPanel(ui: Ui): View {
   const form = h('form.soc-add', { onsubmit: (e: Event) => { e.preventDefault(); ui.click(); send(); } }, field, h('button.btn', { type: 'submit', 'data-fk': 'soc-add' }, h('span', 'Anfragen')));
   const add = h('section.soc-part', h('h3', 'Freund hinzufügen'), form, note, h('div.soc-share', h('p', 'Oder schick einen Link. Wer ihn öffnet, ist gleich in deiner Gruppe.'), btn(ui, 'Link verschicken', () => void shareLink(ui), { icon: 'share', fk: 'soc-link' })));
 
-  const title = (text: string, count?: Child) => h('h3', text, count ? h('small', count) : null);
+  const title = (text: string, count?: Child, act?: Child) => h('h3', text, count ? h('small', count) : null, act);
+  /** Bei langer Liste liegt das Namensfeld weit unten: Dieser Knopf führt hin. */
+  const toAdd = () => h('button.soc-more', { type: 'button', 'aria-label': 'Freund hinzufügen', 'data-fk': 'to-add', onclick: () => { ui.click(); add.scrollIntoView({ block: 'center' }); field.focus({ preventScroll: true }); } }, icon('plus'), 'Hinzufügen');
   const face = (c: PlayerCard, sub: string, o: { color?: string; seen?: Presence; plain?: boolean } = {}) => {
     const inner = [crest(c, { color: o.color, seen: o.seen }), h('span.soc-who', nameTag(c.name, o.color), h('small', sub))];
     return o.plain ? h('div.soc-face', inner) : h('button.soc-face', { type: 'button', 'data-fk': `who-${c.id}`, 'aria-label': `${c.name}. ${sub}. Auswahl öffnen`, onclick: () => { ui.click(); ui.open('person', c.id); } }, inner);
@@ -54,7 +56,7 @@ export function friendsPanel(ui: Ui): View {
   const talk = (f: Friend) => h('button.icon-btn.soc-talk', { type: 'button', title: `${f.name} schreiben`, 'aria-label': f.unread ? `${f.name} schreiben, ${f.unread} ungelesen` : `${f.name} schreiben`, 'data-fk': `talk-${f.id}`, onclick: () => { ui.click(); ui.open('chat', `friend:${f.id}`); } }, icon('chat'), f.unread ? h('b.badge', f.unread > 99 ? '99' : f.unread) : null);
   const friends = (): Child => {
     const list = sortFriends(s.state.friends), all = s.state.friends; if (!all.length) return h('section.soc-part', title('Freunde'), h('p.soc-none', icon('duo'), 'Noch ist hier niemand. Trag unten einen Namen ein oder verschick einen Link.'));
-    return h('section.soc-part', title('Freunde', `${presentFriends(all)} von ${all.length} da`), list.length ? list.map((f) => h('div.soc-row', { class: seenAs(f) }, face(f, whereText(f, Date.now()), { seen: seenAs(f) }), h('span.soc-acts', talk(f), offerButton(ui, f)))) : h('p.soc-none', 'Alle deine Freunde sind schon in der Gruppe.'));
+    return h('section.soc-part', title('Freunde', `${presentFriends(all)} von ${all.length} da`, all.length > 5 ? toAdd() : null), list.length ? list.map((f) => h('div.soc-row', { class: seenAs(f) }, face(f, whereText(f, Date.now()), { seen: seenAs(f) }), h('span.soc-acts', talk(f), offerButton(ui, f)))) : h('p.soc-none', 'Alle deine Freunde sind schon in der Gruppe.'));
   };
   const rest = (): Child => { const { outgoing, blocked } = s.state; return [
     outgoing.length ? h('section.soc-part', title('Von dir angefragt'), outgoing.map((c) => h('div.soc-row', face(c, 'Wartet auf Antwort', { plain: true }), h('span.soc-acts', btn(ui, 'Zurückziehen', () => s.cancelRequest(c.id), { tone: 'quiet', cls: 'soc-act', fk: `cancel-${c.id}` }))))) : null,

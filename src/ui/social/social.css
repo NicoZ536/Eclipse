@@ -21,6 +21,7 @@
 .soc-scroll.gated{display:grid}
 .soc-part{margin-top:1.15rem}.soc-main>:first-child,.soc-main>:empty+*,.soc-main>:first-child:empty+*{margin-top:0}
 .soc-part>h3{display:flex;align-items:baseline;gap:.6rem;font-size:1.12rem;color:var(--line);padding-bottom:.3rem;margin-bottom:.15rem!important;border-bottom:1px solid var(--edge)}
+.soc-more{display:inline-flex!important;align-items:center;gap:.35rem;align-self:center;margin:-.6rem 0 -.6rem auto;min-height:44px;padding:0 .3rem!important;font:500 max(14px,1rem)/1 var(--text);color:var(--line)}.soc-more .icon{width:1.1rem;height:1.1rem}@media(hover:hover){.soc-more:hover{color:var(--gold)}}
 .soc-part>h3 small{font:400 max(13px,.9rem)/1 var(--text);color:var(--mist)}
 .soc-row{display:flex;align-items:center;gap:.4rem;min-height:3.6rem;padding:.3rem 0}
 .soc-row+.soc-row{border-top:1px solid color-mix(in srgb,var(--edge) 45%,transparent)}
@@ -86,7 +87,7 @@
 .soc-quietroom{margin:auto!important;max-width:19rem;text-align:center;display:grid;justify-items:center;gap:.7rem;color:var(--mist);padding:1rem}.soc-quietroom .icon{width:2.4rem;height:2.4rem;color:var(--edge-hi)}.soc-quietroom .btn .icon{width:1.2rem;height:1.2rem;color:inherit}.soc-quietroom .btn{min-height:44px}
 .soc-talkrow{flex:none;width:100%;min-height:3.6rem;border-bottom:1px solid color-mix(in srgb,var(--edge) 45%,transparent)!important}.soc-talkrow small{-webkit-line-clamp:1}.soc-talkrow time{flex:none;font-size:max(12px,.84rem);color:var(--faint)}
 .soc-foot{flex:none;padding:.4rem .5rem .55rem;border-top:1px solid var(--edge)}.soc-foot .soc-note{padding:0 .3rem .35rem}
-.soc-write{display:flex;align-items:center;gap:.25rem}.soc-write .icon-btn{width:46px;height:46px}.soc-send{color:var(--gold)!important}
+.soc-write{display:flex;align-items:center;gap:.25rem}.soc-write .icon-btn{width:46px;height:46px}.soc-send{color:var(--gold)!important}.soc-write .icon-btn[hidden]{display:none!important}
 .soc-field{position:relative;flex:1;min-width:0}.soc-field .field{min-height:46px;font-size:max(16px,1.05rem)}.soc-count{position:absolute;right:.5rem;top:-.75rem;font-size:12px;color:var(--gold);background:var(--night);padding:0 .3rem;line-height:1.2}.soc-count:empty{display:none}
 .soc-tray{display:grid;grid-template-columns:repeat(4,1fr);gap:.2rem;padding-bottom:.4rem}
 .soc-quick{display:grid!important;justify-items:center;align-content:center;gap:.2rem;min-height:3.3rem;min-width:44px;padding:.25rem .1rem!important;font:500 max(12px,.86rem)/1.05 var(--text);color:var(--moon);background:var(--slate);box-shadow:inset 0 0 0 1px var(--edge);text-align:center}
@@ -137,7 +138,7 @@
 .soc-names,.soc-says{position:absolute;inset:0}
 .soc-tag,.soc-say{position:absolute;left:0;top:0}
 .soc-tag{display:grid;justify-items:center;padding:.1rem .45rem;text-align:center;white-space:nowrap;color:var(--mist);text-shadow:0 0 3px #0b0a10,0 0 3px #0b0a10,0 1px 2px #0b0a10}
-.soc-tag b{font:500 max(12.5px,.92rem)/1.15 var(--text);max-width:11rem;overflow:hidden;text-overflow:ellipsis}.soc-tag small{line-height:1.1}.soc-tag small:empty{display:none}
+.soc-tag b{font:500 max(12.5px,.92rem)/1.15 var(--text);max-width:11rem;overflow:hidden;text-overflow:ellipsis}.soc-tag b.long{font-size:max(12px,.8rem);max-width:13rem}.soc-tag small{line-height:1.1}.soc-tag small:empty{display:none}
 .soc-tag:is(.friend,.crew) b{font-weight:700;color:var(--c)}.soc-tag:is(.friend,.crew) b::before{content:'';display:inline-block;width:.42em;height:.42em;margin:0 .4em .12em 0;transform:rotate(45deg);background:var(--c)}.soc-tag.friend:not(.crew) b::before{border-radius:50% 50% 0;transform:rotate(45deg)}
 .soc-tag.near{color:var(--moon);background:#0b0a10b8;border-bottom:1.5px solid var(--c)}.soc-tag.near b{font-size:max(13.5px,1rem)}
 .soc-say{display:flex;align-items:center;gap:.45rem;width:max-content;max-width:min(15rem,62vw);padding:.35rem .75rem .4rem;font:500 max(14px,1rem)/1.2 var(--text);color:var(--ink);background:var(--paper);border:1.5px solid var(--c);outline:1.5px solid #0b0a10;overflow-wrap:anywhere;margin:0 0 .5rem}
@@ -146,8 +147,9 @@
 /* Taste zum Ansprechen */
 .soc-near{position:absolute;left:50%;bottom:9.5rem;transform:translateX(-50%);display:none!important;align-items:center;gap:.6rem;min-height:48px;max-width:min(17rem,70vw);padding:.3rem 1.2rem!important;pointer-events:auto;color:var(--moon);background:var(--night);border:1px solid var(--partner)!important;box-shadow:inset 0 0 0 2px var(--void)}
 .soc-near.on{display:flex!important}.soc-near .icon{width:1.5rem;height:1.5rem;flex:none;color:var(--partner)}.soc-near span:not(.icon){font:500 1.05rem/1.15 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.phone .soc-near{bottom:calc(var(--touch-h,340px) + .6rem)}.phone.land .soc-near{bottom:max(1rem,var(--sb))}
-.phone.port .hud.pilled .soc-near{bottom:calc(var(--touch-h,340px) + 4.6rem)}.phone.land .hud.pilled .soc-near{bottom:calc(max(1rem,var(--sb)) + 4rem)}.stripped .soc-near{visibility:hidden}
+/* hochkant in der Lücke unter dem Helden; steht dort das Schild zum Aufheben, eine Zeile höher */
+.phone .soc-near{bottom:calc(var(--touch-h,340px) - 56px)}.phone.land .soc-near{bottom:max(1rem,var(--sb))}
+.phone.port .hud.pilled .soc-near{bottom:calc(var(--touch-h,340px) + .6rem)}.phone.land .hud.pilled .soc-near{bottom:calc(max(1rem,var(--sb)) + 4rem)}.stripped .soc-near{visibility:hidden}
 /* Sprechtaste */
 .soc-key{position:absolute;display:none!important;place-items:center;width:52px;height:52px;border-radius:50%;pointer-events:auto;color:var(--moon);background:color-mix(in srgb,var(--void) 62%,transparent);box-shadow:inset 0 0 0 1.5px var(--line),inset 0 0 0 3.5px color-mix(in srgb,var(--void) 80%,transparent)}
 .soc-key.on{display:grid!important}.soc-key .icon{width:1.55rem;height:1.55rem}.soc-key .badge{position:absolute;right:-.15rem;top:-.2rem}

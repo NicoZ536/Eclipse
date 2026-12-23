@@ -1,5 +1,5 @@
 /** Zusammenspiel: Freundesfenster, Auswahl, Unterhaltung, Hinweise, Schnellchat und andere in der Zuflucht. */
-import { char, need, party, play } from './util.mjs';
+import { char, need, party, play, sim } from './util.mjs';
 
 const wait = (p, ms) => p.waitForTimeout(ms);
 const account = (p, status = 'active') => p.evaluate(async (s) => { const m = await import('/src/ui/dev/fakeAccount.mjs'); m.install(window.__app, { status: s, name: 'Falk' }); }, status);
@@ -9,7 +9,7 @@ const stage = (p, name) => p.evaluate(async (n) => { const { STAGES } = await im
   const s = window.__social, g = window.__app.session, me = g?.state.actors.find((a) => a.id === g.localId); if (me && s.visitors.length) { const list = s.visitors.map((v) => ({ ...v, x: v.x + me.x, z: v.z + me.z })); s.set({ visitors: list, nearby: list.find((v) => v.id === s.nearby?.id) ?? null }); } }, name);
 const hub = async (p, name) => { await play(p, 'hub'); await account(p); if (name) await stage(p, name); await wait(p, 300); };
 const run = async (p, name) => { await play(p, 'woods'); await account(p); if (name) await stage(p, name); await wait(p, 300); };
-const calls = (p) => p.evaluate(() => window.__social.calls), press = (p, sel) => p.locator(sel).first().click();
+const calls = (p) => p.evaluate(() => window.__social.calls), press = async (p, sel) => { const l = p.locator(sel).first(); if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await l.tap(); else await l.click(); };
 const friendsBtn = '.hud-btn[data-id=friends]';
 const say = (p, l) => p.evaluate((x) => window.__social.hear({ id: `s${Math.random()}`, at: Date.now(), ch: 'near', text: '', ...x }), l);
 
@@ -30,8 +30,10 @@ export default {
   soc_besuch: async (p) => { await hub(p, 'besuch'); await wait(p, 4000); },
   soc_person: async (p) => { await hub(p, 'besuch'); await wait(p, 500); await press(p, '.soc-near'); },
   soc_melden: async (p) => { await hub(p, 'besuch'); await wait(p, 500); await press(p, '.soc-near'); await wait(p, 300); await press(p, '.soc-item:has-text("Melden")'); },
-  soc_blasen: async (p) => { await hub(p, 'besuch'); await say(p, { quick: 'hello', from: { id: 'p0', name: 'Mira' } }); await say(p, { text: 'Hat jemand Lust auf die Wälder? Ich brauche noch Mondholz für die Schmiede.', from: { id: 'p2', name: 'x' } }); await say(p, { quick: 'loot', from: { id: 'me', name: 'Ich' } }); await wait(p, 500); },
-  soc_chat: async (p) => { await hub(p, 'besuch'); for (const [i, t] of ['Hallo zusammen!', 'Hat jemand Lust auf die Wälder? Ich brauche noch Mondholz.', 'Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichenverleihungsurkunde', '🔥🔥 gleich geht’s los 🧙‍♀️', '<b>kein HTML</b> & Co.'].entries()) await say(p, { text: t, from: { id: `p${i % 3}`, name: ['Mira', 'Torvald', 'Wolkenwanderer_X'][i % 3] } }); await say(p, { text: 'Ich komme mit.', from: { id: 'me', name: 'Ich' } }); await say(p, { quick: 'thanks', from: { id: 'p0', name: 'Mira' } }); await p.evaluate(() => document.activeElement?.blur()); await open(p); },
+  /** neben einem Bewohner: Schild zum Ansprechen und Taste für den Spieler zugleich */
+  soc_besuch_schild: async (p) => { await play(p, 'hub'); await sim(p, (w, me) => { const i = w.state.interactables.find((x) => x.enabled !== false); me.x = me.px = i.x + 1; me.z = me.pz = i.z + 1; }); await account(p); await wait(p, 500); await stage(p, 'besuch'); await wait(p, 4000); },
+  soc_blasen: async (p) => { await hub(p, 'besuch'); await say(p, { quick: 'hello', from: { id: 'p0', name: 'Mira' } }); await say(p, { text: 'Hat jemand Lust auf die Wälder? Ich brauche noch Mondholz für die Schmiede.', from: { id: 'p2', name: 'x' } }); await say(p, { quick: 'loot', from: { id: 'me', name: 'Falk' } }); await wait(p, 500); },
+  soc_chat: async (p) => { await hub(p, 'besuch'); for (const [i, t] of ['Hallo zusammen!', 'Hat jemand Lust auf die Wälder? Ich brauche noch Mondholz.', 'Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichenverleihungsurkunde', '🔥🔥 gleich geht’s los 🧙‍♀️', '<b>kein HTML</b> & Co.'].entries()) await say(p, { text: t, from: { id: `p${i % 3}`, name: ['Mira', 'Torvald', 'Wolkenwanderer_X'][i % 3] } }); await say(p, { text: 'Ich komme mit.', from: { id: 'me', name: 'Falk' } }); await say(p, { quick: 'thanks', from: { id: 'p0', name: 'Mira' } }); await p.evaluate(() => document.activeElement?.blur()); await open(p); },
   soc_chat_freunde: async (p) => { await hub(p, 'viele'); await open(p); await wait(p, 200); await press(p, '[data-fk=ch-friend]'); },
   soc_chat_freund: async (p) => { await hub(p, 'viele'); await open(p); await wait(p, 200); await press(p, '[data-fk=ch-friend]'); await wait(p, 200); await press(p, '[data-fk=talk-p0]'); },
   soc_chat_tafel: async (p) => { await hub(p, 'besuch'); await open(p); await wait(p, 200); await press(p, '.soc-write .icon-btn'); },
@@ -45,4 +47,4 @@ export default {
   soc_einstellung: async (p) => { await hub(p); await p.evaluate(() => window.__app.emit('panel', 'settings')); await wait(p, 300); await press(p, '[data-fk=page-display]').catch(() => {}); },
 };
 /** Unterhaltung öffnen, wie es das Gerät tut */
-async function open(p) { const bar = p.locator('.soc-key.on'); if (await bar.count()) { await bar.click(); await wait(p, 200); await press(p, '.soc-strip .write'); } else await p.keyboard.press('Enter'); await wait(p, 300); }
+async function open(p) { const bar = p.locator('.soc-key.on'); if (await bar.count()) { await bar.tap(); await wait(p, 200); await press(p, '.soc-strip .write'); } else await p.keyboard.press('Enter'); await wait(p, 300); }
