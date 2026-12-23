@@ -53,25 +53,31 @@ const VSYNC = 1000 / 60, HALF = 1000 / 30;
 /** Sekunden je Messfenster, im Versuch kürzer; so viele schlechte bzw. gute Sekunden in Folge braucht ein Schritt */ const WINDOW = 1, PROBE = 0.6, BAD = 4, GOOD = 3, /** im Kampf: Jede Änderung legt die Bildziele neu an */ GOOD_BUSY = 12;
 /** ab hier stört die Bildzeit, darunter gilt sie als frei; unter 27 Bildern je Sekunde ist es Not */ const SLOW = 1.2, FREE = 1.08, DIRE = VSYNC * 2.2;
 /** Erste Wartezeiten in Sekunden, sie verdoppeln sich bei Wiederholung: vergeblicher Versuch, gescheiterter Schritt nach oben, bald wieder nötige Senkung */ const AGAIN = 60, CLIMB = 30, KEEP = 90;
+/** Sekunden knapp unter dem Ziel, bis ein Versuch beginnt */ const NEAR = 10;
+/** Sekunden: so lange bleibt ein eben noch gebremstes Gerät geschont; höchstens so oft beginnt nach einem Kampf ein Versuch vorzeitig */ const WARM = 60, EASE = 20;
 const stepped = (v: number) => Math.round(v * 1000) / 1000;
 /** Beim Bildtakt von 60 Hz sieht jede Last zwischen 17 und 33 ms genauso aus wie der gedrosselte Takt des Stromsparmodus */
 const halfRate = (avg: number) => avg > 28.5 && avg < 35.8;
 /**
  * Regelt Auflösung und (nur bei „Automatisch“) Stufe. Volle Schärfe ist der Normalfall; gesenkt wird nur, was nachweislich hilft.
  * - Beurteilt werden ganze Sekunden ohne ihre langsamsten Bilder. Erst vier schlechte in Folge zählen: Ruckler, Fenster, Übersetzen, Laden und Speichern bleiben ohne Folgen.
- * - Bestimmt die eigene Rechenzeit den Takt, bleibt die Auflösung.
+ * - Bestimmt die eigene Rechenzeit den Takt, helfen weniger Pixel nicht. Safari hält das Skript aber auch an, wenn die Grafikeinheit nicht nachkommt, und das sieht genauso aus.
+ *   Darum entscheidet auch hier der Versuch; eine tiefere Stufe folgt daraus nie.
+ * - Ein Versuch im Kampf sagt nichts über die Ruhe danach: Endet der Kampf und das Bild ist noch zu langsam, wird bald neu versucht, gleich wie lange die Wartezeit noch liefe.
  * - Jede Senkung ist ein Versuch von höchstens drei kleinen Schritten in unter drei Sekunden. Wird das Bild nicht flüssig, kommt die volle Schärfe zurück und der nächste Versuch wartet immer länger.
  * - Bleiben es danach gleichmäßig 30 Bilder (Stromsparmodus oder zu hohe Last), gilt dieser Takt als Ziel, bis Bilder schneller kommen oder ein späterer Versuch hilft. Eine tiefere Stufe folgt daraus nicht.
+ *   Handys zeichnen so lange und eine Minute darüber hinaus höchstens mit `cool`: Ein warmes Gerät hebt seine Bremse nur auf, wenn es weniger zu tun hat.
  * - Zurück geht es nach drei guten Sekunden. Scheitert der Schritt nach oben oder wird die Senkung bald wieder nötig, bleibt sie länger stehen: kein Pendeln, auch nicht im Wechsel von Kampf und Ruhe.
  * - Ein Stufenwechsel baut die ganze Welt neu und hält das Bild an, darum geschieht er beim Kartenwechsel (`onLevel`), außerhalb des Kampfs auch in echter Not (unter 27 Bilder je Sekunde trotz kleinster Auflösung), im Kampf (`busy`) nie.
  * - Gerechnet wird in gezeichneten Bildern: Auf Anzeigen mit 120 Hz teilt vorher pacing.ts den Takt. 60 Bilder sind das Ziel, für mehr wird nichts gesenkt.
  */
 export class Governor {
-  scale = 1; /** kleinster sinnvoller Auflösungsfaktor (setzt der Renderer aus der Bildgröße) */ min = 0.6; tier: Tier; /** Die letzte Stufenwahl ist belegt (weniger Pixel halfen, oder es war lange Luft) und darf gemerkt werden */ sure = false; /** Kampf läuft: keine tiefere Stufe (sie baut die Welt neu) und mehr Schärfe erst nach längerer Ruhe */ busy = false;
+  scale = 1; /** höchster Faktor in der Welt, solange das Gerät gebremst wird; 1 = aus */ cool = 1; /** kleinster sinnvoller Auflösungsfaktor (setzt der Renderer aus der Bildgröße) */ min = 0.6; tier: Tier; /** Die letzte Stufenwahl ist belegt (weniger Pixel halfen, oder es war lange Luft) und darf gemerkt werden */ sure = false; /** Kampf läuft: keine tiefere Stufe (sie baut die Welt neu) und mehr Schärfe erst nach längerer Ruhe */ busy = false;
   private ms: number[] = []; private cpu: number[] = []; private span = 0; private hold = 2; private target = VSYNC; private time = 0;
-  private bad = 0; private good = 0; private calm = 0; private own = 0; private ceiling: Tier; private wish: Tier | null = null; private wishSure = false;
-  /** laufender Versuch: Bildzeit, Faktor und Ziel davor, dazu die Messfenster an der Untergrenze */ private trial: { ms: number; scale: number; goal: number; end: number } | null = null; private lowerAt = 0; private lowerWait = AGAIN;
+  private bad = 0; private good = 0; private calm = 0; private own = 0; /** Sekunden knapp unter dem Ziel */ private near = 0; private ceiling: Tier; private wish: Tier | null = null; private wishSure = false;
+  /** laufender Versuch: Bildzeit, Faktor und Ziel davor, die Messfenster an der Untergrenze, `own` = nach der Messung bremst die eigene Rechenzeit */ private trial: { ms: number; scale: number; goal: number; end: number; own: boolean; /** bis zu diesem Vielfachen des Ziels gilt er als gelungen */ fine: number } | null = null; private lowerAt = 0; private lowerWait = AGAIN;
   /** letzter Schritt nach oben, solange er sich noch bewähren muss */ private raised: { scale: number; t: number } | null = null; private raisedAt = -Infinity; private raiseAt = 0; private raiseWait = CLIMB; /** bis dahin bleibt eine wiederholt nötige Senkung stehen */ private keepAt = 0; private keepWait = KEEP; /** so oft fiel das Bild durch mehr Pixel unter 30: echte Grafiklast */ private proof = 0;
+  private fought = false; /** letzter Versuch gleich nach einem Kampf */ private easedAt = -Infinity; /** so lange gilt `cool` nach einer Bremse weiter */ private warmUntil = 0;
   private place = ''; private places = new Map<string, number>();
   constructor(public auto: boolean, tier: Tier, private cap: Tier = 'high') { this.tier = tier; this.ceiling = cap; }
   /** ms = Abstand der Bilder, cpu = eigene Rechenzeit des letzten Bildes. Ergebnis: ob sich Auflösung oder Stufe geändert hat */
@@ -86,56 +92,62 @@ export class Governor {
   private change(scale: number, hold = 0.5): 'scale' { this.scale = scale; this.hold = hold; return 'scale'; }
   private get step() { return Math.max(0.06, (1 - this.min) / 3); }
   /** nächster Schritt nach unten, ohne winzigen Rest vor der Untergrenze */ private get lower() { const v = stepped(this.scale - this.step); return v < this.min + 0.02 ? this.min : v; }
+  /** Das Gerät zeigt nur noch 30 Bilder, und weniger Pixel ändern daran nichts */ get held() { return this.target === HALF; }
+  /** höchster erlaubter Faktor */ private get top() { return this.place !== 'menu' && (this.held || this.time < this.warmUntil) ? Math.max(this.min, Math.min(1, this.cool)) : 1; }
   private get room() { return this.scale > this.min + 0.01; }
   /** Eine Sekunde beurteilen: mittlere Bildzeit ohne Ausreißer, mittlere Rechenzeit */
   private judge(avg: number, cpu: number, secs: number): 'none' | 'scale' | 'tier' {
-    if (this.target === HALF && avg < 27) this.target = VSYNC; // Bilder kommen wieder schneller: nicht mehr gedrosselt
+    if (this.target === HALF && avg < 27) { this.target = VSYNC; this.warmUntil = this.time + WARM; } // Bilder kommen wieder schneller: nicht mehr gedrosselt
+    const ended = this.fought && !this.busy; this.fought = this.busy; if (ended && this.time - this.easedAt > EASE) { this.easedAt = this.time; this.lowerAt = Math.min(this.lowerAt, this.time + 1); this.lowerWait = AGAIN; this.keepAt = 0; }
     if (this.raised && (this.raised.t -= secs) <= 0) this.raised = null;
     if (avg > this.target * SLOW) {
       this.good = this.calm = 0;
-      if (cpu > this.target * 0.85 && cpu > avg * 0.5) { this.bad = 0; if (cpu < avg * 0.8 || this.scale === 1 || ++this.own < GOOD) return 'none'; this.own = 0; return this.raise(); } // eigene Rechenzeit bremst: weniger Pixel helfen nicht, auch die schon gesparten nicht
+      if (cpu > this.target * 0.85 && cpu > avg * 0.5) { if (++this.bad >= BAD && this.room && this.time >= this.lowerAt) return this.begin(avg, this.target, true); if (cpu < avg * 0.8 || this.scale >= this.top || ++this.own < GOOD) return 'none'; this.own = 0; return this.raise(); } // der Versuch half nicht: Dann nützen auch die schon gesparten Pixel nichts
       this.own = 0; this.bad++; if (this.raised && (this.bad >= 2 || avg > this.target * 1.6)) return this.stepBack();
       return this.bad >= BAD ? this.relieve(avg) : 'none';
     }
-    if (avg > this.target * FREE) { this.bad = Math.max(0, this.bad - 1); this.good = 0; return 'none'; }
-    this.bad = 0; this.good += secs;
+    if (avg > this.target * FREE) { // knapp daneben: Alle paar Bilder kommt eines einen Takt zu spät
+      this.bad = Math.max(0, this.bad - 1); this.good = 0; this.near += secs; if (this.raised && this.near >= 3) return this.stepBack();
+      return this.near >= NEAR && !this.held && this.room && this.time >= this.lowerAt ? this.begin(avg, this.target, true, FREE) : 'none';
+    }
+    this.bad = this.near = 0; this.good += secs;
     if (this.target === HALF) { if (this.good >= GOOD && !this.raised && this.room && this.time >= this.lowerAt) return this.begin(avg, VSYNC); }
     else {
       this.calm += secs; if (this.calm > 25) this.lowerAt = Math.min(this.lowerAt, this.time + AGAIN); // es war kein Dauerzustand
       if (this.calm > 60) { this.lowerAt = 0; this.lowerWait = AGAIN; }
     }
-    if (this.scale < 1) { if (this.good < (this.busy ? GOOD_BUSY : GOOD) || this.time < this.raiseAt || (this.time < this.keepAt && !(this.target === HALF && this.good > 30))) return 'none'; this.good = 1; return this.raise(); }
+    if (this.scale < this.top) { if (this.good < (this.busy ? GOOD_BUSY : GOOD) || this.time < this.raiseAt || (this.time < this.keepAt && !(this.target === HALF && this.good > 30))) return 'none'; this.good = 1; return this.raise(); }
     this.proof = 0; if (this.calm > 180) { this.raiseWait = CLIMB; this.keepWait = KEEP; }
     // Die leichte Menübühne belegt nicht, dass die Welt eine höhere Stufe verträgt
     if (this.auto && this.good >= 8 && this.target === VSYNC && this.place !== 'menu' && ORDER.indexOf(this.tier) < ORDER.indexOf(this.ceiling)) this.want(1, true);
     return 'none';
   }
   private want(dir: 1 | -1, sure: boolean) { this.wish = ORDER[ORDER.indexOf(this.tier) + dir] ?? null; this.wishSure = sure; }
-  private raise(): 'scale' { this.raised = { scale: this.scale, t: 8 }; this.raisedAt = this.time; const up = stepped(this.scale + this.step); return this.change(up > 0.98 ? 1 : up); }
+  private raise(): 'scale' { this.raised = { scale: this.scale, t: 8 }; this.raisedAt = this.time; const up = stepped(this.scale + this.step), { top } = this; return this.change(up > top - 0.02 ? top : up); }
   /** Der letzte Schritt nach oben war zu viel */
   private stepBack(): 'scale' {
-    const to = this.raised!.scale; this.raised = null; this.bad = this.good = 0; this.raiseAt = this.time + this.raiseWait; this.raiseWait = Math.min(300, this.raiseWait * 2);
+    const to = this.raised!.scale; this.raised = null; this.bad = this.good = this.near = 0; this.raiseAt = this.time + this.raiseWait; this.raiseWait = Math.min(300, this.raiseWait * 2);
     if (this.target === HALF && ++this.proof >= 2 && this.auto && this.tier !== 'low') this.want(-1, true); return this.change(to);
   }
   /** Anhaltende Last: Versuch mit weniger Pixeln beginnen; ist er nicht möglich oder gerade gescheitert, bleibt Takt oder Stufe */
   private relieve(avg: number): 'none' | 'scale' | 'tier' {
     const dire = avg > DIRE && this.auto && this.tier !== 'low'; this.wish = null; if (this.room && ((dire && !this.busy) || this.time >= this.lowerAt)) return this.begin(avg, this.target); this.bad = 0;
     if (dire && !this.busy) return this.fall(this.scale < 1);
-    if (dire) this.want(-1, this.scale < 1); /* nach dem Kampf, falls es dann noch nötig ist, sonst mit der nächsten Karte */ else if (this.target === VSYNC && halfRate(avg)) this.target = HALF; else if (!this.room && this.auto && this.tier !== 'low' && avg > VSYNC * 1.44) this.want(-1, this.scale < 1);
+    if (dire) this.want(-1, this.scale < 1); /* nach dem Kampf, falls es dann noch nötig ist, sonst mit der nächsten Karte */ else if (this.target === VSYNC && halfRate(avg)) { this.target = HALF; if (this.scale > this.top) return this.change(this.top); } else if (!this.room && this.auto && this.tier !== 'low' && avg > VSYNC * 1.44) this.want(-1, this.scale < 1);
     return 'none';
   }
   /** Kommt eine Senkung bald nach der Rückkehr wieder, bleibt sie eine Weile stehen */ private keep() { if (this.time - this.raisedAt < KEEP) { this.keepAt = this.time + this.keepWait; this.keepWait = Math.min(300, this.keepWait * 2); } }
   private failed() { this.lowerAt = this.time + this.lowerWait; this.lowerWait = Math.min(480, this.lowerWait * 2); }
-  private begin(ms: number, goal: number): 'scale' { this.trial = { ms, scale: this.scale, goal: this.target, end: 0 }; this.target = goal; this.bad = this.good = 0; return this.change(this.lower, 0.25); }
+  private begin(ms: number, goal: number, own = false, fine = SLOW): 'scale' { this.trial = { ms, scale: this.scale, goal: this.target, end: 0, own, fine }; this.target = goal; this.bad = this.good = this.near = 0; return this.change(this.lower, 0.25); }
   /** Ein Messfenster des Versuchs: flüssig = fertig, sonst der nächste kleine Schritt, an der Untergrenze das Urteil */
   private probe(avg: number): 'none' | 'scale' | 'tier' {
     const t = this.trial!;
-    if (avg <= this.target * SLOW) { this.trial = null; this.keep(); return 'none'; }
+    if (avg <= this.target * t.fine) { this.trial = null; this.keep(); return 'none'; }
     if (this.room) return this.change(this.lower, 0.25);
-    const vain = avg > t.ms * 0.93 || (halfRate(avg) && halfRate(t.ms)); const dire = avg > DIRE && this.auto && this.tier !== 'low'; if (dire && ++t.end < 3) return 'none'; if (dire && !this.busy) { this.trial = null; return this.fall(!vain); }
+    const vain = avg > t.ms * (t.fine < SLOW ? 0.97 : 0.93) || (halfRate(avg) && halfRate(t.ms)); const dire = !t.own && avg > DIRE && this.auto && this.tier !== 'low'; if (dire && ++t.end < 3) return 'none'; if (dire && !this.busy) { this.trial = null; return this.fall(!vain); }
     this.trial = null; this.failed();
-    if (halfRate(avg)) this.target = HALF; else { this.target = t.goal; if (dire) this.want(-1, !vain); else if (!vain && this.auto && this.tier !== 'low' && avg > VSYNC * 1.44) this.want(-1, true); }
-    if (vain) return this.change(t.scale); this.keep(); return 'none';
+    if (halfRate(avg)) this.target = HALF; else { this.target = t.goal; if (dire) this.want(-1, !vain); else if (!vain && !t.own && this.auto && this.tier !== 'low' && avg > VSYNC * 1.44) this.want(-1, true); }
+    if (vain) return this.change(Math.min(t.scale, this.top)); this.keep(); return 'none';
   }
   private fall(sure: boolean): 'tier' { this.tier = this.ceiling = ORDER[ORDER.indexOf(this.tier) - 1]!; this.sure = sure; this.wish = this.trial = this.raised = null; this.scale = 1; this.hold = 6; this.calm = this.bad = this.good = this.proof = 0; this.places.clear(); return 'tier'; }
   /** Laufenden Versuch abbrechen: Der alte Faktor gilt wieder */
@@ -149,7 +161,7 @@ export class Governor {
   /** Menübühne und Spielwelt sind verschieden schwer: Jede behält ihren eigenen Faktor. true = er hat sich geändert */
   enter(place: string): boolean { if (place === this.place) return false; const was = this.scale; this.abort(); this.places.set(this.place, this.scale); this.place = place; this.scale = this.places.get(place) ?? 1; this.raised = null; this.rest(1); return this.scale !== was; }
   /** Pause der Messung, z. B. nach Shader-Übersetzung. Verwirft das angefangene Messfenster und die Vorgeschichte */
-  rest(sec: number) { this.hold = Math.max(this.hold, sec); this.bad = this.good = 0; this.drop(); }
+  rest(sec: number) { this.hold = Math.max(this.hold, sec); this.bad = this.good = this.near = 0; this.drop(); }
   /** Fenster offen oder Pause: ruhen und einen angefangenen Versuch abbrechen, damit das Bild dahinter scharf steht */
   still(sec: number) { this.abort(); this.rest(sec); }
 }

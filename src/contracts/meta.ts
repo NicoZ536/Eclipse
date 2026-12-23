@@ -60,7 +60,7 @@ export type ActionId =
   | 'ultimate' | 'interact' | 'potion' | 'special' | 'inventory' | 'character' | 'map' | 'menu' | 'lockTarget' | 'ping';
 export type AudioOutput = 'speaker' | 'headphones';
 export interface SettingsSave {
-  quality: QualityChoice; showFps: boolean;
+  quality: QualityChoice; showFps: boolean; /** Bilder je Sekunde: so viele, wie die Anzeige kann (ohne Angabe), oder höchstens 60 */ frameRate?: 'auto' | '60';
   volume: { master: number; music: number; sfx: number; voice: number; /** Umgebung; ohne Angabe 0,7 */ ambience?: number }; muted: boolean;
   /** Aktion -> KeyboardEvent.code oder 'Mouse0'..'Mouse4' */ keys: Record<ActionId, string>;
   /** Stand der Standardbelegung, aus dem `keys` stammt; fehlt = vor dem Tausch von Blocken und schwerem Angriff */ keySet?: number;

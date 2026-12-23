@@ -5,14 +5,16 @@
  * - Zurück auf den vollen Takt geht es nur außerhalb des Kampfs. War der Kampf zu schwer, gleich danach: Seine Last sagt nichts über die Ruhe. Reicht es auch in Ruhe nicht,
  *   verdoppelt sich die Wartezeit mit jedem vergeblichen Versuch: kein Hin und Her.
  * - Langsamer als 60 wird nie freiwillig gezeichnet (90 Hz bleiben 90).
+ * - Wird die Anzeige selbst langsamer, ist das Gerät warm oder spart Strom. Kommt der volle Takt zurück, bleibt es noch eine Minute bei 60: Mit doppelt so vielen Bildern wäre es gleich wieder warm.
+ * - Hinter Fenstern und auf Wunsch (`saving`) genügen 60 Bilder.
  * - Die Schrittweite folgt den Takten statt der Weckzeit: Safari meldet ganze Millisekunden und weckt mal früher, mal später, das Bild erscheint trotzdem im Takt. In der Summe stimmt die Zeit.
  */
 const RATES = [30, 48, 50, 60, 72, 75, 80, 90, 100, 120, 144, 165, 180, 240], /** ms: gröber als 60 Hz (mit etwas Luft) wird nicht geteilt */ COARSEST = 17.2;
-/** Sekunden: Messfenster, erste und längste Wartezeit bis zum nächsten Versuch, so lange muss sich der volle Takt bewähren */ const WINDOW = 0.5, WAIT = 20, WAIT_MAX = 300, PROVEN = 60, /** … und nach einem Kampf, der zu schwer war */ AFTER_FIGHT = 2;
+/** Sekunden: Messfenster, erste und längste Wartezeit bis zum nächsten Versuch, so lange muss sich der volle Takt bewähren */ const WINDOW = 0.5, WAIT = 20, WAIT_MAX = 300, PROVEN = 60, /** … und nach einem Kampf, der zu schwer war */ AFTER_FIGHT = 2, /** … und nachdem das Gerät die Anzeige gebremst hat */ AFTER_BRAKE = 60;
 /** Anteil verpasster Takte: ab hier ist ein Fenster schlecht bzw. sehr schlecht; so viele Punkte (1 bzw. 2) bis zum halben Takt */ const MISS = 0.06, MISS_BAD = 0.3, POINTS = 4;
 
 export class Pacer {
-  /** Abstand der Bilder auf der Anzeige in ms, 0 = noch unbekannt */ tick = 0; /** gezeichnet wird jeder so vielte Takt */ every = 1;
+  /** Abstand der Bilder auf der Anzeige in ms, 0 = noch unbekannt */ tick = 0; /** gezeichnet wird jeder so vielte Takt */ every = 1; /** Wunsch des Spielers: nie mehr als rund 60 Bilder */ saving = false; /** Die Anzeige war schon schneller als jetzt */ braked = false; private fastest = Infinity;
   private last = NaN; private wait = 0; private debt = 0; private time = 0; private hold = 1; private marks: number[] = []; private span = 0; private slower = 0;
   private taken = 0; private missed = 0; private judged = 0; private points = 0; private cost: number[] = [];
   private trial = false; private freeAt = 0; private retryAt = 0; private pause = WAIT; private fight = false; /** so oft war der volle Takt auf dieser Karte erst im Kampf nicht zu halten */ private fights = 0;
@@ -22,9 +24,9 @@ export class Pacer {
    */
   step(now: number, cpu = 0, fight = false, quiet = false): number {
     const gap = Number.isNaN(this.last) ? 16.7 : Math.max(0, now - this.last); this.last = now; if (gap > 250) { this.rest(1); this.debt = this.wait = 0; return Math.min(0.1, gap / 1000); } // Tab im Hintergrund, Ladepause
-    this.time += gap / 1000; this.learn(gap); this.wait += gap; const { tick } = this; if (this.every > 1 && this.wait < (this.every - 0.35) * tick) return 0;
+    this.time += gap / 1000; this.learn(gap); this.wait += gap; const { tick } = this, every = tick && (quiet || this.saving) ? Math.max(this.every, this.most) : this.every; if (every > 1 && this.wait < (every - 0.35) * tick) return 0;
     const raw = this.wait, ticks = tick ? Math.max(1, Math.round(raw / tick)) : 1; this.wait = 0; const begins = fight && !this.fight; this.fight = fight; if (begins && this.fights >= 2 && this.every === 1 && !quiet) this.lock(raw);
-    if (this.hold > 0) this.hold -= raw / 1000; else if (quiet) this.clear(); else if (tick) this.judge(ticks, raw, cpu);
+    if (this.hold > 0) this.hold -= raw / 1000; else if (quiet || this.saving) this.clear(); else if (tick) this.judge(ticks, raw, cpu);
     if (!tick) return Math.min(100, raw) / 1000;
     this.debt += raw - ticks * tick; const fix = Math.max(-0.75 * tick, Math.abs(this.debt) > tick ? this.debt : this.debt * 0.1); this.debt -= fix; return Math.min(100, ticks * tick + fix) / 1000;
   }
@@ -39,7 +41,8 @@ export class Pacer {
     const { marks } = this; marks.push((this.span += gap)); if (this.span < WINDOW * 1000) return; const n = marks.length; let best = 0, top = 0;
     if (n >= 10) for (const r of RATES) { let x = 0, y = 0; for (const t of marks) { const a = (t * r * Math.PI) / 500; x += Math.cos(a); y += Math.sin(a); } const fit = Math.hypot(x, y) / n; if (fit > 0.35 && fit > top * 1.33) { top = fit; best = r; } }
     marks.length = 0; this.span = 0; if (!best) return; const next = 1000 / best; if (next === this.tick) { this.slower = 0; return; } if (this.tick && next > this.tick && ++this.slower < 6) return;
-    this.every = next < this.tick && this.time < this.retryAt ? Math.max(1, Math.floor(COARSEST / next)) : 1; /* wieder schneller, die Wartezeit gilt weiter */ this.tick = next; this.slower = this.debt = 0; this.clear();
+    if (this.tick) { if (next > this.tick) this.braked = this.fastest < COARSEST * 0.6 && (this.braked || best === 30 || best === 60); /* nur diese Stufen kennt das System, alles andere ist Überlast */ else if (this.braked && next < COARSEST * 0.6) { this.braked = false; this.retryAt = Math.max(this.retryAt, this.time + AFTER_BRAKE); } }
+    this.every = next < this.tick && this.time < this.retryAt ? Math.max(1, Math.floor(COARSEST / next)) : 1; /* wieder schneller, die Wartezeit gilt weiter */ this.tick = next; this.fastest = Math.min(this.fastest, next); this.slower = this.debt = 0; this.clear();
   }
   /** gröbster erlaubter Teiler */ private get most() { return Math.max(1, Math.floor(COARSEST / this.tick)); }
   private judge(ticks: number, raw: number, cpu: number) {

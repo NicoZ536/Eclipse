@@ -24,7 +24,7 @@ describe('Qualitätsautomatik', () => {
     const g = new Governor(false, 'high'); expect(run(g, 40, 30)).not.toContain('tier'); expect(g.tier).toBe('high'); // die Senkung half nicht: volle Schärfe kehrt zurück
     const h = new Governor(false, 'high'); expect(gpu(h, 40, 30)).not.toContain('tier'); expect(h.scale).toBe(0.6); // hier hilft sie
   });
-  it('pendelt nicht zwischen den Schwellen', () => { const g = new Governor(true, 'medium'); expect(run(g, 19, 60)).toEqual([]); });
+  it('pendelt nicht zwischen den Schwellen: ein kurzer Versuch, dann Ruhe', () => { const g = new Governor(true, 'medium'); expect(run(g, 19, 60).length).toBeLessThanOrEqual(4); expect(g.scale).toBe(1); expect(run(g, 19, 540).length).toBeLessThanOrEqual(12); expect(g.scale).toBe(1); expect(g.tier).toBe('medium'); });
   it('steigt nur beim Kartenwechsel auf und nicht über eine gescheiterte Stufe', () => {
     const g = new Governor(true, 'medium'); run(g, 16.6, 30); expect(g.tier).toBe('medium'); expect(g.onLevel()).toBe(true); expect(g.tier).toBe('high');
     run(g, 40, 30); expect(g.tier).not.toBe('high'); run(g, 16.6, 200); g.onLevel(); expect(g.tier).not.toBe('high');
@@ -84,8 +84,11 @@ describe('Qualitätsautomatik', () => {
   });
   it('erholt sich im 30-Hz-Takt von einer früheren Senkung', () => { const g = new Governor(true, 'medium'); g.min = 0.75; gpu(g, 24, 25); expect(g.scale).toBeLessThan(1); play(g, 40, () => 1000 / 30); expect(g.scale).toBe(1); });
   it('kommt mit 120 Hz zurecht', () => { const g = new Governor(true, 'medium'); expect(play(g, 60, (_t, i) => (i % 90 === 0 ? 50 : 1000 / 120))).toBe(1); expect(g.tier).toBe('medium'); expect(gpu(new Governor(true, 'medium'), 14, 60, 1000 / 120)).toEqual([]); });
-  it('senkt nicht, wenn die eigene Rechenzeit bremst', () => { const g = new Governor(true, 'medium'); expect(play(g, 120, () => 33.4 + Math.random() * 8, (ms) => ms - 3)).toBe(1); expect(g.tier).toBe('medium');
-    for (const [ms, cpu] of [[38, 34], [55, 48], [25, 21]] as const) { const h = strong(); expect(play(h, 60, () => ms, () => cpu)).toBe(1); expect(h.onLevel()).toBe(false); expect(h.tier).toBe('medium'); }
+  it('lässt die Schärfe, wenn die eigene Rechenzeit bremst: nur kurze, immer seltenere Versuche, nie eine tiefere Stufe', () => {
+    for (const [ms, cpu] of [[38, 34], [55, 48], [25, 21], [37, 34]] as const) {
+      const h = strong(); let soft = 0; for (let s = 0; s < 600; s += ms / 1000) { h.frame(ms, cpu); if (h.scale < 1) soft += ms / 1000; }
+      expect(soft, `${ms} ms`).toBeLessThan(20); expect(h.scale).toBe(1); expect(h.onLevel()).toBe(false); expect(h.tier).toBe('medium');
+    }
     const h = strong(); gpu(h, 24, 25); expect(h.scale).toBeLessThan(1); play(h, 30, () => 40, () => 36); expect(h.scale).toBe(1); // auch eine frühere Senkung geht zurück
   });
   it('nimmt eine Senkung zurück, die nichts bringt, und versucht es immer seltener', () => {
@@ -161,8 +164,8 @@ describe('Bildtakt', () => {
   });
   it('zeichnet mit wenig Last auf keiner Anzeige langsamer, als sie kann', () => { for (const hz of [40, 48, 50, 60, 72, 75, 80, 85, 90, 100, 110, 120, 144, 160, 165, 170]) { const s = new Screen(new Pacer(), hz); s.run(10, () => 2, { whole: true, wake: 1 }); expect(s.run(30, () => 2, { whole: true, wake: 1 }).share(1000 / hz), `${hz} Hz`).toBeGreaterThan(0.98); } });
   it('bleibt im ruhigen Takt, wenn schon die eigene Rechenzeit nicht in den vollen passt', () => { const s = new Screen(new Pacer(), 120), r = s.run(300, () => 10, { cpu: 9 }); expect(r.switches).toBe(1); });
-  it('zeichnet im Stromsparmodus jeden der 30 Takte und findet danach zurück', () => {
-    const s = new Screen(new Pacer(), 120); s.run(10, () => 5); s.change(30); expect(s.run(30, () => 5).share(1000 / 30)).toBeGreaterThan(0.99); expect(s.p.tick).toBeCloseTo(1000 / 30, 5); s.change(120); s.run(2, () => 5); expect(s.p.tick).toBeCloseTo(T120, 5); expect(s.run(20, () => 5).share(T120)).toBe(1);
+  it('zeichnet im Stromsparmodus jeden der 30 Takte und schont das Gerät danach noch eine Minute', () => {
+    const s = new Screen(new Pacer(), 120); s.run(10, () => 5); s.change(30); expect(s.run(30, () => 5).share(1000 / 30)).toBeGreaterThan(0.99); expect(s.p.tick).toBeCloseTo(1000 / 30, 5); s.change(120); s.run(2, () => 5); expect(s.p.tick).toBeCloseTo(T120, 5); expect(s.run(50, () => 5).share(T120 * 2)).toBeGreaterThan(0.99); s.run(12, () => 5); expect(s.run(60, () => 5).share(T120)).toBe(1);
   });
   it('übersteht Wärme-Drosselung: Last wächst über das Budget, die Anzeige fällt auf 60 und kommt wieder', () => {
     const s = new Screen(new Pacer(), 120), r = s.run(300, (t) => 5 + t / 30, { whole: true }); expect(r.switches).toBeLessThanOrEqual(9); expect(r.share(T120) + r.share(T120 * 2)).toBeGreaterThan(0.99); s.change(60); const h = s.run(60, () => 13); expect(h.share(1000 / 60)).toBeGreaterThan(0.99); expect(s.p.every).toBe(1);
@@ -176,6 +179,37 @@ describe('Bildtakt', () => {
   it('senkt auf 120 Hz erst den Takt, die Schärfe nur, wenn auch 60 nicht zu halten sind', () => {
     let g = strong(), s = new Screen(new Pacer(), 120); s.run(120, () => 14, { each: (ms) => g.frame(ms, 4) }); expect(g.scale).toBe(1); expect(s.p.every).toBe(2);
     g = strong(); s = new Screen(new Pacer(), 120); let low = 1; const r = s.run(120, () => 24 * (0.15 + 0.85 * g.scale ** 2), { each: (ms) => { g.frame(ms, 4); low = Math.min(low, g.scale); } }); expect(low).toBeLessThan(1); expect(g.tier).toBe('medium'); expect(120e3 / r.gaps.length).toBeLessThan(21.5); // ohne Senkung wären es 24 ms
+  });
+});
+
+/**
+ * Takt und Schärfe zusammen, wie auf dem iPhone: `gpu` = Arbeit der Grafikeinheit in ms bei voller Schärfe. `waits`: Safari hält das Skript an, bis sie nachkommt; das Warten steckt dann in der
+ * gemeldeten Rechenzeit. Kampf von Sekunde 30 bis 60. Liefert die Bilder je Sekunde in Abschnitten von 15 s.
+ */
+function phone(o: { hz?: (t: number) => number; gpu: (t: number) => number; waits?: boolean }, secs = 240) {
+  const p = new Pacer(), g = strong(), fps: number[] = []; g.cool = 0.875; p.onLevel(); let now = 0, done = 0, spent = 6, last = 0, free = 0, n = 0, mark = 0, changes = 0;
+  while (now < secs * 1000) {
+    const t = now / 1000, T = 1000 / (o.hz?.(t) ?? 120), fight = t > 30 && t < 60; now += T; if (now < free || (!o.waits && done > now + 0.1 * T)) continue;
+    if (p.step(Math.round(now), spent, fight) > 0) { g.busy = fight; if (g.frame(now - last, spent) === 'scale') changes++; last = now; n++; const cost = o.gpu(t) * (0.15 + 0.85 * g.scale ** 2); done = now + cost; spent = 6 + (o.waits ? Math.max(0, cost - T) : 0); free = now + spent; }
+    if (now - mark > 15e3) { fps.push(n / ((now - mark) / 1000)); n = 0; mark = now; }
+  }
+  return { fps, g, p, changes };
+}
+describe('Wilder Kampf auf dem iPhone', () => {
+  const wild = (after: number) => (t: number) => (t < 30 ? 6 : t < 60 ? 40 : after);
+  it('klemmt danach nicht bei 24 bis 40 Bildern, auch wenn Safari das Warten als Rechenzeit meldet', () => {
+    for (const waits of [false, true]) for (const after of [14, 18, 20, 24]) { const r = phone({ gpu: wild(after), waits }); expect(Math.min(...r.fps.slice(5)), `${after} ms, wartet ${waits}`).toBeGreaterThan(53); expect(r.changes).toBeLessThan(20); expect(r.g.tier).toBe('medium'); }
+  });
+  it('findet auch zurück, wenn die Anzeige im Kampf auf 60 fällt', () => { for (const waits of [false, true]) { const r = phone({ gpu: wild(20), waits, hz: (t) => (t > 45 ? 60 : 120) }); expect(Math.min(...r.fps.slice(5))).toBeGreaterThan(55); } });
+  it('kehrt bei leichter Last zu 120 Bildern und voller Schärfe zurück', () => { const r = phone({ gpu: wild(6) }); expect(Math.min(...r.fps.slice(6))).toBeGreaterThan(115); expect(r.g.scale).toBe(1); });
+  it('zeichnet sparsamer, solange das System auf 30 bremst, danach eine Minute mit 60 und wieder voll', () => {
+    const r = phone({ gpu: (t) => (t > 30 && t < 60 ? 14 : 6), hz: (t) => (t > 50 && t < 150 ? 30 : 120) }, 300); expect(r.fps[6]).toBeCloseTo(30, 0); expect(r.fps[11]).toBeCloseTo(60, -1); expect(r.fps.at(-1)).toBeGreaterThan(115); expect(r.g.scale).toBe(1);
+    const h = strong(); h.cool = 0.875; play(h, 60, () => HZ30); expect(h.held).toBe(true); expect(h.scale).toBe(0.875); h.enter('menu'); expect(h.scale).toBe(1);
+  });
+  it('zeichnet auf Wunsch und hinter Fenstern 60 Bilder und danach gleich wieder 120', () => {
+    const s = new Screen(new Pacer(), 120); s.p.saving = true; s.run(3, () => 5); expect(s.run(20, () => 5).share(T120 * 2)).toBeGreaterThan(0.99); s.p.saving = false; s.run(1, () => 5); expect(s.run(10, () => 5).share(T120)).toBe(1);
+    const p = new Pacer(); let n = 0; for (let i = 0; i < 1200; i++) if (p.step(i * T120, 3, false, i >= 240) && i >= 240) n++; expect(n).toBeGreaterThan(470); expect(n).toBeLessThan(490);
+    const q = new Pacer(); q.saving = true; for (let i = 0, k = 0; i < 600; i++) { if (q.step(i * T60)) k++; if (i === 599) expect(k).toBe(600); } // 60-Hz-Anzeigen bleiben bei 60
   });
 });
 it('zeichnet jede Stufe über die Nachbearbeitung: Die Leinwand selbst hat keine Tiefe', () => { for (const t of ['low', 'medium', 'high'] as const) for (const p of ['none', 'sharp', 'strong'] as const) expect(qualityFor(t, p).postfx).toBe(true); });

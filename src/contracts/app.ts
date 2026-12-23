@@ -114,7 +114,7 @@ export interface AppEvents {
   /** je gerendertem Bild, für HUD */ frame: { dt: number };
 }
 
-export interface PerfInfo { fps: number; frameMs: number; tier: 'low' | 'medium' | 'high'; drawCalls: number; triangles: number; pixelRatio: number; memoryMb: number; /** Dichte des Bewuchses, 0..1 */ detail?: number }
+export interface PerfInfo { fps: number; frameMs: number; tier: 'low' | 'medium' | 'high'; drawCalls: number; triangles: number; pixelRatio: number; memoryMb: number; /** Dichte des Bewuchses, 0..1 */ detail?: number; /** Das Gerät lässt gerade nur 30 Bilder zu (Wärme, Stromsparmodus), weniger Pixel helfen nicht */ held?: boolean }
 export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; look: FigureLook };
 export interface RenderApi {
   setLevel(map: LevelMap | null): void;
@@ -132,6 +132,7 @@ export interface RenderApi {
   /** Spieler im Raum: Bodenringe folgen damit demselben Platz wie die Gruppenanzeige */ seats?: () => readonly LobbyPlayer[];
   /** Irgendein Fenster, Gespräch oder eine Rückfrage ist offen: Die Qualitätsmessung ruht so lange und kurz danach */ calm?(on: boolean): void; /** Rechenzeit des ganzen letzten Bildes in ms (Simulation, Oberfläche, Bild) */ load?(ms: number): void;
   /** Bei jedem Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = diesen Takt auslassen. Fehlt die Funktion, wird jeder Takt gezeichnet. */ pace?(now: number): number;
+  /** Bericht der letzten zehn Minuten als Text: Bildrate, Rechen- und Grafikzeit je Abschnitt. Ohne Namen, Konto oder Spielstand. */ report?(): string;
   /** Meldet, wenn das Gerät das 3D-Bild entzieht (true) und zurückgibt (false) */ onLost?(fn: (lost: boolean) => void): void;
 }
 export interface InputApi {
