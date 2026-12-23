@@ -15,6 +15,7 @@ Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücke
 - **Rahmen** (`frame`, `.framed`): Am Rechner und quer stehen die Reiter im Kopf. Hochkant liegen Reiter und Schließen als Leiste am unteren Rand, jede Fläche mindestens 48 Punkte hoch.
 - **Heldenbuch** (`hero/nav.ts`): Gepäck, Werte, Fähigkeiten, Talente und Ziele sind fünf Reiter eines Buchs. Ein Tipp wechselt, ohne zu schließen.
 - **Ausrüstungsbilder** (`panels/wares`): 41 kolorierte Stiche in je drei Güteklassen. Höhere Güte fügt Formen hinzu, nicht nur Gold. Jedes Bild entsteht einmal und wird von allen Zellen geteilt.
+- **Held** (`hero/still.ts`, `render/still.ts`): das echte Modell als Standbild. Der Renderer zeichnet es einmal in einem freien Augenblick, danach ist es ein gewöhnliches Bild; neu entsteht es nur bei anderer Brust, Waffe oder Farbe. Bis es da ist oder falls es ausbleibt, steht der gestochene Held. Ansehen: `node src/render/dev/still.mjs <ordner>`.
 - **Zelle:** Bild; Grund und Rangzeichen für die Seltenheit; am linken Rand die Art jeder Prägung; im Fuß die Veränderung von Schaden und Zähigkeit in Prozent. Grün hinterlegt heißt: stärker als das Angelegte. Farbe steht nie allein, immer mit Zeichen oder Zahl.
 - **Siegel:** Prägungen tragen ein rundes Siegel mit Art und Stufe und stehen vor den Zahlenwerten.
 - **Einzelblatt:** hochkant ein Bodenblatt mit Bild, Urteil, Siegeln und Tasten; der Griff zieht alle Werte auf. Quer nimmt es den Platz der Figur ein. Am Rechner ist es die dritte Spalte.

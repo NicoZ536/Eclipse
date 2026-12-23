@@ -7,6 +7,7 @@ import { ITEM_BASES } from '../src/data/items/bases';
 import { compareItem, wearAll } from '../src/meta/actions';
 import { findTrait, wornTraits } from '../src/data/traits';
 import { newCharacter, newProfile } from '../src/meta/profile';
+import { buildSetup, lookOf } from '../src/meta/setup';
 import { activeFilters, arrange, defaultFilter, isValuable, pickWeaker, shelves, traitGroups } from '../src/ui/panels/hero/bag';
 import { gauge, isBetter, planBest } from '../src/ui/panels/hero/better';
 import { DRAWINGS, wareSvg } from '../src/ui/panels/wares/draw';
@@ -54,4 +55,8 @@ describe('Ausrüstungsbilder', () => {
     const drawn = new Map(ITEM_BASES.map((b) => [b.id, wareSvg(b.id)])); for (const [id, svg] of drawn) { expect(svg, id).toBeTruthy(); expect(svg, id).not.toMatch(/NaN|undefined/); } expect(new Set(drawn.values()).size).toBe(ITEM_BASES.length); const kinds = new Set(ITEM_BASES.map((b) => b.id.replace(/_\d$/, ''))); expect(Object.keys(DRAWINGS).filter((k) => !kinds.has(k)), 'Motive ohne Grundform').toEqual([]);
   });
   it('gibt für Fremdes nichts zurück', () => { expect(wareSvg('x_1')).toBeNull(); expect(wareSvg('a_helm_heavy_4')).toBeNull(); expect(wareSvg('')).toBeNull(); });
+});
+
+describe('Der Held im Fenster', () => {
+  it('trägt genau das Aussehen, das die Welt zeigt', () => { const p = newProfile(), c = newCharacter('Torvald', 'guardian'); p.characters.push(c); c.equipment.weapon = make({ slot: 'weapon', rarity: 'epic' }); c.equipment.chest = make({ slot: 'chest', rarity: 'rare' }); expect(lookOf(c)).toMatchObject({ weapon: c.equipment.weapon.weapon, armorTier: 2, weaponTier: 3 }); expect(lookOf(c)).toEqual(buildSetup(p, c).look); delete c.equipment.chest; expect(lookOf(c).armorTier).toBe(0); expect(lookOf(c)).toEqual(buildSetup(p, c).look); });
 });

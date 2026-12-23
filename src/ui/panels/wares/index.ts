@@ -12,7 +12,8 @@ const PX = 264, known = new Map<string, boolean>(); let sheet: CSSStyleSheet | n
 const css = (v: string) => `url("${v}")`;
 /** Eins nach dem anderen und nur in freien Augenblicken: Zusammen kosteten sie beim ersten Öffnen einen spürbaren Ruck. */
 let line: Promise<void> = Promise.resolve();
-const breath = () => new Promise<void>((go) => { if (typeof requestIdleCallback === 'function') requestIdleCallback(() => go(), { timeout: 600 }); else setTimeout(go, 60); });
+/** Wartet auf einen freien Augenblick */
+export const breath = () => new Promise<void>((go) => { if (typeof requestIdleCallback === 'function') requestIdleCallback(() => go(), { timeout: 600 }); else setTimeout(go, 60); });
 async function flatten(rule: CSSStyleRule, src: string) {
   try {
     const img = new Image(PX, PX); img.src = src; await img.decode(); const c = document.createElement('canvas'); c.width = c.height = PX; c.getContext('2d')!.drawImage(img, 0, 0, PX, PX);

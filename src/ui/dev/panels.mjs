@@ -29,8 +29,9 @@ const url = `http://127.0.0.1:${server.httpServer.address().port}/`, browser = a
 async function device(touch) {
   const ctx = await browser.newContext({ viewport: touch ? { width: 393, height: 660 } : { width: 1440, height: 900 }, hasTouch: touch, isMobile: touch, deviceScaleFactor: +(env.DPR ?? (touch ? 2 : 1)) }), p = await ctx.newPage(); p.errors = [];
   p.on('pageerror', (e) => p.errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/api/')) p.errors.push(m.text()); });
-  await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; });
+  await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const real = WebGL2RenderingContext.prototype[k]; WebGL2RenderingContext.prototype[k] = function (...a) { if (window.__echt) real.apply(this, a); }; } });
   await p.goto(url); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120_000 });
+  await p.evaluate(() => { const r = window.__app.render, f = r.still; if (f) r.still = (...a) => { window.__echt = (window.__echt ?? 0) + 1; return f.apply(r, a).finally(() => { window.__echt--; }); }; }); // nur für das Standbild des Helden wird wirklich gezeichnet
   await p.evaluate(async ([n, cls, calm, contrast, scale]) => {
     const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), a = window.__app, rng = new Rng(11);
     a.updateSettings((s) => { s.quality = 'low'; s.reducedMotion = !!calm; s.highContrast = !!contrast; if (scale) s.uiScale = scale; s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; }); const c = a.createCharacter({ guardian: 'Torvald', shade: 'Nyx', arcanist: 'Elowen', soulcaller: 'Morwen' }[cls], cls), q = a.profile;

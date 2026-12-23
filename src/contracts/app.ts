@@ -154,6 +154,7 @@ export interface RenderApi {
   rotateCamera(delta: number): void; zoomCamera(delta: number): void;
   /** Zuschauen nach dem eigenen Tod: Akteur-ID des Mitspielers, dem die Kamera folgt; null = von selbst wählen. Fehlt die Funktion, bietet die Oberfläche kein Wechseln an. */ watch?(actorId: number | null): void;
   readonly perf: PerfInfo;
+  /** Held als Standbild auf durchsichtigem Grund, einmal gezeichnet; `null`, wenn gerade nicht gezeichnet werden kann oder eine neuere Bestellung kam */ still?(classId: ClassId, look: FigureLook, w: number, h: number): Promise<HTMLCanvasElement | null>;
   /** Spieler im Raum: Bodenringe folgen damit demselben Platz wie die Gruppenanzeige */ seats?: () => readonly LobbyPlayer[];
   /** Irgendein Fenster, Gespräch oder eine Rückfrage ist offen: Die Qualitätsmessung ruht so lange und kurz danach */ calm?(on: boolean): void; /** Rechenzeit des ganzen letzten Bildes in ms (Simulation, Oberfläche, Bild) */ load?(ms: number): void;
   /** Bei jedem Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = diesen Takt auslassen. Fehlt die Funktion, wird jeder Takt gezeichnet. */ pace?(now: number): number;

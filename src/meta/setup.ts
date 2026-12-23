@@ -1,5 +1,5 @@
 import type { CharacterSave, ItemInstance, ProfileSave, WorldSave } from '../contracts/meta';
-import type { EffectRef, PlayerSetup, StatBlock } from '../contracts/sim';
+import type { EffectRef, FigureLook, PlayerSetup, StatBlock } from '../contracts/sim';
 import type { AffixStat, AttributeId } from '../contracts/meta';
 import { ATTRIBUTE_IDS } from '../contracts/meta';
 import type { ClassId, Element } from '../contracts/ids';
@@ -59,6 +59,9 @@ export function collectEffects(c: CharacterSave): EffectRef[] {
 const storyFlags = (p: WorldSave): string[] => Object.keys(p.story.flags).filter((f) => !f.startsWith(COUNTER));
 const tierOf = (it?: ItemInstance) => Math.max(0, RARITIES.indexOf(it?.rarity ?? 'common'));
 
+/** Aussehen der Figur: Brustplatte und Waffe bestimmen es. */
+export const lookOf = (c: CharacterSave): FigureLook => ({ weapon: c.equipment.weapon?.weapon ?? Classes.get(c.classId).weapons[0]!.type, armorTier: tierOf(c.equipment.chest), weaponTier: tierOf(c.equipment.weapon), tint: c.tint });
+
 /** Berechnet aus dem Spielstand alles, was die Simulation braucht. Reihenfolge: Klasse → Ausrüstung → Attribute → Heiligtum → Grenzen. */
 export function buildSetup(profile: ProfileSave, c: CharacterSave): PlayerSetup {
   const p = worldFor(profile, c); // auch wer gerade nicht der aktive ist, bringt seine eigene Welt mit
@@ -75,7 +78,7 @@ export function buildSetup(profile: ProfileSave, c: CharacterSave): PlayerSetup 
   return {
     name: c.name, classId: c.classId, level: c.level, weapon, stats: s, abilities: [...c.loadout.abilities], ultimate: c.loadout.ultimate, effects: collectEffects(c),
     potions: BASE_POTIONS + sanctuaryPerk(p.hub.sanctuary, 'potions'), special: special && Abilities.find(special) ? special : null,
-    look: { weapon, armorTier: tierOf(c.equipment.chest), weaponTier: tierOf(w), tint: c.tint },
+    look: lookOf(c),
     luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, story: storyFlags(p),
   };
 }

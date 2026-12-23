@@ -104,8 +104,13 @@ const PAIR: WeaponType[] = ['daggers', 'shadowblades'];
 export function heroFigure(classId: ClassId, weapon: WeaponType, color: string, tint = color): HTMLElement {
   const e = stencil(`figur ${classId} ${weapon} ${color} ${tint}`, () => figureSvg(classId, weapon, color, tint)); e.className = 'figure'; e.setAttribute('aria-hidden', 'true'); return e;
 }
+/** Nur die Bühne dahinter: Sonnenkranz und Boden, für den Helden als Standbild davor. */
+export function heroStage(classId: ClassId): HTMLElement { const e = stencil(`buehne ${classId}`, () => stageSvg(classId, '')); e.className = 'figure-stage'; return e; }
 function figureSvg(classId: ClassId, weapon: WeaponType, color: string, tint: string): string {
-  const halo = classId === 'guardian' ? corona : `<path d="${disc(80, classId === 'shade' ? 74 : 56, 58)}" fill="#0b0a10" stroke="${LINE}" stroke-width="1" opacity=".7"/>`;
   const arm = `<g transform="${HAND[classId]}">${WEAPON[weapon](color)}</g>`;
-  return `<svg viewBox="-12 -42 184 290">${MASKS}${halo}<path d="M4 241C40 235 120 235 156 241 120 247 40 247 4 241Z" fill="${PAPER}" opacity=".5" mask="url(#fig-h1)"/>${LOOK[classId](tint, color)}${PAIR.includes(weapon) ? mirror2(arm) : arm}</svg>`;
+  return stageSvg(classId, `${LOOK[classId](tint, color)}${PAIR.includes(weapon) ? mirror2(arm) : arm}`);
+}
+function stageSvg(classId: ClassId, held: string): string {
+  const halo = classId === 'guardian' ? corona : `<path d="${disc(80, classId === 'shade' ? 74 : 56, 58)}" fill="#0b0a10" stroke="${LINE}" stroke-width="1" opacity=".7"/>`;
+  return `<svg viewBox="-12 -42 184 290">${MASKS}${halo}<path d="M4 241C40 235 120 235 156 241 120 247 40 247 4 241Z" fill="${PAPER}" opacity=".5" mask="url(#fig-h1)"/>${held}</svg>`;
 }

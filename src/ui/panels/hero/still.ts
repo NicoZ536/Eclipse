@@ -1,0 +1,36 @@
+/** Der wirkliche Held im Fenster: ein Standbild aus der Spielwelt mit angelegter Waffe und Rüstung. Es entsteht einmal je Aussehen und bleibt für die nächsten Male liegen. */
+import type { WeaponType } from '../../../contracts/ids';
+import type { CharacterSave } from '../../../contracts/meta';
+import { lookOf } from '../../../meta/setup';
+import { Classes } from '../../../sim/registry';
+import type { Ui } from '../../core/ctx';
+import { h } from '../../core/dom';
+import { heroFigure, heroStage } from './figure';
+
+/** Größe in Bildpunkten: reicht für 240 Punkte Höhe bei dreifacher Dichte */ const W = 480, H = 768;
+/** So viele Aussehen bleiben liegen: genug, um beim Vergleichen hin und her zu wechseln */ const KEEP = 4;
+const made = new Map<string, HTMLCanvasElement>(), asked = new Set<string>(); let shown = '', lame = false;
+const keyOf = (c: CharacterSave) => { const l = lookOf(c); return `${c.classId}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${l.tint}`; };
+const hosts = new Map<HTMLElement, string>();
+
+/** Bestellt das Bild, falls es fehlt. In der Zuflucht im Voraus gerufen, damit es beim ersten Öffnen schon da ist. */
+export function readyStill(ui: Ui, c: CharacterSave) {
+  const key = keyOf(c); if (made.has(key) || asked.has(key) || lame || !ui.render.still) return; asked.add(key);
+  void ui.render.still(c.classId, lookOf(c), W, H).catch(() => { lame = true; return null; }).then((e) => {
+    asked.delete(key); if (e) { made.set(key, e); if (made.size > KEEP) made.delete([...made.keys()].find((k) => k !== key && k !== shown)!); e.className = 'still'; }
+    for (const [host, k] of hosts) if (!host.isConnected) hosts.delete(host); else if (k === key) fill(host, c, true);
+  });
+}
+function fill(host: HTMLElement, c: CharacterSave, fresh: boolean) {
+  const key = keyOf(c), now = made.get(key); if (!now) { if (lame) host.replaceChildren(heroFigure(c.classId, lookOf(c).weapon as WeaponType, Classes.get(c.classId).color, c.tint)); return; }
+  // Beim Umziehen löst das neue Bild das alte ab, statt dass dazwischen niemand steht
+  const old = fresh ? host.querySelector<HTMLCanvasElement>('.still') : null; now.classList.remove('leaving', 'coming'); host.replaceChildren(heroStage(c.classId), now);
+  if (fresh) { now.classList.add('coming'); if (old && old !== now) { old.classList.remove('coming'); old.classList.add('leaving'); host.append(old); setTimeout(() => { if (old.parentElement === host) old.remove(); }, 420); } } shown = key;
+}
+/** Bühne mit dem Helden. Fehlt sein Bild noch, steht dort bis dahin das vorige. */
+export function heroStill(ui: Ui, c: CharacterSave): HTMLElement {
+  if (!ui.render.still || lame) return heroFigure(c.classId, lookOf(c).weapon as WeaponType, Classes.get(c.classId).color, c.tint);
+  const key = keyOf(c), host = h('div.figure', { 'aria-hidden': 'true' }), last = made.get(shown), before = shown; hosts.set(host, key);
+  if (made.has(key)) { const swap = before !== key && !!last && before.startsWith(c.classId + '|'); if (swap) host.append(last!); fill(host, c, swap); } else { host.append(heroStage(c.classId)); if (last && shown.startsWith(c.classId + '|')) host.append(last); readyStill(ui, c); }
+  return host;
+}
