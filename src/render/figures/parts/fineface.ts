@@ -17,7 +17,7 @@ export interface FineFace {
 }
 /** Breite, Vorder- und Rückkante des Schädels je Höhe */
 const PROFILE: [y: number, w: number, zf: number, zb: number][] = [
-  [-0.052, 0.022, 0.352, 0.29], [-0.044, 0.058, 0.384, 0.22], [-0.024, 0.094, 0.404, 0.13], [0.012, 0.137, 0.414, 0.05], [0.066, 0.19, 0.419, -0.05], [0.125, 0.236, 0.422, -0.15], [0.2, 0.28, 0.425, -0.27], [0.3, 0.314, 0.428, -0.38], [0.42, 0.329, 0.43, -0.45], [0.53, 0.334, 0.432, -0.48],
+  [0.006, 0.03, 0.352, 0.29], [0.014, 0.076, 0.384, 0.22], [0.032, 0.121, 0.404, 0.13], [0.061, 0.165, 0.414, 0.05], [0.105, 0.209, 0.419, -0.06], [0.157, 0.247, 0.422, -0.17], [0.217, 0.28, 0.425, -0.28], [0.3, 0.312, 0.428, -0.38], [0.42, 0.329, 0.43, -0.45], [0.53, 0.334, 0.432, -0.48],
   [0.64, 0.332, 0.424, -0.48], [0.75, 0.316, 0.396, -0.455], [0.84, 0.28, 0.348, -0.4], [0.92, 0.21, 0.262, -0.3], [0.97, 0.125, 0.155, -0.19], [1, 0.004, 0.01, -0.03]];
 /** Schädelfläche in Kopfmaßen, gemeinsam für Gesicht und Haar */
 export function skull(child = 0) {
@@ -28,7 +28,7 @@ export function skull(child = 0) {
     let z = zc + d * (1 - a ** n) ** (1 / n);
     const ny = y > 0.344 ? soft((0.585 - y) / 0.241) ** 1.25 : 1 - soft((0.344 - y) / 0.06), nw = lerp(0.029, 0.04, soft((0.47 - y) / 0.13));
     z += f * (0.014 * G(X, y, 0.15, 0.6, 0.13, 0.045) - 0.044 * G(X, y, 0.16, 0.49, 0.092, 0.07) - 0.012 * G(X, y, 0.3, 0.56, 0.07, 0.1) + nose * (0.1 * ny * Math.exp(-((x / nw) ** 2)) + 0.026 * G(X, y, 0.045, 0.314, 0.017, 0.027))
-      + (0.03 + 0.012 * child) * G(X, y, 0.185, 0.31, 0.095, 0.095) - 0.014 * G(X, y, 0.13, 0.225, 0.03, 0.05) + 0.02 * G(X, y, 0, 0.19, 0.12, 0.07) + 0.012 * G(X, y, 0, 0.205, 0.08, 0.02) + 0.014 * G(X, y, 0, 0.158, 0.075, 0.022) - 0.01 * G(X, y, 0, 0.108, 0.09, 0.03) + 0.014 * G(X, y, 0, 0.03, 0.07, 0.045));
+      + (0.03 + 0.012 * child) * G(X, y, 0.185, 0.31, 0.095, 0.095) - 0.014 * G(X, y, 0.13, 0.238, 0.03, 0.05) + 0.02 * G(X, y, 0, 0.203, 0.12, 0.07) + 0.012 * G(X, y, 0, 0.224, 0.08, 0.02) + 0.014 * G(X, y, 0, 0.177, 0.075, 0.022) - 0.008 * G(X, y, 0, 0.136, 0.09, 0.026) + 0.012 * G(X, y, 0, 0.074, 0.08, 0.045));
     return z;
   };
   /** Punkt auf dem Schädel: Azimut ab vorn Richtung +X, Höhe, Abstand nach außen */
@@ -42,15 +42,15 @@ export function faceBones(rig: Rig) { const c = rig.at('head'), H = rig.body.hea
 
 /** Lidspalte: Höhe der oberen und unteren Kante über der Achse, t = 0 innen … 1 außen */
 const lidUp = (t: number, c: number) => (0.066 + 0.006 * c) * Math.sin(PI * clamp(t) ** 0.88) ** 0.66, lidLow = (t: number, c: number) => (0.042 + 0.006 * c) * Math.sin(PI * clamp(t) ** 1.12) ** 0.78;
-const EYE = { x0: 0.068, x1: 0.257, y: 0.484, tilt: 0.016 }, OPEN = 0.11, MOUTH = 0.191;
+const EYE = { x0: 0.068, x1: 0.257, y: 0.484, tilt: 0.016 }, OPEN = 0.11, MOUTH = 0.21;
 
 /** Kopf mit Augen, Brauen, Nase und Mund. Hals und Haar kommen getrennt dazu. */
 export function fineFace(s: Sculpt, o: FineFace) {
-  const c = s.rig.at('head'), H = s.rig.body.head, ch = o.child ?? 0, own = o.own ?? 0.51, lit = o.lit ?? 1.3, { front, wide, around } = skull(ch), tones = new Map<string, Paint>();
+  const c = s.rig.at('head'), H = s.rig.body.head, ch = o.child ?? 0, own = o.own ?? 0.6, lit = o.lit ?? 1.2, { front, wide, around } = skull(ch), tones = new Map<string, Paint>();
   const P = (x: number, y: number, z: number): V3 => [c[0] + x * H, c[1] + y * H, c[2] + z * H], skin = (col: string): Paint => { let p = tones.get(col); if (!p) tones.set(col, (p = { c: col, raw: true, noise: 0.03, stipple: true, ao: false, glow: own })); return p; }, flat = (col: string, g = 0.3): Paint => ({ c: col, raw: true, noise: 0, ao: false, glow: g });
   /** Gewichte der Mundpartie; `low` = Unterlippe und Kinn */
   const mimic = (x: number, y: number, low: boolean, lip = 0): (string | number)[] => {
-    const X = Math.abs(x), side = x < 0 ? 'x_mouthR' : 'x_mouthL', k = Math.min(1, (0.95 * G(X, y, 0.122, 0.198, 0.05, 0.06) + 0.5 * G(X, y, 0.185, 0.3, 0.095, 0.08)) * soft(X / 0.05)), j = low ? soft((MOUTH + 0.004 - y) / 0.012) * Math.exp(-((X / 0.235) ** 4)) * (1 - k) : 0, u = lip * (1 - k) * 0.5, out: (string | number)[] = [];
+    const X = Math.abs(x), side = x < 0 ? 'x_mouthR' : 'x_mouthL', k = Math.min(1, (0.95 * G(X, y, 0.122, 0.217, 0.05, 0.06) + 0.6 * G(X, y, 0.185, 0.31, 0.095, 0.08)) * soft(X / 0.05)), j = low ? soft((MOUTH + 0.004 - y) / 0.012) * Math.exp(-((X / 0.235) ** 4)) * (1 - k) : 0, u = lip * (1 - k) * 0.5, out: (string | number)[] = [];
     if (k > 0.01) out.push(side, k); if (j > 0.01) out.push('x_jaw', j); if (u > 0.01) out.push('x_mouthL', u, 'x_mouthR', u); const w = k + j + u * 2; if (w < 0.995) out.push('head', 1 - w); return out;
   };
   /** Auflage auf dem Gesicht: (u, v) → [x, y, Abstand, Tiefe statt Höhenfläche?] */
@@ -65,10 +65,10 @@ export function fineFace(s: Sculpt, o: FineFace) {
   // Schädel und Gesichtsfläche
   s.later(() => {
     const near = s.close, F = [0, 0.055, 0.11, 0.17, 0.235, 0.31, 0.4, 0.5, 0.61, 0.72, 0.83, 0.92, 0.975].filter((_, i) => near || i % 2 === 0), back = near ? [PI / 2, 1.85, 2.2, 2.65, PI] : [PI / 2, 2.1, PI], half: [number, boolean][] = [...F.map((f): [number, boolean] => [f, false]), ...back.map((a): [number, boolean] => [a, true])], cols: [number, boolean, number][] = [...half.slice(1).reverse().map(([a, b]): [number, boolean, number] => [a, b, -1]), ...half.map(([a, b]): [number, boolean, number] => [a, b, 1])];
-    const Y = [-0.052, -0.044, -0.024, 0.002, 0.03, 0.06, 0.09, 0.115, 0.145, 0.17, 0.188, 0.195, 0.218, 0.243, 0.27, 0.288, 0.304, 0.322, 0.342, 0.368, 0.4, 0.44, 0.475, 0.51, 0.545, 0.585, 0.63, 0.69, 0.76, 0.84, 0.92, 0.97, 1].filter((y, i) => near || i % 2 === 0 || y === 1), q8 = (k: number) => Math.round(clamp(k) * 16) / 16;
+    const Y = [0.006, 0.014, 0.03, 0.05, 0.074, 0.1, 0.124, 0.145, 0.166, 0.188, 0.207, 0.214, 0.233, 0.253, 0.274, 0.29, 0.304, 0.322, 0.342, 0.368, 0.4, 0.44, 0.475, 0.51, 0.545, 0.585, 0.63, 0.69, 0.76, 0.84, 0.92, 0.97, 1].filter((y, i) => near || i % 2 === 0 || y === 1), q8 = (k: number) => Math.round(clamp(k) * 16) / 16;
     const sk: Skin = (x, y, z) => { const X = (x - c[0]) / H, yy = (y - c[1]) / H, zz = (z - c[2]) / H; return zz > 0.08 && yy < 0.42 ? mimic(X, yy, yy < MOUTH) : ['head', 1]; }, part = s.begin({ skin: sk, crease: 80 }), id: number[][] = [];
     Y.forEach((y, j) => { const W = wide(y); id.push(cols.map(([a, b, g], i) => {
-      const x = b ? 0 : g * W * a, p: V3 = b ? around(g * a, y) : [x, y, front(x, y) - 0.04 * Math.max(0, 1 - (x / 0.125) ** 2) * Math.exp(-(((y - 0.184) / 0.018) ** 2))], X = Math.abs(p[0]), f = b ? 0 : 1, socket = f * G(X, y, 0.155, 0.535, 0.1, 0.045), blush = f * (0.62 * G(X, y, 0.2, 0.32, 0.1, 0.07) + 0.12 * G(X, y, 0, 0.32, 0.03, 0.03)), jaw = f * soft((X / W - 0.72) / 0.28) * soft((0.34 - y) / 0.2), wing = f * Math.max(0.42 * G(X, y, 0.058, 0.312, 0.012, 0.024), 0.24 * G(X, y, 0.048, 0.41, 0.016, 0.085), 0.24 * G(X, y, 0, 0.283, 0.03, 0.01));
+      const x = b ? 0 : g * W * a, p: V3 = b ? around(g * a, y) : [x, y, front(x, y) - 0.04 * Math.max(0, 1 - (x / 0.125) ** 2) * Math.exp(-(((y - 0.203) / 0.018) ** 2))], X = Math.abs(p[0]), f = b ? 0 : 1, socket = f * G(X, y, 0.155, 0.535, 0.1, 0.045), blush = f * (0.62 * G(X, y, 0.2, 0.32, 0.1, 0.07) + 0.12 * G(X, y, 0, 0.32, 0.03, 0.03)), jaw = f * soft((X / W - 0.72) / 0.28) * soft((0.34 - y) / 0.2), wing = f * Math.max(0.42 * G(X, y, 0.058, 0.312, 0.012, 0.024), 0.24 * G(X, y, 0.048, 0.41, 0.016, 0.085), 0.24 * G(X, y, 0, 0.283, 0.03, 0.01));
       return s.vert(P(...p), skin(blend(blend(o.tone, o.warm, q8(blush * 0.85)), o.deep, q8(Math.max(socket * 0.2, jaw * 0.2, wing)))), sk, i / (cols.length - 1), j / (Y.length - 1), f ? lit * (1 - 0.1 * socket + 0.07 * G(X, y, 0, 0.38, 0.014, 0.1)) : 1); })); });
     for (let j = 0; j + 1 < id.length; j++) for (let i = 0; i + 1 < cols.length; i++) s.quad(id[j]![i]!, id[j]![i + 1]!, id[j + 1]![i + 1]!, id[j + 1]![i]!); s.end(part);
   });

@@ -14,7 +14,7 @@ import type { Builder } from './index';
 import { robeSkirt } from './npcs_robe';
 import { PI, add, box, hoop, lathe, lerp, poised, sleeve, trunk, wrap } from './npcs_parts';
 
-export const REESA_FACE: FineFace = { tone: '#dfb295', deep: '#b0755f', warm: '#dd8f7e', iris: '#766a45', rim: '#30291c', brow: '#412d24', lips: '#c98479', lipLow: '#d8988c' };
+export const REESA_FACE: FineFace = { tone: '#d9af93', deep: '#b0755f', warm: '#dd8f7e', iris: '#766a45', rim: '#30291c', brow: '#412d24', lips: '#c98479', lipLow: '#d8988c' };
 /** Haarfarbe mit wärmeren Spitzen */
 export const REESA_HAIR: Paint = { c: '#2d211d', c2: '#6c4a38', raw: true, noise: 0.16, rough: 0.9, ao: false, glow: 0.4 };
 const HAIR: HairShape = { front: 0.2, back: 0.27, tuck: false };
@@ -25,7 +25,7 @@ export const reesa: Builder = (_l, detail) => {
   // Laterne pendelt am Griff, der Schlüsselbund an der linken Hüfte
   const grip = rig.at('wpnR'), ring: V3 = [0.142, h + 0.075, 0.1]; rig.bone('x_lamp', 'wpnR', grip); rig.chain('schluessel', 'hips', [ring, add(ring, [0.03, -0.1, 0.02]), add(ring, [0.05, -0.24, 0.03])], { stiff: 0.03, gravity: 12, drag: 2.6, pad: 0.1, radial: [0.8, 0, 0.6] });
   const s = new Sculpt(rig, detail), form = { chest: 0.95, waist: 0.84, depth: 0.94, bust: 0.55, muscle: 0.3 }, core = trunk(s, form);
-  const coat = cloth('#b2503f', '#93392f', { noise: 0.2 }), wool = cloth('#e3cfa6', '#c8ab78', { noise: 0.12 }), honey = cloth('#dba750', '#bd8236', { noise: 0.14, raw: true }), linen = cloth('#ead3a2', '#d0b27c'), hide = leather('#5a3c2a', '#3c281e'), gold = metal('#d6a94c', '#a87c30', { noise: 0.1 }), fine: Paint = { c: '#e2b659', raw: true, noise: 0, ao: false, glow: 0.35 }, skin: Paint = { c: REESA_FACE.tone, raw: true, noise: 0.03, stipple: true, ao: false, glow: 0.51 };
+  const coat = cloth('#b2503f', '#93392f', { noise: 0.2 }), wool = cloth('#e3cfa6', '#c8ab78', { noise: 0.12 }), honey = cloth('#dba750', '#bd8236', { noise: 0.14, raw: true }), linen = cloth('#ead3a2', '#d0b27c'), hide = leather('#5a3c2a', '#3c281e'), gold = metal('#d6a94c', '#a87c30', { noise: 0.1 }), fine: Paint = { c: '#e2b659', raw: true, noise: 0, ao: false, glow: 0.35 }, skin: Paint = { c: REESA_FACE.tone, raw: true, noise: 0.03, stipple: true, ao: false, glow: 0.6 };
   // Kleid: Mieder und Rock honigfarben, Hemd mit kleinem Ausschnitt
   torso(s, honey, form); s.both(() => boot(s, hide, { shaft: 0.5, size: 0.9, sole: leather('#2a1d17'), cuff: wool }));
   robeSkirt(s, rc, honey, { ...robe, y1: robe.y1 + 0.05, r1: [0.24, 0.24], folds: 6, depth: 0.16, nu: 24, nv: 5, hem: linen, hemW: 0.07 });
@@ -37,8 +37,8 @@ export const reesa: Builder = (_l, detail) => {
   wrap(s, coat, core, { t0: 0.1, t1: 1.06, az: [0.4, 2 * PI - 0.4], grow: 0.018, nu: 18, nv: 7, folds: 0.35, foldN: 7, edge: gold, edgeW: 0.022, drop: () => 0 });
   s.both(() => { sleeve(s, coat, { to: 0.9, r0: 0.056, r1: 0.05, bell: 0.022, puff: 0.016, cuff: wool, cuffLen: 0.1, cuffR: 0.008, lining: cloth('#4a2320') }); fist(s, skin, { size: 0.82 }); });
   // Wollkragen: liegt breit auf den Schultern, vorn offen, im Nacken hochgestellt
-  const shawl = (u: number, v: number): V3 => { const a = lerp(0.52, 2 * PI - 0.52, u), nape = 0.5 - 0.5 * Math.cos(a), k = Math.sin(v * PI * 0.5), top = 0.045 + 0.03 * nape; return [Math.sin(a) * lerp(0.066, 0.158, v ** 0.8), n[1] + top * (1 - v) + 0.018 * Math.sin(v * PI) - 0.055 * k * v - (1 - nape) * 0.1 * v, Math.cos(a) * lerp(0.07, nape > 0.5 ? 0.128 : 0.135, v ** 0.8) - 0.012]; };
-  s.cloth(shawl, wool, { skin: ['chest', 'shL'], nu: 20, nv: 4, from: [0, n[1] - 0.1, 0], thick: 0.005, inner: 0.8, crease: 70, wear: 0.02, hatch: 0.9, shade: (u, v) => 1 + 0.12 * Math.sin(u * 44) * v });
+  const shawl = (u: number, v: number): V3 => { const a = lerp(0.52, 2 * PI - 0.52, u), nape = 0.5 - 0.5 * Math.cos(a), k = Math.sin(v * PI * 0.5), top = lerp(0.03, 0.075, nape ** 0.7); return [Math.sin(a) * lerp(0.066, 0.158, v ** 0.8), n[1] + top * (1 - v) + 0.018 * Math.sin(v * PI) - 0.055 * k * v - (1 - nape) * 0.1 * v, Math.cos(a) * lerp(0.07, nape > 0.5 ? 0.128 : 0.135, v ** 0.8) - 0.012]; };
+  s.cloth(shawl, wool, { skin: ['chest', 'shL'], nu: 20, nv: 4, from: [0, n[1] - 0.1, 0], thick: 0.005, inner: 0.8, line: false, crease: 70, wear: 0.02, hatch: 0.9, shade: (u, v) => 1 + 0.12 * Math.sin(u * 44) * v });
   // Gürtel mit Sonne
   const by = h + 0.105; belt(s, hide, { y: by, r: [0.134, 0.114], h: 0.024 }); const disc: V3 = [0, by, 0.133]; lathe(s, disc, [[0.034, -0.006], [0.036, 0.003], [0.024, 0.008], [0.01, 0.01]], gold, ['hips', 'spine'], { rot: [PI / 2, 0, 0], seg: 12 }); for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * PI, l = i % 2 ? 0.05 : 0.062; s.horn([[Math.sin(a) * 0.034, by + Math.cos(a) * 0.034, 0.133], [Math.sin(a) * (l + 0.012), by + Math.cos(a) * (l + 0.012), 0.131]], 0.0085, gold, { skin: ['hips', 'spine'], seg: 4, steps: 1, flat: 0.4, noOcc: true, line: false }); }
   // Schlüsselbund: Ring und drei große Schlüssel
@@ -58,6 +58,6 @@ export const reesa: Builder = (_l, detail) => {
       const { S, t, speed, clip } = c; S.q[lamp]!.setFromEuler(E.set(0.05 * Math.sin(t * 1.7) + 0.3 * speed, 0.3 * Math.sin(t * 0.4), 0.06 * Math.sin(t * 1.3 + 1), 'YXZ'));
       const talk = clip === 'interact', beam = clip === 'victory' ? 1 : 0.36 + 0.64 * wave(t * 0.23) ** 4, say = talk ? Math.max(0, Math.sin(t * 13) * 0.5 + Math.sin(t * 8.3 + 1) * 0.5) * (0.5 + 0.5 * Math.sin(t * 2.1)) : 0, g = wave(t * 0.31 + 0.4) - 0.5;
       setMien(c, c.mien ?? { lids: Math.max(0.07, blinkAt(t, 1.7)), smile: talk ? 0.55 : beam, smirk: 0.5 * wave(t * 0.17), talk: say, look: [Math.sign(g) * Math.max(0, Math.abs(g) - 0.2) * 1.8, 0.2 * Math.sin(t * 0.7)], brows: talk ? 0.5 * Math.sin(t * 3.1) : 0.2 * Math.sin(t * 0.6), arch: 0.4 * wave(t * 0.13 + 0.2) ** 4 }); },
-    ...poised({ hip: [0.015, -0.01, 0], hipR: [0, 0.12, -0.03], spine: [-0.01, -0.03, 0.03], chest: [-0.03, -0.05, 0.02], head: [0.02, 0.03, -0.04], R: [-0.24, -0.46, 0.5], dR: [0, 0, 1], L: [0.13, -0.93, 0.12], dL: [0, 0, 1], fR: [-0.02, 0, 0.06], fL: [0.02, 0, -0.03, 0.05] }, { R: [-0.3, -0.34, 0.54], L: [0.42, -0.46, 0.5], head: [-0.05, -0.1, 0.06], chest: [-0.05, -0.02, 0] }, 4.2, { R: [-0.28, -0.4, 0.53], L: [0.2, -0.36, 0.5], head: [0.04, 0.08, -0.05] }) };
+    ...poised({ hip: [0.015, -0.01, 0], hipR: [0, 0.12, -0.03], spine: [-0.01, -0.03, 0.03], chest: [-0.03, -0.05, 0.02], head: [0.02, 0.03, -0.04], R: [-0.09, -0.58, 0.46], dR: [0, 0, 1], L: [0.12, -0.92, 0.09], dL: [0, 0, 1], fR: [-0.02, 0, 0.06], fL: [0.02, 0, -0.03, 0.05] }, { R: [-0.2, -0.42, 0.52], L: [0.42, -0.46, 0.5], head: [-0.05, -0.1, 0.06], chest: [-0.05, -0.02, 0] }, 4.2, { R: [-0.18, -0.48, 0.5], L: [0.2, -0.36, 0.5], head: [0.04, 0.08, -0.05] }) };
 };
 const E = new Euler(), wave = (x: number) => 0.5 + 0.5 * Math.sin(x * PI * 2);
