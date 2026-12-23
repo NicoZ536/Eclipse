@@ -1,7 +1,6 @@
 /**
  * Spielt „Die alte Straße“ hochkant mit dem Daumen durch: vom neuen Wanderer bis zu Veyras erstem Gespräch.
- * node e2e/prolog.mjs [bildordner] [--cls shade] [--land] [--ratlos] [--quality low] [--ab 4]
- * --ab: beginnt am genannten Rastpunkt.
+ * node e2e/prolog.mjs [bildordner] [--cls shade] [--land] [--ratlos] [--quality low]
  * --ratlos: Der Spieler steht an jeder Stelle erst da, bis ein Hinweis kommt. Der muss erscheinen.
  * Bewegt wird mit dem Joystick, gekämpft über die Eingabe der App; sonst wird nur gelesen. Bilder je Stelle und bei jedem ersten Hinweis.
  */
@@ -11,7 +10,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { Thumbs, wait } from './solo/kit.mjs';
 
-const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0] && !a[0].startsWith('--') ? a[0] : null, cls = opt('cls', 'shade'), land = a.includes('--land'), lost = a.includes('--ratlos'), from = +opt('ab', 0); if (dir) mkdirSync(dir, { recursive: true });
+const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0] && !a[0].startsWith('--') ? a[0] : null, cls = opt('cls', 'shade'), land = a.includes('--land'), lost = a.includes('--ratlos'); if (dir) mkdirSync(dir, { recursive: true });
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await browser.newContext({ viewport: land ? { width: 852, height: 393 } : { width: 393, height: 852 }, hasTouch: true, isMobile: true }), page = await ctx.newPage(), errors = [], t0 = Date.now();
@@ -20,7 +19,7 @@ const until = (fn, arg, ms = 90000) => page.waitForFunction(fn, arg, { timeout: 
 let code = 0;
 try {
   await page.goto(url); await until(() => window.__app?.screen === 'title'); const t = await Thumbs.on(page); await get((q) => window.__app.updateSettings((s) => { s.quality = q; }), opt('quality', 'low')); await wait(600);
-  if (from) await get((r) => { window.__app.profile.story.flags.prolog_rest = r; }, from); await t.tap('.menu-entry', 'Neues Spiel'); await t.tap(`.class-row[data-fk="${cls}"]`); await t.tap('input.field'); await page.keyboard.type('Nyx'); await page.keyboard.press('Enter'); await t.tap('.name-row button', 'Erwachen');
+  await t.tap('.menu-entry', 'Neues Spiel'); await t.tap(`.class-row[data-fk="${cls}"]`); await t.tap('input.field'); await page.keyboard.type('Nyx'); await page.keyboard.press('Enter'); await t.tap('.name-row button', 'Erwachen');
   await until(() => window.__app.session?.map.scene === 'prolog' && window.__app.screen === 'game' && !window.__app.curtain?.up); await wait(1500); await shot('start');
   // Der Held geht und kämpft in der Seite selbst: Ein Browser ohne Grafikkarte ist für Reaktionen von außen zu langsam. Es sind dieselben Eingaben, die Daumen und Tasten erzeugen.
   await get(async () => {
