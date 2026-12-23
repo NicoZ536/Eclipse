@@ -12,7 +12,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 40000 });
 const rooms = await page.evaluate(([r, seed, q, level]) => {
-  const app = window.__app; app.createCharacter('Rundgang', 'guardian'); app.updateSettings((s) => { s.quality = q; }); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; for (const b in app.profile.hub.buildings) app.profile.hub.buildings[b] = level;
+  const app = window.__app; app.createCharacter('Rundgang', 'guardian'); app.updateSettings((s) => { s.quality = q; }); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown']; for (const b in app.profile.hub.buildings) app.profile.hub.buildings[b] = level;
   const rnd = Math.random; Math.random = () => (seed + 0.5) / 2 ** 31; r === 'hub' ? app.enterHub() : app.startExpedition(r, 'wanderer'); Math.random = rnd;
   const w = app.session.world; w.mem.spawned = Object.fromEntries(w.map.rooms.map((x) => [x.id, true])); return w.map.rooms.map((x) => ({ id: x.id, type: x.type, name: x.name, x: x.x, z: x.z }));
 }, [region, +opt('seed', '7'), opt('quality', 'high'), +opt('level', '1')]);
