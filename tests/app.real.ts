@@ -10,7 +10,7 @@ export const real = (...names: string[]) => start(false, names), mission = (...n
 async function start(whole: boolean, names: string[]) {
   const w = whole ? world({}, { missions: (e) => missions.create(e) }) : world(), routes = new Map(missions.routes(w.rooms.society.parties, w.rooms.expeditions as MissionList)), texts = new TextEncoder(), all: any[] = []; let serial = 0, t = 0;
   const run = async (sec: number, each?: () => void) => { for (let i = 0; i < Math.round(sec * 60); i++) { w.clock.t = Math.round(((t += 1000 / 60))); for (const a of all) if (!a.asleep) { a.frame(1 / 60); if (serial % 15 === 0) for (const f of [...a.ticks]) f(); } each?.(); if (whole) w.rooms.step(); if (++serial % 6 === 0) { w.hubs.flush(); /* sonst nach echter Uhr */ if (serial % 15 < 6) w.rooms.care(); await settle(); } } await settle(); };
-  async function join(name: string, cls: any = 'guardian') {
+  async function join(name: string, cls: any = 'guardian', invite = '') {
     const num = await w.helper.create(name, 'hash', 'code'), id = (await w.helper.login(num, 'hash', `t${num}`, 'Test')).id, p = newProfile(), c = newCharacter('W' + name, cls); p.characters.push(c); p.activeCharacter = c.id; let rev = 0, last = '';
     const line = { now: w.now, person: () => ({}), accept: (far: any) => { const near = far.peer, out = near.sendReliable.bind(near); near.sendReliable = (x: string) => queueMicrotask(() => out(x)); /* wie im Netz: nie mitten in die Antwort hinein */ w.rooms.accept(far, { id: String(num), publicId: id, name, session: `s${num}` }); }, adopt: async (_a: any, h: any) => { a.gave = h; return { ok: false, code: 'busy', message: 'noch nicht' }; }, known: () => false, backend: {} };
     const ask = async (route: string, body: unknown, query = '') => (await routes.get(route)!({ login: async () => ({ accountId: num }), body: async () => Buffer.from(JSON.stringify(body)), req: { headers: {} }, query: new URLSearchParams(query), note: () => {} } as any)) as any;
@@ -21,7 +21,7 @@ async function start(whole: boolean, names: string[]) {
       a.cloud.pull = async () => { const s = await a.stored(); rev = s.rev; last = mark(s.profile); return s.profile; }; a.cloud.unseen = () => w.helper.runUnseen(num); a.cloud.seen = (ids: string[]) => w.helper.runSeen(num, ids); a.cloud.changed = (q: any) => !!last && mark(q) !== last;
       a.cloud.handOver = async (h: any) => { a.gave = h; try { return { ok: true, ...(await ask('POST expedition', h)) }; } catch (e: any) { a.fault = e; return { ok: false, code: e.code ?? 'internal', message: e.message }; } }; a.cloud.knows = async (_t: string, id: string) => (await ask('GET expedition', null, `run=${id}`)).known;
     }
-    const send = a.line.send.bind(a.line); a.line.send = (m: any) => { const ok = send(m); if (ok) a.sent.push(m); return ok; }; a.login(); all.push(a); await run(0.3); return a;
+    const send = a.line.send.bind(a.line); a.line.send = (m: any) => { const ok = send(m); if (ok) a.sent.push(m); return ok; }; if (invite) a.invite = invite; a.login(); all.push(a); await run(0.3); return a;
   }
   const l: any[] = []; for (const n of names) l.push(await join(n)); return { w, run, join, l, all };
 }

@@ -2,7 +2,7 @@
 
 Ein einziger Node-Dienst liefert die Spielseite, die Konto-Schnittstelle und den Mehrspieler unter einem Ursprung und einem Port aus. Spielen mehrere zusammen, rechnet er die Mission aus `src/sim` verbindlich; alle Spieler sind Gäste. Allein rechnet weiter der Browser, auch die Zuflucht. Ablauf des Zusammenspiels: `docs/ZUSAMMENSPIEL.md`.
 
-Dieses Dokument legt Aufbau, Verträge, Spielregeln für 1 bis 4 Spieler und Betrieb fest. Typen: `src/contracts/net.ts` (Leitung), `src/contracts/app.ts` (`AccountApi`, `LobbyState`), `src/sim/party.ts` (Skalierung). Wo Text und Typ sich widersprechen, gilt der Typ.
+Dieses Dokument legt Aufbau, Verträge, Spielregeln für 1 bis 4 Spieler und Betrieb fest. Typen: `src/contracts/net.ts` (Leitung), `src/contracts/app.ts` (`AccountApi`), `src/contracts/social.ts` (`SocialApi`), `src/sim/party.ts` (Skalierung). Wo Text und Typ sich widersprechen, gilt der Typ.
 
 **Stand:** Alles hier Beschriebene ist gebaut und zusammengeführt, bis auf die in Abschnitt 5 als offen genannten Teile der Oberfläche. Noch nicht geschehen: Einrichten auf dem Zielrechner und Prüfung auf echten Geräten (6.3).
 
@@ -741,7 +741,7 @@ npm run dev                                       # reicht /api an den Dienst we
 | `node e2e/konto.mjs` | fertiger Build im Browser unter `/Eclipse/`, samt Selbstaktualisierung |
 | `node e2e/account/auslieferung.mjs` | jede Datei, Zwischenspeicher, Packung, Teilabrufe, Inhaltsregel, Installation, geladene Mengen, Musik, neue Fassung im laufenden Spiel; am Dienst, an `vite preview` und an einem schlichten Dateiserver |
 | `node e2e/account.mjs [Bilderordner] [Teile]` | Konto mit dem Finger auf dem Telefon: Formulare, zwei Geräte, Störungen, Verlustpfade, Seite ohne Server (gut 3 Minuten) |
-| `node e2e/coop.mjs [--base /Eclipse/]` | vier Browser in einer Mission des echten Dienstes |
+| `node e2e/coop.mjs [--base /Eclipse/]` | Zuflucht, Freunde, Chat, Einladung, Dazukommen mitten in der Mission, je eine Buchung; bis zu fünf Browser am echten Dienst |
 | `node e2e/gesamt.mjs` | Konto anlegen, solo spielen, zweites Gerät, gemeinsamer Lauf, Belohnung im Konto, Neustart |
 
 Die beiden letzten starten den Dienst über `e2e/dienst.ts`: derselbe Aufbau, dazu Eingriffe in die Welt, die nur der Elternprozess auslösen kann. Diese Datei gehört nicht zum Paket.
@@ -750,7 +750,7 @@ Die beiden letzten starten den Dienst über `e2e/dienst.ts`: derselbe Aufbau, da
 
 ## 5. Aufgaben für die Oberfläche
 
-Grundlage: `AppApi.account` (`AccountApi`), `LobbyState`, `AppEvents.account`. Bis der Dienst steht, liefert `noAccount()` den Status `unavailable`; damit lässt sich alles gegen nachgestellte Zustände bauen. Optik nach `GRAFIKSTIL.md`, Texte duzen, düster, knapp. Fehlertexte kommen fertig in `message`.
+Grundlage: `AppApi.account` (`AccountApi`), `AppEvents.account`. Bis der Dienst steht, liefert `noAccount()` den Status `unavailable`; damit lässt sich alles gegen nachgestellte Zustände bauen. Optik nach `GRAFIKSTIL.md`, Texte duzen, düster, knapp. Fehlertexte kommen fertig in `message`.
 
 ### 5.1 Titel und Zugang
 

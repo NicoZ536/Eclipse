@@ -155,7 +155,7 @@ Kein Warten ohne Anzeige, und die Anzeige bewegt sich auch, während der Hauptfa
 - **Geteilt** wird zwischen Aufräumen, Umgebung, einzelnen Figuren, Übersetzen und Probezeichnen (`Renderer.raiseLevel`). `createEnvironment` bleibt am Stück: Halbfertig gäbe niemand seine Netze und Texturen frei, und die Reihenfolge der Zufallszahlen bestimmt das Bild.
 - **Bewegung** nur über `transform` und `opacity` ganzer HTML-Elemente (`loading.css`, geprüft in `tests/ui.loading.test.ts`). Bei weniger Bewegung pulsiert die Deckkraft.
 - **Menüs:** Aus der Welt zum Titel steht das Ladebild immer, vor der ersten Erschaffung auch. Sonst nur, wo der letzte Wechsel auf diesem Gerät über 200 ms dauerte (`App.heavy`).
-- **Ladering** (`src/ui/core/ring.ts`) für alles Kleinere: Lobby, Wiederverbinden, Konto, Listen, Verrechnen, Update.
+- **Ladering** (`src/ui/core/ring.ts`) für alles Kleinere: Wiederverbinden, Konto, Listen, Verrechnen, Update.
 - Prüfung: `tests/app.test.ts`, `node e2e/laden.mjs`. Browserprüfungen warten auf `__app.screen !== 'loading' && !__app.curtain.up`, nicht auf feste Zeiten.
 
 ## Zusammenspiel im Browser
@@ -167,9 +167,11 @@ Regeln und Nachrichten stehen in `docs/ZUSAMMENSPIEL.md` und `docs/SERVER.md`. O
 - **Aufenthalt:** `App.whereabouts` nennt Titelbild, Zuflucht oder eigene Mission; `App.tell` meldet jede Änderung und nach jedem Wiederverbinden erneut, aber erst, wenn der Spielstand oben ist.
 - **Besucher:** `src/app/visitors.ts` macht aus zehn Meldungen je Sekunde eine weiche Bewegung und führt um Gebäude herum, die nur in der eigenen Zuflucht stehen. `GameSession.visitors` sind reine Bilder mit negativer Kennung. Sie stehen nie in `state.actors`, darum wissen Zielwahl, Kollision und Kamera nichts von ihnen. `src/render/guests.ts` zeichnet sie: feines Netz für die zwei Nächsten, Haltung nur im Bild und bei 120 Hz in jedem zweiten, Modelle in Schritten gebaut und wieder freigegeben. Messen: `node e2e/besucher.mjs`.
 - **Aufbruch in der Gruppe:** `startExpedition` fragt die anderen (`departing`). Kommt niemand oder schweigt der Server, geht es allein im Browser los.
-- **Umzug einer laufenden Mission** (jemand will dazu): auf Ruhe warten, anhalten, Stand hochladen, am offenen Lauf `handed: <Ticket>` vermerken, `POST expedition`. Die alte Welt bleibt im Bild, bis die neue die eigene Figur kennt; Karte, Kamera und Figur bleiben stehen (`App.crossOver`, `FigureStage.moved`). Scheitert es, geht es ungestört weiter. Was die Mission dafür liefert, steckt hinter `src/app/handover.ts` (`HandoverKit`).
+- **Umzug einer laufenden Mission** (jemand will dazu): auf Ruhe warten, anhalten, Stand hochladen, am offenen Lauf `handed: <Ticket>` vermerken, `POST expedition`. Die alte Welt bleibt im Bild, bis die neue die eigene Figur kennt; Karte, Kamera und Figur bleiben stehen (`App.crossOver`, `FigureStage.moved`). Scheitert es, geht es ungestört weiter. Ruhe und Format kommen aus `src/sim/world/quiet.ts` und `handover.ts`; `releaseRun` ruft nur der Server, denn ein hier geänderter `lastRun` sähe wie eigener Fortschritt aus.
 - **Nie doppelt, nie verloren:** Ein Lauf mit `handed` wird hier erst verbucht, wenn der Server auf `GET expedition` sagt, dass er ihn nicht kennt. Bis dahin bleibt er im Zwischenstand liegen, auch über Neuladen und die nächste Mission hinweg (`OpenRun.earlier`).
-- **Alte Namen:** `lobby`, der Bildschirm `lobby`, `hostCoop`, `joinCoop`, `kickPlayer`, `setReady`, `leaveCoop` und `coopHero` sind leere Hüllen (`@deprecated`) und entfallen, sobald die Oberfläche sie nicht mehr nutzt.
+- **Einladungslink:** `?mit=CODE` wartet, bis Konto, Leitung und Wanderer da sind und der Server den Wanderer kennt (`App.useInvite`).
+- **Farben:** Bodenringe (`render/fx/rings.ts`) und Anzeige (`ui/core/party.ts`) ordnen `src/data/mates.ts` nach derselben Regel zu: Platz in der Gruppe ohne den eigenen Helden.
+- Prüfung: `tests/app.real.test.ts` (echter Dienst im Speicher), `node e2e/coop.mjs`, `node src/ui/dev/live.mjs <ordner> freunde,lauf`.
 
 ## Hauptfaden ohne Hänger
 - **Gleichlauf:** Was sich mit der Figur bewegt, entsteht in jedem Bild und auf den Zwischenpositionen (`lerpX`/`lerpZ`): Figuren, Schatten auf allen Stufen, Minikarte. Der Zehnertakt `slow` gilt nur für Texte, Listen und Nebel. Prüfung: `npx vite build && node e2e/gleichlauf.mjs`.

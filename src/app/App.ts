@@ -251,7 +251,8 @@ export class App implements AppApi {
     void (this.awaiting ? this.upload() : Promise.resolve()).then(() => { if (!home && !this.loader.busy && !this.line.seated) this.begin('hub', 'wanderer'); this.waiting = true; return this.upload(); }).then((r) => { if ('error' in r) this.emit('toast', { text: r.error, tone: 'bad' }); else then(); }); return true;
   }
   /** Der Einladungslink aus der Adresse: Er gilt, sobald jemand angemeldet ist und einen Wanderer hat. */
-  private useInvite() { if (!this.invite || !this.character || !this.line.online) return; if (this.line.send({ t: 'invite.use', code: this.invite })) { this.invite = null; history.replaceState(null, '', location.pathname); } }
+  /** Erst wenn der Server den Wanderer kennt (`told`): Mit einem frischen Konto käme man sonst in die Gruppe, aber nicht in deren laufende Mission. */
+  private useInvite() { if (!this.invite || !this.character || !this.line.online || !(this.told || this.line.seated)) return; if (this.line.send({ t: 'invite.use', code: this.invite })) { this.invite = null; history.replaceState(null, '', location.pathname); } }
   /** Links der früheren Räume führen nirgends mehr hin. */
   private oldLink = /[?&]koop=/i.test(location.search);
 
