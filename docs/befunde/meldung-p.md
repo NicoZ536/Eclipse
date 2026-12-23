@@ -48,6 +48,10 @@ Mit den Fundstücken, Sets, Zwischengegnern und Aufträgen kamen 44 Einträge oh
 
 **Am Spielcode geändert:** nur die Stimmung dreier Zurufe im Geleit (`data/quests/escort.ts`, Feld `tone`). „Danke. Weiter!“ klang bis dahin nach Schmerz.
 
+**Speicher:** Der Posten der Oberfläche ist in der Basis fast voll. Damit die neuen Klänge darin liegen bleiben, werden sie mit 24 kHz dekodiert, `ui_enhance` mit 32 statt 48 und `ui_craft` mit 24 statt 32 kHz.
+
+**Geprüft:** Messstand ganz grün (Spitze ≤ −3,2 dBTP, −17,5 bis −18,8 LUFS, Musik −2,5 bis +2,5 dB gegen Eigenes und Gefahr, 1170 Fassungen ohne Ausreißer, 54,4 MB im teuersten Fall). Die Warnung vor dem Verlöschen ging im ersten Lauf unter (−6 dB) und liegt jetzt 2 dB darüber. Im Browser: Schmiede, Reisekarte, Karte und das Portal am Marktplatz (`node e2e/audio.neu.mjs schmiede auftrag`).
+
 **Grenzen:** Der Holzfäller hat keine aufgenommenen Laute und bleibt als Schützling stumm, er kommt derzeit in keinem Geleit vor. Beim Koop-Gast sind die neuen Klänge am übertragenen Zustand gelesen, aber nicht in einem echten Raum geprüft.
 
 ## 2. Geschlossene Lücken

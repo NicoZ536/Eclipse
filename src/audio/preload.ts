@@ -101,10 +101,9 @@ export function firstFight(me: Actor | undefined, id: RegionId, boss: BossId | n
 const SPARE = /^(legendary|item_(rare|epic|mythic)|drop_(epic|legendary|mythic)|chest_(t3|t4|burst|creak)|chest|portal|portal_build|shrine|equip|seal_break|ui_(talent|boon_offer|dialog_next|map_open|map_close|map_zoom|map_slip|attribute|bag_open|bag_close|pick|wear_.*|unwear|lock|unlock)|break_(urn|barrel)|elite_(mark|death)|ambush_hit|pool_poison|foe_(heal|shield_on|summon|beam|heave)|ak_(aufstieg|segen)_.*)$/;
 /** Späte Klänge eines Bosses: Wandlung, Tod und Schleifen langer Kanäle. Am Tor im Vorrat, dekodiert in den ersten Sekunden seines Kampfes. */
 const TAIL = /^(ak_boss_(phase|tod)_.*|boss_(.*_(phase|death)|empower)|.._strain_loop|do_(drain|glide|gap|gap_loop|image_loop|pull_loop)|at_(rain_start|flood_go|forge_start|ward_on)|hs_ring_(grow|shut)|eh_seal_start|seal_appear|heart_collapse|eh_dark_loop|eh_sealed_loop|eh_light_fade|beam_out|at_bellows|do_weep|fg_judge_loop|fg_doom|at_white)$/, isTail = (n: string) => TAIL.test(n);
-/** In der Heimatbasis erst mit dem Fenster dekodiert, in dem sie klingen (`UI_NEXT`) */ const DRAWER = /^ui_(temper_full|travel|map_(zoom|slip)|pot_(in|out))$/;
-/** Teilt die Wünsche einer Lage: `ready` muss dekodiert bereitliegen, `stock` nur undekodiert. In der Heimatbasis bleibt fast alles bereit. */
+/** Teilt die Wünsche einer Lage: `ready` muss dekodiert bereitliegen, `stock` nur undekodiert. In der Heimatbasis bleibt alles bereit. */
 export function share(names: readonly string[], id: RegionId, boss: boolean): { ready: string[]; stock: string[] } {
-  const later = (n: string) => id === 'hub' ? DRAWER.test(n) : (SPARE.test(n) || (!boss && isTail(n))); return { ready: names.filter((n) => !later(n)), stock: names.filter(later) };
+  const later = (n: string) => id !== 'hub' && (SPARE.test(n) || (!boss && isTail(n))); return { ready: names.filter((n) => !later(n)), stock: names.filter(later) };
 }
 
 /** Ladeplan einer Lage: `names` dekodiert, `later` nur im Vorrat, `first` vor allem anderen. In der Basis zuerst ihre eigenen Klänge; sobald das Ziel (`aim`) feststeht und draußen zuerst der erste Kampf. */
