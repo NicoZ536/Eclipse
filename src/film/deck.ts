@@ -23,4 +23,4 @@ export interface Deck { id: FilmId; cast: FilmCast; script: Script; clock: FilmC
 /** Der laufende Film; null = keiner. Es gibt nie zwei. */
 export const theDeck: { now: Deck | null } = { now: null };
 export const makeDeck = (id: FilmId, cast: FilmCast): Deck => ({ id, cast, script: SCRIPTS[id], clock: new FilmClock(), stage: 'building', steps: 0, lift: Infinity, calm: false, zoom: 1, rolling: false, onFrame: () => {}, onDrawn: null, over: false });
-export const castKey = (id: FilmId, c: FilmCast) => JSON.stringify([id, c.hero.classId, c.hero.look, c.mate?.defId ?? null, c.mate?.look ?? null]);
+export const castKey = (id: FilmId, c: FilmCast) => JSON.stringify([id, c.hero.classId, c.hero.look, c.mate?.defId ?? null, c.mate?.look ?? null, c.more ?? null]);
