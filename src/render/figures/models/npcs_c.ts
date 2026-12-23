@@ -1,15 +1,13 @@
 /** Heimatbasis III: Talla die Ausbilderin und Reesa die Portalwächterin. */
-import { Euler, Quaternion } from 'three';
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint } from '../core/sculpt';
-import { arm, armFrame, boot, cloth, fist, glow, hairCap, leather, metal, strands, torso } from '../parts/body';
-import { belt, cape, capeChains, cuirass, greave, pauldron, skirt, skirtChains, vambrace } from '../parts/gear';
+import { arm, armFrame, boot, cloth, fist, hairCap, leather, metal, strands, torso } from '../parts/body';
+import { belt, cuirass, greave, pauldron, skirt, skirtChains, vambrace } from '../parts/gear';
 import { gorget } from '../parts/helms';
 import type { Builder } from './index';
 import { reesa } from './npcs_reesa';
 import { type FaceOpt, facePaint, limbPaint, shapeOf, throat, visage } from '../parts/face';
-import { robeSkirt } from './npcs_robe';
-import { PI, add, armBand, box, braid, faceLine, girdle, gold, hoop, iron, lerp, links, mantleChains, mantleCloth, onHead, sleeve, trouser, trunk, wood, wrap, type MantleShape, poised } from './npcs_parts';
+import { PI, armBand, box, braid, faceLine, girdle, iron, mantleChains, mantleCloth, onHead, sleeve, trouser, trunk, wood, wrap, type MantleShape, poised } from './npcs_parts';
 
 const SOLE = leather('#2a211d');
 
