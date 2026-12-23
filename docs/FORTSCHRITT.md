@@ -11,6 +11,8 @@ Stand: Bauteil A und die Auftragsarten Spuren, Befreien, Siegel, Jagd und Boss s
 - Kapitel 1 hat höchstens 11 Läufe bis zum Hirsch und nie mehr als drei hintereinander auf demselben Grundriss. Der dritte Grundriss (Rabenhang) und die alte Straße gehören dazu. Die Zeit verteilt sich auf Kapitel 2 bis 5, dort sind es je 19 Läufe.
 - Die Zahl der freien Aufträge je Etappe steht nur in `CHAPTER_QUESTS` (`src/data/pace.ts`). Es bleibt bei der geschätzten Dauer je Lauf, auf dem Server gibt es noch nicht genug Spielstände zum Messen.
 - Im Code heißen Aufträge `Quest…`, der Plan sagt noch „order“.
+- Kapitel 4 und 5 liegen als Daten vor (`src/data/chapters/ashlands.ts`, `citadel.ts`, Gespräche in `src/data/story/chapters`). Ihre Etappen haben Level 16 bis 20 (Karhaz 21) und 21 bis 25 (Herz 26), also ab dem empfohlenen Level des Gebiets statt 19 und 25: Mit der Erfahrung der Bots kommt man mit Level 14 und 17 dort an.
+- Je Kapitel gibt es einen Wunsch (`ChapterDef.wish`): ein freier Auftrag, der ab einer Etappe einmal bevorzugt angeboten wird.
 - Kapitel gehören zur Welt (`src/meta/worlds.ts`): Jedes neue Spiel beginnt vorn. Einziger Zugriff ist `src/meta/chapters.ts`.
 - Kennungen der Zwischengegner: raven_hunter, wall_captain, high_priest, chain_smith, chain_master.
 

@@ -25,7 +25,7 @@ export const ashlands: ChapterTalks = {
     talk('talk_brannoc_ash_sled', { needs: [doneFlag('ash_couriers'), 'talk_brannoc_confession'], until: [doneFlag('ash_sled'), B.tyrant] }, {
       a: { tone: 'think', text: 'Karhaz’ Feuer brennen mit der Hitze der Sonne. Die kommt durch die Kette, denn ein Ende davon liegt in den Aschelanden. Man kann es zerschlagen. Aber am nächsten Morgen ist es wieder ganz.', options: [['Warum wird es wieder ganz?', 'why']] },
       why: { tone: 'sad', text: 'Weil es jemand flickt, in der Schmiede von meinem Urgroßvater. Wo die steht, weiß bei uns keiner mehr. Aber er hat den Ort auf jedes Stück geschrieben, das er gebaut hat.', options: [['Wo finden wir so ein Stück?', 'sled']] },
-      sled: { tone: 'neutral', text: 'In Karhaz’ altem Haus. Mein Urgroßvater hat für seine Tochter einen Schlitten gebaut. Linn hieß sie. Sie ist mit sechs erfroren. Also geht vorsichtig damit um.', options: [['Das machen wir.']] },
+      sled: { tone: 'neutral', text: 'In Karhaz’ altem Haus. Für Linn, die Tochter von Karhaz, hat mein Urgroßvater einmal einen Schlitten gebaut. Sie ist mit sechs erfroren. Also geht vorsichtig damit um.', options: [['Das machen wir.']] },
     }),
     talk('talk_brannoc_ash_smith', { needs: [doneFlag('ash_sled')], until: [doneFlag('ash_smith'), B.tyrant] }, {
       a: { tone: 'sad', text: 'Das ist er also, Linns Schlitten. Gute Arbeit. Ich habe ihn neben mein Schmiedefeuer gestellt. Da ist es wenigstens warm.', options: [['Weißt du jetzt, wo die Schmiede ist?', 'place']] },

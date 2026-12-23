@@ -32,7 +32,7 @@ export const citadel: ChapterTalks = {
     talk('talk_ysolde_cit_diary', { needs: [done('gate')], until: [done('diary'), B.heart] }, {
       a: { tone: 'happy', text: 'Ihr habt das innere Tor geöffnet! Dahinter muss das Haus der Sonnenhüter stehen. Karhaz hat seine Festung einfach drumherum gebaut. Und die beiden haben ein Dienstbuch geführt!', options: [['Warum ist das Buch wichtig?', 'why']] },
       why: { tone: 'think', text: 'Brannoc weiß aus seinen Plänen, dass zwei Anker die Kette halten. Aber nicht, wo! Die Sonnenhüter haben jeden Morgen auf die Minute genau alles notiert. Also bestimmt auch das.', options: [['Wo sollen wir suchen?', 'where']] },
-      where: { tone: 'neutral', text: 'In den alten Bücherregalen. Mir fehlen nur ein paar Seiten, ihr erkennt sie an zwei verschiedenen Handschriften. Und bitte nicht knicken!', options: [['Wir passen auf.']] },
+      where: { tone: 'neutral', text: 'In den alten Bücherregalen. Mir fehlen noch drei Seiten, ihr erkennt sie an zwei verschiedenen Handschriften. Und bitte nicht knicken!', options: [['Wir passen auf.']] },
     }),
     talk('talk_ysolde_cit_pages', { needs: [done('diary')], until: B.heart }, {
       a: { tone: 'laugh', text: 'Die Schwester schreibt, dass ihr Bruder schnarcht! Gleich neben der Uhrzeit vom Sonnenaufgang! Das ist das beste Dienstbuch, das ich je gelesen habe.', options: [['Steht auch etwas Nützliches darin?', 'use']] },
