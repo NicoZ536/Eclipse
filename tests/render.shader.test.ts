@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { type WorldMatOpts, createWorldUniforms, worldMaterial } from '../src/render/core/world';
 import { ENGRAVE_GLSL } from '../src/render/style/engraving';
+import { GROUND_FRAG, GROUND_STYLE } from '../src/render/fx/zonesGround';
 
 /** Fertiger Shadertext eines Weltmaterials vor dem Einsetzen der Bausteine von Three.js */
 function source(o: WorldMatOpts = {}) {
@@ -12,6 +13,10 @@ const body = (src: string, head: string) => { const a = src.indexOf(head); expec
 const even = (s: string) => (s.match(/{/g) ?? []).length === (s.match(/}/g) ?? []).length;
 
 describe('Bausteine der Shader', () => {
+  it('rechnet den Winkel einer Bodenzone genau für die Stile, die ihn zeichnen, und findet jeden Stil', () => {
+    const polar = +/#define POLAR (\d+)/.exec(GROUND_FRAG)![1]!, main = GROUND_FRAG.slice(GROUND_FRAG.indexOf('void main()'));
+    for (const [name, id] of Object.entries(GROUND_STYLE)) { const fn = `s${name[0]!.toUpperCase()}${name.slice(1)}`, b = body(GROUND_FRAG, `void ${fn}()`), uses = /\bA\b/.test(b) && !b.includes('vec2 A='); expect(((polar >> id) & 1) === 1, name).toBe(uses); expect(main.split(`${fn}();`).length, name).toBe(2); }
+  });
   it('tastet den Schatten an denselben fünf Punkten ab wie Three.js, mit nur einem Winkelpaar', () => {
     const c = THREE.ShaderChunk.shadowmap_pars_fragment, at = c.indexOf('float getShadow( sampler2DShadow'), f = body(c.slice(at), 'float getShadow'), taps = [...f.matchAll(/turn \* vec2\( (-?[\d.]+), (-?[\d.]+) \)/g)].map((m) => [+m[1]!, +m[2]!]);
     expect(taps.length).toBe(5); expect(f).toContain('mat2 turn'); expect(f).not.toContain('vogelDiskSample');

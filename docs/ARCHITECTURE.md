@@ -107,6 +107,8 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
 - **Ruhendes gebündelt:** Gelände und Flüssigkeit je Stoff ein Netz (`TileSheet`), Dinge in Stapeln (`Sieve`). Geprüft wird nur bei neuer Kameralage, hochgeladen nur eine geänderte Auswahl. Schattenwerfer entfallen, wenn ihr Schatten das Bild nicht erreicht.
 - **Oberfläche:** erst messen (`HudPart.measured`), dann schreiben; je Bild nur über `setText`, `setFlag`, `setPlace` und Verwandte. Bewegtes bekommt eine eigene, knapp sitzende Ebene, nie eine in Bildschirmgröße. `updateSettings(fn, true)` für Einträge, die weder Bild noch Ton betreffen.
 - **Schweres vorher:** Karten, Wegenetz und Requisiten entstehen in Helfern, Figuren im Stillstand am Feuer. Im Kampf wird nichts zum ersten Mal gebaut oder übersetzt.
+- **120 Hz nur für die Welt:** Was nicht an ihr klebt (Leisten, Minimap, Tasten, `Audio.update`, Verdeckungsprüfung), läuft höchstens 60-mal je Sekunde. Die Minimap zeichnet nur, wenn sich ihre Kennzahl ändert; wer dort Neues zeigt, nimmt es in `stamp` auf.
+- **Feststehendes einmal drucken:** Das Papierkorn liegt in `Post.grain`, neu nur bei neuer Bildgröße. Drehwinkel der Bodenmuster und Formwerte der Zonen stehen fertig in Farbfeldern und Eckpunkten.
 - **Prüfen:** Bildvergleich `src/render/dev/vergleich.mjs` und `.py` (p99.9 höchstens 3 von 255, Größeres ansehen und begründen), Zählwerte statt Uhrzeit, Dauerlauf statt Einzelbild.
 
 ## Auflösung und Ruckler

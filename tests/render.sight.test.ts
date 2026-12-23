@@ -39,6 +39,10 @@ describe('Sichtfenster', () => {
     const t = setup(); t.step(1); expect(t.open()).toBeLessThan(0.1); let last = t.open(), jump = 0; for (let i = 0; i < 20; i++) { t.step(1); jump = Math.max(jump, t.open() - last); last = t.open(); } expect(t.open()).toBe(1); expect(jump).toBeLessThan(0.15);
     t.move(14); t.step(6); expect(t.open()).toBe(1); t.step(45); expect(t.open()).toBe(0);
   });
+  it('öffnet und schließt bei 120 Bildern je Sekunde in derselben Zeit wie bei 60', () => {
+    const half = (hz: number) => { const t = setup(3), out: number[] = []; for (let i = 0; i < 6; i++) { t.step(hz / 20, 1 / hz); out.push(t.open()); } t.step(hz, 1 / hz); out.push(t.open()); t.move(14); for (let i = 0; i < 12; i++) { t.step(hz / 20, 1 / hz); out.push(t.open()); } return out; };
+    const slow = half(60), fast = half(120); expect(slow[6]).toBe(1); expect(slow.at(-1)).toBe(0); slow.forEach((v, i) => expect(Math.abs(v - fast[i]!), `Zeitpunkt ${i}`).toBeLessThan(0.3)); expect(fast.at(-1)).toBe(0);
+  });
   it('bleibt ohne Verdeckung zu und zeichnet dann keine Kontur', () => { const t = setup(); t.move(14); t.step(30); expect(t.open()).toBe(0); expect(t.scene.children.some((c) => c.visible)).toBe(false); t.move(10); t.step(5); expect(t.scene.children.filter((c) => c.visible).length).toBe(2); t.clear(); expect(t.open()).toBe(0); expect(t.scene.children.some((c) => c.visible)).toBe(false); });
   it('gibt die Plätze den Nächsten und dem Boss, Verdrängte schließen weich', () => {
     const t = setup(9); t.actors.forEach((a, i) => { if (i) a.x = 10 + (10 - i) * 0.9; }); t.actors[9]!.boss = true; t.pose(0); t.step(60); const open = () => t.ranks();
