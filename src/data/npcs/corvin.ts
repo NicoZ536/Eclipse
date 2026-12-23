@@ -29,7 +29,7 @@ export const corvin: NpcDef = {
       kind: { tone: 'think', text: 'Ich bin nicht nett, ich habe Angst um euch. Und wenn ich Angst habe, koche ich. Also kommt gefälligst wieder.', options: [['Wir kommen wieder.']] },
     }),
     talk('talk_corvin_after_heart', { needs: [B.heart] }, {
-      a: { tone: 'think', text: 'Die Sonne scheint, und alle Straßen sind frei. Mein Wagen steht fertig gepackt am Tor. Ich könnte sofort losfahren.', options: [['Bleib doch hier!', 'stay'], ['Dann gute Reise, Corvin.', 'bye']] },
+      a: { tone: 'think', text: 'Die Sonne scheint, und alle Straßen sind frei. Mein Wagen steht fertig gepackt am Tor. Ich könnte sofort losfahren.', alt: [[doneFlag('cit_tower'), 'Das war ein Fest! Der ganze Kuchen ist weg, die Sonne scheint, und alle Straßen sind frei. Mein Wagen steht gepackt am Tor. Ich könnte sofort losfahren.', 'think']], options: [['Bleib doch hier!', 'stay'], ['Dann gute Reise, Corvin.', 'bye']] },
       stay: {
         tone: 'laugh', text: 'Na gut, ihr habt mich überredet! Ehrlich gesagt habe ich heute früh schon wieder ausgepackt.',
         alt: [['story_corvin_hope', 'Ihr habt gesagt, der Hof ist unser Zuhause und ich gehöre dazu. Also gut, ich bleibe! Ausgepackt habe ich ehrlich gesagt schon heute früh.', 'happy']],

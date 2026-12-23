@@ -56,7 +56,7 @@ addQuest('escort', {
   aim(w) {
     const q = questOf(w), m = memo(w), a = wardOf(w, m), n = look(w).name, state = q.guard ? ` · ${n} ${Math.round(q.guard.share * 100)} %` : '', help = m.help && w.state.interactables.find((i) => i.id === m.help); if (help) return { text: `${n} braucht Hilfe`, at: help };
     if (a && m.task >= 0) return { text: `Beschützt ${n.replace(/^Der /, 'den ').replace(/^Die /, 'die ')}${state}`, at: a };
-    if (a) m.lost = !w.players.some((p) => w.isAlive(p) && dist(p.x, p.z, a.x, a.z) < (m.lost ? 5 : NEAR + 1)); if (a && m.lost) return { text: `${n} wartet auf euch${state}`, at: a };
+    if (a) m.lost = !w.players.some((p) => w.isAlive(p) && dist(p.x, p.z, a.x, a.z) <= (m.lost ? 5 : NEAR)); /* dieselbe Grenze wie in `walk`: Wartet er, zeigt der Pfeil auch zu ihm */ if (a && m.lost) return { text: `${n} wartet auf euch${state}`, at: a };
     return q.done < q.need ? { text: `${textOf(w)?.goal ?? 'Bringt euren Schützling ans Ziel'} (${q.done}/${q.need})${state}`, rooms: [markRooms(w)[m.leg]?.id ?? endRoom(w).id] } : { text: `${textOf(w)?.then ?? 'Geht gemeinsam zum Portal'}${state}`, rooms: [endRoom(w).id] };
   },
 });
