@@ -9,7 +9,7 @@ import { findStanding, gearKey, runFinds } from '../core/finds';
 import { itemIcon, num } from '../core/format';
 import { ELEMENT_COLOR, icon } from '../icons/icon';
 import type { HudFrame, HudPart } from './frame';
-import { BAG_LIMIT } from '../../meta/actions';
+import { BAG_LIMIT, traitLines } from '../../meta/actions';
 import type { Verdict } from '../panels/hero/better';
 import { feedDrop, feedMerges, type FeedEntry } from './logic';
 import { aside, type Space } from './space';
@@ -21,12 +21,12 @@ export class Feed implements HudPart {
   readonly el = h('div.feed', { role: 'log' }); private rows: Row[] = []; private dx = 0; private gear = '';
   constructor(private ui: Ui, private max: number) {}
   /** Zeile bauen; `open` macht sie zum Knopf. */
-  private face(glyph: string, count: HTMLElement, text: string, cls: string, color: string, open?: () => void): HTMLElement {
-    const f0 = performance.now(), body = [icon(glyph), count, text ? h('span', text) : null]; return open ? h('button.fd', { type: 'button', class: cls, style: `--r:${color}`, onclick: () => { if (f0 + TAP_REST < performance.now()) open(); } }, body) : h('div.fd', { class: cls, style: `--r:${color}` }, body);
+  private face(glyph: string, count: HTMLElement, text: string, cls: string, color: string, open?: () => void, marks = ''): HTMLElement {
+    const f0 = performance.now(), body = [icon(glyph), marks ? h('div.fd-w', count, h('small', marks)) : count, text ? h('span', text) : null]; return open ? h('button.fd', { type: 'button', class: cls, style: `--r:${color}`, onclick: () => { if (f0 + TAP_REST < performance.now()) open(); } }, body) : h('div.fd', { class: cls, style: `--r:${color}` }, body);
   }
-  private push(space: Space, key: string, amount: number, now: number, glyph: string, color: string, text: string, label: (n: number) => string, hold: number, cls = '', rank: Row['rank'] = 0, open?: () => void) {
+  private push(space: Space, key: string, amount: number, now: number, glyph: string, color: string, text: string, label: (n: number) => string, hold: number, cls = '', rank: Row['rank'] = 0, open?: () => void, marks = '') {
     const old = this.rows.find((r) => feedMerges(r, key, now)); if (old) { old.amount += amount; old.t = now; old.until = now + hold; setText(old.count, old.label(old.amount)); return; }
-    const count = h('b.fd-n', label(amount)), el = this.face(glyph, count, text, cls, color, open);
+    const count = h('b.fd-n', label(amount)), el = this.face(glyph, count, text, cls, color, open, marks);
     this.rows.push({ key, amount, t: now, el, count, until: now + hold, label, rank }); this.el.append(el); space.stale = true; while (this.rows.length > this.max) this.drop(feedDrop(this.rows));
   }
   /** Auf dem Telefon endet die Spalte vor dem Joystick: Was darunter reichte, weicht dem Neueren; ist selbst für eine Zeile kein Platz (große Schrift, volle Gruppe), rückt sie daneben. */
@@ -50,9 +50,11 @@ export class Feed implements HudPart {
   /** Ein Fund, der stärker macht, bleibt länger stehen und führt mit einem Tipp zu sich ins Inventar. */
   private find(it: ItemInstance, f: HudFrame) {
     const { app } = this.ui, c = app.character, s = findStanding(app, it), v = s === 'own' ? null : s, n = this.rows.length, last = this.rows[n - 1];
-    this.push(f.space, '', 1, f.now, itemIcon(it), RARITY_COLOR[it.rarity], this.word(v), () => it.name, v ? 11 : it.rarity === 'common' || it.rarity === 'uncommon' ? 3.5 : 6, this.look(it, v), v ? 2 : 1, this.way(it, v)); const row = this.rows.at(-1); if (row && row !== last) row.find = { item: it, v };
+    this.push(f.space, '', 1, f.now, itemIcon(it), RARITY_COLOR[it.rarity], this.word(v), () => it.name, v ? 11 : it.rarity === 'common' || it.rarity === 'uncommon' ? 3.5 : 6, this.look(it, v), v ? 2 : 1, this.way(it, v), this.marks(it)); const row = this.rows.at(-1); if (row && row !== last) row.find = { item: it, v };
     if (c && c.inventory.length + runFinds(app).length === BAG_LIMIT + 1) this.ui.toast('Dein Gepäck ist übervoll. Gewöhnliche und ungewöhnliche Funde werden nach der Expedition zerlegt.', 'bad');
   }
+  /** Prägungen in der Fundmeldung, ab Selten: „Großwild III, Trotz III“ */
+  private marks(it: ItemInstance) { return it.rarity === 'common' || it.rarity === 'uncommon' ? '' : traitLines(it).map((t) => `${t.name} ${t.tier}`).join(', '); }
   private word(v: Verdict) { return v === 'up' ? 'stärker' : v ? 'besondere Wirkung' : ''; }
   private look(it: ItemInstance, v: Verdict) { return `item ${it.rarity}${v ? ` tap ${v}` : ''}`; }
   private way(it: ItemInstance, v: Verdict) { return v ? () => { this.ui.click(); this.ui.open('inventory', it.uid); } : undefined; }
@@ -61,7 +63,7 @@ export class Feed implements HudPart {
     const key = gearKey(this.ui.app); if (key === this.gear) return; this.gear = key;
     for (let i = this.rows.length - 1; i >= 0; i--) {
       const r = this.rows[i]!, x = r.find; if (!x) continue; const v = findStanding(this.ui.app, x.item); if (v === 'own') { this.drop(i); continue; } if (v === x.v) continue;
-      x.v = v; r.rank = v ? 2 : 1; const el = this.face(itemIcon(x.item), r.count, this.word(v), this.look(x.item, v), RARITY_COLOR[x.item.rarity], this.way(x.item, v)); r.el.replaceWith(el); r.el = el; space.stale = true;
+      x.v = v; r.rank = v ? 2 : 1; const el = this.face(itemIcon(x.item), r.count, this.word(v), this.look(x.item, v), RARITY_COLOR[x.item.rarity], this.way(x.item, v), this.marks(x.item)); r.el.replaceWith(el); r.el = el; space.stale = true;
     }
   }
   slow(f: HudFrame) { this.regear(f.space); for (let i = this.rows.length - 1; i >= 0; i--) if (this.rows[i]!.until < f.now) this.drop(i); }
