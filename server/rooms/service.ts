@@ -6,6 +6,7 @@ import type { Helper } from '../worker/jobs';
 import type { RoomBackend, RunStart } from './backend';
 
 const share = (r: RunResult): RunShare => ({ run: { time: r.run.time, cleared: r.run.cleared, secrets: r.run.secrets, bossDown: r.run.bossDown }, loot: r.loot, story: r.story, party: r.party, outcome: r.phase === 'lost' ? 'disconnected' : r.phase });
+const start = (r: RunStart) => ({ id: r.runId, region: r.region, difficulty: r.difficulty, seed: r.seed, players: r.players.map((p) => ({ accountId: Number(p.accountId), characterId: p.characterId })) });
 const missing = (e: unknown) => e instanceof Fault && e.code === 'not_found';
 
 /** Konten und Spielstände der Räume, über den Helfer mit der Datenbank. Kennung eines Kontos ist hier seine innere Nummer als Text. */
@@ -15,7 +16,9 @@ export class ServiceBackend implements RoomBackend {
     try { return await this.helper.hero(Number(accountId), characterId, rev); } catch (e) { if (missing(e)) return 'no_save' as const; throw e; }
   }
   map(spec: MapSpec) { return this.helper.map(spec); }
-  async openRun(r: RunStart) { await this.helper.runOpen({ id: r.runId, region: r.region, difficulty: r.difficulty, seed: r.seed, players: r.players.map((p) => ({ accountId: Number(p.accountId), characterId: p.characterId })) }); }
+  async openRun(r: RunStart) { await this.helper.runOpen(start(r)); }
+  adoptRun(r: RunStart, from: Parameters<RoomBackend['adoptRun']>[1]) { return this.helper.runAdopt(start(r), { accountId: Number(from.accountId), openRun: from.openRun, share: share(from.result) }); }
+  knownRun(runId: string, accountId: string) { return this.helper.runKnown(runId, Number(accountId)); }
   async cancelRun(runId: string, accountId: string) { await this.helper.runCancel(runId, Number(accountId)); }
   async checkpoint(runId: string, l: { accountId: string; result: RunResult }[]) { if (l.length) await this.helper.runCheckpoint(runId, l.map((x) => ({ accountId: Number(x.accountId), share: share(x.result) }))); }
   wear(runId: string, accountId: string, w: Parameters<RoomBackend['wear']>[2], r: RunResult) { return this.helper.runWear(runId, Number(accountId), w, share(r)); }

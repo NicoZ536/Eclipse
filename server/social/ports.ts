@@ -20,7 +20,7 @@ export interface Expedition {
   /** Leitung weg oder wieder da */ lost(accountId: string): void; resume(accountId: string, line: Line): void; leave(accountId: string): void;
   /** Nachricht aus der Welt. Takt, Länge und `t` hat die Leitung geprüft, die übrigen Felder sind roh. `pong` schickt die Leitung selbst; `ping` kommt wegen `seen`. */ text(accountId: string, m: MissionMsg): void;
   /** Eingabepaket, in Länge und Takt geprüft */ input(accountId: string, data: Uint8Array): void;
-  /** Neuer Stand oder anderer Charakter, frisch aus dem Konto gelesen */ hero(accountId: string, hero: Hero, companion: CompanionId): void;
+  /** Neuer Stand oder anderer Charakter, frisch aus dem Konto gelesen; auch von jemandem, der noch wartet (`tint`: sein neuer Farbsatz) */ hero(accountId: string, hero: Hero, companion: CompanionId, tint?: Tint): void;
 }
 /** Was die Leitung ungelesen an die Mission weitergibt. `wear` ist schon gedrosselt, `leave` beendet den Platz sofort. */
 export type MissionMsg = Extract<RoomClientMsg, { t: 'entered' | 'cmd' | 'ping' | 'wear' | 'leave' | 'abandon' }>;

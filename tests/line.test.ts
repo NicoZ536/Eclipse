@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RoomErrorCode } from '../src/contracts/net';
 import { Line, type LineHooks } from '../src/net/Line';
-import { Wire } from './rooms.rig';
+import { Wire } from './wire';
 
 /** Die Leitung allein: gestellte Uhr, die Gegenseite antwortet von Hand. */
 function rig(o: Partial<LineHooks> = {}) {

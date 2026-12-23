@@ -10,7 +10,7 @@ import { ServiceBackend } from '../server/rooms/service';
 import type { Door, Expedition, ExpeditionEnv, Expeditions, Line, Traveler } from '../server/social/ports';
 import { inlineHelper } from '../server/worker/helper';
 import type { Helper } from '../server/worker/jobs';
-import { settle as tick, Wire } from './rooms.rig';
+import { settle as tick, Wire } from './wire';
 import { envelope, profile } from './server.kit';
 
 /** Leitung, Gruppe, Zuflucht und Chat mit echter Datenbank im Speicher, nachgebauter Mission und gestellter Uhr. */
@@ -41,9 +41,9 @@ export class FakeExpeditions implements Expeditions {
 }
 
 type Msg = RoomServerMsg | SocialServerMsg;
-export function world(o: Partial<RoomsOptions> = {}, use: { helper?: Helper; clock?: { t: number } } = {}) {
+export function world(o: Partial<RoomsOptions> = {}, use: { helper?: Helper; clock?: { t: number }; /** echte Mission statt des Nachbaus */ missions?: (env: ExpeditionEnv) => Expeditions } = {}) {
   const clock = use.clock ?? { t: 0 }, now = () => 1000 + clock.t, date = () => START + clock.t, helper = use.helper ?? inlineHelper({ db: ':memory:', backups: mkdtempSync(join(tmpdir(), 'eclipse-social-')), backupDays: 1, now: date }), errors: string[] = [], load = { value: 0 }, players: P[] = []; let missions!: FakeExpeditions;
-  const rooms = new Rooms(new ServiceBackend(helper), helper, (env) => (missions = new FakeExpeditions(env)), { now, date, page: 'https://spiel.example.org/', load: () => load.value, log: (x, e) => errors.push(`${x} ${e instanceof Error ? e.stack : String(e ?? '')}`), ...o });
+  const rooms = new Rooms(new ServiceBackend(helper), helper, use.missions ?? ((env) => (missions = new FakeExpeditions(env))), { now, date, page: 'https://spiel.example.org/', load: () => load.value, log: (x, e) => errors.push(`${x} ${e instanceof Error ? e.stack : String(e ?? '')}`), ...o });
   class P {
     msgs: Msg[] = []; wire: Wire | null = null; far: Wire | null = null; closed = false; silent = false; from?: string; publicId = ''; session = '';
     constructor(readonly name: string, readonly num: number, readonly characterId: string, readonly cls: ClassId) { this.session = `s${num}`; players.push(this); }

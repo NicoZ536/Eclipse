@@ -6,7 +6,7 @@ import { createSaveStore } from '../src/meta/save';
 import { seal } from '../src/meta/saving/envelope';
 import { emptyInput } from '../src/sim/World';
 import { lineServer, type LineServer } from './line.rig';
-import { settle, Wire } from './rooms.rig';
+import { settle, Wire } from './wire';
 
 // Vollständige Apps ohne Bild und Ton: allein mit `make`, mit Konto und Leitung zu tests/line.rig.ts mit `guest`.
 

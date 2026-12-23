@@ -3,6 +3,7 @@ import { GROUND, REGION_RESOURCE } from '../../contracts/ids';
 import type { RegionId } from '../../contracts/ids';
 import type { World } from '../../sim/World';
 import { giveXp, runEffect, story } from '../../sim/world/api';
+import { flag, int, order } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import { BANES, bleed, blessing, centerpiece, finish, forget, fx, gain, lacks, memo, memoryText, offer, payRes, price, scaled, settle, spent, stalk, type Ctx, type Deal } from './kit';
 
@@ -12,6 +13,7 @@ const shrineDeals = ({ w, i }: Ctx): Deal[] => [
   { id: 'gold', label: 'Mit Gold bezahlen', desc: `Preis: ${price(w, 80)} Gold. Dafür: ein gewöhnlicher Segen ohne Nachteil.`, block: lacks.gold(price(w, 80)), run: (c) => { finish(c); payRes(w, c.a, 'gold', price(w, 80)); blessing(w, c.a, { title: 'Ein gekaufter Segen' }); } },
 ];
 addEvent({
+  keep: { own: { done: flag } },
   id: 'cursed_shrine', name: 'Der verfluchte Schrein', room: 'event', weight: 3,
   place(s) { const a = s.rng.int(0, BANES.length - 1), b = (a + s.rng.int(1, BANES.length - 1)) % BANES.length; s.paint(2.8, GROUND.corrupted, 1); s.thing('cursed_shrine', 0, 0, { prompt: 'Am verfluchten Schrein knien', hold: 0.6, radius: 1, data: { event: 'cursed_shrine', a, b } }); s.put('candles', -1.4, 0.5); s.put('candles', 1.4, 0.5); s.put('roots', -2, -1.3); s.put('roots', 2.1, -1.2); s.put('skull_pile', 0.9, -1.8); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Der Schrein hat dir schon geantwortet.')) offer(c, { text: 'An diesem Schrein hat jemand so lange gebetet, bis nicht mehr die Göttin zuhörte, sondern etwas anderes. Es gibt euch starke Segen, aber es will dafür immer etwas von euch behalten.', deals: shrineDeals(c), decline: 'Aufstehen' }); },
@@ -29,6 +31,7 @@ const scaleDeals = (x: Ctx): Deal[] => {
   ];
 };
 addEvent({
+  keep: { own: { done: flag } },
   id: 'soul_scales', name: 'Die Seelenwaage', room: 'event', weight: 2.5,
   place(s) { s.paint(2.6, GROUND.tile, 0.4); centerpiece(s, 'altar'); s.thing('event', 0, 0, { prompt: 'An die Waage treten', radius: 1, data: { event: 'soul_scales' } }); s.put('chain_pillar', -2.3, -1); s.put('chain_pillar', 2.3, -1); s.put('candles', -1.2, 0.8); s.put('urn', 1.3, 0.6); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast hier schon etwas hineingelegt.')) offer(c, { text: 'Eine alte Waage hängt an rostigen Ketten. In der einen Schale liegt etwas Dunkles, die andere ist leer. Wer etwas hineinlegt, bekommt etwas dafür, aber jeder nur einmal.', deals: scaleDeals(c), decline: 'Nichts auflegen' }); },
@@ -59,6 +62,7 @@ const riddleDeals = (c: Ctx): Deal[] => {
   } }));
 };
 addEvent({
+  keep: { own: { n: int(0, RIDDLES.length - 1), order: order(3), done: flag } },
   id: 'whisper_obelisk', name: 'Der flüsternde Obelisk', room: 'event', weight: 2.5,
   place(s) { s.paint(2.6, GROUND.stone, 0.5); centerpiece(s, 'obelisk'); s.thing('event', 0, 0, { prompt: 'Dem Flüstern lauschen', hold: 0.5, radius: 0.9, data: { event: 'whisper_obelisk', riddle: s.rng.int(0, RIDDLES.length - 1) } }); s.ring('rune_stone', 5, 2.5, { from: 1.7, to: 4.6 }); s.put('candles', 1, 0.9); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Der Stein flüstert nicht zweimal mit dir.')) offer(c, { speaker: 'Obelisk', text: RIDDLES[riddleOf(c).n]!.q, deals: riddleDeals(c), decline: 'Schweigen' }); },
@@ -76,6 +80,7 @@ const diceDeals = ({ w, a, i }: Ctx): Deal[] => [
 ];
 const showDice = (c: Ctx) => { const left = THROWS - (memo<Dice>(c.w, c.i, c.a.id).n ?? 0); offer(c, { text: `Am Tisch sitzt ein Skelett mit einem Würfelbecher in der Hand. Es nickt euch zu, als hättet ihr gestern erst zusammen gespielt. Würfe übrig: ${left}.`, deals: diceDeals(c), decline: 'Nicht spielen' }); };
 addEvent({
+  keep: { own: { n: int(0, THROWS), soul: flag, done: flag } },
   id: 'bone_dice', name: 'Totenwürfel', room: 'event', weight: 2.5,
   place(s) { s.paint(2.4, GROUND.dirt, 1); centerpiece(s, 'table'); s.thing('event', 0, 0, { prompt: 'An den Würfeltisch setzen', radius: 0.9, data: { event: 'bone_dice' } }); s.put('bones', 0, -1.2); s.put('skull_pile', 1.5, -0.8); s.put('candles', -1, -0.7); s.put('barrel', -1.9, -0.9); s.put('lantern', 1.6, 0.6); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Das Skelett hat den Becher umgedreht. Für dich ist Schluss.')) showDice(c); },
@@ -93,6 +98,7 @@ const wellDeals = (x: Ctx): Deal[] => {
   ];
 };
 addEvent({
+  keep: { own: { done: flag } },
   id: 'bottomless_well', name: 'Brunnen ohne Grund', room: 'event', weight: 2.5, regions: ['woods', 'valtheris', 'sanctum'],
   place(s) { s.paint(2.6, GROUND.stone); centerpiece(s, 'well'); s.thing('event', 0, 0, { prompt: 'In den Brunnen sprechen', radius: 1.2, data: { event: 'bottomless_well' } }); s.put('lantern', -1.8, -0.7); s.put('fern', -1.4, -2); s.put('fern', 1.6, -1.7); s.put('bones', 1.9, 0.4); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Deinen Wunsch hat der Brunnen schon erfüllt.')) offer(c, { text: 'Ihr beugt euch über den Rand. Im Wasser spiegeln sich Sterne, aber eure Gesichter nicht. Wer hier etwas hineinwirft, darf sich etwas wünschen. Den Aufprall hört man nie.', deals: wellDeals(c), decline: 'Zurücktreten' }); },

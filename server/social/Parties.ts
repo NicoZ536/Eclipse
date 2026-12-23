@@ -181,9 +181,11 @@ export class Parties implements Tickets {
   arrived(e: Expedition) {
     const from = this.d.people.get(e.members[0] ?? '')?.account.from; if (from && !this.origins.has(e)) this.origins.set(e, from);
     const live = new Set(e.members), host = this.d.people.get(e.members[0] ?? ''), strays: Person[] = []; for (const id of live) {
-      const p = this.d.people.get(id); if (!p || this.d.expeditions().of(id) !== e) continue; const m = p.member; if (p.mission !== e) { p.mission = e; p.missionAt = this.d.now(); p.where = 'run'; p.solo = null; p.later = null; this.tickets.delete(p); if (m) { m.wish = null; p.kept = { slot: m.slot, tint: m.tint, classId: p.hero?.setup.classId }; } if (host && p !== host && (!p.party || p.party !== host.party)) strays.push(p); this.d.hubs.leave(p); this.d.touched(p); }
+      const p = this.d.people.get(id); if (!p || this.d.expeditions().of(id) !== e) continue; const m = p.member; if (p.mission !== e) { p.mission = e; p.missionAt = this.d.now(); p.where = 'run'; p.solo = null; p.later = null; this.tickets.delete(p); if (p.hero) e.hero(id, p.hero, p.companion); /* geändert, während die Welt entstand */ if (m) { m.wish = null; p.kept = { slot: m.slot, tint: m.tint, classId: p.hero?.setup.classId }; } if (host && p !== host && (!p.party || p.party !== host.party)) strays.push(p); this.d.hubs.leave(p); this.d.touched(p); }
       const line = p.online ? p.line : null; if (p.missionLine !== line) { p.missionLine = line; if (line) e.resume(id, line); else e.lost(id); } this.changed(p.party);
     }
+    // Wollte jemand noch dazu, während die Mission umzog, gilt sein Wunsch jetzt ihr. Wer gerade getrennt ist, wird bei der Rückkehr eingereiht (`back`).
+    for (const id of live) { const o = this.d.people.get(id); if (o?.mission === e) for (const m of this.wanting(o)) if (!live.has(m.p.id) && m.p.online) { m.wish = null; this.want(m.p, o); this.changed(o.party); } }
     for (const p of strays) if (p.mission === e) this.quit(p); // verließ die Gruppe, während die Welt entstand
     for (const x of this.all) if (x.members.some((m) => m.wish && 'expedition' in m.wish && m.wish.expedition === e)) this.changed(x);
   }
@@ -198,7 +200,7 @@ export class Parties implements Tickets {
     if (!p.line) for (const l of this.links.values()) l.waiting.delete(p); this.changed(p.party);
   }
   back(p: Person) {
-    const m = p.member; if (m) { m.lostAt = 0; const w = m.wish; if (w) { m.wish = null; if ('expedition' in w) { if (w.expedition.door !== 'closed') this.want(p, null); } else if (w.owner.solo) this.want(p, w.owner); } } if (p.solo) this.sync(p, true);
+    const m = p.member; if (m) { m.lostAt = 0; const w = m.wish; if (w) { m.wish = null; if ('expedition' in w) { if (w.expedition.door !== 'closed') this.want(p, null); } else if (w.owner.solo || w.owner.mission) this.want(p, w.owner); } } if (p.solo) this.sync(p, true);
     for (const l of this.links.values()) if (l.by === p && l.waiting.size) { const who = [...l.waiting]; l.waiting.clear(); for (const o of who) if (o.online && (!p.party || o.party !== p.party)) this.enter(o, p, 'invite.use'); } this.changed(p.party);
   }
   /** Nach der Anmeldung: Gruppe, offene Einladungen und Fragen noch einmal */

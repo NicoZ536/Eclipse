@@ -1,5 +1,6 @@
 /** Händler: der ohne Gesicht nimmt alles außer Vernunft, der Stand ohne Hüter nimmt nur Anstand. */
 import { compose, runEffect, startFight, story, waveBudget } from '../../sim/world/api';
+import { flag, some } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import { GROUND } from '../../contracts/ids';
 import { EASED, blessing, centerpiece, depthOf, finish, forget, fx, gain, greet, lacks, memo, memoryText, offer, payRes, price, scaled, settle, spent, type Ctx, type Deal } from './kit';
@@ -30,6 +31,7 @@ const wares = (c: Ctx): Deal[] => {
 const showWares = (c: Ctx) => offer(c, { kind: 'merchant', speaker: 'Händler ohne Gesicht', text: PATTER[Math.min(PATTER.length - 1, purse(c).sold.length)]!, deals: wares(c), decline: 'Den Handel beenden' });
 
 addEvent({
+  keep: { own: { met: flag, stock: some(GOODS.map((g) => g.id), 4), sold: some(GOODS.map((g) => g.id), 4) } },
   id: 'faceless_merchant', name: 'Der Händler ohne Gesicht', room: 'merchant', weight: 3,
   place(s) {
     s.paint(2.8, GROUND.stone, 0.8); s.thing('merchant', 0, 0, { prompt: 'Mit dem Händler sprechen', radius: 0.9, data: { event: 'faceless_merchant' } });
@@ -63,6 +65,7 @@ const stall = (c: Ctx): Deal[] => {
 };
 const showStall = (c: Ctx) => offer(c, { kind: 'merchant', text: 'Auf dem Tisch liegen sauber aufgereihte Waren, daneben eine Schale und ein Zettel: „Nehmt, was ihr braucht, und bezahlt, was es kostet. Wer alle drei Sachen kauft, bekommt einen Segen. Ich sehe euch, auch wenn ihr mich nicht seht.“', deals: stall(c), decline: 'Alles liegen lassen' });
 addEvent({
+  keep: { own: { bought: some(shelf().map((g) => g.id)), done: flag } },
   id: 'honest_stall', name: 'Der Stand ohne Hüter', room: 'merchant', weight: 2,
   place(s) {
     s.paint(2.8, GROUND.dirt, 0.8); centerpiece(s, 'table'); s.thing('event', 0, 0, { prompt: 'Waren ansehen', radius: 0.9, data: { event: 'honest_stall' } });

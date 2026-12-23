@@ -30,7 +30,8 @@ Wer dazukommt, erscheint neben dem Einladenden, ist geschützt, bis seine Karte 
 4. Der Browser wechselt die Sitzung, **ohne die Umgebung neu zu bauen**: gleiche Karte, gleiche Kamera, kein Ladebild. Den lokalen Lauf rechnet er nicht mehr ab, er gehört jetzt dem Server.
 5. Scheitert irgendetwas vor `start`, läuft die Welt im Browser weiter, als wäre nichts gewesen.
 
-**Nie doppelt, nie verloren:** Findet der Browser nach einem Absturz einen Lauf mit `handed`, fragt er den Server. Kennt der das Ticket, gilt dessen Abrechnung; sonst rechnet der Browser ab.
+**Nie doppelt, nie verloren:** Findet der Browser nach einem Absturz einen Lauf mit `handed`, fragt er den Server (`GET expedition`, gesucht wird nach `OpenRun.id`, denn Tickets überleben keinen Neustart). Kennt der die Mission, gilt dessen Abrechnung; sonst rechnet der Browser ab. Antwortet niemand, bleibt der Lauf liegen (`openRunRule` in `src/meta/run.ts`).
+**Was nicht mitkommt:** Abklingzeiten, Zustände auf der Figur, Beschworene, Lebenskugeln am Boden, offene Gespräche ohne Pflicht; übrige Funde am Boden landen in der Beute. Ein entfernter, halb geräumter Raum beginnt wieder mit der ersten Welle, die Jagd auf ein Irrlicht von vorn. Verirrte Gegner, auf die niemand mehr warten muss, gelten als besiegt.
 **Prüfung:** Der Server vertraut der Übergabe nur in den Grenzen, die für Spielstände gelten (SERVER.md 2.6 und 2.7): bekannte Kennungen, erlaubte Ränge, Gegenstände durch dieselbe Reparatur, Mengen gedeckelt nach Zeit und Räumen. Alles andere erzeugt er selbst.
 
 Wer eine Einladung annimmt, während er selbst in einer Mission steht, wird vorher gefragt; seine Mission endet wie beim Abbrechen, Funde bleiben.

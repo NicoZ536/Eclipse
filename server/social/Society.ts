@@ -69,7 +69,7 @@ export class Society implements ExpeditionEvents {
   }
   stale(p: Person, characterId: string, rev: number) { return p.hero?.characterId !== characterId || rev > p.hero.rev; }
   private wear(p: Person, h: Hero, who: CompanionId) {
-    const old = p.hero, cls = old?.setup.classId !== h.setup.classId, same = old === h && p.companion === who; p.setHero(h); p.companion = who; if (p.mission) { if (!same) p.mission.hero(p.id, h, who); return; } if (same) return; if (cls) this.parties.reclass(p); else this.parties.changed(p.party); this.hubs.refresh(p, cls); this.touched(p);
+    const old = p.hero, cls = old?.setup.classId !== h.setup.classId, same = old === h && p.companion === who; p.setHero(h); p.companion = who; if (p.mission) { if (!same) p.mission.hero(p.id, h, who); return; } if (same) return; if (cls) this.parties.reclass(p); else this.parties.changed(p.party); const m = p.member, w = m?.wish; if (w && 'expedition' in w) w.expedition.hero(p.id, h, who, m.tint); /* wer wartet, spielt in der Zuflucht weiter */ this.hubs.refresh(p, cls); this.touched(p);
   }
   /** Wo er ist. Während einer Mission auf dem Server zählt allein diese; was er dann meldet, gilt danach. */
   place(p: Person, m: Presence) {

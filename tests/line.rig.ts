@@ -8,7 +8,7 @@ import type { HostLink } from '../src/net/HostLink';
 import type { Hero } from '../server/rooms/backend';
 import { RoomWorld } from '../server/rooms/RoomWorld';
 import { MemoryBackend, type MemoryAccount } from './rooms.memory';
-import { settle, type Wire } from './rooms.rig';
+import { settle, type Wire } from './wire';
 
 /**
  * Nachbau der Gegenseite der einen Leitung, nur für Tests des Browsers: Freunde, Gruppe, Aufbruch, Übergabe, Zuflucht und Chat in Kurzform nach docs/ZUSAMMENSPIEL.md.
