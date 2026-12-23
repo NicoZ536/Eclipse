@@ -15,6 +15,7 @@ import { REGION_GENS } from './gen/regions';
 import type { RoomModule } from './gen/regions/types';
 import { RoomCtx, Stage } from './gen/stage';
 import { finalize } from './gen/validate';
+import { questText } from '../../data/chapters';
 import { placeMark, planQuest, questSite } from './quests/map';
 
 export function generateLevel(spec: MapSpec): LevelMap {
@@ -45,9 +46,9 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number)
   for (const [id, s] of sides) if (s.vault) carveVault(c, plan.rooms[id]!, s.vault.ang, g.ground);
 
   // Raumbausteine ziehen, ohne Wiederholung innerhalb eines Laufs
-  const deck = (l: RoomModule[]) => { let d: RoomModule[] = []; return () => { if (!d.length) d = rng.shuffle([...l]); return d.pop()!; }; }, fight = deck(g.fights), key = deck(g.keys), side = new Map(Object.entries(g.sides).map(([k, l]) => [k, deck(l!)]));
+  const deck = (l: RoomModule[]) => { let d: RoomModule[] = []; return () => { if (!d.length) d = rng.shuffle([...l]); return d.pop()!; }; }, themed = marks.map((_, n) => { const name = questText(spec.quest!.id)?.rooms?.[n]; return name ? [...g.fights, ...g.keys, ...g.extra ?? []].find((m) => m.name === name) : undefined; }), free = (l: RoomModule[]) => l.filter((m) => !themed.includes(m)), fight = deck(free(g.fights)), key = deck(free(g.keys)), side = new Map(Object.entries(g.sides).map(([k, l]) => [k, deck(l!)]));
   const pick = (r: GenRoom): RoomModule => r.slot === 'fight' ? fight() : r.slot === 'key' ? key() : r.slot === 'side' ? side.get(r.type)!() : g[r.slot];
-  const mods = new Map(plan.rooms.map((r) => { const m = pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
+  const mods = new Map(plan.rooms.map((r) => { const m = themed[marks.indexOf(r)] ?? pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
 
   // Laufwege freihalten: Verbindungen bis zur Raummitte, Ring um Wahrzeichen, freie Kampffläche
   for (const l of plan.links) c.keepPath(l.pts, l.kind === 'secret' ? 1.2 : 1.6);

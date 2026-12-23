@@ -8,6 +8,7 @@ import { clock } from '../core/format';
 import { memberOf, readParty, type Member } from '../core/party';
 import { frame, iconBtn } from '../core/widgets';
 import { engravedSvg, icon, iconSvg } from '../icons/icon';
+import { markIn, questLine } from './chapters/run';
 import { fogOf } from '../hud/fog';
 import { fromView, mapFit, metres, roomTitle, rumoured, toView } from '../hud/logic';
 import { advance, sheetFor, type MapView, type Overview, type Work } from '../hud/mapsheet';
@@ -51,7 +52,7 @@ export function mapPanel(ui: Ui): View {
   const build = () => {
     list = []; const seen = new Set(run.discovered), cleared = new Set(run.cleared);
     if (!hub) {
-      for (const r of map.rooms) { if (!seen.has(r.id)) continue; const d = ROOM[r.type]; if (!d) continue; list.push(pin(r.x, r.z, `room ${r.type}${cleared.has(r.id) ? ' done' : ''}`, d[0], roomTitle(r), r.type === 'boss' ? 5 : r.type === 'combat' ? 1 : 3, true)); }
+      for (const r of map.rooms) { if (!seen.has(r.id)) continue; const d = ROOM[r.type]; const m = markIn(run, map, r.id); if (m) { list.push(pin(r.x, r.z, `room quest${m.done ? ' done' : ''}`, m.icon, roomTitle(r), 5, true)); continue; } if (!d) continue; list.push(pin(r.x, r.z, `room ${r.type}${cleared.has(r.id) ? ' done' : ''}`, d[0], roomTitle(r), r.type === 'boss' ? 5 : r.type === 'combat' ? 1 : 3, true)); }
       for (const r of rumoured(map, run.discovered)) { const from = nearestKnown(map.rooms, seen, r), t = from ? Math.min(1, (from.r + 9) / Math.hypot(from.x - r.x, from.z - r.z)) : 1, x = from ? from.x + (r.x - from.x) * t : r.x, z = from ? from.z + (r.z - from.z) * t : r.z; list.push(pin(x, z, 'rumour', 'diamond', '', 0)); list[list.length - 1]!.el.replaceChildren(h('b', '?')); }
     }
     for (const i of s.state.interactables) {
@@ -94,7 +95,7 @@ export function mapPanel(ui: Ui): View {
   const touched = () => { limit(); moving = 0.16; dirty = true; };
   const zoom = (f: number, x = view.w / 2, y = view.h / 2) => { const u = view.u + (x - view.w / 2) / view.k, v = view.v + (y - view.h / 2) / view.k; view.k *= f; limit(); view.u = u - (x - view.w / 2) / view.k; view.v = v - (y - view.h / 2) / view.k; touched(); };
   /** ändert sich, sobald Orte dazukommen oder verschwinden */
-  const state = () => `${run.discovered.length}|${run.cleared.length}|${s.state.interactables.reduce((n, i) => n + (i.state === 2 ? 1 : 0), 0)}|${s.state.interactables.length}|${group().length}`;
+  const state = () => `${run.discovered.length}|${run.cleared.length}|${s.state.interactables.reduce((n, i) => n + (i.state === 2 ? 1 : 0), 0)}|${s.state.interactables.length}|${group().length}|${run.quest?.done ?? ''}`;
   const measure = () => { const w = host.clientWidth, ht = host.clientHeight; if (!w || (w === view.w && ht === view.h)) return; const first = !view.w; view.w = w; view.h = ht; if (first) fit(); limit(); dirty = true; };
   const home = () => { const a = s.state.actors.find((q) => q.id === s.localId); if (!a) return; const p = at(a.x, a.z); view.u = p.x; view.v = p.y; view.k = Math.max(view.k, 6); touched(); };
 
@@ -117,11 +118,11 @@ export function mapPanel(ui: Ui): View {
   const key = h('ul.map-key'); const legend = () => {
     const rows = new Map<string, HTMLElement>(), add = (g: string, t: string, cls = '') => { if (!rows.has(g)) rows.set(g, h('li', { class: cls }, icon(g), h('span', t))); };
     if (group().length > 1) for (const m of party) { add(m.glyph, m.actor.name, 'ally'); rows.get(m.glyph)?.style.setProperty('--c', m.color); }
-    if (run.goal) add('star', 'Auftrag', 'goal'); if (!hub) for (const r of map.rooms) if (run.discovered.includes(r.id) && ROOM[r.type]) add(...ROOM[r.type]!);
+    if (run.goal) add('star', 'Auftrag', 'goal'); if (!hub) for (const r of map.rooms) { if (!run.discovered.includes(r.id)) continue; const m = markIn(run, map, r.id); if (m) add(m.done ? 'check' : m.icon, m.done ? 'Erledigt' : m.label); else if (ROOM[r.type]) add(...ROOM[r.type]!); }
     for (const i of s.state.interactables) { const d = THING[i.kind]; if (d && i.state !== 2 && fog.seen(i.x, i.z) && (i.kind !== 'npc' || hub)) add(...d); } key.replaceChildren(...rows.values());
   };
   const side = h('aside.map-side.scroll', { 'data-keep': 'map-side' }, h('h3', region?.name ?? ''), h('p.map-sub', region?.subtitle ?? ''),
-    h('div.map-task', h('b', 'Auftrag'), order, run.goal ? h('p.map-far', icon('star'), facts.goal) : null),
+    h('div.map-task', ...questLine(run), order, run.goal ? h('p.map-far', icon('star'), facts.goal) : null),
     hub ? null : h('dl.facts', h('dt', 'Schwierigkeit'), h('dd', DIFFICULTY_NAME[run.difficulty]), h('dt', 'Unterwegs'), facts.time, h('dt', 'Entdeckt'), facts.found, h('dt', 'Geheimnisse'), facts.secrets), key,
     h('p.map-help', ui.root.classList.contains('touch') ? 'Tippe auf die Karte, um einen Ort zu markieren.' : 'Ein Klick markiert einen Ort, das Mausrad vergrößert.'));
   const tools = h('div.map-tools', iconBtn(ui, 'plus', 'Vergrößern', () => zoom(1.45)), iconBtn(ui, 'minus', 'Verkleinern', () => zoom(1 / 1.45)), iconBtn(ui, 'target', 'Zu mir', home)); host.append(tools);

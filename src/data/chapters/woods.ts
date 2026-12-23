@@ -28,7 +28,7 @@ export const woods: ChapterDef = {
       level: 3, name: 'Das Revier des Jägers',
       story: {
         id: 'woods_hunter', kind: 'hunt', name: 'Der Rabenjäger', what: 'Kämpfe', sites: ['w_strasse', 'w_hang'], foe: 'raven_hunter',
-        why: 'Der Rabenjäger hat die Holzfäller eingesperrt. Er lauert jedem auf, der zur Geweihlichtung will, also stellt ihn zuerst.',
+        why: 'Der Rabenjäger hat die Holzfäller als Köder benutzt. Er lauert jedem auf, der zur Geweihlichtung will, also stellt ihn zuerst.',
         goal: 'Findet den Rabenjäger', found: ['Er flieht! Folgt seiner Spur.', 'Er ist schwer verletzt und flieht noch einmal!'],
         won: 'Der Rabenjäger ist besiegt. Niemand lauert euch mehr auf.',
       },

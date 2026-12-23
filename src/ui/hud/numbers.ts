@@ -7,7 +7,7 @@ import { h, setAlpha, setPlace, setStyle, setText } from '../core/dom';
 import { short } from '../core/format';
 import { ELEMENT_COLOR } from '../icons/icon';
 import type { HudFrame, HudPart } from './frame';
-import { hitLabel, mergeable } from './logic';
+import { hitLabel, scripted, mergeable } from './logic';
 import type { Point } from './project';
 import type { Spot } from './space';
 
@@ -40,7 +40,7 @@ export class Numbers implements HudPart {
     const mine = a.id === f.me.id, top = a.y + 1.15 * a.scale;
     if (e.type === 'miss') { if (mine || a.team === 'foes') this.spawn('word', e.reason === 'dodge' ? 'Ausgewichen' : 'Immun', a.x, top, a.z, 0.9, 0.9); }
     else if (e.type === 'heal') { if (e.amount < 1) return; this.add(`h${a.id}`, true, e.amount, (v) => this.spawn('heal', `+${short(v)}`, a.x, top, a.z, mine ? 1 : 0.85, 1, '', mine ? 1 : 0), (v) => `+${short(v)}`); }
-    else if (e.type === 'hit') {
+    else if (e.type === 'hit' && !scripted(e, a.stats.maxHp)) {
       const src = f.byId.get(e.srcId); if (!mine && a.team === 'heroes') return; if (!mine && !e.dot && src && src.team === 'foes') return;
       const own = mine || !src || src.id === f.me.id || src.ownerId === f.me.id, s = hitLabel(e, mine, short), cls = s.cls + (own ? '' : ' far'), color = mine || e.crit || s.cls.startsWith('word') ? '' : mix(e.element);
       if (e.amount < 0.5) { this.spawn(cls, s.text, a.x, top, a.z, s.size, 0.9); return; }

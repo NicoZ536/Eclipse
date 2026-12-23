@@ -12,7 +12,7 @@ import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
 import { engraveUniforms } from './style/engraving';
 
-interface Order { id: ClassId; look: FigureLook; w: number; h: number; done: (c: HTMLCanvasElement | null) => void; steps: Steps<FigureModel> | null }
+interface Order { id: ClassId; look: FigureLook; tint: number; w: number; h: number; done: (c: HTMLCanvasElement | null) => void; steps: Steps<FigureModel> | null }
 /** Höhe des Bildes in Metern und Drehung des Helden, je Klasse nach Hörnern, Stab und Ausfallschritt. Die Füße stehen immer gleich hoch. */
 const FRAME: Record<ClassId, [tall: number, turn: number]> = { guardian: [2.56, 0.42], shade: [2.35, 0.78], arcanist: [3, 0.4], soulcaller: [2.98, 0.42] }, FEET = 0.045, FOV = 18;
 /** Schritte, bis Haltung, Umhang und Haar zur Ruhe gekommen sind */ const REST = 26;
@@ -27,13 +27,13 @@ export class Stills {
   constructor(private gl: THREE.WebGLRenderer, private q: () => QualitySettings) { this.scene.fog = new THREE.Fog('#000', 1e4, 2e4); this.scene.matrixAutoUpdate = false; }
 
   /** Bestellt ein Bild in Bildpunkten. Gleiche Bestellungen teilen sich eines, ein neues Aussehen verdrängt das wartende alte. */
-  order(id: ClassId, look: FigureLook, w: number, h: number): Promise<HTMLCanvasElement | null> {
-    return new Promise((done) => { for (const o of this.orders.splice(0)) o.done(null); this.orders.push({ id, look, w: Math.round(w), h: Math.round(h), done, steps: null }); });
+  order(id: ClassId, look: FigureLook, w: number, h: number, tint = 0): Promise<HTMLCanvasElement | null> {
+    return new Promise((done) => { for (const o of this.orders.splice(0)) o.done(null); this.orders.push({ id, look, tint, w: Math.round(w), h: Math.round(h), done, steps: null }); });
   }
   /** Einmal je Bild gerufen: baut das Modell in kleinen Schritten, falls es fehlt, und zeichnet es danach in einem Zug. */
   work(ms = 4) {
-    const o = this.orders[0]; if (!o || this.busy) return; const t = performance.now(), hero = { ...IDLE_ACTOR, kind: 'player', defId: o.id, look: o.look } as unknown as Actor, q = this.q();
-    o.steps ??= figureModelSteps(o.id, o.look, stillDetail(q)); do { if (o.steps.next().done) { this.orders.shift(); this.busy = true; void this.draw(hero, o, q).catch(() => null).then((c) => { this.busy = false; o.done(c); }); return; } } while (performance.now() - t < ms);
+    const o = this.orders[0]; if (!o || this.busy) return; const t = performance.now(), hero = { ...IDLE_ACTOR, kind: 'player', defId: o.id, look: o.look, tint: o.tint } as unknown as Actor, q = this.q();
+    o.steps ??= figureModelSteps(o.id, o.look, stillDetail(q)); do { const r = o.steps.next(); if (!r.done && r.value === 'wait') return; if (r.done) { this.orders.shift(); this.busy = true; void this.draw(hero, o, q).catch(() => null).then((c) => { this.busy = false; o.done(c); }); return; } } while (performance.now() - t < ms);
   }
   /** Verlorener Grafikkontext: Wer wartet, bekommt kein Bild und behält sein altes. */
   drop() { for (const o of this.orders.splice(0)) o.done(null); }

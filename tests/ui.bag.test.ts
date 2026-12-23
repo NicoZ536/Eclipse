@@ -68,5 +68,6 @@ describe('Der Held im Fenster', () => {
       c.equipment[slot] = worn; const now = stillKey(c); expect(now, slot).not.toBe(was); worn.upgrade = 3; worn.locked = true; expect(stillKey(c), slot).toBe(now);
     }
     const { c } = dressed(), was = stillKey(c); c.equipment.helm = make({ slot: 'helm' }, { baseId: ITEM_BASES.find((b) => b.slot === 'helm' && !b.look)!.id }); expect(stillKey(c)).toBe(was);
+    expect(stillKey(c, 2)).not.toBe(was); // anderer Farbsatz, wenn mehrere dieselbe Klasse spielen
   });
 });
