@@ -70,7 +70,7 @@ function ridge(k: number): string {
 const WANDERERS = `<g class="ta-figure" transform="translate(-6 0)"><path d="M-9-79-7-95 0-101 7-95 9-79 21-75 23-62 19-58C26-36 33-18 44 1 30-4 18-1 8 3L5-14 1 2H-11L-12-8-16 2C-19-18-21-40-19-58L-24-62-21-75Z"/><path d="M-35-78h4v18h9v4h-8L-31-2-33 5-35-2-36-56h-8v-4h9Z"/></g>
 <g class="ta-figure" transform="translate(66 7) scale(.92)"><path d="M2-94C-10-88-12-76-9-68L-17-61C-19-42-20-20-28 2-17-2-9-1-2 2L4-10 9 2 20 0C16-18 17-42 14-61L10-68C13-78 11-88 2-94Z"/><path d="M-22-44-41-24-43-19-38-21-19-41ZM17-42 36-23 39-18 33-20 14-39Z"/></g>`;
 const RIM = '<path class="ta-rim soft" d="M7-95 0-101-7-95-9-79-21-75-24-62-19-58C-21-40-19-18-16 2M-35-78V-60H-44M-35-2-36-56" transform="translate(-6 0)"/><path class="ta-rim soft" d="M2-94C-10-88-12-76-9-68L-17-61C-19-42-20-20-28 2M-19-41-38-21" transform="translate(66 7) scale(.92)"/><path class="ta-rim" d="M7-95 9-79 21-75 23-62 19-58C26-36 33-18 44 1" transform="translate(-6 0)"/><path class="ta-rim" d="M2-94C11-88 13-78 10-68L14-61C17-42 16-18 20 0" transform="translate(66 7) scale(.92)"/>';
-/** Verfinsterte Scheibe mit Lichtsaum und „Diamantring“; auch Emblem von Ergebnis und Lobby. */
+/** Verfinsterte Scheibe mit Lichtsaum und „Diamantring“; auch Emblem von Ergebnis. */
 const LIMB = `M0 ${-SUN - 7}A${SUN + 7} ${SUN + 7} 0 1 1 0 ${SUN + 7} ${SUN + 7} ${SUN + 7} 0 1 1 0 ${-SUN - 7}ZM-4 ${-SUN + 5}A${SUN - 1} ${SUN - 1} 0 1 0 -4 ${SUN + 3} ${SUN - 1} ${SUN - 1} 0 1 0 -4 ${-SUN + 5}Z`;
 const BEAD = `<g class="ta-bead" transform="translate(${polar(-0.78, SUN).map((v) => v.toFixed(1)).join(' ')}) rotate(12)"><path d="M0-74C4-12 12-4 74 0 12 4 4 12 0 74-4 12-12 4-74 0-12-4-4-12 0-74Z"/><circle r="11"/></g>`;
 const disc = () => `<circle class="ta-moon" r="${SUN}"/><path class="ta-crater" d="${moon()}"/><path class="ta-limb" d="${LIMB}"/>${BEAD}`;
@@ -111,7 +111,7 @@ export function menuEntries(s: MenuState): { big: Entry[]; small: Entry[] } {
 const SCENE_CALLS = 6;
 /** Von Hand weggetippt: Bis zum nächsten Start erscheint kein weiterer Hinweis. An derselben Stelle sähe er aus wie ein Kreuz ohne Wirkung. */
 let tipsClosed = false;
-/** Erst so lange sichtbar gilt der Hinweis beim Weitergehen als gelesen; beim Start führt der Weg oft sofort in den Raum zurück. */
+/** Erst so lange sichtbar gilt der Hinweis beim Weitergehen als gelesen; beim Start führt der Weg oft sofort ins Spiel zurück. */
 const TIP_READ_MS = 1500;
 
 /** Zugang, Wortmarke und Hinweis behalten ihr Element; nur das Menü wird neu gezeichnet, und auch das nur, wenn sich etwas darin ändert. */

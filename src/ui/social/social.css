@@ -67,7 +67,7 @@
 .soc-quiet{display:grid;grid-template-columns:1fr 1fr;margin-top:.4rem;padding-top:.3rem;border-top:1px solid var(--edge)}.soc-quiet .soc-item{min-height:2.9rem;gap:.6rem}
 .soc-hint{padding:.6rem .4rem .3rem;color:var(--mist)}
 .phone .soc-person{align-self:end;height:auto;max-height:min(100%,34rem);width:min(100%,30rem);padding:.7rem max(.9rem,var(--sr)) max(.7rem,var(--sb)) max(.9rem,var(--sl));border-top:1.5px solid var(--line);box-shadow:0 -1.5rem 3rem #0b0a10cc;animation:soc-rise .18s ease-out}
-.phone .soc-item{min-height:max(44px,3rem)}.phone.land .soc-items{grid-template-columns:1fr 1fr;column-gap:.6rem}.phone.land :is(.soc-quiet,.soc-hint){grid-column:1/-1}.phone.land .soc-quiet{grid-template-columns:repeat(3,1fr)}.phone.land .soc-person{width:min(100%,38rem)}
+.phone .soc-item{min-height:max(44px,3rem)}.phone.land .soc-items{grid-template-columns:repeat(3,1fr);column-gap:.6rem}.phone.land :is(.soc-quiet,.soc-hint,.soc-item.main){grid-column:1/-1}.phone.land .soc-quiet{grid-template-columns:repeat(auto-fit,minmax(8.6rem,1fr))}.phone.land .soc-person{width:min(100%,38rem);padding-inline:1.1rem}
 @keyframes soc-rise{from{transform:translateY(1.5rem);opacity:0}}
 
 /* ---- Unterhaltung */

@@ -46,6 +46,6 @@ export function controlsPage(ui: Ui): Page {
       h('p.set-note', 'Das Mausrad ändert den Abstand der Kamera.'), h('div.set-actions', btn(ui, 'Belegung zurücksetzen', reset, { icon: 'refresh', tone: 'quiet' }))),
     h('section.set-group', heading('Gamepad', 'Die Knöpfe heißen wie bei Xbox, dahinter steht PlayStation.'), h('dl.pad-list', GAMEPAD_HELP.map((g) => h('div', h('dt', h('span.keycap.small', g.button), g.ps !== g.button ? h('small', g.ps) : null), h('dd', g.text))))));
   sync(); return { el, sync: () => { hold.sync(); sync(); }, back: () => waiting !== null,
-    // Schließt das Fenster ohne Zutun des Spielers (neue Welt im Raum), darf die nächste Taste nichts mehr umbelegen.
+    // Schließt das Fenster ohne Zutun des Spielers (die Gruppe bricht auf), darf die nächste Taste nichts mehr umbelegen.
     dispose: () => { if (waiting === null) return; waiting = null; (ui.input as { captureKey?(fn: null): void }).captureKey?.(null); } };
 }
