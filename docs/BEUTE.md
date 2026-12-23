@@ -46,6 +46,8 @@
 | Zitadelle, Herz der Eclipse | 17 / 18 | bleicher Stein, Kristall, Korona |
 | Truhen · Händler · Schmiede | 3 · 2 (Ausbau 2: 10) · 2 (Ausbau 2: 10) | Reisegut, Handelsware, Brannocs Arbeit |
 
+Alle neuen Grundformen mit einem Satz zur Silhouette stehen in `docs/BEUTE-FORMEN.md`, als Vorlage für gezeichnete Motive.
+
 ## Ein Stück hinzufügen
 
 - **Grundform:** eine Zeile in `arsenal.ts` (Waffen), `sidearms.ts` (Nebenhände), `wardrobe.ts` (Rüstungsfamilie) oder `jewelry.ts`: Kennung, Name, Geschlecht, Fundort, Mischung, Bauplan.
