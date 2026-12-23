@@ -1,4 +1,5 @@
 /** Was die Bewohner zur Frostkrone sagen: ein Gespräch nach Edda, davor und danach Alltagszeilen. Wird in ./index an die Figuren gehängt. */
+import { DOORS_READY } from '../doors';
 import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
 const after = { needs: [B.nurse] }, rumor = { needs: [B.tyrant], until: B.nurse };
@@ -62,5 +63,21 @@ const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
     idle: [{ ...rumor, tone: 'happy', text: 'Auf dem Pass zur Frostkrone nie lange stehen bleiben! Lauft von Feuer zu Feuer, dann bleibt ihr warm und fit!' }],
   },
 };
+/** Sobald man die Laterne hat, erzählen drei Bewohner von den vereisten Türen; nach der ersten hat Corvin etwas zu fragen. */
+const DOORS_TALK: Record<string, TalkDef> = {
+  veyra: talk('talk_veyra_doors', { needs: [B.nurse, 'talk_veyra_frost'] }, {
+    a: { tone: 'think', text: 'Mit eurer Laterne könnt ihr noch mehr tun. In den alten Gebieten gibt es Türen, die seit jenem Winter zugefroren sind. Dahinter brennt Licht.', options: [['Wer wohnt dort?', 'who']] },
+    who: { tone: 'sad', text: 'Menschen, die Karhaz nicht helfen wollten. Er hat ihnen das Brennholz genommen und sie eingesperrt. Sie schlafen im Eis, aber sie leben noch!', options: [['Wie bekommen wir die Türen auf?', 'how']] },
+    how: { tone: 'happy', text: 'Mit Linns Laterne, denn nur Feuer aus jener Zeit taut dieses Eis. Achtet unterwegs auf vereiste Türen am Rand der Wege. Wen ihr befreit, der darf bei uns wohnen.', options: [['Wir halten die Augen offen.']] },
+  }),
+  ysolde: talk('talk_ysolde_doors', { needs: [B.nurse, 'talk_ysolde_frost'] }, {
+    a: { tone: 'happy', text: 'Ich habe eine Liste gefunden! Acht Häuser, die Karhaz verriegeln ließ: je zwei in den Wäldern, in Valtheris, im Heiligtum und in den Aschelanden.', options: [['Was erwartet uns dort?', 'rule']] },
+    rule: { tone: 'neutral', text: 'In jedem steht ein Wärter, und jedes hat eine Eigenart: einen drehenden Boden, Bärenfallen, steigendes Wasser. Lockt den Wärter hinein, dann trifft es ihn selbst!', options: [['Ein guter Rat, danke.']] },
+  }),
+  corvin: talk('talk_corvin_doors', { needs: ['door_found', B.nurse, 'talk_corvin_frost'] }, {
+    a: { tone: 'think', text: 'Ihr befreit Leute aus dem Eis, höre ich. Hat dort jemand zufällig den Namen Falk erwähnt? Ich frage nur aus geschäftlichen Gründen.', options: [['Wer ist Falk?', 'who']] },
+    who: { tone: 'sad', text: 'Meine Familie. Meine Großeltern hießen so, und von den anderen haben wir nie wieder etwas gehört. Falls ihr einen findet: Ich habe hier noch Platz am Tisch.', options: [['Wir fragen jeden, den wir finden.']] },
+  }),
+};
 /** Hängt das Gespräch vor das letzte (es bleibt das letzte) und die Zeilen hinten an. */
-export const withFrost = (n: NpcDef): NpcDef => { const f = FROST[n.id]; return f ? { ...n, talks: [...n.talks.slice(0, -1), ...(n.id === 'veyra' ? [WAY] : []), f.talk, n.talks.at(-1)!], idle: [...n.idle, ...f.idle] } : n; };
+export const withFrost = (n: NpcDef): NpcDef => { const f = FROST[n.id]; return f ? { ...n, talks: [...n.talks.slice(0, -1), ...(n.id === 'veyra' ? [WAY] : []), f.talk, ...(DOORS_READY && DOORS_TALK[n.id] ? [DOORS_TALK[n.id]!] : []), n.talks.at(-1)!], idle: [...n.idle, ...f.idle] } : n; };

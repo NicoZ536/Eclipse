@@ -1,8 +1,7 @@
 /** Laufzeit-Datenmodell der Simulation. Reine Daten (JSON-fähig), keine Three.js-/DOM-Abhängigkeit. */
 import type {
   AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, PropKind, RegionId, ResourceId,
-  StatusId, SummonId, WeaponType, BuildingId,
-} from './ids';
+  StatusId, SummonId, WeaponType, BuildingId, DoorId } from './ids';
 import type { ItemInstance } from './meta';
 
 export const TICK = 1 / 60;
@@ -218,6 +217,7 @@ export interface RunState {
   bossId: number;
   /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
   /** Frostkrone: von den Helden entzündete Feuer; ist jemand ganz erfroren (Stufe 5)? */ fires?: number; frozen?: boolean;
+  /** Vereiste Türen: in diesem Lauf befreite Orte, davon ohne Sturz, und wie oft ein Wärter in seine eigene Regel geriet */ doors?: DoorId[]; doorsClean?: number; tricked?: number;
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
   /** nur auf der Karte `prolog` */ prolog?: PrologState;
 }

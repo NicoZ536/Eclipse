@@ -6,7 +6,7 @@ import type { DoorId } from '../../../../contracts/ids';
 import type { Interactable, LevelMap, MapRoom } from '../../../../contracts/sim';
 import { TAU, angleDiff, hypot } from '../../../../core/math';
 import { Rng, hash2 } from '../../../../core/rng';
-import { DOORS, doorsOf } from '../../../../data/doors';
+import { DOORS, DOORS_READY, doorsOf } from '../../../../data/doors';
 import { bodiesOf, bodyDist } from '../../../colliders';
 import { BACK, MapCanvas, sdCircle, type Pt } from '../canvas';
 import type { GenRoom, Plan } from '../plan';
@@ -14,8 +14,6 @@ import { RoomCtx } from '../stage';
 import { finalize, flood, reached, walkMask } from '../validate';
 import { PLACES } from './places';
 
-/** Erst wenn alle acht Orte fertig und geprüft sind, erscheinen Türen im Spiel. */
-export const DOORS_READY = false;
 /** Höhe des Streifens und Platz zum Kartenrand */ export const STRIP = 52;
 export const annexOf = (map: LevelMap): MapRoom | undefined => map.rooms.find((r) => r.tags.includes('annex'));
 

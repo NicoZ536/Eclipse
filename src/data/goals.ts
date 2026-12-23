@@ -1,8 +1,9 @@
 /** Ziele und Erfolge. Fortschritt wird aus dem Spielstand berechnet, Belohnungen verbucht meta/goals. */
 import type { BossId, ResourceId } from '../contracts/ids';
-import { DIFFICULTY_IDS, EQUIP_SLOTS, STORY_BOSSES } from '../contracts/ids';
+import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
-import { FROST } from './stages';
+import { DOORS_READY } from './doors';
+import { DOOR, FROST } from './stages';
 export type GoalCategory = 'journey' | 'combat' | 'collection' | 'hub';
 export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reise', combat: 'Kampf', collection: 'Sammlung', hub: 'Zuflucht' };
 export interface GoalDef {
@@ -17,6 +18,7 @@ const reached = (p: ProfileSave, boss: BossId, diff: number) => (p.story.bosses[
 const items = (c: CharacterSave) => [...Object.values(c.equipment), ...c.inventory].filter((i) => !!i);
 const g = (id: string, category: GoalCategory, icon: string, name: string, desc: string, target: number, reward: GoalDef['reward'], progress: GoalDef['progress']): GoalDef => ({ id, category, icon, name, desc, target, reward, progress });
 
+const doors = (p: ProfileSave) => DOOR_IDS.filter((d) => p.story.flags[`door_${d}`]).length;
 export const GOALS: readonly GoalDef[] = [
   // Reise
   g('g_first_run', 'journey', 'portal', 'Der erste Schritt', 'Kehre von einer Expedition zurück.', 1, { gold: 150, essence: 15 }, (p) => sum(p, (c) => c.stats.runs)),
@@ -64,4 +66,16 @@ export const GOALS: readonly GoalDef[] = [
   g('g_frostlore', 'collection', 'lore', 'Was der Schnee bewahrt', 'Finde alle acht Aufzeichnungen der Frostkrone.', 8, FROST.goals.lore, (p) => p.story.lore.filter((id) => id.startsWith('frost_')).length),
   g('g_frostevents', 'collection', 'eye', 'Gäste im Winter', 'Erlebe alle fünf Ereignisse der Frostkrone.', 5, FROST.goals.events, (p) => ['table', 'prisoner', 'lanterns', 'hound', 'coat'].filter((k) => p.story.flags[`event_frost_${k}`]).length),
   g('g_lantern', 'hub', 'sp_lantern', 'Ein Feuer zum Mitnehmen', 'Lerne im Archiv, Linns Laterne zu benutzen.', 1, FROST.goals.lantern, (p) => best(p, (c) => (c.unlockedAbilities.includes('sp_lantern') ? 1 : 0))),
+  ...(DOORS_READY ? doorGoals() : []),
 ];
+/** Vereiste Türen */
+function doorGoals() { return [
+  g('g_door', 'journey', 'lock', 'Aufgetaut', 'Öffne mit Linns Laterne eine vereiste Tür und befreie die Menschen dahinter.', 1, DOOR.goals.first, (p) => doors(p)),
+  g('g_doors_half', 'journey', 'lock', 'Vier Türen offen', 'Befreie die Menschen hinter vier verschiedenen vereisten Türen.', 4, DOOR.goals.half, (p) => doors(p)),
+  g('g_doors_all', 'journey', 'lock', 'Niemand mehr im Eis', 'Befreie die Menschen hinter allen acht vereisten Türen.', 8, DOOR.goals.all, (p) => doors(p)),
+  g('g_doors_hard', 'combat', 'boss', 'Harte Wärter', 'Besiege drei Wärter auf Veteran oder höher.', 3, DOOR.goals.hard, (p) => n(p, 'doors_hard')),
+  g('g_doors_clean', 'combat', 'shield', 'Alle bleiben stehen', 'Besiege einen Wärter, ohne dass jemand von euch zu Boden geht.', 1, DOOR.goals.unscathed, (p) => n(p, 'doors_clean')),
+  g('g_tricked', 'combat', 'eye', 'Mit eigenen Waffen', 'Bringe Wärter zehnmal dazu, in ihre eigene Falle zu laufen.', 10, DOOR.goals.trick, (p) => n(p, 'tricked')),
+  g('g_jorid', 'collection', 'person', 'Eine Zeugin', 'Befreie die Jägerin Jorid aus dem Jägerhaus in den Verlorenen Wäldern.', 1, DOOR.goals.jorid, (p) => (p.story.flags.door_lodge ? 1 : 0)),
+  g('g_guests', 'hub', 'person', 'Neue Nachbarn', 'Sprich in der Zuflucht mit vier Menschen, die du aus dem Eis befreit hast.', 4, DOOR.goals.guests, (p) => DOOR_IDS.filter((d) => p.story.flags[`talk_guest_${d}`]).length),
+]; }

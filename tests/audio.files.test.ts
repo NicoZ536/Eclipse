@@ -24,6 +24,7 @@ import { ARENA, LOOT_SOUND, UI_SOUND, USE_SOUND, WORLD_FX, gateSound } from '../
 import { PARTING, RISE, ZONE_LOOP, ZONE_SOUND } from '../src/audio/zones';
 import { BOSS_IDS, MINI_BOSS_IDS, STORY_BOSSES, CLASS_WEAPONS, ELEMENTS, EXPEDITION_REGIONS, GROUND, type ClassId, type RegionId } from '../src/contracts/ids';
 import { Abilities, Classes, Enemies, Regions } from '../src/sim/registry';
+import { LENT_VOICE } from '../src/audio/standIns';
 
 /** Zonen, die ein Boss legt und die klingen (src/data/bosses, src/sim/ai/bosses) */
 const BOSS_ZONES = {
@@ -50,7 +51,7 @@ describe('Audiodateien', () => {
 });
 
 describe('Laute der Personen', () => {
-  const TONES: Tone[] = ['neutral', 'happy', 'laugh', 'sad', 'surprised', 'angry', 'think', 'hurt', 'threat', 'triumph'], BOSS_TONES: Tone[] = ['neutral', 'laugh', 'sad', 'angry', 'hurt', 'threat', 'triumph'], people = [...NPCS.map((n) => n.id), 'c_guardian', 'c_arcanist', 'c_hunter', 'c_healer'];
+  const TONES: Tone[] = ['neutral', 'happy', 'laugh', 'sad', 'surprised', 'angry', 'think', 'hurt', 'threat', 'triumph'], BOSS_TONES: Tone[] = ['neutral', 'laugh', 'sad', 'angry', 'hurt', 'threat', 'triumph'], people = [...NPCS.map((n) => n.id).filter((id) => !LENT_VOICE[id]), 'c_guardian', 'c_arcanist', 'c_hunter', 'c_healer'];
   const heard = JSON.parse(readFileSync(`${root}tools/audio/laute.messwerte.json`, 'utf8')) as Record<string, [seconds: number, lufs: number, peak: number, lead: number]>, isBoss = (f: string) => (STORY_BOSSES as string[]).includes(f.split('/')[0]!);
   it('jede Person hat zu jeder Stimmung einen Laut in mindestens zwei Fassungen', () => {
     for (const p of people) for (const t of TONES) expect(MANIFEST.voice[p]?.[t]?.length ?? 0, `${p}/${t}`).toBeGreaterThanOrEqual(['neutral', 'think', 'happy'].includes(t) ? 3 : 2);
@@ -60,7 +61,7 @@ describe('Laute der Personen', () => {
     const lines: [who: string, tone: Tone, text: string][] = [], own = (w: string | undefined, d: string) => (w === undefined ? d : null);
     for (const n of NPCS) { for (const l of n.idle) lines.push([n.id, l.tone ?? 'neutral', l.text]); for (const t of n.talks) for (const s of Object.values(t.steps)) { const who = s.sound ?? own(s.who, n.id); if (who) for (const [tone, text] of [[s.tone, s.text], ...(s.alt ?? []).map((a) => [a[2] ?? s.tone, a[1]]), ...(s.group ? [[s.group.tone ?? s.tone, s.group.text]] : [])] as [Tone | undefined, string][]) lines.push([who, tone ?? 'neutral', text]); } }
     for (const k of Object.values(KEEPER)) for (const l of k.lines) lines.push([k.npc, l.tone, l.text]);
-    for (const [who, tone, text] of lines) expect(MANIFEST.voice[who]?.[tone]?.length ?? 0, `${who}/${tone}: ${text}`).toBeGreaterThan(0); expect(lines.length).toBeGreaterThan(100);
+    for (const [name, tone, text] of lines) { const who = LENT_VOICE[name] ?? name; expect(MANIFEST.voice[who]?.[tone]?.length ?? 0, `${who}/${tone}: ${text}`).toBeGreaterThan(0); } expect(lines.length).toBeGreaterThan(100);
   });
   it('jede Datei gehört zu einer Person und einer Stimmung, keine zwei sind gleich', () => {
     expect(Object.keys(MANIFEST.voice).sort()).toEqual([...people, ...STORY_BOSSES].sort()); const found = readdirSync(`${root}public/audio/voice`, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.mp3')).map((f) => `voice/${f}`).sort(); expect(found).toEqual([...voices].sort()); expect(new Set(voices.map((f) => readFileSync(`${root}public/audio/${f}`).toString('base64'))).size).toBe(voices.length);

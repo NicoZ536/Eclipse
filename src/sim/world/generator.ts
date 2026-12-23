@@ -15,7 +15,8 @@ import { REGION_GENS } from './gen/regions';
 import type { RoomModule } from './gen/regions/types';
 import { RoomCtx, Stage } from './gen/stage';
 import { finalize } from './gen/validate';
-import { DOORS_READY, withDoor } from './gen/annex';
+import { withDoor } from './gen/annex';
+import { DOORS_READY } from '../../data/doors';
 
 export function generateLevel(spec: MapSpec): LevelMap {
   if (spec.scene === 'prolog') return generateProlog(spec);

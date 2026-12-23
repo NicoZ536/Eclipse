@@ -14,3 +14,13 @@ export const FROST = {
     fires: { gold: 900, essence: 90 }, lore: { essence: 200, shards: 15 }, events: { gold: 1000, shards: 12 }, lantern: { essence: 100, shards: 8 },
   } satisfies Record<string, Price>,
 };
+
+/** E2 · Vereiste Türen */
+export const DOOR = {
+  /** Orte und Beute richten sich nach den Helden, denn mit Linns Laterne sind sie stärker als das Gebiet davor: so viele Level unter ihrem Mittel, nie unter dem Gebiet */ below: 1,
+  /** Erfahrung für jeden Sieg über einen Wärter */ xp: 120,
+  goals: {
+    first: { gold: 700, essence: 70 }, half: { gold: 1400, essence: 140, shards: 10 }, all: { essence: 500, shards: 40 }, hard: { essence: 300, shards: 25 },
+    unscathed: { gold: 900, essence: 90 }, trick: { gold: 1000, essence: 100, shards: 8 }, jorid: { gold: 600, essence: 60 }, guests: { gold: 1200, shards: 12 },
+  } satisfies Record<string, Price>,
+};

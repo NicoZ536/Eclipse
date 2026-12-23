@@ -1,5 +1,6 @@
 /** Laufzeit der Heimatbasis: Trainingspuppen und Neuigkeiten der Bewohner. */
-import { EXPEDITION_REGIONS } from '../../contracts/ids';
+import { DOOR_IDS, EXPEDITION_REGIONS } from '../../contracts/ids';
+import { npcById } from '../../data/npcs';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { angleTo, clamp } from '../../core/math';
@@ -28,10 +29,19 @@ function pointTheWay(w: World) {
   if (!to) run.goal = null; else if (run.goal?.x !== to.x || run.goal.z !== to.z) run.goal = { x: to.x, z: to.z };
 }
 
+/** Plätze der Geretteten, Versatz zum Feuer: in Sichtweite, aber nie auf den Wegen. Reihenfolge wie DOOR_IDS. */
+const GUEST_SPOTS = [[6.6, -5.2], [-8.6, 3.4], [-17.2, -6.4], [3.4, 11.6], [-7.2, 9.6], [6.2, 22.4], [14.2, -16.2], [10.6, 3.6]] as const;
+/** Wen einer der Spieler befreit hat, der wohnt jetzt hier. */
+function seatGuests(w: World) {
+  const c = w.map.rooms[0]!; DOOR_IDS.forEach((d, k) => {
+    const id = `guest_${d}`; if (w.state.interactables.some((i) => i.data.npc === id) || !w.players.some((p) => storyOf(w, p.id).has(`door_${d}`))) return;
+    const at = GUEST_SPOTS[k]!, p = w.freeSpot(c.x + at[0], c.z + at[1], 0.6); w.addInteractable({ kind: 'npc', x: p.x, z: p.z, rot: angleTo(p.x, p.z, c.x, c.z), radius: 0.7, state: 0, prompt: `Mit ${npcById(id)!.name} sprechen`, hold: 0, roomId: w.room(p.x, p.z), data: { npc: id } });
+  });
+}
 export function updateHub(w: World, dt: number) {
   const m = w.mem.hub as HubMem;
   tendDummies(w, m, dt); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
-  if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY;
+  if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY; seatGuests(w);
   for (const i of w.state.interactables) {
     const topic = i.kind === 'npc' ? (i.data.npc as string) : i.kind === 'campfire' ? 'fire' : null; if (!topic) continue;
     const news = w.players.filter((p) => hasNews(w, p.id, topic)).map((p) => p.id), old = i.data.news as number[] | undefined; if (!old || old.join() !== news.join()) i.data.news = news; // Kennungen derer, für die es etwas Neues gibt
