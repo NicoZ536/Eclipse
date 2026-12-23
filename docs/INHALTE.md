@@ -85,3 +85,21 @@ Jede Etappe ist für sich fertig und veröffentlichbar; die nächste braucht hö
 Typprüfung und ganze Testsuite, Kartenbau über viele Startwerte (alles erreichbar), jeder Boss mit ein bis vier Spielern in der Simulation,
 kompletter Durchlauf im Browser hochkant und quer mit gesichteten Bildern, Dreiecke und Zeichenaufrufe gegen ein vorhandenes Gebiet, alter
 Spielstand geladen. Fehlende Klänge und Aufnahmen stehen am Ende dieser Datei.
+
+## 5. Offene Klänge
+Bis eigene Aufnahmen da sind, klingen vorhandene Dateien (`src/audio/standIns.ts`); eine eigene Datei gleichen Namens geht automatisch vor.
+
+**E1 · Frostkrone**
+| Datei | Was | klingt vorerst wie |
+|---|---|---|
+| Musik `frostcrown` (Ruhe, Kampf) | karg, Spieluhr, tiefe Streicher | Valtheris |
+| Musik `boss_frost_nurse` | Wiegenlied, das je Phase zerfällt | Orakel |
+| Musik `boss_snow_warden` | schweres Schieben, Schlittenglocken | Gefallener Wächter |
+| `bed_frostcrown`, `sc_frostcrown_near/mid/far` | Wind über Schnee, knackendes Eis, Läden, ferner Gesang | Valtheris, Wald |
+| Bosslaute Edda und Halvar (`boss_…`, `ak_boss_…`) | Auftritt, Phasen, Treffer, Fall | Orakel, Wächter |
+| Schritte auf Schnee und Eis | gedämpftes Knirschen; hartes Kratzen | Asche, Kristall |
+| Feuerschale an, aus, Brennen | Zunder und Auflodern; Zischen | vorhandenes Feuer |
+| Eishunde, Schneelaurer, Gletscher | Hecheln, Graben, berstendes Eis | verwandte Gegner |
+| Schneesturm | Aufziehen, Schleife, Ende | Windschleifen |
+
+Neue Sprechzeilen ohne Aufnahme stehen in `tools/audio/stimmen-offen.json` (68). `npx tsx tools/voicelines.ts --merken` schreibt sie neu.
