@@ -56,9 +56,10 @@ export type SocialClientMsg =
   | { t: 'report'; id: string; reason: ReportReason };
 export type SocialServerMsg =
   | { t: 'social'; state: SocialState } | { t: 'party'; party: PartyState | null } | { t: 'invited'; invite: Invite } | { t: 'invite.gone'; id: string } | { t: 'invite.link'; url: string; until: number }
-  /** Jemand aus der Gruppe bricht auf */ | { t: 'embark'; by: string; name: string; region: RegionId; difficulty: DifficultyId; until: number } | { t: 'embark.gone' }
+  /** Jemand aus der Gruppe bricht auf */ | { t: 'embark'; by: string; name: string; region: RegionId; difficulty: DifficultyId; until: number } | { t: 'embark.gone'; /** An den, der aufbrechen wollte: Niemand kommt mit, er spielt allein im Browser */ alone?: boolean }
   /** An den, der allein spielt: Jemand will dazu. Sobald Ruhe ist, die Welt anhalten und mit `POST expedition` übergeben. */ | { t: 'handover'; ticket: string; who: string[] } | { t: 'handover.cancel'; ticket: string }
-  /** Betreten einer Instanz: alle, die schon da sind, mit ihrer Nummer `n` */ | { t: 'hub'; instance: number; you: number; visitors: (Visitor & { n: number })[] } | { t: 'hub.in'; visitor: Visitor & { n: number } } | { t: 'hub.out'; n: number } | { t: 'hub.move'; m: VisitorMove[] }
+  /** Betreten einer Instanz: alle, die schon da sind, mit ihrer Nummer `n` */ | { t: 'hub'; instance: number; you: number; visitors: (Visitor & { n: number })[]; /** eigener Farbsatz in dieser Instanz. Ändert er sich, kommt `hub` noch einmal. */ tint?: Tint }
+  /** Kommt eine Nummer noch einmal, hat sich etwas geändert: Der neue Eintrag ersetzt den alten. */ | { t: 'hub.in'; visitor: Visitor & { n: number } } | { t: 'hub.out'; n: number } | { t: 'hub.move'; m: VisitorMove[] }
   | { t: 'chat'; line: ChatLine } | { t: 'chat.history'; peer: string; lines: ChatLine[]; more: boolean }
   | { t: 'sorry'; code: SocialErrorCode; /** fertiger Text */ message: string; /** worauf es sich bezieht */ re: SocialClientMsg['t'] };
 
