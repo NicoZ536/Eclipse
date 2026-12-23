@@ -8,24 +8,33 @@ import { Rng, hash2 } from '../../core/rng';
 import { MapCanvas, sdCircle } from './gen/canvas';
 import { generateHub } from './gen/hub';
 import { LAYOUTS } from './gen/layouts';
-import { generateProlog } from './gen/prolog';
+import { generateProlog, generateRoad } from './gen/prolog';
 import { makePlan, type GenRoom } from './gen/plan';
 import { carveVault, planSides, populate, sprinkle } from './gen/populate';
 import { REGION_GENS } from './gen/regions';
 import type { RoomModule } from './gen/regions/types';
 import { RoomCtx, Stage } from './gen/stage';
 import { finalize } from './gen/validate';
+import { placeMark, planQuest, questSite } from './quests/map';
 
 export function generateLevel(spec: MapSpec): LevelMap {
   if (spec.scene === 'prolog') return generateProlog(spec);
   if (spec.regionId === 'hub') return generateHub(spec);
+  if (spec.quest && questSite(spec.quest).road) return generateRoad(spec, questSite(spec.quest));
   // Lässt sich ein Boss- oder Siegelraum nicht abschließen, wird der Entwurf verworfen und derselbe Startwert neu gezogen.
-  let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId, attempt); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite'))) break; }
+  let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId, attempt); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite' || r.tags.includes('key')))) break; }
   return map;
+}
+/** Fester, freier Platz für das Ziel eines Auftrags; hinten im Bild zuerst */
+function markSpot(x: RoomCtx): Stage {
+  const { room: r, c } = x, dry = (s: Stage) => c.clear(s.x, s.z, 1.7, { lane: true }) && c.clear(s.x, s.z, 1); let a: number | undefined, first: Stage | null = null;
+  while ((a = x.spot()) !== undefined) for (const d of [r.r - 4.6, r.r - 5.8, r.core + 3.2]) { const s = x.at(a, d); if (dry(s)) return s; first ??= s; }
+  for (let i = 0; i < 32; i++) { const s = x.at(i * 2.4, Math.max(r.core + 2.6, r.r * (0.7 - i * 0.015))); if (c.clear(s.x, s.z, 1.5, { lane: true })) return s; }
+  return first ?? x.at(0, r.core + 3);
 }
 function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number): LevelMap {
   const g = REGION_GENS[region], rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
-  const plan = makePlan(rng.pick(LAYOUTS[region]), rng, g.route), c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
+  const site = spec.quest && questSite(spec.quest), plan = makePlan(site?.layout ?? rng.pick(LAYOUTS[region].filter((l) => !l.quest)), rng, g.route), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
   c.stages = plan.rooms; const sides = planSides(c, plan, region);
   const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)]));
 
@@ -47,7 +56,8 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number)
     else c.keep(sdCircle(r.x, r.z, r.slot === 'boss' ? r.r * 0.74 : r.slot === 'start' ? r.r * 0.72 : r.r * 0.4), r, r.r);
   }
   for (const r of plan.rooms) mods.get(r.id)!.shape?.(ctx.get(r.id)!);
-  for (const r of plan.rooms) populate(ctx.get(r.id)!, sides.get(r.id), region);
+  for (const r of plan.rooms) populate(ctx.get(r.id)!, sides.get(r.id), region, !!site);
+  marks.forEach((r, n) => { placeMark(spec.quest!, markSpot(ctx.get(r.id)!), n); });
   for (const r of plan.rooms) mods.get(r.id)!.dress(ctx.get(r.id)!);
   for (const l of plan.links) for (let i = 3, n = 0; i < l.pts.length - 3; i += 3, n++) {
     const p = l.pts[i]!, a = l.pts[i - 1]!, b = l.pts[i + 1]!; if (c.owner[c.idx(p.x, p.z)]) continue;
@@ -60,8 +70,8 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number)
   const s = plan.start, b = plan.boss, first = plan.rooms[s.links[0]!]!;
   return {
     regionId: region, seed: spec.seed, w: plan.w, h: plan.h, solid: c.solid, fill: c.fill, ground: c.ground,
-    rooms: plan.rooms.map((r) => ({ id: r.id, type: r.type, x: r.x, z: r.z, r: r.r, name: r.name, links: r.links, depth: r.depth, tags: [...r.tags, ...(r.lock ? ['lock'] : []), ...(r.slot === 'key' ? ['key'] : [])] })),
+    rooms: plan.rooms.map((r) => ({ id: r.id, type: r.type, x: r.x, z: r.z, r: r.r, name: r.name, links: r.links, depth: r.depth, tags: [...r.tags, ...(r.lock ? ['lock'] : []), ...(r.slot === 'key' && r.type === 'elite' ? ['key'] : [])] })),
     props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates,
-    spawn: { x: s.x, z: s.z, facing: Math.atan2(first.x - s.x, first.z - s.z) }, arena: { x: b.x, z: b.z, r: b.r },
+    spawn: { x: s.x, z: s.z, facing: Math.atan2(first.x - s.x, first.z - s.z) }, arena: b.slot === 'boss' ? { x: b.x, z: b.z, r: b.r } : null,
   };
 }

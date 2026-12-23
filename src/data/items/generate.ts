@@ -3,6 +3,7 @@ import type { Rng } from '../../core/rng';
 import type { ClassId, Element, Rarity, WeaponType } from '../../contracts/ids';
 import { RARITIES } from '../../contracts/ids';
 import type { AffixStat, ItemInstance, ItemSlotType } from '../../contracts/meta';
+import { pace } from '../pace';
 import { rollTraits } from '../traits';
 import { AFFIXES, affixWeight, roundStat, statUnit } from '../affixes';
 import { LEGENDARIES, type LegendarySpec } from '../legendaryIds';
@@ -11,6 +12,7 @@ import { ITEM_BASES, TIER_LEVEL, findBase, type ItemBase } from './bases';
 import { itemName } from './names';
 import { SOURCE_PULL, type Source } from './sources';
 
+/** Gewicht und Mindestlevel ab `epic` setzt das Tempo (data/pace.ts). */
 export interface RarityDef {
   /** Grundgewicht beim Würfeln */ weight: number; /** wie stark Fundglück wirkt (Exponent) */ luck: number;
   affixes: [number, number]; /** Wertebereich als Faktor der Einheitsgröße */ quality: [number, number]; /** Faktor auf Grundwerte */ base: number; minLevel: number;
@@ -21,9 +23,9 @@ export const RARITY_DEF: Record<Rarity, RarityDef> = {
   common: { weight: 500, luck: 0, affixes: [0, 0], quality: [0.8, 1], base: 1, minLevel: 1 },
   uncommon: { weight: 330, luck: 0.4, affixes: [1, 2], quality: [0.75, 1], base: 1.05, minLevel: 1 },
   rare: { weight: 135, luck: 0.9, affixes: [2, 3], quality: [0.8, 1.1], base: 1.12, minLevel: 1 },
-  epic: { weight: 30, luck: 1.3, affixes: [3, 4], quality: [0.9, 1.2], base: 1.2, minLevel: 3 },
-  legendary: { weight: 5, luck: 1.6, affixes: [4, 4], quality: [1, 1.3], base: 1.3, minLevel: 5 },
-  mythic: { weight: 0.5, luck: 2, affixes: [5, 5], quality: [1.2, 1.45], base: 1.42, minLevel: 24 },
+  epic: { get weight() { return pace().rarity.epic.weight; }, luck: 1.3, affixes: [3, 4], quality: [0.9, 1.2], base: 1.2, get minLevel() { return pace().rarity.epic.minLevel; } },
+  legendary: { get weight() { return pace().rarity.legendary.weight; }, luck: 1.6, affixes: [4, 4], quality: [1, 1.3], base: 1.3, get minLevel() { return pace().rarity.legendary.minLevel; } },
+  mythic: { get weight() { return pace().rarity.mythic.weight; }, luck: 2, affixes: [5, 5], quality: [1.2, 1.45], base: 1.42, get minLevel() { return pace().rarity.mythic.minLevel; } },
 };
 export const rank = (r: Rarity): number => RARITIES.indexOf(r);
 export const MAX_ITEM_LEVEL = 50;

@@ -9,13 +9,10 @@ import { findTrait, wornTraits } from '../src/data/traits';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { activeFilters, arrange, defaultFilter, isValuable, pickWeaker, shelves, traitGroups } from '../src/ui/panels/hero/bag';
 import { gauge, isBetter, planBest } from '../src/ui/panels/hero/better';
-import { DRAWINGS, wareSvg } from '../src/ui/panels/wares/draw';
-import { lootSvg } from '../src/ui/icons/ware';
+import { DRAWINGS, motif } from '../src/ui/panels/wares/draw';
 
 const rng = new Rng(7), make = (o: Partial<Parameters<typeof generateItem>[1]>, patch: Partial<ItemInstance> = {}): ItemInstance => Object.assign(generateItem(rng, { itemLevel: 12, classId: 'guardian', ...o }), { isNew: false }, patch);
 
-/** Gezeichnetes Motiv oder, bei Stücken mit Bauplan, das daraus abgeleitete */
-const picture = (id: string) => wareSvg(id) ?? lootSvg(id);
 describe('Fächer des Gepäcks', () => {
   let c: CharacterSave, p: ProfileSave; const look = (i: ItemInstance) => gauge(p, c, i), better = (i: ItemInstance) => isBetter(p, c, i);
   beforeEach(() => {
@@ -53,8 +50,8 @@ describe('Fächer des Gepäcks', () => {
 
 describe('Ausrüstungsbilder', () => {
   it('kennt jede Grundform, und jede Güte sieht anders aus', () => {
-    expect(ITEM_BASES.filter((b) => !picture(b.id)).map((b) => b.id), 'Diesen Grundformen fehlt ein Motiv in src/ui/panels/wares/draw.ts (Anleitung: docs/MENUES.md, „Neues Motiv hinzufügen“)').toEqual([]);
-    const drawn = new Map(ITEM_BASES.map((b) => [b.id, picture(b.id)])); for (const [id, svg] of drawn) { expect(svg, id).toBeTruthy(); expect(svg, id).not.toMatch(/NaN|undefined/); } expect(new Set(drawn.values()).size).toBe(ITEM_BASES.length); const kinds = new Set(ITEM_BASES.map((b) => b.id.replace(/_\d$/, ''))); expect(Object.keys(DRAWINGS).filter((k) => !kinds.has(k)), 'Motive ohne Grundform').toEqual([]);
+    expect(ITEM_BASES.filter((b) => !motif(b.id)).map((b) => b.id), 'Diesen Grundformen fehlt ein Motiv in src/ui/panels/wares/draw.ts (Anleitung: docs/MENUES.md, „Neues Motiv hinzufügen“)').toEqual([]);
+    const drawn = new Map(ITEM_BASES.map((b) => [b.id, motif(b.id)])); for (const [id, svg] of drawn) { expect(svg, id).toBeTruthy(); expect(svg, id).not.toMatch(/NaN|undefined/); } expect(new Set(drawn.values()).size).toBe(ITEM_BASES.length); const kinds = new Set(ITEM_BASES.filter((b) => !b.look).map((b) => b.id.replace(/_\d$/, ''))); expect(Object.keys(DRAWINGS).filter((k) => !kinds.has(k)), 'Motive ohne Grundform').toEqual([]);
   });
-  it('gibt für Fremdes nichts zurück', () => { expect(wareSvg('x_1')).toBeNull(); expect(wareSvg('a_helm_heavy_4')).toBeNull(); expect(wareSvg('')).toBeNull(); });
+  it('gibt für Fremdes nichts zurück', () => { expect(motif('x_1')).toBeNull(); expect(motif('a_helm_heavy_4')).toBeNull(); expect(motif('')).toBeNull(); });
 });

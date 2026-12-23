@@ -41,7 +41,7 @@ function score(a: Actor, d: number, cos: number, steering: boolean, mode: Target
   if (mode === 'nearest') return d;
   if (mode === 'facing') return (1 - cos) * 9 + d * 0.3;
   if (mode === 'weakest') return hp * 14 + d * 0.2;
-  return d + (1 - cos) * (steering ? 3.4 : 1.5) - (1 - hp) * 1.6 - (a.boss ? 2 : a.elite.length ? 1.1 : 0);
+  return d + (1 - cos) * (steering ? 3.4 : 1.5) - (1 - hp) * 1.6 - (a.boss ? 2 : a.elite.length || a.midboss ? 1.1 : 0);
 }
 
 /** Bestes Ziel nach gewähltem Verfahren; `manual` wählt nie von selbst. */

@@ -25,13 +25,14 @@ export const touchOf = (a: Actor | undefined) => TOUCH[weaponOf(a) ?? ''] ?? (we
 export const MATERIAL: Record<string, string> = {
   lost: 'mt_bone', ruin_archer: 'mt_bone', drowned: 'mt_wet', cursed_knight: 'mt_plate', fallen_guardian: 'mt_plate', mist_witch: 'mt_cloth', tide_priest: 'mt_cloth', ash_shaman: 'mt_cloth', eclipse_acolyte: 'mt_cloth', colossus: 'mt_rock',
   thorn_beast: 'mt_hide', hollow_stag: 'mt_hide', ember_fiend: 'mt_ember', ash_tyrant: 'mt_ember', shadow_hunter: 'mt_shade', soul_eater: 'mt_shade', shadeling: 'mt_shade', eclipse_heart: 'mt_shade', drowned_oracle: 'mt_glass', mirror_image: 'mt_glass', training_dummy: 'mt_straw',
+  raven_hunter: 'mt_cloth', wall_captain: 'mt_plate', high_priest: 'mt_wet', chain_smith: 'mt_ember', chain_master: 'mt_plate',
 };
 const IMPACT: Partial<Record<Element, string>> = { fire: 'imp_fire', ice: 'imp_ice', lightning: 'imp_lightning', shadow: 'imp_dark', arcane: 'imp_arcane', poison: 'imp_poison', spirit: 'imp_soul' };
 /** Einschlag eines Elements; Körperliches hat keinen eigenen */
 export const impactSound = (e: Element): string | null => IMPACT[e] ?? null;
 /** Rufe je Gegnerfamilie; Übungspuppen schweigen */
 export const FAMILIES = ['lost', 'beast', 'knight', 'caster', 'demon', 'giant'];
-export const familyOf = (a: { defId: string } | undefined) => { const f = a && Enemies.find(a.defId)?.family; return f && FAMILIES.includes(f) ? f : null; };
+export const familyOf = (a: { defId: string } | undefined) => { const d = a && Enemies.find(a.defId), f = d?.midboss ? null : d?.family; /* Zwischengegner haben eigene Laute (midbosses.ts) */ return f && FAMILIES.includes(f) ? f : null; };
 
 /** Ermüdung: ab dem achten leichten Treffer in 4 s wird der Anriss leiser, nach 1,5 s Pause wieder frisch. */
 export class Fatigue {

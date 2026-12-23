@@ -34,7 +34,7 @@ export function onStep(st: Stage, a: Actor) {
 }
 /** Aus dem Tritt: der Stand bricht, Splitter springen ab. Beim Koloss ein großer Augenblick mit abplatzenden Platten. */
 export function onStagger(st: Stage, a: Actor) {
-  bossStagger(st, a); const k = st.k, y = chest(a), s = a.scale; k.emit({ sprite: SPR.star, n: 3, x: a.x, y: tall(a) * 0.95, z: a.z, r: 0.45 * s, rim: true, speed: [0.5, 1.2], up: [0.5, 1.3], life: [0.4, 0.6], size: [0.28, 0.48], color: TINT.gold, hdr: 1.8 }); dust(k, a.x, a.z, 0.5 * s, 4, 0.5 * Math.sqrt(s), TINT.dust, a.facing + Math.PI, 1.1); if (!a.boss && s < 1.8) return;
+  bossStagger(st, a); const k = st.k, y = chest(a), s = a.scale; k.emit({ sprite: SPR.star, n: 3, x: a.x, y: tall(a) * 0.95, z: a.z, r: 0.45 * s, rim: true, speed: [0.5, 1.2], up: [0.5, 1.3], life: [0.4, 0.6], size: [0.28, 0.48], color: TINT.gold, hdr: 1.8 }); dust(k, a.x, a.z, 0.5 * s, 4, 0.5 * Math.sqrt(s), TINT.dust, a.facing + Math.PI, 1.1); if (!a.boss && !a.midboss && s < 1.8) return;
   k.debris({ shape: 'slab', n: 11, x: a.x, y: y * 1.1, z: a.z, r: 0.5 * s, rim: true, speed: [2.5, 6], up: [3, 6.5], life: [0.9, 1.4], size: [0.12 * s, 0.24 * s], color: '#d8b878', lo: '#4a3420' }); k.emit({ sprite: SPR.splat, n: 1, x: a.x, y, z: a.z, life: 0.16, size: 2.4 * s, grow: 1.2, color: TINT.ink, keep: true }); k.emit({ sprite: SPR.star, n: 1, x: a.x, y, z: a.z, life: 0.13, size: 2.8 * s, grow: 0.7, color: TINT.gold, hdr: 2, keep: true });
   k.decal({ sprite: SPR.cracks, x: a.x, z: a.z, r: 1.6 * s, color: '#ffcf94', life: 2.2, from: 1 }); dust(k, a.x, a.z, 1.1 * s, 14, 0.8 * Math.sqrt(s)); k.ctx.shake(a.x, a.z, 0.4); k.ctx.shock(a.x, a.z, 0.35);
 }
