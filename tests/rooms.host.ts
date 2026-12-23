@@ -2,9 +2,9 @@ import { randomInt } from 'node:crypto';
 import { COMPANION_IDS, DIFFICULTY_IDS, EQUIP_SLOTS, EXPEDITION_REGIONS, type ClassId, type CompanionId } from '../src/contracts/ids';
 import { LIMITS, ROOM_PROTOCOL, type RoomClientMsg, type RoomErrorCode, type RoomServerMsg } from '../src/contracts/net';
 import type { Transport } from '../src/net/transport';
-import type { Hero, RoomAccount, RoomBackend, RoomRecord } from '../server/rooms/backend';
+import type { Hero, RoomAccount, RoomBackend } from '../server/rooms/backend';
 import { Clock } from '../server/rooms/clock';
-import { Room, type Conn } from '../server/rooms/Room';
+import { Room, type Conn, type RoomRecord } from './rooms.room';
 
 export interface RoomsOptions {
   /** Kennung des ausgelieferten Baus, leer = nicht prüfen (Entwicklung) */ build: string; maxRooms: number; now(): number; log(text: string, e?: unknown): void;

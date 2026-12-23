@@ -20,8 +20,6 @@ export interface Hero {
 export interface RunStart { runId: string; region: RegionId; difficulty: DifficultyId; seed: number; startedAt: number; players: { accountId: string; characterId: string }[] }
 /** angelegt, mit dem neuen Stand · stale: Der gespeicherte Stand hat eine andere Fassung · error: geht nicht, Text für den Spieler */
 export type Worn = { hero: Hero } | { stale: true } | { error: string };
-/** Raum über einen Neustart des Dienstes hinweg */
-export interface RoomRecord { code: string; leader: number; seats: { slot: number; account: { id: string; name: string }; characterId: string; companion: CompanionId; joinedAt: number }[]; /** von der Leitung gewiesene Konten */ barred?: string[] }
 /** Karte, dazu Wegenetz und Begehbarkeit fertig gerechnet: Ohne sie baut der erste Schritt der Welt beides im Hauptfaden (je 50 bis 100 ms), und alle Räume warten. */
 export interface PreparedMap { map: LevelMap; nav?: NavBase; land?: Terrain }
 

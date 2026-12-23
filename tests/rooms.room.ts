@@ -1,17 +1,19 @@
+// Der frühere Raum (Codes, Leitung, Bereitmelden). Der Dienst kennt ihn nicht mehr; nur noch tests/app.test.ts spielt dagegen, bis src/app auf das neue Zusammenspiel umgestellt ist. Danach löschen, samt rooms.host.ts und rooms.rig.ts.
 import { randomInt, randomUUID } from 'node:crypto';
-import type { ClassId, CompanionId, DifficultyId, EquipSlot, RegionId } from '../../src/contracts/ids';
-import { LIMITS, type LeaveReason, type RoomErrorCode, type RoomPhase, type RoomServerMsg, type RoomState, type RunReceipt, type RunResult } from '../../src/contracts/net';
-import { MAX_PLAYERS } from '../../src/contracts/app';
-import type { MapSpec } from '../../src/contracts/sim';
-import { BAG_FULL } from '../../src/meta/inventory';
-import { adoptNav } from '../../src/sim/ai/nav';
-import { adoptTerrain } from '../../src/sim/world/rescue';
-import type { Transport } from '../../src/net/transport';
-import type { HostLink } from '../../src/net/HostLink';
-import type { Hero, RoomAccount, RoomBackend, RoomRecord } from './backend';
-import { RoomWorld } from './RoomWorld';
+import type { ClassId, CompanionId, DifficultyId, EquipSlot, RegionId } from '../src/contracts/ids';
+import { LIMITS, type LeaveReason, type RoomErrorCode, type RoomPhase, type RoomServerMsg, type RoomState, type RunReceipt, type RunResult } from '../src/contracts/net';
+import { MAX_PLAYERS } from '../src/contracts/app';
+import type { MapSpec } from '../src/contracts/sim';
+import { BAG_FULL } from '../src/meta/inventory';
+import { adoptNav } from '../src/sim/ai/nav';
+import { adoptTerrain } from '../src/sim/world/rescue';
+import type { Transport } from '../src/net/transport';
+import type { HostLink } from '../src/net/HostLink';
+import type { Hero, RoomAccount, RoomBackend } from '../server/rooms/backend';
+import { RoomWorld } from '../server/rooms/RoomWorld';
 
 /** Eine angemeldete Verbindung, aus Sicht des Raums */
+export interface RoomRecord { code: string; leader: number; seats: { slot: number; account: { id: string; name: string }; characterId: string; companion: CompanionId; joinedAt: number }[]; /** von der Leitung gewiesene Konten */ barred?: string[] }
 export interface Conn { readonly account: RoomAccount; readonly t: Transport; room: Room | null; send(m: RoomServerMsg): void; refuse(code: RoomErrorCode, message?: string): void }
 export interface Seat {
   slot: number; account: { id: string; name: string }; hero: Hero; companion: CompanionId; ready: boolean; joinedAt: number;

@@ -32,11 +32,3 @@ export function serve(o: Partial<RoomsOptions> = {}, backend = new MemoryBackend
   };
 }
 export type Server = ReturnType<typeof serve>; export type Player = ReturnType<Server['player']>;
-/** Raum mit den genannten Klassen, alle bereit in der Zuflucht */
-export async function party(s: Server, ...classes: ClassId[]) {
-  const l = classes.map((c) => s.player(c).connect()); l[0]!.send({ t: 'open', characterId: l[0]!.characterId, companion: 'c_healer' }); await settle();
-  for (const p of l.slice(1)) { p.send({ t: 'join', code: l[0]!.room!.code, characterId: p.characterId, companion: 'c_guardian' }); await settle(); p.send({ t: 'ready', v: true }); await settle(); }
-  l[0]!.send({ t: 'hub' }); await settle(); await s.run(0.2); return l;
-}
-/** Aufbruch in den Wald ohne Gegner */
-export async function depart(s: Server, lead: Player) { lead.send({ t: 'start', region: 'woods', difficulty: 'wanderer' }); await settle(); const w = s.world(); w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); await s.run(0.2); return w; }
