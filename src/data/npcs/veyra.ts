@@ -1,83 +1,77 @@
-/** Veyra, Portalwächterin: spricht wenig, zählt Scheite, wartet und sagt es erst spät. */
+/** Veyra, Portalwächterin und Älteste: ruhig, warm, direkt. Erklärt immer das nächste Ziel. Wunsch: einmal noch einen Sonnenaufgang sehen. */
 import { BOSS_FLAG as B, talk, type NpcDef } from '../story/types';
 export const veyra: NpcDef = {
-  id: 'veyra', name: 'Veyra', role: 'Portalwächterin', bye: 'Wir sind am Feuer.',
+  id: 'veyra', name: 'Veyra', role: 'Portalwächterin', bye: 'Danke, Veyra.',
   talks: [
-    talk('talk_veyra_prolog', { until: B.stag }, {
-      a: { text: 'Bleibt ruhig noch kurz liegen und werdet erst mal wach. Ihr seid in der Letzten Glut, so heißt der Hof hier. Weiter draußen brennt nirgends mehr ein Feuer.', options: [['Was ist das für ein Feuer?', 'fire'], ['Wer bist du?', 'who']] },
-      fire: { text: 'Es ist das einzige, das nie ausgegangen ist. Ich lege hier Holz nach, seit ich denken kann. Solange es brennt, kommt ihr hierher zurück, auch wenn ihr draußen sterbt. Warum das so ist, erzähle ich euch ein andermal.', options: [['Und die Nacht da draußen?', 'night']] },
-      who: { text: 'Ich bin Veyra. Ich passe auf das Feuer auf und nebenbei auch auf das Tor. Solange das Feuer brennt, kommt ihr hierher zurück, auch wenn ihr draußen sterbt. Das Glück haben sonst nicht viele.', options: [['Und die Nacht da draußen?', 'night']] },
-      night: { text: 'Die dauert schon hundert Jahre, so lange steht die Eclipse am Himmel. Seitdem finden die Toten nicht mehr heim und irren als Verlorene umher. In der Zitadelle schlägt das Herz, das alles dunkel hält, aber bis dahin müsst ihr durch vier Länder.', options: [['Wo fangen wir an?', 'go'], ['Warum gerade wir?', 'why']] },
-      go: { text: 'Fangt in den Wäldern an, dort versteckt der Hohle Hirsch die Wege. Brannoc kümmert sich um eure Waffen, und Talla übt mit euch das Kämpfen. Und geht immer zu zweit, hört ihr?', options: [['Zu zweit.']], group: { text: 'Fangt in den Wäldern an, dort versteckt der Hohle Hirsch die Wege. Brannoc kümmert sich um eure Waffen, und Talla übt mit euch das Kämpfen. Und keiner geht allein, hört ihr?', labels: ['Keiner.'] } },
-      why: { text: 'Weil ihr wieder aufgestanden seid, die meisten bleiben liegen. Fangt in den Wäldern an, dort versteckt der Hohle Hirsch die Wege. Brannoc kümmert sich um eure Waffen. Und geht immer zu zweit, hört ihr?', options: [['Zu zweit.']], group: { text: 'Weil ihr wieder aufgestanden seid, die meisten bleiben liegen. Fangt in den Wäldern an, dort versteckt der Hohle Hirsch die Wege. Brannoc kümmert sich um eure Waffen. Und keiner geht allein, hört ihr?', labels: ['Keiner.'] } },
-    }),
-    talk('talk_veyra_stag', { needs: [B.stag] }, {
-      a: { text: 'Vorhin hat ein Scheit gezischt, da wusste ich, dass der Hirsch tot ist. Er war einmal das schönste Tier, das ich … das man je gesehen hat. Was hat er zu euch gesagt?', options: [['Dass wir nach nichts riechen.', 'smell'], ['Dass wir dort schon einmal gestorben sind.', 'died']] },
-      smell: { text: '„Tiere merken so etwas.“ Sie rückt den Topf gerade, obwohl er gar nicht schief stand. „Vor hundert Jahren waren zwei auf der Flucht, und für die hat er sein Herz hergegeben. Damit hat er alle Wege im Wald versteckt.“', options: [['Und die Wege?', 'next']] },
-      died: { text: '„Nur einmal? Dann hat er schlecht gezählt.“ Sie beißt sich auf die Lippe. „Er hat damals sein Herz hergegeben, um zwei Flüchtlinge im Wald zu verstecken. Da darf er sich auch mal verzählen.“', options: [['Und die Wege?', 'next']] },
-      next: { text: 'Die sind jetzt wieder offen. Einer davon führt nach Valtheris. Dort steht ein Wächter am Königstor und lässt keinen durch. Seid höflich zu ihm, wenn es geht.', options: [['Zu einem, der uns töten will?', 'polite'], ['Kennst du ihn?', 'known']] },
-      polite: { text: 'Gerade zu dem. Er hat versprochen, auf das Tor aufzupassen, und daran hält er sich bis heute. Das kann ich gut verstehen.', options: [['Wir versuchen es.']] },
-      known: { text: 'Als Kind bin ich einmal an ihm vorbeigetragen worden, aber das ist lange her.', options: [['Von wem?', 'bye'], ['Wir grüßen ihn.']] },
-      bye: { text: '„Holz ist alle“, sagt Veyra. Neben ihr liegt Holz für drei Winter.', options: [['Wir gehen dann.']] },
-    }),
-    talk('talk_veyra_guardian', { needs: [B.guardian] }, {
-      a: { text: '„Dann ist der Wächter jetzt tot“, sagt Veyra und legt zwei Scheite nach statt nur eins. „War er zornig?“', options: [['Er war müde.', 'tired'], ['Er hat auf jemanden gewartet.', 'waited']] },
-      tired: { text: 'Das glaube ich gern. Er hat hundert Jahre lang auf dieselbe leere Straße geschaut und jeden Tag gedacht, heute kommen sie.', options: [['Auf wen hat er gewartet?', 'two']] },
-      waited: { text: '„Das machen hier einige.“ Ihre linke Hand schließt sich, als würde sie etwas festhalten. „Irgendwann weiß man nicht mehr, wie die Leute aussehen, und wartet trotzdem weiter.“', options: [['Auf wen hat er gewartet?', 'two']] },
-      two: { text: 'Auf zwei Leute, die durch sein Tor gegangen sind. „Bald“, haben sie gesagt, und er hat das wörtlich genommen. Unter der Stadt liegt das Versunkene Heiligtum. Fragt dort das Orakel, was mit der Sonne ist. Es lügt leider nie.', options: [['Wir fragen.']] },
-    }),
-    talk('talk_veyra_oracle', { needs: [B.oracle] }, {
-      a: { text: '„Dann hat euch das Orakel gesagt, dass die Sonne nur zugedeckt ist.“ Veyra streicht die Decke auf ihren Knien glatt. „Wenn etwas brennt, wirft man eben eine Decke darüber. Das macht doch jeder so.“', options: [['Wer hat die Sonne zugedeckt?', 'whom'], ['Du hast es gewusst.', 'knew']] },
-      whom: { text: 'Zwei Leute, die gerade da waren und nicht weggelaufen sind.', options: [['Da ist doch noch was.', 'bread']] },
-      knew: { text: 'Ich war damals noch ein Kind. Ich weiß, dass es furchtbar heiß war und dann dunkel, und dass mich jemand getragen hat.', options: [['Da ist doch noch was.', 'bread']] },
-      bread: { text: 'Ich wollte euch schon am ersten Abend alles erzählen. Aber dann habt ihr das Brot geteilt, genau in der Mitte und ohne hinzusehen, und da konnte ich es nicht mehr. Geht erst in die Aschelande, der Fürst dort redet gern. Danach kommt ihr zu mir.', options: [['Sag es uns jetzt.', 'no'], ['Wir kommen danach.']] },
-      no: { text: 'Heute schaffe ich das nicht. Ich übe es seit hundert Jahren, und es will mir immer noch nicht über die Lippen.', options: [['Dann später.']] },
-    }),
-    talk('talk_veyra_tyrant', { needs: [B.tyrant] }, {
-      a: { text: '„Dann hat Karhaz es euch also gesagt, und freundlich war er dabei sicher nicht.“ Sie öffnet die linke Hand, die sie sonst immer geschlossen hält. In der Mitte ist eine alte Brandnarbe, rund wie eine Münze.', options: [['Was ist das?', 'child']] },
-      child: { text: 'Ich war sieben, als die Zwei mich aus dem Feuer getragen haben. Hier im Hof haben sie mir einen Splitter der Sonne gegeben. „Halt ihn warm, bis wir wiederkommen“, haben sie gesagt. Dann sind sie hinaufgestiegen und haben sich vor die Sonne gestellt.', options: [['Wo ist der Splitter?', 'fire']] },
-      fire: { text: 'Er brennt hier im Feuer, direkt vor euch. Das Licht kommt also von der Sonne, und vor der Sonne stehen die Zwei. Darum wirft mein Feuer ihren Schatten. Eines Nachts lag er hier neben mir und hat geatmet. Das wart ihr.', options: [['Dann sind wir nicht echt.', 'real'], ['Warum hast du geschwiegen?', 'silence']] },
-      real: { text: 'Am Anfang seid ihr jedes Mal wortlos in die Nacht gelaufen und gestorben, und dann lagt ihr wieder hier. Ich habe euch zugedeckt und neunmal eure Umhänge geflickt. Eines Abends habt ihr nach Brot gefragt. Also erzählt mir nicht, ihr wärt nicht echt.', options: [['Und die Zwei?', 'up']] },
-      silence: { text: 'Weil ich das Kind war, das auf die Zwei warten sollte. Wenn ihr nun ihr Schatten seid, dann stehen sie noch immer da oben und sind nie zurückgekommen. Das wollte ich nicht laut aussprechen.', options: [['Wir gehen zu ihnen.', 'up']] },
-      up: { text: 'Die Sonne ist seit vierzig Jahren verheilt, Ysolde hat es schriftlich. Die Zwei halten trotzdem weiter fest. Auf mich hört da oben keiner, ich war ja nur das Kind. Aber auf ihren eigenen Schatten hören sie vielleicht. Bitte holt sie da weg.', options: [['Das tun wir.']] },
-    }),
-    talk('talk_veyra_tide', { needs: ['event_tide_vision'] }, {
-      a: { text: '„Ihr wart ganz unten im Flutbecken, das sehe ich an euren Stiefeln. Die tropfen mir ins Feuer.“ Veyra rückt trotzdem zur Seite. „Was lag denn da unten?“', options: [['Die Sonne. Und etwas lag darauf.', 'sun']] },
-      sun: { text: '„Und das sah aus wie eine Hand“, sagt sie, bevor ihr es aussprechen könnt. Dann stochert sie lange in der Glut.', options: [['Woher weißt du das?', 'know'], ['Ja. Wie eine Hand.', 'warm']] },
-      know: {
-        text: '„Geraten“, sagt sie viel zu schnell. „Trocknet euch erst mal ab. Und dann fragt das Orakel, das kann nicht lügen. Ich kann es schon, aber nur schlecht.“',
-        alt: [
-          [B.tyrant, 'Ich habe es damals von unten gesehen. Erst war da eine Hand vor dem Licht, dann waren es vier, und dann musste ich die Augen nicht mehr zukneifen.'],
-          [B.oracle, '„Geraten“, sagt sie viel zu schnell. „Trocknet euch ab und geht in die Aschelande. Danach muss ich euch nichts mehr vormachen.“'],
-        ],
-        options: [['Wir trocknen uns ab.']],
+    talk('talk_veyra_start', {}, {
+      a: { tone: 'happy', text: 'Ihr seid wach, wie schön! Ich bin Veyra. Verlorene haben euch auf der Straße überfallen, und ich habe euch in unseren Hof gebracht. Er heißt „Die Letzte Glut“, und hier seid ihr sicher.', options: [['Was sind Verlorene?', 'lost']] },
+      lost: { tone: 'sad', text: 'Tote, die wieder aufstehen. Das passiert, seit Fürst Karhaz vor hundert Jahren die Sonne an seine Zitadelle gekettet hat. Er wollte sie für sich allein haben, und seitdem ist es überall dunkel.', options: [['Warum sind wir hier sicher?', 'fire']] },
+      fire: { tone: 'neutral', text: 'Weil in unserem Feuer ein Splitter der Sonne liegt. Davor haben die Verlorenen Angst. Euch hat er das Leben gerettet, und wenn ihr im Kampf fallt, holt er euch hierher zurück.', options: [['Und was sollen wir tun?', 'goal']] },
+      goal: {
+        tone: 'neutral', text: 'Holt uns die Sonne zurück! Vier mächtige Wesen haben je einen Splitter, und mit allen vieren öffnet sich die Zitadelle. Der erste ist beim Hohlen Hirsch im Wald hinter diesem Portal. Die Leute hier im Hof helfen euch.',
+        alt: [[B.stag, 'Holt uns die Sonne zurück! Vier mächtige Wesen haben je einen Splitter, und mit allen vieren öffnet sich die Zitadelle. Den vom Hohlen Hirsch habt ihr ja schon. Die Leute hier im Hof helfen euch weiter.']],
+        options: [['Wir holen die Splitter.'], ['Wir reden erst mit den anderen.']],
       },
-      warm: { text: '„Das ist gut“, sagt Veyra. Nach einer Weile sagt sie: „Nein, eigentlich ist es gar nicht gut.“ Dann legt sie euch die zweite Decke um.', options: [['Danke, Veyra.']] },
     }),
-    talk('talk_veyra_together', { needs: [B.tyrant, 'event_echo_together'] }, {
-      a: { text: 'Neulich hat das Feuer auf einmal ganz ruhig gebrannt. Ich hatte schon Angst, es geht aus. Was habt ihr da oben gemacht?', options: [['Wir standen nur beieinander.', 'stood']] },
-      stood: { text: '„Das haben die Zwei am letzten Tag auch gemacht, da drüben am Zaun. Ich fand das schrecklich langweilig.“ Sie lacht leise. „Ich war sieben und wollte Fangen spielen.“', options: [['Haben sie mitgespielt?', 'play'], ['Wir spielen eine Runde mit.']] },
-      play: { text: 'Eine Runde. Sie haben beide verloren, und ich war sehr stolz. Dass das Absicht war, ist mir erst mit sechzig eingefallen.', options: [['Bestimmt warst du schneller.']] },
+    talk('talk_veyra_after_stag', { needs: [B.stag, 'talk_veyra_start'] }, {
+      a: { tone: 'happy', text: 'Der erste Splitter! Seht ihr, wie hell er leuchtet? Und der Hirsch hat jetzt endlich keine Schmerzen mehr.', options: [['Warum war er so wild?', 'why'], ['Wohin müssen wir jetzt?', 'next']] },
+      why: { tone: 'sad', text: 'Der Splitter hat ihn krank gemacht. Der Hirsch hat ihn verschluckt, damit Karhaz ihn nicht findet, aber so viel Hitze im Bauch hält niemand aus. Früher hat er verirrte Leute aus dem Wald geführt.', options: [['Und wohin müssen wir jetzt?', 'next']] },
+      next: {
+        tone: 'neutral', text: 'Nach Valtheris, denn in diese Richtung leuchtet euer Splitter. In den Ruinen der Stadt bewacht ein toter Ritter den zweiten, der Gefallene Wächter. Wählt am Portal „Die Ruinen von Valtheris“.',
+        alt: [[B.guardian, 'Nach Valtheris, denn in diese Richtung hat der Splitter geleuchtet. Dort wart ihr ja inzwischen und habt den Gefallenen Wächter besiegt.']],
+        options: [['Alles klar.']],
+      },
     }),
-    talk('talk_veyra_heart', { needs: [B.heart] }, {
-      a: { text: 'Veyra sitzt heute nicht am Feuer, sondern vor dem Tor, und schaut nach Osten. Sie weint nicht, sie blinzelt nur viel. „Ich hatte ganz vergessen, was der Himmel morgens für Farben hat.“', options: [['Sich dazusetzen.', 'sit'], ['Wir haben die Zwei gesehen.', 'seen']] },
-      sit: { text: 'Ihr setzt euch links und rechts neben sie. Auf dem Pflaster liegt nur ein einziger Schatten, und das ist ihrer. „Passt doch“, sagt sie.', options: [['Die Zwei haben nach dir gefragt.', 'asked']] },
-      seen: { text: '„Haben sie …“ Veyra redet nicht weiter. „Ach, lasst gut sein. Ich war ja erst sieben, wer merkt sich schon so ein Kind.“', options: [['Sie haben nach dir gefragt.', 'asked']] },
-      asked: { text: 'Eine Weile sagt sie nichts. Dann steht sie auf und legt Holz nach, am hellen Morgen. „Ich halte den Splitter trotzdem weiter warm, so war es abgemacht. Und jetzt kommt essen. Heute sieht man endlich mal, ob das Brot verbrannt ist.“', options: [['Wir kommen.']] },
+    talk('talk_veyra_after_guardian', { needs: [B.guardian, 'talk_veyra_after_stag'] }, {
+      a: { tone: 'happy', text: 'Zwei Splitter! So weit ist vor euch noch niemand gekommen. Sagt, hat der Wächter jetzt seine Ruhe?', options: [['Ja. Am Ende hat er uns geglaubt.', 'rest'], ['Ja. Und wo ist der dritte Splitter?', 'next']] },
+      rest: { tone: 'sad', text: 'Das freut mich für ihn. Hundert Jahre lang stand er allein an diesem Tor, nur weil er es dem König versprochen hatte.', options: [['Wo ist der dritte Splitter?', 'next']] },
+      next: {
+        tone: 'neutral', text: 'Unter der Stadt, im Versunkenen Heiligtum. Dort ist das Orakel ertrunken, eine Frau, die in die Zukunft sehen konnte. Sie hat den Splitter bei sich. Wählt am Portal „Das Versunkene Heiligtum“.',
+        alt: [[B.oracle, 'Unter der Stadt, im Versunkenen Heiligtum, beim Ertrunkenen Orakel. Aber das wisst ihr ja schon, ihr habt ihn euch inzwischen geholt.']],
+        options: [['Alles klar.']],
+      },
     }),
-    talk('talk_veyra_night', { needs: [B.heart], later: 'talk_veyra_heart' }, {
-      a: { text: 'Gestern ist es wieder dunkel geworden, so dunkel wie früher. Ich habe geflucht, und dann habe ich meine Hand angesehen. Die hat den Splitter damals so fest gehalten, dass ich sie erst nach einem Jahr wieder aufbekommen habe.', options: [['Halten die Zwei wieder fest?', 'sleep']] },
-      sleep: { text: 'Ja, im Schlaf. Wer hundert Jahre festgehalten hat, greift auch im Traum wieder zu, und unter jedem gelösten Finger sitzt der nächste noch fester. Aber der Morgen dauert jedes Mal ein bisschen länger, das schreibe ich mir auf.', options: [['Dann gehen wir wieder hinauf.', 'again'], ['Und wenn es nie aufhört?', 'never']] },
-      again: { text: '„Das habe ich mir schon gedacht“, sagt sie und lacht. „Aber geht immer zu zweit, hört ihr?“', options: [['Immer.']], group: { text: '„Das habe ich mir schon gedacht“, sagt sie und lacht. „Aber geht immer zusammen, hört ihr?“' } },
-      never: { text: 'Dann haben wir eben immer wieder einen Morgen. Vorher hatte ich hundert Jahre lang keinen einzigen, also beschwere ich mich nicht.', options: [['Leg ein Scheit für uns nach.']] },
+    talk('talk_veyra_after_oracle', { needs: [B.oracle, 'talk_veyra_after_guardian'] }, {
+      a: { tone: 'surprised', text: 'Drei Splitter, jetzt fehlt nur noch einer! Aber ihr seht erschrocken aus. Was ist passiert?', options: [['Das Orakel sagt, Karhaz lebt noch.', 'alive']] },
+      alive: { tone: 'surprised', text: 'Er lebt? Nach hundert Jahren? Dann hat er bestimmt auch einen Splitter, und der hält ihn am Leben.', options: [['Hast du ihn gekannt?', 'known'], ['Dann holen wir uns seinen Splitter.', 'next']] },
+      known: { tone: 'sad', text: 'Ich habe ihn einmal gesehen, als Kind. Er trug seine kleine Tochter Linn auf den Schultern und lachte. Im Winter danach ist sie erfroren, und er wollte nie wieder einen Winter erleben.', options: [['Trotzdem müssen wir ihn aufhalten.', 'next']] },
+      next: {
+        tone: 'neutral', text: 'Ja. Geht in die Aschelande, dort war früher sein Land. Wenn ihr seinen Splitter habt, sind es vier, und die Zitadelle öffnet sich. Wählt am Portal „Die Aschelande“.',
+        alt: [[B.tyrant, 'Ja. Und das habt ihr inzwischen auch geschafft: Karhaz ist besiegt, und ihr habt alle vier Splitter.']],
+        options: [['Alles klar.']],
+      },
+    }),
+    talk('talk_veyra_after_tyrant', { needs: [B.tyrant, 'talk_veyra_after_oracle'] }, {
+      a: { tone: 'triumph', text: 'Alle vier Splitter! Jetzt ist die Zitadelle offen. Dort wartet das Herz der Eclipse. Es hält die Sonne an der Kette fest.', options: [['Was ist das Herz der Eclipse?', 'heart']] },
+      heart: { tone: 'sad', text: 'Zwei Menschen, ein Bruder und eine Schwester. Sie waren die Sonnenhüter. Karhaz hat sie mit der Sonne zusammen angekettet, und in hundert Jahren sind sie zu einem Wesen verwachsen.', options: [['Müssen wir sie töten?', 'free']] },
+      free: { tone: 'neutral', text: 'Nein, ihr müsst die Kette zerschlagen. Sie zwingt die beiden zu kämpfen, obwohl sie das gar nicht wollen. Wenn die Kette reißt, sind sie frei, und die Sonne auch.', options: [['Dann befreien wir sie.', 'next']] },
+      next: {
+        tone: 'think', text: 'Wählt am Portal „Die Zitadelle der Eclipse“. Und noch etwas: Ich war sieben, als die Sonne verschwand. Einen Sonnenaufgang würde ich gern noch einmal sehen.',
+        alt: [[B.heart, 'Das habt ihr ja auch getan. Wisst ihr, ich war sieben, als die Sonne verschwand. Ich hatte mir so gewünscht, noch einmal einen Sonnenaufgang zu sehen.', 'happy']],
+        options: [['Den sollst du bekommen.']],
+      },
+    }),
+    talk('talk_veyra_after_heart', { needs: [B.heart, 'talk_veyra_after_tyrant'] }, {
+      a: { tone: 'happy', text: 'Die Sonne ist aufgegangen! Ich habe hier am Portal gestanden und zugesehen, und natürlich habe ich geweint. Ich danke euch von Herzen.', options: [['War es so schön wie früher?', 'nicer'], ['Ist jetzt alles vorbei?', 'night']] },
+      nicer: { tone: 'laugh', text: 'Schöner! Als Kind habe ich nie richtig hingesehen. Ich dachte ja, morgen kommt sowieso der nächste.', options: [['Ist jetzt alles vorbei?', 'night']] },
+      night: { tone: 'neutral', text: 'Noch nicht ganz. Nachts wächst die Kette wieder zusammen und holt die Bosse zurück. Aber jeder Sieg über sie macht die Tage länger. Sucht euch am Portal aus, wo ihr weiterkämpft.', options: [['Wir machen weiter.']] },
+    }),
+    talk('talk_veyra_long_days', { needs: [B.heart], later: 'talk_veyra_after_heart' }, {
+      a: { tone: 'happy', text: 'Ich habe mir einen Stuhl nach draußen gestellt. Jeden Morgen sitze ich dort und sehe zu, wie die Sonne aufgeht.', options: [['Wie alt bist du eigentlich?', 'age'], ['Was können wir noch tun?', 'more']] },
+      age: { tone: 'laugh', text: 'Hundertsieben. Der Splitter im Feuer hält mich gesund, und außerdem war ich viel zu neugierig, um vorher zu sterben.', options: [['Und was können wir noch tun?', 'more']] },
+      more: { tone: 'neutral', text: 'Besiegt die Bosse, sooft sie zurückkommen, dann bleibt es jeden Tag länger hell. Wird es euch zu leicht, dann stellt am Portal eine höhere Schwierigkeit ein.', options: [['Das machen wir.']] },
     }),
   ],
   idle: [
-    { text: 'Buche brennt ganz still, aber Kiefer knackt und erzählt. Heute wollte ich Gesellschaft, also habe ich Kiefer genommen.' },
-    { text: 'Ihr habt vorhin im Schlaf nacheinander gegriffen, genau im selben Moment.' },
-    { text: 'Das Tor summt schon wieder. Ich wollte mal mitsummen, aber es hält den Ton nicht.' },
-    { text: 'Nicht so nah ans Feuer! Ach was, bleibt ruhig sitzen, euch tut es ja nichts.' },
-    { text: 'Noch elf Scheite, dann ist Morgen. Das sagt man hier so, es sind nämlich immer elf.', until: B.heart },
-    { text: 'Mittags sitze ich jetzt in der Sonne und schlafe ein. Skandalös, in meinem Alter.', needs: [B.heart] },
+    { tone: 'neutral', text: 'Der erste Splitter ist in den Verlorenen Wäldern, beim Hohlen Hirsch. Geht einfach hier durch das Portal.', until: B.stag },
+    { tone: 'neutral', text: 'Der zweite Splitter ist in Valtheris, beim Gefallenen Wächter. Wählt am Portal die Ruinen aus.', needs: [B.stag], until: B.guardian },
+    { tone: 'neutral', text: 'Der dritte Splitter ist im Versunkenen Heiligtum, beim Ertrunkenen Orakel. Wählt es am Portal aus.', needs: [B.guardian], until: B.oracle },
+    { tone: 'neutral', text: 'Den vierten Splitter hat Karhaz. Ihr findet ihn in den Aschelanden, das Portal bringt euch hin.', needs: [B.oracle], until: B.tyrant },
+    { tone: 'neutral', text: 'Ihr habt alle vier Splitter. Geht durch das Portal in die Zitadelle und zerschlagt die Kette!', needs: [B.tyrant], until: B.heart },
+    { tone: 'neutral', text: 'Nachts kommen die Bosse zurück. Jedes Mal, wenn ihr einen besiegt, wird der nächste Tag etwas länger.', needs: [B.heart] },
+    { tone: 'neutral', text: 'Wenn ihr im Kampf fallt, wacht ihr hier am Feuer wieder auf. Ihr verliert dabei einen Teil eurer Vorräte, aber nie eure Ausrüstung.' },
+    { tone: 'happy', text: 'Redet auch mit den anderen. Brannoc verbessert eure Waffen, und Ysolde weiß, wie die Bosse kämpfen.' },
+    { tone: 'think', text: 'Den Splitter im Feuer habe ich als Kind auf unserem Feld gefunden. Er war warm, und da habe ich ihn einfach behalten.' },
+    { tone: 'happy', text: 'Setzt euch ruhig mal ans Feuer. Der Splitter zeigt manchmal Bilder von früher.' },
   ],
 };

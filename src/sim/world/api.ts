@@ -1,6 +1,6 @@
 /** Werkzeugkasten für Ereignisse, Interaktionen und Dialoge. Inhalte in `data/events` benutzen nur dies und `World`. */
 import type { ResourceId } from '../../contracts/ids';
-import type { DialogOption, DialogSpec, Interactable } from '../../contracts/sim';
+import type { DialogOption, DialogSpec, Interactable, Tone } from '../../contracts/sim';
 import type { World } from '../World';
 import { rollChest } from '../loot';
 import { grantBoon, rollBoons } from '../combat/boons';
@@ -19,8 +19,8 @@ export const calm = (w: World, roomId: number) => !fightIn(w, roomId);
 /** Laufende Nummer für Dialogkennungen, je Welt */
 const nextSerial = (w: World): number => (w.mem.serial = (w.mem.serial ?? 0) + 1);
 /** Stellt eine Frage im Namen eines Ereignisses; die Antwort landet in dessen `choose` ('close' = weggegangen). */
-export function ask(w: World, playerId: number, i: Interactable, d: { title?: string; speaker?: string; text: string; options: DialogOption[]; kind?: DialogSpec['kind'] }) {
-  const ev = eventDef(i.data.event)!; showDialog(w, playerId, { id: `ev_${ev.id}_${nextSerial(w)}`, title: d.title ?? ev.name, speaker: d.speaker, text: d.text, kind: d.kind ?? 'choice', options: d.options }, 'event', { i: i.id });
+export function ask(w: World, playerId: number, i: Interactable, d: { title?: string; speaker?: string; text: string; who?: string; tone?: Tone; options: DialogOption[]; kind?: DialogSpec['kind'] }) {
+  const ev = eventDef(i.data.event)!; showDialog(w, playerId, { id: `ev_${ev.id}_${nextSerial(w)}`, title: d.title ?? ev.name, speaker: d.speaker, text: d.text, ...(d.who ? { who: d.who, tone: d.tone ?? 'neutral' } : {}), kind: d.kind ?? 'choice', options: d.options }, 'event', { i: i.id });
 }
 DialogHandlers.add('event', (w, pid, option, data) => { const i = w.state.interactables.find((o) => o.id === data.i), ev = i && eventDef(i.data.event); if (ev && i) ev.choose?.(w, pid, option, i); });
 export const story = (w: World, playerId: number, flag: string) => { const s = storyOf(w, playerId); if (!s.has(flag)) { s.add(flag); w.emit({ type: 'story', playerId, flag }); } };

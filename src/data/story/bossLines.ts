@@ -1,77 +1,79 @@
 /** Worte der Bosse. `first` beim ersten Kampf, `again`, sobald alle Spieler ihn schon einmal besiegt haben. */
 import type { BossId } from '../../contracts/ids';
-type Moments = { intro: string[]; phase2: string[]; phase3: string[]; death: string[] };
+import type { Tone } from '../../contracts/sim';
+export interface BossLine { text: string; tone: Tone }
+export type BossMoments = { intro: BossLine[]; phase2: BossLine[]; phase3: BossLine[]; death: BossLine[] };
+const l = (tone: Tone, text: string): BossLine => ({ text, tone });
 /** `group`: Fassung für drei und vier Spieler, wo eine Zeile ihre Zahl nennt */
-export const BOSS_LINES: Record<BossId, { first: Moments; again: Moments; group?: { first?: Partial<Moments>; again?: Partial<Moments> } }> = {
+export const BOSS_LINES: Record<BossId, { first: BossMoments; again: BossMoments; group?: { first?: Partial<BossMoments>; again?: Partial<BossMoments> } }> = {
   hollow_stag: {
     first: {
-      intro: ['Ihr riecht nach gar nichts. Genau wie beim letzten Mal, als ihr hier gestorben seid.'],
-      phase2: ['Für diese Wege habe ich mein Herz gegeben. Hinaus führt keiner davon!'],
-      phase3: ['Ich habe versprochen, die Zwei zu verstecken. Vor jedem, auch vor euch!'],
-      death: ['Geht nur, die Wege sind offen. Ich muss sie vor niemandem mehr verstecken.'],
+      intro: [l('threat', 'Ich bin der Hüter dieses Waldes. Ich habe den Splitter verschluckt, damit Karhaz ihn nie bekommt. Auch ihr kriegt ihn nicht!')],
+      phase2: [l('hurt', 'Der Splitter brennt in mir! Ich kann nicht mehr klar denken. Lauft weg, solange ihr noch könnt!')],
+      phase3: [l('angry', 'Niemand verlässt meinen Wald! Niemand verrät Karhaz, wo der Splitter ist!')],
+      death: [l('happy', 'Endlich hört das Brennen auf. Nehmt den Splitter und bringt ihn weit weg von Karhaz. Danke.')],
     },
     again: {
-      intro: ['Da kommt wieder jemand ohne Geruch. Das könnt nur ihr sein.', 'Durch euch durfte ich endlich schlafen. Aber die Nacht hat mich wieder geweckt.'],
-      phase2: ['Ich bin innen ganz leer. Jetzt wächst mir der Wald hinein.', 'Umkehren könnt ihr nicht mehr. Hinter euch ist der Weg schon zugewachsen.'],
-      phase3: ['Zeigt mir noch einmal, dass ihr es ernst meint! Umsonst kommt hier keiner durch!'],
-      death: ['Lasst mich einfach liegen. Die Nacht weckt mich noch früh genug.', 'Legt mich ins Moos, da bin ich bei meinem Herzen.'],
+      intro: [l('sad', 'Ihr seid es. Ich will nicht gegen euch kämpfen, aber die Kette der Sonne zwingt mich. Macht es kurz!'), l('threat', 'Die Kette hat mich zurückgeholt. Besiegt mich noch einmal, dann habe ich wieder Ruhe!')],
+      phase2: [l('hurt', 'Passt auf, gleich verschwinde ich im Nebel! Ich kann nichts dagegen tun!')],
+      phase3: [l('angry', 'Jetzt kommen meine Dornen! Lockt mich hinein, dann hänge ich selbst darin fest!')],
+      death: [l('happy', 'Danke. Jetzt habe ich wieder eine Weile Ruhe.'), l('happy', 'Gut gekämpft. Die Wege aus dem Wald sind wieder offen.')],
     },
   },
   fallen_guardian: {
-    group: { first: { intro: ['Ich warte hier auf die Zwei. Und ihr seid schon mal zu viele.'] } },
     first: {
-      intro: ['Ich warte hier auf die Zwei. Dass ihr zu zweit kommt, beweist noch gar nichts.'],
-      phase2: ['Diese Schritte kenne ich doch. Wer hat euch beigebracht, so zu gehen?'],
-      phase3: ['Ich habe hundert Jahre lang nicht geblinzelt! Sagt ihnen das, wenn ihr sie seht!'],
-      death: ['Ihr seid es ja wirklich. „Bald“, habt ihr gesagt. … Dann ist meine Wache jetzt zu Ende.'],
+      intro: [l('threat', 'Halt, Diebe! Ich bin der Wächter von Valtheris. Ich habe geschworen, den Splitter dieser Stadt zu beschützen!')],
+      phase2: [l('angry', 'Für Diebe kämpft ihr gut. Aber an mir ist in hundert Jahren keiner vorbeigekommen!')],
+      phase3: [l('hurt', 'Ich habe es dem König geschworen! Ich darf nicht aufhören!')],
+      death: [l('sad', 'Ihr seid keine Diebe, ihr wollt die Sonne retten. Dann nehmt den Splitter. Meine Wache ist zu Ende.')],
     },
     again: {
-      intro: ['Ihr seid zurück, und ich stehe wieder hier. Die Nacht hat mir keine Ablösung geschickt.', 'Parole? … Schon gut. Ich habe euch am Schritt erkannt.'],
-      phase2: ['Lasst jetzt bloß nicht nach, ich will abgelöst werden!', 'Meinen Eid habe ich längst erfüllt. Aber die Rüstung kämpft einfach weiter.'],
-      phase3: ['Schlagt fester zu! Diesmal will ich länger schlafen!'],
-      death: ['Wachablösung. Diesmal pünktlich.', 'Ihr habt Wort gehalten. Mehr wollte ich nicht.'],
+      intro: [l('sad', 'Ich weiß, dass ihr keine Diebe seid. Aber die Kette der Sonne lässt mich nicht los. Verteidigt euch!'), l('threat', 'Ihr schon wieder! Die Kette hat mich geweckt, und ich muss das Tor bewachen. Zieht eure Waffen!')],
+      phase2: [l('angry', 'Vorsicht, jetzt werde ich schneller!')],
+      phase3: [l('hurt', 'Gleich leuchten zwei Siegel auf! Haltet beide, dann bin ich wehrlos!')],
+      death: [l('happy', 'Wachablösung. Danke, jetzt kann ich mich ausruhen.'), l('happy', 'Ihr habt gewonnen, und ich bin froh darüber.')],
     },
   },
   drowned_oracle: {
     first: {
-      intro: ['Ich habe euch fortgehen sehen und wiederkommen. Nur dazwischen wart ihr nirgends.'],
-      phase2: ['Seht ins Wasser. Es zeigt alles, was davorsteht. Warum euch nicht?'],
-      phase3: ['Alle bitten mich um Licht, und keiner fragt, was es verdeckt!'],
-      death: ['Die Sonne ist nie erloschen. Jemand hat sie … zugedeckt.'],
+      intro: [l('angry', 'Ich bin das Orakel. Ich habe alle vor Karhaz gewarnt, und keiner hat mir geglaubt. Darum bin ich ertrunken. Ihr seid schuld!')],
+      phase2: [l('threat', 'Ihr glaubt mir auch nicht? Dann findet doch heraus, welche von uns die echte ist!')],
+      phase3: [l('sad', 'Ich habe hier unten um Hilfe gerufen! Niemand ist gekommen!')],
+      death: [l('sad', 'Ihr habt mir zugehört. Dann glaubt mir auch das: Karhaz lebt noch. Ihr findet ihn in den Aschelanden.')],
     },
     again: {
-      intro: ['Ihr wollt wieder wissen, was mit der Sonne ist. Fragt diesmal genauer.', 'Ich habe gewusst, dass ihr wiederkommt. Gehofft habe ich, dass ich mich irre.'],
-      phase2: ['Ich suche euch noch immer im Wasser. Es zeigt euch einfach nicht.', 'Ihr hofft auf eine andere Antwort. Ich habe aber nur diese eine.'],
-      phase3: ['Euch sage ich nichts mehr voraus. Ihr haltet euch ja doch nie daran!'],
-      death: ['Die Sonne ist zugedeckt, dabei bleibe ich. Alles andere müsst ihr die Zwei fragen.', 'Wie still es ist. Endlich fragt mich keiner mehr etwas.'],
+      intro: [l('sad', 'Ich gebe euch keine Schuld mehr. Aber die Kette der Sonne zwingt mich trotzdem zu kämpfen.'), l('threat', 'Ich habe vorhergesehen, dass ihr wiederkommt. Die Kette hält mich fest, also wehrt euch!')],
+      phase2: [l('surprised', 'Gleich seht ihr mich mehrmals! Nur die echte weint!')],
+      phase3: [l('hurt', 'Ich kann das Wasser nicht aufhalten! Passt auf euch auf!')],
+      death: [l('happy', 'Das habe ich vorhergesehen. Diesmal habe ich mich darauf gefreut.'), l('happy', 'Endlich ist es still. Danke, dass ihr mir geglaubt habt.')],
     },
   },
   ash_tyrant: {
     first: {
-      intro: ['Hundert Jahre, und ihr steht noch immer vor meiner Sonne!'],
-      phase2: ['Ja, ich habe die Kette schmieden lassen! Ich habe gezogen, und die Sonne ist gekommen! Macht mir das erst mal nach!'],
-      phase3: ['Nie wieder Winter, nie wieder ein Kind, das erfriert! Das hatte ich geschafft, und ihr habt die Sonne zugedeckt!'],
-      death: ['Ihr seid ja nur … der Schatten der Zwei. Und so etwas besiegt mich. … Mir ist kalt, Linn.'],
+      intro: [l('threat', 'Ich bin Fürst Karhaz, und die Sonne gehört mir! Meine Tochter Linn ist im Winter erfroren. Einen Winter wird es nie wieder geben!')],
+      phase2: [l('angry', 'Ja, die Sonne hat mein Land verbrannt! Aber gefroren hat hier nie wieder jemand!')],
+      phase3: [l('angry', 'Ihr wollt mir die Sonne wegnehmen? Dann verbrennt ihr mit mir!')],
+      death: [l('sad', 'Linn … ich wollte doch nur, dass kein Kind mehr friert. Nehmt meinen Splitter. Lasst die Sonne frei.')],
     },
     again: {
-      intro: ['Ah, der Schatten ist zurück! Richtet den Zweien da oben aus, dass ich noch immer ziehe!', 'Ihr denkt, Asche brennt kein zweites Mal? Dann seht gut zu!'],
-      phase2: ['Glaubt bloß nicht, dass mir etwas leidtut! Ich habe nur kurz gelegen!', 'Zweitausend Glieder hat meine Kette! Ich zähle sie jede Nacht, und es fehlt kein einziges!'],
-      phase3: ['Ich wollte doch nur einen Sommer! Einen einzigen, der bleibt!'],
-      death: ['Es ist ja warm … Und ganz ohne Kette. Wie macht ihr das?', 'Linn? Deck dich zu. Ich … bin gleich da.'],
+      intro: [l('sad', 'Ich weiß jetzt, dass ich unrecht hatte. Aber meine eigene Kette lässt mich nicht gehen. Kämpft!'), l('threat', 'Kommt her! Wenn ihr mich besiegt, wird der Tag ein Stück länger. Das hätte Linn gefallen.')],
+      phase2: [l('angry', 'Gleich schmiede ich am Amboss! Zerschlagt meinen Schild, bevor ich fertig bin!')],
+      phase3: [l('hurt', 'Der ganze Boden wird heiß! Schaut hin, wo ihr steht!')],
+      death: [l('happy', 'Gut so. Lasst die Sonne scheinen.'), l('sad', 'Ist es draußen hell? Dann hat es sich gelohnt.')],
     },
   },
   eclipse_heart: {
     first: {
-      intro: ['Ihr klingt wie wir. – Wir klingen wie ihr. – Geht weg, es ist heiß.'],
-      phase2: ['Wenn ich loslasse, verbrennt alles. – Wenn du loslässt, bin ich allein.'],
-      phase3: ['Ich weiß nicht mehr, welche Hand meine ist. – Ich auch nicht. Welche soll ich denn loslassen?'],
-      death: ['Halt mich. – Ich halte dich doch. – Halt mich … weniger.'],
+      intro: [l('sad', 'Wir haben die Sonne gehütet. – Karhaz hat uns mit ihr angekettet. – Wir wollen nicht kämpfen! – Aber die Kette zwingt uns!')],
+      phase2: [l('hurt', 'Die Kette zieht sich fester! – Gleich wird es dunkel! – Bleibt im Licht!')],
+      phase3: [l('surprised', 'Zwei Siegel halten die Kette! – Haltet beide fest, dann kommen wir frei!')],
+      death: [l('triumph', 'Die Kette ist gerissen! – Bruder, ich kann meine Hände bewegen! – Wir sind frei!')],
     },
     again: {
-      intro: ['Wir haben geträumt, es brennt. – Wir haben wieder zugefasst. – Verzeiht.', 'Ihr schon wieder. – Wir schon wieder.'],
-      phase2: ['Nur noch diese eine Nacht. – Das sagst du jede Nacht.', 'Ich war zuerst müde. – Nein, ich.'],
-      phase3: ['Die Finger gehen nicht auf! – Dann zieht fester, ihr da unten!'],
-      death: ['Das ging schneller als gestern. – Ein bisschen. – Das zählt auch.', 'Ist schon Morgen? – Gleich. – Dann lass los.'],
+      intro: [l('sad', 'Die Kette hat uns wieder gepackt. – Nur für diese Nacht. – Helft ihr uns noch einmal?'), l('happy', 'Da seid ihr ja! – Wir haben gehofft, dass ihr kommt. – Passt auf, die Kette zwingt uns zu kämpfen!')],
+      phase2: [l('hurt', 'Gleich wird es dunkel! – Bleibt im Licht!')],
+      phase3: [l('surprised', 'Fast geschafft! – Jetzt noch die beiden Siegel!')],
+      death: [l('triumph', 'Wieder frei! – Und der Tag ist ein Stück länger geworden!'), l('happy', 'Danke! – Bis die Kette uns wieder holt. – Dann kommt ihr ja.')],
     },
   },
 };
