@@ -52,7 +52,8 @@ export class Mission implements Expedition {
   join(who: Traveler, beside: string): boolean {
     const id = who.account.id, s = this.seatOf(id); if (s) { if (who.line) this.resume(id, who.line); return true; }
     const g = this.guests.find((x) => x.who.account.id === id); if (g) { this.hero(id, who.hero, who.companion, who.tint); g.who = who; g.beside = beside; return true; }
-    const d = this.door; if (d === 'closed' || d === 'full') return false; const pause = (this.crew.get(id)?.ids.length ?? 0) >= VISITS; this.guests.push({ who, beside, entry: '', state: 'new', after: pause ? this.env.now() + AGAIN : 0 }); if (pause) who.line?.send({ t: 'notice', text: `Du warst schon oft in dieser Mission. In ${AGAIN / 1000} Sekunden kannst du wieder dazu.`, tone: 'info' }); this.tell(); return true;
+    const d = this.door; if (d === 'closed' || d === 'full') return false; const often = (this.crew.get(id)?.ids.length ?? 0) >= VISITS; this.guests.push({ who, beside, entry: '', state: 'new', after: often ? this.env.now() + AGAIN : 0 });
+    if (often) who.line?.send({ t: 'notice', text: `Du bist hier schon oft gegangen und wiedergekommen. In ${AGAIN / 1000} Sekunden kannst du wieder hinein.`, tone: 'info' }); this.tell(); return true;
   }
   unjoin(accountId: string) { const g = this.guests.find((x) => x.who.account.id === accountId); if (g) { this.drop(g); this.tell(); } }
   private drop(g: Guest) { this.guests = this.guests.filter((x) => x !== g); if (g.state === 'ready') this.cancel(g.entry, g.who.account.id); }

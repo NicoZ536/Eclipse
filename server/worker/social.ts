@@ -5,6 +5,7 @@ import { FAULT } from '../fault';
 import type { Db } from './db';
 
 const DAY = 864e5, /** so lange liegt eine Meldung beim Betreiber */ REPORT_DAYS = 30, /** Meldungen eines Kontos am Tag */ REPORTS = 10, /** Zeilen je Meldung */ LINES = 10, PAGE = 30;
+/** So lange (ms) liegen Zeilen für eine Meldung bereit: aus Umgebung und Gruppe, und aus einem Verlauf, den Blockieren oder Trennen beendete */ export const EVIDENCE_MS = 1_800_000;
 
 /** Ein anderes Konto; `id` ist die innere Nummer und verlässt den Dienst nie */
 export interface Other { id: number; publicId: string; name: string }
@@ -29,6 +30,7 @@ const withHero = (r: Row): OtherHero => { const c = r.brief ? (JSON.parse(r.brie
 
 /** Freundschaften, Blockierungen, Nachrichten unter Freunden, Meldungen, Schreibverbote. Läuft im Helferfaden; jeder Auftrag ist in sich abgeschlossen. */
 export class Social {
+  /** `Leser>Verfasser` → was von einem beendeten Verlauf noch eine Meldung belegen kann. Nur im Speicher; zu sehen bekommt es kein Spieler mehr. */ private ended = new Map<string, { at: number; lines: ReportLine[] }>();
   constructor(private db: Db, private now: () => number = Date.now) {}
 
   // ------------------------------------------------------------ Nachschlagen
@@ -40,14 +42,20 @@ export class Social {
   private count(sql: string, ...a: number[]) { return this.db.get<{ n: number }>(`SELECT count(*) n FROM ${sql}`, ...a)!.n; }
   private friendCount(id: number) { return this.count('friendships WHERE (a=?1 OR b=?1) AND asked_by IS NULL', id); }
   private asked(id: number) { return this.count('friendships WHERE (a=?1 OR b=?1) AND asked_by=?1', id); }
-  private received(id: number) { return this.count('friendships WHERE (a=?1 OR b=?1) AND asked_by<>?1', id); }
+  /** Unbeantwortetes verfällt, sonst blieben die Plätze beider Seiten auf Dauer belegt. */
+  private lapse(...ids: number[]) { for (const id of ids) this.db.run('DELETE FROM friendships WHERE (a=?1 OR b=?1) AND asked_by IS NOT NULL AND since<=?2', id, this.now() - SOCIAL.requestDays * DAY); }
+  /** Sind alle Plätze belegt, weicht die älteste Anfrage der neuen. Verborgene zählen für sich: Wen jemand blockiert hat, der verdrängt dort niemanden. */
+  private makeRoom(to: number, hidden: boolean) {
+    const l = this.db.all<{ a: number; b: number }>(`SELECT a, b FROM friendships f WHERE (a=?1 OR b=?1) AND asked_by<>?1 AND EXISTS (SELECT 1 FROM blocks k WHERE k.account_id=?1 AND k.other_id=f.asked_by)=?2 ORDER BY since DESC, rowid DESC LIMIT -1 OFFSET ?3`, to, Number(hidden), SOCIAL.requests - 1);
+    for (const r of l) this.db.run('DELETE FROM friendships WHERE a=? AND b=?', r.a, r.b);
+  }
 
   load(id: number): StoredSocial {
     const since = this.now() - SOCIAL.dmDays * DAY, mute = this.db.get<{ until: number }>('SELECT until FROM mutes WHERE account_id=? AND until>?', id, this.now());
     const list = this.db.all<Row & { asked_by: number | null; seen: number; unread: number; hidden: number }>(
       `SELECT ${OTHER}, ${BRIEF}, f.asked_by, o.last_seen_at seen, EXISTS (SELECT 1 FROM blocks k WHERE k.account_id=?1 AND k.other_id=o.id) hidden,
         (SELECT count(*) FROM messages m WHERE m.a=f.a AND m.b=f.b AND m.from_id<>?1 AND m.id>CASE WHEN f.a=?1 THEN f.read_a ELSE f.read_b END AND m.sent_at>?2) unread
-       FROM friendships f JOIN accounts o ON o.id=CASE WHEN f.a=?1 THEN f.b ELSE f.a END WHERE f.a=?1 OR f.b=?1 ORDER BY o.name_key`, id, since);
+       FROM friendships f JOIN accounts o ON o.id=CASE WHEN f.a=?1 THEN f.b ELSE f.a END WHERE (f.a=?1 OR f.b=?1) AND (f.asked_by IS NULL OR f.since>?3) ORDER BY o.name_key`, id, since, this.now() - SOCIAL.requestDays * DAY);
     return {
       friends: list.filter((r) => r.asked_by === null).map((r) => ({ ...withHero(r), lastSeen: r.seen, unread: r.unread })), incoming: list.filter((r) => r.asked_by === r.id && !r.hidden).map(withHero), outgoing: list.filter((r) => r.asked_by === id).map(withHero),
       blocked: this.db.all<Row>(`SELECT ${OTHER} FROM blocks k JOIN accounts o ON o.id=k.other_id WHERE k.account_id=? ORDER BY o.name_key`, id).map(other), blockedBy: this.db.all<{ account_id: number }>('SELECT account_id FROM blocks WHERE other_id=?', id).map((r) => r.account_id), mutedUntil: mute?.until ?? 0,
@@ -64,8 +72,8 @@ export class Social {
   ask(id: number, who: { id?: string; name?: string }): Outcome {
     return this.db.tx(() => {
       const o = who.id !== undefined ? this.byPublic(who.id) : who.name !== undefined ? this.byName(who.name) : null; if (!o) return no('not_found'); if (o.id === id) return no('self'); if (this.blocks(id, o.id)) return no('blocked');
-      const have = this.bond(id, o.id); if (have) { if (have.asked_by === null || have.asked_by === id) return no('already'); return this.befriend(id, o); }
-      if (this.friendCount(id) >= SOCIAL.friends || this.asked(id) >= SOCIAL.requests || this.received(o.id) >= SOCIAL.requests) return no('limit');
+      this.lapse(id, o.id); const have = this.bond(id, o.id); if (have) { if (have.asked_by === null || have.asked_by === id) return no('already'); return this.befriend(id, o); }
+      if (this.friendCount(id) >= SOCIAL.friends || this.asked(id) >= SOCIAL.requests) return no('limit'); this.makeRoom(o.id, this.blocks(o.id, id));
       const [a, b] = this.pair(id, o.id); this.db.run('INSERT INTO friendships (a,b,asked_by,since) VALUES (?,?,?,?)', a, b, id, this.now()); return { ok: true, other: o };
     });
   }
@@ -83,7 +91,15 @@ export class Social {
   drop(id: number, publicId: string, what: 'cancel' | 'remove'): Outcome {
     return this.db.tx(() => { const o = this.byPublic(publicId), have = o && this.bond(id, o.id); if (!o || !have || have.asked_by !== (what === 'cancel' ? id : null)) return no('not_found'); this.part(id, o.id); return { ok: true, other: o }; });
   }
-  private part(x: number, y: number) { const p = this.pair(x, y); this.db.run('DELETE FROM friendships WHERE a=? AND b=?', ...p); this.db.run('DELETE FROM messages WHERE a=? AND b=?', ...p); }
+  private part(x: number, y: number) {
+    const p = this.pair(x, y); this.tidy(); for (const [me, by] of [[x, y], [y, x]] as const) { const lines = this.written(me, by); if (lines.length) this.ended.set(`${me}>${by}`, { at: this.now(), lines }); }
+    this.db.run('DELETE FROM friendships WHERE a=? AND b=?', ...p); this.db.run('DELETE FROM messages WHERE a=? AND b=?', ...p);
+  }
+  /** die letzten Zeilen, die `me` von `by` unter Freunden bekam */
+  private written(me: number, by: number): ReportLine[] { return this.db.all<{ text: string; sent_at: number }>('SELECT text, sent_at FROM messages WHERE a=? AND b=? AND from_id=? ORDER BY id DESC LIMIT ?', ...this.pair(me, by), by, LINES).map((m) => ({ at: m.sent_at, ch: 'friend', text: m.text })); }
+  private tidy() { const old = this.now() - EVIDENCE_MS; for (const [k, e] of this.ended) if (e.at <= old) this.ended.delete(k); }
+  /** Konto gelöscht */
+  forget(id: number) { for (const k of this.ended.keys()) if (k.split('>').includes(String(id))) this.ended.delete(k); }
   block(id: number, publicId: string, on: boolean): Outcome {
     return this.db.tx(() => {
       const o = this.byPublic(publicId); if (!o) return no('not_found'); if (o.id === id) return no('self'); if (!on) return this.db.run('DELETE FROM blocks WHERE account_id=? AND other_id=?', id, o.id).changes ? { ok: true, other: o } : no('not_found');
@@ -109,12 +125,11 @@ export class Social {
   read(id: number, publicId: string) { const o = this.byPublic(publicId); if (!o) return; const [a, b] = this.pair(id, o.id); this.db.run(`UPDATE friendships SET ${a === id ? 'read_a' : 'read_b'}=coalesce((SELECT max(id) FROM messages WHERE a=?1 AND b=?2),0) WHERE a=?1 AND b=?2 AND asked_by IS NULL`, a, b); }
 
   // ------------------------------------------------------------ Melden, Schreibverbot
-  /** `lines`: was der Meldende zuletzt vom Gemeldeten gelesen hat. Nachrichten unter Freunden kommen aus der Datenbank dazu. */
+  /** `lines`: was der Meldende zuletzt vom Gemeldeten gelesen hat. Nachrichten unter Freunden kommen dazu, auch wenn die Freundschaft gerade erst endete. */
   report(id: number, publicId: string, reason: ReportReason, lines: ReportLine[]): Outcome {
     return this.db.tx(() => {
       const o = this.byPublic(publicId); if (!o) return no('not_found'); if (o.id === id) return no('self'); const day = this.now() - DAY; if (this.count('reports WHERE reporter_id=? AND created_at>?', id, day) >= REPORTS) return no('too_fast');
-      const [a, b] = this.pair(id, o.id), own = this.db.all<{ text: string; sent_at: number }>('SELECT text, sent_at FROM messages WHERE a=? AND b=? AND from_id=? ORDER BY id DESC LIMIT ?', a, b, o.id, LINES).map((m) => ({ at: m.sent_at, ch: 'friend', text: m.text }));
-      const all = [...lines, ...own].sort((x, y) => x.at - y.at).slice(-LINES); this.db.run('INSERT INTO reports (reporter_id,account_id,reason,lines,created_at) VALUES (?,?,?,?,?)', id, o.id, reason, JSON.stringify(all), this.now()); return { ok: true, other: o };
+      this.tidy(); const all = [...lines, ...this.written(id, o.id), ...(this.ended.get(`${id}>${o.id}`)?.lines ?? [])].sort((x, y) => x.at - y.at).slice(-LINES); this.db.run('INSERT INTO reports (reporter_id,account_id,reason,lines,created_at) VALUES (?,?,?,?,?)', id, o.id, reason, JSON.stringify(all), this.now()); return { ok: true, other: o };
     });
   }
   reports(most = 50): ReportRow[] {
@@ -129,5 +144,5 @@ export class Social {
     if (until) this.db.run('INSERT INTO mutes (account_id,until,created_at) VALUES (?1,?2,?3) ON CONFLICT(account_id) DO UPDATE SET until=excluded.until', o.id, until, this.now()); else this.db.run('DELETE FROM mutes WHERE account_id=?', o.id); return { id: o.id, until };
   }
   /** Tägliches Aufräumen */
-  sweep() { const t = this.now(); this.db.tx(() => { this.db.run('DELETE FROM messages WHERE sent_at<=?', t - SOCIAL.dmDays * DAY); this.db.run('DELETE FROM reports WHERE created_at<=?', t - REPORT_DAYS * DAY); this.db.run('DELETE FROM mutes WHERE until<=?', t); }); }
+  sweep() { const t = this.now(); this.tidy(); this.db.tx(() => { this.db.run('DELETE FROM friendships WHERE asked_by IS NOT NULL AND since<=?', t - SOCIAL.requestDays * DAY); this.db.run('DELETE FROM messages WHERE sent_at<=?', t - SOCIAL.dmDays * DAY); this.db.run('DELETE FROM reports WHERE created_at<=?', t - REPORT_DAYS * DAY); this.db.run('DELETE FROM mutes WHERE until<=?', t); }); }
 }

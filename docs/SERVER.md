@@ -63,6 +63,7 @@ Gemessen mit Bots auf der echten Simulation samt Netzseite (damals `Replicator` 
 - Die Simulation ist billig, **das Senden bestimmt die Kosten**: Es wächst mit Empfängern mal Figuren, weil jeder Empfänger seinen eigenen Vergleich rechnet. Falls nötig, halbiert ein gemeinsamer Zwischenspeicher der unveränderten Figuren je Takt diesen Anteil. Zum Start braucht es das nicht.
 - 99 % der Schritte blieben unter 6 ms bei 16,7 ms Budget; einzelne Ausreißer bis 28 ms stammen aus Speicherbereinigung und Fremdlast und werden aufgeholt.
 - Speicher: 1,4 MB je Welt, 60 MB Grundlast. Das fertige Paket mit mitgeliefertem Node und den Startregeln belegt leer 122 MB, mit vier Räumen und 16 Verbindungen in der Expedition 162 MB. Speicher begrenzt die Raumzahl nicht.
+- **Alles zugleich** (eigener Prozess mit Heapgrenze und Helferfaden wie im Betrieb, Gegner von der Prüfung gesetzt, echte Leitungen ohne TLS, 3 Minuten): 40 Wanderer in den Zufluchten und zwei volle Missionen mit je 22 Gegnern belegen höchstens 161 MiB von 576. Ein Schritt beider Missionen dauert im Mittel 1,3 ms, 99 % bleiben unter 16 ms, einzelne erreichen 44 ms (Rechner nebenbei stark belastet); 60 Schritte je Sekunde gehalten, nichts verfallen.
 - Karte erzeugen: Zuflucht 11–80 ms, Expedition 75–350 ms. Eine fertige Karte übersteht `structuredClone` (1 ms), `new World(spec, map)` kostet damit 0,1 ms. Auch das Wegenetz (50–70 ms) rechnet der Helfer und schickt es mit; sonst hielte der erste Schritt einer Expedition alle anderen Räume an.
 - **Zuflucht:** 64 Spieler in vier vollen Instanzen, jeder mit 10 Ortsmeldungen je Sekunde: unter 1 % eines Kerns, 3,1 kB/s je Spieler, längster Takt unter 10 ms (`tests/social.load.test.ts`, ohne Socket-Arbeit). Eine ruhende Leitung belegt rund 10 kB, darum dürfen 500 zugleich stehen.
 - Nicht enthalten: Betriebssystem und Socket-Arbeit, Eingaben (30 Pakete je Sekunde und Spieler), Verschlüsselung im Webserver davor.
@@ -109,11 +110,11 @@ Eingestellt sind ab Werk **100 % und 4 Räume**, unabhängig vom Rechner: Er tr�
 
 **Zuflucht.** Instanzen zu 16 Spielern. Gewählt wird nach Gruppe, dann Freunden, dann der vollsten mit Platz; die erste besteht immer, weitere verschwinden, sobald sie leer sind. Verworfen werden Orte außerhalb der Karte und solche, die schneller wären als 8 m und 14 m/s. Bewegungen gehen je Instanz gebündelt hinaus, höchstens alle 100 ms und nur, wenn sich jemand bewegt; wartet beim Empfänger mehr als 64 KB, entfällt sein Anteil.
 
-**Blockieren** gilt am Konto und in beide Richtungen und ist für den Blockierten nicht zu erkennen: Anfragen und Einladungen nimmt der Dienst an wie immer, stellt sie aber nicht zu; Wartezeiten zählen unabhängig vom Ausgang; Meldungen lauten gleich. Freundschaft und Verlauf enden wie bei einer Trennung. In einer gemeinsamen Gruppe bleiben beide, lesen einander aber nicht.
+**Blockieren** gilt am Konto und in beide Richtungen und ist für den Blockierten nicht zu erkennen: Anfragen und Einladungen nimmt der Dienst an wie immer, stellt sie aber nicht zu; Wartezeiten zählen unabhängig vom Ausgang; Meldungen lauten gleich. Freundschaft und Verlauf enden wie bei einer Trennung. In einer gemeinsamen Gruppe bleiben beide, denn eine Ablehnung verriete die Blockierung; dort und in der Mission erreicht den anderen weder Text noch Schnellnachricht, Einladung oder Anfrage.
 
 **Was niemand erfährt:** wer online ist (nur Freunde und wer in derselben Instanz steht), wer ihn blockiert, ob es eine Kennung gibt. Dass ein Kontoname vergeben ist, verrät die Anfrage per Name ebenso wie die Registrierung; nach acht unbekannten Namen geht nur noch einer je fünf Minuten.
 
-**Chat.** 200 Zeichen; Umkehr-, Steuer- und unsichtbare Zeichen fallen weg; Beschimpfungen werden zu Sternchen (`social/words.ts`). Fünf Nachrichten sofort, dann eine je 2 s; Wiederholungen und mehr als zwei Links je Minute werden verworfen. Eine Meldung enthält nur Zeilen, die der Meldende selbst lesen konnte.
+**Chat.** 200 Zeichen; Umkehr-, Steuer- und unsichtbare Zeichen fallen weg; Beschimpfungen werden zu Sternchen (`social/words.ts`). Fünf Nachrichten sofort, dann eine je 2 s; Wiederholungen und mehr als zwei Links je Minute werden verworfen. Eine Meldung enthält nur Zeilen, die der Meldende selbst lesen konnte. Sie liegen dafür 30 Minuten im Speicher, auch die letzten zehn aus einem Verlauf, den Blockieren oder Trennen gerade beendete; zu sehen bekommt den kein Spieler mehr.
 
 **Mission.** `Expeditions` legt die Welt an, `Mission` führt sie. Klassen dürfen mehrfach vorkommen; niemand leitet.
 - **Tür:** `open` = wer kommt, steht sofort darin · `quiet` = wartet auf Ruhe · `full` · `closed` = der Boss ist gefallen. Ruhe bestimmt `unrest` (`src/sim/world/quiet.ts`), im Browser und hier gleich; steht gerade niemand Verbundenes in der Welt, wartet der Beitritt.
@@ -229,9 +230,9 @@ SQLite, eine Datei, `journal_mode=WAL`, `synchronous=FULL`, `foreign_keys=ON`, `
 | `sessions` | `id` PK, `token_hash` eindeutig (SHA-256), `account_id` →, `device`, `created_at`, `last_seen_at`, `expires_at` |
 | `saves` | (`account_id` →, `rev`) PK, `envelope` BLOB (Hülle bytegenau, gzip), `bytes`, `format`, `source`, `device`, `brief` JSON, `issues` JSON, `saved_at`, `keep_until`, `keep_for` (Grund) |
 | `runs` | `id` PK, `region`, `difficulty`, `seed`, `party`, `started_at`, `ended_at`, `outcome` |
-| `run_results` | (`run_id` →, `account_id` →) PK, `character_id`, `state` (`open`, `booked`), `payload` JSON, `summary` JSON, `rev`, `seen` |
+| `run_results` | (`run_id` →, `account_id` →) PK, `character_id`, `state` (`open`, `booked`), `payload` JSON, `summary` JSON, `rev`, `seen`. Gesehene Abrechnungen verschwinden nach 30 Tagen, ungesehene gelten nach 90 als gesehen; von übernommenen Missionen bleibt dann der leere Eintrag gegen doppeltes Abrechnen |
 | `rooms` | `code` PK, `data` JSON, `until` – Gruppen und Einladungslinks, für Erneuerung und Absturz (1.10) |
-| `friendships` | (`a` →, `b` →) PK mit `a < b`, `asked_by` (leer = befreundet), `since`, `read_a`, `read_b` (letzte gelesene Nachricht) |
+| `friendships` | (`a` →, `b` →) PK mit `a < b`, `asked_by` (leer = befreundet), `since`, `read_a`, `read_b` (letzte gelesene Nachricht). Unbeantwortete Anfragen verfallen nach 14 Tagen; hat jemand schon 50, weicht die älteste |
 | `blocks` | (`account_id` →, `other_id` →) PK, `created_at` |
 | `messages` | `id` PK, `a` →, `b` →, `from_id`, `text`, `sent_at` – nur unter Freunden, je Paar die letzten 100, höchstens 30 Tage |
 | `reports` | `id` PK, `reporter_id` →, `account_id` →, `reason`, `lines` JSON, `created_at` – 30 Tage |
