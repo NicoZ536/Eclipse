@@ -8,7 +8,7 @@ export const citadel: ChapterTalks = {
   veyra: [
     talk('talk_veyra_cit_gate', { needs: [open('gate'), 'talk_veyra_after_tyrant'], until: B.heart }, {
       a: { tone: 'think', text: 'Das Portal bringt euch in die Zitadelle, aber nur in die äußeren Höfe. Weiter innen kommt noch ein Tor, und das ist fest verschlossen.', options: [['Wie bekommen wir es auf?', 'locks']] },
-      locks: { tone: 'neutral', text: 'Mit den Splittern! Das Tor hat drei Schlösser, und in jedes gehört einer. Den vierten behalte ich hier. Er hält das Portal offen, damit ihr immer zurückfindet.', options: [['Dann gehen wir gleich zum Tor.', 'yards']] },
+      locks: { tone: 'neutral', text: 'Mit den Splittern! Das Tor hat drei Schlösser, und in jedes gehört einer. Den vierten behalte ich hier für das Portal. Das Tor geht nur langsam auf, also haltet so lange durch.', options: [['Dann gehen wir gleich zum Tor.', 'yards']] },
       yards: { tone: 'neutral', text: 'Räumt vorher die Höfe davor, sonst greifen euch am Tor alle auf einmal an. Ich habe hundert Jahre gewartet, da schaffe ich die paar Tage auch noch.', options: [['Gut, erst die Höfe.']] },
     }),
     talk('talk_veyra_cit_lanterns', { needs: [open('lanterns')], until: B.heart }, {

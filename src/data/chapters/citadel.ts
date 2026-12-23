@@ -10,11 +10,17 @@ export const citadel: ChapterDef = {
     {
       level: 21, name: 'Die äußeren Höfe',
       story: {
-        id: 'cit_gate', kind: 'traces', by: 'veyra', name: 'Das Tor der Splitter', what: 'Schlösser', sites: ['z_vorhof', 'z_sued'],
+        id: 'cit_gate', kind: 'hold', by: 'veyra', name: 'Das Tor der Splitter', what: 'Schlösser', sites: ['z_vorhof', 'z_sued'],
         why: 'Das innere Tor der Zitadelle hat drei Schlösser. In jedes gehört ein Splitter der Sonne. Den vierten braucht Reesa für das Portal.',
         mark: { look: 'rune_stone', prompt: 'Splitter einsetzen', hold: 1.8, lit: true },
-        goal: 'Setzt die Splitter ein', found: ['Der Splitter vom Hohlen Hirsch passt! Das erste Schloss ist offen.', 'Der Splitter aus Valtheris passt! Das zweite Schloss ist offen.', 'Der Splitter vom Orakel! Das Tor geht auf, und drinnen wachen alle auf!'],
-        then: 'Haltet das Tor offen', won: 'Das Tor steht offen und geht nicht mehr zu. Ihr seid in der Zitadelle!',
+        // Die Glut aus Reesas Feuer hält die Splitter im Schloss warm, solange das Tor langsam aufgeht
+        keep: {
+          look: 'rune_stone', stock: 'brazier', name: 'Das letzte Schloss', short: 'Schloss', bring: 'Geht zum letzten Schloss', start: 'Setzt den dritten Splitter ein', prompt: 'Splitter einsetzen',
+          seen: 'Das Tor geht langsam auf! Folgt dem Pfeil, von dort kommen sie!', feed: 'Schloss mit Reesas Glut stärken', fell: 'Der Splitter ist herausgefallen. Setzt ihn wieder ein!', again: 'Setzt den Splitter wieder ein', retry: 'Splitter wieder einsetzen',
+          lost: 'Das Tor ist wieder zugefallen. Der Auftrag ist gescheitert.', boon: 'Das Tor ist halb offen',
+        },
+        goal: 'Setzt die Splitter ein', found: ['Der Splitter vom Hohlen Hirsch passt! Das erste Schloss ist offen.', 'Der Splitter aus Valtheris passt! Jetzt fehlt nur noch der vom Orakel.', 'Alle drei Schlösser sind offen!'],
+        then: 'Beschützt das Schloss, bis das Tor offen ist', won: 'Das Tor steht offen und geht nicht mehr zu. Ihr seid in der Zitadelle!',
       },
     },
     {
