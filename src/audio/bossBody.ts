@@ -10,7 +10,8 @@ import { LENDERS, byKin } from './wardens';
 interface Sigh { name: string; rate: number; db: number }
 const S = (name: string, rate = 1, db = 0): Sigh => ({ name, rate, db });
 /** Solange er offen liegt: Laute im Wechsel … */
-export const KNEEL: Partial<Record<BossId, Sigh[]>> = { fallen_guardian: [S('fg_breath', 0.9, 4), S('mt_plate', 0.66, 3)], frost_nurse: [S('do_breath', 0.8, 3), S('mt_cloth', 0.8, 3)], snow_warden: [S('fg_breath', 1.05, 4), S('mt_plate', 0.8, 3)] };
+export const KNEEL: Partial<Record<BossId, Sigh[]>> = { fallen_guardian: [S('fg_breath', 0.9, 4), S('mt_plate', 0.66, 3)], frost_nurse: [S('do_breath', 0.8, 3), S('mt_cloth', 0.8, 3)], snow_warden: [S('fg_breath', 1.05, 4), S('mt_plate', 0.8, 3)],
+  house_steward: [S('fg_breath', 1.2, 2), S('mt_cloth', 0.7, 4)], cloth_weaver: [S('do_breath', 0.92, 2), S('mt_cloth', 0.9, 4)] };
 /** … oder eine Schleife der Anstrengung; dem Herzen versiegt die Leere. */
 export const KNEEL_LOOP: Partial<Record<BossId, Sigh>> = { hollow_stag: S('hs_strain_loop'), drowned_oracle: S('do_strain_loop'), ash_tyrant: S('at_strain_loop'), eclipse_heart: S('eh_sealed_loop', 0.66, -8) };
 /** Zwischen den Angriffen: ein eigener Atemzug rund alle 4 s, dazwischen kleine Regungen. */
@@ -18,11 +19,12 @@ export const IDLE: Partial<Record<BossId, Sigh[]>> = {
   hollow_stag: [S('hs_breath'), S('fw_beast', 0.74, -4), S('fw_beast', 0.68, -5)], fallen_guardian: [S('fg_breath'), S('mt_plate', 0.72, -3), S('fw_knight', 0.72, -4)],
   drowned_oracle: [S('do_idle'), S('fw_drowned', 0.8, -4), S('fw_drowned', 0.72, -5)], ash_tyrant: [S('at_breath'), S('mt_ember', 0.7, -1), S('fw_ember', 0.7, -4)],
   frost_nurse: [S('do_idle', 0.84), S('fw_drowned', 0.76, -5)], snow_warden: [S('fg_breath', 1.1), S('fw_knight', 0.8, -4)],
+  house_steward: [S('fg_breath', 1.25, -2), S('mt_cloth', 0.76, 1), S('fw_knight', 0.92, -6)], cloth_weaver: [S('do_idle', 0.94, -2), S('mt_cloth', 0.86, 2)],
 };
 /** Das Herz hat seinen Schlag; dazwischen spannt sich selten seine Haut. */
 export const SLOW: Partial<Record<BossId, Sigh>> = { eclipse_heart: S('eh_breath') };
 /** Schwerer Treffer */
-export const PAIN: Record<BossId, Sigh> = { house_steward: S('fg_hurt', 1.06), cloth_weaver: S('en_caster_hurt', 0.8, 6), hollow_stag: S('hs_hurt'), fallen_guardian: S('fg_hurt'), drowned_oracle: S('do_hurt'), ash_tyrant: S('at_hurt'), eclipse_heart: S('eh_hurt'), frost_nurse: S('en_caster_hurt', 0.72, 6), snow_warden: S('en_knight_hurt', 0.78, 6), ...byKin((k, id) => S(k === 'drowned_oracle' ? 'en_caster_hurt' : 'en_knight_hurt', 0.74 + (LENDERS.indexOf(id) % 8) * 0.035 + (LENDERS.indexOf(id) >> 3) * 0.012, 6)) };
+export const PAIN: Record<BossId, Sigh> = { house_steward: S('en_giant_hurt', 1.16, 4), cloth_weaver: S('en_lost_hurt', 0.76, 6), hollow_stag: S('hs_hurt'), fallen_guardian: S('fg_hurt'), drowned_oracle: S('do_hurt'), ash_tyrant: S('at_hurt'), eclipse_heart: S('eh_hurt'), frost_nurse: S('en_caster_hurt', 0.72, 6), snow_warden: S('en_knight_hurt', 0.78, 6), ...byKin((k, id) => S(k === 'drowned_oracle' ? 'en_caster_hurt' : 'en_knight_hurt', 0.74 + (LENDERS.indexOf(id) % 8) * 0.035 + (LENDERS.indexOf(id) >> 3) * 0.012, 6)) };
 /** Alles, was ein Boss davon braucht */
 export const bodySounds = (id: BossId): string[] => [...(KNEEL[id] ?? []), ...(IDLE[id] ?? []), KNEEL_LOOP[id], SLOW[id], PAIN[id]].flatMap((x) => (x ? [x.name] : []));
 /** Zeiten in s: erst fällt er, dann atmet er; Abstand der Atemzüge */ const FALLEN = 0.9, BREATH = 1.15; /** Ruhe nach einem Angriff, Abstand der Lebenszeichen, nie im Gleichmaß */ const REST = 0.3, SIGN = [0.9, 0.4] as const; /** … der Atemzüge des Herzens */ const CALM = 4; /** … zweier Schmerzlaute */ const ACHE = 1.6; /** Holt er aus, endet sein Atem so rasch */ const HUSH = 0.12; /** So lange gehört die Kehle seinem Laut */ const VOICE = 1.7;

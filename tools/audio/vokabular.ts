@@ -46,6 +46,8 @@ export const QUIET: Record<string, string> = Object.fromEntries(([
   ['sicherer Platz, zeigt nur, wo man stehen kann', ['Fläche:bath_refuge', 'Fläche:straw_mat']],
   ['der Held selbst hört den Zustand, am Gegner zeigt ihn das Bild', ['Zustand am Gegner:cold', 'Zustand am Gegner:warm', 'Zustand am Gegner:breathless']],
   ['klingt über sein eigenes Ereignis: bowl_lit und fire_out', ['Gegenstand der Welt:firebowl']],
+  ['klingt über sein eigenes Ereignis: cloth_torn, shutter_open, cover_closed', ['Gegenstand der Welt:sun_cloth', 'Gegenstand der Welt:sun_shutter']],
+  ['das Bild zeigt es: Licht am Boden, gesenkte Haltung, dunkler Saum', ['Zustand am Gegner:daylit', 'Zustand am Gegner:sunstruck', 'Zustand am Gegner:shaded', 'Zustand an mir:sunstruck', 'Zustand an mir:shaded']],
   ['klingt über sein eigenes Ereignis: ice_break und thaw', ['Gegenstand der Welt:ice_door']],
   ['klingt über sein eigenes Ereignis: shrine', ['Gegenstand der Welt:shrine']],
   ['klingt über sein eigenes Ereignis: curse_bind', ['Gegenstand der Welt:cursed_shrine']],
