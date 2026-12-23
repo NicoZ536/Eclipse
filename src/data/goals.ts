@@ -4,7 +4,7 @@ import type { BossId, ResourceId } from '../contracts/ids';
 import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import { JOBS, jobFlag } from './hunts/jobs';
-import { DOOR, DOORS_READY, FROST, FROST_READY, HUNT, HUNTS_READY } from './stages';
+import { DOOR, DOORS_READY, FROST, FROST_READY, HUNT, HUNTS_READY, UNDER, UNDERCITY_READY } from './stages';
 import { housemates } from '../meta/common';
 export type GoalCategory = 'journey' | 'combat' | 'collection' | 'hub';
 export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reise', combat: 'Kampf', collection: 'Sammlung', hub: 'Zuflucht' };
@@ -61,6 +61,7 @@ export const GOALS: readonly GoalDef[] = [
   g('g_ancestors', 'hub', 'sanctuary', 'Dank der Seelen', 'Erwirb 10 Ränge im Heiligtum.', 10, { essence: 200, shards: 10 }, (p) => Object.values(p.hub.sanctuary).reduce((a, b) => a + b, 0)),
   ...(FROST_READY ? frostGoals() : []),
   ...(DOORS_READY ? doorGoals() : []),
+  ...(UNDERCITY_READY ? underGoals() : []),
 ];
 /** Frostkrone */
 function frostGoals() { return [
@@ -85,6 +86,17 @@ function huntGoals() { return [
   g('g_job', 'hub', 'scroll', 'Gern geschehen', 'Erfülle fünf verschiedene Aufträge vom Jagdbrett.', 5, HUNT.goals.jobs, (p) => JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).length),
   g('g_jobs', 'hub', 'scroll', 'Auf euch ist Verlass', 'Erfülle fünfzehn verschiedene Aufträge vom Jagdbrett.', 15, HUNT.goals.jobsMany, (p) => JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).length),
   g('g_rules', 'hub', 'scroll', 'Alles schon gemacht', 'Erfülle Aufträge mit allen acht verschiedenen Regeln.', 8, HUNT.goals.rules, (p) => new Set(JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).map((d) => d.rule)).size),
+]; }
+/** Unterstadt */
+function underGoals() { return [
+  g('g_osric', 'journey', 'lock', 'Aufgeschlossen', 'Besiege Osric, den Ratsherrn, in der Unterstadt von Valtheris.', 1, UNDER.goals.osric, (p) => reached(p, 'councilman', 0)),
+  g('g_osric_dark', 'journey', 'boss', 'Hinter der letzten Tür', 'Besiege Osric, den Ratsherrn, auf Albtraum oder höher.', 1, UNDER.goals.osricDark, (p) => reached(p, 'councilman', 2)),
+  g('g_crier', 'combat', 'boss', 'Ruhe auf der Treppe', 'Besiege Wenzel, den Ausrufer, in der Unterstadt.', 1, UNDER.goals.crier, (p) => (p.story.flags.boss_town_crier ? 1 : 0)),
+  g('g_quiet', 'combat', 'eye', 'Mucksmäuschenstill', 'Kehre siegreich aus der Unterstadt zurück, ohne dass Osric jemanden von euch hört, wenn er lauscht.', 1, UNDER.goals.quiet, (p) => n(p, 'quiet_run')),
+  g('g_bells', 'collection', 'eye', 'Es hat geläutet', 'Läutet zusammen 50 Glocken in der Unterstadt.', 50, UNDER.goals.bells, (p) => n(p, 'bells')),
+  g('g_underlore', 'collection', 'lore', 'Gretas Backbuch', 'Finde alle acht Aufzeichnungen der Unterstadt.', 8, UNDER.goals.lore, (p) => p.story.lore.filter((id) => id.startsWith('greta_')).length),
+  g('g_underevents', 'collection', 'eye', 'Nachbarn von unten', 'Erlebe alle acht Ereignisse der Unterstadt.', 8, UNDER.goals.events, (p) => flags(p, 'event_under_')),
+  g('g_tunnel', 'journey', 'lock', 'Unten durch', 'Durchquere in einem Lauf zwei Gebiete durch einen Gang und besiege beide Bosse.', 1, UNDER.goals.tunnel, (p) => n(p, 'tunnels')),
 ]; }
 /** Vereiste Türen */
 function doorGoals() { return [

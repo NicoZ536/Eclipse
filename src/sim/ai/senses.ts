@@ -6,6 +6,7 @@ import { angleDiff, angleTo, dist } from '../../core/math';
 import { lineClear } from '../movement';
 import { aliveHeroes } from './util';
 import { isGroup } from '../party';
+import { hears, isBlind, startles } from '../world/noise';
 
 export const LEASH = 34;
 /** Statusinstanz ohne Allokation */
@@ -16,11 +17,13 @@ export const seen = (w: World, a: Actor, b: Actor) => w.isAlive(b) && b.team !==
 /** Helden, auf die Angriffe zielen dürfen: kampffähig und nicht unsichtbar */
 export const visibleHeroes = (w: World, a: Actor) => aliveHeroes(w).filter((h) => seen(w, a, h));
 export function canPerceive(w: World, a: Actor, b: Actor, sense: number): boolean {
-  if (!seen(w, a, b)) return false; const d = dist(a.x, a.z, b.x, b.z);
+  if (!seen(w, a, b)) return false; if (isBlind(w, a)) return startles(w, a, b); const d = dist(a.x, a.z, b.x, b.z);
   // Im Rücken wird schlechter gehört als vorne gesehen.
   const back = Math.abs(angleDiff(a.facing, angleTo(a.x, a.z, b.x, b.z))) > 1.9; if (d > (back ? sense * 0.6 : sense)) return false;
   return d < 3 || lineClear(w, a.x, a.z, b.x, b.z);
 }
+/** Weiß dieser Gegner, wo der Held ist? In der Unterstadt nur, solange er ihn hört. */
+const sensed = (w: World, a: Actor, b: Actor) => seen(w, a, b) && (!isBlind(w, a) || hears(w, a, b));
 /** Alarmiert Gruppe: selber Raum in Rufweite oder unmittelbare Nähe. Versetzt, damit nicht alle im selben Moment losstürmen. */
 export function raiseAlarm(w: World, a: Actor) {
   const now = w.state.time; a.mem.alert = true; a.mem.alarmed = true;
@@ -35,7 +38,7 @@ export function pickTarget(w: World, a: Actor, def: EnemyDef): Actor | null {
   const m = a.mem, now = w.state.time, taunt = statusOf(a, 'taunt');
   // Wer in der Gruppe die Verbindung verliert, ist unverwundbar: Sein Spott bindet niemanden mehr.
   if (taunt) { const t = w.actor(taunt.srcId); if (w.isAlive(t) && t.team !== a.team && !(isGroup(w) && t.mem.absent)) { m.target = t.id; m.alert = true; if (!m.alarmed) raiseAlarm(w, a); return t; } }
-  const cur = m.target ? w.actor(m.target) : undefined, curOk = !!cur && !(m.skipId === cur.id && now < m.skipUntil) && seen(w, a, cur) && dist(a.x, a.z, cur.x, cur.z) < LEASH;
+  const cur = m.target ? w.actor(m.target) : undefined, curOk = !!cur && !(m.skipId === cur.id && now < m.skipUntil) && sensed(w, a, cur) && dist(a.x, a.z, cur.x, cur.z) < LEASH;
   if (curOk && now < (m.thinkAt ?? 0)) return cur!;
   m.thinkAt = now + 0.35 + (a.id % 5) * 0.04;
   const threat: Record<string, number> = (m.threat ??= {}); let sum = 1; for (const k in threat) { threat[k]! *= 0.93; sum += threat[k]!; }
@@ -43,7 +46,7 @@ export function pickTarget(w: World, a: Actor, def: EnemyDef): Actor | null {
   if (!m.alarmed) raiseAlarm(w, a);
   let best: Actor | null = null, bs = -Infinity;
   for (const h of w.state.actors) {
-    if (h.team === a.team || !seen(w, a, h) || (m.skipId === h.id && now < m.skipUntil)) continue; const d = dist(a.x, a.z, h.x, h.z); if (d > LEASH) continue;
+    if (h.team === a.team || !sensed(w, a, h) || (m.skipId === h.id && now < m.skipUntil)) continue; const d = dist(a.x, a.z, h.x, h.z); if (d > LEASH) continue;
     const s = (12 - d) * 0.28 + ((threat[h.id] ?? 0) / sum) * 5 + (h === cur ? 1.3 : 0) + (h.kind === 'player' ? 0.8 : h.kind === 'summon' ? -1.2 : h.defId === 'c_guardian' ? 1.2 : 0) + (h.hp < h.stats.maxHp * 0.3 ? 0.5 : 0);
     if (s > bs) { bs = s; best = h; }
   }

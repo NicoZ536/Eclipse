@@ -170,6 +170,7 @@ export type InteractableKind =
   | 'chest' | 'shrine' | 'cursed_shrine' | 'merchant' | 'lost_soul' | 'blood_altar' | 'lever' | 'sealed_gate' | 'rune_plate'
   | 'lore' | 'resource' | 'campfire' | 'exit_portal' | 'secret_wall' | 'npc' | 'building' | 'breakable'
   /** Feuerschale der Frostkrone: state 0 = kalt, 1 = brennt */ | 'firebowl'
+  /** Glocke der Unterstadt: state 0 = still, 1 = läutet, 2 = klingt aus */ | 'chime'
   /** Vereiste Tür: state 0 = zugefroren, 1 = aufgetaut, 2 = leer; data.door = Ort, data.exit = Rückweg von innen */ | 'ice_door'
   /** Jagdbrett im Hof · Spur eines Hauptmanns: data.captain, data.k (0, 1), state 2 = gelesen · sein Lager: data.captain, state 2 = verlassen · Fund eines Auftrags: data.rule, data.k */ | 'hunt_board' | 'hunt_track' | 'hunt_camp' | 'hunt_find'
   /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event'
@@ -257,6 +258,7 @@ export interface RunState {
   bossId: number;
   /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
   /** Frostkrone: von den Helden entzündete Feuer; ist jemand ganz erfroren (Stufe 5)? */ fires?: number; frozen?: boolean;
+  /** Unterstadt: von den Helden geläutete Glocken; hat Osric jemanden gehört, als er lauschte? */ bells?: number; heard?: boolean;
   /** Vereiste Türen: in diesem Lauf befreite Orte, davon ohne Sturz, und wie oft ein Wärter in seine eigene Regel geriet */ doors?: DoorId[]; doorsClean?: number; tricked?: number;
   /** Jagd dieses Laufs, siehe HuntState */ hunt?: HuntState; /** gelesene Spuren */ tracks?: number; /** Jagd beendet: ein Kettenglied mehr */ hunted?: boolean; /** Aufträge dieses Laufs, je Regel höchstens einer */ jobs?: JobState[];
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;

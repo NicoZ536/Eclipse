@@ -32,6 +32,11 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
     { tone: 'surprised', text: 'Da oben hängt die Sonne, ganz schwarz und in Ketten. Wir holen sie zurück!' },
     { needs: [B.heart], tone: 'threat', text: 'Die Kette hat die Sonne wieder gepackt. Reißen wir sie noch einmal auf!' },
   ],
+  undercity: [
+    { tone: 'think', text: 'Hier unten ist es stockdunkel und ganz still. Geht leise! Wer hier lebt, sieht nichts, aber er hört alles.' },
+    { needs: [B.osric], tone: 'neutral', text: 'Die Tür steht offen, und von oben kommt frische Luft herein. Ein paar haben den Ausgang noch nicht gefunden.' },
+    { needs: [B.osric], tone: 'happy', text: 'An der Kellertreppe brennen jetzt Kerzen. Ysolde hat sie aufgestellt, damit jeder den Weg findet.' },
+  ],
   frostcrown: [
     { tone: 'sad', text: 'Auf diesem Pass ist Linn erfroren, die Tochter von Karhaz. Ohne Feuer hält das hier keiner lange aus.' },
     { needs: [B.nurse], tone: 'neutral', text: 'Es hat wieder geschneit. Halvar, der Schneeräumer, ist bestimmt schon bei der Arbeit.' },

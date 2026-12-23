@@ -1,0 +1,79 @@
+# Die Unterstadt von Valtheris – Arbeitsblatt für Etappe 7
+
+Verbindlich für alles, was zu E7 gehört. Plan: `INHALTE.md` Abschnitt 3. Stil der Texte: `SCHREIBSTIL.md`, Stil der Bilder: `GRAFIKSTIL.md`.
+Kennung des Gebiets: `undercity`. Schalter: `ON.undercity` in `src/data/stages.ts`, bleibt bis zur Abnahme aus.
+
+## Geschichte in fünf Sätzen
+1. Als Karhaz die Stadt angriff, flohen vierhundert Leute durch die Keller hinaus (Miras Wachbuch). Sechzig weitere kamen zu spät und versteckten sich in den tieferen Kellern, weil Wenzel ausgerufen hatte, dort sei es sicher.
+2. Dann standen die Toten auf. Der Rat schloss die große Kellertür ab, damit keine Verlorenen den vierhundert nachlaufen, und sagte niemandem, dass noch sechzig Leute unten waren.
+3. Die Leute unten sind verhungert und wissen nicht, dass sie tot sind und dass oben wieder Tag ist.
+4. Ratsherr Osric hat damals den Schlüssel umgedreht. Er bereute es, ging selbst hinunter und hält die Tür seitdem von innen zu, weil er sich vor der Rache der Leute fürchtet.
+5. Die Helden schließen auf. Die Leute wollen keine Rache, sie wollen nur hinaus.
+
+- **Warum jetzt:** Der Schlüssel zur Kellertür lag auf der letzten Insel (E6). Ein Schreiber des Rats hatte ihn auf der Flucht mitgenommen.
+- **Danach:** Maera verabschiedet die Toten. Ysolde schreibt die Namen auf, und damit ist ihr Buch fertig.
+- **Öffnet:** die Gänge. Die Leute haben hundert Jahre lang gegraben, um hinauszukommen.
+
+## Regel Stille (`src/sim/world/noise.ts`)
+Alle Gegner hier sind blind. Sie hören, und was sie berühren, spüren sie.
+
+| Geräusch | Reichweite |
+|---|---|
+| stehen, langsam gehen, Deckung halten | 0 bis 2 m |
+| laufen auf Moos und Erde | 3 m |
+| laufen auf Stein | 7 m |
+| laufen durch Wasser | 11 m |
+| ausweichen | 8 m |
+| leichter Angriff | 9 m |
+| schwerer Angriff, Fähigkeit | 13 m |
+| Krug zerschlagen, Truhe öffnen | 14 m |
+| Glocke läuten | 26 m |
+
+- **Ruhige Gegner** gehen zum Geräusch und tasten dort. Erst wer in ihrer Nähe noch einmal zu hören ist, wird angegriffen.
+- **Im Kampf** verliert ein Gegner jeden, der 2 s lang still ist und weiter als 2,2 m weg steht. Er schlägt dann dorthin, wo er zuletzt etwas gehört hat.
+- **Glocken** (`chime`, 6 je Karte und mehr) kann man läuten. 6 s lang laufen alle Gegner in Hörweite dorthin, auch mitten im Kampf. Danach ist die Glocke 14 s still.
+- **Anzeige:** Zustand `loud` (Stufe 1 bis 3) am Helden und ein Ring am Boden, so weit wie das Geräusch reicht. Er erscheint nur, wenn ihn jemand hören könnte.
+- **Begleiter** gelten als still, solange die Helden nicht kämpfen.
+
+## Gegner (Material: fahle Haut, Lumpen, Kerzenwachs, Erde, Messing)
+| ID | Name | Gestalt | Bewegungen |
+|---|---|---|---|
+| `cellar_dweller` | Kellerbewohner | hager, tastet mit langen Armen voraus, Binde über den Augen, Decke um die Schultern | attack1, slam |
+| `wall_listener` | Horcherin | dünn, Kopf schief, hält ein Trichterohr aus Blech an den Kopf, Schal | cast, roar |
+| `tunnel_digger` | Gräber | breit, gebückt, Spitzhacke, Helm mit erloschener Kerze, taucht in die Erde ab | attack1, slam, dash, spawn |
+| `bell_bearer` | Schellenträger | Joch über den Schultern, daran Handglocken, langer Mantel | cast, castGround |
+| `cave_bat` | Stollenfledermaus | große Ohren, zerrissene Flughäute, klein | attack1, leap |
+| `beam_carrier` | Balkenträger | Riese, trägt einen Stützbalken quer über dem Nacken | slam, sweep, throw, roar |
+
+## Bosse
+- `town_crier` **Wenzel, der Ausrufer** (Zwischenboss, zwei Phasen): Er rief damals aus, dass alle in den Keller sollen, dort sei es sicher. Er ruft es noch immer.
+  Regelprobe: Er ist selbst laut. Blinde Verlorene, die er herbeiruft, laufen zum lautesten Geräusch, und wer still ist, bringt sie dazu, auf Wenzel loszugehen.
+- `councilman` **Osric, der Ratsherr** (Boss, drei Phasen): Robe, Amtskette, riesiger Schlüsselbund, hinter ihm die Kellertür.
+  1. **„Ruhe im Saal!“** Er hebt den Hammer und lauscht. Wer sich dann bewegt oder angreift, wird getroffen.
+  2. **Die Tür bebt.** Die Leute drängen durch eine Bahn herein und laufen zur nächsten läutenden Glocke. Wer eine Glocke so läutet, dass die Bahn durch Osric geht, bricht seine Deckung.
+  3. **Er schließt sich ein.** Hinter Ketten ist er unverwundbar. Alle Glocken müssen kurz nacheinander läuten (allein 2, zu zweit 3, sonst 4), dann öffnen die Leute ihm die Ketten.
+
+## Karte
+Keller, Gewölbe und gegrabene Gänge. Füllung `SOLID.wall` um gemauerte Räume, `SOLID.cliff` um Gänge. Böden: `tile` und `stone` (laut), `dirt` und `moss` (leise), `shallow` (sehr laut).
+Durch jeden Kampfraum führt ein leiser Weg aus Moos oder Erde. `thing('chime', …, { prompt: 'Glocke läuten', hold: 0.3, radius: 0.9, state: 0 })`: ein bis zwei je Kampf- und Siegelraum, vier im Bossraum.
+Neue Requisiten: `cellar_door`, `prop_beam`, `bunk`, `candle_wall`, `chalk_wall`, `dug_earth`.
+
+## Ereignisse
+| ID | Name | Worum es geht |
+|---|---|---|
+| `under_sleepers` | Der Schlafsaal | an Schlafenden vorbei zur Truhe, ohne sie zu wecken |
+| `under_knock` | Klopfzeichen | drei Rohre in der richtigen Reihenfolge anschlagen |
+| `under_bread` | Das letzte Brot | teilen, essen oder dem Wächter der Kammer abkaufen |
+| `under_names` | Die Namenswand | Namen lesen, Kerze anzünden, eine Seele geht |
+| `under_dig` | Der verschüttete Gang | freigraben ist laut, solange kommen Gegner |
+| `under_well` | Der Brunnenschacht | ein Stein im Brunnen lockt alle Gegner der Umgebung an |
+| `under_socks` | Die Strickerin | sie schenkt Filzsohlen: Schritte sind bis zum Laufende halb so laut |
+| `under_vote` | Das Ratsbuch | abstimmen, was mit Osrics Anteil geschieht |
+
+## Freischaltung und Lohn
+Level 30 mit Kapiteln, 25 ohne. Tor: Boss `eclipse_heart`, solange E6 fehlt; danach die letzte Insel. Rohstoff `bellbrass` (Glockenmessing).
+Werkzeug: keins. Die Gänge sind die neue Möglichkeit.
+
+## Gänge (zwei Gebiete in einem Lauf)
+Nach Osric bietet das Portal für jedes freie Gebiet „Durch den Gang weiter“ an. Fällt der erste Boss, öffnet sich statt des Ausgangs auch ein Gangeingang.
+Dahinter liegt das zweite Gebiet: Segen, Tränke, Leben und Funde bleiben, die Gegner sind dort ein Level stärker. Gebiete, die unter der Erde verbunden sind, stehen in `src/data/tunnels.ts`.

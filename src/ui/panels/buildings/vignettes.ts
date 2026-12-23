@@ -140,6 +140,27 @@ function frostcrown() {
   return pl.strokes([[-92, 10, -34, 14, 0.2, 1.2], [36, 15, 92, 10, 1.2, 0.2], [-60, 17, -8, 18, 0.2, 0.9]]);
 }
 
+/** Unterstadt: Schnitt durch die Erde. Oben die Trümmer von Valtheris, darunter Gewölbe mit Kerzen und die verschlossene Kellertür */
+function undercity() {
+  const pl = new Plate(), S = '#b08f72', E = '#7c5c44', V = '#c9a887', T = '#6b4c38'; wash(pl, '#4a302455', 84, 26, -4, 53);
+  // Erdblock mit abgetreppter Kante
+  const earth: Pt[] = [[-84, 8], [-86, -44], [-78, -74], [-60, -84], [-30, -80], [0, -85], [34, -80], [62, -84], [80, -72], [87, -42], [84, 8]]; pl.shape(earth, E, 1.7).hatch(earth, { a: 100, s: 4.6, w0: 0.4, w1: 1.3, loose: 0.5 }).hatch([[40, -82], [80, -72], [87, -42], [84, 8], [48, 8]], { a: 62, s: 2.8, w0: 0.6, w1: 1.6 });
+  // Stadtreste darüber
+  for (const [x, w, h, k] of [[-58, 16, 30, 3], [-34, 12, 18, 5], [40, 18, 36, 7], [64, 12, 20, 9]] as const) { block(pl, slab(x - w / 2, x + w / 2, -80, h), S, { dense: 2, seed: k }); pl.shape([[x - w / 2, -80 - h], [x - w / 4, -86 - h], [x, -78 - h], [x + w / 4, -84 - h], [x + w / 2, -80 - h]], S, 1.1); }
+  // Drei Gewölbe
+  const vault = (x: number, y: number, w: number, h: number) => { const v: Pt[] = [...oval(x, y - h + w / 2, w / 2, w / 2, 180, 360, 12), [x + w / 2, y], [x - w / 2, y]]; pl.shape(v.map(([a, b]) => [x + (a - x) * 1.16, y + (b - y) * 1.1 + 1] as Pt), V, 1.4).shape(v, pl.ink, 0); };
+  vault(-52, -8, 34, 44); vault(52, -8, 34, 44); vault(0, 4, 48, 66);
+  // Treppe von oben, links hinunter
+  for (let i = 0; i < 6; i++) pl.line([[-22 - i * 5, -72 + i * 6.4], [-27 - i * 5, -72 + i * 6.4], [-27 - i * 5, -65.6 + i * 6.4]], 1.5, V);
+  // Die Kellertür: Bohlen, Bänder, ein Schlüsselloch, durch das Licht fällt
+  const door: Pt[] = [...oval(0, -36, 16, 16, 180, 360, 12), [16, 4], [-16, 4]]; pl.shape(door, T, 1.5).hatch(door, { a: 90, s: 5.2, w0: 0.8, w1: 1.2 }); for (const y of [-34, -10]) pl.line([[-15, y], [15, y]], 2.6, '#b48c46'); const hole: Pt[] = [...oval(8, -20, 2.4), [9.6, -13], [6.4, -13]];
+  pl.strokes(Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return [8 + Math.cos(a) * 5, -18 + Math.sin(a) * 5, 8 + Math.cos(a) * 10, -18 + Math.sin(a) * 10, 1.3, 0.3] as const; }), AMBER).shape(hole, AMBER, 0.9);
+  // Kerzen in den Seitengewölben, davor je eine stille Gestalt
+  for (const [x, y] of [[-60, -12], [-50, -14], [44, -12], [55, -15], [61, -11]] as const) pl.line([[x, y], [x, y - 7]], 2.2, V).shape(smooth([[x - 1.6, y - 8], [x, y - 14], [x + 1.6, y - 8]], true), AMBER, 0.6);
+  for (const [x, k] of [[-43, 1], [49, -1]] as const) pl.shape(smooth([[x - 4, -8], [x - 3.4, -20], [x + k, -27], [x + 3.4, -20], [x + 4, -8]]), '#8d7a68', 1);
+  return pl.strokes([[-92, 12, -30, 15, 0.2, 1.2], [34, 15, 92, 12, 1.2, 0.2], [-26, 18, 26, 18, 0.2, 0.9]]);
+}
+
 /** Zuflucht: Hof mit Feuer, kleiner als die Regionen */
 function hub() {
   const pl = new Plate(), S = '#cbb88c'; wash(pl, '#a0703a55', 60, 20, -2, 31);
@@ -149,7 +170,7 @@ function hub() {
   pl.line(smooth([[-1, -34], [-7, -46], [2, -56], [-4, -68], [6, -80]]), 1.1).line(smooth([[4, -36], [0, -47], [8, -57], [3, -68]]), 0.8); return pl.strokes([[-60, 8, 0, 11, 0.2, 1.2], [0, 11, 60, 8, 1.2, 0.2]]);
 }
 
-const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown };
+const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown, undercity };
 const cache = new Map<RegionId, Plate>();
 /** Zeichnung einer Region; einmal berechnet, dann wiederverwendet. */
 export function vignette(id: RegionId): Plate { let p = cache.get(id); if (!p) cache.set(id, (p = DRAW[id]())); return p; }

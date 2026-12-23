@@ -4,6 +4,7 @@ import type { Element, EnemyId } from '../../contracts/ids';
 import { Abilities, Enemies, Summons, reg } from '../../sim/registry';
 import { foe } from './abilities';
 import './frostcrown';
+import './undercity';
 import './soldiers';
 
 type Row = Omit<EnemyDef, 'id' | 'name' | 'desc' | 'family' | 'role' | 'brain' | 'scale' | 'armor' | 'keep'> & Partial<Pick<EnemyDef, 'scale' | 'armor' | 'keep' | 'brain'>>;

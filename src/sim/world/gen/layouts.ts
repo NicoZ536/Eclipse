@@ -158,6 +158,28 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
       links: 'S-A S-C A-D C-D D-E E-G G-N D-H H-N N-X C-I I-K K-D K-L L-M M-X A~B B~E E~F F~G G~O O~N I~J J~L K~H M?Q',
     },
   ],
+  undercity: [
+    {
+      // Zwei Kellerviertel, in der Mitte der Brunnenplatz, hinten die große Tür
+      name: 'Kellerviertel', w: 206, h: 200,
+      nodes: {
+        S: ['start', 26, 172, 10], A: ['fight', 60, 158, 12], B: ['side', 34, 128, 8.5], C: ['fight', 96, 176, 12], D: ['key', 66, 112, 13], E: ['side', 134, 184, 8.5],
+        F: ['fight', 132, 148, 12], G: ['camp', 100, 132, 9], H: ['key', 176, 136, 13], I: ['side', 184, 172, 8.5], J: ['fight', 36, 76, 12], K: ['side', 22, 40, 8.5],
+        L: ['fight', 66, 42, 12], M: ['fight', 176, 92, 12], N: ['side', 188, 56, 8.5], O: ['fight', 118, 94, 12], P: ['side', 92, 72, 8.5], X: ['boss', 134, 44, 17], Q: ['secret', 98, 18, 6.5],
+      },
+      links: 'S-A A-D D-J J-L L-X A-C C-F F-H H-M M-X A~B B~D C~E E~F F~G G~D G~O O-X H~I J~K K~L M~N O~P P~L L?Q',
+    },
+    {
+      // Ein langer Gang ringsum, dazwischen gegrabene Abkürzungen
+      name: 'Ringgang', w: 210, h: 198,
+      nodes: {
+        S: ['start', 104, 180, 10], A: ['fight', 66, 164, 12], B: ['fight', 144, 164, 12], C: ['side', 30, 176, 8.5], D: ['key', 32, 126, 13], E: ['key', 180, 126, 13], F: ['side', 184, 172, 8.5],
+        G: ['camp', 104, 136, 9.5], H: ['fight', 34, 80, 12], I: ['fight', 178, 80, 12], J: ['side', 24, 40, 8.5], K: ['side', 188, 40, 8.5], L: ['fight', 68, 46, 12], M: ['fight', 146, 40, 12],
+        N: ['side', 72, 106, 8.5], O: ['side', 140, 104, 8.5], X: ['boss', 106, 64, 17], Q: ['secret', 106, 18, 6.5],
+      },
+      links: 'S-A S-B A-D B-E D-H E-I H-L I-M L-X M-X A~C C~D B~F F~E G~A G~B D~N N~G N~H E~O O~G O~I H~J J~L I~K K~M M?Q',
+    },
+  ],
   frostcrown: [
     {
       // Die Passstraße steigt in Kehren zur Burg; zwei Flügel, oben der Hof

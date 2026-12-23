@@ -10,11 +10,13 @@ type Price = Partial<Record<ResourceId, number>>;
  * Schalter: je Etappe einer, sie bauen aufeinander auf. Aus heißt: Die Etappe kommt im Spiel nicht vor, auch nicht als verschlossener Ort.
  * Alles hier geschieht nach dem Sieg über das Herz der Eclipse, also nach Kapitel 5.
  */
-const ON = { frost: true, doors: true, hunts: true };
+const ON = { frost: true, doors: true, hunts: true, undercity: true };
 export const FROST_READY: boolean = ON.frost;
 export const DOORS_READY: boolean = ON.frost && ON.doors;
 /** Jorid zeichnet die Hauptleute erst, wenn sie aus ihrem Jagdhaus befreit ist */
 export const HUNTS_READY: boolean = DOORS_READY && ON.hunts;
+/** Der Schlüssel zur Kellertür liegt auf der letzten Insel: Sobald es E6 gibt, hier deren Konstante statt HUNTS_READY einsetzen */
+export const UNDERCITY_READY: boolean = HUNTS_READY && ON.undercity;
 
 /** E1 · Die Frostkrone */
 export const FROST = {
@@ -46,5 +48,15 @@ export const HUNT = {
   goals: {
     first: { gold: 700, essence: 70 }, half: { gold: 1500, essence: 150, shards: 12 }, all: { essence: 600, shards: 50 }, hard: { essence: 350, shards: 30 },
     jobs: { gold: 900, essence: 90 }, jobsMany: { gold: 2000, shards: 20 }, tracks: { gold: 800, essence: 80 }, rules: { essence: 250, shards: 20 },
+  } satisfies Record<string, Price>,
+};
+
+/** E7 · Die Unterstadt von Valtheris */
+export const UNDER = {
+  get level() { return pace().chapters ? 30 : 25; },
+  /** Gegner im zweiten Gebiet eines Gangs: so viele Level über dem ersten */ tunnelStep: 1,
+  goals: {
+    osric: { gold: 1500, essence: 150, shards: 12 }, osricDark: { essence: 600, shards: 50 }, crier: { gold: 700, essence: 70, shards: 5 }, quiet: { gold: 1000, essence: 110 },
+    bells: { gold: 1100, essence: 100 }, lore: { essence: 260, shards: 18 }, events: { gold: 1200, shards: 14 }, tunnel: { gold: 1600, essence: 160, shards: 15 },
   } satisfies Record<string, Price>,
 };

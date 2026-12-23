@@ -17,12 +17,12 @@ export const KNEEL_LOOP: Partial<Record<BossId, Sigh>> = { hollow_stag: S('hs_st
 export const IDLE: Partial<Record<BossId, Sigh[]>> = {
   hollow_stag: [S('hs_breath'), S('fw_beast', 0.74, -4), S('fw_beast', 0.68, -5)], fallen_guardian: [S('fg_breath'), S('mt_plate', 0.72, -3), S('fw_knight', 0.72, -4)],
   drowned_oracle: [S('do_idle'), S('fw_drowned', 0.8, -4), S('fw_drowned', 0.72, -5)], ash_tyrant: [S('at_breath'), S('mt_ember', 0.7, -1), S('fw_ember', 0.7, -4)],
-  frost_nurse: [S('do_idle', 0.84), S('fw_drowned', 0.76, -5)], snow_warden: [S('fg_breath', 1.1), S('fw_knight', 0.8, -4)],
+  frost_nurse: [S('do_idle', 0.84), S('fw_drowned', 0.76, -5)], snow_warden: [S('fg_breath', 1.1), S('fw_knight', 0.8, -4)], councilman: [S('fg_breath', 0.96), S('fw_knight', 0.7, -5)], town_crier: [S('fg_breath', 1.2), S('mt_cloth', 0.9, -4)],
 };
 /** Das Herz hat seinen Schlag; dazwischen spannt sich selten seine Haut. */
 export const SLOW: Partial<Record<BossId, Sigh>> = { eclipse_heart: S('eh_breath') };
 /** Schwerer Treffer */
-export const PAIN: Record<BossId, Sigh> = { hollow_stag: S('hs_hurt'), fallen_guardian: S('fg_hurt'), drowned_oracle: S('do_hurt'), ash_tyrant: S('at_hurt'), eclipse_heart: S('eh_hurt'), frost_nurse: S('en_caster_hurt', 0.72, 6), snow_warden: S('en_knight_hurt', 0.78, 6), ...byKin((k, id) => S(k === 'drowned_oracle' ? 'en_caster_hurt' : 'en_knight_hurt', 0.74 + (LENDERS.indexOf(id) % 8) * 0.035 + (LENDERS.indexOf(id) >> 3) * 0.012, 6)) };
+export const PAIN: Record<BossId, Sigh> = { hollow_stag: S('hs_hurt'), fallen_guardian: S('fg_hurt'), drowned_oracle: S('do_hurt'), ash_tyrant: S('at_hurt'), eclipse_heart: S('eh_hurt'), frost_nurse: S('en_caster_hurt', 0.72, 6), snow_warden: S('en_knight_hurt', 0.78, 6), councilman: S('en_knight_hurt', 0.84, 6), town_crier: S('en_knight_hurt', 0.95, 6), ...byKin((k, id) => S(k === 'drowned_oracle' ? 'en_caster_hurt' : 'en_knight_hurt', 0.74 + (LENDERS.indexOf(id) % 8) * 0.035 + (LENDERS.indexOf(id) >> 3) * 0.012, 6)) };
 /** Alles, was ein Boss davon braucht */
 export const bodySounds = (id: BossId): string[] => [...(KNEEL[id] ?? []), ...(IDLE[id] ?? []), KNEEL_LOOP[id], SLOW[id], PAIN[id]].flatMap((x) => (x ? [x.name] : []));
 /** Zeiten in s: erst fällt er, dann atmet er; Abstand der Atemzüge */ const FALLEN = 0.9, BREATH = 1.15; /** Ruhe nach einem Angriff, Abstand der Lebenszeichen, nie im Gleichmaß */ const REST = 0.3, SIGN = [0.9, 0.4] as const; /** … der Atemzüge des Herzens */ const CALM = 4; /** … zweier Schmerzlaute */ const ACHE = 1.6; /** Holt er aus, endet sein Atem so rasch */ const HUSH = 0.12; /** So lange gehört die Kehle seinem Laut */ const VOICE = 1.7;
