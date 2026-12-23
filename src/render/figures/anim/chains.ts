@@ -1,7 +1,7 @@
 /**
  * Umhänge, Röcke, Haare und Ranken als Punktketten.
- * Der Stoff wird vom Körper getragen: Jeder Punkt liegt im Raum seines Elternknochens, dreht und läuft also mit. Von der Bewegung spürt er den Fahrtwind und seine Trägheit,
- * beide geglättet und begrenzt: Beim Anlaufen bleibt er zurück, beim Halten und in der Drehung schwingt er weiter und einmal weich aus. Durch den Körper kommt er dabei nie, die Grenze in `hold` geht vor.
+ * Gerechnet wird im Raum des Elternknochens, damit die Körpergrenze immer genau stimmt. Der Stoff macht dessen Bewegung aber nicht von selbst mit: Er spürt Fahrtwind und seine volle Trägheit,
+ * bleibt beim Anlaufen zurück, schwingt nach Halt und Drehung weiter und läuft aus. Durch den Körper kommt er dabei nie, die Grenze in `hold` geht vor.
  * Die Gliedlängen gelten immer genau (kein Gummi), und kein Zusammenstoß gibt dem Stoff Schwung.
  * Gerechnet wird in festen Schritten von 1/60 s, gezeigt wird überblendet: gleiche Bewegung bei jeder Bildrate.
  * Der teuerste Teil jeder Figur: Alle Punkte liegen darum in flachen Feldern, gerechnet wird mit Zahlen statt mit Vektorobjekten.
@@ -15,8 +15,8 @@ interface Sim {
   /** Ruhelage relativ zum Elternknochen */ rest: Float64Array; /** Ruherichtung je Glied (Länge 1) */ dir: Float64Array;
   /** Punkte im Raum des Elternknochens nach dem vorletzten und dem letzten Schritt, dazu ihr Tempo in Metern je Schritt */ l0: Float64Array; l1: Float64Array; v: Float64Array;
   /** Elternknochen → Welt in diesem und im vorigen Bild: drei Achsen und Ursprung */ m: Float64Array; was: Float64Array; /** Außenrichtung im Weltraum */ d: Float64Array;
-  /** Weltpunkte: im laufenden Schritt und zum Zeigen */ x: Float64Array; r: Float64Array; /** Nachgiebigkeit je Punkt: sinkt, solange Körper und Längen gegeneinander ziehen, und erholt sich danach */ soft: Float64Array; /** zuletzt gezeigte Punkte im Raum des Elternknochens */ seen: Float64Array; /** Tempo der Ruhepunkte in der Welt: gemessen und geglättet (m/s) */ go: Float64Array; air: Float64Array; /** dasselbe, träge: Was dazwischen liegt, holt der Stoff erst noch auf */ late: Float64Array; /** Weg des Punkts im laufenden Schritt, bevor Stöße und Längen ihn ändern (m) */ pace: Float64Array;
-  /** Rückstellung und Dämpfung je Schritt, Anteil von Trägheit und Fahrtwind */ pull: number; heavy: number; /** zusätzliche Dämpfung im Liegen: Dort trägt der Boden den Stoff, er schwingt nicht */ damp: number; calm: number; drift: number; /** so weit darf jeder Punkt gegenüber der Ruhelage zum Körper hin (negativ, m): ein kleiner Winkel, aber nie über die Mitte des Elternknochens hinaus */ low: Float64Array;
+  /** Weltpunkte: im laufenden Schritt und zum Zeigen */ x: Float64Array; r: Float64Array; /** Nachgiebigkeit je Punkt: sinkt, solange Körper und Längen gegeneinander ziehen, und erholt sich danach */ soft: Float64Array; /** zuletzt gezeigte Punkte im Raum des Elternknochens */ seen: Float64Array; /** Tempo der Ruhepunkte in der Welt: gemessen und geglättet (m/s) */ go: Float64Array; air: Float64Array; /** dasselbe im vorigen Schritt */ late: Float64Array; /** Weg des Punkts im laufenden Schritt, bevor Stöße und Längen ihn ändern (m) */ pace: Float64Array;
+  /** Rückstellung und Dämpfung je Schritt, Anteil von Trägheit und Fahrtwind */ pull: number; /** zusätzliche Dämpfung im Liegen: Dort trägt der Boden den Stoff, er schwingt nicht */ damp: number; /** Anteil der Nachgiebigkeit nach einer Umkehr */ back: number; calm: number; drift: number; /** so weit darf jeder Punkt gegenüber der Ruhelage zum Körper hin (negativ, m): ein kleiner Winkel, aber nie über die Mitte des Elternknochens hinaus */ low: Float64Array;
   /** liegt auf den Bahnen der Robe */ top: boolean;
   /** Ruheabstand zum seitlichen Nachbarn bei gleichem Elternknochen */ gap: Float64Array | null;
 }
@@ -26,15 +26,16 @@ export interface Capsule { a: number; b: number; r: number }
 const inv = new THREE.Matrix4();
 /** Rechenschritt in Sekunden; so viele holt ein Bild höchstens nach, danach geht der Stoff kurz langsamer */
 const H = 1 / 60, MOST = 8;
-/** Fahrtwind: höchste Beschleunigung (m/s²) und Glättung je Schritt */ const GUST = 22, SOFT = 1 - Math.exp(-H * 9);
+/** Fahrtwind: höchste Beschleunigung (m/s²) und Glättung je Schritt */ const GUST = 50, SOFT = 1 - Math.exp(-H * 40);
 /** So viel breiter als hoch wölbt sich ein Bein oder Rumpf unter dem Stoff: Auch die Bahnen daneben weichen aus */ const WIDE = 2.3;
 /** So schnell darf ein Punkt am Körper höchstens wandern (m/s, Modellmaß). Beine sind langsamer; schneller ist nur Stoff, der von einem Bein abrutscht – das soll er sichtbar tun, nicht springen */ const SLIP = 6.5;
 /** Wehen: Im Fahrtwind läuft eine Welle den Stoff hinab und hebt ihn nach außen (Beschleunigung je m/s, bis zu diesem Tempo); an Roben, die schon die Beine bewegen, schwächer */ const WAVE = 3.4, WAVE_ROBE = 1.2, WAVE_TOP = 7;
 /** Umhang und Haar schleppen in der Drehung nach: Zuschlag auf den seitlichen Fahrtwind */ const TRAIL = 2;
 /** Abstand einer Stofflage zur darunter (m) */ const LAYER = 0.06;
-/** Dämpfungsmaß der Rückstellung: Umhang und Haar schwingen einmal sichtbar nach, Roben um die Beine nur wenig; frei hängende Schlüssel und Laternen dürfen pendeln */ const LIMP = 0.42, LIMP_ROBE = 0.6, SWING = 0.3;
-/** Von der Formkraft des Schnitts bleibt so viel: Tuch hängt an seinem Gewicht, nicht an einer Feder. Roben halten ihre Glocke fester */ const LOOSE = 0.45, LOOSE_ROBE = 0.7, /** … aber nie weniger als das: Noch lockerer Stoff knüllt sich */ SLACK = 0.011;
-/** Trägheit: Anteil an jeder Tempoänderung des Körpers, den der Stoff nicht mitmacht; Glättung je Schritt und höchste Beschleunigung (m/s²) */ const INERT = 0.6, INERT_ROBE = 0.5, CATCH = 0.3, JOLT = 60;
+/** Dämpfungsmaß der Rückstellung: Tuch schwingt fast ungebremst aus, den Rest nimmt ihm die Luft */ const LIMP = 0.15, SWING = 0.3;
+/** Von der Formkraft des Schnitts bleibt so viel: Tuch hängt an seinem Gewicht, nicht an einer Feder. Roben halten ihre Glocke etwas fester */ const LOOSE = 0.6, LOOSE_ROBE = 0.7, /** … aber nie weniger als das: Noch lockerer Stoff knüllt sich */ SLACK = 0.011;
+/** Trägheit: Der Stoff macht keine Tempoänderung des Körpers von selbst mit, die Aufhängung muss ihn ziehen. Höchste Beschleunigung daraus (m/s²) */ const JOLT = 400;
+/** Kehrt ein Punkt um, behält er diesen Anteil seiner Nachgiebigkeit: Ein Schwung verliert dabei kaum etwas, ein Zittern stirbt nach wenigen Schritten. Roben klemmen beim Knien zwischen Bein und Boden und beruhigen sich darum schneller */ const BACK = 0.85, BACK_ROBE = 0.5;
 /** Punkt p (Versatz i) mit den Matrixelementen e nach out (Versatz k) */
 function put(e: ArrayLike<number>, x: number, y: number, z: number, out: Float64Array, k: number) { out[k] = e[0]! * x + e[4]! * y + e[8]! * z + e[12]!; out[k + 1] = e[1]! * x + e[5]! * y + e[9]! * z + e[13]!; out[k + 2] = e[2]! * x + e[6]! * y + e[10]! * z + e[14]!; }
 
@@ -46,8 +47,8 @@ export class ChainSim {
       const n = def.count, p = S.rest[def.parent]!, pt = Array.from({ length: n + 1 }, (_, i) => (i < n ? S.rest[def.first + i]! : new THREE.Vector3(...def.tip))), k = n * 3 + 3, F = () => new Float64Array(k), rest = F(), dir = new Float64Array(n * 3), len = new Float64Array(n), low = new Float64Array(n + 1), v = new THREE.Vector3();
       pt.forEach((q, i) => { v.copy(q).sub(p).toArray(rest, i * 3); if (i < n) { v.copy(pt[i + 1]!).sub(q).normalize().toArray(dir, i * 3); len[i] = q.distanceTo(pt[i + 1]!); } });
       if (def.radial) { const [a, b, c] = def.radial, l = Math.hypot(a, b, c) || 1; for (let i = 1, way = 0; i <= n; i++) { way += len[i - 1]!; low[i] = Math.min(0, Math.max(-(def.parent === 0 ? 0.2 : 0.3) * way, 0.03 - (rest[i * 3]! * a + rest[i * 3 + 1]! * b + rest[i * 3 + 2]! * c) / l)); } }
-      const free = def.stiff < 0.01, robe = def.parent === 0, pull = def.stiff * (free ? 1 : robe ? LOOSE_ROBE : Math.min(1, Math.max(LOOSE, SLACK / def.stiff))), calm = Math.exp(-(free ? Math.max(def.drag * H, 2 * SWING * Math.sqrt(pull)) : 2 * (robe ? LIMP_ROBE : LIMP) * Math.sqrt(pull)));
-      return { def, n, len, low, rest, dir, l0: F(), l1: F(), v: F(), m: new Float64Array(12), was: new Float64Array(12), d: new Float64Array(3), x: F(), r: F(), seen: F(), go: F(), air: F(), late: F(), damp: 1, heavy: robe ? INERT_ROBE : INERT, pace: new Float64Array(n + 1), soft: new Float64Array(n + 1).fill(1), pull, calm, drift: def.drag * H * H, gap: null, top: false };
+      const free = def.stiff < 0.01, robe = def.parent === 0, pull = def.stiff * (free ? 1 : robe ? LOOSE_ROBE : Math.min(1, Math.max(LOOSE, SLACK / def.stiff))), calm = Math.exp(-(free ? Math.max(def.drag * H, 2 * SWING * Math.sqrt(pull)) : 2 * LIMP * Math.sqrt(pull)));
+      return { def, n, len, low, rest, dir, l0: F(), l1: F(), v: F(), m: new Float64Array(12), was: new Float64Array(12), d: new Float64Array(3), x: F(), r: F(), seen: F(), go: F(), air: F(), late: F(), damp: 1, back: robe ? BACK_ROBE : BACK, pace: new Float64Array(n + 1), soft: new Float64Array(n + 1).fill(1), pull, calm, drift: def.drag * H * H, gap: null, top: false };
     });
     for (const s of this.sims) { const o = this.sims[s.def.side]; if (o && o.def.parent === s.def.parent) s.gap = Float64Array.from({ length: Math.min(s.n, o.n) + 1 }, (_, i) => Math.hypot(s.rest[i * 3]! - o.rest[i * 3]!, s.rest[i * 3 + 1]! - o.rest[i * 3 + 1]!, s.rest[i * 3 + 2]! - o.rest[i * 3 + 2]!)); }
     const low = Math.max(-9, ...this.sims.filter((s) => s.def.parent === 0 && s.def.collide && (s.def.radial?.[2] ?? 0) < -0.2).map((s) => { this.under.push(s); return S.rest[s.def.first]!.y; }));
@@ -107,7 +108,7 @@ export class ChainSim {
   }
   /** Schwere, Wind, Fahrtwind und Rückstellung */
   private swing(s: Sim, scale: number) {
-    const { n, def, d, m, rest, l1, v, x, go, air, late, heavy, pull, drift, pace } = s, { t, wind } = this, dx = d[0]!, dy = d[1]!, dz = d[2]!, fall = def.gravity * H * H, most = GUST * H * H, tang = def.radial ? (def.radial[2] <= -1 ? 0.06 : 0.4) : 0; this.lead(s, rest, 0, x);
+    const { n, def, d, m, rest, l1, v, x, go, air, late, pull, drift, pace } = s, { t, wind } = this, dx = d[0]!, dy = d[1]!, dz = d[2]!, fall = def.gravity * H * H, most = GUST * H * H, tang = def.radial ? (def.radial[2] <= -1 ? 0.06 : 0.4) : 0; this.lead(s, rest, 0, x);
     // Aufrecht hält der Schnitt den Stoff in Form; liegt oder rollt die Figur, zählt fast nur noch die Schwere
     const up = Math.min(1, Math.max(0, m[4]! / (Math.sqrt(m[3]! * m[3]! + m[4]! * m[4]! + m[5]! * m[5]!) || 1) / 0.6)), form = pull * (0.12 + 0.88 * up * up * (3 - 2 * up)), wave = def.radial ? (def.parent === 0 ? WAVE_ROBE : WAVE) * H * H : 0, across = rest[0]! * 3.2 + def.first * 0.02, trail = def.radial && def.parent !== 0 ? TRAIL : 0;
     s.damp = 0.72 + 0.28 * up;
@@ -115,8 +116,8 @@ export class ChainSim {
       const rx = rest[j]!, ry = rest[j + 1]!, rz = rest[j + 2]!, ax = m[0]! * rx + m[3]! * ry + m[6]! * rz + m[9]!, ay = m[1]! * rx + m[4]! * ry + m[7]! * rz + m[10]!, az = m[2]! * rx + m[5]! * ry + m[8]! * rz + m[11]!; this.lead(s, l1, j, x); const ox = x[j]!, oy = x[j + 1]!, oz = x[j + 2]!;
       air[j]! += (go[j]! - air[j]!) * SOFT; air[j + 1]! += (go[j + 1]! - air[j + 1]!) * SOFT; air[j + 2]! += (go[j + 2]! - air[j + 2]!) * SOFT; let fx = -air[j]! * drift, fy = -air[j + 1]! * drift, fz = -air[j + 2]! * drift; if (trail) { const q = fx * dx + fz * dz; fx += (fx - dx * q) * trail; fz += (fz - dz * q) * trail; } const f = Math.sqrt(fx * fx + fy * fy + fz * fz); if (f > most) { const q = most / f; fx *= q; fy *= q; fz *= q; }
       { // Trägheit: gegen die Tempoänderung des Ruhepunkts; auf und ab halb so stark, sonst hüpft der Saum mit jedem Schritt
-        const ix = (go[j]! - late[j]!) * CATCH, iy = (go[j + 1]! - late[j + 1]!) * CATCH, iz = (go[j + 2]! - late[j + 2]!) * CATCH; late[j]! += ix; late[j + 1]! += iy; late[j + 2]! += iz;
-        const l = Math.sqrt(ix * ix + iy * iy + iz * iz), q = -heavy * H * Math.min(1, (JOLT * H) / (l || 1)); fx += ix * q; fy += iy * q * 0.5; fz += iz * q;
+        const ix = go[j]! - late[j]!, iy = go[j + 1]! - late[j + 1]!, iz = go[j + 2]! - late[j + 2]!; late[j] = go[j]!; late[j + 1] = go[j + 1]!; late[j + 2] = go[j + 2]!;
+        const l = Math.sqrt(ix * ix + iy * iy + iz * iz), q = -H * Math.min(1, (JOLT * H) / (l || 1)); fx += ix * q; fy += iy * q * 0.5; fz += iz * q;
       }
       if (wave) { const pass = Math.min(WAVE_TOP, Math.sqrt(air[j]! * air[j]! + air[j + 2]! * air[j + 2]!)), q = pass * wave * (0.5 + 0.8 * Math.sin(t * 8.3 - i * 1.1 + across) + 0.45 * Math.sin(t * 12.7 - i * 1.7 - across * 1.6)) * (i / n); fx += dx * q; fy += dy * q; fz += dz * q; }
       const vx = v[j]!, vy = v[j + 1]!, vz = v[j + 2]!, g = (Math.sin(t * 1.7 + def.first * 0.7 + i * 0.8) * 0.6 + Math.sin(t * 3.1 + i) * 0.3) * wind * H * H, k = form * (1 - (0.35 * (i - 1)) / n);
@@ -155,7 +156,7 @@ export class ChainSim {
     const { m, x, v, n, pace, soft } = s, calm = s.calm * s.damp, l = s.l0, o = s.l1, q = 1 / (m[0]! * m[0]! + m[1]! * m[1]! + m[2]! * m[2]! || 1), unit = Math.sqrt(q); s.l0 = o; s.l1 = l; l[0] = s.rest[0]!; l[1] = s.rest[1]!; l[2] = s.rest[2]!;
     for (let i = 1, j = 3; i <= n; i++, j += 3) {
       const cx = x[j]! - m[9]!, cy = x[j + 1]! - m[10]!, cz = x[j + 2]! - m[11]!, ox = o[j]!, oy = o[j + 1]!, oz = o[j + 2]!; let vx = (m[0]! * cx + m[1]! * cy + m[2]! * cz) * q - ox, vy = (m[3]! * cx + m[4]! * cy + m[5]! * cz) * q - oy, vz = (m[6]! * cx + m[7]! * cy + m[8]! * cz) * q - oz;
-      if (vx * (ox - l[j]!) + vy * (oy - l[j + 1]!) + vz * (oz - l[j + 2]!) < 0) soft[i]! *= 0.5; else soft[i] = Math.min(1, soft[i]! * 1.2 + 0.004); const y = soft[i]!; vx *= y; vy *= y; vz *= y; // Kehrt der Weg ständig um, wird er immer kürzer: sonst zittert der Stoff an der Auflage
+      if (vx * (ox - l[j]!) + vy * (oy - l[j + 1]!) + vz * (oz - l[j + 2]!) < 0) soft[i]! *= s.back; else soft[i] = Math.min(1, soft[i]! * 1.2 + 0.004); const y = soft[i]!; vx *= y; vy *= y; vz *= y; // Kehrt der Weg ständig um, wird er immer kürzer: sonst zittert der Stoff an der Auflage
       l[j] = ox + vx; l[j + 1] = oy + vy; l[j + 2] = oz + vz; const now = Math.sqrt(vx * vx + vy * vy + vz * vz), top = pace[i]! * unit, k = now > top ? (calm * top) / now : calm; v[j] = vx * k; v[j + 1] = vy * k; v[j + 2] = vz * k;
     }
   }
