@@ -139,7 +139,10 @@ export interface PerfInfo { fps: number; frameMs: number; tier: 'low' | 'medium'
 export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; look: FigureLook } | { kind: 'film'; id: FilmId; cast: FilmCast };
 /** Rechenzeit eines Bildes nach Teilen, siehe render/trace.ts */
 export interface Laps { add(part: string, ms: number): void; /** Mittel je Bild seit dem letzten Abholen, in ms */ take(): Map<string, number>; /** Das Bild ist fertig und dauerte so viele ms */ close(ms: number): void }
+/** Eine Figur beginnt eine Geste (render/figures/anim/stir.ts): was, wo und wie lange. Nur zum Hören. */
+export interface StirNote { /** Name des Modells, etwa guardian, lost, npc_talla */ who: string; style: string; kind: 'calm' | 'alert' | 'talk' | 'act'; /** Stelle in der Liste des Stils oder, bei `own`, der Figur selbst */ nr: number; own: boolean; act?: string; x: number; z: number; dur: number }
 export interface RenderApi {
+  /** Meldet jede beginnende Geste */ onStir?(fn: (note: StirNote) => void): void;
   setLevel(map: LevelMap | null): void;
   /** Wie `setLevel`, in Schritten: Zwischen ihnen darf der Browser arbeiten, gezeichnet wird solange nicht. */ raiseLevel?(map: LevelMap): Generator<void, void, void>;
   /** Hintergrund für Menüs, null = Spielwelt */ setBackdrop(b: Backdrop | null): void;
@@ -177,9 +180,11 @@ export interface InputApi {
 export type UiSound = Parameters<AudioApi['ui']>[0];
 /** Audio reagiert ausschließlich auf Ereignisse und Zustand. */
 export interface AudioApi { unlock(): void; handle(ev: SimEvent, session: GameSession): void; update(session: GameSession | null, screen: ScreenId, dt: number): void; ui(sound: 'click' | 'hover' | 'open' | 'close' | 'equip' | 'error' | 'success' | 'levelup' | 'forge' | 'trade'
-  | 'ui_tab' | 'ui_toggle_on' | 'ui_toggle_off' | 'ui_slide' | 'ui_map_open' | 'ui_map_close' | 'ui_open_smithy' | 'ui_open_archive' | 'ui_open_sanctuary' | 'ui_open_market' | 'ui_open_training' | 'ui_open_portal' | 'ui_attribute' | 'ui_ability_learn' | 'ui_vow' | 'ui_enhance' | 'ui_reforge' | 'ui_craft' | 'ui_salvage' | 'ui_coin_pay' | 'ui_potion_slot' | 'ui_dialog_next' | 'ui_join' | 'ui_leave' | 'ui_ready' | 'ui_embark' | 'build_up', /** 0..1, hebt die Tonhöhe: Stellung eines Reglers, Punkt einer Reihe */ value?: number): void; applySettings(s: SettingsSave): void;
+  | 'ui_tab' | 'ui_toggle_on' | 'ui_toggle_off' | 'ui_slide' | 'ui_map_open' | 'ui_map_close' | 'ui_open_smithy' | 'ui_open_archive' | 'ui_open_sanctuary' | 'ui_open_market' | 'ui_open_training' | 'ui_open_portal' | 'ui_attribute' | 'ui_ability_learn' | 'ui_vow' | 'ui_enhance' | 'ui_reforge' | 'ui_craft' | 'ui_salvage' | 'ui_coin_pay' | 'ui_potion_slot' | 'ui_dialog_next' | 'ui_join' | 'ui_leave' | 'ui_ready' | 'ui_embark' | 'build_up'
+  | 'ui_bag_open' | 'ui_bag_close' | 'ui_pick' | 'ui_wear_blade' | 'ui_wear_shaft' | 'ui_wear_plate' | 'ui_wear_soft' | 'ui_wear_trinket' | 'ui_wear_all' | 'ui_unwear' | 'ui_lock' | 'ui_unlock', /** 0..1, hebt die Tonhöhe: Stellung eines Reglers, Punkt einer Reihe */ value?: number): void; applySettings(s: SettingsSave): void;
   /** Oberfläche über dem Spiel: `dim` legt Welt und Musik zurück, `rests` heißt, die Welt steht still. */ focus?(dim: 'window' | 'pause' | null, rests: boolean): void;
   /** Das nächste Gebiet steht fest: Sein erster Kampf lädt ab jetzt zuerst. */ prepare?(region: RegionId): void;
   /** Begrüßung ohne Gespräch: ein kurzer Laut von `who` in der Stimmung der Zeile. */ greet?(who: string, tone: Tone, text: string): void;
   /** Tonspur für Filmszenen */ film?(): FilmTone;
+  /** Eine Figur beginnt eine Geste */ stir?(note: StirNote): void;
   /** Dieser Welt fehlen noch Klänge für den ersten Kampf, und sie kommen voran */ settling?(session: GameSession): boolean }
