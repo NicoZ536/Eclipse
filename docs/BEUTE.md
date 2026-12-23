@@ -55,14 +55,16 @@ Echte Aufträge, Würfe, Preise und Spielstand-Aktionen, je 32 Laufbahnen (acht 
 | Läufe mit Beutefreude | 62 % | 72 % |
 | längste Pause: Mitte / schlechtestes Zehntel | 5 / 8 Läufe | 3 / 5 Läufe |
 | Sitzungen zu drei Läufen ohne Beutefreude | 8,5 % | 3 % |
-| Einzelstücke und Set-Teile | 14 | 27 |
-| halbes Set (zwei Teile) | 11 von 32, Lauf 62 | alle, Lauf 41 |
+| Einzelstücke und Set-Teile | 14 | 26 |
+| halbes Set (zwei Teile) | 11 von 32, Lauf 62 | alle, Lauf 40 |
 | ganzes Set | 0 von 32 | 9 von 32 |
-| Splitter / Gold ungenutzt am Ende | 604 / 6.900 | 315 / 3.000 |
-| Gebäude auf Stufe III am Ende | 0,2 | 0,7 |
+| Splitter / Gold ungenutzt am Ende | 604 / 6.900 | 282 / 2.600 |
+| Gebäude auf Stufe III am Ende | 0,2 | 0,6 |
 | noch offen am Ende | 215.000 Gold | 173.000 Gold, 23.000 Essenz |
 
-Je Lauf kommen rund 10 Funde: Ohne Aufräumen ist das Gepäck (120) nach 11 Läufen voll, mit Zerlegen bleiben höchstens 80 Stücke. Die Stärke der Helden steigt durch die Änderungen um 1 bis 5 %.
+Je Lauf kommen rund 10 Funde: Ohne Aufräumen ist das Gepäck (120) nach 11 Läufen voll, mit Zerlegen bleiben höchstens 86 Stücke. Die Stärke der Helden steigt durch die Änderungen um 1 bis 5 %.
+
+**Bleibt dünn:** Funde, die den Helden um mindestens 3 % verbessern, kommen im Wald in jedem zweiten Lauf (56 %), in der Zitadelle nur in jedem achten (13 %, vorher 12 %). Die Freude tragen dort Einzelstücke, Set-Teile und die Schmiede. Rund 4.600 Rohstoffe der Gebiete bleiben ungenutzt.
 
 **Stellschrauben:** `src/data/pace.ts` (`quest`: Pechschutz 30/60 und Legendäres zum Abschluss jedes Kapitels, nur in Aufträgen; dazu Gebäude III 2,2- statt 4-fach und Herstellen mit weniger Essenz, mehr Splittern), `AIM_EPIC` in `src/sim/loot.ts` (die Truhe am Ziel bringt etwas für den schwächsten Platz, ab Gebietslevel 8 mindestens episch), `BEGUN_PULL` in `src/data/items/generate.ts` (begonnene Sets fallen bevorzugt). Ohne `CHAPTERS_LIVE` gilt nichts davon. Nachrechnen: `PASSAGE=1 npx vitest run tests/meta.passage.test.ts`.
 
