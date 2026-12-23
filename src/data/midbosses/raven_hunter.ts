@@ -14,7 +14,7 @@ import { chargeTick, foe, halt, heavy, midbossDef } from './kit';
 /** Höchstens so viele Fangeisen liegen zugleich, je Held eines mehr */ const SNARES = 4;
 /** Schnappt zu, sobald ein Held hineintritt: hält ihn kurz fest und ist danach verbraucht. */
 function snap(w: World, z: Zone) {
-  const a = w.actor(z.ownerId) ?? null; for (const h of visibleHeroes(w, a!)) {
+  const a = w.actor(z.ownerId); if (!a) { z.mem.done = true; return; } /* geflohen oder gefallen: Seine Eisen schnappen nicht mehr zu */ for (const h of visibleHeroes(w, a)) {
     if (!shapeHits(z.shape, z.x, z.z, z.rot, h.x, h.z, h.radius * 0.5) || h.action?.id === 'dodge') continue; // darüber hinwegrollen geht
     w.damage(a, h, { amount: z.mem.bite, flat: true, element: 'physical', unblockable: true, tags: ['zone'], status: [{ id: 'root', dur: 1.1 }, { id: 'bleed', dur: 3 }] }); w.emit({ type: 'fx', fx: 'snare_snap', x: z.x, z: z.z, r: 1.2, element: 'physical' }); z.mem.done = true; return;
   }

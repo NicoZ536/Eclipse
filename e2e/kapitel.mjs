@@ -16,7 +16,7 @@ const ready = () => p.waitForFunction(() => window.__app.screen === 'game' && !w
 const play = (until) => p.evaluate(async (until) => {
   const { act } = await import('/tests/world.bot.ts'), s = window.__app.session, w = s.world, me = w.actor(s.localId), skip = new Set(), q = () => w.state.run.quest, over = () => (until === 'half' ? q().done > 0 || q().complete : q().complete); let n = 0;
   for (; n < 60000 && !over() && w.state.run.phase === 'active'; n++) { me.hp = Math.max(me.hp, me.stats.maxHp * 0.6); act(w, me, true, false, false, skip); w.step(); for (const e of w.drain()) if (e.type === 'dialog') w.command(e.playerId, { cmd: 'dialog', dialogId: e.dialog.id, option: e.dialog.kind === 'boon' ? e.dialog.options[0].id : 'close' }); if (n % 2000 === 1999) await new Promise((r) => setTimeout(r)); }
-  w.inputs.delete(me.id); return { min: +(n / 3600).toFixed(1), done: q().done, need: q().need, complete: q().complete, phase: w.state.run.phase, objective: w.state.run.objective };
+  w.inputs.delete(me.id); return { min: +(n / 3600).toFixed(1), done: q().done, need: q().need, complete: q().complete, phase: w.state.run.phase, objective: w.state.run.objective, ...(until === 'done' && !q().complete ? { hier: [me.x, me.z, me.mem.botHold, me.mem.botUsed, me.mem.botThing, me.downed], skip: [...skip], kampf: (w.mem.fights ?? []).filter((f) => f.active).map((f) => [f.roomId, f.kind, f.wave, f.ids?.length]), feinde: w.state.actors.filter((x) => x.team === 'foes' && !x.dead).map((x) => [x.defId, Math.round(x.x), Math.round(x.z), !!x.mem.alert]).slice(0, 12), dinge: w.state.interactables.filter((i) => i.kind === 'quest').map((i) => [i.id, i.x, i.z, i.state, i.progress]) } : {}) };
 }, until);
 let code = 0;
 try {
