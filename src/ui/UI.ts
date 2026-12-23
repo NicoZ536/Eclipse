@@ -39,6 +39,7 @@ import './styles/bag.css';
 import './styles/buildings.css';
 import './styles/stations.css';
 import './styles/forge.css';
+import './styles/hero.css';
 import './styles/chapters.css';
 import './styles/talk.css';
 import './styles/account.css';
