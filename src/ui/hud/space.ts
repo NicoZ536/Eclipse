@@ -136,6 +136,10 @@ export function titleFits(s: Space, lines: readonly Rect[], avoid: readonly Rect
   })) return dy;
   return null;
 }
+/** Fester Platz für die Worte eines Bosses, neben dem nichts frei ist: mittig in der ersten freien Zeile unter den Leisten. Darf Körper verdecken, aber weder Anzeigen noch andere Rufe. */
+export function underBars(s: Space, o: Spot, w: number, h: number, held: readonly Rect[]): boolean {
+  const x0 = (s.w - w) / 2, y0 = s.safe.t + 4, dy = titleFits(s, [{ x0, x1: x0 + w, y0, y1: y0 + h }], [...held, ...s.rects.filter((r) => r.text)], s.h * 0.6); if (dy === null) return false; o.x = s.w / 2; o.y = y0 + dy + h; return true;
+}
 /** Platz für einen Ruf: über dem Kopf, sonst neben der Figur, zuletzt darunter. `last` = bisherige Lage (bleibt möglichst), −1 = keine. */
 export interface Body { x: number; y: number; w: number; h: number }
 export function besideBody(s: Space, o: Spot, b: Body, w: number, h: number, last: number): number {
