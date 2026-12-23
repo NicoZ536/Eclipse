@@ -11,7 +11,7 @@ import { icon } from '../icons/icon';
 import { welcome } from './buildings/keepers';
 import { realmSvg, ROUTE, TALL, WIDE } from './buildings/realm';
 import { someOf } from './buildings/goods';
-import { chosen, leftLine, openChapter, questList, stageDots, stageLine } from './chapters/quests';
+import { chosen, leftLine, milestones, openChapter, questList, stageDots, stageLine } from './chapters/quests';
 import { difficultyNotes, judge, startRegion, twoLines } from './buildings/travel';
 import { DRAINING } from '../screens/lobby/seats';
 import { chooserText, fellowRow, fellows, inCoop, isGuest, travelText, withOthers } from './buildings/partner';
@@ -26,8 +26,8 @@ export function portalPanel(ui: Ui, arg?: string): View {
 
   const map = () => {
     const p = app.profile, s = p.story, l = ui.phone && ui.portrait ? TALL : WIDE, beaten = ROUTE.filter((r) => { const b = Regions.find(r)?.boss; return !!b && !!s.bosses[b]; }), march = `${region}|${l.w}`;
-    const el = h('div.rm-map', { class: march === drawn ? 'still' : '', style: `--w:${l.w};--h:${l.h}` }, h('div.rm-plate', { html: realmSvg(l, { open: s.unlockedRegions, beaten, target: region, stages: (r) => { const v = openChapter(p, r); return v && { all: v.stages.length, done: v.stage }; } }) }),
-      ROUTE.map((r) => { const at = l.places[r], open = r === 'hub' || s.unlockedRegions.includes(r), d = Regions.find(r); if (!d) return null; const level = openChapter(p, r)?.offers[0]!.spec.level ?? d.level; const spot = `left:${((at.x / l.w) * 100).toFixed(2)}%;top:${(((at.y + (r === 'hub' ? 14 : 26)) / l.h) * 100).toFixed(2)}%`;
+    const el = h('div.rm-map', { class: march === drawn ? 'still' : '', style: `--w:${l.w};--h:${l.h}` }, h('div.rm-plate', { html: realmSvg(l, { open: s.unlockedRegions, beaten, target: region }) }),
+      milestones(p, l), ROUTE.map((r) => { const at = l.places[r], open = r === 'hub' || s.unlockedRegions.includes(r), d = Regions.find(r); if (!d) return null; const level = openChapter(p, r)?.offers[0]!.spec.level ?? d.level; const spot = `left:${((at.x / l.w) * 100).toFixed(2)}%;top:${(((at.y + (r === 'hub' ? 14 : 26)) / l.h) * 100).toFixed(2)}%`;
         if (r === 'hub') return h('span.rm-name.home', { style: spot }, d.name);
         return h('button.rm-spot', { type: 'button', 'aria-pressed': String(r === region), 'aria-label': open ? `${d.name}, empfohlenes Level ${level}${beaten.includes(r) ? ', bezwungen' : ''}` : `Noch verschlossen. ${entryHint(p, r, 'wanderer') ?? ''}`, 'data-fk': 'rg-' + r, class: open ? '' : 'veiled', style: spot, onclick: () => choose(r as Goal) },
           h('span.rm-name', open ? twoLines(d.name).map((t, i) => [i ? h('br') : null, t]) : h('i', 'Verschlossen')), open ? h('small', beaten.includes(r) ? icon('crown') : null, `Level ${level}`) : h('small', icon('lock'))); }));

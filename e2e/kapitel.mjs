@@ -22,7 +22,10 @@ let code = 0;
 try {
   await p.goto(`http://127.0.0.1:${server.httpServer.address().port}/?kapitel`); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120_000 });
   await p.evaluate(([stage, free]) => { const a = window.__app; a.updateSettings((s) => { s.quality = 'low'; s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; }); a.createCharacter('Nyxa', 'guardian'); const q = a.profile; if (stage || free) q.story.chapters = { woods: { stage, free, have: 0, fails: 0, n: stage * 2 + free, log: [] } }; a.character.level = 1 + stage; a.enterHub(); }, [+opt('etappe', '0'), +opt('frei', '0')]); await ready(); await wait(1);
-  if (only.includes('rede')) for (let i = 0; i < 2; i++) { await p.evaluate(async () => { const { openTalk } = await import('/src/sim/world/talk.ts'), s = window.__app.session; openTalk(s.world, s.localId, 'veyra'); }); await wait(1.2); await shot(`rede-${i + 1}`); for (let k = 0; k < 7 && (await p.locator('.dialog-veil').count()); k++) { await p.evaluate(() => { document.querySelector('.dialog-veil .talk-row:not(.off), .dialog-veil button:not([disabled])')?.click(); }); await wait(0.7); if (await p.locator('.dialog-veil').count()) await shot(`rede-${i + 1}-${k + 2}`); } }
+  if (only.includes('rede')) {
+    await p.evaluate(async () => { const { openTalk } = await import('/src/sim/world/talk.ts'), s = window.__app.session, me = s.world.actor(s.localId); (me.setup.story ??= []).push('talk_veyra_start'); openTalk(s.world, s.localId, 'veyra'); });
+    for (let k = 1; k < 5; k++) { await wait(4); if (!(await p.locator('.dlg-talk').count())) break; await shot(`rede-${k}`); await p.locator('.dlg-talk .talk-row').first().click(); }
+  }
   const want = opt('auftrag', ''); await p.evaluate(() => window.__app.emit('panel', 'portal')); await wait(1.5);
   const cards = await p.locator('.rm-quest').count(); assert.ok(cards >= 1, 'Aufträge stehen zur Wahl'); if (only.includes('portal')) { await shot('portal-1'); if (cards > 1) { await p.locator('.rm-quest').nth(1).click(); await wait(0.5); await shot('portal-2'); } }
   if (want) await p.locator(`[data-fk="q-${want}"]`).click(); const id = await p.locator('.rm-quest[aria-checked=true]').getAttribute('data-fk');

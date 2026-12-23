@@ -1,5 +1,6 @@
 /** Reesa, Portalwächterin: herzlich, ruhig, direkt, manchmal schelmisch. 107 Jahre alt, sieht aber jung aus, weil der Splitter sie jung hält. Erklärt immer das nächste Ziel. Wunsch: einmal noch einen Sonnenaufgang sehen. Die Kennung `veyra` ist ihr früherer Name und bleibt überall (Spielstände, Laute, Modell). */
 import { REGION_FROM } from '../pace';
+import { woodsLines, woodsTalks } from '../chapters/woods_talks';
 import { BOSS_FLAG as B, talk, waitFlag as wait, type NpcDef } from '../story/types';
 const from = (r: keyof typeof REGION_FROM) => `Level ${REGION_FROM[r]}`;
 export const veyra: NpcDef = {
@@ -11,7 +12,7 @@ export const veyra: NpcDef = {
       fire: { tone: 'neutral', text: 'Weil in unserem Feuer ein Splitter der Sonne liegt. Davor haben die Verlorenen Angst. Euch hat er das Leben gerettet, und seitdem holt er euch hierher zurück, wenn ihr im Kampf fallt.', options: [['Und was sollen wir tun?', 'goal']] },
       goal: {
         tone: 'neutral', text: 'Holt uns die Sonne zurück! Vier mächtige Wesen haben je einen Splitter, und mit allen vieren öffnet sich die Zitadelle. Der erste ist beim Hohlen Hirsch im Wald hinter diesem Portal. Die Leute hier im Hof helfen euch.',
-        alt: [[B.stag, 'Holt uns die Sonne zurück! Vier mächtige Wesen haben je einen Splitter, und mit allen vieren öffnet sich die Zitadelle. Den vom Hohlen Hirsch habt ihr ja schon. Die Leute hier im Hof helfen euch weiter.']],
+        alt: [[B.stag, 'Holt uns die Sonne zurück! Vier mächtige Wesen haben je einen Splitter, und mit allen vieren öffnet sich die Zitadelle. Den vom Hohlen Hirsch habt ihr ja schon. Die Leute hier im Hof helfen euch weiter.'], ['open_woods_fog', 'Holt uns die Sonne zurück! Vier mächtige Wesen haben je einen Splitter, und mit allen vieren öffnet sich die Zitadelle. Den ersten hat der Hohle Hirsch im Wald. Wählt hier am Portal euren ersten Auftrag, dann zeige ich euch den Weg.']],
         options: [['Wir holen die Splitter.'], ['Wir reden erst mit den anderen.']],
       },
     }),
@@ -63,9 +64,11 @@ export const veyra: NpcDef = {
       age: { tone: 'laugh', text: 'Hundertsieben. Sieht man mir nicht an, oder? Der Splitter im Feuer hält mich jung. Und neugierig war ich schon immer.', options: [['Und was können wir noch tun?', 'more']] },
       more: { tone: 'neutral', text: 'Besiegt die Bosse, sooft sie zurückkommen, dann bleibt es jeden Tag länger hell. Wird es euch zu leicht, dann stellt am Portal eine höhere Schwierigkeit ein.', options: [['Das machen wir.']] },
     }),
+    ...woodsTalks,
   ],
   idle: [
-    { tone: 'neutral', text: 'Der erste Splitter ist in den Verlorenen Wäldern, beim Hohlen Hirsch. Geht einfach hier durch das Portal.', until: B.stag },
+    ...woodsLines,
+    { tone: 'neutral', text: 'Der erste Splitter ist in den Verlorenen Wäldern, beim Hohlen Hirsch. Geht einfach hier durch das Portal.', until: [B.stag, 'chapter_woods'] },
     { tone: 'neutral', text: 'Der zweite Splitter ist in Valtheris, beim Gefallenen Wächter. Wählt am Portal die Ruinen aus.', needs: [B.stag], until: [B.guardian, wait('valtheris')] },
     { tone: 'neutral', text: `Der zweite Splitter ist in Valtheris, beim Gefallenen Wächter. Das Portal dorthin öffne ich euch ab ${from('valtheris')}.`, needs: [wait('valtheris')] },
     { tone: 'neutral', text: 'Der dritte Splitter ist im Versunkenen Heiligtum, beim Ertrunkenen Orakel. Wählt es am Portal aus.', needs: [B.guardian], until: [B.oracle, wait('sanctum')] },

@@ -69,16 +69,12 @@ function ground(l: RealmLayout): string {
 }
 const grounds = new Map<RealmLayout, string>();
 
-export interface RealmState { open: readonly RegionId[]; beaten: readonly RegionId[]; target: RegionId; /** Etappen auf dem Weg ins Gebiet, solange dort ein Kapitel läuft */ stages?(r: RegionId): { all: number; done: number } | null }
-/** Wegmarken der Etappen: geschafft gefüllt, die laufende größer, der Rest leer */
-function stageMarks(pl: Plate, leg: Pt[], { all, done }: { all: number; done: number }) {
-  for (let i = 0; i < all; i++) { const [x, y] = leg[Math.round(((i + 0.6) / all) * (leg.length - 1))]!, now = i === done; pl.raw(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${now ? 9 : 6.5}" class="mile${i < done ? ' done' : now ? ' now' : ''}"/>`); }
-}
+export interface RealmState { open: readonly RegionId[]; beaten: readonly RegionId[]; target: RegionId }
 /** Karte als SVG-Text. Verschlossene Gebiete bleiben weiß: nur ein gestrichelter Umriss. */
 export function realmSvg(l: RealmLayout, s: RealmState): string {
   let bg = grounds.get(l); if (bg === undefined) grounds.set(l, (bg = ground(l)));
   const pl = new Plate(), goal = ROUTE.indexOf(s.target);
-  for (const r of ROUTE.slice(1)) { const d = pathOf(legPoints(l, r), false), open = s.open.includes(r); pl.raw(`<path d="${d}" fill="none" stroke="${LAND}" stroke-width="6"/><path d="${d}" fill="none" stroke="${pl.ink}" stroke-width="${open ? 2.4 : 1.6}" stroke-dasharray="${open ? '9 6' : '2 8'}" stroke-linecap="round" opacity="${open ? 0.9 : 0.55}"/>`); if (open && ROUTE.indexOf(r) <= goal) pl.raw(`<path class="trail" d="${d}"/><path class="march${r === s.target ? ' last' : ''}" pathLength="1" d="${d}"/>`); const st = s.stages?.(r); if (st) stageMarks(pl, legPoints(l, r), st); }
+  for (const r of ROUTE.slice(1)) { const d = pathOf(legPoints(l, r), false), open = s.open.includes(r); pl.raw(`<path d="${d}" fill="none" stroke="${LAND}" stroke-width="6"/><path d="${d}" fill="none" stroke="${pl.ink}" stroke-width="${open ? 2.4 : 1.6}" stroke-dasharray="${open ? '9 6' : '2 8'}" stroke-linecap="round" opacity="${open ? 0.9 : 0.55}"/>`); if (open && ROUTE.indexOf(r) <= goal) pl.raw(`<path class="trail" d="${d}"/><path class="march${r === s.target ? ' last' : ''}" pathLength="1" d="${d}"/>`); }
   for (const r of [...ROUTE].sort((a, b) => l.places[a].y - l.places[b].y)) {
     const p = l.places[r]; if (r === 'hub' || s.open.includes(r)) { pl.put(vignette(r), p.x, p.y, p.k * (r === 'hub' ? 1 : 0.98)); continue; }
     pl.raw(`<g transform="translate(${p.x} ${p.y - 42}) scale(${p.k})">`).line([...oval(0, 0, 86, 50), [86, 0]], 1.4, pl.ink, 'stroke-dasharray="3 7" opacity=".6"').strokes(oval(0, 0, 86, 50, 0, 360, 40).map(([x, y], i) => [x * 0.98, y * 0.98, x * (0.8 - noise(i) * 0.1), y * (0.8 - noise(i) * 0.1), 1, 0.1] as const), '#6b5f4c').raw('</g>');
