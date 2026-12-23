@@ -22,6 +22,7 @@ import { interactableSteps } from './interactables';
 import { propLight } from './propLights';
 import { shadeMapSteps } from './shadeMap';
 import { themeOf, type Theme } from './theme';
+import { folkSteps } from './folk';
 import { Occluders } from './occluders';
 import type { EnvCtx, EnvModule, Placed } from './types';
 
@@ -46,7 +47,7 @@ function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environm
     material(w: WorldMatOpts = {}) { const o = w.hole ? { ...w, smooth: q.tier !== 'low' } : w, k = JSON.stringify([o.hole, o.firm, o.side, o.key, o.transparent, o.local, o.hatch]); let m = mats.get(k); if (!m) mats.set(k, (m = worldMaterial(u, d.lights.skip, o))); return m; } };
   for (const p of map.props) { if (p.hidden) continue; placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: propY(field, p) }); if (p.kind.startsWith('b_')) for (const b of buildingLights(p.kind, p.variant)) { const sn = Math.sin(p.rot), cs = Math.cos(p.rot); lights.push({ x: p.x + (b.dx * cs + b.dz * sn) * p.scale, z: p.z + (b.dz * cs - b.dx * sn) * p.scale, y: b.y * p.scale, color: b.color, intensity: b.intensity, range: b.range, flicker: b.flicker }); }
     const l = propLight(p, theme); if (l && !lights.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 1.8)) lights.push(l); }
-  const mods: EnvModule[] = []; undo.push(() => { for (const m of mods) m.dispose(); }); for (const make of [borderSteps, liquidSteps, (c: EnvCtx) => interactableSteps(c), gatesSteps]) { mods.push(yield* make(ctx)); yield; }
+  const mods: EnvModule[] = []; undo.push(() => { for (const m of mods) m.dispose(); }); for (const make of [borderSteps, liquidSteps, (c: EnvCtx) => interactableSteps(c), gatesSteps, folkSteps]) { mods.push(yield* make(ctx)); yield; }
   const lm = bakeLightMap(map, lights); undo.push(() => { lm.dispose(); if (d.lights.map === lights) d.lights.map = []; }); yield; d.lights.map = lights;
   const C = (h: string) => new THREE.Color(h), base = { fog: C(theme.fog), deep: C(theme.fogDeep), moon: C(theme.moon), sky: C(theme.ambSky), ground: C(theme.ambGround), rim: C(theme.rim) }, ecl = { fog: C('#1c0a38'), moon: C('#c07bff'), sky: C('#5a35a8') };
   u.uLightMap.value = lm; u.uMapInv.value.set(1 / map.w, 1 / map.h); u.uDetail.value = d.tex.detail.texture; u.uFogDeep.value.copy(base.deep); u.uFogP.value.set(theme.fogNear, theme.fogFar, theme.mist, theme.wet); u.uAccent.value.set(theme.glow); u.uHeroGlow.value.set(theme.heroGlow); u.uRim.value.copy(base.rim).multiplyScalar(0.55); u.uMood.value.set(0, 0, 0, 1);

@@ -64,6 +64,12 @@ const VIGNETTES: Record<string, Vignette> = {
   /** Ein Tritt, ein Haus */
   valtheris_giant: set([G.dirt, 3.4], [['rubble', -1.5, -0.8, 0, 1.2], ['rubble', 1.6, -0.6, 1, 1.1], ['pillar_broken', 0.3, -1.6, 0.5, 1.1], ['rubble', -2.9, 0.2, 2, 0.9], ['cart', 2.9, 0.9, 1.6, 0.8], ['rock', -0.5, 0.6, 0, 0.8]]),
   valtheris_corvin: set([G.dirt, 2.6], [['cart', -2.7, -1.1, 1, 0.95], ['barrel', 1.8, -1], ['bones', 1.4, 0.8], ['skull_pile', 2.4, -0.2, 0, 0.7], ['crate', 1.2, -1.9, 0.5, 0.8]]),
+  /** Verlassene Werkstatt: Werkbank, Gestell, kalte Asche */
+  valtheris_tools: set([G.stone, 2.8], [['table', -2.4, -0.8, 0.3, 0.95], ['weapon_rack', 2.4, -0.9, -0.3], ['barrel', 1.3, -1.9], ['log', -0.8, -2.2, 0.1, 0.7, 1], ['crate', 3.1, 0.2, 0.4, 0.9]]),
+  /** Leuchtfeuer: Holzvorrat, zuletzt der Platz mit Steinkranz und Banner */
+  valtheris_beacon: (s, n) => { s.paint(2.8, n === 2 ? G.ash : G.dirt, 0.8, 0, -0.2); if (n === 2) { arc(s, 'rock', 6, 2.2, { scale: 0.75 }); s.put('banner', -2.5, -1.5, 0.2); s.put('banner', 2.5, -1.5, -0.2); } else { s.put('log', -2.2, -1.3, 0.1, { scale: 0.85, variant: 1 }); s.put('log', 2.2, -1.5, -0.1, { scale: 0.75, variant: 0 }); s.put('stump', 1.9, 0.4, 0, { scale: 0.8 }); } },
+  /** Waffenkammer der Stadtwache */
+  valtheris_shields: set([G.stone, 2.8], [['weapon_rack', -2.2, -0.9, 0.35], ['weapon_rack', 2.2, -0.9, -0.35], ['banner', 0, -2.1], ['crate', 1.2, -1.9, 0.3], ['skull_pile', 2.8, 0.4, 0, 0.7]]),
 
   // ------------------------------------------------------------ Versunkenes Heiligtum
   /** Schleusenwerk: Steg, Schieberketten, stehendes Wasser */
@@ -89,6 +95,14 @@ const VIGNETTES: Record<string, Vignette> = {
   sanctum_liar: set([G.tile, 3], [['altar', 0, -1.4], ['log', -1.9, 0.2, 0.3, 0.7, 0], ['log', 1.9, 0.2, -0.3, 0.7, 0], ['crate', -2.6, -1.2, 0.3], ['urn', 1.6, -1.3], ['urn', 2.1, -0.9], ['banner_torn', 0, -2.5]], ['candles', 0.9, -0.3]),
   sanctum_shell: (s) => { s.paint(3.2, G.shallow, 1, 0, -0.3); arc(s, 'coral', 5, 2.2, { scale: 1.1 }); s.put('rock', -1, -0.7, 0, { scale: 0.9 }); s.put('rock_large', 0.4, -1, 0, { scale: 0.7 }); s.put('reeds', -2.6, 0.4); s.put('bones', 1.2, 0.7); s.put('bridge_rail', 2.8, 0.4, 1); },
   sanctum_talla: set([G.stone, 2.6], [['banner', -1.8, -0.9, 0.1], ['banner', 1.8, -0.9, -0.1], ['bones', -1.3, 0.8], ['bones', 1.4, 0.7, 1], ['vines', 2.3, 0]], ['candles', 0.6, 0.9]),
+  /** Inschriften, die Ysolde abschreiben will: Stein, Pult, Papier */
+  sanctum_visit: set([G.tile, 2.7], [['table', 2.3, -0.7, -0.3, 0.9], ['statue', -2.4, -1.3, 0.2, 0.95], ['pillar_broken', 0.8, -2.4, 0.3], ['vines', -1.5, 0.3]], ['candles', 1.5, 0.5]),
+  /** Anleger: Holz für das Signalfeuer, zuletzt der leere Steg, der auf das Boot wartet */
+  sanctum_boat: (s, n) => { s.paint(2.8, G.wood, 0.5, 0, -0.4); if (n === 2) { s.put('crate', -2.3, -0.9, 0.4); s.put('barrel', 2.3, -1); s.put('bridge_rail', 0.4, -2.3); s.put('reeds', 2.9, 0); s.put('reeds', -2.9, 0.2); } else { s.put('log', -2.2, -1.3, 0.1, { scale: 0.8, variant: 1 }); s.put('barrel', 2, -1.1); s.put('reeds', 2.7, -0.3); s.put('reeds', -2.8, 0.2); } },
+  /** Kupferplatten vom eingestürzten Dach */
+  sanctum_copper: set([G.stone, 2.7], [['pillar_broken', -2.5, -1, 0.3], ['pillar_broken', 2.5, -1.2, -0.3], ['rubble', 0.2, -2, 0, 0.9], ['crate', 1.7, -0.6, 0.5, 0.85], ['vines', 2.2, 0.3]]),
+  /** Schwarzes Wasser quillt aus dem Riss */
+  sanctum_blackwater: (s) => { s.paint(3.2, G.shallow, 1.2, 0, -0.2); s.paint(2, G.corrupted, 0.9); arc(s, 'rock', 5, 2.4, { scale: 0.8 }); s.put('coral', -2.7, 0.2, 0, { scale: 0.8 }); s.put('bones', 1.3, 1.1); },
 
   // ------------------------------------------------------------ Aschelande
   ash_couriers: set([G.ash, 3], [['crate', -2.5, -1.1, 0.4], ['banner', 2.4, -1.4, -0.2], ['fence', 3.1, 0, 0.9], ['barrel', -3.1, -0.3], ['bones', -1.8, 0.8]]),
@@ -116,6 +130,12 @@ const VIGNETTES: Record<string, Vignette> = {
   ash_giant: set([G.ash, 3.2], [['rock_large', -0.2, -1.2, 0, 0.8], ['obsidian', -2, -0.6, 0.4, 0.9], ['cart', 2.4, -0.7, 0.6, 0.9], ['crate', 1.3, 0.4, 0.3, 0.9], ['rubble', -1.4, 0.7, 0, 0.8]], ['lava_vent', 0.5, 0.1, 0, 0.7]),
   /** Kiste neben Amboss und Werkzeug */
   ash_hammer: set([G.stone, 2.7], [['table', -2.3, -0.8, 0.3, 0.95], ['weapon_rack', 2.2, -0.9, -0.4], ['barrel', 1.2, -1.9], ['chain_pillar', -1, -2.3, 0, 0.8], ['log', 2.8, 0.4, 1.2, 0.7, 1]], ['torch', 0.2, -1.6]),
+  /** Signalfeuer für die Verirrten: Kohlholz, zuletzt der freigeräumte Platz */
+  ash_signal: (s, n) => { s.paint(2.9, G.ash, 0.9, 0, -0.2); if (n === 2) { arc(s, 'obsidian', 5, 2.4, { scale: 0.6 }); s.put('banner_torn', -2.7, -1.2, 0.2); s.put('banner_torn', 2.7, -1.2, -0.2); } else { s.put('charred_tree', -1.6, -2.1); s.put('log', 2.2, -1.2, 0.2, { scale: 0.8, variant: 1 }); s.put('stump', -2.1, -0.4, 0, { scale: 0.85 }); } },
+  /** Gräber ohne Segen */
+  ash_blessing: set([G.dirt, 3], [['gravestone', -1.9, -0.8, 0.14], ['gravestone', 1.9, -0.9, -0.12], ['gravestone', -1, -2.1, 0.05], ['gravestone', 1.1, -2.1, -0.05], ['urn', 2.4, 0.2], ['fence', 0, -3, 0, 1, 1]], ['candles', 1, 0.5]),
+  /** Der Riss frisst das Licht: verkohlte Bäume, erloschene Laterne */
+  ash_dark: (s) => { s.paint(3.1, G.corrupted, 1.3, 0, -0.2); s.put('charred_tree', -2.4, -1.4); s.put('charred_tree', 2.4, -1.6); arc(s, 'obsidian', 4, 2.3, { scale: 0.55 }); s.put('lantern', -2.1, 0.8, 0.3, { light: false }); s.put('bones', 1.3, 1.1); },
 
   // ------------------------------------------------------------ Zitadelle
   /** Schlösser des inneren Tors: Säulenpaar, Bodenplatte, Ketten */
@@ -148,6 +168,9 @@ const VIGNETTES: Record<string, Vignette> = {
   cit_prowler: set([G.ash, 2.8], [['crate', -1.2, -0.7, 0.3], ['crate', -0.4, -1.2, 0.8, 0.9], ['barrel', 0.8, -0.9], ['bones', 1, 0.6], ['skull_pile', -1.6, 0.4, 0, 0.8], ['banner_torn', 1.9, -1.4]]),
   /** Kleiner Platz mit Bank: Hier soll jemand warten können */
   cit_lanterns: set([G.tile, 2.5], [['log', -1.9, -0.5, 1.4, 0.75, 0], ['urn', 1.6, -0.6], ['statue', 0, -2.4, 0, 0.85], ['rubble', 2.4, 0.2, 0, 0.6]]),
+  /** Leuchtfeuer über dem Tal: Holz aus alten Balken, zuletzt der Feuerplatz am Rand */
+  cit_beacon: (s, n) => { s.paint(2.8, n === 2 ? G.ash : G.stone, 0.7, 0, -0.2); if (n === 2) { arc(s, 'rubble', 5, 2.3, { scale: 0.7 }); s.put('banner', -2.6, -1.3, 0.2); s.put('banner', 2.6, -1.3, -0.2); } else { s.put('log', -2.2, -1.2, 0.15, { scale: 0.85, variant: 1 }); s.put('cart', 2.7, -1.2, -0.6, { scale: 0.9, variant: 1 }); s.put('crate', 1.4, -1.9, 0.3, { scale: 0.9 }); } },
+  cit_dark: (s) => { s.paint(3.1, G.corrupted, 1.3, 0, -0.2); arc(s, 'crystal_violet', 4, 2.3, { scale: 0.5 }); s.put('statue_broken', -2.8, -1.2, 0.3, { scale: 0.9 }); s.put('lantern', 2.1, 0.8, -0.3, { light: false }); s.put('bones', -1.3, 1.1); },
 };
 export const hasVignette = (id: string) => id in VIGNETTES;
 /** Setzt die Szene von Ziel `n` und hält den Platz davor frei. */
