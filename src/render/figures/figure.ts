@@ -24,7 +24,7 @@ import { GAIT, Locomotion, Pace, type Gait } from './anim/locomotion';
 import { Course, Inertia, Spring, cos, decay, sin } from './anim/motion';
 import { C, newPose, poseOf, sampleClip, type Clip, type Pose } from './anim/pose';
 import { Q4, QUAD_FEET, QUAD_GESTURES, QuadGait, quadClip, quadVariants, quadStance, solveQuad } from './anim/quad';
-import { CONTACT, phaseU, strikeU } from './anim/timing';
+import { CONTACT, phaseU, strikeU, sustainU } from './anim/timing';
 import { StatusVisuals, hasStatus } from './status';
 import type { ExtraCtx, FigureModel } from './model';
 import type { Figure } from './index';
@@ -152,7 +152,7 @@ export class RiggedFigure implements Figure {
     const x = a.action;
     if (c.phased) {
       let w: number, ac: number, re: number; const d = a.anim.dur || 0.8; if (x && (this.inserted || !c.strike || x.t - a.anim.t < 0.06 || Math.abs(d - x.windup - x.active - x.recover) < 0.06)) { w = x.windup; ac = x.active; re = x.recover; if (a.anim.t >= w && t < w) t = w; } else { if (!x && t > d) return -1; w = d * 0.34; ac = d * 0.2; re = d * 0.46; } // ein Schlag mitten in einer Aktion läuft nach eigener Dauer
-      return Math.min(3, c.strike ? strikeU(t, w, ac, re, c.swing, c.follow) : phaseU(t, w, ac, re));
+      return Math.min(3, c.sustain ? sustainU(t, w, ac, re, c.swing, c.follow) : c.strike ? strikeU(t, w, ac, re, c.swing, c.follow) : phaseU(t, w, ac, re));
     }
     const u = t / (c.fix ? c.dur : a.anim.dur || c.dur); return c.loop ? u % 1 : u > 1 && !c.hold && a.anim.clip === this.clipName && !x ? -1 : Math.min(1, u);
   }

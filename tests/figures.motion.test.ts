@@ -9,7 +9,7 @@ import { bakeMove, fan, stancePose, variants } from '../src/render/figures/anim/
 import { C } from '../src/render/figures/anim/pose';
 import { quadVariants } from '../src/render/figures/anim/quad';
 import type { Side } from '../src/render/figures/anim/reactions';
-import { CONTACT, LOAD, THROUGH, strikeU } from '../src/render/figures/anim/timing';
+import { CONTACT, LOAD, THROUGH, strikeU, sustainU } from '../src/render/figures/anim/timing';
 import { B } from '../src/render/figures/core/rig';
 import { IDLE_ACTOR } from '../src/render/figures/figure';
 import { qualityFor } from '../src/render/quality';
@@ -133,7 +133,7 @@ describe('Bewegung', () => {
     }
   });
   it('Bosse und Gegner mit eigenen Bewegungen: mehrere Fassungen, alle mit Ziel, Zeitmaß und Treffer in derselben Richtung', () => {
-    const many: Record<string, string[]> = { fallen_guardian: ['fg_cleave', 'fg_backswing', 'fg_overhead', 'fg_wave', 'fg_pools', 'fg_rings', 'fg_crescent'], drowned_oracle: ['do_tears', 'do_lash', 'do_geysers', 'do_tide', 'do_crosstide'], hollow_stag: ['hs_gore', 'hs_toss', 'hs_hoof', 'hs_kick', 'hs_roots', 'hs_charge'], ash_tyrant: ['at_hammer', 'at_hammer_chain', 'at_sweep', 'at_sparks', 'at_fissures', 'at_leap', 'at_call'], eclipse_heart: ['eh_lash', 'eh_thorns', 'eh_nova', 'eh_rifts', 'eh_echo_stag', 'eh_echo_guardian'] };
+    const many: Record<string, string[]> = { fallen_guardian: ['fg_cleave', 'fg_backswing', 'fg_overhead', 'fg_wave', 'fg_pools', 'fg_rings', 'fg_crescent', 'fg_shadowrush', 'fg_fade', 'fg_judgement'], drowned_oracle: ['do_tears', 'do_lash', 'do_geysers', 'do_tide', 'do_crosstide', 'do_drown', 'do_gaze', 'do_fade'], hollow_stag: ['hs_gore', 'hs_toss', 'hs_hoof', 'hs_kick', 'hs_roots', 'hs_charge', 'hs_bound', 'hs_mistrun', 'hs_stampede', 'hs_vanish'], ash_tyrant: ['at_hammer', 'at_hammer_chain', 'at_sweep', 'at_sparks', 'at_fissures', 'at_leap', 'at_call', 'at_ashrain', 'at_forge:slam'], eclipse_heart: ['eh_lash', 'eh_thorns', 'eh_nova', 'eh_rifts', 'eh_echo_stag', 'eh_echo_guardian', 'eh_beams', 'eh_spiral', 'eh_dusk'] };
     for (const [id, l] of Object.entries(many)) for (const a of l) {
       const m = figureModel(id, null, 1), all = fan(m.moves![a]!); expect(all.length, a).toBeGreaterThan(1); expect(new Set(all.map((x) => JSON.stringify(x.k))).size, a).toBe(all.length);
       for (const x of all) { const b = x.o?.back; if (!b) continue; let last = -1; for (let u = 0; u <= 3; u += 0.02) { const t = b(u); expect(t, `${a} läuft zurück`).toBeGreaterThanOrEqual(last); last = t; } expect(b(CONTACT), a).toBeGreaterThan(0.98); expect(b(CONTACT), a).toBeLessThan(1.32); }
@@ -149,6 +149,19 @@ describe('Bewegung', () => {
       });
       for (const w of way) expect(w.dot(way[0]!), a).toBeGreaterThan(0.7);
     }
+  });
+  it('anhaltende Wirkung: schneller Schlag beim Auslösen, danach gleichmäßig bis zum Ende', () => {
+    for (const [w, a, r, f] of [[0.9, 3.2, 0.9, 0.2], [1.5, 10, 1.4, 0.3], [0.45, 0.35, 0.15, 0.1], [12.5, 0.9, 1.2, 0.12]] as const) {
+      const u = (t: number) => sustainU(t, w, a, r, 0.13, f); let last = -1, fast = 0, when = 0; for (let t = 0; t <= w + a + r; t += 1 / 240) { const x = u(t); expect(x).toBeGreaterThanOrEqual(last); if (t > 0 && x - last > fast) { fast = x - last; when = t; } last = x; }
+      expect(u(w)).toBeCloseTo(CONTACT, 4); expect(u(w + a)).toBeCloseTo(2, 4); expect(u(w + a + r)).toBeCloseTo(3, 4); if (w > 0.5) expect(Math.abs(when - w)).toBeLessThan(0.12); expect(u(w + a * 0.8) - u(w + a * 0.7)).toBeCloseTo(u(w + a * 0.9) - u(w + a * 0.8), 5);
+    }
+  });
+  it('Hammer und Rundschlag des Fürsten unterscheiden sich auf den ersten Blick: der Hammer steigt über das Haupt, der Rundschlag bleibt unten', () => {
+    for (const [act, low] of [['at_hammer', false], ['at_sweep', true]] as const) { const d = Abilities.get(act); fan(figureModel('ash_tyrant', null, 1).moves![act]!).forEach((one, n) => {
+      const x: any = { ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: 'ash_tyrant', stats: { maxHp: 100 }, hp: 100, boss: { id: 'ash_tyrant', phase: 1, phases: 3, transition: 0 }, action: { id: act, phase: 'windup', t: 0, windup: d.windup, active: d.active, recover: d.recover, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 }, anim: { clip: d.anim, t: 0, dur: d.windup + d.active + d.recover, seq: 2 } }, f: any = createFigure(x as Actor, qualityFor('medium')); f.model = { ...f.model, moves: { ...f.model.moves, [act]: { k: one.k, o: one.o } } }; const tip = new THREE.Vector3(), head = new THREE.Vector3(); let high = -9;
+      for (let t = 1 / 60; t < d.windup; t += 1 / 60) { x.action.t = x.anim.t = t; f.update(x, 1 / 60, null); if (t > d.windup * 0.7) { f.socket('weaponTip', tip); f.socket('head', head); high = Math.max(high, tip.y - head.y); } } f.dispose();
+      if (low) expect(high, `${act} ${n}`).toBeLessThan(0.1); else expect(high, `${act} ${n}`).toBeGreaterThan(0.6);
+    }); }
   });
   it('Vierbeiner setzen die Füße in echter Folge', () => {
     const falls = (speed: number) => { const out: [number, number][] = [], was = [1, 1, 1, 1]; let air = 0, n = 0; play('thorn_beast', null, [{ t: 0, run: [0, speed] }], 3.2, 120, (f, t) => { if (t < 1.6) return; const p = f.feet.planted; n++; if (!(p[0] + p[1] + p[2] + p[3])) air++; for (let i = 0; i < 4; i++) { if (p[i] && !was[i]) out.push([i, t]); was[i] = p[i]; } }); return { order: out.map((o) => 'abcd'[o[0]]).join(''), out, air: air / n }; };

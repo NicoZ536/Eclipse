@@ -80,7 +80,8 @@ const BASE: Record<string, Move> = {
     { u: 0.94, ...both([-0.56, 0.9, 0], [0, 1, 0]), hip: [0, 0.3, -0.05], hipR: [-0.12, 0, 0], spine: [-0.18, 0, 0], chest: [-0.36, 0, 0], head: [-0.56, 0, 0], jaw: 1, root: [0, 0, 0, 1.0, 0] },
     { u: 0.985, ...both([-0.4, 0.96, 0.2], [0.1, 1, 0]), hip: [0, 0.34, -0.05], chest: [-0.3, 0, 0], jaw: 1, root: [0, 0, 0, 1.05, 0] },
     { u: 1.03, ...both([-0.6, -0.3, 0.8], [-0.2, -0.4, 0.9]), hip: [0, -0.2, 0.08], hipR: [0.2, 0, 0], spine: [0.24, 0, 0], chest: [0.24, 0, 0], head: [-0.4, 0, 0], jaw: 1, root: [0, 0, 0, 0, 0] },
-    { u: 1.6, ...both([-0.86, -0.62, 0.4], [-0.6, -0.5, 0.6]), hip: [0, -0.4, 0.08], hipR: [0.26, 0, 0], spine: [0.34, 0, 0], chest: [0.32, 0, 0], head: [-0.24, 0, 0], jaw: 0.4 },
+    { u: 1.22, ...both([-0.8, -0.74, 0.56], [-0.5, -0.6, 0.7]), hip: [0, -0.5, 0.1], hipR: [0.3, 0, 0], spine: [0.4, 0, 0], chest: [0.4, 0, 0], head: [-0.3, 0, 0], jaw: 0.8 },
+    { u: 1.7, ...both([-0.86, -0.56, 0.4], [-0.6, -0.5, 0.6]), hip: [0, -0.32, 0.08], hipR: [0.26, 0, 0], spine: [0.34, 0, 0], chest: [0.32, 0, 0], head: [-0.24, 0, 0], jaw: 0.4 },
     { u: 2.4, ...both([-0.7, -0.6, 0.4]), hip: [0, -0.24, 0.04], hipR: [0.16, 0, 0], spine: [0.24, 0, 0], chest: [0.2, 0, 0], head: [-0.2, 0, 0] }] },
   // Blick: neigt sich vor, reißt die Augen auf und hält mit gespreizten Armen gegen den Strahl; die Drehung liest life()
   do_gaze: { o: { fullBody: true, blend: 0.2, add: (p, t, u) => { if (u < 1) quake(p, t, u * u * 1.5); else if (u < 2) { p[C.head]! += Math.sin(t * 27) * 0.012; p[C.hip + 1]! += Math.sin(t * 2.2) * 0.04; p[C.R + 1]! += Math.sin(t * 2.2 + 1) * 0.08; p[C.L + 1]! += Math.sin(t * 2.2 + 1.6) * 0.08; } } }, k: [
@@ -133,6 +134,11 @@ export const ORACLE_MOVES: MoveSet = weighted(BASE, {
   do_crosstide: { heft: 0.7, follow: 0.18, mirror: true, alts: [[{ u: 0.5, ...both([-0.74, -0.5, 0.12], [-0.6, -0.2, 0.4]), hip: [0, -0.14, -0.06] }]] },
   do_undertow: { heft: 0.7, follow: 0.2, dip: 0, mirror: true },
   do_mirrors: { heft: 0.7, follow: 0.2, mirror: true },
+  do_drown: { heft: 1, load: 0.985, hit: 1.03, through: 1.22, swing: 0.13, follow: 0.16, dip: 0, mirror: true, alts: [
+    [{ u: 0.12, R: [0.3, -0.5, 0.5], dR: [0.6, 0.4, 0.2], L: [-0.3, -0.4, 0.56], dL: [-0.6, 0.4, 0.2], root: [0, 0, 0, 0, 0] }, { u: 0.5, R: [-0.5, 0.2, 0.7], dR: [-0.2, 0.9, 0.3], L: [0.7, -0.3, -0.1], dL: [0.4, 0.2, -0.5], root: [Math.PI, 0, 0.06, 0.45, 0] }, { u: 0.94, root: [Math.PI * 2, 0, 0, 1.0, 0] }, { u: 0.985, root: [Math.PI * 2, 0, 0, 1.05, 0] }, { u: 1.03, root: [Math.PI * 2, 0, 0, 0, 0] }, { u: 3, root: [Math.PI * 2, 0, 0, 0, 0] }]] }, // schraubt sich in einer langsamen Drehung aus dem Becken empor
+  do_gaze: { sustain: true, heft: 0.6, load: 0.93, hit: 1.006, through: 1.03, swing: 0.13, follow: 0.3, mirror: true, alts: [
+    [{ u: 0.3, R: [0.2, 0.4, 0.44], dR: [0.6, 0.8, 0], L: [-0.2, 0.46, 0.46], dL: [-0.6, 0.8, 0], hip: [0, -0.06, -0.06], head: [-0.2, 0, 0], chest: [0.06, 0, 0] }, { u: 0.5, R: [0.26, 0.5, 0.36], dR: [0.6, 0.8, 0], L: [-0.26, 0.56, 0.38], dL: [-0.6, 0.8, 0], hip: [0, -0.16, -0.12], chest: [0.1, 0, 0], spine: [0.1, 0, 0] }, { u: 0.93, R: [0.3, 0.52, 0.34], dR: [0.6, 0.8, 0], L: [-0.3, 0.58, 0.36], dL: [-0.6, 0.8, 0], hip: [0, -0.24, -0.16], spine: [0.12, 0, 0], chest: [0.14, 0, 0], head: [-0.3, 0, 0] }]] }, // verhüllt das Auge mit beiden Armen und reißt sie auf
+  do_fade: { even: true, mirror: true, alts: [[{ u: 0.4, R: [-0.9, 0.1, 0.2], dR: [-0.8, 0.4, 0], L: [0.9, 0.1, 0.2], dL: [0.8, 0.4, 0], hip: [0, 0.2, 0.04], chest: [-0.3, 0, 0], head: [-0.6, 0, 0] }, { u: 0.7, R: [-0.4, 0.86, 0], L: [0.4, 0.86, 0] }]] },
   do_echo: { heft: 0.3, alts: [[{ u: 0.5, R: [-0.6, -0.4, 0.2], hip: [0, -0.06, -0.06] }, { u: 0.9, R: [-0.56, -0.1, -0.2], dR: [-0.2, 0.4, 0.6] }]] },
 });
 /** Tod: bäumt sich auf, greift nach oben und sinkt drehend in sich selbst zurück; das Auge bleibt bis zuletzt offen */
