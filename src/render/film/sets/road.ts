@@ -23,10 +23,10 @@ const ROADY = (x: number, z: number) => { const d = Math.abs(x - bend(-z)), out 
 type P2 = [number, number];
 /** Unregelmäßige Platten wie im Pflaster der Karte: Zellen um gestreute Punkte, außen lückenhaft */
 function flags(r: ReturnType<typeof rng>) {
-  const D = 0.98, sites: { x: number; z: number; q: number; n: number }[] = [], out: { x: number; z: number; n: number; ring: P2[] }[] = []; let n = 0; for (let i = -16; i < 50; i++) for (let q = -3; q <= 3; q++) { const u = i * D * 0.95 + (q & 1) * 0.45 + r.range(-0.3, 0.3); sites.push({ x: bend(u) + q * D * 0.8 + r.range(-0.27, 0.27), z: -u, q, n: n++ }); }
+  const D = 1.22, sites: { x: number; z: number; q: number; n: number }[] = [], out: { x: number; z: number; n: number; ring: P2[] }[] = []; let n = 0; for (let i = -16; i < 42; i++) for (let q = -3; q <= 3; q++) { const u = i * D * 0.95 + (q & 1) * 0.55 + r.range(-0.3, 0.3); sites.push({ x: bend(u) + q * D * 0.8 + r.range(-0.27, 0.27), z: -u, q, n: n++ }); }
   for (const s of sites) {
     if (Math.abs(s.q) === 3 || (Math.abs(s.q) === 2 && r.next() < 0.45) || r.next() < 0.05) continue; let ring: P2[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-    for (const o of sites) { const dx = o.x - s.x, dz = o.z - s.z, l = Math.hypot(dx, dz); if (o === s || l > 2.3) continue; const nx = dx / l, nz = dz / l, lim = l / 2 - 0.035, d = (p: P2) => p[0] * nx + p[1] * nz - lim, next: P2[] = []; ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]!, da = d(a), db = d(b); if (da <= 0) next.push(a); if (da * db < 0) { const k = da / (da - db); next.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); } }); ring = next; if (ring.length < 3) break; }
+    for (const o of sites) { const dx = o.x - s.x, dz = o.z - s.z, l = Math.hypot(dx, dz); if (o === s || l > 2.8) continue; const nx = dx / l, nz = dz / l, lim = l / 2 - 0.035, d = (p: P2) => p[0] * nx + p[1] * nz - lim, next: P2[] = []; ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]!, da = d(a), db = d(b); if (da <= 0) next.push(a); if (da * db < 0) { const k = da / (da - db); next.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); } }); ring = next; if (ring.length < 3) break; }
     if (ring.length > 2) out.push({ x: s.x, z: s.z, n: s.n, ring });
   } return out;
 }
