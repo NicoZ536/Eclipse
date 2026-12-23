@@ -15,6 +15,7 @@ import { levelOf, limitsOf } from '../src/audio/mix';
 import { CORE, CORE_LOOPS, DEEP, ELITE, RARE, START, bossSounds, foeSounds, kitSounds, fewSounds, placeSounds, regionSounds, scoreSounds, share } from '../src/audio/preload';
 import { STEP_SOUNDS } from '../src/audio/steps';
 import { NPCS } from '../src/data/npcs';
+import '../src/sim/content';
 import type { Tone } from '../src/contracts/sim';
 import { RECIPES } from '../src/audio/synth';
 import { ARENA, LOOT_SOUND, UI_SOUND, USE_SOUND, WORLD_FX, gateSound } from '../src/audio/worldCues';

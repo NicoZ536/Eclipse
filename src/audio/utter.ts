@@ -17,7 +17,7 @@ export const NEAREST: Record<Tone, Tone[]> = {
 /** Alle Dateien sind gleich laut (tools/audio/laute.py). Was die Stimmung wiegt, in dB: Ein Seufzer tritt zurück, ein Ruf vor. */
 export const WEIGHT: Record<Tone, number> = { neutral: 0, happy: 0, laugh: 0, sad: -2, surprised: -0.5, angry: 1, think: -1.5, hurt: 0, threat: 0.5, triumph: 1 };
 /** Dateien liegen bei −18 LUFS, Ziel sind −19; mono aus beiden Lautsprechern zählt doppelt. */ export const VOICE_GAIN = dbToGain(-1) * Math.SQRT1_2;
-/** dB für Bosse, und für alle, solange gekämpft wird */ export const BOSS_UP = 2.5, FIGHT_UP = 1.5;
+/** dB für Bosse, und für alle, solange gekämpft wird */ export const BOSS_UP = 2.5, FIGHT_UP = 2.5;
 /** Tonhöhe schwankt so weit nach oben und unten */ const SWAY = 0.035;
 /** Mindestabstand zweier Laute in s: Wer schnell weiterklickt, hört nur den letzten. */ export const GAP = 0.35;
 /** Dieselbe Dialogzeile macht so lange keinen zweiten Laut (der Händler bietet nach jedem Kauf neu an). */ const FRESH = 12;

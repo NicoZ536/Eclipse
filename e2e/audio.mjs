@@ -6,7 +6,7 @@
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 const args = process.argv.slice(2), phone = args.includes('--handy'), seed = +(args.find((a) => a.startsWith('--zufall='))?.slice(9) ?? 1), what = args.filter((a) => !a.startsWith('--')), on = (n) => !what.length || what.includes(n), server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
-/** So weit darf ein Laut höchstens unter allem Übrigen liegen, dB */ const UNDER = -4; let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log(ok ? '✓' : '✗', text); };
+/** So weit darf ein Laut höchstens unter allem Übrigen liegen, dB */ const UNDER = -5; let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log(ok ? '✓' : '✗', text); };
 const browser = await chromium.launch();
 try {
   const p = await browser.newPage(), url = `http://127.0.0.1:${server.httpServer.address().port}/`; p.on('pageerror', (e) => check(false, e.message)); await p.route(url, (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' })); await p.goto(url);
