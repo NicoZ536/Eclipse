@@ -40,7 +40,8 @@ export function createHud(ui: Ui): View {
   // Reihenfolge = Vorrang beim Platz: Aktion, Siegelpfeile, Rufe, Namen, Zahlen. Die Ebenen regelt das Stylesheet.
   const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, plates, new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui)];
   const still: HudPart[] = [partner, rows, minimap, menu, objective, boss, link, ping, watch, titles, feed, intro, fate, levelUp, hints], parts: HudPart[] = [...world, ...still];
-  const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), h('div.hud-tc', boss.el, objective.el, link.el), dial.el, hints.el, titles.el, levelUp.el, watch.el, fps);
+  /** Schwarzblende der ersten Mission */ const night = h('div.nightfall');
+  const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), h('div.hud-tc', boss.el, objective.el, link.el), dial.el, hints.el, titles.el, levelUp.el, watch.el, night, fps);
 
   const f = { s: session, me: null as unknown as Actor, eye: null as unknown as Actor, kit: NO_KIT, party: [], away: [], mends: new ReviveTrack(), boss: null, veiled: false, light: '', dt: 0, now: 0, byId: new Map(), seals: [], space, cam: new Projector(), touch: false, calm: true, busy: false, stage: true } as HudFrame;
   let slowT = SLOW, spaceT = 0, owed = STEADY, fresh = false, greeted = false;
@@ -50,7 +51,7 @@ export function createHud(ui: Ui): View {
     for (const a of st.actors) { f.byId.set(a.id, a); if (a.team === 'heroes') f.mends.see(a); }
     const me = f.byId.get(session.localId); if (!me) return false; f.me = me; f.kit = me.setup ?? app.character?.loadout ?? NO_KIT;
     readParty(st.actors, me.id, app.lobby, f.party); f.away = session.role === 'solo' ? NOBODY : awaySeats(app.lobby, f.party); f.eye = watch.eye(st.actors, me);
-    for (const a of st.actors) if (a.boss && a.team === 'foes' && (!f.boss || a.id === st.run.bossId)) f.boss = a;
+    for (const a of st.actors) if ((a.boss || a.id === st.run.bossId) && a.team === 'foes' && (!f.boss || a.id === st.run.bossId)) f.boss = a;
     f.veiled = !!f.boss && unseen(f.boss); return true;
   };
   const look = (x: number, y: number, z: number) => ui.render.worldToScreen(x, y, z);
@@ -74,7 +75,7 @@ export function createHud(ui: Ui): View {
   return {
     el, update: refresh,
     frame(dt) {
-      fresh = false; f.busy = ui.root.classList.contains('busy'); if (!sync()) return; fresh = false; f.dt = Math.min(dt, 0.1);
+      fresh = false; f.busy = ui.root.classList.contains('busy'); if (!sync()) return; fresh = false; f.dt = Math.min(dt, 0.1); setFlag(night, 'on', !!session.state.run.prolog?.dark);
       // Hinter einem Fenster ist die Anzeige unsichtbar: Hinweise, Titel, Rufe und Funde warten, bis man sie sehen kann. Der Bossauftritt richtet sich nach der Welt.
       if (f.busy) { slowT = SLOW; hints.slow(f); intro.frame(f); return; } f.now += f.dt;
       if (!greeted) { greeted = true; refresh(); if (!titles.region(f)) barks.mute(6, f.now); const ph = session.state.run.phase; if (ph === 'victory' || ph === 'failed') fate.finish(ph === 'victory', f); }

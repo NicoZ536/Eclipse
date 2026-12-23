@@ -76,7 +76,7 @@ export interface SystemState {
 }
 
 /** Was gerade lädt. `why`: Die Zuflucht wird nur neu aufgebaut (Ausbau, anderer Begleiter), offene Fenster bleiben. */
-export interface LoadView { place: RegionId | 'title' | 'lobby' | 'select' | 'create'; why?: 'build' | 'mate' }
+export interface LoadView { place: RegionId | 'title' | 'lobby' | 'select' | 'create'; why?: 'build' | 'mate'; /** von Hand gebaute Szene in diesem Gebiet */ scene?: 'prolog' }
 /** Ladebild über dem ganzen Spiel. Die Oberfläche stellt es, der Ablauf zieht es auf und zu. */
 export interface Curtain {
   /** Aufziehen; erfüllt, sobald es wirklich gezeichnet ist und der Hauptfaden blockieren darf */ raise(v: LoadView): Promise<void>;
@@ -94,6 +94,7 @@ export interface AppApi {
   go(screen: ScreenId): void;
   createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
   /** Betritt die Heimatbasis mit dem aktiven Charakter (solo); als Raumleitung führt er alle Bereiten dorthin */ enterHub(): void;
+  /** Allein losspielen: beim ersten Mal Film und erste Mission, sonst ans Feuer; in einem Raum wie `enterHub` */ setOut(): void; /** Anfangsfilm und erste Mission; null = in dieser Umgebung nicht vorgesehen */ readonly prolog: PrologApi | null;
   startExpedition(region: RegionId, difficulty: DifficultyId): ActionResult;
   /** Ziel am Portal gewählt, noch kein Aufbruch */ aim?(region: RegionId): void;
   returnToHub(): void; abandonRun(): void; quitToTitle(): void;
@@ -120,7 +121,14 @@ export interface AppApi {
   /** Die Oberfläche meldet hier offene Fenster und Gespräche, damit eine neue Fassung nicht dazwischen geladen wird */ uiBusy?: () => boolean;
   on<K extends keyof AppEvents>(type: K, fn: (e: AppEvents[K]) => void): () => void;
 }
+/** Der Anfang des Spiels, siehe docs/ANFANG.md */
+export interface PrologApi {
+  /** Die erste Mission läuft */ readonly active: boolean; /** Film und Wiederholung sind gerade möglich */ readonly canWatch: boolean;
+  /** Mission überspringen: derselbe Lohn, weiter am Feuer */ skip(): void; /** Anfangsfilm noch einmal zeigen */ watch(): void; /** Mission noch einmal spielen, ohne weiteren Lohn */ repeat(): void;
+  /** Antwort auf `prologOffer` */ accept(): void; decline(): void;
+}
 export interface AppEvents {
+  /** Der Anfang wurde übersprungen, weil jemand zuerst mit anderen spielte: jetzt nachholen? */ prologOffer: void;
   screen: ScreenId; profile: void; settings: void; lobby: void; /** Konto, Abgleich oder offene Entscheidung verändert */ account: void; session: GameSession | null; paused: boolean; system: SystemState;
   /** alle Simulationsereignisse des Frames */ sim: SimEvent; dialog: DialogSpec; panel: PanelId; toast: { text: string; tone: 'info' | 'good' | 'bad' | 'epic' };
   /** je gerendertem Bild, für HUD */ frame: { dt: number };

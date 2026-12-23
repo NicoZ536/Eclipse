@@ -12,7 +12,7 @@ export class RoomWorld {
   readonly world: World; links: HostLink[] = []; private diff = new WorldDiff(); private ev: string[] = []; private sentAt = 0; private farAt = 0; private endAt = 0;
   /** Akteur-ID → wen er alles aufgerichtet hat, gezählt für die Abrechnung */ readonly revives = new Map<number, number>();
   /** Schritte zwischen zwei Sendungen; bei Überlast mehr */ every = SNAP_EVERY;
-  constructor(readonly session: number, spec: MapSpec, map?: LevelMap, /** versetzt das Senden der Räume gegeneinander */ private offset = 0) { this.world = new World(spec, map); }
+  constructor(readonly session: number, spec: MapSpec, map?: LevelMap, /** versetzt das Senden der Räume gegeneinander */ private offset = 0) { if (spec.scene) throw new Error('Szenen gibt es nur allein im Browser'); this.world = new World(spec, map); }
   get state() { return this.world.state; }
   get over() { const p = this.state.run.phase; return p === 'victory' || p === 'failed'; }
   add(setup: PlayerSetup): HostLink { const l = new HostLink(this.world, this.session, setup); this.links.push(l); return l; }

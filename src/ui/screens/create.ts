@@ -34,7 +34,7 @@ export function createScreen(ui: Ui): View {
     if (taken().includes(id)) { ui.audio.ui('error'); return ui.toast('Diese Klasse ist inzwischen schon vergeben.', 'bad'); }
     const c = app.createCharacter(name.trim() || suggestion, id), code = roomsOpen(ui) ? app.invite : null;
     if (from === 'lobby') { const r = app.coopHero(c.id); app.go('lobby'); if (!r.ok) { ui.audio.ui('error'); ui.toast(r.message ?? 'Dieser Wanderer kann hier nicht mitspielen.', 'bad'); } return; }
-    if (from === 'coop' && !code) return app.go('lobby'); if (code) { app.joinCoop(code); app.go('lobby'); } else app.enterHub();
+    if (from === 'coop' && !code) return app.go('lobby'); if (code) { app.joinCoop(code); app.go('lobby'); } else app.setOut();
   };
   const draw = () => {
     const gone = taken(), c = Classes.get(id), specs = Specs.all().filter((s) => s.classId === id), kit = [...c.startAbilities, c.ultimate].map((a) => Abilities.get(a));

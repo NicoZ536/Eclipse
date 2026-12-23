@@ -122,7 +122,7 @@ export function titleScreen(ui: Ui): View {
   const act: Record<EntryId, () => void> = {
     /** Mit Einladung: erst den Wanderer wählen oder wecken, dann führt jene Ansicht in die Lobby. */
     invite: () => void together(ui, () => app.go(app.profile.characters.length ? 'select' : 'create')), coop: () => void together(ui, coop),
-    resume: () => app.enterHub(), new: () => app.go('create'), load: () => ui.open('settings', 'save'), heroes: () => app.go('select'), settings: () => ui.open('settings'), guide: () => ui.open('guide'),
+    resume: () => app.setOut(), new: () => app.go('create'), load: () => ui.open('settings', 'save'), heroes: () => app.go('select'), settings: () => ui.open('settings'), guide: () => ui.open('guide'),
   };
   const entry = (e: Entry) => h('button.menu-entry', { type: 'button', class: `${e.main ? 'main' : ''}${e.closed ? ' acc-locked' : ''}`, disabled: e.closed, 'data-autofocus': !!e.main, 'data-fk': e.label, onclick: () => { ui.click(); act[e.id](); } },
     icon(e.glyph), h('span', h('b', e.label), e.hero ? h('small.menu-hero', h('span', e.hero), h('span', `\u00a0· ${e.sub}`)) : e.sub ? h('small', e.sub) : null));

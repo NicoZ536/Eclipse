@@ -23,7 +23,7 @@ export const FOES: Record<FoeId, Foe> = {
 reg(Abilities,
   // Der Große: ein einziger, weit angesagter Sprung. Wer rollt oder zwei Schritte geht, ist sicher.
   foe('pl_throw', 'Wuchtiger Sprung', 7, 1.45, 2.4, { anim: 'leap', lunge: 4.2, active: 0.3, recover: 1.5, turn: 1.1, unblockable: true, armored: true, tags: ['heavy'], telegraph: { k: 'rect', l: 6.4, w: 2.6 }, onEnd: halt,
-    hits: [{ at: 0.26, shape: { k: 'rect', l: 2.6, w: 2.6 }, damage: 2, heavy: true, knockback: 1.6, fx: 'slam' }] }),
+    hits: [{ at: 0.26, shape: { k: 'rect', l: 2.6, w: 2.6 }, damage: 2, heavy: true, knockback: 1.6, fx: 'earthsplitter' }] }),
   foe('pl_swat', 'Rückhand', 2.6, 0.9, 3, { anim: 'sweep', recover: 0.9, hits: [{ at: 0, shape: { k: 'cone', r: 3.1, arc: 2 }, damage: 0.9, knockback: 1 }] }),
   // Schützen: gerade, langsam, im gleichen Takt. Deckung hält alles ab, Parieren wirft oder schlägt den Pfeil weg.
   foe('pl_shot', 'Pfeil', 26, 0.95, 1.6, { anim: 'bow', move: 0, turn: 3, recover: 0.5, telegraph: { k: 'rect', l: 24, w: 0.5 }, onActive: ({ w, a, aim }) => { shot(w, a, { look: 'arrow', element: 'physical', dir: aim, speed: 15, dmg: 1.1, radius: 0.3, life: 1.8, knockback: 0.3 }); } }),

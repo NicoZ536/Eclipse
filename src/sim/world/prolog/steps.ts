@@ -53,7 +53,7 @@ export const STEPS: Step[] = [
       const { w } = c, stack = w.state.interactables.filter((i) => i.data.stack && i.state !== 2); for (const i of stack) { i.state = 2; w.emit({ type: 'fx', fx: 'break_crate', x: i.x, z: i.z, r: 0.8, element: 'physical' }); } bar(w, 'stack', false);
       if (c.f.s.id !== 'crates') return; for (const [u, v] of [[31, 3], [31.6, 4.4]] as const) { const q = at(u, v); w.spawnPickup({ kind: 'resource', resource: 'gold', ownerId: c.p.id, amount: 9, x: q.x, z: q.z }); } const q = at(32.4, 3.6); w.spawnPickup({ kind: 'potion', ownerId: c.p.id, amount: 1, x: q.x, z: q.z });
     },
-    need: (c) => (c.u > 19 ? 'attack' : null),
+    need: (c) => (c.u > 19 ? 'attack' : 'move'),
   },
   {
     id: 'first', place: 'cart', back: [22, 4], goal: [40, 2.8], aim: (c) => (c.f.on < 0 ? GOALS.road : GOALS.first),

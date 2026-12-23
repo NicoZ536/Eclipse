@@ -32,7 +32,7 @@ export class Titles implements HudPart {
   /** Liefert false, wenn dieselbe Zuflucht nur neu aufgebaut wurde (Ausbau, anderer Begleiter): Dann entfällt der Titel. */
   region(f: HudFrame): boolean {
     const r = Regions.find(f.s.state.run.regionId), run = f.s.state.run; if (!r) return true; const rebuilt = left.region === r.id && run.phase === 'hub' && performance.now() - left.at < 1500, again = rebuilt || run.time > 20; this.here = r.id;
-    if (!again) this.show('region', 4.6, 2, h('h2', r.name), h('div.zone-rule', h('i')), h('p', run.phase === 'hub' ? r.subtitle : `${r.subtitle} · ${DIFFICULTY_NAME[run.difficulty]}`)); this.rooms = run.discovered.length; return !rebuilt;
+    if (!again && f.s.map.scene) this.show('region', 4.6, 2, h('h2', 'Die alte Straße'), h('div.zone-rule', h('i')), h('p', 'Mitten in der Nacht')); else if (!again) this.show('region', 4.6, 2, h('h2', r.name), h('div.zone-rule', h('i')), h('p', run.phase === 'hub' ? r.subtitle : `${r.subtitle} · ${DIFFICULTY_NAME[run.difficulty]}`)); this.rooms = run.discovered.length; return !rebuilt;
   }
   private here = '';
   dispose() { left.region = this.here; left.at = performance.now(); }
@@ -119,7 +119,7 @@ export class Fate implements HudPart {
     if (e.type === 'runEnd') this.finish(e.victory, f);
   }
   finish(victory: boolean, f: HudFrame) {
-    if (this.ended) return; this.ended = true; const region = Regions.find(f.s.state.run.regionId)?.name ?? '';
+    if (this.ended) return; this.ended = true; if (f.s.map.scene) return; /* dort geht es ohne Tafel weiter */ const region = Regions.find(f.s.state.run.regionId)?.name ?? '';
     this.end.className = `finale on ${victory ? 'won' : 'lost'}`; this.end.replaceChildren(h('span.fin-sun', { html: sunburst(72) }), h('h2', victory ? 'Die Finsternis weicht' : 'Die Glut erlischt'), h('div.zone-rule', h('i')), h('p', victory ? `${region}, befreit für eine Nacht` : 'Gleich wacht ihr wieder am Feuer auf'));
   }
 }

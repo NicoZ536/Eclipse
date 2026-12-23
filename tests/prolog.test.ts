@@ -3,7 +3,7 @@ import { CLASS_IDS } from '../src/contracts/ids';
 import { BTN } from '../src/contracts/sim';
 import { angleTo, dist } from '../src/core/math';
 import { STEPS } from '../src/sim/world/prolog/steps';
-import { flowOf } from '../src/sim/world/prolog/flow';
+import { flowOf, roadOf } from '../src/sim/world/prolog/flow';
 import { PROLOG_RESTS } from '../src/sim/world/prolog';
 import { at } from '../src/sim/world/gen/prolog_sites';
 import { knockDown } from '../src/sim/combat/downed';
@@ -44,7 +44,7 @@ describe('Erste Mission: niemand bleibt hängen', () => {
     expect(hp[1]!).toBeLessThan(hp[0]!);
   }, 30000);
   it('wer nur herumsteht, bekommt Hilfe statt Stillstand', () => {
-    const r = playProlog({ skill: 'novice', cls: 'guardian', seed: 5, also: (w, p) => { if (w.state.time < 6) return; if (STEPS[flowOf(w).i]!.id !== 'crates') return; input(w, p.id, {}); return true; } });
+    const r = playProlog({ skill: 'novice', cls: 'guardian', seed: 5, also: (w, p) => { if (roadOf(p.x, p.z).u < 22 || STEPS[flowOf(w).i]!.id !== 'crates') return; input(w, p.id, {}); return true; } });
     expect(r.phase).toBe('victory'); expect(r.hints.some((h) => h.hint === 'attack' && h.step === 'crates')).toBe(true); // nach einer Weile räumt der Gefährte die Kisten selbst weg
     const s = prologWorld({}); for (let i = 0; i < 60 * 12; i++) { input(s.w, s.p.id, {}); s.w.step(); s.w.drain(); } expect(s.w.state.run.prolog!.hint).toBe('move');
   }, 30000);

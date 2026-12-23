@@ -71,8 +71,12 @@ export function hasNews(w: World, playerId: number, npcId: string): boolean {
 /** Feuer der Basis: nächste ungesehene Vision, sonst eine kurze Ruheszene. */
 export function openVision(w: World, playerId: number): void {
   const t = nextTalk(w, playerId, VISIONS); if (t) return begin(w, playerId, t, t.title ?? VISION_TITLE);
-  say(w, playerId, 'rest', { kind: 'talk', title: VISION_TITLE, text: turn(w, playerId, 'fire', REST.filter((l) => open(w, playerId, l))).text }, 'Aufstehen.');
+  const text = turn(w, playerId, 'fire', REST.filter((l) => open(w, playerId, l))).text;
+  if (isGroup(w) || !storyOf(w, playerId).has('prolog_done')) return say(w, playerId, 'rest', { kind: 'talk', title: VISION_TITLE, text }, 'Aufstehen.');
+  showDialog(w, playerId, { id: dialogId(w, 'rest'), kind: 'talk', title: VISION_TITLE, text, options: [{ id: 'end', label: 'Aufstehen.' }, { id: 'film', label: 'An den Anfang denken.' }, { id: 'prolog', label: 'Noch einmal die alte Straße gehen.' }] }, 'story_begin');
 }
+/** Den Anfang noch einmal erleben; das übernimmt die Ablaufsteuerung (app/prolog.ts). */
+DialogHandlers.add('story_begin', (w, playerId, option) => { if (option === 'film' || option === 'prolog') w.emit({ type: 'scene', playerId, scene: option }); });
 
 // ------------------------------------------------------------ Fundstücke
 /** Zeigt das nächste ungelesene Fundstück der Region. false = alles gelesen, ein bekanntes wird erneut gezeigt. */
