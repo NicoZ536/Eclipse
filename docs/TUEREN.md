@@ -12,6 +12,8 @@ dessen Farbwelt, dazu überall Eis jenes Winters. Keine Umfärbungen, keine Plat
 - Alles, was die Darstellung sehen muss, läuft über Zonen, Objekte, Zustände oder Ereignisse; `mem` wird nicht übertragen. Bodenbewegung meldet die Regel als Zone.
 - `DOORS_READY` in `gen/annex/index.ts` bleibt `false`, bis alles fertig und geprüft ist.
 
+- Feste Punkte (Hebel, Matten, Podeste, Lampen …) stehen in `data/doors/layout.ts`; Regel und Einrichtung lesen dieselbe Tabelle.
+
 ## Die acht Orte
 | Ort (Gebiet) | Raum | Regel | Wärter: Gestalt und Kampf |
 |---|---|---|---|
