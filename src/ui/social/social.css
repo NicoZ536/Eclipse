@@ -130,8 +130,8 @@
 @keyframes soc-pop{from{opacity:0;scale:.92}}
 /* Leiste am Telefon: über den Daumen, ein Tipp sendet */
 .soc-strip{position:absolute;pointer-events:auto!important;left:max(.5rem,var(--sl));right:max(.5rem,var(--sr));bottom:calc(var(--touch-h,340px) + .5rem);display:grid;grid-template-columns:1fr;gap:.3rem;padding:.4rem;background:color-mix(in srgb,var(--night) 96%,transparent);border:1px solid var(--line);animation:soc-rise .14s ease-out}
-.soc-strip-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.25rem}.soc-strip .write{grid-auto-flow:column;justify-content:center;gap:.6rem;min-height:44px}
-.phone.land .soc-strip{bottom:max(.5rem,var(--sb));left:50%;right:auto;transform:translateX(-50%);width:min(40rem,calc(100vw - 2rem - var(--sl) - var(--sr)));animation:none}.phone.land .soc-strip-grid{grid-template-columns:repeat(8,1fr)}
+.soc-strip-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:.25rem}.soc-strip .write{grid-column:span 2;grid-auto-flow:column;justify-content:center;align-items:center;gap:.5rem}
+.phone.land .soc-strip{bottom:max(.5rem,var(--sb));left:50%;right:auto;transform:translateX(-50%);width:min(40rem,calc(100vw - 2rem - var(--sl) - var(--sr)));animation:none}.phone.land .soc-strip-grid{grid-template-columns:repeat(9,1fr)}
 .reduced :is(.soc-card,.soc-wheel,.soc-strip,.soc-person,.soc-say){animation:none}
 
 /* ---- In der Welt */

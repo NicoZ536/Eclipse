@@ -19,7 +19,7 @@ export class QuickWheel {
   readonly layer = h('div.layer.layer-quick'); private page = 0; private pick = -1; private open = false; private byPad = false; private cx = 0; private cy = 0; private mx = innerWidth / 2; private my = innerHeight / 2; private raf = 0; private items: HTMLElement[] = []; private mid = h('span.soc-mid'); private wheel = h('div.soc-wheel', { role: 'group', 'aria-label': 'Schnellchat' }); private strip: HTMLElement | null = null;
   constructor(private ui: Ui) {
     addEventListener('pointermove', (e) => { this.mx = e.clientX; this.my = e.clientY; if (this.open && !this.byPad) this.aim(sector(this.mx - this.cx, this.my - this.cy, 8, DEAD)); }, { passive: true, capture: true });
-    addEventListener('blur', () => this.close(), true); addEventListener('wheel', (e) => { if (!this.open) return; e.preventDefault(); e.stopImmediatePropagation(); if (Math.abs(e.deltaY) > 2 && performance.now() - this.turned > 160) this.turn(); }, { passive: false, capture: true });
+    addEventListener('blur', (e) => { if (e.target === window) this.close(); }); addEventListener('wheel', (e) => { if (!this.open) return; e.preventDefault(); e.stopImmediatePropagation(); if (Math.abs(e.deltaY) > 2 && performance.now() - this.turned > 160) this.turn(); }, { passive: false, capture: true });
     // Tippt jemand neben die Leiste, gilt sein Tipp dem Spiel; sie macht nur Platz.
     addEventListener('pointerdown', (e) => { if (this.strip && !this.strip.contains(e.target as Node) && !(e.target as Element).closest?.('.soc-key')) this.closeStrip(); }, { passive: true, capture: true });
   }
@@ -47,7 +47,7 @@ export class QuickWheel {
   // ---- Leiste am Telefon
   toggleStrip() {
     if (this.strip) return this.closeStrip(); if (!this.audible) return this.ui.open('chat'); const { ui } = this;
-    this.strip = h('div.soc-strip', { role: 'toolbar', 'aria-label': 'Schnellnachrichten' }, h('div.soc-strip-grid.scroll.x', { 'data-keep': 'strip' }, QUICK_PAGES.flat().map((id) => h('button.soc-quick', { type: 'button', 'aria-label': QUICK[id].text, onclick: () => { this.closeStrip(); this.send(id); } }, icon(QUICK[id].icon), h('span', QUICK[id].short)))), h('button.soc-quick.write', { type: 'button', onclick: () => { ui.click(); this.closeStrip(); ui.open('chat'); } }, icon('chat'), h('span', 'Schreiben')));
+    this.strip = h('div.soc-strip', { role: 'toolbar', 'aria-label': 'Schnellnachrichten' }, h('div.soc-strip-grid.scroll.x', { 'data-keep': 'strip' }, QUICK_PAGES.flat().map((id) => h('button.soc-quick', { type: 'button', 'aria-label': QUICK[id].text, onclick: () => { this.closeStrip(); this.send(id); } }, icon(QUICK[id].icon), h('span', QUICK[id].short))), h('button.soc-quick.write', { type: 'button', onclick: () => { ui.click(); this.closeStrip(); ui.open('chat'); } }, icon('chat'), h('span', 'Schreiben'))));
     this.layer.append(this.strip); ui.audio.ui('open'); ui.root.classList.add('stripped');
   }
   private closeStrip() { if (!this.strip) return; this.strip.remove(); this.strip = null; this.ui.root.classList.remove('stripped'); }

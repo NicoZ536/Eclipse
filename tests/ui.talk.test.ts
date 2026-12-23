@@ -9,7 +9,7 @@ import { boonRank, digitIndex, giftSign, Lull, readOffer, speakerGlyph, splitBoo
 import { abandonText, leaveText, restNote, restRole } from '../src/ui/panels/pause';
 import { accompanied, worldNames, worldRests } from '../src/ui/core/room';
 import { KEY_GROUPS, rebind } from '../src/ui/panels/settings/keys';
-import { backupTime, importProblem } from '../src/ui/panels/settings/vault';
+import { backupTime, copyNote, importProblem } from '../src/ui/panels/settings/vault';
 import { KEEP, inIphoneTab, markTip, saveFileName, storageNote, tipSeen, titleTip } from '../src/ui/panels/settings/keep';
 import { TARGET_MODES } from '../src/ui/panels/settings/aim';
 import { BOOKING_PATIENCE, bookingOf, countUp, deedsOf, endingOf, footText, unlockLines } from '../src/ui/screens/result';
@@ -112,5 +112,12 @@ describe('Frühere Spielstände', () => {
     expect(backupTime(new Date(2026, 11, 22, 7, 5).getTime(), now)).toBe('heute, 7:05');
     expect(backupTime(new Date(2026, 11, 21, 23, 59).getTime(), now)).toBe('gestern, 23:59');
     expect(backupTime(new Date(2026, 10, 3, 12, 0).getTime(), now)).toBe('3.11.2026, 12:00');
+  });
+});
+
+describe('Spielstand sichern', () => {
+  it('sagt nur Gästen, dass alles auf diesem Gerät liegt', () => {
+    for (const s of ['guest', 'expired', 'unavailable'] as const) expect(copyNote(s)).toContain('nur auf diesem Gerät');
+    for (const s of ['active', 'checking'] as const) expect(copyNote(s)).not.toContain('nur auf diesem Gerät');
   });
 });
