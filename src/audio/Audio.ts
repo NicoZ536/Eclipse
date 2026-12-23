@@ -13,6 +13,7 @@ import { levelOf } from './mix';
 import { Mixer, SHOUT } from './mixer';
 import { WorldMood, eclipseShare } from './mood';
 import { pulseOf, trimOf } from './music';
+import { FilmSound } from './film';
 import { Hearing } from './occlusion';
 import { BUDGET, Player } from './player';
 import { Preloader, START, planFor } from './preload';
@@ -82,6 +83,8 @@ class AudioEngine implements AudioApi {
     const speaker = s.audioOutput ? s.audioOutput === 'speaker' : this.phone; if (speaker !== this.speaker) { this.speaker = speaker; this.mixer.setOutput(speaker); }
   }
   focus(dim: 'window' | 'pause' | null, rests: boolean) { this.dim = dim; this.rests = rests; }
+  /** Tonspur für Filmszenen; sie greift auf Mischpult und Decks zu, sobald der Ton frei ist */ private tape: FilmSound | null = null;
+  film() { return (this.tape ??= new FilmSound(() => (this.ctx ? { ctx: this.ctx, base: BASE, voice: this.mixer.voice, hall: this.mixer.hall, input: (b) => this.mixer.input(b), decks: this.decks } : null))); }
   /** Das Ziel steht fest, vielleicht noch bevor es losgeht: Sein erster Kampf lädt ab jetzt vor allem anderen. */
   prepare(region: RegionId) { this.aim = region === 'hub' ? null : region; }
   /** Fehlen dieser Welt noch Klänge für den ersten Kampf, und kommen sie voran? Ohne Ton, bei Fehlern und in der Basis: nein. */
@@ -122,6 +125,7 @@ class AudioEngine implements AudioApi {
   /** Auf schnellen Anzeigen nur jedes zweite Bild: 60-mal je Sekunde ist dem Ohr mehr als genug. Klänge zu Ereignissen gehen über `handle` und warten nicht. */
   update(g: GameSession | null, screen: ScreenId, dt: number) {
     if (!this.ctx || (dt > 0 && (this.owed += dt) < STEADY && screen === this.screen)) return; dt = Math.max(dt, this.owed); this.owed = 0; this.sync(g); this.watch(dt); this.screen = screen; const now = this.ctx.currentTime, s = g?.state, playing = !!(g && s && screen === 'game');
+    if (this.tape?.on) { this.mixer.dusk(0); this.tape.background(dt); this.mixer.duck.hold('speech', this.tape.speaking); this.mixer.clear(this.tape.speaking, 0); this.fetch(null, false, dt); return; }
     if (screen === 'title') { this.prevLevel = 0; this.feted = false; } // nur über den Titel lässt sich der Charakter wechseln; Lauf -> Hub behält die Fanfare
     const me = playing ? s!.actors.find((x) => x.id === g!.localId) : undefined, boss = playing && s!.run.bossId ? s!.actors.find((x) => x.id === s!.run.bossId && !x.dead) ?? null : null;
     const danger = playing ? s!.mood?.danger ?? 0 : 0, eclipse = playing ? s!.mood?.eclipse ?? 0 : 0, hold = !!boss || danger >= FIGHT; this.mood.update(danger, !!boss, dt); if (playing) { this.calm ||= !hold; this.thrown = !this.calm && (this.age += dt) < THROWN; }

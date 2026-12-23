@@ -6,7 +6,7 @@ import { captionAt, veilAt } from '../film/script';
 import { SkipHold } from '../film/skip';
 
 export interface FilmScreenOpts { subtitles: boolean; onSkip(): void }
-export interface FilmScreen { open(o: FilmScreenOpts): void; frame(k: Deck, dt: number): void; close(): void }
+export interface FilmScreen { open(o: FilmScreenOpts): void; frame(k: Deck, dt: number): void; /** `fade`: über so viele Sekunden ausblenden */ close(fade?: number): void; /** Überspringen: in `out` s dunkel, so bleiben, bis `until` erfüllt ist, dann in `back` s hell */ leave(out: number, back: number, until: Promise<unknown>): void }
 const el = (tag: string, cls: string, parent?: HTMLElement) => { const e = document.createElement(tag); e.className = cls; parent?.append(e); return e; };
 const VEIL = { black: '#000', white: '#fff', gold: '#ffe2a6' };
 
@@ -31,8 +31,18 @@ export function createFilmScreen(root: HTMLElement): FilmScreen {
     veils.forEach((e, i) => { const v = s.veils[i], a = !k.rolling ? (i ? 0 : 1) : v ? veilAt(v, t) : 0; e.style.opacity = a.toFixed(3); if (v) e.style.background = VEIL[v.color]; });
     const line = k.rolling ? captionAt(s, t) : ''; if (line !== said) { said = line; text.textContent = line; text.classList.toggle('on', !!line); }
     const down = [...(navigator.getGamepads?.() ?? [])].some((g) => g?.buttons.some((x) => x.pressed)); if (down !== pad) { pad = down; if (down) skip.press('pad'); else skip.release('pad'); }
+    if (t >= s.handover && off) { off.abort(); off = null; skip.clear(); box.style.pointerEvents = 'none'; } // ab hier gehört die Eingabe dem Spiel
     if (t < s.handover && skip.step(dt)) end(); tip.classList.toggle('on', skip.hint > 0 && t < s.handover); ring.style.strokeDashoffset = String(1 - skip.k);
   }
-  function close() { off?.abort(); off = null; box?.remove(); box = null; opts = null; pad = false; }
-  return { open, frame, close };
+  /** Was noch ausblendet; ein neuer Film räumt es sofort ab */ let fading: HTMLElement | null = null;
+  function close(fade = 0) {
+    off?.abort(); off = null; fading?.remove(); fading = null; const b = box; box = null; opts = null; pad = false; if (!b) return; if (!fade) return b.remove();
+    fading = b; b.style.pointerEvents = 'none'; b.setAttribute('aria-hidden', 'true'); b.style.transition = `opacity ${fade}s ease-in`; void b.offsetWidth; b.style.opacity = '0'; setTimeout(() => { b.remove(); if (fading === b) fading = null; }, fade * 1000 + 60);
+  }
+  function leave(out: number, back: number, until: Promise<unknown>) {
+    const b = box; if (!b) return; off?.abort(); off = null; text.classList.remove('on'); tip.classList.remove('on'); b.querySelector('.film-skip')?.remove(); const dark = el('div', 'film-veil', b), wait = el('p', 'film-wait', b); wait.textContent = 'Gleich geht es los …'; wait.setAttribute('role', 'status');
+    dark.style.background = '#000'; dark.style.transition = `opacity ${out}s ease-in`; void dark.offsetWidth; dark.style.opacity = '1'; const slow = setTimeout(() => wait.classList.add('on'), 1500); let gone = false;
+    const go = () => { if (gone) return; gone = true; clearTimeout(slow); wait.classList.remove('on'); if (box === b) close(back); }, soon = () => setTimeout(go, out * 1000 + 280); until.then(soon, soon); setTimeout(go, 60_000);
+  }
+  return { open, frame, close, leave };
 }

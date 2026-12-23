@@ -5,6 +5,8 @@
 .film-text{position:absolute;left:0;right:0;bottom:calc(var(--low,7vh) + 1.1rem);margin:0 auto;padding:0 max(1.6rem,var(--sr,0px)) 0 max(1.6rem,var(--sl,0px));max-width:46rem;text-align:center;text-wrap:balance;font:500 clamp(1.1rem,2.7vh + .35rem,1.75rem)/1.28 var(--text,'Alegreya Sans',system-ui,sans-serif);color:#fbf3df;text-shadow:0 0 .2em #000,0 .06em .14em #000,0 0 .7em #000c;opacity:0;transition:opacity .22s}
 .film-text.on{opacity:1}
 .film.tall .film-text{bottom:auto;top:calc(100% - var(--low,19vh) + 1rem);max-width:none;padding:0 1.35rem;font-size:clamp(1.12rem,4.9vw,1.6rem);text-shadow:none}
+.film-wait{position:absolute;left:0;right:0;top:50%;margin:0;text-align:center;font:500 1.2rem/1.2 var(--text,system-ui,sans-serif);color:#fbf3df;opacity:0;transition:opacity .3s}
+.film-wait.on{opacity:.85}
 .film-tip{position:absolute;right:max(1.2rem,var(--sr,0px));top:max(1rem,calc(var(--st,0px) + .3rem));display:flex;align-items:center;gap:.6rem;font:500 1rem/1 var(--text,system-ui,sans-serif);color:#fbf3df;text-shadow:0 0 .3em #000,0 0 .8em #000;opacity:0;transition:opacity .25s;pointer-events:none}
 .film-tip.on{opacity:1}
 .film-tip svg{width:1.9rem;height:1.9rem;transform:rotate(-90deg)}

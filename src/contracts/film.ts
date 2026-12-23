@@ -18,6 +18,11 @@ export interface FilmApi {
   /** Spielt ab und löst immer auf, nie mit einem Fehler */ play(id: FilmId, cast: FilmCast, how?: FilmPlay): Promise<FilmEnd>;
   /** Sofort beenden, z. B. weil jemand eine Einladung annimmt */ stop(): void;
 }
+/** Tonspur eines Films. Ohne freigegebenen Ton bleibt sie stumm und nennt keine Zeit. */
+export interface FilmTone {
+  /** Lädt und dekodiert vor */ prepare(id: FilmId): void; readonly ready: boolean;
+  start(t?: number): void; /** hörbare Filmzeit in s; null = kein Ton, die Bilduhr läuft allein */ time(): number | null; /** an anderer Stelle neu ansetzen */ seek(t: number): void; stop(fade?: number): void;
+}
 /** Platzhalter für Tests und Werkzeuge: jeder Film ist sofort zu Ende */
 export const idleFilm = (): FilmApi => ({ playing: null, prepare() {}, async play(_id, _cast, how) { await how?.next?.catch(() => {}); how?.handover?.(); return 'done'; }, stop() {} });
 

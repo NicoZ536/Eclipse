@@ -42,7 +42,7 @@ export class LairSet extends SetBase {
   }
   private *deep(): Steps {
     const T = THEMES.sanctum, k = kit(T, 9), g = k.g, r = rng(7), stone = k.stone({ topAmt: 0.7 }); this.floor(T, '#6c8f88', '#1e4048', 0.5); yield;
-    for (const [x, z, h] of [[-3.4, -2.8, 7], [3.5, -3.2, 7], [-4.8, -7, 5], [4.9, -7.4, 7], [-2.2, -10, 7], [2.4, -10.5, 7]] as const) { g.add(lathe([[0.62, 0], [0.5, 0.3], [0.42, 0.5], [0.38, h], [0.6, h + 0.3]], 12, 0.06), stone); const p = lathe([[0.72, 0], [0.56, 0.3], [0.44, 0.5], [0.38, h * 0.95], [0.6, h]], 12, 0.05).rotZ(Math.sin(x) * 0.05).move(x, 0, z); g.add(p, stone); } yield;
+    for (const [x, z, h] of [[-3.4, -2.8, 7], [3.5, -3.2, 7], [-4.8, -7, 5], [4.9, -7.4, 7], [-2.2, -10, 7], [2.4, -10.5, 7]] as const) { const p = lathe([[0.72, 0], [0.56, 0.3], [0.44, 0.5], [0.38, h * 0.95], [0.6, h]], 12, 0.05).rotZ(Math.sin(x) * 0.05).move(x, 0, z); g.add(p, stone); } yield;
     // Tang, der in der Strömung steht, Korallen
     for (let i = 0; i < 26; i++) { const a = r.range(0, TAU), d = r.range(2, 6), x = Math.sin(a) * d, z = -Math.abs(Math.cos(a) * d) - 0.4, h = r.range(1.2, 3.2); g.add(tube([[x, 0, z], [x + 0.12, h * 0.4, z], [x - 0.1, h * 0.75, z], [x + 0.08, h, z]], [0.05, 0.08, 0.06, 0.01], 4), { ...k.leaf({ c: '#4a9a84', lo: '#184a48', sway: 0.35 }), y0: 0, y1: h }); } for (let i = 0; i < 16; i++) { const a = r.range(0, TAU), d = r.range(1.8, 5); g.add(ico(r.range(0.15, 0.4), 1).rough(0.08, 4, i).move(Math.sin(a) * d, 0.05, Math.cos(a) * d - 2), { c: i % 2 ? '#d07a6a' : '#5e9a94', lo: '#3a3a4a', surf: SURF.stone, vivid: true }); } this.st.mesh(g, this.group); yield;
     // Lichtbahnen von oben
