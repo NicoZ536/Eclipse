@@ -3,7 +3,7 @@
 SELBST=$(readlink -f "${BASH_SOURCE[0]}"); . "$(dirname "$SELBST")/gemeinsam.sh"; JA=0
 nutzer_pruefen; ORDNER=${ECLIPSE_ORDNER:-$(cd "$(dirname "$SELBST")/../../.." && pwd -P)}; ORDNER=$(ordner_pruefen "$ORDNER"); eigen; cd "$ORDNER"
 hilfe() { cat <<'H'
-eclipse status                      Fassung, Räume, Speicher, letzte Sicherung, wirksame Grenzen
+eclipse status                      Fassung, Spieler, Speicher, letzte Sicherung, wirksame Grenzen
 eclipse aktualisieren <Paket>       prüft, sichert, wartet auf das Ende laufender Expeditionen, schaltet um; bei Misserfolg von selbst zurück
 eclipse zurueck                     zur vorigen Fassung, alle Daten bleiben
 eclipse sichern                     Sicherung jetzt

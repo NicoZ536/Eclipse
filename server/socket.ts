@@ -27,7 +27,7 @@ class WsTransport implements Transport {
 
 /**
  * Übernimmt die Leitungen der Spieler. Pfad, Ursprung und Anmeldung hat `http.ts` geprüft. `max`: gleichzeitige Verbindungen insgesamt, `perLine`: von einem Anschluss (ein Haushalt, ein Wohnheim).
- * Jeder Angemeldete hält eine, vom Titelbild an, auch wer allein spielt: darum mehr, als je zugleich zusammen spielen. 500 brauchen unter 100 MB.
+ * Jeder Angemeldete hält eine, vom Titelbild an, auch wer allein spielt: darum mehr, als je zugleich zusammen spielen. 500 ruhende belegen unter 10 MB (gemessen).
  */
 export function roomSockets(max = 500, perLine = 40) {
   const lines = new WeakMap<WebSocket, string>();

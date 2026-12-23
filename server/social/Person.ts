@@ -1,4 +1,4 @@
-import type { CompanionId, DifficultyId, RegionId } from '../../src/contracts/ids';
+import type { ClassId, CompanionId, DifficultyId, RegionId } from '../../src/contracts/ids';
 import type { PlayerCard, SocialClientMsg, SocialErrorCode, SocialServerMsg, Tint } from '../../src/contracts/social';
 import type { RoomServerMsg } from '../../src/contracts/net';
 import type { Hero, RoomAccount } from '../rooms/backend';
@@ -16,7 +16,7 @@ export class Person {
   hero: Hero | null = null; companion: CompanionId = 'c_guardian'; private shown: PlayerCard['hero'] = null;
   where: 'menu' | 'hub' | 'run' = 'menu'; /** Mission, die er allein im Browser spielt */ solo: { region: RegionId; difficulty: DifficultyId; since: number } | null = null;
   /** Mission auf dem Server, in der er steht */ mission: Expedition | null = null; /** seit wann, oder seit er dorthin zurückkam (ms) */ missionAt = 0; /** Leitung, die die Mission zuletzt von ihm bekam */ missionLine: Line | null = null; /** Meldung während der Mission: gilt, sobald sie endet */ later: Presence | null = null;
-  /** letzter Platz in einer Mission; behält er in einer neuen Gruppe, solange die Mission läuft */ kept: { slot: number; tint: Tint } | null = null;
+  /** letzter Platz in einer Mission; behält er in einer neuen Gruppe, solange die Mission läuft */ kept: { slot: number; tint: Tint; classId: ClassId | undefined } | null = null;
   party: Party | null = null; spot: Spot | null = null;
   /** null, bis die Datenbank geantwortet hat */ social: StoredSocial | null = null; friends = new Set<number>(); private shut = new Set<number>(); private shutBy = new Set<number>();
   /** Freundesliste muss neu hinaus; `sentAt` begrenzt, wie oft */ dirty = false; sentAt = -Infinity;

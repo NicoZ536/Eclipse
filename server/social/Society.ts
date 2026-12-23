@@ -9,6 +9,7 @@ import { Hubs } from './Hubs';
 import { Limits } from './limits';
 import { Parties, type PartyRecord, isDifficulty, isRegion } from './Parties';
 import { People, type Person, type Presence } from './Person';
+import { publicName } from './words';
 import type { Expedition, ExpeditionEvents, Expeditions, Line } from './ports';
 
 /** Aufträge an die Datenbank, alle über den Helferfaden */
@@ -39,10 +40,10 @@ export class Society implements ExpeditionEvents {
   private resume(p: Person) { const e = p.mission; if (e && p.line && p.missionLine !== p.line) { p.missionLine = p.line; p.missionAt = this.d.now(); e.resume(p.id, p.line); } }
   private back(p: Person) { this.hubs.back(p); this.parties.back(p); this.touched(p); }
   /** Leitung fort. Alles, was auf ihn wartet, bleibt eine Weile stehen. */
-  part(p: Person, line: Line) { if (p.line !== line) return; this.away(p, () => { p.line = null; }); const at = this.d.date(); for (const n of p.friends) { const f = this.people.num(n)?.social?.friends.find((x) => x.id === p.num); if (f) f.lastSeen = at; } this.d.store.socialSeen(p.num).catch((e) => this.d.log('Zuletzt gesehen', e)); }
+  part(p: Person, line: Line) { if (p.line !== line) return; this.away(p, () => { p.line = null; if (p.where === 'hub') p.where = 'menu'; }); const at = this.d.date(); for (const n of p.friends) { const f = this.people.num(n)?.social?.friends.find((x) => x.id === p.num); if (f) f.lastSeen = at; } this.d.store.socialSeen(p.num).catch((e) => this.d.log('Zuletzt gesehen', e)); }
   private away(p: Person, how: () => void) { how(); if (p.mission && p.missionLine) { p.missionLine = null; p.mission.lost(p.id); } this.hubs.lost(p); this.parties.lost(p); this.touched(p); }
   /** Die Leitung steht, aber es kommt nichts mehr, und später wieder etwas */
-  hush(p: Person, v: boolean) { if (p.quiet === v || !p.line) return; if (v) return this.away(p, () => { p.quiet = true; }); p.quiet = false; this.resume(p); this.back(p); }
+  hush(p: Person, v: boolean) { if (p.quiet === v || !p.line) return; if (v) return this.away(p, () => { p.quiet = true; }); p.quiet = false; this.resume(p); if (p.where === 'hub' && !p.spot && p.hero) this.hubs.enter(p); this.back(p); }
   /** Konto gelöscht: Es verschwindet überall sofort. */
   forget(accountId: string) { const p = this.people.get(accountId); if (p) { p.line = null; this.hubs.leave(p); this.parties.forget(p); this.chat.forget(p); this.people.drop(p); } const n = Number(accountId); for (const o of this.people.all.values()) if (o.social && [...o.social.friends, ...o.social.incoming, ...o.social.outgoing, ...o.social.blocked].some((x) => x.id === n)) void this.reload(o); }
   mute(accountId: string, until: number) { const p = this.people.get(accountId); if (!p?.social) return; p.social.mutedUntil = until; if (until > this.d.date()) p.notice(`Du kannst bis ${new Date(until).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' })} Uhr nichts schreiben. Andere haben deine Nachrichten gemeldet.`, 'bad'); else p.notice('Du kannst wieder schreiben.', 'good'); }
@@ -51,10 +52,10 @@ export class Society implements ExpeditionEvents {
   private async load(p: Person) { const s = await this.d.store.socialLoad(p.num); if (this.people.get(p.id) === p) p.setSocial(s); }
   private async reload(p: Person | null) { if (!p) return; const sight = () => JSON.stringify([p.social?.friends.map((f) => f.id), p.social?.blocked.map((b) => b.id)]), before = sight(); try { await this.load(p); } catch (e) { this.d.log('Freundesliste', e); return; } if (this.people.get(p.id) !== p) return; if (sight() !== before) this.hubs.review(p); this.push(p); }
   private state(p: Person): SocialState {
-    const s = p.social!, card = (o: OtherHero): PlayerCard => { const l = this.people.num(o.id); return l?.hero ? l.card : { id: o.publicId, name: o.name, hero: o.hero }; };
+    const s = p.social!, hero = (o: OtherHero) => (o.hero ? { ...o.hero, name: publicName(o.hero.name) } : null), card = (o: OtherHero): PlayerCard => { const l = this.people.num(o.id); return l?.hero ? l.card : { id: o.publicId, name: o.name, hero: hero(o) }; };
     return {
       friends: s.friends.map((f): Friend => { const o = this.people.num(f.id), w = o ? this.parties.where(o) : { where: 'offline' as const, region: null }; return { ...card(f), ...w, near: !!o?.spot && o.spot.hub === p.spot?.hub, inParty: !!o?.party && o.party === p.party, lastSeen: f.lastSeen, unread: f.unread }; }),
-      incoming: s.incoming.map((o) => ({ id: o.publicId, name: o.name, hero: o.hero })), outgoing: s.outgoing.map((o) => ({ id: o.publicId, name: o.name, hero: o.hero })), blocked: s.blocked.map((o) => ({ id: o.publicId, name: o.name })),
+      incoming: s.incoming.map((o) => ({ id: o.publicId, name: o.name, hero: hero(o) })), outgoing: s.outgoing.map((o) => ({ id: o.publicId, name: o.name, hero: hero(o) })), blocked: s.blocked.map((o) => ({ id: o.publicId, name: o.name })),
     };
   }
   private push(p: Person) { if (!p.social || !p.line) return; p.dirty = false; p.sentAt = this.d.now(); p.send({ t: 'social', state: this.state(p) }); }
@@ -80,7 +81,7 @@ export class Society implements ExpeditionEvents {
   changed(e: Expedition) { const in_ = new Set(e.members); for (const p of [...this.people.all.values()]) if (p.mission === e && !in_.has(p.id)) this.home(p); this.parties.arrived(e); }
   ended(e: Expedition) { for (const p of [...this.people.all.values()]) if (p.mission === e) this.home(p); this.parties.over(e); }
   /** Nach der Mission steht jeder wieder in seiner eigenen Zuflucht; die Gruppe bleibt. */
-  private home(p: Person) { p.mission = null; p.missionLine = null; p.kept = null; p.where = 'menu'; const l = p.later; p.later = null; const m = p.member; if (m && !p.online) m.lostAt = this.d.now(); if (l) this.place(p, l); this.touched(p); this.parties.changed(p.party); }
+  private home(p: Person) { const was = p.kept?.classId; p.mission = null; p.missionLine = null; p.kept = null; if (was && p.hero && p.hero.setup.classId !== was) this.parties.reclass(p); p.where = 'menu'; const l = p.later; p.later = null; const m = p.member; if (m && !p.online) m.lostAt = this.d.now(); if (l) this.place(p, l); this.touched(p); this.parties.changed(p.party); }
 
   // ------------------------------------------------------------ Wünsche
   /** Was nichts Neues beginnt oder den Platz in der Gruppe betrifft, in der Reihenfolge der Mission */

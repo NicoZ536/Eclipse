@@ -146,7 +146,7 @@ export class Parties implements Tickets {
     if (!who.length || shut) { if (shut) lead.notice(shut); return lead.send({ t: 'embark.gone', alone: true }); }
     for (const o of [lead, ...who]) { const m = o.member; if (m) this.unwish(m); } const first = lead.traveler(), rest = who.map((o) => o.traveler()).filter((t): t is Traveler => !!t); if (!first || !rest.length) return lead.send({ t: 'embark.gone', alone: true });
     party.starting = true; const r = await this.d.expeditions().open(first, rest, e.region, e.difficulty).catch((x) => { this.d.log('Mission nicht begonnen', x); return 'Die Mission lässt sich gerade nicht starten. Versucht es noch einmal.'; }); party.starting = false;
-    if (typeof r === 'string') { lead.sorry('busy', r, 'embark'); for (const o of who) o.notice(r, 'bad'); return; } this.arrived(r); for (const o of [lead, ...who]) if (o.party !== party && r.members.includes(o.id)) { o.mission = r; this.quit(o); } // ging, während die Welt entstand
+    if (typeof r === 'string') { lead.sorry('busy', r, 'embark'); for (const o of who) o.notice(r, 'bad'); return; } this.arrived(r);
   }
 
   // ------------------------------------------------------------ Dazukommen
@@ -180,10 +180,11 @@ export class Parties implements Tickets {
   /** Wer in der Welt steht, wartet nicht mehr und verlässt die Zuflucht. */
   arrived(e: Expedition) {
     const from = this.d.people.get(e.members[0] ?? '')?.account.from; if (from && !this.origins.has(e)) this.origins.set(e, from);
-    const live = new Set(e.members); for (const id of live) {
-      const p = this.d.people.get(id); if (!p || this.d.expeditions().of(id) !== e) continue; const m = p.member; if (p.mission !== e) { p.mission = e; p.missionAt = this.d.now(); p.where = 'run'; p.solo = null; p.later = null; this.tickets.delete(p); if (m) { m.wish = null; p.kept = { slot: m.slot, tint: m.tint }; } this.d.hubs.leave(p); this.d.touched(p); }
+    const live = new Set(e.members), host = this.d.people.get(e.members[0] ?? ''), strays: Person[] = []; for (const id of live) {
+      const p = this.d.people.get(id); if (!p || this.d.expeditions().of(id) !== e) continue; const m = p.member; if (p.mission !== e) { p.mission = e; p.missionAt = this.d.now(); p.where = 'run'; p.solo = null; p.later = null; this.tickets.delete(p); if (m) { m.wish = null; p.kept = { slot: m.slot, tint: m.tint, classId: p.hero?.setup.classId }; } if (host && p !== host && (!p.party || p.party !== host.party)) strays.push(p); this.d.hubs.leave(p); this.d.touched(p); }
       const line = p.online ? p.line : null; if (p.missionLine !== line) { p.missionLine = line; if (line) e.resume(id, line); else e.lost(id); } this.changed(p.party);
     }
+    for (const p of strays) if (p.mission === e) this.quit(p); // verließ die Gruppe, während die Welt entstand
     for (const x of this.all) if (x.members.some((m) => m.wish && 'expedition' in m.wish && m.wish.expedition === e)) this.changed(x);
   }
   /** Die Mission gibt es nicht mehr */
@@ -198,7 +199,7 @@ export class Parties implements Tickets {
   }
   back(p: Person) {
     const m = p.member; if (m) { m.lostAt = 0; const w = m.wish; if (w) { m.wish = null; if ('expedition' in w) { if (w.expedition.door !== 'closed') this.want(p, null); } else if (w.owner.solo) this.want(p, w.owner); } } if (p.solo) this.sync(p, true);
-    for (const l of this.links.values()) if (l.by === p && l.waiting.size) { const who = [...l.waiting]; l.waiting.clear(); for (const o of who) if (o.online && o.party !== p.party || !p.party) this.enter(o, p, 'invite.use'); } this.changed(p.party);
+    for (const l of this.links.values()) if (l.by === p && l.waiting.size) { const who = [...l.waiting]; l.waiting.clear(); for (const o of who) if (o.online && (!p.party || o.party !== p.party)) this.enter(o, p, 'invite.use'); } this.changed(p.party);
   }
   /** Nach der Anmeldung: Gruppe, offene Einladungen und Fragen noch einmal */
   recall(p: Person) { this.tell(p); for (const i of this.invites.values()) if (i.to === p && !i.silent) this.deliver(i); }
