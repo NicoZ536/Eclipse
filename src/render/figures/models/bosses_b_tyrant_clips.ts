@@ -2,6 +2,8 @@
 import type { V3 } from '../core/rig';
 import { C, type Key, type Pose } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
+import type { Move } from '../anim/strikes';
+import { weighted } from '../anim/weight';
 
 type P = Omit<Key, 'u'>;
 /** Zeitleiste einer Aktion: Sekunden ab Treffer → Clipzeit 0..3 */
@@ -30,7 +32,7 @@ const chain = (m: 1 | -1): Key[] => {
   return [N(-0.42, from), N(-0.14, { ...from, chest: [-0.18, 0.52 * m, -0.12 * m] }), N(-0.05, { R: [0.1 * m, 0.5, 0.66], dR: [0.25 * m, 0.75, 0.55] }), N(0.009, hit), N(0.07, { ...hit, hip: [0, -0.44, 0.04] }), N(0.36, { ...hit, hip: [0, -0.36, 0] }), N(0.5, { hip: [0, -0.26, -0.1], R: [-0.1, -0.5, 0.45] })];
 };
 
-export const TYRANT_MOVES: MoveSet = {
+const BASE: Record<string, Move> = {
   // Schmiedehammer: anreißen, über den Kopf wuchten, dehnen, einschlagen, stecken bleiben, losreißen
   at_hammer: { o: { ...full, add: (p, t, u) => { strain(0.55, 0.035)(p, t, u); quake(p, u); } }, k: [H(-0.86, COIL), H(-0.42, { ...OVER, hip: [0, 0, -0.1], chest: [-0.2, 0, 0], R: [-0.02, 0.7, 0.02] }), H(-0.12, { ...OVER, chest: [-0.36, -0.06, 0], spine: [-0.26, -0.05, 0], R: [-0.02, 0.82, -0.2] }), H(-0.05, MID), H(0.012, HIT), H(0.06, SUNK), H(0.16, { ...STUCK, hip: [0, -0.34, 0] }), H(0.62, STUCK), H(0.72, { ...PULL, R: [0.02, -0.6, 0.24], dR: [0, 0.6, 0.8] }), H(0.88, PULL), H(1.08, { hip: [-0.02, -0.16, -0.08], R: [-0.3, -0.6, 0.4], dR: [-0.6, -0.1, 0.5], two: 0.3 })] },
   at_hammer_chain: { o: { ...full, blend: 0.16, add: (p, _t, u) => quake(p, u) }, k: chain(-1) }, 'at_hammer_chain~': { o: { ...full, blend: 0.16, add: (p, _t, u) => quake(p, u) }, k: chain(1) },
@@ -99,6 +101,24 @@ export const TYRANT_MOVES: MoveSet = {
     { u: 0.08, hip: [0.04, -0.08, -0.24], hipR: [-0.3, 0.2, 0.05], spine: [-0.26, 0.15, 0.06], chest: [-0.34, 0.25, 0.1], head: [0.5, -0.3, 0], R: [-0.75, -0.15, 0.25], dR: [-0.8, 0.1, 0.4], L: [0.85, 0.05, 0.2], two: 0, fR: [-0.1, 0, -0.44, 0.3], fL: [0.12, 0.05, 0.12, -0.25], jaw: 1 }, { u: 0.3, hip: [0, -0.4, -0.05], hipR: [0.2, 0.05, 0], spine: [0.35, 0, 0.05], chest: [0.3, 0, 0.1], head: [0.3, 0, 0], R: [-0.5, -0.55, 0.45], dR: [-0.5, -0.3, 0.75], L: [0.5, -0.6, 0.3], fR: [-0.14, 0.02, -0.5, 1.2], fL: [0.16, 0, 0.26] },
     { u: 0.5, hip: [0, -0.62, 0], hipR: [0.3, 0.1, 0.04], spine: [0.46, 0, 0.05], chest: [0.42, 0, 0.12], head: [0.5, -0.1, 0.05], R: [-0.42, -0.62, 0.5], dR: [-0.42, -0.12, 0.88], L: [0.3, -0.72, 0.5], fR: [-0.14, 0.02, -0.5, 1.35], fL: [0.16, 0, 0.3], jaw: 0.4 }, { u: 1, hip: [0, -0.6, 0], hipR: [0.3, 0.1, 0.04], spine: [0.44, 0, 0.05], chest: [0.4, 0, 0.12], head: [0.5, -0.1, 0.05], R: [-0.42, -0.62, 0.5], dR: [-0.42, -0.12, 0.88], L: [0.3, -0.72, 0.5], two: 0, fR: [-0.14, 0.02, -0.5, 1.35], fL: [0.16, 0, 0.3], jaw: 0.4 } ] },
 };
+/** Gewicht und weitere Fassungen: Schlagseite und Treffer bleiben, Anlauf, Schritte und Nachhall wechseln */
+export const TYRANT_MOVES: MoveSet = weighted(BASE, {
+  at_hammer: { heft: 1, swing: 0.13, follow: 0.12, load: 0.896, through: 1.3, dip: 0.08, alts: [
+    [H(-0.86, { R: [-0.56, -0.5, -0.1], dR: [-0.6, -0.3, -0.74] }), H(-0.62, { R: [-0.62, 0.22, -0.3], dR: [-0.56, 0.4, -0.72], hipR: [0, -0.4, 0.05], chest: [-0.05, -0.36, 0.1], hip: [-0.06, -0.08, -0.14], two: 0.4 })], // weit hinten herum gerissen
+    [H(-0.86, { fL: [0.1, 0, -0.06], fR: [-0.1, 0, -0.26, 0.1] }), H(-0.42, { fL: [0.12, 0.1, 0.12, -0.1], fR: [-0.1, 0, -0.26, 0.25] }), H(-0.12, { fL: [0.14, 0.17, 0.34, -0.25], fR: [-0.1, 0, -0.26, 0.5], hip: [-0.04, 0.05, -0.06] }), H(0.012, { fL: [0.2, 0, 0.5] }), H(0.06, { fL: [0.2, 0, 0.5], hip: [0, -0.46, 0.14] }), H(0.16, { fL: [0.2, 0, 0.5] }), H(0.62, { fL: [0.2, 0, 0.5] })] ] }, // stampft in den Schlag hinein
+  at_hammer_chain: { heft: 1, swing: 0.12, follow: 0.12, load: 0.835, through: 1.35, dip: 0, alts: [[N(-0.42, { hip: [-0.06, -0.24, -0.06], R: [-0.6, 0.1, -0.24], dR: [-0.6, 0.2, -0.77] })]] },
+  'at_hammer_chain~': { heft: 1, swing: 0.12, follow: 0.12, load: 0.835, through: 1.35, dip: 0, alts: [[N(-0.42, { hip: [0.06, -0.22, -0.06], R: [0.4, 0.06, 0.42], dR: [0.78, 0.2, -0.58] })]] },
+  at_sweep: { heft: 1, hit: 1.25, through: 1.7, swing: 0.15, follow: 0.2, alts: [
+    [W(-0.75, { fR: [-0.16, 0.1, -0.05, 0.1] }), W(-0.5, { hip: [-0.1, -0.3, 0.04], fR: [-0.2, 0, 0.14, 0, -0.4], fL: [0.14, 0, -0.1, 0.3] }), W(-0.1, { hip: [-0.13, -0.38, 0], fR: [-0.2, 0, 0.16, 0, -0.45], fL: [0.14, 0, -0.14, 0.5] }), W(0.14, { fR: [-0.12, 0, 0.1, 0.1, 0.1], fL: [0.2, 0.08, 0.12, -0.1, 0.3] }), W(0.3, { fL: [0.2, 0, 0.34, 0, 0.3], fR: [-0.12, 0, -0.06, 0.35, 0.2] }), W(0.6, { fL: [0.18, 0, 0.32, 0, 0.2], fR: [-0.12, 0, -0.06, 0.3, 0.1] })], // geht hinein, der linke Fuß kommt mit dem Hammer herum
+    [W(-0.75, { R: [-0.62, -0.1, 0.1], dR: [-0.86, 0.4, -0.3], hip: [-0.04, -0.06, 0] }), W(-0.5, { R: [-0.62, 0.4, -0.3], dR: [-0.6, 0.45, -0.66], hip: [-0.1, -0.08, -0.08], chest: [-0.14, -0.5, 0.12] }), W(0.3, { R: [0.46, 0.06, 0.44], dR: [0.74, 0.62, -0.3], chest: [-0.02, 0.62, -0.14], hip: [0.12, -0.26, 0.12] }), W(0.6, { R: [0.52, -0.3, 0.42], dR: [0.84, 0.05, -0.44] })] ] }, // erst über die Schulter gewuchtet, dann in die Runde fallen gelassen; am Ende zieht ihn der Hammer hoch
+  at_sparks: { even: true, alts: [[S(-0.5, { R: [-0.42, 0.78, -0.2], dR: [-0.1, 0.8, -0.6], hip: [0.02, -0.02, -0.14] }), S(-0.3, { R: [-0.62, 0.7, -0.4], dR: [-0.2, 0.7, -0.68] })]] },
+  at_fissures: { heft: 0.9, follow: 0.12, alts: [[F(-0.6, { R: [-0.5, -0.3, 0.4], dR: [-0.62, 0.4, 0.5], hipR: [0.1, -0.3, 0], chest: [0.05, -0.25, 0], two: 0.4 }), F(-0.36, { R: [-0.36, 0.4, 0.5], dR: [-0.4, 0.9, 0], hipR: [0, -0.12, 0] })]] },
+  at_leap: { even: true, alts: [[J(-0.42, { R: [-0.2, -0.72, 0.36], dR: [-0.3, -0.2, -0.9], L: [0.34, -0.7, 0.3] }), J(0.4, { R: [-0.2, 0.7, 0.2], dR: [-0.5, 0.5, -0.7], root: [0, 0.1, 0, 0, 0.8], fR: [-0.1, 0.36, -0.24, 0.9] })]] },
+  at_ashrain: { even: true, alts: [[A(-0.3, { L: [0.8, 0.2, 0.3], dL: [0.6, 0.6, 0.4], chest: [-0.1, 0.35, 0], hip: [0.02, -0.14, 0.02] })]] },
+  at_call: { heft: 0.7, hit: 1.3, through: 1.7, swing: 0.14, follow: 0.2, alts: [[M(-0.6, { L: [0.1, -0.2, 0.74], dL: [-0.4, 0.2, 0.8], head: [0.3, -0.1, 0], chest: [0.12, 0, 0] }), M(-0.4, { L: [-0.4, -0.5, 0.44] }), M(0.4, { L: [0.76, 0.42, 0.4], dL: [0.7, 0.5, 0.4] })]] },
+  at_hunt: { heft: 0.9, follow: 0.14, alts: [[U(-0.55, { L: [0.2, 0.3, 0.7], dL: [0, 0.6, 0.8], hipR: [0, 0.1, 0], head: [0, 0, 0] }), U(-0.14, { L: [0.62, 0.1, -0.3] })]] },
+  at_flood: { heft: 0.9, follow: 0.18, alts: [[O(-0.5, { hip: [0, -0.26, -0.04], hipR: [0.2, 0, 0], spine: [0.26, 0, 0], chest: [0.24, 0, 0], head: [0.3, 0, 0], R: [-0.5, -0.6, 0.2], L: [0.2, -0.4, 0.44] })]] },
+});
 /** Tod: Der Ofen flackert auf, er bricht in die Knie, hält sich noch am Hammer und erkaltet kniend zu Schlacke. */
 const DEATH: Key[] = [
   { u: 0.05, hip: [0.02, -0.04, -0.16], hipR: [-0.24, 0.1, 0], spine: [-0.26, 0.1, 0], chest: [-0.4, 0.1, 0.05], head: [-0.4, 0, 0], R: [-0.85, 0.0, 0.1], dR: [-0.75, 0.5, 0.2], L: [0.9, 0.2, 0.05], two: 0, fR: [-0.12, 0, -0.34, 0.2], fL: [0.12, 0, 0.14], jaw: 1 }, { u: 0.2, hip: [-0.06, -0.2, 0.02], hipR: [0.15, -0.15, 0], spine: [0.2, 0, 0], chest: [0.1, 0, 0], head: [0, 0, 0.1], R: [-0.5, -0.2, 0.7], dR: [-0.1, 0.9, 0.3], L: [-0.1, -0.5, 0.45], fR: [-0.12, 0, -0.38, 0.5], fL: [0.12, 0, 0.3], jaw: 0.6 },

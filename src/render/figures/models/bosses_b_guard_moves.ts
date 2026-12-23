@@ -3,18 +3,20 @@
  * Ausholen 0..1, Wirkteil 1..2, Erholung 2..3; Hände in Armlängen ab Schulter (rechts = -X), dR = Klingenrichtung, root = [Drehung, Neigung, Rolle, Höhe, Drehpunkt].
  */
 import type { MoveSet } from '../anim/clips';
+import type { Move } from '../anim/strikes';
+import { weighted } from '../anim/weight';
 import { C, type Key, type Pose } from '../anim/pose';
 import type { ExtraCtx } from '../model';
 import { gesture } from './bosses_gesture';
 
 const ring = (p: Pose, u: number, at: number, c: number, a: number, w = 13, d = 3.2) => { if (u > at) p[c]! += a * Math.sin((u - at) * w) * Math.exp(-(u - at) * d); };
 const strain = (p: Pose, t: number, u: number, a = 0.012) => { const k = u < 1 ? u * u : 0; p[C.chest + 1]! += Math.sin(t * 57) * a * k; p[C.head + 2]! += Math.sin(t * 43) * a * 1.6 * k; };
-const grab = (a: number, b: number): Key[] => [{ u: 0, two: 0 }, { u: a, two: 1 }, { u: b, two: 1 }, { u: Math.min(3, b + 0.5), two: 0 }];
+const grab = (a: number, b: number, out = 0.5): Key[] => [{ u: 0, two: 0 }, { u: a, two: 1 }, { u: b, two: 1 }, { u: Math.min(3, b + out), two: 0 }];
 const TURN = Math.PI * 2;
 /** Klinge steckt senkrecht vor den Füßen */
 const PLANT = { R: [0.2, -0.42, 0.72] as [number, number, number], dR: [0, -1, 0.12] as [number, number, number] };
 
-export const GUARD_MOVES: MoveSet = {
+const BASE: Record<string, Move> = {
   // Bodennaher Kehrschwung von weit rechts hinten nach links; die Hüfte läuft der Klinge voraus
   fg_cleave: { o: { blend: 0.14, add: (p, t, u) => { strain(p, t, u); ring(p, u, 1.6, C.chest + 1, 0.1); } }, k: [
     { u: 0.5, R: [-0.72, -0.4, -0.35], dR: [-0.6, -0.1, -0.8], hip: [-0.06, -0.16, -0.1], hipR: [0.02, -0.29, 0], spine: [0, -0.21, 0.04], chest: [-0.04, -0.26, 0.05], head: [0.1, 0.52, 0], fR: [-0.1, 0, -0.34, 0.1], fL: [0.08, 0, 0.12] },
@@ -30,7 +32,7 @@ export const GUARD_MOVES: MoveSet = {
     { u: 1.03, R: [0.46, -0.42, 0.62], dR: [0.9, 0.1, 0.42], hip: [0.02, -0.24, 0.1], hipR: [0.05, 0.1, 0], spine: [0.05, 0.05, 0], chest: [0.02, 0.06, 0], head: [-0.05, -0.15, 0] },
     { u: 1.22, R: [-0.25, 0.02, 0.92], dR: [-0.2, 0.36, 0.92], hip: [-0.06, -0.1, 0.16], hipR: [-0.02, -0.1, 0], spine: [-0.06, -0.1, 0.05], chest: [-0.1, -0.1, 0.06], head: [0.02, 0.15, 0], fR: [-0.12, 0, -0.1], fL: [0.08, 0, 0.44] },
     { u: 1.6, R: [-0.8, 0.46, 0.2], dR: [-0.8, 0.62, -0.2], hip: [-0.1, -0.02, 0.12], hipR: [-0.06, -0.28, 0], spine: [-0.12, -0.2, 0.08], chest: [-0.16, -0.28, 0.1], head: [0.1, 0.45, 0], L: [0.5, -0.5, -0.3], fR: [-0.14, 0, -0.08], fL: [0.08, 0, 0.42, 0.3] },
-    { u: 2.35, R: [-0.72, 0.1, 0.1], dR: [-0.78, 0.2, -0.55], hip: [-0.06, -0.08, 0.06], hipR: [0, -0.23, 0], spine: [-0.05, -0.15, 0.04], chest: [-0.06, -0.2, 0.05], head: [0.06, 0.35, 0], fR: [-0.12, 0, -0.12], fL: [0.08, 0, 0.36] }, ...grab(0.01, 1.35)] },
+    { u: 2.35, R: [-0.72, 0.1, 0.1], dR: [-0.78, 0.2, -0.55], hip: [-0.06, -0.08, 0.06], hipR: [0, -0.23, 0], spine: [-0.05, -0.15, 0.04], chest: [-0.06, -0.2, 0.05], head: [0.06, 0.35, 0], fR: [-0.12, 0, -0.12], fL: [0.08, 0, 0.36] }, ...grab(0.22, 1.04, 1.1)] },
   // Überkopf: ganz auf die Zehen, dann fällt der ganze Leib mit der Klinge in die Bahnmitte
   fg_overhead: { o: { blend: 0.16, add: (p, t, u) => { strain(p, t, u, 0.016); ring(p, u, 1.06, C.hip + 1, -0.06); ring(p, u, 1.06, C.R + 1, 0.06, 18); } }, k: [
     { u: 0.35, R: [-0.3, -0.5, 0.3], dR: [-0.3, 0.3, 0.8], hip: [0, -0.24, -0.06], hipR: [0.12, -0.1, 0], spine: [0.14, 0, 0], chest: [0.1, 0, 0], head: [-0.2, 0, 0] },
@@ -129,6 +131,29 @@ export const GUARD_MOVES: MoveSet = {
     { u: 0.78, R: [-0.02, -0.34, 0.74], dR: [0.05, -0.98, 0.16], L: [0.44, -0.84, 0.32], hip: [0, -0.72, 0], hipR: [0.26, 0.05, 0], spine: [0.44, 0, 0.08], chest: [0.4, 0, 0.08], head: [0.56, 0, 0.12], jaw: 0.3, fR: [-0.14, 0.02, -0.54, 1.15], fL: [0.14, 0, 0.36] },
     { u: 0.9, R: [-0.05, -0.5, 0.68], dR: [0, -0.96, 0.2], hip: [0, -0.34, 0], hipR: [0.2, 0, 0], spine: [0.24, 0, 0], chest: [0.16, 0, 0], head: [-0.2, 0, 0], jaw: 0, fR: [-0.12, 0, -0.3, 0.5], fL: [0.12, 0, 0.3] }] },
 };
+/** Gewicht und weitere Fassungen: Der Weg in die Spannung, die Füße und das Ende wechseln; Schlagseite und Treffer bleiben, damit jeder Angriff lesbar ist. */
+export const GUARD_MOVES: MoveSet = weighted(BASE, {
+  fg_cleave: { heft: 0.95, hit: 1.14, swing: 0.12, follow: 0.18, alts: [
+    [ // über die Schulter geholt, fällt dann erst in die Tiefe
+      { u: 0.25, R: [-0.46, -0.1, 0.42], dR: [-0.4, 0.75, 0.5], hip: [0.02, -0.04, -0.04] }, { u: 0.5, R: [-0.6, 0.42, -0.2], dR: [-0.4, 0.62, -0.68], hip: [-0.04, -0.06, -0.14], chest: [-0.16, -0.3, 0.1], fL: [0.08, 0.06, 0.1, -0.2] }, { u: 0.94, R: [-0.76, 0, -0.5], dR: [-0.5, 0.3, -0.82], fL: [0.12, 0, 0.2] },
+      { u: 1.6, R: [0.6, -0.08, 0.42], dR: [0.9, 0.32, -0.3], hip: [0.1, -0.2, 0.18] }, { u: 2.35, R: [0.6, -0.4, 0.4], dR: [0.92, 0.02, -0.36] }],
+    [ // tritt mit rechts vor, die Klinge schleift hinterher; der linke Fuß kommt mit dem Schwung nach
+      { u: 0.28, fR: [-0.08, 0.1, 0.04, 0.1], R: [-0.5, -0.66, -0.1], dR: [-0.3, -0.45, -0.84], hip: [0.05, -0.12, 0.02] }, { u: 0.5, R: [-0.64, -0.62, -0.42], dR: [-0.36, -0.3, -0.88], hip: [-0.06, -0.28, 0.04], fR: [-0.12, 0, 0.26], fL: [0.1, 0, -0.18, 0.35] }, { u: 0.94, R: [-0.7, -0.5, -0.54], hip: [-0.1, -0.36, 0.02], fR: [-0.12, 0, 0.28], fL: [0.12, 0, -0.24, 0.5] },
+      { u: 1.22, fR: [-0.12, 0, 0.22], fL: [0.16, 0.12, 0.12, -0.15] }, { u: 1.6, hip: [0.12, -0.32, 0.2], fR: [-0.1, 0, -0.1, 0.5], fL: [0.14, 0, 0.44] }, { u: 2.35, fR: [-0.08, 0, -0.14, 0.4], fL: [0.14, 0, 0.4] }] ] },
+  fg_backswing: { heft: 0.9, hit: 1.14, swing: 0.12, follow: 0.18, dip: 0, alts: [
+    [{ u: 0.58, R: [0.48, -0.08, 0.36], dR: [0.62, 0.55, -0.55], hip: [0.1, -0.14, -0.02], chest: [0.02, 0.32, -0.04] }, { u: 1.6, R: [-0.68, 0.74, 0.08], dR: [-0.55, 0.8, -0.24], hip: [-0.1, 0.04, 0.1] }, { u: 2.35, R: [-0.6, 0.24, 0.32], dR: [-0.7, 0.6, 0], hip: [-0.06, -0.06, 0.04] }],
+    [{ u: 0.25, hip: [0.08, -0.32, 0] }, { u: 0.92, R: [0.6, -0.74, 0.24], dR: [0.6, -0.5, -0.62], hip: [0.14, -0.44, -0.04], fL: [0.16, 0.08, 0.1, -0.2] }, { u: 1.22, hip: [-0.06, -0.14, 0.24], fL: [0.1, 0, 0.52] }, { u: 1.6, R: [-0.86, 0.16, 0.2], dR: [-0.92, 0.26, -0.24], fL: [0.1, 0, 0.5, 0.15] }, { u: 2.35, R: [-0.76, -0.14, 0.16], dR: [-0.84, -0.05, -0.5] }] ] },
+  fg_overhead: { heft: 1, swing: 0.12, follow: 0.14, dip: 0.1, alts: [
+    [{ u: 0.35, R: [-0.62, -0.34, -0.2], dR: [-0.5, -0.1, -0.85], hipR: [0.08, -0.35, 0], spine: [0.1, -0.2, 0], chest: [0.06, -0.26, 0], head: [-0.1, 0.5, 0] }, { u: 0.55, R: [-0.56, 0.42, -0.2], dR: [-0.4, 0.5, -0.76] }, { u: 1.9, hip: [0, -0.5, 0.06], chest: [0.24, 0.1, 0] }], // im Kreis von hinten hochgezogen
+    [{ u: 0.35, fR: [-0.08, 0, -0.3, 0.3] }, { u: 0.72, fR: [-0.06, 0.12, 0, 0.2], fL: [0.08, 0, 0.1, 0.1], hip: [0.04, 0.02, -0.06] }, { u: 0.96, fR: [-0.08, 0.17, 0.2, -0.1], fL: [0.08, 0, 0.02, 0.3], hip: [0.04, 0.05, 0] }, { u: 1.05, fR: [-0.12, 0, 0.44], fL: [0.12, 0, -0.34, 0.7] }, { u: 1.5, fR: [-0.12, 0, 0.44], fL: [0.14, 0, -0.38, 0.85] }, { u: 2.35, fR: [-0.12, 0, 0.44], fL: [0.14, 0, -0.38, 0.8] }] ] }, // geht mit rechts in den Schlag hinein
+  fg_wave: { heft: 0.9, swing: 0.12, follow: 0.2, alts: [
+    [{ u: 0.4, R: [-0.52, 0.34, -0.2], dR: [-0.4, 0.55, -0.72], hip: [-0.02, -0.14, -0.14], hipR: [0.04, -0.25, 0], spine: [0, -0.2, 0], chest: [-0.08, -0.25, 0] }, { u: 0.7, R: [-0.66, -0.26, -0.5], dR: [-0.3, -0.1, -0.95] }, { u: 1.6, R: [0.52, 0.34, 0.6], dR: [0.7, 0.68, 0.16], hip: [0.04, -0.04, 0.26] }, { u: 2.3, R: [0.46, 0.2, 0.58], dR: [0.72, 0.6, 0.1] }],
+    [{ u: 0.4, fR: [-0.1, 0, -0.16, 0.2], fL: [0.1, 0.1, 0.1, -0.2] }, { u: 0.95, fL: [0.14, 0, 0.5], fR: [-0.1, 0, -0.44, 0.7], hip: [-0.02, -0.52, 0.14] }, { u: 1.2, fL: [0.14, 0, 0.52], hip: [0.02, -0.2, 0.32] }, { u: 1.6, fL: [0.14, 0, 0.52], fR: [-0.06, 0.1, -0.2, 0.6] }, { u: 2.3, fL: [0.12, 0, 0.44], fR: [-0.08, 0, -0.1, 0.2] }] ] },
+  fg_shadowrush: { even: true, alts: [[{ u: 0.5, R: [0.3, -0.02, 0.46], dR: [0.62, 0.62, -0.46], L: [-0.3, -0.1, 0.5], hip: [0, -0.3, -0.16], head: [-0.2, -0.45, 0.1] }, { u: 1.3, R: [-0.5, 0.24, 0.72], dR: [-0.7, 0.45, 0.54] }, { u: 1.75, R: [-0.76, 0.5, -0.1], dR: [-0.6, 0.6, -0.5] }]] },
+  fg_pools: { heft: 0.8, alts: [[{ u: 0.5, R: [-0.36, 0.16, 0.5], L: [0.2, -0.5, 0.6], hip: [0, -0.18, -0.02], chest: [0.02, 0.12, 0] }, { u: 0.93, L: [0.78, 0.5, -0.12], dL: [0.4, 0.9, 0] }, { u: 1.3, L: [0.64, -0.6, 0.44], dL: [0.3, -0.8, 0.5], chest: [0.26, 0.06, 0.04] }, { u: 2.35, L: [0.62, -0.56, 0.46], dL: [0.3, -0.8, 0.5] }]] },
+  fg_rings: { heft: 1, follow: 0.14, dip: 0.1, alts: [[{ u: 0.35, hip: [0, -0.42, 0], hipR: [0.22, 0, 0], spine: [0.26, 0, 0], chest: [0.2, 0, 0] }, { u: 0.96, root: [0, 0, 0, 0.3, 0], fR: [-0.12, 0.12, -0.16, 0.9], fL: [0.12, 0.1, 0.1, 0.9] }]] }, // springt höher in den Stoß
+  fg_crescent: { heft: 0.6, through: 1.75, follow: 0.3, swing: 0.13, alts: [[{ u: 0.4, R: [-0.6, -0.62, -0.2], dR: [-0.7, -0.35, -0.6], hip: [0, -0.34, 0] }, { u: 0.93, R: [-0.8, -0.42, -0.3], dR: [-0.84, -0.22, -0.5], hip: [0, -0.44, 0] }, { u: 2.1, R: [0.56, 0.42, 0.46], dR: [0.8, 0.62, -0.1], hip: [0.04, -0.16, 0.06] }]] },
+});
 /** Tod: fährt hoch, fällt auf beide Knie, die Klinge bleibt stehen; der Leib sinkt gegen sie und zerfällt */
 export const GUARD_DEATH: Key[] = [
   { u: 0.07, R: [-0.7, 0.2, 0.1], dR: [-0.6, 0.6, 0.1], L: [0.8, 0.3, 0.2], hip: [0, 0.02, -0.16], hipR: [-0.2, 0.1, 0], spine: [-0.26, 0, 0], chest: [-0.46, 0, 0.05], head: [-0.6, 0, 0.1], jaw: 1, fR: [-0.1, 0, -0.3, 0.3], fL: [0.12, 0, 0.12], root: [0, 0, 0, 0, 0] },
