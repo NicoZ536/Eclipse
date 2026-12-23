@@ -64,6 +64,12 @@ const VIGNETTES: Record<string, Vignette> = {
   /** Ein Tritt, ein Haus */
   valtheris_giant: set([G.dirt, 3.4], [['rubble', -1.5, -0.8, 0, 1.2], ['rubble', 1.6, -0.6, 1, 1.1], ['pillar_broken', 0.3, -1.6, 0.5, 1.1], ['rubble', -2.9, 0.2, 2, 0.9], ['cart', 2.9, 0.9, 1.6, 0.8], ['rock', -0.5, 0.6, 0, 0.8]]),
   valtheris_corvin: set([G.dirt, 2.6], [['cart', -2.7, -1.1, 1, 0.95], ['barrel', 1.8, -1], ['bones', 1.4, 0.8], ['skull_pile', 2.4, -0.2, 0, 0.7], ['crate', 1.2, -1.9, 0.5, 0.8]]),
+  /** Verlassene Werkstatt: Werkbank, Wassertonne, kalte Esse */
+  valtheris_tools: set([G.stone, 2.8], [['table', -2.4, -0.9, 0.3, 0.95], ['barrel', 2.1, -1], ['crate', 2.8, -0.3, 0.5, 0.9], ['chain_pillar', 1, -2.3, 0, 0.8], ['rubble', -1.6, -2, 0, 0.7]]),
+  /** Holzlager: gestapelte Stämme und ein Hackklotz */
+  valtheris_beacon: set([G.dirt, 2.8], [['log', -2.5, -1.3, 0.1, 0.9, 1], ['log', -2.4, -2.2, 0.05, 0.9, 1], ['stump', 2.2, -1.1, 0, 0.8], ['barrel', 2.9, -0.2, 0.3, 0.9]]),
+  /** Kammer der Stadtwache */
+  valtheris_shields: set([G.stone, 2.8], [['weapon_rack', -2.3, -0.9, 0.4], ['weapon_rack', 2.3, -1, -0.4], ['banner', 0, -2.3], ['crate', 3, 0.1, 0.5, 0.9], ['barrel', -2.9, 0.2]]),
 
   // ------------------------------------------------------------ Versunkenes Heiligtum
   /** Schleusenwerk: Steg, Schieberketten, stehendes Wasser */
@@ -89,6 +95,14 @@ const VIGNETTES: Record<string, Vignette> = {
   sanctum_liar: set([G.tile, 3], [['altar', 0, -1.4], ['log', -1.9, 0.2, 0.3, 0.7, 0], ['log', 1.9, 0.2, -0.3, 0.7, 0], ['crate', -2.6, -1.2, 0.3], ['urn', 1.6, -1.3], ['urn', 2.1, -0.9], ['banner_torn', 0, -2.5]], ['candles', 0.9, -0.3]),
   sanctum_shell: (s) => { s.paint(3.2, G.shallow, 1, 0, -0.3); arc(s, 'coral', 5, 2.2, { scale: 1.1 }); s.put('rock', -1, -0.7, 0, { scale: 0.9 }); s.put('rock_large', 0.4, -1, 0, { scale: 0.7 }); s.put('reeds', -2.6, 0.4); s.put('bones', 1.2, 0.7); s.put('bridge_rail', 2.8, 0.4, 1); },
   sanctum_talla: set([G.stone, 2.6], [['banner', -1.8, -0.9, 0.1], ['banner', 1.8, -0.9, -0.1], ['bones', -1.3, 0.8], ['bones', 1.4, 0.7, 1], ['vines', 2.3, 0]], ['candles', 0.6, 0.9]),
+  /** Inschrift einer alten Weihestätte: Figuren zu beiden Seiten, Ranken am Stein */
+  sanctum_visit: set([G.tile, 2.7], [['statue', -2.5, -1.3, 0.3, 0.9], ['statue_broken', 2.5, -1.3, -0.3, 0.9], ['vines', 1.7, 0.2], ['urn', -1.9, -0.2], ['pillar_broken', 0.2, -2.5, 0.2, 0.8]]),
+  /** Bootssteg: Geländer, Fässer, Schilf */
+  sanctum_boat: set([G.wood, 2.8], [['bridge_rail', 0, -2.3], ['barrel', -2.2, -1], ['barrel', -2.8, -0.3, 0.4, 0.9], ['reeds', 2.5, -1], ['log', 2.6, 0.2, 1.3, 0.75, 1]]),
+  /** Herabgestürztes Tempeldach */
+  sanctum_copper: set([G.tile, 2.8], [['pillar_broken', -2.6, -1.1, 0.3], ['rubble', 2.3, -1.1], ['rubble', 3, -0.2, 1, 0.8], ['table', 0.5, -2.3, 0.1, 0.9], ['vines', -2, 0.4]]),
+  /** Schwarzes Wasser läuft aus dem Riss, darin tote Fische */
+  sanctum_blackwater: (s) => { s.paint(3.1, G.shallow, 1, 0, -0.3); s.paint(1.9, G.corrupted, 0.8); s.put('reeds', -2.5, -0.9); s.put('reeds', 2.5, -1); s.put('coral', -1.3, -1.9, 0, { scale: 0.8, light: false }); s.put('coral', 1.4, -2, 0, { scale: 0.7, light: false }); s.put('bones', 0.9, 1.3, 1); },
 
   // ------------------------------------------------------------ Aschelande
   ash_couriers: set([G.ash, 3], [['crate', -2.5, -1.1, 0.4], ['banner', 2.4, -1.4, -0.2], ['fence', 3.1, 0, 0.9], ['barrel', -3.1, -0.3], ['bones', -1.8, 0.8]]),
@@ -116,6 +130,12 @@ const VIGNETTES: Record<string, Vignette> = {
   ash_giant: set([G.ash, 3.2], [['rock_large', -0.2, -1.2, 0, 0.8], ['obsidian', -2, -0.6, 0.4, 0.9], ['cart', 2.4, -0.7, 0.6, 0.9], ['crate', 1.3, 0.4, 0.3, 0.9], ['rubble', -1.4, 0.7, 0, 0.8]], ['lava_vent', 0.5, 0.1, 0, 0.7]),
   /** Kiste neben Amboss und Werkzeug */
   ash_hammer: set([G.stone, 2.7], [['table', -2.3, -0.8, 0.3, 0.95], ['weapon_rack', 2.2, -0.9, -0.4], ['barrel', 1.2, -1.9], ['chain_pillar', -1, -2.3, 0, 0.8], ['log', 2.8, 0.4, 1.2, 0.7, 1]], ['torch', 0.2, -1.6]),
+  /** Verkohlter Hain, in dem noch brauchbares Holz liegt */
+  ash_signal: set([G.ash, 3], [['charred_tree', -2.7, -1.7], ['charred_tree', 2.8, -1.8], ['log', -2.4, 0.1, 1.2, 0.8, 1], ['log', 2.3, -0.7, 0.3, 0.8, 1], ['stump', 0.3, -2.1, 0, 0.8]]),
+  /** Gräberreihe, um die sich lange niemand kümmerte */
+  ash_blessing: set([G.dirt, 3], [['gravestone', -2.1, -0.9, 0.14], ['gravestone', 2.1, -1, -0.12], ['gravestone', -1, -2.2, 0.05], ['gravestone', 1.1, -2.2, -0.05], ['fence', 0, -3.1, 0, 0.9], ['urn', 1.6, 0.4]]),
+  /** Der Riss frisst sich durch ein Lager */
+  ash_dark: (s) => { s.paint(3, G.corrupted, 1.3, 0, -0.2); arc(s, 'obsidian', 4, 2.3, { scale: 0.6 }); s.put('tent', -3.2, -1.4, 0.5, { scale: 0.8 }); s.put('banner_torn', 2.7, -1); s.put('bones', 1, 1.3, 1); },
 
   // ------------------------------------------------------------ Zitadelle
   /** Schlösser des inneren Tors: Säulenpaar, Bodenplatte, Ketten */
@@ -148,6 +168,10 @@ const VIGNETTES: Record<string, Vignette> = {
   cit_prowler: set([G.ash, 2.8], [['crate', -1.2, -0.7, 0.3], ['crate', -0.4, -1.2, 0.8, 0.9], ['barrel', 0.8, -0.9], ['bones', 1, 0.6], ['skull_pile', -1.6, 0.4, 0, 0.8], ['banner_torn', 1.9, -1.4]]),
   /** Kleiner Platz mit Bank: Hier soll jemand warten können */
   cit_lanterns: set([G.tile, 2.5], [['log', -1.9, -0.5, 1.4, 0.75, 0], ['urn', 1.6, -0.6], ['statue', 0, -2.4, 0, 0.85], ['rubble', 2.4, 0.2, 0, 0.6]]),
+  /** Zerschlagene Möbel der Zitadelle als Brennholz */
+  cit_beacon: set([G.stone, 2.8], [['bookshelf', -2.6, -1.1, 0.3], ['table', 2.5, -0.9, -0.3, 0.9], ['log', -2.3, 0.3, 1.2, 0.8, 1], ['barrel', 2.9, 0.1, 0, 0.9], ['banner_torn', 0, -2.3]]),
+  /** Am Riss splittert der Boden, Kristalle wachsen nach */
+  cit_dark: (s) => { s.paint(3.1, G.corrupted, 1.3, 0, -0.2); arc(s, 'crystal_violet', 4, 2.4, { scale: 0.5 }); s.put('chain_pillar', -2.7, -0.4, 0.4, { scale: 0.9 }); s.put('pillar_broken', 2.7, -0.4, -0.3, { scale: 0.8 }); s.put('bones', 1, 1.3, 1); },
 };
 export const hasVignette = (id: string) => id in VIGNETTES;
 /** Setzt die Szene von Ziel `n` und hält den Platz davor frei. */
