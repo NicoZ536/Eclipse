@@ -1,5 +1,5 @@
 import '../src/sim/content';
-import { Rooms, type RoomsOptions } from '../server/rooms/Rooms';
+import { Rooms, type RoomsOptions } from './rooms.host';
 import { MemoryBackend, type MemoryAccount } from './rooms.memory';
 import { ROOM_PROTOCOL, type RoomClientMsg, type RoomServerMsg, type RoomState } from '../src/contracts/net';
 import type { ClassId } from '../src/contracts/ids';

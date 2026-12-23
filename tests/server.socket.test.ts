@@ -2,12 +2,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { LIMITS, ROOM_PROTOCOL, type RoomClientMsg, type RoomServerMsg } from '../src/contracts/net';
 import type { ClassId } from '../src/contracts/ids';
-import { openRooms } from '../server/rooms';
-import type { Rooms } from '../server/rooms/Rooms';
+import { openRooms } from './rooms.open';
+import type { Rooms } from './rooms.host';
 import type { RoomPort } from '../server/ports';
 import { item } from './meta.helpers';
 import { ORIGIN, PASSWORD, browser, cleanup, envelope, profile, serve } from './server.kit';
 
+// Mission (`Room`) im echten Dienst, über den Prüfwirt; die Leitung selbst prüft server.social.test.ts.
 // Räume im echten Dienst: Anmeldung, Datenbank und WebSocket sind echt, nur der Browser ist nachgebildet.
 afterEach(cleanup);
 const service = async (o: { home?: string; web?: string } = {}) => { let live!: RoomPort & { rooms: Rooms }; const s = await serve({ ...o, createRooms: async (d) => (live = await openRooms(d)) }); return { ...s, rooms: live.rooms }; };
