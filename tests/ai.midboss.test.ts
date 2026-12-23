@@ -56,3 +56,9 @@ describe.each(MIDBOSS_IDS)('Zwischengegner %s', (id) => {
     }
   });
 });
+
+it('verschwindet der Rabenjäger auf der Jagd, sind auch seine Fangeisen fort', () => {
+  const w = arenaWorld({ region: 'woods', seed: 3 }), at = w.map.arena!, h = hero(w, 'guardian', 6), a = w.spawnEnemy('raven_hunter', at.x, at.z - 7, { level: 6, roomId: 0 }); h.x = h.px = at.x; h.z = h.pz = at.z; let laid = false;
+  for (let i = 0; i < 60 * 40 && !laid; i++) { h.hp = h.stats.maxHp; w.step(1 / 60); laid = w.state.zones.some((z) => z.look === 'iron_snare'); }
+  expect(laid).toBe(true); w.removeActor(a.id); for (let i = 0; i < 120; i++) w.step(1 / 60); expect(w.state.zones.some((z) => z.look === 'iron_snare')).toBe(false);
+});
