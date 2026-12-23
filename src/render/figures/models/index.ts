@@ -22,9 +22,10 @@ import { SOULCALLER } from './soulcaller';
 import { SUMMONS } from './summons';
 import { WARDENS_A } from './wardens_a';
 import { WARDENS_B } from './wardens_b';
+import { wardFire } from './ward_fire';
 
 /** look: Waffe, Stufen (nur Helden und Begleiter ausgewertet); detail: 1 = volle Unterteilung */
 export type Builder = (look: FigureLook, detail: number) => FigureModel;
 /** Figuren, deren Aussehen von Waffe und Stufen abhängt (eigener Zwischenspeicherschlüssel). */
 export const HERO_MODELS: Record<string, Builder> = { guardian, ...SHADE, ...ARCANIST, ...SOULCALLER, ...COMPANIONS };
-export const MODELS: Record<string, Builder> = { ...ENEMIES_A, ...ENEMIES_B, ...ENEMIES_C, ...ENEMIES_D, ...SOLDIERS, ...BOSSES_A, ...BOSSES_B, ...BOSSES_C, ...WARDENS_A, ...WARDENS_B, ...MIDBOSSES, ...CAPTAINS_A, ...CAPTAINS_B, ...NPCS, ...GUEST_MODELS, ...SUMMONS, mirror_image: mirrorImage };
+export const MODELS: Record<string, Builder> = { ...ENEMIES_A, ...ENEMIES_B, ...ENEMIES_C, ...ENEMIES_D, ...SOLDIERS, ...BOSSES_A, ...BOSSES_B, ...BOSSES_C, ...WARDENS_A, ...WARDENS_B, ...MIDBOSSES, ...CAPTAINS_A, ...CAPTAINS_B, ...NPCS, ...GUEST_MODELS, ...SUMMONS, mirror_image: mirrorImage, ward_fire: (_l, detail) => wardFire(detail), ward_site: (_l, detail) => wardFire(detail, false) };

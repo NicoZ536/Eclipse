@@ -7,7 +7,7 @@ import { sanctum } from './sanctum';
 import { valtheris } from './valtheris';
 import { woods } from './woods';
 
-export type { ChapterDef, QuestMark, QuestText, StageDef } from './types';
+export type { ChapterDef, QuestKeep, QuestMark, QuestText, StageDef } from './types';
 export const CHAPTERS: Partial<Record<RegionId, ChapterDef>> = {
   woods, valtheris, sanctum,
   // Kapitel 4 und 5

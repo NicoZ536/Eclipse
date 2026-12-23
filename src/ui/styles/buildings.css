@@ -68,40 +68,7 @@
 
 .building .crest.big{width:4.6rem;height:4.6rem}.building .crest.big .icon{width:2.4rem;height:2.4rem}
 
-/* ==== Portal: Reisekarte. Das Blatt ist gealtertes Papier in der dunklen Tafel, die Angaben daneben stehen auf Nacht. ==== */
-.rm{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:.8rem}
-.rm-sheet{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 22rem;gap:1.4rem}
-.building .rm-paper{min-width:0;min-height:0;display:grid;border-width:14px;background:#a39270}.building .rm-paper::after{inset:0;opacity:.85;-webkit-mask:radial-gradient(72% 82% at 50% 48%,transparent 62%,#000);mask:radial-gradient(72% 82% at 50% 48%,transparent 62%,#000)}
-.rm-field{container-type:size;min-width:0;min-height:0;display:grid;place-items:center}
-.rm-map{--fit:min(100cqw,100cqh*var(--w)/var(--h));--halo:#bfae84;position:relative;width:var(--fit);aspect-ratio:var(--w)/var(--h)}
-.rm-plate{position:absolute;inset:0}.rm-plate svg{width:100%;height:100%;display:block;overflow:visible}
-.trail{fill:none;stroke:var(--ink);stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round}
-.march{fill:none;stroke:var(--gold);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.march.last{stroke-dasharray:1 1;animation:rm-march .22s ease-out both}.still .march.last{animation:none}
-@keyframes rm-march{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-.rm-name{font:700 .94rem/1.08 var(--display);color:var(--ink);white-space:nowrap;text-align:center}.rm-name i{font-style:normal;font-weight:500;color:var(--ink-2)}
-.rm-name,.rm-spot small{text-shadow:1.5px 0 var(--halo),-1.5px 0 var(--halo),0 1.5px var(--halo),0 -1.5px var(--halo),1px 1px var(--halo),-1px -1px var(--halo),1px -1px var(--halo),-1px 1px var(--halo)}
-.rm-name.home{position:absolute;transform:translateX(-50%);color:var(--ink-2);font-size:.86rem}
-.rm-spot{position:absolute!important;transform:translateX(-50%);display:flex!important;flex-direction:column;align-items:center;gap:.08rem;padding:.15rem .5rem .2rem!important;color:var(--ink);width:max-content}
-.rm-spot::before{content:'';position:absolute;left:50%;bottom:0;width:calc(var(--fit)*.2);height:calc(100% + var(--fit)*.13);transform:translateX(-50%)}
-.rm-spot small{position:relative;display:inline-flex;align-items:center;gap:.25rem;font-size:.94rem;font-weight:500;line-height:1.1;color:var(--ink)}.rm-spot small .icon{width:.95rem;height:.95rem}.rm-spot .rm-name{position:relative}
-.rm-spot[aria-pressed=true]{background:var(--night)!important;outline:1px solid var(--line);outline-offset:1px}.rm-spot[aria-pressed=true] .rm-name,.rm-spot[aria-pressed=true] .rm-name i,.rm-spot[aria-pressed=true] small{color:var(--gold);text-shadow:none}.rm-spot[aria-pressed=true] small{color:var(--paper)}
-@media(hover:hover){.rm-spot:not([aria-pressed=true]):hover .rm-name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}}
-.rm-spot:focus-visible{outline:2px solid var(--ink)!important}
-.rm-card{min-width:0;min-height:0;display:flex;flex-direction:column;gap:.7rem}
-.rm-info{flex:1;min-height:0}.rm-card h3{font-size:1.45rem}.rm-sub{color:var(--mist);margin:.15rem 0 0!important;line-height:1.25}.rm-desc{margin-top:.6rem!important}
-.rm-facts{margin-top:.7rem!important;border:solid var(--edge);border-width:1px 0;padding:.45rem 0!important;display:grid;gap:.4rem}.rm-facts li{display:flex;gap:.65rem;align-items:center;line-height:1.2}.rm-facts .icon{width:1.35rem;height:1.35rem;color:var(--rc,var(--line))}.rm-facts li>span{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 .5rem;justify-content:space-between}.rm-facts small{color:var(--mist);font-size:1em}.rm-facts em{font-style:normal;font-weight:400;color:var(--mist)}
-.rm-seen{margin-top:.55rem!important;color:var(--mist)}.rm-seen b{color:var(--line);font-weight:500}
 .j-easy{color:var(--good)}.j-hard{color:var(--line)}.j-deadly{color:var(--blood)}
-.rm-grades{display:flex;background:var(--void);border:1px solid var(--edge-hi)}.rm-grades button{position:relative;flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:.25rem;min-height:2.4rem;padding:.2rem .35rem;font-weight:500;line-height:1;white-space:nowrap}
-.rm-grades button+button{border-left:1px solid var(--edge)}.rm-grades .icon{width:.8rem;height:.8rem}.rm-grades .shut{color:var(--faint)}
-.rm-grades [aria-checked=true]{background:var(--pick-bg)!important;color:var(--pick-ink);font-weight:700}.rm-effect{margin-top:.4rem!important;line-height:1.25;color:var(--mist)}.rm-effect b{display:block;font-weight:500;color:var(--moon)}
-.rm-card footer{display:flex;flex-direction:column;gap:.5rem;align-items:stretch}.rm-card footer .btn{width:100%}
-.rm-why,.rm-lock{display:flex;gap:.45rem;align-items:center;color:var(--blood);line-height:1.2}.rm-why.calm{color:var(--partner)}.rm-lock{margin-top:.8rem!important;font-weight:700}
-.rm-band{display:flex;gap:.45rem;align-items:center;padding:.3rem .2rem;border:solid var(--line);border-width:1px 0;color:var(--moon);line-height:1.2}.rm-band .icon{color:var(--line)}
-.bl-strip{flex:none;display:grid;grid-template-columns:auto minmax(0,15rem) minmax(0,1fr);gap:1rem;align-items:center}.bl-strip .bl-cameo{width:4.2rem}.bl-say h3{font-size:1.15rem}.bl-say h3 small{margin-left:.5em;font:400 .9rem/1 var(--text);color:var(--mist)}.bl-say p{font-weight:500;line-height:1.3}
-.bl-strip .bl-works{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.3rem 1.2rem;align-items:center;padding-left:1.2rem;border-left:3px double var(--edge)}.bl-strip .bl-level{flex-direction:column;align-items:flex-start;gap:.45rem;white-space:nowrap}
-.bl-strip .bl-steps{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.1rem .7rem;font-size:.94rem;align-items:baseline}.bl-strip .bl-steps dt{margin:0!important;white-space:nowrap}.bl-strip .bl-steps dd{line-height:1.2}
-.bl-strip .bl-build{gap:.35rem;align-items:center}.bl-strip .bl-cost{display:grid;grid-template-columns:auto auto;gap:0 .8rem;font-size:.92rem}
 
 /* ==== Telefon ==== */
 .phone .building{width:100vw;min-width:0}.phone .building .window-body{gap:0}.phone .bl-split{gap:.8rem;grid-template-columns:minmax(0,1fr) minmax(0,46%)}
@@ -138,21 +105,12 @@
 .phone .building .kit{gap:.3rem}
 
 /* Reisekarte auf dem Telefon */
-.phone .rm-sheet{grid-template-columns:minmax(0,1fr) min(18.6rem,42%);gap:.8rem}.phone .rm-card{gap:.4rem}.phone .building .rm-paper{padding:.2rem}
-.phone .rm-card h3{font-size:1.12rem}.phone .rm-sub{margin-top:0!important}.phone .rm-desc{line-height:1.28;margin-top:.35rem!important}.phone .rm-facts{gap:.2rem;margin-top:.35rem!important;padding:.3rem 0!important}.phone .rm-facts .icon{width:1.15rem;height:1.15rem}.phone .rm-seen{margin-top:.3rem!important;line-height:1.28}
-.phone .rm-card{container-type:size}@container (max-height:18.5rem){.phone .rm-effect{display:none}.phone .rm-card .bl-fellows li:not(.late,.away) small,.phone .rm-card footer:has(.rm-band) .bl-fellows{display:none}}
 /* hier fehlt die Höhe: lieber alle Gegner ganz als zwei halbe Absätze; die Beschreibung steht im Archiv */
-.phone .rm-info:has(.rm-facts) .rm-desc{display:none}
 /* Schrift auf der Karte wächst höchstens mit der Karte, sonst überdecken sich die Orte bei „Sehr groß“ */
-.phone .rm-name,.phone .rm-spot small{font-size:max(12px,min(.86rem,var(--fit)*.032))}.phone .rm-name.home{font-size:max(12px,min(.82rem,var(--fit)*.03))}.phone .rm-spot{padding:.05rem .4rem .1rem!important}
-.phone .rm-spot::before{min-width:44px;min-height:44px}.phone .rm-grades button{flex:1 1 0;flex-direction:column;gap:.12rem;min-width:0;min-height:44px;padding:.15rem .1rem;font-size:min(.95rem,6.2cqw)}.phone .rm-grades{container-type:inline-size}.phone .rm-grades .icon{width:.72rem;height:.72rem}.phone .rm-effect{font-size:max(12px,.92rem);margin-top:.25rem!important;line-height:1.2}.phone .rm-card footer{gap:.25rem}
-.phone.port .rm-sheet{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:.5rem}.phone.port .rm-field{container-type:inline-size;display:block}.phone.port .rm-map{--fit:100cqw}
 .bl-note .icon{width:1.1rem;height:1.1rem}
 /* Tablet hochkant */
 .port:not(.phone) .building{height:min(100%,84rem);max-width:calc(100vw - 2.4rem);min-width:0}.port:not(.phone) .bl-keeper{width:11.5rem;padding-right:1rem}.port:not(.phone) .building .window-body{gap:1rem}
 .port:not(.phone) .bl-split{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.1fr) minmax(0,1fr);gap:1rem}
-.port:not(.phone) .rm-sheet{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.port:not(.phone) .rm-card{padding:.4rem 0 0}
-.port:not(.phone) .bl-strip{grid-template-columns:auto minmax(0,1fr)}.port:not(.phone) .bl-strip .bl-works{grid-column:1/-1;border:0;padding:0}
 .port:not(.phone) .building .window-head{flex-wrap:wrap}.port:not(.phone) .building .tabs{order:3;width:100%}
 /* Jagdbrett: Steckbriefe auf Papier, mit Nagel angenommen, mit Siegel erledigt */
 .hb-wall{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(8.4rem,1fr));gap:.9rem;grid-auto-rows:max-content;align-content:start;padding:.6rem .6rem .8rem}

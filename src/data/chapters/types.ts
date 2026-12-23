@@ -8,6 +8,15 @@ export interface QuestMark {
   /** leuchtet, sobald es benutzt ist */ lit?: boolean; /** weicht zur Seite, sobald es benutzt ist */ open?: boolean;
   /** wer dort wartet (Figur, siehe figures/models) */ npc?: string;
 }
+/** Feuer halten: was statt des Feuers verteidigt wird, z. B. ein Portal. Alle Texte stehen so im Spiel. */
+export interface QuestKeep {
+  /** Requisit am dritten Ort */ look: PropKind; /** brennt es? Sonst leuchtet ein Kreis am Boden */ fire?: boolean; /** Requisit des Vorrats daneben */ stock: PropKind;
+  /** „Das Portal“ */ name: string; /** kurz für die Anzeige: „Portal“ 80 % */ short: string;
+  /** Weg dorthin: „Bringt die Steine zum Portal“ */ bring: string; /** Ziel dort: „Öffnet das Portal“ */ start: string; /** Knopf dort: „Portal öffnen“ */ prompt: string;
+  /** Meldung mit der ersten Welle */ seen: string; /** Knopf am Vorrat: „Stein einsetzen“; die Zahl kommt dahinter */ feed: string;
+  /** Meldung beim Sturz */ fell: string; /** Ziel danach: „Öffnet das Portal wieder“ */ again: string; /** Knopf danach */ retry: string; /** Meldung beim dritten Sturz */ lost: string;
+  /** Titel des Segens nach der vierten Welle */ boon: string;
+}
 export interface QuestText {
   /** nur Buchstaben, Ziffern und Unterstriche: wird auch zum Gesprächsflag */ id: string; kind: QuestKind;
   /** Titel auf der Auftragskarte */ name: string;
@@ -16,7 +25,7 @@ export interface QuestText {
   /** Namen der Ziele für den Zähler */ what: string;
   /** Kartenausschnitte (sim/world/gen/sites), zwischen denen gewechselt wird */ sites: string[];
   /** Raumbausteine der Zielräume der Reihe nach (gen/regions), damit der Ort zum Auftrag passt; '' oder fehlend = gewürfelt */ rooms?: string[];
-  mark?: QuestMark; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
+  mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
   /** Ziel im Lauf, solange Teile fehlen */ goal: string;
   /** Meldung nach jedem Teil; fehlt eine, gilt die letzte */ found: string[];
   /** Ziel nach dem letzten Teil, falls noch etwas zu tun ist */ then?: string;

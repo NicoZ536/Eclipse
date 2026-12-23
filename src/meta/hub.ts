@@ -10,7 +10,7 @@ import { pace } from '../data/pace';
 import { SANCTUARY, findSanctuary, type SanctuaryDef } from '../data/sanctuary';
 import { type Cost, activeCharacter, costText, count, done, fail, findItem, grant, metaRng, newId, pay } from './common';
 import { INVENTORY_CAP, canEquip, rarityCost as tier, regionalFor, sellValue, upgradeStepCost } from './inventory';
-import { elementsOf } from './setup';
+import { elementsOf, wantsOf } from './setup';
 
 // ---------------------------------------------------------------- Gebäude
 export const MAX_BUILDING = 3;
@@ -79,7 +79,7 @@ const CRAFT_REGIONAL: Record<Rarity, number> = { common: 0, uncommon: 0, rare: 6
 export const craftLevel = (p: ProfileSave, c: CharacterSave | null): number => (c?.level ?? 1) + p.hub.buildings.smithy;
 export function craftCost(p: ProfileSave, r: Rarity): Cost | null {
   const base = CRAFT_BASE[r]; if (!base || rank(r) > rank(maxCraftRarity(p))) return null; const level = craftLevel(p, activeCharacter(p)), f = 1 + level * 0.05;
-  const out: Cost = { gold: Math.round(base.gold! * f), essence: Math.round(base.essence! * f) }; if (base.shards) out.shards = base.shards; if (CRAFT_REGIONAL[r]) out[regionalFor(level, p)] = CRAFT_REGIONAL[r]; return out;
+  const out: Cost = { gold: Math.round(base.gold! * f), essence: Math.round(base.essence! * f * pace().craft.essence) }; if (base.shards) out.shards = Math.round(base.shards * pace().craft.shards); if (CRAFT_REGIONAL[r]) out[regionalFor(level, p)] = CRAFT_REGIONAL[r]; return out;
 }
 /** Fundorte, deren Stücke der Schmied fertigt */
 export const craftSources = (p: ProfileSave) => (p.hub.buildings.smithy >= 2 ? ['smithy', 'smithy2'] as const : ['smithy'] as const);
@@ -88,7 +88,7 @@ export const craftItem = (o: { slot: ItemInstance['slot']; weapon?: WeaponType; 
   if (o.slot === 'weapon' && o.weapon && !CLASS_WEAPONS[c.classId].includes(o.weapon)) return fail('Diese Waffe kann deine Klasse nicht tragen');
   const cost = craftCost(p, o.rarity); if (!cost) return fail(o.rarity === 'mythic' ? 'Mythisches lässt sich nicht schmieden' : 'Dafür muss die Schmiede ausgebaut werden');
   if (c.inventory.length >= INVENTORY_CAP) return fail('Dein Gepäck ist voll'); const no = pay(p, cost); if (no) return no;
-  const it = generateItem(metaRng(), { itemLevel: craftLevel(p, c), classId: c.classId, slot: o.slot, weapon: o.slot === 'weapon' ? o.weapon : undefined, rarity: o.rarity, elements: elementsOf(c), at: craftSources(p) });
+  const it = generateItem(metaRng(), { itemLevel: craftLevel(p, c), classId: c.classId, slot: o.slot, weapon: o.slot === 'weapon' ? o.weapon : undefined, rarity: o.rarity, elements: elementsOf(c), at: craftSources(p), ...(pace().chapters ? { begun: wantsOf(c).pieces } : {}) });
   c.inventory.push(it); count(p, 'crafted'); return done(`Geschmiedet: ${it.name} (${RARITY_NAME[it.rarity]})`);
 };
 

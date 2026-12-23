@@ -99,7 +99,7 @@ describe('Heimatbasis: Karte', () => {
 
 describe('Heimatbasis: Laufzeit', () => {
   const start = (l: number) => { const w = new World(hubSpec(l)); const p = w.addPlayer(setupFor()); return { w, p }; }, dummies = (w: World) => w.state.actors.filter((a) => a.defId === 'training_dummy');
-  it('zeigt das Portal als Ziel', () => { const { w } = start(0), g = w.state.interactables.find((i) => i.data.building === 'portal')!; expect(w.state.run.objective).toContain('Portal'); expect(w.state.run.goal).toEqual({ x: g.x, z: g.z }); });
+  it('zeigt das Portal als Ziel', () => { const { w } = start(0); w.step(); const g = w.state.interactables.find((i) => i.data.building === 'portal')!; expect(w.state.run.objective).toContain('Portal'); expect(w.state.run.goal).toEqual({ x: g.x, z: g.z }); });
   it('stellt drei bis fünf Puppen auf, die nicht verschwinden', () => {
     for (const [l, n] of [[0, 3], [1, 3], [2, 4], [3, 5]] as const) { const { w } = start(l), room = w.map.rooms.find((r) => r.tags.includes('training'))!; expect(dummies(w)).toHaveLength(0); w.step(); expect(dummies(w)).toHaveLength(n); for (const d of dummies(w)) expect(Math.hypot(d.x - room.x, d.z - room.z)).toBeLessThan(room.r); }
     const { w, p } = start(0); w.step(); const d = dummies(w)[0]!, at = [d.x, d.z];

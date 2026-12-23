@@ -86,7 +86,7 @@ export function shelter(id: string, counts: (b: Actor) => boolean = () => true) 
 export const WET = 5;
 
 // ------------------------------------------------------------ Wächter
-const DEBT_FULL = 0.3; // ab so viel verlorenem Leben (Anteil) ist die Schuld voll
+const DEBT_FULL = 0.15; // ab so viel verlorenem Leben (Anteil) ist die Schuld voll
 const BARK_TIME = 5, PROMISE = 5;
 const gateShelter = shelter('lg_half_gate');
 

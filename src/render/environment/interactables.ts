@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Interactable, LightPlacement } from '../../contracts/sim';
+import type { Actor, Interactable, LightPlacement } from '../../contracts/sim';
 import { damp } from '../../core/math';
 import { spotsOf } from '../../data/doors/layout';
 import type { LiveLight } from '../core/lights';
@@ -67,12 +67,14 @@ export function* interactableSteps(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hu
         let e = views.get(i.id); if (e && e.kind !== i.kind) { if (e.v) { group.remove(e.v.root); e.v.dispose(); } views.delete(i.id); e = undefined; }
         const d = Math.sqrt((i.x - f.x) ** 2 + (i.z - f.z) ** 2); if (!e) { if (d > RANGE) continue; e = { v: createView(ctx, M, i), kind: i.kind, stamp, fire: LIVE.has(i.kind) ? fires.find((l) => Math.abs(l.x - i.x) + Math.abs(l.z - i.z) < 0.5) : undefined }; views.set(i.id, e); if (e.v) group.add(e.v.root); }
         e.stamp = stamp; live++; const v = e.v; if (!v) continue; v.root.visible = d < RANGE; if (d >= RANGE) continue;
-        const h = Math.sqrt((i.x - hero.x) ** 2 + (i.z - hero.z) ** 2), want = v.usable(i) && h < HINT ? Math.min(1, (HINT - h) / 1.5) : 0; v.near = damp(v.near, want, 5, dt); if (v.near < 0.005) v.near = 0; v.root.position.x = i.x; v.root.position.z = i.z; v.draw(i, dt, t, s, cam);
+        const h = Math.sqrt((i.x - hero.x) ** 2 + (i.z - hero.z) ** 2), want = v.usable(i) && h < HINT ? Math.min(1, (HINT - h) / 1.5) : 0; v.near = damp(v.near, want, 5, dt); if (v.near < 0.005) v.near = 0; const by = i.data?.by && i.state === 1 ? s.state.actors.find((o) => o.id === i.data.by) : undefined; if (by) carry(v.root, by, s.alpha); else { v.root.position.x = i.x; v.root.position.z = i.z; } v.draw(i, dt, t, s, cam);
         if (v.heat) { if (e.fire) e.fire.intensity = e.fire.full * v.heat.k; if (v.heat.ring > 0.01) rings.warm.add(i.x, v.root.position.y + 0.08, i.z, v.heat.r * (0.7 + 0.3 * v.heat.ring), HEAT, 1 + v.heat.ring); }
-        if (v.ring && v.near > 0) rings.hint.add(i.x, v.root.position.y + 0.075, i.z, v.ring * (0.86 + 0.14 * v.near), RING, v.near);
+        if (v.ring && v.near > 0) rings.hint.add(i.x, v.root.position.y + 0.075, i.z, v.ring * (0.86 + 0.14 * v.near), v.hue ?? RING, v.near);
       }
       rings.end(); if (live < views.size) for (const [id, e] of views) if (e.stamp !== stamp && !s.state.interactables.some((i) => i.id === id)) { if (e.v) { group.remove(e.v.root); e.v.dispose(); } views.delete(id); }
     },
     dispose() { clear(); for (const e of views.values()) e.v?.dispose(); views.clear(); M.dispose(); rings.dispose(); ctx.root.remove(group, M.warm); },
   };
 }
+/** Getragenes hängt am Rücken der Figur, auf ihren Zwischenpositionen: Sonst ruckelt es bei Mitspielern hinterher. */
+function carry(root: THREE.Object3D, a: Actor, k: number) { root.position.x = a.px + (a.x - a.px) * k - Math.sin(a.facing) * 0.55; root.position.z = a.pz + (a.z - a.pz) * k - Math.cos(a.facing) * 0.55; root.rotation.y = a.facing; }

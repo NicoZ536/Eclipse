@@ -20,10 +20,10 @@ export const ashlands: ChapterDef = {
     {
       level: 17, name: 'Karhaz’ altes Haus',
       story: {
-        id: 'ash_sled', kind: 'traces', by: 'brannoc', name: 'Linns Schlitten', what: 'Trümmerhaufen', sites: ['a_haus', 'a_rand'], rooms: ['', '', 'Die Erstarrten'],
+        id: 'ash_sled', kind: 'salvage', by: 'brannoc', name: 'Linns Schlitten', what: 'Kisten', sites: ['a_haus', 'a_rand'], rooms: ['', '', 'Die Erstarrten'],
         why: 'Brannoc sucht die Schmiede der Kette. Ihr Ort steht unter einem Schlitten, den sein Urgroßvater für Karhaz’ Tochter Linn gebaut hat.',
-        mark: { look: 'crate', prompt: 'Trümmer durchsuchen', hold: 1.6 },
-        goal: 'Sucht Linns Schlitten', found: ['Ein kleiner Handschuh. Innen ist ein Name eingestickt: Linn.', 'Ein Brief von Karhaz: „Linn ist erfroren. Es darf nie wieder Winter werden.“', 'Linns Schlitten! Darunter steht: „Gebaut in der Schmiede hinter dem Krater.“'],
+        mark: { look: 'crate', prompt: 'Kiste aufheben', hold: 0.8 },
+        goal: 'Bringt Linns Kisten zum Karren', found: ['In der ersten Kiste liegen kleine Handschuhe. Innen ist „Linn“ eingestickt.', 'In der zweiten liegt ein Brief von Karhaz: „Es darf nie wieder Winter werden.“', 'Linns Schlitten! Darunter steht: „Gebaut in der Schmiede hinter dem Krater.“'],
         then: 'Beschützt den Schlitten', won: 'Der Schlitten ist gerettet, und ihr wisst jetzt, wo die Schmiede steht.',
       },
     },
@@ -78,10 +78,17 @@ export const ashlands: ChapterDef = {
       then: 'Besiegt die Verlorenen', won: 'Brannoc hat genug Glas. Heute Nacht leuchten wieder alle Laternen.',
     },
     {
-      id: 'ash_pay', kind: 'traces', by: 'corvin', name: 'Der vergessene Lohn', what: 'Kisten', sites: ['a_ader', 'a_zoll'],
+      id: 'ash_signal', kind: 'hold', by: 'veyra', name: 'Ein Feuer für die Verirrten', what: 'Holz und Feuer', sites: ['a_rand', 'a_gassen', 'a_ader'],
+      why: 'Eine Familie hat sich in der Asche verlaufen. Reesa will ihr mit einem großen Feuer den Weg zeigen. Haltet es am Brennen, bis alle da sind.',
+      mark: { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 },
+      goal: 'Holt Brennholz', found: ['Das erste Holz habt ihr. Eine Ladung fehlt noch.', 'Das reicht. Bringt es zur Feuerstelle!', 'Da kommen sie! Die ganze Familie hat euer Feuer gesehen.'],
+      then: 'Haltet das Feuer am Brennen', won: 'Die Familie hat den Weg gefunden. Sogar der Hund ist dabei.',
+    },
+    {
+      id: 'ash_pay', kind: 'salvage', by: 'corvin', name: 'Der vergessene Lohn', what: 'Kisten', sites: ['a_ader', 'a_zoll'],
       why: 'Karhaz’ Arbeiter sind geflohen, bevor sie ihren Lohn bekamen. Corvin weiß, wo die Kisten stehen, und teilt mit euch. Fast gerecht, sagt er.',
-      mark: { look: 'crate', prompt: 'Kiste öffnen', hold: 1.4 },
-      goal: 'Sucht die Lohnkisten', found: ['Die erste Kiste ist bis oben voll mit Gold!', 'Die zweite Kiste! Hinter euch klirren Rüstungen.', 'Die dritte Kiste! Die alten Wachen wollen den Lohn behalten.'],
+      mark: { look: 'crate', prompt: 'Kiste aufheben', hold: 0.8 },
+      goal: 'Bringt die Kisten zum Karren', found: ['Die erste Kiste ist verladen. Sie ist bis oben voll mit Gold!', 'Die zweite Kiste ist verladen. Eine fehlt noch.', 'Alle Kisten sind verladen. Aber die alten Wachen wollen den Lohn behalten!'],
       then: 'Besiegt die Wachen', won: 'Alle drei Kisten gehören euch. Und ein bisschen auch Corvin.',
     },
     {
@@ -99,11 +106,18 @@ export const ashlands: ChapterDef = {
       then: 'Bringt die Geschwister zurück', won: 'Die Geschwister sind in Sicherheit. Vom Bauernhof steht noch der Schornstein.',
     },
     {
-      id: 'ash_buriers', kind: 'free', by: 'maera', name: 'Maeras Helfer', what: 'Helfer', sites: ['a_erzweg', 'a_zoll'],
-      why: 'Maera hat drei Helfer losgeschickt, um hier die Toten zu begraben. Keiner ist zurück, und sie bittet euch, die drei zu suchen.',
-      mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
-      goal: 'Befreit Maeras Helfer', found: ['Der erste Helfer ist frei. Er bleibt bei euch.', 'Zwei Helfer sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
-      then: 'Bringt die Helfer zurück', won: 'Alle Helfer leben. Maera schläft heute bestimmt besser.',
+      id: 'ash_blessing', kind: 'escort', by: 'maera', name: 'Maera geht mit', what: 'Gräber', sites: ['a_erzweg', 'a_zoll', 'a_haus'],
+      why: 'In den Aschelanden liegen drei Gräber, an denen nie jemand gebetet hat. Maera will das nachholen, aber allein kommt sie nicht dorthin.',
+      mark: { look: 'gravestone', prompt: '', npc: 'maera' },
+      goal: 'Begleitet Maera zu den Gräbern', found: ['Maera hat am ersten Grab gebetet. Zwei fehlen noch.', 'Maera hat am zweiten Grab gebetet. Dabei hat sie einmal gegähnt.', 'Alle drei haben jetzt Ruhe. Bringt Maera zurück zum Portal!'],
+      then: 'Bringt Maera zurück', won: 'Maera ist wohlbehalten zurück. Sie legt sich jetzt kurz hin.',
+    },
+    {
+      id: 'ash_dark', kind: 'dark', by: 'talla', name: 'Die dunkle Stunde', what: 'Risse', sites: ['a_gassen', 'a_rand', 'a_erzweg'],
+      why: 'In den Aschelanden sind drei Risse offen. Mit jeder Minute kommen stärkere Gegner heraus. Talla rät: Schließt einen und geht, bevor es zu viel wird.',
+      mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
+      goal: 'Schließt einen Riss', found: ['Der erste Riss ist zu. Damit ist der Auftrag erfüllt.', 'Der zweite Riss ist zu. Talla wäre jetzt schon gegangen!', 'Alle drei Risse sind zu!'],
+      then: 'Kehrt heim oder schließt weitere Risse', won: 'Alle Risse sind zu. Das erzählt Talla heute jedem im Hof!',
     },
     {
       id: 'ash_arsenal', kind: 'seals', by: 'talla', name: 'Schwerter für die Toten', what: 'Waffenständer', sites: ['a_ader', 'a_haus', 'a_rand'], rooms: ['Friedhof der Klingen'],

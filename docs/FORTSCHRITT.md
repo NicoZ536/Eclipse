@@ -4,7 +4,7 @@
 
 # Teil 1: Plan für 30 Stunden (freigegeben, im Bau)
 
-Stand: Bauteil A und die Auftragsarten Spuren, Befreien, Siegel, Jagd und Boss sind gebaut, dazu Kapitel 1 bis 3 als Daten (`src/data/chapters`), je mit drittem Grundriss, der nur in Aufträgen vorkommt.
+Stand: Bauteil A und alle acht Auftragsarten samt Boss sind gebaut (Bauteile B, C und E), dazu alle fünf Kapitel als Daten (`src/data/chapters`), je mit drittem Grundriss, der nur in Aufträgen vorkommt.
 
 **Auflagen aus der Freigabe**, sie gehen dem Text darunter vor:
 
@@ -14,6 +14,7 @@ Stand: Bauteil A und die Auftragsarten Spuren, Befreien, Siegel, Jagd und Boss s
 - Kapitel 4 und 5 liegen als Daten vor (`src/data/chapters/ashlands.ts`, `citadel.ts`, Gespräche in `src/data/story/chapters`). Ihre Etappen haben Level 16 bis 20 (Karhaz 21) und 21 bis 25 (Herz 26), also ab dem empfohlenen Level des Gebiets statt 19 und 25: Mit der Erfahrung der Bots kommt man mit Level 14 und 17 dort an.
 - Je Kapitel gibt es einen Wunsch (`ChapterDef.wish`): ein freier Auftrag, der ab einer Etappe einmal bevorzugt angeboten wird.
 - Kapitel gehören zur Welt (`src/meta/worlds.ts`): Jedes neue Spiel beginnt vorn. Einziger Zugriff ist `src/meta/chapters.ts`.
+- Jeder Auftrag hat am Ziel eine kleine Szene (`src/sim/world/quests/dress.ts`), bei Jagden Spuren des Gesuchten in allen drei Räumen. Ein neuer Auftrag braucht dort einen Eintrag, sonst schlägt `tests/world.quests.dress.test.ts` an. Die Kleidung der Gefangenen steht in `src/data/chapters/folk.ts`. Alle Schauplätze im Bild: `docs/befunde/kapitel-schauplaetze.jpg`.
 - Kennungen der Zwischengegner: raven_hunter, wall_captain, high_priest, chain_smith, chain_master.
 
 **Ziel:** Ein normaler Spieler besiegt das Herz der Eclipse im ersten Durchgang nach rund 30 Stunden (25 bis 35), mit den fünf vorhandenen Gebieten. Level 30 liegt etwa am Ende der Geschichte, Vollausbau und Mythisches danach.
@@ -56,6 +57,21 @@ Jedes Gebiet ist ein Kapitel aus **fünf Etappen** (Wälder: vier) und dem Boss.
 | Feuer halten | Wellen, Barrikade der ersten Mission | Ziel zum Verteidigen |
 | Bergen | Rohstoffe, Truhen | Tragen, Verfolger |
 | Dunkle Stunde | Finsternis, Risse, Prüfungen | steigende Gefahr, Abbruch jederzeit mit Lohn |
+
+**Geleit, Feuer halten, Bergen, Dunkle Stunde (Bauteil C).** Ablauf und die Felder, die ein Auftragstext füllt. Fehlt ein Feld, gilt eine Vorgabe.
+
+| Art | Ablauf | Scheitert | Textfelder |
+| --- | --- | --- | --- |
+| `escort` | Die Figur geht zu drei Orten, arbeitet dort 16 s und wird dreimal angegriffen. Auf dem Rückweg kommt noch ein Rudel. Sie bleibt stehen, wenn niemand bei ihr ist oder Gegner nah sind. | beim dritten Sturz | `mark.npc` Figur, `mark.look` was am Ort steht, `goal` Hinweg, `then` Rückweg |
+| `hold` | Zweimal Brennholz holen, Feuer entzünden, sechs Wellen aus wechselnden Richtungen. Holz nachlegen macht es wieder groß. Die sechste Welle gibt nach 80 s auf. | beim dritten Erlöschen | `mark` die Holzstelle, `goal` Holz holen, `then` Feuer halten |
+| `salvage` | Drei Lasten einzeln zum Karren tragen. Wer trägt, ist langsam und wird verfolgt; jede Aktion legt die Last ab. Am Karren folgt ein Schlusskampf in zwei Wellen. | nur wenn alle fallen | `mark.look` die Last, `mark.prompt` Aufheben, `goal`, `then` Schlusskampf |
+| `dark` | Drei Risse schließen, die Gefahr steigt alle 75 s und mit jedem Riss um eine Stufe, höchstens auf 7. Das Portal steht von Anfang an offen, nach dem ersten Riss zählt der Auftrag und es gibt den Lohn der Karte, nach dem dritten noch einmal. | nur wenn alle fallen | `mark.look` und `mark.prompt` der Riss, `goal`, `then` nach dem ersten Riss |
+
+Alle vier erwarten drei Ziele (`marks`). `found` liest die Meldungen der Reihe nach: `escort`, `salvage` und `dark` je drei, `hold` zwei (nach dem Holz). `won` kommt am Ende. Nach einer Niederlage zählt `have` die erledigten Teile weiter: besuchte Orte, geholtes Holz (der Vorrat ist trotzdem voll), verladene Lasten, geschlossene Risse. Bei `hold` ersetzt `keep` (`QuestKeep`) das Feuer durch etwas anderes, zum Beispiel ein Portal, samt allen Zeilen und dem Vorrat.
+
+Für die Anzeige stehen in `run.quest`: `guard` (Name, Anteil Leben, übrige Stürze), `carrier` (wer trägt), `danger` (1 bis 7). Alle vier laufen auf jedem Kartenausschnitt mit `marks` (`src/sim/world/gen/sites.ts`); gemessen wurden je 144 Läufe allein, der Bot gewinnt 87 bis 97 % davon. Messen: `KIND=hold REGION=ashlands SEEDS=1,2 CLS=shade npx vite-node tests/quests.kinds.ts`.
+
+Bei der Jagd auf einen Zwischengegner mit eigenen Daten sind die Begleiter in den ersten beiden Treffen wenige, im letzten Raum kämpft er allein.
 
 **Abwechslung, vom Spiel zugesichert:** nie zweimal dieselbe Auftragsart hintereinander, nie zweimal derselbe Kartenausschnitt, bei jeder Etappe eine andere Gegnermischung und ein neues Elitemerkmal oder Ereignis. Ab Kapitel 2 führt in jeder Etappe einer der drei angebotenen Aufträge in ein früheres Gebiet auf Veteran. Gleichartige Läufe hintereinander: **einer**. Dieselbe Paarung aus Art und Gebiet kommt im Mittel 1,2-mal vor (48 Aufträge auf 40 Paarungen). Schwachstelle: In Kapitel 1 gibt es nur den Wald, also bis zu 16 Läufe in einem Gebiet. Dagegen helfen ein dritter Grundriss und die alte Straße als zweiter Schauplatz.
 

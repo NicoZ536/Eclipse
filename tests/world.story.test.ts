@@ -174,6 +174,10 @@ describe('Regionen und Bosse', () => {
     const { w, p } = hub(['prolog_done']); expect(arrivalLine(w, 'c_guardian')!.text).toContain('Reesa'); w.mem.wake = true; expect(arrivalLine(w, 'c_guardian')).toBeNull(); w.mem.wake = false;
     openTalk(w, p.id, 'veyra'); play(w, p.id, first); expect(hasNews(w, p.id, 'veyra')).toBe(false); expect(arrivalLine(w, 'c_guardian')).toBeNull(); expect(arrivalLine(w)).toBeNull();
   });
+  it('Nach einem Sieg spricht der Gefährte einmal davon, nicht bei jeder Heimkehr des nächsten Kapitels', () => {
+    const { w, p } = hub(['prolog_done', 'talk_veyra_start', BOSS_FLAGS[0]!]); expect(arrivalLine(w, 'c_guardian')!.text).toBe(ARRIVAL.hub[1]!.text); while (hasNews(w, p.id, 'veyra')) { openTalk(w, p.id, 'veyra'); play(w, p.id, first); } expect(arrivalLine(w, 'c_guardian')).toBeNull();
+    expect(arrivalLine(hub([...storyOf(w, p.id), BOSS_FLAGS[1]!]).w)!.text).toBe(ARRIVAL.hub[2]!.text);
+  });
   it('kennen alte Gegner wieder, ohne den Zufallsstrom zu verändern', () => {
     for (const b of BOSS_IDS) for (const m of MOMENTS) {
       const a = hub([], 'woods').w, c = hub([`boss_${b}`], 'woods').w, next = hub([], 'woods').w.rng.next(); const x = bossLine(a, b, m), y = bossLine(c, b, m); expect(BOSS_LINES[b].first[m]).toContain(x); expect(BOSS_LINES[b].again[m]).toContain(y); expect(x).not.toBe(y); expect(bossLine(a, b, m)).toBe(x); expect(a.rng.next()).toBe(next);
@@ -215,4 +219,9 @@ describe('Handlung', () => {
   it('nennt nach jedem ersten Sieg den Splitter und den Weg zu Reesa', () => {
     EXPEDITION_REGIONS.forEach((r, i) => { const t = REGION_TEXT[r]!; if (i < 4) { expect(t.bossDown).toMatch(/Splitter/); expect(t.leave).toMatch(/Reesa/); } else expect(t.leave).toMatch(/nach Hause/); expect(t.again.leave).toBeTruthy(); expect(t.toBoss).toMatch(/^Geht zu/); });
   });
+});
+
+it('nennt in der leeren Zuflucht keinen Auftrag, mit der Ankunft sofort den richtigen', () => {
+  const w = new World(spec('hub')); expect(w.state.run.objective).toBe('');
+  w.addPlayer(setupFor('guardian', { story: [] })); w.step(); expect(w.state.run.objective).toBe('Sprecht mit Reesa am Portal');
 });

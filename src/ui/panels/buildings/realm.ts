@@ -1,44 +1,65 @@
-/** Reisekarte: Landmasse, Küste, Wege und Zierwerk. Zwei Anordnungen (quer/hoch), Regionen als gesetzte Vignetten. */
-import { FROST_READY } from '../../../data/stages';
+/** Reisekarte: Meer, Land, Gebiete und Wege. Zwei Anordnungen (quer/hoch), Gebiete als gesetzte Vignetten auf eigenem Boden. */
 import type { RegionId } from '../../../contracts/ids';
-import { crossings, hill, noise, oval, pathOf, pine, Plate, ripples, smooth, type Pt } from './engrave';
+import { FROST_READY } from '../../../data/stages';
+import { crossings, hill, INK, noise, oval, pathOf, pine, Plate, ripples, smooth, type Pt } from './engrave';
 import { vignette } from './vignettes';
 
+interface Place { x: number; y: number; k: number }
+type Core = Omit<RealmLayout, 'places'> & { places: Omit<Record<RegionId, Place>, 'frostcrown'> };
 export interface RealmLayout {
-  w: number; h: number; coast: Pt[]; /** Fuß der Vignette, Maßstab */ places: Record<RegionId, { x: number; y: number; k: number }>;
-  /** Zwischenpunkte des Wegs, der zur Region führt */ via: Partial<Record<RegionId, Pt[]>>;
+  w: number; h: number; coast: Pt[]; /** Fuß der Vignette, Maßstab */ places: Record<RegionId, Place>;
+  /** Zwischenpunkte des Wegs, der zur Region führt */ via: Partial<Record<RegionId, Pt[]>>; /** Farbfläche des Gebiets: Mitte und Halbmesser */ lands: Partial<Record<RegionId, [number, number, number, number]>>;
   hills: [number, number, number][]; trees: [number, number, number][]; compass: Pt; ship: Pt; /** Bach von den Bergen bis in einen See; leer = keiner */ river: Pt[]; isles: [number, number, number][];
+  /** Sonne mit den vier Splittern: Mitte und Halbmesser */ sun: [number, number, number];
 }
-export const WIDE: RealmLayout = {
+/** Quer: der Weg schlängelt sich von der Letzten Glut nach rechts */
+const WIDE_CORE: Core = {
   w: 1000, h: 620,
-  coast: [[46, 420], [66, 300], [54, 190], [120, 92], [250, 62], [390, 78], [470, 46], [620, 44], [742, 66], [850, 26], [944, 58], [980, 190], [976, 300], [988, 420], [950, 530], [820, 580], [690, 562], [590, 582], [470, 572], [372, 534], [250, 572], [120, 548]],
-  places: { hub: { x: 150, y: 470, k: 0.92 }, woods: { x: 216, y: 252, k: 1.02 }, valtheris: { x: 418, y: 436, k: 1 }, sanctum: { x: 540, y: 222, k: 0.94 }, ashlands: { x: 640, y: 469, k: 1.02 }, citadel: { x: 858, y: 190, k: 0.96 }, frostcrown: { x: 867, y: 420, k: 0.8 } },
-  via: { woods: [[96, 400], [120, 330]], valtheris: [[330, 300], [304, 398]], sanctum: [[506, 384], [446, 300]], ashlands: [[630, 292], [556, 380]], citadel: [[738, 392], [746, 290]], frostcrown: [[740, 448], [770, 430]] },
-  hills: [[352, 180, 38], [386, 194, 50], [418, 184, 30], [786, 336, 28], [928, 324, 30], [946, 340, 20], [776, 542, 32], [808, 556, 40], [104, 250, 24], [690, 142, 34], [722, 154, 26]],
-  trees: [[300, 336, 20], [318, 344, 26], [334, 332, 18], [64, 380, 20], [86, 366, 22], [330, 108, 22], [348, 116, 26], [456, 92, 18], [664, 112, 20]],
-  compass: [62, 560], ship: [676, 602], river: [[386, 196], [396, 230], [376, 272], [390, 312]], isles: [[752, 30, 14], [786, 18, 8], [24, 150, 13], [980, 578, 11], [522, 602, 14]],
+  coast: [[46, 420], [66, 300], [54, 190], [120, 92], [250, 62], [390, 84], [470, 46], [620, 44], [742, 88], [840, 50], [940, 74], [968, 190], [938, 300], [958, 400], [890, 458], [820, 524], [760, 566], [680, 548], [590, 578], [470, 572], [372, 534], [250, 572], [120, 548]],
+  places: { hub: { x: 150, y: 470, k: 0.92 }, woods: { x: 216, y: 252, k: 1.02 }, valtheris: { x: 418, y: 436, k: 1 }, sanctum: { x: 548, y: 222, k: 0.94 }, ashlands: { x: 716, y: 440, k: 1.02 }, citadel: { x: 842, y: 210, k: 1 } },
+  via: { woods: [[96, 400], [120, 330]], valtheris: [[330, 300], [304, 398]], sanctum: [[520, 390], [470, 300]], ashlands: [[648, 262], [600, 366]], citadel: [[860, 410], [926, 320]] },
+  lands: { woods: [210, 222, 160, 118], valtheris: [408, 424, 142, 112], sanctum: [552, 190, 138, 112], ashlands: [724, 416, 150, 122], citadel: [842, 184, 122, 112] },
+  hills: [[352, 176, 40], [386, 190, 52], [420, 178, 34], [668, 322, 34], [690, 300, 26], [556, 518, 32], [588, 530, 40], [900, 372, 30], [694, 140, 30], [104, 250, 24]],
+  trees: [[78, 214, 24], [96, 292, 22], [300, 326, 20], [318, 336, 26], [334, 322, 18], [64, 380, 20], [86, 366, 22], [322, 118, 22], [340, 126, 26], [126, 128, 22], [146, 118, 28], [168, 122, 20], [268, 104, 24], [288, 110, 20]],
+  compass: [56, 566], ship: [646, 602], river: [[388, 192], [400, 236], [380, 270], [394, 306]], isles: [[752, 60, 20], [786, 40, 11], [24, 150, 13], [522, 598, 15]], sun: [900, 522, 52],
 };
-/** Hochkant stehen Aschelande, Zitadelle und Frostkrone übereinander: links hinauf zur Zitadelle, außen herum zur Frostkrone */
-export const TALL: RealmLayout = {
-  w: 624, h: 680,
-  coast: [[36, 552], [22, 410], [40, 285], [26, 170], [70, 70], [180, 36], [300, 50], [410, 28], [526, 34], [598, 100], [606, 230], [612, 350], [614, 510], [580, 632], [470, 646], [360, 622], [270, 638], [170, 612], [96, 620]],
-  places: { hub: { x: 116, y: 552, k: 0.8 }, woods: { x: 124, y: 300, k: 0.92 }, valtheris: { x: 292, y: 494, k: 0.9 }, sanctum: { x: 304, y: 222, k: 0.84 }, ashlands: { x: 496, y: 576, k: 0.86 }, citadel: { x: 500, y: 353, k: 0.84 }, frostcrown: { x: 492, y: 153, k: 0.76 } },
-  via: { woods: [[50, 476], [52, 380]], valtheris: [[202, 372], [206, 446]], sanctum: [[248, 394], [234, 312]], ashlands: [[394, 320], [390, 484]], citadel: [[426, 486], [412, 420]], frostcrown: [[588, 450], [588, 270]] },
-  hills: [[176, 120, 28], [204, 132, 34], [372, 118, 20], [392, 130, 26]], trees: [[108, 440, 20], [122, 432, 16], [286, 340, 18], [300, 348, 20], [128, 86, 18], [144, 92, 20], [350, 338, 18]],
-  compass: [38, 634], ship: [44, 24], river: [], isles: [[350, 20, 13], [606, 44, 9], [316, 664, 9]],
+/** Hochkant: der Weg steigt von der Letzten Glut unten bis zur Zitadelle oben */
+const TALL_CORE: Core = {
+  w: 600, h: 900,
+  coast: [[40, 812], [28, 700], [48, 590], [22, 470], [40, 360], [30, 262], [92, 208], [206, 190], [262, 132], [318, 62], [430, 34], [540, 58], [574, 170], [556, 300], [582, 430], [560, 560], [580, 690], [552, 800], [440, 840], [340, 822], [250, 866], [120, 862]],
+  places: { hub: { x: 142, y: 790, k: 0.98 }, woods: { x: 420, y: 742, k: 1 }, valtheris: { x: 170, y: 602, k: 1 }, sanctum: { x: 432, y: 482, k: 0.96 }, ashlands: { x: 172, y: 372, k: 0.98 }, citadel: { x: 418, y: 232, k: 1.02 } },
+  via: { woods: [[238, 806], [290, 756]], valtheris: [[318, 772], [296, 660]], sanctum: [[300, 632], [286, 530]], ashlands: [[330, 540], [300, 420]], citadel: [[306, 402], [274, 296]] },
+  lands: { woods: [424, 708, 142, 112], valtheris: [164, 566, 136, 104], sanctum: [438, 450, 134, 108], ashlands: [160, 330, 134, 110], citadel: [424, 184, 132, 122] },
+  hills: [[70, 706, 30], [98, 716, 38], [524, 576, 28], [548, 584, 22], [284, 214, 30], [312, 222, 24], [66, 452, 24]],
+  trees: [[322, 616, 22], [340, 624, 27], [548, 742, 24], [532, 752, 20], [300, 700, 20], [536, 632, 24], [518, 624, 19], [66, 762, 20], [226, 700, 18]],
+  compass: [544, 866], ship: [212, 74], river: [], isles: [[566, 24, 12], [22, 884, 13], [380, 874, 12], [34, 196, 10]], sun: [112, 92, 58],
 };
-/** gealtertes Land; das Meer ist der Bogen selbst */
-export const LAND = '#c4b48b';
-/** Haupthandlung der Reihe nach */
+/** Streifen Land im Norden für die Frostkrone: Alles andere rückt nach unten, zwischen den genannten Küstenpunkten wächst das Kap. Ausgeschaltet bleibt das Blatt, wie es ist. */
+interface North { dy: number; after: number; until: number; cape: Pt[]; at: Place; via: Pt[]; land: [number, number, number, number]; hills: [number, number, number][]; trees: [number, number, number][] }
+function north(l: Core, n: North): RealmLayout {
+  if (!FROST_READY) return { ...l, places: { ...l.places, frostcrown: { x: 0, y: 0, k: 1 } } };
+  const pt = ([x, y]: Pt): Pt => [x, y + n.dy], tri = ([x, y, r]: [number, number, number]): [number, number, number] => [x, y + n.dy, r], each = <T, R>(o: Partial<Record<RegionId, T>>, f: (t: T) => R) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v as T)])) as Record<RegionId, R>;
+  return { ...l, h: l.h + n.dy, coast: [...l.coast.slice(0, n.after).map(pt), ...n.cape, ...l.coast.slice(n.until).map(pt)], places: { ...each<Place, Place>(l.places, (p) => ({ ...p, y: p.y + n.dy })), frostcrown: n.at }, via: { ...each<Pt[], Pt[]>(l.via, (v) => v.map(pt)), frostcrown: n.via },
+    lands: { ...each<[number, number, number, number], [number, number, number, number]>(l.lands, ([x, y, a, b]) => [x, y + n.dy, a, b]), frostcrown: n.land }, hills: [...l.hills.map(tri), ...n.hills], trees: [...l.trees.map(tri), ...n.trees], compass: pt(l.compass), ship: pt(l.ship), river: l.river.map(pt), isles: l.isles.map(tri), sun: [l.sun[0], l.sun[1] + n.dy, l.sun[2]] };
+}
+export const WIDE = north(WIDE_CORE, { dy: 134, after: 7, until: 10, cape: [[584, 150], [600, 70], [690, 30], [800, 34], [882, 84], [930, 150]], at: { x: 736, y: 152, k: 0.8 }, via: [[934, 262], [900, 166]], land: [738, 124, 124, 84], hills: [[628, 134, 30], [650, 144, 38]], trees: [[846, 112, 20], [862, 122, 24], [600, 206, 20]] });
+export const TALL = north(TALL_CORE, { dy: 130, after: 9, until: 11, cape: [[212, 200], [206, 96], [270, 40], [380, 28], [470, 60], [540, 132]], at: { x: 338, y: 160, k: 0.84 }, via: [[540, 300], [506, 196]], land: [340, 130, 122, 88], hills: [[236, 176, 26], [254, 186, 32]], trees: [[452, 122, 20], [466, 132, 24]] });
+/** gealtertes Land im nächtlichen Meer; die Fläche hinter der Karte nimmt dieselbe Farbe an (`.rm-view`) */
+export const LAND = '#c4b48b', SEA = '#2b4050';
+const SHOAL = ['#33505e', '#40636e', '#557d82'], PALE = '#d9caa0', GOLD = '#f0bd5a';
+/** Boden der Gebiete, außen und innen */
+const SOIL: Partial<Record<RegionId, [string, string]>> = { woods: ['#aeab76', '#929a68'], valtheris: ['#bba99a', '#ab99a0'], sanctum: ['#a3b297', '#7fa8a0'], ashlands: ['#b99470', '#a57760'], citadel: ['#aa99a0', '#9584a6'], frostcrown: ['#b4bcc0', '#ccd5da'] };
 export const ROUTE: RegionId[] = ['hub', 'woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 /** Nebengebiete: Der Weg dorthin zweigt vom genannten Ort ab */
-export const BRANCH: Partial<Record<RegionId, RegionId>> = FROST_READY ? { frostcrown: 'ashlands' } : {};
+export const BRANCH: Partial<Record<RegionId, RegionId>> = FROST_READY ? { frostcrown: 'citadel' } : {};
 /** alles, was auf der Karte steht; Nebengebiete zuletzt */
 export const PLACES: RegionId[] = [...ROUTE, ...(Object.keys(BRANCH) as RegionId[])];
 /** Ort davor */
 const before = (r: RegionId): RegionId | undefined => BRANCH[r] ?? ROUTE[ROUTE.indexOf(r) - 1];
 /** Gebiete, durch die der Weg zum Ziel führt */
 export const marchTo = (target: RegionId): RegionId[] => { const out: RegionId[] = []; for (let r: RegionId | undefined = target; r && r !== 'hub'; r = before(r)) out.unshift(r); return out; };
+/** Gebiete mit einem Splitter der Sonne; mit allen vieren öffnet sich die Zitadelle */
+export const SHARDS: RegionId[] = ROUTE.slice(1, 5);
 
 /** Wegstück zur Region, vom Fuß der vorigen bis kurz vor die Vignette. */
 export function legPoints(l: RealmLayout, to: RegionId): Pt[] {
@@ -68,27 +89,71 @@ const ragged = (p: readonly Pt[], amp: number, seed = 0): Pt[] => smooth(p, true
   const n = all.length, slow = (o: number) => { const c = Math.ceil(n / 4), t = i / 4, a = Math.floor(t), f = t - a; return (noise(o + (a % c)) * (1 - f) + noise(o + ((a + 1) % c)) * f - 0.5) * 2; };
   return [x + (slow(seed + 3) + (noise(i * 1.7 + seed) - 0.5) * 0.6) * amp * 1.3, y + (slow(seed + 71) + (noise(i * 2.3 + seed) - 0.5) * 0.6) * amp * 1.3] as Pt;
 });
+/** Wolkenbank über Unbekanntem, Mitte unten bei (x, y) */
+function cloud(pl: Plate, x: number, y: number, w: number, seed: number) {
+  const n = 5, top: Pt[] = []; for (let i = 0; i < n; i++) { const r = (w / n) * (0.62 + noise(seed + i) * 0.3), cx = x - w / 2 + (w * (i + 0.5)) / n, up = Math.sin(((i + 0.5) / n) * Math.PI) * w * 0.12; top.push(...oval(cx, y - up, r, r * 0.8, 200, 340, 6)); }
+  pl.shape([[x - w * 0.56, y + 3], ...top, [x + w * 0.56, y + 3]], '#d3c59c', 1.1).strokes([[x - w * 0.5, y + 8, x, y + 9, 0.2, 1], [x, y + 9, x + w * 0.42, y + 7, 1, 0.2]]);
+}
+/** Kleinkram, der ein Gebiet unverwechselbar macht: Pilze, Mauerreste, Wellen, Glutrisse, Kristalle */
+function litter(pl: Plate, r: RegionId, [x, y, rx, ry]: [number, number, number, number]) {
+  for (let i = 0; i < 13; i++) {
+    const a = (i / 13) * Math.PI * 2 + noise(i + rx) * 0.4, k = 0.8 + noise(i * 3 + ry) * 0.1, px = x + Math.cos(a) * rx * k, py = y + Math.sin(a) * ry * k, s = 0.75 + noise(i * 7) * 0.5, p = (u: number, v: number): Pt => [px + u * s, py + v * s];
+    if (r === 'woods') pine(pl, px, py + 6, 17 + s * 9, '#7f8a58', i + 3);
+    else if (r === 'valtheris') { if (i % 3) pl.shape([p(-7, 3), p(-7, -5), p(-3, -8), p(-2, -3), p(3, -4), p(4, -9), p(8, -7), p(8, 3)], '#cdc1a4', 1).line([p(-6, -1), p(7, -1)], 0.6); else pl.shape([p(-2, 4), p(-2, -13), p(3, -11), p(3, 4)], '#a49fae', 1); }
+    else if (r === 'sanctum') pl.line(smooth([p(-13, 0), p(-7, -3), p(-1, 0), p(5, -3), p(12, 0)]), 1.3, '#2f666b').line(smooth([p(-7, 5), p(-2, 3), p(4, 5)]), 1, '#2f666b');
+    else if (r === 'ashlands') { if (i % 2) pl.line([p(-12, 1), p(-4, -3), p(1, 2), p(9, -2)], 3).line([p(-12, 1), p(-4, -3), p(1, 2), p(9, -2)], 1.4, '#e8691c'); else pl.shape([p(-5, 4), p(-2, -9), p(1, -3), p(4, -12), p(6, 4)], '#5f575c', 1); }
+    else if (r === 'frostcrown') { if (i % 3) pl.shape([p(-4, 4), p(-3, -7), p(0, -13), p(3, -5), p(4, 4)], '#dce8ee', 1).line([p(0, -13), p(1, 3)], 0.6); else pine(pl, px, py + 6, 16 + s * 7, '#8f9ca0', i + 3); }
+    else pl.shape([p(-3, 4), p(-4, -6), p(0, -14), p(3, -5), p(3, 4)], '#b9a4d6', 1).line([p(0, -14), p(0, 3)], 0.8);
+  }
+}
 /** Untergrund ohne Regionen; ändert sich nur mit der Anordnung. */
 function ground(l: RealmLayout): string {
-  const pl = new Plate(), coast = ragged(l.coast, 9);
-  pl.strokes(shoreLines(l, coast), '#3d5560').shape(coast, LAND, 2.2); for (const [i, [x, y, r]] of l.isles.entries()) { const isle = ragged(oval(x, y, r, r * 0.55, 0, 360, 7), 2.500, i); pl.strokes(oval(x, y, r * 1.1, r * 0.62, 0, 360, 12).map(([a, b], n) => [a, b, a + (a > x ? 1 : -1) * (6 + noise(n) * 10), b, 1.3, 0.1] as const), '#3d5560').shape(isle, LAND, 1.4); }
+  const pl = new Plate(), coast = ragged(l.coast, 9), edge = pathOf(coast), night = new Plate(PALE, SEA), foam = '#8fb0ac';
+  pl.raw(`<path d="M0 0H${l.w}V${l.h}H0Z" fill="${SEA}"/>`); for (const [i, w] of [76, 44, 20].entries()) pl.raw(`<path d="${edge}" fill="none" stroke="${SHOAL[i]}" stroke-width="${w}" stroke-linejoin="round"/>`);
+  for (let i = 0; i < 46; i++) { const x = noise(i * 3.1 + l.w) * l.w, y = noise(i * 5.7 + l.h) * l.h; pl.line(smooth([[x - 9, y], [x - 4, y - 3], [x + 1, y], [x + 6, y - 3], [x + 11, y]]), 1.1, SHOAL[1]); }
+  pl.strokes(shoreLines(l, coast), foam).shape(coast, LAND, 2.4);
+  for (const [i, [x, y, r]] of l.isles.entries()) { const isle = ragged(oval(x, y, r, r * 0.55, 0, 360, 7), 2.5, i); pl.raw(`<path d="${pathOf(isle)}" fill="none" stroke="${SHOAL[2]}" stroke-width="9"/>`).shape(isle, LAND, 1.4); }
   const end = l.river[l.river.length - 1];
-  if (end) { const [lx, ly] = end, lake = ragged(oval(lx, ly + 7, 26, 9, 0, 360, 8), 1.5, 5);
-  pl.line(smooth(l.river), 3.4).shape(lake, '#7fa3a3', 1.4).line(smooth(l.river), 1.6, '#7fa3a3'); ripples(pl, lx, ly + 5, 34, 2, 4, 6); }
-  for (const [i, [x, y, h]] of [...l.hills].sort((a, b) => a[1] - b[1]).entries()) hill(pl, x, y, h, i + 3); for (const [i, [x, y, h]] of l.trees.entries()) pine(pl, x, y, h, '#96986c', i + 5);
-  compass(pl, l.compass, 24); ship(pl, l.ship, 1); return pl.svg;
+  if (end) { const [lx, ly] = end, lake = ragged(oval(lx, ly + 7, 26, 9, 0, 360, 8), 1.5, 5); pl.line(smooth(l.river), 3.4).shape(lake, '#7fa3a3', 1.4).line(smooth(l.river), 1.6, '#7fa3a3'); ripples(pl, lx, ly + 5, 34, 2, 4, 6); }
+  compass(night, l.compass, 24); ship(night, l.ship, 1); return pl.raw(night.svg).svg;
 }
 const grounds = new Map<RealmLayout, string>();
+/** Tuschezeichnung ohne Farbe: So steht auf der Karte, was noch niemand bereist hat */
+const uncoloured = (svg: string) => svg.replace(/#[0-9a-f]{6}([0-9a-f]{2})?/g, (c) => (c === INK ? c : c.length > 7 ? 'none' : LAND));
 
-export interface RealmState { open: readonly RegionId[]; beaten: readonly RegionId[]; target: RegionId }
-/** Karte als SVG-Text. Verschlossene Gebiete bleiben weiß: nur ein gestrichelter Umriss. */
-export function realmSvg(l: RealmLayout, s: RealmState): string {
+/** Das Blatt: Land, Gebiete und Straßen. Offene Gebiete sind ausgemalt, verschlossene bleiben eine blasse Zeichnung hinter Wolken. */
+export function realmSvg(l: RealmLayout, open: readonly RegionId[]): string {
   let bg = grounds.get(l); if (bg === undefined) grounds.set(l, (bg = ground(l)));
-  const pl = new Plate(), march = marchTo(s.target);
-  for (const r of PLACES.slice(1)) { const d = pathOf(legPoints(l, r), false), open = s.open.includes(r); pl.raw(`<path d="${d}" fill="none" stroke="${LAND}" stroke-width="6"/><path d="${d}" fill="none" stroke="${pl.ink}" stroke-width="${open ? 2.4 : 1.6}" stroke-dasharray="${open ? '9 6' : '2 8'}" stroke-linecap="round" opacity="${open ? 0.9 : 0.55}"/>`); if (open && march.includes(r)) pl.raw(`<path class="trail" d="${d}"/><path class="march${r === s.target ? ' last' : ''}" pathLength="1" d="${d}"/>`); }
+  const pl = new Plate(), known = (r: RegionId) => r === 'hub' || open.includes(r), clip = pathOf(ragged(l.coast, 9));
+  pl.raw(`<clipPath id="rm-land"><path d="${clip}"/></clipPath><g clip-path="url(#rm-land)">`);
+  for (const r of PLACES) { const a = l.lands[r], c = SOIL[r]; if (!a || !c || !known(r)) continue; const [x, y, rx, ry] = a; for (const k of [0, 1] as const) pl.shape(ragged(oval(x, y, rx * (1 - k * 0.2), ry * (1 - k * 0.2), 0, 360, 11), 7, x + k), c[k], 0); }
+  pl.raw('</g>'); for (const [i, [x, y, h]] of [...l.hills].sort((a, b) => a[1] - b[1]).entries()) hill(pl, x, y, h, i + 3); for (const [i, [x, y, h]] of l.trees.entries()) pine(pl, x, y, h, '#96986c', i + 5);
+  for (const r of PLACES) if (l.lands[r] && known(r)) litter(pl, r, l.lands[r]!);
+  for (const r of PLACES.slice(1)) { const d = pathOf(legPoints(l, r), false), on = known(r); pl.raw(`<path d="${d}" fill="none" stroke="${LAND}" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${pl.ink}" stroke-width="${on ? 2.6 : 1.8}" stroke-dasharray="${on ? '9 6' : '2 8'}" stroke-linecap="round" opacity="${on ? 0.9 : 0.6}"/>`); }
   for (const r of [...PLACES].sort((a, b) => l.places[a].y - l.places[b].y)) {
-    const p = l.places[r]; if (r === 'hub' || s.open.includes(r)) { pl.put(vignette(r), p.x, p.y, p.k * (r === 'hub' ? 1 : 0.98)); continue; }
-    pl.raw(`<g transform="translate(${p.x} ${p.y - 42}) scale(${p.k})">`).line([...oval(0, 0, 86, 50), [86, 0]], 1.4, pl.ink, 'stroke-dasharray="3 7" opacity=".6"').strokes(oval(0, 0, 86, 50, 0, 360, 40).map(([x, y], i) => [x * 0.98, y * 0.98, x * (0.8 - noise(i) * 0.1), y * (0.8 - noise(i) * 0.1), 1, 0.1] as const), '#6b5f4c').raw('</g>');
+    const p = l.places[r]; if (known(r)) { pl.put(vignette(r), p.x, p.y, p.k); continue; }
+    pl.raw(`<g opacity=".46" transform="translate(${p.x} ${p.y}) scale(${p.k})">${uncoloured(vignette(r).svg)}</g>`); for (const [dx, dy, w] of [[-62, -58, 78], [58, -74, 88], [-8, -14, 112], [78, -18, 62], [-88, -16, 60]] as const) cloud(pl, p.x + dx * p.k, p.y + dy * p.k, w * p.k, p.x + dx);
   }
-  return `<svg viewBox="0 0 ${l.w} ${l.h}" aria-hidden="true"><g>${bg}</g>${pl.svg}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${l.w} ${l.h}" width="${l.w * 2}" height="${l.h * 2}">${bg}${pl.svg}</svg>`;
+}
+
+/** Marken der Etappen auf dem Weg in ein Gebiet: geschafft gefüllt, die laufende größer */
+export interface Miles { region: RegionId; count: number; at: number }
+export interface TrailState { open: readonly RegionId[]; beaten: readonly RegionId[]; target: RegionId; miles: readonly Miles[] }
+/** Was sich beim Wählen ändert, liegt als dünnes Blatt darüber: der Weg zum Ziel, der Kreis um das Ziel, die Etappen und die Splitter der Sonne. */
+export function trailSvg(l: RealmLayout, s: TrailState): string {
+  const pl = new Plate(), way = marchTo(s.target), t = l.places[s.target], shut = !s.open.includes(s.target);
+  for (const r of way) if (s.open.includes(r)) { const d = pathOf(legPoints(l, r), false); pl.raw(`<path class="trail" d="${d}"/><path class="march${r === s.target ? ' last' : ''}" pathLength="1" d="${d}"/>`); }
+  pl.raw(`<path class="rm-ring${shut ? ' shut' : ''}" d="${pathOf(oval(t.x, t.y + 2, 118 * t.k, 30 * t.k, 8, 172, 30), false)}"/>`);
+  for (const m of s.miles) { const leg = legPoints(l, m.region); for (let i = 0; i < m.count && leg.length; i++) { const [x, y] = leg[Math.round((0.08 + (0.84 * i) / Math.max(1, m.count - 1)) * (leg.length - 1))]!, now = i === m.at; pl.raw(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${now ? 9.5 : 6.5}" class="mile${i < m.at ? ' done' : now ? ' now' : ''}"/>`); } }
+  return `<svg viewBox="0 0 ${l.w} ${l.h}" aria-hidden="true">${pl.svg}${sun(l, s.beaten)}</svg>`;
+}
+/** Die schwarze Sonne; jeder geholte Splitter füllt ein Viertel ihres Kranzes mit Licht. */
+function sun(l: RealmLayout, beaten: readonly RegionId[]): string {
+  const [x, y, r] = l.sun, free = beaten.includes('citadel'), pl = new Plate();
+  SHARDS.forEach((s, i) => {
+    const on = beaten.includes(s), a0 = -90 + i * 90 + 5, a1 = a0 + 80, fill = on ? GOLD : '#22303f', edge = on ? INK : '#8b8a80', at = (deg: number, k: number): Pt => [x + Math.cos((deg * Math.PI) / 180) * r * k, y + Math.sin((deg * Math.PI) / 180) * r * k];
+    const rim: Pt[] = []; for (let k = 0; k <= 6; k++) rim.push(at(a0 + (k * 80) / 6, k % 2 ? 1 : 0.76)); const shard = [...oval(x, y, r * 0.58, r * 0.58, a0, a1, 8), ...rim.reverse()]; pl.raw(`<path d="${pathOf(shard)}" fill="${fill}" stroke="${edge}" stroke-width="1.6" stroke-linejoin="round"${on ? '' : ' stroke-dasharray="3 3"'}/>`);
+  });
+  return pl.raw(`<circle cx="${x}" cy="${y}" r="${r * 0.5}" fill="${free ? '#ffe9b0' : '#0f0b18'}" stroke="${free || beaten.length ? GOLD : '#8b8a80'}" stroke-width="2"/>`).svg;
 }

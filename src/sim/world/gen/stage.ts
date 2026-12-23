@@ -20,6 +20,8 @@ export class RoomCtx {
   }
   /** Nächste freie Richtung (oder undefined, wenn alle belegt sind). */
   spot(): number | undefined { return this.spots[this.used++]; }
+  /** Erste freie Richtung, die passt; die übergangenen bleiben frei. */
+  take(fits: (ang: number) => boolean): number | undefined { const i = this.spots.findIndex((a, k) => k >= this.used && fits(a)); if (i < 0) return undefined; const [a] = this.spots.splice(i, 1); return a; }
   /** Bühne in Richtung `ang`, Abstand `d` Meter von der Mitte; blickt zur Mitte. */
   at(ang: number, d: number): Stage { return new Stage(this.c, this.rng, this.room.x + Math.sin(ang) * d, this.room.z + Math.cos(ang) * d, ang + Math.PI, this.room.id); }
   /** Bühne genau in der Mitte. */

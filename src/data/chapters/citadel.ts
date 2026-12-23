@@ -10,21 +10,27 @@ export const citadel: ChapterDef = {
     {
       level: 21, name: 'Die äußeren Höfe',
       story: {
-        id: 'cit_gate', kind: 'traces', by: 'veyra', name: 'Das Tor der Splitter', what: 'Schlösser', sites: ['z_vorhof', 'z_sued'],
+        id: 'cit_gate', kind: 'hold', by: 'veyra', name: 'Das Tor der Splitter', what: 'Schlösser', sites: ['z_vorhof', 'z_sued'],
         why: 'Das innere Tor der Zitadelle hat drei Schlösser. In jedes gehört ein Splitter der Sonne. Den vierten braucht Reesa für das Portal.',
         mark: { look: 'rune_stone', prompt: 'Splitter einsetzen', hold: 1.8, lit: true },
-        goal: 'Setzt die Splitter ein', found: ['Der Splitter vom Hohlen Hirsch passt! Das erste Schloss ist offen.', 'Der Splitter aus Valtheris passt! Das zweite Schloss ist offen.', 'Der Splitter vom Orakel! Das Tor geht auf, und drinnen wachen alle auf!'],
-        then: 'Haltet das Tor offen', won: 'Das Tor steht offen und geht nicht mehr zu. Ihr seid in der Zitadelle!',
+        // Die Glut aus Reesas Feuer hält die Splitter im Schloss warm, solange das Tor langsam aufgeht
+        keep: {
+          look: 'rune_stone', stock: 'brazier', name: 'Das letzte Schloss', short: 'Schloss', bring: 'Geht zum letzten Schloss', start: 'Setzt den dritten Splitter ein', prompt: 'Splitter einsetzen',
+          seen: 'Das Tor geht langsam auf! Folgt dem Pfeil, von dort kommen sie!', feed: 'Schloss mit Reesas Glut stärken', fell: 'Der Splitter ist herausgefallen. Setzt ihn wieder ein!', again: 'Setzt den Splitter wieder ein', retry: 'Splitter wieder einsetzen',
+          lost: 'Das Tor ist wieder zugefallen. Der Auftrag ist gescheitert.', boon: 'Das Tor ist halb offen',
+        },
+        goal: 'Setzt die Splitter ein', found: ['Der Splitter vom Hohlen Hirsch passt! Das erste Schloss ist offen.', 'Der Splitter aus Valtheris passt! Jetzt fehlt nur noch der vom Orakel.', 'Alle drei Schlösser sind offen!'],
+        then: 'Beschützt das Schloss, bis das Tor offen ist', won: 'Das Tor steht offen und geht nicht mehr zu. Ihr seid in der Zitadelle!',
       },
     },
     {
       level: 22, name: 'Das Haus der Sonnenhüter',
       story: {
-        id: 'cit_diary', kind: 'traces', by: 'ysolde', name: 'Das Dienstbuch der Sonnenhüter', what: 'Seiten', sites: ['z_hallen', 'z_nord', 'z_ketten'], rooms: ['', '', 'Bibliothek der Leeren Bücher'],
-        why: 'Niemand weiß, wo die Kette der Sonne festgemacht ist. Ysolde glaubt: Die beiden Sonnenhüter haben es in ihr Dienstbuch geschrieben.',
-        mark: { look: 'bookshelf', prompt: 'Nach Seiten suchen', hold: 1.6 },
-        goal: 'Sucht die fehlenden Seiten', found: ['Der Bruder schreibt: „Die Kette hängt an zwei Ankern hinter dem Nordturm.“', 'Die Schwester schreibt: „Den Schlüssel zum Nordturm hat der Kettenmeister.“', 'Beide schreiben: „Wir wollen niemandem wehtun. Bitte helft uns!“'],
-        then: 'Beschützt die Seiten', won: 'Jetzt wisst ihr, wo die Anker sind und wer den Schlüssel hat.',
+        id: 'cit_diary', kind: 'escort', by: 'ysolde', name: 'Das Dienstbuch der Sonnenhüter', what: 'Seiten', sites: ['z_hallen', 'z_nord', 'z_ketten'], rooms: ['', '', 'Bibliothek der Leeren Bücher'],
+        why: 'Niemand weiß, wo die Kette der Sonne festgemacht ist. Ysolde glaubt, dass es im Dienstbuch der Sonnenhüter steht, und will selbst mitkommen.',
+        mark: { look: 'bookshelf', prompt: '', npc: 'ysolde' },
+        goal: 'Begleitet Ysolde zu den Regalen', found: ['Ysolde liest vor: „Die Kette hängt an zwei Ankern hinter dem Nordturm.“', 'Ysolde liest vor: „Den Schlüssel zum Nordturm hat der Kettenmeister.“', 'Ysolde liest leise: „Wir wollen niemandem wehtun. Bitte helft uns!“'],
+        then: 'Bringt Ysolde zurück', won: 'Ysolde ist in Sicherheit. Jetzt wisst ihr, wo die Anker sind und wer den Schlüssel hat.',
       },
     },
     {
@@ -64,10 +70,10 @@ export const citadel: ChapterDef = {
   },
   pool: [
     {
-      id: 'cit_seeds', kind: 'traces', by: 'corvin', name: 'Saatgut für morgen', what: 'Vorratskisten', sites: ['z_vorhof', 'z_turm', 'z_nord'],
+      id: 'cit_seeds', kind: 'salvage', by: 'corvin', name: 'Saatgut für morgen', what: 'Fässer', sites: ['z_vorhof', 'z_turm', 'z_nord'],
       why: 'Wenn die Sonne wieder scheint, will jeder etwas anpflanzen. In der Zitadelle liegt trockenes Saatgut, und Corvin will es vor allen anderen.',
-      mark: { look: 'crate', prompt: 'Nach Saatgut suchen', hold: 1.4 },
-      goal: 'Sucht das Saatgut', found: ['Ein Sack Weizen! Zwei Kisten fehlen noch.', 'Ein Beutel Bohnen! Hinter euch knarrt eine Tür.', 'Tomatensamen! Corvin wird tanzen. Aber die Wachen haben euch entdeckt!'],
+      mark: { look: 'barrel', prompt: 'Fass aufheben', hold: 0.8 },
+      goal: 'Bringt das Saatgut zum Karren', found: ['Ein Fass Weizen ist verladen. Zwei fehlen noch.', 'Ein Fass Bohnen ist verladen. Eines fehlt noch.', 'Und Tomatensamen! Corvin wird tanzen. Aber die Wachen haben euch entdeckt!'],
       then: 'Verteidigt das Saatgut', won: 'Weizen, Bohnen und Tomaten. Jetzt fehlt nur noch die Sonne.',
     },
     {
@@ -99,11 +105,18 @@ export const citadel: ChapterDef = {
       then: 'Bringt die Musikanten zurück', won: 'Die Musik ist gerettet. Jetzt braucht Corvin nur noch ein Fest.',
     },
     {
-      id: 'cit_smiths', kind: 'free', by: 'brannoc', name: 'Drei ungeduldige Schmiede', what: 'Schmiede', sites: ['z_ketten', 'z_vorhof', 'z_sued'],
-      why: 'Drei Schmiede wollten Brannoc helfen, die Kette zu zerschlagen. Sie konnten nicht warten, sind allein losgegangen und wurden gefangen.',
-      mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
-      goal: 'Befreit die Schmiede', found: ['Der erste Schmied ist frei. Er entschuldigt sich.', 'Zwei Schmiede sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
-      then: 'Bringt die Schmiede zurück', won: 'Die Schmiede sind in Sicherheit. Brannoc hat jetzt drei Helfer am Amboss.',
+      id: 'cit_beacon', kind: 'hold', by: 'talla', name: 'Ein Zeichen für das Tal', what: 'Holz und Feuer', sites: ['z_ketten', 'z_vorhof', 'z_sued'],
+      why: 'Im Tal glaubt niemand, dass ihr wirklich in der Zitadelle seid. Talla sagt: Macht dort ein Feuer, das alle sehen, und lasst es nicht ausgehen!',
+      mark: { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 },
+      goal: 'Holt Brennholz', found: ['Das erste Holz habt ihr. Eine Ladung fehlt noch.', 'Das reicht. Bringt es zur Feuerstelle!', 'Unten im Tal zünden sie auch Feuer an. Sie haben euch gesehen!'],
+      then: 'Haltet das Feuer am Brennen', won: 'Das ganze Tal weiß jetzt, dass ihr hier oben kämpft.',
+    },
+    {
+      id: 'cit_dark', kind: 'dark', by: 'veyra', name: 'Die dunkelste Stunde', what: 'Risse', sites: ['z_hallen', 'z_turm', 'z_sued'],
+      why: 'In der Zitadelle sind drei Risse offen, und gestern stand ein Schattenjäger vor dem Hoftor. Schließt wenigstens einen, bittet Reesa.',
+      mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
+      goal: 'Schließt einen Riss', found: ['Der erste Riss ist zu. Damit ist der Auftrag erfüllt.', 'Der zweite Riss ist zu. Hinter dem letzten wird es richtig gefährlich!', 'Alle drei Risse sind zu!'],
+      then: 'Kehrt heim oder schließt weitere Risse', won: 'Alle Risse sind zu. Vor dem Hoftor bleibt es heute Nacht ruhig.',
     },
     {
       id: 'cit_crystals', kind: 'seals', by: 'ysolde', name: 'Die dunklen Kristalle', what: 'Kristalle', sites: ['z_turm', 'z_hallen', 'z_nord'],

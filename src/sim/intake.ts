@@ -6,7 +6,7 @@ import { CLASS_WEAPONS, ELEMENTS } from '../contracts/ids';
 import type { ClassId, WeaponType } from '../contracts/ids';
 import type { Actor, PlayerInput, PlayerSetup, StatBlock } from '../contracts/sim';
 import { clamp } from '../core/math';
-import { visibleGear } from '../data/items';
+import { ITEM_SLOT_TYPES, visibleGear } from '../data/items';
 import { Abilities, Classes } from './registry';
 import { boardPick } from '../data/hunts/jobs';
 
@@ -50,7 +50,7 @@ export function takeSetup(raw: PlayerSetup, fallback: ClassId = 'guardian'): Pla
     abilities: cls.startAbilities.map((d, k) => slot(four[k], 'active', d)) as PlayerSetup['abilities'], ultimate: slot(r.ultimate, 'ultimate', cls.ultimate)!, special: slot(r.special, 'special', null),
     effects: list(r.effects, (e) => typeof e?.id === 'string' && e.id.length <= TEXT && finite(e.value) && Math.abs(e.value) <= EFFECT, 400), potions: num(r.potions, 0, 1e4, 0),
     look: { weapon: take(look.weapon, typeof look.weapon === 'string' && look.weapon.length <= TEXT, weapon), armorTier: num(look.armorTier, 0, 5, 0), weaponTier: num(look.weaponTier, 0, 5, 0), tint: take(look.tint, typeof look.tint === 'string' && look.tint.length <= TEXT, cls.color), ...(gear ? { gear } : {}) },
-    luck: optional(r.luck, 100), goldFind: optional(r.goldFind, 100), pity: optional(r.pity, 1e6), board: r.board && typeof r.board === 'object' ? boardPick(r.board) : undefined, story: r.story === undefined ? undefined : list(r.story, (f) => typeof f === 'string' && f.length <= TEXT, 5000),
+    luck: optional(r.luck, 100), goldFind: optional(r.goldFind, 100), pity: optional(r.pity, 1e6), board: r.board && typeof r.board === 'object' ? boardPick(r.board) : undefined, ...(r.wants === undefined ? {} : { wants: { slot: take(r.wants?.slot, r.wants?.slot === null || ITEM_SLOT_TYPES.includes(r.wants?.slot), null), pieces: list(r.wants?.pieces, (f) => typeof f === 'string' && f.length <= TEXT, 100) } }), story: r.story === undefined ? undefined : list(r.story, (f) => typeof f === 'string' && f.length <= TEXT, 5000),
   };
   return bad ? clean : raw;
 }

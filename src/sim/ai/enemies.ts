@@ -7,6 +7,7 @@ import { lineClear } from '../movement';
 import { begin, approach, flank, holdsSlot, keepDistance, orbit, ready, releaseSlot, requestSlot, retreat, sidestep, use, weakestAlly, type Ctx } from './tactics';
 import { navOf, walkTo } from './nav';
 import { area } from './kit';
+import { mendable } from '../combat/damage';
 
 export const brain = (id: string, think: (c: Ctx) => void, always?: (w: World, a: Actor, dt: number) => void) => Brains.add(id, (w, a, dt) => { always?.(w, a, dt); const c = begin(w, a, dt); if (!c) return; if (c.gap < 5 && c.def.keep < 4 && !lineClear(w, a.x, a.z, c.t.x, c.t.z)) approach(c); else think(c); }); // Wand oder Tor dazwischen: erst herumlaufen
 /** Wartet auf einen Angriffsplatz, umkreist solange das Ziel. */
@@ -75,7 +76,7 @@ brain('soul_eater', (c) => {
   press(c, 3.6);
 }, (w, a, dt) => {
   const m = a.mem; if (m.hpWas === undefined || a.hp < m.hpWas - 0.01) m.hurtAt = w.state.time;
-  if (w.state.time - (m.hurtAt ?? 0) > 2.5 && a.hp < a.stats.maxHp) { a.hp = Math.min(a.stats.maxHp, a.hp + a.stats.maxHp * 0.035 * dt); if ((w.state.tick + a.id) % 45 === 0) w.emit({ type: 'fx', fx: 'regen', x: a.x, z: a.z, r: 0.8, element: 'spirit' }); }
+  if (w.state.time - (m.hurtAt ?? 0) > 2.5 && a.hp < a.stats.maxHp) { a.hp += mendable(a, Math.min(a.stats.maxHp - a.hp, a.stats.maxHp * 0.035 * dt)); if ((w.state.tick + a.id) % 45 === 0) w.emit({ type: 'fx', fx: 'regen', x: a.x, z: a.z, r: 0.8, element: 'spirit' }); }
   m.hpWas = a.hp;
 });
 

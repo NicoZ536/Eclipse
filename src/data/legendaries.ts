@@ -60,7 +60,7 @@ export const SETS: readonly SetDef[] = [
     pieces: [{ slot: 'helm', name: 'Haube der Ertrunkenen', base: 's_drowned_prayers_helm' }, { slot: 'chest', name: 'Gewand der Ertrunkenen', base: 's_drowned_prayers_chest' }, { slot: 'amulet', name: 'Perle der Ertrunkenen', base: 's_drowned_prayers_amulet' }, { slot: 'ring', name: 'Ring der Gebete', base: 's_drowned_prayers_ring' }],
     bonuses: [
       { count: 2, effect: { id: 'set_drowned_prayers_2', value: 12 }, text: '+12 % Energie und +12 % Heilkraft.' },
-      { count: 4, effect: { id: 'set_drowned_prayers_4', value: 18 }, text: 'Deine Fähigkeiten durchnässen Gegner. Durchnässte Gegner erleiden 18 % mehr Schaden von dir.' },
+      { count: 4, effect: { id: 'set_drowned_prayers_4', value: 12 }, text: 'Deine Fähigkeiten durchnässen Gegner. Durchnässte Gegner erleiden 12 % mehr Schaden von dir.' },
     ],
   },
   {
@@ -76,7 +76,7 @@ export const SETS: readonly SetDef[] = [
     pieces: [{ slot: 'helm', name: 'Stirn der Finsternis', base: 's_half_dark_helm' }, { slot: 'gloves', name: 'Klauen der Finsternis', base: 's_half_dark_gloves' }, { slot: 'boots', name: 'Schritt der Finsternis', base: 's_half_dark_boots' }, { slot: 'ring', name: 'Rand der Finsternis', base: 's_half_dark_ring' }],
     bonuses: [
       { count: 2, effect: { id: 'set_half_dark_2', value: 5 }, text: '+5 % kritische Trefferchance und +10 % Schattenschaden.' },
-      { count: 4, effect: { id: 'set_half_dark_4', value: 30 }, text: 'Nach fünf kritischen Treffern wird es 5 s lang finster: Du verursachst 30 % mehr Schaden und bist in Eile.' },
+      { count: 4, effect: { id: 'set_half_dark_4', value: 22 }, text: 'Nach fünf kritischen Treffern wird es 5 s lang finster: Du verursachst 22 % mehr Schaden und bist in Eile.' },
     ],
   },
   {
@@ -84,7 +84,7 @@ export const SETS: readonly SetDef[] = [
     pieces: [{ slot: 'chest', name: 'Kittel der Zunft', base: 's_gravediggers_chest' }, { slot: 'gloves', name: 'Schwielen der Zunft', base: 's_gravediggers_gloves' }, { slot: 'legs', name: 'Erdhosen der Zunft', base: 's_gravediggers_legs' }, { slot: 'boots', name: 'Stiefel der Zunft', base: 's_gravediggers_boots' }],
     bonuses: [
       { count: 2, effect: { id: 'set_gravediggers_2', value: 2 }, text: '+2 % Lebensraub und +6 % maximales Leben.' },
-      { count: 4, effect: { id: 'set_gravediggers_4', value: 60 }, text: 'Nach fünf getöteten Gegnern steigen zwei Verlorene Seelen aus der Erde und kämpfen 12 s lang mit 60 % Stärke für dich.' },
+      { count: 4, effect: { id: 'set_gravediggers_4', value: 100 }, text: 'Nach fünf getöteten Gegnern steigen zwei Verlorene Seelen aus der Erde und kämpfen 12 s lang mit deiner vollen Stärke für dich.' },
     ],
   },
   {

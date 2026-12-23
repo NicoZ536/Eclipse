@@ -67,6 +67,12 @@ Bausteine in `src/render/figures/parts`; neue Modelle setzen daraus zusammen, wa
 - **Bosse:** Jede Fähigkeit hat eine eigene Bewegung aus Ausholen, Schlag und Erholung. Die Waffenspitze ist spätestens 0,02 s nach dem Treffer der Simulation am Ziel. Dazu kommen eigene Bewegungen für Auftritt, Phasenwechsel, Taumeln, Tod und kleine Gesten im Stehen.
 - **Zustände:** je Figur ein ruhiges Zeichen über dem Kopf, das wichtigste gewinnt; Bosse tragen keins. Schutz und Unverwundbarkeit stehen am Boden oder am Umriss, die Figur behält ihre Farben.
 
+## Ziele der Aufträge
+- **Ein Blick genügt:** Um jedes Ziel steht eine Szene aus vorhandenen Requisiten, hinter und neben dem Ziel. Der Platz davor bleibt frei, und kein Baum steht zwischen Kamera und Ziel.
+- **Ring:** Gold heißt benutzbar, Violett heißt versiegelt (erst kämpfen). Rot bleibt den Angriffen.
+- **Käfige** sind für den Blick von oben gebaut: tiefer Reifen, hohe Haube, breite Lücke zur Kamera. Die Gefangenen wenden sich dem Betrachter zu und tragen die Kleidung ihres Gewerbes.
+- Seitlich stehende Ziele drehen sich halb zur Kamera, damit Bücher und Altäre nicht von der Kante zu sehen sind.
+
 ## Abnahme
 Je Gebiet, Klasse, Gegner und Boss ein Bild bei 852 × 393 gegen die Abschnitte 2 bis 12 der Vorgabe prüfen. Die Leistungsziele für Safari auf dem iPhone gelten weiter:
 Bei „Niedrig“ darf die Schraffur vereinfacht werden, Kontur, zwei Lichtstufen, Farben und Gefahrenflächen bleiben.
