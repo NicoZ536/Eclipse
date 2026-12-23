@@ -125,6 +125,10 @@ describe('Bewegung', () => {
     expect(jerk('shadeling', null, run, 1.6), 'Schattling läuft').toBeLessThan(75); expect(jerk('guardian', 'sword_shield', back, 1.7), 'Wächter Wende').toBeLessThan(45); // vorher 174 und 72: Fuß bis an die Hüfte, Fuß in einem Bild versetzt
     for (const [id, w] of HEROES) expect(jerk(id, w, roll, 1.6), `${id} Rolle`).toBeLessThan(52);
   });
+  it('Schattling: kurze Beine heben sichtbar ab, in der Drehung und wenn der Leib im Sturm weiterzieht', () => {
+    expect(slide('shadeling', null, [{ t: 0.5, face: Math.PI * 0.9 }], 1.5, 0.5), 'Drehung').toBeLessThan(10); // vorher 34 cm
+    const f: any = createFigure({ ...IDLE_ACTOR, defId: 'shadeling', team: 'foes', look: null } as Actor, qualityFor('medium')); expect(f.feet.hub).toBeGreaterThan(1.5); f.dispose();
+  });
   it('Ausweichen aus dem Stand: dieselbe Seite bei jeder Bildrate, auch wenn die Drehung erst im Gang ist', () => {
     for (const fps of [30, 60, 120]) for (const [to, side] of [[0, 'front'], [Math.PI, 'back'], [-Math.PI, 'back'], [Math.PI / 2, 'left'], [-Math.PI / 2, 'right']] as const) {
       const a: any = { ...IDLE_ACTOR, defId: 'shade', look: { weapon: 'daggers', armorTier: 3, weaponTier: 2, tint: '#5a3fa0' }, stats: { maxHp: 100 }, hp: 100, statuses: [], anim: { clip: 'idle', t: 0, dur: 0, seq: 1 } }, f: any = createFigure(a as Actor, qualityFor('medium')), dt = 1 / fps; for (let i = 0; i < 10; i++) f.update(a, dt, null);

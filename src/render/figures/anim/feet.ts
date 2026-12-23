@@ -23,7 +23,7 @@ export class Feet {
   constructor(private ch: readonly number[], private rx: readonly number[], private rz: readonly number[], private turns: boolean) {
     const n = ch.length, f = () => new Float64Array(n); this.x = f(); this.z = f(); this.w = f(); this.ox = f(); this.oz = f(); this.ow = f(); this.lx = f(); this.lz = f(); this.ly = f(); this.lp = f(); this.ry = f(); this.rp = f(); this.at = f(); this.swing = f(); this.ux = f(); this.uz = f(); this.vx = f(); this.vz = f(); this.tx = f(); this.tz = f(); this.due = new Uint8Array(n); this.ew = f(); this.skim = f(); this.tow = f(); this.mode = new Uint8Array(n).fill(M.stand); this.planted = new Uint8Array(n).fill(1);
   }
-  /** Abstand des Ballens vor der Fußlage (Beinlängen) */ ball = 0;
+  /** Abstand des Ballens vor der Fußlage (Beinlängen) */ ball = 0; /** Kurze Beine heben den Fuß verhältnismäßig höher, sonst bliebe vom Schritt nichts zu sehen */ hub = 1;
   /** Drehtempo des Leibs auf der Stelle (rad/s): Dabei wandern auch ruhende Füße */ spin = 0;
   mx = 0; mz = 0; turn = 0; lag = 0; gait = 0; slack = 0; bx = 0; bz = 0;
   /** nach Sprung oder Neuaufbau: ohne Versatz beginnen */ reset() { this.fresh = true; }
@@ -46,13 +46,13 @@ export class Feet {
       if (now === M.stand && (was === M.swing || was === M.air) && this.ly[i]! > 0.03) { now = M.step; this.ew[i] = 0; at[i] = clamp(was === M.swing ? this.swing[i]! : 0.4, 0.3, 0.7); ox[i] = this.x[i]! - dx; oz[i] = this.z[i]! - dz; ow[i] = ww - dw; } // mitten im Schritt angehalten: Der Fuß kommt noch auf
       if (this.cut && now !== M.stand && now !== M.stance) { ox[i] = this.x[i]! - dx; oz[i] = this.z[i]! - dz; ow[i] = this.w[i]! - turn - dw; if (now === M.step) at[i] = Math.min(at[i]!, 0.55); } // neues Ziel: Der Schritt braucht noch Zeit dorthin
       { // Schleift ein Fuß ohne Halt oder zieht ihn der Clip am Boden nach, hebt er ab
-        const v = dt <= 0 || y > 0.03 ? 0 : now === M.air ? Math.hypot(wx - this.x[i]! - dx + this.tx[i]!, wz - this.z[i]! - dz + this.tz[i]!) / dt + Math.abs(this.spin) : now === M.stand && !roll && this.hush <= 0 && !this.cut ? Math.max(Math.sqrt(jx * jx + jz * jz) / dt, this.tow[i]!) : now === M.swing || now === M.stance ? this.pace[i]! : 0;
-        this.skim[i]! += (clamp01((v - 1.6) / 3) * (n === 4 ? 0.1 : 0.055) - this.skim[i]!) * (1 - decay(30 * dt)); lift = this.skim[i]!; }
+        const v = dt <= 0 || y > 0.03 ? 0 : now === M.air ? Math.hypot(wx - this.x[i]! - dx + this.tx[i]!, wz - this.z[i]! - dz + this.tz[i]!) / dt + Math.abs(this.spin) : now === M.stand && !roll && this.hush <= 0 && !this.cut ? Math.max(Math.sqrt(jx * jx + jz * jz) / dt, this.tow[i]!) : now === M.swing || now === M.stance ? this.pace[i]! : now === M.step && !walk ? Math.sqrt(mx * mx + mz * mz) / dt : 0; // auch wer im Sturm umsetzt, streift nicht den Boden
+        this.skim[i]! += (clamp01((v - 1.6) / 3) * (n === 4 ? 0.1 : 0.055 * this.hub) - this.skim[i]!) * (1 - decay(30 * dt)); lift = this.skim[i]!; }
       if (now === M.air) { const k = decay(16 * dt); ox[i]! *= k; oz[i]! *= k; ow[i]! *= k; }
       else if (now === M.swing) { const s1 = this.swing[i]!; if (was !== M.swing || this.flip || s1 < at[i]! - 0.1) { at[i] = this.flip ? s1 : was === M.swing || was === M.stance ? 0 : s1; /* auch, wenn eine Kehrtwende die Schwungphase von vorn beginnt */ ox[i] = wx - dx; oz[i] = wz - dz; ow[i] = ww - dw; if (turned) { ox[i] = this.x[i]! + this.vx[i]! * dt - dx; oz[i] = this.z[i]! + this.vz[i]! * dt - dz; this.due[i] = 2; } } const k = s1 > at[i]! ? (1 - S(s1)) / Math.max(1e-6, 1 - S(at[i]!)) : 1; at[i] = Math.max(at[i]!, s1); ox[i]! *= k; oz[i]! *= k; ow[i]! *= k; }
       else if (now === M.step) {
         const far = Math.sqrt(ox[i]! ** 2 + oz[i]! ** 2), T = clamp(0.3 - far * 0.18 - Math.abs(ow[i]!) * 0.05 - quick * 0.012, 0.13, 0.3), s0 = at[i]!, s1 = Math.min(1, s0 + dt / T), k = (1 - S(s1)) / Math.max(1e-6, 1 - S(s0)); at[i] = s1; { const e = this.ew[i]!, a = Math.cos(e) - 1, b = Math.sin(e), ex = this.rx[i]! * a + this.rz[i]! * b, ez = this.rz[i]! * a - this.rx[i]! * b; ox[i] = ex + (ox[i]! - ex) * k; oz[i] = ez + (oz[i]! - ez) * k; ow[i] = e + (ow[i]! - e) * k; }
-        const e = 2 * s1 - 1, a = 1 - e * e * e * e; /* schnell vom Boden, spät wieder hin: am Boden ruht der Fuß */ lift += a * this.high[i]!; tip = sin(Math.PI * Math.min(1, s1 * 1.5)) * this.high[i]! * 3.2; this.shift += (this.rx[i]! > 0 ? 1 : -1) * a; if (s1 >= 1) { now = M.stand; this.wait = 0.04; }
+        const e = 2 * s1 - 1, a = 1 - e * e * e * e; /* schnell vom Boden, spät wieder hin: am Boden ruht der Fuß */ lift += a * this.high[i]! * this.hub; tip = sin(Math.PI * Math.min(1, s1 * 1.5)) * this.high[i]! * 3.2; this.shift += (this.rx[i]! > 0 ? 1 : -1) * a; if (s1 >= 1) { now = M.stand; this.wait = 0.04; }
       } else {
         // Steht: Bewegt der Clip den Fuß selbst, geht er mit und der Versatz verschwindet dabei
         ox[i] = wx - dx; oz[i] = wz - dz; ow[i] = ww - dw; const go = walk || roll || dt <= 0 || this.hush > 0 ? 0 : clamp01((Math.sqrt(jx * jx + jz * jz) / dt - 0.35) * 1.2 + y * 20); if (go > 0) { const k = decay(11 * go * dt); ox[i]! *= k; oz[i]! *= k; ow[i]! *= k; }
