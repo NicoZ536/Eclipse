@@ -181,7 +181,7 @@ export class Parties implements Tickets {
   arrived(e: Expedition) {
     const from = this.d.people.get(e.members[0] ?? '')?.account.from; if (from && !this.origins.has(e)) this.origins.set(e, from);
     const live = new Set(e.members), host = this.d.people.get(e.members[0] ?? ''), strays: Person[] = []; for (const id of live) {
-      const p = this.d.people.get(id); if (!p || this.d.expeditions().of(id) !== e) continue; const m = p.member; if (p.mission !== e) { p.mission = e; p.missionAt = this.d.now(); p.where = 'run'; p.solo = null; p.later = null; this.tickets.delete(p); if (m) { m.wish = null; p.kept = { slot: m.slot, tint: m.tint, classId: p.hero?.setup.classId }; } if (host && p !== host && (!p.party || p.party !== host.party)) strays.push(p); this.d.hubs.leave(p); this.d.touched(p); }
+      const p = this.d.people.get(id); if (!p || this.d.expeditions().of(id) !== e) continue; const m = p.member; if (p.mission !== e) { p.mission = e; p.missionAt = this.d.now(); p.where = 'run'; p.solo = null; p.later = null; this.tickets.delete(p); if (p.hero) e.hero(id, p.hero, p.companion); /* geändert, während die Welt entstand */ if (m) { m.wish = null; p.kept = { slot: m.slot, tint: m.tint, classId: p.hero?.setup.classId }; } if (host && p !== host && (!p.party || p.party !== host.party)) strays.push(p); this.d.hubs.leave(p); this.d.touched(p); }
       const line = p.online ? p.line : null; if (p.missionLine !== line) { p.missionLine = line; if (line) e.resume(id, line); else e.lost(id); } this.changed(p.party);
     }
     for (const p of strays) if (p.mission === e) this.quit(p); // verließ die Gruppe, während die Welt entstand

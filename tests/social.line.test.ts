@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LIMITS, ROOM_PROTOCOL } from '../src/contracts/net';
 import type { Transport } from '../src/net/transport';
-import { Wire } from './rooms.rig';
+import { Wire } from './wire';
 import { settle, world, type P } from './social.rig';
 
 const control = (p: P, pong: boolean) => (p.far as Transport).onControl?.(pong), raw = (w: ReturnType<typeof world>, p: P) => { const [far, near] = Wire.pair(), got: { t: string; code?: string; reason?: string }[] = []; near.onReliable = (x) => got.push(JSON.parse(x)); w.rooms.accept(far, { id: String(p.num), publicId: p.publicId, name: p.name, session: p.session }); return { near, got }; };

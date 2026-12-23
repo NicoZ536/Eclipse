@@ -1,13 +1,12 @@
 import type { RoomDeps, RoomPort } from '../ports';
 import { sender } from '../auth/throttle';
 import { roomSockets } from '../socket';
-import { noMissions } from '../social/missions';
 import type { Missions } from '../social/ports';
+import { missions } from './Expeditions';
 import { Rooms } from './Rooms';
 import { ServiceBackend } from './service';
 
 /** So lange gelten abgelegte Gruppen: Eine Erneuerung dauert Sekunden, danach wartet niemand mehr. */ const KEEP = 5 * 60_000, /** dasselbe für die laufend abgelegten, die nach einem Absturz gelten; sie werden alle zehn Minuten aufgefrischt */ LIVE = 30 * 60_000;
-/** Der Missionsteil. Hier, und nur hier, wird der echte eingesetzt. */ export const missions: Missions = noMissions;
 
 /** Die Leitung samt allem dahinter. `rooms` ist nur für Prüfungen herausgeführt. */
 export async function openRooms({ config, log, build, helper }: RoomDeps, part: Missions = missions): Promise<RoomPort & { rooms: Rooms }> {

@@ -65,6 +65,8 @@ export class MissionList implements Expeditions {
 
   /** Gehört die Mission mit dieser Kennung dem Server? */ knows(accountId: string, openRun: string) { const id = adoptedId(accountId, openRun); return this.env.backend.knownRun(id, accountId).then((known) => (known ? id : null)); }
 
+  /** nur für Prüfungen (e2e/dienst.ts) */ worlds() { return [...this.list].map((m) => m.world.world); }
+
   step(): boolean { let ran = false; for (const m of [...this.list]) if (m.step()) ran = true; return ran; }
   care(every: number) { this.every = every; for (const m of [...this.list]) { m.world.every = every; try { m.care(); } catch (e) { m.crash('Fristen', e); } } }
   async halt() { await Promise.allSettled([...this.list].map((m) => m.halt())); }

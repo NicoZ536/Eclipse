@@ -30,7 +30,7 @@ export class Mission implements Expedition {
   get members(): readonly string[] { return this.seats.map((s) => s.account.id); }
   /** offen heißt: Wer jetzt kommt, steht im nächsten Augenblick in der Welt. */
   get door(): Door { if (this.closed || this.settling || joinClosed(this.world.world)) return 'closed'; if (this.seats.length + this.guests.length >= SOCIAL.partySize) return 'full'; return this.quiet ? 'open' : 'quiet'; }
-  private get quiet() { return unrest(this.world.world) === null; }
+  /** Ohne jemanden, der wirklich dasteht, herrscht keine Ruhe: Die Welt ruht nur, und der Neue stünde allein vor den Gegnern der anderen. */ private get quiet() { return this.world.links.some((l) => l.connected && l.entered) && unrest(this.world.world) === null; }
   get connected() { return this.seats.some((s) => s.line); }
   seatOf(accountId: string) { return this.seats.find((s) => s.account.id === accountId) ?? null; }
   /** Meldet Mitglieder, Wartende und Tür, sobald sich etwas davon ändert. */
@@ -51,7 +51,7 @@ export class Mission implements Expedition {
 
   join(who: Traveler, beside: string): boolean {
     const id = who.account.id, s = this.seatOf(id); if (s) { if (who.line) this.resume(id, who.line); return true; }
-    const g = this.guests.find((x) => x.who.account.id === id); if (g) { g.who = who; g.beside = beside; return true; } // anderer Charakter oder neue Leitung; der Eintrag wird beim Einlass geprüft
+    const g = this.guests.find((x) => x.who.account.id === id); if (g) { this.hero(id, who.hero, who.companion, who.tint); g.who = who; g.beside = beside; return true; }
     const d = this.door; if (d === 'closed' || d === 'full') return false; this.guests.push({ who, beside, entry: '', state: 'new' }); this.tell(); return true;
   }
   unjoin(accountId: string) { const g = this.guests.find((x) => x.who.account.id === accountId); if (g) { this.drop(g); this.tell(); } }
@@ -75,7 +75,7 @@ export class Mission implements Expedition {
   enter(list: { who: Traveler; beside: string; entry: string }[]) {
     const now = this.env.now();
     for (const { who, beside, entry } of list) {
-      const by = this.seatOf(beside) ?? this.seats.find((s) => s.line) ?? this.seats[0]; const s = this.place(who, entry, this.world.add(who.hero.setup, { tint: who.tint, beside: by?.link.player.id ?? 0 })); const { run } = this.world.state; s.from = { cleared: run.cleared.length, secrets: run.secrets }; this.show(s); this.notice(`${who.hero.setup.name} ist jetzt dabei.`, 'good', s);
+      const host = this.seatOf(beside), by = host?.line ? host : this.seats.find((s) => s.line) ?? host ?? this.seats[0]; const s = this.place(who, entry, this.world.add(who.hero.setup, { tint: who.tint, beside: by?.link.player.id ?? 0 })); const { run } = this.world.state; s.from = { cleared: run.cleared.length, secrets: run.secrets }; this.show(s); this.notice(`${who.hero.setup.name} ist jetzt dabei.`, 'good', s);
     }
     this.activeAt = now; this.save(); this.tell();
   }
@@ -91,6 +91,7 @@ export class Mission implements Expedition {
     const s = this.seatOf(accountId); if (!s) return; const now = this.env.now();
     // Solange niemand da war, stand die Welt still und niemand hat gewartet: Diese Zeit zählt für die Fristen der übrigen nicht.
     if (!this.connected) { const from = Math.max(...this.seats.map((x) => x.lostAt)); for (const x of this.seats) x.lostAt += now - from; }
+    if (s.line === line && s.link.connected) return; // steht schon darin: Die Leitung meldet sich nach jedem Aufbruch und Beitritt noch einmal
     if (s.link.entered) s.outAt = now; /* neues Fenster ohne Lücke */ s.line = line; this.show(s); this.tell();
   }
   /** Selbst gegangen: zählt wie ein Abbruch, die anderen spielen weiter. */
@@ -131,9 +132,9 @@ export class Mission implements Expedition {
     const mark = r.hero.gear.all.find((g) => g.startsWith(`${uid}:`)); if (mark) s.gear.add(mark); if (this.seats.includes(s) && !this.foreign(s, r.hero) && r.hero.rev >= s.hero.rev) { s.hero = r.hero; w.updateSetup(s.link.player.id, r.hero.setup); } return { t: 'worn', uid, ok: true, rev: r.hero.rev };
   }
   /** Neuer Stand. In der Mission bleibt der Charakter derselbe: Auf ihn lautet der Eintrag. Wer noch wartet, darf wechseln. */
-  hero(accountId: string, hero: Hero, companion: CompanionId) {
-    const g = this.guests.find((x) => x.who.account.id === accountId); if (g) { const other = g.who.hero.characterId !== hero.characterId; g.who = { ...g.who, hero, companion }; if (other && g.state === 'ready') { this.cancel(g.entry, accountId); g.state = 'new'; } }
-    const s = this.seatOf(accountId); if (!s) return; if (hero.characterId !== s.hero.characterId || this.foreign(s, hero)) return s.line?.send({ t: 'refuse', code: 'in_run', message: 'Das geht erst nach der Mission.' }); if (hero.rev < s.hero.rev) return;
+  hero(accountId: string, hero: Hero, companion: CompanionId, tint?: Tint) {
+    const g = this.guests.find((x) => x.who.account.id === accountId); if (g) { const other = g.who.hero.characterId !== hero.characterId; g.who = { ...g.who, hero, companion, tint: tint ?? g.who.tint }; if (other && g.state === 'ready') { this.cancel(g.entry, accountId); g.state = 'new'; } }
+    const s = this.seatOf(accountId); if (!s) return; if (hero.characterId !== s.hero.characterId || this.foreign(s, hero)) return s.line?.send({ t: 'refuse', code: 'in_run', message: 'Das geht erst nach der Mission.' }); if (hero.rev < s.hero.rev || (hero === s.hero && companion === s.companion)) return;
     // Ein anderer Stand hat den mit dem angelegten Fund abgelöst: Der Fund liegt wieder lose in der Beute.
     if (hero.claims) { const loot = this.world.world.lootOf(s.link.player.id), left = loot.claimed?.filter((u) => hero.claims!.includes(u)); if (left && left.length < loot.claimed!.length) loot.claimed = left; }
     s.hero = hero; s.companion = companion; this.world.world.updateSetup(s.link.player.id, hero.setup);
