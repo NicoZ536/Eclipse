@@ -114,7 +114,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   const real = victory || run.cleared.length > 0 || loot.xp > 0;
   if (real) c.stats.runs++;
   if (victory) {
-    c.stats.victories++; if (run.time < 600) count(p, 'swift'); if (!loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
+    c.stats.victories++; if (run.time < 600 && (!run.quest || run.quest.step === 'boss')) count(p, 'swift'); if (!loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
   } else if (real && !lostHost) { c.stats.deaths++; count(p, failedKey); }
 
   const quest = real ? bookQuest(p, run, { lost: !victory && !lostHost, before: closed }) : null;
