@@ -10,7 +10,7 @@ export interface Site {
   id: string; region: Exclude<RegionId, 'hub'>; map: string; /** Ortsangabe auf der Auftragskarte */ place: string;
   /** Räume der Ziele in der Reihenfolge des Wegs, mindestens drei; beim Boss leer */ marks: string[];
   /** wohin am Ende geflohen wird (Siegel) */ end: string;
-  /** Ausschnitt eines Grundrisses … */ layout?: Layout; /** … oder die alte Straße, betreten an diesem Ort */ road?: PlaceId;
+  /** Ausschnitt eines Grundrisses … */ layout?: Layout; /** der ganze Grundriss mit eigenen Zielen, für lange Aufträge (`QuestSpec.long`) */ long?: Pick<Site, 'marks' | 'end' | 'layout'>; /** … oder die alte Straße, betreten an diesem Ort */ road?: PlaceId;
 }
 interface Cut { keep: string; start: string; end?: string; marks?: string; /** andere Rolle als im Grundriss */ slots?: Record<string, Slot> }
 const RADIUS: Partial<Record<Slot, number>> = { start: 10, fight: 12, key: 13, camp: 8.5, side: 8.5 };
@@ -27,8 +27,16 @@ function cut(base: Layout, o: Cut): Layout {
   const links = base.links.split(' ').filter((l) => keep.includes(l[0]!) && keep.includes(l[2]!)).map((l) => (l[1] === '~' && (l[0] === o.start || l[2] === o.start) ? `${l[0]}-${l[2]}` : l)).join(' ');
   return { name: base.name, w: Math.ceil(w), h: Math.ceil(h), nodes, links, start: o.start, end: marks[marks.length - 1] ?? 'X' };
 }
+/** Ganzer Grundriss: Zum Boss wie in einer freien Expedition, sonst liegen die Ziele in den beiden Siegelräumen und zuletzt dort, wo sonst der Boss wartet. */
+function whole(base: Layout, boss: boolean): Pick<Site, 'marks' | 'end' | 'layout'> {
+  if (boss) return { marks: [], end: 'S', layout: base };
+  const near = (k: string) => base.links.split(' ').flatMap((l) => (l[1] === '?' ? [] : l[0] === k ? [l[2]!] : l[2] === k ? [l[0]!] : [])), far: Record<string, number> = { S: 0 }, line = ['S'];
+  for (const k of line) for (const n of near(k)) if (far[n] === undefined) { far[n] = far[k]! + 1; line.push(n); }
+  const marks = [...line.filter((k) => base.nodes[k]![0] === 'key'), 'X'];
+  return { marks, end: near('X').sort((a, b) => far[a]! - far[b]!)[0]!, layout: cut(base, { keep: Object.keys(base.nodes).join(' '), start: 'S', marks: marks.join(' '), slots: { X: 'key' } }) };
+}
 const from = (region: Site['region'], map: string) => LAYOUTS[region].find((l) => l.name === map)!;
-const site = (id: string, region: Site['region'], map: string, place: string, o: Cut): Site => ({ id, region, map, place, marks: o.marks?.split(' ') ?? [], end: o.end ?? o.start, layout: cut(from(region, map), o) });
+const site = (id: string, region: Site['region'], map: string, place: string, o: Cut): Site => ({ id, region, map, place, marks: o.marks?.split(' ') ?? [], end: o.end ?? o.start, layout: cut(from(region, map), o), long: whole(from(region, map), !o.marks) });
 const road = (id: string, start: PlaceId, end: PlaceId, marks: PlaceId[]): Site => ({ id, region: 'woods', map: 'Alte Straße', place: 'Die alte Straße', marks, end, road: start });
 
 export const SITES: Site[] = [

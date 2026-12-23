@@ -137,7 +137,7 @@ export class Room {
     const late = this.env.now() - this.worldAt < GATHER && this.online.find((s) => s.link && !s.link.entered); if (late) return { code: 'not_ready', message: `${late.hero.setup.name} ist noch nicht am Feuer.` };
     const full = this.online.find((s) => s.link && s.hero.gear.all.length - s.hero.gear.worn.length >= BAG_FULL); if (full) return { code: 'not_ready', message: `${full.hero.setup.name} muss erst Platz im Gepäck schaffen.` };
     const open = difficulty === 'wanderer' ? seat.hero.base.quests?.[region] ?? [] : []; // es zählt das Kapitel der Leitung
-    this.touch(); this.aimAt(seat, region); void this.toRun(region, difficulty, open.find((q) => q.id === quest) ?? open[0]); return null;
+    this.touch(); this.aimAt(seat, region); void this.toRun(region, difficulty, open.find((q) => q.id === quest) ?? open.find((q) => !q.chapter)); return null;
   }
   /** Gewähltes Ziel der Leitung, solange die Zuflucht steht */ private aim: RegionId | null = null;
   aimAt(seat: Seat, region: RegionId) { if (seat.slot !== this.leader || this.phase !== 'hub' || this.aim === region || !seat.hero.base.regions.includes(region)) return; this.aim = region; for (const s of this.seats) if (s !== seat && s.link) s.conn?.send({ t: 'aim', region }); }

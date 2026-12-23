@@ -23,12 +23,13 @@ export interface Pace {
   /** erster Schwierigkeitsgrad, dessen erster Bosssieg Legendäres bringt (1 = Veteran) */ bossLegend: number;
   /** Lohn der ersten Mission */ prolog: { gold: number; essence: number };
   /** Erfahrung je Gegner und Kopf nach Gruppengröße 1 bis 4 */ partyXp: readonly number[];
+  /** Aufträge ab Gebietslevel 11, davor wächst es von 1 an: Leben der Gegner, Größe der Wellen. `items`: Fundchance für Ausrüstung auf jedem Level; der sichere Fund aus Truhe und Boss bleibt sicher */ quest: { foeHp: number; foes: number; items: number };
   /** Schattenläufer: etwas zäher, weil er mit Bots am häufigsten fiel */ shade: { lifesteal: number; hp: number; note: string };
 }
 const BEFORE: Pace = {
   chapters: false, curve: 1, regionFrom: {}, difficultyFrom: {}, building: { gold: [1, 1, 1], goods: [1, 1, 1] }, sanctuary: { first: 1, growth: 1 }, forge: { cost: 1, late: 0 },
   rarity: { epic: { weight: 30, minLevel: 3 }, legendary: { weight: 5, minLevel: 5 }, mythic: { weight: 0.5, minLevel: 24 } }, pity: { soft: 30, hard: 75, from: 5 }, bossLegend: 1,
-  prolog: { gold: 180, essence: 12 }, partyXp: [1, 1, 0.82, 0.72], shade: { lifesteal: 0, hp: 16, note: '' },
+  prolog: { gold: 180, essence: 12 }, partyXp: [1, 1, 0.82, 0.72], quest: { foeHp: 1, foes: 1, items: 1 }, shade: { lifesteal: 0, hp: 16, note: '' },
 };
 /** Gebiete im neuen Tempo: etwa drei Expeditionen je Gebiet. Grade folgen nicht im Paket auf den Endboss, und niemand gerät viel zu früh hinein. */
 export const REGION_FROM: Partial<Record<RegionId, number>> = { valtheris: 4, sanctum: 6, ashlands: 9, citadel: 12 };
@@ -36,7 +37,7 @@ export const DIFFICULTY_FROM: Partial<Record<DifficultyId, number>> = { nightmar
 const CHAPTERS_PACE: Pace = {
   chapters: true, curve: 2, regionFrom: REGION_FROM, difficultyFrom: DIFFICULTY_FROM, building: { gold: [1.8, 2, 4], goods: [1, 2, 3] }, sanctuary: { first: 1.8, growth: 1.15 }, forge: { cost: 2, late: 0.2 },
   rarity: { epic: { weight: 22, minLevel: 3 }, legendary: { weight: 3, minLevel: 10 }, mythic: { weight: 0.2, minLevel: 24 } }, pity: { soft: 50, hard: 100, from: 10 }, bossLegend: 2,
-  prolog: { gold: 360, essence: 24 }, partyXp: [1, 0.85, 0.68, 0.55], shade: { lifesteal: 0.04, hp: 20, note: ', jeder Treffer heilt ein wenig' },
+  prolog: { gold: 360, essence: 24 }, partyXp: [1, 0.85, 0.68, 0.55], quest: { foeHp: 1.5, foes: 1.2, items: 0.6 }, shade: { lifesteal: 0.04, hp: 20, note: ', jeder Treffer heilt ein wenig' },
 };
 let current = CHAPTERS_LIVE ? CHAPTERS_PACE : BEFORE;
 /** Die geltende Stellung. Immer beim Rechnen fragen, nie beim Laden eines Moduls festhalten. */
@@ -49,12 +50,14 @@ export function withPace<T>(chapters: boolean, work: () => T): T { const was = c
 const ten = (n: number) => Math.round(n / 10) * 10;
 /**
  * Erfahrungskurven nach Fassung: Bedarf je Level und Nachglut (so viel füllt auf Höchstlevel eine Leiste, etwa eine gute Expedition).
- * Nie ändern, nur anhängen: Angefangene Balken behalten so beim Wechsel ihren Anteil. In 2 wächst der Bedarf anfangs mit `level ** 1.32`, ab etwa Level 24 überwiegt der Anstieg.
+ * Nie ändern, nur anhängen: Angefangene Balken behalten so beim Wechsel ihren Anteil. 2 ist auf die Kapitel gelegt: Wer sie spielt, hält etwa mit dem Level der Etappen Schritt (tests/quests.career.ts).
  */
 export const CURVES: Record<number, { level(l: number): number; afterglow: number }> = {
   1: { level: (l) => ten(230 * l * (1 + (l / 19) ** 3)), afterglow: 34060 },
-  2: { level: (l) => ten(480 * l ** 1.32 * (1 + (l / 24) ** 9)), afterglow: 50000 },
+  2: { level: (l) => ten(480 * l ** 1.32), afterglow: 50000 },
 };
+/** Zuschlag eines Auftrags auf diesem Gebietslevel; ohne Auftrag 1 */
+export const questScale = (k: 'foeHp' | 'foes', quest?: { level: number }): number => (quest ? 1 + (current.quest[k] - 1) * Math.min(1, (quest.level - 1) / 10) : 1);
 /** Erfahrung für den Aufstieg von `level` auf `level + 1`. */
 export const xpForLevel = (level: number): number => CURVES[current.curve]!.level(level);
 export const afterglowXp = (): number => CURVES[current.curve]!.afterglow;
@@ -65,6 +68,6 @@ export const curveMark = (): { xpCurve?: number } => (current.curve > 1 ? { xpCu
  * Freie Aufträge je Etappe, bevor der Schritt der Geschichte kommt. Die einzige Stellschraube für die Länge eines Kapitels:
  * Läufe bis zum Boss = Summe + Zahl der Etappen + 1. Kapitel 1 bleibt bei höchstens elf, weil es dort nur den Wald gibt.
  */
-export const CHAPTER_QUESTS: Partial<Record<RegionId, readonly number[]>> = { woods: [1, 2, 1, 2], valtheris: [3, 2, 3, 2, 3], sanctum: [3, 2, 3, 2, 3], ashlands: [3, 2, 3, 2, 3], citadel: [3, 2, 3, 2, 3] };
+export const CHAPTER_QUESTS: Partial<Record<RegionId, readonly number[]>> = { woods: [1, 2, 1, 2], valtheris: [4, 3, 4, 3, 4], sanctum: [4, 3, 4, 3, 4], ashlands: [4, 3, 4, 3, 4], citadel: [4, 3, 4, 3, 4] };
 /** So viele Niederlagen in Folge am selben Schritt, dann wird er leichter: ein Level niedriger, ein Segen und ein Trank dazu. */
 export const QUEST_MERCY = 2;

@@ -2,6 +2,7 @@ import type { ClassId, DifficultyId, RegionId, ResourceId } from '../../contract
 import { RARITY_COLOR, RARITY_NAME, RESOURCE_IDS, RESOURCE_NAME } from '../../contracts/ids';
 import type { GameSession, LobbyState } from '../../contracts/app';
 import type { ItemInstance, RunSummary } from '../../contracts/meta';
+import { chapterOf } from '../../data/chapters';
 import { GOALS } from '../../data/goals';
 import { Classes, Regions } from '../../sim/registry';
 import { pace } from '../../data/pace';
@@ -83,7 +84,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
   const rises = r.levelsGained > 1 ? `${r.levelsGained} Aufstiege` : 'Ein Aufstieg';
   const level = c ? later(h('div.result-level', { class: r.levelsGained ? 'up' : '' }, h('b', r.levelsGained > 1 ? `Level ${c.level} erreicht, ${rises}` : r.levelsGained ? `Level ${c.level} erreicht` : `Level ${c.level}`), c.level < MAX_LEVEL ? [bar(c.xp / xpForLevel(c.level)), h('small', `noch ${num(xpForLevel(c.level) - c.xp)} Erfahrung`)] : null))
     : r.levelsGained ? later(h('div.result-level.up', h('b', rises))) : null;
-  const chapter = c && r.quest ? chapterCard(app.profile, r.regionId) : null;
+  const chapter = c && r.quest ? chapterCard(app.profile, chapterOf(r.quest.id) ?? r.regionId) : null;
   /** Ohne Taten nennt die Welt wenigstens die Namen; zu zweit weiß man es. */
   const s = app.session, crew = !deeds.length && s && !app.moreReceipts ? worldNames(s) : [];
   const deed = (d: Deed) => { const v = counted(d.damage); return later(h('tr', { class: d.own ? 'own' : '', style: `--c:${d.color}` }, h('th', { scope: 'row' }, h('span', engraved(d.classId), h('b', d.name), h('span.sr', `, ${Classes.find(d.classId)?.name ?? ''}${d.own ? ', du' : ''}`))), h('td', v.b), h('td.tnum', num(d.revives))), v.count); };

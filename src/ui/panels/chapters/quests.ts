@@ -7,6 +7,7 @@ import { h, type Child } from '../../core/dom';
 import { icon } from '../../icons/icon';
 import { legPoints, type RealmLayout } from '../buildings/realm';
 import { judge } from '../buildings/travel';
+import { Regions } from '../../../sim/registry';
 
 /** Stand des Kapitels, solange dort Aufträge zur Wahl stehen */
 export const openChapter = (p: ProfileSave, r: RegionId): ChapterView | null => { const v = p.story.unlockedRegions.includes(r) ? chapterView(p, r) : null; return v?.offers.length ? v : null; };
@@ -25,11 +26,11 @@ export const stageDots = (v: ChapterView): Child => h('ol.rm-stages', { 'aria-la
 export function questList(v: ChapterView, own: number, id: string | undefined, pick: (id: string) => void): Child {
   const on = chosen(v, id);
   const row = (o: QuestOffer) => {
-    const k = QUEST_KIND[o.spec.kind], open = o === on, j = judge(own, o.spec.level);
+    const k = QUEST_KIND[o.spec.kind], away = o.region !== v.region ? Regions.get(o.region).name : '', open = o === on, j = judge(own, o.spec.level);
     return h('button.rm-quest', { type: 'button', role: 'radio', 'aria-checked': String(open), 'data-fk': 'q-' + o.spec.id, class: o.spec.step === 'free' ? '' : 'story', onclick: () => { if (!open) pick(o.spec.id); } },
-      icon(k.icon), h('span.rq-head', h('b', o.name), h('small', `${k.name} · ${o.place}`)),
-      open ? h('span.rq-more', h('span', o.why), h('span.rq-how', k.how), o.spec.have ? h('span.rq-have', `Schon geschafft: ${o.spec.have} von 3. Das bleibt erledigt.`) : null, o.spec.help ? h('span.rq-have', 'Reesa hilft: ein Level leichter, dazu ein Trank und ein Segen.') : null,
-        h('span.rq-facts', h('span', h('small', 'Lohn'), ' ', h('b', giftText(o.spec.kind, v.region, o.spec.level))), h('span', h('small', `Level ${o.spec.level}`), ' ', h('b', { class: 'j-' + j.tone }, j.text)))) : null);
+      icon(k.icon), h('span.rq-head', h('b', o.name), h('small', `${k.name} · ${away || o.place}`)),
+      open ? h('span.rq-more', h('span', o.why), h('span.rq-how', k.how), away ? h('span.rq-have', `Dafür geht es zurück in ein früheres Gebiet. Die Gegner dort sind jetzt so stark wie hier.`) : null, o.spec.have ? h('span.rq-have', `Schon geschafft: ${o.spec.have} von 3. Das bleibt erledigt.`) : null, o.spec.help ? h('span.rq-have', 'Reesa hilft: ein Level leichter, dazu ein Trank und ein Segen.') : null,
+        h('span.rq-facts', h('span', h('small', 'Lohn'), ' ', h('b', giftText(o.spec.kind, o.region, o.spec.level))), o.spec.long ? h('span', h('small', 'Weg'), ' ', h('b', 'weit')) : null, h('span', h('small', `Level ${o.spec.level}`), ' ', h('b', { class: 'j-' + j.tone }, j.text)))) : null);
   };
   return h('div.rm-quests', { role: 'radiogroup', 'aria-label': 'Auftrag wählen' }, v.offers.map(row));
 }

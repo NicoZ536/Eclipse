@@ -59,7 +59,7 @@ function rollTable(w: World, p: Actor, t: Table, x: number, z: number, level: nu
   const growth = reward ** 0.6, wealth = 1 + (level - 1) * 0.05, matter = 1 + (level - 1) * 0.03, fine = reward ** 0.4, more = 1 + fv(p, 'find_matter') / 100;
   res('gold', t.gold, t.goldChance, wealth * growth * (1 + (p.setup.goldFind ?? 0) + fv(p, 'find_gold') / 100)); res('essence', t.essence, t.essenceChance, matter * growth * more);
   res('shards', t.shards, t.shardChance, fine); if (regional) res(regional, t.regional, t.regionalChance, fine * more);
-  for (const chance of t.items) if (rng.chance(chance * find)) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level, at }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
+  for (const chance of t.items) if (rng.chance(chance * find * (w.state.spec.quest && (chance < 1 || t === TABLES.elite) ? pace().quest.items : 1))) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level, at }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
   if (rng.chance(p.hp < p.stats.maxHp * 0.4 ? t.health * 2 * find : t.health * find)) put(w, p, x, z, spread, { kind: 'health', amount: 0.12 });
   if (rng.chance(t.potion * find)) put(w, p, x, z, spread, { kind: 'potion', amount: 1 });
 }

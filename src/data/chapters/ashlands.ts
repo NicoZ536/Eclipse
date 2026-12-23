@@ -2,6 +2,7 @@
  * Kapitel 4: Die Aschelande. Erst jemanden finden, der den Weg kennt, dann die Schmiede der Kette, dann den, der sie flickt.
  * Erst danach lässt sich die Kette hier zerschlagen, und ohne ihre Hitze gehen die Feuer aus, die Karhaz schützen.
  */
+import { ashlandsBack } from './back';
 import type { ChapterDef } from './types';
 
 export const ashlands: ChapterDef = {
@@ -146,6 +147,7 @@ export const ashlands: ChapterDef = {
     },
   ],
   // Ab der dritten Etappe: Erst der Schlitten zeigt, wo die Schmiede steht
+  back: ashlandsBack,
   wish: {
     from: 2,
     quest: {

@@ -12,7 +12,7 @@ import { dropLevel } from '../sim/loot';
 import { DIFFICULTY } from '../sim/world/director';
 import { Regions } from '../sim/registry';
 import { COUNTER, type Cost, addCost, count, counter, grant, housemates, metaRng, newId } from './common';
-import { bookQuest, chapterView } from './chapters';
+import { bookQuest, chapterView, homeOf } from './chapters';
 import { settleGoals } from './goals';
 import { restockMarket } from './hub';
 import { BAG_LIMIT, salvageValue } from './inventory';
@@ -96,7 +96,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   // Gegenstände gehen nie verloren: Angelegtes gehört schon dem Charakter, alles übrige kommt ins Gepäck, wie die Reise auch endet.
   const claimed = new Set(loot.claimed), worn = loot.items.filter((i) => claimed.has(i.uid)), rescued = loot.items.filter((i) => !claimed.has(i.uid)).map((i) => ({ ...structuredClone(i), isNew: true }));
 
-  const fell = bossFell(p, run, victory), closed = chapterView(p, run.regionId)?.done ?? true;
+  const fell = bossFell(p, run, victory), home = homeOf(run), closed = chapterView(p, home)?.done ?? true;
   if (fell) {
     const first = creditBoss(p, c, run, fell.boss, fell.on); c.stats.bosses++;
     if (first) { Object.assign(kept, addCost(kept, first.bonus)); rescued.push(first.item); unlocked.push(`Erster Sieg auf ${DIFFICULTY_NAME[fell.on]}: besondere Beute`); }
@@ -118,7 +118,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   } else if (real && !lostHost) { c.stats.deaths++; count(p, failedKey); }
 
   const quest = real ? bookQuest(p, run, { lost: !victory && !lostHost, before: closed }) : null;
-  if (quest?.stageUp) unlocked.push(`Etappe geschafft: ${CHAPTERS[run.regionId]!.stages[run.quest!.stage]!.name}`);
+  if (quest?.stageUp) unlocked.push(`Etappe geschafft: ${CHAPTERS[home]!.stages[run.quest!.stage]!.name}`);
   const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))), xp = gainXp(p, c, xpGained); if (pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); if (real) restockMarket(p, c); // erst jetzt: passend zum neuen Level
   for (const id of xp.learnable) { const l = learnables(c).find((x) => x.id === id)!; unlocked.push(l.archive > p.hub.buildings.archive ? `Neu ab Archiv Stufe ${l.archive}: ${l.name}` : `Im Archiv erlernbar: ${l.name}`); }
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');

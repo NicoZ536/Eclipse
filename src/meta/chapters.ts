@@ -3,7 +3,7 @@
  * Ist der Schalter `CHAPTERS_LIVE` aus (data/pace.ts), gibt es keine Kapitel: Nichts steht zur Wahl, nichts wird geschrieben.
  * Alles folgt allein aus dem Spielstand: Neu laden ändert die Auswahl nicht, erst ein gespielter Auftrag tut es.
  */
-import type { DifficultyId, RegionId } from '../contracts/ids';
+import { EXPEDITION_REGIONS, type DifficultyId, type RegionId } from '../contracts/ids';
 import type { ChapterSave, CharacterSave, ProfileSave, RunSummary, WorldSave } from '../contracts/meta';
 import type { QuestSpec, RunState } from '../contracts/sim';
 import { CHAPTERS, doneFlag, dueFlag, questsOf, type ChapterDef, type QuestText } from '../data/chapters';
@@ -11,7 +11,7 @@ import { CHAPTER_QUESTS, QUEST_MERCY, pace } from '../data/pace';
 import { Regions } from '../sim/registry';
 import { siteOf } from '../sim/world/gen/sites';
 
-export interface QuestOffer { spec: QuestSpec; name: string; why: string; /** Schauplatz */ place: string; /** wer darum bittet (data/npcs) */ by?: string; /** freiwillig: bringt Lohn, aber die Etappe nicht voran */ extra: boolean; /** der Wunsch eines Bewohners */ wish?: true }
+export interface QuestOffer { spec: QuestSpec; /** Gebiet, in dem er spielt: meist das des Kapitels, sonst ein früheres */ region: RegionId; name: string; why: string; /** Schauplatz */ place: string; /** wer darum bittet (data/npcs) */ by?: string; /** freiwillig: bringt Lohn, aber die Etappe nicht voran */ extra: boolean; /** der Wunsch eines Bewohners */ wish?: true }
 export interface ChapterView {
   region: RegionId; stages: { name: string; level: number; done: boolean }[]; /** laufende Etappe; gleich ihrer Zahl: Der Boss wartet */ stage: number;
   /** freie Aufträge dieser Etappe: erledigt und nötig */ free: number; need: number; /** Boss besiegt */ done: boolean;
@@ -39,23 +39,25 @@ function pickSite(t: QuestText, s: ChapterSave, taken: Set<string> = new Set()):
   const last = mapOf(s.log.at(-1)?.site), age = (id: string) => s.log.map((l) => l.site).lastIndexOf(id), cost = (id: string) => (mapOf(id) === last ? 100 : 0) + (taken.has(mapOf(id) ?? '') ? 20 : 0) + age(id) + 1;
   return t.sites.reduce((a, b) => (cost(b) < cost(a) ? b : a));
 }
+const regionOf = (site: string, c: ChapterDef): RegionId => siteOf(site)?.region ?? c.region;
 function spec(c: ChapterDef, s: ChapterSave, t: QuestText, step: QuestSpec['step'], site: string): QuestSpec {
   const help = step !== 'free' && s.fails >= QUEST_MERCY, level = c.stages[s.stage]?.level ?? c.bossLevel;
-  return { id: t.id, kind: t.kind, step, stage: s.stage, level: Math.max(1, level - (help ? 1 : 0)), site, ...(t.foe ? { foe: t.foe } : {}), ...(step === 'story' && s.have ? { have: s.have } : {}), ...(help ? { help: true } : {}) };
+  return { id: t.id, kind: t.kind, step, stage: s.stage, level: Math.max(1, level - (help ? 1 : 0)), site, ...(t.foe ? { foe: t.foe } : {}), ...(step === 'story' && s.have ? { have: s.have } : {}), ...(help ? { help: true } : {}), ...(step !== 'free' && siteOf(site)?.long && !(c.region === 'woods' && !s.stage) ? { long: true } : {}), ...(regionOf(site, c) !== c.region ? { chapter: c.region } : {}) }; // der allererste Auftrag bleibt kurz
 }
-const offer = (c: ChapterDef, s: ChapterSave, t: QuestText, step: QuestSpec['step'], site: string, extra = false): QuestOffer => ({ spec: spec(c, s, t, step, site), name: t.name, why: t.why, place: siteOf(site)?.place ?? '', ...(t.by ? { by: t.by } : {}), extra, ...(t === c.wish?.quest ? { wish: true as const } : {}) });
-/** Freie Aufträge: nie die Art von eben, nie die des anstehenden Schritts, möglichst verschiedene Arten und Grundrisse nebeneinander */
+const offer = (c: ChapterDef, s: ChapterSave, t: QuestText, step: QuestSpec['step'], site: string, extra = false): QuestOffer => ({ spec: spec(c, s, t, step, site), region: regionOf(site, c), name: t.name, why: t.why, place: siteOf(site)?.place ?? '', ...(t.by ? { by: t.by } : {}), extra, ...(t === c.wish?.quest ? { wish: true as const } : {}) });
+/** Freie Aufträge, der letzte davon in einem früheren Gebiet, sofern es im Kapitel weitergeht: nie die Art von eben, nie die des anstehenden Schritts, möglichst verschiedene Arten und Grundrisse nebeneinander */
 function freeOffers(c: ChapterDef, s: ChapterSave, count: number, extra: boolean): QuestOffer[] {
-  const wish = wishOf(c, s), texts = new Map(questsOf(c).map((q) => [q.id, q])), last = s.log.at(-1), lastKind = last && texts.get(last.id)?.kind, soon = extra || s.free >= needOf(c, s.stage) - 1 ? stepOf(c, s.stage).kind : null;
+  const wish = wishOf(c, s), back = c.back ?? [], texts = new Map(questsOf(c).map((q) => [q.id, q])), last = s.log.at(-1), lastKind = last && texts.get(last.id)?.kind, soon = extra || s.free >= needOf(c, s.stage) - 1 ? stepOf(c, s.stage).kind : null;
   const age = (t: QuestText) => s.log.map((l) => l.id).lastIndexOf(t.id) + 1, out: QuestOffer[] = [], kinds = new Set<string>(), maps = new Set<string>(), left = [...(wish ? [wish] : []), ...c.pool];
   // Reihenfolge im Vorrat dreht sich mit der Zahl der erfüllten Aufträge: So kommt auch bei gleichem Alter jeder einmal dran.
-  const turn = (t: QuestText) => ((c.pool.indexOf(t) * 3 + s.n * 5) % c.pool.length) / 100;
+  const turn = (t: QuestText) => (((back.includes(t) ? back.indexOf(t) : c.pool.indexOf(t)) * 3 + s.n * 5) % c.pool.length) / 100;
   /** genau so schon gespielt */ const same = (t: QuestText) => { const site = pickSite(t, s, maps); return s.log.some((l) => l.id === t.id && l.site === site); };
   while (out.length < count && left.length) {
+    if (!extra && out.length === count - 1 && back.some((t) => !same(t))) left.splice(0, left.length, ...back); // ist dort alles gespielt, bleibt es bei diesem Gebiet
     const cost = (t: QuestText) => (t.kind === lastKind ? 1000 : 0) + (t.kind === soon ? 700 : 0) + (kinds.has(t.kind) ? 60 : 0) + (mapOf(pickSite(t, s, maps)) === mapOf(last?.site) ? 800 : 0) + (maps.has(mapOf(pickSite(t, s, maps)) ?? '') ? 20 : 0) + (age(t) ? 200 + age(t) * 3 + (same(t) ? 300 : 0) : 0) + turn(t) - (t === wish ? 150 : 0); // der Wunsch steht vorn, sobald keine Regel dagegen spricht
     const t = left.reduce((a, b) => (cost(b) < cost(a) ? b : a)), site = pickSite(t, s, maps); if (same(t) && out.length >= count - 1) break; left.splice(left.indexOf(t), 1); kinds.add(t.kind); maps.add(mapOf(site) ?? ''); out.push(offer(c, s, t, 'free', site, extra));
   }
-  return out;
+  return out.sort((a, b) => Number(age(texts.get(a.spec.id)!) > 0) - Number(age(texts.get(b.spec.id)!) > 0)); // Neues steht vorn
 }
 /** Stand eines Kapitels für Portal, Reisekarte und Gespräche; `null`, wenn das Gebiet keines hat. */
 export function chapterView(p: World, region: RegionId): ChapterView | null {
@@ -68,20 +70,24 @@ export function chapterView(p: World, region: RegionId): ChapterView | null {
  * `null` heißt freie Expedition: höhere Schwierigkeit, Kapitel abgeschlossen oder Gebiet ohne Kapitel.
  */
 export function questFor(p: World, region: RegionId, difficulty: DifficultyId, id?: string): QuestSpec | null {
-  if (difficulty !== 'wanderer') return null; const l = chapterView(p, region)?.offers ?? []; return (l.find((o) => o.spec.id === id) ?? l[0])?.spec ?? null;
+  if (difficulty !== 'wanderer') return null; const l = questsIn(p, region); return l.find((q) => q.id === id) ?? l.find((q) => !q.chapter) ?? null;
 }
+/** Alle Aufträge, mit denen man in dieses Gebiet aufbrechen kann: die des eigenen Kapitels, dann die späterer Kapitel (`QuestSpec.chapter`) */
+export const questsIn = (p: World, region: RegionId): QuestSpec[] => [region, ...EXPEDITION_REGIONS.filter((r) => r !== region && p.story.unlockedRegions.includes(r))].flatMap((r) => chapterView(p, r)?.offers ?? []).filter((o) => o.region === region).map((o) => o.spec);
+/** Kapitel, für das ein Lauf zählt */
+export const homeOf = (run: Pick<RunState, 'regionId' | 'quest'>): RegionId => run.quest?.chapter ?? run.regionId;
 /** Verbucht einen Auftrag. Es zählt nur, was auch im eigenen Kapitel ansteht; Mitreisende auf einer anderen Etappe bekommen allein den Lohn. */
 export function bookQuest(p: World, run: Pick<RunState, 'regionId' | 'quest'>, o: { /** Niederlage aus eigener Kraft: zählt für die Erleichterung */ lost: boolean; /** War das Kapitel schon vor diesem Lauf abgeschlossen? */ before: boolean }): NonNullable<RunSummary['quest']> | null {
-  const q = run.quest, c = CHAPTERS[run.regionId]; if (!q || !c || !pace().chapters) return null; const complete = q.complete;
+  const q = run.quest, home = homeOf(run), c = CHAPTERS[home]; if (!q || !c || !pace().chapters) return null; const complete = q.complete;
   if (o.before) return { id: q.id, complete, next: '' };
-  const s = structuredClone(saved(p, run.regionId)), mine = q.stage === s.stage, own = mine && (q.step === 'free' || (stepOf(c, s.stage).id === q.id && isDue(c, s))); let stageUp = false;
+  const s = structuredClone(saved(p, home)), mine = q.stage === s.stage, own = mine && (q.step === 'free' || (stepOf(c, s.stage).id === q.id && isDue(c, s))); let stageUp = false;
   s.log = [...s.log, { id: q.id, site: q.site }].slice(-LOG);
   if (complete) {
     s.n++; if (wishOf(c, s)?.id === q.id) s.wish = true;
     if (own && q.step === 'free') s.free = Math.min(needOf(c, s.stage), s.free + 1);
     else if (own && q.step === 'story') { s.stage++; s.free = s.have = s.fails = 0; stageUp = true; }
   } else if (own && q.step !== 'free') { if (q.step === 'story' && q.kind !== 'hunt') s.have = Math.min(q.need - 1, Math.max(s.have, q.done)); if (o.lost) s.fails++; }
-  (p.story.chapters ??= {})[run.regionId] = s; return { id: q.id, complete, ...(stageUp ? { stageUp } : {}), next: nextLine(p, run.regionId) };
+  (p.story.chapters ??= {})[home] = s; return { id: q.id, complete, ...(stageUp ? { stageUp } : {}), next: nextLine(p, home) };
 }
 /** Was jetzt im Kapitel ansteht, in einem Satz */
 export function nextLine(p: World, region: RegionId): string {

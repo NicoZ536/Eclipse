@@ -220,6 +220,8 @@ export interface QuestSpec {
   /** benannter Gegner (sim/world/quests/named) */ foe?: string;
   /** Teile, die in früheren Versuchen schon erledigt wurden */ have?: number;
   /** nach zwei Niederlagen: ein Segen und ein Trank mehr */ help?: boolean;
+  /** Der ganze Grundriss statt des Ausschnitts: Schritte der Geschichte und Bosse */ long?: boolean;
+  /** Kapitel, für das er zählt, wenn er in einem früheren Gebiet spielt */ chapter?: RegionId;
 }
 /** Stand des Auftrags im Lauf. Die Oberfläche liest daraus Zähler und Marken, die Abrechnung das Ergebnis. */
 export interface QuestState extends QuestSpec {
