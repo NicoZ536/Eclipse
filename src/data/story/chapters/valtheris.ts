@@ -11,7 +11,7 @@ export const valtheris: ChapterTalks = {
       how: { tone: 'neutral', text: 'Mit unserem Feuer. Davor haben sie Angst, weil ein Splitter der Sonne darin liegt. Nehmt Glut mit, zündet am Stadtrand drei Feuerschalen an und bleibt dort, bis alle richtig brennen.', options: [['Das machen wir.']] },
     }),
     talk('talk_veyra_market', { needs: [done('wall')], until: [done('market'), B.guardian] }, {
-      a: { tone: 'happy', text: 'Auf der Stadtmauer schießt niemand mehr auf euch, seit ihr die Hauptfrau besiegt habt. Dann kommen wir jetzt an den Marktplatz heran. Darauf habe ich gewartet!', options: [['Was wollen wir am Marktplatz?', 'stones']] },
+      a: { tone: 'happy', text: 'Ohne ihre Hauptfrau bewachen die Schützen die Stadtmauer nicht mehr. Dann kommen wir jetzt an den Marktplatz heran. Darauf habe ich gewartet!', options: [['Was wollen wir am Marktplatz?', 'stones']] },
       stones: { tone: 'neutral', text: 'Dort stehen drei alte Portalsteine. Wenn ihr sie aufweckt, kann ich ein zweites Portal öffnen, und ihr müsst nicht mehr durch die halbe Stadt laufen.', options: [['Und was ist daran schwierig?', 'light']] },
       light: { tone: 'think', text: 'Die Steine leuchten, wenn sie wach sind, und das sehen auch die Verlorenen. Ihr müsst sie aufhalten, bis das Portal fest steht.', options: [['Das schaffen wir.']] },
     }),
