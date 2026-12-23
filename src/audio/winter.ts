@@ -1,6 +1,6 @@
 /**
  * Klänge der nachgelieferten Orte (Frostkrone, vereiste Türen), bis eigene Aufnahmen da sind: alles aus vorhandenen Dateien, je mit passender Höhe.
- * Klangliste: docs/INHALTE.md, Abschnitt 5.
+ * Klangliste: docs/INHALTE.md, Abschnitt 6.
  */
 import type { WardenId } from '../contracts/ids';
 /** Name, dB, Mindestabstand in s, Rate */ type Fx = [name: string, db: number, every: number, rate?: number];
