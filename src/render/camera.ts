@@ -48,7 +48,7 @@ export class CameraRig {
     this.t += dt; const { a, b, pull, rest, own } = this, me = s ? viewActor(s) : undefined; let wide = 0;
     if (s && me) {
       this.pos(me, s.alpha, a); let tx = a.x, tz = a.y, boss: Actor | undefined, mx = 0, mz = 0, mw = 0, who = 0, leap = false; this.near = 0; const sp = me.dead || me.downed ? 0 : 0.22;
-      for (const x of s.state.actors) { if (x.dead) continue; if (x.id === s.state.run.bossId) { boss = x; who += x.id * x.id; } if (x.kind !== 'player' || x.id === me.id) continue; who += x.id * x.id;
+      for (const x of s.state.actors) { if (x.dead) continue; if (x.id === s.state.run.bossId || (!boss && x.midboss && (x.hp < x.stats.maxHp || x.action?.id === 'intro'))) { boss = x; who += x.id * x.id; } if (x.kind !== 'player' || x.id === me.id) continue; who += x.id * x.id;
         this.pos(x, s.alpha, b); const d = b.distanceTo(a), w = 1 - smoothstep((d - 16) / 11); mx += (b.x - a.x) * w; mz += (b.y - a.y) * w; mw += w; if (w > 0 && this.near < 4) this.mates[this.near++]!.set(b.x - a.x, b.y - a.y, 1 - smoothstep((d - 11) / 9)); wide = Math.max(wide, clamp((d - 9) / 14, 0, 1) * 0.3 * w); }
       // Die Gefährten (ihr Schwerpunkt, nach Nähe gewichtet) und der Boss ziehen den Ausschnitt zu sich; jenseits der Sichtweite blendet der Zug stetig aus, damit nichts springt
       if (mw > 0) { const x = mx / mw, z = mz / mw, d = Math.hypot(x, z), k = (Math.min(5.5, d * 0.5) * Math.min(1, mw)) / Math.max(d, 0.01); tx += x * k; tz += z * k; }

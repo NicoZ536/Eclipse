@@ -18,7 +18,7 @@ export class Barks implements HudPart {
     if (e.type !== 'bark' || !e.text || f.busy || f.now < this.muted) return;
     if (f.stage) { this.waiting = [...this.waiting.filter((w) => w.e.actorId !== e.actorId), { e, until: f.now + 9 }].slice(-2); return; } const a = f.byId.get(e.actorId); if (!a) return;
     let c = this.list.find((x) => x.id === e.actorId) ?? this.list.find((x) => x.t <= 0); if (!c) { if (this.list.length >= this.max) c = this.list.reduce((m, x) => (x.t < m.t ? x : m)); else { c = { el: h('p.bark'), id: 0, t: 0, w: 0, h: 0, x: 0, y: 0, side: -1 }; this.list.push(c); this.el.append(c.el); } }
-    c.id = e.actorId; c.t = 1.8 + Math.min(5, e.text.length * 0.055); c.el.replaceChildren(h('b', a.name), document.createTextNode(e.text)); const role = a.team === 'foes' ? 'foe' : a.id === f.me.id ? 'own' : 'ally'; for (const k of ['foe', 'own', 'ally']) setFlag(c.el, k, k === role); setFlag(c.el, 'boss', !!a.boss); if (role === 'ally') setVar(c.el, '--ally', heroColor(f, a.id));
+    c.id = e.actorId; c.t = 1.8 + Math.min(5, e.text.length * 0.055); c.el.replaceChildren(h('b', a.name), document.createTextNode(e.text)); const role = a.team === 'foes' ? 'foe' : a.id === f.me.id ? 'own' : 'ally'; for (const k of ['foe', 'own', 'ally']) setFlag(c.el, k, k === role); setFlag(c.el, 'boss', !!(a.boss ?? a.midboss)); if (role === 'ally') setVar(c.el, '--ally', heroColor(f, a.id));
     c.docked = false; setFlag(c.el, 'docked', false); setStyle(c.el, 'display', ''); c.w = c.el.offsetWidth; c.h = c.el.offsetHeight + 7; c.x = NaN; c.side = -1;
   }
   /** Nur beim Wechsel messen */ private dock(c: Caption, on: boolean) { if (!!c.docked === on) return; c.docked = on; setFlag(c.el, 'docked', on); c.h = c.el.offsetHeight + (on ? 0 : 7); }
@@ -30,15 +30,15 @@ export class Barks implements HudPart {
     const mark = space.used, spots: Rect[] = [], body = (a: Actor) => { const b = bodyBox(f, a); if (b.visible) space.claim(b.x, b.y, b.w, b.h); return b; };
     if (alive(f.boss) && !f.veiled) body(f.boss); for (const m of f.party) if (!m.actor.dead) body(m.actor);
     for (const c of this.list) {
-      if (c.t <= 0) continue; c.t -= f.dt; const a = f.byId.get(c.id); if (c.t <= 0 || !a || a.dead) { c.t = 0; setStyle(c.el, 'display', 'none'); continue; }
-      const b = body(a); if (a.team === 'foes' && !a.boss) b.h += 24; // über dem Namensschild
+      if (c.t <= 0) continue; c.t -= f.dt; const a = f.byId.get(c.id); if (c.t <= 0 || !a || (a.dead && !a.midboss)) { c.t = 0; setStyle(c.el, 'display', 'none'); continue; }
+      const b = body(a), big = !!(a.boss ?? a.midboss); if (a.team === 'foes' && !big) b.h += 24; // über dem Namensschild
       let side = c.side === DOCKED ? -1 : besideBody(space, o, b, c.w, c.h, c.side); const fresh = Number.isNaN(c.x);
-      if (side < 0 && a.boss && c.side !== DOCKED) this.dock(c, true); // ohne Tafel und Namen, damit Boss und Warnflächen durchscheinen
-      const keep = !!a.boss || (!!f.s.state.run.prolog && a.team !== 'foes'); if (side < 0 && keep && underBars(space, o, c.w, c.h, spots)) side = DOCKED; // Worte eines Bosses gehen nie verloren, die des Gefährten in der ersten Mission auch nicht: Er steht oft außerhalb des Bildes. Einmal dort, bleiben sie ruhig stehen
+      if (side < 0 && big && c.side !== DOCKED) this.dock(c, true); // ohne Tafel und Namen, damit Boss und Warnflächen durchscheinen
+      const keep = big || (!!f.s.state.run.prolog && a.team !== 'foes'); if (side < 0 && keep && underBars(space, o, c.w, c.h, spots)) side = DOCKED; // Worte eines Bosses gehen nie verloren, die des Gefährten in der ersten Mission auch nicht: Er steht oft außerhalb des Bildes. Einmal dort, bleiben sie ruhig stehen
       if (side >= 0) {
         // sanft nachführen, damit die Tafel beim Ausweichen nicht springt
         const k = fresh || side !== c.side ? 1 : 1 - Math.exp(-f.dt * 16); if (k === 1) { c.x = o.x; c.y = o.y; } else { c.x += (o.x - c.x) * k; c.y += (o.y - c.y) * k; } if (side !== c.side && !fresh) dip(c.el, 180); c.side = side;
-        space.claim(c.x, c.y, c.w + 6, c.h + 4); spots.push({ x0: c.x, y0: c.y, x1: c.w + 6, y1: c.h + 4 }); setPlace(c.el, c.x, c.y, ' translate(-50%,-100%)'); this.dock(c, side === DOCKED && !!a.boss); setFlag(c.el, 'away', side > 0 || Math.abs(c.x - b.x) > c.w / 2 - 10 || Math.abs(c.y - (b.y - b.h - 7)) > 16);
+        space.claim(c.x, c.y, c.w + 6, c.h + 4); spots.push({ x0: c.x, y0: c.y, x1: c.w + 6, y1: c.h + 4 }); setPlace(c.el, c.x, c.y, ' translate(-50%,-100%)'); this.dock(c, side === DOCKED && big); setFlag(c.el, 'away', side > 0 || Math.abs(c.x - b.x) > c.w / 2 - 10 || Math.abs(c.y - (b.y - b.h - 7)) > 16);
       }
       setAlpha(c.el, side < 0 ? 0 : Math.min(1, c.t / 0.25)); // nirgends Platz: lieber still als übereinander
     }

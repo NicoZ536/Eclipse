@@ -9,7 +9,7 @@ import { KITS, kitOf } from '../src/audio/kits';
 import { MANIFEST, SOUNDS } from '../src/audio/manifest';
 import { WorldMood } from '../src/audio/mood';
 import { ZONE_LOOP, nearest } from '../src/audio/zones';
-import { BOSS_IDS, CLASS_WEAPONS, type ClassId, type EnemyId } from '../src/contracts/ids';
+import { BOSS_IDS, MIDBOSS_IDS, CLASS_WEAPONS, type ClassId, type EnemyId } from '../src/contracts/ids';
 import type { Actor, SimEvent, Zone } from '../src/contracts/sim';
 import type { World } from '../src/sim/World';
 import { tryCast } from '../src/sim/combat/actions';
@@ -36,7 +36,7 @@ class Stage {
   clear() { this.heard.length = this.stops.length = this.bends.length = this.loops.length = this.ducks.length = this.events.length = 0; }
 }
 /** Ein Gegner, der nur tut, was der Test verlangt */
-const puppet = (w: World, p: Actor, id: EnemyId, dx = 2.2): Actor => { const e = foe(w, p, dx); if (BOSS_IDS.includes(id as any)) e.boss = { id: id as any, phase: 1, transition: 0 } as any; /* sein eigener Kopf spielte sonst mit */ else e.defId = id; return e; };
+const puppet = (w: World, p: Actor, id: EnemyId, dx = 2.2): Actor => { const e = foe(w, p, dx); if (BOSS_IDS.includes(id as any)) e.boss = { id: id as any, phase: 1, transition: 0 } as any; /* sein eigener Kopf spielte sonst mit */ else if (MIDBOSS_IDS.includes(id as any)) e.midboss = { id: id as any, phase: 1, phases: 2, transition: 0 }; else e.defId = id; return e; };
 const FOES = Enemies.all().filter((e) => e.abilities.length && (e.id as string) !== 'test_foe');
 
 describe('Angehaltene Welt', () => {

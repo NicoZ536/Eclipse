@@ -3,11 +3,15 @@
  * Bewegungen: &act=at_hammer,at_hammer:1,intro&at=-0.5,-0.1,0,0.1,0.4 – Zeilen = Aktion samt Nummer der Fassung mit ihren wirklichen Zeiten, Spalten = Sekunden ab dem Auslösen (ohne `at` gleichmäßig verteilt)
  * Gesten in denselben Zeilen: &act=calm:0,alert:1,talk:0,drink,wear:1,cheer,help (anim/stir.ts), mit `ids=guardian,shade` je Zeile eine andere Figur
  * Bilderbogen: &sheet=<clip,clip,…>&n=<Bilder je Clip> · Aufstellung: &lineup=id,id,… · &status=burn,freeze&elite=volatile&phase=2&bg=light
+ * Eigene Bewegungen: @<Fähigkeit> statt eines Clips, z. B. &id=chain_smith&sheet=@intro,@cs_hammer,@stagger,death
  */
 import * as THREE from 'three';
 import { installShadowOnly } from '../core/shadowOnly';
 import type { AnimClip, StatusId, EliteModId } from '../../contracts/ids';
+import { MIDBOSS_IDS, type MidbossId } from '../../contracts/ids';
 import type { Actor, FigureLook } from '../../contracts/sim';
+import { Abilities } from '../../sim/registry';
+import '../../sim/content';
 import { qualityFor, type Tier } from '../quality';
 import { engraveUniforms, engravedMaterial } from '../style/engraving';
 import { IDLE_ACTOR, RiggedFigure } from './figure';
@@ -25,16 +29,21 @@ if (get('mag', '')) Object.assign(canvas.style, { transform: `scale(${get('mag',
 const q = { ...qualityFor(get('q', 'high') as Tier), outline: get('outline', 'hull') as 'hull' | 'depth' }; let seq = 1;
 export function makeActor(id: string, o: Partial<Actor> = {}): Actor {
   const hero = id in HERO_MODELS, boss = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'].includes(id), look: FigureLook = { weapon: get('weapon', hero ? { guardian: 'sword_shield', shade: 'daggers', arcanist: 'staff', soulcaller: 'soulstaff', c_guardian: 'sword_shield', c_arcanist: 'staff', c_hunter: 'bow', c_healer: 'soulstaff' }[id] ?? 'none' : 'none') as FigureLook['weapon'], armorTier: +get('tier', '2'), weaponTier: +get('wt', '2'), tint: get('tint', { guardian: '#2f5fb0', shade: '#a03cff', arcanist: '#5a48c0', soulcaller: '#2fa894', c_guardian: '#4a6a9c', c_arcanist: '#4a7fd0', c_hunter: '#5c7a45', c_healer: '#3fae8c' }[id] ?? '#5a3fa0') };
-  return { ...IDLE_ACTOR, kind: hero ? 'player' : 'enemy', team: hero || id.startsWith('c_') ? 'heroes' : 'foes', defId: id, look: hero ? look : null, hp: 100, stats: { maxHp: 100 }, scale: +get('scale', '1'), statuses: list('status').map((s) => ({ id: s as StatusId, t: 9, dur: 9, stacks: 1, srcId: 0, value: 0 })), elite: list('elite') as EliteModId[], shield: +get('shield', '0'), boss: boss ? { id, phase: +get('phase', '1'), phases: 3, transition: 0 } : null, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 }, ...o } as unknown as Actor;
+  return { ...IDLE_ACTOR, kind: hero ? 'player' : 'enemy', team: hero || id.startsWith('c_') ? 'heroes' : 'foes', defId: id, look: hero ? look : null, hp: 100, stats: { maxHp: 100 }, scale: +get('scale', '1'), statuses: list('status').map((s) => ({ id: s as StatusId, t: 9, dur: 9, stacks: 1, srcId: 0, value: 0 })), elite: list('elite') as EliteModId[], shield: +get('shield', '0'), boss: boss ? { id, phase: +get('phase', '1'), phases: 3, transition: 0 } : null, ...(MIDBOSS_IDS.includes(id as MidbossId) ? { midboss: { id: id as MidbossId, phase: +get('phase', '1'), phases: 2, transition: 0 } } : {}), anim: { clip: 'idle', t: 0, dur: 0, seq: 0 }, ...o } as unknown as Actor;
 }
 const PH: [number, number, number] = get('timing', '0.3,0.18,0.42').split(',').map(Number) as [number, number, number], PHASED = new Set<string>(['attack1', 'attack2', 'attack3', 'heavy', 'thrust', 'sweep', 'slam', 'spin', 'leap', 'dash', 'cast', 'castUp', 'castGround', 'channel', 'summon', 'throw', 'bow', 'shout', 'roar', 'parry']), DUR: Record<string, number> = { dodge: 0.42, hit: 0.35, stagger: 1.1, death: 1.2, revive: 0.8, spawn: 0.9 }, SPEED: Record<string, number> = { walk: 1.7, run: 4.6, sprint: 7 };
-export const clipLength = (c: string) => (PHASED.has(c) ? PH[0] + PH[1] + PH[2] : DUR[c] ?? (c in SPEED ? 0.8 : 2));
+/** Zeiten einer Aktion `@id`: Fähigkeit oder Zustand eines Bosses */
+const STATE: Record<string, number> = { intro: 2.6, turn: 2.2, phase: 3.2, stagger: 2 };
+const actOf = (c: string) => { const d = Abilities.find(c.slice(1)); return d ? { id: d.id, clip: d.anim, w: d.windup, a: d.active, r: d.recover } : { id: c.slice(1), clip: c === '@stagger' ? 'stagger' : 'roar', w: 0, a: 0, r: STATE[c.slice(1)] ?? 2 }; };
+export const clipLength = (c: string) => (c[0] === '@' ? actOf(c).w + actOf(c).a + actOf(c).r : PHASED.has(c) ? PH[0] + PH[1] + PH[2] : DUR[c] ?? (c in SPEED ? 0.8 : 2));
 /** Setzt den Clip so, wie die Simulation es täte. */
-export function setClip(a: Actor, c: string) { a.dead = c === 'death'; a.deadT = 0; a.downed = c === 'downed'; a.guarding = c === 'guard'; a.anim = { clip: c as AnimClip, t: 0, dur: PHASED.has(c) ? PH[0] + PH[1] + PH[2] : DUR[c] ?? 0, seq: ++seq }; a.action = PHASED.has(c) ? { id: 'dev', phase: 'windup', t: 0, windup: PH[0], active: PH[1], recover: PH[2], aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } : null; }
+export function setClip(a: Actor, c: string) {
+  if (c[0] === '@') { const o = actOf(c); a.anim = { clip: o.clip as AnimClip, t: 0, dur: o.w + o.a + o.r, seq: ++seq }; a.action = { id: o.id, phase: 'windup', t: 0, windup: o.w, active: o.a, recover: o.r, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 }; return; }
+  a.dead = c === 'death'; a.deadT = 0; a.downed = c === 'downed'; a.guarding = c === 'guard'; a.anim = { clip: c as AnimClip, t: 0, dur: PHASED.has(c) ? PH[0] + PH[1] + PH[2] : DUR[c] ?? 0, seq: ++seq }; a.action = PHASED.has(c) ? { id: 'dev', phase: 'windup', t: 0, windup: PH[0], active: PH[1], recover: PH[2], aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } : null; }
 interface Unit { f: Figure; a: Actor; x: number; z: number; yaw: number; clip: string }
 const units: Unit[] = []; const treadmill = get('move', '0') === '0';
 function advance(n: Unit, dt: number) {
-  const { a, f } = n; a.anim.t += dt; if (a.action) { a.action.t += dt; if (a.action.t > PH[0] + PH[1] + PH[2]) a.action = null; } if (a.dead) a.deadT += dt; const sp = SPEED[n.clip] ?? 0, strafe = get('dir', 'f'); f.root.rotation.y = n.yaw; const dir = n.yaw + ({ l: Math.PI / 2, r: -Math.PI / 2, b: Math.PI }[strafe] ?? 0);
+  const { a, f } = n; a.anim.t += dt; if (a.action) { a.action.t += dt; if (a.action.t > a.action.windup + a.action.active + a.action.recover) a.action = null; } if (a.dead) a.deadT += dt; const sp = SPEED[n.clip] ?? 0, strafe = get('dir', 'f'); f.root.rotation.y = n.yaw; const dir = n.yaw + ({ l: Math.PI / 2, r: -Math.PI / 2, b: Math.PI }[strafe] ?? 0);
   if (sp) { f.root.position.x += Math.sin(dir) * sp * dt * a.scale; f.root.position.z += Math.cos(dir) * sp * dt * a.scale; } f.update(a, dt, null);
 }
 /** Laufband: Figur nach dem Bewegen zurücksetzen, ohne die Geschwindigkeitsmessung zu stören, geschieht über Verschieben der Kamera nicht möglich → Darstellung in eigener Gruppe. */
