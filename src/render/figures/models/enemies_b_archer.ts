@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint, type Skin } from '../core/sculpt';
+import { ARCHER } from '../anim/foes';
 import type { FigureModel } from '../model';
 import { armFrame, bone, boot, cloth, foreFrame, glow, leather, metal, stone } from '../parts/body';
 import { belt, cape, capeChains, sash, strap } from '../parts/gear';
@@ -38,12 +39,7 @@ export function ruinArcher(detail: number): FigureModel {
   const iS = rig.id('x_string'), iA = rig.id('x_arrow'), iR = rig.id('wpnR'), iL = rig.id('wpnL'), p = new THREE.Vector3(), d = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
   return {
     key: 'ruin_archer', geometry: s.finish(), rig, style: 'bow', height: 1.88, size: 0.94, bound: 1.8, dissolve: '#b06bff', gait: { swing: 0.35, swingR: 0.8, bob: 0.9, sway: 0.7 }, stance: { hip: [0, -0.07, 0], spine: [0.2, 0.1, 0.03], chest: [0.16, 0.16, 0.04], head: [-0.24, -0.05, -0.08], L: [0.5, -0.46, 0.46], dL: [0.42, 0.86, 0.05] }, opts: { wide: 0.03 },
-    // Tritt statt Stich: Knie hoch, Sohle nach vorn, Bogenarm hält das Gleichgewicht
-    clips: { thrust: { k: [
-      { u: 0.7, hip: [0.02, -0.1, -0.08], hipR: [-0.1, -0.3, 0], spine: [0.22, 0, 0], chest: [0.14, 0.1, 0], head: [-0.1, 0.2, 0], fR: [0, 0.42, 0.08, 0.3], fL: [0, 0, 0.02], R: [-0.5, -0.5, -0.3] },
-      { u: 1.12, hip: [0.02, -0.05, 0.14], hipR: [-0.34, -0.1, 0.05], spine: [-0.04, 0, 0], chest: [0.02, 0.1, 0], head: [0.2, 0, 0], fR: [0.04, 0.6, 0.78, -0.9], fL: [0.02, 0, -0.04, 0.2], R: [-0.62, -0.4, -0.35], L: [0.6, -0.2, 0.3] },
-      { u: 1.6, hip: [0.02, -0.06, 0.14], hipR: [-0.3, -0.1, 0.05], spine: [0, 0, 0], chest: [0.04, 0.1, 0], head: [0.16, 0, 0], fR: [0.04, 0.54, 0.7, -0.8], fL: [0.02, 0, -0.04, 0.2], R: [-0.62, -0.42, -0.3], L: [0.6, -0.25, 0.3] },
-      { u: 2.2, hip: [0, -0.12, 0.1], fR: [-0.03, 0, 0.3], fL: [0.03, 0, -0.16, 0.3] } ], o: { fullBody: true } } },
+    clips: ARCHER,
     // Sehne folgt der Zughand, der Pfeil liegt nur beim Spannen auf
     extra: (c) => {
       const S = c.S, shot = c.clip === 'bow' || c.clip === 'attack1' || c.clip === 'attack2' || c.clip === 'attack3' || c.clip === 'heavy' || c.clip === 'cast', k = !shot ? 0 : c.u < 0.22 ? 0 : c.u < 0.34 ? (c.u - 0.22) / 0.12 : c.u < 1.02 ? 1 : 0;

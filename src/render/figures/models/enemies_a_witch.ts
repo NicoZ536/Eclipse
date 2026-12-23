@@ -1,7 +1,7 @@
 /** Nebelhexe: Mondmaske in einem Kranz aus Reisig, darüber ein langer Tropfenschleier; schieferdunkles Gewand, das unten in Nebelbahnen zerfasert, Hakenrute mit fahlem Licht. */
 import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, curve, noise3, type Paint, type Skin } from '../core/sculpt';
-import type { ClipSet } from '../anim/clips';
+import { WITCH } from '../anim/foes';
 import type { FigureModel } from '../model';
 import { arm, bone, cloth, foreFrame, glow, leather, neck, skin } from '../parts/body';
 import { chainSkin, skirtChains } from '../parts/gear';
@@ -14,11 +14,6 @@ function branch(s: Sculpt, pts: V3[], r: number, p: Paint, sk: Skin, twigs: [num
   for (const [t, d, k] of twigs) { const o = curve(pts, t); s.horn([o, [o[0] + d[0] * 0.5, o[1] + d[1] * 0.35, o[2] + d[2] * 0.5], [o[0] + d[0], o[1] + d[1], o[2] + d[2]]], r * k, p, { skin: sk, seg: 4, steps: 3, taper: 1.5, hatch: 0, noOcc: true }); }
 }
 /** Taumeln: sie klammert sich an den aufgesetzten Stab, die Maske bleibt sichtbar und der Schleier fällt über den Rücken. */
-const CLIPS: ClipSet = { stagger: { o: { phased: false, dur: 1.1, fullBody: true, blend: 0.05 }, k: [
-  { u: 0.1, hip: [0.03, -0.1, -0.16], hipR: [-0.2, 0.15, 0], spine: [-0.18, 0.1, 0.06], chest: [-0.2, 0.2, 0.08], head: [0.3, -0.2, 0], R: [-0.46, -0.1, 0.55], dR: [-0.1, 1, 0.1], L: [0.75, -0.1, 0.25], dL: [0.4, 0.4, 0.8], fR: [-0.05, 0, -0.4, 0.3], fL: [0.05, 0.06, 0.14, -0.2] },
-  { u: 0.35, hip: [-0.05, -0.24, -0.05], hipR: [0.22, 0.1, 0.05], spine: [0.3, 0, 0.08], chest: [0.26, -0.1, 0.1], head: [-0.1, 0.1, 0.16], R: [-0.22, 0.2, 0.62], dR: [-0.08, 0.72, -0.64], L: [0.02, -0.18, 0.72], dL: [-0.3, 0.6, 0.7], fR: [-0.08, 0, -0.34, 0.5], fL: [0.08, 0, 0.2] },
-  { u: 0.72, hip: [0.02, -0.21, -0.03], hipR: [0.2, 0, -0.03], spine: [0.28, 0, -0.05], chest: [0.24, 0.05, -0.06], head: [-0.16, 0, -0.12], R: [-0.22, 0.18, 0.62], dR: [-0.06, 0.76, -0.6], L: [0.04, -0.2, 0.72], dL: [-0.3, 0.6, 0.7], fR: [-0.08, 0, -0.32, 0.45], fL: [0.08, 0, 0.2] },
-] } };
 
 export function mistWitch(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.47, legL: 0.46, hipW: 0.085, shW: 0.158, shH: 0.2, neckH: 0.21, neck: 0.12, armU: 0.31, armL: 0.32, head: 0.225 })), H = rig.body.hipH, sh = rig.at('armL')[1], c = rig.at('head'), h = rig.body.head;
@@ -87,7 +82,7 @@ export function mistWitch(detail: number): FigureModel {
     for (const [x, y, l] of [[0.0, 0.5, 0.3], [0.035, 0.44, 0.2]] as const) s.cloth((u, v) => [x + 0.015 + v * 0.04, y - v * l, (u - 0.5) * 0.06 * (1 - v * 0.6)], veilP, { skin: k, nu: 3, nv: 3, side: 1, thick: 0.005, noOcc: true, hatch: 0 });
   });
   return {
-    key: 'mist_witch', geometry: s.finish(), rig, style: 'staff', height: 1.95, clips: CLIPS,
+    key: 'mist_witch', geometry: s.finish(), rig, style: 'staff', height: 1.95, clips: WITCH,
     stance: { hip: [0, -0.04, 0], hipR: [0.02, -0.1, 0], spine: [0.2, 0.04, 0.03], chest: [0.2, 0.06, 0.03], head: [-0.42, 0.02, -0.1], R: [-0.62, -0.4, 0.4], dR: [-0.08, 1, 0.1], L: [0.36, -0.42, 0.58], dL: [-0.1, 0.4, 1] },
     gait: { swing: 0.3, swingR: 0.1, bob: 0.5, stride: 0.8, sway: 0.6 }, tip: [0, 0.0, 0.8], wind: 1.5, bound: 2.6,
     capsules: [{ a: B.hips, b: B.chest, r: 0.13 }, { a: B.chest, b: B.head, r: 0.12 }, { a: B.legL, b: B.shinL, r: 0.09 }, { a: B.legR, b: B.shinR, r: 0.09 }], // bis zum Kopf, damit der Schleier hinten bleibt
