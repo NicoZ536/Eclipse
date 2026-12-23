@@ -1,6 +1,7 @@
 import '../src/sim/content';
 import { World } from '../src/sim/World';
-import type { PlayerSetup, PlayerInput, MapSpec } from '../src/contracts/sim';
+import type { LevelMap, MapRoom, PlayerSetup, PlayerInput, MapSpec } from '../src/contracts/sim';
+import { walkMask } from '../src/sim/world/gen/validate';
 import type { ClassId, RegionId } from '../src/contracts/ids';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { buildSetup } from '../src/meta/setup';
@@ -26,3 +27,13 @@ function reference() {
 export function budget(ms: number) { const t = Math.min(...Array.from({ length: 6 }, () => cpuMs(1, reference))); return ms * Math.min(3, Math.max(1, t / 17)); }
 /** Bester von `n` Durchläufen: misst den Code, nicht Aufwärmen und Nachbarprozesse */
 export function bestMs(n: number, fn: (i: number) => void) { return Math.min(...Array.from({ length: n }, (_, i) => cpuMs(1, () => fn(i)))); }
+
+/** Verbundene Räume, deren direkter Weg durch Requisiten versperrt ist: Der Fußweg ist viel länger als über das nackte Gelände. Tore gelten als offen. */
+export function blockedRoads(m: LevelMap, r = 0.55): string[] {
+  const W = m.w * 2, full = walkMask(m, r), bare = walkMask({ ...m, props: [] }, r), out: string[] = [];
+  const field = (mask: Uint8Array, o: MapRoom) => { const d = new Int32Array(mask.length).fill(-1), q: number[] = [], put = (i: number, v: number) => { if (i >= 0 && i < d.length && !mask[i] && d[i]! < 0) { d[i] = v; q.push(i); } }; for (const i of core(o)) put(i, 0); for (let k = 0; k < q.length; k++) for (const n of [1, -1, W, -W]) put(q[k]! + n, d[q[k]!]! + 1); return d; };
+  const core = (o: MapRoom) => { const l: number[] = [], x = Math.floor(o.x * 2), z = Math.floor(o.z * 2); for (let j = -12; j <= 12; j++) for (let i = -12; i <= 12; i++) if (i * i + j * j <= 144) l.push((z + j) * W + x + i); return l; };
+  const to = (d: Int32Array, o: MapRoom) => core(o).reduce((b, i) => (d[i]! >= 0 && (b < 0 || d[i]! < b) ? d[i]! : b), -1);
+  for (const a of m.rooms) { const next = m.rooms.filter((b) => b.id > a.id && a.links.includes(b.id) && a.type !== 'secret' && b.type !== 'secret'); if (!next.length) continue; const f = field(full, a), g = field(bare, a); for (const b of next) { const x = to(f, b), y = to(g, b); if (x < 0 || x > y * 1.7 + 40) out.push(`${a.name} – ${b.name}: ${x / 2} m statt ${y / 2} m`); } }
+  return out;
+}

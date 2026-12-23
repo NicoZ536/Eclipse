@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import './helpers';
-import { run, setupFor, spec } from './helpers';
+import { blockedRoads, run, setupFor, spec } from './helpers';
 import { playRun } from './world.bot';
 import type { LevelMap, QuestSpec } from '../src/contracts/sim';
 import { CHAPTERS, questsOf, type QuestText } from '../src/data/chapters';
@@ -27,6 +27,7 @@ describe('Karten der Aufträge', () => {
       const s = { ...spec(siteOf(site)!.region, seed * 7919), quest: questSpec(t, site) }, m = generateLevel(s), seen = flood(walkMask(m, 0.55), m.w, m.spawn.x, m.spawn.z), at = `${site} ${seed}`;
       for (const r of m.rooms) expect(reached(seen, m.w, r.x, r.z, 6), `${at} Raum ${r.name}`).toBe(true);
       for (const i of m.interactables) expect(reached(seen, m.w, i.x, i.z, i.radius + 1.2), `${at} ${i.kind}`).toBe(true);
+      expect(blockedRoads(m), `${at} Straßen`).toEqual([]);
       expect(m.rooms.filter((r) => r.tags.some((v) => v.startsWith('mark:'))).length, at).toBe(t.kind === 'boss' ? 0 : 3); expect(m.rooms.length, at).toBeLessThanOrEqual(13);
       if (t.kind !== 'boss') expect(m.rooms.some((r) => r.type === 'boss' || r.tags.includes('key')), at).toBe(false);
       for (const r of m.rooms.filter((q) => q.tags.includes('lock'))) { const g = m.gates.filter((q) => q.roomId === r.id || (q.closed && q.look === 'hidden')); expect(g.length, `${at} ${r.name}`).toBeGreaterThan(0); expect(r.tags, `${at} ${r.name}`).not.toContain('leaky'); const cut = flood(walkMask(m, 0.3, g), m.w, r.x, r.z); for (const o of m.rooms) if (o !== r && o.type !== 'secret') expect(reached(cut, m.w, o.x, o.z, 1), `${at} ${r.name} offen nach ${o.name}`).toBe(false); }
