@@ -1,13 +1,14 @@
 import type { AccountApi, AppApi, AppEvents, AudioApi, Curtain, GameSession, InputApi, LoadView, RenderApi, ScreenId, SystemState } from '../contracts/app';
 import { EXPEDITION_REGIONS, type ClassId, type CompanionId, type DifficultyId, type EquipSlot, type RegionId } from '../contracts/ids';
 import type { MetaAction, OpenRun, ProfileSave, RunSummary, SettingsSave, ActionResult } from '../contracts/meta';
-import type { GameCommand, MapSpec, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
+import type { GameCommand, LevelMap, MapSpec, QuestSpec, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
 import type { LeaveReason, RunReceipt } from '../contracts/net';
 import { rank } from '../data/items';
 import { StaleSaveError, type SaveStore } from '../meta/save';
 import { NewerSaveError } from '../meta/saving/envelope';
 import { newCharacter } from '../meta/profile';
 import { buildSetup } from '../meta/setup';
+import { questFor } from '../meta/chapters';
 import { BAG_FULL, applyRunResult, canEnter, equipFind } from '../meta/actions';
 import { recordStory } from '../meta/story';
 import { activate, inWorldOf, removeCharacter, startWorld } from '../meta/worlds';
@@ -115,14 +116,15 @@ export class App implements AppApi {
   private denyChange() { this.emit('toast', { text: 'Während einer Expedition kannst du den Wanderer nicht wechseln.', tone: 'info' }); }
   // ---- Vorarbeit
   /** Sekunden bis zum Blick voraus nach einem Wechsel des Bildschirms, 0 = erledigt */ private scoutIn = 0;
-  private specOf(regionId: RegionId, difficulty: DifficultyId, seed: number): MapSpec { return { regionId, seed, difficulty, buildings: { ...this.profile.hub.buildings } }; }
+  private specOf(regionId: RegionId, difficulty: DifficultyId, seed: number, quest: QuestSpec | null = null): MapSpec { return { regionId, seed, difficulty, buildings: { ...this.profile.hub.buildings }, ...(quest ? { quest } : {}) }; }
+  /** Auftrag, mit dem es dorthin ginge: der am Portal gewählte, sonst der erste angebotene */ private questOf(r: RegionId, d: DifficultyId, id?: string) { return questFor(this.profile, r, d, id ?? this.wanted[r]); } private wanted: Partial<Record<RegionId, string>> = {};
   /** Offene Gebiete, das zuletzt erschlossene zuerst */
   private get open() { return EXPEDITION_REGIONS.filter((r) => this.profile.story.unlockedRegions.includes(r)).reverse(); }
   /** Lässt die Karten rechnen, die als Nächstes gebraucht werden. Expeditionen eines Raums würfelt der Server, dort lohnt nur die Zuflucht. */
   private scout() {
     const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { const first = this.prolog?.first; charts.plan(first ? [first, hub] : [hub]); return this.furnish(first ? ['woods'] : this.hubSeen ? [] : ['hub'], first); }
     if (s.state.run.phase !== 'hub') return; const goals = [this.goal, this.open[0], this.lastRegion && this.open.includes(this.lastRegion) ? this.lastRegion : null].filter((r, i, l): r is RegionId => !!r && l.indexOf(r) === i).slice(0, 2);
-    if (!this.coop.active) charts.plan([...new Set([...goals, ...this.open])].map((r) => this.specOf(r, 'wanderer', charts.seed(r)))); this.furnish(goals); // Requisiten auch im Raum: Sie gleichen sich von Karte zu Karte fast ganz
+    if (!this.coop.active) charts.plan([...new Set([...goals, ...this.open])].map((r) => this.specOf(r, 'wanderer', charts.seed(r), this.questOf(r, 'wanderer')))); this.furnish(goals); // Requisiten auch im Raum: Sie gleichen sich von Karte zu Karte fast ganz
   }
   /** am Portal gewähltes Gebiet */ private goal: RegionId | null = null;
   /** Ziel steht fest: Dieses Gebiet kommt bei Karte, Requisiten und Figuren zuerst. Kurz gewartet wird, falls jemand die Karte durchblättert. */
@@ -148,6 +150,7 @@ export class App implements AppApi {
   private *raise(s: GameSession): LoadSteps {
     const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
     if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); if (this.render.raiseLevel) yield* this.render.raiseLevel(s.map, s); else this.render.setLevel(s.map);
+    if (this.draft) try { yield* this.draft(s.map); } catch (e) { console.error('Karte vorzeichnen', e); } // dann zeichnet die Anzeige selbst
   }
   /** `ready`: Alles Nötige lud schon hinter einem Film, die Ankunft wartet auf nichts mehr. */
   private enter(s: GameSession, sent: string, ready = false) {
@@ -177,16 +180,16 @@ export class App implements AppApi {
     if (this.coop.seated) { if (!this.coop.isLeader) { this.coop.setReady(true); return this.go('lobby'); } return this.synced(() => this.coop.hub()); } this.begin('hub', 'wanderer');
   }
   /** Am Portal gewählt, noch nicht aufgebrochen: Der erste Kampf dieses Gebiets lädt schon, im Raum bei allen. */
-  aim(region: RegionId) { this.head(region); this.coop.aim(region); }
-  startExpedition(region: RegionId, difficulty: DifficultyId) {
-    const r = this.depart(region, difficulty); if (r.ok) this.audio.prepare?.(region); return r;
+  aim(region: RegionId, quest?: string) { if (quest) this.wanted[region] = quest; this.head(region); this.coop.aim(region); }
+  startExpedition(region: RegionId, difficulty: DifficultyId, quest?: string) {
+    if (quest) this.wanted[region] = quest; const r = this.depart(region, difficulty); if (r.ok) this.audio.prepare?.(region); return r;
   }
   private depart(region: RegionId, difficulty: DifficultyId): { ok: boolean; message?: string } {
     if (this.loader.busy) return { ok: false, message: 'Das Spiel lädt gerade noch. Einen Moment bitte.' };
     if (this.coop.seated && !this.coop.isLeader) return { ok: false, message: 'Die Raumleitung wählt das Ziel.' };
     if (region !== 'hub' && this.character && this.character.inventory.length >= BAG_FULL) return { ok: false, message: `Dein Gepäck ist randvoll: ${this.character.inventory.length} Gegenstände. Zerlege oder verkaufe zuerst etwas.` };
     if (region !== 'hub' && !canEnter(this.profile, region, difficulty)) return { ok: false, message: 'Dieses Gebiet ist noch versiegelt.' };
-    if (this.coop.seated) { if (this.lobby.status === 'reconnecting') return { ok: false, message: 'Gerade fehlt die Verbindung zum Server. Einen Moment bitte.' }; if (this.lobby.draining) return { ok: false, message: 'Der Server startet gleich neu. Neue Expeditionen sind erst danach möglich.' }; this.synced(() => this.coop.start(region, difficulty)); } else this.begin(region, difficulty); return { ok: true };
+    if (this.coop.seated) { if (this.lobby.status === 'reconnecting') return { ok: false, message: 'Gerade fehlt die Verbindung zum Server. Einen Moment bitte.' }; if (this.lobby.draining) return { ok: false, message: 'Der Server startet gleich neu. Neue Expeditionen sind erst danach möglich.' }; this.synced(() => this.coop.start(region, difficulty, this.questOf(region, difficulty)?.id)); } else this.begin(region, difficulty); return { ok: true };
   }
   /** Ankunft allein: So lange (Zeitpunkt in ms) hält die Welt höchstens still, bis der erste Kampf zu hören ist. Der Name des Gebiets steht derweil im Bild. */ private arriving = 0;
   private arrives(s: GameSession): boolean {
@@ -203,7 +206,7 @@ export class App implements AppApi {
   /** `moved` stellt die Figuren um, bevor die Welt zu sehen ist. */
   private begin(regionId: RegionId, difficulty: DifficultyId, why?: LoadView['why'], moved?: (s: LocalSession) => void) {
     const c = this.character; if (!c) return this.go('create'); if (!this.leaveWorld()) return;
-    const spec = this.specOf(regionId, difficulty, regionId === 'hub' ? HUB_SEED : charts.seed(regionId));
+    const spec = this.specOf(regionId, difficulty, regionId === 'hub' ? HUB_SEED : charts.seed(regionId), regionId === 'hub' ? null : this.questOf(regionId, difficulty));
     this.enterWorld({ place: regionId, why }, () => { const s = new LocalSession(spec, buildSetup(this.profile, c), this.settings.companion); moved?.(s); return s; }, false, spec);
   }
   private enterWorld(view: LoadView, make: () => GameSession, room = false, spec?: MapSpec) { this.dropNext(); this.waiting = false; this.load(view, () => this.build(make, spec), (e) => this.loadFailed(e, room)); }
@@ -337,7 +340,7 @@ export class App implements AppApi {
   /** Laufende, nicht abgerechnete Expedition dieses Geräts. Aus Räumen nicht: Die verbucht der Server. */
   private openRun(): OpenRun | null {
     const s = this.session, c = this.character; if (!(s instanceof LocalSession) || !c || this.isSettled(s) || isProlog(s)) return null; // die erste Mission merkt sich nur ihren Rastpunkt
-    const { phase, regionId, difficulty, seed, time, cleared, secrets, bossDown } = s.state.run; return phase === 'hub' ? null : { id: s.runId, characterId: c.id, savedAt: Date.now(), phase, regionId, difficulty, seed, time, cleared, secrets, bossDown, loot: this.lootOf(s) };
+    const { phase, regionId, difficulty, seed, time, cleared, secrets, bossDown, quest } = s.state.run; return phase === 'hub' ? null : { id: s.runId, characterId: c.id, savedAt: Date.now(), phase, regionId, difficulty, seed, time, cleared, secrets, bossDown, ...(quest ? { quest: { ...quest, marks: [] } } : {}), loot: this.lootOf(s) };
   }
   /** Spielstand, wie er auf das Gerät gehört: samt Zwischenstand. Nach der Abrechnung fehlt dieser, beides ändert sich also in einem Speichervorgang. */
   private snapshot(): ProfileSave { const openRun = this.openRun(); return openRun ? { ...this.profile, openRun } : this.profile; }
@@ -345,7 +348,7 @@ export class App implements AppApi {
   private noteRun() { const r = this.openRun(); if (r && r.time !== this.runSaved) this.dirty = true; }
   /** Geräumte Orte, gefallener Boss, Laufende und seltene Funde werden sofort gesichert. */
   private watchRun() {
-    const s = this.session; if (!(s instanceof LocalSession) || s.state.run.phase === 'hub' || isProlog(s)) return; const r = s.state.run; let m = r.cleared.length + (r.bossDown ? 1e3 : 0) + (r.phase === 'active' ? 0 : 2e3);
+    const s = this.session; if (!(s instanceof LocalSession) || s.state.run.phase === 'hub' || isProlog(s)) return; const r = s.state.run; let m = r.cleared.length + (r.bossDown || r.quest?.complete ? 1e3 : 0) + (r.quest?.done ?? 0) * 40 + (r.phase === 'active' ? 0 : 2e3);
     for (const i of this.lootOf(s).items) if (rank(i.rarity) >= rank('epic')) m += 1e4; if (m === this.runMark) return; this.runMark = m; if (this.isSettled(s)) return; this.dirty = true; if (this.saveIn <= 0) this.saveIn = 0.8;
   }
   /** Die Seite wurde mitten in einer Expedition verworfen: genau einmal abrechnen wie beim Weg zum Titel. Erst auf einer Kopie, damit ein unbrauchbarer Zwischenstand nichts beschädigt. */
@@ -367,6 +370,7 @@ export class App implements AppApi {
   async reload() { this.saveNow(); await Promise.race([this.writing, new Promise((ok) => setTimeout(ok, 1500))]); location.reload(); }
   /** Speichert Offenes und wartet darauf; false = der Stand liegt nicht sicher auf dem Gerät. */
   async flush() { this.save(); await this.writing; return !this.dirty && !this.saveFailed && !this.system.conflict; }
+  /** Von der Oberfläche gesetzt: was sie für eine neue Karte vorzeichnet, in Schritten hinter dem Ladebild */ draft: ((map: LevelMap) => Generator<void, unknown, void>) | null = null;
   /** Von der Oberfläche gesetzt: Ein Fenster oder Gespräch ist offen (die Pause zählt nicht). */ uiBusy: () => boolean = () => false;
   /** Hauptmenü ohne offenes Fenster, ohne Störung und ohne Raum: Nur hier darf eine neue Fassung geladen werden. */
   get inMenu() { const { lost, conflict, recovered } = this.system; return this.screen === 'title' && !this.session && !this.nextWorld && !this.coop.active && !this.awaiting && !lost && !conflict && !recovered && !this.uiBusy(); }

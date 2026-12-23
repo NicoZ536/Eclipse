@@ -18,10 +18,13 @@ export const ZONE_SOUND: Record<string, Impact> = {
   frost_echo: Z('ar_frost_echo', 0.1), frostflask: Z('imp_ice', 0.1, { db: 5 }), ice_burst: Z('imp_ice', 0.1, { db: 4 }), mirror_burst: Z('imp_ice', 0.1, { db: 7 }), cold_spring: Z('imp_ice', 0.2, { db: 2 }),
   hex: Z('imp_dark', 0.1, { db: 3 }), rift: Z('imp_dark', 0.08, { db: 8, rate: 0.85, run: [-1, 0] }), void_rift_line: Z('eh_rift', 0.1, { run: [-0.4, 0.01] }), fold_exit: Z('imp_dark', 0.1, { db: 8 }), void_thorn: Z('imp_dark', 0.08, { db: 6, run: [-0.5, 0.02] }), shadow_pool: Z('imp_dark', 0.08, { db: 7, rate: 0.85, run: [-1, 0] }), fold_scar: Z('imp_dark', 0.1, { db: 2, rate: 0.8 }), crystal_mine: Z('imp_arcane', 0.1, { db: 5 }),
   smoke: Z('sp_smoke_burst', 0.1), arrow_rain: Z('arrow_rain', 0.3), poison_pool: Z('pool_poison', 0.25),
+  // Zwischengegner
+  arrow_volley: Z('arrow_rain', 0.4), arrow_mark: Z('arrow_rain', 0.35, { db: -3, rate: 1.1 }), baptism_pool: Z('boss_drowned_oracle_geyser', 0.15, { db: -8, rate: 1.25 }), baptism_burst: Z('boss_drowned_oracle_geyser', 0.07, { run: [-1, 0.01] }), tide_ring: Z('boss_drowned_oracle_tide', 0.4, { db: -7, rate: 1.25 }),
+  hot_chain: Z('imp_fire', 0.1, { db: 2, rate: 0.85, plus: 'hit_metal' }), chain_ring: Z('hit_metal', 0.4, { db: 3, rate: 0.55 }), shackle: Z('hit_metal', 0.1, { db: 2, rate: 0.7 }), chain_link: Z('wall_crash', 0.1, { db: -4, rate: 1.05 }),
 };
 /** Schleife je Zone, solange sie wirkt. Wände in Bewegung (`WALL_LOOP`) klingen schon kurz vorher. */
 export const ZONE_LOOP: Record<string, string> = {
-  fire_pool: 'zl_fire', ember_pool: 'zl_fire', burning_ground: 'zl_fire', flame_circle: 'zl_fire', fire_trail: 'zl_fire', lava_fissure: 'zl_fire', hunting_fissure: 'zl_fire', echo_embers: 'zl_fire', wrath_aura: 'zl_fire',
+  fire_pool: 'zl_fire', ember_pool: 'zl_fire', burning_ground: 'zl_fire', flame_circle: 'zl_fire', fire_trail: 'zl_fire', lava_fissure: 'zl_fire', hot_chain: 'zl_fire', hunting_fissure: 'zl_fire', echo_embers: 'zl_fire', wrath_aura: 'zl_fire',
   poison_pool: 'zl_poison', venom_wake: 'zl_poison', plague_pool: 'zl_poison', blizzard: 'zl_frost', ice_ground: 'zl_frost', frost_field: 'zl_frost', frost_trail: 'zl_frost', cold_spring: 'zl_frost',
   shadow_pool: 'zl_dark', smoke: 'zl_dark', shade_mist: 'zl_dark', judgement_mark: 'zl_dark', eclipse_void: 'zl_dark', fold_scar: 'zl_dark', wandering_void: 'zl_dark', void_rift: 'zl_dark',
   bulwark: 'zl_ward', warding_banner: 'zl_ward', soul_well: 'zl_ward', safe_bubble: 'zl_ward', protect_field: 'zl_ward', void_beam: 'zl_beam', gaze_beam: 'zl_beam', tidal_wave: 'do_wave_loop', lava_flood: 'zl_roll', echo_flood: 'do_wave_loop',
@@ -37,7 +40,7 @@ export const ZONE_LOOP: Record<string, string> = {
 interface Rise extends Impact { most: number; lead?: number; laid?: boolean; reverse?: boolean }
 const R = (name: string, every: number, most: number, o: Omit<Rise, 'name' | 'every' | 'most'> = {}): Rise => ({ name, every, most, ...o });
 export const RISE: Record<string, Rise> = {
-  ash_meteor: R('at_meteor_fall', 0.2, 3), leap_landing: R('at_leap_fall', 0.5, 1, BIG), geyser: R('do_gurgle', 0.45, 2), echo_hammer: R('eh_hammer_fall', 0.4, 2), thorn_ring: R('hs_ring_grow', 1, 1, BIG), thorn_trail: R('hs_thorn_ripe', 0.3, 1, { laid: true, db: -7, rate: 0.6 }),
+  ash_meteor: R('at_meteor_fall', 0.2, 3), leap_landing: R('at_leap_fall', 0.5, 1, BIG), geyser: R('do_gurgle', 0.45, 2), echo_hammer: R('eh_hammer_fall', 0.4, 2), baptism_burst: R('do_gurgle', 0.45, 2, { rate: 1.1 }), thorn_ring: R('hs_ring_grow', 1, 1, BIG), thorn_trail: R('hs_thorn_ripe', 0.3, 1, { laid: true, db: -7, rate: 0.6 }),
   /* zieht sich zusammen, bevor es aufreißt */ eclipse_void: R('eclipse_blast', 1, 1, { ...BIG, db: -13, rate: 0.7, reverse: true }),
   tidal_wave: R('do_wave_go', 0.5, 2, { ...BIG, lead: 0.7 }),
 };

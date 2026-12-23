@@ -140,7 +140,7 @@ function meleeSpot(d: Duo, t: Actor) {
 }
 /** Fernkampf: Abstand und freie Sicht, seitlich versetzt zur Schusslinie des Spielers. Bei Bossen weiter weg. */
 function rangedSpot(d: Duo, t: Actor, keep: number) {
-  const { w, a, o } = d, n = navOf(w), m = a.mem, gap = gapTo(a, t); if (t.boss) keep += 1.5; a.intent.face = angleTo(a.x, a.z, t.x, t.z);
+  const { w, a, o } = d, n = navOf(w), m = a.mem, gap = gapTo(a, t); if (t.boss || t.midboss) keep += 1.5; a.intent.face = angleTo(a.x, a.z, t.x, t.z);
   const inLine = Math.abs(angleDiff(angleTo(o.x, o.z, t.x, t.z), angleTo(o.x, o.z, a.x, a.z))) < 0.3 && dist(o.x, o.z, a.x, a.z) < dist(o.x, o.z, t.x, t.z), ok = gap > keep * 0.6 && gap < keep * 1.3 && !inLine && lineClear(w, a.x, a.z, t.x, t.z);
   if (ok) { m.spot = undefined; return; }
   if (!m.spot || d.now > m.spotEnd) {

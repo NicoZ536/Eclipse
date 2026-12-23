@@ -41,7 +41,7 @@ export function carveVault(c: MapCanvas, r: GenRoom, ang: number, ground: number
   c.carve(sdCircle(v.x, v.z, 3.9), v, 6, ground); c.carve(sdBox(m.x, m.z, 2, 4, ang), m, 7, ground); c.keep(sdBox(m.x, m.z, 1.8, 4.5, ang), m, 8);
 }
 
-export function populate(x: RoomCtx, side: Side | undefined, region: Region) {
+export function populate(x: RoomCtx, side: Side | undefined, region: Region, /** Auftragskarte: Die Stämme am Feuer rücken etwas ab, sonst bleiben alle Karten, wie sie waren */ quest = false) {
   const { c, room: r } = x, res = REGION_RESOURCE[region];
   const chest = (s: Stage, tier: number, data = {}) => s.thing('chest', 0, 0, { prompt: 'Truhe öffnen', hold: 0.6, data: { tier, ...data } });
   switch (r.type) {
@@ -49,7 +49,7 @@ export function populate(x: RoomCtx, side: Side | undefined, region: Region) {
     case 'shrine': { const s = x.at(x.spot()!, r.r - 3.2); s.thing('shrine', 0, 0, { prompt: 'Am Schrein beten', hold: 0.8, radius: 1, data: { blessing: c.rng.pick(BLESSINGS) } }); shrineNook(s); break; }
     case 'event': case 'merchant': side!.event!.place(x.at(x.spot()!, r.r - 3.6), x); break;
     case 'puzzle': if (side!.puzzle === 'seal') sealPuzzle(x, side!.vault!.ang); else runePuzzle(x); break;
-    case 'camp': { const s = x.mid(x.rng.range(0, TAU)); s.put('campfire', 0, 0, 0, { onLane: true, light: '#ffa04e' }); s.thing('campfire', 0, 0, { prompt: 'Am Feuer rasten', hold: 1, radius: 1.2, data: { prop: true } }); s.put('log', -2.5, 0.4, 1.4, { onLane: true, variant: 0 }); s.put('log', 2.3, -0.9, 1.95, { onLane: true, variant: 0 }); /* Längsachse quer zum Feuer */ break; }
+    case 'camp': { const s = x.mid(x.rng.range(0, TAU)); s.put('campfire', 0, 0, 0, { onLane: true, light: '#ffa04e' }); s.thing('campfire', 0, 0, { prompt: 'Am Feuer rasten', hold: 1, radius: 1.2, data: { prop: true } }); s.put('log', quest ? -2.8 : -2.5, 0.4, 1.4, { onLane: true, variant: 0 }); s.put('log', quest ? 2.7 : 2.3, quest ? -1 : -0.9, 1.95, { onLane: true, variant: 0 }); /* Längsachse quer zum Feuer */ break; }
     case 'secret': { const s = x.at(x.spot()!, r.r - 2.8); chest(s, 3); s.thing('lore', -2, 0.3, { prompt: 'Aufzeichnung lesen', radius: 0.5, data: { region } }); s.thing('resource', 2.1, 0.2, { prompt: 'Abbauen', hold: 1, data: { resource: res, amount: 6 } }); break; }
     default: break;
   }
@@ -82,7 +82,7 @@ export function sprinkle(c: MapCanvas, p: Plan, ctx: Map<number, RoomCtx>, regio
   const open = p.rooms.filter((r) => r.slot === 'fight' || r.slot === 'key' || r.slot === 'side');
   // Räume ohne guten Platz überspringen, bis die gewünschte Zahl steht
   const spread = (rooms: GenRoom[], n: number, d: number, put: (s: Stage, r: GenRoom) => void) => { for (const r of c.rng.shuffle([...rooms])) { if (n <= 0) return; const s = rim(r, d); if (s) { put(s, r); n--; } } };
-  spread(open, 9, 1.8, (s, r) => s.thing('resource', 0, 0, { prompt: 'Abbauen', hold: 1, data: { resource: res, amount: 2 + Math.round(r.depth * 3) } }));
-  spread([...open, p.rooms.find((r) => r.slot === 'camp')!], 5, 2.4, (s) => s.thing('lore', 0, 0, { prompt: 'Aufzeichnung lesen', radius: 0.5, data: { region } }));
+  spread(open, Math.min(9, Math.ceil(open.length * 0.75)), 1.8, (s, r) => s.thing('resource', 0, 0, { prompt: 'Abbauen', hold: 1, data: { resource: res, amount: 2 + Math.round(r.depth * 3) } }));
+  spread([...open, ...p.rooms.filter((r) => r.slot === 'camp').slice(0, 1)], 5, 2.4, (s) => s.thing('lore', 0, 0, { prompt: 'Aufzeichnung lesen', radius: 0.5, data: { region } }));
   for (const r of open) if (c.rng.chance(0.75)) { const s = rim(r, 2.8); if (s) pots(s, c.rng.int(2, 4)); }
 }

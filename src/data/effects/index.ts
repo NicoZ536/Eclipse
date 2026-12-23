@@ -7,3 +7,6 @@ import './soulcaller';
 import './boons';
 import './legendaries';
 import './traits';
+import './relics';
+import './relics2';
+import './sets';

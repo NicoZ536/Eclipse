@@ -14,7 +14,7 @@ import { fitStep } from './goods';
 // ---------------------------------------------------------------- Vorräte und Kosten
 /** Vorräte, die der Spieler kennt: Grundstoffe, bereiste Regionen oder ein Bestand. */
 export const knownResources = (p: ProfileSave): ResourceId[] => RESOURCE_IDS.filter((r) => ['gold', 'essence', 'shards'].includes(r) || p.resources[r] > 0 || exchangeable(p, r));
-const stockList = (p: ProfileSave) => h('ul.bl-stock', knownResources(p).map((r) => h('li', { class: 'res-' + r }, icon(r), h('span', RESOURCE_NAME[r]), h('b', num(p.resources[r])))));
+export const stockList = (p: ProfileSave) => h('ul.bl-stock', knownResources(p).map((r) => h('li', { class: 'res-' + r }, icon(r), h('span', RESOURCE_NAME[r]), h('b', num(p.resources[r])))));
 /** Vorratsleiste: die Grundstoffe; Schweben oder Antippen nennt alle Namen und Mengen. */
 export function purse(ui: Ui, only?: ResourceId[]): HTMLElement {
   const p = ui.app.profile, list = only ?? ((ui.phone ? ['gold', 'essence'] : ['gold', 'essence', 'shards']) as ResourceId[]);
@@ -49,7 +49,7 @@ export const pips = (n: number, max: number, cls = '') => h('span.bl-pips', { cl
 export interface BuildingTab { id: string; label: string; /** Kurzform für das Telefon */ short?: string; icon: string; badge?(): number; draw(): Child }
 export interface BuildingView extends View { redraw(): void; show(tab: string): void; readonly tab: string }
 /** Ausbau: Stufe, jetzige und nächste Wirkung, Kosten. */
-function works(ui: Ui, id: BuildingId): Child {
+export function works(ui: Ui, id: BuildingId): Child {
   const b = buildingInfo(ui.app.profile, id), cost = b.cost, lack = lackText(ui.app.profile, cost);
   return h('div.bl-works', h('div.bl-level', pips(b.level, b.max, 'big'), h('span', b.level ? `Stufe ${b.level} von ${b.max}` : 'Noch verfallen')),
     h('dl.bl-steps.scroll', { 'data-keep': 'steps' }, h('dt', 'Jetzt'), h('dd', b.current), b.next ? [h('dt.next', `Stufe ${b.level + 1}`), h('dd.next', b.next)] : [h('dt.next', 'Fertig'), h('dd.next', 'Dieses Gebäude ist voll ausgebaut.')]),
@@ -74,7 +74,7 @@ export function buildingView(ui: Ui, id: BuildingId, list: BuildingTab[], o: { s
   };
   /** Alle Reiter müssen ohne Wischen zu sehen sein: Bei Platzmangel weichen erst die Zeichen, dann Titel, Vorrat und Beschriftungen (`bl-fit1`–`4`). Gemessen statt aus der Fensterbreite geraten, denn Kerbe und Anzeigegröße zählen mit. */
   const fit = () => {
-    const nav = head.querySelector<HTMLElement>('.tabs'), set = (n: number) => { for (let i = 1; i <= 4; i++) el.classList.toggle('bl-fit' + i, i <= n); }; if (!nav || !nav.isConnected) return set(0);
+    const nav = head.querySelector<HTMLElement>('.tabs'), set = (n: number) => { for (let i = 1; i <= 4; i++) el.classList.toggle('bl-fit' + i, i <= n); }; if (!nav || !nav.isConnected || (ui.phone && ui.portrait)) return set(0); // hochkant liegen die Reiter als Leiste unten und teilen sich die Breite
     fitStep(4, (n) => { set(n); return nav.scrollWidth <= nav.clientWidth + 1; }); const on = nav.querySelector<HTMLElement>('[aria-selected="true"]'); if (on && nav.scrollWidth > nav.clientWidth + 1) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   };
   const watch = new ResizeObserver(fit); watch.observe(el);

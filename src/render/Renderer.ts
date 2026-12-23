@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Backdrop, GameSession, PerfInfo, RenderApi } from '../contracts/app';
-import type { LevelMap, SimEvent } from '../contracts/sim';
+import type { ClassId } from '../contracts/ids';
+import type { FigureLook, LevelMap, SimEvent } from '../contracts/sim';
 import type { SettingsSave } from '../contracts/meta';
 import { lerp } from '../core/math';
 import { environmentSteps, type Environment, type EnvDeps } from './environment';
@@ -23,18 +24,19 @@ import { deviceInfo, Governor, guessPhone, guessTier, pixelScale, qualityFor, re
 import { ProgramKeeper, linked, warmSteps, type WarmPlan } from './core/warm';
 import { SightWindows } from './sight';
 import { FigureStage, watchActor } from './stage';
+import { Stills } from './still';
 import type { Figure } from './figures';
 import { finishSteps, meanwhile, type Steps } from './figures/core/tables';
 import { Warmup } from './warm';
-import { GpuMeter, Trace } from './trace';
+import { GpuMeter, Laps, Trace } from './trace';
 
 /** Verbindet Kamera, Umgebung, Figuren, Effekte, Nachbearbeitung und Qualitätsautomatik. */
 export class Renderer implements RenderApi {
-  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q); private sight = new SightWindows(this.scene, this.u); private warmup = new Warmup();
+  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q, () => !!this.back?.film); private sight = new SightWindows(this.scene, this.u); private warmup = new Warmup();
   private env: Environment | null = null; private map: LevelMap | null = null; private fx: Fx; private tex: BakedTextures; private lights: LightPool; private post: Post | null = null; private thin?: boolean; private mats: EnvDeps['mats'] = new Map();
   private back: BackdropScene | null = null; private backSpec: Backdrop | null = null;
   private q: QualitySettings; private gov: Governor; private device: Tier; /** geschätzte Stufe ohne gemerkte Senkung: Sie bestimmt die Schärfe der Menübühne */ private guess: Tier; private top: Tier; private phone: Phone; private choice: SettingsSave['quality'] | null = null; private setZoom = NaN; private programs: ProgramKeeper;
-  /** Fläche der Leinwand in Punkten (nicht die des Fensters: iOS verkleinert `innerWidth` beim Hineinzoomen) */ private w = 1; private h = 1; private sized = ''; private face = ''; /** Rechenzeit des ganzen letzten Bildes, von der Hauptschleife gemeldet */ private spent = 0; /** Fenster oder Pause: Die Messung ruht */ private quiet = false; private pacer = new Pacer(); private trace = new Trace(); private meter: GpuMeter; /** Kampf läuft: kein Umbau und kein höherer Takt auf Probe */ private fight = false;
+  /** Fläche der Leinwand in Punkten (nicht die des Fensters: iOS verkleinert `innerWidth` beim Hineinzoomen) */ private w = 1; private h = 1; private sized = ''; private face = ''; /** Rechenzeit des ganzen letzten Bildes, von der Hauptschleife gemeldet */ private spent = 0; /** Fenster oder Pause: Die Messung ruht */ private quiet = false; private pacer = new Pacer(); private trace = new Trace(); /** nur mit Messblatt */ private laps: Laps | null = null; private meter: GpuMeter; /** Kampf läuft: kein Umbau und kein höherer Takt auf Probe */ private fight = false;
   private lastNow = 0; private cpu = 0; private lost = false; private ray = new THREE.Raycaster(); private ndc = new THREE.Vector2(); private v = new THREE.Vector3();
   perf: PerfInfo = { fps: 60, frameMs: 16, tier: 'medium', drawCalls: 0, triangles: 0, pixelRatio: 1, memoryMb: 0 };
 
@@ -44,9 +46,9 @@ export class Renderer implements RenderApi {
     gl.debug.checkShaderErrors = !!import.meta.env?.DEV; // die Fehlerabfrage wartet auf jede Übersetzung einzeln
     const d = deviceInfo(gl.getContext()); this.phone = guessPhone(d); this.top = topTier(d); this.guess = guessTier(d); this.device = recallTier(this.guess); this.gov = this.govern(true, this.device); this.meter = new GpuMeter(gl.getContext() as WebGL2RenderingContext, (ms) => this.trace.measured(ms)); this.q = qualityFor(this.device, this.phone); this.programs = new ProgramKeeper(gl);
     // Kontextverlust (iOS bei Speicherdruck): Three.js lädt Puffer selbst neu, die GPU-gebackenen Texturen müssen wir neu erzeugen
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.tellLost(true); });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.stills.drop(); this.tellLost(true); });
     canvas.addEventListener('webglcontextrestored', () => { installShadowPass(gl); installShadowOnly(gl); /* der Schattendurchgang ist ein neuer */ this.tex.bake(gl); gl.shadowMap.needsUpdate = true; this.lost = false; this.gov.rest(3); this.sized = this.face = ''; this.resize(); this.tellLost(false); });
-    this.tex = createTextures(gl); this.lights = new LightPool(this.scene, this.q); this.fx = this.makeFx(); this.applyQuality(); this.resize();
+    this.stills = new Stills(gl, () => this.q); this.tex = createTextures(gl); this.lights = new LightPool(this.scene, this.q); this.fx = this.makeFx(); this.applyQuality(); this.resize();
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(canvas);
   }
   private tellLost: (lost: boolean) => void = () => {}; onLost(fn: (lost: boolean) => void) { this.tellLost = fn; }
@@ -131,23 +133,25 @@ export class Renderer implements RenderApi {
   /** Die Stilvorgabe legt die Blickrichtung fest. */
   rotateCamera(_d: number) {}
   zoomCamera(d: number) { this.rig.zoomBy(d); }
-  handle(e: SimEvent, s: GameSession) { this.fx.handle(e, s); }
+  handle(e: SimEvent, s: GameSession) { this.fx.handle(e, s); this.stage.handle(e, s); }
   watch(actorId: number | null) { watchActor(actorId); }
+  private stills: Stills;
+  still(id: ClassId, look: FigureLook, w: number, h: number, tint = 0) { return this.lost ? Promise.resolve(null) : this.stills.order(id, look, w, h, tint); }
   levelUp(actorId: number) { this.fx.levelUp?.(actorId); }
 
   // ---- Bild
   frame(s: GameSession | null, dt: number) {
     if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.quiet || this.lifting ? 'none' : this.gov.frame(ms, Math.max(this.cpu, this.spent)); this.lastNow = now; if (change === 'tier' && !this.back?.film) { if (this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } else if (change === 'scale') this.resize(false);
-    const { gl, rig, back } = this; gl.info.reset();
+    const { gl, rig, back, laps } = this; gl.info.reset(); laps?.start();
     let danger = 0;
     if (back) { this.gov.busy = this.fight = false; this.sight.clear(); back.update(dt, this.w / this.h); if (back.film) { this.post?.theme(back.theme); gl.toneMappingExposure = back.theme.exposure; } else films.idle(3); if (!s) this.stage.idle(); }
     else {
-      if (s) { this.stage.sync(s, dt); danger = s.state.mood.danger; } this.gov.busy = this.fight = danger > (this.fight ? 0.1 : 0.3);
-      rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus);
+      if (s) { this.stage.sync(s, dt); laps?.lap('Figuren'); danger = s.state.mood.danger; } this.gov.busy = this.fight = danger > (this.fight ? 0.1 : 0.3);
+      rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); laps?.lap('Umgebung'); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus); laps?.lap('Effekte');
     }
     flushUploads(gl); if (!back && s && this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); })) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1); gl.info.reset(); }
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger); else { gl.setRenderTarget(null); gl.render(scene, cam); }
-    this.programs.keep(scene); back?.drawn?.(gl.domElement); this.cpu = performance.now() - now; this.measure(ms);
+    this.programs.keep(scene); back?.drawn?.(gl.domElement); this.stills.work(); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms);
   }
   /** Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = auslassen, siehe pacing.ts */
   pace(now: number) { return this.pacer.step(now, this.spent, this.fight, this.quiet); }
@@ -158,11 +162,13 @@ export class Renderer implements RenderApi {
     const d = deviceInfo(this.gl.getContext()), { q, perf } = this;
     return this.trace.text([`ROGUE DUO – Leistungsbericht`, `Browser: ${navigator.userAgent}`, `Bildschirm: ${this.w} x ${this.h} Punkte, Dichte ${devicePixelRatio}, ${d.cores} Kerne, ${d.gpu}`, `Stufe: ${perf.tier}${this.gov.auto ? ' (automatisch)' : ''}, Kantenglättung ${this.post?.target.samples ?? 0}, Schatten ${q.shadows ? q.shadowMap : 'aus'}, Bildrate ${this.pacer.saving ? '60' : 'automatisch'}`]);
   }
+  probe(extra: () => [string, string][]) { this.trace.extra = extra; return (this.laps = new Laps()); }
   private seen = 0; /** Speicherstand nur einmal je Sekunde: Die Abfrage selbst kostet Chrome bis zu 2 ms */
   private measure(ms: number) {
     const p = this.perf, r = this.gl.info.render; p.drawCalls = r.calls; p.triangles = r.triangles;
     if (ms < 250) p.frameMs = lerp(p.frameMs, ms, 0.05); p.fps = 1000 / p.frameMs; p.held = this.gov.held && !this.backSpec;
-    if (this.trace.frame(ms, Math.max(this.cpu, this.spent))) this.trace.close({ hz: this.pacer.tick ? 1000 / this.pacer.tick : 0, every: this.pacer.every, scale: this.gov.scale, px: p.pixelRatio, tier: p.tier, held: this.gov.held, calls: r.calls, tris: r.triangles, fight: this.fight, place: this.backSpec ? 'Menü' : this.quiet ? 'Fenster' : 'Welt' });
+    const { memory: m, programs } = this.gl.info;
+    if (this.trace.frame(ms, Math.max(this.cpu, this.spent), this.pacer.tick * this.pacer.every, this.laps?.last)) this.trace.close({ stock: [m.geometries, m.textures, programs?.length ?? 0], hz: this.pacer.tick ? 1000 / this.pacer.tick : 0, every: this.pacer.every, scale: this.gov.scale, px: p.pixelRatio, tier: p.tier, held: this.gov.held, calls: r.calls, tris: r.triangles, fight: this.fight, place: this.backSpec ? 'Menü' : this.quiet ? 'Fenster' : 'Welt' });
     if (p.frameMs > 21) this.meter.after(performance.now()); if (this.seen++ % 60 === 0) p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
   }
   screenToGround(px: number, py: number) { this.ray.setFromCamera(this.ndc.set((px / this.w) * 2 - 1, -(py / this.h) * 2 + 1), this.rig.cam); const o = this.ray.ray, t = -(o.origin.y - 0.9) / o.direction.y; return { x: o.origin.x + o.direction.x * t, z: o.origin.z + o.direction.z * t }; }

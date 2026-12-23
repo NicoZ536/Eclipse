@@ -1,6 +1,7 @@
 import type { Actor } from '../contracts/sim';
 import type { World } from './World';
 import { dist2 } from '../core/math';
+import { pace } from '../data/pace';
 
 /** Skalierung nach Gruppengröße: einzige Quelle für alles, was von der Zahl der Spieler abhängt. Regeln in docs/SERVER.md, Abschnitt 3. */
 export type PartySize = 1 | 2 | 3 | 4;
@@ -8,7 +9,7 @@ export interface PartyScale {
   /** Leben jedes Gegners */ foeHp: number; foeDamage: number; foePoise: number;
   /** zusätzlich zu foeHp, beim Auftritt des Bosses */ bossHp: number; bossPoise: number; /** zusätzlich zu foeDamage: Seine Schläge verteilen sich auf mehr Köpfe */ bossDamage: number; /** Atempause nach Angriffen */ bossRest: number;
   /** Punkte je Welle */ waveBudget: number; /** Köpfe je Welle; was darüber hinausginge, wird zu Eliten */ maxWave: number; /** Eliten in der letzten Welle eines Schlüsselkampfs */ keyElites: number;
-  /** Erfahrung je Gegner und Fundchance je gewöhnlichem Gegner, je Kopf. Truhen, Bosse und Ereignisse bleiben voll. */ reward: number;
+  /** Fundchance je gewöhnlichem Gegner, je Kopf (Erfahrung: `partyXp`). Truhen, Bosse und Ereignisse bleiben voll. */ reward: number;
   /** Fundchance je Elite, je Kopf: Größere Gruppen treffen gut doppelt so viele, und Eliten tragen den größten Teil der Beute. */ eliteReward: number;
   /** Abklingzeit der Synergien je Ziel */ synergyCooldown: number;
   /**
@@ -25,6 +26,8 @@ export const PARTY: Readonly<Record<PartySize, PartyScale>> = {
   4: { foeHp: 2.1, foeDamage: 1.1, foePoise: 1.5, bossHp: 2.25, bossPoise: 1.8, bossDamage: 1.35, bossRest: 0.55, waveBudget: 2, maxWave: 12, keyElites: 3, reward: 0.72, eliteReward: 0.45, synergyCooldown: 1.5, maxFoes: 18, salvo: 1.5 },
 };
 /** Tempo des Aufrichtens nach Zahl der Helfer */ export const REVIVE_SPEED: Readonly<Record<1 | 2 | 3, number>> = { 1: 1, 2: 1.5, 3: 1.8 };
+/** Erfahrung je Gegner und Kopf. Im neuen Tempo so gemessen, dass Gruppen nur wenig schneller aufsteigen als ein einzelner Held (docs/FORTSCHRITT.md). Bosse bleiben voll. */
+export const partyXp = (players: number): number => pace().partyXp[Math.max(1, Math.min(4, Math.round(players) || 1)) - 1]!;
 export const partyScale = (players: number): PartyScale => PARTY[Math.max(1, Math.min(4, Math.round(players) || 1)) as PartySize];
 
 /** Werte für diese Welt. Es zählt jeder, dessen Platz im Lauf nicht endgültig frei wurde, auch Getrennte und Gefallene. */

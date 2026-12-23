@@ -1,4 +1,5 @@
 /** Ziele und Erfolge. Fortschritt wird aus dem Spielstand berechnet, Belohnungen verbucht meta/goals. */
+import { pace } from './pace';
 import type { BossId, ResourceId } from '../contracts/ids';
 import { BOSS_IDS, DIFFICULTY_IDS, EQUIP_SLOTS } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
@@ -37,7 +38,7 @@ export const GOALS: readonly GoalDef[] = [
   g('g_kills3', 'combat', 'skull', 'Eine ganze Armee', 'Besiege 5.000 Gegner.', 5000, { gold: 5000, shards: 40 }, (p) => sum(p, (c) => c.stats.kills)),
   g('g_bosses', 'combat', 'boss', 'Immer wieder siegreich', 'Kehre 15-mal siegreich zurück.', 15, { essence: 250, shards: 20 }, (p) => sum(p, (c) => c.stats.victories)),
   g('g_unscathed', 'combat', 'shield', 'Ohne zu fallen', 'Schließe eine Expedition auf Veteran oder höher ab, ohne zu Boden zu gehen.', 1, { essence: 150, shards: 12 }, (p) => n(p, 'unscathed')),
-  g('g_swift', 'combat', 'time', 'Kurzer Prozess', 'Schließe eine Expedition in weniger als 10 Minuten ab.', 1, { gold: 800, essence: 80 }, (p) => n(p, 'swift')),
+  { ...g('g_swift', 'combat', 'time', 'Kurzer Prozess', '', 1, { gold: 800, essence: 80 }, (p) => n(p, 'swift')), /* Aufträge sind von Natur aus kurz, dort zählt nur der Weg zum Boss */ get desc() { return pace().chapters ? 'Besiege einen Boss und kehre in weniger als 10 Minuten zurück.' : 'Schließe eine Expedition in weniger als 10 Minuten ab.'; } },
   g('g_return', 'combat', 'revive', 'Noch einmal', 'Siege in einem Gebiet, in dem du schon einmal gescheitert bist.', 1, { gold: 400, essence: 60 }, (p) => n(p, 'return')),
   // Sammlung
   g('g_legend', 'collection', 'legendary', 'Die erste Legende', 'Finde einen legendären Gegenstand.', 1, { essence: 80, shards: 6 }, (p) => n(p, 'legendary')),

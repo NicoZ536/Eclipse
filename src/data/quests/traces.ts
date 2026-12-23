@@ -1,0 +1,27 @@
+/**
+ * Spuren suchen: drei Ziele in beliebiger Reihenfolge, nichts ist abgesperrt. Nach dem zweiten folgen Verfolger, nach dem dritten kommt der Hinterhalt,
+ * und genau dort endet der Auftrag.
+ */
+import { compose, healOrb, startFight, waveBudget } from '../../sim/world/api';
+import { addQuest, finishQuest, markDone, markThing, questOf, seekAim, tell, textOf } from '../../sim/world/quests';
+import { QUEST_USE } from '../../sim/world/quests/use';
+import { roomById } from '../../sim/world/encounters';
+import { fx, stalk } from '../events/kit';
+
+addQuest('traces', {
+  setup() {},
+  update() {},
+  aim(w) {
+    const last = w.mem.lastTrace as number | undefined; if (last === undefined) return seekAim(w, w.mem.here ?? -1);
+    return { text: textOf(w)?.then ?? 'Besiegt alle Gegner', at: questOf(w).marks[last] };
+  },
+});
+QUEST_USE.traces = {
+  use(w, i, by) {
+    const q = questOf(w), last = q.done + 1 >= q.need; fx(w, i, i.data.lit ? 'shrine_bless' : 'cleanse', 'spirit', 4); healOrb(w, i.x, i.z, 0.15);
+    markDone(w, i.data.n, last ? {} : { boon: 'Lohn der Suche' });
+    if (!last) { if (q.done === q.need - 1) { stalk(w, by, w.rng.chance(0.5) ? 'shadeling' : 'lost', 3 + w.players.length, 8); tell(w, 'Ihr werdet verfolgt!', 'bad'); } return; }
+    w.mem.lastTrace = i.data.n; const r = roomById(w, i.roomId)!, d = Math.max(0.5, r.depth); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.5 });
+    startFight(w, r.id, { kind: 'ambush', waves: [compose(w, waveBudget(w, d, 0.9), d), compose(w, waveBudget(w, d, 1.1), d, 1)], onDone: () => finishQuest(w, markThing(w, i.data.n) ?? r, r.id) });
+  },
+};

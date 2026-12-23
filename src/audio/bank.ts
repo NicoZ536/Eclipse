@@ -28,7 +28,8 @@ export class Bank {
     this.larder = new Larder(base); this.posts = Object.fromEntries((Object.keys(CAPS) as Post[]).map((p) => [p, new SoundCache(base, ctx, Infinity, CAPS[p] * MIB, this.larder)])) as Record<Post, SoundCache>;
     for (const [p, c] of Object.entries(this.posts)) { c.held = () => this.held; c.wanted = p === 'loops' ? (f) => this.near.has(f) : (f) => this.wanted.has(f); }
   }
-  private cache(name: string) { return this.posts[postOf(name, this.own)]; }
+  /** Posten je Klang, gemerkt je eigener Klasse: Beim Vorladen fragt jedes Bild hundertfach danach */ private known = new Map<string, Post>(); private knownFor: ClassId | null = null;
+  private cache(name: string) { if (this.knownFor !== this.own) { this.knownFor = this.own; this.known.clear(); } let p = this.known.get(name); if (!p) this.known.set(name, (p = postOf(name, this.own))); return this.posts[p]; }
   has(name: string) { const c = this.cache(name), files = MANIFEST.sfx[name]; if (files) for (const f of files) if (c.has(f)) return true; return false; }
   complete(name: string) { const c = this.cache(name); return MANIFEST.sfx[name]?.every((f) => c.has(f)) ?? true; }
   hasFile(name: string, file: string) { return this.cache(name).has(file); }

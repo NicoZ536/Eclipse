@@ -1,6 +1,6 @@
 /**
  * Entwicklerwerkzeug: Screenshots und Zustandsabfragen im echten Browser.
- * node e2e/shot.mjs <ziel.png> [--size 1280x720] [--touch] [--region woods] [--cls guardian] [--wait 3] [--quality low|medium|high] [--dpr 3] [--no-ui] [--eval "js"] [--keys KeyW,Mouse0]
+ * node e2e/shot.mjs <ziel.png> [--size 1280x720] [--touch] [--region woods] [--cls guardian] [--wait 3] [--quality low|medium|high] [--dpr 3] [--no-ui] [--midboss raven_hunter [--turn]] [--eval "js"] [--keys KeyW,Mouse0]
  * --quality hält Stufe und Auflösung fest; ohne Grafikkarte regelt das Spiel sie sonst stark herunter.
  * Startet Vite selbst. window.__app ist im Dev-Modus verfügbar.
  */
@@ -13,7 +13,8 @@ const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: +opt('dpr', '1'), hasTouch: touch, isMobile: touch });
 const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-await page.goto(url); await page.waitForFunction(() => window.__app && window.__app.screen === 'title', null, { timeout: 30000 });
+const mid = opt('midboss', '');
+await page.goto(mid ? `${url}?debug&midboss=${mid}&cls=${opt('cls', 'guardian')}${a.includes('--turn') ? '&turn' : ''}` : url); await page.waitForFunction(() => window.__app && (window.__app.screen === 'title' || location.search.includes('midboss=')), null, { timeout: 30000 });
 const quality = opt('quality', ''); if (quality) await page.evaluate((q) => { const app = window.__app, r = app.render; app.updateSettings((s) => { s.quality = q; }); r.gov.frame = () => 'none'; r.gov.scale = 1; r.resize(); }, quality);
 if (a.includes('--no-ui')) await page.addStyleTag({ content: '#ui { display: none !important; }' });
 const region = opt('region', '');
