@@ -204,3 +204,15 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Armbrust spannen, schwerer Schuss, Schanzkorb | Hebel, Bogen, Bruchstein |
 | Pelze an und aus, Schlüsselbund, Bauchplatscher | Umhang, Kette, Aufschlag |
 | Laute der elf Hauptleute und acht Soldaten je Stimmung | vorhandene Bosse, Bewohner und Ritter |
+
+**E8 · Das Land im Morgen** (Zuordnung: `src/audio/morning.ts`, `src/audio/standIns.ts`)
+| Was | klingt vorerst wie |
+|---|---|
+| Musik `morningland` (Ruhe, Kampf): leise vor Sonnenaufgang, wird mit der Sonne heller und voller | Verlorene Wälder |
+| Musik `boss_house_steward`: steifer Tanz, der je Phase zerfällt · Musik `boss_cloth_weaver`: Takt eines Webstuhls | Gefallener Wächter · Orakel |
+| `bed_morningland`, `sc_morningland_near/mid/far`: Vögel am Morgen, Bienen, Wind im Korn, Wäsche im Wind, ferner Hahn | Verlorene Wälder |
+| Tuch reißt herunter · Laden springt auf · heller Platz wird zugehängt | Riemen · Hebel · Umhang |
+| Licht fällt auf den Boden (kurz, warm) · wer im Licht heilt | Lichtpunkt · Lagerfeuer, sehr leise |
+| Verlorener legt sich hin und schläft ein (Seufzer) | befreite Seele, leise |
+| Schritte auf Acker und Stoppeln | Erde |
+| Laute von Albrecht, Mechthild, Wendel und dem Schaf je Stimmung | vorhandene Bosse und Bewohner |
