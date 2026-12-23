@@ -2,6 +2,7 @@ import type { GameSession, UiSound } from '../contracts/app';
 import type { BossId, Rarity, RegionId } from '../contracts/ids';
 import type { Gate, InteractableKind, SimEvent } from '../contracts/sim';
 import { PRIO, type BusName, type Cue, type Point, type Prio } from './desk';
+import { byKin } from './wardens';
 
 /** Aufheben ist leiser als der Fund */ const TAKE = -3;
 /** Welt, Beute und Oberfläche: Ereignisse der Simulation -> Klangaufträge. */
@@ -42,7 +43,7 @@ export const UI_NEXT: Partial<Record<UiSound, string[]>> = {
 /** Tonhöhe zu einem Wert 0..1: Regler eine Quinte, Reihen ebenso */
 export const uiRate = (value: number) => 0.8 + 0.4 * Math.min(1, Math.max(0, value));
 /** Klangteppich je Bossarena; er ersetzt den Weltgrund des Gebiets. */
-export const ARENA: Record<BossId, string> = { hollow_stag: 'arena_hs', fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', eclipse_heart: 'arena_eh', frost_nurse: 'arena_do', snow_warden: 'arena_fg' };
+export const ARENA: Record<BossId, string> = { hollow_stag: 'arena_hs', fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', eclipse_heart: 'arena_eh', frost_nurse: 'arena_do', snow_warden: 'arena_fg', ...byKin((k) => ({ fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', hollow_stag: 'arena_hs' })[k]) };
 /** Geheimwände bröckeln, das meldet ihr eigener Effekt. */
 export const gateSound = (g: Pick<Gate, 'look'>, closed: boolean) => (g.look === 'hidden' ? null : `gate_${g.look}_${closed ? 'close' : 'open'}`);
 

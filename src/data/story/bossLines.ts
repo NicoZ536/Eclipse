@@ -1,5 +1,6 @@
 /** Worte der Bosse. `first` beim ersten Kampf, `again`, sobald alle Spieler ihn schon einmal besiegt haben. */
 import type { BossId } from '../../contracts/ids';
+import { DOOR_LINES } from './doorLines';
 type Moments = { intro: string[]; phase2: string[]; phase3: string[]; death: string[] };
 /** `group`: Fassung für drei und vier Spieler, wo eine Zeile ihre Zahl nennt */
 export const BOSS_LINES: Record<BossId, { first: Moments; again: Moments; group?: { first?: Partial<Moments>; again?: Partial<Moments> } }> = {
@@ -100,4 +101,5 @@ export const BOSS_LINES: Record<BossId, { first: Moments; again: Moments; group?
       death: ['Dann mache ich eben Pause. Aber nur, bis es wieder schneit.'],
     },
   },
+  ...DOOR_LINES,
 };

@@ -3,8 +3,9 @@
  * Eigene Aufnahmen im Verzeichnis gehen immer vor. Muss vor allem geladen werden, was aus dem Verzeichnis Tabellen ableitet.
  */
 import { MANIFEST, PIECES, SOUNDS } from './manifest';
+import { KIN } from './wardens';
 
-const BOSS: Record<string, string> = { frost_nurse: 'drowned_oracle', snow_warden: 'fallen_guardian' }, REGION: Record<string, string> = { frostcrown: 'valtheris' };
+const BOSS: Record<string, string> = { frost_nurse: 'drowned_oracle', snow_warden: 'fallen_guardian', ...KIN }, REGION: Record<string, string> = { frostcrown: 'valtheris' };
 const sound = (name: string, from: string, pack: string) => { const f = MANIFEST.sfx[from], s = SOUNDS[from]; if (!f || MANIFEST.sfx[name]) return; MANIFEST.sfx[name] = f; if (s) SOUNDS[name] = { ...s, pack }; };
 for (const [id, as] of Object.entries(BOSS)) {
   for (const n of Object.keys(MANIFEST.sfx)) if (n.startsWith(`boss_${as}_`) || (n.startsWith('ak_boss_') && n.includes(as))) sound(n.replace(as, id), n, `boss:${id}`);

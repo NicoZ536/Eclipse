@@ -300,6 +300,246 @@
   "text": "Dann mache ich eben Pause. Aber nur, bis es wieder schneit."
  },
  {
+  "who": "mill_warden",
+  "where": "boss/mill_warden/first/intro",
+  "text": "Ich bin Gunnar, Eintreiber des Fürsten Karhaz. Aus dieser Mühle darf niemand heraus, so lautet mein Befehl!"
+ },
+ {
+  "who": "mill_warden",
+  "where": "boss/mill_warden/first/phase2",
+  "text": "Der Boden dreht sich, und ich stehe noch! Versucht das mal!"
+ },
+ {
+  "who": "mill_warden",
+  "where": "boss/mill_warden/first/death",
+  "text": "Der Fürst ist gar nicht mehr da? … Dann hätte ich längst aufschließen können."
+ },
+ {
+  "who": "mill_warden",
+  "where": "boss/mill_warden/again/intro",
+  "text": "Der Befehl gilt, bis mir einer das Gegenteil bringt!"
+ },
+ {
+  "who": "mill_warden",
+  "where": "boss/mill_warden/again/phase2",
+  "text": "Dreht sich hier alles, oder bin ich das?"
+ },
+ {
+  "who": "mill_warden",
+  "where": "boss/mill_warden/again/death",
+  "text": "Ihr könnt sie mitnehmen. Ich schreibe es auf."
+ },
+ {
+  "who": "lodge_warden",
+  "where": "boss/lodge_warden/first/intro",
+  "text": "Ich bin Ulf, der Fallensteller. Die Jägerin hat zu viel gesehen, darum bleibt sie hier. Und ihr jetzt auch!"
+ },
+ {
+  "who": "lodge_warden",
+  "where": "boss/lodge_warden/first/phase2",
+  "text": "Ihr kennt meine Fallen noch nicht alle!"
+ },
+ {
+  "who": "lodge_warden",
+  "where": "boss/lodge_warden/first/death",
+  "text": "Sie hat nur gesehen, was wir getan haben. … Dafür hätte ich sie nicht einsperren dürfen."
+ },
+ {
+  "who": "lodge_warden",
+  "where": "boss/lodge_warden/again/intro",
+  "text": "Passt auf, wo ihr hintretet. Ich habe neue ausgelegt!"
+ },
+ {
+  "who": "lodge_warden",
+  "where": "boss/lodge_warden/again/phase2",
+  "text": "Noch steht ihr? Dann lege ich eben nach!"
+ },
+ {
+  "who": "lodge_warden",
+  "where": "boss/lodge_warden/again/death",
+  "text": "In die eigene Falle getreten. Das geschieht mir recht."
+ },
+ {
+  "who": "archive_warden",
+  "where": "boss/archive_warden/first/intro",
+  "text": "Ich bin Sigmar und lösche hier jedes Licht. Karhaz will nicht, dass jemand liest, was die Schreiber aufgeschrieben haben!"
+ },
+ {
+  "who": "archive_warden",
+  "where": "boss/archive_warden/first/phase2",
+  "text": "Macht das Licht aus! Sonst kann man alles lesen!"
+ },
+ {
+  "who": "archive_warden",
+  "where": "boss/archive_warden/first/death",
+  "text": "Hundert Jahre im Dunkeln, und ich habe es selbst nie gelesen. … Lest ihr es bitte."
+ },
+ {
+  "who": "archive_warden",
+  "where": "boss/archive_warden/again/intro",
+  "text": "Schon wieder Lampen! Weg damit!"
+ },
+ {
+  "who": "archive_warden",
+  "where": "boss/archive_warden/again/phase2",
+  "text": "Ohne Licht findet ihr mich nicht!"
+ },
+ {
+  "who": "archive_warden",
+  "where": "boss/archive_warden/again/death",
+  "text": "Lasst die Lampe ruhig an. Ich habe nichts mehr zu verstecken."
+ },
+ {
+  "who": "belfry_warden",
+  "where": "boss/belfry_warden/first/intro",
+  "text": "Ich bin Torge und passe auf, dass diese Glocke still bleibt. Der Glöckner hat die Stadt gewarnt, das passiert nicht noch einmal!"
+ },
+ {
+  "who": "belfry_warden",
+  "where": "boss/belfry_warden/first/phase2",
+  "text": "Dann schlage ich sie eben selbst, bis ihr euch nicht mehr rührt!"
+ },
+ {
+  "who": "belfry_warden",
+  "where": "boss/belfry_warden/first/death",
+  "text": "Er wollte die Leute nur warnen. … Wir hätten auf die Glocke hören sollen."
+ },
+ {
+  "who": "belfry_warden",
+  "where": "boss/belfry_warden/again/intro",
+  "text": "Hört ihr das? Ich auch nicht, ich habe Wachs in den Ohren!"
+ },
+ {
+  "who": "belfry_warden",
+  "where": "boss/belfry_warden/again/phase2",
+  "text": "Noch ein Schlag, und ihr steht still!"
+ },
+ {
+  "who": "belfry_warden",
+  "where": "boss/belfry_warden/again/death",
+  "text": "Läutet sie ruhig. Es muss ja niemand mehr leise sein."
+ },
+ {
+  "who": "bath_warden",
+  "where": "boss/bath_warden/first/intro",
+  "text": "Ich bin Wiebke. Karhaz braucht das Eisen vom Badeofen, und die Kranken bleiben hier, damit niemand davon erzählt!"
+ },
+ {
+  "who": "bath_warden",
+  "where": "boss/bath_warden/first/phase2",
+  "text": "Dann eben die Pumpe auf! Wollen doch sehen, wer hier kalte Füße kriegt!"
+ },
+ {
+  "who": "bath_warden",
+  "where": "boss/bath_warden/first/death",
+  "text": "Sie haben nur gefroren, und ich habe ihnen den Ofen weggenommen. … Macht ihnen bitte ein Feuer."
+ },
+ {
+  "who": "bath_warden",
+  "where": "boss/bath_warden/again/intro",
+  "text": "Das Wasser ist kälter als gestern. Kommt nur herein!"
+ },
+ {
+  "who": "bath_warden",
+  "where": "boss/bath_warden/again/phase2",
+  "text": "Alles unter Wasser! Alles!"
+ },
+ {
+  "who": "bath_warden",
+  "where": "boss/bath_warden/again/death",
+  "text": "Dreht den Hahn zu. Ich habe selbst eiskalte Füße."
+ },
+ {
+  "who": "boat_warden",
+  "where": "boss/boat_warden/first/intro",
+  "text": "Ich bin Hakon, der Harpunier. Kein Boot verlässt diesen Steg, und kein Fischer dieses Haus!"
+ },
+ {
+  "who": "boat_warden",
+  "where": "boss/boat_warden/first/phase2",
+  "text": "Das Eis trägt mich schon, solange ich nicht zu fest zuschlage!"
+ },
+ {
+  "who": "boat_warden",
+  "where": "boss/boat_warden/first/death",
+  "text": "Ich habe ihre Boote zerschlagen, und dann saßen wir alle hier fest. … Helft ihnen, neue zu bauen."
+ },
+ {
+  "who": "boat_warden",
+  "where": "boss/boat_warden/again/intro",
+  "text": "Bleibt vom Eis weg, sonst hole ich euch mit der Leine!"
+ },
+ {
+  "who": "boat_warden",
+  "where": "boss/boat_warden/again/phase2",
+  "text": "Es knackt! Aber ich bleibe stehen!"
+ },
+ {
+  "who": "boat_warden",
+  "where": "boss/boat_warden/again/death",
+  "text": "Kaltes Wasser. Ich gehe lieber an Land."
+ },
+ {
+  "who": "forge_warden",
+  "where": "boss/forge_warden/first/intro",
+  "text": "Ich bin Sigrun, die Aufseherin. Zweitausend Glieder hat Karhaz bestellt, und vorher macht hier niemand Feierabend!"
+ },
+ {
+  "who": "forge_warden",
+  "where": "boss/forge_warden/first/phase2",
+  "text": "Schneller! Alle Hämmer, los!"
+ },
+ {
+  "who": "forge_warden",
+  "where": "boss/forge_warden/first/death",
+  "text": "Es fehlten nur noch zwölf Glieder. … Lasst sie weg. Es war genug."
+ },
+ {
+  "who": "forge_warden",
+  "where": "boss/forge_warden/again/intro",
+  "text": "Ihr kommt zu spät zur Arbeit!"
+ },
+ {
+  "who": "forge_warden",
+  "where": "boss/forge_warden/again/phase2",
+  "text": "Der Takt stimmt nicht! Noch einmal von vorn!"
+ },
+ {
+  "who": "forge_warden",
+  "where": "boss/forge_warden/again/death",
+  "text": "Feierabend. Sagt es den anderen auch."
+ },
+ {
+  "who": "kiln_warden",
+  "where": "boss/kiln_warden/first/intro",
+  "text": "Ich bin Egil und hüte den Meiler. Karhaz braucht Holzkohle, also wird hier kein Scheit für euch verbrannt!"
+ },
+ {
+  "who": "kiln_warden",
+  "where": "boss/kiln_warden/first/phase2",
+  "text": "Mehr Rauch! Dann sieht euch wenigstens keiner frieren!"
+ },
+ {
+  "who": "kiln_warden",
+  "where": "boss/kiln_warden/first/death",
+  "text": "Neben mir lag das ganze Holz, und ich habe sie frieren lassen. … Nehmt es. Nehmt alles."
+ },
+ {
+  "who": "kiln_warden",
+  "where": "boss/kiln_warden/again/intro",
+  "text": "Hustet ihr schon? Das ist erst der Anfang!"
+ },
+ {
+  "who": "kiln_warden",
+  "where": "boss/kiln_warden/again/phase2",
+  "text": "Der Meiler geht nicht aus, solange ich hier bin!"
+ },
+ {
+  "who": "kiln_warden",
+  "where": "boss/kiln_warden/again/death",
+  "text": "Macht die Tür auf. Ich brauche auch mal frische Luft."
+ },
+ {
   "who": "frost_nurse",
   "where": "sim/ai/bosses/frost_nurse.ts",
   "text": "Schlaf ein, Linn. Ich hole nur noch die letzten Feuer herein."

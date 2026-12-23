@@ -47,8 +47,7 @@ function enter(w: World, i: Interactable) {
   const v: Visit = (w.mem.door = { id, roomId: room.id, door: i.id, t: 0, fight: null, won: false, m: {} }), gate = { x: room.x, z: room.z + room.r - 3.4 };
   for (const h of w.heroes) if (!h.dead) { moveTo(w, h, spotInside(w, room.id, gate, h.radius), 'portal_pull'); h.facing = h.pf = Math.PI; }
   storyAll(w, `door_seen_${id}`); RULES[id]?.enter?.(scene(w, v, 0));
-  const warden = DOORS[id].warden; if (!warden) { win(w, v); return; }
-  v.fight = startFight(w, room.id, { kind: 'arena', waves: [[{ id: warden }]], onDone: () => win(w, v) });
+  v.fight = startFight(w, room.id, { kind: 'arena', waves: [[{ id: DOORS[id].warden }]], onDone: () => win(w, v) });
 }
 function win(w: World, v: Visit) {
   if (v.won) return; v.won = true; RULES[v.id]?.calm?.(scene(w, v, 0)); const room = w.map.rooms.find((r) => r.id === v.roomId)!;

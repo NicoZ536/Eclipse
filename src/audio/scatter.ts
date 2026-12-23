@@ -4,6 +4,7 @@ import { Regions } from '../sim/registry';
 import { PRIO, type Desk, type Point, type Scene } from './desk';
 import { MANIFEST } from './manifest';
 import { eclipseShare, type Layer } from './mood';
+import { byKin } from './wardens';
 
 /** Zufallsklänge, Wetter, Raumzeichen und Finsternis (docs/SOUNDDESIGN.md, 7.1 und 7.2). Alle Zeiten in s, alle Entfernungen in m. */
 type Range = readonly [from: number, to: number];
@@ -18,7 +19,7 @@ export const SIGNS: readonly [room: RegExp, name: string][] = [
   [/[Ww]eiher/, 'sig_frogs'], [/Schweigende Dorf|Weiler|Schenke|^Haus /, 'sig_house'], [/Bibliothek|Skriptorium/, 'sig_pages'], [/Rabenturm|Richtplatz|Schlachtfeld/, 'sig_ravens'], [/Stimmen|Nachhall|Wiege der Zwei/, 'sig_whisper'],
 ];
 export const signOf = (room: string): string | null => SIGNS.find(([r]) => r.test(room))?.[1] ?? null;
-const FAR_BOSS: Record<BossId, string> = { hollow_stag: 'far_hollow_stag', fallen_guardian: 'far_fallen_guardian', drowned_oracle: 'far_drowned_oracle', ash_tyrant: 'far_ash_tyrant', eclipse_heart: 'far_eclipse_heart', frost_nurse: 'far_drowned_oracle', snow_warden: 'far_fallen_guardian' };
+const FAR_BOSS: Record<BossId, string> = { hollow_stag: 'far_hollow_stag', fallen_guardian: 'far_fallen_guardian', drowned_oracle: 'far_drowned_oracle', ash_tyrant: 'far_ash_tyrant', eclipse_heart: 'far_eclipse_heart', frost_nurse: 'far_drowned_oracle', snow_warden: 'far_fallen_guardian', ...byKin((k) => `far_${k}`) };
 const SC: Record<RegionId, Record<'near' | 'mid' | 'far', string>> = {
   hub: { near: 'sc_hub_near', mid: 'sc_hub_mid', far: 'sc_hub_far' }, woods: { near: 'sc_woods_near', mid: 'sc_woods_mid', far: 'sc_woods_far' }, valtheris: { near: 'sc_valtheris_near', mid: 'sc_valtheris_mid', far: 'sc_valtheris_far' },
   sanctum: { near: 'sc_sanctum_near', mid: 'sc_sanctum_mid', far: 'sc_sanctum_far' }, ashlands: { near: 'sc_ashlands_near', mid: 'sc_ashlands_mid', far: 'sc_ashlands_far' }, citadel: { near: 'sc_citadel_near', mid: 'sc_citadel_mid', far: 'sc_citadel_far' },

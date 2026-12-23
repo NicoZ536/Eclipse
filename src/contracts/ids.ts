@@ -53,7 +53,10 @@ export type EnemyId =
   | 'training_dummy';
 export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart' | 'frost_nurse'
   /** Zwischenbosse: stehen in Siegelräumen, zählen nicht als Boss des Gebiets */ | MiniBossId;
-export type MiniBossId = 'snow_warden';
+export type MiniBossId = 'snow_warden' | WardenId;
+/** Wärter hinter den vereisten Türen, Reihenfolge wie DOOR_IDS */
+export type WardenId = 'mill_warden' | 'lodge_warden' | 'archive_warden' | 'belfry_warden' | 'bath_warden' | 'boat_warden' | 'forge_warden' | 'kiln_warden';
+export const WARDEN_IDS: WardenId[] = ['mill_warden', 'lodge_warden', 'archive_warden', 'belfry_warden', 'bath_warden', 'boat_warden', 'forge_warden', 'kiln_warden'];
 /** Vereiste Türen: Orte hinter einer Tür, je Lauf höchstens einer (sim/world/doors) */
 export type DoorId = 'mill' | 'lodge' | 'archive' | 'belfry' | 'bath' | 'boathouse' | 'chainforge' | 'kiln';
 export const DOOR_IDS: DoorId[] = ['mill', 'lodge', 'archive', 'belfry', 'bath', 'boathouse', 'chainforge', 'kiln'];
@@ -61,7 +64,7 @@ export const DOOR_IDS: DoorId[] = ['mill', 'lodge', 'archive', 'belfry', 'bath',
 export const BOSS_IDS: Exclude<BossId, MiniBossId>[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse'];
 /** Bosse der Haupthandlung */
 export const STORY_BOSSES: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
-export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden'];
+export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden', ...WARDEN_IDS];
 
 /** Beschworene Verbündete. */
 export type SummonId = 'spirit_guard' | 'lost_soul' | 'shadow_clone'
