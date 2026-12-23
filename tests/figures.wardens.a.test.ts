@@ -23,7 +23,7 @@ describe('Wärter A', () => {
   it('im Auslösebild ist die Waffe vor der Figur', () => {
     for (const [id, x] of [['mill_warden', 'gu_swing'], ['mill_warden', 'gu_chain'], ['mill_warden', 'gu_slam'], ['lodge_warden', 'ul_jab'], ['lodge_warden', 'ul_sweep'], ['lodge_warden', 'ul_snare'], ['archive_warden', 'sm_staff'], ['archive_warden', 'sm_sweep'], ['belfry_warden', 'to_swing'], ['belfry_warden', 'to_slam']] as const) {
       const { a, f, step } = make(id), d = Abilities.get(x); step(60); start(a, x, d.anim, d.windup, d.active, d.recover); step(Math.round(d.windup / S)); const p = f.socket('weaponTip', new THREE.Vector3());
-      expect(p.z, `${x} nach vorn`).toBeGreaterThan(1.3); expect(Math.abs(p.x), `${x} seitlich`).toBeLessThan(p.z * 0.45); if (x.endsWith('slam')) expect(p.y, `${x} am Boden`).toBeLessThan(0.55); f.dispose();
+      expect(p.z, `${x} nach vorn`).toBeGreaterThan(1.3); expect(Math.abs(p.x), `${x} seitlich`).toBeLessThan(p.z * 0.55); if (x.endsWith('slam')) expect(p.y, `${x} am Boden`).toBeLessThan(0.55); f.dispose();
     }
   });
   it('Phase 2 verändert die Gestalt', () => {

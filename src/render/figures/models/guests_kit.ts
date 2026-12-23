@@ -78,7 +78,9 @@ export function kidLife(key: string, k: Omit<Kid, 's'>, o: KidLife): (c: ExtraCt
     if (e.t >= 0) { const m = o.moves[e.n % o.moves.length]!, clip = bakeMove(m, stance); if (e.t >= clip.dur) { e.t = -(o.rest ?? 4) - 1.5 * ((e.n * 0.37) % 1); e.n++; } else { sampleClip(clip, e.t / clip.dur, G); P.set(G); } }
     const breath = Math.sin(c.t * 2.1); P[C.chest]! += 0.02 * breath; P[C.head]! -= 0.012 * breath; P[C.hip]! += 0.012 * Math.sin(c.t * 0.8 + 1); o.add?.(P, c.t, c); S.dt = c.dt; solveBiped(S, P, b, opts);
     if (o.hold) { // Ziel ist die Hand des Erwachsenen, in das Brustsystem des Kindes gerechnet
-      const R = o.hold.hand === 'R', sh = R ? B.armR : B.armL, ch = R ? C.R : C.L; v.set(...o.hold.off).applyQuaternion(c.S.q[o.hold.bone]!).add(c.S.p[o.hold.bone]!); v.x -= k.at[0]; v.y -= k.at[1]; v.z -= k.at[2]; v.applyQuaternion(qi.copy(yaw).invert()).sub(S.p[sh]!).applyQuaternion(qi.copy(S.q[B.chest]!).invert()).divideScalar(arm); P[ch] = v.x; P[ch + 1] = v.y; P[ch + 2] = v.z; solveBiped(S, P, b, opts);
+      const R = o.hold.hand === 'R', sh = R ? B.armR : B.armL, ch = R ? C.R : C.L; v.set(...o.hold.off).applyQuaternion(c.S.q[o.hold.bone]!).add(c.S.p[o.hold.bone]!); v.x -= k.at[0]; v.y -= k.at[1]; v.z -= k.at[2]; v.applyQuaternion(qi.copy(yaw).invert()).sub(S.p[sh]!).applyQuaternion(qi.copy(S.q[B.chest]!).invert()).divideScalar(arm); P[ch] = v.x; P[ch + 1] = v.y; P[ch + 2] = v.z;
+      // Die gehaltene Hand folgt ohne Dämpfung: Zwei Lösungen je Bild zögen sie sonst hin und her.
+      (R ? S.reachR : S.reachL).reset(); (R ? S.edgeR : S.edgeL).reset(); (R ? S.gripR : S.gripL).reset(); solveBiped(S, P, b, opts);
     }
     for (let i = 0; i < B.COUNT; i++) { const j = k.base + i, s = c.S; s.p[j]!.copy(S.p[i]!).applyQuaternion(yaw); s.p[j]!.x += k.at[0]; s.p[j]!.y += k.at[1]; s.p[j]!.z += k.at[2]; s.q[j]!.copy(q.copy(yaw).multiply(S.q[i]!)); s.s[j] = 1; }
   };
