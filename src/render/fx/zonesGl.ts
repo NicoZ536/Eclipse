@@ -26,23 +26,23 @@ export function zoneUniforms(ctx: FxCtx, time: THREE.IUniform): Record<string, T
   return { uFxT: time, uHero: ctx.u.uHero, uDetail: { value: ctx.tex.detail.texture }, uPal: { value: palette }, uInk: engraveUniforms.uInk, uPaper: engraveUniforms.uPaper, uLinePx: engraveUniforms.uLinePx, uResolution: engraveUniforms.uResolution };
 }
 
-/** Fragmentbausteine. `L` sammelt vormultiplizierte Deckung; gPx = Meter je Bildpunkt. */
+/** Fragmentbausteine. `L` sammelt vormultiplizierte Deckung; gPx = Meter je Bildpunkt, gR = Kehrwert der weichen Kante: Alle Züge teilen sich diese eine Division. */
 export const DRAW_GLSL = /* glsl */`
 uniform float uFxT,uLinePx; uniform sampler2D uDetail; uniform vec3 uPal[${PAL_KEYS.length * 3}]; uniform vec3 uInk,uPaper;
 ${ENGRAVE_GLSL}
 #define TAU 6.2831853
-vec4 L=vec4(0.); float gPx=.01;
+vec4 L=vec4(0.); float gPx=.01,gR=83.333333;
 vec3 pal(float i,int k){ return uPal[int(i+.5)*3+k]; }
 void lay(vec3 c,float a){ a=clamp(a,0.,1.); L=vec4(c*a+L.rgb*(1.-a),a+L.a*(1.-a)); }
 float h1(float n){ return fract(sin(n*91.3458)*47453.5453); }
 float h2(vec2 p){ p=fract(p*vec2(.1031,.11369)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.y*7.3); }
 float nz(vec2 p){ return clamp((texture2D(uDetail,p).a-.5)*2.1+.5,0.,1.); }
-void metric(vec2 p){ gPx=max(length(dFdx(p)),length(dFdy(p)))*uLinePx/4.6; }
+void metric(vec2 p){ vec2 a=dFdx(p),b=dFdy(p); gPx=sqrt(max(max(dot(a,a),dot(b,b)),1e-12))*uLinePx/4.6; gR=.8333333/gPx; }
 // Strich mit Halbbreite w (Meter), nie dünner als ein halber Bildpunkt
-float ln(float d,float w){ w=max(w,gPx*.55); return 1.-smoothstep(w-gPx*.6,w+gPx*.6,abs(d)); }
-float inside(float d){ return 1.-smoothstep(-gPx*.6,gPx*.6,d); }
+float ln(float d,float w){ return engS((max(w,gPx*.55)-abs(d))*gR+.5); }
+float inside(float d){ return engS(.5-d*gR); }
 // Höhenlinie bei fract(x)=.5, Halbbreite w als Anteil einer Periode
-float iso(float x,float fw,float w){ w=max(w,fw*.6); return 1.-smoothstep(w-fw*.7,w+fw*.7,abs(fract(x)-.5)); }
+float iso(float x,float fw,float w){ return engS((max(w,fw*.6)-abs(fract(x)-.5))*(.7142857/max(fw,1e-6))+.5); }
 float iso(float x,float w){ return iso(x,fwidth(x),w); }
 float pol(vec2 p){ return atan(p.x,p.y)/TAU; }
 // Speichenabstand in Metern zur nächsten von n Speichen; a = Winkel, r = Abstand
@@ -55,10 +55,16 @@ float glyph(vec2 u,float id){ float s=h1(id)*.8-.4; float d=seg(u,vec2(s,-.85),v
 // Band aus n Runen auf Radius R mit Höhe s; w = Winkel, r = Abstand
 float runes(float w,float r,float R,float s,float n,float ph,float seed){ float a=w*n+ph, id=floor(a); vec2 u=vec2((fract(a)-.5)/n*TAU*R/(s*.62),(r-R)/s); if(abs(u.x)>1.15||abs(u.y)>1.1) return 0.; return ln(glyph(u,mod(id,n)+seed)*s,s*.07); }
 float runes(vec2 p,float R,float s,float n,float ph,float seed){ return runes(pol(p),length(p),R,s,n,ph,seed); }
-void outFx(){ if(L.a<.003&&dot(L.rgb,vec3(1.))<.003) discard; float a=clamp(L.a,0.,1.); gl_FragColor=vec4(L.rgb/max(a,.001),1.);
+void outFx(){ if(L.a<.003&&dot(L.rgb,vec3(1.))<.003) discard; float a=clamp(L.a,0.,1.);
+#ifdef TONE_MAPPING
+ gl_FragColor=vec4(L.rgb/max(a,.001),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- gl_FragColor=vec4(gl_FragColor.rgb*a,a); }
+ gl_FragColor=vec4(gl_FragColor.rgb*a,a);
+#else /* ins Bildziel der Nachbearbeitung: Die Farbe bleibt, wie sie ist */
+ gl_FragColor=vec4(L.rgb*min(1.,a*1000.),a);
+#endif
+}
 `;
 /** Tiefe zur Kamera gezogen: liegt über Bodenwellen und Gras, bleibt aber hinter Wänden. */
 export const PULL_GLSL = /* glsl */`
@@ -76,27 +82,25 @@ export function bandGeometry(n: number): THREE.BufferGeometry {
  * m = Rand nach außen, h = so tief reicht die Zeichnung von der Kante nach innen (1e3 = bis zur Mitte). Beides setzt `edge`; was wegfällt, war leer.
  */
 export const areaVert = (edge: string) => PULL_GLSL + /* glsl */`
-attribute vec4 iPos,iShp,iSt,iEx; varying vec2 vP; flat varying vec4 vShp,vSt,vEx,vPos;
+attribute vec4 iPos,iShp,iSt,iEx; varying vec2 vP; flat varying vec4 vShp,vSt,vEx,vPos,vMid; flat varying vec2 vDir;
 void main(){ int k=int(iShp.x+.5); float m=.42,h=1e3,i=position.x,r=iShp.y; bool rim=position.y>.5; ${edge}
  if(k==2){ float q=mod(floor(i*${(4 / AREA_N).toFixed(6)}+.001),4.); vec2 b=vec2(iShp.z,r)*.5; vP=vec2(0.,iShp.w+b.y)+vec2(q==1.||q==2.?1.:-1.,q>1.?1.:-1.)*(rim?b+m:max(b-h,0.)); }
  else if(k==1&&iShp.z<1.55){ // Fächer um die Spitze: Bogen, seitlicher Saum, Rückseite des kleinen Kreises um die Spitze
   float t=i-${(AREA_N / 2).toFixed(1)},g=abs(t),a=iShp.z,M=.4+m; vec2 c=vec2(sin(a),cos(a)),n=vec2(c.y,-c.x),p; if(g<8.5){ float w=a*g*.125; p=vec2(sin(w),cos(w))*(r+m)/cos(a*.0625); } else if(g<9.5) p=c*(r+m)+n*m; else if(g<10.5) p=n*M+c*M*.5; else if(g<11.5) p=vec2(M*(1.-c.x)/c.y,-M); else p=vec2(0.,-M); vP=rim?vec2(t<0.?-p.x:p.x,p.y):vec2(0.); }
  else { float w=i*${((Math.PI * 2) / AREA_N).toFixed(6)}; vP=vec2(0.,k==0?iShp.z:0.)+vec2(sin(w),cos(w))*(rim?(r+m)*${(1 / Math.cos(Math.PI / AREA_N) + 1e-4).toFixed(6)}:max(0.,k==3?iShp.z-m:r-h)); }
- vShp=iShp; vSt=iSt; vEx=iEx; vPos=iPos; float s=sin(iPos.w),c=cos(iPos.w);
+ vShp=iShp; vSt=iSt; vEx=iEx; vPos=iPos; vDir=vec2(sin(iShp.z),cos(iShp.z)); vMid=k==0?vec4(0.,iShp.z,r,r):k==2?vec4(0.,iShp.w+r*.5,length(iShp.yz)*.5,min(r,iShp.z)*.5):vec4(0.,0.,r,k==3?(r-iShp.z)*.5:min(r*.5,r*sin(min(iShp.z,1.57))*.6)); float s=sin(iPos.w),c=cos(iPos.w);
  gl_Position=fxPull(vec3(iPos.x+c*vP.x+s*vP.y,iPos.y,iPos.z-s*vP.x+c*vP.y),.32); }
 `;
-/** Abstand zur Trefferform (<0 innen), Füllkoordinate 0..1 von innen/hinten nach außen, halbe Dicke. */
+/** Abstand zur Trefferform (<0 innen), Füllkoordinate 0..1 von innen/hinten nach außen. Je Form fest und darum schon im Eckpunkt gerechnet: Mitte, Reichweite und halbe Dicke (vMid), Richtung der Fächerkante (vDir). */
 export const AREA_GLSL = /* glsl */`
-varying vec2 vP; flat varying vec4 vShp,vSt,vEx,vPos;
+varying vec2 vP; flat varying vec4 vShp,vSt,vEx,vPos,vMid; flat varying vec2 vDir;
+vec2 areaC(){ return vMid.xy; } float areaR(){ return vMid.z; } float areaH(){ return vMid.w; }
 float areaSd(vec2 p){ int k=int(vShp.x+.5);
- if(k==0) return length(p-vec2(0.,vShp.z))-vShp.y;
+ if(k==0) return length(p-vMid.xy)-vShp.y;
  if(k==3){ float l=length(p); return max(l-vShp.y,vShp.z-l); }
- if(k==2){ vec2 d=abs(p-vec2(0.,vShp.w+vShp.y*.5))-vec2(vShp.z,vShp.y)*.5; return length(max(d,0.))+min(max(d.x,d.y),0.); }
- vec2 q=vec2(abs(p.x),p.y),c=vec2(sin(vShp.z),cos(vShp.z)); float l=length(q)-vShp.y,m=length(q-c*clamp(dot(q,c),0.,vShp.y)); return min(max(l,m*sign(c.y*q.x-c.x*q.y)),length(p)-.4); }
-float areaQ(vec2 p){ int k=int(vShp.x+.5); if(k==0) return length(p-vec2(0.,vShp.z))/vShp.y; if(k==3) return (length(p)-vShp.z)/max(.01,vShp.y-vShp.z); if(k==2) return (p.y-vShp.w)/vShp.y; return length(p)/vShp.y; }
-float areaH(){ int k=int(vShp.x+.5); if(k==0) return vShp.y; if(k==3) return (vShp.y-vShp.z)*.5; if(k==2) return min(vShp.y,vShp.z)*.5; return min(vShp.y*.5,vShp.y*sin(min(vShp.z,1.57))*.6); }
-vec2 areaC(){ int k=int(vShp.x+.5); if(k==0) return vec2(0.,vShp.z); if(k==2) return vec2(0.,vShp.w+vShp.y*.5); return vec2(0.); }
-float areaR(){ int k=int(vShp.x+.5); return k==2?length(vec2(vShp.y,vShp.z))*.5:vShp.y; }
+ if(k==2){ vec2 d=abs(p-vMid.xy)-vec2(vShp.z,vShp.y)*.5; return length(max(d,0.))+min(max(d.x,d.y),0.); }
+ vec2 q=vec2(abs(p.x),p.y),c=vDir; float l=length(q)-vShp.y,m=length(q-c*clamp(dot(q,c),0.,vShp.y)); return min(max(l,m*sign(c.y*q.x-c.x*q.y)),length(p)-.4); }
+float areaQ(vec2 p){ int k=int(vShp.x+.5); if(k==0) return length(p-vMid.xy)/vShp.y; if(k==3) return (length(p)-vShp.z)/max(.01,vShp.y-vShp.z); if(k==2) return (p.y-vShp.w)/vShp.y; return length(p)/vShp.y; }
 `;
 export const areaReach = (s: Shape) => (s.k === 'rect' ? (s.offset ?? 0) + s.l : s.r + (s.k === 'circle' ? s.offset ?? 0 : 0));
 export function writeShape(d: Float32Array, o: number, s: Shape) {

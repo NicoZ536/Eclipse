@@ -14,7 +14,7 @@ const UP = `varying vec2 vUv; uniform sampler2D tex,base; uniform vec2 px; unifo
  s+=(texture2D(tex,vUv-px).rgb+texture2D(tex,vUv+vec2(-px.x,px.y)).rgb+texture2D(tex,vUv+vec2(px.x,-px.y)).rgb+texture2D(tex,vUv+px).rgb)*2.;
  s+=texture2D(tex,vUv+vec2(a.x,0.)).rgb+texture2D(tex,vUv-vec2(a.x,0.)).rgb+texture2D(tex,vUv-vec2(0.,a.y)).rgb+texture2D(tex,vUv+vec2(0.,a.y)).rgb; gl_FragColor=store(texelFetch(base,ivec2(gl_FragCoord.xy),0).rgb+s/16.*k); }`;
 const FINAL = `varying vec2 vUv; uniform sampler2D tex,bloom; uniform float bloomK,sat,vig,danger,flashK; uniform vec3 lo,hi,flash; uniform vec4 shock; uniform float aspect; uniform sampler2D depth; uniform vec2 px; uniform vec4 clip; uniform vec3 ink; uniform float edgeK;
-uniform vec4 uWinA[${SIGHT_MAX}],uWinB[${SIGHT_MAX}]; uniform vec2 tan2;
+uniform vec4 uWinA[${SIGHT_MAX}],uWinB[${SIGHT_MAX}]; uniform vec2 tan2; uniform sampler2D grain;
 /* Rohtiefe wächst mit der Entfernung: das Fernste mehrerer Punkte findet sich vor dem Umrechnen. Feste Stufe, damit in Verzweigungen keine Ableitung nötig ist */
 float dz(vec2 u){ return textureLod(depth,u,0.).r; } float lin(float d){ return clip.x*clip.y/(clip.y-d*(clip.y-clip.x)); } float lz(vec2 u){ return lin(dz(u)); }
 /* die vier Nachbarn rechts, links, oben, unten; bend = Knick der Fläche dazwischen */ vec4 dz4(vec2 u,vec2 r){ return vec4(dz(u+vec2(r.x,0.)),dz(u-vec2(r.x,0.)),dz(u+vec2(0.,r.y)),dz(u-vec2(0.,r.y))); } vec4 lin4(vec4 d){ return clip.x*clip.y/(clip.y-d*(clip.y-clip.x)); } float bend(vec4 n,float z){ return max(abs(n.x+n.y-2.*z),abs(n.z+n.w-2.*z)); }
@@ -22,9 +22,6 @@ float dz(vec2 u){ return textureLod(depth,u,0.).r; } float lin(float d){ return 
 bool inSight(vec2 u){ vec2 t=(u*2.-1.)*tan2; for(int i=0;i<${SIGHT_MAX};i++){ if(uWinB[i].w<=0.) break; if(length((t-uWinA[i].xy)*uWinA[i].zw)<1.25) return true; } return false; }
 /* bis etwa 4 reichen aufgehellte Stellen unter additiven Effekten, darüber beginnt die Kennung */ float tag(float a){ return clamp(max((a-4.)*.5,(1.-a)*60.),0.,1.); }
 /* Rauch und Funken (Kennung 64 im Alpha) tragen nirgends eine Kontur: Sie sind nur wenige Bildpunkte groß, die Linie würde sie zudecken */ float air(vec2 u){ return clamp((texture2D(tex,u).a-10.)*.25,0.,1.); }
-/* Papierkorn: Faserrauschen aus vier Eckwerten, die sich Spalten und Zeilen teilen */
-float hash(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*9.7); }
-float fibre(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); vec4 x=fract(vec2(i.x,i.x+1.)*.1031).xyxy,y=fract(vec2(i.y,i.y+1.)*.1030).xxyy,d=x*(y+33.33)+y*(x+33.33); x+=d; y+=d; x=fract((x+y)*x*9.7); return mix(mix(x.x,x.y,f.x),mix(x.z,x.w,f.x),f.y); }
 void main(){ vec2 uv=vUv; if(shock.w>0.){ vec2 d=(uv-shock.xy)*vec2(aspect,1.); float r=length(d); float w=smoothstep(.09,0.,abs(r-shock.z))*smoothstep(.03,.14,r); uv-=normalize(d+1e-5)*min(w*shock.w*.02,r*.4)/vec2(aspect,1.); }
  vec4 s0=texture2D(tex,uv); vec3 bl=texture2D(bloom,uv).rgb,c=s0.rgb+bl*bloomK; float z=edgeK>0.?lz(uv):clip.w;
  /* Stärke der Kontur ohne Sichtfenster: in der Ferne, im Rauch und im Gleißen ist sie ausgeblendet, dort entfällt das Suchen */
@@ -41,7 +38,11 @@ void main(){ vec2 uv=vUv; if(shock.w>0.){ vec2 d=(uv-shock.xy)*vec2(aspect,1.); 
  #include <colorspace_fragment>
  vec3 g=gl_FragColor.rgb; float l=dot(g,vec3(.25,.6,.15)); g=mix(vec3(l),g,sat); g=g*mix(vec3(1.),hi,smoothstep(.25,.95,l))+lo*(1.-smoothstep(0.,.5,l))*.32; g=mix(g,g*g*(3.-2.*g),.22);
  vec2 q=(vUv-.5)*vec2(min(aspect,1.8)/1.6,1.); float v=smoothstep(.42,1.,length(q)*1.12); g*=1.-v*vig; g=mix(g,g*vec3(.62,.5,.78),v*danger*.6);
- vec2 pp=gl_FragCoord.xy; float paper=(fibre(pp*vec2(.55,.12))+fibre(pp*vec2(.1,.5)+40.)+hash(pp))*.333-.5; g*=1.+paper*.15; gl_FragColor=vec4(g,1.); }`;
+ g*=.925+.15*texelFetch(grain,ivec2(gl_FragCoord.xy),0).r; gl_FragColor=vec4(g,1.); }`;
+/** Papierkorn: zwei Lagen Fasern (Rauschen aus vier Eckwerten, die sich Spalten und Zeilen teilen) und ein Korn je Bildpunkt. Es steht fest auf dem Bild und wird darum nur gerechnet, wenn sich dessen Größe ändert; je Bild war es fast die Hälfte des letzten Durchgangs. */
+const GRAIN = `varying vec2 vUv; float hash(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*9.7); }
+float fibre(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); vec4 x=fract(vec2(i.x,i.x+1.)*.1031).xyxy,y=fract(vec2(i.y,i.y+1.)*.1030).xxyy,d=x*(y+33.33)+y*(x+33.33); x+=d; y+=d; x=fract((x+y)*x*9.7); return mix(mix(x.x,x.y,f.x),mix(x.z,x.w,f.x),f.y); }
+void main(){ vec2 p=gl_FragCoord.xy; gl_FragColor=vec4((fibre(p*vec2(.55,.12))+fibre(p*vec2(.1,.5)+40.)+hash(p))*.333,0.,0.,1.); }`;
 
 /**
  * Kann die Grafik in 11/11/10-Bit-Gleitkomma zeichnen? Der Leuchthof braucht weder Alpha noch Vorzeichen: halb so viele Bytes je Bildpunkt bei jedem Lesen, Mischen und Speichern.
@@ -55,7 +56,7 @@ export function thinFloat(gl: THREE.WebGLRenderer): boolean {
 const BLACK = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); BLACK.needsUpdate = true;
 /** Schlanke Nachbearbeitung: HDR-Szene → Bloom-Pyramide (entfällt auf Niedrig) → Tonemapping, Farbkorrektur, Vignette, Druckwelle. */
 export class Post {
-  private rt: THREE.WebGLRenderTarget; /** Leuchthof: verkleinerte Stufen und, von klein nach groß aufsummiert, dieselben Größen noch einmal */ private mips: THREE.WebGLRenderTarget[] = []; private sums: THREE.WebGLRenderTarget[] = []; private scene = new THREE.Scene(); private cam = new THREE.Camera(); private quad: THREE.Mesh; private down: THREE.ShaderMaterial; private up: THREE.ShaderMaterial; private fin: THREE.ShaderMaterial;
+  private rt: THREE.WebGLRenderTarget; /** Leuchthof: verkleinerte Stufen und, von klein nach groß aufsummiert, dieselben Größen noch einmal */ private mips: THREE.WebGLRenderTarget[] = []; private sums: THREE.WebGLRenderTarget[] = []; private scene = new THREE.Scene(); private cam = new THREE.Camera(); private quad: THREE.Mesh; private down: THREE.ShaderMaterial; private up: THREE.ShaderMaterial; private fin: THREE.ShaderMaterial; private grit: THREE.ShaderMaterial; /** Papierkorn in der Größe der Leinwand, ein Byte je Bildpunkt */ private grain = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RedFormat, depthBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); private stale = true;
   private flashT = 0; private flashD = 1; private flashS = 0; private shockT = 9; private shockS = 0;
   /** thin = Leuchthof im sparsamen Gleitkommaformat, siehe thinFloat */
   constructor(samples: number, private bloom: boolean, thin: boolean, world: Pick<WorldUniforms, 'uWinA' | 'uWinB'>) {
@@ -63,10 +64,12 @@ export class Post {
     this.rt = new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: true, stencilBuffer: true, resolveStencilBuffer: false, storeMultisampledDepthBuffer: false, storeMultisampledStencilBuffer: false, samples }); /* Stencil: Kontur im Sichtfenster */ this.rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat); const small = () => new THREE.WebGLRenderTarget(4, 4, thin ? { ...o, format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type } : o); if (bloom) { for (let i = 0; i < 5; i++) this.mips.push(small()); for (let i = 0; i < 4; i++) this.sums.push(small()); }
     const M = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, toneMapped = false) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped, blending: THREE.NoBlending });
     this.down = M(store(thin) + DOWN, { tex: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } }); this.up = M(store(thin) + UP, { tex: { value: null }, base: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.9 } });
-    this.fin = M(FINAL, { tex: { value: null }, bloom: { value: null }, bloomK: { value: 0.42 }, sat: { value: 1 }, vig: { value: 0.34 }, danger: { value: 0 }, flashK: { value: 0 }, lo: { value: new THREE.Color() }, hi: { value: new THREE.Color(1, 1, 1) }, flash: { value: new THREE.Color() }, shock: { value: new THREE.Vector4() }, aspect: { value: 1 }, depth: { value: null }, px: { value: new THREE.Vector2() }, clip: { value: new THREE.Vector4(1, 160, 40, 62) }, ink: engraveUniforms.uInk, edgeK: { value: 0.9 }, uWinA: world.uWinA, uWinB: world.uWinB, tan2: { value: new THREE.Vector2() } }, true);
-    this.quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), this.fin); this.quad.frustumCulled = false; this.quad.matrixAutoUpdate = false; if (bloom) this.quad.onBeforeRender = (gl) => this.glow(gl as THREE.WebGLRenderer); this.scene.add(this.quad);
+    this.fin = M(FINAL, { tex: { value: null }, bloom: { value: null }, bloomK: { value: 0.42 }, sat: { value: 1 }, vig: { value: 0.34 }, danger: { value: 0 }, flashK: { value: 0 }, lo: { value: new THREE.Color() }, hi: { value: new THREE.Color(1, 1, 1) }, flash: { value: new THREE.Color() }, shock: { value: new THREE.Vector4() }, aspect: { value: 1 }, depth: { value: null }, px: { value: new THREE.Vector2() }, clip: { value: new THREE.Vector4(1, 160, 40, 62) }, ink: engraveUniforms.uInk, edgeK: { value: 0.9 }, uWinA: world.uWinA, uWinB: world.uWinB, tan2: { value: new THREE.Vector2() }, grain: { value: this.grain.texture } }, true); this.grit = M(GRAIN, {});
+    this.quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), this.fin); this.quad.frustumCulled = false; this.quad.matrixAutoUpdate = false; this.quad.onBeforeRender = (gl) => { if (this.stale) this.press(gl as THREE.WebGLRenderer); if (bloom) this.glow(gl as THREE.WebGLRenderer); }; this.scene.add(this.quad);
   }
-  setSize(w: number, h: number) { this.rt.setSize(w, h); for (const l of [this.mips, this.sums]) l.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); this.fin.uniforms.aspect!.value = w / h; const k = Math.max(1, Math.round(h / 720)); this.fin.uniforms.px!.value.set(k / w, k / h); }
+  /** Auch nach einem Kontextverlust gerufen: Dann ist das Papierkorn verloren */ setSize(w: number, h: number) { this.stale = true; this.rt.setSize(w, h); for (const l of [this.mips, this.sums]) l.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); this.fin.uniforms.aspect!.value = w / h; const k = Math.max(1, Math.round(h / 720)); this.fin.uniforms.px!.value.set(k / w, k / h); }
+  /** Papierkorn drucken; die Leinwand kann größer sein als das Bildziel */
+  private press(gl: THREE.WebGLRenderer) { const c = gl.domElement, { grain, quad } = this; this.stale = false; grain.setSize(c.width, c.height); gl.setRenderTarget(grain); gl.clear(true, false, false); gl.renderBufferDirect(this.cam, null as never, quad.geometry, this.grit, quad, null as never); gl.setRenderTarget(null); }
   /** Tönung im Anzeigefarbraum */ theme(t: Theme) { const u = this.fin.uniforms; u.lo!.value.set(t.gradeLo).convertLinearToSRGB(); u.hi!.value.set(t.gradeHi).convertLinearToSRGB(); u.sat!.value = t.sat; }
   flash(c: string, s: number, d: number) { this.fin.uniforms.flash!.value.set(c); this.flashS = s; this.flashD = d; this.flashT = d; }
   shock(x: number, y: number, s: number) { const v = this.fin.uniforms.shock!.value; v.x = x; v.y = y; this.shockT = 0; this.shockS = s; }
@@ -88,5 +91,5 @@ export class Post {
   }
   /** Ziel der Szene: Proben müssen in dasselbe Format zeichnen */ get target() { return this.rt; }
   /** Shader mit den Parametern des Szenenziels übersetzen */ warm(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera) { gl.setRenderTarget(this.rt); gl.compile(scene, cam); gl.setRenderTarget(null); }
-  dispose() { this.rt.dispose(); for (const m of [...this.mips, ...this.sums]) m.dispose(); this.down.dispose(); this.up.dispose(); this.fin.dispose(); this.quad.geometry.dispose(); }
+  dispose() { this.rt.dispose(); for (const m of [...this.mips, ...this.sums]) m.dispose(); this.down.dispose(); this.up.dispose(); this.fin.dispose(); this.grit.dispose(); this.grain.dispose(); this.quad.geometry.dispose(); }
 }

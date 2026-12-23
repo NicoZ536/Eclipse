@@ -12,42 +12,43 @@ import { TileSheet, type Tile } from './tileSheet';
 import { shadowOnly } from '../core/shadowOnly';
 
 const HEAD = /* glsl */`
-uniform highp sampler2DArray uGround; uniform highp sampler2D uKind; uniform sampler2D uEdge; uniform vec3 uLo[11],uHi[11],uGap[11],uGapRaw[11]; uniform float uGapGlow[11]; uniform vec3 uRock,uRockLo,uWatLo,uWatHi; uniform float uSickle; float sickle=0.,crackK=1.;
+uniform highp sampler2DArray uGround; uniform highp sampler2D uKind; uniform sampler2D uEdge; /* Farben je Bodenart; in w: Kosinus und Sinus ihrer Drehung, Leuchten der Fugen */ uniform vec4 uLo[11],uHi[11],uGap[11]; uniform vec3 uGapRaw[11]; uniform vec3 uRock,uRockLo,uWatLo,uWatHi; uniform float uSickle; float sickle=0.;
 struct GS{ vec3 c; vec2 n; vec3 g; float t; };
 float wLine(float u,float w,float f){ return (1.-smoothstep(w-f,w+f,abs(fract(u)-.5)*2.))*smoothstep(.02,.1,w); }
-GS layer(int k,vec2 p,vec2 dx,vec2 dy,float mac){ float a=k==10?0.:float(k)*1.1,ca=cos(a),sa=sin(a); mat2 r=mat2(ca,-sa,sa,ca); vec4 t=textureGrad(uGround,vec3(r*p/6.,float(k)),r*dx/6.,r*dy/6.);
- GS s; float gg=uGapGlow[k]; float to=clamp(t.b+(mac-.5)*.35,0.,1.); s.c=mix(uLo[k],uHi[k],smoothstep(.1,.8,to)); s.c=mix(s.c,gg>0.?mix(uLo[k]*.8,uGap[k],crackK):uGap[k],t.a*(gg>0.?.4:.7)); s.n=(t.rg*2.-1.)*r; s.t=t.b; s.g=uGapRaw[k]*(gg*t.a*1.5); return s; }
+/* crack: leuchtende Risse nur am Rand, auf der Kampffläche bleiben sie blasse Tuschelinien */
+GS layer(int k,vec2 p,vec2 dx,vec2 dy,float mac,float edge){ vec4 lo=uLo[k],hi=uHi[k],gp=uGap[k]; mat2 r=mat2(lo.w,-hi.w,hi.w,lo.w)*.16666667; vec4 t=textureGrad(uGround,vec3(r*p,float(k)),r*dx,r*dy);
+ GS s; s.c=mix(lo.rgb,hi.rgb,smoothstep(.1,.8,t.b+(mac-.5)*.35)); s.n=(t.rg*12.-6.)*r; s.t=t.b; s.g=vec3(0.);
+ if(gp.w>0.){ float crack=smoothstep(-2.8,-1.,edge); s.c=mix(s.c,mix(lo.rgb*.8,gp.rgb,crack),t.a*.4); s.g=uGapRaw[k]*(gp.w*t.a*1.5*crack); } else s.c=mix(s.c,gp.rgb,t.a*.7); return s; }
 `;
 const FRAG = /* glsl */`
  vec2 P=vWPos.xz, dx=dFdx(P), dy=dFdy(P); vec4 nA=textureLod(uDetail,P*.021,0.), /* so weit gestreckt, dass nie eine Verkleinerungsstufe zählt */ nB=texture2D(uDetail,P*.087+.3), nC=texture2D(uDetail,P*.31);
- vec4 E=textureLod(uEdge,P*uMapInv,0.); float edge=(E.r-.5)*16., wd=(E.g-.5)*8.; ivec2 top=ivec2(1./uMapInv+.5)-1; vec4 w=vec4(1.,0.,0.,0.); int k0,k1,k2,k3;
- if(E.a>.999){ k0=k1=k2=k3=int(texelFetch(uKind,clamp(ivec2(floor(P)),ivec2(0),top)+1,0).r*255.+.5); } /* ringsum nur eine Bodenart: kein Rand zu verwerfen, nichts zu mischen */
+ vec4 E=textureLod(uEdge,P*uMapInv,0.); float edge=(E.r-.5)*16., wd=(E.g-.5)*8.; ivec2 top=ivec2(1./uMapInv+.5)-1; GS S;
+ if(E.a>.999) S=layer(int(texelFetch(uKind,clamp(ivec2(floor(P)),ivec2(0),top)+1,0).r*255.+.5),P,dx,dy,nA.a,edge); /* ringsum nur eine Bodenart: kein Rand zu verwerfen, nichts zu mischen */
  else { vec2 q=P+(vec2(nB.a,textureGrad(uDetail,P*.087+.77,dx*.087,dy*.087).a)-.5)*2.6+(vec2(nC.r,nC.b)-.5)*.5-.5; ivec2 b=clamp(ivec2(floor(q)),ivec2(-1),top)+1; vec2 f=smoothstep(.12,.88,fract(q));
   ivec4 kk=ivec4(texelFetch(uKind,b,0)*255.+.5); /* die vier Bodenarten um diese Stelle liegen fertig beisammen */
-  w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y); w*=step(.001,w); k0=w.x>0.?kk.x:w.y>0.?kk.y:w.z>0.?kk.z:kk.w; k1=w.y>0.?kk.y:k0; k2=w.z>0.?kk.z:k0; k3=w.w>0.?kk.w:k0; } /* ohne Gewicht nicht lesen: im Kern einer Zelle liegt nur ihre eigene Art */
- crackK=smoothstep(-2.8,-1.,edge); /* leuchtende Risse nur am Rand, auf der Kampffläche bleiben sie blasse Tuschelinien */
- /* jede vorkommende Art nur einmal lesen; meist genügt ein Durchgang */
- GS S,A,B,C; int k=k0,q1=k1!=k0?k1:-1,q2=k2!=k0&&k2!=k1?k2:-1,q3=k3!=k0&&k3!=k1&&k3!=k2?k3:-1;
- for(int i=0;i<4;i++){ GS s=layer(k,P,dx,dy,nA.a); if(k==k0) S=s; if(k==k1) A=s; if(k==k2) B=s; if(k==k3) C=s; if(q1>=0){ k=q1; q1=-1; } else if(q2>=0){ k=q2; q2=-1; } else { k=q3; q3=-1; } if(k<0) break; }
- if(k0!=k1||k0!=k2||k0!=k3){ vec4 hh=w+vec4(S.t,A.t,B.t,C.t)*.55*step(.001,w); float m=max(max(hh.x,hh.y),max(hh.z,hh.w))-.22; w=max(hh-m,0.)*step(.001,w); w/=dot(w,vec4(1.));
-  S.c=S.c*w.x+A.c*w.y+B.c*w.z+C.c*w.w; S.n=S.n*w.x+A.n*w.y+B.n*w.z+C.n*w.w; S.g=S.g*w.x+A.g*w.y+B.g*w.z+C.g*w.w; S.t=dot(vec4(S.t,A.t,B.t,C.t),w); }
- vec3 col=S.c*(.86+.28*nA.a); float rich=smoothstep(-6.5,-1.2,edge); inkDots=1.; toneK=(.86+.34*nA.a)*mix(mix(.92,.74,rich),1.1,smoothstep(.1,.75,S.t))*mix(1.12,.98,rich); inkK=smoothstep(.36,.14,S.t)*mix(.26,.72,rich)*(.55+.75*nB.a); S.g*=crackK; /* Fugen und Risse in der ruhigen Raummitte zurücknehmen */ vec3 gn=wNor; vec2 nd=S.n;
+  vec4 w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y); w*=step(.001,w); int k0=w.x>0.?kk.x:w.y>0.?kk.y:w.z>0.?kk.z:kk.w,k1=w.y>0.?kk.y:k0,k2=w.z>0.?kk.z:k0,k3=w.w>0.?kk.w:k0; /* ohne Gewicht nicht lesen: im Kern einer Zelle liegt nur ihre eigene Art */
+  /* jede vorkommende Art nur einmal lesen; meist genügt ein Durchgang */
+  GS A,B,C; int k=k0,q1=k1!=k0?k1:-1,q2=k2!=k0&&k2!=k1?k2:-1,q3=k3!=k0&&k3!=k1&&k3!=k2?k3:-1;
+  for(int i=0;i<4;i++){ GS s=layer(k,P,dx,dy,nA.a,edge); if(k==k0) S=s; if(k==k1) A=s; if(k==k2) B=s; if(k==k3) C=s; if(q1>=0){ k=q1; q1=-1; } else if(q2>=0){ k=q2; q2=-1; } else { k=q3; q3=-1; } if(k<0) break; }
+  if(k0!=k1||k0!=k2||k0!=k3){ vec4 hh=w+vec4(S.t,A.t,B.t,C.t)*.55*step(.001,w); float m=max(max(hh.x,hh.y),max(hh.z,hh.w))-.22; w=max(hh-m,0.)*step(.001,w); w/=dot(w,vec4(1.));
+  S.c=S.c*w.x+A.c*w.y+B.c*w.z+C.c*w.w; S.n=S.n*w.x+A.n*w.y+B.n*w.z+C.n*w.w; S.g=S.g*w.x+A.g*w.y+B.g*w.z+C.g*w.w; S.t=dot(vec4(S.t,A.t,B.t,C.t),w); } }
+ vec3 col=S.c*(.86+.28*nA.a); float rich=smoothstep(-6.5,-1.2,edge); inkDots=1.; toneK=(.86+.34*nA.a)*mix(mix(.92,.74,rich),1.1,smoothstep(.1,.75,S.t))*mix(1.12,.98,rich); inkK=smoothstep(.36,.14,S.t)*mix(.26,.72,rich)*(.55+.75*nB.a); vec3 gn=wNor; vec2 nd=S.n;
  float steep=smoothstep(.86,.62,wNor.y); if(steep>0.){ vec2 suv=abs(wNor.x)>abs(wNor.z)?vWPos.zy:vWPos.xy; vec4 r1=texture2D(uDetail,suv*.16),r2=texture2D(uDetail,suv*vec2(.05,.4)); float t=clamp(r1.r*.75+r2.b*.45-.15,0.,1.); vec3 rc=mix(uRockLo,uRock,t); col=mix(col,rc,steep); toneK=mix(toneK,.55+.75*t,steep); inkK=mix(inkK,max(r1.g*.8,smoothstep(.36,.2,r2.b)*.5),steep); hatchK=mix(hatchK,1.,steep); S.g*=1.-steep; nd*=1.-steep; }
- float ao=mix(.62,1.,smoothstep(.5,-1.6,edge+(nC.r-.5)*1.2)); ao*=mix(1.,.72,smoothstep(3.,12.,edge)); toneK*=ao;
+ if(edge>-2.2) toneK*=mix(.62,1.,smoothstep(.5,-1.6,edge+(nC.r-.5)*1.2))*mix(1.,.72,smoothstep(3.,12.,edge)); /* Verdunkelung zum Rand; weiter innen ist sie genau 1 */
  float grove=nB.a+rich*.2; if(uSickle>0.&&edge<.5&&edge>-7.&&grove>.5){ vec2 cg=P*1.35; vec2 ci=floor(cg); vec2 hs=fract(sin(vec2(dot(ci,vec2(127.1,311.7)),dot(ci,vec2(269.5,183.3))))*43758.5453); vec2 cf=fract(cg)-.5-(hs-.5)*.5; float cs=.13+.13*hs.x; float cr=smoothstep(cs,cs-.05,length(cf))*smoothstep(cs-.09,cs-.03,length(cf-vec2(.07,.045)*(.6+hs.y))); sickle=cr*step(.45,hs.y)*uSickle*smoothstep(.5,.62,grove)*smoothstep(-7.,-2.5,edge); }
  { vec2 sq=P-uArena.xy; float R=uArena.z*.62,r=length(sq),fw=fwidth(r)*1.2+.015; if(r<R*1.05){ float an=atan(sq.y,sq.x)*24./6.2832; float ln=smoothstep(.05+fw,.05,abs(r-R))+smoothstep(.04+fw,.04,abs(r-R*.93)); ln+=smoothstep(.05+fw,.05,abs(r-R*.42)); float ray=abs(fract(an)-.5)*2.; float len=mix(.6,.88,step(.5,fract(floor(an)*.5))); float rays=smoothstep(.0,.12,1.-ray-(r/R-.44)/(len-.44))*step(R*.45,r)*step(r,R*len); float disc=step(r,R*.4); float worn=smoothstep(.38,.6,nB.a+S.t*.3); inkK=max(inkK,max(clamp(ln,0.,1.),rays*.5)*worn*.8); col=mix(col,vec3(.72,.55,.28),clamp(rays+ln,0.,1.)*worn*.35); toneK*=1.-disc*worn*.45; } }
  /* Flachwasser: Uferstrich in Tusche, feuchter Saum, zwei kühle Töne; unter dem fernen Ufer steht dessen Spiegelbild als Strichlage, in der Mitte liegen Lichtlinien */
- float wet=0., px=max(length(dx),length(dy)), wq=wd+.08+(nB.a-.5)*.9+(nC.r-.5)*.2, qg=min(fwidth(wq)/px,1.2); if(wd>-1.1){ wet=smoothstep(-px,px,wq); toneK*=1.-.3*smoothstep(-.5,-.05,wq)*(1.-wet);
+ float wet=0., px=sqrt(max(dot(dx,dx),dot(dy,dy))), wq=wd+.08+(nB.a-.5)*.9+(nC.r-.5)*.2, qg=min(fwidth(wq)/px,1.2); if(wd>-1.1){ wet=smoothstep(-px,px,wq); toneK*=1.-.3*smoothstep(-.5,-.05,wq)*(1.-wet);
   if(wq>-.2){ float wa=texture2D(uDetail,P*.043+uTime*vec2(.004,.0062)).a, wb=texture2D(uDetail,P*.117-uTime*vec2(.011,.005)).a; vec2 w=vec2(dot(P,vec2(.77,-.64)),dot(P,vec2(.64,.77))); float ph=w.y*1.5+sin(w.x*.55+wb*4.+uTime*.5)*.22+(wa-.5)*1.1+uTime*.1, f=px*3.;
    float far=(texture2D(uEdge,(P-vec2(.72))*uMapInv).b-.5)*8.+(nB.a-.5)*.9, rf=smoothstep(.3,-.25,far+(wb-.5)*.5); float brk=texture2D(uDetail,vec2(w.x*.05,w.y*.13)+uTime*vec2(.006,0.)).a;
    float glint=wLine(ph*.46+.3,.11*smoothstep(.47,.62,brk)*smoothstep(.3,.8,wq),f)*(1.-rf), deep=smoothstep(.6-px,.6+px,wq+(wa-.5)*.5);
    vec3 wc=mix(uWatHi,mix(uWatHi,uWatLo,.62),deep)*(.91+.14*S.t); wc=mix(wc,mix(uWatHi,uWatLo,.8),rf*.75); wc*=vec3(.74,.9,1.08); /* gegen warmes Papier und Feuerlicht */ wc=mix(wc,vec3(.74,.84,.93),glint*.8); col=mix(col,wc,wet); toneK=mix(toneK,mix(1.02,.84,rf)+glint*.4,wet);
    float ring=(1.-smoothstep(.02,.02+px*1.5,abs(wq-.34-.1*nC.b)/max(qg,.2)))*smoothstep(.2,.6,qg)*smoothstep(.45,.6,nC.a)*.7; inkK=mix(inkK,max(ring,wLine(ph*2.4,.46*rf,f*3.)*.8),wet); hatchK=mix(hatchK,hatchK*.6,wet); inkDots*=1.-wet; nd*=1.-wet*.9; S.g*=1.-wet; }
   /* über die Steigung geteilt, damit der Strich in flachen Mulden nicht zum Klecks wird */ inkK=max(inkK,(1.-smoothstep(.02+.04*nC.b,.02+.04*nC.b+px*1.6,abs(wq)/max(qg,.2)))*smoothstep(.1,.45,qg)); }
- glossK=max(glossK,uFogP.w*(1.-wet)*(.25+.75*smoothstep(.55,.3,S.t))*smoothstep(.45,.6,nA.a+.1));
+ if(uFogP.w>0.) glossK=max(glossK,uFogP.w*(1.-wet)*(.25+.75*smoothstep(.55,.3,S.t))*smoothstep(.45,.6,nA.a+.1));
  gn=normalize(gn+vec3(nd.x,0.,nd.y)*.85); wNor=gn;
- float ec=uMood.x*smoothstep(.35,.8,nA.a+uMood.x*.3)+uMood.z*smoothstep(uArena.z*1.1,uArena.z*.55,distance(P,uArena.xy)); if(ec>.01){ float cr=texture2D(uDetail,P*.055+.2).g+texture2D(uDetail,P*.13).g*.5; float pl=.6+.4*sin(uTime*2.-distance(P,uArena.xy)*.55); glowAdd+=uAccent*cr*cr*ec*pl*2.6; toneK*=1.-.35*min(1.,ec); }
- float pu=.75+.25*sin(uTime*.9+nB.a*9.); glowAdd+=S.g*pu; alb=col; diffuseColor.rgb=vec3(1.);
+ if(uMood.x+uMood.z>0.){ float ec=uMood.x*smoothstep(.35,.8,nA.a+uMood.x*.3)+uMood.z*smoothstep(uArena.z*1.1,uArena.z*.55,distance(P,uArena.xy)); if(ec>.01){ float cr=texture2D(uDetail,P*.055+.2).g+texture2D(uDetail,P*.13).g*.5; float pl=.6+.4*sin(uTime*2.-distance(P,uArena.xy)*.55); glowAdd+=uAccent*cr*cr*ec*pl*2.6; toneK*=1.-.35*min(1.,ec); } }
+ if(S.g.r+S.g.g+S.g.b>0.) glowAdd+=S.g*(.75+.25*sin(uTime*.9+nB.a*9.)); alb=col; diffuseColor.rgb=vec3(1.);
 `;
 
 /** Flachwasser als eigenes Feld: Uferabstand in Metern (>0 nass) und die Bodenart, die darunter und am Ufer weiterläuft. Tiefes Wasser zeichnet liquids.ts; daneben bleibt das Feld nass, damit keine Uferlinie dazwischensteht. */
@@ -74,7 +75,7 @@ export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, 
   same(1, same(0, kind)).forEach((v, i) => { edge[i * 4 + 3] = v === 255 ? 0 : 255; });
   const kt = new THREE.DataTexture(four, w + 1, h + 1, THREE.RGBAFormat); kt.unpackAlignment = 1; kt.needsUpdate = true;
   const et = new THREE.DataTexture(edge, w, h, THREE.RGBAFormat); et.unpackAlignment = 1; et.minFilter = et.magFilter = THREE.LinearFilter; et.needsUpdate = true; u.uEdgeMap.value = et;
-  const W = (h: string) => new THREE.Color(...washColor(h)), C = (i: 0 | 1 | 2) => t.ground.map((g) => W(g[i])), extra = { uGround: { value: layers }, uKind: { value: kt }, uEdge: { value: et }, uLo: { value: C(0) }, uHi: { value: C(1) }, uGap: { value: C(2) }, uGapRaw: { value: t.ground.map((g) => new THREE.Color(g[2])) }, uGapGlow: { value: t.ground.map((g) => g[3]) }, uSickle: { value: t.sickles }, uRock: { value: W(t.rock) }, uRockLo: { value: W(t.rockLo) }, uWatLo: { value: W(WATER_TONE[t.id][0]) }, uWatHi: { value: W(WATER_TONE[t.id][1]) } };
+  const W = (h: string) => new THREE.Color(...washColor(h)), C = (i: 0 | 1 | 2, w: (k: number, g: Theme['ground'][number]) => number) => /* flach: Listen aus Farben packte Three.js bei jedem Zeichnen neu um */ new Float32Array(t.ground.flatMap((g, k) => [...W(g[i]).toArray(), w(k, g)])), /** Drehung je Bodenart, damit ihre Muster nicht parallel liegen; Holz (10) folgt den Achsen */ turn = (k: number) => (k === 10 ? 0 : k * 1.1), extra = { uGround: { value: layers }, uKind: { value: kt }, uEdge: { value: et }, uLo: { value: C(0, (k) => Math.cos(turn(k))) }, uHi: { value: C(1, (k) => Math.sin(turn(k))) }, uGap: { value: C(2, (_, g) => g[3]) }, uGapRaw: { value: new Float32Array(t.ground.flatMap((g) => new THREE.Color(g[2]).toArray())) }, uSickle: { value: t.sickles }, uRock: { value: W(t.rock) }, uRockLo: { value: W(t.rockLo) }, uWatLo: { value: W(WATER_TONE[t.id][0]) }, uWatHi: { value: W(WATER_TONE[t.id][1]) } };
   // Material bleibt über Karten hinweg bestehen, nur die Werte wechseln
   let mat = mats.get('ground')!;
   if (mat) for (const [k, v] of Object.entries(extra)) (mat.userData.extra as Record<string, THREE.IUniform>)[k]!.value = v.value;

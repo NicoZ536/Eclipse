@@ -53,6 +53,9 @@ describe('Musik und Ambiente (iOS-Regel: Geste je Element)', () => {
     (g.state as any).run.bossId = 9; (g.state.actors as any[]).push({ ...hero(), id: 9, defId: 'unbekannt' }); await frames(a, g, 'game', 80); expect(playing().sort()).toEqual(['boss.mp3', 'wind.mp3']);
     expect(els).toHaveLength(4);
   });
+  it('klingt auf einer 120-Hz-Anzeige genauso, auch wenn nur jedes zweite Bild zählt', async () => {
+    const a = createAudio(); await tap(a); await frames(a, null, 'title', 60, 1 / 120); expect(playing()).toEqual(['title.mp3']); await frames(a, session(), 'game', 960, 1 / 120); expect(playing().sort()).toEqual(['wind.mp3', 'woods.mp3']);
+  });
   it('holt eine abgelehnte Wiedergabe bei der nächsten Geste nach', async () => {
     const a = createAudio(); a.unlock(); await flush(); await frames(a, null, 'title', 3); expect(playing()).toEqual([]); // pointerdown gilt bei Touch nicht als Geste
     await tap(a); expect(playing()).toEqual(['title.mp3']);

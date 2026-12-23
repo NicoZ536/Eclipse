@@ -18,17 +18,17 @@ const vec = (v: readonly number[]) => `vec4(${v.map((n) => n.toFixed(3)).join()}
 export function hullGeometry(): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 2, 0, 1, 2, 0, 0, 3, 0, 1, 3, 0], 3)); g.setIndex([0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 7, 4, 7, 6]); return g; }
 /** iPos: Fußpunkt + Art · iSz: Breite, Höhe, Zufall, Deckung · iEx: Farbe, Phase, Neigung, Helligkeit */
 export const UPRIGHT_VERT = PULL_GLSL + /* glsl */`
-attribute vec4 iPos,iSz,iEx; varying vec2 vU; flat varying vec4 vSz,vEx; flat varying float vK;
-uniform vec2 uResolution;
+attribute vec4 iPos,iSz,iEx; varying vec2 vU; flat varying vec4 vSz,vEx; flat varying float vK; flat varying vec3 vPuff[5];
+uniform vec2 uResolution; uniform float uFxT;
 void main(){ int kind=int(iPos.w+.5),row=int(position.y+.5); vec4 hy=vec4(0.,.333,.667,1.),hw=vec4(1.); ${(Object.entries(HULL) as [string, readonly [number[], number[]]][]).map(([k, [y, w]]) => `if(kind==${k}){ hy=${vec(y)}; hw=${vec(w)}; }`).join(' ')}
  float side=position.x*2.-1.; if(kind==0&&row==2&&side*(iSz.z>.5?1.:-1.)>0.) hw.z=.56; vec2 px=-5.*(viewMatrix*vec4(iPos.xyz,1.)).z/(projectionMatrix[1][1]*uResolution.y*max(iSz.xy*vec2(.5,1.),1e-3));
- vU=vec2(side*min(hw[row]+px.x,1.),clamp(hy[row]+(row==0?-px.y:row==3?px.y:0.),0.,1.)); vSz=iSz; vEx=iEx; vK=iPos.w; vec3 r=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x); vec3 up=normalize(vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y)*.55+vec3(0.,1.,0.));
+ vU=vec2(side*min(hw[row]+px.x,1.),clamp(hy[row]+(row==0?-px.y:row==3?px.y:0.),0.,1.)); vSz=iSz; vEx=iEx; vK=iPos.w; if(kind==2){ /* Rauchballen: Ort und Größe stehen je Zeichnung fest */ float sd=iSz.z*20.; for(int k=0;k<5;k++){ float a=sd+float(k+1)*1.257; vPuff[k]=vec3(sin(a)*.5,cos(a)*.38,(.24+.1*fract(sin((float(k+1)+sd)*91.3458)*47453.5453))*(.94+.06*sin((uFxT+iSz.z*13.)*1.3+a))); } } vec3 r=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x); vec3 up=normalize(vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y)*.55+vec3(0.,1.,0.));
  if(iPos.w==1.) up=vec3(0.,1.,0.); vec3 w=iPos.xyz+r*(vU.x*iSz.x*.5+vU.y*iEx.z*iSz.y)+up*(vU.y*iSz.y); int k=int(iPos.w+.5); if(k>=5){ float s=sin(iEx.z),c=cos(iEx.z); vec2 cam=normalize(cameraPosition.xz-iPos.xz+1e-4); float away=-(s*cam.x+c*cam.y); // Wände lehnen sich von der Kamera weg, sonst stünden sie auf der Kante
   vec3 q=vec3(c,0.,-s),f=vec3(s,0.,c); if(k==5){ q=r; f=vec3(0.,1.,0.); } else if(k==6) f=normalize(vec3(0.,1.,0.)+f*away*.85); else if(k==7) f=normalize(vec3(0.,.8,0.)+f*away*.9); else if(k==9){ q=normalize(q+r*(dot(q,r)<0.?-1.4:1.4)); f=normalize(vec3(0.,1.,0.)+f*away*.4); } else if(k==10){ float tl=(fract(iSz.z*7.3)-.5)*.42,ct=cos(tl),st=sin(tl); q=r*ct+up*st; f=up; }
   w=iPos.xyz+q*(vU.x*iSz.x*.5)+f*(vU.y*iSz.y); if(k==8) w.y-=iEx.y*vU.y; }
  gl_Position=fxPull(w,.25); }`;
 export const UPRIGHT_FRAG = /* glsl */`
-varying vec2 vU; flat varying vec4 vSz,vEx; flat varying float vK;
+varying vec2 vU; flat varying vec4 vSz,vEx; flat varying float vK; flat varying vec3 vPuff[5];
 float T; vec3 cK,cM,cD;
 // Zunge: Breite über Höhe, Spitze läuft aus; liefert <1 innen
 float tongue(vec2 u,float x0,float h,float w,float sd){ float y=u.y/h; if(y>1.||y<0.) return 9.; float sw=(sin(T*3.1+y*3.6+sd)*.62+sin(T*5.3+y*7.5+sd*2.)*.22)*y*w; float pw=w*mix(.58,1.,smoothstep(0.,.3,y))*pow(1.-y,.72)*(1.-.42*smoothstep(.35,.85,y)); return abs(u.x-x0*(1.+y*.25)-sw)/max(pw,.002); }
@@ -41,7 +41,7 @@ void wisp(){ vec2 u=vU; float sd=vSz.z*31.; float y=u.y; float sw=sin(T*2.2+y*5.
 void bolt(){ float tk=floor(T*18.+vSz.z*50.); float y=vU.y; for(int k=0;k<3;k++){ float s=tk*1.7+float(k)*19.+vSz.z*70.; float n=9.; float i=floor(y*n),f=fract(y*n); float amp=(k==0?.42:.8); float x=mix(h1(i+s)-.5,h1(i+1.+s)-.5,f)*amp*smoothstep(0.,.12,y); float on=k==0?1.:step(.25+.2*float(k),y)*step(y,.55+.25*float(k)); float d=abs(vU.x-x)*vSz.x*.5; float w=k==0?.085:.03; metric(vec2(vU.x*vSz.x*.5,y*vSz.y)); lay(cM*1.2,ln(d,w*1.9)*on*.75); lay(vec3(2.4,2.5,3.),ln(d,w*.7)*on); } L*=1.-smoothstep(.85,1.,y); }
 // Rauchballen: vereinigte Kreise mit gemeinsamem Umriss, Schattenseite schraffiert, ein eingerollter Haken
 void curl(){ vec2 u=vec2(vU.x,vU.y*2.-1.); metric(u); float ph=vEx.y,sd=vSz.z*20.; vec3 pc=mix(cM,uPaper,.4); float d=9.,sh=9.; vec2 lt=normalize(vec2(-.5,.8));
- for(int k=0;k<6;k++){ float a=sd+float(k)*1.257; vec2 o=k==0?vec2(0.):vec2(sin(a)*.5,cos(a)*.38); float r=(k==0?.44:.24+.1*h1(float(k)+sd))*(.94+.06*sin(T*1.3+a)); d=min(d,length(u-o)-r); sh=min(sh,length(u-o-lt*.17)-r*.93); }
+ for(int k=0;k<6;k++){ vec3 o=k==0?vec3(0.,0.,.44*(.94+.06*sin(T*1.3+sd))):vPuff[k-1]; d=min(d,length(u-o.xy)-o.z); sh=min(sh,length(u-o.xy-lt*.17)-o.z*.93); }
  float in_=inside(d); lay(pc*.95,in_*.8); lay(cD,inside(-sh)*in_*engLines(u.x*vSz.x*.35-u.y*vSz.y*.35,.5)*.8); lay(cD*.8,ln(sh,.012)*in_*.8); lay(uInk,ln(d+.02,.026)*.9);
  float r=length(u-vec2(.05,-.02)),an=pol(u-vec2(.05,-.02)); float sp=r/.3*1.1-an; lay(cD*.7,iso(sp,min(fwidth(sp),length(fwidth(u))/.3),.05)*step(.09,r)*step(r,.32)*.85); L*=1.-smoothstep(.55,1.,ph); }
 void rays(){ float n=11.; float x=vU.x*n*.5+vSz.z*9.; float id=floor(x); float h=h1(id+vSz.z*40.); float yy=vU.y; float top=.35+.65*h; float rise=fract(T*(.5+.5*h)+h*7.); float w=.2*(1.-yy/top); float s=abs(fract(x)-.5); float aa=fwidth(x); float l=(1.-smoothstep(w-aa,w+aa,s))*step(yy,top)*step(.02,w); lay(cM*1.25,l*.8*(1.-yy)); float dash=step(abs(yy-rise*top),.1); lay(cK*1.8,(1.-smoothstep(w*.5-aa,w*.5+aa,s))*dash*step(yy,top)*(1.-rise)); L*=1.-vU.x*vU.x; }

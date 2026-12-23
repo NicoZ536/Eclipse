@@ -29,7 +29,7 @@ import { PartnerPanel, Vitals } from './vitals';
 import { Watch } from './watch';
 import { XpTally } from './xp';
 
-const NO_KIT: Kit = { abilities: [], ultimate: '', special: null }, NOBODY: HudFrame['away'] = [], SLOW = 0.1, CALM = 13;
+const NO_KIT: Kit = { abilities: [], ultimate: '', special: null }, NOBODY: HudFrame['away'] = [], SLOW = 0.1, CALM = 13, /** s: Was nicht an der Welt klebt (Karte, Leisten, Aktionsrad), zeichnet auf schnellen Anzeigen nur jedes zweite Bild, also mit 60 je Sekunde */ STEADY = 0.01;
 
 export function createHud(ui: Ui): View {
   followRoom(ui);
@@ -39,11 +39,11 @@ export function createHud(ui: Ui): View {
   const intro = new BossIntro(), fate = new Fate(ui), space = new Space(), plates = new Plates(ui);
   // Reihenfolge = Vorrang beim Platz: Aktion, Siegelpfeile, Rufe, Namen, Zahlen. Die Ebenen regelt das Stylesheet.
   const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, plates, new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui)];
-  const parts: HudPart[] = [...world, partner, rows, minimap, menu, objective, boss, link, ping, watch, titles, feed, intro, fate, levelUp, hints];
+  const still: HudPart[] = [partner, rows, minimap, menu, objective, boss, link, ping, watch, titles, feed, intro, fate, levelUp, hints], parts: HudPart[] = [...world, ...still];
   const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), h('div.hud-tc', boss.el, objective.el, link.el), dial.el, hints.el, titles.el, levelUp.el, watch.el, fps);
 
   const f = { s: session, me: null as unknown as Actor, eye: null as unknown as Actor, kit: NO_KIT, party: [], away: [], mends: new ReviveTrack(), boss: null, veiled: false, light: '', dt: 0, now: 0, byId: new Map(), seals: [], space, cam: new Projector(), touch: false, calm: true, busy: false, stage: true } as HudFrame;
-  let slowT = SLOW, spaceT = 0, fresh = false, greeted = false;
+  let slowT = SLOW, spaceT = 0, owed = STEADY, fresh = false, greeted = false;
   /** Akteure dieses Bildes nachschlagen; false, solange die eigene Figur noch nicht da ist. */
   const sync = () => {
     fresh = true; f.byId.clear(); f.boss = null; const st = session.state; f.seals.length = 0; for (const z of st.zones) if (isSeal(z)) f.seals.push(z); f.light = lightLine(st.zones);
@@ -82,7 +82,7 @@ export function createHud(ui: Ui): View {
       if ((slowT += dt) >= SLOW) { slowT = 0; slow(); }
       f.stage = titles.big || intro.playing; setFlag(el, 'titled', f.stage);
       f.cam.read(look, f.eye.x, f.eye.z, space.w, space.h); space.begin(); const hero = bodyBox(f, f.eye); space.claim(hero.x, hero.y, hero.w, hero.h); // der Held in der Bildmitte bleibt frei
-      active().frame?.(f); for (const p of parts) p.frame?.(f); sketch.step(f.dt, f.calm); setFlag(document.body, 'caught', !f.touch && !!ui.input.targetId); // Zeiger zeigt, dass der nächste Hieb ein Ziel hat
+      for (const p of world) p.frame?.(f); const step = f.dt; if ((owed += step) >= STEADY) { f.dt = owed; owed = 0; active().frame?.(f); for (const p of still) p.frame?.(f); f.dt = step; } sketch.step(step, f.calm); setFlag(document.body, 'caught', !f.touch && !!ui.input.targetId); // Zeiger zeigt, dass der nächste Hieb ein Ziel hat
       const { phase } = session.state.run, over = phase === 'victory' || phase === 'failed', dead = f.me.dead && f.eye !== f.me; if (dead !== el.classList.contains('dead')) space.stale = true;
       setFlag(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setFlag(el, 'over', over); setFlag(ui.root, 'hud-over', over); setFlag(el, 'cinema', intro.playing); setFlag(el, 'fallen', f.me.downed && !f.me.dead); setFlag(el, 'dead', dead); setFlag(ui.root, 'hud-dead', dead); setFlag(el, 'turning', watch.turning);
       // Was sonst `:has()` im Stylesheet herausfinden müsste, bei jeder Änderung irgendwo darunter
