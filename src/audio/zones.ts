@@ -17,19 +17,22 @@ export const ZONE_SOUND: Record<string, Impact> = {
   volatile: Z('ex_small', 0.1, { rate: 0.8, plus: 'imp_fire' }), fire_burst: Z('ex_small', 0.1, { db: -3 }), firebomb: Z('ex_small', 0.1, { plus: 'imp_fire' }), ember_burst: Z('imp_fire', 0.1, { db: 5 }), forge_embers: Z('imp_fire', 0.1, { db: 3 }), ember_pool: Z('imp_fire', 0.15, { db: -2 }), fire_pool: Z('imp_fire', 0.15, { db: 1, rate: 0.9 }), echo_embers: Z('imp_fire', 0.15, { db: -4 }), ash_ring: Z('imp_fire', 0.2, { db: 7 }),
   frost_echo: Z('ar_frost_echo', 0.1), frostflask: Z('imp_ice', 0.1, { db: 5 }), ice_burst: Z('imp_ice', 0.1, { db: 4 }), mirror_burst: Z('imp_ice', 0.1, { db: 7 }), cold_spring: Z('imp_ice', 0.2, { db: 2 }),
   hex: Z('imp_dark', 0.1, { db: 3 }), rift: Z('imp_dark', 0.08, { db: 8, rate: 0.85, run: [-1, 0] }), void_rift_line: Z('eh_rift', 0.1, { run: [-0.4, 0.01] }), fold_exit: Z('imp_dark', 0.1, { db: 8 }), void_thorn: Z('imp_dark', 0.08, { db: 6, run: [-0.5, 0.02] }), shadow_pool: Z('imp_dark', 0.08, { db: 7, rate: 0.85, run: [-1, 0] }), fold_scar: Z('imp_dark', 0.1, { db: 2, rate: 0.8 }), crystal_mine: Z('imp_arcane', 0.1, { db: 5 }),
-  smoke: Z('sp_smoke_burst', 0.1), arrow_rain: Z('arrow_rain', 0.3), poison_pool: Z('pool_poison', 0.25),
+  smoke: Z('sp_smoke_burst', 0.1), arrow_rain: Z('arrow_rain', 0.3), poison_pool: Z('pool_poison', 0.25), snare: Z('co_trap_snap', 0.2),
 };
+/** Klingt, sobald die Fläche daliegt */ export const LAID: Record<string, Impact> = { tide_gap: Z('do_gap', 0.6, { prio: PRIO.key }), snare: Z('co_trap_set', 0.3), stone_calm: Z('sh_gain', 1, { db: -3, rate: 0.8 }), /* der Schatten bleibt zurück */ shadow_echo: Z('imp_dark', 0.3, { db: 1, rate: 0.7 }) };
+/** Flächen, die dem Helden den Weg weisen: Sie weichen nicht mit dem Übrigen, wenn Gefahr droht */ const GUIDE = new Set(['tide_gap']); /** Dauer schon in der Vorwarnzeit */ const RISING = new Set(['drowning_flood']);
 /** Schleife je Zone, solange sie wirkt. Wände in Bewegung (`WALL_LOOP`) klingen schon kurz vorher. */
 export const ZONE_LOOP: Record<string, string> = {
   fire_pool: 'zl_fire', ember_pool: 'zl_fire', burning_ground: 'zl_fire', flame_circle: 'zl_fire', fire_trail: 'zl_fire', lava_fissure: 'zl_fire', hunting_fissure: 'zl_fire', echo_embers: 'zl_fire', wrath_aura: 'zl_fire',
   poison_pool: 'zl_poison', venom_wake: 'zl_poison', plague_pool: 'zl_poison', blizzard: 'zl_frost', ice_ground: 'zl_frost', frost_field: 'zl_frost', frost_trail: 'zl_frost', cold_spring: 'zl_frost',
   shadow_pool: 'zl_dark', smoke: 'zl_dark', shade_mist: 'zl_dark', judgement_mark: 'zl_dark', eclipse_void: 'zl_dark', fold_scar: 'zl_dark', wandering_void: 'zl_dark', void_rift: 'zl_dark',
   bulwark: 'zl_ward', warding_banner: 'zl_ward', soul_well: 'zl_ward', safe_bubble: 'zl_ward', protect_field: 'zl_ward', void_beam: 'zl_beam', gaze_beam: 'zl_beam', tidal_wave: 'do_wave_loop', lava_flood: 'zl_roll', echo_flood: 'do_wave_loop',
+  flame_mantle: 'zl_fire', /* Sog aus Talent und Fund */ maw: 'wk_pull_loop', judgement_pull: 'wk_pull_loop', void_heart: 'wk_pull_loop', /* zieht und steigt schon, bevor es zuschlägt */ undertow: 'do_pull_loop', drowning_flood: 'do_pull_loop', /* der Weg durch die Flut */ tide_gap: 'do_gap_loop', thorn_trail: 'zl_briar',
 };
 /** Höchstens so viele Zonenschleifen, auf dem Handy eine weniger; Strahlen dürfen zu zweit sein */ const MANY = 4, BEAMS = 2;
 /** Schleifen bewegter Wände */ const WALL_LOOP = new Set(['zl_roll', 'do_wave_loop']); /** Fluten sind eine Wand aus vielen Bahnen: ein Klang je Wand und Richtung in so vielen s */ const WALLS = new Set(['tidal_wave', 'echo_flood']), WALL = 6;
 /** So nah hat ein gegnerischer Einschlag Vorrang vor Beiwerk, m */ const NEAR = 10; /** So lange nach dem letzten Glied zählt eine Kette weiter, s */ const CHAIN = 0.6, LINKS = 6;
-/** Vergangenes klingt nach: Klang, wenn eine Zone endet und ihr Boss noch lebt */ export const PARTING: Record<string, Impact> = { echo_stag_lane: Z('imp_soul', 0.1, { db: 4 }), /* das Wasser läuft ab */ drowning_flood: Z('do_drain', 1, BIG), /* das Licht kehrt zurück */ eclipse_dark: Z('boss_open', 1, { ...BIG, db: -4, rate: 0.7 }) };
+/** Vergangenes klingt nach: Klang, wenn eine Zone endet und ihr Boss noch lebt */ export const PARTING: Record<string, Impact> = { echo_stag_lane: Z('imp_soul', 0.1, { db: 4 }), /* das Wasser läuft ab */ drowning_flood: Z('do_drain', 1, BIG), /* der Strahl reißt ab */ gaze_beam: Z('beam_out', 1, { db: 1, rate: 0.9 }), void_beam: Z('beam_out', 1), /* das Licht kehrt zurück */ eclipse_dark: Z('boss_open', 1, { ...BIG, db: -4, rate: 0.7 }) };
 /**
  * Was kommt, bevor es trifft: Der Klang endet auf dem Einschlag. `most`: höchstens so viele zugleich, die nächsten zuerst. `lead`: beginnt so viele s vorher und läuft durch.
  * `laid`: erklingt beim Legen. Verschwindet die Zone vorher, bricht er ab.
@@ -58,12 +61,12 @@ function nearestTo(z: Zone, p: Point & { radius?: number }, out: Point): number 
 
 /** Einschläge und Schleifen der Zonen, gelesen am Zustand: So klingt es auch beim Koop-Gast. */
 export class ZoneWatch {
-  private waiting = new Map<number, Seen>(); private known = new Set<number>(); private alive = new Set<number>(); private time = 0; private chains = new Map<string, { at: number; n: number }>(); /** Wert: Zone, falls sie zuletzt wirkte; Abgebrochenes klingt nicht nach. */ private leaving = new Map<number, Zone | null>(); /** Zonen, deren Kommen schon zu hören ist oder nicht zählt; Wert: läuft bis, Weltzeit */ private rising = new Map<number, number>(); private sent = new Map<string, number>(); private fresh: Zone[] = [];
-  reset() { this.waiting.clear(); this.known.clear(); this.chains.clear(); this.leaving.clear(); this.rising.clear(); this.sent.clear(); }
+  private waiting = new Map<number, Seen>(); private known = new Set<number>(); private alive = new Set<number>(); private time = 0; private chains = new Map<string, { at: number; n: number }>(); /** Wert: Zone, falls sie zuletzt wirkte; Abgebrochenes klingt nicht nach. */ private leaving = new Map<number, Zone | null>(); /** Zonen, deren Kommen schon zu hören ist oder nicht zählt; Wert: läuft bis, Weltzeit */ private rising = new Map<number, number>(); private sent = new Map<string, number>(); private fresh: Zone[] = []; private lying = new Set<number>();
+  reset() { this.waiting.clear(); this.known.clear(); this.chains.clear(); this.leaving.clear(); this.rising.clear(); this.sent.clear(); this.lying.clear(); }
   update(s: Scene, desk: Desk) {
-    const { zones, time } = s.g.state, dt = Math.max(0, time - this.time), { alive } = this; alive.clear(); this.time = time;
+    const { zones, time } = s.g.state, { lying } = this, dt = Math.max(0, time - this.time), { alive } = this; alive.clear(); this.time = time;
     for (const z of zones ?? []) {
-      const sound = !!ZONE_SOUND[z.look], parts = !!PARTING[z.look]; if (!sound && !parts) continue; alive.add(z.id); if (parts) this.leaving.set(z.id, z.t >= z.arm ? z : null); if (!sound) continue; const left = z.arm - z.t; if (left > 0 && RISE[z.look] && z.team === 'foes' && !this.rising.has(z.id)) this.fresh.push(z);
+      const sound = !!ZONE_SOUND[z.look], parts = !!PARTING[z.look], laid = LAID[z.look]; if (!sound && !parts && !laid) continue; alive.add(z.id); if (laid && !this.lying.has(z.id)) { this.lying.add(z.id); if (z.t < 0.3) this.hit(z, z, s, desk, laid); } if (parts) this.leaving.set(z.id, z.t >= z.arm ? z : null); if (!sound) continue; const left = z.arm - z.t; if (left > 0 && RISE[z.look] && z.team === 'foes' && !this.rising.has(z.id)) this.fresh.push(z);
       if (left > 0) { const w = this.waiting.get(z.id); if (w) { w.x = z.x; w.z = z.z; w.left = left; } else this.waiting.set(z.id, { zone: z, x: z.x, z: z.z, left }); this.known.add(z.id); }
       else if (this.waiting.delete(z.id) || (z.arm <= 0 && z.t < 0.2 && !this.known.has(z.id))) { this.known.add(z.id); this.hit(z, z, s, desk); }
     }
@@ -71,7 +74,7 @@ export class ZoneWatch {
     // Kurzlebiges verschwindet im selben Schritt, in dem es zuschlägt; dann entscheidet die Restzeit. Sonst wurde es abgebrochen.
     if (this.waiting.size) for (const [id, w] of this.waiting) if (!alive.has(id)) { this.waiting.delete(id); if (w.left <= dt + 0.04) this.hit(w.zone, w, s, desk); }
     if (this.leaving.size) for (const [id, z] of this.leaving) if (!alive.has(id)) { this.leaving.delete(id); if (z && !gone(this.owner(z, s))) this.hit(z, z.shape.k === 'rect' ? { x: z.x + Math.sin(z.rot) * z.shape.l, z: z.z + Math.cos(z.rot) * z.shape.l } : z, s, desk, PARTING[z.look]); }
-    if (this.known.size > 300) for (const id of this.known) if (!alive.has(id)) this.known.delete(id);
+    if (this.known.size > 300) for (const id of this.known) if (!alive.has(id)) this.known.delete(id); if (lying.size > 60) for (const id of lying) if (!alive.has(id)) lying.delete(id);
     this.sustain(s, desk);
   }
   /** Bestellt, was im Kommen ist. Wer nicht drankommt, bleibt stumm: Gleiches daneben ist schon zu hören. */
@@ -88,7 +91,7 @@ export class ZoneWatch {
   private looks = new Map<number, string>();
   private owner(z: Zone, s: Scene): Actor | undefined { return s.g.state.actors.find((a) => a.id === z.ownerId); }
   private hit(z: Zone, at: Point, s: Scene, desk: Desk, d: Impact = ZONE_SOUND[z.look]!) {
-    const own = z.ownerId === s.me?.id, bus = z.team === 'heroes' ? (own ? 'own' : 'ally') : this.owner(z, s)?.boss ? 'boss' : 'foe', p = { x: at.x, z: at.z }, near = z.team === 'foes' && !!s.me && Math.hypot(p.x - s.me.x, p.z - s.me.z) < NEAR, prio = own || (near && !d.soft) ? (Math.max(PRIO.own, d.prio ?? 0) as Prio) : d.prio ?? PRIO.normal, wall = WALLS.has(z.look), key = wall || d.lane ? `zone:${d.name}:${Math.round(z.rot * 4)}` : `zone:${d.name}`, every = wall ? WALL : d.every;
+    const own = z.ownerId === s.me?.id || GUIDE.has(z.look), bus = z.team === 'heroes' ? (own ? 'own' : 'ally') : this.owner(z, s)?.boss ? 'boss' : 'foe', p = { x: at.x, z: at.z }, near = z.team === 'foes' && !!s.me && Math.hypot(p.x - s.me.x, p.z - s.me.z) < NEAR, prio = own || (near && !d.soft) ? (Math.max(PRIO.own, d.prio ?? 0) as Prio) : d.prio ?? PRIO.normal, wall = WALLS.has(z.look), key = wall || d.lane ? `zone:${d.name}:${Math.round(z.rot * 4)}` : `zone:${d.name}`, every = wall ? WALL : d.every;
     let n = 0; if (d.run) { const c = this.chains.get(z.look), { time } = this; if (!c) this.chains.set(z.look, { at: time, n: 0 }); else if (time - c.at >= every) { n = c.n = time - c.at < CHAIN ? Math.min(LINKS, c.n + 1) : 0; c.at = time; } else return; }
     const db = (d.db ?? 0) + (bus === 'ally' ? -5 : 0) + n * (d.run?.[0] ?? 0), rate = n && d.run![1] ? (d.rate ?? 1) * (1 + n * d.run![1]) : d.rate;
     desk.play({ name: d.name, bus, prio, at: p, db, rate, limits: [{ key, every }] }); if (d.plus) desk.play({ name: d.plus, bus, prio: PRIO.back, at: p, db: db + 2, limits: [{ key: `zone:${d.plus}+`, every: d.every }] });
@@ -98,10 +101,10 @@ export class ZoneWatch {
   private sustain(s: Scene, desk: Desk) {
     const me = s.me, { best, spot } = this; best.length = 0; if (!me) return;
     for (const z of s.g.state.zones ?? []) {
-      const name = ZONE_LOOP[z.look]; if (!name || z.t < z.arm - (WALL_LOOP.has(name) ? EARLY : 0) || z.t > z.arm + z.life - 0.05) continue; const gap = nearestTo(z, me, spot); if (gap > HEARD) continue;
+      const name = ZONE_LOOP[z.look]; if (!name || (z.t < z.arm - (WALL_LOOP.has(name) ? EARLY : 0) && !RISING.has(z.look)) || z.t > z.arm + z.life - 0.05) continue; const gap = nearestTo(z, me, spot); if (gap > HEARD) continue;
       /* je Flutwand eine Schleife */ let id = WALLS.has(z.look) ? `${name}:${Math.round(z.rot * 4)}` : name, b = this.taken(id); if (name === 'zl_beam') for (let i = 1; i < BEAMS && b && b.zone !== z.id; i++) b = this.taken((id = `${name}${i + 1}`));
       if (b && !(gap < b.gap || (gap === b.gap && z.team === 'foes' && !b.foe))) continue; if (!b) best.push((b = this.ring(id, name)));
-      b.zone = z.id; b.foe = z.team === 'foes'; b.gap = gap; b.rank = gap - reach(z); b.at.x = spot.x; b.at.z = spot.z; b.cue.bus = b.foe ? 'foe' : z.ownerId === me.id ? 'own' : 'ally'; b.cue.db = b.foe ? FOE : 0;
+      b.zone = z.id; b.foe = z.team === 'foes'; b.gap = gap; b.rank = gap - reach(z) - (GUIDE.has(z.look) ? 6 : 0); b.at.x = spot.x; b.at.z = spot.z; b.cue.bus = b.foe ? 'foe' : z.ownerId === me.id || GUIDE.has(z.look) ? 'own' : 'ally'; b.cue.db = b.foe ? FOE : 0;
     }
     if (best.length > 1) best.sort(nearer); const n = Math.min(best.length, s.phone ? MANY - 1 : MANY); for (let i = 0; i < n; i++) desk.loop(best[i]!.id, best[i]!.cue);
   }

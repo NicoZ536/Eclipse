@@ -1,6 +1,6 @@
 /**
  * Schreibt src/audio/manifest.ts aus den Klanglisten und dem Inhalt von public/audio: node tools/audiomanifest.mjs
- *   tools/audio/listen/{bestand,kampf,gegner,welt,akzente}.json  Klänge mit Paket, Ladeart, Rate, Zielpegel
+ *   tools/audio/listen/{bestand,kampf,gegner,welt,abgeleitet,akzente}.json  Klänge mit Paket, Ladeart, Rate, Zielpegel
  *   tools/audio/listen/stuecke.json                              Musikstücke mit Schleifen und Taktraster
  *   tools/audio/laute.json, laute.messwerte.json                 Laute der Personen und Bosse (laute.py)
  *   tools/audio/messwerte.json                                   gemessene Lautheit und Tonhöhe je Datei (messen.py)
@@ -14,7 +14,7 @@ const MUSIC = ['title', ...REGIONS, ...BOSSES.map((b) => `boss_${b}`), 'victory'
 const LOAD = { sofort: 'now', bedarf: 'demand', strom: 'stream' };
 const read = (f) => JSON.parse(readFileSync(`${root}tools/audio/${f}`, 'utf8')), problems = [];
 
-const lists = ['bestand', 'kampf', 'gegner', 'welt', 'akzente'].map((n) => read(`listen/${n}.json`)), pieces = read('listen/stuecke.json'), people = read('laute.json'), uttered = read('laute.messwerte.json'), measured = read('messwerte.json');
+const lists = ['bestand', 'kampf', 'gegner', 'welt', 'abgeleitet', 'akzente'].map((n) => read(`listen/${n}.json`)), pieces = read('listen/stuecke.json'), people = read('laute.json'), uttered = read('laute.messwerte.json'), measured = read('messwerte.json');
 const sounds = {}; for (const l of lists) for (const [n, e] of Object.entries(l)) { if (sounds[n]) problems.push(`doppelt: ${n}`); sounds[n] = e; }
 const value = (f) => measured[f] ?? (problems.push(`nicht gemessen: ${f}`), [0, 0, 0, null]);
 

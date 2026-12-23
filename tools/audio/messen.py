@@ -71,7 +71,7 @@ def tone(x):
 
 
 def lists():
-    for name in ('bestand', 'kampf', 'gegner', 'welt', 'akzente'):
+    for name in ('bestand', 'kampf', 'gegner', 'welt', 'abgeleitet', 'akzente'):
         path = os.path.join(HERE, 'listen', f'{name}.json')
         for key, e in json.load(open(path, encoding='utf8')).items():
             for f in e['dateien']:

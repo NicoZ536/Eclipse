@@ -32,12 +32,15 @@ export const UI_SOUND: Record<UiSound, [name: string, fallback?: string]> = {
   ui_open_training: ['ui_open_training', 'ui_panel_open'], ui_open_portal: ['ui_open_portal', 'ui_panel_open'], ui_attribute: ['ui_attribute', 'ui_tap'], ui_ability_learn: ['ui_ability_learn', 'ui_confirm'], ui_vow: ['ui_vow', 'ui_confirm'],
   ui_enhance: ['ui_enhance', 'forge'], ui_reforge: ['ui_reforge', 'forge'], ui_craft: ['ui_craft', 'forge'], ui_salvage: ['ui_salvage', 'ui_confirm'], ui_coin_pay: ['ui_coin_pay', 'trade'],
   ui_potion_slot: ['ui_potion_slot', 'equip'], ui_dialog_next: ['ui_dialog_next', 'ui_tap'], ui_join: ['ui_join', 'ui_confirm'], ui_leave: ['ui_leave', 'ui_panel_close'], ui_ready: ['ui_ready', 'ui_confirm'],
-  ui_embark: ['ui_embark', 'ui_confirm'], build_up: ['build_up', 'ui_confirm'],
+  ui_embark: ['ui_embark', 'ui_confirm'],
+  ui_bag_open: ['ui_bag_open', 'ui_panel_open'], ui_bag_close: ['ui_bag_close', 'ui_panel_close'], ui_pick: ['ui_pick', 'ui_tap'], ui_wear_blade: ['ui_wear_blade', 'equip'], ui_wear_shaft: ['ui_wear_shaft', 'equip'], ui_wear_plate: ['ui_wear_plate', 'equip'], ui_wear_soft: ['ui_wear_soft', 'equip'],
+  ui_wear_trinket: ['ui_wear_trinket', 'equip'], ui_wear_all: ['ui_wear_all', 'equip'], ui_unwear: ['ui_unwear', 'equip'], ui_lock: ['ui_lock', 'ui_tap'], ui_unlock: ['ui_unlock', 'ui_tap'], build_up: ['build_up', 'ui_confirm'],
 };
+/** Gepäck: anfassen, anlegen, ablegen, sperren */ export const BAG = ['ui_pick', 'ui_bag_close', 'ui_wear_blade', 'ui_wear_shaft', 'ui_wear_plate', 'ui_wear_soft', 'ui_wear_trinket', 'ui_wear_all', 'ui_unwear', 'ui_lock', 'ui_unlock', 'ui_salvage', 'trade', 'equip'];
 /** Mit dem Fenster kommt, was darin gleich klingt */
 export const UI_NEXT: Partial<Record<UiSound, string[]>> = {
   ui_open_smithy: ['ui_enhance', 'ui_reforge', 'ui_craft', 'build_up'], ui_open_archive: ['ui_ability_learn', 'build_up'], ui_open_sanctuary: ['ui_vow', 'ui_coin_pay', 'build_up'], ui_open_market: ['ui_coin_pay', 'trade', 'build_up'], ui_open_training: ['ui_join', 'build_up'], ui_open_portal: ['ui_embark', 'build_up'],
-  ui_map_open: ['ui_map_close'], open: ['ui_salvage', 'ui_attribute', 'ui_ability_learn', 'ui_potion_slot', 'equip', 'ui_talent'],
+  ui_map_open: ['ui_map_close'], ui_bag_open: BAG, open: ['ui_salvage', 'ui_attribute', 'ui_ability_learn', 'ui_potion_slot', 'equip', 'ui_talent'],
 };
 /** Tonhöhe zu einem Wert 0..1: Regler eine Quinte, Reihen ebenso */
 export const uiRate = (value: number) => 0.8 + 0.4 * Math.min(1, Math.max(0, value));

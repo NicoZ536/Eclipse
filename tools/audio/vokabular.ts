@@ -1,0 +1,162 @@
+/**
+ * Abgleich: Was kann in der Simulation geschehen oder zu sehen sein, und was hört man davon? Geladen von abgleich.mjs und tests/audio.coverage.test.ts.
+ * Das Vokabular kommt aus den Registern und den Quelltexten von src/sim und src/data; jedes Glied läuft einzeln durch die echte Klangregie.
+ */
+import '../../src/sim/content';
+import { Combat } from '../../src/audio/combat';
+import type { Cue, Desk, LoopCue, Scene } from '../../src/audio/desk';
+import { PROP_SOUND } from '../../src/audio/sources';
+import { WorldMood } from '../../src/audio/mood';
+import { WorldPart } from '../../src/audio/world';
+import { USE_SOUND, gateSound } from '../../src/audio/worldCues';
+import { BOSS_IDS } from '../../src/contracts/ids';
+import type { SimEvent } from '../../src/contracts/sim';
+import { Abilities, Boons, Effects, Enemies, Statuses, Summons, Synergies, Talents } from '../../src/sim/registry';
+
+export interface Row { kind: string; name: string; /** wo es herkommt oder wer es auslöst */ from: string; heard: string[]; /** warum es still bleiben darf */ quiet?: string }
+type Sources = Record<string, string>;
+
+/** Bewusst still, mit Grund. Alles andere muss klingen. */
+export const QUIET: Record<string, string> = Object.fromEntries(([
+  ['Trefferbild eines Angriffs; dessen Zeichen klingt im selben Augenblick (KITS)', ['Effekt:arcane_beam', 'Effekt:cursed_chapter', 'Effekt:rune_ring', 'Effekt:soul_wave', 'Effekt:pass_through', 'Effekt:lament_round', 'Effekt:shield_crush']],
+  ['gehört zur Ansage des Ultimates (cs_shade_ult, ar_nova_in)', ['Effekt:dance_gather', 'Effekt:eclipse_gather']],
+  ['der Schritt klingt beim Wirken (sh_step)', ['Effekt:execution_dash']],
+  ['steckt im Sprung davor (wk_shade_leap)', ['Effekt:shadow_echo_strike']],
+  ['klingt zusammen mit dem Verfehlen (pd_in, pd_chime)', ['Effekt:perfect_dodge']],
+  ['nur, wen es trifft, hört es (imp_dark am eigenen Helden)', ['Effekt:dark_bite']],
+  ['Trefferbild eines Bossangriffs; dessen Schlag klingt im selben Augenblick (BOSS_CUES)', ['Effekt:eclipse_burst', 'Effekt:eclipse_dusk', 'Effekt:forge_slam', 'Effekt:mist_veil', 'Effekt:stag_call', 'Effekt:thorn_burst', 'Effekt:tide_call', 'Effekt:void_sweep', 'Effekt:water_burst', 'Effekt:water_lash']],
+  ['nennt nur die Ursache; der Sturz danach klingt danach (hs_snared, at_ward_break)', ['Effekt:thorn_snare', 'Effekt:shield_break']],
+  ['klingt über den Zustand der Gestärkten (el_frenzy)', ['Effekt:enrage', 'Effekt:rally']],
+  ['klingt am Zustand: foe_shield_on, sh_gain, co_ward', ['Effekt:shield', 'Effekt:shield_gain']],
+  ['klingt mit dem Nachbeben (fx aftershock, gu_rift)', ['Fläche:aftershock']],
+  ['jeder Puls heilt hörbar (heal)', ['Fläche:life_thread']],
+  ['klingt beim Wirken und beim Auslösen (gu_oath, sh_mark, sh_snare_*, so_army_rise)', ['Fläche:oath_ring', 'Fläche:prey_mark', 'Fläche:shadow_snare', 'Fläche:open_graves']],
+  ['der Wurf klingt mit dem Angriff, der Einschlag als Treffer', ['Geschoss:arcane_bolt', 'Geschoss:arcane_lance', 'Geschoss:crystal_charge', 'Geschoss:crystal_prism', 'Geschoss:cursed_page', 'Geschoss:rune_spark', 'Geschoss:shadow_scythe', 'Geschoss:soul_ray', 'Geschoss:soul_spark', 'Geschoss:venom_dagger']],
+  ['Schuss eines Begleiters klingt beim Wirken nach Art und Element', ['Geschoss:heavy_arrow', 'Geschoss:lightning_bolt', 'Geschoss:spirit_bolt']],
+  ['bewusst still (docs/SOUNDDESIGN.md, 2.5)', ['weaken', 'slow', 'taunt', 'invulnerable', 'regen']],
+  ['der Treffer, der ihn bringt, trägt das Element; Dauerschaden am Gegner bleibt still (2.1, 2.5)', ['Zustand am Gegner:burn', 'Zustand am Gegner:chill', 'Zustand am Gegner:shock', 'Zustand am Gegner:wet', 'Zustand am Gegner:mark', 'Zustand am Gegner:poison', 'Zustand am Gegner:bleed', 'Zustand am Gegner:silence', 'Zustand am Gegner:vulnerable', 'Zustand am Gegner:soulbind', 'Zustand am Gegner:curse', 'Zustand am Gegner:invisible', 'Zustand am Gegner:fortify', 'Zustand am Gegner:weaken', 'Zustand am Gegner:slow', 'Zustand am Gegner:taunt', 'Zustand am Gegner:invulnerable', 'Zustand am Gegner:regen']],
+  ['klingt über sein eigenes Ereignis: shrine', ['Gegenstand der Welt:shrine']],
+  ['klingt über sein eigenes Ereignis: curse_bind', ['Gegenstand der Welt:cursed_shrine']],
+  ['klingt über sein eigenes Ereignis: blood_rite', ['Gegenstand der Welt:blood_altar']],
+  ['klingt über sein eigenes Ereignis: soul_release', ['Gegenstand der Welt:lost_soul']],
+  ['klingt über sein eigenes Ereignis: trade und Begrüßung', ['Gegenstand der Welt:merchant']],
+  ['klingt über sein eigenes Ereignis: je Ereignis ein eigenes fx', ['Gegenstand der Welt:event']],
+  ['klingt über sein eigenes Ereignis: harvest_*', ['Gegenstand der Welt:resource']],
+  ['klingt über sein eigenes Ereignis: campfire_rest', ['Gegenstand der Welt:campfire']],
+  ['klingt über sein eigenes Ereignis: wall_crumble', ['Gegenstand der Welt:secret_wall']],
+  ['klingt über sein eigenes Ereignis: rune_on', ['Gegenstand der Welt:rune_plate']],
+  ['klingt über sein eigenes Ereignis: Laut der Person', ['Gegenstand der Welt:npc']],
+  ['klingt über sein eigenes Ereignis: ui_open_*', ['Gegenstand der Welt:building']],
+  ['klingt über sein eigenes Ereignis: break_*', ['Gegenstand der Welt:breakable']],
+  ['meldet sich als wall_crumble', ['Tor:hidden']],
+] as [why: string, names: string[]][]).flatMap(([why, names]) => names.map((n) => [n, why])));
+
+const actor = (id: number, o: object = {}): any => ({ id, kind: 'enemy', team: 'foes', defId: 'lost', x: 3, y: 0, z: 0, vx: 0, vz: 0, facing: 0, radius: 0.5, hp: 100, shield: 0, stamina: 100, ult: 0, level: 5, dead: false, downed: false, statuses: [], elite: [], cooldowns: {}, action: null, boss: null, mem: {}, anim: { clip: 'idle' }, look: { armorTier: 1, weapon: 'sword_shield' }, stats: { maxHp: 100, maxStamina: 100 }, ...o });
+const player = (cls = 'guardian', o: object = {}) => actor(1, { kind: 'player', team: 'heroes', defId: cls, x: 0, setup: null, ...o });
+const boss = (id: string, o: object = {}) => actor(9, { defId: id, boss: { id, phase: 1, transition: 0 }, ...o });
+
+/** Kleine Bühne: ein Held, ein Gegner, sechzig Bilder je Sekunde. */
+export class Bench {
+  cues: Cue[] = []; loops = new Set<string>(); parts = [new Combat(), new WorldPart()]; t = 10; readonly state: any; private g: any;
+  desk = { play: (c: Cue) => { this.cues.push(c); }, loop: (_: string, l: LoopCue) => { this.loops.add(l.name); }, stop() {}, retime() {}, lift() {}, ready: () => true, duck: { trigger: () => null, hold() {}, release() {}, level: () => 0 } } as unknown as Desk;
+  constructor(readonly me: any, readonly others: any[] = [], region = 'woods', readonly mood = new WorldMood()) {
+    this.state = { time: 10, spec: { regionId: region }, actors: [me, ...others], zones: [], projectiles: [], pickups: [], interactables: [], gates: [], run: { cleared: [], phase: 'run', bossId: 0 }, mood: { danger: 0, eclipse: 0, arena: 0 } }; this.g = { localId: me.id, state: this.state };
+    this.frame(); this.clear();
+  }
+  clear() { this.cues.length = 0; this.loops.clear(); }
+  emit(e: SimEvent) { for (const p of this.parts) p.handle(e, this.g, this.desk); }
+  frame(n = 1) {
+    for (let i = 0; i < n; i++) {
+      this.t += 1 / 60; this.state.time = this.t; const b = this.state.actors.find((a: any) => a.boss && !a.dead) ?? null, s = { g: this.g, screen: 'game', me: this.me, boss: b, danger: 0.5, eclipse: 0, now: this.t, dt: 1 / 60, room: 'platz', roomIndex: -1, mood: this.mood, phone: false, speaker: false } as unknown as Scene;
+      for (const p of this.parts) p.update(s, this.desk);
+    }
+  }
+  reset() { for (const p of this.parts) p.reset(); }
+  get heard() { return [...new Set([...this.cues.map((c) => c.name), ...this.loops])].filter((n) => !/^(arena_|eh_beat|hs_breath|fg_breath|do_idle|at_breath|fw_|mt_(plate|ember)$|sc_|eh_breath|eh_hover)/.test(n)); }
+}
+
+/** Alle Texte in Anführungszeichen, die ein Muster in den Quellen einfängt */
+const collect = (src: Sources, ...patterns: RegExp[]) => { const m = new Map<string, Set<string>>(); for (const [file, text] of Object.entries(src)) for (const r of patterns) for (const x of text.matchAll(r)) { const n = x[1]!; (m.get(n) ?? m.set(n, new Set()).get(n)!).add(file.replace(/^.*src\//, '').replace(/\.ts$/, '')); } return m; };
+const short = (s: Set<string>) => [...s].slice(0, 2).join(', ') + (s.size > 2 ? ' …' : '');
+
+function effects(sim: Sources, draw: Sources): Row[] {
+  const direct = collect(sim, /fx: ?'([a-z_]+)'/g, /\bfx\([\w.]+, [\w.]+, '([a-z_]+)'/g, /fx: \w+ \? '([a-z_]+)'/g, /fx: \w+ \? '[a-z_]+' : '([a-z_]+)'/g), quoted = collect(sim, /'([a-z_]{3,})'/g), drawn = collect(draw, /(?:^|[{,]\s*)([a-z_]{3,}):/gm);
+  // Namen, die als letztes Argument an burst(), beam(), blink() gehen: Das Bild kennt sie, die Simulation nennt sie.
+  const passed = collect(sim, /(?:burst|beam|blink|heroBlink|dashTo|toCenter|leap|strikeAll|landing)\w*\([^\n]*?'([a-z_]{3,})'[^\n']*\)/g); for (const [n, f] of passed) if (drawn.has(n) && quoted.has(n) && !direct.has(n)) direct.set(n, f);
+  for (const n of [...direct.keys()]) if (ELEMENTS.has(n) || Statuses.find(n) && !drawn.has(n)) direct.delete(n);
+  return [...direct].sort(([a], [b]) => a.localeCompare(b)).map(([name, from]) => {
+    const ability = Abilities.find(name), cls = ability?.classId, id = name === 'seal_complete' ? 'fallen_guardian' : /enemies/.test([...from].join()) ? undefined : [...from].join().match(/bosses\/(\w+)/)?.[1], b = id && BOSS_IDS.includes(id as never) ? boss(id) : undefined, x = new Bench(player(cls ?? 'guardian'), [b ?? actor(9)]); if (b) x.state.run.bossId = 9;
+    if (ability) { x.me.action = { id: name, phase: 'active', t: 0, windup: 0.2, active: 0.2, recover: 0.2 }; x.emit({ type: 'cast', actorId: 1, ability: name, phase: 'active' }); x.frame(); } else for (const k of Object.keys(KIT_OF)) if (KIT_OF[k]!.includes(name)) { x.emit({ type: 'cast', actorId: 1, ability: k, phase: 'active' }); x.frame(); x.clear(); }
+    x.emit({ type: 'fx', fx: name, x: b ? 3 : 0.2, z: 0, r: 2, element: 'arcane', x2: 3.2, z2: 0.2 }); x.emit({ type: 'fx', fx: name, x: b ? 3 : 0.2, z: 0, r: 2, element: 'arcane' }); x.frame(12); return { kind: 'Effekt', name, from: short(from), heard: x.heard };
+  });
+}
+const ELEMENTS = new Set(['physical', 'fire', 'ice', 'lightning', 'shadow', 'arcane', 'poison', 'spirit', 'weaken']);
+/** Folgeeffekte, denen ein Wirken vorausgeht */
+const KIT_OF: Record<string, string[]> = {
+  earthsplitter: ['aftershock'], judgement_leap: ['judgement_leap'], wrath_of_oath: ['oath_fury'], shadowstrike: ['shadow_cut'], deathblades: ['deathblades_end'], markprey: ['prey_claimed'], shadow_snare: ['snare_burst'], execution: ['execution_reset', 'execution_dash'], dance_of_darkness: ['dance_cut', 'dance_finale', 'dance_gather'],
+  void_rift: ['void_implosion'], phase_step: ['phase_burst'], starfall: ['meteor_impact'], eclipse_nova: ['eclipse_gather'], soul_bind: ['soul_link'], soul_spark: ['soul_return'], army_of_lost: ['soul_rise'], spirit_guardian: ['spirit_arrival', 'summon_fade'],
+};
+
+/** Eine Zone läuft einmal ganz durch: Vorwarnung, Einschlag, Dauer, Ende. */
+function zones(sim: Sources): Row[] {
+  const looks = collect(sim, /look: ?'([a-z_]+)'/g, /look: \w+ \? '([a-z_]+)'/g, /look: \w+ \? '[a-z_]+' : '([a-z_]+)'/g), skip = new Set(['emerge', 'summon', 'portal', 'none', 'hidden', 'trunk', 'thorns', 'portcullis', 'cross', 'veil', 'fire', 'barrel', 'crate', 'urn']), shots = SHOTS(sim), out: Row[] = [];
+  for (const [look, from] of [...looks].sort(([a], [b]) => a.localeCompare(b))) {
+    if (skip.has(look) || shots.has(look)) continue; const files = [...from].join(), id = look === 'seal' ? 'fallen_guardian' : files.match(/bosses\/(\w+)/)?.[1], b = id && BOSS_IDS.includes(id as never) ? boss(id) : undefined, foes = /enemies|bosses|elites|regional|trials/.test(files), x = new Bench(player(), [b ?? actor(9)]); if (b) x.state.run.bossId = 9;
+    const z: any = { id: 7, look, x: 2.5, z: 0, rot: 0, t: 0, arm: 1, life: 2, team: foes ? 'foes' : 'heroes', ownerId: foes ? 9 : 1, shape: { k: 'circle', r: 2.5 }, element: 'physical', tags: [], mem: {} };
+    for (const [arm, t] of [[1, 0], [0, 0]] as const) { z.arm = arm; z.t = t; z.id++; x.state.zones = [z]; const end = arm + z.life; while (z.t < end) { z.t += 1 / 60; if (look === 'seal') z.progress = Math.min(1, z.t / 2); x.frame(); } x.state.zones = []; x.frame(3); }
+    out.push({ kind: 'Fläche', name: look, from: short(from), heard: x.heard });
+  }
+  return out;
+}
+const SHOTS = (sim: Sources) => collect(sim, /(?:shoot|shot|fan|bolt|fire|volley|spawnProjectile)\w*\([^\n]*?look: '([a-z_]+)'/g, /look: '(meteor_shot|soul_spark|crystal_prism|shadow_scythe|venom_dagger|verse_star|echo_stag|crystal_charge)'/g);
+function shots(sim: Sources): Row[] {
+  return [...SHOTS(sim)].sort(([a], [b]) => a.localeCompare(b)).map(([look, from]) => {
+    const files = [...from].join(), foes = /enemies|bosses|elites/.test(files), slow = /orb|tear/.test(look), x = new Bench(player(), [actor(9)]), p: any = { id: 5, look, x: foes ? 5 : 0.5, z: 0.8, dir: 0, speed: slow ? 6 : 16, team: foes ? 'foes' : 'heroes', ownerId: foes ? 9 : 1, element: 'arcane', radius: 0.3 };
+    x.frame(2); x.state.projectiles = [p]; for (let i = 0; i < 40; i++) { p.x += (foes ? -1 : 1) * p.speed / 60; x.frame(); } x.state.projectiles = []; x.frame(2); return { kind: 'Geschoss', name: look, from: short(from), heard: x.heard };
+  });
+}
+function casts(): Row[] {
+  const owner = new Map<string, string>(); for (const e of [...Enemies.all(), ...Summons.all()]) for (const a of e.abilities) owner.set(a, e.id);
+  return Abilities.all().map((d) => {
+    const who = owner.get(d.id), b = who && BOSS_IDS.includes(who as never), own = !who, a = b ? boss(who) : who ? actor(9, { defId: who, kind: Enemies.find(who) ? 'enemy' : 'summon', team: Enemies.find(who)?.family === ('companion' as never) || (Summons.find(who) && who !== 'mirror_image') ? 'heroes' : 'foes' }) : player(d.classId ?? 'guardian'), x = new Bench(own ? a : player(), own ? [actor(9)] : [a]); if (b) x.state.run.bossId = 9;
+    a.action = { id: d.id, phase: 'windup', t: 0, windup: Math.max(0.3, d.windup), active: 0.2, recover: 0.2, targetId: own ? 9 : 1 }; x.emit({ type: 'cast', actorId: a.id, ability: d.id, phase: 'windup' }); while (a.action.t < a.action.windup) { a.action.t += 1 / 60; x.frame(); }
+    a.action.phase = 'active'; x.emit({ type: 'cast', actorId: a.id, ability: d.id, phase: 'active' }); x.frame(3); return { kind: 'Fähigkeit', name: d.id, from: who ?? d.classId ?? d.slot, heard: x.heard };
+  });
+}
+function states(): Row[] {
+  return Statuses.all().flatMap(({ id: status }) => {
+    const mine = new Bench(player(), [actor(9)]); mine.me.statuses = [{ id: status, t: 3 }]; mine.emit({ type: 'status', actorId: 1, status, on: true }); mine.frame(2); const foe = new Bench(player(), [actor(9)]); foe.others[0].statuses = [{ id: status, t: 3 }]; foe.emit({ type: 'status', actorId: 9, status, on: true }); foe.frame(2);
+    return [{ kind: 'Zustand an mir', name: status, from: '', heard: mine.heard }, { kind: 'Zustand am Gegner', name: status, from: '', heard: foe.heard }];
+  });
+}
+/** Kommt in den Haken einer Wirkung etwas vor, das man sieht? Dann hört man es auch dort; reine Zahlen bleiben still. */
+function traits(sim: Sources, known: Map<string, Row>): Row[] {
+  const rows: Row[] = [], names = new Map<string, string>(); for (const t of Talents.all()) for (const e of t.effects(1)) names.set(e.id, `Talent ${t.name}`); for (const b of Boons.all()) for (const e of b.effects(1)) names.set(e.id, `Segen ${b.name}`);
+  for (const e of Effects.all()) {
+    const code = Object.values(e).map((v) => (typeof v === 'function' ? String(v) : '')).join('\n'), seen = [...new Set([...code.matchAll(/['"]([a-z_]{3,})['"]/g)].map((m) => m[1]!))].filter((n) => known.has(n)), acts = /burst|field|emit|chainBolt|grantShield|heal|status\(|callSpirit|bolt\(|damage\(/.test(code);
+    const via = [...new Set(seen.flatMap((n) => known.get(n)!.heard)), ...(/chainBolt/.test(code) ? ['imp_lightning'] : []), ...(/grantShield/.test(code) ? ['sh_gain'] : []), ...(/healActor|mend\(/.test(code) ? ['heal'] : [])];
+    rows.push({ kind: 'Wirkung', name: e.id, from: names.get(e.id) ?? '', heard: via, quiet: via.length ? undefined : acts ? 'Schaden oder Zustand am Ziel: klingt als Treffer oder Zustand' : 'reine Zahl, nichts zu sehen' });
+  }
+  return rows;
+}
+function things(): Row[] {
+  const out: Row[] = []; for (const [k, v] of Object.entries(USE_SOUND)) { const x = new Bench(player(), []); x.state.interactables = [{ id: 3, kind: k, x: 1, z: 0, state: 0, progress: 0, data: { tier: 3 } }]; x.frame(20); x.emit({ type: 'interact', actorId: 1, interactableId: 3, kind: k as never }); x.frame(3); out.push({ kind: 'Gegenstand der Welt', name: k, from: '', heard: [...new Set([...x.heard, ...(v ? [v] : [])])] }); }
+  for (const look of ['thorns', 'portcullis', 'veil', 'fire', 'hidden', 'trunk', 'cross']) out.push({ kind: 'Tor', name: look, from: '', heard: [false, true].map((c) => gateSound({ look } as never, c)).filter((n): n is string => !!n) });
+  for (const [k, v] of Object.entries(PROP_SOUND)) out.push({ kind: 'Requisite', name: k, from: '', heard: [v[0]] }); return out;
+}
+/** Was nur am Zustand hängt: kein Ereignis, aber zu sehen */
+function moments(): Row[] {
+  const out: Row[] = [], row = (name: string, from: string, x: Bench) => out.push({ kind: 'Augenblick', name, from, heard: x.heard });
+  { const x = new Bench(player(), [actor(9)]); x.others[0].shield = 30; x.frame(2); row('Schild eines Gegners entsteht', 'Schildelite, Gezeitenpriester', x); x.clear(); x.others[0].shield = 0; x.frame(2); row('Schild eines Gegners zerspringt', '', x); }
+  { const x = new Bench(player(), []); x.state.run.bossDown = true; x.state.interactables = [{ id: 4, kind: 'exit_portal', x: 3, z: 0, state: 0, progress: 0, data: {} }]; x.frame(3); row('Portal zur Heimkehr baut sich auf', 'nach dem Boss', x); }
+  { const x = new Bench(player(), [boss('drowned_oracle'), actor(11, { defId: 'mirror_image', kind: 'summon' })]); x.state.run.bossId = 9; x.frame(5); row('Spiegelbilder stehen da', 'Ertrunkenes Orakel', x); }
+  { const b = boss('eclipse_heart', { vx: 2 }), x = new Bench(player(), [b]); x.state.run.bossId = 9; x.frame(20); out.push({ kind: 'Augenblick', name: 'Herz schwebt', from: 'Herz der Eclipse', heard: [...x.loops] }); }
+  { const x = new Bench(player(), [actor(9, { elite: ['swift'] })]); x.reset(); x.frame(2); row('Elite kommt in Sicht', '', x); }
+  for (const [name, o] of [['wenig Leben', { hp: 20 }], ['Ausdauer leer', { stamina: 0 }], ['Ultimate bereit', { ult: 100 }], ['am Boden', { downed: true }], ['Schild gewonnen', { shield: 40 }]] as const) { const x = new Bench(player(), []); Object.assign(x.me, o); x.frame(3); row(`Held: ${name}`, '', x); }
+  return out;
+}
+const fold = (rows: Row[]) => { const m = new Map<string, Row>(); for (const r of rows) m.set(r.name, r); return m; };
+export function audit(sim: Sources, draw: Sources): Row[] {
+  const fx = effects(sim, draw), zone = zones(sim), shot = shots(sim), rows: Row[] = [...fx, ...zone, ...shot, ...casts(), ...states(), ...Synergies.all().map((s) => { const x = new Bench(player(), [actor(9)]); x.emit({ type: 'synergy', id: s.id, name: s.name, x: 1, z: 0, byId: 1, withId: 0 }); x.frame(); return { kind: 'Zusammenspiel', name: s.id, from: '', heard: x.heard }; }), ...things()];
+  rows.push(...moments()); rows.push(...traits(sim, fold([...fx, ...zone, ...shot]))); for (const r of rows) if (!r.heard.length) r.quiet ??= QUIET[`${r.kind}:${r.name}`] ?? QUIET[r.name]; return rows;
+}
