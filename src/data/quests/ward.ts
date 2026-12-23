@@ -1,6 +1,7 @@
 /** Schützling eines Auftrags: eine Figur oder ein Feuer mit eigenem Leben. Gegner können ihn angreifen; fällt er zu oft, scheitert der Auftrag. */
 import type { SummonId } from '../../contracts/ids';
 import type { Actor, Interactable } from '../../contracts/sim';
+import { questScale } from '../pace';
 import { Brains, Summons, reg } from '../../sim/registry';
 import type { World } from '../../sim/World';
 import { questOf, tell } from '../../sim/world/quests';
@@ -16,10 +17,10 @@ Brains.add('ward', (w, a) => { a.mem.walk?.(w, a); });
 export interface Ward { id: number; /** gefallen: Objekt zum Aufhelfen */ help: number; spare: number; share: number }
 interface Look { def: SummonId; name: string; npc?: string; /** Leben als Vielfaches des mittleren Lebens der Helden */ hp: number; prompt: string; fell: string; lost: string }
 
-/** Stellt ihn auf; Leben wächst mit Stufe, Ausrüstung und Zahl der Helden. */
+/** Stellt ihn auf; Leben wächst mit Stufe, Ausrüstung und Zahl der Helden, dazu mit Zähigkeit und Zahl der Angreifer in Aufträgen. */
 export function raiseWard(w: World, m: Ward, l: Look, x: number, z: number, share = 1): Actor {
   const ps = w.players, lead = ps[0]!, a = w.spawnSummon(l.def, lead, x, z); a.ownerId = 0; a.name = l.name; if (l.npc) a.npc = l.npc; if (l.def === 'ward_fire') { a.x = a.px = x; a.z = a.pz = z; }
-  a.stats.maxHp = Math.round((ps.reduce((s, p) => s + p.stats.maxHp, 0) / ps.length) * l.hp * (1 + (ps.length - 1) * 0.3)); a.hp = a.stats.maxHp * share; a.stats.power = 0; a.maxPoise = a.poise = 1e6; m.id = a.id; m.help = 0; return a;
+  a.stats.maxHp = Math.round((ps.reduce((s, p) => s + p.stats.maxHp, 0) / ps.length) * l.hp * (1 + (ps.length - 1) * 0.3) * questScale('foeHp', w.state.spec.quest) * questScale('foes', w.state.spec.quest)); a.hp = a.stats.maxHp * share; a.stats.power = 0; a.maxPoise = a.poise = 1e6; m.id = a.id; m.help = 0; return a;
 }
 export const wardOf = (w: World, m: Ward): Actor | null => { const a = w.actor(m.id); return a && !a.dead ? a : null; };
 /** Ein Takt: Anzeige, Sturz und Ende. Liefert den Schützling, solange er steht. */

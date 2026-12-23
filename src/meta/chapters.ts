@@ -96,15 +96,18 @@ export function nextLine(p: World, region: RegionId): string {
 }
 /** Abgeleitete Gesprächsflags: erledigte Schritte, der anstehende Schritt und ob noch freie Aufträge fehlen; `chapter_<gebiet>`, solange das Kapitel läuft */
 export function questFlags(p: World): string[] {
-  const out: string[] = []; for (const r of p.story.unlockedRegions) { const c = CHAPTERS[r], v = c && chapterView(p, r); if (!c || !v) continue; c.stages.slice(0, v.stage).forEach((g) => out.push(doneFlag(g.story.id))); if (v.step) out.push(`chapter_${r}`, v.step.due ? dueFlag(v.step.id) : `open_${v.step.id}`);
+  const out: string[] = []; for (const r of p.story.unlockedRegions) { const c = CHAPTERS[r], v = c && chapterView(p, r); if (!c || !v) continue; c.stages.slice(saved(p, r).skip ?? 0, v.stage).forEach((g) => out.push(doneFlag(g.story.id))); if (v.step) out.push(`chapter_${r}`, v.step.due ? dueFlag(v.step.id) : `open_${v.step.id}`);
     const s = saved(p, r); if (c.wish && s.wish) out.push(doneFlag(c.wish.quest.id)); else if (!v.done && wishOf(c, { ...s, stage: v.stage })) out.push(`open_${c.wish!.quest.id}`);
   }
   return out;
 }
-/** Alte Stände ohne Kapitel: Wo ein Gebiet schon offen war, bleibt der Weg zum Boss offen. */
-export function adoptChapters(p: World, crew: readonly Pick<CharacterSave, 'stats'>[]) {
-  if (p.story.chapters || !pace().chapters) return; const old = crew.some((c) => c.stats.runs > 0) || Object.keys(p.story.bosses).length > 0, out: NonNullable<ProfileSave['story']['chapters']> = {};
-  if (old) for (const r of p.story.unlockedRegions) { const c = CHAPTERS[r]; if (c) out[r] = { ...fresh(), stage: c.stages.length }; } p.story.chapters = out;
+/**
+ * Alte Stände ohne Kapitel: Besiegte Bosse schließen ihr Kapitel ab. In einem offenen Gebiet beginnt man auf der Etappe, die zum eigenen Level passt;
+ * wer stark genug für den Boss ist, kann gleich zu ihm. Der Boss wartet jetzt auf dem Level am Ende des Kapitels, wer früher ankommt, spielt sich also heran.
+ */
+export function adoptChapters(p: World, crew: readonly Pick<CharacterSave, 'stats' | 'level'>[]) {
+  if (p.story.chapters || !pace().chapters) return; const top = Math.max(1, ...crew.map((c) => c.level)), old = crew.some((c) => c.stats.runs > 0) || Object.keys(p.story.bosses).length > 0, out: NonNullable<ProfileSave['story']['chapters']> = {};
+  if (old) for (const r of p.story.unlockedRegions) { const c = CHAPTERS[r]; if (!c) continue; const stage = beaten(p, r) ? c.stages.length : c.stages.filter((g) => g.level < top).length; if (stage) out[r] = { ...fresh(), stage, skip: stage }; } p.story.chapters = out;
 }
 /** Prüft gespeicherte Kapitel: unbekannte Gebiete und unsinnige Zahlen fallen heraus. */
 export function repairChapters(raw: unknown): ProfileSave['story']['chapters'] {
@@ -112,7 +115,7 @@ export function repairChapters(raw: unknown): ProfileSave['story']['chapters'] {
   for (const [r, v] of Object.entries(raw as Record<string, Partial<ChapterSave> | null>)) {
     const c = CHAPTERS[r as RegionId]; if (!v || typeof v !== 'object') continue; if (!c) { if (Regions.find(r)) out[r as RegionId] = v as ChapterSave; continue; } // Gebiet einer neueren Fassung: unberührt lassen
     const log = Array.isArray(v.log) ? v.log.filter((l) => !!l && typeof l.id === 'string' && typeof l.site === 'string').slice(-LOG).map((l) => ({ id: l.id, site: l.site })) : [];
-    out[r as RegionId] = { stage: int(v.stage, c.stages.length), free: int(v.free, 9), have: int(v.have, 9), fails: int(v.fails, 99), n: int(v.n, 9999), log, ...(v.wish === true ? { wish: true as const } : {}) };
+    out[r as RegionId] = { stage: int(v.stage, c.stages.length), free: int(v.free, 9), have: int(v.have, 9), fails: int(v.fails, 99), n: int(v.n, 9999), log, ...(v.wish === true ? { wish: true as const } : {}), ...(int(v.skip, c.stages.length) ? { skip: int(v.skip, c.stages.length) } : {}) };
   }
   return out;
 }

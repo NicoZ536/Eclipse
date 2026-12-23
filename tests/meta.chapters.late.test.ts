@@ -30,7 +30,7 @@ describe.each(CASES)('Kapitel %s', (region, talks, idle) => {
   const mine = (p: ProfileSave) => questFlags(p).filter((f) => questsOf(ch).some((q) => f.endsWith(`_${q.id}`))), kindOf = (id: string) => questsOf(ch).find((q) => q.id === id)!.kind, mapOf = (q: QuestSpec) => siteOf(q.site)!.map;
 
   it('hat fünf Etappen mit steigendem Level, genug freie Aufträge und drei Grundrisse', () => {
-    expect(ch.stages).toHaveLength(5); expect(chapterRuns(region)).toBe(24); expect(ch.stages[0]!.level).toBe(Regions.get(region).level); for (let i = 1; i < 5; i++) expect(ch.stages[i]!.level).toBe(ch.stages[i - 1]!.level + 1); expect(ch.bossLevel).toBe(ch.stages[4]!.level + 1);
+    expect(ch.stages).toHaveLength(5); expect(chapterRuns(region)).toBe(26); expect(ch.stages[0]!.level).toBe(Regions.get(region).level); for (let i = 1; i < 5; i++) expect(ch.stages[i]!.level).toBe(ch.stages[i - 1]!.level + 1); expect(ch.bossLevel).toBe(ch.stages[4]!.level + 1);
     expect(ch.pool.length).toBeGreaterThanOrEqual(12); expect(new Set(questsOf(ch).filter((q) => !ch.back!.includes(q)).flatMap((q) => q.sites.map((s) => siteOf(s)!.map))).size).toBe(3); for (const q of questsOf(ch)) { expect(q.sites.length, q.id).toBeGreaterThanOrEqual(2); expect(new Set(q.sites.map((s) => siteOf(s)!.map)).size, q.id).toBeGreaterThanOrEqual(2); for (const s of q.sites) if (ch.back!.includes(q)) expect(before, q.id).toContain(siteOf(s)!.region); else expect(siteOf(s)!.region, q.id).toBe(region); }
     expect(new Set(questsOf(ch).map((q) => q.why)).size).toBe(questsOf(ch).length); expect(new Set(questsOf(ch).map((q) => q.name)).size).toBe(questsOf(ch).length);
   });
@@ -43,8 +43,8 @@ describe.each(CASES)('Kapitel %s', (region, talks, idle) => {
         if (seed % 3 === 2 && o.spec.step !== 'free' && rng.chance(0.4)) { book(p, c, o.spec, false); continue; }
         if (o.wish) wish++; book(p, c, o.spec); won.push(o.spec);
       }
-      expect(chapterView(p, region)!.done, `${seed}`).toBe(true); expect(won, `${seed}`).toHaveLength(24); expect(p.story.bosses[boss]).toBe('wanderer'); expect(won.filter((q) => q.step === 'story').map((q) => q.id)).toEqual(ch.stages.map((s) => s.story.id)); expect(wish, `${seed}`).toBeLessThanOrEqual(1);
-      if (seed % 3 !== 2) expect(new Set(won.map((q) => `${q.id} ${q.site}`)).size, `${seed}: derselbe Auftrag am selben Ort`).toBe(24); if (!seed) { expect(new Set(won.map((q) => q.id)).size, 'das erste Angebot ist neu, kein Auftrag kommt wieder').toBe(24); expect(wish).toBe(1); }
+      expect(chapterView(p, region)!.done, `${seed}`).toBe(true); expect(won, `${seed}`).toHaveLength(26); expect(p.story.bosses[boss]).toBe('wanderer'); expect(won.filter((q) => q.step === 'story').map((q) => q.id)).toEqual(ch.stages.map((s) => s.story.id)); expect(wish, `${seed}`).toBeLessThanOrEqual(1);
+      if (seed % 3 !== 2) expect(new Set(won.map((q) => `${q.id} ${q.site}`)).size, `${seed}: derselbe Auftrag am selben Ort`).toBe(26); if (!seed) { expect(new Set(won.map((q) => q.id)).size, 'das erste Angebot ist neu, höchstens ein Auftrag kommt wieder').toBeGreaterThanOrEqual(25); expect(wish).toBe(1); }
     }
   });
   it('merkt sich den erfüllten Wunsch, auch nach dem Laden, und bietet ihn nie wieder an', () => {

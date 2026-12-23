@@ -23,7 +23,7 @@ export interface Pace {
   /** erster Schwierigkeitsgrad, dessen erster Bosssieg Legendäres bringt (1 = Veteran) */ bossLegend: number;
   /** Lohn der ersten Mission */ prolog: { gold: number; essence: number };
   /** Erfahrung je Gegner und Kopf nach Gruppengröße 1 bis 4 */ partyXp: readonly number[];
-  /** Aufträge ab Gebietslevel 11, davor wächst es von 1 an: Leben der Gegner, Größe der Wellen. `items`: Fundchance für Ausrüstung auf jedem Level; der sichere Fund aus Truhe und Boss bleibt sicher */ quest: { foeHp: number; foes: number; items: number };
+  /** Aufträge auf Gebietslevel 11, linear von 1 auf Level 1 und bis Level 17 weiter: Leben der Gegner, Größe der Wellen. So hält es mit der Ausrüstung Schritt. `items`: Fundchance für Ausrüstung auf jedem Level; der sichere Fund aus Truhe und Boss bleibt sicher */ quest: { foeHp: number; foes: number; items: number };
   /** Schattenläufer: etwas zäher, weil er mit Bots am häufigsten fiel */ shade: { lifesteal: number; hp: number; note: string };
 }
 const BEFORE: Pace = {
@@ -57,7 +57,7 @@ export const CURVES: Record<number, { level(l: number): number; afterglow: numbe
   2: { level: (l) => ten(480 * l ** 1.32), afterglow: 50000 },
 };
 /** Zuschlag eines Auftrags auf diesem Gebietslevel; ohne Auftrag 1 */
-export const questScale = (k: 'foeHp' | 'foes', quest?: { level: number }): number => (quest ? 1 + (current.quest[k] - 1) * Math.min(1, (quest.level - 1) / 10) : 1);
+export const questScale = (k: 'foeHp' | 'foes', quest?: { level: number }): number => (quest ? 1 + (current.quest[k] - 1) * Math.min(1.6, (quest.level - 1) / 10) : 1);
 /** Erfahrung für den Aufstieg von `level` auf `level + 1`. */
 export const xpForLevel = (level: number): number => CURVES[current.curve]!.level(level);
 export const afterglowXp = (): number => CURVES[current.curve]!.afterglow;
@@ -68,6 +68,6 @@ export const curveMark = (): { xpCurve?: number } => (current.curve > 1 ? { xpCu
  * Freie Aufträge je Etappe, bevor der Schritt der Geschichte kommt. Die einzige Stellschraube für die Länge eines Kapitels:
  * Läufe bis zum Boss = Summe + Zahl der Etappen + 1. Kapitel 1 bleibt bei höchstens elf, weil es dort nur den Wald gibt.
  */
-export const CHAPTER_QUESTS: Partial<Record<RegionId, readonly number[]>> = { woods: [1, 2, 1, 2], valtheris: [4, 3, 4, 3, 4], sanctum: [4, 3, 4, 3, 4], ashlands: [4, 3, 4, 3, 4], citadel: [4, 3, 4, 3, 4] };
+export const CHAPTER_QUESTS: Partial<Record<RegionId, readonly number[]>> = { woods: [1, 2, 1, 2], valtheris: [4, 4, 4, 4, 4], sanctum: [4, 4, 4, 4, 4], ashlands: [4, 4, 4, 4, 4], citadel: [4, 4, 4, 4, 4] };
 /** So viele Niederlagen in Folge am selben Schritt, dann wird er leichter: ein Level niedriger, ein Segen und ein Trank dazu. */
 export const QUEST_MERCY = 2;
