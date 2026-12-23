@@ -23,13 +23,14 @@ import { noAccount } from './account';
 import type { RoomSave } from './roomSave';
 import { Prolog, isProlog, type PrologHost } from './prolog';
 import type { FilmApi } from '../contracts/film';
+import { theDeck } from '../film/deck';
 import { pageBuild } from './update';
 
 /** Sekunden zwischen zwei Zwischenständen eines Laufs, falls nichts Wichtiges geschieht: So viel kostet ein Absturz im Vordergrund höchstens. */
 const RUN_SAVE = 15;
 /** Die Zuflucht sieht immer gleich aus, bis auf den Ausbau. */ const HUB_SEED = 7;
 /** So lange wartet eine Ankunft allein höchstens auf die Klänge des ersten Kampfs, ms */ const ARRIVE_MS = 3000;
-/** So lange wartet der Aufbau höchstens auf den Kartenhelfer, ehe die Karte im Hauptfaden entsteht, ms */ const CHART_MS = 3000; /** … und hinter einem Film auf die Requisiten */ const PROPS_MS = 12000;
+/** So lange wartet der Aufbau höchstens auf den Kartenhelfer, ehe die Karte im Hauptfaden entsteht, ms */ const CHART_MS = 3000; /** … und hinter einem Film auf die Requisiten */ const PROPS_MS = 12000; /** … und auf dessen eigene Bühne */ const STAGE_MS = 25000;
 
 /** Ablaufsteuerung: Bildschirme, Spielstand, Sitzungen. Einziger Ort, der alle Teilsysteme kennt. */
 export class App implements AppApi {
@@ -138,8 +139,11 @@ export class App implements AppApi {
   private *build(make: () => GameSession, spec?: MapSpec): LoadSteps { if (spec) yield* this.charted(spec); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.enter(s, sent); }
   /** Fehlt die Karte noch, rechnet sie der Helfer zu Ende, statt dass der Hauptfaden dafür stillsteht. */
   private *charted(spec: MapSpec): LoadSteps { charts.want(spec); yield* waitFor(() => charts.has(spec) || charts.off, CHART_MS); }
-  /** Solange ein Film läuft, eilt nichts: Der Helfer baut die Requisiten fertig, und der Film behält den Hauptfaden. */
-  private *furnished(spec: MapSpec): LoadSteps { const r = spec.regionId; this.furnish([r], spec); yield* waitFor(() => this.props.has(r) || !this.props.busy || !this.prolog?.filming, PROPS_MS); }
+  /** Solange ein Film läuft, eilt nichts: Erst steht seine eigene Bühne (beide teilen sich Probefiguren und Hauptfaden), dann baut der Helfer die Requisiten fertig. */
+  private *furnished(spec: MapSpec): LoadSteps {
+    const r = spec.regionId; this.furnish([r], spec); yield* waitFor(() => theDeck.now?.stage !== 'building' || !this.prolog?.filming, STAGE_MS);
+    yield* waitFor(() => this.props.has(r) || !this.props.busy || !this.prolog?.filming, PROPS_MS);
+  }
   /** Bild der neuen Welt aufbauen, noch ohne hineinzugehen */
   private *raise(s: GameSession): LoadSteps {
     const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
