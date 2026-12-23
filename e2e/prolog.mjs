@@ -19,7 +19,7 @@ const until = (fn, arg, ms = 90000) => page.waitForFunction(fn, arg, { timeout: 
 let code = 0;
 try {
   await page.goto(url); await until(() => window.__app?.screen === 'title'); const t = await Thumbs.on(page); await get((q) => window.__app.updateSettings((s) => { s.quality = q; }), opt('quality', 'low')); await wait(600);
-  await t.tap('.menu-entry', 'Neues Spiel'); await t.tap(`.class-row[data-fk="${cls}"]`); await t.tap('input.field'); await page.keyboard.type('Nyx'); await page.keyboard.press('Enter'); await t.tap('.name-row button', 'Erwachen');
+  await t.tap('.menu-entry', 'Neues Spiel'); await t.tap(`.class-row[data-fk="${cls}"]`); await t.tap('input.field'); await page.keyboard.type('Nyx'); await page.keyboard.press('Enter'); await t.tap('.name-row button', 'Erstellen');
   await until(() => window.__app.session?.map.scene === 'prolog' && window.__app.screen === 'game' && !window.__app.curtain?.up); await wait(1500); await shot('start');
   // Der Held geht und kämpft in der Seite selbst: Ein Browser ohne Grafikkarte ist für Reaktionen von außen zu langsam. Es sind dieselben Eingaben, die Daumen und Tasten erzeugen.
   await get(async () => {

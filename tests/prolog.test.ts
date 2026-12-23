@@ -85,5 +85,5 @@ describe('Erste Mission: Worte und Lohn', () => {
   it('Zurufe sind kurz, haben eine Stimmung und reden nie von einer Übung', () => {
     const all = [...Object.values(prologLines('c_guardian')), ...Object.values(prologLines('c_arcanist')), ...Object.values(CHIEF)]; for (const l of all) { expect(l.tone, l.text).toBeTruthy(); expect(l.text.length, l.text).toBeLessThanOrEqual(120); expect(l.text).not.toMatch(/tutorial|übung|lektion|taste|drück|klick/i); }
   });
-  it('die Waffe aus der Truhe passt zur Klasse, ist besser und immer dieselbe', () => { for (const c of CLASS_IDS) { const a = foundWeapon(c); expect(a).toEqual(foundWeapon(c)); expect(a.weapon).toBe(Classes.get(c).weapons[0]!.type); expect(a.rarity).toBe('uncommon'); expect(traitLines(a).map((t) => t.text)).toEqual(['Dein erster Treffer gegen jeden Gegner verursacht 11 % mehr Schaden.'.replace('11 %', '11\u00a0%')]); } });
+  it('die Waffe aus der Truhe passt zur Klasse, ist besser und immer dieselbe', () => { for (const c of CLASS_IDS) { const a = foundWeapon(c); expect(a).toEqual(foundWeapon(c)); expect(a.weapon).toBe(Classes.get(c).weapons[0]!.type); expect(a.rarity).toBe('uncommon'); expect(traitLines(a).map((t) => t.text)).toEqual(['Dein erster Treffer gegen jeden Gegner verursacht 11 % mehr Schaden.']); } });
 });

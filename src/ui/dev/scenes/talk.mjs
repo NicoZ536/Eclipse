@@ -145,7 +145,7 @@ const SCENES = {
     await lobby(p, { ...GUEST, needClass: { taken: ['guardian', 'shade'] } }, false, 1); await p.evaluate(() => { window.__hero = ''; window.__app.coopHero = (id) => { window.__hero = id; return { ok: true }; }; }); await p.locator('[data-fk="wake-soulcaller"]').click();
     need(await p.evaluate(() => window.__app.screen === 'create' && document.querySelector('.class-row[aria-checked=true]').dataset.fk === 'soulcaller' && document.querySelectorAll('.class-row:disabled').length === 2), 'Klassen nicht eingeschränkt');
   },
-  lobbyWakeBack: async (p) => { await SCENES.lobbyWake(p); await p.getByText('Erwachen').click(); need(await p.evaluate(() => window.__app.screen === 'lobby' && window.__hero === window.__app.character.id && window.__app.character.classId === 'soulcaller'), 'nicht zurück im Raum'); },
+  lobbyWakeBack: async (p) => { await SCENES.lobbyWake(p); await p.getByText('Erstellen').click(); need(await p.evaluate(() => window.__app.screen === 'lobby' && window.__hero === window.__app.character.id && window.__app.character.classId === 'soulcaller'), 'nicht zurück im Raum'); },
   /** iPhone: einmalige Hinweise auf dem Titel, Start vom Home-Bildschirm mit leerem Speicher */
   tipInstall: async (p) => { await iphone(p); await char(p); await go(p, 'title'); need(await p.locator('.title-tip').count() === 1, 'Hinweis fehlt'); }, tipInstallNew: async (p) => { await iphone(p); await go(p, 'title'); },
   tipOnce: async (p) => { await iphone(p); await go(p, 'title'); await p.locator('.title-tip .icon-btn').click(); need(!(await p.locator('.title-tip').count()), 'Hinweis bleibt'); await go(p, 'select'); await go(p, 'title'); need(!(await p.locator('.title-tip.tip_install').count()), 'Hinweis kommt wieder'); },

@@ -48,7 +48,7 @@ export function createScreen(ui: Ui): View {
         h('ul.kit', kit.map((a) => h('li', { style: `--e:${ELEMENT_COLOR[a.element]}` }, h('span.rune', { class: a.slot === 'ultimate' ? 'ult' : '' }, engraved(a.icon || a.id, a.element)), h('span', h('b', a.name), h('small', nbsp(a.desc)))))),
         h('div.weapons', c.weapons.map((w) => h('span', { title: w.desc }, icon(w.type), w.name))),
         specs.length ? h('p.specs', h('b', 'Pfade: '), specs.map((s) => s.name).join(' · ')) : null),
-      h('div.name-row', h('div.name-field', input, iconBtn(ui, 'dice', 'Anderen Namen vorschlagen', () => { suggest(); name = input.value = suggestion; })), btn(ui, 'Erwachen', start, { tone: 'primary' }))),
+      h('div.name-row', h('div.name-field', input, iconBtn(ui, 'dice', 'Anderen Namen vorschlagen', () => { suggest(); name = input.value = suggestion; })), btn(ui, 'Erstellen', start, { tone: 'primary' }))),
     ]);
   };
   let seen = taken().join(); choose(id); return { el, update: () => { const t = taken().join(); if (t !== seen) { seen = t; draw(); } }, back: () => { back(); return true; }, dispose: () => clearTimeout(soon) };

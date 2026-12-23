@@ -66,7 +66,7 @@ export class NewsMarks implements HudPart {
   frame(f: HudFrame) {
     const all = f.s.state.interactables; let n = 0;
     if (f.s.state.run.phase === 'hub') for (const i of all) {
-      if (!i.data.news?.length || !newsAt(i, all, f.eye, f.me.id)) continue; const p = f.cam.at(i.x, i.kind === 'npc' ? 2.5 : 1.7, i.z, this.p); if (!f.space.inside(p) || f.space.buried(p.x, p.y, 10)) continue;
+      if (!i.data.news?.length || !newsAt(i, all, f.eye, f.me.id, f.s.state.run.goal)) continue; const p = f.cam.at(i.x, i.kind === 'npc' ? 2.5 : 1.7, i.z, this.p); if (!f.space.inside(p) || f.space.buried(p.x, p.y, 10)) continue;
       let m = this.marks[n]; if (!m) { m = this.marks[n] = h('b.news-mark', '!'); this.el.append(m); } n++; setStyle(m, 'display', ''); setPlace(m, p.x, p.y, ' translate(-50%,-50%)');
     }
     for (let i = n; i < this.marks.length; i++) setStyle(this.marks[i]!, 'display', 'none');
