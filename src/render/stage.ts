@@ -5,7 +5,7 @@ import type { RegionId } from '../contracts/ids';
 import { hypot, lerp, lerpAngle } from '../core/math';
 import { Companions, Regions, Summons } from '../sim/registry';
 import type { WorldUniforms } from './core/world';
-import { createFigure, draftFigures, hasModel, lookKey, prewarmFigures, type Figure } from './figures';
+import { FAR, createFigure, draftFigures, hasModel, lookKey, prewarmFigures, type Figure } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { shadowGeometry } from './figures/core/shadow';
 import { dropTables, finishSteps, type Steps } from './figures/core/tables';
@@ -32,7 +32,7 @@ export function makeFigure(a: Actor, q: QualitySettings): Rig {
 export const FINE_PARTY = 2;
 /** Netz der Übrigen: Körper wie in der Ferne, die Hülle (nur für farbige Umrisse) gröber. Entsteht nur in der Gruppe; bis es fertig ist, vertritt es das Netz der Ferne. */
 const groupMesh = new WeakMap<FigureModel, THREE.BufferGeometry>();
-function* groupSteps(m: FigureModel, hero: boolean): Steps { if (groupMesh.has(m)) return; const g = yield* thinSteps(m.solid ?? m.far!, { body: hero ? 0.075 : 0.09, keep: hero ? 0.6 : 0.5, hull: m.height / 14, drop: hero ? 0.004 : 0.008 }); groupMesh.set(m, g); }
+function* groupSteps(m: FigureModel, hero: boolean): Steps { if (groupMesh.has(m)) return; const g = yield* thinSteps(m.solid ?? m.far!, { ...(hero ? FAR.hero : FAR.foe), hull: m.height / 14 }); groupMesh.set(m, g); }
 
 interface Ranked { f: Rig; d: number; hero: boolean }
 /** Nach Abstand ordnen, bei Gleichstand bleibt die Reihenfolge. Einfügen genügt für ein paar Dutzend Figuren und legt nichts an. */

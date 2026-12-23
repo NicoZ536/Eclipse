@@ -8,6 +8,7 @@ import { angleDiff, clamp, clamp01, damp, smoothstep } from '../../core/math';
 import { B, type Rig } from './core/rig';
 import { FlatMesh, FlatSkeleton } from './core/bonePalette';
 import { shadowGeometry } from './core/shadow';
+import { pickStage, seeFrom, sizeAt, type Stage } from './core/stages';
 import { createFigureMaterial, type FigureMaterial } from './core/material';
 import { tintColor } from './core/sculpt';
 import { BoneState, applyRoot, groundWeapon, solveBiped, type BipedOpts } from './anim/biped';
@@ -30,7 +31,7 @@ const BIPED_CAPS = (rig: Rig): Capsule[] => { const b = rig.body, k = b.shW / 0.
 /** Klippenzeit der Berührung: im Bild des Treffers steht die Waffe am Ziel */ const CONTACT = 1.06;
 
 // Blickpunkt (lokaler Spieler) je Bild einmal bestimmen, für die Staffelung ferner Figuren
-/** Ab dieser Entfernung zum eigenen Helden (Meter) zeichnen Mittel und Niedrig das gröbere Netz; im Gedränge schon ab der so vielten Figur. 1 m Spielraum gegen Hin und Her. */
+/** Das Netz wählt die Größe im Bild (core/stages.ts), vor dem ersten Bild diese Entfernung zum eigenen Helden (Meter); im Gedränge genügt ab der so vielten Figur ein gröberes. 1 m Spielraum gegen Hin und Her. */
 const FAR = 12, CROWD = 8;
 let lodTick = -1, lodX = 0, lodZ = 0, lodNear = FAR, lodKey: GameSession | null = null; const lodAll: number[] = [], up = (x: number, y: number) => x - y;
 function lodDistance(a: Actor, s: GameSession | null): number {
@@ -67,7 +68,7 @@ export class RiggedFigure implements Figure {
     probe(!!m.ghost, m.geometry, this.skel, this.root, bound);
     // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
     const always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; u.uCoronaK.value = (q as { outline?: string }).outline === 'depth' ? 0 : 1; // Kontur und Goldkante kommen dann aus dem Kantenpass
-    this.mesh.onBeforeRender = (_r, _s, cam) => { const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); const g = this.mesh.geometry; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = () => this.mesh.geometry.setDrawRange(0, Infinity);
+    this.mesh.onBeforeRender = (_r, _s, cam) => { const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); if (m.far) seeFrom(cam); const g = this.mesh.geometry; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = () => this.mesh.geometry.setDrawRange(0, Infinity);
     this.gait = { ...GAIT, ...m.gait }; this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...m.opts }; this.LL = this.quad ? m.quad!.spec.back[0] + m.quad!.spec.back[1] + m.quad!.spec.back[2] : rig.body.legU + rig.body.legL;
     this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.chains = new ChainSim(this.S, rig.chains, m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1; this.status = new StatusVisuals(this);
   }
@@ -75,13 +76,19 @@ export class RiggedFigure implements Figure {
   tick(dt: number, a?: Partial<Actor>) { this.update({ ...IDLE_ACTOR, ...a } as Actor, dt, null); }
   update(a: Actor, dt: number, s: GameSession | null) {
     dt = Math.min(dt, 0.1); this.root.scale.setScalar((a.scale || 1) * (this.model.size ?? 1)); this.time += dt; this.acc += dt; this.frame++;
-    const far = lodDistance(a, s), skip = far > 30 ? 4 : far > 20 ? 2 : 1; if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.mesh.geometry = far > (a.kind === 'player' || a.boss ? FAR : lodNear) - (this.mesh.geometry === this.model.far ? 1 : 0) ? this.model.far : this.model.geometry; this.effects(a, dt); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
+    const far = lodDistance(a, s), skip = far > 30 ? 4 : far > 20 ? 2 : 1; if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.restage(far, a.kind === 'player' || !!a.boss); this.effects(a, dt); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
     if (this.phase !== this.wasPhase) { this.phaseT = this.wasPhase ? 0 : 99; this.wasPhase = this.phase; } else this.phaseT += dt;
     this.motion(a, dt); this.animate(a, dt, s); const S = this.S, m = this.model;
     if (this.quad) solveQuad(S, this.P, m.quad!); else solveBiped(S, this.P, m.rig.body, this.opts);
     for (let i = this.quad ? Q4.COUNT : B.COUNT; i < S.n; i++) S.follow(i); // Zusatzknochen starr, Ketten überschreiben sich danach
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = Math.cos(ry), sn = Math.sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
     applyRoot(S, this.P, this.LL, S.n); if (this.opts.reach) groundWeapon(S, this.opts.reach); this.root.updateWorldMatrix(true, false); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
+  }
+  private stage: Stage = 1;
+  /** Netz nach der Größe im Bild; ehe das erste Bild steht, nach dem Abstand */
+  private restage(far: number, chief: boolean) {
+    const m = this.model, crowded = !chief && lodNear < FAR && far > lodNear - (this.stage === 2 ? 1 : 0), size = sizeAt(this.root.position, this.root.scale.x);
+    this.stage = size && m.limits ? pickStage(this.stage, size, m.limits, crowded) : crowded || far > FAR - (this.stage === 2 ? 1 : 0) ? 2 : 1; this.mesh.geometry = this.stage === 2 ? m.far! : this.stage === 0 ? m.solid! : m.geometry;
   }
   /** Lage für figureneigene Bewegung */
   private context(a: Actor, dt: number, s: GameSession | null): ExtraCtx { const c = this.xc; c.t = this.time; c.dt = dt; c.speed = clamp01(this.vel.length() / 5); c.phase = this.phase; c.clip = this.clip ? this.clipName : ''; c.u = this.u; c.act = a.action?.id ?? ''; c.at = a.action?.t ?? 0; c.pt = this.phaseT; c.clock = s?.state.time ?? this.time; this.ward = a.shield > 0 ? Math.max(this.ward, a.shield) : 0; c.shield = this.ward > 0 && !a.dead ? a.shield / this.ward : 0; c.sig = s && this.model.sense ? this.model.sense(a, s) : Infinity; return c; }

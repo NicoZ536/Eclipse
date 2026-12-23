@@ -51,7 +51,7 @@ function shade(look: FigureLook, detail: number): FigureModel {
   // höchste Stufe: drei Schattenmesser schweben hinter der freien Schulter
   const knives = t >= 5 ? [0, 1, 2].map((i) => rig.bone('x_knife' + i, 'chest', [-0.26 - i * 0.13, sh + 0.34 - i * 0.13, -0.22])) : [];
 
-  const s = new Sculpt(rig, detail), lea = dark(...LEATHER[t]!), inner = dark(...INNER[t]!), wrap = dark('#7d7590', '#5d566c'), tr = goldTrim(t), feather = t >= 3 ? dark('#6f6595', '#494064') : dark('#6c6484', '#464058'), gl = glow(VIOLET[t]!, 0.85);
+  const s = new Sculpt(rig, detail < 0.85 ? detail * 0.95 : detail), lea = dark(...LEATHER[t]!), inner = dark(...INNER[t]!), wrap = dark('#7d7590', '#5d566c'), tr = goldTrim(t), feather = t >= 3 ? dark('#6f6595', '#494064') : dark('#6c6484', '#464058'), gl = glow(VIOLET[t]!, 0.85);
   // Kapuze hell, Halstuch deutlich dunkler: sonst verschmilzt der Kopf mit den Schultern
   const hoodPaint = tinted('#d6d6de', '#a2a2ad'), wrapPaint = tinted('#74747f', '#4e4e59'), tailPaint = tinted('#9c9ca8', '#6c6c78'), hem: Paint = t >= 2 ? { c: tr.c, rough: 0.6 } : dark('#8b8396'), edge: Paint = t >= 2 ? hem : dark('#6a6377');
 

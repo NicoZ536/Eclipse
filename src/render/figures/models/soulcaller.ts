@@ -45,7 +45,7 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   for (let i = 0; i < 3; i++) { const p = SOULS[i]![0]; rig.bone('x_soul' + i, 'chest', [p[0], rig.at('chest')[1] + p[1], p[2]]); }
   if (w === 'cursedbook') { const p = rig.at('wpnL'); rig.bone('x_book', 'wpnL', [p[0], p[1] + 0.22, p[2] + 0.06]); }
 
-  const s = new Sculpt(rig, detail), bn = bone(...(t >= 4 ? ['#ece4cc', '#b3a68a'] as const : ['#ddd1b1', '#a39474'] as const)), old = bone(...(t >= 4 ? ['#d8ccab', '#9b8c6c'] as const : ['#c4b794', '#8b7c5e'] as const)), tr = trimMetal(t), soul = glow(soulGlow(Math.max(1, t)), 0.95);
+  const s = new Sculpt(rig, detail < 0.85 ? detail * 0.9 : detail), bn = bone(...(t >= 4 ? ['#ece4cc', '#b3a68a'] as const : ['#ddd1b1', '#a39474'] as const)), old = bone(...(t >= 4 ? ['#d8ccab', '#9b8c6c'] as const : ['#c4b794', '#8b7c5e'] as const)), tr = trimMetal(t), soul = glow(soulGlow(Math.max(1, t)), 0.95);
   const cl = cloth(...ROBE[t]!), linen = cloth(...LINEN[t]!), wrap = cloth('#7d7361', '#5d5447'), lth = leather('#4a3f37', '#332c28'), mantle = tinted('#45454d', '#26262d', 0.42), cap = tinted('#73737d', '#45454f', 0.72), rags = tinted('#5a5a64', '#3a3a44', 0.7), hem: Paint = t >= 3 ? { c: ['#7f8f8c', '#a9a68c', '#c9c19c'][t - 3]!, rough: 0.7 } : tinted('#6a6a74', '#4a4a54', 0.6);
   torso(s, cl, { chest: 0.96, waist: 0.72, hip: 0.84, gaunt: 0.85, depth: 0.96 }); neck(s, wrap);
   s.both((sd) => {
