@@ -8,7 +8,7 @@ import { ELEM, TINT } from '../palette';
 import { SPR } from '../types';
 import { isSpell } from './charge';
 import { chips, dust, gather, impactHeavy, mark, motes, nova, spikes } from './elements';
-import { chest, rnd, tall, TAU, type Stage } from './util';
+import { chest, onScreen, rnd, tall, TAU, type Stage } from './util';
 
 /** Stahl der Helden: kühl, damit sich der Schnitt vom warmen Boden abhebt */
 const STEEL = '#cfdcf4';
@@ -54,7 +54,7 @@ function drawHit(st: Stage, a: Actor, d: AbilityDef, h: HitSpec, i: number, aim:
   else {
     const off = s.k === 'circle' ? s.offset ?? 0 : 0, x = ox + Math.sin(aim) * off, z = oz + Math.cos(aim) * off;
     if (d.anim === 'spin' || d.anim === 'sweep') { // Serien drehen als schmaler Bogen weiter, nur der Einzelschlag schließt den Kreis
-      const series = d.hits!.length > 2; k.slash(a.x, y * 0.9, a.z, aim + i * 2.4, s.r, series ? 3.5 : TAU, col, series ? 0.2 : 0.3, { side: series ? sd : side, tilt: 0.08 * side, width: series ? 0.24 : 0.4, hdr: foe ? 1.6 : 1.8 }); if (i === 0) dust(k, a.x, a.z, s.r * 0.5, 9, 0.6); if (el !== 'physical') trail(st, a, aim, s.r, TAU, side, el); return; }
+      const series = d.hits!.length > 2; k.slash(a.x, y * 0.9, a.z, aim + i * 2.4, s.r, series ? 3.5 : TAU, col, series ? 0.2 : 0.3, { side: series ? sd : side, tilt: 0.08 * side, width: series ? 0.24 : 0.4, hdr: foe ? 1.6 : 1.8, linger: series ? 0.15 : undefined }); if (i === 0) dust(k, a.x, a.z, s.r * 0.5, 9, 0.6); if (el !== 'physical') trail(st, a, aim, s.r, TAU, side, el); return; }
     if (h.fx) return; // eigenes fx-Ereignis zeichnet
     if (d.slot === 'ultimate') return nova(st, el, x, z, s.r, 1.2);
     if (d.anim === 'slam' || d.anim === 'leap' || (el === 'physical' && heavy)) { k.slash(a.x, y, a.z, aim, Math.max(1.9, off + 0.7), 2.1, col, 0.22, { side: 1, tilt: 0.85, width: 0.36, hdr: 1.6 }); ground(st, x, z, s.r, el, heavy, a.scale > 1.5); return; }
@@ -91,16 +91,29 @@ function lunge(st: Stage, a: Actor, dir: number, dist: number, el: Element) { //
   dust(k, a.x, a.z, 0.4, 5, 0.55, TINT.dust, dir + Math.PI, 0.6);
 }
 
-/** Zauber ohne eigene Trefferform: Entladung an der Hand, Strahlenkranz in Zielrichtung */
+/** Seite des Stabschwungs, wechselt mit der Folge */
+const act2 = (a: Actor) => !/2$/.test(a.action?.id ?? '');
+/** Zauber ohne eigene Trefferform: Schwung, Wurf und Nachklang an der Waffe */
 function release(st: Stage, a: Actor, d: AbilityDef, aim: number) {
   const k = st.k, c = ELEM[d.element];
   if (d.anim === 'shout' || d.anim === 'roar') { // Schallbögen vor dem Mund, höchstens 1,5 m weit; am Boden nur Staub
     const y = tall(a) * 0.85, big = Math.min(1.5, a.scale); for (let i = 0; i < 2; i++) k.emit({ sprite: SPR.ring, n: 1, x: a.x + Math.sin(aim) * 0.4, y, z: a.z + Math.cos(aim) * 0.4, life: 0.32, delay: i * 0.1, size: 0.5 * big, grow: 3.6, color: a.team === 'foes' ? TINT.bone : '#ffe0a0', hdr: 1.2, alpha: 0.8 }); dust(k, a.x, a.z, 0.8, 6, 0.5); return;
   }
-  const p = st.socket(a, d.aim === 'self' ? 'chest' : d.anim === 'bow' ? 'hand' : 'weaponTip'), x = p.x, y = p.y, z = p.z;
-  k.emit({ sprite: d.anim === 'bow' ? SPR.streak : SPR.star, n: d.anim === 'bow' ? 3 : 1, x, y, z, dir: aim, spread: 0.1, speed: d.anim === 'bow' ? [4, 8] : 0, stretch: 1, life: d.anim === 'bow' ? 0.18 : 0.1, size: d.anim === 'bow' ? 0.5 : 0.85, grow: 0.5, color: c.core, hdr: 2.2 });
-  if (d.anim === 'bow') return; k.emit({ sprite: SPR.streak, n: 7, x, y, z, dir: aim, spread: 0.7, speed: [3, 8], up: [-0.5, 1.8], drag: 4, life: [0.14, 0.26], size: [0.2, 0.42], stretch: 1.2, color: c.main, hdr: 1.8 }); sprinkle(st, d.element, x, y, z, 0.2, 3); st.light(x, y, z, c.main, 12, 6, 0.25);
-  if (d.anim === 'castGround' || d.anim === 'summon') { k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: 1.2 * a.scale, color: c.main, life: 0.5, hdr: 1.4, from: 0.7 }); motes(k, a.x, a.z, 1, 6, c.main); }
+  const p = st.socket(a, d.aim === 'self' ? 'chest' : d.anim === 'bow' ? 'hand' : 'weaponTip'), sx = Math.sin(aim), sz = Math.cos(aim), big = Math.sqrt(a.scale), self = d.aim === 'self';
+  const fwd = (p.x - a.x) * sx + (p.z - a.z) * sz, back = !self && d.anim !== 'bow' && fwd < 0.45 * a.scale; // Ist die Spitze noch hinter dem Leib, sitzt der Wurf vor der Brust, wo das Geschoss losfliegt
+  const x = back ? a.x + sx * 0.85 * a.scale : p.x, y = back ? chest(a) : p.y, z = back ? a.z + sz * 0.85 * a.scale : p.z;
+  if (d.anim === 'bow') { k.emit({ sprite: SPR.streak, n: 3, x, y, z, dir: aim, spread: 0.1, speed: [4, 8], stretch: 1, life: 0.18, size: 0.5, grow: 0.5, color: c.core, hdr: 2.2 }); k.emit({ sprite: SPR.whirl, n: 1, x: x + sx * 0.3, y, z: z + sz * 0.3, dir: aim, speed: 2.5, drag: 6, life: 0.24, size: 0.65 * big, grow: 1.7, rot: onScreen(aim), color: '#e8dcc4', color2: TINT.dustLo, keep: true }); return; }
+  if (/blink|step|mw_mist/.test(d.id) || (!isSpell(d) && d.slot !== 'light')) { sprinkle(st, d.element, x, y, z, 0.2, 3); return; } // Waffenangriffe und Sprünge haben ihr eigenes Bild: nur ein paar Funken
+  // Schwung: Der Stab zieht einen kurzen Bogen in Elementfarbe. Wurf: vor der Spitze reißt ein Zackenstern auf. Nachklang: ein Wirbel bleibt stehen, Funken sinken
+  if (!self) { const n = act2(a); k.slash(a.x, chest(a), a.z, aim, 1.65 * a.scale, 1.9, c.main, 0.2, { side: n ? 1 : -1, tilt: n ? 0.3 : -0.3, width: 0.42, hdr: 1.5 }); }
+  if (d.element === 'shadow') k.emit({ sprite: SPR.splat, n: 1, x, y, z, life: 0.24, size: 0.9 * big, grow: 1.4, color: c.dark, color2: TINT.ink, keep: true });
+  k.emit({ sprite: SPR.crash, n: 1, x: x + sx * 0.2, y, z: z + sz * 0.2, life: 0.18, size: 0.8 * big, grow: 1.35, rot: rnd(0, TAU), color: c.main, color2: c.dark, hdr: d.element === 'lightning' ? 1.2 : 1.5, keep: true });
+  k.emit({ sprite: SPR.whirl, n: 1, x, y, z, delay: 0.05, life: 0.3, size: 0.85 * big, grow: 1.5, rot: onScreen(aim), spin: 4, color: c.main, color2: c.dark, hdr: 1.4, keep: true });
+  k.emit({ sprite: SPR.glow, n: 3, x, y, z, r: 0.25, dir: aim, spread: 1.2, speed: [0.3, 1], up: [-0.4, 0.3], gravity: 0.8, delay: 0.1, life: [0.5, 0.8], size: [0.1, 0.18], grow: 0.4, color: c.main, hdr: 1.8 });
+  k.emit({ sprite: SPR.streak, n: 7, x, y, z, dir: aim, spread: 0.7, speed: [3, 8], up: [-0.5, 1.8], drag: 4, life: [0.14, 0.26], size: [0.2, 0.42], stretch: 1.2, color: c.main, hdr: 1.8 }); sprinkle(st, d.element, x, y, z, 0.2, 3); st.light(x, y, z, c.main, 12, 6, 0.25);
+  if (d.anim === 'castGround' || d.anim === 'summon') { // die Kraft schießt aus dem Stab nach oben und fällt am Ziel herab: Held und Fläche gehören sichtbar zusammen
+    const tx = a.action?.aimX ?? a.x, tz = a.action?.aimZ ?? a.z; k.emit({ sprite: SPR.streak, n: 7, x, y, z, r: 0.15, up: [9, 14], drag: 1.5, life: [0.22, 0.36], size: [0.4, 0.7], stretch: 1.4, color: c.main, color2: c.dark, hdr: 1.8, keep: true }); if (a.team === 'heroes') k.emit({ sprite: SPR.streak, n: 9, x: tx, y: 5, z: tz, r: 0.9, up: [-17, -12], delay: [0.16, 0.3], life: 0.3, size: [0.4, 0.75], stretch: 1.4, color: c.main, hdr: 1.8, keep: true });
+    k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: 1.2 * a.scale, color: c.main, life: 0.5, hdr: 1.4, from: 0.7 }); motes(k, a.x, a.z, 1, 6, c.main); }
 }
 /** Auftakt aller Ultimates: Licht, Druckwelle und aufschießende Funken am Rand der Figur. Ring, Rune und Materie zeichnet allein das Rezept der Fähigkeit. */
 function ultimate(st: Stage, a: Actor, d: AbilityDef) {
