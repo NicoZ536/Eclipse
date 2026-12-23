@@ -20,7 +20,7 @@ beforeEach(() => {
   hidden = full = false; disk.clear(); reload.mockClear(); for (const k in events) delete events[k]; const on = (t: string, f: () => void) => void (events[t] ??= []).push(f);
   vi.stubGlobal('window', globalThis); vi.stubGlobal('location', { search: '', origin: 'x', pathname: '/', reload }); vi.stubGlobal('history', { replaceState: vi.fn() }); vi.stubGlobal('addEventListener', on); vi.stubGlobal('document', { addEventListener: on, querySelectorAll: () => [], get hidden() { return hidden; } });
 });
-const apps: any[] = []; afterEach(() => { for (const a of apps.splice(0)) a.coop.leave(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+const apps: any[] = []; afterEach(() => { for (const a of apps.splice(0)) a.line.stop(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const { App } = await import('../src/app/App');
 const quiet = () => vi.spyOn(console, 'error').mockImplementation(() => {}), settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 

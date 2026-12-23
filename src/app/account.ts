@@ -6,6 +6,7 @@ import { briefOf, contentSum, meantFor, ownerMark } from '../meta/saving/compare
 import { carryGear } from '../meta/saving/gear';
 import { NewerSaveError, checksum, importText, open, seal, wrap } from '../meta/saving/envelope';
 import { ApiFault, type ApiClient, OFFLINE } from '../net/api';
+import type { Handover } from '../contracts/social';
 import type { RoomSave } from './roomSave';
 
 /** Konto ohne Spielserver: Entwicklung und Tests. Alles Lokale funktioniert, jede Kontoaktion wird freundlich abgelehnt. */
@@ -65,7 +66,7 @@ export class Account implements AccountApi, RoomSave {
   /** steigt mit jedem An- und Abmelden: Antworten von davor gelten nicht mehr */ private turn = 0; /** Kennzeichen der Datenbank laut letzter Auskunft */ private line = ''; /** Ablage eines erloschenen Kontos, in der der Gaststand wohnt, solange er sich am eigenen Ort nicht schreiben lässt */ private left: string | null = null;
   /** letztes Schreiben aufs Gerät */ private saving: Promise<void> = Promise.resolve(); /** ein anderes Fenster hat den neueren Stand: nichts übertragen */ private stale = false; /** läuft gerade: den Stand eines gelöschten Kontos umziehen */ private erasing: Promise<void> | null = null;
   constructor(private d: AccountDeps) { const who = this.readJson<{ id: string; name: string }>(WHO); this.owner = typeof who?.id === 'string' && ID.test(who.id) ? who.id : null; this.s.name = this.owner ? String(who!.name) : null; const left = this.read(LEFT); this.left = left && ID.test(left) ? left : null; this.store_ = d.stores(this.owner ?? this.left); }
-  get state(): AccountState { return this.s; }
+  get state(): AccountState { return this.s; } get id() { return this.owner; }
   /** Fassung, auf der der Stand dieses Geräts beruht */ get rev() { return this.note.base; }
   /** Räume brauchen ein Konto und einen unstrittigen Stand */ get roomReady(): boolean { return this.s.status === 'active' && this.settled && !this.stale && !this.s.choice && this.s.sync !== 'blocked'; }
 
@@ -234,6 +235,9 @@ export class Account implements AccountApi, RoomSave {
     try { await this.exclusive(async () => { const now = rev ?? (await this.d.api.call('GET account')).saveRev; if (this.note.base >= now && this.trusted) return; await this.meet(null, true); }); } catch (e) { return this.trouble(e); } return this.s.choice ? CONFLICT : { ok: true };
   }
   async check(): Promise<'ok' | 'unauthorized' | 'offline'> { try { const a = await this.whoami(); return !this.owner || a.id === this.owner ? 'ok' : 'unauthorized'; } catch (e) { return e instanceof ApiFault && e.code === 'unauthorized' ? 'unauthorized' : 'offline'; } }
+  /** Ohne Rückfrage, wer angemeldet ist: Das Ticket gilt nur für das Konto, dem der Server es gab. */
+  async handOver(h: Handover): Promise<AccountResult<{ runId: string }>> { try { return { ok: true, ...(await this.d.api.call('POST expedition', h)) }; } catch (e) { const f = failed(e); return f.code === 'internal' && !(e instanceof ApiFault) ? { ...f, code: 'offline' } : f; } }
+  async knows(ticket: string): Promise<boolean | null> { try { return (await this.d.api.call('GET expedition', { ticket })).known; } catch (e) { return e instanceof ApiFault && e.code === 'not_found' ? false : null; } }
   async unseenRuns(): Promise<RunReceipt[]> { try { return await this.mine(() => this.d.api.call('GET runs/unseen')); } catch { return []; } }
   async seenRuns(runIds: string[]): Promise<void> { try { if (runIds.length) await this.mine(() => this.d.api.call('POST runs/seen', { runIds })); } catch { /* kommt beim nächsten Start noch einmal */ } }
 

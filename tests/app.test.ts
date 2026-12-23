@@ -18,7 +18,7 @@ beforeEach(() => {
   vi.stubGlobal('window', globalThis); vi.stubGlobal('location', { search: '', origin: 'https://spiel.example', pathname: '/Eclipse/' }); vi.stubGlobal('history', { replaceState: vi.fn() }); vi.stubGlobal('addEventListener', on); vi.stubGlobal('document', { addEventListener: on, querySelectorAll: () => [], get hidden() { return hidden; } });
   vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
 });
-const apps: any[] = []; afterEach(() => { for (const a of apps.splice(0)) a.coop.leave(); vi.unstubAllGlobals(); });
+const apps: any[] = []; afterEach(() => { for (const a of apps.splice(0)) a.line.stop(); vi.unstubAllGlobals(); });
 
 const { App } = await import('../src/app/App'), { noAccount } = await import('../src/app/account');
 /** Das Konto, wie die App es sieht, über einer nachgebildeten Leitung */

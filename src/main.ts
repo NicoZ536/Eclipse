@@ -29,8 +29,8 @@ async function boot() {
   const loop = (now: number) => { requestAnimationFrame(loop); const dt = render.pace ? render.pace(now) : Math.min(0.1, (now - last) / 1000); last = now; if (dt <= 0) return; const t = performance.now(); app.frame(dt); render.load?.(performance.now() - t); };
   const updater = new Updater({ inMenu: () => app.inMenu, flush: () => app.flush(), sign: updateSign(root, app) }, browserEnv());
   document.getElementById('boot')?.remove(); app.go('title'); requestAnimationFrame(loop);
-  // Erst anmelden, dann zurück in den Raum: Ohne Konto gibt es dort keinen Platz.
-  void account.connect().finally(() => app.resumeCoop());
+  // Mit der Anmeldung geht von selbst die Leitung zu den anderen auf; ein Platz in einer laufenden Mission kommt über sie zurück.
+  void account.connect();
   setInterval(() => { if (!document.hidden) { void updater.tick(); void account.wake(); } }, 1000);
   // Die App sichert beim Verdecken zuerst aufs Gerät (ihr Empfänger ist früher angemeldet), danach geht der Stand hinüber
   document.addEventListener('visibilitychange', () => { if (document.hidden) return account.leaving(); updater.wake(); void account.wake(true); }); addEventListener('pagehide', () => account.leaving());

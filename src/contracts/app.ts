@@ -2,7 +2,7 @@
 import type { ClassId, DifficultyId, EquipSlot, RegionId, CompanionId, WeaponType } from './ids';
 import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave, StorageState } from './meta';
 import type { ApiErrorCode, DeviceInfo, RoomErrorCode, RoomPhase, SaveBrief, SaveVersion } from './net';
-import type { SocialApi } from './social';
+import type { SocialApi, Tint } from './social';
 import type { Actor, DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
 
 /** solo: im Browser gerechnet · client: Welt eines Raums, für alle Spieler gleich; wer führt, sagt nur LobbyState.role · host: @deprecated kommt nicht mehr vor */
@@ -23,8 +23,8 @@ export interface GameSession {
 
 export type ScreenId = 'loading' | 'title' | 'select' | 'create' | 'lobby' | 'game' | 'result';
 export type NetStatus = 'offline' | 'opening' | 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'failed';
-export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean; /** fester Platz 0–3; bestimmt Farbe und Reihenfolge */ slot?: number; /** Kontoname des Spielers */ account?: string; /** steht in der laufenden Welt; false = wartet auf die Rückkehr der anderen */ inWorld?: boolean }
-/** Höchstens vier Spieler je Raum, jede Klasse nur einmal */ export const MAX_PLAYERS = 4;
+export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean; /** fester Platz 0–3; bestimmt Farbe und Reihenfolge */ slot?: number; /** Kontoname des Spielers */ account?: string; /** steht in der laufenden Welt; false = wartet auf die Rückkehr der anderen */ inWorld?: boolean; /** Farbsatz: unterscheidet gleiche Klassen */ tint?: Tint }
+/** Höchstens vier Spieler je Gruppe und Mission */ export const MAX_PLAYERS = 4;
 export interface LobbyState {
   status: NetStatus; /** host = Raumleitung */ role: 'host' | 'client' | null; /** Einladungscode */ code: string; link: string; error: string | null; ping: number; players: LobbyPlayer[];
   /** Wo der Raum gerade steht; null = kein Raum */ phase?: RoomPhase | null; /** Gebiet der laufenden Expedition (phase 'run'), für „Die anderen sind in …“ */ region?: RegionId | null; /** Der Server erneuert sich gleich: Aufbruch gesperrt */ draining?: boolean;
@@ -91,10 +91,11 @@ export interface AppApi {
   readonly session: GameSession | null; readonly lobby: LobbyState; readonly summary: RunSummary | null; readonly settings: SettingsSave;
   readonly paused: boolean; readonly account: AccountApi; /** Freunde, Gruppe, gemeinsame Zuflucht, Chat */ readonly social: SocialApi;
   /** Setzt die Oberfläche. Ohne Ladebild wechselt die Welt sofort. */ curtain?: Curtain | null;
-  /** Einladungscode aus dem aufgerufenen Link; joinCoop() löscht ihn */ readonly invite: string | null;
+  /** Code aus dem aufgerufenen Einladungslink (`?mit=CODE`); wird eingelöst, sobald jemand angemeldet ist und einen Wanderer hat */ readonly invite: string | null;
+  /** Aufbruch, zu dem die Gruppe gerade gefragt wird; danach geht es von selbst los, zusammen oder allein */ readonly departing?: { readonly region: RegionId; readonly difficulty: DifficultyId; /** Serverzeit (ms), siehe SocialApi.now */ readonly until: number } | null;
   go(screen: ScreenId): void;
   createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
-  /** Betritt die Heimatbasis mit dem aktiven Charakter (solo); als Raumleitung führt er alle Bereiten dorthin */ enterHub(): void;
+  /** Betritt die eigene Zuflucht mit dem aktiven Charakter; aus einer gemeinsamen Mission heraus verlässt er sie damit */ enterHub(): void;
   startExpedition(region: RegionId, difficulty: DifficultyId): ActionResult;
   /** Ziel am Portal gewählt, noch kein Aufbruch */ aim?(region: RegionId): void;
   returnToHub(): void; abandonRun(): void; quitToTitle(): void;
@@ -108,7 +109,7 @@ export interface AppApi {
   exportSave(): string; importSave(text: string): ActionResult;
   /** Ältere Spielstände auf diesem Gerät; wiederherstellen sichert den laufenden Stand zuvor */ backups(): Promise<BackupInfo[]>; restoreBackup(id: string): Promise<ActionResult>;
   /** Wie sicher der Browser den Stand aufbewahrt */ storage(): StorageState;
-  // Koop
+  // Früheres Zusammenspiel, @deprecated: `lobby`, der Bildschirm `lobby` und alles bis `coopHero` entfallen, sobald die Oberfläche nur noch `social` nutzt
   hostCoop(): void; joinCoop(code: string): void;
   /** Leitung: einen Mitspieler aus dem Raum entfernen */ kickPlayer(slot: number): ActionResult;
   setReady(v: boolean): void; leaveCoop(): void;

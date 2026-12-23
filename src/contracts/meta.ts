@@ -74,6 +74,7 @@ export interface SettingsSave {
   /** Größe der Oberfläche, 1 = normal */ uiScale?: number; highContrast?: boolean;
   /** Umschalten statt Halten */ toggleGuard?: boolean; toggleSprint?: boolean;
   /** Einführungshinweise anzeigen; bereits gesehene Hinweise */ hints?: boolean; seenHints?: string[];
+  /** Andere Spieler in der Zuflucht zeigen; ohne Angabe ja */ showOthers?: boolean; /** Nachrichten anderer anzeigen und selbst schreiben; ohne Angabe ja */ chat?: boolean;
 }
 
 /**

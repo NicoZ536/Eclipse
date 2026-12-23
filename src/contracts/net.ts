@@ -89,7 +89,7 @@ export type RoomClientMsg =
   /** Leitung: alle in die Zuflucht */ | { t: 'hub' } /** Leitung: Aufbruch */ | { t: 'start'; region: RegionId; difficulty: DifficultyId } /** Leitung: hat am Portal dieses Ziel gewählt, noch kein Aufbruch */ | { t: 'aim'; region: RegionId } /** Leitung: Expedition abbrechen */ | { t: 'abandon' } /** Leitung */ | { t: 'kick'; slot: number }
   | { t: 'entered'; session: number } | { t: 'cmd'; c: Exclude<GameCommand, { cmd: 'setup' | 'abandon' }> } | { t: 'ping'; at: number; /** Schritt des neuesten Schnappschusses, siehe encodeInputs */ seen?: number } | { t: 'leave' };
 export type RoomServerMsg =
-  | { t: 'welcome'; build: string; accountId: string; draining: boolean; /** Dieses Konto hat noch einen Platz; der Raumzustand folgt */ seated: boolean } | { t: 'room'; room: RoomState }
+  | { t: 'welcome'; build: string; accountId: string; draining: boolean; /** Dieses Konto hat noch einen Platz; der Raumzustand folgt */ seated: boolean; /** Uhr des Servers (ms): Danach laufen die Fristen aller `until` */ now?: number } | { t: 'room'; room: RoomState }
   /** Eine Anfrage wurde abgelehnt; `taken` bei class_taken */ | { t: 'refuse'; code: RoomErrorCode; message: string; taken?: ClassId[] }
   | { t: 'left'; reason: LeaveReason; message: string }
   /** Weltstand unverändert wie bisher zwischen Host und Gast */ | Extract<HostMsg, { t: 'start' | 'tick' | 'end' | 'pong' }>

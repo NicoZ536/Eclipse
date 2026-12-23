@@ -1,5 +1,5 @@
 import type { GameSession } from '../contracts/app';
-import type { GameCommand, MapSpec, PlayerInput, PlayerSetup, SimEvent } from '../contracts/sim';
+import type { Actor, GameCommand, MapSpec, PlayerInput, PlayerSetup, SimEvent } from '../contracts/sim';
 import { TICK } from '../contracts/sim';
 import type { CompanionId, RegionId } from '../contracts/ids';
 import { World } from '../sim/World';
@@ -11,7 +11,7 @@ import { newId } from '../meta/common';
 export class LocalSession implements GameSession {
   readonly role = 'solo' as const; readonly world: World; readonly localId: number;
   /** Kennung des Laufs für den Zwischenstand im Spielstand */ readonly runId = newId();
-  alpha = 0; /** Gebiete, in die es von hier aus weitergehen kann */ reach?: RegionId[]; private acc = 0; private out: SimEvent[] = [];
+  alpha = 0; /** Gebiete, in die es von hier aus weitergehen kann */ reach?: RegionId[]; /** andere in der eigenen Zuflucht, setzt die App */ visitors?: readonly Actor[]; private acc = 0; private out: SimEvent[] = [];
   constructor(spec: MapSpec, setup: PlayerSetup, companion: CompanionId | null) {
     this.world = new World(spec, settleChart(charts.take(spec) ?? chart(spec)));
     this.localId = this.world.addPlayer(setup).id;

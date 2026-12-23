@@ -83,8 +83,9 @@ export interface SocialApi {
   /** Du wartest auf eine Kampfpause der anderen, oder jemand wartet auf eine bei dir */ readonly waiting: { kind: 'you' | 'others'; names: string[] } | null;
   readonly ping: number; /** auf diesem Gerät stummgeschaltet */ readonly muted: ReadonlySet<string>;
   addFriend(who: { id?: string; name?: string }): void; answerFriend(id: string, yes: boolean): void; cancelRequest(id: string): void; removeFriend(id: string): void; block(id: string, on: boolean): void; mute(id: string, on: boolean): void; report(id: string, reason: ReportReason): void;
-  invite(id: string): void; answerInvite(id: string, yes: boolean): void; /** Link zum Verschicken, für Leute, die noch keine Freunde sind */ inviteLink(): Promise<string | null>;
-  leaveParty(): void; removeMember(id: string): void; answerEmbark(yes: boolean): void; joinRun(v: boolean): void;
+  invite(id: string): void; /** Mit `region` endet beim Annehmen die eigene Mission wie beim Abbrechen; gefragt hat vorher die Oberfläche */ answerInvite(id: string, yes: boolean): void; /** Link zum Verschicken, für Leute, die noch keine Freunde sind */ inviteLink(): Promise<string | null>;
+  /** Einladungslink einlösen (`?mit=CODE`, `AppApi.invite`); das Ergebnis kommt als Gruppe oder `sorry` */ useLink?(code: string): void; /** Serverzeit jetzt (ms), für `until`; fehlt sie, gilt die Uhr des Geräts */ now?(): number;
+  leaveParty(): void; removeMember(id: string): void; answerEmbark(yes: boolean): void; /** Auch dafür endet die eigene Mission */ joinRun(v: boolean): void;
   say(ch: ChatChannel, text: string, peer?: string): void; quick(id: QuickId, ch?: 'near' | 'party'): void; markRead(ch: ChatChannel, peer?: string): void; history(peer: string): void;
   on<K extends keyof SocialEvents>(type: K, fn: (e: SocialEvents[K]) => void): () => void;
 }
