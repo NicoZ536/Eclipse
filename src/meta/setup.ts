@@ -16,6 +16,8 @@ import { SANCTUARY, sanctuaryPerk } from '../data/sanctuary';
 import { waitFlag } from '../data/story/types';
 import { questFlags } from './chapters';
 import { topLevel, waitingRegion } from './run';
+import { boardPick } from '../data/hunts/jobs';
+import { HUNTS_READY } from '../data/stages';
 
 /** Wirkung eines Attributpunkts. Das Hauptattribut der Klasse erhöht zusätzlich die Kraft. */
 export const ATTRIBUTE_EFFECT = {
@@ -95,7 +97,7 @@ export function buildSetup(profile: ProfileSave, c: CharacterSave): PlayerSetup 
     name: c.name, classId: c.classId, level: c.level, weapon, stats: s, abilities: [...c.loadout.abilities], ultimate: c.loadout.ultimate, effects: collectEffects(c),
     potions: BASE_POTIONS + sanctuaryPerk(p.hub.sanctuary, 'potions'), special: special && Abilities.find(special) ? special : null,
     look: lookOf(c),
-    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, ...(pace().chapters ? { wants: wantsOf(c) } : {}), story: storyFlags(p, topLevel(housemates(profile, c))),
+    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, ...(pace().chapters ? { wants: wantsOf(c) } : {}), story: storyFlags(p, topLevel(housemates(profile, c))), ...(HUNTS_READY && p.story.board ? { board: boardPick(p.story.board) } : {}),
   };
 }
 /** Werte wie im Lauf: Setup plus reine Zahlen-Effekte (Talente, Sets, Legendäre). */

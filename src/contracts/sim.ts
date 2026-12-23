@@ -1,8 +1,8 @@
 /** Laufzeit-Datenmodell der Simulation. Reine Daten (JSON-fähig), keine Three.js-/DOM-Abhängigkeit. */
 import type {
+  CaptainId,
   AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, MidbossId, PropKind, RegionId, ResourceId,
-  StatusId, SummonId, WeaponType, BuildingId,
-} from './ids';
+  StatusId, SummonId, WeaponType, BuildingId, DoorId } from './ids';
 import type { ItemInstance, ItemSlotType } from './meta';
 
 export const TICK = 1 / 60;
@@ -39,6 +39,8 @@ export type GearSlot = 'weapon' | 'offhand' | 'helm' | 'chest' | 'gloves' | 'leg
 export const GEAR_SLOTS: readonly GearSlot[] = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'legs', 'boots'];
 
 /** Alles, was die Simulation über einen Spielercharakter wissen muss. Wird aus dem Spielstand berechnet und an den Host gesendet. */
+/** Wahl am Jagdbrett: höchstens eine Jagd und ein Auftrag (data/hunts) */
+export interface BoardPick { hunt?: CaptainId; job?: string }
 export interface PlayerSetup {
   name: string; classId: ClassId; level: number; weapon: WeaponType;
   stats: StatBlock;
@@ -53,6 +55,7 @@ export interface PlayerSetup {
   /** Gegenstände ohne legendären Fund (Pechschutz über Läufe hinweg) */ pity?: number;
   /** Was der Ausrüstung am meisten fehlt, nur im Kapiteltempo: schwächster Platz und fehlende Teile begonnener Sets (`set:platz`) */ wants?: { slot: ItemSlotType | null; pieces: string[] };
   /** gesetzte Geschichts-Flags des Spielers (Schlüssel aus StorySave.flags); steuert NPC-Dialoge und Fundstücke */ story?: string[];
+  /** was am Jagdbrett hängt */ board?: BoardPick;
 }
 
 export const BTN = {
@@ -123,7 +126,7 @@ export interface Actor {
   guarding: boolean;
   /** Mitspieler ohne Verbindung oder noch nicht in der Welt: steht unverwundbar still und braucht keine Hilfe. Setzt nur der Spielserver. */ away?: boolean;
   downed: boolean; /** 0..1 */ revive: number; /** Restzeit bis zum endgültigen Tod */ bleedout: number;
-  dead: boolean; deadT: number;
+  dead: boolean; deadT: number; /** Gefallener, den ein Feldhelfer noch aufrichten kann: Der Körper bleibt liegen, statt zu vergehen */ fallen?: boolean;
   ownerId: number;
   setup: PlayerSetup | null;
   potions: number;
@@ -166,6 +169,9 @@ export interface Pickup {
 export type InteractableKind =
   | 'chest' | 'shrine' | 'cursed_shrine' | 'merchant' | 'lost_soul' | 'blood_altar' | 'lever' | 'sealed_gate' | 'rune_plate'
   | 'lore' | 'resource' | 'campfire' | 'exit_portal' | 'secret_wall' | 'npc' | 'building' | 'breakable'
+  /** Feuerschale der Frostkrone: state 0 = kalt, 1 = brennt */ | 'firebowl'
+  /** Vereiste Tür: state 0 = zugefroren, 1 = aufgetaut, 2 = leer; data.door = Ort, data.exit = Rückweg von innen */ | 'ice_door'
+  /** Jagdbrett im Hof · Spur eines Hauptmanns: data.captain, data.k (0, 1), state 2 = gelesen · sein Lager: data.captain, state 2 = verlassen · Fund eines Auftrags: data.rule, data.k */ | 'hunt_board' | 'hunt_track' | 'hunt_camp' | 'hunt_find'
   /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event'
   /** Ziel eines Auftrags. `data`: { look: PropKind, lit?: leuchtet nach der Benutzung, npc?: Figur darin oder statt der Requisite, open?: Requisite weicht nach der Benutzung } */ | 'quest';
 
@@ -248,10 +254,17 @@ export interface RunState {
   /** Segen je Spieler (nur für diesen Lauf) */ boons: Record<number, BoonRef[]>;
   bossId: number;
   /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
+  /** Frostkrone: von den Helden entzündete Feuer; ist jemand ganz erfroren (Stufe 5)? */ fires?: number; frozen?: boolean;
+  /** Vereiste Türen: in diesem Lauf befreite Orte, davon ohne Sturz, und wie oft ein Wärter in seine eigene Regel geriet */ doors?: DoorId[]; doorsClean?: number; tricked?: number;
+  /** Jagd dieses Laufs, siehe HuntState */ hunt?: HuntState; /** gelesene Spuren */ tracks?: number; /** Jagd beendet: ein Kettenglied mehr */ hunted?: boolean; /** Aufträge dieses Laufs, je Regel höchstens einer */ jobs?: JobState[];
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
   /** nur auf der Karte `prolog` */ prolog?: PrologState;
   /** nur bei Aufträgen */ quest?: QuestState;
 }
+/** Stand der Jagd: Spuren lesen, Lager stürmen, dem Fliehenden folgen, fertig. `goal` = nächster Ort dafür, null = keiner */
+export interface HuntState { id: CaptainId; step: 'tracks' | 'camp' | 'chase' | 'done'; /** gelesene Spuren */ read: number; goal: { x: number; z: number } | null }
+/** Stand eines Auftrags: `have` von `need`; `left` = Sekunden bis zum Ende der Frist, nur bei Regeln mit Zeit */
+export interface JobState { id: string; have: number; need: number; left?: number; state: 'open' | 'done' | 'failed'; /** Kennungen der Spieler, die ihn tragen */ by: number[] }
 /** Stand der ersten Mission. Die Oberfläche liest daraus Hinweis und Abblende, die App den Rastpunkt. */
 export interface PrologState {
   /** laufender Schritt */ step: string; /** letzter Rastpunkt, 0 = Anfang der Straße */ rest: number;
@@ -281,7 +294,7 @@ export interface DialogSpec {
   options: DialogOption[];
 }
 
-export type PanelId = BuildingId | 'inventory' | 'character' | 'map';
+export type PanelId = BuildingId | 'inventory' | 'character' | 'map' | 'board';
 
 /** Von der Simulation ausgelöste Ereignisse für Effekte, Audio, UI und Netz. Müssen JSON-fähig und klein bleiben. */
 export type SimEvent =

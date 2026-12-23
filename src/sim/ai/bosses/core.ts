@@ -6,7 +6,7 @@ import type { BossId } from '../../../contracts/ids';
 import type { Actor, Tone } from '../../../contracts/sim';
 import type { World } from '../../World';
 import { BOSS_LINES } from '../../../data/story/bossLines';
-import type { BossMoment } from '../../../data/story/regions';
+import { bossLine, type BossMoment } from '../../../data/story/regions';
 import { Abilities, Brains, Enemies } from '../../registry';
 import { angleDiff, angleTo, clamp01, dist } from '../../../core/math';
 import { canCast, setAction } from '../../combat/actions';
@@ -48,7 +48,7 @@ const PATIENCE = 4;
 const ALONE = { hp: 0.8, power: 0.85 };
 const specs = new Map<string, BossSpec>();
 
-export const arenaOf = (w: World, a: Actor) => w.map.arena ?? { x: a.mem.homeX as number, z: a.mem.homeZ as number, r: 13 };
+export const arenaOf = (w: World, a: Actor): { x: number; z: number; r: number } => a.mem.den ?? w.map.arena ?? { x: a.mem.homeX as number, z: a.mem.homeZ as number, r: 13 };
 /** Begehbarer Punkt in der Arena; rückt bei Hindernissen zur Mitte. */
 export function arenaPoint(b: Pick<Boss, 'w' | 'arena'>, angle: number, d: number, radius = 0.5): { x: number; z: number } {
   const n = navOf(b.w); for (let k = d; k > 0; k -= 0.6) { const x = b.arena.x + Math.sin(angle) * k, z = b.arena.z + Math.cos(angle) * k; if (n.fits(x, z, radius)) return { x, z }; } return b.w.freeSpot(b.arena.x, b.arena.z, radius);
@@ -117,7 +117,7 @@ export function turnTarget(w: World, a: Actor): Actor | null {
   const t = inTurn(a, 'target', l, 1)[0]!; m.turnOf = m.target = t.id; m.turnAt = m.lastAt; m.turnUntil = w.state.time + PATIENCE; return t;
 }
 /** Auftritt, Phasen und Ende erzählt die Geschichte (data/story), sobald die Regie den Kampf führt; eigene Zeilen gelten nur ohne sie. */
-function speak(w: World, a: Actor, id: BossId, when: BossMoment) { const l = w.state.run.bossId !== a.id ? BOSS_LINES[id].first[when][0] : undefined; if (l) bark(w, a, l.text, 0, id, l.tone); }
+function speak(w: World, a: Actor, id: BossId, when: BossMoment) { const l = w.state.run.bossId === a.id ? null : a.mem.den ? bossLine(w, id, when) : BOSS_LINES[id].first[when][0]; if (l) bark(w, a, l.text, 0, id, l.tone); }
 function setRest(b: Boss, s: BossSpec, len: number) { const r = s.rest[b.phase - 1] ?? [1, 1.5], late = b.now - b.m.introAt > 360 ? 0.5 : 1; b.m.next = b.now + len + b.w.rng.range(r[0], r[1]) * late * partyOf(b.w).bossRest; }
 const aim = (b: Boss, id: string) => order(b, id, b.t);
 const frame = (w: World, a: Actor, t: Actor, dt: number, now: number, arena: Boss['arena']): Boss => ({ w, a, t, dt, now, arena, phase: a.boss!.phase, m: a.mem, gap: t === a ? 99 : Math.max(0, dist(a.x, a.z, t.x, t.z) - a.radius - t.radius), dir: t === a ? a.facing : angleTo(a.x, a.z, t.x, t.z) });

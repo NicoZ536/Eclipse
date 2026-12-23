@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AnimClip, EnemyId } from '../src/contracts/ids';
 import type { Actor } from '../src/contracts/sim';
-import { CLASS_IDS, CLASS_WEAPONS, MIDBOSS_IDS } from '../src/contracts/ids';
+import { CAPTAIN_IDS, CLASS_IDS, CLASS_WEAPONS, MIDBOSS_IDS } from '../src/contracts/ids';
 import { qualityFor } from '../src/render/quality';
 import { createFigure, figureModel } from '../src/render/figures';
 import { IDLE_ACTOR } from '../src/render/figures/figure';
@@ -10,7 +10,7 @@ import { HERO_MODELS, MODELS } from '../src/render/figures/models';
 import * as THREE from 'three';
 
 const CLIPS: AnimClip[] = ['idle', 'walk', 'run', 'sprint', 'dodge', 'attack1', 'attack2', 'attack3', 'heavy', 'thrust', 'sweep', 'slam', 'spin', 'leap', 'dash', 'cast', 'castUp', 'castGround', 'channel', 'summon', 'throw', 'bow', 'shout', 'roar', 'guard', 'parry', 'hit', 'stagger', 'stun', 'downed', 'death', 'revive', 'interact', 'spawn', 'victory'];
-const BOSSES = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
+const BOSSES = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'snow_warden', 'mill_warden', 'lodge_warden', 'archive_warden', 'belfry_warden', 'bath_warden', 'boat_warden', 'forge_warden', 'kiln_warden', ...CAPTAIN_IDS] as string[];
 const PHASED = new Set<string>(CLIPS.slice(CLIPS.indexOf('attack1'), CLIPS.indexOf('guard')).concat('parry'));
 const look = (weapon: string, armorTier = 2, weaponTier = 2) => ({ weapon, armorTier, weaponTier, tint: '#5a3fa0' }) as never;
 
@@ -30,7 +30,7 @@ function animate(id: string, l: ReturnType<typeof look> | null) {
   for (const s of ['hand', 'offhand', 'weaponTip', 'chest', 'head'] as const) expect(f.socket(s, new THREE.Vector3()).length()).toBeLessThan(200); f.dispose();
 }
 const COMPANION: Record<string, string> = { c_guardian: 'sword_shield', c_arcanist: 'staff', c_hunter: 'bow', c_healer: 'soulstaff' };
-export const isBoss = (id: string) => BOSSES.includes(id) || id === 'mirror_image';
+export const isBoss = (id: string) => BOSSES.includes(id) || id === 'mirror_image' || id === 'twin_image';
 export function testHeroes(ids: string[]) { describe('Helden', () => { for (const id of ids) { const ws = CLASS_IDS.includes(id as never) ? CLASS_WEAPONS[id as (typeof CLASS_IDS)[number]] : [COMPANION[id]!]; for (const w of ws) it(`${id}: ${w}`, () => { for (const t of [0, 3, 5]) check(id, look(w, t, t), 17000); animate(id, look(w)); }, 60000); } }); }
 export function testModels(ids: string[]) { describe('Figuren', () => { for (const id of ids) it(`${id}: Geometrie und Clips`, () => { check(id, null, isBoss(id) ? 26000 : id.startsWith('npc_') || MIDBOSS_IDS.includes(id as never) /* steht immer allein im Feld */ ? 15000 : 9500); animate(id, null); }, 60000); }); }
 export { HERO_MODELS, MODELS };

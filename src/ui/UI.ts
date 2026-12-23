@@ -47,7 +47,7 @@ import './core/shell.css';
 import './cursor/cursor.css';
 
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, lobby: lobbyScreen, result: resultScreen };
-/** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
+/** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', board: 'ui_open_archive', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
 /** … und schließt sich so */ const SHUTS: Partial<Record<PanelName, UiSound>> = { map: 'ui_map_close', inventory: 'ui_bag_close' };
 /** So lange nimmt eine frisch geöffnete Rückfrage keine Antwort an: Der Tastendruck, der sie öffnete, darf sie nicht beantworten. */ const ASK_GUARD_MS = 250;
 warmFonts();

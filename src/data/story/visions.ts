@@ -1,6 +1,7 @@
 /** Bilder im Feuer: Der Splitter darin zeigt der Reihe nach, was damals geschah. Erzählstimme, ohne Laut. */
 import { doneFlag } from '../chapters/flags';
 import { BOSS_FLAG as B, talk, type TalkDef, type TalkLine } from './types';
+import { FROST_VISION } from './frost';
 export const VISION_TITLE = 'Am Feuer';
 export const VISIONS: TalkDef[] = [
   talk('vision_rescue', { title: 'Der Überfall' }, {
@@ -35,6 +36,7 @@ export const VISIONS: TalkDef[] = [
     a: { text: 'Das Feuer brennt ruhig, und im Osten wird es hell. Alle aus dem Hof stehen an der Mauer und sehen zu, wie die Sonne aufgeht. Keiner sagt etwas.', options: [['Brauchen wir das Feuer noch?', 'fire']] },
     fire: { text: 'Ja, für die Nächte. Solange die Kette nachts zurückkommt, holt euch der Splitter im Feuer weiter hierher, wenn ihr fallt.', options: [['Aufstehen.']] },
   }),
+  FROST_VISION,
 ];
 /** Ruheszenen, wenn das Feuer nichts Neues zeigt */
 export const REST: TalkLine[] = [

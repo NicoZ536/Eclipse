@@ -36,9 +36,9 @@ const TABLES: Record<LootRank | 'chest1' | 'chest2' | 'chest3' | 'chest4', Table
 
 /** Fundorte eines Gebiets. Truhen gehören zu jedem; der Boss nur zu seinem eigenen Fall und seiner Truhe. */
 export const sourcesOf = (region: RegionId): Source[] => (region === 'hub' ? [] : [region, 'chest', ...(Regions.find(region)?.boss ? [Regions.get(region).boss!] : [])]);
-const spotsOf = (w: World, kind: LootRank | 'chest', bossChest = false): Source[] => { const r = w.state.spec.regionId, boss = Regions.find(r)?.boss; return r === 'hub' ? [] : [r, ...(kind === 'chest' ? ['chest' as const] : []), ...(boss && (kind === 'boss' || bossChest) ? [boss] : [])]; };
+const spotsOf = (w: World, kind: LootRank | 'chest', bossChest = false): Source[] => { const r = w.state.spec.regionId, boss = Regions.find(r)?.boss; if (r === 'hub') return []; if (w.mem.door) return ['doors', r]; return [r, ...(kind === 'chest' ? ['chest' as const] : []), ...(boss && (kind === 'boss' || bossChest) ? [boss] : [])]; };
 /** Gegnerlevel des laufenden Gebiets. */
-export const areaLevel = (w: World): number => (w.state.spec.quest?.level ?? Regions.find(w.state.spec.regionId)?.level ?? 1) + DIFFICULTY[w.state.spec.difficulty].level;
+export const areaLevel = (w: World): number => (w.mem.door || w.mem.huntLevel ? ((w.mem.huntLevel ?? w.mem.level) as number) : (w.state.spec.quest?.level ?? Regions.find(w.state.spec.regionId)?.level ?? 1) + DIFFICULTY[w.state.spec.difficulty].level);
 export const regionResource = (w: World): ResourceId | null => { const r = w.state.spec.regionId; return r === 'hub' ? null : REGION_RESOURCE[r]; };
 /** Gegenstandslevel: folgt dem Gegner, bleibt aber für den Träger nutzbar (Koop mit stärkerem Host). Höchstlevel ohne Deckel. */
 export const dropLevel = (enemyLevel: number, playerLevel: number): number => (playerLevel >= 30 ? enemyLevel : Math.min(enemyLevel, playerLevel + 4));
@@ -52,7 +52,7 @@ const pityOf = (w: World) => (w.state.spec.quest ? pace().quest.pity : pace().pi
 export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; level?: number; at?: Source[]; slot?: ItemSlotType } = {}) {
   const setup = p.setup!, pity = (w.mem.pity ??= {}) as Record<number, number>, n = (pity[p.id] ??= setup.pity ?? 0), itemLevel = dropLevel(o.level ?? areaLevel(w), p.level);
   const luck = (o.luck ?? 0) + (setup.luck ?? 0) + DIFFICULTY_LUCK[w.state.spec.difficulty] + Math.max(0, n - pityOf(w).soft) / 20;
-  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= pityOf(w).hard && itemLevel >= pace().pity.from ? 'legendary' : o.min, prefer: setup.weapon, elements: usedElements(setup), begun: setup.wants?.pieces, ...(o.slot ? { slot: o.slot } : {}), at: o.at ?? spotsOf(w, 'normal') });
+  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= pityOf(w).hard && itemLevel >= pace().pity.from ? 'legendary' : o.min, prefer: setup.weapon, elements: usedElements(setup), begun: setup.wants?.pieces, ...(o.slot ? { slot: o.slot } : {}), at: o.at ?? spotsOf(w, 'normal'), ...(w.mem.door ? { door: w.mem.door.id } : {}) });
   pity[p.id] = rank(it.rarity) >= rank('legendary') ? 0 : n + 1; return it;
 }
 /** Ab diesem Gebietslevel ist der Fund am Ziel eines Auftrags mindestens episch: Sonst fände man ab Kapitel 2 kaum noch Besseres (docs/BEUTE.md) */

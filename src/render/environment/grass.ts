@@ -28,23 +28,29 @@ function tuft(g: Geo, blades: number, h: number, spread: number, width: number, 
 function chips(g: Geo, n: number, s: number, r: number, paint: Paint, seed: number, flat = 0.6) { for (let i = 0; i < n; i++) { const a = i * 2.4 + seed, d = i ? r * (0.5 + rand2(i, seed, 1) * 0.6) : 0, q = s * (i ? 0.45 + rand2(i, seed, 2) * 0.5 : 1); g.add(ico(1, 0).rough(0.3, 1.7, seed + i).scale(q * (1 + rand2(i, seed, 3) * 0.5), q * flat, q).rotY(a * 2).move(Math.sin(a) * d, q * flat * 0.45, Math.cos(a) * d), paint); } }
 
 function models(t: Theme): THREE.BufferGeometry[] {
-  const G = Array.from({ length: KINDS }, (_, i) => new Geo(i + 3)), ash = t.id === 'ashlands', cit = t.id === 'citadel', gr = t.ground[GROUND.grass]!, col = mixHex(gr[1], t.grassCol[1], 0.5), leaf = (o: Partial<Paint> = {}): Paint => ({ c: col, lo: gr[0], surf: SURF.leaf, noAo: true, gloss: 0, vary: 0.05, edge: 0, sway: 0.16, y0: -0.3, y1: 0.24, ...o });
-  if (ash || cit) { // verkohlte Stoppeln bzw. gekrümmte Dornen
+  const G = Array.from({ length: KINDS }, (_, i) => new Geo(i + 3)), ash = t.id === 'ashlands', cit = t.id === 'citadel', frost = t.id === 'frostcrown', gr = t.ground[GROUND.grass]!, col = mixHex(gr[1], t.grassCol[1], 0.5), leaf = (o: Partial<Paint> = {}): Paint => ({ c: col, lo: gr[0], surf: SURF.leaf, noAo: true, gloss: 0, vary: 0.05, edge: 0, sway: 0.16, y0: -0.3, y1: 0.24, ...o });
+  if (frost) { // dürre, bereifte Halme aus kleinen Schneehäufchen
+    const st = (c: string) => leaf({ c, lo: '#6a6678', sway: 0.08 }), snow: Paint = { c: t.moss, lo: '#7f91b8', smooth: true, surf: SURF.leaf, gloss: 0, vary: 0.05, edge: 0.1, y0: -0.1, y1: 0.12 };
+    tuft(G[K.tuft]!, 5, 0.3, 0.15, 0.018, st('#b3a98f'), 5); chips(G[K.tuft]!, 1, 0.12, 0, snow, 3, 0.5); tuft(G[K.tall]!, 7, 0.5, 0.2, 0.02, st('#a89c84'), 9); chips(G[K.tall]!, 2, 0.15, 0.12, snow, 7, 0.5);
+    for (let i = 0; i < 4; i++) { const a = i * 1.7, h = 0.34 + (i % 3) * 0.1, p = new Part(), x = Math.sin(a) * 0.14, z = Math.cos(a) * 0.14; p.tri(p.vert(-0.016, 0, 0), p.vert(0.016, 0, 0), p.vert(x, h, z)).tri(p.vert(x * 0.5, h * 0.45, z * 0.5), p.vert(x * 0.5 + 0.02, h * 0.55, z * 0.5), p.vert(x * 1.4 + 0.09, h * 0.8, z * 1.2)); G[K.sprig]!.add(p, leaf({ c: '#8a7f7c', lo: '#5a5266', sway: 0.06 })); G[K.sprig]!.add(ico(0.035, 0).move(x, h, z), snow); }
+    chips(G[K.litter]!, 5, 0.085, 0.24, snow, 2, 0.75);
+  } else if (ash || cit) { // verkohlte Stoppeln bzw. gekrümmte Dornen
     tuft(G[K.tuft]!, 6, 0.24, 0.16, 0.022, leaf({ c: ash ? '#6a4c40' : '#7a62b0', sway: 0.04 }), 5); tuft(G[K.tall]!, 7, 0.4, ash ? 0.14 : 0.3, 0.028, leaf({ c: ash ? '#5a4038' : '#8a5ac8', sway: 0.05 }), 9);
   } else { tuft(G[K.tuft]!, 7, 0.27, 0.2, 0.036, leaf(), 5); tuft(G[K.tall]!, 9, 0.42, 0.24, 0.036, leaf({ c: mixHex(col, t.leafB, 0.25), sway: 0.2 }), 9); }
-  if (cit) for (let i = 0; i < 5; i++) { const a = i * 1.4, h = 0.16 + (i % 3) * 0.09; G[K.sprig]!.add(ico(1, 0).scale(0.045, h, 0.045).rotX(0.35).rotY(a).move(Math.sin(a) * 0.09, h * 0.6, Math.cos(a) * 0.09), { c: t.glow, lo: '#2a1050', vivid: true, edge: 0.9, gloss: 0.6 }); }
+  if (frost) { /* Reisig: oben */ } else if (cit) for (let i = 0; i < 5; i++) { const a = i * 1.4, h = 0.16 + (i % 3) * 0.09; G[K.sprig]!.add(ico(1, 0).scale(0.045, h, 0.045).rotX(0.35).rotY(a).move(Math.sin(a) * 0.09, h * 0.6, Math.cos(a) * 0.09), { c: t.glow, lo: '#2a1050', vivid: true, edge: 0.9, gloss: 0.6 }); }
   else if (ash) chips(G[K.sprig]!, 4, 0.13, 0.26, { c: '#5a4844', lo: '#120a08', edge: 0.6, glowC: '#ff6a20', surf: SURF.stone }, 4);
   else for (let i = 0; i < 5; i++) { const g = G[K.sprig]!, i0 = g.tone.length; g.add(frond(0.46 + (i % 3) * 0.08, 0.12, 1.5 + (i % 2) * 0.3, 3).rotY(i * 1.257 + (i % 2) * 0.2), leaf({ c: mixHex(t.leafA, t.leafB, 0.15), smooth: true, sway: 0.12, y0: -0.5, y1: 0.2 })); shadeFrom(g, i0, (x, _y, z) => 0.35 + 0.75 * Math.min(1, Math.hypot(x, z) / 0.32)); }
   // Blüten: Stängel aus zwei Dreiecken, Kopf als kleine Schale; Farbe ist Bedeutungsfarbe der Region
-  const bc = { woods: '#cfe4ff', hub: '#ffd98a', valtheris: '#c9a2ff', sanctum: '#9af5dc', ashlands: '#ff7a30', citadel: '#d79bff' }[t.id];
-  if (ash) chips(G[K.bloom]!, 3, 0.055, 0.16, { c: bc, glow: 0.8, vary: 0.2 }, 8, 0.7);
+  const bc = { woods: '#cfe4ff', hub: '#ffd98a', valtheris: '#c9a2ff', sanctum: '#9af5dc', ashlands: '#ff7a30', citadel: '#d79bff', frostcrown: '#dfeaf4' }[t.id];
+  if (frost) for (let i = 0; i < 4; i++) { const a = i * 1.9, h = 0.1 + (i % 3) * 0.05; G[K.bloom]!.add(ico(1, 0).scale(0.03, h, 0.03).rotX(0.4).rotY(a).move(Math.sin(a) * 0.08, h * 0.6, Math.cos(a) * 0.08), { c: bc, lo: '#7fa4c4', edge: 0.6, noAo: true }); } /* Eissplitter */
+  else if (ash) chips(G[K.bloom]!, 3, 0.055, 0.16, { c: bc, glow: 0.8, vary: 0.2 }, 8, 0.7);
   else for (let i = 0; i < 4; i++) { const a = i * 1.9, x = Math.sin(a) * 0.13, z = Math.cos(a) * 0.13, h = 0.2 + (i % 3) * 0.06, s = new Part(); s.tri(s.vert(x * 0.4 - 0.012, 0, z * 0.4), s.vert(x * 0.4 + 0.012, 0, z * 0.4), s.vert(x, h, z)); G[K.bloom]!.add(s, leaf()); const f = new Part(), c = f.vert(x, h + 0.005, z), R: number[] = []; for (let q = 0; q < 5; q++) { const b = q * 1.2566 + i; R.push(f.vert(x + Math.sin(b) * 0.052, h + 0.028, z + Math.cos(b) * 0.052)); } for (let q = 0; q < 5; q++) f.tri(c, R[q]!, R[(q + 1) % 5]!); G[K.bloom]!.add(f, { c: bc, vivid: true, vary: 0.08, edge: 0, noAo: true, sway: 0.16, glow: 0.22 }); }
   // Streu: Falllaub im Wald, sonst Kiesel
-  if (t.id === 'woods' || t.id === 'hub') { const cs = ['#b98a4a', '#9a6a3e', '#8f8a4c']; for (let i = 0; i < 7; i++) { const a = i * 2.4, d = 0.12 + 0.09 * i ** 0.7, x = Math.sin(a) * d, z = Math.cos(a) * d, b = a * 1.7, l = 0.085 + (i % 3) * 0.016, w = l * 0.42, p = new Part(), P = (u: number, v: number, y: number) => p.vert(x + Math.sin(b) * u + Math.cos(b) * v, y, z + Math.cos(b) * u - Math.sin(b) * v), A = P(-l, 0, 0.03), B = P(0, w, 0.055), C = P(l, 0, 0.04), D = P(0, -w, 0.055); p.tri(A, C, B).tri(A, D, C); G[K.litter]!.add(p, { c: cs[i % 3]!, vary: 0.1, edge: 0, noAo: true, surf: SURF.plain, vivid: i % 3 === 0 }); } }
+  if (frost) { /* Schneebrocken: oben */ } else if (t.id === 'woods' || t.id === 'hub') { const cs = ['#b98a4a', '#9a6a3e', '#8f8a4c']; for (let i = 0; i < 7; i++) { const a = i * 2.4, d = 0.12 + 0.09 * i ** 0.7, x = Math.sin(a) * d, z = Math.cos(a) * d, b = a * 1.7, l = 0.085 + (i % 3) * 0.016, w = l * 0.42, p = new Part(), P = (u: number, v: number, y: number) => p.vert(x + Math.sin(b) * u + Math.cos(b) * v, y, z + Math.cos(b) * u - Math.sin(b) * v), A = P(-l, 0, 0.03), B = P(0, w, 0.055), C = P(l, 0, 0.04), D = P(0, -w, 0.055); p.tri(A, C, B).tri(A, D, C); G[K.litter]!.add(p, { c: cs[i % 3]!, vary: 0.1, edge: 0, noAo: true, surf: SURF.plain, vivid: i % 3 === 0 }); } }
   else chips(G[K.litter]!, 4, 0.075, 0.24, { c: t.rock, lo: t.rockLo, edge: 0.6, surf: SURF.stone, vary: 0.1 }, 2);
   // Kissen: Moos auf Stein, Aschehäufchen, Kristallkruste
-  chips(G[K.cushion]!, 4, 0.13, 0.2, ash ? { c: '#8a7a72', lo: '#4a3c36', smooth: true, surf: SURF.plain } : { c: cit ? '#6a56a0' : mixHex(t.moss, t.leafB, 0.25), lo: gr[0], smooth: true, surf: SURF.leaf, gloss: 0, vary: 0.08 }, 6, 0.55);
-  return G.map((g, i) => { const b = g.build(false), n = b.attributes.normal as THREE.BufferAttribute; if (i !== K.cushion && i !== K.litter && !(i === K.sprig && (ash || cit))) for (let j = 0; j < n.count; j++) { const x = n.getX(j) * 0.3, y = Math.abs(n.getY(j)) * 0.3 + 0.8, z = n.getZ(j) * 0.3, l = Math.hypot(x, y, z); n.setXYZ(j, x / l, y / l, z / l); } return b; });
+  chips(G[K.cushion]!, 4, 0.13, 0.2, ash ? { c: '#8a7a72', lo: '#4a3c36', smooth: true, surf: SURF.plain } : frost ? { c: t.moss, lo: '#7f91b8', smooth: true, surf: SURF.leaf, gloss: 0, vary: 0.05, edge: 0.1 } : { c: cit ? '#6a56a0' : mixHex(t.moss, t.leafB, 0.25), lo: gr[0], smooth: true, surf: SURF.leaf, gloss: 0, vary: 0.08 }, 6, 0.55);
+  return G.map((g, i) => { const b = g.build(false), n = b.attributes.normal as THREE.BufferAttribute; if (i !== K.cushion && i !== K.litter && !(i === K.sprig && (ash || cit)) && !(frost && i === K.bloom)) for (let j = 0; j < n.count; j++) { const x = n.getX(j) * 0.3, y = Math.abs(n.getY(j)) * 0.3 + 0.8, z = n.getZ(j) * 0.3, l = Math.hypot(x, y, z); n.setXYZ(j, x / l, y / l, z / l); } return b; });
 }
 
 export function createGrass(ctx: EnvCtx): EnvModule {
@@ -72,8 +78,8 @@ export function createGrass(ctx: EnvCtx): EnvModule {
     for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) {
       const cx = tx * n1 + i, cz = tz * n1 + j, x = tx * TILE + (i + rand2(cx, cz, seed)) * STEP, z = tz * TILE + (j + rand2(cx, cz, seed + 1)) * STEP, g = kindAt(x, z); if (g === 255) continue; const sd = field.sdAt(x, z); if (sd > 3.2) continue;
       const f = field.fillAt(x, z); if (sd > 0 && f !== SOLID.forest && f !== SOLID.ruin) continue; if (obs) { let hit = false; for (let q2 = 0; q2 < obs.length; q2 += 3) if ((x - obs[q2]!) ** 2 + (z - obs[q2 + 1]!) ** 2 < obs[q2 + 2]!) { hit = true; break; } if (hit) continue; }
-      const r = rand2(cx, cz, seed + 2), r2 = rand2(cx, cz, seed + 3), r3 = rand2(cx, cz, seed + 4), n = noise2(x * 0.17, z * 0.17, seed), green = g === GROUND.grass || g === GROUND.moss; let edge = sd > -1.7 ? Math.min(1, (sd + 1.7) / 1.4) : 0;
-      let mixK = 0; for (let q2 = 0; q2 < 4; q2++) { const o = kindAt(x + (q2 < 2 ? (q2 ? 1.3 : -1.3) : 0), z + (q2 > 1 ? (q2 > 2 ? 1.3 : -1.3) : 0)), og = o === GROUND.grass || o === GROUND.moss; if (og !== green && o !== GROUND.shallow) mixK++; }
+      const r = rand2(cx, cz, seed + 2), r2 = rand2(cx, cz, seed + 3), r3 = rand2(cx, cz, seed + 4), n = noise2(x * 0.17, z * 0.17, seed), green = g === GROUND.grass || g === GROUND.moss, snow = g === GROUND.snow; let edge = sd > -1.7 ? Math.min(1, (sd + 1.7) / 1.4) : 0;
+      let mixK = 0; for (let q2 = 0; q2 < 4; q2++) { const o = kindAt(x + (q2 < 2 ? (q2 ? 1.3 : -1.3) : 0), z + (q2 > 1 ? (q2 > 2 ? 1.3 : -1.3) : 0)), og = o === GROUND.grass || o === GROUND.moss; if ((og !== green || (o === GROUND.snow) !== snow) && o !== GROUND.shallow) mixK++; }
       if (mixK) edge = Math.max(edge, 0.75); const y = field.heightAt(x, z), dark = 1 - 0.42 * Math.max(0, Math.min(1, (sd + 2.2) / 2.6)), tone = dark * (0.86 + r3 * 0.28);
       if (green) {
         // Grasinseln über Rauschen, dazwischen offener Boden; Ränder und Wegkanten dicht
@@ -82,6 +88,9 @@ export function createGrass(ctx: EnvCtx): EnvModule {
         else if ((!cit || accent(x, z, sd)) && r > 0.99 - t.fern * 0.01 - edge * t.fern * 0.05 - (dens < 0.2 ? 0.02 : 0)) put(K.sprig, x, z, y, 0.7 + r3 * 0.45, tone, 0, r2);
         else if (r > 0.95 - (n > 0.6 ? 0.06 : 0) && r2 < 0.55 && sd < -1 && (!glows || accent(x, z, sd))) put(K.bloom, x, z, y, 0.85 + r3 * 0.4, 1, 0, r3);
         else if (r2 > 0.95 - edge * 0.05) put(K.litter, x, z, y, 0.9 + r3 * 0.6, tone, r3, r);
+      } else if (snow) { // Halme nur in kleinen Inseln und am Rand, Schneeklumpen am Saum; die Mitte bleibt leer
+        const d = (n > 0.62 ? (n - 0.62) * 0.9 : 0) + edge * 0.13; if (r < d) put(r2 < 0.55 ? K.tuft : r2 < 0.8 ? K.tall : K.sprig, x, z, y, 0.7 + r3 * 0.5, tone, r2 * 0.4, r3); else if (r2 < 0.012 + edge * 0.2) put(r3 < 0.55 ? K.litter : K.cushion, x, z, y, 0.7 + r * 0.9, tone, 0, r);
+      } else if (g === GROUND.ice) { if (r2 < 0.01 + edge * 0.16) put(r3 < 0.35 && sd > -1.7 ? K.bloom : r3 < 0.75 ? K.litter : K.cushion, x, z, y, 0.7 + r * 0.7, tone, 0, r);
       } else if (stone.has(g)) {
         if (mixK && r < 0.42 * Math.min(1, dens * 1.4)) put(r2 < 0.75 ? K.tuft : K.tall, x, z, y, 0.6 + r3 * 0.35, tone, r2, r3);
         else if (r2 < 0.035 + edge * 0.24) put(r3 < t.mossAmt * 0.75 ? K.cushion : K.litter, x, z, y, 0.7 + r * 0.7, tone, 0, r);

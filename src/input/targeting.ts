@@ -36,24 +36,26 @@ export function sightClear(map: TargetQuery['map'], gates: readonly Gate[] | und
   return true;
 }
 
-function score(a: Actor, d: number, cos: number, steering: boolean, mode: TargetMode): number {
+/** Stehen Spiegelbilder herum (Hanno), darf nichts den echten Boss verraten: kein Vorrang bei der Zielwahl, kein Stern auf der Karte. */
+export const posing = (actors: readonly Actor[]) => { for (const a of actors) if (a.defId === 'twin_image' && !a.dead) return true; return false; };
+function score(a: Actor, d: number, cos: number, steering: boolean, mode: TargetMode, boss: boolean): number {
   const hp = a.hp / Math.max(1, a.stats.maxHp);
   if (mode === 'nearest') return d;
   if (mode === 'facing') return (1 - cos) * 9 + d * 0.3;
   if (mode === 'weakest') return hp * 14 + d * 0.2;
-  return d + (1 - cos) * (steering ? 3.4 : 1.5) - (1 - hp) * 1.6 - (a.boss ? 2 : a.elite.length || a.midboss ? 1.1 : 0);
+  return d + (1 - cos) * (steering ? 3.4 : 1.5) - (1 - hp) * 1.6 - (boss ? 2 : a.elite.length || a.midboss ? 1.1 : 0);
 }
 
 /** Bestes Ziel nach gewähltem Verfahren; `manual` wählt nie von selbst. */
 export function pickTarget(q: TargetQuery): Actor | null {
   if (q.mode === 'manual') return null;
   const { me } = q, l = Math.hypot(q.dirX, q.dirZ), steering = l > 0.2, fx = steering ? q.dirX / l : Math.sin(me.facing), fz = steering ? q.dirZ / l : Math.cos(me.facing);
-  let best: Actor | null = null, bs = Infinity;
+  let best: Actor | null = null, bs = Infinity; const masked = posing(q.actors);
   for (const a of q.actors) {
     if (!targetable(a, me.team)) continue;
-    const d = reach(a, me.x, me.z), kept = a.id === q.current, max = (q.range ?? (a.boss ? BOSS_RANGE : TARGET_RANGE)) + (kept ? 1.5 : 0); if (d > max) continue;
+    const d = reach(a, me.x, me.z), kept = a.id === q.current, max = (q.range ?? (a.boss || a.defId === 'twin_image' ? BOSS_RANGE : TARGET_RANGE)) + (kept ? 1.5 : 0); if (d > max) continue;
     const dx = a.x - me.x, dz = a.z - me.z, len = Math.hypot(dx, dz) || 1, cos = (dx * fx + dz * fz) / len; if (q.cone !== undefined && cos < Math.cos(q.cone) && d > 0.5) continue;
-    let s = score(a, d, cos, steering, q.mode); if (kept) s -= 1.6 + Math.abs(s) * 0.12;
+    let s = score(a, d, cos, steering, q.mode, !!a.boss && !masked); if (kept) s -= 1.6 + Math.abs(s) * 0.12;
     if (s >= bs) continue; // billige Prüfung zuerst, Sichtlinie nur für Anwärter
     if (!sightClear(q.map, q.gates, me.x, me.z, a.x, a.z)) { if (d > BLIND_RANGE) continue; s += 7; if (s >= bs) continue; }
     bs = s; best = a;

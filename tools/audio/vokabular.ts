@@ -9,7 +9,7 @@ import { PROP_SOUND } from '../../src/audio/sources';
 import { WorldMood } from '../../src/audio/mood';
 import { WorldPart } from '../../src/audio/world';
 import { USE_SOUND, gateSound } from '../../src/audio/worldCues';
-import { BOSS_IDS, MIDBOSS_IDS } from '../../src/contracts/ids';
+import { BOSS_IDS, MINI_BOSS_IDS, MIDBOSS_IDS } from '../../src/contracts/ids';
 import { SCRIPTS } from '../../src/film/script';
 import type { SimEvent } from '../../src/contracts/sim';
 import { Abilities, Boons, Effects, Enemies, Statuses, Summons, Synergies, Talents } from '../../src/sim/registry';
@@ -39,6 +39,11 @@ export const QUIET: Record<string, string> = Object.fromEntries(([
   ['klingt beim Wirken (sp_soulbell_hit)', ['Effekt:soulbell']],
   ['steckt im Wurf des Kettenschmieds (mb_hook_throw)', ['Effekt:chain_hook']],
   ['klingt über sein eigenes Ereignis: shrine_bless, cleanse, chain_break, seal_break', ['Gegenstand der Welt:quest']],
+  ['Teil des Bodens; was dort geschieht, klingt über mill_turn und mill_brake', ['Fläche:mill_floor']],
+  ['sicherer Platz, zeigt nur, wo man stehen kann', ['Fläche:bath_refuge', 'Fläche:straw_mat']],
+  ['der Held selbst hört den Zustand, am Gegner zeigt ihn das Bild', ['Zustand am Gegner:cold', 'Zustand am Gegner:warm', 'Zustand am Gegner:breathless']],
+  ['klingt über sein eigenes Ereignis: bowl_lit und fire_out', ['Gegenstand der Welt:firebowl']],
+  ['klingt über sein eigenes Ereignis: ice_break und thaw', ['Gegenstand der Welt:ice_door']],
   ['klingt über sein eigenes Ereignis: shrine', ['Gegenstand der Welt:shrine']],
   ['klingt über sein eigenes Ereignis: curse_bind', ['Gegenstand der Welt:cursed_shrine']],
   ['klingt über sein eigenes Ereignis: blood_rite', ['Gegenstand der Welt:blood_altar']],
@@ -50,7 +55,8 @@ export const QUIET: Record<string, string> = Object.fromEntries(([
   ['klingt über sein eigenes Ereignis: wall_crumble', ['Gegenstand der Welt:secret_wall']],
   ['klingt über sein eigenes Ereignis: rune_on', ['Gegenstand der Welt:rune_plate']],
   ['klingt über sein eigenes Ereignis: Laut der Person', ['Gegenstand der Welt:npc']],
-  ['klingt über sein eigenes Ereignis: ui_open_*', ['Gegenstand der Welt:building']],
+  ['klingt über sein eigenes Ereignis: ui_open_*', ['Gegenstand der Welt:building', 'Gegenstand der Welt:hunt_board']],
+  ['das Zelt steht nur da; was dort liegt, klingt als hunt_find und track_read', ['Gegenstand der Welt:hunt_camp']],
   ['klingt über sein eigenes Ereignis: break_*', ['Gegenstand der Welt:breakable']],
   ['meldet sich als wall_crumble', ['Tor:hidden']],
 ] as [why: string, names: string[]][]).flatMap(([why, names]) => names.map((n) => [n, why])));
@@ -90,7 +96,7 @@ function effects(sim: Sources, draw: Sources): Row[] {
   const passed = collect(sim, /(?:burst|reelIn|beam|blink|heroBlink|dashTo|toCenter|leap|strikeAll|landing)\w*\([^\n]*?'([a-z_]{3,})'[^\n']*\)/g); for (const [n, f] of passed) if (drawn.has(n) && quoted.has(n) && !direct.has(n)) direct.set(n, f);
   for (const n of [...direct.keys()]) if (ELEMENTS.has(n) || Statuses.find(n) && !drawn.has(n)) direct.delete(n);
   return [...direct].sort(([a], [b]) => a.localeCompare(b)).map(([name, from]) => {
-    const ability = Abilities.find(name), cls = ability?.classId, id = name === 'seal_complete' ? 'fallen_guardian' : /enemies/.test([...from].join()) ? undefined : [...from].join().match(/bosses\/(\w+)/)?.[1], b = id && BOSS_IDS.includes(id as never) ? boss(id) : undefined, x = new Bench(player(cls ?? 'guardian'), [b ?? actor(9)]); if (b) x.state.run.bossId = 9;
+    const ability = Abilities.find(name), cls = ability?.classId, id = name === 'seal_complete' ? 'fallen_guardian' : /enemies/.test([...from].join()) ? undefined : [...from].join().match(/bosses\/(\w+)/)?.[1], b = id && [...BOSS_IDS, ...MINI_BOSS_IDS].includes(id as never) ? boss(id) : undefined, x = new Bench(player(cls ?? 'guardian'), [b ?? actor(9)]); if (b) x.state.run.bossId = 9;
     if (ability) { x.me.action = { id: name, phase: 'active', t: 0, windup: 0.2, active: 0.2, recover: 0.2 }; x.emit({ type: 'cast', actorId: 1, ability: name, phase: 'active' }); x.frame(); } else for (const k of Object.keys(KIT_OF)) if (KIT_OF[k]!.includes(name)) { x.emit({ type: 'cast', actorId: 1, ability: k, phase: 'active' }); x.frame(); x.clear(); }
     x.emit({ type: 'fx', fx: name, x: b ? 3 : 0.2, z: 0, r: 2, element: 'arcane', x2: 3.2, z2: 0.2 }); x.emit({ type: 'fx', fx: name, x: b ? 3 : 0.2, z: 0, r: 2, element: 'arcane' }); x.frame(12); return { kind: 'Effekt', name, from: short(from), heard: x.heard };
   });
@@ -123,7 +129,7 @@ function shots(sim: Sources): Row[] {
 function casts(): Row[] {
   const owner = new Map<string, string>(); for (const e of [...Enemies.all(), ...Summons.all()]) for (const a of e.abilities) owner.set(a, e.id);
   return Abilities.all().map((d) => {
-    const who = owner.get(d.id), b = who && BOSS_IDS.includes(who as never), own = !who, a = b ? boss(who) : who && MIDBOSS_IDS.includes(who as never) ? mid(who) : who ? actor(9, { defId: who, kind: Enemies.find(who) ? 'enemy' : 'summon', team: Enemies.find(who)?.family === ('companion' as never) || (Summons.find(who) && who !== 'mirror_image') ? 'heroes' : 'foes' }) : player(d.classId ?? 'guardian'), x = new Bench(own ? a : player(), own ? [actor(9)] : [a]); if (b) x.state.run.bossId = 9;
+    const who = owner.get(d.id), b = who && [...BOSS_IDS, ...MINI_BOSS_IDS].includes(who as never), own = !who, a = b ? boss(who) : who && MIDBOSS_IDS.includes(who as never) ? mid(who) : who ? actor(9, { defId: who, kind: Enemies.find(who) ? 'enemy' : 'summon', team: Enemies.find(who)?.family === ('companion' as never) || (Summons.find(who) && who !== 'mirror_image') ? 'heroes' : 'foes' }) : player(d.classId ?? 'guardian'), x = new Bench(own ? a : player(), own ? [actor(9)] : [a]); if (b) x.state.run.bossId = 9;
     a.action = { id: d.id, phase: 'windup', t: 0, windup: Math.max(0.3, d.windup), active: 0.2, recover: 0.2, targetId: own ? 9 : 1 }; x.emit({ type: 'cast', actorId: a.id, ability: d.id, phase: 'windup' }); while (a.action.t < a.action.windup) { a.action.t += 1 / 60; x.frame(); }
     a.action.phase = 'active'; x.emit({ type: 'cast', actorId: a.id, ability: d.id, phase: 'active' }); x.frame(3); return { kind: 'Fähigkeit', name: d.id, from: who ?? d.classId ?? d.slot, heard: x.heard };
   });

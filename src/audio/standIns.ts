@@ -1,0 +1,19 @@
+/**
+ * Stellvertreter: Solange die Frostkrone keine eigenen Aufnahmen hat, klingt sie mit vorhandenen Dateien (Klangliste in docs/INHALTE.md).
+ * Eigene Aufnahmen im Verzeichnis gehen immer vor. Muss vor allem geladen werden, was aus dem Verzeichnis Tabellen ableitet.
+ */
+import { MANIFEST, PIECES, SOUNDS } from './manifest';
+import { KIN } from './wardens';
+
+const BOSS: Record<string, string> = { frost_nurse: 'drowned_oracle', snow_warden: 'fallen_guardian', ...KIN }, REGION: Record<string, string> = { frostcrown: 'valtheris' };
+/** Wer noch keine eigenen Laute hat, leiht sie sich: Stimme desselben Bosses wie der Körper, außer sie passt nicht zur Person. */
+export const LENT_VOICE: Record<string, string> = {
+  ...BOSS, forge_warden: 'drowned_oracle', cap_banner: 'talla', cap_ferryman: 'maera', cap_powder: 'ysolde', cap_watcher: 'drowned_oracle', cap_surgeon: 'merchant', cap_twins: 'corvin', cap_quarter: 'brannoc',
+  guest_mill: 'corvin', guest_lodge: 'c_hunter', guest_archive: 'ysolde', guest_belfry: 'brannoc', guest_bath: 'maera', guest_boathouse: 'brannoc', guest_chainforge: 'talla', guest_kiln: 'merchant',
+};
+const sound = (name: string, from: string, pack: string) => { const f = MANIFEST.sfx[from], s = SOUNDS[from]; if (!f || MANIFEST.sfx[name]) return; MANIFEST.sfx[name] = f; if (s) SOUNDS[name] = { ...s, pack }; };
+for (const [id, as] of Object.entries(BOSS)) {
+  for (const n of Object.keys(MANIFEST.sfx)) if (n.startsWith(`boss_${as}_`) || (n.startsWith('ak_boss_') && n.includes(as))) sound(n.replace(as, id), n, `boss:${id}`);
+  MANIFEST.music[`boss_${id}`] ??= MANIFEST.music[`boss_${as}`]!; PIECES[`boss_${id}`] ??= PIECES[`boss_${as}`]!;
+}
+for (const [id, as] of Object.entries(REGION)) { MANIFEST.music[id] ??= MANIFEST.music[as]!; PIECES[id] ??= PIECES[as]!; MANIFEST.ambience[id] ??= MANIFEST.ambience[as]!; sound(`bed_${id}`, `bed_${as}`, `region:${id}`); for (const k of ['near', 'mid'] as const) sound(`sc_${id}_${k}`, `sc_${as}_${k}`, `region:${id}`); sound(`sc_${id}_far`, 'sc_woods_far', `region:${id}`); }

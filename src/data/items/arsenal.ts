@@ -5,18 +5,21 @@ import { sword, type BladeSpec } from './looks/blades';
 import { BOOKS, CRYSTALS, FOCI, maul, soulstaff, staff, totem } from './looks/hafts';
 import { shield } from './looks/offhands';
 import { group, plate, type ItemLook, type Palette, type PaletteId, type Solid } from './looks/solids';
+import { bellStaff, flakeStaff, floeShield, glacierRam, iceSaw, jingleSickle, lampGlass, musicFocus, runnerBlade, songBook, winterDoll, zapfen } from './looks/winter';
 import { base, weaponStats, worthOf, type Named } from './make';
 
 type Look = Omit<ItemLook, 'pal'> & { pal?: PaletteId };
 type Row = [...Named, () => Look];
 /** Stoffe folgen dem Fundort */
-const HOME: Record<string, PaletteId> = { woods: 'woods', hollow_stag: 'woods', valtheris: 'valtheris', fallen_guardian: 'valtheris', sanctum: 'sanctum', drowned_oracle: 'sanctum', ashlands: 'ashlands', ash_tyrant: 'ashlands', citadel: 'citadel', eclipse_heart: 'citadel', smithy: 'forge', smithy2: 'forge' };
+const HOME: Record<string, PaletteId> = { woods: 'woods', hollow_stag: 'woods', valtheris: 'valtheris', fallen_guardian: 'valtheris', sanctum: 'sanctum', drowned_oracle: 'sanctum', ashlands: 'ashlands', ash_tyrant: 'ashlands', citadel: 'citadel', eclipse_heart: 'citadel', smithy: 'forge', smithy2: 'forge', frostcrown: 'frost', frost_nurse: 'frost', doors: 'frost' };
 export const homePalette = (from: string): PaletteId => HOME[from] ?? 'road';
 const arm = (classId: ClassId, weapon: WeaponType, kind: string, rows: Row[]): ItemBase[] => rows.map(([id, name, g, from, mix, look]) => base('weapon', kind, [`w_${weapon}_${id}`, name, g, from], weaponStats(mix, worthOf(from)), () => ({ pal: homePalette(from), ...look() }), { classId, weapon }));
 const blades = (o: BladeSpec, side?: Solid[], tint?: Partial<Palette>): Look => ({ main: sword(o), ...(side ? { side } : {}), ...(tint ? { tint } : {}) });
 /** Zwei gleiche oder ungleiche Klingen; die linke liegt im Zeichen schräg daneben */
 const pair = (o: BladeSpec, left: Partial<BladeSpec> = {}, tint?: Partial<Palette>): Look => { const l = sword({ ...o, ...left }); return { main: sword(o), side: l, item: [group([0.1, 0, 0.03], sword(o), [0, 0, 0.42]), group([-0.1, 0, -0.03], l, [0, 0, -0.42])], ...(tint ? { tint } : {}) }; };
 const guarded = (o: BladeSpec, side: Solid[], tint?: Partial<Palette>): Look => ({ main: sword(o), side, item: [group([-0.12, 0, -0.06], sword(o), [0, 0, 0.35]), group([0.14, -0.02, 0.02], side, undefined, 0.92)], ...(tint ? { tint } : {}) });
+/** Zwei Stücke aus eigenen Körpern, im Zeichen gekreuzt */
+const duo = (main: Solid[], side: Solid[]): Look => ({ main, side, item: [group([0.1, 0, 0.03], main, [0, 0, 0.42]), group([-0.1, 0, -0.03], side, [0, 0, -0.42])] });
 
 export const ARSENAL: ItemBase[] = [
   // ---------------------------------------------------------------- Wächter
@@ -99,4 +102,17 @@ export const ARSENAL: ItemBase[] = [
     ['bark', 'Rindenkodex', 'm', 'woods', { power: 1.04, elem_poison: 0.4, elem_shadow: 0.3 }], ['hide', 'Hautbuch', 'n', 'hollow_stag', { power: 1.06, lifesteal: 0.5 }], ['ledger', 'Schuldbuch', 'n', 'valtheris', { power: 1.02, cdr: 0.5, elem_shadow: 0.2 }], ['tablets', 'Gesetzestafeln', 'p', 'fallen_guardian', { power: 1, armor: 0.5, cdr: 0.4 }], ['shellbook', 'Muschelbrevier', 'n', 'sanctum', { power: 1, healPower: 0.5, elem_ice: 0.3 }],
     ['scroll', 'Klagerolle', 'f', 'market2', { power: 1.03, maxEnergy: 0.7 }], ['chained', 'Kettenbuch', 'n', 'ashlands', { power: 1.08, elem_shadow: 0.4, resist: 0.4 }], ['embers', 'Brandschrift', 'f', 'ash_tyrant', { power: 1.05, elem_fire: 0.4, elem_shadow: 0.3 }], ['wings', 'Fledermausbuch', 'n', 'citadel', { power: 1.04, elem_shadow: 0.4, critChance: 0.3 }],
   ] as [keyof typeof BOOKS, ...(Named extends readonly [string, ...infer R] ? R : never)][]).map(([k, ...r]): Row => [k, ...r, () => ({ main: BOOKS[k]() })])),
+  // ---------------------------------------------------------------- Frostkrone: je Waffenart eine
+  ...arm('guardian', 'sword_shield', 'Schwert und Schild', [['floeward', 'Schollenwehr', 'f', 'frostcrown', { power: 0.97, armor: 0.5, elem_ice: 0.5 }, () => guarded({ p: 'lance', L: 0.8, w: 0.046, g: 'crown', gw: 0.1, e: 'ball', x: ['crystals'] }, floeShield())]]),
+  ...arm('guardian', 'hammer', 'Zweihandhammer', [['glacierram', 'Gletscherramme', 'f', 'frostcrown', { power: 1.1, elem_ice: 0.6, maxHp: 0.3 }, () => ({ main: glacierRam(), squeeze: 0.68 })]]),
+  ...arm('guardian', 'greatsword', 'Großschwert', [['sledgerunner', 'Kufenschwert', 'n', 'frost_nurse', { power: 1.06, elem_ice: 0.4, moveSpeed: 0.3 }, () => ({ main: runnerBlade() })]]),
+  ...arm('shade', 'daggers', 'Zwei Dolche', [['iciclepair', 'Zapfenpaar', 'n', 'frostcrown', { power: 0.96, critChance: 0.5, elem_ice: 0.6 }, () => duo(zapfen(0.42), zapfen(0.34))]]),
+  ...arm('shade', 'shortsword', 'Kurzschwert', [['icesaw', 'Eissäge', 'f', 'frostcrown', { power: 1.04, critChance: 0.4, elem_ice: 0.4 }, () => ({ main: iceSaw() })]]),
+  ...arm('shade', 'shadowblades', 'Schattenklingen', [['jinglesickles', 'Schellensicheln', 'p', 'frost_nurse', { power: 0.99, elem_shadow: 0.4, energyRegen: 0.5 }, () => duo(jingleSickle(), jingleSickle())]]),
+  ...arm('arcanist', 'staff', 'Magischer Stab', [['snowstar', 'Schneesternstab', 'm', 'frostcrown', { power: 1.03, elem_ice: 0.5, maxEnergy: 0.4 }, () => ({ main: flakeStaff(), squeeze: 0.62 })]]),
+  ...arm('arcanist', 'runefocus', 'Runenfokus', [['musicwork', 'Spieluhrfokus', 'm', 'frost_nurse', { power: 0.95, cdr: 0.5, maxEnergy: 0.5 }, () => { const f = musicFocus(); return { main: f.core, side: f.orbit, item: [...f.core, ...f.orbit] }; }]]),
+  ...arm('arcanist', 'crystal', 'Arkaner Kristall', [['lampglass', 'Laternenglas', 'n', 'frostcrown', { power: 1.08, elem_fire: 0.4, maxEnergy: 0.4 }, () => { const f = lampGlass(); return { main: f.core, side: f.orbit, item: [...f.core, group([0.19, 0.02, 0], f.orbit), group([-0.19, -0.1, 0], f.orbit)], tint: { glow: '#ffc46a' } }; }]]),
+  ...arm('soulcaller', 'soulstaff', 'Seelenstab', [['jinglering', 'Schellenstab', 'm', 'frostcrown', { power: 1, healPower: 0.5, elem_ice: 0.4 }, () => ({ main: bellStaff(), squeeze: 0.62 })]]),
+  ...arm('soulcaller', 'totem', 'Beschwörungsfokus', [['winterdoll', 'Winterpuppe', 'f', 'frostcrown', { power: 0.99, energyRegen: 0.5, resist: 0.5 }, () => ({ main: winterDoll() })]]),
+  ...arm('soulcaller', 'cursedbook', 'Verfluchtes Buch', [['songbook', 'Liederbuch der Amme', 'n', 'frost_nurse', { power: 1.02, healPower: 0.5, elem_spirit: 0.3 }, () => ({ main: songBook(), tint: { glow: '#ffc46a' } })]]),
 ];

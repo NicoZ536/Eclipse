@@ -2,6 +2,7 @@ import type { GameSession, UiSound } from '../contracts/app';
 import type { BossId, Rarity, RegionId } from '../contracts/ids';
 import type { Gate, InteractableKind, SimEvent } from '../contracts/sim';
 import { PRIO, type BusName, type Cue, type Point, type Prio } from './desk';
+import { byKin } from './wardens';
 
 /** Aufheben ist leiser als der Fund */ const TAKE = -3;
 /** Welt, Beute und Oberfläche: Ereignisse der Simulation -> Klangaufträge. */
@@ -9,11 +10,11 @@ export const LOOT_SOUND: Record<Rarity, string> = { common: 'item', uncommon: 'i
 /** null = still, weil Bild, Effekt oder Dialog schon einen Klang mitbringt */
 export const USE_SOUND: Record<InteractableKind, string | null> = {
   chest: 'chest', exit_portal: 'portal', lever: 'lever', lore: 'lore_read', sealed_gate: 'lore_read',
-  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, quest: null,
+  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, firebowl: null, ice_door: null, quest: null, hunt_board: null, hunt_track: 'lore_read', hunt_camp: null, hunt_find: 'item',
 };
 /** Truhen nach Stufe; bis 2 die schlichte */ export const chestSound = (tier: number) => (tier >= 4 ? 'chest_t4' : tier === 3 ? 'chest_t3' : 'chest');
 /** So lange nach dem Öffnen fliegt der Inhalt heraus, in s */ export const BURST = 0.25;
-/** Abbau je Gebiet */ export const HARVEST: Record<RegionId, string> = { hub: 'harvest_wood', woods: 'harvest_wood', valtheris: 'harvest_stone', sanctum: 'harvest_pearl', ashlands: 'harvest_glass', citadel: 'harvest_stone' };
+/** Abbau je Gebiet */ export const HARVEST: Record<RegionId, string> = { hub: 'harvest_wood', woods: 'harvest_wood', valtheris: 'harvest_stone', sanctum: 'harvest_pearl', ashlands: 'harvest_glass', citadel: 'harvest_stone', frostcrown: 'harvest_glass' };
 /** Effekte der Welt: Name, dB, Ersatz, Tonhöhe */
 export const WORLD_FX: Record<string, [name: string, db: number, fallback?: string, rate?: number]> = {
   wall_crumble: ['wall_crumble', 0], rest: ['campfire_rest', 0], potion: ['potion', 0, 'heal'], trade: ['trade', 0, 'coin_up'], seal_break: ['seal_break', 0],
@@ -21,7 +22,7 @@ export const WORLD_FX: Record<string, [name: string, db: number, fallback?: stri
   // Ereignisse
   curse_bind: ['curse_bind', 0], blood_rite: ['blood_rite', 0], soul_release: ['soul_release', 0, 'shrine'], wisp_touch: ['soul_release', -6, 'shrine', 1.25], soul_drain: ['blood_rite', -3, undefined, 0.88], chain_break: ['chain_break', 0, 'wall_crumble'], mirror_break: ['mirror_break', 0, 'break_object'], rift_close: ['rift_close', 0],
   scales_tip: ['scales_tip', 0], dice_win: ['dice', 0, undefined, 1.05], dice_lose: ['dice', 0, undefined, 0.92], wish: ['well_drop', 0], obelisk_right: ['rune_on', 2], obelisk_wrong: ['rune_fail', 0], vigil_done: ['campfire_rest', 2], echo_rest: ['campfire_rest', 0], cleanse: ['campfire_rest', -2, undefined, 1.12],
-  oath: ['shrine', -3], steam: ['steam_hiss', -2, 'imp_fire'], splash: ['step_water', 9, undefined, 0.75],
+  oath: ['shrine', -3], steam: ['steam_hiss', -2, 'imp_fire'], bowl_lit: ['campfire_rest', 0], ice_break: ['mirror_break', 0, 'break_object'], howl: ['en_beast_attack', 3, undefined, 0.7], bowl_out: ['steam_hiss', 0, 'imp_fire'], splash: ['step_water', 9, undefined, 0.75],
 };
 /** Runenplatten: vier Tonhöhen aus einer Datei (Pentatonik), damit man die Folge auch hört */ export const RUNE_RATE = [1, 1.122, 1.335, 1.498];
 /** Namen aus der Oberfläche -> Klang und Ersatz */
@@ -45,7 +46,7 @@ export const UI_NEXT: Partial<Record<UiSound, string[]>> = {
 /** Tonhöhe zu einem Wert 0..1: Regler eine Quinte, Reihen ebenso */
 export const uiRate = (value: number) => 0.8 + 0.4 * Math.min(1, Math.max(0, value));
 /** Klangteppich je Bossarena; er ersetzt den Weltgrund des Gebiets. */
-export const ARENA: Record<BossId, string> = { hollow_stag: 'arena_hs', fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', eclipse_heart: 'arena_eh' };
+export const ARENA: Record<BossId, string> = { hollow_stag: 'arena_hs', fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', eclipse_heart: 'arena_eh', frost_nurse: 'arena_do', snow_warden: 'arena_fg', ...byKin((k) => ({ fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', hollow_stag: 'arena_hs' })[k]) };
 /** Geheimwände bröckeln, das meldet ihr eigener Effekt. */
 export const gateSound = (g: Pick<Gate, 'look'>, closed: boolean) => (g.look === 'hidden' ? null : g.look === 'trunk' || g.look === 'cross' ? (closed ? 'gate_thorns_close' : 'gate_thorns_open') /* Holz und Geäst */ : `gate_${g.look}_${closed ? 'close' : 'open'}`);
 
