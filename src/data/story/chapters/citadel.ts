@@ -23,6 +23,10 @@ export const citadel: ChapterTalks = {
       a: { tone: 'think', text: 'Der Kettenmeister hat also den Schlüssel zum Nordturm. Karhaz hat ihn damals zum Aufseher über alle Ketten gemacht. Freiwillig gibt er ihn euch bestimmt nicht.', options: [['Warum hält er die Sonne noch fest?', 'why']] },
       why: { tone: 'sad', text: 'Weil er Angst hat, dass sie alles verbrennt wie in den Aschelanden. Dabei hing sie dort nur viel zu tief. Ich habe als Kind jeden Tag in der Sonne gespielt und höchstens mal einen roten Nacken bekommen.', options: [['Dann holen wir uns den Schlüssel.']] },
     }),
+    talk('talk_veyra_cit_lights', { needs: [done('lanterns'), B.heart], later: 'talk_veyra_after_heart' }, {
+      a: { tone: 'happy', text: 'Habt ihr abends einmal zur Zitadelle hinaufgeschaut? Dort leuchten drei kleine Lichter nebeneinander. Das sind meine Laternen!', options: [['Die Sonnenhüter lassen sie an?', 'on']] },
+      on: { tone: 'laugh', text: 'Jeden Abend. Sie haben mir ausrichten lassen, dass sie das jetzt immer so machen, damit alle nach Hause finden. Das haben sie von mir, müsst ihr wissen.', options: [['Das hast du schön gemacht, Reesa.']] },
+    }),
     talk('talk_veyra_cit_last', { needs: [done('anchors')], until: B.heart }, {
       a: { tone: 'think', text: 'Jetzt ist es so weit. Die Anker sind gefallen, und nur das Herz der Eclipse hält die Sonne noch fest. Mir zittern die Hände. Dabei gehe ich nicht einmal mit.', options: [['Hast du Angst um uns?', 'fear']] },
       fear: { tone: 'neutral', text: 'Ja. Aber wenn ihr fallt, holt euch das Feuer zurück, und dann versucht ihr es noch einmal. Zerschlagt die Kette, befreit die beiden, und bringt uns die Sonne nach Hause.', options: [['Das versprechen wir dir.']] },
@@ -37,6 +41,10 @@ export const citadel: ChapterTalks = {
     talk('talk_ysolde_cit_pages', { needs: [done('diary')], until: B.heart }, {
       a: { tone: 'laugh', text: 'Die Schwester schreibt, dass ihr Bruder schnarcht! Gleich neben der Uhrzeit vom Sonnenaufgang! Das ist das beste Dienstbuch, das ich je gelesen habe.', options: [['Steht auch etwas Nützliches darin?', 'use']] },
       use: { tone: 'sad', text: 'Ja. Die Anker sind hinter dem Nordturm, und den Schlüssel dafür hat der Kettenmeister. Und dann steht da noch: „Bitte helft uns!“ Das ist hundert Jahre alt, und ihr seid die Ersten, die es lesen.', options: [['Dann helfen wir ihnen jetzt.']] },
+    }),
+    talk('talk_ysolde_cit_mail', { needs: [done('diary'), B.heart], later: 'talk_ysolde_after_heart' }, {
+      a: { tone: 'triumph', text: 'Ich habe Post von den Sonnenhütern! Sie führen ihr Dienstbuch weiter, und die erste neue Seite haben sie mir abgeschrieben!', options: [['Was steht darauf?', 'page']] },
+      page: { tone: 'laugh', text: '„Sonne pünktlich aufgegangen, 5 Uhr 12. Mein Bruder hat verschlafen.“ Und darunter: „Stimmt nicht!“ Ich habe die Seite hinten in mein Buch geklebt.', options: [['Da gehört sie auch hin.']] },
     }),
     talk('talk_ysolde_cit_last', { needs: [done('anchors')], until: B.heart }, {
       a: { tone: 'surprised', text: 'Ich habe die letzte Seite in meinem Buch schon aufgeschlagen. Sie ist leer, und das macht mich ganz verrückt!', options: [['Was soll darauf stehen?', 'page']] },
@@ -53,6 +61,11 @@ export const citadel: ChapterTalks = {
       bolts: { tone: 'neutral', text: 'Gar nicht, die sind zu dick. Aber sie hängen an drei Bolzen in der Mauer. Schlagt die Bolzen heraus, dann fallen beide Anker von allein.', options: [['Halten unsere Waffen das aus?', 'hold'], ['Dann los.']] },
       hold: { tone: 'neutral', text: 'Ja. Ich habe sie gestern noch einmal nachgeschmiedet. Wenn sie brechen, dürft ihr mich beschimpfen. Aber sie brechen nicht.', alt: [[doneFlag('ash_hammer'), 'Ja. Ich habe sie mit dem Hammer von meinem Urgroßvater nachgeschmiedet. Damit hat er die Kette gemacht. Und damit geht sie jetzt kaputt.', 'happy']], options: [['Danke, Brannoc.']] },
     }),
+    talk('talk_brannoc_cit_sled', { needs: [doneFlag('ash_sled'), B.heart], later: 'talk_brannoc_after_heart' }, {
+      a: { tone: 'think', text: 'Linns Schlitten steht nicht mehr neben meinem Feuer. Ist euch das aufgefallen?', options: [['Wo ist er denn?', 'where']] },
+      where: { tone: 'happy', text: 'Draußen, unter dem Vordach. Ich habe die Kufen gerade gebogen und neue Riemen gemacht. Wenn es wieder schneit, dürfen die Kinder damit den Hügel hinunterfahren.', options: [['Dann freust du dich auf den Winter?', 'winter']] },
+      winter: { tone: 'neutral', text: 'Ja. Karhaz wollte nie wieder einen. Aber ein Winter ist nicht schlimm, wenn man weiß, dass danach die Sonne wiederkommt. Und Holz habe ich genug.', options: [['Das ist ein guter Platz für ihn.']] },
+    }),
     talk('talk_brannoc_cit_last', { needs: [done('anchors')], until: B.heart }, {
       a: { tone: 'think', text: 'Meine Familie hat diese Kette gebaut. Und ihr habt sie fast ganz zerschlagen. Es fehlt nur noch das letzte Stück, am Herzen der Eclipse.', options: [['Willst du mitkommen?', 'come']] },
       come: { tone: 'sad', text: 'Wollen schon. Aber ich bin Schmied und kein Kämpfer, ich stünde euch nur im Weg. Schlagt einmal für mich mit zu. Fest.', options: [['Der erste Schlag ist für dich.']] },
@@ -63,6 +76,10 @@ export const citadel: ChapterTalks = {
       a: { tone: 'think', text: 'Der Kettenmeister ist bei mir angekommen. Er wollte wissen, ob er sich hundert Jahre lang geirrt hat. Mit der Sonne, meine ich.', options: [['Was hast du ihm gesagt?', 'window']] },
       window: { tone: 'happy', text: 'Dass er am Fenster warten soll, bis sie aufgeht, dann sieht er es selbst. Jetzt sitzt er da und sagt kein Wort. So einen ruhigen Gast hatte ich lange nicht.', options: [['Dann lassen wir ihn nicht zu lange warten.']] },
     }),
+    talk('talk_maera_cit_warm', { needs: [done('master'), B.heart], later: 'talk_maera_after_heart' }, {
+      a: { tone: 'think', text: 'Der Kettenmeister saß noch am Fenster, als die Sonne aufging. Er hat die Hand ins Licht gehalten und gewartet, ob sie ihn verbrennt.', options: [['Und was ist passiert?', 'warm']] },
+      warm: { tone: 'happy', text: 'Nichts. Sie war einfach nur warm. Da hat er gelacht, zum ersten Mal seit hundert Jahren, und ist eingeschlafen. Auf meinem besten Stuhl. Aber den hat er sich verdient.', options: [['Dann hat er jetzt auch Ruhe.']] },
+    }),
     talk('talk_maera_cit_last', { needs: [done('anchors')], until: B.heart }, {
       a: { tone: 'surprised', text: 'Heute Nacht sind so viele Seelen bei mir wie noch nie, und keine will schlafen. Sie stehen alle am Fenster und schauen nach Osten.', options: [['Worauf warten sie?', 'wait']] },
       wait: { tone: 'happy', text: 'Auf die Sonne, genau wie ich. Ich habe mir extra einen starken Tee gekocht. Es wäre doch zu dumm, wenn ausgerechnet ich den Sonnenaufgang verschlafe.', options: [['Wir wecken dich, versprochen.']] },
@@ -71,7 +88,7 @@ export const citadel: ChapterTalks = {
   talla: [
     talk('talk_talla_cit_gate', { needs: [done('gate')], until: B.heart }, {
       a: { tone: 'triumph', text: 'Ihr seid durch das innere Tor! So weit ist von den zwölf vor euch keiner gekommen! Ich habe heute früh alle ihre Namen über den Sandplatz gerufen, damit sie es auch wissen!', options: [['Sie wären stolz auf dich, Talla.', 'proud']] },
-      proud: { tone: 'sad', text: 'Meint ihr? Jetzt habe ich Sand im Auge. Beide Augen. Los, geht, bevor ich hier noch alles nass mache!', options: [['Bis später, Talla.']] },
+      proud: { tone: 'sad', text: 'Meint ihr? Jetzt muss ich mich kurz umdrehen. Nein, alles gut! Los, geht schon, bevor ich hier noch alles nass weine!', options: [['Bis später, Talla.']] },
     }),
     talk('talk_talla_cit_last', { needs: [done('anchors')], until: B.heart }, {
       a: { tone: 'happy', text: 'Das ist also der letzte Kampf! Ich hatte eine lange Rede vorbereitet, aber ich habe sie vor Aufregung vergessen. Also kurz: Ihr seid die Besten, die ich je hatte!', options: [['Hast du noch einen letzten Rat?', 'advice']] },
@@ -82,6 +99,11 @@ export const citadel: ChapterTalks = {
     talk('talk_corvin_cit_feast', { needs: [done('tower')], until: B.heart }, {
       a: { tone: 'happy', text: 'Ich plane ein großes Fest für den Tag, an dem die Sonne aufgeht! Mit Musik, mit Kuchen und mit Eintritt.', options: [['Du willst Eintritt verlangen?', 'free']] },
       free: { tone: 'think', text: 'Fünf Gold. Gut, zwei. Ach, wisst ihr was, es kostet nichts, und der Kuchen auch nicht. Meine Güte, was ist nur aus mir geworden?', options: [['Ein ziemlich netter Mensch.']] },
+    }),
+    talk('talk_corvin_cit_garden', { needs: [doneFlag('ash_links'), B.heart], later: 'talk_corvin_after_heart' }, {
+      a: { tone: 'happy', text: 'Kommt, ich muss euch etwas zeigen! Zwischen den Zelten und der alten Linde habe ich einen Garten angelegt. Tomaten!', options: [['Sind schon welche reif?', 'ripe']] },
+      ripe: { tone: 'think', text: 'Noch nicht. Aber sie wachsen, das könnt ihr mir glauben. Ich sitze jeden Morgen bei ihnen und schaue zu. Rein geschäftlich, versteht sich.', options: [['Und was kosten sie später?', 'price']] },
+      price: { tone: 'laugh', text: 'Die ersten drei gehören euch. Geschenkt! Ihr habt die Sonne besorgt, ich habe gegossen. Unter Geschäftspartnern teilt man.', options: [['Abgemacht, Partner.']] },
     }),
     talk('talk_corvin_cit_last', { needs: [done('anchors')], until: B.heart }, {
       a: { tone: 'neutral', text: 'Ich habe euch Plätze freigehalten, ganz vorn auf der Hofmauer. Beste Sicht nach Osten. Andere würden dafür ein Vermögen zahlen.', options: [['Und was kosten sie uns?', 'price']] },

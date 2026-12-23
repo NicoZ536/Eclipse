@@ -111,3 +111,13 @@ describe('Heimatbasis: Laufzeit', () => {
     expect([of((d) => d.npc === 'maera'), of((d) => d.npc === 'talla'), of((d) => !!d.hub)]).toEqual([[p.id], [], [p.id]]); spy.mockImplementation(() => false); run(w, 0.6); expect([of((d) => d.npc === 'maera'), of((d) => !!d.hub)]).toEqual([[], []]); spy.mockRestore();
   });
 });
+
+describe('Der Hof, seit die Sonne wieder scheint', () => {
+  it('ist hell und neu eingerichtet, bei jedem Ausbau überall erreichbar und auf jedem Gerät gleich', () => {
+    for (const l of [0, 1, 2, 3]) {
+      const s = { ...spec('hub', 1), buildings: { smithy: l, archive: l, sanctuary: l, market: l, training: l, portal: l } }, night = generateLevel(s), day = generateLevel({ ...s, dawn: true }), seen = flood(walkMask(day, 0.55), day.w, day.spawn.x, day.spawn.z);
+      expect([night.dawn, day.dawn]).toEqual([undefined, true]); expect(JSON.stringify(generateLevel({ ...s, dawn: true }).props)).toBe(JSON.stringify(day.props)); for (const i of day.interactables) expect(reached(seen, day.w, i.x, i.z, i.radius + 1.3), `${l} ${i.kind}`).toBe(true);
+      const count = (m: typeof day, k: string) => m.props.filter((p) => p.kind === k).length; expect(count(day, 'table')).toBe(count(night, 'table') + 2); expect(count(day, 'gravestone')).toBe(count(night, 'gravestone') + 1); // Festtafel, Jorens Grab
+    }
+  });
+});

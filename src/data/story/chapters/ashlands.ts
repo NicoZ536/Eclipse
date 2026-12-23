@@ -25,7 +25,7 @@ export const ashlands: ChapterTalks = {
     talk('talk_brannoc_ash_sled', { needs: [doneFlag('ash_couriers'), 'talk_brannoc_confession'], until: [doneFlag('ash_sled'), B.tyrant] }, {
       a: { tone: 'think', text: 'Karhaz’ Feuer brennen mit der Hitze der Sonne. Die kommt durch die Kette, denn ein Ende davon liegt in den Aschelanden. Man kann es zerschlagen. Aber am nächsten Morgen ist es wieder ganz.', options: [['Warum wird es wieder ganz?', 'why']] },
       why: { tone: 'sad', text: 'Weil es jemand flickt, in der Schmiede von meinem Urgroßvater. Wo die steht, weiß bei uns keiner mehr. Aber er hat den Ort auf jedes Stück geschrieben, das er gebaut hat.', options: [['Wo finden wir so ein Stück?', 'sled']] },
-      sled: { tone: 'neutral', text: 'In Karhaz’ altem Haus. Für Linn, die Tochter von Karhaz, hat mein Urgroßvater einmal einen Schlitten gebaut. Sie ist mit sechs erfroren. Bringt mir ihre Kisten. Aber vorsichtig.', options: [['Das machen wir.']] },
+      sled: { tone: 'neutral', text: 'In Karhaz’ altem Haus. Für Linn, die Tochter von Karhaz, hat mein Urgroßvater einmal einen kleinen Schlitten gebaut. Sie ist mit sechs erfroren. Bringt mir ihre Kisten. Aber vorsichtig.', options: [['Das machen wir.']] },
     }),
     talk('talk_brannoc_ash_smith', { needs: [doneFlag('ash_sled')], until: [doneFlag('ash_smith'), B.tyrant] }, {
       a: { tone: 'sad', text: 'Das ist er also, Linns Schlitten. Gute Arbeit. Ich habe ihn neben mein Schmiedefeuer gestellt. Da ist es wenigstens warm.', options: [['Weißt du jetzt, wo die Schmiede ist?', 'place']] },
@@ -50,8 +50,8 @@ export const ashlands: ChapterTalks = {
   ysolde: [
     talk('talk_ysolde_ash_letter', { needs: [doneFlag('ash_sled')], until: B.tyrant }, {
       a: { tone: 'surprised', text: 'Ihr habt einen Brief von Karhaz gefunden? Einen echten? Darf ich ihn sehen? Ich wasche mir auch vorher die Hände!', options: [['Hier. Er schreibt über seine Tochter.', 'read']] },
-      read: { tone: 'sad', text: '„Es darf nie wieder Winter werden.“ In meinem Buch steht, dass er die Sonne aus Gier gestohlen hat. Das stimmt ja gar nicht. Er war traurig, und keiner hat ihn aufgehalten.', options: [['Schreibst du es jetzt um?', 'rewrite']] },
-      rewrite: { tone: 'think', text: 'Ja, das ganze Kapitel, heute noch! Was er getan hat, bleibt schlimm. Aber wer mein Buch liest, soll wissen, dass es mit einem kleinen Mädchen angefangen hat.', options: [['Das ist eine gute Idee.']] },
+      read: { tone: 'sad', text: '„Es darf nie wieder Winter werden.“ Seht ihr, wie die Schrift zittert? Und in meinem Buch kommt Linn nur in einem einzigen Satz vor. Dabei hat mit ihr alles angefangen.', options: [['Schreibst du es jetzt um?', 'rewrite']] },
+      rewrite: { tone: 'think', text: 'Ja, sie bekommt ein eigenes Kapitel, heute noch! Was Karhaz getan hat, bleibt schlimm. Aber wer mein Buch liest, soll wissen, dass er einmal einfach nur ein Vater war.', options: [['Das ist eine gute Idee.']] },
     }),
   ],
   maera: [
@@ -62,9 +62,9 @@ export const ashlands: ChapterTalks = {
   ],
   talla: [
     talk('talk_talla_ash_courier', { needs: [doneFlag('ash_couriers')], until: B.tyrant }, {
-      a: { tone: 'happy', text: 'Eine von Reesas Boten will bei mir kämpfen lernen! Sie sagt, sie will nie wieder in einem Käfig sitzen und auf euch warten müssen!', options: [['Ist sie gut?', 'good'], ['Hast du keine Angst um sie?', 'fear']] },
-      good: { tone: 'laugh', text: 'Sie hat heute dreimal die Puppe verfehlt und einmal mich getroffen! Aber laufen kann sie, da kommt keiner hinterher. Und wer schnell läuft, der lebt lange!', options: [['Dann lernt sie bei der Richtigen.']] },
-      fear: { tone: 'sad', text: 'Doch, jedes Mal. Ihr wisst, wie es den zwölf vor euch ging. Darum bringe ich ihr zuerst das Weglaufen bei. Zuschlagen kommt später.', options: [['Das ist klug, Talla.']] },
+      a: { tone: 'happy', text: 'Einer von Reesas Boten übt jetzt jeden Morgen bei mir! Er sagt, er will nie wieder in einem Käfig sitzen und warten, bis ihn jemand holt!', options: [['Ist er gut?', 'good'], ['Hast du keine Angst um ihn?', 'fear']] },
+      good: { tone: 'laugh', text: 'Er hat heute dreimal die Puppe verfehlt und einmal mich getroffen! Aber laufen kann er, da kommt keiner hinterher. Und wer schnell läuft, der lebt lange!', options: [['Dann lernt er bei der Richtigen.']] },
+      fear: { tone: 'sad', text: 'Doch, jedes Mal. Ihr wisst, wie es den zwölf vor euch ging. Darum bringe ich ihm zuerst das Weglaufen bei. Zuschlagen kommt später.', options: [['Das ist klug, Talla.']] },
     }),
   ],
   corvin: [
