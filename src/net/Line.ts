@@ -138,7 +138,7 @@ export class Line {
   private refused(code: RoomErrorCode, message: string) {
     if (code === 'outdated') { if (this.seated) this.lose('lost', message); if (this.h.outdated()) return; return this.dropped(REST); } // neu geladen wird erst im Hauptmenü, die Mission eines Einzelnen läuft weiter
     if (code === 'unauthorized') { if (this.seated) this.lose('lost', message); return this.dropped(REST); }
-    if (code === 'server_full' && !this.online) return this.dropped(RARE[2]); this.h.refused?.(code, message);
+    if (code === 'server_full' && !this.online) return this.dropped(); this.h.refused?.(code, message);
   }
 
   // ------------------------------------------------------------ Lebenszeichen

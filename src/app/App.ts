@@ -54,7 +54,7 @@ export class App implements AppApi {
     this.line = new Line({
       build: pageBuild(), setup: () => buildSetup(this.profile, this.character!), account: () => this.account.id ?? null,
       check: () => this.account.check(), changed: () => this.lineChanged(), up: (now) => this.lineUp(now), heard: (m) => this.heard(m), toast: (text, tone) => this.emit('toast', { text, tone }),
-      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r, here) => void this.booked(r, here), wornLate: (uid, rev) => this.wornLate(uid, rev), aimed: (m) => this.head(m.region), refused: (_code, text) => this.emit('toast', { text, tone: 'bad' }), outdated: () => this.inMenu && reloadOnce(() => this.flush()),
+      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r, here) => void this.booked(r, here), wornLate: (uid, rev) => this.wornLate(uid, rev), aimed: (m) => this.head(m.region), refused: (code, text) => { if (code === 'no_save' || code === 'no_character') { this.missed = this.told; this.told = ''; this.tellIn = 30; } /* der Stand ist noch nicht oben: später noch einmal, ohne den Spieler damit zu behelligen */ else this.emit('toast', { text, tone: 'bad' }); }, outdated: () => this.inMenu && reloadOnce(() => this.flush()),
       soon: (spec) => this.roomSoon(spec), lapsed: () => this.unload(), map: (spec) => { if (this.continues(spec)) return this.session!.map; const c = charts.take(spec); return c ? settleChart(c) : undefined; }, // eine übergebene Mission behält ihre Karte, damit nichts neu gebaut wird
     }, env);
     this.social = new Social({ send: (m) => this.line.send(m), status: () => this.lineStatus, ping: () => this.line.ping, name: () => this.account.state.name ?? '', follow: (into, then) => this.follow(into, then), quit: () => { if (this.line.seated) this.abandonRun(); }, shows: () => this.settings.showOthers !== false, store: env.store });
@@ -223,17 +223,17 @@ export class App implements AppApi {
     }
   }
   // ---- Wo ich bin
-  /** zuletzt gemeldeter Aufenthalt; leer = neu melden */ private told = ''; private telling = false; private tellIn = 0; private step = new Whereabout(); /** eigener Farbsatz in dieser Zuflucht-Instanz */ private tint: 0 | 1 | 2 | 3 = 0;
+  /** zuletzt gemeldeter Aufenthalt; leer = neu melden */ private told = ''; private telling = false; private tellIn = 0; /** was zuletzt nicht ankam: nur das wartet */ private missed = ''; private step = new Whereabout(); /** eigener Farbsatz in dieser Zuflucht-Instanz */ private tint: 0 | 1 | 2 | 3 = 0;
   /** null = gerade nichts zu melden: In der gemeinsamen Mission weiß es der Server, beim Laden steht es noch nicht fest. */
   private whereabouts(): Extract<SocialClientMsg, { t: 'presence' }> | null {
     if (this.line.seated || this.awaiting || this.loader.busy) return null; const c = this.character, s = this.session, r = s?.state.run, who = { t: 'presence' as const, characterId: c?.id ?? '', companion: this.settings.companion };
     if (!c || !r || !(s instanceof LocalSession) || this.screen !== 'game' || (r.phase !== 'hub' && r.phase !== 'active')) return { ...who, where: 'menu' }; return r.phase === 'hub' ? { ...who, where: 'hub' } : { ...who, where: 'run', region: r.regionId, difficulty: r.difficulty };
   }
   private tell(dt: number) {
-    if (!this.line.online || this.telling || (this.tellIn > 0 && (this.tellIn -= dt) > 0)) return; const p = this.whereabouts(); if (!p) { if (this.line.seated) this.told = ''; return; } const key = JSON.stringify(p); if (key === this.told) return;
+    this.tellIn = Math.max(0, this.tellIn - dt); if (!this.line.online || this.telling) return; const p = this.whereabouts(); if (!p) { if (this.line.seated) this.told = ''; return; } const key = JSON.stringify(p); if (key === this.told || (this.tellIn > 0 && key === this.missed)) return;
     // Der Server zeigt anderen nur, was er aus dem gespeicherten Stand kennt: Der muss vorher dort sein.
-    const say = () => { if (JSON.stringify(this.whereabouts()) === key && this.line.send(p)) { this.told = key; this.step.reset(); } }; if (p.where === 'menu') return say();
-    this.telling = true; void this.upload().then((r) => { if ('error' in r) this.tellIn = 5; else say(); }, () => { this.tellIn = 5; }).finally(() => { this.telling = false; });
+    const say = () => { if (JSON.stringify(this.whereabouts()) === key && this.line.send(p)) { this.told = key; this.step.reset(); } }, failed = () => { if (p.where === 'menu') say(); this.missed = key; this.tellIn = 5; }; // auf dem Titelbild genügt es, dass er davon weiß
+    this.telling = true; void this.upload().then((r) => { if ('error' in r) failed(); else say(); }, failed).finally(() => { this.telling = false; });
   }
   /** Andere in der eigenen Zuflucht: Sie laufen auch weiter, wenn die eigene Welt hinter einem Fenster ruht. */
   private company(dt: number) {
