@@ -14,7 +14,7 @@ describe.each([['woods', 60, undefined], ['sanctum', 60, undefined], ['ashlands'
     const waits = h.calls.filter((t, i) => !i || t - h.calls[i - 1]! > 0.9).map((t) => (h.changes.find((c) => c.at >= t && (c.to === 'fight' || c.to === 'high'))?.at ?? Infinity) - t); expect(waits.length).toBeGreaterThanOrEqual(3); expect(Math.max(...waits)).toBeLessThanOrEqual(0.9);
   });
   it('D2: kein Wechsel öfter als alle zwei Takte, nur der Kampfbeginn wartet nicht', () => {
-    const near = h.changes.filter((c, i) => i > 0 && c.at - h.changes[i - 1]!.at < bar * 2 - 0.15); for (const c of near) expect(`${c.from}>${c.to}`).toMatch(/>fight$|>boss$|>after$|>end$|^still>gate$/); expect(near.length).toBeLessThanOrEqual(6);
+    const near = h.changes.filter((c, i) => i > 0 && c.at - h.changes[i - 1]!.at < bar * 2 - 0.15); for (const c of near) expect(`${c.from}>${c.to}`).toMatch(/>fight$|>boss$|>after$|>end$|^still>gate$/); expect(near.length, 'höchstens ein früher Wechsel je Minute').toBeLessThanOrEqual(h.changes.at(-1)!.at / 60);
     for (const [i, c] of h.changes.entries()) if (c.from === 'fight' || c.from === 'high') if (c.to !== 'boss') expect(c.at - h.changes[i - 1]!.at, `${c.from}>${c.to}`).toBeGreaterThan(bar * 2 - 0.15); // eine Kampfstufe steht immer mindestens zwei Takte
   });
   it('D4: nie zwei Akzente zugleich, Abstand sechs Sekunden, außer ein höherer Rang verdrängt', () => {
