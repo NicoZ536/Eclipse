@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import type { Backdrop, GameSession, PerfInfo, RenderApi } from '../contracts/app';
+import type { Backdrop, GameSession, PerfInfo, RenderApi, StirNote } from '../contracts/app';
 import type { ClassId } from '../contracts/ids';
 import type { FigureLook, LevelMap, SimEvent } from '../contracts/sim';
+import { listener } from './figures/anim/stir';
 import type { SettingsSave } from '../contracts/meta';
 import { lerp } from '../core/math';
 import { environmentSteps, type Environment, type EnvDeps } from './environment';
@@ -53,6 +54,7 @@ export class Renderer implements RenderApi {
   }
   private tellLost: (lost: boolean) => void = () => {}; onLost(fn: (lost: boolean) => void) { this.tellLost = fn; }
   seats?: RenderApi['seats'];
+  onStir(fn: (note: StirNote) => void) { listener.tell = fn; }
   get yaw() { return this.rig.yaw; }
   private get deps(): EnvDeps { return { scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, mats: this.mats }; }
   private makeFx() {
@@ -98,7 +100,8 @@ export class Renderer implements RenderApi {
   // ---- Welt und Menüs
   setLevel(map: LevelMap | null) { finishSteps(this.raiseLevel(map)); }
   /** Dasselbe in Schritten, siehe app/loading.ts. Bricht jemand ab, räumt der nächste Aufbau das Halbfertige weg. */
-  *raiseLevel(map: LevelMap | null, s?: GameSession): Steps { this.trace.note(map ? `Karte ${map.regionId}` : 'Karte verlassen'); this.pacer.onLevel(); if (map && !this.back?.film && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } yield* this.levelSteps(map, s); }
+  *raiseLevel(map: LevelMap | null, s?: GameSession): Steps { this.trace.note(map ? `Karte ${map.regionId}` : 'Karte verlassen'); this.pacer.onLevel(); if (map && !this.back?.film && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } this.lifting++; try { yield* this.levelSteps(map, s); } finally { this.lifting--; } }
+  /** Laufende Aufbauten: Läuft davor ein Film, sagt sein Takt gerade nichts über das Gerät. */ private lifting = 0;
   private buildLevel(map: LevelMap | null) { finishSteps(this.levelSteps(map)); }
   /** zählt die Aufbauten: Ein neuer beendet den, der noch zwischen zwei Schritten steht */ private building = 0;
   /** Schritte, solange kein neuerer Aufbau begonnen hat; dann `null`. Halbfertiges räumen sie selbst weg. */
@@ -113,7 +116,7 @@ export class Renderer implements RenderApi {
     try {
       yield* this.newest(nr, meanwhile(this.compiling(this.scene, cam, { samples: true, done }), cast())); if (nr !== this.building) return;
       for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } for (const f of figs) { this.translate(this.scene, cam, f.root); yield; if (nr !== this.building) return; }
-      yield* this.newest(nr, this.warming(this.scene, cam, { done }));
+      yield* this.newest(nr, this.warming(this.scene, cam, { done, first: 16 }));
     } finally { for (const f of figs) { this.scene.remove(f.root); f.dispose(); } }
   }
   private compile(scene: THREE.Scene, cam: THREE.Camera) { finishSteps(this.compiling(scene, cam)); }
@@ -140,7 +143,7 @@ export class Renderer implements RenderApi {
 
   // ---- Bild
   frame(s: GameSession | null, dt: number) {
-    if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.quiet ? 'none' : this.gov.frame(ms, Math.max(this.cpu, this.spent)); this.lastNow = now; if (change === 'tier' && !this.back?.film) { if (this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } else if (change === 'scale') this.resize(false);
+    if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.quiet || this.lifting ? 'none' : this.gov.frame(ms, Math.max(this.cpu, this.spent)); this.lastNow = now; if (change === 'tier' && !this.back?.film) { if (this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } else if (change === 'scale') this.resize(false);
     const { gl, rig, back, laps } = this; gl.info.reset(); laps?.start();
     let danger = 0;
     if (back) { this.gov.busy = this.fight = false; this.sight.clear(); back.update(dt, this.w / this.h); if (back.film) { this.post?.theme(back.theme); gl.toneMappingExposure = back.theme.exposure; } else films.idle(3); if (!s) this.stage.idle(); }

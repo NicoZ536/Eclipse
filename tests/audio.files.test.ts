@@ -21,14 +21,15 @@ import { KEEPER } from '../src/ui/panels/buildings/keepers';
 import type { Tone } from '../src/contracts/sim';
 import { RECIPES } from '../src/audio/synth';
 import { ARENA, LOOT_SOUND, UI_SOUND, USE_SOUND, WORLD_FX, gateSound } from '../src/audio/worldCues';
-import { PARTING, RISE, ZONE_LOOP, ZONE_SOUND } from '../src/audio/zones';
+import { giftsOf } from '../src/audio/gifts';
+import { LAID, PARTING, RISE, ZONE_LOOP, ZONE_SOUND } from '../src/audio/zones';
 import { BOSS_IDS, CLASS_WEAPONS, ELEMENTS, EXPEDITION_REGIONS, GROUND, type ClassId, type RegionId } from '../src/contracts/ids';
 import { Abilities, Classes, Enemies, Regions } from '../src/sim/registry';
 
 /** Zonen, die ein Boss legt und die klingen (src/data/bosses, src/sim/ai/bosses) */
 const BOSS_ZONES = {
   hollow_stag: ['antler_roots', 'hoof_ring', 'thorn_ring', 'thorn_trail'], fallen_guardian: ['eclipse_ring', 'eclipse_wave', 'ground_wave', 'shadow_pool', 'eclipse_burst', 'eclipse_void'],
-  drowned_oracle: ['drowning_flood', 'gaze_beam', 'mirror_burst', 'safe_bubble', 'tidal_wave', 'cold_spring', 'geyser'], ash_tyrant: ['ash_ring', 'ember_pool', 'lava_fissure', 'leap_landing', 'ash_meteor', 'forge_embers', 'hunting_fissure', 'lava_flood'],
+  drowned_oracle: ['undertow', 'tide_gap', 'drowning_flood', 'gaze_beam', 'mirror_burst', 'safe_bubble', 'tidal_wave', 'cold_spring', 'geyser'], ash_tyrant: ['ash_ring', 'ember_pool', 'lava_fissure', 'leap_landing', 'ash_meteor', 'forge_embers', 'hunting_fissure', 'lava_flood'],
   eclipse_heart: ['eclipse_dark', 'wandering_void', 'echo_embers', 'echo_flood', 'echo_hammer', 'echo_shockring', 'echo_stag_lane', 'echo_wave', 'fold_exit', 'fold_scar', 'heart_counter_ring', 'heart_ring', 'void_beam', 'void_rift_line', 'void_thorn'],
 };
 const root = fileURLToPath(new URL('..', import.meta.url)), size = (f: string) => statSync(`${root}public/audio/${f}`).size;
@@ -104,10 +105,12 @@ describe('Klangnamen', () => {
     for (const [i, r] of EXPEDITION_REGIONS.entries()) { for (const e of Regions.get(r).enemies) for (const n of [strikeOf(e.id)!, `fw_${BEING[e.id]}`, ...FAMILIES.includes(Enemies.get(e.id).family) ? [`en_${Enemies.get(e.id).family}_hurt`] : []]) expect(foeSounds(r), e.id).toContain(n); for (const id of Enemies.get(BOSS_IDS[i]!).abilities) for (const n of BOSS_CUES[id]!.filter(Boolean)) expect([...bossSounds(BOSS_IDS[i]!), ...CORE], id).toContain(n); }
     // Zeichen und Material liegen bei dem Gegner, der sie braucht, Einschläge kleiner Zonen im Kern
     for (const e of Enemies.all()) { const near = [...CORE, ...EXPEDITION_REGIONS.filter((r) => Regions.get(r).enemies.some((x) => x.id === e.id)).slice(0, 1).flatMap(foeSounds), ...(BOSS_IDS.includes(e.id as any) ? bossSounds(e.id as any) : [])]; if (near.length === CORE.length) continue; for (const n of [...e.abilities.map((a) => signOf(Abilities.get(a))), MATERIAL[e.id]]) if (n) expect(near, `${e.id}: ${n}`).toContain(n); }
-    for (const z of Object.values(ZONE_SOUND)) if (!/^(boss_|ab_|eh_|fg_|hs_|ar_|at_|meteor|eclipse_blast|sp_)/.test(z.name) && !['beam_ignite', 'arrow_rain', 'pool_poison'].includes(z.name)) expect(CORE).toContain(z.name);
+    for (const z of Object.values(ZONE_SOUND)) if (!/^(boss_|ab_|eh_|fg_|hs_|ar_|at_|meteor|eclipse_blast|sp_)/.test(z.name) && !['beam_ignite', 'arrow_rain', 'pool_poison', 'co_trap_snap'].includes(z.name)) expect(CORE).toContain(z.name);
     // Zonen der Bosse: Kommen, Einschlag, Schleife und Nachklang liegen bei jedem, der sie legt
-    for (const [id, looks] of Object.entries(BOSS_ZONES)) { const near = [...CORE, ...CORE_LOOPS, ...bossSounds(id as any)]; for (const l of looks) { const names = [RISE[l]?.name, ZONE_SOUND[l]?.name, ZONE_LOOP[l], PARTING[l]?.name].filter(Boolean); expect(names, l).not.toEqual([]); expect(near, `${id}: ${l}`).toEqual(expect.arrayContaining(names)); } }
-    const special = new Set(Object.values(BOSS_ZONES).flat()); for (const [l, n] of Object.entries(ZONE_LOOP)) if (!special.has(l)) expect(CORE_LOOPS).toContain(n);
+    for (const [id, looks] of Object.entries(BOSS_ZONES)) { const near = [...CORE, ...CORE_LOOPS, ...bossSounds(id as any)]; for (const l of looks) { const names = [LAID[l]?.name, RISE[l]?.name, ZONE_SOUND[l]?.name, ZONE_LOOP[l], PARTING[l]?.name].filter(Boolean); expect(names, l).not.toEqual([]); expect(near, `${id}: ${l}`).toEqual(expect.arrayContaining(names)); } }
+    const special = new Set(Object.values(BOSS_ZONES).flat()); for (const [l, n] of Object.entries(ZONE_LOOP)) if (!special.has(l) && n !== 'wk_pull_loop') expect(CORE_LOOPS).toContain(n);
+    // Fangeisen und Sog kommen mit dem, der sie legt
+    expect(giftsOf('c_hunter')).toEqual(expect.arrayContaining(['co_trap_set', 'co_trap_snap'])); for (const id of ['g_split_pull', 'g_leap_pull', 'lg_void_heart']) expect(giftsOf(id), id).toContain('wk_pull_loop');
     // Eliten gibt es in jedem Gebiet, ohne Boss
     for (const r of EXPEDITION_REGIONS) expect(share([...foeSounds(r), ...ELITE], r, false).stock).toEqual(expect.arrayContaining(['pool_poison', 'elite_mark', 'elite_death', 'ambush_hit'])); expect(foeSounds('valtheris')).toContain('arrow_rain');
   });

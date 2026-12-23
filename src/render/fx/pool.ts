@@ -12,8 +12,10 @@ export const FIGS = 12, DANGERS = 10;
  * Striche füllen nur ein Sechstel ihres Felds. Ändert sich ein Sprite in core/textures.ts, hier neu ausmessen.
  */
 const SPRITE_HULL = new Float32Array([
-  -1, -1, 1, 1, /* Rauch */ -0.9, -0.79, 0.93, 0.78, /* Strich */ -0.18, -1, 0.18, 1, -1, -1, 1, 1, -1, -1, 1, 1, /* Blatt */ -0.47, -1, 0.47, 1, /* Scherbe */ -0.63, -0.95, 0.63, 0.94, /* Flamme */ -0.73, -0.99, 0.7, 0.97,
+  /* Glimmen */ -0.88, -0.88, 0.88, 0.88, /* Rauch */ -0.9, -0.79, 0.93, 0.78, /* Strich */ -0.18, -1, 0.18, 1, -1, -1, 1, 1, -1, -1, 1, 1, /* Blatt */ -0.47, -1, 0.47, 1, /* Scherbe */ -0.63, -0.95, 0.63, 0.94, /* Flamme */ -0.73, -0.99, 0.7, 0.97,
   /* Einschlag */ -0.65, -0.81, 0.7, 0.74, /* Blitz */ -0.62, -1, 0.6, 1, -1, -1, 1, 1, /* Fleck */ -0.98, -0.89, 1, 0.86, /* Blase */ -0.74, -0.74, 0.74, 0.74, /* Asche */ -0.34, -1, 0.34, 1, -1, -1, 1, 1, /* Risse */ -0.85, -0.69, 0.8, 0.66,
+  /* Hieb */ -0.31, -1, 0.53, 1, /* Wucht */ -0.85, -0.89, 0.96, 0.86, /* Schild */ -0.72, -0.96, 0.72, 0.94, /* Krallen */ -0.51, -0.96, 0.72, 0.97,
+  /* Wirbel */ -0.95, -0.95, 0.95, 0.8, /* Heilkreuz */ -0.97, -0.97, 0.97, 0.97, /* Sonne */ -1, -1, 1, 1, /* Seele */ -0.49, -0.97, 0.49, 0.91,
 ]);
 export function fxUniforms(ctx: FxCtx, time: THREE.IUniform): FxUniforms {
   return { uFxT: time, uAtlas: { value: ctx.tex.sprites.texture }, uDetail: { value: ctx.tex.detail.texture }, uLightMap: ctx.u.uLightMap, uMapInv: ctx.u.uMapInv, uMoonCol: ctx.u.uMoonCol, uMoon: ctx.u.uMoon, uInk: engraveUniforms.uInk, uResolution: engraveUniforms.uResolution, uHull: { value: SPRITE_HULL },

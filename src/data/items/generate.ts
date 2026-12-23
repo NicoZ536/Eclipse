@@ -56,14 +56,17 @@ const CLASS_WEIGHT: Record<ClassId, NonNullable<ItemBase['weight']>> = { guardia
 const pull = (from: Source | undefined, at: GenerateOpts['at']): number => (!from ? 1 : at?.includes(from) ? SOURCE_PULL[from] : 0);
 /** Grundwerte auf ein Element, das der Held nicht einsetzt, machen ein Stück für ihn selten sinnvoll */
 const suits = (b: ItemBase, o: GenerateOpts): number => { const e = o.elements?.length ? b.stats.filter((s) => s.stat.startsWith('elem_')) : []; return e.length && !e.some((s) => o.elements!.includes(s.stat.slice(5) as Element)) ? 0.25 : 1; };
-/** Wahl der Grundform mit genau einem Wurf. Vom überall verfügbaren Bestand zählt nur die beste Güteklasse, Örtliches bleibt immer möglich. */
+/** Grundformen, die infrage kommen. Auch für die Vorschau in der Schmiede. Vom überall verfügbaren Bestand zählt nur die beste Güteklasse, Örtliches bleibt immer möglich. */
+export function basePool(slot: ItemSlotType, o: Pick<GenerateOpts, 'itemLevel' | 'classId' | 'weapon' | 'at'>, weight?: ItemBase['weight']): ItemBase[] {
+  const level = Math.max(TIER_LEVEL[0], o.itemLevel);
+  const open = ITEM_BASES.filter((b) => b.slot === slot && !b.unique && (!b.classId || b.classId === o.classId) && b.minLevel <= level && pull(b.from, o.at) > 0), best = Math.max(...open.map((b) => (b.from ? 0 : b.tier))), fits = open.filter((b) => b.from || b.tier === best);
+  const narrowed = fits.filter((b) => (!o.weapon || !b.weapon || b.weapon === o.weapon) && (!weight || b.weight === weight));
+  return narrowed.length ? narrowed : fits;
+}
+/** Wahl der Grundform mit genau einem Wurf */
 function pickBase(rng: Rng, slot: ItemSlotType, o: GenerateOpts, weight?: ItemBase['weight'], own?: string): ItemBase {
   if (own) { const b = findBase(own); if (!b) throw new Error(`Grundform unbekannt: ${own}`); rng.next(); return b; } // der Zufallsstrom bleibt bei festen Formen derselbe
-  const level = Math.max(TIER_LEVEL[0], o.itemLevel);
-  const open = ITEM_BASES.filter((b) => b.slot === slot && !b.unique && (!b.classId || b.classId === o.classId) && b.minLevel <= level && pull(b.from, o.at) > 0), best = Math.max(...open.map((b) => (b.from ? 0 : b.tier))); let fits = open.filter((b) => b.from || b.tier === best);
-  const narrowed = fits.filter((b) => (!o.weapon || !b.weapon || b.weapon === o.weapon) && (!weight || b.weight === weight));
-  if (narrowed.length) fits = narrowed;
-  return rng.weighted(fits.map((v) => ({ v, w: pull(v.from, o.at) * suits(v, o) * (o.prefer && v.weapon === o.prefer ? 5 : v.weight === CLASS_WEIGHT[o.classId] ? (v.favors && v.favors !== o.classId ? 1.25 : 2.5) : 1) })));
+  const fits = basePool(slot, o, weight); return rng.weighted(fits.map((v) => ({ v, w: pull(v.from, o.at) * suits(v, o) * (o.prefer && v.weapon === o.prefer ? 5 : v.weight === CLASS_WEIGHT[o.classId] ? (v.favors && v.favors !== o.classId ? 1.25 : 2.5) : 1) })));
 }
 /** Würfelt ein Affix, das auf den Slot passt und noch nicht vorhanden ist. */
 export function rollAffix(rng: Rng, slot: ItemSlotType, itemLevel: number, rarity: Rarity, classId: ClassId, taken: readonly AffixStat[], used?: readonly Element[]): { stat: AffixStat; value: number } | null {

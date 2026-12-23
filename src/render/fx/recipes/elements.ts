@@ -1,7 +1,7 @@
 import type { Element } from '../../../contracts/ids';
 import { ELEM, MATTER, TINT } from '../palette';
 import { SPR, type FxKit } from '../types';
-import { reach, rnd, TAU, type Stage } from './util';
+import { onScreen, reach, rnd, TAU, type Stage } from './util';
 
 /** Staubballen am Boden, vom Zentrum weg */
 export function dust(k: FxKit, x: number, z: number, r: number, n: number, size: number, color: string = TINT.dust, dir?: number, spread?: number) {
@@ -18,28 +18,34 @@ export function erupt(k: FxKit, el: Element, x: number, z: number, r: number, n:
   const m = MATTER[el], slab = m.grow === 'slab', life = o.life ?? 0.9; k.rise({ shape: m.grow, n, x, z, r, rim: o.rim, even: o.even, lean: slab ? [0.45, 0.95] : [(o.lean ?? 0.3) * 0.5, (o.lean ?? 0.3) * 1.3], time: slab ? 0.11 : 0.08, travel: o.travel ?? 0.025, delay: o.delay ?? 0, life: [life * 0.8, life * 1.2], size: slab ? [size * 0.38, size * 0.62] : [size * 0.6, size * 1.15], width: m.grow === 'crystal' ? 0.2 : m.grow === 'claw' ? 0.1 : 0.17, color: m.color, lo: m.lo, hdr: m.hdr });
 }
 
-/** Treffer je Element: heller Schlag von einem Bild, Splitterfächer in Schlagrichtung, Stoff. p: 0.6 klein · 1 normal · 1.6 schwer · 2.1 kritisch */
-export function strike(st: Stage, el: Element, x: number, y: number, z: number, dir: number, p: number, tint?: string) {
+/** Zeichen des Treffers: Hieb und Krallen in Schlagrichtung, Wucht als gezackter Stern, Funke für Geschosse, ohne = zeichnet der Aufrufer */
+export type Blow = 'hew' | 'claw' | 'crash' | 'spark' | 'none';
+/** Treffer je Element: gezeichnetes Zeichen, Splitterfächer in Schlagrichtung, Stoff. p: 0.6 klein · 1 normal · 1.6 schwer · 2.1 kritisch */
+export function strike(st: Stage, el: Element, x: number, y: number, z: number, dir: number, p: number, tint?: string, blow: Blow = p >= 1.2 ? 'crash' : 'spark') {
   const k = st.k, c = ELEM[el], S = Math.sqrt(p);
-  const star = (size: number, color: string, hdr = 2) => k.emit({ sprite: SPR.star, n: 1, x, y, z, life: 0.09 + 0.02 * S, size: size * Math.min(1.35, S), grow: 0.55, color, hdr, add: 0.15 });
+  const star = (size: number, color: string, hdr = 2) => {
+    if (blow === 'none') return; if (blow === 'spark') { k.emit({ sprite: SPR.star, n: 1, x, y, z, life: 0.1 + 0.02 * S, size: size * Math.min(1.35, S), grow: 0.55, color, hdr, add: 0.15 }); return; }
+    const main = tint ?? (el === 'physical' ? '#ffc96a' : c.main), crash = blow === 'crash'; // Kern hell, Rand Elementfarbe, Kontur Tusche; steht drei bis vier Bilder und zerfällt dann in Striche
+    k.emit({ sprite: SPR[blow], n: 1, x, y, z, life: crash ? 0.2 : 0.22, size: (crash ? 1.15 : 1.3) * Math.min(1.4, S), grow: crash ? 1.3 : 1.12, rot: crash ? rnd(0, TAU) : onScreen(dir) + rnd(-0.55, 0.55), dir, speed: crash ? 0 : 1.6, drag: 9, color: main, color2: c.dark, hdr: 1.5, keep: true });
+  };
   const rays = (n: number, color: string, speed = 9, size = 0.42) => k.emit({ sprite: SPR.streak, n: n * S, x, y, z, dir, spread: 0.62, speed: [speed * 0.5 * S, speed * 1.1 * S], up: [-0.4, 3], gravity: 8, drag: 3.4, life: [0.14, 0.3], size: [size * 0.6, size], stretch: 1.1, color, color2: c.dark, hdr: 2, add: 0.2 });
   const bits = (n: number, size: number, speed = 5) => scatter(k, el, x, y, z, n * S, speed * S, 3.6, size * S, dir, 0.6, 0.6);
   switch (el) {
-    case 'physical': star(0.85, tint ?? '#fff8ea'); rays(8, tint ?? c.main, 11); k.debris({ shape: 'splinter', n: 3 * S, x, y, z, dir, spread: 0.6, speed: [3 * S, 7 * S], up: [0.6, 3.4], life: [0.45, 0.7], size: [0.09, 0.2 * S], color: '#e4dcd0', lo: '#5a4a48' }); break;
+    case 'physical': star(0.85, tint ?? '#fff8ea'); rays(6, tint ?? c.main, 11); k.debris({ shape: 'splinter', n: 3 * S, x, y, z, dir, spread: 0.6, speed: [3 * S, 7 * S], up: [0.6, 3.4], life: [0.45, 0.7], size: [0.09, 0.2 * S], color: '#e4dcd0', lo: '#5a4a48' }); break;
     case 'fire':
       star(0.8, c.core); k.emit({ sprite: SPR.flame, n: 4 * S, x, y: y - 0.2, z, r: 0.25 * S, dir, spread: 0.7, speed: [0.8, 3.2], up: [0.8, 2.4], drag: 3, life: [0.26, 0.48], size: [0.45 * S, 0.9 * S], grow: 0.55, color: c.main, color2: c.dark, hdr: 1.8, add: 0.1 });
-      rays(7, '#ffb040', 8, 0.28); bits(2, 0.12); k.emit({ sprite: SPR.smoke, n: 1 * p, x, y: y + 0.4, z, r: 0.25, up: [0.8, 1.3], life: [0.6, 0.9], delay: 0.12, size: 0.6, grow: 1.5, color: TINT.smoke, color2: TINT.smokeLo, alpha: 0.75 });
+      rays(5, '#ffb040', 8, 0.28); bits(2, 0.12); k.emit({ sprite: SPR.smoke, n: 1 * p, x, y: y + 0.4, z, r: 0.25, up: [0.8, 1.3], life: [0.6, 0.9], delay: 0.12, size: 0.6, grow: 1.5, color: TINT.smoke, color2: TINT.smokeLo, alpha: 0.75 });
       k.emit({ sprite: SPR.glow, n: 3 * S, x, y, z, r: 0.35, up: [0.3, 1.1], speed: [0.1, 0.7], drag: 1.5, delay: 0.06, life: [0.7, 1.1], size: [0.07, 0.13], grow: 0.5, color: '#ffb040', color2: '#c0301a', hdr: 1.7 }); break; // Glut hängt nach
     case 'ice': star(0.9, c.core); bits(6, 0.17, 5.5); rays(4, c.main, 8, 0.3); break;
     case 'lightning':
-      star(1, c.core, 2.6); for (let i = 0, n = Math.round(2 + S * 2); i < n; i++) { const a = dir + rnd(-1.2, 1.2), l = rnd(0.7, 1.5) * S; k.beam(x, y, z, x + Math.sin(a) * l, Math.max(0.1, y + rnd(-0.8, 0.7) * S), z + Math.cos(a) * l, c.main, 0.075 * S, rnd(0.12, 0.24), 0.5); }
+      star(1, c.core, 2.6); for (let i = 0, n = Math.round(1 + S * 1.5); i < n; i++) { const a = dir + rnd(-1.2, 1.2), l = rnd(0.7, 1.5) * S; k.beam(x, y, z, x + Math.sin(a) * l, Math.max(0.1, y + rnd(-0.8, 0.7) * S), z + Math.cos(a) * l, c.main, 0.075 * S, rnd(0.12, 0.24), 0.5); }
       rays(4, c.main, 12, 0.3); bits(3, 0.12, 7); break;
     case 'shadow':
-      k.emit({ sprite: SPR.splat, n: 1, x, y, z, life: 0.2, size: 1.15 * S, grow: 1.35, color: c.dark, color2: TINT.ink }); star(0.75, c.main); bits(5, 0.17, 6);
+      k.emit({ sprite: SPR.splat, n: 1, x, y, z, life: 0.2, size: 1 * S, grow: 1.35, color: c.dark, color2: TINT.ink }); star(0.75, c.main); bits(5, 0.17, 6);
       k.emit({ sprite: SPR.ash, n: 3 * S, x, y, z, r: 0.2, dir, spread: 0.9, speed: [1.5, 5 * S], up: [0.2, 2.2], drag: 3.5, life: [0.4, 0.8], size: [0.4, 0.8 * S], stretch: 0.4, color: '#2a0d4c', color2: TINT.ink }); rays(4, c.main, 8, 0.3);
       k.emit({ sprite: SPR.ash, n: 2 * S, x, y, z, r: 0.35, up: [-0.5, 0.2], speed: [0.1, 0.6], drag: 2, life: [0.8, 1.15], size: [0.3, 0.55], grow: 1.3, color: '#3a1466', color2: TINT.ink, alpha: 0.8 }); break; // Tuschefetzen sinken
     case 'arcane':
-      star(0.85, c.core); k.emit({ sprite: SPR.rune, n: 1, x, y, z, life: 0.26, size: 1 * S, grow: 1.3, spin: 2, color: c.main, hdr: 1.8 }); bits(5, 0.14, 5.5);
+      star(0.85, c.core); if (blow === 'spark' || blow === 'none') k.emit({ sprite: SPR.rune, n: 1, x, y, z, life: 0.26, size: 0.9 * S, grow: 1.3, spin: 2, color: c.main, hdr: 1.8 }); bits(5, 0.14, 5.5);
       k.emit({ sprite: SPR.glow, n: 4 * S, x, y, z, dir, spread: 1, speed: [2, 5 * S], up: [-1, 2.4], drag: 4, life: [0.4, 0.8], size: [0.12, 0.24], grow: 0.3, color: c.main, hdr: 2 });
       k.emit({ sprite: SPR.shard, n: 3 * S, x, y, z, r: 0.3, dir, spread: 1.4, speed: [1.5, 3.5], up: [0.2, 1.8], drag: 6, life: [0.75, 1.1], size: [0.12, 0.24], color: c.main, color2: c.dark, hdr: 1.4, spin: 3 }); break; // Bruchstücke schweben aus
     case 'poison':
