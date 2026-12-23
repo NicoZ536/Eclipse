@@ -102,7 +102,8 @@ export function planFor(s: Scene, wants: string[][], aim: RegionId | null, speak
 }
 
 /** Takt des Nachladens im Kampf in s: je Takt höchstens eine Datei dekodieren */ const BEAT = 0.05; /** … was der Kampf noch nicht braucht, nur so oft */ const TRICKLE = 0.4; /** Abrufe zugleich, solange der erste Kampf noch fehlt */ const RUSH = 10;
-interface Order { name: string; file: string; soon?: boolean; /** erst nach dem Kampf */ later?: boolean; /** gehört zum ersten Kampf */ first?: boolean; /** hat beim Erklingen gefehlt */ now?: boolean; /** in diesem Kampf schon angefordert */ sent?: boolean }
+interface Order { name: string; file: string; soon?: boolean; /** erst nach dem Kampf */ later?: boolean; /** gehört zum ersten Kampf */ first?: boolean; /** hat beim Erklingen gefehlt */ now?: boolean; /** in diesem Kampf schon angefordert */ sent?: boolean; /** Kampfklang, auch wenn er noch nicht gefehlt hat; einmal bestimmt, die Reihe wird im Kampf oft durchsucht */ fit?: boolean }
+const fits = (n: string) => isTail(n) || (!LATE.test(n) && SOUNDS[n]?.load !== 'demand');
 /**
  * Arbeitet eine Wunschliste ab, höchstens `parallel` Dateien zugleich und im Netz nachrangig, damit Musik und Spiel Vorrang behalten.
  * Im Kampf (`hold`) wird nur geholt, was er braucht: eine Datei nach der anderen dekodiert, das Fehlende zuerst, darunter die kleinen zuerst. Beiwerk wartet.
@@ -140,7 +141,7 @@ export class Preloader {
   /** Erst das Netz, dann das Dekodieren: Beginnt dazwischen ein Kampf, liegt die Datei im Vorrat und kommt dort an die Reihe. */
   private async bring(q: Order) { if (!(await this.bank.stock(q.file))) return; if (this.held) this.queue.unshift(q); else await this.bank.load(q.name, q.file); }
   /** Gehört in den laufenden Kampf, auch wenn es noch nicht gefehlt hat */
-  private due(q: Order) { return !q.later && (q.now || q.first || isTail(q.name) || (!LATE.test(q.name) && SOUNDS[q.name]?.load !== 'demand')); }
+  private due(q: Order) { return !q.later && (q.now || q.first || (q.fit ??= fits(q.name))); }
   private fight(dt: number) {
     if ((this.rested += dt) < BEAT) return; const { bank, queue } = this; this.slow += this.rested; this.rested = 0; const calm = this.slow >= TRICKLE;
     // Netz: zuerst Fehlendes, dann der erste Kampf, mehrere zugleich; anderes einzeln

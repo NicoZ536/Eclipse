@@ -89,8 +89,8 @@ Ultimate: Ansage senkt alles, **60–100 ms fast Stille**, dann Entladung. Grö�
 | Klasse | Fähigkeit → Klang |
 |---|---|
 | Wächter | shield_bash `ab_shield_bash` · earthsplitter `gu_rift` · unyielding `gu_unyielding`, `sh_gain` · challenge `gu_challenge` · iron_charge `gu_charge`, `zl_fire` · warding_banner `gu_banner`, `zl_ward` · oath_link `gu_oath` · judgement_leap `gu_leap`, `gu_land` · **bulwark** `cs_guardian_ult`, `gu_dome` + `ab_bulwark`, `zl_ward` · **wrath_of_oath** `ab_wrath_of_oath`, `gu_wrath_wave` · schwere Angriffe `swing_big`, `gu_eid` |
-| Schattenläuferin | shadowstrike `sh_step`, `sh_stab` · deathblades `sh_flurry` je Hieb, `sh_flurry_end` · miststep `ab_miststep` · markprey `sh_mark`, `sh_claimed` · venom_fan `sh_fan`, `imp_poison` · shadow_snare `sh_snare_set`, `sh_snare_snap` · blade_storm `ab_blade_storm`, `sh_flurry` alle 0,16 s · execution `sh_exec`, `sh_exec_reset` · **dance_of_darkness** `cs_shade_ult`, `ab_dance_of_darkness`, 8 × `sh_flurry`, `sh_flurry_end` · **night_of_knives** `sh_clone`, `ab_night_of_knives`, `sum_out` · schwer: Dolche doppelt `sh_stab`, Kurzschwert `sh_exec` kurz, Schattenklingen `sh_flurry_end` |
-| Arkanist | arcane_missiles `ar_missile` · frost_nova `ab_frost_nova`, `ar_frost_echo` · void_rift `ar_rift_open`, `dg_pull` −10 dB, `ar_rift_shut` · flame_circle `ar_ring`, `zl_fire` · chain_lightning `ab_chain_lightning`, `ar_chain` je Sprung 70 ms · phase_step `ar_blink` · sky_tear `ar_sky`, `lightning_strike` · starfall `ar_star_fall` 1,1 s, `ar_star_hit` · **eclipse_nova** `ar_nova_in` 1,4 s, `ar_nova_out` · **absolute_zero** `cs_arcanist_ult`, `ab_absolute_zero`, `zl_frost`, `ar_zero_out` · schwer: `ar_prism` in drei Ratenlagen |
+| Schattenläuferin | shadowstrike `sh_step`, `sh_stab` · deathblades `sh_flurry` je Hieb, `sh_flurry_end` · miststep `ab_miststep` · markprey `sh_mark`, `sh_claimed` · venom_fan `sh_fan`, `imp_poison` · shadow_snare `sh_snare_set`, `sh_snare_snap` · blade_storm `ab_blade_storm`, `sh_flurry` alle 0,16 s · execution `sh_exec`, `sh_exec_reset` · **dance_of_darkness** `cs_shade_ult`, `ab_dance_of_darkness`, 8 × `sh_flurry`, `sh_flurry_end` · **night_of_knives** `sh_clone`, `ab_night_of_knives`, `sum_out` · schwer: Dolche doppelt `sh_stab`, Kurzschwert `sh_stab` tiefer, Schattenklingen `sh_flurry_end` |
+| Arkanist | arcane_missiles `ar_missile` · frost_nova `ab_frost_nova`, `ar_frost_echo` · void_rift `ar_rift_open`, `ar_rift_pull` −10 dB nur am eigenen Helden, `ar_rift_shut` · flame_circle `ar_ring`, `zl_fire` · chain_lightning `ab_chain_lightning`, `ar_chain` je Sprung 70 ms · phase_step `ar_blink` · sky_tear `ar_sky`, `lightning_strike` · starfall `ar_star_fall` 1,1 s, `ar_star_hit` · **eclipse_nova** `ar_nova_in` 1,4 s, `ar_nova_out` · **absolute_zero** `cs_arcanist_ult`, `ab_absolute_zero`, `zl_frost`, `ar_zero_out` · schwer: `ar_prism` in drei Ratenlagen |
 | Seelenruferin | soul_spark `so_spark` · spirit_guardian `so_guard`, `so_drum`, `sum_out` · soul_bind `so_bind` · life_return `so_life`, `heal`, `revive` · lament `ab_lament` + `so_lament` · soul_well `so_well`, `zl_ward`, `so_well_tick` jeder zweite Puls · grave_grasp `so_grasp`, `so_grasp_tick` · soul_exchange `so_exchange` · **army_of_lost** `cs_soulcaller_ult`, `ab_army_of_lost`, 6 × `so_army_rise` · **requiem** `ab_requiem` + `so_requiem_hit` · schwer: `so_drum` in drei Ratenlagen |
 
 Synergie: `sy_core` plus beide Elemente, zu zweit (`withId ≠ byId`) zusätzlich `sy_coop`, höchstens alle 0,5 s.
@@ -180,6 +180,8 @@ Synergie: `sy_core` plus beide Elemente, zu zweit (`withId ≠ byId`) zusätzlic
 | 2,8 s | letzte Zeile | Sprache über Nachhall |
 | 8–12 s | Truhe, Portal | Stille, dann Bett ohne Schlagwerk |
 
+**Körper (`bossBody.ts`).** Kein Boss schweigt länger als eine Sekunde: Zwischen zwei Angriffen atmet oder rasselt er alle 1,1 bis 1,5 s, nie im Gleichmaß. Liegt er offen, klagt er im Wechsel oder als leise Schleife. Schwere Treffer entlocken Hirsch, Wächter und Tyrann höchstens alle 1,6 s einen Schmerzlaut; Orakel und Herz haben keinen passenden. Alles aus vorhandenen Klängen der eigenen Gattung, tiefer gestimmt. Eigene Ansagen und Schläge je Angriff samt Rate, Pegel und fester Fassung stehen in `BOSS_HOW` (`danger.ts`), etwa ein eigener Ton je Erinnerung des Herzens.
+
 Die Zeiten der Bosszeilen stammen aus dem Musikteil und sind beim Einbau gegen `bark` zu prüfen.
 
 | Boss | Kern |
@@ -248,6 +250,8 @@ Heute liegt die Musik bei rechnerisch −36 (Gebiet) und −33 LUFS (Boss) [M+C]
 | Schleifen, getrennt gezählt | 8 (5) | Kampf 4 (3) | im Kampf Welt höchstens 3 |
 
 Verdrängte Klänge in 25 ms ausblenden, **nie in ihren ersten 80 ms**.
+
+**Dichte** (`BUDGET` in `player.ts`): höchstens 17 Anschläge und 23 Klänge je Sekunde (ruhige Klangdichte 8 und 12), darüber schweigt fremdes Normales, Beiwerk schon 3 früher. **Schichten desselben Ereignisses sind ein Anschlag**, sonst verdrängte ein satter Treffer drei kleine Gegner. Ausgenommen sind Eigenes, Gefahr, Boss, jeder Tod und Angriffe in der Nähe oder auf mich. Was nicht erklingt, verbraucht auch keine Bündelungsregel.
 
 **Bündeln** (30 ms Sammelfenster; eigene Treffer, Parade und Gefahr sind ausgenommen und spielen sofort):
 
@@ -479,25 +483,30 @@ Ziel: höchstens 4 von 10 elektronisch, Artefakte höchstens 3 [H]. **Für Gebie
 
 ## 9. Technische Grenzen
 
-### 9.1 Dekodierter Speicher: höchstens 60 MB (57 MiB) gesamt
-Gerechnet aus den gemessenen Längen, Werte in MiB, teuerste Lage zu viert (`node e2e/audio.mjs speicher`):
+### 9.1 Dekodierter Speicher: höchstens 56 MB (53 MiB) gesamt
+Safari beendet den Tab bei rund 60 MB; 4 MB bleiben Reserve. Gerechnet aus den gemessenen Längen, Werte in MiB, teuerste Lage zu viert (`node e2e/audio.mjs speicher`):
 
-| Posten | Basis | unterwegs | am Bosstor | Bosskampf | Deckel |
+| Posten | Basis, Ziel gewählt | unterwegs | am Bosstor | Bosskampf | Deckel |
 |---|---|---|---|---|---|
-| Kern | 13,0 | 12,8 | 13,1 | 12,9 | 13,3 |
-| eigene Klasse | 3,2 | 3,2 | 3,2 | 3,2 | 3,7 |
-| Zeichen der Partner | 3,0 | 3,0 | 3,0 | 3,0 | 3,1 |
-| Gegner | 0,1 | 4,7 | 3,2 | 1,2 | 5,0 |
-| Boss | – | – | 4,0 | 4,0 | 4,4 |
-| Welt sofort (Schritte, Tore) | 1,6 | 2,6 | 2,6 | 2,6 | 2,9 |
-| Oberfläche | 3,6 | 1,2 | 1,2 | 1,2 | 4,4 |
-| Kampfschleifen | 2,6 | 4,6 | 6,9 | 6,1 | 7,0 |
-| Bedarf | 2,9 | 4,5 | 6,1 | 5,5 | 6,2 |
+| Kern | 13,0 | 12,5 | 12,9 | 12,6 | 13,3 |
+| eigene Klasse | 3,3 | 3,3 | 3,3 | 3,3 | 3,7 |
+| Zeichen der Partner | 3,1 | 3,1 | 3,1 | 3,1 | 3,1 |
+| Gegner | 4,7 | 4,7 | 3,2 | 1,2 | 5,0 |
+| Boss | – | – | 3,5 | 4,0 | 4,4 |
+| Welt sofort (Schritte, Tore) | 1,6 | 2,2 | 2,2 | 2,2 | 2,9 |
+| Oberfläche | 3,6 | 0,4 | 0,4 | 0,4 | 4,4 |
+| Kampfschleifen | 2,6 | 4,6 | 5,8 | 6,1 | 7,0 |
+| Bedarf | 3,0 | 2,4 | 2,4 | 3,1 | 6,2 |
 | Ortsschleifen, Zufallsklänge, Vorrat | Rest | Rest | Rest | Rest | 4,8 / 1,6 / – |
-| **gewünscht zusammen** | **29,5** | **35,6** | **41,2** | **37,7** | **42,0** |
+| **gewünscht zusammen** | **34,2** | **32,2** | **34,7** | **34,0** | **38,0** |
 | Hall, Stimme, Musik | | | | | 2 + 3 + 10 |
 
-Die Zeilen sind Höchstwerte über alle Gebiete, die Summe ist die der teuersten Lage. **Was die Lage verlangt, weicht nie**, auch nicht zu viert: Platz machen nur Ortsschleifen, Zufallsklänge und der Vorrat. Der Vorrat sind geholte, noch nicht dekodierte Dateien; in der Basis liegen dort Gegner, Schritte, Tore und Böden aller Gebiete. Die Warnzeichen aller Gegner sind dort schon dekodiert. Passt eine Ortsschleife nicht mehr hinein, bleibt der Ort still (zu viert in 8 bis 25 von 84 Räumen, allein nie). Vor dem Bosstor macht das Gebiet Platz: Schmerz- und Todesrufe seiner Gegner entfallen dort, der Tod klingt allgemein.
+Die Zeilen sind Höchstwerte über alle Gebiete, die Summe ist die der teuersten Lage. **Was die Lage verlangt, weicht nie**, auch nicht zu viert: Platz machen nur Ortsschleifen, Zufallsklänge und der Vorrat. Der Vorrat sind geholte, noch nicht dekodierte Dateien:
+- in der Basis Gegner, Schritte, Tore und Böden aller Gebiete (die Warnzeichen aller Gegner sind schon dekodiert),
+- im Lauf Fund, Truhen, Aufstieg und Oberfläche (`SPARE` in `preload.ts`). Der Auftrag wartet beim ersten Mal ein bis wenige Bilder auf das Dekodieren,
+- am Bosstor die späten Klänge des Bosses: Wandlung, Tod, Schleifen langer Kanäle (`TAIL`). Sie werden in den ersten Sekunden seines Kampfes dekodiert.
+
+Vor dem Bosstor macht das Gebiet Platz: Schmerz- und Todesrufe seiner Gegner entfallen dort, der Tod klingt allgemein. Ist der Boss gefallen und verklungen, geht sein Paket, und die Gegner kehren zurück. Passt eine Ortsschleife nicht mehr hinein, bleibt der Ort still (zu viert höchstens in 1 von 84 Räumen, allein nie).
 
 **Drei Ladearten** (Feld `ladeart`):
 1. `sofort`: dekodiert im Speicher, alles, was ohne Verzögerung antworten muss.
@@ -519,8 +528,9 @@ Ohne diese Regeln wären es rund 80 MiB.
 
 Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, Weltgrund stereo 96. Lange Musikstücke tauschen in etwa größengleich und zählen darum nicht mit; das ist nach der Fertigung zu messen.
 
-**Beim ersten Start:** Titelbildschirm lädt nur Titelmusik (gestreamt) und die Oberflächenfamilie (`start`, unter 0,1 MB). In der Basis zuerst deren eigene Klänge, dann Kern und eigene Klasse für den ersten Kampf, danach undekodiert der Vorrat für alle Gebiete. Beim Betreten zuerst, was der nächste Kampf braucht. Boss ab dem letzten gebrochenen Siegel. Nichts blockiert den Spielstart. Höchstens vier Abrufe zugleich mit niedriger Priorität, Musik und Spiel haben Vorrang. Preis: Die erste Basis holt mehr als früher (vorher 130 Dateien, 3,7 MB), dafür fehlt danach fast nichts mehr.
-**Beginnt der Kampf vor dem Ende des Ladens,** holt das Spiel weiter Dateien vom Netz und dekodiert sie danach. Nur wer mitten in einen Kampf hinein beitritt oder neu lädt, bekommt 8 s lang auch Dekodiertes. Die Basis braucht 558 Dateien, 3,9 MB; bei 12 Mbit/s und 50 ms sind das gerechnet 8 bis 10 s. Wer früher loszieht, hört im ersten Kampf entsprechend weniger.
+**Beim ersten Start:** Titelbildschirm lädt nur Titelmusik (gestreamt) und die Oberflächenfamilie (`start`, unter 0,1 MB). In der Basis zuerst deren eigene Klänge, dann Kern und eigene Klasse für den ersten Kampf, danach undekodiert der Vorrat für alle Gebiete. Boss ab dem letzten gebrochenen Siegel. Höchstens vier Abrufe zugleich (zehn, solange der erste Kampf fehlt) mit niedriger Priorität, Musik und Spiel haben Vorrang. Preis: Die erste Basis holt mehr als früher (vorher 130 Dateien, 3,7 MB), dafür fehlt danach fast nichts mehr.
+**Der erste Kampf** (`firstFight`: Gefahr, eigene Waffe, Stimmen und Material der Gegner, Böden) lädt vor allem anderen, sobald am Portal ein Ziel gewählt ist, spätestens beim Aufbruch; von jedem Klang zuerst eine Fassung. Fehlt bei der Ankunft noch etwas davon, hält die Welt **allein höchstens 3 s** still, während der Name des Gebiets im Bild steht. Im Raum wartet nie jemand, ebenso nicht ohne Ton, im Hintergrund oder auf Dateien, die nicht zu bekommen sind.
+**Im Kampf** wird nur geholt, was er braucht: nie zwei Klänge zugleich dekodiert, höchstens einer je 50 ms, was eben gefehlt hat zuerst, darunter die kleinen zuerst; weitere Fassungen und Übriges alle 0,4 s. Beiwerk wartet auf das Ende. Ein Auftrag wartet 0,12 s (Eigenes) bis 0,5 s (Fund) auf seine Datei, dann kommt der Ersatz, falls es einen gibt. Wer mitten in einen Kampf hinein beitritt oder neu lädt, lädt 8 s lang ohne diese Bremse.
 
 ### 9.3 Last
 - 32 Einzelklänge und 8 Schleifen, klein 24 und 5; ein Hall, während der Blende zwei.
@@ -559,7 +569,7 @@ Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, W
 | Sprache mitten im Kampf, Verständlichkeit (STOI, 0..1) | 0,39–0,69 | ≥ 0,55, jede Zeile |
 | Musik über die ganze Schleife | – | je Gebiet −26 ± 1, je Bossphase −23,5 ± 1,5 LUFS |
 | Bossmusik samt Absenkung | −28,0 bis −27,4 | ≥ −27,5 LUFS |
-| dekodierter Speicher | nicht gemessen | ≤ 60 MB |
+| dekodierter Speicher | nicht gemessen | ≤ 56 MB |
 
 **Von Menschen, durch nichts zu ersetzen:** zehn Gefahrenzeichen je dreimal am iPhone-Lautsprecher, nach fünf Minuten mindestens 80 % richtig. Danach 20 Minuten Spiel mit Lautsprecher und Kopfhörern.
 
@@ -679,7 +689,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | leichter Treffer, alle Schichten | −20 LUFS | −20,5; schwer +3,5, tödlich +4,9 dB |
 | Einzelpegel, 961 Fassungen | ±1,5 dB | kein Ausreißer |
 | eingestimmte Töne, 115 | ≤ 10 Cent | höchstens 4 |
-| dekodierter Speicher, teuerster Fall | ≤ 60 MB | 60, also ohne Luft: Neues im Kern sprengt ihn |
+| dekodierter Speicher, teuerster Fall | ≤ 56 MB | 54,0 |
 | Klangregie je Bild | – | im Mittel 0,05 bis 0,09 ms, einzelne Bilder bis 10 ms auf ausgelastetem Rechner |
 
 Je Szene geprüft wird der Median ab fünf Fällen; was seltener vorkommt, steht nur da (Schaden beim Gefallenen Wächter: ein Fall, am Handy 1,3 dB). **Einzelne Klänge gehen weiter unter:** zu viert mit 18 Gegnern liegen 32 bis 37 % der Schadensklänge unter 3 dB, beim Hohlen Hirsch die Hälfte von acht Warnungen. Die Zahlen gelten für einen festen Zufall; mit anderen Startwerten (`--zufall=2`) wandern die Mediane kleiner Gruppen um 1 bis 3 dB. Ein STOI um 0,6 heißt: Der Satz ist zu verstehen, aber nicht mühelos.
@@ -691,8 +701,8 @@ Die Abhebung vergleicht in den lautesten 50 ms des Klangs seine Leistung über 3
 |---|---|
 | Ablauf | Menü, Basis, je Gebiet ein Kampf, Hohler Hirsch; am Handy Menü, Basis, Wald, Hohler Hirsch. Ein Bot spielt, seine Lebenspunkte werden gestützt |
 | Konsole, fehlende Dateien | 0 Fehler, 0 fehlen; Anfragen an den Spielserver beantwortet die Prüfung selbst |
-| dekodiert im Kampf | 0 Klänge; Musikabschnitte und Zurufe schon (4 bis 8 und 0 bis 1 in 8 bis 12 s) |
-| Kampf sofort nach dem Betreten, 50 ms und 12 Mbit/s (`frueh`) | **hängt daran, ob die Basis fertig geladen hat.** 38 Dateien offen: 2 von 392 Aufträgen stumm. Nichts offen, Rechner stark ausgelastet: 63 von 468 und 95 von 524, nur Stimmen, Schritte und Material der Gegner. Über 440 offen: 84 bis 94 % stumm, den ganzen ersten Kampf lang. Die Prüfung verlangt höchstens 1 % und fällt auf ausgelastetem Rechner durch |
+| dekodiert im Kampf, alles geladen | Wald 0, Hohler Hirsch 5 (seine späten Klänge), nie zwei zugleich; dazu 5 bis 8 Musikabschnitte |
+| Kampf sofort nach dem Betreten, 50 ms und 12 Mbit/s, leerer Zwischenspeicher | `frueh` (10 s Basis): Welt läuft 1,8 s nach dem Aufbruch, 0 von 316 Aufträgen ohne den richtigen Klang. `sofort` (0 s Basis): 2,2 s, 0 von 251, davon einer kurz verspätet; 155 Klänge im Kampf dekodiert, nie zwei zugleich. Vorher fehlten dort 84 bis 94 % |
 | Speicher | Menü bis 2,6, Basis 32 bis 34, Kampf 34 bis 41, Boss 44 MB; Handy Kampf (Aschelande) 41 MB; jeder Posten unter seinem Deckel |
 | Pausenmenü | Welt −12, Musik −9 dB, danach wieder 0 |
 
@@ -709,7 +719,6 @@ Ohne Grafikkarte läuft das Spiel dort mit wenigen Bildern je Sekunde. Über Ruc
 | C5 Tor auf | Quelle dahinter nach 0,25 s auf 0,2 dB und 5 % der Filterfrequenz am freien Wert |
 | C6 Aufruf bis Ton | 36 Namen, Median 6 ms, höchstens 18 ms, ohne Ausgabelatenz des Geräts |
 | Weltregie | im Mittel höchstens 0,06 ms je Bild |
-| Dekodieren im Kampf | 0 Klänge, auch beim Bossbeginn nach gebrochenem Siegel; Musikabschnitte und Zurufe wie geplant |
 
 **Abweichungen vom Plan**
 - Einige Zufallsklänge haben nur eine Fassung (`far_*`, `sig_ravens`, `sig_pages`, drei ferne Schichten). Sie folgen nie direkt aufeinander, kehren aber innerhalb ihrer Schicht wieder.
@@ -717,15 +726,13 @@ Ohne Grafikkarte läuft das Spiel dort mit wenigen Bildern je Sekunde. Über Ruc
 - Legendäres und Mythisches senken die Mischung beim Fund ab, nicht erst beim Aufheben.
 - Gespräche und die Einstellungen senken nichts ab: Dort will man die Stimme hören und das, was man regelt. Fenster −6/−3 dB, Pausenmenü −12/−9 dB.
 - Schaden an mir senkt auch ohne schweren Treffer kurz ab (neue Zeile in 5.4), sonst ging er zu viert unter.
-- Über 22 Anschlägen je Sekunde (ruhige Klangdichte: 13) schweigen Gegner und Partner; Eigenes, Gefahr und Boss nie.
-- Von Partnern klingen nur die Zeichen ihrer Fähigkeiten, nicht Anriss, Ansage und Nachklang. Was ein Koop-Partner Unbekanntes wirkt, klingt beim ersten Mal nur nach seinem Element und lädt nach dem Kampf.
+- Von Partnern klingen nur die Zeichen ihrer Fähigkeiten, nicht Anriss, Ansage und Nachklang. Was ein Koop-Partner Unbekanntes wirkt, klingt beim ersten Mal nur nach seinem Element.
 - Eingestimmt sind nur Klänge mit klarem Ton (`SINGS` in `tuning.ts`); sie wandern dabei höchstens 3,5 Halbtöne.
 - Kein Laufzeitunterschied zwischen den Ohren: Er kostete einen weiteren Knoten je Stimme.
-- „Im Kampf wird nichts dekodiert“ gilt für Klänge, nicht für Musik und Stimmen: Musikabschnitte (je 3 s, etwa alle 1,5 s einer) und Zurufe werden auch im Kampf dekodiert, neben dem Hauptfaden. Ganz im Voraus läge ein Stück mit rund 50 MB im Speicher.
+- Musik und Stimmen haben eine eigene Regel: Musikabschnitte (je 3 s, etwa alle 1,5 s einer) und Zurufe werden auch im Kampf dekodiert, neben dem Hauptfaden. Ganz im Voraus läge ein Stück mit rund 50 MB im Speicher.
 - Die Verbreiterung von Gegner, Partner und Hall sitzt vor statt hinter Verdichter 2.
 - Je Karte liegen höchstens drei Hallräume bereit (Arena und die zwei häufigsten); andere Räume nehmen den ähnlichsten. Auf Touchgeräten ist der Hall mono und 0,8 s lang.
 - Sehr laute Klänge erreichen ihren Zielpegel nicht ganz: Verdichter und Begrenzer halten sie bis zu 4,5 dB darunter.
-- Fehlt im Kampf ein nötiger Klang, wird er einzeln mit mindestens 0,4 s Abstand vom Netz geholt, aber erst nach dem Kampf dekodiert; bis dahin klingt der prozedurale Ersatz, sofern es einen gibt.
 - Der Regler „Umgebung“ wirkt unabhängig von „Klänge“.
 
 **Offen**

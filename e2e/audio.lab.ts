@@ -106,7 +106,7 @@ export async function levels(part = 0, parts = 1) {
     const names = Object.keys(SOUNDS).filter((n, i) => !SOUNDS[n]!.loop && SOUNDS[n]!.load !== 'stream' && i % parts === part), cache = new SoundCache(BASE, new OfflineAudioContext(1, 1, SR));
     for (const n of names) for (const [take, f] of MANIFEST.sfx[n]!.entries()) {
       const buffer = await cache.load(f, SOUNDS[n]!.rate); if (!buffer) { rows.push({ name: n, take, level: 0, raw: 0, off: -99, peak: -99 }); continue; } const ctx = offline(2, buffer.duration + 0.8), mixer = new Mixer(ctx, ctx.destination), bus = busOf(n);
-      const player = new Player(ctx, mixer, { pick: () => ({ buffer, take }) } as unknown as Bank, () => 0); player.play({ name: n, bus, prio: 3, send: 0, when: 0.5 }); const r = await ctx.startRendering(), ch = [r.getChannelData(0), r.getChannelData(1)]; cache.keep(() => false);
+      const player = new Player(ctx, mixer, { has: () => true, pick: () => ({ buffer, take }) } as unknown as Bank, () => 0); player.play({ name: n, bus, prio: 3, send: 0, when: 0.5 }); const r = await ctx.startRendering(), ch = [r.getChannelData(0), r.getChannelData(1)]; cache.keep(() => false);
       rows.push({ name: n, take, level: SOUNDS[n]!.level, raw: round(truePeak([buffer.getChannelData(0)]) + levelOf(n, take), 1), off: round(loudest(ch) - (REFERENCE + SOUNDS[n]!.level + (bus === 'boss' ? -2 : 0))), peak: round(truePeak(ch)) });
     } return rows;
   } finally { Math.random = random; }

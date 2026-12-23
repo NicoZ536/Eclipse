@@ -65,7 +65,7 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 | `combat.ts` | Kampf: ordnet die Teile unten, meldet den Bedarf an Klängen |
 | `danger.ts` | Gefahrensprache: Zeichen je Angriff, „jetzt“ endet auf dem Wirken; Wesen beim Ausholen |
 | `hits.ts`, `kits.ts`, `self.ts` | eigene und fremde Treffer in Schichten; Fähigkeiten; eigene Lage (Leben, Ausdauer, Parade, Bereitschaft) |
-| `foes.ts`, `shots.ts`, `zones.ts`, `bossClock.ts` | Gegner; Geschosse; Flächen; Auftritt, Kanäle, Schadensfenster und Tod der Bosse |
+| `foes.ts`, `shots.ts`, `zones.ts`, `bossClock.ts`, `bossBody.ts` | Gegner; Geschosse; Flächen; Auftritt, Kanäle, Schadensfenster und Tod der Bosse; ihr Atem, Knien und Schmerz |
 | `world.ts` (+ `worldCues`) | Welt: fügt die Teile unten zusammen; Tore, Ereignisse, Arena, Oberfläche |
 | `sources.ts`, `hub.ts` | Dauerquellen aus der Karte: gebündelte Requisiten, Ufer, Gebäude je Ausbaustufe |
 | `scatter.ts` | Zufallsklänge nah/mittel/fern, Wetter, Raumzeichen, Bossnähe, Finsternis |
@@ -76,7 +76,7 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 | `player.ts`, `voices.ts`, `mix.ts`, `space.ts`, `tuning.ts` | Einzelklänge: Plätze je Gruppe, Bündelung, Pegel, Entfernung; Töne auf die Tonart der Musik gestimmt |
 | `loops.ts`, `occlusion.ts` | Dauerquellen mit fester Höchstzahl; Verdeckung durch Mauern und Tore |
 | `rooms.ts`, `reverb.ts`, `mood.ts` | Raumklasse aus der Karte, gerechneter Hall, Weltpegel nach Gefahr |
-| `bank.ts`, `sounds.ts`, `preload.ts` | Speicher je Posten, Abruf und Dekodierung, Wunschliste |
+| `bank.ts`, `sounds.ts`, `preload.ts` | Speicher je Posten, Abruf und Dekodierung; Ladeplan je Lage, erster Kampf zuerst |
 | `decks.ts`, `track.ts` | Musik in Abschnitten von 3 s, Schichten, Sprung auf die Eins; Weltgrund gestreamt |
 | `manifest.ts`, `synth.ts` | erzeugtes Verzeichnis; prozeduraler Ersatz |
 

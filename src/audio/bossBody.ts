@@ -18,7 +18,7 @@ export const IDLE: Partial<Record<BossId, Sigh[]>> = { hollow_stag: [S('fw_beast
 export const PAIN: Partial<Record<BossId, Sigh>> = { hollow_stag: S('en_beast_hurt', 0.7, 3), fallen_guardian: S('en_knight_hurt', 0.72, 3), ash_tyrant: S('en_demon_hurt', 0.7, 3) };
 /** Alles, was ein Boss davon braucht */
 export const bodySounds = (id: BossId): string[] => [...(KNEEL[id] ?? []), ...(IDLE[id] ?? []), KNEEL_LOOP[id], PAIN[id]].flatMap((x) => (x ? [x.name] : []));
-/** Zeiten in s: erst fällt er, dann atmet er; Abstand der Atemzüge */ const FALLEN = 0.9, BREATH = 1.15; /** Ruhe nach einem Angriff, Abstand der Lebenszeichen, nie im Gleichmaß */ const REST = 0.3, SIGN = [1.15, 0.45] as const; /** … zweier Schmerzlaute */ const ACHE = 1.6;
+/** Zeiten in s: erst fällt er, dann atmet er; Abstand der Atemzüge */ const FALLEN = 0.9, BREATH = 1.15; /** Ruhe nach einem Angriff, Abstand der Lebenszeichen, nie im Gleichmaß */ const REST = 0.3, SIGN = [1.1, 0.4] as const; /** … zweier Schmerzlaute */ const ACHE = 1.6;
 const FLAT: never[] = [];
 
 export class BossBody {
