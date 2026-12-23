@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SOCIAL } from '../src/contracts/social';
 import { LIMITS } from '../src/contracts/net';
-import { settle, world, type P, type World } from './social.rig';
+import { settle, world, type FakeExpedition, type P, type World } from './social.rig';
 
 const names = (p: P) => p.party?.members.map((m) => m.name) ?? null, notes = (p: P) => p.all('notice').map((n) => n.text).join('\n');
 async function group(w: World, ...cls: ('guardian' | 'shade' | 'arcanist')[]) { const l: P[] = []; for (const [i, c] of cls.entries()) l.push(await w.visitor('ABCD'[i]!, c)); for (const p of l.slice(1)) await l[0]!.bring(p); return l; }
@@ -94,6 +94,10 @@ describe('Gruppe: Übergabe einer allein begonnenen Mission', () => {
   });
   it('gibt nach einem Fehlschlag oder einer hängenden Übergabe ein neues Ticket', async () => {
     const { w, a, b, take } = await start(); await b.say({ t: 'join', v: true }); const h = a.last('handover')!; take(h.ticket); w.parties.failed(h.ticket); expect(b.party!.members[1]!.joining).toBe(true); await w.run(11); const n = a.last('handover')!; expect(n.ticket).not.toBe(h.ticket); take(n.ticket); await w.run(75); expect(a.last('handover')!.ticket).not.toBe(n.ticket); expect(take(a.last('handover')!.ticket)).not.toBeNull();
+  });
+  it('reiht ein, wer sich während des Umzugs meldet, und auch, wer dabei die Verbindung verlor', async () => {
+    const w = world(), [a, b, c, d] = await group(w, 'guardian', 'shade', 'arcanist', 'guardian') as [P, P, P, P], take = (id: string) => w.parties.take(id, String(a.num)); await a.solo(); await b.say({ t: 'join', v: true }); await d.say({ t: 'join', v: true }); await d.drop(); const t = take(a.last('handover')!.ticket)!; expect(t.others.map((o) => o.account.name)).toEqual(['B']); await c.say({ t: 'join', v: true });
+    const e = (await w.missions.adopt(t.owner, t.others, { spec: { regionId: 'woods', difficulty: 'wanderer' } })) as FakeExpedition; await settle(); expect(e.waiting.map((x) => x.account.name)).toEqual(['C']); await d.connect(); await d.menu(); expect(e.waiting.map((x) => x.account.name)).toEqual(['C', 'D']); expect(w.errors).toEqual([]);
   });
   it('schickt es nach einer Trennung noch einmal', async () => { const { a, b, take } = await start(); await b.say({ t: 'join', v: true }); const h = a.last('handover')!; await a.drop(); await a.connect(); await a.solo(); expect(a.last('handover')!.ticket).toBe(h.ticket); expect(take(h.ticket)).not.toBeNull(); });
 });

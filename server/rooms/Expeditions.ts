@@ -52,13 +52,13 @@ export class MissionList implements Expeditions {
         const { regionId: region, seed, difficulty } = h.spec; if (!hero.base.regions.includes(region) || !hero.base.difficulties.includes(difficulty)) return SORRY.moved;
         const spec: MapSpec = { regionId: region, seed, difficulty, buildings: { ...hero.base.buildings } }, w = await this.world(spec), me: Traveler = { ...owner, hero }, link = w.add(hero.setup, { tint: owner.tint }); if (this.env.draining) return SORRY.draining;
         takeHandover(w.world, link.player, h, { repair: repairItem, known: new Set(hero.gear.all.map((g) => g.slice(0, g.lastIndexOf(':')))) });
-        const m = this.mission(id, spec, w), seat = m.place(me, id, link), here = others.filter((t) => t.line?.t.open), away = others.filter((t) => !here.includes(t));
+        const m = this.mission(id, spec, w), seat = m.place(me, id, link), here = others.filter((t) => t.line?.t.open);
         const players = [me, ...here].map((t) => ({ accountId: t.account.id, characterId: t.hero.characterId }));
         try { await this.env.backend.adoptRun({ runId: id, region, difficulty, seed, startedAt: Date.now(), players }, { accountId: owner.account.id, openRun: h.openRun, result: m.first(seat) }); }
         // Ohne klare Absage könnte der Eintrag trotzdem entstanden sein. Er muss weg, sonst spielte der Browser weiter und wartete später auf eine Abrechnung, die nie kommt.
         catch (e) { if (!(e instanceof Fault)) await Promise.all(players.map((p) => this.env.backend.cancelRun(id, p.accountId))); throw e; }
         // Vor dem ersten Schritt: Wachen aus halb geräumten Räumen stehen gleich wieder da und hielten die Tür sonst erneut zu.
-        this.keep(m); if (here.length) m.enter(here.map((who) => ({ who, beside: owner.account.id, entry: id }))); for (const t of away) m.join(t, owner.account.id); return m;
+        this.keep(m); if (here.length) m.enter(here.map((who) => ({ who, beside: owner.account.id, entry: id }))); return m; // wer eben fortging, meldet sich über seine Gruppe wieder
       } catch (e) { if (!(e instanceof Fault)) this.env.log('Umzug gescheitert', e); return SORRY.moved; }
     });
   }

@@ -61,7 +61,7 @@ describe('Dazukommen', () => {
     const s = serve(), { l: [a], m, w } = await s.party('guardian'), b = await s.player('shade'); w.state.run.cleared.push(1, 2); w.state.run.secrets = 3; for (let i = 0; i < 3; i++) { m.join(b.who(), a!.account.id); await s.run(1); expect(m.members.length).toBe(2); b.send({ t: 'leave' }); await settle(); } expect(runs(b)).toBe(0); expect(b.unseen.map((r) => r.summary.secrets)).toEqual([0, 0, 0]);
     m.join(b.who(), a!.account.id); await s.run(1); w.state.run.cleared.push(3); w.state.run.secrets++; b.send({ t: 'leave' }); await settle(); expect(runs(b)).toBe(1); expect(b.unseen.at(-1)!.summary.secrets).toBe(1);
   });
-  it('sagt Bescheid, wenn die Datenbank nicht will, und nimmt ihn beim nächsten Mal', async () => { const s = serve(), { l: [a], m } = await s.party('guardian'), b = await s.player('shade'), { openRun } = s.backend; s.backend.openRun = async () => { throw new Error('voll'); }; m.join(b.who(), a!.account.id); await s.run(0.5); expect(b.last('notice')!.text).toMatch(/gerade nicht/); s.backend.openRun = openRun; expect(m.join(b.who(), a!.account.id)).toBe(true); await s.run(0.6); expect(m.members.length).toBe(2); });
+  it('versucht es weiter, wenn die Datenbank gerade nicht will', async () => { const s = serve(), { l: [a], m } = await s.party('guardian'), b = await s.player('shade'), { openRun } = s.backend; s.backend.openRun = async () => { throw new Error('voll'); }; m.join(b.who(), a!.account.id); await s.run(3); expect(s.errors.length).toBe(1); s.backend.openRun = openRun; await s.run(3); expect(m.members.length).toBe(2); });
 });
 
 describe('Abrechnung', () => {

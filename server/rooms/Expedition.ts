@@ -14,9 +14,9 @@ interface Seat {
   /** seit wann getrennt (ms) */ lostAt: number; /** seit wann seine Figur unbetreten und damit geschützt steht (ms) */ outAt: number; /** zuletzt bemerkte Eingabe (Schritt) */ activeAt: number; /** was er tragen darf (Fingerabdrücke): Mitgebrachtes und hier Angelegtes */ gear: Set<string>; /** so viel war geschafft, als er kam: Das haben andere getan */ from: { cleared: number; secrets: number }; /** letzter Zwischenstand, falls die Welt später nichts mehr hergibt */ last: RunResult | null;
 }
 /** Wartet auf Ruhe. Der Laufeintrag entsteht, bevor er die Welt betritt: Was er findet, hat dann schon einen Platz. */
-interface Guest { who: Traveler; beside: string; entry: string; state: 'new' | 'opening' | 'ready' }
+interface Guest { who: Traveler; beside: string; entry: string; state: 'new' | 'opening' | 'ready'; /** nach einem Fehler der Datenbank nicht vorher wieder versuchen (ms) */ after: number }
 export interface MissionOptions { id: string; region: RegionId; difficulty: DifficultyId; seed: number; world: RoomWorld; offset?: number }
-/** Sekunden zwischen Laufende und Abrechnung: Der Sieg klingt aus, Browser laden Offenes hoch */ const AFTER = 3, /** so lange darf jemand mit bestehender Verbindung die Mission nicht betreten; danach gilt er als fort */ ENTER = 90_000, CHECKPOINT = 30_000, /** kürzester Abstand der Zwischenstände, wenn etwas gefunden wurde */ FOUND = 5000;
+/** Sekunden zwischen Laufende und Abrechnung: Der Sieg klingt aus, Browser laden Offenes hoch */ const AFTER = 3, /** so lange darf jemand mit bestehender Verbindung die Mission nicht betreten; danach gilt er als fort */ ENTER = 90_000, CHECKPOINT = 30_000, /** kürzester Abstand der Zwischenstände, wenn etwas gefunden wurde */ FOUND = 5000, RETRY = 5000;
 const LEFT: Record<'left' | 'timeout' | 'stopped' | 'crash', string> = { left: 'Du hast die Mission verlassen.', timeout: 'Du warst zu lange weg. Dein Platz ist vergeben, deine Funde sind gesichert.', stopped: 'Der Server wird angehalten. Deine Funde sind gesichert.', crash: 'Das Spiel ist abgestürzt. Was ihr gefunden habt, behaltet ihr.' };
 
 /** Eine Mission: bis zu vier Spieler in einer Welt, Beitritt bei Ruhe, Trennung und Wiederkehr, Zwischenstände und eine Abrechnung je Spieler. */
@@ -52,7 +52,7 @@ export class Mission implements Expedition {
   join(who: Traveler, beside: string): boolean {
     const id = who.account.id, s = this.seatOf(id); if (s) { if (who.line) this.resume(id, who.line); return true; }
     const g = this.guests.find((x) => x.who.account.id === id); if (g) { this.hero(id, who.hero, who.companion, who.tint); g.who = who; g.beside = beside; return true; }
-    const d = this.door; if (d === 'closed' || d === 'full') return false; this.guests.push({ who, beside, entry: '', state: 'new' }); this.tell(); return true;
+    const d = this.door; if (d === 'closed' || d === 'full') return false; this.guests.push({ who, beside, entry: '', state: 'new', after: 0 }); this.tell(); return true;
   }
   unjoin(accountId: string) { const g = this.guests.find((x) => x.who.account.id === accountId); if (g) { this.drop(g); this.tell(); } }
   private drop(g: Guest) { this.guests = this.guests.filter((x) => x !== g); if (g.state === 'ready') this.cancel(g.entry, g.who.account.id); }
@@ -61,14 +61,14 @@ export class Mission implements Expedition {
     const { account, hero } = g.who; g.state = 'opening'; g.entry = `${this.id}.${++this.entries}`; const { entry } = g, { region, difficulty, o } = this;
     this.env.backend.openRun({ runId: entry, region, difficulty, seed: o.seed, startedAt: Date.now(), players: [{ accountId: account.id, characterId: hero.characterId }] }).then(() => {
       if (this.guests.includes(g) && !this.closed && g.who.hero.characterId === hero.characterId) g.state = 'ready'; else { g.state = 'new'; this.cancel(entry, account.id); }
-    }, (e) => { this.env.log(`Lauf ${entry}: Beitritt`, e); this.guests = this.guests.filter((x) => x !== g); g.who.line?.send({ t: 'notice', text: 'Du kannst gerade nicht dazukommen. Versuche es gleich noch einmal.', tone: 'bad' }); this.tell(); });
+    }, (e) => { this.env.log(`Lauf ${entry}: Beitritt`, e); g.state = 'new'; g.after = this.env.now() + RETRY; });
   }
   /** Bei Ruhe kommen alle Wartenden im selben Augenblick: Der Segen des Ersten hielte sonst den Zweiten auf. */
   private admit() {
     for (const g of this.guests) if (g.state === 'ready' && !g.who.line?.t.open) { this.cancel(g.entry, g.who.account.id); g.state = 'new'; } // Leitung weg: Der Eintrag wartet nicht mit
     const here = this.guests.filter((g) => g.who.line?.t.open); if (!here.length || this.settling || this.world.over) return;
     if (joinClosed(this.world.world)) { for (const g of [...this.guests]) { g.who.line?.send({ t: 'notice', text: 'Der Boss ist gefallen. Diese Mission ist gleich zu Ende.', tone: 'info' }); this.drop(g); } return this.tell(); }
-    if (!this.quiet) return; for (const g of here) if (g.state === 'new') this.entryOf(g); if (here.some((g) => g.state !== 'ready')) return;
+    if (!this.quiet) return; for (const g of here) if (g.state === 'new' && this.env.now() >= g.after) this.entryOf(g); if (here.some((g) => g.state !== 'ready')) return;
     this.guests = this.guests.filter((g) => !here.includes(g)); this.enter(here.map((g) => ({ who: g.who, beside: g.beside, entry: g.entry })));
   }
   /** Stellt Wartende mitten in die laufende Welt. */
