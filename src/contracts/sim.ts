@@ -172,7 +172,7 @@ export interface Interactable {
 }
 
 export interface Gate { id: number; x: number; z: number; rot: number; len: number; closed: boolean;
-  /** `hidden`: Geheimwand – sichtbar ist nur das zugehörige Interaktionsobjekt `secret_wall` (data.len = Breite) */ look: 'thorns' | 'portcullis' | 'veil' | 'fire' | 'hidden';
+  /** `hidden`: Geheimwand – sichtbar ist nur das zugehörige Interaktionsobjekt `secret_wall` (data.len = Breite) */ look: 'thorns' | 'portcullis' | 'veil' | 'fire' | 'hidden' | /** stürzen beim Schließen um und liegen dann quer: Baum und Wegkreuz */ 'trunk' | 'cross';
   /** Raum, den dieses Tor im Kampf absperrt */ roomId?: number }
 
 // ---------------------------------------------------------------- Karte
@@ -186,7 +186,7 @@ export interface PropPlacement { kind: PropKind; x: number; z: number; rot: numb
 export interface LightPlacement { x: number; z: number; y: number; color: string; intensity: number; range: number; flicker: number }
 
 export interface LevelMap {
-  regionId: RegionId; seed: number;
+  regionId: RegionId; seed: number; /** von Hand gebaute Szene, siehe MapSpec */ scene?: MapSpec['scene'];
   /** Zellen à 1 m; Weltkoordinate = Zellindex, Zentrum einer Zelle bei +0.5 */ w: number; h: number;
   /** 1 = blockiert */ solid: Uint8Array; /** SOLID.* */ fill: Uint8Array; /** GROUND.* */ ground: Uint8Array;
   rooms: MapRoom[]; props: PropPlacement[]; lights: LightPlacement[];

@@ -8,6 +8,7 @@ import { Rng, hash2 } from '../../core/rng';
 import { MapCanvas, sdCircle } from './gen/canvas';
 import { generateHub } from './gen/hub';
 import { LAYOUTS } from './gen/layouts';
+import { generateProlog } from './gen/prolog';
 import { makePlan, type GenRoom } from './gen/plan';
 import { carveVault, planSides, populate, sprinkle } from './gen/populate';
 import { REGION_GENS } from './gen/regions';
@@ -16,6 +17,7 @@ import { RoomCtx, Stage } from './gen/stage';
 import { finalize } from './gen/validate';
 
 export function generateLevel(spec: MapSpec): LevelMap {
+  if (spec.scene === 'prolog') return generateProlog(spec);
   if (spec.regionId === 'hub') return generateHub(spec);
   // Lässt sich ein Boss- oder Siegelraum nicht abschließen, wird der Entwurf verworfen und derselbe Startwert neu gezogen.
   let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId, attempt); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite'))) break; }
