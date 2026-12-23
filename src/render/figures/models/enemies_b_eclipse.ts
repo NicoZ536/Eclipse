@@ -4,7 +4,7 @@ import { Sculpt, curve, type Paint, type Skin } from '../core/sculpt';
 import type { FigureModel } from '../model';
 import { arm, armFrame, cloth, glow, leather, metal, stone, torso } from '../parts/body';
 import { chainSkin, skirtChains } from '../parts/gear';
-import { bump, hand, lerp, PI, rift, robePanel, sleeve } from './enemies_b_bits';
+import { about, bump, hand, lerp, PI, rift, robePanel, sleeve } from './enemies_b_bits';
 
 type Pal = Record<'robe' | 'dark' | 'stoneP' | 'stoneL' | 'gold' | 'disc' | 'rift' | 'pale', Paint>;
 const SHARDS = 5;
@@ -16,8 +16,8 @@ export function eclipseAcolyte(detail: number): FigureModel {
   T0.forEach((p, i) => rig.chain('train' + 'ab'[i], 'hips', p, { stiff: 0.03, gravity: 7, drag: 3, pad: 0.05, ...(i ? { side: 'traina' } : {}) }));
   const sun: V3 = [0.02, hd[1] + 0.42 * H, hd[2] - 0.23]; rig.bone('x_sun', 'chest', sun); for (let i = 0; i < SHARDS; i++) rig.bone('x_sh' + i, 'chest', [0, sh, 0]);
   const raw = { raw: true, noise: 0.25 }, s = new Sculpt(rig, detail), m: Pal = {
-    robe: cloth('#8a8391', '#6b6473', raw), dark: cloth('#645d6b', '#4e4756', raw), stoneP: stone('#cfc7c4', '#a49ba1', { ...raw, stipple: false }), stoneL: stone('#e2dbd3', '#c4bbbb', { raw: true, noise: 0.12, stipple: false }),
-    gold: metal('#c6a25a', '#a08145', { ...raw, metal: 0.5 }), disc: cloth('#3f354e', '#51455f', { raw: true, noise: 0.15 }), rift: glow('#e04fd6', 0.62), pale: cloth('#a89fae', '#8f8698', raw) }, T: Skin = ['hips', 'spine', 'chest'];
+    robe: cloth('#cfc2dc', '#9c8cb2', raw), dark: cloth('#6e5290', '#4a366a', raw), stoneP: stone('#ece2dc', '#c0b2bc', { ...raw, stipple: false }), stoneL: stone('#fff8ec', '#e2d6d2', { raw: true, noise: 0.08, stipple: false }),
+    gold: metal('#ecc05c', '#b98e3c', { ...raw, metal: 0.5 }), disc: cloth('#2c2140', '#3c2e54', { raw: true, noise: 0.1 }), rift: glow('#e04fd6', 0.8), pale: cloth('#efe6f2', '#c8b8d6', raw) }, T: Skin = ['hips', 'spine', 'chest'];
   torso(s, m.robe, { waist: 0.84, chest: 0.96, depth: 0.95 });
   s.both((sd) => { arm(s, m.dark, { r: 0.96, to: 0.75 }); sleeve(s, m.robe, { r0: 0.064, r1: sd > 0 ? 0.125 : 0.14, drop: sd > 0 ? 0.26 : 0.4, len: 0.26, hem: m.dark, nu: 12, nv: 4, wear: sd > 0 ? 0 : 0.2 }); hand(s, leather('#8d8492', '#6b6272', raw), { k: 1.05, fat: 0.9, open: true, claw: m.gold, clawLen: 0.06 }); });
   // Robe: dunkle Unterlage läuft in lange Fetzen aus, darüber zwei ungleiche Bahnen und eine bleiche Stola
@@ -29,7 +29,7 @@ export function eclipseAcolyte(detail: number): FigureModel {
   // Rückenbahn vom linken Schulterblatt zum Gürtel, geht in die Schleppe über
   s.cloth((u, v) => [lerp(lerp(-0.07, -0.05, v), lerp(0.17, 0.12, v), u), lerp(sh + 0.03, hip + 0.06, v), lerp(-0.105, -0.12, v) - 0.05 * Math.sin(u * PI) - 0.03 * Math.sin(v * PI) + 0.012 * fold(u, 0)], m.robe, { ...wide, skin: T, nv: 3 });
   for (const [y, p, r] of [[hip + 0.075, m.gold, 1.04], [hip + 0.125, m.dark, 1]] as const) s.loft([{ p: [0, y - 0.026, 0], r: [0.115 * r, 0.098 * r] }, { p: [0, y, 0], r: [0.138 * r, 0.12 * r] }, { p: [0, y + 0.026, 0], r: [0.115 * r, 0.098 * r] }], p, { skin: ['hips', 'spine'], seg: 11, flat: true });
-  chest(s, m, sh, T, hip); maskHead(s, m); blackSun(s, m, sun);
+  chest(s, m, sh, T, hip); about(s, [0, hd[1] - 0.05, -0.05], 1.24, () => maskHead(s, m)); blackSun(s, m, sun);
   for (let i = 0; i < SHARDS; i++) { const k = [1.25, 0.8, 1.05, 0.7, 0.9][i]!; s.at(rig.at('x_sh' + i), [0.25, i * 1.3, 0.3 * (i % 2 ? 1 : -1)], 1, () => s.loft([{ p: [0, -0.16 * k, 0], r: 0.004 }, { p: [0.01, -0.03, 0], r: [0.046 * k, 0.026 * k] }, { p: [-0.008, 0.07 * k, 0], r: [0.036 * k, 0.022 * k] }, { p: [0.004, 0.13 * k, 0], r: 0.004 }], i === 1 || i === 3 ? m.rift : m.stoneL, { skin: 'x_sh' + i, seg: 4, caps: true, crease: 10, noOcc: true })); }
   const xs = rig.id('x_sun'), sh0 = rig.id('x_sh0'), chestB = 2;
   return {
@@ -86,13 +86,13 @@ function maskHead(s: Sculpt, m: Pal) {
   for (const sg of [1, -1]) s.plate((u, v) => { const t = lerp(sg > 0 ? 1 : 0.93, 0, v), e = seam(t) + sg * 0.085, p = f(lerp(e, sg * 1.34, u), t); return sg > 0 ? p : [p[0] - 0.006, p[1] - 0.018 - 0.01 * t, p[2] - 0.012 + 0.012 * t]; }, m.stoneL, { skin: sk, trimPaint: m.stoneP, nu: 6, nv: 9, trim: 0.06, from: P(0, 0.4, 0), thick: 0.024, crease: 36, hatch: 0.1 });
   // Leuchtband unter der Fuge
   const g = (u: number, v: number): V3 => f(lerp(-1.34, 1.34, u), 1 - v), o = { skin: sk, from: P(0, 0.4, 0), lift: 0.008 }, at = (t: number): [number, number] => [0.5 + seam(t) / 2.68, 1 - t];
-  rift(s, g, [1, 0.86, 0.714, 0.571, 0.429, 0.286, 0.143, 0].map(at), 0.034, m.rift, o);
+  rift(s, g, [1, 0.86, 0.714, 0.571, 0.429, 0.286, 0.143, 0].map(at), 0.05, m.rift, o);
   rift(s, g, [[0.62, 0.3], [0.76, 0.37], [0.8, 0.5], [0.9, 0.56]], 0.011, m.rift, { ...o, lift: 0.032 });
 }
 /** Geborstene schwarze Sonne: gestufte Scheibe mit ausgebrochenem Segment und unruhigem Rand, Glutrisse auf beiden Seiten, links eine schmale Goldsichel; der Splitter treibt frei. */
 function blackSun(s: Sculpt, m: Pal, c: V3) {
   const o = { skin: 'x_sun', noOcc: true } as const, r0 = 0.29, D = (a: number, r: number, z = 0): V3 => [Math.sin(a) * r, Math.cos(a) * r, z], rim = (a: number) => r0 * (1 + 0.035 * Math.sin(a * 5 + 1) + 0.035 * Math.sin(a * 11));
-  s.at(c, [-0.2, 0, 0], 1, () => {
+  s.at(c, [-0.3, 0, 0], 1.42, () => { // übergroß: die schwarze Sonne ist sein Umriss
     // Winkel im Uhrzeigersinn ab oben; die Lücke liegt rechts oben (−X)
     const b0 = -0.55, b1 = 2 * PI - 1.5, disc = (sd: number) => (u: number, v: number): V3 => { const a = lerp(b0, b1, u), q = lerp(0.03 + 0.05 * Math.sin(u * 7) ** 2, 1, v); return D(a, rim(a) * q, sd * (0.006 + 0.014 * (q < 0.72 ? 1 : 0) + 0.004 * Math.sin(a * 3))); };
     for (const sd of [1, -1]) {
@@ -105,8 +105,8 @@ function blackSun(s: Sculpt, m: Pal, c: V3) {
     const chip = (sd: number) => (u: number, v: number): V3 => { const a = lerp(-1.35, -0.7, u), q = lerp(0.34 + 0.12 * Math.sin(u * 5), 1.02 + 0.06 * Math.sin(u * 9), v), p = D(a, r0 * q, sd * 0.012); return [p[0] - 0.075, p[1] + 0.065, p[2] - 0.03]; };
     for (const sd of [1, -1]) { s.plate(chip(sd), m.disc, { ...o, nu: 3, nv: 2, trim: 0.12, trimPaint: m.dark, from: [-0.25, 0.2, -sd], thick: 0.012, crease: 20, hatch: 0 }); rift(s, chip(sd), [[0.5, 0], [0.38, 0.35], [0.58, 0.65], [0.5, 1]], 0.014, m.rift, { skin: 'x_sun', from: [-0.25, 0.2, -sd], lift: 0.018 }); }
     // Goldsichel nur noch links, mit drei ungleichen Strahlen
-    const a0 = 0.35, a1 = 2.75, w = (u: number) => 0.01 + 0.075 * Math.sin(u * PI) ** 0.8;
+    const a0 = 0.35, a1 = 2.75, w = (u: number) => 0.02 + 0.085 * Math.sin(u * PI) ** 0.8;
     for (const sd of [1, -1]) s.plate((u, v) => D(lerp(a0, a1, u), r0 - 0.012 + v * w(u), sd * 0.012), m.gold, { ...o, nu: 9, nv: 1, trim: 0.18, from: [0, 0, -sd], thick: 0.014, hatch: 0 });
-    for (const [a, l] of [[0.85, 0.13], [1.4, 0.28], [2.05, 0.18]] as const) { const r = r0 - 0.03 + w((a - a0) / (a1 - a0)); s.horn([D(a, r), D(a + 0.03, r + l * 0.55), D(a, r + l)], 0.034, m.gold, { ...o, seg: 4, steps: 2, flat: 0.5 }); }
+    for (const [a, l] of [[0.55, 0.12], [0.98, 0.2], [1.42, 0.27], [1.88, 0.19], [2.35, 0.13]] as const) { const r = r0 - 0.03 + w((a - a0) / (a1 - a0)); s.horn([D(a, r), D(a + 0.03, r + l * 0.55), D(a, r + l)], 0.05, m.gold, { ...o, seg: 4, steps: 2, flat: 0.6 }); }
   });
 }

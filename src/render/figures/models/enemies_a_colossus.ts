@@ -11,8 +11,8 @@ type Stone = [V3, V3, V3, Paint, Skin, { seed: number; round?: boolean; bevel?: 
 export function colossus(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.34, legL: 0.31, ankle: 0.13, foot: 0.16, hipW: 0.2, spine: 0.2, chest: 0.26, shW: 0.43, shH: 0.27, neckH: 0.25, neck: 0.06, armU: 0.38, armL: 0.4, head: 0.24 })), H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head');
   const s = new Sculpt(rig, detail);
-  const grey = stone('#77767b', '#514f59', { raw: true, noise: 0.4 }), pale = stone('#a39a88', '#736c63', { raw: true, noise: 0.35 }), dark = stone('#565560', '#403f4a', { raw: true, noise: 0.45 }), earth = stone('#4a4650', '#37343f', { raw: true, noise: 0.5 }), edge = stone('#b9b2a2', '#99927f', { raw: true, noise: 0.2 }), maskP = stone('#f3ead0', '#dccfae', { raw: true, noise: 0.15 });
-  const moss = cloth('#666c4c', '#4c523c', { raw: true, noise: 0.5, stipple: true }), beard = cloth('#5a5f47', '#74785a', { raw: true, noise: 0.4 }), root = leather('#635850', '#4a4340', { raw: true, noise: 0.35 }), ember = glow('#ff9f38', 0.74), hot = glow('#ffd58a', 0.86), fire = glow('#ff9a3c', 0.78);
+  const grey = stone('#9c9cae', '#6c6a80', { raw: true, noise: 0.3 }), pale = stone('#dccda8', '#ab9a7c', { raw: true, noise: 0.25 }), dark = stone('#75768e', '#54546c', { raw: true, noise: 0.35 }), earth = stone('#5a5068', '#423a50', { raw: true, noise: 0.5 }), edge = stone('#ece0c4', '#c6b898', { raw: true, noise: 0.2 }), maskP = stone('#fff4da', '#eadcb8', { raw: true, noise: 0.15 });
+  const moss = cloth('#8c9c48', '#68783a', { raw: true, noise: 0.5, stipple: true }), beard = cloth('#74823e', '#9aa656', { raw: true, noise: 0.4 }), root = leather('#7e654e', '#5c483c', { raw: true, noise: 0.35 }), ember = glow('#ff9f38', 0.74), hot = glow('#ffd58a', 0.86), fire = glow('#ff9a3c', 0.78);
   const put = (l: Stone[]) => { for (const [p, z, r, c, k, o] of l) s.at(p, r, 1, () => (o.round ? boulder(s, z, c, { skin: k, seed: o.seed, rough: 0.42, hatch: 0.5 + (o.seed % 3) * 0.5, ...(Math.max(...z) < 0.13 ? { nu: 6, nv: 4 } : { nu: 8, nv: 5 }) }) : block(s, z, c, { skin: k, seed: o.seed, bevel: o.bevel ?? 0.3, jitter: 0.24, chip: o.chip ?? 0.4, keep: 0.6, edge, hatch: 0.5 + (o.seed % 3) * 0.45 }))); };
 
   // Rumpf: eine gewachsene Masse aus Erde und Gestein, in der die großen Steine stecken
@@ -42,7 +42,7 @@ export function colossus(detail: number): FigureModel {
   rift(s, (u, v) => P(PI + lerp(-1.2, 1.2, u), lerp(H, sh + 0.1, v), 0.1), [[0.4, 1.0], [0.36, 0.84], [0.42, 0.66], [0.36, 0.48], [0.46, 0.34], [0.44, 0.2]], 0.1, fire, ro);
 
   // Kopf: kleine, helle Steinmaske tief zwischen den Schultern, Brauenquader schief
-  s.at([-0.02, hd[1] + 0.13, hd[2] + 0.015], [-0.42, 0.05, -0.06], 1.18, () => {
+  s.at([-0.02, hd[1] + 0.13, hd[2] + 0.015], [-0.42, 0.05, -0.06], 1.5, () => {
     block(s, [0.1, 0.115, 0.095], maskP, { skin: 'head', bevel: 0.4, seed: 31, jitter: 0.08, edge: maskP }); s.at([0.005, 0.062, 0.05], [0.3, 0, 0.07], 1, () => block(s, [0.118, 0.032, 0.075], maskP, { skin: 'head', bevel: 0.3, seed: 32, edge: maskP })); s.at([0, -0.09, 0.035], [-0.15, 0, 0], 1, () => block(s, [0.075, 0.042, 0.078], grey, { skin: 'head', bevel: 0.35, seed: 33, edge }));
     for (const x of [0.043, -0.043]) { s.at([x, 0.006, 0.09], [0, 0, x > 0 ? 0.25 : -0.25], 1, () => { s.ball([0, 0, 0], [0.037, 0.022, 0.02], VOID, { skin: 'head', seg: 7, rows: 3, noOcc: true, line: false }); s.ball([0, 0, 0.014], [0.02, 0.012, 0.012], ember, { skin: 'head', seg: 6, rows: 3, noOcc: true, line: false }); }); }
   });
