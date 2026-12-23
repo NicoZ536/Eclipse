@@ -230,7 +230,7 @@ stimme, oberfläche ──────────────────┘
 | Dauerklang | Ziel am Ausgang (integriert) |
 |---|---|
 | Sprache | −19 LUFS |
-| Musik Gebiet / Kampf / Boss | −27 / −26 / −23,5 LUFS |
+| Musik Gebiet / Kampf / Boss | −25 / −24 / −21,5 LUFS; Eigenes und Gefahr dafür −0,8 dB (`CLOSE_TRIM` in `mixer.ts`) |
 | Weltgrund, gemessen über 350 Hz | −40 LUFS; schweigt die Musik: +6 dB |
 | Kampf zu viert, gesamt | −18 ± 2 LUFS |
 | Spitze, immer | ≤ −1 dBTP |
@@ -440,7 +440,7 @@ Bosse behalten **ein** Stück und springen zwischen Abschnitten. Beide Dateien e
 
 Näherungen [M]; vor dem Schnitt auf das gemessene Taktraster setzen und **in Zeiten der geschnittenen Dateien umrechnen** (`docs/MUSIK.md`: einige Dateien beginnen später). Der Zielabschnitt wird 8 Prozentpunkte vor der Lebensschwelle (68 %, 36 %) dekodiert. Phase 1 mit 8 Takten ist kurz und braucht Verlängerung aus Phase 2 ohne Schlagwerk.
 
-**Steigerung:** Phase 1 schlank (−20 LUFS), Phase 2 +1,9 dB, Phase 3 noch einmal +1,9 dB mit dichteren Trommeln, Holzschlägen und Blechstößen. Im Spiel liegt Phase 2 auf dem Ziel −23,5 LUFS, Phase 1 und 3 weichen halb so weit ab wie in der Aufnahme (rund −24,5 und −23), damit der Anfang nicht untergeht. Naht jeder Schleife höchstens 3 dB Pegelunterschied. Orakel: Phase 1 hat in der Neufassung 16 Takte. Hirsch Phase 3 ist um +14 Cent gestimmt.
+**Steigerung:** Phase 1 schlank (−20 LUFS), Phase 2 +1,9 dB, Phase 3 noch einmal +1,9 dB mit dichteren Trommeln, Holzschlägen und Blechstößen. Im Spiel liegt Phase 2 auf dem Ziel −21,5 LUFS, Phase 1 und 3 weichen halb so weit ab wie in der Aufnahme (rund −22,5 und −21), damit der Anfang nicht untergeht. Naht jeder Schleife höchstens 3 dB Pegelunterschied. Orakel: Phase 1 hat in der Neufassung 16 Takte. Hirsch Phase 3 ist um +14 Cent gestimmt.
 
 ### 8.4 Sprache
 **Dateien sind trocken.** Kein Echo, kein Hall in der Datei; Figuren bekommen Tiefe nur durch eine leise, unter 500 Hz begrenzte Zweitlage. Der Raum kommt aus dem Hall des Spiels: Vorlauf 20–40 ms, unter laufender Sprache −6 dB, am Satzende in 250 ms hoch. Alle Zeilen: −18,5 ± 0,5 LUFS, Spitze höchstens −1,5 dBTP nach MP3, S-Laute höchstens +2 dB gegen das Präsenzband (Ausreißer bis +2,2). Je Schlüssel ein Hallzubringer: `tools/audio/listen/stimme.json`.
@@ -571,8 +571,8 @@ Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, W
 | Bossangriffe ohne Ansage | 42 von 55 | 0 |
 | Gesamtlautheit | – | −18 ± 2 LUFS, jede Szene |
 | Sprache mitten im Kampf, Verständlichkeit (STOI, 0..1) | 0,39–0,69 | ≥ 0,55, jede Zeile |
-| Musik über die ganze Schleife | – | je Gebiet −26 ± 1, je Bossphase −23,5 ± 1,5 LUFS |
-| Bossmusik samt Absenkung | −28,0 bis −27,4 | ≥ −27,5 LUFS |
+| Musik über die ganze Schleife | – | je Gebiet −24 ± 1, je Bossphase −21,5 ± 1,5 LUFS |
+| Bossmusik samt Absenkung | −28,0 bis −27,4 | ≥ −25,5 LUFS |
 | Musik im Kampf, solange ich stehe: Verlust durch Absenken | nicht gemessen | ≤ 4 dB, jede Szene |
 | … Abstand unter Eigenem und Gefahr, Raumkämpfe, auf die ganze Schleife umgerechnet | nicht gemessen | ≤ 12 dB (hält den Stand fest, kein Hörziel) |
 | dekodierter Speicher | nicht gemessen | ≤ 56 MB |
@@ -645,7 +645,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Geräumt, Welle, Bosstod, Niederlage: Effekt oder Musik? | **Musik** (`ak_*`, Stück `defeat`); Weltklänge dafür entfallen | nie zwei Schlussgesten zugleich |
 | Legendärer Fund: Effekt oder Musikakzent? | **Effekt** `drop_*`, auf die Tonart gestimmt; Musik weicht nur | ein Klang am Ort des Gegenstands |
 | Gefahrenbett der Welt? | entfällt, die Musik trägt Spannung, die Welt schweigt | sonst zwei Spannungsflächen |
-| Musik −9/−6 dB unter dem Treffer oder −27/−24 LUFS? | −27 / −26 / −23,5 LUFS, dazu Absenken durch Ereignisse | heute kaum hörbar; Klarheit kommt aus dem Absenken |
+| Musik −9/−6 dB unter dem Treffer oder −27/−24 LUFS? | −25 / −24 / −21,5 LUFS, dazu Absenken durch Ereignisse. Zuerst 2 dB leiser geplant; der Auftraggeber verlangt bei gleicher Prozentzahl etwa gleiche Lautstärke, und im dichten Kampf wären es über 10 dB Abstand gewesen | heute kaum hörbar; Klarheit kommt aus dem Absenken |
 | Herzschlag nach eigenem Puls oder Takt? | Einzelschläge auf dem Takt der Musik | zwei Zeitmaße klingen nach Fehler |
 | Bossruf sofort oder nach Stille? | 0,5 s Stille, dann Ruf, dann Motiv | ein Auftritt, eine Uhr |
 | Phasenakzent und 0,6 s Stille? | Akzent beginnt sofort, seine ersten 0,6 s sind fast still | beides erfüllt |
@@ -682,20 +682,20 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Prüfung | Ziel | Ergebnis |
 |---|---|---|
 | Spitze am Ausgang | ≤ −1 dBTP | ≤ −2,8 |
-| Gesamtlautheit | −18 ± 2 LUFS | −16,4 bis −18,7 |
+| Gesamtlautheit | −18 ± 2 LUFS | −16,1 bis −18,5 |
 | Anschläge je Sekunde | ≤ 25 | bis 23,9 / 22,9 |
 | eigene Treffer stumm; vor 80 ms verdrängt | 0; 0 | 0; 0 |
 | Bossangriffe ohne Ansage | 0 | 0 von 54 (harmloses Ausweichen zählt nicht) |
-| Gefahr über der Mischung, Median je Szene | ≥ 3 dB | 3,5 bis 12,9 dB |
-| „jetzt“ | ≥ 3 dB | ab 6,1 dB |
-| schwerer Treffer / Schaden an mir | ≥ 3 dB | ab 6,0 / ab 6,0 dB |
+| Gefahr über der Mischung, Median je Szene | ≥ 3 dB | ab 3 dB, im Mittel 7,8 / 8,3 dB |
+| „jetzt“ | ≥ 3 dB | ab 4,6 dB |
+| schwerer Treffer / Schaden an mir | ≥ 3 dB | ab 3,7 / ab 3,0 dB (Median ab fünf Fällen) |
 | Verständlichkeit der Sprache (STOI) | ≥ 0,55 | 0,55 bis 0,80; vorher 0,39 bis 0,69 |
-| Bossmusik samt Absenkung (Phase 2) | ≥ −27,5 LUFS | −26,5 bis −27,1 |
-| Musik über die ganze Schleife | siehe 10 | Gebiete −26,1 bis −26,4; je Phase innerhalb ±1,5 |
-| leichter Treffer, alle Schichten | −20 LUFS | −20,5; schwer +3,5, tödlich +4,9 dB |
-| Einzelpegel, 963 Fassungen | ±1,5 dB | kein Ausreißer |
+| Bossmusik samt Absenkung (Phase 2) | ≥ −25,5 LUFS | −23,9 bis −24,5 |
+| Musik über die ganze Schleife | siehe 10 | Gebiete −24,3 bis −24,8; je Phase innerhalb ±1,5 |
+| leichter Treffer, alle Schichten | −20 LUFS | −21,4; schwer +3,5, tödlich +4,9 dB |
+| Einzelpegel, 957 Fassungen | ±1,5 dB | kein Ausreißer |
 | eingestimmte Töne, 115 | ≤ 10 Cent | höchstens 4 |
-| dekodierter Speicher, teuerster Fall | ≤ 56 MB | 54,0 |
+| dekodierter Speicher, teuerster Fall | ≤ 56 MB | 53,2 |
 | Klangregie je Bild | – | nur Abspielen und Schleifen: im Mittel 0,05 bis 0,15 ms, einzelne Bilder bis 15 ms auf ausgelastetem Rechner; samt Regie siehe 9.3 |
 
 Je Szene geprüft wird der Median ab fünf Fällen; was seltener vorkommt, steht nur da (Schaden beim Gefallenen Wächter: ein Fall, am Handy 1,3 dB). **Einzelne Klänge gehen weiter unter:** zu viert mit 18 Gegnern liegen 32 bis 37 % der Schadensklänge unter 3 dB, beim Hohlen Hirsch die Hälfte von acht Warnungen. Die Zahlen gelten für einen festen Zufall; mit anderen Startwerten (`--zufall=2`) wandern die Mediane kleiner Gruppen um 1 bis 3 dB. Ein STOI um 0,6 heißt: Der Satz ist zu verstehen, aber nicht mühelos.
