@@ -3,6 +3,7 @@ import type { AccountResult } from '../../contracts/app';
 import type { DeviceInfo, SaveVersion } from '../../contracts/net';
 import type { Ui } from '../core/ctx';
 import { h, setText, type Child } from '../core/dom';
+import { loadLine, loadRing } from '../core/ring';
 import { btn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { heading } from '../panels/settings/fields';
@@ -24,9 +25,9 @@ export function accountPage(ui: Ui): Page {
 
 /** Ohne offenes Konto */
 function away(ui: Ui): HTMLElement {
-  const s = ui.app.account.state, box = (title: string, text: string, act?: Child) => h('section.acc-away', icon('character'), h('h3', title), h('p', text), act);
+  const s = ui.app.account.state, box = (title: string, text: Child, act?: Child) => h('section.acc-away', icon('character'), h('h3', title), h('p', text), act);
   const go = () => btn(ui, 'Anmelden', () => void desk(ui).signIn(), { tone: 'primary', fk: 'acc-signin' });
-  if (s.status === 'checking') return box('Konto', 'Konto wird geprüft …'); if (s.status === 'unavailable') return box('Konto', `${NO_SERVER} Dein Stand bleibt auf diesem Gerät.`);
+  if (s.status === 'checking') return box('Konto', loadLine('Konto wird geprüft …')); if (s.status === 'unavailable') return box('Konto', `${NO_SERVER} Dein Stand bleibt auf diesem Gerät.`);
   if (s.status === 'expired') return box('Deine Anmeldung ist abgelaufen', 'Dein Spielstand liegt auf diesem Gerät. Melde dich an, damit er wieder in deinem Konto gesichert wird.', go());
   return box('Du spielst ohne Konto', 'Dein Spielstand liegt nur auf diesem Gerät. Mit einem Konto ist er auf dem Server gesichert und du kannst mit anderen spielen. Name und Passwort reichen.', ui.app.session ? h('p.dim', 'Geh zuerst zum Titel zurück, dort kannst du dich anmelden.') : go());
 }
@@ -34,7 +35,7 @@ function away(ui: Ui): HTMLElement {
 type Row = { b: string; small: Child; side?: Child; own?: boolean };
 /** Liste, die der Server füllt: lädt, zeigt, nennt den Fehler und lässt es erneut versuchen. Bis zur Antwort bleibt stehen, was da war. */
 function shelf<T>(ui: Ui, label: string, none: string, ask: () => Promise<AccountResult<T>>, rows: (r: T) => Row[]) {
-  const el = h('ul.acc-list', { 'aria-label': label, 'aria-live': 'polite' }, h('li.dim', 'Wird geladen …')); let turn = 0, last: T | null = null;
+  const el = h('ul.acc-list', { 'aria-label': label, 'aria-live': 'polite' }, h('li.dim', loadLine('Wird geladen …'))); let turn = 0, last: T | null = null;
   const put = (...l: HTMLElement[]) => keepFocus(ui, el, () => el.replaceChildren(...l));
   /** aus der letzten Antwort neu zeichnen */
   const redraw = () => { if (last) { const list = rows(last); put(...(list.length ? list.map((x) => h('li', { class: x.own ? 'own' : '' }, h('div', h('b', x.b), h('small', x.small)), x.side)) : [h('li.dim', none)])); } };
@@ -48,7 +49,7 @@ function shelf<T>(ui: Ui, label: string, none: string, ask: () => Promise<Accoun
 }
 /** Knopf, der auf den Server wartet: gesperrt und mit eigener Beschriftung, bis die Antwort da ist. */
 function task(ui: Ui, label: string, busy: string, glyph: string, run: () => Promise<unknown>, o: { fk?: string; disabled?: boolean } = {}) {
-  let on = false; const b = btn(ui, label, () => { if (on) return; on = true; const t = b.querySelector('span')!; t.textContent = busy; b.setAttribute('aria-disabled', 'true'); b.toggleAttribute('data-off', true); void run().finally(() => { on = false; t.textContent = label; b.removeAttribute('aria-disabled'); b.removeAttribute('data-off'); }); }, { icon: glyph, tone: 'quiet', ...o }); return b;
+  let on = false; const b = btn(ui, label, () => { if (on) return; on = true; const t = b.querySelector('span')!, sign = b.firstElementChild!, ring = loadRing(); sign.replaceWith(ring); t.textContent = busy; b.setAttribute('aria-disabled', 'true'); b.toggleAttribute('data-off', true); void run().finally(() => { on = false; ring.replaceWith(sign); t.textContent = label; b.removeAttribute('aria-disabled'); b.removeAttribute('data-off'); }); }, { icon: glyph, tone: 'quiet', ...o }); return b;
 }
 /** Nach einem Abgleich ändern sich die Fassungen auf dem Server; in einem Raum geschieht das jede Sekunde. */
 const FRESH_MS = 800, FRESH_GAP_MS = 5000;

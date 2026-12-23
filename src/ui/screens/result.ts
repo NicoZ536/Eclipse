@@ -9,6 +9,7 @@ import type { Ui, View } from '../core/ctx';
 import { append, h, setText, type Child } from '../core/dom';
 import { clock, DIFFICULTY_NAME, itemIcon, num } from '../core/format';
 import { attachTip } from '../core/tip';
+import { loadLine, loadRing } from '../core/ring';
 import { bar, btn } from '../core/widgets';
 import { engraved, icon } from '../icons/icon';
 import { rarityMark } from '../panels/hero/raritymark';
@@ -60,7 +61,7 @@ const headOf = (title: string, regionId?: RegionId, difficulty?: DifficultyId, .
 /** Noch ohne Abrechnung: Was die Welt schon verrät, und ob sie unterwegs ist. */
 function pendingSheet(ui: Ui, booking: Booking): Sheet {
   const run = ui.app.session?.state.run, ended = run?.phase === 'victory' ? 'won' : run?.phase === 'failed' ? 'lost' : null, known = ui.app.account.state.status;
-  const text = booking === 'writing' ? [h('p', 'Deine Beute wird verrechnet …')] : booking === 'none' ? [h('p', 'Zu dieser Expedition gibt es keine Auswertung.')] : [h('p', 'Die Auswertung dauert noch etwas.'), known === 'active' || known === 'expired' ? h('p.dim', 'Sie ist in deinem Konto gesichert.') : null];
+  const text = booking === 'writing' ? [h('p', loadLine('Deine Beute wird verrechnet …'))] : booking === 'none' ? [h('p', 'Zu dieser Expedition gibt es keine Auswertung.')] : [h('p', 'Die Auswertung dauert noch etwas.'), known === 'active' || known === 'expired' ? h('p.dim', 'Sie ist in deinem Konto gesichert.') : null];
   return { head: headOf(ended ? HEADING[ended] : 'Expedition beendet', run?.regionId, run?.difficulty), body: h('div.result-pending', { role: 'status' }, engraved('scroll'), text), look: ended ?? 'cut', stages: [], risky: false };
 }
 
@@ -104,14 +105,14 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
  */
 export function resultScreen(ui: Ui): View {
   const { app } = ui, el = h('div.screen.result'), since = performance.now(); let shown: RunSummary | null = null, booking: Booking | null = null, sheet!: Sheet, born = since, clockAt = 0, done = false, warned = false;
-  const status = h('p.result-wait', { role: 'status' }), label = h('span'), box = h('div.result-box.dlg-slab');
+  const wait = h('span'), ring = loadRing(), status = h('p.result-wait', { role: 'status' }, h('span.load-line', ring, wait)), label = h('span'), box = h('div.result-box.dlg-slab');
   const home = h<HTMLButtonElement>('button.btn.primary', { type: 'button', 'data-fk': 'onward', onclick: () => { ui.click(); onward(); } }, icon('campfire'), label);
   const quit = btn(ui, 'Zum Titel', () => void ui.confirm(leaveText('follow', false, null, roomCrew(app.session, app.lobby))).then((ok) => { if (ok) app.quitToTitle(); }), { tone: 'quiet', fk: 'leave' });
 
   /** Wer nicht führt, wartet auf die nächste Welt der Raumleitung: hier die Welt, in der das Warten begann. */ let began: GameSession | null = null, waiting = false;
   const foot = () => {
     const at = document.activeElement, held = at === home || at === quit; if (!(waiting = stillWaits(began, app.session, app.lobby))) began = null;
-    const more = app.moreReceipts, idle = waiting && !more; setText(status, footText({ left: more?.left ?? 0, waiting: idle ? leaderName(app.lobby) : null })); status.hidden = !status.textContent;
+    const more = app.moreReceipts, idle = waiting && !more; setText(wait, footText({ left: more?.left ?? 0, waiting: idle ? leaderName(app.lobby) : null })); status.hidden = !wait.textContent; ring.hidden = !idle;
     setText(label, more || !shown ? 'Weiter' : 'Zurück ans Feuer'); home.firstElementChild!.toggleAttribute('hidden', !!more || !shown); home.hidden = idle || booking === 'writing'; quit.hidden = !idle;
     if (held && (at as HTMLElement).hidden) (idle ? quit : home).focus({ preventScroll: true }); // die Taste, auf der die Tastatur stand, ist gewichen
   };

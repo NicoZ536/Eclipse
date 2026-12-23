@@ -3,6 +3,7 @@ import type { LobbyPlayer, LobbyState } from '../../../contracts/app';
 import type { Ui } from '../../core/ctx';
 import { h, type Child } from '../../core/dom';
 import { nbsp } from '../../core/format';
+import { loadLine } from '../../core/ring';
 import { btn, iconBtn, longName } from '../../core/widgets';
 import { engraved, icon } from '../../icons/icon';
 import { classWord } from '../classword';
@@ -23,7 +24,7 @@ export interface RoomActions {
 const STATE: Record<SeatState, [glyph: string, text: string]> = { lost: ['warn', 'Getrennt'], away: ['map', 'Unterwegs'], ready: ['check', 'Bereit'], leads: ['campfire', 'Raumleitung'], waits: ['clock', 'Wartet'] };
 
 /** Gesperrt, aber weiter ansteuerbar: So behält der Knopf den Fokus, und ein Doppeldruck trifft nicht seinen Nachbarn. */
-const mainBtn = (ui: Ui, label: string, fn: () => void, off: boolean, o: NonNullable<Parameters<typeof btn>[3]>) => { const b = btn(ui, label, () => { if (!off) fn(); }, { ...o, sound: off ? false : undefined }); if (off) b.setAttribute('aria-disabled', 'true'); return b; };
+const mainBtn = (ui: Ui, label: Child, fn: () => void, off: boolean, o: NonNullable<Parameters<typeof btn>[3]>) => { const b = btn(ui, label, () => { if (!off) fn(); }, { ...o, sound: off ? false : undefined }); if (off) b.setAttribute('aria-disabled', 'true'); return b; };
 const moreBtn = (ui: Ui, open: boolean, p: LobbyPlayer, fn: () => void) => { const b = iconBtn(ui, open ? 'close' : 'menu', open ? 'Menü schließen' : `Menü zu ${p.name}`, fn, 'lobby-more'); b.dataset.fk = 'more-' + p.slot; b.setAttribute('aria-expanded', String(open)); return b; };
 
 function seatView(ui: Ui, l: LobbyState, s: Seat, first: boolean, o: RoomActions): Child {
@@ -50,9 +51,9 @@ export function roomView(ui: Ui, l: LobbyState, o: RoomActions): Child {
     h('div.lobby-info.scroll', { 'data-keep': 'info' },
       l.code ? h('div.lobby-invite', h('small', 'Einladungscode'), h('div.lobby-big', { 'aria-label': l.code.split('').join(' ') }, l.code),
         roomOpen(l) ? h('div.row', btn(ui, 'Einladen', () => sendInvite(ui, l), { icon: 'share', title: 'Einladung teilen', fk: 'invite' }), btn(ui, 'Link', () => void ui.copy(l.link || l.code, 'Link kopiert.'), { icon: 'link', title: 'Link kopieren', fk: 'link' })) : known && seats.every((s) => s.player) ? h('small', 'Alle vier Plätze sind besetzt.') : null) : null,
-      l.error ? h('p.bad', { role: 'alert' }, l.error) : null, note ? h('p.dim', { role: 'status' }, note) : null, h('div.lobby-hints', { role: 'status' }, (known || l.error ? roomHints(l) : [lead ? 'Dein Raum wird geöffnet …' : 'Verbindung zum Raum wird aufgebaut …']).map((t) => h('p.dim', nbsp(t)))))),
+      l.error ? h('p.bad', { role: 'alert' }, l.error) : null, note ? h('p.dim', { role: 'status' }, note) : null, h('div.lobby-hints', { role: 'status' }, known || l.error ? roomHints(l).map((t) => h('p.dim', nbsp(t))) : h('p.dim', loadLine(nbsp(lead ? 'Dein Raum wird geöffnet …' : 'Verbindung zum Raum wird aufgebaut …')))))),
     h('div.lobby-acts',
-      known && lead ? mainBtn(ui, o.going ? 'Einen Moment …' : 'Ans Feuer', o.go, !canGo(l) || o.going, { tone: 'primary', icon: 'campfire', fk: 'go' }) : null,
+      known && lead ? mainBtn(ui, o.going ? loadLine('Einen Moment …') : 'Ans Feuer', o.go, !canGo(l) || o.going, { tone: 'primary', icon: o.going ? undefined : 'campfire', fk: 'go' }) : null,
       known && !lead && me && !searching(l) ? mainBtn(ui, me.ready ? 'Doch nicht bereit' : 'Bereit', () => app.setReady(!me.ready), !canReady(l), { tone: me.ready ? undefined : 'primary', icon: me.ready ? undefined : 'check', fk: 'ready' }) : null,
       o.hero && known && !searching(l) ? btn(ui, 'Wanderer wechseln', o.hero, { tone: 'ghost', icon: 'refresh', cls: 'quiet', disabled: o.going, fk: 'hero' }) : null));
 }

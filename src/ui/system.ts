@@ -3,6 +3,7 @@ import { costText } from '../meta/actions';
 import { Regions } from '../sim/registry';
 import type { Ui } from './core/ctx';
 import { h, type Child } from './core/dom';
+import { loadLine, loadRing } from './core/ring';
 import { num } from './core/format';
 import { btn } from './core/widgets';
 import { icon } from './icons/icon';
@@ -50,7 +51,7 @@ export class SystemLayer {
     const { app } = this.ui, s = app.system, game = app.screen === 'game', still = game && app.alone, w = systemWindow(s, still); if (!s.lost) { this.waited = 0; this.late = false; }
     this.sign.hidden = !s.saveError; this.sign.title = s.saveError ?? ''; this.sign.setAttribute('aria-label', `Nicht gesichert. ${s.saveError ?? ''} Zum Spielstand`); this.sign.classList.toggle('mark', game && app.session?.state.run.phase === 'active');
     const aside = s.lost && !still, key = `${w} ${aside} ${this.late} ${game}`; if (key === this.shown) return; this.shown = key;
-    this.note.hidden = !aside; if (aside) this.note.replaceChildren(h('span', this.late ? `Das Bild bleibt aus. ${this.reloadText()}` : 'Bild wird wiederhergestellt …'), ...(this.late ? [btn(this.ui, 'Neu laden', () => void app.reload(), { tone: 'primary' })] : []));
+    this.note.hidden = !aside; if (aside) this.note.replaceChildren(h('span', this.late ? `Das Bild bleibt aus. ${this.reloadText()}` : loadLine('Bild wird wiederhergestellt …')), ...(this.late ? [btn(this.ui, 'Neu laden', () => void app.reload(), { tone: 'primary' })] : []));
     // Nur geöffnet im Baum: Die Tastensteuerung (focusnav) hält jede Rückfrage-Ebene für die oberste
     const was = this.window; this.window = w; if (w) { this.host.replaceChildren(this.build(w)); this.el.append(this.host); } else this.host.remove();
     if (w) this.host.querySelector<HTMLElement>('.btn.primary')?.focus({ preventScroll: true }); if (w !== was) this.changed();
@@ -65,7 +66,7 @@ export class SystemLayer {
     if (w === 'conflict') return this.box('Anderswo weitergespielt', [h('p', 'In einem anderen Fenster liegt ein neuerer Spielstand. Hier wird nichts gespeichert, bis du dich entschieden hast.'),
       h('dl.sys-choice', h('dt', 'Neu laden'), h('dd', 'Du spielst mit dem neueren Stand weiter. Was du seitdem in diesem Fenster gespielt hast, geht verloren.'), h('dt', 'Hier weiterspielen'), h('dd', 'Du behältst diesen Stand. Den anderen findest du in den Einstellungen unter „Frühere Spielstände“.'))],
       btn(ui, 'Hier weiterspielen', () => app.takeOver()), btn(ui, 'Neu laden', () => void app.reload(), { tone: 'primary' }));
-    if (w === 'lost') return this.box('Bild wird wiederhergestellt …', h('p', this.late ? `Das dauert länger als üblich. ${this.reloadText()}` : 'Dein Gerät hat die Grafik kurz abgeschaltet. Das Spiel wartet, bis das Bild wieder da ist.'), ...(this.late ? [btn(ui, 'Neu laden', () => void app.reload(), { tone: 'primary' })] : []));
+    if (w === 'lost') return this.box('Bild wird wiederhergestellt …', h('p', loadRing(), ' ', this.late ? `Das dauert länger als üblich. ${this.reloadText()}` : 'Dein Gerät hat die Grafik kurz abgeschaltet. Das Spiel wartet, bis das Bild wieder da ist.'), ...(this.late ? [btn(ui, 'Neu laden', () => void app.reload(), { tone: 'primary' })] : []));
     const t = recoveredText(app.system.recovered!);
     return this.box(t.title, [h('p', t.intro), t.gains.length ? h('ul.sys-gains', { 'aria-label': 'Geborgen' }, t.gains.map((g) => h('li', g))) : null, t.lost ? h('p.small', `Zurückgeblieben: ${t.lost}.`) : null], btn(ui, 'Weiter', () => app.dismissRecovered(), { tone: 'primary' }));
   }
