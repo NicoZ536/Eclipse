@@ -11,9 +11,9 @@ import type { ExtraCtx, FigureModel } from '../model';
 import type { ClipSet, StanceOverride, StyleId } from '../anim/clips';
 import { arm, bone, boot, cloth, fist, glow, leather, leg, neck, tinted, torso } from '../parts/body';
 import { belt, cape, capeChains, cowl, skirtChains } from '../parts/gear';
-import { FAN, boneMask, fanHalf, soulLight, spineRidge } from './soulcaller_bone';
+import { FAN, boneMask, charm, fanHalf, ribPlate, soulLight, spineRidge } from './soulcaller_bone';
 import { ragHood, scapula, thornRag } from './soulcaller_garb';
-import { HOLLOW, SOUL, banner, bannerChain, bellSleeve, lerp, robe, trimMetal } from './soulcaller_parts';
+import { HOLLOW, PI, SOUL, banner, bannerChain, bellSleeve, lerp, robe, tatters, trimMetal } from './soulcaller_parts';
 import { boneWand, cursedBook, soulGlow, soulstaff, totem } from './soulcaller_weapons';
 
 /** Unterrobe je Stufe: Sackleinen, Grau, Grauschwarz, zuletzt blaugraue Schwere */
@@ -39,26 +39,31 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   // Ketten: Mantel, Robe, helle Bahn vorn; danach starre Zusatzknochen
   rig.bone('x_hang', 'chest', [0, sh, -0.13]);
   const coat = { parent: 'x_hang', y0: sh - 0.02, y1: t >= 3 ? 0.08 : 0.16, w0: 0.2, w1: 0.31, z0: -0.15, z1: -0.3, cols: 4, segs: 4 }, cn = capeChains(rig, { ...coat, stiff: 0.07, drag: 4, gravity: 10 });
-  const rs = { y1: 0.1, r0: [0.142, 0.116] as [number, number], r1: [0.215, 0.235] as [number, number], n: 7, segs: 3 }, rn = skirtChains(rig, { ...rs, pad: 0.025 });
-  const front: V3[] = [[0, sh - 0.12, 0.15], [0.01, hip + 0.1, 0.15], [0.02, hip - 0.16, 0.19], [0.03, hip - 0.42, 0.225], [0.035, hip - 0.68, 0.25]]; bannerChain(rig, 'front', 'chest', front, [0, 0, 1], { pad: 0.06, stiff: 0.16, drag: 5 });
+  const rs = { y1: 0.1, r0: [0.152, 0.12] as [number, number], r1: [0.24, 0.255] as [number, number], n: 7, segs: 3 }, rn = skirtChains(rig, { ...rs, pad: 0.025 });
+  const front: V3[] = [[0, hip + 0.045, 0.145], [0.008, hip - 0.12, 0.185], [0.016, hip - 0.31, 0.215], [0.025, hip - 0.5, 0.235], [0.03, hip - 0.7, 0.25]]; bannerChain(rig, 'front', 'hips', front, [0, 0, 1], { pad: 0.06, stiff: 0.16, drag: 5 });
   const root: V3 = [0, sh - 0.02, -0.17]; for (const S of ['L', 'R']) rig.bone('x_fan' + S, 'chest', root);
   for (let i = 0; i < 3; i++) { const p = SOULS[i]![0]; rig.bone('x_soul' + i, 'chest', [p[0], rig.at('chest')[1] + p[1], p[2]]); }
   if (w === 'cursedbook') { const p = rig.at('wpnL'); rig.bone('x_book', 'wpnL', [p[0], p[1] + 0.22, p[2] + 0.06]); }
 
-  const s = new Sculpt(rig, detail), bn = bone('#ddd1b1', '#a39474'), old = bone('#c4b794', '#8b7c5e'), tr = trimMetal(t), soul = glow(soulGlow(Math.max(1, t)), 0.95);
-  const cl = cloth(...ROBE[t]!), linen = cloth(...LINEN[t]!), wrap = cloth('#7d7361', '#5d5447'), lth = leather('#4a3f37', '#332c28'), mantle = tinted('#45454d', '#26262d', 0.42), cap = tinted('#73737d', '#45454f', 0.72), hem: Paint = t >= 3 ? { c: ['#7f8f8c', '#a9a68c', '#c9c19c'][t - 3]!, rough: 0.7 } : tinted('#6a6a74', '#4a4a54', 0.6);
-  torso(s, cl, { chest: 0.94, waist: 0.86, gaunt: 0.7, depth: 0.96 }); neck(s, wrap);
+  const s = new Sculpt(rig, detail < 0.85 ? detail * 0.9 : detail), bn = bone(...(t >= 4 ? ['#ece4cc', '#b3a68a'] as const : ['#ddd1b1', '#a39474'] as const)), old = bone(...(t >= 4 ? ['#d8ccab', '#9b8c6c'] as const : ['#c4b794', '#8b7c5e'] as const)), tr = trimMetal(t), soul = glow(soulGlow(Math.max(1, t)), 0.95);
+  const cl = cloth(...ROBE[t]!), linen = cloth(...LINEN[t]!), wrap = cloth('#7d7361', '#5d5447'), lth = leather('#4a3f37', '#332c28'), mantle = tinted('#45454d', '#26262d', 0.42), cap = tinted('#73737d', '#45454f', 0.72), rags = tinted('#5a5a64', '#3a3a44', 0.7), hem: Paint = t >= 3 ? { c: ['#7f8f8c', '#a9a68c', '#c9c19c'][t - 3]!, rough: 0.7 } : tinted('#6a6a74', '#4a4a54', 0.6);
+  torso(s, cl, { chest: 0.96, waist: 0.72, hip: 0.84, gaunt: 0.85, depth: 0.96 }); neck(s, wrap);
   s.both((sd) => {
-    arm(s, cl, { r: 0.92, to: 0.56 }); arm(s, wrap, { r: 0.86, from: 0.5 }); leg(s, cl, { r: 0.9 }); boot(s, lth, { sole: leather('#2a2421'), shaft: 0.5, cuff: wrap, size: 0.94 });
+    arm(s, cl, { r: 0.92, to: 0.56 }); arm(s, wrap, { r: 0.86, from: 0.5 }); leg(s, cl, { r: 0.9, from: 0.06 }); boot(s, lth, { sole: leather('#2a2421'), shaft: 0.36, cuff: wrap, size: 0.94 });
     fist(s, old, { size: 1.06, claw: bn, clawLen: 0.035, open: (w !== 'soulstaff' && w !== 'totem') || sd > 0 ? 1 : 0 });
     bellSleeve(s, mantle, { ...(t >= 2 ? { hem } : {}), r: 0.118 + t * 0.005, drop: 0.3, wear: 0.34 - t * 0.04 });
   });
   robe(s, rn, cl, { ...rs, wear: 0.4 - t * 0.04, folds: 1.25, n: 8, nu: 22, dark: 0.68 });
   cape(s, cn, mantle, { ...coat, wear: 0.42 - t * 0.045, folds: 1.5, nu: 17, nv: 8, wrap: 0.13, ...(t >= 3 ? { hem } : {}) });
-  // Brust: Rippenbögen über Leinenbinden, darunter hängt die helle Bahn
-  banner(s, 'front', linen, front, { w0: 0.06, w1: 0.085, point: -0.12, wear: 0.3 - t * 0.04, folds: 0.7, nu: 5, nv: 9, ...(t >= 1 ? { rune: t >= 3 ? soul : cloth('#4a443e') } : {}) });
-  belt(s, lth, { y: hip + 0.03, r: [0.146, 0.122], h: 0.03, buckle: t >= 2 ? tr : bn });
-  s.both(() => { for (let i = 0; i < Math.min(3, 1 + t); i++) { const y = sh - 0.13 - i * 0.062, x = 0.13 - i * 0.012; s.horn([[x * 1.2, y + 0.03, 0.02], [x * 0.98, y + 0.012, 0.115], [x * 0.5, y - 0.012, 0.158], [0.03, y - 0.03, 0.166]], 0.022, old, { skin: ['chest', 'spine'], seg: 5, steps: 6, flat: 0.8, taper: 2.4 }); } });
+  // zweite, kürzere Fetzenlage über der Robe; vorn offen für die helle Bahn
+  tatters(s, rn, rags, { ...rs, len: 0.5 + t * 0.015, gap: 0.42, wear: 0.46 - t * 0.04, n: 7, nu: 16, ...(t >= 2 ? { hem } : {}) });
+  banner(s, 'front', linen, front, { w0: 0.075, w1: 0.1, point: -0.12, wear: 0.3 - t * 0.04, folds: 0.8, nu: 5, nv: 9, ...(t >= 1 ? { rune: t >= 3 ? soul : cloth('#4a443e') } : {}) });
+  // Brust: offener Brustkorb als Panzer; ab Stufe 3 glimmt die gefangene Seele dahinter
+  ribPlate(s, old, { y0: sh - 0.085, n: t >= 2 ? 3 : 2, w: 0.158, d: 0.142, ...(t >= 3 ? { soul: glow(soulGlow(t), 0.8) } : {}), bind: wrap });
+  // Taille: mehrfach gewickeltes Seil, daran Knochenanhänger
+  belt(s, lth, { y: hip + 0.03, r: [0.155, 0.126], h: 0.03, buckle: t >= 2 ? tr : bn });
+  for (const [y, k, z] of [[0.072, 0.93, 0.012], [0.098, 0.87, -0.014]] as const) s.tube(Array.from({ length: 13 }, (_, i): V3 => { const a = (i / 12) * 2 * PI; return [Math.sin(a) * 0.142 * k, hip + y + z * Math.cos(a), Math.cos(a) * 0.12 * k]; }), 0.0115, wrap, { skin: ['hips', 'spine'], seg: 5, steps: 16, noOcc: true });
+  const hung = [[-0.62, 0.09, 0], [0.7, 0.07, 1], [-0.98, 0.05, 2], [1.02, 0.12, 0]] as const; for (const [a, l, kind] of hung.slice(0, 1 + Math.min(3, t))) s.at([Math.sin(a) * 0.182, hip + 0.02, Math.cos(a) * 0.164], [-0.24, a, 0], 1, () => charm(s, t >= 4 ? bn : old, lth, l, kind, 'hips'));
   // Schultern: rechts gebrochenes Schulterblatt, links nur Tuch, ab Stufe 4 mit Fetzenlagen und einem einzelnen Dorn
   cowl(s, cap, { w: 1.12, h: 0.1, drop: 0.24, ...(t >= 2 ? { edge: hem } : {}) });
   if (t >= 2) s.right(() => scapula(s, old, t >= 3 ? tr : bn, 0.98 + t * 0.035));
@@ -73,7 +78,7 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   s.right(() => s.at(root, [-0.4, 0, 0], 1, () => fanHalf(s, fan.R, 'x_fanR', bn, fo)));
   for (let i = 0; i < 3; i++) soulLight(s, 'x_soul' + i, SOULS[i]![1] * (1 + t * 0.03), SOUL, [1, -1, 0.6][i]!);
 
-  let style: StyleId = 'staff', tip = 0.74; const rags = tinted('#5a5a64', '#3a3a44', 0.7);
+  let style: StyleId = 'staff', tip = 0.74;
   if (w === 'totem') { style = 'totem'; s.weapon('R', (k) => { tip = totem(s, k, wt, rags); }); }
   else if (w === 'cursedbook') { style = 'focus'; s.at(rig.at('x_book'), [-0.62, 0, 0], 1.06 + wt * 0.02, () => cursedBook(s, 'x_book', wt)); s.weapon('R', (k) => { tip = boneWand(s, k, wt); }); }
   else s.weapon('R', (k) => { tip = soulstaff(s, k, wt, rags); });

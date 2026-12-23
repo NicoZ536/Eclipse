@@ -50,10 +50,19 @@ float figDots(vec2 c, float dark) { // Punktraster in Flächenkoordinaten, Grö�
   for (int i = 0; i < 2; i++) { float s = exp2(fl + float(i)); vec2 q = c / s; q.x += .5 * floor(q.y); vec2 id = floor(q), j = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5) - .5; float d = length(fract(q) - .5 - j * .35), r = sqrt(clamp(dark, 0., 1.)) * .40, w = fwidth(q.y) * .9 + .02; k += (1. - smoothstep(r - w, r + w, d)) * step(.01, dark) * (i == 0 ? 1. - t : t); }
   return clamp(k, 0., 1.);
 }
-float figInk(float tone) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) * .85 - .06) : engHatch(tone); }
+// Stichlinien schwellen mit dem Schatten an: an der Lichtkante haarfein und abgesetzt, zur Tiefe hin satt, erst dort mit Kreuzlage
+float figLines(float lt) {
+  float mid = smoothstep(.62, .40, lt), low = smoothstep(.40, .06, lt); if (mid + 2. * fwidth(mid) <= .01) return 0.;
+  vec2 p = vEngPos.xy + .010 * sin(vEngPos.yx * 7.3 + 1.7) + .004 * sin(vEngPos.yx * 23.), a = vEngDir.xy, b = normalize(vec2(-a.y, a.x) + a * .45);
+  float c = dot(p, a), d = dot(p, vec2(-a.y, a.x)), v = .5 + .28 * sin(d * 9. + 2.3 * sin(c * 5.)) + .22 * sin(d * 23. - c * 11.);
+  float met = smoothstep(.15, .45, vMatl.x), fw = fwidth(c) * mix(1., .7, met * smoothstep(5., 9., uLinePx)); // Platte: feiner und schmaler gestochen als Tuch, sonst stehen auf hellem Metall Zebrastreifen
+  float h = engLine(c, fw, (.15 * mid + .33 * low) * (.55 + .9 * v) * mix(1., .58, met)) * mix(smoothstep(.30, .52, v + .45 * mid - .2), 1., smoothstep(.02, .3, low));
+  float e = dot(p, b), deep = smoothstep(.18, .02, lt); return max(h, engLine(e, fwidth(e), .26 * deep * (.5 + v)));
+}
+float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) * .85 - .06) : figLines(lt); }
 `;
   s.fragmentShader = 'varying float vSmall; varying float vStip;\n' + s.fragmentShader.replace('* uLinePx)', '* uLinePx * (1. + 1.2 * vSmall))')
-    .replace('float ink = engHatch(tone) * uHatch * uEngHatch;', 'float ink = mix(figInk(tone), smoothstep(.3, .95, 1. - tone) * .7, vSmall * .75) * uHatch * uEngHatch;')
+    .replace('float ink = engHatch(tone) * uHatch * uEngHatch;', 'float ink = mix(figInk(tone, lt), smoothstep(.3, .95, 1. - tone) * .62, vSmall * .9) * uHatch * uEngHatch;')
     .replace('#include <common>', FRAG_HEAD).replace('void main() {', dots + 'void main() {')
     .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
       ${cut ? `float edgeBurn = 0.;
@@ -77,8 +86,8 @@ float figInk(float tone) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) *
       vec3 fN = normalize(vNormal), fV = normalize(vViewPosition), upV = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
       diffuseColor.rgb *= 1. - .8 * vMatl.z; // Leuchtendes trägt seine Farbe über die Emission, sonst bleicht es aus
       vec3 alb0 = diffuseColor.rgb; float ry = dot(reflect(-fV, fN), upV), band = smoothstep(.12, .5, ry) * (1. - .75 * smoothstep(.72, .92, ry)) + .8 * smoothstep(.95, .985, ry);
-      float form = vMatl.y * 1.4 * mix(1., .62 + 1.0 * band, vMatl.x * .75);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .76), vMatl.x * smoothstep(.40, .44, ry) * smoothstep(.80, .76, ry) * .5);
+      float form = vMatl.y * 1.4 * mix(1., .62 + 1.0 * band, vMatl.x * (.75 - .45 * vSmall));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .76), vMatl.x * smoothstep(.40, .44, ry) * smoothstep(.80, .76, ry) * (.5 - .3 * vSmall)); // klein im Bild: ruhige Fläche statt Flecken
       // Zwei Lichtstufen mit klarer Kante, dazwischen ein schmaler Halbton; Schatten als violettblaue Lasur
       vec3 light0 = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(alb0, vec3(.02)); float lt = (dot(light0, vec3(.3, .59, .11)) + .2 + .1 * dot(fN, upV)) * form, aw = fwidth(lt) * .8 + .008;
       float sHalf = smoothstep(.36 - aw, .36 + aw, lt), sLit = smoothstep(.60 - aw, .60 + aw, lt), sDeep = smoothstep(.17 - aw, .17 + aw, lt);

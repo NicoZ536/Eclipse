@@ -2,6 +2,7 @@
 import type { V3 } from '../core/rig';
 import { type Paint, type Sculpt, type Skin } from '../core/sculpt';
 import { armFrame, glow, metal } from '../parts/body';
+import { strap } from '../parts/gear';
 
 const PI = Math.PI, lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const VOID: Paint = { c: '#191226', rough: 1, noise: 0, ao: false, raw: true };
@@ -94,6 +95,25 @@ export function jerkin(s: Sculpt, p: Paint, p2: Paint, trim: Paint, o1: { back?:
 export function softCap(s: Sculpt, p: Paint, trim: Paint, k = 1) {
   const sk: Skin = () => ['armL', 0.6, 'shL', 0.4];
   armFrame(s, () => { for (const [y, r, h] of [[-0.045, 0.094, 0.075], [0, 0.102, 0]] as const) s.plate((u, v) => { const a = lerp(-1.95, 1.95, u), pt = Math.exp(-((a / 0.5) ** 2)); if (h) return [Math.cos(a) * r * k * (1 + v * 0.05), y * k - v * (h + 0.022 * pt) * k, Math.sin(a) * r * k * 1.06]; const e = lerp(1.35, -0.3 - 0.25 * pt, v), c = Math.cos(e); return [(Math.cos(a) * c * r - 0.012) * k, Math.sin(e) * 0.09 * k + 0.004, Math.sin(a) * c * r * 1.08 * k]; }, p, { skin: sk, trimPaint: trim, nu: 6, nv: h ? 1 : 3, trim: 0.1, from: [0, -0.05, 0], thick: 0.01, hatch: h ? 1.42 : 0.5 }); });
+}
+/** Bauchharnisch: drei übereinanderliegende Winkel aus gehärtetem Leder, Spitze zur Mitte; nur der unterste trägt die Metallkante */
+export function lamellar(s: Sculpt, p: Paint, edge: Paint, trim: Paint, o: { n?: number; y0?: number; y1?: number; k?: number } = {}) {
+  const h = s.rig.body.hipH, sh = s.rig.at('armL')[1], Y = (t: number) => h + (sh - h) * t, n = o.n ?? 3, k = o.k ?? s.rig.body.shW / 0.188, a0 = o.y0 ?? 0.6, a1 = o.y1 ?? 0.12;
+  for (let i = n - 1; i >= 0; i--) { const t0 = lerp(a0, a1, i / n), t1 = t0 - (a0 - a1) / n * 1.5; s.plate((u, v) => { const a = lerp(-1.3, 1.3, u), m = 1 - Math.abs(a) / 1.3, t = lerp(t0, t1, v) - 0.1 * m ** 1.4 * v + 0.05 * (1 - m), w = Math.min(1, Math.max(0, (t - 0.18) / 0.45)), g = 0.021 + 0.006 * v + (n - i) * 0.0015; return [Math.sin(a) * (lerp(0.134, 0.176, w) * k + g), Y(t), Math.cos(a) * (lerp(0.101, 0.133, w) + g)]; }, p, { skin: ['spine', 'chest', 'hips'], trimPaint: i === n - 1 ? trim : edge, nu: 8, nv: 1, trim: 0.13, from: [0, Y((t0 + t1) / 2), 0], thick: 0.007, raise: 0.004, hatch: 0.7, studs: 3, ridge: (u) => 0.008 * Math.exp(-(((u - 0.5) / 0.09) ** 2)) }); }
+}
+/** Schulterriemen mit Wurfmessern: a oben, b unten; die Messer stecken quer in ledernen Schlaufen */
+export function bandolier(s: Sculpt, p: Paint, blade: Paint, trim: Paint, a: V3, b: V3, o: { n: number; bulge: number; w?: number }) {
+  strap(s, p, a, b, { w: o.w ?? 0.028, bulge: o.bulge, buckle: trim, at: 0.06 }); const dx = b[0] - a[0], dy = b[1] - a[1], ang = Math.atan2(dx, -dy), sk: Skin = ['chest', 'spine'];
+  for (let i = 0; i < o.n; i++) { const t = 0.24 + (i / Math.max(1, o.n - 1)) * 0.52; s.at([lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t) + o.bulge * Math.sin(t * PI) + 0.018], [0, 0.35 - t * 0.5, ang + 1.9], 0.95, () => throwKnife(s, sk, blade, trim, 1.05)); }
+}
+/** Riemen über Spann und Knöchel (links, Nahstufe) */
+export function bootWraps(s: Sculpt, p: Paint) {
+  const a = s.rig.at('footL'); for (const [y, z, r, q, tilt] of [[1.12, 0.0, 0.054, 0.062, 0.25], [0.62, 0.055, 0.053, 0.055, 1.0]] as const) s.at([a[0], a[1] * y, z], [tilt, 0, 0], 1, () => s.loft([[-0.012, 0.96], [-0.009, 1.06], [0.009, 1.06], [0.012, 0.96]].map(([d, e]) => ({ p: [0, d!, 0] as V3, r: [r * e!, q * e!] as [number, number] })), p, { skin: 'footL', seg: 9, crease: 30, noOcc: true }));
+}
+/** Messerscheide am Oberschenkel mit zwei Riemen (links) */
+export function thighSheath(s: Sculpt, p: Paint, wrap: Paint, trim: Paint) {
+  const h = s.rig.at('legL'), x = h[0] + 0.1, y = h[1] - 0.2, sk = 'legL'; for (const d of [0.055, -0.045]) s.loft([[-0.012, 0.96], [-0.009, 1.05], [0.009, 1.05], [0.012, 0.96]].map(([q, e]) => ({ p: [h[0], y + d + q!, 0.006] as V3, r: [0.1 * e! * (1 - d * -0.6), 0.107 * e! * (1 - d * -0.6)] as [number, number] })), wrap, { skin: sk, seg: 9, crease: 30, noOcc: true });
+  s.at([x + 0.012, y, 0.02], [0, 0, 0.1], 1, () => { s.loft([{ p: [0, 0.09, 0], r: [0.014, 0.03], n: 3 }, { p: [0, 0.05, 0], r: [0.017, 0.034], n: 3 }, { p: [0, -0.08, 0], r: [0.013, 0.025], n: 3 }, { p: [0, -0.13, 0], r: [0.005, 0.008] }], p, { skin: sk, seg: 7, caps: true, crease: 45 }); s.loft([{ p: [0, 0.082, 0], r: [0.019, 0.036], n: 3 }, { p: [0, 0.1, 0], r: [0.019, 0.036], n: 3 }], trim, { skin: sk, seg: 7, caps: true, crease: 30, noOcc: true }); s.tube([[0, 0.1, 0], [0, 0.19, 0.006]], 0.0115, grip, { skin: sk, seg: 6, steps: 2, noOcc: true }); s.ball([0, 0.198, 0.006], 0.016, trim, { skin: sk, seg: 6, rows: 4, noOcc: true }); });
 }
 /** Wurfmesser: Ring, Griff, kurze Klinge. Rahmen: +Y Klinge. */
 export function throwKnife(s: Sculpt, sk: Skin, blade: Paint, trim: Paint, k = 1, sheath?: Paint) {

@@ -6,6 +6,7 @@ import type { QualitySettings } from '../quality';
 import { thinSteps } from './core/lod';
 import { bakeSteps } from './core/sculpt';
 import { shadowSteps } from './core/shadow';
+import { limitsFor } from './core/stages';
 import { finishSteps, type Steps } from './core/tables';
 import { RiggedFigure } from './figure';
 import { HERO_MODELS, MODELS } from './models';
@@ -23,19 +24,20 @@ export interface Figure {
 }
 const DEFAULT_LOOK: FigureLook = { weapon: 'none', armorTier: 1, weaponTier: 1, tint: '#5a3fa0' };
 /** Rasterweiten und Flächenanteile je Figurenart in Modellmetern; Bosse stehen etwa doppelt so groß da, gewöhnliche Gegner sind im Spielbild nur 60–90 Bildpunkte hoch. */
-const NEAR = { hero: { body: 0.032, keep: 0.74 }, ally: { body: 0.05, keep: 0.66 }, foe: { body: 0.07, keep: 0.62 }, boss: { body: 0.04, keep: 0.68 } };
-const FAR = { hero: { body: 0.075, keep: 0.6, drop: 0.004 }, ally: { body: 0.08, keep: 0.55, drop: 0.006 }, foe: { body: 0.09, keep: 0.5, drop: 0.008 }, boss: { body: 0.06, keep: 0.6, drop: 0.004 } };
-/** Unterhalb der hohen Stufe: vereinfachte Netze für Nähe und Ferne und eine grobe Hülle, die nur farbige Umrisse trägt. */
-function* slim(m: FigureModel, id: string): Steps {
-  const kind = id in BOSS ? 'boss' : id in HERO_MODELS ? 'hero' : id.startsWith('c_') || id.startsWith('npc_') ? 'ally' : 'foe', fine = new Set([m.rig.id('head')]), hull = m.height / 24, full = m.geometry;
-  m.geometry = yield* thinSteps(full, { ...NEAR[kind], hull, fine }); m.far = yield* thinSteps(full, { ...FAR[kind], hull }); m.solid = full; full.userData.unseen = true;
+const NEAR = { hero: { body: 0.038, keep: 0.7, drop: 0.0012 }, mate: { body: 0.046, keep: 0.7, drop: 0.0015 }, ally: { body: 0.06, keep: 0.64 }, foe: { body: 0.09, keep: 0.58, drop: 0.002 }, boss: { body: 0.044, keep: 0.66 } };
+export const FAR = { hero: { body: 0.09, keep: 0.55, drop: 0.006 }, mate: { body: 0.095, keep: 0.54, drop: 0.006 }, ally: { body: 0.095, keep: 0.52, drop: 0.006 }, foe: { body: 0.13, keep: 0.45, drop: 0.012 }, boss: { body: 0.07, keep: 0.58, drop: 0.005 } };
+/** Netze fürs Spiel: vereinfacht für die Spielansicht und die Ferne, dazu eine grobe Hülle, die nur farbige Umrisse trägt. Das volle Netz (`solid`) kommt nur ins Bild, wenn die Kamera ganz nah ist. */
+function* slim(m: FigureModel, id: string, detail: number): Steps {
+  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : 'foe', fine = new Set([m.rig.id('head')]), hull = m.height / 24, full = m.geometry;
+  const near = NEAR[kind].body * (high ? 0.75 : 1); m.limits = limitsFor(near, FAR[kind].body);
+  m.geometry = yield* thinSteps(full, { ...NEAR[kind], body: near, hull, fine }); m.far = yield* thinSteps(full, { ...FAR[kind], hull, fine }); m.solid = full; full.userData.unseen = true;
 }
 const cache = new Map<string, FigureModel>();
 /** angefangene Modelle; wer eines davon braucht, führt es zu Ende */
 const building = new Map<string, Steps<FigureModel>>();
 function* build(k: string, id: string, look: FigureLook, detail: number): Steps<FigureModel> {
   const b = [HERO_MODELS[id], MODELS[id], MODELS['lost'], HERO_MODELS['guardian']].find(Boolean)!, m = b(look, detail);
-  yield; yield* bakeSteps(m.geometry); if (detail < 1 && !m.ghost) yield* slim(m, id); cache.set(k, m); return m;
+  yield; yield* bakeSteps(m.geometry); if (detail < 1 && !m.ghost) yield* slim(m, id, detail); cache.set(k, m); return m;
 }
 /** Wie `figureModel`, aber in Schritten von höchstens etwa einer Millisekunde. */
 export function* figureModelSteps(id: string, look: FigureLook | null, detail = 1): Steps<FigureModel> {
@@ -47,7 +49,8 @@ export function* figureModelSteps(id: string, look: FigureLook | null, detail = 
 }
 /** Liefert das geteilte Modell einer Figur; `id` ist ClassId, CompanionId, EnemyId, SummonId oder NPC-ID. */
 export function figureModel(id: string, look: FigureLook | null, detail = 1): FigureModel { return finishSteps(figureModelSteps(id, look, detail)); }
-const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.65 : q.tier === 'medium' ? 0.78 : 1) : q.tier === 'low' ? 0.5 : q.tier === 'medium' ? 0.65 : 1);
+/** Aufwand je Stufe; genau 1 heißt Menüvorschau: volles Netz ohne Vereinfachung. Über 0,85 zeichnet Sculpt auch die Nahstufe (Nieten, Nähte, Lider). */
+const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.65 : q.tier === 'medium' ? 0.78 : 0.95) : q.tier === 'low' ? 0.5 : q.tier === 'medium' ? 0.65 : 0.9);
 /** Woran man eine Heldenfigur unterscheidet: Waffe, Stufe von Rüstung und Waffe, Farbe */
 export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.weapon}|${l.armorTier}|${l.weaponTier}|${l.tint}` : '');
 /** Steht das Modell dieser Figur schon bereit? Sonst kostet ihr Bau 50 bis 400 ms am Stück. */

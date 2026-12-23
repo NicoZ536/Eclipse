@@ -12,11 +12,12 @@ import { arm, boot, fist, foreFrame, glow, tinted, torso } from '../parts/body';
 import { belt, strap } from '../parts/gear';
 import type { Builder } from './index';
 import { dagger, shadowblade, shortsword } from './shade_blades';
-import { VIOLET, crowShoulder, dark, foldSleeve, goldTrim, halfWing, jerkin, scarf, shadeHood, shadeMask, softCap, throwKnife, trousers, wrapGreave } from './shade_gear';
+import { VIOLET, bandolier, bootWraps, crowShoulder, dark, foldSleeve, goldTrim, halfWing, jerkin, lamellar, scarf, shadeHood, shadeMask, softCap, thighSheath, throwKnife, trousers, wrapGreave } from './shade_gear';
 import { keepUpright, panel, panelChains, type Panel } from './shade_panels';
 
-const LEATHER: [string, string][] = [['#69627a', '#4b4558'], ['#645d78', '#474158'], ['#5e5775', '#423c55'], ['#5b5276', '#3f3856'], ['#574d74', '#3c3454'], ['#554a73', '#3a3153']];
-const INNER: [string, string][] = [['#554f63', '#3e394a'], ['#504a60', '#3a3548'], ['#4c465d', '#363145'], ['#4a435d', '#352f45'], ['#48405c', '#332d44'], ['#463e5c', '#322b43']];
+/** Drei klar getrennte Tonwerte: Untergewand fast schwarz, gehärtetes Leder darüber heller, Wickel am hellsten */
+const LEATHER: [string, string][] = [['#7b728a', '#5a5269'], ['#7c7192', '#5b5170'], ['#7d719a', '#5b5076'], ['#7e70a0', '#5a4e7b'], ['#7d6da4', '#584a7e'], ['#7d6ba9', '#564682']];
+const INNER: [string, string][] = [['#544d62', '#3b3546'], ['#514a63', '#383247'], ['#4e4763', '#353046'], ['#4c4463', '#332d46'], ['#4a4163', '#312b46'], ['#483f63', '#302945']];
 
 /** Tief geduckt, Gewicht auf dem vorderen Bein, Kopf angehoben: Das Gesicht muss der Kamera (55°) entgegensehen. Linke Klinge deckt vorn, rechte liegt ausholend seitlich. */
 const CROUCH: StanceOverride = { hip: [0.03, -0.235, -0.03], hipR: [0.18, -0.42, 0], spine: [0.18, 0.14, 0.03], chest: [0.11, 0.22, 0.03], head: [-0.84, 0.1, 0], R: [-0.66, -0.42, 0.06], dR: [-0.66, 0.42, 0.7], L: [0.34, -0.36, 0.68], dL: [0.3, 0.45, 0.84], fR: [-0.08, 0, -0.34, 0.32, -0.25], fL: [0.05, 0, 0.3, 0, 0.1] };
@@ -50,18 +51,21 @@ function shade(look: FigureLook, detail: number): FigureModel {
   // höchste Stufe: drei Schattenmesser schweben hinter der freien Schulter
   const knives = t >= 5 ? [0, 1, 2].map((i) => rig.bone('x_knife' + i, 'chest', [-0.26 - i * 0.13, sh + 0.34 - i * 0.13, -0.22])) : [];
 
-  const s = new Sculpt(rig, detail), lea = dark(...LEATHER[t]!), inner = dark(...INNER[t]!), wrap = dark('#7d7590', '#5d566c'), tr = goldTrim(t), feather = t >= 3 ? dark('#6f6595', '#494064') : dark('#6c6484', '#464058'), gl = glow(VIOLET[t]!, 0.85);
+  const s = new Sculpt(rig, detail < 0.85 ? detail * 0.95 : detail), lea = dark(...LEATHER[t]!), inner = dark(...INNER[t]!), wrap = dark('#7d7590', '#5d566c'), tr = goldTrim(t), feather = t >= 3 ? dark('#6f6595', '#494064') : dark('#6c6484', '#464058'), gl = glow(VIOLET[t]!, 0.85);
   // Kapuze hell, Halstuch deutlich dunkler: sonst verschmilzt der Kopf mit den Schultern
   const hoodPaint = tinted('#d6d6de', '#a2a2ad'), wrapPaint = tinted('#74747f', '#4e4e59'), tailPaint = tinted('#9c9ca8', '#6c6c78'), hem: Paint = t >= 2 ? { c: tr.c, rough: 0.6 } : dark('#8b8396'), edge: Paint = t >= 2 ? hem : dark('#6a6377');
 
   torso(s, inner, { chest: 0.97, waist: 0.93, depth: 0.96 });
   s.both((side) => {
     arm(s, wrap, { r: 0.96, from: 0.47 }); foldSleeve(s, inner); trousers(s, inner); fist(s, lea, { size: 1.06 });
-    boot(s, lea, { sole: dark('#2c2636'), shaft: 0.62, size: 1.06, cuff: lea, toe: 0.2 }); wrapGreave(s, wrap, t >= 1 ? lea : wrap, tr, { shin: t >= 1, knee: t >= 4 || side > 0 });
-    foreFrame(s, () => { for (let i = 0; i < 3; i++) { const y = -0.045 - i * 0.062, r = 0.056 - i * 0.005; s.loft([{ p: [0.004, y - 0.024, 0], r: r * 0.94 }, { p: [0, y - 0.018, 0], r: r * 1.08 }, { p: [-0.004, y + 0.02, 0], r: r * 1.12 }, { p: [-0.004, y + 0.026, 0], r: r * 0.98 }], i === 1 ? wrap : lea, { skin: 'foreL', seg: 9, crease: 30 }); } });
+    boot(s, lea, { sole: dark('#2c2636'), shaft: 0.62, size: 1.06, cuff: lea, toe: 0.2 }); s.fine(() => bootWraps(s, wrap)); wrapGreave(s, wrap, t >= 1 ? lea : wrap, tr, { shin: t >= 1, knee: t >= 4 || side > 0 });
+    foreFrame(s, () => { for (let i = 0; i < 3; i++) { const y = -0.045 - i * 0.062, r = 0.056 - i * 0.005; s.loft([{ p: [0.004, y - 0.024, 0], r: r * 0.94 }, { p: [0, y - 0.018, 0], r: r * 1.08 }, { p: [-0.004, y + 0.02, 0], r: r * 1.12 }, { p: [-0.004, y + 0.026, 0], r: r * 0.98 }], i === 1 ? wrap : lea, { skin: 'foreL', seg: 9, crease: 30 }); }
+      // Klingenschiene außen am Unterarm
+      if (t >= 1) s.plate((u, v) => { const x = (u - 0.5) * 2, w = 0.9 * (1 - 0.75 * v ** 2); return [0.063 - 0.012 * v + 0.012 * Math.cos(x * 1.2), 0.02 - v * 0.225, Math.sin(x * w) * 0.058]; }, lea, { skin: 'foreL', trimPaint: tr, nu: 3, nv: 3, trim: 0.13, from: [0, -0.1, 0], thick: 0.008, noOcc: true, studs: 2, ridge: (u) => 0.012 * Math.exp(-(((u - 0.5) / 0.16) ** 2)) }); });
   });
   jerkin(s, lea, dark(LEATHER[t]![1]), t >= 1 ? tr : wrap);
-  strap(s, wrap, [0.15, sh - 0.02, 0.1], [-0.13, hip + 0.11, 0.1], { w: 0.03, bulge: 0.08 }); strap(s, wrap, [0.15, sh - 0.02, -0.09], [-0.13, hip + 0.11, -0.1], { w: 0.026, bulge: 0.05 });
+  // Bauchwinkel, Messergurt über der Brust, Scheide am rechten Schenkel
+  lamellar(s, lea, wrap, t >= 1 ? tr : wrap, { n: t >= 2 ? 3 : 2, y0: t >= 2 ? 0.58 : 0.46 }); bandolier(s, wrap, dark('#d4d0e0', '#a49dba', { metal: 0.5 }), t >= 1 ? tr : wrap, [0.15, sh - 0.02, 0.1], [-0.13, hip + 0.11, 0.115], { n: Math.min(5, 2 + (t >> 1)), bulge: 0.092 }); s.right(() => thighSheath(s, lea, wrap, t >= 1 ? tr : wrap)); strap(s, wrap, [0.15, sh - 0.02, -0.09], [-0.13, hip + 0.11, -0.1], { w: 0.026, bulge: 0.05 });
   belt(s, wrap, { buckle: tr, pouch: lea, pouches: 1, r: [0.152, 0.122], h: 0.03, y: hip + 0.05 });
   for (const [P, ph, c] of [[FL, 0, 0.14], [FR, 2, 0.2], [BK, 4, 0.12]] as const) panel(s, P, lea, { edge, edgeW: 0.09, hem: edge, hemW: 0.07, wear: t ? 0.03 : 0.14, nu: 5, nv: 6, folds: 0.01, foldN: 1.5, phase: ph, cut: (u) => c * Math.abs(u - 0.5) * 2 });
 
