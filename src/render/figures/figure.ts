@@ -16,6 +16,7 @@ import { BodyDynamics } from './anim/body';
 import { ChainSim, type Capsule } from './anim/chains';
 import { bakeMove, fan, getClip, stancePose, variants } from './anim/clips';
 import { CARRY, RELAXED } from './anim/gestures';
+import { SIGNATURE } from './anim/people';
 import { bulkOf } from './anim/bulk';
 import { HURT, actsOf, speech, stirsFor, type Act, type Stirs } from './anim/stir';
 import type { Side } from './anim/reactions';
@@ -95,7 +96,7 @@ export class RiggedFigure implements Figure {
     if (this.quad) solveQuad(S, this.P, m.quad!); else { S.dt = dt; if (this.feet) settleHips(S, this.P, m.rig.body, this.opts, this.sag, dt); solveBiped(S, this.P, m.rig.body, this.opts); }
     for (const i of this.stiff) S.follow(i); // Zusatzknochen starr; Ketten setzen ihre Knochen danach selbst
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = cos(ry), sn = sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
-    applyRoot(S, this.P, this.LL, S.n); if (!this.quad) clearFloor(S, this.P, this.LL / 0.89); if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail); this.root.updateWorldMatrix(true, false); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
+    applyRoot(S, this.P, this.LL, S.n); if (!this.quad) clearFloor(S, this.P, this.LL / 0.89); if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail, a.dead || a.downed ? this.opts.bulk?.wide : 0); this.root.updateWorldMatrix(true, false); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
   }
   /** Zusatzknochen ohne eigene Kette, dazu jene, an denen ein solcher hängt */ private stiff: number[];
   private stage: Stage = 1;
@@ -130,7 +131,7 @@ export class RiggedFigure implements Figure {
   private away = false; private high = 0; /** Ausdauer im letzten Bild */ private wind = 0; /** letztes Bild, in dem die Figur im Blick war; außerhalb rechnet sie nur jedes vierte */ private drawn = -1;
   private inserted = false; private other = false; private resumed = false;
   private play(name: AnimClip, a: Actor, resume = false) {
-    const m = this.model, mv = a.dead || a.downed ? undefined : m.moves, x = a.action, id = x?.id ?? '';
+    const m = this.model, mv = a.dead || a.downed ? undefined : m.moves ?? SIGNATURE[nameOf(m.key)], x = a.action, id = x?.id ?? '';
     // Eigene Bewegung der Aktion; ein eingeschobener Clip (Hammerschlag mitten im Schmieden) erkennt sich an seiner abweichenden Dauer
     let own: Clip | null = null; this.inserted = false; this.resumed = resume; const move = (n: string) => (mv![n] ? this.pick('#' + n, fan(mv![n]!)) : null);
     if (mv && x) { const main = resume || Math.abs((a.anim.dur || 0) - x.windup - x.active - x.recover) < 0.06; if (!main) this.inserted = !!(own = move(`${id}:${name}`)); else { if (mv[id + '~']) this.other = !this.other; own = move(this.other && mv[id + '~'] ? id + '~' : id); } }
@@ -266,7 +267,7 @@ export class RiggedFigure implements Figure {
 /** Bewegungen, die im ersten Gefecht gebraucht werden, bäckt die Bühne vorher: Eine kostet 0,3 bis 1 ms, und eine ganze Gruppe holt oft im selben Bild aus. Ein Schritt je Bewegung. */
 export function* rehearse(m: FigureModel): Steps {
   const quad = m.rig.kind === 'quad', st = quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance), all = new Set<Move>();
-  for (const o of [...Object.values(m.moves ?? {}), ...Object.values(m.clips ?? {})]) if (o) for (const s of SIDES) for (const v of fan(o, s)) all.add(v);
+  for (const o of [...Object.values(m.moves ?? SIGNATURE[nameOf(m.key)] ?? {}), ...Object.values(m.clips ?? {})]) if (o) for (const s of SIDES) for (const v of fan(o, s)) all.add(v);
   for (const c of FIRST) if (!m.clips?.[c]) for (const s of SIDES) for (const v of quad ? quadVariants(c, s) : variants(m.style, c, s, nameOf(m.key))) all.add(v);
   for (const v of stirsFor(m).alert) all.add(v);
   for (const v of all) { bakeMove(v, st, quad); yield; }
