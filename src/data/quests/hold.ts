@@ -2,6 +2,7 @@
  * Feuer halten: erst an zwei Stellen Brennholz holen, dann am letzten Ort ein Feuer entzünden und gegen sechs Wellen verteidigen. Sie kommen aus wechselnden
  * Richtungen, und jeder zweite Angreifer geht auf das Feuer los. Nachlegen macht es wieder groß, der Vorrat ist knapp.
  */
+import type { QuestKeep } from '../chapters';
 import type { Actor, MapRoom } from '../../contracts/sim';
 import { solidAt } from '../../sim/movement';
 import type { World } from '../../sim/World';
@@ -14,25 +15,32 @@ import { crew } from './crew';
 import { banish, everyone, fx } from '../events/kit';
 import { SPARE, helpUp, lure, mend, raiseWard, tendWard, type Ward } from './ward';
 
-const WAVES = 6, /** So lange dauert die letzte Welle höchstens, s */ LAST = 80; /** So viel des Feuers verzehrt sich je Sekunde */ const BURN = 0.0022; /** Ein Scheit bringt so viel zurück */ const LOG = 0.4;
+const WAVES = 6, /** So lange dauert die letzte Welle höchstens, s */ LAST = 80; /** So viel des Feuers verzehrt sich je Sekunde */ const BURN = 0.0022; /** Ein Scheit bringt so viel zurück */ const LOG = 0.4; /** Scheite beim Entzünden, auch wenn das Holz aus einem früheren Versuch stammt */ const STOCK = 5;
 interface Hold extends Ward { lit: boolean; /** Scheite */ wood: number; pile: number; wave: number; /** Richtungen dieser Welle */ from: { x: number; z: number }[]; /** Pfeil zeigt dorthin bis */ until: number; ways: { x: number; z: number }[]; won: boolean; /** Zone, die die Flammen zeichnet */ glow: number; /** Zeit in der letzten Welle */ last: number }
 const memo = (w: World): Hold => (w.mem.hold ??= { id: 0, help: 0, spare: SPARE, share: 1, lit: false, wood: 1, pile: 0, wave: 0, from: [], until: 0, ways: [], won: false, glow: 0, last: 0 });
-const FIRE = { def: 'ward_fire' as const, name: 'Das Feuer', hp: 3.2, prompt: 'Feuer wieder entzünden', fell: 'Das Feuer ist aus. Entzündet es wieder!', lost: 'Das Feuer ist endgültig erloschen. Der Auftrag ist gescheitert.' };
+const FIRE: QuestKeep = {
+  look: 'brazier', fire: true, stock: 'log', name: 'Das Feuer', short: 'Feuer', bring: 'Bringt das Holz zur Feuerstelle', start: 'Entzündet das Feuer', prompt: 'Feuer entzünden', seen: 'Sie haben das Feuer gesehen. Folgt dem Pfeil, von dort kommen sie!',
+  feed: 'Holz nachlegen', fell: 'Das Feuer ist aus. Entzündet es wieder!', again: 'Entzündet das Feuer wieder', retry: 'Feuer wieder entzünden', lost: 'Das Feuer ist endgültig erloschen. Der Auftrag ist gescheitert.', boon: 'Das Feuer gibt euch Kraft',
+};
+/** Was hier gehalten wird: das Feuer oder das, was der Auftragstext nennt */
+const keepOf = (w: World): QuestKeep => textOf(w)?.keep ?? FIRE;
+const look = (w: World) => { const k = keepOf(w); return { def: k.fire ? ('ward_fire' as const) : ('ward_site' as const), name: k.name, hp: 3.2, prompt: k.retry, fell: k.fell, lost: k.lost }; };
+const spark = (w: World, at: { x: number; z: number }, r: number) => (keepOf(w).fire ? fx(w, at, 'ignition', 'fire', r) : fx(w, at, 'seal_break', 'arcane', r));
 
 addQuest('hold', {
-  place(s, mark, n) {
+  place(s, mark, n, text) {
     if (n < 2) { putMark(s, mark ?? { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 }, n); s.put('stump', -1.9, 0.5); return; }
-    putMark(s, { look: 'brazier', prompt: '', hold: 1.6, lit: true }, n);
+    putMark(s, { look: text?.keep?.look ?? FIRE.look, prompt: '', hold: 1.6, lit: true }, n);
   },
   setup() {},
   update(w, dt) {
     const q = questOf(w), m = memo(w); if (q.complete) return;
     markRooms(w).forEach((r, n) => { if (n < 2 && !w.mem.spawned[r.id] && !q.marks[n]!.done && w.players.some((p) => inRoom(r, p, 14))) startFight(w, r.id, { kind: 'guard', waves: [crew(w, r.depth, 0.9), crew(w, r.depth, 0.7, n ? 1 : 0)] }); });
-    if (!m.lit) { const i = markThing(w, 2); if (i && q.done >= 2) i.prompt = 'Feuer entzünden'; return; } const a = tendWard(w, m, FIRE), r = markRooms(w)[2]!; if (w.state.run.phase !== 'active') return;
+    if (!m.lit) { const i = markThing(w, 2); if (i && q.done >= 2) i.prompt = keepOf(w).prompt; return; } const a = tendWard(w, m, look(w)), r = markRooms(w)[2]!; if (w.state.run.phase !== 'active') return;
     if (a) { const k = q.marks[2]!; a.x = a.px = k.x; a.z = a.pz = k.z; } // steht in der Feuerschale
     if (a) a.hp = Math.max(1, a.hp - a.stats.maxHp * BURN * dt); flames(w, m, a);
     // Ist es aus, glimmt die Schale nicht mehr, und nur das Entzünden hilft.
-    const bowl = markThing(w, 2), pile = w.state.interactables.find((i) => i.id === m.pile); if (bowl) { bowl.state = a || m.won ? 2 : 0; bowl.prompt = ''; } if (pile) pile.prompt = a && m.wood >= 1 ? `Holz nachlegen (${m.wood})` : '';
+    const bowl = markThing(w, 2), pile = w.state.interactables.find((i) => i.id === m.pile); if (bowl) { bowl.state = a || m.won ? 2 : 0; bowl.prompt = ''; } if (pile) pile.prompt = a && m.wood >= 1 ? `${keepOf(w).feed} (${m.wood})` : '';
     // Die letzte Welle hält nicht ewig durch: Wer dann noch steht, gibt auf.
     if (m.wave === WAVES && !m.won && (m.last += dt) > LAST) banish(w, w.state.actors.filter((e) => e.team === 'foes' && e.mem.roomId === r.id).map((e) => e.id), 'fire');
     if (m.won) { if (a) a.radius = 0.2; /* niemand bleibt daran hängen */ w.state.interactables = w.state.interactables.filter((i) => i.id !== m.help && i.id !== m.pile); everyone(w, (p) => giveXp(w, p.id, 90)); finishQuest(w, r, r.id); }
@@ -41,28 +49,28 @@ addQuest('hold', {
     const q = questOf(w), m = memo(w), i = markThing(w, 2);
     if (!m.lit) {
       const rooms = markRooms(w), open = [0, 1].filter((n) => !q.marks[n]!.done), here = open.find((n) => rooms[n]!.id === w.mem.here), text = `${textOf(w)?.goal ?? 'Holt Brennholz'} (${2 - open.length}/2)`;
-      if (open.length) return here !== undefined ? { text, at: q.marks[here] } : { text, rooms: open.map((n) => rooms[n]!.id) }; return w.mem.here === rooms[2]!.id ? { text: 'Entzündet das Feuer', at: i } : { text: 'Bringt das Holz zur Feuerstelle', rooms: [rooms[2]!.id] };
+      if (open.length) return here !== undefined ? { text, at: q.marks[here] } : { text, rooms: open.map((n) => rooms[n]!.id) }; return w.mem.here === rooms[2]!.id ? { text: keepOf(w).start, at: i } : { text: keepOf(w).bring, rooms: [rooms[2]!.id] };
     }
-    const help = m.help && w.state.interactables.find((o) => o.id === m.help); if (help) return { text: 'Entzündet das Feuer wieder', at: help };
-    return { text: `${textOf(w)?.then ?? 'Haltet das Feuer am Brennen'} · Welle ${m.wave} von ${WAVES} · Feuer ${Math.round((q.guard?.share ?? 1) * 100)} %`, at: w.state.time < m.until && m.from[0] ? m.from[0] : q.marks[2] };
+    const help = m.help && w.state.interactables.find((o) => o.id === m.help); if (help) return { text: keepOf(w).again, at: help };
+    return { text: `${textOf(w)?.then ?? 'Haltet das Feuer am Brennen'} · Welle ${m.wave} von ${WAVES} · ${keepOf(w).short} ${Math.round((q.guard?.share ?? 1) * 100)} %`, at: w.state.time < m.until && m.from[0] ? m.from[0] : q.marks[2] };
   },
 });
 QUEST_USE.hold = {
   canUse: (w, i) => (i.data.n === 2 ? questOf(w).done >= 2 && !memo(w).lit : i.data.pile ? !!i.prompt : true),
   use(w, i) {
-    const m = memo(w), q = questOf(w); if (i.data.help) { helpUp(w, m, FIRE, i); fx(w, i, 'ignition', 'fire', 3); return; }
-    if (i.data.pile) { const a = w.actor(m.id); if (!a || a.dead || m.wood < 1) return; m.wood--; mend(w, a, LOG); fx(w, a, 'ignition', 'fire', 3); if (m.wood < 1) i.state = 2; return; }
-    if (i.data.n < 2) { m.wood += 2; i.prompt = ''; markDone(w, i.data.n, { boon: 'Warm für den Weg' }); healOrb(w, i.x, i.z, 0.2); return; }
-    i.state = 2; m.lit = true; fx(w, i, 'ignition', 'fire', 5); m.wood += Math.max(0, 4 - 2 * q.done); raiseWard(w, m, FIRE, i.x, i.z); const r = roomById(w, i.roomId)!, p = w.freeSpot(i.x + 2.4, i.z + 1.8, 0.7); m.ways = entries(w, r);
-    m.pile = w.addInteractable({ kind: 'quest', x: p.x, z: p.z, rot: 0.4, radius: 1, state: 0, prompt: `Holz nachlegen (${m.wood})`, hold: 0.8, roomId: -1, data: { n: -1, look: 'log', pile: true } }).id; next(w, m, 1);
+    const m = memo(w), q = questOf(w); if (i.data.help) { helpUp(w, m, look(w), i); spark(w, i, 3); return; }
+    if (i.data.pile) { const a = w.actor(m.id); if (!a || a.dead || m.wood < 1) return; m.wood--; mend(w, a, LOG); spark(w, a, 3); if (m.wood < 1) i.state = 2; return; }
+    if (i.data.n < 2) { i.prompt = ''; markDone(w, i.data.n, { boon: 'Warm für den Weg' }); healOrb(w, i.x, i.z, 0.2); return; }
+    i.state = 2; m.lit = true; spark(w, i, 5); m.wood = STOCK; raiseWard(w, m, look(w), i.x, i.z); const r = roomById(w, i.roomId)!, p = w.freeSpot(i.x + 2.4, i.z + 1.8, 0.7); m.ways = entries(w, r);
+    m.pile = w.addInteractable({ kind: 'quest', x: p.x, z: p.z, rot: 0.4, radius: 1, state: 0, prompt: `${keepOf(w).feed} (${m.wood})`, hold: 0.8, roomId: -1, data: { n: -1, look: keepOf(w).stock, pile: true } }).id; next(w, m, 1);
     const waves = Array.from({ length: WAVES }, (_, k) => crew(w, r.depth, (0.74 + k * 0.045) * (w.players.length > 1 ? 0.76 : 1), k === 3 || k === 5 ? 1 : 0));
-    startFight(w, r.id, { kind: 'ambush', waves, onSpawn: (_w, e, k) => { comeFrom(w, m, e, k); lure(e, m, k); }, onWave: (_w, k) => { next(w, m, k); if (k === 4) for (const h of w.players) offerBoons(w, h.id, { title: 'Das Feuer gibt euch Kraft' }); healOrb(w, r.x, r.z, w.players.length > 1 || k % 2 ? 0.25 : 0.1); }, onDone: () => { m.won = true; } });
+    startFight(w, r.id, { kind: 'ambush', waves, onSpawn: (_w, e, k) => { comeFrom(w, m, e, k); lure(e, m, k); }, onWave: (_w, k) => { next(w, m, k); if (k === 4) for (const h of w.players) offerBoons(w, h.id, { title: keepOf(w).boon }); healOrb(w, r.x, r.z, w.players.length > 1 || k % 2 ? 0.25 : 0.1); }, onDone: () => { m.won = true; } });
   },
 };
 /** Flammen über der Feuerstelle: so groß wie das Feuer noch Leben hat. Verletzen niemanden. */
 function flames(w: World, m: Hold, a: Actor | null) {
   const z = w.state.zones.find((o) => o.id === m.glow); if (!a) { if (z) { w.state.zones = w.state.zones.filter((o) => o !== z); m.glow = 0; } return; } const r = Math.round((0.35 + 0.75 * (a.hp / a.stats.maxHp)) * 10) / 10;
-  if (!z) m.glow = w.spawnZone({ look: 'flame_circle', element: 'fire', team: 'heroes', ownerId: 0, x: a.x, z: a.z, shape: { k: 'circle', r }, life: 1e6 }).id; else if (z.shape.k === 'circle' && z.shape.r !== r) z.shape = { k: 'circle', r };
+  if (!z) m.glow = w.spawnZone({ ...(keepOf(w).fire ? { look: 'flame_circle', element: 'fire' as const } : { look: 'seal', element: 'arcane' as const }), team: 'heroes', ownerId: 0, x: a.x, z: a.z, shape: { k: 'circle', r }, life: 1e6 }).id; else if (z.shape.k === 'circle' && z.shape.r !== r) z.shape = { k: 'circle', r };
 }
 /** Stellen am Raumrand in Richtung der Nachbarräume; bei Sackgassen dazu freie Stellen gegenüber */
 function entries(w: World, r: MapRoom): { x: number; z: number }[] {
@@ -72,6 +80,6 @@ function entries(w: World, r: MapRoom): { x: number; z: number }[] {
 /** Nächste Welle: andere Richtung als eben, ab der vierten von zwei Seiten */
 function next(w: World, m: Hold, k: number) {
   m.wave = k; const n = m.ways.length; if (!n) return; m.from = k < 4 || n < 2 ? [m.ways[(k - 1) % n]!] : [m.ways[(k - 1) % n]!, m.ways[(k + Math.floor(n / 2)) % n]!].filter((v, i, l) => l.indexOf(v) === i); m.until = w.state.time + 5;
-  tell(w, k === 1 ? 'Sie haben das Feuer gesehen. Folgt dem Pfeil, von dort kommen sie!' : m.from.length > 1 ? `Welle ${k}: Sie kommen von zwei Seiten!` : `Welle ${k}: Sie kommen aus einer anderen Richtung!`, 'bad');
+  tell(w, k === 1 ? keepOf(w).seen : m.from.length > 1 ? `Welle ${k}: Sie kommen von zwei Seiten!` : `Welle ${k}: Sie kommen aus einer anderen Richtung!`, 'bad');
 }
 function comeFrom(w: World, m: Hold, e: Actor, k: number) { const t = m.from[k % m.from.length]; if (!t) return; const p = w.freeSpot(t.x + w.rng.range(-1.6, 1.6), t.z + w.rng.range(-1.6, 1.6), e.radius, t); e.x = e.px = p.x; e.z = e.pz = p.z; }
