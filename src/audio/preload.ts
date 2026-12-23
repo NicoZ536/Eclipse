@@ -13,6 +13,7 @@ import { FAMILIES, MATERIAL, touchOf, weaponOf } from './hits';
 import { kitOf, lightSound, signsOf } from './kits';
 import { MANIFEST, SOUNDS } from './manifest';
 import { BOSS_KEY, KEY, pulseOf } from './music';
+import { questSounds } from './quests';
 import { STEP_SOUNDS, treadsOf } from './steps';
 import { ARENA } from './worldCues';
 
@@ -69,9 +70,9 @@ const open = (g: GameSession) => { const keys = g.map?.rooms.filter((r) => r.tag
 /** Akzente, die mitten in einem Bosskampf kommen können */ const ALWAYS = ['gefallen', 'aufgerichtet', 'aufstieg', 'segen'];
 /** … und im übrigen Lauf */ const RUN = ['geraeumt', 'welle', 'elite', 'hinterhalt'], SEALS = ['siegel', 'letztes_siegel'];
 /** Musikalische Akzente samt Puls und Ton. `boss`: sobald alle Siegel gebrochen sind; `fight`: er lebt und kämpft, dann braucht es die des Gebiets nicht. */
-export function scoreSounds(id: RegionId, boss: BossId | null = null, fight = false): string[] {
+export function scoreSounds(id: RegionId, boss: BossId | null = null, fight = false, dark = false): string[] {
   const key = KEY[id] ?? 'd', of = (l: string[], k: string) => l.map((x) => `ak_${x}_${k}`); if (id === 'hub') return [`ak_aufstieg_${key}`];
-  return [...(boss ? [...['auftritt', 'phase', 'tod'].flatMap((x) => (x === 'phase' ? [2, 3].map((n) => `ak_boss_phase_${boss}_${n}`) : [`ak_boss_${x}_${boss}`])), ...of(ALWAYS, BOSS_KEY[boss])] : []), ...of(ALWAYS, key), ...(fight ? [] : [...of([...RUN, ...(boss ? ['ton'] : SEALS)], key), ...(boss ? [] : [pulseOf(id)])])];
+  return [...(boss ? [...['auftritt', 'phase', 'tod'].flatMap((x) => (x === 'phase' ? [2, 3].map((n) => `ak_boss_phase_${boss}_${n}`) : [`ak_boss_${x}_${boss}`])), ...of(ALWAYS, BOSS_KEY[boss])] : []), ...of(ALWAYS, key), ...(fight ? [] : [...of([...RUN, ...(boss ? ['ton'] : dark ? [...SEALS, 'ton'] : SEALS)], key), ...(boss ? [] : [pulseOf(id)])])];
 }
 /**
  * Waffe und Fähigkeiten einer Figur. Beim Koop-Gast fehlt setup (nicht übertragen); dort gelten alle freigeschalteten der Klasse.
@@ -97,18 +98,19 @@ export function firstFight(me: Actor | undefined, id: RegionId, boss: BossId | n
   const foes = Regions.find(id)?.enemies ?? []; return [...new Set([...CORE, ...(me ? kitSounds(me) : []), ...(speaker ? [] : DEEP), ...(boss ? bossSounds(boss, heroes).filter((n) => !isTail(n)) : foeSounds(id)), ...STEP_SOUNDS, ...foes.flatMap((e) => treadsOf(e.id))])];
 }
 /** Fund, Oberfläche, Truhen und Eliten im Lauf: liegen undekodiert im Vorrat und werden beim ersten Mal in wenigen Hundertsteln fertig (Player wartet darauf). Dekodiert wären es gut 2 MiB. */
-const SPARE = /^(legendary|item_(rare|epic|mythic)|drop_(epic|legendary|mythic)|chest_(t3|t4|burst|creak)|chest|portal|portal_build|shrine|equip|seal_break|ui_(talent|boon_offer|dialog_next|map_open|map_close|attribute|bag_open|bag_close|pick|wear_.*|unwear|lock|unlock)|break_(urn|barrel)|elite_(mark|death)|ambush_hit|pool_poison|foe_(heal|shield_on|summon|beam|heave)|ak_(aufstieg|segen)_.*)$/;
+const SPARE = /^(legendary|item_(rare|epic|mythic)|drop_(epic|legendary|mythic)|chest_(t3|t4|burst|creak)|chest|portal|portal_build|shrine|equip|seal_break|ui_(talent|boon_offer|dialog_next|map_open|map_close|map_zoom|map_slip|attribute|bag_open|bag_close|pick|wear_.*|unwear|lock|unlock)|break_(urn|barrel)|elite_(mark|death)|ambush_hit|pool_poison|foe_(heal|shield_on|summon|beam|heave)|ak_(aufstieg|segen)_.*)$/;
 /** Späte Klänge eines Bosses: Wandlung, Tod und Schleifen langer Kanäle. Am Tor im Vorrat, dekodiert in den ersten Sekunden seines Kampfes. */
 const TAIL = /^(ak_boss_(phase|tod)_.*|boss_(.*_(phase|death)|empower)|.._strain_loop|do_(drain|glide|gap|gap_loop|image_loop|pull_loop)|at_(rain_start|flood_go|forge_start|ward_on)|hs_ring_(grow|shut)|eh_seal_start|seal_appear|heart_collapse|eh_dark_loop|eh_sealed_loop|eh_light_fade|beam_out|at_bellows|do_weep|fg_judge_loop|fg_doom|at_white)$/, isTail = (n: string) => TAIL.test(n);
-/** Teilt die Wünsche einer Lage: `ready` muss dekodiert bereitliegen, `stock` nur undekodiert. In der Heimatbasis bleibt alles bereit. */
+/** In der Heimatbasis erst mit dem Fenster dekodiert, in dem sie klingen (`UI_NEXT`) */ const DRAWER = /^ui_(temper_full|travel|map_(zoom|slip)|pot_(in|out))$/;
+/** Teilt die Wünsche einer Lage: `ready` muss dekodiert bereitliegen, `stock` nur undekodiert. In der Heimatbasis bleibt fast alles bereit. */
 export function share(names: readonly string[], id: RegionId, boss: boolean): { ready: string[]; stock: string[] } {
-  const later = (n: string) => id !== 'hub' && (SPARE.test(n) || (!boss && isTail(n))); return { ready: names.filter((n) => !later(n)), stock: names.filter(later) };
+  const later = (n: string) => id === 'hub' ? DRAWER.test(n) : (SPARE.test(n) || (!boss && isTail(n))); return { ready: names.filter((n) => !later(n)), stock: names.filter(later) };
 }
 
 /** Ladeplan einer Lage: `names` dekodiert, `later` nur im Vorrat, `first` vor allem anderen. In der Basis zuerst ihre eigenen Klänge; sobald das Ziel (`aim`) feststeht und draußen zuerst der erste Kampf. */
 export function planFor(s: Scene, wants: string[][], aim: RegionId | null, speaker: boolean): { names: string[]; later: string[]; first: string[] } {
-  const id = s.g.state.spec.regionId, boss = bossAhead(s), rest = scoreSounds(id, boss, !!s.boss), first = id !== 'hub' ? firstFight(s.me, id, boss, speaker, s.boss ? headsOf(s) : 1) : aim ? firstFight(s.me, aim, null, speaker) : [];
-  const { ready, stock } = share(id === 'hub' ? [...START, ...[...wants].reverse().flat(), ...rest] : urgent([...START, ...wants.flat(), ...rest]), id, !!s.boss); return { names: [...new Set([...ready, ...first])], later: [...stock, ...(boss ? ELITE : []), ...(boss && !s.boss ? packOf(boss, headsOf(s)).flatMap(voicesOf) : []), ...nextSounds(id)], first };
+  const id = s.g.state.spec.regionId, boss = bossAhead(s), rest = scoreSounds(id, boss, !!s.boss?.boss, s.g.state.run.quest?.kind === 'dark'), first = id !== 'hub' ? firstFight(s.me, id, boss, speaker, s.boss ? headsOf(s) : 1) : aim ? firstFight(s.me, aim, null, speaker) : [];
+  /* Was der Auftrag selbst erklingen lässt, kommt oft mitten im Kampf */ const must = new Set(questSounds(s.g.state.run.quest)), { ready, stock: spare } = share(id === 'hub' ? [...START, ...[...wants].reverse().flat(), ...rest] : urgent([...START, ...wants.flat(), ...rest]), id, !!s.boss?.boss); const stock = spare.filter((n) => !must.has(n)); return { names: [...new Set([...ready, ...spare.filter((n) => must.has(n)), ...first])], later: [...stock, ...(boss ? ELITE : []), ...(boss && !s.boss ? packOf(boss, headsOf(s)).flatMap(voicesOf) : []), ...nextSounds(id)], first };
 }
 
 /** Takt des Nachladens im Kampf in s: je Takt höchstens eine Datei dekodieren */ const BEAT = 0.05; /** … was der Kampf noch nicht braucht, nur so oft */ const TRICKLE = 0.4; /** Abrufe zugleich, solange der erste Kampf noch fehlt */ const RUSH = 10; /** So oft in s wird nach Gescheitertem gesehen */ const AGAIN = 0.5;

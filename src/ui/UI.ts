@@ -212,8 +212,8 @@ class UiShell implements Ui {
   }
   private askLayer = h('div.layer.layer-ask');
   private answer(v: boolean) { const f = this.asking; this.asking = null; this.askLayer.replaceChildren(); this.syncInput(); this.giveBack(this.below.ask); f?.(v); }
-  act(action: MetaAction, success?: string, sound: Parameters<AudioApi['ui']>[0] = 'success'): ActionResult {
-    let r!: ActionResult; this.keepOpen(() => { r = this.app.act(action); }); if (r.ok) this.guard.settle(); this.audio.ui(r.ok ? sound : 'error');
+  act(action: MetaAction, success?: string, sound: Parameters<AudioApi['ui']>[0] = 'success', pitch?: number): ActionResult {
+    let r!: ActionResult; this.keepOpen(() => { r = this.app.act(action); }); if (r.ok) this.guard.settle(); this.audio.ui(r.ok ? sound : 'error', r.ok ? pitch : undefined);
     if (!r.ok) this.toast(r.message ?? 'Das geht gerade nicht.', 'bad'); else {
       // Erreichte Ziele hängen an der Meldung der Aktion; auf dem Telefon wird daraus sonst ein Textblock.
       const [own = '', ...goals] = (r.message ?? '').split(/(?: · |^)Ziel erreicht: /); const text = success ?? own;
