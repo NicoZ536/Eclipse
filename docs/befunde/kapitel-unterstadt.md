@@ -2,6 +2,18 @@
 
 Gebaut auf `claude/eclipse-i-leistung`, nach der gemeinsamen Form in `kapitel-frostkrone.md`, Teil 1. Ohne Etappe 7 ist davon nichts zu sehen.
 
+## Stand: ruht
+Das Kapitel ist spielbar und geprüft, wartet aber auf den Umbau der Missionen im Grundspiel (`docs/MISSIONEN.md` auf `claude/kind-ptolemy-tos089`). Danach gelten dieselben Regeln auch hier.
+
+**Rückmeldungen der Leitung, erledigt:** Der Kartenhelfer bleibt unter der alten Grenze von 400 kB. Die Merker der Unterstadt stehen mit Grund in `tests/carry.tables.ts`, der Umzug mitten im Lauf ist getestet. Kerzenwand und Handglocke sind Requisiten, keine Flächen oder Geschosse, und stehen darum in der Liste der Requisiten in `tests/render.fx.test.ts`. Es gilt Kurve 2, gebremst wird nur über `LATE_XP` und `QUEST_GRIT`.
+
+**Vor der Freigabe noch zu tun:**
+1. Jeder Auftrag bekommt einen eigenen Abschnitt `q_<auftrag>` statt der sechs geteilten Ausschnitte (Regel 1).
+2. Die Wege führen nach vorn. Heute enden Siegel, Befreiung, Geleit, Bergung und Der Glocke nach auf allen sechs Schauplätzen im Nachbarraum des Starts (Regeln 2 bis 4).
+3. An jedem Ziel ein anderer Ablauf (`beats`). `sleepers` und `lure` passen besonders gut zur Stille (Regel 5).
+4. Der Faktor 0,06 für die Erfahrung stammt aus der Rechnung in `tests/meta.after.ts`. Nach dem Umbau mit `e2e/etappenkurve.mjs` und dem Laufbot neu messen; die Läufe dort liefen noch mit 0,13.
+5. Die Probe für Etappe 1 auf dem Frostkrone-Kapitel ist nicht wiederholt.
+
 ![Portal, Der Glocke nach, Film](kapitel-unterstadt.jpg)
 
 ## Die Geschichte in fünf Sätzen
