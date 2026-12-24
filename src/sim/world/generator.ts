@@ -53,8 +53,8 @@ function placeOf(x: RoomCtx): Stage {
 /** Abschnitte legen ihre Wege selbst fest */
 const charted = (g: RegionGen, p: Plan): Plan => { g.chart?.(p); return p; };
 function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, attempt: number): LevelMap {
-  const g = REGION_GENS[region], rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
-  const site = spec.quest && questSite(spec.quest), plan = charted(g, makePlan(site?.layout ?? rng.pick(LAYOUTS[region].filter((l) => !l.quest)), rng, g.route)), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
+  const site = spec.quest && questSite(spec.quest), whole = REGION_GENS[region], g = (site && whole.sections?.[site.id]) ?? whole, rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
+  const plan = charted(g, makePlan(site?.layout ?? rng.pick(LAYOUTS[region].filter((l) => !l.quest)), rng, g.route)), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
   c.stages = plan.rooms; const sides = planSides(c, plan, region);
   const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)]));
 
@@ -80,7 +80,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   }
   for (const r of plan.rooms) mods.get(r.id)!.shape?.(ctx.get(r.id)!);
   for (const r of plan.rooms) populate(ctx.get(r.id)!, sides.get(r.id), region, !!site);
-  marks.forEach((r, n) => { placeMark(spec.quest!, markSpot(ctx.get(r.id)!), n); });
+  marks.forEach((r, n) => { const at = mods.get(r.id)!.mark; placeMark(spec.quest!, at ? new Stage(c, c.rng, r.x + at[0], r.z + at[1], BACK + Math.PI, r.id) : markSpot(ctx.get(r.id)!), n); });
   for (const r of plan.rooms) mods.get(r.id)!.dress(ctx.get(r.id)!);
   for (const l of plan.links) for (let i = 3, n = 0; i < l.pts.length - 3; i += 3, n++) {
     const p = l.pts[i]!, a = l.pts[i - 1]!, b = l.pts[i + 1]!; if (c.owner[c.idx(p.x, p.z)]) continue;

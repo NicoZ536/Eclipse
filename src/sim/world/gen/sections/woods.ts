@@ -28,8 +28,8 @@ export const WOODS: Site[] = [
   at('q_woods_letters', { place: 'Im Kiesbett des Totenbachs', w: 168, h: 124, start: 'S', marks: 'A C D', end: 'D',
     nodes: { S: ['start', 20, 98, 9], A: ['fight', 48, 66, 12], B: ['fight', 84, 90, 11], G: ['side', 92, 48, 8], C: ['fight', 122, 78, 12], D: ['key', 144, 36, 13] },
     links: 'S-A A-B B-C C-D B~G' }),
-  at('q_woods_herbs', { place: 'Im alten Klostergarten', w: 150, h: 128, start: 'S', marks: 'A C D', end: 'E',
-    nodes: { S: ['start', 22, 104, 9], A: ['fight', 58, 104, 12], B: ['fight', 58, 66, 11], C: ['fight', 94, 66, 12], G: ['side', 56, 28, 8], D: ['fight', 94, 28, 12], E: ['fight', 130, 30, 10] },
+  at('q_woods_herbs', { place: 'Im alten Klostergarten', w: 150, h: 128, start: 'S', marks: 'A C D', end: 'E', // Kreuzgang: hinunter, unten herum, drüben wieder hinauf
+    nodes: { S: ['start', 22, 24, 9], A: ['fight', 60, 24, 12], B: ['fight', 60, 66, 11], C: ['fight', 60, 104, 12], G: ['side', 24, 84, 8], D: ['fight', 104, 104, 12], E: ['fight', 104, 62, 10] },
     links: 'S-A A-B B-C C-D D-E B~G' }),
   at('q_woods_wagon', { place: 'An der Furt', w: 166, h: 136, start: 'S', marks: 'A B C', end: 'E',
     nodes: { S: ['start', 22, 110, 9], A: ['fight', 34, 70, 12], B: ['fight', 80, 56, 12], F: ['side', 78, 96, 8], C: ['key', 124, 40, 13], E: ['fight', 140, 84, 12] },
