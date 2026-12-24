@@ -216,15 +216,6 @@ export class Nav {
   pathLength(ax: number, az: number, bx: number, bz: number, radius: number, key = 0): number {
     const r = this.route(ax, az, bx, bz, radius, key); return r ? r.f.cost[r.i]! / 10 : Infinity;
   }
-  /** Der ganze Weg als Ecken, auch über die übliche Suchweite hinaus; null = kein Weg. Einmalig beim Aufbau eines Auftrags, darum ohne Rechenbudget. */
-  trace(ax: number, az: number, bx: number, bz: number, radius: number): { x: number; z: number }[] | null {
-    const { reach, built } = this, out = [{ x: ax, z: az }]; this.reach = 2000; this.built = 0; let x = ax, z = az, least = Infinity, idle = 0, found = false;
-    for (let k = 0; k < 600 && idle < 12; k++) {
-      const p = this.waypoint(x, z, bx, bz, radius); if (!p) break; x = p.x; z = p.z; out.push({ x, z }); if (x === bx && z === bz) { found = true; break; }
-      const left = this.pathLength(x, z, bx, bz, radius); if (left < least - 0.05) { least = left; idle = 0; } else idle++;
-    }
-    this.reach = reach; this.built = built; return found ? out : null;
-  }
   /** Hängt diese Stelle selbst am Wegenetz zu b? Anders als `pathLength`, das von einer Nische aus auch die nächste offene Zelle nimmt: Dort kommt man heraus, aber nicht wieder hinein. */
   reachable(x: number, z: number, bx: number, bz: number, radius: number): boolean {
     const own = Math.floor(z) * this.w + Math.floor(x); for (const c of TRIES[sizeClass(radius)]!) { const f = this.field(bx, bz, c, 0); if (!f) return false; if (f.cost[own]! < INF) return true; } return false;
