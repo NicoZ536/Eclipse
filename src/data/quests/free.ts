@@ -18,10 +18,10 @@ import { inRoom } from '../../sim/world/encounters';
 import { GROUND } from '../../sim/world/gen/canvas';
 import { everyone, fx, stalk } from '../events/kit';
 
-interface Freed { /** Weg der Helden, dem die Befreiten folgen */ trail: { x: number; z: number }[]; lead: number; /** Überfall auf dem letzten Stück gewesen */ ambush: number; /** Kampf am Ausgang läuft */ last: boolean; /** nächster Wurf je Befreitem */ next: Record<number, number> }
-const memo = (w: World): Freed => (w.mem.freed ??= { trail: [], lead: 0, ambush: 0, last: false, next: {} });
+interface Freed { /** Weg der Helden, dem die Befreiten folgen */ trail: { x: number; z: number }[]; lead: number; /** Überfall auf dem letzten Stück gewesen */ ambush: number; /** Zeit seit dem letzten Käfig, s */ free: number; /** Kampf am Ausgang läuft */ last: boolean; /** nächster Wurf je Befreitem */ next: Record<number, number> }
+const memo = (w: World): Freed => (w.mem.freed ??= { trail: [], lead: 0, ambush: 0, free: 0, last: false, next: {} });
 const followers = (w: World): Interactable[] => w.state.interactables.filter((i) => i.kind === 'npc' && i.data.freed);
-const SPEED = 7.4, GAP = 3; /** Steinwurf: Reichweite in m, Abstand zwischen zwei Würfen in s, Schaden als Anteil der Kraft des Helden */ const THROW = 9, PAUSE = 2.4, HURT = 0.35;
+const SPEED = 7.4, GAP = 3; /** Atempause nach dem letzten Käfig, falls der Ausgang gleich dort liegt, s */ const BREATH = 3; /** Steinwurf: Reichweite in m, Abstand zwischen zwei Würfen in s, Schaden als Anteil der Kraft des Helden */ const THROW = 9, PAUSE = 2.4, HURT = 0.35;
 
 addQuest('free', {
   place(s, m, n) {
@@ -38,7 +38,7 @@ addQuest('free', {
     for (const i of w.state.interactables) if (i.kind === 'npc' && i.data.caged && q.marks[i.data.n]?.done) { delete i.data.caged; i.state = 2; }
     markRooms(w).forEach((r, n) => { if (!w.mem.spawned[r.id] && !q.marks[n]!.done && !beatAt(w, n) && w.players.some((p) => inRoom(r, p, 14))) startFight(w, r.id, { kind: 'guard', waves: [crew(w, r.depth, 0.9, n ? 1 : 0), crew(w, r.depth, 0.6)], onWave: () => breather(w, r) }); });
     follow(w, m, dt); if (!q.complete) help(w, m); if (q.complete || q.done < q.need || m.last || !l) return;
-    raid(w, m, l); if (!fightIn(w, end.id) && w.players.some((p) => w.isAlive(p) && inRoom(end, p, -2))) lastStand(w, m);
+    raid(w, m, l); if ((m.free += dt) > BREATH && !fightIn(w, end.id) && w.players.some((p) => w.isAlive(p) && inRoom(end, p, -2))) lastStand(w, m);
   },
   /** Der Kampf am Ausgang: bis zum Ende kommt niemand mehr dazu */ finale: (w) => memo(w).last, tail: true,
   note: (w) => memo(w).ambush,
