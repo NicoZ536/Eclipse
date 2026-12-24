@@ -179,6 +179,7 @@ export const valtheris: ChapterDef = {
       acts: [{ look: 'barrel', count: 3, line: 'Lockt die Verlorenen zu den Ölfässern', call: 'Brannoc zeigt auf die Ölfässer. Lockt die Verlorenen dorthin!' }, { look: 'charcoal_kiln', count: 3, line: 'Zerschlagt die drei Kohlenmeiler', call: 'In den alten Meilern nisten Schattlinge. Zerschlagt sie!' }, { foe: 'cursed_knight', name: 'Der Altgeselle', line: 'Besiegt den Altgesellen', call: 'Hier hat einmal Brannocs Altgeselle gearbeitet. Er erkennt ihn nicht mehr.', done: 'Brannoc nimmt seinen Hammer und sagt lange nichts.' }],
       why: 'In der Schmiedegasse von Valtheris gab es die besten Schmiede im Land. Brannoc will dort Werkzeug holen. Er kämpft nicht, passt also auf ihn auf.',
       mark: { look: 'weapon_rack', prompt: '', npc: 'brannoc' },
+      talk: ['Hier hat mein Meister gelernt. Und dessen Meister auch.', 'Hört ihr das? Früher war es in dieser Gasse nie so still.', 'Gleich kommt der Hof der Schwertfeger. Da wollte ich als Junge hin.', 'Das reicht. Ich will wieder an mein eigenes Feuer.'],
       goal: 'Bringt Brannoc zu den Werkstätten', found: ['Brannoc hat eine Zange gefunden. Er lächelt fast.', 'Brannoc hat einen Amboss gefunden. Den lässt er doch lieber stehen.', 'Brannoc hat den Hammer. Bringt ihn zum Tor der Schmiedezunft!'],
       then: 'Bringt Brannoc zum Tor der Schmiedezunft', won: 'Brannoc ist wieder zu Hause. „Gut“, sagt er, und das ist bei ihm viel.',
     },
