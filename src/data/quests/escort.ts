@@ -2,6 +2,7 @@
  * Geleit: Jemand aus dem Hof muss drei Orte aufsuchen und danach weiter zum Ausgang. Er geht voraus und erzählt unterwegs, wartet auf Nachzügler und holt auf, wenn die Helden schneller sind.
  * An jedem Ort hat er etwas zu tun, und genau dann greifen Gegner an. Auf dem letzten Weg lauert noch ein Rudel.
  */
+import { exact as Math } from '../../core/exact';
 import type { Actor, Tone } from '../../contracts/sim';
 import { dist } from '../../core/math';
 import { navOf, walkTo } from '../../sim/ai/nav';

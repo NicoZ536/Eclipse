@@ -1,4 +1,5 @@
 /** Szenen der Inseln: Fischerdorf, Riff, Strandgut und das gestrandete Flaggschiff. Vorn (0, +z) liegt die Raummitte. */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { GROUND as G, sdBox, sdCircle } from '../canvas';
 import { place, lining } from '../regions/shared';

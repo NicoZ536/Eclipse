@@ -2,6 +2,7 @@
  * Feste Punkte der acht Orte in Metern um die Raummitte (x rechts, z nach vorn). Regel und Einrichtung lesen dieselbe Tabelle,
  * damit die Strohmatte dort liegt, wo sie schützt. Der Ausgang liegt immer vorn (0, r − 1,6).
  */
+import { exact as Math } from '../../core/exact';
 import type { DoorId } from '../../contracts/ids';
 export interface Spot { x: number; z: number }
 /** n Punkte auf einem Kreis; `from` = Winkel des ersten, 0 zeigt nach vorn */

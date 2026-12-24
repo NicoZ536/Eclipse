@@ -1,4 +1,5 @@
 /** Aufgaben auf den Kettengliedern: Bolzen lösen, glühende Platten, Nachtwache. Ohne Aufgabe ist es ein gewöhnlicher Kampf. */
+import { exact as Math } from '../../../core/exact';
 import type { Interactable, MapRoom } from '../../../contracts/sim';
 import type { World } from '../../World';
 import { Rng, hash2 } from '../../../core/rng';

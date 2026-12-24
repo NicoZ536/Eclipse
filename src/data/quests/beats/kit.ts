@@ -1,4 +1,5 @@
 /** Handwerkszeug der Abläufe: Wellen, Meldungen, Fallen und die beiden kleinen Gehirne für Schlafende und Dinge. */
+import { exact as Math } from '../../../core/exact';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, Interactable } from '../../../contracts/sim';
 import { dist } from '../../../core/math';

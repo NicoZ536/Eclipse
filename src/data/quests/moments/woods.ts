@@ -1,4 +1,5 @@
 /** Höhepunkte der Wälder: zu jedem Auftrag einer, den es nur dort gibt. Eine Zeile je Auftrag steht in docs/MISSIONEN.md. */
+import { exact as Math } from '../../../core/exact';
 import type { StatusApply } from '../../../contracts/defs';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, MapRoom, Zone } from '../../../contracts/sim';

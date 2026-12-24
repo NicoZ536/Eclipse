@@ -1,4 +1,5 @@
 /** Das Versunkene Heiligtum: Szenen am Raumrand, Rastplätze der Stege und die Stadt im Wasser. Vorn (+z) liegt die Raummitte. */
+import { exact as Math } from '../../../../core/exact';
 import { TAU, clamp, dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND as G, SOLID, sdBox, sdCircle, type MapCanvas } from '../canvas';
 import type { Plan } from '../plan';

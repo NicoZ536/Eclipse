@@ -1,4 +1,5 @@
 /** Höhepunkte des Versunkenen Heiligtums: je Auftrag ein Moment, den es nur dort gibt. Rahmen: sim/world/quests/moments. */
+import { exact as Math } from '../../../core/exact';
 import type { Actor } from '../../../contracts/sim';
 import type { Element } from '../../../contracts/ids';
 import { TAU, angleTo, dist } from '../../../core/math';

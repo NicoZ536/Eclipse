@@ -1,4 +1,5 @@
 /** Verteilt Interaktionsobjekte auf Räume: Truhen, Schreine, Rätsel, Ereignisse, Rohstoffe, Fundstücke, Zerbrechliches. */
+import { exact as Math } from '../../../core/exact';
 import { REGION_RESOURCE } from '../../../contracts/ids';
 import type { MapSpec, RoomType } from '../../../contracts/sim';
 import { TAU, hypot } from '../../../core/math';

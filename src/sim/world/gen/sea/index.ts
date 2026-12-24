@@ -2,6 +2,7 @@
  * Karte des Nebelmeers. Jede Insel entsteht wie ein kleines Gebiet auf ihrem eigenen Blatt (Räume, Wege, Szenen, Nachweis) und wird dann ins Meer gesetzt.
  * Dazwischen liegen Fahrrinnen fürs Boot und Sandbänke, die nur bei Ebbe trocken sind. Regeln: sim/world/sea.
  */
+import { exact as Math } from '../../../../core/exact';
 import { ISLE_IDS, SEA_BOSS_IDS, type IsleId } from '../../../../contracts/ids';
 import type { Interactable, LevelMap, MapRoom, MapSpec, SeaMap } from '../../../../contracts/sim';
 import { TAU, dist, hypot } from '../../../../core/math';

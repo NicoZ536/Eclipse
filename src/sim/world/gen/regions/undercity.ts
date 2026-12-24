@@ -1,4 +1,5 @@
 /** Die Unterstadt von Valtheris: Keller, in die sechzig Leute flohen, und die Gänge, die sie gruben, um wieder hinauszukommen. */
+import { exact as Math } from '../../../../core/exact';
 import { dist } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, type MapCanvas } from '../canvas';
 import type { GenLink } from '../plan';

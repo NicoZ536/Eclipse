@@ -1,4 +1,5 @@
 /** Räume der freien Aufträge, erster Teil: Gewächshäuser, gerissene Kette, Uhrwerkhalle, Kerkertreppe, Festsaal, Außenbastionen, Kreuzgang. */
+import { exact as Math } from '../../../../core/exact';
 import { TAU } from '../../../../core/math';
 import { G, SOLID, at, box, hall, join, mass, minus, ngon, oval, plant, roomOf, type Drawn, type Hall } from './citadel_halls';
 import { tone } from './citadel_scenes';

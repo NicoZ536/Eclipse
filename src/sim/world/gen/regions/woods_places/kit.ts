@@ -2,6 +2,7 @@
  * Werkzeug für die Auftragsorte der Wälder: Jeder Auftrag hat ein eigenes Umland, eigene Raumformen, Wege und Räume.
  * Alle Koordinaten sind die des Abschnitts (gen/sections/woods), denn Abschnitte werden weder gespiegelt noch gedreht.
  */
+import { exact as Math } from '../../../../../core/exact';
 import type { PropKind } from '../../../../../contracts/ids';
 import { dist, hypot, wrapAngle } from '../../../../../core/math';
 import { BACK, COLLIDE, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../../canvas';

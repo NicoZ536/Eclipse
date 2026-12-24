@@ -1,4 +1,5 @@
 /** Regel des Orts: Die Kette zieht an. Wer an einem Haltering steht, bleibt stehen; alle anderen rutschen, auch die Gegner. */
+import { exact as Math } from '../../../core/exact';
 import type { Actor, Interactable, MapRoom } from '../../../contracts/sim';
 import type { World } from '../../World';
 import { dist } from '../../../core/math';

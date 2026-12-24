@@ -1,4 +1,5 @@
 /** Räume der Geschichte in der Zitadelle: Torhof, Bibliothek, Kettenbrücken, Nordturm, Ankerplattform und der Weg zum Herzen. */
+import { exact as Math } from '../../../../core/exact';
 import { G, SOLID, at, box, hall, join, mass, ngon, oval, plant, star, type Drawn, type Hall } from './citadel_halls';
 import { seal } from './citadel_scenes';
 

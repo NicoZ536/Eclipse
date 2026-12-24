@@ -1,3 +1,4 @@
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, type MapCanvas, sdCircle, type Pt } from '../canvas';

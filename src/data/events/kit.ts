@@ -1,4 +1,5 @@
 /** Gemeinsames Handwerkszeug der Ereignisse: Angebote mit Preis und Prüfung, Merker je Spieler, Kosten, Requisiten. */
+import { exact as Math } from '../../core/exact';
 import type { Element, EnemyId, PropKind, ResourceId } from '../../contracts/ids';
 import type { Actor, DialogOption, DialogSpec, Interactable, Tone } from '../../contracts/sim';
 import { TAU, dist } from '../../core/math';

@@ -2,6 +2,7 @@
  * Auftauen (Frostkrone): Das Ziel steckt im Eis. Im Raum stehen drei Feuerschalen; je mehr davon brennen, desto schneller taut es. Alle paar Sekunden bläst der Wind die
  * Schale aus, bei der gerade niemand steht. Die Schalen sind echte: Sie wärmen die Helden, schmelzen Eispanzer, und Frostweberinnen löschen sie.
  */
+import { exact as Math } from '../../../core/exact';
 import type { Interactable } from '../../../contracts/sim';
 import { clamp, dist } from '../../../core/math';
 import { setBowl } from '../../../sim/world/cold';

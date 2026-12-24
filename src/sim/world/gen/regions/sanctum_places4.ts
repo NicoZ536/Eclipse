@@ -1,4 +1,5 @@
 /** Versunkenes Heiligtum: eingestürztes Tempeldach, Schwarzes Becken, letzte Barrikade, Korallengarten, Pfahldorf, Taucherglocken. */
+import { exact as Math } from '../../../../core/exact';
 import { sdBox, sdCircle } from '../canvas';
 import type { RoomCtx } from '../stage';
 import { F, G, bits, fillAll, hall, hem, join, lay, mass, minus, moat, oct, oval, rect, round, row, wreath, yonder, type Bit, type Place, type Shape } from './sanctum_own';

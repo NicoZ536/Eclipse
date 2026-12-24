@@ -2,6 +2,7 @@
  * Bergen: Ein Wagen fährt auf dem Hauptweg mit und hält dort, wo die nächste Last liegt. Wer trägt, geht langsamer und zieht Verfolger an. Zuschlagen oder Ausweichen legt
  * die Last ab, so kann jeder jederzeit kämpfen; danach hebt man sie wieder auf. Zwischen zwei Halten wird der Wagen überfallen, im letzten Raum verteidigt man ihn.
  */
+import { exact as Math } from '../../core/exact';
 import type { Actor, Interactable } from '../../contracts/sim';
 import type { PropKind } from '../../contracts/ids';
 import { clamp, dist } from '../../core/math';

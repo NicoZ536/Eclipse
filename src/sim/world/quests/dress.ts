@@ -3,6 +3,7 @@
  * Das Ziel liegt in der Mitte (0, 0), vorn (+z) wartet die Raummitte. Alles steht hinter und neben dem Ziel, der Platz davor bleibt frei.
  * Reine Zierde: Zahl, Lage und Wirkung der Ziele bleiben unberührt. Was keinen Platz findet, entfällt von selbst.
  */
+import { exact as Math } from '../../../core/exact';
 import type { PropKind } from '../../../contracts/ids';
 import { GROUND as G } from '../gen/canvas';
 import type { Stage } from '../gen/stage';

@@ -1,4 +1,5 @@
 /** Ablauf eines Auftrags: Ziele zählen, Ende auslösen, Wegweiser. Was zu tun ist, sagt die Auftragsart (data/quests). */
+import { exact as Math } from '../../../core/exact';
 import type { Actor, Interactable, MapRoom, QuestState } from '../../../contracts/sim';
 import { questText } from '../../../data/chapters';
 import { giftAmount, giftResource, QUEST_KIND } from '../../../data/chapters/kinds';

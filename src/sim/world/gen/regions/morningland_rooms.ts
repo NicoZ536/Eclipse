@@ -1,4 +1,5 @@
 /** Land im Morgen: neun Räume, in denen das Gelände selbst den Kampf bestimmt – Engstelle, Insel, Irrgarten, Haus in der Mitte, Speicherkammern, Kreuzgang. */
+import { exact as Math } from '../../../../core/exact';
 import { TAU, dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle } from '../canvas';
 import { Stage, type RoomCtx } from '../stage';

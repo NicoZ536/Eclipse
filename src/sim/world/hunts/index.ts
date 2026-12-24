@@ -2,6 +2,7 @@
  * Jagd auf einen Hauptmann: zwei Spuren lesen, das Lager stürmen, dem Fliehenden ins Versteck folgen, das Kettenglied nehmen.
  * Die Karte bleibt, wie sie ist: Spuren und Lager belegen vorhandene Räume. Gejagt wird, wen der erste Spieler mit passender Wahl am Brett hängen hat.
  */
+import { exact as Math } from '../../../core/exact';
 import type { CaptainId, SoldierId } from '../../../contracts/ids';
 import type { Actor, HuntState, MapRoom } from '../../../contracts/sim';
 import { angleTo, dist } from '../../../core/math';

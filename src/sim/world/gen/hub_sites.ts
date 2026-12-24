@@ -1,4 +1,5 @@
 /** Heimatbasis: Lageplan. Alle Koordinaten sind Versatz zum Feuer in Metern; (-x, -z) liegt hinten im Bild, (+x, +z) vorn. */
+import { exact as Math } from '../../../core/exact';
 import type { BuildingId, PropKind } from '../../../contracts/ids';
 import { clamp, hypot } from '../../../core/math';
 import type { Pt } from './canvas';
@@ -14,7 +15,7 @@ function curve(...k: XZ[]): Pt[] {
   const out: Pt[] = [], p = (i: number) => k[clamp(i, 0, k.length - 1)]!;
   for (let i = 0; i + 1 < k.length; i++) {
     const a = p(i - 1), b = p(i), c = p(i + 1), d = p(i + 2), n = Math.max(1, Math.round(hypot(c[0] - b[0], c[1] - b[1])));
-    const f = (j: 0 | 1, t: number) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3);
+    const f = (j: 0 | 1, t: number) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t);
     for (let s = 0; s < n; s++) out.push(at(f(0, s / n), f(1, s / n)));
   }
   const e = p(k.length - 1); out.push(at(e[0], e[1])); return out;

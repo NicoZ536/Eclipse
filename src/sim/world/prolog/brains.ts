@@ -1,4 +1,5 @@
 /** Hirne der Gegner, die auf der alten Straße je eine Sache zeigen. Gewählt über `mem.brain`. */
+import { exact as Math } from '../../../core/exact';
 import { Brains } from '../../registry';
 import { approach, begin, orbit, ready, requestSlot, use, type Ctx } from '../../ai/tactics';
 

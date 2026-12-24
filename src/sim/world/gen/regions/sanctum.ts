@@ -1,4 +1,5 @@
 /** Das Versunkene Heiligtum: stille Wasserflächen zwischen gepflasterten Stegen, Könige und Rippenbögen am Rand, dahinter die ertrunkene Stadt. */
+import { exact as Math } from '../../../../core/exact';
 import { dist, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle } from '../canvas';
 import { Stage } from '../stage';

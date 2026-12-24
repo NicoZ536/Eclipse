@@ -1,4 +1,5 @@
 /** Heimatbasis: Ausstattung der Orte je Ausbaustufe. */
+import { exact as Math } from '../../../core/exact';
 import type { BuildingId, PropKind } from '../../../contracts/ids';
 import { Rng, hash2 } from '../../../core/rng';
 import { CAMP, HALL, LINDEN, NOOKS, PLAZA_R, Q, SAND, SEED, SHORE, SITES, at, mouth, type Site, type XZ } from './hub_sites';

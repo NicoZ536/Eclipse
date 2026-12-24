@@ -1,4 +1,5 @@
 /** Räume der freien Aufträge, zweiter Teil: Kristallgrotte, Sudhaus, Nachtkapelle, Turnierplatz, Rund der Zuhörer, Dächer, Laternengang. */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { G, SOLID, at, box, crescent, hall, join, mass, ngon, oval, plant, star, type Drawn, type Hall } from './citadel_halls';
 

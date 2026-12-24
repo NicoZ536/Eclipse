@@ -1,4 +1,5 @@
 /** Wüste am Leuchtturm: Szenen der Leute, die am Licht gewohnt haben – Reisende, Lampenmacher, Schreiber, Tote – und Kasimirs Lager. Vorn (+z) liegt die Raummitte. */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist } from '../../../../core/math';
 import { BACK, GROUND, type MapCanvas } from '../canvas';

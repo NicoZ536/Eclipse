@@ -5,6 +5,7 @@
  * Woran man stößt, ist auf allen Stufen gleich: hub_body. Was mit den Kapiteln einzieht: hub_life.
  * Lageplan: hub_sites, Gelände und Boden: hub_land, Ausstattung: hub_dress.
  */
+import { exact as Math } from '../../../core/exact';
 import type { BuildingId } from '../../../contracts/ids';
 import type { LevelMap, MapRoom, MapSpec } from '../../../contracts/sim';
 import { TAU, clamp } from '../../../core/math';

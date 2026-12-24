@@ -1,4 +1,5 @@
 /** Geländeformen, Bachlauf und Szenen der Verlorenen Wälder. Vorn (+z) liegt immer die Raummitte. */
+import { exact as Math } from '../../../../core/exact';
 import { TAU, dist, wrapAngle, hypot } from '../../../../core/math';
 import type { PropKind } from '../../../../contracts/ids';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';

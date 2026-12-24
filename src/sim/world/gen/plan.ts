@@ -83,7 +83,7 @@ function route(p: Plan, l: GenLink, rng: Rng, style: 'organic' | 'ortho' | 'stra
 function curve(a: Pt, b: Pt, bulge: number): Pt[] {
   const nx = b.z - a.z, nz = a.x - b.x, c1 = { x: a.x + (b.x - a.x) * 0.33 + nx * bulge, z: a.z + (b.z - a.z) * 0.33 + nz * bulge }, c2 = { x: a.x + (b.x - a.x) * 0.67 + nx * bulge * 0.4, z: a.z + (b.z - a.z) * 0.67 + nz * bulge * 0.4 };
   const out: Pt[] = [];
-  for (let i = 0; i <= 14; i++) { const t = i / 14, u = 1 - t; out.push({ x: u ** 3 * a.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t ** 3 * b.x, z: u ** 3 * a.z + 3 * u * u * t * c1.z + 3 * u * t * t * c2.z + t ** 3 * b.z }); }
+  for (let i = 0; i <= 14; i++) { const t = i / 14, u = 1 - t; out.push({ x: u * u * u * a.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * b.x, z: u * u * u * a.z + 3 * u * u * t * c1.z + 3 * u * t * t * c2.z + t * t * t * b.z }); }
   return out;
 }
 /** Gleichmäßig verteilte Punkte auf einem Linienzug. */

@@ -2,6 +2,7 @@
  * Verbündeter: Jemand kämpft dort schon gegen eine Übermacht. Kommt ihr rechtzeitig, kämpft er bis zum Ende des Auftrags mit. Fällt er, helft ihr ihm nach dem Kampf auf;
  * scheitern kann daran nichts.
  */
+import { exact as Math } from '../../../core/exact';
 import type { World } from '../../../sim/World';
 import { Summons, reg } from '../../../sim/registry';
 import { addBeat, endBeat, targetOf, type Beat } from '../../../sim/world/quests/beats';

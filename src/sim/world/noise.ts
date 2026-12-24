@@ -3,6 +3,7 @@
  * Wie weit ein Held zu hören ist, hängt davon ab, was er tut und worauf er läuft. Sichtbar und übers Netz ist nur die Stufe als Zustand `loud`.
  * Gegner merken sich in `mem.ear`, wann sie wen zuletzt gehört haben; `mem.hunch` ist die Stelle, die sie absuchen, `mem.lure` eine läutende Glocke.
  */
+import { exact as Math } from '../../core/exact';
 import { GROUND } from '../../contracts/ids';
 import type { Actor, Interactable } from '../../contracts/sim';
 import type { World } from '../World';

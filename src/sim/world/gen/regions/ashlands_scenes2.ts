@@ -1,4 +1,5 @@
 /** Festung und Boden der Aschelande: Mauerzüge im Umland, Hallenmauern, Schwarze Sonne, Straßen und Aschewehen. */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';

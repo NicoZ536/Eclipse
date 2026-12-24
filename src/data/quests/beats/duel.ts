@@ -2,6 +2,7 @@
  * Duell: ein benannter Gegner mit einer Eigenheit. Er wartet in der Mitte, die Eigenheit steht in der Meldung und ist an ihm zu sehen, bevor der erste Schlag fällt.
  * `mode`: 'guard' = hält sechs Sekunden die Deckung, dann ist er offen · 'fury' = kündigt einen Rundschlag an und ist danach erschöpft · 'charge' = stürmt geradeaus, prallt er an, ist er betäubt.
  */
+import { exact as Math } from '../../../core/exact';
 import type { EnemyId } from '../../../contracts/ids';
 import type { Actor } from '../../../contracts/sim';
 import { dist } from '../../../core/math';

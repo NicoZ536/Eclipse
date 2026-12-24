@@ -2,6 +2,7 @@
  * Aufträge vom Jagdbrett. Jeder ändert den ganzen Lauf für alle; belohnt wird, wer ihn trägt. Abgerechnet wird, wenn der Boss des Gebiets fällt.
  * Haben zwei Spieler dieselbe Regel gewählt, gilt der strengere Auftrag für beide.
  */
+import { exact as Math } from '../../../core/exact';
 import type { SoldierId } from '../../../contracts/ids';
 import type { Actor, JobState, SimEvent } from '../../../contracts/sim';
 import { JOBS, jobById, jobFlag, jobPrice, type JobDef } from '../../../data/hunts/jobs';

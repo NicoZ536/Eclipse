@@ -2,6 +2,7 @@
  * Jägerhaus: gespannte Bärenfallen am Boden. Wer hineintritt, sitzt fest, Ulf länger und verwundbar. Schwere Schläge lösen Fallen aus,
  * eine Rolle trägt darüber hinweg. Ulf und der Begleiter kennen sie und gehen im Laufen darum herum; im Sprung sieht Ulf nicht, wo er landet.
  */
+import { exact as Math } from '../../../core/exact';
 import type { Actor, Zone } from '../../../contracts/sim';
 import { angleTo, dist } from '../../../core/math';
 import { spotsOf } from '../../../data/doors/layout';

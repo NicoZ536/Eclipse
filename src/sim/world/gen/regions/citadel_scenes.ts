@@ -2,6 +2,7 @@
  * Werkzeug der Zitadelle: gebrochene Schollen, Wege aus bleichem Palaststein, Risse und Paare.
  * Bodensprache: Stein und Platten sind gebaut (Weg, Platz), Erde und Kruste sind die nackte Scholle, Verderbnis ist ein Riss.
  */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, clamp, dist, lerp, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';

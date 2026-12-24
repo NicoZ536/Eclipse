@@ -2,6 +2,7 @@
  * Vereiste Türen: Linns Laterne taut sie auf, dahinter liegt ein Ort mit eigener Regel und einem Wärter.
  * Die ganze Gruppe geht gemeinsam hinein und erst nach dem Sieg wieder hinaus; die Schlafenden dort sind dann frei.
  */
+import { exact as Math } from '../../../core/exact';
 import { DOOR_IDS, type DoorId } from '../../../contracts/ids';
 import type { Actor, Interactable, MapRoom } from '../../../contracts/sim';
 import { dist } from '../../../core/math';

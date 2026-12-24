@@ -1,4 +1,5 @@
 /** Ereignisse der Frostkrone. Jedes spielt mit Feuer, Kälte oder dem Warten auf den Schlitten. */
+import { exact as Math } from '../../core/exact';
 import { GROUND } from '../../contracts/ids';
 import type { Interactable } from '../../contracts/sim';
 import { TAU, dist } from '../../core/math';

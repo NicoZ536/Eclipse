@@ -1,4 +1,5 @@
 /** Werkzeug der ersten Mission: Zustand, Orte in Straßenmaßen, Gegner, Zurufe und Sperren. Die Schritte stehen in steps.ts. */
+import { exact as Math } from '../../../core/exact';
 import type { Actor, PrologState } from '../../../contracts/sim';
 import type { World } from '../../World';
 import type { TalkLine } from '../../../data/story/types';

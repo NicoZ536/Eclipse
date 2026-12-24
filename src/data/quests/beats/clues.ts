@@ -1,6 +1,7 @@
 /**
  * Hinweise: Mehrere gleiche Dinge, nur eines ist echt. Zum echten führt eine Spur am Boden, das sieht man sofort. Ein falsches zerfällt, und Gegner kommen.
  */
+import { exact as Math } from '../../../core/exact';
 import type { Interactable } from '../../../contracts/sim';
 import { TAU } from '../../../core/math';
 import { beatThing, spots, trail } from '../../../sim/world/quests/beatmap';

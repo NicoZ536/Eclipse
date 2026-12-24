@@ -1,4 +1,5 @@
 /** Umrisse der gezeichneten Modelle für den Kartenbau: Raster von 20 cm mit sechs Höhenstufen (data/outlines, erzeugt aus den Modellen). */
+import { exact as Math } from '../../../core/exact';
 import type { Interactable, PropPlacement } from '../../../contracts/sim';
 import { hypot } from '../../../core/math';
 import { FINE, OUTLINES, THINGS, type Outline } from '../../../data/outlines';

@@ -1,4 +1,5 @@
 /** Höhepunkte der freien Aufträge und des Wunsches in der Frostkrone. Eine Zeile je Auftrag steht in docs/MISSIONEN.md. */
+import { exact as Math } from '../../../core/exact';
 import type { Element } from '../../../contracts/ids';
 import type { Actor } from '../../../contracts/sim';
 import { TAU, dist } from '../../../core/math';

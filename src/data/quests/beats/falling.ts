@@ -2,6 +2,7 @@
  * Beschuss: Steine, Wasser oder Glut stürzen im festen Takt herab, jeder Einschlag ist über eine Sekunde vorher zu sehen. Das Ziel ist sofort nutzbar: gleich hindurch
  * oder abwarten, das entscheidet ihr. Was herabfällt, trifft auch die Gegner.
  */
+import { exact as Math } from '../../../core/exact';
 import { TAU } from '../../../core/math';
 import { addBeat, endBeat, targetOf } from '../../../sim/world/quests/beats';
 import { battle, here, running, say, strike, troops } from './kit';

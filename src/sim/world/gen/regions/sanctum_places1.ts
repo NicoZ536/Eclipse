@@ -1,4 +1,5 @@
 /** Versunkenes Heiligtum, Geschichte: Schleusentreppe, große Treppe, Säulensaal, Kreuzgang, Glockenturm im See, Allee der Stimmen. */
+import { exact as Math } from '../../../../core/exact';
 import { sdBox, sdCircle, sdEllipse } from '../canvas';
 import type { RoomCtx, Stage } from '../stage';
 import type { RoomModule } from './types';

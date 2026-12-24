@@ -2,6 +2,7 @@
  * Gefangene befreien: drei bewachte Käfige hintereinander. Wer frei ist, bleibt bei den Helden, wirft mit Steinen nach ihren Gegnern und geht mit nach vorn zum Ausgang.
  * Unterwegs wollen Schattlinge die Gefangenen zurück, und im letzten Raum stellen sich ihnen die Kerkerwachen in den Weg.
  */
+import { exact as Math } from '../../core/exact';
 import type { Interactable } from '../../contracts/sim';
 import { angleTo, dist } from '../../core/math';
 import { bolt } from '../../sim/combat/kit';

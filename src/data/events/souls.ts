@@ -1,4 +1,5 @@
 /** Die verlorene Seele: heimbringen oder verbrauchen. Das Grab liegt in einem ruhigen Raum und wird mit der Karte gesetzt. */
+import { exact as Math } from '../../core/exact';
 import type { Actor, Interactable } from '../../contracts/sim';
 import { GROUND } from '../../contracts/ids';
 import { TAU, clamp, dist } from '../../core/math';

@@ -1,4 +1,5 @@
 /** Höhepunkte von Schlittenzug und Boss in der Frostkrone. Eine Zeile je Auftrag steht in docs/MISSIONEN.md. */
+import { exact as Math } from '../../../core/exact';
 import type { Interactable } from '../../../contracts/sim';
 import { angleTo, dist } from '../../../core/math';
 import type { World } from '../../../sim/World';

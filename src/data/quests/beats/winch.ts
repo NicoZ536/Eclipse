@@ -2,6 +2,7 @@
  * Kurbel: Sie hebt Tor, Käfig oder Last. Einmal angestoßen läuft sie von allein, solange kein Gegner an ihr steht; wer selbst dreht, macht sie schneller und lässt sich nicht
  * aufhalten. Ein Teil der Angreifer rennt darum nicht zu den Helden, sondern zur Kurbel. `mode: 'gate'` öffnet zusätzlich den Weg nach vorn, `mode: 'lower'` lässt das Ziel von oben herab.
  */
+import { exact as Math } from '../../../core/exact';
 import type { Actor } from '../../../contracts/sim';
 import { clamp, dist } from '../../../core/math';
 import { walkTo } from '../../../sim/ai/nav';

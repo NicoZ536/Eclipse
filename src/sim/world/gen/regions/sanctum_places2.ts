@@ -1,4 +1,5 @@
 /** Versunkenes Heiligtum, freie Aufträge: Perlengrotte, trockene Zisterne, gesunkenes Schiff, Pilgersteg, Bildergalerie, Unterkirche. */
+import { exact as Math } from '../../../../core/exact';
 import { sdBox, sdCircle } from '../canvas';
 import type { Stage } from '../stage';
 import { CAM, F, G, between, bits, fillAll, hall, hem, hull, join, lay, line, linkOf, mass, minus, moat, oct, oval, rect, round, wreath, yonder, type Bit, type Place, type Shape } from './sanctum_own';

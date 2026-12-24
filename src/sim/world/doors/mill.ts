@@ -2,6 +2,7 @@
  * Mühle: Der Boden dreht sich und trägt alle mit, Helden wie Wärter und alles, was `floor` als Schlagwort trägt (Gunnars Stein).
  * Er wird schneller und wechselt die Richtung mit Ankündigung. Ein Hebel bremst ihn sechs Sekunden lang; der Ruck wirft Gunnar aus dem Tritt.
  */
+import { exact as Math } from '../../../core/exact';
 import type { Actor, Interactable } from '../../../contracts/sim';
 import { clamp, dist } from '../../../core/math';
 import { spotsOf } from '../../../data/doors/layout';

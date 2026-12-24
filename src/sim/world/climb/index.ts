@@ -2,6 +2,7 @@
  * Die Kette hinauf: Aufstieg ohne Ende auf einem Rundweg mit zwei Rastplätzen (docs/KETTE.md).
  * Räume zählen im Kreis (Raum-ID = Platz im Ring). Offen ist nur der Weg nach vorn; am Rastplatz wird die Hälfte hinter der Gruppe neu bestückt.
  */
+import { exact as Math } from '../../../core/exact';
 import type { Actor, BurdenId, DialogOption, MapRoom } from '../../../contracts/sim';
 import type { World } from '../../World';
 import type { Carry } from '../carry';

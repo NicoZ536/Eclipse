@@ -2,6 +2,7 @@
  * Die zwölf Stellen der alten Straße. Jeder Schritt wartet auf seinen Auslöser, meldet Fertigstellung und lässt sich zurücksetzen.
  * Die Lage lehrt: Kein Schritt verlangt eine bestimmte Taste, jede Klasse kommt auch auf ihre eigene Weise durch.
  */
+import { exact as Math } from '../../../core/exact';
 import type { Interactable } from '../../../contracts/sim';
 import { CHIEF, GOALS } from '../../../data/prolog/lines';
 import { angleTo, dist } from '../../../core/math';

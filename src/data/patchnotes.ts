@@ -5,6 +5,12 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 46, date: '2026-12-24', lines: [
+    'Zu zweit bis viert: Alle Geräte zeigen jetzt genau dieselbe Karte.',
+    'Unsichtbare Hindernisse in gemeinsamen Missionen sind damit weg.',
+    'Rufe eures Begleiters gehen nicht mehr verloren, wenn er dicht vor euch steht.',
+    'Liegt eine Sprechblase über eurem Helden, scheint er durch.',
+  ] },
   { nr: 45, date: '2026-12-24', lines: [
     'Alle 117 Aufträge sind neu gestaltet: kurze Wege, und unterwegs passiert immer etwas.',
     'Jeder Auftrag hat seine eigene Karte, einen anderen Abschnitt des Gebiets.',
