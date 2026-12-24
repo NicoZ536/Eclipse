@@ -11,7 +11,11 @@ import { GOALS } from '../src/data/goals';
 import { boatLevel, harborOpen, mealOf } from '../src/data/harbor';
 import { HUB_NPCS } from '../src/data/npcs';
 import { REGION_GATE } from '../src/data/regions';
+import { CHAPTERS, questText } from '../src/data/chapters';
+import { chapterView, questFlags, questsIn } from '../src/meta/chapters';
 import { newProfile } from '../src/meta/profile';
+import { repairProfile } from '../src/meta/saving/repair';
+import { SITES } from '../src/sim/world/gen/sites';
 import { updateUnlocks } from '../src/meta/run';
 import { sourcesOf } from '../src/sim/loot';
 import { World } from '../src/sim/World';
@@ -34,6 +38,11 @@ describe('Nebelmeer ausgeschaltet', () => {
   it('niemand spricht davon, kein Ziel verlangt es', () => {
     for (const n of HUB_NPCS) { expect(HINT.test(n.name), n.name).toBe(false); for (const l of n.idle) expect(HINT.test(l.text), l.text).toBe(false); for (const t of n.talks) expect(HINT.test(JSON.stringify(t)), t.id).toBe(false); }
     expect(GOALS.filter((g) => HINT.test(`${g.name} ${g.desc}`)).map((g) => g.id)).toEqual([]);
+  });
+  it('es gibt weder sein Kapitel noch dessen Schauplätze, und ein Stand, der es schon kennt, bleibt unberührt', () => {
+    expect(CHAPTERS).not.toHaveProperty('mistsea'); expect(SITES.some((s) => s.region === 'mistsea')).toBe(false); expect(questText('sea_pilot')).toBeUndefined();
+    const p = known(); p.story.unlockedRegions.push('mistsea'); p.story.chapters = { mistsea: { stage: 2, free: 1, have: 0, fails: 0, n: 4, log: [{ id: 'sea_net', site: 'm_holm_nord' }] } }; const back = repairProfile(structuredClone(p)).profile; expect(back.story.chapters!.mistsea).toEqual(p.story.chapters.mistsea);
+    expect(chapterView(back, 'mistsea')).toBeNull(); expect(questFlags(back).filter((f) => /sea_/.test(f))).toEqual([]); for (const r of EXPEDITION_REGIONS) expect(questsIn(back, r).filter((q) => HINT.test(q.id) || q.kind === 'pilot'), r).toEqual([]);
   });
   it('in der Zuflucht steht kein Hafen und kein Bewohner der Inseln', () => {
     const has = (f: string) => !!known().story.flags[f]; expect(harborOpen(has)).toBe(false); expect(boatLevel(has)).toBe(0); expect(mealOf(has)).toBeUndefined();

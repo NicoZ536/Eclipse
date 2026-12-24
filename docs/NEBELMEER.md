@@ -19,6 +19,9 @@ Holz, Salz und Tang, dazu warme Signalfeuer. Kein Rot außer an Angriffen, keine
 | Wrackstrand | `wrecks` | Schiffsrippen, Masten, Strandgut | `wreck_bosun` **Harm, der Bootsmann**: Runa hat ihm befohlen, jedes Boot zu zerlegen, damit keiner heimfährt. Niemand hat den Befehl aufgehoben. |
 | Runas Wacht | `watch` | gestrandetes Flaggschiff „Morgenstern“ | `fleet_captain` **Kapitänin Runa** (Boss) |
 
+## Kapitel
+Seit die Etappen eigene Kapitel haben, führen fünf Abschnitte zu Runa: Boote heimlotsen, Sönke, Gesches Glocken, Harms Holz, das dritte Feuer. Danach fährt man mit drei brennenden Feuern gleich zu ihr. Die freie Fahrt mit zwei Feuern gibt es nach dem Kapitel und auf höheren Graden. Texte: `src/data/chapters/mistsea.ts`, `src/data/story/chapters/mistsea.ts`; Bericht: `befunde/kapitel-nebelmeer.md`.
+
 ## Seefahrt
 - Start am Steg. Das Boot liegt an einem Anleger (`landing`). Einsteigen holt die ganze Gruppe an Bord, Aussteigen bringt alle an Land: Niemand bleibt allein zurück.
 - **Rudern:** Jeder Mensch an Bord rudert mit der gewohnten Bewegung. Die Richtungen werden gemittelt; ziehen alle in dieselbe, fährt das Boot schneller (bis +25 % zu viert). Begleiter rudern mit.
