@@ -22,6 +22,6 @@ Stand: `claude/eclipse-q-stationen` mit eingemischtem `claude/eclipse-j-inhalte`
 **Der Test** `tests/stages.carry.test.ts` spielt je Gebiet einen Lauf mit Jagd und Auftrag halb durch, zieht ihn um und vergleicht Räume, Tore, jedes Ding samt Ort und Zustand, Gegnerstärke, geräumte Räume und jeden Merker. Dazu prüft er den Quelltext: Ein neues Feld in `RunState` oder eine neue Art von Ding fällt schon in der Typprüfung auf, ein neuer Merker `w.mem.…` im Test. Gegenprobe gemacht: Fehlt `climbCarry` oder kommt ein unbekannter Merker dazu, schlägt er fehl.
 
 ## Geprüft
-- Ganze Testsuite mit allen Etappen: 6593 bestanden, 6 übersprungen, keine Ausfälle. Darin zieht `tests/handover.test.ts` jedes Gebiet dreimal um und spielt es danach zu Ende.
+- Ganze Testsuite mit allen Etappen: 6920 bestanden, 6 übersprungen, keine Ausfälle. Darin zieht `tests/handover.test.ts` jedes Gebiet dreimal um und spielt es danach zu Ende.
 - Mit zwei echten Browsern über den Spieldienst: das Nebelmeer (`node e2e/meer.mjs`), auf See dazugekommen und bis zum Sieg gespielt.
 - **Nicht im Browser geprüft:** der Umzug in den übrigen Gebieten der Etappen. Dort prüfen ihn die Tests in der Simulation.

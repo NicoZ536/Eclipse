@@ -65,5 +65,8 @@ describe('Große Schrift', () => {
   it('begrenzt auch Stufe und Lager auf der Reisekarte mit der Kartengröße', () => { for (const s of ['.rm-tag small', '.rm-home']) expect(rule('portal.css', s)).toContain('var(--fit)'); });
   it('räumt auf dem Tablet Platz für die Reiter von Gepäck und Jagdbrett frei', () => { expect(read('bag.css')).toContain('@container (max-width:38rem){#ui:not(.phone) .hv.tabbed :is(.window-title,.bl-purse){display:none!important}}'); expect(css).toContain('#ui:not(.phone) .hb-links .bl-pips'); });
   it('bricht die Zeile unter dem Werkstück auf dem Tablet um', () => { expect(read('forge.css')).toContain('#ui:not(.phone) .fo-title :is(h3,p){white-space:normal}'); });
+  it('hält „Die Unterstadt von Valtheris“ hochkant im Kopf der Karte und die Arten der Ziele über 44 Punkte', () => { expect(rule('map.css', '.phone.port .map-window .window-title h2')).toContain('4.3vw'); expect(rule('panels.css', '.touch :where(.hv) .cats button')).toContain('min-height:44px'); });
+  it('zeigt auf dem Tablet alle Reiter von Archiv und Trainingsplatz', () => { expect(css).toContain('@container (max-width:38rem){#ui:not(.phone) .station .tab{padding-inline:.35rem}#ui:not(.phone) :is(.st-archive .window-title,.st-training .bl-purse){display:none!important}}'); });
+  it('setzt Swantjes Beruf unter ihren Namen, statt ihn in die Liste ragen zu lassen', () => { expect(rule('harbor.css', '#ui:not(.phone) .hf-one h3 small')).toContain('display:block'); });
   it('hält „Trainingsplatz“ hochkant neben dem Vorrat', () => { expect(css).toMatch(/\.phone\.port \.st-training \.window-title h2\{font-size:min\(/); });
 });
