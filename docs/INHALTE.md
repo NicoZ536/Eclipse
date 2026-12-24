@@ -1,0 +1,206 @@
+# Ausbau der Inhalte
+
+Ziel des Auftraggebers: mindestens viermal so viel Inhalt, Stück für Stück veröffentlicht. Jede Etappe soll etwas eröffnen, das man vorher
+nicht tun konnte, und man soll sie schon vorher von Weitem sehen.
+
+## 1. Bestand und Ziel
+Gezählt aus dem Programm (Registry, Kartenbau), Stand dieser Datei. „Orte“ sind Gebiete und kleinere Nebenorte mit eigener Regel.
+
+| | heute | E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | Summe | Faktor |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Orte | 5 | 1 | 8 | – | 1 | 1 | 4 | 1 | 1 | 22 | 4,4 |
+| Gegnerarten | 14 | 7 | – | 8 | 7 | 2 | 7 | 6 | 6 | 57 | 4,1 |
+| Bosse, Zwischenbosse, benannte Gegner | 5 | 2 | 8 | 11 | 3 | 2 | 4 | 2 | 2 | 39 | 7,8 |
+| Ereignisse und Rätsel | 19 | 5 | 8 | 3 | 11 | 6 | 10 | 8 | 8 | 78 | 4,1 |
+| Raumbausteine | 110 | 29 | 8 | – | 42 | 46 | 80 | 64 | 64 | 443 | 4,0 |
+| Aufgaben und Aufträge | 33 | 8 | 8 | 32 | 12 | 14 | 10 | 8 | 10 | 135 | 4,1 |
+| Bewohner der Zuflucht | 6 | – | 8 | – | 1 | – | 2 | 1 | 1 | 19 | 3,2 |
+| Spielweisen | 1 | – | 1 | 2 | – | 2 | 1 | – | – | 7 | 7 |
+
+Bewohner wachsen langsamer: Der Hof ist auf dem Telefon klein, und jeder soll etwas zu tun und zu erzählen haben. „Spielweisen“
+heute: die Expedition in vier Schwierigkeitsgraden. E1 bis E3 sind nachgezählt, ab E4 sind die Zahlen Planung und werden je Etappe nachgezählt. Die Jagden spielen in den vorhandenen Räumen; die dort geplanten Raumbausteine und drei Ereignisse liegen jetzt in E4 und E5, der zwölfte Hauptmann in E4.
+
+## 2. Regeln für jede Etappe
+- **Vorher sichtbar:** auf der Reisekarte, als Tor im Gebiet oder als Gerücht eines Bewohners, immer mit der Bedingung in Klartext.
+- **Danach neu:** ein Werkzeug, ein Weg oder eine Spielweise. Höhere Zahlen allein zählen nicht.
+- **Eigene Regel:** Jeder neue Ort ändert, wie man sich bewegt oder kämpft, und sein Boss prüft genau diese Regel.
+- **Kein toter Menüpunkt:** Was noch nicht fertig ist, kommt im Spiel nicht vor, auch nicht als „bald“. Gerüchte erscheinen erst mit ihrer Etappe.
+- **Handlung:** ergänzt, ändert nicht. Karhaz, Linn, die Kette, die Splitter und das Ende bleiben. Jede Etappe beantwortet die Fragen aus
+  Abschnitt 3 in einfachen Sätzen, und das Spiel sagt es ebenso einfach.
+- **Technik:** neue Dateien, additive Verträge, alte Spielstände laden unverändert. Gebiete der Haupthandlung behalten ihre Reihenfolge.
+  Neue Gebiete hängen über `REGION_GATE` an einem Boss und nicht an der Kette.
+- **Maß:** allein mit Begleiter bis zu viert; Dreiecke, Zeichenaufrufe und Ladezeit wie bei den vorhandenen Gebieten.
+
+## 3. Die Geschichte der acht Etappen
+**Roter Faden:** Das Spiel erzählt, warum Karhaz die Sonne angekettet hat. Die Etappen erzählen, was aus den Menschen wurde, die er dafür im
+Stich ließ, und wie das Land wieder hell wird. E1 bis E4 folgen seiner Tat zurück bis zu der Frau, die ihm zeigte, wie es geht. E5 bis E8
+räumen nach dem Sieg auf: Kette, Geflüchtete, Eingeschlossene, die letzten Verlorenen.
+
+**Zeitpunkt:** Alle acht Etappen sind die Fortsetzung nach Kapitel 5. Tagsüber scheint wieder die Sonne, nachts zieht sich die Kette zusammen, und
+gereist wird nachts; darum passt der dunkle Himmel. Bewohner reden so, als hätten sie den ersten Morgen schon gesehen.
+**Schalter:** `src/data/stages.ts`, je Etappe einer. Aus heißt: Sie kommt im Spiel nicht vor (`tests/stages.off.test.ts`).
+**Licht bedeutet überall dasselbe:** Es macht Verlorene schwach, weil sie sich darin erinnern, wer sie waren. Im Dunkeln vergessen sie es.
+
+### E1 · Die Frostkrone (Gebiet nach Kapitel 5; mit Kapiteln Level 27, ohne 22)
+- **Warum es den Ort gibt:** Es ist Karhaz' Winterburg. Als bei ihm das Brennholz ausging, schickte er seine kranke Tochter Linn dorthin. Auf dem
+  Pass davor ist sie erfroren, deshalb hat er die Sonne angekettet.
+- **Warum jetzt:** Die Sonne scheint wieder, und überall taut es, nur am Pass nicht. Jeden Morgen liegt der Schnee ein Stück näher an der Zuflucht. Reesa bittet die
+  Helden, oben nachzusehen, und zum ersten Mal ist der Schnee auf dem Weg weich genug, um hinaufzukommen.
+- **Wer kämpft:** Edda, Linns Amme. Sie war nur Holz holen, als das Kind erfror, und nimmt nun jedem das Feuer weg, damit Linn es warm hat.
+  Zwischenboss Halvar, der Kutscher, räumt noch immer den Pass für Linns Schlitten.
+- **Danach:** Edda hört auf zu warten und schenkt den Helden Linns Laterne. Reesa erfährt, wie Linn starb; Brannocs Familie hat die Laterne gebaut.
+- **Regel Kälte:** Abseits von Feuern friert man in Stufen, an Feuerschalen wird man warm und stärker. Gegner löschen Feuer.
+- **Neu:** sieben Gegner, zwei Bosse, fünf Ereignisse, zwei Grundrisse, Rohstoff Wintersilber. **Öffnet:** die Laterne, ein Feuer zum Mitnehmen.
+- **Führt weiter:** In der Laterne brennt noch Feuer aus der Zeit vor der Dunkelheit. Nur dieses Feuer taut das Eis jenes Winters.
+
+### E2 · Vereiste Türen (acht Nebenorte in den alten Gebieten; nach der Frostkrone)
+- **Warum:** Für die Schmiede der Kette ließ Karhaz überall Brennholz und Eisen einsammeln. Wer sich wehrte, wurde ohne Feuer eingesperrt, und
+  die Türen froren zu. Er wollte den Winter beenden und ließ dafür andere erfrieren.
+- **Warum jetzt:** Mit Linns Laterne lassen sich diese Türen zum ersten Mal auftauen. Dahinter schlafen Menschen im Eis, die man noch retten kann.
+- **Wer kämpft:** je Tür ein Wärter aus Karhaz' Truppe. Er hatte den Befehl, niemanden herauszulassen, und keiner hat ihn aufgehoben.
+- **Danach:** Gerettete ziehen in die Zuflucht. Corvin fragt jeden nach seiner Familie, Ysolde schreibt die Namen auf.
+- **Neu:** je Ort eine Regel und ein Zwischenboss (Mühle mit drehendem Boden, Archiv ohne Licht, Glockenturm, dessen Schlag alles anhält).
+  **Öffnet:** Abstecher als Entscheidung im Lauf.
+- **Führt weiter:** Unter den Geretteten ist Jorid, eine Jägerin. Sie hat gesehen, wer die Befehle gab, und kennt alle zwölf Hauptleute.
+
+### E3 · Das Jagdbrett (Aufträge und Jagden; nach Jorids Befreiung)
+- **Warum:** Zwölf Hauptleute haben für Karhaz die Kette zur Sonne hinaufgezogen. Jeder behielt ein Glied davon als Lohn, und das lässt ihn nicht sterben.
+- **Warum jetzt:** Aus diesen Gliedern ließe sich eine neue Kette schmieden. Brannoc will sie alle einschmelzen, weil seine Familie die erste gebaut hat.
+- **Wer kämpft:** die Hauptleute. Sie wollen ihr Glied behalten, denn ohne es sind sie tot. Jeder flieht, hinterlässt Spuren und hat Gewohnheiten.
+- **Danach:** Mit jedem Glied sieht man an der Schmiede, wie viel von Brannocs Schuld abgetragen ist. Jorid bekommt Gerechtigkeit.
+- **Neu:** zwölf benannte Gegner, Aufträge der Bewohner, die den Lauf verändern. **Öffnet:** selbst gewählte Ziele je Expedition.
+- **Führt weiter:** Der zwölfte Hauptmann ist in die Wüste geflohen, zu der Frau, die Karhaz gezeigt hat, wie man die Sonne einfängt.
+
+### E4 · Die Wüste am Leuchtturm (Gebiet; nach der letzten Jagd)
+- **Warum:** Hier steht der Turm der Lichtwärterin Nesrin. Karhaz bat sie um Hilfe für ein warmes Zimmer, und sie zeigte ihm, wie man Sonnenlicht
+  mit Spiegeln einfängt. Er hat daraus die Kette gemacht.
+- **Warum jetzt:** Der letzte Hauptmann ist hier, und Nesrin weiß, wie die Kette am Himmel befestigt ist.
+- **Wer kämpft:** Nesrin. In ihrem Turm brennt das letzte Sonnenlicht von damals. Sie hält alle für Karhaz' Leute, die auch dieses Licht holen wollen.
+- **Danach:** Sie glaubt den Helden, erzählt die Wahrheit und schickt Reesa einen Funken echten Tageslichts.
+- **Regel Leuchtfeuer:** Das Licht des Turms streicht über die Wüste, große Steine werfen wandernde Schatten. Im Licht sind Verlorene schwach, aber
+  die Hitze trifft auch die Helden. Kurbeln drehen das Licht. (Ersetzt die Sonnenuhr, denn eine Sonne gibt es hier noch nicht.)
+- **Öffnet:** einen Handspiegel, mit dem man Licht auf Gegner lenkt. (Ersetzt die Sanduhr, für die es keinen Grund gab.)
+- **Führt weiter:** Nesrin sagt: Die Kette hängt oben an einem Haken. Solange er hält, wächst sie jede Nacht nach.
+
+### E5 · Die Kette hinauf (Endlosweg und tägliche Prüfung; nach dem Sieg)
+- **Warum:** Die Kette ist gerissen, aber ihre Reste ziehen sich nachts zusammen, und die Bosse kehren zurück. Das obere Ende hängt noch am Haken.
+- **Warum jetzt:** Es wird jeden Morgen hell und jeden Abend wieder dunkel wie früher. Wer jede Nacht Glieder löst, hält die Tage lang.
+- **Wer kämpft:** zwei Schmiede aus Brannocs Familie, Vater und Tochter. Karhaz hat ihnen erzählt, dass ohne Kette die Sonne auf das Land fällt.
+  Deshalb flicken sie jede Nacht. Sie wollen alle beschützen.
+- **Danach:** Brannoc überzeugt seine Vorfahren mit ihrem eigenen Zeichen, dass sie aufhören dürfen. Der Rest der Kette wächst schwächer nach.
+- **Neu:** Aufstieg ohne Ende mit Rastplätzen, täglich eine feste Karte für alle, Bestenliste der Gruppe. Keine Strafe für Fehltage.
+- **Führt weiter:** Von oben sieht man zum ersten Mal über den Nebel: Draußen auf dem Meer brennen Lichter.
+
+### E6 · Das Nebelmeer (Seefahrt, vier Inseln; nach dem Sieg)
+- **Warum:** Als es dunkel wurde, flohen Hunderte mit Schiffen. Ohne Sonne stieg Nebel auf, und keiner fand zurück. Ihre Nachkommen leben noch dort.
+- **Warum jetzt:** Seit die Sonne wieder scheint, reißt der Nebel auf. Auf den Inseln weiß niemand, dass es wieder Tage gibt.
+- **Wer kämpft:** Kapitänin Runa, die die Flotte anführte. Sie starb und wacht noch immer darüber, dass niemand an die Küste mit den Toten zurückfährt.
+- **Danach:** Corvin findet die Familie, von der seine Großeltern erzählt haben, und damit ein Zuhause. Zwei Inselbewohner ziehen in die Zuflucht.
+- **Regel Boot:** Die Gruppe rudert selbst und wählt Reihenfolge und Risiko. Ebbe und Flut öffnen Wege. **Öffnet:** den Hafen.
+- **Führt weiter:** Auf der letzten Insel liegt ein Schlüssel. Die Geflüchteten erzählen, dass man in Valtheris nicht alle mitgenommen hat.
+
+### E7 · Die Unterstadt von Valtheris (Gebiet; nach dem Sieg)
+- **Warum:** Als die Toten aufstanden, flohen viele in die Keller der Stadt. Der Rat schloss von außen ab, damit kein Verlorener herauskommt, und
+  verschwieg es allen. Die Leute unten sind gestorben und wissen nicht, dass oben wieder Tag ist.
+- **Warum jetzt:** Mit dem Schlüssel von der Insel kann man endlich aufschließen.
+- **Wer kämpft:** Ratsherr Osric. Er hat damals abgeschlossen, bereute es, ging selbst hinunter und hält die Tür zu, weil er sich vor der Rache fürchtet.
+- **Danach:** Maera verabschiedet die Toten, Ysolde schreibt ihre Namen auf und beendet damit ihr Buch.
+- **Regel Stille:** Nach hundert Jahren im Dunkeln sind die Verlorenen hier blind, aber sie hören alles. Wer leise ist, kommt vorbei; Lärm lockt sie weg.
+- **Öffnet:** die Gänge, die sie gegraben haben: Expeditionen durch zwei Gebiete in einem Lauf.
+- **Führt weiter:** Der längste Gang führt nach Osten, dorthin, wo die Sonne zuerst aufgeht.
+
+### E8 · Das Land im Morgen (Gebiet; nach dem Sieg, bei Sonnenaufgang)
+- **Warum:** Im Osten wird es jeden Tag zuerst hell. Im Sonnenlicht erinnern sich die Verlorenen, wer sie waren, legen sich hin und ruhen.
+  Viele wandern deshalb hierher, und andere fliehen vor dem Licht, weil sie sich nicht erinnern wollen.
+- **Warum jetzt:** Reesa will noch einmal einen ganzen Sonnenaufgang sehen. Hier ist er am schönsten, und der Weg ist seit E7 offen.
+- **Wer kämpft:** Albrecht, der Haushofmeister von Karhaz. Er hat damals entschieden, bei Schnee loszufahren, und so den Schlitten in den Sturm
+  geschickt. Er hält das Tal mit Tüchern und Läden dunkel, weil er sich im Licht daran erinnern muss.
+- **Danach:** Linns Laterne aus E1 wird hier abgestellt, denn man braucht sie nicht mehr. Reesa sieht ihren Sonnenaufgang.
+- **Regel Morgen:** Die Sonne steigt während des Laufs. Man reißt Tücher herunter und öffnet Läden; jeder helle Platz bleibt hell, heilt die Helden
+  und lässt Verlorene ruhen. Im Schatten sind sie stark. (Ersetzt „Die Helden sind Schatten“.)
+- **Öffnet:** die alten Gebiete am frühen Morgen, mit anderen Gegnern und Aufgaben.
+
+## 4. Reihenfolge und Abnahme
+Jede Etappe ist für sich fertig und veröffentlichbar; die nächste braucht höchstens den Schlüssel der vorigen. Abgenommen wird je Etappe:
+Typprüfung und ganze Testsuite, Kartenbau über viele Startwerte (alles erreichbar), jeder Boss mit ein bis vier Spielern in der Simulation,
+kompletter Durchlauf im Browser hochkant und quer mit gesichteten Bildern, Dreiecke und Zeichenaufrufe gegen ein vorhandenes Gebiet, alter
+Spielstand geladen. Fehlende Klänge stehen am Ende dieser Datei.
+
+## 5. So baut man eine Etappe
+Für alle, die ab E5 mitbauen. Hüter dieser Datei, von `src/data/stages.ts` und der gemeinsamen Bausteine ist Sitzung J (baut E4); Änderungen daran bitte klein und nur ergänzend.
+
+**Aufteilung:** E4 Wüste (J) · E5 Kette hinauf (N) · E6 Nebelmeer (Q) · E7 Unterstadt (M) · E8 noch offen.
+
+**Reihenfolge, die sich bewährt hat**
+1. **Arbeitsblatt** `docs/<ORT>.md` (Muster `FROSTKRONE.md`, `TUEREN.md`, `JAGDBRETT.md`): Geschichte in fünf Sätzen, eine Regel mit Zahlen, Gegnertabelle, Bosse mit Regelprobe, Räume, Ereignisse, Freischaltung, Lohn. Erst danach verteilen.
+2. **Gerüst**, das übersetzt und durchläuft: Kennungen, Schalter, Platzhalter in allen Pflichttabellen, die Kernregel mit Tests. `tsc` nennt jede fehlende Tabelle, denn sie sind als `Record<RegionId | BossId | …>` getippt. Muster: `git show c8783ee7` (Gebiet), `git show 6a1468fd` (Spielweise ohne neues Gebiet).
+3. **Gleichzeitig:** Simulation · Karten · Umgebung · Figuren · Geschichte und Funde. Jeder hat eigene Dateien. Wer die Simulation baut, schreibt früh ein Effektblatt (Muster `JAGDBRETT-EFFEKTE.md`) mit endgültigen Namen; danach arbeiten Darstellung und Klang.
+4. **Zusammenführen**, Klänge zuordnen, Browserlauf hochkant und quer, nachbessern, Zahlen in Abschnitt 1 nachzählen, Schalter an.
+
+**Schalter:** je Etappe ein Eintrag in `ON` und eine Konstante `<NAME>_READY = <VORIGE>_READY && ON.<name>`, dazu ein Objekt mit Level, Preisen und Belohnungen. Kampfwerte wachsen von selbst mit dem Level des Gebiets. Beim Bauen steht der Schalter im eigenen Arbeitsverzeichnis auf `true`, gepusht wird er bis zur Abnahme mit `false`. Ausgeschaltet heißt: nirgends sichtbar, auch nicht als verschlossener Punkt. Das prüft je Etappe ein Test nach dem Muster `tests/stages.hunts.off.test.ts`.
+
+**Wo sich was anmeldet**
+| Was | Datei |
+|---|---|
+| Kennungen, Rohstoff, Böden, Requisiten | `contracts/ids.ts` |
+| Gebiet, Zugang, Gerücht auf der Karte | `data/regions.ts` (`REGION_GATE`, `rumor`), Lage in `ui/panels/buildings/realm.ts` (`annex` lässt am Rand Land wachsen, `BRANCH`), Zeichnung in `vignettes.ts` |
+| Regel des Ortes | eigene Datei in `sim/world` (Muster `cold.ts`), ein Aufruf in `sim/world/director.ts` |
+| Gegner und Bosse | `data/enemies` bzw. `data/bosses` und ihr Hirn in `sim/ai`; Zwischenboss über `mini` im Kartenbau |
+| Räume und Grundriss | `sim/world/gen/regions/<ort>.ts`, `gen/layouts.ts` |
+| Ereignisse, Dinge zum Benutzen | `data/events`, `sim/world/events`, `InteractableHandlers` |
+| Gespräche, Bosszeilen, Fundstücke, Ziele | `data/npcs`, `data/story`, `data/goals.ts`; Stil: `SCHREIBSTIL.md`, Inhalt: `GESCHICHTE.md` |
+| Flächen, Geschosse, Effekte | `render/fx/zonesLooks.ts`, `projectiles.ts`, `recipes/named.ts`, je mit eigener Datei je Etappe |
+| Figuren, Bildnisse | `render/figures/models`, `anim/gaits.ts`, `anim/stir.ts`; danach `node src/ui/dev/portraits.mjs <ids>` |
+| Klang | eigene Datei wie `audio/winter.ts` oder `audio/hunts.ts` (Effekte, Flächen, Zeichen, Vorrat); `tests/audio.coverage` nennt alles Stumme |
+| Funde | `docs/BEUTE.md`, Muster `git show 21947ce3`; Stärke messen mit `tests/loot.trial.bench.ts` |
+
+**Fallstricke, in die wir getreten sind**
+- `actor.mem` wird nicht übertragen. Was man sehen soll, gehört in Status, Zone, `boss.phase` oder `state.run`. Neue Felder in `run` brauchen `net/HostLink.ts`, `net/protocol.ts` und `server/rooms/service.ts` (nach `tracks` suchen).
+- Flächen der Helden mit `progress` hält die Anzeige für Siegel (`isSeal` in `ui/hud/logic.ts`). Flächen ohne Gefahr tragen das Schlagwort `mark`, dann bleiben sie ohne Rot.
+- Requisiten und Licht, die erst im Lauf erscheinen, beim Laden als Muster bauen (`huntSamples`, `later` in `environment/interactables.ts`), sonst ruckelt es beim ersten Anblick. Gegner aus eigenen Trupps in `castOf` (`render/stage.ts`) aufnehmen.
+- Wer Werte eines Gegners selbst setzt, setzt auch `mem.awakened`, sonst rechnet das Erwachen sie ein zweites Mal hoch.
+- Dunkle Dinge auf dunklen Flächen verschwinden: Was man treffen oder benutzen soll, im Spielmaßstab ansehen, nicht nur auf der Prüfseite.
+- Karten der Aufträge (`spec.quest`) und die erste Mission bleiben frei von Nachgeliefertem. Tests, die Gebiete zählen, unterscheiden `STORY_REGIONS` und `EXPEDITION_REGIONS`.
+- Pronomen in Meldungen: Hauptleute und Wärter sind Frauen und Männer. „Sucht die Spuren“ statt „seine Spuren“.
+- Im Browserlauf nie eine feste Zeit halten oder warten, sondern bis der Zustand da ist; der Rechner ist oft ausgelastet. Während ein Lauf läuft, in dessen Verzeichnis nichts ändern.
+- Alte Spielstände laden: neue Felder im Spielstand freiwillig halten und in `meta/saving/repair.ts` prüfen.
+
+**Abnahme:** Abschnitt 4. Werkzeuge: `e2e/gebiet.mjs` (ganzer Lauf durch ein Gebiet), `e2e/tueren.mjs`, `e2e/jagd.mjs` (einzelne Kämpfe), `e2e/map.mjs` (Karten als Bild), `src/ui/dev/panels.mjs` (Fenster), `figures.html` (Figuren). Bosse mit 1 bis 4 Spielern prüfen Bots aus `tests/ai.bot.ts`.
+
+## 6. Offene Klänge
+Bis eigene Aufnahmen da sind, klingen vorhandene Dateien (`src/audio/standIns.ts`); eine eigene Datei gleichen Namens geht automatisch vor.
+
+**E1 · Frostkrone**
+| Datei | Was | klingt vorerst wie |
+|---|---|---|
+| Musik `frostcrown` (Ruhe, Kampf) | karg, Spieluhr, tiefe Streicher | Valtheris |
+| Musik `boss_frost_nurse` | Wiegenlied, das je Phase zerfällt | Orakel |
+| Musik `boss_snow_warden` | schweres Schieben, Schlittenglocken | Gefallener Wächter |
+| `bed_frostcrown`, `sc_frostcrown_near/mid/far` | Wind über Schnee, knackendes Eis, Läden, ferner Gesang | Valtheris, Wald |
+| Bosslaute Edda und Halvar (`boss_…`, `ak_boss_…`) | Auftritt, Phasen, Treffer, Fall | Orakel, Wächter |
+| Schritte auf Schnee und Eis | gedämpftes Knirschen; hartes Kratzen | Asche, Kristall |
+| Feuerschale an, aus, Brennen | Zunder und Auflodern; Zischen | vorhandenes Feuer |
+| Eishunde, Schneelaurer, Gletscher | Hecheln, Graben, berstendes Eis | verwandte Gegner |
+| Schneesturm | Aufziehen, Schleife, Ende | Windschleifen |
+
+Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda und Halvar brauchen solche Laute (müde, streng, traurig).
+
+**E2 · Vereiste Türen**
+| Was | klingt vorerst wie |
+|---|---|
+| Tür taut auf, Raum taut auf | brechendes Eis, vorhandenes Feuer |
+| Mühle: Boden, Mühlstein, Bremse · Falle schnappt · Lampe an und aus · Glockenschlag mit Ankündigung | verwandte Bossklänge, teils noch stumm |
+| Flut, Eimer, Loch im Eis, Harpune · Fallhammer, Kettenglied · Blasebalg, Rauch, Husten | verwandte Bossklänge, teils noch stumm |
+| Laute der acht Wärter und acht Geretteten je Stimmung | vorhandene Bosse und Bewohner (`src/audio/standIns.ts`) |
+| Innenraum je Ort (Holz, Stein, Kacheln, Eisen) | Klangteppich des Gebiets |
+
+**E3 · Jagdbrett** (Zuordnung: `src/audio/hunts.ts`, `src/audio/wardens.ts`)
+| Was | klingt vorerst wie |
+|---|---|
+| Trommel des Trommlers (vier Schläge, der vierte tief), Marschtakt der Soldaten | Trommel des Seelenrufers |
+| Hundepfeife, Leine, Winseln | Raben, Peitsche, Hirsch |
+| Fahne, Schildtor, Anker am Seil, Stakstange | Banner und Bodenplatte des Wächters, Kettenmeister |
+| Fass, Lunte, Knallfrösche | kleine Explosion |
+| Armbrust spannen, schwerer Schuss, Schanzkorb | Hebel, Bogen, Bruchstein |
+| Pelze an und aus, Schlüsselbund, Bauchplatscher | Umhang, Kette, Aufschlag |
+| Laute der elf Hauptleute und acht Soldaten je Stimmung | vorhandene Bosse, Bewohner und Ritter |

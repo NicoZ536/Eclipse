@@ -103,6 +103,14 @@ export const SETS: readonly SetDef[] = [
       { count: 4, effect: { id: 'set_back_to_back_4', value: 14 }, text: 'Ist ein Gefährte im Umkreis von 6 m, erleidet ihr beide 14 % weniger Schaden, und deine Synergien laden deine ultimative Fähigkeit um 3 % auf.' },
     ],
   },
+  {
+    id: 'sledge_ride', name: 'Linns Schlittenfahrt', lore: 'Edda hat für die Fahrt alles eingepackt, nur nicht genug Holz.', from: 'frost_nurse',
+    pieces: [{ slot: 'helm', name: 'Mütze für die Fahrt', base: 's_sledge_ride_helm' }, { slot: 'chest', name: 'Mantel für die Fahrt', base: 's_sledge_ride_chest' }, { slot: 'legs', name: 'Decke für die Fahrt', base: 's_sledge_ride_legs' }, { slot: 'amulet', name: 'Schelle für die Fahrt', base: 's_sledge_ride_amulet' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_sledge_ride_2', value: 8 }, text: '+8 % maximales Leben und +10 % Frostschaden.' },
+      { count: 4, effect: { id: 'set_sledge_ride_4', value: 20 }, text: 'Im Kampf stellst du alle 12 s eine Laterne auf, die 8 s lang brennt. Im Umkreis von 4 m heilst du jede Sekunde 1 % deines maximalen Lebens und verursachst 20 % mehr Schaden.' },
+    ],
+  },
 ];
 /** Effekte, die nur für bestimmte Klassen Sinn ergeben, erscheinen nur bei ihnen als Zufallsfund. */
 export const LEGENDARY_CLASSES: Readonly<Record<string, readonly ClassId[]>> = { lg_plague_thread: ['shade'], lg_soul_anchor: ['soulcaller'], lg_ember_oath: ['arcanist'], ...Object.fromEntries(LEGENDARIES.flatMap((l) => (l.classes ? [[l.id, l.classes]] : []))) };

@@ -3,6 +3,7 @@ import { RARITIES, RARITY_COLOR } from '../../../contracts/ids';
 import { SURF, type Paint } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../../geo/Part';
 import { ExtraDefs } from '../../props';
+import { frostRim, icicles, mound, snow, snowy } from '../../props/frost';
 import type { Kit, PropDef } from '../../props/kit';
 import { applyCarving, arc, carving, coals, floe, gem, glassFacets, horn, rune, sagChain, shard, stroke, VIOLET_GEM } from '../../props/magicKit';
 
@@ -98,6 +99,27 @@ add('i_lore', 3, (k, v) => {
 });
 add('i_lore_base', 1, (k) => { const st = k.stone(); k.add(lathe([[0.42, -0.05], [0.42, 0.1], [0.3, 0.16], [0.2, 0.24], [0.17, 0.5], [0.24, 0.6], [0.3, 0.66], [0.24, 0.7]], 7).rough(0.012, 4, 3), st); for (let i = 0; i < 7; i++) k.add(box(0.05, 0.03, 0.12, 0).rotY((i / 7) * 6.283).move(...pol((i / 7) * 6.283, 0.2, 0.69)), k.glow('#ffb648', 0.7, { move: { kind: 'shine', a: 0.6, d: 0.6, ph: i / 7 } })); });
 add('i_fire', 1, (k) => { k.sparks(6, 0, 0.6, 0, { r: 0.26, h: 1.7 }); k.smoke(0.02, 1.1, 0, 2.3); for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283; k.add(rock(0.24, 0.2, 0.2, i + 2, 1).rotY(a).move(...pol(a, 0.78, 0.05)), k.rock()); } coals(k, 0, 0.02, 0, 0.5, 8); const w = k.bark({ c: '#5a4638', lo: '#120c09', topAmt: 0 }); for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.3; k.add(tube([pol(a, 0.56, 0.05), pol(a, 0.3, 0.3), pol(a + 0.25, 0.05, 0.56)], [0.085, 0.08, 0.055], 6, 0.2, i), w); } for (const [a, r] of [[0.9, 1.55], [3.6, 1.6]] as const) k.add(tube([[Math.sin(a) * r - Math.cos(a) * 0.65, 0.17, Math.cos(a) * r + Math.sin(a) * 0.65], [Math.sin(a) * r + Math.cos(a) * 0.65, 0.18, Math.cos(a) * r - Math.sin(a) * 0.65]], [0.2, 0.18], 8, 0.1, 4), k.bark()); });
+
+// ---- Feuerschale der Frostkrone: Eisenschale mit Zackenkrone auf geschwungenem Dreibein. Holz, Reif und Funken sind eigene Teile
+add('i_firebowl', 1, (k) => {
+  const m = iron(k, { c: '#6b7488', lo: '#262b3a' }), t = snowy(m, 0.8);
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.35; k.add(tube([pol(a, 0.66, 0.02), pol(a, 0.6, 0.1), pol(a, 0.36, 0.34), pol(a, 0.22, 0.52), pol(a, 0.34, 0.74), pol(a, 0.54, 0.94), pol(a, 0.68, 1.12), pol(a, 0.62, 1.22)], [0.06, 0.05, 0.045, 0.05, 0.045, 0.045, 0.036, 0.012], 6), t); k.add(lathe([[0.1, 0], [0.12, 0.03], [0.07, 0.07]], 7).move(...pol(a, 0.66, -0.01)), t); k.add(mound(0.22, 0.13, 0.2, i + 2, { sides: 9 }).move(...pol(a, 0.72, 0)), snow()); }
+  k.add(lathe([[0.2, 0.47], [0.255, 0.49], [0.255, 0.55], [0.2, 0.57]], 12, 0, false), m); k.add(lathe([[0.001, 0.58], [0.16, 0.6], [0.36, 0.7], [0.5, 0.86], [0.56, 0.98], [0.59, 1.0], [0.59, 1.04], [0.54, 1.05], [0.48, 0.96], [0.3, 0.86], [0.001, 0.84]], 16, 0, false), m);
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283 + 0.09; k.add(plate([[-0.075, 0], [0.075, 0], [0.045, 0.07], [0, i % 2 ? 0.13 : 0.2], [-0.045, 0.07]], 0.028, 0.008).rotX(0.22).move(0, 1.02, 0.575).rotY(a), t); }
+  for (const s of [-1, 1]) { const r: V3[] = []; for (let i = 0; i <= 8; i++) r.push([Math.sin(i * 0.785) * 0.09, Math.cos(i * 0.785) * 0.1, 0]); k.add(tube(r, [0.018], 4).rotY(1.571).move(0, 0.82, s * 0.535).rotY(0.9), m); }
+  k.add(mound(0.5, 0.07, 0.44, 5), snow());
+});
+add('i_firebowl_wood', 1, (k) => {
+  k.add(lathe([[0.46, 0.86], [0.3, 0.93], [0.001, 0.96]], 11), k.glow('#f58a1c', 0.6, { flicker: true, move: spread(0.35, 0.9, 0, 0, 1.4) })); for (let i = 0; i < 7; i++) k.add(ico(0.085, 0).rough(0.025, 5, i).scale(1.2, 0.75, 1).rotY(i).move(...pol(i * 2.4, 0.4 * Math.sqrt((i + 0.6) / 7), 0.94)), { c: '#5a4a46', lo: '#1c1716', vary: 0.3, edge: 0.4 }); // Glut in Bernstein, nie rot
+  const b = k.bark({ c: '#7d6858', lo: '#2c221e', topAmt: 0 }), e: Paint = { c: '#d2b88e', lo: '#94795a', surf: SURF.wood, vary: 0.12 };
+  for (let i = 0; i < 7; i++) { const lay = i >> 1, s = i % 2 ? 1 : -1, ry = lay * 1.571 + 0.3 + s * 0.06, y = 0.985 + lay * 0.115, o = i === 6 ? 0 : s * (0.17 - lay * 0.025), L = 0.7 - lay * 0.07, f = (p: Part) => p.rotY(ry).move(0, y, 0); k.add(f(tube([[o, 0, -L / 2], [o + 0.01, 0.01, 0], [o, 0, L / 2]], [0.07, 0.075, 0.066], 7, 0.12, i)), b); for (const z of [-1, 1]) k.add(f(lathe([[0.058, 0], [0.001, 0.006]], 7, 0, false).rotX(z * 1.571).move(o, 0, z * (L / 2 + 0.003))), e); }
+});
+/** Raureif und Schnee auf Holz und Rand; Ursprung in Höhe des Randes, schmilzt beim Anzünden zusammen */
+add('i_firebowl_rime', 1, (k) => {
+  k.add(mound(0.27, 0.13, 0.24, 3, { sides: 11 }).move(0.02, 0.27, 0), snow()); for (const [x, z, y] of [[0.17, 0.2, 0.1], [-0.2, 0.14, 0.08], [0.14, -0.22, 0.1], [-0.12, -0.2, 0.12]] as const) k.add(mound(0.13, 0.08, 0.11, x * 9, { sides: 8 }).move(x, y, z), snow());
+  k.add(frostRim(0.55, 0.07, 0.6, 2.9, 3), snow()); k.add(frostRim(0.55, 0.06, 3.9, 5.6, 5), snow()); for (let i = 0; i < 6; i++) { const a = 0.4 + i * 1.02; icicles(k, pol(a, 0.58, 0.02), pol(a + 0.4, 0.58, 0.02), 3, 0.15, 0.02); }
+});
+add('i_firebowl_air', 1, (k) => { k.sparks(7, 0, 1.25, 0, { r: 0.24, h: 1.7 }); k.smoke(0.02, 1.95, 0, 2.2); });
 
 // ---- Heimkehrportal: Stufen mit Hörnern, darüber der schwebende Ring aus Bogensteinen
 add('i_portal', 1, (k) => {

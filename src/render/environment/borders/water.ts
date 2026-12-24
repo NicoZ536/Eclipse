@@ -29,7 +29,7 @@ ExtraDefs.bs_sunken = { n: 4, tall: true, build(k, v) {
 } };
 
 export function buildWaterEdge(b: BorderKit, lines: Contour[]) {
-  const { c, r } = b, F = SOLID.water, q = c.q.detail, id = c.theme.id, sp = new Spacing(3), reeds = id === 'ashlands' || id === 'citadel' ? 0.1 : 0.55;
+  const { c, r } = b, F = SOLID.water, q = c.q.detail, id = c.theme.id, sp = new Spacing(3), reeds = id === 'ashlands' || id === 'citadel' || id === 'frostcrown' ? 0.1 : 0.55;
   for (const line of lines) for (const run of runsOf(c, line, F)) for (const p of along(run, () => 1.9)) {
     const g = fbm2(p.x * 0.14, p.z * 0.14, 2, 61), [nx, nz] = b.grad(p.x, p.z), x = p.x + nx * 0.5, z = p.z + nz * 0.5; if (!b.keep.free(x, z, 0.4)) continue;
     if (g > -0.1) { b.place('bs_shore', x, z, { rot: Math.atan2(nx, nz) + r.range(-0.3, 0.3), y: r.range(-0.12, -0.02), scale: r.range(0.75, 1.05) }); sp.add(x, z, 0.6); } else if (r.chance(reeds)) for (let i = 0; i < 2; i++) b.place('reeds', x + nx * r.range(0, 0.7) + nz * r.range(-0.7, 0.7), z + nz * r.range(0, 0.7) - nx * r.range(-0.7, 0.7), { y: -0.3, scale: r.range(0.75, 1.15) });
@@ -42,7 +42,7 @@ export function buildWaterEdge(b: BorderKit, lines: Contour[]) {
   }
   // Spiegelfenster der Räume bleiben frei
   const open = (x: number, z: number, pad = 0) => !inSunSpot(c, x, z, pad);
-  const pads = id === 'ashlands' || id === 'citadel' || id === 'valtheris' ? 0 : 1, sunk = id === 'sanctum' ? 0.13 : id === 'valtheris' || id === 'citadel' ? 0.12 : 0.035;
+  const pads = id === 'ashlands' || id === 'citadel' || id === 'valtheris' || id === 'frostcrown' ? 0 : 1, sunk = id === 'sanctum' ? 0.13 : id === 'valtheris' || id === 'citadel' ? 0.12 : id === 'frostcrown' ? 0 : 0.035;
   b.scatter(b.cells(F, 2.4, 11), sp, () => 2.1, sunk, (x, z) => { if (!open(x, z, 1.4)) return false; b.place('bs_sunken', x, z, { rot: b.facing(x, z, 2) + r.range(-0.7, 0.7), y: -0.25, scale: r.range(0.85, 1.15), tz: r.range(-0.08, 0.08) }); return true; }, 1.2);
   b.scatter(b.cells(F, 1, 9), sp, () => 1, 0.5 * q * pads, (x, z) => { if (fbm2(x * 0.13, z * 0.13, 2, 67) < 0.05 || !open(x, z)) return false; b.place('bs_lily', x, z, { y: -0.17, scale: r.range(0.8, 1.3) }); return true; });
   b.scatter(b.cells(F, 1.2, 10), sp, () => 1.5, 0.12, (x, z) => { if (!open(x, z)) return false; b.place('bs_shore', x, z, { y: r.range(-0.4, -0.2), scale: r.range(0.5, 0.9) }); return true; });

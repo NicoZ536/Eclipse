@@ -10,7 +10,7 @@ import { btn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { DRAINING } from '../screens/lobby/seats';
 import { chooserText, fellowRow, fellows, inCoop, isGuest, travelText, withOthers } from './buildings/partner';
-import { realmSvg, ROUTE, SHARDS, TALL, trailSvg, WIDE, type RealmLayout } from './buildings/realm';
+import { BRANCH, PLACES, realmSvg, SHARDS, TALL, trailSvg, WIDE, type RealmLayout } from './buildings/realm';
 import { difficultyNotes, judge, startRegion, twoLines } from './buildings/travel';
 import { chosen, leadCard, milestones, openChapter, questList, stageDots, stageLine } from './chapters/quests';
 import { plateImg } from './stations/art/etch';
@@ -19,7 +19,7 @@ import { portrait, portraitUrl } from './stations/portrait';
 import { sheetHead, stationView, type Sheet, type StageView } from './stations/stage';
 
 type Goal = Exclude<RegionId, 'hub'>;
-const GOALS = ROUTE.slice(1) as Goal[];
+const GOALS = PLACES.slice(1) as Goal[];
 
 export function portalPanel(ui: Ui, arg?: string): View {
   const { app } = ui, wanted: Partial<Record<RegionId, string>> = {}, trail = h('div.rm-over'); /** wo die Reise weitergeht */ const ahead = startRegion(app.profile) as Goal;
@@ -59,12 +59,12 @@ export function portalPanel(ui: Ui, arg?: string): View {
   const foes = (r: Goal): Child => h('ul.rm-foes', { 'aria-label': 'Gegner in diesem Gebiet' }, Regions.get(r).enemies.map((e) => { const d = Enemies.find(e.id); return d ? h('li', portrait(e.id, '', true) ?? icon('skull'), h('span', d.name)) : null; }));
   const bossCard = (r: Goal): Child => {
     const id = bossOf(r), won = beatenOn(r), src = id ? portraitUrl(id) : undefined; if (!id) return null;
-    return h('div.rm-boss', { class: won ? 'won' : '' }, h('span.rm-lord', won ? portrait(id, '', true) : src ? h('i', { style: `--shape:url("${new URL(src, document.baseURI).href}")` }) : icon('skull')), h('div', h('small', won ? 'Besiegt' : 'Boss des Gebiets'), h('b', won ? Enemies.find(id)?.name ?? '' : 'Noch unbekannt'), won ? h('span', icon('crown'), DIFFICULTY_NAME[won]) : r === 'citadel' ? null : h('span', 'Hat einen Splitter der Sonne')));
+    return h('div.rm-boss', { class: won ? 'won' : '' }, h('span.rm-lord', won ? portrait(id, '', true) : src ? h('i', { style: `--shape:url("${new URL(src, document.baseURI).href}")` }) : icon('skull')), h('div', h('small', won ? 'Besiegt' : 'Boss des Gebiets'), h('b', won ? Enemies.find(id)?.name ?? '' : 'Noch unbekannt'), won ? h('span', icon('crown'), DIFFICULTY_NAME[won]) : !SHARDS.includes(r) ? null : h('span', 'Hat einen Splitter der Sonne')));
   };
   const step = (r: Goal) => (by: 1 | -1) => choose(GOALS[(GOALS.indexOf(r) + by + GOALS.length) % GOALS.length]!);
   const shut = (r: Goal): Sheet => {
     const d = Regions.get(r), wait = waitingHere(app.profile)?.id === r;
-    return { key: 'shut-' + r, step: step(r), head: sheetHead(null, d.name, d.subtitle), brief: [h('p.rm-lock', icon('lock'), entryHint(app.profile, r, 'wanderer')), h('p', wait ? 'Der Boss davor ist besiegt. Reesa öffnet dir das Portal, sobald du stark genug bist.' : r === 'citadel' ? 'Mit vier Splittern der Sonne öffnet sich das Tor.' : 'Sein Splitter öffnet dir den Weg hierher.')], more: [h('ul.rm-facts', fact('empower', 'Empfohlen', h('b', `Level ${d.level}`)), fact(REGION_RESOURCE[r], 'Rohstoff', h('b', RESOURCE_NAME[REGION_RESOURCE[r]]), 'res-' + REGION_RESOURCE[r])), bossCard(r)], foot: h('footer.rm-foot', btn(ui, 'Zum offenen Gebiet', () => choose(ahead), { icon: 'map', fk: 'ahead', sound: false })) };
+    return { key: 'shut-' + r, step: step(r), head: sheetHead(null, d.name, d.subtitle), brief: [h('p.rm-lock', icon('lock'), entryHint(app.profile, r, 'wanderer')), h('p', wait ? 'Der Boss davor ist besiegt. Reesa öffnet dir das Portal, sobald du stark genug bist.' : BRANCH[r] ? d.rumor ?? d.desc : r === 'citadel' ? 'Mit vier Splittern der Sonne öffnet sich das Tor.' : 'Sein Splitter öffnet dir den Weg hierher.')], more: [h('ul.rm-facts', fact('empower', 'Empfohlen', h('b', `Level ${d.level}`)), fact(REGION_RESOURCE[r], 'Rohstoff', h('b', RESOURCE_NAME[REGION_RESOURCE[r]]), 'res-' + REGION_RESOURCE[r])), bossCard(r)], foot: h('footer.rm-foot', btn(ui, 'Zum offenen Gebiet', () => choose(ahead), { icon: 'map', fk: 'ahead', sound: false })) };
   };
   const foot = (): Child => {
     const c = app.character!, guest = isGuest(ui), group = fellows(app), why = guest ? chooserText(ui) : canEnter(app.profile, region, diff) ? null : entryHint(app.profile, region, diff), waits = inCoop(ui) && !!app.lobby.draining, n = c.inventory.length;

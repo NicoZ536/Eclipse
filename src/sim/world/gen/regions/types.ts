@@ -1,3 +1,4 @@
+import type { MiniBossId } from '../../../../contracts/ids';
 import type { RoomType } from '../../../../contracts/sim';
 import type { MapCanvas } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';
@@ -11,6 +12,7 @@ export interface RegionGen {
   room(c: MapCanvas, r: GenRoom, x: RoomCtx): void;
   link(c: MapCanvas, l: GenLink): void;
   fights: RoomModule[]; keys: RoomModule[]; start: RoomModule; camp: RoomModule; boss: RoomModule; secret: RoomModule;
+  /** Siegelraum des Zwischenbosses: ersetzt den tieferen der beiden Siegelräume; `boss` steht in der letzten Welle */ mini?: RoomModule & { boss: MiniBossId };
   /** Bausteine, die nur Aufträge beim Namen rufen: Freie Expeditionen behalten so ihre Karten */ extra?: RoomModule[];
   sides: Partial<Record<RoomType, RoomModule[]>>;
   /** Wegbegleiter: Szenen links/rechts einer Verbindung */ wayside(s: Stage, l: GenLink, i: number, side: number, half: number): void;

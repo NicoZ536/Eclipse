@@ -3,6 +3,7 @@ import { Geo, SURF } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../../geo/Part';
 import { Kit } from '../../props/kit';
 import { applyCarving, arc, carving, coals, horn, rune } from '../../props/magicKit';
+import { icePaint, icicles, snowCap, snowHeap } from '../borders/shapes';
 import type { Theme } from '../theme';
 
 /** Torgeometrie, auf die Länge des Durchgangs zugeschnitten (entlang x, Mitte im Ursprung). Teil „frame“ steht, „move“ fährt. */
@@ -21,7 +22,7 @@ function thorns(t: Theme, len: number, seed: number): Out {
 }
 /** Sperrgitter: zwei ungleiche Pfosten mit abgebrochenen Sturzstummeln, dazwischen Trittplatten in Laufrichtung mit einzelnen Stablöchern (kein durchgehender Schlitz: der las sich offen als Sperrlinie). „move“ ist das Speergitter. */
 function portcullis(t: Theme, len: number, seed: number): Out {
-  const { g, k } = kit(t, seed), st = k.stone(), W = len / 2 + 0.4, dark = { c: '#1d1a17', lo: '#1d1a17', vivid: true, vary: 0, edge: 0, noAo: true };
+  const { g, k } = kit(t, seed), frost = t.id === 'frostcrown', st = k.stone(frost ? { topAmt: 0.9 } : {}), W = len / 2 + 0.4, tread = frost ? { ...st, topAmt: 0.35 } : st, dark = { c: frost ? '#24262c' : '#1d1a17', lo: '#1d1a17', vivid: true, vary: 0, edge: 0, noAo: true };
   for (const s of [-1, 1]) {
     const x = s * W, whole = s < 0, H = whole ? 2.9 : 2.7, wide = len > 4; k.block(1.1, 0.34, 1.3, x, 0, 0, st, { rough: 0.02, segs: 2 }); k.masonry(0.86, H, 0.95, st, { x, y: 0.34, bh: 0.5, bw: 0.86, top: whole ? undefined : (q) => 2.35 - q * 1.1 });
     if (whole) { k.block(1.15, 0.24, 1.25, x, H + 0.34, 0, st, { rough: 0.02 }); k.add(lathe([[0.36, 0], [0.4, 0.1], [0.12, 0.62], [0, 0.95]], 4).rotY(0.785).move(x, H + 0.56, 0), st); }
@@ -29,15 +30,20 @@ function portcullis(t: Theme, len: number, seed: number): Out {
     // Rest des Sturzes: Kragstein und schräg gebrochener Bogenansatz
     k.block(0.34, 0.34, 0.8, x - s * 0.5, whole ? 2.5 : 1.95, 0, st, { rough: 0.03, rz: s * 0.08 }); if (whole && wide) k.add(plate([[0, 0], [0.5, 0.06], [0.72, 0.3], [0.5, 0.42], [0, 0.46]], 0.72, 0.05).scale(-s, 1, 1).move(x - s * 0.36, 2.82, 0), st);
     k.block(0.12, 2.0, 0.42, s * (len / 2 + 0.02), 0.1, 0, k.metal({ c: '#565c6a' }), { bevel: 0.02 }); const c = carving(); rune(c, s > 0 ? 5 : 2, x, 1.35, 0.62, 0.515, 0.07); applyCarving(k, c, t.glow, (p) => p, false);
+    if (frost) { // Schnee auf Pfosten und Stummeln, Eis an allem, was übersteht
+      snowHeap(k, x + s * 0.2, 0.72, 0.75, 0.42, whole ? 3 : 8); if (whole) { snowCap(k, 1.14, 1.2, x, H + 0.55, 0, { h: 0.16, over: 0.06 }); k.add(lathe([[0.27, 0], [0.13, 0.4], [0, 0.56]], 6).rough(0.03, 3, 2).move(x, H + 0.98, 0), { c: t.moss, lo: '#7f91b8', smooth: true, surf: SURF.leaf, noAo: true, vary: 0.04, edge: 0.1 }); icicles(k, x - 0.55, x + 0.55, H + 0.36, 0.6, 6, 0.7); } else snowCap(k, 0.84, 0.9, x + 0.05, 2.72, 0.02, { h: 0.24, over: 0.05, rz: -0.24 });
+      icicles(k, x - s * 0.5 - 0.17, x - s * 0.5 + 0.17, whole ? 2.52 : 1.97, 0.3, 4, 0.6);
+    }
   }
   const bars = Math.max(3, Math.round(len / 0.5)) | 1, mid = bars >> 1, at = (i: number) => -len / 2 + ((i + 0.5) / bars) * len, post = (i: number) => i !== mid && (i - mid) % 4 === 0;
   // Platten zur Mitte hin länger: der Weg läuft sichtbar hindurch
-  const n = Math.max(2, Math.round(len / 0.95)), cut = Array.from({ length: n + 1 }, (_, i) => -len / 2 + ((i + (i % n ? k.rnd(-0.22, 0.22) : 0)) / n) * len); for (let i = 0; i < n; i++) { const x0 = cut[i]!, x1 = cut[i + 1]!, u = 1 - Math.abs((i + 0.5) / n - 0.5) * 2, d = 0.95 + Math.min(0.75, u * len * 0.12) + k.rnd(-0.16, 0.16); k.block(x1 - x0 - 0.06, 0.12, d, (x0 + x1) / 2, -0.04, k.rnd(-0.12, 0.12), st, { rough: 0.02, ry: k.rnd(-0.04, 0.04) }); }
+  const n = Math.max(2, Math.round(len / 0.95)), cut = Array.from({ length: n + 1 }, (_, i) => -len / 2 + ((i + (i % n ? k.rnd(-0.22, 0.22) : 0)) / n) * len); for (let i = 0; i < n; i++) { const x0 = cut[i]!, x1 = cut[i + 1]!, u = 1 - Math.abs((i + 0.5) / n - 0.5) * 2, d = 0.95 + Math.min(0.75, u * len * 0.12) + k.rnd(-0.16, 0.16); k.block(x1 - x0 - 0.06, 0.12, d, (x0 + x1) / 2, -0.04, k.rnd(-0.12, 0.12), tread, { rough: 0.02, ry: k.rnd(-0.04, 0.04) }); }
   for (let i = 0; i < bars; i++) { const p = post(i), w = p ? 0.3 : 0.13; k.add(box(w, 0.02, w, 0).move(at(i), 0.075, 0), p ? dark : { ...dark, c: '#4a4354', lo: '#2c2638' }); }
   for (let i = 0; i < 4; i++) k.add(rock(k.rnd(0.14, 0.26), 0.14, 0.2, i, 1).move(W - 0.9 - i * 0.24, 0.05, i % 2 ? 0.72 : -0.7), st);
-  const m = kit(t, seed + 9), ir = m.k.metal({ c: '#6d7382', edge: 0.9 }), br = m.k.metal({ c: '#b08a4e', edge: 0.9 });
+  const m = kit(t, seed + 9), ir = m.k.metal(frost ? { c: '#8c9db2', edge: 1, top: t.moss, topAmt: 1 } : { c: '#6d7382', edge: 0.9 }), br = m.k.metal({ c: frost ? '#b4c2d0' : '#b08a4e', edge: 0.9 });
   for (let i = 0; i < bars; i++) { if (post(i)) { m.k.add(box(0.24, 2.1, 0.24, 0.04).move(at(i), 0, 0), ir); m.k.add(lathe([[0.1, 0], [0.22, 0.07], [0.15, 0.18], [0, 0.46]], 4).rotY(0.785).move(at(i), 2.06, 0), br); continue; } const h = GATE_H - 0.42 - (i % 2) * 0.24 - m.k.rnd(0, 0.12), p = box(0.11, h, 0.11, 0.02); p.add(lathe([[0.05, 0], [0.13, 0.06], [0.1, 0.16], [0, 0.46]], 4).move(0, h - 0.04, 0)); m.k.add(p.rotZ(m.k.rnd(-0.025, 0.025)).move(at(i), 0, 0), ir); }
   for (const y of [0.5, 1.5]) { m.k.add(box(len - 0.04, 0.15, 0.17, 0.03).move(0, y, 0), ir); for (let i = 0; i < bars; i += 2) m.k.add(ico(0.075, 0).scale(1, 1, 0.7).move(at(i), y + 0.075, 0.1), br); }
+  if (frost) { icicles(m.k, -len / 2 + 0.1, len / 2 - 0.1, 1.51, 0.07, Math.round(len * 3), 0.62); icicles(m.k, -len / 2 + 0.1, len / 2 - 0.1, 0.51, 0.07, Math.round(len * 2.4), 0.36); for (let i = 1; i < bars; i += 3) m.k.add(rock(0.17, 0.3, 0.15, i, 0).move(at(i), 1.36, 0.02), icePaint(m.k)); }
   // Kreuzstreben je Feld zwischen den schweren Stäben: gesperrt liest sich auch bei 11 m als eine Fläche
   const X = [0, ...Array.from({ length: bars }, (_, i) => i).filter((i) => post(i) || i === mid), bars - 1].filter((v, i, l) => !i || v - l[i - 1]! > 1); for (let i = 1; i < X.length; i++) for (const s of [-1, 1]) { const a = at(X[i - 1]!), b = at(X[i]!), L = Math.hypot(b - a, 1); m.k.add(box(L, 0.1, 0.05, 0).move(0, -0.05, 0).rotZ(s * Math.atan2(1, b - a)).move((a + b) / 2, 1.07, s * 0.075), ir); }
   // Schloss: schwarze Sonne mit Strahlenkranz und glimmendem Ring auf beiden Seiten

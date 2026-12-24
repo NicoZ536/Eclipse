@@ -33,7 +33,7 @@ const SCOPE: Record<QuestKind, { foes: number; elites: number; chests: [number, 
   traces: { foes: 62, elites: 3, chests: [0.3, 0.4], xp: 910, ore: 16 }, free: { foes: 58, elites: 3.3, chests: [0.4, 0.4], xp: 825, ore: 16 }, seals: { foes: 71, elites: 2.8, chests: [0.2, 0.5], xp: 915, ore: 16 }, hunt: { foes: 43, elites: 2, chests: [0.4, 0.6], xp: 725, ore: 16 }, boss: { foes: 40, elites: 3, chests: [0.3, 0.8], xp: 1315, ore: 18 },
   escort: { foes: 72, elites: 1.6, chests: [0.6, 0], xp: 920, ore: 16 }, hold: { foes: 62, elites: 3.3, chests: [0.3, 0.4], xp: 1030, ore: 16 }, salvage: { foes: 75, elites: 2.6, chests: [0.2, 0.3], xp: 1050, ore: 16 }, dark: { foes: 80, elites: 3.9, chests: [0.3, 1.6], xp: 1100, ore: 16 },
 };
-const CROWD: Record<Exclude<RegionId, 'hub'>, number> = { woods: 1.2, valtheris: 1.05, sanctum: 1.25, ashlands: 0.9, citadel: 0.65 };
+const CROWD: Partial<Record<RegionId, number>> = { woods: 1.2, valtheris: 1.05, sanctum: 1.25, ashlands: 0.9, citadel: 0.65 };
 /** Stunden je Lauf samt Zuflucht (docs/FORTSCHRITT.md, geschätzt) */
 export const RUN_HOURS = { free: 18.5 / 60, story: 24 / 60, boss: 20 / 60 };
 export const HOUR_OF_PROLOG = 0.3;
@@ -132,7 +132,7 @@ export function passage(o: { cls: ClassId; seed: number; /** höchstens so viele
     const region = [...EXPEDITION_REGIONS].reverse().find((r) => p.story.unlockedRegions.includes(r) && !chapterView(p, r)!.done) ?? 'citadel', view = chapterView(p, region)!, offer = view.step!.due ? view.offers[0]! : rng.pick(view.offers), q = offer.spec, s = SCOPE[q.kind]; if (o.until?.(p, { region, step: q.step, level: q.level })) break;
     const e = against(p, c, q.level), x = Math.min(e.damage, 3) ** 0.5 * Math.min(e.toughness, 3) ** 0.5 * (o.skill ?? 1), win = rng.chance(Math.min(0.97, Math.max(0.05, 0.86 + (x - 1) * 0.7))), part = win ? 1 : rng.range(0.35, 1);
     const w = fresh(region, 'wanderer', rng.int(1, 1e9)); w.state.spec = { ...w.state.spec, quest: q }; const a = w.addPlayer({ ...setupFor(o.cls), ...buildSetup(p, c) }), some = (k: number) => Math.floor(k * part) + (rng.chance((k * part) % 1) ? 1 : 0), times = (k: number, f: () => void) => { for (let i = some(k); i > 0; i--) f(); };
-    times(s.foes * CROWD[region as 'woods'], () => rollDrops(w, 'lost', a.x, a.z, 'normal')); times(s.elites, () => rollDrops(w, 'lost', a.x, a.z, 'elite')); times(s.chests[0], () => rollChest(w, a.id, 1, a.x, a.z)); times(s.chests[1], () => rollChest(w, a.id, 2, a.x, a.z));
+    times(s.foes * (CROWD[region] ?? 1), () => rollDrops(w, 'lost', a.x, a.z, 'normal')); times(s.elites, () => rollDrops(w, 'lost', a.x, a.z, 'elite')); times(s.chests[0], () => rollChest(w, a.id, 1, a.x, a.z)); times(s.chests[1], () => rollChest(w, a.id, 2, a.x, a.z));
     const loot = w.lootOf(a.id), give = (r: ResourceId, k: number) => { loot.resources[r] = (loot.resources[r] ?? 0) + k; };
     if (win) { const g = QUEST_KIND[q.kind].gift; if (q.kind === 'boss') { rollDrops(w, 'hollow_stag', a.x, a.z, 'boss'); rollChest(w, a.id, 4, a.x, a.z); } else { rollChest(w, a.id, 3, a.x, a.z); if (q.kind === 'hunt' && q.step === 'story') rollChest(w, a.id, 3, a.x, a.z); } if (g === 'find') loot.items.push(rollItem(w, a, { min: 'rare', fit: true })); else if (g) give(giftResource(g, region), giftAmount(g, q.level)); }
     for (const k of w.state.pickups) if (k.item) loot.items.push(k.item); else if (k.resource) give(k.resource, k.amount);

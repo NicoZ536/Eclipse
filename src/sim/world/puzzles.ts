@@ -1,8 +1,10 @@
 /** Rätsel: Siegelplatten (gleichzeitig halten) und Runenfolgen (merken und nachgehen). */
+import type { DoorId } from '../../contracts/ids';
 import type { Actor, Interactable } from '../../contracts/sim';
 import type { World } from '../World';
 import { dist } from '../../core/math';
 import { InteractableHandlers } from '../registry';
+import { RULES } from './doors/rules';
 import { compose, fightIn, startFight } from './encounters';
 import { eventDef } from './events/registry';
 import { freeCompanion, order } from './orders';
@@ -61,8 +63,9 @@ function failed(w: World, lever: Interactable, plates: Interactable[], r: Runes)
 
 InteractableHandlers.add('sealed_gate', { use(w, _i, by) { w.toast(by.id, w.players.length > 1 ? 'Hier sind zwei Platten. Auf beiden muss gleichzeitig jemand stehen, dann geht die Tür auf.' : 'Hier sind zwei Platten. Stell dich auf eine, dein Begleiter nimmt die andere. Dann geht die Tür auf.', 'info'); }, tick: tickSeal });
 InteractableHandlers.add('rune_plate', { canUse: (w, i, by) => !!eventDef(i.data.event)?.canUse?.(w, i, by), use(w, i, by) { eventDef(i.data.event)?.use(w, i, by); }, tick(w, i, dt) { eventDef(i.data.event)?.tick?.(w, i, dt); } });
+/** Hebel hinter einer vereisten Tür gehören der Regel des Ortes. */ const doorOf = (i: Interactable) => RULES[i.data.door as DoorId];
 InteractableHandlers.add('lever', {
-  canUse: (w, i, by) => i.data.event ? eventDef(i.data.event)?.canUse?.(w, i, by) ?? !fightIn(w, i.roomId) : i.state === 0 && !fightIn(w, i.roomId),
-  use(w, i, by) { if (i.data.event) eventDef(i.data.event)!.use(w, i, by); else startRunes(w, i); },
-  tick(w, i, dt) { if (i.data.event) eventDef(i.data.event)?.tick?.(w, i, dt); else tickRunes(w, i, dt); },
+  canUse: (w, i, by) => i.data.door ? !!doorOf(i)?.ready?.(w, i) : i.data.event ? eventDef(i.data.event)?.canUse?.(w, i, by) ?? !fightIn(w, i.roomId) : i.state === 0 && !fightIn(w, i.roomId),
+  use(w, i, by) { if (i.data.door) doorOf(i)?.pull?.(w, i, by); else if (i.data.event) eventDef(i.data.event)!.use(w, i, by); else startRunes(w, i); },
+  tick(w, i, dt) { if (i.data.door) return; if (i.data.event) eventDef(i.data.event)?.tick?.(w, i, dt); else tickRunes(w, i, dt); },
 });

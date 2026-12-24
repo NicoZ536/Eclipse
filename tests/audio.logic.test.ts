@@ -17,7 +17,7 @@ import { GAP, NEAREST, Utter, peopleFor, personOf, takesOf } from '../src/audio/
 import { stepSound } from '../src/audio/steps';
 import { ZoneWatch } from '../src/audio/zones';
 import { WorldMood } from '../src/audio/mood';
-import { BOSS_IDS, GROUND } from '../src/contracts/ids';
+import { BOSS_IDS, GROUND, MINI_BOSS_IDS, STORY_BOSSES } from '../src/contracts/ids';
 import { Abilities } from '../src/sim/registry';
 
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
@@ -152,7 +152,8 @@ describe('Laute', () => {
   it('dieselbe Zeile wiederholt ihren Laut nicht nach jedem Kauf, später aber schon', async () => { const { u, played, ctx } = setup(); u.say('corvin', 'happy', 'A', 'd1'); await flush(); u.say('corvin', 'happy', 'A', 'd2'); await flush(); expect(played).toHaveLength(1); expect(u.dialog).toBe('d2'); ctx.currentTime += 60; u.say('corvin', 'happy', 'A', 'd3'); await flush(); expect(played).toHaveLength(2); });
   it('ein zu spät geladener Laut entfällt', async () => { const { u, played, ctx } = setup(); u.call('ash_tyrant', 'angry', here, true); ctx.currentTime += 9; await flush(); expect(played).toHaveLength(0); u.call('ash_tyrant', 'angry', here, true); await flush(); expect(played).toHaveLength(1); });
   it('fehlt eine Stimmung, kommt die nächstliegende, nie Stille; Erzähler und Schriftstücke schweigen', async () => {
-    for (const b of BOSS_IDS) for (const t of Object.keys(NEAREST) as (keyof typeof NEAREST)[]) expect(takesOf(b, t).length, `${b}/${t}`).toBeGreaterThan(1); expect(takesOf('hollow_stag', 'surprised')).toEqual(MANIFEST.voice.hollow_stag!.hurt);
+    for (const b of [...BOSS_IDS, ...MINI_BOSS_IDS].filter((id) => !(STORY_BOSSES as string[]).includes(id))) { const lent = personOf(b)!; expect(takesOf(lent, 'hurt').length, b).toBeGreaterThan(1); expect(lent).not.toBe(b); expect(peopleFor('woods', [], b)[0]).toBe(lent); } /* Ohne eigene Laute leiht man sie sich */
+    for (const b of STORY_BOSSES) for (const t of Object.keys(NEAREST) as (keyof typeof NEAREST)[]) expect(takesOf(b, t).length, `${b}/${t}`).toBeGreaterThan(1); expect(takesOf('hollow_stag', 'surprised')).toEqual(MANIFEST.voice.hollow_stag!.hurt);
     expect(personOf('talla')).toBe('talla'); expect(personOf(undefined, 'Händler ohne Gesicht')).toBe('merchant'); expect(personOf(undefined, 'Obelisk')).toBeNull(); expect(personOf('guardian', 'Wer auch immer')).toBeNull(); const { u, played } = setup(); u.say(null, 'neutral', 'Es war einmal', 'd'); await flush(); expect(played).toHaveLength(0); expect(u.dialog).toBe('d');
   });
   it('der Vorrat kommt in der Reihenfolge der Lage und ruht im Kampf', async () => {

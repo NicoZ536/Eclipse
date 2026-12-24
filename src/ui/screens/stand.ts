@@ -1,5 +1,5 @@
 /** Ein Spielstand in Worten: wie weit die Geschichte ist, wann zuletzt gespielt wurde, was beim Löschen geschieht. Geprüft in tests/ui.menu.test.ts */
-import { BOSS_IDS } from '../../contracts/ids';
+import { BOSS_IDS, EXPEDITION_REGIONS } from '../../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../../contracts/meta';
 import { worldFor } from '../../meta/common';
 import { sharers } from '../../meta/worlds';
@@ -8,7 +8,7 @@ import { ago } from '../account/logic';
 /** Fortschritt der Geschichte, kurz genug für eine Zeile der Liste */
 export function storyLine(p: ProfileSave, c: CharacterSave): string {
   const { bosses } = worldFor(p, c).story, n = BOSS_IDS.filter((b) => bosses[b]).length;
-  return bosses.eclipse_heart ? 'Geschichte geschafft' : n ? `${n}\u00a0von\u00a0${BOSS_IDS.length}\u00a0Bossen` : 'Am Anfang';
+  return bosses.eclipse_heart ? 'Geschichte geschafft' : n ? `${n}\u00a0von\u00a0${EXPEDITION_REGIONS.length}\u00a0Bossen` : 'Am Anfang';
 }
 /** null = Stand von vor dieser Angabe */
 export const lastPlayed = (c: CharacterSave, now: number): string | null => (c.playedAt ? ago(c.playedAt, now) : c.playTime < 1 ? 'noch nie' : null);
