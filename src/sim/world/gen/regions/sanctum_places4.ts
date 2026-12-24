@@ -65,7 +65,7 @@ const corals: Place = {
     S: bed('Pforte des Korallengartens', 11, undefined, [['arch', -5, -5, 0, 1.2], ['statue', 4.6, -6, 0, 1.2]], 4),
     A: bed('Beet der Roten Äste', 13, [2.4, -6.8], [['coral', -6.6, -6, 0, 2.6], ['coral', 8.6, -4, 1, 2.2], ['well', -8.6, 2, 0, 1]], 5),
     B: bed('Teich der Quallen', 11, undefined, [['sundial', -4.6, -5, 0, 1.3], ['garden_bench', 5, -5.2, -0.3]], 4),
-    C: bed('Beet der Fächer', 13, [-5, -5.6], [['coral', 4, -8.6, 0, 2.6], ['coral', -9.4, 0.6, 1, 2], ['shells', 8.6, -4, 0, 2.8, { collide: 1 }]], 6),
+    C: bed('Beet der Fächer', 13, [-5, -5.6], [['coral', 4, -8.6, 0, 2.6], ['coral', -9.4, 0.6, 1, 2], ['giant_clam', 8.6, -4, 0, 1.6]], 6),
     D: bed('Beet der Heilkoralle', 13, [-0.6, -5.4], [['coral', -7.4, -5.6, 0, 3], ['coral', 5.6, -7.6, 1, 2.8], ['statue', 0, -9.8, 0, 1.4], ['crystal_blue', -4, -8.4, 0, 1]], 5),
     G: bed('Knospe im Süden', 9, undefined, [['coral', -4.6, -4, 0, 2]], 3), H: bed('Knospe im Westen', 9, undefined, [['coral', 4, -4.6, 0, 2]], 3), K: bed('Knospe im Osten', 9, undefined, [['coral', -4, -4.8, 0, 2]], 3),
   },
