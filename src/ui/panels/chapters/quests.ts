@@ -1,7 +1,8 @@
 /** Auftragswahl am Portal: Stand des Kapitels, der Hauptauftrag, die angebotenen Aufträge mit Grund, Ort und Lohn. Nur im neuen Tempo, siehe data/pace. */
 import { EXPEDITION_REGIONS, type RegionId } from '../../../contracts/ids';
 import type { ProfileSave } from '../../../contracts/meta';
-import { giftText, QUEST_KIND } from '../../../data/chapters/kinds';
+import { questText } from '../../../data/chapters';
+import { giftText, howOf, QUEST_KIND } from '../../../data/chapters/kinds';
 import { chapterView, type ChapterView, type QuestOffer } from '../../../meta/chapters';
 import { h, type Child } from '../../core/dom';
 import { icon } from '../../icons/icon';
@@ -31,8 +32,8 @@ export function questList(v: ChapterView, own: number, id: string | undefined, p
     const k = QUEST_KIND[o.spec.kind], open = o === on, j = judge(own, o.spec.level), tag = rank(o), /** nicht jeder Auftrag nennt, wer ihn gibt */ who = o.by ? face('npc_' + o.by) : null;
     return h('button.rm-quest', { type: 'button', role: 'radio', 'aria-checked': String(open), 'data-fk': 'q-' + o.spec.id, class: o.spec.step === 'free' ? '' : 'story', onclick: () => { if (!open) pick(o.spec.id); } },
       h('span.rq-who', { class: who ? '' : 'alone' }, who, icon(k.icon)), h('span.rq-head', tag ? h('em', tag) : null, h('b', o.name), h('small', `${k.name} · ${o.place}`)),
-      open ? h('span.rq-more', h('span.rq-why', o.why), h('span.rq-how', k.how), o.spec.have ? h('span.rq-have', `Schon geschafft: ${o.spec.have} von 3. Das bleibt erledigt.`) : null, o.spec.help ? h('span.rq-have', 'Reesa hilft: ein Level leichter, dazu ein Trank und ein Segen.') : null,
-        h('span.rq-facts', h('span', h('small', 'Lohn'), ' ', h('b', giftText(o.spec.kind, v.region, o.spec.level))), h('span', h('small', `Level ${o.spec.level}`), ' ', h('b', { class: 'j-' + j.tone }, j.text)))) : null);
+      open ? h('span.rq-more', h('span.rq-why', o.why), h('span.rq-how', howOf(o.spec.kind, questText(o.spec.id)?.goal)), o.spec.have ? h('span.rq-have', `Schon geschafft: ${o.spec.have} von 3. Das bleibt erledigt.`) : null, o.spec.help ? h('span.rq-have', 'Reesa hilft: ein Level leichter, dazu ein Trank und ein Segen.') : null,
+        h('span.rq-facts', h('span', h('small', 'Zusatzlohn'), ' ', h('b', giftText(o.spec.kind, v.region, o.spec.level))), h('span', h('small', `Level ${o.spec.level}`), ' ', h('b', { class: 'j-' + j.tone }, j.text)))) : null);
   };
   return h('div.rm-quests', { role: 'radiogroup', 'aria-label': 'Auftrag wählen' }, v.offers.map(row));
 }

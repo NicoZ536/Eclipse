@@ -1,4 +1,5 @@
 /** Charakterfenster mit vier Blättern: Werte, Fähigkeiten, Talente, Ziele. */
+import type { CharacterSave } from '../../contracts/meta';
 import type { Ui, View } from '../core/ctx';
 import { h, redraw, type Child } from '../core/dom';
 import { hideTip } from '../core/tip';
@@ -16,9 +17,11 @@ export interface HeroPage { view(): Child; back?(): boolean; dispose?(): void }
 const PAGES: Record<HeroTab, (ui: Ui, again: () => void) => HeroPage> = { stats: statsTab, abilities: abilitiesTab, talents: talentsTab, goals: goalsTab };
 const isTab = (s: string | undefined): s is HeroTab => !!s && s in PAGES;
 let lastTab: HeroTab = 'stats';
+/** Wo Punkte zu vergeben sind, dorthin geht es zuerst: Die Zahl am Knopf sagt nicht, auf welchem Blatt sie liegen. */
+const unspent = (c: CharacterSave | null): HeroTab | null => (c?.attributePoints ? 'stats' : c?.talentPoints ? 'talents' : null);
 
 export function characterPanel(ui: Ui, arg?: string): View {
-  const { app } = ui, host = h('div.hero-host'), nav = h('div.hero-nav'); let tab: HeroTab = isTab(arg) ? arg : lastTab, closed = false;
+  const { app } = ui, host = h('div.hero-host'), nav = h('div.hero-nav'); let tab: HeroTab = isTab(arg) ? arg : unspent(app.character) ?? lastTab, closed = false;
   const draw = () => {
     const c = app.character; if (closed || !c) return; hideTip();
     redraw(nav, [bookTabs(ui, tab, (t) => { if (t === 'bag') return ui.open('inventory'); page.dispose?.(); tab = lastTab = t; page = PAGES[t](ui, draw); draw(); })]);
