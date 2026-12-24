@@ -47,7 +47,7 @@ describe('Das Nebelmeer', () => {
   it('nennt im Kampf den, der das Feuer bewacht', () => {
     const { w, h } = sea(), r = w.map.rooms.find((q) => w.state.interactables.some((i) => i.kind === 'signal_fire' && i.roomId === q.id && i.data.isle === 'wrecks'))!; w.mem.spawned[r.id] = false; const p = w.freeSpot(r.x, r.z, h.radius); h.x = h.px = p.x; h.z = h.pz = p.z; const seen = new Set<string>();
     steps(w, 30, () => { h.hp = h.stats.maxHp; for (const a of w.state.actors) if (a.team === 'foes' && !a.dead && !a.midboss && !a.boss) w.damage(h, a, { amount: 1e7, flat: true, element: 'physical' }); seen.add(w.state.run.objective); });
-    expect([...seen]).toContain('Bezwingt: Harm, der Bootsmann');
+    expect([...seen]).toContain('Macht den Weg zum Signalfeuer frei'); expect([...seen]).toContain('Bezwingt: Harm, der Bootsmann'); expect([...seen].some((t) => /Überlebt/.test(t))).toBe(false);
   });
   it('Swantje begrüßt im Hof niemanden, als käme er gerade aus dem Nebel', () => {
     const open = (flags: string[]) => ISLANDERS[0]!.talks.filter((t) => gateOpen(t, new Set(flags), new Set(flags))).map((t) => t.id);
