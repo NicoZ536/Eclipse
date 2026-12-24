@@ -15,7 +15,7 @@ import { covers } from './light';
 
 /** Tücher je Kampf- und je Siegelraum */ const PER_ROOM = { combat: 2, elite: 3 } as const;
 /** So lange hat die Gruppe für den Weg zum Boss, in Sekunden */ export const RACE = 540;
-/** So viele Verlorene sollen ruhen */ const REST_NEED = 12;
+/** So viele Verlorene sollen ruhen */ const REST_NEED = 14;
 const RES = 2;
 
 /** Hängt Tücher an freie, erreichbare Stellen am Rand der Kampfräume. Die Karte selbst bleibt, wie sie ist. */
@@ -46,7 +46,7 @@ type Task = NonNullable<RunState['early']>;
 const levelFor = (w: World): number => Math.max(w.mem.level as number, Math.round(w.players.reduce((n, p) => n + p.level, 0) / Math.max(1, w.players.length)) - MORNING.below);
 function begin(w: World) {
   w.mem.early = true; w.mem.level = w.mem.earlyLevel = levelFor(w); const task = new Rng(hash2(w.state.run.seed, 0x31e7)).pick(['rest', 'open', 'race'] as const), all = covers(w).length;
-  w.state.run.early = { task, need: task === 'rest' ? REST_NEED : task === 'open' ? Math.max(1, Math.ceil(all * 0.75)) : 1, done: 0, complete: false };
+  w.state.run.early = { task, need: task === 'rest' ? REST_NEED : task === 'open' ? Math.max(1, Math.ceil(all * 0.6)) : 1, done: 0, complete: false };
 }
 export function updateEarly(w: World) {
   if (!w.state.spec.early || !w.players.length) return; if (!w.mem.early) begin(w); if (w.state.tick % 15 && !w.state.run.bossDown) return;

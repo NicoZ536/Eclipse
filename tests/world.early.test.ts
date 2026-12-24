@@ -10,8 +10,13 @@ import { generateLevel } from '../src/sim/world/generator';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 import { EARLY_FOES, RACE, earlyLine, updateEarly } from '../src/sim/world/early';
 import { areaLevel } from '../src/sim/loot';
+import { playRun } from './world.bot';
+import type { World } from '../src/sim/World';
 import { compose } from '../src/sim/world/encounters';
 import { covers, setCover } from '../src/sim/world/light';
+
+/** öffnet mitten im Kampf: alle 6 s fällt ein Tuch im Raum der Gegner */
+const inFight = (w: World) => { if (w.state.tick % 360) return; const e = w.state.actors.find((a) => a.team === 'foes' && !a.dead && a.mem.alert), c = e && covers(w).find((i) => i.state === 0 && i.roomId === e.mem.roomId); if (c) setCover(w, c, true); };
 
 describe('Am frühen Morgen', () => {
   it('steht erst nach Albrecht und nach dem Boss des Gebiets zur Wahl', () => { const p = newProfile(); expect(earlyOpen(p, 'woods')).toBe(false); p.story.bosses.hollow_stag = 'wanderer'; expect(earlyOpen(p, 'woods')).toBe(false); p.story.bosses.house_steward = 'wanderer'; expect(earlyOpen(p, 'woods')).toBe(true); expect(earlyOpen(p, 'valtheris')).toBe(false); expect(earlyOpen(p, 'morningland')).toBe(false); });
@@ -28,10 +33,12 @@ describe('Am frühen Morgen', () => {
   it('stellt eine Aufgabe und zahlt erst nach dem Boss', () => {
     const tasks = new Set<string>(); for (let seed = 1; seed < 40; seed++) {
       const { w, p } = hero('woods', 20, seed), run = w.state.run, tick = () => { w.state.tick = 0; updateEarly(w); }; tick(); const t = run.early!; if (tasks.has(t.task)) continue; tasks.add(t.task); expect(t.complete).toBe(false); expect(earlyLine(run)!.tone).toBe('open');
-      if (t.task === 'rest') run.rested = 12; else if (t.task === 'open') for (const c of covers(w)) setCover(w, c, true); else run.bossId = 5; tick(); expect(t.complete, t.task).toBe(true); expect(earlyLine(run)!.tone).toBe('done');
+      if (t.task === 'rest') run.rested = 14; else if (t.task === 'open') for (const c of covers(w)) setCover(w, c, true); else run.bossId = 5; tick(); expect(t.complete, t.task).toBe(true); expect(earlyLine(run)!.tone).toBe('done');
       const gold = () => w.state.pickups.filter((k) => k.resource === 'gold' && k.ownerId === p.id).reduce((n, k) => n + k.amount, 0); expect(gold()).toBe(0); run.bossDown = true; tick(); const got = gold(); expect(got).toBeGreaterThan(600); tick(); expect(gold()).toBe(got);
     } expect([...tasks].sort()).toEqual(['open', 'race', 'rest']);
   });
   it('wer zu spät zum Boss kommt, bekommt keinen Morgenlohn', () => { for (let seed = 1; seed < 40; seed++) { const { w } = hero('woods', 20, seed), run = w.state.run; updateEarly(w); if (run.early!.task !== 'race') continue; run.time = RACE + 1; w.state.tick = 0; updateEarly(w); run.bossId = 5; updateEarly(w); expect(run.early!.complete).toBe(false); expect(earlyLine(run)!.tone).toBe('failed'); return; } throw new Error('keine Laufaufgabe gefunden'); });
+  it.each(STORY_REGIONS)('%s lässt sich am frühen Morgen durchspielen, und es wird hell', (region: RegionId) => {
+    const r = playRun({ region, seed: 11, cls: 'guardian', early: true, full: true, level: 28, boost: 1.8, watch: inFight }), run = r.w.state.run; expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); expect(covers(r.w).filter((c) => c.state === 1).length).toBeGreaterThan(3); expect(run.sun).toBeGreaterThan(0.5); expect(run.rested ?? 0).toBeGreaterThan(9); expect(run.early).toBeDefined();
+  }, 90000);
 });
-export type { RegionId };

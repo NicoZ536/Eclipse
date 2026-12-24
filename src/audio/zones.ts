@@ -1,5 +1,5 @@
 import { HUNT_LAID } from './hunts';
-import { MORNING_LAID } from './morning';
+import { MORNING_LAID, MORNING_ZONE } from './morning';
 import { WINTER_LAID } from './winter';
 import type { Actor, Zone } from '../contracts/sim';
 import { shapeHits } from '../sim/combat/shapes';
@@ -10,6 +10,7 @@ interface Impact { name: string; db?: number; rate?: number; prio?: Prio; every:
 const Z = (name: string, every: number, o: Omit<Impact, 'name' | 'every'> = {}): Impact => ({ name, every, ...o }), BIG = { prio: PRIO.own };
 /** Nicht genannte Zonen bleiben still oder melden sich über Schleife, Fähigkeit oder eigenes fx. */
 export const ZONE_SOUND: Record<string, Impact> = {
+  ...Object.fromEntries(Object.entries(MORNING_ZONE).map(([k, [n, every, db, rate]]) => [k, Z(n, every, { db, rate })])),
   ash_meteor: Z('meteor_impact', 0.08, { ...BIG, db: -2, run: [-0.5, 0.01] }), lightning_strike: Z('lightning_strike', 0.06, { ...BIG, run: [-1, 0] }), sky_tear: Z('lightning_strike', 0.1, BIG), boulder: Z('wall_crash', 0.1, { ...BIG, db: -2 }), meteor: Z('ar_star_hit', 0.08, BIG),
   quake: Z('slam', 0.1), hoof_ring: Z('slam', 0.1, { db: -3 }), leap_landing: Z('at_land', 0.5, BIG), echo_shockring: Z('slam', 0.15, { db: -5 }),
   antler_roots: Z('boss_hollow_stag_roots', 0.12, { run: [-1, 0.02] }), thorn_ring: Z('hs_ring_shut', 0.5, { prio: PRIO.key }), thorn_trail: Z('hs_thorn_ripe', 0.18, { soft: true }), tidal_wave: Z('boss_drowned_oracle_tide', 1.5, BIG), echo_flood: Z('boss_drowned_oracle_tide', 1.5, BIG), geyser: Z('boss_drowned_oracle_geyser', 0.07, { run: [-1, 0.01] }),

@@ -25,7 +25,7 @@ Beginn vor Sonnenaufgang (`state.run.sun` = 0). Die Sonne steigt mit der Zeit un
   Gegner hängt sie zu (nur Mechthild, Albrecht und der Kerzenlöscher können das; sie legen eine Zone `shade_cloth` darüber, die man wieder zerreißt).
 - **Helden im Licht:** Zustand `daylit`, 1,2 % des maximalen Lebens je Sekunde.
 - **Verlorene im Licht:** Zustand `sunstruck`: erleiden 25 % mehr Schaden, verursachen 25 % weniger. Unter 25 % Leben legen sie sich hin und ruhen: Das zählt als Sieg mit voller
-  Beute und als `run.rested`. Nicht für Eliten, Zwischenbosse und Bosse.
+  Beute und als `run.rested`. Wer im Licht an einem Schlag fällt, zählt ebenso. Nicht für Eliten, Zwischenbosse und Bosse.
 - **Verlorene im Schatten:** Zustand `shaded`: verursachen 15 % mehr, erleiden 15 % weniger Schaden. Auch Eliten und Bosse. Gilt nur, solange es im Raum etwas zu öffnen gibt
   oder gab; Wege sind neutral.
 

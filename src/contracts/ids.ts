@@ -165,7 +165,7 @@ export type PropKind =
   // Frostkrone
   | 'ice_spire' | 'snow_drift' | 'sledge' | 'frozen_traveler' | 'frozen_fountain' | 'firewood' | 'child_bed'
   // Das Land im Morgen
-  | 'cloth_line' | 'wheat' | 'haystack' | 'apple_tree' | 'flower_bed' | 'farmhouse' | 'sun_gate' | 'garden_bench' | 'loom' | 'long_table' | 'greenhouse_wall' | 'sundial'
+  | 'cloth_line' | 'wheat' | 'haystack' | 'apple_tree' | 'flower_bed' | 'farmhouse' | 'sun_gate' | 'garden_bench' | 'loom' | 'long_table' | 'greenhouse_wall' | 'sundial' | 'swing' | 'beehive'
   // Orte hinter vereisten Türen
   | 'millstone' | 'gearwork' | 'flour_sacks' | 'pelt_rack' | 'hearth' | 'fur_rug' | 'archive_shelf' | 'lectern' | 'book_pile' | 'bell_frame' | 'bell_rope' | 'straw_mat' | 'plinth' | 'bath_stove' | 'pipes' | 'bath_tub' | 'boat_wreck' | 'net_rack' | 'mooring' | 'chain_link' | 'drop_hammer' | 'hammer_pad' | 'cold_forge' | 'charcoal_kiln' | 'bellows'
   // Heimatbasis: Gebäude (scale = 1, variant = Ausbaustufe 0..3)

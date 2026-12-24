@@ -18,7 +18,7 @@ export function bodiesOf(p: PropPlacement): Body[] {
 /** Ab diesem Halbmesser ist ein Akteur so hoch (Koloss: gut 4 m), dass er sich unter niedrigen Bögen den Kopf stieße */
 export const GIANT = 1.2;
 /** Bogen mit genügend Platz zwischen den Pfeilern, aber zu niedrigem Scheitel: ab diesen Größen passt auch ein Riese hindurch */
-const HEADROOM: Partial<Record<PropPlacement['kind'], number>> = { arch: 1.38, arch_broken: 1.2 };
+const HEADROOM: Partial<Record<PropPlacement['kind'], number>> = { arch: 1.38, arch_broken: 1.2, sun_gate: 1.38 };
 /** Sperre unter dem Scheitel, die nur Riesen aufhält */
 function lintelOf(p: PropPlacement): Body | null {
   const min = HEADROOM[p.kind]; if (!min || p.collide <= 0 || p.soft || p.scale >= min) return null;
