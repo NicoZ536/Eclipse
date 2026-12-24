@@ -34,6 +34,13 @@ function profile(region, save, name = 'Probe', cls = 'guardian') {
   const p = newProfile(), c = newCharacter(name, cls), k = ORDER.indexOf(region); p.characters.push(c); p.activeCharacter = c.id; const t = CHAPTERS[region], level = save.stage < t.stages.length ? t.stages[save.stage].level : t.bossLevel; while (c.level < level) gainXp(p, c, xpForLevel(c.level) - c.xp);
   p.story.unlockedRegions = ORDER.slice(0, k + 1); for (const r of ORDER.slice(0, k)) p.story.bosses[Regions.get(r).boss] = 'wanderer'; p.story.chapters = { ...Object.fromEntries(ORDER.slice(0, k).map((r) => [r, { stage: CHAPTERS[r].stages.length, free: 0, have: 0, fails: 0, n: 9, log: [] }])), [region]: structuredClone(save) }; p.settings.quality = 'low'; p.settings.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; return p;
 }
+/** Nach dem Ende braucht es Ausrüstung: Diese Helden haben die fünf Kapitel wirklich gespielt (tests/meta.passage.ts), je Klasse einmal gerechnet */
+const veterans = new Map();
+async function played(region, save, name, cls) {
+  const p = profile(region, save, name, cls); if (region !== 'frostcrown') return p;
+  if (!veterans.has(cls)) { await load('/tests/helpers.ts'); veterans.set(cls, JSON.stringify((await load('/tests/meta.passage.ts')).passage({ cls, seed: 1 }).p)); }
+  const v = JSON.parse(veterans.get(cls)), c = v.characters[0]; c.name = name; c.stats.runs = 0; p.characters = [c]; p.activeCharacter = c.id; p.hub = v.hub; return p;
+}
 const elsewhere = (id, k = 0) => { const c = CHAPTERS[regionOf(id)], mine = due(id).stage, list = c.stages.map((_, i) => i).filter((i) => i !== mine); return { stage: list[k % list.length], free: 0, have: 0, fails: 0, n: 3 + k, log: [] }; };
 
 // ------------------------------------------------------------ Geräte
@@ -44,7 +51,7 @@ async function person(i) {
 }
 /** Neuer Stand auf dem Server, dann ein frisches Fenster */
 async function dress(x, region, save) {
-  await x.p.goto('about:blank'); await wait(200); const url = `${g.url}api/save`, now = await fetch(url, { headers: x.head }), rev = now.ok ? now.headers.get('etag') : '"0"', body = seal(profile(region, save, x.name, x.cls), ++stamp, 'probe', Date.now()), put = await fetch(url, { method: 'PUT', headers: { ...x.head, 'content-type': 'text/plain', 'if-match': rev }, body }); assert.equal(put.status, 200, `${x.name}: ${await put.text()}`);
+  await x.p.goto('about:blank'); await wait(200); const url = `${g.url}api/save`, now = await fetch(url, { headers: x.head }), rev = now.ok ? now.headers.get('etag') : '"0"', body = seal(await played(region, save, x.name, x.cls), ++stamp, 'probe', Date.now()), put = await fetch(url, { method: 'PUT', headers: { ...x.head, 'content-type': 'text/plain', 'if-match': rev }, body }); assert.equal(put.status, 200, `${x.name}: ${await put.text()}`);
   await d.visit(x.p, '&kapitel'); await until(x.p, () => window.__app.social.status === 'online' && !!window.__app.character); await x.p.evaluate(() => { window.__app.updateSettings((q) => { q.quality = 'low'; }); if (window.__app.social.party) window.__app.social.leaveParty(); window.__sorry = []; window.__app.social.on('sorry', (e) => window.__sorry.push(e.code)); });
   /** Die Leitung steht manchmal, bevor der Stand vom Server übernommen ist; kommt er nie, meldet es die Zeile danach */
   await until(x.p, ([r, stage, free]) => { const c = window.__app.profile.story.chapters?.[r]; return c?.stage === stage && c.free === free; }, [region, save.stage, save.free]).catch(() => {});

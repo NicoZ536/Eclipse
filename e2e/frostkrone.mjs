@@ -1,4 +1,5 @@
 /**
+ * ÜBERHOLT, seit die Frostkrone ein Kapitel ist: Der erste Besuch ist jetzt ein Auftrag, keine freie Expedition mit zwei Eisschlössern. Ersatz: VITE_ETAPPEN=1 node e2e/kapitel-gemeinsam.mjs --nur frost_sled,frost_edda
  * Etappe 1 von Anfang bis Ende über die echte Touch-Oberfläche: Morgen nach dem Herz der Eclipse, Reesas Bitte, Portal, der ganze Lauf, Edda, Heimkehr, Reesas Dank.
  * node e2e/frostkrone.mjs <ordner> [--size 393x852] [--cls guardian] [--quality medium] [--takt 8] [--level 27]
  * Kämpfe werden nach echten Angriffen verkürzt (solo/play.mjs), niemand fällt. Alle Texte stehen in `texte.txt`.
