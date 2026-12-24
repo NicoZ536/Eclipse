@@ -166,6 +166,7 @@ const FLAIRS = {
   buckle: (r: number, y: number) => [band(y, r * 1.12, r * 0.42, 'grip', 9), group([r * 0.6, y, r * 1.02], [ring([0, 0, 0], r * 0.36, r * 0.1, 'trim'), plate(outline(-r * 0.06, -r * 0.3, r * 0.06, -r * 0.3, r * 0.06, r * 0.3, -r * 0.06, r * 0.3), 0.012, 'trim')], [0, 0.55, 0])],
   icicles: (r: number, y: number) => [band(y, r * 1.12, r * 0.3, 'edge', 9), ...[-0.4, 0.2, 0.8, 1.4].map((a, i) => icicle(Math.sin(a) * r * 1.14, y, r * [1.2, 0.8, 1.5, 0.9][i]!, r * 0.17, Math.cos(a) * r * 1.14))],
   bell: (r: number, y: number) => [band(y, r * 1.12, r * 0.3, 'grip', 9), ...[0.1, 0.8, 1.5].map((a) => jingle([Math.sin(a) * r * 1.2, y - r * 0.34, Math.cos(a) * r * 1.2], r * 0.24))],
+  /** Kerzenstummel am Riemen, Wachs läuft herab */ stubs: (r: number, y: number) => [band(y, r * 1.12, r * 0.34, 'grip', 9), ...[0.15, 0.85, 1.55].flatMap((a, i): Solid[] => { const x = Math.sin(a) * r * 1.18, z = Math.cos(a) * r * 1.18, h = r * [0.9, 0.6, 1.1][i]!; return [tube([[x, y - r * 0.5, z], [x, y - r * 0.5 + h, z]], r * 0.19, 'bone', 6), ball([x * 1.04, y - r * 0.5, z * 1.04], r * 0.2, 'bone', r * 0.13, 6)]; })],
 } satisfies Record<string, (r: number, y: number) => Solid[]>;
 export type Flair = keyof typeof FLAIRS;
 export interface Suit { pal: PaletteId; tint?: Partial<Palette>; weight: Weight; crest: Crest; shoulder: Shoulder; chest: Chest; mark: Mark; glove: Glove; leg: Leg; boot: Boot; back?: Back; /** Zier an Hand, Bein und Fuß */ flair?: Flair; /** … und am Helm */ bandFlair?: boolean }
