@@ -57,7 +57,7 @@ const ones = (v: number) => { v -= (v >>> 1) & 0x55555555; v = (v & 0x33333333) 
 export function clash(a: Thing, b: Thing): Clash | null {
   if (a.solid.cells.length * a.scale > b.solid.cells.length * b.scale) [a, b] = [b, a]; const A = lift(a), B = lift(b), S = a.solid, T = b.solid, ca = Math.cos(a.rot) * a.scale, sa = Math.sin(a.rot) * a.scale, cb = Math.cos(b.rot) / b.scale, sb = Math.sin(b.rot) / b.scale;
   // Was flach am Boden liegt, darf unter anderem liegen
-  const from = Math.max(0, Math.min(31, Math.ceil((Math.max(a.y, b.y) + 0.14 - W0) / WB))), top = crowns(a.kind, b.kind) ? Math.min(32, from + 7) : 32, high = ((top > 31 ? 0xffffffff : 2 ** top - 1) & (0xffffffff << from)) >>> 0, cell = (C * a.scale) ** 2; let area = 0, vol = 0;
+  const from = Math.max(0, Math.min(31, Math.ceil((Math.max(a.y, b.y) + (crowns(a.kind, b.kind) ? 0.35 /* Wurzelteller wachsen zusammen */ : 0.14) - W0) / WB))), top = crowns(a.kind, b.kind) ? Math.min(32, from + 7) : 32, high = ((top > 31 ? 0xffffffff : 2 ** top - 1) & (0xffffffff << from)) >>> 0, cell = (C * a.scale) ** 2; let area = 0, vol = 0;
   for (const i of S.cells) {
     const f = A.full[i]! & high; if (!f) continue; const lx = ((i % S.w) + S.x0 + 0.5) * C, lz = (Math.floor(i / S.w) + S.z0 + 0.5) * C, dx = a.x + lx * ca + lz * sa - b.x, dz = a.z + lz * ca - lx * sa - b.z, u = Math.floor((dx * cb - dz * sb) / C) - T.x0, v = Math.floor((dx * sb + dz * cb) / C) - T.z0;
     if (u < 0 || v < 0 || u >= T.w || v >= T.h) continue; const j = v * T.w + u, n = ones((f & B.core[j]!) | (A.core[i]! & high & B.full[j]!)); if (n) { area += cell; vol += n * WB * cell; }

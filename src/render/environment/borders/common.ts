@@ -47,7 +47,7 @@ export class BorderKit {
   /** Größte Höhe, die an dieser Stelle keine begehbare Fläche verdeckt: die Kamera blickt fest von +x+z her, 55° geneigt. */
   headroom(x: number, z: number) { for (let d = 0.8; d < 8; d += 0.8) if (this.sd(x - d * 0.707, z - d * 0.707) < -0.25) return 0.7 + d * 1.35; return 99; }
   /** Steckte das Randstück in einer Requisite oder einem Objekt der Karte? */
-  jams(p: Placed): boolean { if (!findDef(p.kind) || this.sd(p.x, p.z) > 7) return false; const s: Spot = { kind: p.kind, x: p.x, z: p.z, rot: p.rot, scale: p.scale ?? 1, shape: shapeOf(propGeometry(p.kind, p.variant, this.c.theme)), edge: true }; return !!this.taken.hit(s); }
+  jams(p: Placed): boolean { if (!findDef(p.kind) || this.sd(p.x, p.z) > 15) return false; this.c.probe?.(p); const s: Spot = { kind: p.kind, x: p.x, z: p.z, rot: p.rot, scale: p.scale ?? 1, shape: shapeOf(propGeometry(p.kind, p.variant, this.c.theme)), edge: true }; return !!this.taken.hit(s); }
   /** Stellt ein Randstück auf; steht dort schon etwas, bleibt der Platz frei (Lücken schließt seal.ts) */
   place(kind: string, x: number, z: number, o: Partial<Placed> = {}): boolean { const p: Placed = { kind, variant: this.r.int(0, 999), x, z, rot: this.r.range(0, 6.283), ...o }; if (this.jams(p)) return false; this.c.place(p); return true; }
   /** Alle Füllungszellen einer Art mit Randabstand in [a, b), deterministisch gemischt */

@@ -17,15 +17,15 @@ type Item = readonly [PropKind, number, number, number?, number?, number?];
 interface Lot { pos: XZ; r: number; /** Bild je Stufe; es gilt das letzte erreichte */ view: Partial<Record<0 | Life, readonly Item[]>> }
 const LOTS: readonly Lot[] = [
   // Auf der Zeltwiese, hinter der späteren Festtafel: Bruchholz, dann der Vorrat der Holzfäller
-  { pos: [13.2, 6.6], r: 1.2, view: { 0: [['stump', -0.6, -0.3, 0, 0.9], ['log', 0.2, 0.65, 0.4, 0.7, 0], ['rubble', 0.5, -0.5, 1, 1], ['rock', -0.5, 0.4, 0, 0.8]], 1: [['woodpile', -0.15, -0.3, 0.75, 1.05, 1]] } },
+  { pos: [13.2, 6.6], r: 1.2, view: { 0: [['stump', -0.7, -0.6, 0, 0.7], ['log', 0.1, 0.75, 0.1, 0.7, 0], ['rubble', 0.7, -0.5, 1, 0.65]], 1: [['woodpile', -0.15, -0.3, 0.75, 1.05, 1]] } },
   // Zwischen Schmiede und Gasse: Schutt der Hofmauer, dann die Baustelle der Maurer
-  { pos: [12, -11.7], r: 1.2, view: { 0: [['rubble', -0.5, 0.2, 0, 1.2], ['pillar_broken', 0.3, -0.4, 0.6, 0.8, 0], ['rubble', 0.6, 0.6, 2, 1], ['rubble', -0.4, -0.6, 1, 0.9]], 2: [['blocks', -0.2, 0.1, 0.5, 1.15]] } },
+  { pos: [12, -11.7], r: 1.2, view: { 0: [['rubble', -0.6, 0.3, 0, 1], ['pillar_broken', 0.3, -0.5, 0.6, 0.7, 3], ['rubble', 0.7, 0.7, 2, 0.8]], 2: [['blocks', -0.2, 0.1, 0.5, 1.15]] } },
   // Am Weiher: Steine, dann die Kerzen der Pilger
-  { pos: [-12.6, 10.4], r: 1.1, view: { 0: [['rock', -0.2, 0, 0, 1.2], ['rock', 0.6, 0.4, 1, 0.8]], 3: [['candles', -0.7, 0.4], ['candles', 0.7, 0.5, 1], ['urn', -0.6, -0.5]] } },
+  { pos: [-12.6, 10.4], r: 1.1, view: { 0: [['rock', -0.4, -0.15, 0, 1.05], ['rock', 0.8, 0.6, 1, 0.75]], 3: [['candles', -0.7, 0.4], ['candles', 0.7, 0.5, 1], ['urn', -0.6, -0.5]] } },
   // Vor dem Platz: ein Stumpf, dann Mehl und Brot der Fuhrleute
-  { pos: [4, 14.3], r: 0.85, view: { 0: [['stump', 0, 0, 0, 1.2], ['rubble', 0.4, 0.4, 0, 0.75], ['rock', -0.45, -0.35, 0, 0.75]], 1: [['sacks', 0, 0, 0.6, 1.05]] } },
+  { pos: [4, 14.3], r: 0.85, view: { 0: [['stump', -0.2, -0.2, 0, 1], ['rubble', 0.95, 0.85, 0, 0.55]], 1: [['sacks', 0, 0, 0.6, 1.05]] } },
   // An der Klippenlinde: ein umgestürzter Stamm, dann das Zelt der Familie
-  { pos: [31.6, 12.6], r: 1.45, view: { 0: [['log', 0, 0.5, 0.4, 0.85, 1], ['log', 0.1, -0.5, -0.5, 0.8, 0], ['rock', 0.9, -0.9, 0, 1], ['rock', -0.9, -0.7, 0, 1], ['rock', 0.5, 1.2, 0, 0.9]], 2: [['tent', 0, 0, -0.6, 0.85, 1]] } },
+  { pos: [31.6, 12.6], r: 1.45, view: { 0: [['log', 0, 0.45, 0.1, 0.8, 1], ['log', 0.1, -0.5, -0.1, 0.8, 0], ['rock', 0.9, -1.5, 0, 0.8], ['rock', -0.8, -1.5, 0, 0.8], ['rock', 0.3, 1.45, 0, 0.9]], 2: [['tent', 0, 0, -0.6, 0.85, 1]] } },
 ];
 /** Tauscht das Bild vorhandener fester Stücke. [ab, bis, Ort, bisherige Art, neue Art, Drehung, Größe]; `null` = eine Figur steht dort. */
 const SWAPS: readonly (readonly [Life, Life, XZ, PropKind, PropKind | null, number?, number?])[] = [
@@ -45,7 +45,7 @@ const FOLK: readonly (readonly [Life, Life, string, XZ, number?])[] = [
   [1, 5, 'woodcutter_sit', [4.37, -2.22]], [1, 5, 'woodcutter2', [14, 7.4], 0.4], [1, 5, 'woodcutter_trader', [-7.9, 7.9], 2.2],
   [2, 5, 'woodcutter1_sit', [-2, 4.48]], [2, 5, 'woodcutter_mason', [12.9, -11.1], -1.2], [2, 5, 'woodcutter_mason1', [12.17, -0.85], -1.4],
   [3, 5, 'woodcutter_fisher_sit', [-3.1, 24.5], 0.5], [3, 5, 'woodcutter_painter_sit', [-18, 4.5], 1.5], [3, 5, 'woodcutter_pilgrim', [-12.6, 10.5], -2.2],
-  [4, 5, 'woodcutter_smith', [0.4, -22.1], 1.1], [4, 5, 'woodcutter_courier1', [11, -0.38], -1.5],
+  [4, 5, 'woodcutter_smith', [0.6, -21.9], 1.1], [4, 5, 'woodcutter_courier1', [11, -0.38], -1.5],
   [5, 5, 'woodcutter_minstrel_sit', [11.4, 8.3], 0.2], [5, 5, 'woodcutter_minstrel2_sit', [15.5, 7.9], -0.1], [5, 5, 'woodcutter_sit', [11.6, 11.9], Math.PI], [5, 5, 'woodcutter1_sit', [15.8, 11.9], Math.PI],
 ];
 /** Rundlauf der Kinder am Rand des Platzes */
@@ -54,6 +54,11 @@ const RUN = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * TAU, r =
 const prop = (kind: PropKind, x: number, z: number, rot: number, scale = 1, variant = 0): PropPlacement => ({ kind, x, z, rot, scale, variant, collide: 0 });
 /** Körper der Bauplätze, auf jeder Stufe gleich */
 export const lotBodies = (): PropPlacement[] => LOTS.map((l) => { const p = at(...l.pos); return { ...prop('sacks', p.x, p.z, 0), collide: l.r, hidden: true as const }; });
+
+/** Feste Stücke, an deren Stelle später etwas anderes oder jemand steht: Ihr Körper bleibt genau dort */
+export const stands = () => SWAPS.map((s) => at(...s[2]));
+/** Plätze, die irgendwann jemand oder etwas einnimmt: Dort steht auf keiner Stufe ein fester Körper */
+export const seats = (): { x: number; z: number; r: number }[] => [...LOTS.map((l) => ({ ...at(...l.pos), r: l.r })), ...FOLK.filter(([, , model, pos]) => !model.endsWith('_sit') && !SWAPS.some((s) => !s[4] && Math.hypot(s[2][0] - pos[0], s[2][1] - pos[1]) < 1) && !LOTS.some((l) => Math.hypot(l.pos[0] - pos[0], l.pos[1] - pos[1]) < 1.6)).map((f) => ({ ...at(...f[3]), r: 0.35 }))];
 
 export function enliven(m: LevelMap, life: number) {
   m.life = life; const lights: LightPlacement[] = [], lamp = (x: number, z: number, y: number, k = 1) => lights.push({ x, z, y, color: '#ffb45e', intensity: 9 * k, range: 8 * Math.sqrt(k), flicker: 0.08 });
@@ -65,7 +70,9 @@ export function enliven(m: LevelMap, life: number) {
     for (const [kind, x, z, rot = 0, scale = 1, variant = 0] of l.view[stage]!) { m.props.push(prop(kind, o.x + x, o.z + z, rot, scale, variant)); if (kind === 'candles' || kind === 'feast') lamp(o.x + x, o.z + z, 1, 0.6); }
   }
   for (const [from, to, pos, was, now, rot = 0, scale = 1] of SWAPS) {
-    if (life < from || life > to) continue; const o = at(...pos), i = m.props.findIndex((p) => p.kind === was && !p.hidden && Math.hypot(p.x - o.x, p.z - o.z) < 0.6); if (i < 0) continue;
+    if (life < from || life > to) continue; const o = at(...pos), off = (p: PropPlacement) => Math.hypot(p.x - o.x, p.z - o.z);
+    if (!now) m.props = m.props.filter((p) => !(p.soft && !p.hidden && off(p) < 0.8)); // wo jemand steht, liegt auch auf den ärmeren Stufen nichts
+    const i = m.props.findIndex((p) => p.kind === was && !p.hidden && off(p) < 0.6); if (i < 0) continue;
     const old = m.props[i]!; if (!old.soft && old.collide > 0) m.props[i] = { ...old, hidden: true, variant: old.body ?? old.variant }; else m.props.splice(i, 1); if (now) m.props.push(prop(now, old.x, old.z, rot, scale)); if (now === 'feast') lamp(old.x, old.z, 1.2, 0.7);
   }
   for (const [from, kind, pos, rot] of LINES) if (life >= from) { const o = at(...pos); m.props.push(prop(kind, o.x, o.z, rot)); if (kind === 'lamp_line') lamp(o.x, o.z, 2.7, 1.3); }

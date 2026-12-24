@@ -21,24 +21,27 @@ import { BAND, C, FLOOR, PERSON, solidOf, weld } from './solid';
 const CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 /** [x, z, Breite, Zellen]: Ecke in Zellen, je Zelle ein Zeichen mit den belegten Höhenstufen */
 export type Row = [number, number, number, string];
-export function outline(list: THREE.BufferGeometry[], scale = 1): Row {
-  const hits = new Map<number, number[]>(), K = 4096; for (const g of list) { const s = solidOf(g);
-    for (const i of s.cells) { const x = Math.floor((((i % s.w) + s.x0 + 0.5) * C * scale) / SIZE), z = Math.floor(((Math.floor(i / s.w) + s.z0 + 0.5) * C * scale) / SIZE), k = (z + K / 2) * K + x + K / 2; let n = hits.get(k); if (!n) hits.set(k, (n = LAYERS.map(() => 0)));
-      for (let l = 0; l < LAYERS.length - 1; l++) { let on = 0; for (let b = 0; b < 32; b++) { const y = (FLOOR + (b + 0.5) * BAND) * scale; if (y >= LAYERS[l]! && y < LAYERS[l + 1]! && (s.full[i]! >>> b) & 1) on++; } if (on) n[l] = n[l]! + 1 / list.length; } } }
-  // Mindestens die halbe Zelle muss belegt sein, sonst gälte jeder Ast als Wand
-  const need = (0.5 * (SIZE / (C * scale)) ** 2) - 1e-6, cells = [...hits].map(([k, n]) => ({ x: (k % K) - K / 2, z: Math.floor(k / K) - K / 2, bits: n.reduce((s, v, l) => s | (v >= need ? 1 << l : 0), 0) })).filter((c) => c.bits);
+/** Dünnes und Lichtes: Hier zählt schon ein Viertel einer Zelle */ const THIN = /^(roots|fern|bush|reeds|vines|thorns|bones|skull_pile|candles|fence|weapon_rack|banner|banner_torn|lantern|torch|kelp|coral|mushroom_glow|flower_bed|wheat|charred_tree|eclipse_shard|crystal_violet|crystal_blue)$/;
+export const shareOf = (kind: string) => (THIN.test(kind) ? 0.25 : 0.5);
+export function outline(list: THREE.BufferGeometry[], scale = 1, share = 0.5): Row {
+  const hits = new Map<number, number[]>(), K = 4096; for (const g of new Set(list)) { const s = solidOf(g), own = new Map<number, number[]>();
+    for (const i of s.cells) { const x = Math.floor((((i % s.w) + s.x0 + 0.5) * C * scale) / SIZE), z = Math.floor(((Math.floor(i / s.w) + s.z0 + 0.5) * C * scale) / SIZE), k = (z + K / 2) * K + x + K / 2; let n = own.get(k); if (!n) own.set(k, (n = LAYERS.map(() => 0)));
+      for (let l = 0; l < LAYERS.length - 1; l++) { let on = 0; for (let b = 0; b < 32; b++) { const y = (FLOOR + (b + 0.5) * BAND) * scale; if (y >= LAYERS[l]! && y < LAYERS[l + 1]! && (s.full[i]! >>> b) & 1) on++; } if (on) n[l] = n[l]! + 1; } }
+    for (const [k, n] of own) { const m = hits.get(k); hits.set(k, m ? m.map((v, i) => Math.max(v, n[i]!)) : n); } }
+  // Mindestens die halbe Zelle muss in der Regel belegt sein, sonst gälte jeder Ast als Wand
+  const need = (share * (SIZE / (C * scale)) ** 2) - 1e-6, cells = [...hits].map(([k, n]) => ({ x: (k % K) - K / 2, z: Math.floor(k / K) - K / 2, bits: n.reduce((s, v, l) => s | (v >= need ? 1 << l : 0), 0) })).filter((c) => c.bits);
   if (!cells.length) return [0, 0, 0, '']; const x0 = Math.min(...cells.map((c) => c.x)), z0 = Math.min(...cells.map((c) => c.z)), w = Math.max(...cells.map((c) => c.x)) - x0 + 1, h = Math.max(...cells.map((c) => c.z)) - z0 + 1, out = new Array<string>(w * h).fill('A');
   for (const c of cells) out[(c.z - z0) * w + c.x - x0] = CODE[c.bits]!; return [x0, z0, w, out.join('')];
 }
 /** Farbwelten, deren Schnee, Sand oder Laub ein Modell verändern kann */
-const LOOKS = [THEMES.woods, THEMES.frostcrown, THEMES.lightsands, THEMES.undercity];
-export const propRows = (kind: string): Row[] => Array.from({ length: PropDefs[kind as keyof typeof PropDefs].n }, (_, v) => outline(LOOKS.map((t) => propGeometry(kind, v, t))));
+const LOOKS = [THEMES.woods, THEMES.valtheris, THEMES.sanctum, THEMES.ashlands, THEMES.citadel, THEMES.frostcrown, THEMES.lightsands, THEMES.undercity];
+export const propRows = (kind: string): Row[] => Array.from({ length: PropDefs[kind as keyof typeof PropDefs].n }, (_, v) => outline(LOOKS.map((t) => propGeometry(kind, v, t)), 1, shareOf(kind)));
 
 const RES = ['seaamber', 'moonwood', 'valtherite', 'tidepearl', 'emberglass', 'voidcore', 'wintersilver', 'sunglass', 'dawnamber', 'bellbrass'];
 /** Je Aussehen ein Muster; die Kennung vergibt `thingKey` */
 const SAMPLES: [string, Record<string, unknown>][] = [
   ...[0, 1, 2, 3, 4, 5].map((tier): [string, Record<string, unknown>] => ['chest', { tier }]), ...['urn', 'crate', 'barrel'].map((look): [string, Record<string, unknown>] => ['breakable', { look }]), ...RES.map((resource): [string, Record<string, unknown>] => ['resource', { resource }]),
-  ...['shrine', 'cursed_shrine', 'blood_altar', 'lever', 'lore', 'sealed_gate', 'merchant', 'campfire', 'firebowl', 'exit_portal', 'crank', 'stand_mirror', 'wind_stone', 'hunt_board', 'hunt_camp', 'hunt_find', 'hold_ring', 'chain_bolt', 'boat', 'landing', 'signal_fire', 'flotsam', 'harbor', 'sun_cloth', 'chime', 'tunnel', 'ice_door'].map((k): [string, Record<string, unknown>] => [k, {}]),
+  ...['shrine', 'cursed_shrine', 'blood_altar', 'lever', 'lore', 'sealed_gate', 'merchant', 'campfire', 'firebowl', 'exit_portal', 'crank', 'stand_mirror', 'wind_stone', 'hunt_board', 'hunt_camp', 'hunt_find', 'hold_ring', 'chain_bolt', 'boat', 'landing', 'signal_fire', 'flotsam', 'harbor', 'sun_cloth', 'sun_shutter', 'chime', 'tunnel', 'ice_door'].map((k): [string, Record<string, unknown>] => [k, {}]),
   ['lever', { bellows: true }], ['ice_door', { exit: true }], ['quest', { look: 'cage' }], ['quest', { look: 'arch' }],
 ];
 export function thingRows(): Record<string, Row> {

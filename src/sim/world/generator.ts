@@ -15,7 +15,7 @@ import { carveVault, planSides, populate, sprinkle } from './gen/populate';
 import { REGION_GENS } from './gen/regions';
 import type { RoomModule } from './gen/regions/types';
 import { RoomCtx, Stage } from './gen/stage';
-import { finalize } from './gen/validate';
+import { finalize, spread } from './gen/validate';
 import { withCloths } from './early';
 import { withDoor } from './gen/annex';
 import { generateSea } from './gen/sea';
@@ -83,7 +83,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
     const p = l.pts[i]!, a = l.pts[i - 1]!, b = l.pts[i + 1]!; if (c.owner[c.idx(p.x, p.z)]) continue;
     const s = new Stage(c, c.rng, p.x, p.z, Math.atan2(b.x - a.x, b.z - a.z)); for (const side of [-1, 1]) g.wayside(s, l, n, side, l.width / 2);
   }
-  sprinkle(c, plan, ctx, region);
+  sprinkle(c, plan, ctx, region); spread(c);
   g.finish(c, plan); if (site) openView(c);
   finalize(c, plan, g.gate, g.base); c.tone(...g.glow);
 

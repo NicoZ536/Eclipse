@@ -5,12 +5,12 @@ import { OUTLINES, THINGS, type Outline } from '../../../data/outlines';
 import { crowns, mingles } from './mingle';
 
 /** Kante einer Zelle in Metern */ export const SIZE = 0.2;
-/** Grenzen der Höhenstufen. Was flacher liegt als die unterste, darf unter anderem liegen */ export const LAYERS = [0.15, 0.5, 1, 1.6, 2.4, 3.3, 4.2];
-/** So viel Fläche in m² dürfen sich zwei Umrisse teilen: Die Raster sind gröber als die Modelle, knapp aneinander ist erlaubt */ const TOUCH = 0.07;
+/** Grenzen der Höhenstufen. Was flacher liegt als die unterste, darf unter anderem liegen */ export const LAYERS = [0.06, 0.5, 1, 1.6, 2.4, 3.3, 4.2];
+/** So viel Fläche in m² dürfen sich zwei Umrisse teilen: Die Raster sind gröber als die Modelle, knapp aneinander ist erlaubt */ const TOUCH = 0.02;
 
 export interface Shape { /** Mitten der belegten Zellen */ xs: Float32Array; zs: Float32Array; bits: Uint8Array; /** dasselbe als Raster */ x0: number; z0: number; w: number; h: number; grid: Uint8Array; reach: number; /** Fläche in Bodennähe, m² */ foot: number }
 /** Ein Umriss an seinem Platz */
-export interface Spot { kind: string; x: number; z: number; rot: number; scale: number; shape: Shape; /** gehört zum Kartenrand */ edge?: boolean }
+export interface Spot { kind: string; x: number; z: number; rot: number; scale: number; shape: Shape; /** gehört zum Kartenrand */ edge?: boolean; /** Objekt zum Benutzen: Daran wächst und weht nichts */ thing?: boolean }
 
 const CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const shapes = new Map<Outline, Shape>();
@@ -19,6 +19,13 @@ function decode(o: Outline): Shape {
   const n = at.length, r: Shape = { xs: new Float32Array(n), zs: new Float32Array(n), bits: new Uint8Array(n), x0, z0, w, h: w ? s.length / w : 0, grid, reach: 0, foot: 0 };
   at.forEach((i, k) => { const x = (r.xs[k] = ((i % w) + x0 + 0.5) * SIZE), z = (r.zs[k] = (Math.floor(i / w) + z0 + 0.5) * SIZE); r.bits[k] = grid[i]!; r.reach = Math.max(r.reach, hypot(x, z)); if (grid[i]! & 3) r.foot += SIZE * SIZE; });
   r.reach += SIZE * 0.7; shapes.set(o, r); return r;
+}
+/** Einfacher Körper über die ganze Höhe: Riegel von `w` mal `d` Metern oder, mit gleichem `d`, eine runde Scheibe */
+const slabs = new Map<string, Shape>();
+export function slab(w: number, d: number, round = false): Shape {
+  const W = Math.max(2, Math.round(w / SIZE)), H = Math.max(2, Math.round(d / SIZE)), key = `${W}/${H}/${round}`, known = slabs.get(key); if (known) return known; const x0 = -Math.floor(W / 2), z0 = -Math.floor(H / 2), all = (1 << (LAYERS.length - 1)) - 1, grid = new Uint8Array(W * H), at: number[] = [];
+  for (let i = 0; i < grid.length; i++) { const x = ((i % W) + 0.5) / W - 0.5, z = (Math.floor(i / W) + 0.5) / H - 0.5; if (round && x * x + z * z > 0.25) continue; grid[i] = all; at.push(i); }
+  const s: Shape = { xs: Float32Array.from(at, (i) => ((i % W) + x0 + 0.5) * SIZE), zs: Float32Array.from(at, (i) => (Math.floor(i / W) + z0 + 0.5) * SIZE), bits: new Uint8Array(at.length).fill(all), x0, z0, w: W, h: H, grid, reach: hypot(W / 2 + 1, H / 2 + 1) * SIZE, foot: at.length * SIZE * SIZE }; slabs.set(key, s); return s;
 }
 /** Kennung des Umrisses eines Objekts; null = es hat kein eigenes Bild oder liegt flach am Boden */
 export function thingKey(i: Pick<Interactable, 'kind' | 'data'>): string | null {
@@ -36,9 +43,10 @@ export function thingKey(i: Pick<Interactable, 'kind' | 'data'>): string | null 
   }
 }
 export function thingSpot(i: Pick<Interactable, 'kind' | 'data' | 'x' | 'z' | 'rot'>): Spot | null {
+  if (i.kind === 'rune_plate') return { kind: i.kind, x: i.x, z: i.z, rot: 0, scale: 1, shape: slab(2.2, 2.2, true), thing: true }; // flach, aber man muss die Rune sehen
   const k = thingKey(i), scale = Number(i.data?.scale) || 1, o = k ? THINGS[k] : i.kind === 'quest' && !i.data?.help ? OUTLINES[String(i.data?.look ?? 'rune_stone')]?.[0] : undefined;
   // Der Käfig dreht seine Lücke zur Kamera, gleich wie er steht
-  return o ? { kind: i.kind, x: i.x, z: i.z, rot: k === 'quest_cage' ? Math.PI / 4 : i.rot, scale, shape: decode(o) } : null;
+  return o ? { kind: i.kind, x: i.x, z: i.z, rot: k === 'quest_cage' ? Math.PI / 4 : i.rot, scale, shape: decode(o), thing: true } : null;
 }
 export function shapeOf(kind: string, variant: number): Shape | null { const l = OUTLINES[kind]; return l?.length ? decode(l[((variant % l.length) + l.length) % l.length]!) : null; }
 export function propSpot(p: Pick<PropPlacement, 'kind' | 'variant' | 'x' | 'z' | 'rot' | 'scale'>): Spot | null { const shape = shapeOf(p.kind, p.variant); return shape && { kind: p.kind, x: p.x, z: p.z, rot: p.rot, scale: p.scale, shape }; }
@@ -59,4 +67,4 @@ export function shared(a: Spot, b: Spot): number {
   return n * (SIZE * a.scale) ** 2;
 }
 /** Stecken die beiden ineinander? */
-export const jammed = (a: Spot, b: Spot): boolean => !mingles(a.kind, b.kind, !!(a.edge || b.edge)) && shared(a, b) > TOUCH;
+export const jammed = (a: Spot, b: Spot): boolean => (a.thing || b.thing || !mingles(a.kind, b.kind, !!(a.edge || b.edge))) && shared(a, b) > TOUCH;

@@ -17,11 +17,13 @@ interface Stop { x: number; z: number; nx: number; nz: number; fill: number }
 export function sealEdges(b: BorderKit, lines: Contour[], cover: Cover) {
   const { c } = b, r = new Rng(hash2(c.map.seed, 0x5ea1)), { w, h } = c.map, solid = c.map.solid, bare = c.theme.id === 'ashlands' || c.theme.id === 'citadel', dry = c.theme.id === 'lightsands';
   const things = c.map.interactables.filter((i) => i.kind !== 'breakable' && c.field.sdAt(i.x, i.z) > -2), clear = (x: number, z: number, d: number) => things.every((i) => Math.hypot(i.x - x, i.z - z) > (i.kind === 'ice_door' ? d + 1.2 : d));
-  const put = (kind: string, x: number, z: number, rot: number, scale: number, o: { variant?: number; sy?: number; y?: number } = {}) => { const p = { kind, variant: r.int(0, 999), x, z, rot, scale, y: Math.max(0, c.field.heightAt(x, z)) - 0.03, ...o }; if (b.jams(p)) return false; c.place(p); cover.add(p); return true; };
+  const put = (kind: string, x: number, z: number, rot: number, scale: number, o: { variant?: number; sy?: number; y?: number } = {}, force = false) => { const p = { kind, variant: r.int(0, 999), x, z, rot, scale, y: Math.max(0, c.field.heightAt(x, z)) - 0.03, ...o }; if (!force && b.jams(p)) return false; c.place(p); cover.add(p); return true; };
   const small = (s: Stop, len: number) => {
     const stone = s.fill === SOLID.ruin || s.fill === SOLID.wall, kind = stone ? 'rubble' : dry ? (r.chance(0.6) ? 'bt_drift' : 'rock') : s.fill === SOLID.forest && !bare ? r.weighted([{ w: 3, v: 'rock' }, { w: 2, v: 'bt_thicket' }, { w: 1, v: 'stump' }]) : 'rock', k = Math.min(1.25, Math.max(0.8, len / 1.1)) * r.range(0.95, 1.1), off = 0.42 * k;
     // Steht dort schon etwas, genügt ein kleineres Stück daneben oder tiefer im Rand
-    for (const [size, side, deep] of [[1, 0, 0], [0.75, 0, 0], [0.7, 0.3, 0.1], [0.7, -0.3, 0.1], [0.6, 0, 0.25], [0.5, 0, 0]] as const) if (put(size < 0.7 && kind !== 'rubble' ? 'rock' : kind, s.x + s.nx * (off * size + deep) - s.nz * side, s.z + s.nz * (off * size + deep) + s.nx * side, kind === 'bt_thicket' ? Math.atan2(-s.nx, -s.nz) : r.range(0, 6.28), k * size)) return;
+    for (const [size, side, deep] of [[1, 0, 0], [0.75, 0, 0], [0.7, 0.3, 0.1], [0.7, -0.3, 0.1], [0.6, 0, 0.25], [0.5, 0, 0], [0.45, 0.35, 0], [0.45, -0.35, 0], [0.35, 0, -0.05]] as const) if (put(size < 0.7 && kind !== 'rubble' ? 'rock' : kind, s.x + s.nx * (off * size + deep) - s.nz * side, s.z + s.nz * (off * size + deep) + s.nx * side, kind === 'bt_thicket' ? Math.atan2(-s.nx, -s.nz) : r.range(0, 6.28), k * size)) return;
+    // Bliebe die Kante sonst unsichtbar, geht das vor
+    if (cover.dist(s.x, s.z, 0.6) > 0.42) put(stone ? 'rubble' : 'rock', s.x + s.nx * 0.2, s.z + s.nz * 0.2, 0, 0.5, {}, true);
   };
   const wide = (s: Stop, len: number) => { if (!broad(s, len)) small(s, len); };
   const broad = (s: Stop, len: number): boolean => {

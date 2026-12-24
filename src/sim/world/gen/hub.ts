@@ -12,16 +12,24 @@ import { Rng } from '../../../core/rng';
 import { GROUND as G, MapCanvas, SOLID, sdCircle, type Pt } from './canvas';
 import { bodiesOfHub, embody, type Shared } from './hub_body';
 import { furnish, furnishDay } from './hub_dress';
-import { enliven, lotBodies } from './hub_life';
+import { enliven, lotBodies, seats, stands } from './hub_life';
 import { floors, land, lanes, nature, pond, tidy } from './hub_land';
+import { makeRoom } from './room';
 import { settle, sink } from './validate';
 import { F, H, NOOKS, Q, SEED, SITES, W, anvilSpot, at, entry, gaze, host, type XZ } from './hub_sites';
 
 export function generateHub(spec: MapSpec): LevelMap {
   const day = !!spec.dawn, life = day ? 5 : clamp(Math.floor(spec.life ?? 0), 0, 4), m = build((b) => clamp(Math.floor(spec.buildings[b] ?? 0), 0, 3), spec.seed, day);
-  BODIES ??= bodiesOfHub(build(() => 0, 0, false).props, build(() => 3, 0, false).props, build(() => 3, 0, true).props); m.props = [...embody(m.props, BODIES), ...lotBodies()];
-  enliven(m, life); if (day) m.dawn = true; return m;
+  if (!BODIES) { const top = build(() => 3, 0, true); BODIES = bodiesOfHub(build(() => 0, 0, false).props, build(() => 3, 0, false).props, top.props, (bodies) => { makeRoom({ ...top, stages: PLAZA }, { ...top, props: bodies, lights: [] }, { handmade: 2, blocks: seats(), keep: (p) => stands().some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.6) }); }); }
+  m.props = [...embody(m.props, BODIES), ...lotBodies()];
+  enliven(m, life); if (day) m.dawn = true;
+  // Die Körper stehen für alle gleich; nur Bilder dieser Stufe rücken, bis nichts mehr ineinandersteckt
+  const guests = (m.folk ?? []).filter((f) => !f.path && !f.model.endsWith('_sit')).map((f) => ({ kind: 'npc' as const, x: f.x, z: f.z, rot: f.rot, radius: 0.4, state: 0, prompt: '', hold: 0, roomId: -1, data: {} })), yard = { props: m.props, interactables: [...m.interactables, ...guests], lights: m.lights, gates: [] };
+  const under = m.props.filter((p) => p.hidden), covers = (p: { kind: string; x: number; z: number }) => !SLIM.test(p.kind) && under.some((h) => Math.hypot(p.x - h.x, p.z - h.z) < h.collide + 0.3);
+  makeRoom({ ...m, stages: PLAZA }, yard, { handmade: 2.5, pinned: covers, keep: (p) => p.collide > 0 && !p.soft }); m.props = yard.props; m.lights = yard.lights; return m;
 }
+/** Die Mitte des Platzes bleibt frei */ const PLAZA = [{ ...F, r: 10.8 }];
+/** Steht neben etwas, verdeckt aber keinen Körper */ const SLIM = /^(lantern|torch|banner|banner_torn|candles|urn|fern|bush|reeds|vines|bones|lamp_line|bunting|laundry)$/;
 /** Körper aller Stufen, einmal je Sitzung gerechnet: Sie hängen von nichts ab */ let BODIES: Shared | null = null;
 function build(level: (b: BuildingId) => number, seed: number, day: boolean): LevelMap {
   const c = new MapCanvas(W, H, new Rng(SEED), SOLID.forest, G.grass);
