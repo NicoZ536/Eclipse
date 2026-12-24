@@ -214,6 +214,10 @@ export class Nav {
   pathLength(ax: number, az: number, bx: number, bz: number, radius: number, key = 0): number {
     const r = this.route(ax, az, bx, bz, radius, key); return r ? r.f.cost[r.i]! / 10 : Infinity;
   }
+  /** Hängt diese Stelle selbst am Wegenetz zu b? Anders als `pathLength`, das von einer Nische aus auch die nächste offene Zelle nimmt: Dort kommt man heraus, aber nicht wieder hinein. */
+  reachable(x: number, z: number, bx: number, bz: number, radius: number): boolean {
+    const own = Math.floor(z) * this.w + Math.floor(x); for (const c of TRIES[sizeClass(radius)]!) { const f = this.field(bx, bz, c, 0); if (!f) return false; if (f.cost[own]! < INF) return true; } return false;
+  }
   /** Feld und Startzelle; kleine und mittlere Akteure dürfen sich notfalls durch Engstellen zwängen. */
   private route(ax: number, az: number, bx: number, bz: number, radius: number, key: number): { f: Field; i: number } | null | undefined {
     const cls = sizeClass(radius);

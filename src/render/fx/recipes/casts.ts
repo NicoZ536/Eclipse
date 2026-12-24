@@ -1,6 +1,7 @@
 import type { AbilityDef, HitSpec } from '../../../contracts/defs';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, SimEvent } from '../../../contracts/sim';
+import { foeCast } from './etappenFoes';
 import { Abilities } from '../../../sim/registry';
 import { bossCast } from './bossesA';
 import { frostCast } from './frost';
@@ -20,7 +21,7 @@ const cur = (st: Stage, id: number) => { const a = st.actor(id); return a && !a.
 
 export function onCast(st: Stage, e: Extract<SimEvent, { type: 'cast' }>) {
   const a = st.actor(e.actorId), d = Abilities.find(e.ability); if (!a || !d || bossCast(st, a, d.id, e.phase) || frostCast(st, a, d.id, e.phase) || dawnCast(st, a, d.id, e.phase) || midbossCast(st, a, d.id, e.phase)) return;
-  if (e.phase === 'windup') windup(st, a, d); else active(st, a, d);
+  foeCast(st, a, d, e.phase); if (e.phase === 'windup') windup(st, a, d); else active(st, a, d);
 }
 
 /** Auftakt am Boden; Sammellicht und Klingenblitz führt charge.ts jedes Bild am Sockel nach */
