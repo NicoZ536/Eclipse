@@ -33,6 +33,10 @@ describe('Die Kette hinauf', () => {
     const { w, h } = climb(); w.state.run.climb!.height = 5; w.state.run.climb!.smiths = 1; go(w, h, 6); const d = steps(w, 1).find((e) => e.type === 'dialog');
     expect(d?.type === 'dialog' && d.dialog.text).toMatch(/Arnulf.*heimkehren.*bis zum Ende/s); w.command(h.id, { cmd: 'dialog', dialogId: d?.type === 'dialog' ? d.dialog.id : '', option: 'none' }); steps(w, 1); expect(w.state.run.objective).toBe('Steigt weiter zu Arnulf oder kehrt heim');
   });
+  it('zeigt am Rastplatz auch dem, der nicht wählt, welche Lasten zur Wahl stehen', () => {
+    const { w, h } = climb(), g = w.addPlayer(setupFor('arcanist')); w.state.run.climb!.height = 5; go(w, h, 6); const ev = steps(w, 1), d = ev.find((e) => e.type === 'dialog' && e.playerId === h.id), told = ev.flatMap((e) => (e.type === 'toast' && e.playerId === g.id ? [e.text] : []));
+    const names = d?.type === 'dialog' ? d.dialog.options.slice(0, 2).map((o) => o.label) : []; expect(names).toHaveLength(2); for (const n of names) expect(told.some((t) => t.startsWith(`Zur Wahl: ${n}. `))).toBe(true); expect(ev.some((e) => e.type === 'toast' && e.playerId === h.id && /Zur Wahl/.test(e.text))).toBe(false);
+  });
   it('erklärt einmal, warum ein gelöster Bolzen wieder fest ist', () => {
     const { w, h } = climb(); go(w, h, 2); w.mem.climb.task = 'bolts'; const b = boltsOf(w, 2); expect(b.length).toBe(3); const all: string[] = [];
     for (let k = 0; k < 2; k++) { const f = w.spawnEnemy('link_mender', b[k]!.x + 1.5, b[k]!.z); b[k]!.state = 2; f.mem.bolt = b[k]!.id; f.mem.fixHp = f.hp; const def = Abilities.get('mender_fix'); def.onEnd!({ w, a: f, def } as never); expect(b[k]!.state).toBe(0); all.push(...toasts(w.drain())); }
@@ -66,10 +70,15 @@ describe('Das Nebelmeer', () => {
       }
     }
   }, 60_000);
+  it('verschont das erste Kentern, solange noch niemand Runa besiegt hat', () => {
+    const wreck = (story: string[]) => { const w = new World(spec('mistsea', 42)), h = w.addPlayer(setupFor('guardian', { story })); w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); steps(w, 0.2); InteractableHandlers.get('boat').use(w, boatOf(w)!, h); const b = boatOf(w)!; return { w, h, b, sink: () => { b.data = { ...b.data, hull: 1 }; w.spawnZone({ look: 'sea_back', element: 'physical', team: 'foes', ownerId: 0, x: b.x, z: b.z, shape: { k: 'circle', r: 3 }, arm: 0.1, life: 1, tags: [] }); return toasts(steps(w, 1.5)); } }; };
+    const first = wreck([]), sea = first.w.state.run.sea!, full = first.h.hp; expect(first.sink().some((t) => /fast gekentert/.test(t))).toBe(true); expect(first.b.state).toBe(1); expect(first.b.data.hull).toBeGreaterThan(20); expect(sea.sunk).toBe(0); expect(first.h.hp).toBe(full);
+    first.sink(); expect(sea.sunk).toBe(1); expect(first.b.state).toBe(0); const old = wreck(['boss_fleet_captain']); old.sink(); expect(old.w.state.run.sea!.sunk).toBe(1);
+  });
   it('nennt im Kampf den, der das Feuer bewacht', () => {
     const { w, h } = sea(), r = w.map.rooms.find((q) => w.state.interactables.some((i) => i.kind === 'signal_fire' && i.roomId === q.id && i.data.isle === 'wrecks'))!; w.mem.spawned[r.id] = false; const p = w.freeSpot(r.x, r.z, h.radius); h.x = h.px = p.x; h.z = h.pz = p.z; const seen = new Set<string>();
     steps(w, 30, () => { h.hp = h.stats.maxHp; for (const a of w.state.actors) if (a.team === 'foes' && !a.dead && !a.midboss && !a.boss) w.damage(h, a, { amount: 1e7, flat: true, element: 'physical' }); seen.add(w.state.run.objective); });
-    expect([...seen]).toContain('Macht den Weg zum Signalfeuer frei'); expect([...seen]).toContain('Bezwingt: Harm, der Bootsmann'); expect([...seen].some((t) => /Überlebt/.test(t))).toBe(false);
+    expect([...seen].some((t) => /^Macht den Weg zum Signalfeuer frei · Welle 1 von \d$/.test(t))).toBe(true); expect([...seen]).toContain('Bezwingt: Harm, der Bootsmann'); expect([...seen].some((t) => /Überlebt/.test(t))).toBe(false);
   });
   it('sagt beim ersten Rücken unter dem Boot, was zu tun ist, und danach nichts mehr', () => {
     const { w, h } = sea(); steps(w, 0.2); InteractableHandlers.get('boat').use(w, boatOf(w)!, h); const all: string[] = []; let backs = 0, last = 0;
@@ -79,6 +88,6 @@ describe('Das Nebelmeer', () => {
   it('Swantje begrüßt im Hof niemanden, als käme er gerade aus dem Nebel', () => {
     const open = (flags: string[]) => ISLANDERS[0]!.talks.filter((t) => gateOpen(t, new Set(flags), new Set(flags))).map((t) => t.id);
     expect(open(['isle_holm'])).toEqual(['talk_swantje_falk']); expect(open(['isle_holm', 'boss_fleet_captain'])).toEqual(['talk_swantje_harbor']); expect(open(['boss_fleet_captain'])).toEqual(['talk_swantje_harbor']);
-    const a = npcById('swantje')!.talks.find((t) => t.id === 'talk_swantje_harbor')!.steps.a!; expect(a.text).toContain('Ich bin Swantje Falk'); expect(a.alt?.[0]?.[0]).toBe('talk_swantje_falk');
+    const a = npcById('swantje')!.talks.find((t) => t.id === 'talk_swantje_harbor')!.steps.meet!; expect(a.text).toContain('Ich bin Swantje Falk'); expect(a.alt?.[0]?.[0]).toBe('talk_swantje_falk');
   });
 });

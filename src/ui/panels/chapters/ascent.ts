@@ -35,7 +35,7 @@ export function smithCards(p: ProfileSave): Child {
   return SMITH_IDS.map((id) => { const won = !!p.story.flags[`boss_${id}`], d = Enemies.find(id); return h('div.rm-boss', { class: won ? 'won' : '' }, h('span.rm-lord', won ? portrait(id, '', true) : icon('skull')), h('div', h('small', won ? 'Besiegt' : 'Steht am Amboss'), h('b', won ? d?.name ?? '' : 'Noch unbekannt'), won ? null : h('span', id === SMITH_IDS[0] ? 'Nach dem vierten Glied' : 'Nach dem neunten Glied'))); });
 }
 /** Zeile unter der Höhe in der Abrechnung */
-export const ascentLine = (c: NonNullable<RunSummary['climb']>): string => [c.record ? 'Neue Bestmarke' : `Deine Bestmarke: ${links(c.best)}`, c.day && (c.top ?? 0) > c.height ? `heute am höchsten: ${links(c.top!)}` : '', c.burdens.length ? `mit ${c.burdens.length === 1 ? 'einer Last' : `${c.burdens.length} Lasten`}` : ''].filter(Boolean).join(', ');
+export const ascentLine = (c: NonNullable<RunSummary['climb']>): string => [c.record ? 'Neue Bestmarke' : `Deine Bestmarke: ${links(c.best)}`, c.day && (c.top ?? 0) > c.height ? `heute am höchsten: ${links(c.top!)}` : '', c.burdens.length ? `mit ${c.burdens.length === 1 ? 'einer Last' : `${c.burdens.length} Lasten`}` : '', c.from ? `ab dem ${c.from + 1}. Glied dabei` : ''].filter(Boolean).join(', ');
 /** Bestenliste von heute: nur mit Konto, denn es zählt nur, was der Server gerechnet hat. Kommt nach, sobald sie da ist; ohne Verbindung fehlt sie. */
 export function ladderBox(ui: Ui, day: string): Child {
   const { account } = ui.app; if (account.state.status !== 'active' || !account.ladder) return null; const list = h('div.asc-top');

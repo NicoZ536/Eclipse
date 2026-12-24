@@ -22,7 +22,7 @@ export const WORLD: Record<string, string> = {
   ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT huntAimT jobList jobSeen seaAim pierEarly tideTold doorLook'),
   ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
   ...all('laufende Nummern und offene Gespräche beginnen neu', 'serial talkSerial dialogs dialogLines lines calls'),
-  ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT'), ...all('ein Hinweis erscheint nach dem Umzug höchstens noch einmal', 'tides backTold fixTold'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold'),
+  ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold'),
   ...all('nur in der Zuflucht oder der ersten Mission', 'hub wake gateTalk prolog'),
 };
 

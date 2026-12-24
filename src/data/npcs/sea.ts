@@ -77,8 +77,9 @@ export const ISLANDERS: NpcDef[] = [
         net: { tone: 'sad', text: 'Sönke, der Netzmeister. Seine Söhne sind ertrunken, und jetzt fängt er jeden mit dem Netz ein. Wartet auf die Ebbe: Dann liegt der Schlick frei, und er rennt sich darin fest.', options: [['Danke. Wir zünden das Feuer an.']] },
       }),
       talk('talk_swantje_harbor', { needs: [B.captain] }, {
+        a: { tone: 'happy', text: 'Hier ist also die Küste! Ich habe mir einen Platz am Wasser ausgesucht, das wird unser Hafen.', options: [['Willkommen bei uns!', 'meet']] },
         // Wer Heringsholm ausgelassen hat, lernt sie erst hier kennen
-        a: { tone: 'happy', text: 'Ihr habt also die Feuer angezündet! Ich bin Swantje Falk von Heringsholm und baue Boote. Hier am Wasser wird unser Hafen. Euer Boot habe ich mir schon angesehen. Es schwimmt, mehr kann man nicht sagen.', alt: [['talk_swantje_falk', 'Hier ist also die Küste! Ich habe mir einen Platz am Wasser ausgesucht, das wird unser Hafen. Euer Boot habe ich mir auch angesehen. Es schwimmt, mehr kann man nicht sagen.']], options: [['Kannst du es besser machen?', 'boat']] },
+        meet: { tone: 'neutral', text: 'Danke! Ich bin Swantje Falk von Heringsholm und baue Boote. Eures habe ich mir schon angesehen. Es schwimmt, mehr kann man nicht sagen.', alt: [['talk_swantje_falk', 'Danke! Euer Boot habe ich mir auch schon angesehen. Es schwimmt, mehr kann man nicht sagen.']], options: [['Kannst du es besser machen?', 'boat']] },
         boat: { tone: 'neutral', text: 'Schneller, fester und mit mehr Platz! Dafür brauche ich Gold und Nebelbernstein, damit dichte ich die Fugen ab. Kommt einfach zum Bootssteg, dort zeige ich euch die Pläne.', options: [['Wir bringen dir Bernstein.']] },
       }),
     ],
