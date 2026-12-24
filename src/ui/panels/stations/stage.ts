@@ -6,7 +6,9 @@ import type { BuildingId } from '../../../contracts/ids';
 import { buildingInfo, canAfford } from '../../../meta/actions';
 import type { Ui, View } from '../../core/ctx';
 import { h, redraw, setClass, type Child } from '../../core/dom';
+import { nbsp } from '../../core/format';
 import { frame, iconBtn, tabs } from '../../core/widgets';
+import { icon } from '../../icons/icon';
 import { KEEPER, welcome } from '../buildings/keepers';
 import { purse, stockList, works } from '../buildings/shared';
 import { portrait } from './portrait';
@@ -21,6 +23,8 @@ export interface StageTab {
   /** Blatt zur Auswahl, null = nichts gewählt */ sheet?(pick: string | null): Sheet | null; /** rechte Spalte am Rechner ohne Auswahl */ idle?(): Child;
   /** Vorauswahl am Rechner: So steht dort nie eine leere Spalte */ first?(): string | null; /** gilt die Vorauswahl auch auf dem Telefon? Das Blatt gehört dann zum Fenster: Zurück verlässt die Station */ eager?: boolean;
 }
+/** Station ohne Ausbau (Jagdbrett, Hafen): Titel, Person und Vorrat stehen nicht bei den Gebäuden, sondern hier */
+export interface Host { id: string; title: string; icon: string; name: string; role: string; said: string; /** Kennung des Bildnisses */ face: string; purse(): Child }
 export interface StageView extends View { redraw(): void; show(tab: string): void; /** wählen, ohne die Liste neu zu bauen */ pick(id: string | null): void; readonly picked: string | null; readonly tab: string }
 
 /** Erst füllen, was zu sehen ist oder gleich ins Bild rollt */
@@ -30,16 +34,20 @@ export function whenSeen(box: HTMLElement, els: readonly HTMLElement[], fill: (e
 }
 /** Kopf eines Blatts: Bild, Name, Zeile darunter */
 export const sheetHead = (art: Child, title: string, sub?: Child, more?: Child): Child => h('div.st-title', art, h('div', h('h3', title), sub ? h('p', sub) : null, more));
+/** Zeile einer Liste: Zeichen, Name, ein Satz, rechts ein Vermerk */
+export const listRow = (ui: Ui, o: { id: string; icon: string; title: string; sub: string; cls?: string; mark?: Child; pick(id: string): void }): HTMLElement =>
+  h('button.st-entry', { type: 'button', 'aria-pressed': 'false', 'data-pick': o.id, 'data-fk': o.id, class: o.cls ?? '', onclick: () => { ui.click(); o.pick(o.id); } }, h('span.rune', icon(o.icon)), h('span.st-words', h('b', o.title), h('small', nbsp(o.sub))), o.mark ?? null);
 /** Jetzt und danach nebeneinander: die Antwort auf „Was bringt es?“ */
 export const beforeAfter = (now: Child, then: Child | null, caps: [string, string] = ['Jetzt', 'Danach']): Child => h('div.st-change', { class: then ? '' : 'single' }, h('div', h('small', caps[0]), h('p', now)), then ? h('div.then', h('small', caps[1]), h('p', then)) : null);
 
-export function stationView(ui: Ui, id: BuildingId, list: StageTab[], o: { start?: string; /** Bild hinter der Person */ back(): Child; /** davor: Tresen, Pult */ front?(): Child; dispose?(): void }): StageView {
-  const k = KEEPER[id], said = welcome(ui, id), head = h('div.st-tabs'), tools = h('div.st-tools'), scene = h('section.st-scene'), main = h('section.st-main'), sheetHost = h('aside.st-sheet', { 'aria-live': 'polite' });
+export function stationView(ui: Ui, place: BuildingId | Host, list: StageTab[], o: { start?: string; /** Bild hinter der Person */ back(): Child; /** davor: Tresen, Pult */ front?(): Child; dispose?(): void }): StageView {
+  const id = typeof place === 'string' ? place : null, host: Host = typeof place === 'string' ? { id: place, title: buildingInfo(ui.app.profile, place).name, icon: place, ...KEEPER[place], said: welcome(ui, place), face: 'npc_' + KEEPER[place].npc, purse: () => purse(ui) } : place;
+  const head = h('div.st-tabs'), tools = h('div.st-tools'), scene = h('section.st-scene'), main = h('section.st-main'), sheetHost = h('aside.st-sheet', { 'aria-live': 'polite' });
   let tab = list.some((t) => t.id === o.start) || o.start === 'works' ? o.start! : list[0]!.id, full = false; const picks = new Map<string, string | null>();
-  const el = frame(ui, { title: buildingInfo(ui.app.profile, id).name, icon: id, cls: `station st-${id}`, tabs: head, tools }, [scene, main, sheetHost]);
+  const el = frame(ui, { title: host.title, icon: host.icon, cls: `station st-${host.id}`, tabs: head, tools }, [scene, main, sheetHost]);
   const upright = () => ui.phone && ui.portrait, cur = () => list.find((t) => t.id === tab), chosen = (): string | null => picks.get(tab) ?? (ui.phone && (picks.has(tab) || !cur()?.eager) ? null : cur()?.first?.() ?? null);
-  const picture = () => h('div.st-picture', o.back(), portrait('npc_' + k.npc, 'st-who'), o.front?.()), speech = () => h('div.st-say', h('h3', k.name, h('small', k.role)), h('p', `„${said}“`));
-  const affordable = () => { const c = buildingInfo(ui.app.profile, id).cost; return !!c && canAfford(ui.app.profile, c); };
+  const picture = () => h('div.st-picture', o.back(), portrait(host.face, 'st-who'), o.front?.()), speech = () => h('div.st-say', h('h3', host.name, h('small', host.role)), h('p', nbsp(`„${host.said}“`)));
+  const affordable = () => { if (!id) return false; const c = buildingInfo(ui.app.profile, id).cost; return !!c && canAfford(ui.app.profile, c); };
 
   /** Griff des Blatts, hochkant: ziehen oder tippen zeigt alles */
   const bar = (s: Sheet): Child => {
@@ -56,12 +64,12 @@ export function stationView(ui: Ui, id: BuildingId, list: StageTab[], o: { start
   };
   const reveal = () => main.querySelector<HTMLElement>('[data-pick][aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
   const pick = (v: string | null) => { if (v === null) full = false; picks.set(tab, v); drawSheet(); requestAnimationFrame(reveal); };
-  const worksTab = (): Child => h('div.st-works.scroll', { 'data-keep': 'works' }, works(ui, id), h('div.st-stock', h('h4', 'Deine Vorräte'), stockList(ui.app.profile)));
+  const worksTab = (): Child => id && h('div.st-works.scroll', { 'data-keep': 'works' }, works(ui, id), h('div.st-stock', h('h4', 'Deine Vorräte'), stockList(ui.app.profile)));
   const draw = () => {
-    const all = [...list.map((t) => ({ id: t.id, label: ui.phone && t.short ? t.short : t.label, icon: t.icon, badge: t.badge?.() })), ...(ui.phone ? [{ id: 'works', label: 'Ausbau', icon: 'hammerup', badge: undefined }] : [])]; if (!all.some((t) => t.id === tab)) tab = all[0]!.id;
-    redraw(head, [all.length > 1 ? tabs(ui, all, tab, show) : null]); head.querySelector('[data-fk="tab-works"]')?.classList.toggle('ready', affordable()); redraw(tools, [purse(ui)]);
+    const all = [...list.map((t) => ({ id: t.id, label: ui.phone && t.short ? t.short : t.label, icon: t.icon, badge: t.badge?.() })), ...(ui.phone && id ? [{ id: 'works', label: 'Ausbau', icon: 'hammerup', badge: undefined }] : [])]; if (!all.some((t) => t.id === tab)) tab = all[0]!.id;
+    redraw(head, [all.length > 1 ? tabs(ui, all, tab, show) : null]); head.querySelector('[data-fk="tab-works"]')?.classList.toggle('ready', affordable()); redraw(tools, [host.purse()]);
     const t = cur(), d = t?.draw(); el.dataset.tab = tab; el.className = el.className.replace(/ at-\S+/g, '') + (d?.cls ? ` at-${d.cls}` : '');
-    redraw(scene, d?.scene ? [d.scene] : [picture(), speech(), ui.phone ? null : works(ui, id)]); redraw(main, d ? [d.list, d.foot] : [worksTab()]); drawSheet(); if (t?.eager) requestAnimationFrame(reveal);
+    redraw(scene, d?.scene ? [d.scene] : [picture(), speech(), ui.phone || !id ? null : works(ui, id)]); redraw(main, d ? [d.list, d.foot] : [worksTab()]); drawSheet(); if (t?.eager) requestAnimationFrame(reveal);
   };
   const show = (v: string) => { tab = v; full = false; draw(); };
   /** Der erste Aufbau folgt nach der Rückgabe, damit Reiter auf die Ansicht zugreifen können. */

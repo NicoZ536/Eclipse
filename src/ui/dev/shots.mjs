@@ -4,6 +4,7 @@
  * BG=bild.png legt ein stehendes Bild der Welt hinter die Oberfläche: Lesbarkeit prüfen ohne Wartezeit.
  * Telefongrößen tragen den sicheren Bereich ihres Geräts (Dynamic Island, Home-Leiste); SAFE=0 schaltet ihn ab, SCALE=0.85|1.3 setzt die Schriftgröße.
  * Gemeldet werden Knöpfe außerhalb des Bildes, von einem Rahmen abgeschnittene Knöpfe und Schrift unter 11,4 px in Fenstern.
+ * MORE=1 prüft dazu Überlagertes, Tippflächen unter 44 px und abgeschnittene Schrift.
  * node src/ui/dev/shots.mjs <zielordner> <szenario,szenario|alle> [größe,größe|alle] – Szenarien stehen in scenes.mjs.
  */
 import { chromium } from '@playwright/test';
@@ -12,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import { SAFE, SCENES, SIZES } from './scenes.mjs';
 import { inspect } from './checks.mjs';
 import { fakeSocial } from './socialplugin.mjs';
+process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
 const [dir, want = 'alle', sizes = 'pc'] = process.argv.slice(2);
 // Hier gibt es keinen Dienst: Anfragen enden gleich, statt an einen fremden auf Port 8790 zu gehen. Echte Abläufe fährt live.mjs.
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error', plugins: [fakeSocial(), { name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_req, res) => { res.statusCode = 503; res.end(); }); } }] }); await server.listen();
@@ -30,7 +32,7 @@ for (const sz of sizes === 'alle' ? Object.keys(SIZES) : sizes.split(',')) {
       await page.evaluate(([q, k]) => window.__app.updateSettings((s) => { s.quality = q; if (k) s.uiScale = k; }), [process.env.QUALITY ?? 'low', +(process.env.SCALE ?? 0)]);
       await SCENES[name](page, { width, height, touch: !!touch }); if (process.env.BG) await page.addStyleTag({ content: `#game{opacity:0!important}body{background:url(data:image/png;base64,${readFileSync(process.env.BG).toString('base64')}) center/cover!important}` });
       await page.waitForTimeout(350);
-      const found = await inspect(page);
+      const found = await inspect(page, !!process.env.MORE, !!process.env.MORE);
       await page.screenshot({ path: `${dir}/${name}-${sz}.png` }); console.log(`${name}-${sz} ${((Date.now() - t0) / 1000).toFixed(1)} s`); for (const [what, where] of found) console.log(name, sz, `${what}:`, where.join(' ; '));
     } catch (e) { errors.push(String(e.message).slice(0, 300)); }
     if (errors.length) { bad++; console.log(name, sz, 'FEHLER', errors.slice(0, 3).join(' | ')); } await ctx.close();

@@ -191,6 +191,8 @@ export const PAD_LABEL: Record<ActionId, string> = {
   inventory: 'Zurück', character: '', map: 'R3', menu: 'Start', lockTarget: '←', ping: '↓', friends: 'LB ↑', chat: '', quickchat: 'LB ↓',
 };
 
+/** Kleinster Maßstab der Gebietskarte: Sie passt ganz ins Bild, und über wie unter den äußersten Orten bleibt Platz für ihren Namen. */
+export const mapLeast = (b: { u0: number; v0: number; u1: number; v1: number }, w: number, h: number, rem: number): number => Math.min(3, w / (b.u1 - b.u0 + 20), Math.max(h * 0.5, h - rem * 5) / (b.v1 - b.v0 + 8));
 /** Ausschnitt, der die Fläche samt Beschriftungen zeigt. `labels`: Ort in Metern, Breite und Höhe (unter wie über dem Punkt) in Pixeln. */
 export function mapFit(b: { u0: number; v0: number; u1: number; v1: number }, labels: readonly { u: number; v: number; w: number; h: number }[], w: number, h: number, pad: number, min: number, max: number): { u: number; v: number; k: number } {
   // Pixelmaße hängen nicht vom Maßstab ab, darum wird verkleinert, bis alles passt
