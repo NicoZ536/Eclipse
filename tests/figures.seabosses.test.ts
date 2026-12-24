@@ -1,5 +1,5 @@
 /** Bosse und Bewohner des Nebelmeers: Grenzen, eigene Bewegung je Fähigkeit, Waffe im Bild des Treffers am Ziel, sichtbare Verwandlung je Phase, Eigenheiten. */
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';
 import { SEA_BOSS_IDS, type AnimClip, type BossId } from '../src/contracts/ids';
@@ -22,6 +22,9 @@ function play(id: BossId, { clip, act, time: [windup, active, recover], t, phase
 }
 const ability = (id: BossId, act: string, more: Partial<Play> = {}) => { const d = Abilities.get(act); return play(id, { clip: d.anim as AnimClip, act, time: [d.windup, d.active, d.recover], t: d.windup, ...more }); };
 const at = (f: Fig, n: string) => f.bone!(n, V())!, tip = (f: Fig) => f.socket('weaponTip', V()), scale = (f: Fig, id: string, n: string) => (f as unknown as { S: { s: Float32Array } }).S.s[figureModel(id, null, 1).rig.id(n)]!;
+
+/** Jede Figur beginnt ihren Atem an einer zufälligen Stelle. Das hebt eine Waffe um bis zu 7 cm, und dieselbe Prüfung bestand mal und mal nicht. Hier atmen alle gleich. */
+beforeAll(() => { vi.spyOn(Math, 'random').mockReturnValue(0.5); }); afterAll(() => { vi.restoreAllMocks(); });
 
 describe('Bosse des Nebelmeers', () => {
   it.each(IDS)('%s bleibt in seinen Grenzen', (id) => { const m = figureModel(id, null, 1); expect(tris(id)).toBeLessThanOrEqual(22000); expect(tris(id)).toBeGreaterThan(9000); expect(m.rig.names.length).toBeLessThan(128); expect(m.key).toBe(id); });
