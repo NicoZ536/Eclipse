@@ -1,6 +1,6 @@
 # Etappe 1: Die Frostkrone, Abnahme
 
-Stand: Inhalte von J, Fassung 39 und Kapitelfilme zusammengeführt. Alle Etappen sind im Spiel abgeschaltet (`src/data/stages.ts`). Zum Entwickeln und Prüfen zeigt `VITE_ETAPPEN=1` nur die Frostkrone, `alle` auch Türen und Jagdbrett; dazu Kapitel an (`?kapitel`).
+Stand: Inhalte von J, Fassung 40 mit Zusammenspiel und Kapitelfilme zusammengeführt. Alle Etappen sind im Spiel abgeschaltet (`src/data/stages.ts`). Zum Entwickeln und Prüfen zeigt `VITE_ETAPPEN=1` nur die Frostkrone, `alle` auch Türen und Jagdbrett; dazu Kapitel an (`?kapitel`).
 
 **Zweig:** Diese Arbeit liegt auf `claude/eclipse-r-kapitel23`, weil ich nur dorthin pushen darf. Für die Kapitelfassung ohne Frostkrone weiter Commit `0b22db37` nehmen, nicht die Zweigspitze.
 
@@ -8,13 +8,14 @@ Stand: Inhalte von J, Fassung 39 und Kapitelfilme zusammengeführt. Alle Etappen
 | Punkt | Ergebnis |
 |---|---|
 | Durchspielen | hoch und quer vollständig über die Touch-Oberfläche, von Reesas Bitte bis zu allen Gesprächen daheim, ohne Programmfehler (Kämpfe verkürzt, Held unverwundbar) |
+| Zu zweit | ganzer Lauf mit zwei Browsern über den Spieldienst, ohne Fehler; jeder sieht seinen eigenen Stand |
 | Texte | überarbeitet, kein Widerspruch mehr zum Ende und zu Linns Geschichte |
 | Filme | Auftakt 24 s nach Reesas Bitte, Abschluss 23 s nach dem ersten Sieg über Edda |
 | Einstieg nach Kapitel 5 | fair, auf Wanderer eher leicht: 32 von 32 Läufen gewonnen, je 5 bis 9 Minuten |
 | Schalter | aus: keine Spur in 1.330 Textzeilen aller Fenster und Gespräche; nur Etappe 1: keine Tür, keine Jagd |
 | Alte Stände | laden; wer das Herz der Eclipse besiegt hat, kann sofort aufbrechen |
 
-Bilder: `frostkrone-auftakt-hoch.jpg`, `frostkrone-abschluss-quer.jpg`, `frostkrone-lauf.jpg`.
+Bilder: `frostkrone-auftakt-hoch.jpg`, `frostkrone-abschluss-quer.jpg`, `frostkrone-lauf.jpg`, `frostkrone-zuzweit.jpg`.
 
 ## Was dabei gefunden und behoben wurde
 1. **Die Reisekarte nannte die Frostkrone „tödlich“.** Wer nur die Kapitelaufträge spielt, hat nach Kapitel 5 Level 20 bis 23, das Gebiet hat Level 27. Die Einschätzung verglich allein diese Zahlen. Mit Kapiteln heißt es jetzt bis acht Level darunter „gewagt“, erst darunter „tödlich“. Das gilt auch für die anderen Gebiete, dort war es genauso irreführend.
@@ -23,10 +24,27 @@ Bilder: `frostkrone-auftakt-hoch.jpg`, `frostkrone-abschluss-quer.jpg`, `frostkr
 4. **Reesas Bitte war schwer zu verstehen** („lebt noch als Tote“)**.** Jetzt in drei Schritten: Oben schneit es weiter. Dort holt Edda noch immer jedes Feuer. Zündet die Feuer an und helft ihr.
 5. **Widersprüche:** Halvars Tagebuch weiß von Linns Tod, der Tote hat ihn vergessen (jetzt ausgesprochen). Maera erzählt Edda, dass Linn seit dem Ende wieder bei ihrem Vater ist. Die Kreideschrift stammt aus einem früheren Winter, denn Linn kam nie an.
 6. **Der Auftakt lud erst nach dem Gespräch.** Er baut jetzt vor, während man noch liest.
-
 7. **Nach Eddas Fall jubelten die Begleiter „Wir haben den Splitter!“,** den es dort nicht gibt. Alle vier haben jetzt eigene Sätze.
 8. **Der Sieg über Edda zählte in der Zuflucht als sechstes Kapitel.** Es bleibt bei fünf.
 9. **Zwei Tests aus Etappe 2 und 3 schwankten zufällig:** Das Netz des Fischers Peer zitterte wirklich (Figur beruhigt, bitte K sagen). Der Trommlertest verglich acht Figuren mit zufälligem Takt; er verfolgt jetzt eine, die Grenze ist dieselbe.
+
+## Zu zweit über den Spieldienst
+`node e2e/frostkrone-zuzweit.mjs [--shots ordner]`, zwei Browser (quer und hoch), 13 Minuten. Der Laufbot im Dienst führt beide Helden und hält sie am Leben; alles andere läuft wie im Spiel über das Netz.
+
+| Geprüft | Ergebnis |
+|---|---|
+| Zuflucht: Astra steht nach Kapitel 5, Boreas hat Edda schon besiegt | nur Astra soll zu Reesa, nur sie sieht den Auftakt; Boreas läuft derweil weiter |
+| Astra bricht allein auf, ein Eisschloss und zwei Feuer; Boreas kommt mitten hinein | beide sehen „1/2“, die Feuer brennen weiter, Kälte und Zähler bleiben |
+| Halvar und Edda mit allen Phasen | auf beiden Geräten zu sehen; „Erster Sieg“ nur bei Astra |
+| Heimkehr | beide sehen den Abschluss; Reesa und Maera erzählen nur Astra davon |
+| Boreas als Gast aus Kapitel 2 | behält Nacht, Karte und Gespräche seines Kapitels, sieht keinen Abschlussfilm; bei Astra bleibt es Tag |
+
+Dabei gefunden und behoben, jeweils mit Test:
+1. **Beim Dazukommen gingen alle Feuer aus.** Der Umzug auf den Server kannte Feuerschalen, Kälte, Feuerzähler, den Frieden mit dem Hunderudel und die fünf Ereignisse nicht.
+2. **Gäste erfuhren das Ende zu früh.** Wer Edda vor dem Herz der Eclipse besiegte, hörte Gespräche über Karhaz’ Ende und sah den Morgen danach. Beides kommt jetzt erst nach dem Herz.
+3. **Der Klangtest hing am Zufall.** Fielen seine vier Helden früh, war es zu still zum Messen. Er richtet sie jetzt auf; die Grenzen sind dieselben, die Kämpfe nachweislich nicht härter geworden.
+
+Nicht geprüft: Türen und Jagd (Etappen 2 und 3) beim Umzug auf den Server. Was dort im Lauf gemerkt wird (befreite Orte, Spuren, Aufträge), geht nach dem Lesen des Codes noch verloren; das muss J vor deren Freigabe ergänzen.
 
 ## Schwierigkeit und Dauer
 Laufbot mit echter Beute, ganze Karte, Grad Wanderer, `e2e/schwierigkeit.mjs … --stand k20 --gruppe 1,2,3,4`. Der Bot sucht jetzt Feuerschalen auf und zündet sie gegen Eddas Lied an; ohne das waren die Werte zu schlecht.
