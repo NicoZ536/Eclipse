@@ -5,7 +5,9 @@ import type { ClassId, RegionId } from '../src/contracts/ids';
 import { questText } from '../src/data/chapters';
 import { howOf, kindName } from '../src/data/chapters/kinds';
 import { SPARE } from '../src/data/quests/ward';
+import { solidAt } from '../src/sim/movement';
 import { World } from '../src/sim/World';
+import { healOrb } from '../src/sim/world/api';
 import { finishQuest, questOf } from '../src/sim/world/quests';
 import { QUEST_USE } from '../src/sim/world/quests/use';
 import { hero } from './ai.bot';
@@ -64,6 +66,11 @@ describe('Unterwegs', () => {
       for (const r of w.map.rooms) { if (r.type !== 'combat' || r.tags.some((t) => /^mark:|lock/.test(t))) continue; const at = w.freeSpot(r.x, r.z, 0.6); p.x = p.px = at.x; p.z = p.pz = at.z; w.mem.lastKind = 'guard'; const n = run(w, 0.1).filter((t) => t === 'Hinterhalt!').length; if (over) after += n; else before += n; }
     }
     expect(before).toBeGreaterThan(0); expect(after).toBe(0);
+  });
+  it('Funde und Heilkugeln landen nie in einer Grube oder im Fels', () => {
+    // Auf dieser Karte liegt am Feuer eine Grube: Heilkugeln fielen hinein, und niemand kam heran.
+    const { w } = start('sanctum', quest('sanctum', 'sanctum_boat', 'hold', 's_becken', 13), 480230805); expect(solidAt(w.map, 156.4, 130.3)).toBe(true);
+    for (let i = 0; i < 20; i++) healOrb(w, 156.4, 130.3); expect(w.state.pickups).toHaveLength(20); expect(w.state.pickups.filter((k) => solidAt(w.map, k.x, k.z))).toEqual([]);
   });
   it('Im letzten Kampf der Jagd nennt das Ziel den Gegner, bei Siegeln bleibt der Auftrag stehen', () => {
     const seen = new Set<string>(); const watch = (w: World) => void seen.add(w.state.run.objective);
