@@ -52,6 +52,22 @@ Türen und Jagden spielt der Bot auf dem schwersten Grad, den er sich zutraut, f
 
 Bruchteile sind der gefüllte Teil des Erfahrungsbalkens. Zusammen sind das rund 11 Stunden für den geraden Weg. „Verloren“ enthält einzelne Läufe, in denen der Bot hängen blieb (siehe Offen).
 
+### Nachgezogen für Fassung 42 und das Kapitel Frostkrone
+Fassung 42 hat die Kapitel verlängert. Helden kamen danach mit Level 27 statt 23 in der Frostkrone an und standen schon nach den Türen auf Level 30. Neu in `src/data/stages.ts`: `QUEST_GRIT` für Kapitel nach dem Ende und `LATE_XP` für alles übrige. Wer das Herz der Eclipse besiegt hat, bekommt auf freien Reisen noch 10 % (alte Gebiete) oder 20 % (neue) der Erfahrung. Ohne eingeschaltete Etappe gilt beides nicht.
+
+| Etappe (acht Helden) | Level | Läufe | Stunden | Leben je Minute | Boss | verloren |
+|---|---|---:|---:|---:|---:|---:|
+| 1 Frostkrone (Kapitel) | 27,2 → 27,9 | 17 | 3,2 | 0,67 | 98 s | 3 von 139 |
+| 2 Türen | 27,9 → 28,4 | 9 | 2,6 | 0,92 | – | 7 von 72 |
+| 3 Jagdbrett | 28,4 → 29,4 | 12 | 4,1 | 0,85 | – | 22 von 104 |
+| 4 Wüste | 29,4 → 29,7 | 2 | 0,6 | 0,37 | 89 s | 0 von 16 |
+| 5 Kette | 29,7 → 29,9 | 2 | 0,5 | 0,63 | – | 0 von 16 |
+| 6 Nebelmeer | 29,9 → 30,2 | 2 | 0,6 | 0,60 | 161 s | 1 von 17 |
+| 7 Unterstadt | 30,2 → 30,5 | 2 | 0,6 | 0,63 | 122 s | 0 von 16 |
+| 8 Morgen | 30,5 → 30,7 | 2 | 0,8 | 0,56 | 144 s | 0 von 16 |
+
+Bekommen Wüste und Nebelmeer eigene Kapitel, gibt es dort mit `xp` um 0,13 je rund 0,7 Level. Level 30 kommt dann etwa in Etappe 5.
+
 **Je Klasse** (Leben je Minute · verloren):
 
 | Etappe | Wächter | Arkanist | Schattenläufer | Seelenrufer |
