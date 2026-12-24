@@ -12,6 +12,7 @@ import { DEEP } from '../zonesFrost';
 import { ash, bits, cloud, DOOR_FX, drawRopes, drops, EIS, EISEN, fire, flakes, GRUS, HOLZ, KOHLE, MEHL, PAPIER, peal, pull, RAUCH, rift, ropes, RUSS, SCHNEE, shreds, sparks, stain, STAUB, STEIN, STROH, surge, upheave, WACHS, type Tone } from './doors';
 import { breath, cracks as iceCracks, floes, glint, spires, splinters, vapour } from './frost';
 import { GOLD, beats, brace, downArc, flash, fwd, hurl, poke, rush, scrape, shed, shout, smash, sweep, swirl, tip, weigh, when, type CastFx, type Cx, type Stuff } from './bossCraft';
+import { arrive, crash, molt, reel, type Self } from './bossScenes';
 import { hidden } from './status';
 import { Pace, rnd, tall, TAU, type Grip, type Stage } from './util';
 
@@ -115,8 +116,6 @@ const KILN: Record<string, CastFx> = {
 export const CAST_D: Record<string, CastFx> = { ...MILL, ...LODGE, ...ARCHIVE, ...BELFRY, ...BATH, ...BOAT, ...FORGE, ...KILN };
 
 // ------------------------------------------------------------ Szenen
-/** Stoffe eines Wärters für Auftritt, Wandlung und Ende */
-interface Self { tone: Tone; pal: 'dust' | 'grit' | 'soot' | 'snow' | 'water'; wave: Pal; light: string; /** Stücke, die bei der Wandlung abplatzen */ shell: Tone; /** Schritt */ foot: Tone; mark: string }
 const SELF: Record<string, Self> = {
   mill_warden: { tone: MEHL, pal: 'dust', wave: 'dust', light: '#ffe2b0', shell: EISEN, foot: MEHL, mark: '#2a1a14' }, lodge_warden: { tone: STAUB, pal: 'dust', wave: 'dust', light: '#ffd9a0', shell: HOLZ, foot: STAUB, mark: '#2a1a14' },
   archive_warden: { tone: RUSS, pal: 'soot', wave: 'soot', light: '#b09aff', shell: PAPIER, foot: RUSS, mark: '#120f1a' }, belfry_warden: { tone: STAUB, pal: 'dust', wave: 'gold', light: GOLD, shell: EISEN, foot: STAUB, mark: '#2a2230' },
@@ -141,7 +140,7 @@ export function createBossesD(st: Stage, f: BossShapes) {
     forge_warden: (a) => { for (let i = 0; i < 4; i++) then(a, 0.2 + i * 0.34, (b) => { const p = tip(st, b), q = fwd(b, b.facing + (i % 2 ? 0.9 : -0.9), 2.6); k.emit({ sprite: SPR.ring, n: 1, ...p, life: 0.36, size: 0.6, grow: 4, color: '#ffc98a', hdr: 1.4, keep: true }); sparks(k, q.x, 0.3, q.z, 12, 8); k.decal({ sprite: SPR.ring, x: b.x, z: b.z, r: 2 + i * 0.9, color: '#ffc98a', life: 0.4, form: 0, from: 0.5 }); k.ctx.shake(b.x, b.z, 0.12); }); },
     kiln_warden: (a) => { st.repeat(12, 0.1, (i) => { const b = st.actor(a.id); if (!b) return; const q = i * 2.3, r = 3.2 - i * 0.18; cloud(k, b.x + sin(q) * r, b.z + cos(q) * r, 3, 1.4, RAUCH, { dir: q + 2, speed: 3, up: 2.4 }); sparks(k, b.x + sin(q) * r, 0.3, b.z + cos(q) * r, 2, 2, { up: 4 }); }); then(a, 0.8, (b) => { const h = st.socket(b, 'head'); for (const s of [-0.16, 0.16]) k.emit({ sprite: SPR.star, n: 1, x: h.x + cos(b.facing) * s, y: h.y, z: h.z - sin(b.facing) * s, life: 0.4, size: 0.9, grow: 0.5, spin: 0, color: '#ffb040', hdr: 2.4, keep: true }); }); }, // zwei glimmende Augen im Qualm
   };
-  const intro = (a: Actor) => { const me = SELF[a.defId]!; opening[a.defId]?.(a); then(a, 1.6, (b) => { surge(st, b.x, b.z, 1.6, 12, 1.4, 6.5, me.pal, 0.65); f.add({ form: 'wave', x: b.x, z: b.z, w: 6, life: 0.55, pal: me.wave, over: true }); rift(k, b.x, b.z, 2.8, 2.6, 7, me.mark); cloud(k, b.x, b.z, 12, 1.3, me.tone, { r: 1.2, speed: 5 }); bits(k, b.x, b.z, 12, 0.24, me.shell, { r: 1, speed: 6, up: 7 }); for (let i = 0; i < 3; i++) then(b, i * 0.14, (q) => k.decal({ sprite: SPR.fan, x: q.x, z: q.z, r: 6 + i, rot: -q.facing, form: 1.2, color: me.light, life: 0.5, from: 0.25, alpha: 0.8 })); st.light(b.x, 2.2, b.z, me.light, 26, 11, 0.5); k.ctx.shock(b.x, b.z, 0.45); k.ctx.shake(b.x, b.z, 0.5); }); };
+  const intro = (a: Actor) => { opening[a.defId]?.(a); arrive(st, f, a, SELF[a.defId]!); };
   /** Wandlung zur zweiten Phase: Es staut sich, platzt auf, und der Ort antwortet mit */
   const burst: Record<string, (b: Actor) => void> = {
     mill_warden: (b) => { upheave(st, 'plank', b.x, b.z, 2.2, 12, 1.2, 1.4); flakes(k, b.x, b.z, 16, 0.11, ['#ffd978', '#7a4a12'], { y: 2, speed: 5, up: 8 }); }, lodge_warden: (b) => { upheave(st, 'plank', b.x, b.z, 1.8, 9, 1, 1.3); for (let i = 0; i < 5; i++) { const p = fwd(b, i * 1.257, 2.8); k.forms.solid({ kind: 'trap', x: p.x, z: p.z, yaw: i, s: 0.9, life: 1.3, rise: 0.1 }); sparks(k, p.x, 0.4, p.z, 5, 5); } },
@@ -149,11 +148,8 @@ export function createBossesD(st: Stage, f: BossShapes) {
     bath_warden: (b) => { for (let i = 0; i < 7; i++) { const p = fwd(b, i * 0.9, 2.4); k.forms.add({ kind: 'column', x: p.x, z: p.z, w: 1.5, h: 3.2, pal: 'water', life: 0.8, delay: i * 0.03, rise: 0.1 }); } drops(k, b.x, b.z, 30, 0.42, { r: 1.2, speed: 7, up: 10 }); }, boat_warden: (b) => { floes(st, b.x, b.z, 2.4, 12, 1.1, 1.6); iceCracks(k, b.x, b.z, 5, 3.4, 9); splinters(k, b.x, 1.4, b.z, 26, 9, 8, { r: 1, rim: true, size: 0.34 }); },
     forge_warden: (b) => { for (let i = 0; i < 4; i++) st.later(i * 0.07, () => sparks(k, b.x, 2, b.z, 22, 13, { up: 9, spread: 3.14 })); upheave(st, 'slab', b.x, b.z, 2, 9, 1, 1.3); k.emit({ sprite: SPR.ring, n: 1, x: b.x, y: 3, z: b.z, life: 0.4, size: 1, grow: 3, color: '#ffc98a', hdr: 1.1, alpha: 0.7 }); }, kiln_warden: (b) => { fire(k, b.x, 2.4, b.z, 16, 1.7, { r: 0.8, up: 6 }); f.add({ form: 'crown', x: b.x, z: b.z, w: 3.4, h: 3, life: 0.7, pal: 'fire', on: 'bill' }); sparks(k, b.x, 2, b.z, 40, 10, { up: 10, spread: 3.14 }); bits(k, b.x, b.z, 14, 0.26, KOHLE, { y: 2, speed: 7, up: 7 }); },
   };
-  const phase = (a: Actor) => {
-    const me = SELF[a.defId]!; st.repeat(8, 0.12, (i) => { const b = st.actor(a.id); if (!b) return; const q = i * 2.3, r = 3.2 - i * 0.22; cloud(k, b.x + sin(q) * r, b.z + cos(q) * r, 2, 0.9, me.tone, { dir: q + 2.3, speed: 4 }); bits(k, b.x, b.z, 1 + i * 0.4, 0.14, me.shell, { y: tall(b) * rnd(0.4, 0.8), r: 0.7, rim: true, speed: 3, up: 3 }); k.ctx.shake(b.x, b.z, 0.05 + i * 0.018); });
-    then(a, 1, (b) => { const y = tall(b) * 0.6; flakes(k, b.x, b.z, 14, 0.42, me.shell, { y, r: 0.9, rim: true, speed: 8, up: 7 }); glint(k, b.x, y, b.z, 3.4, '#fff2dc'); f.add({ form: 'wave', x: b.x, z: b.z, w: 6.4, life: 0.55, pal: me.wave, over: true }); surge(st, b.x, b.z, 1.8, 12, 1.5, 7.5, me.pal, 0.65); rift(k, b.x, b.z, 4, 2.8, 8, me.mark); burst[b.defId]?.(b); st.light(b.x, 2.4, b.z, me.light, 42, 14, 0.7); k.ctx.shock(b.x, b.z, 0.6); k.ctx.shake(b.x, b.z, 0.7); });
-  };
-  const staggered = (a: Actor) => { const T = a.action?.id === 'stagger' ? a.action.recover : 3.6, c = cx(a), me = SELF[a.defId]!; bits(k, a.x, a.z, 9, 0.22, me.shell, { y: a.scale, r: 0.9, rim: true, speed: 4, up: 5 }); cloud(k, a.x, a.z, 8, 1, me.tone, { r: 1, speed: 4 }); when(c, T * 0.13, (b) => { const p = fwd(b, b.facing, 0.9); surge(st, p.x, p.z, 1, 7, 0.9, 4, me.pal, 0.5); rift(k, p.x, p.z, 1.6, 2.4, 5, me.mark); k.ctx.shake(p.x, p.z, 0.26); }); st.beats(c.on, c.t + 0.4, c.t + T * 0.85, 0.5, (b) => { cloud(k, b.x, b.z, 2, 0.7, me.tone, { r: 0.8 }); if (a.defId === 'boat_warden' || a.defId === 'bath_warden') breath(st, b, 1.6); else if (a.defId === 'kiln_warden') { const h = st.socket(b, 'head'); k.emit({ sprite: SPR.smoke, n: 3, x: h.x, y: h.y, z: h.z, r: 0.2, dir: b.facing, spread: 0.4, speed: [0.6, 1.8], up: [0.2, 0.8], life: [0.5, 0.9], size: [0.35, 0.6], grow: 1.8, color: RAUCH[0], color2: RAUCH[1], alpha: 0.85, keep: true }); } }); };
+  const phase = (a: Actor) => molt(st, f, a, SELF[a.defId]!, (b) => burst[b.defId]?.(b));
+  const staggered = (a: Actor) => { const T = a.action?.id === 'stagger' ? a.action.recover : 3.6, c = cx(a), me = SELF[a.defId]!; reel(c, T, me); st.beats(c.on, c.t + 0.4, c.t + T * 0.85, 0.5, (b) => { cloud(k, b.x, b.z, 2, 0.7, me.tone, { r: 0.8 }); if (a.defId === 'boat_warden' || a.defId === 'bath_warden') breath(st, b, 1.6); else if (a.defId === 'kiln_warden') { const h = st.socket(b, 'head'); k.emit({ sprite: SPR.smoke, n: 3, x: h.x, y: h.y, z: h.z, r: 0.2, dir: b.facing, spread: 0.4, speed: [0.6, 1.8], up: [0.2, 0.8], life: [0.5, 0.9], size: [0.35, 0.6], grow: 1.8, color: RAUCH[0], color2: RAUCH[1], alpha: 0.85, keep: true }); } }); };
   /** Nach der Niederlage beruhigt sich der Ort; ein warmes Licht bleibt */
   const farewell: Record<string, (x: number, z: number) => void> = {
     mill_warden: (x, z) => { flakes(k, x, z, 26, 0.12, ['#ffd978', '#7a4a12'], { y: 1.4, speed: 4, up: 5 }); st.repeat(8, 0.22, (i) => cloud(k, x + sin(i * 2.4) * 3, z + cos(i * 2.4) * 3, 2, 0.9, MEHL, { y: 3, up: -0.6, speed: 0.6 })); }, lodge_warden: (x, z) => { for (let i = 0; i < 6; i++) st.later(i * 0.1, () => { const q = i * 1.05, p = { x: x + sin(q) * 1.9, z: z + cos(q) * 1.9 }; k.forms.solid({ kind: 'trap', x: p.x, z: p.z, yaw: q, s: 0.85, life: 3, rise: 0.12 }); sparks(k, p.x, 0.3, p.z, 4, 3); }); },
@@ -165,7 +161,7 @@ export function createBossesD(st: Stage, f: BossShapes) {
 
   const FX: Record<string, (e: Ev<'fx'>) => boolean> = {
     /** Festgefahren an der Wand: Es kracht im Stoff des Ortes */
-    wall_crash(e) { if (!mine(boss)) return false; const me = SELF[boss.defId]!, d = (e.dir ?? 0) + Math.PI; glint(k, e.x, 1.6, e.z, 2.4); rift(k, e.x, e.z, 2.2, 2.4, 6, me.mark); surge(st, e.x, e.z, 1, 7, 1.7, 5, me.pal, 0.6, d, 3.2); bits(k, e.x, e.z, 16, 0.3, me.shell, { y: 1.4, dir: d, spread: 1.1, speed: 7, up: 7 }); bits(k, e.x, e.z, 12, 0.16, me.tone, { y: 5, r: 1.8, speed: 0.6, up: 0 }); cloud(k, e.x, e.z, 10, 1.2, me.tone, { dir: d, speed: 5 }); k.ctx.kick(e.dir ?? 0, 0.4); k.ctx.shake(e.x, e.z, 0.6); return true; },
+    wall_crash(e) { if (!mine(boss)) return false; crash(st, e, SELF[boss.defId]!); return true; },
   };
   /** Was er von selbst verliert: Mehl, Ruß, Tropfen, Atem, Funken, Rauch; ab der Hälfte mehr */
   const live = (a: Actor) => {
