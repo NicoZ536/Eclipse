@@ -12,6 +12,7 @@ import { createRenderer } from '../Renderer';
 import { bareLevel } from '../../sim/world/generator';
 import { withDoor } from '../../sim/world/gen/annex';
 import { RULES } from '../../sim/world/doors/rules';
+import { questText } from '../../data/chapters';
 import { testMap } from './testmap';
 import { addParty, combatLoad, partyLoad, switchLoad } from './measure';
 import { createFxGallery } from './fxgallery';
@@ -21,7 +22,8 @@ import { measureDetail } from './detail';
 import { createStocker } from './stockplan';
 
 const p = new URLSearchParams(location.search), region = (p.get('region') ?? 'woods') as RegionId, real = p.has('real');
-const spec = { regionId: region, seed: Number(p.get('seed') ?? 7), difficulty: 'wanderer' as const, buildings: { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 2, portal: 2 } };
+/** &quest=ash_sled: Karte eines Auftrags auf seinem eigenen Abschnitt */
+const quest = questText(p.get('quest') ?? ''), spec = { regionId: region, seed: Number(p.get('seed') ?? 7), difficulty: 'wanderer' as const, buildings: { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 2, portal: 2 }, ...(quest ? { quest: { id: quest.id, kind: quest.kind, step: 'free' as const, stage: 0, level: 16, site: `q_${quest.id}`, ...(quest.foe ? { foe: quest.foe } : {}) } } : {}) };
 const s = new LocalSession(spec, buildSetup(newProfile(), newCharacter('Test', 'guardian')), null), st: WorldState = s.world.state;
 const test = testMap(region); if (!real) { Object.assign(s.world.map, test); st.interactables = []; st.gates = []; st.actors = st.actors.filter((a) => a.id === s.localId); }
 // Ort hinter einer vereisten Tür (Ansichten „annex“, „door“, „exit“), auch solange DOORS_READY aus ist
