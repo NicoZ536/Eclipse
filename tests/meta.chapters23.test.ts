@@ -25,18 +25,21 @@ function book(p: ProfileSave, c: CharacterSave, regionId: RegionId, q: QuestSpec
 }
 const mapOf = (q: QuestSpec) => siteOf(q.site)!.map;
 
+/** Jeder Auftrag hat seinen eigenen Abschnitt, darum darf er wiederkommen, aber erst nach acht Läufen (meta/chapters, AGAIN); an alten Schauplätzen gilt weiter: nie zweimal am selben Ort. */
+const soonAgain = (l: { id: string; site: string }[]) => l.flatMap((q, i) => { const k = l.slice(0, i).map((o) => `${o.id} ${o.site}`).lastIndexOf(`${q.id} ${q.site}`); return k >= 0 && (q.site !== `q_${q.id}` || i - k <= 8) ? [`${q.id} nach ${i - k}`] : []; });
+
 describe.each(MINE)('Kapitel %s', (region, before) => {
   const c = CHAPTERS[region]!;
   it('führt in der richtigen Reihenfolge zum Boss, nie zweimal dieselbe Art oder derselbe Grundriss hintereinander', () => {
     for (let seed = 0; seed < 80; seed++) {
       const { p, c: me } = hero(region, before), rng = new Rng(seed), played: QuestSpec[] = [];
       for (let i = 0; i < 40 && !chapterView(p, region)!.done; i++) {
-        const v = chapterView(p, region)!, main = v.offers.filter((o) => !o.extra); expect(v.offers.length).toBeGreaterThanOrEqual(2); /* jeder Auftrag hat nur noch einen Abschnitt: Sind fast alle gespielt, stehen zwei zur Wahl */ expect(new Set(v.offers.map((o) => o.spec.id)).size).toBe(v.offers.length);
+        const v = chapterView(p, region)!, main = v.offers.filter((o) => !o.extra); expect(v.offers.length).toBeGreaterThanOrEqual(3); expect(new Set(v.offers.map((o) => o.spec.id)).size).toBe(v.offers.length);
         const q = (seed ? rng.pick(main) : main[0]!).spec; expect(questFor(p, siteOf(q.site)!.region, 'wanderer', q.id)).toEqual(q); played.push(q); book(p, me, region, q);
       }
       expect(played, `${seed}`).toHaveLength(chapterRuns(region)); expect(p.story.bosses[Regions.get(region).boss!]).toBe('wanderer'); expect(played.filter((q) => q.step === 'story').map((q) => q.id)).toEqual(c.stages.map((s) => s.story.id));
       for (let i = 1; i < played.length; i++) { const a = played[i - 1]!, b = played[i]!, at = `${seed}: ${a.id} ${a.site} -> ${b.id} ${b.site}`; expect(mapOf(b), at).not.toBe(mapOf(a)); if (b.step !== 'boss') expect(b.kind, at).not.toBe(a.kind); expect(b.level, at).toBeGreaterThanOrEqual(a.level); }
-      const own = c.pool.filter((q) => q.sites.length === 1).length > c.pool.length / 2; /* mit nur einem Abschnitt je Auftrag kommt gegen Ende des Kapitels der eine oder andere noch einmal */ expect(new Set(played.map((q) => `${q.id} ${q.site}`)).size, `${seed}: derselbe Auftrag nur an einem anderen Ort`).toBeGreaterThanOrEqual(own ? played.length - 4 : played.length); expect(new Set(played.map((q) => q.id)).size, `${seed}: Abwechslung`).toBeGreaterThanOrEqual(12);
+      expect(soonAgain(played), `${seed}`).toEqual([]); expect(new Set(played.map((q) => q.id)).size, `${seed}: Abwechslung`).toBeGreaterThanOrEqual(12);
     }
   });
   it('bietet in jeder Etappe einen Auftrag in einem früheren Gebiet an; er zählt für dieses Kapitel', () => {

@@ -23,6 +23,9 @@ usePace(true); // die neue Stellung, siehe CHAPTERS_LIVE
 const ORDER: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 const CASES: [RegionId, ChapterTalks, Record<string, TalkLine[]>][] = [['ashlands', ashlands, ashlandsIdle], ['citadel', citadel, citadelIdle]];
 
+/** Jeder Auftrag hat seinen eigenen Abschnitt, darum darf er wiederkommen, aber erst nach acht Läufen (meta/chapters, AGAIN); an alten Schauplätzen gilt weiter: nie zweimal am selben Ort. */
+const soonAgain = (l: { id: string; site: string }[]) => l.flatMap((q, i) => { const k = l.slice(0, i).map((o) => `${o.id} ${o.site}`).lastIndexOf(`${q.id} ${q.site}`); return k >= 0 && (q.site !== `q_${q.id}` || i - k <= 8) ? [`${q.id} nach ${i - k}`] : []; });
+
 describe.each(CASES)('Kapitel %s', (region, talks, idle) => {
   const ch = CHAPTERS[region]!, before = ORDER.slice(0, ORDER.indexOf(region)), boss = Regions.get(region).boss!;
   const hero = () => { const p = newProfile(), c = newCharacter('Test', 'shade'); c.level = 20; p.characters.push(c); p.activeCharacter = c.id; for (const r of before) p.story.bosses[Regions.get(r).boss!] = 'wanderer'; p.story.unlockedRegions = [...before, region]; p.story.chapters = {}; return { p, c }; };
@@ -44,7 +47,7 @@ describe.each(CASES)('Kapitel %s', (region, talks, idle) => {
         if (o.wish) wish++; book(p, c, o.spec); won.push(o.spec);
       }
       expect(chapterView(p, region)!.done, `${seed}`).toBe(true); expect(won, `${seed}`).toHaveLength(26); expect(p.story.bosses[boss]).toBe('wanderer'); expect(won.filter((q) => q.step === 'story').map((q) => q.id)).toEqual(ch.stages.map((s) => s.story.id)); expect(wish, `${seed}`).toBeLessThanOrEqual(1);
-      if (seed % 3 !== 2) expect(new Set(won.map((q) => `${q.id} ${q.site}`)).size, `${seed}: derselbe Auftrag am selben Ort`).toBe(26); if (!seed) { expect(new Set(won.map((q) => q.id)).size, 'das erste Angebot ist neu, höchstens ein Auftrag kommt wieder').toBeGreaterThanOrEqual(25); expect(wish).toBe(1); }
+      if (seed % 3 !== 2) expect(soonAgain(won), `${seed}`).toEqual([]); if (!seed) { expect(new Set(won.map((q) => q.id)).size, 'das erste Angebot ist neu, höchstens ein Auftrag kommt wieder').toBeGreaterThanOrEqual(25); expect(wish).toBe(1); }
     }
   });
   it('merkt sich den erfüllten Wunsch, auch nach dem Laden, und bietet ihn nie wieder an', () => {
