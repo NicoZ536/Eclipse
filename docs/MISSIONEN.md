@@ -92,6 +92,31 @@ acts: [null, { look: 'cage', line: 'Zieht den Käfig hoch' }, { name: 'Der Torwa
 - Fehlt ein Ablauf noch oder ist er unbekannt, gilt `guard`: Die Auftragsart besetzt den Raum wie gewohnt. Ihr könnt also jetzt schon alle Kennungen eintragen.
 - Ausprobieren ohne Auftragstext: `QuestSpec.beats` (siehe `tests/quests.beats.test.ts`) geht den Angaben im Text vor.
 
+### Die Abläufe im Einzelnen
+Gilt überall: Raum mit 10 bis 14 m Radius, Meldung zu Beginn über `call`, Auftragszeile über `line`, Meldung danach über `done`. „Frei halten“ nennt, wie viele freie Kreise der Ablauf neben dem Ziel braucht; er sucht sie selbst (`spots`), rutscht sonst enger zusammen und wird unansehnlich.
+
+| Ablauf | Frei halten | Angaben in `acts` | Beispiel |
+|---|---|---|---|
+| `guard` | nichts | keine, die Auftragsart macht alles | |
+| `sleepers` | 5 m rund um das Ziel | `foe` (sonst gemischter Trupp) | `{ foe: 'thorn_beast', line: 'Schleicht an den Bestien vorbei' }` |
+| `runner` | freie Runde im äußeren Drittel | `foe`, `name`, `look` = Diebesgut auf seinem Rücken | `{ name: 'Der Elsterich', look: 'urn' }` |
+| `winch` | ein Kreis 1,7 m | `mode: 'gate'` öffnet den Weg nach vorn, `'lower'` lässt das Ziel von oben herab, sonst hebt es sich aus dem Boden; `look`, `prompt` | `{ mode: 'lower', line: 'Holt den Käfig herunter' }` |
+| `clues` | drei Kreise 1,3 m | `count` 2–4 falsche, `look` (sonst wie das Ziel), `prompt` | `{ count: 4, call: 'Nur ein Grab ist frisch. Folgt den Schritten.' }` |
+| `levers` | drei Kreise 1,3 m, 7 m Abstand | `count` 2–3, `mode: 'gate'`, `look`, `prompt` | `{ count: 2, mode: 'gate' }` |
+| `falling` | offene Mitte | `mode` = Fläche, die herabstürzt (`rockfall`, `meteor`, `geyser` …) | `{ mode: 'geyser' }` |
+| `nest` | drei Kreise 1,6 m, 7 m Abstand | `look` = Brutstelle, `foe` = Brut, `count` 2–4 | `{ look: 'coffin', foe: 'lost' }` |
+| `ally` | Mitte | `npc` (Figur aus `data/npcs`), `name`, `done` = sein Dank | `{ npc: 'talla', name: 'Talla' }` |
+| `duel` | Mitte, 5 m | `foe` (Gegner oder Kennung aus `named.ts`), `name`, `mode`: `'guard'`, `'fury'`, `'charge'` | `{ name: 'Der Torwart', mode: 'guard' }` |
+| `lure` | vier Kreise 1,2 m, 5 m Abstand | `look` = Falle, `count` 3–5 | `{ look: 'barrel' }` |
+| `bridge` | ein Kreis 1,3 m, eigener Weg zum nächsten Ziel | `mode` = Bauart der Sperre: `'bridge'`, `'wall'`, `'trunk'`, `'thorns'`, `'portcullis'`, `'fire'`, `'veil'`; `look` und `prompt` für das Ding, das man löst | `{ mode: 'bridge', prompt: 'Seil kappen' }` |
+
+- **Sperren** (`bridge`, `mode: 'gate'`) stehen auf der Verbindung vom Zielraum zum nächsten Ziel, nach dem letzten zum Ende. Diese Verbindung darf nicht zugleich der Weg vom Start her sein, und das Tor darf höchstens 14 m breit werden. Sonst entfällt nur das Tor, der Ablauf bleibt.
+- **Siegel** brechen von selbst, sobald ihr Ablauf vorbei ist. Hat er kein eigenes Ding (`sleepers`, `clues`, `falling`), bekommt das Siegel für die Dauer einen Knopf (`prompt`).
+- **Jagd:** Der Ablauf stellt keine Wellen, die Beute ist der Gegner. `sleepers`: Sie schläft, der erste Treffer sitzt. `levers` und `winch`: Fallen, die man selbst auslöst. `lure`: Fässer. `nest`: Zwei Kerne schützen sie. `clues`: zwei Trugbilder. `duel`: Sie bekommt eine Eigenheit. `bridge`: Sie bricht durch die Sperre. `runner`: Sie flieht früher.
+- **Spuren und Jagd** zeichnen Fußspuren vom Start zum ersten Ziel und danach von Ziel zu Ziel. Dafür ist nichts einzutragen.
+- **Dunkle Stunde:** Ein Riss mit Ablauf ruft beim Schließen eine Welle weniger.
+- **Zeiten:** Der Prüfbot braucht je Ablauf 20 bis 110 s. Nachmessen: `BEAT=winch REGION=woods npx vite-node tests/quests.beats.play.ts`. Bilder: `node e2e/ablaeufe.mjs <ordner> --nur winch`.
+
 ### Eigener Ablauf eines Gebiets
 1. Kennung an `BeatId` in `data/chapters/types.ts` anhängen, Datei `data/quests/beats/<kennung>.ts` anlegen und in `data/quests/beats/index.ts` importieren.
 2. `addBeat('<kennung>', { place, start, update, … })`, alle Felder erklärt in `sim/world/quests/beats.ts`. Dinge mit `beatThing` und `spots` aufstellen (`beatmap.ts`); sie haben die Art `beat` und gehören mit `data.beat` und `data.role` zu ihrem Ziel.

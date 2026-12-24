@@ -6,6 +6,7 @@ import { COMPANIONS } from './companions';
 import { lost } from './enemies_a_lost';
 import { trainingDummy } from './enemies_b_dummy';
 import { guardian } from './guardian';
+import { mule } from './mule';
 import { NPCS } from './npcs';
 import { SHADE } from './shade';
 import { SOULCALLER } from './soulcaller';
@@ -18,4 +19,4 @@ export type Builder = (look: FigureLook, detail: number) => FigureModel;
 /** Figuren, deren Aussehen von Waffe und Stufen abhängt (eigener Zwischenspeicherschlüssel). */
 export const HERO_MODELS: Record<string, Builder> = { guardian, ...SHADE, ...ARCANIST, ...SOULCALLER, ...COMPANIONS };
 /** Was Titel und Zuflucht brauchen. Alle übrigen Figuren kommen als Pakete dazu (packs.ts). */
-export const MODELS: Record<string, Builder> = { lost: (_l, detail) => lost(detail), training_dummy: (_l, detail) => trainingDummy(detail), ...NPCS, ...SUMMONS, beat_core: (_l, detail) => beatCore(detail), ward_fire: (_l, detail) => wardFire(detail), ward_site: (_l, detail) => wardFire(detail, false) };
+export const MODELS: Record<string, Builder> = { lost: (_l, detail) => lost(detail), training_dummy: (_l, detail) => trainingDummy(detail), ...NPCS, npc_mule: (_l, detail) => mule(detail), ...SUMMONS, beat_core: (_l, detail) => beatCore(detail), ward_fire: (_l, detail) => wardFire(detail), ward_site: (_l, detail) => wardFire(detail, false) };
