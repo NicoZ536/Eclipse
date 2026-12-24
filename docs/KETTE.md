@@ -24,7 +24,7 @@ Die Karte ist ein Rundweg mit zwei Rastplätzen. Hinter der Gruppe schließt sic
 
 ## Die Regel: Die Kette zieht an
 Alle 15 s (mit der Last „Straffe Kette“ alle 10 s) zieht sich die Kette zusammen.
-- **Ankündigung 2,2 s:** Rasseln, Streifen am Boden in Zugrichtung, die Halteringe leuchten auf.
+- **Ankündigung 2,2 s,** beim ersten Mal eines Aufstiegs 5 s mit dem Hinweis auf die Halteringe: Rasseln, Streifen am Boden in Zugrichtung, die Halteringe leuchten auf.
 - **Ruck:** Wer nicht an einem **Haltering** steht (Umkreis 2,6 m), rutscht 6 m in Zugrichtung und verliert 6 % seines maximalen Lebens. Ausweichen im richtigen Moment hilft auch.
 - **Gegner rutschen immer** und taumeln, außer den Schmieden und schweren Gegnern. Wer sie stehen lässt und sich festhält, gewinnt Zeit.
 - Gezogen wird nur im Kampf. Je Platz drei bis vier Halteringe.

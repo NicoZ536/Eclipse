@@ -5,7 +5,7 @@
 import { viewH } from '../../input/viewport';
 
 /** `text`: verdrängt nur Schrift, keine Randpfeile (Titel in der Bildmitte) */
-export interface Rect { x0: number; y0: number; x1: number; y1: number; text?: boolean }
+export interface Rect { x0: number; y0: number; x1: number; y1: number; text?: boolean; /** Zeile einer Nachricht */ chat?: boolean }
 export interface Disc { x: number; y: number; r: number }
 /** Verschobene Lage eines Feldes: Mitte unten */
 export interface Spot { x: number; y: number }
@@ -104,8 +104,8 @@ export function pastKey(key: Rect | null, w: number, x0: number, x1: number, y0:
 }
 
 /** Dauerhafte Teile der Anzeige, die Weltbeschriftungen verdrängen; die drei letzten sind Listen, deren Zeilen zählen. */
-const PARTS = '.vitals,.v-extra,.partner,.minimap,.hud-menu,.hud-ping,.objective,.sea-strip,.bossbar,.hint,.linkbar,.intro-band,.levelup,.downed,.wt,.wings,.medals,.disc,.dial-top>*,.hud-party,.feed,.titles,.soc-near,.soc-key,.soc-lines', LISTS = ['hud-party', 'feed', 'titles', 'soc-lines'];
-/** Diese gelten nur, solange sie (oder ihre Hülle) `on` tragen */ const GATED = '.hud-ping,.bossbar,.hint,.linkbar,.levelup,.downed,.wt,.soc-near,.soc-key', TEXTS = '.zone,.intro-band,.downed,.levelup';
+const PARTS = '.vitals,.v-extra,.partner,.minimap,.hud-menu,.hud-ping,.objective,.sea-strip,.bossbar,.hint,.linkbar,.intro-band,.downed,.wt,.wings,.medals,.disc,.dial-top>*,.hud-party,.feed,.titles,.soc-near,.soc-key,.soc-lines', LISTS = ['hud-party', 'feed', 'titles', 'soc-lines'];
+/** Diese gelten nur, solange sie (oder ihre Hülle) `on` tragen */ const GATED = '.hud-ping,.bossbar,.hint,.linkbar,.downed,.wt,.soc-near,.soc-key', TEXTS = '.zone,.intro-band,.downed';
 interface Part { el: Element; gate: Element | null; text: boolean; list: boolean }
 interface Known { hud: Element; touch: Element | null; probe: Element | null; /** Meldungen am oberen Rand */ toasts: Element | null; parts: Part[]; pills: Part[]; /** Tastenfeld liegt im Baum vor der Anzeige */ first: boolean; keys: { el: Element; size: number }[]; rings: { el: Element; size: number }[] }
 /** Welche Elemente es sind, ändert sich nur mit einer neuen Anzeige oder Tastenebene; gesucht wird darum einmal, gemessen immer wieder. */
@@ -123,7 +123,7 @@ export const pillShown = (root: HTMLElement) => !!known.get(root)?.pills.some((p
 export function measureSpace(s: Space, root: HTMLElement, without = '') {
   s.stale = false; s.w = innerWidth; s.h = viewH(); s.rects.length = s.discs.length = s.thumbs.length = 0; s.talk = null; const k = lookup(root); if (!k) return;
   const q = k.probe?.getBoundingClientRect(); if (q) { s.safe.l = Math.max(0, q.left); s.safe.t = Math.max(0, q.top); s.safe.r = Math.max(0, s.w - q.right); s.safe.b = Math.max(0, s.h - q.bottom); }
-  const add = (el: Element, text: boolean) => { const r = el.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && el.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text }); };
+  const add = (el: Element, text: boolean) => { const r = el.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && el.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text, chat: el.classList.contains('soc-heard') }); };
   const all = (list: Part[]) => { for (const p of list) { if (p.gate && !p.gate.classList.contains('on')) continue; if (p.list) { for (const e of p.el.children) if (!e.matches('.zone.out')) add(e, e.matches(TEXTS)); } else { const n = s.rects.length; add(p.el, p.text); if (s.rects.length > n && p.el.classList.contains('soc-key')) s.talk = s.rects[n]!; } } };
   if (k.first) all(k.pills); all(k.parts); if (!k.first) all(k.pills); if (k.toasts) for (const t of k.toasts.children) if (!t.matches('.out')) add(t, true);
   if (!root.classList.contains('touch') || k.hud.classList.contains('dead')) return; // Zuschauer haben weder Joystick noch Tasten
@@ -132,6 +132,19 @@ export function measureSpace(s: Space, root: HTMLElement, without = '') {
     for (const { el, size } of list) { if (el.classList.contains('off')) continue; const r = el.getBoundingClientRect(); if (r.width <= 1) continue; /* der Strahlenkranz ragt über die Taste */ s.discs.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: (r.width / 2) * size + 2 }); b.x0 = Math.min(b.x0, r.left); b.x1 = Math.max(b.x1, r.right); b.y0 = Math.min(b.y0, r.top); }
     if (b.x1 < 0) continue; if ((b.x0 + b.x1) / 2 < s.w / 2) b.x0 = 0; else b.x1 = s.w; b.y1 = s.h; s.thumbs.push(b); // bis in die Bildecke
   }
+}
+
+/** Fester Platz der Ansagen: Mitte, Oberkante und Breite */
+export interface Slot { x: number; y: number; w: number }
+/**
+ * Unter Auftrag und Bossleiste (`top`), so breit wie der Raum zwischen dem, was in den nächsten `h` Punkten links und rechts steht.
+ * Ist es dort schmaler als `least`, rückt der Platz unter die Nachbarn, höchstens bis zu einem Drittel des Bildes.
+ */
+export function slotFor(s: Pick<Space, 'rects' | 'discs' | 'w' | 'h' | 'safe'>, top: number, h: number, least = 0): Slot {
+  const L = s.safe.l + 8, R = s.w - s.safe.r - 8, walls = [...s.rects.filter((q) => !q.text), ...s.discs.map((d) => ({ x0: d.x - d.r, x1: d.x + d.r, y0: d.y - d.r, y1: d.y + d.r }))];
+  const at = (y: number): Slot => { let l = L, r = R; for (const q of walls) if (q.y1 > y && q.y0 < y + h) { if (q.x0 + q.x1 < s.w) l = Math.max(l, q.x1 + 8); else r = Math.min(r, q.x0 - 8); } return { x: Math.round((l + r) / 2), y: Math.round(y), w: Math.round(r - l) }; };
+  let best = at(top); if (best.w < least) for (const y of walls.map((q) => q.y1 + 6).filter((y) => y > top && y < s.h / 3).sort((a, b) => a - b)) { const q = at(y); if (q.w > best.w) best = q; if (best.w >= least) break; }
+  return best.w < 160 ? { x: Math.round((L + R) / 2), y: best.y, w: Math.round(R - L) } : best;
 }
 
 const cross = (a: Rect, b: Rect) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;

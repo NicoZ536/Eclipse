@@ -16,6 +16,7 @@ import { sanctuaryPerk } from '../data/sanctuary';
 import { dropLevel } from '../sim/loot';
 import { DIFFICULTY } from '../sim/world/director';
 import { Regions } from '../sim/registry';
+import { huntOnly } from '../sim/world/quiet';
 import { COUNTER, type Cost, addCost, count, counter, grant, housemates, metaRng, newId } from './common';
 import { bookQuest, keepNear, chapterView, chapterFor } from './chapters';
 import { bookClimb } from './climb';
@@ -75,7 +76,7 @@ const byValue = (a: ItemInstance, b: ItemInstance) => rank(b.rarity) - rank(a.ra
 /** Ist der Boss des Gebiets in diesem Lauf gefallen? Ohne `bossDown` verrät es das Geschichts-Flag, solange noch kein Sieg verbucht ist. */
 function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: Exclude<BossId, MiniBossId>; on: DifficultyId } | null {
   const boss = Regions.find(run.regionId)?.boss; if (!boss) return null;
-  if ((victory && !run.quest) || run.bossDown) return { boss, on: run.difficulty };
+  if ((victory && !run.quest && !huntOnly(run)) || run.bossDown) return { boss, on: run.difficulty };
   return p.story.bosses[boss] === undefined && p.story.flags[`boss_${boss}`] ? { boss, on: 'wanderer' } : null; // das Flag nennt keinen Grad
 }
 /** Erfahrung für eine zum ersten Mal geschaffte Etappe */
@@ -141,7 +142,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   const real = victory || run.cleared.length > 0 || loot.xp > 0;
   if (real) { c.stats.runs++; clearMeal(p); }
   if (victory) {
-    c.stats.victories++; if (run.time < 600 && !run.climb && (!run.quest || run.quest.step === 'boss')) count(p, 'swift'); if (run.regionId === 'frostcrown' && !run.frozen) count(p, 'unfrozen'); if (run.regionId === 'lightsands' && !run.scorched) count(p, 'cool'); if (run.sea && !run.sea.sunk) count(p, 'sea_dry'); if (run.sea && run.sea.lit.length > 2) count(p, 'signals_all'); if (run.regionId === 'undercity' && !run.heard) count(p, 'quiet_run'); if (run.through && run.bossDown) count(p, 'tunnels'); if (!loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
+    c.stats.victories++; const whole = !huntOnly(run); /* Ziele, die vom ganzen Gebiet reden */ if (whole && run.time < 600 && !run.climb && (!run.quest || run.quest.step === 'boss')) count(p, 'swift'); if (whole && run.regionId === 'frostcrown' && !run.frozen) count(p, 'unfrozen'); if (whole && run.regionId === 'lightsands' && !run.scorched) count(p, 'cool'); if (run.sea && !run.sea.sunk) count(p, 'sea_dry'); if (run.sea && run.sea.lit.length > 2) count(p, 'signals_all'); if (whole && run.regionId === 'undercity' && !run.heard) count(p, 'quiet_run'); if (run.through && run.bossDown) count(p, 'tunnels'); if (whole && !loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
   } else if (real && !lostHost) { c.stats.deaths++; count(p, failedKey); }
 
   const quest = real ? bookQuest(p, run, { lost: !victory && !lostHost, before: closed }) : null;
@@ -151,7 +152,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');
   const goals = settleGoals(p, c); for (const g of goals) unlocked.push(`Ziel erreicht: ${g.name}`);
   return {
-    victory, regionId: run.regionId, difficulty: run.difficulty, time: run.time, kills: loot.kills, damage: loot.damage, secrets: run.secrets, xpGained, levelsGained: xp.levels, kept, lost, itemsKept, itemsLost: 0, unlocked,
+    victory, ...(victory && huntOnly(run) ? { hunted: true } : {}), regionId: run.regionId, difficulty: run.difficulty, time: run.time, kills: loot.kills, damage: loot.damage, secrets: run.secrets, xpGained, levelsGained: xp.levels, kept, lost, itemsKept, itemsLost: 0, unlocked,
     autoSalvaged: scrap.length, goals: goals.map((g) => g.id), ...(worn.length ? { itemsWorn: structuredClone(worn) } : {}), ...(scrap.length ? { salvagedItems: scrap, salvageGain: gain } : {}), ...(lostHost ? { disconnected: true } : {}), ...(quest ? { quest } : {}), ...(climb ? { climb: climb.climb } : {}),
   };
 }
