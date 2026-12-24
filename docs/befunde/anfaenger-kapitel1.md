@@ -6,8 +6,8 @@ Gespielt mit eingeschalteten Kapiteln (`/?kapitel`), Basis 2e0be7b. Alle Eingabe
 ## Wie weit
 | Eingabe | Held | Gespielt |
 |---|---|---|
-| Touch hoch 393x660 | Wächter | Mission, Zuflucht, alle zehn Aufträge samt Hirsch |
-| Touch quer 852x393 | Arkanist | Mission, Zuflucht, alle zehn Aufträge samt Hirsch |
+| Touch hoch 393x660 | Wächter | Mission, Zuflucht, alle elf Aufträge samt Hirsch |
+| Touch quer 852x393 | Arkanist | Mission, Zuflucht, alle elf Aufträge samt Hirsch |
 | Maus und Tasten 1280x720 | Schattenläufer, dann Wächter | Mission, Zuflucht, die ersten zwei Aufträge; ab der dritten Etappe mit dem Stand des Hochkantlaufs und anderen Aufträgen bis zum Hirsch |
 
 Kein Lauf ging verloren. Für die Korrekturen habe ich neu gestartet und ab dem gesicherten Stand weitergespielt; einzelne Aufträge liefen dadurch zweimal.
