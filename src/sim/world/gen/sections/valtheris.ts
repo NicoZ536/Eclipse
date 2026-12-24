@@ -88,6 +88,6 @@ export const VALTHERIS: Site[] = [
     nodes: { S: ['start', 72, 116, 10], A: ['fight', 30, 96, 12], B: ['fight', 28, 52, 10], C: ['fight', 66, 22, 12], D: ['fight', 114, 40, 12], E: ['fight', 78, 70, 14] },
     links: 'S-A A-B B-C C-D D-E' }),
   q('cit_crest', { place: 'Im Königspalast', w: 132, h: 112, start: 'S', marks: 'A C D', end: 'D',
-    nodes: { S: ['start', 20, 28, 10], A: ['fight', 58, 28, 13], C: ['fight', 104, 28, 16], B: ['fight', 104, 74, 11], D: ['fight', 60, 80, 14] },
+    nodes: { S: ['start', 20, 28, 10], A: ['fight', 58, 28, 13], C: ['fight', 104, 28, 16], B: ['camp', 104, 74, 11], D: ['fight', 60, 80, 14] },
     links: 'S-A A-C C-B B-D' }),
 ];
