@@ -76,11 +76,12 @@ Nicht nennen: Der neue Klang im Zusammenspiel und in den Kapiteln war schon in 4
 ## 6. Geprüft
 | Was | Ergebnis |
 |---|---|
-| Typprüfung und ganze Suite | @SUITE@ |
+| Typprüfung und ganze Suite | 7344 Tests grün, 6 übersprungen (Messläufe) |
 | Kapitel 1 im Browser, quer 852 × 393, Etappen aus | alle 11 Läufe bis zum Sieg über den Hohlen Hirsch, keine Fehler in der Konsole. Fünf Meldungen über Knöpfe unter einem Fenster sind Fehlalarme: Der Hinweis „Expedition unterbrochen“ liegt mit Absicht über dem Titel |
 | Ansagen im Kampf zu viert, fünf Bildgrößen (`e2e/anzeige.mjs`) | nichts überdeckt sich |
 
 ## 7. Offen
-- Kapitel 1 lief, bevor die letzten Nachträge von H, I, K und R dazukamen (Kapitel für die Frostkrone, Fehler bei zwei Geräten, ein Speicherleck). Der Vergleich in Abschnitt 1, die Spielstände in Abschnitt 3 und das Laden sind auf dem endgültigen Stand gemessen.
+- Noch nicht eingemischt, weil dort die CI rot ist oder läuft: neue Kapitel für Unterstadt (`i-leistung`) und Nebelmeer (`l-pruefung`), Nachträge zu `h-beute` und `r-kapitel23`. Sie betreffen nur ausgeschaltete Etappen und gehören nicht zu Fassung 43.
+- Kapitel 1 lief, bevor die letzten Nachträge von H, I, K und R dazukamen (Kapitel für die Frostkrone, Fehler bei zwei Geräten, ein Speicherleck). Der Vergleich in Abschnitt 1, die Spielstände in Abschnitt 3 und das Laden sind danach gemessen. Als Letztes kam `m-bewohner` dazu (94b877b3): nur Darstellung, Kisten und Fundstücke werden gemeinsam gezeichnet. Suite und Bildvergleich mit 42 in Wald und Heiligtum liefen danach.
 - Nichts davon lief auf einem echten iPhone.
 - Kapitel 2 bis 5 sind auf diesem Stand nicht noch einmal im Browser gespielt; der Vergleich in Abschnitt 1 und die Tests decken sie ab.

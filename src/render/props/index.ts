@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Theme } from '../environment/theme';
 import { Geo } from '../geo/Geo';
-import { detailLod, shadowProxy } from '../geo/simplify';
+import { detailLod, shadowProxy, shadowTwin } from '../geo/simplify';
 import { hashString } from '../../core/rng';
 import { Kit, PropDefs, type PropDef } from './kit';
 import './nature';
@@ -37,5 +37,7 @@ const derive = (g: THREE.BufferGeometry, key: string, make: () => THREE.BufferGe
 export const propLod = (g: THREE.BufferGeometry, cell: number) => derive(g, 'd' + cell, () => detailLod(g, cell));
 /** grobes Schattenmodell zu einer Requisite */
 export const propShadow = (g: THREE.BufferGeometry, coarse = 1) => derive(g, 's' + coarse, () => shadowProxy(g, coarse));
+/** derselbe Schatten wie vom vollen Modell, aber nur Lagen: für Bewegliches, neben dem man steht */
+export const propTwin = (g: THREE.BufferGeometry) => derive(g, 't', () => shadowTwin(g));
 /** Auch die Nebenmodelle: Sichtfenster zeichnen sie einzeln, ohne Freigabe hielte Three.js sie samt Rechenfeldern für immer */
 export function clearPropCache(keep: string[] = []) { for (const [k, g] of cache) if (!keep.some((r) => k.startsWith(r + '/'))) { g.dispose(); for (const d of derived.get(g)?.values() ?? []) d.dispose(); cache.delete(k); } }

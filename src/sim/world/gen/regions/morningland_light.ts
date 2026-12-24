@@ -116,6 +116,8 @@ export function wayCloth(c: MapCanvas, l: GenLink, long = 22): Stage | null {
 // ------------------------------------------------------------ Zum Schluss
 /** Vor jedem Laden und rund um jedes Tuch bleibt Platz, und nichts Hohes steht zwischen ihm und der Kamera. */
 export function clearCovers(c: MapCanvas) {
+  // In Aufträgen geht das Ziel vor: Was ihm zu nahe hängt, entfällt
+  const goals = c.interactables.filter((i) => i.kind === 'quest'); for (let k = c.interactables.length - 1; k >= 0; k--) { const i = c.interactables[k]!; if (isCover(i) && goals.some((g) => dist(g.x, g.z, i.x, i.z) < g.radius + 1.9)) c.interactables.splice(k, 1); }
   const list = c.interactables.filter(isCover), kept = c.interactables.filter((i) => i.kind === 'event' || i.kind === 'merchant'), low = new Set<string>(['haystack', 'fence', 'garden_bench', 'long_table', 'sundial', 'flower_bed', 'rock', 'crate', 'barrel', 'stump', 'log', 'table', 'urn', 'cart', 'beehive', 'flour_sacks', 'altar', 'well', 'gravestone', 'farmhouse', 'greenhouse_wall', 'rubble', 'millstone']);
   // Hat eine Szene die Mauer hinter einem Laden ausgehöhlt, wird sie wieder zugemauert
   for (const i of list) {
@@ -123,7 +125,7 @@ export function clearCovers(c: MapCanvas) {
     c.each(b, at, 3, 0, (j) => { if (!c.solid[j]) open = true; }); if (!open) continue; c.removeProps((q) => b(q.x, q.z) < Math.min(0.6, q.collide)); c.block(b, at, 3, SOLID.wall);
   }
   c.removeProps((p) => {
-    if (p.collide <= 0 || kept.some((i) => dist(i.x, i.z, p.x, p.z) < 0.3)) return false; const near = list.filter((i) => dist(i.x, i.z, p.x, p.z) < 9); if (!near.length) return false; const bodies = bodiesOf(p);
+    if (p.collide <= 0 || p.hidden || kept.some((i) => dist(i.x, i.z, p.x, p.z) < 0.3)) return false; const near = list.filter((i) => dist(i.x, i.z, p.x, p.z) < 9); if (!near.length) return false; const bodies = bodiesOf(p);
     return near.some((i) => {
       const at = i.kind === 'sun_cloth' ? i : around(i, i.rot, STEP), dx = p.x - i.x, dz = p.z - i.z, along = (dx + dz) * 0.7071, side = Math.abs(dx - dz) * 0.7071;
       return bodies.some((b) => bodyDist(b, at.x, at.z) < 1.25) || (!low.has(p.kind) && along > 0.2 && along < 4.2 && side < p.collide + 0.9);

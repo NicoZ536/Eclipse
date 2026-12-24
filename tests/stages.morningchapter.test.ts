@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import './helpers';
 import type { CharacterSave, ProfileSave } from '../src/contracts/meta';
 import type { QuestSpec, RunState } from '../src/contracts/sim';
-import { filmDue } from '../src/app/chapterFilm';
+import { TALK_FILM, filmDue } from '../src/app/chapterFilm';
 import { Rng } from '../src/core/rng';
 import { CHAPTERS, doneFlag, questsOf } from '../src/data/chapters';
 import { MORNING, UNDER } from '../src/data/stages';
@@ -83,8 +83,8 @@ describe('Alte Stände', () => {
   it('wer schon dort war, ohne sie zu besiegen, beginnt mit dem ersten Abschnitt; der Stand übersteht das Laden', () => {
     const { p, c } = hero(); expect(chapterView(p, 'morningland')).toMatchObject({ stage: 0, done: false }); for (let i = 0; i < 5; i++) book(p, c, chapterView(p, 'morningland')!.offers[0]!.spec); const q = repairProfile(JSON.parse(JSON.stringify(p))).profile; expect(q.story.chapters!.morningland).toEqual(p.story.chapters!.morningland);
   });
-  it('der Film am Ende kommt auch nach dem Auftrag, aber nur beim ersten Sieg', () => {
-    const s = (run: object) => ({ state: { run: { phase: 'victory', regionId: 'morningland', ...run }, actors: [{ kind: 'player', id: 1, defId: 'shade', look: {} }] } }) as never; expect(filmDue(s({ firstWin: true, quest: { step: 'boss', complete: true } }))?.id).toBe('m_close'); expect(filmDue(s({ quest: { step: 'boss', complete: true } }))).toBeNull(); expect(filmDue(s({ firstWin: true, quest: { step: 'free', complete: true } }))).toBeNull();
+  it('der Schluss kommt nicht gleich nach dem Lauf, sondern am Feuer', () => {
+    expect(filmDue({ state: { run: { phase: 'victory', regionId: 'morningland', firstWin: true, quest: { step: 'boss', complete: true } }, actors: [{ kind: 'player', id: 1, defId: 'shade', look: {} }] } } as never)).toBeNull(); expect(TALK_FILM.vision_sunrise).toBe('m_close');
   });
 });
 

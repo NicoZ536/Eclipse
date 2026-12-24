@@ -53,9 +53,11 @@ export class SightWindows {
     for (const w of wins.values()) if (w.open <= 0 && w.seen !== t) wins.delete(w.id);
     for (const w of list) if (w.open > 0) list[n++] = w; list.length = n; this.write(cam);
     // Konturen gerecht verteilt: erst jedem Fenster sein Anteil, dann der Rest der Reihe nach
-    shapes.length = 0; for (let round = n > 1 ? 0 : 1; round < 2; round++) { const share = round ? SHAPES : Math.ceil(SHAPES / n); for (const w of list) { if (shapes.length >= SHAPES) break; this.sightLine(w, cam, occ, w.r + 0.5); occ.along(this.o, this.d, w.r + 0.5, shapes, Math.min(SHAPES, shapes.length + share)); } } this.contour.show(shapes);
+    shapes.length = 0; for (let round = n > 1 ? 0 : 1; round < 2; round++) { const share = round ? SHAPES : Math.ceil(SHAPES / n); for (const w of list) { if (shapes.length >= SHAPES) break; this.sightLine(w, cam, occ, w.r + 0.5); occ.along(this.o, this.d, w.r + 0.5, shapes, Math.min(SHAPES, shapes.length + share)); } } this.contour.show(shapes, cam);
     // Alles, was in den Bildbereich eines Fensters ragen kann, bekommt das Material mit Ausdünnung
-    cuts.length = 0; for (const w of list) { const wide = (w.r + 1.65) * w.big + 0.4; this.sightLine(w, cam, occ, wide); occ.along(this.o, this.d, wide, cuts, 40, true); } occ.cut(cuts);
+    cuts.length = 0; for (const w of list) { const wide = (w.r + 1.65) * w.big + 0.4; this.sightLine(w, cam, occ, wide); occ.along(this.o, this.d, wide, cuts, 40, true); }
+    // Davon bleibt übrig, was wirklich hineinragt: Alles andere sähe gleich aus und zeichnete sich nur unnötig einzeln
+    let m = 0; for (const c of cuts) { (c as Shape & { mesh?: THREE.Mesh }).mesh?.updateWorldMatrix(true, false); if (this.contour.cut.touches(c.geo, c.matrix, cam)) cuts[m++] = c; } cuts.length = m; occ.cut(cuts);
   }
   /** Bildlage als Tangenten des Sehwinkels: unabhängig von Auflösung und Seitenverhältnis */
   private write(cam: THREE.PerspectiveCamera) {

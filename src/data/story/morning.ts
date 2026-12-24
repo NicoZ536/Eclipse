@@ -15,10 +15,13 @@ const PAGES: [when: string, text: string][] = [
 ];
 export const MORNING_LORE: LoreDef[] = MORNING_READY ? PAGES.map(([when, text], i) => ({ id: `morning_${i + 1}`, region: 'morningland', title: `Albrechts Haushaltsbuch, ${when}`, text })) : [];
 
-/** Der Schlusspunkt aller Etappen: Den Sonnenaufgang mit allen zeigt der Film `m_close`, das Bild am Feuer den letzten, den Linn gesehen hat. */
-export const MORNING_VISIONS: TalkDef[] = MORNING_READY ? [talk('vision_sunrise', { needs: [B.heart, B.steward], title: 'Linns Sonnenaufgang' }, {
-  a: { text: 'Der Splitter im Feuer zeigt euch das Sommerhaus vor hundert Jahren. Es ist noch dunkel. Ein kleines Mädchen zieht einen sehr großen, sehr verschlafenen Mann an der Hand in den Garten.', options: [['Sind das Linn und Albrecht?', 'child']] },
-  child: { text: 'Ja. Linn ist sechs und trägt ihre Laterne. Sie stellt sie neben ein Blumenbeet und sagt: „Die brauchen wir gleich nicht mehr.“', options: [['Und dann?', 'sun']] },
-  sun: { text: 'Dann geht die Sonne auf. Linn zählt laut mit, wie lange es dauert, und verzählt sich zweimal. Albrecht lacht. Das hat im ganzen Haus noch nie jemand gehört.', options: [['Und heute?', 'word']] },
-  word: { text: 'Heute steht die Laterne wieder neben dem Blumenbeet. Albrecht sitzt davor und sieht jeden Morgen zu, wie es hell wird. Manchmal zählt er dabei leise mit.', options: [['Sitzen bleiben.']] },
+/** Reesas Wunsch erfüllt sich: der Schlusspunkt aller Etappen. Das Bild am Feuer führt bis auf den Hügel, dann zeigt der Film `m_close` den Sonnenaufgang mit dem ganzen Hof (app/chapterFilm). Danach bleibt noch ein letztes Bild von Linn. */
+export const MORNING_VISIONS: TalkDef[] = MORNING_READY ? [talk('vision_sunrise', { needs: [B.heart, B.steward], title: 'Reesas Sonnenaufgang' }, {
+  a: { text: 'Am nächsten Morgen weckt euch Reesa, da ist es noch dunkel. Ihr geht mit ihr durch das Portal ins Land im Morgen, bis in den Garten des Sommerhauses. Das letzte Stück rennt sie voraus, wie ein Kind.', options: [['Warum rennt sie?', 'child']] },
+  child: { text: 'Weil sie das schon einmal getan hat. Mit sieben ist sie zu Hause auf einen Hügel gerannt, um die Sonne aufgehen zu sehen. Am selben Tag wurde die Sonne angekettet, und danach war es hundert Jahre dunkel.', options: [['Ihr nachlaufen.']] },
+}), talk('vision_linn_morning', { needs: [B.heart, B.steward, 'vision_sunrise'], title: 'Linns Sonnenaufgang' }, {
+  a: { text: 'Der Splitter im Feuer zeigt euch das Sommerhaus vor hundert Jahren. Es ist noch dunkel. Ein kleines Mädchen zieht einen sehr großen, sehr verschlafenen Mann an der Hand in den Garten.', options: [['Sind das Linn und Albrecht?', 'lamp']] },
+  lamp: { text: 'Ja. Linn ist sechs und trägt ihre Laterne. Sie stellt sie neben ein Blumenbeet und sagt: „Die brauchen wir gleich nicht mehr.“', options: [['Und dann?', 'sun']] },
+  sun: { text: 'Dann geht die Sonne auf. Linn zählt laut mit, wie lange es dauert, und verzählt sich zweimal. Albrecht lacht. Das hat im ganzen Haus noch nie jemand gehört.', options: [['Und heute?', 'now']] },
+  now: { text: 'Heute steht die Laterne wieder neben dem Blumenbeet. Albrecht sitzt davor und sieht jeden Morgen zu, wie es hell wird. Manchmal zählt er dabei leise mit.', options: [['Sitzen bleiben.']] },
 })] : [];
