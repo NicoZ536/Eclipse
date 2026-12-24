@@ -86,7 +86,7 @@ export type EnemyId =
   | 'link_crawler'     // Kettenwurm: schnellt in gerader Bahn vor
   | 'link_mender'      // Flickgeselle: dreht Bolzen fest, schweißt Schilde an
   // Zerschlagbares der Hauptleute: Gerlinds Fahne, Veits Flaschen
-  | 'war_banner' | 'tonic_flask' | 'boat_hull'
+  | 'war_banner' | 'tonic_flask' | 'boat_hull' /** Kern einer Brutstelle (data/quests/beats/nest) */ | 'beat_core'
   // Bosse
   | BossId
   // Zwischengegner
@@ -130,7 +130,7 @@ export type MidbossId = 'raven_hunter' | 'wall_captain' | 'high_priest' | 'chain
 export const MIDBOSS_IDS: MidbossId[] = ['raven_hunter', 'wall_captain', 'high_priest', 'chain_smith', 'chain_master'];
 
 /** Beschworene Verbündete. */
-export type SummonId = /** Schützlinge der Aufträge, siehe data/quests/ward.ts */ 'ward_guest' | 'ward_fire' | 'ward_site' | 'spirit_guard' | 'lost_soul' | 'shadow_clone'
+export type SummonId = /** Schützlinge der Aufträge, siehe data/quests/ward.ts */ 'ward_guest' | 'ward_fire' | 'ward_site' | /** kämpft nach einem Ablauf mit (data/quests/beats/ally) */ 'beat_friend' | 'spirit_guard' | 'lost_soul' | 'shadow_clone'
   /** Spiegelbild des Ertrunkenen Orakels (gegnerisch, verblasste Kopie des Bosses) */ | 'mirror_image'
   /** Spiegelbild Hannos: sieht genau aus wie er, wirft aber keinen Schatten */ | 'twin_image';
 

@@ -20,7 +20,7 @@ import type { QuestAim } from './registry';
 export type { BeatOpts } from '../../../data/chapters';
 
 /** Beim Kartenbau: der Ablauf an Ziel `n` und sein Raum */
-export interface BeatPlan { id: string; n: number; opts: BeatOpts; looks: BeatLooks; room: { id: number; x: number; z: number; r: number }; /** Bühne des Ziels: (0, 0) ist das Ziel, vorn liegt die Raummitte */ s: Stage; hunt: boolean }
+export interface BeatPlan { id: string; n: number; opts: BeatOpts; looks: BeatLooks; room: { id: number; x: number; z: number; r: number }; /** wo die Helden hereinkommen, am Rand des Raums */ entry: { x: number; z: number }; /** Bühne des Ziels: (0, 0) ist das Ziel, vorn liegt die Raummitte */ s: Stage; hunt: boolean }
 /** Im Lauf */
 export interface Beat {
   id: string; n: number; opts: BeatOpts; looks: BeatLooks; room: MapRoom;
@@ -37,10 +37,12 @@ export interface BeatDef {
   start(w: World, b: Beat): void;
   update?(w: World, b: Beat, dt: number): void;
   /** Das Ziel ist schon nutzbar, während der Ablauf noch läuft */ open?(w: World, b: Beat): boolean;
+  /** Knopf am Ziel, wenn die Auftragsart selbst keinen hat (Siegel, Geleit). Benutzt es jemand, ist der Ablauf vorbei */ touch?: string;
+  /** läuft nach dem Ende weiter bis zum Schluss des Auftrags, etwa für einen Verbündeten */ after?(w: World, b: Beat, dt: number): void;
   /** Zeile und Richtung; null = wie die Auftragsart */ aim?(w: World, b: Beat): QuestAim | null;
   /** Dinge des Ablaufs benutzen */ can?(w: World, b: Beat, i: Interactable, by: Actor): boolean; use?(w: World, b: Beat, i: Interactable, by: Actor): void;
   /** aufräumen; läuft genau einmal, auch wenn das Ziel schon früher erledigt war (`quiet`) */ end?(w: World, b: Beat, quiet: boolean): void;
-  /** Umzug: `step` steht schon, jetzt die Dinge danach ausrichten */ resume?(w: World, b: Beat): void;
+  /** Umzug: `step` und `phase` stehen schon, jetzt den Rest danach ausrichten */ resume?(w: World, b: Beat): void;
   /** Währenddessen darf jemand dazukommen, solange keine Gegner in Sicht sind. Sonst wartet der Beitritt bis zum Ende */ calm?: boolean;
   /** Was ein kluger Begleiter gerade tun sollte: dorthin gehen, dort bleiben. null = wie immer */ help?(w: World, b: Beat, a: Actor): { x: number; z: number } | null;
 }
@@ -80,14 +82,16 @@ export function initBeats(w: World) {
 }
 /** Ziele, die schon erledigt sind (frühere Versuche, Umzug), brauchen keinen Ablauf mehr. */
 function settleBeats(w: World) { const q = questOf(w); for (const b of memo(w)) { if (!b) continue; if (b.phase !== 'done' && (q.complete || q.marks[b.n]?.done)) endBeat(w, b, true); const t = targetOf(w, b); if (t) lockTarget(w, b, t); } }
+/** Auftragsarten, deren Ziel von sich aus niemand benutzt */ const TOUCHED = new Set<string>(['seals', 'escort']);
 /** Beginnt den Ablauf; `quarry` = Beute einer Jagd */
 export function startBeat(w: World, b: Beat, quarry = 0) {
   if (b.phase !== 'wait') return; b.phase = 'run'; b.t = 0; b.quarry = quarry; b.mem = {}; (w.mem.spawned ??= {})[b.room.id] = true; const d = defOf(b), text = b.opts.call ?? d.call;
-  if (text) for (const p of w.players) w.toast(p.id, text, 'info'); d.start(w, b);
+  if (text && !quarry) for (const p of w.players) w.toast(p.id, text, 'info'); d.start(w, b);
+  const t = d.touch && !quarry ? targetOf(w, b) : undefined; if (t && TOUCHED.has(questOf(w).kind)) Object.assign(t, { prompt: b.opts.prompt ?? d.touch, hold: 1.2, state: 0 }).data.touch = true;
 }
 /** Schließt ihn ab: Weg frei, Ziel frei. `quiet` = ohne Meldung, das Ziel war schon erledigt. */
 export function endBeat(w: World, b: Beat, quiet = false) {
-  if (b.phase === 'done') return; const ran = b.phase === 'run'; b.phase = 'done'; defOf(b).end?.(w, b, quiet);
+  if (b.phase === 'done') return; const seal = targetOf(w, b); if (seal?.data.touch) { delete seal.data.touch; seal.prompt = ''; seal.progress = 0; } const ran = b.phase === 'run'; b.phase = 'done'; defOf(b).end?.(w, b, quiet);
   for (const i of thingsOf(w, b)) { if (i.data.role === 'way') openWay(w, i); i.state = 2; i.prompt = ''; i.progress = 0; }
   const run = w.state.run; if (!quiet && ran && !fightIn(w, b.room.id) && !run.cleared.includes(b.room.id)) run.cleared.push(b.room.id);
   if (!quiet && b.opts.done) for (const p of w.players) w.toast(p.id, b.opts.done, 'good'); const t = targetOf(w, b); if (t) lockTarget(w, b, t);
@@ -100,17 +104,20 @@ function lockTarget(w: World, b: Beat, t: Interactable) { const wait = !targetOp
 /** Vor der Auftragsart: Abläufe beginnen, weiterführen und beenden */
 export function updateBeats(w: World, dt: number) {
   const q = questOf(w); for (const b of memo(w)) {
-    if (!b || b.phase === 'done') continue; if (q.complete || q.marks[b.n]?.done) { endBeat(w, b, true); continue; }
-    if (b.phase === 'wait') { if (q.kind !== 'hunt' && w.players.some((p) => w.isAlive(p) && inRoom(b.room, p, defOf(b).near ?? -1))) startBeat(w, b); continue; }
+    if (!b) continue; if (b.phase === 'done') { defOf(b).after?.(w, b, dt); continue; } if (q.complete || q.marks[b.n]?.done) { endBeat(w, b, true); continue; }
+    if (b.phase === 'wait') { fromBehind(w, b); if (q.kind !== 'hunt' && w.players.some((p) => w.isAlive(p) && inRoom(b.room, p, defOf(b).near ?? -1))) startBeat(w, b); continue; }
     b.t += dt; const d = defOf(b); d.update?.(w, b, dt); if ((b.phase as Beat['phase']) === 'done' || !d.help) continue;
     // Allein: Der Begleiter packt mit an. In Gruppen teilen sich die Spieler die Aufgaben.
     const c = w.players.length < 2 ? freeCompanion(w) : undefined, to = c && inRoom(b.room, c, 6) ? d.help(w, b, c) : null; if (c && to) order(c, to.x, to.z);
   }
 }
+/** Auf Rundkarten kommt man auch von der anderen Seite an die Sperre: Wer schon an einem späteren Ziel war oder dahintersteht, findet sie offen. Niemand muss umkehren. */
+function fromBehind(w: World, b: Beat) { const past = memo(w).some((o) => !!o && o.n > b.n && w.state.run.discovered.includes(o.room.id)); for (const i of thingsOf(w, b, 'way')) if (past || w.players.some((p) => w.isAlive(p) && dist(p.x, p.z, i.x, i.z) < 4 && dist(p.x, p.z, b.room.x, b.room.z) > dist(i.x, i.z, b.room.x, b.room.z) + 0.3)) openWay(w, i); }
 /** Nach der Auftragsart: Ziele bleiben gesperrt, bis ihr Ablauf sie freigibt */
 export function lockTargets(w: World) { for (const b of memo(w)) if (b) { const t = targetOf(w, b); if (t) lockTarget(w, b, t); } }
 /** Darf dieses Ziel gerade benutzt werden? null = kein Ablauf, es gilt die übliche Regel */
 export function targetGate(w: World, i: Interactable): boolean | null { const b = beatAt(w, i.data.n); return b && b.phase !== 'done' ? targetOpen(w, b) : null; }
+/** Ziele ohne eigenen Knopf, die ein Ablauf benutzbar macht */ export function touchTarget(w: World, i: Interactable) { const b = beatAt(w, i.data.n); if (b?.phase === 'run') endBeat(w, b); }
 export function beatCan(w: World, i: Interactable, by: Actor): boolean { const b = beatAt(w, i.data.beat), d = b && defOf(b); return !!d?.use && b!.phase === 'run' && i.state !== 2 && (d.can?.(w, b!, i, by) ?? true); }
 export function beatUse(w: World, i: Interactable, by: Actor) { const b = beatAt(w, i.data.beat); if (b) defOf(b).use?.(w, b, i, by); }
 /** Was der laufende Ablauf in der Auftragszeile sagt */
@@ -124,6 +131,6 @@ export const giveBeats = (w: World): number[] | undefined => { const l = memo(w)
 /** Server: glaubt nur Zahlen für besuchte Räume. Ein laufender Ablauf beginnt beim nächsten Schritt von vorn, behält aber `step`. */
 export function resumeBeats(w: World, raw: unknown, seen: (roomId: number) => boolean) {
   settleBeats(w); if (!Array.isArray(raw)) return;
-  for (const b of memo(w)) { const v = b && raw[b.n]; if (!b || b.phase === 'done' || !Number.isInteger(v) || v < 1 || !seen(b.room.id)) continue; if (v === 99) { endBeat(w, b, true); w.mem.spawned[b.room.id] = true; } else if (v <= 91) { b.step = v - 1; defOf(b).resume?.(w, b); } }
+  for (const b of memo(w)) { const v = b && raw[b.n]; if (!b || !Number.isInteger(v) || v < 1 || !seen(b.room.id) || (b.phase === 'done' && v !== 99)) continue; if (v === 99) { endBeat(w, b, true); w.mem.spawned[b.room.id] = true; defOf(b).resume?.(w, b); } else if (v <= 91) { b.step = v - 1; defOf(b).resume?.(w, b); } }
   settleBeats(w);
 }
