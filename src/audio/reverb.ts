@@ -34,6 +34,8 @@ export const ROOMS: Record<RoomClass, RoomSound> = {
   // Burghof im Schnee: wie der Hof von Valtheris, nur trockener
   // Wintergarten: heller Saal aus Glas und Stein
   arena_morningland: T(18, [1.2, 1.5, 0.8], [0, 0, 0, -1, -4, -8], 0, 24, [[18, 0, 0.97, 6000], [23.4, -0.9, -0.98, 6000], [31.4, -4.8, 0.12, 6000], [39, -8.1, 0.54, 5000], [44.2, -7.8, -0.99, 5000]]),
+  // Gewölbe hinter der Kellertür: eng, lange Fahne
+  arena_undercity: T(18, [1.7, 1.9, 0.9], [0, 0, 0, -1, -3, -7], 0, 26, [[14, 0, 0.9, 5000], [19.4, -0.8, -0.95, 5000], [27.2, -3.6, 0.2, 4500], [35.5, -6.2, 0.6, 4000], [44.1, -7.4, -0.9, 4000]]),
   arena_frostcrown: T(20, [1.1, 1.3, 0.7], [0, 0, 0, -1, -4, -9], 0, 24, [[20, 0, 0.97, 5500], [25.45, -0.9, -0.98, 5500], [34.38, -4.8, 0.12, 5500], [42.55, -8.1, 0.54, 4500], [47.77, -7.8, -0.99, 4500]]),
   // Sandiger Platz am Turmfuß: trocken, nur die Mauer im Rücken wirft etwas zurück
   arena_lightsands: T(26, [0.8, 0.9, 0.45], [0, 0, 0, -2, -5, -10], -2, 26, [[26, 0, -0.96, 4800], [38.2, -4.5, 0.2, 4800], [61.5, -9, 0.9, 4000]]),

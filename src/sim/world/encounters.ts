@@ -7,6 +7,7 @@ import type { World } from '../World';
 import { dist } from '../../core/math';
 import { solidAt } from '../movement';
 import { isInside, moveTo, spotInside } from './rescue';
+import { isStill } from './noise';
 import { EliteMods, Enemies, Regions } from '../registry';
 import { foeRoom, isGroup, leadPlayer, livingFoes, partyOf, partyScale } from '../party';
 
@@ -163,7 +164,7 @@ export function updateFights(w: World, dt: number) {
   const all = [...fightsOf(w)]; if (all.some((f) => f.waiting.length)) for (const on of [true, false]) for (const f of all) if (!f.done && f.active === on) admit(w, f);
   for (const f of all) {
     if (f.done) continue; const room = roomById(w, f.roomId)!, alive = living(w, f); f.t += dt;
-    if (!f.active && (alive.some((a) => a.mem.alert || a.hp < a.stats.maxHp) || w.players.some((p) => inRoom(room, p, -2)))) { f.active = true; for (const a of alive) a.mem.alert = true; }
+    if (!f.active && (alive.some((a) => a.mem.alert || a.hp < a.stats.maxHp) || (!isStill(w) && w.players.some((p) => inRoom(room, p, -2))))) { f.active = true; for (const a of alive) a.mem.alert = true; }
     if (f.lock && f.active && !f.locked && w.players.some((p) => w.isAlive(p) && inRoom(room, p, -2.5))) { f.locked = true; lockRoom(w, f.roomId); for (const a of alive) if (!isInside(w, room.id, a)) callIn(w, room, a); }
     if (!f.active) continue;
     // Hinter verschlossenen Toren zählt nur, wer drinnen ist: Ausgesperrte kommen herein, Gegner wie Helden.

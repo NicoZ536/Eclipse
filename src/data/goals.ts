@@ -4,7 +4,7 @@ import type { BossId, ResourceId } from '../contracts/ids';
 import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, SMITH_IDS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import { JOBS, jobFlag } from './hunts/jobs';
-import { CHAIN, CHAIN_READY, DOOR, DOORS_READY, FROST, FROST_READY, EARLY_REGIONS, earlyFlag, HUNT, HUNTS_READY, LIGHT, LIGHT_READY, SEA, SEA_READY, MORNING, MORNING_READY } from './stages';
+import { CHAIN, CHAIN_READY, DOOR, DOORS_READY, FROST, FROST_READY, EARLY_REGIONS, earlyFlag, HUNT, HUNTS_READY, LIGHT, LIGHT_READY, SEA, SEA_READY, MORNING, MORNING_READY, UNDER, UNDERCITY_READY } from './stages';
 import { findBase } from './items/bases';
 import { LIGHT_LORE } from './story/light';
 import { BELL_FLAG } from './story/types';
@@ -15,6 +15,7 @@ export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reis
 export interface GoalDef {
   id: string; name: string; desc: string; icon: string; category: GoalCategory; target: number;
   reward: Partial<Record<ResourceId, number>>; progress(p: ProfileSave, c: CharacterSave): number;
+  /** gehört zu dem, was nach der Haupthandlung kommt: steht erst dann in der Liste */ late?: true;
 }
 /** Zähler aus meta/common liegen als Flags mit Präfix `n_`. */
 const n = (p: ProfileSave, id: string) => p.story.flags[`n_${id}`] ?? 0;
@@ -63,9 +64,7 @@ export const GOALS: readonly GoalDef[] = [
   g('g_smith', 'hub', 'forge', 'Funkenflug', 'Bringe einen Gegenstand auf +5.', 5, { gold: 500, essence: 60 }, (p) => best(p, (c) => Math.max(0, ...items(c).map((i) => i!.upgrade)))),
   g('g_master', 'hub', 'forge', 'Meisterstück', 'Bringe einen Gegenstand auf +10.', 10, { gold: 2500, shards: 25 }, (p) => best(p, (c) => Math.max(0, ...items(c).map((i) => i!.upgrade)))),
   g('g_ancestors', 'hub', 'sanctuary', 'Dank der Seelen', 'Erwirb 10 Ränge im Heiligtum.', 10, { essence: 200, shards: 10 }, (p) => Object.values(p.hub.sanctuary).reduce((a, b) => a + b, 0)),
-  ...(FROST_READY ? frostGoals() : []),
-  ...(DOORS_READY ? doorGoals() : []),
-  ...(SEA_READY ? seaGoals() : []),
+  ...[...(FROST_READY ? frostGoals() : []), ...(DOORS_READY ? doorGoals() : []), ...(SEA_READY ? seaGoals() : []), ...(UNDERCITY_READY ? underGoals() : [])].map((x): GoalDef => ({ ...x, late: true })),
 ];
 /** Nebelmeer */
 function seaGoals() { const has = (p: ProfileSave, f: string) => (p.story.flags[f] ? 1 : 0); return [
@@ -132,6 +131,17 @@ function chainGoals() { const high = (p: ProfileSave) => p.story.climb?.best ?? 
   g('g_chain_days', 'collection', 'clock', 'Jeden Tag ein Stück', 'Löse an sieben verschiedenen Tagen fünf Glieder der Kette des Tages. Es müssen keine Tage hintereinander sein.', 7, CHAIN.goals.days, (p) => n(p, 'chain_days')),
   g('g_burdens', 'combat', 'shield', 'Schwer beladen', 'Kehre mit drei Lasten zugleich von der Kette heim.', 3, CHAIN.goals.burdens, (p) => p.story.climb?.load ?? 0),
   g('g_links', 'collection', 'mark', 'Glied für Glied', 'Löse insgesamt 150 Glieder der Kette.', 150, CHAIN.goals.links, (p) => n(p, 'links')),
+]; }
+/** Unterstadt */
+function underGoals() { return [
+  g('g_osric', 'journey', 'lock', 'Aufgeschlossen', 'Besiege Osric, den Ratsherrn, in der Unterstadt von Valtheris.', 1, UNDER.goals.osric, (p) => reached(p, 'councilman', 0)),
+  g('g_osric_dark', 'journey', 'boss', 'Hinter der letzten Tür', 'Besiege Osric, den Ratsherrn, auf Albtraum oder höher.', 1, UNDER.goals.osricDark, (p) => reached(p, 'councilman', 2)),
+  g('g_crier', 'combat', 'boss', 'Ruhe auf der Treppe', 'Besiege Wenzel, den Ausrufer, in der Unterstadt.', 1, UNDER.goals.crier, (p) => (p.story.flags.boss_town_crier ? 1 : 0)),
+  g('g_quiet', 'combat', 'eye', 'Mucksmäuschenstill', 'Kehre siegreich aus der Unterstadt zurück, ohne dass Osric jemanden von euch hört, wenn er lauscht.', 1, UNDER.goals.quiet, (p) => n(p, 'quiet_run')),
+  g('g_bells', 'collection', 'eye', 'Es hat geläutet', 'Läutet zusammen 50 Glocken in der Unterstadt.', 50, UNDER.goals.bells, (p) => n(p, 'bells')),
+  g('g_underlore', 'collection', 'lore', 'Gretas Backbuch', 'Finde alle acht Aufzeichnungen der Unterstadt.', 8, UNDER.goals.lore, (p) => p.story.lore.filter((id) => id.startsWith('greta_')).length),
+  g('g_underevents', 'collection', 'eye', 'Nachbarn von unten', 'Erlebe alle acht Ereignisse der Unterstadt.', 8, UNDER.goals.events, (p) => flags(p, 'event_under_')),
+  g('g_tunnel', 'journey', 'lock', 'Unten durch', 'Durchquere in einem Lauf zwei Gebiete durch einen Gang und besiege beide Bosse.', 1, UNDER.goals.tunnel, (p) => n(p, 'tunnels')),
 ]; }
 /** Vereiste Türen */
 function doorGoals() { return [

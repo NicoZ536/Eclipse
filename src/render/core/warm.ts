@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { finishSteps, waitFor, type Steps } from '../figures/core/tables';
+import { rememberLists } from './uniformLists';
 
 /**
  * Übersetzte Programme behalten. Three.js wirft ein Programm weg, sobald sein letzter Stoff freigegeben ist: Starb der letzte Geist oder erlosch die letzte
@@ -7,10 +8,10 @@ import { finishSteps, waitFor, type Steps } from '../figures/core/tables';
  * Es gibt nur einige Dutzend verschiedene Programme, die Menge ist also begrenzt.
  */
 export class ProgramKeeper {
-  private held = new WeakSet<object>(); private known = -1;
+  private held = new WeakSet<object>(); private known = -1; /** Listen aller Programme eingerichtet, siehe uniformLists.ts */ private asked = false;
   constructor(private gl: THREE.WebGLRenderer) {}
   /** Nach jedem Bild aufrufen; arbeitet nur, wenn Programme hinzukamen oder wegfielen */
-  keep(scene: THREE.Object3D) { const n = this.gl.info?.programs?.length ?? 0; if (n !== this.known) { this.known = n; this.scan(scene); } }
+  keep(scene: THREE.Object3D) { const n = this.gl.info?.programs?.length ?? 0; if (n !== this.known) { this.known = n; this.scan(scene); this.asked = false; } if (!this.asked) this.asked = rememberLists(this.gl); }
   scan(scene: THREE.Object3D) {
     const props = (this.gl as unknown as { properties: { get(m: object): { programs?: Map<string, object> } } }).properties;
     scene.traverse((o) => { const m = (o as THREE.Mesh).material; if (m) for (const x of Array.isArray(m) ? m : [m]) { let first = false; props.get(x).programs?.forEach((p) => { if (!this.held.has(p)) { this.held.add(p); first = true; } }); if (first) x.dispose = () => {}; } });

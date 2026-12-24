@@ -28,6 +28,7 @@ export const MATERIAL: Record<string, string> = {
   dune_walker: 'mt_cloth', sand_jackal: 'mt_hide', glass_beetle: 'mt_glass', mirror_bearer: 'mt_plate', lamp_moth: 'mt_cloth', oil_carrier: 'mt_cloth', tomb_guard: 'mt_rock', light_keeper: 'mt_cloth', chain_marshal: 'mt_plate',
   ...SEA_MATERIAL,
   ...MORNING_MATERIAL,
+  cellar_dweller: 'mt_cloth', wall_listener: 'mt_cloth', tunnel_digger: 'mt_hide', bell_bearer: 'mt_cloth', cave_bat: 'mt_hide', beam_carrier: 'mt_hide', councilman: 'mt_cloth', town_crier: 'mt_cloth',
   rime_walker: 'mt_glass', crown_archer: 'mt_plate', frost_weaver: 'mt_glass', warmth_thief: 'mt_cloth', glacier: 'mt_rock', ice_hound: 'mt_hide', snow_lurker: 'mt_hide', frost_nurse: 'mt_cloth', snow_warden: 'mt_plate', mill_warden: 'mt_plate', lodge_warden: 'mt_hide', archive_warden: 'mt_cloth', belfry_warden: 'mt_plate', bath_warden: 'mt_cloth', boat_warden: 'mt_cloth', forge_warden: 'mt_plate', kiln_warden: 'mt_cloth',
   link_crawler: 'mt_plate', link_mender: 'mt_cloth', sol_pike: 'mt_plate', sol_shield: 'mt_plate', sol_crossbow: 'mt_cloth', sol_drum: 'mt_cloth', sol_medic: 'mt_cloth', sol_hook: 'mt_plate', sol_sapper: 'mt_plate', war_hound: 'mt_hide',
   cap_houndmaster: 'mt_hide', cap_banner: 'mt_plate', cap_shield: 'mt_plate', cap_drummer: 'mt_cloth', cap_ferryman: 'mt_cloth', cap_surgeon: 'mt_cloth', cap_powder: 'mt_cloth', cap_chainer: 'mt_plate', cap_watcher: 'mt_plate', cap_twins: 'mt_cloth', cap_quarter: 'mt_hide',

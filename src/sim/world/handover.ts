@@ -59,7 +59,7 @@ export function giveHandover(w: World, playerId: number): HandoverWorld {
   for (const p of s.pickups) if (!p.ownerId || p.ownerId === a.id) { if (p.kind === 'item' && p.item) loot.items.push(structuredClone(p.item)); else if (p.kind === 'resource' && p.resource) loot.resources[p.resource] = (loot.resources[p.resource] ?? 0) + p.amount; else if (p.kind === 'potion') potions += p.amount; }
   const before = (w.mem.storyBefore as Record<number, Set<string>> | undefined)?.[a.id], turns: Record<string, number> = {}; for (const [k, v] of Object.entries((w.mem.talkTurn ?? {}) as Record<string, number>)) if (k.startsWith(`${a.id}:`)) turns[k.slice(k.indexOf(':') + 1)] = v;
   return {
-    spec: { regionId: s.spec.regionId, seed: s.spec.seed, difficulty: s.spec.difficulty, ...(s.spec.quest ? { quest: s.spec.quest.id } : null), ...(s.spec.climb?.day ? { day: s.spec.climb.day } : null), ...(s.spec.door ? { door: s.spec.door } : null), ...(s.spec.early ? { early: true as const } : null) }, loot,
+    spec: { regionId: s.spec.regionId, seed: s.spec.seed, difficulty: s.spec.difficulty, ...(s.spec.quest ? { quest: s.spec.quest.id } : null), ...(s.spec.climb?.day ? { day: s.spec.climb.day } : null), ...(s.spec.door ? { door: s.spec.door } : null), ...(s.spec.early ? { early: true as const } : null), ...(s.spec.tunnel ? { tunnel: s.spec.tunnel.from } : null) }, loot,
     run: { time: run.time, discovered: [...run.discovered], cleared: [...new Set([...run.cleared, ...spent])], secrets: run.secrets, bossDown: run.bossDown, boons: (run.boons[a.id] ?? []).map((b) => ({ id: b.id, rank: b.rank })), ...(run.quest ? { quest: giveQuest(w) } : null) },
     hero: { x: round(a.x), z: round(a.z), f: round(a.facing), hp: a.hp, energy: a.energy, ult: a.ult, potions },
     world: { things, gates: s.gates.map((g) => g.closed), mem: {
@@ -79,7 +79,7 @@ const takeDoor = (s: Raw): { door?: DoorSpec } => { const id = obj(s.door).id as
 export function readHandover(raw: unknown): Handover | null {
   const h = obj(raw), s = obj(h.spec), r = obj(h.run); if (h.v !== 1 || !text(h.ticket) || !text(h.characterId) || !text(h.openRun) || !Number.isSafeInteger(h.rev) || h.rev < 0) return null;
   if (!EXPEDITION_REGIONS.includes(s.regionId) || !DIFFICULTY_IDS.includes(s.difficulty) || !Number.isInteger(s.seed) || s.seed < 0 || s.seed >= 2 ** 32) return null;
-  return { v: 1, ticket: h.ticket, characterId: h.characterId, rev: h.rev, openRun: h.openRun, spec: { regionId: s.regionId, seed: s.seed, difficulty: s.difficulty, ...(text(s.quest) ? { quest: s.quest } : null), ...(s.regionId === 'skychain' && isDay(s.day) ? { day: s.day } : null), ...takeDoor(s), ...(s.early === true ? { early: true as const } : null) }, run: r as Handover['run'], loot: obj(h.loot) as Handover['loot'], hero: obj(h.hero) as Handover['hero'], world: obj(h.world) as Handover['world'] };
+  return { v: 1, ticket: h.ticket, characterId: h.characterId, rev: h.rev, openRun: h.openRun, spec: { regionId: s.regionId, seed: s.seed, difficulty: s.difficulty, ...(text(s.quest) ? { quest: s.quest } : null), ...(s.regionId === 'skychain' && isDay(s.day) ? { day: s.day } : null), ...takeDoor(s), ...(s.early === true ? { early: true as const } : null), ...(EXPEDITION_REGIONS.includes(s.tunnel) ? { tunnel: s.tunnel } : null) }, run: r as Handover['run'], loot: obj(h.loot) as Handover['loot'], hero: obj(h.hero) as Handover['hero'], world: obj(h.world) as Handover['world'] };
 }
 /** Räume, die von `start` aus durch lauter besuchte Räume zu erreichen sind; Geheimräume zählen über ihren Nachbarn. */
 function walked(w: World, raw: unknown, cleared: unknown): Set<number> {
@@ -145,7 +145,7 @@ export function takeHandover(w: World, a: Actor, h: Handover, o: TakeDeps): void
   const pity = int(0, 200)(mem.pity); if (pity !== undefined) (w.mem.pity ??= {})[a.id] = pity; for (const [k, v] of Object.entries(obj(mem.turns)).slice(0, 60)) if (text(k) && int(0, 1e6)(v) !== undefined) (w.mem.talkTurn ??= {})[`${a.id}:${k}`] = v;
   const known = new Set(a.setup?.story ?? []); for (const f of list(mem.story, 200)) known.delete(f); (w.mem.storyBefore ??= {})[a.id] = known;
   // ---- Beute und Figur
-  const caps = lootCaps(w, time, run.cleared.length); run.loot[a.id] = takeLoot(w, h.loot as Raw, caps, o);
+  const caps = lootCaps(w, time, run.cleared.length); if (s.spec.tunnel) { caps.boons += 30; caps.potions += 8; } /* mitgebracht aus dem ersten Gebiet */ run.loot[a.id] = takeLoot(w, h.loot as Raw, caps, o);
   let left = caps.boons; const boons = new Map<string, number>(); for (const b of list(raw.boons, 100)) { const d = Boons.find(String(b?.id)); if (!d || boons.has(d.id) || (d.classId && d.classId !== a.setup?.classId) || !Number.isInteger(b.rank) || b.rank < 1) continue; const rank = Math.min(b.rank, d.maxRank, left); if (rank > 0) { boons.set(d.id, rank); left -= rank; } }
   run.boons[a.id] = [...boons].map(([id, rank]) => ({ id, rank })); recomputeStats(w, a);
   const sum: Partial<Record<RunEffectId, number>> = {}; for (const e of list(mem.fx, 60)) { const id = e?.id as RunEffectId; if (!Object.hasOwn(FX_MAX, String(id)) || typeof e.value !== 'number' || !(e.value > 0)) continue; const v = Math.min(e.value, FX_MAX[id] - (sum[id] ?? 0)); if (v > 1e-9) { sum[id] = (sum[id] ?? 0) + v; runEffect(w, a, id, v); } }

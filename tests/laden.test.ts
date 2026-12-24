@@ -16,7 +16,7 @@ import { ENEMIES, EXPEDITION_REGIONS } from './laden.lists';
 import { Late } from '../src/core/late';
 import { STORY_REGIONS, type RegionId } from '../src/contracts/ids';
 import type { GameSession } from '../src/contracts/app';
-import { castOf } from '../src/render/stage';
+import { beyondTunnel, castOf } from '../src/render/stage';
 import { filesOf, loadsOf } from '../src/app/update';
 import { MODELS } from '../src/render/figures/models';
 import { PACKS, hasFigure, packOf, type FigurePack } from '../src/render/figures/packs';
@@ -38,6 +38,10 @@ describe('Nachladen', () => {
   it('wer im Grundspiel ist, holt keine Figur einer Etappe; mit dem Jagdbrett kommen Soldaten dazu', () => {
     const party = (story: string[]) => ({ state: { actors: [{ kind: 'player', setup: { story } }] } }) as unknown as GameSession, need = (r: RegionId, story: string[]) => new Set(castOf(r, party(story)).map(packOf).filter(Boolean));
     for (const r of STORY_REGIONS) { expect([...need(r, ['boss_hollow_stag'])].sort(), r).toEqual(['foes', 'lords']); expect([...need(r, ['talk_guest_lodge'])], r).toContain('hunts'); } expect([...need('hub', [])]).toEqual([]); expect([...need('frostcrown', [])].sort()).toEqual(['foes', 'frost', 'lords']);
+  });
+  it('steht nach dem Boss ein Gang offen, kommen die Figuren der Gebiete dahinter voraus', () => {
+    const at = (kinds: string[]) => ({ state: { actors: [], spec: { regionId: 'woods' }, interactables: kinds.map((kind) => ({ kind })) } }) as unknown as GameSession, packs = (s: GameSession) => [...new Set(beyondTunnel(s).map(packOf).filter(Boolean))].sort();
+    expect(packs(at(['chest']))).toEqual([]); expect(packs(at(['chest', 'tunnel']))).toEqual(['foes', 'lords', 'under']);
   });
   it('am Feuer kommen nur Klänge und Laute erreichbarer Gebiete voraus', () => {
     const wood = new Set(nextSounds('hub', ['woods'])), all = new Set(nextSounds('hub')); for (const n of regionSounds('woods')) expect(wood.has(n), n).toBe(true); expect(all.size).toBeGreaterThan(wood.size + 40);

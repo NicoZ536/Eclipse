@@ -1,5 +1,5 @@
 /** Gespräche rund ums Jagdbrett: Jorid zeichnet die Hauptleute, Brannoc schmilzt ihre Kettenglieder ein. Wird in ./index an die Figuren gehängt. */
-import { HUNTS_READY } from '../stages';
+import { HUNTS_READY, LIGHT_READY } from '../stages';
 import { talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
 const HUNT: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
@@ -20,9 +20,11 @@ const HUNT: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
         lies: { tone: 'sad', text: 'Wegen ihrer Lügen sind die Leute geblieben und haben weitergezogen. Hätte einer von ihnen die Wahrheit gesagt, wären alle nach Hause gegangen.', options: [['Dann holen wir auch diese Glieder.']] },
       }),
       talk('talk_jorid_done', { needs: ['links_11', 'talk_jorid_last'] }, {
-        a: { tone: 'surprised', text: 'Elf Glieder. Ich habe alle Zeichnungen abgenommen und ins Feuer gelegt. Eine ist übrig, von Kasimir. Er hat die anderen angeführt.', options: [['Wo ist Kasimir?', 'where'], ['Wie geht es dir jetzt?', 'you']] },
-        you: { tone: 'happy', text: 'Besser. Hundert Jahre lang war ich die Einzige, die es wusste. Jetzt wissen es alle, und die Leute hier hören mir zu.', options: [['Und wo ist Kasimir?', 'where']] },
-        where: { tone: 'think', text: 'Sein Lager im Wald ist leer, ich war gestern dort. Seine Spur führt nach Süden in die Wüste. Dort lebt die Frau, die Karhaz gezeigt hat, wie man die Sonne einfängt.', options: [['Behalte die Zeichnung noch.']] },
+        a: LIGHT_READY ? { tone: 'surprised', text: 'Elf Glieder. Ich habe alle Zeichnungen abgenommen und ins Feuer gelegt. Eine ist übrig, von Kasimir. Er hat die anderen angeführt.', options: [['Wo ist Kasimir?', 'where'], ['Wie geht es dir jetzt?', 'you']] }
+          : { tone: 'surprised', text: 'Elf Glieder. Ich habe alle Zeichnungen vom Brett genommen und ins Feuer gelegt. Sie haben richtig hell gebrannt.', options: [['Wie geht es dir jetzt?', 'you']] },
+        you: { tone: 'happy', text: 'Besser. Hundert Jahre lang war ich die Einzige, die es wusste. Jetzt wissen es alle, und die Leute hier hören mir zu.', options: LIGHT_READY ? [['Und wo ist Kasimir?', 'where']] : [['Das freut uns, Jorid.']] },
+        // Hinweis auf die nächste Etappe
+        ...(LIGHT_READY ? { where: { tone: 'think' as const, text: 'Sein Lager im Wald ist leer, ich war gestern dort. Seine Spur führt nach Süden in die Wüste. Dort lebt die Frau, die Karhaz gezeigt hat, wie man die Sonne einfängt.', options: [['Behalte die Zeichnung noch.']] as [string][] } } : {}),
       }),
     ],
     idle: [
@@ -44,7 +46,7 @@ const HUNT: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
       }),
       talk('talk_brannoc_links_all', { needs: ['links_11', 'talk_brannoc_links_half'] }, {
         a: { tone: 'surprised', text: 'Elf Barren. Ich habe zweimal gezählt. Wisst ihr, was ich daraus mache? Eine Glocke. Für Anselm, für den ersten Morgen.', options: [['Aus der Kette für die Sonne wird eine Glocke?', 'bell']] },
-        bell: { tone: 'happy', text: 'Ja. Etwas, worüber sich die Leute freuen, wenn es laut ist. Das zwölfte Glied fehlt noch, das wird der Klöppel. Holt es, wenn ihr so weit seid.', alt: [['links_12', 'Ja. Etwas, worüber sich die Leute freuen, wenn es laut ist. Und das zwölfte Glied habt ihr ja auch schon dabei. Das wird der Klöppel.']], options: [['Versprochen, Brannoc.']] },
+        bell: { tone: 'happy', text: LIGHT_READY ? 'Ja. Etwas, worüber sich die Leute freuen, wenn es laut ist. Das zwölfte Glied fehlt noch, das wird der Klöppel. Holt es, wenn ihr so weit seid.' : 'Ja. Etwas, worüber sich die Leute freuen, wenn es laut ist. So eine Glocke gießt man nicht an einem Tag. Aber ich habe Zeit.', alt: [['links_12', 'Ja. Etwas, worüber sich die Leute freuen, wenn es laut ist. Und das zwölfte Glied habt ihr ja auch schon dabei. Das wird der Klöppel.']], options: [['Versprochen, Brannoc.']] },
       }),
     ],
     idle: [{ needs: ['links_1'], tone: 'neutral', text: 'Das Eisen aus der Kette ist gut. Zu gut. Es will beim Schmelzen nicht aufhören zu glühen.' }],

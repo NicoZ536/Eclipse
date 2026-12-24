@@ -12,7 +12,17 @@ import { banish, everyone, fx, stalk } from '../events/kit';
 
 /** Abstand zwischen zwei Rudeln der Verfolger in Sekunden und wie viele höchstens zugleich jagen */
 const PACK = 4.5, HUNTERS = 9;
+/** Wer das nächste Siegel bewacht; # wird zu ersten, zweiten, dritten. So nennt die Auftragszeile in jeder Welle, wo man gerade kämpft. */
+export const SEAL_OF: Record<string, string> = {
+  woods_thorns: 'des # Dornensiegels', woods_graves: 'des # Grabes', woods_roots: 'der # Wurzel',
+  valtheris_seals: 'des # Torsiegels', valtheris_banners: 'des # Banners', valtheris_knights: 'der # Gruft',
+  sanctum_bells: 'der # Glocke', sanctum_altars: 'des # Altars', sanctum_crystals: 'des # Kristalls',
+  ash_links: 'des # Kettenglieds', ash_arsenal: 'des # Waffenständers', ash_vents: 'des # Schlots', ash_urns: 'der # Urne',
+  cit_anchors: 'des # Bolzens', cit_crystals: 'des # Kristalls', cit_poison: 'des # Giftkrugs', cit_altars: 'des # Altars',
+};
+const NTH = ['ersten', 'zweiten', 'dritten'];
 addQuest('seals', {
+  waves(w) { const q = questOf(w), of = SEAL_OF[q.id], n = NTH[q.done]; return of && n ? `Wächter ${of.replace('#', n)}` : null; },
   plan(marks) { for (const r of marks) r.lock = true; },
   place(s, m, n) { if (!m) return; putMark(s, { ...m, prompt: '' }, n); s.put('candles', -1.7, 0.7); s.put('candles', 1.7, 0.7); },
   setup() {},
@@ -23,7 +33,7 @@ addQuest('seals', {
       const waves = [compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 0.95), r.depth), ...(q.done ? [compose(w, waveBudget(w, r.depth, 0.8), r.depth, partyOf(w).keyElites)] : [])];
       startFight(w, r.id, { kind: 'key', lock: true, waves, onDone: () => {
         const at = markThing(w, n) ?? r, last = q.done + 1 >= q.need; fx(w, at, 'seal_break', 'arcane', 6); w.emit({ type: 'shake', x: at.x, z: at.z, power: 0.7 }); healOrb(w, r.x, r.z, last ? 0.5 : 0.3);
-        markDone(w, n, last ? {} : { boon: 'Das Siegel bricht' }); if (last) { const e = endRoom(w); openExit(w, e.x, e.z, e.id); w.mem.chase = 2.5; }
+        markDone(w, n, last ? {} : { boon: 'Lohn des Kampfes' }); if (last) { const e = endRoom(w); openExit(w, e.x, e.z, e.id); w.mem.chase = 2.5; }
       } });
     });
     if (w.mem.chase === undefined) return; const end = endRoom(w), hero = w.players.find((p) => w.isAlive(p) && inRoom(end, p, -2));

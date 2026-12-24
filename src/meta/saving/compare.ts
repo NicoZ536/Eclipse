@@ -27,8 +27,8 @@ export function contentSum(raw: unknown): string {
   const body: Record<string, unknown> = { ...rest }; if (p.worlds && typeof p.worlds === 'object') { const { resources, hub, story } = p; for (const k of ['resources', 'hub', 'story', 'world']) delete body[k]; body.worlds = { ...p.worlds, [worldOf(p)]: { resources, hub, story } }; }
   return checksum(JSON.stringify(sorted({ ...body, characters: Array.isArray(p.characters) ? p.characters.map((c) => (c && typeof c === 'object' ? { ...c, playTime: 0, playedAt: undefined } : c)) : [] })));
 }
-/** Feste Feldreihenfolge: Nach dem Prüfen durch `repairProfile` stehen Felder mitunter anders. */
-function sorted(v: unknown): unknown { if (Array.isArray(v)) return v.map(sorted); if (!v || typeof v !== 'object') return v; const o: Record<string, unknown> = {}; for (const k of Object.keys(v).sort()) { const x = (v as Record<string, unknown>)[k]; if (x !== undefined) o[k] = sorted(x); } return o; }
+/** Feste Feldreihenfolge: Nach dem Prüfen durch `repairProfile` stehen Felder mitunter anders. Die Ablage für ältere Fassungen (shelf.ts) wiederholt nur, was schon dasteht, und zählt nicht. */
+function sorted(v: unknown): unknown { if (Array.isArray(v)) return v.map(sorted); if (!v || typeof v !== 'object') return v; const o: Record<string, unknown> = {}; for (const k of Object.keys(v).sort()) { const x = (v as Record<string, unknown>)[k]; if (x !== undefined && k !== 'later') o[k] = sorted(x); } return o; }
 /** Was nie rückwärts laufen sollte (docs/befunde/speicherabgleich.md, E): nur Warnzeichen, nie Grund zum Ablehnen. */
 export function setbacks(before: ProfileSave, after: ProfileSave): number {
   let n = 0; const less = (a: number | undefined, b: number | undefined) => { if ((b ?? 0) < (a ?? 0)) n++; };

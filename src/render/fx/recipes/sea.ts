@@ -7,15 +7,16 @@ import { TAU, tall, type Stage } from './util';
 
 type FxEv = Extract<SimEvent, { type: 'fx' }>;
 type Draw = (st: Stage, e: FxEv) => void;
-const sin = Math.sin, cos = Math.cos, GISCHT: Tone = ['#eef6f4', '#7fa4a8'], NEBEL: Tone = ['#dfe6e0', '#8a979a'], SCHLICK: Tone = ['#8d7f68', '#3f382f'], MUSCHEL: Tone = ['#f0e2ca', '#a08a70'], TANG: Tone = ['#9cb060', '#3c5232'], GOLD = '#ffd58a';
+const sin = Math.sin, cos = Math.cos, GOLD = '#ffd58a';
+export const GISCHT: Tone = ['#eef6f4', '#7fa4a8'], NEBEL: Tone = ['#dfe6e0', '#8a979a'], SCHLICK: Tone = ['#8d7f68', '#3f382f'], MUSCHEL: Tone = ['#f0e2ca', '#a08a70'], TANG: Tone = ['#9cb060', '#3c5232'];
 const ex = (e: FxEv) => e.x2 ?? e.x, ez = (e: FxEv) => e.z2 ?? e.z, to = (e: FxEv) => Math.atan2(ex(e) - e.x, ez(e) - e.z), far = (e: FxEv) => Math.hypot(ex(e) - e.x, ez(e) - e.z);
 const topOf = (st: Stage, x: number, z: number) => { for (const a of st.s?.state.actors ?? []) if (Math.hypot(a.x - x, a.z - z) < 1.6) return tall(a); return 2; };
 /** Wasser spritzt rundum, dazu Gischt */
-const splash = (k: FxKit, x: number, z: number, n: number, p = 1, r = 0.6) => { drops(k, x, z, n, 0.26 * p, { speed: 4 * p, up: 5.5 * p, r }); cloud(k, x, z, Math.ceil(n / 3), 0.7 * p, GISCHT, { r, speed: 2.4 * p }); k.decal({ sprite: SPR.ring, x, z, r: r + 1.3 * p, color: '#d6ecea', life: 0.7, from: 0.3, alpha: 0.8 }); };
+export const splash = (k: FxKit, x: number, z: number, n: number, p = 1, r = 0.6) => { drops(k, x, z, n, 0.26 * p, { speed: 4 * p, up: 5.5 * p, r }); cloud(k, x, z, Math.ceil(n / 3), 0.7 * p, GISCHT, { r, speed: 2.4 * p }); k.decal({ sprite: SPR.ring, x, z, r: r + 1.3 * p, color: '#d6ecea', life: 0.7, from: 0.3, alpha: 0.8 }); };
 /** Nebelschwaden, die sich lösen */
-const mist = (k: FxKit, x: number, z: number, n: number, r: number, size = 1.1, c: Tone = NEBEL) => cloud(k, x, z, n, size, c, { r, speed: 1.4, up: 0.8, life: 1.1, alpha: 0.75 });
+export const mist = (k: FxKit, x: number, z: number, n: number, r: number, size = 1.1, c: Tone = NEBEL) => cloud(k, x, z, n, size, c, { r, speed: 1.4, up: 0.8, life: 1.1, alpha: 0.75 });
 /** Schall: Ringe in der Luft, je größer `r`, desto weiter */
-const ring = (k: FxKit, x: number, y: number, z: number, r: number, n: number, color = GOLD) => { for (let i = 0; i < n; i++) k.emit({ sprite: SPR.ring, n: 1, x, y, z, delay: i * 0.12, life: 0.55, size: r * 0.3, grow: 4.6, color, hdr: 1.3, alpha: 0.7, keep: true }); };
+export const ring = (k: FxKit, x: number, y: number, z: number, r: number, n: number, color = GOLD) => { for (let i = 0; i < n; i++) k.emit({ sprite: SPR.ring, n: 1, x, y, z, delay: i * 0.12, life: 0.55, size: r * 0.3, grow: 4.6, color, hdr: 1.3, alpha: 0.7, keep: true }); };
 /** Bogenwurf mit einer Leine dahinter */
 const line = (st: Stage, e: FxEv, c: string) => { const k = st.k, d = to(e), y = topOf(st, e.x, e.z) * 0.8, L = far(e); let x = e.x, z = e.z, h = y; for (let i = 1; i <= 7; i++) { const t = i / 7, X = e.x + sin(d) * L * t, Z = e.z + cos(d) * L * t, Y = y * (1 - t) + sin(t * Math.PI) * 1.6 + 0.2; k.beam(x, h, z, X, Y, Z, c, 0.03, 0.4, 0); x = X; z = Z; h = Y; } };
 /** Horn über dem Wasser: Wellen laufen durchs ganze Bild; steigend hell, fallend dunkel */

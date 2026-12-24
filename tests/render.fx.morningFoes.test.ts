@@ -59,7 +59,7 @@ describe('Namen des Blattes', () => {
 });
 describe('Körper', () => {
   it('stehen in der Reihenfolge ihrer Nummern und sind so sparsam wie die übrigen', () => {
-    const own = morningFoeSolids(), all = zoneGeometries(), shots = shotGeometries(); expect(Object.values(ZONE_SOLID)).toEqual(all.map((_, i) => i)); expect(Object.values(SHOT)).toEqual(shots.map((_, i) => i)); expect(ZONE_SOLID.sail).toBe(all.length - own.length); expect(SHOT.crow).toBe(shots.length - morningFoeShots().length);
+    const own = morningFoeSolids(), all = zoneGeometries(), shots = shotGeometries(); expect(Object.values(ZONE_SOLID)).toEqual(all.map((_, i) => i)); expect(Object.values(SHOT)).toEqual(shots.map((_, i) => i)); expect(ZONE_SOLID.sail).toBe(ZONE_SOLID.runnerA /* danach die Unterstadt */ - own.length); expect(SHOT.crow).toBe(SHOT.bowl - morningFoeShots().length);
     own.forEach((g, i) => { const p = g.getAttribute('position'), name = Object.keys(ZONE_SOLID)[ZONE_SOLID.sail + i]!; for (let k = 0; k < p.count; k++) if (!Number.isFinite(p.getX(k) + p.getY(k) + p.getZ(k))) throw new Error(name); expect(tris(g), name).toBeGreaterThan(20); expect(tris(g), name).toBeLessThan(760); }); for (const g of morningFoeShots()) expect(g.tris).toBeLessThan(1000);
   });
   it('Bodenbilder schließen lückenlos an die der Jagd an und kommen alle im Shader vor', () => { const n = Object.keys(HUNT_ART).length; expect(Object.values(DAWN_ART)).toEqual(Object.values(DAWN_ART).map((_, i) => n + i)); const body = GROUND_FRAG.slice(GROUND_FRAG.indexOf('void sDawn')), used = Object.keys(DAWN_ART).filter((k) => body.includes(`n${k[0]!.toUpperCase()}${k.slice(1)}(v)`)); expect(used).toEqual(Object.keys(DAWN_ART)); });
