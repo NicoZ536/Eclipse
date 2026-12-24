@@ -12,7 +12,8 @@ import { banish, fx } from '../../events/kit';
 import { foesHere, say } from './kit';
 
 reg(Enemies, { ...thingDef('beat_core', 'Brutkern', 'Ruft immer neue Gegner. Zerschlage ihn zuerst.', 780, 0.9), scale: 1.35, brain: 'beat_core' });
-/** Abstand zwischen zwei Rufen desselben Kerns, s; so viele laufen höchstens herum */ const CALL = 7.5, MOST = 5;
+/** Abstand zwischen zwei Rufen desselben Kerns, s; so viele laufen höchstens herum */ const CALL = 7.5, MOST = 5; /** Danach ermüden die Kerne und rufen immer seltener, s: Wer allein und mit wenig Schaden kämpft, käme sonst nie zum Kern durch */ const TIRED = 120;
+const pause = (t: number) => CALL * (1 + Math.max(0, t - TIRED) / 40);
 const cores = (w: World, b: Beat) => ((b.mem.cores ?? []) as { id: number; k: number }[]).filter((c) => { const a = w.actor(c.id); return !!a && !a.dead; });
 addBeat('nest', {
   near: 2, call: 'Zerschlagt die Brutkerne, sonst kommen immer mehr!',
@@ -25,7 +26,7 @@ addBeat('nest', {
     if (q && l.length) w.status(q, 'fortify', 0.4);
     if (!l.length) { banish(w, b.mem.brood, 'shadow'); if (!b.quarry) endBeat(w, b); return; }
     for (const c of l) {
-      if (b.t < (b.mem[`c${c.k}`] ?? 0)) continue; b.mem[`c${c.k}`] = b.t + CALL; const brood = (b.mem.brood as number[]).filter((id) => { const o = w.actor(id); return !!o && !o.dead; }).length; /* auch wer den Helden aus dem Raum gefolgt ist: Sonst käme beim Zurückweichen endlos Nachschub */ if (Math.max(brood, foesHere(w, b).length - l.length) >= MOST + w.players.length || foeRoom(w) < 1) continue; const a = w.actor(c.id)!, n = w.players.length > 2 ? 3 : 2; fx(w, a, 'summon_circle', 'shadow', 1.6);
+      if (b.t < (b.mem[`c${c.k}`] ?? 0)) continue; b.mem[`c${c.k}`] = b.t + pause(b.t); const brood = (b.mem.brood as number[]).filter((id) => { const o = w.actor(id); return !!o && !o.dead; }).length; /* auch wer den Helden aus dem Raum gefolgt ist: Sonst käme beim Zurückweichen endlos Nachschub */ if (Math.max(brood, foesHere(w, b).length - l.length) >= MOST + w.players.length || foeRoom(w) < 1) continue; const a = w.actor(c.id)!, n = w.players.length > 2 ? 3 : 2; fx(w, a, 'summon_circle', 'shadow', 1.6);
       for (let k = 0; k < n; k++) { const an = exact.atan2(b.room.x - a.x, b.room.z - a.z) + (k - (n - 1) / 2) * 0.8, e = w.spawnEnemy((b.opts.foe as EnemyId) ?? b.looks.brood, a.x + exact.sin(an) * 2, a.z + exact.cos(an) * 2, { level: w.mem.level, look: 'emerge', roomId: b.room.id }); e.mem.alert = true; b.mem.brood.push(e.id); }
     }
   },
