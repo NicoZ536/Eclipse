@@ -81,7 +81,7 @@ export const ashlands: ChapterDef = {
     {
       id: 'ash_glass', kind: 'traces', by: 'brannoc', name: 'Glas für die Laternen', what: 'Glutglas', sites: ['q_ash_glass'], beats: ['sleepers', 'falling', 'runner'],
       acts: [{ foe: 'thorn_beast', line: 'Schleicht an den Bestien vorbei' }, { line: 'Weicht den Glasscherben aus' }, { line: 'Holt den Dieb mit dem Glutglas ein' }],
-      why: 'Auf der Hofmauer sind drei Laternen gesprungen, und die Wache sieht nachts nichts mehr. In einer engen Schlucht wächst Glutglas, aus dem Brannoc neue macht.',
+      why: 'Auf der Hofmauer sind drei Laternen gesprungen, und die Wache sieht nachts nichts. Aus dem Glutglas in der engen Schlucht macht Brannoc neue.',
       mark: { look: 'obsidian', prompt: 'Glutglas abschlagen', hold: 1.6 },
       goal: 'Schlagt Glutglas ab', found: ['Das reicht für die erste Laterne. Aber das war laut!', 'Das reicht für zwei Laternen.', 'Das reicht für alle drei. Jetzt haben euch die Verlorenen gefunden!'],
       then: 'Besiegt die Verlorenen', won: 'Brannoc hat genug Glas. Heute Nacht leuchten wieder alle Laternen.',
@@ -166,8 +166,8 @@ export const ashlands: ChapterDef = {
       won: 'Rostzahn ist besiegt. Die Karren können wieder fahren.',
     },
     {
-      id: 'ash_caller', kind: 'hunt', by: 'ysolde', name: 'Der Glutrufer', what: 'Kämpfe', sites: ['q_ash_caller'], beats: ['nest', 'clues', 'duel'], foe: 'embercaller',
-      acts: [{ line: 'Zerschlagt die Glutnester auf der Insel' }, { line: 'Findet den echten Glutrufer im Rauch' }, null],
+      id: 'ash_caller', kind: 'hunt', by: 'ysolde', name: 'Der Glutrufer', what: 'Kämpfe', sites: ['q_ash_caller'], beats: ['clues', 'falling', 'duel'], foe: 'embercaller',
+      acts: [{ line: 'Findet den echten Glutrufer im Rauch' }, { line: 'Weicht der Glut aus, die er vom Himmel ruft' }, null],
       why: 'Ein Schamane ruft auf den Inseln im Glutfluss jede Nacht neue Glutteufel. Ysolde hat mitgezählt: Gestern waren es vierzig. Es dürfen nicht mehr werden.',
       goal: 'Findet den Glutrufer', found: ['Er verschwindet im Rauch und taucht auf der nächsten Insel auf!', 'Er wird schwächer und flieht zu seinem Rufplatz!'],
       won: 'Der Glutrufer ist besiegt. Aus dem Krater kommen keine neuen Glutteufel mehr.',

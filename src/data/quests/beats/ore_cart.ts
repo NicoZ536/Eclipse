@@ -5,11 +5,11 @@
 import type { Interactable } from '../../../contracts/sim';
 import { TAU, dist, hypot } from '../../../core/math';
 import type { World } from '../../../sim/World';
-import { fightIn, startFight } from '../../../sim/world/api';
+import { fightIn } from '../../../sim/world/api';
 import { addBeat, endBeat, thingsOf, type Beat, type BeatPlan } from '../../../sim/world/quests/beats';
 import { beatThing } from '../../../sim/world/quests/beatmap';
 import { fx } from '../../events/kit';
-import { breather, crew } from '../crew';
+import { battle, troops } from './kit';
 
 /** Tempo in m/s */ const SPEED = 13; /** Pause, bis sie wieder anzustoßen ist, s */ const REST = 5; /** halbe Breite der Lore */ const WIDE = 1.5; const PROMPT = 'Lore anstoßen';
 /** Schaden als Anteil am Leben: gewöhnliche Gegner, Elite, benannte Beute */ const HIT = [0.7, 0.35, 0.06] as const;
@@ -40,7 +40,7 @@ addBeat('ore_cart', {
     }
   },
   call: 'Volle Loren! Stoßt sie an, wenn Gegner auf dem Gleis stehen.',
-  start(w, b) { if (!b.quarry) startFight(w, b.room.id, { kind: 'ambush', waves: [crew(w, b.room.depth, 0.9), crew(w, b.room.depth, 0.85), crew(w, b.room.depth, 0.8, 1)], onWave: () => breather(w, b.room) }); },
+  start(w, b) { battle(w, b, troops(w, b, 0.9, 0.85, 0.8)); },
   can: (_w, _b, i) => i.state === 0 && i.data.role === 'cart',
   use(w, b, i, by) {
     const t = tracksOf(i), dir = dist(i.x, i.z, t.ax, t.az) < dist(i.x, i.z, t.bx, t.bz) ? 1 : -1, m = memo(b); i.state = 1; i.prompt = ''; m.ran = true; m.rolls.push({ id: i.id, s: 0, dir, hit: [] });

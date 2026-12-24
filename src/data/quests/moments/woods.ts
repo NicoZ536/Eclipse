@@ -49,7 +49,7 @@ addMoment('woods_fog', { mark(w, n) { const g = questOf(w).marks[n]!; glow(w, g,
 /** Am Sägeplatz schlagen die Holzfäller die Keile weg, und ein ganzer Holzstapel rollt durch die Angreifer. */
 addMoment('woods_cutters', { tick(w, _dt, m) { const r = endRoom(w); if (questOf(w).done < questOf(w).need || !lastWave(w, r.id) || !once(m, 'roll')) return; tell(w, '„Baum fällt!“ Die Holzfäller lassen einen ganzen Holzstapel losrollen!', 'good'); shake(w, r, 0.9); sweep(w, r, Math.PI / 4, 'barrel_run', 'physical', 0.6); } });
 /** Im letzten Raum tritt der Rabenjäger in seine eigene Falle. */
-addMoment('woods_hunter', { tick(w, _dt, m) { const a = cornered(w, 0.18); if (!a || !once(m, 'snap')) return; tell(w, 'Er ist in seine eigene Falle getreten! Jetzt!', 'good'); fx(w, a, 'lock_snap', 'physical', 2.4); shake(w, a, 0.6); w.status(a, 'stun', 3.2); w.status(a, 'vulnerable', 6); } });
+addMoment('woods_hunter', { tick(w, _dt, m) { const a = cornered(w, 0.18); if (!a || !once(m, 'snap')) return; tell(w, 'Er ist in seine eigene Falle getreten! Jetzt!', 'good'); fx(w, a, 'chain_break', 'physical', 2.4); shake(w, a, 0.6); w.status(a, 'stun', 3.2); w.status(a, 'vulnerable', 6); } });
 /** Die sterbende Hecke greift nach den Verfolgern. */
 addMoment('woods_thorns', {
   mark(w, n) { if (n !== 2) return; const r = last(w); tell(w, 'Die Hecke stirbt und greift nach allem, was euch verfolgt!', 'good'); shake(w, r, 0.9); rings(w, r, 'thorn_ring', 'poison', { n: 5, hit: 1, status: [{ id: 'root', dur: 2.5 }] }); },
@@ -97,7 +97,7 @@ addMoment('valtheris_ambush', { tick(w, _dt, m) { if (w.mem.chase === undefined)
 /** Die Kutsche ist oben: Hunderte Briefe wirbeln durch die Luft, und einer ist für die Helden. */
 addMoment('valtheris_post', { mark(w, n) { if (n !== 2) return; tell(w, 'Hunderte Briefe wirbeln durch die Luft. Auf einem steht: „Danke für alles!“', 'good'); for (const p of up(w)) { fx(w, p, 'shrine_bless', 'spirit', 4); w.heal(null, p, p.stats.maxHp * 0.3); w.status(p, 'empower', 40); } } });
 /** Seine Hunde wachen auf und haben genug von ihm. */
-addMoment('valtheris_poacher', { tick(w, dt, m) { const a = cornered(w, 0.22); if (!a) return; if (once(m, 'dogs')) { tell(w, 'Seine Hunde sind aufgewacht und beißen ihm in die Beine!', 'good'); fx(w, a, 'howl', 'physical', 5); w.status(a, 'stun', 2); } if (every(m, 'bite', dt, 1.6, 0.4)) { hurt(w, a, 0.06, 'physical'); w.status(a, 'slow', 1.8); fx(w, a, 'lure_snap', 'physical', 1.2); } } });
+addMoment('valtheris_poacher', { tick(w, dt, m) { const a = cornered(w, 0.22); if (!a) return; if (once(m, 'dogs')) { tell(w, 'Seine Hunde sind aufgewacht und beißen ihm in die Beine!', 'good'); fx(w, a, 'howl', 'physical', 5); w.status(a, 'stun', 2); } if (every(m, 'bite', dt, 1.6, 0.4)) { hurt(w, a, 0.06, 'physical'); w.status(a, 'slow', 1.8); fx(w, a, 'pass_through', 'physical', 1.2); } } });
 /** Aus der Decke des hohlen Stamms tropft Harz. Gegner bleiben darin kleben. */
 addMoment('sanctum_resin', { tick(w, dt, m) { const r = last(w); if (!questOf(w).marks[2]?.done || !fightIn(w, r.id) || !every(m, 'drip', dt, 5, 2)) return; if (once(m, 'told')) tell(w, 'Von oben tropft Harz! Die Gegner bleiben darin kleben.', 'good'); for (const a of foes(w, r, r.r + 2).slice(0, 3)) trap(w, a, 'wax_pool', 'physical', 2.4, 0.3, [{ id: 'root', dur: 2.6 }, { id: 'vulnerable', dur: 3 }]); } });
 /** Die Sammler werfen am Rand des Pilzgrunds ihre Körbe um: Schlafpilze für alle. */

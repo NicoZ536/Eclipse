@@ -6,7 +6,7 @@ import { World } from '../src/sim/World';
 import { ASHLANDS } from '../src/sim/world/gen/sections/ashlands';
 import { ashlands } from '../src/sim/world/gen/regions/ashlands';
 import { beatAt, targetOf, thingsOf } from '../src/sim/world/quests/beats';
-import { Climaxes } from '../src/sim/world/quests/climax';
+import { Moments } from '../src/sim/world/quests/moments';
 import { markRooms } from '../src/sim/world/quests';
 import { setupFor, spec } from './helpers';
 import { InteractableHandlers } from '../src/sim/registry';
@@ -22,7 +22,7 @@ const slay = (w: World) => { for (const e of w.state.actors) if (e.team === 'foe
 describe('Aschelande: eigene Abschnitte', () => {
   it('dreiundzwanzig Aufträge, jeder mit Gelände, Räumen und Höhepunkt', () => {
     expect(IDS.length).toBe(23); for (const s of ASHLANDS) {
-      const own = ashlands.sections![s.id]!; expect(own, s.id).toBeDefined(); expect(Climaxes.find(s.id.slice(2)), s.id).toBeDefined(); expect(questText(s.id.slice(2))!.sites).toEqual([s.id]);
+      const own = ashlands.sections![s.id]!; expect(own, s.id).toBeDefined(); expect(Moments.find(s.id.slice(2)), s.id).toBeDefined(); expect(questText(s.id.slice(2))!.sites).toEqual([s.id]);
     }
   });
   it('kein Raumname kommt zweimal vor, und jeder Raum hat seinen eigenen Baustein', () => {
@@ -38,7 +38,7 @@ describe('Eigene Abläufe', () => {
   }, 30000);
   it('Abschrecken: Drei Güsse machen das Ziel frei, und wer trödelt, dem glüht es wieder auf', () => {
     const { w, p } = start('ash_fires', { beats: ['quench', 'guard', 'guard'] }), b = beatAt(w, 0)!; put(w, p, markRooms(w)[0]!); run(w, 1); const l = thingsOf(w, b, 'water'), h = InteractableHandlers.get('beat'); expect(l.length).toBe(3); expect(targetOf(w, b)!.data.wait).toBe(true); p.hp = p.stats.maxHp = 1e7;
-    h.use(w, l[0]!, p); expect(b.step).toBe(1); expect(h.canUse!(w, l[0]!, p)).toBe(false); run(w, 33, () => slay(w)); expect(b.step).toBe(0); expect(h.canUse!(w, l[0]!, p)).toBe(true);
+    h.use(w, l[0]!, p); expect(b.step).toBe(1); expect(h.canUse!(w, l[0]!, p)).toBe(false); run(w, 46, () => slay(w)); expect(b.step).toBe(0); expect(h.canUse!(w, l[0]!, p)).toBe(true);
     for (const i of l) h.use(w, i, p); expect(b.step).toBe(3); for (let k = 0; k < 6; k++) { slay(w); run(w, 1.5); } expect(b.phase).toBe('done'); expect(targetOf(w, b)!.data.wait).toBeUndefined();
   }, 30000);
 });
