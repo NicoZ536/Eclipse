@@ -631,7 +631,7 @@ vi_leave gruppe demand 32 -16 -16.4 _ _ _
 qu_trace auftrag demand 32 -5 -16.4,-16.3 _ _ _
 qu_step auftrag demand 24 -2.5 -16.4 587.5 _ _
 qu_goal gruppe demand 24 -8 -16.5 1046.3 _ _
-qu_chapter gruppe demand 24 -6 -16.5 1046.5 _ _
+qu_chapter gruppe demand 24 -3 -16.5 1046.5 _ _
 ak_aufgerichtet_c ton:c demand 16 1 -16.1 263 _ _
 ak_aufgerichtet_d ton:d demand 16 1 -16.1 294.2 _ _
 ak_aufgerichtet_e ton:e demand 16 1 -16.1 327.8 _ _

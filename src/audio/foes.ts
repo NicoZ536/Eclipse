@@ -32,7 +32,8 @@ export class Foes {
       case 'fx': {
         const at = { x: e.x, z: e.z }, f = FOE_FX[e.fx]; if (f) { desk.play({ name: f[0], bus: 'foe', prio: near(at, BLAST) ? PRIO.own : PRIO.normal, at, db: f[1], rate: f[3], limits: [{ key: `zone:${f[0]}`, every: f[2] }] }); break; }
         if (ARRIVE.has(e.fx) && e.x2 !== undefined && e.z2 !== undefined) { const to = { x: e.x2, z: e.z2 }; desk.play({ name: 'foe_blink', bus: 'foe', prio: near(to, NEAR) ? PRIO.own : PRIO.normal, at: to, limits: BLINK }); break; }
-        /* Festgelaufenes wird versetzt: der einzige Sprung ohne Herkunft */ if (e.fx === 'blink' && e.x2 === undefined) { desk.play({ name: 'foe_blink', bus: 'foe', prio: PRIO.back, at: { x: e.x, z: e.z }, db: -10, limits: BLINK }); break; }
+        /* Ein Gejagter verschwindet auf der Flucht: ein Sprung ohne Ziel, tiefer und weit zu hören */ if (e.fx === 'mist_step') { desk.play({ name: 'foe_blink', bus: 'foe', prio: PRIO.key, at, db: 3, rate: 0.8, far: true, limits: [] }); break; }
+        /* Festgelaufenes wird versetzt: der einzige andere Sprung ohne Ziel */ if (e.fx === 'blink' && e.x2 === undefined) { desk.play({ name: 'foe_blink', bus: 'foe', prio: PRIO.back, at: { x: e.x, z: e.z }, db: -10, limits: BLINK }); break; }
         if (e.fx === 'mend_beam' || e.fx === 'regen') { desk.play({ name: 'foe_heal', bus: 'foe', prio: PRIO.normal, at: { x: e.x2 ?? e.x, z: e.z2 ?? e.z }, db: e.fx === 'regen' ? -8 : 0, limits: MEND }); break; }
         const n = e.fx.startsWith('impact_') ? impactSound(e.element) : null; if (n && (!me || Math.hypot(e.x - me.x, e.z - me.z) > 1)) desk.play({ name: n, bus: 'ally', prio: PRIO.back, at, db: -3, limits: FOREIGN }); break;
       }

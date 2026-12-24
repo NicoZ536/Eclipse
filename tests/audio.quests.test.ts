@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Cue } from '../src/audio/desk';
-import { Quests } from '../src/audio/quests';
+import { REFERENCE, infoOf } from '../src/audio/mix';
+import { LOUDNESS } from '../src/audio/music';
+import { Foes } from '../src/audio/foes';
+import { Quests, questSounds } from '../src/audio/quests';
 
 const desk = () => { const heard: Cue[] = []; return { heard, names: () => heard.map((c) => c.name), desk: { play: (c: Cue) => { heard.push(c); return true; }, loop() {}, stop() {} } as any }; };
 
@@ -13,4 +16,15 @@ describe('Fortschritt der Aufträge', () => {
     }
   });
   it('wer dazukommt, hört Vergangenes nicht; Bossaufträge haben keine Teile', () => { const a = desk(), q = new Quests(); q.update(at('seals', 2), a.desk); expect(a.names()).not.toContain('qu_step'); const b = desk(), r = new Quests(); r.update(at('boss', 0), b.desk); r.update(at('boss', 1), b.desk); expect(b.names()).not.toContain('qu_step'); });
+});
+describe('Jagd', () => {
+  it('der Gejagte verschwindet nicht lautlos: ein weit tragender Laut an seinem Ort, vorgeladen', () => {
+    const a = desk(), me: any = { id: 1, x: 0, z: 0 }; new Foes().handle({ type: 'fx', fx: 'mist_step', x: 20, z: 3, r: 2, element: 'shadow' }, me, () => undefined, a.desk);
+    expect(a.heard).toMatchObject([{ name: 'foe_blink', at: { x: 20, z: 3 }, far: true }]); expect(questSounds({ id: 'woods_hunter', kind: 'hunt' })).toContain('foe_blink');
+  });
+});
+describe('Ergebnisbild', () => {
+  it('die geschaffte Etappe steht vor der Siegesmusik und über den Bestätigungen daneben', () => {
+    const level = infoOf('qu_chapter').level; expect(level).toBeGreaterThanOrEqual(infoOf('ui_talent').level + 3); expect(REFERENCE + level).toBeGreaterThanOrEqual(LOUDNESS.end - 3);
+  });
 });
