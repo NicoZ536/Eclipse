@@ -81,7 +81,7 @@ export const ashlands: ChapterDef = {
     {
       id: 'ash_glass', kind: 'traces', by: 'brannoc', name: 'Glas für die Laternen', what: 'Glutglas', sites: ['q_ash_glass'], beats: ['sleepers', 'falling', 'runner'],
       acts: [{ foe: 'thorn_beast', line: 'Schleicht an den Bestien vorbei' }, { line: 'Weicht den Glasscherben aus' }, { line: 'Holt den Dieb mit dem Glutglas ein' }],
-      why: 'Auf der Hofmauer sind drei Laternen gesprungen, und die Wache sieht nachts nichts mehr. In einer engen Schlucht wächst Glutglas, aus dem Brannoc neue macht.',
+      why: 'Drei Laternen auf der Hofmauer sind gesprungen, und die Wache sieht nichts. Brannoc macht neue aus Glutglas. Das wächst in einer engen Schlucht.',
       mark: { look: 'obsidian', prompt: 'Glutglas abschlagen', hold: 1.6 },
       goal: 'Schlagt Glutglas ab', found: ['Das reicht für die erste Laterne. Aber das war laut!', 'Das reicht für zwei Laternen.', 'Das reicht für alle drei. Jetzt haben euch die Verlorenen gefunden!'],
       then: 'Besiegt die Verlorenen', won: 'Brannoc hat genug Glas. Heute Nacht leuchten wieder alle Laternen.',
