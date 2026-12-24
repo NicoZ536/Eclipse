@@ -19,9 +19,9 @@ const TIME: Record<Rank, [number, number]> = { free: [6, 9], story: [8, 12], bos
 /** Auf der Karte misst sich Leerlauf etwas länger als im Grundriss: Der Bot weicht Hindernissen aus. */ const EMPTY = 50;
 interface Row { id: string; region: string; kind: string; rank: Rank; own: boolean; seed: number; cls: string; phase: string; bot: number; human: number; walk: number; empty: number; carry: number; downs: number; stuck: string }
 const env = process.env, list = (v?: string) => v?.split(',');
+const classes = (list(env.CLS) ?? CLASS_IDS) as ClassId[];
 if (env.SUM) sum(list(env.SUM)!.flatMap((f) => JSON.parse(readFileSync(f, 'utf8')) as Row[])); else play();
 
-const classes = (list(env.CLS) ?? CLASS_IDS) as ClassId[];
 /** Held aus einem Spielstand zu Beginn dieses Kapitels, auf dem Level der gemessenen Laufbahnen */
 function kit(cls: ClassId, chapter: RegionId, level: number) { const p = JSON.parse(readFileSync(`${env.KIT}-${cls}-${chapter}.json`, 'utf8')) as ReturnType<typeof newProfile>, c = p.characters[0]!; c.level = Math.max(c.level, level); return buildSetup(p, c); }
 
