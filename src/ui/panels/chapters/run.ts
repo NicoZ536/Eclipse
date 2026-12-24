@@ -18,6 +18,8 @@ export function questLine(run: Pick<RunState, 'quest'>): Child[] {
   const t = run.quest && questText(run.quest.id); return t ? [h('b', t.name), h('p.map-why', t.why)] : [h('b', 'Auftrag')];
 }
 export const questHeading = (q: NonNullable<RunSummary['quest']>, ending: 'won' | 'lost' | 'cut'): string => (ending === 'cut' ? 'Verbindung abgerissen' : !q.complete ? 'Auftrag nicht erfüllt' : questText(q.id)?.kind === 'boss' ? questText(q.id)!.won || 'Geschafft!' : 'Auftrag erfüllt!');
+/** Das Kapitel rückt weiter: Etappe geschafft oder sein Boss besiegt. Dafür gibt es einen eigenen Klang. */
+export const movesOn = (q: RunSummary['quest']): boolean => !!q && (!!q.stageUp || (q.complete && questText(q.id)?.kind === 'boss'));
 /** Wo das Kapitel jetzt steht */
 export function chapterCard(p: ProfileSave, region: RegionId): HTMLElement | null {
   const v = chapterView(p, region); return v ? h('section.result-chapter', stageDots(v), h('p', v.done ? (region === 'citadel' ? 'Letztes Kapitel abgeschlossen. Die Sonne geht wieder auf!' : 'Kapitel abgeschlossen') : stageLine(v))) : null;

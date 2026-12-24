@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Cue } from '../src/audio/desk';
 import { REFERENCE, infoOf } from '../src/audio/mix';
 import { LOUDNESS } from '../src/audio/music';
+import { CHAPTERS } from '../src/data/chapters';
+import { movesOn } from '../src/ui/panels/chapters/run';
 import { Foes } from '../src/audio/foes';
 import { Quests, questSounds } from '../src/audio/quests';
 
@@ -26,5 +28,9 @@ describe('Jagd', () => {
 describe('Ergebnisbild', () => {
   it('die geschaffte Etappe steht vor der Siegesmusik und über den Bestätigungen daneben', () => {
     const level = infoOf('qu_chapter').level; expect(level).toBeGreaterThanOrEqual(infoOf('ui_talent').level + 3); expect(REFERENCE + level).toBeGreaterThanOrEqual(LOUDNESS.end - 3);
+  });
+  it('Kapitelende: Der Sieg über den Boss klingt wie eine geschaffte Etappe, in jedem Kapitel; ein freier Auftrag und eine Niederlage nicht', () => {
+    for (const c of Object.values(CHAPTERS)) { expect(movesOn({ id: c.boss.id, complete: true, next: '' }), c.boss.id).toBe(true); expect(movesOn({ id: c.boss.id, complete: false, next: '' })).toBe(false); expect(movesOn({ id: c.pool[0]!.id, complete: true, next: '' })).toBe(false); expect(movesOn({ id: c.stages[0]!.story.id, complete: true, stageUp: true, next: '' })).toBe(true); }
+    expect(movesOn(undefined)).toBe(false);
   });
 });
