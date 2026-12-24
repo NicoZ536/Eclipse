@@ -127,7 +127,7 @@ export const morningland: ChapterDef = {
   back: [
     {
       id: 'morning_glass', kind: 'salvage', by: 'brannoc', name: 'Das Glas für Linns Zimmer', what: 'Glaskisten', sites: ['a_haus', 'a_rand', 'a_ader'],
-      why: 'Nesrin hatte für Linns kaltes Zimmer Spiegelglas bestellt. Es kam drei Tage zu spät und wurde nie ausgepackt. Brannoc will es im Sommerhaus einsetzen.',
+      why: 'Karhaz hatte für Linns kaltes Zimmer Spiegelglas bestellt. Es kam drei Tage zu spät und wurde nie ausgepackt. Brannoc will es im Sommerhaus einsetzen.',
       mark: { look: 'crate', prompt: 'Glaskiste aufheben', hold: 0.8 },
       goal: 'Bringt das Glas zum Karren', found: ['Die erste Kiste ist verladen. Auf dem Deckel steht: „Für Linn, bitte vorsichtig.“', 'Die zweite ist verladen. Nichts klirrt, zum Glück.', 'Alle Kisten sind verladen! Jetzt darf nur niemand darauf herumtrampeln.'],
       then: 'Verteidigt das Glas', won: 'Das Glas ist heil. Nach hundert Jahren wird doch noch ein warmes Zimmer daraus.',

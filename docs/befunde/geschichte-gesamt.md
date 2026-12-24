@@ -225,6 +225,34 @@ Reesas Wunsch ist ein guter Grund und auch ohne die anderen Etappen verständlic
 Nichts davon ist geändert. Widersprüche zur Geschichte habe ich nicht gefunden.
 - Einzige Stelle zum Nachrechnen: Der Film zu Kapitel 4 legt alle fünf Splitter zusammen, danach gibt Reesa drei für das innere Tor mit. Das geht auf: Den vierten behält sie für das Portal (sagt sie im Gespräch), der fünfte ist ihr eigener.
 
-## 5. Offen
+## 5. Die Kapitel nach dem Ende gegen die Gesamtgeschichte
+Gelesen am Text der Zweige: Frostkrone (`h-beute`), Wüste (`p-klang`), Nebelmeer (`l-pruefung`), Unterstadt (`i-leistung`), dazu das Land im Morgen. Geändert habe ich nur mein eigenes Kapitel, alles andere ist hier für die Besitzer gemeldet.
+
+### Frostkrone · Besitzer H
+- **Linns Sachen in der Winterburg:** Linn ist auf dem Weg dorthin erfroren und nie angekommen. Decke, Bilderbuch und neue Handschuhe können dort nur auf sie gewartet haben. Ein Halbsatz in `frost_things` reicht: „Für Linns Besuch lagen dort schon Decke, Buch und Handschuhe bereit.“
+- **Edda und der Schlitten:** `frost_sled` sagt, Edda warte seit hundert Jahren auf einen Schlitten. In Halvars Aufzeichnungen (`data/story/frost.ts`) steht der leere große Reiseschlitten schon im Hof, und sie trägt jedes Feuer zu ihm. Besser: „Edda bringt jedes Feuer zu einem leeren Schlitten. Also bringt ihr einen, der nicht leer ist.“
+- Halvar, Schlüssel, Burgbuch und der Film passen.
+
+### Wüste · Besitzer P
+- **Tarik stellt sich zweimal vor:** Im Auftrag `Tarik putzt Spiegel` begleitet man ihn, danach sagt er im Hof „Ich bin Tarik, der Lampenmacher“ (`talk_tarik`, Schritt a). Dafür braucht der Satz eine zweite Fassung, etwa „Da bin ich! Diesmal ohne Lappen, den habe ich in der Wüste verloren.“
+- **Kasimir und Jorid:** passt zu ihrer Befreiung aus dem Jagdhaus. „Hundert Jahre nur Hauptleute gezeichnet“ geht auf, sie saß im Eis fest.
+- Nesrin hält euch auch mit den Lampen für Diebe: passt zu ihrem ersten Satz im Kampf.
+
+### Nebelmeer · Besitzer L
+- **Wo Elskes Bruder lebte:** Das Herz sagt „Für meinen Bruder in der Stadt“, das stimmt mit Elskes Tagebuch überein („Mein Bruder will in der Stadt bleiben“). Swantjes erster Satz (`talk_swantje_falk`) sagt dagegen „einen Bruder an der Küste“. Dort „in der Stadt“ einsetzen.
+- **Zahl der Feuer:** Im Kapitel brennen vor Runa alle drei, in der freien Fahrt genügen zwei. Beides ist erklärt, nur Reesas „Zwei Feuer brennen, das dritte …“ darf nicht in einer freien Fahrt erscheinen.
+- Runas Versprechen, Harms Befehl, Sönkes Söhne und die neunzehn Schiffe passen.
+
+### Unterstadt · Besitzer I
+- **Runas Schlüssel fehlt in den Aufträgen:** Reesa und Ysolde erklären ihn vorher, im Kapitel öffnet ihn aber niemand. In `Dreimal kurz` oder an der großen Tür sollte er einmal vorkommen, sonst fragt man sich, wozu er gut war.
+- **Reihenfolge:** Reesa sagt vor der ersten Reise schon, dass die Leute nichts mehr sehen und jeden Schritt hören. Im ersten Auftrag wird erst geklopft, um zu erfahren, ob dort jemand ist. Reesas Satz etwas vorsichtiger fassen oder das Klopfen als Antwort nehmen („dann wissen wir, wo sie sind“).
+- Sechzig Leute, Wenzel, Greta und Osrics Angst passen. Brannocs Urgroßvater, von dem er nur Zeichnungen kennt, auch.
+
+### Land im Morgen · eigenes Kapitel
+- Beim Lesen berichtigt: Das Spiegelglas für Linns Zimmer hat Karhaz bestellt, nicht Nesrin. Von ihr stammt nur die Zeichnung.
+- Berta war Köchin bei Karhaz, nicht bei Albrecht. Sie hat ihm damals geschrieben, darum steht sie jetzt mit Halvar und Edda im Garten.
+- Bodo, Egil und Wenzel stammen aus Jagdbrett, Türen und Unterstadt und haben dort schon aufgehört.
+
+## 6. Offen
 - `l-jagd` war beim Lesen noch nicht vorhanden. Kommen dort neue Texte für das Jagdbrett dazu, sind sie hier nicht geprüft.
 - Die neuen Sätze für Etappe 2 bis 8 sind am Text geprüft, nicht im Spiel, denn die Zweige gehören anderen Sitzungen.
