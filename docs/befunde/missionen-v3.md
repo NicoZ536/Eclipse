@@ -89,6 +89,7 @@ Geprüft wurde im Emulator und mit dem Bot, nicht auf einem echten iPhone und ni
 - `world.valtheris`: Was sich berühren darf, steht jetzt nur noch in `gen/mingle`; gezählt wird, was man sieht.
 - `ash.missions`, `ai.boss.sea`: Der Lorentest hält den Helden am Leben, weil er nur die Lore prüft. Den Felsen im Bosstest fehlte die Spielart.
 - Prüfbot (`tests/world.bot.ts`): Beim Schleichen hielt er sich für festgeklemmt und wackelte endlos (`woods_piper`, ein Startwert). Sein Freiwackeln endet jetzt nach vier Sekunden.
+- `e2e/kapitel-gemeinsam.mjs`: Beim Boss genügt vor dem Beitritt ein geräumter Raum statt zwei. Auf der kurzen Geweihlichtung war in 14 von 160 Läufen der zweite schon die Arena und der Lauf damit vorbei; mit einem Raum 160 von 160.
 
 ## Offen
 - **Geschichte und Boss etwas zu kurz:** 6,5 bis 7,8 statt 8 bis 12 min. Bitte mit Menschen messen, bevor verlängert wird: Der Bot findet Beute und Wege sofort.
