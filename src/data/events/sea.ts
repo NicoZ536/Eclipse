@@ -80,8 +80,8 @@ addEvent({
 // ---------------------------------------------------------------- Ein Licht am Strand: Laterne oder Köder
 interface Trap { foes?: number[] }
 const lightDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'near', label: 'Zum Licht gehen', tone: 'bad', desc: 'Es ist eine Falle: Zwei Irrlichtfischer und ihre Helfer lauern dort. Besiegt sie, dann gehört euch ihre Truhe.', run: () => { i.state = 1; i.prompt = ''; const f = [...stalk(w, i, 'lure_fisher', 2, 7, i.roomId), ...stalk(w, i, 'creek_eel', w.players.length, 5, i.roomId)]; memo<Trap>(w, i).foes = f; fx(w, i, 'lure_flare', 'spirit', 2); say(w, 'Das Licht zuckt, und dann hängt ein Haken daran!', 'bad'); } },
-  { id: 'cut', label: 'Die Schnur durchschneiden', tone: 'neutral', desc: `Jeder von euch: ${scaled(w, 4)} Nebelbernstein, denn daraus ist der Köder gemacht.`, run: () => { i.state = 2; storyAll(w, 'event_sea_light'); fx(w, i, 'lure_flare', 'spirit', 1.5); dropForAll(w, 'seaamber', 4, i.x, i.z); say(w, 'Irgendwo im Schilf flucht jemand.', 'good'); } },
+  { id: 'near', label: 'Zum Licht gehen', tone: 'bad', desc: 'Es ist eine Falle: Zwei Irrlichtfischer und ihre Helfer lauern dort. Besiegt sie, dann gehört euch ihre Truhe.', block: () => (i.state === 0 ? null : 'die Falle ist schon zu'), run: () => { i.state = 1; i.prompt = ''; const f = [...stalk(w, i, 'lure_fisher', 2, 7, i.roomId), ...stalk(w, i, 'creek_eel', w.players.length, 5, i.roomId)]; memo<Trap>(w, i).foes = f; fx(w, i, 'lure_flare', 'spirit', 2); say(w, 'Das Licht zuckt, und dann hängt ein Haken daran!', 'bad'); } },
+  { id: 'cut', label: 'Die Schnur durchschneiden', tone: 'neutral', desc: `Jeder von euch: ${scaled(w, 4)} Nebelbernstein, denn daraus ist der Köder gemacht.`, block: () => (i.state === 0 ? null : 'die Falle ist schon zu'), run: () => { i.state = 2; storyAll(w, 'event_sea_light'); fx(w, i, 'lure_flare', 'spirit', 1.5); dropForAll(w, 'seaamber', 4, i.x, i.z); say(w, 'Irgendwo im Schilf flucht jemand.', 'good'); } },
 ];
 addEvent({
   id: 'sea_light', name: 'Das Licht am Strand', room: 'event', weight: 4, regions: IN,

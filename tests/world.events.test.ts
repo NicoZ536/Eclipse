@@ -55,7 +55,7 @@ const chests = (w: World, i: Interactable) => w.state.interactables.filter((o) =
 const words = (t: string) => t.split(/\s+/).filter((x) => /\p{L}|\d/u.test(x)).length;
 
 /** Angebote, die beide Spieler betreffen: Wer zuerst wählt, entscheidet für das Duo. */
-const SHARED = ['frost_table:light', 'frost_table:silver', 'frost_prisoner:thaw', 'frost_hound:feed', 'frost_hound:bell', 'lost_soul:guide', 'lost_soul:take', 'blood_altar:begin', 'caged_messenger:break', 'caged_messenger:bribe', 'empty_mirror:face', 'empty_mirror:smash', 'memorial_fire:vigil', 'glowing_link:pull', 'glowing_link:quench', 'echo_of_two:together'];
+const SHARED = ['sea_bottle:dig', 'sea_bottle:keep', 'sea_net:pull', 'sea_bell:one', 'sea_bell:two', 'sea_bell:three', 'sea_mate:truth', 'sea_mate:chart', 'sea_light:near', 'sea_light:cut', 'sea_child:guard', 'frost_table:light', 'frost_table:silver', 'frost_prisoner:thaw', 'frost_hound:feed', 'frost_hound:bell', 'lost_soul:guide', 'lost_soul:take', 'blood_altar:begin', 'caged_messenger:break', 'caged_messenger:bribe', 'empty_mirror:face', 'empty_mirror:smash', 'memorial_fire:vigil', 'glowing_link:pull', 'glowing_link:quench', 'echo_of_two:together'];
 const TALKS = allEvents().filter((e) => e.choose).map((e) => e.id);
 
 // ------------------------------------------------------------ Karten
@@ -65,7 +65,7 @@ describe('Ereignisse in der Karte', () => {
   it.each(EXPEDITION_REGIONS)('platziert in %s sichtbar, erreichbar, genau ein Händler', (region) => {
     let hidden = 0; // räumt der Generator Hindernisse vor fremden Zielen, kann es selten auch den Körper eines Ereignisses treffen
     for (const m of mapsOf(region)) {
-      const seen = flood(walkMask(m, 0.55), m.w, m.spawn.x, m.spawn.z), rooms = m.rooms.filter((r) => r.type === 'event' || r.type === 'merchant'), ids = rooms.map((r) => r.tags.find((t) => t.startsWith('event:'))!.slice(6)), at = `${region} ${m.seed}`;
+      const mask = walkMask(m, 0.55), seen = flood(mask, m.w, m.spawn.x, m.spawn.z); /* Inseln erreicht man mit dem Boot: von jedem Anleger aus */ for (const l of m.sea?.landings ?? []) flood(mask, m.w, l.x, l.z).forEach((v, k) => { if (v) (seen as Uint8Array)[k] = v; }); const rooms = m.rooms.filter((r) => r.type === 'event' || r.type === 'merchant'), ids = rooms.map((r) => r.tags.find((t) => t.startsWith('event:'))!.slice(6)), at = `${region} ${m.seed}`;
       expect(m.rooms.filter((r) => r.type === 'merchant').length, at).toBe(1); expect(new Set(ids).size).toBe(ids.length);
       ids.forEach((id, k) => {
         const own = m.interactables.filter((i) => i.data.event === id), i = main(own, id)!, e = eventDef(id)!; expect(own.length, `${at} ${id}`).toBe(id === 'lost_soul' ? 2 : 1); expect(!e.regions || e.regions.includes(region)).toBe(true); expect(i.prompt.length).toBeGreaterThan(5); expect(i.roomId).toBe(rooms[k]!.id);
