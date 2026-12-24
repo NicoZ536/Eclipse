@@ -70,11 +70,11 @@ Der Abgleich meldete in allen Zweigen keine stumme Stelle. Viele Leihgaben passt
 **So greift es:** Ersetzt wird nur, was eine Etappe in die Tabellen einträgt. Ohne sie ändert sich nichts. Klangteppiche gehen über den Dateinamen vor. Vorgeladen wird mit dem Gebiet, Boss oder Gegner.
 
 ### Eingemischt (Stand `claude/eclipse-p-klang` mit `j-inhalte`)
-Alle Etappen bis auf die Unterstadt (E7) sind jetzt in einem Stand zusammen und angeschlossen. Der Abgleich nennt über 2.300 Klanganlässe, keiner ist stumm.
+Alle acht Etappen sind jetzt in einem Stand zusammen und angeschlossen. Der Abgleich nennt über 2.300 Klanganlässe, keiner ist stumm.
 - Trommler und Riemen haben ihre eigenen Klänge.
 - `bell_ring` war doppelt vergeben, auch im Bild: Der Dienerglocke im Morgenland gehört jetzt `house_bell`.
 - Die Ladelisten der Etappen nannten noch die Leihgaben. So fehlten im ersten Kampf im Morgenland und auf der Kette eigene Klänge, und ungenutzte wurden geladen. Sie nennen jetzt, was wirklich erklingt.
-- Die Klänge der Unterstadt liegen bereit und greifen, sobald die Etappe kommt. Bis dahin lädt sie niemand.
+- Die Unterstadt ist angeschlossen. In ihren Ladelisten fehlte der Klang des Schallrings (Horcherin, Glockenträger, Ausrufer); er wäre im ersten Kampf zu spät gekommen. Die Liste nannte außerdem noch Leihgaben, die niemand mehr hört.
 
 ## 3. Pegel
 0 dB ist der eigene leichte Treffer. Die Zweige hatten Leihgaben, die deutlich danebenlagen; die neuen Klänge sind neu eingeordnet.
