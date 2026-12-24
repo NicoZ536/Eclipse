@@ -29,7 +29,7 @@ export const siteOf = (q: Pick<QuestState, 'id' | 'kind'>): Site | null => { if 
 /** Klänge eines Auftrags, damit sie beim ersten Mal bereitliegen */
 export function questSounds(q: Pick<QuestState, 'id' | 'kind'> | undefined): string[] {
   if (!q) return []; const site = siteOf(q), v = site && SITES[site], l = v ? [...v.rise, ...v.feed, ...v.fall, v.warn, ...(v.wave ?? []), ...WOOD, ...Object.values(TAKE).flat()].map((s) => s[0]).concat(v.loop[0]) : [];
-  if (q.kind === 'salvage') l.push('qu_lift', 'qu_drop', 'qu_load', 'ge_strap'); if (q.kind === 'dark') l.push('qu_rift_tear', 'rift_close', 'em_rift', 'eclipse_shift', 'portal_build'); if (q.kind === 'traces') l.push('qu_trace'); if (q.kind !== 'boss') l.push('qu_step'); if (q.kind === 'escort') l.push('qu_fall'); return [...new Set(l)];
+  if (q.kind === 'salvage') l.push('qu_lift', 'qu_drop', 'qu_load', 'ge_strap'); if (q.kind === 'dark') l.push('qu_rift_tear', 'rift_close', 'em_rift', 'eclipse_shift', 'portal_build'); if (q.kind === 'traces') l.push('qu_trace'); if (q.kind === 'hunt') l.push('foe_blink'); if (q.kind !== 'boss') l.push('qu_step'); if (q.kind === 'escort') l.push('qu_fall'); return [...new Set(l)];
 }
 interface Thing extends Point { use: 'feed' | 'help' | 'rise' | 'take' | 'lift' | 'cart' | 'rift' | ''; look: string }
 

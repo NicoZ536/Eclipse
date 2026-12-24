@@ -631,7 +631,7 @@ vi_leave gruppe demand 32 -16 -16.4 _ _ _
 qu_trace auftrag demand 32 -5 -16.4,-16.3 _ _ _
 qu_step auftrag demand 24 -2.5 -16.4 587.5 _ _
 qu_goal gruppe demand 24 -8 -16.5 1046.3 _ _
-qu_chapter gruppe demand 24 -6 -16.5 1046.5 _ _
+qu_chapter gruppe demand 24 -3 -16.5 1046.5 _ _
 step_snow region:frostcrown demand 24 -19 -18.5,-16.4,-16.5,-16.3 _ _ _
 step_ice region:frostcrown demand 24 -20 -17.7,-18.6,-16.3,-20.1 _ _ _
 fr_storm region:frostcrown demand 24 -0.5 -16.4 _ _ _

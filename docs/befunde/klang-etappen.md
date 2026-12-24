@@ -2,6 +2,8 @@
 
 **Niemand hat etwas angehört.** Alles ist gebaut, gerechnet und gemessen. Ob ein Klang gut klingt, sagt keine Zahl. Quellen sind nur vorhandene Aufnahmen und gerechnete Stimmen (`tools/audio/synthese.py`), kein externer Dienst.
 
+Commits getrennt nach Veröffentlichtem und Etappen, dazu Kapitel, Musikverhältnis und Dauerlast: `klang-kapitel.md`.
+
 ## Wunschliste für neue Aufnahmen
 Nach Wichtigkeit. Trocken, mono, ohne Worte; Musik stereo und als Schleife. Eine Datei unter dieser Kennung ersetzt, was heute dort klingt. Bei neuen Kennungen steht der heutige Klang in Klammern.
 
