@@ -2,13 +2,15 @@
 import { AREA_GLSL } from './zonesGl';
 import { HUNT_GROUND } from './zonesHuntsGround';
 import { LIGHT_GROUND } from './zonesLightGround';
+import { DAWN_EDGE, DAWN_GROUND } from './zonesMorningFoesGround';
+import { MORNING_GROUND } from './zonesMorningGl';
 
 /** Zeichenstil am Boden (iEx.x) */
-export const GROUND_STYLE = { fire: 0, frost: 1, poison: 2, shadow: 3, vortex: 4, rune: 5, storm: 6, soul: 7, ward: 8, heal: 9, smoke: 10, quake: 11, seal: 12, void: 13, water: 14, wave: 15, rain: 16, snare: 17, plain: 18, sky: 19, dusk: 20, lamp: 21, lead: 22, snow: 23, hearth: 24, /** Orte hinter vereisten Türen */ turn: 25, gloom: 26, flood: 27, hole: 28, net: 29, fume: 30, /** Jagd, siehe zonesHuntsGround.ts */ hunt: 31, /** Wüste, siehe zonesLightGround.ts */ light: 32, /** Seenebel */ brume: 33 } as const;
+export const GROUND_STYLE = { fire: 0, frost: 1, poison: 2, shadow: 3, vortex: 4, rune: 5, storm: 6, soul: 7, ward: 8, heal: 9, smoke: 10, quake: 11, seal: 12, void: 13, water: 14, wave: 15, rain: 16, snare: 17, plain: 18, sky: 19, dusk: 20, lamp: 21, lead: 22, snow: 23, hearth: 24, /** Orte hinter vereisten Türen */ turn: 25, gloom: 26, flood: 27, hole: 28, net: 29, fume: 30, /** Jagd, siehe zonesHuntsGround.ts */ hunt: 31, /** Wüste, siehe zonesLightGround.ts */ light: 32, /** Seenebel */ brume: 33, /** Tageslicht, siehe zonesMorning.ts */ day: 34 } as const;
 export type GroundStyle = keyof typeof GROUND_STYLE;
 
 /** Rand der Bodenbilder: Nur Einschläge reißen weiter auf. Eigenes Feuer lässt die Mitte frei. */
-export const GROUND_EDGE = 'if(iSt.y<0.){ m=.3; if(iEx.x<.5&&iSt.z<.5&&k==0) h=r*.75+.02; }';
+export const GROUND_EDGE = 'if(iSt.y<0.){ m=.3; if(iEx.x<.5&&iSt.z<.5&&k==0) h=r*.75+.02; ' + DAWN_EDGE + ' }';
 /** iSt: Deckung 0..1, Einschlagalter 0..1 (-1 = Dauerfläche), feindlich, Fortschritt · iEx: Stil, Farbe, Zufall, Alter in s */
 /** Stile, deren Zeichnung den Winkel um die Mitte braucht */ const POLAR = (['frost', 'poison', 'shadow', 'vortex', 'rune', 'storm', 'soul', 'heal', 'quake', 'seal', 'water', 'snare', 'dusk'] as const).reduce((m, k) => m | (1 << GROUND_STYLE[k]), 0);
 export const GROUND_FRAG = AREA_GLSL + /* glsl */`
@@ -154,7 +156,7 @@ void sBrume(){
  float in_=inside(D_+.4*nz(C*.3)); if(in_<=0.) return; vec2 q=vec2(C.x-C.y,C.x+C.y)*.7071; lay(mix(cM,uPaper,.2)*.62,in_*.26);
  for(int k=0;k<2;k++){ float u=float(k); vec2 g=q*mix(vec2(.045,.17),vec2(.06,.23),u)+vec2(T*(k==0?.016:-.022),u*7.3+vEx.z); float n=nz(g),a=smoothstep(.5,.56,n)*in_,fw=max(fwidth(n),1e-4),low=smoothstep(.74,.52,n);
   lay(mix(cM,uPaper,.55)*(k==0?.74:.92),a*(k==0?.62:.7)); lay(cD*.85,engLines(q.y*.8+.5*nz(q*.05+u),.1+.26*low)*low*a*.6); lay(uInk,ln((n-.51)/fw*gPx,.026)*in_*.7); } }
-${HUNT_GROUND}${LIGHT_GROUND}// Einschlag: ein Bild greller Aufriss mit gezackter Kante, eine gebrochene Front läuft zum Rand, danach bleibt nur der Boden, wie ihn der Stoff hinterlässt
+${HUNT_GROUND.replace('void sHunt(){', () => `${DAWN_GROUND}void sHunt(){`)}${LIGHT_GROUND}${MORNING_GROUND}// Einschlag: ein Bild greller Aufriss mit gezackter Kante, eine gebrochene Front läuft zum Rand, danach bleibt nur der Boden, wie ihn der Stoff hinterlässt
 void burst(float b,int s){ float f=1.-b,q=areaQ(vP),n=nz(vP*.3+vEx.z),m=nz(vP*.75+vEx.z*3.); float H=areaH();
  bool wet=s==14,hot=s==0,dark=s==3||s==4||s==13||s==15,cold=s==1||s==23; float torn=D_+.04+(n-.42)*.7*min(1.,H);
  if(hot){ lay(vec3(.05,.03,.035),inside(torn)*.78*min(1.,f*2.)); lay(cM*1.1,iso(n*4.4,.03+.05*f)*inside(torn+.15)*f); }
@@ -170,7 +172,7 @@ void main(){ metric(vP); D_=areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; if(D_>
  /* halbierend suchen: fünf Vergleiche statt bis zu zweiundzwanzig */
  if(s<8){ if(s<4){ if(s<2){ if(s==0) sFire(); else sFrost(); } else if(s==2) sPoison(); else sShadow(); } else if(s<6){ if(s==4) sVortex(); else sRune(); } else if(s==6) sStorm(); else sSoul(); }
  else if(s<16){ if(s<12){ if(s<10){ if(s==8) sWard(); else sHeal(); } else if(s==10) sSmoke(); else sQuake(); } else if(s<14){ if(s==12) sSeal(); else sVoid(); } else if(s==14) sWater(); else sWave(); }
- else if(s<20){ if(s<18){ if(s==16) sRain(); else sSnare(); } else if(s==18) sPlain(); else sSky(); } else if(s==20) sDusk(); else if(s==21) sLamp(); else if(s==22) sLead(); else if(s==23) sSnow(); else if(s==24) sHearth(); else if(s<28){ if(s==25) sTurn(); else if(s==26) sGloom(); else sFlood(); } else if(s==28) sHole(); else if(s==29) sNet(); else if(s==30) sFume(); else if(s==31) sHunt(); else if(s==32) sLight(); else sBrume();
+ else if(s<20){ if(s<18){ if(s==16) sRain(); else sSnare(); } else if(s==18) sPlain(); else sSky(); } else if(s==20) sDusk(); else if(s==21) sLamp(); else if(s==22) sLead(); else if(s==23) sSnow(); else if(s==24) sHearth(); else if(s<28){ if(s==25) sTurn(); else if(s==26) sGloom(); else sFlood(); } else if(s==28) sHole(); else if(s==29) sNet(); else if(s==30) sFume(); else if(s==31) sHunt(); else if(s==32) sLight(); else if(s==33) sBrume(); else sDay();
  L*=mask; float ea=min(1.,env*1.6);
  if(b>=0.) burst(b,s);
  else if(s!=12&&(s<20||s>27&&vSt.z>.5)&&D_>(vSt.z>.5?-.27:-.2)-1.2*gPx){ /* tiefer innen ist vom Rand nichts mehr zu sehen */ float k=clamp(areaH()/.8,.4,1.);

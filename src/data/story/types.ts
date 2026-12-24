@@ -30,7 +30,7 @@ export interface NpcDef {
 
 export const BOSS_FLAG = {
   stag: 'boss_hollow_stag', guardian: 'boss_fallen_guardian', oracle: 'boss_drowned_oracle', tyrant: 'boss_ash_tyrant', heart: 'boss_eclipse_heart',
-  /** Nebengebiet Frostkrone */ nurse: 'boss_frost_nurse', /** Wüste am Leuchtturm */ keeper: 'boss_light_keeper', /** Nebelmeer */ captain: 'boss_fleet_captain',
+  /** Nebengebiet Frostkrone */ nurse: 'boss_frost_nurse', /** Wüste am Leuchtturm */ keeper: 'boss_light_keeper', /** Nebelmeer */ captain: 'boss_fleet_captain', /** Land im Morgen */ steward: 'boss_house_steward',
 } as const;
 
 /** Brannoc hat den Klöppel gegossen: Die Glocke hängt im Hof (sim/world/hub) */ export const BELL_FLAG = 'talk_brannoc_links_12';

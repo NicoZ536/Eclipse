@@ -4,7 +4,7 @@ import type { BossId, ResourceId } from '../contracts/ids';
 import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, SMITH_IDS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import { JOBS, jobFlag } from './hunts/jobs';
-import { CHAIN, CHAIN_READY, DOOR, DOORS_READY, FROST, FROST_READY, HUNT, HUNTS_READY, LIGHT, LIGHT_READY, SEA, SEA_READY } from './stages';
+import { CHAIN, CHAIN_READY, DOOR, DOORS_READY, FROST, FROST_READY, EARLY_REGIONS, earlyFlag, HUNT, HUNTS_READY, LIGHT, LIGHT_READY, SEA, SEA_READY, MORNING, MORNING_READY } from './stages';
 import { findBase } from './items/bases';
 import { LIGHT_LORE } from './story/light';
 import { BELL_FLAG } from './story/types';
@@ -93,6 +93,7 @@ function frostGoals() { return [
   ...(HUNTS_READY ? huntGoals() : []),
   ...(LIGHT_READY ? lightGoals() : []),
   ...(CHAIN_READY ? chainGoals() : []),
+  ...(MORNING_READY ? morningGoals() : []),
 ]; }
 /** Jagdbrett */
 const flags = (p: ProfileSave, pre: string) => Object.keys(p.story.flags).filter((f) => f.startsWith(pre)).length;
@@ -142,4 +143,16 @@ function doorGoals() { return [
   g('g_tricked', 'combat', 'eye', 'Mit eigenen Waffen', 'Bringe Wärter zehnmal dazu, in ihre eigene Falle zu laufen.', 10, DOOR.goals.trick, (p) => n(p, 'tricked')),
   g('g_jorid', 'collection', 'person', 'Eine Zeugin', 'Befreie die Jägerin Jorid aus dem Jägerhaus in den Verlorenen Wäldern.', 1, DOOR.goals.jorid, (p) => (p.story.flags.door_lodge ? 1 : 0)),
   g('g_guests', 'hub', 'person', 'Neue Nachbarn', 'Sprich in der Zuflucht mit vier Menschen, die du aus dem Eis befreit hast.', 4, DOOR.goals.guests, (p) => DOOR_IDS.filter((d) => p.story.flags[`talk_guest_${d}`]).length),
+]; }
+/** Land im Morgen. Ereignisse merken sich als `event_morning_<name>` */
+function morningGoals() { return [
+  g('g_morning_steward', 'journey', 'boss', 'Ein ganzer Sonnenaufgang', 'Besiege Albrecht, den Haushofmeister, im Land im Morgen.', 1, MORNING.goals.steward, (p) => reached(p, 'house_steward', 0)),
+  g('g_morning_dark', 'journey', 'boss', 'Alle Fenster auf', 'Besiege Albrecht, den Haushofmeister, auf Albtraum oder höher.', 1, MORNING.goals.stewardDark, (p) => reached(p, 'house_steward', 2)),
+  g('g_morning_weaver', 'combat', 'boss', 'Feierabend am Webstuhl', 'Besiege Mechthild, die Weberin, im Land im Morgen.', 1, MORNING.goals.weaver, (p) => (p.story.flags.boss_cloth_weaver ? 1 : 0)),
+  g('g_morning_rested', 'combat', 'daylit', 'Schlaft gut', 'Lege im Tageslicht insgesamt 60 Verlorene zur Ruhe.', 60, MORNING.goals.rested, (p) => n(p, 'rested')),
+  g('g_morning_bright', 'collection', 'sun_shutter', 'Alles hell', 'Öffne im Land im Morgen in einem einzigen Lauf alle Tücher und Läden. Der Wintergarten von Albrecht zählt nicht mit.', 1, MORNING.goals.bright, (p) => n(p, 'bright')),
+  g('g_morning_lore', 'collection', 'lore', 'Albrechts Haushaltsbuch', 'Finde alle sieben Seiten aus Albrechts Haushaltsbuch im Land im Morgen.', 7, MORNING.goals.lore, (p) => p.story.lore.filter((id) => id.startsWith('morning_')).length),
+  g('g_morning_events', 'collection', 'eye', 'Früh unterwegs', 'Erlebe alle acht Ereignisse im Land im Morgen.', 8, MORNING.goals.events, (p) => flags(p, 'event_morning_')),
+  g('g_morning_early', 'journey', 'daylit', 'Frühaufsteher', 'Erfülle eine Morgenaufgabe in einem alten Gebiet.', 1, MORNING.goals.early, (p) => n(p, 'early')),
+  g('g_morning_early_all', 'journey', 'daylit', 'Überall wird es hell', 'Erfülle in allen fünf alten Gebieten je eine Morgenaufgabe.', EARLY_REGIONS.length, MORNING.goals.earlyAll, (p) => EARLY_REGIONS.filter((r) => p.story.flags[earlyFlag(r)]).length),
 ]; }

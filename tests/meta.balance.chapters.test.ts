@@ -1,7 +1,7 @@
 /** Balance über simulierte Spielverläufe im neuen Tempo (`CHAPTERS_LIVE`); die bisherige Stellung prüft meta.balance.test.ts. Mit `BALANCE=1` erscheint der vollständige Verlauf je Klasse in der Ausgabe. */
 import { REGION_GATE } from '../src/data/regions';
 import { afterAll, describe, expect, it } from 'vitest';
-import { STORY_REGIONS, CLASS_IDS, type ClassId } from '../src/contracts/ids';
+import { CLASS_IDS, STORY_REGIONS, type ClassId } from '../src/contracts/ids';
 import { usePace } from '../src/data/pace';
 import * as A from '../src/meta/actions';
 import { type RunLog, beaten, career, edge, table } from './meta.sim';

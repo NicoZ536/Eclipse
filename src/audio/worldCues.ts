@@ -11,11 +11,11 @@ export const LOOT_SOUND: Record<Rarity, string> = { common: 'item', uncommon: 'i
 export const USE_SOUND: Record<InteractableKind, string | null> = {
   harbor: null, boat: 'lever', landing: null, signal_fire: 'campfire_rest', flotsam: null,
   chest: 'chest', exit_portal: 'portal', lever: 'lever', lore: 'lore_read', sealed_gate: 'lore_read',
-  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, firebowl: null, crank: 'lever', stand_mirror: null, wind_stone: null, ice_door: null, quest: null, hunt_board: null, hunt_track: 'lore_read', hunt_camp: null, hunt_find: 'item', hold_ring: null, chain_bolt: 'lever',
+  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, firebowl: null, crank: 'lever', stand_mirror: null, wind_stone: null, sun_cloth: null, sun_shutter: null, ice_door: null, quest: null, hunt_board: null, hunt_track: 'lore_read', hunt_camp: null, hunt_find: 'item', hold_ring: null, chain_bolt: 'lever',
 };
 /** Truhen nach Stufe; bis 2 die schlichte */ export const chestSound = (tier: number) => (tier >= 4 ? 'chest_t4' : tier === 3 ? 'chest_t3' : 'chest');
 /** So lange nach dem Öffnen fliegt der Inhalt heraus, in s */ export const BURST = 0.25;
-/** Abbau je Gebiet */ export const HARVEST: Record<RegionId, string> = { hub: 'harvest_wood', woods: 'harvest_wood', valtheris: 'harvest_stone', sanctum: 'harvest_pearl', ashlands: 'harvest_glass', citadel: 'harvest_stone', frostcrown: 'harvest_glass', lightsands: 'harvest_glass', skychain: 'harvest_stone', mistsea: 'harvest_pearl' };
+/** Abbau je Gebiet */ export const HARVEST: Record<RegionId, string> = { hub: 'harvest_wood', woods: 'harvest_wood', valtheris: 'harvest_stone', sanctum: 'harvest_pearl', ashlands: 'harvest_glass', citadel: 'harvest_stone', frostcrown: 'harvest_glass', lightsands: 'harvest_glass', skychain: 'harvest_stone', mistsea: 'harvest_pearl', morningland: 'harvest_glass' };
 /** Effekte der Welt: Name, dB, Ersatz, Tonhöhe */
 export const WORLD_FX: Record<string, [name: string, db: number, fallback?: string, rate?: number]> = {
   wall_crumble: ['wall_crumble', 0], rest: ['campfire_rest', 0], potion: ['potion', 0, 'heal'], trade: ['trade', 0, 'coin_up'], seal_break: ['seal_break', 0],
@@ -58,7 +58,7 @@ export const UI_NEXT: Partial<Record<UiSound, string[]>> = {
 /** Tonhöhe zu einem Wert 0..1: Regler eine Quinte, Reihen ebenso */
 export const uiRate = (value: number) => 0.8 + 0.4 * Math.min(1, Math.max(0, value));
 /** Klangteppich je Bossarena; er ersetzt den Weltgrund des Gebiets. */
-export const ARENA: Record<BossId, string> = { hollow_stag: 'arena_hs', fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', eclipse_heart: 'arena_eh', frost_nurse: 'arena_do', snow_warden: 'arena_fg', light_keeper: 'arena_do', chain_marshal: 'arena_fg', ...byKin((k) => ({ fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', hollow_stag: 'arena_hs' })[k]) };
+export const ARENA: Record<BossId, string> = { house_steward: 'arena_fg', cloth_weaver: 'arena_do', hollow_stag: 'arena_hs', fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', eclipse_heart: 'arena_eh', frost_nurse: 'arena_do', snow_warden: 'arena_fg', light_keeper: 'arena_do', chain_marshal: 'arena_fg', ...byKin((k) => ({ fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', hollow_stag: 'arena_hs' })[k]) };
 /** Geheimwände bröckeln, das meldet ihr eigener Effekt. */
 export const gateSound = (g: Pick<Gate, 'look'>, closed: boolean) => (g.look === 'hidden' || g.look === 'tide' /* das Horn hat es angekündigt */ ? null : g.look === 'trunk' || g.look === 'cross' ? (closed ? 'gate_thorns_close' : 'gate_thorns_open') /* Holz und Geäst */ : `gate_${g.look}_${closed ? 'close' : 'open'}`);
 

@@ -11,6 +11,7 @@ import { mark } from './looks/marks';
 import { lantern, shield, tome, vials } from './looks/offhands';
 import { around, ball, band, both, disc, gem, group, horn, lathe, mirrored, outline, plate, rays, ring, tube, type ItemLook, type PaletteId, type Solid } from './looks/solids';
 import { lens, oilLamp } from './looks/desert';
+import { keyBunch, shuttle } from './looks/morning';
 import { comb, drum, flake, icicle, icicles, jingle, lamplet, winder } from './looks/winter';
 import { castNet, castNetShown, twinBeacons } from './looks/sea';
 import { RING_COST, base, suitStats, weaponStats, weigh, worthOf, type Mix } from './make';
@@ -98,6 +99,10 @@ const UNIQUES: ItemBase[] = [
   worn('gloves', 'cast_net', 'Sönkes Wurfnetz', 'n', 'mistsea', 'light', { armor: 0.75, attackSpeed: 0.3, maxHp: 0.3 }, { glove: 'ropes' }, castNet(), castNetShown()),
   piece('ring', 'coast_fires', 'Küstenfeuer', 'n', 'mistsea', 'Ring', { elem_fire: 0.5, moveSpeed: 0.3 }, 1, () => ({ main: [...finger('wide', 'round').slice(0, -2), ...twinBeacons(0.1)] })),
   worn('chest', 'captains_coat', 'Runas Segeltuchmantel', 'm', 'fleet_captain', 'light', { armor: 0.95, maxHp: 0.5, cdr: 0.2 }, { shoulder: 'epaulette', chest: 'lapels', mark: 'anchor', back: 'sailcape', tint: { grip: '#3d5257' } }),
+  // ---------------------------------------------------------------- Land im Morgen
+  weapon('shuttle', 'Mechthilds Schiffchen', 'p', 'morningland', 'shade', 'shadowblades', 'Schattenklingen', { power: 1.02, attackSpeed: 0.4, elem_physical: 0.3 }, () => { const r = shuttle(0.62), l = shuttle(0.52); return { main: r, side: l, item: [group([0.1, 0, 0.03], r, [0, 0, 0.42]), group([-0.1, 0, -0.03], l, [0, 0, -0.42])], tint: { glow: '#fff2cf' } }; }),
+  worn('helm', 'straw_hat', 'Strohhut mit Loch', 'm', 'morningland', 'light', { armor: 0.8, vitality: 0.5, hpRegen: 0.3 }, { crest: 'holedhat' }),
+  piece('ring', 'key_bunch', 'Albrechts Schlüsselbund', 'm', 'house_steward', 'Ring', { cdr: 0.6, armor: 0.3 }, 1.05, () => ({ main: [group([0, 0.14, 0], keyBunch(0.13, 0.19)), gem([0, 0.27, 0.02], 0.026, 0.034)] })),
 ];
 
 // ---------------------------------------------------------------- Sets: vier Teile aus einem Guss
@@ -113,6 +118,7 @@ const KITS: Kit[] = [
   { id: 'back_to_back', from: 'eclipse_heart', weight: 'cloth', parts: ['helm', 'chest', 'legs'], mix: { vitality: 0.5, cdr: 0.4 }, look: { crest: 'veil', shoulder: 'veils', chest: 'sigil', mark: 'sun', glove: 'cuffs', leg: 'skirt', boot: 'sandals', flair: 'sprig', back: 'shardwings', tint: { cloth: '#7a6aa8' } }, jewel: [{ slot: 'amulet', mix: { healPower: 0.4, power: 0.6 }, main: () => amulet('ribbon', 'heart', 'sun') }] },
   { id: 'sledge_ride', from: 'frost_nurse', weight: 'light', parts: ['helm', 'chest', 'legs'], mix: { vitality: 0.5, elem_ice: 0.3 } as Mix, look: { crest: 'furhat', shoulder: 'pelt', chest: 'harness', mark: 'bell', glove: 'mittens', leg: 'blanket', boot: 'felt', flair: 'fringe', back: 'bedroll', tint: { cloth: '#7f5a72', trim: '#d9c48e', glow: '#ffc46a' } }, jewel: [{ slot: 'amulet', mix: { maxHp: 0.5, elem_fire: 0.4 }, main: () => amulet('ribbon', 'jingle', 'flake') }] },
   { id: 'lampwrights', from: 'light_keeper', weight: 'cloth', parts: ['helm', 'chest', 'gloves'], mix: { critChance: 0.4, elem_fire: 0.4 } as Mix, look: { crest: 'mirrorwreath', shoulder: 'mirrors', chest: 'lens', mark: 'sun', glove: 'lens', leg: 'skirt', boot: 'sandals', back: 'mirrorfan' }, jewel: [{ slot: 'ring', mix: { cdr: 0.5, elem_fire: 0.5 }, main: () => finger('wide', 'lens') }] },
+  { id: 'summer_garden', from: 'house_steward', weight: 'cloth', parts: ['helm', 'chest', 'gloves'], mix: { vitality: 0.5, hpRegen: 0.4 }, look: { crest: 'blossoms', shoulder: 'sheaves', chest: 'apron', mark: 'blossom', glove: 'garden', leg: 'skirt', boot: 'sandals', flair: 'blooms', back: 'basket' }, jewel: [{ slot: 'amulet', mix: { healPower: 0.5, maxHp: 0.5 }, main: () => amulet('ribbon', 'apple', 'blossom') }] },
 ];
 const GEAR_NAME: Record<ItemSlotType, [string, Gender]> = { helm: ['Haube', 'f'], chest: ['Mantel', 'm'], gloves: ['Handschuhe', 'p'], legs: ['Beinkleider', 'p'], boots: ['Stiefel', 'p'], amulet: ['Anhänger', 'm'], ring: ['Ring', 'm'], weapon: ['Waffe', 'f'], offhand: ['Nebenhand', 'f'] };
 const SET_BASES: ItemBase[] = KITS.flatMap((k) => { const w = worthOf(k.from), at = (slot: ItemSlotType) => [`s_${k.id}_${slot}`, ...GEAR_NAME[slot], k.from] as const, suit: Suit = { ...k.look, bandFlair: true, weight: k.weight, pal: k.look.pal ?? homePalette(k.from) };

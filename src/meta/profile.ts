@@ -14,7 +14,7 @@ export const defaultSettings = (): SettingsSave => ({
   keySet: 1, targetMode: 'smart', autoAim: true, shake: 1, damageNumbers: true, cameraZoom: 1, cameraYaw: 0, touch: { scale: 1, opacity: 0.85, mirrored: false, floatingStick: true }, reducedMotion: false, companion: 'c_guardian', signalingUrl: '',
 });
 export const newWorld = (): WorldSave => ({
-  resources: { gold: 0, essence: 0, shards: 0, moonwood: 0, valtherite: 0, tidepearl: 0, emberglass: 0, voidcore: 0, wintersilver: 0, sunglass: 0, seaamber: 0 },
+  resources: { gold: 0, essence: 0, shards: 0, moonwood: 0, valtherite: 0, tidepearl: 0, emberglass: 0, voidcore: 0, wintersilver: 0, sunglass: 0, seaamber: 0, dawnamber: 0 },
   hub: { buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 }, sanctuary: {}, market: { seed: 1, items: [] } },
   story: { flags: {}, lore: [], bosses: {}, unlockedRegions: ['woods'], unlockedDifficulties: ['wanderer'], goals: [], ...(pace().chapters ? { chapters: {} } : {}) },
 });

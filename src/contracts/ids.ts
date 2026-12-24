@@ -1,5 +1,5 @@
 /** Zentrale ID-Listen. Alle Pakete (Sim, Render, UI, Netz, Audio) beziehen sich ausschließlich auf diese Namen. */
-import { CHAIN_READY, FROST_READY, LIGHT_READY, SEA_READY } from '../data/stages';
+import { CHAIN_READY, FROST_READY, LIGHT_READY, MORNING_READY, SEA_READY } from '../data/stages';
 
 export type ClassId = 'guardian' | 'shade' | 'arcanist' | 'soulcaller';
 export const CLASS_IDS: ClassId[] = ['guardian', 'shade', 'arcanist', 'soulcaller'];
@@ -25,9 +25,9 @@ export const CLASS_WEAPONS: Record<ClassId, WeaponType[]> = {
 
 export type RegionId = 'hub' | 'woods' | 'valtheris' | 'sanctum' | 'ashlands' | 'citadel'
   /** Nebengebiet: hängt über REGION_GATE an einem Boss, nicht an der Reihenfolge der Haupthandlung */ | 'frostcrown' /** Wüste am Leuchtturm, öffnet sich nach der letzten Jagd */ | 'lightsands'
-  /** Die Kette hinauf: Aufstieg ohne Ende (sim/world/climb) */ | 'skychain' /** Nebelmeer: Inseln, dazwischen das Boot */ | 'mistsea';
+  /** Die Kette hinauf: Aufstieg ohne Ende (sim/world/climb) */ | 'skychain' /** Nebelmeer: Inseln, dazwischen das Boot */ | 'mistsea' /** Land im Morgen, ganz am Ende */ | 'morningland';
 /** Alle Gebiete, die es im Spiel gerade gibt; Nebengebiete nur, wenn ihre Etappe eingeschaltet ist (data/stages) */
-export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...(FROST_READY ? ['frostcrown' as const] : []), ...(LIGHT_READY ? ['lightsands' as const] : []), ...(CHAIN_READY ? ['skychain' as const] : []), ...(SEA_READY ? ['mistsea' as const] : [])];
+export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...(FROST_READY ? ['frostcrown' as const] : []), ...(LIGHT_READY ? ['lightsands' as const] : []), ...(CHAIN_READY ? ['skychain' as const] : []), ...(SEA_READY ? ['mistsea' as const] : []), ...(MORNING_READY ? ['morningland' as const] : [])];
 /** Gebiete der Haupthandlung: Jedes öffnet sich mit dem Boss des vorigen. */
 export const STORY_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 
@@ -66,6 +66,13 @@ export type EnemyId =
   | 'fog_singer'       // ihr Lied zieht heran
   | 'lure_fisher'      // lockt mit einem leuchtenden Köder
   | 'creek_eel'        // taucht aus Watt und Wasser auf
+  // Das Land im Morgen
+  | 'veil_walker'      // unter einem Leintuch durchs Licht
+  | 'shutter_guard'    // Fensterladen als Schild
+  | 'night_moth'       // Falterschwarm, meidet Licht
+  | 'candle_snuffer'   // hängt helle Plätze zu
+  | 'bell_footman'     // treibt andere an
+  | 'scarecrow'        // steht still im Feld
   // Karhaz' Soldaten
   | SoldierId
   // Die Kette hinauf
@@ -79,9 +86,9 @@ export type EnemyId =
   | MidbossId
   // Trainingsplatz
   | 'training_dummy';
-export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart' | 'frost_nurse' | 'light_keeper' | 'fleet_captain'
+export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart' | 'frost_nurse' | 'light_keeper' | 'fleet_captain' | 'house_steward'
   /** Zwischenbosse: stehen in Siegelräumen, zählen nicht als Boss des Gebiets */ | MiniBossId;
-export type MiniBossId = 'snow_warden' | WardenId | CaptainId /** Kasimir, der letzte Hauptmann: steht nicht auf dem Jagdbrett */ | 'chain_marshal' | SmithId | SeaBossId;
+export type MiniBossId = 'snow_warden' | WardenId | CaptainId /** Kasimir, der letzte Hauptmann: steht nicht auf dem Jagdbrett */ | 'chain_marshal' | SmithId | SeaBossId /** Weberin im Land im Morgen */ | 'cloth_weaver';
 /** Arnulf und Frauke, die Schmiede oben an der Kette */
 export type SmithId = 'chain_father' | 'chain_daughter';
 export const SMITH_IDS: SmithId[] = ['chain_daughter', 'chain_father'];
@@ -106,10 +113,10 @@ export const WARDEN_IDS: WardenId[] = ['mill_warden', 'lodge_warden', 'archive_w
 export type DoorId = 'mill' | 'lodge' | 'archive' | 'belfry' | 'bath' | 'boathouse' | 'chainforge' | 'kiln';
 export const DOOR_IDS: DoorId[] = ['mill', 'lodge', 'archive', 'belfry', 'bath', 'boathouse', 'chainforge', 'kiln'];
 /** Bosse der Gebiete, in der Reihenfolge von EXPEDITION_REGIONS; auch die ausgeschalteter Etappen */
-export const BOSS_IDS: Exclude<BossId, MiniBossId>[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'light_keeper', 'fleet_captain'];
+export const BOSS_IDS: Exclude<BossId, MiniBossId>[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'light_keeper', 'fleet_captain', 'house_steward'];
 /** Bosse der Haupthandlung */
 export const STORY_BOSSES: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
-export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden', ...WARDEN_IDS, ...CAPTAIN_IDS, 'chain_marshal', ...SMITH_IDS, ...SEA_BOSS_IDS];
+export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden', ...WARDEN_IDS, ...CAPTAIN_IDS, 'chain_marshal', ...SMITH_IDS, ...SEA_BOSS_IDS, 'cloth_weaver'];
 
 /** Zwischengegner: einer je Gebiet, in der Mitte seines Kapitels. Stärker als eine Elite, schwächer als der Boss. */
 export type MidbossId = 'raven_hunter' | 'wall_captain' | 'high_priest' | 'chain_smith' | 'chain_master';
@@ -127,7 +134,8 @@ export type StatusId =
   /** Kälte der Frostkrone: steigt fern von Feuern in Stufen */ | 'cold' /** aufgewärmt */ | 'warm'
   /** Rauch der Köhlerhütte: Atemnot */ | 'breathless'
   /** Hitze im Turmlicht: steigt in Stufen (sim/world/beam) */ | 'heat' /** vom Licht geblendet: mehr Schaden, langsamer */ | 'dazzled'
-  /** an Bord: Die Bewegung rudert das Boot, die Figur sitzt still */ | 'aboard';
+  /** an Bord: Die Bewegung rudert das Boot, die Figur sitzt still */ | 'aboard'
+  /** Land im Morgen: Held im Licht, Verlorener im Licht, Verlorener im Schatten */ | 'daylit' | 'sunstruck' | 'shaded';
 
 export type EliteModId = 'volatile' | 'summoner' | 'defiler' | 'mender' | 'frenzied' | 'shielded' | 'swift' | 'vampiric' | 'frostbound' | 'stormcharged';
 
@@ -147,14 +155,14 @@ export type EquipSlot = 'weapon' | 'offhand' | 'helm' | 'chest' | 'gloves' | 'le
 export const EQUIP_SLOTS: EquipSlot[] = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'legs', 'boots', 'amulet', 'ring1', 'ring2'];
 
 /** Dauerhafte Ressourcen. `gold`/`essence`/`shards` überall, der Rest regional. */
-export type ResourceId = 'gold' | 'essence' | 'shards' | 'moonwood' | 'valtherite' | 'tidepearl' | 'emberglass' | 'voidcore' | 'wintersilver' | 'sunglass' | 'seaamber';
-export const RESOURCE_IDS: ResourceId[] = ['gold', 'essence', 'shards', 'moonwood', 'valtherite', 'tidepearl', 'emberglass', 'voidcore', 'wintersilver', 'sunglass', 'seaamber'];
+export type ResourceId = 'gold' | 'essence' | 'shards' | 'moonwood' | 'valtherite' | 'tidepearl' | 'emberglass' | 'voidcore' | 'wintersilver' | 'sunglass' | 'seaamber' | 'dawnamber';
+export const RESOURCE_IDS: ResourceId[] = ['gold', 'essence', 'shards', 'moonwood', 'valtherite', 'tidepearl', 'emberglass', 'voidcore', 'wintersilver', 'sunglass', 'seaamber', 'dawnamber'];
 export const RESOURCE_NAME: Record<ResourceId, string> = {
   gold: 'Gold', essence: 'Seelenessenz', shards: 'Eclipse-Splitter', moonwood: 'Mondholz',
-  valtherite: 'Valtherit', tidepearl: 'Gezeitenperle', emberglass: 'Glutglas', voidcore: 'Leerenkern', wintersilver: 'Wintersilber', sunglass: 'Sonnenglas', seaamber: 'Nebelbernstein',
+  valtherite: 'Valtherit', tidepearl: 'Gezeitenperle', emberglass: 'Glutglas', voidcore: 'Leerenkern', wintersilver: 'Wintersilber', sunglass: 'Sonnenglas', seaamber: 'Nebelbernstein', dawnamber: 'Morgenbernstein',
 };
 export const REGION_RESOURCE: Record<Exclude<RegionId, 'hub'>, ResourceId> = {
-  woods: 'moonwood', valtheris: 'valtherite', sanctum: 'tidepearl', ashlands: 'emberglass', citadel: 'voidcore', frostcrown: 'wintersilver', lightsands: 'sunglass', skychain: 'voidcore', mistsea: 'seaamber',
+  woods: 'moonwood', valtheris: 'valtherite', sanctum: 'tidepearl', ashlands: 'emberglass', citadel: 'voidcore', frostcrown: 'wintersilver', lightsands: 'sunglass', skychain: 'voidcore', mistsea: 'seaamber', morningland: 'dawnamber',
 };
 
 export type BuildingId = 'smithy' | 'archive' | 'sanctuary' | 'market' | 'training' | 'portal';
@@ -168,7 +176,7 @@ export type AnimClip =
   | 'guard' | 'parry' | 'hit' | 'stagger' | 'stun' | 'downed' | 'death' | 'revive' | 'interact' | 'spawn' | 'victory';
 
 /** Bodenarten der begehbaren Zellen. */
-export const GROUND = { grass: 0, path: 1, stone: 2, dirt: 3, shallow: 4, ash: 5, tile: 6, corrupted: 7, moss: 8, ember: 9, wood: 10, snow: 11, ice: 12, /** Dünen mit Rippeln */ sand: 13, /** versandete Platten */ slab: 14 } as const;
+export const GROUND = { grass: 0, path: 1, stone: 2, dirt: 3, shallow: 4, ash: 5, tile: 6, corrupted: 7, moss: 8, ember: 9, wood: 10, snow: 11, ice: 12, /** Dünen mit Rippeln */ sand: 13, /** versandete Platten */ slab: 14, /** Acker und Stoppelfeld */ field: 15 } as const;
 /** Füllung nicht begehbarer Zellen (bestimmt, was die Umgebung dort zeigt). */
 export const SOLID = { none: 0, void: 1, cliff: 2, wall: 3, forest: 4, water: 5, lava: 6, ruin: 7 } as const;
 
@@ -193,5 +201,7 @@ export type PropKind =
   | 'millstone' | 'gearwork' | 'flour_sacks' | 'pelt_rack' | 'hearth' | 'fur_rug' | 'archive_shelf' | 'lectern' | 'book_pile' | 'bell_frame' | 'bell_rope' | 'straw_mat' | 'plinth' | 'bath_stove' | 'pipes' | 'bath_tub' | 'boat_wreck' | 'net_rack' | 'mooring' | 'chain_link' | 'drop_hammer' | 'hammer_pad' | 'cold_forge' | 'charcoal_kiln' | 'bellows'
   // Nebelmeer
   | 'ship_rib' | 'mast' | 'ship_stern' | 'figurehead' | 'anchor' | 'stilt_hut' | 'fish_rack' | 'smoke_hut' | 'buoy' | 'kelp' | 'shells' | 'driftwood' | 'sea_stack' | 'bell_tower' | 'jetty' | 'sail_tent'
+  // Das Land im Morgen
+  | 'cloth_line' | 'wheat' | 'haystack' | 'apple_tree' | 'flower_bed' | 'farmhouse' | 'sun_gate' | 'garden_bench' | 'loom' | 'long_table' | 'greenhouse_wall' | 'sundial' | 'swing' | 'beehive'
   // Heimatbasis: Gebäude (scale = 1, variant = Ausbaustufe 0..3)
   | 'b_smithy' | 'b_archive' | 'b_sanctuary' | 'b_market' | 'b_training' | 'b_portal';

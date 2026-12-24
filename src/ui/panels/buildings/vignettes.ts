@@ -188,6 +188,43 @@ function mistsea() {
   return ripples(pl, 0, 24, 170, 3, 4, 7);
 }
 
+/** Apfelbaum: runde Krone mit Licht von links und reifen Äpfeln */
+export function appleTree(pl: Plate, x: number, y: number, h: number, tint: string, seed = 1): Plate {
+  const r = h * 0.36, cy = y - h * 0.62, crown = smooth(oval(x, cy, r, r * 0.88, 0, 360, 9).map(([a, b], i) => [x + (a - x) * (0.88 + noise(seed + i) * 0.24), cy + (b - cy) * (0.88 + noise(seed + i * 3) * 0.22)] as Pt), true);
+  pl.line([[x, y], [x - h * 0.02, y - h * 0.34]], h * 0.085).shape(crown, tint, 1.1).hatch(crown.map(([a, b]) => [Math.max(a, x - r * 0.1), b] as Pt), { a: 58, s: Math.max(1.8, h * 0.06), w0: 0.4, w1: 1.1, seed });
+  for (const [a, b] of [[-0.5, -0.2], [0.1, 0.35], [-0.2, 0.45], [0.35, -0.3]] as const) pl.shape(oval(x + a * r, cy + b * r, h * 0.045), CORONA, 0.6); return pl;
+}
+/** Land im Morgen: Die Sonne geht hinter dem Sommerhaus auf, die Läden stehen offen, auf der Bleiche hängen noch Leintücher */
+function morningland() {
+  const pl = new Plate(), WALL = '#dccfa8', ROOF = '#94664f', SAGE = '#a5ac74', FIELD = '#cdb468', LINEN = '#efe6cd', GLASS = '#b9cbc4', BLUE = '#7f94a0'; wash(pl, '#8f8a4a55', 106, 28, -2, 47);
+  // Sonne über dem Hügelkamm
+  const rays: [number, number, number, number, number, number][] = []; for (let i = 0; i <= 22; i++) { const a = Math.PI * (1.03 + (i / 22) * 0.94), l = i % 2 ? 54 : 72 - noise(i) * 8; rays.push([34 + Math.cos(a) * 34, -68 + Math.sin(a) * 34, 34 + Math.cos(a) * l, -68 + Math.sin(a) * l, 3, 0.3]); }
+  pl.strokes(rays.map(([a, b, c, d, w, e]) => [a, b, c, d, w + 1.5, e + 0.4] as const)).strokes(rays, CORONA).shape(oval(34, -68, 28), CORONA, 1.5).shape(oval(34, -68, 21), '#ffd58a', 0);
+  const far = smooth([[-100, -34], [-82, -56], [-56, -66], [-28, -58], [0, -66], [30, -72], [58, -64], [80, -54], [100, -34]]); pl.shape([...far, [100, -4], [-100, -4]], '#b7b48a', 1.4).hatch([...far.filter(([x]) => x > 20), [100, -20], [20, -20]], { a: 50, s: 4, w0: 0.3, w1: 1, loose: 0.4 });
+  // Felder am Hang, zum Haus hin gefurcht
+  const slope: Pt[] = [...smooth([[-104, -8], [-88, -32], [-62, -42], [-40, -36]]), [-40, -4], [-104, 4]]; pl.shape(slope, FIELD, 1.3); for (let i = 0; i < 7; i++) pl.line(smooth([[-98 + i * 9, -1], [-88 + i * 7, -20], [-76 + i * 5, -37]]), 0.9);
+  const right: Pt[] = [[62, -4], ...smooth([[62, -30], [78, -38], [94, -28], [104, -6]]), [104, 4]]; pl.shape(right, SAGE, 1.3).hatch(right, { a: 20, s: 3.6, w0: 0.3, w1: 0.9, loose: 0.4 });
+  for (const [x, y, h, s] of [[-84, -24, 20, 3], [84, -24, 24, 5], [97, -12, 22, 7]] as const) appleTree(pl, x, y, h, SAGE, s);
+  // Sommerhaus: langer Bau mit Walmdach, Mittelgiebel und weit offenen Läden
+  block(pl, slab(-54, 30, 2, 42), WALL, { dense: 3, seed: 3 }); for (const x of [-34, 16]) pl.shape(box(x, -78, 6, 16), WALL, 1.1).shape(box(x - 1.5, -80, 9, 3), pl.ink, 0);
+  const roof: Pt[] = [[-62, -38], [-44, -67], [20, -67], [38, -38]]; pl.shape(roof, ROOF, 1.6).hatch([[-12, -67], [20, -67], [38, -38], [-12, -38]], { a: 74, s: 2.4, w0: 0.5, w1: 1.4 }).hatch(roof, { a: 0, s: 5, w0: 0.3, w1: 0.8, loose: 0.5 });
+  pl.shape([[-26, 2], [-26, -44], [-12, -62], [2, -44], [2, 2]], WALL, 1.5).hatch([[-12, -60], [2, -44], [2, 2], [-10, 2]], { a: 90, s: 2.8, w0: 0.4, w1: 1.1 }).line([[-29, -42], [-12, -64], [5, -42]], 2.6).shape(oval(-12, -46, 3.4), '#ffd58a', 1);
+  for (const [x, y] of [[-44, -29], [-34, -29], [12, -29], [22, -29], [-44, -11], [-34, -11], [12, -11], [22, -11], [-19, -30], [-5, -30]] as const) { pl.shape(box(x - 2.2, y, 4.4, 9), '#ffd58a', 0.9); for (const s of [-1, 1]) pl.shape([[x + s * 2.4, y - 0.4], [x + s * 4.7, y - 1.6], [x + s * 4.7, y + 10.4], [x + s * 2.4, y + 9.4]], BLUE, 0.7); }
+  pl.shape([...oval(-12, -10, 5, 6, 180, 360, 9), [-7, 2], [-17, 2]], pl.ink, 0).shape(slab(-21, -3, 5, 3), WALL, 1);
+  // Wintergarten aus Glas
+  const glass: Pt[] = [[30, 2], [30, -26], ...smooth([[30, -26], [36, -38], [47, -42], [58, -38], [64, -26]]), [64, 2]]; pl.shape(glass, GLASS, 1.6); for (const x of [38.5, 47, 55.5]) pl.line([[x, 2], [x, -26], [47 + (x - 47) * 0.5, -41]], 1); pl.line([[30, -26], [64, -26]], 1.4).line([[30, -12], [64, -12]], 0.8).shape([[33, -2], [33, -24], [37, -24], [37, -8]], '#ffd58a', 0).shape([[49, -28], [54, -28], [51, -38], [48.500, -39]], '#ffd58a', 0);
+  // Garten: Hecke, Weg und Bach
+  pl.shape(smooth([[-104, 6], [-70, 0], [-20, 4], [40, 2], [104, 5], [94, 20], [50, 26], [-10, 29], [-70, 25]], true), SAGE, 0).line(smooth([[-12, 5], [-10, 12], [-2, 18], [4, 27]]), 7).line(smooth([[-12, 5], [-10, 12], [-2, 18], [4, 27]]), 4.8, WALL);
+  for (const x of [-54, -44, -34, 12, 22, 32]) pl.shape(smooth([[x - 6, 8], [x - 5, 2], [x, 0], [x + 5, 2], [x + 6, 8]]), SAGE, 1).hatch([[x, 2], [x + 5, 2], [x + 6, 8], [x, 8]], { a: 60, s: 1.8, w0: 0.3, w1: 0.9 });
+  const brook = smooth([[104, 9], [82, 10], [70, 16], [52, 18], [38, 26]]); pl.line(brook, 6.4).line(brook, 4.2, '#7fa3a3');
+  // Bleiche: Leine mit Tüchern, eines liegt schon im Gras
+  for (const x of [-92, -58, -24]) pl.line([[x, 24], [x, -2]], 2); for (const x0 of [-92, -58]) pl.line(smooth([[x0, -1], [x0 + 17, 3], [x0 + 34, -1]]), 1);
+  for (const [x, w, h] of [[-87, 12, 17], [-73, 11, 15], [-53, 13, 18]] as const) { const c: Pt[] = [[x, 1], [x + w, 1.6], ...smooth([[x + w + 1, h * 0.6], [x + w - 1, h]]), [x + w * 0.6, h - 1.5], [x + w * 0.3, h + 0.5], [x - 0.5, h - 1]]; pl.shape(c, LINEN, 1.1).hatch(c, { a: 90, s: 3, w0: 0.2, w1: 0.8, loose: 0.4, seed: x }); }
+  pl.shape(smooth([[-38, 24], [-33, 18], [-25, 20], [-18, 18], [-12, 24], [-22, 27], [-32, 27]], true), LINEN, 1.1).line(smooth([[-32, 23], [-26, 22], [-19, 24]]), 0.7);
+  for (const [x, y, h, s] of [[72, 8, 30, 11], [92, 16, 34, 13]] as const) appleTree(pl, x, y, h, SAGE, s);
+  return pl.strokes([[-104, 27, -50, 31, 0.2, 1.2], [44, 30, 98, 25, 1.2, 0.2], [-14, 32, 36, 32, 0.2, 0.9]]);
+}
+
 /** Zuflucht: Hof mit Feuer, kleiner als die Regionen */
 function hub() {
   const pl = new Plate(), S = '#cbb88c'; wash(pl, '#a0703a55', 60, 20, -2, 31);
@@ -212,7 +249,7 @@ function lightsands() {
   return ripples(pl, 0, 24, 120, 2, 4, 9);
 }
 
-const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown, lightsands, skychain, mistsea };
+const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown, lightsands, skychain, mistsea, morningland };
 const cache = new Map<RegionId, Plate>();
 /** Zeichnung einer Region; einmal berechnet, dann wiederverwendet. */
 export function vignette(id: RegionId): Plate { let p = cache.get(id); if (!p) cache.set(id, (p = DRAW[id]())); return p; }

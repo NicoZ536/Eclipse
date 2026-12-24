@@ -33,6 +33,10 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
     { tone: 'surprised', text: 'Da oben hängt die Sonne, ganz schwarz und in Ketten. Wir holen sie zurück!' },
     { needs: [B.heart], tone: 'threat', text: 'Die Kette hat die Sonne wieder gepackt. Reißen wir sie noch einmal auf!' },
   ],
+  morningland: [
+    { tone: 'happy', text: 'Hier im Osten wird es jeden Tag zuerst hell. Aber jemand hat überall Tücher aufgehängt und die Läden zugemacht. Lasst uns alles öffnen!' },
+    { needs: [B.steward], tone: 'happy', text: 'Über Nacht hat die Kette Albrecht geweckt, und jetzt hängen wieder überall Tücher. Reißen wir sie noch einmal herunter!' },
+  ],
   frostcrown: [
     { tone: 'sad', text: 'Auf diesem Pass ist Linn erfroren, die Tochter von Karhaz. Bleibt nah an den Feuerschalen, sonst wird uns eiskalt!' },
     { needs: [B.nurse], tone: 'neutral', text: 'Es hat wieder geschneit. Halvar, der Schneeräumer, ist bestimmt schon bei der Arbeit.' },

@@ -233,6 +233,26 @@ const proofs: Record<string, () => void> = {
     t.mem.alert = true; expect(fx(run(s.w, 0.4), 'runa_flood')).toBe(1); expect((s.p.hp - low) / (max - low)).toBeCloseTo(v, 1); about(power(s, t), 2); expect(has(t, 'wet')).toBe(true); expect(power(s, far)).toBe(0);
     const hp = s.p.hp; run(s.w, 9); expect(s.p.hp).toBe(hp); run(s.w, 1.2); about(power(s, t), 4); expect(s.p.hp).toBe(hp); // seitdem nichts verloren
   },
+  // ---------------------------------------------------------- Land im Morgen
+  lg_shuttle: () => { // das Banner trifft niemanden, also zählt nur das Schiffchen
+    const s = gear('lg_shuttle', 'guardian'), v = part('lg_shuttle'), { x, z } = s.p, at = (px: number) => { s.p.x = s.p.px = px; s.p.z = s.p.pz = z; }, use = () => { s.p.cooldowns = {}; s.p.energy = s.p.stats.maxEnergy; return cast(s.w, s.p, 'warding_banner', { x: s.p.x, z: z + 1 }, 0.8); }, pins = () => s.w.state.zones.filter((q) => q.look === 'thread_pin');
+    expect(fx(use(), 'thread_pull')).toBe(0); expect(pins()).toHaveLength(1); const pin = pins()[0]!; expect(fx(use(), 'thread_pull')).toBe(0); expect(pins()).toEqual([pin]); // wer stehen bleibt, spannt keinen Faden
+    const px = pin.x, row = [3, 6].map((d) => foe(s.w, s.p, px + d - s.p.x)), side = foe(s.w, s.p, px + 4 - s.p.x, 3.4), far = foe(s.w, s.p, px - 3 - s.p.x); at(px + 8); s.w.grid.rebuild(s.w.state.actors); const ev = use(); expect(fx(ev, 'thread_pull')).toBe(1); for (const t of row) { about(power(s, t), v); expect(has(t, 'slow')).toBe(true); } expect([power(s, side), power(s, far)]).toEqual([0, 0]);
+    expect(pins()).toHaveLength(1); expect(pins()[0]!.x).toBeGreaterThan(px + 6); run(s.w, 8.2); expect(pins()).toHaveLength(0); at(px); expect(fx(use(), 'thread_pull')).toBe(0); expect(x).toBeCloseTo(px, 0); // zu lange gewartet: Er steckt neu
+  },
+  lg_straw_hat: () => {
+    const id = 'lg_straw_hat', s = gear(id), t = foe(s.w, s.p, 2), out = foe(s.w, s.p, -4), v = part(id), take = (e: Actor) => mean(120, () => { s.p.hp = s.p.stats.maxHp; return strike(s, e, 10); }), suns = () => s.w.state.zones.filter((q) => q.look === 'sun_patch'); hit(s, t); expect(suns()).toHaveLength(0); expect(fx([...(hit(s, t, { heavy: true, amount: 0.001 }), s.w.drain())], 'sun_falls')).toBe(1); expect(suns()).toHaveLength(1);
+    about(mean(120, () => hit(s, t)), 1 + v, 0.02); about(mean(120, () => hit(s, out)), 1, 0.02); about(take(t), 10 * (1 - v), 0.02); about(take(out), 10, 0.02); hit(s, out, { heavy: true, amount: 0.001 }); expect(suns()).toHaveLength(1); run(s.w, 8.3); expect(suns()).toHaveLength(0); expect(factor(s, id, t, val(id))).toBe(1); hit(s, t, { heavy: true, amount: 0.001 }); expect(suns()).toHaveLength(0); run(s.w, 4); hit(s, t, { heavy: true, amount: 0.001 }); expect(suns()).toHaveLength(1);
+  },
+  lg_key_bunch: () => {
+    for (const cls of CLASS_IDS) {
+      const s = gear('lg_key_bunch', cls), l = s.p.setup!.abilities, near = foe(s.w, s.p, 0, 5.5), far = foe(s.w, s.p, 0, -7.5), home = { x: s.p.x, z: s.p.z }, v = part('lg_key_bunch');
+      const use = (id: string) => { s.p.energy = s.p.stats.maxEnergy; s.p.cooldowns = Object.fromEntries(Object.entries(s.p.cooldowns).filter(([k]) => k !== id)); const ev = cast(s.w, s.p, id, { x: home.x + 1, z: home.z }, 1.2); s.p.x = s.p.px = home.x; s.p.z = s.p.pz = home.z; put(s, near, 0, 5.5); put(s, far, 0, -7.5); return ev; };
+      expect(new Set(l).size, cls).toBe(4); let turned = 0; for (const id of [l[0], l[0], l[1], l[2]]) { const ev = use(id); turned += fx(ev, 'key_turn'); expect(fx(ev, 'locks_open'), cls).toBe(0); } expect(turned, cls).toBe(3);
+      const lost = [power(s, near), power(s, far)], ev = use(l[3]); expect(fx(ev, 'locks_open'), cls).toBe(1); expect(power(s, near) - lost[0]!, cls).toBeGreaterThan(v * 0.9); expect(power(s, far) - lost[1]!, cls).toBeLessThan(v * 0.9 + 3); for (const id of l) expect(s.p.cooldowns[id] ?? 0, `${cls} ${id}`).toBe(0);
+      for (const id of l) expect(fx(use(id), 'locks_open'), cls).toBe(0); expect(Object.keys(s.p.cooldowns).length).toBeGreaterThan(0); run(s.w, 16); expect(fx(use(l[0]), 'locks_open'), cls).toBe(1);
+    }
+  },
 };
 /** Schaden eines Schlags von 10 gegen diesen Helden ohne weiteren Schutz */
 const strikeOf = (b: Actor) => 10 * (1 - b.stats.armor / (b.stats.armor + 60 + 12));

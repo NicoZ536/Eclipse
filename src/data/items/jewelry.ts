@@ -1,4 +1,4 @@
-/** Schmuck der Erweiterung: fünfunddreißig Amulette und fünfunddreißig Ringe. */
+/** Schmuck der Erweiterung: siebenunddreißig Amulette und siebenunddreißig Ringe. */
 import type { ItemBase } from './bases';
 import { homePalette } from './arsenal';
 import { amulet, finger, type Band, type Chain, type Pendant, type Setting } from './looks/jewels';
@@ -19,6 +19,7 @@ export const JEWELRY: ItemBase[] = [
     ['snowdrop', 'Schneeglöckchen', 'n', 'frostcrown', { hpRegen: 0.6, elem_ice: 0.5 }, 'links', 'snowdrop'], ['windkey', 'Aufziehschlüssel', 'm', 'frost_nurse', { cdr: 0.6, healPower: 0.5 }, 'ribbon', 'winder'],
     ['scarab', 'Skarabäus', 'm', 'lightsands', { resist: 0.5, elem_fire: 0.5 }, 'plates', 'scarab'],
     ['amber', 'Bernsteinanhänger', 'm', 'mistsea', { energyRegen: 0.6, elem_fire: 0.4 }, 'cord', 'amber'], ['whistle', 'Bootsmannspfeife', 'f', 'mistsea', { attackSpeed: 0.5, vitality: 0.5 }, 'ribbon', 'whistle'],
+    ['appleblossom', 'Apfelblüte', 'f', 'morningland', { hpRegen: 0.5, energyRegen: 0.6 }, 'cord', 'blossom'], ['pocketwatch', 'Taschenuhr', 'f', 'house_steward', { cdr: 0.6, attackSpeed: 0.4 }, 'links', 'watch'],
   ]),
   ...rings([
     ['root', 'Wurzelring', 'm', 'woods', { hpRegen: 1 }, 'thorn', 'round'], ['bramble', 'Brombeerring', 'm', 'woods', { critDamage: 0.5, elem_poison: 0.5 }, 'thorn', 'cluster'], ['hunter', 'Jägerring', 'm', 'woods', { critChance: 0.6, attackSpeed: 0.4 }, 'bone', 'spike'], ['stagseal', 'Hirschsiegel', 'n', 'hollow_stag', { power: 0.6, hpRegen: 0.4 }, 'thorn', 'signet', 'stag'], ['dew', 'Tauring', 'm', 'woods', { maxEnergy: 0.4, energyRegen: 0.6 }, 'twist', 'pearl'],
@@ -31,5 +32,6 @@ export const JEWELRY: ItemBase[] = [
     ['rime', 'Reifring', 'm', 'frostcrown', { elem_ice: 0.6, critDamage: 0.4 }, 'twist', 'flake'], ['lamplight', 'Laternenring', 'm', 'frost_nurse', { elem_fire: 0.5, energyRegen: 0.5 }, 'plain', 'lamp'],
     ['burnglass', 'Linsenring', 'm', 'light_keeper', { elem_fire: 0.5, critDamage: 0.4 }, 'twist', 'lens'],
     ['knot', 'Knotenring', 'm', 'mistsea', { armor: 0.6, energyRegen: 0.4 }, 'twist', 'knot'], ['fleet', 'Flottenring', 'm', 'fleet_captain', { power: 0.5, moveSpeed: 0.3 }, 'wide', 'anchor'],
+    ['wheat', 'Ährenring', 'm', 'morningland', { hpRegen: 0.5, moveSpeed: 0.3 }, 'twist', 'ear'], ['button', 'Livreeknopf', 'm', 'house_steward', { armor: 0.5, cdr: 0.5 }, 'plain', 'button'],
   ]),
 ];

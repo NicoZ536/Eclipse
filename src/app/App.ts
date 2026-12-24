@@ -11,6 +11,7 @@ import { newCharacter } from '../meta/profile';
 import { buildSetup } from '../meta/setup';
 import { questFor } from '../meta/chapters';
 import { doorFor } from '../meta/doors';
+import { EARLY, earlyOpen } from '../meta/early';
 import { homeOf } from '../meta/home';
 import { BAG_FULL, applyRunResult, canEnter, equipFind } from '../meta/actions';
 import { openRunRule } from '../meta/run';
@@ -138,8 +139,8 @@ export class App implements AppApi {
   private denyChange() { this.emit('toast', { text: 'Während einer Expedition kannst du den Wanderer nicht wechseln.', tone: 'info' }); }
   // ---- Vorarbeit
   /** Sekunden bis zum Blick voraus nach einem Wechsel des Bildschirms, 0 = erledigt */ private scoutIn = 0;
-  private specOf(regionId: RegionId, difficulty: DifficultyId, seed: number, quest: QuestSpec | null = null): MapSpec { return { regionId, seed, difficulty, buildings: { ...this.profile.hub.buildings }, ...(quest ? { quest } : {}), ...(regionId === 'hub' ? homeOf(this.profile) : doorFor([Object.keys(this.profile.story.flags)], regionId, seed, !!quest)) }; }
-  /** Auftrag, mit dem es dorthin ginge: der am Portal gewählte, sonst der erste angebotene */ private questOf(r: RegionId, d: DifficultyId, id?: string) { return questFor(this.profile, r, d, id ?? this.wanted[r]); } private wanted: Partial<Record<RegionId, string>> = {};
+  private specOf(regionId: RegionId, difficulty: DifficultyId, seed: number, quest: QuestSpec | null = null): MapSpec { return { regionId, seed, difficulty, buildings: { ...this.profile.hub.buildings }, ...(quest ? { quest } : this.wanted[regionId] === EARLY && earlyOpen(this.profile, regionId) ? { early: true as const } : {}), ...(regionId === 'hub' ? homeOf(this.profile) : doorFor([Object.keys(this.profile.story.flags)], regionId, seed, !!quest)) }; }
+  /** Auftrag, mit dem es dorthin ginge: der am Portal gewählte, sonst der erste angebotene */ private questOf(r: RegionId, d: DifficultyId, id?: string) { return questFor(this.profile, r, d, id ?? this.wanted[r]); } /** was dem Raum als Auftrag genannt wird */ private choiceOf(r: RegionId, d: DifficultyId) { return this.daily(r) ? DAILY : this.questOf(r, d)?.id ?? (this.wanted[r] === EARLY && earlyOpen(this.profile, r) ? EARLY : undefined); } private wanted: Partial<Record<RegionId, string>> = {};
   /** Am Portal steht die Wahl auf „Kette des Tages“ */ private daily(r: RegionId) { return r === 'skychain' && this.wanted[r] === DAILY; }
   /** Offene Gebiete, das zuletzt erschlossene zuerst */
   private get open() { return EXPEDITION_REGIONS.filter((r) => this.profile.story.unlockedRegions.includes(r)).reverse(); }
@@ -204,9 +205,9 @@ export class App implements AppApi {
   /** In die eigene Zuflucht. Aus einer gemeinsamen Mission heraus ist das ein Abschied von ihr. */
   enterHub() { if (this.loader.busy) return; if (this.line.seated && this.session instanceof ClientSession) return this.abandonRun(); this.prolog?.passed(); this.begin('hub', 'wanderer'); }
   /** Am Portal gewählt, noch nicht aufgebrochen: Der erste Kampf dieses Gebiets lädt schon. */
-  aim(region: RegionId, quest?: string) { if (quest) this.wanted[region] = quest; this.head(region); }
+  aim(region: RegionId, quest?: string) { if (quest) this.wanted[region] = quest; else if (this.wanted[region] === EARLY) delete this.wanted[region]; this.head(region); }
   startExpedition(region: RegionId, difficulty: DifficultyId, quest?: string) {
-    if (quest) this.wanted[region] = quest; const r = this.depart(region, difficulty); if (r.ok) this.audio.prepare?.(region); return r;
+    if (quest) this.wanted[region] = quest; else if (this.wanted[region] === EARLY) delete this.wanted[region]; const r = this.depart(region, difficulty); if (r.ok) this.audio.prepare?.(region); return r;
   }
   private depart(region: RegionId, difficulty: DifficultyId): { ok: boolean; message?: string } {
     if (this.loader.busy) return { ok: false, message: 'Das Spiel lädt gerade noch. Einen Moment bitte.' };
@@ -218,7 +219,7 @@ export class App implements AppApi {
   /** Warum niemand so aufbrechen darf, leer = darf */ private get bagFull() { const n = this.character?.inventory.length ?? 0; return n >= BAG_FULL ? `Dein Gepäck ist randvoll: ${n} Gegenstände. Zerlege oder verkaufe zuerst etwas.` : ''; }
   /** Aufbruch, zu dem die Gruppe gerade gefragt wird; die Zuflucht läuft solange weiter */ departing: { readonly region: RegionId; readonly difficulty: DifficultyId; /** Serverzeit (ms) */ readonly until: number } | null = null; private departIn = 0;
   private askParty(region: RegionId, difficulty: DifficultyId) {
-    const quest = this.daily(region) ? DAILY : this.questOf(region, difficulty)?.id, q = (this.departing = { region, difficulty, until: this.social.now() + SOCIAL.embarkTtl * 1000 }); this.departIn = SOCIAL.embarkTtl + 6; this.social.changed();
+    const quest = this.choiceOf(region, difficulty), q = (this.departing = { region, difficulty, until: this.social.now() + SOCIAL.embarkTtl * 1000 }); this.departIn = SOCIAL.embarkTtl + 6; this.social.changed();
     void this.synced().then(() => this.upload()).then((r) => { if (this.departing === q && ('error' in r || !this.line.send({ t: 'embark', region, difficulty, ...(quest ? { quest } : {}) }))) this.departAlone(); });
   }
   /** Niemand kommt mit, oder der Server antwortet nicht: allein los, wie immer. */
@@ -290,7 +291,7 @@ export class App implements AppApi {
   /** null = gerade nichts zu melden: In der gemeinsamen Mission weiß es der Server, beim Laden steht es noch nicht fest. */
   private whereabouts(): Extract<SocialClientMsg, { t: 'presence' }> | null {
     if (this.line.seated || this.awaiting || this.loader.busy) return null; const c = this.character, s = this.session, r = s?.state.run, who = { t: 'presence' as const, characterId: c?.id ?? '', companion: this.settings.companion };
-    if (!c || !r || !(s instanceof LocalSession) || isProlog(s) || this.screen !== 'game' || (r.phase !== 'hub' && r.phase !== 'active')) return { ...who, where: 'menu' }; return r.phase === 'hub' ? { ...who, where: 'hub' } : { ...who, where: 'run', region: r.regionId, difficulty: r.difficulty, ...(r.quest ? { quest: r.quest.id } : {}) };
+    if (!c || !r || !(s instanceof LocalSession) || isProlog(s) || this.screen !== 'game' || (r.phase !== 'hub' && r.phase !== 'active')) return { ...who, where: 'menu' }; return r.phase === 'hub' ? { ...who, where: 'hub' } : { ...who, where: 'run', region: r.regionId, difficulty: r.difficulty, ...(r.quest ? { quest: r.quest.id } : s.state.spec.early ? { quest: EARLY } : {}) };
   }
   private tell(dt: number) {
     this.tellIn = Math.max(0, this.tellIn - dt); if (!this.line.online || this.telling) return; const p = this.whereabouts(); if (!p) { if (this.line.seated) this.told = ''; return; } const key = JSON.stringify(p); if (key === this.told || (this.tellIn > 0 && key === this.missed)) return;

@@ -5,7 +5,7 @@
 import type { RegionId } from '../../../contracts/ids';
 
 export type Slot = 'start' | 'fight' | 'key' | 'side' | 'camp' | 'secret' | 'boss';
-export interface Layout { name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string; /** nur Ausschnitte (sites): Räume für Anfang und Ende, sonst S und X */ start?: string; end?: string; /** nicht spiegeln: Der Bossraum muss hinten im Bild bleiben (kleines x, kleines z) */ fixed?: true; /** nur für Aufträge: Freie Expeditionen behalten ihre Karten */ quest?: true }
+export interface Layout { name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string; /** nur Ausschnitte (sites): Räume für Anfang und Ende, sonst S und X */ start?: string; end?: string; /** nicht spiegeln: Der Bossraum muss hinten im Bild bleiben (kleines x, kleines z) */ fixed?: true; /** nur für Aufträge: Freie Expeditionen behalten ihre Karten */ quest?: true; /** Start bleibt im Westen, das Ziel im Osten: Karte wird nur in Nord-Süd-Richtung gespiegelt */ east?: true }
 
 export const LAYOUTS: Record<Exclude<RegionId, 'hub' | /** eigener Kartenbau, siehe gen/sea */ 'mistsea'>, Layout[]> = {
   woods: [
@@ -156,6 +156,28 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub' | /** eigener Kartenbau, si
         L: ['fight', 144, 28, 12], M: ['side', 104, 42, 8.5], N: ['fight', 60, 78, 12], O: ['side', 20, 84, 8.5], X: ['boss', 42, 30, 17], Q: ['secret', 98, 14, 6],
       },
       links: 'S-A S-C A-D C-D D-E E-G G-N D-H H-N N-X C-I I-K K-D K-L L-M M-X A~B B~E E~F F~G G~O O~N I~J J~L K~H M?Q',
+    },
+  ],
+  morningland: [
+    {
+      // Zwei Flügel um den Mühlbach: im Westen Dunst und Felder, im Osten das Sommerhaus
+      name: 'Bachtal', w: 210, h: 200, east: true,
+      nodes: {
+        S: ['start', 23, 102, 10], A: ['fight', 57, 76, 12], B: ['fight', 60, 132, 12], C: ['side', 28, 44, 8.5], D: ['fight', 92, 44, 12], E: ['side', 32, 170, 8.5],
+        F: ['fight', 98, 158, 12], G: ['key', 136, 30, 13], H: ['key', 142, 172, 13], I: ['fight', 134, 98, 12], K: ['camp', 94, 102, 9], L: ['fight', 156, 66, 12],
+        M: ['fight', 160, 136, 12], N: ['side', 180, 32, 8.5], O: ['side', 184, 170, 8.5], X: ['boss', 186, 100, 17], Q: ['secret', 62, 15, 6.5],
+      },
+      links: 'S-A S-B A-D B-F D-G F-H G-L H-M L-X M-X K-I I-X A~C C~D B~E E~F A~K B~K I~L I~M G~N N~L H~O O~M D?Q',
+    },
+    {
+      // Terrassen: unten Höfe und Bleiche, oben Obstwiesen, Kapelle und die Gartentore
+      name: 'Obsthang', w: 206, h: 206, east: true,
+      nodes: {
+        S: ['start', 24, 170, 10], A: ['fight', 58, 150, 12], B: ['side', 58, 188, 8.5], C: ['fight', 98, 174, 12], D: ['key', 142, 170, 13], E: ['side', 184, 174, 8.5],
+        F: ['fight', 176, 132, 12], G: ['camp', 134, 126, 9], H: ['fight', 94, 128, 12], I: ['side', 54, 110, 8.5], J: ['key', 60, 68, 13], M: ['fight', 106, 86, 12],
+        N: ['side', 24, 36, 8.5], O: ['fight', 100, 36, 12], P: ['side', 142, 22, 8.5], R: ['fight', 150, 84, 12], X: ['boss', 180, 50, 17], Q: ['secret', 20, 84, 6.5],
+      },
+      links: 'S-A A-C C-D D-F F-R R-X A-H H-M M-J J-O O-X M-R A~B B~C D~E E~F F~G G~H G~R A~I I~J J~N N~O O~P P~X I?Q',
     },
   ],
   frostcrown: [

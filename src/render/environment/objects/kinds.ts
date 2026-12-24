@@ -14,6 +14,7 @@ import { LIGHT_KINDS } from './lightKinds';
 import { CHAIN_KINDS } from './chainKinds';
 import { HUNT_KINDS } from './huntKinds';
 import { SEA_KINDS } from './seaKinds';
+import { MORNING_KINDS } from './morningKinds';
 import { idleActor, npcFigure } from './npc';
 
 /** Darstellung eines Interaktionsobjekts. */
@@ -38,12 +39,12 @@ type Builder = (r: Rig, i: Interactable) => Spec;
 /** Richtung zur Kamera */ const CAM = Math.PI / 4;
 const used = (i: Interactable) => (i.state >= 2 ? 1 : 0), on = (i: Interactable) => (i.state >= 1 ? 1 : 0), num = (v: unknown, d: number) => (typeof v === 'number' ? v : typeof v === 'string' ? hashString(v) : d);
 
-const RES: Record<string, { model: string; tint: string }> = { seaamber: { model: 'r_seaamber', tint: '#ffc774' }, moonwood: { model: 'r_moonwood', tint: '#8fdcff' }, valtherite: { model: 'r_valtherite', tint: '#b46bff' }, tidepearl: { model: 'r_tidepearl', tint: '#7ff5dc' }, emberglass: { model: 'r_emberglass', tint: '#ff8a34' }, voidcore: { model: 'r_voidcore', tint: '#c04bff' }, wintersilver: { model: 'r_wintersilver', tint: '#bfe8ff' }, sunglass: { model: 'r_sunglass', tint: '#ffe08a' } };
+const RES: Record<string, { model: string; tint: string }> = { seaamber: { model: 'r_seaamber', tint: '#ffc774' }, moonwood: { model: 'r_moonwood', tint: '#8fdcff' }, valtherite: { model: 'r_valtherite', tint: '#b46bff' }, tidepearl: { model: 'r_tidepearl', tint: '#7ff5dc' }, emberglass: { model: 'r_emberglass', tint: '#ff8a34' }, voidcore: { model: 'r_voidcore', tint: '#c04bff' }, wintersilver: { model: 'r_wintersilver', tint: '#bfe8ff' }, sunglass: { model: 'r_sunglass', tint: '#ffe08a' }, dawnamber: { model: 'r_dawnamber', tint: '#ffd27a' } };
 export const resourceOf = (i: { data: Record<string, unknown> }, region: string): ResourceId => { const r = i.data?.resource as ResourceId | undefined; return r && RES[r] ? r : REGION_RESOURCE[region as keyof typeof REGION_RESOURCE] ?? 'moonwood'; };
 export const BREAK = ['urn', 'crate', 'barrel'];
 
 const KINDS: Partial<Record<InteractableKind, Builder>> = {
-  ...HUNT_KINDS, ...LIGHT_KINDS, ...CHAIN_KINDS, ...SEA_KINDS,
+  ...HUNT_KINDS, ...LIGHT_KINDS, ...CHAIN_KINDS, ...SEA_KINDS, ...MORNING_KINDS,
   chest(r, i) {
     const tier = clamp(Math.round(num(i.data?.tier, 0)), 0, 5), col = RARITY_COLOR[RARITIES[tier]!], m = r.solid(), lid = new THREE.Group(), open = new Ease(4), glow = new Ease(1.6); r.part('i_chest', tier, m); lid.position.set(0, 0.62, -0.4); r.root.add(lid); r.part('i_chest_lid', tier, m, lid); const ray = r.fx('rays', '#fff2cc', tier > 4 ? '#ffd58a' : col, 3.4, 2.7, 0.5); r.root.scale.setScalar(1.12); let since = i.state ? 99 : 0;
     return { tint: col, ring: 1.05, draw(q, dt, t) { const o = open.spring(on(q), dt); lid.rotation.x = -1.95 * o; since = q.state ? since + dt : 0; const burst = q.state ? Math.exp(-since * 0.45) * smoothstep(since * 3) : 0; m.k.x = glow.to(q.state ? 0.25 + burst * 1.4 : 1, dt); ray.f.k.x = burst * (1 + 0.06 * Math.sin(t * 5)); ray.q.visible = burst > 0.03; if (q.progress > 0 && !q.state) lid.rotation.x = -0.09 * q.progress - Math.abs(Math.sin(t * 22)) * 0.035; } };

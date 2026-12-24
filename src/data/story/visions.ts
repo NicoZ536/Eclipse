@@ -6,6 +6,7 @@ import { FROST_READY, LIGHT_READY, CHAIN_READY, SEA_READY } from '../stages';
 import { LIGHT_VISION } from './light';
 import { CHAIN_VISION } from './chain';
 import { SEA_VISION } from './sea';
+import { MORNING_VISIONS } from './morning';
 export const VISION_TITLE = 'Am Feuer';
 export const VISIONS: TalkDef[] = [
   talk('vision_rescue', { title: 'Der Überfall' }, {
@@ -44,7 +45,7 @@ export const VISIONS: TalkDef[] = [
     a: { text: 'Am Abend feiert der ganze Hof. Auf der Wiese stehen lange Tische mit Suppe, Kuchen und Tallas hartem Brot. Corvin läuft herum und verlangt von niemandem Geld.', options: [['Und was machen die anderen?', 'all']] },
     all: { text: 'Brannoc tanzt. Ysolde schreibt alles mit. Maera ist am Tisch eingeschlafen. Und Reesa schaut immer wieder nach Osten, ob die Sonne morgen auch wirklich wiederkommt.', options: [['Aufstehen.']] },
   }),
-  ...(FROST_READY ? [FROST_VISION] : []), ...(LIGHT_READY ? [LIGHT_VISION] : []), ...(CHAIN_READY ? [CHAIN_VISION] : []), ...(SEA_READY ? [SEA_VISION] : []),
+  ...(FROST_READY ? [FROST_VISION] : []), ...(LIGHT_READY ? [LIGHT_VISION] : []), ...(CHAIN_READY ? [CHAIN_VISION] : []), ...(SEA_READY ? [SEA_VISION] : []), ...MORNING_VISIONS,
 ];
 /** Ruheszenen, wenn das Feuer nichts Neues zeigt */
 export const REST: TalkLine[] = [

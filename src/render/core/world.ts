@@ -23,7 +23,7 @@ export function createWorldUniforms() {
     uHeroGlow: { value: new THREE.Color(0.25, 0.32, 0.5) }, uRim: { value: new THREE.Color(0.2, 0.3, 0.5) }, /** Koronakante ohne Kantenpass, je Gebiet */ uCorona: { value: new THREE.Color().setRGB(1, 0.67, 0.26) }, uMoon: { value: new THREE.Vector3(0.4, 0.8, -0.3) }, uMoonCol: { value: new THREE.Color(1, 1, 1) }, /** 1 = Randlinien aus dem Blickwinkel, wenn kein Kantenpass läuft (Niedrig) */ uRimInk: { value: 0 }, /** gebackene Sonnenschatten, nur ohne Schattenkarte */ uShadeMap: { value: null as THREE.Texture | null }, uShadeK: { value: 0 },
     /** Farbe der Schattenlasur je Gebiet (1 = wie überall); w = so weit sinkt Unbegehbares ins Nachtblau */ uDusk: { value: new THREE.Vector4(1, 1, 1, 0) },
     /** Leuchtturm: Fuß x/z, Sinus und Kosinus des Winkels */ uBeam: { value: new THREE.Vector4(0, 0, 0, 1) }, /** halbe Breite am Turm, Zunahme je Meter, Stärke (0 = kein Strahl), Drehung in rad/s */ uBeamK: { value: new THREE.Vector4() }, /** Abstand zur Schattenkante */ uBeamMap: { value: null as THREE.Texture | null }, /** offene Linse: Mitte, Radius, Helligkeit */ uLens: { value: new THREE.Vector4() },
-    /** Zahl geworfener Strahlen und wandernder Schatten */ uRayN: { value: new THREE.Vector2() }, uRays: { value: V4(BEAM_RAYS) }, /** Länge, halbe Breite, trifft */ uRaysK: { value: V4(BEAM_RAYS) }, uVeils: { value: V4(BEAM_VEILS) }, /** 0 = verfinsterte Sonne, 1 = sie scheint wieder */ uDawn: { value: 0 },
+    /** Zahl geworfener Strahlen und wandernder Schatten */ uRayN: { value: new THREE.Vector2() }, uRays: { value: V4(BEAM_RAYS) }, /** Länge, halbe Breite, trifft */ uRaysK: { value: V4(BEAM_RAYS) }, uVeils: { value: V4(BEAM_VEILS) }, /** 0 = verfinsterte Sonne, 1 = sie scheint wieder */ uDawn: { value: 0 }, /** Glühen im Dunst auf der Sonnenseite, schwarz = keins (sunrise.ts) */ uEast: { value: new THREE.Color(0, 0, 0) },
   };
 }
 /** Anteil der Weltbewegung, der bei „Bewegung verringern“ bleibt: Feuer lebt noch, nichts schwingt mehr aus */
@@ -51,7 +51,7 @@ vec3 beamInk(vec3 p,vec3 n){ float up=smoothstep(.55,.8,n.y),u=beamDust*7.,ln=ab
 `;
 /** Gemeinsame GLSL-Funktionen: Lichtkarte, Heldenlicht, Nebel. */
 export const WORLD_GLSL = /* glsl */`
-uniform float uTime,uMotion; uniform vec3 uHero,uHero2,uFocus; uniform sampler2D uLightMap,uDetail,uShadeMap; uniform vec2 uMapInv; uniform float uShadeK; uniform vec3 uFogCol,uFogDeep,uAccent,uHeroGlow,uRim,uMoon,uMoonCol; uniform vec4 uFogP,uMood,uArena;
+uniform float uTime,uMotion; uniform vec3 uHero,uHero2,uFocus; uniform sampler2D uLightMap,uDetail,uShadeMap; uniform vec2 uMapInv; uniform float uShadeK; uniform vec3 uFogCol,uFogDeep,uEast,uAccent,uHeroGlow,uRim,uMoon,uMoonCol; uniform vec4 uFogP,uMood,uArena;
 ${BEAM_GLSL}/* Licht hat eine Form: Lichtkarte in Stufen mit klarem, leicht unruhigem Rand statt weichem Schein */
 vec3 worldLight(vec3 p,vec3 n){
  vec4 l=texture2D(uLightMap,(p.xz+n.xz*.6)*uMapInv); vec3 c=vec3(0.);
@@ -63,7 +63,7 @@ vec3 worldLight(vec3 p,vec3 n){
  return c; }
 float worldHaze(vec3 p){ return smoothstep(uFogP.x,uFogP.y,distance(p.xz,uFocus.xz)); }
 /* h = worldHaze an dieser Stelle */
-vec3 worldFog(vec3 c,vec3 p,float h){ c=mix(c,uFogCol,h*.85); if(p.y<-.15) c=mix(c,uFogDeep,1.-exp((p.y+.15)*.28)); return c; }
+vec3 worldFog(vec3 c,vec3 p,float h){ c=mix(c,uFogCol+uEast*clamp((uFocus.x-p.x)*.045-.1,0.,1.),h*.85); if(p.y<-.15) c=mix(c,uFogDeep,1.-exp((p.y+.15)*.28)); return c; }
 vec3 worldFog(vec3 c,vec3 p){ return worldFog(c,p,worldHaze(p)); }
 `;
 /** Druckbild: Licht → Tonwert → Kolorierung + Tuschelinien, Nebel als ausdünnende Linien. Farbiges Licht tönt, helles Feuerlicht hebt das Papier an. */
