@@ -25,6 +25,7 @@ import { beyondTunnel, castOf } from '../src/render/stage';
 import { filesOf, loadsOf } from '../src/app/update';
 import { MODELS } from '../src/render/figures/models';
 import { PACKS, hasFigure, packOf, type FigurePack } from '../src/render/figures/packs';
+import { MISSIONS, specOf } from './missions.rules';
 import { layers, soundSum, soundSums, stagesFixed, withoutTalks } from '../tools/bau';
 
 const KB = 1000, br = (b: Buffer) => brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_SIZE_HINT]: b.length } }).length;
@@ -83,11 +84,15 @@ describe('Grenzen', { timeout: 180_000 }, () => {
   beforeAll(async () => { off = await bundle(''); on = await bundle('alle'); }, 180_000);
   const first = (b: Bundle) => b.start.reduce((n, f) => n + b.size(f), 0);
   it('der Titel lädt nie mehr als Fassung 41 (1523 kB), gleich wie viele Etappen es gibt', () => { expect(first(off) / KB).toBeLessThan(1500); expect(first(on) / KB).toBeLessThan(1500); expect((first(on) - first(off)) / KB, 'eingeschaltete Etappen').toBeLessThan(40); expect(on.css / KB).toBeLessThan(75); });
-  it('Helfer: Karten und Requisiten', () => { for (const b of [off, on]) { expect(b.work.get('charts.worker')! / KB).toBeLessThan(430) /* 27 kB davon sind die Umrisse der Modelle (data/outlines), an denen der Kartenbau erkennt, was ineinandersteckt */; expect(b.work.get('props.worker')! / KB).toBeLessThan(730); /* dieselben Umrisse: Die Ränder weichen ihnen aus */ } });
+  it('Helfer: Karten und Requisiten', () => { for (const b of [off, on]) { expect(b.work.get('charts.worker')! / KB, 'Karten').toBeLessThan(430) /* 27 kB davon sind die Umrisse der Modelle (data/outlines), an denen der Kartenbau erkennt, was ineinandersteckt */; expect(b.work.get('props.worker')! / KB).toBeLessThan(730); /* dieselben Umrisse: Die Ränder weichen ihnen aus */ } });
   it('der gebaute Kartenhelfer liefert dieselbe Karte wie der Spielserver, auch ohne die Gespräche der Bewohner', () => {
     const self: { onmessage?: (e: { data: MapSpec }) => void; postMessage(m: { map: LevelMap }): void } = { postMessage(m) { got = m.map; } }; let got: LevelMap | null = null; new Function('self', on.helpers.get('charts.worker')!)(self);
     const quest = (id: string, regionId: RegionId): MapSpec => { const q = questText(id)!; return { ...spec(regionId, 5), quest: { id, kind: q.kind, step: 'free', stage: 1, level: 5, site: q.sites[0]! } }; };
     for (const s of [spec('hub', 7), spec('woods', 5), spec('mistsea', 5), quest('woods_fog', 'woods'), quest('valtheris_honey', 'woods'), quest('sanctum_mushrooms', 'woods')]) { self.onmessage!({ data: s }); expect(JSON.stringify(got), s.quest?.id ?? s.regionId).toBe(JSON.stringify(generateLevel(s))); }
+  });
+  it('jede Auftragskarte ist im gebauten Kartenhelfer dieselbe, auch ohne die Texte der Aufträge', () => {
+    let got: LevelMap | null = null; const code = off.helpers.get('charts.worker')!, self: { onmessage?: (e: { data: MapSpec }) => void; postMessage(m: { map: LevelMap }): void } = { postMessage(m) { got = m.map; } }; new Function('self', code)(self); expect(code).not.toContain(questText('cit_mirrors')!.why); expect(code).toContain(questText('cit_mirrors')!.mark!.prompt);
+    for (const m of MISSIONS) { const s = specOf(m, 9); self.onmessage!({ data: s }); expect(JSON.stringify(got) === JSON.stringify(generateLevel(s)), m.id).toBe(true); }
   });
   it('der Start enthält weder den Kartenbau noch Gegner noch Effekte, Kulissen oder Requisiten', () => { const mods = on.start.flatMap((f) => on.out.get(f)!.mods); expect(mods.length).toBeGreaterThan(300); expect(mods.filter((m) => /world\/gen\/regions\/(woods|valtheris|sanctum|ashlands|citadel)|figures\/models\/(pack_|boss|captains|soldiers|wardens|guests_[a-d]|life_|enemies_[c-e]|midboss)|render\/fx\/|render\/film\/sets\/|props\/(ruins|camp|frost|sea|morning|desert)/.test(m))).toEqual([]); });
   it('je Etappe höchstens 80 kB Figuren, Welt höchstens 380 kB', () => { for (const p of Object.keys(PACKS)) expect(on.size(on.named(`pack_${p}`)) / KB, p).toBeLessThan(85); expect(on.size(on.named('worldParts')) / KB).toBeLessThan(380); });
