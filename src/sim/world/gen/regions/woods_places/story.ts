@@ -54,7 +54,7 @@ const traps = scene([G.dirt, 3.4], [['cage', -2.3, -1.4, 0.3], ['cage', 2.2, -1.
 const perch = scene([G.stone, 2.6], [['!tower_ruin', 0, -1.4, 0, 0.8], ['banner_torn', -2.6, 0.6, 0.2], ['banner_torn', 2.6, 0.5, -0.2], ['skull_pile', 1.4, 1.8], ['torch', -1.6, 2]]);
 export const hunter: Place = {
   fill: SOLID.forest, soil: G.dirt, track: 'hollow', sight: { kind: 'tree_dead', size: 0.4, scale: 1.8 },
-  land(c, p) { for (const l of p.links) band(c, SOLID.cliff, l.pts.filter((_, i) => i % 4 === 0 || i === l.pts.length - 1).map((q) => [q.x, q.z]), 9, 3); patch(c, SOLID.cliff, 108, 122, 22, 3); far(c, [['tree_dead', 84, 48, 0, 1.5], ['tree_dead', 24, 92, 0, 1.5], ['giant_ribs', 88, 100, 1, 1.4], ['tree_twisted', 130, 88, 0, 1.8]]); },
+  land(c, p) { for (const l of p.links) band(c, SOLID.cliff, l.pts.filter((_, i) => i % 4 === 0 || i === l.pts.length - 1).map((q) => [q.x, q.z]), 9, 3); patch(c, SOLID.cliff, 128, 126, 22, 3); far(c, [['tree_dead', 84, 48, 0, 1.5], ['tree_dead', 24, 92, 0, 1.5], ['giant_ribs', 88, 100, 1, 1.4], ['tree_twisted', 130, 88, 0, 1.8]]); },
   forms: { B: { k: 'oval', w: 1.2, d: 0.8, rot: -0.7 }, C: { k: 'oval', w: 1.15, d: 0.8, rot: 0.6 }, D: { k: 'oval', w: 1.25, d: 0.8, rot: -0.5 }, E: { k: 'oval', w: 1.05, d: 1, rough: 1 } },
   strew: { kinds: ['bones', 'rock', 'tree_dead', 'stump'], gap: 4.2, chance: 0.4 },
   rooms: {
@@ -63,6 +63,7 @@ export const hunter: Place = {
     B: room('Fallenplatz im Graben', lay(2.6, [S.cages, traps], [8, 1.2, ['tree_dead', 'skull_pile']])),
     C: room('Unter dem Ansitz', lay(2.6, [perch, S.rocks], [8, 1.2, ['rock', 'tree_dead', 'bones']])),
     D: room('Die Schießgasse', lay(2.6, [perch, W.palisade], [8, 1.2, ['rock', 'fence', 'tree_dead']])),
+    F: room('Die Gasse der Käfige', lay(2.4, [S.cages, S.rocks], [8, 1.2, ['rock', 'tree_dead', 'skull_pile']])),
     E: room('Der Rabenturm im Graben', lay(3, [scene([G.stone, 4], [['!tower_ruin', 0, -1, 0, 1.1], ['cage', -4, 0.6, 0.5], ['cage', 4, 0.4, -0.5], ['skull_pile', -2, 2.4], ['brazier', 2.4, 2.4], ['banner_torn', 0, 3]]), T.hangTree], [12, 1.2, ['fence', 'fence', 'tree_dead', 'torch']]), floor(G.stone, 6, 2.4)),
   },
   rim: { kinds: ['tree_dead', 'tree_dead', 'tree_twisted', 'roots'], chance: 0.5 }, litter: { kinds: ['bones', 'fern'], chance: 0.1, step: 4 },
@@ -95,14 +96,16 @@ export const thorns: Place = {
 const kneeling = scene([G.moss, 3.6], [['~giant_ribs', 0, -2.4, 0, 1.4, 1], ['candles', -1.8, 1.2], ['candles', 1.8, 1.2], ['skull_pile', 0, 0.4], ['gravestone', -3, 0.2, 0.2], ['gravestone', 3, 0.2, -0.2]]);
 export const stag: Place = {
   wild: true, track: 'procession', wide: 7,
-  via: { 'A-L': [[84, 116]], 'A-R': [[116, 84]], 'L-X': [[46, 86]], 'R-X': [[86, 46]] },
-  land(c) { patch(c, SOLID.ruin, 40, 40, 32, 4); patch(c, SOLID.water, 82, 82, 12); patch(c, SOLID.cliff, 16, 86, 14); patch(c, SOLID.cliff, 86, 16, 14); },
+  via: { 'A-L': [[84, 116]], 'A-R': [[116, 84]], 'M-X': [[32, 66]], 'N-X': [[66, 32]] },
+  land(c) { patch(c, SOLID.ruin, 40, 40, 32, 4); patch(c, SOLID.water, 82, 82, 12); patch(c, SOLID.cliff, 14, 116, 11); patch(c, SOLID.cliff, 116, 14, 11); },
   strew: { kinds: ['gravestone', 'tree_dead', 'candles'], gap: 4.2, chance: 0.35 },
   rooms: {
     S: room('Das Hirschtor', lay(1.8, [scene([G.stone, 3], [['~giant_ribs', 0, -2, 0, 1.3, 1], ['candles', -1.6, 0.8], ['candles', 1.6, 0.8], ['rune_stone', -2.6, 0], ['rune_stone', 2.6, 0]])], [8, 1, ['tree_dead', 'lantern']])),
     A: room('Wo sich der Weg teilt', lay(2.8, [T.mossIdol, W.antlerShrine], [10, 1.3, ['gravestone', 'candles', 'tree_dead']]), floor(G.stone, 5)),
     L: room('Die linke Stange', lay(2.8, [kneeling, S.graves], [9, 1.3, ['tree_dead', 'gravestone']])),
     R: room('Die rechte Stange', lay(2.8, [kneeling, T.colonnade], [9, 1.3, ['tree_dead', 'pillar_broken']])),
+    M: room('Die letzten Opfergaben', lay(2.4, [W.antlerShrine], [8, 1.3, ['tree_dead', 'candles']])),
+    N: room('Die umgestürzten Götter', lay(2.4, [T.mossIdol], [8, 1.3, ['pillar_broken', 'tree_dead']])),
   },
   rim: { kinds: ['tree_dead', 'tree_dead', 'tree_pine', 'roots'], chance: 0.4 },
 };

@@ -9,17 +9,18 @@ const driftBank = scene([G.shallow, 3], [['driftwood', -1.8, -1.2, 0.6], ['drift
 const fisher = scene([G.dirt, 3], [['!smoke_hut', 0, -1.4], ['fish_rack', -3.2, 0.4, 0.4], ['net_rack', 3.2, 0.2, -0.4], ['boat', 1.6, 2.2, 1.2], ['barrel', -1.7, 1.4]]);
 
 // ------------------------------------------------------------ Im Kiesbett des Totenbachs
-const BROOK: Spot[] = [[0, 112], [20, 98], [48, 66], [84, 90], [122, 78], [144, 36], [150, 0]];
+const BROOK: Spot[] = [[0, 112], [20, 98], [48, 66], [84, 90], [122, 78], [152, 60], [128, 26], [116, 0]];
 export const letters: Place = {
-  soil: G.shallow, track: 'stream', wide: 7, via: { 'S-A': [[30, 76]], 'A-B': [[64, 64], [74, 92]], 'B-C': [[102, 100]], 'C-D': [[126, 50]] },
-  courses: [{ fill: SOLID.water, pts: BROOK, half: 19, span: 'ford', rough: 3 }],
-  land(c) { patch(c, SOLID.cliff, 92, 118, 13); patch(c, SOLID.cliff, 40, 28, 13); patch(c, SOLID.cliff, 158, 84, 13); },
+  soil: G.shallow, track: 'stream', wide: 7, via: { 'S-A': [[30, 76]], 'A-B': [[64, 64], [74, 92]], 'B-C': [[102, 100]], 'E-D': [[158, 36]] },
+  courses: [{ fill: SOLID.water, pts: BROOK, half: 18, span: 'ford', rough: 3 }],
+  land(c) { patch(c, SOLID.cliff, 92, 118, 13); patch(c, SOLID.cliff, 40, 28, 13); patch(c, SOLID.cliff, 158, 100, 13); },
   strew: { kinds: ['rock', 'driftwood', 'reeds', 'rock'], gap: 3.8, chance: 0.4, scale: [0.6, 1.1] }, mottle: [[G.dirt, 9, 0.5], [G.moss, 6, 0.74]],
   rooms: {
     S: room('Die weggespülte Brücke', lay(1.8, [scene([G.dirt, 2.6], [['arch_broken', 0, -1.2, 0, 1], ['bridge_rail', -2.2, 0.2, 1.2], ['lantern', 2, 0.6], ['crate', 1.4, -0.4, 0.4, 0.8]])], [8, 1, ['reeds', 'rock']])),
     A: room('Die erste Kiesbank', lay(2.6, [fisher, driftBank], [10, 1.2, ['reeds', 'rock', 'tree_twisted']]), floor(G.dirt, 6.5, 2.4)),
     B: room('Der Biberdamm', lay(2.6, [W.fallenGiant, driftBank], [9, 1.2, ['reeds', 'log', 'rock']]), floor(G.dirt, 6, 2.4)),
     C: room('Lager auf der Sandbank', lay(2.6, [S.deadCamp, W.shelter], [9, 1.2, ['reeds', 'driftwood', 'rock']]), floor(G.dirt, 7, 2.2)),
+    E: room('Die Stromschnelle', lay(2.4, [S.rocks, driftBank], [9, 1.2, ['rock', 'rock', 'reeds']]), floor(G.dirt, 5, 2.4)),
     D: room('Der alte Fischplatz', lay(3, [scene([G.wood, 3.6], [['!stilt_hut', 0, -1.4], ['fish_rack', -4, 0.8, 0.6], ['net_rack', 4, 0.6, -0.5], ['boat', -2.4, 2.6, 1.4], ['lantern', 2, 2.2]]), driftBank], [10, 1.2, ['reeds', 'rock']]), floor(G.dirt, 7.5, 2.2)),
   },
   rim: { kinds: ['reeds', 'rock', 'bush', 'tree_twisted'], chance: 0.35 }, litter: { kinds: ['reeds', 'fern'], chance: 0.14 },

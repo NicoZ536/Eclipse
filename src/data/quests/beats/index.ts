@@ -17,3 +17,5 @@ import './whirl';
 // Aschelande
 import './ore_cart';
 import './quench';
+// Wälder
+import './woods';
