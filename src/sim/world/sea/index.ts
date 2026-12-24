@@ -114,6 +114,7 @@ InteractableHandlers.add('landing', {
   use(w, i, by: Actor) {
     const b = boatOf(w); if (!b || near(w, b) !== i) return; if (sealed(w, i.data.isle)) { w.toast(by.id, w.state.run.quest ? 'Vor Runas Wacht ist der Nebel zu dicht. Bringt zuerst die Boote in den Hafen.' : `Der Nebel ist zu dicht zum Anlegen. Zündet zuerst ${NEED - w.state.run.sea!.lit.length > 1 ? 'zwei Signalfeuer' : 'noch ein Signalfeuer'} an.`, 'info'); return; }
     const n = i.data.n as number, l = w.map.sea!.landings[n]!; b.x = l.bx; b.z = l.bz; b.rot = l.rot; b.data = { ...b.data, at: n, hull: Math.min(100, (b.data.hull as number) + PATCH) }; b.prompt = 'Alle ins Boot'; w.mem.lastPort = n; ashore(w, b, l); w.emit({ type: 'fx', fx: 'boat_lands', x: l.bx, z: l.bz, r: 3, element: 'physical' }); storyAll(w, `isle_${i.data.isle}`);
+    /* Der Weg zu Runa kommt oft ohne Kampf aus. Ohne jede Erfahrung gälte eine Niederlage gegen sie als nie versucht, und der nächste Anlauf würde nicht leichter. */ if (w.state.spec.quest?.kind === 'boss' && i.data.isle === 'watch') for (const p of w.players) if (!w.lootOf(p.id).xp) giveXp(w, p.id, 40);
   },
 });
 InteractableHandlers.add('flotsam', { canUse: () => false, use() {} });

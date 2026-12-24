@@ -4,7 +4,7 @@ Gebaut auf `claude/eclipse-l-pruefung`, ausgeschaltet wie alle Etappen. Form nac
 
 ## Ergebnis
 - **15 Läufe, 17 Aufträge:** 5 Schritte, der Boss, 8 freie, 1 Wunsch, 2 Rückwege.
-- **Rund 3 Stunden 45 Minuten**, gerechnet wie in `fortschritt-etappen.md` (Botminuten mal 1,5 und 4 Minuten Zuflucht je Lauf). Vorher waren es zwei Läufe und rund 40 Minuten. An Menschen ist das nicht gemessen.
+- **2,8 bis 3,8 Stunden** je nach Klasse, gerechnet wie in `fortschritt-etappen.md` (Botminuten mal 1,5 und 4 Minuten Zuflucht je Lauf). Vorher waren es zwei Läufe und rund 40 Minuten. An Menschen ist das nicht gemessen.
 - **Neue Auftragsart:** die Lotsenfahrt.
 - **Eigene Inselkarten:** sechs Grundrisse zu Fuß, zwei je Insel, dazu die Seekarte mit dem Boot.
 - **Schluss:** Die ersten Boote legen in der Zuflucht an, ohne neue Sprachaufnahme.
@@ -62,7 +62,16 @@ Beim ersten Besuch der Zuflucht nach dem Sieg stehen die Helden am Alten Steg. Z
 - **Freie Aufträge** können jetzt erst ab einem Abschnitt erscheinen (`from`). Ein benannter Gegner (`foe`) kann auch bei Siegeln und Bergungen im letzten Kampf stehen. Beides nützt auch der Wüste.
 
 ## Erfahrung
-Es gilt die gemeinsame Lösung von H und J: Kurve 2 bleibt, `LATE_XP` und `QUEST_GRIT` bremsen. Aufträge im Nebelmeer bringen wie die der Frostkrone 13 % der üblichen Erfahrung. `tests/stages.curve.test.ts` prüft den Weg über alle Etappen.
+Es gilt die gemeinsame Regel: Kurve 2 bleibt, `LATE_XP` und `QUEST_GRIT` in `src/data/stages.ts` bremsen. **Wert für das Nebelmeer: `{ xp: 0.13, hp: 1.2 }`,** derselbe wie für die Frostkrone. Gemessen mit `e2e/etappenkurve.mjs`, je Klasse ein Held über die Etappen 1 bis 6, Grad Wanderer:
+
+| Klasse | Level vor dem Kapitel | Level danach | Läufe | verloren | Stunden |
+|---|---:|---:|---:|---:|---:|
+| Wächter | 28,8 | 29,5 | 16 | 1 | 3,5 |
+| Arkanist | 28,9 | 29,6 | 15 | 0 | 3,4 |
+| Schattenläufer | 29,0 | 29,7 | 15 | 0 | 2,8 |
+| Seelenrufer | 28,8 | 29,5 | 15 | 0 | 3,8 |
+
+Level 30 bleibt damit den Etappen 7 und 8 vorbehalten.
 
 ## Geprüft
 | Was | Ergebnis |
@@ -71,10 +80,17 @@ Es gilt die gemeinsame Lösung von H und J: Kurve 2 bleibt, `LATE_XP` und `QUEST
 | Ablauf des Kapitels | 40 gewürfelte Verläufe mit Niederlagen, immer bis zum Boss |
 | Level über alle Etappen | steigt in jeder Etappe |
 | Ausgeschaltet | kein Auftrag, kein Gespräch, kein Schauplatz; ein Stand, der das Kapitel kennt, bleibt unverändert |
-KOOP
+| Zu zweit und zu viert über den echten Dienst | läuft noch, siehe unten |
 | Bilder | Portal, Lotsenfahrt, Glocken, Feuer und Heimkehr angesehen, hochkant und quer (Heimkehr und Portal nur hochkant) |
 
 Neue Tests: `tests/chapter.sea.test.ts`, `tests/world.chapter.sea.test.ts`. Koop nachstellen: `node e2e/kapitel-gemeinsam.mjs --etappe 6 --nur sea_pilot,sea_runa`.
+
+## Stand: ruht
+Das Kapitel ist spielbar und ausgeschaltet. Es wartet, bis die Missionen des Grundspiels nach `docs/MISSIONEN.md` (Zweig `kind-ptolemy-tos089`) umgebaut sind. Danach ist hier zu tun:
+- **Eigener Abschnitt je Auftrag** (Regel 1): Heute teilen sich die Aufträge sechs Inselkarten und eine Seekarte.
+- **Weg nach vorn** (Regeln 2 bis 4): Bergungen tragen noch zum festen Boot am Ende. Das Boot könnte am Ufer mitfahren wie der Wagen. Die Lotsenfahrt führt ihrer Art nach hinaus und zurück; ob das eine Ausnahme wird, ist zu entscheiden.
+- **Verschiedene Abläufe je Ziel** (Regel 5): Heute steht an fast jedem Ziel ein Wachkampf.
+- Bleiben können Geschichte, Gespräche, Belohnungen, Heimkehr, Lotsenfahrt und Umzug auf den Server.
 
 ## Offen
 - **Rückwege:** Der Bot verliert sie öfter als die Inselaufträge. Er trägt dort schwächere Ausrüstung als ein erspielter Held; ob sie zu schwer sind, zeigt erst ein echter Spieler.
