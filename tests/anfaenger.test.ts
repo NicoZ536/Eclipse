@@ -86,7 +86,7 @@ describe('Wellen am Siegel', () => {
   const seals = Object.values(CHAPTERS).flatMap((c) => [...c!.stages.map((s) => s.story), ...c!.pool]).filter((q) => q.kind === 'seals');
   it('kennt für jeden Siegelauftrag einen Namen', () => { for (const q of seals) expect(SEAL_OF[q.id], q.id).toMatch(/^(des|der) # [A-ZÄÖÜ]/); expect(Object.keys(SEAL_OF).sort()).toEqual(seals.map((q) => q.id).sort()); });
   it('nennt in der Auftragszeile, das wievielte Siegel gerade bewacht wird', () => {
-    const q = seals.find((x) => x.id === 'woods_roots')!, s = { ...spec('woods', 5), quest: { id: q.id, kind: 'seals', step: 'free', stage: 0, level: 1, site: q.sites[0]! } } as Parameters<typeof generateLevel>[0], m = generateLevel(s), w = new World(s, m), a = w.addPlayer(world().p.setup!);
+    const q = seals.find((x) => x.id === 'woods_roots')!, s = { ...spec('woods', 5), quest: { id: q.id, kind: 'seals', step: 'free', stage: 0, level: 1, site: q.sites[0]!, beats: ['guard', 'guard', 'guard'] /* Abläufe führen ihre eigene Zeile */ } } as Parameters<typeof generateLevel>[0], m = generateLevel(s), w = new World(s, m), a = w.addPlayer(world().p.setup!);
     const seen = new Set<string>(); storyOf(w, a.id);
     for (const r of m.rooms.filter((x) => x.tags.some((t) => /^mark/.test(t)))) {
       a.x = r.x; a.z = r.z; for (let i = 0; i < 1800 && !w.state.run.cleared.includes(r.id); i++) { a.hp = a.stats.maxHp; w.step(1 / 30); w.drain(); if (/Welle/.test(w.state.run.objective)) seen.add(w.state.run.objective); if (i % 30 === 29) for (const e of w.state.actors) if (e.team === 'foes' && !e.dead) w.damage(null, e, { amount: 1e9, flat: true, element: 'physical' }); }
