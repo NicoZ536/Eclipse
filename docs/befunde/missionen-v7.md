@@ -81,6 +81,6 @@ Vorher (alte Ausschnitte, `missionen-v9.md`): Saatgut 16,1 Minuten mit 191 m Tra
 - **V2, Balance:** `cit_dark` verliert der Bot weiterhin beide Male, wie vorher; er geht nach dem ersten Riss nicht heim. `lure` macht Gegner 45 % zäher, daran scheiterte ein Lauf in `cit_anchors` gleich am ersten Ziel.
 - **Spielzeit:** Einige freie Aufträge liegen über neun Minuten, der Kettenmeister unter acht. Das hängt an Wellenzahl und Jagd, nicht am Weg.
 - **Leerlauf:** Der Bot misst stellenweise mehr als 50 m ohne Ereignis, weil er Funde abseits holt. Im Grundriss sind es überall höchstens 40 m.
-- **Fremde Prüfungen, die auf diesem Zweig noch rot sind:** `render.fx.test.ts` (Effekt `hv_push` aus dem Ablauf `ore_cart`, V6, hat kein Rezept unter diesem Namen) und `stages.carry.test.ts` „sanctum“ (nach dem Neuladen liegt ein Jagdfund 1,5 m versetzt, vermutlich V8s Auseinanderrücken). Beides kam beim Einmischen, nichts davon betrifft die Zitadelle.
+- **Fremde Prüfungen, die auf diesem Zweig noch rot sind (7):** `world.valtheris.test.ts` (`valtheris_traders`, `valtheris_giant`: nichts steckt ineinander) und fünf Kämpfe gegen Gesche in `ai.boss.sea.test.ts` (Absturz in `bodiesOf`, `sim/colliders.ts`). Dieselben sieben scheitern auch auf V9s Zweig ohne die Zitadelle; auf V8s Zweig ist der Bosstest grün. Sie kamen mit der Mischung.
 - **Die Messung** oben stammt von vor dem Einmischen der neuesten Stände von V1, V2 und V8.
 - **Nicht geprüft:** echtes iPhone, Spiel zu zweit bis viert im Browser, Bildrate im Kampf.
