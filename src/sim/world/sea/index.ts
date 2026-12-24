@@ -26,7 +26,7 @@ export const isSea = (w: World) => !!w.map.sea;
 
 const landings = (w: World) => w.state.interactables.filter((i) => i.kind === 'landing');
 const near = (w: World, b: Interactable) => landings(w).find((l) => { const q = w.map.sea!.landings[l.data.n as number]!; return dist(b.x, b.z, q.bx, q.bz) < REACH; });
-/** Der Nebel vor Runas Wacht ist fort */ export const seaOpen = (w: World) => (w.state.run.sea?.lit.length ?? 0) >= NEED;
+/** Der Nebel vor Runas Wacht ist weg */ export const seaOpen = (w: World) => (w.state.run.sea?.lit.length ?? 0) >= NEED;
 const sealed = (w: World, isle: string) => isle === 'watch' && w.state.run.sea!.lit.length < NEED;
 const tell = (w: World, text: string, tone: 'info' | 'good' | 'bad' | 'epic' = 'info') => { for (const p of w.players) w.toast(p.id, text, tone); };
 
@@ -75,15 +75,6 @@ function mark(w: World) {
 }
 
 // ---------------------------------------------------------------- Umzug der Mission (../carry), nur mit allen an Land
-export const giveSea = (w: World) => { const sea = w.state.run.sea!, b = boatOf(w); return { lit: [...sea.lit], sunk: sea.sunk, salvage: sea.salvage, at: b?.data.at ?? 0, hull: b?.data.hull ?? 100 }; };
-/** Ein Feuer brennt drüben nur, wenn der Kampf darum gewonnen ist. */
-export function takeSea(w: World, raw: Record<string, unknown>, time: number) {
-  const sea = w.state.run.sea, b = boatOf(w), n = (v: unknown, hi: number) => (Number.isInteger(v) ? Math.min(hi, Math.max(0, v as number)) : 0); if (!sea || !b) return;
-  for (const i of w.state.interactables) { if (i.kind !== 'signal_fire' || !w.state.run.cleared.includes(i.roomId)) continue; const isle = i.data.isle as IsleId; if (Array.isArray(raw.lit) && raw.lit.includes(isle)) { i.state = 2; i.prompt = ''; sea.lit.push(isle); w.mem.level += 1; } else { i.state = 1; i.prompt = 'Signalfeuer anzünden'; } }
-  w.mem.keysLeft = Math.max(0, NEED - sea.lit.length); const boss = w.map.rooms.find((r) => r.type === 'boss'); if (boss) setRoomGates(w, boss.id, sea.lit.length < NEED); sea.sunk = n(raw.sunk, 99); sea.salvage = n(raw.salvage, Math.floor(time / 10));
-  const k = n(raw.at, w.map.sea!.landings.length - 1), l = w.map.sea!.landings[k]!; if (sealed(w, l.isle)) return; b.x = l.bx; b.z = l.bz; b.rot = l.rot; b.data = { ...b.data, at: k, hull: Math.max(20, n(Math.round(Number(raw.hull) || 0), 100)) }; w.mem.lastPort = k;
-}
-
 // ---------------------------------------------------------------- Signalfeuer
 const FIRE_AT: Record<IsleId, string> = { holm: 'auf Heringsholm', reef: 'am Glockenriff', wrecks: 'am Wrackstrand', watch: 'auf Runas Wacht' };
 /** Der Kampf um ein Feuer ist gewonnen: Es kann angezündet werden. */
@@ -114,15 +105,16 @@ InteractableHandlers.add('flotsam', { canUse: () => false, use() {} });
 // ---------------------------------------------------------------- Wegweiser
 /** Ziel auf See. Liefert false, wenn die gewöhnliche Regie zuständig ist (Kampf, Boss, Heimweg). */
 export function seaObjective(w: World): boolean {
+  const lead = w.players.find((p) => w.isAlive(p) && !p.mem.absent) ?? w.players.find((p) => w.isAlive(p)); // wer getrennt ist, zeigt niemandem den Weg
   const run = w.state.run, sea = run.sea, b = boatOf(w); if (!sea || !b || run.bossId || w.mem.bossDown || fightsOf(w).some((f) => f.locked && !f.done)) return false;
   const L = w.map.sea!.landings, open = (id: string) => (id === 'watch' ? sea.lit.length >= NEED : id !== 'pier' && !sea.lit.includes(id as IsleId)), fire = (id: string) => w.state.interactables.find((i) => i.kind === 'signal_fire' && i.data.isle === id);
-  const want = L.map((l, n) => ({ l, n })).filter(({ l }) => (sea.lit.length >= NEED ? l.isle === 'watch' : open(l.isle) && l.isle !== 'watch')), from = b.state === 1 ? b : w.players.find((p) => w.isAlive(p)) ?? b, to = want.sort((p, q) => dist(p.l.bx, p.l.bz, from.x, from.z) - dist(q.l.bx, q.l.bz, from.x, from.z))[0];
+  const want = L.map((l, n) => ({ l, n })).filter(({ l }) => (sea.lit.length >= NEED ? l.isle === 'watch' : open(l.isle) && l.isle !== 'watch')), from = b.state === 1 ? b : lead ?? b, to = want.sort((p, q) => dist(p.l.bx, p.l.bz, from.x, from.z) - dist(q.l.bx, q.l.bz, from.x, from.z))[0];
   run.objective = sea.lit.length >= NEED ? 'Fahrt zu Runas Wacht' : `Entzündet Signalfeuer (${sea.lit.length}/${NEED})`; if (!to) { run.goal = null; return true; }
   if (b.state === 1) {
     // Auf See gilt der Weg übers Wasser: die Insel mit dem kürzesten Kurs, und der Pfeil führt um Land und Felsen herum
     const way = want.map((q) => ({ n: q.n, d: courseLength(w.map, sea.flood, b, q.n) })).sort((p, q) => p.d - q.d)[0]!, keep = want.find((q) => q.n === w.mem.seaAim), n = keep && courseLength(w.map, sea.flood, b, keep.n) < way.d + 25 ? keep.n : way.d < Infinity ? way.n : to.n; w.mem.seaAim = n; run.goal = courseTo(w.map, sea.flood, b, n); return true;
   }
-  const p = w.players.find((o) => w.isAlive(o)) ?? w.players[0], here = p ? w.map.rooms.reduce((m, r) => (dist(r.x, r.z, p.x, p.z) - r.r < dist(m.x, m.z, p.x, p.z) - m.r ? r : m)) : null, isle = here && isleOf(here);
+  const p = lead ?? w.players[0], here = p ? w.map.rooms.reduce((m, r) => (dist(r.x, r.z, p.x, p.z) - r.r < dist(m.x, m.z, p.x, p.z) - m.r ? r : m)) : null, isle = here && isleOf(here);
   if (isle && open(isle)) { if (isle === 'watch') return false; const f = fire(isle); run.goal = f ? { x: f.x, z: f.z } : null; if (f?.state === 1) run.objective = 'Zündet das Signalfeuer an'; return true; }
   run.goal = { x: b.x, z: b.z }; if (b.data.at !== 0 || sea.lit.length) run.objective = `Zurück zum Boot · ${run.objective}`; return true;
 }

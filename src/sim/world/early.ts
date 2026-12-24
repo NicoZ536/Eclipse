@@ -9,6 +9,7 @@ import { Rng, hash2 } from '../../core/rng';
 import { MORNING } from '../../data/stages';
 import { bodiesOf, bodyDist } from '../colliders';
 import type { World } from '../World';
+import type { Carry } from './carry';
 import { dropResource } from './api';
 import { flood, walkMask } from './gen/validate';
 import { covers } from './light';
@@ -64,3 +65,10 @@ export function earlyLine(run: Pick<RunState, 'early' | 'time'>): { text: string
   const text = t.task === 'rest' ? `Zur Ruhe gelegt: ${t.done} von ${t.need}` : t.task === 'open' ? `Tücher herunter: ${t.done} von ${t.need}` : late ? 'Die Sonne ist schon aufgegangen' : t.complete ? 'Vor der Sonne beim Boss' : `Vor der Sonne beim Boss: ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
   return { text, tone: t.complete ? 'done' : late ? 'failed' : 'open' };
 }
+
+/** Umzug: Die Aufgabe folgt aus dem Startwert, ihr Stand aus dem, was geöffnet und zur Ruhe gelegt wurde (lightCarry kommt davor). */
+export const earlyCarry: Carry = {
+  id: 'early', run: ['early'], mem: ['early', 'earlyLevel', 'earlyLate', 'earlyPaid'],
+  give: (w) => (w.state.run.early ? { done: w.state.run.early.done } : null),
+  take(w, _a, raw) { if (!w.state.spec.early) return; if (!w.mem.early) begin(w); const r = w.state.run, t = r.early!, most = t.task === 'rest' ? r.rested ?? 0 : t.task === 'open' ? r.opened ?? 0 : 0; t.done = Math.min(t.need, most, Number.isInteger(raw.done) && (raw.done as number) > 0 ? (raw.done as number) : 0); t.complete = t.done >= t.need; },
+};

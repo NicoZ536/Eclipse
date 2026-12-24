@@ -1,6 +1,6 @@
 /** Portal: Die Reisekarte füllt das Fenster, das Blatt daneben (hochkant darunter) nennt das gewählte Gebiet, seine Aufträge und den Aufbruch. */
 import { DIFFICULTY_IDS, REGION_RESOURCE, RESOURCE_NAME, type DifficultyId, type RegionId } from '../../contracts/ids';
-import { LEG } from '../../data/chain';
+import { dayOf, LEG } from '../../data/chain';
 import { climbOf } from '../../meta/climb';
 import { doorsAt } from '../../meta/doors';
 import { MORNING } from '../../data/stages';
@@ -20,7 +20,7 @@ import { fellowRow, fellows, travelText } from './buildings/partner';
 import { BRANCH, PLACES, realmSvg, SHARDS, TALL, trailSvg, WIDE, type RealmLayout } from './buildings/realm';
 import { difficultyNotes, judge, startRegion, twoLines } from './buildings/travel';
 import { chosen, leadCard, milestones, openChapter, questList, stageDots, stageLine } from './chapters/quests';
-import { ascentCards, smithCards, type Ascent } from './chapters/ascent';
+import { ascentCards, ladderBox, smithCards, type Ascent } from './chapters/ascent';
 import { plateImg } from './stations/art/etch';
 import { gateBack } from './stations/art/gate';
 import { portrait, portraitUrl } from './stations/portrait';
@@ -93,7 +93,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
     const p = app.profile, own = app.character!.level, d = Regions.get(r), v = chapter(), about = [bossCard(r), h('p', d.desc), foes(r)];
     /** Solange nur Wanderer offen ist, gibt es im Kapitel nichts zu wählen */ const choice = !v || DIFFICULTY_IDS.some((g) => g !== 'wanderer' && canEnter(p, r, g)) ? grades(r) : null;
     if (v) return { key: 'quest-' + r, step: step(r), head: sheetHead(null, d.name, stageLine(v), stageDots(v)), brief: [leadCard(v), questList(v, own, wanted[r], (id) => { ui.audio.ui('ui_map_slip'); wanted[r] = id; aim(); view.pick(r); })], more: [choice, about], foot: foot() };
-    if (r === 'skychain') { const a = ascent(), free = a === 'free'; if (!free) diff = 'wanderer'; const j = judge(own, d.level + DIFFICULTY[diff].level); return { key: `chain-${a}`, step: step(r), head: sheetHead(null, d.name, `Empfohlen: Level ${d.level + DIFFICULTY[diff].level}, ${j.text}`), brief: [ascentCards(p, a, Date.now(), (x) => { ui.audio.ui('ui_map_slip'); wanted.skychain = x; if (x !== 'free') diff = 'wanderer'; aim(); view.pick(r); }), free ? grades(r) : null], more: [h('p', d.desc), smithCards(p), foes(r)], foot: foot() }; }
+    if (r === 'skychain') { const a = ascent(), free = a === 'free'; if (!free) diff = 'wanderer'; const j = judge(own, d.level + DIFFICULTY[diff].level); return { key: `chain-${a}`, step: step(r), head: sheetHead(null, d.name, `Empfohlen: Level ${d.level + DIFFICULTY[diff].level}, ${j.text}`), brief: [ascentCards(p, a, Date.now(), (x) => { ui.audio.ui('ui_map_slip'); wanted.skychain = x; if (x !== 'free') diff = 'wanderer'; aim(); view.pick(r); }), free ? grades(r) : null], more: [free ? null : ladderBox(ui, dayOf(Date.now())), h('p', d.desc), smithCards(p), foes(r)], foot: foot() }; }
     const least = d.level + DIFFICULTY[diff].level, /* am Morgen wachsen die Gegner mit */ level = early(r) ? Math.max(least, own - MORNING.below) : least, j = judge(own, level), res = REGION_RESOURCE[r];
     return { key: 'land-' + r, step: step(r), head: sheetHead(null, d.name, d.subtitle), brief: [h('ul.rm-facts', fact('empower', `Empfohlen: Level ${level}`, h('b', { class: 'j-' + j.tone }, j.text)), fact(res, 'Rohstoff', h('b', RESOURCE_NAME[res]), 'res-' + res)), iceDoors(r), daytime(r), choice], more: about, foot: foot() };
   };

@@ -14,3 +14,8 @@ it('baut dieselben Karten wie das vollständige Spiel und kennt jedes Ereignis',
   await import('../src/sim/content'); const { generateLevel } = await import('../src/sim/world/generator'), { allEvents } = await import('../src/sim/world/events/registry'); expect(events[0]).toBe(allEvents().length);
   specs.forEach((s, i) => expect(made[i] === text({ map: generateLevel(s) }), `${s.regionId} ${s.seed}`).toBe(true));
 }, 120_000);
+
+it('der Helfer für Requisiten kennt dieselben Ereignisse', async () => {
+  const count = async (load: () => Promise<unknown>) => { vi.resetModules(); vi.stubGlobal('self', { postMessage() {} }); await load(); const n = (await import('../src/sim/world/events/registry')).allEvents().length; vi.unstubAllGlobals(); vi.resetModules(); return n; };
+  expect(await count(() => import('../src/app/props.worker'))).toBe(await count(() => import('../src/sim/content')));
+}, 120_000);

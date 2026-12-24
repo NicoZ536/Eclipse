@@ -43,7 +43,7 @@ export const SEA_LINES: Record<SeaBossId | 'fleet_captain', { first: BossMoments
   },
   fleet_captain: {
     first: {
-      intro: [l('threat', 'Ich bin Kapitänin Runa. Ich habe diesen Leuten versprochen, sie nie zurück zu den Toten zu bringen. Ihr lockt sie heim? Nur über mich!')],
+      intro: [l('threat', 'Ich bin Kapitänin Runa. Ich habe versprochen, diese Leute nie zu den Toten zurückzubringen. Wer sie heimholen will, muss an mir vorbei!')],
       phase2: [l('angry', 'Spürt ihr, wie das Deck schwankt? Mein Schiff ist nie gesunken, und mein Wort gilt auch noch!')],
       phase3: [l('hurt', 'Ihr habt Feuer gemacht. Das heißt: Die Küste ist sicher. Aber was, wenn ihr lügt? Nebel, komm her und versteck uns!')],
       death: [l('happy', UNDERCITY_READY ? 'Da drüben geht wirklich die Sonne auf. Dann habe ich mein Wort gehalten! Nehmt den Schlüssel zur Unterstadt und bringt meine Leute heim.' : 'Da drüben geht wirklich die Sonne auf. Dann habe ich mein Wort gehalten! Bringt meine Leute heim, bitte.')],

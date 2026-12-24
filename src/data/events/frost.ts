@@ -37,7 +37,7 @@ const thawDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'thaw', label: 'Das Feuer be
 } }];
 addEvent({
   id: 'frost_prisoner', name: 'Im Eis', room: 'event', weight: 5, regions: IN,
-  keep: { all: { heat: num(0, MELT), wave: int(0, 3) }, live(_w, i, m) { i.prompt = ''; m.heat ??= 0; m.wave ??= 0; m.foes = []; return true; } },
+  keep: { all: { heat: num(0, MELT), wave: int(0, 3) }, live(_w, i, m) { i.prompt = ''; m.heat ??= 0; m.wave ??= 0; m.foes = []; i.progress = m.heat / MELT; return true; } },
   place(s) { s.paint(2.8, GROUND.ice, 0.6); centerpiece(s, 'frozen_traveler', 0, { scale: 1.1 }); s.thing('event', 0, 0, { prompt: 'Den Mann im Eis ansehen', hold: 0.5, radius: 1, data: { event: 'frost_prisoner' } }); bowl(s, 'frost_prisoner', 0, 2.6); s.put('ice_spire', -2.3, -1.2); s.put('ice_spire', 2.2, -1.6, 0.5, { scale: 0.8 }); s.put('crate', -1.8, 0.9, 0.3); },
   use(w, i, a) { const c = { w, a, i }; if (i.state === 0) offer(c, { text: 'Im Eis steckt ein Wanderer, und er lebt noch: Seine Augen bewegen sich. Wenn das Feuer neben ihm lange genug brennt, taut er auf.', deals: thawDeals(c), decline: 'Ihn stehen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, thawDeals); },
@@ -53,7 +53,8 @@ addEvent({
 // ---------------------------------------------------------------- Linns Laternen: alle vier müssen zugleich brennen, und der Wind bläst sie aus
 const BURN = [15, 12, 11, 10];
 addEvent({
-  id: 'frost_lanterns', name: 'Linns Laternen', room: 'event', weight: 5, regions: IN, keep: { live: () => true },
+  id: 'frost_lanterns', name: 'Linns Laternen', room: 'event', weight: 5, regions: IN,
+  keep: { secret: true, live: () => true },
   place(s, x) {
     s.paint(2.4, GROUND.tile, 0.4); centerpiece(s, 'sledge', 1.2); s.thing('event', 0, 0, { prompt: 'Die Kreideschrift lesen', hold: 0.4, radius: 1.3, data: { event: 'frost_lanterns' } });
     const m = x.mid(), off = Math.atan2(s.x - m.x, s.z - m.z); for (let k = 0; k < 4; k++) { const a = off + Math.PI / 4 + (k / 4) * TAU, q = m.sub(0, 0); q.thing('firebowl', Math.sin(a - q.rot) * x.room.r * 0.55, Math.cos(a - q.rot) * x.room.r * 0.55, { prompt: 'Feuer entzünden', hold: 0.7, radius: 0.9, data: { of: 'frost_lanterns' } }); }
@@ -75,7 +76,8 @@ const houndDeals = ({ w, i }: Ctx): Deal[] => [
   { id: 'bell', label: 'Ihm die Schelle abnehmen', tone: 'bad', desc: 'Jeder von euch: +6 % kritische Trefferchance bis Laufende. Sein Rudel nimmt euch das übel.', run: () => { i.state = 2; everyone(w, (p) => runEffect(w, p, 'w_focus', 0.06)); stalk(w, i, 'ice_hound', Math.min(6, 2 + w.players.length), 7, i.roomId); storyAll(w, 'event_frost_hound'); for (const p of w.players) w.toast(p.id, 'Die Schelle klingt hell. Und dann knurrt es hinter euch.', 'bad'); } },
 ];
 addEvent({
-  id: 'frost_hound', name: 'Der alte Leithund', room: 'event', weight: 4, regions: IN, keep: {},
+  id: 'frost_hound', name: 'Der alte Leithund', room: 'event', weight: 4, regions: IN,
+  keep: {},
   place(s) { s.paint(2.6, GROUND.snow, 0.8); centerpiece(s, 'sledge', 0.5); s.thing('event', 0, 0, { prompt: 'Sich dem Hund nähern', hold: 0.6, radius: 1.4, data: { event: 'frost_hound' } }); s.put('bones', 1.9, 0.8); s.put('snow_drift', -2.3, -0.8); s.put('lantern', 2, -1.4); s.put('firewood', -1.6, -2.1); },
   use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: 'Unter dem Schlitten liegt ein alter Schlittenhund. Er war einmal der Anführer des Rudels und trägt noch seine Schelle. Er knurrt nicht, er hat nur Hunger.', deals: houndDeals(c), decline: 'Ihn schlafen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, houndDeals); },

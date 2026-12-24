@@ -36,6 +36,14 @@ Wer dazukommt, erscheint neben dem Einladenden, ist geschützt, bis seine Karte 
 **Was nicht mitkommt:** Abklingzeiten, Zustände auf der Figur, Beschworene, Lebenskugeln am Boden, offene Gespräche ohne Pflicht; übrige Funde am Boden landen in der Beute. Ein entfernter, halb geräumter Raum beginnt wieder mit der ersten Welle, die Jagd auf ein Irrlicht von vorn. Verirrte Gegner, auf die niemand mehr warten muss, gelten als besiegt.
 **Prüfung:** Der Server vertraut der Übergabe nur in den Grenzen, die für Spielstände gelten (SERVER.md 2.6 und 2.7): bekannte Kennungen, erlaubte Ränge, Gegenstände durch dieselbe Reparatur, Mengen gedeckelt nach Zeit und Räumen. Alles andere erzeugt er selbst.
 
+**Neue Regel, neue Etappe:** Wer Zustand in die Welt bringt, meldet ihn an. Der Weg ist für alle derselbe:
+1. Neben der Regel einen `Carry` schreiben (Vorlage: `coldCarry` in `src/sim/world/cold.ts`) und in `CARRIES` (`src/sim/world/carry.ts`) eintragen. `give` packt im Browser ein, `take` prüft auf dem Server und trägt ein. `run`, `mem` und `hero` nennen die Merker, `things` die Dinge mit eigenen Zuständen.
+2. Ereignisse nennen ihre Merker in `keep` neben ihrer Definition; `secret` heißt: verbraucht zählt es als Geheimnis.
+3. Was drüben neu beginnen darf, kommt mit Grund in `tests/carry.tables.ts`.
+4. Orte, die erst im Lauf ausgelost werden, hängen am Startwert der Karte und nicht am laufenden Zufall. Sonst liegen sie nach dem Umzug woanders.
+
+`tests/stages.carry.test.ts` zieht je Gebiet einen halb gespielten Lauf um und vergleicht Karte, Tore, Dinge, Gegnerstärke, Aufgabe und Fortschritt. Er scheitert auch an jedem Merker und jeder Art von Ding, die weder ein `Carry` noch die Tabelle kennt. Neue Gebiete kommen von selbst dazu.
+
 Wer eine Einladung annimmt, während er selbst in einer Mission steht, wird vorher gefragt; seine Mission endet wie beim Abbrechen, Funde bleiben.
 
 ## Gemeinsame Zuflucht

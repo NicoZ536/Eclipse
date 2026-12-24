@@ -6,8 +6,8 @@ import type { DuckName } from '../src/audio/ducking';
 import { WorldMood } from '../src/audio/mood';
 import { WorldPart } from '../src/audio/world';
 import { EXPEDITION_REGIONS, type ClassId, type EnemyId, type RegionId, type WeaponType } from '../src/contracts/ids';
+import { BLEEDOUT, REVIVE_TIME, reviveActor } from '../src/sim/combat/downed';
 import { Regions } from '../src/sim/registry';
-import { reviveActor } from '../src/sim/combat/downed';
 import { drive } from './combat.bot';
 import { arena, setupFor } from './combat.kit';
 
@@ -33,7 +33,8 @@ export function record(name: string): Recording {
     for (let i = 0; i < seconds * 60; i++) {
       const alive = w.state.actors.filter((a) => a.team === 'foes' && !a.dead).length;
       if (i % 30 === 0) for (let k = alive; k < foes.length; k++) { const an = Math.random() * 6.28, r = 5 + Math.random() * 6, e = w.spawnEnemy(foes[k]!, p.x + Math.sin(an) * r, p.z + Math.cos(an) * r, { level: 12 }); e.mem.alert = true; }
-      for (const q of team) { if (q.downed && !q.dead) reviveActor(w, q, 0, 0.6); /* gemessen wird die Last eines laufenden Kampfs, nicht die Stille nach einer Niederlage */ drive(w, q); q.hp = Math.max(q.hp, q.stats.maxHp * 0.6); if (i % 600 === 300) q.ult = 100; }
+      /* Wer liegt, steht so schnell wieder, wie ein Gefährte ihn aufrichtet: Fallen alle, endet der Lauf, und der Rest der Aufnahme wäre still */ for (const q of team) if (q.downed && q.bleedout < BLEEDOUT - REVIVE_TIME) reviveActor(w, q, 0, 0.6);
+      for (const q of team) { drive(w, q); q.hp = Math.max(q.hp, q.stats.maxHp * 0.6); if (i % 600 === 300) q.ult = 100; }
       w.step(); const events = w.drain(); if (events.some((e) => e.type === 'hit' && !e.dot && e.srcId === p.id && e.dstId !== p.id)) out.ownHits.push(w.state.time);
       for (const e of events) { if (e.type === 'cast' && e.phase === 'windup') { const a = w.state.actors.find((x) => x.id === e.actorId); if (a?.boss && a.action) out.bossCasts.push({ t: w.state.time, ability: e.ability, windup: a.action.windup }); } for (const x of parts) x.handle(e, g, desk); }
       const s: Scene = { g, screen: 'game', me: p, boss: w.state.actors.find((a) => a.boss && !a.dead) ?? null, danger: w.state.mood.danger, eclipse: 0, now: w.state.time, dt: 1 / 60, room: 'platz', roomIndex: 0, mood, phone: false, speaker: false }; for (const x of parts) x.update(s, desk); const move = w.state.actors.filter((a) => led.get(a.id)! > w.state.time).map((a) => ({ id: a.id, x: a.x, z: a.z })); if (move.length) out.wishes.push({ ...at(), move });

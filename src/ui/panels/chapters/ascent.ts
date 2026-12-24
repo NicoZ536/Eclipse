@@ -5,7 +5,10 @@ import { burdenOf, CHAIN, DAILY, dayBurdens, dayLeft, dayOf } from '../../../dat
 import { climbOf, heightOn, paidOn } from '../../../meta/climb';
 import { costText } from '../../../meta/actions';
 import { Enemies } from '../../../sim/registry';
-import { h, type Child } from '../../core/dom';
+import type { Ui } from '../../core/ctx';
+import { append, h, type Child } from '../../core/dom';
+import { clock } from '../../core/format';
+import { names as nameList } from '../../core/party';
 import { icon } from '../../icons/icon';
 import { face, portrait } from '../stations/portrait';
 
@@ -33,3 +36,9 @@ export function smithCards(p: ProfileSave): Child {
 }
 /** Zeile unter der Höhe in der Abrechnung */
 export const ascentLine = (c: NonNullable<RunSummary['climb']>): string => [c.record ? 'Neue Bestmarke' : `Deine Bestmarke: ${links(c.best)}`, c.day && (c.top ?? 0) > c.height ? `heute am höchsten: ${links(c.top!)}` : '', c.burdens.length ? `mit ${c.burdens.length === 1 ? 'einer Last' : `${c.burdens.length} Lasten`}` : ''].filter(Boolean).join(', ');
+/** Bestenliste von heute: nur mit Konto, denn es zählt nur, was der Server gerechnet hat. Kommt nach, sobald sie da ist; ohne Verbindung fehlt sie. */
+export function ladderBox(ui: Ui, day: string): Child {
+  const { account } = ui.app; if (account.state.status !== 'active' || !account.ladder) return null; const list = h('div.asc-top');
+  void account.ladder(day).then((rows) => { if (!rows) return; append(list, [h('h4', 'Bestenliste von heute'), rows.length ? h('ol', rows.map((r) => h('li', { class: r.own ? 'own' : '' }, h('b.tnum', `${r.place}.`), h('span', nameList(r.names)), h('small.tnum', `${links(r.height)}, ${clock(r.seconds)}`)))) : h('p.dim', 'Heute steht noch keine Gruppe hier.'), h('p.dim', 'Es zählt, wer mit seiner Gruppe gemeinsam am Portal aufbricht.')]); });
+  return list;
+}

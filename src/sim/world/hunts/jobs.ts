@@ -6,9 +6,11 @@ import type { SoldierId } from '../../../contracts/ids';
 import type { Actor, JobState, SimEvent } from '../../../contracts/sim';
 import { JOBS, jobById, jobFlag, jobPrice, type JobDef } from '../../../data/hunts/jobs';
 import { HUNT, HUNTS_READY } from '../../../data/stages';
+import { Rng, hash2 } from '../../../core/rng';
 import { rollDrops } from '../../loot';
 import { InteractableHandlers } from '../../registry';
 import type { World } from '../../World';
+import type { Carry } from '../carry';
 import { dropResource, story, storyOf } from '../api';
 import { fightIn, fightsOf, roomById, startFight } from '../encounters';
 import { spotInside } from '../rescue';
@@ -31,12 +33,15 @@ export function initJobs(w: World) {
   impose(w); for (const j of jobsOf(w)) { for (const p of w.players) w.toast(p.id, `Auftrag: ${j.def.title}`, 'info'); if (j.s.state === 'open' && (j.def.rule === 'gather' || j.def.rule === 'pages')) scatter(w, j); }
 }
 /** Umzug der Mission (../carry): Stand je Regel abgeben und drüben wieder eintragen, sobald die Aufträge dort stehen */
-export const giveJobs = (w: World) => jobsOf(w).map((j) => ({ rule: j.def.rule, have: j.s.have, failed: j.s.state === 'failed', ...(j.s.left !== undefined ? { left: Math.round(j.s.left) } : null) }));
-export function takeJobs(w: World, raw: unknown) { if (Array.isArray(raw)) w.mem.jobsBefore = raw.slice(0, 8); }
+const giveJobs = (w: World) => jobsOf(w).map((j) => ({ rule: j.def.rule, have: j.s.have, failed: j.s.state === 'failed', ...(j.s.left !== undefined ? { left: Math.round(j.s.left) } : null), taken: w.state.interactables.filter((i) => i.kind === 'hunt_find' && i.data.job === j.def.id && i.state === 2).map((i) => i.data.k as number) }));
+export const jobCarry: Carry = {
+  id: 'jobs', run: ['jobs'], mem: ['jobs', 'jobsBefore', 'extraElites', 'noPotions'],
+  give: (w) => (w.state.run.jobs?.length ? { list: giveJobs(w) } : null), take(w, _a, raw) { if (Array.isArray(raw.list)) w.mem.jobsBefore = raw.list.slice(0, 8); },
+};
 function resume(w: World) {
   for (const r of (w.mem.jobsBefore ?? []) as unknown[]) {
     const o = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>, j = jobsOf(w).find((x) => x.def.rule === o.rule); if (!j) continue;
-    if (Number.isInteger(o.have)) j.s.have = Math.min(j.s.need, Math.max(0, o.have as number)); if (o.failed === true) j.s.state = 'failed'; if (j.s.left !== undefined && Number.isFinite(o.left)) j.s.left = Math.min(3600, Math.max(0, o.left as number));
+    if (Number.isInteger(o.have)) j.s.have = Math.min(j.s.need, Math.max(0, o.have as number)); if (Array.isArray(o.taken)) j.m.taken = o.taken.slice(0, j.s.have); if (o.failed === true) j.s.state = 'failed'; if (j.s.left !== undefined && Number.isFinite(o.left)) j.s.left = Math.min(3600, Math.max(0, o.left as number));
   }
   w.mem.jobsBefore = undefined;
 }
@@ -44,9 +49,10 @@ const need = (d: JobDef) => (d.rule === 'dry' || d.rule === 'swift' ? 1 : d.rule
 
 /** Fundstücke liegen in Räumen am Weg, Seiten in Nebenräumen, wo sonst nur Neugierige hinkommen. */
 function scatter(w: World, j: Job) {
-  const ok = w.map.rooms.filter((r) => r.type !== 'start' && r.type !== 'boss' && r.type !== 'elite' && r.type !== 'secret' && !r.tags.includes('annex')), side = ok.filter((r) => r.type !== 'combat' && r.type !== 'path' && r.links.length < 3), pages = j.def.rule === 'pages', n = Math.max(0, (pages ? j.def.n : GATHER) - /* vor einem Umzug schon gefunden */ j.s.have);
-  const pool = w.rng.shuffle(pages && side.length ? [...side] : [...ok]); if (pages && pool.length < n) pool.push(...w.rng.shuffle(ok.filter((r) => !pool.includes(r)))); if (!pool.length) return;
-  for (let k = 0; k < n; k++) { const r = pool[k % pool.length]!, a = w.rng.range(0, Math.PI * 2), p = spotInside(w, r.id, { x: r.x + Math.sin(a) * r.r * 0.6, z: r.z + Math.cos(a) * r.r * 0.6 }, 0.5, 1.5); w.addInteractable({ kind: 'hunt_find', x: p.x, z: p.z, rot: a, radius: 0.8, state: 0, prompt: pages ? 'Seite aufheben' : 'Einsammeln', hold: 0.4, roomId: r.id, data: { rule: j.def.rule, job: j.def.id, k } }); }
+  const ok = w.map.rooms.filter((r) => r.type !== 'start' && r.type !== 'boss' && r.type !== 'elite' && r.type !== 'secret' && !r.tags.includes('annex')), side = ok.filter((r) => r.type !== 'combat' && r.type !== 'path' && r.links.length < 3), pages = j.def.rule === 'pages', n = pages ? j.def.n : GATHER, taken = (j.m.taken ?? []) as number[];
+  /* eigener Zufall: Nach einem Umzug liegt alles an denselben Orten */ const rng = new Rng(hash2(w.state.spec.seed, 0x6a0b + JOBS.indexOf(j.def)));
+  const pool = rng.shuffle(pages && side.length ? [...side] : [...ok]); if (pages && pool.length < n) pool.push(...rng.shuffle(ok.filter((r) => !pool.includes(r)))); if (!pool.length) return;
+  for (let k = 0; k < n; k++) { const r = pool[k % pool.length]!, a = rng.range(0, Math.PI * 2), p = spotInside(w, r.id, { x: r.x + Math.sin(a) * r.r * 0.6, z: r.z + Math.cos(a) * r.r * 0.6 }, 0.5, 1.5), gone = taken.includes(k); w.addInteractable({ kind: 'hunt_find', x: p.x, z: p.z, rot: a, radius: 0.8, state: gone ? 2 : 0, prompt: gone ? '' : pages ? 'Seite aufheben' : 'Einsammeln', hold: 0.4, roomId: r.id, data: { rule: j.def.rule, job: j.def.id, k } }); }
 }
 InteractableHandlers.add('hunt_find', {
   canUse: (w, i) => i.state === 0 && !fightIn(w, i.roomId),

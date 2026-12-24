@@ -78,7 +78,7 @@ An jedem Rastplatz steht etwas, das die Schmiede dort gelassen haben. Je Karte s
 Gebietslevel ein Level über dem Leuchtturm: 30 mit Kapiteln, 25 ohne. Je zwei Glieder steigt das Level der Gegner um eins, höchstens um acht; daran hängt auch die Beute. Ab dem zwölften Glied haben Gegner je Glied 7 % mehr Leben und verursachen 4,5 % mehr Schaden. Am Rastplatz liegt eine Truhe, ab 10 Gliedern Stufe 3, ab 20 Stufe 4.
 
 ## Bestenliste
-Zuerst der eigene Stand: beste Höhe und beste Höhe des Tages, gespeichert je Welt. Die Liste über den Server ist ein eigener Schritt, siehe `befunde/etappe5.md`.
+Der eigene Stand (beste Höhe, beste Höhe des Tages) gilt je Welt. Die Liste des Tages führt der Server (`server/worker/ladder.ts`): Es zählen nur gemeinsame Aufbrüche vom Portal, die er von Anfang an selbst gerechnet hat, geordnet nach Höhe, dann Zeit. Gezeigt werden nur Spielnamen.
 
 ## Abnahme
 Wie `INHALTE.md` Abschnitt 4. Zusätzlich: Bot steigt allein und zu viert mindestens 20 Glieder weit, ohne hängen zu bleiben; zwei Welten mit demselben Datum haben gleiche Karte, Gegner und Lasten.

@@ -19,9 +19,14 @@ const until = (f, arg) => page.waitForFunction(f, arg, { timeout: 180000 }); let
 const climb = () => page.evaluate(() => { const s = window.__app.session?.state, c = s?.run.climb, b = s?.actors.find((x) => x.boss && !x.dead); return c ? { h: c.height, rest: c.rest, pull: !!c.pull, burdens: c.burdens.join(), boss: b ? `${b.defId}_${b.boss.phase}` : '', bolts: s.interactables.some((i) => i.kind === 'chain_bolt' && i.data.on && i.state === 0), ...window.__renderPerf } : null; }).catch(() => null);
 /** Löst Bolzen und geht erst heim, wenn die Höhe erreicht ist */
 class Climber extends Quest {
+  /** Einmal den Zug der Kette abwarten, statt den Kampf gleich zu verkürzen: Ankündigung, Ruck und danach */
+  async fight(list) {
+    const c = await climb(); if (!this.pulled && c?.h >= 1 && !c.boss) { for (let k = 0; k < 400 && !(await climb())?.pull; k++) await wait(150); if ((await climb())?.pull) { this.pulled = true; await wait(900); await shot('zug_an'); while ((await climb())?.pull) await wait(60); await shot('zug_ruck'); await wait(500); await shot('zug_danach'); this.log('Zug der Kette gesehen'); } return; }
+    return super.fight(list);
+  }
   async use() {
     const f = await this.t.find('.t-pill.on'), text = f?.free ? await this.page.evaluate(() => document.querySelector('.t-pill').innerText.split('\n')[0]) : ''; if (/Heimkehren/.test(text) && ((await climb())?.h ?? 0) < target) return false;
-    if (/Bolzen/.test(text)) { await this.t.touch('touchStart', 2, f.x, f.y); await wait(2600); await this.t.touch('touchEnd', 2); this.seen.used.push('Bolzen'); await wait(200); return true; } return super.use();
+    if (/Bolzen/.test(text)) { const loose = () => this.page.evaluate(() => window.__app.session.state.interactables.filter((i) => i.kind === 'chain_bolt' && i.data.on && i.state === 2).length), was = await loose(), end = Date.now() + 15000; await this.t.touch('touchStart', 2, f.x, f.y); /* 1,6 s Spielzeit: auf langsamen Rechnern dauert das länger */ while ((await loose()) === was && Date.now() < end) await wait(150); await this.t.touch('touchEnd', 2); this.seen.used.push('Bolzen'); await wait(200); return true; } return super.use();
   }
 }
 try {
@@ -36,7 +41,9 @@ try {
   const watch = setInterval(async () => { const c = await climb(); if (!c) return; for (const k of ['drawCalls', 'triangles']) peak[k] = Math.max(peak[k], c[k] ?? 0); const key = c.pull ? `zug${c.h}` : c.boss || (c.bolts ? `bolzen${c.h}` : c.rest ? `rast${c.h}_${c.burdens.replace(/,/g, '-')}` : ''); if (key && key !== last) { last = key; await shot(key); } }, 250), beat = setInterval(() => shot('lauf'), +opt('takt', '6') * 1000);
   /* Niemand fällt, aber der Zug der Kette wirkt: nur das Leben füllt sich auf */ const guard = setInterval(() => page.evaluate(() => { const w = window.__app.session?.world; if (w?.state.run.phase === 'active') for (const h of w.heroes) if (!h.dead) h.hp = h.stats.maxHp; }).catch(() => {}), 200);
   const q = new Climber(t, (s) => console.log(`  · ${s}`)); await q.run({ ms: 900000, safe: false, stop: async (me) => {
-    const c = await climb(), portal = c && c.rest && c.h >= target ? await world(page, (app, s) => { const i = s.state.interactables.find((x) => x.kind === 'exit_portal'); return i && { x: i.x, z: i.z }; }) : null; if (portal) { await t.walk(portal, { near: 1.2, ms: 15000 }); await me.use(); } return false;
+    if (((await climb())?.h ?? 0) < target) return false; const gate = () => world(page, (app, s) => { const i = s.state.run.climb.rest && s.state.interactables.find((x) => x.kind === 'exit_portal'); return i ? { x: i.x, z: i.z } : null; });
+    /* Am festen Tag zeigt der Wegweiser gleich weiter: am Rastplatz anhalten, sobald das Portal steht */ if (!(await gate())) await t.walk(async () => (await world(page, (app, s) => s.state.run.goal)) ?? { x: 0, z: 0 }, { near: 1, ms: 45000, until: async () => !!(await gate()) });
+    const portal = await gate(); if (portal) { await t.walk(portal, { near: 1.2, ms: 15000 }); await me.use(); } return false;
   } });
   clearInterval(watch); clearInterval(beat); clearInterval(guard); await until(() => window.__app.screen === 'result'); await wait(3500); busy = false; await shot('ergebnis');
   const end = await page.evaluate(() => { const s = window.__app.summary; return { sieg: s.victory, hoehe: s.climb, xp: s.xpGained, stand: window.__app.profile.story.climb }; }); console.log('Ergebnis:', JSON.stringify(end)); if (!end.sieg || (end.hoehe?.height ?? 0) < target) throw new Error('Heimkehr zählt nicht');
