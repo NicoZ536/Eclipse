@@ -7,7 +7,7 @@ import { CHAPTERS, questsOf, type QuestText } from '../src/data/chapters';
 import { usePace } from '../src/data/pace';
 import { COMPANION_LINES } from '../src/data/story/companions';
 import { World } from '../src/sim/World';
-import { SITES, siteOf } from '../src/sim/world/gen/sites';
+import { isSection, SITES, siteOf } from '../src/sim/world/gen/sites';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 import { generateLevel } from '../src/sim/world/generator';
 import { QuestKinds } from '../src/sim/world/quests';
@@ -37,7 +37,7 @@ describe('Ankunft bei Aufträgen', () => {
 });
 describe('Karten der Aufträge', () => {
   it('jeder Schauplatz wird gebraucht, jede Auftragsart ist gebaut', () => {
-    for (const s of SITES) expect(texts.some((t) => t.sites.includes(s.id)), s.id).toBe(true);
+    for (const s of SITES) if (isSection(s)) expect(texts.some((t) => t.sites.includes(s.id)), s.id).toBe(true); /* ältere Ausschnitte bleiben für gespeicherte Läufe (docs/MISSIONEN.md, Regel 10) */
     for (const t of texts) { expect(QuestKinds.find(t.kind), t.id).toBeTruthy(); for (const s of t.sites) { expect(siteOf(s), `${t.id} ${s}`).toBeTruthy(); expect(siteOf(s)!.marks.length > 0, `${t.id} ${s}`).toBe(t.kind !== 'boss'); } }
   });
   it.each(pairs)('%s auf %s: Ziele erreichbar, Tore dicht, überall gleich', (_id, site, t) => {
