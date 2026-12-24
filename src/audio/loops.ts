@@ -1,3 +1,4 @@
+import './standIns';
 import type { Bank } from './bank';
 import type { LoopCue, Point } from './desk';
 import { MANIFEST } from './manifest';

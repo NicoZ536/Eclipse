@@ -5,6 +5,17 @@ import type { Actor, Shape, SimEvent } from '../../../contracts/sim';
 import { MID_FX } from './midbosses';
 import { Abilities } from '../../../sim/registry';
 import { bossFx } from './bossesA';
+import { FROST_FX, clods, cracks, drift, floes, glint, powder, splinters } from './frost';
+import { DOOR_FX, MEHL, RUSS, STAUB, cloud, drops, peal, shreds, sparks as ironSparks, stain, surge, HOLZ } from './doors';
+import { LIGHT_FX } from './light';
+import { LIGHT_RELIC_FX } from './lightRelics';
+import { HUNT_FX, huntFx } from './hunts';
+import { LIGHT_FOE_FX, lightFx } from './lightFoes';
+import { CHAIN_FX, chainFx } from './chain';
+import { SEA_FX, seaFx } from './sea';
+import { SEA_RELIC_FX } from './seaRelics';
+import { DAWN_FX, dawnFx } from './morningFoes';
+import { MORNING_FX } from './morning';
 import { ELEM, MATTER, TINT } from '../palette';
 import { SPR, type FxKit } from '../types';
 import { ground, sprinkle } from './casts';
@@ -24,7 +35,7 @@ const alongX = (e: FxEv, t: number) => e.x + ((e.x2 ?? e.x) - e.x) * t, alongZ =
 const cone = (r: number, arc: number): Shape => ({ k: 'cone', r, arc }), rect = (l: number, w: number): Shape => ({ k: 'rect', l, w });
 /** Formen von Treffern, die nicht in AbilityDef.hits stehen (im Code ausgelöst); r = Reichweite laut Ereignis */
 const FORMS: Record<string, (r: number) => Shape> = {
-  earthsplitter: (r) => rect(r, r * 0.32), aftershock: (r) => rect(r, r * 0.32), lament: (r) => cone(r, 1.7), shield_bash: (r) => cone(r, 1.9), shield_crush: (r) => cone(r, 1.9), shadow_cut: (r) => cone(r, 2.2), deathblades: (r) => cone(r, 2.8), deathblades_end: (r) => cone(r, 2.8),
+  earthsplitter: (r) => rect(r, r * 0.32), aftershock: (r) => rect(r, r * 0.32), lament: (r) => cone(r, 1.7), shield_bash: (r) => cone(r, 1.9), shield_crush: (r) => cone(r, 1.9), snow_plough: (r) => cone(r, 1.5), ladle_wave: (r) => rect(r, r * 0.5), shadow_cut: (r) => cone(r, 2.2), deathblades: (r) => cone(r, 2.8), deathblades_end: (r) => cone(r, 2.8),
 };
 const formOf = new Map<string, HitSpec[]>();
 /** Alle Treffer aus den Fähigkeiten mit diesem Effektnamen */
@@ -209,6 +220,9 @@ const NAMED: Record<string, Draw> = {
   rune_on: omen(), rune_off(st, e) { st.k.emit({ sprite: SPR.smoke, n: 3, x: e.x, y: 0.3, z: e.z, r: 0.4, up: [0.4, 1], life: [0.35, 0.6], size: [0.4, 0.6], grow: 1.4, color: TINT.smoke, color2: TINT.ink }); }, chest_open(st, e) { motes(st.k, e.x, e.z, 0.7, 10, TINT.gold); }, harvest(st, e) { chips(st.k, e.x, e.z, 0.7, 7, 4, '#a8c8e8'); },
   heart_collapse(st, e, c) { drawIn(st, e.x, e.z, Math.min(9, e.r), c.main, 0.1); st.later(0.34, () => eclipse(st, e.x, e.z, e.r, 1)); },
 };
+Object.assign(NAMED, LIGHT_FX, LIGHT_RELIC_FX, LIGHT_FOE_FX);
+for (const id in FROST_FX) { const draw = FROST_FX[id]!; NAMED[id] = (st, e) => draw(st, e, shapeOf); }
+Object.assign(NAMED, DOOR_FX, HUNT_FX, SEA_FX, SEA_RELIC_FX, MORNING_FX, DAWN_FX);
 /** Einzelstücke und Sets der Beute (data/effects/relics, relics2, sets): Zeichen am Helden kurz und klein, Entladungen in voller Trefferfläche */
 Object.assign(NAMED, {
   // Bereit, geladen, umgeschlagen
@@ -224,6 +238,29 @@ Object.assign(NAMED, {
   oak_roots(st, e, c) { thorns('#8aa05a', '#3a2c1a')(st, e, c); dust(st.k, e.x, e.z, e.r * 0.5, 7, 0.7); }, death_knell(st, e, c) { call('#ffd38a')(st, e, c); nova(st, 'physical', e.x, e.z, e.r, 0.7, true); }, ancestor_drum: wave(0.9, true), unwritten_name(st, e, c) { NAMED.cursed_chapter!(st, e, c); nova(st, 'shadow', e.x, e.z, e.r, 1.1, true); }, hollow_star(st, e, c) { collapse(st, e.x, e.z, e.r, c.main, e.element); },
   oven_heart(st, e) { st.k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r: e.r, color: '#ff7a2a', life: 0.45, hdr: 1.3, from: 0.3 }); embers(st.k, e.x, e.z, e.r * 0.7, 5); }, ember_apron(st, e) { nova(st, 'fire', e.x, e.z, e.r, 1.3, true); embers(st.k, e.x, e.z, e.r * 0.8, 14); st.light(e.x, 1.4, e.z, ELEM.fire.main, 34, e.r + 4, 0.35); }, frozen_tear(st, e, c) { shatter(st, e, c); spikes(st.k, e.x, e.z, e.r * 0.5, 7, 1.1); }, black_sun(st, e) { drawIn(st, e.x, e.z, e.r, TINT.eclipse, 0.1); st.k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r: e.r, color: TINT.eclipse, life: 0.6, hdr: 1.5, from: 0.85 }); },
   deep_voice(st, e, c) { drawIn(st, e.x, e.z, e.r, ELEM.ice.main, 0.12); st.later(0.3, () => spray(st, { ...e, r: Math.min(4, e.r) }, c)); }, white_trail_hoof: slam, ash_chain(st, e) { drawIn(st, e.x, e.z, e.r, '#ff7a2a', 0.08); st.later(0.28, () => nova(st, 'fire', e.x, e.z, Math.min(4, e.r), 0.9, true)); }, gravediggers(st, e, c) { rising(st, e.x, e.z, e.r * 0.7, 3, c.main, 'spirit', true); dust(st.k, e.x, e.z, e.r * 0.6, 8, 0.8); },
+  // Frostkrone: Schneewehe, Wiegenlied
+  /** Drei Wälle laufen nacheinander nach vorn, davor stiebt Pulverschnee */
+  snow_plough(st, e) { const k = st.k, d = e.dir ?? 0; for (let i = 0; i < 3; i++) st.later(i * 0.07, () => { const q = 1.3 + i * 1.5; drift(st, e.x, e.z, q, 5 + i * 2, 0.8 + i * 0.25, 7, 0.45, d, 1.5); clods(k, e.x + Math.sin(d) * q, e.z + Math.cos(d) * q, 7, 6, 5, { dir: d, spread: 0.75, r: 0.8, size: 0.3 }); }); powder(k, e.x + Math.sin(d) * e.r * 0.5, e.z + Math.cos(d) * e.r * 0.5, 1.6, 12, 1.1, { dir: d, spread: 0.8, speed: 5 }); splinters(k, e.x + Math.sin(d) * 2, 0.4, e.z + Math.cos(d) * 2, 8, 7, 4, { dir: d, spread: 0.7 }); k.ctx.kick(d, 0.14); },
+  lullaby_note(st, e) { const k = st.k, h = heightAt(st, e.x, e.z); k.emit({ sprite: SPR.ring, n: 1, x: e.x, y: h + 0.35, z: e.z, life: 0.45, size: 0.4, grow: 2.6, color: '#ffe0a0', hdr: 1.2, alpha: 0.8, keep: true }); k.emit({ sprite: SPR.star, n: 3, x: e.x, y: h + 0.3, z: e.z, r: 0.35, up: [0.6, 1.3], life: [0.5, 0.8], size: [0.22, 0.36], color: '#ffe6b4', hdr: 1.6 }); },
+  /** Das Lied ist zu Ende gespielt: Ringe wie von einer Glocke, dann steht rundum Eis */
+  lullaby(st, e) { const k = st.k; peal(k, e.x, 1.5, e.z, e.r, 4, '#ffe0a0'); st.later(0.1, () => { floes(st, e.x, e.z, e.r * 0.72, 10, 1, 1); splinters(k, e.x, 0.6, e.z, 22, e.r * 1.4, 5, { r: 1, rim: true, size: 0.26 }); cracks(k, e.x, e.z, e.r * 0.9, 1.8, 8); powder(k, e.x, e.z, e.r * 0.5, 14, 1.1); }); motes(k, e.x, e.z, e.r * 0.6, 18, '#ffe0a0'); st.light(e.x, 1.6, e.z, '#cfeaff', 34, e.r + 4, 0.5); },
+  // Hinter vereisten Türen
+  millrun(st, e) { const k = st.k; k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r: e.r, color: '#cbb48a', life: 0.7, alpha: 0.8, from: 0.8, form: 0 }); cloud(k, e.x, e.z, 9, 0.9, MEHL, { r: e.r * 0.8, speed: 1.6 }); shreds(k, e.x, e.z, 5, 0.24, HOLZ, { r: e.r * 0.7 }); k.ctx.shake(e.x, e.z, 0.2); }, trap_bite: DOOR_FX.trap_snap!,
+  clapper(st, e) { const k = st.k, y = heightAt(st, e.x, e.z) + 0.6; peal(k, e.x, y, e.z, e.r, 4); cloud(k, e.x, e.z, 12, 0.9, STAUB, { r: e.r * 0.7, speed: 1.4, up: 1.8 }); ironSparks(k, e.x, y, e.z, 9, 5); st.light(e.x, y, e.z, '#ffd58a', 28, e.r + 5, 0.45); k.ctx.shock(e.x, e.z, 0.5); },
+  /** Ein Schwall über die ganze Bahn: Kämme laufen vor, dahinter bleibt der Boden nass */
+  ladle_wave(st, e) { const k = st.k, d = e.dir ?? 0, s = Math.sin(d), c = Math.cos(d); for (let i = 0; i < 4; i++) st.later(i * 0.06, () => { const q = 0.9 + i * 1.9, x = e.x + s * q, z = e.z + c * q; for (const o of [-1, 0, 1]) k.forms.add({ kind: 'crest', x: x + c * o * 1.15, z: z - s * o * 1.15, w: 1.9, h: (o ? 0.9 : 1.25) - i * 0.08, yaw: d, pal: 'water', life: 0.42, rise: 0.08, vx: s * 7, vz: c * 7 }); drops(k, x, z, 7, 0.3, { dir: d, spread: 0.5, speed: 7, up: 5, r: 1.2 }); stain(k, x + s * 0.8, z + c * 0.8, 1.7, '#3f7f9f', 1.6, 0.45); }); surge(st, e.x + s, e.z + c, 0.8, 4, 0.7, 6, 'water', 0.4, d, 1.2); k.ctx.kick(d, 0.12); },
+  harpoon_haul: DOOR_FX.harpoon_reel!,
+  /** Der Takt: ein Ring, der sich in einer Sekunde schließt */
+  hammer_beat(st, e) { const k = st.k; k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r: e.r, color: '#ffc98a', life: 1, hdr: 1.7, from: 1, form: 0 }); k.decal({ sprite: SPR.rune, x: e.x, z: e.z, r: e.r * 0.8, color: '#ffb45a', life: 0.9, hdr: 1.3, from: 1 }); ironSparks(k, e.x, 0.3, e.z, 8, 4, { r: 1, up: 3 }); buff('#ffb45a', SPR.star)(st, { ...e, r: 1 }, ELEM.fire); },
+  kettle_smoke(st, e) { const k = st.k; cloud(k, e.x, e.z, 14, 1.2, RUSS, { y: 1.5, r: 0.5, speed: 3.4, up: 2.6 }); embers(k, e.x, e.z, 0.7, 8); glint(k, e.x, 1.7, e.z, 0.9, '#ffb45a'); stain(k, e.x, e.z, e.r, '#1c1418', 1.6, 0.6); },
+  // Land im Morgen: Faden, Sonnenfleck, Schlüssel, Apfel
+  thread_pull(st, e, c) { flow('#fff2cf', '#ffffff', 0.05)(st, e, c); st.k.beam(e.x, 0.9, e.z, e.x2 ?? e.x, 1, e.z2 ?? e.z, '#fff2cf', 0.06, 0.4, 0); },
+  /** Ein Bündel Strahlen fällt schräg herab, Staub tanzt darin */
+  sun_falls(st, e) { const k = st.k; for (let i = 0; i < 6; i++) { const q = i * 1.05, o = i ? e.r * 0.6 : 0, x = e.x + Math.sin(q) * o, z = e.z + Math.cos(q) * o; k.beam(x - 1.6, 6.5, z + 1.6, x, 0.1, z, '#ffe6a8', i % 2 ? 0.05 : 0.09, 0.4 + (i % 3) * 0.08, 0); } k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r: e.r, color: '#ffe6a8', life: 0.6, hdr: 1.5, from: 0.3 }); motes(k, e.x, e.z, e.r * 0.8, 16, '#ffe6b4'); st.light(e.x, 2, e.z, '#ffe0a0', 26, e.r + 5, 0.5); },
+  key_turn(st, e) { const k = st.k, h = heightAt(st, e.x, e.z); k.emit({ sprite: SPR.ring, n: 1, x: e.x, y: h + 0.4, z: e.z, life: 0.35, size: 0.35, grow: 2, color: '#e8c878', hdr: 1.3, keep: true }); ironSparks(k, e.x, h + 0.3, e.z, 5, 2.4); },
+  /** Alle Schlösser springen auf: ein Ring aus Funken, darin die Glocke des Hauses */
+  locks_open(st, e, c) { const k = st.k; peal(k, e.x, 1.2, e.z, e.r, 3, '#f0d488'); k.decal({ sprite: SPR.rune, x: e.x, z: e.z, r: e.r * 0.7, color: '#ffd98a', life: 0.7, hdr: 1.6, from: 0.4 }); nova(st, 'physical', e.x, e.z, e.r, 0.8, true); ironSparks(k, e.x, 1.2, e.z, 16, 7); buff('#ffd98a', SPR.star)(st, { ...e, r: 1.2 }, c); k.ctx.shock(e.x, e.z, 0.5); },
+  apple_found(st, e, c) { buff('#d8e8a0', SPR.leaf, '#4c6a34')(st, e, c); st.k.emit({ sprite: SPR.leaf, n: 7, x: e.x, y: 0.5, z: e.z, r: 0.3, speed: [0.8, 2], up: [1, 2.6], gravity: 3, life: [0.5, 0.8], size: [0.2, 0.34], color: '#fff6e4', color2: '#e6b08a' }); },
 } satisfies Record<string, Draw>);
 NAMED.void_heart = NAMED.pull = NAMED.void_implosion = NAMED.implosion!; NAMED.mirror = NAMED.reflect!;
 
@@ -246,9 +283,9 @@ export function eclipse(st: Stage, x: number, z: number, r: number, p: number) {
 }
 
 /** Hat dieser Effektname ein eigenes Rezept? (Prüfung in Tests) */
-export const hasRecipe = (id: string) => id in NAMED || id in MID_FX || id.startsWith('impact_') || id.startsWith('break_') || (id.startsWith('syn_') && id.slice(4) in SYNERGY);
+export const hasRecipe = (id: string) => id in NAMED || id in CHAIN_FX || id in MID_FX || id.startsWith('impact_') || id.startsWith('break_') || (id.startsWith('syn_') && id.slice(4) in SYNERGY);
 export function onFx(st: Stage, e: FxEv) {
-  const c = ELEM[e.element] ?? ELEM.arcane, id = e.fx; if (bossFx(st, e)) return; if (id.startsWith('impact_')) return impact(st, e, id.slice(7)); const own = NAMED[id] ?? MID_FX[id]; if (own) return own(st, e, c);
+  const c = ELEM[e.element] ?? ELEM.arcane, id = e.fx; if (bossFx(st, e) || huntFx(st, e) || lightFx(st, e) || chainFx(st, e) || seaFx(st, e) || dawnFx(st, e)) return; if (id.startsWith('impact_')) return impact(st, e, id.slice(7)); const own = NAMED[id] ?? MID_FX[id]; if (own) return own(st, e, c);
   if (id.startsWith('syn_')) { const syn = SYNERGY[id.slice(4)]; if (syn) return syn(st, e.x, e.z, e.r); }
   if (id.startsWith('break_')) { dust(st.k, e.x, e.z, 0.5, 5, 0.55); chips(st.k, e.x, e.z, 0.8, 9, 4.5, '#8a6a4a'); return; }
   // Unbekannter Name: neutral in Element und wahrer Form, ohne Deutung des Wortes

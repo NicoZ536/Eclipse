@@ -8,6 +8,13 @@ import './nature';
 import './ruins';
 import './camp';
 import './magic';
+import './frost';
+import './valley';
+import './morning';
+import './doors';
+import './doors2';
+import './desert';
+import './sea';
 import './homestead';
 import './buildings';
 

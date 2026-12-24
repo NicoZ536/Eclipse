@@ -12,8 +12,8 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   hunt: { name: 'Jagd', icon: 'markprey', how: 'Stellt einen starken Gegner, der zweimal vor euch flieht.', gift: 'find' },
   escort: { name: 'Geleit', icon: 'duo', how: 'Begleitet jemanden an drei Orte und bringt ihn heil zurück zum Portal.', gift: 'gold' },
   hold: { name: 'Verteidigung', icon: 'fire', how: 'Holt Vorrat von zwei Stellen und verteidigt dann einen Ort gegen sechs Wellen.', gift: 'essence' },
-  salvage: { name: 'Bergung', icon: 'chestbox', how: 'Tragt drei schwere Lasten zum Karren und verteidigt ihn danach.', gift: 'region' },
-  dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt mindestens einen Riss. Wer bleibt, bekommt mehr, aber es wird immer gefährlicher.', gift: 'find' },
+  salvage: { name: 'Bergung', icon: 'chestbox', how: 'Tragt drei schwere Lasten einzeln zum Karren und verteidigt ihn danach.', gift: 'region' },
+  dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren, für alle drei gibt es mehr Lohn.', gift: 'find' },
   boss: { name: 'Bosskampf', icon: 'crown', how: 'Geht zum Boss des Gebiets und besiegt ihn.', gift: null },
 };
 /** Ablauf dieses Auftrags. Spuren und Siegel nennen ihr Ziel: Sonst wüsste niemand, wonach er suchen soll, und schlüge vergeblich auf eine Wurzel ein. */

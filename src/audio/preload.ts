@@ -1,3 +1,12 @@
+import { CAPTAIN_EXTRA } from './hunts';
+import { LIGHT_EXTRA, LIGHT_OWN } from './light';
+import { CHAIN_RULE, SMITH_EXTRA } from './chain';
+import { LEG, smithAt } from '../data/chain';
+import { wardenAhead } from '../sim/world/doors/ahead';
+import { MORNING_OWN, STEWARD_EXTRA, WEAVER_EXTRA } from './morning';
+import { WARDEN_EXTRA } from './winter';
+import { SEA_EXTRA, SEA_OWN, SEA_SOUNDS } from './sea';
+import './standIns';
 import { midbossCues } from './midbosses';
 import type { BossId, MidbossId, RegionId } from '../contracts/ids';
 import type { GameSession } from '../contracts/app';
@@ -32,16 +41,16 @@ export const START = ['ui_tap', 'hover', 'ui_panel_open', 'ui_panel_close', 'ui_
 /** Selten, darf aber im Kampf nicht erst geladen werden. Kommt zuletzt. */
 export const RARE = ['legendary', 'item_mythic', 'item_epic', 'item_rare', 'shrine', 'portal', 'equip', 'ui_talent', 'el_shield_pop', 'el_frenzy', 'steam_hiss'];
 /** Klänge der Dienste im Lager */ const HUB = ['forge', 'trade'];
-/** Kampftore je Gebiet, */ const GATES: Record<RegionId, string> = { hub: '', woods: 'thorns', valtheris: 'portcullis', sanctum: 'veil', ashlands: 'fire', citadel: 'veil' };
+/** Kampftore je Gebiet, */ const GATES: Record<RegionId, string> = { hub: '', woods: 'thorns', valtheris: 'portcullis', sanctum: 'veil', ashlands: 'fire', citadel: 'veil', frostcrown: 'portcullis', lightsands: 'portcullis', skychain: 'portcullis', mistsea: 'veil', morningland: 'thorns' };
 /** … dazu überall: Bossräume schließt der Schleier (gen/validate.ts), Nebenkammern ein Fallgitter (gen/populate.ts). */ const ALL_GATES = ['veil', 'portcullis'];
 /** Was ein Boss außer seinem Paket braucht */
-const EXTRA: Record<BossId, string[]> = { hollow_stag: [], fallen_guardian: ['eclipse_blast'], drowned_oracle: ['flood_burst', 'foe_shield_on'], ash_tyrant: ['meteor_impact', 'zl_roll'], eclipse_heart: ['fg_slab', 'do_wave_loop', 'ab_hs_charge', 'ab_fg_wave', 'boss_drowned_oracle_tide', 'boss_ash_tyrant_hammer', 'fg_seal_on', 'fg_seal_done'] };
-/** Begleiter des Bosses, deren Laute bleiben, wenn die Gegner des Gebiets weichen */ const PACK: Partial<Record<BossId, string[]>> = { hollow_stag: ['thorn_beast'], ash_tyrant: ['ember_fiend'] };
+const EXTRA: Record<BossId, string[]> = { hollow_stag: [], fallen_guardian: ['eclipse_blast'], drowned_oracle: ['flood_burst', 'foe_shield_on'], ash_tyrant: ['meteor_impact', 'zl_roll'], eclipse_heart: ['fg_slab', 'do_wave_loop', 'ab_hs_charge', 'ab_fg_wave', 'boss_drowned_oracle_tide', 'boss_ash_tyrant_hammer', 'fg_seal_on', 'fg_seal_done'], frost_nurse: ['fg_seal_on', 'fg_seal_done', 'flood_burst', 'ab_hs_charge', 'hs_call2', 'fg_slab', 'at_land', 'at_spark'], snow_warden: ['ab_hs_charge', 'at_land', 'fg_slab'], ...WARDEN_EXTRA, ...CAPTAIN_EXTRA, ...LIGHT_EXTRA, ...SMITH_EXTRA, ...SEA_EXTRA, house_steward: STEWARD_EXTRA, cloth_weaver: WEAVER_EXTRA };
+/** Begleiter des Bosses, deren Laute bleiben, wenn die Gegner des Gebiets weichen */ const PACK: Partial<Record<BossId, string[]>> = { hollow_stag: ['thorn_beast'], ash_tyrant: ['ember_fiend'], frost_nurse: ['ice_hound'], light_keeper: ['lamp_moth'], chain_marshal: ['sol_pike', 'sol_medic', 'sol_crossbow', 'sol_shield'], house_steward: ['veil_walker', 'bell_footman'], cloth_weaver: ['veil_walker'] };
 /** Bosse mit Siegelritual: Ab drei Helden schicken sie Störer (sim/ai/bosses/seals.ts). */ const SEALERS: Partial<Record<BossId, RegionId>> = { fallen_guardian: 'valtheris', eclipse_heart: 'citadel' };
 const packOf = (id: BossId, heroes: number): string[] => { const r = SEALERS[id], d = heroes > 2 && r ? disturber(r) : null; return [...(PACK[id] ?? []), ...(d ? [d] : [])]; };
 /** Helden samt Begleiter. Am Tor liegen die Laute der Störer nur im Vorrat: Sie kommen frühestens nach Sekunden. */ export const headsOf = (s: Scene): number => { let n = 0; for (const a of s.g.state.actors) if (a.team === 'heroes' && (a.kind === 'player' || a.kind === 'companion')) n++; return n; };
 
-/** Eigenheiten einzelner Gegner: Geschosse, Sprünge, Heilung */ const OWN: Record<string, string[]> = { ruin_archer: ['pj_bow', 'arrow_rain'], shadow_hunter: ['foe_blink'], mist_witch: ['foe_blink'], eclipse_acolyte: ['foe_blink', 'foe_beam'], tide_priest: ['foe_heal', 'foe_shield_on', 'flood_burst'] /* Brandungsstoß */, soul_eater: ['foe_heal'], colossus: ['foe_heave'] };
+/** Eigenheiten einzelner Gegner: Geschosse, Sprünge, Heilung */ const OWN: Record<string, string[]> = { ...LIGHT_OWN, ...SEA_OWN, ...MORNING_OWN, ruin_archer: ['pj_bow', 'arrow_rain'], crown_archer: ['pj_bow'], warmth_thief: ['foe_heal'], frost_weaver: ['foe_shield_on', 'steam_hiss'], rime_walker: ['foe_shield_on'], snow_lurker: ['wall_crumble', 'foe_blink'], glacier: ['wall_crumble'], sol_shield: ['guard_hit'], sol_crossbow: ['pj_bow', 'lever'], sol_drum: ['so_drum'], sol_medic: ['revive', 'foe_heal', 'ge_strap'], sol_hook: ['mb_hook_throw'], sol_sapper: ['harvest_wood'], link_crawler: ['zl_roll'], link_mender: ['forge', 'foe_shield_on'], shadow_hunter: ['foe_blink'], mist_witch: ['foe_blink'], eclipse_acolyte: ['foe_blink', 'foe_beam'], tide_priest: ['foe_heal', 'flood_burst', 'foe_shield_on'] /* Brandungsstoß */, soul_eater: ['foe_heal'], colossus: ['foe_heave'] };
 /** Eliten gibt es überall, nur nicht beim Boss: Auftritt, Fall und was ihre Zeichen auslösen. Sie liegen nur im Vorrat, auch beim Boss, damit sie danach nicht erneut laden. */ export const ELITE = ['elite_mark', 'elite_death', 'pool_poison', 'foe_heal', 'ambush_hit', 'foe_shield_on', 'foe_summon'];
 /** Gefahrenzeichen und Material eines Gegners */
 const signsFor = (defId: string): string[] => [...(Enemies.find(defId)?.abilities ?? []).flatMap((a) => { const d = Abilities.find(a), s = d && signOf(d); return s ? [s] : []; }), ...(MATERIAL[defId] ? [MATERIAL[defId]] : [])];
@@ -49,7 +58,7 @@ const voicesOf = (defId: string): string[] => {
   const f = Enemies.find(defId)?.family as string | undefined, strike = strikeOf(defId), being = BEING[defId]; return [...signsFor(defId), ...(being ? [`fw_${being}`] : []), ...(strike ? [strike] : []), ...(f && FAMILIES.includes(f) && !Enemies.find(defId)?.midboss ? [`en_${f}_hurt`, `en_${f}_death`] : []), ...(OWN[defId] ?? [])];
 };
 /** Gegner eines Gebiets: Zeichen, Material, Wesen beim Ausholen, Schlag, Schmerz und Tod */
-export const foeSounds = (id: RegionId): string[] => [...new Set((Regions.find(id)?.enemies ?? []).flatMap((e) => voicesOf(e.id)))];
+export const foeSounds = (id: RegionId): string[] => [...new Set([...(Regions.find(id)?.enemies ?? []).flatMap((e) => voicesOf(e.id)), ...(id === 'skychain' ? CHAIN_RULE : [])])];
 /** Vor dem Bosstor macht das Gebiet Platz: Angriffe bleiben, Schmerz schweigt, der Tod klingt allgemein. */
 export const fewSounds = (id: RegionId): string[] => foeSounds(id).filter((n) => !/^en_.*_(hurt|death)$/.test(n));
 /** Zwischengegner dieser Lage, auch gefallene, bis sie verklungen sind; ihre Klänge kommen erst, wenn einer aufgestellt ist. */
@@ -57,15 +66,17 @@ export const midsOf = (actors: readonly Actor[]): MidbossId[] => [...new Set(act
 export const midbossSounds = (id: MidbossId): string[] => [...new Set([...voicesOf(id), ...midbossCues(id, Enemies.find(id)?.abilities ?? []), ...treadsOf(id)])];
 /** Böden, Tore und Truhen eines Gebiets. Alle Böden: Fast jede Karte enthält fast alle, die Arena oft einen eigenen; zusammen 1,1 MiB. */
 export const placeSounds = (id: RegionId): string[] => [...STEP_SOUNDS, ...(id === 'hub' ? HUB : [...new Set([GATES[id], ...ALL_GATES])].flatMap((g) => [`gate_${g}_close`, `gate_${g}_open`]).concat('chest', 'seal_break'))];
-export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...foeSounds(id)];
+export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...foeSounds(id), ...(id === 'mistsea' ? SEA_SOUNDS : [])];
 /** Alle Klänge eines Pakets, etwa `fam:lost` oder `klasse:shade`; Schleifen und Gestreamtes nur auf Wunsch */
 export const packSounds = (pack: string, all = false): string[] => Object.keys(SOUNDS).filter((n) => SOUNDS[n]!.pack === pack && (all || SOUNDS[n]!.load === 'now'));
 export function bossSounds(id: BossId, heroes = 1): string[] {
   const cues = (Enemies.find(id)?.abilities ?? []).flatMap((a) => [...(BOSS_CUES[a] ?? []), ...(BOSS_HOW[a]?.more ?? []).map((m) => m.name)]).filter(Boolean);
   return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...bodySounds(id), ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], ...packOf(id, heroes).flatMap(voicesOf), ARENA[id]])];
 }
-/** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt. */
-export const bossAhead = (s: Scene): BossId | null => s.boss?.boss?.id ?? (open(s.g) && !s.g.state.run.bossDown ? Regions.find(s.g.state.spec.regionId)?.boss ?? null : null);
+/** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt, die eines Wärters vor seiner vereisten Tür. */
+/** Auf der Kette steht der nächste Schmied fest, sobald nur noch ein Glied davor liegt */
+const smithAhead = (g: GameSession): BossId | null => { const h = g.state.run.climb?.height; return h !== undefined && h % LEG >= LEG - 2 ? smithAt(Math.floor(h / LEG)) : null; };
+export const bossAhead = (s: Scene): BossId | null => s.boss?.boss?.id ?? smithAhead(s.g) ?? (s.me && s.g.state.interactables ? wardenAhead(s.g, s.me.x, s.me.z, 16) : null) ?? (open(s.g) && !s.g.state.run.bossDown ? Regions.find(s.g.state.spec.regionId)?.boss ?? null : null);
 const open = (g: GameSession) => { const keys = g.map?.rooms.filter((r) => r.tags.includes('key')) ?? []; return keys.length > 0 && keys.every((r) => g.state.run.cleared.includes(r.id)); };
 /** Akzente, die mitten in einem Bosskampf kommen können */ const ALWAYS = ['gefallen', 'aufgerichtet', 'aufstieg', 'segen'];
 /** … und im übrigen Lauf */ const RUN = ['geraeumt', 'welle', 'elite', 'hinterhalt'], SEALS = ['siegel', 'letztes_siegel'];

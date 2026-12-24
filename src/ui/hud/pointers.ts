@@ -73,8 +73,8 @@ export class NewsMarks implements HudPart {
   }
 }
 export class Beacons implements HudPart {
-  readonly el = h('div.beacons'); private allies: Beacon[] = []; private goal = new Beacon('goal'); private pings: Ping[] = []; private order: number[] = [];
-  constructor(private ui: Ui) { this.el.append(this.goal.el); this.refresh(); }
+  readonly el = h('div.beacons'); private allies: Beacon[] = []; private goal = new Beacon('goal'); /** nächster Ort der Jagd vom Brett */ private hunt = new Beacon('hunt'); private pings: Ping[] = []; private order: number[] = [];
+  constructor(private ui: Ui) { this.el.append(this.goal.el, this.hunt.el); this.refresh(); }
   refresh() { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; SIZE.half = rem * 1.45; SIZE.label = Math.max(15, rem * 1.05); SIZE.tip = rem * 2.35; }
   event(e: SimEvent, f: HudFrame) {
     if (e.type !== 'ping') return; const group = f.party.length > 1, from = memberOf(f.party, e.playerId), color = heroColor(f, e.playerId);
@@ -92,6 +92,7 @@ export class Beacons implements HudPart {
     }
     for (let i = f.party.length; i < this.allies.length; i++) this.allies[i]?.hide();
     const to = goalMark(r, f.eye, f.calm); if (g && to) { this.goal.glyph('goal', iconSvg('star'), 'var(--moon)'); this.goal.place(ui, f, g.x, to === 'spot' ? 2.7 : 0.5, g.z, to === 'edge', false, to === 'spot'); /* in der Zuflucht weist die Auftragszeile die Richtung, ein zweiter Pfeil verwirrt */ } else this.goal.hide();
+    const q = r.hunt?.goal, near = q && Math.hypot(q.x - f.eye.x, q.z - f.eye.z) <= 6; if (q && f.calm && !near && r.phase === 'active') { this.hunt.glyph('hunt', iconSvg('mark'), 'var(--ember)'); this.hunt.place(ui, f, q.x, 0.5, q.z, true); } else this.hunt.hide();
     for (const q of this.pings) { if (q.t <= 0) continue; q.t -= f.dt; if (q.t <= 0) q.b.hide(); else q.b.place(ui, f, q.x, 0.2, q.z, false); }
   }
 }

@@ -1,4 +1,5 @@
 /** Rechte obere Ecke: Minimap, Menütasten mit Zählern, Auftrag mit Entfernung. */
+import { boardLines } from './boardlogic';
 import type { Ui } from '../core/ctx';
 import { h, setFlag, setStyle, setText } from '../core/dom';
 import { bestNews, news, newsKey } from '../core/finds';
@@ -29,6 +30,11 @@ export class MenuButtons implements HudPart {
   }
 }
 
+/** Was vom Jagdbrett gerade läuft: je eine kurze Zeile unter dem Ziel. */
+export class BoardLines implements HudPart {
+  readonly el = h('div.board-lines', { role: 'status' }); private rows = [0, 1, 2, 3].map(() => { const e = h('span.bo'); this.el.append(e); return e; });
+  slow(f: HudFrame) { const l = boardLines(f.s.state.run); this.rows.forEach((e, i) => { const x = l[i]; setStyle(e, 'display', x ? '' : 'none'); if (!x) return; setText(e, x.text); setFlag(e, 'done', x.tone === 'done'); setFlag(e, 'lost', x.tone === 'failed'); }); setFlag(this.el, 'none', !l.length); }
+}
 /** Auftrag des Laufs mit Richtung und Entfernung. */
 export class Objective implements HudPart {
   readonly el: HTMLElement; private text = h('span.ob-t'); private far = h('span.ob-d.tnum'); private ptr = h('span.ob-p', { html: pointer() }); private way = h('span.ob-w', this.ptr, this.far); private last = ''; private calm = 0; private deg = NaN;

@@ -9,7 +9,7 @@ import type { World } from '../../World';
 export type Check = (v: unknown) => unknown;
 export type Shape = Record<string, Check>;
 export interface Keep {
-  /** gemeinsame Merker */ all?: Shape; /** Merker des Spielers */ own?: Shape; /** Felder aus `data`, die sich im Lauf ändern */ data?: Shape;
+  /** Verbraucht zählt es als gefundenes Geheimnis */ secret?: true; /** gemeinsame Merker */ all?: Shape; /** Merker des Spielers */ own?: Shape; /** Felder aus `data`, die sich im Lauf ändern */ data?: Shape;
   /** Setzt ein begonnenes Ereignis (state 1) fort und richtet Aufschrift und Haltezeit; false = beginnt neu. Fehlt es, beginnt es immer neu. */
   live?(w: World, i: Interactable, all: Record<string, any>, owner: Actor): boolean;
 }
@@ -25,3 +25,7 @@ export function sift(raw: unknown, shape: Shape | undefined): Record<string, unk
   if (!shape || !raw || typeof raw !== 'object') return undefined; const out: Record<string, unknown> = {}; let n = 0;
   for (const k in shape) { if (!Object.hasOwn(raw, k)) continue; const v = shape[k]!((raw as Record<string, unknown>)[k]); if (v !== undefined) { out[k] = v; n++; } } return n ? out : undefined;
 }
+/** Ganze Zahl von 0 bis `max`, alles andere ist 0 */
+export const whole = (v: unknown, max: number): number => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? Math.min(max, v) : 0);
+/** Zahl von 0 bis `max`, alles andere ist 0 */
+export const upTo = (v: unknown, max: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0);

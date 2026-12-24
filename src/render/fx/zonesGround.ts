@@ -1,12 +1,16 @@
 /** Bodenbild der Zonen: je Stil eine gestochene Zeichnung aus Linienzügen über flächiger Tönung, dazu Rand und Einschlagkranz. */
 import { AREA_GLSL } from './zonesGl';
+import { HUNT_GROUND } from './zonesHuntsGround';
+import { LIGHT_GROUND } from './zonesLightGround';
+import { DAWN_EDGE, DAWN_GROUND } from './zonesMorningFoesGround';
+import { MORNING_GROUND } from './zonesMorningGl';
 
 /** Zeichenstil am Boden (iEx.x) */
-export const GROUND_STYLE = { fire: 0, frost: 1, poison: 2, shadow: 3, vortex: 4, rune: 5, storm: 6, soul: 7, ward: 8, heal: 9, smoke: 10, quake: 11, seal: 12, void: 13, water: 14, wave: 15, rain: 16, snare: 17, plain: 18, sky: 19, dusk: 20, lamp: 21, lead: 22 } as const;
+export const GROUND_STYLE = { fire: 0, frost: 1, poison: 2, shadow: 3, vortex: 4, rune: 5, storm: 6, soul: 7, ward: 8, heal: 9, smoke: 10, quake: 11, seal: 12, void: 13, water: 14, wave: 15, rain: 16, snare: 17, plain: 18, sky: 19, dusk: 20, lamp: 21, lead: 22, snow: 23, hearth: 24, /** Orte hinter vereisten Türen */ turn: 25, gloom: 26, flood: 27, hole: 28, net: 29, fume: 30, /** Jagd, siehe zonesHuntsGround.ts */ hunt: 31, /** Wüste, siehe zonesLightGround.ts */ light: 32, /** Seenebel */ brume: 33, /** Tageslicht, siehe zonesMorning.ts */ day: 34 } as const;
 export type GroundStyle = keyof typeof GROUND_STYLE;
 
 /** Rand der Bodenbilder: Nur Einschläge reißen weiter auf. Eigenes Feuer lässt die Mitte frei. */
-export const GROUND_EDGE = 'if(iSt.y<0.){ m=.3; if(iEx.x<.5&&iSt.z<.5&&k==0) h=r*.75+.02; }';
+export const GROUND_EDGE = 'if(iSt.y<0.){ m=.3; if(iEx.x<.5&&iSt.z<.5&&k==0) h=r*.75+.02; ' + DAWN_EDGE + ' }';
 /** iSt: Deckung 0..1, Einschlagalter 0..1 (-1 = Dauerfläche), feindlich, Fortschritt · iEx: Stil, Farbe, Zufall, Alter in s */
 /** Stile, deren Zeichnung den Winkel um die Mitte braucht */ const POLAR = (['frost', 'poison', 'shadow', 'vortex', 'rune', 'storm', 'soul', 'heal', 'quake', 'seal', 'water', 'snare', 'dusk'] as const).reduce((m, k) => m | (1 << GROUND_STYLE[k]), 0);
 export const GROUND_FRAG = AREA_GLSL + /* glsl */`
@@ -108,9 +112,53 @@ void sLamp(){
  float on=step(pol(-C)+.5,clamp(vSt.w,0.,1.)); lay(vec3(1.02,.92,.7),inside(D_)*(.42-.16*rr/R)); lay(uInk,ln(D_+.09,.17)*.9); lay(mix(cM*.42,cK*1.55,on),ln(D_+.09,.1)); lay(mix(cM*.5,cK*1.1,on),ln(D_+.42,.022)*.85); }
 // blasser Vorlauf: hierher wandert der Strahl als Nächstes, noch ungefährlich
 void sLead(){ float in_=inside(D_); lay(vec3(.07,.02,.16),in_*.2); lay(mix(cM,cK,.25)*1.05,engLines((vP.x+vP.y)*.72,.17)*in_*.62); lay(cM*1.1,ln(D_+.03,.02)*.8); }
-// Einschlag: ein Bild greller Aufriss mit gezackter Kante, eine gebrochene Front läuft zum Rand, danach bleibt nur der Boden, wie ihn der Stoff hinterlässt
+// Schnee: aufgeworfene Fläche mit abgetreppter Kante, Schattenseite blauviolett gestrichelt
+void sSnow(){
+ float n=nz(C*.3+vEx.z),e=D_+.12+(n-.5)*.7; lay(cD*.9,inside(e-.09)*.6); lay(uPaper*vec3(.9,.98,1.12),inside(e)); float sh=dot(C,vec2(.45,-.7))/R; lay(cD,engLines(C.x*.8+C.y*.5+.1*n,.02+.4*smoothstep(-.1,.9,sh+.6*(n-.5)))*inside(e+.05)*.75);
+ lay(cM*.95,iso(n*3.2+rr*.35,.07)*inside(e+.12)*.8); lay(uInk,ln(e,.028)*step(.3,nz(C*.5+vEx.z+3.))*.85); }
+// Wärme von Linns Laterne: der Schnee bleibt sichtbar, warmes Licht darauf, am Rand kleine Strahlen und tauende Zungen
+void sHearth(){
+ float a=pol(C),q=rr/R,pu=.5+.5*sin(T*1.6),in_=inside(D_); lay(vec3(1.4,.86,.32),in_*(.27-.18*q)); lay(vec3(1.25,.8,.3),engLines(rr-T*.12,.13*(1.-q)+.03)*in_*.55);
+ float n=36.,k=a*n,h=h1(mod(floor(k),n)+2.),x=abs(fract(k)-.5)/n*TAU*rr,l=.22+.3*h+.08*pu; lay(uInk,ln(x,.04*(1.-clamp((-D_-.16)/l,0.,1.)))*step(.16,-D_)*step(-D_,.16+l)*.5); lay(vec3(1.5,.98,.36),ln(x,.024*(1.-clamp((-D_-.16)/l,0.,1.)))*step(.16,-D_)*step(-D_,.16+l));
+ float w=.02*sin(a*TAU*9.+T*.6)+.02*sin(a*TAU*17.-T*.8); lay(uInk,ln(D_+.08+w,.05)*.6); lay(vec3(1.5,1.,.4),ln(D_+.08+w,.028)); }
+// Richtungswechsel der Mühle: Winkel laufen am Kranz in die neue Richtung (vSt.w: 1 = mit dem Winkel). Kein Rot, denn der Boden tut nicht weh
+void sTurn(){
+ float d=vSt.w>.5?1.:-1.,hw=max(.2,(vShp.y-vShp.z)*.5-.14),y=(rr-(vShp.y+vShp.z)*.5)/hw,n=20.,x=pol(C)*n*d-T*1.5+abs(y)*.42,fw=1./n*TAU*rr,in_=step(abs(y),1.),s=(abs(fract(x)-.5)-.13)*fw; lay(uInk,inside(s-.09)*in_*.9); lay(mix(cM,cK,.35)*1.2,inside(s)*in_*step(abs(y),.9)); }
+// Dunkel des Archivs: Nacht mit fünf Lampenkreisen (7,6 m um die Mitte), vSt.w = Helligkeit der Lampen, je drei Bit. Nah am Helden dünner, der Boden bleibt lesbar
+void sGloom(){
+ float q=vSt.w,e=9.; for(int i=0;i<5;i++){ float b=mod(q,8.)/7.,a=3.14159265+float(i)*TAU/5.; q=floor(q/8.); if(b>.01) e=min(e,length(vP-vec2(sin(a),cos(a))*7.6)-5.05*sqrt(b)); }
+ e+=(nz(vP*.13)-.5)*.5*step(.2,e); float s_=sin(vPos.w),c_=cos(vPos.w); vec2 wp=vPos.xz+vec2(c_*vP.x+s_*vP.y,c_*vP.y-s_*vP.x); float h=length(wp-uHero.xz),near=inside(h-1.9),mid=inside(h-3.6),out_=inside(-e),half_=inside(.8-e);
+ lay(vec3(.012,.008,.04),out_*(.44+.3*half_)*(1.-.34*mid-.26*near)); lay(vec3(.03,.018,.075),engLines(vP.x*.7+vP.y*.7+.1*nz(vP*.2),.24+.2*half_)*out_*(1.-.8*mid)*.8); lay(uInk,ln(e-.8,.03)*step(.35,nz(vP*.3))*.6); }
+// Eiskaltes Wasser im Becken. vSt.w: 0..1 = Pegel, steigt vom Rand her; ab 2 = Glatteis nach der Ebbe. Die vier Podeste (7,4 m um die Mitte) bleiben trocken
+void sFlood(){
+ bool ice=vSt.w>1.5; float lv=ice?1.:clamp(vSt.w,0.,1.),n=nz(C*.17+3.),wob=.12*sin(pol(C)*TAU*9.+T*1.3)+.5*(n-.5),d=max(R*(1.-lv*1.06)-rr+wob,2.08-length(abs(vP)-5.2326)+.05*sin(T*1.7+vP.x*3.)*(ice?0.:1.)),in_=inside(d); if(in_<=0.&&d>.3) return;
+ if(ice){ lay(vec3(.5,.7,.88),in_*.3); vec2 w=vec2(vP.x+vP.y,vP.y-vP.x)*.7071; float g=nz(vec2(w.x*.05,w.y*.16)+7.); lay(vec3(.78,.94,1.04),smoothstep(.7,.72,g)*in_*.26); lay(vec3(1.05,1.18,1.24),engLines(w.x*.8+.3*n,.1)*smoothstep(.52,.75,g)*in_*.7); lay(cD,engLines(w.x*.8+.3*n,.12)*smoothstep(.45,.25,g)*in_*.35); float x=n*3.1+.6*nz(C*.4+1.); lay(cD*1.1,iso(x*.5,.012)*in_*.7); lay(vec3(1.),iso(x*.5+.02,.008)*in_*.6); lay(cK,ln(d+.1,.05)*.9); lay(uInk,ln(d+.02,.022)*.8); return; }
+ float far=smoothstep(0.,-3.,d); lay(mix(cM,cD,.45+.4*far)*.72,in_*(.62+.16*far)); float x=rr*.62+.35*n-T*.16+.18*sin(pol(C)*TAU*5.+T*.4),gap=smoothstep(.35,.6,nz(C*.23+vec2(T*.02,1.))); lay(cD*.7,iso(x+.17,.07*gap)*in_*step(.1,gap)*.7); lay(mix(cM,cD,.3),iso(x,.055*gap)*step(.1,gap)*in_); lay(cK*.95,iso(x+.06,.016)*gap*in_*.9);
+ vec2 g=C/1.9+vec2(T*.03,-T*.018),id=floor(g); float h=h2(id); vec2 f=(fract(g)-.5-(vec2(h2(id+3.),h)-.5)*.35)*1.9; float a=h*6.+T*.1,fd=-9.; for(int i=0;i<5;i++){ float w=a+float(i)*1.257+.5*h1(h*9.+float(i)); fd=max(fd,f.x*sin(w)+f.y*cos(w)-(.16+.26*h1(h*31.+float(i)))*(.5+h)); } fd=max(fd,d+.4); if(h>.5){ lay(cD*.6,inside(fd-.07)*.8); lay(vec3(.86,1.02,1.12),inside(fd)); lay(cM,inside(fd)*engLines(f.x*1.4+f.y,.2)*.6); lay(uInk,ln(fd,.02)*.8); }
+ lay(uInk,ln(d+.02,.05)*.85); lay(vec3(1.12,1.24,1.3),ln(d+.13,.06)); lay(cK,ln(d+.36+.06*sin(rr*7.),.02)*.8); }
+// Loch im Eis: gebrochener Rand, hinten sieht man die Dicke des Eises, darunter schwarzes Wasser
+void sHole(){
+ float a=pol(C),k=a*9.+vEx.z,z_=mix(h1(mod(floor(k),9.)+vEx.z),h1(mod(floor(k)+1.,9.)+vEx.z),fract(k)),e=D_+.14+.2*z_,in_=inside(e); lay(vec3(.012,.035,.085),in_); vec2 q=C-vec2(.2,.2); float wall=inside(-(length(q)-(R-.14-.2*z_)))*in_; lay(vec3(.42,.72,.92),wall); lay(vec3(.12,.3,.5),wall*engLines(rr*2.2,.3)); lay(uInk,ln(length(q)-(R-.14-.2*z_),.022)*in_);
+ float w=(1.-wall)*in_; lay(vec3(.1,.3,.46),iso(length(q)*1.7-T*.5+.25*nz(C*.4+T*.03),.07)*w*smoothstep(.2,.5,nz(C*.5+vEx.z))); lay(vec3(.5,.8,.95),ln(length(q-vec2(.1,-.3))-.4-.05*sin(T*2.),.015)*w*step(.5,nz(C*.6+4.))); lay(uInk,ln(e,.06)); lay(vec3(1.1,1.24,1.32),ln(e-.09,.05)); }
+// Netz am Boden: gesackte Maschen, Randleine mit Korken
+void sNet(){
+ vec2 w=vec2(vP.x+vP.y,vP.y-vP.x)*.7071; w+=.09*vec2(sin(w.y*2.3+vEx.z),sin(w.x*2.7+vEx.z*2.)); float in_=inside(D_+.12),s=.46; vec2 g=abs(fract(w/s)-.5)*s; float l=min(g.x,g.y); lay(vec3(.05,.035,.03),in_*.2); lay(uInk,ln(l,.05)*in_*.85); lay(vec3(.72,.55,.32),ln(l,.026)*in_); lay(vec3(.6,.45,.26),inside(length(g)-.055)*in_);
+ lay(uInk,ln(D_+.12,.085)); lay(vec3(.8,.62,.36),ln(D_+.12,.05)); float n=floor(R*5.),a=(fract(pol(C)*n)-.5)/n*TAU*rr; float c=length(vec2(a,D_+.12))-.12; lay(uInk,inside(c-.035)); lay(vec3(.9,.4,.14),inside(c)); }
+// Rauch am Boden: Lasur und Schwaden, um den Helden herum dünner, Kante in Ballen
+void sFume(){
+ float s_=sin(vPos.w),c_=cos(vPos.w); vec2 wp=vPos.xz+vec2(c_*vP.x+s_*vP.y,c_*vP.y-s_*vP.x); float thin=smoothstep(1.1,3.2,length(wp-uHero.xz)),m=nz(vP*.09+vec2(T*.012,-T*.02)),e=rr-R+.3+.5*(nz(vP*.3+vec2(T*.03,vEx.z))-.35),in_=inside(e);
+ lay(vec3(.06,.05,.075),in_*mix(.36,.62,thin)); lay(uInk,engLines(C.x*.6-C.y*.8+.3*m,.16+.12*m)*in_*.6*thin);
+ for(int k=0;k<2;k++){ float s=k==0?2.9:2.1; vec2 q=vP/s+vec2(T*.035,-T*.05)*(k==1?-.8:1.)+float(k)*3.7,id=floor(q); float h=h2(id); vec2 f=(fract(q)-.5)*s; if(h<.25) continue; float d=9.,sh=9.; vec2 r=vec2(sin(h*6.+T*.1),cos(h*6.+T*.1)); for(int j=0;j<5;j++){ if(j>0) r=mat2(.3086718,-.9511686,.9511686,.3086718)*r; vec2 o=j==0?vec2(0.):r*vec2(1.,.72)*s*.2; float b=s*(j==0?.2:.11+.07*h1(h*9.+float(j)))*(.6+.4*h); d=min(d,length(f-o)-b); sh=min(sh,length(f-o-vec2(-.07,-.05)*s)-b*.92); }
+  float w=inside(max(d,e+.25))*mix(.3,1.,thin); lay(vec3(.13,.115,.15),w*.75); lay(vec3(.27,.245,.28),inside(sh)*w*.7); lay(uInk,engLines(f.x*.7+f.y*.6,.3)*inside(-sh)*w*.6); lay(uInk,ln(max(d,e+.25),.026)*mix(.3,.85,thin)); }
+ lay(uInk,ln(e,.04)*step(.35,nz(vP*.4+3.))); }
+// Seenebel: lange Schwaden in zwei Lagen, gestochen wie der Dunst auf alten Seekarten. Der Boden bleibt dazwischen lesbar
+void sBrume(){
+ float in_=inside(D_+.4*nz(C*.3)); if(in_<=0.) return; vec2 q=vec2(C.x-C.y,C.x+C.y)*.7071; lay(mix(cM,uPaper,.2)*.62,in_*.26);
+ for(int k=0;k<2;k++){ float u=float(k); vec2 g=q*mix(vec2(.045,.17),vec2(.06,.23),u)+vec2(T*(k==0?.016:-.022),u*7.3+vEx.z); float n=nz(g),a=smoothstep(.5,.56,n)*in_,fw=max(fwidth(n),1e-4),low=smoothstep(.74,.52,n);
+  lay(mix(cM,uPaper,.55)*(k==0?.74:.92),a*(k==0?.62:.7)); lay(cD*.85,engLines(q.y*.8+.5*nz(q*.05+u),.1+.26*low)*low*a*.6); lay(uInk,ln((n-.51)/fw*gPx,.026)*in_*.7); } }
+${HUNT_GROUND.replace('void sHunt(){', () => `${DAWN_GROUND}void sHunt(){`)}${LIGHT_GROUND}${MORNING_GROUND}// Einschlag: ein Bild greller Aufriss mit gezackter Kante, eine gebrochene Front läuft zum Rand, danach bleibt nur der Boden, wie ihn der Stoff hinterlässt
 void burst(float b,int s){ float f=1.-b,q=areaQ(vP),n=nz(vP*.3+vEx.z),m=nz(vP*.75+vEx.z*3.); float H=areaH();
- bool wet=s==14,hot=s==0,dark=s==3||s==4||s==13||s==15,cold=s==1; float torn=D_+.04+(n-.42)*.7*min(1.,H);
+ bool wet=s==14,hot=s==0,dark=s==3||s==4||s==13||s==15,cold=s==1||s==23; float torn=D_+.04+(n-.42)*.7*min(1.,H);
  if(hot){ lay(vec3(.05,.03,.035),inside(torn)*.78*min(1.,f*2.)); lay(cM*1.1,iso(n*4.4,.03+.05*f)*inside(torn+.15)*f); }
  else if(wet){ lay(cD*.8,inside(torn)*.62*min(1.,f*1.8)); float w=(q-b*1.1)*3.2; lay(cK*.95,ln(fract(w)-.5,.05*f)*step(q,b*1.15)*inside(torn+.1)*step(.35,m)); }
  else if(dark){ lay(vec3(.02,.006,.045),inside(torn)*.8*min(1.,f*1.7)); lay(cM*.9,iso(n*3.8+m*.4,.02+.04*f)*inside(torn+.12)*f); }
@@ -118,16 +166,16 @@ void burst(float b,int s){ float f=1.-b,q=areaQ(vP),n=nz(vP*.3+vEx.z),m=nz(vP*.7
  else lay(uInk,engLines(vP.x*.8+vP.y*.6,.3*f)*inside(torn)*.6);
  float fl=max(0.,1.-b*7.); if(fl>0.){ float e=D_+.05+(m-.35)*1.1*min(1.,H)+(1.-fl)*H*.7; lay(uInk,inside(e-.07)*fl); float c_=hot?max(e,(q-.3-.24*(m-.4))*R):e+.16*min(1.,H); if(hot){ lay(cD*1.1,inside(e)*min(1.,fl*2.)*.8); lay(cM*1.3,iso(n*4.4,.09)*inside(e+.1)*min(1.,fl*2.)); } else lay(cM*1.35,inside(e)*min(1.,fl*2.)); lay(cK*1.35,inside(c_)*min(1.,fl*1.7)); }
  float o=1.-pow(1.-min(1.,b*2.2),2.4),d=(q-o)*(int(vShp.x+.5)==2?vShp.y:R),gap=smoothstep(.3,.42,m)*step(q,1.02)*inside(D_); f=max(0.,1.-b*2.2); lay(uInk,ln(d,.13*f)*gap*step(.02,f)); lay(cK*1.2,ln(d+.03,.05*f)*gap*step(.02,f)); }
-void main(){ metric(vP); D_=areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; if(D_>(b>=0.?.42:.3)) discard; C=vP-areaC(); R=areaR(); rr=length(C); T=uFxT; cK=pal(vEx.y,0); cM=pal(vEx.y,1); cD=pal(vEx.y,2); int s=int(st+.5); if(((POLAR>>s)&1)!=0) A=pol(C);
+void main(){ metric(vP); D_=areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; if(D_>(b>=0.?.42:.3)) discard; C=vP-areaC(); R=areaR(); rr=length(C); T=uFxT; cK=pal(vEx.y,0); cM=pal(vEx.y,1); cD=pal(vEx.y,2); int s=int(st+.5); if(s<32&&((POLAR>>s)&1)!=0) A=pol(C);
  // Aufwachsen von innen; Ausklang löst die Zeichnung fleckig auf
  float env=vSt.x,mask=1.; if(age<.3) mask=smoothstep(0.,.18,age*4.4-areaQ(vP)+.1); if(env<1.) mask*=smoothstep(-.12,.12,env*1.24-.12-nz(vP*.21+vEx.z));
  /* halbierend suchen: fünf Vergleiche statt bis zu zweiundzwanzig */
  if(s<8){ if(s<4){ if(s<2){ if(s==0) sFire(); else sFrost(); } else if(s==2) sPoison(); else sShadow(); } else if(s<6){ if(s==4) sVortex(); else sRune(); } else if(s==6) sStorm(); else sSoul(); }
  else if(s<16){ if(s<12){ if(s<10){ if(s==8) sWard(); else sHeal(); } else if(s==10) sSmoke(); else sQuake(); } else if(s<14){ if(s==12) sSeal(); else sVoid(); } else if(s==14) sWater(); else sWave(); }
- else if(s<20){ if(s<18){ if(s==16) sRain(); else sSnare(); } else if(s==18) sPlain(); else sSky(); } else if(s==20) sDusk(); else if(s==21) sLamp(); else sLead();
+ else if(s<20){ if(s<18){ if(s==16) sRain(); else sSnare(); } else if(s==18) sPlain(); else sSky(); } else if(s==20) sDusk(); else if(s==21) sLamp(); else if(s==22) sLead(); else if(s==23) sSnow(); else if(s==24) sHearth(); else if(s<28){ if(s==25) sTurn(); else if(s==26) sGloom(); else sFlood(); } else if(s==28) sHole(); else if(s==29) sNet(); else if(s==30) sFume(); else if(s==31) sHunt(); else if(s==32) sLight(); else if(s==33) sBrume(); else sDay();
  L*=mask; float ea=min(1.,env*1.6);
  if(b>=0.) burst(b,s);
- else if(s!=12&&s<20&&D_>(vSt.z>.5?-.27:-.2)-1.2*gPx){ /* tiefer innen ist vom Rand nichts mehr zu sehen */ float k=clamp(areaH()/.8,.4,1.);
+ else if(s!=12&&(s<20||s>27&&vSt.z>.5)&&D_>(vSt.z>.5?-.27:-.2)-1.2*gPx){ /* tiefer innen ist vom Rand nichts mehr zu sehen */ float k=clamp(areaH()/.8,.4,1.);
   if(vSt.z>.5){ // feindlich: Tusche-Warnrot-Tusche mit einwärts gerichteten Zähnen
    vec3 wr=vec3(1.45,.2,.06); float beat=.5+.5*sin(T*5.); float ed=D_+.05; float per=(s==13||int(vShp.x+.5)==0)?abs(fract(pol(C)*floor(R*11.))-.5)*2.:abs(fract((vP.x+vP.y)*2.2)-.5)*2.; float th=-D_-.09-.17*k*(1.-per*1.25); lay(vec3(.09,.01,.012),ln(ed,.085*k)*ea*.85); lay(wr*(.62+.2*beat),inside(th)*step(.09,-D_)*ea*.85); lay(mix(wr,vec3(1.9,.62,.2),beat*.5),ln(ed,.045*k)*ea); }
   else { lay(uInk,ln(D_+.05,.055)*ea*.55); lay(mix(cK,cM,s==0?1.:.55)*1.12,ln(D_+.05,.03)*ea); lay(cM*.9,ln(D_+.05+.13*k,.012)*ea*.9); } }

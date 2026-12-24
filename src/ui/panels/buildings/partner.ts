@@ -6,6 +6,8 @@ import { mateColor, mates, names } from '../../core/party';
 import { engraved, icon } from '../../icons/icon';
 import { Classes } from '../../../sim/registry';
 
+/** Ist ein weiterer Mensch dabei? */
+export const withOthers = (ui: { app: Pick<AppApi, 'social'> }): boolean => fellows(ui.app).length > 0;
 /** `inRun`: ist schon in der Mission der Gruppe */
 export interface Fellow { id: string; name: string; classId: ClassId | null; level: number; color: string; connected: boolean; inRun: boolean }
 /** Alle Mitspieler in fester Reihenfolge und Farbe */

@@ -31,6 +31,7 @@ export function groundMark(kind: number, u: number, v: number, r: number, ink: P
   else if (kind === GROUND.shallow) { ink.moveTo(u - 0.8, v); ink.quadraticCurveTo(u - 0.4, v - 0.35, u, v); ink.quadraticCurveTo(u + 0.4, v + 0.35, u + 0.8, v); }
   else if (kind === GROUND.stone || kind === GROUND.tile) { const s = kind === GROUND.tile ? 0.55 : 0.4 + r * 0.25; ink.moveTo(u - s, v); ink.lineTo(u, v - s * 0.62); ink.lineTo(u + s, v); ink.moveTo(u, v - s * 0.62); ink.lineTo(u + s * 0.9, v - s * 1.2); }
   else if (kind === GROUND.wood) { ink.moveTo(u - 0.7, v - 0.1); ink.lineTo(u + 0.7, v - 0.1); ink.moveTo(u - 0.45, v + 0.2); ink.lineTo(u + 0.8, v + 0.2); }
+  else if (kind === GROUND.field) for (const q of [-0.22, 0.12]) { ink.moveTo(u - 0.65, v + q); ink.lineTo(u + 0.65, v + q); }
   else if (kind === GROUND.ember) { hot.moveTo(u - 0.5, v); hot.lineTo(u - 0.15, v - 0.4); hot.lineTo(u + 0.1, v); hot.lineTo(u + 0.5, v - 0.35); }
   else if (kind === GROUND.corrupted) { ink.moveTo(u - 0.4, v - 0.4); ink.lineTo(u + 0.4, v + 0.1); ink.moveTo(u + 0.3, v - 0.45); ink.lineTo(u - 0.3, v + 0.2); }
   else { dot(-0.4, 0); dot(0.05, -0.3); dot(0.4, 0.08); if (r > 0.5) dot(0.1, 0.3); }

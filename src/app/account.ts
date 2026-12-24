@@ -308,6 +308,7 @@ export class Account implements AccountApi, RoomSave {
   private async mine<T>(work: () => Promise<T>): Promise<T> { if (this.owner && (await this.whoami()).id !== this.owner) throw FOREIGN(); return work(); }
   private asked(e: unknown): Fail { const f = failed(e); if (f.code === 'unauthorized') void this.lapsed(); return f; }
   async devices() { try { return { ok: true as const, devices: await this.mine(() => this.d.api.call('GET devices')) }; } catch (e) { return this.asked(e); } }
+  /** Bestenliste der Kette des Tages; null = gerade nicht zu haben */ async ladder(day: string) { try { return await this.mine(() => this.d.api.call('GET ladder', { day })); } catch { return null; } }
   async versions() { try { return { ok: true as const, versions: await this.mine(() => this.d.api.call('GET saves')) }; } catch (e) { return this.asked(e); } }
   async restoreVersion(rev: number): Promise<AccountResult> {
     this.host?.leave?.(); if (this.host && !this.host.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst dein laufendes Spiel.' }; const r = await this.syncNow(); if (!r.ok) return r; // der jetzige Stand liegt danach als Fassung im Konto

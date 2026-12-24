@@ -1,3 +1,4 @@
+import './standIns';
 import type { BusName, Limit } from './desk';
 import { SOUNDS, type SoundInfo } from './manifest';
 

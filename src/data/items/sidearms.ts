@@ -1,8 +1,12 @@
-/** Nebenhände der Erweiterung: achtzehn je Klasse. */
+/** Nebenhände der Erweiterung: achtzehn je Klasse, dazu je zwei aus der Frostkrone und eine aus der Wüste und eine vom Nebelmeer und dem Land im Morgen. */
 import type { ClassId } from '../../contracts/ids';
 import type { ItemBase } from './bases';
 import { homePalette } from './arsenal';
 import { banner, bell, device, hooks, knives, lantern, mantle, mask, orb, reliquary, shield, talisman, tome, urn, vials, wardstone, warhorn } from './looks/offhands';
+import { caravanFlag, oilJugs, sextant, towerLamp } from './looks/desert';
+import { crampons, hornDrip, musicBox, peltMantle, sledgeLamp, sledgeShield, sleighBells, snowGlobe } from './looks/winter';
+import { messageBottle, netMantle, portholeShield, spyglass } from './looks/sea';
+import { cornDolly, deskBell, ghostSheet, herbalBook, honeyJar, mothMask, sheetBanner, trayShield } from './looks/morning';
 import type { ItemLook, Palette, PaletteId, Solid } from './looks/solids';
 import { SIDE_COST, base, weigh, worthOf, type Named } from './make';
 
@@ -41,5 +45,41 @@ export const SIDEARMS: ItemBase[] = [
     [CHARM, 'fetish_jaw', 'Kieferknochen', 'm', 'woods', { power: 0.9, critDamage: 0.8 }, () => talisman('jaw', 'teeth')], [CHARM, 'fetish_stag', 'Hirschfetisch', 'm', 'hollow_stag', { power: 0.8, energyRegen: 0.6, moveSpeed: 0.4 }, () => talisman('stag', 'feathers')], [CHARM, 'fetish_bundle', 'Knochenbündel', 'n', 'chest', { power: 0.8, lifesteal: 0.7 }, () => talisman('bundle', 'rags')], [CHARM, 'fetish_eye', 'Augenfetisch', 'm', 'drowned_oracle', { power: 0.7, elem_spirit: 0.6, critChance: 0.4 }, () => talisman('eye', 'beads')], [CHARM, 'fetish_star', 'Sternfetisch', 'm', 'market', { power: 0.9, intelligence: 0.7 }, () => talisman('star', 'beads')],
     [BELL, 'bell_hand', 'Leichenglocke', 'f', 'valtheris', { elem_spirit: 0.9, power: 0.8 }, () => bell('hand')], [BELL, 'bell_twin', 'Zwillingsglocken', 'p', 'fallen_guardian', { elem_spirit: 0.7, attackSpeed: 0.9 }, () => bell('twin')], [BELL, 'bell_shell', 'Nebelglocke', 'f', 'sanctum', { elem_spirit: 0.6, elem_ice: 0.5, maxHp: 0.7 }, () => bell('shell', 'steel')], [BELL, 'bell_cage', 'Käfigglocke', 'f', 'eclipse_heart', { elem_spirit: 0.8, cdr: 0.4, power: 0.5 }, () => bell('cage')],
     [URN, 'urn_tall', 'Ahnenurne', 'f', 'market2', { maxHp: 1, energyRegen: 0.8 }, () => urn('tall', 'stone', 'tree')], [URN, 'urn_ash', 'Aschenurne', 'f', 'ash_tyrant', { elem_shadow: 0.8, power: 0.9 }, () => urn('round', 'dark', 'flame')], [URN, 'urn_skull', 'Schädelurne', 'f', 'chest', { elem_shadow: 0.9, critChance: 0.7 }, () => urn('skull', 'bone', 'skull')], [URN, 'urn_canopic', 'Wächterurne', 'f', 'smithy', { maxHp: 0.8, armor: 1 }, () => urn('canopic', 'stone', 'links')],
+  ]),
+  // ---------------------------------------------------------------- Frostkrone
+  ...side('guardian', [
+    [SHIELD, 'shield_sledge', 'Schlittenbug', 'm', 'frostcrown', { armor: 1.4, moveSpeed: 0.35 }, sledgeShield, { tint: { glow: '#ffc46a' } }], [HORN, 'warhorn_ice', 'Eishorn', 'n', 'frostcrown', { power: 0.9, elem_ice: 0.7 }, () => [...warhorn('stone', { bands: 3, bell: 0.13 }), ...hornDrip()]],
+  ]),
+  ...side('shade', [
+    [CLOAK, 'shroud_pelt', 'Pelzumhang', 'm', 'frostcrown', { armor: 0.9, resist: 0.4, vitality: 0.4 }, peltMantle], [TOOL, 'tool_crampons', 'Steigeisen', 'n', 'frostcrown', { critChance: 0.8, elem_ice: 0.6 }, crampons],
+  ]),
+  ...side('arcanist', [
+    [ORB, 'orb_snow', 'Schneekugel', 'f', 'frost_nurse', { maxEnergy: 0.9, elem_ice: 0.7 }, snowGlobe, { tint: { glow: '#ffc46a' } }], [DEVICE, 'device_musicbox', 'Spieldose', 'f', 'frost_nurse', { cdr: 0.9, energyRegen: 0.6 }, musicBox],
+  ]),
+  ...side('soulcaller', [
+    [LANTERN, 'lamp_sledge', 'Schlittenlaterne', 'f', 'frostcrown', { healPower: 0.9, elem_ice: 0.5 }, sledgeLamp, { tint: { glow: '#ffc46a' } }], [BELL, 'bell_sleigh', 'Schlittengeläut', 'n', 'frostcrown', { elem_spirit: 0.8, moveSpeed: 0.35 }, sleighBells],
+  ]),
+  // ---------------------------------------------------------------- Wüste am Leuchtturm
+  ...side('guardian', [[BANNER, 'banner_caravan', 'Karawanenwimpel', 'm', 'lightsands', { power: 0.8, moveSpeed: 0.35, vitality: 0.4 }, caravanFlag]]),
+  ...side('shade', [[VIALS, 'poison_oil', 'Ölkrüge', 'p', 'lightsands', { elem_fire: 0.9, critDamage: 0.6 }, oilJugs]]),
+  ...side('arcanist', [[DEVICE, 'device_sextant', 'Winkelmesser', 'm', 'light_keeper', { critChance: 0.8, cdr: 0.6 }, sextant]]),
+  ...side('soulcaller', [[LANTERN, 'lamp_tower', 'Kleiner Leuchtturm', 'm', 'light_keeper', { healPower: 0.8, elem_fire: 0.4, critChance: 0.3 }, towerLamp]]),
+  // ---------------------------------------------------------------- Nebelmeer
+  ...side('guardian', [[SHIELD, 'shield_porthole', 'Bullaugenschild', 'm', 'mistsea', { armor: 1.2, energyRegen: 0.6 }, portholeShield]]),
+  ...side('shade', [[CLOAK, 'shroud_net', 'Netzumhang', 'm', 'mistsea', { armor: 0.9, energyRegen: 0.6, critChance: 0.3 }, netMantle]]),
+  ...side('arcanist', [[DEVICE, 'device_spyglass', 'Runas Fernrohr', 'n', 'fleet_captain', { critChance: 0.9, energyRegen: 0.7 }, spyglass]]),
+  ...side('soulcaller', [[CHARM, 'fetish_bottle', 'Flaschenpost', 'f', 'mistsea', { healPower: 0.8, moveSpeed: 0.4 }, messageBottle]]),
+  // ---------------------------------------------------------------- Land im Morgen
+  ...side('guardian', [
+    [SHIELD, 'shield_tray', 'Silbertablett', 'n', 'house_steward', { armor: 1.2, critChance: 0.6 }, trayShield], [BANNER, 'banner_sheet', 'Bettlaken', 'n', 'morningland', { power: 0.8, moveSpeed: 0.3, maxHp: 0.5 }, sheetBanner],
+  ]),
+  ...side('shade', [
+    [CLOAK, 'shroud_sheet', 'Leintuch', 'n', 'morningland', { armor: 0.8, maxHp: 0.5, elem_shadow: 0.4 }, ghostSheet], [MASK, 'mask_moth', 'Faltermaske', 'f', 'morningland', { critDamage: 0.8, moveSpeed: 0.4 }, mothMask],
+  ]),
+  ...side('arcanist', [
+    [TOME, 'codex_herbal', 'Herbarium', 'n', 'morningland', { power: 0.8, hpRegen: 0.5, maxEnergy: 0.4 }, herbalBook], [ORB, 'orb_honey', 'Honigglas', 'n', 'morningland', { maxEnergy: 0.7, hpRegen: 0.6, resist: 0.4 }, honeyJar, { tint: { glow: '#f7b040' } }],
+  ]),
+  ...side('soulcaller', [
+    [CHARM, 'fetish_corn', 'Kornpuppe', 'f', 'morningland', { power: 0.8, hpRegen: 0.5, energyRegen: 0.4 }, cornDolly], [BELL, 'bell_desk', 'Tischglocke', 'f', 'house_steward', { elem_spirit: 0.7, energyRegen: 0.8 }, deskBell],
   ]),
 ];

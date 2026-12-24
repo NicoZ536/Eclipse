@@ -2,12 +2,15 @@
 import * as THREE from 'three';
 import '../../sim/content';
 import type { Backdrop, GameSession } from '../../contracts/app';
-import type { RegionId } from '../../contracts/ids';
+import { CAPTAIN_IDS, type DoorId, type RegionId } from '../../contracts/ids';
 import type { LevelMap, SimEvent, WorldState } from '../../contracts/sim';
 import { LocalSession } from '../../app/LocalSession';
 import { defaultSettings, newCharacter, newProfile } from '../../meta/profile';
 import { buildSetup } from '../../meta/setup';
 import { createRenderer } from '../Renderer';
+import { bareLevel } from '../../sim/world/generator';
+import { withDoor } from '../../sim/world/gen/annex';
+import { RULES } from '../../sim/world/doors/rules';
 import { testMap } from './testmap';
 import { addParty, combatLoad, partyLoad, switchLoad } from './measure';
 import { createFxGallery } from './fxgallery';
@@ -20,6 +23,17 @@ const p = new URLSearchParams(location.search), region = (p.get('region') ?? 'wo
 const spec = { regionId: region, seed: Number(p.get('seed') ?? 7), difficulty: 'wanderer' as const, buildings: { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 2, portal: 2 } };
 const s = new LocalSession(spec, buildSetup(newProfile(), newCharacter('Test', 'guardian')), null), st: WorldState = s.world.state;
 const test = testMap(region); if (!real) { Object.assign(s.world.map, test); st.interactables = []; st.gates = []; st.actors = st.actors.filter((a) => a.id === s.localId); }
+// Ort hinter einer vereisten Tür (Ansichten „annex“, „door“, „exit“), auch solange DOORS_READY aus ist
+const door = p.get('door') as DoorId | null; if (door && real) { const m = withDoor(bareLevel(spec), door), q = m.rooms.find((r) => r.tags.includes('annex')); Object.assign(s.world.map, m); st.interactables = m.interactables.map((i, n) => ({ ...i, id: n + 1, progress: 0 })); if (q) test.index.annex = { x: q.x, z: q.z }; for (const i of m.interactables) if (i.kind === 'ice_door') test.index[i.data.exit ? 'exit' : 'door'] = { x: i.x + Math.sin(i.rot) * 3, z: i.z + Math.cos(i.rot) * 3 };
+  if (q) RULES[door]?.enter?.({ w: s.world, room: q, dt: 0, t: 0, warden: null, m: {} }); /* Hebel, Lampen, Fallen stellt die Regel hin */ }
+// Dinge der Jagd auf dem Streifen der Bodenarten: &hunts[=gelesen] stellt je Hauptmann Lager und Spuren auf (Ansichten „camp0“…„camp10“, „track0“…), dazu Funde („finds“) und das Brett mit &links=n („board“)
+if (p.has('hunts')) { const used = p.get('hunts') === 'gelesen' ? 2 : 0, put = (kind: 'hunt_camp' | 'hunt_track' | 'hunt_find' | 'hunt_board', x: number, z: number, data: Record<string, unknown>, state = used) => st.interactables.push({ id: 900 + st.interactables.length, kind, x, z, rot: Math.PI / 4, radius: 1, state, prompt: 'x', hold: 0, roomId: 0, progress: 0, data });
+  CAPTAIN_IDS.forEach((captain, i) => { const x = 9.5 + i * 7; put('hunt_camp', x, 10, { captain }); test.index['camp' + i] = { x: x + 1.7, z: 13.2 }; for (const k of [0, 1]) put('hunt_track', x - 2 + k * 2.4, 16.2 - k * 2.2, { captain, k }); test.index['track' + i] = { x: x + 1.3, z: 17.2 }; });
+  ['gather_bertil', 'gather_maera', 'gather_bruna', 'pages_henrike', 'pages_anselm'].forEach((job, i) => put('hunt_find', 88 + i * 1.5, 14 - i * 1.5, { job })); test.index.finds = { x: 92.2, z: 12.6 }; put('hunt_board', 92, 7.6, { links: Number(p.get('links') ?? 5) }, 0); test.index.board = { x: 93.4, z: 10.2 }; }
+// Land im Morgen: &sun=0..1 stellt die Sonne, &covers auf den Streifen der Bodenarten Tücher und Läden zu (Ansichten „shut0“, „shut1“) und offen mit hellem Platz („open0“, „open1“)
+if (p.has('sun')) st.run.sun = Number(p.get('sun')); if (p.has('early')) { st.spec.early = true; s.world.map.early = true; }
+if (p.has('covers')) (['sun_cloth', 'sun_shutter'] as const).forEach((kind, v) => [0, 1].forEach((on) => { const x = 14 + v * 22 + on * 44, z = 11, sun = st.run.sun ?? 0; st.interactables.push({ id: 960 + v * 2 + on, kind, x, z, rot: v ? Math.PI / 2 : 0.5, radius: 0.9, state: on, prompt: on ? '' : 'x', hold: 0.8, roomId: 0, progress: 0, data: {} }); test.index[(on ? 'open' : 'shut') + v] = { x: x + (v && on ? 5 : 2), z: z + 2 };
+  if (on) st.zones.push({ id: 970 + v, look: v ? 'daylight_beam' : 'daylight_pool', element: 'fire', team: 'heroes', ownerId: 0, x, z, rot: v ? Math.PI / 2 : 0.5, shape: v ? { k: 'rect', l: 12 + 4 * sun, w: 4 } : { k: 'circle', r: 5.5 + 2.5 * sun }, t: 1, arm: 0, life: 1e6, tags: ['mark', 'daylight'], mem: {} } as unknown as (typeof st.zones)[number]); }));
 if (p.has('party')) addParty(s);
 const map: LevelMap = s.world.map, r = createRenderer(document.getElementById('game') as HTMLCanvasElement), set = defaultSettings(); set.quality = (p.get('q') ?? 'high') as typeof set.quality; r.applySettings(set); (r as any).gov.frame = () => 'none'; const t0 = performance.now(); r.setLevel(map); const buildMs = performance.now() - t0;
 const me = st.actors.find((a) => a.id === s.localId)!;

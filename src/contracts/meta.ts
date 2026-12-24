@@ -1,6 +1,6 @@
 /** Dauerhafte Daten: Spielstand, Gegenstände, Fortschritt, Einstellungen. */
-import type { BuildingId, ClassId, CompanionId, DifficultyId, Element, EquipSlot, Rarity, RegionId, ResourceId, WeaponType } from './ids';
-import type { EffectRef, RunPlayerLoot, RunState } from './sim';
+import type { BuildingId, CaptainId, ClassId, CompanionId, DifficultyId, Element, EquipSlot, Rarity, RegionId, ResourceId, WeaponType } from './ids';
+import type { EffectRef, RunPlayerLoot, RunState, BurdenId } from './sim';
 
 export type AttributeId = 'strength' | 'dexterity' | 'intelligence' | 'vitality';
 export const ATTRIBUTE_IDS: AttributeId[] = ['strength', 'dexterity', 'intelligence', 'vitality'];
@@ -54,8 +54,12 @@ export interface StorySave {
   /** besiegte Bosse je höchster Schwierigkeit */ bosses: Record<string, DifficultyId>;
   unlockedRegions: RegionId[]; unlockedDifficulties: DifficultyId[];
   /** gelöste Ziele/Erfolge */ goals: string[];
-  /** Stand der Kapitel. Nur über src/meta/chapters.ts lesen und schreiben */ chapters?: Partial<Record<RegionId, ChapterSave>>;
+  /** Wahl am Jagdbrett; fehlt = nichts angenommen */ board?: { hunt?: CaptainId; job?: string };
+  /** Stand der Kapitel. Nur über src/meta/chapters.ts lesen und schreiben */   chapters?: Partial<Record<RegionId, ChapterSave>>;
+  /** Die Kette hinauf; fehlt = noch nie hinaufgestiegen */ climb?: ClimbSave;
 }
+/** Stand der Kette. Nur über src/meta/climb.ts ändern */
+export interface ClimbSave { /** höchster Aufstieg */ best: number; /** Tag der letzten Kette des Tages, ihre beste Höhe und die Zahl der ausgezahlten Lohnstufen */ day?: string; top?: number; paid?: number; /** meiste Lasten, mit denen man heimgekehrt ist */ load?: number }
 /** Fortschritt in einem Kapitel; ein besiegter Boss (`bosses`) schließt es ab. */
 export interface ChapterSave {
   /** laufende Etappe ab 0; gleich der Zahl der Etappen: Der Weg zum Boss ist offen */ stage: number;
@@ -96,7 +100,7 @@ export interface SettingsSave {
  * Zwischenstand einer laufenden Expedition: alles, was `applyRunResult` liest. Er gehört genau zu dem Spielstand, in dem er liegt;
  * beim nächsten Laden wird er dort einmal abgerechnet und verschwindet. Nur für Läufe auf diesem Gerät; in Räumen rechnet der Spielserver ab.
  */
-export interface OpenRun extends Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown' | 'quest'> {
+export interface OpenRun extends Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown' | 'quest' | 'climb'> {
   /** Lauf-ID */ id: string; characterId: string; savedAt: number; phase: 'active' | 'victory' | 'failed'; loot: RunPlayerLoot; /** Ticket, mit dem dieser Lauf an den Server überging; kennt der es, rechnet er ab */ handed?: string; /** Früherer Lauf mit `handed`, dessen Ausgang noch niemand erfragen konnte. Höchstens einer: Solange er offen ist, wird nichts Neues übergeben. */ earlier?: OpenRun;
 }
 
@@ -131,6 +135,7 @@ export interface RunSummary {
   /** zerlegte Funde und ihr Ertrag */ salvagedItems?: ItemInstance[]; salvageGain?: Partial<Record<ResourceId, number>>;
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
   /** Ergebnis des Auftrags; `next` nennt, was jetzt im Kapitel ansteht */ quest?: { id: string; complete: boolean; /** Etappe geschafft */ stageUp?: boolean; next: string };
+  /** Aufstieg auf der Kette: diese Höhe, die beste bisher (nach diesem Lauf), beim Tag auch dessen Höhe und Lohn */ climb?: { height: number; best: number; record: boolean; burdens: BurdenId[]; day?: string; top?: number; gift?: Partial<Record<ResourceId, number>> };
   /** Mehrspielerlauf: alle Beteiligten nach Platz, auch man selbst */ party?: { slot: number; name: string; classId: ClassId; damage: number; revives: number; own: boolean; /** Farbsatz seiner Figur (data/tints.ts); fehlt = 0 */ tint?: number }[];
 }
 
