@@ -59,11 +59,13 @@ function questLine(w: World, region: RegionId): string | null {
 /** Erst zu Reesa, solange sie etwas Neues zu sagen hat; danach durch das Portal ins nächste Gebiet. */
 function pointTheWay(w: World) {
   if (!w.players.length) { w.state.run.objective = ''; w.state.run.goal = null; return; } // noch niemand da: Der Weg hängt davon ab, wer kommt
-  const run = w.state.run, ask = w.players.some((p) => hasNews(w, p.id, 'veyra')), fresh = w.players.every((p) => storyOf(w, p.id).has('prolog_done') && !storyOf(w, p.id).has('boss_hollow_stag')), next1 = !ask && fresh ? FIRST.find(([id]) => w.players.some((p) => hasNews(w, p.id, id))) : undefined, rest = w.players.every((p) => storyOf(w, p.id).has(BOSS_FLAG.steward)), fire = !ask && rest && w.players.some((p) => hasNews(w, p.id, 'fire')), who = ask ? 'veyra' : next1?.[0], build = who ? undefined : buildGoal(w);
-  const to = w.state.interactables.find((i) => (fire ? i.kind === 'campfire' && !!i.data.hub : who ? i.kind === 'npc' && i.data.npc === who : i.kind === 'building' && i.data.building === (build?.[0] ?? 'portal')));
+  const run = w.state.run, ask = w.players.some((p) => hasNews(w, p.id, 'veyra')), fresh = w.players.every((p) => storyOf(w, p.id).has('prolog_done') && !storyOf(w, p.id).has('boss_hollow_stag')), next1 = !ask && fresh ? FIRST.find(([id]) => w.players.some((p) => hasNews(w, p.id, id))) : undefined, who = ask ? 'veyra' : next1?.[0], build = who ? undefined : buildGoal(w);
   const next = EXPEDITION_REGIONS.filter((id) => openWay(w, id)).map((id) => Regions.get(id)).find((r) => r.boss && w.players.some((p) => !storyOf(w, p.id).has(`boss_${r.boss}`))), climb = !next && CHAIN_READY && w.players.some((p) => SMITH_IDS.some((b) => !storyOf(w, p.id).has(`boss_${b}`)));
   const early = next && w.players.some((p) => storyOf(w, p.id).has(waitFlag(next.id)));
-  const mornings = rest && w.players.some((p) => { const k = storyOf(w, p.id); return k.has('talk_veyra_early') && EARLY_REGIONS.some((id) => !k.has(earlyFlag(id))); });
+  // Alles geschafft: Der Schluss wartet am Feuer, danach die Aufgaben am frühen Morgen
+  const done = !who && !build && !next && !climb && w.players.every((p) => storyOf(w, p.id).has(BOSS_FLAG.steward)), fire = done && w.players.some((p) => hasNews(w, p.id, 'fire'));
+  const to = w.state.interactables.find((i) => (fire ? i.kind === 'campfire' && !!i.data.hub : who ? i.kind === 'npc' && i.data.npc === who : i.kind === 'building' && i.data.building === (build?.[0] ?? 'portal')));
+  const mornings = done && w.players.some((p) => { const k = storyOf(w, p.id); return k.has('talk_veyra_early') && EARLY_REGIONS.some((id) => !k.has(earlyFlag(id))); });
   run.objective = ask ? 'Sprecht mit Reesa am Portal' : fire ? 'Setzt euch ans Feuer' : next1 ? next1[1] : build ? build[1] : early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${next.name.replace(/^D/, 'd')}` : next ? questLine(w, next.id) ?? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : climb ? 'Geht durch das Portal und steigt die Kette hinauf' : mornings ? 'Wählt am Portal ein altes Gebiet „Am frühen Morgen“' : 'Geht durch das Portal und besiegt die Bosse noch einmal';
   if (!to) run.goal = null; else if (run.goal?.x !== to.x || run.goal.z !== to.z) run.goal = { x: to.x, z: to.z };
 }

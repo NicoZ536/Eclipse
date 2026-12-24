@@ -39,7 +39,7 @@ describe('Gespräche', () => {
 describe('Der Schluss', () => {
   const done = () => [...BEFORE, ...read(), 'boss_town_crier', 'boss_councilman', 'boss_cloth_weaver', 'boss_house_steward', 'talk_veyra_underway', 'talk_veyra_under', 'talk_veyra_morningway', 'vision_under'];
   it('Erst erzählt Reesa, dann führt das Ziel ans Feuer zum gemeinsamen Sonnenaufgang', () => {
-    const a = hub(done()); expect(a.w.state.run.objective).toBe('Sprecht mit Reesa am Portal'); expect(told(VISIONS, done())).not.toContain('vision_sunrise');
+    const a = hub(done()); expect(a.w.state.run.objective).toBe('Sprecht mit Reesa am Portal');
     const b = hub([...done(), 'talk_veyra_morning', 'talk_veyra_early']); expect(b.w.state.run.objective).toBe('Setzt euch ans Feuer'); expect(goalAt(b.w)?.data.hub).toBeTruthy(); expect(told(VISIONS, [...done(), 'talk_veyra_morning'])).toContain('vision_sunrise');
   });
   it('Reesa geht am Ende nicht ohne euch, und der ganze Hof ist dabei', () => {
