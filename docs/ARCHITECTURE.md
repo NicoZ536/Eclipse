@@ -47,6 +47,11 @@ Reagieren nur auf `SimEvent` und Zustand. Geführt wird immer von der Simulation
 | Ort in `src/render` | Aufgabe |
 |---|---|
 | `fx/recipes/bossesA.ts`, `bossesB.ts` | Effekte je Bossfähigkeit (Hirsch, Wächter, Orakel; Aschefürst, Herz) |
+| `fx/recipes/bossesC.ts` bis `bossesF.ts` | Bosse der Etappen: Edda und Halvar; Türwärter; Kasimir und Nesrin; Hauptleute, Schmiede, Nebelmeer, Unterstadt (Auftritt, Wandlung, Taumeln, Ende) |
+| `fx/recipes/etappenA.ts`, `etappenB.ts` | Angriffe zu `bossesF`: große Bosse; Hauptleute. Je Fähigkeit `windup` und `active` |
+| `fx/recipes/bossCraft.ts`, `bossScenes.ts` | Bausteine dazu: Schwung, Stoß, Schlag, Lauf, Sprung, Ringe beim Ausholen; Ankunft, Wandlung, Aufprall. Neue Bosse setzen sich hieraus zusammen, kein neuer Boss fällt auf die schwarze Sonne zurück (`tests/bosses.f.test.ts`) |
+| `fx/recipes/etappenFoes.ts` | Übrige Gegner der Etappen: eine Zeile Stoff je Gegner, gezeichnet an der wahren Trefferfläche, höchstens vier Angriffe je Fünftelsekunde |
+| `dev/effektbogen.mjs`, `effektbogen.py` | Bilderbogen: je Zeile ein Angriff in sechs Augenblicken, auf Wunsch vorher gegen nachher |
 | `fx/recipes/hits.ts`, `casts.ts`, `named.ts`, `status.ts`, `moments.ts` | Treffer, Fähigkeiten, Zustände, besondere Augenblicke |
 | `fx/forms.ts`, `solids.ts`, `bossShapes.ts` | gezeichnete Körper aus festem Vorrat: große Formen, Brocken und Splitter |
 | `fx/zonesRelease.ts`, `zonesForms.ts` | Auslösen einer Fläche in ihrem Stoff, Dornen und anderer Bewuchs |
