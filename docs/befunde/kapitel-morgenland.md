@@ -44,7 +44,7 @@ Stand: gebaut, gemessen und geprüft auf `claude/eclipse-r-kapitel23`, nur mit E
 
 ## Der Schluss
 - **Nach Albrecht** führt Reesas Bitte ans Feuer. Das Bild „Reesas Sonnenaufgang“ geht mit euch bis auf den Hügel und endet, wo der Film beginnt.
-- **Film `m_close`**, rund 85 Sekunden, nur Untertitel, keine neue Sprachaufnahme: der Garten mit Linns Laterne und Albrecht zwischen Halvar und Edda, dann der Hügel mit allen aus der Zuflucht (je ein Satz: Brannoc, Corvin, Ysolde und die anderen), dann Reesa und der ganze Sonnenaufgang. Er zeigt die eigene Figur und die ganze Gruppe.
+- **Film `m_close`**, knapp eine Minute, nur Untertitel, keine neue Sprachaufnahme: der Garten mit Linns Laterne und Albrecht zwischen Halvar und Edda, dann der Hügel mit allen aus der Zuflucht (je ein Satz: Brannoc, Corvin, Ysolde und die anderen), dann Reesa und der ganze Sonnenaufgang. Er zeigt die eigene Figur und die ganze Gruppe.
 - **Danach** folgt am Feuer Linns Bild als letztes.
 - **Im Hof** hat jeder ein Abschlussgespräch, das seinen Faden beendet: Reesa, Brannoc, Ysolde, Maera, Corvin, Talla, dazu die Gäste Jorid, Tarik, Swantje, Onno und Wendel.
 

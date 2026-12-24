@@ -27,7 +27,7 @@ const dock = (w: World, a: Actor, p: Actor, n: number) => { const k = markThing(
 describe('Morgenzug', () => {
   it('geht nur, solange jemand im Licht steht und kein Gegner darin ist; das Licht wandert mit und gilt als Tageslicht', () => {
     const { w, p, m, a } = start(); m.wait = 1e6; by(p, a); secs(w, 0.2); const from = { x: a.x, z: a.z }; secs(w, 4, () => by(p, a)); expect(Math.hypot(a.x - from.x, a.z - from.z)).toBeGreaterThan(5); expect(isLit(w, a.x + GLOW - 1, a.z)).toBe(true); expect(isLit(w, from.x, from.z)).toBe(Math.hypot(a.x - from.x, a.z - from.z) < GLOW);
-    put(p, { x: a.x + GLOW + 4, z: a.z }); secs(w, 0.5); const stay = { x: a.x, z: a.z }; secs(w, 2); expect(Math.hypot(a.x - stay.x, a.z - stay.z)).toBeLessThan(0.3); expect(w.state.run.objective).toMatch(/^Maera wartet: Geht ins Licht/);
+    put(p, { x: a.x + GLOW + 4, z: a.z }); secs(w, 0.5); const stay = { x: a.x, z: a.z }; secs(w, 2); expect(Math.hypot(a.x - stay.x, a.z - stay.z)).toBeLessThan(0.3); expect(w.state.run.objective).toMatch(/^Maera wartet: Geht zur Laterne/);
     by(p, a); const e = w.spawnEnemy('lost', a.x + 2, a.z, { level: 30 }); e.mem.alert = true; for (let i = 0; i < 30; i++) { put(e, { x: a.x + 2, z: a.z }); e.hp = e.stats.maxHp; w.step(); } expect(m.stop).toBe('foe'); expect(w.state.run.objective).toMatch(/Vertreibt die Gegner aus dem Licht/); expect(w.has(e, 'sunstruck')).toBe(true);
   });
   it('niemand kann dem Träger etwas tun', () => { const { w, a } = start(), hp = a.hp; w.damage(null, a, { amount: 1e6, flat: true, element: 'shadow' }); w.step(); expect(a.dead).toBeFalsy(); expect(a.hp).toBe(hp); });
