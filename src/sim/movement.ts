@@ -1,4 +1,4 @@
-import type { Actor, Gate, LevelMap } from '../contracts/sim';
+import type { Actor, Gate, Interactable, LevelMap } from '../contracts/sim';
 import type { World } from './World';
 import { clamp, turnTowards, hypot } from '../core/math';
 import { Enemies } from './registry';
@@ -102,7 +102,21 @@ export function moveActors(w: World, dt: number) {
       separate(w, a, b, ux, uz, rr - d);
     }
   }
-  w.grid.give(near);
+  w.grid.give(near); if (w.mem.haul) makeWay(w, w.mem.haul);
+}
+/** Etwas Rollendes, dem man ausweicht: Kreise um Wagen und Zugtier */ export interface Haul { x: number; z: number; r: number }
+/** Alles, was gerade rollt; auch die Vorhersage im Browser fragt danach */
+export const haulOf = (things: readonly Interactable[]): Haul[] | undefined => { const l = things.filter((i) => i.data.haul).map((i) => ({ x: i.x, z: i.z, r: i.data.haul as number })); return l.length ? l : undefined; };
+/** So weit rückt man je Tick höchstens zur Seite (7 m/s) */ const ASIDE = 0.12;
+/** Der Wagen schiebt jeden sanft zur Seite. Ist dort kein Platz, rollt er hindurch: Niemand wird eingeklemmt, und kein Weg ist je versperrt. */
+function makeWay(w: World, haul: readonly Haul[]) {
+  for (const a of w.state.actors) {
+    if (a.dead || a.downed || a.boss || a.y > 1 || fixed(a) || seated(a) || a.action?.id === 'dodge') continue;
+    for (const h of haul) {
+      const dx = a.x - h.x, dz = a.z - h.z, d = hypot(dx, dz), o = h.r + a.radius * 0.8 - d; if (o <= 0) continue; const k = Math.min(o, ASIDE), ux = d > 1e-3 ? dx / d : 1, uz = d > 1e-3 ? dz / d : 0;
+      for (const [x, z] of [[ux, uz], [uz, -ux], [-uz, ux]] as const) if (isFree(w, a.x + x * k, a.z + z * k, a.radius)) { a.x += x * k; a.z += z * k; break; }
+    }
+  }
 }
 /** Wer im Boot sitzt, bewegt sich mit ihm (world/sea) */
 function seated(a: Actor) { if (a.team !== 'heroes') return false; const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === 'aboard') return true; return false; }

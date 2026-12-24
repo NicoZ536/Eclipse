@@ -15,6 +15,7 @@ const deps = { repair: repairItem, known: new Set<string>() };
 const pack = (w: World, change: (h: ReturnType<typeof giveHandover>) => void = () => {}) => { const h = giveHandover(w, w.players[0]!.id); change(h); return readHandover(JSON.parse(JSON.stringify({ v: 1, ticket: 't', characterId: 'c', rev: 1, openRun: 'r', ...h })))!; };
 const swap = (w: World, h = pack(w)) => { const a = w.players[0]!, n = new World({ ...w.state.spec }, w.map), b = n.addPlayer(structuredClone(a.setup!)); b.setup!.effects = b.setup!.effects.filter((e) => !e.id.startsWith('w_')); n.updateSetup(b.id, b.setup!); takeHandover(n, b, h, deps); return { n, b }; };
 const put = (a: Actor, p: { x: number; z: number }) => { a.x = a.px = p.x; a.z = a.pz = p.z; }, ward = (w: World) => w.state.actors.find((a) => a.defId.startsWith('ward_') && !a.dead);
+/** Der Wagen fährt mit: Es zählt, wo er gerade steht */ const cartOf = (w: World) => w.state.interactables.find((i) => i.data.goal)!;
 const lift = (w: World, p: Actor, n = 0) => { const i = markThing(w, n)!; put(p, w.freeSpot(i.x + 0.9, i.z, 0.5)); QUEST_USE.salvage!.use(w, i, p); w.step(); calm(w); return i; };
 
 describe('Umzug der neuen Auftragsarten', () => {
@@ -34,7 +35,7 @@ describe('Umzug der neuen Auftragsarten', () => {
     expect(i.state).toBe(0); expect(Math.hypot(i.x - b.x, i.z - b.z)).toBeLessThan(1.5); expect(questOf(n).marks[0]).toMatchObject({ x: i.x, z: i.z }); run(n, 0.2); expect(i.prompt).not.toBe(''); QUEST_USE.salvage!.use(n, i, b); expect(i.state).toBe(1);
     for (const moved of [[{ n: 0, x: 1e9, z: 0 }], [{ n: 0, x: -5, z: -5 }], [{ n: 7, x: b.x, z: b.z }], 'x', [null]]) { const o = markThing(swap(w, pack(w, (h) => { h.run.quest!.moved = moved as never; })).n, 0)!; expect([o.x, o.z]).toEqual([home.x, home.z]); }
   });
-  it('Bergen: Der Angriff auf den Karren lässt sich nicht überspringen', () => { const { w } = start('salvage'); w.state.run.discovered = w.map.rooms.map((o) => o.id); const { n } = swap(w, pack(w, (h) => { h.run.quest!.done = [0, 1, 2]; })); expect(questOf(n)).toMatchObject({ done: 2, complete: false }); w.mem.salvage.last = true; expect(unrest(w)).toBe('boss'); });
+  it('Bergen: Der Angriff auf den Karren lässt sich nicht überspringen', () => { const { w } = start('salvage'); w.state.run.discovered = w.map.rooms.map((o) => o.id); const { n } = swap(w, pack(w, (h) => { h.run.quest!.done = [0, 1, 2]; })); /* verladen bleibt verladen, sonst liefe man zurück; der Angriff im letzten Raum steht noch bevor */ expect(questOf(n)).toMatchObject({ done: 3, complete: false }); run(n, 1); expect(questOf(n).complete).toBe(false); expect(n.mem.salvage.last).toBe(false); w.mem.salvage.last = true; expect(unrest(w)).toBe('boss'); });
   it('Dunkle Stunde: Es wird nicht wieder hell', () => { const { w } = start('dark'); w.mem.dark.t = 200; w.step(); calm(w); const { n } = swap(w), q = questOf(n); expect(q.danger).toBe(questOf(w).danger); expect(q.danger).toBe(3); n.step(); expect(q.danger).toBe(3); });
 });
 
@@ -54,7 +55,7 @@ describe('Wer trägt, geht', () => {
   it.each(['geht', 'verliert die Verbindung', 'fällt'])('Träger %s: Die Last bleibt liegen, der andere hebt sie auf und lädt sie ab', (how) => {
     const { w, ps, q } = start('salvage', 0, 2), [a, b] = ps as [Actor, Actor], i = lift(w, a); expect([i.state, q.carrier]).toEqual([1, a.id]); put(a, w.freeSpot(w.map.spawn.x, w.map.spawn.z, 0.5)); w.step(); const at = { x: a.x, z: a.z };
     if (how === 'geht') w.playerLeft(a.id); else if (how === 'fällt') { a.hp = 0; a.downed = true; } else a.mem.absent = true; w.step(); calm(w); w.step(); expect([i.state, q.carrier]).toEqual([0, 0]); expect(Math.hypot(i.x - at.x, i.z - at.z)).toBeLessThan(2.5); expect(i.prompt).not.toBe('');
-    put(b, w.freeSpot(i.x + 0.8, i.z, 0.5)); expect(QUEST_USE.salvage!.canUse!(w, i, b)).toBe(true); QUEST_USE.salvage!.use(w, i, b); w.step(); expect([i.state, q.carrier]).toEqual([1, b.id]); put(b, w.mem.salvage.cart); w.step(); expect(q.done).toBe(1); expect(i.state).toBe(2);
+    put(b, w.freeSpot(i.x + 0.8, i.z, 0.5)); expect(QUEST_USE.salvage!.canUse!(w, i, b)).toBe(true); QUEST_USE.salvage!.use(w, i, b); w.step(); expect([i.state, q.carrier]).toEqual([1, b.id]); put(b, cartOf(w)); w.step(); expect(q.done).toBe(1); expect(i.state).toBe(2);
   });
   it('zwei tragen zugleich: Geht einer, behält der andere seine Last', () => { const { w, ps, q } = start('salvage', 0, 2), [a, b] = ps as [Actor, Actor], i = lift(w, a), k = lift(w, b, 1); w.playerLeft(a.id); w.step(); expect([i.state, k.state, q.carrier]).toEqual([0, 1, b.id]); });
 });
