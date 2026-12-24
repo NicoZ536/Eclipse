@@ -196,7 +196,7 @@ export const valtheris: ChapterDef = {
       id: 'valtheris_shields', kind: 'salvage', by: 'talla', name: 'Schilde für den Sandplatz', what: 'Kisten', sites: ['q_valtheris_shields'],
       beats: ['levers', 'lure', 'duel'],
       acts: [{ look: 'weapon_rack', count: 3, line: 'Zieht die Schilde in der richtigen Reihenfolge herunter', call: 'Die Kiste steht hinter einem Gitter. Drei Schilde an der Wand sind Hebel!', prompt: 'Schild herunterziehen' }, { look: 'barrel', count: 3, line: 'Lockt die Wachen zu den Ölfässern', call: 'Die Rüstkammer ist voller Lampenöl. Das hilft euch!' }, { foe: 'cursed_knight', name: 'Der Zeugmeister', line: 'Besiegt den Zeugmeister', call: 'Der tote Zeugmeister gibt nichts heraus ohne Unterschrift.', done: 'Er lässt die letzte Kiste los.' }],
-      why: 'Tallas Übungsschilde sind alle zerschlagen, und morgen will sie mit den Leuten im Hof üben. Im Zeughaus der Stadtwache stehen drei Kisten voll. Holt sie!',
+      why: 'Tallas Übungsschilde sind zerschlagen, und morgen will sie mit den Leuten im Hof üben. Im Zeughaus der Stadtwache stehen drei Kisten voll.',
       mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
       goal: 'Ladet die Kisten auf den Karren', found: ['Die erste Kiste ist auf dem Karren. Die Schilde sind wie neu!', 'Zwei Kisten sind auf dem Karren. Die letzte bewacht der Zeugmeister.', 'Alle Kisten sind verladen. Jetzt greifen sie den Karren an!'],
       then: 'Verteidigt den Karren', won: 'Drei Kisten voller Schilde. Talla wird vor Freude laut werden.',

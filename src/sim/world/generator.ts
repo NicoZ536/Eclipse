@@ -80,7 +80,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   }
   for (const r of plan.rooms) mods.get(r.id)!.shape?.(ctx.get(r.id)!);
   for (const r of plan.rooms) populate(ctx.get(r.id)!, sides.get(r.id), region, !!site);
-  marks.forEach((r, n) => { const { mark: at, seat } = mods.get(r.id)!, own = seat?.(ctx.get(r.id)!); placeMark(spec.quest!, own ?? (at ? new Stage(c, c.rng, r.x + at[0], r.z + at[1], BACK + Math.PI, r.id) : markSpot(ctx.get(r.id)!)), n, !!own); });
+  marks.forEach((r, n) => { const at = mods.get(r.id)!.mark, own = Array.isArray(at) ? new Stage(c, c.rng, r.x + at[0], r.z + at[1], BACK + Math.PI, r.id) : at?.(ctx.get(r.id)!); placeMark(spec.quest!, own ?? markSpot(ctx.get(r.id)!), n, typeof at === 'function'); });
   for (const r of plan.rooms) mods.get(r.id)!.dress(ctx.get(r.id)!);
   for (const l of plan.links) for (let i = 3, n = 0; i < l.pts.length - 3; i += 3, n++) {
     const p = l.pts[i]!, a = l.pts[i - 1]!, b = l.pts[i + 1]!; if (c.owner[c.idx(p.x, p.z)]) continue;

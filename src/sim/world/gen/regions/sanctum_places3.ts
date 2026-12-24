@@ -57,7 +57,7 @@ const liar: Place = {
 
 // ---------------------------------------------------------------- Die Muschelbank: eine einzige weite Bucht mit Prielen und Sandbänken, kaum ein Weg, nur Fläche
 const sands = (name: string, form: Shape, mark: [number, number] | undefined, list: Bit[], pond: Shape) => hall(name, form, G.dirt, { rough: 2.4, mark, shape: (x) => lay(x, pond, G.shallow, 1.8), dress: (x) => { bits(x, list); hem(x, 1.2, 3.6, ['shells', 'reeds', 'driftwood', 'rock', 'kelp', 'coral'], { keep: 0.75 }); } });
-const heap = (x: number, z: number, s = 1): Bit[] => [['shells', x, z, 0, 3 * s, { collide: 1.1 * s }], ['shells', x + 2.1 * s, z - 0.6, 1, 2.2 * s, FLAT], ['rock', x - 1.8 * s, z + 0.5, 0, 1.2 * s]];
+const heap = (x: number, z: number, s = 1): Bit[] => [['giant_clam', x, z, 0, 1.6 * s], ['giant_clam', x + 2.7 * s, z + 0.5, 0.4, 0.9 * s, { variant: 1 }], ['shells', x + 1, z + 2 * s, 0, 1.1, FLAT]];
 const shell: Place = {
   green: 0.45, way: { main: G.dirt, side: G.shallow, half: 11, rough: 2.4, halves: { 'S-A': 7, 'B-C': 7 } },
   land(c) { fillAll(c, (x, z) => (c.noise(x, z, 20, 50) > 0.68 ? F.cliff : F.water)); },

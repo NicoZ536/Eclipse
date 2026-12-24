@@ -114,6 +114,15 @@ make('shells', 3, (k, v) => {
   if (v === 1) { fan(0.55, 0, 0, 0.3, -0.75); fan(0.26, 0.55, 0.25, 1.5, -0.2); snail(0.5, -0.5, 0.25, 0.8); } else if (v === 0) { for (let i = 0; i < 5; i++) fan(k.rnd(0.16, 0.26), Math.sin(i * 2.4) * 0.4, Math.cos(i * 2.4) * 0.4, i * 1.7, k.rnd(-0.6, 0.2)); snail(0.6, 0.05, 0, 2); snail(0.4, -0.45, -0.3, 0.4); }
   else { for (const [x, z, s] of [[0, 0, 0.42], [0.55, -0.25, 0.26]] as const) { const p = new Part(); for (let i = 0; i < 5; i++) p.add(tube([[0, 0.09, 0], pol((i / 5) * TAU, 0.55, 0.07), pol((i / 5) * TAU + 0.1, 1, 0.02)], [0.2, 0.15, 0.03], 5)); k.add(p.scale(s).move(x, 0.02, z), { c: '#cf8a4e', lo: '#7a4527', vary: 0.18, edge: 0.4 }); } fan(0.22, -0.45, 0.3, 1, -0.3); }
 });
+/** Riesenmuschel, halb offen: gewellte Schalen, dazwischen Fleisch und eine Perle; 0 weit offen · 1 fast geschlossen */
+make('giant_clam', 2, (k, v) => {
+  const n = 9, valve = (up: number, s: number) => { // gerippte Schalenhälfte, Schloss hinten (-z)
+    const p = new Part(), m = 5; for (let j = 0; j <= m; j++) for (let i = 0; i <= n * 2; i++) { const a = -1.45 + (i / (n * 2)) * 2.9, t = j / m, wave = i % 2 ? 1 : 0.9, r = (0.12 + t * 0.98) * (1 - 0.06 * Math.abs(a)) * (0.94 + 0.06 * wave), y = Math.sin(t * 2.7) * 0.34 * (i % 2 ? 1.12 : 0.86) + (t > 0.95 ? (i % 2 ? 0.06 : -0.03) : 0); p.vert(Math.sin(a) * r, y, -0.55 + Math.cos(a) * r); }
+    for (let j = 0; j < m; j++) for (let i = 0; i < n * 2; i++) { const a = j * (n * 2 + 1) + i, b = a + n * 2 + 1; p.quad(a, a + 1, b + 1, b); } const q = p.add(p.clone().flip()).autoUV(); return (up < 0 ? q.scale(1, -1, 1).flip() : q).scale(s); };
+  const open = v ? 0.32 : 0.92, S: Paint = { ...SHELL, c: '#d9d2c0', lo: '#6f7f80', vary: 0.16 }; k.add(valve(-1, 1).move(0, 0.36, 0), S); k.add(valve(1, 1).move(0, 0, 0.55).rotX(-open).move(0, 0.4, -0.55), S);
+  k.add(lathe([[0.001, 0.2], [0.5, 0.17], [0.78, 0.06], [0.7, -0.05]], 14, 0.08).scale(1, 1, 0.8).move(0, 0.34, 0.02), { c: '#3f8f9a', lo: '#1f4c5c', vary: 0.2, edge: 0.3, smooth: true }); if (!v) k.add(ico(0.21, 2).move(0.08, 0.64, 0.08), { c: '#f2ecdc', lo: '#b9c6cc', vary: 0, edge: 0.7, glow: 0.35, smooth: true });
+  k.add(mound(1.05, 0.2, 0.85, v + 7, { sides: 12 }), { c: k.t.rock, lo: k.t.rockLo, vary: 0.1, edge: 0, surf: SURF.stone, smooth: true }); barnacles(k, 8, (i) => { const a = i * 0.7 - 2.4; return [Math.sin(a) * 0.8, 0.24, -0.45 + Math.cos(a) * 0.7]; }); weed(k, -0.7, 0.4, -0.2, 0.4); weed(k, 0.75, 0.42, -0.1, 0.35);
+}, true);
 /** Treibholz: 0 geschwungener Stamm · 1 Bretter und Kistenrest · 2 Wurzelstock */
 make('driftwood', 3, (k, v) => {
   const P = pale(k); if (v === 0) { k.add(tube([[-1.25, 0.12, -0.1], [-0.5, 0.26, 0.08], [0.3, 0.2, -0.08], [1.2, 0.34, 0.12]], [0.16, 0.2, 0.17, 0.08], 8, 0.16, 3), P); k.add(tube([[0.3, 0.26, -0.05], [0.7, 0.6, 0.18], [0.85, 0.95, 0.12]], [0.1, 0.07, 0.03], 6, 0.12, 5), P); k.add(tube([[-0.6, 0.3, 0.1], [-0.85, 0.66, 0.32]], [0.08, 0.03], 5, 0.1, 6), P); weed(k, 0.1, 0.36, 0.2, 0.32); }
