@@ -15,7 +15,7 @@ const hostile = (a: Actor) => a.team === 'foes' && a.defId !== DUMMY && (a.kind 
 export type QuestMood = /** Geleit: ruhig unterwegs */ 'calm' | /** Halten: kein Atemholen zwischen den Wellen */ 'press' | /** Dunkle Stunde: nur ein Grundton, kein Stück */ 'dark' | /** eine Last wird getragen, Verfolger kommen */ 'chase' | '';
 /** Schützling unter diesem Anteil: Die Ruhe ist vorbei */ const HURT = 0.35;
 export function questMood(q: QuestState | undefined): QuestMood {
-  if (!q) return ''; if (q.kind === 'dark') return q.done < q.need ? 'dark' : ''; if (q.complete) return ''; if (q.kind === 'hold') return q.guard ? 'press' : ''; if (q.kind === 'salvage') return q.carrier ? 'chase' : '';
+  if (!q) return ''; if (q.kind === 'dark') return q.done < q.need ? 'dark' : ''; if (q.complete) return ''; if (q.kind === 'hold') return q.guard ? 'press' : ''; if (q.kind === 'salvage' || q.kind === 'sled') return q.carrier ? 'chase' : '';
   return q.kind === 'escort' ? ((q.guard?.share ?? 1) < HURT ? 'chase' : 'calm') : '';
 }
 

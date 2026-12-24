@@ -21,3 +21,7 @@
 .rq-pips{display:flex;gap:.3rem}.rq-pips i{width:.8rem;height:.8rem;transform:rotate(45deg);border:1.5px solid var(--faint)}.rq-pips .on{background:var(--gold);border-color:var(--gold)}
 @media(hover:hover){.rm-quest:not([aria-checked=true]):hover{border-color:var(--edge-hi)}}
 .phone .rm-quest{grid-template-columns:2.6rem minmax(0,1fr);gap:.1rem .7rem}.phone .rq-who{width:2.6rem;height:2.6rem}.phone .rm-quests{gap:.35rem}.phone .rq-more{margin-top:.25rem;gap:.25rem;line-height:1.22}.phone .rq-lead{padding-bottom:.4rem}
+
+/* Belohnung eines Abschnitts: in Aussicht auf der Karte des Schritts, verdient im Gebiet */
+.rq-perk,.rm-perks li{display:grid;grid-template-columns:1.6rem 1fr;gap:.5rem;align-items:start}.rq-perk>.ic,.rm-perks li>.ic{width:1.5rem;height:1.5rem;color:var(--gold)}.rq-perk b,.rm-perks b{display:block}.rq-perk{padding:.45rem .55rem;border:1px solid color-mix(in srgb,var(--gold) 38%,transparent);border-radius:.3rem}
+.rm-perks small{display:block;margin-bottom:.35rem;color:var(--mist)}.rm-perks ul{display:grid;gap:.45rem;margin:0 0 .8rem;padding:0;list-style:none}
