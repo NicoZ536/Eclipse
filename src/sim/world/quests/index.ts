@@ -6,6 +6,7 @@ import type { World } from '../../World';
 import { raiseFallen, reviveActor } from '../../combat/downed';
 import { rollItem } from '../../loot';
 import { dropForAll, healOrb, offerBoons, spawnChest } from '../api';
+import { openGround } from '../rescue';
 import { siteOf } from '../gen/sites';
 import { QuestKinds, type QuestAim } from './registry';
 
@@ -41,7 +42,7 @@ export function markDone(w: World, n: number, o: { boon?: string } = {}) {
 }
 /** Portal nach Hause. Der Auftrag ist damit noch nicht erfüllt. */
 export function openExit(w: World, x: number, z: number, roomId: number): Interactable {
-  const p = w.freeSpot(x, z, 1.4); return w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId, data: {} });
+  const p = openGround(w, w.freeSpot(x, z, 1.4), 1.1); return w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId, data: {} });
 }
 /** Auftrag erfüllt: Lohn, Gestürzte stehen auf, Portal (falls noch keines offen ist). */
 export function finishQuest(w: World, at: { x: number; z: number }, roomId: number) {

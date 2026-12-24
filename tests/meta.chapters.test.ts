@@ -47,6 +47,21 @@ describe('Kapitel', () => {
     expect(chapterView(p, 'woods')).toMatchObject({ done: true, offers: [], step: null }); expect(questFor(p, 'woods', 'wanderer')).toBeNull(); expect(questFor(p, 'woods', 'veteran')).toBeNull();
   });
   it('wer auf einer anderen Etappe mitreist, bekommt den Lohn, aber nicht den Schritt', () => { const { p, c } = hero(), other = { id: 'woods_thorns', kind: 'seals', step: 'story', stage: 3, level: 4, site: 'w_grat' } as const; book(p, c, other); expect(chapterView(p, 'woods')).toMatchObject({ stage: 0, free: 0 }); expect(c.xp).toBeGreaterThan(0); });
+  it('wer beim Boss nur mitreist, behält sein Kapitel: Lohn und Zähler ja, besiegt gilt er erst im eigenen Bosskampf', () => {
+    const stag = { id: 'woods_stag', kind: 'boss', step: 'boss', stage: 4, level: 5, site: 'w_grat' } as const;
+    for (const stage of [0, 3]) {
+      const { p, c } = hero(); p.story.chapters = { woods: { stage, free: 0, have: 0, fails: 0, n: 3, log: [] } }; p.story.flags.boss_hollow_stag = 1; // das Geschichts-Ereignis kommt vor der Abrechnung an
+      const s = book(p, c, stag); expect(s).toMatchObject({ victory: true, quest: { complete: true } }); expect(s.quest!.next).not.toBe(''); expect(c.xp).toBeGreaterThan(0); expect(c.stats).toMatchObject({ victories: 1, bosses: 1 });
+      expect(p.story.bosses).toEqual({}); expect(p.story.flags.boss_hollow_stag).toBeUndefined(); expect(chapterView(p, 'woods')).toMatchObject({ done: false, stage, free: 0 }); expect(chapterView(p, 'woods')!.offers.length).toBeGreaterThan(0);
+      book(p, c, questFor(p, 'woods', 'wanderer')!); expect(p.story.bosses, 'auch der nächste Auftrag bucht ihn nicht nach').toEqual({});
+      p.story.chapters.woods!.stage = 4; const own = book(p, c, questFor(p, 'woods', 'wanderer')!); expect(p.story.bosses.hollow_stag).toBe('wanderer'); expect(own.unlocked.some((u) => u.includes('Erster Sieg'))).toBe(true);
+    }
+  });
+  it('freie Expeditionen: Zu einem noch verschlossenen Ziel mitgenommen, bleibt das Kapitel offen; was man selbst antreten darf, zählt', () => {
+    const free = (p: ProfileSave, c: CharacterSave, regionId: 'woods' | 'valtheris', difficulty: 'wanderer' | 'veteran') => applyRunResult(p, c, { regionId, difficulty, seed: 1, time: 700, cleared: [1, 2], secrets: 0, bossDown: true } as unknown as RunState, { xp: 50, resources: {}, items: [], kills: 3, damage: 1, healing: 0, downs: 0 }, true);
+    const guest = hero(); free(guest.p, guest.c, 'woods', 'veteran'); free(guest.p, guest.c, 'valtheris', 'wanderer'); expect(guest.p.story.bosses).toEqual({}); expect(guest.c.stats.bosses).toBe(2); expect(chapterView(guest.p, 'woods')).toMatchObject({ done: false, stage: 0 });
+    const own = hero(); own.p.story.unlockedDifficulties.push('veteran'); free(own.p, own.c, 'woods', 'veteran'); expect(own.p.story.bosses).toEqual({ hollow_stag: 'veteran' }); expect(chapterView(own.p, 'woods')!.done).toBe(true);
+  });
   it('leitet Gesprächsflags ab, statt sie zu speichern', () => { const { p, c } = hero(); expect(questFlags(p)).toEqual(['chapter_woods', 'open_woods_fog']); book(p, c, questFor(p, 'woods', 'wanderer')!); expect(questFlags(p)).toEqual(['chapter_woods', 'due_woods_fog']); book(p, c, questFor(p, 'woods', 'wanderer')!); expect(questFlags(p)).toEqual(['done_woods_fog', 'chapter_woods', 'open_woods_cutters']); for (const f of questFlags(p)) { expect(f).toMatch(/^[\w-]{1,48}$/); expect(p.story.flags[f]).toBeUndefined(); } });
   it('alte Stände: Offenes bleibt offen, neue beginnen vorn, Unfug fällt heraus', () => {
     const old = hero(); old.c.stats.runs = 3; old.c.level = 6; delete old.p.story.chapters; expect(chapterView(repairProfile(structuredClone(old.p)).profile, 'woods')).toMatchObject({ stage: 4, step: { id: 'woods_stag', due: true } });

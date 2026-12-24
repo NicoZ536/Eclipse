@@ -108,4 +108,4 @@ node tests/quests.groups.sum.mjs messung.csv [gebiet]
 
 ## Offen
 
-- `cit_iron` auf `z_ketten`, Startwert 1000, zu zweit: Eine Fähigkeit setzt den Wächter in eine Nische hinter Requisiten (93,5 / 32,0). Der Bot kommt nicht heraus; ein Mensch könnte zurückspringen. Kein Fehler der Auftragsart, sondern der Karte.
+- Nichts mehr. Die Nische auf `z_ketten` (Startwert 1000, 93,5 / 32,0) ist behoben, siehe [kapitel-gemeinsam.md](kapitel-gemeinsam.md).

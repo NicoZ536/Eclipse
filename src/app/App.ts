@@ -11,7 +11,7 @@ import { buildSetup } from '../meta/setup';
 import { questFor } from '../meta/chapters';
 import { homeOf } from '../meta/home';
 import { BAG_FULL, applyRunResult, canEnter, equipFind } from '../meta/actions';
-import { openRunRule } from '../meta/run';
+import { openRunRule, visiting } from '../meta/run';
 import { recordStory } from '../meta/story';
 import { emptyInput } from '../sim/World';
 import { isFree, resolveAt } from '../sim/movement';
@@ -240,8 +240,8 @@ export class App implements AppApi {
     this.enterWorld({ place: regionId, why }, () => { const s = new LocalSession(spec, buildSetup(this.profile, c), this.settings.companion); moved?.(s); return s; }, false, spec);
   }
   /** Film, der vor der Heimkehr noch aussteht: Das Kapitel ist mit diesem Lauf zu Ende. */ private closing: FilmDue | null = null;
-  /** Baut ihn schon hinter dem Ergebnis vor. */
-  private announceFilm(s: GameSession) { this.closing = this.prolog && filmDue(s); if (this.closing) this.prolog!.ahead(this.closing.id, this.closing.cast); }
+  /** Baut ihn schon hinter dem Ergebnis vor. Wer beim Boss nur mitgereist ist, sieht ihn erst nach seinem eigenen Bosskampf. */
+  private announceFilm(s: GameSession) { this.closing = this.prolog && !visiting(this.profile, s.state.run) ? filmDue(s) : null; if (this.closing) this.prolog!.ahead(this.closing.id, this.closing.cast); }
   private enterWorld(view: LoadView, make: () => GameSession, room = false, spec?: MapSpec) {
     const due = view.place === 'hub' && !view.why ? this.closing : null; this.closing = null; if (this.prolog?.filming) this.prolog.stop(); // eine gemeinsame Welt kommt, während hier noch der Film läuft
     if (due) return void this.prolog!.closing(due.id, due.cast, spec ?? null, make);

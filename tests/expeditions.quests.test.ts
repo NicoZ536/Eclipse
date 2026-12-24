@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ChapterSave } from '../src/contracts/meta';
 import type { Handover } from '../src/contracts/social';
 import type { Mission } from '../server/rooms/Expedition';
-import { ADOPTED, adoptedFlag, CHAPTERS } from '../src/data/chapters';
+import { CHAPTERS } from '../src/data/chapters';
 import { usePace } from '../src/data/pace';
 import { chapterView, questFlags } from '../src/meta/chapters';
+import { visiting } from '../src/meta/run';
 import { seal } from '../src/meta/saving/envelope';
 import { repairItem } from '../src/meta/saving/repair';
 import { World } from '../src/sim/World';
@@ -43,11 +44,11 @@ describe('Aufbruch mit Auftrag', () => {
     expect(chapterView(a.profile, 'valtheris')).toMatchObject({ stage: 0, free: 1 }); expect(a.profile.story.chapters!.woods).toMatchObject({ stage: 4, n: 0 }); expect(s.errors).toEqual([]);
     const free = await make(); expect((await go(free.s, [free.a])).state.spec.quest).toBeUndefined();
   });
-  it('Boss zusammen besiegt, nur einer hatte ihn vor sich: Das Kapitel ist für beide zu Ende, erzählt wird aber nur, was jeder gespielt hat', async () => {
+  it('Boss zusammen besiegt, nur einer hatte ihn vor sich: Sein Kapitel ist zu Ende, das des Mitreisenden geht dort weiter, wo es stand', async () => {
     const s = serve(), a = await s.player('guardian'), b = await s.player('shade'), c = await s.player('arcanist'), n = CHAPTERS.woods!.stages.length; await lift(s, a, { stage: n }); await lift(s, b, { stage: 1 }); await lift(s, c, { stage: n }, (q) => { q.story.bosses.hollow_stag = 'wanderer'; });
-    const w = await go(s, [a, b, c], 'woods_stag'); expect(w.state.spec.quest).toMatchObject({ id: 'woods_stag', step: 'boss' }); await s.run(0.3); for (const p of w.players) w.lootOf(p.id).xp = 200; Object.assign(w.state.run.quest!, { done: 1, complete: true }); w.state.run.bossDown = true; w.state.run.cleared.push(1); w.endRun(true); await s.run(6);
-    const told = (p: Player) => questFlags(p.profile).filter((f) => f.startsWith('done_')).length; for (const p of [a, b, c]) { expect(chapterView(p.profile, 'woods')!.done).toBe(true); expect(p.unseen[0]!.summary.quest).toMatchObject({ id: 'woods_stag', complete: true }); }
-    expect([a, b, c].map(told)).toEqual([n, 1, n]); expect(questFlags(b.profile)).toContain(adoptedFlag('woods')); expect(questFlags(a.profile)).not.toContain(adoptedFlag('woods')); expect(questFlags(b.profile)).not.toContain(ADOPTED); expect(s.errors).toEqual([]);
+    const w = await go(s, [a, b, c], 'woods_stag'); expect(w.state.spec.quest).toMatchObject({ id: 'woods_stag', step: 'boss' }); expect([a, b, c].map((p) => visiting(p.profile, w.state.run))).toEqual([false, true, false]); await s.run(0.3); for (const p of w.players) w.lootOf(p.id).xp = 200; Object.assign(w.state.run.quest!, { done: 1, complete: true }); w.state.run.bossDown = true; w.state.run.cleared.push(1); w.endRun(true); await s.run(6);
+    for (const p of [a, b, c]) expect(p.unseen[0]!.summary.quest).toMatchObject({ id: 'woods_stag', complete: true }); const told = (p: Player) => questFlags(p.profile).filter((f) => f.startsWith('done_')).length;
+    expect([a, b, c].map((p) => chapterView(p.profile, 'woods')!.done)).toEqual([true, false, true]); expect([a, b, c].map(told)).toEqual([n, 1, n]); expect(chapterView(b.profile, 'woods')).toMatchObject({ stage: 1 }); expect(b.profile.story.bosses).toEqual({}); expect(s.errors).toEqual([]);
   });
   it('Aus: Der Server kennt keine Aufträge, auch wenn ein Gerät einen nennt', async () => { usePace(false); const s = serve(), a = await s.player('guardian'), w = await go(s, [a], 'woods_fog'); expect(w.state.run.phase).toBe('active'); expect(w.state.spec.quest).toBeUndefined(); expect(a.profile.story.chapters).toBeUndefined(); });
 });

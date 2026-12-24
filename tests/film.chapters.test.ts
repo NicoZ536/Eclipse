@@ -48,6 +48,11 @@ describe('Kapitelende', () => {
   it('übersprungen geht es genauso ans Feuer, und der Film kommt nicht wieder', async () => { const reel = new Reel(), a = app(reel); await boss(a, 'woods'); a.returnToHub(); await calm(); reel.end('skipped'); await calm(); expect(a.screen).toBe('game'); expect(a.session.state.run.phase).toBe('hub'); a.enterHub(); await calm(); expect(reel.seen).toEqual(['k_woods']); });
   it('lässt sich der Film nicht zeigen, geht es ohne ihn weiter', async () => { const reel = new Reel(), a = app(reel); await boss(a, 'woods'); a.returnToHub(); await calm(); reel.end('failed'); await calm(); expect(a.session.state.run.phase).toBe('hub'); });
   it('Niederlage und gewöhnliche Aufträge zeigen nichts', async () => { for (const o of [{ win: false }, { free: true }]) { const reel = new Reel(), a = app(reel); await boss(a, 'woods', o); a.returnToHub(); await calm(); expect(reel.seen).toEqual([]); expect(a.session.state.run.phase).toBe('hub'); } });
+  it('wer beim Boss nur mitgereist ist, kommt gleich ans Feuer; wer ihn schon besiegt hatte, sieht den Film mit', async () => {
+    for (const [stage, beaten, seen] of [[1, false, []], [1, true, ['k_woods']], [CHAPTERS.woods!.stages.length, false, ['k_woods']]] as const) {
+      const reel = new Reel(), a = app(reel), s = await boss(a, 'woods'); a.closing = null; a.profile.story.chapters.woods.stage = stage; if (beaten) a.profile.story.bosses.hollow_stag = 'wanderer'; else delete a.profile.story.bosses.hollow_stag; a.announceFilm(s); a.returnToHub(); await calm(); expect(reel.seen, `${stage} ${beaten}`).toEqual(seen);
+    }
+  });
   it('ohne Kapitel läuft kein Film', async () => { const reel = new Reel(), a = app(reel), s = await boss(a, 'woods'); expect(filmDue(s)).toBeTruthy(); usePace(false); expect(filmDue(s)).toBeNull(); });
   it('wer zum Titel geht, hat danach keinen Film offen', async () => { const reel = new Reel(), a = app(reel); await boss(a, 'woods'); a.quitToTitle(); a.enterHub(); await calm(); expect(reel.seen).toEqual([]); });
 });

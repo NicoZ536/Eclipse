@@ -121,6 +121,7 @@ Vier solche Stände haben von der Aschelande bis zum Herz weitergespielt: 11 bis
 
 - **Übersprungene Etappen** merkt sich `ChapterSave.skip`: Bewohner reden nicht davon, als hätte man sie gespielt.
 - **Geschichte beendet:** Alles bleibt offen, kein Auftrag drängt sich auf.
+- **Beim Boss geholfen:** Wer einem Freund beim Boss hilft und im eigenen Kapitel noch nicht so weit ist, bekommt den Lohn, der eigene Bosskampf bleibt offen.
 
 Gespeichert wird nur das zusätzliche Feld `story.chapters`. Die Kurve 2 ist nie erschienen, umgerechnet wird einmal.
 
