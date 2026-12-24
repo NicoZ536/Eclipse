@@ -58,11 +58,11 @@ export const woods: ChapterDef = {
       then: 'Besiegt die Verfolger', won: 'Ihr habt alle Briefe und niemand folgt euch mehr.',
     },
     {
-      id: 'woods_herbs', kind: 'traces', by: 'maera', name: 'Kräuter für Maera', what: 'Kräuterbeete', sites: ['w_grat', 'w_hoefe'],
-      why: 'Maera braucht frische Kräuter für ihre Tränke. Sie wachsen nur noch an drei Stellen im Wald.',
-      mark: { look: 'mushroom_glow', prompt: 'Kräuter pflücken', hold: 1.4 },
-      goal: 'Pflückt die Kräuter', found: ['Das erste Beet ist abgeerntet.', 'Zwei Beete habt ihr. Der Duft lockt Verlorene an!', 'Alle Kräuter sind im Beutel. Jetzt wollen sie euch!'],
-      then: 'Besiegt die Verlorenen', won: 'Die Kräuter sind sicher verpackt.',
+      id: 'woods_herbs', kind: 'escort', by: 'maera', name: 'Kräuter für Maera', what: 'Kräuterbeete', sites: ['w_grat', 'w_hoefe'],
+      why: 'Maera braucht frische Kräuter für ihre Tränke, und nur sie erkennt die richtigen. Sie kämpft nicht, also passt gut auf sie auf!',
+      mark: { look: 'mushroom_glow', prompt: '', npc: 'maera' },
+      goal: 'Bringt Maera zu den Kräutern', found: ['Maera hat das erste Beet gepflückt. Und kurz gegähnt.', 'Maera hat zwei Beete gepflückt. Eines fehlt noch.', 'Maera hat alle Kräuter. Bringt sie zurück!'],
+      then: 'Bringt Maera zum Portal', won: 'Maera ist wieder zu Hause, und die Kräuter sind es auch.',
     },
     {
       id: 'woods_wagon', kind: 'free', by: 'talla', name: 'Die gefangenen Fuhrleute', what: 'Fuhrleute', sites: ['w_heimweg', 'w_see'],
@@ -72,6 +72,13 @@ export const woods: ChapterDef = {
       then: 'Bringt die Fuhrleute zurück', won: 'Alle Fuhrleute sind in Sicherheit. Morgen gibt es wieder Brot!',
     },
     {
+      id: 'woods_flour', kind: 'salvage', by: 'corvin', name: 'Mehl für den Hof', what: 'Mehlkisten', sites: ['w_heimweg', 'w_see', 'w_bach'],
+      why: 'Im Wald ist ein Karren voll Mehl umgekippt. Corvin hat es schon bezahlt, also will er es auch haben. Die Kisten sind schwer!',
+      mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
+      goal: 'Bringt das Mehl zum Karren', found: ['Die erste Kiste ist auf dem Karren.', 'Zwei Kisten sind auf dem Karren. Eine fehlt noch.', 'Das Mehl ist verladen. Aber jetzt greifen Verlorene den Karren an!'],
+      then: 'Verteidigt den Karren', won: 'Das Mehl ist gerettet. Talla will gleich damit backen. Oje.',
+    },
+    {
       id: 'woods_scouts', kind: 'free', by: 'talla', name: 'Tallas Späher', what: 'Späher', sites: ['w_bach', 'w_hang'],
       why: 'Talla hat drei Späher losgeschickt, und keiner kam zurück. Sie sitzen in Käfigen und brauchen eure Hilfe.',
       mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
@@ -79,11 +86,11 @@ export const woods: ChapterDef = {
       then: 'Bringt die Späher zurück', won: 'Alle Späher sind in Sicherheit. Talla wird jubeln!',
     },
     {
-      id: 'woods_graves', kind: 'seals', by: 'maera', name: 'Unruhige Gräber', what: 'Gräber', sites: ['w_see', 'w_hoefe'],
-      why: 'Aus drei Grabhügeln steigen jede Nacht neue Verlorene. Wer die Siegel darauf bricht, gibt den Toten Ruhe.',
-      mark: { look: 'gravestone', prompt: '' },
-      goal: 'Gebt den Gräbern Ruhe', found: ['Das erste Grab ist ruhig. Zwei fehlen noch.', 'Zwei Gräber sind ruhig. Eines fehlt noch.', 'Alle Gräber sind ruhig! Aber die letzten Verlorenen sind wütend. Lauft zum Portal!'],
-      then: 'Lauft zum Portal', won: 'Aus diesen Gräbern steht niemand mehr auf.',
+      id: 'woods_graves', kind: 'hold', by: 'maera', name: 'Unruhige Gräber', what: 'Holzstapel', sites: ['w_see', 'w_hoefe'], rooms: ['', '', 'Lichtung der Hügelgräber'],
+      why: 'Aus drei Grabhügeln steigen jede Nacht neue Verlorene. Ein Feuer mit Glut aus unserem Hof gibt den Toten Ruhe, wenn es lange genug brennt.',
+      mark: { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 },
+      goal: 'Holt Brennholz', found: ['Das Holz ist trocken. Einen Stapel braucht ihr noch.', 'Das reicht. Bringt das Holz zu den Grabhügeln!', 'Das Feuer brennt!'],
+      then: 'Haltet das Feuer am Brennen', won: 'Aus diesen Gräbern steht niemand mehr auf.',
     },
     {
       id: 'woods_roots', kind: 'seals', by: 'veyra', name: 'Faule Wurzeln', what: 'Wurzeln', sites: ['w_hang', 'w_moor'],

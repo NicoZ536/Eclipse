@@ -33,6 +33,8 @@ const VIGNETTES: Record<string, Vignette> = {
   /** Kräuterstelle: dichtes Grün um die Pflanze */
   woods_herbs: (s) => { s.paint(2.6, G.moss, 1, 0, -0.3); arc(s, 'fern', 6, 1.5, { from: 1.4, to: 4.9 }); arc(s, 'mushroom_glow', 4, 2.1, { scale: 0.7 }); s.put('stump', 2.5, -1.2, 0, { scale: 0.8 }); },
   woods_wagon: set([G.dirt, 3.2], [['cart', -3, -1.4, 0.7], ['barrel', -1.9, 0.4], ['crate', 2.4, -1.5, 0.3], ['crate', 3.2, -0.8, 0.9, 0.9], ['barrel', 2.6, -0.2, 0, 0.9]]),
+  /** Umgestürzter Mehlwagen */
+  woods_flour: set([G.dirt, 3], [['cart', -2.8, -1.4, 1.3, 0.95], ['barrel', 2.2, -1.1, 0.4], ['barrel', 2.9, -0.4, 0, 0.9], ['crate', 1.6, -1.9, 0.6, 0.8]]),
   woods_scouts: set([G.dirt, 3], [['tent', -3.2, -1.6, 0.5, 0.85], ['log', 3, -0.6, 1.3, 0.8, 0], ['banner', 2.4, -1.9, -0.2]]),
   /** Drei Hügel, frisch aufgebrochen */
   woods_graves: (s) => { s.paint(3.4, G.dirt, 1.3, 0, -0.4); for (const [x, z, r] of [[-2, -0.7, 0.15], [2, -0.8, -0.12], [-1.1, -2.2, 0.05], [1.2, -2.3, -0.06]] as const) s.put('gravestone', x, z, r); s.put('coffin', 3.2, 0.2, 0.9); s.put('bones', -1.6, 0.9); s.put('bones', 0.9, 1.3); },
@@ -70,6 +72,36 @@ const VIGNETTES: Record<string, Vignette> = {
   valtheris_beacon: set([G.dirt, 2.8], [['cart', -2.8, -1.2, 0.7, 0.9], ['crate', 2.3, -1.1, 0.3, 0.9], ['urn', 1.7, -1.7], ['log', 2.7, 0.3, 1.3, 0.75, 1], ['stump', -1.8, 0.7, 0, 0.7]]),
   /** Waffenkammer der Stadtwache */
   valtheris_shields: set([G.stone, 2.8], [['weapon_rack', -2.3, -0.8, 0.4], ['weapon_rack', 2.3, -0.9, -0.4], ['banner', -0.9, -2, 0.1], ['banner', 1, -2, -0.1], ['barrel', 3, 0.1, 0, 0.9]]),
+
+  // ------------------------------------------------------------ Rückwege in frühere Gebiete (data/chapters/back)
+  /** Holzplatz: gefällte Stämme, Sägebock */
+  valtheris_carpenters: set([G.dirt, 3], [['log', -2.8, -1.4, 0.1, 0.9, 1], ['log', -2.7, -2.4, 0.05, 0.9, 1], ['log', 2.9, -1.3, 1.3, 0.8, 0], ['stump', 2.2, -2.1, 0, 0.9], ['cart', 3.8, 0.1, 1.2, 0.85]]),
+  /** Lagerplatz des Imkers */
+  valtheris_honey: set([G.moss, 2.8], [['stump', -1.9, -0.8, 0, 0.9], ['stump', 2, -1, 1, 0.8], ['fern', -1.1, -1.7], ['fern', 1, -1.9], ['urn', 1.4, 0.3, 0.5, 0.7], ['fence', 0, -2.7]]),
+  /** Hinterhalt an der Feuerstelle */
+  valtheris_ambush: set([G.dirt, 3], [['tent', -3, -1.5, 0.5, 0.85], ['log', 2.4, -0.8, 1.3, 0.8, 0], ['weapon_rack', 1.3, -2, -0.2], ['bones', -1.4, 0.8], ['crate', 3.1, 0.2, 0.4, 0.8]]),
+  valtheris_post: set([G.dirt, 2.8], [['cart', -2.7, -1.2, 1.1, 0.95], ['crate', 2, -1.1, 0.4, 0.85], ['barrel', 2.7, -0.3, 0, 0.8], ['log', 1.4, -2.2, 0.3, 0.7, 1]]),
+  /** Ansitz: Felle, Fallen, Pfeile */
+  valtheris_poacher: set([G.dirt, 2.8], [['tent', -2.3, -1.2, 0.4, 0.8], ['weapon_rack', 1.8, -1.1, -0.3], ['bones', 1, 0.7], ['skull_pile', -0.9, 0.5, 0, 0.7], ['log', 0.4, -2, 0.1, 0.7, 1]], ['lantern', 0.6, -0.5]),
+  sanctum_resin: set([G.moss, 2.7], [['stump', 2.1, -0.9, 0, 0.9], ['log', -2.3, -1.2, 0.3, 0.8, 1], ['fern', -1.2, -1.8], ['fern', 1.2, -1.9], ['barrel', 2.8, 0.2, 0, 0.8]]),
+  sanctum_mushrooms: set([G.moss, 3], [['mushroom_glow', -2.3, -0.9, 0, 0.8], ['mushroom_glow', 2.4, -1.1, 1, 0.9], ['mushroom_glow', 1.5, -2, 2, 0.7], ['fern', -1.6, -2], ['log', 3.1, 0.1, 1.2, 0.8, 0]]),
+  /** Geöffnete Gräber */
+  sanctum_gravedigger: set([G.dirt, 3], [['coffin', -1.9, -0.7, 0.2], ['gravestone', -1.9, -1.9, 0.1], ['gravestone', 1.8, -1.5, -0.12], ['gravestone', 0, -2.2], ['bones', 0.8, 0.5], ['skull_pile', 2.3, -0.1, 0, 0.7]], ['lantern', 0.9, -0.7]),
+  sanctum_books: set([G.wood, 2.8], [['table', 2.5, -0.8, 0.3], ['bookshelf', -2.5, -1, 0.3], ['rubble', -1.7, 0.7, 0, 0.6], ['urn', 1.6, -1.8]], ['candles', 1.6, 0.4]),
+  sanctum_market: (s) => { s.paint(2.9, G.corrupted, 0.9, 0, -0.3); arc(s, 'gravestone', 5, 2.4, { scale: 0.9 }); s.put('candles', -1.4, 0.5, 0, { light: false }); s.put('candles', 1.4, 0.5); s.put('bones', 2.2, 0.6); },
+  ash_corals: (s) => { s.paint(2.8, G.shallow, 0.7, 0, -0.3); arc(s, 'rock', 4, 2.3, { scale: 0.75 }); s.put('reeds', -1.7, 0.2); s.put('reeds', 1.8, -0.2); s.put('urn', 2.4, 0.6, 0.4, { scale: 0.7 }); },
+  /** Zum Trocknen aufgehängter Fang */
+  ash_netman: set([G.shallow, 2.8], [['fence', -1.8, -1.1, 0.3], ['fence', 1.8, -1.2, -0.3], ['barrel', 2.6, 0, 0, 0.9], ['bones', -0.8, 0.5], ['bones', 1.1, 0.7, 1.4], ['reeds', -2.7, 0.1]], ['lantern', 0, -0.7]),
+  ash_friends: set([G.stone, 3], [['cart', -3, -1.3, 0.8, 0.9], ['weapon_rack', 2.4, -1.4, -0.3], ['crate', 3.1, -0.4, 0.5, 0.9], ['barrel', -2.1, 0.5]]),
+  ash_runes: (s) => { s.paint(2.8, G.corrupted, 0.8, 0, -0.3); s.put('gravestone', -1.9, -0.9, 0.15); s.put('gravestone', 1.9, -1, -0.15); s.put('skull_pile', 0, -1.9, 0, { scale: 0.8 }); s.put('bones', -1.3, 0.7); s.put('candles', 1.5, 0.5); },
+  /** Kohlenmeiler */
+  ash_colliers: set([G.ash, 3.2], [['log', -2.8, -1.4, 0.2, 0.85, 1], ['log', -2.7, -2.3, 0.1, 0.85, 1], ['rock', 2.7, -1.4, 0, 1.1], ['barrel', 3.2, -0.2, 0, 0.9], ['crate', -3.2, 0.2, 0.5, 0.85]]),
+  /** Niedergetrampelter Rastplatz */
+  cit_beast: set([G.ash, 3.2], [['cart', 2.8, -0.9, 1.5, 0.85], ['rubble', -1.8, -0.9, 0, 0.9], ['bones', -0.7, 0.5], ['bones', 1, 0.7, 1], ['skull_pile', 0.4, -1.4, 0, 0.8]]),
+  cit_coal: set([G.ash, 2.8], [['crate', 2.1, -1, 0.4, 0.9], ['barrel', -1.9, -0.9], ['barrel', -2.6, -0.2, 0, 0.9], ['rubble', 1.4, -1.9, 0, 0.8]], ['brazier', -0.9, -1.9, 0, 0.9]),
+  cit_divers: set([G.shallow, 3], [['barrel', -2.4, -1], ['crate', 2.4, -1.2, 0.3], ['reeds', 3, -0.2], ['reeds', -3, 0.1], ['log', 1.6, -2.3, 0.2, 0.8, 1]]),
+  cit_forest: (s) => { s.paint(3, G.corrupted, 1.3, 0, -0.2); arc(s, 'roots', 4, 2.4, { scale: 0.9 }); s.put('stump', -2.2, 0.3); s.put('crystal_violet', 2.3, 0.1, 2, { scale: 0.5, light: false }); s.put('bones', 1.4, 1); },
+  cit_crest: set([G.stone, 2.9], [['pillar_broken', -2.4, -1, 0.3], ['statue', 2.4, -1.2, -0.3, 0.9], ['rubble', 1.5, 0.7, 0, 0.6], ['urn', -1.6, 0.4]], ['candles', 1.1, 0.3]),
 
   // ------------------------------------------------------------ Versunkenes Heiligtum
   /** Schleusenwerk: Steg, Schieberketten, stehendes Wasser */

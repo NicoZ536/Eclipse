@@ -36,7 +36,7 @@ export class FakeExpeditions implements Expeditions {
   constructor(readonly env: ExpeditionEnv) {}
   get count() { return this.list.length; } get max() { return this.env.max; } of(id: string) { return this.list.find((e) => e.members.includes(id)) ?? null; }
   async open(lead: Traveler, others: Traveler[], region: RegionId, difficulty: DifficultyId, quest?: string) { this.opened.push({ lead, others }); await this.hold; if (this.fail) return this.fail; const e = new FakeExpedition(this, region, difficulty, ++this.n, quest); for (const w of [lead, ...others]) e.enter(w); this.list.push(e); this.env.events.changed(e); return e; }
-  async adopt(owner: Traveler, others: Traveler[], h: { spec: { regionId: RegionId; difficulty: DifficultyId } }) { return this.open(owner, others, h.spec.regionId, h.spec.difficulty); }
+  async adopt(owner: Traveler, others: Traveler[], h: { spec: { regionId: RegionId; difficulty: DifficultyId; quest?: string } }) { return this.open(owner, others, h.spec.regionId, h.spec.difficulty, h.spec.quest); }
   step() { this.steps++; return this.list.length > 0; } care(every: number) { this.every = every; } async halt() { for (const e of [...this.list]) e.end(); }
 }
 

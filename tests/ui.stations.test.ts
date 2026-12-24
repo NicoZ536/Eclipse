@@ -39,7 +39,7 @@ describe('Jagdbrett und Hafen auf der gemeinsamen Bühne', () => {
 describe('Reisekarte', () => {
   it('lässt unter dem südlichsten Ort Platz für Namen und Stufe, auch auf dem Tablet', () => { for (const l of [WIDE, TALL]) for (const r of PLACES) if (r !== 'hub') expect(l.h - l.places[r].y, `${r}, ${l.w}`).toBeGreaterThanOrEqual(l === WIDE ? 108 : 86); });
   it('setzt „Als Nächstes“ über den Namen, statt ihn auf den Nachbarn zu schieben', () => { expect(read('portal.css')).toMatch(/\.rm-tag em\{[^}]*position:absolute[^}]*bottom:calc\(100%/); });
-  it('gibt der Schwierigkeit auf jedem Gerät mit Finger 44 Punkte Höhe', () => { expect(rule('portal.css', '.touch .rm-grades button')).toContain('min-height:44px'); });
+  it('gibt der Schwierigkeit auf jedem Gerät 44 Punkte Höhe', () => { expect(read('portal.css')).toMatch(/\.rm-grades button\{[^}]*min-height:max\(44px/); });
   it('rückt den gewählten Ort samt Namen ins Bild', () => { expect(rule('portal.css', '.rm-spot')).toMatch(/scroll-margin:calc\(var\(--fit\)\*-\.1\) 3\.2rem/); });
   it('macht für lange Rohstoffe Platz, statt sie über den Rand laufen zu lassen', () => { expect(rule('portal.css', '.rm-facts li')).toContain('grid-template-columns:1.6rem 1fr'); });
 });
@@ -59,15 +59,13 @@ describe('Gebietskarte', () => {
 describe('Große Schrift', () => {
   const css = read('stations.css');
   it('bricht die Tasten am Altar um, statt „Tauschen“ in die Liste zu schieben', () => { expect(css).toContain('.phone.land .st-fixed .alms-act{flex-wrap:wrap}'); expect(css).not.toMatch(/\.phone \.alms-act\{flex-wrap:nowrap/); });
-  it('zeigt in Archiv und Schmiede alle Reiter: Der Vorrat weicht, er steht ohnehin bei den Kosten', () => { expect(css).toContain('.phone.land :is(.st-archive,.st-smithy) .bl-purse{display:none!important}'); expect(css).toContain('#ui:not(.phone) :is(.st-archive,.st-smithy) .bl-purse'); });
+  it('macht im Kopf jeder Station Platz für die Reiter: erst weichen Zeichen und dritter Vorrat, zuletzt bekommen sie eine eigene Zeile', () => { const base = read('base.css'); expect(base).toMatch(/@container kopf \(max-width:72rem\)\{[^@]*\.tab>\.icon\{display:none\}/); expect(base).toMatch(/@container kopf \(max-width:44rem\)\{#ui \.framed \.window-tabs:has\(\.tab\)\{order:3;flex:0 0 100%\}/); expect(css).toMatch(/@container \(max-width:42rem\)\{\.phone\.land \.station \.tabs\{gap:0\}/); });
   it('lässt Ziele nie breiter werden als ihre Spalte', () => { expect(read('panels.css')).toMatch(/\.quests\{[^}]*minmax\(min\(\d+rem,100%\),1fr\)/); });
   it('trennt lange Namen im Bestiarium, statt sie unter „Schließen“ zu schieben', () => { expect(rule('stations.css', '.lib-intro h3')).toContain('overflow-wrap:anywhere'); });
   it('begrenzt auch Stufe und Lager auf der Reisekarte mit der Kartengröße', () => { for (const s of ['.rm-tag small', '.rm-home']) expect(rule('portal.css', s)).toContain('var(--fit)'); });
-  it('räumt auf dem Tablet Platz für die Reiter von Gepäck und Jagdbrett frei', () => { expect(read('bag.css')).toContain('@container (max-width:38rem){#ui:not(.phone) .hv.tabbed :is(.window-title,.bl-purse){display:none!important}}'); expect(css).toContain('#ui:not(.phone) .hb-links .bl-pips'); });
-  it('bricht die Zeile unter dem Werkstück auf dem Tablet um', () => { expect(read('forge.css')).toContain('#ui:not(.phone) .fo-title :is(h3,p){white-space:normal}'); });
+  it('lässt am Jagdbrett die Kettenglieder den Reitern weichen, die Zahl bleibt', () => { expect(css).toContain('@container kopf (max-width:72rem){#ui:not(.phone) .hb-links .bl-pips{display:none}}'); });
+  it('bricht die Zeile unter dem Werkstück auf dem Tablet um', () => { expect(read('forge.css')).toContain('#ui:not(.phone) .fo-title p{white-space:normal}'); });
   it('hält „Die Unterstadt von Valtheris“ hochkant im Kopf der Karte und die Arten der Ziele über 44 Punkte', () => { expect(rule('map.css', '.phone.port .map-window .window-title h2')).toContain('4.3vw'); expect(rule('panels.css', '.touch :where(.hv) .cats button')).toContain('min-height:44px'); });
-  it('zeigt auf dem Tablet alle Reiter von Archiv und Trainingsplatz', () => { expect(css).toContain('@container (max-width:38rem){#ui:not(.phone) .station .tab{padding-inline:.35rem}#ui:not(.phone) :is(.st-archive .window-title,.st-training .bl-purse){display:none!important}}'); });
   it('setzt Swantjes Beruf unter ihren Namen, statt ihn in die Liste ragen zu lassen', () => { expect(rule('harbor.css', '#ui:not(.phone) .hf-one h3 small')).toContain('display:block'); });
-  it('zeigt am PC alle Reiter des Archivs', () => { expect(css).toContain('@container (max-width:64rem){#ui:not(.phone) .st-archive .tab>.icon'); });
   it('hält „Trainingsplatz“ hochkant neben dem Vorrat', () => { expect(css).toMatch(/\.phone\.port \.st-training \.window-title h2\{font-size:min\(/); });
 });

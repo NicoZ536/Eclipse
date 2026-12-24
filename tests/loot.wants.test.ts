@@ -5,6 +5,7 @@ import { runState, loot } from './meta.helpers';
 import { spec } from './helpers';
 import type { CharacterSave } from '../src/contracts/meta';
 import { Rng } from '../src/core/rng';
+import { CHAPTERS } from '../src/data/chapters';
 import { generateItem, rank } from '../src/data/items';
 import { usePace, withPace } from '../src/data/pace';
 import { SETS } from '../src/data/legendaries';
@@ -42,7 +43,7 @@ describe('Beute nach Bedarf', () => {
     expect(share(['last_oath:helm'])).toBeGreaterThan(share() * 2.5); expect(share(['last_oath:helm'])).toBeLessThan(0.65); expect(share(['last_oath:chest'])).toBe(share());
   });
   it('schenkt zum Abschluss jedes Kapitels ein Einzelstück oder Set-Teil', () => {
-    for (const region of ['woods', 'valtheris'] as const) { const { p, c } = hero(); const run = runState({ region }); run.bossDown = true; run.quest = { ...quest, id: `${region}.boss`, kind: 'boss', step: 'boss', done: 1, need: 1, complete: true, marks: [], what: '' }; const s = A.applyRunResult(p, c, run, loot({ xp: 10 }), true), gift = s.itemsKept[0]!; expect(gift.rarity).toBe('legendary'); expect(!!gift.legendary || SETS.some((x) => x.id === gift.setId)).toBe(true); }
+    for (const region of ['woods', 'valtheris'] as const) { const { p, c } = hero(); p.story.chapters = { [region]: { stage: CHAPTERS[region]!.stages.length, free: 0, have: 0, fails: 0, n: 9, log: [] } }; const run = runState({ region }); run.bossDown = true; run.quest = { ...quest, id: `${region}.boss`, kind: 'boss', step: 'boss', done: 1, need: 1, complete: true, marks: [], what: '' }; const s = A.applyRunResult(p, c, run, loot({ xp: 10 }), true), gift = s.itemsKept[0]!; expect(gift.rarity).toBe('legendary'); expect(!!gift.legendary || SETS.some((x) => x.id === gift.setId)).toBe(true); }
   });
   it('gibt gezielten Funden nur passende Eigenschaften und öfter eigene Prägungen', () => {
     const roll = (fit?: string[]) => Array.from({ length: 200 }, (_, i) => generateItem(new Rng(i), { itemLevel: 20, classId: 'shade', rarity: 'epic', slot: 'gloves', fit })), alien = (l: ReturnType<typeof roll>) => l.flatMap((i) => i.affixes).filter((a) => ['strength', 'intelligence'].includes(a.stat)).length, own = (l: ReturnType<typeof roll>) => l.filter((i) => i.traits?.some((x) => x.id === 'tr_mercy')).length;

@@ -69,6 +69,8 @@ export interface ChapterSave {
   /** erfüllte Aufträge dieses Kapitels; bestimmt, was als Nächstes zur Wahl steht */ n: number;
   /** zuletzt gespielte Aufträge samt Kartenausschnitt, der jüngste am Ende */ log: { id: string; site: string }[];
   /** Der Wunsch des Bewohners ist erfüllt */ wish?: true;
+  /** Nur bei Ständen aus der Zeit vor den Kapiteln: Level des stärksten Helden dieser Welt. Aufträge liegen höchstens eins darüber. */ near?: number;
+  /** So viele Etappen hat ein Stand aus der Zeit vor den Kapiteln übersprungen: Niemand im Hof redet davon, als wären sie gespielt. */ skip?: number;
 }
 
 export type QualityChoice = 'auto' | 'low' | 'medium' | 'high';

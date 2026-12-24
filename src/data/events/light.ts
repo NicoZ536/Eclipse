@@ -18,11 +18,15 @@ export const IN: ['lightsands'] = ['lightsands'];
 /** Richtung der Ereignisbühne, von der Raummitte aus */ export const toward = (s: Stage, x: RoomCtx) => Math.atan2(s.x - x.room.x, s.z - x.room.z);
 /** Liegt zwischen diesem Punkt und dem Turm keine Wand so nah, dass sie ihn beschattet? */
 function open(x: RoomCtx, q: { x: number; z: number }): boolean { const t = towerOf(x.plan), a = Math.atan2(t.x - q.x, t.z - q.z); for (let k = 0; k <= WALL_SHADE + 1; k += 0.5) if (!x.c.open(q.x + Math.sin(a) * k, q.z + Math.cos(a) * k)) return false; return true; }
+/** Steht `q` vom Turm aus hinter diesem Brocken? */
+function behind(x: RoomCtx, q: { x: number; z: number }, b: { x: number; z: number; r: number }): boolean { const t = towerOf(x.plan), a = Math.atan2(b.x - t.x, b.z - t.z), dx = q.x - b.x, dz = q.z - b.z; return dx * Math.sin(a) + dz * Math.cos(a) > -b.r && Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < b.r + 0.8; }
 /** Bühne in Richtung `ang`, auf die das Turmlicht sicher fällt: die nächste passende Stelle, notfalls die Raummitte. */
-export function sunAt(x: RoomCtx, ang: number, d = 3.4): Stage {
+export function sunAt(x: RoomCtx, ang: number, d = 3.4, stone?: { x: number; z: number; r: number }): Stage {
+  if (stone) { for (const k of [1, 1.6, 2.2, 0.5]) for (const off of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.2, -2.2, 3.1]) { const q = x.at(ang + off, d * k); if (!behind(x, q, stone) && open(x, q) && x.c.clear(q.x, q.z, 1.2, { lane: true })) return q; } }
   for (const k of [1, 0.8, 0.6]) for (const off of [0, 0.3, -0.3, 0.6, -0.6, 1, -1, 1.5, -1.5]) { const q = x.at(ang + off, d * k); if (open(x, q) && x.c.clear(q.x, q.z, 1.2, { lane: true })) return q; } return x.at(ang, 0.4);
 }
-export const sunny = (s: Stage, x: RoomCtx, d = 3.4): Stage => sunAt(x, toward(s, x), d);
+/** `stone`: Halbmesser eines Brockens, der auf der Bühne selbst steht und Schatten wirft */
+export const sunny = (s: Stage, x: RoomCtx, d = 3.4, stone = 0): Stage => sunAt(x, toward(s, x), d, stone ? { x: s.x, z: s.z, r: stone } : undefined);
 /** Kurbel, die das Turmlicht auf dieses Ereignis lenkt */
 export const lever = (s: Stage, lx: number, lz: number, at: { x: number; z: number }) => s.thing('crank', lx, lz, { prompt: CRANK_PROMPT, hold: 1, radius: 0.8, data: { x: at.x, z: at.z } });
 /** Brennende Lampe: Licht der Helden. Es blendet Verlorene, macht aber niemandem heiß. */

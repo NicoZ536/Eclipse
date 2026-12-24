@@ -6,16 +6,17 @@ import { damp, dist2, hypot } from '../../core/math';
 import { Enemies, Regions } from '../registry';
 import { rollDrops } from '../loot';
 import { raiseFallen, reviveActor } from '../combat/downed';
-import { leadPlayer, partyOf, partyXp, isGroup } from '../party';
+import { alike, leadPlayer, partyOf, partyXp, isGroup } from '../party';
 import { updateDialogs } from './dialogs';
 import { keepRunEffects } from './effects';
 import { compose, fightIn, gatherHeroes, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget } from './encounters';
 import { giveXp, healOrb, offerBoons, spawnChest, story, storyAll, storyOf } from './api';
+import { questScale } from '../../data/pace';
 import { COMPANION_LINES } from '../../data/story/companions';
 import { REGION_TEXT, bossLine, type BossMoment } from '../../data/story/regions';
 import { initHub, updateHub } from './hub';
 import { midbossReward } from './midboss';
-import { updateRescue } from './rescue';
+import { openGround, updateRescue } from './rescue';
 import { updateOrders } from './orders';
 import { arrivalLine, sceneAfter, tellsAfter } from './talk';
 import { calls } from './calls';
@@ -40,8 +41,8 @@ export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: n
   nightmare: { name: 'Albtraum', hp: 2.3, dmg: 1.8, level: 14, reward: 2.2 }, eclipse: { name: 'Eclipse', hp: 3.4, dmg: 2.4, level: 24, reward: 3.2 },
 };
 export function scaleEnemy(w: World, a: Actor) {
-  const d = DIFFICULTY[w.state.spec.difficulty], k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1;
-  a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1); a.stats.power *= party.foeDamage; a.stats.armor *= k;
+  const d = DIFFICULTY[w.state.spec.difficulty], k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, more = questScale('foeHp', w.state.spec.quest, w.players.length) - 1, /** Eliten sind zäh genug, Bosse bekommen die Hälfte */ tough = a.elite.length ? 1 : a.boss || a.midboss ? 1 + more / 2 : 1 + more;
+  a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el * tough); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1); a.stats.power *= party.foeDamage; a.stats.armor *= k;
   if (a.elite.length) { a.scale *= 1.2; a.radius *= 1.15; a.maxPoise *= 2; a.poise = a.maxPoise; }
   a.mem.partyHp = party.foeHp; a.mem.partyDmg = party.foeDamage; a.mem.steady = a.boss || a.midboss ? 1 : party.foePoise; // Bosse: siehe Auftritt in ai/bosses/core
 }
@@ -133,7 +134,7 @@ function enterBoss(w: World, r: MapRoom) {
 const EXIT_DELAY = 4.2;
 function openExit(w: World, dt: number) {
   const e = w.mem.exit as { t: number; x: number; z: number; roomId: number } | undefined; if (!e || (e.t -= dt) > 0) return;
-  w.mem.exit = undefined; const p = w.freeSpot(e.x, e.z, 1);
+  w.mem.exit = undefined; const p = openGround(w, w.freeSpot(e.x, e.z, 1), 1);
   w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: e.roomId, data: {} }); openTunnel(w, e.x + 1.5, e.z + 3.6, e.roomId); updateObjective(w);
 }
 function updateBoss(w: World, dt: number) {
@@ -170,7 +171,7 @@ function readEvents(w: World) {
     const e = w.events[w.mem.seen]!; if (e.type === 'bossIntro') w.mem.intro = true;
     if (e.type !== 'death' || e.kind !== 'enemy' || w.actor(e.actorId)?.ownerId || w.actor(e.actorId)?.mem.risen) continue; // Beschwörungen und Aufgerichtete zählen nicht
     const d = Enemies.get(e.defId), lvl = w.mem.level as number;
-    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyXp(w.players.length))); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss && !isMini(e.defId) ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
+    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyXp(w.players.length) / alike(w))); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss && !isMini(e.defId) ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
     if (e.boss && d.boss) { if (isMini(d.boss.id)) { storyAll(w, `boss_${d.boss.id}`); if (d.boss.id === 'chain_marshal') lastLink(w); } else bossFallen(w, e); }
   }
 }
@@ -207,7 +208,7 @@ function updateObjective(w: World) {
   if (quest && (!fight || run.bossId)) { run.objective = quest.text; run.goal = quest.at ? { x: quest.at.x, z: quest.at.z } : aim.length ? point(aim.map((r) => r.id)) : null; }
   else if (w.mem.bossDown) { const portal = w.state.interactables.find((i) => i.kind === 'exit_portal'); run.objective = w.mem.firstWin === false ? t.again.leave : t.leave; run.goal = portal ? { x: portal.x, z: portal.z } : null; }
   else if (run.bossId && !quest) { const b = w.actor(run.bossId); run.objective = `Bezwingt: ${b?.name ?? 'den Boss des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
-  else if (fight) { const r = roomById(w, fight.roomId)!; /* Bei einem Auftrag bleibt stehen, wofür man hier kämpft */ const at = run.quest && QuestKinds.find(run.quest.kind)?.waves?.(w); const why = quest?.text.replace(/ \(\d+\/\d+\)$/, ''); run.objective = wave ? `${at ? `${at}:` : why ? `${why} ·` : 'Überlebt –'} ${wave}` : 'Besiegt alle Gegner'; run.goal = { x: r.x, z: r.z }; }
+  else if (fight) { const r = roomById(w, fight.roomId)!, at = run.quest && QuestKinds.find(run.quest.kind)?.waves?.(w); run.objective = !wave ? 'Besiegt alle Gegner' : at ? `${at}: ${wave}` : quest ? `${quest.text} · ${wave}` : `Überlebt – ${wave}`; run.goal = { x: r.x, z: r.z }; }
   else if (open.length) { run.objective = `${t.seals} (${keys.length - open.length}/${keys.length})`; run.goal = point(open.map((r) => r.id)); }
   else { run.objective = t.toBoss; run.goal = boss ? point([boss.id]) : null; }
 }

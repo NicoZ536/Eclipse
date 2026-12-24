@@ -12,7 +12,7 @@ import { dbToGain } from './space';
 /** Was die Klangausgabe hergibt, sobald sie läuft */
 export interface ToneDesk { ctx: AudioContext; base: string; voice: AudioNode; hall: AudioNode; input(b: BusName): AudioNode; decks: { music?: DeckBus; ambience?: DeckBus } }
 export const voiceFile = (name: string) => `film/${name}.mp3`;
-/** Jede Sprachdatei beider Filme, für Prüfungen */ export const FILM_FILES = Object.values(SCRIPTS).flatMap((s) => s.voice.map((v) => voiceFile(v.name)));
+/** Jede Sprachdatei aller Filme, für Prüfungen */ export const FILM_FILES = Object.values(SCRIPTS).flatMap((s) => s.voice.map((v) => voiceFile(v.name)));
 /** Aufnahmen liegen bei −18,5 LUFS, Ziel sind −19; mono aus beiden Lautsprechern zählt doppelt. */ const VOICE_GAIN = dbToGain(-0.5) * Math.SQRT1_2;
 /** Geräusche liegen bei Stärke 1 auf der Lautheit der Stimme (LUFS) */ const LEVEL = -19;
 /** Vorlauf bis zum ersten Ton; bis zu so viel vorher steht das nächste Stück bereit (s) */ const LEAD = 0.12, LAY = 2.6;
@@ -32,7 +32,7 @@ interface Voice { src: AudioBufferSourceNode; out: GainNode; more: AudioNode[] }
 
 export class FilmSound implements FilmTone {
   private s: Script | null = null; private pieces: Piece[] = []; private cache: SoundCache | null = null; private desk: ToneDesk | null = null;
-  /** Kontextzeit des Filmanfangs; NaN = läuft nicht */ private zero = NaN; private live = new Set<Voice>(); /** zählt Ansätze: Späteres verfällt */ private nr = 0; private loaded = 0; private piece = ''; private laid = 0;
+  /** Kontextzeit des Filmanfangs; NaN = läuft nicht */ private zero = NaN; private live = new Set<Voice>(); /** zählt Ansätze: Späteres verfällt */ private nr = 0; private loaded = 0; /** eine Aufnahme ließ sich nicht laden */ private lost = false; private piece = ''; private laid = 0;
   constructor(private open: () => ToneDesk | null) {}
   /** Der Film führt gerade Musik und Betten */ get on() { return !!this.s && !Number.isNaN(this.zero); }
   /** Filmzeit, wie sie der Kontext zählt; ohne laufenden Kontext null */
@@ -40,10 +40,11 @@ export class FilmSound implements FilmTone {
   /** Es spricht jemand: Musik und Geräusche weichen */ get speaking() { const t = this.at; return t !== null && this.s!.voice.some((v) => t > v.at - 0.15 && t < v.at + v.dur + 0.1); }
   prepare(id: FilmId) {
     if (this.s?.id !== id) { this.stop(0); this.s = SCRIPTS[id]; this.pieces = plan(this.s); this.loaded = 0; } const d = (this.desk = this.open()); if (!d || this.loaded || !this.s) return; this.cache ??= new SoundCache(d.base, d.ctx, Infinity, BYTES);
-    const nr = ++this.nr, files = new Map(this.pieces.map((p) => [p.file, p.rate])), want = this.pieces; let left = files.size; this.loaded = 0.001; const keep = this.cache;
-    for (const [f, rate] of files) void keep.load(f, rate, true).then(() => { if (nr === this.nr && want === this.pieces) this.loaded = --left ? 1 - left / files.size : 1; });
+    const nr = ++this.nr, files = new Map(this.pieces.map((p) => [p.file, p.rate])), want = this.pieces; let left = files.size; this.loaded = 0.001; this.lost = false; const keep = this.cache;
+    for (const [f, rate] of files) void keep.load(f, rate, true).then((b) => { if (!b && want === this.pieces && want.some((p) => p.file === f && p.bus === 'voice')) this.lost = true; if (nr === this.nr && want === this.pieces) this.loaded = --left ? 1 - left / files.size : 1; });
   }
   /** Alles liegt bereit, oder es gibt nichts, worauf man warten könnte */ get ready() { if (!this.desk) this.desk = this.open(); return !this.desk || this.desk.ctx.state !== 'running' || this.loaded >= 1; }
+  get audible() { return this.at !== null && this.loaded >= 1 && !this.lost; }
   start(t = 0) { if (!this.s) return; this.desk ??= this.open(); if (!this.desk) return; if (!this.loaded) this.prepare(this.s.id); this.seek(t); }
   time() { const t = this.at; if (t === null) return null; const c = this.desk!.ctx as AudioContext & { outputLatency?: number }; return t - Math.min(0.25, c.outputLatency || c.baseLatency || 0); }
   /** Neu ansetzen: Laufendes endet kurz ausgeblendet, das Übrige wird von `t` an geplant. */

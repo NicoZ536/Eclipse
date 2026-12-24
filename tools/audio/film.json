@@ -77,6 +77,156 @@
      "[calm] Hier draußen bleibt keiner lange tot. [pause] [grave] Und keiner lange am Leben."
     ]
    ]
+  },
+  {
+   "id": "film_v04",
+   "speaker": "Reesa",
+   "segments": [
+    [
+     "film/k_woods_1",
+     0,
+     "[young woman, warm] Ich lege den Splitter des Hirsches zu meinem ins Feuer. [pause]"
+    ],
+    [
+     "film/k_woods_2",
+     0,
+     "[proud] Viele sind losgezogen. Ihr seid die ERSTEN, die mit einem Splitter zurückkommen. [pause]"
+    ],
+    [
+     "film/k_woods_3",
+     0,
+     "Euer Splitter leuchtet in Richtung Valtheris. Dort, in der toten Stadt, liegt der zweite."
+    ]
+   ]
+  },
+  {
+   "id": "film_v05",
+   "speaker": "Reesa",
+   "segments": [
+    [
+     "film/k_valtheris_1",
+     0,
+     "[young woman, warm] Jetzt kommt der Splitter aus Valtheris dazu. Mit meinem sind es DREI. [pause]"
+    ],
+    [
+     "film/k_valtheris_2",
+     0,
+     "[amazed] Unser Licht reicht nun bis vor die Mauer. Seht, die Verlorenen weichen zurück. [pause]"
+    ],
+    [
+     "film/k_valtheris_3",
+     0,
+     "[calm] Der nächste Splitter liegt unter Wasser, im Versunkenen Heiligtum. Dort wartet das Ertrunkene Orakel auf euch."
+    ]
+   ]
+  },
+  {
+   "id": "film_v06",
+   "speaker": "Reesa",
+   "segments": [
+    [
+     "film/k_sanctum_1",
+     0,
+     "[young woman, warm] Jetzt gebe ich auch den Splitter des Orakels ins Feuer. [pause]"
+    ],
+    [
+     "film/k_sanctum_2",
+     0,
+     "[tender] Das Wasser im Heiligtum sinkt. Endlich kann Ma-era zu ihrem Bruder Joren. [pause]"
+    ],
+    [
+     "film/k_sanctum_3",
+     0,
+     "[worried] Einer fehlt noch. Ich fürchte, den hat Fürst Kar-Haaz. Dann lebt er noch, draußen in den Aschelanden."
+    ]
+   ]
+  },
+  {
+   "id": "film_v07",
+   "speaker": "Reesa",
+   "segments": [
+    [
+     "film/k_ashlands_1",
+     0,
+     "[young woman, warm] Kar-Haaz ist besiegt. Ich lege seinen Splitter zu den anderen. [pause]"
+    ],
+    [
+     "film/k_ashlands_2",
+     0,
+     "[awe] Alle FÜNF Splitter sind wieder zusammen. Zum ersten Mal seit hundert Jahren. [pause]"
+    ],
+    [
+     "film/k_ashlands_3",
+     0,
+     "[determined] Mit ihnen öffnet sich die Zitadelle. Dort hängt die Sonne an der Kette. Holt sie uns zurück."
+    ]
+   ]
+  },
+  {
+   "id": "film_v08",
+   "speaker": "Reesa",
+   "segments": [
+    [
+     "film/k_citadel_1a",
+     0,
+     "[young woman, hushed, amazed] Die Kette ist zerrissen."
+    ],
+    [
+     "film/k_citadel_1b",
+     0,
+     "Die Sonne ist frei. [pause]"
+    ],
+    [
+     "film/k_citadel_2",
+     0,
+     "[warm] Auch die beiden Sonnenhüter sind frei. Ab heute führen sie die Sonne wieder über den Himmel. [pause]"
+    ],
+    [
+     "film/k_citadel_3a",
+     0,
+     "Es wird Tag."
+    ],
+    [
+     "film/k_citadel_3b",
+     0,
+     "Zum ersten Mal seit hundert Jahren scheint die Sonne auf Valtheris. [pause]"
+    ],
+    [
+     "film/k_citadel_4",
+     0,
+     "[tender] Die Verlorenen spüren die Wärme. Sie legen sich hin und dürfen endlich schlafen. [pause]"
+    ],
+    [
+     "film/k_citadel_5",
+     0,
+     "Bei uns in der Letzten Glut stehen alle an der Mauer. Außer mir hat noch keiner einen Morgen gesehen. [pause]"
+    ],
+    [
+     "film/k_citadel_6a",
+     0,
+     "[moved, slowly] Ich war sieben, als ich die Sonne zum letzten Mal gesehen habe. [pause]"
+    ],
+    [
+     "film/k_citadel_6b",
+     0,
+     "Hundert Jahre habe ich auf diesen Morgen gewartet. [pause]"
+    ],
+    [
+     "film/k_citadel_6c",
+     0,
+     "[smiling] Da ist sie. [pause]"
+    ],
+    [
+     "film/k_citadel_7a",
+     0,
+     "Ihr habt sie mir zurückgebracht. Mir und allen anderen. [pause]"
+    ],
+    [
+     "film/k_citadel_7b",
+     0,
+     "Guten Morgen."
+    ]
+   ]
   }
  ]
 }

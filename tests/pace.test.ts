@@ -45,7 +45,7 @@ describe('Umschalten', () => {
   it('nimmt keinem Stand etwas, vor wie zurück', () => {
     for (const level of [1, 9, 22, 30]) {
       const { p, c } = withPace(false, () => { const h = hero({ level }); h.c.stats.runs = 4; h.c.xp = Math.floor((level === 30 ? CURVES[1]!.afterglow : CURVES[1]!.level(level)) * 0.4); return h; }), on = withPace(true, () => repairProfile(json(p)).profile), off = withPace(false, () => repairProfile(json(on)).profile), a = on.characters[0]!, b = off.characters[0]!;
-      expect([a.level, a.xpCurve, b.level, b.xpCurve]).toEqual([level, 2, level, undefined]); expect(Math.abs(b.xp - c.xp)).toBeLessThanOrEqual(1); expect(on.story.chapters!.woods!.stage).toBe(4);
+      expect([a.level, a.xpCurve, b.level, b.xpCurve]).toEqual([level, 2, level, undefined]); expect(Math.abs(b.xp - c.xp)).toBeLessThanOrEqual(1); expect(on.story.chapters!.woods?.stage ?? 0).toBe(level === 1 ? 0 : 4);
       expect(off.story.chapters).toEqual(on.story.chapters); /* bleibt liegen, bis der Schalter wieder an ist */ expect(withPace(true, () => repairProfile(json(off)).profile.story)).toEqual(on.story);
     }
   });

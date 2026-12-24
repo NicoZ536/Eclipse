@@ -6,8 +6,9 @@ import { World } from '../src/sim/World';
 import { Enemies } from '../src/sim/registry';
 import { rollDrops } from '../src/sim/loot';
 import { partyXp, PARTY, inTurn, livingFoes, partyScale, type PartySize } from '../src/sim/party';
-import { withPace } from '../src/data/pace';
+import { usePace, withPace } from '../src/data/pace';
 import { compose, fightsOf, startFight, waveBudget } from '../src/sim/world/encounters';
+usePace(false); // prüft die bisherige Stellung, auch wenn CHAPTERS_LIVE an ist
 
 const CLASSES: ClassId[] = ['guardian', 'arcanist', 'shade', 'soulcaller'], SIZES: PartySize[] = [1, 2, 3, 4];
 const group = (n: number, region: RegionId = 'woods', seed = 5, empty = true) => { const { w, p } = world({ region, seed, empty }), all = [p]; for (const c of CLASSES.slice(1, n)) all.push(w.addPlayer(setupFor(c))); return { w, all }; };

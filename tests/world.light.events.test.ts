@@ -6,7 +6,7 @@ import type { ClassId } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
 import { Boons, InteractableHandlers } from '../src/sim/registry';
 import { calm } from '../src/sim/world/api';
-import { MIRROR_STEP, isLit } from '../src/sim/world/beam';
+import { MIRROR_STEP, isLit, isShaded } from '../src/sim/world/beam';
 import { allEvents, eventDef } from '../src/sim/world/events/registry';
 import { generateLevel } from '../src/sim/world/generator';
 
@@ -61,7 +61,7 @@ const SOLVE: Record<string, (s: Scene) => void> = {
         if ((m.side > 0 && m.next < 1.1) || m.side < 0) { const q = stones.sort((x, y) => Math.hypot(x.x - a.x, x.z - a.z) - Math.hypot(y.x - a.x, y.z - a.z))[0]!, d = Math.hypot(q.x - b.x, q.z - b.z); walk(s, a, q.x + ((q.x - b.x) / d) * 2.2, q.z + ((q.z - b.z) / d) * 2.2); } else walk(s, a, s.i.x, s.i.z); } });
     burnt = s.log.filter((e) => e.type === 'fx' && e.fx === 'oil_flare').length; expect(burnt).toBeLessThan(12); expect(boonFor(s)).toBe(s.all.length);
   },
-  light_statue(s) { choose(s, s.all[0]!, 'wake'); until(s, 90, () => { const g = s.w.state.actors.find((a) => a.defId === 'tomb_guard' && !a.dead); const c = crankOf(s); if (c.state) { put(s.w, s.all[0]!, c.data.x, c.data.z); input(s.w, s.all[0]!.id, {}); } else hold(s, s.all[0]!, c); if (g?.mem.lit || !g) slay(s, 2); }); expect(calm(s.w, s.i.roomId)).toBe(true); expect(chest(s)).toBeGreaterThanOrEqual(2); },
+  light_statue(s) { choose(s, s.all[0]!, 'wake'); until(s, 90, () => { const g = s.w.state.actors.find((a) => a.defId === 'tomb_guard' && !a.dead); const c = crankOf(s); if (c.state) for (const a of s.all) { /* alle locken ihn dorthin, er folgt nicht immer demselben */ put(s.w, a, c.data.x, c.data.z); input(s.w, a.id, {}); } else hold(s, s.all[0]!, c); if (g?.mem.lit || !g) slay(s, 2); }); expect(calm(s.w, s.i.roomId)).toBe(true); expect(chest(s)).toBeGreaterThanOrEqual(2); },
   light_stores(s) { choose(s, s.all[0]!, 'burn'); until(s, 60, () => { slay(s); turn(s, s.all[0]!); }); const k = s.w.spawnEnemy('chain_marshal', s.i.x, s.i.z, { level: 28 }); step(s, 0.6); expect(k.hp / k.stats.maxHp).toBeLessThan(0.86); expect(k.hp / k.stats.maxHp).toBeGreaterThan(0.8); },
   light_chain(s) { choose(s, s.all[0]!, 'melt'); const might = s.all[0]!.stats.power; until(s, 120, () => { slay(s, 2); turn(s, s.all[0]!); }); expect(s.all[0]!.stats.power).toBeGreaterThan(might * 1.05); },
   light_pier(s) { choose(s, s.all[0]!, 'signal'); until(s, 60, () => { slay(s); const a = s.all[Math.floor(s.w.state.time) % s.all.length]!; for (const q of s.all) { put(s.w, q, s.i.x, s.i.z); input(s.w, q.id, {}); } if (isLit(s.w, s.i.x, s.i.z) && s.w.state.tick % 2) input(s.w, a.id, { buttons: BTN.interact }); }); expect(boonFor(s)).toBe(s.all.length); },
@@ -70,6 +70,9 @@ const SOLVE: Record<string, (s: Scene) => void> = {
 describe('Ereignisse der Wüste', () => {
   it('sind elf, gehören nur dorthin und kommen auf den Karten vor', () => { expect(allEvents().filter((e) => e.id.startsWith('light_')).map((e) => e.id)).toEqual(IDS); for (const id of IDS) { expect(eventDef(id)!.regions).toEqual(['lightsands']); expect(where(id).length).toBeGreaterThan(0); } expect(Boons.all().length).toBeGreaterThan(10); }, 120000);
   for (const id of IDS) for (const n of [1, 4]) for (const k of [0, 1]) it(`${id} zu ${n} auf Karte ${k + 1}`, () => { const s = scene(id, n, k); SOLVE[id]!(s); expect(flag(s, id), 'Merker für alle').toBe(n); expect(s.all.every((a) => !a.dead)).toBe(true); }, 120000);
+  it('keine Kurbel lenkt das Turmlicht in den Schatten, auch nicht in den des Standbilds', () => {
+    for (const id of ['light_statue', 'light_stores', 'light_chain']) { const seeds = where(id, 10), dark = seeds.filter((seed) => { const w = new World(spec('lightsands', seed)), i = w.state.interactables.find((o) => o.data.event === id)!; return w.state.interactables.some((c) => c.kind === 'crank' && c.roomId === i.roomId && c.data.x !== undefined && isShaded(w, c.data.x, c.data.z)); }); expect(dark, id).toEqual([]); }
+  }, 120000);
   it('laufen mit gleichem Startwert gleich ab', () => { const go = () => { const s = scene('light_caravan', 2); choose(s, s.all[0]!, 'guide'); const r = s.i.data.route as number[][]; step(s, 6, () => walk(s, s.all[0]!, r[0]![0]!, r[0]![1]!)); return JSON.stringify([s.i, s.w.state.actors.map((a) => [a.defId, a.x, a.z, a.hp])]); }; expect(go()).toBe(go()); });
   it('scheitern ohne Schaden: ein verpasstes Lichtzeichen und eine leere Laterne lassen sich wiederholen', () => {
     const p = scene('light_pier', 1); choose(p, p.all[0]!, 'signal'); step(p, 45); expect(p.i.state).toBe(0); expect(p.i.prompt).toContain('Lampe'); choose(p, p.all[0]!, 'signal'); expect(p.i.state).toBe(1);

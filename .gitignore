@@ -12,3 +12,4 @@ playwright-report/
 .vitest/
 dist-e2e/
 dist-e2e-*/
+__pycache__/

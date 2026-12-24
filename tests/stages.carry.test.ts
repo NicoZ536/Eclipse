@@ -89,7 +89,7 @@ describe('Halb gespielter Lauf', () => {
       // ---- Aufgabe und Fortschritt: jedes Feld gleich oder mit Grund ausgenommen
       for (const key of new Set([...Object.keys(r), ...Object.keys(q)]) as Set<keyof RunState>) { const why = RUN[key]; expect(why, `run.${key} fehlt in tests/carry.tables.ts`).toBeTruthy(); if (why === 'carry') { expect(own('run').has(key), `run.${key} gehört in einen Carry`).toBe(true); expect(flat(q[key]), `run.${key}`).toEqual(flat(r[key])); } }
       const lost = [...Object.keys(w.mem).filter((key) => !key.startsWith('bot') && !own('mem').has(key) && !WORLD[key]).map((key) => `w.mem.${key}`), ...Object.keys(a.mem).filter((key) => !own('hero').has(key) && !ACTOR[key] && !HERO.test(key)).map((key) => `Figur: mem.${key}`)]; expect(lost, 'weder in carry.ts noch in tests/carry.tables.ts').toEqual([]);
-      for (const key of own('hero')) expect(flat(Math.round((b.mem[key] ?? 0) * 100)), `mem.${key}`).toEqual(flat(Math.round((typeof a.mem[key] === 'number' && (key === 'cold' || key === 'sun') ? Math.round(a.mem[key]) : a.mem[key] ?? 0) * 100)));
+      /* Kälte und Hitze gehen in ganzen Punkten mit und laufen im ersten Takt schon weiter */ const slow = (key: string) => key === 'cold' || key === 'sun'; for (const key of own('hero')) expect(flat(Math.round((slow(key) ? Math.round(b.mem[key] ?? 0) : b.mem[key] ?? 0) * 100)), `mem.${key}`).toEqual(flat(Math.round((typeof a.mem[key] === 'number' && (key === 'cold' || key === 'sun') ? Math.round(a.mem[key]) : a.mem[key] ?? 0) * 100)));
       w.state.run.phase = 'failed'; return null;
     } }); expect(seen, 'kein ruhiger Moment gefunden').toBe(1);
   });

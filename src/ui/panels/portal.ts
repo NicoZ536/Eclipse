@@ -34,11 +34,13 @@ export function portalPanel(ui: Ui, arg?: string): View {
   /** Ziele auf der Karte. Nebengebiete kommen erst nach der Haupthandlung dazu */ const places = PLACES.filter((r) => regionKnown(app.profile, r)), GOALS = places.slice(1) as Goal[];
   let region: Goal = ahead, diff: DifficultyId = 'wanderer', sheet: RealmLayout = WIDE;
   /** Kapitel, dessen Aufträge gerade zur Wahl stehen: nur auf Wanderer */
-  const chapter = () => (diff === 'wanderer' ? openChapter(app.profile, region) : null), quest = () => { if (region === 'skychain') return ascent(); const v = chapter(); return v ? chosen(v, wanted[region]).spec.id : early(region) ? EARLY : undefined; };
+  const chapter = () => (diff === 'wanderer' ? openChapter(app.profile, region) : null), offer = () => { const v = region === 'skychain' ? null : chapter(); return v ? chosen(v, wanted[region]) : null; }, quest = () => (region === 'skychain' ? ascent() : offer()?.spec.id ?? (early(region) ? EARLY : undefined));
+  /** Ein Auftrag kann in ein früheres Gebiet führen */
+  const where = () => offer()?.region ?? region;
   /** Die Kette hinauf: freier Aufstieg oder Kette des Tages, diese immer auf Wanderer */ const ascent = (): Ascent => (wanted.skychain as Ascent | undefined) ?? 'free';
   /** Morgen statt Nacht: erst nach Albrecht, in Gebieten der Haupthandlung */ const mornings = new Set<RegionId>(), early = (r: RegionId) => mornings.has(r) && earlyOpen(app.profile, r);
   /** Schon beim Wählen lädt der erste Kampf dieses Gebiets */
-  const aim = () => { if (canEnter(app.profile, region, diff)) app.aim?.(region, quest()); };
+  const aim = () => { if (canEnter(app.profile, region, diff)) app.aim?.(where(), quest()); };
   const isOpen = (r: RegionId) => app.profile.story.unlockedRegions.includes(r), bossOf = (r: RegionId) => Regions.find(r)?.boss ?? null, beatenOn = (r: RegionId) => { const b = bossOf(r); return b ? app.profile.story.bosses[b] : undefined; };
   const beaten = () => GOALS.filter((r) => beatenOn(r));
   const march = () => setHtml(trail, trailSvg(sheet, { open: GOALS.filter(isOpen), beaten: beaten(), target: region, miles: milestones(app.profile) }));
@@ -86,7 +88,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
       // Ist die Gruppe schon unterwegs, führt der kürzere Weg zu ihr
       gone ? h('div.rm-band', { role: 'status' }, icon('duo'), h('span', `Schon unterwegs: ${gone.quest ? placeText(gone.region, gone.difficulty, gone.quest) : Regions.find(gone.region)?.name ?? 'Mission'}.`), runButton(ui)) : null,
       why ? h('p.rm-why', icon('lock'), why) : group.length && !gone && !(ui.phone && group.length > 1) ? h('p.rm-why.calm', icon('duo'), travelText(group)) : null,
-      btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(region, diff, quest()); ui.audio.ui(res.ok ? 'ui_embark' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal öffnet sich nicht.', 'bad'); }, { tone: gone ? undefined : 'primary', icon: 'portal', disabled: !!why, fk: 'go', sound: false }));
+      btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(where(), diff, quest()); ui.audio.ui(res.ok ? 'ui_embark' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal öffnet sich nicht.', 'bad'); }, { tone: gone ? undefined : 'primary', icon: 'portal', disabled: !!why, fk: 'go', sound: false }));
   };
   /** Welche vereisten Türen des Gebiets noch zu sind, sobald Linns Laterne sie auftaut */
   const iceDoors = (r: Goal): Child => { const l = (doorsAt(app.profile.story.flags, r) ?? []).filter((d) => !d.open); return l.length ? h('p.rm-why.calm', icon('ice'), `${l.length > 1 ? 'Noch vereiste Türen' : 'Noch eine vereiste Tür'}: ${l.map((d) => d.name).join(', ')}`) : null; };

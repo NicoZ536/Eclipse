@@ -10,10 +10,15 @@ import { hypot } from '../../core/math';
 
 interface P { x: number; z: number }
 /** vom Start aus erreichbare Halbmeterzellen (Tore offen gedacht); einmal je Karte berechnet */
-export interface Terrain { /** Hindernisse ohne Tore */ mask: Uint8Array; reach: Uint8Array }
+export interface Terrain { /** Hindernisse ohne Tore */ mask: Uint8Array; reach: Uint8Array; /** dasselbe mit Luft um den Körper: Hier kommt sicher jeder durch */ wide: Uint8Array }
 const maps = new WeakMap<LevelMap, Terrain>();
 /** Rechnet die Begehbarkeit (rund 50 ms); mit `adoptTerrain` läuft das vor dem ersten Schritt oder in einem Helfer statt mitten im ersten Bild. */
-export const prepareTerrain = (map: LevelMap): Terrain => { const mask = walkMask(map, 0.45); const reach = flood(mask, map.w, map.spawn.x, map.spawn.z); for (const r of map.rooms) if (r.tags.includes('annex') || (map.sea && !reached(reach, map.w, r.x, r.z, r.r * 0.5))) flood(mask, map.w, r.x, r.z).forEach((v, i) => { if (v) reach[i] = v; }); /* hinter vereisten Türen führt kein Weg hinaus */ return { mask, reach }; };
+export const prepareTerrain = (map: LevelMap): Terrain => {
+  const mask = walkMask(map, 0.45);
+  // hinter vereisten Türen und auf Inseln führt kein Weg vom Start hin: Auch dort zählt, was zusammenhängt
+  const all = (m: Uint8Array) => { const reach = flood(m, map.w, map.spawn.x, map.spawn.z); for (const r of map.rooms) if (r.tags.includes('annex') || (map.sea && !reached(reach, map.w, r.x, r.z, r.r * 0.5))) flood(m, map.w, r.x, r.z).forEach((v, i) => { if (v) reach[i] = v; }); return reach; };
+  return { mask, reach: all(mask), wide: all(walkMask(map, 0.6)) };
+};
 export const adoptTerrain = (map: LevelMap, t: Terrain) => { maps.set(map, t); };
 function terrain(w: World): Terrain { let m = maps.get(w.map); if (!m) maps.set(w.map, (m = prepareTerrain(w.map))); return m; }
 const reachable = (w: World) => terrain(w).reach;
@@ -30,6 +35,10 @@ function nearest(w: World, area: Uint8Array, a: P, reach: number, ok: (x: number
   return list.sort((p, q) => p.d - q.d).find((p) => ok(p.x, p.z)) ?? null;
 }
 
+/** Platz für etwas, das jeder erreichen muss (Heimportal): `p` selbst oder die nächste Stelle auf breitem Grund. Freier Boden allein genügt nicht, er kann zugestellt sein. */
+export function openGround(w: World, p: P, radius: number): P {
+  const { wide } = terrain(w), W = w.map.w * 2; if (wide[Math.floor(p.z * 2) * W + Math.floor(p.x * 2)] && isFree(w, p.x, p.z, radius)) return p; return nearest(w, wide, p, 14, (x, z) => isFree(w, x, z, radius)) ?? p;
+}
 export const isTrapped = (w: World, a: P) => !reached(reachable(w), w.map.w, a.x, a.z, 0.5);
 /** Steht der Akteur innerhalb der geschlossenen Tore dieses Raums? Nischen zwischen genauen Kollisionskörpern fehlen im Halbmeterraster, daher 0,75 m Spielraum; ein Tor sperrt 1,5 m tief. */
 export const isInside = (w: World, roomId: number, a: P) => reached(interior(w, roomId), w.map.w, a.x, a.z, 0.75);
@@ -48,7 +57,8 @@ export function updateRescue(w: World, dt: number) {
     const m = a.mem, moved = hypot(a.x - (m.jamX ?? a.x), a.z - (m.jamZ ?? a.z)), pushing = a.kind === 'player' && !a.downed && !a.action && hypot(a.intent.mx, a.intent.mz) > 0.5; m.jamX = a.x; m.jamZ = a.z;
     // Wer lange drückt und nicht vom Fleck kommt, rückt höchstens einen Schritt; das hilft auch in winzigen Lücken.
     m.jamT = pushing && moved < 0.06 ? (m.jamT ?? 0) + EVERY : 0; m.trapT = isTrapped(w, a) ? (m.trapT ?? 0) + EVERY : 0;
-    if (m.trapT < PATIENCE && m.jamT < JAM) continue; m.trapT = m.jamT = 0;
-    const p = nearest(w, reachable(w), a, 9, (x, z) => isFree(w, x, z, a.radius)); if (p) moveTo(w, a, p, 'blink');
+    // Zum zweiten Mal an derselben Stelle: Die nächste freie Zelle liegt in derselben Nische, etwa hinter Requisiten, zwischen denen es fast hindurchgeht. Dann rascher und hinaus auf breiten Grund.
+    const again = hypot(a.x - (m.freedX ?? Infinity), a.z - (m.freedZ ?? Infinity)) < 2; if (m.trapT < PATIENCE && m.jamT < (again ? PATIENCE : JAM)) continue; m.trapT = m.jamT = 0; m.freedX = a.x; m.freedZ = a.z;
+    const p = (again ? nearest(w, terrain(w).wide, a, 14, (x, z) => isFree(w, x, z, a.radius)) : null) ?? nearest(w, reachable(w), a, 9, (x, z) => isFree(w, x, z, a.radius)); if (p) moveTo(w, a, p, 'blink');
   }
 }

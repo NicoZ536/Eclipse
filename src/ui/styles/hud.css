@@ -225,6 +225,8 @@
 .pl-name,.pl-mods{display:none;white-space:nowrap}
 .plate .st-row{margin-bottom:.15rem;min-height:0}
 .plate.elite .pl-bar{width:5.6rem;height:.42rem;outline-color:var(--line)}.plate.elite .pl-name,.plate.aimed .pl-name{display:block;font:700 1rem/1.1 var(--text);color:var(--moon);margin-bottom:.14rem}
+/* Schützling: Türkis wie Verbündete, unter einem Drittel warnt der Rand */
+.plate.ward .pl-bar{width:5.6rem;height:.46rem;outline-color:var(--partner)}.plate.ward .pl-bar .fill{background:var(--partner)}.plate.ward .pl-name{display:block;font:700 1rem/1.1 var(--text);color:var(--partner);margin-bottom:.14rem}.plate.ward.low .pl-bar{outline:2px solid var(--foe)}.plate.ward.low .pl-bar .fill{background:var(--foe)}
 .plate.elite .pl-name{font:500 .9rem/1.15 var(--display)}
 .plate.elite.aimed .pl-mods,.mouse .plate.elite .pl-mods{display:flex;gap:.5rem;font-size:.88rem;line-height:1.1;font-weight:700;margin-bottom:.18rem}.pl-mods span{color:color-mix(in srgb,var(--m) 45%,#e4d8ba)}
 .plate.aimed{z-index:2}.plate.aimed .pl-bar{width:4.4rem;height:.42rem;outline-color:var(--moon)}.plate.elite.aimed .pl-bar{width:5.6rem;outline-color:var(--line)}
