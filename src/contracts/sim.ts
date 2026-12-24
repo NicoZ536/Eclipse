@@ -194,7 +194,7 @@ export interface Interactable {
 }
 
 export interface Gate { id: number; x: number; z: number; rot: number; len: number; closed: boolean;
-  /** `hidden`: Geheimwand – sichtbar ist nur das zugehörige Interaktionsobjekt `secret_wall` (data.len = Breite) */ look: 'thorns' | 'portcullis' | 'veil' | 'fire' | 'hidden' | /** überspülte Sandbank, sperrt bei Flut */ 'tide' | /** stürzen beim Schließen um und liegen dann quer: Baum und Wegkreuz */ 'trunk' | 'cross' | /** hochgezogene Brücke, fällt beim Öffnen herab · lose Mauer, bricht zusammen */ 'bridge' | 'wall';
+  /** `hidden`: Geheimwand – sichtbar ist nur das zugehörige Interaktionsobjekt `secret_wall` (data.len = Breite) */ look: 'thorns' | 'portcullis' | 'veil' | 'fire' | 'hidden' | /** überspülte Sandbank, sperrt bei Flut */ 'tide' | /** stürzen beim Schließen um und liegen dann quer: Baum und Wegkreuz */ 'trunk' | 'cross' | /** hochgezogene Brücke, fällt beim Öffnen herab · lose Mauer, bricht zusammen */ 'bridge' | 'wall' | /** Riesenbaum am Rand einer Kluft: fällt beim Öffnen nach vorn und liegt dann als Brücke darüber */ 'giant';
   /** Raum, den dieses Tor im Kampf absperrt */ roomId?: number }
 
 // ---------------------------------------------------------------- Karte

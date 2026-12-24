@@ -17,8 +17,8 @@ export function planQuest(q: QuestSpec, p: Plan, s: Site): GenRoom[] {
   for (const r of p.rooms) { if (r.slot === 'key') r.type = 'combat'; r.lock = false; }
   const marks = s.marks.map((k) => p.byKey[k]!); marks.forEach((r, n) => r.tags.push(`mark:${n}`)); (p.byKey[endKey(q.kind, s)] ?? p.start).tags.push('end'); QuestKinds.get(q.kind).plan?.(marks); return marks;
 }
-export function placeMark(q: QuestSpec, s: Stage, n: number) {
-  dressMark(q.id, s, n); // zuerst die Szene: Sie lässt die Mitte frei, das Ziel findet immer Platz
+export function placeMark(q: QuestSpec, s: Stage, n: number, /** Der Raum bringt seine Szene um das Ziel selbst mit */ drawn = false) {
+  if (!drawn) dressMark(q.id, s, n); // zuerst die Szene: Sie lässt die Mitte frei, das Ziel findet immer Platz
   const text = questText(q.id), m = text?.mark, d = QuestKinds.get(q.kind); if (d.place) d.place(s, m, n, text); else if (m) putMark(s, m, n);
   const folk = tradeOf(q.id); if (folk) for (const i of s.c.interactables) if (i.kind === 'quest') i.data.folk = folk;
   placeBeat(q, siteOf(q.site)!.region, s, n); s.c.keep(sdCircle(s.x, s.z, 2.6), s, 4, 2); // was der Raum danach aufstellt, rückt dem Ziel nicht auf den Leib
@@ -35,7 +35,7 @@ export function openView(c: MapCanvas) {
   }
 }
 /** Größe, damit man das Ziel auch zwischen anderen Requisiten erkennt */
-const SIZE: Partial<Record<QuestMark['look'], number>> = { rune_stone: 1.5, altar: 1.3, gravestone: 1.7, roots: 2.1, mushroom_glow: 1.7, crate: 1.1, cage: 1.2, brazier: 1.4, bookshelf: 1.1, banner_torn: 1.5, rift: 1.2, coffin: 1.3, lantern: 1.3, crystal_violet: 1.3, urn: 1.5, coral: 1.6, weapon_rack: 1.2, crystal_blue: 1.6 };
+const SIZE: Partial<Record<QuestMark['look'], number>> = { rune_stone: 1.5, altar: 1.3, gravestone: 1.7, roots: 2.1, mushroom_glow: 1.7, crate: 1.1, cage: 1.2, brazier: 1.4, bookshelf: 1.1, banner_torn: 1.5, rift: 1.2, coffin: 1.3, lantern: 1.3, crystal_violet: 1.3, urn: 1.5, coral: 1.6, weapon_rack: 1.2, crystal_blue: 1.6, sun_link: 0.75, fire_bowl: 0.8 };
 /** Das Objekt eines Ziels samt freiem Platz davor. Sein Bild zeichnet das Objekt selbst, die Karte trägt nur den Körper. */
 export function putMark(s: Stage, m: QuestMark, n: number, lx = 0, lz = 0) {
   const scale = SIZE[m.look] ?? 1; s.put(m.look, lx, lz, 0, { tall: true, onLane: true, inSolid: true, light: false, hidden: true, variant: 0, scale });

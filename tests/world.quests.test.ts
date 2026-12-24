@@ -36,15 +36,16 @@ describe('Ankunft bei Aufträgen', () => {
   });
 });
 describe('Karten der Aufträge', () => {
-  it('jeder Schauplatz wird gebraucht, jede Auftragsart ist gebaut', () => {
-    for (const s of SITES) if (isSection(s)) expect(texts.some((t) => t.sites.includes(s.id)), s.id).toBe(true); /* ältere Ausschnitte bleiben für gespeicherte Läufe (docs/MISSIONEN.md, Regel 10) */
+  it('jeder Abschnitt wird gebraucht, jede Auftragsart ist gebaut', () => {
+    // Ältere Ausschnitte bleiben für gespeicherte Läufe stehen, auch wenn kein Auftrag sie mehr nennt (docs/MISSIONEN.md, Regel 10)
+    for (const s of SITES) if (isSection(s)) expect(texts.some((t) => t.sites.includes(s.id)), s.id).toBe(true);
     for (const t of texts) { expect(QuestKinds.find(t.kind), t.id).toBeTruthy(); for (const s of t.sites) { expect(siteOf(s), `${t.id} ${s}`).toBeTruthy(); expect(siteOf(s)!.marks.length > 0, `${t.id} ${s}`).toBe(t.kind !== 'boss'); } }
   });
   it.each(pairs)('%s auf %s: Ziele erreichbar, Tore dicht, überall gleich', (_id, site, t) => {
     for (let seed = 1; seed <= 5; seed++) {
       const s = { ...spec(siteOf(site)!.region, seed * 7919), quest: questSpec(t, site) }, m = generateLevel(s), seen = flood(walkMask(m, 0.55), m.w, m.spawn.x, m.spawn.z), at = `${site} ${seed}`;
       for (const r of m.rooms) expect(reached(seen, m.w, r.x, r.z, 6), `${at} Raum ${r.name}`).toBe(true);
-      for (const i of m.interactables) expect(reached(seen, m.w, i.x, i.z, i.radius + 1.2), `${at} ${i.kind}`).toBe(true);
+      for (const i of m.interactables) if (!i.data?.trail /* Fußspuren sind nur ein Bild am Boden und enden am Ziel */) expect(reached(seen, m.w, i.x, i.z, i.radius + 1.2), `${at} ${i.kind}`).toBe(true);
       expect(blockedRoads(m), `${at} Straßen`).toEqual([]);
       expect(m.rooms.filter((r) => r.tags.some((v) => v.startsWith('mark:'))).length, at).toBe(t.kind === 'boss' ? 0 : 3); expect(m.rooms.length, at).toBeLessThanOrEqual(13);
       if (t.kind !== 'boss') expect(m.rooms.some((r) => r.type === 'boss' || r.tags.includes('key')), at).toBe(false);
@@ -56,7 +57,7 @@ describe('Karten der Aufträge', () => {
 
 describe('Aufträge im Lauf', () => {
   // je Art einmal vollständig, der Rest zeigt sich in tests/quests.play.ts
-  it.each([['woods_fog', 'w_hang'], ['woods_cutters', 'w_moor'], ['woods_thorns', 'w_bach'], ['woods_hunter', 'w_strasse'], ['woods_stag', 'w_hirsch_2']])('%s auf %s lässt sich vom Aufbruch bis zum Portal spielen', (id, site) => {
+  it.each<[string, string]>([['woods_fog', 'w_hang'], ['woods_cutters', 'w_moor'], ['woods_thorns', 'w_bach'], ['woods_hunter', 'w_strasse'], ['woods_stag', 'w_hirsch_2'], ...['woods_fog', 'woods_cutters', 'woods_hunter', 'woods_thorns', 'woods_stag'].map((id) => [id, `q_${id}`] as [string, string])])('%s auf %s lässt sich vom Aufbruch bis zum Portal spielen', (id, site) => {
     const t = texts.find((o) => o.id === id)!, seen: string[] = [], r = playRun({ region: 'woods', seed: 7, cls: 'guardian', level: 5, maxMin: 12, quest: questSpec(t, site, { level: 2 }), watch: (w) => { const o = w.state.run.objective; if (seen.at(-1) !== o) seen.push(o); } }), q = r.w.state.run.quest!;
     expect(r.phase, `${r.stuck} ${JSON.stringify(seen)}`).toBe('victory'); expect(q.complete).toBe(true); expect(q.done).toBe(q.need); expect(!!r.w.state.run.bossDown).toBe(t.kind === 'boss');
     if (t.kind !== 'boss') { expect(seen.at(-1)).toBe('Kehrt durch das Portal heim'); expect(r.w.state.run.bossId).toBe(0); } if (t.then) expect(seen).toContain(t.then);

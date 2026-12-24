@@ -8,6 +8,7 @@ import './nature';
 import './ruins';
 import './camp';
 import './magic';
+import './ashworks';
 import './homestead';
 import { DYES, season } from './frost';
 import { ICED, THAWED } from '../../sim/world/gen/canvas';

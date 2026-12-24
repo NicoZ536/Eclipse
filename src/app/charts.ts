@@ -6,6 +6,8 @@
 import type { RegionId } from '../contracts/ids';
 import type { MapSpec } from '../contracts/sim';
 import type { Chart } from './chart';
+import { Late } from '../core/late';
+import { canMake } from '../sim/world/maker';
 
 /** Wovon die Karte abhängt: Gebiet, Startwert, Auftrag und vereiste Tür, in der Zuflucht Ausbau und abgeschlossene Kapitel. */
 const keyOf = (s: MapSpec) => (s.scene ? `${s.scene}|${s.seed}` : s.regionId === 'hub' ? `hub|${s.seed}|${s.life ?? 0}${s.dawn ? '|tag' : ''}|${JSON.stringify(Object.entries(s.buildings).sort())}` : `${s.regionId}|${s.seed}${s.early ? '|frueh' : ''}${s.quest ? `|${s.quest.id}|${s.quest.site}${s.quest.long ? '|lang' : ''}` : ''}${s.door ? `|${s.door.id}${s.door.empty ? '|leer' : ''}` : ''}`);
@@ -47,3 +49,13 @@ export class Charts {
   }
 }
 export const charts = new Charts();
+/** Der Kartenbau selbst, falls der Helfer ausfällt oder zu lange braucht */
+export const mapMaker = new Late('Kartenbau', () => import('../sim/world/generator'));
+/** Kann diese Karte jetzt ohne Warten entstehen? Holt sonst den Kartenbau nach. */
+export const chartReady = (spec: MapSpec): boolean => charts.has(spec) || canMake() || !!mapMaker.fetch();
+/** Dasselbe als Versprechen, für den Beitritt zu einer Gruppe; `null`, wenn nichts zu warten ist */
+export function chartSoon(spec: MapSpec): Promise<void> | null {
+  if (chartReady(spec)) return null; charts.want(spec);
+  return (async () => { for (const end = performance.now() + MAKER_MS; !chartReady(spec) && performance.now() < end; ) await new Promise((ok) => setTimeout(ok, 60)); })();
+}
+/** So lange wartet das Ladebild auf den Kartenbau, ms */ export const MAKER_MS = 60_000;

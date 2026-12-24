@@ -7,7 +7,7 @@ import { createMaterials, trackSolid, type FxMat, type Materials, type Solid } f
 import type { EnvCtx, EnvModule } from './types';
 import { finishSteps, type Steps } from '../figures/core/tables';
 
-const RANGE = 42, LOOKS = ['thorns', 'portcullis', 'veil', 'fire', 'trunk', 'cross', 'bridge', 'wall'];
+const RANGE = 42, LOOKS = ['thorns', 'portcullis', 'veil', 'fire', 'trunk', 'cross', 'bridge', 'wall', 'giant'];
 interface GateView { root: THREE.Group; look: string; len: number; stamp: number; draw(closed: boolean, dt: number, t: number): void; dispose(): void }
 
 const spanOf = (g: Pick<Gate, 'len'>) => Math.max(1.5, g.len), keyOf = (g: Pick<Gate, 'look' | 'len'>) => `${g.look}/${spanOf(g).toFixed(1)}`;
@@ -31,6 +31,9 @@ function createGate(ctx: EnvCtx, M: Materials, geos: Map<string, THREE.BufferGeo
   }
   if (g.look === 'bridge') { // hochgezogen; fällt um den Fuß nach vorn, schlägt auf und federt einmal nach
     const mv = mesh('m', solid())!; mesh('f', solid()); let a = start ? 0 : Math.PI / 2; return { ...base, draw(c, dt) { if (c) { a = 0; vel = 0; } else if (a < Math.PI / 2 || vel) { vel += dt * (0.5 + 7 * Math.sin(a)); a += vel * dt; if (a >= Math.PI / 2) { a = Math.PI / 2; vel = Math.abs(vel) > 0.9 ? -vel * 0.18 : 0; } } mv.rotation.x = a; mv.position.y = 0.1 + 0.08 * (a / 1.57); } };
+  }
+  if (g.look === 'giant') { // steht am Rand der Kluft, neigt sich langsam, schlägt drüben auf und federt nach; der dunkle Abgrund darunter verschwindet, sobald der Stamm trägt
+    const mv = mesh('m', solid())!, pit = mesh('f', solid()), side = (Math.sin(g.rot) > Math.cos(g.rot) ? 1 : -1) * 2; /* hinten am Rand, damit er niemanden verdeckt */ let a = start ? 0 : Math.PI / 2; return { ...base, draw(c, dt, t) { if (c) { a = 0; vel = 0; } else if (a < Math.PI / 2 || vel) { vel += dt * (0.16 + 1.9 * Math.sin(a)); a += vel * dt; if (a >= Math.PI / 2) { a = Math.PI / 2; vel = Math.abs(vel) > 0.6 ? -vel * 0.12 : 0; } } const k = a / (Math.PI / 2); mv.rotation.set(a, 0, c ? Math.sin(t * 1.1) * 0.008 : 0); mv.position.set(side, -0.25 * smoothstep((k - 0.7) / 0.3), 0); if (pit) pit.visible = k < 0.97; } };
   }
   if (g.look === 'wall') { // sackt schwer in sich zusammen, zittert vorher
     const mv = mesh('m', solid())!; mesh('f', solid()); let y = start ? 0 : 1; return { ...base, draw(c, dt, t) { if (c) { y = 0; vel = 0; } else if (y < 1) { vel += dt * 2.6; y = Math.min(1, y + vel * dt); } mv.visible = y < 1; mv.position.set(y > 0 && y < 1 ? Math.sin(t * 51) * 0.05 : 0, -y * 2.7, 0); mv.rotation.x = y * 0.16; } };

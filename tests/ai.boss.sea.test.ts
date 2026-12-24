@@ -16,7 +16,7 @@ const LVL = 28;
 /** Kampfplatz mit vier Felsen wie auf Gesches Glockenplatz */
 function place(id: BossId, seed: number, n: number) {
   const w = arenaWorld({ region: 'mistsea', seed, r: id === 'fleet_captain' ? 16 : 12 });
-  if (id === 'fog_ringer') for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + (k * Math.PI) / 2, x = Math.round(40 + Math.sin(a) * 6.6), z = Math.round(35 + Math.cos(a) * 6.6); w.map.props.push({ kind: 'sea_stack', x, z, rot: 0, scale: 1, seed: k, collide: 1 } as never); }
+  if (id === 'fog_ringer') for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + (k * Math.PI) / 2, x = Math.round(40 + Math.sin(a) * 6.6), z = Math.round(35 + Math.cos(a) * 6.6); w.map.props.push({ kind: 'sea_stack', variant: 2, x, z, rot: 0, scale: 1, seed: k, collide: 1 } as never); }
   const team = ALL.slice(0, n).map((c) => hero(w, c, LVL)); if (n === 1) w.addCompanion(team[0]!.id, 'c_healer', LVL); const b = w.spawnEnemy(id, 40, 30, { level: LVL, roomId: 0 }); if (id === 'fleet_captain') w.state.run.bossId = b.id; return { w, team, b };
 }
 function battle(id: BossId, n: number, seed: number, max = 480) {

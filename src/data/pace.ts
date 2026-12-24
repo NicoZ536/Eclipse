@@ -40,7 +40,7 @@ export const REGION_FROM: Partial<Record<RegionId, number>> = { valtheris: 4, sa
 export const DIFFICULTY_FROM: Partial<Record<DifficultyId, number>> = { nightmare: 16, eclipse: 27 };
 const CHAPTERS_PACE: Pace = {
   chapters: true, /** sobald Etappen folgen, reichen die letzten drei Level über sie alle */ get curve() { return STAGES_READY ? 3 : 2; }, regionFrom: REGION_FROM, difficultyFrom: DIFFICULTY_FROM, building: { gold: [1.8, 2, 2.2], goods: [1, 2, 3] }, sanctuary: { first: 1.8, growth: 1.15 }, forge: { cost: 2, late: 0.2 }, craft: { essence: 0.6, shards: 2.5 }, commission: { smithy: 2, gold: 700, goods: 540, shards: 20, stale: 3 },
-  rarity: { epic: { weight: 22, minLevel: 3 }, legendary: { weight: 3, minLevel: 10 }, mythic: { weight: 0.2, minLevel: 24 } }, pity: { soft: 50, hard: 100, from: 10 }, bossLegend: 2, quest: { pity: { soft: 30, hard: 60 }, bossLegend: true, stretch: { sanctum: 1.6, ashlands: 2, citadel: 0.8 }, foeHp: 1.5, foes: 1.2, items: 0.6 },
+  rarity: { epic: { weight: 22, minLevel: 3 }, legendary: { weight: 3, minLevel: 10 }, mythic: { weight: 0.2, minLevel: 24 } }, pity: { soft: 50, hard: 100, from: 10 }, bossLegend: 2, quest: { pity: { soft: 30, hard: 60 }, bossLegend: true, stretch: { sanctum: 1.6, ashlands: 2, citadel: 0.8 }, foeHp: 2.2, foes: 1.25, items: 0.6 } /* mehr Kampf statt Laufweg, und zwar zähere Gegner statt mehr: Mehr Hexen im Heiligtum rufen einander Verstärkung, seit jeder Auftrag seine eigene kurze Karte hat (docs/MISSIONEN.md, Regel 8) */,
   prolog: { gold: 360, essence: 24 }, partyXp: [1, 0.85, 0.68, 0.55], shade: { lifesteal: 0.04, hp: 20, note: ', jeder Treffer heilt ein wenig' }, beamLock: 0.2,
 };
 let current = CHAPTERS_LIVE ? CHAPTERS_PACE : BEFORE;
@@ -71,7 +71,7 @@ export const curveMark = (): { xpCurve?: number } => (current.curve > 1 ? { xpCu
 
 /**
  * Freie Aufträge je Etappe, bevor der Schritt der Geschichte kommt. Die einzige Stellschraube für die Länge eines Kapitels:
- * Läufe bis zum Boss = Summe + Zahl der Etappen + 1. Kapitel 1 bleibt bei höchstens elf, weil es dort nur den Wald gibt.
+ * Läufe bis zum Boss = Summe + Zahl der Etappen + 1. Nie mehr als ein Kapitel eigene Karten hat (Vorrat, Rückwege, Wunsch): So sieht man beim Durchspielen kaum eine zweimal, in Kapitel 1 nie, gleich wie man wählt.
  */
 export const CHAPTER_QUESTS: Partial<Record<RegionId, readonly number[]>> = { woods: [1, 2, 1, 2], valtheris: [4, 4, 4, 4, 4], sanctum: [4, 4, 4, 4, 4], ashlands: [4, 4, 4, 4, 4], citadel: [4, 4, 4, 4, 4] };
 /** So viele Niederlagen in Folge am selben Schritt, dann wird er leichter: ein Level niedriger, ein Segen und ein Trank dazu. */

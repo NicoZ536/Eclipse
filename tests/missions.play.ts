@@ -1,12 +1,15 @@
 /**
  * Spielzeit je Auftrag: Der Bot spielt jeden mit der Übung eines durchschnittlichen Spielers und rechnet auf Menschenzeit um (tests/human.ts).
  * `SEEDS=1,2 PART=1/4 OUT=teil1.json npx vite-node tests/missions.play.ts`; `REGION=woods` (Ort), `QUEST=ash_sled`, `OWN=1` nur mit eigenem Abschnitt.
+ * `KIT=stand` spielt mit der Ausrüstung aus `stand-<klasse>-<kapitel>.json` (tests/quests.career.ts mit `SAVE=stand-<klasse>`), sonst mit Grundausrüstung; `CLS=guardian,shade` wählt die Klassen dazu.
  * `SUM=teil1.json,teil2.json MD=tabelle.md` fasst zusammen. Leer: längste Strecke ohne Gegner, Fund oder Fortschritt; Last: längster Tragweg einer Last.
  */
 import './helpers';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { CLASS_IDS } from '../src/contracts/ids';
+import { CLASS_IDS, type ClassId, type RegionId } from '../src/contracts/ids';
 import { usePace } from '../src/data/pace';
+import type { newProfile } from '../src/meta/profile';
+import { buildSetup } from '../src/meta/setup';
 import { humanMinutes, NORMAL } from './human';
 import { CARRY, MISSIONS, specOf, type Rank } from './missions.rules';
 import { playRun } from './world.bot';
@@ -16,14 +19,18 @@ const TIME: Record<Rank, [number, number]> = { free: [6, 9], story: [8, 12], bos
 /** Auf der Karte misst sich Leerlauf etwas länger als im Grundriss: Der Bot weicht Hindernissen aus. */ const EMPTY = 50;
 interface Row { id: string; region: string; kind: string; rank: Rank; own: boolean; seed: number; cls: string; phase: string; bot: number; human: number; walk: number; empty: number; carry: number; downs: number; stuck: string }
 const env = process.env, list = (v?: string) => v?.split(',');
+const classes = (list(env.CLS) ?? CLASS_IDS) as ClassId[];
 if (env.SUM) sum(list(env.SUM)!.flatMap((f) => JSON.parse(readFileSync(f, 'utf8')) as Row[])); else play();
+
+/** Held aus einem Spielstand zu Beginn dieses Kapitels, auf dem Level der gemessenen Laufbahnen */
+function kit(cls: ClassId, chapter: RegionId, level: number) { const p = JSON.parse(readFileSync(`${env.KIT}-${cls}-${chapter}.json`, 'utf8')) as ReturnType<typeof newProfile>, c = p.characters[0]!; c.level = Math.max(c.level, level); return buildSetup(p, c); }
 
 function play() {
   usePace(true); const [part, parts] = (env.PART ?? '1/1').split('/').map(Number) as [number, number], rows: Row[] = []; let job = 0;
   for (const seed of (env.SEEDS ?? '1,2').split(',').map(Number)) for (const [k, m] of MISSIONS.entries()) {
     if ((env.REGION && !list(env.REGION)!.includes(m.site.region)) || (env.QUEST && !list(env.QUEST)!.includes(m.id)) || (env.OWN && !m.own)) continue; if (job++ % parts !== part - 1) continue;
-    const s = specOf(m, seed * 101), cls = CLASS_IDS[(k + seed) % 4]!, load = new Map<number, number>(); let walk = 0, idle = 0, empty = 0, carry = 0, x = NaN, z = NaN, done = 0;
-    const r = playRun({ region: m.site.region, seed: s.seed, cls, companion: cls === 'guardian' ? 'c_healer' : 'c_guardian', level: m.level + 3 /* wie in den gemessenen Laufbahnen, siehe chapters.play.ts */, boost: Number(env.BOOST ?? 1), bot: NORMAL, maxMin: 25, quest: s.quest, watch: (w, me, events) => {
+    const s = specOf(m, seed * 101), cls = classes[(k + seed) % classes.length]!, load = new Map<number, number>(); let walk = 0, idle = 0, empty = 0, carry = 0, x = NaN, z = NaN, done = 0;
+    const r = playRun({ region: m.site.region, seed: s.seed, cls, companion: cls === 'guardian' ? 'c_healer' : 'c_guardian', level: m.level + 3 /* wie in den gemessenen Laufbahnen, siehe chapters.play.ts */, boost: Number(env.BOOST ?? 1), ...(env.KIT ? { setups: [kit(cls, m.chapter, m.level + 1)] } : {}), bot: NORMAL, maxMin: 25, quest: s.quest, watch: (w, me, events) => {
       const step = Number.isNaN(x) ? 0 : Math.hypot(me.x - x, me.z - z), q = w.state.run.quest!; x = me.x; z = me.z; if (step > 3) { idle = 0; return; } walk += step; idle += step;
       if (q.done !== done || events.some((e) => e.type === 'hit' || e.type === 'boon' || e.type === 'pickup' || (e.type === 'room' && e.what === 'cleared')) || w.nearest(me.x, me.z, 18, (a) => a.team === 'foes' && !!a.mem.alert)) { done = q.done; empty = Math.max(empty, idle); idle = 0; }
       const held = q.carrier === me.id ? w.state.interactables.find((i) => i.kind === 'quest' && i.data.by === me.id) : undefined; if (held) { const d = (load.get(held.id) ?? 0) + step; load.set(held.id, d); carry = Math.max(carry, d); }

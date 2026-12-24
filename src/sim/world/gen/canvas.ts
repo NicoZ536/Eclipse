@@ -24,7 +24,7 @@ export const sdBox = (cx: number, cz: number, hw: number, hd: number, rot = 0, c
 };
 
 /** Spielart ab hier: dieselbe Requisite ohne Schnee und Eis (Einrichtung der Orte hinter vereisten Türen). Teilbar durch 2 bis 6, damit Körper und Modell zusammenbleiben. */
-export const THAWED = 60;
+export const THAWED = 1020;
 /** Requisiten, die von Haus aus Schnee oder Eis tragen */
 export const ICED = new Set<string>(['millstone', 'gearwork', 'pelt_rack', 'hearth', 'archive_shelf', 'lectern', 'book_pile', 'bell_frame', 'bath_stove', 'pipes', 'bath_tub', 'boat_wreck', 'net_rack', 'mooring', 'chain_link', 'drop_hammer', 'cold_forge', 'charcoal_kiln', 'bellows']);
 /** Kollisionsradius (bei scale 1) und Platzbedarf der Requisiten. */
@@ -35,11 +35,12 @@ export const COLLIDE: Partial<Record<PropKind, number>> = {
   tent: 1.3, crate: 0.5, barrel: 0.4, cart: 1.1, sled: 1, banner: 0.2, banner_torn: 0.2, cage: 0.8, weapon_rack: 0.6, bookshelf: 0.8, table: 0.8, urn: 0.25,
   campfire: 0.7, torch: 0.2, brazier: 0.4, lantern: 0.2, crystal_blue: 0.5, crystal_violet: 0.5, rune_stone: 0.5, monolith: 1.1, chain_pillar: 0.8, eclipse_shard: 0.7,
   lava_vent: 0.7, charred_tree: 0.4, obsidian: 0.7, giant_ribs: 1, forge_ruin: 2.4, anvil: 0.42,
+  ore_cart: 0.95, crane: 0.9, chimney: 1.25, glass_kiln: 2.15, glass_orbs: 0.95, coal_heap: 1.75, toll_bar: 0.6, roof_buried: 2.3, sun_link: 1.7, trip_hammer: 1.4, giant_skull: 2.8, fire_bowl: 2,
   ice_spire: 0.6, snow_drift: 0.8, sledge: 1.1, frozen_traveler: 0.45, frozen_fountain: 2.2, firewood: 0.8, child_bed: 0.9,
   lighthouse: 3.2, wind_stone: 1.2, dune_tent: 1.4, blind_mirror: 0.6, buried_colossus: 2.2, brass_lamp: 0.25, drafting_table: 0.8, sand_drift: 0.8, dead_palm: 0.4,
   millstone: 1.3, gearwork: 1, flour_sacks: 0.9, pelt_rack: 0.9, hearth: 1.2, archive_shelf: 0.8, lectern: 0.5, book_pile: 0.7, bell_frame: 1.6, bell_rope: 0.6, bath_stove: 1.1, pipes: 0.8, bath_tub: 0.95,
   boat_wreck: 1.4, net_rack: 0.9, mooring: 0.4, chain_link: 1, drop_hammer: 1.5, cold_forge: 1.3, charcoal_kiln: 1.7, bellows: 0.8,
-  ship_rib: 0.7, mast: 0.5, ship_stern: 3, figurehead: 0.8, anchor: 0.8, stilt_hut: 2.6, fish_rack: 0.9, smoke_hut: 1.8, buoy: 0.6, driftwood: 0.7, sea_stack: 1.5, bell_tower: 2.4, sail_tent: 1.4,
+  ship_rib: 0.7, mast: 0.5, ship_stern: 3, figurehead: 0.8, anchor: 0.8, stilt_hut: 2.6, fish_rack: 0.9, smoke_hut: 1.8, buoy: 0.6, driftwood: 0.7, giant_clam: 0.95, sea_stack: 1.5, bell_tower: 2.4, sail_tent: 1.4,
   /* Land im Morgen; durch Weizen und Beete geht man hindurch */ cloth_line: 1, haystack: 1.1, apple_tree: 0.35, farmhouse: 3.3, garden_bench: 0.7, loom: 1, long_table: 1.3, greenhouse_wall: 1.2, sundial: 0.55, swing: 0.3, beehive: 0.45,
   cellar_door: 1.7, prop_beam: 0.9, bunk: 0.95, candle_wall: 0.8, chalk_wall: 0.9, dug_earth: 0.8,
   b_smithy: 3.4, b_archive: 3.6, b_sanctuary: 3.6, b_market: 3, b_portal: 2.2,
@@ -55,6 +56,7 @@ const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
   crystal_blue: { y: 1, color: '#58b8ff', intensity: 10, range: 8, flicker: 0.05 }, crystal_violet: { y: 1, color: '#b06bff', intensity: 10, range: 8, flicker: 0.05 },
   eclipse_shard: { y: 1.4, color: '#c04bff', intensity: 13, range: 9, flicker: 0.12 }, rift: { y: 1.4, color: '#a53cff', intensity: 16, range: 10, flicker: 0.25 },
   lava_vent: { y: 0.6, color: '#ff5a1e', intensity: 14, range: 9, flicker: 0.25 }, forge_ruin: { y: 1.4, color: '#ff6a22', intensity: 20, range: 12, flicker: 0.25 },
+  chimney: { y: 1.2, color: '#ff6a22', intensity: 10, range: 8, flicker: 0.25 }, glass_kiln: { y: 1.4, color: '#ff8a3c', intensity: 22, range: 13, flicker: 0.2 }, sun_link: { y: 0.9, color: '#ff7a24', intensity: 12, range: 9, flicker: 0.15 }, fire_bowl: { y: 2.4, color: '#ff8a3c', intensity: 30, range: 16, flicker: 0.3 },
   candle_wall: { y: 1.3, color: '#ffbf70', intensity: 9, range: 7, flicker: 0.2 },
   ice_spire: { y: 1.2, color: '#8fd8ff', intensity: 8, range: 7, flicker: 0.04 }, frozen_fountain: { y: 1.6, color: '#8fd8ff', intensity: 14, range: 11, flicker: 0.04 },
   brass_lamp: { y: 1.8, color: '#ffc062', intensity: 15, range: 8.5, flicker: 0.12 }, lighthouse: { y: 6, color: '#ffe2ae', intensity: 30, range: 16, flicker: 0.02 },
@@ -65,7 +67,7 @@ export const BACK = Math.atan2(-1, -1);
 /** Hohes vorn im Raum würde die Bühne verdecken: Dort steht stattdessen die niedrige Fassung (null = nichts). */
 const LOW: Partial<Record<PropKind, PropKind | null>> = {
   tree_dead: 'stump', tree_pine: 'bush', tree_twisted: 'roots', tree_giant: 'roots', charred_tree: 'log', pillar: 'pillar_broken', statue: 'statue_broken', statue_giant: 'rubble', obelisk: 'rune_stone', monolith: 'rune_stone',
-  house_ruin: 'rubble', tower_ruin: 'rubble', gatehouse: 'rubble', forge_ruin: 'obsidian', chain_pillar: 'rubble', giant_ribs: 'bones', bookshelf: 'crate', banner: null, banner_torn: null, arch: null, arch_broken: 'rubble',
+  house_ruin: 'rubble', tower_ruin: 'rubble', gatehouse: 'rubble', forge_ruin: 'obsidian', chain_pillar: 'rubble', giant_ribs: 'bones', chimney: 'rubble', glass_kiln: 'glass_orbs', crane: 'crate', roof_buried: 'rubble', trip_hammer: 'crate', giant_skull: 'skull_pile', toll_bar: null, fire_bowl: 'brazier', bookshelf: 'crate', banner: null, banner_torn: null, arch: null, arch_broken: 'rubble',
   ice_spire: 'snow_drift', frozen_fountain: 'snow_drift', child_bed: 'crate', buried_colossus: 'rubble', dune_tent: 'crate', drafting_table: 'crate', dead_palm: 'stump', /* Windsteine bleiben auch vorn hoch: Ihr Schatten ist die Regel */
   ship_rib: 'driftwood', mast: 'driftwood', ship_stern: 'driftwood', figurehead: 'shells', stilt_hut: 'fish_rack', smoke_hut: 'crate', sea_stack: 'rock', bell_tower: 'rubble', sail_tent: 'crate',
   cellar_door: 'rubble', bunk: 'crate', candle_wall: 'candles', chalk_wall: 'rubble', prop_beam: 'rubble',
