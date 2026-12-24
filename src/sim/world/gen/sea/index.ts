@@ -13,7 +13,7 @@ import { planSides, populate, sprinkle } from '../populate';
 import { lowFront } from '../regions/shared';
 import type { RoomModule } from '../regions/types';
 import { RoomCtx } from '../stage';
-import { finalize } from '../validate';
+import { spread, finalize } from '../validate';
 import { AT, BARS, ISLES, SEA_H, SEA_W } from './layout';
 import { ISLE, PIER } from './isles';
 
@@ -57,7 +57,7 @@ function island(id: IsleId, rng: Rng, order: number, taken: string[]): Sheet {
     const p = l.pts[i]!, a = l.pts[i - 1]!, b = l.pts[i + 1]!; if (c.owner[c.idx(p.x, p.z)]) continue; const t = Math.atan2(b.x - a.x, b.z - a.z);
     for (const o of [-1, 1]) { const d = l.width / 2 + 0.2, x = p.x + Math.cos(t) * d * o, z = p.z - Math.sin(t) * d * o; c.prop(i % 8 ? c.rng.pick(['rock', 'driftwood', 'reeds']) : 'lantern', x, z, i % 8 ? { scale: 0.8, inSolid: true } : {}); }
   }
-  sprinkle(c, plan, ctx, 'mistsea'); lowFront(c); finalize(c, plan, 'veil', SOLID.water); c.tone(...GLOW);
+  sprinkle(c, plan, ctx, 'mistsea'); spread(c); lowFront(c); finalize(c, plan, 'veil', SOLID.water); c.tone(...GLOW);
   return { c, plan, dx: Math.round(at.x - plan.w / 2), dz: Math.round(at.z - plan.h / 2), landing };
 }
 function berth(c: MapCanvas, s: GenRoom, mid: Pt): Sheet['landing'] {
@@ -79,7 +79,7 @@ function pier(rng: Rng): Sheet {
   c.keep(sdCircle(room.x, room.z, room.r * 0.6), room, room.r); c.keep(sdCircle(at.x, at.z, 2.6), at, 3);
   // Ein erfundener Ausgang nach vorn, damit die Szenen seitlich stehen
   const way = [room, { x: room.x, z: room.z - room.r }]; plan.links.push({ a: room, b: room, kind: 'secret', pts: way, trail: way, width: 3 }); const x = new RoomCtx(c, plan, room, c.rng); plan.links = [];
-  PIER.shape?.(x); PIER.dress(x); finalize(c, plan, 'veil', SOLID.water); c.tone(...GLOW);
+  PIER.shape?.(x); PIER.dress(x); spread(c); finalize(c, plan, 'veil', SOLID.water); c.tone(...GLOW);
   return { c, plan, dx: AT.pier.x - n / 2, dz: AT.pier.z - n / 2, landing: at };
 }
 
