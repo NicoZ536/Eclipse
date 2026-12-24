@@ -8,6 +8,7 @@ import { World } from '../src/sim/World';
 import { bareLevel, generateLevel } from '../src/sim/world/generator';
 import { annexOf, withDoor } from '../src/sim/world/gen/annex';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
+import { startFight } from '../src/sim/world/encounters';
 import { use } from '../src/sim/world/interactables';
 import { run, setupFor } from './helpers';
 
@@ -47,6 +48,14 @@ describe('Hinein und wieder hinaus', () => {
   it('der Sieg richtet Liegende auf und holt zu dritt auch Verblutete zurück', () => {
     const { w, ps, inside, go } = party(3); go(); run(w, 3); const boss = w.state.actors.find((a) => a.boss)!; ps[1]!.dead = true; ps[1]!.hp = 0; w.clearStatus(ps[2]!, 'invulnerable'); w.damage(null, ps[2]!, { amount: 1e9, flat: true, element: 'physical' }); expect(ps[2]!.downed).toBe(true); ps[0]!.stats.maxHp = ps[0]!.hp = 1e7;
     for (let k = 0; k < 5 && !boss.dead; k++) { w.clearStatus(boss, 'invulnerable'); w.damage(ps[0]!, boss, { amount: 1e9, flat: true, element: 'arcane' }); run(w, 3); } expect(boss.dead).toBe(true); run(w, 1); expect(ps.map((p) => w.isAlive(p))).toEqual([true, true, true]); expect(inside()).toEqual([true, true, true]);
+  });
+  it('bricht beim Auftauen draußen ein Kampf los, geht es erst nach ihm hinein, und danach auch wieder hinaus', () => {
+    const map = withDoor(bareLevel(spec('mill', 3)), 'mill'), w = new World(spec('mill', 3), map); w.mem.spawned = Object.fromEntries(map.rooms.map((r) => [r.id, true])); const ps = [0, 1].map(() => w.addPlayer(setupFor('guardian', { story: ['boss_frost_nurse'] }))), door = w.state.interactables.find((i) => i.kind === 'ice_door' && !i.data.exit)!, exit = w.state.interactables.find((i) => i.data.exit)!, room = annexOf(map)!;
+    for (const p of ps) { const q = w.freeSpot(door.x + Math.sin(door.rot) * 1.6, door.z + Math.cos(door.rot) * 1.6, p.radius); p.x = p.px = q.x; p.z = p.pz = q.z; p.stats.maxHp = p.hp = 1e7; } w.drain(); use(w, door, ps[0]!); const d = w.drain().find((e) => e.type === 'dialog'); if (d?.type === 'dialog') w.command(ps[0]!.id, { cmd: 'dialog', dialogId: d.dialog.id, option: 'enter' });
+    const near = map.rooms.filter((r) => r !== room && r.type === 'combat').sort((a, b) => Math.hypot(a.x - door.x, a.z - door.z) - Math.hypot(b.x - door.x, b.z - door.z))[0]!, fight = startFight(w, near.id, { kind: 'arena', lock: true, waves: [[{ id: 'lost' }]] });
+    run(w, THAW + 1); expect(w.mem.door ?? null).toBeNull(); expect(w.mem.thaw).toBeTruthy(); for (const id of fight.ids) w.damage(null, w.actor(id)!, { amount: 1e9, flat: true, element: 'physical' }); run(w, 2.5); expect(fight.done).toBe(true); expect(w.mem.door?.id).toBe('mill');
+    // Gelangt die Gruppe nach dem Sieg anders hinaus, ist der Besuch trotzdem zu Ende.
+    w.mem.door.won = true; for (const p of ps) { const q = w.freeSpot(map.spawn.x, map.spawn.z, p.radius); p.x = p.px = q.x; p.z = p.pz = q.z; } run(w, 1.5); expect(w.mem.door).toBeNull(); expect(door.state).toBe(2); expect(exit).toBeTruthy(); expect(w.state.run.objective).not.toBe('Geht wieder hinaus');
   });
   it.each([1, 2, 3, 4])('%i Spieler: gemeinsam hinein, erst nach dem Sieg hinaus, die Tür ist danach leer', (n) => {
     const keep = DOORS.mill.warden; DOORS.mill.warden = 'snow_warden';

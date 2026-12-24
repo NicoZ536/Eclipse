@@ -15,7 +15,7 @@ import { showDialog } from '../dialogs';
 import type { Carry } from '../carry';
 import { whole } from '../events/keep';
 import { fightsOf, gatherHeroes, startFight, type Fight } from '../encounters';
-import { moveTo, spotInside } from '../rescue';
+import { isInside, moveTo, spotInside } from '../rescue';
 import { RULES, type Scene } from './rules';
 import './mill';
 import './lodge';
@@ -34,10 +34,11 @@ const placeRoom = (w: World, id: DoorId): MapRoom | undefined => w.map.rooms.fin
 const wardenOf = (w: World, v: Visit): Actor | null => (v.fight ? v.fight.ids.map((i) => w.actor(i)).find((a) => a?.boss && !a.dead) ?? null : null);
 const scene = (w: World, v: Visit, dt: number): Scene => ({ w, room: w.map.rooms.find((r) => r.id === v.roomId)!, dt, t: v.t, warden: wardenOf(w, v), m: v.m });
 
+const fighting = (w: World) => fightsOf(w).some((f) => f.active && !f.done);
 /** Was dem Eintreten im Weg steht, sonst null */
 function barrier(w: World): string | null {
   if (w.heroes.some((h) => h.downed && !h.dead)) return 'erst alle aufrichten';
-  if (fightsOf(w).some((f) => f.active && !f.done)) return 'nicht mitten im Kampf';
+  if (fighting(w)) return 'nicht mitten im Kampf';
   if (w.mem.thaw) return 'die Tür taut schon';
   return null;
 }
@@ -75,9 +76,9 @@ function win(w: World, v: Visit) {
   storyAll(w, `door_${v.id}`); storyAll(w, 'door_freed'); const run = w.state.run; (run.doors ??= []).push(v.id); if (downs(w) === v.downs) run.doorsClean = (run.doorsClean ?? 0) + 1; w.emit({ type: 'fx', fx: 'thaw', x: room.x, z: room.z, r: room.r, element: 'fire' }); spawnChest(w, room.id, room.x, room.z, 3); healOrb(w, room.x, room.z + 1.5, 0.4); raiseFallen(w, room); for (const p of w.players) if (p.downed && !p.dead) reviveActor(w, p, 0, 0.4);
   for (const p of w.players) { giveXp(w, p.id, DOOR.xp); w.toast(p.id, w.state.spec.door?.empty ? `${DOORS[v.id].name}: Der Wärter ist besiegt.` : freed(DOORS[v.id].sleepers), 'epic'); offerBoons(w, p.id, { title: 'Das Eis ist getaut' }); }
 }
-function leave(w: World, v: Visit) {
+function leave(w: World, v: Visit, /** steht schon draußen */ out = false) {
   const door = w.state.interactables.find((i) => i.id === v.door); if (!door) return; door.state = 2; w.mem.level = v.outside;
-  const at = { x: door.x + Math.sin(door.rot) * 1.8, z: door.z + Math.cos(door.rot) * 1.8 }; w.mem.door = null;
+  const at = { x: door.x + Math.sin(door.rot) * 1.8, z: door.z + Math.cos(door.rot) * 1.8 }; w.mem.door = null; if (out) return;
   w.heroes.filter((h) => !h.dead).forEach((h) => { const p = w.freeSpot(at.x, at.z, h.radius); moveTo(w, h, p, 'portal_pull'); });
 }
 
@@ -88,8 +89,10 @@ function notice(w: World, dt: number) {
   const l = lamp ? DOOR_SIGHT.lantern : DOOR_SIGHT.before, mate = w.state.actors.find((a) => a.kind === 'companion' && w.isAlive(a)); w.emit({ type: 'bark', actorId: (mate ?? by).id, text: l.text, tone: l.tone });
 }
 export function updateDoors(w: World, dt: number) {
-  const melt = w.mem.thaw as { t: number; i: number } | undefined; if (melt && (melt.t -= dt) <= 0) { w.mem.thaw = undefined; const i = w.state.interactables.find((o) => o.id === melt.i); if (i) enter(w, i); }
-  const v = visit(w); if (!v) { notice(w, dt); return; } v.t += dt; if (v.won) return;
+  const melt = w.mem.thaw as { t: number; i: number; told?: boolean } | undefined; // Bricht beim Auftauen draußen ein Kampf los, geht es erst danach hinein: Ein verriegelter Raum holte die Gruppe sonst nach dem Sieg über den Wärter zu sich zurück.
+  if (melt && (melt.t -= dt) <= 0 && fighting(w)) { if (!melt.told) { melt.told = true; for (const p of w.players) w.toast(p.id, 'Die Tür ist frei. Erst die Gegner, dann hinein!', 'info'); } } else if (melt && melt.t <= 0) { w.mem.thaw = undefined; const i = w.state.interactables.find((o) => o.id === melt.i); if (i) enter(w, i); }
+  const v = visit(w); if (!v) { notice(w, dt); return; } v.t += dt;
+  if (v.won) { const up = w.heroes.filter((h) => !h.dead); if (up.length && up.every((h) => !isInside(w, v.roomId, h))) { if ((v.m.awayT = (v.m.awayT ?? 0) + dt) > 1) leave(w, v, true); } else v.m.awayT = 0; return; } // anders hinausgelangt: Der Besuch ist trotzdem zu Ende
   // Wer nachträglich dazukommt oder hinausgerät, steht gleich wieder bei den anderen.
   if ((v.m.gatherT = (v.m.gatherT ?? 0) - dt) <= 0) { v.m.gatherT = 0.5; gatherHeroes(w, v.roomId, 0.5); }
   RULES[v.id]?.tick(scene(w, v, dt));

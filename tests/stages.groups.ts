@@ -8,10 +8,7 @@ import './helpers';
 import { readFileSync } from 'node:fs';
 import { storyOf } from '../src/sim/world/api';
 import { CAPTAIN_IDS, CLASS_IDS, DOOR_IDS, type CaptainId, type ClassId, type DifficultyId, type DoorId, type RegionId } from '../src/contracts/ids';
-import { BTN, type Actor, type PlayerSetup, type SimEvent } from '../src/contracts/sim';
-import { dist } from '../src/core/math';
-import { currentOrder } from '../src/sim/ai/orders';
-import { lamps } from '../src/sim/world/doors/archive';
+import type { Actor, PlayerSetup, SimEvent } from '../src/contracts/sim';
 import { CAPTAINS } from '../src/data/hunts/captains';
 import { DOORS } from '../src/data/doors';
 import { usePace } from '../src/data/pace';
@@ -23,7 +20,7 @@ import { bareLevel, generateLevel } from '../src/sim/world/generator';
 import { use } from '../src/sim/world/interactables';
 import { climb } from './climb.bot';
 import { drive, hero } from './ai.bot';
-import { act, playRun } from './world.bot';
+import { act, playRun, useRule } from './world.bot';
 import { spec } from './helpers';
 
 usePace(true);
@@ -72,11 +69,6 @@ function hunt(id: CaptainId, who: ClassId[], k: number): Row {
     const r = w.map.rooms.find((q) => q.id === roomId)!, was = w.state.run.hunt!.step; w.heroes.forEach((p, i) => { put(w, p, r.x + i - 1.5, r.z + 3); p.hp = p.stats.maxHp; });
     const o = watch(w, ps, 7, () => { for (const p of ps) drive(w, p, { seed: p.id }); }, () => w.state.run.hunt!.step !== was && !w.mem.fights.some((f: { roomId: number; done: boolean }) => f.roomId === roomId && !f.done)); all.minutes = +(all.minutes + o.minutes).toFixed(1); all.downs += o.downs; all.done += `${o.phase === 'victory' ? '1' : '0'}`; all.xp = o.xp; all.hurt = Math.max(all.hurt ?? 0, o.hurt ?? 0); if (o.phase !== 'victory') { all.phase = o.phase; break; }
   } return all;
-}
-/** Die Regel des Ortes: Wer im Dunkeln an einer Lampe oder im dichten Rauch an einem Blasebalg steht, benutzt sie. Allein tut es sonst der Begleiter. */
-function useRule(w: World, p: Actor) {
-  const id = w.mem.door?.id; if ((id !== 'archive' && id !== 'kiln') || !w.isAlive(p) || (id === 'archive' && lamps(w).some((i) => i.state === 1)) || (id === 'kiln' && currentOrder(w)?.kind !== 'hold')) return;
-  const it = w.state.interactables.find((i) => i.data.door === id && i.state === 0 && (i.kind === 'firebowl' || i.kind === 'lever') && dist(i.x, i.z, p.x, p.z) < 2); if (!it) return; const inp = w.inputs.get(p.id)!; inp.mx = inp.mz = 0; inp.buttons = BTN.interact;
 }
 /** Der Kampf hinter einer vereisten Tür */
 function door(id: DoorId, who: ClassId[], k: number): Row {

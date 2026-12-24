@@ -13,6 +13,8 @@ import { fightsOf } from '../src/sim/world/encounters';
 import { angleTo, dist } from '../src/core/math';
 import { bowls, isCold, stageOf } from '../src/sim/world/cold';
 import { drive, hero, type BotOpts } from './ai.bot';
+import { currentOrder } from '../src/sim/ai/orders';
+import { lamps } from '../src/sim/world/doors/archive';
 import { InteractableHandlers } from '../src/sim/registry';
 import { isleOf } from '../src/sim/world/gen/sea';
 import { spec } from './helpers';
@@ -58,6 +60,11 @@ export function hearth(w: World, h: Actor, before: Actor[], skip: Set<number>) {
   if (goal.state === 1 && d < 3.5) { if (!fight) inp.mx = inp.mz = 0; return; }
   const to = way(w, h, goal, true); if (!to) { skip.add(goal.id); return; } const a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a);
 }
+/** Die Regel des Ortes: Wer im Dunkeln an einer Lampe oder im dichten Rauch an einem Blasebalg steht, benutzt sie. Allein tut es sonst der Begleiter. */
+export function useRule(w: World, p: Actor): boolean {
+  const id = w.mem.door?.id; if ((id !== 'archive' && id !== 'kiln') || !w.isAlive(p) || (id === 'archive' && lamps(w).some((i) => i.state === 1)) || (id === 'kiln' && currentOrder(w)?.kind !== 'hold')) return false;
+  const it = w.state.interactables.find((i) => i.data.door === id && i.state === 0 && (i.kind === 'firebowl' || i.kind === 'lever') && dist(i.x, i.z, p.x, p.z) < 2); if (!it) return false; const inp = w.inputs.get(p.id)!; inp.mx = inp.mz = 0; inp.buttons = BTN.interact; return true;
+}
 /** Unterstadt: Lauscht ein Boss, bleibt der Bot stehen. Sollen Glocken klingen, läutet jeder die ihm nächste freie. */
 function underRule(w: World, h: Actor): boolean {
   if (!w.isAlive(h)) return false; const b = w.state.actors.find((a) => !a.dead && (a.defId === 'councilman' || a.defId === 'town_crier')); if (!b) return false; const inp = w.inputs.get(h.id)!, c = b.action, stop = () => { inp.mx = inp.mz = inp.buttons = 0; };
@@ -68,7 +75,7 @@ function underRule(w: World, h: Actor): boolean {
 }
 /** Ein Schritt des Laufbots, auch für den Dauerlauf im Browser (e2e/dauerlauf.mjs) */
 export function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
-  const foe = w.nearest(h.x, h.z, 16, (a) => a.team === 'foes' && !!a.mem.alert && !!navOf(w).waypoint(h.x, h.z, a.x, a.z, h.radius)), partner = w.heroes.find((o) => o.kind === 'player' && o !== h && o.downed && !o.dead); drive(w, h, { ...bot, seed: h.id }); if (bot?.rules && underRule(w, h)) return; const run = w.mem.chase !== undefined && !w.state.run.quest?.complete; if ((foe && !run) || h.downed || partner) return;
+  const foe = w.nearest(h.x, h.z, 16, (a) => a.team === 'foes' && !!a.mem.alert && !!navOf(w).waypoint(h.x, h.z, a.x, a.z, h.radius)), partner = w.heroes.find((o) => o.kind === 'player' && o !== h && o.downed && !o.dead); drive(w, h, { ...bot, seed: h.id }); if (bot?.rules && (underRule(w, h) || useRule(w, h))) return; const run = w.mem.chase !== undefined && !w.state.run.quest?.complete; if ((foe && !run) || h.downed || partner) return;
   const inp = w.inputs.get(h.id)!; inp.buttons = 0; inp.mx = inp.mz = 0;
   const quest = w.state.run.quest, up = w.state.run.climb, won = up ? !w.mem.botClimbs && up.rest && up.height > 0 : quest ? quest.complete && (quest.kind !== 'dark' || !!bot?.home || quest.done >= quest.need) : w.state.run.bossDown, things = explore && !run ? w.state.interactables.filter((i) => i.state === 0 && !!i.prompt && !skip.has(i.id) && ['chest', 'resource', 'shrine', 'campfire', 'exit_portal', 'quest', 'chain_bolt', 'sun_cloth', 'sun_shutter', ...(bot?.stages ? ['ice_door', 'hunt_track'] : [])].includes(i.kind) && (i.kind !== 'ice_door' || (!i.data.shut && !!InteractableHandlers.get('ice_door').canUse!(w, i, h))) && (!i.kind.startsWith('sun_') || !i.data.arena) && (i.kind !== 'quest' || calm(w, i.roomId)) && (i.id === h.mem.botThing || dist(i.x, i.z, h.x, h.z) < 22) && (i.kind !== 'exit_portal' || w.state.run.phase !== 'active')) : [];
   // Ein einmal gewähltes Objekt bleibt Ziel, sonst pendelt der Bot zwischen zweien
