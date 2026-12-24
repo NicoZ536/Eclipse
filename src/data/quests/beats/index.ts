@@ -14,3 +14,5 @@ import './bridge';
 // Versunkenes Heiligtum
 import './flood';
 import './whirl';
+// Wälder
+import './woods';

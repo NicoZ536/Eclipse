@@ -9,17 +9,18 @@ const driftBank = scene([G.shallow, 3], [['driftwood', -1.8, -1.2, 0.6], ['drift
 const fisher = scene([G.dirt, 3], [['!smoke_hut', 0, -1.4], ['fish_rack', -3.2, 0.4, 0.4], ['net_rack', 3.2, 0.2, -0.4], ['boat', 1.6, 2.2, 1.2], ['barrel', -1.7, 1.4]]);
 
 // ------------------------------------------------------------ Im Kiesbett des Totenbachs
-const BROOK: Spot[] = [[0, 112], [20, 98], [48, 66], [84, 90], [122, 78], [144, 36], [150, 0]];
+const BROOK: Spot[] = [[0, 112], [20, 98], [48, 66], [84, 90], [122, 78], [152, 60], [128, 26], [116, 0]];
 export const letters: Place = {
-  soil: G.shallow, track: 'stream', wide: 7, via: { 'S-A': [[30, 76]], 'A-B': [[64, 64], [74, 92]], 'B-C': [[102, 100]], 'C-D': [[126, 50]] },
-  courses: [{ fill: SOLID.water, pts: BROOK, half: 19, span: 'ford', rough: 3 }],
-  land(c) { patch(c, SOLID.cliff, 92, 118, 13); patch(c, SOLID.cliff, 40, 28, 13); patch(c, SOLID.cliff, 158, 84, 13); },
+  soil: G.shallow, track: 'stream', wide: 7, via: { 'S-A': [[30, 76]], 'A-B': [[64, 64], [74, 92]], 'B-C': [[102, 100]], 'E-D': [[158, 36]] },
+  courses: [{ fill: SOLID.water, pts: BROOK, half: 18, span: 'ford', rough: 3 }],
+  land(c) { patch(c, SOLID.cliff, 92, 118, 13); patch(c, SOLID.cliff, 40, 28, 13); patch(c, SOLID.cliff, 158, 100, 13); },
   strew: { kinds: ['rock', 'driftwood', 'reeds', 'rock'], gap: 3.8, chance: 0.4, scale: [0.6, 1.1] }, mottle: [[G.dirt, 9, 0.5], [G.moss, 6, 0.74]],
   rooms: {
     S: room('Die weggespülte Brücke', lay(1.8, [scene([G.dirt, 2.6], [['arch_broken', 0, -1.2, 0, 1], ['bridge_rail', -2.2, 0.2, 1.2], ['lantern', 2, 0.6], ['crate', 1.4, -0.4, 0.4, 0.8]])], [8, 1, ['reeds', 'rock']])),
     A: room('Die erste Kiesbank', lay(2.6, [fisher, driftBank], [10, 1.2, ['reeds', 'rock', 'tree_twisted']]), floor(G.dirt, 6.5, 2.4)),
     B: room('Der Biberdamm', lay(2.6, [W.fallenGiant, driftBank], [9, 1.2, ['reeds', 'log', 'rock']]), floor(G.dirt, 6, 2.4)),
     C: room('Lager auf der Sandbank', lay(2.6, [S.deadCamp, W.shelter], [9, 1.2, ['reeds', 'driftwood', 'rock']]), floor(G.dirt, 7, 2.2)),
+    E: room('Die Stromschnelle', lay(2.4, [S.rocks, driftBank], [9, 1.2, ['rock', 'rock', 'reeds']]), floor(G.dirt, 5, 2.4)),
     D: room('Der alte Fischplatz', lay(3, [scene([G.wood, 3.6], [['!stilt_hut', 0, -1.4], ['fish_rack', -4, 0.8, 0.6], ['net_rack', 4, 0.6, -0.5], ['boat', -2.4, 2.6, 1.4], ['lantern', 2, 2.2]]), driftBank], [10, 1.2, ['reeds', 'rock']]), floor(G.dirt, 7.5, 2.2)),
   },
   rim: { kinds: ['reeds', 'rock', 'bush', 'tree_twisted'], chance: 0.35 }, litter: { kinds: ['reeds', 'fern'], chance: 0.14 },
@@ -32,13 +33,14 @@ const toll = scene([G.stone, 3.6], [['!gatehouse', 0, -1.6, 0, 0.9], ['banner_to
 export const ford: Place = {
   track: 'cart', wide: 7, tracks: { 'A-B': 'earth' }, via: { 'A-B': [[56, 60]], 'B-C': [[100, 52]] },
   courses: [{ fill: SOLID.water, pts: [[46, 0], [54, 30], [58, 66], [52, 100], [60, 136]], half: 8, span: 'ford', rough: 2 }, { fill: SOLID.water, pts: [[88, 0], [100, 30], [102, 60], [106, 100], [98, 136]], half: 8, span: 'plank', rough: 2 }],
-  strew: { kinds: ['stump', 'barrel', 'rock', 'crate'], gap: 4.4, chance: 0.32, scale: [0.7, 1] }, land(c) { patch(c, SOLID.cliff, 146, 116, 12); patch(c, SOLID.cliff, 18, 34, 13); },
+  strew: { kinds: ['stump', 'barrel', 'rock', 'crate'], gap: 4.4, chance: 0.32, scale: [0.7, 1] }, land(c) { patch(c, SOLID.cliff, 18, 34, 13); },
   forms: { B: { k: 'blobs', of: [[0, 0, 0.95], [-0.2, 0.7, 0.6]] }, E: { k: 'oval', w: 1.15, d: 0.9 } },
   rooms: {
     S: room('Die Karrenspur', lay(1.8, [S.wreck], [8, 1, ['fence', 'tree_pine']])),
     A: room('Der überfallene Wagen', lay(2.8, [wagon, S.cages], [9, 1.2, ['fence', 'tree_pine', 'bush']]), floor(G.dirt, 6)),
     B: room('Die Insel im Fluss', lay(2.6, [T.sidePortal, driftBank, fisher], [9, 1.2, ['reeds', 'tree_twisted', 'rock']]), floor(G.moss, 5)),
     C: room('Das Zollhaus', lay(3, [toll, W.palisade], [10, 1.2, ['fence', 'torch', 'fence']]), floor(G.stone, 6)),
+    H: room('Die Lagerhütten', lay(2.6, [S.garrison, wagon], [8, 1.2, ['fence', 'barrel', 'tree_pine']])),
     E: room('Der Anleger', lay(2.8, [scene([G.wood, 3.6], [['!stilt_hut', 0, -1.4], ['mooring', -3.4, 1], ['mooring', 3.4, 1], ['boat', 2.4, 2.4, 1.3], ['lantern', -2, 2]]), S.well], [8, 1.2, ['reeds', 'fence', 'lantern']])),
   },
 };
@@ -65,15 +67,16 @@ export const flour: Place = {
 const sick = scene([G.corrupted, 3], [['!tree_dead', 0, -1, 0, 2], ['roots', -1.8, 0, 0.5, 1.7], ['roots', 1.9, -0.2, 2, 1.7], ['mushroom_glow', -2.8, 0.8], ['reeds', 3, 0.4], ['skull_pile', 1.4, 1.4]]);
 const weir = scene([G.wood, 3.4], [['!gearwork', 0, -0.8, 0, 1.2], ['prop_beam', -2.8, -0.2, 0.3], ['prop_beam', 2.8, -0.3, -0.3], ['reeds', -4, 0.4], ['reeds', 4, 0.3], ['lantern', 1.6, 1.6]]);
 export const spring: Place = {
-  soil: G.moss, track: 'moss', via: { 'S-A': [[66, 150]], 'A-B': [[70, 116]], 'B-C': [[70, 92]], 'C-D': [[70, 76]], 'D-E': [[62, 38]] },
-  courses: [{ fill: SOLID.water, pts: [[66, 170], [72, 140], [64, 118], [72, 96], [66, 74], [72, 48], [88, 22]], half: 5.5, span: 'ford', rough: 2.2 }],
-  land(c) { patch(c, SOLID.water, 28, 86, 11, 4); patch(c, SOLID.water, 112, 110, 10, 4); patch(c, SOLID.cliff, 100, 18, 14); patch(c, SOLID.cliff, 58, 12, 12); },
+  soil: G.moss, track: 'moss', via: { 'S-A': [[64, 148]] },
+  courses: [{ fill: SOLID.water, pts: [[62, 170], [68, 140], [66, 122], [72, 102], [68, 80], [70, 60], [72, 38], [54, 28]], half: 5.2, span: 'ford', rough: 2.2 }],
+  land(c) { patch(c, SOLID.water, 28, 86, 11, 4); patch(c, SOLID.water, 112, 110, 10, 4); patch(c, SOLID.cliff, 100, 18, 14); patch(c, SOLID.cliff, 40, 8, 11); },
   strew: { kinds: ['reeds', 'mushroom_glow', 'roots', 'tree_dead', 'stump'], gap: 3.8, chance: 0.36, scale: [0.7, 1.1] }, mottle: [[G.shallow, 6, 0.66], [G.corrupted, 8, 0.72]],
   rooms: {
     S: room('Der trübe Bach', lay(1.8, [scene([G.shallow, 2.6], [['well', 0, -0.4], ['barrel', -1.8, 0], ['reeds', 1.9, 0.2], ['lantern', -1, 1.2]])], [8, 1, ['reeds', 'tree_pine']])),
     A: room('Fauler Regen', lay(2.6, [sick, S.deadfall], [10, 1.2, ['tree_dead', 'reeds', 'roots']])),
     B: room('Zwischen den Tümpeln', lay(2.4, [S.rocks, W.elderTree], [9, 1.2, ['reeds', 'fern']]), (x) => { if (x.spots[0] !== undefined) W.pool(x, x.spots[0], 3); }),
     C: room('Die Brutwurzel', lay(2.6, [sick, sick], [10, 1.2, ['roots', 'tree_dead', 'mushroom_glow']]), floor(G.corrupted, 5)),
+    H: room('Die toten Weiden', lay(2.4, [S.deadfall, sick], [9, 1.2, ['tree_dead', 'reeds', 'fern']])),
     D: room('Das alte Wehr', lay(2.8, [weir, S.rocks], [10, 1.2, ['reeds', 'roots', 'rock']]), floor(G.shallow, 5)),
     E: room('Die Quelle', lay(2.8, [W.elderTree, W.mossChapel], [9, 1.2, ['fern', 'rock', 'mushroom_glow']]), (x) => { x.mid().paint(6, G.shallow, 1.4); x.mid().paint(3, G.stone, 0.8); }),
   },

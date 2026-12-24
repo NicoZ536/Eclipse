@@ -12,7 +12,7 @@ const circles = scene([G.moss, 3], [['lantern', -2.4, 0.6], ['bones', -0.6, 0.4]
 const brink = scene([G.dirt, 3.2], [['!tree_giant', 0, -1.2, 0, 1.1], ['roots', -2.8, 0.6, 0.5, 1.5], ['roots', 2.7, 0.4, 2, 1.5], ['rock', -3.8, -0.6], ['mushroom_glow', 1.6, 1.8]]);
 export const fog: Place = {
   wild: true, track: 'procession', tracks: { 'B-D': 'moss', 'D-C': 'moss' }, glades: true,
-  land(c) { band(c, SOLID.cliff, [[76, 2], [98, 48], [118, 88], [119, 122], [128, 156]], 11, 3); patch(c, SOLID.water, 64, 84, 10); patch(c, SOLID.ruin, 118, 20, 14); },
+  land(c) { band(c, SOLID.cliff, [[76, 2], [98, 48], [118, 88], [119, 122], [128, 156]], 11, 3); patch(c, SOLID.water, 64, 84, 10); patch(c, SOLID.ruin, 112, 12, 15); },
   courses: [{ fill: SOLID.void, pts: [[76, 0], [98, 48], [118, 88], [119, 122], [128, 158]], half: 6, span: 'trunk' }],
   strew: { kinds: ['rock', 'tree_twisted', 'gravestone', 'roots'], gap: 4.4, chance: 0.3 },
   rooms: {
@@ -20,6 +20,7 @@ export const fog: Place = {
     F: room('Die Nebelmulde', lay(2.8, [S.deadCamp, S.rocks], [8, 1.2, ['fern', 'tree_dead', 'roots']]), (x) => { if (x.spots[1] !== undefined) W.pool(x, x.spots[1], 3.2); }),
     B: room('Der Rand des Grabens', lay(3, [brink, T.sidePortal], [8, 1.3, ['tree_twisted', 'rock']]), floor(G.stone, 5)),
     D: room('Unter dem Wurzelteller', lay(2.8, [W.fallenGiant, S.deadfall], [8, 1.3, ['roots', 'tree_pine', 'fern']])),
+    H: room('Die stillen Steine', lay(2.4, [T.colonnade, S.deadfall], [8, 1.3, ['pillar_broken', 'fern', 'tree_pine']]), floor(G.stone, 4)),
     E: room('Der letzte Wegstein', (x) => { place(x, 2.8, T.templeFront, T.colonnade); lining(x, 10, 1.4, (s, i) => s.put(i % 3 ? 'obelisk' : 'rune_stone', 0, 0, 0, { scale: 0.8 })); }, (x) => { T.precinct(x, BACK, 1.1); x.mid().paint(7, G.moss, 1.4); x.mid().paint(3.4, G.stone, 0.8); }),
   },
 };
@@ -32,7 +33,7 @@ const tents = scene([G.dirt, 4], [['!tent', -2.2, -1.4, 0.4], ['!tent', 2.2, -1.
 const sawpit = scene([G.wood, 3.4], [['!farmhouse', 0, -2.6, 0, 0.8], ['log', -3.6, 1.6, 1.4, 1, 1], ['long_table', 3.8, 1.2, 0.3], ['lantern', -2, 2.6], ['woodpile', 2, 2.6, 0.2]]);
 export const cutters: Place = {
   soil: G.dirt, track: 'cart', wide: 8, sight: { kind: 'tree_pine', size: 0.45, scale: 1.7 },
-  land(c) { patch(c, SOLID.cliff, 78, 72, 11); patch(c, SOLID.cliff, 20, 78, 16); },
+  land(c) { patch(c, SOLID.cliff, 78, 72, 11); patch(c, SOLID.cliff, 18, 62, 11); },
   forms: { A: { k: 'blobs', of: [[0, 0, 0.95], [-0.5, 0.5, 0.6], [0.6, -0.3, 0.6]] }, B: { k: 'oval', w: 1.25, d: 0.85 }, C: { k: 'blobs', of: [[0, 0, 1], [0.35, -0.55, 0.6], [-0.5, -0.4, 0.6]] }, E: { k: 'oval', w: 1.2, d: 0.95, rot: 0.3 }, F: { k: 'box', w: 1.1, d: 0.85, cut: 4, rough: 1.2 } },
   strew: { kinds: ['stump', 'stump', 'stump', 'log'], gap: 3.4, chance: 0.5 },
   rooms: {
@@ -41,6 +42,7 @@ export const cutters: Place = {
     B: room('Das Lager der Wächter', lay(3.2, [tents, S.garrison], [9, 1.2, ['stump', 'fence', null]])),
     C: room('Der Stapelplatz', lay(3.6, [stack, stack, W.timberYard], [9, 1.2, ['stump', null, 'log']])),
     E: room('Am Holzkran', lay(3.4, [crane, stack, S.wreck], [9, 1.2, ['stump', 'woodpile', null]])),
+    H: room('Die Schleifspur', lay(3, [stack, W.stumps], [9, 1.2, ['stump', 'log', null]])),
     F: room('Der Sägeplatz', lay(3.4, [sawpit, stack], [8, 1.2, ['stump', 'lantern', 'fence']]), floor(G.wood, 4.6, 1)),
     G: room('Unter der letzten Kiefer', lay(2.6, [S.deadfall], [8, 1.1, ['tree_pine', 'fern']])),
   },
@@ -54,7 +56,7 @@ const traps = scene([G.dirt, 3.4], [['cage', -2.3, -1.4, 0.3], ['cage', 2.2, -1.
 const perch = scene([G.stone, 2.6], [['!tower_ruin', 0, -1.4, 0, 0.8], ['banner_torn', -2.6, 0.6, 0.2], ['banner_torn', 2.6, 0.5, -0.2], ['skull_pile', 1.4, 1.8], ['torch', -1.6, 2]]);
 export const hunter: Place = {
   fill: SOLID.forest, soil: G.dirt, track: 'hollow', sight: { kind: 'tree_dead', size: 0.4, scale: 1.8 },
-  land(c, p) { for (const l of p.links) band(c, SOLID.cliff, l.pts.filter((_, i) => i % 4 === 0 || i === l.pts.length - 1).map((q) => [q.x, q.z]), 9, 3); patch(c, SOLID.cliff, 108, 122, 22, 3); far(c, [['tree_dead', 84, 48, 0, 1.5], ['tree_dead', 24, 92, 0, 1.5], ['giant_ribs', 88, 100, 1, 1.4], ['tree_twisted', 130, 88, 0, 1.8]]); },
+  land(c, p) { for (const l of p.links) band(c, SOLID.cliff, l.pts.filter((_, i) => i % 4 === 0 || i === l.pts.length - 1).map((q) => [q.x, q.z]), 9, 3); patch(c, SOLID.cliff, 128, 126, 22, 3); far(c, [['tree_dead', 84, 48, 0, 1.5], ['tree_dead', 24, 92, 0, 1.5], ['giant_ribs', 88, 100, 1, 1.4], ['tree_twisted', 130, 88, 0, 1.8]]); },
   forms: { B: { k: 'oval', w: 1.2, d: 0.8, rot: -0.7 }, C: { k: 'oval', w: 1.15, d: 0.8, rot: 0.6 }, D: { k: 'oval', w: 1.25, d: 0.8, rot: -0.5 }, E: { k: 'oval', w: 1.05, d: 1, rough: 1 } },
   strew: { kinds: ['bones', 'rock', 'tree_dead', 'stump'], gap: 4.2, chance: 0.4 },
   rooms: {
@@ -63,6 +65,7 @@ export const hunter: Place = {
     B: room('Fallenplatz im Graben', lay(2.6, [S.cages, traps], [8, 1.2, ['tree_dead', 'skull_pile']])),
     C: room('Unter dem Ansitz', lay(2.6, [perch, S.rocks], [8, 1.2, ['rock', 'tree_dead', 'bones']])),
     D: room('Die Schießgasse', lay(2.6, [perch, W.palisade], [8, 1.2, ['rock', 'fence', 'tree_dead']])),
+    F: room('Die Gasse der Käfige', lay(2.4, [S.cages, S.rocks], [8, 1.2, ['rock', 'tree_dead', 'skull_pile']])),
     E: room('Der Rabenturm im Graben', lay(3, [scene([G.stone, 4], [['!tower_ruin', 0, -1, 0, 1.1], ['cage', -4, 0.6, 0.5], ['cage', 4, 0.4, -0.5], ['skull_pile', -2, 2.4], ['brazier', 2.4, 2.4], ['banner_torn', 0, 3]]), T.hangTree], [12, 1.2, ['fence', 'fence', 'tree_dead', 'torch']]), floor(G.stone, 6, 2.4)),
   },
   rim: { kinds: ['tree_dead', 'tree_dead', 'tree_twisted', 'roots'], chance: 0.5 }, litter: { kinds: ['bones', 'fern'], chance: 0.1, step: 4 },
@@ -95,14 +98,16 @@ export const thorns: Place = {
 const kneeling = scene([G.moss, 3.6], [['~giant_ribs', 0, -2.4, 0, 1.4, 1], ['candles', -1.8, 1.2], ['candles', 1.8, 1.2], ['skull_pile', 0, 0.4], ['gravestone', -3, 0.2, 0.2], ['gravestone', 3, 0.2, -0.2]]);
 export const stag: Place = {
   wild: true, track: 'procession', wide: 7,
-  via: { 'A-L': [[84, 116]], 'A-R': [[116, 84]], 'L-X': [[46, 86]], 'R-X': [[86, 46]] },
-  land(c) { patch(c, SOLID.ruin, 40, 40, 32, 4); patch(c, SOLID.water, 82, 82, 12); patch(c, SOLID.cliff, 16, 86, 14); patch(c, SOLID.cliff, 86, 16, 14); },
+  via: { 'A-L': [[84, 116]], 'A-R': [[116, 84]], 'M-X': [[32, 66]], 'N-X': [[66, 32]] },
+  land(c) { patch(c, SOLID.ruin, 40, 40, 32, 4); patch(c, SOLID.water, 82, 82, 12); patch(c, SOLID.cliff, 14, 116, 11); patch(c, SOLID.cliff, 116, 14, 11); },
   strew: { kinds: ['gravestone', 'tree_dead', 'candles'], gap: 4.2, chance: 0.35 },
   rooms: {
     S: room('Das Hirschtor', lay(1.8, [scene([G.stone, 3], [['~giant_ribs', 0, -2, 0, 1.3, 1], ['candles', -1.6, 0.8], ['candles', 1.6, 0.8], ['rune_stone', -2.6, 0], ['rune_stone', 2.6, 0]])], [8, 1, ['tree_dead', 'lantern']])),
     A: room('Wo sich der Weg teilt', lay(2.8, [T.mossIdol, W.antlerShrine], [10, 1.3, ['gravestone', 'candles', 'tree_dead']]), floor(G.stone, 5)),
     L: room('Die linke Stange', lay(2.8, [kneeling, S.graves], [9, 1.3, ['tree_dead', 'gravestone']])),
     R: room('Die rechte Stange', lay(2.8, [kneeling, T.colonnade], [9, 1.3, ['tree_dead', 'pillar_broken']])),
+    M: room('Die letzten Opfergaben', lay(2.4, [W.antlerShrine], [8, 1.3, ['tree_dead', 'candles']])),
+    N: room('Die umgestürzten Götter', lay(2.4, [T.mossIdol], [8, 1.3, ['pillar_broken', 'tree_dead']])),
   },
   rim: { kinds: ['tree_dead', 'tree_dead', 'tree_pine', 'roots'], chance: 0.4 },
 };

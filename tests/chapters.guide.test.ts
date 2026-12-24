@@ -33,7 +33,7 @@ it('lässt jede Meldung der Aufträge so lange stehen, dass man sie lesen kann',
   for (const c of Object.values(CHAPTERS)) for (const q of [...c!.stages.map((s) => s.story), ...c!.pool, c!.boss]) for (const t of [...q.found, q.won]) expect(toastMs(t) / 1000, t).toBeGreaterThanOrEqual(Math.min(6, t.length / 17)); expect(toastMs('Gespeichert')).toBe(2500);
 });
 it('sagt auch während der Wellen, wofür man kämpft', () => {
-  const q = CHAPTERS.citadel!.stages[4]!.story, w = new World({ ...spec('citadel'), quest: { id: q.id, kind: q.kind, step: 'story', stage: 4, level: 25, site: q.sites[0]!, beats: ['guard', 'guard', 'guard'] /* mit eigenem Ablauf führt der die Zeile */ } }), p = w.addPlayer(setupFor()), r = markRooms(w)[0]!; p.x = p.px = r.x; p.z = p.pz = r.z;
+  const q = CHAPTERS.citadel!.stages[4]!.story, w = new World({ ...spec('citadel'), quest: { id: q.id, kind: q.kind, step: 'story', stage: 4, level: 25, site: q.sites[0]!, beats: ['guard', 'guard', 'guard'] /* Abläufe führen ihre eigene Zeile */ } }), p = w.addPlayer(setupFor()), r = markRooms(w)[0]!; p.x = p.px = r.x; p.z = p.pz = r.z;
   for (let i = 0; i < 60; i++) w.step(1 / 30); expect(w.state.run.objective).toMatch(/^Wächter des ersten Bolzens: Welle 1 von \d$/);
 });
 describe('Was ein Auftrag erzählt', () => {

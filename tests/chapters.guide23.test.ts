@@ -87,7 +87,7 @@ describe('Unterwegs', () => {
   it('Im letzten Kampf der Jagd nennt das Ziel den Gegner, bei Siegeln steht da, welches gerade bewacht wird', () => {
     const seen = new Set<string>(); const watch = (w: World) => void seen.add(w.state.run.objective);
     playRun({ region: 'valtheris', seed: 56433, cls: 'guardian', level: 8, boost: 1.6, maxMin: 12, quest: quest('valtheris', 'valtheris_wall', 'hunt', 'v_mauer', 8, 'wall_captain'), watch });
-    playRun({ region: 'valtheris', seed: 96028, cls: 'guardian', level: 10, boost: 1.6, maxMin: 12, quest: quest('valtheris', 'valtheris_seals', 'seals', 'v_koenig', 10), watch });
+    playRun({ region: 'valtheris', seed: 96028, cls: 'guardian', level: 10, boost: 1.6, maxMin: 12, quest: { ...quest('valtheris', 'valtheris_seals', 'seals', 'v_koenig', 10), beats: ['guard', 'guard', 'guard'] /* Abläufe führen ihre eigene Zeile */ }, watch });
     const l = [...seen]; expect(l).toContain('Bezwingt: Die Mauerhauptfrau'); expect(l.some((t) => /[Ss]iegel.*Welle 1 von 2/.test(t)), l.join(', ')).toBe(true); expect(l.filter((t) => /^Überlebt|alle Gegner/.test(t))).toEqual([]);
   }, 120000);
 });
