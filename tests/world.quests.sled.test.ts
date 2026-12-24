@@ -8,6 +8,7 @@ import { World } from '../src/sim/World';
 import { isWarm } from '../src/sim/world/cold';
 import { giveHandover, readHandover, takeHandover } from '../src/sim/world/handover';
 import { markThing, questOf } from '../src/sim/world/quests';
+import { beatAt } from '../src/sim/world/quests/beats';
 import { QUEST_USE } from '../src/sim/world/quests/use';
 import { quiet, unrest } from '../src/sim/world/quiet';
 import { setupFor, spec } from './helpers';
@@ -58,6 +59,11 @@ describe('Schlittenzug', () => {
     let moves = 0, last = -1; const r = playRun({ region: 'frostcrown', seed: 505, cls: 'guardian', level: 28, boost: 1.6, maxMin: 25, quest: quest('f_pass'), move: (w) => { const q = questOf(w); if (!q.done || q.done === last || q.complete || !quiet(w)) return null; last = q.done; moves++; const a = w.players[0]!, n = new World({ ...w.state.spec }, w.map), b = n.addPlayer(structuredClone(a.setup!)); takeHandover(n, b, readHandover(JSON.parse(JSON.stringify({ v: 1, ticket: 't', characterId: 'c', rev: 1, openRun: 'r', ...giveHandover(w, a.id) })))!, { repair: repairItem, known: new Set() }); n.addCompanion(b.id, 'c_healer', b.level); return { w: n, heroes: [b] }; } });
     expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); expect(moves).toBeGreaterThan(0);
   }, 180_000);
+  it('beginnt der Ablauf im nächsten Raum mitten im Sturm, legt sich der Sturm, und es geht weiter', () => {
+    const w = new World({ ...spec('frostcrown', 404), quest: quest('q_frost_soup') }); const p = w.addPlayer(setupFor('shade')), b = beatAt(w, 0)!; w.step();
+    w.mem.sled.started = true; w.mem.sled.wait = -1; w.step(); expect(w.mem.sled.wait).toBeLessThan(0); put(p, b.room); for (let i = 0; i < 30 && b.phase === 'wait'; i++) w.step(); expect(b.phase).toBe('run'); w.step();
+    expect(w.mem.sled.wait).toBeGreaterThan(0); for (let i = 0; i < 60; i++) w.step(); expect(w.state.run.objective).not.toMatch(/Schneesturm/);
+  });
   it.each([['frost_soup', 1], ['frost_soup', 4], ['frost_sled', 2]] as const)('%s auf dem eigenen Abschnitt zu %i: Abläufe, dann ohne Sturm in den letzten Raum, dort endet es', (id, n) => {
     const legs = new Set<string>(), storms: number[] = []; let crew = 0; const r = playRun({ region: 'frostcrown', seed: 404, party: CLASS_IDS.slice(0, n), level: 28, boost: 1.6, maxMin: 25, quest: quest(`q_${id}`, id), watch: (w) => { const q = questOf(w); legs.add(w.state.run.objective.replace(/ [(·].*/, '')); if (w.mem.sled.wait <= 0) storms.push(q.done); crew = Math.max(crew, w.mem.moment?.crew?.length ?? 0); } });
     expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); const w = r.w, end = w.map.rooms.find((o) => o.tags.includes('end'))!, s = w.state.interactables.find((i) => i.data.sled)!, gate = w.state.interactables.find((i) => i.kind === 'exit_portal')!;

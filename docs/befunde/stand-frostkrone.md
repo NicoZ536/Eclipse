@@ -2,7 +2,7 @@
 
 Zweig `claude/eclipse-j-inhalte`, Grundlage Fassung 43 (`main`, 58c4fe03). `RELEASED = 1` steht in einem eigenen Commit (b68e5a72). Nimmt man ihn zurück, ist es eine Fassung ohne neue Etappe.
 
-**Reihenfolge geändert:** Zuerst werden die Missionen des Grundspiels umgebaut (`docs/MISSIONEN.md` auf `claude/kind-ptolemy-tos089`). Dieser Stand ruht bis dahin und wird dann darauf gehoben. Eine Fassungsnummer hat er noch nicht.
+**Überholt:** Der Umbau der Missionen ist fertig. Der aktuelle Stand steht in `frostkrone-46.md`, dieser Bericht beschreibt die Fassung davor.
 
 ## Ergebnis: in sich fertig und geprüft
 | Frage | Antwort |

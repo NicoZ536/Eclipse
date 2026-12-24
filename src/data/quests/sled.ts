@@ -46,6 +46,7 @@ addQuest('sled', {
   update(w, dt) {
     const q = questOf(w), m = memo(w), s = sledOf(w); if (q.complete) { if (m.by) letGo(w, m); s.prompt = ''; hearth(w, m, s); return; }
     const held = beatAt(w, q.done)?.phase === 'run'; // Während eines Ablaufs wartet der Schlitten: Ofen und Sturm halten still
+    if (held && stormy(m)) m.wait = LULL[0]; // begänne er mitten im Sturm, hieße es sonst für immer „Bleibt beim Schlitten“
     if (m.started && !held) m.glow = Math.max(0, m.glow - (dt / BURN) * (stormy(m) ? DRAFT : 1));
     if (m.glow < 0.3 && !m.low) { m.low = true; tell(w, m.wood ? 'Der Ofen wird kalt. Legt Holz nach!' : 'Der Ofen wird kalt. An der Schneewehe liegt neues Holz!', 'bad'); } else if (m.glow > LOW) m.low = false;
     if (m.glow <= 0 && s.data.heat) { fx(w, s, 'bowl_out', 'ice', 1.6); tell(w, 'Der Ofen ist aus. Zündet ihn wieder an!', 'bad'); }
