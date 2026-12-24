@@ -69,7 +69,7 @@ export class StatusVisuals {
     const L = u.uLine.value, line = rim ? lin(rim[0]) : el ? lin(el) : gone ? null : this.base; // Umriss wechselt von Tusche zur Bedeutungsfarbe
     if (line) { const q = L.w < 0.05 ? 1 : Math.min(1, dt * 9); L.x += (line.r - L.x) * q; L.y += (line.g - L.y) * q; L.z += (line.b - L.z) * q; } if (line || L.w) { L.w = damp(L.w, line ? flick : 0, 12, dt); if (!line) rest(L); }
     const lw = u.uLineW, wide = rim ? rim[1] : el ? 1.9 + 0.3 * Math.sin(t * 3.2) : this.base ? 1.05 : 1, was = lw.value; if (was !== wide) { const now = damp(was, wide, 10, dt); lw.value = Math.abs(now - wide) < GONE ? wide : now; }
-    const alive = a.dead || gone ? 0 : 1; this.overlay('flame', burn * alive, '#ff6a1c', dt, t); this.overlay('shield', a.shield > 0 && !this.f.model.armour && !rime ? alive * 0.9 : 0, '#6fb4ff', dt, t); this.overlay('ice', frozen * alive, '#a8e4ff', dt, t); this.overlay('rime', rime * alive, '#9fdcfa', dt, t);
+    const alive = a.dead || gone ? 0 : 1; this.overlay('flame', burn * alive, '#ff6a1c', dt, t); this.overlay('shield', a.shield > 0 && !this.f.model.armour && !this.f.model.cover && !rime ? alive * 0.9 : 0, '#6fb4ff', dt, t); this.overlay('ice', frozen * alive, '#a8e4ff', dt, t); this.overlay('rime', rime * alive, '#9fdcfa', dt, t);
   }
   dispose() { for (const [k, o] of this.overlays) giveBack(k, o.m.material as THREE.ShaderMaterial); this.overlays.clear(); }
 }
