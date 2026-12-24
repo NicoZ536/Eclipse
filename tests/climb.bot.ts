@@ -28,7 +28,7 @@ export function climb(o: ClimbOpts = {}): Climb {
     }
     out.events.push(...ev.filter((e) => e.type === 'bossIntro' || e.type === 'toast' || e.type === 'runEnd')); out.most = Math.max(out.most, w.state.run.enemiesLeft); o.watch?.(w, ev);
     if (c.height !== last) { out.pace.push(Math.round(w.state.time - since)); last = c.height; since = w.state.time; out.foes.push([...foes].sort()); foes = new Set(); }
-    if (c.rest && o.home && c.height >= o.home && (w.state.time - since > 15 || !w.state.interactables.some((i) => i.kind === 'chest' && i.state === 0 && heroes.some((h) => dist(h.x, h.z, i.x, i.z) < 14)) && w.state.time - since > 3) /* erst die Truhe */) { w.endRun(true); w.step(); break; }
+    if (c.rest && o.home && c.height >= o.home) { w.mem.botClimbs = false; /* jetzt öffnet er die Truhe und geht durch das Portal */ if (w.state.time - since > 20) { w.endRun(true); w.step(); break; } }
     if (w.state.time - since > 240) { out.stuck = `${w.state.run.objective} | Raum ${w.mem.climb.at} ${w.mem.climb.phase} ${w.mem.climb.task} | ${heroes.map((h) => `${h.x.toFixed(1)},${h.z.toFixed(1)}`).join(' ')} | Ziel ${JSON.stringify(w.state.run.goal)} | ${w.state.run.enemiesLeft} Gegner`; break; }
   }
   out.height = w.state.run.climb!.height; out.minutes = +(w.state.time / 60).toFixed(1); out.phase = w.state.run.phase; return out;

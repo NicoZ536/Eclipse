@@ -2,7 +2,7 @@ import type { CharacterSave, ItemInstance, ProfileSave, WorldSave } from '../con
 import type { EffectRef, FigureLook, PlayerSetup, StatBlock } from '../contracts/sim';
 import type { AffixStat, AttributeId } from '../contracts/meta';
 import { ATTRIBUTE_IDS } from '../contracts/meta';
-import type { ClassId, Element, EquipSlot } from '../contracts/ids';
+import type { ClassId, Element, EquipSlot, RegionId } from '../contracts/ids';
 import { EQUIP_SLOTS, RARITIES } from '../contracts/ids';
 import { clamp } from '../core/math';
 import { usedElements } from '../sim/elements';
@@ -19,7 +19,7 @@ import { questFlags } from './chapters';
 import { hintFlags } from './hints';
 import { topLevel, waitingRegion } from './run';
 import { boardPick } from '../data/hunts/jobs';
-import { HUNTS_READY } from '../data/stages';
+import { GRIT, HUNTS_READY, easeFlag } from '../data/stages';
 
 /** Wirkung eines Attributpunkts. Das Hauptattribut der Klasse erhöht zusätzlich die Kraft. */
 export const ATTRIBUTE_EFFECT = {
@@ -64,7 +64,7 @@ export function collectEffects(c: CharacterSave): EffectRef[] {
   out.push(...setEffects(items), ...wornTraits(items)); return out;
 }
 /** Geschichts-Flags für NPC-Dialoge und Fundstücke; Zählwerke der Ziele (n_…) bleiben außen vor. */
-const storyFlags = (p: WorldSave, c: CharacterSave, top: number): string[] => { const wait = waitingRegion(p, top); return [...Object.keys(p.story.flags).filter((f) => !f.startsWith(COUNTER)), ...(wait ? [waitFlag(wait.id)] : []), ...questFlags(p), ...hintFlags(p, c)]; };
+const storyFlags = (p: WorldSave, c: CharacterSave, top: number): string[] => { const wait = waitingRegion(p, top); return [...Object.keys(p.story.flags).filter((f) => !f.startsWith(COUNTER)), ...(wait ? [waitFlag(wait.id)] : []), ...questFlags(p), ...hintFlags(p, c), ...(Object.keys(GRIT) as RegionId[]).filter((r) => p.story.flags[`${COUNTER}failed_${r}`]).map(easeFlag)]; };
 const tierOf = (it?: ItemInstance) => Math.max(0, RARITIES.indexOf(it?.rarity ?? 'common'));
 
 /** So viele Level wiegt es auf, wenn alle Eigenschaften zum Helden passen */

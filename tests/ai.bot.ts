@@ -12,6 +12,7 @@ import { navOf } from '../src/sim/ai/nav';
 import { shadeFor } from '../src/sim/ai/shade';
 import { gearCurve } from '../src/sim/ai';
 import { angleTo, dist } from '../src/core/math';
+import { GRIT } from '../src/data/stages';
 import { spec } from './helpers';
 
 export interface BotOpts { /** liest Spuren, jagt den Hauptmann und geht durch vereiste Türen */ stages?: boolean; /** Dunkle Stunde: nach dem ersten Riss heim */ home?: boolean; /** Reaktionszeit in s */ react?: number; /** Anteil erkannter Gefahren */ alert?: number; /** hält Bossmechaniken ein */ orders?: boolean; seed?: number; /** Anteil der Zeit, in der er zögert, statt anzugreifen (für menschliches Tempo) */ slack?: number; /** spielt überlegt: löst sich angeschlagen oder umringt vom Gegner, nutzt Nebeltritt dafür und greift von hinten an */ guile?: boolean }
@@ -83,7 +84,9 @@ export function arenaWorld(o: { region?: RegionId; seed?: number; r?: number; di
   const region = o.region ?? 'valtheris', seed = (o.seed ?? 5) + 1000 * Number(process.env.SEED_SHIFT ?? 0), w = new World({ ...spec(region, seed), difficulty: o.difficulty ?? 'wanderer' }, arenaMap(region, seed, o.r ?? 14)); w.mem.spawned = { 0: true }; return w;
 }
 /** Held mit üblicher Ausrüstung seiner Stufe (als Faktor auf Kraft und Leben); `boost` weicht davon ab */
-export function hero(w: World, cls: ClassId, level: number, gear = 1) { const boost = gear * gearCurve(level); const c = newCharacter('Bot', cls); c.level = level; const s = buildSetup(newProfile(), c); s.stats.power *= boost; s.stats.maxHp *= boost; return w.addPlayer(s); }
+/** Wer nach Kapitel 5 so weit ist, hat Türen, Jagdbrett und Schmiede hinter sich und ist entsprechend stärker (gemessen: docs/befunde/fortschritt-etappen.md). Die Kampftests prüfen Regeln und Dauer eines Bosses mit einem Helden, der dorthin passt. */
+const earned = (w: World) => { const g = GRIT[w.state.spec.regionId]; return g ? (g.hp + g.power) / 2 : 1; };
+export function hero(w: World, cls: ClassId, level: number, gear = 1) { const boost = gear * gearCurve(level) * earned(w); const c = newCharacter('Bot', cls); c.level = level; const s = buildSetup(newProfile(), c); s.stats.power *= boost; s.stats.maxHp *= boost; return w.addPlayer(s); }
 
 export interface FightResult { won: boolean; time: number; downs: number; events: SimEvent[]; w: World; phases: number[]; /** Verblutete */ deaths: number; heroes: Actor[]; damageShare: number; casts: Map<string, number> }
 export interface FightOpts extends BotOpts { region?: RegionId; cls?: ClassId; cls2?: ClassId; /** ganze Gruppe, ersetzt cls und cls2 */ party?: ClassId[]; /** je Tick vor dem Schritt */ each?(w: World, t: number): void; companion?: CompanionId | null; level?: number; foes?: EnemyId[]; boss?: boolean; max?: number; difficulty?: DifficultyId; boost?: number; keep?: boolean; /** Arenaradius; echte Bossarenen haben 17 */ r?: number }
