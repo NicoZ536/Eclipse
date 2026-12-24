@@ -17,9 +17,9 @@ export function partyOf(s: GameSession): FilmCast | null {
   return { hero: first!, mate: second ? { defId: second.classId, look: second.look } : mate ? { defId: mate.defId, look: { ...mate.look! } } : null, ...(rest.length ? { more: rest } : {}) };
 }
 /** Der Abschluss der Frostkrone zeigt den Morgen nach der Finsternis. Wer als Gast dabei war und selbst noch nicht so weit ist, sieht ihn nicht. */
-export const filmFits = (id: FilmId, story: ProfileSave['story']): boolean => id !== 'f_close' || story.bosses.eclipse_heart !== undefined;
-/** Nach dem Boss eines Kapitels und nach dem ersten Sieg über Edda. Freie Expeditionen und spätere Siege zeigen nichts. */
+export const filmFits = (id: FilmId, story: ProfileSave['story']): boolean => (id !== 'f_close' && id !== 'm_close') || story.bosses.eclipse_heart !== undefined;
+/** Nach dem Boss eines Kapitels und nach dem ersten Sieg über Edda oder Albrecht. Freie Expeditionen und spätere Siege zeigen nichts. */
 export function filmDue(s: GameSession | null): FilmDue | null {
   const run = s?.state.run; if (!run || run.phase !== 'victory') return null;
-  const id = run.regionId === 'frostcrown' ? (run.firstWin && (!run.quest || run.quest.step === 'boss') ? 'f_close' : null) : pace().chapters && run.quest?.step === 'boss' && run.quest.complete ? chapterFilm(run.regionId) : null, cast = id && partyOf(s!); return id && cast ? { id, cast } : null;
+  const id = run.regionId === 'frostcrown' ? (run.firstWin && (!run.quest || run.quest.step === 'boss') ? 'f_close' : null) : run.regionId === 'morningland' ? (run.firstWin && (!run.quest || run.quest.step === 'boss') ? 'm_close' : null) : pace().chapters && run.quest?.step === 'boss' && run.quest.complete ? chapterFilm(run.regionId) : null, cast = id && partyOf(s!); return id && cast ? { id, cast } : null;
 }

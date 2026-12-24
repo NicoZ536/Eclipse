@@ -107,6 +107,17 @@ export const SITES: Site[] = [
   site('f_hof', 'frostcrown', 'Zwinger', 'Im alten Burghof', { keep: 'G N M L D H I J O R X', start: 'G', marks: 'D J X', end: 'N', slots: { X: 'key' } }),
   site('f_tal', 'frostcrown', 'Talseite', 'Auf der Talseite', { keep: 'S A C D F G H I J K', start: 'S', marks: 'F H J', end: 'A' }),
   site('f_ober', 'frostcrown', 'Talseite', 'Unter dem Gletscher', { keep: 'J O N M K L P X F', start: 'J', marks: 'M L X', end: 'O', slots: { X: 'key' } }),
+  // ---- Land im Morgen
+  site('m_felder', 'morningland', 'Bachtal', 'Auf den Feldern am Mühlbach', { keep: 'S A B C D E F K G H', start: 'S', marks: 'D F H', end: 'A' }),
+  site('m_haus', 'morningland', 'Bachtal', 'Vor dem Sommerhaus', { keep: 'K I L M G H N O X B', start: 'K', marks: 'L H X', end: 'I', slots: { X: 'key' } }),
+  site('m_obst', 'morningland', 'Obsthang', 'Unten am Obsthang', { keep: 'S A B C D E G H I J M', start: 'S', marks: 'D H J', end: 'A' }),
+  site('m_garten', 'morningland', 'Obsthang', 'In den Gärten am Hang', { keep: 'G F R H M J O N P X', start: 'G', marks: 'R J X', end: 'F', slots: { X: 'key' } }),
+  site('m_dorf', 'morningland', 'Talgrund', 'In den Dörfern im Talgrund', { keep: 'S A B C D F G H I J', start: 'S', marks: 'C F J', end: 'A' }),
+  site('m_park', 'morningland', 'Talgrund', 'Im alten Park', { keep: 'I J K L M N O P X H', start: 'I', marks: 'K M X', end: 'J', slots: { X: 'key' } }),
+  // Der Weg zu Albrecht
+  site('m_albrecht_1', 'morningland', 'Bachtal', 'Der Wintergarten', { keep: 'S B K I L M N X', start: 'S' }),
+  site('m_albrecht_2', 'morningland', 'Obsthang', 'Der Wintergarten', { keep: 'S A H M R F G X', start: 'S' }),
+  site('m_albrecht_3', 'morningland', 'Talgrund', 'Der Wintergarten', { keep: 'S A C F H I L N X', start: 'S' }),
   // Der Weg zu Edda
   site('f_edda_1', 'frostcrown', 'Kehren', 'Der Schlittenhof', { keep: 'S A C H I J M N X', start: 'S' }),
   site('f_edda_2', 'frostcrown', 'Zwinger', 'Der Schlittenhof', { keep: 'S A C K F M G N X', start: 'S' }),

@@ -239,6 +239,30 @@ const VIGNETTES: Record<string, Vignette> = {
   /** Rückweg in den Wald: gefällte Stämme um die alte Wurzel */
   frost_resin: set([G.moss, 2.7], [['log', -2.3, -1.4, 0.2, 0.8, 1], ['stump', 2.2, -1.2, 0, 0.9], ['stump', 2.9, 0.1, 1, 0.7], ['fern', -1.8, 0.7]]),
   /** Rückweg in die Aschelande: warme Steine, sauber gestapelt */
+  // ------------------------------------------------------------ Land im Morgen
+  /** Wer hier lag, hat aufgeräumt: Schuhe in Reihe, ein Bündel, die Laterne aus */
+  morning_trail: (s, n) => { s.paint(2.8, G.grass, 0.6, 0, -0.3); for (const k of [-1, 1]) s.put('straw_mat', k * 2.2, -0.9 - 0.3 * k, k * 0.3, { scale: 0.8 }); s.put(n === 0 ? 'fence' : 'cloth_line', 0, -2.6, 0.05); s.put('lantern', -2.8, 0.5); },
+  /** Webstube: Garn in Kisten, das fertige Tuch hängt daneben */
+  morning_looms: set([G.wood, 3], [['cloth_line', -2.9, -1.6, 0.4, 0.9], ['crate', 2.3, -1.1, 0.4, 0.8], ['crate', 3, -0.2, 0.9, 0.7], ['urn', -2.2, 0.3, 0, 0.8]], ['candles', 1.9, 0.6]),
+  /** Vor dem Käfig steht ein gedeckter Stuhlplatz, den keiner erreicht */
+  morning_witness: set([G.stone, 2.8], [['table', 2.6, -1.4, 0.4, 0.85], ['garden_bench', -2.7, -1.5, 0.4, 0.8], ['cloth_line', 0, -2.9]], ['lantern', 2.6, 0.5]),
+  /** Bei den Kisten altes Kirchengerät, an der Glocke Blumen für den ersten Morgen */
+  morning_bell: (s, n) => { s.paint(2.8, G.tile, 0.6, 0, -0.3); if (n === 2) { for (const k of [-1, 1]) { s.put('flower_bed', k * 2.7, -1.2, k * 0.4, { scale: 0.8 }); s.put('candles', k * 2, 0.8); } s.put('garden_bench', 0, -2.9, 0, { scale: 0.9 }); return; } s.put('bookshelf', 0.6, -2.3, 0, { scale: 0.8 }); s.put('urn', -2, -1, 0, { scale: 0.8 }); s.put('candles', 1.8, 0.2); },
+  /** Eine Bank am Weg: Hier hat jemand gewartet und sich nicht weiter getraut */
+  morning_lantern: (s, n) => { s.paint(2.9, G.path, 0.8, 0, 0.3); s.put(n === 2 ? 'sun_gate' : 'garden_bench', 0, -2.8, 0, { scale: 0.9 }); for (const k of [-1, 1]) s.put(n === 2 ? 'flower_bed' : 'fence', k * 2.9, -1.4, k * 0.5, { scale: 0.85 }); },
+  /** Der leere Pfahl und zertretenes Korn */
+  morning_scarecrow: set([G.field, 3.2], [['haystack', -2.6, -1.4, 0.3, 0.7], ['fence', 2.4, -1.5, -0.2, 0.9], ['log', 0.2, -2.6, 0.1, 0.7, 0], ['haystack', 3.1, 0.3, 1, 0.5]]),
+  morning_apples: set([G.grass, 2.8], [['apple_tree', -0.6, -3.2, 0, 0.9], ['crate', 2.4, -0.8, 0.4, 0.8], ['barrel', -2.4, -0.7, 0, 0.8]]),
+  morning_dark: (s) => { s.paint(3.1, G.corrupted, 1.2, 0, -0.2); arc(s, 'fence', 4, 2.7, { scale: 0.7 }); s.put('tree_dead', 0, -3.2, 0, { scale: 0.8 }); s.put('straw_mat', 1.6, 0.9, 0.7, { scale: 0.7 }); },
+  morning_sleepless: set([G.grass, 2.8], [['straw_mat', -2.2, -1, 0.4, 0.9], ['bush', 2.4, -1.7, 0, 0.8], ['stump', 2.2, -0.2, 0, 0.7], ['flower_bed', 0, -2.8]]),
+  morning_beacon: (s, n) => { s.paint(2.8, G.dirt, 0.7, 0, -0.3); if (n === 2) { arc(s, 'rock', 6, 2.3, { scale: 0.55 }); s.put('garden_bench', 0, -3.3, 0, { scale: 0.85 }); return; } s.put('stump', 1.9, -1.2, 0, { scale: 0.8 }); s.put('fence', -1.6, -2, 0.2, { scale: 0.8 }); s.put('log', 2.6, 0, 0.5, { scale: 0.6, variant: 0 }); },
+  morning_bells: set([G.stone, 2.8], [['long_table', 0, -2.9, 0, 0.7], ['urn', -2.4, -0.8, 0, 0.8], ['urn', 2.4, -0.8, 0, 0.8]], ['lantern', -2.5, 0.8]),
+  morning_names: set([G.grass, 2.9], [['gravestone', -2.4, -1.2, 0.2, 0.9], ['gravestone', 2.3, -1.4, -0.2, 0.9], ['flower_bed', 0, -2.6, 0, 0.8]], ['candles', 1.5, 0.7]),
+  /** Drei Betten, von hart bis weich */
+  morning_nap: (s, n) => { s.paint(2.7, G.grass, 0.7, 0, -0.3); if (n === 0) { s.put('haystack', -1.9, -1.9, 0.3, { scale: 0.7 }); s.put('haystack', 1.9, -2.1, 1, { scale: 0.6 }); } else if (n === 1) { s.put('straw_mat', -2.2, -0.9, 0.3); s.put('bush', 2, -1.8, 0, { scale: 0.8 }); } else { s.put('apple_tree', 0, -3.2, 0); s.put('flower_bed', -2.3, -1.2, 0.3, { scale: 0.8 }); } },
+  /** Rückweg in die Aschelande: ein Zimmer, das nie fertig wurde */
+  morning_glass: set([G.wood, 2.7], [['bookshelf', -0.8, -2.4, 0, 0.8], ['crate', 2.2, -1, 0.4, 0.7], ['child_bed', 2.7, -2.2, -0.3, 0.8]], ['brazier', -2.4, -0.6]),
+  morning_roses: set([G.moss, 2.7], [['bush', -2.2, -1.4, 0.2, 0.9], ['bush', 2.2, -1.5, 1, 0.8], ['fern', 1.7, 0.6], ['stump', -2.6, 0.3, 0, 0.7]]),
   frost_stones: set([G.ash, 2.7], [['rock', -1.9, -1.2, 0.3, 0.9], ['rock', -2.6, -0.4, 1.1, 0.7], ['rubble', 1.9, -1.4], ['crate', 2.6, -0.3, 0.4, 0.8]], ['brazier', 0.2, -2.1]),
 };
 export const hasVignette = (id: string) => id in VIGNETTES;

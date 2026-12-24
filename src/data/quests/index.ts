@@ -9,3 +9,4 @@ import './hold';
 import './salvage';
 import './dark';
 import './sled';
+import './dawn';

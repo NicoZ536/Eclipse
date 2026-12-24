@@ -236,7 +236,7 @@ export interface MapSpec { regionId: RegionId; seed: number; difficulty: Difficu
 // ---------------------------------------------------------------- Aufträge
 
 /** Auftragsarten, jede mit eigenem Ziel und eigenem Ende: Spuren suchen, Gefangene befreien, Siegel brechen, Jagd, Geleit, Feuer halten, Bergen, Dunkle Stunde, Boss */
-export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled';
+export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled' | /** Morgenzug, nur im Land im Morgen */ 'dawn';
 /** Ein Auftrag, wie er aufbricht. Klein und JSON-fähig; Texte stehen unter `id` in data/chapters. */
 export interface QuestSpec {
   /** z. B. `woods.fog` */ id: string; kind: QuestKind;
