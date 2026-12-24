@@ -5,6 +5,7 @@ import type { Actor, MapRoom, Shape, Zone } from '../../../contracts/sim';
 import { TAU, dist } from '../../../core/math';
 import { solidAt } from '../../../sim/movement';
 import type { World } from '../../../sim/World';
+import { stalk } from '../../events/kit';
 import { fightIn, healOrb } from '../../../sim/world/api';
 import { inRoom } from '../../../sim/world/encounters';
 import { endRoom, markRooms, questOf, tell } from '../../../sim/world/quests';
@@ -37,11 +38,17 @@ const once = (m: MomentMem, key: string): boolean => !m[key] && (m[key] = true);
 const goal = (w: World, n: number) => questOf(w).marks[n]!;
 const mid = (w: World, n: number): MapRoom => markRooms(w)[n]!;
 
+/** Wer eine ruhige Station verlässt, wird unterwegs einmal angefallen: So liegen nie mehr als vierzig Meter ohne Ereignis dazwischen. */
+function waylay(w: World, m: MomentMem, room: string, text: string) {
+  const r = w.map.rooms.find((o) => o.name === room); if (!r || m.laid) return; if (!m.been) { m.been = up(w).some((p) => inRoom(r, p, -2)); return; }
+  const p = up(w)[0]; if (!p || up(w).some((o) => inRoom(r, o, 3)) || foes(w, p.x, p.z, 16).some((a) => a.mem.alert)) return; m.laid = true; stalk(w, p, 'shadeling', 2 + w.players.length, 7); tell(w, text, 'bad');
+}
+
 // ------------------------------------------------------------ Geschichte
 /** Mit jeder zweiten Welle geht das Tor ein Stück weiter auf, und ein Strahl Sonnenlicht fegt durch den Hof. */
 addMoment('cit_gate', {
   tick(w, _dt, m) {
-    const h = w.mem.hold as { lit?: boolean; wave?: number } | undefined, r = mid(w, 2); if (!h?.lit || !h.wave || h.wave % 2 || m.beam === h.wave) return; m.beam = h.wave;
+    waylay(w, m, 'Wachhof', 'Hinter euch kommen Schattlinge aus dem Wachhof!'); const h = w.mem.hold as { lit?: boolean; wave?: number } | undefined, r = mid(w, 2); if (!h?.lit || !h.wave || h.wave % 2 || m.beam === h.wave) return; m.beam = h.wave;
     const n = h.wave / 2; tell(w, n === 1 ? 'Das Tor steht einen Spalt offen. Dahinter ist Sonnenlicht!' : n === 2 ? 'Das Tor ist halb offen, und das Licht wird stärker!' : 'Nur noch ein Stück! Das Licht verbrennt sie!', 'good'); shake(w, r.x, r.z - 11, 0.5);
     for (let i = -n; i <= n; i++) aid(w, { x: r.x, z: r.z - 11.5, rot: i * 0.3, shape: { k: 'rect', l: 25, w: 2.6 }, look: 'prism_ray', arm: 1 + (i + n) * 0.22, hit: 2.6, status: [{ id: 'dazzled', dur: 5 }] });
   },
@@ -77,6 +84,7 @@ addMoment('cit_anchors', {
 const VOICES = ['„Bruder, hörst du das? Schritte!“', '„Sie haben die Splitter dabei. Alle vier!“', '„Kommt näher. Aber passt auf, die Kette zwingt uns zu kämpfen.“', '„Wir halten uns zurück, so lange wir können.“'];
 addMoment('cit_heart', {
   tick(w, _dt, m) {
+    waylay(w, m, 'Letzte Rast vor dem Herzen', 'Schattlinge! Sie wollen euch nicht zum Herzen lassen.');
     const b = w.map.rooms.find((r) => r.type === 'boss')!, on: Record<number, true> = (m.on ??= {});
     for (const r of w.map.rooms) { const n = Object.keys(on).length; if (r === b || on[r.id] || r.type === 'start' || n >= 4 || !up(w).some((p) => inRoom(r, p, -2)) || fightIn(w, r.id)) continue; on[r.id] = true; tell(w, VOICES[n], 'good'); glow(w, r.x, r.z, 4.4, 600, 'signal_light', 0.05); healOrb(w, r.x, r.z + 2, 0.25); ringOut(w, r.x, r.z, 'sound_ring', 'spirit', 3, 3, 0.2); }
     if (Object.keys(on).length > 3 && up(w).some((p) => inRoom(b, p, -1)) && once(m, 'four')) { tell(w, 'Alle vier Splitter leuchten. Die Sonne steht euch bei!', 'good'); for (const p of up(w)) { w.status(p, 'fortify', 12); w.status(p, 'empower', 30); fx(w, 'shrine_bless', p.x, p.z, 3, 'spirit'); } }
@@ -122,7 +130,7 @@ addMoment('cit_dark', {
   tick(w, dt, m) {
     const r = mid(w, 2); if (questOf(w).marks[2]!.done || !fightIn(w, r.id)) { if (m.lights) { w.state.zones = w.state.zones.filter((z) => !(m.lights as number[]).includes(z.id)); m.lights = undefined; } return; }
     w.state.mood.eclipse = 1; if (!m.lights) { tell(w, 'Das letzte Licht geht aus! Kämpft bei den Kerzen, dort seid ihr stärker.', 'bad'); m.lights = [0, 1, 2].map((i) => { const a = (i / 3) * TAU + 0.5, p = w.freeSpot(r.x + Math.sin(a) * 6.4, r.z + Math.cos(a) * 6.4, 0.6, r); return w.spawnZone({ look: 'lone_light', element: 'spirit', team: 'heroes', ownerId: 0, x: p.x, z: p.z, shape: { k: 'circle', r: 3 }, life: 1e5 }).id; }); }
-    if (!every(m, 'beat', dt, 0.5)) return; for (const id of m.lights as number[]) { const z = w.state.zones.find((o) => o.id === id); if (z) for (const p of up(w)) if (dist(p.x, p.z, z.x, z.z) < 3.2) { w.status(p, 'empower', 1); w.status(p, 'fortify', 1); } }
+    if (!every(m, 'beat', dt, 0.5)) return; for (const id of m.lights as number[]) { const z = w.state.zones.find((o) => o.id === id); if (z) for (const p of up(w)) if (dist(p.x, p.z, z.x, z.z) < 3.2) { w.status(p, 'empower', 1); w.status(p, 'fortify', 1); w.heal(null, p, p.stats.maxHp * 0.012); } }
   },
 });
 /** Zerspringt ein Kristall, schießt das verschluckte Licht heraus und springt von Kristall zu Kristall. */
@@ -150,6 +158,7 @@ addMoment('cit_preacher', {
 /** Drei Laternen stehen auf dem Dach. In ihrem Licht hat der Schleicher keinen Schatten, in dem er sich verstecken kann. */
 addMoment('cit_prowler', {
   tick(w, dt, m) {
+    waylay(w, m, 'Dachgarten', 'Der Schleicher schickt euch Schattlinge entgegen!');
     const a = boss(w), r = mid(w, 2); if (!a || !inRoom(r, a)) return;
     if (once(m, 'lit')) { tell(w, 'Corvins Laternen brennen noch! Lockt den Schleicher in ihr Licht.', 'good'); m.at = [0, 1, 2].map((i) => { const t = (i / 3) * TAU + 0.9, p = w.freeSpot(r.x + Math.sin(t) * 7, r.z + Math.cos(t) * 7, 0.6, r); w.spawnZone({ look: 'lamp_light', element: 'fire', team: 'heroes', ownerId: 0, x: p.x, z: p.z, shape: { k: 'circle', r: 3.2 }, life: 1e5 }); return p; }); }
     if (every(m, 'beat', dt, 0.4) && (m.at as { x: number; z: number }[]).some((p) => dist(p.x, p.z, a.x, a.z) < 3.4)) { w.clearStatus(a, 'invisible'); w.status(a, 'vulnerable', 1.2); w.status(a, 'dazzled', 1.2); }
@@ -157,9 +166,9 @@ addMoment('cit_prowler', {
 });
 /** Brennt eine Laterne, läuft das Licht von selbst den Gang entlang, eine Laterne nach der anderen bis zum nächsten Ziel. */
 addMoment('cit_lanterns', {
-  mark(w, n, m) { (m.run ??= []).push({ s: null, n }); },
+  mark(w, n, m) { (m.run ??= []).push({ s: null, n }); if (n === 2) { const g = goal(w, 2); glow(w, g.x, g.z, 4.6, 180, 'lamp_light', 0.05); tell(w, 'Bleibt im Schein der Laterne, dort erholt ihr euch!', 'good'); } },
   tick(w, dt, m) {
     const l = laneOf(w); if (!l || !m.run?.length || !every(m, 'step', dt, 0.45, 0)) return; const r = m.run[0] as { s: number | null; n: number }; r.s ??= l.stops[r.n + 1]!; const end = l.stops[r.n + 2] ?? l.length; r.s += 4.5; if (r.s > end) { m.run.shift(); return; }
-    const p = l.pts[Math.max(0, l.far.findIndex((v) => v >= r.s!))]!; glow(w, p.x, p.z, 2.6, 60, 'lamp_light', 0.012); aid(w, { x: p.x, z: p.z, shape: { k: 'circle', r: 3 }, look: 'sound_ring', element: 'spirit', status: [{ id: 'dazzled', dur: 4 }] });
+    const p = l.pts[Math.max(0, l.far.findIndex((v) => v >= r.s!))]!; glow(w, p.x, p.z, 2.6, 60, 'lamp_light', 0.03); aid(w, { x: p.x, z: p.z, shape: { k: 'circle', r: 3 }, look: 'sound_ring', element: 'spirit', status: [{ id: 'dazzled', dur: 4 }] });
   },
 });
