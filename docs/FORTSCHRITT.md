@@ -84,15 +84,15 @@ Gemessen mit `tests/quests.career.ts`: je Klasse eine ganze Laufbahn auf echten 
 | Kapitel | Läufe | Level | Wächter | Arkanist | Schattenläufer | Seelenrufer | Mittel je Kapitel |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
 | 1 Wälder, mit Anfang | 11 | 2 → 5 | 2,3 | 2,1 | 2,1 | 2,2 | 2,2 Std. |
-| 2 Valtheris | 34 | 5 → 13 | 7,4 | 6,5 | 6,5 | 6,6 | 6,8 Std. |
-| 3 Heiligtum | 34 | 13 → 18 | 7,7 | 6,6 | 6,4 | 6,8 | 6,9 Std. |
-| 4 Aschelande | 34 | 18 → 23 | 7,1 | 6,9 | 6,2 | 6,5 | 6,7 Std. |
-| 5 Zitadelle | 34 | 23 → 28 | 7,2 | 7,3 | 6,4 | 6,7 | 6,9 Std. |
-| **Ende der Handlung** | 147 | 27 bis 28 | **31,8** | **29,4** | **27,6** | **28,8** | **29,4 Std.** |
+| 2 Valtheris | 34 | 5 → 13 | 7,6 | 6,3 | 6,4 | 6,7 | 6,7 Std. |
+| 3 Heiligtum | 34 | 13 → 18 | 7,8 | 6,7 | 6,2 | 6,9 | 6,9 Std. |
+| 4 Aschelande | 34 | 18 → 23 | 8,0 | 6,7 | 6,3 | 6,7 | 6,9 Std. |
+| 5 Zitadelle | 34 | 23 → 28 | 8,2 | 7,1 | 6,5 | 6,7 | 7,1 Std. |
+| **Ende der Handlung** | 147 | 27 bis 28 | **33,9** | **28,8** | **27,6** | **29,2** | **29,9 Std.** |
 
 Stand mit 32 weiteren Aufträgen (`befunde/stand-dreissig.md`). Vorher waren es 115 Läufe und 24,4 Stunden bis Level 25. Die Zeit kommt allein aus neuen Aufträgen, Leben und Zahl der Gegner sind gleich geblieben.
 
-Niederlagen dabei: keine. Es ist je Klasse eine Laufbahn, einzelne Niederlagen sind Zufall. **Nicht enthalten:** freie Expeditionen, Erkunden abseits des Wegs, Gruppen, Menschen, die öfter verlieren. Kein Mensch ist gemessen; mit einem Drittel Unsicherheit liegt die Spanne bei etwa 20 bis 39 Stunden.
+Niederlagen dabei: 0, 0, 1 und 0. Es ist je Klasse eine Laufbahn, einzelne Niederlagen sind Zufall. **Nicht enthalten:** freie Expeditionen, Erkunden abseits des Wegs, Gruppen, Menschen, die öfter verlieren. Kein Mensch ist gemessen; mit einem Drittel Unsicherheit liegt die Spanne bei etwa 20 bis 39 Stunden.
 
 **Nichts zweimal:** Die Auswahl (`src/meta/chapters.ts`) rechnet voraus, ob der Rest des Kapitels mit Neuem aufgeht. Neues steht vorn. Was in früheren Kapiteln liegen blieb, kommt als Rückweg wieder. Reicht das Neue nicht, verlangt die Etappe weniger. Die Zahl, mit der eine Etappe begonnen hat, steht im Stand (`ChapterSave.need`), damit eine spätere Fassung niemandem mehr abverlangt.
 

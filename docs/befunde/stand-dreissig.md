@@ -2,25 +2,25 @@
 
 Vier Zweige mit je sieben freien Aufträgen sind zusammengeführt (Heiligtum `334cfc88`, Valtheris `a5250416`, Aschelande `a9ff1e81`, Zitadelle `b3eed941`), dazu der reparierte Prüfbot `43a0c959`. In dessen Vorgeschichte steckt `06475aab`; bei den Arenen gilt weiter die Fassung aus `09c15204`. Danach ist die Spieldauer neu eingestellt.
 
-## Gemessene Spieldauer: im Mittel 29,4 Stunden
+## Gemessene Spieldauer: im Mittel 29,9 Stunden
 Je Klasse eine ganze Laufbahn vom ersten Auftrag bis zum Herz der Eclipse (`CLS=shade SEED=1 npx vite-node tests/quests.career.ts`), Anfang und Pausen in der Zuflucht eingerechnet. Kein Mensch ist gemessen: Bot-Minuten sind mit denselben Annahmen wie bisher umgerechnet (`tests/human.ts`).
 
 | Klasse | Wälder | Valtheris | Heiligtum | Aschelande | Zitadelle | Gesamt (Std.) | vorher | Niederlagen | Stufe am Ende |
 |---|---|---|---|---|---|---|---|---|---|
-| Wächter | 2,3 | 7,4 | 7,7 | 7,1 | 7,2 | **31,8** | 27,6 | 0 | 28 |
-| Arkanist | 2,1 | 6,5 | 6,6 | 6,9 | 7,3 | **29,4** | 23,8 | 0 | 28 |
-| Schattenläufer | 2,1 | 6,5 | 6,4 | 6,2 | 6,4 | **27,6** | 22,8 | 0 | 27 |
-| Seelenrufer | 2,2 | 6,6 | 6,8 | 6,5 | 6,7 | **28,8** | 23,6 | 0 | 27 |
-| **Mittel** | 2,2 | 6,8 | 6,9 | 6,7 | 6,9 | **29,4** | 24,4 | | |
+| Wächter | 2,3 | 7,6 | 7,8 | 8,0 | 8,2 | **33,9** | 27,6 | 0 | 28 |
+| Arkanist | 2,1 | 6,3 | 6,7 | 6,7 | 7,1 | **28,8** | 23,8 | 0 | 28 |
+| Schattenläufer | 2,1 | 6,4 | 6,2 | 6,3 | 6,5 | **27,6** | 22,8 | 1 | 27 |
+| Seelenrufer | 2,2 | 6,7 | 6,9 | 6,7 | 6,7 | **29,2** | 23,6 | 0 | 28 |
+| **Mittel** | 2,2 | 6,7 | 6,9 | 6,9 | 7,1 | **29,9** | 24,4 | | |
 | Läufe | 11 | 34 | 34 | 34 | 34 | 147 | 115 | | |
 
-Der Schattenläufer ist die kürzeste Klasse, darum ist er zweimal gemessen: Mit einem anderen Startwert braucht er 27,5 Stunden.
+Der Schattenläufer ist die kürzeste Klasse, darum ist er öfter gemessen: Mit der vorletzten Fassung der Auftragswahl brauchte er 27,6 und mit einem anderen Startwert 27,5 Stunden. Das Mittel über alle Klassen lag dort bei 29,4.
 
 ## Woher die Zeit kommt
 - `CHAPTER_QUESTS` in `src/data/pace.ts`: ab Valtheris 5, 5, 6, 6, 6 freie Aufträge je Etappe statt überall 4. Die Wälder sind unverändert. Leben und Zahl der Gegner sind nicht angefasst.
 - **Vier weitere Aufträge.** Mit den 28 allein kam der Schattenläufer auf 26,0 bis 27,1 Stunden, also zu knapp. Darum hat jedes Kapitel ab Valtheris noch einen mit eigener Karte (unten).
 - **Liegengebliebenes kommt wieder.** Was man in einem früheren Kapitel nicht gespielt hat, bitten die Bewohner später noch einmal an, auf dem Level der laufenden Etappe. Es ist also nie eine Wiederholung. Zwei Texte (`sanctum_resin`, `ash_corals`) nennen darum kein Kapitel mehr als Grund.
-- **Nichts wird doppelt verlangt.** Die Auswahl rechnet voraus, ob der Rest des Kapitels mit Neuem aufgeht, und Neues steht immer vorn. Als dritte Wahl kann ein schon gespielter Auftrag danebenstehen. Wer viel Freiwilliges spielt oder scheitert, muss höchstens weniger spielen. Geprüft in `tests/meta.chapters.fresh.test.ts`, auch über die ganze Geschichte.
+- **Nichts wird doppelt verlangt.** Die Auswahl rechnet voraus, ob der Rest des Kapitels mit Neuem aufgeht, und Neues steht immer vorn. Gegen Ende eines Kapitels kann daneben ein schon gespielter Auftrag zur Wahl stehen. In fünf Läufen kommt dieselbe Art höchstens zweimal, wenn man das erste Angebot nimmt, und Rückwege stehen gleichmäßig verteilt vorn. Wer viel Freiwilliges spielt oder scheitert, muss höchstens weniger spielen. Geprüft in `tests/meta.chapters.fresh.test.ts`, auch über die ganze Geschichte.
 
 ## Laufende Spielstände
 - Eine angefangene Etappe behält die Zahl, mit der sie begonnen hat (`ChapterSave.need`, neu). Ältere Stände mit mindestens einem erledigten Auftrag behalten vier; was schon ansteht, bleibt dran.
@@ -79,7 +79,8 @@ Mensch-Minuten im Mittel aus vier Läufen, je Klasse einer, mit erspielter Ausr�
 - Kapitelregeln, alte Stände, Grundrisse, Zielszenen, Karten auf jedem Rechner gleich (`core.exact`, `world.same`).
 - `node e2e/freiraum.mjs --teile 2`: 247 Karten, 0 Fälle.
 - `tests/missions.four.test.ts`: die vier weiteren Aufträge mit jeder Klasse bis zum Portal, samt Höhepunkt.
-- Fünf ganze Laufbahnen mit dem Schlussstand: 735 Läufe, keine Niederlage.
+- Vier ganze Laufbahnen mit dem Schlussstand: 589 Läufe, eine Niederlage (`cit_poison`, im zweiten Versuch gewonnen).
+- Kartenhelfer des Browsers: Mit den neuen Aufträgen war er über seiner Grenze von 430 kB. Auftragstexte, die der Kartenbau nie liest, fallen dort jetzt beim Bündeln weg (`tools/bau.ts`). `tests/laden.test.ts` vergleicht jede Auftragskarte aus dem gebauten Helfer mit der des Servers: bitgleich.
 - Bilder hochkant (393x760, Touch) und quer (852x393): die vier weiteren Aufträge an allen Zielen, die 28 an je einem Ziel hochkant und einem quer.
 
 ## Vorschlag für die Patchnotes
@@ -91,6 +92,6 @@ Mensch-Minuten im Mittel aus vier Läufen, je Klasse einer, mit erspielter Ausr�
 
 ## Offen
 - Kein Mensch ist gemessen. Mit einem Drittel Unsicherheit liegt die Spanne bei etwa 20 bis 39 Stunden.
-- Der Wächter braucht 31,8 Stunden, vier mehr als der Schattenläufer. Das Verhältnis bestand schon vorher.
+- Der Wächter braucht 33,9 Stunden, sechs mehr als der Schattenläufer. Schon vorher waren es fünf mehr.
 - Einige freie Aufträge bleiben mit erspielter Ausrüstung unter dem Ziel von 6 bis 9 Minuten, am kürzesten `sanctum_shell` (4,7), `sanctum_organ`, `woods_greymaw` (je 5,4) und `valtheris_giant` (5,5). Nur `sanctum_organ` ist davon neu.
 - Die vier weiteren Aufträge sind nicht zu zweit bis viert im Browser und nicht auf einem echten Telefon gespielt.
