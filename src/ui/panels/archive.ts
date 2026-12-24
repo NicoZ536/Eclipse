@@ -1,4 +1,5 @@
 /** Archiv: Lehren als Buchrücken im Regal, Aufzeichnungen als Blätter, die Geschichte, Synergien als Rezepte und das Bestiarium. */
+import { knownRegions, specialShown } from '../../meta/aside';
 import { EXPEDITION_REGIONS, STORY_REGIONS, type RegionId } from '../../contracts/ids';
 import { SPECIALS } from '../../data/specials';
 import { abilityCost, canAfford, entryHint, learnables, learnBlock, unlockAbility, type Learnable } from '../../meta/actions';
@@ -23,7 +24,7 @@ export function archivePanel(ui: Ui, arg?: string): View {
   const cue = (c: Cue) => h('li', { style: `--e:${c.element ? ELEMENT_COLOR[c.element] : 'var(--moon)'}` }, h('span.rune', engraved(c.icon, c.element)), h('span', c.word));
 
   // ---- Lehren: ein Buch je Fähigkeit
-  const books = () => learnables(app.character!), known = (l: Learnable) => app.character!.unlockedAbilities.includes(l.id), barred = (l: Learnable) => learnBlock(app.profile, app.character!, l.id), ripe = (l: Learnable) => !known(l) && !barred(l) && canAfford(app.profile, abilityCost(app.profile, app.character!, l.id) ?? {});
+  const books = () => learnables(app.character!).filter((l) => specialShown(app.profile, app.character!, l.id)), known = (l: Learnable) => app.character!.unlockedAbilities.includes(l.id), barred = (l: Learnable) => learnBlock(app.profile, app.character!, l.id), ripe = (l: Learnable) => !known(l) && !barred(l) && canAfford(app.profile, abilityCost(app.profile, app.character!, l.id) ?? {});
   const el = (l: Learnable) => l.def?.element ?? 'physical', sp = (l: Learnable) => SPECIALS.find((s) => s.id === l.id), glyph = (l: Learnable) => l.def?.icon || sp(l)?.icon || l.id;
   const spine = (l: Learnable, i: number) => { const why = known(l) ? null : barred(l); return h('button.lib-book', { type: 'button', 'data-pick': l.id, 'data-fk': 'teach' + l.id, 'aria-pressed': 'false', class: [l.kind, known(l) ? 'known' : why ? 'shut' : 'ripe'].join(' '), style: `--e:${ELEMENT_COLOR[el(l)]};--tall:${[100, 93, 97, 90][(i * 7 + l.name.length) % 4]}%`, 'aria-label': `${l.name}, ${known(l) ? 'erlernt' : why ?? 'bereit zum Erlernen'}`, onclick: choose(l.id) },
     h('span.lib-seal', engraved(glyph(l), l.def?.element)), h('b', l.name), h('small', known(l) ? icon('check') : why ? [icon('lock'), /Level/.test(why) ? String(l.level) : `${'I'.repeat(l.archive)}`] : icon('plus'))); };
@@ -47,7 +48,7 @@ export function archivePanel(ui: Ui, arg?: string): View {
   // ---- Geschichte
   const chronicle = () => {
     const p = app.profile, s = p.story, seen = visions(p);
-    return { cls: 'story', list: h('div.lib-story.scroll', { 'data-keep': 'story', tabindex: '0' }, EXPEDITION_REGIONS.map((id, i) => {
+    return { cls: 'story', list: h('div.lib-story.scroll', { 'data-keep': 'story', tabindex: '0' }, knownRegions(p).map((id, i) => {
       const r = Regions.find(id); if (!r) return null; const open = s.unlockedRegions.includes(id), foe = r.boss ? Enemies.find(r.boss) : null, won = r.boss ? s.bosses[r.boss] : undefined, face = r.boss ? portraitUrl(r.boss) : undefined;
       if (!open) return h('section.lib-chapter.blank', h('div.lib-land', h('b', ['I', 'II', 'III', 'IV', 'V'][i] ?? 'Nebenweg')), h('div', h('h3', 'Noch ungeschrieben'), h('p.lib-hint', icon('lock'), entryHint(p, id, 'wanderer') ?? 'Hier warst du noch nicht.')));
       return h('section.lib-chapter', { class: won ? 'won' : '' }, h('div.lib-land', { html: vignetteSvg(id, true) }, h('b', ['I', 'II', 'III', 'IV', 'V'][i] ?? 'Nebenweg')), h('div', h('h3', r.name), h('p.dim', r.subtitle), h('p', r.desc)),
