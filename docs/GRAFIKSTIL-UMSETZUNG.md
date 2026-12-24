@@ -59,6 +59,12 @@ Bausteine in `src/render/figures/parts`; neue Modelle setzen daraus zusammen, wa
 - Stichlinien wandern nicht: Helligkeit ändert sich nur auf leuchtenden Flächen, bei Metall und Wasser über den Glanz.
 - „Weniger Bewegung“ dämpft alles gemeinsam (`motion` in `core/world.ts`). `tests/render.motion.test.ts` hält je Art fest, was sich bewegen muss.
 
+## Land im Morgen
+- **Ein Wert führt das Bild:** `run.sun` (0..1) schiebt in `environment/sunrise.ts` Sonne, Himmelslicht, Dunst, Schattenlänge und Farbkorrektur vom Zustand vor Sonnenaufgang (Taubenblau, Pflaume, warmer Dunst im Osten) zum vollen Morgen. Alte Gebiete mit `spec.early` gehen nur den halben Weg. Die Sonne bleibt auf ihrer Seite, sie steigt nur von 31° auf 50°.
+- **Helle Plätze** (`fx/zonesMorning.ts`) sind Papierweiß mit Goldrand: Kreis mit Strahlenkranz, Streifen mit dem Schatten der Fenstersprossen. Sie liegen unter jeder Gefahrenfläche.
+- **Bedienbares trägt Gold:** Tuch und Laden zeigen eine goldene Sonne, und durch ihre Ritzen drückt Licht. Äpfel, Blumen und Ähren sind golden, weiß oder lavendelblau, nie rot. Blüten und Ähren tragen `SURF.air`, damit die Tuschekontur sie nicht zudeckt.
+- **Rand:** Obstbäume, Hecken und Feldmauern (`borders/morning.ts`), keine Ruinen.
+
 ## Effekte und Bossbewegung
 - **Stoff statt Leuchten:** Effekte sind gezeichnete Körper mit Tuschekontur und zwei Lichtstufen (Brocken, Splitter, Wellenkämme, Staubschwaden, Bodenrisse, Schnittbögen). Leuchten bleibt dem Kern vorbehalten. Ein Treffer ist nach Bruchteilen einer Sekunde vorbei, liegen bleiben nur Spuren am Boden.
 - **Zeichen des Kampfes:** Jedes Ereignis hat genau eine eigene Zeichnung, damit man es ohne Farbe erkennt. Hieb = Sichelschnitt, Klauen = drei Risse, schwerer oder kritischer Treffer = Zackenstern, Block = goldener Wappenschild (blau: Schutzschild hält), Ausweichen = Windwirbel, Heilung = Blätterkreuz, Stufenaufstieg = aufgehende Sonne, Tod = aufsteigende Seele. Wunden eines Helden sind rot, aber nur an der Figur. Bei verringerter Bewegung stehen die Zeichen still.

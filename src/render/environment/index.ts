@@ -26,6 +26,7 @@ import { shadeMapSteps } from './shadeMap';
 import { themeOf, type Theme } from './theme';
 import { folkSteps } from './folk';
 import { Occluders } from './occluders';
+import { Sunrise } from './sunrise';
 import type { EnvCtx, EnvModule, Placed } from './types';
 
 /** Verfinsterte Sonne: links oben im Bild, 50° hoch. Die Kamera dreht sich nie, daher fest in Weltkoordinaten. */
@@ -34,7 +35,7 @@ export const SUN_DIR = new THREE.Vector3(-Math.cos((50 / 180) * Math.PI), Math.s
 const SCREEN_UP = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2);
 /** Warmes Papier aller Gebiete und die Welt, die es gerade durch ihr eigenes ersetzt */
 const PAPER = engraveUniforms.uPaper.value.clone(); let paperBy: THREE.Group | null = null;
-export interface Environment { readonly theme: Theme; readonly field: Field; readonly root: THREE.Group; readonly occluders: Occluders; update(dt: number, focus: THREE.Vector3, s: GameSession | null, cam: THREE.Camera): void; dispose(): void }
+export interface Environment { /** Farbwelt; am Morgen wandert ihre Farbkorrektur mit der Sonne */ readonly theme: Theme; /** Farbkorrektur, falls sie sich seit dem letzten Bild geändert hat */ regrade(): Theme | null; readonly field: Field; readonly root: THREE.Group; readonly occluders: Occluders; update(dt: number, focus: THREE.Vector3, s: GameSession | null, cam: THREE.Camera): void; dispose(): void }
 export interface EnvDeps { scene: THREE.Scene; q: QualitySettings; u: WorldUniforms; tex: BakedTextures; lights: LightPool; /** über Kartenwechsel geteilte Weltmaterialien */ mats: Map<string, THREE.MeshLambertMaterial> }
 
 /**
@@ -69,14 +70,16 @@ function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environm
   moon.castShadow = q.shadows; moon.shadow.mapSize.set(q.shadowMap, q.shadowMap); moon.shadow.camera.near = 1; moon.shadow.camera.far = 64; moon.shadow.camera.up.copy(SCREEN_UP); moon.shadow.bias = -0.0006; moon.shadow.normalBias = 0.05; moon.shadow.radius = 2.2;
   scene.background = new THREE.Color(theme.fogDeep); scene.fog = new THREE.Fog(theme.fog, theme.fogNear + 22, theme.fogFar + 26);
   const X = new THREE.Vector3().crossVectors(SCREEN_UP, dir).normalize(), Z = dir.clone(), Y = new THREE.Vector3().crossVectors(Z, X);
+  const aim = (el: number) => { const e = (el / 180) * Math.PI; dir.set(-Math.cos(e), Math.sin(e), 0); down.copy(dir).negate(); X.crossVectors(SCREEN_UP, dir).normalize(); Z.copy(dir); Y.crossVectors(Z, X); }, rise = new Sunrise(map, theme), sky = { u, moon, hemi, scene, aim, gloom: 0 };
   /** Schattenausschnitt = sichtbarer Boden (Achsen am Bildschirm ausgerichtet) plus Rand für hohe Dinge */
   const fit = (cam: THREE.PerspectiveCamera, f: THREE.Vector3) => { const d = cam.position.distanceTo(f), h = d * Math.tan((cam.fov * Math.PI) / 360), w = h * cam.aspect, a = Math.min(26, w * 1.12 + 1.5), b = h * 1.35 + 1.5, x = a * 0.86 + 1.5, y = a * 0.23 + b * 0.89 + 1; if (Math.abs(x - ext.x) < ext.x * 0.06 && Math.abs(y - ext.y) < ext.y * 0.06) return; ext.x = x; ext.y = y; Object.assign(moon.shadow.camera, { left: -x, right: x, top: y, bottom: -y }); moon.shadow.camera.updateProjectionMatrix(); }; const m = { e: 0, d: 0, a: 0, s: map.dawn ? 1 : 0, h: 0 }, hall = hallOf(ctx), roof = hall ? hallTop(hall) : Infinity;
-  return { theme, field, root, occluders,
+  return { get theme() { return rise.tint; }, regrade: () => rise.fresh(), field, root, occluders,
     update(dt, f, s, cam) {
       u.uTime.value = (u.uTime.value + dt) % 3600; u.uFocus.value.copy(f); occluders.focus(f.x, f.z); const mood = s?.state.mood; m.e = damp(m.e, mood?.eclipse ?? 0, 1.2, dt); m.d = damp(m.d, mood?.danger ?? 0, 1.5, dt); m.a = damp(m.a, mood?.arena ? 1 : 0, 1.5, dt); if (map.regionId === 'citadel') m.s = damp(m.s, s?.state.run.bossDown ? 1 : 0, 0.7, dt); u.uDawn.value = m.s; u.uMood.value.set(m.e, m.d, m.a, (1 + m.d * 0.7 + m.e) * u.uMotion.value);
       if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) fit(cam as THREE.PerspectiveCamera, f); const px = (ext.x * 2) / q.shadowMap, py = (ext.y * 2) / q.shadowMap, a = Math.round((f.dot(X) + 1) / px) * px, b = Math.round((f.dot(Y) - 0.8) / py) * py, c = f.dot(Z); moon.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(Z, c); moon.position.copy(moon.target.position).addScaledVector(dir, 38); ground.look(cam); ground.shade(cam, down, moon.target.position, X, Y, ext.x, ext.y);
       moon.color.copy(base.moon).lerp(ecl.moon, m.e * 0.8); /* unter Dach: weniger Sonne, Fenster und Laternen tragen mehr */ m.h = f.z > roof ? 1 : 0; moon.intensity = theme.moonI * (1 - m.e * 0.35) * (1 - m.h * 0.3); hemi.color.copy(base.sky).lerp(ecl.sky, m.e * 0.8); hemi.intensity = theme.ambI * (1 - m.e * 0.15); u.uFogCol.value.copy(base.fog).lerp(ecl.fog, m.e * 0.85); u.uMoon.value.copy(dir); u.uMoonCol.value.copy(moon.color).multiplyScalar(moon.intensity * 0.32); (scene.fog as THREE.Fog).color.copy(u.uFogCol.value);
       if (map.regionId === 'citadel' && m.s > 0.001) { moon.color.lerp(sunrise.moon, m.s); moon.intensity *= 1 + 0.6 * m.s; hemi.color.lerp(sunrise.sky, m.s); hemi.intensity *= 1 + 0.5 * m.s; u.uFogCol.value.lerp(sunrise.fog, m.s * 0.8); u.uFogDeep.value.copy(base.deep).lerp(sunrise.deep, m.s * 0.8); u.uMoonCol.value.copy(moon.color).multiplyScalar(moon.intensity * 0.32); (scene.fog as THREE.Fog).color.copy(u.uFogCol.value); (scene.background as THREE.Color).copy(u.uFogDeep.value); }
+      sky.gloom = m.e; rise.update(dt, s, sky);
       for (const q2 of mods) q2.update?.(dt, f, s, cam); live.update();
     },
     dispose() { if (paperBy === root) { engraveUniforms.uPaper.value.copy(PAPER); paperBy = null; } for (const q2 of mods) q2.dispose(); occluders.dispose(); primer.geometry.dispose(); ground.dispose(); lm.dispose(); shade?.dispose(); moon.shadow.map?.dispose(); moon.dispose(); hemi.dispose(); scene.remove(root); d.lights.map = []; },

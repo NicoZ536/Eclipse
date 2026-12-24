@@ -3,6 +3,7 @@ import type { Element } from '../../contracts/ids';
 import type { Zone } from '../../contracts/sim';
 import type { GroundStyle } from './zonesGround';
 import type { Pal } from './zonesGl';
+import { MORNING_LOOKS, type MorningForm } from './zonesMorningGl';
 
 /** großer aufrechter Körper einer Zone, siehe zonesForms.ts */
 export type ZoneForm = 'tide' | 'geyser' | 'sickle' | 'heave' | 'wall' | 'thorns' | /** leichte Dornenspur */ 'briar' | 'gaze' | /** Kettenglieder entlang Bahn oder Ring */ 'chain' | /** glühende Kette */ 'hotChain' | /** Kettenglied fällt vom Himmel */ 'linkfall' | /** Raben stürzen die Bahn entlang */ 'ravens';
@@ -13,7 +14,7 @@ export type DoorForm = 'floor' | 'turn' | 'stone' | 'plank' | 'trap' | 'shut' | 
 /** Jagd: Hauptleute und Soldaten, siehe zonesHunts.ts */
 export type HuntForm = 'march' | 'dressing' | 'stakes' | 'paws' | 'sun' | 'lash' | 'pennant' | 'vault' | 'cobble' | 'count' | 'wave' | 'roll' | 'tread' | 'wet' | 'bow' | 'ether' | 'glow' | 'barrel' | 'cracker' | 'fuse' | 'charge' | 'chain' | 'peg' | 'whip' | 'rust' | 'gabion' | 'line' | 'rack' | 'crank' | 'caltrops' | 'shade' | 'shards' | 'cane' | 'ambush' | 'fur' | 'belly' | 'snow' | 'stores';
 export interface ZoneLook {
-  hunt?: HuntForm;
+  hunt?: HuntForm; /** helle Plätze, siehe zonesMorning.ts */ morn?: MorningForm;
   door?: DoorForm; /** ohne Bodenbild: Der Körper zeigt schon alles */ hide?: boolean; /** ganzer Raum: Ankündigung nur als Schraffur, damit Boden und rettende Kreise lesbar bleiben */ wide?: boolean; /** gehört Gegnern, tut aber nicht weh: keine Ankündigung in Rot */ still?: boolean;
   frost?: FrostForm; /** keine Gefahr: ohne roten Saum, auch wenn sie Gegnern gehört */ calm?: boolean;
   form?: ZoneForm; /** Farbe des Körpers, sonst wie der Boden */ formPal?: Pal;
@@ -62,6 +63,8 @@ const NAMED: Record<string, ZoneLook> = {
   iron_snare: { ground: 'snare', pal: 'gold', solid: 'jaw' }, raven_dive: { ...SHADOW, up: undefined, form: 'ravens' }, arrow_volley: { ground: 'rain', pal: 'physical', solid: 'arrow', solidN: 0.7 }, arrow_mark: { ground: 'rain', pal: 'physical', solid: 'arrow', solidN: 1.3 },
   baptism_pool: { ...WATER, light: 5 }, baptism_burst: { ...WATER, light: 10, form: 'geyser' }, tide_ring: { ground: 'wave', pal: 'water', form: 'wall', formPal: 'water' }, hot_chain: { ground: 'plain', pal: 'fire', light: 10, form: 'hotChain' },
   chain_hand: { ground: 'quake', pal: 'gold', form: 'chain' }, chain_ring: { ...RUNE, pal: 'gold', light: 6, form: 'chain' }, shackle: { ...RUNE, pal: 'gold', light: 8, form: 'chain' }, chain_link: { ground: 'quake', pal: 'physical', form: 'linkfall' },
+  // Land im Morgen
+  ...MORNING_LOOKS,
   // Soldaten und Hauptleute; was nur anzeigt oder im Weg steht, ist `still`
   drum_circle: { ground: 'hunt', pal: 'dust', hunt: 'march', calm: true, still: true, fade: 0.3 }, field_dressing: { ground: 'hunt', pal: 'spirit', hunt: 'dressing', calm: true, still: true, fade: 0.3 }, stakes: { ground: 'plain', pal: 'dust', hunt: 'stakes', hide: true, fade: 0.5 },
   fetch_mark: { ground: 'hunt', pal: 'gold', hunt: 'paws', calm: true, still: true, fade: 0.3 }, banner_circle: { ground: 'hunt', pal: 'gold', hunt: 'sun', calm: true, still: true, fade: 0.4 }, banner_ring: { ground: 'wave', pal: 'soot', hunt: 'lash' }, pennant_drop: { ground: 'quake', pal: 'physical', hunt: 'pennant' }, vault_landing: { ground: 'quake', pal: 'physical', hunt: 'vault' }, cobble_burst: { ground: 'quake', pal: 'physical', hunt: 'cobble' },

@@ -11,10 +11,10 @@ import type { EnvCtx, EnvModule } from './types';
  * Schnee: Flocken treiben schräg im Bild nach rechts unten, flache Schneefahnen ziehen in derselben Richtung über den Boden.
  * Höchstens drei Drawcalls: Teilchen (alle Arten gemeinsam), Nebelschleier, Mondstrahlen.
  */
-const enum M { mote, leaf, rain, ring, ash, ember, shard, flake, plume }
+const enum M { mote, leaf, rain, ring, ash, ember, shard, flake, plume, bird }
 type Mix = [mode: M, count: number][];
 const base: Record<RegionDef['weather'], Mix> = { none: [], fog: [[M.mote, 26]], motes: [[M.mote, 60]], rain: [[M.rain, 420], [M.ring, 170]], ash: [[M.ash, 220]], snow: [[M.flake, 300], [M.plume, 30]], embers: [[M.ember, 110], [M.ash, 130]] };
-const extra: Partial<Record<RegionId, Mix>> = { woods: [[M.leaf, 46]], hub: [[M.leaf, 16]], citadel: [[M.shard, 16]], sanctum: [[M.mote, 20]] };
+const extra: Partial<Record<RegionId, Mix>> = { woods: [[M.leaf, 46]], hub: [[M.leaf, 16]], citadel: [[M.shard, 16]], sanctum: [[M.mote, 20]], /* Pollen kommen mit `motes`; dazu fallendes Laub und Schwalben */ morningland: [[M.leaf, 12], [M.bird, 9]] };
 /** Nebelmenge und Helligkeit je Region */
 const MIST: Record<RegionId, [number, number]> = { woods: [20, 0.5], hub: [9, 0.3], valtheris: [12, 0.34], sanctum: [16, 0.42], ashlands: [12, 0.36], citadel: [12, 0.34], frostcrown: [12, 0.34], morningland: [14, 0.3] };
 const BOX = 40;
@@ -31,6 +31,7 @@ void main(){ vP=position.xy; vS=aSeed; vM=int(aMode+.5); float t=uTime, s=aSeed.
  else if(vM==5){ c=wrap(aSeed.xyz+vec3(t*.012*w,t*(.05+.06*s),t*.01),6.5); c.xz+=vec2(sin(t*1.7+s*30.+c.y),cos(t*1.3+s*20.+c.y*1.3))*.35; vA=smoothstep(6.5,2.5,c.y)*(.55+.45*sin(t*9.*(.5+s)+s*60.)); vec2 v=vec2(sin(t*2.+s*30.)*.5,1.); v/=length(v); q=vec2(v.y*q.x*.42+v.x*q.y,v.y*q.y-v.x*q.x*.42); c+=(R*q.x+U*q.y)*(.05+.06*s); }
  else if(vM==7){ /* ohne uMood.w: der Wert mal der Laufzeit risse die Flocken bei jeder Änderung fort */ float k=t*uMotion; c=wrap(aSeed.xyz+vec3(k*(.085+.05*s),-k*(.11+.07*s),-k*(.03+.012*s)),9.); c.xz+=vec2(sin(t*1.3+s*40.),cos(t*1.1+s*23.))*.28; vA=smoothstep(9.,7.4,c.y)*smoothstep(0.,.25,c.y)*smoothstep(9.,13.,distance(c,cameraPosition))*smoothstep(1.1,2.4,distance(c.xz,uHero.xz)); float a=s*40.+t*(s-.5); q=mat2(cos(a),sin(a),-sin(a),cos(a))*q; c+=(R*q.x+U*q.y)*(.03+.055*s*s); }
  else if(vM==8){ float k=t*uMotion; c=wrap(vec3(aSeed.x+k*(.1+.04*s),0.,aSeed.z-k*(.03+.012*s)),1.); c.y=.05+.1*aSeed.y; float g=sin(t*.5*uMotion+s*50.); vA=smoothstep(-.1,.8,g)*smoothstep(1.,3.2,distance(c.xz,uHero.xz)); vec2 e=vec2(.958,-.287); c.xz+=e*q.x*(1.3+1.5*s)+vec2(-e.y,e.x)*q.y*(.22+.2*aSeed.y); }
+ else if(vM==9){ /* Schwalben hoch über dem Tal, in losen Trupps; die Flügel schlagen, dazwischen gleiten sie */ float k=t*uMotion,h=floor(s*3.); c=wrap(vec3(aSeed.x*.22+h*.37-k*.085,0.,aSeed.z*.18+h*.29+k*.028),1.); c.y=6.2+aSeed.y*1.6+sin(k*.7+s*30.)*.5; vA=.9*smoothstep(9.,12.,distance(c,cameraPosition)); float fl=sin(t*13.+s*40.)*step(.35,fract(t*.23+s*7.)); vec2 d=vec2(-.95,.31); vec3 F=vec3(d.x,0.,d.y),S=vec3(-d.y,0.,d.x); c+=(F*q.y+S*q.x)*.25; c.y+=abs(q.x)*fl*.2; }
  else { c=wrap(aSeed.xyz+vec3(0.,t*.006*(1.+s),0.),5.5); c.y+=sin(t*.6+s*20.)*.2+.3; vA=smoothstep(5.6,4.5,c.y)*smoothstep(1.4,3.,distance(c.xz,uHero.xz)); float a=sin(t*.4+s*30.)*.5; q=mat2(cos(a),sin(a),-sin(a),cos(a))*q; c+=(R*q.x*.42+U*q.y)*(.1+.16*s); }
  vA*=smoothstep(${BOX / 2}.,${BOX / 2 - 4}.,max(abs(c.x-uFocus.x),abs(c.z-uFocus.z-4.))); if(vA<.02) c=vec3(0.,-99.,0.); gl_Position=projectionMatrix*viewMatrix*vec4(c,1.); }`;
 /** Harte, gezeichnete Formen; Ausgabe vormultipliziert: Alpha 0 = reines Leuchten, Alpha 1 = Papierfarbe */
@@ -46,6 +47,7 @@ void main(){ float r=length(vP); vec3 c=vec3(0.); float a=0.;
  else if(vM==5){ float d=abs(vP.x)*1.2+abs(vP.y); c=mix(uEmber,vec3(1.,.82,.45),sm(.42,d))*sm(.9,d)*2.6*vA; a=sm(.9,d)*vA*.5; }
  else if(vM==7){ /* Flocke: kleine mit gekerbtem Rand, große sechsstrahlig; Schattenseite in Tusche, sonst verschwänden sie über Schnee */ float an=atan(vP.y,vP.x),st=step(.62,vS.w); float k=mix(r+.12*sin(an*5.+vS.w*30.),r+.34*abs(sin(an*3.)),st); a=sm(mix(.7,.86,st),k)*vA; c=mix(uFlake,uInk,step(.12,vP.x*.7-vP.y*.7+(r-.6)*.5)*.5)*a*.95; a*=.95; }
  else if(vM==8){ /* Fahne: drei bis vier geschwungene, auslaufende Striche */ float y=vP.y*2.4+sin(vP.x*3.4+vS.w*20.)*.6+sin(vP.x*7.+vS.w*50.)*.1,w=.5-abs(fract(y)-.5),id=floor(y); float f=(1.-vP.x*vP.x)*smoothstep(.95,.5,abs(vP.y))*smoothstep(-1.,.6,vP.x*(mod(id,2.)<.5?1.:-1.)+.4); a=(1.-smoothstep(.11*f,.11*f+fwidth(y)*.9+.01,.5-w))*step(.02,f)*vA*.36*f; c=uFlake*a; }
+ else if(vM==9){ /* Schwalbe: Sichelflügel, gegabelter Schwanz */ float x=abs(vP.x),y=vP.y,w=y-.3+x*x*1.05-.12*x,b=max(abs(w)-.2*(1.-x),x-.97),l=max(x-.13*(1.-abs(y+.05)),abs(y+.05)-.72),tl=max(abs(x-.16*(-.35-y)*1.9)-.055,max(y+.3,-y-.92)); a=sm(0.,min(b,min(l,tl)))*vA; c=mix(uInk*1.6,uFlake,.12)*a; }
  else { float d=abs(vP.x)+abs(vP.y)*.95; float l=step(0.,vP.x+vP.y*.25); vec3 b=mix(uGlow*.35,uGlow*1.25+.12,l); float ed=sm(.9,d); c=mix(uInk,b,sm(.72,d))*ed*vA; a=ed*vA; }
  float m=max(a,max(c.r,max(c.g,c.b))); if(m<.004) discard; gl_FragColor=vec4(c/m,1.); // erst Farbraum, dann Deckung: gleiches Bild mit und ohne Nachbearbeitung
  #include <tonemapping_fragment>
@@ -73,8 +75,8 @@ void main(){ /* Nebel nur jenseits des Spielfelds: das meiste der Fläche entfä
 }`;
 /** Mondstrahlen: schräge Bahnen aus auslaufenden Parallelstrichen */
 const SV = /* glsl */`
-attribute vec4 aSeed; uniform float uTime; uniform vec3 uFocus,uHero,uMoon; varying vec2 vP; varying float vA,vR,vX; 
-void main(){ vP=position.xy; float s=aSeed.w,B=42.; vec2 o=uFocus.xz-B*.5+vec2(0.,5.); vec2 c=o+mod(aSeed.xz*B-o,B); float edge=max(abs(c.x-uFocus.x),abs(c.y-uFocus.z-5.)); vA=smoothstep(B*.5,B*.5-7.,edge)*smoothstep(2.5,6.5,distance(c,uHero.xz))*(.55+.45*sin(uTime*.17+s*30.)); vec3 b=vec3(c.x,0.,c.y),d=normalize(uMoon); float L=9.+4.*s,h=vP.y*.5+.5; vec3 n=normalize(cross(d,cameraPosition-b)); float w=(.7+.9*s)*mix(1.25,.8,h); vX=vP.x*w; vR=s*17.; gl_Position=vA<.004?vec4(0.,0.,2.,1.):projectionMatrix*viewMatrix*vec4(b+d*h*L+n*vP.x*w,1.); }`;
+attribute vec4 aSeed; uniform float uTime,uDawn,uByDawn; uniform vec3 uFocus,uHero,uMoon; varying vec2 vP; varying float vA,vR,vX; 
+void main(){ vP=position.xy; float s=aSeed.w,B=42.; vec2 o=uFocus.xz-B*.5+vec2(0.,5.); vec2 c=o+mod(aSeed.xz*B-o,B); float edge=max(abs(c.x-uFocus.x),abs(c.y-uFocus.z-5.)); vA=smoothstep(B*.5,B*.5-7.,edge)*smoothstep(2.5,6.5,distance(c,uHero.xz))*(.55+.45*sin(uTime*.17+s*30.))*mix(1.,uDawn*uDawn*.8,uByDawn); vec3 b=vec3(c.x,0.,c.y),d=normalize(uMoon); float L=9.+4.*s,h=vP.y*.5+.5; vec3 n=normalize(cross(d,cameraPosition-b)); float w=(.7+.9*s)*mix(1.25,.8,h); vX=vP.x*w; vR=s*17.; gl_Position=vA<.004?vec4(0.,0.,2.,1.):projectionMatrix*viewMatrix*vec4(b+d*h*L+n*vP.x*w,1.); }`;
 const SF = /* glsl */`
 uniform sampler2D uDetail; uniform float uTime,uLinePx; uniform vec3 uMoonCol; varying vec2 vP; varying float vA,vR,vX;
 ${ENGRAVE_GLSL}
@@ -97,7 +99,7 @@ export function createWeather(ctx: EnvCtx): EnvModule {
     const glow = C(id === 'hub' ? '#ffc070' : t.glow), wet = kind === 'rain', flake = kind === 'snow' ? C('#e4eef8').multiplyScalar(0.92) : wet ? C('#a8d8dc').multiplyScalar(0.8) : C('#a89a92').multiplyScalar(0.55);
     add(total, PV, PF, { uTime: u.uTime, uMotion: u.uMotion, uFocus: u.uFocus, uHero: u.uHero, uMood: u.uMood, uInk: engraveUniforms.uInk, uGlow: { value: glow }, uLeafA: { value: C('#b58a46').multiplyScalar(0.75) }, uLeafB: { value: C('#8f9a58').multiplyScalar(0.7) }, uFlake: { value: flake }, uEmber: { value: C('#ff6a1e') } }, 6, modes); }
   const [mn, amt] = MIST[id], fogs = Math.round(mn * (0.4 + 0.6 * q.particles)); add(fogs, MV, MF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uHero2: u.uHero2, uMood: u.uMood, uDetail: u.uDetail, uEdgeMap: u.uEdgeMap, uMapInv: u.uMapInv, uFogCol: u.uFogCol, uLinePx: engraveUniforms.uLinePx, uAmt: { value: amt * 0.55 }, uInkM: { value: pale } }, 4, undefined, VEIL);
-  if (q.tier !== 'low' && (id === 'woods' || id === 'hub')) add(id === 'woods' ? 9 : 5, SV, SF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uMoon: u.uMoon, uMoonCol: u.uMoonCol, uDetail: u.uDetail, uLinePx: engraveUniforms.uLinePx }, 5);
+  if (q.tier !== 'low' && (id === 'woods' || id === 'hub' || id === 'morningland')) add(id === 'woods' ? 9 : id === 'hub' ? 5 : 7, SV, SF, { uTime: u.uTime, uDawn: u.uDawn, uByDawn: { value: id === 'morningland' ? 1 : 0 }, uFocus: u.uFocus, uHero: u.uHero, uMoon: u.uMoon, uMoonCol: u.uMoonCol, uDetail: u.uDetail, uLinePx: engraveUniforms.uLinePx }, 5);
   // In den Orten hinter vereisten Türen regnet, schneit und nebelt es nicht; nur die Lichtbahnen fallen durchs Dach
   const hall = hallOf(ctx), roof = hall ? hallTop(hall) : Infinity;
   return { update(_dt, f) { for (let i = 0; i < quads.length; i++) quads[i]!.o.visible = f.z < roof || quads[i]!.m.fragmentShader === SF; }, dispose() { for (const { g, m, o } of quads) { root.remove(o); g.dispose(); m.dispose(); } } };

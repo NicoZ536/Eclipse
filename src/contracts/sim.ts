@@ -200,7 +200,7 @@ export interface PropPlacement { kind: PropKind; x: number; z: number; rot: numb
 export interface LightPlacement { x: number; z: number; y: number; color: string; intensity: number; range: number; flicker: number }
 
 export interface LevelMap {
-  regionId: RegionId; seed: number; /** von Hand gebaute Szene, siehe MapSpec */ scene?: MapSpec['scene']; /** Zuflucht bei Tag, siehe MapSpec */ dawn?: true;
+  regionId: RegionId; seed: number; /** von Hand gebaute Szene, siehe MapSpec */ scene?: MapSpec['scene']; /** Zuflucht bei Tag, siehe MapSpec */ dawn?: true; /** altes Gebiet am frühen Morgen, siehe MapSpec */ early?: true;
   /** Zellen à 1 m; Weltkoordinate = Zellindex, Zentrum einer Zelle bei +0.5 */ w: number; h: number;
   /** 1 = blockiert */ solid: Uint8Array; /** SOLID.* */ fill: Uint8Array; /** GROUND.* */ ground: Uint8Array;
   rooms: MapRoom[]; props: PropPlacement[]; lights: LightPlacement[];
