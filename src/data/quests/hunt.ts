@@ -27,6 +27,8 @@ addQuest('hunt', {
     if (!foe || foe.dead) { m.id = w.state.run.bossId = 0; if (last) m.slain = true; else { m.at = rooms.length; win(w, r.id); } return; }
     if (!last && foe.hp <= foe.stats.maxHp * FLEE[m.at]!) flee(w, m, foe);
   },
+  finale: (w) => !!memo(w).slain,
+  resume(w) { const m = memo(w), n = Math.min(questOf(w).done, markRooms(w).length - 1); m.at = n; m.share = n ? FLEE[n - 1] ?? 1 : 1; },
   aim(w) { const q = questOf(w), m = memo(w), r = markRooms(w)[m.at], foe = w.actor(m.id); if (foe && !m.gone) return { text: `Besiegt: ${foe.name}`, at: { x: foe.x, z: foe.z } }; return { text: m.slain ? 'Besiegt das Gefolge' : q.done ? 'Folgt der Spur' : textOf(w)?.goal ?? 'Findet das Ziel', rooms: r ? [r.id] : [] }; },
 });
 function appear(w: World, m: Hunt, roomId: number, last: boolean) {

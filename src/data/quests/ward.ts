@@ -21,12 +21,15 @@ interface Look { def: SummonId; name: string; npc?: string; /** Leben als Vielfa
 /** Stellt ihn auf; Leben wächst mit Stufe, Ausrüstung und Zahl der Helden, dazu mit Zähigkeit und Zahl der Angreifer in Aufträgen. */
 export function raiseWard(w: World, m: Ward, l: Look, x: number, z: number, share = 1): Actor {
   const ps = w.players, lead = ps[0]!, a = w.spawnSummon(l.def, lead, x, z); a.ownerId = 0; a.name = l.name; if (l.npc) a.npc = l.npc; if (l.def !== 'ward_guest') { a.x = a.px = x; a.z = a.pz = z; }
-  a.stats.maxHp = Math.round((ps.reduce((s, p) => s + p.stats.maxHp, 0) / ps.length) * l.hp * (1 + (ps.length - 1) * 0.3) * questScale('foeHp', w.state.spec.quest, ps.length) * questScale('foes', w.state.spec.quest, ps.length)); a.hp = a.stats.maxHp * share; a.stats.power = 0; a.maxPoise = a.poise = 1e6; m.id = a.id; m.help = 0; return a;
+  a.stats.maxHp = Math.round((ps.reduce((s, p) => s + p.stats.maxHp, 0) / ps.length) * l.hp * crowd(ps.length) * questScale('foeHp', w.state.spec.quest, ps.length) * questScale('foes', w.state.spec.quest, ps.length)); a.mem.crowd = ps.length; a.hp = a.stats.maxHp * share; a.stats.power = 0; a.maxPoise = a.poise = 1e6; m.id = a.id; m.help = 0; return a;
 }
+/** Mehr Helden, mehr Leben */ const crowd = (n: number) => 1 + (Math.max(1, n) - 1) * 0.3;
+/** Kommt jemand dazu oder geht, wird sein Leben neu bemessen; der Anteil bleibt. */
+function fit(a: Actor, n: number) { if (!n || a.mem.crowd === n) return; const share = a.hp / a.stats.maxHp; a.stats.maxHp = Math.round((a.stats.maxHp * crowd(n)) / crowd(a.mem.crowd ?? n)); a.hp = Math.max(1, a.stats.maxHp * share); a.mem.crowd = n; }
 export const wardOf = (w: World, m: Ward): Actor | null => { const a = w.actor(m.id); return a && !a.dead ? a : null; };
 /** Ein Takt: Anzeige, Sturz und Ende. Liefert den Schützling, solange er steht. */
 export function tendWard(w: World, m: Ward, l: Look): Actor | null {
-  const q = questOf(w), a = wardOf(w, m), body = w.actor(m.id); q.guard = { name: l.name, share: a ? Math.round((a.hp / a.stats.maxHp) * 100) / 100 : 0, spare: m.spare }; if (a) return a;
+  const q = questOf(w), a = wardOf(w, m), body = w.actor(m.id); if (a) fit(a, w.players.length); q.guard = { name: l.name, share: a ? Math.round((a.hp / a.stats.maxHp) * 100) / 100 : 0, spare: m.spare }; if (a) return a;
   if (!m.id) return null;
   if (body) body.deadT = Math.min(body.deadT, 1.4); // bleibt liegen, bis jemand hilft
   if (!m.help) {

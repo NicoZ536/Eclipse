@@ -6,7 +6,7 @@ import { FAULT } from '../fault';
 import { Answer, type Ctx, type Route } from '../http';
 import type { Helper } from '../worker/jobs';
 
-export interface AccountDeps { helper: Helper; /** neue Konten erlaubt */ registration(): boolean; /** so viele neue Konten in 24 Stunden, über alle Anschlüsse */ perDay?: number; /** Sitzungen sind beendet: Raumverbindungen trennen */ ended(ids: number[]): void; now?: Clock }
+export interface AccountDeps { helper: Helper; /** neue Konten erlaubt */ registration(): boolean; /** so viele neue Konten in 24 Stunden, über alle Anschlüsse */ perDay?: number; /** Sitzungen sind beendet: Raumverbindungen trennen */ ended(ids: number[]): void; /** Konto ist gelöscht */ removed?(accountId: number): void; now?: Clock }
 type In<K extends keyof ApiRoutes> = ApiRoutes[K]['in']; type Out<K extends keyof ApiRoutes> = ApiRoutes[K]['out'];
 const HOUR = 36e5;
 
@@ -55,7 +55,7 @@ export function accountRoutes(d: AccountDeps): [string, Route][] {
       const b = await c.json<In<'POST password'>>(), { l, a } = await own(c, b.current), pw = checkPassword(b.next, l.name), hash = await gate.run(c.sender, () => hashPassword(pw)); d.ended((await helper.setPassword(l.accountId, a.pwHash, hash, l.sessionId)).ended); return undefined;
     }],
     ['POST recovery-code', async (c): Promise<Out<'POST recovery-code'>> => { const b = await c.json<In<'POST recovery-code'>>(), { l, a } = await own(c, b.password), code = newRecoveryCode(); await helper.setRecovery(l.accountId, a.pwHash, recoveryHash(code)); return { recoveryCode: code }; }],
-    ['POST delete-account', async (c) => { const b = await c.json<In<'POST delete-account'>>(), { l, a } = await own(c, b.password); d.ended((await helper.remove(l.accountId, a.pwHash)).ended); c.setToken(null); return undefined; }],
+    ['POST delete-account', async (c) => { const b = await c.json<In<'POST delete-account'>>(), { l, a } = await own(c, b.password); d.ended((await helper.remove(l.accountId, a.pwHash)).ended); d.removed?.(l.accountId); c.setToken(null); return undefined; }],
     ['GET devices', async (c): Promise<Out<'GET devices'>> => { const l = await c.login(); return helper.devices(l.accountId, l.sessionId); }],
   ];
 }

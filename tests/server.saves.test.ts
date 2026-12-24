@@ -7,7 +7,14 @@ import { rotate, unpack, verify } from '../server/worker/backup';
 import { Db } from '../server/worker/db';
 import { MIGRATIONS } from '../server/worker/migrations';
 import { createJobs } from '../server/worker/jobs';
+import { SAVE_VERSION } from '../src/contracts/meta';
+import { Rng } from '../src/core/rng';
+import { generateItem } from '../src/data/items';
+import { LEGENDARIES } from '../src/data/legendaryIds';
+import { worldFor } from '../src/meta/common';
 import { newCharacter } from '../src/meta/profile';
+import { stampFormat } from '../src/meta/saving/format';
+import { activate, startWorld } from '../src/meta/worlds';
 import { contentSum } from '../src/meta/saving/compare';
 import { importText, open } from '../src/meta/saving/envelope';
 import { hero, item, loot } from './meta.helpers';
@@ -60,6 +67,19 @@ describe('Abrechnung von Mehrspielerläufen', () => {
   it('bucht einmal, auch wenn sie zweimal gerufen wird', () => {
     const j = jobs(), a = account(j, 'Mira', profile('Mira', 'guardian', 10)); start(j, a); const r = j.runBook('lauf1', a.id, share()), again = j.runBook('lauf1', a.id, share({ loot: loot({ xp: 9999 }) })); expect(again).toEqual(r); expect(r).toMatchObject({ runId: 'lauf1', rev: 2, characterId: a.hero, summary: { victory: true, kills: 12 } });
     const p = j.profile(a.id).profile, c = p.characters[0]!; expect([c.stats.runs, c.stats.victories, p.resources.gold > 300, p.story.lore, p.story.flags.veyra_1]).toEqual([1, 1, true, ['x1'], 1]); expect(p.story.unlockedRegions.length).toBeGreaterThan(1); expect(j.saveList(a.id).map((v) => [v.rev, v.source])).toEqual([[2, 'run'], [1, 'client']]); expect(j.info(a.id).unseenRuns).toBe(1); expect(j.runUnseen(a.id)).toEqual([r]); j.runSeen(a.id, ['lauf1']); expect(j.info(a.id).unseenRuns).toBe(0); return j.close();
+  });
+  it('übernimmt eine allein begonnene Mission genau einmal, mit der bisherigen Beute als erstem Zwischenstand', () => {
+    const p = profile('Mira'), hero = p.characters[0]!.id; p.openRun = { id: 'solo-1', characterId: hero, regionId: 'woods', difficulty: 'wanderer', phase: 'active', time: 60, cleared: [1], secrets: 0, loot: loot() } as never; const dir = folder(), j = jobs(dir), a = account(j, 'Mira', p), k = account(j, 'Jon', profile('Jon', 'shade'));
+    const go = (id: string, openRun: string, other = k.hero) => j.runAdopt({ id, region: 'woods', difficulty: 'wanderer', seed: 5, players: [{ accountId: a.id, characterId: a.hero }, { accountId: k.id, characterId: other }] }, { accountId: a.id, openRun, share: share({ loot: loot({ xp: 70 }), outcome: 'disconnected' }) });
+    expect(() => go('s1', 'solo-1', 'fehlt')).toThrow(); expect(j.runKnown('s1', a.id)).toBe(false); expect(j.profile(a.id).profile.openRun?.id).toBe('solo-1'); // alles oder nichts
+    expect(go('s1', 'solo-1')).toEqual({ rev: 2 }); const q = j.profile(a.id).profile; expect(q.openRun).toBeUndefined(); expect(q.lastRun).toBe('solo-1'); expect([j.runKnown('s1', a.id), j.runKnown('s1', k.id), j.runKnown('s2', a.id)]).toEqual([true, true, false]); expect(() => go('s1', 'solo-1')).toThrow(); expect(() => go('s2', 'solo-1'), 'laut Stand schon übergeben').toThrow(); expect(go('s3', 'solo-3')).toEqual({ rev: 2 }); // Browser laden den offenen Lauf sonst nie hoch: Dann bleibt der Stand, wie er ist
+    expect(j.runRecover()).toEqual({ booked: 2, failed: 0 }); expect(j.runUnseen(a.id).map((r) => r.summary.xpGained > 0)).toEqual([true, true]); expect(j.runUnseen(k.id), 'ohne Zwischenstand gibt es nichts zu verbuchen').toEqual([]); expect(() => go('s1', 'solo-1')).toThrow(); return j.close();
+  });
+  it('schreibt den übergebenen Stand in der Formatfassung, die sein Inhalt verlangt, und bucht in der Welt dessen, der spielt', () => {
+    const p = profile('Mira'), alt = p.characters[0]!, neu = newCharacter('Neu', 'shade'), rare = LEGENDARIES.find((l) => l.from && (!l.classes || l.classes.includes('guardian')))!; alt.inventory.push(generateItem(new Rng(3), { itemLevel: 25, classId: 'guardian', legendary: rare.id })); startWorld(p, neu); activate(p, neu.id);
+    p.openRun = { id: 'solo-1', characterId: alt.id, regionId: 'woods', difficulty: 'wanderer', phase: 'active', time: 60, cleared: [1], secrets: 0, loot: loot() } as never; const j = jobs(), a = account(j, 'Mira', stampFormat(p)), had = worldFor(p, neu).resources.gold;
+    expect(j.runAdopt({ id: 's1', region: 'woods', difficulty: 'wanderer', seed: 5, players: [{ accountId: a.id, characterId: alt.id }] }, { accountId: a.id, openRun: 'solo-1', share: share() })).toEqual({ rev: 2 }); expect(j.profile(a.id).profile.version).toBe(SAVE_VERSION);
+    j.runBook('s1', a.id, share()); const q = j.profile(a.id).profile, by = (n: string) => q.characters.find((c) => c.name === n)!; expect([q.version, by('Mira').stats.runs]).toEqual([SAVE_VERSION, 1]); expect(by('Neu').stats.runs).toBe(0); expect(worldFor(q, by('Neu')).resources.gold).toBe(had); expect(worldFor(q, by('Mira')).resources.gold).toBeGreaterThan(300); return j.close();
   });
   it('legt einen Fund genau einmal an: Stand und Vermerk zusammen, auch über Absturz und verspätete Zwischenstände', async () => {
     const dir = folder(), j = jobs(dir), a = account(j), find = item({ slot: 'helm', rarity: 'epic' }), rest = item({ slot: 'boots' }), run = share({ loot: loot({ items: [find, rest] }), outcome: 'disconnected' }), own = (x = j) => { const c = x.profile(a.id).profile.characters[0]!; return [...Object.values(c.equipment), ...c.inventory].filter((i) => i?.uid === find.uid).length; }; start(j, a);

@@ -1,6 +1,5 @@
 import type { ClassId, DifficultyId, RegionId, ResourceId } from '../../contracts/ids';
 import { RARITY_COLOR, RARITY_NAME, RESOURCE_IDS, RESOURCE_NAME } from '../../contracts/ids';
-import type { GameSession, LobbyState } from '../../contracts/app';
 import type { ItemInstance, RunSummary } from '../../contracts/meta';
 import { chapterOf } from '../../data/chapters';
 import { GOALS } from '../../data/goals';
@@ -11,17 +10,18 @@ import type { Ui, View } from '../core/ctx';
 import { append, h, setText, type Child } from '../core/dom';
 import { clock, DIFFICULTY_NAME, itemIcon, num } from '../core/format';
 import { attachTip } from '../core/tip';
-import { loadLine, loadRing } from '../core/ring';
+import { loadLine } from '../core/ring';
 import { bar, btn } from '../core/widgets';
 import { engraved, icon } from '../icons/icon';
 import { rarityMark } from '../panels/hero/raritymark';
 import { someOf } from '../panels/buildings/goods';
 import { itemTip } from '../panels/itemview';
 import { KEEP, markTip, saveCopy, storageOf, tipSeen } from '../panels/settings/keep';
-import { ALLY_COLORS, names } from '../core/party';
-import { leaderName, roomCrew, worldNames } from '../core/room';
+import { MATE_COLORS } from '../../data/mates';
+import { tintOf } from '../../data/tints';
+import { names } from '../core/party';
+import { worldNames } from '../core/room';
 import { chapterCard, questHeading, questTitle } from '../panels/chapters/run';
-import { leaveText } from '../panels/pause';
 import { eclipseEmblem } from './title';
 
 /** Freischaltungen ohne das, was der Bildschirm bereits groß zeigt (Level, Ziele, zerlegte Funde). */
@@ -39,18 +39,13 @@ export const BOOKING_PATIENCE = 10;
 /** none: Es kommt keine (kein Mehrspielerlauf) · writing: unterwegs · late: Sie lässt auf sich warten, Weiter ist frei */
 export type Booking = 'none' | 'writing' | 'late';
 export const bookingOf = (shared: boolean, seconds: number): Booking => (!shared ? 'none' : seconds < BOOKING_PATIENCE ? 'writing' : 'late');
-/** Zeile über dem Knopf: offene Abrechnungen gehen vor, sonst auf wen gewartet wird. */
-export const footText = (o: { left: number; waiting: string | null }) => (o.left > 0 ? (o.left > 1 ? `Noch ${o.left} Auswertungen warten.` : 'Noch eine Auswertung wartet.') : o.waiting ? `Warte auf ${o.waiting}` : '');
-/**
- * Gilt das Warten auf die nächste Welt noch? Es begann in einer bestimmten Welt und endet mit ihr: Lädt die Leitung neu, geht sie oder reißt der Weg ab,
- * nimmt die App die Sitzung fort und erwartet einen neuen Druck. Führen oder folgen sagt hier allein der Raum; ohne ihn gibt es niemanden, auf den man wartet.
- */
-export const stillWaits = (began: GameSession | null, session: GameSession | null, lobby: Pick<LobbyState, 'role'>) => !!began && began === session && lobby.role === 'client';
+/** Zeile über dem Knopf: offene Abrechnungen */
+export const footText = (left: number) => (left > 0 ? (left > 1 ? `Noch ${left} Auswertungen warten.` : 'Noch eine Auswertung wartet.') : '');
 export interface Deed { name: string; classId: ClassId; color: string; damage: number; revives: number; own: boolean }
-/** Die Gruppe nach Platz. Gold bin ich, die anderen tragen dieselben Farben wie im Spiel. Wer allein im Raum war, braucht keine Liste. */
+/** Die Gruppe nach Platz. Gold bin ich, die anderen tragen dieselben Farben wie im Spiel. Wer allein unterwegs war, braucht keine Liste. */
 export function deedsOf(party: RunSummary['party']): Deed[] {
   if (!party || party.length < 2) return []; let ally = 0;
-  return [...party].sort((a, b) => a.slot - b.slot).map(({ name, classId, damage, revives, own }) => ({ name, classId, damage, revives, own, color: own ? 'var(--gold)' : ALLY_COLORS[ally++ % ALLY_COLORS.length]! }));
+  return [...party].sort((a, b) => a.slot - b.slot).map(({ name, classId, damage, revives, own, tint }) => { const place = own ? 'var(--gold)' : MATE_COLORS[ally++ % MATE_COLORS.length]!; return { name, classId, damage, revives, own, color: own ? place : tintOf(classId, tint)?.badge ?? place }; });
 }
 
 /** Abstand der Einträge; viele Funde rücken enger zusammen */
@@ -86,7 +81,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
     : r.levelsGained ? later(h('div.result-level.up', h('b', rises))) : null;
   const chapter = c && r.quest ? chapterCard(app.profile, chapterOf(r.quest.id) ?? r.regionId) : null;
   /** Ohne Taten nennt die Welt wenigstens die Namen; zu zweit weiß man es. */
-  const s = app.session, crew = !deeds.length && s && !app.moreReceipts ? worldNames(s) : [];
+  const s = app.session, crew = !deeds.length && s && !app.moreReceipts ? worldNames(s, app.social.party) : [];
   const deed = (d: Deed) => { const v = counted(d.damage); return later(h('tr', { class: d.own ? 'own' : '', style: `--c:${d.color}` }, h('th', { scope: 'row' }, h('span', engraved(d.classId), h('b', d.name), h('span.sr', `, ${Classes.find(d.classId)?.name ?? ''}${d.own ? ', du' : ''}`))), h('td', v.b), h('td.tnum', num(d.revives))), v.count); };
   const group = deeds.length ? h('table.result-party', h('thead', h('tr', h('th', { scope: 'col' }, 'Eure Taten'), h('th', { scope: 'col' }, 'Schaden'), h('th', { scope: 'col' }, 'Aufgerichtet'))), h('tbody', deeds.map(deed))) : null;
   /** Einmal, nach dem ersten beendeten Lauf: Jetzt gibt es etwas zu verlieren. */
@@ -110,34 +105,26 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
  */
 export function resultScreen(ui: Ui): View {
   const { app } = ui, el = h('div.screen.result'), since = performance.now(); let shown: RunSummary | null = null, booking: Booking | null = null, sheet!: Sheet, born = since, clockAt = 0, done = false, warned = false;
-  const wait = h('span'), ring = loadRing(), status = h('p.result-wait', { role: 'status' }, h('span.load-line', ring, wait)), label = h('span'), box = h('div.result-box.dlg-slab');
+  const status = h('p.result-wait', { role: 'status' }), label = h('span'), box = h('div.result-box.dlg-slab');
   const home = h<HTMLButtonElement>('button.btn.primary', { type: 'button', 'data-fk': 'onward', onclick: () => { ui.click(); onward(); } }, icon('campfire'), label);
-  const quit = btn(ui, 'Zum Titel', () => void ui.confirm(leaveText('follow', false, null, roomCrew(app.session, app.lobby))).then((ok) => { if (ok) app.quitToTitle(); }), { tone: 'quiet', fk: 'leave' });
 
-  /** Wer nicht führt, wartet auf die nächste Welt der Raumleitung: hier die Welt, in der das Warten begann. */ let began: GameSession | null = null, waiting = false;
   const foot = () => {
-    const at = document.activeElement, held = at === home || at === quit; if (!(waiting = stillWaits(began, app.session, app.lobby))) began = null;
-    const more = app.moreReceipts, idle = waiting && !more; setText(wait, footText({ left: more?.left ?? 0, waiting: idle ? leaderName(app.lobby) : null })); status.hidden = !wait.textContent; ring.hidden = !idle;
-    setText(label, more || !shown ? 'Weiter' : 'Zurück ans Feuer'); home.firstElementChild!.toggleAttribute('hidden', !!more || !shown); home.hidden = idle || booking === 'writing'; quit.hidden = !idle;
-    if (held && (at as HTMLElement).hidden) (idle ? quit : home).focus({ preventScroll: true }); // die Taste, auf der die Tastatur stand, ist gewichen
+    const more = app.moreReceipts; setText(status, footText(more?.left ?? 0)); status.hidden = !status.textContent; setText(label, more || !shown ? 'Weiter' : 'Zurück ans Feuer'); home.firstElementChild!.toggleAttribute('hidden', !!more || !shown); home.hidden = booking === 'writing';
   };
-  const onward = () => {
-    if (performance.now() - born < TAP_GUARD || booking === 'writing') return; finish(); if (app.moreReceipts) return app.moreReceipts.next();
-    if (waiting) return; began = app.session; foot(); app.returnToHub();
-  };
+  /** Nach der Mission steht jeder in seiner eigenen Zuflucht, die Gruppe bleibt: Niemand wartet hier auf einen anderen. */ let left = false;
+  const onward = () => { if (left || performance.now() - born < TAP_GUARD || booking === 'writing') return; finish(); if (app.moreReceipts) return app.moreReceipts.next(); left = true; setTimeout(() => { left = false; }, 4000); app.returnToHub(); };
   const mount = () => {
-    shown = app.summary; booking = shown ? null : bookingOf(app.session?.role === 'client' || !!app.lobby.role, (performance.now() - since) / 1000);
+    shown = app.summary; booking = shown ? null : bookingOf(app.session?.role === 'client', (performance.now() - since) / 1000);
     sheet = shown ? summarySheet(ui, shown) : pendingSheet(ui, booking!); warned ||= sheet.risky; clockAt = 0; done = false; born = performance.now();
-    for (const k of ['won', 'lost', 'cut', 'done']) el.classList.toggle(k, k === sheet.look); box.replaceChildren(); append(box, [h('header.result-head', sheet.head), sheet.body, h('footer.actions', status, home, quit)]); foot();
+    for (const k of ['won', 'lost', 'cut', 'done']) el.classList.toggle(k, k === sheet.look); box.replaceChildren(); append(box, [h('header.result-head', sheet.head), sheet.body, h('footer.actions', status, home)]); foot();
     if (shown) ui.audio.ui(shown.levelsGained > 0 ? 'levelup' : shown.victory ? 'success' : 'open'); if (app.settings.reducedMotion || !sheet.stages.length) finish();
   };
 
   const show = (s: Stage) => { s.el.classList.add('rs-shown'); };
-  const finish = () => { if (done) return; done = true; el.classList.add('done'); for (const s of sheet.stages) { show(s); if (s.count) setText(s.count.el, s.count.show(s.count.to)); } if (ui.input.device !== 'touch') (home.hidden ? quit : home).focus({ preventScroll: true }); };
+  const finish = () => { if (done) return; done = true; el.classList.add('done'); for (const s of sheet.stages) { show(s); if (s.count) setText(s.count.el, s.count.show(s.count.to)); } if (ui.input.device !== 'touch') home.focus({ preventScroll: true }); };
   const skip = (e: Event) => { if (done || performance.now() - born < 250) return; if (e.type === 'keydown' && (e as KeyboardEvent).repeat) return; if (e.type === 'keydown') e.preventDefault(); finish(); };
   el.addEventListener('pointerdown', skip); addEventListener('keydown', skip, true);
   const frame = (dt: number) => {
-    if (waiting && !stillWaits(began, app.session, app.lobby)) foot(); // ein Sitzungswechsel meldet sich hier nicht eigens
     if ((app.summary && app.summary !== shown) || (booking === 'writing' && (performance.now() - since) / 1000 >= BOOKING_PATIENCE)) mount();
     if (done) return; clockAt += dt; let open = false; const { stages } = sheet;
     for (let i = 0; i < stages.length; i++) { const s = stages[i]!, t = clockAt - 0.35 - i * Math.min(STEP, LONGEST / stages.length); if (t < 0) { open = true; continue; } show(s); if (s.count) { setText(s.count.el, s.count.show(countUp(s.count.to, t / COUNT))); if (t < COUNT) open = true; } }

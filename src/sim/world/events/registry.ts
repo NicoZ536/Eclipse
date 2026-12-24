@@ -3,6 +3,7 @@ import type { RegionId } from '../../../contracts/ids';
 import type { Actor, Interactable } from '../../../contracts/sim';
 import type { World } from '../../World';
 import type { RoomCtx, Stage } from '../gen/stage';
+import type { Keep } from './keep';
 
 export interface EventDef {
   id: string; name: string; /** Raumart, die dieses Ereignis aufnehmen kann */ room: 'event' | 'merchant'; weight: number; regions?: RegionId[];
@@ -11,6 +12,7 @@ export interface EventDef {
   /** Interaktion */ use(w: World, i: Interactable, by: Actor): void;
   canUse?(w: World, i: Interactable, by: Actor): boolean;
   tick?(w: World, i: Interactable, dt: number): void;
+  /** Merker, die einen Umzug der Mission überstehen */ keep?: Keep;
   /** Antwort auf einen Dialog dieses Ereignisses */ choose?(w: World, playerId: number, option: string, i: Interactable): void;
 }
 const defs = new Map<string, EventDef>();

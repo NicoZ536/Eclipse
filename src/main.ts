@@ -29,7 +29,7 @@ async function boot() {
   const render = createRenderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw);
   render.onStir?.((note) => audio.stir?.(note));
   const film = createFilm({ render, audio, root, settings: () => app?.profile.settings ?? null });
-  app = new App(profile, store, render, input, audio, account, undefined, film); render.seats = () => app.lobby.players;
+  app = new App(profile, store, render, input, audio, account, undefined, film); render.seats = () => app.seats;
   account.attach({ get profile() { return app.profile; }, useProfile: (p, quiet) => app.useProfile(p, quiet), get idle() { return app.idle; }, flush: () => app.flush(), leave: () => { if (app.session) app.quitToTitle(); }, changed: () => app.emit('account', undefined), toast: (text, tone) => app.emit('toast', { text, tone }) });
   mountUI(root, app, input, render, audio);
   addEventListener('resize', () => render.resize()); addEventListener('orientationchange', () => setTimeout(() => render.resize(), 200));
@@ -40,8 +40,8 @@ async function boot() {
   const loop = (now: number) => { requestAnimationFrame(loop); const dt = render.pace ? render.pace(now) : Math.min(0.1, (now - last) / 1000); last = now; if (dt <= 0) return; const t = performance.now(); frame(dt); render.load?.(performance.now() - t); };
   const updater = new Updater({ inMenu: () => app.inMenu, flush: () => app.flush(), sign: updateSign(root, app) }, browserEnv());
   document.getElementById('boot')?.remove(); app.go('title'); previewFilm(film, render, root); previewMidboss(app); requestAnimationFrame(loop);
-  // Erst anmelden, dann zurück in den Raum: Ohne Konto gibt es dort keinen Platz.
-  void account.connect().finally(() => app.resumeCoop());
+  // Mit der Anmeldung geht von selbst die Leitung zu den anderen auf; ein Platz in einer laufenden Mission kommt über sie zurück.
+  void account.connect();
   setInterval(() => { if (!document.hidden) { void updater.tick(); void account.wake(); } }, 1000);
   // Die App sichert beim Verdecken zuerst aufs Gerät (ihr Empfänger ist früher angemeldet), danach geht der Stand hinüber
   document.addEventListener('visibilitychange', () => { if (document.hidden) return account.leaving(); updater.wake(); void account.wake(true); }); addEventListener('pagehide', () => account.leaving());

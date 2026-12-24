@@ -16,8 +16,6 @@
 .class-row b,.char-row b{display:block;font:500 1.12rem/1.1 var(--display);color:var(--moon)}
 .class-row small,.char-row small{display:block;font-size:max(12px,.88rem);line-height:1.2;margin-top:.1rem}
 .class-row[aria-checked=true],.char-row[aria-pressed=true]{background:var(--hatch-paper),color-mix(in srgb,var(--c) 30%,#1d1928);border-left-color:var(--c)}
-/* im Raum schon vergebene Klasse */
-.class-row:disabled{opacity:.62}.class-row:disabled .crest{--c:var(--edge)}.phone.land .class-row:disabled small{display:block}
 .char-row .lvl{flex:none;font:500 1.7rem/1 var(--display);color:var(--c)}.phone.land .char-row .lvl{font-size:1.35rem}.char-row[aria-pressed=true] .lvl{color:var(--moon)}
 .char-row b.long{font-size:max(12px,.95rem)!important;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}
 .char-row.new{color:var(--faint)}.char-state{color:var(--faint)}.sel-share{margin-top:.35rem}.create-note{flex:none;color:var(--mist);font-size:max(12px,.88rem);line-height:1.25}
@@ -65,4 +63,4 @@
 .phone .char-card .actions{margin-top:.6rem;gap:.4rem}.phone .char-card .actions .btn{flex:1 1 auto;padding-inline:.8rem}.phone .char-card .actions .btn.ghost{position:absolute;right:0;top:calc(.5rem - 22px);padding:0 .1rem;font-size:max(12px,.86rem)}
 .port:not(.phone) .select,.port:not(.phone) .create{grid-template-columns:17rem minmax(0,1fr) 21rem}
 
-/* Titel: title.css, Lobby: screens/lobby/lobby.css, Ergebnis: talk.css */
+/* Titel: title.css, Ergebnis: talk.css, Freunde und Chat: social/social.css */

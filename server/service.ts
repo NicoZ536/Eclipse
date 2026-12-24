@@ -16,7 +16,7 @@ import { Site } from './static';
 import { freeBytes } from './worker/backup';
 import type { Helper } from './worker/jobs';
 
-export interface Service { port: number; build: string; rooms: RoomPort; helper: Helper; drain(v: boolean): void; draining(): boolean; info(): ServerInfo; stats(): Promise<Record<string, unknown>>; recoveryCode(name: string): Promise<string>; backup(kind: 'taeglich' | 'vor-update'): Promise<{ file: string; bytes: number }>; stop(): Promise<void> }
+export interface Service { port: number; build: string; rooms: RoomPort; helper: Helper; drain(v: boolean): void; draining(): boolean; info(): ServerInfo; stats(): Promise<Record<string, unknown>>; recoveryCode(name: string): Promise<string>; /** Schreibverbot für so viele Stunden, 0 hebt es auf */ mute(name: string, hours: number): Promise<{ until: number }>; backup(kind: 'taeglich' | 'vor-update'): Promise<{ file: string; bytes: number }>; stop(): Promise<void> }
 export interface ServiceDeps { config: Config; helper: Helper; log: Log; createRooms: CreateRooms; now?: Clock; perMinute?: number }
 /** Unter dieser Grenze nimmt der Dienst keine neuen Konten mehr an und hebt weniger ältere Fassungen auf; Spielstände speichert er weiterhin. */ const TIGHT = 500e6;
 
@@ -27,12 +27,12 @@ export async function startService(d: ServiceDeps): Promise<Service> {
   const open = () => config.registration === 'open' && !tight, routes = new Map<string, Route>();
   const info = (): ServerInfo => { const r = rooms.status(); return { ok: true, build: site.build, protocol: ROOM_PROTOCOL, saveVersion: SAVE_VERSION, registration: open(), draining, rooms: { open: r.open, max: r.max } }; };
   routes.set('GET status', async () => info());
-  for (const [k, v] of [...accountRoutes({ helper, registration: open, perDay: config.newAccounts, ended: (ids) => { if (ids.length) rooms.sessionsEnded(ids); }, now: d.now }), ...saveRoutes(helper, d.now)]) routes.set(k, v);
+  for (const [k, v] of [...accountRoutes({ helper, registration: open, perDay: config.newAccounts, ended: (ids) => { if (ids.length) rooms.sessionsEnded(ids); }, removed: (id) => rooms.accountGone?.(id), now: d.now }), ...saveRoutes(helper, d.now)]) routes.set(k, v);
   const server: Server = createHttp({ config, log, site, helper, routes, rooms: () => rooms, perMinute: d.perMinute });
   // Zuerst der Port: Ist er belegt, soll dieser Start nichts verändern (auch keine offenen Läufe verbuchen).
   await new Promise<void>((ok, no) => { server.once('error', no); server.listen({ port: config.port, host: '127.0.0.1', exclusive: true }, () => { server.off('error', no); ok(); }); });
   rooms = { upgrade: (_q, s) => { s.destroy(); }, sessionsEnded: () => {}, status: () => ({ open: 0, max: 0, players: 0, runs: 0 }), drain: () => {}, stop: async () => {} };
-  const late = await helper.runRecover(); if (late.booked || late.failed) log('nachgebucht', late); rooms = await d.createRooms({ config, log, build: site.build, helper });
+  const late = await helper.runRecover(); if (late.booked || late.failed) log('nachgebucht', late); rooms = await d.createRooms({ config, log, build: site.build, helper }); for (const [k, v] of rooms.routes ?? []) routes.set(k, v);
   const backup = async (kind: 'taeglich' | 'vor-update') => { try { const r = await helper.backup(kind); backupFault = null; log('sicherung', { art: kind, bytes: r.bytes }); return r; } catch (e) { backupFault = e instanceof Error ? e.message.split('\n')[0]! : String(e); log.error('sicherung', e); throw e; } };
   /** Täglich 4:17 Uhr; war der Dienst da aus, holt er es nach. */
   let next = 0; const daily = async () => {
@@ -45,6 +45,7 @@ export async function startService(d: ServiceDeps): Promise<Service> {
     port, build: site.build, get rooms() { return rooms; }, helper, info, draining: () => draining, backup, drain: (v) => { if (v !== draining) { draining = v; rooms.drain(v); log('leerlaufen', { an: v }); } },
     stats: async () => ({ fassung: process.env.ECLIPSE_VERSION ?? null, ...info(), ...rooms.status(), ...(await helper.stats()), seit: from, speicherMB: Math.round(process.memoryUsage().rss / 1e6), freiMB: Math.round(freeBytes(config.home) / 1e6), knapp: tight, grenzeMB: config.storageMb, sicherungFehler: backupFault }),
     recoveryCode: async (name) => { const a = await helper.credentials({ name }); if (!a) throw FAULT.missing(); const code = newRecoveryCode(); await helper.setRecovery(a.id, null, recoveryHash(code)); log('code', { konto: a.id }); return code; },
+    mute: async (name, hours) => { const m = await helper.mute(name, hours); rooms.mute?.(m.id, m.until); log('stumm', { konto: m.id, stunden: hours }); return { until: m.until }; },
     /** Reihenfolge: nichts Neues annehmen, Läufe verbuchen, offene Anfragen ausklingen lassen, Datenbank schließen */
     stop: () => (stopping ??= (async () => {
       for (const t of timers) clearTimeout(t); server.close(); try { await rooms.stop(); } catch (e) { log.error('räume anhalten', e); } server.closeIdleConnections();

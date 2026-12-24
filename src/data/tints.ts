@@ -30,8 +30,8 @@ export const HERO_TINTS: Record<ClassId, readonly [HeroTint, HeroTint, HeroTint]
   ],
   soulcaller: [
     { name: 'Bernstein', cloak: '#d99a3c', garb: { c: '#8a6038', k: 1 }, badge: '#f59a48' },
-    { name: 'Brombeere', cloak: '#5a1f4a', garb: { c: '#5a3c5c', k: 0.7 }, badge: '#e08ac0' },
-    { name: 'Nachtblau', cloak: '#3d60bc', garb: { c: '#44588c', k: 0.85 }, badge: '#4f7df2' },
+    { name: 'Brombeere', cloak: '#5a1f4a', garb: { c: '#5a3c5c', k: 0.7 }, badge: '#b68cff' },
+    { name: 'Nachtblau', cloak: '#3d60bc', garb: { c: '#44588c', k: 0.85 }, badge: '#cfe0ff' },
   ],
 };
 /** Farbsatz eines Akteurs; null bei Satz 0, fremden Werten und allen, die keine Klasse spielen */
