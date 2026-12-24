@@ -13,10 +13,10 @@ import { beam, relight, timber } from '../../props/stonework';
 import type { Rig, Spec } from './kinds';
 
 const add = (name: string, build: PropDef['build']) => { ExtraDefs[name] = { n: 1, build(k, v) { build(k, v); relight(k, 2.2); } }; };
-const brass = (k: Kit, o: Partial<Paint> = {}) => k.metal({ c: '#d8a94c', lo: '#6a4a22', edge: 1, vivid: true, ...o });
+const brass = (k: Kit, o: Partial<Paint> = {}) => k.metal({ c: '#e4b658', lo: '#a47a38', edge: 1, vivid: true, glow: 0.3, ...o });
 /** Aufhängung der Glocke */ const HANG = 1.86;
 add('u_chime_post', (k) => {
-  const W = timber(k, { c: '#8c6846' }); k.add(box(0.62, 0.16, 0.62, 0.04).move(-0.42, -0.02, 0), k.stone()); k.add(beam([-0.42, 0, 0], [-0.4, 2.3, 0], 0.17, 0.17, 2), W); k.add(beam([-0.52, 2.08, 0], [0.42, 2.12, 0], 0.15, 0.14, 4), W); k.add(beam([-0.4, 1.5, 0], [0.08, 2.05, 0], 0.09, 0.09, 6), W);
+  const W = timber(k, { c: '#b08a5e', lo: '#6a4c34' }); k.add(box(0.62, 0.16, 0.62, 0.04).move(-0.42, -0.02, 0), k.stone()); k.add(beam([-0.42, 0, 0], [-0.4, 2.3, 0], 0.17, 0.17, 2), W); k.add(beam([-0.52, 2.08, 0], [0.42, 2.12, 0], 0.15, 0.14, 4), W); k.add(beam([-0.4, 1.5, 0], [0.08, 2.05, 0], 0.09, 0.09, 6), W);
   for (const y of [0.5, 1.95]) k.add(box(0.21, 0.08, 0.21, 0.01).move(-0.41, y, 0), iron(k)); k.add(tube([[0.16, 2.05, 0], [0.16, HANG + 0.04, 0]], [0.026], 5), iron(k)); for (let i = 0; i < 3; i++) k.add(rock(0.2, 0.13, 0.17, i + 4, 1).move(-0.42 + Math.sin(i * 2.2) * 0.4, 0.02, Math.cos(i * 2.2) * 0.36), k.rock());
 });
 /** Ursprung = Aufhängung */

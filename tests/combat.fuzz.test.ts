@@ -249,7 +249,7 @@ class Checker {
     range('Wiederbelebung', a.revive, 1);
     range('Haltung', a.poise, a.maxPoise);
     if (!a.dead && !a.downed && a.hp <= 0) this.fail('Lebt ohne Leben', who);
-    if ((a.y < -1e-6 && a.defId !== 'snow_lurker') /* gräbt sich ein */ || (a.y > 1e-6 && !(a.mem.dash?.h > 0) && !a.mem.leap)) this.fail('Schwebt ohne Sprung', `${who} y=${a.y} Aktion ${a.action?.id}`);
+    if ((a.y < -1e-6 && a.defId !== 'snow_lurker' && a.defId !== 'tunnel_digger') /* graben sich ein */ || (a.y > 1e-6 && !(a.mem.dash?.h > 0) && !a.mem.leap)) this.fail('Schwebt ohne Sprung', `${who} y=${a.y} Aktion ${a.action?.id}`);
     const stuck = !a.dead && solidAt(w.map, a.x, a.z) ? (this.wall.get(a.id) ?? 0) + 1 : 0;
     this.wall.set(a.id, stuck);
     this.report.wall = Math.max(this.report.wall, stuck);

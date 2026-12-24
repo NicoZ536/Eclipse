@@ -69,11 +69,11 @@ cellar('candle_wall', 2, (k, v) => {
   // Bretter und Simse, auf jedem für jeden Vermissten eine Kerze
   const row = (y: number, x0: number, x1: number, z: number, n: number, seed: number) => { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, h = 0.1 + 0.17 * Math.abs(Math.sin(i * 2.3 + seed)); taper(k, x0 + (x1 - x0) * t + k.rnd(-0.02, 0.02), y, z + k.rnd(-0.05, 0.05), h, 0.034 + 0.012 * Math.abs(Math.cos(i + seed))); } };
   const shelf = (y: number, w: number, x = 0) => { k.add(box(w, 0.06, 0.26, 0.015).move(x, y - 0.06, 0.34), timber(k)); for (const s of [-1, 1]) k.add(beam([x + s * w * 0.4, y - 0.05, 0.4], [x + s * w * 0.4, y - 0.26, 0.24], 0.05, 0.05, s), timber(k)); };
-  if (v) { shelf(1.55, 1.2, -0.15); shelf(1.05, 1.5); shelf(0.55, 1.3, 0.1); row(1.55, -0.7, 0.4, 0.36, 5, 1); row(1.05, -0.7, 0.7, 0.36, 7, 2); row(0.55, -0.5, 0.7, 0.36, 5, 3); }
-  else { row(0.96, -0.46, 0.46, 0.08, 6, 1); row(0.96, -0.4, 0.4, 0.26, 4, 4); shelf(2.0, 1.4); row(2.0, -0.62, 0.62, 0.36, 6, 2); shelf(0.45, 1.6); row(0.45, -0.7, 0.7, 0.36, 7, 3); }
-  for (let i = 0; i < 5; i++) taper(k, -0.7 + i * 0.34, 0, 0.5 + 0.1 * Math.sin(i * 3), 0.1 + 0.05 * (i % 3), 0.045);
+  if (v) { shelf(1.55, 1.2, -0.15); shelf(1.05, 1.5); shelf(0.55, 1.3, 0.1); row(1.55, -0.7, 0.4, 0.36, 4, 1); row(1.05, -0.7, 0.7, 0.36, 5, 2); row(0.55, -0.5, 0.7, 0.36, 4, 3); }
+  else { row(0.96, -0.46, 0.46, 0.12, 5, 1); shelf(2.0, 1.4); row(2.0, -0.62, 0.62, 0.36, 4, 2); shelf(0.45, 1.6); row(0.45, -0.7, 0.7, 0.36, 5, 3); }
+  for (let i = 0; i < 3; i++) taper(k, -0.62 + i * 0.6, 0, 0.5 + 0.1 * Math.sin(i * 3), 0.1 + 0.05 * (i % 3), 0.045);
   // herabgelaufenes Wachs
-  const wax: Paint = { c: '#efe0b4', lo: '#b59c68', vary: 0.06, edge: 0.2, noAo: true }; for (let i = 0; i < 9; i++) { const y = v ? [1.5, 1.0, 0.5][i % 3]! : [1.95, 0.9, 0.4][i % 3]!, x = -0.6 + ((i * 0.37) % 1.2), l = 0.1 + 0.14 * Math.abs(Math.sin(i * 1.9)); k.add(tube([[x, y + 0.02, 0.475 - (i % 3 === 1 && !v ? 0.13 : 0)], [x, y - l * 0.6, 0.485 - (i % 3 === 1 && !v ? 0.13 : 0)], [x, y - l, 0.482 - (i % 3 === 1 && !v ? 0.13 : 0)]], [0.022, 0.016, 0.024], 5), wax); }
+  const wax: Paint = { c: '#efe0b4', lo: '#b59c68', vary: 0.06, edge: 0.2, noAo: true }; for (let i = 0; i < 6; i++) { const y = v ? [1.5, 1.0, 0.5][i % 3]! : [1.95, 0.9, 0.4][i % 3]!, x = -0.6 + ((i * 0.37) % 1.2), l = 0.1 + 0.14 * Math.abs(Math.sin(i * 1.9)); k.add(tube([[x, y + 0.02, 0.475 - (i % 3 === 1 && !v ? 0.13 : 0)], [x, y - l * 0.6, 0.485 - (i % 3 === 1 && !v ? 0.13 : 0)], [x, y - l, 0.482 - (i % 3 === 1 && !v ? 0.13 : 0)]], [0.022, 0.016, 0.024], 5), wax); }
 }, true);
 
 cellar('chalk_wall', 3, (k, v) => {

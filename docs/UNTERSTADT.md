@@ -26,7 +26,6 @@ Alle Gegner hier sind blind. Sie hören, und was sie berühren, spüren sie.
 | ausweichen | 8 m |
 | leichter Angriff | 9 m |
 | schwerer Angriff, Fähigkeit | 13 m |
-| Krug zerschlagen, Truhe öffnen | 14 m |
 | Glocke läuten | 26 m |
 
 - **Ruhige Gegner** gehen zum Geräusch und tasten dort. Erst wer in ihrer Nähe noch einmal zu hören ist, wird angegriffen.
@@ -40,7 +39,7 @@ Alle Gegner hier sind blind. Sie hören, und was sie berühren, spüren sie.
 |---|---|---|---|
 | `cellar_dweller` | Kellerbewohner | hager, tastet mit langen Armen voraus, Binde über den Augen, Decke um die Schultern | attack1, slam |
 | `wall_listener` | Horcherin | dünn, Kopf schief, hält ein Trichterohr aus Blech an den Kopf, Schal | cast, roar |
-| `tunnel_digger` | Gräber | breit, gebückt, Spitzhacke, Helm mit erloschener Kerze, taucht in die Erde ab | attack1, slam, dash, spawn |
+| `tunnel_digger` | Stollengräber | breit, gebückt, Spitzhacke, Helm mit erloschener Kerze, taucht in die Erde ab | attack1, slam, dash, spawn |
 | `bell_bearer` | Schellenträger | Joch über den Schultern, daran Handglocken, langer Mantel | cast, castGround |
 | `cave_bat` | Stollenfledermaus | große Ohren, zerrissene Flughäute, klein | attack1, leap |
 | `beam_carrier` | Balkenträger | Riese, trägt einen Stützbalken quer über dem Nacken | slam, sweep, throw, roar |
@@ -52,6 +51,14 @@ Alle Gegner hier sind blind. Sie hören, und was sie berühren, spüren sie.
   1. **„Ruhe im Saal!“** Er hebt den Hammer und lauscht. Wer sich dann bewegt oder angreift, wird getroffen.
   2. **Die Tür bebt.** Die Leute drängen durch eine Bahn herein und laufen zur nächsten läutenden Glocke. Wer eine Glocke so läutet, dass die Bahn durch Osric geht, bricht seine Deckung.
   3. **Er schließt sich ein.** Hinter Ketten ist er unverwundbar. Alle Glocken müssen kurz nacheinander läuten (allein 2, zu zweit 3, sonst 4), dann öffnen die Leute ihm die Ketten.
+
+## Funde (`src/data/items/undercity.ts`)
+17 Stücke, die es nur bei eingeschalteter Etappe gibt: Grubenzeug (schwer) und Leisetreter (Gewand) zu je fünf Teilen, Kellerschlüssel, Letzte Kerze, Gräberring, Glockenring und drei Einzelstücke, die von der Regel leben.
+| Stück | Wirkung |
+|---|---|
+| Filzsohlen (Stiefel) | Wer 1 s still stand, trifft mit dem nächsten Angriff 60 % härter. Schritte sind in der Unterstadt halb so weit zu hören. |
+| Wenzels Federhut (Helm) | Eine Fähigkeit ruft durch 6 m: 130 % Geistschaden und 2 s Schweigen, höchstens alle 6 s. |
+| Osrics Schlüsselbund (Amulett) | Ein schwerer Treffer sperrt den Gegner 2 s ein und verursacht 160 % Schaden, höchstens alle 6 s. |
 
 ## Karte
 Keller, Gewölbe und gegrabene Gänge. Füllung `SOLID.wall` um gemauerte Räume, `SOLID.cliff` um Gänge. Böden: `tile` und `stone` (laut), `dirt` und `moss` (leise), `shallow` (sehr laut).

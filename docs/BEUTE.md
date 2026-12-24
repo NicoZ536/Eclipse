@@ -12,7 +12,7 @@
 | Set-Teile | 12 | 48 in zwölf Sets |
 | **Zusammen** | **156** | **679** |
 
-Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen.
+Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen. Mit der Unterstadt (E7) kommen 17 dazu: zehn Rüstungsteile, vier Schmuckstücke und drei Einzelstücke. Sie werden nur bei eingeschalteter Etappe angemeldet (`src/data/items/undercity.ts`) und sind in der Tabelle noch nicht mitgezählt.
 
 Jede Grundform gibt es von gewöhnlich bis episch. Legendäres und Mythisches ist immer ein Einzelstück oder Set-Teil.
 
