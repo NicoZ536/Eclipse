@@ -13,7 +13,7 @@ export function stagesFixed(want = process.env.VITE_ETAPPEN ?? ''): Plugin {
     name: 'etappen-fest', apply: 'build', enforce: 'pre',
     transform(code, id) {
       if (!/\/src\/data\/stages\.ts$/.test(id)) return null; const released = Number(/const RELEASED: number = (\d+)/.exec(code)?.[1] ?? NaN); if (Number.isNaN(released)) throw new Error('data/stages.ts: RELEASED nicht gefunden');
-      const open = (n: number) => released >= n || want === 'alle' || Number(want) >= n; let found = 0; const out = code.replace(/(_READY): boolean = upTo\((\d)\);/g, (_m, tail: string, n: string) => { found++; return `${tail} = ${open(+n)};`; }); if (found !== 8) throw new Error(`data/stages.ts: ${found} statt 8 Schalter`); return { code: out, map: null };
+      const open = (n: number) => (want ? want === 'alle' || Number(want) >= n : released >= n); let found = 0; const out = code.replace(/(_READY): boolean = upTo\((\d)\);/g, (_m, tail: string, n: string) => { found++; return `${tail} = ${open(+n)};`; }); if (found !== 8) throw new Error(`data/stages.ts: ${found} statt 8 Schalter`); return { code: out, map: null };
     },
   };
 }
