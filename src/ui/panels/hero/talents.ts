@@ -72,7 +72,7 @@ export function talentsTab(ui: Ui, again: () => void): HeroPage {
         t.requires.length ? h('p.dim.small', 'Baut auf: ', t.requires.map((r) => Talents.find(r)?.name ?? r).join(', ')) : null),
       h('footer.detail-foot', why && s.state !== 'maxed' ? h('p.why', icon('lock'), why) : null, learn)];
   };
-  const next = (t: SpecTree) => { const c = hero(), n = toNextRow(c, t); return h('p.sky-next', c.talentPoints && !Object.keys(c.talents).length ? 'Wähle einen leuchtenden Stern, um ihn zu lernen.' /* der allererste Punkt */ : n ? ['Nächste Reihe: noch ', h('b', n)] : 'Alle Reihen offen'); };
+  const next = (t: SpecTree) => { const c = hero(), n = toNextRow(c, t); return h('p.sky-next', c.talentPoints && !Object.keys(c.talents).length ? 'Wähle einen leuchtenden Stern' /* der allererste Punkt */ : n ? ['Nächste Reihe: noch ', h('b', n)] : 'Alle Reihen offen'); };
   const legend = (trees: SpecTree[], only: SpecTree | null): Child => {
     const kinds = [...new Set(trees.flatMap((t) => t.talents.map((x) => x.kind)))];
     return h('div.detail-empty.scroll', { 'data-keep': 'legend' }, only ? [h('h3', only.spec.name), h('p', only.spec.desc), next(only)] : [h('h3', 'Drei Sternbilder'), h('p', 'Jeder Punkt entzündet einen Stern. Du kannst alle drei Sternbilder mischen.')],
