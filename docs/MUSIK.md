@@ -35,6 +35,7 @@ Zuordnung im Code: `KEY`, `BOSS_KEY` und `pulseOf` in `src/audio/music.ts`, Grun
 `src/audio/track.ts` hält die Dateien komprimiert im Speicher, dekodiert Abschnitte von 3 s und reiht sie auf den Abtastwert genau aneinander. Grund: `loop` an Audio-Elementen setzt in Safari an der Naht aus, ein ganz dekodiertes Stück belegt rund 50 MB.
 - **Gebiete:** `<name>_bett.mp3` und `<name>_kampf.mp3` laufen auf derselben Uhr. In der Kampfschicht liegt links das Schlagwerk, rechts das Blech; beide spielen in der Mitte. Fehlt sie, läuft das Bett allein.
 - **Bosse:** ein Abschnitt je Phase, Wechsel genau auf der nächsten Eins.
+- **Aufträge:** `questMood` in `src/audio/senses.ts` gibt die Stimmung vor (Geleit ruhig, Halten drängend, Dunkle Stunde nur Grundton, Last Spannung), `led` in `score.ts` setzt sie um. Gejagte ohne eigenes Stück bekommen die Kampfmusik des Gebiets mit Blech.
 - **Zustände:** `src/audio/score.ts`. **Pegel:** Ziele in `LOUDNESS` (`music.ts`), die Verstärkung folgt aus der gemessenen Lautheit.
 
 ## Neufassung einbauen

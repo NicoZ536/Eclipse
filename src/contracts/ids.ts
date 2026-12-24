@@ -112,5 +112,7 @@ export type PropKind =
   | 'torch' | 'brazier' | 'lantern' | 'crystal_blue' | 'crystal_violet' | 'rune_stone' | 'rift' | 'monolith' | 'chain_pillar' | 'eclipse_shard'
   // Aschelande
   | 'lava_vent' | 'charred_tree' | 'obsidian' | 'giant_ribs' | 'forge_ruin'
+  // Heimatbasis: was mit den Kapiteln einzieht
+  | 'woodpile' | 'sacks' | 'blocks' | 'boat' | 'nets' | 'easel' | 'laundry' | 'lamp_line' | 'bunting' | 'feast'
   // Heimatbasis: Gebäude (scale = 1, variant = Ausbaustufe 0..3)
   | 'b_smithy' | 'b_archive' | 'b_sanctuary' | 'b_market' | 'b_training' | 'b_portal';

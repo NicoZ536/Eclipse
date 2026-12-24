@@ -46,6 +46,8 @@ interface Batch { n: number; weight: Weight; crit: boolean; blocked: number; shi
 /** So viel Schild am Boss gilt als heil, Anteil am Leben */ const PLATE = 0.08;
 /** Partner zusammen höchstens so oft */ const ALLIES = [{ key: 'ally', every: 1 / 6 }], FOREIGN = [{ key: 'foreign_imp', every: 0.5 }], NOW: never[] = [], KILL = [{ key: 'tl_kill', every: 0.25 }], ABSORB = [{ key: 'absorb', every: 0.25 }], DOT = [{ key: 'dot:me', every: 1 }], BRUISE = [{ key: 'bruise', every: 0.15 }], HURT = [{ key: 'hurt', every: 0.35 }];
 
+/** Was ein Auftrag schützen lässt, klingt unter Schlägen nach sich selbst, und so laut, dass man es in der Ferne merkt */ const WARDS: Record<string, [name: string, db: number, rate: number]> = { ward_fire: ['imp_fire', -1, 0.72], ward_site: ['hit_metal', -1, 0.66] }, WARD = [{ key: 'ward', every: 0.35 }];
+
 export class Hits {
   private own: Batch | null = null; private spare: Batch = { n: 0, weight: 'light', crit: false, blocked: 0, shielded: 0, ward: 1, direct: false, element: 'physical', at: { x: 0, z: 0 }, gap: 0, materials: [], spots: [] };
   private fatigue = new Fatigue(); private mine: { hard: boolean; blocked: boolean; shield: boolean; hurt: boolean } | null = null; private ally: { heavy: boolean; at: Point; element: Element } | null = null;
@@ -64,7 +66,7 @@ export class Hits {
       const b = this.own ?? this.start(e), gap = Math.hypot(e.x - me.x, e.z - me.z), w = weightOf(e.stop), solid = !e.blocked && !e.shielded; b.n++; if (e.blocked) b.blocked++; else if (e.shielded) { b.shielded++; if (dst?.boss) b.ward = Math.min(1, dst.shield / (dst.stats.maxHp * PLATE)); }
       if (e.stop) b.direct = true; if (e.crit) b.crit = true; if (RANK[w] > RANK[b.weight]) b.weight = w; if (e.element !== 'physical') b.element = e.element;
       if (gap < b.gap) { b.gap = gap; b.at.x = e.x; b.at.z = e.z; } const mt = solid && dst ? MATERIAL[dst.defId] : undefined; if (mt && b.materials.length < 2 && !b.materials.includes(mt)) { b.materials.push(mt); b.spots.push({ x: e.x, z: e.z }); }
-    } else if (dst && dst.team === 'heroes') desk.play({ name: 'bd_light', bus: 'foe', prio: PRIO.back, at: { x: e.x, z: e.z }, db: -8, limits: BRUISE });
+    } else if (dst && dst.team === 'heroes') { const w = WARDS[dst.defId], n: [string, number, number?] = w ?? (e.blocked ? ['guard_hit', -7] : e.shielded ? ['sh_absorb', -7] : ['bd_light', -8]); desk.play({ name: n[0], bus: 'foe', prio: w ? PRIO.normal : PRIO.back, at: { x: e.x, z: e.z }, db: n[1], rate: n[2], limits: w ? WARD : BRUISE }); }
     else if (src?.team !== 'foes') { if (!this.ally) this.ally = { heavy: e.heavy, at: { x: e.x, z: e.z }, element: e.element }; else if (e.heavy && !this.ally.heavy) this.ally = { heavy: true, at: { x: e.x, z: e.z }, element: e.element }; }
     // Schwere Treffer entlocken einen Laut; leichte nur, wenn Platz ist, und nie im Trommelfeuer. Den Todesschlag beantwortet der Tod.
     const f = dst?.kind === 'enemy' && !dst.boss && dst.hp > 0 ? familyOf(dst) : null; if (f) desk.play({ name: `en_${f}_hurt`, bus: 'foe', prio: e.heavy ? PRIO.normal : PRIO.back, at: { x: e.x, z: e.z }, limits: e.heavy ? HURT : [HURT[0]!, { key: `hurt:${e.dstId}`, calm: 0.8 }] });
@@ -92,6 +94,7 @@ export class Hits {
   private suffer(m: NonNullable<Hits['mine']>, s: Scene, desk: Desk) {
     const me = s.me, tired = me ? 1 - me.stamina / Math.max(1, me.stats.maxStamina) : 0;
     if (m.hurt) desk.play({ name: m.hard ? 'hurt_heavy' : 'hurt_body', bus: 'own', prio: PRIO.key, db: m.hard ? 6 : 8.5, limits: NOW }); /* gegen Gefahr, die weiterklingt */ else if (m.blocked) desk.play({ name: 'guard_hit', bus: 'own', prio: PRIO.key, rate: 1 - 0.08 * tired, db: m.hard ? 2 : 0, limits: NOW });
+    /* ein schwerer Schlag schiebt die Füße nach hinten */ if (m.blocked && m.hard && !m.hurt) desk.play({ name: 'foot_dirt', bus: 'own', prio: PRIO.back, db: 6, rate: 0.66, when: 0.03, limits: NOW });
     if (m.shield) desk.play({ name: 'sh_absorb', bus: 'own', prio: PRIO.own, db: m.hurt ? -4 : 0, limits: ABSORB });
   }
 }

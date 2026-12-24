@@ -45,7 +45,7 @@ export function* interactableSteps(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hu
         let e = views.get(i.id); if (e && e.kind !== i.kind) { if (e.v) { group.remove(e.v.root); e.v.dispose(); } views.delete(i.id); e = undefined; }
         const d = Math.sqrt((i.x - f.x) ** 2 + (i.z - f.z) ** 2); if (!e) { if (d > RANGE) continue; e = { v: createView(ctx, M, i), kind: i.kind, stamp }; views.set(i.id, e); if (e.v) group.add(e.v.root); }
         e.stamp = stamp; live++; const v = e.v; if (!v) continue; v.root.visible = d < RANGE; if (d >= RANGE) continue;
-        const h = Math.sqrt((i.x - hero.x) ** 2 + (i.z - hero.z) ** 2), want = i.data?.call ? 1 /* hierher mit der Last: von Weitem zu sehen */ : v.usable(i) && h < HINT ? Math.min(1, (HINT - h) / 1.5) : 0; v.near = damp(v.near, want, 5, dt); if (v.near < 0.005) v.near = 0; const by = i.data?.by && i.state === 1 ? s.state.actors.find((o) => o.id === i.data.by) : undefined; if (by) carry(v.root, by, s.alpha); else { v.root.position.x = i.x; v.root.position.z = i.z; } v.draw(i, dt, t, s, cam);
+        const h = Math.sqrt((i.x - hero.x) ** 2 + (i.z - hero.z) ** 2), want = i.data?.call ? 1 /* hierher mit der Last: von Weitem zu sehen */ : v.usable(i) && h < HINT ? Math.min(1, (HINT - h) / 1.5) : 0; v.near = damp(v.near, want, 5, dt); if (v.near < 0.005) v.near = 0; const by = i.data?.by && i.state === 1 ? s.state.actors.find((o) => o.id === i.data.by) : undefined; if (by) carry(v.root, by, s.alpha); else { v.root.position.x = i.x; v.root.position.z = i.z; } if (by || v.up) { const g = (v.up = Math.min(1, Math.max(0, (v.up ?? 0) + (by ? dt : -dt) / HOLD.time))), e = g * g * (3 - 2 * g); v.root.position.y = ctx.field.heightAt(v.root.position.x, v.root.position.z) - 0.02 + e * HOLD.up; v.root.scale.setScalar(1 - (1 - HOLD.size) * e); } v.draw(i, dt, t, s, cam);
         if (v.ring && v.near > 0) rings.add(i.x, v.root.position.y + 0.075, i.z, v.ring * (0.86 + 0.14 * v.near), v.hue ?? RING, v.near);
       }
       rings.end(); if (live < views.size) for (const [id, e] of views) if (e.stamp !== stamp && !s.state.interactables.some((i) => i.id === id)) { if (e.v) { group.remove(e.v.root); e.v.dispose(); } views.delete(id); }
@@ -53,5 +53,7 @@ export function* interactableSteps(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hu
     dispose() { clear(); for (const e of views.values()) e.v?.dispose(); views.clear(); M.dispose(); rings.dispose(); ctx.root.remove(group, M.warm); },
   };
 }
-/** Getragenes hängt am Rücken der Figur, auf ihren Zwischenpositionen: Sonst ruckelt es bei Mitspielern hinterher. */
-function carry(root: THREE.Object3D, a: Actor, k: number) { root.position.x = a.px + (a.x - a.px) * k - Math.sin(a.facing) * 0.55; root.position.z = a.pz + (a.z - a.pz) * k - Math.cos(a.facing) * 0.55; root.rotation.y = a.facing; }
+/** Getragenes liegt vor der Brust in beiden Händen (Haltung `load` in figures/anim/folk.ts), auf den Zwischenpositionen der Figur: Sonst ruckelt es bei Mitspielern hinterher. */
+function carry(root: THREE.Object3D, a: Actor, k: number) { const f = a.pf + Math.atan2(Math.sin(a.facing - a.pf), Math.cos(a.facing - a.pf)) * k; root.position.x = a.px + (a.x - a.px) * k + Math.sin(f) * HOLD.ahead; root.position.z = a.pz + (a.z - a.pz) * k + Math.cos(f) * HOLD.ahead; root.rotation.y = f; }
+/** Lage der Last: Abstand vor dem Leib, Höhe über dem Boden (m), Größe; so lange dauert Aufheben und Absetzen (s) */
+const HOLD = { ahead: 0.6, up: 0.8, size: 0.66, time: 0.3 };

@@ -8,7 +8,7 @@ import { solidAt } from '../../sim/movement';
 import type { World } from '../../sim/World';
 import { giveXp, healOrb, offerBoons, startFight } from '../../sim/world/api';
 import { inRoom, roomById } from '../../sim/world/encounters';
-import { addQuest, finishQuest, markDone, markRooms, markThing, questOf, tell, textOf } from '../../sim/world/quests';
+import { addQuest, finishQuest, markDone, markRooms, markThing, openExit, questOf, tell, textOf } from '../../sim/world/quests';
 import { putMark } from '../../sim/world/quests/map';
 import { QUEST_USE } from '../../sim/world/quests/use';
 import { crew } from './crew';
@@ -41,6 +41,7 @@ addQuest('hold', {
     if (a) a.hp = Math.max(1, a.hp - a.stats.maxHp * BURN * dt); flames(w, m, a);
     // Ist es aus, glimmt die Schale nicht mehr, und nur das Entzünden hilft.
     const bowl = markThing(w, 2), pile = w.state.interactables.find((i) => i.id === m.pile); if (bowl) { bowl.state = a || m.won ? 2 : 0; bowl.prompt = ''; if (!!bowl.data.out !== !a) bowl.data.out = !a; /* erloschen, nicht versiegelt */ } if (pile) pile.prompt = a && m.wood >= 1 ? `${keepOf(w).feed} (${m.wood})` : '';
+    if (keepOf(w).portal) gate(w, !!a || m.won, m.won, r.id);
     // Die letzte Welle hält nicht ewig durch: Wer dann noch steht, gibt auf.
     if (m.wave === WAVES && !m.won && (m.last += dt) > LAST) banish(w, w.state.actors.filter((e) => e.team === 'foes' && e.mem.roomId === r.id).map((e) => e.id), 'fire');
     if (m.won) { if (a) a.radius = 0.2; /* niemand bleibt daran hängen */ w.state.interactables = w.state.interactables.filter((i) => i.id !== m.help && i.id !== m.pile); everyone(w, (p) => giveXp(w, p.id, 90)); finishQuest(w, r, r.id); }
@@ -67,10 +68,15 @@ QUEST_USE.hold = {
     startFight(w, r.id, { kind: 'ambush', waves, onSpawn: (_w, e, k) => { comeFrom(w, m, e, k); lure(e, m, k); }, onWave: (_w, k) => { next(w, m, k); if (k === 4) for (const h of w.players) offerBoons(w, h.id, { title: keepOf(w).boon }); healOrb(w, r.x, r.z, w.players.length > 1 || k % 2 ? 0.25 : 0.1); }, onDone: () => { m.won = true; } });
   },
 };
+/** Das verteidigte Portal: offen, solange der Ort hält. Benutzen lässt es sich erst nach dem Sieg, dann ist es der Heimweg. */
+function gate(w: World, open: boolean, won: boolean, roomId: number) {
+  const g = w.state.interactables.find((i) => i.kind === 'exit_portal'); if (!open) { if (g) w.state.interactables = w.state.interactables.filter((i) => i !== g); return; }
+  if (g) { g.prompt = won ? 'Heimkehren' : ''; return; } const k = questOf(w).marks[2]!, i = openExit(w, k.x - 3.4, k.z + 1.4, roomId); i.prompt = won ? 'Heimkehren' : '';
+}
 /** Flammen über der Feuerstelle: so groß wie das Feuer noch Leben hat. Verletzen niemanden. */
 function flames(w: World, m: Hold, a: Actor | null) {
-  const z = w.state.zones.find((o) => o.id === m.glow); if (!a) { if (z) { w.state.zones = w.state.zones.filter((o) => o !== z); m.glow = 0; } return; } const r = Math.round((0.35 + 0.75 * (a.hp / a.stats.maxHp)) * (keepOf(w).portal ? 2 : keepOf(w).fire ? 1 : 1.4) * 10) / 10;
-  if (!z) m.glow = w.spawnZone({ ...(keepOf(w).fire ? { look: 'flame_circle', element: 'fire' as const } : { look: keepOf(w).portal ? 'gate_open' : 'seal', element: 'arcane' as const }), team: 'heroes', ownerId: 0, x: a.x, z: a.z, shape: { k: 'circle', r }, life: 1e6 }).id; else if (z.shape.k === 'circle' && z.shape.r !== r) z.shape = { k: 'circle', r };
+  const z = w.state.zones.find((o) => o.id === m.glow); if (!a) { if (z) { w.state.zones = w.state.zones.filter((o) => o !== z); m.glow = 0; } return; } const r = Math.round((0.35 + 0.75 * (a.hp / a.stats.maxHp)) * (keepOf(w).fire ? 1 : 1.4) * 10) / 10;
+  if (!z) m.glow = w.spawnZone({ ...(keepOf(w).fire ? { look: 'flame_circle', element: 'fire' as const } : { look: 'seal', element: 'arcane' as const }), team: 'heroes', ownerId: 0, x: a.x, z: a.z, shape: { k: 'circle', r }, life: 1e6 }).id; else if (z.shape.k === 'circle' && z.shape.r !== r) z.shape = { k: 'circle', r };
 }
 /** Stellen am Raumrand in Richtung der Nachbarräume; bei Sackgassen dazu freie Stellen gegenüber */
 function entries(w: World, r: MapRoom): { x: number; z: number }[] {

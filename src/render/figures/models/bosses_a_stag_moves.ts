@@ -2,6 +2,7 @@
  * Bewegungen des Hohlen Hirschs, je Fähigkeit eine eigene Silhouette. Ausholen 0..1, Wirkteil 1..2, Erholung 2..3 (Zeiten gibt die Simulation vor).
  * hip = Rumpf, hipR[0] < 0 bäumt auf, chest/head > 0 senkt den Hals, fR/fL Vorderhufe, dR/dL Hinterhufe (x, y, z in Beinlängen).
  */
+import { tries, within } from './bosses_labour';
 import type { MoveSet } from '../anim/clips';
 import type { Move } from '../anim/strikes';
 import { weighted } from '../anim/weight';
@@ -59,7 +60,7 @@ const BASE: Record<string, Move> = {
     { u: 2, hip: [0, -0.34, -0.06], hipR: [0.06, 0, 0], spine: [0.16, 0, 0], chest: [0.32, 0, 0], head: [0.1, 0, 0], jaw: 0.1, fR: [-0.1, 0, 0.26], fL: [0.1, 0, 0.3], dR: [-0.06, 0, -0.05], dL: [0.06, 0, 0.06] },
     { u: 3, hip: [0, -0.2, -0.02], hipR: [0.02, 0, 0], spine: [0.06, 0, 0], chest: [0.12, 0, 0], head: [0.04, 0, 0], fR: [-0.05, 0, 0.14], fL: [0.05, 0, 0.16] }] },
   // Sturm: zweimal scharren, Geweih senken, Galopp, dann Bremsspur auf der Hinterhand
-  hs_charge: { o: { run: true, blend: 0.12, add: (p, t, u) => { strain(p, t, u, 0.01); if (u > 1 && u < 2) p[C.head + 2]! += Math.sin(t * 9) * 0.06; ring(p, u, 2.2, C.chest, 0.1); } }, k: [
+  hs_charge: { o: { run: true, blend: 0.12, add: (p, t, u) => { strain(p, t, u, 0.01); if (u > 0.55 && u < 0.97) { const k = within(u, 0.55, 0.97, 0.12); p[C.head + 1]! += Math.sin(t * 13) * 0.16 * k; p[C.head + 2]! += Math.sin(t * 13 + 0.9) * 0.14 * k; p[C.hip + 2]! += Math.sin(t * 9) * 0.03 * k; } if (u > 1 && u < 2) p[C.head + 2]! += Math.sin(t * 9) * 0.06; ring(p, u, 2.2, C.chest, 0.1); } }, k: [
     { u: 0.2, hip: [0, -0.06, -0.06], chest: [0.1, 0.1, 0], head: [0.1, 0, 0] }, ...paw(0.3, 0.58),
     { u: 0.6, hip: [0, -0.16, -0.16], hipR: [0.06, 0, 0], chest: [0.42, 0, 0], head: [0.42, 0, 0], jaw: 0.2 },
     { u: 0.94, hip: [0, -0.3, -0.36], hipR: [0.04, 0, 0], spine: [0.16, 0, 0], chest: [0.7, 0, 0], head: [0.6, 0, 0], jaw: 0.3, fR: [-0.05, 0, 0.3], fL: [0.06, 0, 0.36], dR: [-0.04, 0, 0.16], dL: [0.04, 0, 0.24] },
@@ -127,7 +128,12 @@ const BASE: Record<string, Move> = {
     { u: 0.77, hip: [0, -0.34, 0.1], hipR: [0.24, 0, 0], spine: [0.14, 0, 0], chest: [0.56, 0, 0], head: [0.3, 0, 0], jaw: 0.6, fR: [-0.12, 0, 0.18], fL: [0.12, 0, 0.24], dR: [-0.04, 0, -0.06], dL: [0.04, 0, 0] },
     { u: 0.9, hip: [0, -0.24, 0.04], hipR: [0.12, 0, 0], chest: [0.36, 0, 0], head: [0.24, 0, 0], jaw: 0.4, fR: [-0.1, 0, 0.16], fL: [0.1, 0, 0.2] }] },
   // Taumeln: Vorderläufe knicken ein, das Geweih zieht ihn zu Boden, dann stemmt er sich hoch
-  stagger: { o: { phased: false, fullBody: true, blend: 0.05, add: (p, t, u) => { const k = u > 0.1 && u < 0.84 ? 1 : 0; p[C.chest + 1]! += Math.sin(t * 2.1) * 0.12 * k; p[C.head + 2]! += Math.sin(t * 2.1 + 1) * 0.12 * k; p[C.spine]! += Math.sin(t * 4.2) * 0.035 * k; } }, k: [
+  stagger: { o: { phased: false, fullBody: true, blend: 0.05, add: (p, t, u) => {
+    // auf den Vorderknien: ringt nach Luft, stemmt sich zweimal hoch, die Hufe rutschen weg und er schlägt wieder hin
+    const w = within(u, 0.12, 0.84, 0.05); if (w <= 0) return; const [up, hit] = tries(t, [[0.85, 0.85], [1.95, 0.95]]), b = Math.sin(t * 5.2);
+    p[C.hip + 1]! += (0.2 * up - 0.1 * hit + 0.014 * b) * w; p[C.hipR]! -= (0.3 * up - 0.08 * hit) * w; p[C.hipR + 2]! += 0.07 * Math.sin(t * 2.3) * w; p[C.spine]! += (0.05 * b - 0.1 * up) * w; p[C.chest]! += (0.07 * b - 0.75 * up + 0.2 * hit) * w; p[C.chest + 1]! += 0.16 * Math.sin(t * 2.1) * w; p[C.head]! += (0.06 * Math.sin(t * 5.2 - 0.8) - 0.3 * up + 0.22 * hit) * w; p[C.head + 2]! += (0.14 * Math.sin(t * 2.1 + 1) + 0.05 * up * Math.sin(t * 34)) * w; p[C.jaw]! += (0.5 * up + 0.12 * b) * w;
+    p[C.fR + 2]! += 0.34 * up * w; p[C.fR + 1]! += 0.05 * up * w; p[C.fL + 2]! += 0.16 * up * Math.max(0, Math.sin(t * 11)) * w; p[C.dR + 2]! -= 0.1 * up * w;
+  } }, k: [
     { u: 0.035, hip: [0.1, 0.02, -0.26], hipR: [-0.3, 0.14, 0.18], spine: [0, 0.1, 0], chest: [-0.6, 0.45, 0.25], head: [-0.5, 0.35, 0.25], jaw: 1.4, fR: [-0.12, 0.4, 0.2], fL: [0.14, 0.1, 0.2] },
     { u: 0.1, hip: [-0.06, -0.3, 0.02], hipR: [0.42, -0.06, -0.1], spine: [0.12, 0, 0], chest: [0.5, -0.3, -0.1], head: [0.4, -0.2, -0.1], jaw: 0.6, fR: [-0.2, 0.05, -0.1, 0.8], fL: [0.2, 0.04, 0.16], dR: [-0.1, 0, -0.06], dL: [0.1, 0, 0.06] },
     { u: 0.17, hip: [0, -0.46, 0.06], hipR: [0.5, 0, 0.08], spine: [0.16, 0, 0], chest: [0.86, 0.2, 0.1], head: [0.3, 0.1, 0.15], jaw: 0.4, fR: [-0.2, 0.06, -0.14, 1], fL: [0.2, 0.06, -0.08, 1], dR: [-0.1, 0, -0.06], dL: [0.1, 0, 0.06] },

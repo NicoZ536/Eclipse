@@ -34,7 +34,7 @@ export const partyScale = (players: number): PartyScale => PARTY[Math.max(1, Mat
 /** Werte für diese Welt. Es zählt jeder, dessen Platz im Lauf nicht endgültig frei wurde, auch Getrennte und Gefallene. */
 export const partyOf = (w: World): PartyScale => partyScale(w.players.length);
 /** Nachlass in Aufträgen zu zweit, zu dritt, zu viert ab Gebietslevel 16, davor anteilig: Ein einzelner Held hat einen Begleiter, der heilt, eine Gruppe nicht. Gemessen mit tests/quests.groups.ts. */
-const EASE = [0, 0.36, 0.24, 0.12]; /** Weiterer Nachlass, wenn sich Klassen wiederholen: Dann fehlen Schutz, Heilung oder Reichweite. */ const ALIKE = 0.46;
+const EASE = [0, 0.36, 0.28, 0.14]; /** Weiterer Nachlass, wenn sich Klassen wiederholen: Dann fehlen Schutz, Heilung oder Reichweite. */ const ALIKE = 0.46;
 /** Faktor auf die Truppenstärke aller Kämpfe eines Auftrags; freie Expeditionen kennen keinen. */
 export function aid(w: World): number {
   const n = Math.max(1, Math.min(4, w.players.length)); if (n < 2 || !w.state.spec.quest) return 1; return (1 - EASE[n - 1]! * lateness(w)) * alike(w);
