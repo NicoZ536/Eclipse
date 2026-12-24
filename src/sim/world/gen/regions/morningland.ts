@@ -5,6 +5,7 @@ import type { GenLink, GenRoom, Plan } from '../plan';
 import type { RoomCtx, Stage } from '../stage';
 import { calm } from './ashlands_scenes';
 import { acre, arenaLight, clearCovers, cloths, fourCloths, homes, panes, walled, wayCloth, yard } from './morningland_light';
+import { MORE_FIGHTS, MORE_KEYS, MORE_SIDES } from './morningland_rooms';
 import * as S from './morningland_scenes';
 import * as T from './morningland_scenes2';
 import { edge, focus, landmass, lining, lowFront, place, scatter, type Focus } from './shared';
@@ -50,7 +51,7 @@ const fights: RoomModule[] = [
   },
   // ---- Dorf
   { name: 'Dorfanger am Brunnen', core: 1.4, zone: [0.2, 0.85], shape: (x) => { x.mid().paint(6, G.stone, 1.6); homes(x, [2, 1], S.doorstep); cloths(x, 1); }, dress: (x) => { x.mid(BACK + Math.PI).put('well', 0, 0, 0, { tall: true }); place(x, 3.4, S.stalls, S.kitchenGarden); rim(x, ['fence', 'lantern', 'flower_bed', null], 11); } },
-  { name: 'Straße der geschlossenen Läden', zone: [0.2, 0.85], shape: (x) => { x.mid().paint(6, G.path, 2); homes(x, [2, 2], S.doorstep); }, dress: (x) => { place(x, 3.6, S.wellPlace, S.kitchenGarden, S.stalls); rim(x, ['fence', null, 'barrel', 'flower_bed'], 11); } },
+  { name: 'Straße der geschlossenen Läden', zone: [0.2, 0.85], shape: (x) => { x.mid().paint(6, G.path, 2); homes(x, [2, 1], S.doorstep); cloths(x, 1); }, dress: (x) => { place(x, 3.6, S.wellPlace, S.kitchenGarden, S.stalls); rim(x, ['fence', null, 'barrel', 'flower_bed'], 11); } },
   {
     // Sechs Teller, Brot und Honig. Albrecht deckt jeden Morgen und wartet, dass Linn herunterkommt.
     name: 'Der gedeckte Frühstückstisch', zone: [0.3, 1], shape: (x) => hall(x, G.stone, 2, 2, 0.4), dress: (x) => { place(x, 3.8, S.breakfast, S.wellPlace, S.breakfast); rim(x, ['flower_bed', 'urn', null, 'garden_bench'], 12, 0.95); },
@@ -73,18 +74,20 @@ const fights: RoomModule[] = [
   { name: 'Ententeich im Park', zone: [0.4, 1], shape: (x) => { pool(x, x.spots[0]!, 5, 0.4); cloths(x, 3); }, dress: (x) => { place(x, 4.6, S.jetty); place(x, 3.6, T.bower, T.monument); rim(x, ['reeds', 'bush', 'flower_bed', 'garden_bench'], 13); } },
   {
     // Hier hat Albrecht die Wagen eingeteilt. An der Wand hängt noch der Haken für das Geschirr des Schlittens.
-    name: 'Kutschhof', zone: [0.4, 1], shape: (x) => hall(x, G.stone, 2, 1, 0.2), dress: (x) => { place(x, 3.8, T.coaches, S.harvestCart, T.pantry); rim(x, ['barrel', 'crate', null, 'lantern', 'fence'], 12); },
+    name: 'Kutschhof', zone: [0.4, 1], shape: (x) => hall(x, G.stone, 2, 2, 0.2), dress: (x) => { place(x, 3.8, T.coaches, S.harvestCart, T.pantry); rim(x, ['barrel', 'crate', null, 'lantern', 'fence'], 12); },
   },
   { name: 'Musikplatz im Park', zone: [0.45, 1], shape: (x) => { garden(x, 4, G.grass, 0.5); x.mid().paint(5.4, G.tile, 0.8); }, dress: (x) => { place(x, 3.8, T.bandstand, S.beds, T.bower); rim(x, ['garden_bench', 'flower_bed', 'lantern', 'bush'], 13, 0.95); } },
+  ...MORE_FIGHTS,
 ];
 
 /** Jeder Siegelraum öffnet eines der beiden Gartentore. */
 const keys: RoomModule[] = [
-  { name: 'Kapelle der letzten Nacht', shape: (x) => hall(x, G.tile, 3, 1, 0.34), dress: (x) => { T.gardenGate(x); place(x, 3.6, T.altar); place(x, 3.8, T.pews, T.farewell, T.pews); rim(x, ['pillar', 'candles', null, 'pillar', 'flower_bed'], 15, 0.95); } },
-  { name: 'Gesindeküche des Sommerhauses', shape: (x) => hall(x, G.tile, 3, 1, 0.2), dress: (x) => { T.gardenGate(x); place(x, 4, T.kitchen); place(x, 3.8, T.staffTable, T.pantry, T.linen); rim(x, ['barrel', null, 'urn', 'crate'], 14); } },
+  { name: 'Kapelle der letzten Nacht', shape: (x) => hall(x, G.tile, 2, 2, 0.34), dress: (x) => { T.gardenGate(x); place(x, 3.6, T.altar); place(x, 3.8, T.pews, T.farewell, T.pews); rim(x, ['pillar', 'candles', null, 'pillar', 'flower_bed'], 15, 0.95); } },
+  { name: 'Gesindeküche des Sommerhauses', shape: (x) => hall(x, G.tile, 2, 2, 0.2), dress: (x) => { T.gardenGate(x); place(x, 4, T.kitchen); place(x, 3.8, T.staffTable, T.pantry, T.linen); rim(x, ['barrel', null, 'urn', 'crate'], 14); } },
   { name: 'Garten der großen Sonnenuhr', core: 2.6, shape: (x) => { garden(x, 4, G.grass, 0.5); x.mid().paint(6, G.stone, 0.8); x.mid().paint(3.4, G.tile, 0.4); }, dress: (x) => { T.gardenGate(x); x.mid(BACK + Math.PI).put('sundial', 0, 0, 0, { scale: 2.6, tall: true }); place(x, 3.4, T.monument, T.bower, S.beds); rim(x, ['flower_bed', 'urn', 'flower_bed', 'garden_bench'], 16, 0.9); } },
   { name: 'Färberhof der Tuchmacher', shape: (x) => hall(x, G.stone, 2, 2, 0.24), dress: (x) => { T.gardenGate(x); place(x, 3.8, T.vats, T.weaving, T.vats, S.drying); rim(x, ['barrel', 'crate', null, 'urn'], 14); } },
-  { name: 'Dorfplatz vor dem Gartentor', shape: (x) => { x.mid().paint(7, G.stone, 1.4); homes(x, [2, 1], S.doorstep); cloths(x, 1); }, dress: (x) => { T.gardenGate(x); place(x, 3.8, S.wellPlace, S.stalls, S.bakery); rim(x, ['barrel', 'fence', 'barrel', null], 14); } },
+  { name: 'Dorfplatz vor dem Gartentor', shape: (x) => { x.mid().paint(7, G.stone, 1.4); homes(x, [1, 1], S.doorstep); cloths(x, 2); }, dress: (x) => { T.gardenGate(x); place(x, 3.8, S.wellPlace, S.stalls, S.bakery); rim(x, ['barrel', 'fence', 'barrel', null], 14); } },
+  ...MORE_KEYS,
 ];
 
 /** Was hinter einem Raum aufragt, dessen Szenen keinen Blickfang haben */
@@ -128,11 +131,13 @@ export const morningland: RegionGen = {
       { name: 'Leinenkammer', shape: wood, dress: (x) => { place(x, 3, T.linen, T.weaving); rim(x, ['crate', null, 'urn'], 10); } },
       { name: 'Heuwiese mit altem Karren', shape: earth, dress: (x) => { place(x, 3, S.harvestCart, S.sheaves); rim(x, ['fence', 'bush', null], 11); } },
       { name: 'Schuppen des Gärtners', shape: (x) => { yard(x, G.tile, { cut: 0.3, fill: HEDGE }); }, dress: (x) => { place(x, 3.2, T.glasshouse, S.kitchenGarden); rim(x, ['urn', 'flower_bed', 'bush'], 11, 0.9); } },
+      ...MORE_SIDES.treasure,
     ],
     shrine: [
       { name: 'Bildstock am Feldrain', shape: green, dress: (x) => { place(x, 3, S.names, S.beds); rim(x, ['bush', 'flower_bed', null, 'apple_tree'], 12); } },
       { name: 'Andacht der Schnitter', shape: paved, dress: (x) => { place(x, 3.2, T.pews, S.sheaves); rim(x, ['candles', 'pillar', 'flower_bed'], 11, 0.9); } },
       { name: 'Quelle im Apfelgarten', shape: (x) => { green(x); if (x.spots[1] !== undefined) pool(x, x.spots[1], 2.8, -0.4); }, dress: (x) => { S.orchard(x, 0.6, 0.78); rim(x, ['reeds', 'bush', null, 'rock'], 11); } },
+      ...MORE_SIDES.shrine,
     ],
     event: [
       { name: 'Garten hinter dem Haus', shape: earth, dress: (x) => { place(x, 3, S.kitchenGarden, S.drying); rim(x, ['fence', 'flower_bed', null], 11); } },
@@ -151,6 +156,7 @@ export const morningland: RegionGen = {
       { name: 'Hof der Turmuhr', shape: paved, dress: (x) => { place(x, 2.8, S.wellPlace); rim(x, ['pillar', 'urn', 'flower_bed'], 12, 0.95); } },
       { name: 'Tanzplatz der Dorfkinder', shape: (x) => { x.mid().paint(5.4, G.dirt, 1); }, dress: (x) => { place(x, 2.8, S.school); rim(x, ['banner', 'fence', 'bush'], 12); } },
       { name: 'Heckengarten', shape: (x) => { yard(x, G.moss, { cut: 0.5, fill: HEDGE }); }, dress: (x) => { place(x, 2.8, T.monument); rim(x, ['bush', 'flower_bed', 'bush', 'urn'], 14, 0.95); } },
+      ...MORE_SIDES.puzzle,
     ],
   },
   wayside(s: Stage, l, i, side, half) {
