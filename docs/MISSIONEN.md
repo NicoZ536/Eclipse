@@ -98,7 +98,7 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 - `valtheris_jailer`: Seine eigenen Käfige fallen auf ihn, und ein Ausbrecher kämpft mit euch.
 - `valtheris_glutton`: Seelenkrüge zerspringen, der Vorrat des Nimmersatts fliegt davon.
 - `valtheris_knights`: Drei offene Särge halten den letzten Ritter wach, bis alle Deckel zu sind.
-- `valtheris_traders`: Bunte Fußspuren verraten den Händler, und Farbbottiche kippen auf die Wachen.
+- `valtheris_traders`: Eine Fußspur verrät den Händler, und Farbbottiche kippen auf die Wachen.
 - `valtheris_giant`: Der Koloss bricht mitten durch die Häuserwand.
 - `valtheris_tools`: Brannoc steht seinem toten Altgesellen gegenüber.
 - `valtheris_beacon`: Der Glöckner kommt mit auf den Hügel und kämpft am großen Feuer.
