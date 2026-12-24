@@ -17,7 +17,7 @@ type Hero = [ClassId, WeaponType];
 const FOUR: Hero[] = [['guardian', 'hammer'], ['shade', 'daggers'], ['arcanist', 'runefocus'], ['soulcaller', 'soulstaff']];
 const PACK = ['lost', 'lost', 'shadow_hunter', 'cursed_knight', 'mist_witch', 'soul_eater', 'thorn_beast', 'thorn_beast', 'ruin_archer', 'ember_fiend', 'ash_shaman', 'shadeling', 'shadeling', 'lost', 'drowned', 'colossus', 'eclipse_acolyte', 'tide_priest'] as EnemyId[];
 export const SCENES: Record<string, { heroes: Hero[]; foes: EnemyId[]; seconds: number; /** bestimmt Musik und Hall */ region?: RegionId; /** Startwert, sonst 7: Die Aufnahme soll ein dichter Kampf sein */ seed?: number }> = {
-  vier18: { heroes: FOUR, foes: PACK, seconds: 30, seed: 3 }, solo6: { heroes: [['guardian', 'sword_shield']], foes: PACK.slice(0, 6), seconds: 30 },
+  vier18: { heroes: FOUR, foes: PACK, seconds: 30, seed: 1 }, solo6: { heroes: [['guardian', 'sword_shield']], foes: PACK.slice(0, 6), seconds: 30 },
   ...Object.fromEntries(['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'].map((b, i) => [`boss_${b}`, { heroes: FOUR, foes: [b as EnemyId], seconds: 40, region: EXPEDITION_REGIONS[i] }])),
   // je Gebiet dessen eigene Gegner gegen vier Helden
   ...Object.fromEntries(EXPEDITION_REGIONS.map((region) => { const own = Regions.get(region).enemies.map((e) => e.id); return [`vier_${region}`, { heroes: FOUR, foes: Array.from({ length: 12 }, (_, i) => own[i % own.length]!), seconds: 24, region }]; })),
