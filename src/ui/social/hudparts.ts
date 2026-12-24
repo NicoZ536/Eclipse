@@ -71,7 +71,7 @@ export class SpeechBubbles implements HudPart {
     for (const b of this.list) {
       if (b.t <= 0) continue; b.t -= f.dt; const at = b.t > 0 ? this.spot(f, b.who) : null; if (!at) { b.t = 0; setStyle(b.el, 'display', 'none'); continue; }
       const shown = perch(space, o, b.at, at, b.w, b.h, f.dt, put); if (shown) { space.claim(o.x, o.y, b.w, b.h); put.push({ x0: o.x, y0: o.y, x1: b.w, y1: b.h }); }
-      if (b.at.seen > 0) { setPlace(b.el, o.x, o.y, ' translate(-50%,-100%)'); setFlag(b.el, 'away', b.at.side > 0); } setAlpha(b.el, Math.min(b.at.seen, b.t / 0.3));
+      if (b.at.seen > 0) { setPlace(b.el, o.x, o.y, ' translate(-50%,-100%)'); setFlag(b.el, 'away', b.at.side > 0); } setAlpha(b.el, Math.min(b.at.seen * b.at.thin, b.t / 0.3));
     }
     space.used = mark; for (const r of put) space.hold(r.x0, r.y0, r.x1, r.y1);
   }
