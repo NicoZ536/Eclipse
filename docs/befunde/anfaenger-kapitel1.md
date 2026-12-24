@@ -6,8 +6,8 @@ Gespielt mit eingeschalteten Kapiteln (`/?kapitel`), Basis 2e0be7b. Alle Eingabe
 ## Wie weit
 | Eingabe | Held | Gespielt |
 |---|---|---|
-| Touch hoch 393x660 | Wächter | Mission, Zuflucht, alle zehn Aufträge samt Hirsch |
-| Touch quer 852x393 | Arkanist | Mission, Zuflucht, alle zehn Aufträge samt Hirsch |
+| Touch hoch 393x660 | Wächter | Mission, Zuflucht, alle elf Aufträge samt Hirsch |
+| Touch quer 852x393 | Arkanist | Mission, Zuflucht, alle elf Aufträge samt Hirsch |
 | Maus und Tasten 1280x720 | Schattenläufer, dann Wächter | Mission, Zuflucht, die ersten zwei Aufträge; ab der dritten Etappe mit dem Stand des Hochkantlaufs und anderen Aufträgen bis zum Hirsch |
 
 Kein Lauf ging verloren. Für die Korrekturen habe ich neu gestartet und ab dem gesicherten Stand weitergespielt; einzelne Aufträge liefen dadurch zweimal.
@@ -33,7 +33,7 @@ Kein Lauf ging verloren. Für die Korrekturen habe ich neu gestartet und ab dem 
 
 Tests: `tests/chapters.guide.test.ts`, `tests/world.hub.test.ts`. Die Anordnung hochkant ist an Bildern geprüft (393x660 und 393x852), nicht mit einem Test.
 
-## Vorschläge, nicht umgesetzt
+## Vorschläge (inzwischen umgesetzt, siehe `anfaenger-vorschlaege.md`)
 1. **Der Weg zum Ausbau fehlt weiter.** Der Arkanist im Querformat hatte vor der vierten Etappe 5.648 Gold und 620 Essenz, ohne dass ihn etwas zur Schmiede schickte. Nur die Auswertung sagt klein „Schmiede Stufe 1: Du hast alles für den Ausbau“. Vorschlag: Nach dem ersten Auftrag, für den es reicht, einmalig „Baut bei Brannoc die Schmiede aus“ als Ziel in der Zuflucht.
 2. **Dreimal dieselben Käfige.** Wer immer den ersten Auftrag nimmt, spielt unter den ersten fünf dreimal eine Befreiung (Späher, Fuhrleute, Holzfäller), mit gleichem Ablauf und gleichen Überfällen. Vorschlag: Vor einem Hauptauftrag derselben Art die Befreiung nicht an erster Stelle anbieten.
 3. **Gleiche Wellen.** In Siegelaufträgen steht achtmal „Überlebt – Welle …“ statt des Auftrags. Vorschlag: den Ort dazusetzen, etwa „Wächter der ersten Wurzel, Welle 1 von 2“.
