@@ -15,8 +15,8 @@ import { crew } from './crew';
 import { banish, everyone, fx } from '../events/kit';
 import { SPARE, helpUp, lure, mend, raiseWard, tendWard, type Ward } from './ward';
 
-const WAVES = 6, /** So lange dauert die letzte Welle höchstens, s */ LAST = 80; /** So viel des Feuers verzehrt sich je Sekunde */ const BURN = 0.0022; /** Ein Scheit bringt so viel zurück */ const LOG = 0.4; /** Scheite beim Entzünden, auch wenn das Holz aus einem früheren Versuch stammt */ const STOCK = 5;
-interface Hold extends Ward { lit: boolean; /** Scheite */ wood: number; pile: number; wave: number; /** Richtungen dieser Welle */ from: { x: number; z: number }[]; /** Pfeil zeigt dorthin bis */ until: number; ways: { x: number; z: number }[]; won: boolean; /** Zone, die die Flammen zeichnet */ glow: number; /** Zeit in der letzten Welle */ last: number }
+const WAVES = 6, /** So lange dauert die letzte Welle höchstens, s */ LAST = 80; /** So viel des Feuers verzehrt sich je Sekunde */ const BURN = 0.0022; /** Ein Scheit bringt so viel zurück */ const LOG = 0.4; /** Scheite beim Entzünden, auch wenn das Holz aus einem früheren Versuch stammt */ const STOCK = 5; /** Ab diesem Anteil sagt das Spiel einmal, dass man nachlegen kann */ const WEAK = 0.7;
+interface Hold extends Ward { lit: boolean; /** Scheite */ wood: number; pile: number; wave: number; /** Richtungen dieser Welle */ from: { x: number; z: number }[]; /** Pfeil zeigt dorthin bis */ until: number; ways: { x: number; z: number }[]; won: boolean; /** Zone, die die Flammen zeichnet */ glow: number; /** Zeit in der letzten Welle */ last: number; /** schon gesagt, dass man nachlegen muss */ told?: boolean }
 const memo = (w: World): Hold => (w.mem.hold ??= { id: 0, help: 0, spare: SPARE, share: 1, lit: false, wood: 1, pile: 0, wave: 0, from: [], until: 0, ways: [], won: false, glow: 0, last: 0 });
 const FIRE: QuestKeep = {
   look: 'brazier', fire: true, stock: 'log', name: 'Das Feuer', short: 'Feuer', bring: 'Bringt das Holz zur Feuerstelle', start: 'Entzündet das Feuer', prompt: 'Feuer entzünden', seen: 'Das Feuer lockt Verlorene an. Folgt dem Pfeil, von dort kommen sie!',
@@ -38,7 +38,9 @@ addQuest('hold', {
     markRooms(w).forEach((r, n) => { if (n < 2 && !w.mem.spawned[r.id] && !q.marks[n]!.done && w.players.some((p) => inRoom(r, p, 14))) startFight(w, r.id, { kind: 'guard', waves: [crew(w, r.depth, 0.9), crew(w, r.depth, 0.7, n ? 1 : 0)] }); });
     if (!m.lit) { const i = markThing(w, 2); if (i && q.done >= 2) i.prompt = keepOf(w).prompt; return; } const a = tendWard(w, m, look(w)), r = markRooms(w)[2]!; if (w.state.run.phase !== 'active') return;
     if (a) { const k = q.marks[2]!; a.x = a.px = k.x; a.z = a.pz = k.z; } // steht in der Feuerschale
-    if (a) a.hp = Math.max(1, a.hp - a.stats.maxHp * BURN * dt); flames(w, m, a);
+    if (a) a.hp = Math.max(1, a.hp - a.stats.maxHp * BURN * dt);
+    if (a && !m.told && m.wood >= 1 && a.hp < a.stats.maxHp * WEAK) { m.told = true; const k = keepOf(w); tell(w, k.fire ? 'Das Feuer wird kleiner. Geht zum Holzstapel und legt nach!' : `${k.name} wird schwächer. Geht zum Vorrat daneben und helft nach!`, 'bad'); }
+    flames(w, m, a);
     // Ist es aus, glimmt die Schale nicht mehr, und nur das Entzünden hilft.
     const bowl = markThing(w, 2), pile = w.state.interactables.find((i) => i.id === m.pile); if (bowl) { bowl.state = a || m.won ? 2 : 0; bowl.prompt = ''; } if (pile) pile.prompt = a && m.wood >= 1 ? `${keepOf(w).feed} (${m.wood})` : '';
     if (keepOf(w).portal) gate(w, !!a || m.won, m.won, r.id);

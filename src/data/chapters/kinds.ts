@@ -11,7 +11,7 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   free: { name: 'Befreiung', icon: 'unlock', how: 'Öffnet drei bewachte Käfige und bringt alle zurück zum Portal.', gift: 'gold' },
   seals: { name: 'Siegel brechen', icon: 'void_rift', how: 'Gewinnt drei Kämpfe hinter verschlossenen Toren und entkommt den Verfolgern.', gift: 'region' },
   hunt: { name: 'Jagd', icon: 'markprey', how: 'Stellt einen starken Gegner, der zweimal vor euch flieht.', gift: 'find' },
-  escort: { name: 'Geleit', icon: 'duo', how: 'Bringt jemanden an drei Orte und wieder zurück zum Portal.', gift: 'gold' },
+  escort: { name: 'Geleit', icon: 'duo', how: 'Bringt jemanden zu drei Orten und wieder zurück zum Portal. Bleibt bei ihm, sonst wartet er.', gift: 'gold' },
   hold: { name: 'Feuer halten', icon: 'fire', how: 'Haltet das Feuer, bis der letzte Angriff vorbei ist.', gift: 'essence' },
   salvage: { name: 'Bergung', icon: 'chestbox', how: 'Tragt drei Lasten einzeln zum Karren und wehrt dort den letzten Angriff ab.', gift: 'region' },
   dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren, für alle drei gibt es mehr Lohn.', gift: 'find' },
