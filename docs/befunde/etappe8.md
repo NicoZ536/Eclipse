@@ -35,6 +35,8 @@ Arbeitsblatt: `../MORGENLAND.md`. Effekte: `../MORGENLAND-EFFEKTE.md`.
 - **Paketgröße:** alle Skripte zusammen gepackt 3.826 statt 3.580 KB (+246 KB).
 - **Spielstände:** Die vorhandenen Lade- und Reparaturtests sind mit Schalter aus und an grün; neue Felder sind freiwillig.
 
+Die Browserläufe und Messungen stammen vom Stand vor dem Einmischen von Fassung 40; danach liefen Typprüfung und Tests.
+
 ## Nebenbei behoben
 - Begleiter sagten auch nach der Frostkrone „Wir haben den Splitter“. Nebengebiete haben jetzt eigene Sätze.
 - Die Zuflucht zählte den Boss der Frostkrone als Kapitel mit (Folge der Zusammenführung).
@@ -43,7 +45,11 @@ Arbeitsblatt: `../MORGENLAND.md`. Effekte: `../MORGENLAND-EFFEKTE.md`.
 - **Eigene Klänge** fehlen, vorhandene Dateien springen ein. Liste: `../INHALTE.md`, Abschnitt 6, E8.
 - **Echtes iPhone** und echte Grafikkarte: nicht gemessen.
 - **Anschluss:** Solange E4 bis E7 fehlen, hängt das Gebiet am Herz der Eclipse. Sobald E7 fertig ist, gehören deren Schalter in `MORNING_READY` und deren Boss in `REGION_GATE`.
-- **Gemeinsames Spiel im Browser** habe ich mit dieser Etappe nicht eigens gespielt. Netzfelder und Raumserver prüfen Tests, auch den Aufbruch am frühen Morgen zu zweit.
+- **Gemeinsames Spiel im Browser** habe ich mit dieser Etappe nicht eigens gespielt. Den neuen Missionsdienst (Fassung 40) prüfen Tests: Aufbruch am frühen Morgen zu zweit und Umzug eines allein begonnenen Laufs auf den Server
+  (helle Plätze, Gezählte und Morgenaufgabe ziehen mit um).
+- **Umzug bei Kälte, vereisten Türen und Jagden** (E1 bis E3): Die Ereignisse der Frostkrone sagen jetzt, was sie behalten. Brennende Schalen, begonnene Türen und Jagden sind für den Umzug nicht geprüft.
+- **E4 (Wüste)** auf `claude/eclipse-j-inhalte` ist nicht eingemischt: Rund 100 gemeinsame Tabellen bekommen auf beiden Seiten neue Zeilen. Das betrifft alle parallelen Etappen und sollte in einem Zug geschehen.
+- **`tests/app.real.test.ts`**, „scheitert das Aufstellen beim Server …“, ist auf diesem Rechner rot, genauso auf der Basis `claude/kind-ptolemy-tos089` allein.
 - Wendel hat wie die acht Geretteten kein eigenes Bildnis.
 
 ## Einschalten

@@ -1,4 +1,5 @@
 /** Ereignisse im Land im Morgen. In jedem geht es um Licht: wer es sucht, wer es braucht und wer darin endlich Ruhe findet. */
+import { flag, int, num, type Check } from '../../sim/world/events/keep';
 import { GROUND } from '../../contracts/ids';
 import type { Interactable } from '../../contracts/sim';
 import { dist } from '../../core/math';
@@ -29,6 +30,7 @@ const sleepDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'guard', label: 'Bei ihnen 
 } }];
 addEvent({
   id: 'morning_sleepers', name: 'Die Schlafenden', room: 'event', weight: 5, regions: IN,
+  keep: { /* wachen heißt von vorn wachen */ },
   place(s) { s.paint(3, GROUND.moss, 0.6); const east = Math.PI / 2 - s.rot; centerpiece(s, 'straw_mat', east); s.thing('event', 0, 0, { prompt: 'Die Schlafenden ansehen', hold: 0.4, radius: 1, data: { event: 'morning_sleepers' } }); cloth(s, 'morning_sleepers', 0, 2.9); for (const [x, z] of [[-1.9, 0.1], [1.9, 0.1], [-1, -1.8], [1, -1.8]] as const) s.put('straw_mat', x, z, east, { inSolid: true }); s.put('candles', 0, -2.6); s.put('urn', 2.9, -1); },
   use(w, i, a) { const c = { w, a, i }; if (i.state === 0) offer(c, { text: 'Auf dem Stroh schlafen fünf Verlorene. Sie wissen wieder, wer sie waren, und warten auf die Sonne. Aber Albrecht hat ein Tuch über ihren Platz hängen lassen, und seine Diener sind in der Nähe.', deals: sleepDeals(c), decline: 'Sie schlafen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, sleepDeals); },
@@ -44,8 +46,10 @@ addEvent({
 // ---------------------------------------------------------------- Das Haus mit den vier Läden: in der richtigen Reihenfolge öffnen
 const PARTS = [['Küche', 'der Küche', 'die Küche'], ['Kammer', 'der Kammer', 'die Kammer'], ['Stube', 'der Stube', 'die Stube'], ['Stall', 'des Stalls', 'der Stall']] as const;
 const label = (k: number) => `Laden ${PARTS[k]![1]} öffnen`;
+/** Läden in der Reihenfolge, in der sie aufgingen */ const parts: Check = (v) => (Array.isArray(v) && v.length < 4 && new Set(v).size === v.length && v.every((k) => Number.isInteger(k) && k >= 0 && k < 4) ? [...v] : undefined);
 addEvent({
   id: 'morning_shutters', name: 'Das Haus mit den vier Läden', room: 'event', weight: 5, regions: IN,
+  keep: { all: { open: parts, fails: int(0, 99) }, live(_w, i, m) { m.open ??= []; return i.data.order !== undefined; } },
   place(s) {
     const q = house(s, { scale: 0.72, back: -1 }), h = q ? new Stage(s.c, s.rng, q.x, q.z, q.rot, s.roomId) : s.sub(0, -1), k = q?.scale ?? 0.72, front = 2.5 * k + 0.3; if (!q) h.put('farmhouse', 0, 0, 0, { scale: k, tall: true, collide: 0, inSolid: true });
     const names = s.rng.shuffle([0, 1, 2, 3]), order = s.rng.shuffle([0, 1, 2, 3]);
@@ -74,6 +78,7 @@ const dialDeals = ({ w, i }: Ctx): Deal[] => {
 };
 addEvent({
   id: 'morning_sundial', name: 'Die verdrehte Sonnenuhr', room: 'event', weight: 5, regions: IN,
+  keep: { all: { fails: int(0, 99) } },
   place(s) { s.paint(2.8, GROUND.stone, 0.5); centerpiece(s, 'sundial', 0, { scale: 1.4 }); s.thing('event', 0, 0, { prompt: 'Die Sonnenuhr ansehen', hold: 0.4, radius: 1.2, data: { event: 'morning_sundial' } }); cloth(s, 'morning_sundial', 0, 3.1); s.put('flower_bed', -2.3, 0, Math.PI / 2, { scale: 0.8 }); s.put('flower_bed', 2.3, 0, Math.PI / 2, { scale: 0.8 }); s.put('garden_bench', 0, -2.4); },
   use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: 'Jemand hat den Zeiger dieser Sonnenuhr verdreht. Im Stein steht: „Stell mich so, wie ich am Morgen stehe.“ Morgens geht die Sonne im Osten auf. Wohin fällt dann der Schatten des Zeigers?', deals: dialDeals(c), decline: 'Nichts verstellen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, dialDeals); },
@@ -87,6 +92,7 @@ const swingDeals = ({ w, i }: Ctx): Deal[] => [
 ];
 addEvent({
   id: 'morning_swing', name: 'Linns Schaukel', room: 'event', weight: 5, regions: IN,
+  keep: { own: { done: flag } },
   place(s) { s.paint(2, GROUND.dirt, 0.8, 0, 0.4); centerpiece(s, 'swing'); s.thing('event', 0, 0, { prompt: 'Zur Schaukel gehen', hold: 0.4, radius: 1.2, data: { event: 'morning_swing' } }); s.put('apple_tree', -2.9, -1.2, 0, { scale: 1.2 }); s.put('apple_tree', 2.9, -1.4, 1, { scale: 1.15 }); s.put('garden_bench', 0, -2.4); s.put('flower_bed', 2.7, 1, 0.4, { scale: 0.7 }); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast schon geschaukelt.')) offer(c, { text: 'Das ist die Schaukel von Linn, der Tochter von Karhaz. Auf der Bank dahinter sitzt der alte Gärtner, ein Verlorener. Er hat sie jeden Sommer angeschubst und wartet, dass sie wiederkommt.', deals: swingDeals(c), decline: 'Die Schaukel hängen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, swingDeals); },
@@ -100,6 +106,7 @@ const beeDeals = ({ w, i }: Ctx): Deal[] => [
 ];
 addEvent({
   id: 'morning_beekeeper', name: 'Der Imker ohne Namen', room: 'event', weight: 4, regions: IN,
+  keep: { own: { wrong: int(0, 99), done: flag } },
   place(s) { s.paint(3, GROUND.moss, 0.8); s.thing('lost_soul', 0, 0, { prompt: 'Den Imker ansprechen', hold: 0.4, radius: 0.9, data: { event: 'morning_beekeeper' } }); for (const k of [-1, 0, 1]) s.put('beehive', k * 1.6, -2.2); s.put('flower_bed', -2.6, -0.6, Math.PI / 2, { scale: 0.8 }); s.put('flower_bed', 2.6, -0.6, Math.PI / 2, { scale: 0.8 }); cloth(s, 'morning_beekeeper', 0, 3); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Der Imker hat dir schon Honig gegeben.')) offer(c, { speaker: 'Imker', tone: 'sad', text: '„Ich bin der Imker, aber meinen eigenen Namen habe ich vergessen. Auf dem mittleren Korb steht: ‚Für meinen lieben Mann Anton, deine Rosa.‘ Der Korb gehört mir. Könnt ihr mir sagen, wie ich heiße?“', deals: beeDeals(c), decline: 'Weitergehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, beeDeals); },
@@ -112,6 +119,7 @@ const cockDeals = ({ w, i }: Ctx): Deal[] => [
 ];
 addEvent({
   id: 'morning_rooster', name: 'Der stille Hahn', room: 'event', weight: 4, regions: IN,
+  keep: { own: { done: flag } },
   place(s) { s.paint(2.6, GROUND.dirt, 0.8); centerpiece(s, 'cage'); s.thing('event', 0, 0, { prompt: 'In den Hühnerstall sehen', hold: 0.4, radius: 1.1, data: { event: 'morning_rooster' } }); cloth(s, 'morning_rooster', 0, 3); s.put('fence', -1.8, -2.2); s.put('fence', 1.8, -2.2); s.put('haystack', 2.4, -0.4, 0, { scale: 0.6 }); s.put('barrel', -2.1, -0.6); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast schon eine Feder.')) offer(c, { text: 'Im Stall sitzt ein Hahn und schläft. Seit Albrecht das Tuch aufgehängt hat, sieht er die Sonne nicht mehr und kräht nicht. Reißt das Tuch herunter, dann weckt er das ganze Tal.', deals: cockDeals(c), decline: 'Ihn schlafen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, cockDeals); },
@@ -125,6 +133,7 @@ const partDeals = ({ w, i }: Ctx): Deal[] => [
 ];
 addEvent({
   id: 'morning_farewell', name: 'Abschied an der Kapelle', room: 'event', weight: 4, regions: IN,
+  keep: { all: { t: num(0, STAY) }, live(_w, i, m) { m.t ??= 0; i.prompt = ''; return true; } },
   place(s) { s.paint(2.8, GROUND.stone, 0.6); s.thing('lost_soul', 0, 0, { prompt: 'Die alte Frau ansprechen', hold: 0.4, radius: 0.9, data: { event: 'morning_farewell' } }); s.put('gravestone', 1.7, -1.4); s.put('flower_bed', 1.7, -0.6, 0, { scale: 0.4 }); s.put('gravestone', -1.7, -1.4); s.put('candles', 0, -1.7); s.put('statue', 0, -2.8, 0, { inSolid: true }); cloth(s, 'morning_farewell', 0, 2.9); },
   use(w, i, a) { const c = { w, a, i }; if (i.state === 0) offer(c, { speaker: 'Alte Frau', tone: 'sad', text: '„Meine Schwester ist gestern hier in der Sonne eingeschlafen, und jetzt möchte ich zu ihr. Ich habe nur ein wenig Angst, weil ich allein bin. Wartet ihr mit mir, bis das Licht da ist?“', deals: partDeals(c), decline: 'Weitergehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, partDeals); },
@@ -144,6 +153,7 @@ const lampDeals = ({ w, i }: Ctx): Deal[] => [
 ];
 addEvent({
   id: 'morning_lantern', name: 'Linns liebster Platz', room: 'event', weight: 0, regions: IN,
+  keep: { own: { sat: flag } },
   place(s) { centerpiece(s, 'garden_bench', 0, { scale: 0.9 }); s.thing('event', 0, 0, { prompt: '', hold: 0.6, radius: 1, data: { event: 'morning_lantern' } }); for (const k of [-1, 1]) s.put('flower_bed', k * 1.9, -0.2, Math.PI / 2, { scale: 0.6 }); },
   canUse: (w) => !!w.mem.bossDown,
   use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: carried(w) ? 'Auf dieser Bank hat Linn, die Tochter von Karhaz, jeden Sommermorgen gesessen. Jetzt ist es hier so hell, dass niemand mehr ihre Laterne braucht. Wenn ihr wollt, könnt ihr sie auf die Bank stellen.' : 'Auf dieser Bank hat Linn, die Tochter von Karhaz, jeden Sommermorgen gesessen. Unter der Bank liegt eine alte Laterne mit ihrem Namen. Wenn ihr wollt, könnt ihr sie für Linn auf die Bank stellen.', deals: lampDeals(c), decline: 'Später' }); },

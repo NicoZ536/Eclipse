@@ -15,17 +15,17 @@ export interface Recording { name: string; seconds: number; wishes: Wish[]; /** 
 type Hero = [ClassId, WeaponType];
 const FOUR: Hero[] = [['guardian', 'hammer'], ['shade', 'daggers'], ['arcanist', 'runefocus'], ['soulcaller', 'soulstaff']];
 const PACK = ['lost', 'lost', 'shadow_hunter', 'cursed_knight', 'mist_witch', 'soul_eater', 'thorn_beast', 'thorn_beast', 'ruin_archer', 'ember_fiend', 'ash_shaman', 'shadeling', 'shadeling', 'lost', 'drowned', 'colossus', 'eclipse_acolyte', 'tide_priest'] as EnemyId[];
-export const SCENES: Record<string, { heroes: Hero[]; foes: EnemyId[]; seconds: number; /** bestimmt Musik und Hall */ region?: RegionId }> = {
-  vier18: { heroes: FOUR, foes: PACK, seconds: 30 }, solo6: { heroes: [['guardian', 'sword_shield']], foes: PACK.slice(0, 6), seconds: 30 },
+export const SCENES: Record<string, { heroes: Hero[]; foes: EnemyId[]; seconds: number; /** bestimmt Musik und Hall */ region?: RegionId; /** Startwert, sonst 7: Die Aufnahme soll ein dichter Kampf sein */ seed?: number }> = {
+  vier18: { heroes: FOUR, foes: PACK, seconds: 30, seed: 3 }, solo6: { heroes: [['guardian', 'sword_shield']], foes: PACK.slice(0, 6), seconds: 30 },
   ...Object.fromEntries(['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'].map((b, i) => [`boss_${b}`, { heroes: FOUR, foes: [b as EnemyId], seconds: 40, region: EXPEDITION_REGIONS[i] }])),
   // je Gebiet dessen eigene Gegner gegen vier Helden
   ...Object.fromEntries(EXPEDITION_REGIONS.map((region) => { const own = Regions.get(region).enemies.map((e) => e.id); return [`vier_${region}`, { heroes: FOUR, foes: Array.from({ length: 12 }, (_, i) => own[i % own.length]!), seconds: 24, region }]; })),
 };
 
 export function record(name: string): Recording {
-  const { heroes, foes, seconds } = SCENES[name]!, random = Math.random; let seed = 7; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const { heroes, foes, seconds, seed: first = 7 } = SCENES[name]!, random = Math.random; let seed = first; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   try {
-    const { w, p } = arena(heroes[0]![0], { weapon: heroes[0]![1], level: 12, seed: 7 }), team = [p]; w.map.arena = { x: p.x, z: p.z, r: 13 };
+    const { w, p } = arena(heroes[0]![0], { weapon: heroes[0]![1], level: 12, seed: first }), team = [p]; w.map.arena = { x: p.x, z: p.z, r: 13 };
     for (const [c, weapon] of heroes.slice(1)) { const q = w.addPlayer(setupFor(c, { level: 12, weapon })); q.x = q.px = p.x + team.length * 1.2 - 2; q.z = q.pz = p.z + 1; team.push(q); }
     const g = { localId: p.id, state: w.state, map: w.map } as unknown as Scene['g'], out: Recording = { name, seconds, wishes: [], ownHits: [], bossCasts: [] }, parts = [new Combat(), new WorldPart()], at = () => ({ t: w.state.time, ear: { x: p.x, z: p.z } }), mood = new WorldMood(), holds = new Map<DuckName, boolean>(), /** wem ein Klang folgt, und wie lange höchstens */ led = new Map<number, number>();
     const note = (duck: DuckName, hold?: number) => { out.wishes.push({ ...at(), duck, hold }); return null; }, desk = { play: (cue: Cue) => { if (cue.follow) led.set(cue.follow, w.state.time + 4); out.wishes.push({ ...at(), cue }); }, lift: (lift: string, db: number) => out.wishes.push({ ...at(), lift, db }), stop: (stop: string) => out.wishes.push({ ...at(), stop }), retime: (retime: string, end: number) => out.wishes.push({ ...at(), retime, end }), loop: (loop: string, c: LoopCue) => out.wishes.push({ ...at(), loop, loopCue: c }), ready: () => true, duck: { trigger: note, hold: (duck: DuckName, held: boolean) => { if (holds.get(duck) === held || (!held && !holds.has(duck))) return; holds.set(duck, held); out.wishes.push({ ...at(), duck, held }); }, release() {} } } as unknown as Desk, start = w.state.time;
