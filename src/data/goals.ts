@@ -103,7 +103,7 @@ function morningGoals() { return [
   g('g_morning_steward', 'journey', 'boss', 'Ein ganzer Sonnenaufgang', 'Besiege Albrecht, den Haushofmeister, im Land im Morgen.', 1, MORNING.goals.steward, (p) => reached(p, 'house_steward', 0)),
   g('g_morning_dark', 'journey', 'boss', 'Alle Fenster auf', 'Besiege Albrecht, den Haushofmeister, auf Albtraum oder höher.', 1, MORNING.goals.stewardDark, (p) => reached(p, 'house_steward', 2)),
   g('g_morning_weaver', 'combat', 'boss', 'Feierabend am Webstuhl', 'Besiege Mechthild, die Weberin, im Land im Morgen.', 1, MORNING.goals.weaver, (p) => (p.story.flags.boss_cloth_weaver ? 1 : 0)),
-  g('g_morning_rested', 'combat', 'daylit', 'Schlaft gut', 'Legt zusammen 60 Verlorene im Tageslicht zur Ruhe.', 60, MORNING.goals.rested, (p) => n(p, 'rested')),
+  g('g_morning_rested', 'combat', 'daylit', 'Schlaft gut', 'Lege im Tageslicht insgesamt 60 Verlorene zur Ruhe.', 60, MORNING.goals.rested, (p) => n(p, 'rested')),
   g('g_morning_bright', 'collection', 'sun_shutter', 'Alles hell', 'Öffne im Land im Morgen in einem einzigen Lauf alle Tücher und Läden. Der Wintergarten von Albrecht zählt nicht mit.', 1, MORNING.goals.bright, (p) => n(p, 'bright')),
   g('g_morning_lore', 'collection', 'lore', 'Albrechts Haushaltsbuch', 'Finde alle sieben Seiten aus Albrechts Haushaltsbuch im Land im Morgen.', 7, MORNING.goals.lore, (p) => p.story.lore.filter((id) => id.startsWith('morning_')).length),
   g('g_morning_events', 'collection', 'eye', 'Früh unterwegs', 'Erlebe alle acht Ereignisse im Land im Morgen.', 8, MORNING.goals.events, (p) => flags(p, 'event_morning_')),

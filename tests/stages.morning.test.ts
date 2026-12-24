@@ -68,9 +68,9 @@ describe('Texte', () => {
 
 describe('Wendel', () => {
   it('wer Albrecht als Gast besiegt, bevor sein eigener Weg zu Ende ist, erfährt das Ende nicht: kein Gespräch, kein Bild, kein Wendel, kein früher Morgen', () => {
-    const flags = ['boss_hollow_stag', STEWARD, 'boss_cloth_weaver'], open = (needs?: string[]) => (needs ?? []).every((f) => flags.includes(f)); const { w, p } = world({ region: 'hub', setup: { story: flags } }); run(w, 1.2); expect(w.state.interactables.some((i) => i.data.npc === 'guest_shepherd')).toBe(false); void p;
+    const flags = ['boss_hollow_stag', STEWARD, 'boss_cloth_weaver'], open = (needs?: string[]) => (needs ?? []).every((f) => flags.includes(f)); const { w } = world({ region: 'hub', setup: { story: flags } }); run(w, 1.2); expect(w.state.interactables.some((i) => i.data.npc === 'guest_shepherd')).toBe(false);
     for (const n of NPCS) for (const t of [...n.talks, ...n.idle]) if (t.needs?.includes(STEWARD) || t.needs?.includes('talk_veyra_morningway')) expect(open(t.needs), `${n.id}: ${JSON.stringify(t.needs)}`).toBe(false); for (const v of VISIONS) if (v.needs?.includes(STEWARD)) expect(open(v.needs), v.id).toBe(false);
-    const q = newProfile(); q.story.bosses = { hollow_stag: 'wanderer', house_steward: 'wanderer' }; updateUnlocks(q); expect(q.story.unlockedRegions).not.toContain('morningland'); expect(earlyOpen(q, 'woods')).toBe(false);
+    const q = newProfile(); q.story.bosses = { hollow_stag: 'wanderer', house_steward: 'wanderer' }; updateUnlocks(q, 12); expect(q.story.unlockedRegions).not.toContain('morningland'); expect(earlyOpen(q, 'woods')).toBe(false);
   });
   it('zieht nach dem Sieg über Albrecht ein, frei stehend, neben allen Geretteten', () => {
     const none = world({ region: 'hub', setup: { story: [HEART] } }); run(none.w, 1); expect(none.w.state.interactables.some((i) => i.data.npc === 'guest_shepherd')).toBe(false);

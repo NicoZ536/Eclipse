@@ -116,7 +116,7 @@ export const SETS: readonly SetDef[] = [
     pieces: [{ slot: 'helm', name: 'Blütenkranz aus dem Garten', base: 's_summer_garden_helm' }, { slot: 'chest', name: 'Schürze aus dem Garten', base: 's_summer_garden_chest' }, { slot: 'gloves', name: 'Handschuhe aus dem Garten', base: 's_summer_garden_gloves' }, { slot: 'amulet', name: 'Apfel aus dem Garten', base: 's_summer_garden_amulet' }],
     bonuses: [
       { count: 2, effect: { id: 'set_summer_garden_2', value: 8 }, text: '+8 % maximales Leben und +8 % Rüstung.' },
-      { count: 4, effect: { id: 'set_summer_garden_4', value: 20 }, text: 'Im Kampf fällt alle 10 s ein Apfel ein paar Schritte neben dir ins Gras und bleibt 8 s liegen. Hebst du ihn auf, heilst du 6 % deines maximalen Lebens und verursachst 7 s lang 20 % mehr Schaden.' },
+      { count: 4, effect: { id: 'set_summer_garden_4', value: 20 }, text: 'Im Kampf fällt alle 10 s ein Apfel ein paar Schritte neben dir ins Gras und bleibt 8 s liegen. Hebst du ihn auf, wirst du um 6 % deines maximalen Lebens geheilt und verursachst 7 s lang 20 % mehr Schaden.' },
     ],
   },
 ];

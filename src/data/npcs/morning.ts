@@ -36,12 +36,12 @@ const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
     talks: [
       talk('talk_ysolde_morningway', asked, {
         a: { tone: 'happy', text: 'Ihr reist ins Land im Morgen? Dort steht das Sommerhaus von Fürst Karhaz! Seine Tochter Linn war jeden Sommer da. Albrecht hat das Haus geführt. Er war der Haushofmeister, also der oberste Diener.', options: [['Hängt Albrecht die Tücher auf?', 'why'], ['Wie kämpft man dort am besten?', 'rule']] },
-        why: { tone: 'sad', text: 'Ja, er lässt sie aufhängen. Im Burgbuch der Frostkrone steht, dass er Linn damals trotz Schnee losfahren ließ. Sie ist erfroren. Im Licht erinnert er sich daran, darum will er es dunkel haben.', options: [['Und wie kämpft man dort?', 'rule']] },
+        why: { tone: 'sad', text: 'Ich glaube schon. Seit Linn im Schnee erfroren ist, hat er im Sommerhaus alle Läden geschlossen. Im Sonnenlicht erinnern sich die Toten an früher, und vielleicht will er sich an etwas nicht erinnern. Fragt ihn danach!', options: [['Und wie kämpft man dort?', 'rule']] },
         rule: { tone: 'neutral', text: 'Im Hellen! Im Tageslicht heilt ihr, und die Verlorenen werden schwach. Im Schatten sind sie dafür stärker als sonst. Reißt also zuerst die Tücher herunter und öffnet die Läden, dann kämpft.', options: [['Gilt das auch für Albrecht?', 'boss']] },
         boss: { tone: 'happy', text: 'Für ihn ganz besonders! Je mehr Fenster in seinem Wintergarten offen sind, desto schwächer wird er. Ist alles hell, sinkt er auf die Knie. Dann schlagt zu!', options: [['Fenster auf, verstanden.']] },
       }),
       talk('talk_ysolde_morning', after, {
-        a: { tone: 'surprised', text: 'Albrecht hat es zugegeben? Dann kenne ich jetzt Linns ganze letzte Fahrt! Karhaz hat sie losgeschickt, Albrecht hat die Stunde bestimmt, Halvar hat den Schlitten gelenkt, und Edda ging Holz holen.', options: [['Wer von ihnen war denn schuld?', 'who']] },
+        a: { tone: 'surprised', text: 'Albrecht hat es zugegeben? Dann kenne ich jetzt Linns ganze letzte Fahrt! Karhaz hat sie losgeschickt, Albrecht hat den Tag bestimmt, Halvar hat den Schlitten gelenkt, und Edda ging Holz holen.', options: [['Wer von ihnen war denn schuld?', 'who']] },
         who: { tone: 'think', text: 'Keiner allein. Es war ein Schneesturm, und alle vier wollten, dass Linn es warm hat. Aber jeder von ihnen hat hundert Jahre lang geglaubt, dass nur er schuld ist.', options: [['Schreib das genau so auf.']] },
       }),
     ],
@@ -54,7 +54,7 @@ const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
     talks: [
       talk('talk_brannoc_lantern', { needs: [B.nurse, 'talk_veyra_morningway'], until: B.steward }, {
         a: { tone: 'neutral', text: 'Hier, für euch. Ich habe Linns Laterne nachgebaut. Das Feuer habe ich aus der alten hinübergetragen, es ist also dasselbe.', options: [['Warum brauchen wir zwei Laternen?', 'why']] },
-        why: { tone: 'sad', text: 'Weil die alte Linn gehört hat. Im Land im Morgen steht das Sommerhaus, in dem sie jeden Sommer war. Stellt sie dort in den Garten. Da wird es bald hell genug, und da gehört sie hin.', options: [['Und die neue?', 'ours']] },
+        why: { tone: 'sad', text: 'Weil die alte Laterne Linn gehört hat. Im Land im Morgen steht das Sommerhaus, in dem sie jeden Sommer war. Stellt sie dort in den Garten. Da wird es bald hell genug, und da gehört sie hin.', options: [['Und die neue?', 'ours']] },
         ours: { tone: 'happy', text: 'Die behaltet ihr. Sie kann alles, was die alte kann. Nur der Griff ist besser. Mein Urgroßvater hätte das nicht gern gehört.', options: [['Danke, Brannoc.']] },
       }),
       talk('talk_brannoc_morning', after, {

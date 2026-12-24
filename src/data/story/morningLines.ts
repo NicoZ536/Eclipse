@@ -12,8 +12,8 @@ export const MORNING_LINES: Record<'house_steward' | 'cloth_weaver', { first: Bo
     },
     again: {
       intro: [l('sad', 'Die Kette der Sonne hat mich geweckt, und schon mache ich wieder die Läden zu. Öffnet sie, sobald ich wegsehe!'), l('threat', 'Ihr seid zurück. Ich muss die Fenster schließen, die Kette zwingt mich. Haltet mich auf!')],
-      phase2: [l('surprised', 'Gleich reiße ich einen Vorhang herunter! Geht von den Fenstern weg!')],
-      phase3: [l('hurt', 'Ich sehe nichts mehr! Bleibt hinter mir und öffnet die letzten Fenster!')],
+      phase2: [l('surprised', 'Gleich reiße ich den Vorhang an mich! Lauft schnell weg von mir!')],
+      phase3: [l('hurt', 'Ich sehe nichts mehr und schlage um mich! Haltet Abstand und öffnet die letzten Fenster!')],
       death: [l('happy', 'Danke. Heute ist es ein besonders schöner Morgen.'), l('sad', 'Ich denke jeden Tag an Linn. In der Sonne tut es weniger weh.')],
     },
   },
