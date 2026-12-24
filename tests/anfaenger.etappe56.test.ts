@@ -1,5 +1,6 @@
 /** Etappe 5 und 6 aus der Sicht von jemandem, der sie zum ersten Mal spielt: Regeln vor dem Schaden, Ziele mit Grund, nichts wiederholt sich endlos. */
-import { CAPTAIN_IDS, linkFlag } from '../src/data/hunts/captains';
+import { CAPTAIN_IDS } from '../src/contracts/ids';
+import { linkFlag } from '../src/data/hunts/captains';
 import { describe, expect, it } from 'vitest';
 import type { Actor, SimEvent } from '../src/contracts/sim';
 import { ISLANDERS } from '../src/data/npcs/sea';
