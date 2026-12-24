@@ -2,6 +2,7 @@
 import type { Actor, DoorSpec, PlayerSetup, QuestSpec, SimEvent } from '../src/contracts/sim';
 import { BTN } from '../src/contracts/sim';
 import type { ClassId, CompanionId, DifficultyId, RegionId } from '../src/contracts/ids';
+import '../src/sim/world/generator'; // auch in Skripten außerhalb von vitest: Dort hängt sonst niemand den Kartenbau an
 import { World } from '../src/sim/World';
 import { Regions } from '../src/sim/registry';
 import { navOf } from '../src/sim/ai/nav';
