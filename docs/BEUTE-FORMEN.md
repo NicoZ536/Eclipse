@@ -19,6 +19,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `w_sword_shield_caravaner` | Karawanensäbel | Hakenklinge, Bügelgriff, Quaste; dazu Rundschild, Zeichen Stern |
 | `w_sword_shield_cryptblade` | Gruftklinge | gezackte Splitterklinge, Dornenparier, Schädelknauf; dazu langer Tropfenschild, Zeichen Schädel |
 | `w_sword_shield_floeward` | Schollenwehr | lange Spitzklinge, Kronenparier, Kugelknauf, Kristallsplitter; dazu gebrochene Eisscholle mit Schnee am oberen Rand, Silberband, Zeichen Krone |
+| `w_sword_shield_shutterward` | Ladenwehr | Rebmesser mit Haken an der Spitze; dazu Fensterladen mit Lamellen, Herz und zwei Angeln |
 
 ### Zweihandhammer (`w_hammer_…`)
 
@@ -34,6 +35,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `w_hammer_prismram` | Kristallramme | dicker Kristallblock als Kopf |
 | `w_hammer_skullram` | Schädelramme | gehörnter Tierschädel als Kopf |
 | `w_hammer_glacierram` | Gletscherramme | Eisblock in zwei Silberbändern, Schnee obenauf, Zapfen darunter |
+| `w_hammer_grainflail` | Dreschflegel | langer Stiel, Lederschlaufe, beschlagener Schwengel hängt daneben herab |
 
 ### Großschwert (`w_greatsword_…`)
 
@@ -49,6 +51,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `w_greatsword_sawback` | Sägerücken | Sägeklinge, geschwungener Parier, Quaste |
 | `w_greatsword_doubletooth` | Doppelzahn | breite Klinge, zweifach nebeneinander, Krallenparier, Schädelknauf |
 | `w_greatsword_sledgerunner` | Kufenschwert | Schlittenkufe mit eingerollter Spitze, Holzleiste, drei Streben, Schelle am Parier |
+| `w_greatsword_warscythe` | Kriegssense | geradegestelltes Sensenblatt mit dunklem Rücken, zwei Quergriffe am Holzstiel |
 
 ### Zwei Dolche (`w_daggers_…`)
 
@@ -64,6 +67,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `w_daggers_forks` | Gabelklingen | Nadelklinge, Krallenparier, Kugelknauf |
 | `w_daggers_graverobbers` | Grabräuberzwillinge | Hackklinge mit breitem Ende, gerade Parierstange, Schädelknauf; die zweite ist eine Blattklinge |
 | `w_daggers_iciclepair` | Zapfenpaar | zwei ungleich lange Eiszapfen, Pelzmanschette, Steinknauf |
+| `w_daggers_clothespegs` | Klammerdolche | zwei Wäscheklammern mit Stahlspitzen, Feder in der Mitte |
 
 ### Kurzschwert (`w_shortsword_…`)
 
@@ -79,6 +83,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `w_shortsword_duelist` | Duellrapier | Nadelklinge, Bügelgriff, Quaste |
 | `w_shortsword_cutlass` | Entermesser | Hackklinge mit breitem Ende, Bügelgriff, Schädelknauf, Ringe am Rücken |
 | `w_shortsword_icesaw` | Eissäge | breites Blatt mit grober Zahnung, Bügelgriff aus Holz, Zapfen am Rücken |
+| `w_shortsword_cellarkey` | Kellerschlüssel | großer Schlüssel mit breitem Bart, Kleeblattgriff |
 
 ### Schattenklingen (`w_shadowblades_…`)
 
@@ -94,6 +99,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `w_shadowblades_fans` | Klingenfächer | drei Blattklingen als offener Fächer, Quaste |
 | `w_shadowblades_gravewhisper` | Grabflüstern | Sägeklinge, Augenparier, Schädelknauf |
 | `w_shadowblades_jinglesickles` | Schellensicheln | zwei helle Sicheln, je drei Schellen auf dem Rücken, Quaste |
+| `w_shadowblades_hedgeshears` | Heckenschere | zwei Hälften einer Schere, lange Holzgriffe |
 
 ### Magischer Stab (`w_staff_…`)
 
@@ -109,6 +115,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `w_staff_starfinder` | Sternsucher | Astrolabium aus Ringen |
 | `w_staff_shardwreath` | Splitterkranz | Kranz aus Splittern |
 | `w_staff_snowstar` | Schneesternstab | großer sechsarmiger Schneestern als Kopf |
+| `w_staff_candelabra` | Sechsarmiger Leuchter | sechs geschwungene Arme mit schwarzen Kerzen |
 
 ### Runenfokus (`w_runefocus_…`)
 
@@ -124,6 +131,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `w_runefocus_brokensun` | Zerbrochene Sonne | zerbrochene Sonnenscheibe |
 | `w_runefocus_lattice` | Splitterkompass | Kompass aus Splittern |
 | `w_runefocus_musicwork` | Spieluhrfokus | Stiftwalze im Kern, ringsum ein Kranz aus Tonzungen, unten ein Aufziehschlüssel |
+| `w_runefocus_sundial` | Sonnenuhrfokus | Scheibe mit Schattenzeiger, ringsum ein Stundenring mit vier Spitzen |
 
 ### Arkaner Kristall (`w_crystal_…`)
 
@@ -139,6 +147,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `w_crystal_geode` | Geode | aufgebrochene Geode |
 | `w_crystal_hourglass` | Stundenkristall | Kristall in Sanduhrform |
 | `w_crystal_lampglass` | Laternenglas | bauchiger Glaszylinder mit Flamme, Bügel darum, zwei lose Scherben |
+| `w_crystal_amberdrop` | Ährenbernstein | spitzer Tropfen aus Bernstein, darin eine Ähre, zwei Halter |
 
 ### Seelenstab (`w_soulstaff_…`)
 
@@ -154,6 +163,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `w_soulstaff_spine` | Wirbelstab | Wirbelsäule als Schaft und Kopf |
 | `w_soulstaff_moon` | Totenmondstab | Mondsichel |
 | `w_soulstaff_jinglering` | Schellenstab | Lederreif mit acht Schellen, Stein in der Mitte, zwei Bänder |
+| `w_soulstaff_beeskep` | Bienenkorbstab | geflochtener Strohkorb mit Flugloch, drei Bienen |
 
 ### Beschwörungsfokus (`w_totem_…`)
 
@@ -169,6 +179,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `w_totem_drum` | Aschetrommel | Trommel |
 | `w_totem_idol` | Kristallgötze | kantige Kristallfigur |
 | `w_totem_winterdoll` | Winterpuppe | Kinderpuppe mit Pelzkapuze, Knopfaugen und Schultertuch |
+| `w_totem_strawman` | Strohmann | kleine Vogelscheuche: Sackkopf, breiter Hut, Kittel, Stroh aus den Ärmeln |
 
 ### Verfluchtes Buch (`w_cursedbook_…`)
 
@@ -184,6 +195,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `w_cursedbook_embers` | Brandschrift | Buch mit brennenden Kanten |
 | `w_cursedbook_wings` | Fledermausbuch | Buch mit Fledermausflügeln |
 | `w_cursedbook_songbook` | Liederbuch der Amme | offenes Buch mit Notenlinien, Schelle am Lesezeichen |
+| `w_cursedbook_household` | Haushaltsbuch | schmales hohes Buch, Schild mit Zahlenreihen, Schlüssel als Schließe |
 
 ### Nebenhände (`o_…`)
 
@@ -269,6 +281,14 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `o_device_musicbox` | Spieldose | offener Kasten mit Walze und Kurbel, kleiner Schlitten obenauf |
 | `o_lamp_sledge` | Schlittenlaterne | vierkantige Laterne mit Schneedach, Schellen am Bügel |
 | `o_bell_sleigh` | Schlittengeläut | Ledergurt im Bogen mit fünf Schellen, Querholz |
+| `o_shield_tray` | Silbertablett | rundes Tablett mit zwei Griffen, Speiseglocke in der Mitte |
+| `o_banner_sheet` | Bettlaken | weißes Laken an der Leine, zwei Klammern, eine Ecke weht |
+| `o_shroud_sheet` | Leintuch | Tuch mit zwei Sehlöchern und gewelltem Saum, Flicken |
+| `o_mask_moth` | Faltermaske | zwei Flügelpaare mit Augenflecken, gefiederte Fühler |
+| `o_codex_herbal` | Herbarium | Buch mit gepresster Blüte auf dem Deckel, Blätter schauen heraus |
+| `o_orb_honey` | Honigglas | Glas mit Tuchdeckel, Etikett mit Waben, Honiglöffel |
+| `o_fetish_corn` | Kornpuppe | gebundene Ähren als Rock und Arme, geflochtene Schlaufe |
+| `o_bell_desk` | Tischglocke | flache Glocke mit Knopf auf Holzfuß, Klangbögen |
 
 ### Rüstungsfamilien (`a_<helm|chest|gloves|legs|boots>_<Familie>`)
 
@@ -306,6 +326,8 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `patchwork` | Gewand | **Kopftuch:** Kopftuch | **Flickenmantel:** Blattlagen, Schultern: Schleier, Zeichen Hand | **Flickenbinden:** Binden, Schleifen | **Flickenrock:** Rock, Schleifen | **Flickenschuhe:** Binden, Schleifen |
 | `rimeguard` | schwer | **Zackenhelm:** Eiszacken auf Silberreif | **Zinnenpanzer:** Platten, Schultern: verschneite Platten mit Zapfen, Zeichen Schneestern | **Reiffäuste:** Zapfen am Unterarm, Zapfenreif | **Firnschienen:** Schoßplatten, Zapfenreif | **Wintersilberstiefel:** verschneite Schiene, Zapfenreif |
 | `iceweave` | Gewand | **Eisschleier:** Webrahmen hinter dem Kopf, Eisfäden im Nacken | **Eisgewebe:** gespannte Fäden, Schultern: Eisfäden in Stufen, Zeichen Schneestern, Rücken: Webrahmen | **Pelzfäustlinge:** Pelzrand, Schellen | **Schneerock:** lange Eisbahnen, Schellen | **Filzstiefel:** umgeschlagener Schaft, Schellen |
+| `shutter` | schwer | **Wetterhahnhelm:** Hahn und Himmelsrichtungen auf dem First | **Ladenpanzer:** zwei halb offene Läden, Schultern: Lamellen in zwei Reihen, Zeichen Herz, Rücken: Weizengarbe | **Lattenfäuste:** Holzleisten mit Bandeisen, Wäscheklammern | **Bretterschienen:** drei Bretter mit Herz, Wäscheklammern | **Holzschuhe:** hochgezogene Spitze, Stroh, dicke Socken |
+| `livery` | leicht | **Dienerperücke:** Rollen an den Seiten, Zopf mit Schleife | **Livree:** weißes Halstuch, zwei Reihen Goldknöpfe, Schultern: goldene Schulterstücke mit Fransen, Zeichen Kerze | **Weiße Handschuhe:** Spitzenmanschette | **Kniehosen:** Schleife am Knie, dunkler Frackschoß, Spitze | **Schnallenschuhe:** weißer Strumpf, breite Schnalle, Spitze |
 
 ### Amulette (`j_amulet_…`)
 
@@ -343,6 +365,8 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `j_amulet_firefly` | Glühwürmchenglas | Lederschnur, kleiner Käfig mit Zeichen Stern |
 | `j_amulet_snowdrop` | Schneeglöckchen | Gliederkette, hängende Blüte mit drei Blättern |
 | `j_amulet_windkey` | Aufziehschlüssel | Band, Schlüssel mit zwei Flügeln |
+| `j_amulet_appleblossom` | Apfelblüte | Kordel, Blüte am Zweig mit zwei Blättern, Knospe |
+| `j_amulet_pocketwatch` | Taschenuhr | Gliederkette, helles Zifferblatt mit zwei Zeigern |
 
 ### Ringe (`j_ring_…`)
 
@@ -380,6 +404,8 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `j_ring_gravedigger` | Totengräberring | Knochenreif, Siegelplatte mit Zeichen Schädel |
 | `j_ring_rime` | Reifring | gedrehter Reif, aufrechter Schneestern, zwei Zapfen |
 | `j_ring_lamplight` | Laternenring | schlichter Reif, kleine Laterne zwischen zwei Haltern |
+| `j_ring_wheat` | Ährenring | gedrehter Reif, zwei gekreuzte Ähren |
+| `j_ring_button` | Livreeknopf | schlichter Reif, großer Knopf mit gekreuztem Faden |
 
 ### Einzelstücke (`u_…`)
 
@@ -448,6 +474,9 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `u_harpoon` | Harpunenspitze | Spitze mit zwei Widerhaken, Tauende |
 | `u_hammer_beat` | Hammertakt | Fallhammer auf einem Reif aus Kettengliedern |
 | `u_smoke_kettle` | Rauchkessel | glühende Schlitze, runder Kessel mit Ofenrohr im Rücken |
+| `u_shuttle` | Mechthilds Schiffchen | zwei Weberschiffchen mit Garn und Stahlspitze |
+| `u_straw_hat` | Strohhut mit Loch | breite Krempe, durch ein Loch fällt ein Sonnenstrahl, Ähre am Band |
+| `u_key_bunch` | Albrechts Schlüsselbund | großer Ring mit sechs verschiedenen Schlüsseln |
 
 ### Set-Teile (`s_<Set>_<Platz>`)
 
@@ -489,6 +518,10 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `s_sledge_ride_chest` | Mantel für die Fahrt | Schellengurt, Schultern: heller Pelz, Zeichen Schelle, Rücken: gerollte Decke mit Laterne |
 | `s_sledge_ride_legs` | Decke für die Fahrt | Wolldecke mit Borte, Fransen |
 | `s_sledge_ride_amulet` | Schelle für die Fahrt | Band, große Schelle mit Zeichen Schneestern |
+| `s_summer_garden_helm` | Blütenkranz aus dem Garten | Kranz aus Apfelzweigen in Blüte |
+| `s_summer_garden_chest` | Schürze aus dem Garten | Leinenschürze mit Tasche, Schultern: Ährenbündel, Zeichen Blüte, Rücken: Korb voller Äpfel |
+| `s_summer_garden_gloves` | Handschuhe aus dem Garten | weiter Leinenrand, Flicken und Blatt |
+| `s_summer_garden_amulet` | Apfel aus dem Garten | Band, Apfel mit Blatt und Zeichen Blüte |
 
 ## Bauweise
 
@@ -497,7 +530,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 2. **Rüstungsfamilien** beschreiben Helmzier, Schultern, Brust, Hände, Beine und Füße einzeln; jedes getragene Teil ist zu sehen. Die Grundgestalt der Klasse bleibt erkennbar.
 3. **Fundorte** (`from`, Liste in `sources.ts`): Der alte Bestand fällt überall. Neues fällt nur an seinem Ort, dort aber bevorzugt. `generateItem` erfährt den Ort über `at`; ohne `at` gibt es nur den alten Bestand. `ItemInfo.origin` nennt den Ort für die Anzeige.
 4. **Werte:** Die Quelldatei nennt nur eine Mischung, `make.ts` bringt sie auf die gemeinsame Gesamtmenge. Kosten je Wert gleichen aus, was er im Vergleich bringt; an Rüstung und Ringen ist Angriff teurer. Spätere Fundorte geben bis zu 6 % mehr.
-5. **Einzelstücke und Sets** haben eine eigene Wirkung (`data/effects/relics.ts`, `relics2.ts`, `sets.ts`) und einen festen Fundort. Mythisches kommt ab Gegenstandslevel 24.
+5. **Einzelstücke und Sets** haben eine eigene Wirkung (`data/effects/relics.ts` bis `relics4.ts`, `sets.ts`) und einen festen Fundort. Mythisches kommt ab Gegenstandslevel 24.
 
 | Fundort | ab Level Gebiet / Boss | Stoffe und Zeichen |
 |---|---|---|
@@ -506,6 +539,8 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | Versunkenes Heiligtum, Orakel | 9 / 10 | Grünspan, Koralle, Perlen, Muscheln |
 | Aschelande, Aschefürst | 13 / 14 | Basalt, Kupfer, Glutglas, Kettenglieder |
 | Zitadelle, Herz der Eclipse | 17 / 18 | bleicher Stein, Kristall, Korona |
+| Frostkrone, Edda | 21 / 22 | Wintersilber, Eis, Pelz, Schellen |
+| Land im Morgen, Albrecht | 24 / 25 | Weizengold, Leinen, Salbei, Pfirsich, dunkles Holz |
 | Truhen · Händler · Schmiede | 3 · 2 (Ausbau 2: 10) · 2 (Ausbau 2: 10) | Reisegut, Handelsware, Brannocs Arbeit |
 
 ## Ein Stück hinzufügen

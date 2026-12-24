@@ -34,6 +34,7 @@ export const QUIET: Record<string, string> = Object.fromEntries(([
   ['klingt am Zustand: foe_shield_on, sh_gain, co_ward', ['Effekt:shield', 'Effekt:shield_gain']],
   ['klingt mit dem Nachbeben (fx aftershock, gu_rift)', ['Fläche:aftershock']],
   ['jeder Puls heilt hörbar (heal)', ['Fläche:life_thread']],
+  ['klingt beim Entstehen und beim Auslösen (fx sun_falls, thread_pull, apple_found)', ['Fläche:sun_patch', 'Fläche:thread_pin', 'Fläche:windfall']],
   ['klingt beim Wirken und beim Auslösen (gu_oath, sh_mark, sh_snare_*, so_army_rise)', ['Fläche:oath_ring', 'Fläche:prey_mark', 'Fläche:shadow_snare', 'Fläche:open_graves']],
   ['der Wurf klingt mit dem Angriff, der Einschlag als Treffer', ['Geschoss:arcane_bolt', 'Geschoss:arcane_lance', 'Geschoss:crystal_charge', 'Geschoss:crystal_prism', 'Geschoss:cursed_page', 'Geschoss:rune_spark', 'Geschoss:shadow_scythe', 'Geschoss:soul_ray', 'Geschoss:soul_spark', 'Geschoss:venom_dagger']],
   ['Schuss eines Begleiters klingt beim Wirken nach Art und Element', ['Geschoss:heavy_arrow', 'Geschoss:lightning_bolt', 'Geschoss:spirit_bolt']],

@@ -8,7 +8,7 @@ import { MORNING_LOOKS, type MorningForm } from './zonesMorningGl';
 /** großer aufrechter Körper einer Zone, siehe zonesForms.ts */
 export type ZoneForm = 'tide' | 'geyser' | 'sickle' | 'heave' | 'wall' | 'thorns' | /** leichte Dornenspur */ 'briar' | 'gaze' | /** Kettenglieder entlang Bahn oder Ring */ 'chain' | /** glühende Kette */ 'hotChain' | /** Kettenglied fällt vom Himmel */ 'linkfall' | /** Raben stürzen die Bahn entlang */ 'ravens';
 /** Körper der Frostkrone, siehe zonesFrost.ts */
-export type FrostForm = 'icicle' | 'spires' | 'thread' | 'floe' | 'slide' | 'dump' | 'heap' | 'mound' | 'sledge' | 'blaze' | 'lantern';
+export type FrostForm = 'icicle' | 'spires' | 'thread' | 'floe' | 'slide' | 'dump' | 'heap' | 'mound' | 'sledge' | 'blaze' | 'lantern' | /** Fundstücke aus dem Land im Morgen */ 'apple' | 'spool';
 /** Orte hinter vereisten Türen, siehe zonesDoors.ts */
 export type DoorForm = 'floor' | 'turn' | 'stone' | 'plank' | 'trap' | 'shut' | 'landing' | 'wax' | 'snuff' | 'soot' | 'peal' | 'weight' | 'flood' | 'slick' | 'plinth' | 'wavelet' | 'hole' | 'sunk' | 'net' | 'hammer' | /** kleiner Hammer eines Fundstücks */ 'tap' | 'links' | 'fume' | 'trail' | 'coals' | 'lamp';
 /** Jagd: Hauptleute und Soldaten, siehe zonesHunts.ts */
@@ -59,6 +59,8 @@ const NAMED: Record<string, ZoneLook> = {
   drop_hammer: { ground: 'quake', pal: 'physical', door: 'hammer' }, chain_roll: { ground: 'quake', pal: 'physical', door: 'links', fade: 0.4 }, smoke_fill: { ground: 'fume', pal: 'smoke', door: 'fume', fade: 0.6 }, smoke_trail: { ground: 'fume', pal: 'smoke', door: 'trail', fade: 0.5 }, coal_spill: { ...FIRE, upN: 0.7, light: 12, door: 'coals' },
   // Fundstücke aus diesen Orten: eigene Namen, damit deren Regeln sie nicht mitzählen
   set_trap: { ground: 'plain', pal: 'physical', door: 'trap', hide: true, calm: true, fade: 0.05 }, beat_hammer: { ground: 'quake', pal: 'physical', door: 'tap' },
+  // Fundstücke aus dem Land im Morgen: Sonnenfleck, Garnspule, Fallobst
+  sun_patch: { ground: 'lamp', pal: 'gold', up: 'rays', upN: 0.42, upSize: [1.3, 2.3], calm: true, light: 15, fade: 0.8 }, thread_pin: { ground: 'ward', pal: 'gold', frost: 'spool', calm: true, fade: 0.15 }, windfall: { ground: 'ward', pal: 'heal', frost: 'apple', calm: true, light: 5, fade: 0.2 },
   // Zwischengegner
   iron_snare: { ground: 'snare', pal: 'gold', solid: 'jaw' }, raven_dive: { ...SHADOW, up: undefined, form: 'ravens' }, arrow_volley: { ground: 'rain', pal: 'physical', solid: 'arrow', solidN: 0.7 }, arrow_mark: { ground: 'rain', pal: 'physical', solid: 'arrow', solidN: 1.3 },
   baptism_pool: { ...WATER, light: 5 }, baptism_burst: { ...WATER, light: 10, form: 'geyser' }, tide_ring: { ground: 'wave', pal: 'water', form: 'wall', formPal: 'water' }, hot_chain: { ground: 'plain', pal: 'fire', light: 10, form: 'hotChain' },

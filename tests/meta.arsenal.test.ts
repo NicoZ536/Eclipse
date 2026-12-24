@@ -80,7 +80,7 @@ describe('Neuer Bestand', () => {
 describe('Fundorte', () => {
   const REGIONS = EXPEDITION_REGIONS;
   it('jedes Stück lässt sich an seinem Fundort finden und nirgends sonst', () => {
-    const places: { at: Source[]; level: number }[] = [...REGIONS.map((r) => ({ at: sourcesOf(r), level: 40 })), { at: ['market', 'market2'], level: 40 }, { at: ['smithy', 'smithy2'], level: 40 }], missing = new Set(added.filter((b) => !b.unique && !b.id.startsWith('s_')).map((b) => b.id)), rng = new Rng(11);
+    const places: { at: Source[]; level: number }[] = [...REGIONS.map((r) => ({ at: sourcesOf(r), level: 40 })), /* auch solange die Etappe aus ist */ ...(REGIONS.includes('morningland') ? [] : [{ at: sourcesOf('morningland'), level: 40 }]), { at: ['market', 'market2'], level: 40 }, { at: ['smithy', 'smithy2'], level: 40 }], missing = new Set(added.filter((b) => !b.unique && !b.id.startsWith('s_')).map((b) => b.id)), rng = new Rng(11);
     for (const { at, level } of places) for (const classId of CLASS_IDS) for (let i = 0; i < 5200; i++) { const it = generateItem(rng, { itemLevel: level, classId, rarity: 'common', at }), b = findBase(it.baseId)!; if (b.from) expect(at).toContain(b.from); missing.delete(b.id); }
     expect([...missing]).toEqual([]);
     for (let i = 0; i < 2000; i++) expect(findBase(generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]! }).baseId)!.from).toBeUndefined();
