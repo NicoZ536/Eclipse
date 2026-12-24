@@ -104,7 +104,7 @@ function storm(w: World, m: Sled, s: Interactable, dt: number) {
   if (!stormy(m)) return;
   if (before > 0) {
     m.puff = 1.2; w.emit({ type: 'fx', fx: 'blizzard', x: s.x, z: s.z, r: 8, element: 'ice', dir: m.dir }); m.hunters = m.hunters.filter((id) => { const a = w.actor(id); return !!a && !a.dead; }); const pool = Regions.get(w.state.spec.regionId).enemies.slice(0, 2);
-    if (!m.docked && m.hunters.length < HUNTERS) m.hunters.push(...stalk(w, s, w.rng.weighted(pool.map((e) => ({ w: e.w, v: e.id }))), Math.max(1, Math.round((2 + Math.ceil(w.players.length / 2)) * aid(w))), 10));
+    /* wer schon kämpft, bekommt nicht noch mehr */ const busy = w.state.actors.filter((a) => a.team === 'foes' && !a.dead && a.mem.alert && dist(a.x, a.z, s.x, s.z) < 22).length; if (!m.docked && busy < 4 && m.hunters.length < HUNTERS) m.hunters.push(...stalk(w, s, w.rng.weighted(pool.map((e) => ({ w: e.w, v: e.id }))), Math.max(1, Math.round((2 + Math.ceil(w.players.length / 2)) * aid(w))), 10));
   }
   if ((m.puff -= dt) <= 0) { m.puff = 0.9; w.emit({ type: 'fx', fx: 'snow_gust', x: s.x, z: s.z, r: 8, element: 'ice', dir: m.dir }); }
   for (const p of w.players) if (w.isAlive(p) && !p.away && !isWarm(w, p.x, p.z)) addCold(w, p, BITE * dt);

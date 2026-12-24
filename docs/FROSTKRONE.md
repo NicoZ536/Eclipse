@@ -53,6 +53,6 @@ Drehbuch und Kamera: `src/film/frost.ts` · Schauplatz: `src/render/film/sets/pa
 **Abschluss `f_close` (23 s)** kommt nach dem Ergebnis, wenn Edda für jemanden in der Gruppe zum ersten Mal gefallen ist (`run.firstWin`); alle sehen ihn.
 | Bild | Text |
 |---|---|
-| Edda senkt den Kopf, ein Funke wandert in Linns Laterne | „Edda muss kein Feuer mehr holen.“ „Sie schenkt euch die Laterne, die einmal Linn gehört hat.“ |
+| Edda senkt den Kopf, ein Funke wandert in Linns Laterne | „Linns Schlitten ist da. Edda muss kein Feuer mehr holen.“ „Sie schenkt euch die Laterne, die einmal Linn gehört hat.“ |
 | Feuer um Feuer geht an, die Fenster leuchten, der Himmel wird hell | „In der Frostkrone brennt wieder Licht.“ „Der Schneesturm hört auf, zum ersten Mal seit hundert Jahren.“ |
 | Vor der Hofmauer schmelzen die Schneefelder | „Auch vor eurer Mauer schmilzt der letzte Schnee.“ „Der Winter, in dem Linn erfroren ist, ist endlich vorbei.“ |
