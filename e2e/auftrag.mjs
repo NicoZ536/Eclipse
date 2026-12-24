@@ -13,7 +13,7 @@ const errors = [];
 for (const id of a[1].split(',')) for (const site of opt('sites', questText(id).sites.join(',')).split(',')) {
   const t = questText(id), page = await browser.newPage({ viewport: { width, height } }); page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?kapitel`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 });
-  await page.evaluate(([region, quest, cls]) => { const app = window.__app; app.createCharacter('Test', cls); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; app.questOf = () => quest; app.startExpedition(region, 'wanderer'); }, [siteOf(site).region, { id, kind: t.kind, step: 'free', stage: 0, level: 1, site, ...(t.foe ? { foe: t.foe } : {}) }, opt('cls', 'guardian')]);
+  await page.evaluate(([region, quest, cls]) => { const app = window.__app; app.createCharacter('Test', cls); app.profile.story.unlockedRegions = [...new Set(['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', region])]; app.questOf = () => quest; app.startExpedition(region, 'wanderer'); }, [siteOf(site).region, { id, kind: t.kind, step: 'free', stage: 0, level: 1, site, ...(t.foe ? { foe: t.foe } : {}) }, opt('cls', 'guardian')]);
   await page.waitForFunction(() => window.__app.session?.world?.state.run.quest && window.__app.screen === 'game', null, { timeout: 60000 });
   for (const n of only === 'keins' ? [] : only === '' ? [0, 1, 2] : only.split(',').map(Number)) {
     await page.evaluate(([n, used]) => {

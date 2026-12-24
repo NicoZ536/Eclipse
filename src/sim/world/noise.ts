@@ -82,10 +82,10 @@ export function grope(w: World, a: Actor): boolean {
   if (dist(a.x, a.z, h.x, h.z) > 0.8) walkTo(w, a, h.x, h.z, 0.62); else a.intent.face = a.facing + Math.sin(w.state.time * 2.4 + a.id) * 0.9; return true;
 }
 
-/** Mitten in einem Überfall geben sie nicht auf: Wer sechs Sekunden nichts gehört hat, tastet sich zum nächsten Helden vor. Sonst stünden beide Seiten still, und der Kampf nähme kein Ende. */
+/** Mitten im Kampf geben sie nicht auf: Wer sechs Sekunden nichts gehört hat, tastet sich zum nächsten Helden vor. Sonst stünden beide Seiten still, und der Kampf nähme kein Ende. An ruhigen Wachen, von denen noch keine gefallen ist, schleicht man weiter vorbei. */
 const LULL = 6;
 function creep(w: World) {
-  for (const f of (w.mem.fights ?? []) as Fight[]) if (f.active && !f.done && f.kind !== 'guard') for (const id of f.ids) {
+  for (const f of (w.mem.fights ?? []) as Fight[]) if (f.active && !f.done && (f.kind !== 'guard' || f.ids.some((id) => w.actor(id)?.dead ?? true))) for (const id of f.ids) {
     const a = w.actor(id); if (!a || a.dead || !isBlind(w, a)) continue; if (a.mem.alert || a.mem.hunch || a.mem.lure) { a.mem.lull = 0; continue; } if ((a.mem.lull = (a.mem.lull ?? 0) + 1) < LULL) continue;
     const h = w.players.filter((p) => w.isAlive(p) && !p.away).sort((p, q) => dist(p.x, p.z, a.x, a.z) - dist(q.x, q.z, a.x, a.z))[0]; if (h) a.mem.hunch = { x: h.x, z: h.z, t: w.state.time };
   }

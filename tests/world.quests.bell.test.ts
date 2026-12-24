@@ -34,6 +34,10 @@ describe('Der Glocke nach', () => {
     const { w, p, q, m, bell, lead } = start(), one = markThing(w, 0)!; expect(w.state.interactables.filter((i) => i.data.caged)).toHaveLength(6); use(w, bell, p); expect(one.prompt).toBe(''); put(lead, w.freeSpot(one.x + 2.5, one.z, 0.5)); put(p, w.freeSpot(one.x + 3.5, one.z, 0.5)); w.step(); expect(m.dock).toBe(0); expect(one.prompt, 'im Kampf noch nicht').toBe(''); expect(w.mem.fights.length).toBeGreaterThan(0); calm(w); w.step(); calm(w); w.step(); expect(one.prompt).toBe('An die Hand nehmen');
     use(w, one, p); expect(q.done).toBe(1); expect(m.dock).toBe(-1); expect(line(w)).toHaveLength(2); w.state.time += 1; run(w, p, 1); expect(line(w).every((i) => Math.hypot(i.x - lead.x, i.z - lead.z) < 9)).toBe(true);
   });
+  it('im Überfall tasten sich Gegner, die nichts mehr hören, von selbst heran; ruhige Wachen bleiben ruhig', () => {
+    const w = new World(spec('undercity', 101)), p = w.addPlayer(setupFor()); w.step(); calm(w); const r = w.map.rooms.find((o) => o.type === 'camp')!; put(p, w.freeSpot(r.x, r.z, 0.5)); const go = (kind: 'ambush' | 'guard') => { calm(w); const f = w.spawnEnemy('cellar_dweller', p.x + 7, p.z, { roomId: r.id }); w.mem.fights = [{ kind, waves: [[]], roomId: r.id, wave: 1, ids: [f.id], active: true, locked: false, t: 0, quiet: 0, done: false, waiting: [] }]; f.mem.alert = false; let seen = false; for (let i = 0; i < 60 * 9; i++) { w.step(); seen ||= !!f.mem.hunch; } return seen; };
+    expect(go('guard')).toBe(false); expect(go('ambush')).toBe(true);
+  });
   it('wer stürzt, lässt sich beliebig oft aufrichten: So geht der Auftrag nie verloren', () => {
     const { w, p, m, bell } = start(); use(w, bell, p); for (let k = 0; k < 5; k++) { const a = w.actor(m.id)!; w.damage(null, a, { amount: a.stats.maxHp * 9, flat: true, element: 'physical' }); for (let i = 0; i < 40; i++) { calm(w); w.step(); } const help = w.state.interactables.find((i) => i.data.help)!; expect(help, `${k}`).toBeTruthy(); expect(w.state.run.objective).toMatch(/gestürzt/); use(w, help, p); w.step(); expect(w.actor(m.id)!.hp).toBeGreaterThan(0); } expect(w.state.run.phase).toBe('active');
   });

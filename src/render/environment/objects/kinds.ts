@@ -110,7 +110,7 @@ function handBell(r: Rig, i: Interactable): Spec {
     const a = q.data?.holder ? s.state.actors.find((o) => o.id === q.data.holder) : undefined; r.root.visible &&= !!a || !s.state.run.quest?.complete;
     if (!a) { r.root.position.set(q.x, r.ctx.field.heightAt(q.x, q.z), q.z); body.position.set(0, 0.02, 0); body.rotation.set(0, i.rot, 0); b.rotation.set(0, t * 0.4, 0); b.scale.setScalar(1.5); return; }
     const x = a.px + (a.x - a.px) * s.alpha, z = a.pz + (a.z - a.pz) * s.alpha, go = Math.hypot(a.vx, a.vz) > 2.4 ? 1 : 0; swing += (go - swing) * Math.min(1, dt * 5); phase += dt * 11;
-    r.root.position.set(x, r.ctx.field.heightAt(x, z), z); r.root.rotation.y = 0; body.rotation.set(0, a.facing, 0); body.position.set(Math.cos(a.facing) * 0.34, 0.72, -Math.sin(a.facing) * 0.34); b.scale.setScalar(1); b.rotation.set(Math.sin(phase) * 0.55 * swing, 0, 0.12 + Math.cos(phase * 0.5) * 0.2 * swing); } };
+    r.root.position.set(x, r.ctx.field.heightAt(x, z), z); r.root.rotation.y = 0; body.rotation.set(0, a.facing, 0); body.position.set(Math.cos(a.facing) * 0.34, 0.72, -Math.sin(a.facing) * 0.34); b.scale.setScalar(1.45); b.rotation.set(Math.sin(phase) * 0.55 * swing, 0, 0.12 + Math.cos(phase * 0.5) * 0.2 * swing); } };
 }
 /** Länge des Schlittens bis zum Bug, Höhe der Hand am Seil */ const BOW = 1.5, GRIP = 0.95;
 /** Schlitten mit Ofen: hinten die kleine Feuerschale, vorn die Ladung und das Holz, das noch da ist. Das Seil spannt sich zu dem, der zieht. Gleitet zwischen den Takten weich weiter. */
