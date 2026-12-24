@@ -42,10 +42,31 @@ Weg = Start über alle Ziele bis zum Ende im Grundriss. Umland = was zwischen de
 ## Geprüft
 - `tests/missions.shape.test.ts` (V9): alle zwanzig ohne Mangel.
 - `tests/missions.citadel.test.ts` (neu): Räume einmalig, gleiche Karte bei gleichem Startwert, nichts steckt ineinander, alle Höhepunkte laufen durch.
-- Im Browser angesehen: alle Räume quer, dazu Stichproben im Hochformat 390 × 844 und quer 844 × 390. 27 bis 53 Zeichenaufrufe und 58.000 bis 111.000 Dreiecke (Grenze 150 und 250.000), Stufe Mittel, ohne Kampf.
+- Im Browser angesehen (`e2e/abschnitt.mjs`): alle Räume von 18 Aufträgen, bei `cit_prowler` und `cit_lanterns` je drei bis vier Räume. Danach bekamen einige Räume kräftigere Böden; davon sind die wichtigsten noch einmal angesehen. Stichproben im Hochformat 390 × 844 und quer 844 × 390. 26 bis 63 Zeichenaufrufe und 38.000 bis 113.000 Dreiecke in 132 Bildern (Grenze 150 und 250.000), Stufe Mittel, ohne Grafikkarte und meist ohne Kampf.
 - Der Bot hat jeden Auftrag mit zwei Startwerten allein mit Begleiter gespielt, auf Menschenzeit umgerechnet:
 
-MESSUNG
+| Auftrag | Ort | Art | Mensch (min) | Ziel | Bot (min) | Weg (m) | Leer (m) | Last (m) | Stürze | Siege | Auffällig |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| cit_gate | citadel | hold | 12.1 | 8–12 | 7.9 | 1523 | 55 | – | 1.5 | 1/2 | zu lang, Leerlauf, 1× verloren |
+| cit_diary | citadel | escort | 8.7 | 8–12 | 5.0 | 589 | 84 | – | 0.0 | 2/2 | Leerlauf |
+| cit_master | citadel | hunt | 7.4 | 8–12 | 4.0 | 706 | 62 | – | 0.0 | 2/2 | zu kurz, Leerlauf |
+| cit_tower | citadel | free | 13.9 | 8–12 | 9.2 | 1610 | 56 | – | 0.5 | 1/2 | zu lang, Leerlauf, 1× verloren |
+| cit_anchors | citadel | seals | 10.6 | 8–12 | 7.0 | 899 | 50 | – | 1.0 | 1/2 | 1× verloren |
+| cit_heart | citadel | boss | 10.2 | 8–12 | 7.1 | 673 | 83 | – | 1.0 | 2/2 | Leerlauf |
+| cit_seeds | citadel | salvage | 13.1 | 6–9 | 9.0 | 1445 | 43 | 10 | 0.0 | 2/2 | zu lang |
+| cit_iron | citadel | traces | 11.3 | 6–9 | 7.9 | 1794 | 69 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| cit_clocks | citadel | traces | 11.4 | 6–9 | 7.5 | 1101 | 47 | – | 0.5 | 1/2 | zu lang, 1× verloren |
+| cit_heralds | citadel | free | 8.9 | 6–9 | 4.8 | 497 | 49 | – | 0.0 | 2/2 |  |
+| cit_band | citadel | free | 7.8 | 6–9 | 4.2 | 662 | 61 | – | 0.0 | 2/2 | Leerlauf |
+| cit_beacon | citadel | hold | 14.1 | 6–9 | 9.6 | 2285 | 50 | – | 0.0 | 2/2 | zu lang |
+| cit_dark | citadel | dark | – | 6–9 | 0.0 | 884 | 65 | – | 1.0 | 0/2 | Leerlauf, 2× verloren |
+| cit_crystals | citadel | seals | 8.9 | 6–9 | 5.4 | 503 | 38 | – | 0.0 | 2/2 |  |
+| cit_poison | citadel | seals | 10.8 | 6–9 | 7.3 | 1259 | 37 | – | 0.0 | 2/2 | zu lang |
+| cit_altars | citadel | seals | 9.7 | 6–9 | 6.4 | 1496 | 43 | – | 0.0 | 2/2 | zu lang |
+| cit_knight | citadel | hunt | 6.5 | 6–9 | 3.3 | 550 | 45 | – | 0.0 | 2/2 |  |
+| cit_preacher | citadel | hunt | 7.8 | 6–9 | 4.7 | 418 | 56 | – | 0.5 | 2/2 | Leerlauf |
+| cit_prowler | citadel | hunt | 9.1 | 6–9 | 4.5 | 726 | 69 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| cit_lanterns | citadel | traces | 8.7 | 6–9 | 5.6 | 971 | 42 | – | 0.5 | 2/2 |  |
 
 Vorher (alte Ausschnitte, `missionen-v9.md`): Saatgut 16,1 Minuten mit 191 m Tragweg, Kette 19,5 Minuten, Signalfeuer 20,8 Minuten; Anker, Uhren, Laternen und Dunkle Stunde wurden nie gewonnen.
 
