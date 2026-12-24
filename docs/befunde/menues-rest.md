@@ -1,6 +1,6 @@
 # Restpunkte der Menüs
 
-Stand: aufgesetzt auf Fassung 39. Gemessen mit `src/ui/dev/panels.mjs` (`PRUEFEN=1`) über alle Fenster in hoch (393 × 660), quer (852 × 393), pc (1440 × 900), lap (1280 × 720) und tab (820 × 1180), jeweils mit Schrift 1,0. Mit Schrift 1,3 in hoch, quer, pc und tab. Die Bilder sind durchgesehen, dazu Gepäck und Charakter aller vier Klassen am PC sowie Archiv, Portal, Schmiede und Trainingsplatz mit eingeschalteten Kapiteln.
+Stand: aufgesetzt auf Fassung 39. Gemessen mit `src/ui/dev/panels.mjs` (`PRUEFEN=1`) über alle Fenster in hoch (393 × 660), quer (852 × 393), pc (1440 × 900), lap (1280 × 720) und tab (820 × 1180), jeweils mit Schrift 1,0. Mit Schrift 1,3 in hoch, quer, pc und tab. Die Bilder sind durchgesehen, dazu Gepäck und Charakter aller vier Klassen am PC sowie Archiv, Portal, Schmiede und Trainingsplatz mit eingeschalteten Kapiteln. Vom neuen Freundesfenster sind vier Ansichten am PC und Tablet angesehen, nicht alle.
 
 Bilder, links vorher, rechts nachher: [quer](menues-rest-quer.jpg) · [PC](menues-rest-pc.jpg) · [Tablet](menues-rest-tablet.jpg). Die Helden tragen in manchen Paaren andere Stücke, weil die Zustände im Bilderbogen aufeinander aufbauen.
 
@@ -42,6 +42,7 @@ Das Standbild war mit 480 × 768 zu schmal, und eine Maske blendete beide Rände
 - **Gepäck:** „Alles Schwächere auswählen“ ist ganz zu lesen. Lange Namen werden getrennt („Schatten-zorn“ statt „Schattenzo-rn“).
 - **Zerlegen:** „Stand der Letzten Mauer und 19 weitere“ statt eines abgeschnittenen zweiten Namens.
 - **Tausch quer, Schrift 1,3:** „Tauschen“ ragt nicht mehr in die Liste.
+- **Einladung am Tablet, Schrift 1,3:** Name und Text der Karte waren auf einzelne Buchstaben zusammengedrückt, die Karte ist jetzt breit genug.
 
 Kleine Kehrseite: Die Filter im Gepäck brauchen am PC durch die größeren Knöpfe etwas mehr Höhe.
 
