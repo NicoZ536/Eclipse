@@ -8,7 +8,7 @@ import type { DifficultyId, RegionId } from '../contracts/ids';
  * DER Schalter für den Umbau zu Kapiteln (docs/FORTSCHRITT.md). `false`: Das Spiel verhält sich wie Fassung 34, also freie Expeditionen, bisherige Kurve,
  * Kosten und Freischaltungen, und `story.chapters` wird nie geschrieben. `true`: Kapitel mit Aufträgen und das langsamere Tempo.
  */
-export const CHAPTERS_LIVE = false;
+export const CHAPTERS_LIVE = true;
 
 /** Alles, worin sich die beiden Stellungen unterscheiden */
 export interface Pace {
