@@ -17,6 +17,7 @@ import { arenaPoint, defineBoss, every, expose, force, sweep, toCenter, type Bos
 export const needed = (w: World) => Math.min(4, 1 + Math.max(1, players(w).length));
 const players = (w: World) => activeHeroes(w).filter((h) => h.kind === 'player');
 /** Breite der Bahn, in der die Leute laufen */ const LANE = 3.4;
+/** Solange er sich einschließt, läutet eine Glocke länger: Alle vier müssen zusammen klingen können */ const LONG = 10;
 /** So kurz ist eine Glocke im Saal nach dem Läuten still */ const REST = 3;
 
 /** Fehlen dem Saal Glocken (Testarena, enger Raum), hängt sie der Kampf selbst auf. */
@@ -89,7 +90,7 @@ defineBoss({
   onLeave: reset,
   onEnd(w, a) { reset(w, a); for (const f of w.state.actors) if (f.ownerId === a.id && !f.dead) f.mem.lure = undefined; },
   tick(b) {
-    const { w, a, m } = b; if (!m.furnished) { m.furnished = true; furnish(b); } for (const i of chimes(w)) if (i.data.arena && i.state === 2 && (i.data.t as number) > REST) i.data.t = REST;
+    const { w, a, m } = b; if (!m.furnished) { m.furnished = true; furnish(b); } for (const i of chimes(w)) if (i.data.arena && i.state === 2 && (i.data.t as number) > REST) i.data.t = REST; else if (i.data.arena && i.state === 1 && m.shut && !i.data.long) { i.data.long = true; i.data.t = LONG; } else if (i.state !== 1) i.data.long = false;
     if (m.shut || m.crowd) helper(b); if (shut(b) || hush(b) || crowd(b)) return true;
     if (b.phase < 3 || a.action || m.queue.length || m.exposed > b.now || !aliveHeroes(w).length || !every(b, 'shut', 44)) return; startShut(b); return true;
   },

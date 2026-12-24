@@ -21,6 +21,7 @@ import { arrivalLine, endingFor } from './talk';
 import { initProlog, updateProlog } from './prolog';
 import { isCold, updateCold } from './cold';
 import { isStill, updateNoise } from './noise';
+import { openTunnel, tunnelLevel } from './tunnel';
 import { doorObjective, updateDoors } from './doors';
 import { updateHunts } from './hunts';
 const isMini = (id: string) => MINI_BOSS_IDS.includes(id as MiniBossId);
@@ -41,7 +42,7 @@ const isKey = (r: MapRoom) => r.tags.includes('key');
 const bossRoom = (w: World) => w.map.rooms.find((r) => r.type === 'boss');
 
 export function initDirector(w: World) {
-  const s = w.state, d = DIFFICULTY[s.spec.difficulty]; w.mem.level = (s.spec.quest?.level ?? Regions.find(s.spec.regionId)?.level ?? 1) + d.level; w.mem.reward = d.reward; w.mem.spawned = {};
+  const s = w.state, d = DIFFICULTY[s.spec.difficulty]; w.mem.level = tunnelLevel(w, s.spec.quest?.level ?? Regions.find(s.spec.regionId)?.level ?? 1) + d.level; if (s.spec.tunnel) s.run.through = true; w.mem.reward = d.reward; w.mem.spawned = {};
   if (s.run.phase === 'hub') { initHub(w); return; } if (w.map.scene === 'prolog') { initProlog(w); return; }
   // Kartenverweise auf Tore (Index) in echte IDs übersetzen; Geheimwände und Rätseltore öffnet kein Raumkampf.
   w.mem.keepGate = {}; for (const i of s.interactables) if (i.data.gate !== undefined) { i.data.gate = s.gates[i.data.gate]!.id; w.mem.keepGate[i.data.gate] = true; }
@@ -120,7 +121,7 @@ const EXIT_DELAY = 4.2;
 function openExit(w: World, dt: number) {
   const e = w.mem.exit as { t: number; x: number; z: number; roomId: number } | undefined; if (!e || (e.t -= dt) > 0) return;
   w.mem.exit = undefined; const p = w.freeSpot(e.x, e.z, 1);
-  w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: e.roomId, data: {} }); updateObjective(w);
+  w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: e.roomId, data: {} }); openTunnel(w, e.x + 1.5, e.z + 3.6, e.roomId); updateObjective(w);
 }
 function updateBoss(w: World, dt: number) {
   const b = w.actor(w.state.run.bossId); if (!b?.boss || b.dead) return;

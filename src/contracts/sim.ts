@@ -171,6 +171,7 @@ export type InteractableKind =
   | 'lore' | 'resource' | 'campfire' | 'exit_portal' | 'secret_wall' | 'npc' | 'building' | 'breakable'
   /** Feuerschale der Frostkrone: state 0 = kalt, 1 = brennt */ | 'firebowl'
   /** Glocke der Unterstadt: state 0 = still, 1 = läutet, 2 = klingt aus */ | 'chime'
+  /** Eingang eines Gangs neben dem Rückkehrportal */ | 'tunnel'
   /** Vereiste Tür: state 0 = zugefroren, 1 = aufgetaut, 2 = leer; data.door = Ort, data.exit = Rückweg von innen */ | 'ice_door'
   /** Jagdbrett im Hof · Spur eines Hauptmanns: data.captain, data.k (0, 1), state 2 = gelesen · sein Lager: data.captain, state 2 = verlassen · Fund eines Auftrags: data.rule, data.k */ | 'hunt_board' | 'hunt_track' | 'hunt_camp' | 'hunt_find'
   /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event'
@@ -214,7 +215,7 @@ export interface LevelMap {
 }
 
 /** Genügt, um die Karte auf jedem Gerät identisch zu erzeugen. Wird statt der Karte übertragen. */
-export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat. Nur Bild, wie life */ dawn?: true; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec; /** nur Zuflucht und nur Bild: Zahl der abgeschlossenen Kapitel (0–5) des Betrachters. Körper und Objekte hängen nie davon ab, jedes Gerät darf seinen eigenen Stand einsetzen */ life?: number }
+export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat. Nur Bild, wie life */ dawn?: true; /** zweites Gebiet eines Laufs: aus welchem man durch den Gang kam */ tunnel?: { from: RegionId }; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec; /** nur Zuflucht und nur Bild: Zahl der abgeschlossenen Kapitel (0–5) des Betrachters. Körper und Objekte hängen nie davon ab, jedes Gerät darf seinen eigenen Stand einsetzen */ life?: number }
 
 // ---------------------------------------------------------------- Aufträge
 
@@ -259,6 +260,7 @@ export interface RunState {
   /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
   /** Frostkrone: von den Helden entzündete Feuer; ist jemand ganz erfroren (Stufe 5)? */ fires?: number; frozen?: boolean;
   /** Unterstadt: von den Helden geläutete Glocken; hat Osric jemanden gehört, als er lauschte? */ bells?: number; heard?: boolean;
+  /** Gänge: Es geht gleich in diesem Gebiet weiter · dieser Lauf begann in einem Gang */ onward?: RegionId; through?: boolean;
   /** Vereiste Türen: in diesem Lauf befreite Orte, davon ohne Sturz, und wie oft ein Wärter in seine eigene Regel geriet */ doors?: DoorId[]; doorsClean?: number; tricked?: number;
   /** Jagd dieses Laufs, siehe HuntState */ hunt?: HuntState; /** gelesene Spuren */ tracks?: number; /** Jagd beendet: ein Kettenglied mehr */ hunted?: boolean; /** Aufträge dieses Laufs, je Regel höchstens einer */ jobs?: JobState[];
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;

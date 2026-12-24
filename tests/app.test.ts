@@ -51,6 +51,11 @@ const buddies = (a: any) => a.session.state.actors.filter((x: any) => x.kind ===
 
 describe('Laufabrechnung solo', () => {
   it('gibt die Belohnung auch beim Verlassen in den Sekunden nach dem Sieg', () => { const { a, w } = solo(); w.endRun(true); a.frame(0.016); a.quitToTitle(); expect(booked(a)).toEqual([1, true]); expect(a.profile.story.bosses).not.toEqual({}); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); });
+  it('durch den Gang geht es ohne Auswertung gleich weiter, der erste Lauf ist verbucht', () => {
+    const { a, w } = solo(); a.profile.story.unlockedRegions = ['woods', 'valtheris']; const p = w.players[0]!; p.potions = 6; w.state.run.onward = 'valtheris'; w.endRun(true); for (let i = 0; i < 400 && a.session?.state.spec.regionId !== 'valtheris'; i++) a.frame(1 / 60);
+    expect(a.screen).toBe('game'); expect(a.session.state.spec).toMatchObject({ regionId: 'valtheris', tunnel: { from: 'woods' } }); expect(a.session.state.run.phase).toBe('active'); expect(a.session.world.players[0].potions).toBe(6); expect(a.character.stats.runs).toBe(1); expect(a.character.stats.victories).toBe(1);
+    a.session.world.endRun(true); for (let i = 0; i < 400 && a.screen !== 'result'; i++) a.frame(1 / 60); expect(a.screen).toBe('result'); expect(a.character.stats.runs).toBe(2);
+  });
   it('neues Tempo: Ein Auftrag zählt fürs Kapitel, nicht als Bosssieg', () => { usePace(true); try { const { a, w } = solo(); w.state.run.quest!.complete = true; w.endRun(true); a.frame(0.016); a.quitToTitle(); expect(booked(a)).toEqual([1, true]); expect(a.profile.story.chapters.woods.free).toBe(1); expect(a.profile.story.bosses).toEqual({}); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); } finally { usePace(); } });
   it('wertet das Verlassen mitten im Lauf als Abbruch', () => { const { a } = solo(); a.quitToTitle(); expect(a.summary.victory).toBe(false); expect(a.character.stats.runs).toBe(1); expect(a.profile.resources.gold).toBeGreaterThan(0); expect(a.profile.resources.gold).toBeLessThan(300); });
   it.each(['pagehide', 'visibilitychange'])('sichert einen beendeten Lauf bei %s, ohne ihn danach doppelt zu zählen', (type) => {
@@ -83,6 +88,10 @@ describe('Charakterwechsel', () => {
 });
 
 describe('Im Raum', () => {
+  it('Gang: Alle ziehen gemeinsam weiter, niemand sieht dazwischen eine Auswertung', async () => {
+    const g = await group('guardian', 'shade'), w = await depart(g), seen = new Set<string>(); w.state.run.onward = 'woods'; for (const p of w.players) p.potions = 6; w.endRun(true); for (let i = 0; i < 24; i++) { await g.sim(0.5); for (const x of g.l) seen.add(x.screen); }
+    expect(seen).toEqual(new Set(['game'])); for (const x of g.l) { expect(x.session.state.spec.tunnel).toEqual({ from: w.state.spec.regionId }); expect(x.session.state.run.phase).toBe('active'); expect(x.character.stats.runs).toBe(1); }
+  });
   it('führt vier Apps durch Lobby, Zuflucht, Expedition und Abrechnung', async () => {
     const g = await group('guardian', 'shade', 'arcanist', 'soulcaller'), [a, b] = g.l; expect(a.lobby).toMatchObject({ role: 'host', phase: 'hub', link: `https://spiel.example/Eclipse/?koop=${a.lobby.code}` }); expect(b.lobby.role).toBe('client'); expect(b.startExpedition('woods', 'wanderer').ok).toBe(false);
     const w = await depart(g); expect(g.l.map((x) => x.session.state.spec.seed)).toEqual(Array(4).fill(w.state.spec.seed)); expect(b.session.state.actors.filter((x: any) => x.kind === 'player').length).toBe(4); w.endRun(true); await g.sim(4.5);

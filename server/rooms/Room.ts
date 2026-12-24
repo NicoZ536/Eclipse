@@ -9,6 +9,7 @@ import { adoptTerrain } from '../../src/sim/world/rescue';
 import type { Transport } from '../../src/net/transport';
 import type { HostLink } from '../../src/net/HostLink';
 import type { Hero, RoomAccount, RoomBackend, RoomRecord } from './backend';
+import { giveCarry, takeCarry, type Carry } from '../../src/sim/world/tunnel';
 import { RoomWorld } from './RoomWorld';
 
 /** Eine angemeldete Verbindung, aus Sicht des Raums */
@@ -19,6 +20,7 @@ export interface Seat {
   /** Figur in der laufenden Welt */ link: HostLink | null; /** zuletzt bemerkte Eingabe */ activeAt: number; /** seit wann seine Figur unbetreten und damit geschützt steht (ms) */ outAt: number;
   /** Quittung, bis die nächste Welt betreten ist: Sie kann mit der Verbindung verloren gehen */ receipt: RunReceipt | null;
 }
+/** Weiterreise durch einen Gang: woher, und was jedes Konto mitnimmt */ interface Tunnel { from: RegionId; bags: Map<string, Carry> }
 interface Run { id: string; /** Konten, deren Eintrag noch offen ist */ open: Set<string>; endedAt: number; settling: boolean; savedAt: number; cleared: number; /** Zahl aller Funde beim letzten Zwischenstand */ finds: number; /** je Konto, was er in dieser Expedition tragen darf (Fingerabdrücke) */ gear: Map<string, Set<string>>; /** letzter Zwischenstand je Konto, falls die Welt später nichts mehr hergibt */ last: Map<string, RunResult>; /** alle, die mit aufgebrochen sind, auch wer inzwischen ging */ crew: { account: string; slot: number; name: string; classId: ClassId; id: number }[] }
 export interface RoomEnv {
   backend: RoomBackend; now(): number; log(text: string, e?: unknown): void; readonly draining: boolean; closed(r: Room): void;
@@ -195,14 +197,14 @@ export class Room {
     for (const [s, p] of at) if (s.link) { const a = s.link.player, f = w.world.freeSpot(p.x, p.z, a.radius); a.x = a.px = f.x; a.z = a.pz = f.z; a.facing = a.pf = p.facing; }
     for (const s of this.seats) if (s.link && s.conn) this.show(s);
   }
-  private toRun(region: RegionId, difficulty: DifficultyId, quest?: QuestSpec) { this.starting++; return this.safely('Aufbruch', this.beginRun(region, difficulty, quest).finally(() => { this.starting--; })); }
-  private async beginRun(region: RegionId, difficulty: DifficultyId, quest?: QuestSpec) {
-    const id = randomUUID(), spec = this.spec(region, randomInt(2 ** 31 - 1), difficulty, quest); let who: Seat[] = [], off = false; const undo = () => void Promise.allSettled(who.map((s) => this.env.backend.cancelRun(id, s.account.id)));
+  private toRun(region: RegionId, difficulty: DifficultyId, quest?: QuestSpec, tunnel?: Tunnel) { this.starting++; return this.safely('Aufbruch', this.beginRun(region, difficulty, quest, tunnel).finally(() => { this.starting--; })); }
+  private async beginRun(region: RegionId, difficulty: DifficultyId, quest?: QuestSpec, tunnel?: Tunnel) {
+    const id = randomUUID(), spec: MapSpec = { ...this.spec(region, randomInt(2 ** 31 - 1), difficulty, quest), ...(tunnel ? { tunnel: { from: tunnel.from } } : {}) }; let who: Seat[] = [], off = false; const undo = () => void Promise.allSettled(who.map((s) => this.env.backend.cancelRun(id, s.account.id)));
     // Kündigt sich inzwischen die Erneuerung an, unterbleibt der Aufbruch; ist der Eintrag schon angelegt, wartet sie auf ihn.
     const w = await this.make(spec, async () => { if ((off = this.env.draining)) return; who = this.seats.filter((s) => s.link); await this.env.backend.openRun({ runId: id, region, difficulty, seed: spec.seed, startedAt: Date.now(), players: who.map((s) => ({ accountId: s.account.id, characterId: s.hero.characterId })) }); });
     if (off) this.notice('Der Server startet gleich neu. Neue Expeditionen sind erst danach möglich.'); if (!w || off) { this.admitAll(); return undo(); }
     const run: Run = (this.run = { id, open: new Set(who.map((s) => s.account.id)), endedAt: 0, settling: false, savedAt: this.env.now(), cleared: 0, finds: 0, gear: new Map(who.map((s) => [s.account.id, new Set(s.hero.gear.all)])), last: new Map(), crew: [] }), here = who.filter((s) => this.seats.includes(s));
-    try { this.enter(w, here, 'run', region, difficulty); } catch (e) { this.run = null; undo(); throw e; }
+    try { this.enter(w, here, 'run', region, difficulty); if (tunnel) for (const s of here) { const c = tunnel.bags.get(s.account.id); if (c && s.link) giveCarry(w.world, s.link.player, c); } } catch (e) { this.run = null; undo(); throw e; }
     run.crew = here.flatMap((s) => (s.link ? [{ account: s.account.id, slot: s.slot, name: s.hero.setup.name, classId: s.hero.setup.classId, id: s.link.player.id }] : []));
     for (const s of who) if (!here.includes(s)) { run.open.delete(s.account.id); this.env.backend.cancelRun(id, s.account.id).catch((e) => this.env.log(`Lauf ${id}: Eintrag bleibt`, e)); } // ging im letzten Augenblick
     for (const s of here) if (s.conn) this.show(s);
@@ -225,14 +227,20 @@ export class Room {
   }
   private settle(run: Run, force?: 'lost') { return this.safely('Abrechnung', this.settleAll(run, force)); }
   private async settleAll(run: Run, force?: 'lost') {
-    run.settling = true; const w = this.world!;
+    run.settling = true; const w = this.world!, on = force || w.state.run.phase !== 'victory' ? undefined : w.state.run.onward, bags = on ? new Map(this.seats.filter((s) => s.link).map((s) => [s.account.id, takeCarry(w.world, s.link!.player)])) : null;
     await Promise.all(this.seats.filter((s) => s.link).map(async (s) => {
       const r = await this.book(run, s, this.share(run, s, force)); if (!this.seats.includes(s)) return; // inzwischen gegangen
       if (!r) return s.conn?.send({ t: 'notice', text: 'Die Auswertung ist in deinem Konto gesichert.', tone: 'info' });
       s.receipt = r; s.conn?.send({ t: 'booked', receipt: r });
       const h = await this.env.backend.hero(s.account.id, s.hero.characterId, r.rev).catch(() => null); if (h && typeof h !== 'string' && h.rev >= s.hero.rev) s.hero = h;
     }));
-    if (!this.closed && this.run === run) { this.run = null; if (this.world === w) await this.toHub(); }
+    if (this.closed || this.run !== run) return; this.run = null; if (this.world !== w) return;
+    // Durch den Gang: gleich ins zweite Gebiet. Klappt das nicht (volles Gepäck, Erneuerung), geht es wie sonst nach Hause.
+    if (on && bags && !this.env.draining && this.seats.some((s) => s.link)) {
+      const full = this.seats.find((s) => s.link && s.hero.gear.all.length - s.hero.gear.worn.length >= BAG_FULL); if (full) this.notice(`${full.hero.setup.name} hat kein Gepäck mehr frei. Ihr kehrt erst einmal heim.`);
+      else await this.toRun(on, w.state.spec.difficulty, undefined, { from: w.state.spec.regionId, bags });
+    }
+    if (!this.closed && this.world === w) await this.toHub();
   }
   private finds() { let n = 0; for (const l of this.world?.links ?? []) n += this.world!.world.lootOf(l.player.id).items.length; return n; }
   private save(run: Run) { run.savedAt = this.env.now(); run.cleared = this.world!.state.run.cleared.length; run.finds = this.finds(); for (const s of this.seats) { const r = s.link && run.open.has(s.account.id) ? this.share(run, s) : null; if (r) run.last.set(s.account.id, { ...r, phase: 'lost' }); }

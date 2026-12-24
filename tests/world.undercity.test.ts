@@ -8,6 +8,8 @@ import { generateLevel } from '../src/sim/world/generator';
 import { undercity } from '../src/sim/world/gen/regions/undercity';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 import { CHIME, chimes, dinOf, isStill, ringChime } from '../src/sim/world/noise';
+import { UNDER_EVENTS } from '../src/data/events/under';
+import { eventDef } from '../src/sim/world/events/registry';
 import { setupFor } from './helpers';
 
 const spec = (seed: number): MapSpec => ({ regionId: 'undercity', seed, difficulty: 'wanderer', buildings: { smithy: 1, archive: 1, sanctuary: 1, market: 1, training: 1, portal: 1 } });
@@ -53,4 +55,23 @@ describe('Stille', () => {
     const s = scene(7), b = chimes(s.w).find((i) => i.roomId === s.r.id)!; s.foe.mem.alert = true; s.foe.mem.ear = { [s.p.id]: s.w.state.time }; expect(ringChime(s.w, b)).toBe(true); expect(ringChime(s.w, b)).toBe(false); s.step(3.5); expect(gap(s.foe, b)).toBeLessThan(3.2); expect(s.w.state.run.bells).toBe(1);
     s.w.damage(s.p, s.foe, { amount: s.foe.stats.maxHp * 0.1, flat: true, element: 'physical' }); s.step(0.9); expect(s.foe.mem.lure).toBeUndefined(); s.step(CHIME.ring + CHIME.rest); expect(b.state).toBe(0); expect(b.prompt).toBe('Glocke läuten');
   });
+});
+
+/** Karte mit diesem Ereignis, ein Held steht davor, sonst ist es ruhig */
+function event(id: string) {
+  let seed = 1; while (!generateLevel(spec(seed)).interactables.some((i) => i.data.event === id)) seed++; const w = new World(spec(seed)), p = w.addPlayer(setupFor()); w.mem.spawned = Object.fromEntries(w.map.rooms.map((q) => [q.id, true])); const i = w.state.interactables.find((q) => q.data.event === id)!, at = w.freeSpot(i.x, i.z, 0.5); p.x = p.px = at.x; p.z = p.pz = at.z;
+  const step = (s: number, f?: () => void) => { for (let t = 0; t < s * 60; t++) { f?.(); p.hp = p.stats.maxHp; w.step(); w.drain(); } }; return { w, p, i, def: eventDef(id)!, step, foes: () => w.state.actors.filter((a) => a.team === 'foes' && !a.dead).length };
+}
+describe('Ereignisse der Unterstadt', () => {
+  it('sind acht', () => { expect(UNDER_EVENTS).toHaveLength(8); for (const id of UNDER_EVENTS) expect(eventDef(id), id).toBeTruthy(); });
+  it('Schlafsaal: still wartend gibt es die Truhe, laut wachen alle auf', () => {
+    const a = event('under_sleepers'); a.def.choose!(a.w, a.p.id, 'sneak', a.i); a.step(10); expect(a.i.state).toBe(2); expect(a.w.state.interactables.some((q) => q.kind === 'chest' && q.roomId === a.i.roomId)).toBe(true); expect(a.foes()).toBe(0);
+    const b = event('under_sleepers'); b.def.choose!(b.w, b.p.id, 'sneak', b.i); b.w.map.ground.fill(GROUND.stone); let t = 0; b.step(1.5, () => { b.w.inputs.get(b.p.id)!.mx = Math.sin(t++ / 25); }); expect(b.i.state).toBe(2); expect(b.foes()).toBeGreaterThan(2);
+  });
+  it('Klopfzeichen: Die richtige Folge löst es, eine falsche ruft Gegner', () => {
+    const e = event('under_knock'), l = e.w.state.interactables.filter((q) => q.data.of === 'under_knock'), on = (k: number) => { const q = l.find((o) => o.data.rune === k)!; e.p.x = e.p.px = q.x; e.p.z = e.p.pz = q.z; e.step(0.1); e.p.x = e.p.px = e.i.x; e.p.z = e.p.pz = e.i.z - 1.6; e.step(0.1); }; e.def.use!(e.w, e.i, e.p); const order = Object.values(e.w.mem.events as Record<string, { order?: number[] }>).find((m) => m.order)!.order!;
+    on(order[2]!); expect(e.foes()).toBeGreaterThan(0); for (const a of e.w.state.actors) if (a.team === 'foes') { a.dead = true; a.hp = 0; } for (const k of order) on(k); expect(e.i.state).toBe(2);
+  });
+  it('Verschütteter Gang: Nur wer am Geröll bleibt, gräbt', () => { const e = event('under_dig'); e.def.choose!(e.w, e.p.id, 'dig', e.i); const calm = () => { for (const a of e.w.state.actors) if (a.team === 'foes') { a.dead = true; a.hp = 0; } }; const x = e.p.x; e.p.x = e.p.px = x + 200; e.step(2, calm); expect(e.i.progress).toBe(0); e.step(24, () => { calm(); e.p.x = e.p.px = e.i.x + 1.6; e.p.z = e.p.pz = e.i.z; }); expect(e.i.state).toBe(2); });
+  it('Filzsohlen: Schritte sind halb so weit zu hören', () => { const e = event('under_socks'); e.w.map.ground.fill(GROUND.stone); const loud = () => { let m = 0; e.step(0.5, () => { e.w.inputs.get(e.p.id)!.mx = 1; m = Math.max(m, dinOf(e.w, e.p)); }); return m; }, a = loud(); e.p.x = e.p.px = e.i.x; e.p.z = e.p.pz = e.i.z + 1.2; e.def.choose!(e.w, e.p.id, 'wear', e.i); const b = loud(); expect(b).toBeCloseTo(a / 2, 1); });
 });

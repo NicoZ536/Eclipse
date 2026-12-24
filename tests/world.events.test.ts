@@ -55,7 +55,7 @@ const chests = (w: World, i: Interactable) => w.state.interactables.filter((o) =
 const words = (t: string) => t.split(/\s+/).filter((x) => /\p{L}|\d/u.test(x)).length;
 
 /** Angebote, die beide Spieler betreffen: Wer zuerst wählt, entscheidet für das Duo. */
-const SHARED = ['frost_table:light', 'frost_table:silver', 'frost_prisoner:thaw', 'frost_hound:feed', 'frost_hound:bell', 'lost_soul:guide', 'lost_soul:take', 'blood_altar:begin', 'caged_messenger:break', 'caged_messenger:bribe', 'empty_mirror:face', 'empty_mirror:smash', 'memorial_fire:vigil', 'glowing_link:pull', 'glowing_link:quench', 'echo_of_two:together'];
+const SHARED = ['under_sleepers:sneak', 'under_bread:share', 'under_bread:leave', 'under_bread:money', 'under_names:read', 'under_dig:dig', 'under_well:stone', 'under_vote:open', 'under_vote:share', 'frost_table:light', 'frost_table:silver', 'frost_prisoner:thaw', 'frost_hound:feed', 'frost_hound:bell', 'lost_soul:guide', 'lost_soul:take', 'blood_altar:begin', 'caged_messenger:break', 'caged_messenger:bribe', 'empty_mirror:face', 'empty_mirror:smash', 'memorial_fire:vigil', 'glowing_link:pull', 'glowing_link:quench', 'echo_of_two:together'];
 const TALKS = allEvents().filter((e) => e.choose).map((e) => e.id);
 
 // ------------------------------------------------------------ Karten

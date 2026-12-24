@@ -9,6 +9,7 @@ import { NewerSaveError } from '../meta/saving/envelope';
 import { newCharacter } from '../meta/profile';
 import { buildSetup } from '../meta/setup';
 import { questFor } from '../meta/chapters';
+import { giveCarry, takeCarry } from '../sim/world/tunnel';
 import { homeOf, ownHome } from '../meta/home';
 import { BAG_FULL, applyRunResult, canEnter, equipFind } from '../meta/actions';
 import { recordStory } from '../meta/story';
@@ -249,9 +250,10 @@ export class App implements AppApi {
   private settleUp(show: boolean, left = 10) { if (this.session) this.settled.add(this.session); this.awaiting = { left, show }; }
   /** Der Server hat einen Lauf verbucht: seinen Stand übernehmen, dann das Ergebnis zeigen. Kann mehrfach eintreffen. */
   private async booked(r: RunReceipt) {
-    if (this.receipts.has(r.runId)) return; this.receipts.add(r.runId); const s = this.session, world = s instanceof ClientSession && s.state.run.phase !== 'hub', show = this.awaiting ? this.awaiting.show : !this.loader.busy && (world || this.screen !== 'game');
+    if (this.receipts.has(r.runId)) return; this.receipts.add(r.runId); const s = this.session, world = s instanceof ClientSession && s.state.run.phase !== 'hub', onward = world && !!s.state.run.onward, show = !onward && (this.awaiting ? this.awaiting.show : !this.loader.busy && (world || this.screen !== 'game'));
     if (world) this.settled.add(s); if (this.coop.seated) this.awaiting ??= { left: 10, show }; // eine Welt, die währenddessen eintrifft, wartet in nextWorld
     await this.adoptBooked(r); this.awaiting = null; void this.account.seenRuns([r.runId]);
+    if (onward) this.emit('toast', { text: 'Der erste Teil ist verbucht. Es geht gleich weiter!', tone: 'good' });
     if (!show) { if (this.nextWorld) this.enterRoom(this.nextWorld); return; } this.summary = r.summary; this.setPaused(false); this.waiting = false; this.go('result');
   }
   /** Stand mit der Abrechnung übernehmen (`useProfile`, still). Wurde hier inzwischen weitergespielt, ersetzt ihn das Konto nicht, sondern lässt den Spieler wählen. */
@@ -473,7 +475,15 @@ export class App implements AppApi {
     for (const e of s.drain()) if (e.type === 'story' && e.playerId === s.localId) this.story(e.flag); // die Welt wird nicht mehr gezeigt, Geschichte bleibt
     this.settled.add(s); if (isProlog(s)) { this.touch(); this.save(); return false; } this.profile.lastRun = s.runId; const r = s.state.run; this.summary = applyRunResult(this.profile, this.character, r, this.lootOf(s), r.phase === 'victory'); this.touch(); this.save(); return true;
   }
-  private finishRun(s: GameSession) { if (this.settle(s)) this.go('result'); }
+  private finishRun(s: GameSession) { const on = s.state.run.onward; if (!this.settle(s)) return; if (on && s instanceof LocalSession && this.pushOn(s, on)) return; this.go('result'); }
+  /** Durch den Gang ins zweite Gebiet: Der erste Lauf ist verbucht, der zweite beginnt sofort mit Segen, Tränken und Leben von eben. */
+  private pushOn(s: LocalSession, region: RegionId): boolean {
+    const c = this.character, from = s.state.spec, me = s.world.actor(s.localId); if (!c || !me || !canEnter(this.profile, region, from.difficulty)) return false; const own = takeCarry(s.world, me);
+    if (c.inventory.length >= BAG_FULL) { this.emit('toast', { text: 'Dein Gepäck ist randvoll. Ihr kehrt erst einmal heim.', tone: 'info' }); return false; }
+    const spec: MapSpec = { ...this.specOf(region, from.difficulty, charts.seed(region)), tunnel: { from: from.regionId } }, sum = this.summary; this.audio.prepare?.(region);
+    this.enterWorld({ place: region }, () => { const n = new LocalSession(spec, buildSetup(this.profile, c), this.settings.companion); giveCarry(n.world, n.world.actor(n.localId)!, own); return n; }, false, spec);
+    if (sum) this.emit('toast', { text: `Der erste Teil ist verbucht: ${sum.itemsKept.length} ${sum.itemsKept.length === 1 ? 'Fund' : 'Funde'} und ${sum.xpGained} Erfahrung.`, tone: 'good' }); return true;
+  }
 }
 
 const RELOADED = 'rogue-duo-eclipse:neu-geladen';

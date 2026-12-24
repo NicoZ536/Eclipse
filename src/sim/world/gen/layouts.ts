@@ -165,9 +165,9 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
       nodes: {
         S: ['start', 26, 172, 10], A: ['fight', 60, 158, 12], B: ['side', 34, 128, 8.5], C: ['fight', 96, 176, 12], D: ['key', 66, 112, 13], E: ['side', 134, 184, 8.5],
         F: ['fight', 132, 148, 12], G: ['camp', 100, 132, 9], H: ['key', 176, 136, 13], I: ['side', 184, 172, 8.5], J: ['fight', 36, 76, 12], K: ['side', 22, 40, 8.5],
-        L: ['fight', 66, 42, 12], M: ['fight', 176, 92, 12], N: ['side', 188, 56, 8.5], O: ['fight', 118, 94, 12], P: ['side', 92, 72, 8.5], X: ['boss', 134, 44, 17], Q: ['secret', 98, 18, 6.5],
+        L: ['fight', 66, 42, 12], M: ['fight', 176, 92, 12], N: ['side', 188, 56, 8.5], O: ['fight', 118, 94, 12], X: ['boss', 134, 44, 17], Q: ['secret', 98, 18, 6.5],
       },
-      links: 'S-A A-D D-J J-L L-X A-C C-F F-H H-M M-X A~B B~D C~E E~F F~G G~D G~O O-X H~I J~K K~L M~N O~P P~L L?Q',
+      links: 'S-A A-D D-J J-L L-X A-C C-F F-H H-M M-X A~B B~D C~E E~F F~G G~D G~O O-X H~I J~K K~L M~N O~L L?Q',
     },
     {
       // Ein langer Gang ringsum, dazwischen gegrabene Abkürzungen
