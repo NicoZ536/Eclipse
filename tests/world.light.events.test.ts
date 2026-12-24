@@ -6,7 +6,7 @@ import type { ClassId } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
 import { Boons, InteractableHandlers } from '../src/sim/registry';
 import { calm } from '../src/sim/world/api';
-import { MIRROR_STEP, isLit } from '../src/sim/world/beam';
+import { MIRROR_STEP, isLit, isShaded } from '../src/sim/world/beam';
 import { allEvents, eventDef } from '../src/sim/world/events/registry';
 import { generateLevel } from '../src/sim/world/generator';
 
@@ -76,6 +76,9 @@ describe('Ereignisse der Wüste', () => {
     const [one, two] = [l[0]!, l[1]!], want = Math.atan2(two.x - one.x, two.z - one.z); one.rot = want - MIRROR_STEP * 2; step(s, 0.1); s.log.length = 0; const use = () => InteractableHandlers.get('stand_mirror').use(s.w, one, s.all[0]!);
     use(); step(s, 0.1); const off = lanes()[0]!; expect(Math.hypot(off.x2 - two.x, off.z2 - two.z)).toBeGreaterThan(1); s.log.length = 0; use(); step(s, 0.1); const on = lanes()[0]!; expect(Math.hypot(on.x2 - two.x, on.z2 - two.z)).toBeLessThan(0.6); expect(s.log.some((e) => e.type === 'fx' && e.fx === 'rune_on')).toBe(true); step(s, 4); s.log.length = 0; step(s, 1); expect(lanes()).toHaveLength(0);
   });
+  it('keine Kurbel lenkt das Turmlicht in den Schatten, auch nicht in den des Standbilds', () => {
+    for (const id of ['light_statue', 'light_stores', 'light_chain']) { const seeds = where(id, 10), dark = seeds.filter((seed) => { const w = new World(spec('lightsands', seed)), i = w.state.interactables.find((o) => o.data.event === id)!; return w.state.interactables.some((c) => c.kind === 'crank' && c.roomId === i.roomId && c.data.x !== undefined && isShaded(w, c.data.x, c.data.z)); }); expect(dark, id).toEqual([]); }
+  }, 120000);
   it('laufen mit gleichem Startwert gleich ab', () => { const go = () => { const s = scene('light_caravan', 2); choose(s, s.all[0]!, 'guide'); const r = s.i.data.route as number[][]; step(s, 6, () => walk(s, s.all[0]!, r[0]![0]!, r[0]![1]!)); return JSON.stringify([s.i, s.w.state.actors.map((a) => [a.defId, a.x, a.z, a.hp])]); }; expect(go()).toBe(go()); });
   it('scheitern ohne Schaden: ein verpasstes Lichtzeichen und eine leere Laterne lassen sich wiederholen', () => {
     const p = scene('light_pier', 1); choose(p, p.all[0]!, 'signal'); step(p, 45); expect(p.i.state).toBe(0); expect(p.i.prompt).toContain('Lampe'); choose(p, p.all[0]!, 'signal'); expect(p.i.state).toBe(1);

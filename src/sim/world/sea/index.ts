@@ -57,7 +57,7 @@ export function updateSea(w: World, dt: number) {
   }
   sunk = row(w, b, dt, sea.flood, drift) === 'sunk' || sunk; if (sunk) { lostAtSea(w, b); return; }
   // Weit draußen taucht unter dem Kurs ein Rücken auf: Wer den Schatten sieht, rudert daran vorbei
-  if ((w.mem.backT = (w.mem.backT ?? w.rng.range(10, 16)) - dt) <= 0) { w.mem.backT = w.rng.range(10, 17); if (!near(w, b) && (b.data.v as number) > 2) { const lead = BACK.warn * (b.data.v as number) * 0.8, x = b.x + Math.sin(b.rot) * lead + w.rng.range(-1.5, 1.5), z = b.z + Math.cos(b.rot) * lead + w.rng.range(-1.5, 1.5); if (!float(w.map, sea.flood, x, z, 3).hit) w.spawnZone({ look: 'sea_back', element: 'physical', team: 'foes', ownerId: 0, x, z, rot: w.rng.range(0, TAU), shape: { k: 'circle', r: BACK.r }, arm: BACK.warn, life: 1.4, tags: ['telegraph'] }); } }
+  if ((w.mem.backT = (w.mem.backT ?? w.rng.range(10, 16)) - dt) <= 0) { w.mem.backT = w.rng.range(10, 17); if (!near(w, b) && (b.data.v as number) > 2) { const lead = BACK.warn * (b.data.v as number) * 0.8, x = b.x + Math.sin(b.rot) * lead + w.rng.range(-1.5, 1.5), z = b.z + Math.cos(b.rot) * lead + w.rng.range(-1.5, 1.5); if (!float(w.map, sea.flood, x, z, 3).hit) { if (!w.mem.backTold) { w.mem.backTold = true; tell(w, 'Unter euch bewegt sich etwas Großes! Rudert schnell zur Seite.', 'bad'); } w.spawnZone({ look: 'sea_back', element: 'physical', team: 'foes', ownerId: 0, x, z, rot: w.rng.range(0, TAU), shape: { k: 'circle', r: BACK.r }, arm: BACK.warn, life: 1.4, tags: ['telegraph'] }); } } }
   for (const i of w.state.interactables) if (i.kind === 'flotsam' && i.state === 0 && dist(i.x, i.z, b.x, b.z) < 2.6) salvage(w, i);
   mark(w);
 }

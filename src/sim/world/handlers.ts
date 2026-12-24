@@ -10,6 +10,7 @@ import { pendingDialogs } from './dialogs';
 import { easeRunEffects } from './effects';
 import { eventDef } from './events/registry';
 import { visited } from './hub';
+import { askHome, homeOpen } from './hunts/home';
 import { openGate } from './puzzles';
 import { QUEST_USE } from './quests/use';
 import { hasNews, openTalk, openVision, readLore } from './talk';
@@ -36,7 +37,7 @@ on('building', { use(w, i, by) {
 } });
 on('npc', { use(w, i, by) { openTalk(w, by.id, i.data.npc, i); } });
 // Das Portal wartet, bis Ende und Belohnungen gelesen sind (die Pflichtdialoge laufen selbst nach einiger Zeit ab).
-on('exit_portal', { canUse: (w) => !(w.mem.endingT > 0) && !pendingDialogs(w), use(w) { w.endRun(true); } });
+on('exit_portal', { canUse: (w, i) => !(w.mem.endingT > 0) && !pendingDialogs(w) && (!i.data.hunt || homeOpen(w, i)), use(w, i, by) { if (i.data.hunt) askHome(w, i, by); else w.endRun(true); } });
 on('quest', {
   canUse: (w, i, by) => { const k = w.state.spec.quest?.kind, h = k && QUEST_USE[k]; return !!h && i.state === 0 && calm(w, i.roomId) && (h.canUse?.(w, i, by) ?? true); },
   use(w, i, by) { QUEST_USE[w.state.spec.quest!.kind]?.use(w, i, by); },

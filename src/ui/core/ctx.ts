@@ -1,4 +1,6 @@
 import type { AppApi, AudioApi, InputApi, RenderApi } from '../../contracts/app';
+import type { Herald } from '../hud/herald';
+import type { Say } from '../hud/moments';
 import type { ActionResult, MetaAction } from '../../contracts/meta';
 import type { PanelId } from '../../contracts/sim';
 
@@ -19,6 +21,7 @@ export interface Ui {
   /** kleines Gerät (kurze Kante < 500 px) */ readonly phone: boolean; readonly portrait: boolean;
   open(panel: PanelName, arg?: string): void; close(): void; closeAll(): void; /** schließt einen Dialog ohne Bestätigung der Simulation */ dismissDialog(): void; readonly panel: PanelName | null;
   toast(text: string, tone?: Tone): void;
+  /** Schlange der Ansagen im Spiel */ readonly says: Herald<Say>;
   confirm(spec: ConfirmSpec): Promise<boolean>;
   /** Führt eine Spielstand-Aktion aus und meldet das Ergebnis mit Ton und Text. */
   act(action: MetaAction, success?: string, sound?: Parameters<AudioApi['ui']>[0], /** Tonhöhe 0..1 */ pitch?: number): ActionResult;

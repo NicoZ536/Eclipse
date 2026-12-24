@@ -12,7 +12,7 @@ export class SeaQuest extends Quest {
   }
   /** Rudert zur nächsten offenen Insel: erst mit dem Daumen, dann übernimmt der Steuermann der Tests im Takt der Welt. Ein ausgelasteter Rechner lässt sonst zu wenige Lenkbewegungen zu. */
   async row() {
-    const view = this.page.viewportSize(), tall = view.height > view.width, cx = tall ? 78 : 110, cy = tall ? view.height - 92 : 285, from = await this.state(); await this.t.touch('touchStart', 1, cx, cy); await this.t.touch('touchMove', 1, cx + 60, cy - 34); await wait(1500); await this.t.touch('touchEnd', 1);
+    const view = this.page.viewportSize(), tall = view.height > view.width, cx = tall ? 78 : 110, cy = tall ? view.height - 92 : view.height - 108, from = await this.state(); await this.t.touch('touchStart', 1, cx, cy); await this.t.touch('touchMove', 1, cx + 60, cy - 34); await wait(1500); await this.t.touch('touchEnd', 1);
     const moved = await this.state(); if (Math.hypot(moved.boat.x - from.boat.x, moved.boat.z - from.boat.z) < 0.15) throw new Error('Der Joystick bewegt das Boot nicht');
     await this.page.evaluate(async () => {
       const app = window.__app, s = app.session, w = s.world, { courseTo, courseLength } = await import('/src/sim/world/sea/course.ts'), L = s.map.sea.landings, b = s.state.interactables.find((i) => i.kind === 'boat'), sea = s.state.run.sea; if (window.__pilot) return; const step = w.step.bind(w); window.__pilot = true;
