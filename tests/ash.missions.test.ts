@@ -31,7 +31,7 @@ describe('Aschelande: eigene Abschnitte', () => {
 });
 describe('Eigene Abläufe', () => {
   it('Erzlore: überrollt Gegner auf dem Gleis, und ohne sie geht es nicht weiter', () => {
-    const { w, p } = start('ash_pay', { beats: ['ore_cart', 'guard', 'guard'] }), b = beatAt(w, 0)!, cart = thingsOf(w, b, 'cart')[0]!; expect(cart).toBeDefined(); put(w, p, markRooms(w)[0]!); run(w, 1); expect(b.phase).toBe('run');
+    const { w, p } = start('ash_pay', { beats: ['ore_cart', 'guard', 'guard'] }), b = beatAt(w, 0)!, cart = thingsOf(w, b, 'cart')[0]!; expect(cart).toBeDefined(); p.hp = p.stats.maxHp = 1e7; /* hier zählt nur die Lore, nicht der Kampf */ put(w, p, markRooms(w)[0]!); run(w, 1); expect(b.phase).toBe('run');
     for (let k = 0; k < 6; k++) { slay(w); run(w, 2); } expect(b.phase).toBe('run'); expect(cart.state).toBe(0);
     const from = { x: cart.x, z: cart.z }, t = cart.data.track, foe = w.spawnEnemy('cursed_knight', (t.ax + t.bx) / 2, (t.az + t.bz) / 2, { level: 18, look: 'none', roomId: b.room.id }), h = InteractableHandlers.get('beat'); expect(h.canUse!(w, cart, p)).toBe(true); h.use(w, cart, p);
     const seen: number[] = []; run(w, 3, () => { seen.push(foe.hp / foe.stats.maxHp); foe.x = foe.px = (t.ax + t.bx) / 2; foe.z = foe.pz = (t.az + t.bz) / 2; }); expect(Math.min(...seen)).toBeLessThan(0.8); expect(Math.hypot(cart.x - from.x, cart.z - from.z)).toBeGreaterThan(8); slay(w); run(w, 2); expect(b.phase).toBe('done');

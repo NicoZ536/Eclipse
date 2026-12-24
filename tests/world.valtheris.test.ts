@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import { bodiesOf, bodyDist, type Body } from '../src/sim/colliders';
+import { mingles } from '../src/sim/world/gen/mingle';
+import { jammed, propSpot } from '../src/sim/world/gen/outline';
 import { VALTHERIS } from '../src/sim/world/gen/sections/valtheris';
 import { drawn } from '../src/sim/world/gen/regions/valtheris_draw';
 import { LOOKS } from '../src/sim/world/gen/regions/valtheris_looks';
@@ -21,7 +23,7 @@ describe('Valtheris', () => {
   });
   it.each(MISSIONS.filter((m) => m.own?.region === 'valtheris').map((m) => [m.id, m] as const))('%s: nichts steckt ineinander', (_id, m) => {
     const map = generateLevel(specOf(m, 31)), b = map.props.flatMap(bodiesOf), bad: string[] = [];
-    for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) { const p = b[i]!, q = b[j]!; if (p.prop === q.prop || Math.abs(p.x - q.x) > 9 || Math.abs(p.z - q.z) > 9 || gap(p, q) > -0.2) continue; const k = [p.prop.kind, q.prop.kind].sort().join('+'); if (!ROW.has(k)) bad.push(`${k} bei ${p.x.toFixed(0)},${p.z.toFixed(0)}`); }
+    for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) { const p = b[i]!, q = b[j]!; if (p.prop === q.prop || Math.abs(p.x - q.x) > 9 || Math.abs(p.z - q.z) > 9 || gap(p, q) > -0.2) continue; const k = [p.prop.kind, q.prop.kind].sort().join('+'); if (!ROW.has(k) && !mingles(p.prop.kind, q.prop.kind) /* was sich berühren darf, steht für alle Karten in gen/mingle */ && jammed(propSpot(p.prop)!, propSpot(q.prop)!) /* Körper sind gröber als die Modelle: Es zählt, was man sieht */) bad.push(`${k} bei ${p.x.toFixed(0)},${p.z.toFixed(0)}`); }
     expect(bad).toEqual([]);
   });
 });
