@@ -5,7 +5,7 @@
 import { doneFlag } from '../../../data/chapters/flags';
 import type { Actor } from '../../../contracts/sim';
 import type { World } from '../../World';
-import { reviveActor } from '../../combat/downed';
+import { LAST_CHANCES, reviveActor } from '../../combat/downed';
 import { storyOf } from '../api';
 
 /** Schritte des Kapitels, deren Merker eine Belohnung trägt */
@@ -26,7 +26,8 @@ export function updateSeaPerks(w: World, dt: number) {
   }
 }
 /** Licht der drei Feuer: einmal je Lauf sofort wieder auf den Beinen. Läuft vor der Frage, ob noch jemand steht (combat/downed), sonst wäre der Lauf schon verloren. */
-export function seaLight(w: World) {
+function seaLight(w: World) {
   if (w.state.spec.regionId !== 'mistsea') return;
   for (const p of w.players) if (p.downed && !p.dead && !p.mem.seaLight && seaPerk(w, p, 'light')) { p.mem.seaLight = 1; reviveActor(w, p, 0, RISE); w.emit({ type: 'fx', fx: 'signal_lit', x: p.x, z: p.z, r: 4, element: 'fire' }); w.toast(p.id, 'Das Licht der drei Feuer hilft dir auf. Das geht nur einmal je Lauf.', 'epic'); }
 }
+LAST_CHANCES.push(seaLight);

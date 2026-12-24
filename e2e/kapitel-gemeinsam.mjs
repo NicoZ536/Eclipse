@@ -32,7 +32,7 @@ function due(id) {
   for (const stage of stages) for (let free = 0; free < 5; free++) for (let n = 0; n < 30; n++) { const save = { stage, free, have: 0, fails: 0, n, log: [] }; if (chapterView(profile(region, save), region).offers.some((o) => o.spec.id === id)) return save; } throw new Error(`${id} steht nie zur Wahl`);
 }
 function profile(region, save, name = 'Probe', cls = 'guardian') {
-  const p = newProfile(), c = newCharacter(name, cls), k = ORDER.indexOf(region); p.characters.push(c); p.activeCharacter = c.id; const t = CHAPTERS[region], level = save.stage < t.stages.length ? t.stages[save.stage].level : t.bossLevel; while (c.level < level) gainXp(p, c, xpForLevel(c.level) - c.xp);
+  const p = newProfile(), c = newCharacter(name, cls), k = ORDER.indexOf(region); p.characters.push(c); p.activeCharacter = c.id; const t = CHAPTERS[region], level = save.stage < t.stages.length ? t.stages[save.stage].level : t.bossLevel; while (c.level < Math.min(level, 30 /* mehr gibt es nicht */)) gainXp(p, c, xpForLevel(c.level) - c.xp);
   p.story.unlockedRegions = ORDER.slice(0, k + 1); for (const r of ORDER.slice(0, k)) p.story.bosses[Regions.get(r).boss] = 'wanderer'; p.story.chapters = { ...Object.fromEntries(ORDER.slice(0, k).map((r) => [r, { stage: CHAPTERS[r].stages.length, free: 0, have: 0, fails: 0, n: 9, log: [] }])), [region]: structuredClone(save) }; p.settings.quality = 'low'; p.settings.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; return p;
 }
 const elsewhere = (id, k = 0) => { const c = CHAPTERS[regionOf(id)], mine = due(id).stage, list = c.stages.map((_, i) => i).filter((i) => i !== mine); return { stage: list[k % list.length], free: 0, have: 0, fails: 0, n: 3 + k, log: [] }; };
