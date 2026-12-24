@@ -51,8 +51,10 @@
 @media (max-width:1040px) and (min-height:760px){#ui:not(.phone) .station{height:min(100%,76rem)}#ui:not(.phone) .station .window-body{grid-template:minmax(0,42fr) minmax(0,58fr)/minmax(0,1fr) minmax(0,1fr)}#ui:not(.phone) .st-scene{grid-area:1/1;padding-bottom:.6rem}#ui:not(.phone) .st-sheet{grid-area:1/2;border-left:1px solid var(--edge);padding-bottom:.6rem}#ui:not(.phone) .st-main{grid-area:2/1/3/3;border:0;border-top:1px solid var(--edge);padding:.7rem 0 0}
 #ui:not(.phone) .station.st-wide .st-scene{grid-area:1/1/2/3;padding-right:0}}
 
+/* PC mit großer Schrift: Im Archiv weichen die Zeichen der Reiter */
+#ui:not(.phone) .station .window-head{container-type:inline-size}@container (max-width:64rem){#ui:not(.phone) .st-archive .tab>.icon,#ui:not(.phone) .st-archive .bl-purse>:nth-child(n+3){display:none!important}}
 /* Schmale Fenster: Titel und Splitter weichen den Reitern, Hinweise weichen den Tasten */
-@media (max-width:1040px){#ui:not(.phone) .station .window-title h2,#ui:not(.phone) .station .bl-purse>:nth-child(n+3){display:none}#ui:not(.phone) .station .tab>.icon,#ui:not(.phone) :is(.st-archive,.st-smithy) .bl-purse,#ui:not(.phone) .hb-links .bl-pips{display:none!important}#ui:not(.phone) .station .window-head{container-type:inline-size}#ui:not(.phone) .st-picture{min-height:4rem}#ui:not(.phone) .station .tab{padding-inline:.6rem}}
+@media (max-width:1040px){#ui:not(.phone) .station .window-title h2,#ui:not(.phone) .station .bl-purse>:nth-child(n+3){display:none}#ui:not(.phone) .station .tab>.icon,#ui:not(.phone) :is(.st-archive,.st-smithy) .bl-purse,#ui:not(.phone) .hb-links .bl-pips{display:none!important}#ui:not(.phone) .st-picture{min-height:4rem}#ui:not(.phone) .station .tab{padding-inline:.6rem}}
 @container (max-width:38rem){#ui:not(.phone) .station .tab{padding-inline:.35rem}#ui:not(.phone) :is(.st-archive .window-title,.st-training .bl-purse){display:none!important}}
 @container (max-width:24rem){.st-foot>p{display:none}.st-foot{justify-content:space-between}}
 #ui.touch .station :is(.bl-chip,.btn,.bl-purse){min-height:44px}#ui.touch .alms-jumps .btn{min-width:44px}
