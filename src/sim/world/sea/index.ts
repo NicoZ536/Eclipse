@@ -21,7 +21,7 @@ export const isSea = (w: World) => !!w.map.sea;
 /** An jedem Anleger wird geflickt: so viele Planken */ const PATCH = 30;
 /** So nah muss das Boot am Liegeplatz sein */ const REACH = 6.5;
 /** Strudel: Halbmesser, Sog in m/s, Planken je Sekunde in der Mitte */ const POOL = { r: 9, pull: 3.4, eye: 2.4, cost: 9 };
-/** Auftauchender Rücken: Ankündigung, Halbmesser, Planken */ const BACK = { warn: 2.2, r: 3.4, cost: 18 };
+/** Auftauchender Rücken: Ankündigung, Halbmesser, Planken */ const BACK = { warn: 2.2, r: 3.4, cost: 14 };
 
 const landings = (w: World) => w.state.interactables.filter((i) => i.kind === 'landing');
 const near = (w: World, b: Interactable) => landings(w).find((l) => { const q = w.map.sea!.landings[l.data.n as number]!; return dist(b.x, b.z, q.bx, q.bz) < REACH; });

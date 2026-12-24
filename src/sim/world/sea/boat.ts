@@ -12,7 +12,7 @@ import type { World } from '../../World';
 /** Tempo in m/s, Beschleunigung, Auslaufen je Sekunde, Drehung in rad/s */ const TOP = 7.4, PUSH = 6.5, DRAG = 0.55, TURN = 1.9;
 /** Zuschlag, wenn alle in dieselbe Richtung ziehen, je weiterem Ruderer */ const TOGETHER = 0.085;
 /** Aufprall: ab diesem Tempo kostet er Planken, so viele je m/s, Pause danach */ const HARD = 2.6, COST = 3, NUMB = 0.9;
-/** Sitze: rechts, vorn */ const SEATS: [number, number][] = [[-0.55, 0.7], [0.55, 0.7], [-0.55, -0.65], [0.55, -0.65], [0, -1.7], [0, 1.7]];
+/** Sitze: rechts, vorn; zu zweit sitzt man schräg voreinander */ const SEATS: [number, number][] = [[-0.55, 0.75], [0.55, -0.7], [0.55, 0.75], [-0.55, -0.7], [0, -1.7], [0, 1.7]];
 
 export const aboard = (a: Actor): boolean => { const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === 'aboard') return true; return false; };
 export const boatOf = (w: World): Interactable | undefined => w.state.interactables.find((i) => i.kind === 'boat');

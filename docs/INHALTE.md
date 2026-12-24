@@ -204,3 +204,17 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Armbrust spannen, schwerer Schuss, Schanzkorb | Hebel, Bogen, Bruchstein |
 | Pelze an und aus, Schlüsselbund, Bauchplatscher | Umhang, Kette, Aufschlag |
 | Laute der elf Hauptleute und acht Soldaten je Stimmung | vorhandene Bosse, Bewohner und Ritter |
+
+**E6 · Nebelmeer** (Zuordnung: `src/audio/sea.ts`, `src/audio/standIns.ts`)
+| Was | klingt vorerst wie |
+|---|---|
+| Musik `mistsea` (Ruhe, Kampf) · Musik je Boss (Sönke, Gesche, Harm, Runa) | Heiligtum · Bosse der Haupthandlung |
+| `bed_mistsea`, `sc_mistsea_near/mid/far` (Dünung, Möwen, Takelage, fernes Nebelhorn) | Heiligtum, Wald |
+| Horn vor Ebbe und Flut (zwei Tonlagen), Wasser steigt und fällt | Rabenruf, tief gespielt |
+| Riemenschlag, Ablegen, Anlegen, Planken brechen, Kentern, geborgenes Treibgut | Schritt im Wasser, Fass, Wandschlag, Flutstoß, Perlenabbau |
+| Strudel und Rücken unter dem Boot | Sogschleife, Gurgeln, Flutwelle des Orakels |
+| Signalfeuer lodert auf | Lagerfeuer |
+| Nebelglocke (Schlag, Ausholen, großer Schlag, Echo im Fels), Lied der Sängerin | Klingenring des Wächters, Sogschleife |
+| Anker werfen, stecken und reißen · Köder und Schnapphaken · Möwenschrei · Krabbenpanzer · Aal bricht aus dem Schlick | Kette, Aufprall · Falle · Raben, hoch · Block, tief · Flutstoß |
+| Bootsrumpf angespült und zerschlagen, Mast fällt, Splitter, Breitseite, das Deck kippt | Flutstoß, Fass, Wandschlag, kleine Explosion, Bröckeln |
+| Laute der vier Bosse, der sieben Gegner, von Frauke und Onno je Stimmung | vorhandene Bosse, Bewohner und Ertrunkene |
