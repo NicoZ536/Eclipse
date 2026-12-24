@@ -1,4 +1,5 @@
 /** Texte des Zusammenspiels: Schnellnachrichten, Aufenthaltsorte, Zeiten. Ohne DOM. */
+import { asksDay } from '../../data/chain';
 import type { ReportReason, SocialErrorCode, Whereabouts, QuickId } from '../../contracts/social';
 import type { DifficultyId, RegionId } from '../../contracts/ids';
 import { questText } from '../../data/chapters';
@@ -18,7 +19,7 @@ export const QUICK_PAGES: readonly (readonly QuickId[])[] = [['here', 'yes', 'go
 
 export const regionName = (r: RegionId | null) => (r ? Regions.find(r)?.name ?? '' : '');
 /** Mit Auftrag steht dessen Name an Stelle des Grades: Aufträge gibt es nur auf Wanderer. */
-export const placeText = (r: RegionId | null, d: DifficultyId | null, quest?: string) => { const t = quest && questText(quest)?.name; return t ? `„${t}“, ${regionName(r)}` : [regionName(r), d ? DIFFICULTY_NAME[d] : ''].filter(Boolean).join(', '); };
+export const placeText = (r: RegionId | null, d: DifficultyId | null, quest?: string) => { const t = asksDay(r ?? '', quest) ? 'Kette des Tages' : quest && questText(quest)?.name; return t ? `„${t}“, ${regionName(r)}` : [regionName(r), d ? DIFFICULTY_NAME[d] : ''].filter(Boolean).join(', '); };
 
 /** „vor 5 min“, „gestern“, „vor 3 Tagen“; '' = unbekannt */
 export function sinceText(at: number, now: number): string {

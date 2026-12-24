@@ -1,6 +1,8 @@
 /** Fundstücke. Je Gebiet schreibt eine Person, und die Seiten erzählen der Reihe nach eine kleine Geschichte. Reihenfolge = Lesereihenfolge. */
 import type { RegionId } from '../contracts/ids';
 import { FROST_LORE } from './story/frost';
+import { LIGHT_LORE } from './story/light';
+import { CHAIN_LORE } from './story/chain';
 import { SEA_LORE } from './story/sea';
 import { SEA_READY } from './stages';
 export interface LoreDef { id: string; region: RegionId; title: string; text: string }
@@ -67,7 +69,8 @@ export const LORE: LoreDef[] = [
     ['keepers_7', 'Dienstbuch der Sonnenhüter, letzte Seite', 'Wer auch immer das liest: Zerschlagt die Kette! Habt keine Angst, uns wehzutun. Wir möchten nur noch einmal sehen, wie die Sonne aufgeht.\n\nBeide'],
   ]),
   // Die Frostkrone: Halvar, der Kutscher, über Linns letzte Fahrt
-  ...FROST_LORE,
+  ...FROST_LORE, ...LIGHT_LORE,
+  ...CHAIN_LORE,
   // Das Nebelmeer: Elske Falk über die neunzehn Schiffe
   ...(SEA_READY ? SEA_LORE : []),
 ];

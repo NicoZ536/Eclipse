@@ -1,5 +1,5 @@
 /** Feste Körper der Requisiten: Kreise und Kapseln am Boden, abgeleitet aus dem gezeichneten Modell (data/colliders). */
-import type { LevelMap, PropPlacement } from '../contracts/sim';
+import type { Interactable, LevelMap, PropPlacement } from '../contracts/sim';
 import { COLLIDERS } from '../data/colliders';
 
 /** Strecke von (x, z) um (dx, dz) mit Halbmesser r; Länge 0 = Kreis */
@@ -31,7 +31,7 @@ export const bodyDist = (b: Body, x: number, z: number) => { const t = bodyAt(b,
 
 const BUCKET = 4, /** größter Akteur plus Reserve */ REACH = 1.5, NONE: Body[] = [];
 /** `cells` ist ein lückenloses Raster ab (ox, oz); außerhalb liegt nichts */
-interface Index { all: Body[]; lintels: Body[]; cells: Body[][]; ox: number; oz: number; w: number; h: number }
+interface Index { /** Körper, die vergehen können */ loose: Body[]; looseKey: string; all: Body[]; lintels: Body[]; cells: Body[][]; ox: number; oz: number; w: number; h: number }
 const index = new WeakMap<LevelMap, Index>();
 function indexOf(map: LevelMap): Index {
   const known = index.get(map); if (known) return known; const all: Body[] = [], cells = new Map<number, Body[]>(); let ox = Infinity, oz = Infinity, ex = -Infinity, ez = -Infinity;
@@ -40,7 +40,7 @@ function indexOf(map: LevelMap): Index {
     for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const k = (cx + 2048) * 4096 + cz + 2048, l = cells.get(k); if (l) l.push(b); else cells.set(k, [b]); }
     ox = Math.min(ox, x0); oz = Math.min(oz, z0); ex = Math.max(ex, x1); ez = Math.max(ez, z1);
   }
-  const w = all.length ? ex - ox + 1 : 0, h = all.length ? ez - oz + 1 : 0, i: Index = { all, lintels: map.props.map(lintelOf).filter((b): b is Body => !!b), cells: Array.from({ length: w * h }, () => NONE), ox, oz, w, h };
+  const w = all.length ? ex - ox + 1 : 0, h = all.length ? ez - oz + 1 : 0, i: Index = { loose: NONE, looseKey: '', all, lintels: map.props.map(lintelOf).filter((b): b is Body => !!b), cells: Array.from({ length: w * h }, () => NONE), ox, oz, w, h };
   for (const [k, l] of cells) i.cells[((k % 4096) - 2048 - oz) * w + Math.floor(k / 4096) - 2048 - ox] = l;
   index.set(map, i); return i;
 }
@@ -52,4 +52,13 @@ export function bodiesNear(map: LevelMap, x: number, z: number): Body[] {
 }
 /** Niedrige Bogenscheitel der Karte, gelten nur für Akteure ab `GIANT` */
 export function lintelsOf(map: LevelMap): Body[] { if (map !== recent) { recentIndex = indexOf(map); recent = map; } return recentIndex!.lintels; }
+/** Körper, die im Lauf vergehen und wiederkommen (Windsteine der Bossarena), derzeit stehende. Wenige, darum ohne Raster. */
+export function looseOf(map: LevelMap): Body[] { if (map !== recent) { recentIndex = indexOf(map); recent = map; } return recentIndex!.loose; }
+/** Ändert sich, sobald einer dazukommt oder fällt: Danach richtet sich das Wegenetz. */
+export const looseKey = (map: LevelMap): string => { looseOf(map); return recentIndex!.looseKey; };
+/** Gleicht sie mit den Dingen der Welt ab, einmal je Schritt; auch die Vorhersage im Browser ruft dies. Zerbrochene haben keinen Körper. */
+export function syncLoose(map: LevelMap, things: readonly Interactable[]) {
+  let key = ''; for (const i of things) if (i.kind === 'wind_stone' && i.state !== 2) key += `${i.id}:${i.x}:${i.z};`; looseOf(map); const x = recentIndex!; if (x.looseKey === key) return; x.looseKey = key;
+  x.loose = things.filter((i) => i.kind === 'wind_stone' && i.state !== 2).map((i) => { const r = (i.data.r as number | undefined) ?? i.radius; return { x: i.x, z: i.z, dx: 0, dz: 0, q: 0, r, cover: true, prop: { kind: 'wind_stone', x: i.x, z: i.z, rot: i.rot, scale: 1, variant: 0, collide: r } }; });
+}
 export const allBodies = (map: LevelMap): Body[] => indexOf(map).all;

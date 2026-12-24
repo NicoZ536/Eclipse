@@ -8,19 +8,17 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms)), PASSWORD = 'mond-und-asche';
-/** Etappe für eine Prüfung einschalten, ohne den Schalter in src/data/stages.ts anzufassen */
-const stageOn = (key) => ({ name: 'etappe-an', enforce: 'pre', transform(code, id) { if (!/src\/data\/stages\.ts$/.test(id.split('?')[0])) return null; const to = code.replace(new RegExp(`\\b${key}: (true|false)`), `${key}: true`); if (!to.includes(`${key}: true`)) throw new Error(`Schalter ${key} fehlt`); return { code: to, map: null }; } });
-/** Baut Seite, Dienst und die Prüffassung des Dienstes. `stage`: Etappe, die hier an ist; ihr Bau liegt in eigenen Ordnern (`stageDirs`). */
+/** Baut Seite, Dienst und die Prüffassung des Dienstes. `stage`: bis zu dieser Etappe ist hier alles an (wie `VITE_ETAPPEN`), ohne den Schalter in src/data/stages.ts anzufassen; ihr Bau liegt in eigenen Ordnern (`stageDirs`). */
 export async function buildAll(ready, stage) {
-  const dir = stage ? stageDirs(stage) : { web: 'dist', server: 'dist-server', probe: 'dist-e2e' }, more = stage ? { plugins: [stageOn(stage)], worker: { plugins: () => [stageOn(stage)] } } : {};
-  if (!ready) { await build({ ...more, logLevel: 'error', build: { outDir: dir.web } }); await build({ ...more, configFile: 'vite.server.config.ts', logLevel: 'error', build: { outDir: dir.server } }); }
-  await build({ ...more, configFile: false, publicDir: false, logLevel: 'error', build: { ssr: 'e2e/dienst.ts', target: 'node22', outDir: dir.probe, emptyOutDir: true, rollupOptions: { output: { entryFileNames: 'dienst.mjs' } } } });
+  const dir = stage ? stageDirs(stage) : { web: 'dist', server: 'dist-server', probe: 'dist-e2e' }; if (stage) process.env.VITE_ETAPPEN = String(stage);
+  if (!ready) { await build({ logLevel: 'error', build: { outDir: dir.web } }); await build({ configFile: 'vite.server.config.ts', logLevel: 'error', build: { outDir: dir.server } }); }
+  await build({ configFile: false, publicDir: false, logLevel: 'error', build: { ssr: 'e2e/dienst.ts', target: 'node22', outDir: dir.probe, emptyOutDir: true, rollupOptions: { output: { entryFileNames: 'dienst.mjs' } } } });
 }
 export const stageDirs = (stage) => ({ web: `dist-e2e-${stage}/web`, server: `dist-e2e-${stage}/server`, probe: `dist-e2e-${stage}/probe` });
 /** Dienst auf einem freien Port; der Ordner überdauert Neustarts. */
 export async function game(base = '/', more = {}, stage) {
   const top = mkdtempSync(join(tmpdir(), 'eclipse-e2e-')), port = await new Promise((r) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); }), origin = `http://localhost:${port}`; let child = null, n = 0; const open = new Map();
-  const env = { PATH: process.env.PATH, ECLIPSE_HOME: join(top, 'heim'), ECLIPSE_PORT: String(port), ECLIPSE_BASE: base, ECLIPSE_ORIGIN: origin, ECLIPSE_WEB: resolve(stage ? stageDirs(stage).web : 'dist'), ECLIPSE_OLD_WEB: '', ECLIPSE_WORKER: resolve(stage ? stageDirs(stage).server : 'dist-server', 'worker.mjs'), ...more };
+  const env = { PATH: process.env.PATH, ECLIPSE_HOME: join(top, 'heim'), ECLIPSE_PORT: String(port), ECLIPSE_BASE: base, ECLIPSE_ORIGIN: origin, ECLIPSE_WEB: resolve(stage ? stageDirs(stage).web : 'dist'), ECLIPSE_OLD_WEB: '', ECLIPSE_WORKER: resolve(stage ? stageDirs(stage).server : 'dist-server', 'worker.mjs'), ...(stage ? { VITE_ETAPPEN: String(stage) } : null), ...more };
   const g = {
     origin, url: origin + base, home: env.ECLIPSE_HOME,
     /** `real`: genau die Datei, die ausgeliefert wird; dann ohne Eingriffe */

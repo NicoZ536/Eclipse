@@ -4,6 +4,7 @@ import type { Element, EnemyId } from '../../contracts/ids';
 import { Abilities, Enemies, Summons, reg } from '../../sim/registry';
 import { foe } from './abilities';
 import './frostcrown';
+import './chain';
 import './soldiers';
 import './mistsea';
 

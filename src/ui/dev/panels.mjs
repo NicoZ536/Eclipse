@@ -7,6 +7,7 @@ import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { audit } from './menu/audit.mjs';
+process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
 
 const [dir, want = 'alle', sizes = 'hoch,quer,pc'] = process.argv.slice(2); if (!dir) { console.error('Aufruf: node src/ui/dev/panels.mjs <zielordner> [auswahl] [größen]'); process.exit(2); } mkdirSync(dir, { recursive: true });
 /** Breite, Höhe, sicherer Bereich links/rechts/oben/unten */
@@ -28,7 +29,10 @@ const sea = async (p) => { await p.evaluate(() => { const s = window.__app.profi
 const STATES = {
   harbor: harbor(1, 'soup'), 'harbor-neu': harbor(0), 'harbor-voll': harbor(3, 'bread'), 'portal-meer': sea,
   'bag-winter': winter,
-  'portal-frost': north,
+  'portal-kette': async (p) => { await p.evaluate(() => { const s = window.__app.profile.story; for (const f of ['links_11', 'talk_jorid_done']) s.flags[f] = 1; s.bosses.frost_nurse = s.bosses.light_keeper = 'wanderer'; }); await north(p); await p.evaluate(() => { window.__app.profile.story.unlockedRegions.push('lightsands', 'skychain'); }); await tap(p, '[aria-label="Schließen"]'); await open('portal')(p); await p.waitForTimeout(500); await tap(p, '[data-fk="rg-skychain"]'); },
+  // Reisekarte mit allen Etappen, ganz zu sehen
+  'portal-alle': async (p) => { await p.evaluate(() => { const s = window.__app.profile.story; s.bosses.frost_nurse = s.bosses.light_keeper = 'wanderer'; }); await north(p); await p.evaluate(() => { window.__app.profile.story.unlockedRegions.push('lightsands', 'skychain', 'mistsea', 'undercity', 'morningland'); }); await tap(p, '[aria-label="Schließen"]'); await open('portal')(p); await p.waitForTimeout(500); await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /Alles zeigen/.test(x.textContent)); b?.click(); }); await p.waitForTimeout(500); },
+  'portal-frost': north, 'portal-light': async (p) => { await p.evaluate(() => { const s = window.__app.profile.story; for (const f of ['links_11', 'talk_jorid_done']) s.flags[f] = 1; s.bosses.frost_nurse = 'wanderer'; }); await north(p); await p.evaluate(() => { window.__app.profile.story.unlockedRegions.push('lightsands'); }); await tap(p, '[aria-label="Schließen"]'); await open('portal')(p); await p.waitForTimeout(500); await tap(p, '[data-fk="rg-lightsands"]'); },
   board, 'board-leer': then(board, ['.hb-bill', 9]), 'board-auftraege': then(board, '[data-fk="tab-jobs"]'),
   bag: open('inventory'), 'bag-alles': then(open('inventory'), '[data-fk="wear-best"]'), 'bag-angelegt': then(open('inventory'), '[data-fk="wear-best"]', '.ask .btn.primary'), 'bag-stueck': then(open('inventory'), ['.bag-scroll .cell.it', 4]), 'bag-platz': then(open('inventory'), '.doll [data-fk="slot-weapon"]'), 'bag-sammeln': then(open('inventory'), '[data-fk="multi-on"]', ['.bag-scroll .cell.it', 9], ['.bag-scroll .cell.it', 11]),
   smithy: then(open('smithy'), ['.fo-cells .cell', 1]), 'smithy-werte': then(open('smithy'), '[data-fk="grip"]'), 'smithy-schlag': then(open('smithy'), '[data-fk="act"]'), 'smithy-umschmieden': then(tab('smithy', 'rework'), ['.fo-cells .cell', 0]), 'smithy-neu': then(tab('smithy', 'rework'), '[data-fk="act"]'), 'smithy-herstellen': tab('smithy', 'craft'), 'smithy-fertig': then(tab('smithy', 'craft'), '[data-fk="act"]'), 'smithy-zerlegen': then(tab('smithy', 'scrap'), '[data-fk="q-uncommon"]', ['.fo-cells .cell', 6]), 'smithy-ausbau': tab('smithy', 'works'),

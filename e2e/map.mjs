@@ -19,9 +19,10 @@ await server.close();
 const browser = await chromium.launch(), page = await browser.newPage();
 await page.setContent('<body style="margin:0;background:#08080c"><canvas id="c"></canvas>');
 const size = await page.evaluate(({ maps, S, cols, crop }) => {
-  const GROUND = ['#3f5a3a', '#a08f68', '#7d7f8c', '#6e5a41', '#3f8d96', '#57504e', '#8f8da6', '#6a3f86', '#3d6b4c', '#94482a', '#7a5a38'], SOLID = ['#000', '#0a0716', '#3a3a44', '#55505f', '#16281c', '#123a52', '#a33612', '#463f4a'];
+  const m0 = maps[0].regionId; // Wüste: Was anderswo Wald ist, sind hier Dünen
+  const GROUND = ['#3f5a3a', '#a08f68', '#7d7f8c', '#6e5a41', '#3f8d96', '#57504e', '#8f8da6', '#6a3f86', '#3d6b4c', '#94482a', '#7a5a38', '#c9d3e0', '#8fb8d0', '#c9a868', '#8e8272'], SOLID = ['#000', '#0a0716', '#3a3a44', '#55505f', m0 === 'lightsands' ? '#5d4a2c' : '#16281c', '#123a52', '#a33612', '#463f4a'];
   const W = Math.max(...maps.map((m) => (crop ? crop[2] : m.w))) * S + 8, H = Math.max(...maps.map((m) => (crop ? crop[3] : m.h))) * S + 8, cv = document.getElementById('c'); cv.width = W * Math.min(cols, maps.length); cv.height = H * Math.ceil(maps.length / cols); const g = cv.getContext('2d');
-  const NAT = /tree|bush|fern|roots|reeds|vines|mushroom|stump|log|coral/, LIT = /torch|brazier|lantern|campfire|candles|crystal|shard|rift|vent/;
+  const NAT = /tree|bush|fern|roots|reeds|vines|mushroom|stump|log|coral/, LIT = /torch|brazier|lantern|brass_lamp|lighthouse|campfire|candles|crystal|shard|rift|vent/;
   maps.forEach((m, k) => {
     g.save(); g.translate((k % cols) * W, Math.floor(k / cols) * H); g.beginPath(); g.rect(0, 0, W - 8, H - 8); g.clip(); if (crop) g.translate(-crop[0] * S, -crop[1] * S);
     for (let i = 0; i < m.solid.length; i++) { g.fillStyle = m.solid[i] ? SOLID[m.fill[i]] : GROUND[m.ground[i]]; g.fillRect((i % m.w) * S, Math.floor(i / m.w) * S, S, S); }

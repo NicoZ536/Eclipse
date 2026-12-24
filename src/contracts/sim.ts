@@ -170,8 +170,12 @@ export type InteractableKind =
   | 'chest' | 'shrine' | 'cursed_shrine' | 'merchant' | 'lost_soul' | 'blood_altar' | 'lever' | 'sealed_gate' | 'rune_plate'
   | 'lore' | 'resource' | 'campfire' | 'exit_portal' | 'secret_wall' | 'npc' | 'building' | 'breakable'
   /** Feuerschale der Frostkrone: state 0 = kalt, 1 = brennt */ | 'firebowl'
+  /** Kurbel des Leuchtturms: state 0 = bereit, 1 = der Strahl ist unterwegs, steht oder die Kurbel ruht */ | 'crank'
+  /** Standspiegel: `rot` = Richtung, in die er das Licht wirft; Halten dreht ihn weiter */ | 'stand_mirror'
+  /** Zerbrechlicher Windstein (Bossarena): state 0 = heil, 2 = zerbrochen; data.r = Radius, data.hits = Treffer bisher */ | 'wind_stone'
   /** Vereiste Tür: state 0 = zugefroren, 1 = aufgetaut, 2 = leer; data.door = Ort, data.exit = Rückweg von innen */ | 'ice_door'
   /** Jagdbrett im Hof · Spur eines Hauptmanns: data.captain, data.k (0, 1), state 2 = gelesen · sein Lager: data.captain, state 2 = verlassen · Fund eines Auftrags: data.rule, data.k */ | 'hunt_board' | 'hunt_track' | 'hunt_camp' | 'hunt_find'
+  /** Die Kette hinauf. Haltering: state 1 = die Kette zieht gleich an · Bolzen: state 0 = fest, 2 = gelöst; data.fixing = ein Flickgeselle dreht ihn fest */ | 'hold_ring' | 'chain_bolt'
   /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event'
   /** Ziel eines Auftrags. `data`: { look: PropKind, lit?: leuchtet nach der Benutzung, npc?: Figur darin oder statt der Requisite, open?: Requisite weicht nach der Benutzung } */ | 'quest'
   /** Nebelmeer. Boot: data.hull 0..100, data.crew Zahl an Bord, data.at Anleger oder −1 · Anleger: data.isle, data.n · Signalfeuer: state 0 = bewacht, 1 = bereit, 2 = brennt */ | 'boat' | 'landing' | 'signal_fire' | /** Hafen am Alten Steg der Zuflucht: data.level = Ausbau des Boots */ 'harbor' | /** treibendes Strandgut, das Boot sammelt es ein */ 'flotsam';
@@ -208,6 +212,7 @@ export interface LevelMap {
   /** Startzustände, die World in den Zustand kopiert */
   interactables: Omit<Interactable, 'id' | 'progress'>[];
   gates: Omit<Gate, 'id'>[];
+  /** Fuß des Leuchtturms, nur in der Wüste: Dort dreht sich der Strahl (sim/world/beam) */ tower?: { x: number; z: number };
   /** nur Zuflucht, siehe MapSpec.life */ life?: number;
   /** nur Zuflucht: Leute, die mit den Kapiteln einziehen. Reines Bild: kein Akteur, kein Objekt, kein Hindernis. `path` = Rundlauf statt festem Platz */ folk?: { model: string; x: number; z: number; rot: number; path?: { x: number; z: number }[]; lag?: number }[];
   /** Mittelpunkt/Radius der Bossarena */ arena: { x: number; z: number; r: number } | null;
@@ -221,7 +226,7 @@ export interface SeaMap {
 }
 
 /** Genügt, um die Karte auf jedem Gerät identisch zu erzeugen. Wird statt der Karte übertragen. */
-export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat. Nur Bild, wie life */ dawn?: true; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec; /** nur Zuflucht und nur Bild: Zahl der abgeschlossenen Kapitel (0–5) des Betrachters. Körper und Objekte hängen nie davon ab, jedes Gerät darf seinen eigenen Stand einsetzen */ life?: number }
+export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat. Nur Bild, wie life */ dawn?: true; /** Die Kette hinauf: Kette des Tages, Startwert und Lasten folgen aus dem Datum */ climb?: { day: string }; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec; /** nur Zuflucht und nur Bild: Zahl der abgeschlossenen Kapitel (0–5) des Betrachters. Körper und Objekte hängen nie davon ab, jedes Gerät darf seinen eigenen Stand einsetzen */ life?: number }
 
 // ---------------------------------------------------------------- Aufträge
 
@@ -267,10 +272,23 @@ export interface RunState {
   /** Frostkrone: von den Helden entzündete Feuer; ist jemand ganz erfroren (Stufe 5)? */ fires?: number; frozen?: boolean;
   /** Vereiste Türen: in diesem Lauf befreite Orte, davon ohne Sturz, und wie oft ein Wärter in seine eigene Regel geriet */ doors?: DoorId[]; doorsClean?: number; tricked?: number;
   /** Jagd dieses Laufs, siehe HuntState */ hunt?: HuntState; /** gelesene Spuren */ tracks?: number; /** Jagd beendet: ein Kettenglied mehr */ hunted?: boolean; /** Aufträge dieses Laufs, je Regel höchstens einer */ jobs?: JobState[];
+  /** Strahl des Leuchtturms, siehe BeamState; fehlt, wo keiner steht */ beam?: BeamState;
+  /** Wüste: gedrehte Kurbeln; ist jemand ganz überhitzt (Stufe 5)? */ cranks?: number; scorched?: boolean;
+  /** Die Kette hinauf, siehe ClimbState */ climb?: ClimbState;
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
   /** nur auf der Karte `prolog` */ prolog?: PrologState;
   /** nur bei Aufträgen */ quest?: QuestState;
   /** nur Nebelmeer */ sea?: SeaState;
+}
+/** Strahl des Leuchtturms: Fuß des Turms, Blickwinkel in rad (Vorwärts = (sin a, cos a)), Drehung in rad/s, Restzeit, die er noch stillsteht. Übers Netz geht nur jede Änderung der Drehung (net/replicate). */
+export interface BeamState { x: number; z: number; a: number; w: number; held: number }
+/** Wie schwer sich die Gruppe den Aufstieg gemacht hat (data/chain) */
+export type BurdenId = 'taut' | 'crowd' | 'chiefs' | 'thirst' | 'heavy' | 'sharp';
+export interface ClimbState {
+  /** gelöste Glieder */ height: number; /** Kette des Tages, `2026-12-24` in Weltzeit */ day?: string; burdens: BurdenId[];
+  /** steht die Gruppe am Rastplatz? */ rest: boolean;
+  /** Die Kette zieht an: Richtung des Zugs und Weltzeit des Rucks; fehlt, solange sie ruht */ pull?: { dir: number; at: number };
+  /** besiegte Schmiede in diesem Aufstieg */ smiths: number;
 }
 /** Fahrt über das Nebelmeer. `turn` = Zeitpunkt (time) des nächsten Gezeitenwechsels */
 export interface SeaState { flood: boolean; turn: number; /** entzündete Signalfeuer */ lit: IsleId[]; /** gekentert, geborgenes Strandgut */ sunk: number; salvage: number }

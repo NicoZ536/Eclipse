@@ -10,19 +10,22 @@ import { leadPlayer, partyOf, partyXp, isGroup } from '../party';
 import { updateDialogs } from './dialogs';
 import { keepRunEffects } from './effects';
 import { compose, fightIn, gatherHeroes, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget } from './encounters';
-import { giveXp, healOrb, offerBoons, spawnChest, storyAll, storyOf } from './api';
+import { giveXp, healOrb, offerBoons, spawnChest, story, storyAll, storyOf } from './api';
 import { COMPANION_LINES } from '../../data/story/companions';
 import { REGION_TEXT, bossLine, type BossMoment } from '../../data/story/regions';
 import { initHub, updateHub } from './hub';
 import { midbossReward } from './midboss';
 import { updateRescue } from './rescue';
 import { updateOrders } from './orders';
-import { arrivalLine, endingFor } from './talk';
+import { arrivalLine, sceneAfter, tellsAfter } from './talk';
+import { calls } from './calls';
 import { updateQuiet } from './quiet';
 import { initProlog, updateProlog } from './prolog';
+import { initBeam, updateBeam } from './beam';
 import { isCold, updateCold } from './cold';
 import { doorObjective, updateDoors } from './doors';
 import { updateHunts } from './hunts';
+import { climbObjective, initClimb, isClimb, updateClimb } from './climb';
 import { serveMeals } from './sea/harbor';
 import { aboard, fireFree, initSea, isSea, seaObjective, seaOpen, updateSea } from './sea';
 const isMini = (id: string) => MINI_BOSS_IDS.includes(id as MiniBossId);
@@ -45,9 +48,10 @@ const bossRoom = (w: World) => w.map.rooms.find((r) => r.type === 'boss');
 export function initDirector(w: World) {
   const s = w.state, d = DIFFICULTY[s.spec.difficulty]; w.mem.level = (s.spec.quest?.level ?? Regions.find(s.spec.regionId)?.level ?? 1) + d.level; w.mem.reward = d.reward; w.mem.spawned = {};
   if (s.run.phase === 'hub') { initHub(w); return; } if (w.map.scene === 'prolog') { initProlog(w); return; }
+  initBeam(w);
   // Kartenverweise auf Tore (Index) in echte IDs übersetzen; Geheimwände und Rätseltore öffnet kein Raumkampf.
   w.mem.keepGate = {}; for (const i of s.interactables) if (i.data.gate !== undefined) { i.data.gate = s.gates[i.data.gate]!.id; w.mem.keepGate[i.data.gate] = true; }
-  w.mem.keysLeft = w.map.rooms.filter(isKey).length; w.mem.goalT = 0; if (s.spec.quest) initQuest(w); if (isSea(w)) initSea(w); updateObjective(w);
+  w.mem.keysLeft = w.map.rooms.filter(isKey).length; w.mem.goalT = 0; if (isClimb(w)) initClimb(w); if (s.spec.quest) initQuest(w); if (isSea(w)) initSea(w); updateObjective(w);
 }
 
 export function updateDirector(w: World, dt: number) {
@@ -57,7 +61,7 @@ export function updateDirector(w: World, dt: number) {
   const rowing = isSea(w) && w.players.some(aboard); // vom Boot aus betritt niemand einen Raum und weckt niemanden
   if (!rowing) for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
   if (w.map.scene === 'prolog') { if (s.run.phase === 'active') { keepRunEffects(w); updateProlog(w, dt); updateRescue(w, dt); } s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0); updateOrders(w, dt); updateMood(w, dt); return; } // die erste Mission führt sich selbst
-  if (s.run.phase === 'active') { serveMeals(w); keepRunEffects(w); if (isCold(w)) updateCold(w, dt); if (isSea(w)) updateSea(w, dt); if (!rowing) triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateHunts(w, dt); updateRescue(w, dt); updateBoss(w, dt); updateQuiet(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
+  if (s.run.phase === 'active') { serveMeals(w); keepRunEffects(w); if (isCold(w)) updateCold(w, dt); updateBeam(w, dt); if (isSea(w)) updateSea(w, dt); if (w.mem.climb) updateClimb(w, dt); else if (!rowing) triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateHunts(w, dt); updateRescue(w, dt); updateBoss(w, dt); updateQuiet(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
   s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0);
   updateOrders(w, dt); updateMood(w, dt); updateScenes(w, dt);
 }
@@ -71,7 +75,8 @@ function updateScenes(w: World, dt: number) {
   if (!w.mem.arrived && w.players.length && w.state.time > 1.2) { w.mem.arrived = true; const mate = mateOf(w), been = `been_${w.state.spec.regionId}`, /* Aufträge führen ein Dutzend Mal ins selbe Gebiet: Dort fällt der Satz nur beim ersten Mal */ again = !!w.state.spec.quest && w.players.every((p) => storyOf(w, p.id).has(been)), t = again ? null : arrivalLine(w, mate?.defId as CompanionId | undefined); if (w.state.spec.quest) storyAll(w, been); if (t) w.emit({ type: 'bark', actorId: (mate ?? w.players[0]!).id, text: t.text, tone: t.tone ?? 'neutral' }); }
   if ((w.mem.careT = (w.mem.careT ?? CARE) - dt) <= 0) { const mate = mateOf(w), p = w.state.run.phase === 'active' && mate && w.isAlive(mate) ? w.players.find((o) => w.isAlive(o) && o.potions > 0 && o.hp < o.stats.maxHp * 0.3) : undefined; w.mem.careT = p ? CARE : 1; if (p) { const l = COMPANION_LINES[mate!.defId as CompanionId].hurt; w.emit({ type: 'bark', actorId: mate!.id, text: l.text, tone: l.tone }); } }
   if (w.mem.lines?.length) { for (const l of w.mem.lines) if ((l.t -= dt) <= 0) w.emit({ type: 'bark', actorId: l.actorId, text: l.text, ...(l.voice ? { voice: l.voice } : {}), tone: l.tone }); w.mem.lines = w.mem.lines.filter((l: { t: number }) => l.t > 0); }
-  if (w.mem.endingT > 0 && (w.mem.endingT -= dt) <= 0) for (const p of w.players) endingFor(w, p.id);
+  if (w.mem.endingT > 0 && (w.mem.endingT -= dt) <= 0) for (const p of w.players) sceneAfter(w, p.id);
+  calls(w, dt);
 }
 
 // ---------------------------------------------------------------- Räume
@@ -140,15 +145,18 @@ function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {
   const body = w.actor(e.actorId), won = `boss_${def.id}`; w.mem.lines = []; if (body) say(w, body, 'death', 2.8);
   // Wer den Splitter zum ersten Mal gewinnt, hört, wie es weitergeht; spätere Siege klingen anders.
   w.mem.firstWin = !w.players.length || w.players.some((p) => !storyOf(w, p.id).has(won)); const text = REGION_TEXT[s.spec.regionId]!, mate = mateOf(w);
-  const words = mate && (def.id === 'fleet_captain' ? COMPANION_LINES[mate.defId as CompanionId].sea : STORY_BOSSES.includes(def.id) && def.id !== 'eclipse_heart' ? COMPANION_LINES[mate.defId as CompanionId].shard : null); if (w.mem.firstWin && words) w.mem.lines.push({ t: 10, actorId: mate!.id, ...words });
+  const said = mate && COMPANION_LINES[mate.defId as CompanionId], words = said && (def.id === 'fleet_captain' ? said.sea : said.won[s.spec.regionId] ?? (STORY_BOSSES.includes(def.id) && def.id !== 'eclipse_heart' ? said.shard : null)); if (w.mem.firstWin && words) w.mem.lines.push({ t: 10, actorId: mate!.id, ...words });
   w.emit({ type: 'bossDown', bossId: def.id }); storyAll(w, won); s.mood.arena = 0;
   for (const a of [...s.actors]) if (a.team === 'foes' && !a.dead && a.mem.roomId !== undefined && room && inRoom(room, a, 4)) w.damage(null, a, { amount: 1e9, flat: true, element: 'arcane', secondary: true });
   s.zones = s.zones.filter((q) => q.team !== 'foes'); s.projectiles = s.projectiles.filter((q) => q.team !== 'foes');
   raiseFallen(w, room ?? { x, z }); for (const p of w.players) { if (p.downed && !p.dead) reviveActor(w, p, 0, 0.4); w.toast(p.id, w.mem.firstWin ? text.bossDown : text.again.bossDown, 'epic'); }
   if (room) { setRoomGates(w, room.id, false); if (!s.run.cleared.includes(room.id)) s.run.cleared.push(room.id); w.emit({ type: 'room', roomId: room.id, what: 'cleared' }); }
   spawnChest(w, room?.id ?? -1, x - 2.5, z + 1, 4); w.mem.exit = { t: EXIT_DELAY, x: x + 2.5, z: z + 1, roomId: room?.id ?? -1 };
-  healOrb(w, x, z + 3, 0.5); w.mem.bossDown = s.run.bossDown = true; if (s.run.quest) { s.run.quest.complete = true; s.run.quest.done = s.run.quest.need; } if (def.id === 'eclipse_heart') w.mem.endingT = 6; updateObjective(w);
+  healOrb(w, x, z + 3, 0.5); w.mem.bossDown = s.run.bossDown = true; if (s.run.quest) { s.run.quest.complete = true; s.run.quest.done = s.run.quest.need; } if (tellsAfter(w, def.id)) w.mem.endingT = 6; updateObjective(w);
 }
+
+/** Kasimirs Kettenglied, das zwölfte: Brannoc gießt daraus den Klöppel der Glocke. */
+function lastLink(w: World) { for (const p of w.players) if (!storyOf(w, p.id).has('links_12')) { story(w, p.id, 'links_12'); w.toast(p.id, 'Ihr habt das zwölfte Kettenglied! Bringt es Brannoc in die Schmiede.', 'epic'); } }
 
 // ---------------------------------------------------------------- Ereignisse der übrigen Systeme
 function readEvents(w: World) {
@@ -158,7 +166,7 @@ function readEvents(w: World) {
     if (e.type !== 'death' || e.kind !== 'enemy' || w.actor(e.actorId)?.ownerId || w.actor(e.actorId)?.mem.risen) continue; // Beschwörungen und Aufgerichtete zählen nicht
     const d = Enemies.get(e.defId), lvl = w.mem.level as number;
     if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyXp(w.players.length))); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss && !isMini(e.defId) ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
-    if (e.boss && d.boss) { if (isMini(d.boss.id)) storyAll(w, `boss_${d.boss.id}`); else bossFallen(w, e); }
+    if (e.boss && d.boss) { if (isMini(d.boss.id)) { storyAll(w, `boss_${d.boss.id}`); if (d.boss.id === 'chain_marshal') lastLink(w); } else bossFallen(w, e); }
   }
 }
 
@@ -183,6 +191,7 @@ function byRooms(w: World) {
   if (from.id === to.id) return; const r = nextRoom(w, from.id, [to.id]); if (r && r.id !== to.id) w.state.run.goal = { x: r.x, z: r.z };
 }
 function updateObjective(w: World) {
+  if (w.mem.climb) { if (w.state.run.phase === 'active') climbObjective(w); return; }
   const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active' || doorObjective(w)) return; if (isSea(w) && seaObjective(w)) { byRooms(w); return; } const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = seaOpen(w) ? [] : keys.filter((r) => !run.cleared.includes(r.id));
   const quest = run.quest && run.quest.kind !== 'boss' ? questAim(w) : null;
   const aim = quest ? w.map.rooms.filter((r) => quest.rooms?.includes(r.id)) : w.mem.bossDown || run.bossId ? [] : open.length ? open : boss ? [boss] : [];
@@ -200,7 +209,7 @@ function updateObjective(w: World) {
 function updateMood(w: World, dt: number) {
   const m = w.state.mood, boss = w.actor(w.state.run.bossId), bossUp = !!boss && !boss.dead, engaged = w.state.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead && a.mem.alert ? (a.elite.length ? 2 : a.midboss ? 5 : 1) : 0), 0);
   m.danger = damp(m.danger, bossUp ? 1 : Math.min(0.85, engaged * 0.12), bossUp ? 2 : 0.9, dt);
-  if (bossUp) return; // während des Bosskampfs führt sein Hirn die Finsternis
+  if (bossUp || isClimb(w)) return; // während des Bosskampfs führt sein Hirn die Finsternis
   const here = roomById(w, w.mem.here ?? 0); m.eclipse = damp(m.eclipse, w.mem.bossDown ? 0 : (REGION_TEXT[w.state.spec.regionId]?.gloom ?? 0.2) * (0.35 + 0.65 * (here?.depth ?? 0)), 0.25, dt);
 }
 export { fightIn };

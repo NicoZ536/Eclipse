@@ -1,13 +1,13 @@
 /**
  * Nebelmeer zu zweit über den Spieldienst: Einer hat Runa schon besiegt, der andere sieht das Meer zum ersten Mal. Allein ablegen, auf See dazukommen, gemeinsam rudern,
- * auf See abreißen und zurückkehren, an Land gehen, während der andere weg ist, zwei Signalfeuer, Runa, Heimfahrt und Abrechnung. Die Etappe ist nur im eigenen Bau dieser Prüfung an.
+ * auf See abreißen und zurückkehren, an Land gehen, während der andere weg ist, zwei Signalfeuer, Runa, Heimfahrt und Abrechnung. Die Etappen sind nur im eigenen Bau dieser Prüfung an.
  * node e2e/meer.mjs [--shots ordner] [--fertig: vorhandenen Bau benutzen]
  */
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { PASSWORD, buildAll, devices, game, inside, launch, soon, steer, steps, until, wait } from './spielserver.mjs';
 const args = process.argv.slice(2), arg = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null), shots = arg('--shots'), s = steps(3000, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])), ok = s.ok; // nur eigene Kindprozesse
-await buildAll(args.includes('--fertig'), 'sea'); const base = '/Eclipse/', g = await game(base, {}, 'sea'); await g.start();
+await buildAll(args.includes('--fertig'), 6); const base = '/Eclipse/', g = await game(base, {}, 6); await g.start();
 const { act } = g, browser = await launch(), d = devices(browser, g, base, shots), { errors, outside } = d, SIZE = { quer: { width: 852, height: 393, touch: true }, hoch: { width: 393, height: 852, touch: true } }; let shot = 0;
 const snap = async (p, name) => { if (!shots) return; const all = (on) => p.evaluate((x) => { window.__alle = x; }, on); await all(true); await wait(1500); await p.screenshot({ path: `${shots}/${String(++shot).padStart(2, '0')}-${name}.png`, timeout: 120_000 }); await all(false); };
 const both = async (name) => { await snap(A, `${name}-quer`); await snap(B, `${name}-hoch`); };
@@ -46,7 +46,7 @@ const fire = async (isle, by, look) => {
 let code = 0, A, B;
 try {
   A = await mk('Astra', 'guardian', 'quer', [...HEART, 'fleet_captain']); B = await mk('Boreas', 'shade', 'hoch', HEART); const a = await id(A), b = await id(B); await hub(A); await hub(B); for (const p of [A, B]) await until(p, () => window.__app.social.visitors.length === 1);
-  const port = (p) => p.evaluate(() => window.__app.session.state.interactables.filter((i) => i.kind === 'harbor' || ['frauke', 'onno'].includes(i.data.npc)).length); assert.deepEqual([await port(A), await port(B)], [3, 0]); await act({ do: 'hubs' }); await both('zuflucht'); ok('Nur wer Runa besiegt hat, sieht den Hafen');
+  const port = (p) => p.evaluate(() => window.__app.session.state.interactables.filter((i) => i.kind === 'harbor' || ['swantje', 'onno'].includes(i.data.npc)).length); assert.deepEqual([await port(A), await port(B)], [3, 0]); await act({ do: 'hubs' }); await both('zuflucht'); ok('Nur wer Runa besiegt hat, sieht den Hafen');
 
   // ---- Allein ablegen, auf See dazukommen
   await A.evaluate((o) => window.__app.social.addFriend({ id: o }), b); await until(B, () => window.__app.social.state.incoming.length === 1); await B.evaluate((o) => window.__app.social.answerFriend(o, true), a);
@@ -62,7 +62,7 @@ try {
   // ---- An Land, während der andere weg ist
   if ((await sea()).sail) { await B.goto('about:blank'); await soon('Boreas fehlt', async () => (await sea()).crew.find((c) => c.name === 'Boreas').away); } const first = await sail([A]); let st = await sea(); assert.ok(st.crew.every((c) => c.seat === null)); const [ca, cb] = st.crew; assert.ok(far(ca, cb) < 6, `Boreas kommt mit an Land, ${far(ca, cb)} m`);
   await d.visit(B); await inside(B, 'mistsea', 2); await steer(B); await wait(1500); vb = await view(B); assert.equal(vb.sail, false); assert.equal(vb.seats.Boreas, null); await both(`gelandet-${first}`); ok(`Astra legt allein an (${first}), Boreas steht danach neben dem Boot`);
-  if (first === 'holm') assert.equal(await B.evaluate(() => window.__app.session.state.interactables.filter((i) => ['frauke', 'onno'].includes(i.data.npc)).length), 2);
+  if (first === 'holm') assert.equal(await B.evaluate(() => window.__app.session.state.interactables.filter((i) => ['swantje', 'onno'].includes(i.data.npc)).length), 2);
 
   // ---- Zwei Feuer, Runa
   await fire(first, B, true); await both(`feuer-${first}`); await cards(); ok(`Erstes Signalfeuer: ${first}`);

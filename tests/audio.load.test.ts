@@ -8,7 +8,7 @@ import { levelOf } from '../src/audio/mix';
 import { WorldMood } from '../src/audio/mood';
 import { BUDGET, Player } from '../src/audio/player';
 import { SAFE, SLOTS, SLOTS_SMALL, total } from '../src/audio/voices';
-import { CLASS_WEAPONS, COMPANION_IDS, EXPEDITION_REGIONS, type ClassId } from '../src/contracts/ids';
+import { SMITH_IDS, CLASS_WEAPONS, COMPANION_IDS, EXPEDITION_REGIONS, type ClassId } from '../src/contracts/ids';
 import { Abilities, Enemies, Regions } from '../src/sim/registry';
 import { drive } from './combat.bot';
 import { arena, setupFor } from './combat.kit';
@@ -60,7 +60,7 @@ describe('Im Kampf muss nichts nachgeladen werden', () => {
     for (const [v, mode] of (['solo', 'four', 'boss', 'solo'] as const).entries()) {
       const mine = classes[v]!, weapon = (c: ClassId) => CLASS_WEAPONS[c][v % CLASS_WEAPONS[c].length]!, { w, p } = arena(mine, { weapon: weapon(mine), level: 20, seed: 7 + v }), team = [p]; w.map.arena = { x: p.x, z: p.z, r: 13 }; w.state.spec.regionId = region;
       if (mode === 'solo') w.addCompanion(p.id, COMPANION_IDS[v]!, 20); else for (const c of classes) if (c !== mine) { const q = w.addPlayer(setupFor(c, { level: 20, weapon: weapon(c) })); q.x = q.px = p.x + team.length; q.z = q.pz = p.z + 1; team.push(q); }
-      const g = { localId: p.id, state: w.state, map: w.map } as unknown as Scene['g'], combat = new Combat(), pool = mode === 'boss' ? [boss!] : enemies.map((e) => e.id); let ready: Set<string> | null = null;
+      const g = { localId: p.id, state: w.state, map: w.map } as unknown as Scene['g'], combat = new Combat(), pool = mode === 'boss' ? (boss ? [boss] : SMITH_IDS) : enemies.map((e) => e.id); let ready: Set<string> | null = null;
       const heard = (n: string) => { if (ready && MANIFEST.sfx[n]?.length && !ready.has(n)) missing.add(`${n} (${mode}, ${mine})`); }, desk = { play: (c: Cue) => heard(c.name), loop: (_id: string, c: LoopCue) => heard(c.name), stop() {}, retime() {}, duck: { trigger() {}, hold() {}, release() {} } } as unknown as Desk;
       for (let i = 0; i < 12 * 60; i++) {
         if (i % 30 === 0) for (let k = w.state.actors.filter((a) => a.team === 'foes' && !a.dead).length; k < (mode === 'boss' ? 1 : 8); k++) { const e = w.spawnEnemy(pool[(k + i) % pool.length]!, p.x + Math.sin(i + k) * 6, p.z + Math.cos(i + k) * 6, { level: 20 }); e.mem.alert = true; }

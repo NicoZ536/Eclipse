@@ -11,7 +11,7 @@ import { npcFigure } from '../src/render/environment/objects/npc';
 import '../src/sim/content';
 import { Abilities, Enemies } from '../src/sim/registry';
 
-const IDS = [...SEA_BOSS_IDS, 'fleet_captain'] as const satisfies readonly BossId[], FOLK = ['frauke', 'onno'] as const, V = () => new THREE.Vector3(), tris = (id: string) => (figureModel(id, null, 1).geometry.userData.body as number) / 3;
+const IDS = [...SEA_BOSS_IDS, 'fleet_captain'] as const satisfies readonly BossId[], FOLK = ['swantje', 'onno'] as const, V = () => new THREE.Vector3(), tris = (id: string) => (figureModel(id, null, 1).geometry.userData.body as number) / 3;
 type Fig = ReturnType<typeof createFigure>;
 interface Play { clip: AnimClip; act: string; time: [number, number, number]; t: number; phase?: number; to?: number; dead?: boolean; each?: (f: Fig, t: number) => void }
 /** Spielt eine Aktion bis zur Zeit t nach ihrem Beginn; `to` = Phase, in die sie dabei wechselt */

@@ -4,15 +4,15 @@
 
 | | vorher | jetzt |
 |---|---|---|
-| Waffen | 36 | 164, dreizehn oder vierzehn je Waffenart |
+| Waffen | 36 | 176, vierzehn oder vierzehn je Waffenart |
 | Nebenhände | 24 | 108, siebenundzwanzig je Klasse |
-| Rüstung | 45 | 215, vierunddreißig neue Familien zu fünf Teilen |
-| Schmuck | 18 | 86 |
+| Rüstung | 45 | 220, fünfunddreißig neue Familien zu fünf Teilen |
+| Schmuck | 18 | 88 |
 | Einzelstücke | 21 | 87, davon 11 mythisch |
-| Set-Teile | 12 | 48 in zwölf Sets |
-| **Zusammen** | **156** | **708** |
+| Set-Teile | 12 | 52 in dreizehn Sets |
+| **Zusammen** | **156** | **738** |
 
-Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen. 29 gehören zum Nebelmeer (8 Waffen, 4 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke).
+Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen. Weitere 30 gehören zur Wüste am Leuchtturm (12 Waffen, 4 Nebenhände, 5 Rüstungsteile, 2 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile). 29 gehören zum Nebelmeer (8 Waffen, 4 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke).
 
 Jede Grundform gibt es von gewöhnlich bis episch. Legendäres und Mythisches ist immer ein Einzelstück oder Set-Teil.
 
@@ -84,6 +84,8 @@ Die Spalte „Fassung 38“ ist mit dem heutigen Modell neu gerechnet: Das früh
 - Im freien Spiel bleiben Menge der Funde, Preise, Glück und Zahl der Prägungen, wie sie sind.
 
 **Winterfunde** (11 Einzelstücke, 1 Set, je Klasse gegen zwei Bosse mit je 8 Kämpfen und 4 Läufe): gegen Bosse zwischen −4 und +15 %, am stärksten Schürze mit Kelle und Klöppel, am schwächsten der Kerzenlöscher, der schützt statt schadet. Kein Ausreißer, nichts geändert. Die Läufe streuen bei so wenigen Durchgängen zu stark für eine Aussage je Stück.
+
+**Funde der Wüste** (je Klasse gegen zwei Bosse mit je 8 Kämpfen, mehr Schaden je Sekunde): Zunft der Lampenmacher (ganzes Set) +13 bis +18 %, Nesrins Linse +7 bis +17 %, Das letzte Tageslicht +7 bis +11 %, Kasimirs Kette −1 bis +11 % (gegen Gruppen mehr, dort trifft sie zwei). Gegen einen einzelnen Gegner schlägt die Kette ihn selbst, vorher brachte sie dort nichts.
 
 ## Nebelmeer
 

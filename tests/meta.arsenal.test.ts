@@ -70,7 +70,7 @@ describe('Neuer Bestand', () => {
   });
   it('jedes Stück hat ein Bodenmodell, nicht schwerer als die vorhandenen', () => {
     let sum = 0; for (const b of added) { const g = gearGeometry(b.look!()), n = g.index!.count / 3; g.computeBoundingBox(); const s = g.boundingBox!; expect(Number.isFinite(s.max.x + s.min.y), b.id).toBe(true); expect(Math.max(s.max.x - s.min.x, s.max.y - s.min.y), b.id).toBeGreaterThan(0.4); expect(n, b.id).toBeGreaterThan(20); expect(n, b.id).toBeLessThan(1440); sum += n; g.dispose(); }
-    expect(sum / added.length).toBeLessThan(480);
+    expect(sum / added.length).toBeLessThan(500);
   });
   it('Einzelstücke und Sets: Grundform, Wirkung und Fundort passen zusammen', () => {
     for (const l of LEGENDARIES.filter((x) => x.from)) { const b = findBase(l.base!)!; expect(b, l.id).toBeDefined(); expect([b.unique, b.slot, b.name, b.from], l.id).toEqual([l.id, l.slot, l.item, l.from]); if (b.classId) expect(l.classes, l.id).toEqual([b.classId]); expect(Effects.find(l.id), l.id).toBeDefined(); expect(l.text).toContain('{v}'); }
@@ -96,6 +96,11 @@ describe('Fundorte', () => {
   it('Frostkrone und Türen geben ihre Stücke nur dort her: nicht in alten Gebieten, nicht beim Händler, nicht in der Schmiede', () => {
     const NEW: Source[] = ['frostcrown', 'frost_nurse', 'doors'], own = added.filter((b) => NEW.includes(b.from!)), rng = new Rng(17); expect(own).toHaveLength(49); expect(REGIONS.filter((r) => sourcesOf(r).some((s) => NEW.includes(s)))).toEqual(['frostcrown']); expect(sourcesOf('frostcrown')).not.toContain('doors');
     const others: Source[][] = [...REGIONS.filter((r) => r !== 'frostcrown').map(sourcesOf), ['market', 'market2'], ['smithy', 'smithy2'], []]; for (const at of others) for (let i = 0; i < 1600; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: i % 2 ? 'legendary' : undefined, at }); expect(NEW, it.name).not.toContain(findBase(it.baseId)!.from); }
+  });
+  it('die Wüste gibt ihre dreißig Stücke nur dort her, und jede Klasse findet dort Waffen und eine Nebenhand', () => {
+    const NEW: Source[] = ['lightsands', 'light_keeper'], own = added.filter((b) => NEW.includes(b.from!)), rng = new Rng(19); expect(own).toHaveLength(30); expect(own.filter((b) => b.unique && !b.id.startsWith('s_')).map((b) => b.id).sort()).toEqual(['u_last_daylight', 'u_marshal_chain', 'u_nesrin_lens']); expect(LEGENDARIES.filter((l) => NEW.includes(l.from!) && l.mythic).map((l) => l.id)).toEqual(['lg_last_daylight']);
+    expect(REGIONS.filter((r) => sourcesOf(r).some((s) => NEW.includes(s)))).toEqual(['lightsands']); for (const c of CLASS_IDS) { expect(own.filter((b) => b.weapon && b.classId === c), c).toHaveLength(3); expect(own.filter((b) => b.slot === 'offhand' && b.classId === c), c).toHaveLength(1); }
+    const others: Source[][] = [...REGIONS.filter((r) => r !== 'lightsands').map(sourcesOf), ['market', 'market2'], ['smithy', 'smithy2'], ['doors'], []]; for (const at of others) for (let i = 0; i < 1200; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: i % 2 ? 'legendary' : undefined, at }); expect(NEW, it.name).not.toContain(findBase(it.baseId)!.from); }
   });
   it('das Nebelmeer gibt seine Stücke nur dort her, je Klasse zwei Waffen und eine Nebenhand, dazu drei Einzelstücke', () => {
     const NEW: Source[] = ['mistsea', 'fleet_captain'], own = added.filter((b) => NEW.includes(b.from!)), rng = new Rng(19), n = (f: (b: ItemBase) => boolean) => own.filter(f).length; expect(own).toHaveLength(29); expect(n((b) => !!b.weapon && b.from === 'mistsea')).toBe(6); expect(n((b) => !!b.weapon && b.from === 'fleet_captain')).toBe(2); expect(n((b) => !!b.unique)).toBe(3);

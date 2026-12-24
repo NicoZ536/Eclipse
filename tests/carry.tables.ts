@@ -1,0 +1,49 @@
+/**
+ * Umzug einer Mission: Merker, um die sich kein Eintrag in src/sim/world/carry.ts kümmert, je mit Grund. Wer einen neuen Merker anlegt, entscheidet hier oder dort:
+ * Muss er mitgehen (dann in den `Carry` der Regel), oder darf er drüben neu beginnen (dann hierher, mit Grund)?
+ */
+import type { InteractableKind, RunState } from '../src/contracts/sim';
+
+const all = (why: string, keys: string): Record<string, string> => Object.fromEntries(keys.split(' ').map((k) => [k, why]));
+
+/** `state.run`: Der Typ verlangt jedes Feld. `carry` = ein Eintrag in carry.ts sorgt dafür, `core` = handover.ts selbst, sonst der Grund. */
+export const RUN: Record<keyof RunState, string> = {
+  time: 'core', discovered: 'core', cleared: 'core', secrets: 'core', loot: 'core', boons: 'core', quest: 'core', regionId: 'core', difficulty: 'core', seed: 'core',
+  fires: 'carry', frozen: 'carry', doors: 'carry', doorsClean: 'carry', tricked: 'carry', hunt: 'carry', tracks: 'carry', hunted: 'carry', jobs: 'carry', beam: 'carry', cranks: 'carry', scorched: 'carry', climb: 'carry', sea: 'carry',
+  phase: 'umgezogen wird nur ein laufender Lauf', endT: 'erst nach dem Ende', objective: 'rechnet die Regie neu', goal: 'rechnet die Regie neu', enemiesLeft: 'zählt die Regie neu', bossId: 'im Bosskampf zieht niemand um', bossDown: 'nach dem Sieg kommt niemand mehr dazu', prolog: 'die erste Mission spielt jeder allein',
+};
+
+/** `w.mem` */
+export const WORLD: Record<string, string> = {
+  ...all('trägt handover.ts', 'lastKind pity talkTurn loreRead runes events storyBefore keysLeft level arrived spawned'),
+  ...all('entsteht aus dem Spielstand der Figur', 'story reward synPower'),
+  ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage lastTrace helped markRooms namedElite keepGate'),
+  ...all('Kampf oder Boss: nur in Ruhe zieht jemand um', 'fights order bossCheckT bossDown bossLock bossPhase intro introT introLine exit endingT firstWin ghostsFade rescueT squadKey squadOn wasGroup forsaken seal'),
+  ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT huntAimT jobList jobSeen seaAim pierEarly tideTold'),
+  ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
+  ...all('laufende Nummern und offene Gespräche beginnen neu', 'serial talkSerial dialogs dialogLines lines calls'),
+  ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold'),
+  ...all('nur in der Zuflucht oder der ersten Mission', 'hub wake gateTalk prolog'),
+};
+
+/** `mem` von Figuren und Gegnern, soweit Regeln der Welt (src/sim/world, src/data/events) sie anlegen */
+export const ACTOR: Record<string, string> = {
+  ...all('trägt handover.ts', 'runFx fed'), ...all('folgt aus runFx', 'runSetup'),
+  ...all('Takt unter zwei Sekunden', 'frostT sunT treadT outT calmHp interactHeld interactLock lastHp insight'),
+  ...all('nur Gegner und Begleiter', 'odd alert awakened brain broken den freeSlots homeX homeZ life named order partyDmg partyHp place risen steady stoke trapSide wary target'),
+  ...all('nur Zonen', 'hit'), ...all('nur die erste Mission', 'prolog'),
+};
+
+/** `mem` der Heldenfigur, wie der Kampf es anlegt: Sperren und Zähler von Sekunden. Umgezogen wird in Ruhe, dann beginnen sie neu. */
+export const HERO = new RegExp(`^(${[
+  'bot\\w*', 'jam\\w*', 'b[A-Z]\\w*', 'g_\\w+', 'lg[A-Z]\\w*', 'ult\\w*', 'dodge\\w*', 'evade\\w*', 'last\\w+', 'buf\\w*', 'fxv?', 'sip', 'prev', 'row', 'cc', 'shy', 'dots', 'cost', 'lunge', 'givers', 'shieldT', 'poiseT', 'armored', 'threat', 'alert', 'outT', 'healAcc', 'interact\\w+', 'calmHp', 'guardT', 'winded', 'trapT', 'shadeTo', 'flask\\w*', 'parr\\w+',
+].join('|')})$`);
+
+/** Dinge: Der Typ verlangt jede Art. `simple` = steht in `SIMPLE` (handover.ts), `carry` = `things` eines Eintrags, `event` = Merker stehen neben dem Ereignis (`keep`), sonst der Grund. */
+export const THINGS: Record<InteractableKind, string> = {
+  chest: 'simple', shrine: 'simple', campfire: 'simple', resource: 'simple', breakable: 'simple', secret_wall: 'simple', sealed_gate: 'simple', lore: 'simple', lever: 'simple', chain_bolt: 'simple', flotsam: 'simple',
+  firebowl: 'carry', crank: 'carry', stand_mirror: 'carry', wind_stone: 'carry', ice_door: 'carry', boat: 'carry', landing: 'carry', signal_fire: 'carry',
+  event: 'event', cursed_shrine: 'event', merchant: 'event', lost_soul: 'event', blood_altar: 'event',
+  rune_plate: 'folgt aus Hebel oder Siegel', quest: 'stellt resumeQuest wieder her', hold_ring: 'nur mitten in einem Kettenglied, dort zieht niemand um', exit_portal: 'erst nach dem Boss', npc: 'setzt die Regie wieder hin',
+  hunt_track: 'stellt die Jagd an denselben Orten wieder auf', hunt_camp: 'stellt die Jagd wieder auf', hunt_find: 'stellt der Auftrag an denselben Orten wieder hin', hunt_board: 'nur in der Zuflucht', building: 'nur in der Zuflucht', harbor: 'nur in der Zuflucht',
+};

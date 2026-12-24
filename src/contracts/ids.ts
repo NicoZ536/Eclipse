@@ -1,5 +1,5 @@
 /** Zentrale ID-Listen. Alle Pakete (Sim, Render, UI, Netz, Audio) beziehen sich ausschließlich auf diese Namen. */
-import { FROST_READY, SEA_READY } from '../data/stages';
+import { CHAIN_READY, FROST_READY, LIGHT_READY, SEA_READY } from '../data/stages';
 
 export type ClassId = 'guardian' | 'shade' | 'arcanist' | 'soulcaller';
 export const CLASS_IDS: ClassId[] = ['guardian', 'shade', 'arcanist', 'soulcaller'];
@@ -24,9 +24,10 @@ export const CLASS_WEAPONS: Record<ClassId, WeaponType[]> = {
 };
 
 export type RegionId = 'hub' | 'woods' | 'valtheris' | 'sanctum' | 'ashlands' | 'citadel'
-  /** Nebengebiet: hängt über REGION_GATE an einem Boss, nicht an der Reihenfolge der Haupthandlung */ | 'frostcrown' | 'mistsea';
+  /** Nebengebiet: hängt über REGION_GATE an einem Boss, nicht an der Reihenfolge der Haupthandlung */ | 'frostcrown' /** Wüste am Leuchtturm, öffnet sich nach der letzten Jagd */ | 'lightsands'
+  /** Die Kette hinauf: Aufstieg ohne Ende (sim/world/climb) */ | 'skychain' /** Nebelmeer: Inseln, dazwischen das Boot */ | 'mistsea';
 /** Alle Gebiete, die es im Spiel gerade gibt; Nebengebiete nur, wenn ihre Etappe eingeschaltet ist (data/stages) */
-export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...(FROST_READY ? ['frostcrown' as const] : []), ...(SEA_READY ? ['mistsea' as const] : [])];
+export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...(FROST_READY ? ['frostcrown' as const] : []), ...(LIGHT_READY ? ['lightsands' as const] : []), ...(CHAIN_READY ? ['skychain' as const] : []), ...(SEA_READY ? ['mistsea' as const] : [])];
 /** Gebiete der Haupthandlung: Jedes öffnet sich mit dem Boss des vorigen. */
 export const STORY_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 
@@ -49,6 +50,14 @@ export type EnemyId =
   | 'frost_weaver'     // löscht Feuer, panzert andere
   | 'warmth_thief'     // stiehlt Wärme
   | 'glacier'          // Eisriese, rollt Schneekugeln
+  // Wüste am Leuchtturm
+  | 'dune_walker'      // ausgetrockneter Reisender, deckt im Licht die Augen ab
+  | 'sand_jackal'      // Rudel, meidet den Strahl
+  | 'glass_beetle'     // bricht den Strahl in drei Lichtbahnen
+  | 'mirror_bearer'    // Messingspiegel als Schild
+  | 'lamp_moth'        // im Licht stärker statt schwächer
+  | 'oil_carrier'      // wirft Öllachen
+  | 'tomb_guard'       // steht starr im Dunkeln
   // Nebelmeer
   | 'wreck_sailor'     // Ertrunkener Matrose, zieht mit dem Enterhaken heran
   | 'shell_crab'       // Panzerkrabbe, von vorn gepanzert
@@ -59,6 +68,9 @@ export type EnemyId =
   | 'creek_eel'        // taucht aus Watt und Wasser auf
   // Karhaz' Soldaten
   | SoldierId
+  // Die Kette hinauf
+  | 'link_crawler'     // Kettenwurm: schnellt in gerader Bahn vor
+  | 'link_mender'      // Flickgeselle: dreht Bolzen fest, schweißt Schilde an
   // Zerschlagbares der Hauptleute: Gerlinds Fahne, Veits Flaschen
   | 'war_banner' | 'tonic_flask' | 'boat_hull'
   // Bosse
@@ -67,9 +79,12 @@ export type EnemyId =
   | MidbossId
   // Trainingsplatz
   | 'training_dummy';
-export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart' | 'frost_nurse' | 'fleet_captain'
+export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart' | 'frost_nurse' | 'light_keeper' | 'fleet_captain'
   /** Zwischenbosse: stehen in Siegelräumen, zählen nicht als Boss des Gebiets */ | MiniBossId;
-export type MiniBossId = 'snow_warden' | WardenId | CaptainId | SeaBossId;
+export type MiniBossId = 'snow_warden' | WardenId | CaptainId /** Kasimir, der letzte Hauptmann: steht nicht auf dem Jagdbrett */ | 'chain_marshal' | SmithId | SeaBossId;
+/** Arnulf und Frauke, die Schmiede oben an der Kette */
+export type SmithId = 'chain_father' | 'chain_daughter';
+export const SMITH_IDS: SmithId[] = ['chain_daughter', 'chain_father'];
 /** Wer im Nebelmeer die Signalfeuer hütet, Reihenfolge der Inseln */
 export type SeaBossId = 'net_master' | 'fog_ringer' | 'wreck_bosun';
 export const SEA_BOSS_IDS: SeaBossId[] = ['net_master', 'fog_ringer', 'wreck_bosun'];
@@ -90,11 +105,11 @@ export const WARDEN_IDS: WardenId[] = ['mill_warden', 'lodge_warden', 'archive_w
 /** Vereiste Türen: Orte hinter einer Tür, je Lauf höchstens einer (sim/world/doors) */
 export type DoorId = 'mill' | 'lodge' | 'archive' | 'belfry' | 'bath' | 'boathouse' | 'chainforge' | 'kiln';
 export const DOOR_IDS: DoorId[] = ['mill', 'lodge', 'archive', 'belfry', 'bath', 'boathouse', 'chainforge', 'kiln'];
-/** Bosse der Gebiete, in der Reihenfolge von EXPEDITION_REGIONS */
-export const BOSS_IDS: Exclude<BossId, MiniBossId>[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'fleet_captain'];
+/** Bosse der Gebiete, in der Reihenfolge von EXPEDITION_REGIONS; auch die ausgeschalteter Etappen */
+export const BOSS_IDS: Exclude<BossId, MiniBossId>[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'light_keeper', 'fleet_captain'];
 /** Bosse der Haupthandlung */
 export const STORY_BOSSES: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
-export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden', ...WARDEN_IDS, ...CAPTAIN_IDS, ...SEA_BOSS_IDS];
+export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden', ...WARDEN_IDS, ...CAPTAIN_IDS, 'chain_marshal', ...SMITH_IDS, ...SEA_BOSS_IDS];
 
 /** Zwischengegner: einer je Gebiet, in der Mitte seines Kapitels. Stärker als eine Elite, schwächer als der Boss. */
 export type MidbossId = 'raven_hunter' | 'wall_captain' | 'high_priest' | 'chain_smith' | 'chain_master';
@@ -111,6 +126,7 @@ export type StatusId =
   | 'invisible' | 'invulnerable' | 'haste' | 'regen' | 'fortify' | 'empower' | 'enrage'
   /** Kälte der Frostkrone: steigt fern von Feuern in Stufen */ | 'cold' /** aufgewärmt */ | 'warm'
   /** Rauch der Köhlerhütte: Atemnot */ | 'breathless'
+  /** Hitze im Turmlicht: steigt in Stufen (sim/world/beam) */ | 'heat' /** vom Licht geblendet: mehr Schaden, langsamer */ | 'dazzled'
   /** an Bord: Die Bewegung rudert das Boot, die Figur sitzt still */ | 'aboard';
 
 export type EliteModId = 'volatile' | 'summoner' | 'defiler' | 'mender' | 'frenzied' | 'shielded' | 'swift' | 'vampiric' | 'frostbound' | 'stormcharged';
@@ -131,14 +147,14 @@ export type EquipSlot = 'weapon' | 'offhand' | 'helm' | 'chest' | 'gloves' | 'le
 export const EQUIP_SLOTS: EquipSlot[] = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'legs', 'boots', 'amulet', 'ring1', 'ring2'];
 
 /** Dauerhafte Ressourcen. `gold`/`essence`/`shards` überall, der Rest regional. */
-export type ResourceId = 'gold' | 'essence' | 'shards' | 'moonwood' | 'valtherite' | 'tidepearl' | 'emberglass' | 'voidcore' | 'wintersilver' | 'seaamber';
-export const RESOURCE_IDS: ResourceId[] = ['gold', 'essence', 'shards', 'moonwood', 'valtherite', 'tidepearl', 'emberglass', 'voidcore', 'wintersilver', 'seaamber'];
+export type ResourceId = 'gold' | 'essence' | 'shards' | 'moonwood' | 'valtherite' | 'tidepearl' | 'emberglass' | 'voidcore' | 'wintersilver' | 'sunglass' | 'seaamber';
+export const RESOURCE_IDS: ResourceId[] = ['gold', 'essence', 'shards', 'moonwood', 'valtherite', 'tidepearl', 'emberglass', 'voidcore', 'wintersilver', 'sunglass', 'seaamber'];
 export const RESOURCE_NAME: Record<ResourceId, string> = {
   gold: 'Gold', essence: 'Seelenessenz', shards: 'Eclipse-Splitter', moonwood: 'Mondholz',
-  valtherite: 'Valtherit', tidepearl: 'Gezeitenperle', emberglass: 'Glutglas', voidcore: 'Leerenkern', wintersilver: 'Wintersilber', seaamber: 'Nebelbernstein',
+  valtherite: 'Valtherit', tidepearl: 'Gezeitenperle', emberglass: 'Glutglas', voidcore: 'Leerenkern', wintersilver: 'Wintersilber', sunglass: 'Sonnenglas', seaamber: 'Nebelbernstein',
 };
 export const REGION_RESOURCE: Record<Exclude<RegionId, 'hub'>, ResourceId> = {
-  woods: 'moonwood', valtheris: 'valtherite', sanctum: 'tidepearl', ashlands: 'emberglass', citadel: 'voidcore', frostcrown: 'wintersilver', mistsea: 'seaamber',
+  woods: 'moonwood', valtheris: 'valtherite', sanctum: 'tidepearl', ashlands: 'emberglass', citadel: 'voidcore', frostcrown: 'wintersilver', lightsands: 'sunglass', skychain: 'voidcore', mistsea: 'seaamber',
 };
 
 export type BuildingId = 'smithy' | 'archive' | 'sanctuary' | 'market' | 'training' | 'portal';
@@ -152,7 +168,7 @@ export type AnimClip =
   | 'guard' | 'parry' | 'hit' | 'stagger' | 'stun' | 'downed' | 'death' | 'revive' | 'interact' | 'spawn' | 'victory';
 
 /** Bodenarten der begehbaren Zellen. */
-export const GROUND = { grass: 0, path: 1, stone: 2, dirt: 3, shallow: 4, ash: 5, tile: 6, corrupted: 7, moss: 8, ember: 9, wood: 10, snow: 11, ice: 12 } as const;
+export const GROUND = { grass: 0, path: 1, stone: 2, dirt: 3, shallow: 4, ash: 5, tile: 6, corrupted: 7, moss: 8, ember: 9, wood: 10, snow: 11, ice: 12, /** Dünen mit Rippeln */ sand: 13, /** versandete Platten */ slab: 14 } as const;
 /** Füllung nicht begehbarer Zellen (bestimmt, was die Umgebung dort zeigt). */
 export const SOLID = { none: 0, void: 1, cliff: 2, wall: 3, forest: 4, water: 5, lava: 6, ruin: 7 } as const;
 
@@ -171,6 +187,8 @@ export type PropKind =
   | 'woodpile' | 'sacks' | 'blocks' | 'boat' | 'nets' | 'easel' | 'laundry' | 'lamp_line' | 'bunting' | 'feast'
   // Frostkrone
   | 'ice_spire' | 'snow_drift' | 'sledge' | 'frozen_traveler' | 'frozen_fountain' | 'firewood' | 'child_bed'
+  // Wüste am Leuchtturm
+  | 'lighthouse' | 'wind_stone' | 'dune_tent' | 'blind_mirror' | 'buried_colossus' | 'brass_lamp' | 'drafting_table' | /** Sandwehe, man läuft hindurch */ 'sand_drift' | /** kahle, windschiefe Palme */ 'dead_palm'
   // Orte hinter vereisten Türen
   | 'millstone' | 'gearwork' | 'flour_sacks' | 'pelt_rack' | 'hearth' | 'fur_rug' | 'archive_shelf' | 'lectern' | 'book_pile' | 'bell_frame' | 'bell_rope' | 'straw_mat' | 'plinth' | 'bath_stove' | 'pipes' | 'bath_tub' | 'boat_wreck' | 'net_rack' | 'mooring' | 'chain_link' | 'drop_hammer' | 'hammer_pad' | 'cold_forge' | 'charcoal_kiln' | 'bellows'
   // Nebelmeer

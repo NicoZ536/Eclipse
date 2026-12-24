@@ -32,6 +32,7 @@ export const COLLIDE: Partial<Record<PropKind, number>> = {
   campfire: 0.7, torch: 0.2, brazier: 0.4, lantern: 0.2, crystal_blue: 0.5, crystal_violet: 0.5, rune_stone: 0.5, monolith: 1.1, chain_pillar: 0.8, eclipse_shard: 0.7,
   lava_vent: 0.7, charred_tree: 0.4, obsidian: 0.7, giant_ribs: 1, forge_ruin: 2.4,
   ice_spire: 0.6, snow_drift: 0.8, sledge: 1.1, frozen_traveler: 0.45, frozen_fountain: 2.2, firewood: 0.8, child_bed: 0.9,
+  lighthouse: 3.2, wind_stone: 1.2, dune_tent: 1.4, blind_mirror: 0.6, buried_colossus: 2.2, brass_lamp: 0.25, drafting_table: 0.8, sand_drift: 0.8, dead_palm: 0.4,
   millstone: 1.3, gearwork: 1, flour_sacks: 0.9, pelt_rack: 0.9, hearth: 1.2, archive_shelf: 0.8, lectern: 0.5, book_pile: 0.7, bell_frame: 1.6, bell_rope: 0.6, bath_stove: 1.1, pipes: 0.8, bath_tub: 0.95,
   boat_wreck: 1.4, net_rack: 0.9, mooring: 0.4, chain_link: 1, drop_hammer: 1.5, cold_forge: 1.3, charcoal_kiln: 1.7, bellows: 0.8,
   ship_rib: 0.7, mast: 0.5, ship_stern: 3, figurehead: 0.8, anchor: 0.8, stilt_hut: 2.6, fish_rack: 0.9, smoke_hut: 1.8, buoy: 0.6, driftwood: 0.7, sea_stack: 1.5, bell_tower: 2.4, sail_tent: 1.4,
@@ -49,6 +50,7 @@ const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
   eclipse_shard: { y: 1.4, color: '#c04bff', intensity: 13, range: 9, flicker: 0.12 }, rift: { y: 1.4, color: '#a53cff', intensity: 16, range: 10, flicker: 0.25 },
   lava_vent: { y: 0.6, color: '#ff5a1e', intensity: 14, range: 9, flicker: 0.25 }, forge_ruin: { y: 1.4, color: '#ff6a22', intensity: 20, range: 12, flicker: 0.25 },
   ice_spire: { y: 1.2, color: '#8fd8ff', intensity: 8, range: 7, flicker: 0.04 }, frozen_fountain: { y: 1.6, color: '#8fd8ff', intensity: 14, range: 11, flicker: 0.04 },
+  brass_lamp: { y: 1.8, color: '#ffc062', intensity: 15, range: 8.5, flicker: 0.12 }, lighthouse: { y: 6, color: '#ffe2ae', intensity: 30, range: 16, flicker: 0.02 },
 };
 
 /** Richtung zum oberen Bildrand. Die Kamera blickt immer entlang (-x, -z); vorn im Bild liegt (+x, +z). */
@@ -57,7 +59,7 @@ export const BACK = Math.atan2(-1, -1);
 const LOW: Partial<Record<PropKind, PropKind | null>> = {
   tree_dead: 'stump', tree_pine: 'bush', tree_twisted: 'roots', tree_giant: 'roots', charred_tree: 'log', pillar: 'pillar_broken', statue: 'statue_broken', statue_giant: 'rubble', obelisk: 'rune_stone', monolith: 'rune_stone',
   house_ruin: 'rubble', tower_ruin: 'rubble', gatehouse: 'rubble', forge_ruin: 'obsidian', chain_pillar: 'rubble', giant_ribs: 'bones', bookshelf: 'crate', banner: null, banner_torn: null, arch: null, arch_broken: 'rubble',
-  ice_spire: 'snow_drift', frozen_fountain: 'snow_drift', child_bed: 'crate',
+  ice_spire: 'snow_drift', frozen_fountain: 'snow_drift', child_bed: 'crate', buried_colossus: 'rubble', dune_tent: 'crate', drafting_table: 'crate', dead_palm: 'stump', /* Windsteine bleiben auch vorn hoch: Ihr Schatten ist die Regel */
   ship_rib: 'driftwood', mast: 'driftwood', ship_stern: 'driftwood', figurehead: 'shells', stilt_hut: 'fish_rack', smoke_hut: 'crate', sea_stack: 'rock', bell_tower: 'rubble', sail_tent: 'crate',
   gearwork: 'flour_sacks', pelt_rack: 'crate', hearth: 'firewood', archive_shelf: 'book_pile', bell_frame: 'crate', bell_rope: null, bath_stove: 'bath_tub', pipes: 'bath_tub', net_rack: 'mooring', drop_hammer: 'crate', cold_forge: 'crate', charcoal_kiln: 'firewood',
 };

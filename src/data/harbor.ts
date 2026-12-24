@@ -1,9 +1,9 @@
-/** Hafen der Zuflucht: Frauke baut das Boot aus, Onno kocht vor der Abfahrt. Preise: ./stages */
+/** Hafen der Zuflucht: Swantje baut das Boot aus, Onno kocht vor der Abfahrt. Preise: ./stages */
 import type { ResourceId } from '../contracts/ids';
 import { SEA, SEA_READY } from './stages';
 
 type Has = (flag: string) => boolean;
-/** Der Hafen öffnet, sobald Runa besiegt ist: Dann ziehen Frauke und Onno in die Zuflucht. */
+/** Der Hafen öffnet, sobald Runa besiegt ist: Dann ziehen Swantje und Onno in die Zuflucht. */
 export const harborOpen = (has: Has): boolean => SEA_READY && has('boss_fleet_captain');
 
 export interface BoatStep { name: string; desc: string }

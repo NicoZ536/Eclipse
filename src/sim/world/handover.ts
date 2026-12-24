@@ -15,12 +15,14 @@ import { areaLevel } from '../loot';
 import { isFree } from '../movement';
 import { Boons } from '../registry';
 import { rewardScale, storyOf } from './api';
+import { isDay } from '../../data/chain';
+import { giveStages, moreOf, takeStages, takeThing } from './carry';
 import { fightsOf, roomById, setRoomGates } from './encounters';
 import { type RunEffectId, runEffect } from './effects';
 import { eventDef } from './events/registry';
 import { flag, int, num, oneOf, order, sift } from './events/keep';
 import { giveQuest, resumeQuest } from './quests';
-import { giveSea, seaDoors, seated, takeSea } from './sea/handover';
+import { seaDoors, seated } from './sea/handover';
 
 export type HandoverWorld = Pick<Handover, 'spec' | 'run' | 'loot' | 'hero' | 'world'>;
 /** Ein Ding, das vom Kartenstand abweicht: Nummer in der Karte, Zustand, Ort (nur Bewegliches) und Felder, die sein Ereignis freigibt */
@@ -32,8 +34,9 @@ export interface TakeDeps { repair(raw: unknown): ItemInstance | null; known: Re
 /** Höchstsummen der Laufeffekte: mehr geben alle Schreine, Händler und Ereignisse eines Gebiets zusammen nicht her. */
 const FX_MAX: Record<RunEffectId, number> = { w_might: 0.8, w_swift: 0.5, w_ward: 0.8, w_soul: 0.6, w_vigor: 0.6, w_focus: 0.4, w_haste: 0.4, w_frail: 0.7, w_brittle: 1, w_weary: 0.7, w_dull: 0.6 };
 /** Einmal je Lauf Verbrauchtes und lange Sperren (Zeitpunkte) an der Figur */
-const USED = { bEmber: flag, coldRate: num(1, 1.5) }, LOCKS = ['g_lastStandT', 'lgWatch'];
-const KINDS = ['guard', 'ambush', 'arena'], /** Dinge, die nur unbenutzt oder verbraucht sein können */ SIMPLE = ['chest', 'shrine', 'campfire', 'resource', 'breakable', 'secret_wall', 'sealed_gate', 'lore', 'lever', 'flotsam'];
+const USED = { bEmber: flag }, LOCKS = ['g_lastStandT', 'lgWatch'];
+const KINDS = ['guard', 'ambush', 'arena'];
+/** Dinge, die nur unbenutzt oder verbraucht sein können */ export const SIMPLE: readonly string[] = ['chest', 'shrine', 'campfire', 'resource', 'breakable', 'secret_wall', 'sealed_gate', 'lore', 'lever', 'chain_bolt', 'flotsam'];
 const round = (v: number) => Math.round(v * 100) / 100;
 const eventsOf = (w: World) => (w.mem.events ??= {}) as Record<string, Record<string, any>>;
 
@@ -45,21 +48,21 @@ export function giveHandover(w: World, playerId: number): HandoverWorld {
   const spent = fightsOf(w).filter((f) => !f.done && !f.lock && !f.waiting.length && f.wave >= f.waves.length && f.ids.filter((id) => w.isAlive(w.actor(id))).length <= 3).map((f) => f.roomId);
   s.interactables.forEach((i, n) => {
     const was = from[n]; if (!was) { if (i.kind === 'chest') things.push({ chest: i.data.tier ?? 1, s: i.state, x: round(i.x), z: round(i.z), room: i.roomId }); return; }
-    const k = eventDef(i.data.event)?.keep, all = sift(eventsOf(w)[`${i.id}:0`], k?.all), own = sift(eventsOf(w)[`${i.id}:${a.id}`], k?.own), d = sift(i.data, k?.data), moved = dist(i.x, i.z, was.x, was.z) > 0.05;
+    const k = eventDef(i.data.event)?.keep, all = sift(eventsOf(w)[`${i.id}:0`], k?.all), own = sift(eventsOf(w)[`${i.id}:${a.id}`], k?.own), d = sift(i.data, k?.data), more = moreOf(i, was), moved = dist(i.x, i.z, was.x, was.z) > 0.05;
     if (all || own) events[n] = { all, own }; if (w.mem.loreRead?.[i.id]?.includes(a.id)) lore.push(n);
     if (i.kind === 'lever' && !i.data.event) { const r = w.mem.runes?.[i.data.group]; if (r) runes[i.data.group] = { order: r.order, fails: r.fails }; }
-    if (i.state !== was.state || moved || d) things.push({ n, s: i.state, ...(moved ? { x: round(i.x), z: round(i.z) } : null), ...(d ? { d } : null) });
+    if (i.state !== was.state || moved || d || more) things.push({ n, s: i.state, ...more, ...(moved ? { x: round(i.x), z: round(i.z) } : null), ...(d ? { d } : null) });
   });
   const l = w.lootOf(a.id), loot: RunPlayerLoot = structuredClone(l); let potions = a.potions; // auch was noch auf dem Boden liegt, kommt mit
   for (const p of s.pickups) if (!p.ownerId || p.ownerId === a.id) { if (p.kind === 'item' && p.item) loot.items.push(structuredClone(p.item)); else if (p.kind === 'resource' && p.resource) loot.resources[p.resource] = (loot.resources[p.resource] ?? 0) + p.amount; else if (p.kind === 'potion') potions += p.amount; }
   const before = (w.mem.storyBefore as Record<number, Set<string>> | undefined)?.[a.id], turns: Record<string, number> = {}; for (const [k, v] of Object.entries((w.mem.talkTurn ?? {}) as Record<string, number>)) if (k.startsWith(`${a.id}:`)) turns[k.slice(k.indexOf(':') + 1)] = v;
   return {
-    spec: { regionId: s.spec.regionId, seed: s.spec.seed, difficulty: s.spec.difficulty, ...(s.spec.quest ? { quest: s.spec.quest.id } : null) }, loot,
-    run: { time: run.time, discovered: [...run.discovered], cleared: [...new Set([...run.cleared, ...spent])], secrets: run.secrets, bossDown: run.bossDown, boons: (run.boons[a.id] ?? []).map((b) => ({ id: b.id, rank: b.rank })), ...(run.quest ? { quest: giveQuest(w) } : null), ...giveSea(w) },
+    spec: { regionId: s.spec.regionId, seed: s.spec.seed, difficulty: s.spec.difficulty, ...(s.spec.quest ? { quest: s.spec.quest.id } : null), ...(s.spec.climb?.day ? { day: s.spec.climb.day } : null) }, loot,
+    run: { time: run.time, discovered: [...run.discovered], cleared: [...new Set([...run.cleared, ...spent])], secrets: run.secrets, bossDown: run.bossDown, boons: (run.boons[a.id] ?? []).map((b) => ({ id: b.id, rank: b.rank })), ...(run.quest ? { quest: giveQuest(w) } : null) },
     hero: { x: round(a.x), z: round(a.z), f: round(a.facing), hp: a.hp, energy: a.energy, ult: a.ult, potions },
     world: { things, gates: s.gates.map((g) => g.closed), mem: {
-      lastKind: w.mem.lastKind, pity: w.mem.pity?.[a.id], turns, lore, runes, events, mood: [round(s.mood.eclipse), round(s.mood.danger)], story: before ? [...storyOf(w, a.id)].filter((f) => !before.has(f)) : [],
-      fx: ((a.mem.runFx ?? []) as { id: string; value: number }[]).map((e) => ({ id: e.id, value: e.value })), used: sift(a.mem, USED), ...(w.mem.houndFriend ? { hound: true } : null), locks: Object.fromEntries(LOCKS.map((k) => [k, a.mem[k]]).filter(([, v]) => typeof v === 'number' && v > s.time)),
+      lastKind: w.mem.lastKind, pity: w.mem.pity?.[a.id], turns, lore, runes, events, mood: [round(s.mood.eclipse), round(s.mood.danger)], story: before ? [...storyOf(w, a.id)].filter((f) => !before.has(f)) : [], stages: giveStages(w, a),
+      fx: ((a.mem.runFx ?? []) as { id: string; value: number }[]).map((e) => ({ id: e.id, value: e.value })), used: sift(a.mem, USED), locks: Object.fromEntries(LOCKS.map((k) => [k, a.mem[k]]).filter(([, v]) => typeof v === 'number' && v > s.time)),
     } },
   };
 }
@@ -73,11 +76,11 @@ const text = (v: unknown, max = 64): v is string => typeof v === 'string' && v.l
 export function readHandover(raw: unknown): Handover | null {
   const h = obj(raw), s = obj(h.spec), r = obj(h.run); if (h.v !== 1 || !text(h.ticket) || !text(h.characterId) || !text(h.openRun) || !Number.isSafeInteger(h.rev) || h.rev < 0) return null;
   if (!EXPEDITION_REGIONS.includes(s.regionId) || !DIFFICULTY_IDS.includes(s.difficulty) || !Number.isInteger(s.seed) || s.seed < 0 || s.seed >= 2 ** 32) return null;
-  return { v: 1, ticket: h.ticket, characterId: h.characterId, rev: h.rev, openRun: h.openRun, spec: { regionId: s.regionId, seed: s.seed, difficulty: s.difficulty, ...(text(s.quest) ? { quest: s.quest } : null) }, run: r as Handover['run'], loot: obj(h.loot) as Handover['loot'], hero: obj(h.hero) as Handover['hero'], world: obj(h.world) as Handover['world'] };
+  return { v: 1, ticket: h.ticket, characterId: h.characterId, rev: h.rev, openRun: h.openRun, spec: { regionId: s.regionId, seed: s.seed, difficulty: s.difficulty, ...(text(s.quest) ? { quest: s.quest } : null), ...(s.regionId === 'skychain' && isDay(s.day) ? { day: s.day } : null) }, run: r as Handover['run'], loot: obj(h.loot) as Handover['loot'], hero: obj(h.hero) as Handover['hero'], world: obj(h.world) as Handover['world'] };
 }
 /** Räume, die von `start` aus durch lauter besuchte Räume zu erreichen sind; Geheimräume zählen über ihren Nachbarn. */
 function walked(w: World, raw: unknown, cleared: unknown): Set<number> {
-  const claim = new Set(list(raw, 200)), start = w.map.rooms.find((r) => r.type === 'start')!, seen = new Set([start.id, ...seaDoors(w, list(cleared, 200)).filter((id) => claim.has(id))]), open = [...seen];
+  const claim = new Set(list(raw, 200)), start = w.map.rooms.find((r) => r.type === 'start')!, seen = new Set([start.id, ...seaDoors(w, list(cleared, 200)).filter((id) => claim.has(id)) /* auf die Inseln führt das Boot */]), open = [...seen];
   for (let k = 0; k < open.length; k++) for (const n of w.map.rooms) if (!seen.has(n.id) && claim.has(n.id) && (n.links.includes(open[k]!) || roomById(w, open[k]!)!.links.includes(n.id))) { seen.add(n.id); open.push(n.id); }
   return seen;
 }
@@ -89,7 +92,7 @@ function reached(w: World, seen: Set<number>, x: number, z: number): boolean {
 }
 /** Mehr kann ein Lauf dieser Länge nicht abgeworfen haben; großzügig, denn hier geht es um Erfundenes, nicht um Glück (Messwerte in tests/handover.test.ts). */
 export function lootCaps(w: World, time: number, cleared: number) {
-  const k = rewardScale(w) * (1 + (w.mem.level - 1) * 0.14), rooms = cleared + 2, busy = Math.min(rooms, 2 + time / 12);
+  const k = rewardScale(w) * (1 + (w.mem.level - 1) * 0.14), rooms = cleared + 2 + /* auf der Kette wachsen geräumte Glieder nach */ (w.state.run.climb ? Math.floor(time / 30) : 0), busy = Math.min(rooms, 2 + time / 12);
   return { xp: Math.round(600 * k * busy), gold: Math.round(350 * k * busy), other: Math.round(45 * k * busy), items: Math.ceil(6 * busy), kills: Math.ceil(24 * busy), boons: Math.ceil(2 + 2 * busy), potions: 3 + Math.ceil(busy) };
 }
 function takeLoot(w: World, raw: Raw, caps: ReturnType<typeof lootCaps>, o: TakeDeps): RunPlayerLoot {
@@ -115,7 +118,8 @@ export function takeHandover(w: World, a: Actor, h: Handover, o: TakeDeps): void
   s.interactables.forEach((i, n) => {
     const def = eventDef(i.data.event), k = def?.keep, t = used.get(n), e = obj(events[n]), all = sift(e.all, k?.all) ?? {}, own = sift(e.own, k?.own); if (!t && !Object.keys(all).length && !own) return;
     Object.assign(i.data, sift(t?.d, k?.data)); if (Object.keys(all).length) memos[`${i.id}:0`] = all; if (own) memos[`${i.id}:${a.id}`] = own; if (!t) return;
-    if (!def) { if (t.s === 2 && SIMPLE.includes(i.kind)) i.state = 2; return; } if (t.s === 2) { i.state = 2; return; }
+    if (!def && reached(w, seen, i.x, i.z) && takeThing(w, i, t as unknown as Raw, a)) return;
+    if (!def) { if (t.s === 2 && SIMPLE.includes(i.kind)) i.state = 2; return; } if (t.s === 2) { i.state = 2; if (k?.secret) run.secrets++; return; }
     if (t.s !== 1 || !k?.live) return; if (onMap(w, t) && isFree(w, t.x, t.z, 0.2) && reached(w, seen, t.x, t.z)) { i.x = t.x; i.z = t.z; }
     i.state = 1; memos[`${i.id}:0`] = all; if (!k.live(w, i, all, a)) { i.state = 0; i.x = w.map.interactables[n]!.x; i.z = w.map.interactables[n]!.z; delete i.data.round; }
   });
@@ -130,11 +134,10 @@ export function takeHandover(w: World, a: Actor, h: Handover, o: TakeDeps): void
   }
   for (const i of s.interactables) if (i.kind === 'chest' && i.data.sealed) i.state = 0;
   const keys = w.map.rooms.filter((r) => r.tags.includes('key')); w.mem.keysLeft = keys.filter((r) => !run.cleared.includes(r.id)).length; if (keys.length && w.mem.keysLeft <= 0) { const b = w.map.rooms.find((r) => r.type === 'boss'); if (b) setRoomGates(w, b.id, false); }
-  takeSea(w, raw.sea);
+  takeStages(w, a, obj(mem.stages), time);
   // Truhen aus Kämpfen: höchstens eine je geräumtem Raum, nie die eines Bosses; neben dem dritten Signalfeuer steht noch eine
   const had = new Set<number>(), extra = new Set<number>(run.sea && run.sea.lit.length > 2 ? keys.map((r) => r.id) : []); for (const c of chests) { const r = roomById(w, c.room); if (!r || (had.has(r.id) && !extra.delete(r.id)) || !run.cleared.includes(r.id) || !onMap(w, c) || dist(c.x, c.z, r.x, r.z) > r.r + 2 || c.chest < 1 || c.chest > 3) continue; had.add(r.id); const p = isFree(w, c.x, c.z, 0.3) ? c : w.freeSpot(c.x, c.z, 0.8, r); w.addInteractable({ kind: 'chest', x: p.x, z: p.z, rot: 0, radius: 0.8, state: c.s === 2 ? 2 : 0, prompt: 'Truhe öffnen', hold: 0.6, roomId: r.id, data: { tier: c.chest } }); }
   // ---- Merker der Regie
-  if (mem.hound === true && s.interactables.some((i) => i.data.event === 'frost_hound' && i.state === 2)) w.mem.houndFriend = true;
   w.mem.lastKind = oneOf(KINDS)(mem.lastKind); const [ecl, dan] = list(mem.mood, 2); s.mood.eclipse = amount(ecl, 1); s.mood.danger = amount(dan, 1);
   const pity = int(0, 200)(mem.pity); if (pity !== undefined) (w.mem.pity ??= {})[a.id] = pity; for (const [k, v] of Object.entries(obj(mem.turns)).slice(0, 60)) if (text(k) && int(0, 1e6)(v) !== undefined) (w.mem.talkTurn ??= {})[`${a.id}:${k}`] = v;
   const known = new Set(a.setup?.story ?? []); for (const f of list(mem.story, 200)) known.delete(f); (w.mem.storyBefore ??= {})[a.id] = known;

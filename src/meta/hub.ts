@@ -153,12 +153,12 @@ export const buySanctuary = (id: string): MetaAction => (p) => {
 };
 
 // ---------------------------------------------------------------- Tausch
-const WORTH: Record<ResourceId, number> = { gold: 1, essence: 8, shards: 90, moonwood: 14, valtherite: 17, tidepearl: 20, emberglass: 24, voidcore: 30, wintersilver: 28, seaamber: 30 };
+const WORTH: Record<ResourceId, number> = { gold: 1, essence: 8, shards: 90, moonwood: 14, valtherite: 17, tidepearl: 20, emberglass: 24, voidcore: 30, wintersilver: 28, sunglass: 32, seaamber: 30 };
 const EXCHANGE_RATE = [0.45, 0.55, 0.65, 0.75];
 /** Ertrag eines Tauschs von `amount` Einheiten; 0 = zu wenig oder nicht möglich. */
 export function exchangeYield(p: ProfileSave, from: ResourceId, to: ResourceId, amount: number): number { return from === to || amount <= 0 ? 0 : Math.floor((amount * WORTH[from] * EXCHANGE_RATE[p.hub.buildings.sanctuary]!) / WORTH[to] + 1e-9); }
 /** Regionale Rohstoffe lassen sich erst eintauschen, wenn ihre Region offen ist. */
-export const exchangeable = (p: ProfileSave, to: ResourceId): boolean => { const r = EXPEDITION_REGIONS.find((x) => REGION_RESOURCE[x as keyof typeof REGION_RESOURCE] === to); return !r || p.story.unlockedRegions.includes(r); };
+export const exchangeable = (p: ProfileSave, to: ResourceId): boolean => { /* auch Gebiete ausgeschalteter Etappen: Ihr Stoff bleibt unbekannt */ const r = (Object.keys(REGION_RESOURCE) as (keyof typeof REGION_RESOURCE)[]).find((x) => REGION_RESOURCE[x] === to); return !r || p.story.unlockedRegions.includes(r); };
 export const exchange = (from: ResourceId, to: ResourceId, amount: number): MetaAction => (p) => {
   if (!RESOURCE_IDS.includes(from) || !RESOURCE_IDS.includes(to) || from === to || !Number.isInteger(amount) || amount < 1) return fail('Ungültiger Tausch');
   if (!exchangeable(p, to)) return fail(`${RESOURCE_NAME[to]} kennst du noch nicht`); const out = exchangeYield(p, from, to, amount); if (out < 1) return fail('Zu wenig für einen Tausch');

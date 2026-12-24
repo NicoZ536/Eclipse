@@ -5,6 +5,7 @@
  */
 import { arc, around, ball, band, both, disc, gem, group, horn, lathe, mirror, mirrored, outline, plate, rays, ring, tube, type ItemLook, type P2, type PaletteId, type Palette, type Solid, type Tone, type V3 } from './solids';
 import { mark, type Mark } from './marks';
+import { armChain, crossed, dayband, lensChest, lensCuff, mirrorPads, mirrorWreath, sandBoot, shawl, strawHat, waterJug, windings } from './desert';
 import { flake, furRing, icicle, jingle, lamplet, skid } from './winter';
 import { anchorBack, barrelShoulder, deckShoe, epaulette, furledShoulder, lacedChest, lapels, lashing, mastBack, netCuff, plankChest, plankLeg, prow, ropeGlove, sailCape, sailLeg, seaBoot, souwester } from './sea';
 
@@ -50,6 +51,7 @@ export const CRESTS = {
   /** Haube der Weberin: Reif, Eisfäden im Nacken, offener Webrahmen dahinter */ loomveil: () => [reif(0.085, 0.015, 'trim', 1.08), ...both(tube([[0.1, 0.06, -0.06], [0.19, 0.2, -0.12], [0.15, 0.36, -0.13], [0, 0.42, -0.13]], [0.02, 0.017, 0.014, 0.01], 'steel', 5)), ...[-0.12, -0.06, 0, 0.06, 0.12].map((x) => tube([[x * 0.7, 0.13, -0.11], [x, 0.4 - Math.abs(x) * 0.6, -0.13]], 0.006, 'stone', 3)), ...[-0.7, -0.35, 0, 0.35, 0.7].map((a, i) => { const p = skull(PI + a, 0.05, 1.14); return icicle(p[0], p[1], [0.16, 0.24, 0.3, 0.22, 0.18][i]!, 0.016, p[2]); }), group([0, 0.1, 0.14], flake(0.045, 'trim', 0.012))],
   /** Pelzmütze mit Ohrenklappen */ furhat: () => [lathe([[0.12, 0.09], [0.125, 0.15], [0.09, 0.205], [0.004, 0.225]], 'cloth', 10, 1.1), ...furRing(0.085, 0.125, 0.06, 11, 'bone'), ...both(plate(outline(0.1, 0.06, 0.15, 0.05, 0.155, -0.1, 0.12, -0.13, 0.105, -0.05), 0.09, 'cloth', -0.045), tube([[0.135, -0.12, 0], [0.15, -0.2, 0.01], [0.13, -0.26, 0.02]], [0.012, 0.011, 0.004], 'trim')), jingle([0, 0.25, 0], 0.034)],
   /** Kerzenlöscher: eiserner Trichter mit Griff, die Krempe im Nacken länger */ snuffer: () => [lathe([[0.182, 0.0], [0.176, 0.05], [0.145, 0.14], [0.115, 0.26], [0.075, 0.34], [0.03, 0.375]], 'dark', 11, 1.08), band(0.03, 0.19, 0.034, 'trim', 11, 1.08), band(0.25, 0.128, 0.024, 'trim', 10, 1.08), tube([[0.13, 0.2, 0], [0.24, 0.23, 0], [0.27, 0.12, 0], [0.18, 0.05, 0]], 0.016, 'dark', 5), ball([0, 0.39, 0], 0.036, 'trim'), ring([0, 0.46, 0], 0.045, 0.014, 'trim'), ...[-0.9, 0.3, 1.6].map((a, i) => icicle(Math.sin(a) * 0.15, 0.03, [0.09, 0.06, 0.1][i]!, 0.014, Math.cos(a) * 0.16))],
+  /** Wüste: breiter Strohhut */ strawhat: () => strawHat(), /** Kranz aus kleinen Spiegeln */ mirrorwreath: () => [reif(0.07, 0.016, 'trim', 1.1), ...mirrorWreath(5, 0.2, 0.062), gem([0, 0.085, 0.145], 0.022, 0.032)], /** Nesrins Augenbinde, dahinter sechs große Spiegel */ dayband: () => [...dayband(), ...mirrorWreath(6, 0.25, 0.085, -0.15)],
   /** Nebelmeer */ prow, souwester,
 } satisfies Record<string, () => Solid[]>;
 export type Crest = keyof typeof CRESTS;
@@ -81,6 +83,7 @@ export const SHOULDERS = {
   /** verschneite Platte, vom Rand hängen Zapfen */ snowcap: () => [cap(0.114, 'steel'), lathe([[0.105, 0.035], [0.1, 0.075], [0.062, 0.125], [0.004, 0.14]], 'edge', 9, 1.08), lame(-0.03, 0.112, 0.06, 'steel'), ...[-0.9, -0.3, 0.3, 0.9].map((a, i) => icicle(Math.cos(a) * 0.125, -0.07, [0.1, 0.16, 0.12, 0.09][i]!, 0.018, Math.sin(a) * 0.13)), band(-0.03, 0.128, 0.022, 'trim', 10, 1.06)],
   /** Eisfäden fallen in Stufen über den Arm */ icefall: () => [cap(0.104, 'cloth'), ...[0, 1].flatMap((j) => [-0.85, -0.25, 0.35, 0.95].map((a, i): Solid => group([Math.cos(a) * (0.085 + j * 0.02), 0.04 - j * 0.05, Math.sin(a) * (0.095 + j * 0.02)], [plate(outline(-0.034, 0.03, -0.026, -0.06, 0, -0.15 - ((i + j) % 2) * 0.06, 0.026, -0.06, 0.034, 0.03), 0.016, j ? 'stone' : 'steel')], [-0.28, PI / 2 - a, 0]))), group([0.045, 0.1, 0.02], flake(0.06, 'trim', 0.014), [-PI / 2 + 0.5, 0, 0])],
   /** dicker heller Pelz, eine Schelle an der Spange */ pelt: () => [cap(0.106, 'cloth'), ...Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * PI * 2, r = i % 2 ? 0.19 : 0.165; return horn([[Math.cos(a) * 0.075, 0.05, Math.sin(a) * 0.08], [Math.cos(a) * r * 0.9, 0.05, Math.sin(a) * r * 0.92], [Math.cos(a) * r, -0.05, Math.sin(a) * r]], 0.052, i % 3 ? 'bone' : 'edge', 4); }), jingle([0.06, 0.03, 0.13], 0.032)],
+  shawl: () => shawl(), mirrors: () => mirrorPads(),
   /** Nebelmeer */ barrel: barrelShoulder, furled: furledShoulder, epaulette,
 } satisfies Record<string, () => Solid[]>;
 export type Shoulder = keyof typeof SHOULDERS;
@@ -94,6 +97,7 @@ export const CHESTS = {
   tabard: (m: Mark) => [plate(outline(-0.075, 0.12, -0.07, -0.17, 0, -0.13, 0.07, -0.17, 0.075, 0.12), 0.012, 'cloth', 0.002), plate(outline(-0.08, 0.1, 0.08, 0.1, 0.08, 0.125, -0.08, 0.125), 0.02, 'trim', 0.004), mark(m, 0.055, [0, 0.0, 0.014])], vent: (m: Mark) => [plate(mirrored(0, 0.1, 0.09, 0.08, 0.1, -0.04, 0, -0.12), 0.026, 'dark', 0.004), ...[0.045, 0, -0.045].map((y) => plate(outline(-0.055, y - 0.011, 0.055, y - 0.011, 0.045, y + 0.011, -0.045, y + 0.011), 0.034, 'glow', 0.006)), mark(m, 0.03, [0, 0.105, 0.02])],
   /** Schellengurt vom Schlittengeschirr */ harness: (m: Mark) => [plate(outline(-0.14, 0.11, -0.1, 0.13, 0.13, -0.1, 0.09, -0.12), 0.018, 'grip', 0.004), ...[-0.085, -0.03, 0.03, 0.085].map((t) => jingle([t, -t * 0.98, 0.034], 0.022)), plate(outline(-0.13, -0.13, 0.13, -0.13, 0.13, -0.09, -0.13, -0.09), 0.022, 'grip', 0.004), mark(m, 0.046, [0.06, 0.07, 0.02])],
   /** gespannte Eisfäden, in der Mitte ein Zeichen */ threads: (m: Mark) => [...both(...[0.115, 0.055, -0.005, -0.065].map((y, i) => tube([[0.012, y - 0.045, 0.02], [0.07, y - 0.005, 0.012], [0.135 - i * 0.012, y + 0.02, -0.03]], 0.009, i % 2 ? 'stone' : 'steel', 4))), mark(m, 0.062, [0, 0, 0.03])],
+  crossed: (m: Mark) => crossed(mark(m, 0.055, [0, 0.0, 0.03])), lens: (_m: Mark) => lensChest(),
   /** Nebelmeer */ planks: (m: Mark) => [...plankChest(), mark(m, 0.03, [0, -0.095, 0.022])], laced: (m: Mark) => [...lacedChest(), mark(m, 0.05, [0, -0.01, 0.042])], lapels: (m: Mark) => [...lapels(), mark(m, 0.036, [0, 0.03, 0.02])],
 } satisfies Record<string, (m: Mark) => Solid[]>;
 export type Chest = keyof typeof CHESTS;
@@ -107,6 +111,7 @@ export const GLOVES = {
   cuffs: () => [lathe([[0.056, -0.2], [0.075, -0.12], [0.1, -0.02], [0.115, 0.03], [0.1, 0.03]], 'cloth', 11), band(-0.2, 0.062, 0.026), lathe([[0.112, 0.012], [0.122, 0.02], [0.118, 0.04], [0.1, 0.04]], 'trim', 11), gem([0.085, -0.09, 0], 0.016, 0.034)], crystals: () => [lathe([[0.055, -0.23], [0.056, -0.12], [0.07, -0.02], [0.058, -0.01]], 'steel', 8), ...[[-0.05, 0.03], [-0.12, -0.02], [-0.18, 0.02]].map(([y, z], i) => gem([0.068, y!, z!], 0.018, 0.06 - i * 0.008, 'glow', [0, 0, -0.7])), band(-0.2, 0.062, 0.022)],
   /** Fäustling mit breitem Pelzrand */ mittens: () => [lathe([[0.062, -0.23], [0.066, -0.14], [0.072, -0.05]], 'cloth', 9), ...furRing(-0.02, 0.074, 0.045, 9), band(-0.19, 0.068, 0.02)],
   /** Zapfen wachsen vom Unterarm */ icicles: () => [lathe([[0.055, -0.23], [0.057, -0.12], [0.072, -0.02], [0.058, -0.01]], 'steel', 9), ...[-0.03, -0.09, -0.15].map((y, i) => horn([[0.058, y + 0.02, 0], [0.105 - i * 0.008, y - 0.02, 0.01], [0.115 - i * 0.012, y - 0.1, 0.012]], 0.021, 'stone', 4)), band(-0.205, 0.062, 0.022), band(-0.02, 0.078, 0.02, 'edge')],
+  lens: () => lensCuff(), armchain: () => armChain(),
   /** Nebelmeer */ ropes: ropeGlove, netcuffs: netCuff,
 } satisfies Record<string, () => Solid[]>;
 export type Glove = keyof typeof GLOVES;
@@ -118,6 +123,7 @@ export const LEGS = {
   bones: () => [...[0.2, 0.95].map((a) => group([Math.sin(a) * 0.105, -0.2, Math.cos(a) * 0.105], [tube([[0, 0.15, 0], [0, -0.13, 0]], 0.018, 'bone'), ...both(ball([0.015, 0.155, 0], 0.02, 'bone'), ball([0.015, -0.135, 0], 0.02, 'bone'))], [0, a, 0])), band(-0.1, 0.112, 0.022, 'grip', 10), band(-0.29, 0.098, 0.022, 'grip', 10)], greaves: () => [lathe([[0.1, -0.37], [0.092, -0.32], [0.108, -0.14], [0.122, -0.04], [0.11, -0.03]], 'steel', 10), band(-0.06, 0.126, 0.024, 'trim', 10), band(-0.34, 0.1, 0.024, 'trim', 10), group([0.09, -0.19, 0.07], [gem([0, 0, 0], 0.018, 0.045)], [0, 0.9, 0])],
   /** lange Eisbahnen wie ein gefrorener Wasserfall */ icefall: () => [0.05, 0.55, 1.05, 1.55].map((a, i) => group([Math.sin(a) * 0.112, 0.0, Math.cos(a) * 0.112], [plate(outline(-0.045, 0.03, -0.05, -0.14, -0.02, -0.26, 0, -0.38 + (i % 2) * 0.08, 0.02, -0.24, 0.05, -0.14, 0.045, 0.03), 0.016, i % 2 ? 'stone' : 'cloth'), plate(outline(-0.008, -0.03, 0.008, -0.03, 0.004, -0.26, -0.004, -0.26), 0.024, 'edge')], [-0.1, a, 0])),
   /** Wolldecke, um die Beine gewickelt, mit Borte */ blanket: () => [lathe([[0.112, -0.36], [0.118, -0.3], [0.124, -0.12], [0.118, 0.0], [0.106, 0.01]], 'cloth', 10), band(-0.34, 0.121, 0.03, 'trim', 10), band(-0.28, 0.123, 0.012, 'edge', 10), group([0.045, -0.15, 0.115], [plate(outline(-0.045, 0.14, 0.03, 0.14, 0.06, -0.2, -0.02, -0.17), 0.018, 'bone')], [-0.05, 0.4, 0])],
+  windings: () => windings(),
   /** Nebelmeer */ planks: plankLeg, sails: sailLeg,
 } satisfies Record<string, () => Solid[]>;
 export type Leg = keyof typeof LEGS;
@@ -131,6 +137,7 @@ export const BOOTS = {
   /** Filzstiefel mit umgeschlagenem Schaft */ felt: () => [lathe([[0.082, -0.44], [0.072, -0.36], [0.076, -0.16], [0.08, -0.1]], 'cloth', 9), lathe([[0.084, -0.14], [0.102, -0.09], [0.1, -0.03], [0.082, -0.02]], 'bone', 10), ...[-0.2, -0.27, -0.34].map((y) => plate(outline(-0.022, y - 0.006, 0.022, y - 0.006, 0.022, y + 0.006, -0.022, y + 0.006), 0.012, 'trim', 0.078))],
   /** verschneite Schiene mit Zapfen */ rimed: () => [lathe([[0.07, -0.42], [0.057, -0.35], [0.073, -0.12], [0.08, -0.03], [0.066, -0.02]], 'steel', 9), lathe([[0.084, -0.06], [0.092, -0.025], [0.07, 0.0]], 'edge', 9), ...[0.15, 0.9, -0.6].map((a, i) => icicle(Math.sin(a) * 0.078, -0.05, [0.17, 0.12, 0.13][i]!, 0.018, Math.cos(a) * 0.078)), band(-0.34, 0.068, 0.026)],
   /** Kufe unter dem Fuß, vorn eingerollt */ runners: () => [lathe([[0.072, -0.42], [0.06, -0.34], [0.074, -0.1], [0.084, -0.04], [0.07, -0.03]], 'grip', 9), ...furRing(-0.05, 0.078, 0.04, 8), skid(-0.56, -0.2, 0.27, 0.105, 0.026), ...[-0.06, 0.12].map((z) => tube([[0, -0.44, z], [0, -0.55, z]], 0.012, 'trim', 4)), band(-0.32, 0.07, 0.024)],
+  sand: () => sandBoot(),
   /** Nebelmeer */ seaboots: seaBoot, deck: deckShoe,
 } satisfies Record<string, () => Solid[]>;
 export type Boot = keyof typeof BOOTS;
@@ -143,6 +150,7 @@ export const BACKS = {
   /** Gerollte Decke, daneben eine kleine Laterne */ bedroll: () => [group([0, -0.02, -0.08], [lathe([[0.05, -0.2], [0.075, -0.19], [0.075, 0.19], [0.05, 0.2]], 'cloth', 9), ...[-0.12, 0.12].map((y) => band(y, 0.083, 0.03, 'grip', 9))], [0, 0, PI / 2]), group([0.2, -0.2, -0.08], lamplet('steel'), undefined, 0.2)],
   /** Bruchstück eines Webrahmens aus Zapfen */ loom: () => [...both(tube([[0.05, -0.05, -0.03], [0.22, 0.14, -0.1], [0.2, 0.42, -0.12]], [0.022, 0.018, 0.006], 'steel')), tube([[-0.21, 0.27, -0.12], [0.21, 0.27, -0.12]], 0.012, 'steel'), ...[-0.15, -0.075, 0, 0.075, 0.15].map((x, i) => icicle(x, 0.27, [0.16, 0.24, 0.3, 0.22, 0.18][i]!, 0.017, -0.12))],
   /** Rauchkessel mit Rohr und Klappe */ kettle: () => [group([0, 0.08, -0.22], [lathe([[0.07, -0.2], [0.13, -0.14], [0.145, 0.02], [0.11, 0.14], [0.06, 0.18]], 'dark', 10), band(-0.02, 0.152, 0.03, 'trim', 10), band(0.13, 0.12, 0.022, 'trim', 10), plate(outline(-0.055, -0.13, 0.055, -0.13, 0.05, -0.06, -0.05, -0.06), 0.27, 'glow')]), group([0.09, 0.28, -0.22], [tube([[0, -0.08, 0], [0.02, 0.06, 0], [0.09, 0.13, 0], [0.09, 0.26, 0]], [0.04, 0.036, 0.034, 0.04], 'dark', 7), ring([0.09, 0.26, 0], 0.04, 0.012, 'trim', 'y')]), ...both(tube([[0.09, 0.17, -0.2], [0.13, 0.17, -0.05], [0.15, 0.05, 0.02]], 0.014, 'grip'))],
+  jug: () => waterJug(), mirrorfan: () => mirrorWreath(5, 0.24, 0.075, -0.1),
   /** Nebelmeer */ anchor: anchorBack, mast: mastBack, sailcape: sailCape,
 } satisfies Record<string, () => Solid[]>;
 export type Back = keyof typeof BACKS;

@@ -1,20 +1,23 @@
-/** Gespräche zum Nebelmeer: Reesas Gerücht, Corvins Familie, dazu Frauke und Onno, die nach dem Sieg über Runa in die Zuflucht ziehen. */
-import { SEA_READY } from '../stages';
+/** Gespräche zum Nebelmeer: Reesas Gerücht, Corvins Familie, dazu Swantje und Onno, die nach dem Sieg über Runa in die Zuflucht ziehen. */
+import { SEA_READY, UNDERCITY_READY } from '../stages';
 import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
-const after = { needs: [B.captain] }, rumor = { needs: [B.heart], until: B.captain };
+const after = { needs: [B.captain] }, smiths = ['boss_chain_father', 'boss_chain_daughter'], rumor = { needs: smiths, until: B.captain };
 const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   veyra: {
     talks: [
-      talk('talk_veyra_sea', { needs: [B.heart, 'talk_veyra_after_heart'], until: B.captain }, {
+      talk('talk_veyra_sea', { needs: [...smiths, 'talk_veyra_chain_after'], until: B.captain }, {
         a: { tone: 'think', text: 'Ich war sieben, als es dunkel wurde. Damals sind neunzehn Schiffe vor den Toten aufs Meer geflohen. Dann kam der Nebel, und wir haben nie wieder von ihnen gehört.', options: [['Und jetzt?', 'light']] },
         light: { tone: 'surprised', text: 'Seit die Sonne scheint, reißt der Nebel auf. Gestern Nacht habe ich draußen Lichter gesehen, die sich bewegen. Dort leben Menschen, und sie wissen nicht, dass es wieder Tage gibt!', options: [['Wie kommen wir zu ihnen?', 'boat']] },
         boat: { tone: 'neutral', text: 'Am Steg liegt ein Ruderboot. Auf drei Inseln stehen alte Signalfeuer. Brennen sie, wissen alle: Die Küste ist sicher. Wählt am Portal „Das Nebelmeer“ und zündet sie an.', options: [['Wir rudern hinaus.']] },
       }),
       talk('talk_veyra_sea_after', after, {
-        a: { tone: 'happy', text: 'Heute früh sind zwei Boote gekommen, mit elf Leuten! Ein alter Mann hat den Sand geküsst. Und Runa hat ihr Wort wirklich hundert Jahre lang gehalten?', options: [['Ja. Und sie hat uns diesen Schlüssel gegeben.', 'key']] },
+        a: { tone: 'happy', text: 'Heute früh sind zwei Boote gekommen, mit elf Leuten! Ein alter Mann hat den Sand geküsst. Und Runa hat ihr Wort wirklich hundert Jahre lang gehalten?', options: UNDERCITY_READY ? [['Ja. Und sie hat uns diesen Schlüssel gegeben.', 'key']] : [['Bis sie die Sonne gesehen hat.']] },
+        // Hinweis auf die nächste Etappe
+        ...(UNDERCITY_READY ? {
         key: { tone: 'think', text: 'Zeigt mal her. Das ist das Wappen vom Rat von Valtheris! Der Schlüssel gehört zur Unterstadt, den großen Kellern unter den Häusern. Meine Mutter hat immer gesagt, dass sie leer sind.', options: [['Bist du dir da sicher?', 'below']] },
         below: { tone: 'sad', text: 'Nein. Warum gibt man einen Schlüssel für leere Keller auf ein Schiff, das nie zurückkommt? Hebt ihn gut auf. Ich frage die Leute von den Inseln, was sie noch wissen.', options: [['Wir passen darauf auf.']] },
+        } : {}),
       }),
     ],
     idle: [
@@ -24,34 +27,36 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   },
   corvin: {
     talks: [
-      talk('talk_corvin_family', { needs: [B.captain, 'talk_frauke_falk'] }, {
+      talk('talk_corvin_family', { needs: [B.captain, 'talk_swantje_falk'] }, {
         a: { tone: 'surprised', text: 'Da ist eine Frau aus dem Boot gestiegen und hat gesagt, sie heißt Falk. So wie ich! Ich habe ihr vor Schreck einen Topf geschenkt. Geschenkt!', options: [['Sie ist deine Verwandte.', 'who'], ['Was hat sie gesagt?', 'who']] },
-        who: { tone: 'sad', text: 'Mein Großvater hatte eine Schwester, Elske. Sie ist auf das letzte Schiff gestiegen, und er hat jeden Abend eine Kerze ins Fenster gestellt. Frauke ist ihre Enkelin.', options: [['Dann hast du jetzt eine Familie.', 'home']] },
+        who: { tone: 'sad', text: 'Mein Großvater hatte eine Schwester, Elske. Sie ist auf das letzte Schiff gestiegen, und er hat jeden Abend eine Kerze ins Fenster gestellt. Swantje ist ihre Enkelin.', options: [['Dann hast du jetzt eine Familie.', 'home']] },
         home: { tone: 'happy', text: 'Eine Cousine zweiten Grades, mit Hammer und schlechten Manieren! Sie sagt, mein Karren steht schief. Ich bin so glücklich, dass ich fast die Preise gesenkt hätte.', options: [['Fast?', 'fast'], ['Wir freuen uns für dich.']] },
         fast: { tone: 'laugh', text: 'Wir sind Familie, aber wir sind doch nicht verrückt!', options: [['Da ist er wieder.']] },
       }),
     ],
     idle: [
       { ...rumor, tone: 'think', text: 'Meine Großeltern hießen Falk. Eine Schwester ist damals auf ein Schiff gestiegen. Falls ihr da draußen jemanden trefft, fragt bitte nach dem Namen.' },
-      { needs: ['talk_corvin_family'], tone: 'happy', text: 'Sonntags esse ich jetzt bei Frauke. Sie kocht furchtbar, und trotzdem war ich noch nie so gern irgendwo zum Essen.' },
+      { needs: ['talk_corvin_family'], tone: 'happy', text: 'Sonntags esse ich jetzt bei Swantje. Sie kocht furchtbar, und trotzdem war ich noch nie so gern irgendwo zum Essen.' },
     ],
   },
   ysolde: {
     talks: [
       talk('talk_ysolde_sea', after, {
-        a: { tone: 'happy', text: 'Neunzehn Schiffe, vier Inseln, und die Leute haben ihre eigenen Lieder! Ich habe schon drei Hefte voll geschrieben, und das war nur der erste Vormittag.', options: [['Was hast du herausgefunden?', 'key']] },
+        a: { tone: 'happy', text: 'Neunzehn Schiffe, vier Inseln, und die Leute haben ihre eigenen Lieder! Ich habe schon drei Hefte voll geschrieben, und das war nur der erste Vormittag.', options: UNDERCITY_READY ? [['Was hast du herausgefunden?', 'key']] : [['Lass uns die Lieder hören!']] },
+        ...(UNDERCITY_READY ? {
         key: { tone: 'think', text: 'In den Listen der Schiffe fehlen ganze Straßen von Valtheris! Hunderte Leute sind nie auf ein Schiff gestiegen, und keiner weiß, wo sie geblieben sind.', options: [['Wir haben einen Schlüssel zur Unterstadt.', 'names']] },
         names: { tone: 'surprised', text: 'Zur Unterstadt? Dann schreibe ich die Namen der Vermissten lieber sorgfältig ab. Ich habe das Gefühl, dass wir sie noch brauchen.', options: [['Gute Idee, Ysolde.']] },
+        } : {}),
       }),
     ],
     idle: [{ ...rumor, tone: 'happy', text: 'Mein Rat für das Nebelmeer: Achtet auf Ebbe und Flut! Bei Ebbe liegen Sandbänke und Schlick frei, und manche Gegner kommen dann nicht mehr weg.' }],
   },
-  brannoc: { talks: [], idle: [{ ...rumor, tone: 'neutral', text: 'Ein Boot verträgt keine Felsen. Rudert lieber den weiten Bogen, wenn die Planken schon knacken.' }, { ...after, tone: 'neutral', text: 'Frauke wollte dreihundert Nägel von mir. Ich habe ihr vierhundert gemacht, damit sie nicht noch mal fragen muss.' }] },
+  brannoc: { talks: [], idle: [{ ...rumor, tone: 'neutral', text: 'Ein Boot verträgt keine Felsen. Rudert lieber den weiten Bogen, wenn die Planken schon knacken.' }, { ...after, tone: 'neutral', text: 'Swantje wollte dreihundert Nägel von mir. Ich habe ihr vierhundert gemacht, damit sie nicht noch mal fragen muss.' }] },
   maera: { talks: [], idle: [{ ...after, tone: 'happy', text: 'Letzte Nacht kam Runa vorbei. Sie hat gefragt, ob alle gut angekommen sind. Ich habe gezählt und Ja gesagt, da hat sie salutiert.' }] },
   talla: { talks: [], idle: [{ ...rumor, tone: 'happy', text: 'Rudern ist das beste Training! Zieht alle in dieselbe Richtung, dann fliegt das Boot. Zieht ihr durcheinander, dreht ihr euch im Kreis!' }] },
   guest_boathouse: {
-    talks: [talk('talk_peer_brother', { needs: [B.captain, 'talk_guest_boathouse', 'talk_frauke_falk'] }, {
-      a: { tone: 'surprised', text: 'Ihr wart bei den Inseln? Mein Bruder ist damals mit einem der Boote weggekommen. Er war Fischer und hieß Falk, mit Vornamen. Hat dort jemand von ihm erzählt?', options: [['Frag Frauke, die kennt dort jeden.', 'b']] },
+    talks: [talk('talk_peer_brother', { needs: [B.captain, 'talk_guest_boathouse', 'talk_swantje_falk'] }, {
+      a: { tone: 'surprised', text: 'Ihr wart bei den Inseln? Mein Bruder ist damals mit einem der Boote weggekommen. Er war Fischer und hieß Falk, mit Vornamen. Hat dort jemand von ihm erzählt?', options: [['Frag Swantje, die kennt dort jeden.', 'b']] },
       b: { tone: 'happy', text: 'Das habe ich gleich gemacht! Er hat ihr als Kind das Netzeknüpfen beigebracht. Er ist alt geworden und hatte elf Enkel. So viel Gutes habe ich lange nicht an einem Tag gehört.', options: [['Das freut uns, Peer.']] },
     })],
     idle: [],
@@ -60,18 +65,18 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
 /** Gespräche vor das letzte hängen (es bleibt das letzte), Zeilen hinten an. */
 export const withSea = (n: NpcDef): NpcDef => { const s = SEA_READY ? SEA[n.id] : undefined; return s ? { ...n, talks: n.talks.length > 1 ? [...n.talks.slice(0, -1), ...s.talks, n.talks.at(-1)!] : [...n.talks, ...s.talks], idle: [...n.idle, ...s.idle] } : n; };
 
-/** Frauke und Onno: auf Heringsholm trifft man sie am Steg, nach dem Sieg über Runa im Hafen der Zuflucht. */
+/** Swantje und Onno: auf Heringsholm trifft man sie am Steg, nach dem Sieg über Runa im Hafen der Zuflucht. */
 export const ISLANDERS: NpcDef[] = [
   {
-    id: 'frauke', name: 'Frauke', role: 'Bootsbauerin', bye: 'Bis bald, Frauke.',
+    id: 'swantje', name: 'Swantje', role: 'Bootsbauerin', bye: 'Bis bald, Swantje.',
     talks: [
-      talk('talk_frauke_falk', { needs: ['isle_holm'] }, {
-        a: { tone: 'surprised', text: 'Ein Boot! Aus dem Nebel! Wer seid ihr, und warum ist es am Himmel so hell? Ich heiße Frauke Falk und baue hier Boote, aber hinausfahren darf damit niemand.', options: [['Das Helle ist die Sonne. Es gibt wieder Tage.', 'sun'], ['Falk? So heißt auch ein Freund von uns.', 'falk']] },
+      talk('talk_swantje_falk', { needs: ['isle_holm'] }, {
+        a: { tone: 'surprised', text: 'Ein Boot! Aus dem Nebel! Wer seid ihr, und warum ist es am Himmel so hell? Ich heiße Swantje Falk und baue hier Boote, aber hinausfahren darf damit niemand.', options: [['Das Helle ist die Sonne. Es gibt wieder Tage.', 'sun'], ['Falk? So heißt auch ein Freund von uns.', 'falk']] },
         falk: { tone: 'think', text: 'Wirklich? Meine Großmutter Elske hatte einen Bruder an der Küste. Sie hat bis zuletzt von ihm erzählt. Sagt eurem Freund, dass ich ihn gern kennenlernen würde.', options: [['Das machen wir. Und das Helle ist die Sonne.', 'sun']] },
         sun: { tone: 'happy', text: 'Die Sonne! Dann ist die Küste sicher, und wir dürfen heim! Dafür sind die Signalfeuer da. Aber an jedem steht jemand, der schon lange tot ist und keinen hinauslässt.', options: [['Wer steht bei euch?', 'net']] },
         net: { tone: 'sad', text: 'Sönke, der Netzmeister. Seine Söhne sind ertrunken, und jetzt fängt er jeden mit dem Netz ein. Wartet auf die Ebbe: Dann liegt der Schlick frei, und er rennt sich darin fest.', options: [['Danke. Wir zünden das Feuer an.']] },
       }),
-      talk('talk_frauke_harbor', { needs: [B.captain, 'talk_frauke_falk'] }, {
+      talk('talk_swantje_harbor', { needs: [B.captain, 'talk_swantje_falk'] }, {
         a: { tone: 'happy', text: 'Hier ist also die Küste! Ich habe mir einen Platz am Wasser ausgesucht, das wird unser Hafen. Euer Boot habe ich mir auch angesehen. Es schwimmt, mehr kann man nicht sagen.', options: [['Kannst du es besser machen?', 'boat']] },
         boat: { tone: 'neutral', text: 'Schneller, fester und mit mehr Platz! Dafür brauche ich Gold und Nebelbernstein, damit dichte ich die Fugen ab. Kommt einfach zum Bootssteg, dort zeige ich euch die Pläne.', options: [['Wir bringen dir Bernstein.']] },
       }),

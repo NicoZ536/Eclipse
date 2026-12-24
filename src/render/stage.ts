@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { GameSession } from '../contracts/app';
 import type { Actor, FigureLook, SimEvent } from '../contracts/sim';
-import { SEA_BOSS_IDS, SOLDIER_IDS, type RegionId } from '../contracts/ids';
+import { SMITH_IDS, SEA_BOSS_IDS, SOLDIER_IDS, type RegionId } from '../contracts/ids';
 import { hypot, lerp, lerpAngle } from '../core/math';
 import { captainsOf } from '../data/hunts/captains';
 import { HUNTS_READY } from '../data/stages';
@@ -49,7 +49,7 @@ function byDistance(l: Ranked[]) { for (let i = 1; i < l.length; i++) { const e 
 const MATES = () => Companions.all().map((c) => (c.look ? { id: c.id as string, look: c.look } : (c.id as string)));
 const HUB_FOLK = ['npc_brannoc', 'npc_ysolde', 'npc_maera', 'npc_corvin', 'npc_talla', 'npc_veyra'];
 /** Alles, was in einem Gebiet auftauchen kann: Gegner, Boss, Beschwörungen, dazu der Schattling, den Rufer und Ereignisse überall holen, und die Soldaten samt den Hauptleuten der Jagd. In der Zuflucht nur die Übungspuppe. */
-function castOf(region: RegionId): string[] { const r = Regions.find(region); return region === 'hub' ? ['training_dummy'] : [...(r?.enemies ?? []).map((e) => e.id as string), ...(r?.boss ? [r.boss] : []), ...(r?.mini ? [r.mini] : []), ...(region === 'mistsea' ? [...SEA_BOSS_IDS, 'boat_hull'] : []), ...(HUNTS_READY ? [...SOLDIER_IDS, ...captainsOf(region).map((c) => c.id as string)] : []), 'shadeling', ...Summons.all().map((s) => s.id as string).filter((s) => !s.startsWith('ward_'))]; }
+function castOf(region: RegionId): string[] { const r = Regions.find(region); return region === 'hub' ? ['training_dummy'] : [...(r?.enemies ?? []).map((e) => e.id as string), ...(r?.boss ? [r.boss] : []), ...(r?.mini ? [r.mini] : []), ...(region === 'skychain' ? SMITH_IDS : []), ...(region === 'mistsea' ? [...SEA_BOSS_IDS, 'boat_hull'] : []), ...(HUNTS_READY ? [...SOLDIER_IDS, ...captainsOf(region).map((c) => c.id as string)] : []), 'shadeling', ...Summons.all().map((s) => s.id as string).filter((s) => !s.startsWith('ward_'))]; }
 /** Alle Figuren der Welt: anlegen, bewegen, entfernen, Trefferstopp der Darstellung und schrittweises Vorladen. */
 export class FigureStage {
   readonly figs = new Map<number, Figure>(); private stops = new Map<number, number>(); /** laufende Nummer des Bildes, siehe `Figure.seenAt` */ private frame = 1; private queue: Steps | null = null; private uploads: Uploads; private party = false; /** Gruppennetze, auf die schon jemand wartet */ private wanted = new Map<FigureModel, boolean>(); /** `queue` baut für später */ private spare = false; /** … und zwar für dieses Gebiet */ private ahead: RegionId | null = null; private urgent: Steps | null = null; private rank: Ranked[] = []; /** Einträge der Rangliste zum Wiederverwenden */ private ranked: Ranked[] = []; /** Aussehen, mit dem eine Heldenfigur gebaut wurde */ private looks = new Map<number, string>(); /** Mitspieler, für den Bewuchs und Nebel ebenfalls weichen */ private mateId = 0; /** Begleiter dieses Aufbaus sind bereit */ private mates = false; /** Figuren späterer Gebiete sind begonnen */ private drafted = false; /** schon vorgebaute spätere Gebiete */ private scouted = new Set<RegionId>();
@@ -134,7 +134,7 @@ export class FigureStage {
    * Gerettete stehen nur im Hof, wenn einer der Spieler ihren Ort befreit hat, darum fehlen sie in HUB_FOLK. Wen der Spielstand schon kennt, der entsteht im ersten Bild der Karte, noch zur Ladezeit.
    * Kommt später jemand dazu, baut die Bühne in Scheiben, und die Figur erscheint, sobald ihr Modell steht (`Awaited` in figures/index.ts).
    */
-  private rescued(s: GameSession, first: boolean) {
+  private freed(s: GameSession, first: boolean) {
     const q = this.q(); let ids: string[] | null = null; const want = (id: unknown) => { if (typeof id === 'string' && isGuest(id) && !hasNpc(id, q)) (ids ??= []).push('npc_' + id); };
     for (const i of s.state.interactables ?? []) if (i.kind === 'npc') want(i.data.npc); if (first && s.map?.regionId === 'hub') for (const a of s.state.actors) for (const f of a.setup?.story ?? []) if (f.startsWith('door_')) want('guest_' + f.slice(5));
     if (!ids) return; if (first) for (const _ of prewarmFigures(new Set<string>(ids), q)); else this.urgent ??= this.prepare(ids, q);
@@ -152,7 +152,7 @@ export class FigureStage {
     const { figs, u } = this, frame = ++this.frame, actors = s.state.actors, al = s.alpha, view = viewActor(s), first = !this.mates; let mate = false;
     // Im Raum kann jederzeit ein Begleiter dazukommen (ein Mitspieler geht, der Begleiter wechselt). Darum entstehen alle im ersten Bild der Karte, noch zur Ladezeit.
     if (!this.mates) { this.mates = true; if (s.role !== 'solo') for (const _ of prewarmFigures(MATES(), this.q())); }
-    this.rescued(s, first);
+    this.freed(s, first);
     if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) draftFigures(castOf(r), this.q()); }
     this.mateId = view ? this.nearestMate(s, view) : 0;
     for (const a of actors) {

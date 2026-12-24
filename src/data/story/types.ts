@@ -30,10 +30,10 @@ export interface NpcDef {
 
 export const BOSS_FLAG = {
   stag: 'boss_hollow_stag', guardian: 'boss_fallen_guardian', oracle: 'boss_drowned_oracle', tyrant: 'boss_ash_tyrant', heart: 'boss_eclipse_heart',
-  /** Nebengebiet Frostkrone */ nurse: 'boss_frost_nurse',
-  /** Nebelmeer */ captain: 'boss_fleet_captain',
+  /** Nebengebiet Frostkrone */ nurse: 'boss_frost_nurse', /** Wüste am Leuchtturm */ keeper: 'boss_light_keeper', /** Nebelmeer */ captain: 'boss_fleet_captain',
 } as const;
 
+/** Brannoc hat den Klöppel gegossen: Die Glocke hängt im Hof (sim/world/hub) */ export const BELL_FLAG = 'talk_brannoc_links_12';
 /** Der Boss davor ist besiegt, für dieses Gebiet fehlt aber noch Level. Wird nie gespeichert, `buildSetup` leitet das Flag aus dem Spielstand ab. */
 export const waitFlag = (r: RegionId) => `wait_${r}`;
 

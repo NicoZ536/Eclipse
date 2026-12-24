@@ -71,8 +71,8 @@ export function boulder(k: Kit, x: number, y: number, z: number, s: number, seed
 /** hängende Blattranke vor einer Fläche */
 export function hang(k: Kit, x: number, y: number, z: number, len: number, c = k.t.leafB) { k.add(leafString([[x, y, z - 0.12], [x + 0.05, y - 0.06, z + 0.04], [x + k.rnd(-0.12, 0.12), y - len * 0.55, z + 0.05], [x + k.rnd(-0.15, 0.15), y - len, z + 0.03]], 0.24, 0.27, () => k.r.next(), 0.7), k.leaf({ sway: 0, c, move: flutter(y, len, 0, x * 0.31 + y * 0.17, Math.min(0.09, 0.02 + len * 0.05)) })); }
 
-/** Schneelast der Frostkrone; `moss` ist dort die Schneefarbe */
-export const snowPaint = (k: Kit, o: Partial<Paint> = {}): Paint => ({ c: k.t.moss, lo: '#7f91b8', smooth: true, surf: SURF.leaf, gloss: 0, vary: 0.04, edge: 0.12, noAo: true, ...o });
+/** Schneelast der Frostkrone, angewehter Sand der Wüste; `moss` ist dort die Farbe der Auflage */
+export const snowPaint = (k: Kit, o: Partial<Paint> = {}): Paint => ({ c: k.t.moss, lo: k.t.id === 'lightsands' ? '#8a6250' : '#7f91b8', smooth: true, surf: SURF.leaf, gloss: 0, vary: 0.04, edge: 0.12, noAo: true, ...o });
 /** Eiszapfen und Eiskrusten: matt, heller Grat */
 export const icePaint = (k: Kit, o: Partial<Paint> = {}): Paint => ({ c: '#c3dcea', lo: '#6f94b6', surf: SURF.plain, gloss: 0, vary: 0.12, edge: 0.5, noAo: true, ...o });
 /**

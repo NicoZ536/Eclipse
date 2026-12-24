@@ -6,6 +6,8 @@ import type { Actor, Interactable } from '../../contracts/sim';
 import type { World } from '../World';
 import { dist2 } from '../../core/math';
 import { InteractableHandlers } from '../registry';
+import type { Carry } from './carry';
+import { upTo, whole } from './events/keep';
 
 /** Radius der Wärme um jedes Feuer; die Darstellung zeichnet denselben Kreis */ export const WARMTH = 5;
 /** Punkte je Sekunde: eine Stufe sind 20 */ const FREEZE = 1.8, THAW = 34;
@@ -13,6 +15,7 @@ import { InteractableHandlers } from '../registry';
 /** Stufe, ab der die Ausdauer langsamer kommt, ab der man langsamer geht, ab der man erfriert */ export const STAGE = { tired: 3, stiff: 4, frozen: 5 } as const;
 /** Verlust je Sekunde in der letzten Stufe; unter diesem Anteil hört er auf, denn Kälte allein tötet nicht */ const LOSS = 0.012, FLOOR = 0.35;
 
+/** So viel schneller friert, wer seinen Mantel verschenkt hat */ export const FAST = 1.5;
 export const isCold = (w: World) => w.state.spec.regionId === 'frostcrown';
 export const bowls = (w: World): Interactable[] => w.state.interactables.filter((i) => i.kind === 'firebowl');
 /** Zündet oder löscht eine Schale. */
@@ -57,3 +60,13 @@ export function updateCold(w: World, dt: number) {
   if (w.state.tick % 6 === 0) for (const a of w.state.actors) if (a.team === 'foes' && a.mem.iced && a.shield > 0 && isWarm(w, a.x, a.z)) a.shield = Math.max(0, a.shield - a.stats.maxHp * 0.12 * dt * 6);
 }
 InteractableHandlers.add('firebowl', { canUse: (_w, i) => i.state === 0, use(w, i) { setBowl(w, i, true); w.state.run.fires = (w.state.run.fires ?? 0) + 1; } });
+/** Umzug der Mission: Kälte, Feuerzähler und der Friede mit dem Rudel. Eine Schale anzuzünden dauert, und den Leithund gibt es nur, wo sein Ereignis vorbei ist. */
+export const coldCarry: Carry = {
+  id: 'cold', run: ['fires', 'frozen'], mem: ['houndFriend'], hero: ['cold', 'coldRate', 'coldTold'],
+  things: { firebowl: (w, i, raw) => { if (raw.s === 1) { i.state = 1; i.prompt = ''; } } },
+  give: (w, a) => (isCold(w) ? { cold: Math.round(a.mem.cold ?? 0), warm: Math.round((a.statuses.find((s) => s.id === 'warm')?.t ?? 0) * 10) / 10, fast: !!a.mem.coldRate, told: !!a.mem.coldTold, fires: w.state.run.fires ?? 0, frozen: !!w.state.run.frozen, hounds: !!w.mem.houndFriend } : null),
+  take(w, a, raw, time) {
+    if (!isCold(w)) return; if (raw.told === true) a.mem.coldTold = true; a.mem.cold = upTo(raw.cold, 100); show(w, a); const warm = upTo(raw.warm, WARM); if (warm) w.status(a, 'warm', warm); if (raw.fast === true) a.mem.coldRate = FAST;
+    const fires = whole(raw.fires, 5 + Math.floor(time / 4)); if (fires) w.state.run.fires = fires; if (raw.frozen === true) w.state.run.frozen = true; if (raw.hounds === true && w.state.interactables.some((i) => i.data.event === 'frost_hound' && i.state === 2)) w.mem.houndFriend = true;
+  },
+};

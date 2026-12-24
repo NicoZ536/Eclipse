@@ -43,10 +43,10 @@ describe('Fahrt zieht um', () => {
 });
 describe('Erfundene Fahrt', () => {
   it('kein Feuer ohne gewonnene Insel, kein Weg zu Runa ohne zwei Feuer', () => {
-    const { w } = start(), watch = w.map.rooms.filter((r) => isleOf(r) === 'watch').map((r) => r.id), at = port(w, 'watch'), { n, b } = take(w, pack(w, (h) => { h.run.sea.lit = ['holm', 'reef', 'wrecks']; h.run.discovered.push(...watch); h.run.sea.boat = { ...h.run.sea.boat, at }; h.run.sea.port = at; const l = w.map.sea!.landings[at]!; h.hero.x = l.x; h.hero.z = l.z; }));
+    const { w } = start(), watch = w.map.rooms.filter((r) => isleOf(r) === 'watch').map((r) => r.id), at = port(w, 'watch'), { n, b } = take(w, pack(w, (h) => { h.world.mem.stages.sea.lit = ['holm', 'reef', 'wrecks']; h.run.discovered.push(...watch); h.world.mem.stages.sea.boat = { ...h.world.mem.stages.sea.boat, at }; h.world.mem.stages.sea.port = at; const l = w.map.sea!.landings[at]!; h.hero.x = l.x; h.hero.z = l.z; }));
     expect(n.state.run.sea!.lit).toEqual([]); expect(n.mem.keysLeft).toBe(2); expect(n.state.run.discovered.some((id) => watch.includes(id))).toBe(false); expect(boatIn(n).data.at).toBe(0); expect(isleOf(n.map.rooms.find((r) => r.id === n.room(b.x, b.z)) ?? { tags: [] })).not.toBe('watch');
   });
   it('ein Boot an Land liegt wieder am Steg, und Unsinn schadet nicht', () => {
-    const { w } = start(), r = w.map.rooms.find((q) => isleOf(q) === 'holm')!; for (const sea of [{ boat: { x: r.x, z: r.z, rot: 0, hull: 50 } }, null, 7, [], { boat: null, lit: 'x', turn: Infinity, port: -3 }, { boat: { x: 1e9, z: NaN, hull: 1e9 }, turn: 1e5, sunk: -1 }]) { const { n } = take(w, pack(w, (h) => { h.run.sea = sea; })), b = boatIn(n); expect(b.state).toBe(0); expect(b.data.at).toBe(0); expect(b.data.hull).toBeLessThanOrEqual(100); expect(n.state.run.sea!.turn).toBeLessThanOrEqual(n.state.time + 50); for (let k = 0; k < 10; k++) n.step(); expect(Number.isFinite(b.x)).toBe(true); }
+    const { w } = start(), r = w.map.rooms.find((q) => isleOf(q) === 'holm')!; for (const sea of [{ boat: { x: r.x, z: r.z, rot: 0, hull: 50 } }, null, 7, [], { boat: null, lit: 'x', turn: Infinity, port: -3 }, { boat: { x: 1e9, z: NaN, hull: 1e9 }, turn: 1e5, sunk: -1 }]) { const { n } = take(w, pack(w, (h) => { h.world.mem.stages.sea = sea; })), b = boatIn(n); expect(b.state).toBe(0); expect(b.data.at).toBe(0); expect(b.data.hull).toBeLessThanOrEqual(100); expect(n.state.run.sea!.turn).toBeLessThanOrEqual(n.state.time + 50); for (let k = 0; k < 10; k++) n.step(); expect(Number.isFinite(b.x)).toBe(true); }
   });
 });

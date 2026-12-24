@@ -1,11 +1,13 @@
 /** Verhalten der Sets mit eigenem Fundort (Definitionen und die drei älteren Sets: data/legendaries.ts). `value` steht dort je Bonus. */
 import type { EffectDef } from '../../contracts/defs';
+import { angleTo } from '../../core/math';
 import { healActor } from '../../sim/combat/damage';
 import { fv } from '../../sim/combat/effects';
 import { burst, callSpirit, field, giveUlt, spiritsOf } from '../../sim/combat/kit';
 import { effect } from './build';
 import { countHits, gate, partnerNear } from './procs';
 import { every, fighting, within } from './relics3';
+import { lightLane } from './relics4';
 import { SPRINT, WET, arm, less, life, mayHeavy, more, payOut, reelIn, shelter, sprintFor, walked } from './relics';
 
 const STONES = 5, STONE_WARD = 3, DARK_TIME = 5, DIGGERS = 6, ROAD_STEP = 60, PAIR = 6;
@@ -72,4 +74,7 @@ effect(
       if (life(a) < 1 && within(a, a.mem.setLamp) && gate(w, a, 'setLampHeal', 1)) healActor(w, a, a, a.stats.maxHp * 0.01, true);
     },
     outgoing: ({ a, value }) => (within(a, a.mem.setLamp) ? more(value) : 1) },
+  // ---------------------------------------------------------- Die Zunft der Lampenmacher
+  { id: 'set_lampwrights_2', stats: (s, v) => { s.critChance += v / 100; s.elem.fire += 0.1; } },
+  { id: 'set_lampwrights_4', onTick: ({ w, a, value }) => { let t = null as ReturnType<typeof w.nearest>; if (every(w, a, 'setBeam', 8, () => !!(t = w.nearest(a.x, a.z, 10, (b) => b.team !== a.team && !!b.mem.alert)))) lightLane(w, a, a.x, a.z, angleTo(a.x, a.z, t!.x, t!.z), 10, 3, value / 100, 2, 'mirror_flash'); } },
 );

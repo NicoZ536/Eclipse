@@ -198,6 +198,23 @@ const proofs: Record<string, () => void> = {
   lg_smoke_kettle: () => {
     const s = gear('lg_smoke_kettle'), v = part('lg_smoke_kettle'), t = foe(s.w, s.p, 2.5), far = foe(s.w, s.p, 5), take = () => mean(120, () => { s.p.hp = s.p.stats.maxHp; return strike(s, null, 10); }); about(strike(s, null, 10), 10); run(s.w, 0.1); about(take(), 10 * (1 - v), 0.02); s.p.x = s.p.px -= 4; about(take(), 10, 0.02); s.p.x = s.p.px += 4; run(s.w, 5.2); about(power(s, t), 5 * 0.3); expect(power(s, far)).toBe(0); expect(s.w.state.zones).toHaveLength(0); about(take(), 10, 0.02); expect(s.w.state.zones).toHaveLength(0); run(s.w, 5); strike(s, null, 10); expect(s.w.state.zones).toHaveLength(1);
   },
+  // ---------------------------------------------------------- Wüste am Leuchtturm
+  lg_marshal_chain: () => {
+    const s = gear('lg_marshal_chain'), v = part('lg_marshal_chain'), t = foe(s.w, s.p, 2), near = foe(s.w, s.p, 6), third = foe(s.w, s.p, 8.5); hit(s, t); expect(power(s, near)).toBe(0); // nur ein schwerer Angriff kettet
+    hit(s, t, { heavy: true, amount: 0.001 }); let a = power(s, t), b = power(s, near); hit(s, t, { amount: 4 }); about((power(s, near) - b) / (power(s, t) - a), v); a = power(s, t); b = power(s, near); hit(s, near, { amount: 4 }); about((power(s, t) - a) / (power(s, near) - b), v); expect(power(s, third)).toBe(0);
+    const ev = run(s.w, 5.1); expect(fx(ev, 'chain_bind')).toBe(1); expect(fx(ev, 'chain_taut')).toBeGreaterThan(5); b = power(s, near); hit(s, t, { heavy: true }); hit(s, t); expect(power(s, near)).toBe(b); run(s.w, 1); hit(s, t, { heavy: true, amount: 0.001 }); hit(s, t); expect(power(s, near)).toBeGreaterThan(b);
+    const lone = gear('lg_marshal_chain'), x = foe(lone.w, lone.p, 2), off = foe(lone.w, lone.p, 9.5); hit(lone, x, { heavy: true }); hit(lone, x); expect(power(lone, off)).toBe(0);
+  },
+  lg_nesrin_lens: () => {
+    const s = gear('lg_nesrin_lens'), v = part('lg_nesrin_lens'), calm = fx(run(s.w, 1.5), 'lens_ready'), t = foe(s.w, s.p, 2), row = foe(s.w, s.p, 8), side = foe(s.w, s.p, 5, 2.5), far = foe(s.w, s.p, 11), tap = () => hit(s, t, { amount: 0.001 }); expect(calm).toBe(0); // ohne Kampf sammelt sie nicht
+    for (const x of [t, row, side, far]) x.mem.alert = true; run(s.w, 0.8); tap(); expect(power(s, row)).toBe(0); expect(fx(run(s.w, 0.5), 'lens_ready')).toBe(1); tap(); about(power(s, row), v); about(power(s, t), v, 0.08); expect(has(row, 'dazzled')).toBe(true); expect([power(s, side), power(s, far)]).toEqual([0, 0]);
+    const once = power(s, row); run(s.w, 4.5); tap(); expect(power(s, row)).toBe(once); run(s.w, 1.7); expect(has(row, 'dazzled')).toBe(false); tap(); about(power(s, row), 2 * v);
+    const m = gear('lg_nesrin_lens'), e = foe(m.w, m.p, 2); e.mem.alert = true; walk(m, 3); expect(m.p.mem.lgLens).toBeFalsy(); // im Laufen auch nicht
+  },
+  lg_last_daylight: () => {
+    const s = gear('lg_last_daylight'), v = part('lg_last_daylight'), calm = fx(run(s.w, 6), 'daylight_sweep'), l = [foe(s.w, s.p, 4), foe(s.w, s.p, -3, 3), foe(s.w, s.p, 0, -6)], far = foe(s.w, s.p, 9); expect(calm).toBe(0); for (const t of [...l, far]) t.mem.alert = true;
+    let blind = false; for (let i = 0; i < 47; i++) { run(s.w, 0.1); blind ||= l.some((t) => has(t, 'dazzled')); } expect(blind).toBe(true); for (const t of l) about(power(s, t), v); expect(power(s, far)).toBe(0); run(s.w, 5); for (const t of l) about(power(s, t), 2 * v); s.p.hp = s.p.stats.maxHp * 0.3; run(s.w, 5); for (const t of l) about(power(s, t), 4 * v, 0.3);
+  },
   // ---------------------------------------------------------- Nebelmeer
   lg_cast_net: () => {
     const s = gear('lg_cast_net'), v = part('lg_cast_net'), t = foe(s.w, s.p, 8), o = foe(s.w, s.p, 0, 8), shoot = (from: Actor, dir: number, x = from.x, z = from.z) => s.w.spawnProjectile({ look: 'arrow', element: 'physical', team: 'foes', ownerId: from.id, x, z, dir, speed: 14, life: 2, radius: 0.3, pierce: 0, homing: 0, targetId: 0, mem: { spec: { amount: 10, flat: true, element: 'physical', canCrit: false } } }), full = s.p.hp;

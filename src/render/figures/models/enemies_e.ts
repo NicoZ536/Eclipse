@@ -1,21 +1,19 @@
-/** Nebelmeer: Matrose, Krabbe, Möwe, Ankerträger, Sängerin, Fischer, Aal und der Bootsrumpf als Deckung. Aufbau je Figur in eigenen Dateien. */
+/** Gegner der Wüste am Leuchtturm. Material: Sand, Messing, Leinen, Glas, Knochen. */
 import type { Builder } from './index';
-import { shellCrab } from './enemies_e_crab';
-import { stormGull } from './enemies_e_gull';
-import { anchorHauler } from './enemies_e_hauler';
-import { lureFisher } from './enemies_e_fisher';
-import { boatHull } from './enemies_e_hull';
-import { creekEel } from './enemies_e_eel';
-import { wreckSailor } from './enemies_e_sailor';
-import { fogSinger } from './enemies_e_singer';
+import { glassBeetle } from './enemies_e_beetle';
+import { sandJackal } from './enemies_e_jackal';
+import { mirrorBearer } from './enemies_e_mirror';
+import { lampMoth } from './enemies_e_moth';
+import { oilCarrier } from './enemies_e_oil';
+import { tombGuard } from './enemies_e_tomb';
+import { duneWalker } from './enemies_e_walker';
 
 export const ENEMIES_E: Record<string, Builder> = {
-  wreck_sailor: (_look, detail) => wreckSailor(detail),
-  shell_crab: (_look, detail) => shellCrab(detail),
-  storm_gull: (_look, detail) => stormGull(detail),
-  anchor_hauler: (_look, detail) => anchorHauler(detail),
-  fog_singer: (_look, detail) => fogSinger(detail),
-  lure_fisher: (_look, detail) => lureFisher(detail),
-  creek_eel: (_look, detail) => creekEel(detail),
-  boat_hull: (_look, detail) => boatHull(detail),
+  dune_walker: (_l, detail) => duneWalker(detail),
+  sand_jackal: (_l, detail) => sandJackal(detail),
+  glass_beetle: (_l, detail) => glassBeetle(detail),
+  mirror_bearer: (_l, detail) => mirrorBearer(detail),
+  lamp_moth: (_l, detail) => lampMoth(detail),
+  oil_carrier: (_l, detail) => oilCarrier(detail),
+  tomb_guard: (_l, detail) => tombGuard(detail),
 };

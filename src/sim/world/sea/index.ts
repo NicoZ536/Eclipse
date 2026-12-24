@@ -74,6 +74,7 @@ function mark(w: World) {
   for (const l of landings(w)) { const want = sailing && l === at ? (sealed(w, l.data.isle) ? 'Zu dichter Nebel' : 'Alle an Land') : ''; if (l.prompt !== want) l.prompt = want; l.radius = want ? REACH + 3 : 1.2; }
 }
 
+// ---------------------------------------------------------------- Umzug der Mission (../carry), nur mit allen an Land
 // ---------------------------------------------------------------- Signalfeuer
 const FIRE_AT: Record<IsleId, string> = { holm: 'auf Heringsholm', reef: 'am Glockenriff', wrecks: 'am Wrackstrand', watch: 'auf Runas Wacht' };
 /** Der Kampf um ein Feuer ist gewonnen: Es kann angezündet werden. */

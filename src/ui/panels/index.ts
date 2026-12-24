@@ -13,10 +13,10 @@ import { settingsPanel } from './settings';
 import { guidePanel } from './guide';
 import { newsPanel } from './news';
 import { boardPanel } from './board';
-import { harborPanel } from './harbor';
 import { friendsPanel } from '../social/friends';
 import { personPanel } from '../social/person';
 import { chatPanel } from '../social/chat';
+import { harborPanel } from './harbor';
 
 const PANELS: Record<PanelName, (ui: Ui, arg?: string) => View> = { inventory: inventoryPanel, character: characterPanel, map: mapPanel, smithy: smithyPanel, archive: archivePanel, sanctuary: sanctuaryPanel, market: marketPanel, training: trainingPanel, board: boardPanel, harbor: harborPanel, portal: portalPanel, pause: pausePanel, settings: settingsPanel, guide: guidePanel, news: newsPanel, friends: friendsPanel, person: personPanel, chat: chatPanel };
 export const createPanel = (ui: Ui, name: PanelName, arg?: string): View => PANELS[name](ui, arg);

@@ -117,6 +117,6 @@ describe('Trupps', () => {
     const soldier = (id: string) => (SOLDIER_IDS as string[]).includes(id), roll = (on: boolean) => { const w = arenaWorld({ region: 'frostcrown', seed: 9 }); hero(w, 'guardian', 5); if (on) w.mem.soldiers = true; const l: boolean[] = []; for (let i = 0; i < 600; i++) { w.state.tick++; const d = 0.1 + (i % 9) * 0.1, a = compose(w, waveBudget(w, d), d), b = compose(w, waveBudget(w, d, 0.8), d), s = a.map((x) => soldier(x.id)); expect(new Set([...s, ...b.map((x) => soldier(x.id))]).size).toBe(1); if (d < 0.25) expect(s[0]).toBe(false); else l.push(s[0]!); if (s[0]) { expect(a.length).toBeGreaterThan(1); expect(a.filter((x) => x.id === 'sol_medic').length).toBeLessThan(2); } } return l.filter(Boolean).length / l.length; };
     expect(roll(false)).toBe(0); expect(roll(true)).toBeGreaterThan(0.13); expect(roll(true)).toBeLessThan(0.27);
   });
-  it('stehen in keiner Gebietsliste', () => { for (const r of Regions.all()) expect(r.enemies.some((e) => (SOLDIER_IDS as string[]).includes(e.id))).toBe(false); });
+  it('stehen in keiner Gebietsliste außer auf der Kette, die Karhaz’ Soldaten bewachen', () => { for (const r of Regions.all()) if (r.id !== 'skychain') expect(r.enemies.some((e) => (SOLDIER_IDS as string[]).includes(e.id))).toBe(false); });
   void drive;
 });

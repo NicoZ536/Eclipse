@@ -195,7 +195,7 @@ class Checker {
       if (!lasting(z)) {
         if (t > z.arm + z.life + 0.1 || z.arm + z.life > 45)
           this.fail('Zone lebt zu lange', `${z.look} ${t.toFixed(2)} s, erlaubt ${z.arm + z.life}`);
-      } else if (owner && !owner.dead && !owner.downed) this.held.set(z.id, s.time);
+      } else if ((owner && !owner.dead && !owner.downed) || (!z.ownerId && z.tags.includes('mark')) /* Teil des Geländes, etwa ein Strudel */) this.held.set(z.id, s.time);
       else if (s.time - (this.held.get(z.id) ?? s.time - t) > 0.3) this.fail('Dauerzone ohne Träger', z.look);
     }
     for (const q of s.projectiles)
@@ -380,9 +380,9 @@ export function mission(seed: number, seconds: number): Report {
   const r = new Rng(hash2(seed, 0xf0cc)),
     cls = CLASS_IDS[seed % 4]!,
     weapon = CLASS_WEAPONS[cls][(seed >> 2) % 3]!,
-    region = EXPEDITION_REGIONS[(seed * 3 + (seed >> 4)) % 5]!,
+    region = EXPEDITION_REGIONS[(seed * 3 + (seed >> 4)) % EXPEDITION_REGIONS.length]!,
     mate = (seed + (seed >> 3)) % 6,
-    bossy = seed % 3 === 0;
+    bossy = seed % 3 === 0 && !!Regions.get(region).boss;
   const difficulty: DifficultyId = r.chance(0.7) ? 'wanderer' : r.pick(DIFFICULTY_IDS),
     level = r.int(1, 30),
     tough = r.pick([1, 4, 25]),
@@ -401,7 +401,7 @@ export function mission(seed: number, seconds: number): Report {
     w,
     `Startwert ${seed} (${cls}/${weapon}${q ? ` + ${cls2}` : mate < 4 ? ` + ${COMPANION_IDS[mate]}` : ''}, ${region}${bossy ? ' Boss' : ''}, Level ${level})`,
   );
-  const room = w.map.rooms.find((x) => (bossy ? x.type === 'boss' : x.type === 'combat'))!,
+  const room = (bossy ? w.map.rooms.find((x) => x.type === 'boss') : undefined) ?? w.map.rooms.find((x) => x.type === 'combat')!, // auf der Kette gibt es keinen Bossraum
     hands = [p, q].flatMap((a) => (a ? [{ a, h: { until: 0, buttons: 0, mx: 0, mz: 0, aim: 0 } as Hands, tune: a === p ? one : two }] : []));
   for (const a of w.state.actors) {
     const at = w.freeSpot(room.x + r.range(-4, 4), room.z + r.range(-4, 4), a.radius);

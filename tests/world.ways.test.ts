@@ -118,6 +118,6 @@ function detours(m: LevelMap): string[] {
 
 describe.each(EXPEDITION_REGIONS)('Wege %s', (region) => {
   const maps: LevelMap[] = [], all = () => { if (!maps.length) maps.push(...SEEDS.map((s) => generateLevel(spec(region, s)))); return maps; };
-  it('führen mit echter Bewegung zu Siegeln, Boss und Portal, auch für vier Helden', () => { expect(all().flatMap(duties)).toEqual([]); }, LIMIT);
+  /* Auf der Kette gibt es weder Siegel noch Boss am Ende; dort läuft der Bot in world.climb.play.test.ts */ if (region !== 'skychain') it('führen mit echter Bewegung zu Siegeln, Boss und Portal, auch für vier Helden', () => { expect(all().flatMap(duties)).toEqual([]); }, LIMIT);
   it('sind zwischen Räumen und durch Räume hindurch direkt', () => { expect(all().flatMap(detours)).toEqual([]); }, LIMIT);
 });

@@ -1,4 +1,4 @@
-/** Der Hafen am Alten Steg im Morgenlicht: Pfähle, Bootshaus, Onnos Kessel. Das Boot zeigt, was Frauke schon eingebaut hat. */
+/** Der Hafen am Alten Steg im Morgenlicht: Pfähle, Bootshaus, Onnos Kessel. Das Boot zeigt, was Swantje schon eingebaut hat. */
 import { dusk, STONE } from './stuffs';
 import { Etch, rect } from './etch';
 import { COPPER, LINEN, type Ware } from '../../wares/plate';

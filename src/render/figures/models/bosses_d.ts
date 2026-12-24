@@ -1,13 +1,6 @@
-/** Bosse des Nebelmeers: Sönke, Gesche, Harm und Kapitänin Runa */
+/** Bosse der Wüste am Leuchtturm: Kasimir, der Kettenführer, und Nesrin, die Lichtwärterin */
 import type { Builder } from './index';
-import { netMaster } from './bosses_d_net';
-import { fogRinger } from './bosses_d_ringer';
-import { wreckBosun } from './bosses_d_bosun';
-import { fleetCaptain } from './bosses_d_captain';
+import { lightKeeper } from './bosses_d_keeper';
+import { chainMarshal } from './bosses_d_marshal';
 
-export const BOSSES_D: Record<string, Builder> = {
-  net_master: (_l, detail) => netMaster(detail),
-  fog_ringer: (_l, detail) => fogRinger(detail),
-  wreck_bosun: (_l, detail) => wreckBosun(detail),
-  fleet_captain: (_l, detail) => fleetCaptain(detail),
-};
+export const BOSSES_D: Record<string, Builder> = { chain_marshal: (_l, detail) => chainMarshal(detail), light_keeper: (_l, detail) => lightKeeper(detail) };

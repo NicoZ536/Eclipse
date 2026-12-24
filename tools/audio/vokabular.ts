@@ -22,6 +22,7 @@ type Sources = Record<string, string>;
 
 /** Bewusst still, mit Grund. Alles andere muss klingen. */
 export const QUIET: Record<string, string> = Object.fromEntries(([
+  ['Zug der Kette: Rasseln und Ruck klingen als Effekt (chain_rattle, chain_yank); der Ring leuchtet nur', ['Fläche:chain_pull', 'Gegenstand der Welt:hold_ring']],
   ['Trefferbild eines Angriffs; dessen Zeichen klingt im selben Augenblick (KITS)', ['Effekt:arcane_beam', 'Effekt:cursed_chapter', 'Effekt:rune_ring', 'Effekt:soul_wave', 'Effekt:pass_through', 'Effekt:lament_round', 'Effekt:shield_crush']],
   ['gehört zur Ansage des Ultimates (cs_shade_ult, ar_nova_in)', ['Effekt:dance_gather', 'Effekt:eclipse_gather']],
   ['der Schritt klingt beim Wirken (sh_step)', ['Effekt:execution_dash']],
@@ -47,10 +48,12 @@ export const QUIET: Record<string, string> = Object.fromEntries(([
   ['steckt im Wurf des Kettenschmieds (mb_hook_throw)', ['Effekt:chain_hook']],
   ['klingt über sein eigenes Ereignis: shrine_bless, cleanse, chain_break, seal_break', ['Gegenstand der Welt:quest']],
   ['Teil des Bodens; was dort geschieht, klingt über mill_turn und mill_brake', ['Fläche:mill_floor']],
+  ['keine Fläche, sondern das Gestell der Glocke im Hof; sie klingt als home_bell', ['Fläche:bell_frame']],
   ['sicherer Platz, zeigt nur, wo man stehen kann', ['Fläche:bath_refuge', 'Fläche:straw_mat']],
-  ['der Held selbst hört den Zustand, am Gegner zeigt ihn das Bild', ['Zustand am Gegner:cold', 'Zustand am Gegner:warm', 'Zustand am Gegner:breathless']],
+  ['der Held selbst hört den Zustand, am Gegner zeigt ihn das Bild', ['Zustand am Gegner:cold', 'Zustand am Gegner:warm', 'Zustand am Gegner:breathless', 'Zustand am Gegner:heat', 'Zustand am Gegner:dazzled']],
   ['klingt über sein eigenes Ereignis: bowl_lit und fire_out', ['Gegenstand der Welt:firebowl']],
   ['klingt über sein eigenes Ereignis: ice_break und thaw', ['Gegenstand der Welt:ice_door']],
+  ['klingt über sein eigenes Ereignis: mirror_turn, stone_crack und stone_break', ['Gegenstand der Welt:stand_mirror', 'Gegenstand der Welt:wind_stone']],
   ['klingt über sein eigenes Ereignis: shrine', ['Gegenstand der Welt:shrine']],
   ['klingt über sein eigenes Ereignis: curse_bind', ['Gegenstand der Welt:cursed_shrine']],
   ['klingt über sein eigenes Ereignis: blood_rite', ['Gegenstand der Welt:blood_altar']],

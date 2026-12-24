@@ -20,7 +20,7 @@ import { bestiary, loreGroups } from '../src/ui/panels/buildings/library';
 import { PLACES } from '../src/ui/panels/buildings/realm';
 import { setupFor } from './helpers';
 
-const BUILD = { smithy: 3, archive: 3, sanctuary: 3, market: 3, training: 3, portal: 3 }, HINT = /Nebelmeer|Signalfeuer|Heringsholm|Glockenriff|Wrackstrand|Frauke|Onno|\bRuna\b|Sönke|\bGesche\b|\bHarm\b|Nebelbernstein|Strandgut/;
+const BUILD = { smithy: 3, archive: 3, sanctuary: 3, market: 3, training: 3, portal: 3 }, HINT = /Nebelmeer|Signalfeuer|Heringsholm|Glockenriff|Wrackstrand|Swantje|Onno|\bRuna\b|Sönke|\bGesche\b|\bHarm\b|Nebelbernstein|Strandgut/;
 const FOES = /^(wreck_|shell_crab|storm_gull|anchor_hauler|fog_|lure_fisher|creek_eel|net_master|fleet_captain|boat_hull)/;
 /** Ein Stand, der bei eingeschaltetem Nebelmeer entstanden ist */
 const known = () => { const p = newProfile(); for (const b of BOSS_IDS) p.story.bosses[b] = 'eclipse'; Object.assign(p.story.flags, { boss_fleet_captain: 1, boat_1: 1, meal_soup: 1, isle_holm: 1, n_signals: 4, talk_corvin_family: 1 }); p.story.lore.push('sea_1'); p.resources.seaamber = 40; return p; };
@@ -38,7 +38,7 @@ describe('Nebelmeer ausgeschaltet', () => {
   it('in der Zuflucht steht kein Hafen und kein Bewohner der Inseln', () => {
     const has = (f: string) => !!known().story.flags[f]; expect(harborOpen(has)).toBe(false); expect(boatLevel(has)).toBe(0); expect(mealOf(has)).toBeUndefined();
     const spec = { regionId: 'hub' as const, seed: 5, difficulty: 'wanderer' as const, buildings: BUILD }, w = new World(spec, generateLevel(spec)), setup = setupFor('guardian'); setup.story = Object.keys(known().story.flags); w.addPlayer(setup); for (let i = 0; i < 180; i++) w.step();
-    expect(w.state.interactables.filter((i) => i.kind === 'harbor' || /frauke|onno/.test(String(i.data.npc))).map((i) => i.kind)).toEqual([]);
+    expect(w.state.interactables.filter((i) => i.kind === 'harbor' || /swantje|onno/.test(String(i.data.npc))).map((i) => i.kind)).toEqual([]);
   });
   it('die alten Gebiete enthalten weder Boot noch Gezeiten', () => { for (const regionId of EXPEDITION_REGIONS) { const m = generateLevel({ regionId, seed: 9, difficulty: 'wanderer', buildings: BUILD }); expect(m.sea, regionId).toBeUndefined(); expect(m.interactables.some((i) => ['boat', 'landing', 'signal_fire', 'flotsam'].includes(i.kind))).toBe(false); } });
   it('seine Funde fallen nirgends, liegen in keinem Handel und kommen aus keiner Schmiede', () => {

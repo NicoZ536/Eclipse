@@ -175,7 +175,7 @@ describe('HUD: Siegel und Licht', () => {
   const z = (look: string, tags: string[], o: Partial<Zone> = {}) => ({ look, tags, team: 'heroes', progress: 0.5, ...o }) as Zone;
   it('Lichtkreise der Finsternis sind keine Siegel und bekommen eine eigene Zeile', () => {
     expect(isSeal(z('oath', ['seal']))).toBe(true); expect(isSeal(z('lone_light', ['light']))).toBe(false); expect(isSeal(z('oath', ['seal'], { team: 'foes' }))).toBe(false);
-    expect(lightLine([z('oath', ['seal'])])).toBe(''); expect(lightLine([z('fallen_light', ['light']), z('lone_light', ['light'])])).toBe('Bleibt im Licht'); expect(lightLine([z('shared_light', ['light'])])).toBe('Bleibt zusammen im Licht');
+    expect(lightLine([z('oath', ['seal'])])).toBe(''); /* Wüste: Lichtbahnen und Spiegel sind weder Zuflucht noch Siegel */ expect(lightLine([z('jar_beam', ['light']), z('open_lens', ['light'])])).toBe(''); expect(isSeal(z('mirror_ray', ['mark']))).toBe(false); expect(lightLine([z('fallen_light', ['light']), z('lone_light', ['light'])])).toBe('Bleibt im Licht'); expect(lightLine([z('shared_light', ['light'])])).toBe('Bleibt zusammen im Licht');
   });
 });
 

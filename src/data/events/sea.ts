@@ -143,7 +143,7 @@ addEvent({
 // ---------------------------------------------------------------- Die versunkene Truhe: nur bei Ebbe zu heben
 addEvent({
   id: 'sea_sunken', name: 'Die versunkene Truhe', room: 'event', weight: 5, regions: IN,
-  keep: {},
+  keep: { secret: true },
   place(s) { s.paint(3, GROUND.shallow, 0.5); centerpiece(s, 'anchor'); s.thing('event', 0, 0, { prompt: 'Nach der Truhe tauchen', hold: 1, radius: 1.7, data: { event: 'sea_sunken' } }); s.put('kelp', -1.8, 0.7); s.put('kelp', 1.6, -1.1); s.put('shells', 1.7, 1.2); s.put('rock', -1.9, -1.4); },
   use(w, i, a) {
     if (i.state === 2) return; if (!ebbing(w)) { const t = w.state.run.sea ? Math.max(1, Math.ceil(w.state.run.sea.turn - w.state.time)) : 0; w.toast(a.id, `Ihr seht eine Truhe unter Wasser, aber es ist zu tief. In ${t} Sekunden kommt die Ebbe.`, 'info'); fx(w, i, 'boat_push', 'physical', 1.5); return; }

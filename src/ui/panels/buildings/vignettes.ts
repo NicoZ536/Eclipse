@@ -140,6 +140,28 @@ function frostcrown() {
   return pl.strokes([[-92, 10, -34, 14, 0.2, 1.2], [36, 15, 92, 10, 1.2, 0.2], [-60, 17, -8, 18, 0.2, 0.9]]);
 }
 
+/** Die Kette hinauf: Glieder, so groß wie Häuser, steigen aus den Wolken; auf einem steht ein Amboss unter offenem Dach */
+function skychain() {
+  const pl = new Plate(), I = '#9a9bb0', H = '#d9d6cc', D = '#5d5c74', N = '#e4e2d8'; wash(pl, '#54527a55', 80, 26, -4, 47);
+  // Nachthimmel hinter den oberen Gliedern
+  for (const [x, y, r] of [[-46, -132, 2.4], [-24, -160, 1.7], [66, -112, 2], [-58, -96, 1.6], [16, -168, 1.5], [78, -146, 2.2]] as const) pl.line([[x - r, y], [x + r, y]], 0.9).line([[x, y - r * 1.4], [x, y + r * 1.4]], 0.9);
+  // ein Glied: hochkant als dünner Steg oder offen als Ring, gedreht um `a`
+  const turn = (pts: Pt[], x: number, y: number, a: number) => pts.map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)] as Pt), ring = (x: number, y: number, rx: number, ry: number, a: number, w: number) => {
+    const o = turn(oval(0, 0, rx, ry), x, y, a), loop = [...o, o[0]!]; pl.line(loop, w + 3).line(loop, w, I).line(turn(oval(-w * 0.12, -w * 0.2, rx, ry, 170, 300, 12), x, y, a), w * 0.24, H).line(turn(oval(w * 0.1, w * 0.18, rx, ry, 0, 110, 12), x, y, a), w * 0.3, D);
+  };
+  const bar = (x: number, y: number, l: number, a: number, w: number) => { const q = turn([[-l, 0], [l, 0]], x, y, a); pl.line(q, w + 3).line(q, w, I).line(turn([[-l, -w * 0.26], [l, -w * 0.26]], x, y, a), w * 0.22, H).line(turn([[-l, w * 0.28], [l, w * 0.28]], x, y, a), w * 0.26, D); };
+  ring(47, -148, 13, 8, -1.05, 5); bar(38, -128, 11, -1.1, 5.5); ring(27, -106, 17, 10.5, -1, 6.5); bar(12, -84, 14, -0.85, 7.5); ring(-14, -62, 25, 15, -0.55, 9); bar(-44, -36, 18, -0.75, 10.5); ring(-58, -10, 25, 15, -0.95, 11);
+  // Scholle mit Amboss, an der Kette aufgehängt
+  pl.line([[16, -84], [12, -40]], 2.4, pl.ink, 'stroke-dasharray="4 2.6"').line([[24, -96], [62, -40]], 2.4, pl.ink, 'stroke-dasharray="4 2.6"');
+  const rock: Pt[] = [[-6, -34], [14, -39], [48, -40], [76, -34], [66, -22], [54, -14], [44, 2], [34, -8], [22, -2], [12, -18]]; pl.shape(rock, D, 1.6).hatch(rock.map(([x, y]) => [Math.max(30, x), y] as Pt), { a: 98, s: 2.6, w0: 0.5, w1: 1.6 }); pl.shape([[-6, -34], [14, -39], [48, -40], [76, -34], [44, -29], [16, -29]], '#b7b6c2', 1.2);
+  for (const x of [14, 62]) pl.shape(slab(x - 2, x + 2, -34, 26), '#8a7a66', 1); pl.shape([[6, -58], [38, -76], [70, -58], [60, -56], [38, -68], [16, -56]], '#6b6480', 1.3);
+  pl.strokes(Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (1.02 + i * 0.12), l = i % 2 ? 12 : 16; return [38 + Math.cos(a) * 8, -47 + Math.sin(a) * 5, 38 + Math.cos(a) * l, -47 + Math.sin(a) * l, 1.4, 0.3] as const; }), AMBER); pl.shape([[25, -47], [31, -49], [50, -49], [50, -45], [43, -42], [44, -35], [32, -35], [34, -42], [28, -44]], pl.ink, 0).line([[31, -48.500], [50, -48.500]], 1.6, AMBER);
+  // Wolken, aus denen die Kette kommt
+  const puff = (x: number, y: number, k: number) => pl.shape(smooth(move([[-34, 6], [-32, -4], [-22, -7], [-16, -15], [-2, -16], [6, -9], [18, -12], [26, -4], [36, -2], [36, 6]], x, y, k)), N, 1.2).line(smooth(move([[-20, 1], [-12, -5], [-2, -3]], x, y, k)), 0.8).line(smooth(move([[10, 0], [18, -4], [26, 1]], x, y, k)), 0.8);
+  puff(-62, 4, 0.92); puff(56, 7, 0.7); puff(-6, 11, 1.02);
+  return pl.strokes([[-92, 19, -40, 21, 0.2, 1.1], [30, 21, 88, 18, 1.1, 0.2]]);
+}
+
 /** Nebelmeer: Pfahldorf, Glockenfels, Wrack und in der Mitte das gestrandete Flaggschiff im Nebel. Steht im Wasser, nicht an Land. */
 function mistsea() {
   const pl = new Plate(), W = '#b39a72', R = '#8d929a', D = '#6f7884', C = '#d8cba6', M = '#c9cfcb'; wash(pl, '#3a5a6699', 114, 30, -8, 53);
@@ -175,7 +197,22 @@ function hub() {
   pl.line(smooth([[-1, -34], [-7, -46], [2, -56], [-4, -68], [6, -80]]), 1.1).line(smooth([[4, -36], [0, -47], [8, -57], [3, -68]]), 0.8); return pl.strokes([[-60, 8, 0, 11, 0.2, 1.2], [0, 11, 60, 8, 1.2, 0.2]]);
 }
 
-const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown, mistsea };
+/** Wüste am Leuchtturm: der Turm auf der Düne, sein Strahl nach rechts, davor ein halb verwehter Bogen */
+function lightsands() {
+  const pl = new Plate(), S = '#cdb88e', D = '#d8c08c', M = '#b98d3e'; wash(pl, '#3b4a6a55', 96, 28, -6, 53);
+  // Der Strahl liegt hinter allem
+  pl.shape([[0, -112], [104, -138], [104, -96]], CORONA, 0).strokes([[8, -112, 104, -132, 1.4, 0.3], [8, -111, 104, -117, 0.9, 0.2], [8, -110, 104, -102, 1.2, 0.3]]);
+  // ferne Düne, Turm mit Laternenhaus, nahe Düne
+  const far = smooth([[-104, 2], [-70, -16], [-38, -8], [0, -22], [40, -10], [76, -18], [104, 2]]); pl.shape([...far, [104, 8], [-104, 8]], '#b8a27a', 1.2);
+  block(pl, [[-13, -14], [-8, -96], [8, -96], [13, -14]], S, { dense: 2.2, seed: 7 }); for (const y of [-34, -56, -78]) pl.shape(box(-1.6, y - 5, 3.2, 7), pl.ink, 0);
+  pl.shape(slab(-12, 12, -96, 4), M, 1.2).shape(slab(-7, 7, -100, 17), CORONA, 1.3).line([[0, -100], [0, -117]], 1).shape([[-10, -117], [0, -130], [10, -117]], M, 1.3).line([[0, -130], [0, -138]], 1.4);
+  const near = smooth([[-108, 12], [-74, -6], [-40, 6], [-6, -8], [34, 8], [70, -4], [108, 12]]); pl.shape([...near, [90, 24], [0, 30], [-90, 24]], D, 1.5).hatch([...near.filter(([x]) => x > -6), [108, 14], [20, 22]], { a: 14, s: 3.2, w0: 0.3, w1: 1.1 });
+  // Windsteine werfen ihren Schatten vom Turm weg
+  for (const [x, y, h] of [[-62, 8, 30], [48, 10, 24], [78, 14, 34]] as const) { block(pl, [[x - 6, y], [x - 5, y - h * 0.8], [x + 1, y - h], [x + 6, y - h * 0.7], [x + 7, y]], S, { dense: 1.8, seed: x }); pl.strokes([[x, y + 1, x + Math.sign(x) * 26, y + 5, 3, 0.4]]); }
+  return ripples(pl, 0, 24, 120, 2, 4, 9);
+}
+
+const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown, lightsands, skychain, mistsea };
 const cache = new Map<RegionId, Plate>();
 /** Zeichnung einer Region; einmal berechnet, dann wiederverwendet. */
 export function vignette(id: RegionId): Plate { let p = cache.get(id); if (!p) cache.set(id, (p = DRAW[id]())); return p; }

@@ -2,7 +2,7 @@
  * Vereiste Türen: Linns Laterne taut sie auf, dahinter liegt ein Ort mit eigener Regel und einem Wärter.
  * Die ganze Gruppe geht gemeinsam hinein und erst nach dem Sieg wieder hinaus; die Schlafenden dort sind dann frei.
  */
-import type { DoorId } from '../../../contracts/ids';
+import { DOOR_IDS, type DoorId } from '../../../contracts/ids';
 import type { Actor, Interactable, MapRoom } from '../../../contracts/sim';
 import { dist } from '../../../core/math';
 import { DOORS } from '../../../data/doors';
@@ -11,6 +11,8 @@ import { DialogHandlers, InteractableHandlers } from '../../registry';
 import type { World } from '../../World';
 import { giveXp, healOrb, offerBoons, spawnChest, storyAll, storyOf } from '../api';
 import { showDialog } from '../dialogs';
+import type { Carry } from '../carry';
+import { whole } from '../events/keep';
 import { fightsOf, gatherHeroes, startFight, type Fight } from '../encounters';
 import { moveTo, spotInside } from '../rescue';
 import { RULES, type Scene } from './rules';
@@ -94,3 +96,12 @@ InteractableHandlers.add('ice_door', {
     ask(w, by, i);
   },
 });
+/** Umzug der Mission: Befreite Orte bleiben befreit. Drinnen zieht niemand um (../quiet); eine Tür zählt nur, wenn sie auf dieser Karte steht. */
+export const doorCarry: Carry = {
+  id: 'doors', run: ['doors', 'doorsClean', 'tricked'], mem: ['door'], things: { ice_door: () => {} },
+  give: ({ state: { run } }) => (run.doors?.length ? { open: [...run.doors], clean: run.doorsClean ?? 0, tricked: run.tricked ?? 0 } : null),
+  take(w, _a, raw) {
+    const r = w.state.run, l = w.state.interactables.filter((i) => i.kind === 'ice_door' && !i.data.exit && Array.isArray(raw.open) && raw.open.includes(i.data.door) && DOOR_IDS.includes(i.data.door as DoorId)); if (!l.length) return;
+    r.doors = [...new Set(l.map((i) => i.data.door as DoorId))]; for (const i of l) { i.state = 2; i.prompt = ''; } const clean = whole(raw.clean, r.doors.length), tricked = whole(raw.tricked, 50); if (clean) r.doorsClean = clean; if (tricked) r.tricked = tricked;
+  },
+};

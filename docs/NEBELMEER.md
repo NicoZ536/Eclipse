@@ -1,7 +1,7 @@
 # Das Nebelmeer – Arbeitsblatt für Etappe 6
 
 Verbindlich für alles, was an E6 gebaut wird. Geschichte: `INHALTE.md`, Abschnitt 3, E6. Texte: `SCHREIBSTIL.md`. Stil: `GRAFIKSTIL.md`; hier Schiefergrün, nasses
-Holz, Salz und Tang, dazu warme Signalfeuer. Kein Rot außer an Angriffen, keine Umfärbungen, keine Platzhalter. Schalter: `ON.sea` in `data/stages.ts`, bleibt aus.
+Holz, Salz und Tang, dazu warme Signalfeuer. Kein Rot außer an Angriffen, keine Umfärbungen, keine Platzhalter. Schalter: `SEA_READY` in `data/stages.ts` (Etappe 6), bleibt aus. Der Weg öffnet sich nach Arnulf und Frauke (Etappe 5), Level 31 mit Kapiteln, 26 ohne.
 
 ## Geschichte in einfachen Sätzen
 - **Was ist hier?** Als es dunkel wurde, sind Hunderte mit Schiffen aufs Meer geflohen. Dann kam der Nebel, und keiner fand zurück. Ihre Urenkel leben noch auf den Inseln.
@@ -10,7 +10,7 @@ Holz, Salz und Tang, dazu warme Signalfeuer. Kein Rot außer an Angriffen, keine
 - **Was tun wir?** Auf drei Inseln steht ein altes Signalfeuer. Früher hieß es: „Die Küste ist sicher.“ Brennen zwei davon, hebt sich der Nebel vor Runas Insel, und sie muss uns anhören.
 - **Wie endet es?** Runa sieht vom Deck aus den Morgen. Ihr Versprechen ist erfüllt, denn die Küste ist wieder sicher. Sie gibt den Schlüssel heraus, den ihr der Rat von Valtheris
   mitgegeben hat: Er gehört zur Unterstadt (führt zu E7).
-- **Corvin:** Seine Großeltern erzählten von einer Schwester, die auf das letzte Schiff gestiegen ist. Ihre Enkelin Frauke lebt auf Heringsholm. Corvin hat also Familie und damit ein Zuhause.
+- **Corvin:** Seine Großeltern erzählten von einer Schwester, die auf das letzte Schiff gestiegen ist. Ihre Enkelin Swantje lebt auf Heringsholm. Corvin hat also Familie und damit ein Zuhause.
 
 | Insel | Kennung | Was man sieht | Wer kämpft und warum |
 |---|---|---|---|
@@ -54,8 +54,8 @@ Holz, Salz und Tang, dazu warme Signalfeuer. Kein Rot außer an Angriffen, keine
   Schatten: Nur wer im Licht eines Signals steht, sieht ihre Angriffe früh genug. Alle Angriffe bleiben mindestens 0,8 s angekündigt.
 
 ## Umfang
-Vier Orte, sieben Gegner, vier Bosse, zehn Ereignisse, achtzig Raumbausteine, zehn Aufträge und Ziele, zwei Bewohner (`frauke`, Bootsbauerin; `onno`, Fischer und Koch), Rohstoff
-`seaamber` „Nebelbernstein“. **Öffnet:** den Hafen in der Zuflucht: Frauke baut Boote (schneller, stärker, mehr Laderaum), Onno kocht vor der Abfahrt.
+Vier Orte, sieben Gegner, vier Bosse, zehn Ereignisse, achtzig Raumbausteine, zehn Aufträge und Ziele, zwei Bewohner (`swantje`, Bootsbauerin; `onno`, Fischer und Koch), Rohstoff
+`seaamber` „Nebelbernstein“. **Öffnet:** den Hafen in der Zuflucht: Swantje baut Boote (schneller, stärker, mehr Laderaum), Onno kocht vor der Abfahrt.
 
 ## Technik
 - Gebiet `mistsea`, eigener Kartenbau (`gen/sea`), denn Inseln sind nicht zu Fuß verbunden. `REGION_GATE.mistsea = 'eclipse_heart'`.

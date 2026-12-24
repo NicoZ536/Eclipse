@@ -1,15 +1,15 @@
 /**
- * Stellvertreter: Solange die Frostkrone keine eigenen Aufnahmen hat, klingt sie mit vorhandenen Dateien (Klangliste in docs/INHALTE.md).
+ * Stellvertreter: Solange Frostkrone und Wüste keine eigenen Aufnahmen hat, klingen sie mit vorhandenen Dateien (Klangliste in docs/INHALTE.md).
  * Eigene Aufnahmen im Verzeichnis gehen immer vor. Muss vor allem geladen werden, was aus dem Verzeichnis Tabellen ableitet.
  */
 import { MANIFEST, PIECES, SOUNDS } from './manifest';
 import { KIN } from './wardens';
 
-const BOSS: Record<string, string> = { frost_nurse: 'drowned_oracle', snow_warden: 'fallen_guardian', ...KIN }, REGION: Record<string, string> = { frostcrown: 'valtheris', mistsea: 'sanctum' };
+const BOSS: Record<string, string> = { frost_nurse: 'drowned_oracle', snow_warden: 'fallen_guardian', light_keeper: 'drowned_oracle', chain_marshal: 'fallen_guardian', ...KIN }, REGION: Record<string, string> = { frostcrown: 'valtheris', lightsands: 'ashlands', skychain: 'citadel', mistsea: 'sanctum' };
 /** Wer noch keine eigenen Laute hat, leiht sie sich: Stimme desselben Bosses wie der Körper, außer sie passt nicht zur Person. */
 export const LENT_VOICE: Record<string, string> = {
-  ...BOSS, forge_warden: 'drowned_oracle', cap_banner: 'talla', cap_ferryman: 'maera', cap_powder: 'ysolde', cap_watcher: 'drowned_oracle', cap_surgeon: 'merchant', cap_twins: 'corvin', cap_quarter: 'brannoc', net_master: 'brannoc', fog_ringer: 'maera', wreck_bosun: 'merchant', fleet_captain: 'ysolde', frauke: 'talla', onno: 'merchant',
-  guest_mill: 'corvin', guest_lodge: 'c_hunter', guest_archive: 'ysolde', guest_belfry: 'brannoc', guest_bath: 'maera', guest_boathouse: 'brannoc', guest_chainforge: 'talla', guest_kiln: 'merchant',
+  ...BOSS, /* freundlich und müde, nicht wütend */ light_keeper: 'maera', forge_warden: 'drowned_oracle', cap_banner: 'talla', cap_ferryman: 'maera', cap_powder: 'ysolde', cap_watcher: 'drowned_oracle', cap_surgeon: 'merchant', cap_twins: 'corvin', cap_quarter: 'brannoc', chain_daughter: 'talla', chain_father: 'brannoc', net_master: 'brannoc', fog_ringer: 'maera', wreck_bosun: 'merchant', fleet_captain: 'ysolde', swantje: 'talla', onno: 'merchant',
+  guest_mill: 'corvin', guest_lodge: 'c_hunter', guest_archive: 'ysolde', guest_belfry: 'brannoc', guest_bath: 'maera', guest_boathouse: 'brannoc', guest_chainforge: 'talla', guest_kiln: 'merchant', tarik: 'c_hunter',
 };
 const sound = (name: string, from: string, pack: string) => { const f = MANIFEST.sfx[from], s = SOUNDS[from]; if (!f || MANIFEST.sfx[name]) return; MANIFEST.sfx[name] = f; if (s) SOUNDS[name] = { ...s, pack }; };
 for (const [id, as] of Object.entries(BOSS)) {

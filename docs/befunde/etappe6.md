@@ -7,8 +7,8 @@ Arbeitsblatt: `docs/NEBELMEER.md`. Bilder aus den Läufen: `etappe6-quer.jpg`, `
 - **Seefahrt:** ein Boot für alle. Jeder rudert mit der gewohnten Bewegung, gemeinsam geht es schneller. Felsen, Strudel und Rücken unter dem Wasser kosten Planken, Treibgut bringt Beute. Kentern wirft zum letzten Anleger zurück und beendet nie den Lauf.
 - **Vier Inseln** in freier Reihenfolge: Heringsholm, Glockenriff, Wrackstrand, Runas Wacht. Zwei Signalfeuer heben den Nebel vor Runas Wacht, das dritte ist freiwillig: mehr Licht im Bosskampf und eine Truhe.
 - **Ebbe und Flut** alle 50 Sekunden, 8 Sekunden vorher ruft ein Horn. Bei Ebbe geht man über Sandbänke, bei Flut fährt das Boot darüber.
-- **Sieben Gegner, vier Bosse** (Sönke, Gesche, Harm, Runa), zehn Ereignisse, zehn Ziele, sieben Aufzeichnungen, Gespräche für Reesa, Corvin, Ysolde, Frauke und Onno.
-- **Danach ein Hafen** in der Zuflucht: Frauke baut das Boot in drei Schritten aus, Onno kocht vor der Abfahrt. Corvin findet seine Familie. Runas Schlüssel führt zu E7.
+- **Sieben Gegner, vier Bosse** (Sönke, Gesche, Harm, Runa), zehn Ereignisse, zehn Ziele, sieben Aufzeichnungen, Gespräche für Reesa, Corvin, Ysolde, Swantje und Onno.
+- **Danach ein Hafen** in der Zuflucht: Swantje baut das Boot in drei Schritten aus, Onno kocht vor der Abfahrt. Corvin findet seine Familie. Runas Schlüssel führt zu E7.
 - **29 Funde**, davon drei Einzelstücke mit eigener Wirkung.
 - **Seekarte** im Kartenfenster: alle Inseln mit Stand, Boot, Sandbänke je nach Wasserstand, Strudel. Im Spiel eine Gezeitenleiste mit Restzeit, Feuern und Zustand des Boots. Der Wegweiser führt übers Wasser um Land herum.
 
@@ -47,7 +47,7 @@ Arbeitsblatt: `docs/NEBELMEER.md`. Bilder aus den Läufen: `etappe6-quer.jpg`, `
 - In Runas dritter Phase sah der Nebel aus wie Pflaster.
 
 ## Nachtrag: Zusammenspiel mit Fassung 40
-`origin/main` (Fassung 40, 7b8228f) ist eingemischt, Etappe 4 nicht. Danach mit zwei echten Browsern über den Spieldienst gespielt: `node e2e/meer.mjs --shots ordner`. Die Prüfung baut sich ihre eigene Fassung mit eingeschalteter Etappe (`dist-e2e-sea/`); der Schalter im Quelltext bleibt aus.
+`origin/main` (Fassung 40, 7b8228f) ist eingemischt, Etappe 4 nicht. Danach mit zwei echten Browsern über den Spieldienst gespielt: `node e2e/meer.mjs --shots ordner`. Die Prüfung baut sich ihre eigene Fassung mit eingeschalteter Etappe (`dist-e2e-6/`); der Schalter im Quelltext bleibt aus.
 
 
 | Geprüft mit Handy quer (Wächter) und Handy hochkant (Schattenklinge) | Ergebnis |

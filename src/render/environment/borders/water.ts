@@ -6,6 +6,7 @@ import { SOLID } from '../../../contracts/ids';
 import { fbm2, noise3 } from '../../core/noise';
 import { inSunSpot, shoreOf } from '../liquids';
 import { along, contours, runsOf, Spacing, type BorderKit, type Contour } from './common';
+import { buildOasis } from './desert';
 import { hang, boulder, shade, strata } from './shapes';
 
 /** Uferstein: flach gelagerte, vom Wasser gerundete Bänke */
@@ -40,7 +41,7 @@ export function buildWaterEdge(b: BorderKit, lines: Contour[]) {
     if (g > 0.02) { b.place('bs_shore', x, z, { rot: Math.atan2(nx, nz) + r.range(-0.35, 0.35), y: r.range(-0.2, -0.06), scale: r.range(0.65, 1.05) }); sp.add(x, z, 0.7); }
     else if (r.chance(reeds * 0.6)) b.place('reeds', x + nx * r.range(0, 0.6), z + nz * r.range(0, 0.6), { y: -0.3, scale: r.range(0.75, 1.1) });
   }
-  // Spiegelfenster der Räume bleiben frei
+  if (id === 'lightsands') buildOasis(b, F); // Spiegelfenster der Räume bleiben frei
   const open = (x: number, z: number, pad = 0) => !inSunSpot(c, x, z, pad);
   const pads = id === 'ashlands' || id === 'citadel' || id === 'valtheris' || id === 'frostcrown' || id === 'mistsea' ? 0 : 1, sunk = id === 'sanctum' ? 0.13 : id === 'valtheris' || id === 'citadel' ? 0.12 : id === 'frostcrown' || id === 'mistsea' ? 0 : 0.035;
   b.scatter(b.cells(F, 2.4, 11), sp, () => 2.1, sunk, (x, z) => { if (!open(x, z, 1.4)) return false; b.place('bs_sunken', x, z, { rot: b.facing(x, z, 2) + r.range(-0.7, 0.7), y: -0.25, scale: r.range(0.85, 1.15), tz: r.range(-0.08, 0.08) }); return true; }, 1.2);
