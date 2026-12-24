@@ -13,7 +13,7 @@ import { setupFor, spec } from './helpers';
 import { serve, settle, type Player } from './expeditions.rig';
 
 async function begin(ready: boolean, quest?: string) {
-  const s = serve(), a = await s.player('guardian'), b = await s.player('shade'); if (ready) { const q = a.profile; q.story.bosses.fallen_guardian = q.story.bosses.hollow_stag = q.story.bosses.house_steward = 'wanderer'; s.backend.accounts.get(a.account.id)!.envelope = seal(q, 1, 'x', 1); await a.load(); }
+  const s = serve(), a = await s.player('guardian'), b = await s.player('shade'); if (ready) { const q = a.profile; q.story.bosses.fallen_guardian = q.story.bosses.hollow_stag = q.story.bosses.eclipse_heart = q.story.bosses.house_steward = 'wanderer'; s.backend.accounts.get(a.account.id)!.envelope = seal(q, 1, 'x', 1); await a.load(); }
   const m = await s.list.open(a.who(), [b.who()], 'woods', 'wanderer', quest); if (typeof m === 'string') throw new Error(m); await settle(); expect(s.errors).toEqual([]); return { w: (m as Mission).world.world, all: [a, b] as Player[] };
 }
 it('öffnet den Morgen für alle, wenn der, der aufbricht, ihn erreicht hat', async () => {

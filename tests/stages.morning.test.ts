@@ -10,6 +10,7 @@ import { EARLY_REGIONS, earlyFlag, MORNING } from '../src/data/stages';
 import { isCore, type TalkDef } from '../src/data/story/types';
 import { VISIONS } from '../src/data/story/visions';
 import { newProfile } from '../src/meta/profile';
+import { earlyOpen } from '../src/meta/early';
 import { applyRunResult, canEnter, entryHint, updateUnlocks } from '../src/meta/run';
 import { HostLink } from '../src/net/HostLink';
 import { morningBrief } from '../src/net/morning';
@@ -36,12 +37,12 @@ describe('Reihenfolge und Freischaltung', () => {
     p.story.bosses.eclipse_heart = 'wanderer'; expect(updateUnlocks(p, 40).join()).toContain('Das Land im Morgen'); expect(canEnter(p, 'morningland', 'wanderer')).toBe(true); expect(EXPEDITION_REGIONS.at(-1)).toBe('morningland');
   });
   it('Reesa bittet erst nach Edda und den Türen darum und nennt Grund, Ziel und Weg; danach nicht mehr', () => {
-    const t = talkOf('veyra', 'talk_veyra_morningway'), all = Object.values(t.steps).map((s) => s.text).join(' '); expect(t.needs).toEqual(['boss_frost_nurse', 'talk_veyra_doors']); expect(t.until).toBe(STEWARD); expect(all).toMatch(/Sonne zuerst auf/); expect(all).toMatch(/verhängt alles mit Tüchern/); expect(all).toContain('Wählt am Portal „Das Land im Morgen“');
+    const t = talkOf('veyra', 'talk_veyra_morningway'), all = Object.values(t.steps).map((s) => s.text).join(' '); expect(t.needs).toEqual([HEART, 'boss_frost_nurse', 'talk_veyra_doors']); expect(t.until).toBe(STEWARD); expect(all).toMatch(/Sonne zuerst auf/); expect(all).toMatch(/verhängt alles mit Tüchern/); expect(all).toContain('Wählt am Portal „Das Land im Morgen“');
     const ids = reesa.talks.map((x) => x.id), at = (id: string) => ids.indexOf(id); expect(at('talk_veyra_morningway')).toBeGreaterThan(at('talk_veyra_doors')); expect(at('talk_veyra_morning')).toBeGreaterThan(at('talk_veyra_morningway')); expect(at('talk_veyra_early')).toBeGreaterThan(at('talk_veyra_morning'));
   });
   it('wer alles dazwischen auslässt, hört den Weg trotzdem und bekommt nach dem Sieg jedes Gespräch', () => {
-    for (const id of ['veyra', 'ysolde', 'brannoc', 'maera', 'corvin', 'talla']) { const n = npcById(id)!; expect(n.idle.some((l) => l.needs?.join() === HEART && l.until === STEWARD && l.text.includes('Land im Morgen')), id).toBe(true); expect(n.talks.some((t) => t.needs?.join() === STEWARD && !t.later), id).toBe(true); }
-    expect(VISIONS.find((v) => v.id === 'vision_sunrise')!.needs).toEqual([STEWARD]);
+    for (const id of ['veyra', 'ysolde', 'brannoc', 'maera', 'corvin', 'talla']) { const n = npcById(id)!; expect(n.idle.some((l) => l.needs?.join() === HEART && l.until === STEWARD && l.text.includes('Land im Morgen')), id).toBe(true); expect(n.talks.some((t) => t.needs?.join() === [HEART, STEWARD].join() && !t.later), id).toBe(true); }
+    expect(VISIONS.find((v) => v.id === 'vision_sunrise')!.needs).toEqual([HEART, STEWARD]);
   });
   it('„Am frühen Morgen“ erklärt sie erst beim nächsten Besuch, damit ihr Sonnenaufgang für sich steht', () => {
     const said = reesa.talks.filter((t) => t.id !== 'talk_veyra_early').map((t) => t.id), first = world({ region: 'hub', empty: true, setup: { story: [HEART, STEWARD, ...said.filter((x) => x !== 'talk_veyra_morning')] } }), { w, p } = first; expect(hasNews(w, p.id, 'veyra')).toBe(true); storyOf(w, p.id).add('talk_veyra_morning'); expect(hasNews(w, p.id, 'veyra')).toBe(false);
@@ -66,6 +67,11 @@ describe('Texte', () => {
 });
 
 describe('Wendel', () => {
+  it('wer Albrecht als Gast besiegt, bevor sein eigener Weg zu Ende ist, erfährt das Ende nicht: kein Gespräch, kein Bild, kein Wendel, kein früher Morgen', () => {
+    const flags = ['boss_hollow_stag', STEWARD, 'boss_cloth_weaver'], open = (needs?: string[]) => (needs ?? []).every((f) => flags.includes(f)); const { w, p } = world({ region: 'hub', setup: { story: flags } }); run(w, 1.2); expect(w.state.interactables.some((i) => i.data.npc === 'guest_shepherd')).toBe(false); void p;
+    for (const n of NPCS) for (const t of [...n.talks, ...n.idle]) if (t.needs?.includes(STEWARD) || t.needs?.includes('talk_veyra_morningway')) expect(open(t.needs), `${n.id}: ${JSON.stringify(t.needs)}`).toBe(false); for (const v of VISIONS) if (v.needs?.includes(STEWARD)) expect(open(v.needs), v.id).toBe(false);
+    const q = newProfile(); q.story.bosses = { hollow_stag: 'wanderer', house_steward: 'wanderer' }; updateUnlocks(q); expect(q.story.unlockedRegions).not.toContain('morningland'); expect(earlyOpen(q, 'woods')).toBe(false);
+  });
   it('zieht nach dem Sieg über Albrecht ein, frei stehend, neben allen Geretteten', () => {
     const none = world({ region: 'hub', setup: { story: [HEART] } }); run(none.w, 1); expect(none.w.state.interactables.some((i) => i.data.npc === 'guest_shepherd')).toBe(false);
     const { w } = world({ region: 'hub', setup: { story: [HEART, STEWARD, 'talk_guest_lodge', ...DOOR_IDS.map((d) => `door_${d}`)] } }); run(w, 1.2); const me = w.state.interactables.filter((i) => i.data.npc === 'guest_shepherd'); expect(me).toHaveLength(1); expect(me[0]!.data.news).toHaveLength(1); expect(me[0]!.prompt).toBe('Mit Wendel sprechen');

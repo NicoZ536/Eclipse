@@ -3,11 +3,12 @@ import { EARLY_REGIONS, earlyFlag, MORNING_READY } from '../stages';
 import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
 /** Vor der Reise: ab dem ersten Morgen möglich, damit niemand hängen bleibt, der Frostkrone, Türen oder Jagden auslässt */ const before = { needs: [B.heart], until: B.steward };
-const asked = { needs: ['talk_veyra_morningway'], until: B.steward }, after = { needs: [B.steward] };
+const asked = { needs: ['talk_veyra_morningway'], until: B.steward };
+/** Danach: Wer Albrecht als Gast besiegt, bevor sein eigener Weg zu Ende ist, hört davon erst nach dem Herzen der Eclipse */ const after = { needs: [B.heart, B.steward] };
 const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   veyra: {
     talks: [
-      talk('talk_veyra_morningway', { needs: [B.nurse, 'talk_veyra_doors'], until: B.steward }, {
+      talk('talk_veyra_morningway', { needs: [B.heart, B.nurse, 'talk_veyra_doors'], until: B.steward }, {
         a: { tone: 'think', text: 'Ich sitze jeden Morgen hier auf meinem Stuhl und warte auf die Sonne. Aber wenn sie über die Hofmauer kommt, steht sie schon hoch am Himmel. Den Anfang verpasse ich jedes Mal.', alt: [['links_11', 'Alle Hauptleute auf Jorids Brett sind besiegt! Jetzt habe ich selbst eine Bitte. Ich warte hier jeden Morgen auf die Sonne, aber wenn sie über die Hofmauer kommt, habe ich den Anfang schon verpasst.', 'happy']], options: [['Wo sieht man ihn denn?', 'east']] },
         east: { tone: 'happy', text: 'Ganz im Osten, im Land im Morgen. Dort geht die Sonne zuerst auf, und von den Hügeln sieht man alles, vom ersten hellen Streifen an. So wie damals, als ich sieben war. Das möchte ich noch einmal erleben.', options: [['Warum gehst du nicht hin?', 'cloth']] },
         cloth: { tone: 'sad', text: 'Weil es dort dunkel gemacht wird. Viele Verlorene wandern in dieses Tal, denn im Sonnenlicht erinnern sie sich, wer sie waren, und schlafen ein. Aber jemand verhängt alles mit Tüchern, und nun finden sie keine Ruhe.', options: [['Dann machen wir es wieder hell.', 'go']] },
@@ -19,7 +20,7 @@ const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
         how: { tone: 'think', text: 'Ganz still. Erst war da ein grauer Streifen, der wurde rosa und dann golden. Und dann kam sie über die Hügel, so langsam, dass ich vergessen habe zu atmen.', options: [['So wie früher?', 'wish']] },
         wish: { tone: 'happy', text: 'Ja, genau so. Hundert Jahre lang habe ich mir das gewünscht, und ihr habt es mir geschenkt. Setzt euch zu mir. Heute müssen wir nirgendwohin.', options: [['Wir bleiben gern sitzen.']] },
       }),
-      talk('talk_veyra_early', { needs: [B.steward], later: 'talk_veyra_morning' }, {
+      talk('talk_veyra_early', { ...after, later: 'talk_veyra_morning' }, {
         a: { tone: 'neutral', text: 'Seit ich im Osten war, stehe ich noch früher auf. Und ich habe etwas entdeckt: Ich kann euch jetzt auch in die alten Gebiete schicken, bevor dort die Sonne aufgeht.', options: [['Was ist dort dann anders?', 'rule']] },
         rule: { tone: 'think', text: 'Ein Teil von Albrechts Dienern ist dorthin geflohen und hängt wieder Tücher auf. Es gilt also dasselbe wie in seinem Tal: Reißt die Tücher herunter und kämpft im Licht.', options: [['Und was haben wir davon?', 'task']] },
         task: { tone: 'happy', text: 'Eine Morgenaufgabe mit eigener Belohnung! Mal sollt ihr Verlorene zur Ruhe bringen, mal Tücher herunterreißen, mal schnell beim Boss sein. Wählt am Portal ein altes Gebiet und dazu „Am frühen Morgen“.', options: [['Wir stehen früh auf.']] },
@@ -110,13 +111,13 @@ const WENDEL: NpcDef = {
       sheep: { tone: 'laugh', text: 'Montag. Sie ist an einem Montag geboren, und so schaut sie auch. Passt auf eure Taschen auf, sie frisst alles. Gestern war es ein Knopf.', options: [['Und woher kommt ihr zwei?', 'home']] },
       home: { tone: 'neutral', text: 'Von hinter dem Nebel. Hundert Jahre lang ging da keiner durch, weil man die eigene Hand nicht gesehen hat. Seit die Sonne scheint, wird er dünner. Da habe ich Montag genommen und bin losgelaufen.', options: [['Willkommen in der Zuflucht!']] },
     }),
-    talk('talk_shepherd_fog', { needs: [B.steward], later: 'talk_guest_shepherd' }, {
+    talk('talk_shepherd_fog', { ...after, later: 'talk_guest_shepherd' }, {
       a: { tone: 'think', text: 'Ihr wollt sicher wissen, wie man im Dunkeln Schafe hütet. Bei uns im Osten war es nie ganz dunkel. Morgens gab es immer einen grauen Streifen am Himmel.', options: [['Konntet ihr davon leben?', 'live'], ['Wie viele Leute wohnen dort?', 'folk']] },
       folk: { tone: 'happy', text: 'Dreiundvierzig, in einem Dorf auf dem höchsten Hügel. Dazu zweihundert Schafe. Wenn bei uns einer niest, sagt das ganze Dorf Gesundheit.', options: [['Und davon konntet ihr leben?', 'live']] },
       live: { tone: 'neutral', text: 'Ja. Für Gras und Rüben hat das bisschen Licht gereicht. Mein Großvater hat immer von Kirschen erzählt. Wir dachten alle, die hat er sich ausgedacht.', options: [['Und wie ist es dort jetzt?', 'now']] },
       now: { tone: 'laugh', text: 'Hell! Am ersten Tag haben sich die Kinder unter dem Tisch versteckt. Am zweiten Tag wollten sie nicht mehr ins Haus. Und meine Schwester hat einen Sonnenbrand auf der Nase.', options: [['Dann ist ja alles gut.']] },
     }),
-    talk('talk_shepherd_saw', { needs: [B.steward], later: 'talk_shepherd_fog' }, {
+    talk('talk_shepherd_saw', { ...after, later: 'talk_shepherd_fog' }, {
       a: { tone: 'think', text: 'Von meiner Weide aus habe ich die Verlorenen ins Tal wandern sehen. Erst drei, dann jede Nacht mehr. Sie haben mir nichts getan. Sie sind einfach an mir vorbeigegangen.', options: [['Hattest du keine Angst?', 'fear'], ['Was wollten sie im Tal?', 'want']] },
       fear: { tone: 'hurt', text: 'Doch, und wie! Ich lag hinter Montag im Gras. Da blieb ein alter Soldat stehen und fragte mich, wo die Sonne aufgeht. Ich habe nach Osten gezeigt, und er hat sich bedankt.', options: [['Und was wollten sie im Tal?', 'want']] },
       want: { tone: 'sad', text: 'Schlafen. Wo die Sonne hinkam, haben sie ihren Namen gesagt und sich ins Gras gelegt. Dann hingen eines Morgens überall Tücher, und sie sind im Schatten herumgeirrt.', options: [['Jetzt können sie schlafen.', 'soldier']] },
