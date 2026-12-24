@@ -60,7 +60,7 @@ const smokeDeals = ({ w, i }: Ctx): Deal[] => [
 ];
 addEvent({
   id: 'sea_smoke', name: 'Die warme Räucherhütte', room: 'event', weight: 4, regions: IN,
-  place(s) { s.paint(2.6, GROUND.wood, 0.4); centerpiece(s, 'smoke_hut'); s.thing('event', 0, 0.9, { prompt: 'In die Hütte sehen', hold: 0.4, radius: 1.3, data: { event: 'sea_smoke' } }); s.put('fish_rack', -2.3, -0.4, 0.4); s.put('firewood', 2.1, 0.2); s.put('barrel', 1.7, 1.6); },
+  place(s) { s.paint(2.6, GROUND.wood, 0.4); centerpiece(s, 'smoke_hut'); s.thing('event', 0, 0, { prompt: 'In die Hütte sehen', hold: 0.4, radius: 1.7, data: { event: 'sea_smoke' } }); s.put('fish_rack', -2.3, -0.4, 0.4); s.put('firewood', 2.1, 0.2); s.put('barrel', 1.7, 1.6); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast dir schon etwas genommen.')) offer(c, { text: 'Hier räuchert jemand Heringe. An der Tür hängt ein Zettel: „Bin fischen. Wer Hunger hat, nimmt sich etwas. Wer viel nimmt, zahlt.“', deals: smokeDeals(c), decline: 'Nichts nehmen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, smokeDeals); },
 });
@@ -97,7 +97,7 @@ const FIGURES = [figure('lion', 'Den Löwen berühren', '+8 % Schaden', 'w_might
 const figureDeals = ({ w }: Ctx): Deal[] => FIGURES.map((f) => f(w));
 addEvent({
   id: 'sea_figures', name: 'Drei Galionsfiguren', room: 'event', weight: 5, regions: IN,
-  place(s) { s.paint(2.8, GROUND.wood, 0.4); centerpiece(s, 'figurehead'); s.put('figurehead', -2, -0.5, 0.4, { scale: 0.9, tall: true }); s.put('figurehead', 2, -0.5, -0.4, { scale: 0.9, tall: true }); s.thing('event', 0, 0.9, { prompt: 'Die Figuren ansehen', hold: 0.4, radius: 1.5, data: { event: 'sea_figures' } }); s.put('candles', -1.1, 0.9); s.put('candles', 1.1, 0.9); },
+  place(s) { s.paint(2.8, GROUND.wood, 0.4); centerpiece(s, 'figurehead'); s.put('figurehead', -2, -0.5, 0.4, { scale: 0.9, tall: true }); s.put('figurehead', 2, -0.5, -0.4, { scale: 0.9, tall: true }); s.thing('event', 0, 0, { prompt: 'Die Figuren ansehen', hold: 0.4, radius: 1.7, data: { event: 'sea_figures' } }); s.put('candles', -1.1, 0.9); s.put('candles', 1.1, 0.9); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Eine Figur je Person, so will es der Brauch.')) offer(c, { text: 'Drei Figuren vom Bug alter Schiffe: ein Löwe, eine Schildkröte und ein fliegender Fisch. Seeleute haben früher eine davon berührt, bevor sie losgefahren sind, und dabei einen Tropfen Blut gegeben.', deals: figureDeals(c), decline: 'Keine berühren' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, figureDeals); },
 });
@@ -120,7 +120,7 @@ const kidDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'guard', label: 'Den Jungen b
 const SQUADS = [['wreck_sailor', 2], ['storm_gull', 2], ['wreck_sailor', 3]] as const;
 addEvent({
   id: 'sea_child', name: 'Der Junge im Laderaum', room: 'event', weight: 4, regions: IN,
-  place(s) { s.paint(2.8, GROUND.wood, 0.4); centerpiece(s, 'ship_rib'); s.thing('event', 0, 0.6, { prompt: 'An die Luke klopfen', hold: 0.5, radius: 1.4, data: { event: 'sea_child' } }); s.put('crate', -1.8, 0.6, 0.2); s.put('barrel', 1.9, 0.4); s.put('sacks', 1.4, -1.6); },
+  place(s) { s.paint(2.8, GROUND.wood, 0.4); centerpiece(s, 'ship_rib'); s.thing('event', 0, 0, { prompt: 'An die Luke klopfen', hold: 0.5, radius: 1.7, data: { event: 'sea_child' } }); s.put('crate', -1.8, 0.6, 0.2); s.put('barrel', 1.9, 0.4); s.put('sacks', 1.4, -1.6); },
   use(w, i, a) { const c = { w, a, i }; if (i.state === 0) offer(c, { speaker: 'Stimme unter Deck', tone: 'surprised', text: '„Ich bin Fiete, ich bin sieben! Ich wollte nur Muscheln sammeln, und jetzt wollen die Ertrunkenen mich mitnehmen. Könnt ihr sie wegjagen? Dann laufe ich nach Hause nach Heringsholm!“', deals: kidDeals(c), decline: 'Gleich wiederkommen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, kidDeals); },
   tick(w, i, dt) {
@@ -133,7 +133,7 @@ addEvent({
 // ---------------------------------------------------------------- Die versunkene Truhe: nur bei Ebbe zu heben
 addEvent({
   id: 'sea_sunken', name: 'Die versunkene Truhe', room: 'event', weight: 5, regions: IN,
-  place(s) { s.paint(3, GROUND.shallow, 0.5); centerpiece(s, 'anchor'); s.thing('event', 0, 0.8, { prompt: 'Nach der Truhe tauchen', hold: 1, radius: 1.4, data: { event: 'sea_sunken' } }); s.put('kelp', -1.8, 0.7); s.put('kelp', 1.6, -1.1); s.put('shells', 1.7, 1.2); s.put('rock', -1.9, -1.4); },
+  place(s) { s.paint(3, GROUND.shallow, 0.5); centerpiece(s, 'anchor'); s.thing('event', 0, 0, { prompt: 'Nach der Truhe tauchen', hold: 1, radius: 1.7, data: { event: 'sea_sunken' } }); s.put('kelp', -1.8, 0.7); s.put('kelp', 1.6, -1.1); s.put('shells', 1.7, 1.2); s.put('rock', -1.9, -1.4); },
   use(w, i, a) {
     if (i.state === 2) return; if (!ebbing(w)) { const t = w.state.run.sea ? Math.max(1, Math.ceil(w.state.run.sea.turn - w.state.time)) : 0; w.toast(a.id, `Ihr seht eine Truhe unter Wasser, aber es ist zu tief. In ${t} Sekunden kommt die Ebbe.`, 'info'); fx(w, i, 'boat_push', 'physical', 1.5); return; }
     i.state = 2; storyAll(w, 'event_sea_sunken'); fx(w, i, 'salvage', 'physical', 3); spawnChest(w, i.roomId, i.x, i.z + 1.4, 3); w.state.run.secrets++; say(w, 'Das Wasser ist weg, und die Truhe liegt frei!', 'epic'); stalk(w, i, 'shell_crab', w.players.length > 2 ? 2 : 1, 6, i.roomId);
