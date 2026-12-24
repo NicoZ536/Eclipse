@@ -2,7 +2,8 @@
 import { UNDERCITY_READY } from '../stages';
 import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
-const after = { needs: [B.osric] }, rumor = { needs: [B.heart], until: B.osric };
+/** Wer als Gast in einer fremden Mission hier war, kennt den Sonnenaufgang noch nicht: Davon erzählt der Hof erst nach dem Herz der Eclipse. */
+const after = { needs: [B.osric, B.heart] }, rumor = { needs: [B.heart], until: B.osric };
 /** Der Schlüssel zur Kellertür: Ysolde erkennt das Wappen. Sobald es die Insel aus E6 gibt, bringen die Helden ihn selbst mit; bis dahin steckt er in einem Buch. */
 const WAY = talk('talk_ysolde_underway', { needs: [B.heart, 'talk_ysolde_after_heart'], until: B.osric }, {
   a: { tone: 'surprised', text: 'Seht mal, was in einem alten Buch steckte: ein Schlüssel! Ein Schreiber hat ihn auf der Flucht mitgenommen. Das ist das Wappen vom Rat der Stadt Valtheris.', options: [['Welche Tür öffnet er?', 'door']] },
@@ -23,7 +24,7 @@ const UNDER: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
     }),
     idle: [
       { ...rumor, tone: 'think', text: 'Unter Valtheris liegen tiefe Keller. Ihr könnt sie am Portal auswählen. Geht dort unten auf Erde und Moos, das ist leiser als Stein.' },
-      { needs: [B.osric], tone: 'happy', text: 'Die Gänge aus der Unterstadt führen wirklich überallhin! Nach einem Boss könnt ihr durch einen davon gleich weiterziehen.' },
+      { ...after, tone: 'happy', text: 'Die Gänge aus der Unterstadt führen wirklich überallhin! Nach einem Boss könnt ihr durch einen davon gleich weiterziehen.' },
     ],
   },
   brannoc: {

@@ -75,7 +75,7 @@ Neue Requisiten: `cellar_door`, `prop_beam`, `bunk`, `candle_wall`, `chalk_wall`
 | `under_dig` | Der verschüttete Gang | freigraben ist laut, solange kommen Gegner |
 | `under_well` | Der Brunnenschacht | ein Stein im Brunnen lockt alle Gegner der Umgebung an |
 | `under_socks` | Die Strickerin | sie schenkt Filzsohlen: Schritte sind bis zum Laufende halb so laut |
-| `under_vote` | Das Ratsbuch | abstimmen, was mit Osrics Anteil geschieht |
+| `under_vote` | Das Ratsbuch | nachträglich fürs Aufschließen stimmen oder die Ratskasse mitnehmen |
 
 ## Freischaltung und Lohn
 Level 30 mit Kapiteln, 25 ohne. Tor: Boss `eclipse_heart`, solange E6 fehlt; danach die letzte Insel. Rohstoff `bellbrass` (Glockenmessing).

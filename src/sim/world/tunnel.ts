@@ -34,10 +34,10 @@ export function openTunnel(w: World, x: number, z: number, roomId: number): Inte
 addEvent({
   id: 'tunnel', name: 'Ein Gang der Unterstadt', room: 'event', weight: 0, regions: [], place() {}, keep: { /* nach dem Boss zieht keine Mission mehr um */ },
   use(w, i, a) {
-    if (i.state !== 0) return; ask(w, a.id, i, { text: 'Hier endet ein Gang, den die Leute aus der Unterstadt gegraben haben. Bis hierher ist alles sicher verbucht. Ihr könnt heimkehren oder mit euren Segen und Tränken gleich ins nächste Gebiet weiterziehen. Es wirken dort dieselben Regeln, die Gegner sind ein Level stärker.',
-      options: [...onward(w).map((r) => ({ id: r, label: Regions.get(r).name, desc: `Weiter nach unten und drüben wieder hinauf: ${Regions.get(r).subtitle}.`, tone: 'neutral' as const })), { id: 'close', label: 'Noch hierbleiben', desc: 'Es passiert nichts.', tone: 'neutral' as const }] });
+    if (i.state !== 0) return; ask(w, a.id, i, { text: 'Diesen Gang haben die Leute aus der Unterstadt gegraben. Eure Funde sind schon sicher. Ihr könnt heimkehren oder mit euren Segen und Tränken gleich ins nächste Gebiet weiterziehen. Dort sind die Gegner ein Level stärker als hier.',
+      options: [...onward(w).map((r) => ({ id: r, label: Regions.get(r).name, desc: `${Regions.get(r).subtitle}. Ihr geht alle zusammen.`, tone: 'neutral' as const })), { id: 'close', label: 'Noch hierbleiben', desc: 'Es passiert nichts.', tone: 'neutral' as const }] });
   },
-  choose(w, _pid, option, i) { const to = option as RegionId; if (i.state !== 0 || w.state.run.phase !== 'active' || !onward(w).includes(to)) return; i.state = 1; i.prompt = ''; w.state.run.onward = to; w.endRun(true); },
+  choose(w, pid, option, i) { const to = option as RegionId; if (i.state !== 0 || w.state.run.phase !== 'active' || !onward(w).includes(to)) return; i.state = 1; i.prompt = ''; w.state.run.onward = to; const by = w.actor(pid)?.name; for (const p of w.players) if (p.id !== pid) w.toast(p.id, `${by ?? 'Jemand'} führt euch durch den Gang. Es geht gleich weiter!`, 'info'); w.endRun(true); },
 });
 InteractableHandlers.add('tunnel', { canUse: (w, i) => i.state === 0 && !(w.mem.endingT > 0), use(w, i, by) { eventDef('tunnel')!.use(w, i, by); } });
 /** Zweites Gebiet: Die Gegner sind stärker als sonst dort, mindestens so stark wie im ersten. */

@@ -57,7 +57,7 @@ addEvent({
 // ---------------------------------------------------------------- Das letzte Brot
 const breadDeals = ({ w, i }: Ctx): Deal[] => [
   { id: 'share', label: 'Es mit allen teilen', tone: 'good', desc: 'Alle werden zu 50 % geheilt, und jeder erhält 1 Trank.', run: () => { i.state = 2; for (const h of w.heroes) if (w.isAlive(h)) w.heal(null, h, h.stats.maxHp * 0.5); everyone(w, (p) => { p.potions++; w.toast(p.id, 'Es ist steinhart, aber es riecht noch nach Brot.', 'good'); }); storyAll(w, 'event_under_bread'); } },
-  { id: 'leave', label: 'Es Greta ans Grab legen', tone: 'spirit', desc: 'Preis: 1 Trank. Dafür: ein Segen mit einem Rang mehr für dich und ein Segen für alle anderen.', block: lacks.potion, run: ({ a }) => { a.potions--; i.state = 2; fx(w, i, 'soul_release', 'spirit', 3); storyAll(w, 'event_under_bread'); everyone(w, (p) => blessing(w, p, { extra: p.id === a.id ? 1 : 0, title: 'Gretas Dank' })); } },
+  { id: 'leave', label: 'Greta einen Trank dazustellen', tone: 'spirit', desc: 'Preis: 1 Trank. Dafür: ein Segen mit einem Rang mehr für dich und ein Segen für alle anderen.', block: lacks.potion, run: ({ a }) => { a.potions--; i.state = 2; fx(w, i, 'soul_release', 'spirit', 3); storyAll(w, 'event_under_bread'); everyone(w, (p) => blessing(w, p, { extra: p.id === a.id ? 1 : 0, title: 'Gretas Dank' })); } },
   { id: 'money', label: 'Das Geld aus der Dose nehmen', tone: 'bad', desc: `Jeder von euch: ${scaled(w, 10)} Glockenmessing. Der Schellenträger hört die Münzen klimpern.`, run: () => { i.state = 2; dropForAll(w, 'bellbrass', 10, i.x, i.z); stalk(w, i, 'bell_bearer', 1 + (w.players.length > 2 ? 1 : 0), 8, i.roomId); stalk(w, i, 'cellar_dweller', 2, 6, i.roomId); storyAll(w, 'event_under_bread'); tell(w, 'Es klimpert, und schon läutet eine Schelle.', 'bad'); } },
 ];
 addEvent({
@@ -89,7 +89,7 @@ addEvent({
   id: 'under_dig', name: 'Der verschüttete Gang', room: 'event', weight: 5, regions: IN,
   keep: { /* das Geröll liegt wieder da */ },
   place(s) { s.paint(3.2, GROUND.dirt, 0.8); centerpiece(s, 'dug_earth', 0, { scale: 1.3 }); s.thing('event', 0, 0, { prompt: 'Das Geröll ansehen', hold: 0.5, radius: 1.3, data: { event: 'under_dig' } }); s.put('prop_beam', -2.3, -1.2, 0.2); s.put('prop_beam', 2.3, -1.3, -0.2, { variant: 1 }); s.put('rubble', 1.8, 0.7); s.put('weapon_rack', -2.4, 0.9, 0.7, { scale: 0.8 }); },
-  use(w, i, a) { const c = { w, a, i }; if (i.state === 0) offer(c, { text: 'Hier haben die Leute einen Gang gegraben, und kurz vor dem Ende ist die Decke eingestürzt. Dahinter funkelt etwas. Graben macht allerdings Lärm.', deals: digDeals(c), decline: 'Lieber leise bleiben' }); },
+  use(w, i, a) { const c = { w, a, i }; if (i.state === 0) offer(c, { text: 'Hier haben die Leute einen Gang gegraben, und kurz vor dem Ende ist die Decke eingestürzt. Dahinter funkelt Glockenmessing. Graben macht allerdings Lärm.', deals: digDeals(c), decline: 'Lieber leise bleiben' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, digDeals); },
   tick(w, i, dt) {
     if (i.state !== 1) return; const m = memo<Dig>(w, i) as Required<Dig>, n = w.players.filter((p) => w.isAlive(p) && dist(p.x, p.z, i.x, i.z) < 3.2).length; m.foes = foesLeft(w, m.foes);
@@ -130,14 +130,14 @@ addEvent({
 
 // ---------------------------------------------------------------- Das Ratsbuch
 const voteDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'open', label: 'Für „Aufschließen“ stimmen', tone: 'good', desc: 'Jeder von euch: +10 % Bewegungstempo bis Laufende. Neun Stimmen hätten gereicht, damals waren es drei.', run: () => { i.state = 2; everyone(w, (p) => runEffect(w, p, 'w_swift', 0.1)); storyAll(w, 'event_under_vote'); fx(w, i, 'seal_break', 'arcane', 3); tell(w, 'Auf der Seite steht jetzt: „Dafür: drei“ und darunter eure Stimmen.', 'epic'); } },
-  { id: 'share', label: 'Osrics Anteil einstecken', tone: 'neutral', desc: `Jeder von euch: ${scaled(w, 260)} Gold. Der Rat hatte es für die Überlebenden zurückgelegt, und ein Balkenträger passt darauf auf.`, run: () => { i.state = 2; dropForAll(w, 'gold', 260, i.x, i.z); stalk(w, i, 'beam_carrier', 1, 8, i.roomId); storyAll(w, 'event_under_vote'); tell(w, '„Das gehört der Stadt!“, brummt es hinter euch.', 'bad'); } },
+  { id: 'open', label: 'Für „Aufschließen“ stimmen', tone: 'good', desc: 'Jeder von euch: +10 % Bewegungstempo bis Laufende. Damals waren nur drei dafür, und das hat nicht gereicht.', run: () => { i.state = 2; everyone(w, (p) => runEffect(w, p, 'w_swift', 0.1)); storyAll(w, 'event_under_vote'); fx(w, i, 'seal_break', 'arcane', 3); tell(w, 'Auf der Seite steht jetzt: „Dafür: drei“ und darunter eure Stimmen.', 'epic'); } },
+  { id: 'share', label: 'Die Ratskasse mitnehmen', tone: 'neutral', desc: `Jeder von euch: ${scaled(w, 260)} Gold. Ein Balkenträger passt auf die Kasse auf.`, run: () => { i.state = 2; dropForAll(w, 'gold', 260, i.x, i.z); stalk(w, i, 'beam_carrier', 1, 8, i.roomId); storyAll(w, 'event_under_vote'); tell(w, '„Das gehört der Stadt!“, brummt es hinter euch.', 'bad'); } },
 ];
 addEvent({
   id: 'under_vote', name: 'Das Ratsbuch', room: 'event', weight: 4, regions: IN,
   keep: { /* verbraucht oder nicht */ },
   place(s) { s.paint(3, GROUND.tile, 0.4); centerpiece(s, 'lectern'); s.thing('event', 0, 0, { prompt: 'Das Ratsbuch lesen', hold: 0.5, radius: 1.1, data: { event: 'under_vote' } }); s.put('banner', -2.3, -1.6); s.put('banner', 2.3, -1.6); s.put('candles', 1.4, -0.3); s.put('stump', -1.8, 0.8, 0, { scale: 0.75 }); s.put('stump', 1.9, 1, 0, { scale: 0.75 }); },
-  use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: 'Das letzte Blatt im Ratsbuch: „Sollen wir die Kellertür aufschließen? Dafür: drei. Dagegen: sechs.“ Osrics Name steht unter „Dagegen“, dick durchgestrichen und dahinter noch einmal.', deals: voteDeals(c), decline: 'Das Buch zuklappen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: 'Das letzte Blatt im Ratsbuch: „Sollen wir die Kellertür aufschließen? Dafür: drei. Dagegen: sechs.“ Osric war dagegen. Daneben hat er später geschrieben: „Das war falsch.“ Neben dem Buch steht die Kasse des Rats.', deals: voteDeals(c), decline: 'Das Buch zuklappen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, voteDeals); },
 });
 export const UNDER_EVENTS = ['sleepers', 'knock', 'bread', 'names', 'dig', 'well', 'socks', 'vote'].map((k) => `under_${k}`);

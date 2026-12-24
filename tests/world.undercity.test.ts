@@ -10,6 +10,8 @@ import { undercity } from '../src/sim/world/gen/regions/undercity';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 import { CHIME, chimes, dinOf, isStill, ringChime } from '../src/sim/world/noise';
 import { UNDER_EVENTS } from '../src/data/events/under';
+import { NPCS } from '../src/data/npcs';
+import { VISIONS } from '../src/data/story/visions';
 import { eventDef } from '../src/sim/world/events/registry';
 import { setupFor } from './helpers';
 
@@ -56,6 +58,10 @@ describe('Stille', () => {
     const s = scene(7), b = chimes(s.w).find((i) => i.roomId === s.r.id)!; s.foe.mem.alert = true; s.foe.mem.ear = { [s.p.id]: s.w.state.time }; expect(ringChime(s.w, b)).toBe(true); expect(ringChime(s.w, b)).toBe(false); s.step(3.5); expect(gap(s.foe, b)).toBeLessThan(3.2); expect(s.w.state.run.bells).toBe(1);
     s.w.damage(s.p, s.foe, { amount: s.foe.stats.maxHp * 0.1, flat: true, element: 'physical' }); s.step(0.9); expect(s.foe.mem.lure).toBeUndefined(); s.step(CHIME.ring + CHIME.rest); expect(b.state).toBe(0); expect(b.prompt).toBe('Glocke läuten');
   });
+  it('zeigt auch dem, der gerade geschützt ist, wie laut er ist', () => {
+    const w = new World(spec(3)), p = w.addPlayer(setupFor()); w.status(p, 'invulnerable', 5);
+    w.status(p, 'loud', 4, { stacks: 2 }); expect(p.statuses.some((s) => s.id === 'loud')).toBe(true); w.status(p, 'burn', 4); expect(p.statuses.some((s) => s.id === 'burn')).toBe(false);
+  });
 });
 
 /** Karte mit diesem Ereignis, ein Held steht davor, sonst ist es ruhig */
@@ -75,4 +81,7 @@ describe('Ereignisse der Unterstadt', () => {
   });
   it('Verschütteter Gang: Nur wer am Geröll bleibt, gräbt', () => { const e = event('under_dig'); e.def.choose!(e.w, e.p.id, 'dig', e.i); const calm = () => { for (const a of e.w.state.actors) if (a.team === 'foes') { a.dead = true; a.hp = 0; } }; const x = e.p.x; e.p.x = e.p.px = x + 200; e.step(2, calm); expect(e.i.progress).toBe(0); e.step(24, () => { calm(); e.p.x = e.p.px = e.i.x + 1.6; e.p.z = e.p.pz = e.i.z; }); expect(e.i.state).toBe(2); });
   it('Filzsohlen: Schritte sind halb so weit zu hören', () => { const e = event('under_socks'); e.w.map.ground.fill(GROUND.stone); const loud = () => { let m = 0; e.step(0.5, () => { e.w.inputs.get(e.p.id)!.mx = 1; m = Math.max(m, dinOf(e.w, e.p)); }); return m; }, a = loud(); e.p.x = e.p.px = e.i.x; e.p.z = e.p.pz = e.i.z + 1.2; e.def.choose!(e.w, e.p.id, 'wear', e.i); const b = loud(); expect(b).toBeCloseTo(a / 2, 1); });
+});
+it('Wer als Gast hier war, aber die Sonne noch nicht befreit hat, hört im Hof nichts, was sie voraussetzt', () => {
+  const lines = [...NPCS.flatMap((n) => [...n.talks, ...n.idle]), ...VISIONS].filter((t) => t.needs?.includes('boss_councilman')); expect(lines.length).toBeGreaterThanOrEqual(8); for (const t of lines) expect(t.needs, JSON.stringify(t).slice(0, 80)).toContain('boss_eclipse_heart');
 });
