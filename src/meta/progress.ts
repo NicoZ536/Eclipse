@@ -25,7 +25,8 @@ export const barOf = (level: number): number => (level >= MAX_LEVEL ? afterglowX
 /** Rechnet einen angefangenen Balken aus einer anderen Kurve um, vor wie zurück: Der Anteil bleibt, nie kommt dadurch ein Aufstieg hinzu oder geht einer verloren. */
 export function carryXp(level: number, xp: number, curve: unknown): number {
   const from = typeof curve === 'number' ? curve : 1, old = CURVES[from], bar = barOf(level); if (from === pace().curve || !old) return Math.min(bar - 1, xp);
-  return Math.min(bar - 1, Math.floor((Math.max(0, xp) / (level >= MAX_LEVEL ? old.afterglow : old.level(level))) * bar));
+  const was = level >= MAX_LEVEL ? old.afterglow : old.level(level); if (was === bar) return Math.min(bar - 1, xp); /* gleich langer Balken: nichts umrechnen, sonst fräße die Rundung einen Punkt */
+  return Math.min(bar - 1, Math.floor((Math.max(0, xp) / was) * bar));
 }
 /** Schreibt Erfahrung gut; liefert Aufstiege und gefüllte Nachglut-Leisten. */
 export function gainXp(p: ProfileSave, c: CharacterSave, amount: number): { levels: number; afterglow: number; learnable: string[] } {
