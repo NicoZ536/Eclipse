@@ -70,7 +70,7 @@ function wayCross(t: Theme, len: number, seed: number): Out {
 }
 /** Hochgezogene Bohlenbrücke: Fuß im Ursprung, die Bohlen stehen aufrecht (y) und fallen beim Öffnen in Laufrichtung um. „frame“: zwei Pfosten und der dunkle Graben davor. */
 function bridge(t: Theme, len: number, seed: number): Out {
-  const { g, k } = kit(t, seed), st = k.stone(), pit = { c: '#0b0a12', lo: '#050409', vivid: true, vary: 0, edge: 0, noAo: true }; k.add(box(len - 0.5, 0.03, 2.9, 0).move(0, 0.02, 1.55), pit); for (let i = 0; i < 9; i++) for (const z of [0.1, 3]) k.add(rock(0.3, 0.2, 0.24, i + z, 1).move(-len / 2 + 0.3 + (i / 8) * (len - 0.6), 0, z + ((i * 7) % 3) * 0.06), k.rock());
+  const { g, k } = kit(t, seed), st = k.stone(), pit = { c: '#0a0813', lo: '#0a0813', glow: 0.6, vary: 0, edge: 0, noAo: true }; k.add(box(len - 0.5, 0.03, 2.9, 0).move(0, 0.02, 1.55), pit); for (let i = 0; i < 9; i++) for (const z of [0.1, 3]) k.add(rock(0.3, 0.2, 0.24, i + z, 1).move(-len / 2 + 0.3 + (i / 8) * (len - 0.6), 0, z + ((i * 7) % 3) * 0.06), k.rock());
   for (const s of [-1, 1]) { k.block(0.62, 3.1, 0.7, s * (len / 2 - 0.1), 0, -0.2, st, { rough: 0.03, segs: 3 }); k.block(0.8, 0.22, 0.9, s * (len / 2 - 0.1), 3.1, -0.2, st, { rough: 0.03 }); }
   const m = kit(t, seed + 9), wood = m.k.wood(), iron = m.k.metal({ c: '#6d7382' }), W = len - 1.1, H = 3.3, n = 8; for (let i = 0; i < n; i++) m.k.add(box(W + (i % 3) * 0.08 - 0.08, H / n - 0.05, 0.16, 0.02).move(0, (i / n) * H, 0), wood); for (const s of [-1, 1]) { m.k.add(box(0.2, H, 0.14, 0.02).move(s * W * 0.36, 0, -0.14), wood); m.k.add(box(0.1, H - 0.1, 0.05, 0).move(s * W * 0.36, 0.04, 0.12), iron); } return { frame: g, move: m.g };
 }
@@ -82,7 +82,10 @@ function wall(t: Theme, len: number, seed: number): Out {
 }
 /** Riesenbaum am Rand einer Kluft: Fuß im Ursprung, der Stamm steht aufrecht (y) und fällt beim Öffnen in Laufrichtung um. „frame“: der Abgrund, den er überbrückt. */
 function giant(t: Theme, len: number, seed: number): Out {
-  const { g, k } = kit(t, seed), pit = { c: '#040308', lo: '#020204', vivid: true, vary: 0, edge: 0, noAo: true }; k.add(box(Math.min(6.4, len), 0.03, 12.6, 0).move(0, 0.3, 8), pit);
+  // Gezackter Abgrund in Rohfarbe (glow), sonst hellt die Lavierung das Schwarz zu Violett auf; Felszähne fassen beide Bruchkanten
+  const { g, k } = kit(t, seed), pit = { c: '#170f33', lo: '#170f33', glow: 0.6, vary: 0, edge: 0, noAo: true }, W = Math.min(3.4, len / 2 + 0.2), jag = new Rng(seed + 3), rim: [number, number][] = [], n = 7;
+  for (let i = 0; i <= n; i++) rim.push([-W + (i / n) * W * 2, -(14 + jag.range(-0.7, 0.5))]); for (let i = 1; i < 9; i++) rim.push([W + jag.range(-0.45, 0.2), -14 + i * 1.36]); for (let i = n; i >= 0; i--) rim.push([-W + (i / n) * W * 2, -(1.9 + jag.range(-0.5, 0.6))]); for (let i = 8; i > 0; i--) rim.push([-W + jag.range(-0.2, 0.45), -14 + i * 1.36]);
+  k.add(plate(rim, 0.03, 0).rotX(-Math.PI / 2).move(0, 0.3, 0), pit); for (const z of [1.55, 14.3]) for (let i = 0; i < 8; i++) k.add(rock(jag.range(0.45, 0.75), jag.range(0.2, 0.42), jag.range(0.35, 0.6), i + z * 3, 1).rotY(jag.range(0, 6)).move(-W + ((i + 0.5) / 8) * W * 2, 0.1, z + jag.range(-0.25, 0.25)), k.rock());
   const m = kit(t, seed + 9), r = new Rng(seed), bark = m.k.bark({ topAmt: 0.5 }), H = 16, at = (u: number): V3 => [Math.sin(u * 3.1) * 0.35, u * H, Math.sin(u * 2.2) * 0.2], p: V3[] = []; for (let i = 0; i <= 10; i++) p.push(at(i / 10)); m.k.add(tube(p, p.map((_, i) => 1.15 - i * 0.052), 11, 0.24, 3), bark);
   for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; m.k.add(tube([[0, 0.7, 0], [Math.cos(a) * 1.3, 0.25, Math.sin(a) * 1.3], [Math.cos(a) * 2.2, -0.15, Math.sin(a) * 2.2]], [0.5, 0.3, 0.08], 6, 0.24, i), bark); }
   for (let i = 0; i < 9; i++) { const u = 0.62 + i * 0.042, q = at(u), a = i * 2.4, l = r.range(1.6, 3) * (1.5 - u), lift = r.range(0.4, 1); m.k.add(tube([q, [q[0] + Math.cos(a) * l * 0.5, q[1] + lift * l * 0.4, q[2] + Math.sin(a) * l * 0.5], [q[0] + Math.cos(a) * l, q[1] + lift * l, q[2] + Math.sin(a) * l]], [0.3, 0.17, 0.03], 5, 0.2, i), bark); }

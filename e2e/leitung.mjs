@@ -1,6 +1,6 @@
 /**
  * Was über die Leitung geht: Start bis zum Titel, Zuflucht, dann jedes Gebiet, mit gedrosselter Leitung. Ein Browser, ein Spielstand, der Zwischenspeicher bleibt an: Jeder Ort zählt nur, was neu dazukommt.
- * npm run build && node e2e/leitung.mjs [--dist dist] [--mbit 10] [--ms 60] [--orte woods,…] [--neu: nur der Wald ist offen] [--weit: Spielstand am Ende aller Etappen, dazu Build mit VITE_ETAPPEN=alle] [--wieder: am Ende die Seite neu laden] [--ruhe 20: so viele Sekunden zählt das Nachladen an einem Ort] [--stoerung 2: Nachgeladenes reißt so oft ab] [--update dist2: danach diese Fassung ausliefern und neu laden] [--json datei] [--dateien: jede einzeln]
+ * npm run build && node e2e/leitung.mjs [--dist dist] [--mbit 10] [--ms 60] [--orte woods,…] [--neu: nur der Wald ist offen] [--weit: Spielstand am Ende aller Etappen, dazu Build mit VITE_ETAPPEN=alle] [--wieder: am Ende die Seite neu laden] [--ruhe 20: so viele Sekunden zählt das Nachladen an einem Ort] [--stoerung 2: Nachgeladenes reißt so oft ab] [--ohne-helfer: Der Kartenhelfer fehlt, der Browser holt den Kartenbau nach] [--update dist2: danach diese Fassung ausliefern und neu laden] [--json datei] [--dateien: jede einzeln]
  * Die Seite kommt gepackt wie vom Spielserver (Brotli), mit denselben Regeln für den Zwischenspeicher.
  */
 import { chromium } from '@playwright/test';
@@ -20,7 +20,8 @@ const PIECE = 8192, line = []; let free = 0, turning = false;
 async function turn() { turning = true; while (line.length) { const j = line.shift(), part = j.body.subarray(j.sent, j.sent + PIECE); j.sent += part.length; const now = performance.now(); free = Math.max(free, now - 5) + (part.length * 8) / (mbit * 1000); if (free > now) await sleep(free - now); if (j.s.destroyed) { j.row.cut = true; continue; } j.s.write(part); if (j.sent < j.body.length) line.push(j); else { j.s.end(); j.row.end = performance.now(); } } turning = false; }
 const server = createServer(async (r, s) => {
   const p = decodeURIComponent(r.url.split('?')[0]).slice(1) || 'index.html', from = performance.now(); await sleep(ms); if (p.startsWith('api/')) { s.writeHead(503).end(); return; }
-  if (flaw && /assets\/(pack_|worldParts|models|sets|sums)/.test(p) && (torn.get(p) ?? 0) < flaw) { torn.set(p, (torn.get(p) ?? 0) + 1); console.log(`   abgerissen: ${p.slice(7)}`); s.destroy(); return; }
+  if (flaw && /assets\/(pack_|worldParts|models|sets|sums|generator)/.test(p) && (torn.get(p) ?? 0) < flaw) { torn.set(p, (torn.get(p) ?? 0) + 1); console.log(`   abgerissen: ${p.slice(7)}`); s.destroy(); return; }
+  if (a.includes('--ohne-helfer') && /charts\.worker/.test(p)) { s.writeHead(404).end(); return; }
   let f; try { f = file(p); } catch { s.writeHead(404).end(); return; }
   const cache = p.startsWith('assets/') || /[?&]h=/.test(r.url) ? 'public, max-age=31536000, immutable' : 'no-cache'; if (r.headers['if-none-match'] === f.etag) { log.push({ p, n: 0, at: from, end: performance.now(), again: true }); s.writeHead(304, { etag: f.etag, 'cache-control': cache }).end(); return; }
   const row = { p, n: f.body.length, at: from }; log.push(row); s.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'application/octet-stream', 'content-length': f.body.length, 'cache-control': cache, etag: f.etag, ...(f.pack ? { 'content-encoding': 'br' } : {}) }); line.push({ body: f.body, sent: 0, s, row }); if (!turning) void turn();
