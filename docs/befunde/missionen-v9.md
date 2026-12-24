@@ -21,148 +21,148 @@ Alle 117 Aufträge haben ihren eigenen Abschnitt und erfüllen die Regeln 1 bis 
 
 **Einschränkung des Vergleichs:** Vorher spielte der Bot mit Grundausrüstung, nachher mit der Ausrüstung aus gemessenen Laufbahnen; die Zahl der Siege ist darum nicht direkt vergleichbar. Die Strecke ohne Ereignis zählt nachher auch Rast, Fundstücke, Schalter und Meldungen der Abläufe als Ereignis, vorher nicht. Im Grundriss sind es überall höchstens 40 m, der Rest sind Umwege des Bots.
 
-## Spielzeit bis zum Durchspielen: 24,6 Stunden
+## Spielzeit bis zum Durchspielen: 24,4 Stunden
 Vier ganze Laufbahnen mit dem Schlusstempo auf den neuen Karten (`tests/quests.career.ts`), Zuflucht und Anfang eingerechnet:
 
 | Klasse | Wälder | Valtheris | Heiligtum | Aschelande | Zitadelle | Gesamt (Std.) | vor dem Umbau | Niederlagen | Level am Ende |
 |---|---|---|---|---|---|---|---|---|---|
-| Wächter | 2,4 | 5,7 | 5,9 | 6,7 | 6,1 | 26,8 | 27,7 | 1 | 25 |
-| Arkanist | 2,1 | 5,0 | 5,2 | 5,9 | 6,1 | 24,3 | 24,1 | 1 | 25 |
-| Schattenläufer | 2,2 | 5,3 | 5,0 | 5,1 | 5,4 | 22,9 | 23,7 | 0 | 24 |
-| Seelenrufer | 2,2 | 5,4 | 5,7 | 5,7 | 5,6 | 24,5 | 24,8 | 0 | 25 |
-| **Mittel** | 2,2 | 5,4 | 5,5 | 5,9 | 5,8 | **24,6** | 25,1 | | |
+| Wächter | 2,3 | 6,2 | 6,0 | 6,4 | 6,7 | 27,6 | 27,7 | 0 | 25 |
+| Arkanist | 2,1 | 5,0 | 5,1 | 5,6 | 5,9 | 23,8 | 24,1 | 2 | 25 |
+| Schattenläufer | 2,2 | 5,1 | 5,0 | 5,2 | 5,3 | 22,8 | 23,7 | 0 | 25 |
+| Seelenrufer | 2,2 | 5,2 | 5,2 | 5,5 | 5,5 | 23,6 | 24,8 | 0 | 25 |
+| **Mittel** | 2,2 | 5,4 | 5,3 | 5,7 | 5,9 | **24,4** | 25,1 | | |
 
-Kein Lauf blieb hängen. Im Mittel dauert ein freier Auftrag 8,7 Minuten (Ziel 6 bis 9), ein Schritt der Geschichte 8,5 (Ziel 8 bis 12). Der Schattenläufer liegt allein gut eine Stunde unter dem Ziel. Je Klasse ist es eine Laufbahn, und kein Mensch ist gemessen: Bot-Minuten sind mit denselben Annahmen wie vor dem Umbau in Menschenzeit umgerechnet.
+Kein Lauf blieb hängen. Im Mittel dauert ein freier Auftrag 8,7 Minuten (Ziel 6 bis 9), ein Schritt der Geschichte 8,5 (Ziel 8 bis 12). Der Wächter liegt im Ziel, die drei anderen knapp darunter (0,2 bis 1,2 Stunden). Je Klasse ist es eine Laufbahn, und kein Mensch ist gemessen: Bot-Minuten sind mit denselben Annahmen wie vor dem Umbau in Menschenzeit umgerechnet.
 
-**Stellwerte** (`src/data/pace.ts`): `foeHp` 1,5 → 2,4, `foes` 1,2 → 1,25, dazu `ease` 0,65 für das Heiligtum. Der kürzere Weg wird also vor allem durch zähere Gegner ausgeglichen. Mehr Gegner (`foes` 1,7) war verworfen: Im Heiligtum riefen sich Hexen und Priester gegenseitig Verstärkung, der Wächter kam nicht mehr durch.
+**Stellwerte** (`src/data/pace.ts`): `foeHp` 1,5 → 2,2, `foes` 1,2 → 1,25, dazu `ease` 0,65 für das Heiligtum. Der kürzere Weg wird also vor allem durch zähere Gegner ausgeglichen. Mehr Gegner (`foes` 1,7) war verworfen: Im Heiligtum riefen sich Hexen und Priester gegenseitig Verstärkung, der Wächter kam nicht mehr durch. `foeHp` 2,4 war ebenfalls verworfen: Es bringt nur 0,2 Stunden, aber ein schwach ausgerüsteter Held gewann in der Aschelande nur noch 3 von 8 Läufen (mit 2,2 sind es 7 von 8).
 
 ## Je Auftrag nach dem Umbau
-Zwei Läufe je Auftrag, vier Klassen im Wechsel. „Mensch“ ist umgerechnet (`tests/human.ts`), nicht mit Menschen gemessen; Zeiten nur aus gewonnenen Läufen. „Leer“ und „Last“ sind der größere der beiden Werte. Die Einzelläufe entstanden vor dem letzten Feinschliff am Tempo (danach Heiligtum etwas leichter, sonst zähere Gegner). „Laufbahn“ ist das Mittel aus den vier ganzen Laufbahnen mit dem Schlusstempo, in Klammern Siege von Läufen; ein Strich heißt, dass dort niemand den Auftrag gewählt hat. Die Spalte „Auffällig“ gehört zu den Einzelläufen.
+Zwei Läufe je Auftrag, vier Klassen im Wechsel. „Mensch“ ist umgerechnet (`tests/human.ts`), nicht mit Menschen gemessen; Zeiten nur aus gewonnenen Läufen. „Leer“ und „Last“ sind der größere der beiden Werte. Die Einzelläufe entstanden vor dem letzten Feinschliff am Tempo (danach wurde nur das Heiligtum etwas leichter). „Laufbahn“ ist das Mittel aus den vier ganzen Laufbahnen mit dem Schlusstempo, in Klammern Siege von Läufen; ein Strich heißt, dass dort niemand den Auftrag gewählt hat. Die Spalte „Auffällig“ gehört zu den Einzelläufen.
 
 | Auftrag | Ort | Art | Mensch (min) | Laufbahn (min) | Ziel | Bot (min) | Weg (m) | Leer (m) | Last (m) | Stürze | Siege | Auffällig |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | ash_couriers | ashlands | free | 9.6 | 8.8 (4/4) | 8–12 | 5.6 | 1291 | 39 | – | 0.0 | 2/2 |  |
-| ash_sled | ashlands | salvage | 10.1 | 10.2 (4/4) | 8–12 | 6.2 | 1565 | 38 | 14 | 0.0 | 2/2 |  |
-| ash_smith | ashlands | hunt | 6.8 | 7.7 (4/4) | 8–12 | 3.4 | 591 | 56 | – | 0.0 | 2/2 | zu kurz, Leerlauf |
-| ash_links | ashlands | seals | 8.3 | 9.1 (4/5) | 8–12 | 4.7 | 911 | 65 | – | 0.5 | 1/2 | Leerlauf, 1× verloren |
+| ash_sled | ashlands | salvage | 10.1 | 9.4 (4/4) | 8–12 | 6.2 | 1565 | 38 | 14 | 0.0 | 2/2 |  |
+| ash_smith | ashlands | hunt | 6.8 | 7.6 (4/4) | 8–12 | 3.4 | 591 | 56 | – | 0.0 | 2/2 | zu kurz, Leerlauf |
+| ash_links | ashlands | seals | 8.3 | 10.1 (4/4) | 8–12 | 4.7 | 911 | 65 | – | 0.5 | 1/2 | Leerlauf, 1× verloren |
 | ash_fires | ashlands | traces | 10.7 | 9.1 (4/4) | 8–12 | 7.0 | 1700 | 88 | – | 0.0 | 2/2 | Leerlauf |
-| ash_karhaz | ashlands | boss | 7.2 | 8.7 (4/4) | 8–12 | 4.7 | 979 | 86 | – | 0.5 | 1/2 | zu kurz, Leerlauf, 1× verloren |
-| ash_wells | ashlands | traces | 9.0 | 12.2 (4/4) | 6–9 | 5.5 | 958 | 41 | – | 0.0 | 2/2 |  |
-| ash_glass | ashlands | traces | 9.8 | 9.6 (4/4) | 6–9 | 5.9 | 1143 | 47 | – | 0.0 | 2/2 | zu lang |
-| ash_signal | ashlands | hold | 13.2 | 9.5 (8/8) | 6–9 | 9.1 | 2056 | 56 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| ash_pay | ashlands | salvage | 11.0 | 10.4 (4/4) | 6–9 | 6.6 | 1752 | 32 | 8 | 0.0 | 2/2 | zu lang |
-| ash_glaziers | ashlands | free | 7.7 | 9.0 (4/4) | 6–9 | 3.9 | 812 | 62 | – | 0.0 | 2/2 | Leerlauf |
-| ash_siblings | ashlands | free | 7.7 | 8.7 (4/4) | 6–9 | 4.1 | 652 | 53 | – | 0.0 | 2/2 | Leerlauf |
-| ash_blessing | ashlands | escort | 10.1 | 8.9 (6/6) | 6–9 | 6.3 | 1474 | 61 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| ash_dark | ashlands | dark | 11.6 | 9.9 (4/4) | 6–9 | 7.3 | 1842 | 78 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| ash_arsenal | ashlands | seals | 6.8 | – | 6–9 | 3.4 | 697 | 81 | – | 0.0 | 2/2 | Leerlauf |
-| ash_vents | ashlands | seals | 7.3 | 10.1 (4/4) | 6–9 | 4.1 | 704 | 36 | – | 0.0 | 2/2 |  |
-| ash_urns | ashlands | seals | 11.9 | 10.3 (4/4) | 6–9 | 8.1 | 1875 | 66 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| ash_karhaz | ashlands | boss | 7.2 | 7.8 (4/4) | 8–12 | 4.7 | 979 | 86 | – | 0.5 | 1/2 | zu kurz, Leerlauf, 1× verloren |
+| ash_wells | ashlands | traces | 9.0 | 10.9 (4/4) | 6–9 | 5.5 | 958 | 41 | – | 0.0 | 2/2 |  |
+| ash_glass | ashlands | traces | 9.8 | 10.5 (3/3) | 6–9 | 5.9 | 1143 | 47 | – | 0.0 | 2/2 | zu lang |
+| ash_signal | ashlands | hold | 13.2 | 9.4 (8/8) | 6–9 | 9.1 | 2056 | 56 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| ash_pay | ashlands | salvage | 11.0 | 11.2 (4/4) | 6–9 | 6.6 | 1752 | 32 | 8 | 0.0 | 2/2 | zu lang |
+| ash_glaziers | ashlands | free | 7.7 | 8.8 (4/4) | 6–9 | 3.9 | 812 | 62 | – | 0.0 | 2/2 | Leerlauf |
+| ash_siblings | ashlands | free | 7.7 | 9.1 (4/4) | 6–9 | 4.1 | 652 | 53 | – | 0.0 | 2/2 | Leerlauf |
+| ash_blessing | ashlands | escort | 10.1 | 8.4 (4/4) | 6–9 | 6.3 | 1474 | 61 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| ash_dark | ashlands | dark | 11.6 | 10.4 (5/5) | 6–9 | 7.3 | 1842 | 78 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| ash_arsenal | ashlands | seals | 6.8 | 9.4 (1/1) | 6–9 | 3.4 | 697 | 81 | – | 0.0 | 2/2 | Leerlauf |
+| ash_vents | ashlands | seals | 7.3 | 9.1 (4/4) | 6–9 | 4.1 | 704 | 36 | – | 0.0 | 2/2 |  |
+| ash_urns | ashlands | seals | 11.9 | 9.9 (3/4) | 6–9 | 8.1 | 1875 | 66 | – | 0.0 | 2/2 | zu lang, Leerlauf |
 | ash_tusk | ashlands | hunt | 6.5 | 6.8 (4/4) | 6–9 | 3.3 | 914 | 51 | – | 0.0 | 2/2 | Leerlauf |
-| ash_caller | ashlands | hunt | 6.0 | 6.9 (3/4) | 6–9 | 2.7 | 610 | 49 | – | 0.0 | 2/2 | zu kurz |
-| ash_giant | ashlands | hunt | 7.0 | 8.5 (3/3) | 6–9 | 3.5 | 718 | 55 | – | 0.0 | 2/2 | Leerlauf |
-| ash_hammer | ashlands | traces | 9.8 | 9.9 (4/4) | 6–9 | 6.3 | 1720 | 45 | – | 0.0 | 2/2 | zu lang |
-| cit_beast | ashlands | hunt | 7.0 | 6.7 (4/4) | 6–9 | 3.7 | 938 | 18 | – | 0.0 | 2/2 |  |
-| cit_coal | ashlands | traces | 9.0 | 9.8 (4/4) | 6–9 | 5.4 | 1073 | 42 | – | 0.0 | 2/2 |  |
-| cit_gate | citadel | hold | 12.8 | 12.9 (4/4) | 8–12 | 8.4 | 1350 | 69 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| cit_diary | citadel | escort | 8.3 | 7.8 (4/4) | 8–12 | 4.8 | 761 | 57 | – | 0.0 | 2/2 | Leerlauf |
-| cit_master | citadel | hunt | 6.8 | 7.7 (4/4) | 8–12 | 3.3 | 738 | 42 | – | 0.0 | 2/2 | zu kurz |
-| cit_tower | citadel | free | 12.2 | 10.8 (4/4) | 8–12 | 7.6 | 1832 | 115 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| cit_anchors | citadel | seals | 10.3 | 8.9 (4/4) | 8–12 | 6.9 | 926 | 38 | – | 0.5 | 1/2 | 1× verloren |
-| cit_heart | citadel | boss | 12.0 | 9.8 (4/4) | 8–12 | 8.8 | 970 | 36 | – | 0.0 | 2/2 |  |
+| ash_caller | ashlands | hunt | 6.0 | 7.2 (4/4) | 6–9 | 2.7 | 610 | 49 | – | 0.0 | 2/2 | zu kurz |
+| ash_giant | ashlands | hunt | 7.0 | 7.7 (4/4) | 6–9 | 3.5 | 718 | 55 | – | 0.0 | 2/2 | Leerlauf |
+| ash_hammer | ashlands | traces | 9.8 | 9.8 (4/4) | 6–9 | 6.3 | 1720 | 45 | – | 0.0 | 2/2 | zu lang |
+| cit_beast | ashlands | hunt | 7.0 | 7.6 (4/4) | 6–9 | 3.7 | 938 | 18 | – | 0.0 | 2/2 |  |
+| cit_coal | ashlands | traces | 9.0 | 9.1 (4/4) | 6–9 | 5.4 | 1073 | 42 | – | 0.0 | 2/2 |  |
+| cit_gate | citadel | hold | 12.8 | 13.7 (4/4) | 8–12 | 8.4 | 1350 | 69 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| cit_diary | citadel | escort | 8.3 | 7.9 (4/4) | 8–12 | 4.8 | 761 | 57 | – | 0.0 | 2/2 | Leerlauf |
+| cit_master | citadel | hunt | 6.8 | 7.6 (4/4) | 8–12 | 3.3 | 738 | 42 | – | 0.0 | 2/2 | zu kurz |
+| cit_tower | citadel | free | 12.2 | 11.2 (4/4) | 8–12 | 7.6 | 1832 | 115 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| cit_anchors | citadel | seals | 10.3 | 9.2 (4/4) | 8–12 | 6.9 | 926 | 38 | – | 0.5 | 1/2 | 1× verloren |
+| cit_heart | citadel | boss | 12.0 | 9.3 (4/4) | 8–12 | 8.8 | 970 | 36 | – | 0.0 | 2/2 |  |
 | cit_seeds | citadel | salvage | 11.5 | 12.1 (8/8) | 6–9 | 7.2 | 1578 | 38 | 24 | 0.0 | 2/2 | zu lang |
-| cit_iron | citadel | traces | 9.8 | 10.0 (4/4) | 6–9 | 6.6 | 1600 | 54 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| cit_clocks | citadel | traces | 10.9 | 10.5 (4/4) | 6–9 | 7.3 | 1051 | 41 | – | 0.0 | 2/2 | zu lang |
-| cit_heralds | citadel | free | 8.4 | 8.4 (6/6) | 6–9 | 4.6 | 602 | 49 | – | 0.0 | 2/2 |  |
-| cit_band | citadel | free | 7.5 | 6.5 (2/2) | 6–9 | 3.6 | 882 | 61 | – | 0.0 | 2/2 | Leerlauf |
-| cit_beacon | citadel | hold | 12.6 | 11.1 (6/6) | 6–9 | 8.4 | 2066 | 46 | – | 0.0 | 2/2 | zu lang |
-| cit_dark | citadel | dark | 13.7 | 13.2 (4/4) | 6–9 | 8.6 | 1273 | 74 | – | 0.5 | 2/2 | zu lang, Leerlauf |
-| cit_crystals | citadel | seals | 8.5 | 8.2 (4/4) | 6–9 | 5.1 | 659 | 38 | – | 0.0 | 2/2 |  |
-| cit_poison | citadel | seals | 10.8 | 8.2 (4/4) | 6–9 | 7.1 | 1671 | 32 | – | 0.0 | 2/2 | zu lang |
-| cit_altars | citadel | seals | 8.6 | 9.3 (4/4) | 6–9 | 5.3 | 1211 | 41 | – | 0.0 | 2/2 |  |
-| cit_knight | citadel | hunt | 6.3 | 6.8 (4/4) | 6–9 | 3.2 | 549 | 43 | – | 0.0 | 2/2 |  |
-| cit_preacher | citadel | hunt | 7.7 | 7.9 (2/2) | 6–9 | 4.3 | 626 | 53 | – | 0.0 | 2/2 | Leerlauf |
-| cit_prowler | citadel | hunt | 8.3 | 8.4 (4/4) | 6–9 | 3.8 | 891 | 63 | – | 0.0 | 2/2 | Leerlauf |
-| cit_lanterns | citadel | traces | 8.8 | 8.8 (4/4) | 6–9 | 5.5 | 801 | 40 | – | 0.0 | 2/2 |  |
-| sanctum_sluices | sanctum | traces | 9.8 | 9.6 (4/4) | 8–12 | 6.1 | 1127 | 65 | – | 0.0 | 2/2 | Leerlauf |
-| sanctum_brother | sanctum | escort | 9.5 | 8.7 (4/4) | 8–12 | 5.9 | 969 | 57 | – | 0.0 | 2/2 | Leerlauf |
-| sanctum_priest | sanctum | hunt | 8.1 | 6.0 (4/4) | 8–12 | 4.5 | 954 | 52 | – | 0.0 | 2/2 | Leerlauf |
-| sanctum_notebooks | sanctum | salvage | 15.2 | 9.3 (4/4) | 8–12 | 10.8 | 2588 | 59 | 31 | 0.0 | 2/2 | zu lang, Leerlauf, Tragweg |
+| cit_iron | citadel | traces | 9.8 | 10.4 (4/4) | 6–9 | 6.6 | 1600 | 54 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| cit_clocks | citadel | traces | 10.9 | 10.7 (4/4) | 6–9 | 7.3 | 1051 | 41 | – | 0.0 | 2/2 | zu lang |
+| cit_heralds | citadel | free | 8.4 | 8.4 (7/7) | 6–9 | 4.6 | 602 | 49 | – | 0.0 | 2/2 |  |
+| cit_band | citadel | free | 7.5 | 6.9 (3/3) | 6–9 | 3.6 | 882 | 61 | – | 0.0 | 2/2 | Leerlauf |
+| cit_beacon | citadel | hold | 12.6 | 11.6 (5/5) | 6–9 | 8.4 | 2066 | 46 | – | 0.0 | 2/2 | zu lang |
+| cit_dark | citadel | dark | 13.7 | 13.7 (3/4) | 6–9 | 8.6 | 1273 | 74 | – | 0.5 | 2/2 | zu lang, Leerlauf |
+| cit_crystals | citadel | seals | 8.5 | 7.9 (4/4) | 6–9 | 5.1 | 659 | 38 | – | 0.0 | 2/2 |  |
+| cit_poison | citadel | seals | 10.8 | 8.1 (4/4) | 6–9 | 7.1 | 1671 | 32 | – | 0.0 | 2/2 | zu lang |
+| cit_altars | citadel | seals | 8.6 | 9.9 (4/4) | 6–9 | 5.3 | 1211 | 41 | – | 0.0 | 2/2 |  |
+| cit_knight | citadel | hunt | 6.3 | 6.6 (4/4) | 6–9 | 3.2 | 549 | 43 | – | 0.0 | 2/2 |  |
+| cit_preacher | citadel | hunt | 7.7 | 6.8 (1/1) | 6–9 | 4.3 | 626 | 53 | – | 0.0 | 2/2 | Leerlauf |
+| cit_prowler | citadel | hunt | 8.3 | 8.1 (4/4) | 6–9 | 3.8 | 891 | 63 | – | 0.0 | 2/2 | Leerlauf |
+| cit_lanterns | citadel | traces | 8.8 | 9.6 (4/4) | 6–9 | 5.5 | 801 | 40 | – | 0.0 | 2/2 |  |
+| sanctum_sluices | sanctum | traces | 9.8 | 9.3 (4/4) | 8–12 | 6.1 | 1127 | 65 | – | 0.0 | 2/2 | Leerlauf |
+| sanctum_brother | sanctum | escort | 9.5 | 8.8 (4/4) | 8–12 | 5.9 | 969 | 57 | – | 0.0 | 2/2 | Leerlauf |
+| sanctum_priest | sanctum | hunt | 8.1 | 5.8 (4/4) | 8–12 | 4.5 | 954 | 52 | – | 0.0 | 2/2 | Leerlauf |
+| sanctum_notebooks | sanctum | salvage | 15.2 | 8.9 (4/4) | 8–12 | 10.8 | 2588 | 59 | 31 | 0.0 | 2/2 | zu lang, Leerlauf, Tragweg |
 | sanctum_bells | sanctum | seals | 10.9 | 7.2 (4/4) | 8–12 | 7.3 | 1180 | 58 | – | 0.0 | 2/2 | Leerlauf |
-| sanctum_oracle | sanctum | boss | 13.6 | 9.4 (4/4) | 8–12 | 9.9 | 1224 | 54 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| sanctum_pearls | sanctum | traces | 10.0 | 8.7 (4/4) | 6–9 | 6.3 | 1347 | 71 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| sanctum_water | sanctum | traces | 12.6 | 9.6 (4/4) | 6–9 | 8.8 | 2099 | 113 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| sanctum_fishers | sanctum | free | 7.5 | 7.1 (4/4) | 6–9 | 4.0 | 622 | 41 | – | 0.0 | 2/2 |  |
+| sanctum_oracle | sanctum | boss | 13.6 | 9.1 (4/4) | 8–12 | 9.9 | 1224 | 54 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| sanctum_pearls | sanctum | traces | 10.0 | 7.7 (4/4) | 6–9 | 6.3 | 1347 | 71 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| sanctum_water | sanctum | traces | 12.6 | 9.3 (4/4) | 6–9 | 8.8 | 2099 | 113 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| sanctum_fishers | sanctum | free | 7.5 | 7.0 (4/4) | 6–9 | 4.0 | 622 | 41 | – | 0.0 | 2/2 |  |
 | sanctum_pilgrims | sanctum | free | 9.8 | 7.6 (4/4) | 6–9 | 5.6 | 796 | 40 | – | 0.0 | 2/2 | zu lang |
 | sanctum_painters | sanctum | free | 9.7 | – | 6–9 | 5.8 | 1299 | 66 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| sanctum_altars | sanctum | seals | 8.8 | 6.7 (4/4) | 6–9 | 5.3 | 1233 | 87 | – | 0.0 | 2/2 | Leerlauf |
-| sanctum_crystals | sanctum | seals | 8.3 | 8.3 (4/4) | 6–9 | 4.7 | 770 | 77 | – | 0.0 | 2/2 | Leerlauf |
+| sanctum_altars | sanctum | seals | 8.8 | 6.5 (4/4) | 6–9 | 5.3 | 1233 | 87 | – | 0.0 | 2/2 | Leerlauf |
+| sanctum_crystals | sanctum | seals | 8.3 | 8.2 (4/4) | 6–9 | 4.7 | 770 | 77 | – | 0.0 | 2/2 | Leerlauf |
 | sanctum_ferryman | sanctum | hunt | 6.2 | 5.8 (4/4) | 6–9 | 3.0 | 488 | 62 | – | 0.0 | 2/2 | Leerlauf |
-| sanctum_liar | sanctum | hunt | 10.4 | 7.6 (4/4) | 6–9 | 6.3 | 1357 | 63 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| sanctum_shell | sanctum | hunt | 6.5 | 6.7 (4/4) | 6–9 | 3.4 | 586 | 53 | – | 0.0 | 2/2 | Leerlauf |
+| sanctum_liar | sanctum | hunt | 10.4 | 7.2 (4/4) | 6–9 | 6.3 | 1357 | 63 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| sanctum_shell | sanctum | hunt | 6.5 | 6.5 (4/4) | 6–9 | 3.4 | 586 | 53 | – | 0.0 | 2/2 | Leerlauf |
 | sanctum_visit | sanctum | escort | 6.6 | 6.0 (4/4) | 6–9 | 3.5 | 696 | 55 | – | 0.0 | 2/2 | Leerlauf |
-| sanctum_boat | sanctum | hold | 10.8 | 9.9 (8/8) | 6–9 | 7.0 | 863 | 72 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| sanctum_copper | sanctum | salvage | 10.1 | 9.8 (4/4) | 6–9 | 6.2 | 1334 | 31 | 41 | 0.0 | 2/2 | zu lang, Tragweg |
-| sanctum_blackwater | sanctum | dark | 9.5 | 9.1 (4/4) | 6–9 | 5.3 | 1189 | 55 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| sanctum_talla | sanctum | traces | 9.6 | 9.1 (4/4) | 6–9 | 6.0 | 832 | 68 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| ash_corals | sanctum | traces | 12.1 | 8.0 (4/4) | 6–9 | 8.4 | 1816 | 35 | – | 0.0 | 2/2 | zu lang |
-| ash_netman | sanctum | hunt | 7.9 | 6.5 (4/4) | 6–9 | 4.3 | 1048 | 73 | – | 0.0 | 2/2 | Leerlauf |
-| cit_divers | sanctum | free | 9.7 | 8.5 (4/4) | 6–9 | 5.6 | 851 | 77 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| sanctum_boat | sanctum | hold | 10.8 | 10.3 (8/8) | 6–9 | 7.0 | 863 | 72 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| sanctum_copper | sanctum | salvage | 10.1 | 8.7 (4/4) | 6–9 | 6.2 | 1334 | 31 | 41 | 0.0 | 2/2 | zu lang, Tragweg |
+| sanctum_blackwater | sanctum | dark | 9.5 | 8.3 (4/4) | 6–9 | 5.3 | 1189 | 55 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| sanctum_talla | sanctum | traces | 9.6 | 8.9 (4/4) | 6–9 | 6.0 | 832 | 68 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| ash_corals | sanctum | traces | 12.1 | 7.6 (4/4) | 6–9 | 8.4 | 1816 | 35 | – | 0.0 | 2/2 | zu lang |
+| ash_netman | sanctum | hunt | 7.9 | 6.8 (4/4) | 6–9 | 4.3 | 1048 | 73 | – | 0.0 | 2/2 | Leerlauf |
+| cit_divers | sanctum | free | 9.7 | 9.0 (4/4) | 6–9 | 5.6 | 851 | 77 | – | 0.0 | 2/2 | zu lang, Leerlauf |
 | valtheris_camp | valtheris | traces | 8.9 | 6.9 (4/4) | 8–12 | 5.5 | 1292 | 50 | – | 0.0 | 2/2 |  |
-| valtheris_chronicle | valtheris | salvage | 11.0 | 8.6 (4/4) | 8–12 | 7.0 | 1691 | 34 | 26 | 0.0 | 2/2 | Tragweg |
-| valtheris_wall | valtheris | hunt | 6.8 | 6.6 (4/4) | 8–12 | 3.3 | 652 | 52 | – | 0.0 | 2/2 | zu kurz, Leerlauf |
-| valtheris_market | valtheris | hold | 11.7 | 10.4 (4/4) | 8–12 | 7.8 | 1407 | 79 | – | 0.0 | 2/2 | Leerlauf |
-| valtheris_seals | valtheris | seals | 8.8 | 7.6 (4/4) | 8–12 | 5.5 | 1240 | 39 | – | 0.0 | 2/2 |  |
-| valtheris_guardian | valtheris | boss | 12.4 | 8.1 (4/4) | 8–12 | 9.2 | 1688 | 49 | – | 0.0 | 2/2 | zu lang |
-| valtheris_ore | valtheris | traces | 9.5 | 10.5 (4/4) | 6–9 | 6.0 | 1050 | 52 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| valtheris_names | valtheris | traces | 6.6 | 7.7 (4/4) | 6–9 | 3.5 | 652 | 75 | – | 0.0 | 2/2 | Leerlauf |
-| valtheris_brothers | valtheris | free | 9.0 | 7.8 (4/4) | 6–9 | 5.1 | 1191 | 92 | – | 0.0 | 2/2 | Leerlauf |
-| valtheris_masons | valtheris | free | 9.8 | 9.3 (8/8) | 6–9 | 5.3 | 1285 | 73 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| valtheris_rifts | valtheris | dark | 9.8 | 12.2 (4/4) | 6–9 | 5.5 | 951 | 65 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| valtheris_banners | valtheris | seals | 8.4 | 9.3 (4/4) | 6–9 | 5.1 | 875 | 45 | – | 0.0 | 2/2 |  |
+| valtheris_chronicle | valtheris | salvage | 11.0 | 9.3 (4/4) | 8–12 | 7.0 | 1691 | 34 | 26 | 0.0 | 2/2 | Tragweg |
+| valtheris_wall | valtheris | hunt | 6.8 | 6.7 (4/4) | 8–12 | 3.3 | 652 | 52 | – | 0.0 | 2/2 | zu kurz, Leerlauf |
+| valtheris_market | valtheris | hold | 11.7 | 10.2 (4/4) | 8–12 | 7.8 | 1407 | 79 | – | 0.0 | 2/2 | Leerlauf |
+| valtheris_seals | valtheris | seals | 8.8 | 6.8 (4/4) | 8–12 | 5.5 | 1240 | 39 | – | 0.0 | 2/2 |  |
+| valtheris_guardian | valtheris | boss | 12.4 | 7.5 (4/4) | 8–12 | 9.2 | 1688 | 49 | – | 0.0 | 2/2 | zu lang |
+| valtheris_ore | valtheris | traces | 9.5 | 10.0 (4/4) | 6–9 | 6.0 | 1050 | 52 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| valtheris_names | valtheris | traces | 6.6 | 7.9 (4/4) | 6–9 | 3.5 | 652 | 75 | – | 0.0 | 2/2 | Leerlauf |
+| valtheris_brothers | valtheris | free | 9.0 | 8.0 (4/4) | 6–9 | 5.1 | 1191 | 92 | – | 0.0 | 2/2 | Leerlauf |
+| valtheris_masons | valtheris | free | 9.8 | 9.2 (8/8) | 6–9 | 5.3 | 1285 | 73 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| valtheris_rifts | valtheris | dark | 9.8 | 13.2 (4/4) | 6–9 | 5.5 | 951 | 65 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| valtheris_banners | valtheris | seals | 8.4 | 9.2 (4/4) | 6–9 | 5.1 | 875 | 45 | – | 0.0 | 2/2 |  |
 | valtheris_jailer | valtheris | hunt | 7.3 | – | 6–9 | 4.0 | 1011 | 63 | – | 0.0 | 2/2 | Leerlauf |
-| valtheris_glutton | valtheris | hunt | 7.5 | 8.9 (4/4) | 6–9 | 4.3 | 986 | 45 | – | 0.0 | 2/2 |  |
-| valtheris_knights | valtheris | seals | 6.8 | 8.2 (4/4) | 6–9 | 3.8 | 733 | 46 | – | 0.0 | 2/2 |  |
-| valtheris_traders | valtheris | free | 8.3 | 8.4 (4/4) | 6–9 | 4.3 | 806 | 54 | – | 0.0 | 2/2 | Leerlauf |
-| valtheris_giant | valtheris | hunt | 6.5 | 6.2 (4/4) | 6–9 | 3.3 | 758 | 39 | – | 0.0 | 2/2 |  |
+| valtheris_glutton | valtheris | hunt | 7.5 | 8.5 (4/4) | 6–9 | 4.3 | 986 | 45 | – | 0.0 | 2/2 |  |
+| valtheris_knights | valtheris | seals | 6.8 | 8.7 (4/4) | 6–9 | 3.8 | 733 | 46 | – | 0.0 | 2/2 |  |
+| valtheris_traders | valtheris | free | 8.3 | 8.5 (4/4) | 6–9 | 4.3 | 806 | 54 | – | 0.0 | 2/2 | Leerlauf |
+| valtheris_giant | valtheris | hunt | 6.5 | 6.1 (4/4) | 6–9 | 3.3 | 758 | 39 | – | 0.0 | 2/2 |  |
 | valtheris_tools | valtheris | escort | 6.9 | 6.7 (4/4) | 6–9 | 4.0 | 882 | 54 | – | 0.0 | 2/2 | Leerlauf |
-| valtheris_beacon | valtheris | hold | 7.8 | 9.9 (4/4) | 6–9 | 4.1 | 707 | 64 | – | 0.0 | 2/2 | Leerlauf |
-| valtheris_shields | valtheris | salvage | 9.4 | 9.4 (4/4) | 6–9 | 5.7 | 1005 | 41 | 10 | 0.0 | 2/2 | zu lang |
-| valtheris_corvin | valtheris | traces | 9.3 | 8.6 (4/4) | 6–9 | 5.8 | 1445 | 36 | – | 0.0 | 2/2 | zu lang |
-| sanctum_gravedigger | valtheris | hunt | 10.1 | 10.5 (4/4) | 6–9 | 6.3 | 1470 | 70 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| sanctum_books | valtheris | traces | 10.2 | 12.4 (4/4) | 6–9 | 6.8 | 1703 | 98 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| sanctum_market | valtheris | seals | 8.8 | 9.1 (4/4) | 6–9 | 5.3 | 905 | 45 | – | 0.0 | 2/2 |  |
-| ash_friends | valtheris | free | 9.6 | 11.1 (4/4) | 6–9 | 5.6 | 1243 | 75 | – | 0.0 | 2/2 | zu lang, Leerlauf |
-| ash_runes | valtheris | seals | 8.4 | 10.2 (4/4) | 6–9 | 5.1 | 920 | 63 | – | 0.0 | 2/2 | Leerlauf |
-| cit_crest | valtheris | traces | 9.1 | 9.6 (4/4) | 6–9 | 5.9 | 1537 | 55 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| valtheris_beacon | valtheris | hold | 7.8 | 9.7 (4/4) | 6–9 | 4.1 | 707 | 64 | – | 0.0 | 2/2 | Leerlauf |
+| valtheris_shields | valtheris | salvage | 9.4 | 9.3 (4/4) | 6–9 | 5.7 | 1005 | 41 | 10 | 0.0 | 2/2 | zu lang |
+| valtheris_corvin | valtheris | traces | 9.3 | 8.9 (4/4) | 6–9 | 5.8 | 1445 | 36 | – | 0.0 | 2/2 | zu lang |
+| sanctum_gravedigger | valtheris | hunt | 10.1 | 10.3 (4/4) | 6–9 | 6.3 | 1470 | 70 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| sanctum_books | valtheris | traces | 10.2 | 11.9 (4/4) | 6–9 | 6.8 | 1703 | 98 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| sanctum_market | valtheris | seals | 8.8 | 10.3 (4/4) | 6–9 | 5.3 | 905 | 45 | – | 0.0 | 2/2 |  |
+| ash_friends | valtheris | free | 9.6 | 11.0 (4/4) | 6–9 | 5.6 | 1243 | 75 | – | 0.0 | 2/2 | zu lang, Leerlauf |
+| ash_runes | valtheris | seals | 8.4 | 10.4 (4/4) | 6–9 | 5.1 | 920 | 63 | – | 0.0 | 2/2 | Leerlauf |
+| cit_crest | valtheris | traces | 9.1 | 9.8 (4/4) | 6–9 | 5.9 | 1537 | 55 | – | 0.0 | 2/2 | zu lang, Leerlauf |
 | woods_fog | woods | traces | 7.2 | 7.6 (4/4) | 8–12 | 3.6 | 778 | 64 | – | 0.0 | 2/2 | zu kurz, Leerlauf |
 | woods_cutters | woods | free | 7.7 | 7.6 (4/4) | 8–12 | 3.6 | 599 | 130 | – | 0.0 | 2/2 | zu kurz, Leerlauf |
 | woods_hunter | woods | hunt | 7.3 | 6.5 (4/4) | 8–12 | 3.6 | 738 | 70 | – | 0.0 | 2/2 | zu kurz, Leerlauf |
-| woods_thorns | woods | seals | 9.2 | 7.7 (4/4) | 8–12 | 5.4 | 1272 | 101 | – | 0.0 | 2/2 | Leerlauf |
-| woods_stag | woods | boss | 9.2 | 7.7 (4/4) | 8–12 | 6.0 | 931 | 47 | – | 0.0 | 2/2 |  |
+| woods_thorns | woods | seals | 9.2 | 7.5 (4/4) | 8–12 | 5.4 | 1272 | 101 | – | 0.0 | 2/2 | Leerlauf |
+| woods_stag | woods | boss | 9.2 | 7.8 (4/4) | 8–12 | 6.0 | 931 | 47 | – | 0.0 | 2/2 |  |
 | woods_letters | woods | traces | 6.4 | – | 6–9 | 3.1 | 424 | 48 | – | 0.0 | 2/2 |  |
-| woods_herbs | woods | escort | 7.4 | 6.5 (4/4) | 6–9 | 4.1 | 752 | 62 | – | 0.0 | 2/2 | Leerlauf |
+| woods_herbs | woods | escort | 7.4 | 6.7 (4/4) | 6–9 | 4.1 | 752 | 62 | – | 0.0 | 2/2 | Leerlauf |
 | woods_wagon | woods | free | 7.2 | – | 6–9 | 3.7 | 879 | 74 | – | 0.0 | 2/2 | Leerlauf |
-| woods_flour | woods | salvage | 7.3 | 7.2 (4/4) | 6–9 | 3.6 | 665 | 37 | 28 | 0.0 | 2/2 | Tragweg |
+| woods_flour | woods | salvage | 7.3 | 7.1 (4/4) | 6–9 | 3.6 | 665 | 37 | 28 | 0.0 | 2/2 | Tragweg |
 | woods_scouts | woods | free | 6.7 | 6.8 (4/4) | 6–9 | 3.0 | 419 | 45 | – | 0.0 | 2/2 |  |
-| woods_graves | woods | hold | 8.1 | 6.6 (4/4) | 6–9 | 4.2 | 788 | 56 | – | 0.0 | 2/2 | Leerlauf |
+| woods_graves | woods | hold | 8.1 | 6.5 (4/4) | 6–9 | 4.2 | 788 | 56 | – | 0.0 | 2/2 | Leerlauf |
 | woods_roots | woods | seals | 7.6 | 6.2 (4/4) | 6–9 | 4.1 | 1022 | 72 | – | 0.0 | 2/2 | Leerlauf |
-| woods_greymaw | woods | hunt | 5.8 | 5.8 (4/4) | 6–9 | 2.5 | 571 | 38 | – | 0.0 | 2/2 | zu kurz |
+| woods_greymaw | woods | hunt | 5.8 | 5.7 (4/4) | 6–9 | 2.5 | 571 | 38 | – | 0.0 | 2/2 | zu kurz |
 | woods_piper | woods | hunt | 7.1 | – | 6–9 | 3.6 | 461 | 48 | – | 0.0 | 2/2 |  |
-| valtheris_carpenters | woods | free | 7.3 | 6.5 (4/4) | 6–9 | 3.6 | 814 | 43 | – | 0.0 | 2/2 |  |
-| valtheris_honey | woods | traces | 8.4 | 8.5 (4/4) | 6–9 | 5.0 | 1222 | 73 | – | 0.0 | 2/2 | Leerlauf |
+| valtheris_carpenters | woods | free | 7.3 | 6.6 (4/4) | 6–9 | 3.6 | 814 | 43 | – | 0.0 | 2/2 |  |
+| valtheris_honey | woods | traces | 8.4 | 8.6 (4/4) | 6–9 | 5.0 | 1222 | 73 | – | 0.0 | 2/2 | Leerlauf |
 | valtheris_ambush | woods | seals | 6.7 | 7.0 (4/4) | 6–9 | 3.5 | 730 | 56 | – | 0.0 | 2/2 | Leerlauf |
 | valtheris_post | woods | traces | 8.1 | 8.5 (4/4) | 6–9 | 4.6 | 904 | 51 | – | 0.0 | 2/2 | Leerlauf |
-| valtheris_poacher | woods | hunt | 7.0 | 6.0 (4/4) | 6–9 | 3.5 | 740 | 51 | – | 0.0 | 2/2 | Leerlauf |
-| sanctum_resin | woods | traces | 8.0 | 9.2 (4/4) | 6–9 | 4.6 | 825 | 57 | – | 0.0 | 2/2 | Leerlauf |
-| sanctum_mushrooms | woods | free | 7.3 | 7.7 (4/4) | 6–9 | 3.5 | 604 | 64 | – | 0.0 | 2/2 | Leerlauf |
-| ash_colliers | woods | free | 8.7 | 7.7 (4/4) | 6–9 | 5.1 | 1137 | 64 | – | 0.0 | 2/2 | Leerlauf |
-| cit_forest | woods | seals | 8.3 | 7.8 (4/4) | 6–9 | 5.0 | 1097 | 46 | – | 0.0 | 2/2 |  |
+| valtheris_poacher | woods | hunt | 7.0 | 5.9 (4/4) | 6–9 | 3.5 | 740 | 51 | – | 0.0 | 2/2 | Leerlauf |
+| sanctum_resin | woods | traces | 8.0 | 8.6 (4/4) | 6–9 | 4.6 | 825 | 57 | – | 0.0 | 2/2 | Leerlauf |
+| sanctum_mushrooms | woods | free | 7.3 | 7.9 (4/4) | 6–9 | 3.5 | 604 | 64 | – | 0.0 | 2/2 | Leerlauf |
+| ash_colliers | woods | free | 8.7 | 7.6 (4/4) | 6–9 | 5.1 | 1137 | 64 | – | 0.0 | 2/2 | Leerlauf |
+| cit_forest | woods | seals | 8.3 | 8.1 (4/4) | 6–9 | 5.0 | 1097 | 46 | – | 0.0 | 2/2 |  |
 
 ## Auffälliges und Gründe
-- **Aufträge ohne Sieg:** keiner. In den Einzelläufen ging je einer von zweien bei `ash_links`, `ash_karhaz` und `cit_anchors` verloren, in den Laufbahnen einer von fünf bei `ash_links` und einer von vier bei `ash_caller`. Das ist die gewollte Gefahr der späten Gebiete.
-- **Länger als das Ziel** (Laufbahn): `cit_dark` 13,2 und `valtheris_rifts` 12,2, weil die Dunkle Stunde drei Risse nacheinander hat und man nach jedem heim darf. `cit_gate` 12,9 (dreimal halten), `sanctum_books` 12,4, `ash_wells` 12,2, `cit_seeds` 12,1.
-- **Kürzer als das Ziel** (Laufbahn): `woods_greymaw` 5,8, `sanctum_ferryman` 5,8 und einige Jagden in Wäldern, Valtheris und Heiligtum bei 6 bis 7. Der Bot findet die Beute sofort, ein Mensch sucht länger. Mehr Leben für die Beute hätte vor allem Neulinge getroffen.
+- **Aufträge ohne Sieg:** keiner. In den Einzelläufen ging je einer von zweien bei `ash_links`, `ash_karhaz` und `cit_anchors` verloren, in den Laufbahnen je einer bei `ash_urns` und `cit_dark`. Das ist die gewollte Gefahr der späten Gebiete.
+- **Länger als das Ziel** (Laufbahn): `cit_dark` 13,7 und `valtheris_rifts` 13,2, weil die Dunkle Stunde drei Risse nacheinander hat und man nach jedem heim darf. `cit_gate` 13,7 (dreimal halten), `cit_seeds` 12,1, `sanctum_books` 11,9, `cit_beacon` 11,6.
+- **Kürzer als das Ziel** (Laufbahn): `woods_greymaw` 5,7, `sanctum_ferryman` 5,8 und einige Jagden in Wäldern, Valtheris und Heiligtum bei 6 bis 7. Der Bot findet die Beute sofort, ein Mensch sucht länger. Mehr Leben für die Beute hätte vor allem Neulinge getroffen.
 - **Strecke ohne Ereignis über 40 m:** Auf der Karte liegt kein Abschnitt darüber, das prüft `missions.shape.test.ts`. Der Bot läuft trotzdem im Mittel 47 m, höchstens 130 m (`woods_cutters`), weil er kreist, ausweicht und zur Rast zurückgeht.
 - **Tragweg über 25 m:** Beim Aufheben ist die Ablage 5 bis 16 m entfernt. Gemessen wurden bis 41 m (`sanctum_copper`), wenn der Bot mit der Last Angriffen ausweicht.
 
@@ -172,8 +172,8 @@ Zwei Läufe je Auftrag, vier Klassen im Wechsel. „Mensch“ ist umgerechnet (`
 ## Im Browser gespielt
 Gespielt hat der Laufbot über die echte Oberfläche (Portal, Gespräche, Segen, Ergebnis), Bilder und Texte sind angesehen.
 - **iPhone hoch (393×852):** Kapitel 1 ganz, vom ersten Auftrag bis Graumaul und zum Hirsch.
-- **iPhone quer (852×393):** Heiligtum ab Etappe 4. **PC (1280×720, Maus):** Zitadelle ab Etappe 5.
-- **Zu zweit und zu viert am echten Spielserver** (`e2e/kapitel-gemeinsam.mjs`): mitten im Lauf dazukommen, verlassen, zu viert mit Verbindungsabbruch.
+- **iPhone quer (852×393):** Heiligtum, Etappe 4 ganz bis „Elins Hefte“. **PC (1280×720, Maus):** Zitadelle, letzte Etappe bis „Die Anker der Kette“. Beide nach 25 Minuten beendet, der Boss dieser Kapitel ist im Browser also nicht gespielt.
+- **Zu zweit und zu viert am echten Spielserver** (`e2e/kapitel-gemeinsam.mjs`): mitten im Lauf dazukommen, verlassen, zu viert mit Verbindungsabbruch; auf `woods_flour`, `woods_cutters`, `valtheris_wall`, `sanctum_visit` und `ash_links`.
 - Keine Seitenfehler. Verloren gingen nur Läufe mit Startausrüstung auf Level 13 und 23, das ist in diesem Werkzeug so vorgesehen.
 - Klein und offen: Die Meldung „Portal auf …“ liegt auf der Reisekarte kurz über der Beschriftung „Verschlossen“.
 
@@ -187,10 +187,10 @@ Gespielt hat der Laufbot über die echte Oberfläche (Portal, Gespräche, Segen,
 
 ## Offen
 - **Kein Mensch gemessen.** Alle Zeiten sind umgerechnete Bot-Minuten.
-- **Level am Ende der Geschichte 24 bis 25 statt 28:** Auf den kürzeren Karten stehen weniger Gegner, und Erfahrung gibt es je Gegner. Die Siege leiden nicht darunter, die Kurve blieb auftragsgemäß unverändert.
-- **Schattenläufer 22,9 Stunden**, gut eine Stunde unter dem Ziel; das Mittel aller Klassen liegt mit 24,6 am unteren Rand.
+- **Level am Ende der Geschichte 25 statt 28:** Auf den kürzeren Karten stehen weniger Gegner, und Erfahrung gibt es je Gegner. Die Siege leiden nicht darunter, die Kurve blieb auftragsgemäß unverändert.
+- **Spielzeit am unteren Rand:** Mittel 24,4 Stunden, Schattenläufer 22,8. Mehr Zähigkeit trifft schwach Ausgerüstete zu hart; der nächste saubere Hebel sind zusätzliche Aufträge mit eigenen Karten.
 - **Grenze zwischen Gebieten bei 70 %:** Zwei Umrisse aus verschiedenen Gebieten gelten erst ab 70 % Deckung als gleich, im selben Gebiet ab 60 %. Bei 60 % hätten Paare angeschlagen, die nebeneinander deutlich verschieden aussehen.
-- **Wiederholungen:** Beim Durchspielen kommt je Kapitel ab Valtheris ein Auftrag ein zweites Mal vor, in der Zitadelle zwei; zusammen 5 bis 6 von 115 Läufen. Der Vorrat an freien Aufträgen reicht genau bis kurz vor den Boss.
+- **Wiederholungen:** Beim Durchspielen kommt je Kapitel ab Valtheris ein Auftrag ein zweites Mal vor, in der Zitadelle zwei; zusammen 5 von 115 Läufen. Der Vorrat an freien Aufträgen reicht genau bis kurz vor den Boss.
 
 ## Ausgangsstand vor dem Umbau (Fassung 44)
 Zwei Läufe je Auftrag auf dem ersten alten Schauplatz, Bot mit der Übung eines durchschnittlichen Spielers, zwei Level über dem Auftrag und ohne Ausrüstung aus einem Spielstand. „Mensch“ ist umgerechnet (`tests/human.ts`), nicht mit Menschen gemessen; Zeiten nur aus gewonnenen Läufen. „Leer“ ist die längste Strecke ohne Gegner, Fund oder Fortschritt, Ausweichen und Umwege des Bots zählen mit.
