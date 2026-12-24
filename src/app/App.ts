@@ -283,8 +283,8 @@ export class App implements AppApi {
   private tell(dt: number) {
     this.tellIn = Math.max(0, this.tellIn - dt); if (!this.line.online || this.telling) return; const p = this.whereabouts(); if (!p) { if (this.line.seated) this.told = ''; return; } const key = JSON.stringify(p); if (key === this.told || (this.tellIn > 0 && key === this.missed)) return;
     // Der Server zeigt anderen nur, was er aus dem gespeicherten Stand kennt: Der muss vorher dort sein.
-    const say = () => { if (JSON.stringify(this.whereabouts()) === key && this.line.send(p)) { this.told = key; this.step.reset(); } }, failed = () => { if (p.where === 'menu') say(); this.missed = key; this.tellIn = 5; }; // auf dem Titelbild genügt es, dass er davon weiß
-    this.telling = true; void this.upload().then((r) => { if ('error' in r) return failed(); say(); if (this.told === key) this.knownHero = p.characterId; }, failed).finally(() => { this.telling = false; });
+    const say = (rev?: number) => { if (JSON.stringify(this.whereabouts()) === key && this.line.send(rev === undefined ? p : { ...p, rev })) { this.told = key; this.step.reset(); } }, failed = () => { if (p.where === 'menu') say(); this.missed = key; this.tellIn = 5; }; // auf dem Titelbild genügt es, dass er davon weiß
+    this.telling = true; void this.upload().then((r) => { if ('error' in r) return failed(); say(r.rev); if (this.told === key) this.knownHero = p.characterId; }, failed).finally(() => { this.telling = false; });
   }
   /** Gerade angekommen und noch keinen Schritt gegangen: nicht in jemandem stehen, der auch eben kam */
   private makeRoom() {
@@ -553,6 +553,8 @@ export class App implements AppApi {
   useProfile(p: ProfileSave, quiet = false) {
     this.profile = p; if (!quiet) { this.applySettings(); return this.adopted(); }
     this.owed = this.behind = null; this.pushIn = 0; this.sentSetup = ''; this.applySettings(); this.dirty = true; this.save(); this.emit('profile', undefined); this.emit('settings', undefined);
+    // Kam die Abrechnung erst, als man schon am Feuer stand: Die Zuflucht zeigt sofort, was der Sieg gebracht hat
+    const l = this.session; if (l instanceof LocalSession && l.state.run.phase === 'hub' && this.screen === 'game' && !this.loader.busy) { const at = l.state.spec, now = homeOf(p); if ((at.life ?? 0) !== now.life || !!at.dawn !== !!now.dawn) this.rebuildHub(); }
   }
   /** Keine Welt, kein Raum, nichts offen: Der Spielstand darf gewechselt werden. */
   get idle() { return !this.session && !this.nextWorld && !this.line.seated && !this.awaiting && !this.system.conflict; }

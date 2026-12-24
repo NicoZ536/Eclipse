@@ -41,6 +41,8 @@ Wer eine Einladung annimmt, während er selbst in einer Mission steht, wird vorh
 ## Gemeinsame Zuflucht
 - **Instanzen** zu 16 Spielern. Es gibt immer mindestens eine. Neue Spieler kommen in die vollste, die noch Platz hat; Gruppe und Freunde haben Vorrang bei der Wahl. Sind alle voll, entsteht eine weitere; wird eine zusätzliche leer, verschwindet sie. Wer der Gruppe beitritt, wechselt still in deren Instanz, wenn dort Platz ist.
 - **Jeder sieht seine eigene Zuflucht.** Geteilt wird nur, wer wo steht und wie er aussieht. Andere sind Bilder ohne Körper: kein Anstoßen, kein Einfluss auf die Simulation. Steht jemand dort, wo bei dir ein Gebäude steht, zeigt dein Browser ihn am nächsten freien Punkt und führt ihn weich hin.
+- Ausbau, Eingezogenes und Tageslicht (`life`, `dawn`, src/meta/home.ts) kommen aus dem eigenen Spielstand; der Server kennt sie nicht. Körper und freie Flächen sind auf jeder Stufe gleich, darum steht niemand in etwas, das nur einer sieht (tests/hub.together.test.ts). Kommt die Abrechnung erst am Feuer an, baut sich die Zuflucht dort neu auf.
+- Alle kommen am selben Fleck an. Steht dort schon jemand, tritt der Nächste daneben (`arrival` in src/app/visitors.ts).
 - Zehn Ortsmeldungen je Sekunde und Spieler, nur bei Bewegung; der Server bündelt je Instanz. Der Browser gleicht dazwischen aus. Figuren anderer nutzen die sparsamen Detailstufen, höchstens 15 sind im Bild.
 - Namen über den Köpfen, Freunde und Gruppe farblich hervorgehoben. In Reichweite erscheint eine Taste mit Auswahl: Einladen, Freund hinzufügen, Winken, Schreiben, Stumm, Blockieren, Melden.
 - Einstellung „Andere Spieler in der Zuflucht zeigen“.

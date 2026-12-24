@@ -45,7 +45,7 @@ export type ReportReason = 'insult' | 'spam' | 'name' | 'other';
 // ---------------------------------------------------------------- Nachrichten auf der einen Leitung (`api/raum`)
 export type SocialErrorCode = 'not_found' | 'self' | 'already' | 'limit' | 'blocked' | 'offline' | 'busy' | 'party_full' | 'expired' | 'not_allowed' | 'muted' | 'too_fast' | 'closed' | 'server_full';
 export type SocialClientMsg =
-  /** Wo du bist. `hub` betritt eine Zuflucht-Instanz, alles andere verlässt sie. `run`: Mission allein im Browser. */ | { t: 'presence'; where: 'menu' | 'hub' | 'run'; characterId: string; companion: CompanionId; region?: RegionId; difficulty?: DifficultyId; /** Auftrag der Mission, die er allein spielt */ quest?: string }
+  /** Wo du bist. `hub` betritt eine Zuflucht-Instanz, alles andere verlässt sie. `run`: Mission allein im Browser. */ | { t: 'presence'; where: 'menu' | 'hub' | 'run'; characterId: string; companion: CompanionId; region?: RegionId; difficulty?: DifficultyId; /** Auftrag der Mission, die er allein spielt */ quest?: string; /** Stand, der dazu hochgeladen ist: Ist er neuer als der bekannte, liest der Server ihn. Sonst gälte nach einer allein gespielten Mission noch der alte Fortschritt. */ rev?: number }
   | { t: 'move'; x: number; z: number; f: number }
   | { t: 'friend'; do: 'ask'; id?: string; /** Kontoname, falls die Kennung unbekannt ist */ name?: string } | { t: 'friend'; do: 'accept' | 'decline' | 'cancel' | 'remove' | 'block' | 'unblock'; id: string }
   | { t: 'invite'; id: string } | { t: 'invite.answer'; id: string; yes: boolean } | { t: 'invite.link' } | { t: 'invite.use'; code: string }

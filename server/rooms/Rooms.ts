@@ -114,9 +114,9 @@ export class Rooms {
   private async hero(c: Link) { const p = c.person!, w = c.hero!; if (this.society.stale(p, w.characterId, num(w.rev))) await this.wait(c, 'hero'); const m = c.hero!; c.hero = null; if (!c.closed) await this.wearer(c, m); }
   private async wearer(c: Link, m: HeroWish) { const bad = await this.society.hero(c.person!, m.characterId, companion(m.companion), num(m.rev)); if (bad && !c.closed) c.refuse(bad); return !bad && !c.closed; }
   private async place(c: Link) {
-    const p = c.person!; await this.wait(c, 'place'); if (c.closed) return; if (this.society.stale(p, c.place!.characterId, 0)) await this.wait(c, 'hero'); const m = c.place!; c.place = null; if (c.closed) return;
+    const p = c.person!; await this.wait(c, 'place'); if (c.closed) return; if (this.society.stale(p, c.place!.characterId, num(c.place!.rev))) await this.wait(c, 'hero'); const m = c.place!; c.place = null; if (c.closed) return;
     // Ohne gesicherten Wanderer gibt es nichts zu zeigen; auf dem Titelbild macht das nichts.
-    const ok = await this.wearer(c, { characterId: m.characterId, companion: m.companion, rev: 0 }); if (c.closed || (!ok && m.where !== 'menu')) return; this.society.place(p, m);
+    const ok = await this.wearer(c, { characterId: m.characterId, companion: m.companion, rev: num(m.rev) }); if (c.closed || (!ok && m.where !== 'menu')) return; this.society.place(p, m);
   }
   private async wear(c: Link, m: Extract<RoomClientMsg, { t: 'wear' }>) { if (!isId(m.uid)) return; await this.wait(c, 'wear'); const e = c.person?.mission; if (c.closed || !e) return; const slot = EQUIP_SLOTS.find((x) => x === m.slot); e.text(c.account.id, { t: 'wear', uid: m.uid, ...(slot ? { slot } : null), rev: num(m.rev) }); }
 

@@ -129,7 +129,7 @@ WebSocket unter `api/raum`. Text = geordnet, Binär = Eingaben (hinauf) und Schn
 | Browser → Server | Wann | Prüfung |
 |---|---|---|
 | `hello {v, build}` | erste Nachricht, binnen 5 s | andere Fassung → `refuse outdated`, Seite lädt neu |
-| `presence {where, characterId, companion, …}` | Ort gewechselt: Titelbild, Zuflucht, allein in einer Mission | Charakter muss im gespeicherten Stand liegen. Ein genannter Auftrag (`quest`) gilt nur, wenn er dort ansteht. Zehnmal sofort, dann alle 2 s. Während einer gemeinsamen Mission gilt sie erst danach |
+| `presence {where, characterId, companion, …}` | Ort gewechselt: Titelbild, Zuflucht, allein in einer Mission | Charakter muss im gespeicherten Stand liegen. Ein genannter Auftrag (`quest`) gilt nur, wenn er dort ansteht. `rev` nennt den dazu hochgeladenen Stand; ist er neuer als der bekannte, wird er gelesen (sonst gälte nach einer allein gespielten Mission noch der alte Fortschritt). Zehnmal sofort, dann alle 2 s. Während einer gemeinsamen Mission gilt sie erst danach |
 | `move {x, z, f}` | Zuflucht, nur bei Bewegung | eigener Eimer: 12 je Sekunde, 30 auf einmal; Überzähliges entfällt |
 | `friend`, `invite`, `invite.answer`, `invite.link`, `invite.use`, `party.leave`, `party.remove` | Freunde und Gruppe | 1.4; je Art gedrosselt |
 | `embark {region, difficulty, quest?}`, `embark.answer`, `join {v}` | Aufbruch und Dazukommen | Gebiet, Grad und Auftrag nach dem Stand des Aufbrechenden |
