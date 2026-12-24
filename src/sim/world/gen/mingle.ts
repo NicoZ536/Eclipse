@@ -25,6 +25,7 @@ const oneWay = (a: string, b: string, edge: boolean) =>
   /* Schnee und Sand wehen an allem an */ DRIFT.has(a) ||
   /* Teppiche, Matten und Podeste liegen unter den Dingen */ FLAT.has(a) ||
   /* Schutt und Gebein liegt lose über- und aneinander und am Fuß von Mauer und Fels */ (LITTER.has(a) && (LITTER.has(b) || STONE.has(b) || ROCK.has(b))) ||
+  /* Randgeröll liegt zwischen Wurzeln */ (edge && (a === 'rock' || a === 'rubble') && (TREE.has(b) || DEAD_WOOD.has(b))) ||
   /* Uferstufen, Erdwälle, Dünen und Felsstufen sind Gelände: Was dort steht, ragt daraus hervor */ (edge && GROUND.has(a) && (natural(b) || MONUMENT.has(b) || b === 'fence')) ||
   /* Tore schließen an Mauer, Geländer und Bewuchs an */ (a === 'gate' && (STONE.has(b) || GROWTH.has(b)));
 /** Darf am Rand auch in Mauer und Fels stehen */

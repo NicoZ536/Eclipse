@@ -44,7 +44,7 @@ addBeat('ore_cart', {
   can: (_w, _b, i) => i.state === 0 && i.data.role === 'cart',
   use(w, b, i, by) {
     const t = tracksOf(i), dir = dist(i.x, i.z, t.ax, t.az) < dist(i.x, i.z, t.bx, t.bz) ? 1 : -1, m = memo(b); i.state = 1; i.prompt = ''; m.ran = true; m.rolls.push({ id: i.id, s: 0, dir, hit: [] });
-    w.emit({ type: 'fx', fx: 'hv_push', x: by.x, z: by.z, r: 1.6, element: 'physical' });
+    w.emit({ type: 'fx', fx: 'dirt_burst', x: by.x, z: by.z, r: 1.6, element: 'physical' });
   },
   update(w, b, dt) {
     const m = memo(b); for (const roll of [...m.rolls]) step(w, b, roll, dt);
