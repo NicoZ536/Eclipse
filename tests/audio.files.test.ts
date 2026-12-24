@@ -94,7 +94,7 @@ describe('Klangnamen', () => {
     const idle = Object.values(open).flat(); expect(new Set(idle).size).toBe(idle.length); expect(Object.keys(SOUNDS).filter((n) => !used(n)).sort()).toEqual([...idle].sort());
     for (const [n, i] of Object.entries(SOUNDS)) { expect(Number.isFinite(i.level), n).toBe(true); expect(i.lufs.length, n).toBeGreaterThan(0); for (const [k, l] of i.lufs.entries()) { expect(Number.isFinite(l), n).toBe(true); expect(levelOf(n, k), n).toBeLessThan(24); } expect(limitsOf(n).length, n).toBeGreaterThan(0); }
   });
-  it('Bodenarten sind vollständig vertont', () => { expect(Object.keys(GROUND)).toHaveLength(15); expect([...STEP_SOUNDS].sort()).toEqual(['foot_crystal', 'foot_dirt', 'foot_grass', 'foot_stone', 'foot_tile', 'foot_wood', 'step_ash', 'step_water']); });
+  it('Bodenarten sind vollständig vertont', () => { expect(Object.keys(GROUND)).toHaveLength(16); expect([...STEP_SOUNDS].sort()).toEqual(['foot_crystal', 'foot_dirt', 'foot_grass', 'foot_stone', 'foot_tile', 'foot_wood', 'step_ash', 'step_water']); });
   it('jede Fähigkeit und Ultimative der vier Klassen hat ihr eigenes Zeichen, jeder schwere Angriff eine Ansage', () => {
     const ids = (Object.keys(CLASS_WEAPONS) as ClassId[]).flatMap((c) => [...Classes.get(c).abilities, ...Classes.get(c).ultimates].map((x) => x.id)); expect(ids).toHaveLength(40);
     const marks = ids.map((id) => new Set(kitOf(id).filter((n) => !n.startsWith('cs_')))); for (const [i, m] of marks.entries()) { expect(m.size, ids[i]).toBeGreaterThan(0); expect(marks.filter((o) => [...o].sort().join() === [...m].sort().join()), ids[i]).toHaveLength(1); }

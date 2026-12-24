@@ -31,3 +31,5 @@ import './net_master';
 import './fog_ringer';
 import './wreck_bosun';
 import './fleet_captain';
+import './cloth_weaver';
+import './house_steward';

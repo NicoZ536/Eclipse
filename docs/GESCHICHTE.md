@@ -34,6 +34,16 @@ Vor hundert Jahren hat Fürst Karhaz die Sonne an seine Zitadelle gekettet, um s
 
 **Linns Tod:** Bei Karhaz ging das Brennholz aus. Er schickte Linn in seine Winterburg am Pass, und auf dem Weg dorthin ist sie erfroren. Der kleine Schlitten in Kapitel 4 ist ihr Spielzeug, nicht das Gefährt dieser Reise.
 
+## Nebengebiet: Das Land im Morgen
+Tal ganz im Osten mit dem Sommerhaus von Karhaz. Texte: `src/data/npcs/morning.ts`, `src/data/story/morning.ts` (Fundstücke, Bild am Feuer), `morningLines.ts` (Bosse). Es ist die letzte Etappe nach dem Ende der Handlung.
+- **Was los ist:** Im Sonnenlicht erinnern sich die Verlorenen, wer sie waren, legen sich hin und schlafen ein. Darum wandern viele in dieses Tal. Aber jemand hängt überall Tücher auf und macht die Läden zu, und nun finden sie keine Ruhe.
+- **Wer das tut:** **Albrecht**, der Haushofmeister. Karhaz wollte Linn in die Winterburg schicken, Albrecht sollte den Tag bestimmen. Es schneite, Halvar wollte warten, und Albrecht sagte: „Fahrt los, das Wetter hält.“ Linn erfror. Er hat es dem Fürsten nie gestanden. Im Licht fällt es ihm wieder ein, darum will er es dunkel haben. Am Ende sagt er es laut und setzt sich in die Sonne.
+- **Mechthild**, die Weberin (Zwischenboss), webt die Tücher, weil Albrecht ihr erzählt hat, dass die Toten im Licht verschwinden. Sie will alle beschützen und merkt am Ende, dass Licht nicht wehtut.
+- **Schuld an Linns Tod:** Karhaz hat sie losgeschickt, Albrecht den Tag bestimmt, Halvar gelenkt, Edda ging Holz holen. Jeder glaubt, er allein sei schuld. Ysolde spricht es aus: Es war ein Schneesturm, und alle vier wollten, dass Linn es warm hat.
+- **Reesas Wunsch erfüllt sich:** Von ihrem Stuhl im Hof sieht sie die Sonne erst, wenn sie über die Mauer kommt. Auf dem Hügel über dem Sommerhaus sieht sie den Sonnenaufgang von Anfang an, wie mit sieben Jahren. „Diesmal habe ich richtig hingesehen.“ Das ist der Schlusspunkt; danach kommt keine neue Bedrohung.
+- **Linns Laterne** steht seitdem im Garten des Sommerhauses. Die Helden benutzen einen Nachbau von Brannoc mit demselben Feuer.
+- **Am frühen Morgen:** Ein Teil von Albrechts Dienern ist in die alten Gebiete geflohen und hängt dort Tücher auf. Reesa schickt die Helden vor Sonnenaufgang hin, Wendel sucht die Morgenaufgaben aus.
+
 ## Die Zwischengegner
 Vorgeschichten und Rahmensätze: `src/data/story/midbossTales.ts`. In einem Satz:
 - **Rabenjäger** (Wälder): Fallensteller, verhungert, als die Wege zuwuchsen; fängt jetzt Menschen statt Hasen.
@@ -58,6 +68,7 @@ Jeder: ein Beruf, eine Eigenart, ein Wunsch. Der Wunsch löst sich im Lauf der G
 - **Ysolde**, Archivarin. Genau, neugierig, redet schnell. Sammelt, was über die Sonne und die Bosse bekannt ist, und gibt vor jedem Gebiet einen brauchbaren Rat zum Kampf. Wunsch: ein Buch zu Ende schreiben.
 - **Tarik**, Lampenmacher, zieht nach Nesrins Sieg in den Hof. Fröhlich, redet gern über Glas. Wunsch: dass nachts niemand mehr im Dunkeln nach Hause geht.
 - **Aldric, Ilvara, Renn, Seraphe**: Begleiter mit je eigener, sofort erkennbarer Art; ihre Zurufe sind Hinweise zum Kampf oder kurze Bemerkungen zu dem, was man gerade sieht.
+- **Wendel**, Hirte, etwa 60, lebt und kommt aus den Hügeln hinter dem Nebel im Osten. Zieht nach dem Sieg über Albrecht mit seinem Schaf Montag ein. Gemütlich, staunt über Alltägliches (Kirschen, helle Tage). Bei ihm war es morgens immer ein wenig grau statt ganz dunkel, das reichte für Gras und Rüben; dreiundvierzig Leute leben dort. Er hat die Verlorenen ins Tal wandern sehen.
 - **Der Wanderhändler** und **die Verlorenen Seelen** unterwegs sagen in einem Satz, was sie anbieten oder wollen.
 
 ## Regeln für jeden Satz

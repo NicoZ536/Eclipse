@@ -46,7 +46,7 @@ export class Quest {
   /** Hält das Aktionsschild gedrückt, wenn es Truhe, Rohstoff, Aufzeichnung oder Heimkehr anbietet. */
   async use() {
     const f = await this.t.find('.t-pill.on'); if (!f?.free) return false; const text = await this.page.evaluate(() => document.querySelector('.t-pill').innerText.split('\n')[0]);
-    if (!/Truhe|Heimkehren|Abbauen|Aufzeichnung/.test(text) || (this.used[text] ?? 0) > 12) return false; this.used[text] = (this.used[text] ?? 0) + 1;
+    if (!/Truhe|Heimkehren|Abbauen|Aufzeichnung|Tuch herunterreißen|Laden öffnen/.test(text) || (this.used[text] ?? 0) > (/Tuch|Laden/.test(text) ? 40 : 12)) return false; this.used[text] = (this.used[text] ?? 0) + 1;
     await this.t.touch('touchStart', 2, f.x, f.y); const end = Date.now() + 6000; for (;;) { await wait(150); const n = await this.page.evaluate(() => document.querySelector('.t-pill.on')?.innerText.split('\n')[0]); if (n !== text || Date.now() > end || (await this.page.evaluate(() => !!document.querySelector('.dialog-veil')))) break; } await this.t.touch('touchEnd', 2); this.seen.used.push(text); await wait(300); return true;
   }
   /** Läuft, bis der Lauf endet. `stop(state)` kann vorher anhalten. */
@@ -64,7 +64,11 @@ export class Quest {
         const k = found[0], gone = async () => !(await drops(this.page)).some((d) => d.id === k.id), r = await this.t.walk({ x: k.x, z: k.z }, { near: 0.8, ms: 12000, until: gone }); await wait(200);
         if (r === 'halt' || (r === 'da' && (await gone()))) this.seen.pickups++; else if (r === 'da') (this.skip ??= new Set()).add(k.id); continue; }
       if (o.stop && (await o.stop(this))) return;
-      if (await this.use()) continue; const goal = await world(this.page, (a, s) => s.state.run.goal);
+      if (await this.use()) continue;
+      // Tücher und Läden in der Nähe gehören zum Weg: Dort wird es hell
+      const dark = o.light && (await world(this.page, (a, s, w, me) => s.state.interactables.filter((i) => i.state === 0 && /^sun_/.test(i.kind) && Math.hypot(i.x - me.x, i.z - me.z) < 15).map((i) => ({ id: i.id, x: i.x, z: i.z, d: Math.hypot(i.x - me.x, i.z - me.z) })).sort((p, q) => p.d - q.d))).find((i) => !this.skip?.has(i.id));
+      if (dark) { await this.t.walk({ x: dark.x, z: dark.z }, { near: 1.5, ms: 9000 }); await wait(250); if (!(await this.use())) (this.skip ??= new Set()).add(dark.id); continue; }
+      const goal = await world(this.page, (a, s) => s.state.run.goal);
       if (!goal) { await wait(300); if ((this.idle = (this.idle ?? 0) + 1) > 40) throw new Error('Der Wegweiser zeigt kein Ziel'); continue; } this.idle = 0;
       await this.t.walk(async () => (await world(this.page, (a, s) => s.state.run.goal)) ?? goal, { near: 1.4, ms: 45000, until: async () => (await foes(this.page, 13)).length > 0 || !!(await this.arrived?.()) }); await wait(150);
     }

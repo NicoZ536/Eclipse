@@ -93,6 +93,8 @@ export const GLYPHS: Record<string, string> = {
   wintersilver: l('M24 43V5M24 15l-6-6M24 15l6-6M24 25 12 15M24 25l12-10M24 35 11 25M24 35l13-10', 2.8) + p('M24 1l3.500 5L24 11l-3.500-5Z') + s('M5 44l5-9 6 3 3 6ZM43 44l-5-9-6 3-3 6Z'),
   /** Sonnenglas: Scherbe, in der noch ein Lichtstrahl steckt */
   sunglass: p('M20 4 36 15 40 31 25 45 10 35 8 18ZM20 10 13 19l1 12 10 8 10-10-3-11Z') + p('M23 17l3 6 6 2-6 3-3 6-3-6-6-3 6-2Z') + s('M2 8l6 4-2 2ZM46 8l-6 4 2 2ZM44 42l-5-5 3-1Z'),
+  /** Morgenbernstein: geschliffener Stein, darin eine aufgehende Sonne */
+  dawnamber: p('M24 2 39 10 45 26 34 45H14L3 26 9 10ZM13 31a11 11 0 0 1 22 0ZM22.600 9h2.800v8h-2.800ZM11.500 16l2-1.800 5.200 5.400-2 1.900ZM36.500 16l-2-1.800-5.200 5.400 2 1.900ZM12 34.500h24v2.400H12Z') + s('M13 31a11 11 0 0 1 22 0Z'),
   // ---- Status
   /** Hitze: Sonnenscheibe über flimmernder Luft */
   heat: p(o(24, 17, 8)) + l('M24 1v5M8 6l4 4M40 6l-4 4M4 20h6M38 20h6', 3) + l('M7 33c4-4 7-4 11 0s8 4 12 0 7-4 11 0M7 42c4-4 7-4 11 0s8 4 12 0 7-4 11 0', 3.4),
@@ -102,6 +104,16 @@ export const GLYPHS: Record<string, string> = {
   cold: p('M4 5h40v7l-3 13-4-11-4 21-4.500-19L25 27l-3.500-11-4.500 23-5-23-3 13-5-17Z') + at(24.5, 26, 0.42, spin(6, l('M24 24V6M18 12l6 6 6-6', 4))),
   /** aufgewärmt: brennende Feuerschale */
   warm: at(9.6, -2.5, 0.6, p(flame + flameIn)) + p('M6 25h36c-1 7-5 11-11 12l4 8h-5l-4-7h-4l-4 7h-5l4-8C11 36 7 32 6 25Z') + s('M5 9l6 5-2 2ZM43 9l-6 5 2 2ZM2 19h6v2.500H2ZM40 19h6v2.500h-6Z'),
+  /** im Tageslicht: Die Sonne wirft einen hellen Platz auf den Boden */
+  daylit: p(o(24, 12, 6.5)) + p('M22.800 0h2.400v4h-2.400ZM11 3l2-1.600 3 3.600-2 1.600ZM37 3l-2-1.600-3 3.600 2 1.600ZM9 11h5v2.400H9ZM34 11h5v2.400h-5Z') + s('M17 21h14l8 18H9Z') + p('M24 34c11 0 19 2.500 19 5.500S35 45 24 45 5 42.500 5 39.500 13 34 24 34ZM24 37c-8 0-14 1.200-14 2.500S16 42 24 42s14-1.200 14-2.500S32 37 24 37Z'),
+  /** erinnert sich: Augen fallen zu, darüber geht die Sonne auf */
+  sunstruck: p('M12 21a12 12 0 0 1 24 0ZM22.500 1h3v6h-3ZM6 8l2.300-2 4 4.600-2.300 2ZM42 8l-2.300-2-4 4.600 2.300 2ZM1 18h7v3H1ZM40 18h7v3h-7Z') + l('M3 28c4 6 13 6 17 0M28 28c4 6 13 6 17 0', 3) + l('M6 34l-2 4M11.500 35.500V40M17 34l2 4M31 34l-2 4M36.500 35.500V40M42 34l2 4', 2.200),
+  /** im Dunkeln: ein Tuch hängt vor dem Licht */
+  shaded: p('M3 4h42v4.500H3ZM8 11h32v27l-5 6-5.500-5L24 45l-5.500-6-5.500 5-5-6ZM27 16a10 10 0 1 0 7.500 14.500A8.300 8.300 0 1 1 27 16Z') + ls('M12.500 11v24M36 11v5', 1.600),
+  /** Tuch, das sich von der Stange löst; dahinter fällt Licht herein */
+  sun_cloth: p('M3 4h42v4H3ZM7 11h20c0 6-3 10-6 13 1 6-2 14-9 21-3-3-5-8-5-14Z') + ls('M12 12c0 9 0 16-1 24M19 12c-1 6-3 11-5 15', 1.600) + s('M31 11h10l5 34H26ZM34.500 11 33 45h2.500l1-34Z'),
+  /** offener Laden: zwei Flügel, in der Mitte die Sonne */
+  sun_shutter: p('M14 5h20v38H14ZM17 8v32h14V8Z') + p('M18 31a6 6 0 0 1 12 0v2H18ZM23 13h2v8h-2ZM18 18l1.600-1.200 2.600 4-1.600 1ZM30 18l-1.600-1.200-2.600 4 1.600 1Z') + p('M12 6 2 2v44l10-4ZM10 13l-6-1.500v3L10 16ZM10 21l-6-.500v3l6 .500ZM10 29l-6 .800v3l6-.800ZM36 6l10-4v44l-10-4ZM38 13l6-1.500v3L38 16ZM38 21l6-.500v3l-6 .500ZM38 29l6 .800v3l-6-.800Z'),
   burn: p(flame + flameIn), chill: spin(6, l('M24 24V8M20 12l4 4 4-4')) + p(o(24, 24, 2.600)), freeze: p('M24 3 42 13.500v21L24 45 6 34.500v-21ZM24 8 10.500 16v16L24 40l13.500-8V16Z') + spin(3, l('M24 13v22', 2.400)),
   shock: p(bolt) + s('M6 10l6 3-5 2 4 5-7-4 4-2ZM42 30l-5 3 4 1-3 6 6-6-4-1Z'), wet: p('M15 5c5 8 9 12 9 18a9 9 0 0 1-18 0c0-6 4-10 9-18Z') + s('M34 19c4 7 8 10 8 15a8 8 0 0 1-16 0c0-5 4-8 8-15Z'),
   weaken: p('M10 5h9v18h7L14.500 38 3 23h7Z') + s('M32 14h7v14h6L35.500 41 26 28h6Z'),

@@ -11,6 +11,7 @@ import { World } from '../src/sim/World';
 import { InteractableHandlers, Regions } from '../src/sim/registry';
 import { chipStone, heatOf, holdBeam } from '../src/sim/world/beam';
 import { CARRIES } from '../src/sim/world/carry';
+import { covers, isCover, setCover } from '../src/sim/world/light';
 import { FAST, addCold, stageOf } from '../src/sim/world/cold';
 import { SIMPLE, giveHandover, readHandover, takeHandover } from '../src/sim/world/handover';
 import { quiet, unrest } from '../src/sim/world/quiet';
@@ -55,6 +56,14 @@ describe('Umzug der Etappen', () => {
     for (const i of w.state.interactables.filter((q) => q.kind === 'firebowl').slice(0, 2)) InteractableHandlers.get('firebowl')!.use(w, i, a); a.statuses = []; a.mem.cold = 0; addCold(w, a, 47); a.mem.coldRate = FAST; w.state.run.frozen = true; const { n, b } = move(w, a.id, undefined, 0);
     expect(bowls(n)).toEqual(bowls(w)); expect(bowls(n).filter(([s]) => s === 1)).toHaveLength(2); expect(stageOf(b)).toBe(2); expect(b.mem.coldRate).toBe(FAST); expect(n.state.run).toMatchObject({ fires: 2, frozen: true });
     const bad = move(w, a.id, (m) => { m.stages.cold = { cold: 1e9, warm: -4, fires: 1e6, hounds: true }; }, 0); expect(stageOf(bad.b)).toBe(5); expect(bad.n.mem.houndFriend).toBeFalsy(); expect(bad.n.state.run.fires).toBeLessThan(200);
+  });
+  it('Land im Morgen: Sonne, offene Plätze, Gezähltes und die Morgenaufgabe gehen mit', () => {
+    const go = (o: World) => ({ sun: o.state.run.sun, opened: o.state.run.opened, rested: o.state.run.rested, early: o.state.run.early }), lit = (o: World) => o.state.zones.filter((z) => z.tags.includes('daylight')).map((z) => [z.look, Math.round(z.x), Math.round(z.z), Math.round(JSON.stringify(z.shape).length)]);
+    for (const early of [false, true]) {
+      const w = new World({ ...spec(early ? 'woods' : 'morningland', 3), ...(early ? { early: true as const } : null) }), a = w.addPlayer(setupFor('guardian')); for (let k = 0; k < 30; k++) w.step(); w.state.run.discovered = w.map.rooms.map((r) => r.id); w.state.run.time = w.state.time = 300; const all = covers(w); expect(all.length).toBeGreaterThan(4);
+      for (const i of all.slice(0, 4)) InteractableHandlers.get(i.kind)!.use(w, i, a); setCover(w, all[0]!, false); w.state.run.rested = 7; w.lootOf(a.id).kills = 9; for (let k = 0; k < 60; k++) w.step(); const { n } = move(w, a.id, undefined, 16); expect(n.state.interactables.filter(isCover).map((i) => i.state)).toEqual(w.state.interactables.filter(isCover).map((i) => i.state)); expect(go(n)).toEqual(go(w)); expect(n.state.run.opened).toBe(4); expect(lit(n)).toEqual(lit(w)); expect(!!n.state.run.early).toBe(early); if (early) expect(n.mem.level).toBe(w.mem.level);
+      const bad = move(w, a.id, (m) => { m.stages.morning = { sun: 9, opened: 1e6, rested: 1e6, bright: true }; m.stages.early = { done: 1e6 }; }, 0).n.state.run; expect(bad.sun).toBeLessThanOrEqual(1); expect(bad.opened).toBeLessThan(200); expect(bad.rested).toBeLessThan(400); if (bad.early) expect(bad.early.done).toBeLessThanOrEqual(bad.early.need);
+    }
   });
 });
 

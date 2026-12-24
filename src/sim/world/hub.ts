@@ -9,7 +9,7 @@ import { angleTo, clamp, hypot } from '../../core/math';
 import { Regions } from '../registry';
 import { REGION_FROM } from '../../data/pace';
 import { REGION_GATE } from '../../data/regions';
-import { LIGHT_READY } from '../../data/stages';
+import { LIGHT_READY, MORNING_READY } from '../../data/stages';
 import { BELL_FLAG, BOSS_FLAG, waitFlag } from '../../data/story/types';
 import { CHAPTERS, dueFlag } from '../../data/chapters';
 import { storyOf } from './api';
@@ -49,12 +49,13 @@ function pointTheWay(w: World) {
 /** Plätze der Geretteten, Versatz zum Feuer: in Sichtweite, aber nie auf den Wegen. Reihenfolge wie DOOR_IDS. */
 const GUEST_SPOTS = [[5.6, -4], [-8.6, 0.4], [-15, -1.8], [4, 8.4], [-3.4, 8.4], [5.2, 20.2], [7, -16], [9.6, 4]] as const;
 /** Tarik, der Lampenmacher, nach dem Sieg über Nesrin */ const TARIK_SPOT = [8.8, 8.4] as const;
+/** Schäferin aus dem Land im Morgen */ const SHEPHERD_SPOT = [-13.4, 13.6] as const;
 /** Wen einer der Spieler befreit hat, der wohnt jetzt hier. */
 function seatGuests(w: World) {
-  DOOR_IDS.forEach((d, k) => seat(w, `guest_${d}`, `door_${d}`, GUEST_SPOTS[k]!)); if (LIGHT_READY) seat(w, 'tarik', BOSS_FLAG.keeper, TARIK_SPOT);
+  DOOR_IDS.forEach((d, k) => seat(w, `guest_${d}`, [`door_${d}`], GUEST_SPOTS[k]!)); if (LIGHT_READY) seat(w, 'tarik', [BOSS_FLAG.keeper], TARIK_SPOT); if (MORNING_READY) seat(w, 'guest_shepherd', [BOSS_FLAG.heart, BOSS_FLAG.steward], SHEPHERD_SPOT);
 }
-function seat(w: World, id: string, flag: string, at: readonly [number, number]) {
-  if (w.state.interactables.some((i) => i.data.npc === id) || !w.players.some((p) => storyOf(w, p.id).has(flag))) return;
+function seat(w: World, id: string, flags: readonly string[], at: readonly [number, number]) {
+  if (w.state.interactables.some((i) => i.data.npc === id) || !w.players.some((p) => flags.every((f) => storyOf(w, p.id).has(f)))) return;
   const c = w.map.rooms[0]!, p = w.freeSpot(c.x + at[0], c.z + at[1], 0.6); w.addInteractable({ kind: 'npc', x: p.x, z: p.z, rot: angleTo(p.x, p.z, c.x, c.z), radius: 0.7, state: 0, prompt: `Mit ${npcById(id)!.name} sprechen`, hold: 0, roomId: w.room(p.x, p.z), data: { npc: id } });
 }
 /** Jagdbrett neben der Schmiede. `links` = eingeschmolzene Glieder, höchster Stand der Anwesenden. */

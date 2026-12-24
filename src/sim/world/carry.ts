@@ -9,8 +9,10 @@ import { beamCarry } from './beam';
 import { climbCarry } from './climb';
 import { coldCarry } from './cold';
 import { doorCarry } from './doors';
+import { earlyCarry } from './early';
 import { huntCarry } from './hunts';
 import { jobCarry } from './hunts/jobs';
+import { morningCarry } from './light';
 import { seaCarry } from './sea/handover';
 
 export type Raw = Record<string, unknown>;
@@ -22,11 +24,13 @@ export interface Carry {
   /** Weitere Felder solcher Dinge, die über die Leitung müssen (Zustand und Ort gehen immer mit) */ more?: Partial<Record<InteractableKind, (i: Interactable, was: Pick<Interactable, 'rot' | 'data'>) => Raw | null>>;
   /** Browser: liest nur. null = hier gibt es nichts mitzunehmen */ give(w: World, a: Actor): Raw | null;
   /** Server: prüft und trägt ein. Räume, Dinge und Tore stehen schon, Beute und Ort der Figur folgen. Läuft auch ohne Angaben, dann mit `{}`. */ take(w: World, a: Actor, raw: Raw, time: number): void;
+  /** Server, zuletzt: gleicht mit der geprüften Beute ab */ settle?(w: World, a: Actor): void;
 }
-export const CARRIES: readonly Carry[] = [coldCarry, doorCarry, huntCarry, jobCarry, beamCarry, climbCarry, seaCarry];
+export const CARRIES: readonly Carry[] = [coldCarry, doorCarry, huntCarry, jobCarry, beamCarry, climbCarry, seaCarry, morningCarry, earlyCarry];
 
 export function giveStages(w: World, a: Actor): Raw { const out: Raw = {}; for (const c of CARRIES) { const v = c.give(w, a); if (v) out[c.id] = v; } return out; }
 export function takeStages(w: World, a: Actor, raw: Raw, time: number): void { for (const c of CARRIES) { const v = raw[c.id]; c.take(w, a, v && typeof v === 'object' ? (v as Raw) : {}, time); } }
+export function settleStages(w: World, a: Actor): void { for (const c of CARRIES) c.settle?.(w, a); }
 /** Zusätzliche Felder eines Dings; null, wenn es keine besonderen hat oder nichts abweicht */
 export function moreOf(i: Interactable, was: Pick<Interactable, 'rot' | 'data'>): Raw | null { for (const c of CARRIES) { const f = c.more?.[i.kind]; if (f) return f(i, was); } return null; }
 /** Richtet ein besonderes Ding ein. false = gewöhnliches Ding, um das sich ./handover selbst kümmert */

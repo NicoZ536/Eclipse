@@ -9,6 +9,7 @@ import { updateCharges } from './recipes/charge';
 import { onHeal, onHit, onMiss, onParry } from './recipes/hits';
 import { onBoon, onBossDown, onBossIntro, onBossPhase, onCleared, onDeath, onDodge, onDowned, onGate, onInteract, onLevel, onPickup, onPing, onReward, onRevived, onSpawn, onStagger, onStep } from './recipes/moments';
 import { onMidboss } from './recipes/midbosses';
+import { atRest } from './recipes/morningFoes';
 import { onFx } from './recipes/named';
 import { createStatusAura, hidden, onStatus } from './recipes/status';
 import { Steps } from './recipes/steps';
@@ -30,7 +31,7 @@ export function createEventFx(k: FxKit): FxModule {
         case 'cast': return onCast(st, e);
         case 'fx': return onFx(st, e);
         case 'synergy': return onSynergy(st, e);
-        case 'death': if (e.boss) { boss.x = e.x; boss.z = e.z; boss.scale = st.actor(e.actorId)?.scale ?? 2; boss.def = e.defId; } return onDeath(st, e);
+        case 'death': if (e.boss) { boss.x = e.x; boss.z = e.z; boss.scale = st.actor(e.actorId)?.scale ?? 2; boss.def = e.defId; } return atRest(st, e.x, e.z) ? undefined : onDeath(st, e); // Wer sich im Licht hinlegt, zerfällt nicht
         case 'bossDown': return onBossDown(st, boss.x, boss.z, boss.scale, boss.def);
         case 'interact': { const i = s.state.interactables.find((q) => q.id === e.interactableId), a = st.actor(e.actorId), o = i ?? a; if (o) onInteract(st, e.kind, o.x, o.z); return; }
         case 'gate': return onGate(st, e);

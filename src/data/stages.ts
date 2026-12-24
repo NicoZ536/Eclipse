@@ -2,7 +2,7 @@
  * Stellschrauben der nachgelieferten Etappen (docs/INHALTE.md): Level, Preise und Belohnungen an einer Stelle,
  * damit sie sich verschieben lassen, wenn sich die Länge des Hauptspiels ändert. Gegnerwerte wachsen von selbst mit dem Level des Gebiets.
  */
-import type { ResourceId } from '../contracts/ids';
+import type { RegionId, ResourceId } from '../contracts/ids';
 import { pace } from './pace';
 type Price = Partial<Record<ResourceId, number>>;
 
@@ -101,3 +101,17 @@ export const CHAIN = {
     smiths: { gold: 1500, essence: 150, shards: 12 }, days: { gold: 1200, shards: 12 }, burdens: { essence: 350, shards: 25 }, links: { gold: 2500, shards: 20 },
   } satisfies Record<string, Price>,
 };
+
+/** E8 · Das Land im Morgen */
+export const MORNING = {
+  /** Der letzte Ort: zwei Level über dem Nebelmeer, dazwischen liegt die Unterstadt */ get level() { return SEA.level + 2; },
+  /** Alte Gebiete am frühen Morgen: so viele Level unter dem Mittel der Helden, nie unter dem Gebiet */ below: 2,
+  early: { gold: 700, essence: 70, shards: 6 } as Price,
+  goals: {
+    steward: { gold: 1600, essence: 160, shards: 14 }, stewardDark: { essence: 600, shards: 50 }, weaver: { gold: 700, essence: 70, shards: 6 }, rested: { gold: 1000, essence: 100 },
+    bright: { gold: 900, essence: 90, shards: 8 }, lore: { essence: 250, shards: 18 }, events: { gold: 1200, shards: 14 }, early: { gold: 800, essence: 80 }, earlyAll: { essence: 400, shards: 35 },
+  } satisfies Record<string, Price>,
+};
+/** Gebiete, die man „Am frühen Morgen“ bereisen kann, und der Merker im Spielstand, sobald dort eine Morgenaufgabe geschafft ist */
+export const EARLY_REGIONS: readonly RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
+export const earlyFlag = (r: RegionId) => `early_${r}`;

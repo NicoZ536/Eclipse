@@ -8,6 +8,7 @@ import { holdOutside } from './tactics';
 import './companions';
 import './frost';
 import './light';
+import './morning';
 import './soldiers';
 import './chain';
 import './mistsea';

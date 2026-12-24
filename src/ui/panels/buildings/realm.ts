@@ -1,8 +1,8 @@
 /** Reisekarte: Meer, Land, Gebiete und Wege. Zwei Anordnungen (quer/hoch), Gebiete als gesetzte Vignetten auf eigenem Boden. */
 import type { RegionId } from '../../../contracts/ids';
-import { CHAIN_READY, FROST_READY, LIGHT_READY, SEA_READY } from '../../../data/stages';
+import { CHAIN_READY, FROST_READY, LIGHT_READY, MORNING_READY, SEA_READY } from '../../../data/stages';
 import { crossings, hill, INK, noise, oval, pathOf, pine, Plate, ripples, smooth, type Pt } from './engrave';
-import { vignette } from './vignettes';
+import { appleTree, vignette } from './vignettes';
 
 interface Place { x: number; y: number; k: number }
 type Core = Omit<RealmLayout, 'places'> & { places: Partial<Record<RegionId, Place>> };
@@ -56,22 +56,24 @@ export const WIDE = sheet(WIDE_CORE, [
   ['lightsands', { on: LIGHT_READY, pad: [200, 0, 0, 0], cut: [23, 23], cape: [[68, 582], [-50, 596], [-156, 556], [-170, 446], [-90, 386], [-4, 418]], at: { x: -62, y: 550, k: 0.84 }, via: [[112, 530], [50, 566]], land: [-62, 516, 112, 72], compass: [-134, 306], isles: [[-170, 196, 12]] }],
   ['skychain', { on: CHAIN_READY, pad: [0, 0, 150, 0], cut: [11, 12], cape: [[1002, 62], [1086, 66], [1126, 140], [1108, 238], [1034, 270]], at: { x: 1040, y: 222, k: 0.82 }, via: [[938, 238]], land: [1040, 188, 92, 92], hills: [[1078, 258, 22]] }],
   /* eigenes Wasser vor der Küste, die Küste bleibt */ ['mistsea', { on: SEA_READY, pad: [236, 0, 0, 0], at: { x: -98, y: 270, k: 0.9 }, via: [[36, 452], [10, 330]], isles: [[-196, 90, 11], [-150, 62, 15], [-206, 330, 12]], compass: [-170, 170] }],
+  ['morningland', { on: MORNING_READY, pad: [0, 0, 224, 0], cut: [12, 13], cape: [[1012, 318], [1096, 298], [1172, 336], [1198, 430], [1166, 520], [1080, 548], [992, 500]], at: { x: 1096, y: 474, k: 0.88 }, via: [[936, 306], [996, 396]], land: [1098, 444, 98, 98], hills: [[1044, 350, 22], [1064, 360, 28]], trees: [[1166, 370, 20], [1178, 382, 24]], isles: [[1170, 590, 14], [1140, 606, 9]] }],
 ]);
 /** Hochkant: Frostkrone und Kette im Norden, die Wüste im Süden */
 export const TALL = sheet(TALL_CORE, [
-  ['frostcrown', { on: FROST_READY, pad: [0, 130, 0, 0], cut: [9, 11], cape: [[212, 70], [206, -34], [270, -90], [380, -102], [470, -70], [540, 2]], at: { x: 338, y: 30, k: 0.84 }, via: [[540, 170], [506, 66]], land: [340, 0, 122, 88], hills: [[236, 46, 26], [254, 56, 32]], trees: [[452, -8, 20], [466, 2, 24]] }],
+  ['frostcrown', { on: FROST_READY, pad: [0, 130, 0, 0], cut: [9, 11], cape: [[212, 70], [206, -34], [262, -92], /* darüber das Land im Morgen */ ...(MORNING_READY ? [[210, -140], [142, -196], [130, -296], [212, -360], [330, -356], [402, -292], [392, -190]] as Pt[] : []), [380, -102], [470, -70], [540, 2]], at: { x: 338, y: 30, k: 0.84 }, via: [[540, 170], [506, 66]], land: [340, 0, 122, 88], hills: [[236, 46, 26], [254, 56, 32]], trees: [[452, -8, 20], [466, 2, 24]] }],
   ['lightsands', { on: LIGHT_READY, pad: [0, 0, 0, 170], cut: [18, 20], cape: [[548, 860], [530, 980], [420, 1026], [300, 1010], [246, 930]], at: { x: 400, y: 974, k: 0.86 }, via: [[190, 870], [276, 960]], land: [402, 934, 122, 84], compass: [84, 980] }],
   ['skychain', { on: CHAIN_READY, pad: [0, 260, 0, 0], cut: [11, 12], trim: 1, cape: [[424, -70], [418, -172], [470, -230], [556, -224], [588, -130], [580, 0]], at: { x: 500, y: -88, k: 0.78 }, via: [[566, 140], [574, 0]], land: [502, -118, 88, 92] }],
   ['mistsea', { on: SEA_READY, pad: [0, 0, 0, 210], at: { x: 150, y: 1040, k: 0.95 }, via: [[96, 870], [110, 950]], isles: [[50, 1088, 13], [274, 1090, 10], [560, 1066, 12]], compass: [540, 1078] }],
+  ['morningland', { on: MORNING_READY, pad: [0, 384, 0, 0], at: { x: 268, y: -212, k: 0.84 }, via: [[278, 186], [232, 60], [236, -84]], land: [268, -244, 108, 88], trees: [[166, -292, 18], [176, -282, 22]], isles: [[70, -210, 14], [96, -240, 9]] }],
 ]);
 /** gealtertes Land im nächtlichen Meer; die Fläche hinter der Karte nimmt dieselbe Farbe an (`.rm-view`) */
 export const LAND = '#c4b48b', SEA = '#2b4050';
 const SHOAL = ['#33505e', '#40636e', '#557d82'], PALE = '#d9caa0', GOLD = '#f0bd5a';
 /** Boden der Gebiete, außen und innen */
-const SOIL: Partial<Record<RegionId, [string, string]>> = { woods: ['#aeab76', '#929a68'], valtheris: ['#bba99a', '#ab99a0'], sanctum: ['#a3b297', '#7fa8a0'], ashlands: ['#b99470', '#a57760'], citadel: ['#aa99a0', '#9584a6'], frostcrown: ['#b4bcc0', '#ccd5da'], lightsands: ['#cfae6c', '#e0c587'], skychain: ['#a4a6b8', '#b9bac8'] };
+const SOIL: Partial<Record<RegionId, [string, string]>> = { woods: ['#aeab76', '#929a68'], valtheris: ['#bba99a', '#ab99a0'], sanctum: ['#a3b297', '#7fa8a0'], ashlands: ['#b99470', '#a57760'], citadel: ['#aa99a0', '#9584a6'], frostcrown: ['#b4bcc0', '#ccd5da'], lightsands: ['#cfae6c', '#e0c587'], skychain: ['#a4a6b8', '#b9bac8'], morningland: ['#c2b77c', '#d8c588'] };
 export const ROUTE: RegionId[] = ['hub', 'woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 /** Nebengebiete: Der Weg dorthin zweigt vom genannten Ort ab */
-export const BRANCH: Partial<Record<RegionId, RegionId>> = { ...(FROST_READY ? { frostcrown: 'citadel' as const } : {}), ...(LIGHT_READY ? { lightsands: 'hub' as const } : {}), ...(CHAIN_READY ? { skychain: 'citadel' as const } : {}), ...(SEA_READY ? { mistsea: 'hub' as const } : {}) };
+export const BRANCH: Partial<Record<RegionId, RegionId>> = { ...(FROST_READY ? { frostcrown: 'citadel' as const } : {}), ...(LIGHT_READY ? { lightsands: 'hub' as const } : {}), ...(CHAIN_READY ? { skychain: 'citadel' as const } : {}), ...(SEA_READY ? { mistsea: 'hub' as const } : {}), ...(MORNING_READY ? { morningland: 'citadel' as const } : {}) };
 /** alles, was auf der Karte steht; Nebengebiete zuletzt */
 export const PLACES: RegionId[] = [...ROUTE, ...(Object.keys(BRANCH) as RegionId[])];
 /** Ort davor */
@@ -125,6 +127,10 @@ function litter(pl: Plate, r: RegionId, [x, y, rx, ry]: [number, number, number,
     else if (r === 'frostcrown') { if (i % 3) pl.shape([p(-4, 4), p(-3, -7), p(0, -13), p(3, -5), p(4, 4)], '#dce8ee', 1).line([p(0, -13), p(1, 3)], 0.6); else pine(pl, px, py + 6, 16 + s * 7, '#8f9ca0', i + 3); }
     else if (r === 'lightsands') { if (i % 3) pl.line(smooth([p(-13, 2), p(-6, -3), p(0, 0), p(7, -4), p(13, 1)]), 1.2, '#8a6a34'); else pl.shape([p(-3, 4), p(-2, -11), p(1, -13), p(3, 4)], '#c9ab76', 1); }
     else if (r === 'skychain') { if (i % 2) pl.line(oval(px, py, 5 * s, 3.4 * s), 2.2).line(oval(px, py, 5 * s, 3.4 * s), 0.9, '#c49a4c'); else pl.line(smooth([p(-10, 2), p(-3, -3), p(4, 1), p(11, -2)]), 1.6, '#e4e2d8'); }
+    else if (r === 'morningland') { // Felder, Obstbäume, Strohhaufen
+      if (i % 3 === 0) { const f = [p(-13, 4), p(-7, -6), p(13, -6), p(9, 4)]; pl.shape(f, i % 2 ? '#dcbc62' : '#b3b56e', 1); for (const u of [-7, -1, 5]) pl.line([p(u - 1, 3.4), p(u + 3.5, -5.4)], 0.8); }
+      else if (i % 3 === 1) appleTree(pl, px, py + 6, 18 + s * 6, '#9aa565', i + 3); else pl.shape(smooth([p(-7, 4), p(-6, -4), p(0, -10), p(6, -4), p(7, 4)]), '#dfc06a', 1).line([p(-1, -7), p(-3, 3)], 0.7).line([p(2, -6), p(4, 3)], 0.7);
+    }
     else pl.shape([p(-3, 4), p(-4, -6), p(0, -14), p(3, -5), p(3, 4)], '#b9a4d6', 1).line([p(0, -14), p(0, 3)], 0.8);
   }
 }

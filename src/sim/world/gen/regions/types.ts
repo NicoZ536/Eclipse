@@ -5,7 +5,7 @@ import type { GenLink, GenRoom, Plan } from '../plan';
 import type { RoomCtx, Stage } from '../stage';
 
 /** Handgefertigter Raumbaustein. */
-export interface RoomModule { name: string; /** Radius eines Wahrzeichens in der Raummitte */ core?: number; /** Gelände formen: Teiche, Felsen, Becken – vor den Requisiten */ shape?(c: RoomCtx): void; dress(c: RoomCtx): void; tags?: string[]; /** nur für dieses Ereignis (EventDef.id): Der Raum gehört dazu und kommt sonst nicht vor */ home?: string }
+export interface RoomModule { name: string; /** Radius eines Wahrzeichens in der Raummitte */ core?: number; /** Gelände formen: Teiche, Felsen, Becken – vor den Requisiten */ shape?(c: RoomCtx): void; dress(c: RoomCtx): void; tags?: string[]; /** nur für dieses Ereignis (EventDef.id): Der Raum gehört dazu und kommt sonst nicht vor */ home?: string; /** bevorzugte Lage im Lauf (Tiefe 0..1): Felder am Anfang, Gärten am Ende */ zone?: [number, number] }
 export interface RegionGen {
   route: 'organic' | 'ortho' | 'straight'; base: number; ground: number;
   /** Umland: welche Füllung liegt zwischen den Räumen? */ land(c: MapCanvas, p: Plan): void;

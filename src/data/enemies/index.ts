@@ -5,6 +5,7 @@ import { Abilities, Enemies, Summons, reg } from '../../sim/registry';
 import { foe } from './abilities';
 import './frostcrown';
 import './chain';
+import './morningland';
 import './soldiers';
 import './mistsea';
 
