@@ -128,6 +128,31 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 - `ash_runes`: Drei rote Steine über dem Abgrund, nur einer ist echt.
 - `cit_crest`: Ein toter Hauptmann bittet im Ballsaal zum Duell.
 ### Versunkenes Heiligtum
+Eigene Abläufe: `flood` (Flut im Takt, trocken bleibt man auf den Podesten), `whirl` (Strudel zieht alles zur Mitte).
+- `sanctum_sluices`: Das große Tor bricht, und das Wasser reißt die Ertrunkenen mit.
+- `sanctum_brother`: Joren singt Maeras Schlaflied, und die Ertrunkenen legen sich hin.
+- `sanctum_priest`: Die Wachen steigen von ihren Sockeln und mischen sich ein.
+- `sanctum_notebooks`: Elins Seele liest vor, und die Angreifer hören zu.
+- `sanctum_bells`: Die große Glocke im See antwortet und wirft alle Verfolger um.
+- `sanctum_oracle`: Das Orakel sagt jede Gruppe an, bevor sie kommt, und behält immer recht.
+- `sanctum_pearls`: Eine Riesenmuschel holt Luft und klappt zu.
+- `sanctum_water`: Der Krug tropft, und die Verfolger rutschen auf den Pfützen aus.
+- `sanctum_fishers`: Der leere Käfig reißt sich los und fegt über das Deck.
+- `sanctum_pilgrims`: Im Gebetskreis der Pilger kann euch niemand etwas tun.
+- `sanctum_painters`: Ein gezeichneter Ritter steigt aus der Wand und kämpft mit.
+- `sanctum_altars`: Alle Särge der Unterkirche gehen gleichzeitig auf.
+- `sanctum_crystals`: Ein Kristall nach dem anderen fliegt hinter euch in die Luft.
+- `sanctum_ferryman`: Der letzte Kampf findet auf einem kippenden Floß statt.
+- `sanctum_liar`: Seine Zuhörer glauben ihm nicht mehr und wechseln die Seite.
+- `sanctum_shell`: Der Muschelriese rollt durch seine eigenen Leute.
+- `sanctum_visit`: Ysolde liest die Inschrift vor, und die Runen im Wasser treffen die Gegner.
+- `sanctum_boat`: Corvins Boot rammt den Steg und wirft die Angreifer ins Wasser.
+- `sanctum_copper`: Der letzte Dachbalken fällt auf die Angreifer.
+- `sanctum_blackwater`: Aus dem Becken steigen eure eigenen Schatten.
+- `sanctum_talla`: Jonna, Pell und Oda stehen noch einmal auf und kämpfen an eurer Seite.
+- `ash_corals`: Die Heilkorallen blühen auf und schließen eure Wunden.
+- `ash_netman`: Der Netzfischer verfängt sich im eigenen Netz.
+- `cit_divers`: Die Kammer läuft voll, sicher ist es nur unter der Taucherglocke.
 ### Aschelande
 Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem Gleis), `quench` (Glühendes erst abschrecken, dann zerschlagen).
 - `ash_couriers`: Das große Zolltor geht vor euch auf, sobald der dritte Bote frei ist.

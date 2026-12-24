@@ -41,7 +41,7 @@ export const CITADEL: Site[] = [
     nodes: { S: ['start', 62, 28, 9], A: ['key', 99, 35, 13], B: ['side', 119, 67, 9], C: ['key', 109, 103, 13], D: ['fight', 74, 119, 12], X: ['key', 74, 74, 14] } }),
   // Stufe um Stufe hinab
   draw('cit_heralds', { place: 'Auf der Kerkertreppe', w: 164, h: 134, start: 'S', marks: 'A C D', end: 'E', links: 'S-A A-B B-C C-D D-E',
-    nodes: { S: ['start', 142, 25, 9], A: ['key', 105, 25, 13], B: ['fight', 105, 62, 11], C: ['key', 67, 62, 13], D: ['key', 67, 101, 13], E: ['fight', 29, 101, 11] } }, true),
+    nodes: { S: ['start', 142, 25, 9], A: ['key', 105, 25, 13], B: ['fight', 68, 25, 11], C: ['key', 68, 64, 13], D: ['key', 68, 103, 13], E: ['fight', 28, 103, 11] } }, true),
   // Hufeisen um den großen Festsaal
   draw('cit_band', { place: 'Im Festsaal', w: 134, h: 130, start: 'S', marks: 'A B C', end: 'E', links: 'S-A A-B B-C C-E',
     nodes: { S: ['start', 25, 25, 9], A: ['key', 27, 63, 12], B: ['key', 66, 94, 17], C: ['key', 105, 63, 12], E: ['fight', 105, 25, 11] } }),
