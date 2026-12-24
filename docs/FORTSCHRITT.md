@@ -10,7 +10,7 @@ Stand: Bauteil A und alle acht Auftragsarten samt Boss sind gebaut (Bauteile B, 
 
 **Auflagen aus der Freigabe**, sie gehen dem Text darunter vor:
 
-- Kapitel 1 hat höchstens 11 Läufe bis zum Hirsch und nie mehr als drei hintereinander auf demselben Grundriss. Der dritte Grundriss (Rabenhang) und die alte Straße gehören dazu. Die Zeit verteilt sich auf Kapitel 2 bis 5, dort sind es je 26 Läufe.
+- Kapitel 1 hat höchstens 11 Läufe bis zum Hirsch und nie mehr als drei hintereinander auf demselben Grundriss. Der dritte Grundriss (Rabenhang) und die alte Straße gehören dazu. Die Zeit verteilt sich auf Kapitel 2 bis 5, dort sind es je 34 Läufe.
 - Die Zahl der freien Aufträge je Etappe steht nur in `CHAPTER_QUESTS` (`src/data/pace.ts`). Es bleibt bei der geschätzten Dauer je Lauf, auf dem Server gibt es noch nicht genug Spielstände zum Messen.
 - Im Code heißen Aufträge `Quest…`, der Plan sagt noch „order“.
 - Kapitel 4 und 5 liegen als Daten vor (`src/data/chapters/ashlands.ts`, `citadel.ts`, Gespräche in `src/data/story/chapters`). Ihre Etappen haben Level 16 bis 20 (Karhaz 21) und 21 bis 25 (Herz 26). **Entschieden:** Das bleibt so, obwohl der Boss von Kapitel 3 auf 17 liegt. In den gemessenen Laufbahnen steht der Held beim Boss jedes Kapitels ein bis drei Level über dem Auftrag und nie darunter, obwohl der Bot geradewegs zum Ziel geht. Die Rückstände in `docs/befunde/durchspielen-kapitel.md` stammen aus einem früheren Aufbau mit 19 statt 26 Läufen je Kapitel und steilerer Kurve.
@@ -37,7 +37,7 @@ Was der Bot auslässt, ist je Lauf gezählt und mit angenommenen Zeiten belegt: 
 
 ## Aufbau eines Kapitels
 
-Jedes Gebiet ist ein Kapitel aus **fünf Etappen** (Wälder: vier) und dem Boss. Eine Etappe besteht aus vier Aufträgen (Wälder: ein oder zwei), die man aus drei angebotenen wählt, und einem Schritt der Geschichte. Jede Etappe öffnet auf der Reisekarte sichtbar ein Stück des Wegs. Dazu kommt je Kapitel ein Wunsch eines Bewohners.
+Jedes Gebiet ist ein Kapitel aus **fünf Etappen** (Wälder: vier) und dem Boss. Eine Etappe besteht aus fünf oder sechs Aufträgen (Wälder: ein oder zwei), die man aus drei angebotenen wählt, und einem Schritt der Geschichte. Jede Etappe öffnet auf der Reisekarte sichtbar ein Stück des Wegs. Dazu kommt je Kapitel ein Wunsch eines Bewohners.
 
 | Kapitel | Schritte der Geschichte (Grund in einem Satz) | Zwischengegner |
 | --- | --- | --- |
@@ -83,22 +83,24 @@ Gemessen mit `tests/quests.career.ts`: je Klasse eine ganze Laufbahn auf echten 
 
 | Kapitel | Läufe | Level | Wächter | Arkanist | Schattenläufer | Seelenrufer | Mittel je Kapitel |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| 1 Wälder, mit Anfang | 11 | 2 → 6 | 2,3 | 2,1 | 2,2 | 2,2 | 2,2 Std. |
-| 2 Valtheris | 26 | 6 → 11 | 6,2 | 5,0 | 5,1 | 5,2 | 5,4 Std. |
-| 3 Heiligtum | 26 | 11 → 16 | 6,0 | 5,1 | 5,0 | 5,2 | 5,3 Std. |
-| 4 Aschelande | 26 | 16 → 21 | 6,4 | 5,6 | 5,2 | 5,5 | 5,7 Std. |
-| 5 Zitadelle | 26 | 21 → 25 | 6,7 | 5,9 | 5,3 | 5,5 | 5,9 Std. |
-| **Ende der Handlung** | 115 | 25 | **27,6** | **23,8** | **22,8** | **23,6** | **24,4 Std.** |
+| 1 Wälder, mit Anfang | 11 | 2 → 5 | 2,3 | 2,1 | 2,1 | 2,2 | 2,2 Std. |
+| 2 Valtheris | 34 | 5 → 13 | 7,4 | 6,5 | 6,5 | 6,6 | 6,8 Std. |
+| 3 Heiligtum | 34 | 13 → 18 | 7,7 | 6,6 | 6,4 | 6,8 | 6,9 Std. |
+| 4 Aschelande | 34 | 18 → 23 | 7,1 | 6,9 | 6,2 | 6,5 | 6,7 Std. |
+| 5 Zitadelle | 34 | 23 → 28 | 7,2 | 7,3 | 6,4 | 6,7 | 6,9 Std. |
+| **Ende der Handlung** | 147 | 27 bis 28 | **31,8** | **29,4** | **27,6** | **28,8** | **29,4 Std.** |
 
-Stand nach den eigenen Karten je Auftrag (`docs/MISSIONEN.md`). Vorher waren es 25,1 Stunden und Level 28: Auf den kürzeren Karten stehen weniger, dafür zähere Gegner, und Erfahrung gibt es je Gegner. Level 30 fällt damit erst in die Etappen nach der Geschichte. Zahlen je Auftrag: `docs/befunde/missionen-v9.md`.
+Stand mit 32 weiteren Aufträgen (`befunde/stand-dreissig.md`). Vorher waren es 115 Läufe und 24,4 Stunden bis Level 25. Die Zeit kommt allein aus neuen Aufträgen, Leben und Zahl der Gegner sind gleich geblieben.
 
-Niederlagen dabei: 0, 2, 0 und 0. Es ist je Klasse eine Laufbahn, einzelne Niederlagen mehr oder weniger sind Zufall. **Nicht enthalten:** freie Expeditionen, Erkunden abseits des Wegs, Gruppen, Menschen, die öfter verlieren. Kein Mensch ist gemessen; mit einem Drittel Unsicherheit liegt die Spanne bei 18 bis 35 Stunden. „Rund 30“ ist damit plausibel, aber nicht bewiesen.
+Niederlagen dabei: keine. Es ist je Klasse eine Laufbahn, einzelne Niederlagen sind Zufall. **Nicht enthalten:** freie Expeditionen, Erkunden abseits des Wegs, Gruppen, Menschen, die öfter verlieren. Kein Mensch ist gemessen; mit einem Drittel Unsicherheit liegt die Spanne bei etwa 20 bis 39 Stunden.
+
+**Nichts zweimal:** Die Auswahl (`src/meta/chapters.ts`) rechnet voraus, ob der Rest des Kapitels mit Neuem aufgeht. Neues steht vorn. Was in früheren Kapiteln liegen blieb, kommt als Rückweg wieder. Reicht das Neue nicht, verlangt die Etappe weniger. Die Zahl, mit der eine Etappe begonnen hat, steht im Stand (`ChapterSave.need`), damit eine spätere Fassung niemandem mehr abverlangt.
 
 **Strahl der Eclipse-Akolythen:** Der Arkanist verlor in der Zitadelle früher fünfmal. Rund 45 % seines Schadens kam von diesem Strahl: Er folgte dem Ziel bis zum Schuss, auf acht Meter schneller, als ein Held läuft. In den Kapiteln steht die Richtung jetzt 0,2 s vor dem Treffer fest (`beamLock`). In 157 Läufen blieb eine Niederlage, vorher waren es 5 in 108. Auch die anderen Klassen nehmen dadurch etwas weniger Schaden, sie verloren dort aber vorher wie nachher keinen Lauf. Weniger Arkan-Resistenz des Akolythen und mehr Leben für den Arkanisten halfen nicht und sind verworfen.
 
 **Gruppen:** In Aufträgen treffen sie auf kleinere Trupps (`aid` in `src/sim/party.ts`). Zusammen mit dem Zuschlag dieser Fassung gewinnen in Aschelande und Zitadelle zwei Bots 130 von 144 Läufen, viermal dieselbe Klasse 132 von 144. Schwach zu zweit: Dunkle Stunde (11 von 16) und Siegel (12 von 16). Läufe zu zweit dauern rund ein Viertel kürzer, eine ganze Laufbahn zu zweit ist nicht gemessen.
 
-**Stellschrauben** (`src/data/pace.ts`): `CHAPTER_QUESTS` für die Zahl der Läufe (ein Auftrag mehr je Etappe in Kapitel 2 bis 5 sind rund 4,5 Stunden), `quest` für Leben und Zahl der Gegner in Aufträgen (Bosse und Zwischengegner halb, Eliten gar nicht, Schützlinge halten im selben Maß mehr aus, in Gruppen gelten nur drei Zehntel des Zuschlags, weil `PARTY` dort schon mehr und zähere Gegner stellt) und für die Fundchance. Seit dem Umbau der Karten stehen dort `foeHp` 2,2 und `foes` 1,25, im Heiligtum gilt nur ein Teil des Zuschlags auf das Leben (`ease`). Jeder Auftrag hat seine eigene Karte, Schritte der Geschichte haben mehr Kampf und Ablauf statt mehr Weg.
+**Stellschrauben** (`src/data/pace.ts`): `CHAPTER_QUESTS` für die Zahl der Läufe (ein Auftrag mehr je Etappe in Kapitel 2 bis 5 sind rund 3,7 Stunden), `quest` für Leben und Zahl der Gegner in Aufträgen (Bosse und Zwischengegner halb, Eliten gar nicht, Schützlinge halten im selben Maß mehr aus, in Gruppen gelten nur drei Zehntel des Zuschlags, weil `PARTY` dort schon mehr und zähere Gegner stellt) und für die Fundchance. Seit dem Umbau der Karten stehen dort `foeHp` 2,2 und `foes` 1,25, im Heiligtum gilt nur ein Teil des Zuschlags auf das Leben (`ease`). Jeder Auftrag hat seine eigene Karte, Schritte der Geschichte haben mehr Kampf und Ablauf statt mehr Weg.
 
 **Neues alle 15 bis 20 Minuten** braucht rund 105 Anlässe. Vorhanden sind etwa 175, wenn sie einzeln kommen: 28 Level, 11 Fähigkeiten und Gegenstände, 12 Ausbauten, 48 Gespräche, 7 Bilder am Feuer, 19 Ereignisse, 10 Elitemerkmale, 29 Schritte und Wünsche, 10 Zwischengegner und Bosse. **Großes alle zwei bis drei Stunden:** Zwischengegner in der Mitte, Boss am Ende, dazwischen Fähigkeit oder Ausbaustufe.
 

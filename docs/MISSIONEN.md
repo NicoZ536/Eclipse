@@ -22,7 +22,7 @@ Alle 117 Aufträge liefen auf Ausschnitten von drei Grundrissen je Gebiet, und j
 5. **An jedem Ziel passiert etwas anderes.** Je Auftrag mindestens zwei, in der Geschichte drei verschiedene Abläufe (`beats`). Zwei Aufträge derselben Art im selben Kapitel haben nie dieselbe Folge.
 6. **Eigener Höhepunkt.** Jeder Auftrag hat einen Moment, den es nur dort gibt und der zum Text passt. Er steht als eine Zeile in der Liste am Ende dieses Dokuments.
 7. **Nichts steckt ineinander.** Requisiten, Kisten, Mauern, Bäume, Ziele und Gegner überschneiden sich nicht. Ausnahmen (Bewuchs an Mauern, Kistenstapel, Kabel) stehen ausdrücklich in der Prüfung (`gen/mingle.ts`). Der Kartenbau rückt Überschneidungen selbst auseinander; neue Abschnitte prüft `tests/world.overlap.test.ts` von allein, alle Karten am Modell `node e2e/freiraum.mjs`.
-8. **Spielzeit bleibt.** Was an Laufweg wegfällt, wird Kampf und Ablauf: freie Aufträge 6–9 Minuten, Geschichte 8–12 Minuten. Bis zum Durchspielen bleiben es 24–30 Stunden.
+8. **Spielzeit bleibt.** Was an Laufweg wegfällt, wird Kampf und Ablauf: freie Aufträge 6–9 Minuten, Geschichte 8–12 Minuten. Bis zum Durchspielen sind es rund 30 Stunden.
 9. **Geschichte.** Texte passen zu dem, was man tut. Kurze Sätze nach `SCHREIBSTIL.md`. Bestehende Auftragskennungen bleiben.
 10. **Koop und Speicherstände.** Alles läuft allein mit Begleiter und bis zu viert, mit Dazukommen und Umzug auf den Server (`note`, `moved`, `resume`). Alte Kennungen in `sites.ts` bleiben für gespeicherte Läufe gültig.
 
