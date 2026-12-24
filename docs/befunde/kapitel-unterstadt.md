@@ -2,6 +2,8 @@
 
 Gebaut auf `claude/eclipse-i-leistung`, nach der gemeinsamen Form in `kapitel-frostkrone.md`, Teil 1. Ohne Etappe 7 ist davon nichts zu sehen.
 
+![Portal, Der Glocke nach, Film](kapitel-unterstadt.jpg)
+
 ## Die Geschichte in fünf Sätzen
 1. Maera hört nachts ein Klopfen von tief unten, und Runas Schlüssel passt zur Kellertür: Ihr klopft an die alten Rohre, und jemand klopft zurück.
 2. Niemand kommt heraus, weil Wenzel, der Ausrufer, noch immer alle in den Keller schickt. Also bringt ihr ihn zum Schweigen.
@@ -81,8 +83,8 @@ Alle Geräusche sind vorhanden, eigene Aufnahmen wären schöner. Es fehlen:
 |---|---|
 | Letzte Worte von Wenzel, Osrics Ketten, Glocken und Ausruf erklärt, Hinweis beim ersten Geräusch, Reihenfolge der Gespräche | Korrekturen von S übernommen, sie gelten auch im Kapitel: Wenzel im zweiten Schritt, Osric am Ende |
 | „Überlebt – Welle 1 von 3“ statt des Ortes | In Aufträgen steht, wen man gerade besiegt: „Wächter des ersten Aushangs“, „Wächter der ersten Glocke“ |
-| Viel Text auf einmal nach Osric | Vorher verteilen sich elf Gespräche auf fünf Abschnitte, höchstens zwei je Abschnitt. Nach Osric bleibt es bei den vorhandenen |
-| Die Wege wiederholen sich | Sieben Auftragsarten vor dem Boss, dazu eine neue und ein dritter Grundriss |
+| Viel Text auf einmal nach Osric | Vorher verteilen sich zehn Gespräche auf fünf Abschnitte, höchstens zwei je Abschnitt. Nach Osric bleibt es bei den vorhandenen |
+| Die Wege wiederholen sich | Neun Auftragsarten vor dem Boss, eine davon neu, und ein dritter Grundriss |
 
 ## Offen
 - An echten Spielern ist die Dauer nicht gemessen, nur mit dem Laufbot.
