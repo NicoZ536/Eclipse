@@ -71,6 +71,7 @@ export class Bench {
     this.state = { time: 10, spec: { regionId: region }, actors: [me, ...others], zones: [], projectiles: [], pickups: [], interactables: [], gates: [], run: { cleared: [], phase: 'run', bossId: 0 }, mood: { danger: 0, eclipse: 0, arena: 0 } }; this.g = { localId: me.id, state: this.state };
     this.frame(); this.clear();
   }
+  /** andere Spieler in der Zuflucht */ guests(l: any[]) { this.g.visitors = l; }
   clear() { this.cues.length = this.cries.length = 0; this.loops.clear(); this.ids.clear(); }
   emit(e: SimEvent) { for (const p of this.parts) p.handle(e, this.g, this.desk); }
   frame(n = 1) {
@@ -163,6 +164,7 @@ function moments(): Row[] {
   { const x = new Bench(player(), [actor(9, { elite: ['swift'] })]); x.reset(); x.frame(2); row('Elite kommt in Sicht', '', x); }
   for (const id of MIDBOSS_IDS) for (const [what, title] of [['intro', 'Auftritt'], ['turn', 'Wendung'], ['down', 'Fall']] as const) { const x = new Bench(player(), [mid(id)]); x.emit({ type: 'midboss', actorId: 9, midboss: id, what }); x.frame(2); row(`${id}: ${title}`, 'Zwischengegner', x); }
   { const x = new Bench(player(), []); x.state.zones = [{ id: 7, look: 'prey_mark', element: 'arcane', x: 0, z: 0, rot: 0, t: 0, arm: 0, life: 4, team: 'heroes', ownerId: 1, shape: { k: 'circle', r: 2.5 }, tags: [], mem: {} }]; x.frame(3); row('Zweiter Mond geht auf', 'lg_second_moon', x); }
+  { const x = new Bench(player(), [], 'hub'), who = { id: -1, x: 3, z: 0 }; x.state.run.phase = 'hub'; x.guests([]); x.frame(240); x.clear(); x.guests([who]); x.frame(2); row('Jemand betritt die Zuflucht', 'Zusammenspiel', x); x.clear(); x.guests([]); x.frame(2); row('Jemand verlässt die Zuflucht', 'Zusammenspiel', x); }
   { const x = new Bench(player(), []); x.state.run.quest = { kind: 'seals' }; x.frame(); x.state.interactables = [{ id: 4, kind: 'exit_portal', x: 3, z: 0, state: 0, progress: 0, data: {} }]; x.frame(3); row('Portal am Ende eines Auftrags', 'Aufträge', x); }
   for (const [name, o] of [['wenig Leben', { hp: 20 }], ['Ausdauer leer', { stamina: 0 }], ['Ultimate bereit', { ult: 100 }], ['am Boden', { downed: true }], ['Schild gewonnen', { shield: 40 }]] as const) { const x = new Bench(player(), []); Object.assign(x.me, o); x.frame(3); row(`Held: ${name}`, '', x); }
   return out;
@@ -202,6 +204,7 @@ function quests(): Row[] {
   const out: Row[] = [];
   for (const kind of QuestKinds.ids()) {
     const run = QUEST_PLAYS[kind]; if (!run) { out.push({ kind: 'Auftrag', name: kind, from: 'neue Auftragsart: hier fehlen ihre Augenblicke', heard: [] }); continue; }
+    /* in jeder Art außer dem Boss */ if (kind !== 'boss') { const x = new Bench(player(), []), q = { id: '', kind, done: 0, need: 3, complete: false, marks: [], what: '' }; x.state.run.quest = q; x.frame(); x.clear(); q.done = 1; x.frame(); out.push({ kind: 'Auftrag', name: `${kind}: Teil geschafft`, from: '', heard: x.heard }); }
     run((name, from, act) => { const x = new Bench(player(), []), q = { id: from, kind, done: 0, need: 3, complete: false, marks: [], what: '', ...(kind === 'dark' ? { danger: 1 } : {}) }; x.state.run.quest = q; x.frame(); x.clear(); act(x, q); out.push({ kind: 'Auftrag', name: `${kind}: ${name}`, from, heard: [...new Set([...x.heard, ...x.cries])] }); });
   }
   return out;

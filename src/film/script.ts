@@ -49,22 +49,22 @@ const KETTE: Script = {
     { from: 72.5, to: 75.2, text: 'Den fünften habe ich gefunden.' }, { from: 75.25, to: 77.55, text: 'Sein Licht hält die Verlorenen fern,' }, { from: 77.6, to: 82.3, text: 'und es hält mich am Leben, seit hundert Jahren.' },
     { from: 83.5, to: 86.6, text: 'Und dann kamt ihr die alte Straße entlang.' }, { from: 86.65, to: 89.2, text: 'Mitten in der Nacht.' },
   ],
-  // Stärke 1 = so laut wie die Stimme
+  // Stärke 1 = so laut wie die Stimme. Was unter einem Satz liegt, bleibt so leise, dass jede halbe Sekunde verständlich ist (e2e/audio.mjs filme)
   cues: [
     { at: 0.6, snd: 'wx_gust', gain: 0.35 }, { at: 11, snd: 'wx_gust', gain: 0.5 }, { at: 18.9, snd: 'wx_gust', gain: 0.5, rate: 0.8 },
-    { at: 23.1, snd: 'forge_hammer', gain: 1 }, { at: 24.1, snd: 'forge_hammer', gain: 1.1, rate: 0.92 }, { at: 24.8, snd: 'em_chain', gain: 1, dur: 2.6 }, { at: 24.85, snd: 'eclipse_shift', gain: 0.5 }, { at: 28.6, snd: 'em_chain', gain: 0.8, dur: 2.7 }, { at: 30, snd: 'chain_break', gain: 0.5, rate: 0.7 }, { at: 32.4, snd: 'em_chain', gain: 1, rate: 0.85, dur: 1.4 }, { at: 33.9, snd: 'em_chain', gain: 1.1, rate: 0.7, dur: 2 }, { at: 34.2, snd: 'slam', gain: 1.1, rate: 0.7 }, { at: 34.4, snd: 'chain_break', gain: 0.8, rate: 0.6 },
+    { at: 23.1, snd: 'forge_hammer', gain: 1 }, { at: 24.1, snd: 'forge_hammer', gain: 1.1, rate: 0.92 }, { at: 24.8, snd: 'em_chain', gain: 0.3, dur: 2.6 }, { at: 24.85, snd: 'eclipse_shift', gain: 0.5 }, { at: 28.6, snd: 'em_chain', gain: 0.8, dur: 2.7 }, { at: 30, snd: 'chain_break', gain: 0.5, rate: 0.7 }, { at: 32.4, snd: 'em_chain', gain: 1, rate: 0.85, dur: 1.4 }, { at: 33.9, snd: 'em_chain', gain: 1.1, rate: 0.7, dur: 2 }, { at: 34.2, snd: 'slam', gain: 1.1, rate: 0.7 }, { at: 34.4, snd: 'chain_break', gain: 0.8, rate: 0.6 },
     { at: 36.02, snd: 'eclipse_blast', gain: 1.8 }, { at: 36.05, snd: 'mirror_break', gain: 1.2, rate: 0.6 }, { at: 39, snd: 'seal_break', gain: 0.9, rate: 0.7 }, { at: 42.2, snd: 'slam', gain: 0.5, rate: 0.6 }, { at: 43.5, snd: 'slam', gain: 0.45, rate: 0.55 }, { at: 46.9, snd: 'wx_gust', gain: 0.9, rate: 0.7 },
-    { at: 50.2, snd: 'wall_crumble', gain: 0.4, rate: 1.3 }, { at: 52.4, snd: 'so_army_rise', gain: 0.4, rate: 0.85 }, { at: 55.6, snd: 'sig_whisper', gain: 0.6 }, { at: 57.6, snd: 'fw_lost', gain: 0.5, rate: 0.85 },
+    { at: 50.2, snd: 'wall_crumble', gain: 0.4, rate: 1.3 }, { at: 52.4, snd: 'so_army_rise', gain: 0.3, rate: 0.85 }, { at: 55.6, snd: 'sig_whisper', gain: 0.6 }, { at: 57.6, snd: 'fw_lost', gain: 0.5, rate: 0.85 },
     { at: 59.7, snd: 'hs_breath', gain: 0.9 }, { at: 62.9, snd: 'fg_draw', gain: 0.8 }, { at: 65.6, snd: 'do_breath', gain: 0.9 }, { at: 68.3, snd: 'at_breath', gain: 0.9 }, { at: 70.05, snd: 'slam', gain: 0.6, rate: 0.6 },
-    { at: 73.1, snd: 'loot_beam', gain: 0.35, rate: 0.8, dur: 4.1 }, { at: 73.8, snd: 'sig_whisper', gain: 0.5 }, { at: 77.1, snd: 'soul_release', gain: 0.6, rate: 0.7 }, { at: 83.6, snd: 'wx_thunder_far', gain: 0.5 }, { at: 87.7, snd: 'fw_lost', gain: 0.35, rate: 0.9 },
+    { at: 73.1, snd: 'loot_beam', gain: 0.35, rate: 0.8, dur: 4.1 }, { at: 73.8, snd: 'sig_whisper', gain: 0.5 }, { at: 77.1, snd: 'soul_release', gain: 0.4, rate: 0.7 }, { at: 83.6, snd: 'wx_thunder_far', gain: 0.5 }, { at: 87.7, snd: 'fw_lost', gain: 0.35, rate: 0.9 },
     ...steps('foot_grass', 0.28, 1.15, [1.35, 1.62, 1.9, 2.18, 2.47, 2.75, 3.03, 3.32, 3.58, 3.87, 4.15, 4.43, 4.72, 5, 5.32]),
-    ...steps('foot_stone', 0.5, 0.92, [84.1, 84.57, 85.03, 85.52, 85.98, 86.45, 86.92, 87.4, 87.88, 88.3]), ...steps('step_water', 0.3, 1.05, [84.05, 84.97, 85.87, 86.78, 87.7, 88.6]),
+    ...steps('foot_stone', 0.4, 0.92, [84.1, 84.57, 85.03, 85.52, 85.98, 86.45, 86.92, 87.4, 87.88, 88.3]), ...steps('step_water', 0.3, 1.05, [84.05, 84.97, 85.87, 86.78, 87.7, 88.6]),
   ],
   score: [
-    { at: 0, to: 11, track: 'hub', gain: 1, fade: 1.2, out: 1.4 }, { at: 10.6, to: 22.4, track: 'sanctum', gain: 1, fade: 1.5 }, { at: 22.4, to: 36, track: 'boss_ash_tyrant', gain: 0.85, fade: 0.25, out: 0.06, sharp: true },
-    { at: 40.2, to: 59.5, track: 'woods', gain: 1.1, fade: 1.5 }, { at: 59.5, to: 71.7, track: 'boss_ash_tyrant', gain: 0.6, fade: 0.2, out: 1.4, sharp: true }, { at: 71.9, to: 83, track: 'title', gain: 0.9, fade: 2, out: 2.4 },
+    { at: 0, to: 11, track: 'hub', gain: 1, fade: 1.2, out: 1.4 }, { at: 10.6, to: 22.4, track: 'sanctum', gain: 0.72, fade: 1.5 }, { at: 22.4, to: 36, track: 'boss_ash_tyrant', gain: 0.85, fade: 0.25, out: 0.06, sharp: true },
+    { at: 40.2, to: 59.5, track: 'woods', gain: 0.8, fade: 1.5 }, { at: 59.5, to: 71.7, track: 'boss_ash_tyrant', gain: 0.6, fade: 0.2, out: 1.4, sharp: true }, { at: 71.9, to: 83, track: 'title', gain: 0.9, fade: 2, out: 2.4 },
   ],
-  beds: [{ at: 0, to: 10.8, snd: 'bed_hub', gain: 0.3 }, { at: 10.8, to: 22.4, snd: 'bed_valtheris', gain: 0.3 }, { at: 22.4, to: 24.9, snd: 'em_fire', gain: 0.6, fade: 0.05 }, { at: 40, to: 50, snd: 'eclipse_bed', gain: 0.4 }, { at: 50, to: 59.6, snd: 'bed_woods', gain: 0.35 }, { at: 82.4, to: 93.5, snd: 'wx_rain_stone', gain: 0.4 }],
+  beds: [{ at: 0, to: 10.8, snd: 'bed_hub', gain: 0.3 }, { at: 10.8, to: 22.4, snd: 'bed_valtheris', gain: 0.3 }, { at: 22.4, to: 24.9, snd: 'em_fire', gain: 0.6, fade: 0.05 }, { at: 40, to: 50, snd: 'eclipse_bed', gain: 0.4 }, { at: 50, to: 59.6, snd: 'bed_woods', gain: 0.2 }, { at: 82.4, to: 93.5, snd: 'wx_rain_stone', gain: 0.4 }],
   veils: [
     { color: 'black', keys: [[0, 1], [0.25, 1], [1.7, 0], [10.35, 0], [10.6, 0.85], [11.1, 0], [48.9, 0], [49.5, 1], [49.9, 1], [50.6, 0], [71.35, 0], [71.7, 1], [72.4, 0], [82.6, 0], [83.3, 1], [83.6, 1], [84.4, 0]] },
     { color: 'white', keys: [[35.98, 0], [36.03, 1], [36.12, 1], [36.7, 0]] },

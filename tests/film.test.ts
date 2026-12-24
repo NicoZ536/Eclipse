@@ -29,6 +29,14 @@ describe('Drehbuch', () => {
   it('Untertitel überlappen nicht, decken die Stimme und bleiben lang genug stehen', () => {
     for (const s of both) { let last = 0; for (const c of s.captions) { expect(c.from).toBeGreaterThanOrEqual(last); last = c.to; expect(c.text.length / (c.to - c.from), c.text).toBeLessThan(20); expect(captionAt(s, (c.from + c.to) / 2)).toBe(c.text); } for (const v of s.voice) for (const k of [0.1, 0.5, 0.95]) expect(captionAt(s, v.at + v.dur * k), v.name).not.toBe(''); for (let i = 1; i < s.voice.length; i++) expect(s.voice[i]!.at).toBeGreaterThan(s.voice[i - 1]!.at + s.voice[i - 1]!.dur); }
   });
+  it('nichts übertönt Reesa: Unter einem Satz bleiben Musik, Betten und lange Geräusche in den gemessenen Grenzen (e2e/audio.mjs filme)', () => {
+    const hits: string[] = []; /** höchste Stärke, bei der jede halbe Sekunde Sprache mindestens 2 dB über allem Übrigen liegt */
+    const MOST: Record<string, number> = { em_chain: 0.3, so_army_rise: 0.3, soul_release: 0.4, foot_stone: 0.4, sanctum: 0.72, woods: 0.8, bed_woods: 0.2 };
+    for (const s of both) for (const x of [...s.cues.map((c) => ({ name: c.snd, gain: c.gain ?? 1, from: c.at, to: c.at + (c.dur ?? 1.5) })), ...s.score.map((c) => ({ name: c.track, gain: c.gain, from: c.at, to: c.to })), ...s.beds.map((c) => ({ name: c.snd, gain: c.gain, from: c.at, to: c.to }))]) {
+      const line = s.voice.find((v) => Math.min(x.to, v.at + v.dur) - Math.max(x.from, v.at) > 0.6); if (line && x.gain > (MOST[x.name] ?? 9)) hits.push(`${x.name} bei ${x.from} unter ${line.name}: ${x.gain}`);
+    }
+    expect(hits).toEqual([]);
+  });
   it('jede Aufnahme liegt bereit, jeder Klangname gibt es', () => {
     expect(FILM_FILES).toHaveLength(36); expect(new Set(FILM_FILES).size).toBe(36); /* 56 kbit/s: Die Dateigröße verrät die Länge */ for (const s of both) for (const v of s.voice) expect(Math.abs(statSync(`${root}public/audio/${voiceFile(v.name)}`).size / 7000 - v.dur), v.name).toBeLessThan(0.2);
     for (const s of both) { for (const c of s.cues) expect(MANIFEST.sfx[c.snd], c.snd).toBeTruthy(); for (const m of s.score) expect(MANIFEST.music[m.track], m.track).toBeTruthy(); for (const b of s.beds) expect(MANIFEST.sfx[b.snd] ?? MANIFEST.ambience[b.snd.slice(4)], b.snd).toBeTruthy(); expect(plan(s).length).toBeGreaterThanOrEqual(s.voice.length + s.cues.length); }

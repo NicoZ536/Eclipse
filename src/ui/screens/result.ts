@@ -21,7 +21,7 @@ import { MATE_COLORS } from '../../data/mates';
 import { tintOf } from '../../data/tints';
 import { names } from '../core/party';
 import { worldNames } from '../core/room';
-import { chapterCard, questHeading, questTitle } from '../panels/chapters/run';
+import { chapterCard, movesOn, questHeading, questTitle } from '../panels/chapters/run';
 import { eclipseEmblem } from './title';
 
 /** Freischaltungen ohne das, was der Bildschirm bereits groß zeigt (Level, Ziele, zerlegte Funde). */
@@ -117,7 +117,7 @@ export function resultScreen(ui: Ui): View {
     shown = app.summary; booking = shown ? null : bookingOf(app.session?.role === 'client', (performance.now() - since) / 1000);
     sheet = shown ? summarySheet(ui, shown) : pendingSheet(ui, booking!); warned ||= sheet.risky; clockAt = 0; done = false; born = performance.now();
     for (const k of ['won', 'lost', 'cut', 'done']) el.classList.toggle(k, k === sheet.look); box.replaceChildren(); append(box, [h('header.result-head', sheet.head), sheet.body, h('footer.actions', status, home)]); foot();
-    if (shown) ui.audio.ui(shown.levelsGained > 0 ? 'levelup' : shown.victory ? 'success' : 'open'); if (app.settings.reducedMotion || !sheet.stages.length) finish();
+    if (shown) ui.audio.ui(shown.levelsGained > 0 ? 'levelup' : shown.victory ? 'success' : 'open'); if (movesOn(shown?.quest)) ui.audio.ui('ui_chapter'); if (app.settings.reducedMotion || !sheet.stages.length) finish();
   };
 
   const show = (s: Stage) => { s.el.classList.add('rs-shown'); };

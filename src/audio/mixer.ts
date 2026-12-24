@@ -37,7 +37,10 @@ export function clipCurve(n = 4097): Float32Array<ArrayBuffer> {
 }
 /** Die Kurve gilt für −1..1; davor wird entsprechend abgeschwächt, damit auch +12 dBFS noch weich gekappt werden. */ const CLIP_RANGE = 4;
 
+/** Im Gedränge weicht die Musik so vielen Klängen, dass sie um CROWD.db zurückfiele: Von so vielen bis so vielen Klängen je Sekunde kommt sie um so viel nach; Folgen in s */ export const CROWD = { db: 1.5, from: 6, to: 14, up: 1.5, down: 4 };
+
 export class Mixer {
+  /** Stellung des Reglers; Gedränge 0..1, zuletzt gesetzt */ private tune = 1; private press = 0; private pressed = 0;
   /** Zubringer für den Hall und Rückweg aus ihm */ readonly hall: GainNode; readonly hallReturn: GainNode; readonly music: GainNode; readonly voice: GainNode;
   readonly duck: Ducking; private inputs: Record<BusName, GainNode>; private sliders: Record<'close' | 'rest' | 'music' | 'voice' | 'ui' | 'master' | 'air', GainNode>; private low: BiquadFilterNode[] = []; private hallTrim: GainNode; private lift = 0;
   constructor(private ctx: BaseAudioContext, out: AudioNode) {
@@ -77,12 +80,17 @@ export class Mixer {
   }
   apply(s: Pick<SettingsSave, 'volume' | 'muted'>) {
     const t = this.ctx.currentTime, v = s.volume, set = (g: GainNode, x: number) => g.gain.setTargetAtTime(x, t, 0.05), fx = slider(v.sfx, DEFAULTS.sfx), music = slider(v.music, DEFAULTS.music), { sliders: n } = this;
-    set(n.master, s.muted ? 0 : slider(v.master, DEFAULTS.master)); set(n.close, fx); set(n.rest, fx); set(this.dim, fx); set(this.world, fx); set(n.air, slider(v.ambience ?? DEFAULTS.ambience, DEFAULTS.ambience)); set(n.ui, fx); set(n.music, music); set(this.score, music); set(n.voice, slider(v.voice, DEFAULTS.voice));
+    set(n.master, s.muted ? 0 : slider(v.master, DEFAULTS.master)); set(n.close, fx); set(n.rest, fx); set(this.dim, fx); set(this.world, fx); set(n.air, slider(v.ambience ?? DEFAULTS.ambience, DEFAULTS.ambience)); set(n.ui, fx); this.tune = music; set(n.music, music * dbToGain(CROWD.db * this.pressed)); set(this.score, music); set(n.voice, slider(v.voice, DEFAULTS.voice));
   }
   /** Der Handylautsprecher gibt unter 120 Hz nichts wieder, die Tiefen kosten dort nur Aussteuerung. */
   setOutput(speaker: boolean) {
     const t = this.ctx.currentTime, set = (p: AudioParam, x: number) => { if (t > 0) p.setTargetAtTime(x, t, 0.05); else p.value = x; };
     set(this.warn.gain, dbToGain(speaker ? WARN_SMALL : 0)); this.hallBase = dbToGain(speaker ? -3 : 0); for (const f of this.low) set(f.frequency, speaker ? 120 : 10); set(this.hallTrim.gain, this.hallBase * (1 + DUSK_HALL * Math.max(0, this.dark)));
+  }
+  /** Je Bild: `n` Klänge in der letzten Sekunde. Musik hält mit vielen gleichzeitigen Klängen Schritt; Bosskämpfe sind von sich aus laut genug (n = 0). */
+  crowd(n: number, dt: number) {
+    const want = Math.max(0, Math.min(1, (n - CROWD.from) / (CROWD.to - CROWD.from))); this.press += (want - this.press) * (1 - Math.exp(-dt / (want > this.press ? CROWD.up : CROWD.down)));
+    if (Math.abs(this.press - this.pressed) < 0.04) return; this.pressed = this.press; this.sliders.music.gain.setTargetAtTime(this.tune * dbToGain(CROWD.db * this.pressed), this.ctx.currentTime, 0.2);
   }
   /** 0..1: wie weit die Finsternis den Ort verändert (eclipseShare) */
   dusk(share: number) {

@@ -97,7 +97,7 @@ export class ChatLog implements HudPart {
   slow(f: HudFrame) {
     const { app } = this.ui, s = app.social, most = this.ui.phone ? 2 : 6;
     for (const l of this.fresh.splice(0)) {
-      if (!showsLine(l, s.muted, chatOn(app.settings))) continue; const own = isMine(l, s.party, app.account.state.name); if (!own && f.now - this.rang > 1) { this.rang = f.now; this.ui.audio.ui('ui_dialog_next'); }
+      if (!showsLine(l, s.muted, chatOn(app.settings))) continue; const own = isMine(l, s.party, app.account.state.name); if (!own && f.now - this.rang > 1) { this.rang = f.now; this.ui.audio.ui(l.quick ? 'ui_quick' : 'ui_message'); }
       if (f.s.state.run.phase === 'hub' && l.ch !== 'friend' && (own || s.visitors.some((v) => v.id === l.from.id))) continue; if (own && l.ch === 'friend') continue; const quick = l.quick ? QUICK[l.quick] : null, color = own ? 'var(--gold)' : nameColor(this.ui, l.from.id) ?? 'var(--moon)';
       const el = h('p.soc-heard', { class: l.ch, style: `--c:${color}` }, l.ch === 'friend' ? icon('heart') : null, h('b', own ? 'Du' : l.from.name), ' ', quick?.text ?? shorten(l.text, this.ui.phone ? 80 : 160)); this.el.append(el); this.notes.push({ el, until: f.now + 6 + Math.min(4, l.text.length * 0.04) }); while (this.notes.length > most) this.notes.shift()!.el.remove();
     }
