@@ -14,13 +14,16 @@ import { Projector } from '../src/ui/hud/project';
 import { Space } from '../src/ui/hud/space';
 import { Numbers } from '../src/ui/hud/numbers';
 import type { HudFrame } from '../src/ui/hud/frame';
+import type { Ui } from '../src/ui/core/ctx';
+import { heroStill, waitingStills } from '../src/ui/panels/hero/still';
+import { newCharacter, newProfile } from '../src/meta/profile';
 import { drive } from './ai.bot';
 import { setupFor, world } from './helpers';
 
 const DT = 1 / 60;
 /** So viel Oberfläche, wie die Zahlen brauchen */
 function element(): any {
-  const e: any = { children: [], style: {}, className: '', textContent: '', offsetWidth: 40, append: (...c: any[]) => e.children.push(...c), appendChild: (c: any) => e.children.push(c), setAttribute() {}, addEventListener() {} }; return e;
+  const e: any = { children: [], style: {}, className: '', textContent: '', offsetWidth: 40, append: (...c: any[]) => e.children.push(...c), appendChild: (c: any) => e.children.push(c), replaceChildren: (...c: any[]) => { e.children = c; }, isConnected: true, querySelector: () => null, cloneNode: () => element(), classList: { add() {}, remove() {} }, setAttribute() {}, addEventListener() {} }; return e;
 }
 beforeAll(() => { vi.stubGlobal('Node', class {}); vi.stubGlobal('document', { createElement: element, createTextNode: (t: string) => t, documentElement: {} }); vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' })); });
 afterAll(() => vi.unstubAllGlobals());
@@ -71,5 +74,11 @@ describe('Last nach einem schweren Kampf', () => {
     const run = (sec: number, fight: boolean) => { drawn = 0; for (const till = now + sec * 1000; now < till; ) { now += T; if (done > now + 0.1 * T) continue; const cost = (fight ? heavy : 5) * (0.2 + 0.8 * g.scale ** 2); if (!(p.step(Math.round(now), Math.min(cost, 6), fight) > 0)) continue; g.busy = fight; g.frame(now - last, Math.min(cost, 6)); last = now; done = now + cost; drawn++; } return drawn / sec; };
     run(20, false); const calm = run(10, false), state = () => ({ tick: p.tick, every: p.every, braked: p.braked, scale: g.scale, tier: g.tier, held: g.held }), before = state(); expect(calm).toBeGreaterThan(115);
     for (let n = 0; n < 5; n++) { expect(run(40, true)).toBeLessThan(62); run(10, false); expect(state(), `nach Kampf ${n + 1}`).toEqual(before); expect(run(10, false)).toBeGreaterThan(115); }
+  });
+
+  it('geschlossene Fenster bleiben nicht hängen: Eine Bühne des Helden steht nur auf der Warteliste, bis ihr Bild da ist', async () => {
+    let done: (c: unknown) => void = () => {}, orders = 0; const hero = newCharacter('Test', 'shade'), ui = { app: { profile: newProfile(), session: null, social: { party: null } }, render: { still: () => { orders++; return new Promise((ok) => { done = ok; }); } } } as unknown as Ui, tick = () => new Promise((ok) => setTimeout(ok, 0));
+    const closed = heroStill(ui, hero) as any, open = heroStill(ui, hero) as any; expect([orders, waitingStills()]).toEqual([1, 2]); closed.isConnected = false; const picture = element(); done(picture); await tick();
+    expect(waitingStills()).toBe(0); expect(open.children).toContain(picture); for (let i = 0; i < 20; i++) expect((heroStill(ui, hero) as any).children).toContain(picture); expect([orders, waitingStills()]).toEqual([1, 0]);
   });
 });
