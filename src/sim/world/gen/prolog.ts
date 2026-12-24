@@ -8,7 +8,7 @@ import { Rng } from '../../../core/rng';
 import { BACK, GROUND as G, MapCanvas, SOLID, sdCircle, sdEllipse, type Pt } from './canvas';
 import { dress, nature } from './prolog_dress';
 import { BARS, LINKS, PLACES, RIVER, ROAD, SHORE, SIDE, SIZE, START, at, placeId, type Bar } from './prolog_sites';
-import type { Site } from './sites';
+import { endKey, type Site } from './sites';
 import { Stage } from './stage';
 import { openView, placeMark } from '../quests/map';
 import { QuestKinds } from '../quests/registry';
@@ -33,7 +33,7 @@ export function generateRoad(spec: MapSpec, site: Site): LevelMap {
   const quest = spec.quest!, start = placeId(site.road!), way = steps(start), far = Math.max(...way), c = new MapCanvas(SIZE, SIZE, new Rng(SEED), SOLID.forest, G.grass);
   const rooms = PLACES.map((p, id): MapRoom => {
     const n = site.marks.indexOf(p.id), type = id === start ? 'start' : p.type === 'start' || p.type === 'boss' || p.type === 'event' ? 'combat' : p.type;
-    return { id, type, ...at(p.u, p.v), r: p.r, name: p.name, links: LINKS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])), depth: way[id]! / far, tags: [p.id, ...(n >= 0 ? [`mark:${n}`] : []), ...(p.id === site.end ? ['end'] : [])] };
+    return { id, type, ...at(p.u, p.v), r: p.r, name: p.name, links: LINKS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])), depth: way[id]! / far, tags: [p.id, ...(n >= 0 ? [`mark:${n}`] : []), ...(p.id === endKey(quest.kind, site) ? ['end'] : [])] };
   });
   c.stages = rooms; land(c); things(c, true);
   const marks = site.marks.map((m) => rooms[placeId(m as Parameters<typeof placeId>[0])]!), locks = new Set<number>(); QuestKinds.get(quest.kind).plan?.(marks.map((r) => ({ ...r, slot: 'fight', core: 0, get lock() { return locks.has(r.id); }, set lock(v: boolean) { if (v) locks.add(r.id); else locks.delete(r.id); } })));

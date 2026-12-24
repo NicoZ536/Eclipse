@@ -106,3 +106,11 @@ export const SITES: Site[] = [
 ];
 const byId = new Map(SITES.map((s) => [s.id, s]));
 export const siteOf = (id: string): Site | undefined => byId.get(id);
+/** Meldet einen Abschnitt nach, etwa einen Probe-Abschnitt der Prüfungen */
+export const addSite = (s: Site) => { byId.set(s.id, s); };
+/** Eigener Abschnitt eines Auftrags (./sections)? Sonst ist es einer der älteren Ausschnitte. */
+export const isSection = (s: Pick<Site, 'id' | 'map'>): boolean => s.map === s.id;
+/** Auftragsarten, die am letzten Ziel enden, wenn der alte Ausschnitt sein Ende am Anfang der Karte hat: Niemand läuft zurück. */
+const FORWARD = new Set<string>(['salvage']);
+/** Raum, an dem der Auftrag endet */
+export const endKey = (kind: string, s: Site): string => (!isSection(s) && FORWARD.has(kind) ? s.marks.at(-1) ?? s.end : s.end);
