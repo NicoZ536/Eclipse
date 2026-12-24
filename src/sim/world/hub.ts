@@ -31,7 +31,7 @@ export function initHub(w: World) {
 /** Die ersten Wege nach dem Aufwachen: Jeder zeigt nebenbei, wofür der Ort da ist. */
 const FIRST = [['talla', 'Geht zu Talla, ihr seid stärker geworden'], ['brannoc', 'Bringt eure Funde zu Brannoc in die Schmiede']] as const;
 /** Nebengebiete, deren Bedingung in der Geschichte noch fehlt, sind kein Ziel. */
-const openWay = (w: World, r: RegionId): boolean => { const g = REGION_GATE[r]; return !g || typeof g === 'string' || w.players.some((p) => g.flags.every((f) => storyOf(w, p.id).has(f))); };
+const openWay = (w: World, r: RegionId): boolean => { const g = REGION_GATE[r]; const need = !g ? [] : typeof g === 'string' ? [`boss_${g}`] : g.flags; return !need.length || w.players.some((p) => need.every((f) => storyOf(w, p.id).has(f))); };
 /** Der erste Ausbau jedes Gebäudes, in der Reihenfolge ihres Nutzens für Anfänger */
 export const BUILD_GOAL: readonly (readonly [BuildingId, string])[] = [
   ['smithy', 'Baut bei Brannoc die Schmiede aus'], ['training', 'Baut bei Talla den Trainingsplatz aus'], ['archive', 'Baut bei Ysolde das Archiv aus'],
@@ -71,7 +71,7 @@ function boardWay(w: World, first: boolean): { text: string; npc?: string } | nu
 function pointTheWay(w: World) {
   if (!w.players.length) { w.state.run.objective = ''; w.state.run.goal = null; return; } // noch niemand da: Der Weg hängt davon ab, wer kommt
   const run = w.state.run, ask = w.players.some((p) => hasNews(w, p.id, 'veyra')), fresh = w.players.every((p) => storyOf(w, p.id).has('prolog_done') && !storyOf(w, p.id).has('boss_hollow_stag')), next1 = !ask && fresh ? FIRST.find(([id]) => w.players.some((p) => hasNews(w, p.id, id))) : undefined, who = ask ? 'veyra' : next1?.[0], build = who ? undefined : buildGoal(w);
-  const next = EXPEDITION_REGIONS.filter((id) => openWay(w, id)).map((id) => Regions.get(id)).find((r) => r.boss && w.players.some((p) => !storyOf(w, p.id).has(`boss_${r.boss}`))), climb = !next && CHAIN_READY && w.players.some((p) => SMITH_IDS.some((b) => !storyOf(w, p.id).has(`boss_${b}`)));
+  const next = EXPEDITION_REGIONS.filter((id) => openWay(w, id)).map((id) => Regions.get(id)).find((r) => r.boss && w.players.some((p) => !storyOf(w, p.id).has(`boss_${r.boss}`))), climb = !next && CHAIN_READY && openWay(w, 'skychain') && w.players.some((p) => SMITH_IDS.some((b) => !storyOf(w, p.id).has(`boss_${b}`)));
   const early = next && w.players.some((p) => storyOf(w, p.id).has(waitFlag(next.id))), hunt = who || build ? null : huntLine(w), board = who || build || hunt || next ? null : boardWay(w, true) ?? (climb ? null : boardWay(w, false)), npc = who ?? board?.npc;
   const to = w.state.interactables.find((i) => (npc ? i.kind === 'npc' && i.data.npc === npc : board ? i.kind === 'hunt_board' : i.kind === 'building' && i.data.building === (build?.[0] ?? 'portal')));
   run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : build ? build[1] : hunt ?? board?.text ?? (early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${inTo(next.id)}` : next ? questLine(w, next.id) ?? `Geht durch das Portal in ${inTo(next.id)}` : climb ? 'Geht durch das Portal und steigt die Kette hinauf' : 'Geht durch das Portal und besiegt die Bosse noch einmal');

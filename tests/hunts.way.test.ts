@@ -9,9 +9,9 @@ import { boardIn, boardRegion, pickHunt, pickJob } from '../src/meta/actions';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { World } from '../src/sim/World';
 
-const BOSSES = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'light_keeper', 'chain_father', 'chain_daughter', 'fleet_captain', 'house_steward', 'cloth_weaver'].map((b) => `boss_${b}`);
+const BOSSES = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse'].map((b) => `boss_${b}`);
 const HEARD = [...npcById('veyra')!.talks.map((t) => t.id), 'prolog_done'];
-/** Zuflucht eines Spielers, der diese Merker hat; `rest`: alle Bosse besiegt, sonst nichts Neues bei Reesa */
+/** Zuflucht eines Spielers, der diese Merker hat; fünf Kapitel und die Winterburg sind geschafft, bei Reesa gibt es nichts Neues */
 function home(flags: string[], board?: BoardPick) {
   const w = new World(spec('hub')), p = w.addPlayer({ ...setupFor('guardian'), story: [...HEARD, ...BOSSES, ...flags], ...(board ? { board } : {}) }); run(w, 1.2); return { w, p, text: w.state.run.objective, goal: w.state.run.goal };
 }
@@ -25,6 +25,9 @@ describe('Ziel in der Zuflucht', () => {
   });
   it('nach dem elften Glied führt es zu Jorids letztem Gespräch, ohne das bliebe die Wüste verschlossen', () => {
     const links = CAPTAIN_IDS.flatMap((id, k) => [linkFlag(id), `links_${k + 1}`]); const { text } = home(['door_lodge', 'talk_guest_lodge', 'talk_jorid_board', 'talk_jorid_more', 'talk_jorid_last', ...links]); expect(text).toMatch(/Jorid/);
+  });
+  it('nennt kein Gebiet, das noch verschlossen ist: weder die Kette noch Unterstadt oder Morgenland', () => {
+    expect(home([]).text).toBe('Geht durch das Portal und besiegt die Bosse noch einmal'); expect(home(['door_lodge', 'talk_guest_lodge', 'talk_jorid_board', linkFlag('cap_shield'), 'links_1']).text).toBe('Wählt am Jagdbrett den nächsten Hauptmann aus');
   });
   it('ohne Jorid ändert sich nichts', () => { expect(home([]).text).not.toMatch(/Jorid|Jagdbrett/); });
 });
