@@ -49,7 +49,7 @@ export function questTrails(q: QuestSpec, c: MapCanvas, plan: Plan, marks: GenRo
     raw.push(spot(to, n)); const pts: typeof raw = [];
     for (const p of raw) { const r = plan.rooms.find((o) => o.core > 0 && dist(o.x, o.z, p.x, p.z) < o.core + 1.5), last = pts[pts.length - 1]; if (last && dist(last.x, last.z, p.x, p.z) < 2.6) continue; if (!r) { pts.push({ x: p.x, z: p.z }); continue; }
       const a = last ? Math.atan2(last.x - r.x, last.z - r.z) + 1.2 : 0; pts.push({ x: r.x + Math.sin(a) * (r.core + 2.4), z: r.z + Math.cos(a) * (r.core + 2.4) }); } // um das Wahrzeichen herum
-    for (let k = 0; k < pts.length - 1; k += PIECE) { const part = pts.slice(k, k + PIECE + 1), mid = part[part.length >> 1]!; c.interactables.push({ kind: 'beat', x: mid.x, z: mid.z, rot: 0, radius: 0.1, state: 0, prompt: '', hold: 0, roomId: -1, data: { beat: -1, role: 'path', k, look: '', trail: 'steps', after: n - 1, pts: part.flatMap((p) => [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10]) } }); }
+    for (let k = 0; k < pts.length - 1; k += PIECE) { const part = pts.slice(k, k + PIECE + 1), mid = part[(part.length - 1) >> 1]! /* beim kurzen Endstück der Punkt vor dem Ziel, nicht in ihm */; c.interactables.push({ kind: 'beat', x: mid.x, z: mid.z, rot: 0, radius: 0.1, state: 0, prompt: '', hold: 0, roomId: -1, data: { beat: -1, role: 'path', k, look: '', trail: 'steps', after: n - 1, pts: part.flatMap((p) => [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10]) } }); }
   });
 }
 /** Tore der Abläufe auf dem Weg nach vorn. Erst wenn das Gelände fertig ist: Dann stimmt ihre Breite. */
