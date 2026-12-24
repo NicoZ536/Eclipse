@@ -71,10 +71,10 @@ addMoment('cit_novices', {
     if ((block.x - r.x) * m.dir >= far) { block.x = r.x + m.dir * far; m.dir = -m.dir; m.run = false; shake(w, block.x, block.z, 0.6); fx(w, 'wall_crash', block.x, block.z, 2.5, 'ice'); }
   },
 });
-/** Verliert der Puppenspieler auf der Bühne die Hälfte seines letzten Lebens, reißt sich die falsche Talla von den Fäden los und verprügelt ihn. */
+/** Hat der Puppenspieler auf der Bühne nur noch ein Fünftel seines Lebens, reißt sich die falsche Talla von den Fäden los und verprügelt ihn. */
 addMoment('cit_puppets', {
   tick(w, _dt, m) {
-    const a = boss(w), r = mid(w, 2); if (!a || !inRoom(r, a)) return; m.from ??= a.hp; const lead = up(w)[0]; if (!lead || a.hp > m.from * 0.62 || !once(m, 'free')) return;
+    const a = boss(w), r = mid(w, 2); if (!a || !inRoom(r, a)) return; const lead = up(w)[0]; if (!lead || a.hp > a.stats.maxHp * 0.2 /* er kommt mit einem Drittel auf die Bühne */ || !once(m, 'free')) return;
     const p = w.freeSpot(r.x - 5, r.z - 8, 0.5, r), t = w.spawnSummon('beat_friend', lead, p.x, p.z); t.name = 'Die falsche Talla'; t.npc = 'talla'; t.stats.maxHp = Math.round(lead.stats.maxHp * 2.4); t.hp = t.stats.maxHp; t.stats.power *= 1.5;
     tell(w, 'Die falsche Talla reißt sich von ihren Fäden los und verprügelt den Puppenspieler!', 'good'); fx(w, 'chain_break', p.x, p.z, 4, 'physical'); shake(w, p.x, p.z, 0.6); a.action = null; w.status(a, 'stun', 3); w.status(a, 'vulnerable', 8);
     for (const e of foes(w, r.x, r.z, r.r + 4)) if (e !== a) w.status(e, 'stun', 3); // ohne Fäden stehen auch die anderen Puppen still
