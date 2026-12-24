@@ -31,7 +31,7 @@ export const FROST = {
 export const SEA = {
   /** knapp über der Zitadelle, denn man braucht nur den Sieg; jedes entzündete Feuer hebt die übrigen Inseln um ein Level */ get level() { return pace().chapters ? 28 : 23; },
   /** Ausbau des Boots bei Frauke: Preis je Stufe */ boat: [{ gold: 900, essence: 90, seaamber: 12 }, { gold: 1800, essence: 180, seaamber: 24 }, { gold: 3200, essence: 320, seaamber: 40 }] as Price[],
-  /** Mahlzeit bei Ole vor der Abfahrt */ meal: { gold: 120, seaamber: 3 } as Price,
+  /** Mahlzeit bei Onno vor der Abfahrt */ meal: { gold: 120, seaamber: 3 } as Price,
   goals: {
     captain: { gold: 1200, essence: 120, shards: 12 }, captainDark: { essence: 550, shards: 45 }, fires: { gold: 900, essence: 90 }, allFires: { gold: 1400, shards: 14 }, dry: { gold: 1200, essence: 120, shards: 8 },
     salvage: { gold: 1000, essence: 100 }, keepers: { gold: 1100, essence: 110, shards: 8 }, events: { gold: 1000, shards: 12 }, lore: { essence: 200, shards: 15 }, family: { gold: 700, essence: 70 },

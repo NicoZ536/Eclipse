@@ -6,7 +6,7 @@ const l = (tone: Tone, text: string): BossLine => ({ text, tone });
 export const SEA_LINES: Record<SeaBossId | 'fleet_captain', { first: BossMoments; again: BossMoments }> = {
   net_master: {
     first: {
-      intro: [l('threat', 'Ich bin Tjark. Hier fährt keiner mehr hinaus! Meine zwei Söhne sind draußen geblieben, und das passiert mir nicht noch einmal!')],
+      intro: [l('threat', 'Ich bin Sönke. Hier fährt keiner mehr hinaus! Meine zwei Söhne sind draußen geblieben, und das passiert mir nicht noch einmal!')],
       phase2: [l('angry', 'Haltet still! Im Netz ist noch nie jemand ertrunken!')], phase3: [],
       death: [l('sad', 'Meine Söhne kommen nicht wieder, egal wie viele Netze ich spanne. Zündet das Feuer an. Vielleicht sieht es jemand, der noch draußen ist.')],
     },
@@ -18,7 +18,7 @@ export const SEA_LINES: Record<SeaBossId | 'fleet_captain', { first: BossMoments
   },
   fog_ringer: {
     first: {
-      intro: [l('threat', 'Ich bin Imme, und ich läute die Nebelglocke. Wenn ich aufhöre, laufen die Schiffe auf die Felsen. Also lasst mich läuten!')],
+      intro: [l('threat', 'Ich bin Gesche, und ich läute die Nebelglocke. Wenn ich aufhöre, laufen die Schiffe auf die Felsen. Also lasst mich läuten!')],
       phase2: [l('angry', 'Es liegen so viele Schiffe am Riff! Ich muss lauter läuten, viel lauter!')], phase3: [],
       death: [l('sad', 'Die Schiffe sind wegen meiner Glocke gekommen? Dann muss sie still sein. Ein Feuer lockt niemanden auf die Felsen. Zündet es an.')],
     },
@@ -30,7 +30,7 @@ export const SEA_LINES: Record<SeaBossId | 'fleet_captain', { first: BossMoments
   },
   wreck_bosun: {
     first: {
-      intro: [l('threat', 'Befehl von Kapitänin Runa: Jedes Boot wird zerlegt, damit keiner zurückfährt! Ich bin Rurik, der Bootsmann. Und wo steht euer Boot?')],
+      intro: [l('threat', 'Befehl von Kapitänin Runa: Jedes Boot wird zerlegt, damit keiner zurückfährt! Ich bin Harm, der Bootsmann. Und wo steht euer Boot?')],
       phase2: [l('angry', 'Befehl ist Befehl! Den hat mir in hundert Jahren keiner aufgehoben!')], phase3: [],
       death: [l('sad', 'Die Küste ist wieder sicher? Dann war der Befehl ja längst vorbei. Es tut mir leid um die vielen schönen Boote.')],
     },

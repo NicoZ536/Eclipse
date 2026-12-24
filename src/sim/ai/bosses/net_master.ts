@@ -1,4 +1,4 @@
-/** Tjark: Netze, Haken und das Schleppnetz. Bei Ebbe liegt Schlick frei, in dem er sich festrennt; bei Flut ist der Hof überspült. */
+/** Sönke: Netze, Haken und das Schleppnetz. Bei Ebbe liegt Schlick frei, in dem er sich festrennt; bei Flut ist der Hof überspült. */
 import { ebbing } from '../../../data/enemies/mistsea';
 import type { Zone } from '../../../contracts/sim';
 import type { World } from '../../World';
@@ -13,7 +13,7 @@ function mud(b: Boss) {
   const { w, a, m } = b, mine = w.state.zones.filter((z) => z.ownerId === a.id && z.look === 'mud_flat'); if (!ebbing(w)) { for (const z of mine) z.mem.done = true; m.mudAt = b.now + 2; return; }
   if (mine.length >= 3 || b.now < (m.mudAt ?? 0)) return; m.mudAt = b.now + (mine.length ? 9 : 0.4); m.mudN = (m.mudN ?? 0) + 1;
   for (let k = 0; k < 5; k++) { const p = arenaPoint(b, m.mudN * 2.2 + k * 1.3, b.arena.r * 0.58); if (mine.some((z) => dist(z.x, z.z, p.x, p.z) < 5) || dist(p.x, p.z, a.x, a.z) < 3.4) continue; area(w, a, { x: p.x, z: p.z, shape: { k: 'circle', r: 2.6 }, look: 'mud_flat', element: 'physical', arm: 0.6, life: 60, tags: ['mark'], mem: { onTick: slog } }); break; }
-  if (!m.mudTold) { m.mudTold = true; for (const p of w.players) w.toast(p.id, 'Es ist Ebbe, der Schlick liegt frei. Lockt Tjark mit seinem Schleppnetz hinein!', 'info'); }
+  if (!m.mudTold) { m.mudTold = true; for (const p of w.players) w.toast(p.id, 'Es ist Ebbe, der Schlick liegt frei. Lockt Sönke mit seinem Schleppnetz hinein!', 'info'); }
 }
 defineBoss({
   id: 'net_master',

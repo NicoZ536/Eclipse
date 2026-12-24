@@ -9,6 +9,7 @@ import { Regions } from '../registry';
 import { REGION_FROM } from '../../data/pace';
 import { waitFlag } from '../../data/story/types';
 import { storyOf } from './api';
+import { openHarbor } from './sea/harbor';
 import { hasNews, openTalk } from './talk';
 
 /** Plätze der Puppen, Versatz zur Mitte des Sandplatzes; mit höherem Ausbau kommen weitere hinzu. */
@@ -53,7 +54,7 @@ function hangBoard(w: World) {
 export function updateHub(w: World, dt: number) {
   const m = w.mem.hub as HubMem;
   tendDummies(w, m, dt); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
-  if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY; seatGuests(w); hangBoard(w);
+  if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY; seatGuests(w); hangBoard(w); openHarbor(w);
   for (const i of w.state.interactables) {
     const topic = i.kind === 'npc' ? (i.data.npc as string) : i.kind === 'campfire' ? 'fire' : null; if (!topic) continue;
     const news = w.players.filter((p) => hasNews(w, p.id, topic)).map((p) => p.id), old = i.data.news as number[] | undefined; if (!old || old.join() !== news.join()) i.data.news = news; // Kennungen derer, für die es etwas Neues gibt

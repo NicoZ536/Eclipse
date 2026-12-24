@@ -1,4 +1,4 @@
-/** Rurik: Bootsrümpfe sind Deckung vor seinen Splittern und Köder für seine Axt. Jede Flut spült neue an. */
+/** Harm: Bootsrümpfe sind Deckung vor seinen Splittern und Köder für seine Axt. Jede Flut spült neue an. */
 import { hulls } from '../../../data/bosses/wreck_bosun';
 import { between } from '../../../data/bosses/sea_kit';
 import { ebbing } from '../../../data/enemies/mistsea';
@@ -10,7 +10,7 @@ import { arenaPoint, defineBoss, type Boss } from './core';
 function wash(b: Boss) {
   const { w, a, m } = b, flood = !ebbing(w), first = m.flood === undefined; if (!first && m.flood === flood) return; m.flood = flood; if (!first && !flood) return;
   const have = hulls(w, a); for (let k = have.length, i = 0; k < 3 && i < 8; i++) { const p = arenaPoint(b, (m.hullN = (m.hullN ?? 0) + 1) * 2.3, b.arena.r * 0.55, 1.2); if (have.some((h) => dist(h.x, h.z, p.x, p.z) < 5) || dist(p.x, p.z, a.x, a.z) < 3) continue; const h = placeThing(w, a, 'boat_hull', p.x, p.z); h.facing = h.pf = (m.hullN * 1.9) % 6.28; have.push(h); k++; w.emit({ type: 'fx', fx: 'hull_wash', x: p.x, z: p.z, r: 2.4, element: 'physical' }); }
-  for (const p of w.players) w.toast(p.id, first ? 'Bootsrümpfe schützen euch vor Splittern. Und schlägt Rurik in einen hinein, steckt seine Axt fest.' : 'Die Flut spült neue Bootsrümpfe an.', 'info');
+  for (const p of w.players) w.toast(p.id, first ? 'Bootsrümpfe schützen euch vor Splittern. Und schlägt Harm in einen hinein, steckt seine Axt fest.' : 'Die Flut spült neue Bootsrümpfe an.', 'info');
 }
 /** Steht ein Rumpf zwischen ihm und dem Ziel, haut er am liebsten von oben zu. */
 const blocked = (b: Boss) => between(b.a, b.t, hulls(b.w, b.a).map((h) => ({ x: h.x, z: h.z, r: 1.6 })));

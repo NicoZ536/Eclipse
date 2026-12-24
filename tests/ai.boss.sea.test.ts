@@ -13,7 +13,7 @@ import { run } from './helpers';
 
 const ALL: ClassId[] = ['guardian', 'arcanist', 'shade', 'soulcaller'], SIZES = [1, 2, 3, 4], BOSSES: BossId[] = ['net_master', 'fog_ringer', 'wreck_bosun', 'fleet_captain'];
 const LVL = 28;
-/** Kampfplatz mit vier Felsen wie auf Immes Glockenplatz */
+/** Kampfplatz mit vier Felsen wie auf Gesches Glockenplatz */
 function place(id: BossId, seed: number, n: number) {
   const w = arenaWorld({ region: 'mistsea', seed, r: id === 'fleet_captain' ? 16 : 12 });
   if (id === 'fog_ringer') for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + (k * Math.PI) / 2, x = Math.round(40 + Math.sin(a) * 6.6), z = Math.round(35 + Math.cos(a) * 6.6); w.map.props.push({ kind: 'sea_stack', x, z, rot: 0, scale: 1, seed: k, collide: 1 } as never); }
@@ -40,16 +40,16 @@ describe.each(BOSSES)('%s', (id) => {
 });
 describe('Regeln der Kämpfe', () => {
   const solo = (id: BossId) => { const s = place(id, 5, 2); s.team.forEach(frozen); s.b.stats.maxHp = s.b.hp = 1e7; run(s.w, 4); s.b.mem.next = 1e9; s.b.action = null; s.w.state.zones = s.w.state.zones.filter((z) => z.ownerId !== s.b.id); return s; };
-  it('Tjark rennt sich bei Ebbe im Schlick fest, bei Flut liegt keiner frei', () => {
+  it('Sönke rennt sich bei Ebbe im Schlick fest, bei Flut liegt keiner frei', () => {
     const { w, b, team } = solo('net_master'); expect(w.state.zones.some((z) => z.look === 'mud_flat')).toBe(false); w.state.time = 52; run(w, 6); const mud = w.state.zones.find((z) => z.look === 'mud_flat' && z.t > z.arm)!; expect(mud).toBeTruthy();
     const d = angleTo(mud.x, mud.z, 40, 35); put(b, mud.x + Math.sin(d) * 5, mud.z + Math.cos(d) * 5); put(team[0]!, mud.x - Math.sin(d) * 1, mud.z - Math.cos(d) * 1); cast(w, b, 'nm_drag', team[0]!); run(w, 1.8); expect(b.action?.id).toBe('stagger'); expect(w.has(b, 'vulnerable')).toBe(true);
     w.state.time = 101; run(w, 0.5); expect(w.state.zones.some((z) => z.look === 'mud_flat')).toBe(false);
   });
-  it('Immes großer Schlag trifft jeden, der nicht hinter einem Felsen steht', () => {
+  it('Gesches großer Schlag trifft jeden, der nicht hinter einem Felsen steht', () => {
     const { w, b, team: [p, q] } = solo('fog_ringer'); expect(stones(w, b)).toHaveLength(4); put(b, 40, 35); cast(w, b, 'fr_toll', b); const l = w.state.zones.filter((z) => z.look === 'sound_lee'); expect(l).toHaveLength(4); const hp = [p!.hp, q!.hp];
     for (let i = 0; i < 175; i++) { put(p!, l[0]!.x, l[0]!.z); put(q!, 40, 38); w.step(); } expect(p!.hp).toBe(hp[0]); expect(q!.hp).toBeLessThan(hp[1]! * 0.75); run(w, 0.8); expect(b.mem.exposed).toBeGreaterThan(w.state.time);
   });
-  it('Rurik: Der Rumpf hält Splitter ab und fängt die Axt, die Flut spült neue an', () => {
+  it('Harm: Der Rumpf hält Splitter ab und fängt die Axt, die Flut spült neue an', () => {
     const { w, b, team: [p, q] } = solo('wreck_bosun'); const h = hulls(w, b)[0]!; expect(hulls(w, b)).toHaveLength(3); const d = angleTo(40, 35, h.x, h.z); put(b, h.x - Math.sin(d) * 3.4, h.z - Math.cos(d) * 3.4); const hp = [p!.hp, q!.hp];
     cast(w, b, 'wb_hail', h); for (let i = 0; i < 130; i++) { put(p!, h.x + Math.sin(d) * 2, h.z + Math.cos(d) * 2); put(q!, b.x + Math.sin(d + 0.7) * 3.5, b.z + Math.cos(d + 0.7) * 3.5); w.step(); } expect(p!.hp).toBe(hp[0]); expect(q!.hp).toBeLessThan(hp[1]!);
     run(w, 1); cast(w, b, 'wb_split', h); run(w, 1.3); expect(b.action?.id).toBe('stagger'); expect(hulls(w, b)).toHaveLength(2); w.state.time = 51; run(w, 0.2); expect(hulls(w, b)).toHaveLength(2); w.state.time = 101; run(w, 0.2); expect(hulls(w, b)).toHaveLength(3);

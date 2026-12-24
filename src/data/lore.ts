@@ -1,6 +1,8 @@
 /** Fundstücke. Je Gebiet schreibt eine Person, und die Seiten erzählen der Reihe nach eine kleine Geschichte. Reihenfolge = Lesereihenfolge. */
 import type { RegionId } from '../contracts/ids';
 import { FROST_LORE } from './story/frost';
+import { SEA_LORE } from './story/sea';
+import { SEA_READY } from './stages';
 export interface LoreDef { id: string; region: RegionId; title: string; text: string }
 /** Seiten eines Schreibers: Kennung, Überschrift, Text */
 const pages = (region: RegionId, list: [id: string, title: string, text: string][]): LoreDef[] => list.map(([id, title, text]) => ({ id, region, title, text }));
@@ -66,6 +68,8 @@ export const LORE: LoreDef[] = [
   ]),
   // Die Frostkrone: Halvar, der Kutscher, über Linns letzte Fahrt
   ...FROST_LORE,
+  // Das Nebelmeer: Elske Falk über die neunzehn Schiffe
+  ...(SEA_READY ? SEA_LORE : []),
 ];
 const byId = new Map(LORE.map((l) => [l.id, l]));
 export const loreById = (id: string): LoreDef | undefined => byId.get(id);

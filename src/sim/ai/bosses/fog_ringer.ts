@@ -1,4 +1,4 @@
-/** Imme: Ringe zum Durchgehen, Töne zum Ausweichen, und der große Schlag, vor dem nur die Felsen schützen. Bei Flut läuft der Schall schneller. */
+/** Gesche: Ringe zum Durchgehen, Töne zum Ausweichen, und der große Schlag, vor dem nur die Felsen schützen. Bei Flut läuft der Schall schneller. */
 import { stones } from '../../../data/bosses/sea_kit';
 import { TOLL } from '../../../data/bosses/fog_ringer';
 import { giveOrder } from '../orders';
@@ -12,6 +12,6 @@ defineBoss({
   ],
   tick(b) {
     const { w, a, m } = b; if (a.action?.id !== 'fr_toll' || a.action.phase !== 'windup' || m.tolled === a.anim.seq) return; m.tolled = a.anim.seq; giveOrder(w, { kind: 'safe', points: m.lee ?? [], r: 2, dur: TOLL + 0.2, by: a.id });
-    if (!m.tollTold) { m.tollTold = true; for (const p of w.players) w.toast(p.id, 'Imme holt weit aus. Stellt euch hinter einen Felsen, dort hört ihr die Glocke nicht!', 'info'); }
+    if (!m.tollTold) { m.tollTold = true; for (const p of w.players) w.toast(p.id, 'Gesche holt weit aus. Stellt euch hinter einen Felsen, dort hört ihr die Glocke nicht!', 'info'); }
   },
 });

@@ -1,4 +1,4 @@
-/** Imme, die Glöcknerin (Glockenriff): Ihr Klang trifft jeden, der ihn hört. Hinter den Felsen ist es still. */
+/** Gesche, die Glöcknerin (Glockenriff): Ihr Klang trifft jeden, der ihn hört. Hinter den Felsen ist es still. */
 import { Abilities, Enemies, reg } from '../../sim/registry';
 import { angleTo, dist } from '../../core/math';
 import { area, fan, groundWave, ringWave } from '../../sim/ai/kit';
@@ -30,7 +30,7 @@ reg(Abilities,
     for (const h of inTurn(a, 'peal', visibleHeroes(w, a), 2)) area(w, a, { x: h.x, z: h.z, shape: { k: 'circle', r: 1.9 }, look: 'sound_burst', element: 'spirit', arm: 1.1, dmg: 0.85, heavy: true });
   } }),
 );
-reg(Enemies, bossDef('fog_ringer', 'Imme, die Glöcknerin', 'Läutet gegen den Nebel', 'Ihre Glocke hat Schiffe sicher am Riff vorbeigeführt. Das Riff ist gewachsen, und jetzt lockt der Klang sie auf die Felsen.', 'Die Glocke ist still. Zum ersten Mal hört man hier oben nur das Meer.', {
+reg(Enemies, bossDef('fog_ringer', 'Gesche, die Glöcknerin', 'Läutet gegen den Nebel', 'Ihre Glocke hat Schiffe sicher am Riff vorbeigeführt. Das Riff ist gewachsen, und jetzt lockt der Klang sie auf die Felsen.', 'Die Glocke ist still. Zum ersten Mal hört man hier oben nur das Meer.', {
   hp: 6300, power: 23, armor: 20, speed: 2.6, radius: 1.05, scale: 1.7, poise: 400, xp: 235, resist: { spirit: 0.4, lightning: -0.25 }, abilities: ['fr_swing', 'fr_drop', 'fr_rings', 'fr_notes', 'fr_toll', 'fr_echo'],
 }));
 Enemies.get('fog_ringer').boss!.phases = [0.5];

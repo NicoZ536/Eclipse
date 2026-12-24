@@ -1,4 +1,4 @@
-/** Rurik, der Bootsmann (Wrackstrand): Er zerlegt jedes Boot. Schlägt er seine Axt in einen Rumpf, bleibt sie stecken. */
+/** Harm, der Bootsmann (Wrackstrand): Er zerlegt jedes Boot. Schlägt er seine Axt in einen Rumpf, bleibt sie stecken. */
 import { Abilities, Enemies, reg } from '../../sim/registry';
 import { angleDiff, angleTo, dist } from '../../core/math';
 import { area, callMinions } from '../../sim/ai/kit';
@@ -35,8 +35,8 @@ reg(Abilities,
   } }),
   heavy('wb_crew', 'Alle Mann an Deck', 99, 1, 26, { aim: 'self', anim: 'summon', turn: 0, recover: 0.6, telegraph: null, tags: ['summon'], onActive: ({ w, a }) => { const n = Math.max(1, Math.min(3, aliveHeroes(w).length)); callMinions(w, a, 'wreck_sailor', n, n, 4); } }),
 );
-reg(Enemies, thingDef('boat_hull', 'Angespülter Bootsrumpf', 'Hinter ihm treffen euch keine Splitter. Schlägt Rurik ihn entzwei, steckt seine Axt fest.', 420, 1.1),
-  bossDef('wreck_bosun', 'Rurik, der Bootsmann', 'Zerlegt jedes Boot', 'Kapitänin Runa hat ihm befohlen, alle Boote zu zerlegen, damit niemand heimfährt. Den Befehl hat nie jemand aufgehoben.', 'Die Axt steckt im Holz. Neben ihm liegt ein Boot, das er nicht mehr angerührt hat.', {
+reg(Enemies, thingDef('boat_hull', 'Angespülter Bootsrumpf', 'Hinter ihm treffen euch keine Splitter. Schlägt Harm ihn entzwei, steckt seine Axt fest.', 420, 1.1),
+  bossDef('wreck_bosun', 'Harm, der Bootsmann', 'Zerlegt jedes Boot', 'Kapitänin Runa hat ihm befohlen, alle Boote zu zerlegen, damit niemand heimfährt. Den Befehl hat nie jemand aufgehoben.', 'Die Axt steckt im Holz. Neben ihm liegt ein Boot, das er nicht mehr angerührt hat.', {
     hp: 6900, power: 24, armor: 28, speed: 2.8, radius: 1.2, scale: 1.9, poise: 440, xp: 240, resist: { lightning: -0.2, ice: 0.2 }, abilities: ['wb_chop', 'wb_split', 'wb_ram', 'wb_hail', 'wb_masts', 'wb_crew'],
   }));
 Enemies.get('wreck_bosun').boss!.phases = [0.5];

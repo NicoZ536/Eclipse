@@ -174,7 +174,7 @@ export type InteractableKind =
   /** Jagdbrett im Hof · Spur eines Hauptmanns: data.captain, data.k (0, 1), state 2 = gelesen · sein Lager: data.captain, state 2 = verlassen · Fund eines Auftrags: data.rule, data.k */ | 'hunt_board' | 'hunt_track' | 'hunt_camp' | 'hunt_find'
   /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event'
   /** Ziel eines Auftrags. `data`: { look: PropKind, lit?: leuchtet nach der Benutzung, npc?: Figur darin oder statt der Requisite, open?: Requisite weicht nach der Benutzung } */ | 'quest'
-  /** Nebelmeer. Boot: data.hull 0..100, data.crew Zahl an Bord, data.at Anleger oder −1 · Anleger: data.isle, data.n · Signalfeuer: state 0 = bewacht, 1 = bereit, 2 = brennt */ | 'boat' | 'landing' | 'signal_fire' | /** treibendes Strandgut, das Boot sammelt es ein */ 'flotsam';
+  /** Nebelmeer. Boot: data.hull 0..100, data.crew Zahl an Bord, data.at Anleger oder −1 · Anleger: data.isle, data.n · Signalfeuer: state 0 = bewacht, 1 = bereit, 2 = brennt */ | 'boat' | 'landing' | 'signal_fire' | /** Hafen am Alten Steg der Zuflucht: data.level = Ausbau des Boots */ 'harbor' | /** treibendes Strandgut, das Boot sammelt es ein */ 'flotsam';
 
 export interface Interactable {
   id: number; kind: InteractableKind; x: number; z: number; rot: number; radius: number;
@@ -307,7 +307,7 @@ export interface DialogSpec {
   options: DialogOption[];
 }
 
-export type PanelId = BuildingId | 'inventory' | 'character' | 'map' | 'board';
+export type PanelId = BuildingId | 'inventory' | 'character' | 'map' | 'board' | /** Hafen der Zuflucht */ 'harbor';
 
 /** Von der Simulation ausgelöste Ereignisse für Effekte, Audio, UI und Netz. Müssen JSON-fähig und klein bleiben. */
 export type SimEvent =

@@ -12,6 +12,7 @@ import { dropForAll, giveXp, healOrb, offerBoons, spawnChest, storyAll } from '.
 import { fightsOf, setRoomGates } from '../encounters';
 import { isleOf } from '../gen/sea';
 import { aboard, ashore, board, boatOf, float, knock, row } from './boat';
+import { fitOut, seatIslanders } from './harbor';
 import { current, startTide, updateTide } from './tide';
 
 export { aboard } from './boat';
@@ -44,7 +45,7 @@ function lostAtSea(w: World, b: Interactable) {
 const WHERE: Record<IsleId | 'pier', string> = { pier: 'am Steg an der Küste', holm: 'am Steg von Heringsholm', reef: 'am Anleger vom Glockenriff', wrecks: 'am Wrackstrand', watch: 'vor Runas Wacht' };
 
 export function updateSea(w: World, dt: number) {
-  const sea = w.state.run.sea, b = boatOf(w); if (!sea || !b) return; updateTide(w, dt); if (b.state !== 1) { mark(w); return; }
+  const sea = w.state.run.sea, b = boatOf(w); if (!sea || !b) return; updateTide(w, dt); if ((w.mem.crewT = (w.mem.crewT ?? 0) - dt) <= 0) { w.mem.crewT = 1; seatIslanders(w); fitOut(w); } if (b.state !== 1) { mark(w); return; }
   // Wer unterwegs dazukommt, sitzt sofort mit im Boot
   for (const h of w.heroes) if (!h.dead && !aboard(h)) { const taken = new Set(w.heroes.flatMap((o) => o.statuses.filter((s) => s.id === 'aboard').map((s) => s.value ?? 0))); let n = 0; while (taken.has(n)) n++; w.status(h, 'aboard', 1e5, { value: n }); b.data = { ...b.data, crew: (b.data.crew as number) + 1 }; }
   const drift = current(w, b.x, b.z); let sunk = false;
@@ -60,9 +61,9 @@ export function updateSea(w: World, dt: number) {
 }
 /** Was das Boot aus dem Wasser holt: Bernstein, Gold, manchmal Planken oder ein Trank */
 function salvage(w: World, i: Interactable) {
-  i.state = 2; w.state.run.sea!.salvage++; const b = boatOf(w)!, roll = w.rng.next(); w.emit({ type: 'fx', fx: 'salvage', x: i.x, z: i.z, r: 1.2, element: 'physical' });
-  if (roll < 0.45) { dropForAll(w, 'seaamber', 5, b.x, b.z); tell(w, 'Treibgut geborgen: Nebelbernstein.', 'good'); } else if (roll < 0.75) { dropForAll(w, 'gold', 40, b.x, b.z); tell(w, 'Treibgut geborgen: eine Kiste mit Gold.', 'good'); }
-  else if (roll < 0.9) { b.data = { ...b.data, hull: Math.min(100, (b.data.hull as number) + 25) }; tell(w, 'Treibgut geborgen: gute Planken. Das Boot ist wieder dichter.', 'good'); } else { for (const p of w.players) p.potions++; tell(w, 'Treibgut geborgen: ein Trank für jeden.', 'good'); }
+  i.state = 2; w.state.run.sea!.salvage++; const b = boatOf(w)!, roll = w.rng.next(), hold = (w.mem.seaHold as number) ?? 1; w.emit({ type: 'fx', fx: 'salvage', x: i.x, z: i.z, r: 1.2, element: 'physical' });
+  if (roll < 0.45) { dropForAll(w, 'seaamber', 5 * hold, b.x, b.z); tell(w, 'Treibgut geborgen: Nebelbernstein.', 'good'); } else if (roll < 0.75) { dropForAll(w, 'gold', 40 * hold, b.x, b.z); tell(w, 'Treibgut geborgen: eine Kiste mit Gold.', 'good'); }
+  else if (roll < 0.9) { b.data = { ...b.data, hull: Math.min(100, (b.data.hull as number) + 25 * hold) }; tell(w, 'Treibgut geborgen: gute Planken. Das Boot ist wieder dichter.', 'good'); } else { for (const p of w.players) p.potions += hold; tell(w, `Treibgut geborgen: ${hold > 1 ? 'zwei Tränke' : 'ein Trank'} für jeden.`, 'good'); }
 }
 /** Anzeigen an Boot und Anlegern: Einsteigen nur, wenn alle können; Aussteigen nur, wo das Boot liegt */
 function mark(w: World) {

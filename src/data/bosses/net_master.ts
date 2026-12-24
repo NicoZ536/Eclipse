@@ -1,4 +1,4 @@
-/** Tjark, der Netzmeister (Heringsholm): Er fängt jeden ein, der hinausfahren will. Bei Ebbe wird ihm sein eigener Schlick zum Verhängnis. */
+/** Sönke, der Netzmeister (Heringsholm): Er fängt jeden ein, der hinausfahren will. Bei Ebbe wird ihm sein eigener Schlick zum Verhängnis. */
 import { Abilities, Enemies, reg } from '../../sim/registry';
 import { area } from '../../sim/ai/kit';
 import { arenaOf } from '../../sim/ai/bosses/core';
@@ -27,7 +27,7 @@ reg(Abilities,
     for (let i = 0; i < n; i++) { const s = -c.r + W * i, half = c.r; for (const [from, to] of [[-half, gap - 2], [gap + 2, half]] as const) { const l = to - from; if (l < 1) continue; const x = c.x + ux * s + uz * from, z = c.z + uz * s - ux * from; area(w, a, { x: x + ux * W * 0.5, z: z + uz * W * 0.5, rot: dir + Math.PI / 2, shape: { k: 'rect', l, w: W * 0.8 }, look: 'net_row', element: 'physical', arm: 1.5 + i * 0.6, dmg: 0.9, heavy: true, knockback: 1, status: [{ id: 'slow', dur: 2 }] }); } gap = Math.max(-c.r * 0.6, Math.min(c.r * 0.6, gap + step)); }
   } }),
 );
-reg(Enemies, bossDef('net_master', 'Tjark, der Netzmeister', 'Lässt niemanden hinaus', 'Seine zwei Söhne sind hinausgefahren und nicht wiedergekommen. Seitdem spannt er Netze um den Hafen.', 'Das Netz liegt zusammengelegt neben ihm. Er schaut aufs Meer hinaus und wartet nicht mehr.', {
+reg(Enemies, bossDef('net_master', 'Sönke, der Netzmeister', 'Lässt niemanden hinaus', 'Seine zwei Söhne sind hinausgefahren und nicht wiedergekommen. Seitdem spannt er Netze um den Hafen.', 'Das Netz liegt zusammengelegt neben ihm. Er schaut aufs Meer hinaus und wartet nicht mehr.', {
   hp: 6500, power: 23, armor: 24, speed: 2.8, radius: 1.1, scale: 1.8, poise: 420, xp: 235, resist: { lightning: -0.25, ice: 0.2 }, abilities: ['nm_hook', 'nm_swing', 'nm_net', 'nm_drag', 'nm_rows'],
 }));
 Enemies.get('net_master').boss!.phases = [0.5];

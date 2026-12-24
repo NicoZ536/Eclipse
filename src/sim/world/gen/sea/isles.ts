@@ -27,7 +27,7 @@ export const ISLE: Record<IsleId, Isle> = {
       mod('Fischmarkt ohne Kunden', [S.market, S.market, S.kitchen], { floor: 7, ground: G.wood, rim: ['crate', 'barrel', null, 'mooring'] }),
       mod('Priel am Dorfrand', [S.netYard, S.hut, S.tidepool], { pool: 4.4, floor: 4, rim: ['reeds', 'kelp', 'rock', null] }),
     ],
-    key: mod('Tjarks Netzhof', [S.netYard, S.memorial, S.netYard, S.boatShed], { floor: 8, ground: G.dirt, pool: 3.4, rim: ['net_rack', 'mooring', null, 'driftwood', 'net_rack', null], n: 18 }),
+    key: mod('Sönkes Netzhof', [S.netYard, S.memorial, S.netYard, S.boatShed], { floor: 8, ground: G.dirt, pool: 3.4, rim: ['net_rack', 'mooring', null, 'driftwood', 'net_rack', null], n: 18 }),
     sides: {
       merchant: [mod('Stand am Pfahlhaus', [S.market, S.hut], { floor: 4, ground: G.wood, rim: ['barrel', 'lantern', null, 'crate'], n: 10 })],
       event: [mod('Dorfplatz mit dem Suppentopf', [S.kitchen, S.hut], { floor: 4.4, ground: G.path, rim: ['fence', 'barrel', null], n: 11 }), mod('Haus der alten Seekarten', [S.hut, S.chartTable], { floor: 3.6, ground: G.wood, rim: ['crate', null, 'fish_rack'], n: 10 })],
@@ -46,7 +46,7 @@ export const ISLE: Record<IsleId, Isle> = {
       mod('Stufen zum Glockenturm', [S.ropes, S.signalStones, S.stacks], { floor: 6, ground: G.tile, rim: ['rock', 'lantern', null, 'rubble'] }),
       mod('Muschelbank', [S.tidepool, S.tidepool, S.driftCross], { floor: 7, ground: G.dirt, pool: 3, rim: ['shells', 'shells', 'coral', null, 'rock'] }),
     ],
-    key: mod('Immes Glockenplatz', [S.ropes, S.stacks, S.signalStones, S.stacks], { floor: 8, ground: G.tile, rim: ['sea_stack', null, 'rock', 'lantern', null, 'rock_large'], n: 16, mid: (x) => { const a = x.spot(); if (a !== undefined) x.at(a, x.room.r - 1.2).put('bell_tower', 0, 0, 0, { tall: true }); } }),
+    key: mod('Gesches Glockenplatz', [S.ropes, S.stacks, S.signalStones, S.stacks], { floor: 8, ground: G.tile, rim: ['sea_stack', null, 'rock', 'lantern', null, 'rock_large'], n: 16, mid: (x) => { const a = x.spot(); if (a !== undefined) x.at(a, x.room.r - 1.2).put('bell_tower', 0, 0, 0, { tall: true }); } }),
     sides: {
       event: [mod('Kammer hinter dem Wasserfall', [S.cave, S.tidepool], { pool: 2.4, rim: ['rock', 'coral', null], n: 11 }), mod('Strandplatz der Schiffbrüchigen', [S.survivorCamp, S.driftCross], { floor: 4, rim: ['driftwood', 'shells', null], n: 11 })],
       puzzle: [mod('Steinkreis der Lotsen', [S.signalStones], { floor: 4.4, ground: G.tile, rim: ['rune_stone', null, 'rock'], n: 10 })],
@@ -60,12 +60,12 @@ export const ISLE: Record<IsleId, Isle> = {
     fights: [
       mod('Bauch der „Seeschwalbe“', [S.ribs, S.ribs, S.cargo], { floor: 6, ground: G.wood, rim: ['ship_rib', null, 'driftwood', 'barrel'] }),
       mod('Mastenwald', [S.fallenMast, S.fallenMast, S.anchors], { rim: ['mast', null, 'driftwood', 'shells', 'mast'] }),
-      mod('Ruriks Holzplatz', [S.breakers, S.breakers, S.sternwreck], { floor: 5, rim: ['woodpile', 'stump', null, 'driftwood'] }),
+      mod('Harms Holzplatz', [S.breakers, S.breakers, S.sternwreck], { floor: 5, rim: ['woodpile', 'stump', null, 'driftwood'] }),
       mod('Heck der „Guten Hoffnung“', [S.sternwreck, S.cargo, S.figureheads], { floor: 5, ground: G.wood, rim: ['driftwood', 'crate', null, 'barrel'] }),
       mod('Bucht der Anker', [S.anchors, S.anchors, S.fallenMast], { pool: 4, rim: ['anchor', null, 'kelp', 'driftwood', 'rock'] }),
       mod('Lager der Gestrandeten', [S.survivorCamp, S.survivorCamp, S.breakers], { floor: 5, rim: ['driftwood', 'barrel', null, 'crate'] }),
     ],
-    key: mod('Ruriks Abwrackplatz', [S.breakers, S.sternwreck, S.ribs, S.breakers], { floor: 8.4, ground: G.dirt, rim: ['driftwood', null, 'woodpile', 'ship_rib', null, 'driftwood'], n: 18 }),
+    key: mod('Harms Abwrackplatz', [S.breakers, S.sternwreck, S.ribs, S.breakers], { floor: 8.4, ground: G.dirt, rim: ['driftwood', null, 'woodpile', 'ship_rib', null, 'driftwood'], n: 18 }),
     sides: {
       treasure: [mod('Laderaum voller Kisten', [S.cargo, S.cargo], { floor: 4.4, ground: G.wood, rim: ['crate', 'barrel', null], n: 12 }), mod('Kapitänskajüte im Sand', [S.chartTable, S.sternwreck], { floor: 4, ground: G.wood, rim: ['crate', null, 'driftwood'], n: 10 }), mod('Zerbrochenes Ruderboot', [S.slipway, S.fallenMast], { rim: ['driftwood', 'shells', null], n: 11 })],
       event: [mod('Reihe der Galionsfiguren', [S.figureheads], { floor: 4, ground: G.wood, rim: ['driftwood', null, 'candles'], n: 11 }), mod('Unter dem umgedrehten Rumpf', [S.ribs, S.survivorCamp], { floor: 4.4, ground: G.wood, rim: ['ship_rib', null, 'barrel'], n: 10 })],

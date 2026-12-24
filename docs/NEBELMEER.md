@@ -14,9 +14,9 @@ Holz, Salz und Tang, dazu warme Signalfeuer. Kein Rot außer an Angriffen, keine
 
 | Insel | Kennung | Was man sieht | Wer kämpft und warum |
 |---|---|---|---|
-| Heringsholm | `holm` | bewohntes Fischerdorf auf Pfählen, Netze, Räucherhütten | `net_master` **Tjark, der Netzmeister**: Seine zwei Söhne sind hinausgefahren und nie wiedergekommen. Er spannt Netze um den Hafen, damit niemand mehr ertrinkt. |
-| Glockenriff | `reef` | Felsen, Seehöhlen, ein Turm mit Nebelglocke | `fog_ringer` **Imme, die Glöcknerin**: Ihre Glocke hat Schiffe am Riff vorbeigeführt. Das Riff ist gewachsen, sie läutet weiter, und jetzt lockt der Klang die Schiffe auf die Felsen. |
-| Wrackstrand | `wrecks` | Schiffsrippen, Masten, Strandgut | `wreck_bosun` **Rurik, der Bootsmann**: Runa hat ihm befohlen, jedes Boot zu zerlegen, damit keiner heimfährt. Niemand hat den Befehl aufgehoben. |
+| Heringsholm | `holm` | bewohntes Fischerdorf auf Pfählen, Netze, Räucherhütten | `net_master` **Sönke, der Netzmeister**: Seine zwei Söhne sind hinausgefahren und nie wiedergekommen. Er spannt Netze um den Hafen, damit niemand mehr ertrinkt. |
+| Glockenriff | `reef` | Felsen, Seehöhlen, ein Turm mit Nebelglocke | `fog_ringer` **Gesche, die Glöcknerin**: Ihre Glocke hat Schiffe am Riff vorbeigeführt. Das Riff ist gewachsen, sie läutet weiter, und jetzt lockt der Klang die Schiffe auf die Felsen. |
+| Wrackstrand | `wrecks` | Schiffsrippen, Masten, Strandgut | `wreck_bosun` **Harm, der Bootsmann**: Runa hat ihm befohlen, jedes Boot zu zerlegen, damit keiner heimfährt. Niemand hat den Befehl aufgehoben. |
 | Runas Wacht | `watch` | gestrandetes Flaggschiff „Morgenstern“ | `fleet_captain` **Kapitänin Runa** (Boss) |
 
 ## Seefahrt
@@ -47,15 +47,15 @@ Holz, Salz und Tang, dazu warme Signalfeuer. Kein Rot außer an Angriffen, keine
 | `creek_eel` | Prielaal | lang, taucht aus Watt und Wasser auf (`actor.y`); bei Ebbe träge | attack1, leap, spawn |
 
 ## Bosse
-- `net_master` **Tjark** (scale 1.8): wirft Netze. Liegt er bei Ebbe im Schlick, klebt sein eigenes Netz fest. Zwei Phasen.
-- `fog_ringer` **Imme** (scale 1.7): läutet Schallringe; bei Flut wandern sie schneller, hinter Felsen ist man sicher. Zwei Phasen.
-- `wreck_bosun` **Rurik** (scale 1.9): zerlegt die Deckung (Bootsrümpfe) mit der Axt; die Flut schwemmt neue an. Zwei Phasen.
+- `net_master` **Sönke** (scale 1.8): wirft Netze. Liegt er bei Ebbe im Schlick, klebt sein eigenes Netz fest. Zwei Phasen.
+- `fog_ringer` **Gesche** (scale 1.7): läutet Schallringe; bei Flut wandern sie schneller, hinter Felsen ist man sicher. Zwei Phasen.
+- `wreck_bosun` **Harm** (scale 1.9): zerlegt die Deckung (Bootsrümpfe) mit der Axt; die Flut schwemmt neue an. Zwei Phasen.
 - `fleet_captain` **Runa** (scale 2.2): Säbel, Fernrohr, Mantel aus Segeltuch. 1 Säbel und Befehle, 2 das Deck neigt sich mit der Flut, 3 Nebel verschluckt alles außer den Lichtinseln.
   Schatten: Nur wer im Licht eines Signals steht, sieht ihre Angriffe früh genug. Alle Angriffe bleiben mindestens 0,8 s angekündigt.
 
 ## Umfang
-Vier Orte, sieben Gegner, vier Bosse, zehn Ereignisse, achtzig Raumbausteine, zehn Aufträge und Ziele, zwei Bewohner (`frauke`, Bootsbauerin; `ole`, Fischer und Koch), Rohstoff
-`seaamber` „Nebelbernstein“. **Öffnet:** den Hafen in der Zuflucht: Frauke baut Boote (schneller, stärker, mehr Laderaum), Ole kocht vor der Abfahrt.
+Vier Orte, sieben Gegner, vier Bosse, zehn Ereignisse, achtzig Raumbausteine, zehn Aufträge und Ziele, zwei Bewohner (`frauke`, Bootsbauerin; `onno`, Fischer und Koch), Rohstoff
+`seaamber` „Nebelbernstein“. **Öffnet:** den Hafen in der Zuflucht: Frauke baut Boote (schneller, stärker, mehr Laderaum), Onno kocht vor der Abfahrt.
 
 ## Technik
 - Gebiet `mistsea`, eigener Kartenbau (`gen/sea`), denn Inseln sind nicht zu Fuß verbunden. `REGION_GATE.mistsea = 'eclipse_heart'`.

@@ -21,7 +21,12 @@ const board = async (p) => { await p.evaluate(() => { const s = window.__app.pro
 const north = async (p) => { await p.evaluate(() => { const s = window.__app.profile.story; s.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown']; for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart']) s.bosses[b] = 'wanderer'; }); await open('portal')(p); await p.waitForTimeout(500); await tap(p, '[data-fk="rg-frostcrown"]'); };
 /** Gepäck voller Winterfunde (Frostkrone, Edda, Türen); ein Einzelstück ist gewählt */
 const winter = async (p) => { await p.evaluate(async () => { const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), a = window.__app, c = a.character, rng = new Rng(5); c.inventory = []; for (let i = 0; i < 900 && c.inventory.length < 48; i++) { const it = generateItem(rng, { itemLevel: 24, classId: c.classId, at: ['frostcrown', 'frost_nurse', 'doors'][i % 3], rarity: i % 5 ? 'epic' : i % 2 ? 'legendary' : 'mythic' }); if (!c.inventory.some((x) => x.baseId === it.baseId)) c.inventory.push(it); } }); await open('inventory')(p); await p.waitForTimeout(1500); await tap(p, '.bag-scroll .cell.it', 0); };
+/** Hafen nach dem Sieg über Runa: ein Ausbau gemacht, eine Mahlzeit bestellt */
+const harbor = (level, meal) => async (p) => { await p.evaluate(([n, m]) => { const a = window.__app, f = a.profile.story.flags; f.boss_fleet_captain = 1; for (let i = 1; i <= n; i++) f['boat_' + i] = 1; if (m) f['meal_' + m] = 1; Object.assign(a.profile.resources, { gold: 5200, essence: 700, seaamber: 46 }); }, [level, meal]); await open('harbor')(p); };
+/** Reisekarte mit dem Nebelmeer, gewählt */
+const sea = async (p) => { await p.evaluate(() => { const s = window.__app.profile.story; s.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown', 'mistsea']; for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse']) s.bosses[b] = 'wanderer'; }); await open('portal')(p); await p.waitForTimeout(500); await tap(p, '[data-fk="rg-mistsea"]'); };
 const STATES = {
+  harbor: harbor(1, 'soup'), 'harbor-neu': harbor(0), 'harbor-voll': harbor(3, 'bread'), 'portal-meer': sea,
   'bag-winter': winter,
   'portal-frost': north,
   board, 'board-leer': then(board, ['.hb-bill', 9]), 'board-auftraege': then(board, '[data-fk="tab-jobs"]'),

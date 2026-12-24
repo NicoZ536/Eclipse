@@ -4,7 +4,8 @@ import type { BossId, ResourceId } from '../contracts/ids';
 import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import { JOBS, jobFlag } from './hunts/jobs';
-import { DOOR, DOORS_READY, FROST, FROST_READY, HUNT, HUNTS_READY } from './stages';
+import { DOOR, DOORS_READY, FROST, FROST_READY, HUNT, HUNTS_READY, SEA, SEA_READY } from './stages';
+import { SEA_EVENTS } from './events/seaList';
 import { housemates } from '../meta/common';
 export type GoalCategory = 'journey' | 'combat' | 'collection' | 'hub';
 export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reise', combat: 'Kampf', collection: 'Sammlung', hub: 'Zuflucht' };
@@ -61,7 +62,21 @@ export const GOALS: readonly GoalDef[] = [
   g('g_ancestors', 'hub', 'sanctuary', 'Dank der Seelen', 'Erwirb 10 Ränge im Heiligtum.', 10, { essence: 200, shards: 10 }, (p) => Object.values(p.hub.sanctuary).reduce((a, b) => a + b, 0)),
   ...(FROST_READY ? frostGoals() : []),
   ...(DOORS_READY ? doorGoals() : []),
+  ...(SEA_READY ? seaGoals() : []),
 ];
+/** Nebelmeer */
+function seaGoals() { const has = (p: ProfileSave, f: string) => (p.story.flags[f] ? 1 : 0); return [
+  g('g_captain', 'journey', 'boss', 'Ein Wort bis zum Morgen', 'Besiege Kapitänin Runa im Nebelmeer.', 1, SEA.goals.captain, (p) => reached(p, 'fleet_captain', 0)),
+  g('g_captain_dark', 'journey', 'boss', 'Das dunkelste Wasser', 'Besiege Kapitänin Runa auf Albtraum oder höher.', 1, SEA.goals.captainDark, (p) => reached(p, 'fleet_captain', 2)),
+  g('g_keepers', 'combat', 'boss', 'Drei alte Wachen', 'Besiege Sönke, Gesche und Harm auf ihren Inseln.', 3, SEA.goals.keepers, (p) => has(p, 'boss_net_master') + has(p, 'boss_fog_ringer') + has(p, 'boss_wreck_bosun')),
+  g('g_signals', 'journey', 'fire', 'Leuchtfeuer', 'Entzünde zehn Signalfeuer.', 10, SEA.goals.fires, (p) => n(p, 'signals')),
+  g('g_signals_all', 'journey', 'fire', 'Volles Licht', 'Besiege Runa in einem Lauf, in dem alle drei Signalfeuer brennen.', 1, SEA.goals.allFires, (p) => n(p, 'signals_all')),
+  g('g_dry', 'journey', 'shield', 'Trockene Füße', 'Kehre siegreich aus dem Nebelmeer zurück, ohne dass euer Boot kentert.', 1, SEA.goals.dry, (p) => n(p, 'sea_dry')),
+  g('g_salvage', 'collection', 'bag', 'Strandgut', 'Berge 25-mal Treibgut aus dem Wasser.', 25, SEA.goals.salvage, (p) => n(p, 'salvage')),
+  g('g_sealore', 'collection', 'lore', 'Elskes Tagebuch', 'Finde alle sieben Aufzeichnungen des Nebelmeers.', 7, SEA.goals.lore, (p) => p.story.lore.filter((id) => id.startsWith('sea_')).length),
+  g('g_seaevents', 'collection', 'eye', 'Gestrandet', 'Erlebe acht der zehn Ereignisse des Nebelmeers.', 8, SEA.goals.events, (p) => SEA_EVENTS.filter((k) => p.story.flags[`event_sea_${k}`]).length),
+  g('g_family', 'hub', 'person', 'Der Name Falk', 'Sprich mit Frauke und danach mit Corvin über ihre gemeinsame Familie.', 1, SEA.goals.family, (p) => has(p, 'talk_corvin_family')),
+]; }
 /** Frostkrone */
 function frostGoals() { return [
   g('g_nurse', 'journey', 'boss', 'Ein Licht für Linn', 'Besiege Edda, die Amme, in der Frostkrone.', 1, FROST.goals.nurse, (p) => reached(p, 'frost_nurse', 0)),
