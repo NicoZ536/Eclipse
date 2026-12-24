@@ -16,7 +16,7 @@ export interface RegionGen {
   /** Fuß des Leuchtturms, um den sich der Strahl dreht */ tower?(p: Plan): { x: number; z: number };
   /** Bausteine, die nur Aufträge beim Namen rufen: Freie Expeditionen behalten so ihre Karten */ extra?: RoomModule[];
   /** eigene Fassung des Gebiets je Abschnitt, Schlüssel ist dessen Kennung (`q_<auftrag>`) */ sections?: Record<string, RegionGen>;
-  /** nur in Abschnitten: fester Baustein je Raum, Schlüssel ist sein Zeichen im Grundriss */ rooms?: Record<string, RoomModule>;
+  /** Auftragsabschnitte mit eigenen Räumen: Baustein für genau diesen Raum, sonst wird gezogen */ module?(p: Plan, r: GenRoom): RoomModule | undefined;
   sides: Partial<Record<RoomType, RoomModule[]>>;
   /** Wegbegleiter: Szenen links/rechts einer Verbindung */ wayside(s: Stage, l: GenLink, i: number, side: number, half: number): void;
   /** Bewuchs und Übergänge zum Schluss */ finish(c: MapCanvas, p: Plan): void;

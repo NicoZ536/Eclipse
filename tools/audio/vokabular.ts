@@ -53,6 +53,7 @@ export const QUIET: Record<string, string> = Object.fromEntries(([
   ['sicherer Platz, zeigt nur, wo man stehen kann', ['Fläche:bath_refuge', 'Fläche:straw_mat']],
   ['der Held selbst hört den Zustand, am Gegner zeigt ihn das Bild', ['Zustand am Gegner:cold', 'Zustand am Gegner:warm', 'Zustand am Gegner:breathless', 'Zustand am Gegner:heat', 'Zustand am Gegner:dazzled', 'Zustand am Gegner:loud']],
   ['zeigt nur an, was man ohnehin hört: die eigenen Schritte und Hiebe', ['Zustand an mir:loud']],
+  ['klingt über das Ereignis des Ablaufs: crank_turn, rune_on, wall_crumble, ignition', ['Gegenstand der Welt:beat']],
   ['klingt über sein eigenes Ereignis: chime_ring', ['Gegenstand der Welt:chime']],
   ['danach lädt das nächste Gebiet mit eigenem Klang', ['Gegenstand der Welt:tunnel']],
   ['klingt über sein eigenes Ereignis: bowl_lit und fire_out', ['Gegenstand der Welt:firebowl']],

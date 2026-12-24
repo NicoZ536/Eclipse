@@ -24,6 +24,8 @@ export interface Look {
 }
 
 // ------------------------------------------------------------ Lage
+/** Zeichen des Raums im Grundriss */
+const signOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
 const near = (x: RoomCtx) => x.plan.links.filter((l) => l.kind === 'main' && (l.a === x.room || l.b === x.room)).map((l) => (l.a === x.room ? l.b : l.a)).sort((a, b) => a.depth - b.depth);
 /** Richtung des Wegs durch den Raum: vom Raum davor zum Raum danach */
 export function fwd(x: RoomCtx): number { const l = near(x), r = x.room, a = l[0], b = l[l.length - 1]; if (!a || !b) return 0; if (l.length > 1) return Math.atan2(b.x - a.x, b.z - a.z); return r.depth < a.depth ? Math.atan2(a.x - r.x, a.z - r.z) : Math.atan2(r.x - a.x, r.z - a.z); }
@@ -82,12 +84,12 @@ export const room = (name: string, dress: (x: RoomCtx) => void, o: Partial<RoomM
 export function build(l: Look, whole: RegionGen): RegionGen {
   const w = l.way, def = blob();
   return {
-    ...whole, sections: undefined, base: l.base, ground: l.floor, route: l.route ?? 'organic', rooms: l.rooms,
+    ...whole, sections: undefined, base: l.base, ground: l.floor, route: l.route ?? 'organic', module: (p, r) => l.rooms[signOf(p, r)],
     land(c, p) {
       const n = siteOf(p.layout)!.layout!, s = p.start, [, sx, sz] = n.nodes[n.start!]!, turned = hypot(s.x - sx, s.z - sz) > hypot(s.x - sz, s.z - sx);
       l.land?.(c, p, (x, z) => (turned ? { x: z, z: x } : { x, z })); A.calm(c);
     },
-    room(c, r, x) { if (r.slot === 'boss') return whole.room(c, r, x); const key = Object.keys(x.plan.byKey).find((k) => x.plan.byKey[k] === r)!; (l.shape?.[key] ?? l.shape?._ ?? def)(c, r, x, l.floor); },
+    room(c, r, x) { if (r.slot === 'boss') return whole.room(c, r, x); (l.shape?.[signOf(x.plan, r)] ?? l.shape?._ ?? def)(c, r, x, l.floor); },
     link(c, k) {
       const between = k.pts.filter((q) => dist(q.x, q.z, k.a.x, k.a.z) > k.a.r * 0.75 && dist(q.x, q.z, k.b.x, k.b.z) > k.b.r * 0.75);
       if (k.kind === 'secret') c.carvePath(k.pts, 2.1, l.floor, 0.4); else if (w.lay) w.lay(c, k); else c.carvePath(k.pts, k.kind === 'side' ? Math.min(3, w.half) : w.half, w.ground, w.rough ?? 0.7);

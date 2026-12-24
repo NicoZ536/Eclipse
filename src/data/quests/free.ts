@@ -7,6 +7,7 @@ import { dist } from '../../core/math';
 import type { World } from '../../sim/World';
 import { giveXp, startFight } from '../../sim/world/api';
 import { addQuest, endRoom, finishQuest, markDone, markRooms, openExit, questOf, seekAim, tell, textOf } from '../../sim/world/quests';
+import { beatAt } from '../../sim/world/quests/beats';
 import { putMark } from '../../sim/world/quests/map';
 import { breather, crew } from './crew';
 import { QUEST_USE } from '../../sim/world/quests/use';
@@ -32,7 +33,7 @@ addQuest('free', {
     const q = questOf(w), m = memo(w), end = endRoom(w);
     // Wer schon beim letzten Versuch frei kam, ist nicht mehr hier.
     for (const i of w.state.interactables) if (i.kind === 'npc' && i.data.caged && q.marks[i.data.n]?.done) { delete i.data.caged; i.state = 2; }
-    markRooms(w).forEach((r, n) => { if (!w.mem.spawned[r.id] && !q.marks[n]!.done && w.players.some((p) => inRoom(r, p, 14))) startFight(w, r.id, { kind: 'guard', waves: [crew(w, r.depth, 0.9, n ? 1 : 0), crew(w, r.depth, 0.6)], onWave: () => breather(w, r) }); });
+    markRooms(w).forEach((r, n) => { if (!w.mem.spawned[r.id] && !q.marks[n]!.done && !beatAt(w, n) && w.players.some((p) => inRoom(r, p, 14))) startFight(w, r.id, { kind: 'guard', waves: [crew(w, r.depth, 0.9, n ? 1 : 0), crew(w, r.depth, 0.6)], onWave: () => breather(w, r) }); });
     follow(w, m, dt); if (q.complete || q.done < q.need) return;
     const p = w.players.find((o) => w.isAlive(o)); if (!p) return; const home = dist(p.x, p.z, end.x, end.z); if (!m.far) m.far = home;
     if (m.ambush < 2 && home < m.far * (m.ambush ? 0.4 : 0.75) && home > 14) { m.ambush++; stalk(w, p, 'shadeling', Math.min(7, 3 + w.players.length * 2), 7); tell(w, 'Schattlinge! Sie wollen die Gefangenen zurück!', 'bad'); }
