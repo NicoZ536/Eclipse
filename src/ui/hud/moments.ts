@@ -49,18 +49,27 @@ export class Titles implements HudPart {
     if (!this.says.step(f.dt) && !(this.says.current && !this.node)) /* nach dem Umbau der Anzeige steht sie noch aus */ return; const old = this.node; if (old) { this.out?.remove(); this.out = old; setFlag(old, 'out', true); setTimeout(() => { old.remove(); if (this.out === old) this.out = null; }, 260); }
     const s = this.says.current; this.node = null; f.space.stale = true; if (!s) return; const node = s.make(); this.node = node; setFlag(this.el, 'big', !!s.big); this.el.append(node); s.cue?.(); if (s.big) this.settle(node, f); else if (this.ui.phone) this.shrink(node, f);
   }
+  /** Kommt eine Leiste oder ein Gefährte dazu, während ein Titel steht, rückt er nach; sonst bleibt er, wo er ist. */
+  measured(f: HudFrame) {
+    const el = this.node; if (!el || this.quiet || !this.cur?.big) return; this.look(f);
+    if (titleFits(f.space, this.lines(el), [], 0) === null) this.settle(el, f);
+    measureSpace(f.space, this.ui.root); // die übrigen Teile rechnen mit dem vollen Bild
+  }
+  private look(f: HudFrame) { measureSpace(f.space, this.ui.root, this.ui.phone ? '.objective,.fd,.soc-heard,.zone' : '.objective,.zone'); }
+  private lines(el: HTMLElement): Rect[] { return [...el.children].map((e) => { const r = e.getBoundingClientRect(); return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }; }); }
   /** Am Telefon wird eine lange Meldung mit großer Schrift nur so weit kleiner, bis sie über Tasten und Funden endet. */
   private shrink(el: HTMLElement, f: HudFrame) {
     measureSpace(f.space, this.ui.root, '.objective,.zone');
     for (const size of [1, 0.92, 0.85, 0.78, 0.72]) { el.style.fontSize = `${size}rem`; const r = el.getBoundingClientRect(); if (titleFits(f.space, [{ x0: r.left + 4, y0: r.top + 4, x1: r.right - 4, y1: r.bottom + 2 }], [], 0) !== null) return; }
   }
   /** Der Bossauftritt gehört dem Boss allein */ quiet = false;
-  /** Der Titel steht unter Leiste und Auftrag, über dem Helden und neben den Tasten. Reicht der Platz nicht, wird er kleiner. */
+  /** Der Titel steht unter Leiste und Auftrag, über dem Helden und neben den Tasten. Reicht der Platz nicht, weicht er quer erst zur Seite und wird dann kleiner. */
   private settle(el: HTMLElement, f: HudFrame): boolean {
-    const { space } = f; measureSpace(space, this.ui.root, this.ui.phone ? '.objective,.fd,.soc-heard,.zone' : '.objective,.zone'); const box = (r: { left: number; top: number; right: number; bottom: number }): Rect => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }), body = (b: ReturnType<typeof bodyBox>): Rect => ({ x0: b.x - b.w / 2, y0: b.y - b.h, x1: b.x + b.w / 2, y1: b.y });
+    const { space } = f; this.look(f); el.style.top = el.style.translate = ''; const aside = this.ui.phone && !this.ui.portrait ? [0, 24, -24, 48, -48, 72, -72] : [0], box = (r: { left: number; top: number; right: number; bottom: number }): Rect => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }), body = (b: ReturnType<typeof bodyBox>): Rect => ({ x0: b.x - b.w / 2, y0: b.y - b.h, x1: b.x + b.w / 2, y1: b.y });
     const hero = body(bodyBox(f, f.eye)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.bark.docked')].map((e) => box(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12);
     for (const avoid of boss ? [[hero, boss], [hero]] : [[hero]]) for (const size of [1, 0.9, 0.8, 0.7]) {
-      el.style.fontSize = `${size}rem`; const lines = [...el.children].map((e) => box(e.getBoundingClientRect())), dy = titleFits(space, lines, [...avoid, ...toasts], reach); if (dy !== null) { el.style.top = `${dy}px`; return true; }
+      el.style.fontSize = `${size}rem`; const lines = this.lines(el);
+      for (const dx of aside) { const dy = titleFits(space, lines.map((l) => ({ ...l, x0: l.x0 + dx, x1: l.x1 + dx })), [...avoid, ...toasts], reach); if (dy !== null) { el.style.top = `${dy}px`; el.style.translate = dx ? `${dx}px` : ''; return true; } }
     }
     return false;
   }

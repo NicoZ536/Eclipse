@@ -24,7 +24,7 @@ Bilder: `anzeige-hoch.jpg`, `anzeige-quer.jpg`, `anzeige-gross.jpg`, `anzeige-ab
 | Chat | zwischen Joystick und Tasten, höchstens 2 | über den Tasten, höchstens 1 | links |
 | Chat-Knopf | unter den Fenstertasten | links unter den Funden | links |
 
-Der Platz der Ansagen wird gemessen und nicht geraten: so breit wie der freie Raum zwischen Gruppe, Karte und Tasten. Reicht er mit großer Schrift am kleinen Telefon nicht, wird nur diese eine Meldung kleiner. Für Linkshänder stehen Gruppe und Funde quer unter der Karte, jetzt unterhalb des Chat-Knopfs.
+Der Platz der Ansagen wird gemessen und nicht geraten: so breit wie der freie Raum zwischen Gruppe, Karte und Tasten. Reicht er mit großer Schrift am kleinen Telefon nicht, wird nur diese eine Meldung kleiner. Große Titel weichen quer erst zur Seite und werden dann kleiner; kommt eine Leiste oder ein Gefährte dazu, während ein Titel steht, rückt er nach. Für Linkshänder stehen Gruppe und Funde quer unter der Karte, jetzt unterhalb des Chat-Knopfs.
 
 ## Regeln der Schlange (`src/ui/hud/herald.ts`)
 
@@ -40,7 +40,9 @@ Der Platz der Ansagen wird gemessen und nicht geraten: so breit wie der freie Ra
 
 `node e2e/anzeige.mjs [größen] [bilderordner]` stellt den schlimmsten Fall nach: zu viert im Kampf, Bossansage, Phasenwechsel, fünf Funde, Aufstieg, mehrere Meldungen und Chat zugleich. Der Prüflauf misst laufend, ob sich zwei Anzeigen überdecken oder etwas auf Joystick, Tasten, Leben, Bossleiste, Karte liegt, ob jede Meldung lang genug stand und ob Aufstieg und Phasenwechsel wirklich erschienen. Überlappungen, die nur in ein oder zwei Messungen auftauchen (Überblendungen), zählen nicht.
 
-Er läuft auf CI im Browser-Auftrag für alle Größen und für Linkshänder. Dazu kommen `tests/ui.herald.test.ts` (Reihenfolge, Dauer, Platz) und die Szenen `rushBill` und `rushBillFive` für die Abrechnung.
+Gemessen wird in Spielzeit, denn auf langsamen Rechnern läuft das Spiel langsamer als die Wanduhr; `BREMSE=6` stellt so einen Rechner nach. Geprüft wird auch der Ortsname, während Gefährten dazukommen. Genau das fand der erste Lauf auf CI: Der Titel blieb auf den Namen der Gruppe stehen.
+
+Er läuft auf CI als eigener Auftrag `anzeige` für alle Größen und für Linkshänder. Dazu kommen `tests/ui.herald.test.ts` (Reihenfolge, Dauer, Platz) und die Szenen `rushBill` und `rushBillFive` für die Abrechnung.
 
 | Größe | vorher | nachher | nachher, Schrift 1,3 |
 |---|---|---|---|

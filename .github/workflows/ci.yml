@@ -25,7 +25,16 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node e2e/coop.mjs
-      - run: node e2e/anzeige.mjs
-      - run: SPIEGEL=1 node e2e/anzeige.mjs ip,se
       - run: node e2e/gesamt.mjs --fertig
       - run: node e2e/kapitel-gemeinsam.mjs --fertig --fall spaet,gast --nur woods_fog,woods_stag
+  anzeige:
+    # Anzeige im Spiel: alles zugleich, in allen Größen, mit großer Schrift und für Linkshänder; nichts darf sich überdecken
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node e2e/anzeige.mjs
+      - run: SPIEGEL=1 node e2e/anzeige.mjs ip,se
