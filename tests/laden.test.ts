@@ -15,12 +15,17 @@ import { MANIFEST } from '../src/audio/manifest';
 import { ENEMIES, EXPEDITION_REGIONS } from './laden.lists';
 import { Late } from '../src/core/late';
 import { STORY_REGIONS, type RegionId } from '../src/contracts/ids';
+import type { LevelMap, MapSpec } from '../src/contracts/sim';
+import { questText } from '../src/data/chapters';
+import '../src/sim/content';
+import { generateLevel } from '../src/sim/world/generator';
+import { spec } from './helpers';
 import type { GameSession } from '../src/contracts/app';
 import { beyondTunnel, castOf } from '../src/render/stage';
 import { filesOf, loadsOf } from '../src/app/update';
 import { MODELS } from '../src/render/figures/models';
 import { PACKS, hasFigure, packOf, type FigurePack } from '../src/render/figures/packs';
-import { layers, soundSum, soundSums, stagesFixed } from '../tools/bau';
+import { layers, soundSum, soundSums, stagesFixed, withoutTalks } from '../tools/bau';
 
 const KB = 1000, br = (b: Buffer) => brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_SIZE_HINT]: b.length } }).length;
 
@@ -66,20 +71,25 @@ describe('Zwischenspeicher', () => {
 describe('Grenzen', { timeout: 180_000 }, () => {
   interface Chunk { code: string; imports: string[]; dynamic: string[]; mods: string[] }
   const bundle = async (stages: string, touch?: (id: string, code: string) => string | null) => {
-    const out = new Map<string, Chunk>(), work = new Map<string, number>(); let html = '', css = 0;
+    const out = new Map<string, Chunk>(), work = new Map<string, number>(), helpers = new Map<string, string>(); let html = '', css = 0;
     const edit = touch ? [{ name: 'aenderung', enforce: 'pre' as const, transform: (code: string, id: string) => { const c = touch(id, code); return c === null ? null : { code: c, map: null }; } }] : [];
-    const made = await build({ configFile: false, base: './', logLevel: 'silent', publicDir: false, build: { target: 'es2022', write: false, rolldownOptions: { output: { codeSplitting: { groups: layers } } } }, worker: { format: 'es', plugins: () => [stagesFixed(stages)] }, plugins: [stagesFixed(stages), soundSums(), ...edit] });
+    const made = await build({ configFile: false, base: './', logLevel: 'silent', publicDir: false, build: { target: 'es2022', write: false, rolldownOptions: { output: { codeSplitting: { groups: layers } } } }, worker: { format: 'es', plugins: () => [stagesFixed(stages), withoutTalks()] }, plugins: [stagesFixed(stages), soundSums(), ...edit] });
     for (const c of (Array.isArray(made) ? made[0]! : (made as { output: unknown[] })).output as ({ type: string; fileName: string; code: string; source: string; imports: string[]; dynamicImports: string[]; modules: object })[]) {
-      const f = c.fileName; if (c.type === 'chunk') out.set(f, { code: c.code, imports: c.imports, dynamic: c.dynamicImports, mods: Object.keys(c.modules) }); else if (f.endsWith('.css')) css += br(Buffer.from(c.source)); else if (/worker/.test(f)) work.set(f.replace(/^assets\/|-[\w-]{8}\.js$/g, ''), br(Buffer.from(c.source))); else if (f === 'index.html') html = String(c.source);
+      const f = c.fileName; if (c.type === 'chunk') out.set(f, { code: c.code, imports: c.imports, dynamic: c.dynamicImports, mods: Object.keys(c.modules) }); else if (f.endsWith('.css')) css += br(Buffer.from(c.source)); else if (/worker/.test(f)) { const n = f.replace(/^assets\/|-[\w-]{8}\.js$/g, ''); work.set(n, br(Buffer.from(c.source))); helpers.set(n, String(c.source)); } else if (f === 'index.html') html = String(c.source);
     }
-    const start = loadsOf(html).filter((f) => f.endsWith('.js')).map((f) => f.replace('./', '')); return { out, work, css, html, start, size: (f: string) => br(Buffer.from(out.get(f)!.code)), named: (n: string) => [...out.keys()].find((f) => f.startsWith(`assets/${n}-`))! };
+    const start = loadsOf(html).filter((f) => f.endsWith('.js')).map((f) => f.replace('./', '')); return { out, work, helpers, css, html, start, size: (f: string) => br(Buffer.from(out.get(f)!.code)), named: (n: string) => [...out.keys()].find((f) => f.startsWith(`assets/${n}-`))! };
   };
   type Bundle = Awaited<ReturnType<typeof bundle>>; let off: Bundle, on: Bundle;
   beforeAll(async () => { off = await bundle(''); on = await bundle('alle'); }, 180_000);
   const first = (b: Bundle) => b.start.reduce((n, f) => n + b.size(f), 0);
   it('der Titel lädt nie mehr als Fassung 41 (1523 kB), gleich wie viele Etappen es gibt', () => { expect(first(off) / KB).toBeLessThan(1500); expect(first(on) / KB).toBeLessThan(1500); expect((first(on) - first(off)) / KB, 'eingeschaltete Etappen').toBeLessThan(40); expect(on.css / KB).toBeLessThan(75); });
   it('Helfer: Karten und Requisiten', () => { for (const b of [off, on]) { expect(b.work.get('charts.worker')! / KB).toBeLessThan(430) /* 27 kB davon sind die Umrisse der Modelle (data/outlines), an denen der Kartenbau erkennt, was ineinandersteckt */; expect(b.work.get('props.worker')! / KB).toBeLessThan(730); /* dieselben Umrisse: Die Ränder weichen ihnen aus */ } });
-  it('der Start enthält weder Gegner noch Effekte, Kulissen oder Requisiten', () => { const mods = on.start.flatMap((f) => on.out.get(f)!.mods); expect(mods.length).toBeGreaterThan(300); expect(mods.filter((m) => /figures\/models\/(pack_|boss|captains|soldiers|wardens|guests_[a-d]|life_|enemies_[c-e]|midboss)|render\/fx\/|render\/film\/sets\/|props\/(ruins|camp|frost|sea|morning|desert)/.test(m))).toEqual([]); });
+  it('der gebaute Kartenhelfer liefert dieselbe Karte wie der Spielserver, auch ohne die Gespräche der Bewohner', () => {
+    const self: { onmessage?: (e: { data: MapSpec }) => void; postMessage(m: { map: LevelMap }): void } = { postMessage(m) { got = m.map; } }; let got: LevelMap | null = null; new Function('self', on.helpers.get('charts.worker')!)(self);
+    const quest = (id: string, regionId: RegionId): MapSpec => { const q = questText(id)!; return { ...spec(regionId, 5), quest: { id, kind: q.kind, step: 'free', stage: 1, level: 5, site: q.sites[0]! } }; };
+    for (const s of [spec('hub', 7), spec('woods', 5), spec('mistsea', 5), quest('woods_fog', 'woods'), quest('valtheris_honey', 'woods'), quest('sanctum_mushrooms', 'woods')]) { self.onmessage!({ data: s }); expect(JSON.stringify(got), s.quest?.id ?? s.regionId).toBe(JSON.stringify(generateLevel(s))); }
+  });
+  it('der Start enthält weder den Kartenbau noch Gegner noch Effekte, Kulissen oder Requisiten', () => { const mods = on.start.flatMap((f) => on.out.get(f)!.mods); expect(mods.length).toBeGreaterThan(300); expect(mods.filter((m) => /world\/gen\/regions\/(woods|valtheris|sanctum|ashlands|citadel)|figures\/models\/(pack_|boss|captains|soldiers|wardens|guests_[a-d]|life_|enemies_[c-e]|midboss)|render\/fx\/|render\/film\/sets\/|props\/(ruins|camp|frost|sea|morning|desert)/.test(m))).toEqual([]); });
   it('je Etappe höchstens 80 kB Figuren, Welt höchstens 380 kB', () => { for (const p of Object.keys(PACKS)) expect(on.size(on.named(`pack_${p}`)) / KB, p).toBeLessThan(85); expect(on.size(on.named('worldParts')) / KB).toBeLessThan(380); });
   it('nach einem Update an Regeln oder Texten bleiben Bibliothek, Figurenbau und alle Figurenpakete gültig', async () => {
     const b = await bundle('', (id, code) => (/\/src\/data\/patchnotes\.ts$/.test(id) ? `${code}\nconsole.info('neu');` : null)), kept = [...off.out.keys()].filter((f) => b.out.has(f)); expect(filesOf(b.html)).not.toEqual(filesOf(off.html));

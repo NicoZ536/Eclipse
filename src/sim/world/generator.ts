@@ -18,6 +18,7 @@ import { RoomCtx, Stage } from './gen/stage';
 import { makeRoom } from './gen/room';
 import { finalize } from './gen/validate';
 import { withCloths } from './early';
+import { setMaker } from './maker';
 import { withDoor } from './gen/annex';
 import { generateSea } from './gen/sea';
 import { DOORS_READY } from '../../data/doors';
@@ -99,3 +100,4 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
     spawn: { x: s.x, z: s.z, facing: Math.atan2(first.x - s.x, first.z - s.z) }, arena: b.slot === 'boss' ? { x: b.x, z: b.z, r: b.r } : null, ...(g.tower ? { tower: g.tower(plan) } : {}),
   };
 }
+setMaker(generateLevel);
