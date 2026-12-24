@@ -72,7 +72,7 @@ Gemessen mit dem Laufbot, je Auftrag und Ort ein Startwert, Helden ein Level üb
 - **Ausgeschaltet** gibt es kein Kapitel, keinen Auftrag, kein Gespräch und keine Belohnung. Die Ladegrenzen halten.
 - **Alte Spielstände:** Wer Nesrin schon besiegt hat, ist fertig und hat alle Belohnungen. Wer die Wüste nur offen hat, beginnt mit Abschnitt 1.
 - Im Browser quer (1280 × 720) und hochkant (393 × 852): Portal, Lauf, Karte, Abrechnung und Film.
-KOOP
+- **Gemeinsam über den echten Dienst** mit echten Browsern (`node e2e/kapitel-gemeinsam.mjs --etappen --nur sands_mirrors,sands_marshal,sands_lamps,sands_nesrin`): später dazukommen und zurückkehren, Gastgeber geht, zu viert mit Verbindungsabriss. Alle zwölf Fälle bestanden, die Karte war auf allen Geräten gleich. Zwei brauchten einen zweiten Anlauf, weil auf der Prüfmaschine nebenher anderes lief und ein Fenster zu langsam lud.
 
 ![Portal, Lauf, Karte und Abrechnung](kapitel-wueste.jpg)
 
@@ -81,6 +81,7 @@ KOOP
 - Safari, Firefox und echte Telefone sind ungeprüft.
 - In „Griffe für die Kurbeln“ pendelte der Bot auf einer von mehreren Karten der Höfe (`w_hoefe`, Startwert 505) zwischen zwei Räumen. Das liegt am Weg des Bots auf der alten Waldkarte.
 - Arkanist und Seelenrufer verlieren mit dem Bot etwa jeden vierten Auftrag; vor dem Kapitel war es auf freier Expedition ähnlich oder schlechter.
+- `tests/figures.morning.test.ts` (Mechthilds Webarme) fiel in einem vollen Testlauf einmal durch und war danach dreimal grün. Der Test hängt an einer zufälligen Ruhebewegung und gehört nicht zu diesem Kapitel.
 
 ## Vorschlag für die Patchnotes
 **Die Wüste am Leuchtturm hat jetzt ein eigenes Kapitel.** 15 Aufträge führen zu Nesrin: Folgt Kasimirs Spur, befreit die Lampenmacher und dreht das Licht des Leuchtturms auf alte Spiegel. Für jeden Abschnitt bekommt ihr etwas, das euch in der Wüste hilft. Und am Ende geht dort endlich wieder das Licht an.

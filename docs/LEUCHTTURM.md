@@ -1,5 +1,7 @@
 # Die Wüste am Leuchtturm – Arbeitsblatt für Etappe 4
 
+**Kapitel:** Die Wüste hat fünf Abschnitte und 15 Läufe bis zu Nesrin, mit der Auftragsart „Licht fangen“ und einer Belohnung je Abschnitt: `befunde/kapitel-wueste.md`.
+
 Verbindlich für alle, die an E4 bauen. Stil: `GRAFIKSTIL.md` Zeile „Die vergessene Wüste“ (Sand, Messing, Leinen; Dünen mit Rippeln, versandete Quader,
 Grüfte, Archive; Türkis und Gold). Koronakante Türkis. Rot nur an Angriffen. Keine Umfärbungen vorhandener Figuren, keine Platzhalter.
 Kennungen: Gebiet `lightsands`, Boss `light_keeper`, Zwischenboss `chain_marshal`, Rohstoff `sunglass` (Sonnenglas). Schalter: `LIGHT_READY` in `data/stages.ts`.

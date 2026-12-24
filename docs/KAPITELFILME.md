@@ -38,3 +38,6 @@ Aufbau immer gleich: Reesa gibt den Splitter ins Feuer · die Splitter finden si
 `src/film/chapters.ts` (Drehbuch) · `public/audio/film/k_*.mp3` (Stimme; Wortlaut mit Regie in `tools/audio/film.json`) · `src/film/shotsChapters.ts` (Kamera) · `src/render/film/sets/court.ts` (Hof) · Ergänzungen in `hill.ts`, `field.ts`, `heaven.ts` · `src/app/chapterFilm.ts` (wann, wer) · `tests/film.chapters.test.ts`
 
 Standbilder: `node e2e/film.mjs ziel.png --film k_woods --t 3,8,12,20` · Abspielen: `?debug&film=k_woods` · Zu zweit, mit verschiedenem Kapitelstand: `node e2e/kapitelende.mjs` · Bilder: `docs/befunde/kapitelfilm-*.jpg`
+
+## Ende der Wüste (Etappe 4)
+`f_sands`, 24 s, ohne Stimme: `src/film/sands.ts`, Schauplatz `src/render/film/sets/dunes.ts`. Bericht: `befunde/kapitel-wueste.md`.
