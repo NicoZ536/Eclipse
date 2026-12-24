@@ -8,12 +8,12 @@ export type QuestGift = 'gold' | 'essence' | 'region' | 'find';
 export interface QuestKindText { name: string; icon: string; /** Was zu tun ist und wie es endet */ how: string; gift: QuestGift | null }
 export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   traces: { name: 'Spurensuche', icon: 'eye', how: 'Findet drei Stellen und übersteht den Hinterhalt an der letzten.', gift: 'essence' },
-  free: { name: 'Befreiung', icon: 'unlock', how: 'Öffnet drei bewachte Käfige und bringt alle zurück zum Portal.', gift: 'gold' },
+  free: { name: 'Befreiung', icon: 'unlock', how: 'Öffnet drei bewachte Käfige. Die Befreiten helfen euch und gehen mit bis zum Ausgang.', gift: 'gold' },
   seals: { name: 'Siegel brechen', icon: 'void_rift', how: 'Gewinnt drei Kämpfe hinter verschlossenen Toren und entkommt den Verfolgern.', gift: 'region' },
   hunt: { name: 'Jagd', icon: 'markprey', how: 'Stellt einen starken Gegner, der zweimal vor euch flieht.', gift: 'find' },
-  escort: { name: 'Geleit', icon: 'duo', how: 'Geht zu drei Orten und beschützt dort euren Schützling. Bleibt bei ihm, sonst wartet er. Dann bringt ihr ihn zum Portal.', gift: 'gold' },
+  escort: { name: 'Geleit', icon: 'duo', how: 'Euer Schützling geht voraus zu drei Orten. Beschützt ihn dort und bringt ihn dann zum Ausgang.', gift: 'gold' },
   hold: { name: 'Feuer halten', icon: 'fire', how: 'Holt Brennholz. Danach verteidigt ihr das Feuer gegen sechs Angriffe und legt Holz nach, wenn es klein wird.', gift: 'essence' },
-  salvage: { name: 'Bergung', icon: 'chestbox', how: 'Tragt drei Lasten einzeln zum Karren und wehrt dort den letzten Angriff ab.', gift: 'region' },
+  salvage: { name: 'Bergung', icon: 'chestbox', how: 'Der Wagen fährt mit. Ladet unterwegs drei Lasten auf und verteidigt ihn am Ende.', gift: 'region' },
   dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren. Wer bleibt, bekommt mehr Lohn und stärkere Gegner.', gift: 'find' },
   boss: { name: 'Bosskampf', icon: 'crown', how: 'Geht zum Boss des Gebiets und besiegt ihn.', gift: null },
 };
@@ -22,7 +22,7 @@ export const kindName = (kind: QuestKind, keep?: QuestKeep): string => (kind ===
 /** Ablauf dieses Auftrags. Spuren und Siegel nennen ihr Ziel: Sonst wüsste niemand, wonach er suchen soll, und schlüge vergeblich auf eine Wurzel ein. */
 export function howOf(kind: QuestKind, text: Partial<Pick<QuestText, 'goal' | 'then' | 'keep'>> | undefined): string {
   const goal = text?.goal;
-  if (kind === 'escort' && goal) return `${goal}. Beschützt euren Schützling an drei Orten und bleibt bei ihm, sonst wartet er. Dann geht es zurück zum Portal.`;
+  if (kind === 'escort' && goal) return `${goal}. Euer Schützling geht voraus. Beschützt ihn an drei Orten und bringt ihn dann zum Ausgang.`;
   if (kind === 'traces' && goal) return `${goal}. Es sind drei Stellen, und an der letzten wartet ein Hinterhalt.`;
   if (kind === 'seals' && goal) return `${goal}. Dafür besiegt ihr an drei Orten die Wächter, dann entkommt ihr zum Portal.`;
   // Nicht überall wird ein Feuer gehalten: Am Tor der Zitadelle ist es ein Schloss, auf dem Marktplatz ein Portal.

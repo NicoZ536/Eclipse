@@ -40,6 +40,7 @@ export const citadel: ChapterDef = {
         ],
         why: 'Niemand weiß, wo die Kette der Sonne festgemacht ist. Ysolde glaubt, dass es im Dienstbuch der Sonnenhüter steht, und will selbst mitkommen.',
         mark: { look: 'bookshelf', prompt: '', npc: 'ysolde' },
+        talk: ['Das Haus der Sonnenhüter! Hier hat hundert Jahre lang niemand mehr ein Buch aufgeschlagen.', 'Wenn die beiden so ordentlich waren wie ich, steht alles nach Datum. Gleich nebenan geht es weiter!', 'Jetzt fehlt nur noch das Dienstbuch selbst. Es müsste im Kuppelsaal liegen!', 'Sie wollten nie jemandem wehtun. Kommt, das müssen die anderen erfahren!'],
         goal: 'Begleitet Ysolde zu den Regalen', found: ['Ysolde liest vor: „Die Kette hängt an zwei Ankern hinter dem Nordturm.“', 'Ysolde liest vor: „Den Schlüssel zum Nordturm hat der Kettenmeister.“', 'Ysolde liest leise: „Wir wollen niemandem wehtun. Bitte helft uns!“'],
         then: 'Bringt Ysolde zur Turmtreppe', won: 'Ysolde ist in Sicherheit. Jetzt wisst ihr, wo die Anker sind und wer den Schlüssel hat.',
       },
