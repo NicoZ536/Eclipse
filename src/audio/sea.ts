@@ -2,6 +2,7 @@
  * Klänge des Nebelmeers, bis eigene Aufnahmen da sind: alles aus vorhandenen Dateien, je mit passender Höhe.
  * Klangliste: docs/INHALTE.md, Abschnitt 6.
  */
+import { OAR, ownName } from './stages';
 import type { Sign } from './danger';
 import { PRIO, type Desk, type Scene } from './desk';
 /** Name, dB, Mindestabstand in s, Rate */ type Fx = [name: string, db: number, every: number, rate?: number];
@@ -43,7 +44,7 @@ export const SEA_CUES: Record<string, [say: string, hit: string]> = {
 export const SEA_MATERIAL: Record<string, string> = {
   wreck_sailor: 'mt_wet', shell_crab: 'mt_rock', storm_gull: 'mt_hide', anchor_hauler: 'mt_wet', fog_singer: 'mt_cloth', lure_fisher: 'mt_cloth', creek_eel: 'mt_wet', net_master: 'mt_cloth', fog_ringer: 'mt_cloth', wreck_bosun: 'mt_wet', fleet_captain: 'mt_plate', boat_hull: 'mt_bone',
 };
-const heard = (...fx: string[]) => [...new Set(fx.map((f) => SEA_FX[f]?.[0] ?? SEA_HIT[f]?.[0] ?? SEA_LAID[f]?.[0] ?? f))];
+const heard = (...fx: string[]) => [...new Set(fx.map((f) => ownName(f) ?? SEA_FX[f]?.[0] ?? SEA_HIT[f]?.[0] ?? SEA_LAID[f]?.[0] ?? f))];
 /** Was zu jedem Boss vor dem Kampf bereitliegen soll */
 export const SEA_EXTRA = {
   net_master: heard('net_row', 'mud_stuck', 'hs_skid', 'mb_chain_hit'), fog_ringer: heard('bell_ring', 'sound_crack', 'sound_lee', 'at_land'), wreck_bosun: heard('hull_wash', 'hull_break', 'splinter_hail', 'mast_fall', 'ab_hs_charge', 'hs_call2', 'at_land'),
@@ -63,6 +64,6 @@ export class Rowing {
   update(s: Scene, desk: Desk) {
     const i = (s.g.state.interactables ?? []).find((o) => o.kind === 'boat'); if (!i || i.state !== 1) { this.beat = this.n = 0; return; }
     const v = Number(i.data?.v) || 0; this.beat += s.dt * (0.6 + v * 0.62); const n = Math.floor(this.beat / STROKE); if (n === this.n) return; this.n = n; if (v < 0.4) return;
-    desk.play({ name: 'step_water', bus: 'world', prio: PRIO.back, at: { x: i.x, z: i.z }, db: 4 + Math.min(3, v * 0.5), rate: (n % 2 ? 0.74 : 0.8) + Math.min(0.12, v * 0.015) });
+    desk.play({ name: OAR, bus: 'world', prio: PRIO.back, at: { x: i.x, z: i.z }, db: Math.min(3, v * 0.5), rate: (n % 2 ? 0.95 : 1.02) + Math.min(0.12, v * 0.015) });
   }
 }

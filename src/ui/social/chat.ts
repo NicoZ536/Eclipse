@@ -39,7 +39,7 @@ export function chatPanel(ui: Ui, arg = ''): View {
 
   const drawTray = () => {
     quick.hidden = !tray; trayBtn.setAttribute('aria-expanded', String(tray)); trayBtn.hidden = ch === 'friend'; if (!tray || quick.childElementCount) return;
-    quick.append(...QUICK_PAGES.flat().map((id) => h('button.soc-quick', { type: 'button', 'data-fk': `q-${id}`, onclick: () => { ui.click(); if (ch !== 'friend') s.quick(id, ch); tray = false; stick = true; drawTray(); } }, icon(QUICK[id].icon), h('span', QUICK[id].short))));
+    quick.append(...QUICK_PAGES.flat().map((id) => h('button.soc-quick', { type: 'button', 'data-fk': `q-${id}`, onclick: () => { ui.audio.ui('ui_quick'); if (ch !== 'friend') s.quick(id, ch); tray = false; stick = true; drawTray(); } }, icon(QUICK[id].icon), h('span', QUICK[id].short))));
   };
   const channels = (): Child => (['near', 'party', 'friend'] as const).map((id) => { const n = id === 'friend' ? s.unread.friends : s.unread[id]; return h('button.tab', { type: 'button', role: 'tab', 'aria-selected': String(ch === id), 'data-fk': `ch-${id}`, onclick: () => { ui.audio.ui('ui_tab'); go(id); } }, h('span', CHANNEL[id].label), n && ch !== id ? h('b.badge', { 'aria-label': `${n} ungelesen` }, n > 99 ? '99' : n) : null); });
   const drawHead = () => {

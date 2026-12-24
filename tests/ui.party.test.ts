@@ -1,3 +1,4 @@
+import './packs.all';
 import { tintOf } from '../src/data/tints';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../src/contracts/sim';

@@ -216,7 +216,7 @@ class UiShell implements Ui {
   toast(text: string, tone: Tone = 'info') {
     const shown = [...this.toastBox.children] as HTMLElement[]; if (shown.some((e) => e.dataset.t === text && !e.classList.contains('out')) || this.epics.includes(text)) return;
     if (tone === 'epic' && shown.some((e) => e.classList.contains('epic'))) { this.epics.push(text); return; }
-    const el = h('div.toast', { class: tone, 'data-t': text }, text); this.toastBox.append(el); while (this.toastBox.children.length > 3) this.toastBox.firstElementChild!.remove(); this.tally();
+    const el = h('div.toast', { class: tone, 'data-t': text }, text); this.toastBox.append(el); if (tone === 'epic' && text.startsWith('Ziel erreicht')) this.audio.ui('ui_goal'); while (this.toastBox.children.length > 3) this.toastBox.firstElementChild!.remove(); this.tally();
     const stay = toastMs(text); setTimeout(() => el.classList.add('out'), stay);
     setTimeout(() => { el.remove(); this.tally(); const next = tone === 'epic' ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, stay + 300);
   }

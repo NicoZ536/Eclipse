@@ -173,7 +173,7 @@ export class App implements AppApi {
   }
   /** Bild der neuen Welt aufbauen, noch ohne hineinzugehen */
   private *raise(s: GameSession): LoadSteps {
-    const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
+    if (this.render.prepare) yield* this.render.prepare(); const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
     if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); if (this.render.raiseLevel) yield* this.render.raiseLevel(s.map, s); else this.render.setLevel(s.map);
     if (this.draft) try { yield* this.draft(s.map); } catch (e) { console.error('Karte vorzeichnen', e); } // dann zeichnet die Anzeige selbst
   }

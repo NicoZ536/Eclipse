@@ -18,7 +18,9 @@ Technik in `docs/ARCHITECTURE.md`, Abschnitt Audio. Hier: Herkunft, Besetzung, N
 3. `node tools/audiomanifest.mjs` erzeugt `src/audio/manifest.ts`. Es meldet fehlende, überzählige und ungemessene Dateien; ein Test vergleicht alles.
 4. Auslöser im Code oder Name in `tools/audio/offen.json`.
 
-**Ableiten statt aufnehmen:** `tools/audio/ableitungen.json` beschreibt, wie ein Klang aus vorhandenen Dateien entsteht (schneiden, umkehren, umstimmen, filtern, schichten, Faltung mit gerechneter Antwort). `cd tools/audio && python3 ableiten.py --nur <name>` baut ihn, danach Schritt 2 und 3. Was in einem Gefahrenzeichen `dg_*` oder in `pr_gold` steckt, bleibt auch hier tabu.
+**Ableiten statt aufnehmen:** `tools/audio/ableitungen.json` beschreibt, wie ein Klang aus vorhandenen Dateien entsteht (schneiden, umkehren, umstimmen, filtern, schichten, Faltung mit gerechneter Antwort). `cd tools/audio && python3 ableiten.py --nur <name>` baut ihn, danach Schritt 2 und 3. Was in einem Gefahrenzeichen `dg_*` oder in `pr_gold` steckt, bleibt auch hier tabu. Schichten mit `@` davor rechnet `synthese.py` (Glocken, Hörner, Pauke, Wind, Tropfen, Vögel); `bett: true` baut einen Klangteppich von 64 s.
+
+**Etappen:** Eigene Klänge der nachgelieferten Gebiete stehen in `src/audio/stages.ts` und ersetzen dort die Leihgaben, sobald die Etappe im Spiel ist. Wunschliste und Handgriffe: `docs/befunde/klang-etappen.md`.
 
 **Lieferung vom 23.12.2026** (110 Aufnahmen, 75 Klänge: Bosse, Gegner, Eliten): 66 Klänge mit 99 Dateien sind im Spiel, 61 davon neu, fünf ersetzen Fassungen älterer Klänge (`boss_hollow_stag_roar_1`, `eh_echo_1`, `sp_throw_1`, `sh_mark_1`, `wp_daggers_1/2/4`). Entfernt wurde keine Datei: Alles, was bisher vertrat, klingt noch an anderer Stelle. Nicht übernommen und warum: `docs/SOUNDDESIGN.md`, Abschnitt 14, „Offen“. Leise Aufnahmen (`hs_thorn_ripe`, `eh_hurt_3`) gleicht der Zielpegel aus, die Dateien sind unverändert.
 

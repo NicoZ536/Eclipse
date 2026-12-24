@@ -1,4 +1,5 @@
 /** Farbsätze für gleiche Klassen: Satz 0 unverändert, alle Sätze am selben Netz und Programm, Farben auseinanderzuhalten – auch bei Farbfehlsichtigkeit. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';

@@ -72,7 +72,7 @@ function route(p: Plan, l: GenLink, rng: Rng, style: 'organic' | 'ortho' | 'stra
     for (const q of sample(c, 2)) {
       if (q.x < 7 || q.z < 7 || q.x > p.w - 7 || q.z > p.h - 7) s += 40;
       for (const r of p.rooms) if (r !== a && r !== b) { const o = r.r + 5 + l.width / 2 - dist(q.x, q.z, r.x, r.z); if (o > 0) s += o * (r.slot === 'boss' ? 12 : 3); }
-      if (dist(q.x, q.z, a.x, a.z) > a.r + 2 && dist(q.x, q.z, b.x, b.z) > b.r + 2) for (const k of p.links) if (k.pts.length && k !== l) for (const o of k.pts) if (dist(o.x, o.z, q.x, q.z) < 7) s += 0.4;
+      if (dist(q.x, q.z, a.x, a.z) > a.r + 2 && dist(q.x, q.z, b.x, b.z) > b.r + 2) for (const k of p.links) if (k.pts.length && k !== l) for (const o of k.pts) if (Math.abs(o.x - q.x) < 7 && Math.abs(o.z - q.z) < 7 && dist(o.x, o.z, q.x, q.z) < 7) s += 0.4;
     }
     if (s < bs) { bs = s; best = c; }
   });

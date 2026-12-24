@@ -30,7 +30,7 @@
 .st-entry.far .rune,.st-entry.far .st-words b{opacity:.62}.st-entry.owned .rune{color:var(--good)}.st-entry[aria-pressed=true]{border-color:var(--moon)!important;box-shadow:inset 0 0 0 1px var(--moon);background:var(--slate-2)}@media(hover:hover){.st-entry:hover{background:var(--slate-2)}}
 .phone .st-entry{min-height:48px;padding:.3rem .55rem!important;gap:.6rem}.phone .st-entry .rune{width:2.1rem;height:2.1rem}.phone .st-entries{gap:.35rem}
 /* Fallen Bühne und Blatt auf dieselbe Fläche, zeigt das Telefon quer entweder die Person oder das Gewählte */
-.phone.land .station .window-body{grid-template-columns:minmax(0,41fr) minmax(0,59fr);padding-top:.3rem}.phone.land .st-scene,.phone.land .st-sheet{grid-area:1/1;padding:0 .8rem 0 0}.phone.land .st-main{grid-area:1/2;padding:0 0 0 .8rem;border-right:0}
+.phone.land .station .window-body{grid-template-columns:minmax(0,41fr) minmax(0,59fr);padding-top:.3rem}.phone.land .st-scene,.phone.land .st-sheet{grid-area:1/1;padding:0 .8rem 0 0}.phone.land .st-sheet{container:blatt/size}.phone.land .st-main{grid-area:1/2;padding:0 0 0 .8rem;border-right:0}
 .phone.land .st-scene{gap:.35rem}.phone.land .st-say h3{font-size:1.05rem}.phone.land .st-say p{margin-top:0;line-height:1.22;font-size:max(12px,.96rem)}
 .phone.land .station:is(.st-open,.st-fixed) .st-scene,.phone.land .station:not(.st-open,.st-fixed) .st-sheet{display:none}.phone .st-close{display:grid!important}
 .phone.land .station.tabbed .window-title h2{display:none}.phone.land .station .window-head{gap:.4rem}.phone.land .station .tab{padding-inline:.6rem}
@@ -48,7 +48,7 @@
 .phone.port .st-sheet .st-read{flex:0 1 auto}.phone.port .st-full .st-read{flex:1}.phone.port .st-sheet .sheet-bar{margin:-.3rem -.3rem 0;flex:none}
 .phone.port .st-foot{padding-top:.4rem;gap:.3rem .7rem}.phone.port .st-foot>p{font-size:max(12px,.92rem)}.phone.port .st-foot>p b{display:block}
 /* Tablet hochkant und schmale Fenster: Bild und Blatt nebeneinander, die Liste darunter */
-@media (max-width:1040px) and (min-height:760px){#ui:not(.phone) .station{height:min(100%,76rem)}#ui:not(.phone) .station .window-body{grid-template:minmax(0,42fr) minmax(0,58fr)/minmax(0,1fr) minmax(0,1fr)}#ui:not(.phone) .st-scene{grid-area:1/1;padding-bottom:.6rem}#ui:not(.phone) .st-sheet{grid-area:1/2;border-left:1px solid var(--edge);padding-bottom:.6rem}#ui:not(.phone) .st-main{grid-area:2/1/3/3;border:0;border-top:1px solid var(--edge);padding:.7rem 0 0}
+@media (max-width:1040px) and (min-height:760px){#ui:not(.phone) .station{height:min(100%,76rem)}#ui:not(.phone) .station .window-body{grid-template:minmax(min(24rem,52%),42fr) minmax(0,58fr)/minmax(0,1fr) minmax(0,1fr)}#ui:not(.phone) .st-scene{grid-area:1/1;padding-bottom:.6rem}#ui:not(.phone) .st-sheet{grid-area:1/2;border-left:1px solid var(--edge);padding-bottom:.6rem}#ui:not(.phone) .st-main{grid-area:2/1/3/3;border:0;border-top:1px solid var(--edge);padding:.7rem 0 0}
 #ui:not(.phone) .station.st-wide .st-scene{grid-area:1/1/2/3;padding-right:0}}
 
 /* PC mit großer Schrift: Im Archiv weichen die Zeichen der Reiter */
@@ -56,8 +56,13 @@
 /* Schmale Fenster: Titel und Splitter weichen den Reitern, Hinweise weichen den Tasten */
 @media (max-width:1040px){#ui:not(.phone) .station .window-title h2,#ui:not(.phone) .station .bl-purse>:nth-child(n+3){display:none}#ui:not(.phone) .station .tab>.icon,#ui:not(.phone) :is(.st-archive,.st-smithy) .bl-purse,#ui:not(.phone) .hb-links .bl-pips{display:none!important}#ui:not(.phone) .st-picture{min-height:4rem}#ui:not(.phone) .station .tab{padding-inline:.6rem}}
 @container (max-width:38rem){#ui:not(.phone) .station .tab{padding-inline:.35rem}#ui:not(.phone) :is(.st-archive .window-title,.st-training .bl-purse){display:none!important}}
+/* Wird die Bühne niedrig (große Schrift), weichen Zitat und jetzige Wirkung dem Ausbau, statt dass er in die Liste läuft */
+#ui:not(.phone) .st-scene{container:buehne/size}
+@container buehne (max-height:30rem){#ui:not(.phone) .st-say p{display:none}#ui:not(.phone) .st-picture{min-height:5rem}}
+@container buehne (max-height:24rem){#ui:not(.phone) .st-scene .st-picture{min-height:3.5rem}#ui:not(.phone) .st-scene .bl-steps:has(.next) :is(dt:first-child,dt:first-child+dd){display:none}#ui:not(.phone) .st-scene .bl-works{gap:.4rem}}
+
 @container (max-width:24rem){.st-foot>p{display:none}.st-foot{justify-content:space-between}}
-#ui.touch .station :is(.bl-chip,.btn,.bl-purse){min-height:44px}#ui.touch .alms-jumps .btn{min-width:44px}
+
 @media (max-height:600px){.phone.port .st-sanctuary .st-read>.bl-note:not(:has(.icon)){display:none}}
 
 /* ==== Händler: Auslage unter dem Tuch ==== */
@@ -78,7 +83,7 @@
 .stall-good:focus-visible{outline-offset:-2px}@media(hover:hover){.stall-good:hover .ware{transform:translateY(-3px)}}.stall-hook .ware{transition:transform .15s}
 .phone .stall-shelf{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:.7rem 0;padding-top:.9rem}.phone .stall-hook{height:102px}.phone .stall-good{padding:0 .3rem!important}.phone .stall-hook{margin:0 -.3rem}.phone .stall-name b{font-size:max(12px,.95rem)}.phone .stall-name small{font-size:max(12px,.82rem)}.phone .stall-gain{gap:0 .45rem;font-size:max(12px,.86rem)}.phone .stall-awning{height:1.6rem}.phone .stall-tag{right:.1rem}
 /* Waage */
-.stall-quick{flex:none;display:flex;align-items:center;gap:.4rem;padding-bottom:.5rem;border-bottom:1px solid var(--edge);color:var(--mist)}.stall-quick .bl-chip{flex:0 1 auto;min-width:0;min-height:2.6rem;padding:.2rem .6rem!important}.stall-quick .rgem{display:grid;place-items:center;width:30px;height:20px}.stall-quick .rk-mark{position:static}
+.stall-quick>span{white-space:nowrap}.stall-quick{flex:none;display:flex;align-items:center;gap:.4rem;padding-bottom:.5rem;border-bottom:1px solid var(--edge);color:var(--mist)}.stall-quick .bl-chip{flex:0 1 auto;min-width:44px;min-height:44px;padding:.2rem .6rem!important}.stall-quick .rgem{display:grid;place-items:center;width:30px;height:20px}.stall-quick .rk-mark{position:static}
 .phone .stall-quick{gap:.25rem}.phone .stall-quick>span{display:none}.phone .stall-quick .bl-chip{flex:1 1 0;min-height:44px;justify-content:center;gap:.2rem;padding:0!important}
 .stall-bag{flex:1;min-height:0}.stall-cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));gap:.65rem .5rem;padding:10px 5px .8rem 2px}.stall-bag .cell{width:100%;min-width:0;height:auto;aspect-ratio:1/1.2}.stall-bag .cell.locked{opacity:.4}
 .stall-bag .cell.sel{border-color:var(--gold)!important}.stall-bag .cell.sel::before{content:'';position:absolute;right:0;top:0;z-index:2;width:26px;height:26px;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 100%)}.stall-bag .cell.sel .c-better{color:var(--ink);background:none;top:1px;right:1px}
@@ -196,3 +201,4 @@
 .phone .yard-heroes{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:.45rem}.phone .yard-hero{grid-template-rows:132px auto}.phone .yard-hero .figure,.phone .yard-hero .figure svg{height:126px}.phone .yard-hero .yard-plate{min-height:58px}
 .phone .yard-bout{gap:.7rem;padding:.4rem .6rem}.phone .yard-dummy{height:112px}.phone .yard-bout>div{gap:.45rem}.phone .yard-shout{font-size:1rem;line-height:1.25}.phone .yard-arms{gap:.3rem}.phone .yard-arms .bl-chip{min-height:44px;padding:.2rem .5rem!important;font-size:max(12px,.92rem);gap:.3rem}.phone .yard-lessons{grid-template-columns:1fr;gap:.45rem}.phone .yard-lesson{padding:.6rem .7rem}.phone .yard-sign{width:38px;height:38px}.phone .yard-sign .icon{width:34px;height:34px}.phone .yard-chain i{width:26px;height:26px}.phone .yard-chain i.last{width:38px;height:38px}
 .phone.port .station.at-yard .st-scene{display:none}
+@container blatt (max-width:18rem){.phone.land .alms-act,.phone.land .alms-jumps{gap:.2rem}.phone.land .alms-act .btn{font-size:max(12px,.8rem)}.phone.land .alms-jumps .btn{padding-inline:.5rem}.phone.land .alms-act>.btn{padding-inline:.8rem;min-width:0}.phone.land .alms-act>.btn>.icon{display:none}}
