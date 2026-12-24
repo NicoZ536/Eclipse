@@ -64,11 +64,11 @@ describe('Im Lauf', () => {
   const stuck = (w: World, a: { x: number; z: number }, r: number) => solidAt(w.map, a.x, a.z) || allBodies(w.map).some((b) => bodyDist(b, a.x, a.z) < r);
   /** Festes auf begehbarem Grund in den Räumen */ const inside = (w: World) => w.map.props.filter((p) => p.collide > 0.35 && !solidAt(w.map, p.x, p.z) && w.room(p.x, p.z) >= 0);
   it('Truhen, Portale und Gänge erscheinen frei, auch wenn sie in einem Baum entstehen sollen', () => {
-    for (const region of ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'] as const) {
-      const { w } = world({ region, seed: 11, empty: true }), big = inside(w).filter((_, i) => i % 9 === 0).slice(0, 24), was = w.state.interactables.length; let jam = 0;
+    for (const region of ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'] as const) for (let off = 0; off < 9; off++) {
+      const { w } = world({ region, seed: 11, empty: true }), big = inside(w).filter((_, i) => i % 9 === off).slice(0, 24), was = w.state.interactables.length; let jam = 0;
       const props = takenOf({ props: w.map.props, interactables: [], gates: [], lights: [] });
       big.forEach((p, n) => { const kind = (['chest', 'exit_portal', 'tunnel'] as const)[n % 3]!, q = w.freeSpot(p.x, p.z, 1), i = w.addInteractable({ kind, x: q.x, z: q.z, rot: 0, radius: 1, state: 0, prompt: '', hold: 0, roomId: 0, data: { tier: 1 } }); if (props.hit(thingSpot(i)!)) jam++; expect(stuck(w, i, 0.3), `${region} ${kind}`).toBe(false); });
-      expect(w.state.interactables.length).toBe(was + big.length); expect(jam, region).toBeLessThanOrEqual(1);
+      expect(w.state.interactables.length).toBe(was + big.length); expect(jam, `${region}, Versatz ${off}`).toBe(0);
     }
   }, 60000);
   it('Gegner, Beute und Zurückgestoßene stehen nie in einem Körper', () => {

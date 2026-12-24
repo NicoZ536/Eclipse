@@ -40,6 +40,7 @@ Die Vollmessung fand auf dem Stand für Fassung 45 noch 41 Fälle auf 215 Karten
 - **Strenges Maß** (`close` in `gen/outline.ts`): rechnet die Unschärfe des Rasters ein, kennt die Standhöhe (Böschungen, Senken) und eine Stufe über 4,2 m. Für ausladende Bäume, Geländer und Getriebe gibt es feinere Umrisse (`FINE`).
 - **Ränder:** `seal.ts` stellt keine Steine mehr mit Gewalt. Wo keiner passt, schließt Gestrüpp, eine Wehe oder ein schmaler, aufrechter Stein die Lücke.
 - **Zuflucht:** Der Brunnen steht einen halben Meter weiter von der geborstenen Säule am Portalweg weg.
+- **Im Lauf:** Fanden Portal, Gang oder Lohntruhe im dichten Wald binnen sechs Metern im groben Raster nichts, standen sie doch im Baum. Jetzt folgt eine feinere Suche, im selben Raum bis zwölf Meter (`world/placing.ts`); der Test prüft neunmal so viele Stellen, ohne Ausnahme.
 - **Dauerhaft geprüft, Grenze null am Modell:** Zuflucht in allen Ständen, erste Mission, Gebiete (`world.overlap.test.ts`) und jeder Auftrag auf jedem Schauplatz (`world.overlap.quests.{a,b,c}.test.ts`).
 - **`FREIRAUM=1` ohne Teilangabe** schlägt jetzt fehl, ebenso eine Messung ohne Karten; `e2e/freiraum.mjs` endet bei jedem Fall mit Fehler.
 

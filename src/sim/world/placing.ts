@@ -11,11 +11,15 @@ const ROOMY: ReadonlySet<InteractableKind> = new Set<InteractableKind>(['chest',
 const props = new WeakMap<LevelMap, Taken>();
 const propsOf = (m: LevelMap): Taken => { let t = props.get(m); if (!t) props.set(m, (t = takenOf({ props: m.props, interactables: [], gates: [], lights: [] }))); return t; };
 
-/** Nächste Stelle, an der das Ding in nichts steckt, höchstens sechs Meter weiter; sonst der gewünschte Platz. */
+/** So weit darf es im selben Raum ausweichen, wenn dichter Wald oder Trümmer näher keinen Platz lassen */ const FAR = 12;
+/** Nächste Stelle, an der das Ding in nichts steckt: erst im groben Raster bis sechs Meter, dann feiner und weiter; sonst der gewünschte Platz. */
 export function roomFor<T extends Pick<Interactable, 'kind' | 'x' | 'z' | 'rot' | 'data' | 'radius'>>(w: World, i: T): T {
   if (!ROOMY.has(i.kind)) return i; const s = thingSpot(i); if (!s) return i;
-  const taken = propsOf(w.map), reach = s.shape.reach * s.scale, near = w.state.interactables.filter((o) => Math.abs(o.x - i.x) < reach + 7 && Math.abs(o.z - i.z) < reach + 7 && !(o.kind === 'breakable' && o.state)).map(thingSpot).filter((o): o is Spot => !!o), foot = Math.min(0.9, i.radius);
+  const taken = propsOf(w.map), reach = s.shape.reach * s.scale, near = w.state.interactables.filter((o) => Math.abs(o.x - i.x) < reach + FAR + 1 && Math.abs(o.z - i.z) < reach + FAR + 1 && !(o.kind === 'breakable' && o.state)).map(thingSpot).filter((o): o is Spot => !!o), foot = Math.min(0.9, i.radius);
   const free = () => !taken.hit(s) && !near.some((o) => jammed(s, o)); if (free()) return i;
-  for (let d = 0.4; d <= 6; d += 0.4) for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2 + d; s.x = i.x + Math.sin(a) * d; s.z = i.z + Math.cos(a) * d; if (isFree(w, s.x, s.z, foot) && w.map.solid[Math.floor(s.z) * w.map.w + Math.floor(s.x)] === 0 && free()) return { ...i, x: s.x, z: s.z }; }
-  return i;
+  const home = w.room(i.x, i.z), look = (step: number, turns: number, far: number, twist: number): T | null => {
+    for (let d = step; d <= far; d += step) for (let k = 0; k < turns; k++) { const a = (k / turns) * Math.PI * 2 + d * twist; s.x = i.x + Math.sin(a) * d; s.z = i.z + Math.cos(a) * d; if (isFree(w, s.x, s.z, foot) && w.map.solid[Math.floor(s.z) * w.map.w + Math.floor(s.x)] === 0 && (d <= 6 || w.room(s.x, s.z) === home) && free()) return { ...i, x: s.x, z: s.z }; }
+    return null;
+  };
+  return look(0.4, 16, 6, 1) ?? look(0.2, 32, FAR, 0) ?? i;
 }
