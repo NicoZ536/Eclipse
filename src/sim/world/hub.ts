@@ -9,9 +9,9 @@ import { angleTo, clamp, hypot } from '../../core/math';
 import { Regions } from '../registry';
 import { REGION_FROM } from '../../data/pace';
 import { REGION_GATE } from '../../data/regions';
-import { EARLY_REGIONS, LIGHT_READY, MORNING_READY, earlyFlag } from '../../data/stages';
+import { EARLY_REGIONS, LIGHT_READY, MORNING_READY, QUEST_GRIT, earlyFlag } from '../../data/stages';
 import { BELL_FLAG, BOSS_FLAG, LEARN, buildFlag, sawFlag, toldFlag, waitFlag } from '../../data/story/types';
-import { CHAPTERS, dueFlag } from '../../data/chapters';
+import { CHAPTERS, doneFlag, dueFlag } from '../../data/chapters';
 import { story, storyOf } from './api';
 import { pendingDialogs } from './dialogs';
 import { openHarbor } from './sea/harbor';
@@ -54,7 +54,8 @@ const canLearn = (w: World, p: Actor) => { const known = storyOf(w, p.id); retur
 /** In einem laufenden Kapitel nennt das Ziel den Auftrag, denn am Portal stehen mehrere. Zu mehreren wählt nur, wer eingeladen hat. */
 function questLine(w: World, region: RegionId): string | null {
   const c = CHAPTERS[region], p = w.players[0]!, known = storyOf(w, p.id); if (!c || w.players.length > 1 || !known.has(`chapter_${region}`)) return null;
-  const due = [...c.stages.map((s) => s.story), c.boss].find((q) => known.has(dueFlag(q.id))); return due ? `Wählt am Portal „${due.name}“` : 'Wählt am Portal einen Auftrag aus';
+  const due = [...c.stages.map((s) => s.story), c.boss].find((q) => known.has(dueFlag(q.id))); if (due) return `Wählt am Portal „${due.name}“`;
+  /** Ein neues Gebiet nach dem Ende heißt beim Namen, bis der erste Abschnitt geschafft ist: Am Portal stehen dann schon viele */ const fresh = region in QUEST_GRIT && !known.has(doneFlag(c.stages[0]!.story.id)); return fresh ? `Geht durch das Portal in ${inTo(region)}` : 'Wählt am Portal einen Auftrag aus';
 }
 const JORID = 'guest_lodge', inTo = (r: RegionId) => Regions.get(r).name.replace(/^D/, 'd');
 /** Hängt eine Jagd aus, nennt das Ziel sie: Jeder hat seinen eigenen Zettel, der erste mit einer Wahl geht vor (wie in der Mission). */

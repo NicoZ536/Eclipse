@@ -68,7 +68,7 @@ describe('Frostkrone', () => {
     reel.end(); await calm(); expect(a.screen).toBe('game'); expect(a.session).toBe(hub); for (let i = 0; i < 5; i++) a.frame(1 / 60); expect(reel.seen).toHaveLength(1);
   });
   it('der Abschluss kommt nach dem ersten Sieg über Edda und nur dann', async () => {
-    const reel = new Reel(), a = app(reel); await morning(a);
+    const reel = new Reel(), a = app(reel); await morning(a); a.profile.story.chapters!.frostcrown = { stage: 5, free: 0, have: 0, fails: 0, n: 0, log: [] }; // alle Abschnitte geschafft, Edda wartet
     for (const seen of [['f_close'], ['f_close']]) { expect(a.startExpedition('frostcrown', 'wanderer').ok).toBe(true); await calm(); const w = a.session.world; w.damage(null, w.spawnEnemy('frost_nurse', w.map.arena.x, w.map.arena.z, { level: 27 }), { amount: 1e9, flat: true, element: 'arcane' }); for (let i = 0; i < 30; i++) a.frame(1 / 60); w.endRun(true); for (let i = 0; i < 260; i++) a.frame(1 / 60); await calm(); expect(a.screen).toBe('result'); a.returnToHub(); await calm(); reel.end('skipped'); await calm(); expect(a.session.state.run.phase).toBe('hub'); expect(reel.seen).toEqual(seen); }
   });
 });
