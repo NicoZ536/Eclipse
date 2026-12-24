@@ -46,6 +46,15 @@ export const lurk = (k = 1): Add => (p, _t, u) => {
   if (u > 1) return; const w = bell(u, 0.08, 0.36, 0.82, 0.96) * k, a = u * PI * 6, s = Math.sin(a), q = Math.sin(a * 1.5 + 1);
   p[C.fR + 1]! += 0.2 * Math.max(0, s) * w; p[C.fL + 1]! += 0.2 * Math.max(0, -s) * w; p[C.hip]! += 0.045 * q * w; p[C.hip + 1]! -= 0.05 * w; p[C.hipR + 1]! += 0.1 * q * w; p[C.hipR + 2]! += 0.07 * q * w; p[C.chest + 1]! -= 0.1 * q * w; p[C.head + 2]! += 0.12 * s * w; p[C.head]! += 0.06 * w;
 };
+/** Anlauf auf vier oder sechs Beinen: scharrt zweimal, der Schädel sinkt, die Last rutscht in die Hinterhand */
+export const rake = (k = 1): Add => (p, t, u) => {
+  if (u > 1) return; const one = (a: number) => [bell(u, a, a + 0.08, a + 0.1, a + 0.17), bell(u, a + 0.13, a + 0.26, a + 0.27, a + 0.36)] as const, [l1, b1] = one(0.08), [l2, b2] = one(0.42), l = (l1 + l2) * k, b = (b1 + b2) * k, w = bell(u, 0.1, 0.7, 0.9, 0.985) * k;
+  p[C.fR + 1]! += 0.26 * l; p[C.fR + 2]! += 0.16 * l - 0.26 * b; p[C.hip + 1]! -= 0.08 * w; p[C.hip + 2]! -= 0.14 * w; p[C.hipR]! += 0.08 * w; p[C.hipR + 2]! += 0.06 * (l - b); p[C.chest]! += 0.1 * w + 0.06 * b; p[C.head]! += 0.14 * w; p[C.head + 2]! += 0.05 * Math.sin(t * 17) * w;
+};
+/** Last, die nach dem Schlag nachpendelt und den Leib mitzieht: Stein, Kette, Joch */
+export const tow = (k: number, f = 5.5): Add => (p, t, u) => { const w = bell(u, 1.4, 1.6, 2.3, 2.9) * k, s = Math.sin(t * f); p[C.hip]! += 0.05 * s * w; p[C.hipR + 2]! += 0.05 * s * w; p[C.chest + 1]! += 0.12 * Math.sin(t * f - 0.5) * w; p[C.R]! += 0.1 * Math.sin(t * f - 0.8) * w; p[C.head + 2]! += 0.08 * Math.sin(t * f - 1.2) * w; };
+/** Hält gegen etwas Stärkeres an (Strahl, Wind, Last): wird in Stößen zurückgeschoben und drückt wieder vor. Wirkt von `a` bis `b` in Clipzeit */
+export const brace = (k: number, a = 1.08, b = 1.95, f = 3.4): Add => (p, t, u) => { const w = bell(u, a, a + 0.12, b - 0.12, b) * k, s = Math.sin(t * f) * 0.7 + Math.sin(t * f * 1.73 + 1) * 0.3; p[C.hip + 2]! -= (0.07 + 0.08 * s) * w; p[C.hip + 1]! -= (0.06 + 0.03 * s) * w; p[C.spine]! += 0.06 * s * w; p[C.chest]! -= 0.12 * s * w; p[C.head]! += 0.08 * s * w; p[C.L + 1]! += (0.08 * s + 0.018 * Math.sin(t * 43)) * w; p[C.L + 2]! -= 0.08 * s * w; p[C.chest + 2]! += 0.018 * Math.sin(t * 39) * w; };
 /** Stich: holt in zwei Zügen aus, beim zweiten rutscht der hintere Fuß weg */
 export const draw = (k = 1): Add => (p, _t, u) => {
   if (u > 1) return; const a = bell(u, 0.14, 0.32, 0.36, 0.52) * k, b = bell(u, 0.5, 0.78, 0.92, 0.985) * k;

@@ -1,10 +1,6 @@
 /** Leben der acht Türwärter. Schläge und Haltungen stehen bei den Figuren; hier steht, womit jeder Anlauf nimmt und wie jeder wieder hochkommen will. */
-import { C } from '../anim/pose';
-import { also, type Add } from './bosses_labour';
-import { bell, cast, draw, heft, inhale, reelAs, scrape, swing, type Life } from './life_kit';
-
-/** Stein, Kette, Glocke: Die Last pendelt nach, bis sie steht, und zieht den Leib mit */
-const tow = (k: number, f = 5.5): Add => (p, t, u) => { const w = bell(u, 1.4, 1.6, 2.3, 2.9) * k, s = Math.sin(t * f); p[C.hip]! += 0.05 * s * w; p[C.hipR + 2]! += 0.05 * s * w; p[C.chest + 1]! += 0.12 * Math.sin(t * f - 0.5) * w; p[C.R]! += 0.1 * Math.sin(t * f - 0.8) * w; p[C.head + 2]! += 0.08 * Math.sin(t * f - 1.2) * w; };
+import { also } from './bosses_labour';
+import { cast, draw, heft, inhale, reelAs, scrape, swing, tow, type Life } from './life_kit';
 
 export const WARDEN_LIFE: Record<string, Life> = {
   // Gunnar: Der Bauch führt, der Stein zieht

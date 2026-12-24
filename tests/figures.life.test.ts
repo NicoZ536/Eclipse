@@ -9,13 +9,16 @@ import { fan, type Own } from '../src/render/figures/anim/clips';
 import { C, newPose } from '../src/render/figures/anim/pose';
 import { IDLE_ACTOR } from '../src/render/figures/figure';
 import { CAPTAIN_LIFE } from '../src/render/figures/models/life_captains';
+import { DESERT_LIFE } from '../src/render/figures/models/life_desert';
 import { FROST_LIFE } from '../src/render/figures/models/life_frost';
-import { aim, cast, draw, heft, inhale, landings, lurk, scrape, swing } from '../src/render/figures/models/life_kit';
+import { MODELS } from '../src/render/figures/models';
+import { aim, cast, draw, heft, inhale, landings, lurk, scrape, swing, type Life } from '../src/render/figures/models/life_kit';
 import { SOLDIER_LIFE } from '../src/render/figures/models/life_soldiers';
 import { WARDEN_LIFE } from '../src/render/figures/models/life_wardens';
 import { Abilities, Enemies } from '../src/sim/registry';
 
-const ALL = { ...FROST_LIFE, ...WARDEN_LIFE, ...CAPTAIN_LIFE, ...SOLDIER_LIFE }, BOSSES = Object.keys(ALL).filter((id) => ALL[id]!.stagger), MOBS = Object.keys(ALL).filter((id) => !ALL[id]!.stagger), V = () => new THREE.Vector3(), JOINTS = ['hips', 'chest', 'head', 'handR', 'handL'];
+/** Tafeln dürfen Figuren nennen, deren Etappe auf diesem Zweig noch fehlt */
+const ALL = Object.fromEntries(Object.entries({ ...FROST_LIFE, ...WARDEN_LIFE, ...CAPTAIN_LIFE, ...SOLDIER_LIFE, ...DESERT_LIFE }).filter(([id]) => id in MODELS)) as Record<string, Life>, BOSSES = Object.keys(ALL).filter((id) => ALL[id]!.stagger), MOBS = Object.keys(ALL).filter((id) => !ALL[id]!.stagger), V = () => new THREE.Vector3(), JOINTS = ['hips', 'chest', 'head', 'handR', 'handL'];
 /** Spielt eine Aktion und liest nach jedem Bild die Gelenke */
 function film(id: string, act: string, clip: string, [w, a, r]: [number, number, number], len: number, fps: number, dead = false) {
   const who = { ...IDLE_ACTOR, id: 7, kind: 'enemy', team: 'foes', defId: id, stats: { maxHp: 100 }, hp: 100, anim: { clip: 'idle', t: 0, dur: 0, seq: 1 } } as unknown as Actor, f = createFigure(who, qualityFor('high')), dt = 1 / fps; for (let i = 0; i < fps * 0.6; i++) f.update(who, dt, null);
