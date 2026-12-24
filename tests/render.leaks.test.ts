@@ -7,6 +7,10 @@ import { ITEM_BASES as BASES } from '../src/data/items/bases';
 import { cachedModels, createPreviewFigure, figureModel } from '../src/render/figures';
 import { knownShadow } from '../src/render/figures/core/shadow';
 import { qualityFor } from '../src/render/quality';
+import { navOf } from '../src/sim/ai/nav';
+import { World } from '../src/sim/World';
+import { Space } from '../src/ui/hud/space';
+import { setupFor, spec } from './helpers';
 
 describe('Heldenmodelle', () => {
   it('was aus dem Vorrat fällt, geht auch von der Grafikkarte: gleich oder mit dem letzten Träger', () => {
@@ -15,5 +19,21 @@ describe('Heldenmodelle', () => {
     for (const [i, l] of looks.entries()) { const f = i ? createPreviewFigure('shade', l, q) : kept, m = figureModel('shade', l, 1); for (const g of [m.geometry, knownShadow(m.solid ?? m.geometry)]) if (g && !open.has(g)) { open.set(g, i); g.addEventListener('dispose', () => open.delete(g)); } if (i) f.dispose(); }
     const live = new Set([...cachedModels()].flatMap((m) => [m.geometry, knownShadow(m.solid ?? m.geometry)])); expect([...open].filter(([g]) => !live.has(g)).map(([, i]) => i).every((i) => i === 0)).toBe(true); expect(open.has(first.geometry)).toBe(true); // das getragene bleibt …
     kept.dispose(); expect(open.has(first.geometry)).toBe(false); // … bis es keiner mehr trägt
+  });
+});
+
+/** Wie oft greift `fn` zu Listenfunktionen, die eine Funktion oder eine neue Liste brauchen? Der Speicherstand selbst taugt hier nicht: V8 legt für jede Kommazahl ein Kästchen an, Safari nicht. */
+function helpers(fn: () => void): Record<string, number> {
+  const P = Array.prototype as unknown as Record<string, (...x: unknown[]) => unknown>, seen: Record<string, number> = {}, was = { ...Object.fromEntries(['some', 'every', 'filter', 'map', 'sort', 'push', 'find', 'reduce', 'slice'].map((k) => [k, P[k]!])) };
+  try { for (const k in was) P[k] = function (...x) { seen[k] = (seen[k] ?? 0) + 1; return was[k]!.apply(this, x); }; fn(); } finally { for (const k in was) P[k] = was[k]!; } return seen;
+}
+describe('Müll je Bild', () => {
+  it('die Platzsuche der Anzeige legt nichts an, auch wenn sie lange sucht', () => {
+    const s = new Space(); s.w = 852; s.h = 393; s.discs.push({ x: 426, y: 196, r: 150 }, { x: 120, y: 300, r: 90 }, { x: 760, y: 300, r: 90 }); const o = { x: 426, y: 196 };
+    expect(helpers(() => { s.nearest(o, 18, 0.9); })).toEqual({}); expect(Math.hypot(o.x - 426, o.y - 196)).toBeGreaterThan(150);
+  });
+  it('ein Wegpunkt kostet einen Punkt, nicht eine Liste', () => {
+    const w = new World(spec('woods', 3)), n = navOf(w), r = w.map.rooms, a = w.freeSpot(r[0]!.x, r[0]!.z, 0.5), b = w.freeSpot(r[1]!.x, r[1]!.z, 0.5); w.addPlayer(setupFor('guardian')); w.step(); let p: { x: number; z: number } | null | undefined; n.waypoint(a.x, a.z, b.x, b.z, 0.5); // beim ersten Mal entsteht das Wegenetz
+    expect(helpers(() => { p = n.waypoint(a.x, a.z, b.x, b.z, 0.5); })).toEqual({}); expect(p).toBeTruthy(); expect(Math.hypot(p!.x - b.x, p!.z - b.z)).toBeLessThan(Math.hypot(a.x - b.x, a.z - b.z));
   });
 });
