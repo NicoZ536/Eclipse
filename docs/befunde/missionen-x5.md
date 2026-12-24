@@ -28,6 +28,9 @@ Quer: Traualtar, Orgelkammer, Trockenplatz, Wunschbrunnen, große Küche, Salzbe
 Hochformat (393×852): Tempelküche, Wasserorgel, Kapellengarten.
 ![Im Spiel, hoch](missionen-x5-hoch.jpg)
 
+Höhepunkte: gestreutes Salz, Jawort am Altar, nasse Laken, fallende Sterne.
+![Höhepunkte](missionen-x5-hoehepunkte.jpg)
+
 ## Gemessen
 Weg = Fußweg auf der fertigen Karte. Mensch = aus Bot-Läufen umgerechnet, nicht mit Menschen gemessen (`tests/human.ts`): vier Klassen mit je zwei Startwerten und Grundausrüstung. Deckung = Ähnlichkeit mit dem nächsten Umriss im Heiligtum (Grenze 0,6).
 
@@ -45,12 +48,11 @@ Weg = Fußweg auf der fertigen Karte. Mensch = aus Bot-Läufen umgerechnet, nich
 - `missions.shape`, `missions.sanctum`, `missions.saves`, `core.exact`, `world.same`, `world.quests.dress`, die Kapitelprüfungen und ein Drittel der Auftragskarten aus `world.overlap` lokal grün; den Rest prüft die CI.
 - Nichts steckt ineinander: alle sieben Karten mit drei Startwerten am gezeichneten Modell gemessen, 0 Treffer.
 - Jeder Höhepunkt ist in jedem der 56 gewerteten Läufe gekommen.
-- Jeder der 49 Räume quer angesehen, drei davon auch hoch.
+- Jeder der 51 Räume quer angesehen, drei davon auch hoch. Sechs Höhepunkte im laufenden Spiel angesehen, der des Tempelkochs fehlt (die Aufnahme kam zu früh).
 - Zwei Läufe mit der ersten Fassung gingen bei `sanctum_stars` verloren, einer bei `sanctum_cook`. Danach hat der Koch weniger Leben und Fässer statt Brutkernen, und die fallenden Sterne helfen länger und heilen ein wenig.
 
 ## Offen
 - **Spielzeit:** Vier Aufträge liegen im Mittel über 9 Minuten, am weitesten `sanctum_blankets` und `sanctum_salt` (10,7). Der Hüter braucht am längsten, wie bei den vorhandenen Aufträgen. In ganzen Laufbahnen war die Ausrüstung bisher besser und die Zeit meist kürzer; mit diesen Aufträgen ist das noch nicht gemessen.
 - **Dunkle Stunde:** Wer in der Sternenkuppel nach dem ersten Riss heimkehrt, sieht den Höhepunkt nicht. So ist es auch beim Schwarzen Becken.
-- **Aussehen der Höhepunkte:** Sie sind in der Simulation geprüft, aber nicht einzeln im Bild festgehalten.
 - **Nicht geprüft:** Spiel mit Menschen, auf einem echten Telefon und eigens zu mehreren (dafür gelten die allgemeinen Prüfungen).
 - **Hinweis für andere Gebiete:** Die Böden ab `snow` in `GROUND` zeichnet das Grundspiel als Holzdielen, solange die Etappen gesperrt sind. In Kapitelkarten nur Beläge bis `wood` benutzen.
