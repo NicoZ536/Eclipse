@@ -19,6 +19,17 @@ export function stagesFixed(want = process.env.VITE_ETAPPEN ?? ''): Plugin {
 }
 
 /**
+ * Die Helfer bauen nur Karten und Modelle (app/charts.worker, app/props.worker). An den Regeln hängen dort auch alle Gespräche der Bewohner, rund 40 kB, die niemand liest: Sie fallen weg.
+ * Fragt der Kartenbau doch einmal danach, wirft das: Der Helfer gilt dann als ausgefallen, und der Browser baut die Karte selbst, statt still eine andere zu liefern als der Server.
+ */
+export function withoutTalks(): Plugin {
+  return {
+    name: 'helfer-ohne-gespraeche', apply: 'build', enforce: 'pre',
+    load(id) { return /\/src\/data\/npcs\/index\.ts$/.test(id) ? "const none = () => { throw new Error('Im Helfer gibt es keine Bewohner (tools/bau.ts, withoutTalks)'); };\nexport const npcById = none, NPCS = [], HUB_NPCS = [];" : null; },
+  };
+}
+
+/**
  * Schichten des Programms. Der Name jeder Datei hängt an ihrem Inhalt, auch an den Namen der Dateien darunter: Was sich oft ändert, darf darum nie unter dem liegen, was selten wechselt.
  * `three` ändert sich nur mit der Bibliothek, `grund` (Figurenbau, Formen, Stoffe) selten; die Figurenpakete brauchen nur diese beiden. Ein Update an Regeln, Texten oder Oberfläche lässt sie alle im Zwischenspeicher gültig.
  */

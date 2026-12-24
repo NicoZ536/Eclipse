@@ -22,7 +22,7 @@ import { isFree, resolveAt } from '../sim/movement';
 import { activate, inWorldOf, removeCharacter, startWorld } from '../meta/worlds';
 import { LocalSession } from './LocalSession';
 import { settleChart } from './chart';
-import { charts } from './charts';
+import { MAKER_MS, chartReady, chartSoon, charts } from './charts';
 import { PropsAhead } from './props';
 import { waitFor } from '../render/figures/core/tables';
 import { Loader, STILL, type LoadSteps } from './loading';
@@ -114,7 +114,7 @@ export class App implements AppApi {
   /** Es kommt anders: Was gerade lädt, gilt nicht mehr. true = es lud etwas */
   private unload(): boolean { if (!this.loader.busy) return false; this.loader.drop(); this.unveil(); return true; }
   /** Eine gemeinsame Welt ist angekündigt. Kommt zuerst noch eine Abrechnung, bleibt diese stehen; geht die eigene Mission nur um, bleibt alles, wie es ist. */
-  private roomSoon(spec: MapSpec): Promise<void> | null { if (this.later || !this.loader.curtain || this.continues(spec)) return null; this.makeWay(); this.veil(); return this.loader.announce({ place: spec.regionId }); }
+  private roomSoon(spec: MapSpec): Promise<void> | null { if (this.continues(spec)) return null; const map = chartSoon(spec); if (this.later || !this.loader.curtain) return map; this.makeWay(); this.veil(); const shown = this.loader.announce({ place: spec.regionId }); return map ? Promise.all([shown, map]).then(() => {}) : shown; }
   /** Zu Hause ankommen, wenn der Aufbau scheitert: Der Lauf davor ist verbucht, ein Platz im Raum bleibt bestehen. */
   private loadFailed(e: unknown, room: boolean) {
     console.error('Laden', e); this.unveil(); try { this.setSession(null); } catch { this.session = null; } this.turn('title');
@@ -165,7 +165,7 @@ export class App implements AppApi {
   /** Baut die Welt auf und wechselt erst dann hinein: Bis dahin gilt für alle anderen Teile die bisherige. */
   private *build(make: () => GameSession, spec?: MapSpec): LoadSteps { if (spec) yield* this.charted(spec); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.enter(s, sent); }
   /** Fehlt die Karte noch, rechnet sie der Helfer zu Ende, statt dass der Hauptfaden dafür stillsteht. */
-  private *charted(spec: MapSpec): LoadSteps { charts.want(spec); yield* waitFor(() => charts.has(spec) || charts.off, CHART_MS); }
+  private *charted(spec: MapSpec): LoadSteps { charts.want(spec); yield* waitFor(() => charts.has(spec) || charts.off, CHART_MS); yield* waitFor(() => chartReady(spec), MAKER_MS); }
   /** Solange ein Film läuft, eilt nichts: Erst steht seine eigene Bühne (beide teilen sich Probefiguren und Hauptfaden), dann baut der Helfer die Requisiten fertig. */
   private *furnished(spec: MapSpec): LoadSteps {
     const r = spec.regionId; this.furnish([r], spec); yield* waitFor(() => theDeck.now?.stage !== 'building' || !this.prolog?.filming, STAGE_MS);
