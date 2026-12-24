@@ -16,3 +16,41 @@ Freie Aufträge stehen in jeder der fünf Etappen zur Wahl. Kein Text setzt daru
 | `sanctum_stars` | Ysolde | Drei Risse verschlucken die gemalten Sterne, die sie abzeichnen will | Sternensaal, Rundweg unter der Kuppel | Dunkle Stunde | levers, lure, falling | Die geretteten Sterne lösen sich von der Decke und fallen auf die Gegner |
 
 **Auf Ähnlichkeit geprüft.** Sieben verschiedene Arten, sieben Folgen, die es im Kapitel noch nicht gibt. Verworfen: ein Badehaus (steht schon hinter einer der Türen), ein Orgelstoß, der alle umwirft (wie die große Glocke), ein Harpunier in der eigenen Leine (wie der Netzfischer), Tinte aus der Färberei (wie die Farbbottiche in Valtheris).
+
+## Geliefert
+- Texte: `src/data/chapters/sanctum.ts` (Vorrat, hinten angehängt), Grundrisse: `gen/sections/sanctum.ts`, Räume und Umland: `gen/regions/sanctum_places5.ts`, Höhepunkte: `quests/moments/sanctum.ts`.
+- Neuer benannter Gegner: `temple_cook`, der Tempelkoch.
+- Bestehende Aufträge, Kennungen, `pace.ts` und Spielstände sind unverändert. Wie viele Aufträge eine Etappe verlangt, stellt eine andere Session ein.
+
+![Karten](missionen-x5-karten.jpg)
+Quer: Traualtar, Orgelkammer, Trockenplatz, Wunschbrunnen, große Küche, Salzbecken, Sternenkuppel.
+![Im Spiel, quer](missionen-x5-spiel.jpg)
+Hochformat (393×852): Tempelküche, Wasserorgel, Kapellengarten.
+![Im Spiel, hoch](missionen-x5-hoch.jpg)
+
+## Gemessen
+Weg = Fußweg auf der fertigen Karte. Mensch = aus Bot-Läufen umgerechnet, nicht mit Menschen gemessen (`tests/human.ts`): vier Klassen mit je zwei Startwerten und Grundausrüstung. Deckung = Ähnlichkeit mit dem nächsten Umriss im Heiligtum (Grenze 0,6).
+
+| Auftrag | Weg (m) | Deckung | Mensch im Mittel (min) | kürzester bis längster Lauf | Siege |
+|---|---|---|---|---|---|
+| `sanctum_wedding` | 227 | 0,35 | 9,4 | 7,0–12,9 | 8/8 |
+| `sanctum_organ` | 141 | 0,53 | 8,1 | 5,8–10,1 | 8/8 |
+| `sanctum_blankets` | 165 | 0,31 | 10,7 | 8,4–12,8 | 8/8 |
+| `sanctum_wells` | 239 | 0,34 | 9,4 | 7,0–12,8 | 8/8 |
+| `sanctum_cook` | 163 | 0,42 | 7,3 | 5,6–9,1 | 8/8 |
+| `sanctum_salt` | 151 | 0,42 | 10,7 | 7,1–14,7 | 8/8 |
+| `sanctum_stars` | 193 | 0,43 | 9,0 | 7,2–13,6 | 8/8 |
+
+## Geprüft
+- `missions.shape`, `missions.sanctum`, `missions.saves`, `core.exact`, `world.same`, `world.quests.dress`, die Kapitelprüfungen und ein Drittel der Auftragskarten aus `world.overlap` lokal grün; den Rest prüft die CI.
+- Nichts steckt ineinander: alle sieben Karten mit drei Startwerten am gezeichneten Modell gemessen, 0 Treffer.
+- Jeder Höhepunkt ist in jedem der 56 gewerteten Läufe gekommen.
+- Jeder der 49 Räume quer angesehen, drei davon auch hoch.
+- Zwei Läufe mit der ersten Fassung gingen bei `sanctum_stars` verloren, einer bei `sanctum_cook`. Danach hat der Koch weniger Leben und Fässer statt Brutkernen, und die fallenden Sterne helfen länger und heilen ein wenig.
+
+## Offen
+- **Spielzeit:** Vier Aufträge liegen im Mittel über 9 Minuten, am weitesten `sanctum_blankets` und `sanctum_salt` (10,7). Der Hüter braucht am längsten, wie bei den vorhandenen Aufträgen. In ganzen Laufbahnen war die Ausrüstung bisher besser und die Zeit meist kürzer; mit diesen Aufträgen ist das noch nicht gemessen.
+- **Dunkle Stunde:** Wer in der Sternenkuppel nach dem ersten Riss heimkehrt, sieht den Höhepunkt nicht. So ist es auch beim Schwarzen Becken.
+- **Aussehen der Höhepunkte:** Sie sind in der Simulation geprüft, aber nicht einzeln im Bild festgehalten.
+- **Nicht geprüft:** Spiel mit Menschen, auf einem echten Telefon und eigens zu mehreren (dafür gelten die allgemeinen Prüfungen).
+- **Hinweis für andere Gebiete:** Die Böden ab `snow` in `GROUND` zeichnet das Grundspiel als Holzdielen, solange die Etappen gesperrt sind. In Kapitelkarten nur Beläge bis `wood` benutzen.
