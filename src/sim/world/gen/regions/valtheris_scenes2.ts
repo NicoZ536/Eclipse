@@ -15,7 +15,9 @@ export const paving = (l: GenLink) => (l.kind === 'main' ? G.tile : G.path);
 export const bends = (pts: Pt[]): Pt[] => pts.filter((q, i) => { const p = pts[i - 1], n = pts[i + 1]; return !p || !n || Math.abs((q.x - p.x) * (n.z - q.z) - (q.z - p.z) * (n.x - q.x)) > 0.01; });
 /** Zellen eines rechtwinkligen Straßenzugs mit scharfen Ecken. */
 export function street(c: MapCanvas, line: Pt[], half: number, fn: (i: number) => void) {
-  for (let k = 1; k < line.length; k++) { const a = line[k - 1]!, b = line[k]!, m = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, hw = Math.abs(a.x - b.x) / 2 + half, hd = Math.abs(a.z - b.z) / 2 + half; c.each(sdBox(m.x, m.z, hw, hd), m, Math.max(hw, hd) + 1, 0, fn); }
+  for (let k = 1; k < line.length; k++) { const a = line[k - 1]!, b = line[k]!, m = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+    if (Math.abs(a.x - b.x) > 0.01 && Math.abs(a.z - b.z) > 0.01) { const len = hypot(a.x - b.x, a.z - b.z) / 2 + half * 0.6; c.each(sdBox(m.x, m.z, half, len, Math.atan2(b.x - a.x, b.z - a.z)), m, len + half + 1, 0, fn); continue; } // schräg, nur in Auftragsabschnitten
+    const hw = Math.abs(a.x - b.x) / 2 + half, hd = Math.abs(a.z - b.z) / 2 + half; c.each(sdBox(m.x, m.z, hw, hd), m, Math.max(hw, hd) + 1, 0, fn); }
 }
 /** Rauschen an einer Zelle */
 export const grain = (c: MapCanvas, i: number, size: number, salt: number) => c.noise(i % c.w, (i / c.w) | 0, size, salt);
