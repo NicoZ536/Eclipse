@@ -43,13 +43,14 @@ describe.each(MINE)('Kapitel %s', (region, before) => {
     }
   });
   it('bietet in jeder Etappe einen Auftrag in einem früheren Gebiet an; er zählt für dieses Kapitel', () => {
-    const { p, c: me } = hero(region, before); let trips = 0; for (let i = 0; i < 40 && !chapterView(p, region)!.done; i++) {
-      const v = chapterView(p, region)!, away = v.offers.filter((o) => o.region !== region); expect(v.offers.length, `${i}`).toBe(3); if (v.step!.due) expect(away).toHaveLength(0); else if (trips++ < 6) expect(away, `${i}`).toHaveLength(1);
-      const o = away[0] ?? v.offers[0]!; expect(!!o.spec.long).toBe(o.spec.step !== 'free' && !!siteOf(o.spec.site)?.long); /* eigene Abschnitte haben schon ihre Länge */ if (!away[0]) { book(p, me, region, o.spec); continue; }
+    const { p, c: me } = hero(region, before); let trips = 0, went = -1; for (let i = 0; i < 40 && !chapterView(p, region)!.done; i++) {
+      // Jeder Rückweg hat nur noch seinen einen Ort und kommt so bald nicht wieder: Wer je Etappe einen macht, bekommt auch in jeder einen angeboten
+      const v = chapterView(p, region)!, away = v.offers.filter((o) => o.region !== region); expect(v.offers.length, `${i}`).toBe(3); if (v.step!.due) expect(away).toHaveLength(0); else if (went !== v.stage) expect(away, `Etappe ${v.stage}`).toHaveLength(1);
+      const o = (went !== v.stage ? away[0] : undefined) ?? v.offers.find((q) => q.region === region)!; if (o === away[0]) { went = v.stage; trips++; } expect(!!o.spec.long).toBe(o.spec.step !== 'free' && !!siteOf(o.spec.site)?.long); /* eigene Abschnitte haben schon ihre Länge */ if (o !== away[0]) { book(p, me, region, o.spec); continue; }
       expect(o.spec.chapter).toBe(region); expect(o.spec.level).toBe(c.stages[v.stage]!.level); expect(questFor(p, o.region, 'wanderer', o.spec.id)).toEqual(o.spec); expect(questFor(p, o.region, 'wanderer')).toBeNull(); expect(questFor(p, region, 'wanderer', o.spec.id)!.id).not.toBe(o.spec.id);
       const old = structuredClone(p.story.chapters?.[o.region]), s = book(p, me, o.region, o.spec); expect(s.quest?.complete).toBe(true); expect(p.story.chapters?.[o.region]).toEqual(old); expect(chapterView(p, region)!.free).toBe(v.free + 1);
     }
-    expect(chapterView(p, region)!.done).toBe(true);
+    expect(chapterView(p, region)!.done).toBe(true); expect(trips).toBeGreaterThanOrEqual(5);
   });
   it('erfüllt den Wunsch des Bewohners genau einmal', () => {
     const { p, c: me } = hero(region, before), wish = c.wish!.quest.id; let offered = 0;
