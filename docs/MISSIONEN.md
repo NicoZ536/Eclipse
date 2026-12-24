@@ -221,6 +221,8 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `cit_lanterns`: Brennt eine Laterne, läuft das Licht von selbst den Gang entlang bis zum nächsten Ziel, eine Laterne nach der anderen.
 ### Frostkrone (Etappe 1)
 - `frost_sled`: Auf dem letzten Stück legt sich der Sturm, und die Laternen am Weg gehen vor dem Schlitten eine nach der anderen von selbst an.
+- `frost_soup`: Wer Suppe bekommen hat, kommt mit nach oben. In der letzten Schlacht werfen alle Schaufler Schneebälle, bis die Gegner festfrieren.
+- `frost_edda`: Kleine, frische Fußspuren laufen vor den Helden durch den Schnee und enden im Hof neben dem leeren Schlitten.
 
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:

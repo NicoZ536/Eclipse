@@ -13,7 +13,7 @@ import { quiet, unrest } from '../src/sim/world/quiet';
 import { setupFor, spec } from './helpers';
 import { playRun } from './world.bot';
 
-const quest = (site = 'f_tal', id = 'frost_soup') => ({ id, kind: 'sled' as const, step: 'free' as const, stage: 0, level: 26, site });
+const quest = (site = 'f_tal', id = 'frost_soup') => ({ id, kind: 'sled' as const, step: 'free' as const, stage: 0, level: 26, site, ...(site.startsWith('q_') ? {} : { beats: ['guard', 'guard', 'guard'] }) /* die Regeln des Schlittens für sich; Abläufe im letzten Test */ });
 const start = (heroes = 1, story: string[] = []) => { const w = new World({ ...spec('frostcrown', 101), quest: quest() }), ps = Array.from({ length: heroes }, (_, i) => w.addPlayer({ ...setupFor(CLASS_IDS[i]!), story })); w.step(); return { w, ps, p: ps[0]!, q: questOf(w), m: w.mem.sled, sled: w.state.interactables.find((i) => i.data.sled)! }; };
 const calm = (w: World) => { w.state.actors = w.state.actors.filter((a) => a.team === 'heroes'); w.mem.fights = []; };
 const put = (a: Actor, p: { x: number; z: number }) => { a.x = a.px = p.x; a.z = a.pz = p.z; };
@@ -58,4 +58,9 @@ describe('Schlittenzug', () => {
     let moves = 0, last = -1; const r = playRun({ region: 'frostcrown', seed: 505, cls: 'guardian', level: 28, boost: 1.6, maxMin: 25, quest: quest('f_pass'), move: (w) => { const q = questOf(w); if (!q.done || q.done === last || q.complete || !quiet(w)) return null; last = q.done; moves++; const a = w.players[0]!, n = new World({ ...w.state.spec }, w.map), b = n.addPlayer(structuredClone(a.setup!)); takeHandover(n, b, readHandover(JSON.parse(JSON.stringify({ v: 1, ticket: 't', characterId: 'c', rev: 1, openRun: 'r', ...giveHandover(w, a.id) })))!, { repair: repairItem, known: new Set() }); n.addCompanion(b.id, 'c_healer', b.level); return { w: n, heroes: [b] }; } });
     expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); expect(moves).toBeGreaterThan(0);
   }, 180_000);
+  it.each([['frost_soup', 1], ['frost_soup', 4], ['frost_sled', 2]] as const)('%s auf dem eigenen Abschnitt zu %i: Abläufe, dann ohne Sturm in den letzten Raum, dort endet es', (id, n) => {
+    const legs = new Set<string>(), storms: number[] = []; let crew = 0; const r = playRun({ region: 'frostcrown', seed: 404, party: CLASS_IDS.slice(0, n), level: 28, boost: 1.6, maxMin: 25, quest: quest(`q_${id}`, id), watch: (w) => { const q = questOf(w); legs.add(w.state.run.objective.replace(/ [(·].*/, '')); if (w.mem.sled.wait <= 0) storms.push(q.done); crew = Math.max(crew, w.mem.moment?.crew?.length ?? 0); } });
+    expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); const w = r.w, end = w.map.rooms.find((o) => o.tags.includes('end'))!, s = w.state.interactables.find((i) => i.data.sled)!, gate = w.state.interactables.find((i) => i.kind === 'exit_portal')!;
+    expect(Math.hypot(s.x - end.x, s.z - end.z)).toBeLessThan(6); expect(Math.hypot(gate.x - end.x, gate.z - end.z)).toBeLessThan(end.r); expect(storms).not.toContain(3); expect([...legs].join('|')).toMatch(id === 'frost_soup' ? /Zieht den Topf hinauf zum Pass/ : /Zieht den Schlitten vor das Hoftor/); if (id === 'frost_soup') expect(crew).toBe(6);
+  }, 240_000);
 });

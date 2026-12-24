@@ -45,10 +45,11 @@ addQuest('sled', {
   },
   update(w, dt) {
     const q = questOf(w), m = memo(w), s = sledOf(w); if (q.complete) { if (m.by) letGo(w, m); s.prompt = ''; hearth(w, m, s); return; }
-    if (m.started) m.glow = Math.max(0, m.glow - (dt / BURN) * (stormy(m) ? DRAFT : 1));
+    const held = beatAt(w, q.done)?.phase === 'run'; // Während eines Ablaufs wartet der Schlitten: Ofen und Sturm halten still
+    if (m.started && !held) m.glow = Math.max(0, m.glow - (dt / BURN) * (stormy(m) ? DRAFT : 1));
     if (m.glow < 0.3 && !m.low) { m.low = true; tell(w, m.wood ? 'Der Ofen wird kalt. Legt Holz nach!' : 'Der Ofen wird kalt. An der Schneewehe liegt neues Holz!', 'bad'); } else if (m.glow > LOW) m.low = false;
     if (m.glow <= 0 && s.data.heat) { fx(w, s, 'bowl_out', 'ice', 1.6); tell(w, 'Der Ofen ist aus. Zündet ihn wieder an!', 'bad'); }
-    pull(w, m, s, dt); hearth(w, m, s); if (m.started && !m.last && q.done < q.need) storm(w, m, s, dt); arrive(w, m, s);
+    pull(w, m, s, dt); hearth(w, m, s); if (m.started && !m.last && !held && q.done < q.need) storm(w, m, s, dt); arrive(w, m, s);
     const heat = Math.ceil(m.glow * 10 - 1e-6), ask = m.last && m.glow > 0 ? '' : m.glow <= 0 ? 'Ofen anzünden' : m.glow < LOW && m.wood ? `Holz nachlegen (${m.wood})` : m.by || m.docked ? '' : 'Seil nehmen';
     if (s.data.heat !== heat) s.data.heat = heat; if (s.data.wood !== m.wood) s.data.wood = m.wood; if (s.data.pull !== m.by) s.data.pull = m.by; if (s.prompt !== ask) { s.prompt = ask; s.hold = m.glow <= 0 ? 1.6 : m.glow < LOW && m.wood ? 0.8 : 0.3; s.progress = 0; } q.carrier = m.by;
     for (let n = 0; n < q.need; n++) { const i = markThing(w, n); if (!i || q.marks[n]!.done) continue; const next = n === q.done, text = next && m.docked ? 'Schnee wegschaufeln' : ''; if (i.prompt !== text) i.prompt = text; if (!!i.data.call !== (next && !!m.by)) i.data.call = next && !!m.by; }

@@ -70,7 +70,7 @@ export const frostcrown: ChapterDef = {
     },
   ],
   boss: {
-    id: 'frost_edda', kind: 'boss', by: 'veyra', name: 'Edda, die Amme', what: 'Boss', sites: ['f_edda_1', 'f_edda_2', 'f_edda_3'],
+    id: 'frost_edda', kind: 'boss', by: 'veyra', name: 'Edda, die Amme', what: 'Boss', sites: ['q_frost_edda'],
     why: 'Edda hat Linns Schlitten gesehen und ist in den Hof gekommen. Aber sie friert und sammelt weiter jedes Feuer ein. Helft ihr, damit sie aufhören kann.',
     goal: 'Geht zu Edda in den Schlittenhof', found: [], won: 'Edda hat Frieden!',
   },
@@ -117,9 +117,15 @@ export const frostcrown: ChapterDef = {
       then: 'Kehrt heim oder schließt weitere Risse', won: 'Alle Risse sind zu. Am Pass ist mittags wieder Mittag.',
     },
     {
-      id: 'frost_soup', kind: 'sled', by: 'maera', name: 'Suppe bergauf', what: 'Schneewehen', sites: ['f_pass', 'f_ober', 'f_hof'],
+      id: 'frost_soup', kind: 'sled', by: 'maera', name: 'Suppe bergauf', what: 'Schneewehen', sites: ['q_frost_soup'],
+      beats: ['ally', 'nest', 'sleepers'],
+      acts: [
+        { npc: 'woodcutter', name: 'Der alte Schaufler', call: 'Ein Schaufler wehrt sich allein mit der Schaufel. Helft ihm!', done: 'Der alte Schaufler: „Ich komme mit. Ich weiß ja, wo der Topf hinmuss.“' },
+        { look: 'ice_spire', call: 'Aus drei Eiszapfen kriechen immer neue Verlorene. Zerschlagt sie!', line: 'Zerschlagt die Eiszapfen' },
+        { foe: 'ice_hound', call: 'Die Schlittenhunde schlafen. Geht langsam, dann bleibt das auch so.', line: 'Schleicht an den Hunden vorbei' },
+      ],
       why: 'Die Schaufler am Pass haben seit gestern nichts Warmes gegessen. Der Suppentopf ist zu schwer zum Tragen, aber auf einen Schlitten passt er.',
-      cart: { look: 'sled', to: 'Zieht die Suppe zur Schneewehe' },
+      cart: { look: 'sled', to: 'Zieht die Suppe zur Schneewehe', home: 'Zieht den Topf hinauf zum Pass' },
       goal: 'Bringt die Suppe hinauf', found: ['Die ersten Schaufler haben gegessen. Sie wollen Nachschlag.', 'Die nächsten sind auch satt. Es riecht nach Suppe, und das riechen nicht nur die Schaufler!', 'Der Topf ist fast leer! Und jetzt kommen Gäste, die niemand eingeladen hat.'],
       then: 'Verteidigt die Suppe', won: 'Alle sind satt, und keiner friert mehr. Maera bekommt ihren Topf ausgekratzt zurück.',
     },
