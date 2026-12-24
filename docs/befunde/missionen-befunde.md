@@ -14,3 +14,12 @@ Vor dem Push auf dem eigenen Zweig `tests/missions.rules.ts`, `tests/missions.sh
 - Der Höhepunkt steht als Zeile mit Kennung oder Name des Auftrags in `docs/MISSIONEN.md`.
 
 ## Offen
+- V5, alle 24 Aufträge: Die Zeilen zum Höhepunkt fehlen in `docs/MISSIONEN.md` (Regel 6). Sonst erfüllen alle Abschnitte die Regeln 1 bis 5.
+- V2/V5, `sanctum_notebooks`, `sanctum_water`, `sanctum_altars`: Der Bot braucht 14 bis 16 Minuten statt 5 und läuft dabei über 3 km. Verdacht: Er pendelt an einem Ziel; wird untersucht.
+- V3, `woods_hunter`, `woods_stag`, `woods_greymaw`, `woods_piper`, `woods_letters`: knapp unter dem Zeitziel. Solange die Abläufe von V2 fehlen, gilt überall `guard`; danach wird neu gemessen.
+
+## Von V9 behoben, bitte so übernehmen
+- `generator.ts` und `types.ts` vereinen die Haken aller Gebiete (`chart`, `module`, `sections`, `talk`, `acts`, eigene Abläufe). Bitte von `claude/eclipse-v9-pruefung` einmischen, statt die Konflikte noch einmal zu lösen.
+- `woods_herbs`: Kreuzgang statt Treppe, der alte Umriss deckte sich mit `valtheris_chronicle`.
+- `ash_dark`: langer Riss statt Kreis, der alte Umriss deckte sich mit `sanctum_blackwater`.
+- `valtheris_honey`: Der Dieb kommt zuerst, sonst hätte es dieselbe Folge wie `valtheris_corvin`.
