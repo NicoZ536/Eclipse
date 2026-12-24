@@ -29,7 +29,7 @@ export const SCOPE: Record<Exclude<RegionId, 'hub'>, { min: number; foes: number
   woods: { min: 8.5, foes: 101, elites: 4.8, chests: [0.4, 2.3], xp: 1430, ore: 14 }, valtheris: { min: 9.6, foes: 82, elites: 4.4, chests: [0.4, 2.5], xp: 1690, ore: 14 }, sanctum: { min: 8, foes: 85, elites: 2.8, chests: [0.3, 2.1], xp: 1690, ore: 14 },
   skychain: { min: 9, foes: 90, elites: 4, chests: [0.4, 1], xp: 1700, ore: 0 },
   ashlands: { min: 8.5, foes: 75, elites: 4, chests: [0.4, 2.1], xp: 1880, ore: 14 }, citadel: { min: 8.2, foes: 42, elites: 3.2, chests: [0.8, 1.8], xp: 2020, ore: 14 },
-  /* Nebengebiet nach dem Ende der Handlung, geschätzt wie die Zitadelle */ morningland: { min: 8.5, foes: 60, elites: 3.2, chests: [0.8, 1.8], xp: 2150, ore: 14 }, frostcrown: { min: 8.5, foes: 60, elites: 3.2, chests: [0.8, 1.8], xp: 2100, ore: 14 },
+  /* Nebengebiet nach dem Ende der Handlung, geschätzt wie die Zitadelle */ morningland: { min: 8.5, foes: 60, elites: 3.2, chests: [0.8, 1.8], xp: 2150, ore: 14 }, undercity: { min: 8.5, foes: 60, elites: 3.2, chests: [0.8, 1.8], xp: 2100, ore: 14 }, frostcrown: { min: 8.5, foes: 60, elites: 3.2, chests: [0.8, 1.8], xp: 2100, ore: 14 },
   /* im Aufbau, geschätzt wie die Frostkrone */ lightsands: { min: 8.5, foes: 60, elites: 3.2, chests: [0.8, 1.8], xp: 2200, ore: 14 },
   /* wie die Frostkrone, dazu die Fahrten zwischen den Inseln */ mistsea: { min: 11, foes: 72, elites: 3.2, chests: [0.8, 2.4], xp: 2300, ore: 14 },
 };

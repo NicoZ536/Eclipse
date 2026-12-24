@@ -10,7 +10,7 @@ import { HERO_MODELS, MODELS } from '../src/render/figures/models';
 import * as THREE from 'three';
 
 const CLIPS: AnimClip[] = ['idle', 'walk', 'run', 'sprint', 'dodge', 'attack1', 'attack2', 'attack3', 'heavy', 'thrust', 'sweep', 'slam', 'spin', 'leap', 'dash', 'cast', 'castUp', 'castGround', 'channel', 'summon', 'throw', 'bow', 'shout', 'roar', 'guard', 'parry', 'hit', 'stagger', 'stun', 'downed', 'death', 'revive', 'interact', 'spawn', 'victory'];
-const BOSSES = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'snow_warden', 'cloth_weaver', 'house_steward', 'mill_warden', 'lodge_warden', 'archive_warden', 'belfry_warden', 'bath_warden', 'boat_warden', 'forge_warden', 'kiln_warden', 'light_keeper', 'chain_marshal', ...SEA_BOSS_IDS, 'fleet_captain', ...CAPTAIN_IDS, ...SMITH_IDS] as string[];
+const BOSSES = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'snow_warden', 'cloth_weaver', 'house_steward', 'councilman', 'town_crier', 'mill_warden', 'lodge_warden', 'archive_warden', 'belfry_warden', 'bath_warden', 'boat_warden', 'forge_warden', 'kiln_warden', 'light_keeper', 'chain_marshal', ...SEA_BOSS_IDS, 'fleet_captain', ...CAPTAIN_IDS, ...SMITH_IDS] as string[];
 const PHASED = new Set<string>(CLIPS.slice(CLIPS.indexOf('attack1'), CLIPS.indexOf('guard')).concat('parry'));
 const look = (weapon: string, armorTier = 2, weaponTier = 2) => ({ weapon, armorTier, weaponTier, tint: '#5a3fa0' }) as never;
 

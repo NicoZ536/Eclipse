@@ -25,6 +25,8 @@ import { initBeam, updateBeam } from './beam';
 import { isCold, updateCold } from './cold';
 import { updateEarly } from './early';
 import { isMorning, updateLight } from './light';
+import { isStill, updateNoise } from './noise';
+import { openTunnel, tunnelLevel } from './tunnel';
 import { doorObjective, updateDoors } from './doors';
 import { updateHunts } from './hunts';
 import { climbObjective, initClimb, isClimb, updateClimb } from './climb';
@@ -48,7 +50,7 @@ const isKey = (r: MapRoom) => r.tags.includes('key');
 const bossRoom = (w: World) => w.map.rooms.find((r) => r.type === 'boss');
 
 export function initDirector(w: World) {
-  const s = w.state, d = DIFFICULTY[s.spec.difficulty]; w.mem.level = (s.spec.quest?.level ?? Regions.find(s.spec.regionId)?.level ?? 1) + d.level; w.mem.reward = d.reward; w.mem.spawned = {};
+  const s = w.state, d = DIFFICULTY[s.spec.difficulty]; w.mem.level = tunnelLevel(w, s.spec.quest?.level ?? Regions.find(s.spec.regionId)?.level ?? 1) + d.level; if (s.spec.tunnel) s.run.through = true; w.mem.reward = d.reward; w.mem.spawned = {};
   if (s.run.phase === 'hub') { initHub(w); return; } if (w.map.scene === 'prolog') { initProlog(w); return; }
   initBeam(w);
   // Kartenverweise auf Tore (Index) in echte IDs übersetzen; Geheimwände und Rätseltore öffnet kein Raumkampf.
@@ -63,7 +65,7 @@ export function updateDirector(w: World, dt: number) {
   const rowing = isSea(w) && w.players.some(aboard); // vom Boot aus betritt niemand einen Raum und weckt niemanden
   if (!rowing) for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
   if (w.map.scene === 'prolog') { if (s.run.phase === 'active') { keepRunEffects(w); updateProlog(w, dt); updateRescue(w, dt); } s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0); updateOrders(w, dt); updateMood(w, dt); return; } // die erste Mission führt sich selbst
-  if (s.run.phase === 'active') { serveMeals(w); keepRunEffects(w); if (isCold(w)) updateCold(w, dt); updateBeam(w, dt); if (isMorning(w)) { updateEarly(w); updateLight(w, dt); } if (isSea(w)) updateSea(w, dt); if (w.mem.climb) updateClimb(w, dt); else if (!rowing) triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateHunts(w, dt); updateRescue(w, dt); updateBoss(w, dt); updateQuiet(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
+  if (s.run.phase === 'active') { serveMeals(w); keepRunEffects(w); if (isCold(w)) updateCold(w, dt); updateBeam(w, dt); if (isStill(w)) updateNoise(w, dt); if (isMorning(w)) { updateEarly(w); updateLight(w, dt); } if (isSea(w)) updateSea(w, dt); if (w.mem.climb) updateClimb(w, dt); else if (!rowing) triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateHunts(w, dt); updateRescue(w, dt); updateBoss(w, dt); updateQuiet(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
   s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0);
   updateOrders(w, dt); updateMood(w, dt); updateScenes(w, dt);
 }
@@ -131,7 +133,7 @@ const EXIT_DELAY = 4.2;
 function openExit(w: World, dt: number) {
   const e = w.mem.exit as { t: number; x: number; z: number; roomId: number } | undefined; if (!e || (e.t -= dt) > 0) return;
   w.mem.exit = undefined; const p = w.freeSpot(e.x, e.z, 1);
-  w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: e.roomId, data: {} }); updateObjective(w);
+  w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: e.roomId, data: {} }); openTunnel(w, e.x + 1.5, e.z + 3.6, e.roomId); updateObjective(w);
 }
 function updateBoss(w: World, dt: number) {
   const b = w.actor(w.state.run.bossId); if (!b?.boss || b.dead) return;

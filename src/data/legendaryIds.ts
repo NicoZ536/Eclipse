@@ -1,6 +1,7 @@
 /** Vertrag zwischen A (Verhalten als EffectDef) und D (Gegenstände). `value` ist die Stärke in Prozent (Standardwert je Eintrag). */
 import type { ClassId, DoorId } from '../contracts/ids';
 import type { Source } from './items/sources';
+import { UNDERCITY_READY } from './stages';
 export interface LegendarySpec { /** Fundort; fehlt = überall */ from?: Source; /** feste Grundform mit eigenem Aussehen (data/items/relics.ts) */ base?: string; /** nur für diese Klassen */ classes?: readonly ClassId[]; /** Stück des Wärters hinter dieser Tür: Dort fällt es bevorzugt */ door?: DoorId; id: string; item: string; slot: 'weapon' | 'offhand' | 'helm' | 'chest' | 'gloves' | 'legs' | 'boots' | 'amulet' | 'ring'; value: number; text: string; mythic?: boolean }
 export const LEGENDARIES: LegendarySpec[] = [
   { id: 'lg_fallen_king', item: 'Herz des gefallenen Königs', slot: 'amulet', value: 80, text: 'Schwere Angriffe lösen zusätzlich eine Schockwelle mit {v} % Schaden im Umkreis von 3,2 m aus.' },
@@ -112,3 +113,9 @@ export const LEGENDARIES: LegendarySpec[] = [
   { id: 'lg_straw_hat', item: 'Strohhut mit Loch', slot: 'helm', value: 16, from: 'morningland', base: 'u_straw_hat', text: 'Trifft ein schwerer Angriff, fällt 8 s lang Sonnenlicht auf das Ziel. Gegner in diesem Kreis mit 3 m Radius erleiden {v} % mehr Schaden von dir und verursachen {v} % weniger Schaden an dir. Höchstens alle 12 s.' },
   { id: 'lg_key_bunch', item: 'Albrechts Schlüsselbund', slot: 'ring', value: 220, from: 'house_steward', base: 'u_key_bunch', mythic: true, text: 'Hast du alle vier Fähigkeiten eingesetzt, sind sie sofort wieder bereit, und Gegner im Umkreis von 6 m erleiden {v} % Schaden. Höchstens alle 20 s.' },
 ];
+/** Unterstadt: kommen erst mit ihrer Etappe dazu */
+if (UNDERCITY_READY) LEGENDARIES.push(
+  { id: 'lg_felt_soles', item: 'Filzsohlen', slot: 'boots', value: 60, from: 'undercity', base: 'u_felt_soles', text: 'Stehst du mindestens 1 s still, verursacht dein nächster Angriff {v} % mehr Schaden. In der Unterstadt hört man deine Schritte nur halb so weit.' },
+  { id: 'lg_crier_hat', item: 'Wenzels Federhut', slot: 'helm', value: 130, from: 'undercity', base: 'u_crier_hat', text: 'Setzt du eine Fähigkeit ein, hallt ein Ruf durch den Umkreis von 6 m. Er verursacht {v} % Geistschaden und bringt Gegner für 2 s zum Schweigen. Höchstens alle 6 s.' },
+  { id: 'lg_key_ring', item: 'Osrics Schlüsselbund', slot: 'amulet', value: 160, from: 'councilman', base: 'u_key_ring', text: 'Dein schwerer Treffer sperrt den Gegner ein: Er erleidet {v} % Schaden und kommt 2 s lang nicht vom Fleck. Höchstens alle 6 s.' },
+);

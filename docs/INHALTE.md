@@ -12,13 +12,13 @@ Gezählt aus dem Programm (Registry, Kartenbau), Stand dieser Datei. „Orte“ 
 | Gegnerarten | 14 | 7 | – | 8 | 7 | 2 | 7 | 6 | 6 | 57 | 4,1 |
 | Bosse, Zwischenbosse, benannte Gegner | 5 | 2 | 8 | 11 | 2 | 2 | 4 | 2 | 2 | 38 | 7,6 |
 | Ereignisse und Rätsel | 19 | 5 | 8 | 3 | 11 | 6 | 10 | 8 | 8 | 78 | 4,1 |
-| Raumbausteine | 110 | 29 | 8 | – | 45 | 22 | 80 | 64 | 64 | 422 | 3,8 |
+| Raumbausteine | 110 | 29 | 8 | – | 45 | 22 | 80 | 29 | 64 | 387 | 3,15 |
 | Aufgaben und Aufträge | 33 | 8 | 8 | 32 | 15 | 11 | 10 | 8 | 12 | 137 | 4,2 |
-| Bewohner der Zuflucht | 6 | – | 8 | – | 1 | – | 2 | 1 | 1 | 19 | 3,2 |
-| Spielweisen | 1 | – | 1 | 2 | – | 2 | 1 | – | – | 7 | 7 |
+| Bewohner der Zuflucht | 6 | – | 8 | – | 1 | – | 2 | – | 1 | 18 | 3,0 |
+| Spielweisen | 1 | – | 1 | 2 | – | 2 | 1 | 1 | – | 8 | 8 |
 
 Bewohner wachsen langsamer: Der Hof ist auf dem Telefon klein, und jeder soll etwas zu tun und zu erzählen haben. „Spielweisen“
-heute: die Expedition in vier Schwierigkeitsgraden. E1 bis E5 und E8 sind nachgezählt (E8: neun Ziele und drei Morgenaufgaben), E6 bis E7 sind Planung und werden je Etappe nachgezählt. E5 hat 22 statt der geplanten 46 Raumbausteine, weil derselbe Ring in jeder Runde neu bestückt wird. Die Jagden spielen in den vorhandenen Räumen; die dort geplanten Raumbausteine und drei Ereignisse liegen jetzt in E4 und E5, der zwölfte Hauptmann in E4.
+heute: die Expedition in vier Schwierigkeitsgraden. E1 bis E5 und E8 und E7 sind nachgezählt (E8: neun Ziele und drei Morgenaufgaben), E6 bis E7 sind sind Planung und werden je Etappe nachgezählt. E5 hat 22 statt der geplanten 46 Raumbausteine, weil derselbe Ring in jeder Runde neu bestückt wird. Die Jagden spielen in den vorhandenen Räumen; die dort geplanten Raumbausteine und drei Ereignisse liegen jetzt in E4 und E5, der zwölfte Hauptmann in E4.
 
 ## 2. Regeln für jede Etappe
 - **Vorher sichtbar:** auf der Reisekarte, als Tor im Gebiet oder als Gerücht eines Bewohners, immer mit der Bedingung in Klartext.
@@ -193,6 +193,23 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Flut, Eimer, Loch im Eis, Harpune · Fallhammer, Kettenglied · Blasebalg, Rauch, Husten | verwandte Bossklänge, teils noch stumm |
 | Laute der acht Wärter und acht Geretteten je Stimmung | vorhandene Bosse und Bewohner (`src/audio/standIns.ts`) |
 | Innenraum je Ort (Holz, Stein, Kacheln, Eisen) | Klangteppich des Gebiets |
+
+**E7 · Unterstadt** (Zuordnung: `src/audio/undercity.ts`)
+| Was | klingt vorerst wie |
+|---|---|
+| Musik `undercity` (Ruhe, Kampf): leise, gedämpfte Streicher, ferne Handglocken | Valtheris |
+| Musik `boss_councilman`: Hammerschläge als Puls, in Phase 3 viele Glocken zugleich · `boss_town_crier`: Marsch mit Handglocke | Gefallener Wächter |
+| `bed_undercity`, `sc_undercity_near/mid/far`: Tropfen, Klopfen in Rohren, ferne Schritte über der Decke, eine Glocke | Valtheris, Wald |
+| Bosslaute Osric und Wenzel (Auftritt, Phasen, Treffer, Fall): Osric ängstlich und müde, Wenzel laut und stolz, am Ende leise | Gefallener Wächter, Brannoc |
+| Glocke läuten, nachschwingen (`chime_ring`) | Klingenschlag des Wächters, höher |
+| Schrei der Horcherin (`shriek`) | Schmerzlaut der Zauberer, höher |
+| Eingraben, Wühlen, Hervorbrechen (`earth_mound`, `dirt_burst`), Erde werfen (`dirt_spray`) | Mauerbruch, Steinabbau |
+| Schallwelle, Schallringe (`sound_wave`, `sound_ring`) | Klingenschlag des Wächters |
+| Decke fällt (`rockfall`), Schloss schnappt zu (`lock_snap`), Hammer des Saals (`gavel_fall`) | Aufschlag, Fangeisen, schwere Landung |
+| Die Leute rennen durch den Saal (`crowd_run`, `crowd_grab`): viele Füße, Rufe | Ansturm des Hirsches, Hinterhalt |
+| Ketten auf, Tür zu (`chains_open`, `door_slam`) | Kettenbruch, schwere Landung |
+| Fledermaus: Flügelschlag, Piepen · Kellerbewohner: Tasten an der Wand, Flüstern | verwandte Gegner |
+| Durch den Gang steigen: Leiter, Kriechen | still, das nächste Gebiet lädt |
 
 **E3 · Jagdbrett** (Zuordnung: `src/audio/hunts.ts`, `src/audio/wardens.ts`)
 | Was | klingt vorerst wie |

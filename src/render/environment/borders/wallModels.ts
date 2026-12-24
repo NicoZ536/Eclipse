@@ -7,6 +7,7 @@ import { ashlar as cutStone, brass, brassLantern, LIFT, linen, patina, sunEye, t
 import { lift } from '../../props/frost';
 import { finish } from '../../props/morning';
 import { dovecote, fieldKerb, fieldPost, fieldWall, framing, hayloft, plastered } from './morning';
+import { cellarBack, cellarPost, cellarSeg } from './cellarModels';
 import { hang, boulder, icicles, shade, snowCap, snowHeap, spike } from './shapes';
 
 /** Bogenrahmen vor einer Nische: Gewände und Spitz- oder Rundbogen */
@@ -24,7 +25,7 @@ export function tiledRoof(k: Kit, w: number, span: number, rise: number, y: numb
 }
 const cut = (h: number, s: number, amp = 1.1) => (x: number) => h - Math.max(0, noise2(x * 1.3 + s, 2.2, 9) - 0.3) * amp * 2;
 /** Ruhiges Quaderwerk: große Blöcke mit schmalen Fasen statt offener Fugen; einzelne springen vor oder zurück. hole spart eine Nische aus. */
-function ashlar(k: Kit, w: number, h: number, d: number, y0: number, paint: Paint, o: { row?: number; top?: (x: number) => number; hole?: { w: number; y0: number; y1: number } } = {}) {
+export function ashlar(k: Kit, w: number, h: number, d: number, y0: number, paint: Paint, o: { row?: number; top?: (x: number) => number; hole?: { w: number; y0: number; y1: number } } = {}) {
   const rows = Math.max(1, Math.round(h / (o.row ?? 0.64))), H = h / rows, P: Part[] = [];
   for (let r = 0; r < rows; r++) { const y = y0 + r * H, n = o.hole && y + H * 0.5 > o.hole.y0 && y + H * 0.5 < o.hole.y1; const cuts = n ? [-w / 2, -o.hole!.w, o.hole!.w, w / 2] : r % 2 ? [-w / 2, k.rnd(-0.12, 0.12) * w, w / 2] : [-w / 2, k.rnd(-0.3, -0.2) * w, k.rnd(0.2, 0.3) * w, w / 2];
     for (let i = 0; i < cuts.length - 1; i++) { if (n && i === 1) continue; const a = cuts[i]!, b = cuts[i + 1]!, x = (a + b) / 2; if (o.top && y + H * 0.6 > o.top(x)) continue; P.push(box(b - a, H, d + (k.r.chance(0.3) ? k.rnd(0.05, 0.1) : k.rnd(-0.02, 0.02)), 0.028).move(x, y, 0)); } }
@@ -49,6 +50,7 @@ const ivy = (k: Kit, x: number, y: number, z: number, n: number) => { for (let i
 type Seg = (k: Kit, v: number) => void;
 const S: Record<string, Seg> = {
   /** Feldmauer mit Spalierobst */ morningland: fieldWall,
+  undercity: cellarSeg,
   /** Trockenmauer, überwuchert */
   woods(k, v) {
     const H = [1.9, 2.1, 1.8, 2, 2.2, 1.5, 0.8][v]!; k.masonry(2.06, H, 0.72, k.stone({ topAmt: 0.4 }), { bh: 0.47, bw: 0.84, jitter: 0.07, top: v > 4 ? cut(H, v) : undefined }); core(k, 1.9, v > 4 ? H * 0.45 : H * 0.92, 0.5);
@@ -147,6 +149,7 @@ ExtraDefs.bw_post = { n: 3, tall: true, build(k, v) { post(k, v); if (k.t.id ===
 function post(k: Kit, v: number) {
   const t = k.t.id, st = (d = 0, o = {}) => k.stone({ c: shade(k.t.stone, d), ...o });
   if (t === 'morningland') return fieldPost(k, v);
+  if (t === 'undercity') return cellarPost(k, v);
   if (t === 'hub') { k.add(tube([[0, -0.1, 0], [0.02, 1.5, 0], [0, 2.9, 0]], [0.27, 0.24, 0.22], 9, 0.12, v), k.wood()); k.add(lathe([[0.3, 0], [0.3, 0.12], [0.04, 0.42]], 7).move(0, 2.85, 0), k.wood({ c: shade(k.t.wood, -0.15) })); for (const y of [0.9, 2.3]) k.add(lathe([[0.26, 0], [0.3, 0.05], [0.26, 0.12]], 9).move(0, y, 0), k.metal()); if (v === 1) { k.add(tube([[0, 2.45, 0.2], [0, 2.6, 0.5], [0, 2.5, 0.68]], [0.045, 0.04, 0.035], 5), k.metal()); k.add(lathe([[0.05, 0], [0.13, 0.05], [0.12, 0.3], [0.03, 0.42]], 6).move(0, 2.06, 0.68), k.glow(k.t.warm, 0.95)); } return; }
   if (t === 'sanctum') { k.block(0.95, 0.4, 0.95, 0, -0.05, 0, st(0.05), { bevel: 0.08 }); const h = v === 2 ? 1.6 : 2.7; k.add(lathe([[0.36, 0.35], [0.4, 0.45], [0.3, 0.6], [0.27, h - 0.4], [0.3, h - 0.3]], 12, 0.12).rough(0.02, 3, v), st(0.12, { topAmt: 0.3 })); if (v < 2) { k.add(lathe([[0.3, h - 0.32], [0.42, h - 0.1], [0.5, h], [0.5, h + 0.14], [0.2, h + 0.2]], 10, 0.14), st(0.15)); k.add(lathe([[0.02, 0], [0.26, 0.1], [0.3, 0.3], [0.12, 0.55], [0.01, 0.68]], 7, 0.2).move(0, h + 0.15, 0), st(0)); } return; }
   if (t === 'ashlands') { const h = 3.1; for (let i = 0; i < 4; i++) k.block(1.25 - i * 0.16, 0.76, 1.25 - i * 0.16, 0, i * 0.74 - 0.05, 0, st(i % 2 ? -0.1 : 0.06, { topAmt: 0.35 }), { bevel: 0.1, rough: 0.04, ry: k.rnd(-0.05, 0.05) }); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.78; k.add(spike(0.13, 0.9, 4, 0.25, i).rotY(-a).move(Math.sin(a + 1.571) * 0.3, h - 0.15, Math.cos(a + 1.571) * 0.3), k.metal({ c: '#6a5c56' })); } if (v === 1) { k.add(lathe([[0.1, 0], [0.34, 0.12], [0.4, 0.3], [0.3, 0.3]], 8).move(0, h - 0.15, 0), k.metal()); k.flame(0, h + 0.1, 0, 0.42, '#ff6a20'); k.flame(0.14, h + 0.08, 0.05, 0.28, '#ff9a3a'); } return; }
@@ -169,6 +172,7 @@ function post(k: Kit, v: number) {
 ExtraDefs.bw_back = { n: 4, tall: true, build(k, v) { back(k, v); if (k.t.id === 'lightsands') lift(k, LIFT); } };
 function back(k: Kit, v: number) {
   const t = k.t.id, st = (d = 0, o = {}) => k.stone({ c: shade(k.t.stone, d - 0.12), topAmt: 0.3, ...o });
+  if (t === 'undercity') return cellarBack(k, v);
   if (t === 'citadel') { for (let i = 0; i < 3; i++) { const x = (i - 1) * 1.5, h = [3.2, 5.4, 2.6][(i + v) % 3]!, z = k.rnd(-0.6, 0.6); k.add(box(1.25, h, 1.25, 0.16, 2).taper(0, h, 1.1, 0.78).move(x, -0.3, z), st(0)); k.block(1.25, 0.18, 1.25, x, h - 0.3, z, st(0.2, { topAmt: 0 }), { bevel: 0.06 }); k.add(spike(0.6, 2, 4, 0, i + v).move(x, h - 0.2, z), st(-0.05)); k.add(plate([[-0.14, 0], [0.14, 0], [0.14, 0.7], [0, 1], [-0.14, 0.7]], 0.05).move(x, h * 0.45, z + 0.56), k.glow(k.t.glow, 0.7, { c: '#8a3cd8' })); } return; }
   if (t === 'sanctum') { if (v % 2) { const h = 2.6; for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; k.add(lathe([[0.26, -0.4], [0.2, 0.1], [0.18, h]], 7).move(Math.sin(a) * 1.5, 0, Math.cos(a) * 1.5), st(0.1)); } k.add(lathe([[1.85, h], [1.9, h + 0.25], [1.5, h + 0.3], [1.35, h + 0.8], [0.9, h + 1.35], [0.3, h + 1.62], [0.2, h + 1.66]], 14, 0.05, false).breakTop(h + (v === 3 ? 0.75 : 1.5), v === 3 ? 0.8 : 0.35, 1.1, v).rough(0.05, 2, v), st(0.02, { topAmt: 0.45 })); for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283, q = (r: number, y: number): V3 => [Math.sin(a) * r, h + y, Math.cos(a) * r], n = v === 3 ? 3 : 5; k.add(tube([q(1.6, 0.28), q(1.42, 0.82), q(1.18, 1.14), q(0.95, 1.38), q(0.4, 1.66)].slice(0, n), [0.1, 0.1, 0.085, 0.07, 0.06], 4), st(0.22, { topAmt: 0.1 })); } } else { for (const x of [-1.3, 0, 1.3]) k.add(lathe([[0.36, -0.4], [0.28, 0.2], [0.25, k.rnd(2, 3.6)]], 9, 0.1).move(x, 0, 0.6), st(0.1)); k.block(3.6, 1.7, 1.2, 0, -0.3, -0.6, st(0), { bevel: 0.08, segs: 4, rough: 0.05 }); k.block(2.1, 0.34, 0.8, -0.62, 2.5, 0.6, st(0.1), { bevel: 0.06, rz: 0.08 }); } k.debris(6, 1.8, st(), 0.25, 0.55); return; }
   if (t === 'ashlands' && v < 2) { k.masonry(3.2, 2.2, 2.2, st(0), { bh: 0.7, bw: 1.15, top: cut(2.4, v + 3) }); core(k, 3, 1.5, 2); for (let i = 0; i < 2 - v; i++) { const x = i ? 0.95 : -0.8, h = 4.6 - i * 1.3 - v * 0.7; k.add(lathe([[0.62, 1], [0.46, h * 0.6], [0.4, h], [0.52, h + 0.1], [0.5, h + 0.3], [0.34, h + 0.28]], 9).rough(0.04, 2, i + v).move(x, 0, 0), st(-0.05)); if (!i && !v) k.add(lathe([[0.34, 0], [0.02, 0.06]], 8).move(x, h + 0.2, 0), k.glow('#c23a0c', 0.55)); } return; }

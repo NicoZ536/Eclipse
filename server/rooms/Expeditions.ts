@@ -10,11 +10,12 @@ import { asksDay, dayOf, daySeed } from '../../src/data/chain';
 import { adoptNav } from '../../src/sim/ai/nav';
 import { takeHandover } from '../../src/sim/world/handover';
 import { adoptTerrain } from '../../src/sim/world/rescue';
+import { giveCarry, mayPass } from '../../src/sim/world/tunnel';
 import { Fault } from '../fault';
 import { expeditionRoutes } from '../api/expedition';
 import type { Expedition, ExpeditionEnv, Expeditions, Missions, Traveler } from '../social/ports';
 import { atDawn, tasks } from './backend';
-import { Mission } from './Expedition';
+import { Mission, type Onward } from './Expedition';
 import { RoomWorld } from './RoomWorld';
 
 const SORRY = { draining: 'Der Server startet gleich neu. Neue Missionen sind erst danach möglich.', full: 'Der Server ist gerade voll. Versucht es in ein paar Minuten noch einmal.', world: 'Die Mission lässt sich gerade nicht starten. Versucht es noch einmal.', moved: 'Deine Mission konnte nicht umziehen. Du spielst einfach weiter.' };
@@ -35,7 +36,7 @@ export class MissionList implements Expeditions {
   private async world(spec: MapSpec): Promise<RoomWorld> { const { map, nav, land } = await this.env.backend.map(spec); if (nav) adoptNav(map, nav); if (land) adoptTerrain(map, land); return new RoomWorld((this.session = (this.session + 1) % 2 ** 31), spec, map, this.offset++); }
   /** Ab hier gehört der Lauf dem Server: Ein Fehler beim Aufstellen beendet die Mission mit Abrechnung, statt sie dem Browser ein zweites Mal zu überlassen. */
   private keep(m: Mission, more: Parameters<Mission['enter']>[0] = []) { if (this.every) m.world.every = this.every; this.list.add(m); try { m.begin(); if (more.length) m.enter(more); } catch (e) { m.crash('Aufstellen', e); } return m; }
-  private mission(id: string, spec: MapSpec, world: RoomWorld) { return new Mission({ id, region: spec.regionId, difficulty: spec.difficulty, seed: spec.seed, world, elsewhere: (who) => this.busy.has(who) || [...this.list].some((o) => o.id !== id && !!o.seatOf(who)) }, this.env, (m) => this.list.delete(m)); }
+  private mission(id: string, spec: MapSpec, world: RoomWorld) { return new Mission({ id, region: spec.regionId, difficulty: spec.difficulty, seed: spec.seed, world, elsewhere: (who) => this.busy.has(who) || [...this.list].some((o) => o.id !== id && !!o.seatOf(who)), onward: (o) => void this.travel(o) }, this.env, (m) => this.list.delete(m)); }
 
   /** Aufträge, die für ihn anstehen; höhere Grade sind freie Expeditionen */ private quests = ({ hero }: Pick<Traveler, 'hero'>, region: RegionId, difficulty: DifficultyId) => tasks(hero, region, difficulty);
   open(leader: Traveler, others: Traveler[], region: RegionId, difficulty: DifficultyId, quest?: string): Promise<Expedition | string> {
@@ -51,6 +52,19 @@ export class MissionList implements Expeditions {
       } catch (e) { this.env.log('Aufbruch gescheitert', e); if (opened) for (const t of who) this.env.backend.cancelRun(id, t.account.id).catch(() => {}); return SORRY.world; }
     });
   }
+  /** Durch den Gang: Der erste Lauf ist verbucht, dieselben Leute stehen gleich im zweiten Gebiet. Geht das nicht, zeigt jeder Browser die Auswertung. */
+  private async travel({ region, from, difficulty, who }: Onward) {
+    const full = who.find(({ who: { hero } }) => hero.gear.all.length - hero.gear.worn.length >= BAG_FULL)?.who, list = who.map((x) => x.who);
+    const r = full ? `${full.hero.setup.name} hat kein Gepäck mehr frei. Ihr kehrt erst einmal heim.` : await this.build(list, async () => {
+      const id = randomUUID(), spec: MapSpec = { regionId: region, seed: randomInt(2 ** 31 - 1), difficulty, buildings: { ...list[0]!.hero.base.buildings }, tunnel: { from } }; let opened = false;
+      try {
+        const w = await this.world(spec); if (this.env.draining) return SORRY.draining;
+        await this.env.backend.openRun({ runId: id, region, difficulty, seed: spec.seed, startedAt: Date.now(), players: list.map((t) => ({ accountId: t.account.id, characterId: t.hero.characterId })) }); opened = true;
+        const m = this.mission(id, spec, w); for (const { who: t, bag } of who) { const link = w.add(t.hero.setup, { tint: t.tint }); m.place(t, id, link); giveCarry(w.world, link.player, bag); } return this.keep(m);
+      } catch (e) { this.env.log('Weiterreise gescheitert', e); if (opened) for (const t of list) this.env.backend.cancelRun(id, t.account.id).catch(() => {}); return SORRY.world; }
+    });
+    if (typeof r === 'string') for (const t of list) { t.line?.send({ t: 'notice', text: r, tone: 'info' }); t.line?.send({ t: 'stay' }); }
+  }
   /** Prüft und übernimmt in dieser Reihenfolge: Stand des Besitzers, Karte, Fortschritt, zuletzt die Buchung. Alles davor lässt sich spurlos abbrechen. */
   adopt(owner: Traveler, others: Traveler[], h: Handover): Promise<Expedition | string> {
     return this.build([owner, ...others], async () => {
@@ -59,7 +73,8 @@ export class MissionList implements Expeditions {
         const { regionId: region, seed, difficulty } = h.spec; if (!hero.base.regions.includes(region) || !hero.base.difficulties.includes(difficulty)) return SORRY.moved;
         const task = h.spec.quest ? this.quests({ hero }, region, difficulty).find((q) => q.id === h.spec.quest) : undefined; if ((h.spec.quest && !task) || (h.spec.early && !atDawn(hero, region, EARLY))) return SORRY.moved;
         const { day } = h.spec; if (day && (seed !== daySeed(day) || difficulty !== 'wanderer' || Math.abs(Date.now() - Date.parse(day)) > 2 * 86_400_000)) return SORRY.moved; // sonst stünde ein leichterer Weg in der Bestenliste
-        const spec: MapSpec = { regionId: region, seed, difficulty, buildings: { ...hero.base.buildings }, ...(task ? { quest: task } : h.spec.early ? { early: true as const } : {}), ...(day ? { climb: { day } } : {}), ...(h.spec.door ? { door: h.spec.door } : {}) }, w = await this.world(spec), me: Traveler = { ...owner, hero }, link = w.add(hero.setup, { tint: owner.tint }); if (this.env.draining) return SORRY.draining;
+        const from = h.spec.tunnel; if (from && (task || !mayPass(hero.setup.story ?? [], from, region))) return SORRY.moved;
+        const spec: MapSpec = { regionId: region, seed, difficulty, buildings: { ...hero.base.buildings }, ...(task ? { quest: task } : h.spec.early ? { early: true as const } : {}), ...(day ? { climb: { day } } : {}), ...(h.spec.door ? { door: h.spec.door } : {}), ...(from ? { tunnel: { from } } : {}) }, w = await this.world(spec), me: Traveler = { ...owner, hero }, link = w.add(hero.setup, { tint: owner.tint }); if (this.env.draining) return SORRY.draining;
         takeHandover(w.world, link.player, h, { repair: repairItem, known: new Set(hero.gear.all.map((g) => g.slice(0, g.lastIndexOf(':')))) });
         const m = this.mission(id, spec, w), seat = m.place(me, id, link), here = others.filter((t) => t.line?.t.open);
         const players = [me, ...here].map((t) => ({ accountId: t.account.id, characterId: t.hero.characterId }));

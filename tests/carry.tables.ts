@@ -9,7 +9,7 @@ const all = (why: string, keys: string): Record<string, string> => Object.fromEn
 /** `state.run`: Der Typ verlangt jedes Feld. `carry` = ein Eintrag in carry.ts sorgt dafür, `core` = handover.ts selbst, sonst der Grund. */
 export const RUN: Record<keyof RunState, string> = {
   time: 'core', discovered: 'core', cleared: 'core', secrets: 'core', loot: 'core', boons: 'core', quest: 'core', regionId: 'core', difficulty: 'core', seed: 'core',
-  fires: 'carry', frozen: 'carry', doors: 'carry', doorsClean: 'carry', tricked: 'carry', hunt: 'carry', tracks: 'carry', hunted: 'carry', jobs: 'carry', beam: 'carry', cranks: 'carry', scorched: 'carry', climb: 'carry', sea: 'carry', sun: 'carry', bright: 'carry', opened: 'carry', rested: 'carry', early: 'carry',
+  fires: 'carry', frozen: 'carry', doors: 'carry', doorsClean: 'carry', tricked: 'carry', hunt: 'carry', tracks: 'carry', hunted: 'carry', jobs: 'carry', beam: 'carry', cranks: 'carry', scorched: 'carry', climb: 'carry', sea: 'carry', sun: 'carry', bright: 'carry', opened: 'carry', rested: 'carry', early: 'carry', bells: 'carry', heard: 'carry', through: 'folgt aus dem Gang im Kopf der Übergabe', onward: 'erst nach dem Boss',
   phase: 'umgezogen wird nur ein laufender Lauf', endT: 'erst nach dem Ende', objective: 'rechnet die Regie neu', goal: 'rechnet die Regie neu', enemiesLeft: 'zählt die Regie neu', bossId: 'im Bosskampf zieht niemand um', bossDown: 'nach dem Sieg kommt niemand mehr dazu', prolog: 'die erste Mission spielt jeder allein', firstWin: 'entsteht erst mit dem Sieg',
 };
 
@@ -29,8 +29,8 @@ export const WORLD: Record<string, string> = {
 /** `mem` von Figuren und Gegnern, soweit Regeln der Welt (src/sim/world, src/data/events) sie anlegen */
 export const ACTOR: Record<string, string> = {
   ...all('trägt handover.ts', 'runFx fed'), ...all('folgt aus runFx', 'runSetup'),
-  ...all('Takt unter zwei Sekunden', 'frostT sunT treadT outT calmHp interactHeld interactLock lastHp insight'),
-  ...all('nur Gegner und Begleiter', 'odd alert awakened resting fell brain broken den freeSlots homeX homeZ life named order partyDmg partyHp place risen steady stoke trapSide wary target'),
+  ...all('Takt unter zwei Sekunden', 'frostT sunT treadT outT calmHp interactHeld interactLock lastHp insight din dinAt'),
+  ...all('nur Gegner und Begleiter', 'odd alert awakened resting fell brain broken den freeSlots homeX homeZ life named order partyDmg partyHp place risen steady stoke trapSide wary target ear hunch lure lastX lastZ'),
   ...all('nur Zonen', 'hit'), ...all('nur die erste Mission', 'prolog'),
 };
 
@@ -42,7 +42,7 @@ export const HERO = new RegExp(`^(${[
 /** Dinge: Der Typ verlangt jede Art. `simple` = steht in `SIMPLE` (handover.ts), `carry` = `things` eines Eintrags, `event` = Merker stehen neben dem Ereignis (`keep`), sonst der Grund. */
 export const THINGS: Record<InteractableKind, string> = {
   chest: 'simple', shrine: 'simple', campfire: 'simple', resource: 'simple', breakable: 'simple', secret_wall: 'simple', sealed_gate: 'simple', lore: 'simple', lever: 'simple', chain_bolt: 'simple', flotsam: 'simple',
-  firebowl: 'carry', crank: 'carry', stand_mirror: 'carry', wind_stone: 'carry', ice_door: 'carry', boat: 'carry', landing: 'carry', signal_fire: 'carry', sun_cloth: 'carry', sun_shutter: 'carry',
+  firebowl: 'carry', crank: 'carry', stand_mirror: 'carry', wind_stone: 'carry', ice_door: 'carry', boat: 'carry', landing: 'carry', signal_fire: 'carry', sun_cloth: 'carry', sun_shutter: 'carry', chime: 'carry', tunnel: 'erst nach dem Boss',
   event: 'event', cursed_shrine: 'event', merchant: 'event', lost_soul: 'event', blood_altar: 'event',
   rune_plate: 'folgt aus Hebel oder Siegel', quest: 'stellt resumeQuest wieder her', hold_ring: 'nur mitten in einem Kettenglied, dort zieht niemand um', exit_portal: 'erst nach dem Boss', npc: 'setzt die Regie wieder hin',
   hunt_track: 'stellt die Jagd an denselben Orten wieder auf', hunt_camp: 'stellt die Jagd wieder auf', hunt_find: 'stellt der Auftrag an denselben Orten wieder hin', hunt_board: 'nur in der Zuflucht', building: 'nur in der Zuflucht', harbor: 'nur in der Zuflucht',

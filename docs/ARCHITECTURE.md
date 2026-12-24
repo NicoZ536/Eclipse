@@ -181,6 +181,13 @@ Fünf Einzelkämpfer zwischen Elite und Gebietsboss, je Gebiet einer: `raven_hun
 - **Ansehen:** `?debug&midboss=chain_smith` (dazu `cls=`, `level=`, `turn`) oder `node e2e/shot.mjs ziel.png --midboss chain_smith [--turn]`; Bewegungen einzeln in `figures.html` mit `clip=@cs_hammer`.
 - **Prüfung:** `tests/ai.midboss.test.ts`: Vorwarnung, gleicher Verlauf, 45 bis 90 s allein für alle Klassen, Gruppen, Lohn und echte Karten.
 
+## Unterstadt und Gänge (Etappe 7, Schalter `ON.undercity`)
+Arbeitsblatt mit allen Zahlen: `docs/UNTERSTADT.md`.
+- **Regel Stille** (`sim/world/noise.ts`, aufgerufen in `director.ts`): `dinOf` sagt, wie weit ein Held gerade zu hören ist; `mem.ear` und `mem.hunch` merken je Gegner, wen und was er gehört hat. `ai/senses.ts` und `ai/tactics.ts` fragen `hears`, wenn `isBlind` gilt. Sichtbar wird die Lautstärke über den Zustand `loud`; den Ring dazu zeichnet nur der eigene Rechner (`hearing` in `render/fx/recipes/under.ts`).
+- **Glocken** sind Objekte der Art `chime`: 0 still, 1 läutet, 2 klingt nach. `ringChime` lockt alle Blinden in Reichweite.
+- **Gänge** (`data/tunnels.ts`, `sim/world/tunnel.ts`): `run.onward` nennt die Gebiete, in die es weitergeht, `run.through` die gewählte Fortsetzung. `App.pushOn` und `server/rooms/Room.ts` verbuchen erst den fertigen Lauf und starten dann das nächste Gebiet mit `MapSpec.tunnel`; `takeCarry`/`giveCarry` tragen Segen, Tränke und Leben hinüber.
+- **Darstellung:** Wände `borders/cellarModels.ts`, Requisiten `props/undercity.ts`, Glocke und Einstieg `objects/underKinds.ts` (der Einstieg liegt als Muster im Ladevorgang), Flächen `fx/zonesUnder.ts`, Gegner `models/enemies_u.ts`, Bosse `models/bosses_e.ts`, Klang `audio/undercity.ts`.
+
 ## Unterbrochene Läufe und Störungen
 - **Zwischenstand:** Solange eine eigene Welt (Solo) nicht abgerechnet ist, schreibt `App.snapshot()` in jeden Spielstand das Feld `openRun`: beim Verdecken und Verlassen der Seite sofort, nach geräumten Orten, Boss, Laufende und seltenen Funden nach 0,8 s, sonst alle 15 s. Nach der Abrechnung fehlt es; beides ändert sich in einem Speichervorgang.
 - **Abrechnung:** `App.recover()` verrechnet `openRun` beim Laden, Importieren und Wiederherstellen einmal nach den Regeln von „Zum Titel“ (`applyRunResult`). Der Zwischenstand gehört zu genau dem Spielstand, in dem er liegt, deshalb zählt kein Stand einen Lauf doppelt. `repairProfile` prüft ihn, Unbrauchbares entfällt. Nach Import und Wiederherstellen meldet die App den verrechneten Stand mit `SaveStore.adjusted()`, damit er beim nächsten Import nicht als eigener gilt und `beforeImport` verdrängt.
