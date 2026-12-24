@@ -54,7 +54,18 @@ Der neue Film `u_close` (24 s) kommt nach dem ersten Sieg über Osric, ohne Stim
 - Schützlinge im Geleit sind in der Unterstadt jetzt zu hören wie Helden. Vorher haben die Gegner sie nie bemerkt.
 
 ## Geprüft
-PRUEFUNG
+| Was | Ergebnis |
+|---|---|
+| Alle 16 Aufträge auf allen Schauplätzen mit dem Laufbot, allein | 42 von 43 Läufen geschafft, im Mittel 5,6 Minuten. Im verlorenen ist der Held gefallen |
+| Dieselben zu viert | 43 von 43 geschafft, im Mittel 3,9 Minuten |
+| Karten | alles erreichbar, richtige Räume, Wenzel nur dort, wo er hingehört |
+| Dauer | 15 bis 16 Läufe brauchen rund 3 bis 4 Stunden (Botminuten mal 1,5 und 4 Minuten Zuflucht je Lauf). Ein Wächter mit erspielter Ausrüstung kommt auf gut 4, weil er am langsamsten kämpft |
+| Erfahrung | Mit dem Faktor 0,13 steigt der Held im ganzen Kapitel um rund 0,3 Level, so viel wie vorher mit zwei Läufen |
+| Über den echten Dienst, `cellar_walk` und Osric | Später dazukommen samt Neuladen, früher gehen, zu viert mit abgerissener Leitung: alle sechs Läufe geschafft |
+| Umzug mitten im Lauf | Schlange, Glocke und geschlagene Kämpfe bleiben |
+| Bilder hoch und quer | Zielorte, die Schlange unterwegs und der Film. Dabei fiel auf, dass die wartenden Leute in der Kerzenwand steckten; behoben |
+
+Werkzeuge: `VITE_ETAPPEN=alle node e2e/auftragsarten.mjs <ordner> --nur cellar_family`, `e2e/kapitel-gemeinsam.mjs --nur cellar_walk,cellar_osric`, `e2e/film.mjs <bild> --film u_close`. Tests: `tests/stages.underchapter.test.ts`, `tests/world.quests.bell.test.ts`.
 
 ## Klänge
 Alle Geräusche sind vorhanden, eigene Aufnahmen wären schöner. Es fehlen:
@@ -66,5 +77,6 @@ Alle Geräusche sind vorhanden, eigene Aufnahmen wären schöner. Es fehlen:
 | Große Kellertür im Film | Fallgitter, tiefer |
 
 ## Offen
+- `tests/stages.curve.test.ts` ist rot, auch auf `claude/eclipse-h-beute` ohne dieses Kapitel: Seit dort freie Reisen weniger Erfahrung bringen (`LATE_XP`), wächst der Held bei den Türen nur um 0,09 statt mindestens 0,15 Level und endet auf 28 statt 29. Die Werte legt H fest, ich habe sie nicht verändert.
 - `docs/befunde/anfaenger-etappe78.md` von S lag bis zum Abschluss nicht auf `claude/eclipse-s-kapitel45`. Ich arbeite sie ein, sobald sie da ist.
 - An echten Spielern ist die Dauer nicht gemessen, nur mit dem Laufbot.
