@@ -160,7 +160,7 @@ export const valtheris: ChapterDef = {
       id: 'valtheris_traders', kind: 'free', by: 'corvin', name: 'Corvins Kundschaft', what: 'Händler', sites: ['q_valtheris_traders'],
       beats: ['clues', 'runner', 'lure'],
       acts: [{ look: 'cage', count: 3, line: 'Findet den Käfig, in dem jemand ruft', call: 'Drei Käfige sind mit Tuch verhängt. Nur aus einem hört man jemanden!', prompt: 'Tuch wegziehen' }, { foe: 'lost', name: 'Der Schlüsseldieb', line: 'Holt den Schlüsseldieb ein', call: 'Einer der Wächter rennt mit dem Käfigschlüssel weg!', done: 'Ihr habt den Schlüssel.' }, { look: 'bath_tub', count: 3, line: 'Lockt die Wachen zu den Farbbottichen', call: 'Die Bottiche stehen auf wackligen Beinen. Lockt die Wachen darunter!' }],
-      why: 'Drei Händler wollten bei Corvin einkaufen und sind in der Färbergasse verschwunden. Es geht ihm nur ums Geschäft, sagt er. Er fragt aber jede Stunde nach.',
+      why: 'Drei Händler wollten zu Corvin und sind in der Färbergasse verschwunden. Es geht ihm nur ums Geschäft, sagt er. Er fragt aber jede Stunde nach.',
       mark: CAGE,
       goal: 'Befreit die Händler', found: ['Der erste Händler ist frei. Er hat blaue Hände.', 'Zwei sind frei. Der letzte ist im Zunfthof der Färber.', 'Alle drei sind frei. Bringt sie zum Karawanentor!'],
       then: 'Bringt die Händler zum Karawanentor', won: 'Die Händler sind in Sicherheit. Corvin gibt ihnen bestimmt etwas zu essen.',
