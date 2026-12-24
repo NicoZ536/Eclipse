@@ -10,6 +10,7 @@ import { frame, iconBtn } from '../core/widgets';
 import { engravedSvg, icon, iconSvg } from '../icons/icon';
 import { boardLines } from '../hud/boardlogic';
 import { markIn, questLine } from './chapters/run';
+import { THING } from './things';
 import { fogOf } from '../hud/fog';
 import { ISLE_GLYPH, barNote, boatOf, drawChart, isleRows, pathOf, seaShapes, tideOf } from '../hud/seachart';
 import { fromView, mapFit, metres, roomTitle, rumoured, toView } from '../hud/logic';
@@ -19,9 +20,6 @@ const ROOM: Partial<Record<RoomType, [glyph: string, label: string]>> = {
   start: ['door', 'Ankunft'], combat: ['daggers', 'Kampfplatz'], elite: ['skull', 'Elitegegner'], camp: ['campfire', 'Lager'], treasure: ['chestbox', 'Schatz'], shrine: ['sanctuary', 'Schrein'], merchant: ['market', 'Händler'], event: ['star', 'Ereignis'], puzzle: ['runefocus', 'Rätsel'], secret: ['lever', 'Versteck'], boss: ['crown', 'Boss'],
 };
 /** Einzelne Fundorte auf der Karte; alles andere bliebe Kleinkram. */
-export const THING: Partial<Record<Interactable['kind'], [glyph: string, label: string]>> = { chest: ['chestbox', 'Truhe'], shrine: ['sanctuary', 'Schrein'],
-  cursed_shrine: ['curse', 'Verfluchter Schrein'], merchant: ['market', 'Händler'], lost_soul: ['spirit', 'Verlorene Seele'], blood_altar: ['bleed', 'Blutaltar'], sealed_gate: ['lock', 'Siegel'], campfire: ['campfire', 'Lagerfeuer'],
-  lore: ['scroll', 'Aufzeichnung'], resource: ['shards', 'Rohstoff'], signal_fire: ['campfire', 'Signalfeuer'], flotsam: ['bag', 'Strandgut'], npc: ['person', 'Gefährte'], exit_portal: ['portal', 'Heimweg'], ice_door: ['ice', 'Vereiste Tür'], hunt_track: ['boots', 'Spur'], hunt_find: ['bag', 'Fundstück'], crank: ['lever', 'Kurbel'] };
 const TAP = 9, MAX_ZOOM = 15, /** Millisekunden, die das Zeichnen je Bild höchstens beansprucht */ SLICE = 9;
 
 /** Gilt, bis das Spiel neu geladen wird: Wer einen Zettel wegklappt, findet ihn beim nächsten Öffnen so wieder. Ohne Wahl entscheidet der Platz. */
