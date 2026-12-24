@@ -223,6 +223,15 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub' | /** eigener Kartenbau, si
       },
       links: 'S-A A-C C-F F-G G-N N-X A-D D-H H-J J-O O-X D-L L-O A~K C~K K~L L~M F~M M~N C~E E~F H~I I~J O~R R~X E?Q',
     },
+    {
+      // Nur für Aufträge: vom Tal her unter dem Gletscher entlang. Links der lange Weg durch den Wald, rechts der kurze über den Felsen
+      name: 'Talseite', w: 208, h: 208, quest: true,
+      nodes: {
+        S: ['start', 182, 184, 10], A: ['fight', 142, 172, 12], C: ['fight', 98, 182, 12], D: ['key', 50, 168, 13], F: ['fight', 32, 122, 12], G: ['camp', 76, 132, 9], H: ['fight', 118, 132, 12], I: ['side', 160, 134, 8.5],
+        J: ['key', 180, 94, 13], K: ['side', 24, 78, 8.5], M: ['fight', 66, 86, 12], N: ['side', 112, 92, 8.5], O: ['fight', 158, 50, 12], L: ['fight', 62, 40, 12], P: ['side', 24, 28, 8.5], X: ['boss', 110, 36, 17], Q: ['secret', 186, 20, 6.5],
+      },
+      links: 'S-A A-C C-D D-F F-M M-L L-X A-H H-J J-O O-X C~G G~F G~H H~I I~J S~I F~K K~M M~N N~O N~H L~P O?Q',
+    },
   ],
   lightsands: [
     {

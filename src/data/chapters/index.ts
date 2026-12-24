@@ -3,8 +3,9 @@ import type { RegionId } from '../../contracts/ids';
 import type { ChapterDef, QuestText } from './types';
 import { ashlands } from './ashlands';
 import { citadel } from './citadel';
+import { FROST_READY, LIGHT_READY } from '../stages';
+import { frostcrown } from './frostcrown';
 import { lightsands } from './lightsands';
-import { LIGHT_READY } from '../stages';
 import { sanctum } from './sanctum';
 import { valtheris } from './valtheris';
 import { woods } from './woods';
@@ -14,7 +15,8 @@ export const CHAPTERS: Partial<Record<RegionId, ChapterDef>> = {
   woods, valtheris, sanctum,
   // Kapitel 4 und 5
   ashlands, citadel,
-  // Etappen: ausgeschaltet gibt es sie nicht
+  // Nach dem Ende: jedes nur mit seiner Etappe
+  ...(FROST_READY ? { frostcrown } : {}),
   ...(LIGHT_READY ? { lightsands } : {}),
 };
 /** Alle Aufträge eines Kapitels: Schritte, Boss, freie Aufträge, Rückwege in frühere Gebiete und der Wunsch */

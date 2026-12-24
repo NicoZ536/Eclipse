@@ -22,6 +22,7 @@ type Sources = Record<string, string>;
 
 /** Bewusst still, mit Grund. Alles andere muss klingen. */
 export const QUIET: Record<string, string> = Object.fromEntries(([
+  ['Böen im laufenden Sturm; den Sturm hört man seit seinem Beginn (blizzard)', ['Effekt:snow_gust']],
   ['Zug der Kette: Rasseln und Ruck klingen als Effekt (chain_rattle, chain_yank); der Ring leuchtet nur', ['Fläche:chain_pull', 'Gegenstand der Welt:hold_ring']],
   ['Trefferbild eines Angriffs; dessen Zeichen klingt im selben Augenblick (KITS)', ['Effekt:arcane_beam', 'Effekt:cursed_chapter', 'Effekt:rune_ring', 'Effekt:soul_wave', 'Effekt:pass_through', 'Effekt:lament_round', 'Effekt:shield_crush']],
   ['gehört zur Ansage des Ultimates (cs_shade_ult, ar_nova_in)', ['Effekt:dance_gather', 'Effekt:eclipse_gather']],
@@ -216,6 +217,10 @@ const QUEST_PLAYS: Record<string, (play: Play) => void> = {
   dark: (play) => {
     const rift = (state = 0) => thing(4, { n: 0, look: 'rift' }, { state }); play('Riss summt', 'Dunkle Stunde', (x) => { x.state.interactables = [rift()]; x.frame(2); }); play('Riss reißt auf', 'Dunkle Stunde', (x) => { x.state.interactables = [rift()]; x.frame(); x.clear(); x.emit(fx('eclipse_burst', 5, 'shadow')); }); play('Riss schließt sich', 'Dunkle Stunde', (x) => { x.state.interactables = [rift(1)]; x.frame(); x.clear(); x.emit(fx('seal_break', 6, 'arcane')); });
     play('Gefahr steigt', 'Dunkle Stunde', (x, q) => { q.danger = 2; x.frame(); });
+  },
+  sled: (play) => {
+    const sled = () => thing(4, { n: -1, look: 'sled', sled: true }); play('Seil nehmen', 'Schlittenzug', (x) => { x.state.interactables = [sled()]; x.frame(); x.emit(use(4)); }); play('Schlitten ziehen', 'Schlittenzug', (x, q) => { q.carrier = 1; x.me.vx = 3; x.frame(60); });
+    play('Ofen brennt', 'Schlittenzug', (x) => x.emit(fx('bowl_lit', 5, 'fire'))); play('Ofen geht aus', 'Schlittenzug', (x) => x.emit(fx('bowl_out', 1.6, 'ice'))); play('Sturm zieht auf', 'Schlittenzug', (x) => x.emit(fx('blizzard', 8, 'ice'))); play('Wehe weggeschaufelt', 'Schlittenzug', (x) => x.emit(fx('snow_burst', 2.6, 'ice')));
   },
   traces: (play) => { play('Spur gefunden', 'Spuren', (x) => x.emit(fx('cleanse', 4, 'spirit'))); play('Licht entzündet', 'Spuren', (x) => x.emit(fx('shrine_bless', 4, 'spirit'))); },
   free: (play) => play('Käfig auf', 'Befreien', (x) => x.emit(fx('chain_break', 3))), seals: (play) => play('Siegel bricht', 'Siegel', (x) => x.emit(fx('seal_break', 6, 'arcane'))),

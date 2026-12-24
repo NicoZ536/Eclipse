@@ -43,8 +43,16 @@ export const GRIT: Partial<Record<RegionId, Grit>> = {
   frostcrown: { hp: 1.4, power: 1.35, reward: 1.1, prize: 0.35 }, lightsands: { hp: 2.6, power: 2.1, reward: 1.2, prize: 0.5 }, skychain: { hp: 2.5, power: 2, reward: 1.2, prize: 0.25 },
   mistsea: { hp: 2.5, power: 2.4, reward: 1.3, prize: 0.5 }, undercity: { hp: 2.5, power: 2.5, reward: 1.35, prize: 0.5 }, morningland: { hp: 2.5, power: 2.7, reward: 1.4, prize: 0.6 },
 };
-/** Ein Kapitel nach dem Ende hat fünfzehn Läufe statt zwei: So viel der üblichen Erfahrung bringt dort ein Auftrag. Damit bleibt die Kurve der Etappen, wie sie war (tests/stages.curve.test.ts). Funde und Rohstoffe bleiben ganz. */
-export const STAGE_QUEST_XP: Partial<Record<RegionId, number>> = { lightsands: 0.3 };
+/**
+ * Kapitel nach dem Ende (docs/befunde/kapitel-frostkrone.md): fünfzehn Läufe statt zwei. Damit Level 30 trotzdem erst in den letzten Etappen kommt, bringt jeder Auftrag nur `xp` der üblichen Erfahrung; das gilt auch für seine Rückwege in alte Gebiete.
+ * `hp` ersetzt dort den Zuschlag auf das Leben, den Aufträge der Kapitel 1 bis 5 haben (pace, `foeHp`): In diesen Gebieten steckt die Zähigkeit schon in `GRIT`.
+ */
+export const QUEST_GRIT: Partial<Record<RegionId, { xp: number; hp: number }>> = { frostcrown: { xp: 0.3, hp: 1.2 }, lightsands: { xp: 0.5, hp: 1.2 } };
+/**
+ * Freie Expeditionen, Türen und Jagden: so viel der üblichen Erfahrung bekommt, wer das Herz der Eclipse schon besiegt hat, in alten (`old`) und in neuen Gebieten (`fresh`).
+ * Beides steht auf 1, seit die Erfahrungskurve selbst über alle Etappen reicht (pace, Kurve 3): Ein Abschlag obendrauf bremste doppelt, die Türen brachten keine 0,1 Level mehr.
+ */
+export const LATE_XP = { old: 1, fresh: 1 };
 /** Wärter und Hauptleute stehen in alten Gebieten, sind aber für Helden nach der Frostkrone gemacht: Auf keinem Grad halten sie weniger aus als so viel. Ab Albtraum ist der Grad selbst härter. */
 export const GUARD_FLOOR = { hp: 1.5, power: 1.5 };
 /** Nach einer Niederlage in einem dieser Gebiete bleibt bis zum nächsten Sieg dort nur dieser Teil der zusätzlichen Härte. Meta setzt den Merker, er wird nie gespeichert. */

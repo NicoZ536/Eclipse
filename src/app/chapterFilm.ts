@@ -21,5 +21,5 @@ export const filmFits = (id: FilmId, story: ProfileSave['story']): boolean => (i
 /** Nach dem Boss eines Kapitels und nach dem ersten Sieg über Edda. Freie Expeditionen und spätere Siege zeigen nichts. */
 export function filmDue(s: GameSession | null): FilmDue | null {
   const run = s?.state.run; if (!run || run.phase !== 'victory') return null;
-  const id = run.regionId === 'frostcrown' ? (run.firstWin && !run.quest ? 'f_close' : null) : pace().chapters && run.quest?.step === 'boss' && run.quest.complete ? (run.regionId === 'lightsands' ? 'f_sands' : chapterFilm(run.regionId)) : null, cast = id && partyOf(s!); return id && cast ? { id, cast } : null;
+  const id = run.regionId === 'frostcrown' ? (run.firstWin && (!run.quest || run.quest.step === 'boss') ? 'f_close' : null) : pace().chapters && run.quest?.step === 'boss' && run.quest.complete ? (run.regionId === 'lightsands' ? 'f_sands' : chapterFilm(run.regionId)) : null, cast = id && partyOf(s!); return id && cast ? { id, cast } : null;
 }
