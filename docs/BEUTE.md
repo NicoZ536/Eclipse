@@ -85,7 +85,7 @@ Die Spalte „Fassung 38“ ist mit dem heutigen Modell neu gerechnet: Das früh
 
 **Winterfunde** (11 Einzelstücke, 1 Set, je Klasse gegen zwei Bosse mit je 8 Kämpfen und 4 Läufe): gegen Bosse zwischen −4 und +15 %, am stärksten Schürze mit Kelle und Klöppel, am schwächsten der Kerzenlöscher, der schützt statt schadet. Kein Ausreißer, nichts geändert. Die Läufe streuen bei so wenigen Durchgängen zu stark für eine Aussage je Stück.
 
-**Funde der Wüste** (Messgefecht der Einzelstücke, alle vier Klassen, je 5 Durchgänge): Das letzte Tageslicht +22 % Schaden, Zunft der Lampenmacher (ganzes Set) +19 %, Nesrins Linse +10 %, Kasimirs Kette 0 %, weil sie erst wirkt, wenn man selbst schwere Angriffe setzt und zwei Gegner beieinanderstehen. Die Blendung ist darin nicht bewertet.
+**Funde der Wüste** (je Klasse gegen zwei Bosse mit je 8 Kämpfen, mehr Schaden je Sekunde): Zunft der Lampenmacher (ganzes Set) +13 bis +18 %, Nesrins Linse +7 bis +17 %, Das letzte Tageslicht +7 bis +11 %, Kasimirs Kette −1 bis +11 % (gegen Gruppen mehr, dort trifft sie zwei). Gegen einen einzelnen Gegner schlägt die Kette ihn selbst, vorher brachte sie dort nichts.
 
 ## Vereiste Türen
 
