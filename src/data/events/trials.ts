@@ -5,12 +5,13 @@ import type { Interactable } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { dist } from '../../core/math';
 import { dropForAll, eliteMods, giveXp, healOrb, openChest, roomById, runEffect, spawnChest, startFight, startTrial, storyAll } from '../../sim/world/api';
+import { int, num } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import { isGroup } from '../../sim/party';
 import { EASED, banish, bleed, blessing, centerpiece, depthOf, everyone, foesLeft, fx, lacks, memo, offer, payRes, price, scaled, settle, stalk, type Ctx, type Deal } from './kit';
 
 // ---------------------------------------------------------------- Blutaltar: nach jeder Runde nehmen oder weiter wagen
-const BLOOD = 0.12, ROUNDS = 3;
+const BLOOD = 0.12, ROUNDS = 3, REWARD = 'Lohn holen oder weiterkämpfen';
 const PRIZE = ['', 'gewöhnliche Truhe', 'kostbare Truhe und ein Segen für jeden', 'prächtige Truhe und ein Segen mit einem Rang mehr für jeden'], PRIZE_XP = [0, 60, 80, 100];
 const prizeText = (w: World, n: number) => `${PRIZE[n]}, dazu ${scaled(w, PRIZE_XP[n]!)} Erfahrung`;
 const round = (i: Interactable) => (i.data.round ?? 0) as number;
@@ -18,7 +19,7 @@ function bloodRound(w: World, i: Interactable, by: number) {
   const n = round(i) + 1; i.state = 1; i.prompt = ''; fx(w, i, 'blood_rite', 'shadow', 6); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.5 });
   startTrial(w, i.roomId, { waves: 2, strength: 0.6 + n * 0.2, elites: n - 1, onDone: () => {
     i.data.round = n; healOrb(w, i.x, i.z, 0.12); if (n >= ROUNDS) return bloodPrize(w, i);
-    i.prompt = 'Lohn holen oder weiterkämpfen'; const a = w.actor(by), p = w.isAlive(a) ? a : w.players.find((o) => w.isAlive(o)); if (p) askBlood({ w, a: p, i });
+    i.prompt = REWARD; const a = w.actor(by), p = w.isAlive(a) ? a : w.players.find((o) => w.isAlive(o)); if (p) askBlood({ w, a: p, i });
   } });
 }
 function bloodPrize(w: World, i: Interactable) {
@@ -34,6 +35,7 @@ const bloodDeals = ({ w, i }: Ctx): Deal[] => round(i) === 0 ? [
 ];
 const askBlood = (c: Ctx) => offer(c, { text: round(c.i) === 0 ? 'Dieser Altar verlangt Blut. Gebt ihr ihm etwas von eurem Leben, greifen Gegner an, und danach bekommt ihr einen Lohn. Kämpft ihr weiter, wird der Lohn größer.' : 'Diese Runde habt ihr gewonnen! Nehmt ihr jetzt euren Lohn, oder kämpft ihr um einen größeren?', deals: bloodDeals(c), decline: round(c.i) === 0 ? 'Den Altar meiden' : 'Abwarten' });
 addEvent({
+  keep: { data: { round: int(1, ROUNDS - 1) }, live(w, i) { if (!round(i) || !w.state.run.cleared.includes(i.roomId)) return false; i.prompt = REWARD; return true; } },
   id: 'blood_altar', name: 'Die Blutprüfung', room: 'event', weight: 3, lock: true,
   place(s) { s.paint(3, GROUND.corrupted, 0.8); s.thing('blood_altar', 0, 0, { prompt: 'Blutaltar berühren', hold: 0.6, radius: 1, data: { event: 'blood_altar', round: 0 } }); s.put('skull_pile', -1.9, -0.5); s.put('skull_pile', 2, -0.7); s.put('candles', -1.2, 0.8); s.put('candles', 1.2, 0.8); s.put('banner_torn', 0, -2.2); },
   use(w, i, a) { askBlood({ w, a, i }); },
@@ -90,6 +92,7 @@ const RIFT_HOLD = 14, RIFT_CAP = 7;
 const RIFT_WAVE = [2, 3, 4, 4], RIFT_SUPPLY = [24, 36, 47, 58];
 interface Rift { p?: number; next?: number; foes?: number[]; hp?: Record<number, number>; idle?: number; /** Sperrzeit nach einem Treffer */ hurt?: number; /** bisher gerufen, bleibt über Neustarts erhalten */ called?: number }
 addEvent({
+  keep: { all: { p: num(0, 1), next: num(-60, 10), called: int(0, 99) }, live(_w, i, m) { Object.assign(m, { p: m.p ?? 0, next: Math.max(1.2, m.next ?? 0), foes: [], hp: {}, idle: 0, hurt: 0 }); i.progress = m.p; return true; } },
   id: 'open_rift', name: 'Der offene Riss', room: 'event', weight: 3, regions: ['valtheris', 'sanctum', 'ashlands', 'citadel'],
   place(s) { s.paint(3.2, GROUND.corrupted, 1); centerpiece(s, 'rift'); s.thing('event', 0, 0, { prompt: 'Riss zuhalten (lockt Schattlinge)', hold: RIFT_HOLD, radius: 1, data: { event: 'open_rift' } }); s.put('rune_stone', -2.2, -0.8, 0.4); s.put('rune_stone', 2.2, -0.8, -0.4); s.put('eclipse_shard', 0.4, -2.3, 0, { scale: 0.8 }); s.put('bones', -1.4, 1.3); },
   /** Der Halt ist geschafft. */

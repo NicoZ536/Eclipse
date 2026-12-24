@@ -45,7 +45,7 @@ Bausteine in `src/render/figures/parts`; neue Modelle setzen daraus zusammen, wa
 - Ausgelegt und abgenommen wird auf 852 × 393 Punkten mit dreifacher Pixeldichte.
 - Tusche `#160f24`; Umgebung unter 25 %, Figuren unter 65 % Sättigung; höchstens zwei Leuchtfarben je Raum (eine kühle, eine warme).
 - Rot `#ff2f14` ausschließlich für gegnerische Angriffe. Keine rote Dekoration, keine roten Knöpfe am Boden, keine roten Eigenfähigkeiten.
-- Bodenringe: eigener Held Koronagold gezackt, Partner und Begleiter Seelentürkis, Gegner dünn rot, Elite und Bosse Runenkreis. Zu dritt und zu viert tragen die Mitspieler Türkis, Mondblau `#9dbdf0` und Flieder `#cda4f4`, dieselben Farben wie in der Gruppenanzeige, nach dem Platz im Raum. Die Ringe der Spieler liegen über Zonen und Kuppeln.
+- Bodenringe: eigener Held Koronagold gezackt, Partner und Begleiter Seelentürkis, Gegner dünn rot, Elite und Bosse Runenkreis. Zu dritt und zu viert tragen die Mitspieler Seelentürkis `#44e6cf`, Saphir `#5c92ff` und Rosenlicht `#f06ab8` (einzige Quelle: `src/data/mates.ts`), dieselben Farben wie in Gruppenanzeige, Namen, Sprechblasen und Unterhaltung, nach dem Platz in der Gruppe. Sie bleiben auch bei Farbfehlsichtigkeit unterscheidbar (geprüft in `tests/ui.party.test.ts`); ein Name oder Zeichen steht immer dabei. Die Ringe der Spieler liegen über Zonen und Kuppeln.
 - Kamera zu mehreren: Gefährten und Boss ziehen den Ausschnitt, aber nur so weit, dass der eigene Held im freien Bildteil bleibt (nie am Rand, auf dem Telefon nicht unter Tasten und Stick). Der Zug gilt sofort; nur sein Sprung, wenn jemand fällt, dazukommt oder die Sicht wechselt, klingt aus.
 - **Abweichung von „Sichtfreiheit“ (Wunsch des Auftraggebers nach dem Spielen):** Nichts schrumpft oder rückt mehr. Bäume, Säulen, Bögen, Mauern, Häuser und Tore behalten immer Form, Größe und Platz. Nur wo sie Held, Mitspieler oder nahe Gegner verdecken, öffnet sich weich ein Sichtfenster: Die Fläche dünnt zur Mitte auf Stichlinien in Schraffurrichtung aus, Fuß, Tuschekontur und Schatten bleiben stehen. Keine Transparenz.
 - Schriften: Cinzel (Überschriften), Alegreya Sans (Text), lokal gebündelt, Lizenzdatei beilegen.
@@ -66,6 +66,14 @@ Bausteine in `src/render/figures/parts`; neue Modelle setzen daraus zusammen, wa
 - **Bedienbares trägt Gold:** Tuch und Laden zeigen eine goldene Sonne, und durch ihre Ritzen drückt Licht. Äpfel, Blumen und Ähren sind golden, weiß oder lavendelblau, nie rot. Blüten und Ähren tragen `SURF.air`, damit die Tuschekontur sie nicht zudeckt.
 - **Rand:** Obstbäume, Hecken und Feldmauern (`borders/morning.ts`), keine Ruinen.
 - **Gegner und Bosse** (`fx/zonesMorningFoes.ts`, `zonesMorningFoesGround.ts`, `morningFoeModels.ts`, `recipes/morningFoes.ts`): Jede Fläche zeigt ihren Stoff als Körper: Rollen, Tücher, Fäden, Teppiche, schwarzes Wachs, Stroh, Messing. Was nur anzeigt (`still`), trägt Pflaume, Leinen oder Messing. Folgen mehrere Flächen aufeinander, bleiben die späteren blasse Schraffur, bis sie an der Reihe sind (`late` in `zonesLooks.ts`: Teppiche, blinde Hiebe). Auf hellen Plätzen verschwinden Körper unter 0,4 m Höhe im Bodenbild, darum hängen Fäden dort höher und sind bernsteinfarben.
+
+## Miteinander (Oberfläche)
+- Alles Gemeinsame liegt in `src/ui/social`; einziger Zugang zum Dienst ist `SocialApi`. Fremde Texte und Namen werden nur als Text eingesetzt.
+- Türkiser Rand = jemand möchte etwas von dir (Einladung, „Kommst du mit?“, Taste an einer Figur). Koronagold bleibt die eine Haupthandlung.
+- Hinweise liegen hochkant oben unter den Menütasten, nie im Bereich der Daumen; Fristen zeigt der Ladering aus `core/ring.ts`.
+- Sprechblasen sind helles Papier mit Tusche und einem Rand in der Farbe des Sprechers. Fremde Namen sind klein und gedämpft; Freunde tragen einen Punkt, die Gruppe Farbe und Raute. Sich deckende Namen weichen aus; findet einer keinen Platz, entfällt er, Fremde zuerst.
+- Schnellchat: am PC und Gamepad ein Rad, am Telefon eine Leiste über den Kampftasten. Felder mindestens 44 Punkte hoch und breit.
+- Ansehen ohne Dienst: `node src/ui/dev/social.mjs`, Bilder über `src/ui/dev/shots.mjs` (Szenen `soc_…`). Der Nachbau gelangt nicht in den Bau.
 
 ## Effekte und Bossbewegung
 - **Stoff statt Leuchten:** Effekte sind gezeichnete Körper mit Tuschekontur und zwei Lichtstufen (Brocken, Splitter, Wellenkämme, Staubschwaden, Bodenrisse, Schnittbögen). Leuchten bleibt dem Kern vorbehalten. Ein Treffer ist nach Bruchteilen einer Sekunde vorbei, liegen bleiben nur Spuren am Boden.

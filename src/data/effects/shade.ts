@@ -1,7 +1,7 @@
 /** Effektmodule der Schattenläufer-Talente. */
 import { healActor, isBehind } from '../../sim/combat/damage';
 import { giveEnergy, readyStrike, reduceCooldowns, foesNear } from '../../sim/combat/kit';
-import { stacksOf } from '../../sim/combat/status';
+import { gaveStatus, stacksOf } from '../../sim/combat/status';
 import { effect, flags } from './build';
 
 // Von den Fähigkeiten selbst abgefragt
@@ -46,7 +46,7 @@ effect(
   { id: 's_plague',
     onTick: ({ w, a }) => {
       for (const t of w.state.actors) {
-        if (t.team === a.team || t.dead || !t.statuses.some((s) => s.id === 'poison' && s.srcId === a.id && s.stacks >= PLAGUE.stacks)) continue;
+        if (t.team === a.team || t.dead || stacksOf(t, 'poison') < PLAGUE.stacks || !gaveStatus(w, t, 'poison', a.id)) continue;
         w.emit({ type: 'fx', fx: 'plague_burst', x: t.x, z: t.z, r: PLAGUE.r, element: 'poison' }); w.emit({ type: 'shake', x: t.x, z: t.z, power: 0.3 });
         const spec = { element: 'poison', secondary: true, tags: ['aoe', 'poison'], x: t.x, z: t.z } as const, near = foesNear(w, a, t.x, t.z, PLAGUE.r, (b) => b.id !== t.id);
         w.damage(a, t, { ...spec, tags: [...spec.tags], amount: PLAGUE.amount, poise: 30 });

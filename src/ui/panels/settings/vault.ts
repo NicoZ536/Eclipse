@@ -27,7 +27,7 @@ export function vaultPage(ui: Ui): Page {
     if (text.trim().length < 8) return complain('Füge zuerst einen gesicherten Spielstand ein.');
     if (!await ui.confirm({ title: 'Spielstand ersetzen?', text: 'Alle Wanderer, Vorräte und Gebäude auf diesem Gerät werden durch den eingefügten Stand ersetzt. Dein jetziger Stand wird vorher gesichert und erscheint unter „Frühere Spielstände“.', yes: 'Ersetzen', danger: true })) return;
     const r = app.importSave(text.trim()); if (!r.ok) { ui.audio.ui('error'); return complain(importProblem(r.message)); }
-    if (app.session || app.lobby.role) app.quitToTitle(); ui.audio.ui('success'); ui.toast('Spielstand geladen.', 'good');
+    if (app.session) app.quitToTitle(); ui.audio.ui('success'); ui.toast('Spielstand geladen.', 'good');
   };
   const file = h<HTMLInputElement>('input', { type: 'file', accept: '.txt,.json,text/plain,application/json', hidden: true, onchange: () => { const f = file.files?.[0]; file.value = ''; if (!f) return; if (f.size > 8e6) return complain('Diese Datei ist zu groß für einen Spielstand.'); void f.text().then(load, () => complain('Die Datei ließ sich nicht lesen.')); } });
   // ---- Frühere Spielstände: das Gerät hebt gestaffelte Sicherungen auf

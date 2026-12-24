@@ -5,6 +5,7 @@ import { ACTION_BIT, MENU_ACTIONS, isTyping, reservedKey, type Deck } from './de
 /** `refused`: Diese Taste gehört Browser oder System, die Belegung endet unverändert. */
 export type Capture = (code: string | null, refused?: string) => void;
 
+/** Tasten, die einen gewählten Knopf drücken */ const PRESSES = ['Enter', 'NumpadEnter', 'Space'];
 /** Tastatur und Maus mit freier Belegung. Tasten heißen wie `KeyboardEvent.code`, Maustasten `Mouse0`…`Mouse4`. */
 export class KeyMouse {
   x = innerWidth / 2; y = viewH() / 2; /** Eine Maus wurde schon bewegt */ seen = false;
@@ -46,12 +47,13 @@ export class KeyMouse {
       if ((MENU_ACTIONS as readonly string[]).includes(id)) { menu = true; this.deck.menu(id as typeof MENU_ACTIONS[number]); }
       else if (bit) this.deck.button(bit, 'key:' + code, true);
       else if (id === 'lockTarget') this.deck.lock(true);
+      else if (id === 'quickchat') this.deck.quick(true);
       else if (id === 'ping') this.deck.ping(this.x, this.y);
     }
     if (code === 'Escape' && !menu && !this.bound('Escape')) this.deck.menu('menu');
   }
   private release(code: string) {
-    const k = this.keys(); if (k) for (const a in k) if (k[a as ActionId] === code) { const bit = ACTION_BIT[a as ActionId]; if (bit) this.deck.button(bit, 'key:' + code, false); else if (a === 'lockTarget') this.deck.lock(false); }
+    const k = this.keys(); if (k) for (const a in k) if (k[a as ActionId] === code) { const bit = ACTION_BIT[a as ActionId]; if (bit) this.deck.button(bit, 'key:' + code, false); else if (a === 'lockTarget') this.deck.lock(false); else if (a === 'quickchat') this.deck.quick(false); }
   }
 
   private keyDown = (e: KeyboardEvent) => {
@@ -66,6 +68,8 @@ export class KeyMouse {
       // Dieselbe Taste schließt das Inventar wieder. In allen anderen Fenstern und Rückfragen wandert mit Tab der Fokus.
       if (this.keys()?.inventory !== 'Tab' || !this.ui.querySelector('[data-panel="inventory"]') || this.ui.querySelector('.ask-veil')) return; e.preventDefault();
     }
+    // Mit Enter drückt man in Fenstern den gewählten Knopf. Im Spiel öffnet dieselbe Taste den Chat; beides zugleich ginge am Gewählten vorbei.
+    else if (PRESSES.includes(e.code) && this.ui.classList.contains('in-game')) { if (!e.repeat && !typing) this.deck.used('mouse'); return; }
     if (e.repeat) return; if (!typing) this.deck.used('mouse'); this.press(e.code);
   };
   private keyUp = (e: KeyboardEvent) => {

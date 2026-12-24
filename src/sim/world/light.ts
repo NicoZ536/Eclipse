@@ -19,7 +19,7 @@ export const POOL = [5.5, 8] as const, BEAM = [12, 16] as const, BEAM_W = 4;
 /** Schadensfaktoren [ausgehend, erlitten] */ export const SUNSTRUCK = [0.75, 1.25] as const, SHADED = [1.15, 0.85] as const;
 
 export const isMorning = (w: World): boolean => w.state.spec.regionId === 'morningland' || !!w.state.spec.early;
-const isCover = (i: Interactable) => i.kind === 'sun_cloth' || i.kind === 'sun_shutter';
+export const isCover = (i: Interactable) => i.kind === 'sun_cloth' || i.kind === 'sun_shutter';
 /** alles, was sich aufhellen lässt */
 export const covers = (w: World): Interactable[] => w.state.interactables.filter(isCover);
 const isDay = (z: Zone) => z.tags.includes('daylight');

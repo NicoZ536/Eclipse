@@ -10,8 +10,10 @@ import { h, setHtml, type Child } from '../core/dom';
 import { DIFFICULTY_NAME, DIFFICULTY_TEXT } from '../core/format';
 import { btn } from '../core/widgets';
 import { icon } from '../icons/icon';
-import { DRAINING } from '../screens/lobby/seats';
-import { chooserText, fellowRow, fellows, inCoop, isGuest, travelText, withOthers } from './buildings/partner';
+import { runOffer } from '../social/logic';
+import { runButton } from '../social/parts';
+import { placeText } from '../social/words';
+import { fellowRow, fellows, travelText } from './buildings/partner';
 import { BRANCH, PLACES, realmSvg, SHARDS, TALL, trailSvg, WIDE, type RealmLayout } from './buildings/realm';
 import { difficultyNotes, judge, startRegion, twoLines } from './buildings/travel';
 import { chosen, leadCard, milestones, openChapter, questList, stageDots, stageLine } from './chapters/quests';
@@ -26,11 +28,11 @@ const GOALS = PLACES.slice(1) as Goal[];
 export function portalPanel(ui: Ui, arg?: string): View {
   const { app } = ui, wanted: Partial<Record<RegionId, string>> = {}, trail = h('div.rm-over'); /** wo die Reise weitergeht */ const ahead = startRegion(app.profile) as Goal;
   let region: Goal = ahead, diff: DifficultyId = 'wanderer', sheet: RealmLayout = WIDE;
-  /** Kapitel, dessen Aufträge gerade zur Wahl stehen: auf Wanderer und nur für den, der das Ziel wählt */
-  const chapter = () => (diff === 'wanderer' && !isGuest(ui) ? openChapter(app.profile, region) : null), quest = () => { const v = chapter(); return v ? chosen(v, wanted[region]).spec.id : early(region) ? EARLY : undefined; };
-  /** Morgen statt Nacht: erst nach Albrecht, in Gebieten der Haupthandlung */ const mornings = new Set<RegionId>(), early = (r: RegionId) => mornings.has(r) && !isGuest(ui) && earlyOpen(app.profile, r);
+  /** Kapitel, dessen Aufträge gerade zur Wahl stehen: nur auf Wanderer */
+  const chapter = () => (diff === 'wanderer' ? openChapter(app.profile, region) : null), quest = () => { const v = chapter(); return v ? chosen(v, wanted[region]).spec.id : early(region) ? EARLY : undefined; };
+  /** Morgen statt Nacht: erst nach Albrecht, in Gebieten der Haupthandlung */ const mornings = new Set<RegionId>(), early = (r: RegionId) => mornings.has(r) && earlyOpen(app.profile, r);
   /** Schon beim Wählen lädt der erste Kampf dieses Gebiets */
-  const aim = () => { if (!isGuest(ui) && canEnter(app.profile, region, diff)) app.aim?.(region, quest()); };
+  const aim = () => { if (canEnter(app.profile, region, diff)) app.aim?.(region, quest()); };
   const isOpen = (r: RegionId) => app.profile.story.unlockedRegions.includes(r), bossOf = (r: RegionId) => Regions.find(r)?.boss ?? null, beatenOn = (r: RegionId) => { const b = bossOf(r); return b ? app.profile.story.bosses[b] : undefined; };
   const beaten = () => GOALS.filter((r) => beatenOn(r));
   const march = () => setHtml(trail, trailSvg(sheet, { open: GOALS.filter(isOpen), beaten: beaten(), target: region, miles: milestones(app.profile) }));
@@ -59,7 +61,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
       return h('button', { type: 'button', role: 'radio', 'aria-checked': String(d === diff), 'data-fk': 'df-' + d, class: ok ? '' : 'shut', 'aria-label': DIFFICULTY_NAME[d] + (ok ? (done ? ', hier bestanden' : '') : `, verschlossen: ${entryHint(p, r, d)}`), onclick: () => { ui.click(); diff = d; view.pick(r); } }, ok ? (done ? icon('crown') : null) : icon('lock'), h('span', DIFFICULTY_NAME[d]));
     })), h('p.rm-effect', h('b', DIFFICULTY_TEXT[diff]), ' ', h('span', difficultyNotes(DIFFICULTY[diff]).join(', '))));
   };
-  const daytime = (r: Goal): Child => !earlyOpen(app.profile, r) || isGuest(ui) || (diff === 'wanderer' && openChapter(app.profile, r)) ? null : h('div.rm-diff', h('div.rm-grades', { role: 'radiogroup', 'aria-label': 'Tageszeit' }, ([[false, 'In der Nacht'], [true, 'Am frühen Morgen']] as const).map(([day, label]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(day === early(r)), 'data-fk': day ? 'day-early' : 'day-night', onclick: () => { ui.click(); if (day) mornings.add(r); else mornings.delete(r); aim(); view.pick(r); } }, h('span', label)))),
+  const daytime = (r: Goal): Child => !earlyOpen(app.profile, r) || (diff === 'wanderer' && openChapter(app.profile, r)) ? null : h('div.rm-diff', h('div.rm-grades', { role: 'radiogroup', 'aria-label': 'Tageszeit' }, ([[false, 'In der Nacht'], [true, 'Am frühen Morgen']] as const).map(([day, label]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(day === early(r)), 'data-fk': day ? 'day-early' : 'day-night', onclick: () => { ui.click(); if (day) mornings.add(r); else mornings.delete(r); aim(); view.pick(r); } }, h('span', label)))),
     early(r) ? h('p.rm-effect', h('b', 'Reißt Tücher herunter, dann bleibt es dort hell.'), ' ', h('span', 'Gegner aus dem Tal, so stark wie ihr, und eine Morgenaufgabe.')) : null);
   const foes = (r: Goal): Child => h('ul.rm-foes', { 'aria-label': 'Gegner in diesem Gebiet' }, Regions.get(r).enemies.map((e) => { const d = Enemies.find(e.id); return d ? h('li', portrait(e.id, '', true) ?? icon('skull'), h('span', d.name)) : null; }));
   const bossCard = (r: Goal): Child => {
@@ -72,12 +74,13 @@ export function portalPanel(ui: Ui, arg?: string): View {
     return { key: 'shut-' + r, step: step(r), head: sheetHead(null, d.name, d.subtitle), brief: [h('p.rm-lock', icon('lock'), entryHint(app.profile, r, 'wanderer')), h('p', wait ? 'Der Boss davor ist besiegt. Reesa öffnet dir das Portal, sobald du stark genug bist.' : BRANCH[r] ? d.rumor ?? d.desc : r === 'citadel' ? 'Mit vier Splittern der Sonne öffnet sich das Tor.' : 'Sein Splitter öffnet dir den Weg hierher.')], more: [h('ul.rm-facts', fact('empower', 'Empfohlen', h('b', `Level ${d.level}`)), fact(REGION_RESOURCE[r], 'Rohstoff', h('b', RESOURCE_NAME[REGION_RESOURCE[r]]), 'res-' + REGION_RESOURCE[r])), bossCard(r)], foot: h('footer.rm-foot', btn(ui, 'Zum offenen Gebiet', () => choose(ahead), { icon: 'map', fk: 'ahead', sound: false })) };
   };
   const foot = (): Child => {
-    const c = app.character!, guest = isGuest(ui), group = fellows(app), why = guest ? chooserText(ui) : canEnter(app.profile, region, diff) ? null : entryHint(app.profile, region, diff), waits = inCoop(ui) && !!app.lobby.draining, n = c.inventory.length;
+    const c = app.character!, group = fellows(app), why = canEnter(app.profile, region, diff) ? null : entryHint(app.profile, region, diff), offer = runOffer(app.social.party), gone = offer.kind === 'join' || offer.kind === 'waits' ? app.social.party?.run : null, n = c.inventory.length;
     return h('footer.rm-foot', fellowRow(group),
       n >= INVENTORY_CAP - 10 ? h('p.rm-why', { class: n >= INVENTORY_CAP ? '' : 'calm' }, icon('bag'), n >= BAG_FULL ? `Dein Gepäck ist randvoll: ${n} Gegenstände. Zerlege oder verkaufe zuerst etwas.` : n >= INVENTORY_CAP ? `Dein Gepäck ist übervoll: ${n} von ${INVENTORY_CAP}. Ab ${BAG_LIMIT} werden gewöhnliche und ungewöhnliche Funde zerlegt.` : `Dein Gepäck ist fast voll: ${n} von ${INVENTORY_CAP}.`) : null,
-      waits ? h('p.rm-band', { role: 'status' }, icon('clock'), h('span', DRAINING)) : null,
-      why ? h('p.rm-why', { class: guest ? 'calm' : '' }, icon(guest ? 'duo' : 'lock'), why) : withOthers(ui) && !waits && !(ui.phone && group.length > 1) ? h('p.rm-why.calm', icon('duo'), travelText(group)) : null,
-      guest ? null : btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(region, diff, quest()); ui.audio.ui(res.ok ? 'ui_embark' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal öffnet sich nicht.', 'bad'); }, { tone: 'primary', icon: 'portal', disabled: !!why || waits, fk: 'go', sound: false }));
+      // Ist die Gruppe schon unterwegs, führt der kürzere Weg zu ihr
+      gone ? h('div.rm-band', { role: 'status' }, icon('duo'), h('span', `Schon unterwegs: ${gone.quest ? placeText(gone.region, gone.difficulty, gone.quest) : Regions.find(gone.region)?.name ?? 'Mission'}.`), runButton(ui)) : null,
+      why ? h('p.rm-why', icon('lock'), why) : group.length && !gone && !(ui.phone && group.length > 1) ? h('p.rm-why.calm', icon('duo'), travelText(group)) : null,
+      btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(region, diff, quest()); ui.audio.ui(res.ok ? 'ui_embark' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal öffnet sich nicht.', 'bad'); }, { tone: gone ? undefined : 'primary', icon: 'portal', disabled: !!why, fk: 'go', sound: false }));
   };
   const land = (r: Goal): Sheet => {
     const p = app.profile, own = app.character!.level, d = Regions.get(r), v = chapter(), about = [bossCard(r), h('p', d.desc), foes(r)];

@@ -5,7 +5,7 @@ import { nameKey } from '../auth/names';
 import type { Db } from './db';
 import type { Saves } from './saves';
 
-const DAY = 864e5, SESSION = 90 * DAY, DEVICES = 10, /** so oft wird „zuletzt gesehen“ höchstens geschrieben */ TOUCH = 6 * 36e5;
+const DAY = 864e5, SESSION = 90 * DAY, DEVICES = 10, /** so lange wartet eine Abrechnung darauf, gesehen zu werden */ UNSEEN_DAYS = 90, /** so oft wird „zuletzt gesehen“ höchstens geschrieben */ TOUCH = 6 * 36e5;
 export interface AccountRow { id: number; public_id: string; name: string; pw_hash: string; recovery_hash: string; created_at: number; save_rev: number }
 /** Gültige Anmeldung, wie sie auch der Raumteil erhält */
 export interface Login { /** intern, nie nach außen */ accountId: number; publicId: string; name: string; sessionId: number }
@@ -59,8 +59,16 @@ export class Accounts {
   setRecovery(accountId: number, pwHash: string | null, recovery: string) { const r = pwHash === null ? this.db.run('UPDATE accounts SET recovery_hash=? WHERE id=?', recovery, accountId) : this.db.run('UPDATE accounts SET recovery_hash=? WHERE id=? AND pw_hash=?', recovery, accountId, pwHash); if (!r.changes) throw FAULT.credentials(); }
   remove(accountId: number, pwHash: string): Ended { return this.db.tx(() => { const ended = this.db.all<{ id: number }>('SELECT id FROM sessions WHERE account_id=?', accountId).map((s) => s.id); if (!this.db.run('DELETE FROM accounts WHERE id=? AND pw_hash=?', accountId, pwHash).changes) throw FAULT.credentials(); this.db.run('DELETE FROM runs WHERE id NOT IN (SELECT run_id FROM run_results)'); return { ended }; }); }
   devices(accountId: number, current: number): DeviceInfo[] { return this.db.all<{ id: number; public_id: string; device: string; created_at: number; last_seen_at: number }>('SELECT * FROM sessions WHERE account_id=? AND expires_at>? ORDER BY last_seen_at DESC, id DESC', accountId, this.now()).map((s) => ({ id: s.public_id, label: s.device, createdAt: s.created_at, lastSeen: s.last_seen_at, current: s.id === current })); }
+  /**
+   * Abrechnungen, die lange niemand abholte, gelten als gesehen: Fort ist nur die Tafel, die Beute steht seit der Buchung im Stand (`rev`). Von einer übernommenen Mission
+   * bleibt der leere Eintrag stehen. An ihm erkennt der Dienst sie wieder, sonst rechnete ein Browser, der erst danach fragt, dieselbe Mission noch einmal ab.
+   */
+  private unread(before: number) {
+    this.db.run(`UPDATE run_results SET seen=1, summary=CASE WHEN run_id GLOB 's-*' THEN NULL ELSE summary END WHERE state='booked' AND seen=0
+      AND run_id IN (SELECT id FROM runs WHERE ended_at<=?) AND rev<=(SELECT save_rev FROM accounts WHERE id=run_results.account_id)`, before);
+  }
   /** Tägliches Aufräumen: abgelaufene Anmeldungen und alte, gesehene Abrechnungen */
-  sweep() { const t = this.now(); return this.db.tx(() => { const sessions = this.end('expires_at<=?', t).length; this.db.run("DELETE FROM runs WHERE started_at<? AND id NOT IN (SELECT run_id FROM run_results WHERE state='open' OR (state='booked' AND seen=0))", t - 30 * DAY); this.db.run('DELETE FROM rooms WHERE until<=?', t); return { sessions }; }); }
+  sweep() { const t = this.now(); return this.db.tx(() => { const sessions = this.end('expires_at<=?', t).length; this.unread(t - UNSEEN_DAYS * DAY); this.db.run("DELETE FROM runs WHERE started_at<? AND id NOT IN (SELECT run_id FROM run_results WHERE state='open' OR seen=0 OR summary IS NULL)", t - 30 * DAY); this.db.run('DELETE FROM rooms WHERE until<=?', t); return { sessions }; }); }
   /** Neue Konten der letzten 24 Stunden; ein gelöschtes zählt nicht mehr */ recent() { return this.db.get<{ n: number }>('SELECT count(*) n FROM accounts WHERE created_at>?', this.now() - DAY)!.n; }
   count() { return this.db.get<{ n: number }>('SELECT count(*) n FROM accounts')!.n; }
 }

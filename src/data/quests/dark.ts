@@ -28,6 +28,9 @@ addQuest('dark', {
     m.pack = Math.max(15, 27 - 2 * d); m.ids = m.ids.filter((id) => { const a = w.actor(id); return !!a && !a.dead; }); const up = w.players.filter((p) => w.isAlive(p) && !p.mem.absent), p = up.length ? w.rng.pick(up) : null; if (!p || m.ids.length > 2 + w.players.length) return;
     const pool = Regions.get(w.state.spec.regionId).enemies.filter((e) => e.w > 0); m.ids.push(...stalk(w, p, w.rng.chance(0.5) ? 'shadeling' : w.rng.weighted(pool.map((e) => ({ w: e.w, v: e.id }))), Math.min(5, 1 + Math.floor(d / 3) + Math.floor(w.players.length / 2)), 9));
   },
+  // Umzug: Es wird nicht wieder hell.
+  note: (w) => Math.min(99, Math.floor(memo(w).t / 5)),
+  resume(w, _hero, note) { const m = memo(w), q = questOf(w); m.t = Math.min(note, 99) * 5; q.danger = Math.min(MOST, 1 + Math.floor(m.t / RISE) + q.done); },
   aim(w) { const q = questOf(w), s = seekAim(w, w.mem.here ?? -1); return { ...s, text: `${q.complete ? (textOf(w)?.then ?? 'Schließt weitere Risse oder kehrt heim') : (textOf(w)?.goal ?? 'Schließt die Risse')} (${q.done}/${q.need}) · Gefahr ${danger(w)}` }; },
 });
 QUEST_USE.dark = {
