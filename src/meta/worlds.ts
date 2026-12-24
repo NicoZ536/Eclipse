@@ -9,7 +9,7 @@ import { FILM_SEEN } from '../contracts/film';
 import { newId, worldOf } from './common';
 import { newWorld } from './profile';
 import { PROLOG_OPEN, PROLOG_REST } from './prolog';
-import { stampFormat } from './saving/format';
+import { saveFormat } from './saving/format';
 
 const pick = ({ resources, hub, story }: WorldSave): WorldSave => ({ resources, hub, story });
 /** alle Welten, die offene zuerst */
@@ -26,8 +26,8 @@ function blank({ resources, hub, story }: WorldSave): boolean {
  */
 export function tidyWorlds(p: ProfileSave) {
   const used = new Set(p.characters.map(worldOf)), rest = Object.entries(p.worlds ?? {}).filter(([id, w]) => used.has(id) || !blank(w));
-  if (rest.length) { p.worlds = Object.fromEntries(rest); stampFormat(p); return; }
-  delete p.worlds; delete p.world; for (const c of p.characters) delete c.world; stampFormat(p);
+  if (rest.length) { p.worlds = Object.fromEntries(rest); p.version = saveFormat(p); return; }
+  delete p.worlds; delete p.world; for (const c of p.characters) delete c.world; p.version = saveFormat(p);
 }
 /** Tauscht die offene Welt. Eine unbekannte ändert nichts. */
 function openWorld(p: ProfileSave, id: string) {

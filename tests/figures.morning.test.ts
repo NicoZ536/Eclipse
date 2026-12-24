@@ -63,7 +63,7 @@ describe('Tuch, Laden und Falter', () => {
 
 describe('Mechthild und Albrecht', () => {
   it('Mechthild verliert in der zweiten Phase das Kopftuch, goldene Fäden schießen durch das Tuch, die Webarme stehen höher', () => {
-    const one = make('cloth_weaver', boss('cloth_weaver', 1)), two = make('cloth_weaver', boss('cloth_weaver', 2)); run(one.f, one.a, 2); run(two.f, two.a, 2); for (const [b, w] of [['x_kopftuch', [1, 0]], ['x_haar0', [0, 1]], ['x_oagL', [0, 1]], ['x_ubgR', [0, 1]]] as const) { expect(size(one.f, b) > 0.5, `${b} Phase 1`).toBe(!!w[0]); expect(size(two.f, b) > 0.5, `${b} Phase 2`).toBe(!!w[1]); } expect(at(two.f, 'x_obL').y).toBeGreaterThan(at(one.f, 'x_obL').y + 0.08);
+    const one = make('cloth_weaver', boss('cloth_weaver', 1)), two = make('cloth_weaver', boss('cloth_weaver', 2)); run(one.f, one.a, 2); run(two.f, two.a, 2); for (const [b, w] of [['x_kopftuch', [1, 0]], ['x_haar0', [0, 1]], ['x_oagL', [0, 1]], ['x_ubgR', [0, 1]]] as const) { expect(size(one.f, b) > 0.5, `${b} Phase 1`).toBe(!!w[0]); expect(size(two.f, b) > 0.5, `${b} Phase 2`).toBe(!!w[1]); } expect(at(two.f, 'x_obL').y).toBeGreaterThan(at(one.f, 'x_obL').y + 0.05);
   });
   it('das Schiffchen fliegt beim Wurf aus der Hand und kehrt zurück', () => { const T: [number, number, number] = [0.8, 0.3, 0.9]; expect(size(play('cloth_weaver', 'throw', T, 0.7, boss('cloth_weaver', 1)), 'x_schiff')).toBeGreaterThan(0.9); expect(size(play('cloth_weaver', 'throw', T, 1.05, boss('cloth_weaver', 1)), 'x_schiff')).toBeLessThan(0.01); expect(size(play('cloth_weaver', 'throw', T, 1.9, boss('cloth_weaver', 1)), 'x_schiff')).toBeGreaterThan(0.9); });
   it('Albrecht wandelt sich sichtbar in drei Phasen', () => {

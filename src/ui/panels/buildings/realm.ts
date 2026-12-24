@@ -166,15 +166,15 @@ const grounds = new Map<RealmLayout, string>();
 const uncoloured = (svg: string) => svg.replace(/#[0-9a-f]{6}([0-9a-f]{2})?/g, (c) => (c === INK ? c : c.length > 7 ? 'none' : LAND));
 
 /** Das Blatt: Land, Gebiete und Straßen. Offene Gebiete sind ausgemalt, verschlossene bleiben eine blasse Zeichnung hinter Wolken. */
-export function realmSvg(l: RealmLayout, open: readonly RegionId[]): string {
+export function realmSvg(l: RealmLayout, open: readonly RegionId[], /** was überhaupt eingezeichnet ist */ places: readonly RegionId[] = PLACES): string {
   let bg = grounds.get(l); if (bg === undefined) grounds.set(l, (bg = ground(l)));
   const pl = new Plate(), known = (r: RegionId) => r === 'hub' || open.includes(r), clip = pathOf(ragged(l.coast, 9));
   pl.raw(`<clipPath id="rm-land"><path d="${clip}"/></clipPath><g clip-path="url(#rm-land)">`);
-  for (const r of PLACES) { const a = l.lands[r], c = SOIL[r]; if (!a || !c || !known(r)) continue; const [x, y, rx, ry] = a; for (const k of [0, 1] as const) pl.shape(ragged(oval(x, y, rx * (1 - k * 0.2), ry * (1 - k * 0.2), 0, 360, 11), 7, x + k), c[k], 0); }
+  for (const r of places) { const a = l.lands[r], c = SOIL[r]; if (!a || !c || !known(r)) continue; const [x, y, rx, ry] = a; for (const k of [0, 1] as const) pl.shape(ragged(oval(x, y, rx * (1 - k * 0.2), ry * (1 - k * 0.2), 0, 360, 11), 7, x + k), c[k], 0); }
   pl.raw('</g>'); for (const [i, [x, y, h]] of [...l.hills].sort((a, b) => a[1] - b[1]).entries()) hill(pl, x, y, h, i + 3); for (const [i, [x, y, h]] of l.trees.entries()) pine(pl, x, y, h, '#96986c', i + 5);
-  for (const r of PLACES) if (l.lands[r] && known(r)) litter(pl, r, l.lands[r]!);
-  for (const r of PLACES.slice(1)) { const d = pathOf(legPoints(l, r), false), on = known(r); pl.raw(`<path d="${d}" fill="none" stroke="${LAND}" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${pl.ink}" stroke-width="${on ? 2.6 : 1.8}" stroke-dasharray="${on ? '9 6' : '2 8'}" stroke-linecap="round" opacity="${on ? 0.9 : 0.6}"/>`); }
-  for (const r of [...PLACES].sort((a, b) => l.places[a].y - l.places[b].y)) {
+  for (const r of places) if (l.lands[r] && known(r)) litter(pl, r, l.lands[r]!);
+  for (const r of places.slice(1)) { const d = pathOf(legPoints(l, r), false), on = known(r); pl.raw(`<path d="${d}" fill="none" stroke="${LAND}" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${pl.ink}" stroke-width="${on ? 2.6 : 1.8}" stroke-dasharray="${on ? '9 6' : '2 8'}" stroke-linecap="round" opacity="${on ? 0.9 : 0.6}"/>`); }
+  for (const r of [...places].sort((a, b) => l.places[a].y - l.places[b].y)) {
     const p = l.places[r]; if (known(r)) { pl.put(vignette(r), p.x, p.y, p.k); continue; }
     pl.raw(`<g opacity=".46" transform="translate(${p.x} ${p.y}) scale(${p.k})">${uncoloured(vignette(r).svg)}</g>`); for (const [dx, dy, w] of [[-62, -58, 78], [58, -74, 88], [-8, -14, 112], [78, -18, 62], [-88, -16, 60]] as const) cloud(pl, p.x + dx * p.k, p.y + dy * p.k, w * p.k, p.x + dx);
   }

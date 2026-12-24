@@ -13,18 +13,18 @@ import { crew } from './crew';
 import { banish, everyone, fx, stalk } from '../events/kit';
 
 /** Sekunden je Gefahrenstufe, höchste Stufe */ const RISE = 75, MOST = 7;
-interface Dark { t: number; pack: number; ids: number[]; busy: boolean }
+interface Dark { t: number; pack: number; ids: number[]; busy: boolean; shut?: boolean }
 const memo = (w: World): Dark => (w.mem.dark ??= { t: 0, pack: 25, ids: [], busy: false });
 const danger = (w: World) => questOf(w).danger ?? 1;
 
 addQuest('dark', {
   place(s, mark, n) { putMark(s, mark ?? { look: 'rift', prompt: 'Riss schließen', hold: 2 }, n); s.put('skull_pile', 1.8, 0.7); s.put('candles', -1.7, 0.6); },
-  setup(w) { const s = w.map.spawn, r = w.map.rooms.find((o) => o.type === 'start')!; openExit(w, s.x - 3, s.z + 2, r.id); questOf(w).danger = 1; },
+  setup(w) { const s = w.map.spawn, r = w.map.rooms.find((o) => o.type === 'start')!; openExit(w, s.x - 3, s.z + 2, r.id).prompt = 'Auftrag aufgeben'; questOf(w).danger = 1; },
   more: (w) => questOf(w).done < questOf(w).need,
   update(w, dt) {
     const q = questOf(w), m = memo(w); if (q.done >= q.need || !w.players.length) return; m.t += dt; const d = Math.min(MOST, 1 + Math.floor(m.t / RISE) + q.done);
-    if (d > danger(w)) { q.danger = d; tell(w, d >= MOST ? 'Finsterer wird es nicht mehr. Holt, was ihr könnt, oder geht!' : `Es wird dunkler. Gefahr ${d}.`, 'bad'); w.emit({ type: 'shake', x: w.players[0]!.x, z: w.players[0]!.z, power: 0.3 }); }
-    w.state.mood.eclipse = Math.max(w.state.mood.eclipse, d * 0.1); if (m.busy || (m.pack -= dt) > 0) return;
+    if (d > danger(w) && m.shut) q.danger = d; /* ein Riss ist gerade zugegangen, dazu steht schon genug da */ else if (d > danger(w)) { q.danger = d; tell(w, d >= MOST ? 'Finsterer wird es nicht mehr. Holt, was ihr könnt, oder geht!' : d === 2 ? 'Es wird dunkler, und die Gegner werden stärker. Gefahr 2.' : `Es wird dunkler. Gefahr ${d}.`, 'bad'); w.emit({ type: 'shake', x: w.players[0]!.x, z: w.players[0]!.z, power: 0.3 }); }
+    m.shut = false; w.state.mood.eclipse = Math.max(w.state.mood.eclipse, d * 0.1); if (m.busy || (m.pack -= dt) > 0) return;
     m.pack = Math.max(15, 27 - 2 * d); m.ids = m.ids.filter((id) => { const a = w.actor(id); return !!a && !a.dead; }); const up = w.players.filter((p) => w.isAlive(p) && !p.mem.absent), p = up.length ? w.rng.pick(up) : null; if (!p || m.ids.length > 2 + w.players.length) return;
     const pool = Regions.get(w.state.spec.regionId).enemies.filter((e) => e.w > 0); m.ids.push(...stalk(w, p, w.rng.chance(0.5) ? 'shadeling' : w.rng.weighted(pool.map((e) => ({ w: e.w, v: e.id }))), Math.min(5, 1 + Math.floor(d / 3) + Math.floor(w.players.length / 2)), 9));
   },
@@ -37,9 +37,9 @@ QUEST_USE.dark = {
   use(w, i) {
     const m = memo(w), q = questOf(w), n = i.data.n as number, r = roomById(w, i.roomId)!, d = danger(w), k = (0.72 + d * 0.035) * (w.players.length > 1 ? 0.72 : 0.95); i.state = 1; m.busy = true; fx(w, i, 'eclipse_burst', 'shadow', 5); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.6 });
     startFight(w, r.id, { kind: 'ambush', waves: [crew(w, r.depth, k), crew(w, r.depth, k, d > 3 ? 1 : 0), ...(d > 2 ? [crew(w, r.depth, k * 0.9, 1)] : [])], onWave: () => healOrb(w, r.x, r.z, 0.2), onDone: () => {
-      m.busy = false; m.pack = 15; const last = q.done + 1 >= q.need, now = danger(w); fx(w, i, 'seal_break', 'arcane', 6); healOrb(w, r.x, r.z, 0.35); everyone(w, (p) => giveXp(w, p.id, 25 + 15 * now));
-      if (last) { banish(w, m.ids, 'shadow'); markDone(w, n); q.complete = false; finishQuest(w, i, r.id); return; }
-      spawnChest(w, r.id, i.x - 2.4, i.z + 1.2, now > 4 ? 3 : 2); markDone(w, n, { boon: 'Der Riss ist zu' }); openExit(w, i.x + 2.6, i.z + 1.2, r.id); if (!q.complete) { q.complete = true; gift(w, i); /* der Lohn von der Auftragskarte; wer alle schließt, bekommt ihn noch einmal */ tell(w, 'Das reicht für heute. Kehrt heim, oder bleibt und holt mehr!', 'good'); }
+      m.busy = false; m.shut = true; m.pack = 15; const last = q.done + 1 >= q.need, now = danger(w); fx(w, i, 'seal_break', 'arcane', 6); healOrb(w, r.x, r.z, 0.35); everyone(w, (p) => giveXp(w, p.id, 25 + 15 * now));
+      if (last) { banish(w, m.ids, 'shadow'); markDone(w, n, { quiet: true }); q.complete = false; finishQuest(w, i, r.id); return; }
+      spawnChest(w, r.id, i.x - 2.4, i.z + 1.2, now > 4 ? 3 : 2); markDone(w, n, { boon: 'Der Riss ist zu' }); openExit(w, i.x + 2.6, i.z + 1.2, r.id); if (!q.complete) { q.complete = true; for (const e of w.state.interactables) if (e.kind === 'exit_portal') e.prompt = 'Heimkehren'; gift(w, i); /* der Lohn von der Auftragskarte; wer alle schließt, bekommt ihn noch einmal */ tell(w, 'Das reicht für heute. Kehrt heim, oder bleibt und holt mehr!', 'good'); }
     } });
   },
 };
