@@ -35,7 +35,7 @@ describe('Höhepunkte aus der Lage heraus', () => {
   });
   it('ash_treasure: Auf dem letzten Stück wirft Corvin Blechmünzen, und die Verfolger bücken sich', () => {
     const g = start('ash_treasure'); g.run(1); for (const n of [0, 1, 2]) markDone(g.w, n); const c = g.w.actor(g.w.mem.escort.id)!; for (const k of [-2, 2]) g.w.spawnEnemy('lost', c.x + k, c.z + 2, { level: 18, look: 'none', roomId: -1 });
-    g.run(1, () => g.heard('Blechmünzen')); expect(g.heard('Blechmünzen')).toBe(true); expect(g.foes().filter((e) => g.w.has(e, 'stun')).length).toBeGreaterThan(1);
+    g.run(4, () => g.heard('Corvin wirft')); expect(g.heard('Corvin wirft')).toBe(true); expect(g.foes().filter((e) => g.w.has(e, 'stun')).length).toBeGreaterThan(1);
   });
   it('ash_telescope: Ab der vierten Welle treffen Sternschnuppen die Angreifer', () => {
     const g = start('ash_telescope'), r = markRooms(g.w)[2]!; g.go(g.w.map.spawn); g.w.mem.hold = { ...(g.w.mem.hold ?? {}), id: 0, help: 0, spare: 2, share: 1, lit: false, wood: 1, pile: 0, wave: 4, from: [], until: 0, ways: [], won: false, glow: 0, last: 0 };

@@ -1,10 +1,16 @@
 /** Abschnitte freier Aufträge in den Aschelanden, Teil 3: Lazarett, Felsentheater, Weinkeller, Irrgarten, Sternwarte, Salzsee, Ziegelei. */
 import * as S from '../scenes';
 import { ICED, THAWED } from '../canvas';
-import { F, G, SOLID, arch, band, blob, bowl, court, fwd, hero, lake, line, posts, rails, room, row, scenes, sdBox, sdCircle, set, square, type Look, type MapCanvas, type RoomCtx, type Scene } from './ashlands_kit';
+import { F, G, SOLID, arch, band, blob, bowl, court, dist, fwd, hypot, hero, lake, line, posts, rails, room, row, scenes, sdBox, sdCircle, set, square, type Look, type MapCanvas, type RoomCtx, type Scene, type Shape } from './ashlands_kit';
 
 /** Einrichtung aus den verschneiten Häusern steht hier ohne Eis */
 const thaw = (c: MapCanvas) => { for (const p of c.props) if (ICED.has(p.kind) && p.variant < THAWED) p.variant = THAWED + (p.kind === 'gearwork' ? 0 : p.variant); };
+
+/** Knick: Fels in der Innenecke, damit der Weg durch die Mitte des Raums führt und niemand am Kampf vorbeiläuft */
+const bend = (base: Shape, k = 0.55): Shape => (c, r, x, floor) => {
+  base(c, r, x, floor); let dx = 0, dz = 0; for (const l of x.plan.links) if (l.kind === 'main' && (l.a === r || l.b === r)) { const o = l.a === r ? l.b : l.a, d = dist(o.x, o.z, r.x, r.z); dx += (o.x - r.x) / d; dz += (o.z - r.z) / d; }
+  const n = hypot(dx, dz) || 1, at = { x: r.x + (dx / n) * r.r, z: r.z + (dz / n) * r.r }; c.block(sdCircle(at.x, at.z, r.r * k), at, r.r, SOLID.cliff, 0.4);
+};
 
 // Lazarett
 const ward: Scene = (s) => { s.paint(3.6, G.wood, 0.2, 0, -1.4); for (const i of [-1, 0, 1]) s.put('bunk', i * 2.5, -2.3, 0, { variant: 0 }); s.put('table', -2.6, 0, 0.3, { scale: 0.8 }); s.put('urn', 2.5, 0.2); };
@@ -115,8 +121,8 @@ export const FREE3: Record<string, Look> = {
   // ------------------------------------------------------------ Sternwarte: Kehren am Abgrund, oben der gepflasterte Kuppelplatz
   ash_telescope: {
     base: SOLID.cliff, floor: G.stone, way: { half: 3.8, ground: G.stone, rough: 0.6, trail: G.tile },
-    land(c, _p, at) { lake(c, at(46, 82), 11, SOLID.void, 2); lake(c, at(118, 62), 12, SOLID.void, 2); lake(c, at(24, 32), 24, SOLID.void, 4); lake(c, at(120, 116), 18, SOLID.void, 3); lake(c, at(80, 10), 12, SOLID.void, 2); },
-    shape: { _: blob(1, 1.02, 0.98), E: (c, r, _x, floor) => { c.tint(sdCircle(r.x, r.z, r.r + 3), r, r.r + 5, SOLID.wall, 0.2); c.carve(sdCircle(r.x, r.z, r.r), r, r.r + 1, floor, 0.1, r.id + 1); } },
+    land(c, _p, at) { lake(c, at(50, 80), 13, SOLID.void, 2); lake(c, at(116, 68), 12, SOLID.void, 2); lake(c, at(24, 32), 24, SOLID.void, 4); lake(c, at(120, 116), 18, SOLID.void, 3); lake(c, at(80, 10), 12, SOLID.void, 2); },
+    shape: { _: blob(1, 1.02, 0.98), B: bend(blob(1, 1.02, 0.98), 0.62), E: (c, r, _x, floor) => { c.tint(sdCircle(r.x, r.z, r.r + 3), r, r.r + 5, SOLID.wall, 0.2); c.carve(sdCircle(r.x, r.z, r.r), r, r.r + 1, floor, 0.1, r.id + 1); } },
     rooms: {
       S: room('Der Bergweg', (x) => { arch(x, 9, 1.3, 'arch_broken'); scenes(x, 2.4, sundials); line(x, 9, 1.2, ['rock', 'pillar_broken', null]); }),
       A: room('Haus der Linsenschleifer', (x) => { x.mid().paint(6, G.tile, 0.2); hero(x, 'tower_ruin', 2.6, { scale: 0.85 }); scenes(x, 3, lenses, stars); line(x, 9, 1.1, ['pillar_broken', null, 'crate', 'lantern']); }),
@@ -150,7 +156,7 @@ export const FREE3: Record<string, Look> = {
   ash_bricks: {
     base: SOLID.cliff, floor: G.dirt, route: 'ortho', way: { half: 4, ground: G.dirt, rough: 0.2, trail: G.stone },
     land(c, p, at) { band(c, p, SOLID.ruin, 4, 0.2); lake(c, at(104, 118), 20, SOLID.lava, 3); lake(c, at(78, 34), 22, SOLID.cliff, 3); lake(c, at(126, 24), 18, SOLID.void, 3); },
-    shape: { _: square(0.9, 1.05, 0.12), S: blob(1.4), C: square(1.1, 0.9, 0.12), X: square(1, 1, 0.3) },
+    shape: { _: square(0.9, 1.05, 0.12), B: bend(square(0.9, 1.05, 0.12)), S: blob(1.4), C: square(1.1, 0.9, 0.12), X: square(1, 1, 0.3) },
     rooms: {
       S: room('Die Lehmkuhle', (x) => { scenes(x, 2.4, clayPit); line(x, 8, 1.2, ['rock', 'fence', null]); }),
       A: room('Die Verladehalle', (x) => { scenes(x, 3.2, stacks(2), S.wreck, stacks(2)); line(x, 11, 1.1, ['blocks', 'pillar', null, 'crate']); }),

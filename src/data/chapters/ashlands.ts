@@ -181,10 +181,10 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_bandages', kind: 'traces', by: 'talla', name: 'Verbände für Maera', what: 'Verbandskisten', sites: ['q_ash_bandages'], beats: ['sleepers', 'clues', 'duel'],
-      acts: [{ foe: 'lost', line: 'Schleicht an den Schlafenden vorbei' }, { look: 'crate', line: 'Findet die Kiste, in der noch Verbände liegen' }, { foe: 'mist_witch', name: 'Die Oberschwester', mode: 'guard', line: 'Bezwingt die Oberschwester', call: 'Die Oberschwester lässt niemanden an ihre Vorräte! Wartet, bis der Schein um sie erlischt, dann trefft ihr sie.' }],
+      acts: [{ foe: 'lost', line: 'Schleicht an den Schlafenden vorbei' }, { look: 'crate', line: 'Findet die Kiste, in der noch Verbände liegen' }, { foe: 'ash_shaman', name: 'Der Feldarzt', mode: 'guard' }],
       why: 'Talla hat beim Üben die letzten Verbände verbraucht. Im alten Lazarett liegen noch welche. Maera muss ja nicht erfahren, wer das war.',
       mark: { look: 'crate', prompt: 'Verbände einpacken', hold: 1.4 },
-      goal: 'Sucht die Verbände', found: ['Die erste Kiste ist voll. Zwei fehlen noch.', 'Zwei Kisten habt ihr. Die letzte steht im großen Zelt.', 'Das sind genug Verbände! Aber jetzt sind alle Kranken wach.'],
+      goal: 'Sucht die Verbände', found: ['Die erste Kiste ist voll. Zwei fehlen noch.', 'Zwei Kisten habt ihr. Die letzte bewacht der tote Feldarzt im großen Zelt.', 'Das sind genug Verbände! Aber jetzt sind alle Kranken wach.'],
       then: 'Besiegt die toten Kranken', won: 'Maeras Kiste ist wieder voll. Talla tut so, als wäre nie etwas gewesen.',
     },
     {
@@ -196,7 +196,7 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_cellar', kind: 'salvage', by: 'maera', name: 'Wein für die Wunden', what: 'Fässer', sites: ['q_ash_cellar'], beats: ['nest', 'winch', 'clues'],
-      acts: [{ line: 'Zerschlagt die Nester zwischen den Fässern' }, { mode: 'lower', line: 'Lasst das Fass mit der Kurbel herunter' }, { look: 'barrel', line: 'Folgt den Weinflecken zum guten Fass', call: 'Nur in einem Fass ist noch guter Wein! Folgt den Weinflecken am Boden.' }],
+      acts: [{ count: 2, line: 'Zerschlagt die Nester zwischen den Fässern' }, { mode: 'lower', line: 'Lasst das Fass mit der Kurbel herunter' }, { look: 'barrel', line: 'Folgt den Weinflecken zum guten Fass', call: 'Nur in einem Fass ist noch guter Wein! Folgt den Weinflecken am Boden.' }],
       why: 'Maera wäscht Wunden mit starkem Wein aus, und ihr Fass ist leer. Im Keller unter dem Weinberg lagern noch welche. Getrunken wird nichts!',
       mark: { look: 'barrel', prompt: 'Fass aufheben', hold: 0.8 },
       goal: 'Bringt die Fässer zum Karren', found: ['Das erste Fass ist verladen. Es riecht so stark, dass euch die Augen tränen.', 'Zwei Fässer sind verladen. Eines fehlt noch.', 'Alle Fässer sind verladen. Bringt den Karren durch den Saal der Riesenfässer!'],
@@ -204,7 +204,7 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_treasure', kind: 'escort', by: 'corvin', name: 'Corvins Schatzkarte', what: 'Truhen', sites: ['q_ash_treasure'], beats: ['clues', 'bridge', 'duel'],
-      acts: [{ look: 'crate', line: 'Findet die Truhe von der Karte' }, { mode: 'thorns', look: 'gearwork', prompt: 'Heckentor aufkurbeln', line: 'Öffnet das Heckentor', call: 'Die Hecke ist zugewachsen. Daneben steht eine Kurbel!', done: 'Das Heckentor ist offen!' }, { name: 'Der Gärtner', mode: 'fury', call: 'Der Gärtner bewacht die Laube noch als Toter! Er holt lange aus. Weicht zurück und schlagt danach zu.' }],
+      acts: [{ look: 'crate', line: 'Findet die Truhe von der Karte' }, { mode: 'thorns', look: 'gearwork', prompt: 'Heckentor aufkurbeln', line: 'Öffnet das Heckentor', call: 'Die Hecke ist zugewachsen. Daneben steht eine Kurbel!' }, { name: 'Der tote Gärtner', mode: 'fury' }],
       why: 'Corvin hat eine Karte gekauft. Im Schlosspark von Karhaz sollen drei Truhen stehen. Er kommt selbst mit, damit keine Münze verloren geht.',
       mark: { look: 'crate', prompt: '', npc: 'corvin' },
       goal: 'Begleitet Corvin zu den Truhen', found: ['In der Truhe liegt ein Zettel: „Gut gemacht, Linn! Die nächste steht am Springbrunnen.“', 'In der zweiten liegt ein Holzpferd. Daran hängt noch ein Zettel: „Fast geschafft!“', 'Lauter Blechmünzen und ein Zettel: „Alles Gute zum Geburtstag, Linn. Dein Vater.“'],
