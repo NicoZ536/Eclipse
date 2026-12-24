@@ -8,6 +8,7 @@ import './nature';
 import './ruins';
 import './camp';
 import './magic';
+import './ashworks';
 import './homestead';
 import { season } from './frost';
 import './valley';

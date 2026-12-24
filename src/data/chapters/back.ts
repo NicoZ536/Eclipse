@@ -128,13 +128,13 @@ export const ashlandsBack: QuestText[] = [
 /** Kapitel 5: noch einmal durch alle früheren Gebiete */
 export const citadelBack: QuestText[] = [
   {
-    id: 'cit_beast', kind: 'hunt', by: 'talla', name: 'Die Aschebestie', what: 'Kämpfe', sites: ['a_zoll', 'a_haus', 'a_ader'], foe: 'ash_beast',
+    id: 'cit_beast', kind: 'hunt', by: 'talla', name: 'Die Aschebestie', what: 'Kämpfe', sites: ['q_cit_beast'], beats: ['sleepers', 'lure', 'duel'], foe: 'ash_beast',
     why: 'Eine riesige Bestie läuft in den Aschelanden frei herum. Talla will nicht, dass sie euch in den Rücken fällt. Jagt sie zuerst!',
     goal: 'Findet die Aschebestie', found: ['Sie verschwindet in einer Aschewolke! Folgt ihrer Spur.', 'Sie blutet und läuft noch einmal davon!'],
     won: 'Die Aschebestie ist besiegt. Von hinten kommt jetzt nichts mehr.',
   },
   {
-    id: 'cit_coal', kind: 'traces', by: 'brannoc', name: 'Die heißeste Kohle', what: 'Kohlekisten', sites: ['a_gassen', 'a_rand', 'a_erzweg'],
+    id: 'cit_coal', kind: 'traces', by: 'brannoc', name: 'Die heißeste Kohle', what: 'Kohlekisten', sites: ['q_cit_coal'], beats: ['falling', 'runner', 'lure'],
     why: 'Brannoc will eure Waffen vor dem letzten Kampf härten. Dafür braucht er Kohle aus Karhaz’ Schmieden. Drei Kisten stehen noch dort.',
     mark: { look: 'crate', prompt: 'Kohle einpacken', hold: 1.2 },
     goal: 'Holt die Kohle', found: ['Die erste Kiste ist voll. Eure Hände sind schwarz.', 'Zwei Kisten sind leer geräumt. Da kommt jemand!', 'Das ist genug Kohle! Aber jetzt seid ihr umzingelt.'],

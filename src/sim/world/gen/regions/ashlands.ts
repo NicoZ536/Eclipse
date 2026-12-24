@@ -5,6 +5,10 @@ import * as S from '../scenes';
 import type { RoomCtx } from '../stage';
 import * as A from './ashlands_scenes';
 import * as F from './ashlands_scenes2';
+import { build } from './ashlands_kit';
+import { STORY } from './ashlands_look1';
+import { FREE1 } from './ashlands_look2';
+import { FREE2 } from './ashlands_look3';
 import { edge, focus, landmark, lowFront, scatter, type Focus } from './shared';
 import type { RegionGen, RoomModule } from './types';
 
@@ -214,3 +218,6 @@ export const ashlands: RegionGen = {
     scatter(c, 3.2, 0.3, 9, 23, ['rock', 'rock', 'rock', 'bones'], (g, x, z) => g === G.ash && c.owner[c.idx(x, z)] !== p.boss.id + 1, [0.25, 0.5]);
   },
 };
+
+// Je Auftrag ein eigenes Stück der Aschelande (gen/sections/ashlands)
+ashlands.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE1, ...FREE2 }).map(([id, l]) => [`q_${id}`, build(l, ashlands)]));

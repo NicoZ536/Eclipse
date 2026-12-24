@@ -51,8 +51,8 @@ function placeOf(x: RoomCtx): Stage {
   return first ?? x.at(0, r.core + 3);
 }
 function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, attempt: number): LevelMap {
-  const g = REGION_GENS[region], rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
-  const site = spec.quest && questSite(spec.quest), plan = makePlan(site?.layout ?? rng.pick(LAYOUTS[region].filter((l) => !l.quest)), rng, g.route), cast = g.chart?.(plan), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
+  const site = spec.quest && questSite(spec.quest), whole = REGION_GENS[region], g = (site && whole.sections?.[site.id]) ?? whole, rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
+  const plan = makePlan(site?.layout ?? rng.pick(LAYOUTS[region].filter((l) => !l.quest)), rng, g.route), cast = g.chart?.(plan), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
   c.stages = plan.rooms; const sides = planSides(c, plan, region);
   const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)]));
 
