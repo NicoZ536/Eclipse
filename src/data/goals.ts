@@ -15,6 +15,7 @@ export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reis
 export interface GoalDef {
   id: string; name: string; desc: string; icon: string; category: GoalCategory; target: number;
   reward: Partial<Record<ResourceId, number>>; progress(p: ProfileSave, c: CharacterSave): number;
+  /** gehört zu dem, was nach der Haupthandlung kommt: steht erst dann in der Liste */ late?: true;
 }
 /** Zähler aus meta/common liegen als Flags mit Präfix `n_`. */
 const n = (p: ProfileSave, id: string) => p.story.flags[`n_${id}`] ?? 0;
@@ -63,10 +64,7 @@ export const GOALS: readonly GoalDef[] = [
   g('g_smith', 'hub', 'forge', 'Funkenflug', 'Bringe einen Gegenstand auf +5.', 5, { gold: 500, essence: 60 }, (p) => best(p, (c) => Math.max(0, ...items(c).map((i) => i!.upgrade)))),
   g('g_master', 'hub', 'forge', 'Meisterstück', 'Bringe einen Gegenstand auf +10.', 10, { gold: 2500, shards: 25 }, (p) => best(p, (c) => Math.max(0, ...items(c).map((i) => i!.upgrade)))),
   g('g_ancestors', 'hub', 'sanctuary', 'Dank der Seelen', 'Erwirb 10 Ränge im Heiligtum.', 10, { essence: 200, shards: 10 }, (p) => Object.values(p.hub.sanctuary).reduce((a, b) => a + b, 0)),
-  ...(FROST_READY ? frostGoals() : []),
-  ...(DOORS_READY ? doorGoals() : []),
-  ...(SEA_READY ? seaGoals() : []),
-  ...(UNDERCITY_READY ? underGoals() : []),
+  ...[...(FROST_READY ? frostGoals() : []), ...(DOORS_READY ? doorGoals() : []), ...(SEA_READY ? seaGoals() : []), ...(UNDERCITY_READY ? underGoals() : [])].map((x): GoalDef => ({ ...x, late: true })),
 ];
 /** Nebelmeer */
 function seaGoals() { const has = (p: ProfileSave, f: string) => (p.story.flags[f] ? 1 : 0); return [

@@ -7,7 +7,7 @@ const after = { needs: [B.osric, B.heart] }, rumor = { needs: [B.captain], until
 /** Der Schlüssel zur Kellertür kommt von Runa aus dem Nebelmeer (E6); Ysolde findet heraus, wozu er gehört. */
 const WAY = talk('talk_ysolde_underway', { needs: [B.captain, 'talk_ysolde_sea'], until: B.osric }, {
   a: { tone: 'surprised', text: 'Ich weiß jetzt, wozu Runas Schlüssel gehört: zur Tür der tiefen Keller von Valtheris! Es gab nur zwei davon. Einen behielt der Rat, den anderen gab er aufs Meer mit, damit ihn niemand findet.', options: [['Was wollte der Rat verstecken?', 'door']] },
-  door: { tone: 'think', text: 'In Miras Wachbuch steht, dass vierhundert Leute durch die Keller entkommen sind. In meiner Liste der Bürger stehen aber vierhundertsechzig. Sechzig fehlen!', options: [['Sind sie noch dort unten?', 'help']] },
+  door: { tone: 'think', text: 'In Miras Wachbuch steht, dass alle Leute durch die Keller geflohen sind. Sechzig fehlen auf meiner Liste. Sie müssen dort unten zurückgeblieben sein!', options: [['Sind sie noch dort unten?', 'help']] },
   help: { tone: 'sad', text: 'Ich fürchte, ja. Nach hundert Jahren im Dunkeln sehen sie nichts mehr, aber sie hören jeden Schritt. Geht leise! Wählt am Portal „Die Unterstadt von Valtheris“.', options: [['Wir schließen ihnen auf.']] },
 });
 /** Reesa schickt nach dem Nebelmeer weiter */
@@ -31,7 +31,7 @@ const UNDER: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   },
   brannoc: {
     talk: talk('talk_brannoc_under', after, {
-      a: { tone: 'think', text: 'Dieses Schloss an der Kellertür hat mein Urgroßvater gebaut. Er war so stolz darauf. Von innen bekommt man es nicht auf, hat er immer gesagt.', options: [['Er konnte nicht ahnen, wofür es dient.', 'lock']] },
+      a: { tone: 'think', text: 'Dieses Schloss an der Kellertür hat mein Urgroßvater gebaut. In seinem Auftragsbuch steht stolz: „Von innen bekommt es keiner auf.“', options: [['Er konnte nicht ahnen, wofür es dient.', 'lock']] },
       lock: { tone: 'sad', text: 'Mag sein. Aber ab heute baue ich keine Tür mehr, die sich nur von einer Seite öffnen lässt. Das habe ich mir versprochen.', options: [['Das ist ein gutes Versprechen.']] },
     }),
     idle: [{ ...rumor, tone: 'neutral', text: 'In den Kellern von Valtheris hängen noch die alten Glocken. Läutet eine, dann laufen die Blinden dorthin und nicht zu euch.' }],
@@ -40,11 +40,11 @@ const UNDER: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
     talk: talk('talk_ysolde_under', after, {
       a: { tone: 'surprised', text: 'Das ist Osrics Liste? Sechzig Namen, jeder in Schönschrift! Greta, die Bäckerin. Wenzel, der Ausrufer. Er hat keinen einzigen vergessen.', options: [['Er wollte, dass man sich an sie erinnert.', 'book'], ['Haben sie ihm verziehen?', 'forgive']] },
       forgive: { tone: 'think', text: 'Greta schreibt in ihrem Backbuch: „Wir sind ihm nicht böse.“ Er hat sich hundert Jahre lang vor Leuten gefürchtet, die nur nach Hause wollten.', options: [['Schreibst du das auf?', 'book']] },
-      book: { tone: 'happy', text: 'Ich schreibe alle sechzig in mein Buch. Und wisst ihr was? Damit ist es fertig! Auf der letzten Seite steht: „Jetzt fehlt niemand mehr.“', options: [['Herzlichen Glückwunsch, Ysolde!']] },
+      book: { tone: 'happy', text: 'Ich schreibe alle sechzig in mein Buch. Und wisst ihr was? Damit ist auch der zweite Band fertig! Auf der letzten Seite steht: „Jetzt fehlt niemand mehr.“', options: [['Herzlichen Glückwunsch, Ysolde!']] },
     }),
     idle: [
       { ...rumor, tone: 'happy', text: 'Mein Rat für die Unterstadt: Wenn Osric „Ruhe im Saal!“ ruft, dann bleibt sofort stehen! Er sieht euch nicht, er hört euch nur.' },
-      { needs: ['talk_ysolde_under'], tone: 'happy', text: 'Mein Buch ist fertig! Ich habe gleich ein neues angefangen. Darin steht, was die Leute heute zu Mittag gegessen haben. Das ist auch wichtig.' },
+      { needs: ['talk_ysolde_under'], tone: 'happy', text: 'Der zweite Band ist fertig! Ich habe gleich den dritten angefangen. Darin steht, was die Leute heute zu Mittag gegessen haben. Das ist auch wichtig.' },
     ],
   },
   maera: {

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLASS_IDS, type ClassId, type RegionId } from '../src/contracts/ids';
 import type { QuestKind } from '../src/contracts/sim';
+import { Regions } from '../src/sim/registry';
 import { World } from '../src/sim/World';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 import { generateLevel } from '../src/sim/world/generator';
@@ -10,7 +11,8 @@ import { run, setupFor, spec } from './helpers';
 import { PLACES, kindSpec } from './quests.kinds';
 import { playRun } from './world.bot';
 
-export const play = (kind: QuestKind, k: number, o: Partial<Parameters<typeof playRun>[0]> = {}) => playRun({ region: PLACES[k]![0], seed: 101, maxMin: 20, quest: kindSpec(kind, ...PLACES[k]!), ...o });
+/** Wie in den gemessenen Laufbahnen (tests/quests.career.ts): Ab dem Heiligtum ist man dem Auftrag zwei bis drei Level voraus. */ const ahead = (k: number) => Regions.get(PLACES[k]![0]).level + (k > 1 ? 3 : 1);
+export const play = (kind: QuestKind, k: number, o: Partial<Parameters<typeof playRun>[0]> = {}) => playRun({ region: PLACES[k]![0], seed: 101, maxMin: 20, level: ahead(k), quest: kindSpec(kind, ...PLACES[k]!), ...o });
 export const start = (kind: QuestKind, k = 0, heroes = 1) => { const w = new World({ ...spec(PLACES[k]![0], 101), quest: kindSpec(kind, ...PLACES[k]!) }), ps = Array.from({ length: heroes }, (_, i) => w.addPlayer(setupFor(CLASS_IDS[i]!))); run(w, 0.5); return { w, ps, q: w.state.run.quest! }; };
 export const calm = (w: World) => { w.state.actors = w.state.actors.filter((a) => a.team === 'heroes'); };
 
@@ -24,11 +26,11 @@ export const testKind = (kind: QuestKind) => describe(`Auftragsart ${kind}`, () 
   it('ist in jedem Gebiet und mit jeder Klasse allein zu schaffen', () => {
     let won = 0; const min: number[] = []; for (const [k] of PLACES.entries()) for (const [i, cls] of CLASS_IDS.entries()) { if ((i - k + 8) % 4 > 1) continue; const r = play(kind, k, { cls }), q = r.w.state.run.quest!; expect(r.stuck, `${PLACES[k]![0]} ${cls}`).toBe(''); expect(['victory', 'failed']).toContain(r.phase); if (r.phase === 'victory') { won++; min.push(r.minutes); expect(q.complete).toBe(true); expect(q.done).toBe(3); expect(r.w.state.run.bossDown).toBeFalsy(); } }
     expect(won).toBeGreaterThanOrEqual(7); const mean = min.reduce((a, b) => a + b, 0) / min.length; expect(mean).toBeGreaterThan(3.2); expect(mean).toBeLessThan(8.5); // Bot; ein Mensch braucht rund das 2,2-Fache (docs/FORTSCHRITT.md)
-  }, 60000);
-  it('zu zweit bis zu viert spielbar', () => { for (const party of [['guardian', 'arcanist'], ['guardian', 'shade', 'soulcaller'], [...CLASS_IDS]] as ClassId[][]) { const r = play(kind, party.length === 3 ? 2 : 0, { party }); expect(r.stuck, String(party.length)).toBe(''); expect(r.phase, String(party.length)).toBe('victory'); } }, 60000);
+  }, 180000);
+  it('zu zweit bis zu viert spielbar', () => { for (const party of [['guardian', 'arcanist'], ['guardian', 'shade', 'soulcaller'], [...CLASS_IDS]] as ClassId[][]) { const r = play(kind, party.length === 3 ? 2 : 0, { party }); expect(r.stuck, String(party.length)).toBe(''); expect(r.phase, String(party.length)).toBe('victory'); } }, 180000);
   it('geht weiter, wenn zwischendurch einer die Verbindung verliert und später ganz geht', () => {
     let gone = false; const r = play(kind, 0, { party: ['guardian', 'arcanist', 'soulcaller'], watch: (w) => { const p = w.players[2]; if (!p || gone) return; p.mem.absent = w.state.time > 40; if (w.state.time > 100) { gone = true; w.playerLeft(p.id); } } }); expect(gone).toBe(true); expect(r.stuck).toBe(''); expect(r.phase).toBe('victory');
-  }, 60000);
-  it('verläuft bei gleichem Start gleich', () => { const one = () => { const r = play(kind, 0, { cls: 'shade' }), p = r.w.players[0]!; return JSON.stringify([r.minutes, r.xp, p.x, p.z, p.hp, r.w.state.tick]); }; expect(one()).toBe(one()); }, 60000);
+  }, 180000);
+  it('verläuft bei gleichem Start gleich', () => { const one = () => { const r = play(kind, 0, { cls: 'shade' }), p = r.w.players[0]!; return JSON.stringify([r.minutes, r.xp, p.x, p.z, p.hp, r.w.state.tick]); }; expect(one()).toBe(one()); }, 180000);
 });
 

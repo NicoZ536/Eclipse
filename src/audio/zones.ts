@@ -8,6 +8,7 @@ import { SEA_HIT, SEA_LAID, SEA_LOOP } from './sea';
 import type { Actor, Zone } from '../contracts/sim';
 import { shapeHits } from '../sim/combat/shapes';
 import { PRIO, type Desk, type LoopCue, type Point, type Prio, type Scene } from './desk';
+import { STAGE_LAID, STAGE_ZONE, ownZones } from './stages';
 
 /** Einschlag: Klang in dem Augenblick, in dem eine Zone scharf wird. `every`: gleiche Zonen zusammen höchstens so oft (Wellen, Reihen, Ringe) */
 interface Impact { name: string; db?: number; rate?: number; prio?: Prio; every: number; /** Beiklang */ plus?: string; /** Kette rasch folgender Zonen: dB und Ratenschritt je weiterem Glied */ run?: [db: number, rate: number]; /** Der Mindestabstand gilt je Richtung */ lane?: boolean; /** Lange Reihe: rückt auch aus der Nähe nicht auf, damit sie keine Ansage verdrängt */ soft?: boolean }
@@ -140,3 +141,5 @@ interface Ring { key: string; id: string; zone: number; foe: boolean; gap: numbe
 const FLAT: never[] = [], /** Mit seinem Herrn endet auch, was nachklänge. */ gone = (a: Actor | undefined) => !a || a.dead;
 const nearer = (a: Ring, b: Ring) => a.rank - b.rank;
 /** Größe zählt beim Vorrang wie bis zu 1,5 m Nähe */ const reach = (z: Zone) => Math.min(1.5, (z.shape.k === 'rect' ? Math.max(z.shape.l, z.shape.w) : z.shape.r) * 0.2);
+// Etappen: eigene Klänge statt der Leihgaben (stages.ts)
+ownZones(ZONE_SOUND, STAGE_ZONE); ownZones(LAID, STAGE_LAID);

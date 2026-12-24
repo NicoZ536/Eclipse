@@ -47,6 +47,11 @@ Reagieren nur auf `SimEvent` und Zustand. Geführt wird immer von der Simulation
 | Ort in `src/render` | Aufgabe |
 |---|---|
 | `fx/recipes/bossesA.ts`, `bossesB.ts` | Effekte je Bossfähigkeit (Hirsch, Wächter, Orakel; Aschefürst, Herz) |
+| `fx/recipes/bossesC.ts` bis `bossesF.ts` | Bosse der Etappen: Edda und Halvar; Türwärter; Kasimir und Nesrin; Hauptleute, Schmiede, Nebelmeer, Unterstadt (Auftritt, Wandlung, Taumeln, Ende) |
+| `fx/recipes/etappenA.ts`, `etappenB.ts` | Angriffe zu `bossesF`: große Bosse; Hauptleute. Je Fähigkeit `windup` und `active` |
+| `fx/recipes/bossCraft.ts`, `bossScenes.ts` | Bausteine dazu: Schwung, Stoß, Schlag, Lauf, Sprung, Ringe beim Ausholen; Ankunft, Wandlung, Aufprall. Neue Bosse setzen sich hieraus zusammen, kein neuer Boss fällt auf die schwarze Sonne zurück (`tests/bosses.f.test.ts`) |
+| `fx/recipes/etappenFoes.ts` | Übrige Gegner der Etappen: eine Zeile Stoff je Gegner, gezeichnet an der wahren Trefferfläche, höchstens vier Angriffe je Fünftelsekunde |
+| `dev/effektbogen.mjs`, `effektbogen.py` | Bilderbogen: je Zeile ein Angriff in sechs Augenblicken, auf Wunsch vorher gegen nachher |
 | `fx/recipes/hits.ts`, `casts.ts`, `named.ts`, `status.ts`, `moments.ts` | Treffer, Fähigkeiten, Zustände, besondere Augenblicke |
 | `fx/forms.ts`, `solids.ts`, `bossShapes.ts` | gezeichnete Körper aus festem Vorrat: große Formen, Brocken und Splitter |
 | `fx/zonesRelease.ts`, `zonesForms.ts` | Auslösen einer Fläche in ihrem Stoff, Dornen und anderer Bewuchs |
@@ -99,6 +104,8 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 - **Prüfen:** `npx vitest run tests/audio`, `node e2e/audio.mjs` (Messstand: spielt Kämpfe offline durch das Mischpult und prüft die Kennzahlen aus `SOUNDDESIGN.md`, 10; einige Minuten, `--handy` für die Ausgabe Handy, einzelne Punkte als Argument), `node e2e/audio.spiel.mjs` (im echten Spiel: Menü, Basis, je Gebiet ein Kampf, ein Boss; Konsole, fehlende Dateien, Speicher je Posten), `node e2e/audio.welt.mjs` (im echten Spiel: Klick bis Ton, Rechenzeit, Dekodieren im Kampf, rund zwei Minuten), `node tests/audio.browser.mjs` (Freischaltung).
 
 ## Selbstaktualisierung
+**Nachgeladenes:** Was der Titel nicht braucht, kommt über `Late` (`src/core/late.ts`): Umgebung und Effekte (`render/world.ts`), Figuren in Paketen (`render/figures/packs.ts`), Filmkulissen. Eine neue Figur einer Etappe gehört in deren `models/pack_*.ts` und in die Liste `PACKS`. Tests, die Figuren bauen, laden zuerst `tests/packs.all.ts`. Am Stück Gebautes (`finishSteps`) wartet nie auf ein Paket. Mengen und Grenzen: `docs/befunde/laden-etappen.md`, `tests/laden.test.ts`.
+
 Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nach, ob eine neue Fassung veröffentlicht ist (`src/app/update.ts`; Kennung = Dateinamen von Programm und Gestaltung in `index.html`). Im Spiel, auch in der Basis, erscheint nur ein Hinweis am oberen Rand (`src/ui/updateSign.ts`). Heruntergeladen und nach dem Sichern neu geladen wird ausschließlich im Hauptmenü (`App.inMenu`: kein Fenster offen, kein Koop). Im Entwicklungsserver ist das aus. Prüfung: `tests/app.update.test.ts`, `node e2e/update.mjs <Wurzel mit Eclipse/> <Ordner der neuen Fassung> [Bilderordner]`.
 
 **Patchnotes:** Jede veröffentlichte Fassung bekommt oben in `src/data/patchnotes.ts` einen Eintrag (fortlaufende Nummer, Datum, ein bis fünf kurze Sätze aus Sicht des Spielers). Nach dem Update öffnet `src/ui/panels/news.ts` auf dem Titelbild einmal, was seit `settings.notesSeen` dazukam; alle stehen in den Einstellungen.

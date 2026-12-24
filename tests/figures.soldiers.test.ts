@@ -1,4 +1,5 @@
 /** Karhaz' Soldaten: Grenzen je Figur, eigene Umrisse, Waffe am Ziel im Bild des Treffers, Gerät folgt der Handlung. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../src/sim/content';

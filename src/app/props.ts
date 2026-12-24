@@ -5,7 +5,8 @@
 import type { RegionId } from '../contracts/ids';
 import type { MapSpec } from '../contracts/sim';
 import type { PropsQuality } from '../render/environment/propsOf';
-import { adoptProps, type PackedProp } from '../render/props/pack';
+import type { PackedProp } from '../render/props/pack';
+import { theWorld } from '../render/world';
 
 /** Die Karte erzeugt der Helfer selbst: So muss er auf keine andere Vorarbeit warten, und im Bild wird nichts ausgepackt. */
 export interface PropsJob { spec: MapSpec; q: PropsQuality }
@@ -35,6 +36,6 @@ export class PropsAhead {
     } catch { this.broken = true; this.stop(); }
   }
   /** Vor dem Aufbau dieser Karte: Angekommenes übernehmen, das übrige verwerfen. */
-  settle(region: RegionId) { this.stop(); const l = this.ready.get(region); this.ready.clear(); for (const p of l?.parcels ?? []) adoptProps(p.data as PackedProp[]); }
+  settle(region: RegionId) { this.stop(); const l = this.ready.get(region); this.ready.clear(); for (const p of (theWorld.now && l?.parcels) || []) theWorld.now!.adoptProps(p.data as PackedProp[]); }
   stop() { const w = this.worker; this.worker = this.making = null; if (w) { w.onmessage = w.onerror = null; w.terminate(); } }
 }

@@ -34,10 +34,23 @@ describe('Jemand kommt in die eigene Mission', () => {
     const { g, a, b, w, find } = await alone(); g.s.cfg.refuse = 'busy'; b.social.joinRun(true); await g.sim(0.6); expect(g.s.adoptions).toHaveLength(1); expect(a.session.world).toBe(w); expect(a.toasts).toEqual([]); const t = w.state.time; await g.sim(5); expect(w.state.time - t).toBeGreaterThan(4.5); expect(g.s.adoptions).toHaveLength(1); await a.flush(); expect(a.saves.at(-1).openRun.handed).toBeUndefined();
     g.s.cfg.refuse = null; await g.sim(6.5); expect(g.s.adoptions).toHaveLength(2); expect(g.s.adoptions[1]!.ticket).not.toBe(g.s.adoptions[0]!.ticket); expect(a.session.role).toBe('client'); g.s.world().endRun(false); await g.sim(4.6); once(g, a, find.uid);
   }, 20_000);
+  it.each(['speichern', 'hochladen', 'gedrosselt', 'belegt', 'keine Antwort'])('scheitert der Versuch, bevor der Server das Ticket einlöst (%s), folgt ein neuer: Der andere wartet nicht für immer', async (how) => {
+    const { g, a, b, w, find } = await alone(), real = a.cloud.handOver, upload = a.upload.bind(a); let n = 0;
+    if (how === 'speichern') a.store.save = ((save) => async (p: any) => { a.dirty = true; /* eben noch etwas gefunden */ return save(p); })(a.store.save.bind(a.store)); else if (how === 'hochladen') a.upload = async () => (!n++ ? { error: 'gerade nicht' } : upload()); else a.cloud.handOver = async (h: any) => (!n++ ? { ok: false, code: how === 'gedrosselt' ? 'too_many_requests' : how === 'belegt' ? 'busy' : 'offline', message: '' } : real(h));
+    b.social.joinRun(true); await g.sim(0.6); const t = w.state.time; await g.sim(34); if (how !== 'speichern') expect(w.state.time, 'bis dahin geht es weiter').toBeGreaterThan(t); expect([a.session.role, b.session.role]).toEqual(['client', 'client']); expect(b.session.state.run.phase).toBe('active'); g.s.world().endRun(true); await g.sim(4.6); once(g, a, find.uid);
+  }, 20_000);
   it('geht die Antwort verloren, übernimmt trotzdem die Welt des Servers', async () => { const { g, a, b, find } = await alone(); g.s.cfg.mute = true; b.social.joinRun(true); await g.sim(1.5); expect(a.session.role).toBe('client'); a.abandonRun(); await g.sim(1); once(g, a, find.uid); });
   it('kommt die Frage nie an, läuft die Welt im Browser weiter', async () => {
     const { g, a, b, w, find } = await alone(); a.cloud.handOver = async () => ({ ok: false, code: 'offline', message: '' }); b.social.joinRun(true); await g.sim(0.6); expect(a.held).toBe(true); await g.sim(3); expect(a.held, 'der Server weiß von nichts').toBe(false); expect(a.session.world).toBe(w); const t = w.state.time; await g.sim(1); expect(w.state.time).toBeGreaterThan(t); b.social.joinRun(false); await g.sim(0.3); a.quitToTitle(); await a.account.ready(); await g.sim(0.5); once(g, a, find.uid);
   });
+  it('scheitert der erste Versuch, bevor der Server etwas weiß, folgt nach der Pause der nächste: Der andere wartet nicht ewig', async () => {
+    for (const how of ['Hochladen', 'Frage'] as const) {
+      const { g, a, b, find } = await alone(), up = a.upload.bind(a), real = a.cloud.handOver; let failed = 0;
+      if (how === 'Hochladen') a.upload = async () => (failed++ ? up() : { error: 'gerade nicht' }); else a.cloud.handOver = async (h: any) => (failed++ ? real(h) : { ok: false, code: 'offline', message: '' });
+      b.social.joinRun(true); await g.sim(4); expect([how, a.session.role, a.held, g.s.adoptions.length]).toEqual([how, 'solo', false, 0]); expect(a.social.waiting, 'der Wunsch gilt weiter').toEqual({ kind: 'others', names: ['shade1'] });
+      await g.sim(12); expect([how, a.session.role, b.session.state.run.phase]).toEqual([how, 'client', 'active']); g.s.world().endRun(true); await g.sim(4.6); once(g, a, find.uid);
+    }
+  }, 40_000);
   it('ist gar nichts zu erfahren, geht es nach einer Frist allein weiter, und verbucht wird genau einmal', async () => {
     const { g, a, b, w, find } = await alone(); a.cloud.handOver = async () => { a.env.down = true; a.cloud.online = false; a.wire.close(); return { ok: false, code: 'offline', message: '' }; }; b.social.joinRun(true); await g.sim(10); expect(a.held).toBe(true); await g.sim(10); expect([a.held, a.session.world === w]).toEqual([false, true]); await a.flush(); expect(a.saves.at(-1).openRun.handed).toBeTruthy(); w.endRun(false); await g.sim(3.5); expect(a.character.stats.runs, 'erst fragen, dann verbuchen').toBe(0); await g.sim(8.5); expect([a.screen, a.session.state.run.phase]).toEqual(['game', 'hub']); expect(a.toasts.join()).toContain('Auswertung');
     // Bis dahin geht alles weiter, auch die nächste Mission; ihr Zwischenstand trägt den offenen Lauf mit

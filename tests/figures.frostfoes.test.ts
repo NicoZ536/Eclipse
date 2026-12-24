@@ -1,4 +1,5 @@
 /** Gegner der Frostkrone, erster Teil: Grenzen je Figur, Waffe am Ziel im Bild des Treffers, sauberes Eingraben. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';

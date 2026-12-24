@@ -1,7 +1,7 @@
 /** Auftragsarten in der Oberfläche: Name, Zeichen, Ablauf in einem Satz und der besondere Lohn. Der Ablauf selbst steht in data/quests. */
 import { REGION_RESOURCE, RESOURCE_NAME, type RegionId, type ResourceId } from '../../contracts/ids';
 import type { QuestKind } from '../../contracts/sim';
-import type { QuestKeep } from './types';
+import type { QuestKeep, QuestText } from './types';
 
 /** Zusätzlicher Lohn: ein Rohstoff, der des Gebiets oder ein guter Fund. Er entscheidet mit, welchen Auftrag man wählt. */
 export type QuestGift = 'gold' | 'essence' | 'region' | 'find';
@@ -20,12 +20,17 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
 /** Name der Art auf der Karte: Nicht jeder Auftrag dieser Art hat ein Feuer. */
 export const kindName = (kind: QuestKind, keep?: QuestKeep): string => (kind === 'hold' && keep ? `${keep.short} verteidigen` : QUEST_KIND[kind].name);
 /** Ablauf dieses Auftrags. Spuren und Siegel nennen ihr Ziel: Sonst wüsste niemand, wonach er suchen soll, und schlüge vergeblich auf eine Wurzel ein. */
-export function howOf(kind: QuestKind, goal: string | undefined, keep?: QuestKeep): string {
-  if (kind === 'hold' && goal && keep) return `${goal}. Danach verteidigt ihr ${keep.name.replace(/^D/, 'd')} gegen sechs Angriffe und macht es mit dem Vorrat daneben wieder stark.`;
+export function howOf(kind: QuestKind, text: Partial<Pick<QuestText, 'goal' | 'then' | 'keep'>> | undefined): string {
+  const goal = text?.goal;
+  if (kind === 'escort' && goal) return `${goal}. Beschützt euren Schützling an drei Orten und bleibt bei ihm, sonst wartet er. Dann geht es zurück zum Portal.`;
   if (kind === 'traces' && goal) return `${goal}. Es sind drei Stellen, und an der letzten wartet ein Hinterhalt.`;
   if (kind === 'seals' && goal) return `${goal}. Dafür besiegt ihr an drei Orten die Wächter, dann entkommt ihr zum Portal.`;
+  // Nicht überall wird ein Feuer gehalten: Am Tor der Zitadelle ist es ein Schloss, auf dem Marktplatz ein Portal.
+  if (kind === 'hold' && goal && text?.keep && !text.keep.fire) return `${goal}. ${text.then ?? 'Haltet durch'}. Es kommen sechs Angriffe. Mit dem Vorrat daneben macht ihr ${text.keep.name.replace(/^D/, 'd')} wieder stark.`;
   return QUEST_KIND[kind].how;
 }
+/** Name und Zeichen auf der Auftragskarte */
+export const signOf = (kind: QuestKind, text: Pick<QuestText, 'keep'> | undefined): { name: string; icon: string } => ({ name: kindName(kind, text?.keep), icon: kind === 'hold' && text?.keep && !text.keep.fire ? 'fortify' : QUEST_KIND[kind].icon });
 /** Menge auf dem Gebietslevel `level`, etwa ein Viertel dessen, was ein Lauf sonst einbringt */
 export const giftAmount = (g: Exclude<QuestGift, 'find'>, level: number): number => Math.round(g === 'gold' ? 45 + 15 * level : g === 'essence' ? 7 + 2 * level : 4 + 0.6 * level);
 export const giftResource = (g: Exclude<QuestGift, 'find'>, r: RegionId): ResourceId => (g !== 'region' ? g : r === 'hub' ? 'gold' : REGION_RESOURCE[r]);

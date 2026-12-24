@@ -723,7 +723,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Gesten (Fassung 34) | `ge_*` und Rüstung, auf dem Augenblick der Berührung, bis 12 m | `gestures.ts`; die Figur meldet sie über `RenderApi.onStir` |
 | Gepäck | `ui_bag_*`, `ui_pick`, `ui_wear_*` nach Stoff, `ui_unwear`, `ui_lock` | `src/ui/core/gearSound.ts` |
 
-**Musik und Klänge bei gleicher Prozentzahl:** Kampfmusik jetzt −23,9 statt −24,4 LUFS. Gegen Eigenes und Gefahr liegt sie in Raumkämpfen 1,3 bis 2,4 dB darunter, bei Bossen 1,4 bis 2,4 dB darüber (Grenze ±3 dB, `szenen`).
+**Musik und Klänge bei gleicher Prozentzahl:** Kampfmusik jetzt −23,9 statt −24,4 LUFS. Gegen Eigenes und Gefahr liegt sie in Raumkämpfen 1,3 bis 2,4 dB darunter, bei Bossen 1,4 bis 2,4 dB darüber (Grenze ±3 dB, `szenen`). Gemessen ohne Absenkung; samt Absenkung waren es in Raumkämpfen 2,3 bis 3,6 dB darunter. Darum kommt die Musik im Gedränge um bis zu 1,5 dB nach (`CROWD` in `mixer.ts`, 6 bis 14 Klänge je Sekunde, nicht bei Bossen): jetzt 0,9 bis 2,4 dB darunter, bei Bossen −0,4 bis +0,7 dB, auf dem Handylautsprecher höchstens 3,0 dB darunter. `szenen` rechnet seitdem samt Absenkung.
 
 **Neue Hinweise gegen ihre Umgebung** (`node e2e/audio.mjs hinweise`, über 350 Hz, lauteste 50 ms): Lücke +3,7, ihr Ruf neben der Flut −3,2, Schild +3,8, Schutzlicht +4,0, Portal unter dem Todesschrei −4,3 dB. Alle liegen 4 bis 7 dB zur richtigen Seite.
 

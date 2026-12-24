@@ -15,6 +15,8 @@ import { repairProfile } from '../src/meta/saving/repair';
 import { buildSetup } from '../src/meta/setup';
 import { activate, removeCharacter, sharers, startWorld } from '../src/meta/worlds';
 import { heroOf } from '../server/rooms/hero';
+import { usePace } from '../src/data/pace';
+usePace(false); // prüft die bisherige Stellung, auch wenn CHAPTERS_LIVE an ist
 
 /** Stand der früheren Fassung: `n` Charaktere teilen sich alles */
 function old(n: number): ProfileSave {

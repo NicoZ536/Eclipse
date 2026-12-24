@@ -15,7 +15,7 @@ import { area } from '../kit';
 import { rayLen } from '../light/kit';
 import { clearOrder, giveOrder } from '../orders';
 import { aliveHeroes } from '../util';
-import { endZone, falter, zonesOf } from './captain';
+import { counsel, endZone, falter, zonesOf } from './captain';
 import { arenaPoint, defineBoss, force, toCenter, type Boss } from './core';
 
 /** So weit steht der Turm hinter dem Rand der Arena, wo die Karte keinen hat */ const TOWER = 6;
@@ -107,12 +107,13 @@ defineBoss({
     const { w, a, m } = b; reset(w, a); if (b.phase === 2) { park(b, m.side || 1, 1.2); return; }
     const t = w.state.run.beam!; w.emit({ type: 'fx', fx: 'lens_open', x: t.x, z: t.z, r: 8, element: 'fire' }); for (const i of stonesOf(b)) if (i.state !== 2) { i.data.hits = 9; chipStone(w, i); } park(b, 0, 0.8);
   },
-  onSettle(b) { const { m } = b; if (b.phase === 2) m.passAt = b.now + 2.5; else m.dawnAt = b.now + 13; },
+  onSettle(b) { const { m } = b; if (b.phase === 2) { m.passAt = b.now + 2.5; m.tipAt = b.now + 3.5 + WIND + PASS; /* erst Schutz suchen lassen, dann der Rat */ } else m.dawnAt = b.now + 13; },
   onLeave: reset,
   // Sie stirbt nicht: Sie nimmt die Binde ab und setzt sich. Der Körper bleibt liegen, solange die Karte besteht.
   onEnd(w, a) { reset(w, a); freeBeam(w); a.fallen = true; a.mem.tended = 1e12; w.emit({ type: 'fx', fx: 'blindfold_off', x: a.x, z: a.z, r: 2, element: 'spirit' }); },
   tick(b) {
     const { w, a, m, now } = b; if (!m.furnished) { m.furnished = true; furnish(b); park(b, w.rng.chance(0.5) ? 1 : -1, 1.2); }
+    if (m.tipAt && now >= m.tipAt) { m.tipAt = 0; if (!(m.blindTo > 0)) counsel(w, 'boss_light_keeper', 'Dreht zwei Spiegel am Rand zu Nesrin! Trifft sie der große Strahl, sieht sie nichts mehr.'); }
     if (b.phase > 2) lens(b); regrow(b); if (m.passGo) startPass(b); sweepArena(b); mirrors(b); if (dawn(b)) return true; if (m.exposed > now) return;
     if (a.action?.id === 'lk_turn') { if (a.action.t > WIND - 0.4 && a.action.t < WIND + PASS * 0.66) lee(b); else clearOrder(w); if (!zonesOf(w, a, 'tower_sweep').length) { const t = w.state.run.beam!; area(w, a, { x: a.x, z: a.z, shape: { k: 'circle', r: 1.8 }, look: 'tower_sweep', element: 'fire', arm: 0, life: 9999, follow: a.id, tags: ['mark'] }).progress = 0; w.emit({ type: 'fx', fx: 'tower_turn', x: a.x, z: a.z, r: 1.8, element: 'fire', x2: t.x, z2: t.z }); } return true; }
     if (a.action || m.queue.length || a.intent.cast) return;

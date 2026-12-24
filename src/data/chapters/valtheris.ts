@@ -1,4 +1,5 @@
 /** Kapitel 2: Die Ruinen von Valtheris. Erst ein sicheres Lager, dann der Weg zum Königstor: aus der Stadtchronik, über die Mauer, auf den Marktplatz und durch die Siegel. */
+import { valtherisBack } from './back';
 import type { ChapterDef } from './types';
 
 const CAGE = { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' } as const;
@@ -162,6 +163,7 @@ export const valtheris: ChapterDef = {
       then: 'Verteidigt den Karren', won: 'Drei Kisten voller Schilde. Talla wird vor Freude laut werden.',
     },
   ],
+  back: valtherisBack,
   wish: { from: 1, quest: {
     id: 'valtheris_corvin', kind: 'traces', by: 'corvin', name: 'Corvins Kasse', what: 'Kisten', sites: ['v_mauer', 'v_terrasse', 'v_gassen'],
     why: 'Verlorene haben vor drei Jahren Corvins Wagen überfallen. Drei seiner Kisten liegen noch in Valtheris, und in einer ist angeblich viel Gold.',

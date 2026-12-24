@@ -36,7 +36,7 @@ it('Laden und Reparieren prüft jede Welt für sich und ändert Heiles nicht', (
   const { p, a, b } = two(), back = load(p); expect(back.characters.map((c) => stand(back, c))).toEqual([[2, 1], [0, 0]]); expect(contentSum(back)).toBe(contentSum(p)); expect(json(load(back))).toEqual(json(back));
   const bad = json(p); (worldFor(bad, bad.characters[0]!).story.chapters as Record<string, unknown>).woods = { stage: 99, free: 'x', log: 7 }; const q = repairProfile(bad).profile; expect(q.characters.map((c) => stand(q, c)[0])).toEqual([4, 0]);
   // Stände aus der Zeit vor den Kapiteln: Übernommen wird je Welt nach ihren eigenen Bewohnern
-  const old = json(p); for (const c of old.characters) { delete (worldFor(old, c).story as { chapters?: unknown }).chapters; if (c.id === a.id) c.stats.runs = 5; } const r = repairProfile(old).profile; expect(r.characters.map((c) => stand(r, c)[0])).toEqual([4, 0]); void b;
+  const old = json(p); for (const c of old.characters) { delete (worldFor(old, c).story as { chapters?: unknown }).chapters; if (c.id === a.id) { c.stats.runs = 5; c.level = 3; } } const r = repairProfile(old).profile; expect(r.characters.map((c) => stand(r, c)[0])).toEqual([2, 0]); void b;
 });
 it('Löschen nimmt nur das eigene Kapitel mit; ein leerer Stand beginnt neu', () => {
   const { p, a, b } = two(); removeCharacter(p, b.id); expect(p.worlds).toBeUndefined(); expect(stand(p, a)).toEqual([2, 1]); const c = add(p, 'Drei'); activate(p, a.id); removeCharacter(p, a.id); expect(p.activeCharacter).toBe(c.id); expect(stand(p, c)).toEqual([0, 0]); removeCharacter(p, c.id); expect(p.story.chapters).toEqual({});

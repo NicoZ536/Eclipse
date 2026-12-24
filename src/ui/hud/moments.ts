@@ -2,6 +2,7 @@
 import type { SimEvent } from '../../contracts/sim';
 import type { EnemyId } from '../../contracts/ids';
 import { Enemies, Regions } from '../../sim/registry';
+import { huntOnly } from '../../sim/world/quiet';
 import { BLEEDOUT } from '../../sim/combat/downed';
 import { DIFFICULTY_NAME } from '../../meta/actions';
 import type { Ui } from '../core/ctx';
@@ -10,7 +11,8 @@ import { h, setAlpha, setFlag, setStyle, setText, type Child } from '../core/dom
 import { icon } from '../icons/icon';
 import { part } from './chips';
 import { alive, bodyBox, dip, type HudFrame, type HudPart } from './frame';
-import { finaleLines, helpLine, roman, roomTitle } from './logic';
+import { finaleLines, helpLine, phaseLine, roman, roomTitle } from './logic';
+import { WAIT, type Notice, type Rank } from './herald';
 import { measureSpace, titleFits, type Rect, type Spot } from './space';
 import { progressRing, sunburst } from './svg';
 import type { XpTally } from './xp';
@@ -18,41 +20,40 @@ import type { XpTally } from './xp';
 /** Zuletzt verlassener Ort, über den Neuaufbau der Anzeige hinweg */
 const left = { region: '', at: -1e9 };
 
-/** Zeigt Titel nacheinander; wichtige verdrängen gewöhnliche. */
+/** Eine Ansage samt ihrem Bild. `text`: Meldung des Spiels, die auch ohne Anzeige noch gilt; ohne ist es ein Titel dieser Welt. */
+export interface Say extends Notice { make(): HTMLElement; text?: string; tone?: string; /** aus der laufenden Welt, nicht von der App */ world?: boolean; /** steht groß in der Bildmitte; Auftrag, Funde und Rufe treten solange zurück */ big?: boolean; /** beim Erscheinen */ cue?: () => void }
+
+/**
+ * Zeichnet die Ansagen, immer eine zur Zeit (Reihenfolge und Dauer: herald.ts). Kleine stehen an ihrem festen Platz unter Auftrag und Bossleiste,
+ * große in der Bildmitte. Was gerade niemand sehen könnte, wartet: hinter Fenstern, beim Bossauftritt, am Boden, unter einer Einladung.
+ */
 export class Titles implements HudPart {
-  readonly el = h('div.titles', { 'aria-live': 'polite' }); private queue: { el: HTMLElement; time: number; rank: number }[] = []; private cur: { el: HTMLElement; time: number; rank: number } | null = null; private t = 0; private rooms = 0; /** Meldungen neben dem Titel und wann zuletzt gezählt */ private notes = 0; private counted = 0; /** Zeitpunkt, zu dem die neue Meldung ihren Platz eingenommen hat */ private again = Infinity;
+  readonly el = h('div.titles', { role: 'status', 'aria-live': 'polite' }); private node: HTMLElement | null = null; private out: HTMLElement | null = null;
   constructor(private ui: Ui) {}
-  show(cls: string, time: number, rank: number, ...body: Child[]) {
-    const item = { el: h('div.zone', { class: cls }, ...body), time, rank }; if (this.cur && rank > this.cur.rank) { this.queue = this.queue.filter((q) => q.rank >= rank); this.t = Math.max(this.t, this.cur.time - 0.35); }
-    this.queue.push(item); if (this.queue.length > 3) this.queue.shift();
-  }
+  private get says() { return this.ui.says; } private get cur() { return this.node ? this.says.current : null; }
+  put(s: Say) { this.says.push(s); }
+  show(cls: string, time: number, rank: Rank, ...body: Child[]) { const big = rank >= 3; this.put({ key: `${cls} ${body.map((b) => (b instanceof Element ? b.textContent : '')).join(' ')}`, rank, hold: time, least: Math.min(time, big ? 2.6 : 1.3), wait: rank === 0 ? WAIT[0] : big ? 9 : 3, big, make: () => h('div.zone', { class: cls }, ...body) }); }
   /** Ortsname, Bossfall oder Phasenwechsel im Bild oder gleich dran */
-  get big() { return (this.cur?.rank ?? -1) >= 2 || this.queue.some((q) => q.rank >= 2); }
-  /** Irgendein Titel steht im Bild: Der Zielpfeil läge oft genau darauf, die Auftragszeile weist den Weg weiter */
-  get showing() { return !!this.cur && this.t <= this.cur.time - 0.35; }
-  /** Der Ortsname steht im Bild: Randmarken treten solange zurück */
-  get naming() { return !!this.cur && this.t <= this.cur.time - 0.35 && this.cur.el.classList.contains('region'); }
+  get big() { return !!this.cur?.big || this.says.waiting.some((q) => q.big); }
+  /** Irgendeine Ansage steht im Bild */ get showing() { return !!this.cur; }
+  /** Der Ortsname steht im Bild: Randmarken treten solange zurück */ get naming() { return !!this.node?.classList.contains('region'); }
   /** Liefert false, wenn derselbe Ort nur neu aufgebaut wurde (Ausbau, anderer Begleiter, Mission zieht zum Server um): Dann entfällt der Titel. */
   region(f: HudFrame): boolean {
     const r = Regions.find(f.s.state.run.regionId), run = f.s.state.run; if (!r) return true; const rebuilt = left.region === r.id && performance.now() - left.at < 1500, again = rebuilt || run.time > 20; this.here = r.id;
-    if (!again && f.s.map.scene) this.show('region', 4.6, 2, h('h2', 'Die alte Straße'), h('div.zone-rule', h('i')), h('p', 'Mitten in der Nacht')); else if (!again) this.show('region', 4.6, 2, h('h2', r.name), h('div.zone-rule', h('i')), h('p', run.phase === 'hub' ? r.subtitle : run.quest ? questTitle(run.quest.id) : `${r.subtitle} · ${DIFFICULTY_NAME[run.difficulty]}`)); this.rooms = run.discovered.length; return !rebuilt;
+    if (!again && f.s.map.scene) this.show('region', 4.6, 3, h('h2', 'Die alte Straße'), h('div.zone-rule', h('i')), h('p', 'Mitten in der Nacht')); else if (!again) this.show('region', 4.6, 3, h('h2', r.name), h('div.zone-rule', h('i')), h('p', run.phase === 'hub' ? r.subtitle : run.quest ? questTitle(run.quest.id) : `${r.subtitle} · ${DIFFICULTY_NAME[run.difficulty]}`)); this.rooms = run.discovered.length; return !rebuilt;
   }
-  private here = '';
-  dispose() { left.region = this.here; left.at = performance.now(); }
+  private here = ''; private rooms = 0;
+  dispose() { left.region = this.here; left.at = performance.now(); this.says.clear((n) => !n.text); }
   frame(f: HudFrame) {
-    if (this.cur) { this.t += f.dt; if (this.t > this.cur.time - 0.35) setFlag(this.cur.el, 'out', true); if (this.t < this.cur.time) return this.yieldTo(f); this.cur.el.remove(); this.cur = null; }
-    const n = this.queue.shift(); if (n) { this.cur = n; this.t = 0; this.el.append(n.el); this.settle(n.el, f); this.notes = this.count(); this.counted = 0; this.again = Infinity; }
+    const { root } = this.ui, hidden = f.me.downed || root.classList.contains('hud-over') || root.classList.contains('noted') || root.classList.contains('toasts-1') /* Meldungen eines Fensters stehen noch an derselben Stelle */ || !!f.s.state.run.prolog?.dark; setFlag(this.el, 'held', hidden || this.quiet); if (hidden || this.quiet) return;
+    if (!this.says.step(f.dt) && !(this.says.current && !this.node)) /* nach dem Umbau der Anzeige steht sie noch aus */ return; const old = this.node; if (old) { this.out?.remove(); this.out = old; setFlag(old, 'out', true); setTimeout(() => { old.remove(); if (this.out === old) this.out = null; }, 260); }
+    const s = this.says.current; this.node = null; f.space.stale = true; if (!s) return; const node = s.make(); this.node = node; setFlag(this.el, 'big', !!s.big); this.el.append(node); s.cue?.(); if (s.big) this.settle(node, f);
   }
-  private count() { return this.ui.root.querySelectorAll('.toast,.fd:not(.out),.bark.docked').length; }
-  /** Kommt ein Fund oder Hinweis dazu, während der Titel steht, rückt der Titel weiter. Ist kein Platz mehr, macht er ihn frei. */
-  private yieldTo(f: HudFrame) {
-    const { cur } = this; if (!cur || this.t - this.counted < 0.12 || this.t > cur.time - 0.35) return; this.counted = this.t; const n = this.count(), more = n > this.notes; this.notes = n; const landed = this.t >= this.again; if (landed) this.again = Infinity; if (more) this.again = this.t + 0.35;
-    if (more || landed) { const top = cur.el.style.top; cur.el.style.top = ''; if (!this.settle(cur.el, f)) { cur.el.style.top = top; this.t = cur.time - 0.35; } }
-  }
+  /** Der Bossauftritt gehört dem Boss allein */ quiet = false;
   /** Der Titel steht unter Leiste und Auftrag, über dem Helden und neben den Tasten. Reicht der Platz nicht, wird er kleiner. */
   private settle(el: HTMLElement, f: HudFrame): boolean {
-    const { space } = f; measureSpace(space, this.ui.root, this.big ? '.objective' : ''); const box = (r: { left: number; top: number; right: number; bottom: number }): Rect => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }), body = (b: ReturnType<typeof bodyBox>): Rect => ({ x0: b.x - b.w / 2, y0: b.y - b.h, x1: b.x + b.w / 2, y1: b.y });
-    const hero = body(bodyBox(f, f.eye)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.toast,.bark.docked')].map((e) => box(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12);
+    const { space } = f; measureSpace(space, this.ui.root, this.ui.phone ? '.objective,.fd,.soc-heard,.zone' : '.objective,.zone'); const box = (r: { left: number; top: number; right: number; bottom: number }): Rect => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }), body = (b: ReturnType<typeof bodyBox>): Rect => ({ x0: b.x - b.w / 2, y0: b.y - b.h, x1: b.x + b.w / 2, y1: b.y });
+    const hero = body(bodyBox(f, f.eye)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.bark.docked')].map((e) => box(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12);
     for (const avoid of boss ? [[hero, boss], [hero]] : [[hero]]) for (const size of [1, 0.9, 0.8, 0.7]) {
       el.style.fontSize = `${size}rem`; const lines = [...el.children].map((e) => box(e.getBoundingClientRect())), dy = titleFits(space, lines, [...avoid, ...toasts], reach); if (dy !== null) { el.style.top = `${dy}px`; return true; }
     }
@@ -63,13 +64,12 @@ export class Titles implements HudPart {
     if (e.type === 'room') {
       const r = f.s.map.rooms.find((x) => x.id === e.roomId), name = r ? roomTitle(r) : '';
       if (e.what === 'enter') { if (++this.rooms > 1 && name && r!.type !== 'start') this.show('room', 2.6, 0, h('h3', name)); }
-      else if (e.what === 'cleared') this.show('note good', 1.7, 1, h('h3', 'Alle Gegner besiegt')); else if (e.what === 'locked') this.show('note bad', 1.6, 1, h('h3', 'Kein Weg zurück')); else this.show('note bad', 1.5, 1, h('h3', 'Sie kommen'));
-    } else if (e.type === 'bossPhase') this.show('phase', 2.2, 3, h('span.phase-n', roman(e.phase)), h('h3', PHASE_LINE[Math.min(PHASE_LINE.length - 1, Math.max(0, e.phase - 2))]!));
-    else if (e.type === 'midboss') { if (e.what === 'turn') this.show('note bad', 1.8, 1, h('h3', PHASE_LINE[0]!)); else if (e.what === 'down') this.show('fallen', 3.2, 3, h('h2', Enemies.find(e.midboss)?.name ?? ''), h('div.zone-rule', h('i')), h('p', 'Besiegt')); }
+      else if (e.what === 'cleared') this.show('note good', 1.7, 1, h('h3', 'Alle Gegner besiegt')); else if (e.what === 'locked') this.show('note bad', 1.6, 2, h('h3', 'Kein Weg zurück')); else this.show('note bad', 1.5, 2, h('h3', 'Sie kommen'));
+    } else if (e.type === 'bossPhase') { const line = phaseLine(e.phase, f.s.state.run, e.bossId); if (line) this.show('phase', 2.4, 4, h('span.phase-n', roman(e.phase)), h('h3', line)); }
+    else if (e.type === 'midboss') { if (e.what === 'turn') this.show('note bad', 1.8, 2, h('h3', phaseLine(2, {})!)); else if (e.what === 'down') this.show('fallen', 3.2, 4, h('h2', Enemies.find(e.midboss)?.name ?? ''), h('div.zone-rule', h('i')), h('p', 'Besiegt')); }
     else if (e.type === 'bossDown') { const d = Enemies.find(e.bossId)?.boss; this.show('fallen', 4.4, 4, h('h2', Enemies.find(e.bossId)?.name ?? ''), h('div.zone-rule', h('i')), h('p', d?.epitaph || 'Besiegt')); }
   }
 }
-const PHASE_LINE = ['Der Kampf wird härter', 'Jetzt gibt es kein Halten mehr'];
 
 /** Bossauftritt: Tafel mit Namen, während oben und unten schmale Schraffurbalken einlaufen. Sie steht dort, wo der Boss nicht steht. Die Steuerung bleibt frei. */
 export class BossIntro implements HudPart {
@@ -91,12 +91,16 @@ export class BossIntro implements HudPart {
   private high = false;
 }
 
+/** Aufstieg: Ton und Licht am Helden sofort, die Tafel, sobald die Ansage an der Reihe ist */
 export class LevelUp implements HudPart {
-  readonly el: HTMLElement; private n = h('b'); private t = 0; private level: number;
-  constructor(private ui: Ui, private xp: XpTally) { this.level = xp.now().level; this.el = h('div.levelup', h('span.lu-rays', { html: sunburst() }), h('div.lu-n', this.n), h('div.lu-text', h('h3', 'Level erreicht'), h('p', 'Neue Punkte kannst du am Feuer verteilen'))); }
-  slow() { const l = this.xp.now().level; if (l > this.level) { setText(this.n, String(l)); setFlag(this.el, 'on', false); requestAnimationFrame(() => setFlag(this.el, 'on', true)); this.t = 3.6; this.ui.audio.ui('levelup'); this.ui.render.levelUp?.(this.ui.app.session?.localId ?? 0); } this.level = l; }
-  get playing() { return this.t > 0; }
-  frame(f: HudFrame) { if (this.t > 0 && (this.t -= f.dt) <= 0) setFlag(this.el, 'on', false); }
+  private level: number;
+  constructor(private ui: Ui, private xp: XpTally, private titles: Titles) { this.level = xp.now().level; }
+  slow() {
+    const l = this.xp.now().level; if (l > this.level) {
+      this.ui.audio.ui('levelup'); this.ui.render.levelUp?.(this.ui.app.session?.localId ?? 0);
+      this.titles.put({ key: `level ${l}`, rank: 3, hold: 4, least: 2.6, wait: Infinity, make: () => h('div.zone.levelup', h('div.lu-n', h('span.lu-rays', { html: sunburst() }), h('b', String(l))), h('div.lu-text', h('h3', 'Level erreicht'), h('p', 'Neue Punkte kannst du am Feuer verteilen'))) });
+    } this.level = l;
+  }
 }
 
 /** Eigener Held: Schraffur am Bildrand bei wenig Leben, Ring mit Restzeit am Boden, Schleier am Ende des Laufs. */
@@ -123,7 +127,7 @@ export class Fate implements HudPart {
     if (e.type === 'runEnd') this.finish(e.victory, f);
   }
   finish(victory: boolean, f: HudFrame) {
-    if (this.ended) return; this.ended = true; if (f.s.map.scene) return; /* dort geht es ohne Tafel weiter */ const r = Regions.find(f.s.state.run.regionId), fin = finaleLines(victory, r?.id === 'citadel', (r?.boss && Enemies.find(r.boss)?.name) || '');
+    if (this.ended) return; this.ended = true; if (f.s.map.scene) return; /* dort geht es ohne Tafel weiter */ const r = Regions.find(f.s.state.run.regionId), fin = finaleLines(victory, r?.id === 'citadel', (r?.boss && Enemies.find(r.boss)?.name) || '', huntOnly(f.s.state.run));
     this.end.className = `finale on ${victory ? 'won' : 'lost'}`; this.end.replaceChildren(h('span.fin-sun', { html: sunburst(72) }), h('h2', fin.title), h('div.zone-rule', h('i')), h('p', fin.text));
   }
 }

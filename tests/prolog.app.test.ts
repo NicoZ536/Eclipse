@@ -37,6 +37,10 @@ const scene = (a: any) => a.session?.map.scene ?? a.session?.map.regionId;
 const win = async (a: any) => { a.session.world.endRun(true); for (let i = 0; i < 80; i++) a.frame(1 / 60); await calm(); };
 
 describe('Der Anfang: Ablauf', () => {
+  it('ein älterer Stand ohne Merker geht ans Feuer: Was dabei vermerkt wird, ist sofort gespeichert', () => {
+    // Ungesichert sähe es nach der ersten gemeinsamen Mission aus wie ein eigener, abweichender Stand, und das Spiel fragte, welcher gelten soll.
+    for (const runs of [0, 5]) { const a = fresh('shade'); a.profile.story.flags = {}; a.character.stats.runs = runs; a.touch(); a.save(); const n = a.saves.length, flag = runs ? 'prolog_done' : 'prolog_open'; a.enterHub(); expect(a.profile.story.flags[flag]).toBe(1); expect(a.saves.length).toBeGreaterThan(n); expect(a.saves.at(-1).story.flags[flag]).toBe(1); }
+  });
   it('hinter dem Titel entstehen die Requisiten des Gebiets, in das es zuerst geht', () => {
     const jobs: any[] = [], look = (a: any) => { a.render.perf = { tier: 'high' }; a.props = { focus() {}, has: () => false, off: false, busy: false, build: (j: any) => jobs.push(j.spec) }; a.scoutIn = 0.01; a.frame(1 / 60); };
     look(make()); look(fresh()); expect(jobs.map((s) => [s.regionId, s.scene])).toEqual([['woods', 'prolog'], ['woods', 'prolog']]); // auch ohne Wanderer: Er beginnt mit der Mission

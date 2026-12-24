@@ -29,11 +29,11 @@ export {
 } from './hub';
 // Jagdbrett
 export { harborView, orderMeal, upgradeBoat, type HarborView } from './harbor';
-export { boardList, pickHunt, pickJob, type BoardList } from './board';
+export { boardIn, boardList, boardRegion, pickHunt, pickJob, type BoardList } from './board';
 // Anzeige
 export { BESIDE, attributeHint, compareItem, describeItem, itemScore, legendaryText, statSheet, traitLines, weaponName, type ItemCompare, type ItemInfo, type ItemLine, type StatGroup, type StatRow, type TraitLine } from './stats';
 export { goalList, type GoalEntry } from './goals';
-export { nextSteps, type NextStep } from './next';
+export { nextSteps, onward, type NextStep } from './next';
 export { SPECIALS } from '../data/specials';
 // Lauf
 export { DIFFICULTY_NAME, applyRunResult, canEnter, entryHint, keepShare, waitingHere, type RunOutcome } from './run';

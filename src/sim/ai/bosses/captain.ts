@@ -1,4 +1,5 @@
 /** Gemeinsames der Hauptleute: zerschlagbare Dinge (Fahne, Flasche), das Zeitfenster nach ihrer Gewohnheit. */
+import { storyOf } from '../../world/api';
 import type { AbilityDef, EffectDef, EnemyDef } from '../../../contracts/defs';
 import type { EnemyId } from '../../../contracts/ids';
 import type { Actor, Zone } from '../../../contracts/sim';
@@ -44,3 +45,6 @@ export function home(b: Boss): boolean {
   const { w, a, m, arena } = b; if (a.action || m.exposed > b.now) return false; const d = dist(a.x, a.z, arena.x, arena.z); if (d < arena.r + (m.homeT ? 0 : 1.5)) { m.homeT = 0; return false; }
   m.homeT = (m.homeT ?? 0) + b.dt; if (m.homeT > 4) { m.homeT = 0; const p = arenaPoint(b, Math.atan2(a.x - arena.x, a.z - arena.z), arena.r * 0.5, a.radius); return blink(w, a, p.x, p.z, p, 'portal_pull'); } walkTo(w, a, arena.x, arena.z, 1.2); return true;
 }
+
+/** Rat mitten im Kampf, wie man seine Regel nutzt: nur für Spieler, die ihn noch nie besiegt haben (`won`). Wer ihn kennt, braucht ihn nicht. */
+export function counsel(w: World, won: string, text: string) { for (const p of w.players) if (!storyOf(w, p.id).has(won)) w.toast(p.id, text, 'good'); }

@@ -6,7 +6,7 @@ Grundlage: `anfaenger-kapitel1.md`, Abschnitt „Vorschläge“. Tests: `tests/a
 |---|---|---|
 | 1 | Reicht es zum ersten Mal für die erste Stufe eines Gebäudes, steht als Ziel „Baut bei Brannoc die Schmiede aus“, mit Wegweiser zur Tür. Ebenso Trainingsplatz, Archiv, Heiligtum, Laden und Portal | `meta/hints.ts`, `sim/world/hub.ts` |
 | 2 | Die Auswahl zählt, welche Arten in den letzten vier Läufen dran waren, und stellt seltene nach vorn. Die Art des nächsten Hauptauftrags steht nie an erster Stelle | `meta/chapters.ts` |
-| 3 | „Wächter der ersten Wurzel: Welle 1 von 2“, für alle 17 Siegelaufträge mit eigenem Namen | `data/quests/seals.ts` |
+| 3 | „Wächter der ersten Wurzel: Welle 1 von 2“, für alle 16 Siegelaufträge mit eigenem Namen | `data/quests/seals.ts` |
 | 4 | Ein „!“ über der Tür des Archivs, sobald dort etwas Neues erlernbar ist. Es verschwindet mit dem Betreten | `meta/hints.ts`, `ui/hud/pointers.ts` |
 | 5 | Hochkant steht der Grund immer da. Der gewählte Auftrag rollt ganz ins Bild | `ui/styles/portal.css`, `ui/panels/stations` |
 

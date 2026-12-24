@@ -1,4 +1,5 @@
 /** Hauptleute aus Wäldern, Valtheris und Heiligtum, Kriegshund, Fahne und Flasche: jede Fähigkeit hat ihre Bewegung, die Waffe ist im Auslösebild am Ziel, Phase 2 verändert die Gestalt. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../src/sim/content';

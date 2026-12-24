@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { QuestKind, QuestSpec, SimEvent } from '../src/contracts/sim';
 import type { ClassId, RegionId } from '../src/contracts/ids';
 import { questText } from '../src/data/chapters';
-import { howOf, kindName } from '../src/data/chapters/kinds';
+import { howOf, signOf } from '../src/data/chapters/kinds';
 import { SPARE } from '../src/data/quests/ward';
 import { solidAt } from '../src/sim/movement';
 import { navOf } from '../src/sim/ai/nav';
 import { World } from '../src/sim/World';
 import { healOrb } from '../src/sim/world/api';
+import { isTrapped } from '../src/sim/world/rescue';
 import { finishQuest, questOf } from '../src/sim/world/quests';
 import { QUEST_USE } from '../src/sim/world/quests/use';
 import { hero } from './ai.bot';
@@ -40,8 +41,8 @@ describe('Geleit', () => {
 
 describe('Texte', () => {
   it('spricht beim Portal am Marktplatz nicht von einem Feuer', () => {
-    const q = questText('valtheris_market')!, how = howOf(q.kind, q.goal, q.keep); expect(kindName(q.kind, q.keep)).toBe('Portal verteidigen'); expect(how).toMatch(/Holt die Kristalle/); expect(how).toMatch(/das Portal/); expect(how).not.toMatch(/Feuer/);
-    const f = questText('valtheris_beacon')!; expect(kindName(f.kind, f.keep)).toBe('Feuer halten'); expect(howOf(f.kind, f.goal, f.keep)).toMatch(/legt Holz nach/);
+    const q = questText('valtheris_market')!, how = howOf(q.kind, q); expect(signOf(q.kind, q).name).toBe('Portal verteidigen'); expect(how).toMatch(/Holt die Kristalle/); expect(how).toMatch(/das Portal/); expect(how).not.toMatch(/Feuer/);
+    const f = questText('valtheris_beacon')!; expect(signOf(f.kind, f).name).toBe('Feuer halten'); expect(howOf(f.kind, f)).toMatch(/legt Holz nach/);
   });
   it('erklärt beim Geleit die drei Orte, die Nähe und den Rückweg', () => { const how = howOf('escort', undefined); expect(how).toMatch(/drei Orten/); expect(how).toMatch(/Bleibt bei/); expect(how).toMatch(/zum Portal/); });
 });
@@ -74,18 +75,19 @@ describe('Unterwegs', () => {
     for (let i = 0; i < 20; i++) healOrb(w, 156.4, 130.3); expect(w.state.pickups).toHaveLength(20); expect(w.state.pickups.filter((k) => solidAt(w.map, k.x, k.z))).toEqual([]);
   });
   it('Das Portal am Marktplatz steht nicht zugestellt hinter Tischen und dem Stein', () => {
-    const far: string[] = [];
+    const far: string[] = []; let checked = 0;
     for (const seed of [1958084061, 3, 4, 5]) for (let k = 0; k < 8; k++) { // der Held steht beim Öffnen rings um den Stein
       const { w, p } = start('valtheris', quest('valtheris', 'valtheris_market', 'hold', 'v_gassen', 9), seed), m = questOf(w), stone = w.state.interactables.find((i) => i.kind === 'quest' && i.data.n === 2)!, a = (k / 8) * Math.PI * 2, at = w.freeSpot(stone.x + Math.sin(a) * 1.9, stone.z + Math.cos(a) * 1.9, 0.5);
+      if (isTrapped(w, at)) continue; checked++; // in diese Nische kommt niemand zu Fuß
       for (const n of [0, 1]) { m.marks[n]!.done = true; m.done++; } p.stats.maxHp = p.hp = 1e7; p.x = p.px = at.x; p.z = p.pz = at.z; w.step(); QUEST_USE.hold!.use(w, stone, p); w.step(); w.state.tick++;
       const e = w.state.interactables.find((i) => i.kind === 'exit_portal')!, air = Math.hypot(e.x - p.x, e.z - p.z), way = navOf(w).pathLength(p.x, p.z, e.x, e.z, p.radius); if (way > air * 1.35 + 3) far.push(`${seed}: Luftlinie ${air.toFixed(1)} m, Weg ${way} m`);
     }
-    expect(far).toEqual([]);
+    expect(far).toEqual([]); expect(checked).toBeGreaterThan(20);
   });
-  it('Im letzten Kampf der Jagd nennt das Ziel den Gegner, bei Siegeln deren Wächter', () => {
+  it('Im letzten Kampf der Jagd nennt das Ziel den Gegner, bei Siegeln steht da, welches gerade bewacht wird', () => {
     const seen = new Set<string>(); const watch = (w: World) => void seen.add(w.state.run.objective);
     playRun({ region: 'valtheris', seed: 56433, cls: 'guardian', level: 8, boost: 1.6, maxMin: 12, quest: quest('valtheris', 'valtheris_wall', 'hunt', 'v_mauer', 8, 'wall_captain'), watch });
     playRun({ region: 'valtheris', seed: 96028, cls: 'guardian', level: 10, boost: 1.6, maxMin: 12, quest: quest('valtheris', 'valtheris_seals', 'seals', 'v_koenig', 10), watch });
-    const l = [...seen]; expect(l).toContain('Bezwingt: Die Mauerhauptfrau'); expect(l.some((t) => /^Wächter .*Torsiegels: Welle 1 von 2$/.test(t))).toBe(true); expect(l.filter((t) => /^Überlebt|alle Gegner/.test(t))).toEqual([]);
+    const l = [...seen]; expect(l).toContain('Bezwingt: Die Mauerhauptfrau'); expect(l.some((t) => /[Ss]iegel.*Welle 1 von 2/.test(t)), l.join(', ')).toBe(true); expect(l.filter((t) => /^Überlebt|alle Gegner/.test(t))).toEqual([]);
   }, 120000);
 });

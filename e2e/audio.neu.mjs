@@ -1,5 +1,5 @@
 /**
- * Klang des Gepäcks, der Gesten und des Portals im laufenden Spiel: node e2e/audio.neu.mjs [gepaeck|schmiede|gesten|auftrag|portal]   ohne Angabe alles, zwei bis drei Minuten.
+ * Klang des Gepäcks, der Gesten und des Portals im laufenden Spiel: node e2e/audio.neu.mjs [gepaeck|zusammenspiel|schmiede|gesten|auftrag|portal]   ohne Angabe alles, zwei bis drei Minuten.
  * Spielt in der Basis: Gepäck auf, Stück nehmen, anlegen, sperren, ablegen, zu; dazu Gesten der Figuren und in einem Lauf der Fall des Bosses.
  * Verlangt: Jede Handlung hat genau ihren Klang, jede Datei ist da, das Portal klingt dort, wo es steht. Chromium, nicht Safari.
  */
@@ -22,6 +22,13 @@ try {
   const uid = (slot) => page.evaluate((s) => window.__app.profile.characters[0].inventory.find((i) => i.slot === s)?.uid, slot), id = await uid('chest'), kind = await page.evaluate(async (u) => (await import('/src/ui/core/gearSound.ts')).wearSound(window.__app.profile.characters[0].inventory.find((i) => i.uid === u)), id);
   has(await heard(press(`[data-fk="bag${id}"]`)), 'ui_pick', 'Stück genommen'); const lock = page.locator('.framed button, .panel button').filter({ hasText: /^Sperren$/ }).or(page.locator('button[aria-label*="perren"]')); if (await lock.count()) { has(await heard(() => lock.first().click()), 'ui_lock', 'gesperrt'); }
   has(await heard(press('[data-fk="act-main"]'), 900), kind, `angelegt (${kind})`); has(await heard(async () => { for (let i = 0; i < 4 && (await page.locator('.window').count()); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); } }), 'ui_bag_close', 'Gepäck zu');
+  }
+  if (on('zusammenspiel')) { // Oberfläche und ein Besucher in der Zuflucht, mit echten Dateien
+    const names = ['ui_invite', 'ui_message', 'ui_quick', 'ui_friend', 'ui_goal'], files = ['soc_invite', 'soc_message', 'soc_quick', 'soc_friend', 'qu_goal']; for (let i = 0; i < names.length; i++) { await page.evaluate((n) => window.__app.audio.ui(n), names[i]); await page.waitForFunction((n) => window.__app.audio.bank.has(n), files[i], { timeout: 20000 }).catch(() => {}); has(await heard(() => page.evaluate((n) => window.__app.audio.ui(n), names[i]), 400), files[i], names[i]); }
+    has(await heard(() => page.evaluate(() => window.__app.emit('toast', { text: 'Ziel erreicht: Probe', tone: 'epic' })), 400), 'qu_goal', 'Ziel erreicht');
+    const got = await page.evaluate(async () => {
+      const s = window.__app.session, me = s.state.actors.find((x) => x.id === s.localId), who = { ...me, id: -7, x: me.x + 3, z: me.z }, list = []; window.__app.company = () => {}; Object.defineProperty(s, 'visitors', { value: list, configurable: true, writable: true }); await window.__app.audio.bank.load('vi_arrive'); await new Promise((r) => setTimeout(r, 5000)); window.__heard.length = 0; s.visitors = [who]; await new Promise((r) => setTimeout(r, 2500)); return window.__heard.filter((h) => h.name === 'vi_arrive').map((h) => ({ ok: h.ok, d: Math.hypot(h.at.x - who.x, h.at.z - who.z) }));
+    }); check(got.length === 1 && got[0].ok && got[0].d < 0.1, `Besucher betritt die Zuflucht: ${got.length}-mal, ${got[0]?.ok ? 'hörbar' : 'stumm'}, an seinem Ort`);
   }
   if (on('schmiede')) { // Schlag im Bild und im Ton: Der Hammer trifft nach rund 0,2 s
     const seq = async (act, wait = 1100) => { await page.evaluate(() => { window.__heard.length = 0; }); await act(); await page.waitForTimeout(wait); return page.evaluate(() => window.__heard.filter((h) => h.bus === 'ui' && h.name !== 'hover').map((h) => `${h.name}${h.ok ? '' : '!'}@${(h.when ?? 0).toFixed(2)}`)); }, same = (l, want, what) => check(l.join(' ') === want, `${what}: ${l.join(' ') || 'nichts'}`), all = (l) => page.waitForFunction((n) => n.every((x) => window.__app.audio.bank.has(x)), l, { timeout: 60000 });

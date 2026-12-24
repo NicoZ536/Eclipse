@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filesOf, Updater, versionOf } from '../src/app/update';
+import { filesOf, loadsOf, Updater, versionOf } from '../src/app/update';
 
 const html = (js: string, css = 'index-S1.css') => `<link rel="icon" href="./favicon.svg"><script type="module" crossorigin src="./assets/${js}"></script><link rel="stylesheet" crossorigin href="./assets/${css}">`;
 function setup(o: { online?: string | null; menu?: boolean; ready?: boolean; saved?: boolean; store?: Map<string, string> } = {}) {
@@ -14,6 +14,8 @@ describe('Selbstaktualisierung', () => {
   it('erkennt Fassungen an den Dateinamen, unabhängig vom Pfad', () => {
     expect(filesOf(html('index-A.js'))).toEqual(['./assets/index-A.js', './assets/index-S1.css']); expect(versionOf(['https://x.y/Eclipse/assets/index-A.js'])).toBe(versionOf(['./assets/index-A.js']));
     expect(filesOf('<script type="module" src="/src/main.ts"></script>')).toEqual([]);
+    // Vorablade-Verweise gehören nicht zur Kennung: Der Browser trägt beim Nachladen selbst welche ein, sonst lüde sich die Seite gleich nach dem Start neu
+    const split = html('index-A.js').replace('</head>', '') + '<link rel="modulepreload" crossorigin href="./assets/three-T1.js">'; expect(versionOf(filesOf(split))).toBe(versionOf(filesOf(html('index-A.js')))); expect(loadsOf(split)).toContain('./assets/three-T1.js');
   });
   it('lädt im Hauptmenü von selbst, bei gleicher Fassung nie', async () => {
     const a = setup(); await a.run(3); expect(a.s.signs).toEqual(['loading']); expect(a.s.loads).toBe(1); await a.run(700); expect(a.s.loads).toBe(1);

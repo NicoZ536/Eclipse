@@ -10,7 +10,7 @@ const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   veyra: {
     talks: [
       talk('talk_veyra_morningway', { needs: [LAST, B.heart], until: B.steward }, {
-        a: { tone: 'think', text: 'Ich sitze jeden Morgen hier auf meinem Stuhl und warte auf die Sonne. Aber wenn sie über die Hofmauer kommt, steht sie schon hoch am Himmel. Den Anfang verpasse ich jedes Mal.', options: [['Wo sieht man ihn denn?', 'east']] },
+        a: { tone: 'think', text: 'Der längste Gang aus der Unterstadt führt nach Osten, und das bringt mich auf etwas. Ich warte hier jeden Morgen auf die Sonne. Aber wenn sie über die Hofmauer kommt, habe ich den Anfang schon verpasst.', options: [['Wo sieht man ihn denn?', 'east']] },
         east: { tone: 'happy', text: 'Ganz im Osten, im Land im Morgen. Dort geht die Sonne zuerst auf, und von den Hügeln sieht man alles, vom ersten hellen Streifen an. So wie damals, als ich sieben war. Das möchte ich noch einmal erleben.', options: [['Warum gehst du nicht hin?', 'cloth']] },
         cloth: { tone: 'sad', text: 'Weil es dort dunkel gemacht wird. Viele Verlorene wandern in dieses Tal, denn im Sonnenlicht erinnern sie sich, wer sie waren, und schlafen ein. Aber jemand verhängt alles mit Tüchern, und nun finden sie keine Ruhe.', options: [['Dann machen wir es wieder hell.', 'go']] },
         go: { tone: 'neutral', text: 'Danke! Reißt die Tücher herunter, öffnet die Läden und findet heraus, wer das tut. Die Gegner dort sind stark, also rüstet euch gut. Wählt am Portal „Das Land im Morgen“, und wenn es hell ist, komme ich nach.', options: [['Du bekommst deinen Sonnenaufgang.']] },

@@ -16,6 +16,8 @@ import { buildSetup, collectEffects } from '../src/meta/setup';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { openRunRule, releaseRun, updateUnlocks } from '../src/meta/run';
 import { repairProfile } from '../src/meta/saving/repair';
+import { usePace } from '../src/data/pace';
+usePace(false); // prüft die bisherige Stellung, auch wenn CHAPTERS_LIVE an ist
 
 const silent = () => { const h = hero({ level: 5 }); h.p.story.goals = GOALS.map((g) => g.id); return h; };
 const bag = (...r: Rarity[]) => r.map((rarity) => item({ rarity, itemLevel: 8 }));
@@ -62,7 +64,7 @@ describe('Laufabrechnung', () => {
 });
 
 describe('Ziele', () => {
-  it('haben eindeutige Kennungen, Belohnung und beginnen bei null', () => { const { p, c } = hero(); expect(new Set(GOALS.map((g) => g.id)).size).toBe(GOALS.length); for (const g of GOALS) { expect(Object.keys(g.reward).length).toBeGreaterThan(0); expect(g.progress(newProfile(), c)).toBeLessThan(g.target); } const l = A.goalList(p, c); expect(l).toHaveLength(GOALS.length); expect(JSON.stringify(l)).not.toMatch(/undefined|NaN|null/); });
+  it('haben eindeutige Kennungen, Belohnung und beginnen bei null', () => { const { p, c } = hero(); expect(new Set(GOALS.map((g) => g.id)).size).toBe(GOALS.length); for (const g of GOALS) { expect(Object.keys(g.reward).length).toBeGreaterThan(0); expect(g.progress(newProfile(), c)).toBeLessThan(g.target); } expect(A.goalList(p, c).map((g) => g.id)).toEqual(GOALS.filter((g) => !g.late).map((g) => g.id)); p.story.bosses.eclipse_heart = 'wanderer'; /* erst nach der Haupthandlung alle */ const l = A.goalList(p, c); expect(l).toHaveLength(GOALS.length); expect(JSON.stringify(l)).not.toMatch(/undefined|NaN|null/); });
   it('zahlen genau einmal, auch über Aktionen', () => { const { p, act } = hero({ rich: true }), g = p.resources.moonwood; const r = act(A.upgradeBuilding('smithy')); expect(r.message).toContain('Ziel erreicht: Die Glut nähren'); expect(p.resources.moonwood).toBe(g - 20 + 10); act(A.upgradeBuilding('market')); expect(p.story.goals.filter((x) => x === 'g_hearth')).toHaveLength(1); });
   it('sind alle erreichbar', () => {
     const { p, c } = hero({ level: 30, hub: 3 }); Object.assign(c.stats, { kills: 6000, victories: 20, runs: 30 });

@@ -1,4 +1,5 @@
 /** Umhänge, Röcke und Haare müssen bei jeder Bildrate gleich fallen: 120-Hz-Anzeigen, Stromsparmodus und schwankender Takt. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';

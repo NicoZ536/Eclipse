@@ -1,4 +1,5 @@
 /** „Es beginnt flüssig, wird nach wilden Kämpfen aber langsamer und erholt sich nicht“: Nach einem schweren Kampf zu viert verlangt das Bild dieselbe Arbeit wie davor. */
+import './packs.all';
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { GameSession } from '../src/contracts/app';

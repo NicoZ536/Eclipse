@@ -102,7 +102,7 @@
 /* ---- Hinweise: über dem Spiel und den Fenstern, antippbar sind nur ihre Karten */
 .layer-soc{z-index:45}.layer-soc>*{pointer-events:none}
 .soc-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.soc-notices{position:absolute;right:max(1.2rem,var(--sr));top:calc(var(--st) + 20.5rem);width:min(27rem,40vw);display:grid;gap:.5rem}
+.soc-notices{position:absolute;right:max(1.2rem,var(--sr));top:calc(var(--st) + 20.5rem);width:min(27rem,max(40vw,23rem));display:grid;gap:.5rem}
 .soc-card{pointer-events:auto;display:flex;align-items:center;gap:.7rem;padding:.55rem .5rem .55rem .7rem;background:linear-gradient(100deg,color-mix(in srgb,var(--partner) 14%,var(--night)),var(--night) 65%);border:1px solid color-mix(in srgb,var(--partner) 70%,var(--void));box-shadow:inset 0 0 0 2px var(--void),0 .5rem 1.6rem #0b0a10b8;animation:soc-in .24s ease-out}
 .soc-card .soc-who b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}.soc-card .soc-who small{line-height:1.2;-webkit-line-clamp:3}
 .soc-card .icon-btn{color:var(--moon)}
@@ -115,7 +115,6 @@
 .phone .soc-card{padding:.4rem .4rem .4rem .6rem}
 #ui:not(.in-game) .soc-notices{top:calc(var(--st) + 1rem)}#ui.busy .soc-notices{top:calc(var(--st) + 3.6rem)}
 /* Meldungen und Titel weichen den Karten */
-.noted.in-game .toasts{top:calc(var(--st) + 3.9rem)}.phone.port.noted.in-game .toasts{top:calc(var(--st) + 18.3rem)}.phone.port.noted-2.in-game .toasts{top:calc(var(--st) + 23.4rem)}
 .phone.noted .hud :is(.titles,.hint){opacity:0!important}.phone.port.noted .hud .feed{opacity:0}
 
 /* ---- Schnellchat: Rad (Maus, Gamepad) */
@@ -158,12 +157,13 @@
 /* Sprechtaste */
 .soc-key{position:absolute;display:none!important;place-items:center;width:52px;height:52px;border-radius:50%;pointer-events:auto;color:var(--moon);background:color-mix(in srgb,var(--void) 62%,transparent);box-shadow:inset 0 0 0 1.5px var(--line),inset 0 0 0 3.5px color-mix(in srgb,var(--void) 80%,transparent)}
 .soc-key.on{display:grid!important}.soc-key .icon{width:1.55rem;height:1.55rem}.soc-key .badge{position:absolute;right:-.15rem;top:-.2rem}
-.phone .soc-key{left:max(.6rem,var(--sl));bottom:calc(var(--touch-h,340px) - .4rem)}.phone.land .soc-key{bottom:auto;top:46%}
+.phone .soc-key{left:max(.6rem,var(--sl));bottom:calc(var(--touch-h,340px) - .4rem)}/* quer unter den Tasten für Fenster: links stehen Gruppe und Funde */.phone.land .soc-key{left:auto;right:calc(var(--right) + var(--mm) + 6px);bottom:auto;top:calc(var(--top) + 42px);width:46px;height:46px}
 .mirrored .soc-key{left:auto;right:max(.6rem,var(--sr))}.stripped .soc-key{box-shadow:inset 0 0 0 2px var(--gold)}
-#ui:not(.phone) .soc-key{left:1.5rem;bottom:40%}
+#ui:not(.phone) .soc-key{left:1.5rem;bottom:40%}#ui.touch:not(.phone) .soc-lines{left:calc(1.5rem + 62px);bottom:40%}
 /* Verblassender Verlauf */
-.soc-lines{position:absolute;left:var(--left,1.5rem);bottom:17rem;display:grid;gap:.18rem;justify-items:start;max-width:min(24rem,34vw)}
+.soc-lines{position:absolute;left:var(--left,1.5rem);bottom:20.6rem;display:grid;gap:.18rem;justify-items:start;max-width:min(24rem,34vw)}
 .soc-heard{padding:.15rem .65rem .2rem;font-size:max(13.5px,1rem);line-height:1.25;color:var(--moon);background:linear-gradient(90deg,#0b0a10d9 70%,transparent);border-left:2px solid var(--c);overflow-wrap:anywhere;animation:soc-in .18s ease-out;transition:opacity .5s}.soc-heard.out{opacity:0}
 .soc-heard b{color:var(--c);font-weight:700}.soc-heard .icon{width:1em;height:1em;margin-right:.35em;vertical-align:-.12em;color:var(--c)}
-.phone .soc-lines{max-width:min(15rem,60vw);bottom:calc(var(--touch-h,340px) + 3.7rem)}.phone.land .soc-lines{bottom:auto;top:calc(var(--top) + 9.4rem);left:calc(var(--left) + 62px);max-width:32vw}
+.phone .soc-lines{max-width:min(15rem,60vw);bottom:calc(var(--touch-h,340px) + 3.7rem)}/* hochkant unter den Füßen des Helden, neben der eigenen Taste */.phone.port .soc-lines{left:calc(max(.6rem,var(--sl)) + 60px);bottom:calc(var(--touch-h,340px) - 58px);max-width:calc(100vw - 76px)}.phone.port .hud.pilled .soc-lines{bottom:calc(var(--touch-h,340px) + .4rem)}/* quer unten in der Mitte zwischen den Daumen, über Hinweis und Aktionsschild */.phone.touch.land .soc-lines{left:calc(var(--sl) + var(--stick-w,150px) + 1rem);right:calc(var(--touch-w,280px) + .4rem);bottom:calc(var(--sb)*.6 + 10px);max-width:none;transition:bottom .18s,opacity .2s}.phone.touch.land .hinted .soc-lines{bottom:calc(var(--sb)*.6 + 58px)}.phone.touch.land .pilled .soc-lines{bottom:calc(var(--sb)*.6 + 68px)}.phone.touch.land .pilled.hinted .soc-lines{bottom:calc(var(--sb)*.6 + 116px)}.phone.touch.land.mirrored .soc-lines{left:calc(var(--touch-w,280px) + .4rem);right:calc(var(--sr) + var(--stick-w,150px) + 1rem)}
+.phone .soc-heard{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding-block:0;margin-block:.1rem}.phone .soc-heard:last-child{-webkit-line-clamp:3}
 .stripped .soc-lines{visibility:hidden}

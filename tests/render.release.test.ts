@@ -1,4 +1,5 @@
 /** Beim Kartenwechsel geht alles wieder von der Grafikkarte: Three.js gibt ein Netz erst frei, wenn jemand `dispose` ruft, und hält bis dahin auch seine Rechenfelder. */
+import './packs.all';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { THEMES } from '../src/render/environment/theme';
