@@ -18,7 +18,7 @@ export const NAMED: Record<string, Named> = {
   poacher: { name: 'Der Wilderer', stand: 'shadow_hunter', hp: 3.2, scale: 1.12 }, gravedigger: { name: 'Der Totengräber', stand: 'cursed_knight', hp: 2.1, scale: 1.15 },
   netman: { name: 'Der Netzfischer', stand: 'drowned', hp: 4.2, scale: 1.2 }, ash_beast: { name: 'Die Aschebestie', stand: 'thorn_beast', hp: 2.8, scale: 1.3 },
   // Kapitel 4 und 5
-  rusttusk: { name: 'Rostzahn', stand: 'thorn_beast', hp: 2.8, scale: 1.3 }, embercaller: { name: 'Der Glutrufer', stand: 'ash_shaman', hp: 3.4, scale: 1.2 }, slag_giant: { name: 'Der Schlackenriese', stand: 'colossus', hp: 1.1, power: 0.75, scale: 1.1 },
+  rusttusk: { name: 'Rostzahn', stand: 'thorn_beast', hp: 2.8, scale: 1.3 }, embercaller: { name: 'Der Glutrufer', stand: 'ash_shaman', hp: 3.4, scale: 1.2 }, jester: { name: 'Der Hofnarr', stand: 'shadow_hunter', hp: 3, scale: 1.15 }, slag_giant: { name: 'Der Schlackenriese', stand: 'colossus', hp: 1.1, power: 0.75, scale: 1.1 },
   black_knight: { name: 'Der Schwarze Ritter', stand: 'cursed_knight', hp: 2.1, scale: 1.2 }, night_preacher: { name: 'Der Nachtprediger', stand: 'eclipse_acolyte', hp: 3.2, scale: 1.2 }, prowler: { name: 'Der Schleicher', stand: 'shadow_hunter', hp: 3.2, scale: 1.15 },
 };
 /** Setzt einen benannten Gegner. `share` = Lebensanteil, mit dem er erscheint, wenn er zuvor geflohen ist. */

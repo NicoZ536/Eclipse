@@ -170,6 +170,18 @@ const VIGNETTES: Record<string, Vignette> = {
   },
   /** Drei einsame Gräber: ein umgefallener Zaun, eine leere Urne, sonst nur Asche */
   ash_blessing: set([G.ash, 2.8], [['fence', -2.4, -1.3, 0.3, 0.9], ['charred_tree', 1.8, -2.4], ['urn', 1.5, -0.5, 0.4, 0.8], ['rock', -1.5, -2.1, 0, 0.7]]),
+  /** Krankenlager: Betten links und rechts, davor das Waschbecken */
+  ash_bandages: set([G.wood, 3], [['bunk', -2.4, -1.4, 0.3, 0.9, 0], ['bunk', 2.4, -1.5, -0.3, 0.9, 0], ['table', 0.2, -2.4, 0, 0.8], ['urn', 1.5, 0.3], ['barrel', -2.6, 0.7, 0, 0.8]], ['lantern', -1.2, -0.6]),
+  ash_jester: set([G.wood, 3], [['easel', -2.4, -1, 0.4], ['banner', 1.6, -2, -0.1], ['banner', -1, -2.4, 0.1], ['crate', 2.5, -0.6, 0.4, 0.9], ['garden_bench', 0.4, -1.2, 0, 0.9]], ['candles', 1.2, 0.2]),
+  /** Zapfplatz: Bock, Krüge, verschütteter Wein */
+  ash_cellar: set([G.corrupted, 1.8], [['barrel', -2.1, -1.2], ['barrel', -2.7, -0.4, 0, 0.9], ['table', 2.3, -1, -0.3, 0.85], ['urn', 1.4, -1.7], ['urn', 1.9, -2, 1]], ['candles', 1.2, 0.3]),
+  /** Eine Ecke im Park, wie für ein Kind hergerichtet */
+  ash_treasure: set([G.moss, 2.8], [['garden_bench', 0, -2, 0, 0.9], ['urn', -1.8, -1.2, 0, 1.3], ['urn', 1.8, -1.2, 0, 1.3], ['thorns', -2.8, 0.2, 0, 0.8], ['thorns', 2.8, 0.2, 0, 0.8]], ['lantern', 1.4, 0.4]),
+  /** Schleifbank; am dritten Ziel steht das Fernrohr, dort nur Zeichentisch und Bücher */
+  ash_telescope: (s, n) => { s.paint(3, G.tile, 0.2, 0, -0.3); if (n === 2) { s.put('drafting_table', -3.4, 0.4, 0.8); s.put('candles', 3, -0.6); return; } s.put('table', -2.3, -0.8, 0.3, { scale: 0.9 }); s.put('crate', 2.2, -1.1, 0.4, { scale: 0.9 }); s.put('pillar_broken', 0.2, -2.6); s.put('candles', 1.6, 0.3); },
+  ash_salt: set([G.stone, 3], [['snow_drift', -2.3, -1.2, 0.4, 1.2, 1], ['snow_drift', 2.4, -1.4, 1.2, 1, 2], ['sacks', 2.3, 0.2, 0.4], ['barrel', -2.4, 0.4], ['fence', 0, -2.7]]),
+  /** Vor dem Ofen: fertige Ziegel, Kohle, Schürzeug */
+  ash_bricks: set([G.ember, 3], [['blocks', -3.3, -0.4, 0.3], ['blocks', 3.3, -0.6, -0.3], ['barrel', 2.9, 1, 0, 0.9], ['crate', -2.6, 0.9, 0.5, 0.85], ['weapon_rack', 0, -3]]),
   /** Um den Riss ist der Boden aufgeplatzt */
   ash_dark: (s) => { s.paint(3.1, G.corrupted, 1.3, 0, -0.2); arc(s, 'obsidian', 5, 2.5, { scale: 0.65 }); s.put('bones', -1.4, 1.1); s.put('banner_torn', 2.6, 0.1, -0.4); },
 

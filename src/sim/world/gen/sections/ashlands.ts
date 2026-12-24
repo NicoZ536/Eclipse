@@ -71,6 +71,27 @@ export const ASHLANDS: Site[] = [
   /** Rechtwinklige Gasse zwischen den Werkhöfen */
   at('ash_hammer', { place: 'In der Gasse der Meister', w: 128, h: 156, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E',
     nodes: { S: ['start', 24, 136, 9], A: ['key', 66, 136, 12], B: ['fight', 102, 122, 9.5], C: ['key', 100, 82, 12], D: ['camp', 60, 80, 9.5], E: ['key', 58, 38, 13] } }),
+  /** Zeltstadt: am Hang hinunter, unten entlang, hinten wieder hinauf zum großen Zelt */
+  at('ash_bandages', { place: 'Im alten Lazarett', w: 160, h: 118, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E B~K',
+    nodes: { S: ['start', 24, 28, 10], A: ['key', 62, 36, 12], B: ['fight', 62, 78, 11], K: ['side', 28, 88, 8.5], C: ['key', 102, 92, 13], D: ['fight', 138, 72, 11], E: ['key', 128, 30, 14] } }),
+  /** Um die Ränge herum bis auf die Bühne */
+  at('ash_jester', { place: 'Im Felsentheater', w: 128, h: 172, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E',
+    nodes: { S: ['start', 84, 150, 10], A: ['key', 84, 112, 12], B: ['fight', 42, 96, 10], C: ['key', 30, 52, 12], D: ['camp', 62, 24, 10], E: ['key', 92, 58, 17] } }),
+  /** Gewölbe im engen Zickzack */
+  at('ash_cellar', { place: 'In den Kellern unter dem Weinberg', w: 158, h: 106, start: 'S', marks: 'A C D', end: 'X', links: 'S-A A-B B-C C-D D-X',
+    nodes: { S: ['start', 18, 30, 10], A: ['key', 34, 70, 12], B: ['fight', 62, 40, 10], C: ['key', 86, 76, 12], D: ['key', 110, 38, 12], X: ['fight', 138, 72, 13] } }),
+  /** Irrgarten: ein geschwungenes S von Rasenplatz zu Rasenplatz */
+  at('ash_treasure', { place: 'Im verbrannten Irrgarten', w: 156, h: 144, start: 'S', marks: 'A B C', end: 'X', links: 'S-A A-B B-C C-X A~K',
+    nodes: { S: ['start', 20, 72, 10], A: ['key', 50, 38, 13], K: ['side', 86, 24, 8.5], B: ['key', 78, 72, 14], C: ['key', 106, 106, 13], X: ['fight', 136, 70, 12] } }),
+  /** Zwei Kehren den Berg hinauf zur Kuppel */
+  at('ash_telescope', { place: 'Auf der alten Sternwarte', w: 134, h: 128, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-E',
+    nodes: { S: ['start', 22, 108, 10], A: ['key', 62, 104, 12], B: ['fight', 98, 82, 11], C: ['key', 62, 58, 12], E: ['key', 104, 30, 15] } }),
+  /** Dämme zwischen flachen Salzbecken */
+  at('ash_salt', { place: 'Am Salzsee', w: 176, h: 98, start: 'S', marks: 'A C D', end: 'X', links: 'S-A A-B B-C C-D D-X B~K',
+    nodes: { S: ['start', 18, 74, 10], A: ['key', 50, 46, 14], B: ['fight', 86, 66, 11], K: ['side', 84, 30, 8.5], C: ['key', 122, 70, 14], D: ['key', 150, 40, 12.5], X: ['fight', 122, 20, 12] } }),
+  /** Lange Trockenhallen im Winkel, die Öfen am Ende */
+  at('ash_bricks', { place: 'In der alten Ziegelei', w: 150, h: 150, start: 'S', marks: 'A C D', end: 'X', links: 'S-A A-B B-C C-D D-X',
+    nodes: { S: ['start', 20, 20, 10], A: ['key', 22, 62, 13], B: ['fight', 26, 104, 11], C: ['key', 68, 120, 13], D: ['key', 76, 78, 13], X: ['fight', 118, 72, 13] } }),
   // ------------------------------------------------------------ Kapitel 5, zurück in die Aschelande
   /** Gerades Rückgrat mit Schädel */
   at('cit_beast', { place: 'Im Gerippe des Urtiers', w: 176, h: 88, start: 'S', marks: 'A B D', end: 'D', links: 'S-A A-B B-C C-D',
