@@ -89,7 +89,7 @@ export const FREE2: Record<string, Look> = {
     shape: { _: blob(2, 1, 1) },
     rooms: {
       S: room('Das Schlackenufer', (x) => { scenes(x, 2.2, A.slagHeap); line(x, 8, 1.1, ['obsidian', 'rock', null]); }),
-      A: room('Insel der Glutnester', (x) => { x.mid().paint(4.6, G.ember, 1.6); scenes(x, 2.4, smokeAltar, A.vents); line(x, 9, 1.1, ['obsidian', 'skull_pile', null]); }),
+      A: room('Insel der Rauchsäulen', (x) => { x.mid().paint(4.6, G.ember, 1.6); scenes(x, 2.4, smokeAltar, A.vents); line(x, 9, 1.1, ['obsidian', 'skull_pile', null]); }),
       B: room('Die Schwarze Klippe', (x) => { hero(x, 'obsidian', 0.7, { scale: 2.6 }); line(x, 9, 1, ['obsidian', 'rock', null], 1.2); }),
       C: room('Insel im Rauch', (x) => { x.mid().ring('rune_stone', 6, 7.6, { face: 0 }); scenes(x, 2.4, smokeAltar, smokeAltar); line(x, 9, 1.1, ['rock', null, 'obsidian']); }),
       D: room('Die Knocheninsel', (x) => { scenes(x, 2, S.ribcage); line(x, 8, 1, ['bones', 'obsidian', null]); }),

@@ -38,7 +38,7 @@ describe('Eigene Abläufe', () => {
   }, 30000);
   it('Abschrecken: Drei Güsse machen das Ziel frei, und wer trödelt, dem glüht es wieder auf', () => {
     const { w, p } = start('ash_fires', { beats: ['quench', 'guard', 'guard'] }), b = beatAt(w, 0)!; put(w, p, markRooms(w)[0]!); run(w, 1); const l = thingsOf(w, b, 'water'), h = InteractableHandlers.get('beat'); expect(l.length).toBe(3); expect(targetOf(w, b)!.data.wait).toBe(true); p.hp = p.stats.maxHp = 1e7;
-    h.use(w, l[0]!, p); expect(b.step).toBe(1); expect(h.canUse!(w, l[0]!, p)).toBe(false); run(w, 33, () => slay(w)); expect(b.step).toBe(0); expect(h.canUse!(w, l[0]!, p)).toBe(true);
+    h.use(w, l[0]!, p); expect(b.step).toBe(1); expect(h.canUse!(w, l[0]!, p)).toBe(false); run(w, 46, () => slay(w)); expect(b.step).toBe(0); expect(h.canUse!(w, l[0]!, p)).toBe(true);
     for (const i of l) h.use(w, i, p); expect(b.step).toBe(3); for (let k = 0; k < 6; k++) { slay(w); run(w, 1.5); } expect(b.phase).toBe('done'); expect(targetOf(w, b)!.data.wait).toBeUndefined();
   }, 30000);
 });

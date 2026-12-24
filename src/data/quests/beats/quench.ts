@@ -3,20 +3,20 @@
  * verbrüht Gegner daneben. Wer sich zu viel Zeit lässt, dem glüht es wieder auf. Mit jedem Guss kommt eine neue Welle.
  */
 import { dist } from '../../../core/math';
-import { fightIn, startFight } from '../../../sim/world/api';
+import { fightIn } from '../../../sim/world/api';
 import { addBeat, endBeat, targetOf, thingsOf, type Beat } from '../../../sim/world/quests/beats';
 import { beatThing, spots } from '../../../sim/world/quests/beatmap';
 import { fx } from '../../events/kit';
-import { breather, crew } from '../crew';
+import { battle, troops } from './kit';
 
-/** Güsse, bis es kalt ist */ const COLD = 3; /** nach so vielen Sekunden ohne Guss glüht es wieder auf */ const WARM = 32; /** So lange füllt sich ein Fass wieder, s */ const REFILL = 14; /** Dampf: Umkreis um das Ziel und Anteil am Leben */ const STEAM = 5.5, SCALD = 0.3;
+/** Güsse, bis es kalt ist */ const COLD = 3; /** nach so vielen Sekunden ohne Guss glüht es wieder auf */ const WARM = 45; /** So lange füllt sich ein Fass wieder, s */ const REFILL = 14; /** Dampf: Umkreis um das Ziel und Anteil am Leben */ const STEAM = 5.5, SCALD = 0.3;
 const PROMPT = 'Wasser ausgießen';
 const memo = (b: Beat): { t: number; fill: Record<number, number> } => (b.mem.q ??= { t: 0, fill: {} });
 
 addBeat('quench', {
-  place(p) { for (const [k, at] of spots(p, p.opts.count ?? 3, { from: 0.45, to: 0.72, gap: 6, mark: 5 }).entries()) beatThing(p, 'water', at, { look: p.opts.look ?? 'well', k, prompt: p.opts.prompt ?? PROMPT, hold: 1.1, body: true, scale: p.opts.look ? 1 : 0.75 }); },
+  place(p) { for (const [k, at] of spots(p, p.opts.count ?? 3, { from: 0.45, to: 0.72, gap: 6, mark: 5 }).entries()) beatThing(p, 'water', at, { look: p.opts.look ?? 'well', k, prompt: p.opts.prompt ?? PROMPT, hold: 0.7, body: true, scale: p.opts.look ? 1 : 0.75 }); },
   call: 'Es glüht noch. Gießt Wasser darauf!',
-  start(w, b) { if (!b.quarry) startFight(w, b.room.id, { kind: 'ambush', waves: [crew(w, b.room.depth, 0.85), crew(w, b.room.depth, 0.8), crew(w, b.room.depth, 0.8, 1)], onWave: () => breather(w, b.room) }); },
+  start(w, b) { battle(w, b, troops(w, b, 0.65, 0.6, 0.6)); },
   can: (_w, b, i) => i.state === 0 && i.data.role === 'water' && b.step < COLD,
   use(w, b, i) {
     const m = memo(b), t = targetOf(w, b) ?? b.room; i.state = 1; i.prompt = ''; m.fill[i.id] = REFILL; m.t = 0; b.step++; fx(w, i, 'bucket_throw', 'ice', 2.2); fx(w, t, 'bw_bucket', 'ice', STEAM); w.emit({ type: 'shake', x: t.x, z: t.z, power: 0.4 });
