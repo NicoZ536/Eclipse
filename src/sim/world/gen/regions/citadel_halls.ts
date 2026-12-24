@@ -32,15 +32,20 @@ export interface Drawn { look: Look; rooms: Record<string, RoomModule> }
 export class Hall {
   readonly s: Stage;
   constructor(readonly x: RoomCtx, readonly w: number, readonly d: number) { this.s = x.mid(0); }
-  put(kind: PropKind, lx: number, lz: number, rot = 0, o: PropOpts = {}) { return this.s.put(kind, lx, lz, rot, { variant: 0, ...o }); }
+  /** Stellt etwas auf. Ist der Platz belegt, weil dort ein Weg oder ein Fund liegt, rückt es bis zu zwei Meter zur Seite. */
+  put(kind: PropKind, lx: number, lz: number, rot = 0, o: PropOpts = {}, fixed = false) {
+    const first = this.s.put(kind, lx, lz, rot, { variant: 0, ...o }); if (first || fixed) return first;
+    const away = Math.atan2(lx, lz); for (const d of [0.7, 1.4, 2.1]) for (const t of [0, 0.9, -0.9, 1.8, -1.8, 2.7, -2.7, Math.PI]) { const p = this.s.put(kind, lx + Math.sin(away + t) * d, lz + Math.cos(away + t) * d, rot, { variant: 0, ...o }); if (p) return p; }
+    return null;
+  }
   /** Reihe an einer Wand, Ausgänge bleiben von selbst frei; `kind` darf je Platz etwas anderes liefern */
   row(side: Side, kind: PropKind | ((i: number, at: number) => PropKind | null), step: number, inset = 1.1, o: PropOpts & { from?: number; to?: number; turn?: number } = {}) {
     const len = side === 'n' || side === 's' ? this.w : this.d, from = o.from ?? -len + 1.4, to = o.to ?? len - 1.4, n = Math.max(1, Math.round((to - from) / step)), off = (side === 'n' || side === 's' ? this.d : this.w) - inset;
-    for (let i = 0; i <= n; i++) { const at = from + ((to - from) * i) / n, k = typeof kind === 'function' ? kind(i, at) : kind; if (!k) continue; const [lx, lz] = side === 'n' ? [at, -off] : side === 's' ? [at, off] : side === 'w' ? [-off, at] : [off, at]; this.put(k, lx, lz, FACE[side] + (o.turn ?? 0) + this.x.rng.range(-0.04, 0.04), { variant: i % 3, ...o }); }
+    for (let i = 0; i <= n; i++) { const at = from + ((to - from) * i) / n, k = typeof kind === 'function' ? kind(i, at) : kind; if (!k) continue; const [lx, lz] = side === 'n' ? [at, -off] : side === 's' ? [at, off] : side === 'w' ? [-off, at] : [off, at]; this.put(k, lx, lz, FACE[side] + (o.turn ?? 0) + this.x.rng.range(-0.04, 0.04), { variant: i % 3, ...o }, true); }
   }
   /** Ring gleicher Dinge um einen Punkt, alle blicken zur Mitte */
   ring(kind: PropKind | ((i: number) => PropKind | null), n: number, r: number, o: PropOpts & { lx?: number; lz?: number; off?: number; face?: number } = {}) {
-    for (let i = 0; i < n; i++) { const a = (o.off ?? 0) + (i / n) * TAU, k = typeof kind === 'function' ? kind(i) : kind; if (k) this.put(k, (o.lx ?? 0) + Math.sin(a) * r, (o.lz ?? 0) + Math.cos(a) * r, a + (o.face ?? Math.PI), { variant: i % 3, ...o }); }
+    for (let i = 0; i < n; i++) { const a = (o.off ?? 0) + (i / n) * TAU, k = typeof kind === 'function' ? kind(i) : kind; if (k) this.put(k, (o.lx ?? 0) + Math.sin(a) * r, (o.lz ?? 0) + Math.cos(a) * r, a + (o.face ?? Math.PI), { variant: i % 3, ...o }, true); }
   }
   /** Boden einer Form in eigenen Koordinaten umfärben */
   rug(ground: number, w: number, d: number, lx = 0, lz = 0, rough = 0, cut = 0) { tone(this.x, sdBox(this.x.room.x + lx, this.x.room.z + lz, w, d, 0, cut), ground, rough); }
@@ -59,7 +64,6 @@ interface Spec {
   /** Platz des Ziels [rechts, vorn, Drehung] */ mark?: [number, number, number?];
   /** Boden und Becken */ floor?(h: Hall): void; dress(h: Hall): void;
 }
-const PLACES = new WeakMap<RoomModule, true>();
 /** Baut einen Raum aus Maßen, Belag und Einrichtung. */
 export function hall(name: string, w: number, d: number, o: Spec): RoomModule {
   const m: RoomModule = {
@@ -68,15 +72,17 @@ export function hall(name: string, w: number, d: number, o: Spec): RoomModule {
     dress(x) { o.dress(new Hall(x, w, d)); },
     ...(o.mark ? { mark: (x: RoomCtx) => new Stage(x.c, x.rng, x.room.x + o.mark![0], x.room.z + o.mark![1], o.mark![2] ?? 0, x.room.id) } : {}),
   };
-  PLACES.set(m, true); return m;
+  return m;
 }
-/** Hat dieser Raum eine eigene Szene um das Ziel? Dann entfällt die kleine Szene des Auftrags. */
-export const isDrawn = (m: RoomModule) => PLACES.has(m);
 
 // ------------------------------------------------------------ Formen, alle um den Nullpunkt
 export const oval = (rx: number, rz: number): Sdf => (x, z) => (hypot(x / rx, z / rz) - 1) * Math.min(rx, rz);
 /** Regelmäßiges Vieleck, `off` dreht es */
 export const ngon = (n: number, r: number, off = 0): Sdf => (x, z) => { const a = Math.atan2(x, z) - off, k = Math.PI / n, t = Math.abs(wrapAngle(a - Math.round(a / (2 * k)) * 2 * k)); return hypot(x, z) * Math.cos(t) - r * Math.cos(k); };
+/** Stern mit `n` Zacken */
+export const star = (n: number, r: number, inner: number, off = 0): Sdf => (x, z) => { const k = TAU / n, a = wrapAngle(Math.atan2(x, z) - off), t = Math.abs(a - Math.round(a / k) * k) / (k / 2); return (hypot(x, z) - (r + (inner - r) * Math.min(1, t * 1.15))) * 0.8; };
+/** Bogenstück um den Punkt (fx, fz): Abstand `rad`, halbe Breite `half`, halber Winkel `span` */
+export const crescent = (fx: number, fz: number, half: number, span: number): Sdf => { const rad = hypot(fx, fz), mid = Math.atan2(-fx, -fz); return (x, z) => { const d = hypot(x - fx, z - fz), a = Math.abs(wrapAngle(Math.atan2(x - fx, z - fz) - mid)); return Math.max(Math.abs(d - rad) - half, (a - span) * rad); }; };
 export const box = (w: number, d: number, lx = 0, lz = 0, rot = 0, cut = 0): Sdf => sdBox(lx, lz, w, d, rot, cut);
 export const join = (...l: Sdf[]): Sdf => (x, z) => { let d = Infinity; for (const f of l) d = Math.min(d, f(x, z)); return d; };
 export const minus = (a: Sdf, b: Sdf): Sdf => (x, z) => Math.max(a(x, z), -b(x, z));

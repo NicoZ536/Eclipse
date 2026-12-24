@@ -6,6 +6,8 @@ import { Stage, type RoomCtx } from '../stage';
 import * as C from './citadel_scenes';
 import * as S from './citadel_scenes2';
 import { flood, type Drawn } from './citadel_halls';
+import { FREE_1 } from './citadel_free';
+import { FREE_2 } from './citadel_free2';
 import { STORY } from './citadel_story';
 import { focus, gateway, lowFront, scatter, wall } from './shared';
 import type { RegionGen, RoomModule } from './types';
@@ -176,7 +178,7 @@ function plan(p: Plan, c: MapCanvas) {
 }
 
 /** Gezeichnete Abschnitte der Aufträge: eigenes Umland, eigene Wege, jeder Raum von Hand eingerichtet */
-const DRAWN: Record<string, Drawn> = { ...STORY };
+const DRAWN: Record<string, Drawn> = { ...STORY, ...FREE_1, ...FREE_2 };
 const drawn = new WeakMap<MapCanvas, Drawn>();
 const keyOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
 
@@ -184,7 +186,7 @@ export const citadel: RegionGen = {
   hall: (p, r) => DRAWN[p.layout]?.rooms[keyOf(p, r)],
   glow: ['#ffd58a', '#d24bd8'],
   route: 'straight', base: SOLID.void, ground: G.dirt, gate: 'veil', fights, keys, boss, sides,
-  land(c, p) { const o = DRAWN[p.layout]; if (o) { drawn.set(c, o); flood(c, o.look.land); if (o.look.isles) islands(c, p); o.look.scape?.(c, p); return; } islands(c, p); eyelids(c, p); plan(p, c); },
+  land(c, p) { const o = DRAWN[p.layout]; if (o) { drawn.set(c, o); flood(c, o.look.land); if (o.look.isles) islands(c, p); if (p.boss.slot === 'boss') eyelids(c, p); o.look.scape?.(c, p); return; } islands(c, p); eyelids(c, p); plan(p, c); },
   // Nur der Kern: Umriss und Boden bestimmt der gezogene Baustein.
   room(c, r, x) { if (!DRAWN[x.plan.layout]) c.carve(sdCircle(r.x, r.z, r.r * 0.82), r, r.r + 1, G.dirt, 0, r.id + 1); },
   link(c, l) {

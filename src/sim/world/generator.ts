@@ -77,7 +77,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   }
   for (const r of plan.rooms) mods.get(r.id)!.shape?.(ctx.get(r.id)!);
   for (const r of plan.rooms) populate(ctx.get(r.id)!, sides.get(r.id), region, !!site);
-  marks.forEach((r, n) => { placeMark(spec.quest!, mods.get(r.id)!.mark?.(ctx.get(r.id)!) ?? markSpot(ctx.get(r.id)!), n); });
+  marks.forEach((r, n) => { const own = mods.get(r.id)!.mark?.(ctx.get(r.id)!); placeMark(spec.quest!, own ?? markSpot(ctx.get(r.id)!), n, !!own); });
   for (const r of plan.rooms) mods.get(r.id)!.dress(ctx.get(r.id)!);
   for (const l of plan.links) for (let i = 3, n = 0; i < l.pts.length - 3; i += 3, n++) {
     const p = l.pts[i]!, a = l.pts[i - 1]!, b = l.pts[i + 1]!; if (c.owner[c.idx(p.x, p.z)]) continue;
