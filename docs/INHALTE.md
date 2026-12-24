@@ -13,12 +13,12 @@ Gezählt aus dem Programm (Registry, Kartenbau), Stand dieser Datei. „Orte“ 
 | Bosse, Zwischenbosse, benannte Gegner | 5 | 2 | 8 | 11 | 3 | 2 | 4 | 2 | 2 | 39 | 7,8 |
 | Ereignisse und Rätsel | 19 | 5 | 8 | 3 | 11 | 6 | 10 | 8 | 8 | 78 | 4,1 |
 | Raumbausteine | 110 | 29 | 8 | – | 42 | 46 | 80 | 64 | 64 | 443 | 4,0 |
-| Aufgaben und Aufträge | 33 | 8 | 8 | 32 | 12 | 14 | 10 | 8 | 10 | 135 | 4,1 |
+| Aufgaben und Aufträge | 33 | 8 | 8 | 32 | 12 | 14 | 10 | 8 | 12 | 137 | 4,2 |
 | Bewohner der Zuflucht | 6 | – | 8 | – | 1 | – | 2 | 1 | 1 | 19 | 3,2 |
 | Spielweisen | 1 | – | 1 | 2 | – | 2 | 1 | – | – | 7 | 7 |
 
 Bewohner wachsen langsamer: Der Hof ist auf dem Telefon klein, und jeder soll etwas zu tun und zu erzählen haben. „Spielweisen“
-heute: die Expedition in vier Schwierigkeitsgraden. E1 bis E3 sind nachgezählt, ab E4 sind die Zahlen Planung und werden je Etappe nachgezählt. Die Jagden spielen in den vorhandenen Räumen; die dort geplanten Raumbausteine und drei Ereignisse liegen jetzt in E4 und E5, der zwölfte Hauptmann in E4.
+heute: die Expedition in vier Schwierigkeitsgraden. E1 bis E3 und E8 sind nachgezählt (E8: neun Ziele und drei Morgenaufgaben), E4 bis E7 sind Planung und werden je Etappe nachgezählt. Die Jagden spielen in den vorhandenen Räumen; die dort geplanten Raumbausteine und drei Ereignisse liegen jetzt in E4 und E5, der zwölfte Hauptmann in E4.
 
 ## 2. Regeln für jede Etappe
 - **Vorher sichtbar:** auf der Reisekarte, als Tor im Gebiet oder als Gerücht eines Bewohners, immer mit der Bedingung in Klartext.
@@ -129,7 +129,7 @@ Spielstand geladen. Fehlende Klänge stehen am Ende dieser Datei.
 ## 5. So baut man eine Etappe
 Für alle, die ab E5 mitbauen. Hüter dieser Datei, von `src/data/stages.ts` und der gemeinsamen Bausteine ist Sitzung J (baut E4); Änderungen daran bitte klein und nur ergänzend.
 
-**Aufteilung:** E4 Wüste (J) · E5 Kette hinauf (N) · E6 Nebelmeer (Q) · E7 Unterstadt (M) · E8 noch offen.
+**Aufteilung:** E4 Wüste (J) · E5 Kette hinauf (N) · E6 Nebelmeer (Q) · E7 Unterstadt (M) · E8 Land im Morgen (H, gebaut, Schalter aus; Arbeitsblatt `MORGENLAND.md`, Bericht `befunde/etappe8.md`).
 
 **Reihenfolge, die sich bewährt hat**
 1. **Arbeitsblatt** `docs/<ORT>.md` (Muster `FROSTKRONE.md`, `TUEREN.md`, `JAGDBRETT.md`): Geschichte in fünf Sätzen, eine Regel mit Zahlen, Gegnertabelle, Bosse mit Regelprobe, Räume, Ereignisse, Freischaltung, Lohn. Erst danach verteilen.
