@@ -8,7 +8,7 @@ import { Rng } from '../src/core/rng';
 import { SETS } from '../src/data/legendaries';
 import { LEGENDARIES } from '../src/data/legendaryIds';
 import { usePace, xpForLevel } from '../src/data/pace';
-import { GRIT, STAGE_FIRST_XP } from '../src/data/stages';
+import { GRIT, GUARD_FLOOR, STAGE_FIRST_XP } from '../src/data/stages';
 import * as A from '../src/meta/actions';
 import { rollChest } from '../src/sim/loot';
 import { Regions } from '../src/sim/registry';
@@ -49,4 +49,8 @@ it('nach einer Niederlage dort sind sie bis zum nächsten Sieg schwächer, und d
   const { p, c } = hero({ level: 29 }), lose = (win: boolean) => A.applyRunResult(p, c, runState({ region: 'mistsea', difficulty: 'wanderer', cleared: 4, time: 400 }), loot({ xp: 10 }), win), body = () => { const w = new World(spec('mistsea', 3)); w.addPlayer(buildSetup(p, c)); w.mem.level = 29; const e = w.spawnEnemy('lost', w.map.spawn.x, w.map.spawn.z), hp = e.stats.maxHp, told: string[] = []; w.removeActor(e.id); for (let i = 0; i < 120; i++) { w.step(); for (const x of w.drain()) if (x.type === 'toast') told.push(x.text); } return { hp, told: told.some((t) => t.includes('zu schwer')) }; };
   const full = body(); lose(false); const eased = body(); expect(Object.keys(p.story.flags).some((f) => f.startsWith('ease_')), 'wird nicht gespeichert').toBe(false); lose(true); const again = body(), g = GRIT.mistsea!;
   expect([full.told, eased.told, again.told]).toEqual([false, true, false]); expect(eased.hp / full.hp).toBeCloseTo((1 + (g.hp - 1) / 2) / g.hp, 1); expect(again.hp).toBe(full.hp);
+});
+it('Wärter hinter Türen halten auf Wanderer eine Mindesthärte, ab Albtraum gilt der Grad allein', () => {
+  const body = (difficulty: 'wanderer' | 'nightmare', door: boolean) => { const w = new World({ ...spec('woods', 3), difficulty }); w.mem.level = 25; if (door) w.mem.door = {}; const e = w.spawnEnemy('mill_warden', w.map.spawn.x, w.map.spawn.z); return e.stats; };
+  const free = body('wanderer', false), kept = body('wanderer', true); expect(kept.maxHp / free.maxHp).toBeCloseTo(GUARD_FLOOR.hp, 2); expect(kept.power / free.power).toBeCloseTo(GUARD_FLOOR.power, 2); expect(body('nightmare', true)).toEqual(body('nightmare', false));
 });
