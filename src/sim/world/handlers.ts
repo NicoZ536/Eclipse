@@ -9,6 +9,7 @@ import { calm, dropForAll, giveXp, healOrb, openChest, runEffect, type RunEffect
 import { pendingDialogs } from './dialogs';
 import { easeRunEffects } from './effects';
 import { eventDef } from './events/registry';
+import { visited } from './hub';
 import { openGate } from './puzzles';
 import { QUEST_USE } from './quests/use';
 import { hasNews, openTalk, openVision, readLore } from './talk';
@@ -30,6 +31,7 @@ for (const k of ['merchant', 'cursed_shrine', 'lost_soul', 'blood_altar', 'event
 /** Reesa steht dicht am Portal. Schickt der Wegweiser zu ihr, erwischt man leicht das Portal: Dann spricht sie zuerst, einmal je Besuch. */
 on('building', { use(w, i, by) {
   if (i.data.building === 'portal' && !isGroup(w) && !w.mem.gateTalk && hasNews(w, by.id, 'veyra')) { w.mem.gateTalk = true; openTalk(w, by.id, 'veyra'); return; }
+  if (w.state.run.phase === 'hub') visited(w, by, i.data.building);
   w.emit({ type: 'panel', playerId: by.id, panel: i.data.building });
 } });
 on('npc', { use(w, i, by) { openTalk(w, by.id, i.data.npc, i); } });

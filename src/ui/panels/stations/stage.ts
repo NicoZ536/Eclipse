@@ -2,6 +2,7 @@
  * Bühne der Stationen, gebaut wie das Gepäck: Bild und Person, eine durchgehende Liste, ein Blatt zum Gewählten mit fester Handlungsleiste.
  * Am Rechner stehen die drei nebeneinander, quer teilen sich Bild und Blatt die linke Hälfte, hochkant schiebt sich das Blatt von unten unter die Liste.
  */
+import { unfoldBy } from './unfold';
 import type { BuildingId } from '../../../contracts/ids';
 import { buildingInfo, canAfford } from '../../../meta/actions';
 import type { Ui, View } from '../../core/ctx';
@@ -54,8 +55,13 @@ export function stationView(ui: Ui, id: BuildingId, list: StageTab[], o: { start
     redraw(sheetHost, s ? [bar(s), h('header.st-head', s.head, s.fixed ? null : iconBtn(ui, 'close', 'Auswahl schließen', () => pick(null), 'st-close')), h('div.st-read.scroll', { 'data-keep': 'read-' + s.key }, s.brief, brief ? null : s.more), s.foot] : [idle]);
     main.querySelectorAll<HTMLElement>('[data-pick]').forEach((e) => e.setAttribute('aria-pressed', String(e.dataset.pick === p)));
   };
+  /** Der aufgeschlagene Auftrag soll ganz dastehen. Gerollt wird nur im Blatt, `scrollIntoView` verschöbe auf dem iPhone auch die Seite. */
+  const unfold = () => {
+    const read = sheetHost.querySelector<HTMLElement>('.st-read'), on = read?.querySelector<HTMLElement>('.rm-quest[aria-checked="true"]'); if (!read || !on) return;
+    read.scrollTop += unfoldBy(read.getBoundingClientRect(), on.getBoundingClientRect(), !!on.nextElementSibling);
+  };
   const reveal = () => main.querySelector<HTMLElement>('[data-pick][aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
-  const pick = (v: string | null) => { if (v === null) full = false; picks.set(tab, v); drawSheet(); requestAnimationFrame(reveal); };
+  const pick = (v: string | null) => { if (v === null) full = false; picks.set(tab, v); drawSheet(); requestAnimationFrame(() => { reveal(); unfold(); }); };
   const worksTab = (): Child => h('div.st-works.scroll', { 'data-keep': 'works' }, works(ui, id), h('div.st-stock', h('h4', 'Deine Vorräte'), stockList(ui.app.profile)));
   const draw = () => {
     const all = [...list.map((t) => ({ id: t.id, label: ui.phone && t.short ? t.short : t.label, icon: t.icon, badge: t.badge?.() })), ...(ui.phone ? [{ id: 'works', label: 'Ausbau', icon: 'hammerup', badge: undefined }] : [])]; if (!all.some((t) => t.id === tab)) tab = all[0]!.id;
