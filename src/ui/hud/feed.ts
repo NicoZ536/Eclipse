@@ -31,7 +31,7 @@ export class Feed implements HudPart {
   }
   /** Auf dem Telefon endet die Spalte vor dem Joystick: Was darunter reichte, weicht dem Neueren; ist selbst für eine Zeile kein Platz (große Schrift, volle Gruppe), rückt sie daneben. */
   private trim(space: Space) {
-    if (!this.rows.length) return; const r = this.el.getBoundingClientRect(); this.clear(space, r); if (!space.thumbs.length) return; let end = Infinity; for (const t of space.thumbs) if (t.x0 < r.right - this.dx && t.x1 > r.left - this.dx && t.y0 > r.top) end = Math.min(end, t.y0);
+    if (!this.rows.length) return; const r = this.el.getBoundingClientRect(); this.clear(space, r); if (!space.thumbs.length) return; let end = Infinity; for (const t of space.thumbs) if (t.x0 < r.right - this.dx && t.x1 > r.left - this.dx && t.y0 > r.top) end = Math.min(end, t.y0); for (const q of space.rects) if (q.chat && q.x0 < r.right && q.x1 > r.left && q.y0 > r.top) end = Math.min(end, q.y0); /* Nachrichten behalten ihren Platz */
     while (this.rows.length > 1 && r.top + this.rows.reduce((h, x) => h + x.el.offsetHeight + 4, 0) > end) this.drop(feedDrop(this.rows));
     const { el } = this.rows[0]!, q = el.getBoundingClientRect(), dx = this.rows.length > 1 ? 0 : aside(space, q.left - this.dx, q.top, q.right - this.dx, q.bottom, q.left - this.dx > space.w / 2 || q.right - this.dx > space.w - 20 ? -8 : 8);
     if (dx !== this.dx) { this.dx = dx; setStyle(this.el, 'transform', dx ? `translateX(${dx}px)` : ''); space.stale = true; }
@@ -71,5 +71,5 @@ export class Feed implements HudPart {
       x.v = v; r.rank = v ? 2 : 1; const el = this.face(itemIcon(x.item), r.count, this.word(v), this.look(x.item, v), RARITY_COLOR[x.item.rarity], this.way(x.item, v), this.marks(x.item)); r.el.replaceWith(el); r.el = el; space.stale = true;
     }
   }
-  slow(f: HudFrame) { this.regear(f.space); for (let i = this.rows.length - 1; i >= 0; i--) if (this.rows[i]!.until < f.now) this.drop(i); }
+  slow(f: HudFrame) { this.regear(f.space); if (f.stage && this.ui.phone) for (const r of this.rows) r.until += 0.1; /* ein großer Titel verdeckt die Spalte: Sie wartet */ for (let i = this.rows.length - 1; i >= 0; i--) if (this.rows[i]!.until < f.now) this.drop(i); }
 }

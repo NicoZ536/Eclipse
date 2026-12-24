@@ -84,7 +84,7 @@ export function createHttp(d: HttpDeps): Server {
     if (p.path.startsWith('api/')) { void api(p.path.slice(4), p.query, req, res); return; }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('Allow', 'GET, HEAD'); res.writeHead(405).end(); return; }
     if (p.path === '' || p.path.endsWith('.html')) { res.setHeader('Content-Security-Policy', csp); res.setHeader('X-Frame-Options', 'DENY'); }
-    try { if (site.serve(p.path, req, res)) return; } catch (e) { log.error('auslieferung', e); if (!res.headersSent) res.writeHead(500); res.end(); return; }
+    try { if (site.serve(p.path, req, res, /[?&]h=([\w-]+)/.exec(req.url ?? '')?.[1] ?? null)) return; } catch (e) { log.error('auslieferung', e); if (!res.headersSent) res.writeHead(500); res.end(); return; }
     // Nie zwischenspeichern: Eine Datei kann mit der nächsten Fassung entstehen.
     res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.writeHead(404).end('Hier ist nichts.');
   });

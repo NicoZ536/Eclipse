@@ -3,7 +3,8 @@ import type { Builder } from './index';
 import { capChainer } from './captains_b_chainer';
 import { capPowder } from './captains_b_powder';
 import { capQuarter } from './captains_b_quarter';
-import { capTwins, twinImage } from './captains_b_twins';
+import { capTwins } from './captains_b_twins';
+import { twinImage } from '../twin';
 import { capWatcher } from './captains_b_watcher';
 
 export const CAPTAINS_B: Record<string, Builder> = {

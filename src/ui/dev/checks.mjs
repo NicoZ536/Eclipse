@@ -34,7 +34,23 @@ export const overlap = (page) => page.evaluate(() => {
   return [...new Set(out)].slice(0, 6);
 });
 
+/** Tippflächen unter 44 px: Zählt, was der Finger wirklich trifft, also auch unsichtbar vergrößerte Ränder. Was gerade weggerollt ist, bleibt außen vor. */
+export const small = (page) => page.evaluate(() => {
+  const top = ['.layer-ask', '.layer-modal', '.layer-account', '.layer-panel', '.layer-screen'].map((q) => document.querySelector(q)).find((l) => l && l.querySelector('button')), out = []; if (!top || !navigator.maxTouchPoints) return out;
+  for (const b of top.querySelectorAll('button,[role=radio],[role=tab],input,select,a[href]')) {
+    const r = b.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || (r.width >= 43.5 && r.height >= 43.5)) continue; const x = r.left + r.width / 2, y = r.top + r.height / 2, hits = (px, py) => { const e = document.elementFromPoint(px, py); return !!e && (b.contains(e) || e.closest('label')?.control === b); }; if (!hits(x, y)) continue;
+    const span = (dx, dy) => { let n = 0; for (const s of [1, -1]) for (let k = 1; k <= 24 && hits(x + dx * s * k, y + dy * s * k); k++) n++; return n; }, w = Math.max(r.width, span(1, 0)), t = Math.max(r.height, span(0, 1));
+    let box = b.parentElement; while (box && !/auto|scroll|hidden/.test(getComputedStyle(box).overflowY)) box = box.parentElement; if (box) { const q = box.getBoundingClientRect(); if (r.top < q.top - 1 || r.bottom > q.bottom + 1) continue; }
+    if (w < 43 || t < 43) out.push(`${b.dataset.fk ?? b.className}|${(b.getAttribute('aria-label') ?? b.textContent).trim().slice(0, 18)} ${Math.round(w)}×${Math.round(t)}`);
+  }
+  return [...new Set(out)].slice(0, 8);
+});
+
+/** Schrift, die ihr eigener Kasten abschneidet, auch mit Auslassungspunkten */
+export const clipped = (page) => page.evaluate(() => [...new Set([...document.querySelectorAll('.layer-panel *,.layer-modal *,.layer-account *,.layer-ask *,.layer-screen *')].filter((e) => { if (e.closest('svg,.sr') || !e.textContent.trim() || !e.getClientRects().length) return false; const s = getComputedStyle(e); if (s.visibility === 'hidden' || e.clientWidth < 4) return false; const x = s.overflowX === 'hidden' || s.overflowX === 'clip', y = s.overflowY === 'hidden' || s.overflowY === 'clip'; if (!x && !y) return false;
+  const own = [...e.querySelectorAll('*'), e].filter((q) => [...q.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && q.getClientRects().length); const b = e.getBoundingClientRect(); return own.some((q) => { if (q !== e && getComputedStyle(q).position === 'absolute') return false; for (let p = q; p !== e; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY + getComputedStyle(p).overflowX)) return false; const g = document.createRange(); g.selectNodeContents(q); const r = g.getBoundingClientRect(); return (x && (r.right > b.right + 1.5 || r.left < b.left - 1.5)) || (y && (r.bottom > b.bottom + 3 || r.top < b.top - 3)); }); }).map((e) => `${String(e.className).split(' ').slice(0, 2).join('.') || e.tagName}|${e.textContent.trim().slice(0, 30)}`))].slice(0, 6));
+
 /** Alle Prüfungen: [Bezeichnung, Fundstellen] mit Fund */
-export async function inspect(page, more = false) {
-  const all = [['ragt hinaus', await over(page)], ['abgeschnitten', await cut(page)], ['kleine Schrift', await tiny(page)]]; if (more) all.push(['liegt übereinander', await overlap(page)]); return all.filter(([, l]) => l.length);
+export async function inspect(page, more = false, fine = false) {
+  const all = [['ragt hinaus', await over(page)], ['abgeschnitten', await cut(page)], ['kleine Schrift', await tiny(page)]]; if (more) all.push(['liegt übereinander', await overlap(page)]); if (fine) all.push(['Tippfläche', await small(page)], ['Schrift abgeschnitten', await clipped(page)]); return all.filter(([, l]) => l.length);
 }

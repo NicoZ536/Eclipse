@@ -4,6 +4,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { CLASS_IDS, EXPEDITION_REGIONS, type ClassId } from '../src/contracts/ids';
 import { Regions } from '../src/sim/registry';
 import { DIFF, type RunLog, beaten, career, edge, table } from './meta.sim';
+import { usePace } from '../src/data/pace';
+usePace(false); // prüft die bisherige Stellung, auch wenn CHAPTERS_LIVE an ist
 
 const RUNS = 40, cache = new Map<ClassId, ReturnType<typeof career>[]>();
 const careers = (cls: ClassId) => { let r = cache.get(cls); if (!r) cache.set(cls, (r = [1, 2].map((seed) => career({ cls, seed, runs: RUNS, story: true })))); return r; };

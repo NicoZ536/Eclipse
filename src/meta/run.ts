@@ -1,22 +1,24 @@
 /** Abrechnung eines Laufs und Freischaltungen von Regionen und Schwierigkeitsgraden. Gilt solo und im Koop gleich. */
 import { clearMeal } from './harbor';
 import type { BossId, MiniBossId, DifficultyId, RegionId, ResourceId } from '../contracts/ids';
-import { DIFFICULTY_IDS, EXPEDITION_REGIONS, RESOURCE_IDS, STORY_REGIONS } from '../contracts/ids';
+import { DIFFICULTY_IDS, EXPEDITION_REGIONS, RESOURCE_IDS, SMITH_IDS, STORY_REGIONS } from '../contracts/ids';
 import type { CharacterSave, ItemInstance, ProfileSave, RunSummary } from '../contracts/meta';
 import type { RunPlayerLoot, RunState } from '../contracts/sim';
 import { generateItem, rank } from '../data/items';
 import { REGION_GATE } from '../data/regions';
 import { SPECIALS } from '../data/specials';
 import { CHAPTERS } from '../data/chapters';
-import { pace } from '../data/pace';
+import { pace, xpForLevel } from '../data/pace';
+import { GRIT, STAGE_FIRST_XP } from '../data/stages';
 import { earlyFlag } from '../data/stages';
 import type { Source } from '../data/items/sources';
 import { sanctuaryPerk } from '../data/sanctuary';
 import { dropLevel } from '../sim/loot';
 import { DIFFICULTY } from '../sim/world/director';
 import { Regions } from '../sim/registry';
+import { huntOnly } from '../sim/world/quiet';
 import { COUNTER, type Cost, addCost, count, counter, grant, housemates, metaRng, newId } from './common';
-import { bookQuest, chapterView } from './chapters';
+import { bookQuest, keepNear, chapterView, chapterFor } from './chapters';
 import { bookClimb } from './climb';
 import { settleGoals } from './goals';
 import { restockMarket } from './hub';
@@ -74,15 +76,24 @@ const byValue = (a: ItemInstance, b: ItemInstance) => rank(b.rarity) - rank(a.ra
 /** Ist der Boss des Gebiets in diesem Lauf gefallen? Ohne `bossDown` verrät es das Geschichts-Flag, solange noch kein Sieg verbucht ist. */
 function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: Exclude<BossId, MiniBossId>; on: DifficultyId } | null {
   const boss = Regions.find(run.regionId)?.boss; if (!boss) return null;
-  if ((victory && !run.quest) || run.bossDown) return { boss, on: run.difficulty };
+  if ((victory && !run.quest && !huntOnly(run)) || run.bossDown) return { boss, on: run.difficulty };
   return p.story.bosses[boss] === undefined && p.story.flags[`boss_${boss}`] ? { boss, on: 'wanderer' } : null; // das Flag nennt keinen Grad
 }
+/** Erfahrung für eine zum ersten Mal geschaffte Etappe */
+const stageXp = (c: CharacterSave) => Math.round(xpForLevel(c.level) * STAGE_FIRST_XP);
+/**
+ * Reist zum Boss nur mit: Im Bosskampf eines Kapitels steht das eigene noch nicht so weit, oder die freie Expedition stünde einem selbst noch nicht offen.
+ * Der Sieg gehört dann den anderen, sonst wäre das eigene Kapitel mit einem Lauf vorbei.
+ */
+export function visiting(p: ProfileSave, run: Pick<RunState, 'regionId' | 'difficulty' | 'quest'>): boolean {
+  const v = chapterView(p, run.regionId); if (!v || v.done) return false; return run.quest ? v.stage < v.stages.length : !canEnter(p, run.regionId, run.difficulty);
+}
 /** Verbucht einen Bosssieg. Der erste je Schwierigkeitsgrad bringt besondere Beute im Rahmen dessen, was dort auch sonst fällt. */
-function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: Exclude<BossId, MiniBossId>, on: DifficultyId): { bonus: Cost; item: ItemInstance } | null {
-  const before = p.story.bosses[boss], d = level(on); if (before !== undefined && level(before) >= d) return null;
+function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: Exclude<BossId, MiniBossId>, on: DifficultyId): { bonus: Cost; item: ItemInstance; /** Erfahrung für die geschaffte Etappe */ xp: number } | null {
+  const before = p.story.bosses[boss], d = level(on), stage = !!GRIT[run.regionId] && before === undefined; if (before !== undefined && level(before) >= d) return null;
   p.story.bosses[boss] = on; const area = Regions.get(run.regionId).level + DIFFICULTY[on].level;
-  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= pace().bossLegend || (run.quest?.step === 'boss' && pace().quest.bossLegend) ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source, boss], ...(pace().chapters ? { begun: wantsOf(c).pieces, ...(run.quest ? { fit: wantsOf(c).traits, plain: wantsOf(c).plain } : {}) } : {}) });
-  return { bonus: { shards: 4 + d * 6, essence: 30 + d * 40 }, item };
+  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: stage || d >= pace().bossLegend || (run.quest?.step === 'boss' && pace().quest.bossLegend) ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source, boss], ...(stage ? { own: true } : {}), ...(pace().chapters ? { begun: wantsOf(c).pieces, ...(run.quest || stage ? { fit: wantsOf(c).traits, plain: wantsOf(c).plain } : {}) } : {}) });
+  return { bonus: { shards: 4 + d * 6, essence: 30 + d * 40 }, item, xp: stage ? stageXp(c) : 0 };
 }
 /** Packt Funde ein, auch über die Grenze des Gepäcks hinaus. Erst ab BAG_LIMIT wird Gewöhnliches und Ungewöhnliches zerlegt, das Geringste zuerst. */
 function stow(p: ProfileSave, c: CharacterSave, items: ItemInstance[]): { scrap: ItemInstance[]; gain: Cost } {
@@ -105,13 +116,20 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   // Gegenstände gehen nie verloren: Angelegtes gehört schon dem Charakter, alles übrige kommt ins Gepäck, wie die Reise auch endet.
   const claimed = new Set(loot.claimed), worn = loot.items.filter((i) => claimed.has(i.uid)), rescued = loot.items.filter((i) => !claimed.has(i.uid)).map((i) => ({ ...structuredClone(i), isNew: true }));
 
-  const fell = bossFell(p, run, victory), closed = chapterView(p, run.regionId)?.done ?? true;
-  if (fell) {
+  let extra = 0;
+  const fell = bossFell(p, run, victory), home = chapterFor(run), closed = chapterView(p, home)?.done ?? true;
+  if (fell && visiting(p, run)) { c.stats.bosses++; delete p.story.flags[`boss_${fell.boss}`]; } // Lohn und Zähler ja, der eigene Sieg samt besonderer Beute steht noch aus
+  else if (fell) {
     const first = creditBoss(p, c, run, fell.boss, fell.on); c.stats.bosses++;
-    if (first) { Object.assign(kept, addCost(kept, first.bonus)); rescued.push(first.item); unlocked.push(`Erster Sieg auf ${DIFFICULTY_NAME[fell.on]}: besondere Beute`); }
+    if (first) { Object.assign(kept, addCost(kept, first.bonus)); rescued.push(first.item); extra = first.xp; unlocked.push(`Erster Sieg auf ${DIFFICULTY_NAME[fell.on]}: besondere Beute`); }
     if (!pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); // im neuen Tempo erst nach der Erfahrung, sie zählt dort mit
   }
   const climb = bookClimb(p, run, victory); if (climb) { Object.assign(kept, addCost(kept, climb.gift)); if (climb.climb.record) unlocked.push(`Neue Bestmarke: ${climb.climb.height} ${climb.climb.height === 1 ? 'Glied' : 'Glieder'}`); if (climb.climb.gift) unlocked.push('Kette des Tages: Tageslohn erhalten'); }
+  // Die Kette hat keinen Boss am Ende: Als geschafft gilt sie mit dem ersten Sieg über beide Schmiede
+  if (run.climb && !counter(p, 'chain_first') && SMITH_IDS.every((s) => p.story.flags[`boss_${s}`])) {
+    count(p, 'chain_first'); extra = stageXp(c); unlocked.push('Beide Schmiede besiegt: besondere Beute');
+    rescued.push(generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(Regions.get(run.regionId).level, c.level)) + 1, classId: c.classId, rarity: 'legendary', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source], fit: wantsOf(c).traits, plain: wantsOf(c).plain }));
+  }
   grant(p, kept);
   const own = [...worn, ...rescued], legendary = own.filter((i) => rank(i.rarity) >= rank('legendary')).length, mythic = own.filter((i) => i.rarity === 'mythic').length;
   const { scrap, gain } = stow(p, c, rescued.sort(byValue)), itemsKept = rescued.filter((i) => !scrap.includes(i)); if (scrap.length) unlocked.push(`Gepäck voll: ${scrap.length === 1 ? '1 Fund' : `${scrap.length} Funde`} zerlegt`);
@@ -124,17 +142,17 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   const real = victory || run.cleared.length > 0 || loot.xp > 0;
   if (real) { c.stats.runs++; clearMeal(p); }
   if (victory) {
-    c.stats.victories++; if (run.time < 600 && !run.climb && (!run.quest || run.quest.step === 'boss')) count(p, 'swift'); if (run.regionId === 'frostcrown' && !run.frozen) count(p, 'unfrozen'); if (run.regionId === 'lightsands' && !run.scorched) count(p, 'cool'); if (run.sea && !run.sea.sunk) count(p, 'sea_dry'); if (run.sea && run.sea.lit.length > 2) count(p, 'signals_all'); if (run.regionId === 'undercity' && !run.heard) count(p, 'quiet_run'); if (run.through && run.bossDown) count(p, 'tunnels'); if (!loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
+    c.stats.victories++; const whole = !huntOnly(run); /* Ziele, die vom ganzen Gebiet reden */ if (whole && run.time < 600 && !run.climb && (!run.quest || run.quest.step === 'boss')) count(p, 'swift'); if (whole && run.regionId === 'frostcrown' && !run.frozen) count(p, 'unfrozen'); if (whole && run.regionId === 'lightsands' && !run.scorched) count(p, 'cool'); if (run.sea && !run.sea.sunk) count(p, 'sea_dry'); if (run.sea && run.sea.lit.length > 2) count(p, 'signals_all'); if (whole && run.regionId === 'undercity' && !run.heard) count(p, 'quiet_run'); if (run.through && run.bossDown) count(p, 'tunnels'); if (whole && !loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
   } else if (real && !lostHost) { c.stats.deaths++; count(p, failedKey); }
 
   const quest = real ? bookQuest(p, run, { lost: !victory && !lostHost, before: closed }) : null;
-  if (quest?.stageUp) unlocked.push(`Etappe geschafft: ${CHAPTERS[run.regionId]!.stages[run.quest!.stage]!.name}`);
-  const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))), xp = gainXp(p, c, xpGained); if (pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); if (real) restockMarket(p, c); // erst jetzt: passend zum neuen Level
+  if (quest?.stageUp) { const g = CHAPTERS[home]!.stages[run.quest!.stage]!; unlocked.push(`Etappe geschafft: ${g.name}`); if (g.perk) unlocked.push(`${g.perk.name}: ${g.perk.text}`); }
+  const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))) + extra, xp = gainXp(p, c, xpGained); keepNear(p, topHere(p)); if (pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); if (real) restockMarket(p, c); // erst jetzt: passend zum neuen Level
   for (const id of xp.learnable) { const l = learnables(c).find((x) => x.id === id)!; unlocked.push(l.archive > p.hub.buildings.archive ? `Neu ab Archiv Stufe ${l.archive}: ${l.name}` : `Im Archiv erlernbar: ${l.name}`); }
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');
   const goals = settleGoals(p, c); for (const g of goals) unlocked.push(`Ziel erreicht: ${g.name}`);
   return {
-    victory, regionId: run.regionId, difficulty: run.difficulty, time: run.time, kills: loot.kills, damage: loot.damage, secrets: run.secrets, xpGained, levelsGained: xp.levels, kept, lost, itemsKept, itemsLost: 0, unlocked,
+    victory, ...(victory && huntOnly(run) ? { hunted: true } : {}), regionId: run.regionId, difficulty: run.difficulty, time: run.time, kills: loot.kills, damage: loot.damage, secrets: run.secrets, xpGained, levelsGained: xp.levels, kept, lost, itemsKept, itemsLost: 0, unlocked,
     autoSalvaged: scrap.length, goals: goals.map((g) => g.id), ...(worn.length ? { itemsWorn: structuredClone(worn) } : {}), ...(scrap.length ? { salvagedItems: scrap, salvageGain: gain } : {}), ...(lostHost ? { disconnected: true } : {}), ...(quest ? { quest } : {}), ...(climb ? { climb: climb.climb } : {}),
   };
 }

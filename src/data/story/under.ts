@@ -8,7 +8,7 @@ const PAGES: string[] = [
   'Oben ist es still geworden. Heute wollte mein Mann nachsehen, aber die Kellertür ist abgeschlossen. Von außen. Bestimmt nur ein Versehen, morgen kommt jemand. Greta, Bäckerin',
   'Es ist niemand gekommen. Wir haben gerufen und geklopft, bis uns die Hände wehtaten. Ich backe jetzt für alle. Mehl haben wir für zwei Monate. Greta, Bäckerin',
   'Die Kerzen gehen zur Neige. Wir brennen nur noch eine am Tag, zum Essen. Einer von uns läutet dann mit Schellen, damit jeder im Dunkeln den Tisch findet. Greta, Bäckerin',
-  'Heute Nacht kam jemand durch die Tür herein: Osric vom Rat. Er hat den Schlüssel in der Hand. Er hat uns alles gesagt und geweint. Dann hat er sich vor die Tür gestellt und niemanden vorbeigelassen. Greta, Bäckerin',
+  'Heute Nacht kam jemand durch die Tür herein: Osric vom Rat. Er hat einen zweiten Schlüssel in der Hand. Er hat uns alles gesagt und geweint. Dann hat er sich vor die Tür gestellt und niemanden vorbeigelassen. Greta, Bäckerin',
   'Die Männer graben Gänge, weil Osric die Tür nicht aufmacht. Sie sind schon weit gekommen. Einer sagt, er hört über sich Wasser, ein anderer riecht Wald. Greta, Bäckerin',
   'Das Mehl ist aufgebraucht. Die letzten Brote haben die Kinder bekommen. Wir haben uns alle hingelegt und singen leise, damit keiner Angst hat. Greta, Bäckerin',
   'Ich weiß nicht, wie lange ich geschlafen habe. Es ist ganz dunkel, und ich habe keinen Hunger mehr. Osric steht noch immer an der Tür. Wir sind ihm nicht böse. Wir wollen nur hinaus. Greta, Bäckerin',

@@ -3,6 +3,7 @@ import type { Element } from '../../../contracts/ids';
 import type { Actor, SimEvent } from '../../../contracts/sim';
 import { Boons, Enemies } from '../../../sim/registry';
 import { RARITY_COLOR } from '../../../contracts/ids';
+import { foeRise } from './etappenFoes';
 import { smithPhase } from './chain';
 import { bossDown, bossIntro, bossPhase, bossStagger } from './bossesA';
 import { ELEM, MATTER, TINT } from '../palette';
@@ -62,6 +63,7 @@ export function onRevived(st: Stage, a: Actor) { const k = st.k; k.pillar(a.x, a
 export function onSpawn(st: Stage, a: Actor, look: Ev<'spawn'>['look']) {
   const k = st.k, s = a.scale, r = a.radius + 0.7; if (look === 'none') { // wer vor den Augen der Helden auftaucht, steigt auch ohne eigenes Zeichen aus dem Boden
     if (a.team === 'heroes' || a.boss || !st.s || st.s.state.time < 1 || !st.s.state.actors.some((h) => h.kind === 'player' && Math.hypot(h.x - a.x, h.z - a.z) < 20)) return; look = 'emerge'; }
+  if (look !== 'portal' && foeRise(st, a)) return;
   const shady = a.team === 'heroes' && st.actor(a.ownerId)?.defId === 'shade';
   if (shady) { k.decal({ sprite: SPR.splat, x: a.x, z: a.z, r: r * 1.2, color: '#1a0630', life: 0.8, alpha: 0.8, from: 0.3 }); vanish(k, 'shadow', a.x, a.z, tall(a), false); return; } // Doppelgänger treten aus einer Lache Schatten
   if (a.team !== 'heroes') k.decal({ sprite: SPR.splat, x: a.x, z: a.z, r: r * 1.15, color: TINT.ink, life: 1.1, alpha: 0.7, from: 0.15 });

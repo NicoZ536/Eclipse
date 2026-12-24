@@ -2,13 +2,14 @@
  * Klänge des Landes im Morgen, bis eigene Aufnahmen da sind: alles aus vorhandenen Dateien, je mit passender Höhe.
  * Klangliste: docs/INHALTE.md, Abschnitt 6.
  */
+import { ownName } from './stages';
 import type { Sign } from './danger';
 /** Name, dB, Mindestabstand in s, Rate */ type Fx = [name: string, db: number, every: number, rate?: number];
 export const MORNING_FX: Record<string, Fx> = {
   // Licht und Schatten
   cloth_torn: ['ge_strap', 5, 0.1, 0.75], shutter_open: ['lever', 1, 0.15, 0.85], cover_closed: ['cloak_land', 5, 0.3, 0.7], laid_to_rest: ['soul_release', -7, 0.4, 0.85],
   // Gegner
-  cloth_slam: ['cloak_land', 5, 0.15, 0.85], veil_torn: ['ge_strap', 6, 0.15, 0.9], shutter_slam: ['fg_slab', -3, 0.15, 1.25], shutter_lowered: ['harvest_wood', -1, 0.3, 0.75], moth_flutter: ['mt_cloth', 3, 0.2, 1.4], bell_ring: ['pd_chime', 1, 0.3, 1.2],
+  cloth_slam: ['cloak_land', 5, 0.15, 0.85], veil_torn: ['ge_strap', 6, 0.15, 0.9], shutter_slam: ['fg_slab', -3, 0.15, 1.25], shutter_lowered: ['harvest_wood', -1, 0.3, 0.75], moth_flutter: ['mt_cloth', 3, 0.2, 1.4], house_bell: ['pd_chime', 1, 0.3, 1.2],
   scarecrow_wakes: ['harvest_wood', 4, 0.5, 0.6], straw_slam: ['slam', -1, 0.12, 0.85],
   // Mechthild
   cloth_flap: ['swing_big', 1, 0.2, 0.6], weave_frays: ['ge_strap', 2, 0.6, 1.25],
@@ -39,10 +40,10 @@ export const MORNING_CUES: Record<string, [say: string, hit: string]> = {
 };
 /** Wesen hinter dem Angriff */ export const MORNING_BEING: Record<string, string> = { veil_walker: 'lost', shutter_guard: 'knight', night_moth: 'beast', candle_snuffer: 'caster', bell_footman: 'caster', scarecrow: 'giant' };
 /** Was ein Treffer trifft */ export const MORNING_MATERIAL: Record<string, string> = { veil_walker: 'mt_cloth', shutter_guard: 'mt_plate', night_moth: 'mt_hide', candle_snuffer: 'mt_cloth', bell_footman: 'mt_cloth', scarecrow: 'mt_straw', cloth_weaver: 'mt_cloth', house_steward: 'mt_cloth' };
-const heard = (...fx: string[]) => [...new Set(fx.map((f) => MORNING_FX[f]?.[0] ?? MORNING_ZONE[f]?.[0] ?? MORNING_LAID[f]?.[0] ?? f))];
+const heard = (...fx: string[]) => [...new Set(fx.map((f) => ownName(f) ?? MORNING_FX[f]?.[0] ?? MORNING_ZONE[f]?.[0] ?? MORNING_LAID[f]?.[0] ?? f))];
 /** Licht und Tücher klingen überall im Gebiet */ const LIGHT = ['cloth_torn', 'shutter_open', 'cover_closed', 'laid_to_rest', 'shade_falling', 'daylight_pool'];
 /** Eigenheiten einzelner Gegner: was über Zeichen, Schlag und Laut hinaus bereitliegt */
 export const MORNING_OWN: Record<string, string[]> = {
-  veil_walker: heard(...LIGHT, 'cloth_slam', 'veil_torn', 'el_shield_pop', 'foe_shield_on'), shutter_guard: heard('shutter_slam', 'shutter_lowered', 'guard_hit'), night_moth: heard('moth_flutter', 'wing_dust'), candle_snuffer: heard('wax_pool', 'shade_falling'), bell_footman: heard('bell_ring'), scarecrow: heard('scarecrow_wakes', 'straw_slam'),
+  veil_walker: heard(...LIGHT, 'cloth_slam', 'veil_torn', 'el_shield_pop', 'foe_shield_on'), shutter_guard: heard('shutter_slam', 'shutter_lowered', 'guard_hit'), night_moth: heard('moth_flutter', 'wing_dust'), candle_snuffer: heard('wax_pool', 'shade_falling'), bell_footman: heard('house_bell'), scarecrow: heard('scarecrow_wakes', 'straw_slam'),
 };
-export const STEWARD_EXTRA = heard(...LIGHT, 'candle_slam', 'keys_thrown', 'steward_kneels', 'grief_burst', 'wax_drop', 'carpet_run', 'curtain_pull', 'curtain_snap', 'blind_swing', 'bell_ring'), WEAVER_EXTRA = heard(...LIGHT, 'cloth_flap', 'weave_frays', 'thread_lane', 'floor_thread', 'falling_cloth', 'cloth_gust', 'foe_heave', 'sp_throw');
+export const STEWARD_EXTRA = heard(...LIGHT, 'candle_slam', 'keys_thrown', 'steward_kneels', 'grief_burst', 'wax_drop', 'carpet_run', 'curtain_pull', 'curtain_snap', 'blind_swing', 'house_bell'), WEAVER_EXTRA = heard(...LIGHT, 'cloth_flap', 'weave_frays', 'thread_lane', 'floor_thread', 'falling_cloth', 'cloth_gust', 'foe_heave', 'sp_throw');

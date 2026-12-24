@@ -1,4 +1,5 @@
 /** Figuren der Wüste: Grenzen, eigene Bewegungen, Treffer nach vorn und die Zustände, die man sehen muss (offener Panzer, starre Statue, Spiegel vorn oder zur Seite, volles Gefäß, Nesrins Phasen und ihre Binde). */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';

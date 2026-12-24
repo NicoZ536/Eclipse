@@ -34,7 +34,7 @@ function mains(m: LevelMap) {
 describe('Frostkrone: Karte', () => {
   it('bietet genug handgebaute Räume mit eigenen Namen', () => {
     const sides = Object.values(frostcrown.sides).flat(), all = [...frostcrown.fights, ...frostcrown.keys, ...sides, frostcrown.start, frostcrown.camp, frostcrown.secret, frostcrown.boss, frostcrown.mini!];
-    expect(frostcrown.fights.length).toBeGreaterThanOrEqual(10); expect(frostcrown.keys.length).toBe(3); expect(sides.length).toBeGreaterThanOrEqual(9); expect(new Set(all.map((r) => r.name)).size).toBe(all.length); expect(LAYOUTS.frostcrown.length).toBe(2);
+    expect(frostcrown.fights.length).toBeGreaterThanOrEqual(10); expect(frostcrown.keys.length).toBe(3); expect(sides.length).toBeGreaterThanOrEqual(9); expect(new Set(all.map((r) => r.name)).size).toBe(all.length); expect(LAYOUTS.frostcrown.filter((l) => !l.quest).length, 'freie Expeditionen').toBe(2);
   });
   it('ist deterministisch', () => { for (const s of [1, 5, 77]) expect(pack(generateLevel(spec(s)))).toBe(pack(generateLevel(spec(s)))); });
   it('macht jeden Raum und jedes Objekt erreichbar', () => each((m, n) => {

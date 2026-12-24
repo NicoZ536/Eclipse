@@ -1,3 +1,4 @@
+import './packs.all';
 import { describe, expect, it, vi } from 'vitest';
 import { hiddenSides, ScrollEdges } from '../src/ui/core/edges';
 import { Renderer } from '../src/render/Renderer';

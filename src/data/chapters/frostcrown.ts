@@ -1,0 +1,147 @@
+/**
+ * Die Frostkrone, das erste Kapitel nach der Zitadelle: erst den Weg hinauf finden, dann an Halvar vorbei und durch das Burgtor. Im Kinderzimmer liegen noch
+ * Linns Sachen, und auf ihrem kleinen Schlitten kommen sie endlich dort an, wo Edda seit hundert Jahren wartet. Plan: docs/befunde/kapitel-frostkrone.md.
+ */
+import type { ChapterDef } from './types';
+
+const cage = { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' } as const;
+export const frostcrown: ChapterDef = {
+  region: 'frostcrown', bossLevel: 28,
+  stages: [
+    {
+      level: 26, name: 'Die Passstraße',
+      perk: { icon: 'boots', name: 'Tallas Filzstiefel', text: 'In der Frostkrone wird dir ein Fünftel langsamer kalt.' },
+      story: {
+        id: 'frost_flags', kind: 'traces', by: 'veyra', name: 'Fahnen im Schnee', what: 'Fahnen', sites: ['f_pass', 'f_tal'],
+        why: 'Reesas Boten haben den Weg zur Burg mit drei Fahnen markiert. Der Schnee hat sie umgeworfen, und ohne sie verläuft sich dort oben jeder.',
+        mark: { look: 'banner_torn', prompt: 'Fahne aufstellen', hold: 1.6, lit: true },
+        goal: 'Stellt die Fahnen wieder auf', found: ['Die erste Fahne steht wieder. Man sieht sie bis ins Tal!', 'Die zweite Fahne steht. Hinter euch knirscht der Schnee, und zwar nicht von euch!', 'Die letzte Fahne steht! Aber jetzt wissen auch die Verlorenen, wo ihr seid.'],
+        then: 'Beschützt die Fahne', won: 'Alle drei Fahnen stehen. Jetzt findet jeder den Weg hinauf und wieder zurück.',
+      },
+    },
+    {
+      level: 26, name: 'Halvars Pass',
+      perk: { icon: 'gloves', name: 'Halvars Handschuhe', text: 'In der Frostkrone entzündest du Feuer und schaufelst Schnee doppelt so schnell.' },
+      story: {
+        id: 'frost_pass', kind: 'seals', by: 'talla', name: 'Der Mann mit der Schaufel', what: 'Schneewälle', sites: ['f_burg', 'f_zwinger'], chief: true,
+        why: 'Der tote Kutscher Halvar sperrt die Straße mit drei Schneewällen. Sie soll für Linns Schlitten frei bleiben, darum schiebt er jeden vom Pass.',
+        mark: { look: 'snow_drift', prompt: '' },
+        goal: 'Räumt die Schneewälle weg', found: ['Der erste Wall ist weg. Zwei versperren noch die Straße.', 'Der zweite Wall ist weg. Einer fehlt noch.', 'Die Straße ist frei! Aber von oben kommt alles hinterher, was Beine hat. Lauft zum Portal!'],
+        then: 'Lauft zum Portal', won: 'Der Pass ist offen. Hinter dem letzten Wall sieht man schon das Burgtor.',
+      },
+    },
+    {
+      level: 27, name: 'Das Burgtor',
+      perk: { icon: 'fire', name: 'Brannocs Zunder', text: 'Wenn du in die Frostkrone aufbrichst, bist du am Anfang schon aufgewärmt.' },
+      story: {
+        id: 'frost_gate', kind: 'hunt', by: 'brannoc', name: 'Der Torwächter', what: 'Kämpfe', sites: ['f_zwinger', 'f_ober'], foe: 'gatekeeper',
+        why: 'Das Burgtor ist abgeschlossen, und Brannoc sagt, das Schloss hält ewig. Den einzigen Schlüssel hat der tote Torwächter am Gürtel.',
+        goal: 'Findet den Torwächter', found: ['Er hält den Schlüssel fest und läuft davon! Folgt ihm.', 'Er rutscht auf dem Eis aus, rappelt sich auf und flieht noch einmal!'],
+        won: 'Ihr habt den Schlüssel! Das Burgtor geht auf, zum ersten Mal seit hundert Jahren.',
+      },
+    },
+    {
+      level: 27, name: 'Das Kinderzimmer',
+      perk: { icon: 'o_cloak', name: 'Maeras Schal', text: 'In der Frostkrone hält die Wärme eines Feuers bei dir zehn Sekunden länger.' },
+      story: {
+        id: 'frost_things', kind: 'salvage', by: 'maera', name: 'Linns Sachen', what: 'Sachen', sites: ['f_hof', 'f_ober'], rooms: ['', '', 'Vor dem Kinderzimmer'],
+        why: 'Edda hört auf niemanden mehr, nur noch auf Linn. Maera glaubt: Wenn sie die Sachen des Kindes sieht, hört sie auch euch zu.',
+        mark: { look: 'crate', prompt: 'Kiste aufheben', hold: 0.8 }, cart: { look: 'sled', to: 'Zum Schlitten damit' },
+        goal: 'Holt Linns Sachen', found: ['In der ersten Kiste liegt eine Decke. Sie riecht noch nach Holzfeuer.', 'In der zweiten liegt ein Bilderbuch. Auf jeder Seite ist eine Sonne.', 'In der letzten liegen warme Handschuhe, noch ganz neu. Und jetzt will sie euch jemand wegnehmen!'],
+        then: 'Beschützt Linns Sachen', won: 'Decke, Buch und Handschuhe sind gerettet. Jetzt müssen sie nur noch zu Edda.',
+      },
+    },
+    {
+      level: 28, name: 'Der letzte Anstieg',
+      perk: { icon: 'potion', name: 'Reesas Suppe', text: 'Du nimmst in die Frostkrone einen Trank mehr mit.' },
+      story: {
+        id: 'frost_sled', kind: 'sled', by: 'brannoc', name: 'Der Schlitten kommt an', what: 'Schneewehen', sites: ['f_tal', 'f_burg'],
+        why: 'Edda wartet seit hundert Jahren auf einen Schlitten. Also bringt ihr einen: Linns kleinen, mit ihren Sachen und einem Ofen darauf.',
+        cart: { look: 'sled', to: 'Zieht den Schlitten zur Schneewehe' },
+        goal: 'Bringt Linns Schlitten hinauf', found: ['Die erste Wehe ist weg. Weiter oben singt jemand ganz leise.', 'Die zweite Wehe ist weg. Das ist ein Wiegenlied!', 'Der Weg zum Schlittenhof ist frei! Das Singen hat aufgehört.'],
+        then: 'Beschützt den Schlitten', won: 'Linns Schlitten ist angekommen. Oben im Hof geht eine Laterne an.',
+      },
+    },
+  ],
+  boss: {
+    id: 'frost_edda', kind: 'boss', by: 'veyra', name: 'Edda, die Amme', what: 'Boss', sites: ['f_edda_1', 'f_edda_2', 'f_edda_3'],
+    why: 'Edda hat Linns Schlitten gesehen und ist in den Hof gekommen. Aber sie friert und sammelt weiter jedes Feuer ein. Helft ihr, damit sie aufhören kann.',
+    goal: 'Geht zu Edda in den Schlittenhof', found: [], won: 'Edda hat Frieden!',
+  },
+  pool: [
+    {
+      id: 'frost_heralds', kind: 'free', by: 'veyra', name: 'Schon wieder dieselben drei', what: 'Boten', sites: ['f_zwinger', 'f_tal', 'f_burg'],
+      why: 'Reesas drei Boten sollten nur den Pass beobachten. Jetzt sitzen sie bei der Zinnenwache in Käfigen. Zum dritten Mal, und langsam wird es peinlich.',
+      mark: cage,
+      goal: 'Befreit Reesas Boten', found: ['Der erste Bote ist frei. „Sagt bitte nichts“, sagt er.', 'Zwei Boten sind frei. Der dritte winkt schon.', 'Alle drei sind frei. Bringt sie zurück zum Portal, bevor noch etwas passiert!'],
+      then: 'Bringt die Boten zurück', won: 'Die Boten sind frei. Reesa näht ihnen jetzt Glöckchen an die Mützen.',
+    },
+    {
+      id: 'frost_shovels', kind: 'hold', by: 'talla', name: 'Ein Feuer für die Schaufler', what: 'Holz und Feuer', sites: ['f_pass', 'f_hof', 'f_ober'],
+      why: 'Bauern aus dem Tal schaufeln am Pass, damit der Schnee nicht auf ihre Felder rutscht. Im Sturm finden sie nicht zurück, wenn dort kein Feuer brennt.',
+      mark: { look: 'firewood', prompt: 'Brennholz mitnehmen', hold: 1.2 },
+      goal: 'Holt Brennholz', found: ['Das erste Holz habt ihr. Eine Ladung fehlt noch.', 'Das reicht. Bringt es zur Feuerstelle!', 'Unten im Sturm ruft jemand: „Ich sehe es!“'],
+      then: 'Haltet das Feuer am Brennen', won: 'Alle Schaufler haben zurückgefunden. Einer hat sogar Kartoffeln ins Feuer gelegt.',
+    },
+    {
+      id: 'frost_ice', kind: 'salvage', by: 'corvin', name: 'Eis für den Sommer', what: 'Eiskisten', sites: ['f_burg', 'f_zwinger', 'f_tal'], rooms: ['', '', 'Brunnenhof der Königinnen'],
+      why: 'Bald wird es heiß, sagt Corvin, und dann will jeder etwas Kaltes trinken. Drei Kisten Eis aus der Burg, und er ist der Erste, der welches verkauft.',
+      mark: { look: 'crate', prompt: 'Eiskiste aufheben', hold: 0.8 }, cart: { look: 'sledge', to: 'Zum Schlitten damit' },
+      goal: 'Bringt das Eis zum Schlitten', found: ['Die erste Kiste ist verladen. Eure Finger auch, so fühlt es sich an.', 'Die zweite Kiste ist verladen. Eine fehlt noch.', 'Alles Eis ist verladen! Die Burgwache findet, dass es ihr gehört.'],
+      then: 'Verteidigt das Eis', won: 'Corvin hat sein Eis. Jetzt braucht er nur noch einen Sommer.',
+    },
+    {
+      id: 'frost_bells', kind: 'traces', by: 'brannoc', name: 'Schellen für den Schlitten', what: 'Schellen', sites: ['f_tal', 'f_hof', 'f_pass'], rooms: ['Zwinger der Schlittenhunde'],
+      why: 'An Linns Schlitten fehlen drei Schellen. Bei den alten Hundezwingern liegen noch welche im Schnee, und Brannoc lässt keine Arbeit halb fertig stehen.',
+      mark: { look: 'snow_drift', prompt: 'Im Schnee graben', hold: 1.6 },
+      goal: 'Grabt die Schellen aus', found: ['Die erste Schelle klingelt noch.', 'Die zweite Schelle habt ihr. Das Klingeln hat etwas aufgeweckt!', 'Alle drei Schellen! Die Schlittenhunde kennen das Geräusch und kommen angerannt.'],
+      then: 'Besiegt die Hunde', won: 'Drei Schellen, frisch poliert. Linns Schlitten wird man von Weitem hören.',
+    },
+    {
+      id: 'frost_giant', kind: 'hunt', by: 'talla', name: 'Der Brückenriese', what: 'Kämpfe', sites: ['f_hof', 'f_pass', 'f_tal'], foe: 'bridge_giant',
+      why: 'Ein Eisriese sitzt an der Brücke und wirft Schneebälle, so groß wie Kühe. Talla fand das lustig, bis einer ihre Kuh getroffen hat.',
+      goal: 'Findet den Brückenriesen', found: ['Er stapft davon, und der ganze Pass wackelt! Folgt ihm.', 'Ihm ist ein Stück Schulter abgebrochen, und er flieht noch einmal!'],
+      won: 'Der Brückenriese ist nur noch ein großer Haufen Eis. Der Kuh geht es übrigens gut.',
+    },
+    {
+      id: 'frost_dark', kind: 'dark', by: 'maera', name: 'Nacht über dem Pass', what: 'Risse', sites: ['f_ober', 'f_zwinger', 'f_burg'],
+      why: 'Aus drei Rissen am Pass kommt so viel Dunkelheit, dass es dort auch mittags Nacht ist. Maera sagt: Schließt wenigstens einen davon!',
+      mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
+      goal: 'Schließt einen Riss', found: ['Der erste Riss ist zu. Zwei sind noch offen.', 'Der zweite Riss ist zu. Hinter dem letzten wird es richtig gefährlich!', 'Alle drei Risse sind zu!'],
+      then: 'Kehrt heim oder schließt weitere Risse', won: 'Alle Risse sind zu. Am Pass ist mittags wieder Mittag.',
+    },
+    {
+      id: 'frost_soup', kind: 'sled', by: 'maera', name: 'Suppe bergauf', what: 'Schneewehen', sites: ['f_pass', 'f_ober', 'f_hof'],
+      why: 'Die Schaufler am Pass haben seit gestern nichts Warmes gegessen. Der Suppentopf ist zu schwer zum Tragen, aber auf einen Schlitten passt er.',
+      cart: { look: 'sled', to: 'Zieht die Suppe zur Schneewehe' },
+      goal: 'Bringt die Suppe hinauf', found: ['Die ersten Schaufler haben gegessen. Sie wollen Nachschlag.', 'Die nächsten sind auch satt. Es riecht nach Suppe, und das riechen nicht nur die Schaufler!', 'Der Topf ist fast leer! Und jetzt kommen Gäste, die niemand eingeladen hat.'],
+      then: 'Verteidigt die Suppe', won: 'Alle sind satt, und keiner friert mehr. Maera bekommt ihren Topf ausgekratzt zurück.',
+    },
+  ],
+  back: [
+    {
+      id: 'frost_resin', kind: 'traces', by: 'brannoc', name: 'Holz, das im Schnee brennt', what: 'Harzwurzeln', sites: ['w_grat', 'w_see', 'w_hoefe'],
+      why: 'Nasses Holz brennt nicht, und am Pass ist alles nass. Harzholz brennt trotzdem. Davon stehen im Wald noch drei alte Wurzeln, sagt Brannoc.',
+      mark: { look: 'roots', prompt: 'Harzholz abschlagen', hold: 1.6 },
+      goal: 'Schlagt Harzholz', found: ['Das erste Harzholz habt ihr. Es klebt an allem, auch an euch.', 'Das zweite auch. Im Gebüsch knackt es, und ihr wart das nicht!', 'Das reicht für viele Feuer! Aber die Verlorenen sind durch den Lärm wach.'],
+      then: 'Besiegt die Verlorenen', won: 'Ein ganzer Korb Harzholz. Damit brennt ein Feuer auch im Schneesturm.',
+    },
+    {
+      id: 'frost_stones', kind: 'salvage', by: 'corvin', name: 'Warme Füße', what: 'Steinkisten', sites: ['a_rand', 'a_ader', 'a_haus'],
+      why: 'Steine aus den Aschelanden bleiben tagelang warm. Unter den Füßen eines Kutschers sind sie Gold wert, sagt Corvin, und Gold wert ist ihm am liebsten.',
+      mark: { look: 'crate', prompt: 'Steine aufheben', hold: 0.8 },
+      goal: 'Bringt die Steine zum Karren', found: ['Die erste Kiste ist verladen. Der Karren dampft ein bisschen.', 'Die zweite ist verladen. Eine fehlt noch.', 'Alle Steine sind verladen! Und irgendwer will sie wiederhaben.'],
+      then: 'Verteidigt den Karren', won: 'Warme Füße für alle. Euer Paar gibt es umsonst, sagt Corvin, ausnahmsweise.',
+    },
+  ],
+  wish: {
+    from: 2,
+    quest: {
+      id: 'frost_guestbook', kind: 'escort', by: 'ysolde', name: 'Das Burgbuch', what: 'Regale', sites: ['f_hof', 'f_burg', 'f_ober'],
+      why: 'Im Burgbuch steht jeder Gast, der in die Winterburg kam. Ysolde will wissen, wer damals im Schlitten erwartet wurde, und das Buch selbst holen.',
+      mark: { look: 'bookshelf', prompt: '', npc: 'ysolde' },
+      goal: 'Begleitet Ysolde zu den Regalen', found: ['Nur Kochbücher! Ysolde nimmt trotzdem eines mit.', 'Hier fehlt genau das Jahr, das sie sucht. Eine Seite weiter unten steht: „siehe oben“.', 'Da ist es, das Burgbuch! Ysolde drückt es an sich wie ein Kätzchen.'],
+      then: 'Bringt Ysolde zurück', won: 'Ysolde hat ihr Burgbuch. Wenn sie es gelesen hat, erzählt sie euch alles.',
+    },
+  },
+};

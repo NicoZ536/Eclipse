@@ -22,6 +22,7 @@ type Sources = Record<string, string>;
 
 /** Bewusst still, mit Grund. Alles andere muss klingen. */
 export const QUIET: Record<string, string> = Object.fromEntries(([
+  ['Böen im laufenden Sturm; den Sturm hört man seit seinem Beginn (blizzard)', ['Effekt:snow_gust']],
   ['Zug der Kette: Rasseln und Ruck klingen als Effekt (chain_rattle, chain_yank); der Ring leuchtet nur', ['Fläche:chain_pull', 'Gegenstand der Welt:hold_ring']],
   ['Trefferbild eines Angriffs; dessen Zeichen klingt im selben Augenblick (KITS)', ['Effekt:arcane_beam', 'Effekt:cursed_chapter', 'Effekt:rune_ring', 'Effekt:soul_wave', 'Effekt:pass_through', 'Effekt:lament_round', 'Effekt:shield_crush']],
   ['gehört zur Ansage des Ultimates (cs_shade_ult, ar_nova_in)', ['Effekt:dance_gather', 'Effekt:eclipse_gather']],
@@ -91,6 +92,7 @@ export class Bench {
     this.state = { time: 10, spec: { regionId: region }, actors: [me, ...others], zones: [], projectiles: [], pickups: [], interactables: [], gates: [], run: { cleared: [], phase: 'run', bossId: 0 }, mood: { danger: 0, eclipse: 0, arena: 0 } }; this.g = { localId: me.id, state: this.state };
     this.frame(); this.clear();
   }
+  /** andere Spieler in der Zuflucht */ guests(l: any[]) { this.g.visitors = l; }
   clear() { this.cues.length = this.cries.length = 0; this.loops.clear(); this.ids.clear(); }
   emit(e: SimEvent) { for (const p of this.parts) p.handle(e, this.g, this.desk); }
   frame(n = 1) {
@@ -183,6 +185,7 @@ function moments(): Row[] {
   { const x = new Bench(player(), [actor(9, { elite: ['swift'] })]); x.reset(); x.frame(2); row('Elite kommt in Sicht', '', x); }
   for (const id of MIDBOSS_IDS) for (const [what, title] of [['intro', 'Auftritt'], ['turn', 'Wendung'], ['down', 'Fall']] as const) { const x = new Bench(player(), [mid(id)]); x.emit({ type: 'midboss', actorId: 9, midboss: id, what }); x.frame(2); row(`${id}: ${title}`, 'Zwischengegner', x); }
   { const x = new Bench(player(), []); x.state.zones = [{ id: 7, look: 'prey_mark', element: 'arcane', x: 0, z: 0, rot: 0, t: 0, arm: 0, life: 4, team: 'heroes', ownerId: 1, shape: { k: 'circle', r: 2.5 }, tags: [], mem: {} }]; x.frame(3); row('Zweiter Mond geht auf', 'lg_second_moon', x); }
+  { const x = new Bench(player(), [], 'hub'), who = { id: -1, x: 3, z: 0 }; x.state.run.phase = 'hub'; x.guests([]); x.frame(240); x.clear(); x.guests([who]); x.frame(2); row('Jemand betritt die Zuflucht', 'Zusammenspiel', x); x.clear(); x.guests([]); x.frame(2); row('Jemand verlässt die Zuflucht', 'Zusammenspiel', x); }
   { const x = new Bench(player(), []); x.state.run.quest = { kind: 'seals' }; x.frame(); x.state.interactables = [{ id: 4, kind: 'exit_portal', x: 3, z: 0, state: 0, progress: 0, data: {} }]; x.frame(3); row('Portal am Ende eines Auftrags', 'Aufträge', x); }
   for (const [name, o] of [['wenig Leben', { hp: 20 }], ['Ausdauer leer', { stamina: 0 }], ['Ultimate bereit', { ult: 100 }], ['am Boden', { downed: true }], ['Schild gewonnen', { shield: 40 }]] as const) { const x = new Bench(player(), []); Object.assign(x.me, o); x.frame(3); row(`Held: ${name}`, '', x); }
   return out;
@@ -214,6 +217,10 @@ const QUEST_PLAYS: Record<string, (play: Play) => void> = {
     const rift = (state = 0) => thing(4, { n: 0, look: 'rift' }, { state }); play('Riss summt', 'Dunkle Stunde', (x) => { x.state.interactables = [rift()]; x.frame(2); }); play('Riss reißt auf', 'Dunkle Stunde', (x) => { x.state.interactables = [rift()]; x.frame(); x.clear(); x.emit(fx('eclipse_burst', 5, 'shadow')); }); play('Riss schließt sich', 'Dunkle Stunde', (x) => { x.state.interactables = [rift(1)]; x.frame(); x.clear(); x.emit(fx('seal_break', 6, 'arcane')); });
     play('Gefahr steigt', 'Dunkle Stunde', (x, q) => { q.danger = 2; x.frame(); });
   },
+  sled: (play) => {
+    const sled = () => thing(4, { n: -1, look: 'sled', sled: true }); play('Seil nehmen', 'Schlittenzug', (x) => { x.state.interactables = [sled()]; x.frame(); x.emit(use(4)); }); play('Schlitten ziehen', 'Schlittenzug', (x, q) => { q.carrier = 1; x.me.vx = 3; x.frame(60); });
+    play('Ofen brennt', 'Schlittenzug', (x) => x.emit(fx('bowl_lit', 5, 'fire'))); play('Ofen geht aus', 'Schlittenzug', (x) => x.emit(fx('bowl_out', 1.6, 'ice'))); play('Sturm zieht auf', 'Schlittenzug', (x) => x.emit(fx('blizzard', 8, 'ice'))); play('Wehe weggeschaufelt', 'Schlittenzug', (x) => x.emit(fx('snow_burst', 2.6, 'ice')));
+  },
   traces: (play) => { play('Spur gefunden', 'Spuren', (x) => x.emit(fx('cleanse', 4, 'spirit'))); play('Licht entzündet', 'Spuren', (x) => x.emit(fx('shrine_bless', 4, 'spirit'))); },
   free: (play) => play('Käfig auf', 'Befreien', (x) => x.emit(fx('chain_break', 3))), seals: (play) => play('Siegel bricht', 'Siegel', (x) => x.emit(fx('seal_break', 6, 'arcane'))),
   hunt: (play) => play('Gejagter entkommt', 'Jagd', (x) => x.emit({ ...fx('mist_step', 2, 'shadow'), x2: 6, z2: 0 } as SimEvent)), boss: (play) => play('Auftrag erfüllt', 'Boss', (x) => x.emit(fx('seal_break', 6, 'spirit'))),
@@ -222,6 +229,7 @@ function quests(): Row[] {
   const out: Row[] = [];
   for (const kind of QuestKinds.ids()) {
     const run = QUEST_PLAYS[kind]; if (!run) { out.push({ kind: 'Auftrag', name: kind, from: 'neue Auftragsart: hier fehlen ihre Augenblicke', heard: [] }); continue; }
+    /* in jeder Art außer dem Boss */ if (kind !== 'boss') { const x = new Bench(player(), []), q = { id: '', kind, done: 0, need: 3, complete: false, marks: [], what: '' }; x.state.run.quest = q; x.frame(); x.clear(); q.done = 1; x.frame(); out.push({ kind: 'Auftrag', name: `${kind}: Teil geschafft`, from: '', heard: x.heard }); }
     run((name, from, act) => { const x = new Bench(player(), []), q = { id: from, kind, done: 0, need: 3, complete: false, marks: [], what: '', ...(kind === 'dark' ? { danger: 1 } : {}) }; x.state.run.quest = q; x.frame(); x.clear(); act(x, q); out.push({ kind: 'Auftrag', name: `${kind}: ${name}`, from, heard: [...new Set([...x.heard, ...x.cries])] }); });
   }
   return out;

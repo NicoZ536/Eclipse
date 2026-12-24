@@ -1,3 +1,4 @@
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import type * as THREE from 'three';
 import { THEMES } from '../src/render/environment/theme';

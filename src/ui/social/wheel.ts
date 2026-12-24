@@ -27,7 +27,7 @@ export class QuickWheel {
   private turned = 0;
   get up() { return this.open || !!this.strip; }
   private get audible() { const s = this.ui.app.social; return hasListeners(s, accompanied(this.ui.app.session)); }
-  private send(id: QuickId) { const { app } = this.ui; app.social.quick(id, quickChannel(app.social, inMission(app.session))); this.ui.click(); }
+  private send(id: QuickId) { const { app } = this.ui; app.social.quick(id, quickChannel(app.social, inMission(app.session))); this.ui.audio.ui('ui_quick'); }
 
   /** Taste gedrückt oder losgelassen */
   hold(down: boolean) {

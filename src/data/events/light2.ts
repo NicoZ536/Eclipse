@@ -72,7 +72,7 @@ const statueDeals = ({ w, i }: Ctx): Deal[] => fresh([
 addEvent({
   id: 'light_statue', name: 'Das schlafende Standbild', room: 'event', weight: 2 * 9, regions: IN, lock: true,
   keep: { /* es schläft wieder */ },
-  place(s, x) { s.paint(3, GROUND.slab, 0.6); centerpiece(s, 'buried_colossus'); s.thing('event', 0, 0, { prompt: 'Das Standbild ansehen', hold: 0.5, radius: 2.3, data: { event: 'light_statue' } }); lever(s, 3, 1.4, sunny(s, x, 1.6)); s.put('brass_lamp', -2.9, 0.4, 0, { light: false }); s.put('bones', 2.2, 2); },
+  place(s, x) { s.paint(3, GROUND.slab, 0.6); centerpiece(s, 'buried_colossus'); s.thing('event', 0, 0, { prompt: 'Das Standbild ansehen', hold: 0.5, radius: 2.3, data: { event: 'light_statue' } }); lever(s, 3, 1.4, sunny(s, x, 1.6, 2.2)); s.put('brass_lamp', -2.9, 0.4, 0, { light: false }); s.put('bones', 2.2, 2); },
   canUse: (_w, i) => i.state === 0 || (i.state === 1 && !i.data.awake),
   use(w, i, a) {
     if (i.state === 1) { i.state = 2; i.prompt = ''; i.progress = 0; const r = middle(w, i); spawnChest(w, i.roomId, i.x + (r.x - i.x) * 0.6, i.z + (r.z - i.z) * 0.6, 2); storyAll(w, 'event_light_statue'); everyone(w, (p) => { giveXp(w, p.id, 40); w.toast(p.id, 'Geschafft! Der Gruftwächter schläft weiter.', 'epic'); }); return; }

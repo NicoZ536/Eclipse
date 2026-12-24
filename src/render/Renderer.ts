@@ -5,9 +5,10 @@ import type { FigureLook, LevelMap, SimEvent } from '../contracts/sim';
 import { listener } from './figures/anim/stir';
 import type { SettingsSave } from '../contracts/meta';
 import { lerp } from '../core/math';
-import { environmentSteps, type Environment, type EnvDeps } from './environment';
+import type { Environment, EnvDeps } from './environment';
 import { THEMES } from './environment/theme';
-import { createFx, type Fx } from './fx';
+import type { Fx } from './fx';
+import { theWorld, worldSteps } from './world';
 import { createBackdrop, type BackdropScene } from './backdrop';
 import { films } from './film/film';
 import type { FilmCast, FilmId } from '../contracts/film';
@@ -27,9 +28,12 @@ import { SightWindows } from './sight';
 import { FigureStage, watchActor } from './stage';
 import { Stills } from './still';
 import type { Figure } from './figures';
+import { fetchPack } from './figures/packs';
 import { finishSteps, meanwhile, type Steps } from './figures/core/tables';
 import { Warmup } from './warm';
 import { GpuMeter, Laps, Trace } from './trace';
+
+/** Vor der ersten Karte gibt es nichts zu zeigen */ const NO_FX: Fx = { handle() {}, update() {}, reset() {}, dispose() {} };
 
 /** Verbindet Kamera, Umgebung, Figuren, Effekte, Nachbearbeitung und Qualitätsautomatik. */
 export class Renderer implements RenderApi {
@@ -57,8 +61,8 @@ export class Renderer implements RenderApi {
   onStir(fn: (note: StirNote) => void) { listener.tell = fn; }
   get yaw() { return this.rig.yaw; }
   private get deps(): EnvDeps { return { scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, mats: this.mats }; }
-  private makeFx() {
-    return createFx({
+  private makeFx(): Fx {
+    if (!theWorld.now) return NO_FX; return theWorld.now.createFx({
       scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, figure: (id) => this.stage.figs.get(id), heightAt: (x, z) => this.env?.field.heightAt(x, z) ?? 0, seats: () => this.seats?.() ?? [],
       shake: (x, z, p) => this.rig.shake(x, z, p), kick: (d, a) => this.rig.kick(d, a), hitstop: (ids, t) => this.stage.hitstop(ids, t),
       flash: (c, s, d) => this.post?.flash(c, this.rig.reduced ? Math.min(0.12, s * 0.3) : s, d),
@@ -99,6 +103,7 @@ export class Renderer implements RenderApi {
 
   // ---- Welt und Menüs
   setLevel(map: LevelMap | null) { finishSteps(this.raiseLevel(map)); }
+  /** Umgebung und Effekte holen, falls sie noch fehlen. Der Titel kommt ohne sie aus. */ *prepare(): Steps { yield* worldSteps(); }
   /** Dasselbe in Schritten, siehe app/loading.ts. Bricht jemand ab, räumt der nächste Aufbau das Halbfertige weg. */
   *raiseLevel(map: LevelMap | null, s?: GameSession): Steps { this.trace.note(map ? `Karte ${map.regionId}` : 'Karte verlassen'); this.pacer.onLevel(); if (map && !this.back?.film && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } this.lifting++; try { yield* this.levelSteps(map, s); } finally { this.lifting--; } }
   /** Laufende Aufbauten: Läuft davor ein Film, sagt sein Takt gerade nichts über das Gerät. */ private lifting = 0;
@@ -108,11 +113,13 @@ export class Renderer implements RenderApi {
   private *newest<T>(nr: number, g: Steps<T>): Steps<T | null> { try { for (;;) { const r = g.next(); if (r.done) return r.value; yield r.value; if (nr !== this.building) return null; } } finally { g.return(undefined as never); } }
   private *levelSteps(map: LevelMap | null, s?: GameSession): Steps {
     const nr = ++this.building, cam = this.rig.cam;
-    this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return;
-    const env = yield* this.newest(nr, environmentSteps(this.deps, map)); if (!env) return;
+    this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return; yield* this.newest(nr, this.stage.arriving(map.regionId, s)); if (nr !== this.building) return;
+    const world = yield* this.newest(nr, worldSteps()); if (!world) return; if (this.fx === NO_FX) this.fx = this.makeFx();
+    yield* this.newest(nr, this.tex.floors(this.gl, map.ground)); if (nr !== this.building) return;
+    const env = yield* this.newest(nr, world.environmentSteps(this.deps, map)); if (!env) return;
     this.env = env; this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z); yield; if (nr !== this.building) return;
     // Shader vor dem ersten Bild übersetzen, auch die unsichtbarer Effektnetze. Während die Grafikkarte daran arbeitet, entstehen die Figuren.
-    this.env.update(0.016, this.rig.focus, null, cam); let figs: Figure[] = []; const done = new WeakSet<THREE.Object3D>(), { stage } = this, cast = function* (): Steps { if (s) yield* stage.casting(s); figs = yield* stage.preloading(map.regionId, !!s?.state.spec.early); };
+    this.env.update(0.016, this.rig.focus, null, cam); let figs: Figure[] = []; const done = new WeakSet<THREE.Object3D>(), { stage } = this, cast = function* (): Steps { if (s) yield* stage.casting(s); figs = yield* stage.preloading(map.regionId, !!s?.state.spec.early, s); };
     try {
       yield* this.newest(nr, meanwhile(this.compiling(this.scene, cam, { samples: true, done }), cast())); if (nr !== this.building) return;
       for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } for (const f of figs) { this.translate(this.scene, cam, f.root); yield; if (nr !== this.building) return; }
@@ -146,7 +153,7 @@ export class Renderer implements RenderApi {
     if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.quiet || this.lifting ? 'none' : this.gov.frame(ms, Math.max(this.cpu, this.spent)); this.lastNow = now; if (change === 'tier' && !this.back?.film) { if (this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } else if (change === 'scale') this.resize(false);
     const { gl, rig, back, laps } = this; gl.info.reset(); laps?.start();
     let danger = 0;
-    if (back) { this.gov.busy = this.fight = false; this.sight.clear(); back.update(dt, this.w / this.h); if (back.film) { this.post?.theme(back.theme); gl.toneMappingExposure = back.theme.exposure; } else films.idle(3); if (!s) this.stage.idle(); }
+    if (back) { this.gov.busy = this.fight = false; this.sight.clear(); back.update(dt, this.w / this.h); if (back.film) { this.post?.theme(back.theme); gl.toneMappingExposure = back.theme.exposure; } else films.idle(3); if (!s) { this.stage.idle(); /* was gleich nach dem Titel gebraucht wird, der Reihe nach */ if (theWorld.fetch() && fetchPack('foes')) fetchPack('lords'); } }
     else {
       if (s) { this.stage.sync(s, dt); laps?.lap('Figuren'); danger = s.state.mood.danger; } this.gov.busy = this.fight = danger > (this.fight ? 0.1 : 0.3);
       rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); const g = this.env?.regrade(); if (g) { this.post?.theme(g); gl.toneMappingExposure = g.exposure; } if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); laps?.lap('Umgebung'); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus); laps?.lap('Effekte');

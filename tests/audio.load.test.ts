@@ -9,7 +9,7 @@ import { WorldMood } from '../src/audio/mood';
 import { BUDGET, Player } from '../src/audio/player';
 import { SAFE, SLOTS, SLOTS_SMALL, total } from '../src/audio/voices';
 import { SMITH_IDS, CLASS_WEAPONS, COMPANION_IDS, EXPEDITION_REGIONS, type ClassId } from '../src/contracts/ids';
-import { Abilities, Enemies, Regions } from '../src/sim/registry';
+import { Abilities, Classes, Enemies, Regions } from '../src/sim/registry';
 import { drive } from './combat.bot';
 import { arena, setupFor } from './combat.kit';
 import { factories } from './audio.kit';
@@ -29,12 +29,13 @@ function replay(rec: Recording, small = false, budget = BUDGET.full) {
   for (const s of shots) if (s.src?.cut !== undefined) s.cut = s.src.cut; return { shots, peak, groups, rate: shots.filter((s) => s.ok).length / rec.seconds, wished: shots.length / rec.seconds };
 }
 const BODY = /^(bd_light|bd_heavy|bd_kill|hit_metal|mt_ward)$/;
+/** Auch der Einschlag einer Ultimate ist zu hören: Zündet sie im selben Takt, darf auf kleinen Geräten der Körperschlag dahinter wegfallen. */ const ULTIMATE = new RegExp(`^ab_(${Classes.all().flatMap((c) => c.ultimates.map((u) => u.id)).join('|')})$`);
 
 describe('Last im Kampf', () => {
   const crowd = record('vier18'), solo = record('solo6');
   it.each([['groß', false], ['klein', true]] as const)('vier Helden gegen 18, %s: kein eigener Takt bleibt stumm, die Plätze halten', (_n, small) => {
     const r = replay(crowd, small), slots = small ? SLOTS_SMALL : SLOTS; expect(r.wished).toBeGreaterThan(50); expect(crowd.ownHits.length).toBeGreaterThan(20);
-    const heard = crowd.ownHits.filter((t) => r.shots.some((s) => s.ok && s.cue.bus === 'own' && BODY.test(s.cue.name) && Math.abs(s.t - t) < 0.035)); expect(heard.length).toBe(crowd.ownHits.length);
+    const heard = crowd.ownHits.filter((t) => r.shots.some((s) => s.ok && s.cue.bus === 'own' && (BODY.test(s.cue.name) || ULTIMATE.test(s.cue.name)) && Math.abs(s.t - t) < 0.035)); expect(heard.length).toBe(crowd.ownHits.length);
     expect(r.peak).toBeLessThanOrEqual(total(slots)); for (const [g, n] of Object.entries(r.groups)) expect(n, g).toBeLessThanOrEqual(slots[g as keyof typeof slots]);
     expect(r.shots.filter((s) => s.ok && s.cut >= s.start && s.cut < s.start + SAFE - 1e-6).map((s) => s.cue.name)).toEqual([]);
   });

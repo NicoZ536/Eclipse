@@ -31,9 +31,10 @@ export class Site {
     }
   }
   /** false = unbekannte Datei */
-  serve(path: string, req: IncomingMessage, res: ServerResponse): boolean {
+  /** `sum`: Prüfsumme aus der Adresse (`?h=`, src/audio/address.ts). Passt sie zum Inhalt, gilt die Antwort für immer. */
+  serve(path: string, req: IncomingMessage, res: ServerResponse, sum: string | null = null): boolean {
     const f = this.files.get(path); if (!f) return false; const range = req.headers.range, accept = String(req.headers['accept-encoding'] ?? ''), pick = (['br', 'gz'] as const).find((k) => f.packed[k] !== undefined && new RegExp(`\\b${k === 'gz' ? 'gzip' : k}\\b(?!\\s*;\\s*q=0(?:\\.0*)?(?:,|$))`).test(accept));
-    const way = range ? undefined : pick, etag = `"${f.etag}${way ? `-${way}` : ''}"`; res.setHeader('Content-Type', f.type); res.setHeader('Cache-Control', f.cache); res.setHeader('ETag', etag); res.setHeader('Accept-Ranges', 'bytes'); if (f.packed.br !== undefined || f.packed.gz !== undefined) res.setHeader('Vary', 'Accept-Encoding');
+    const way = range ? undefined : pick, etag = `"${f.etag}${way ? `-${way}` : ''}"`; res.setHeader('Content-Type', f.type); res.setHeader('Cache-Control', sum && sum.length >= 6 && f.etag.startsWith(sum) ? FOREVER : f.cache); res.setHeader('ETag', etag); res.setHeader('Accept-Ranges', 'bytes'); if (f.packed.br !== undefined || f.packed.gz !== undefined) res.setHeader('Vary', 'Accept-Encoding');
     const asked = req.headers['if-none-match']; if (asked && asked.split(',').some((t) => t.trim().replace(/^W\//, '').replace(/^"|"$/g, '').replace(/-(br|gz|gzip)$/, '') === f.etag)) { res.writeHead(304).end(); return true; }
     let from = 0, to = f.size - 1, status = 200;
     // Ohne Teilabrufe spielt Safari keine Musik. If-Range nur mit genau dieser Kennung: Ein Stück der ungepackten Datei passt nicht an den Rest einer gepackten.

@@ -2,6 +2,7 @@
  * Klänge der nachgelieferten Orte (Frostkrone, vereiste Türen), bis eigene Aufnahmen da sind: alles aus vorhandenen Dateien, je mit passender Höhe.
  * Klangliste: docs/INHALTE.md, Abschnitt 6.
  */
+import { ownName } from './stages';
 import type { WardenId } from '../contracts/ids';
 /** Name, dB, Mindestabstand in s, Rate */ type Fx = [name: string, db: number, every: number, rate?: number];
 export const WINTER_FX: Record<string, Fx> = {
@@ -25,7 +26,7 @@ export const WINTER_LAID: Record<string, [name: string, every: number, db: numbe
 };
 /** Zustände am eigenen Helden: Name, dB, Rate */
 export const WINTER_STATUS = { cold: ['imp_ice', -9, 0.65], warm: ['campfire_rest', -10, 1.1], breathless: ['no_stamina', -4, 0.9] } as const;
-const heard = (...fx: string[]) => [...new Set(fx.map((f) => WINTER_FX[f]?.[0] ?? WINTER_LAID[f]?.[0] ?? f))];
+const heard = (...fx: string[]) => [...new Set(fx.map((f) => ownName(f) ?? WINTER_FX[f]?.[0] ?? WINTER_LAID[f]?.[0] ?? f))];
 /** Was zu jedem Wärter vor dem Kampf bereitliegen soll */
 export const WARDEN_EXTRA: Record<WardenId, string[]> = {
   mill_warden: heard('mill_slam', 'mill_brake', 'millstone_throw', 'millstone_crack', 'debt_chain', 'mill_turn', 'at_land'), lodge_warden: heard('trap_toss', 'trap_snap', 'snare_line', 'at_land'),

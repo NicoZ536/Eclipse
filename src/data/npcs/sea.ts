@@ -56,7 +56,7 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   talla: { talks: [], idle: [{ ...rumor, tone: 'happy', text: 'Rudern ist das beste Training! Zieht alle in dieselbe Richtung, dann fliegt das Boot. Zieht ihr durcheinander, dreht ihr euch im Kreis!' }] },
   guest_boathouse: {
     talks: [talk('talk_peer_brother', { needs: [B.captain, 'talk_guest_boathouse'] }, {
-      a: { tone: 'surprised', text: 'Ihr wart bei den Inseln? Mein Bruder ist damals mit einem der Boote weggekommen. Er war Fischer und hieß Falk, mit Vornamen. Hat dort jemand von ihm erzählt?', options: [['Frag Swantje, die kennt dort jeden.', 'b']] },
+      a: { tone: 'surprised', text: 'Ihr wart bei den Inseln? Mein Bruder ist damals mit einem der Boote weggekommen. Er war Fischer und hieß Enno. Hat dort jemand von ihm erzählt?', options: [['Frag Swantje, die kennt dort jeden.', 'b']] },
       b: { tone: 'happy', text: 'Das habe ich gleich gemacht! Er hat ihr als Kind das Netzeknüpfen beigebracht. Er ist alt geworden und hatte elf Enkel. So viel Gutes habe ich lange nicht an einem Tag gehört.', options: [['Das freut uns, Peer.']] },
     })],
     idle: [],

@@ -2,6 +2,7 @@
  * Klänge der Wüste am Leuchtturm (sieben Gegner, Kasimir, Nesrin, Handspiegel), bis eigene Aufnahmen da sind: alles aus vorhandenen Dateien, je mit passender Höhe.
  * Licht klingt gläsern und hell, Sand und Stein dumpf. Namen und Bedeutung: docs/LEUCHTTURM-EFFEKTE.md.
  */
+import { ownName } from './stages';
 import type { EnemyId } from '../contracts/ids';
 import type { Sign } from './danger';
 /** Name, dB, Mindestabstand in s, Rate */ type Fx = [name: string, db: number, every: number, rate?: number];
@@ -39,7 +40,7 @@ export const LIGHT_CUES: Record<string, [say: string, hit: string]> = {
   ka_chain: ['fg_draw', 'mb_chain_hit'], ka_thrust: ['fg_draw', 'mb_chain_hit'], ka_grab: ['fg_draw', 'mb_hook_throw'], ka_stomp: ['fg_draw', ''], ka_call: ['fg_draw', ''], ka_jar: ['fg_draw', ''], ka_drops: ['fg_draw', ''], ka_links: ['fg_draw', 'mb_chain_hit'],
   lk_hook: ['do_breath', 'swing_big'], lk_slam: ['do_breath', ''], lk_rays: ['do_breath', 'do_mirror_on'], lk_discs: ['do_breath', 'swing_big'], lk_spots: ['do_breath', 'do_mirror_on'], lk_moths: ['do_breath', ''], lk_turn: ['do_breath', ''], lk_dawn: ['do_drown_up', ''],
 };
-const heard = (...fx: string[]) => [...new Set(fx.map((f) => LIGHT_FX[f]?.[0] ?? LIGHT_HIT[f]?.[0] ?? LIGHT_LAID[f]?.[0] ?? f))];
+const heard = (...fx: string[]) => [...new Set(fx.map((f) => ownName(f) ?? LIGHT_FX[f]?.[0] ?? LIGHT_HIT[f]?.[0] ?? LIGHT_LAID[f]?.[0] ?? f))];
 /** Was vor den beiden Kämpfen bereitliegen soll */
 export const LIGHT_EXTRA: Record<'light_keeper' | 'chain_marshal', string[]> = {
   light_keeper: heard('stone_rise', 'tower_turn', 'tower_glare', 'mirror_catch', 'mirror_knock', 'keeper_dazzled', 'moths_come', 'blindfold_off', 'tower_sweep', 'open_lens', 'mirror_shade', 'hook_ring', 'zl_beam'),

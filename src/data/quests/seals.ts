@@ -2,11 +2,13 @@
  * Siegel brechen: drei abgesperrte Kämpfe in beliebiger Reihenfolge. Mit dem letzten Siegel öffnet sich ein Portal am anderen Ende, und der ganze Wald
  * setzt den Helden nach. Wer das Portal erreicht, hat es geschafft; kämpfen muss dabei niemand mehr.
  */
-import { compose, giveXp, healOrb, startFight, waveBudget } from '../../sim/world/api';
+import type { MiniBossId } from '../../contracts/ids';
+import { giveXp, healOrb, startFight, type Spawn } from '../../sim/world/api';
 import { inRoom } from '../../sim/world/encounters';
 import { Regions } from '../../sim/registry';
-import { partyOf } from '../../sim/party';
+import { aid, partyOf } from '../../sim/party';
 import { addQuest, endRoom, finishQuest, markDone, markRooms, markThing, openExit, questOf, seekAim, textOf } from '../../sim/world/quests';
+import { breather, crew } from './crew';
 import { putMark } from '../../sim/world/quests/map';
 import { banish, everyone, fx, stalk } from '../events/kit';
 
@@ -14,10 +16,11 @@ import { banish, everyone, fx, stalk } from '../events/kit';
 const PACK = 4.5, HUNTERS = 9;
 /** Wer das nächste Siegel bewacht; # wird zu ersten, zweiten, dritten. So nennt die Auftragszeile in jeder Welle, wo man gerade kämpft. */
 export const SEAL_OF: Record<string, string> = {
-  woods_thorns: 'des # Dornensiegels', woods_graves: 'des # Grabes', woods_roots: 'der # Wurzel',
+  woods_thorns: 'des # Dornensiegels', woods_roots: 'der # Wurzel',
   valtheris_seals: 'des # Torsiegels', valtheris_banners: 'des # Banners', valtheris_knights: 'der # Gruft',
   sanctum_bells: 'der # Glocke', sanctum_altars: 'des # Altars', sanctum_crystals: 'des # Kristalls',
   ash_links: 'des # Kettenglieds', ash_arsenal: 'des # Waffenständers', ash_vents: 'des # Schlots', ash_urns: 'der # Urne',
+  frost_pass: 'des # Schneewalls',
   cit_anchors: 'des # Bolzens', cit_crystals: 'des # Kristalls', cit_poison: 'des # Giftkrugs', cit_altars: 'des # Altars',
 };
 const NTH = ['ersten', 'zweiten', 'dritten'];
@@ -30,8 +33,8 @@ addQuest('seals', {
     const q = questOf(w); if (q.complete) return;
     markRooms(w).forEach((r, n) => {
       if (w.mem.spawned[r.id] || q.marks[n]!.done || !w.players.some((p) => w.isAlive(p) && inRoom(r, p, -2))) return;
-      const waves = [compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 0.95), r.depth), ...(q.done ? [compose(w, waveBudget(w, r.depth, 0.8), r.depth, partyOf(w).keyElites)] : [])];
-      startFight(w, r.id, { kind: 'key', lock: true, waves, onDone: () => {
+      const k = w.players.length > 3 ? 0.85 : 1 /* zu viert drängen sich in den verschlossenen Räumen zu viele */, chief = r.tags.find((t) => t.startsWith('mini:'))?.slice(5) as MiniBossId | undefined, waves: Spawn[][] = chief ? [crew(w, r.depth, 0.7 * k), [{ id: chief }]] : [crew(w, r.depth, 0.9 * k), crew(w, r.depth, 0.95 * k), ...(q.done ? [crew(w, r.depth, 0.8 * k, aid(w) < 0.9 ? 1 : partyOf(w).keyElites)] : [])];
+      startFight(w, r.id, { kind: 'key', lock: true, waves, onWave: () => breather(w, r), onDone: () => {
         const at = markThing(w, n) ?? r, last = q.done + 1 >= q.need; fx(w, at, 'seal_break', 'arcane', 6); w.emit({ type: 'shake', x: at.x, z: at.z, power: 0.7 }); healOrb(w, r.x, r.z, last ? 0.5 : 0.3);
         markDone(w, n, last ? {} : { boon: 'Lohn des Kampfes' }); if (last) { const e = endRoom(w); openExit(w, e.x, e.z, e.id); w.mem.chase = 2.5; }
       } });

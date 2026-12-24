@@ -1,3 +1,4 @@
+import './packs.all';
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
