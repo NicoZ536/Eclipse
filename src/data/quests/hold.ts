@@ -88,7 +88,7 @@ function entries(w: World, r: MapRoom): { x: number; z: number }[] {
 }
 /** Nächste Welle: andere Richtung als eben, ab der vierten von zwei Seiten */
 function next(w: World, m: Hold, k: number) {
-  m.wave = k; const n = m.ways.length; if (!n) return; m.from = k < 4 || n < 2 ? [m.ways[(k - 1) % n]!] : [m.ways[(k - 1) % n]!, m.ways[(k + Math.floor(n / 2)) % n]!].filter((v, i, l) => l.indexOf(v) === i); m.until = w.state.time + 5;
+  m.wave = k; const n = m.ways.length; if (!n) return; m.from = k < 4 || n < 2 ? [m.ways[(k - 1) % n]!] : [m.ways[(k - 1) % n]!, m.ways[(k + Math.floor(n / 2)) % n]!].filter((v, i, l) => l.indexOf(v) === i); m.until = w.state.time + 5; for (const p of m.from) fx(w, p, 'eclipse_burst', 'shadow', 3); // dort brechen sie hervor
   tell(w, k === 1 ? keepOf(w).seen : m.from.length > 1 ? `Welle ${k}: Sie kommen von zwei Seiten!` : `Welle ${k}: Sie kommen aus einer anderen Richtung!`, 'bad');
 }
 function comeFrom(w: World, m: Hold, e: Actor, k: number) { const t = m.from[k % m.from.length]; if (!t) return; const p = w.freeSpot(t.x + w.rng.range(-1.6, 1.6), t.z + w.rng.range(-1.6, 1.6), e.radius, t); e.x = e.px = p.x; e.z = e.pz = p.z; }

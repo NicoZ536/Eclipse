@@ -19,9 +19,9 @@ export const poleOf = (look: PropKind) => POLE[look] ?? POLE_CART;
 /** Stellt Wagen und Zugtier an den Anfang des Wegs. */
 export function placeWagon(w: World, look: PropKind, npc: string): Wagon {
   const at = w.map.spawn, f = at.facing, x = at.x + Math.sin(f) * 5, z = at.z + Math.cos(f) * 5;
-  const cart = w.addInteractable({ kind: 'quest', x, z, rot: f, radius: 1, state: 1, prompt: '', hold: 0, roomId: -1, data: { n: -1, look, goal: true, haul: 1.05, roll: 0 } });
-  const pull = w.addInteractable({ kind: 'npc', x: x + Math.sin(f) * poleOf(look), z: z + Math.cos(f) * poleOf(look), rot: f, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc, n: 0, pull: true, haul: 0.6 } });
-  w.mem.haul = haulOf([cart, pull]); return { cart: cart.id, pull: pull.id, s: 5, v: 0, rest: 0 };
+  const cart = w.addInteractable({ kind: 'quest', x, z, rot: f, radius: 1, state: 1, prompt: '', hold: 0, roomId: -1, data: { n: -1, look, goal: true, haul: 0.95, pole: poleOf(look), roll: 0 } });
+  const pull = w.addInteractable({ kind: 'npc', x: x + Math.sin(f) * poleOf(look), z: z + Math.cos(f) * poleOf(look), rot: f, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc, n: 0, pull: true } });
+  w.mem.haul = haulOf([cart]); return { cart: cart.id, pull: pull.id, s: 5, v: 0, rest: 0 };
 }
 export const thingOf = (w: World, id: number): Interactable | undefined => w.state.interactables.find((i) => i.id === id);
 /** Halt für etwas, das hier liegt: die nächste Stelle des Hauptwegs, dann so weit nach vorn, dass man noch ein Stück trägt. */
@@ -51,7 +51,7 @@ export function rollWagon(w: World, m: Wagon, l: Lane, goal: number, dt: number)
 function steer(w: World, m: Wagon, l: Lane, cart: Interactable, pull: Interactable, dir: number, pole: number, dt: number) {
   const at = along(l, m.s), front = along(l, m.s + dir * pole);
   const face = Math.atan2(front.x - at.x, front.z - at.z), turn = m.v > 0 ? 3 : 0; if (turn) cart.rot = r3(turnTowards(cart.rot, face, turn * dt)); cart.x = r2(at.x); cart.z = r2(at.z);
-  const px = at.x + Math.sin(cart.rot) * pole, pz = at.z + Math.cos(cart.rot) * pole; if (turn) pull.rot = r3(turnTowards(pull.rot, face, turn * 1.5 * dt)); pull.x = r2(px); pull.z = r2(pz); w.mem.haul = haulOf([cart, pull]);
+  const px = at.x + Math.sin(cart.rot) * pole, pz = at.z + Math.cos(cart.rot) * pole; if (turn) pull.rot = r3(turnTowards(pull.rot, face, turn * 1.5 * dt)); pull.x = r2(px); pull.z = r2(pz); w.mem.haul = haulOf([cart]);
 }
 /** gerundet: Was über die Leitung geht, ändert sich nur, wenn man es sieht */ const r2 = (v: number) => Math.round(v * 100) / 100, r3 = (v: number) => Math.round(v * 1000) / 1000;
 /** Setzt ihn ohne Fahrt an eine Stelle (Umzug). */
