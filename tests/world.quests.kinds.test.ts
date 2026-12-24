@@ -75,4 +75,7 @@ describe('Eigenheiten', () => {
     expect(aid(make(['shade'], 'ashlands'))).toBe(1); expect(aid(make(same, 'ashlands', false))).toBe(1); const mixed = aid(make(all, 'ashlands')), alone = aid(make(same, 'ashlands')); expect(mixed).toBeLessThan(1); expect(mixed).toBeGreaterThan(0.8); expect(alone).toBeLessThan(mixed); expect(alone).toBeGreaterThan(0.5); expect(aid(make(all, 'woods'))).toBeGreaterThan(0.95);
     expect(alike(make(all, 'ashlands'))).toBe(1); expect(alike(make(same, 'ashlands'))).toBeLessThan(0.75); expect(waveBudget(make(same, 'ashlands'), 1)).toBeCloseTo(waveBudget(make(same, 'ashlands', false), 1) * alone);
   });
+  it('Dunkle Stunde: Während des Kampfs am Riss steht dort kein Knopf mehr', () => {
+    const { w, ps } = start('dark'), i = markThing(w, 0)!; expect(i.prompt).toBe('Riss schließen'); QUEST_USE.dark!.use(w, i, ps[0]!); run(w, 0.5); expect(i.state).toBe(1); expect(i.prompt).toBe('');
+  });
 });

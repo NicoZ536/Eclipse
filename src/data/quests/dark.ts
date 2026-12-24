@@ -33,7 +33,7 @@ addQuest('dark', {
 });
 QUEST_USE.dark = {
   use(w, i) {
-    const m = memo(w), q = questOf(w), n = i.data.n as number, r = roomById(w, i.roomId)!, d = danger(w), k = (0.72 + d * 0.035) * (w.players.length > 1 ? 0.88 : 0.95); i.state = 1; m.busy = true; fx(w, i, 'eclipse_burst', 'shadow', 5); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.6 });
+    const m = memo(w), q = questOf(w), n = i.data.n as number, r = roomById(w, i.roomId)!, d = danger(w), k = (0.72 + d * 0.035) * (w.players.length > 1 ? 0.88 : 0.95); i.state = 1; i.prompt = ''; m.busy = true; fx(w, i, 'eclipse_burst', 'shadow', 5); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.6 });
     startFight(w, r.id, { kind: 'ambush', waves: [crew(w, r.depth, k), crew(w, r.depth, k, d > 3 ? 1 : 0), ...(d > 2 ? [crew(w, r.depth, k * 0.9, 1)] : [])], onWave: () => healOrb(w, r.x, r.z, 0.2), onDone: () => {
       m.busy = false; m.pack = 15; const last = q.done + 1 >= q.need, now = danger(w); fx(w, i, 'seal_break', 'arcane', 6); healOrb(w, r.x, r.z, 0.35); everyone(w, (p) => giveXp(w, p.id, 25 + 15 * now));
       if (last) { banish(w, m.ids, 'shadow'); markDone(w, n); q.complete = false; finishQuest(w, i, r.id); return; }
