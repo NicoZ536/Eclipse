@@ -20,7 +20,8 @@ export interface QuestKeep {
 /** Was an einem Ziel geschieht (docs/MISSIONEN.md). Ohne Eintrag gilt der gewohnte Ablauf der Auftragsart. */
 export type BeatId = 'guard' | 'sleepers' | 'runner' | 'winch' | 'clues' | 'levers' | 'falling' | 'nest' | 'ally' | 'duel' | 'lure' | 'bridge' | /** Wälder: Bienenkörbe, Schlafpilze */ 'swarm' | 'spores'
   /** Versunkenes Heiligtum: Flut im Takt, trocken bleibt man nur auf den Podesten · Strudel zieht alles zur Mitte */ | 'flood' | 'whirl'
-  /** Aschelande: volle Lore anstoßen, sie überrollt alles auf dem Gleis · Glühendes erst abschrecken, dann zerschlagen */ | 'ore_cart' | 'quench';
+  /** Aschelande: volle Lore anstoßen, sie überrollt alles auf dem Gleis · Glühendes erst abschrecken, dann zerschlagen */ | 'ore_cart' | 'quench'
+  /** Frostkrone: Das Ziel ist festgefroren. Je mehr Feuerschalen brennen, desto schneller taut es */ | 'thaw';
 /** Aussehen und Worte eines Ablaufs an einem Ziel. Alles ist freiwillig: Ohne Angaben gelten die Vorgaben des Gebiets (data/quests/beats/looks.ts). */
 export interface BeatOpts {
   /** Ding, um das es geht: Nest, Hebel, Kurbel, falsches Ziel, Falle */ look?: PropKind; /** wie viele davon */ count?: number;

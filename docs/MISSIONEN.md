@@ -43,6 +43,7 @@ Alle 117 Aufträge liefen auf Ausschnitten von drei Grundrissen je Gebiet, und j
 | `bridge` | Etwas öffnet den Weg nach vorn: Brücke fällt, Mauer bricht, Floß legt ab |
 
 | `swarm` | Wälder: Bienenkörbe umstoßen, der Schwarm jagt von Gegner zu Gegner |
+| `thaw` | Frostkrone: Das Ziel ist festgefroren. Feuerschalen im Raum tauen es auf, der Wind bläst sie aus |
 | `spores` | Wälder: Schlafpilze platzen, wenn jemand hineinläuft, und schläfern Gegner ein |
 
 Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additiv).
@@ -221,6 +222,13 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `cit_lanterns`: Brennt eine Laterne, läuft das Licht von selbst den Gang entlang bis zum nächsten Ziel, eine Laterne nach der anderen.
 ### Frostkrone (Etappe 1)
 - `frost_sled`: Auf dem letzten Stück legt sich der Sturm, und die Laternen am Weg gehen vor dem Schlitten eine nach der anderen von selbst an.
+- `frost_heralds`: Die drei befreiten Boten treten oben auf der Mauer eine Schneewehe los, und sie begräbt die Wachen am Schneetor.
+- `frost_shovels`: Nach jeder Welle findet ein Schaufler aus dem Sturm zum Feuer und setzt sich dazu.
+- `frost_ice`: Eine Kiste rutscht über den zugefrorenen Brunnenhof und kegelt die Burgwache um.
+- `frost_bells`: Linns alte Schlittenhunde hören die Schellen, laufen als Lichter um den Hof und jagen die wilde Meute.
+- `frost_giant`: In seiner Höhle wirft der Riese Schneebälle, so groß wie Kühe, und der größte rollt zu ihm zurück.
+- `frost_dark`: Wo ein Riss zugeht, kommt ein Sonnenstrahl durch und wandert warm vor den Helden her.
+- `frost_guestbook`: Ysolde liest die Gästeliste vor, und bei jedem Namen leuchtet am Weg ein erfrorener Gast auf.
 
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:

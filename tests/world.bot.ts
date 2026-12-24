@@ -51,8 +51,11 @@ function sail(w: World, heroes: Actor[]) {
 export function hearth(w: World, h: Actor, before: Actor[], skip: Set<number>) {
   h.mem.botBowl = 0; if (!w.isAlive(h)) return; const inp = w.inputs.get(h.id)!, all = bowls(w).filter((i) => !skip.has(i.id)), boss = w.state.actors.find((a) => a.team === 'foes' && !a.dead && !!a.boss && !!a.mem.alert), near = (l: typeof all, r: number) => l.map((i) => ({ i, d: dist(i.x, i.z, h.x, h.z) })).filter((q) => q.d < r).sort((p, q) => p.d - q.d)[0]?.i;
   const dark = all.filter((i) => i.state === 0), song = !!boss?.mem.song, storm = !!boss?.mem.storm, fight = !!w.nearest(h.x, h.z, 12, (a) => a.team === 'foes' && !!a.mem.alert); let goal: (typeof all)[number] | undefined;
+  const beat = beatHere(w), melt = beat?.id === 'thaw' && (beat.mem.p ?? 0) < 1 && (!fight || h.hp > h.stats.maxHp * 0.5) ? beat : undefined;
   if (song) goal = near(dark.filter((i) => !before.some((o) => o.mem.botBowl === i.id)), 40) ?? near(dark, 40);
   else if (boss && ((storm && !all.some((i) => i.state === 1 && dist(i.x, i.z, boss.x, boss.z) < 30)) || (!boss.action && !before.length && all.every((i) => i.state === 0 || dist(i.x, i.z, boss.x, boss.z) > 30)))) goal = near(dark, 30);
+  // Auftauen: Die Schalen dieses Ablaufs brennen, sonst geht es nicht weiter
+  else if (melt && near(dark.filter((i) => i.data.thaw === melt.n), 30)) goal = near(dark.filter((i) => i.data.thaw === melt.n), 30);
   // Aufwärmen, bis nichts mehr übrig ist; mitten im Kampf erst, wenn die Kälte wirklich stört
   else if (h.mem.botWarm || stageOf(h) >= (fight ? 4 : 2)) { goal = near(all, fight ? 14 : 26); h.mem.botWarm = !!goal && (h.mem.cold ?? 0) > 0; if (!h.mem.botWarm) goal = undefined; }
   if (!goal || (inp.buttons & BTN.dodge)) return; h.mem.botBowl = goal.id; const d = dist(goal.x, goal.z, h.x, h.z);
