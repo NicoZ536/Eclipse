@@ -35,7 +35,7 @@ describe('Eigene Abläufe', () => {
 describe('Aufträge im Versunkenen Heiligtum', () => {
   it('sind vierundzwanzig, jeder mit Angaben zu jedem Ziel', () => { expect(MINE).toHaveLength(24); for (const m of MINE) if (m.rank !== 'boss') { expect(m.text.acts, m.id).toHaveLength(3); for (const a of m.text.acts!) for (const s of [a?.line, a?.call, a?.done]) if (s) expect(s.length, s).toBeLessThanOrEqual(95); } });
   it.each([['sanctum_shell', 'arcanist'], ['sanctum_talla', 'arcanist'], ['sanctum_fishers', 'guardian'], ['sanctum_copper', 'guardian']] as const)('%s: bis zum Portal, und der Höhepunkt kommt', (id, cls) => {
-    const m = mission(id); let scene = false; const seen: string[] = [], r = playRun({ region: 'sanctum', seed: 303, cls, level: m.level + 3, maxMin: 20, quest: specOf(m, 1).quest, watch: (w, _p, ev) => { scene ||= (w.mem.scene?.t ?? -1) >= 0; for (const e of ev as SimEvent[]) if (e.type === 'toast') seen.push(e.text); } });
+    const m = mission(id); let scene = false; const seen: string[] = [], r = playRun({ region: 'sanctum', seed: 303, cls, level: m.level + 3, maxMin: 15, quest: specOf(m, 1).quest, watch: (w, _p, ev) => { scene ||= (w.mem.scene?.t ?? -1) >= 0; for (const e of ev as SimEvent[]) if (e.type === 'toast') seen.push(e.text); } });
     expect(r.phase, `${r.stuck} ${seen.join(' / ')}`).toBe('victory'); expect(questOf(r.w).complete).toBe(true); expect(scene, seen.join(' / ')).toBe(true);
   }, 90000);
 });

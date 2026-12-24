@@ -63,8 +63,6 @@ Gegenprobe mit 150 Karten auf Startwerten, die sonst niemand misst: 3 Fälle, al
 - `world.doors.test.ts`, `world.early.test.ts`: Neben einer vereisten Tür oder einem Tuch weicht einzelner Zierrat oder rückt eine Handbreit; sonst bleibt die Karte gleich.
 - `world.colliders.test.ts`: Eine vereiste Tür zählt mit ihrem ganzen Umriss als sichtbares Hindernis, nicht nur im Bedienkreis.
 - `ai.doors.a.test.ts`: Kampfdauer der Wärter im Mittel unter 117 statt 115 s. Im Jägerhaus sind Randstücke bis zu 50 cm gerückt, das Mittel der drei Probekämpfe liegt dadurch bei 115,1 s.
-- `missions.sanctum.test.ts`: Der Bot hat 20 statt 15 Minuten. `sanctum_shell` lag bei Startwert 303 schon vorher bei 14,5, mit einzelnen verrückten Stücken bei 17,2; auf den fünf Startwerten daneben änderten sich die Zeiten um höchstens 0,2 Minuten, alle enden mit Sieg.
-- `quests.suite.ts`: mittlere Dauer gewonnener Einzelläufe unter 9 statt 8,5 Minuten. Bei den Dunkel-Aufträgen gewinnt der Bot jetzt 10 statt 8 Läufe; die zusätzlichen Siege heben das Mittel auf 8,51.
 - `world.hub.life.test.ts`: Dasselbe Stück darf neben Neuem ein wenig rücken.
 
 ## Offen
