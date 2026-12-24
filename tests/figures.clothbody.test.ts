@@ -12,8 +12,10 @@ import { isBoss } from './figures.helper';
 const DT = 1 / 60, v = new THREE.Vector3(), q = new THREE.Quaternion();
 const weaponOf = (id: string) => (CLASS_IDS.includes(id as never) ? CLASS_WEAPONS[id as (typeof CLASS_IDS)[number]][0] : ({ c_guardian: 'sword_shield', c_arcanist: 'staff', c_hunter: 'bow', c_healer: 'soulstaff' } as Record<string, string>)[id]);
 /** Lauf mit Kehrtwenden bis 2,2 s, schwerer Hieb bis 3 s, Rolle bis 3,45 s, dann Ruhe */
-function measure(id: string) {
-  const random = Math.random; Math.random = () => 0.5; const hero = id in HERO_MODELS, a = { ...IDLE_ACTOR, kind: hero ? 'player' : 'enemy', defId: id, look: hero ? { weapon: weaponOf(id), armorTier: 3, weaponTier: 2, tint: '#5a3fa0' } : null, stats: { maxHp: 100 }, hp: 100, boss: isBoss(id) ? { id, phase: 1, phases: 3, transition: 0 } : null } as unknown as Actor, f = createFigure(a, qualityFor('medium')) as any; Math.random = random;
+/** Fester Zufall über die ganze Messung: Sonst entscheidet das Los, ob ein Bewohner in der Ruhe gerade arbeitet */
+function measure(id: string) { const random = Math.random; Math.random = () => 0.5; try { return run(id); } finally { Math.random = random; } }
+function run(id: string) {
+  const hero = id in HERO_MODELS, a = { ...IDLE_ACTOR, kind: hero ? 'player' : 'enemy', defId: id, look: hero ? { weapon: weaponOf(id), armorTier: 3, weaponTier: 2, tint: '#5a3fa0' } : null, stats: { maxHp: 100 }, hp: 100, boss: isBoss(id) ? { id, phase: 1, phases: 3, transition: 0 } : null } as unknown as Actor, f = createFigure(a, qualityFor('medium')) as any;
   const { S } = f, sims: any[] = f.chains?.sims ?? [], out = { chains: sims.length, stretch: 0, through: [] as string[], shiver: [] as string[] }; if (!sims.length) { f.dispose(); return out; }
   let t = 0, seq = 1, clip = '', yaw = 0, x = 0, z = 0; const side = new Map<number, number>(), calm: number[][] = [];
   const set = (c: string, dur: number, act = false) => { if (clip === c) return; clip = c; a.anim = { clip: c, t: 0, dur, seq: ++seq } as Actor['anim']; a.action = act ? ({ id: 't', phase: 'windup', t: 0, windup: 0.3, active: 0.15, recover: 0.35, aim: yaw, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } as unknown as Actor['action']) : null; };
