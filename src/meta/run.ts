@@ -146,7 +146,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   } else if (real && !lostHost) { c.stats.deaths++; count(p, failedKey); }
 
   const quest = real ? bookQuest(p, run, { lost: !victory && !lostHost, before: closed }) : null;
-  if (quest?.stageUp) { const s = CHAPTERS[home]!.stages[run.quest!.stage]!; unlocked.push(`Etappe geschafft: ${s.name}`, ...(s.perk ? [`${s.perk.name}: ${s.perk.text}`] : [])); }
+  if (quest?.stageUp) { const g = CHAPTERS[home]!.stages[run.quest!.stage]!; unlocked.push(`Etappe geschafft: ${g.name}`); if (g.perk) unlocked.push(`${g.perk.name}: ${g.perk.text}`); }
   const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))) + extra, xp = gainXp(p, c, xpGained); keepNear(p, topHere(p)); if (pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); if (real) restockMarket(p, c); // erst jetzt: passend zum neuen Level
   for (const id of xp.learnable) { const l = learnables(c).find((x) => x.id === id)!; unlocked.push(l.archive > p.hub.buildings.archive ? `Neu ab Archiv Stufe ${l.archive}: ${l.name}` : `Im Archiv erlernbar: ${l.name}`); }
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');

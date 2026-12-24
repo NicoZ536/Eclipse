@@ -128,6 +128,10 @@ export const frostcrown: RegionGen = {
   // Rund ums Lagerfeuer bleibt ein Umgang frei: Hier laufen mehrere Wege zusammen
   camp: { name: 'Windschutz der Kutscher', shape: (x) => x.c.keep(sdCircle(x.room.x, x.room.z, 5.4), x.room, 7), dress: (x) => { place(x, 2.4, C.harness, P.pines, P.wainwright); lining(x, 13, 0.5, (s, i) => C.row(s, ['snow_drift', 'rock', 'tree_pine', null], i)); } },
   secret: { name: 'Linns Kinderzimmer', shape: (x) => { x.mid().paint(2.6, G.tile, 0.3); }, dress: P.nursery },
+  extra: [{
+    // Das Zimmer selbst ist klein und gut versteckt; hier davor stehen die Kisten, die Edda schon gepackt hatte.
+    name: 'Vor dem Kinderzimmer', shape: (x) => { C.court(x, G.wood, 0.2); fires(x); }, dress: (x) => { P.nursery(x); lining(x, 14, 0.5, (s, i) => C.row(s, ['banner', 'crate', null, 'pillar', 'snow_drift'], i)); },
+  }],
   boss: { name: 'Der Schlittenhof', shape: (x) => { P.sledgeYard(x); C.arenaBowls(x); }, dress: P.yardDress },
   mini: {
     // Jeden Morgen räumt er den Pass, jede Nacht schneit es wieder zu.

@@ -115,6 +115,17 @@ export const SITES: Site[] = [
     land('m_riff_ring', 'reef', 0, 'Am Klippenring des Glockenriffs', { marks: 'C F K' }), land('m_riff_voegel', 'reef', 1, 'An den Vogelfelsen des Glockenriffs', { marks: 'D E K' }),
     land('m_wrack_kiele', 'wrecks', 0, 'An der Kielreihe am Wrackstrand', { marks: 'C G K' }), land('m_wrack_anker', 'wrecks', 1, 'In der Ankerbucht am Wrackstrand', { marks: 'C E K' }),
   ] : []),
+  // ---- Nach dem Ende: Frostkrone
+  site('f_pass', 'frostcrown', 'Kehren', 'An den unteren Kehren', { keep: 'S A B C D E F G H I', start: 'S', marks: 'C D H', end: 'A' }),
+  site('f_burg', 'frostcrown', 'Kehren', 'Oben an der Burgmauer', { keep: 'O F G H J M N P X I', start: 'O', marks: 'H J X', slots: { X: 'key' } }),
+  site('f_zwinger', 'frostcrown', 'Zwinger', 'Unten am Torzwinger', { keep: 'S A C D E F G K L M', start: 'S', marks: 'D F G', end: 'A' }),
+  site('f_hof', 'frostcrown', 'Zwinger', 'Im alten Burghof', { keep: 'G N M L D H I J O R X', start: 'G', marks: 'D J X', end: 'N', slots: { X: 'key' } }),
+  site('f_tal', 'frostcrown', 'Talseite', 'Auf der Talseite', { keep: 'S A C D F G H I J K', start: 'S', marks: 'F H J', end: 'A' }),
+  site('f_ober', 'frostcrown', 'Talseite', 'Unter dem Gletscher', { keep: 'J O N M K L P X F', start: 'J', marks: 'M L X', end: 'O', slots: { X: 'key' } }),
+  // Der Weg zu Edda
+  site('f_edda_1', 'frostcrown', 'Kehren', 'Der Schlittenhof', { keep: 'S A C H I J M N X', start: 'S' }),
+  site('f_edda_2', 'frostcrown', 'Zwinger', 'Der Schlittenhof', { keep: 'S A C K F M G N X', start: 'S' }),
+  site('f_edda_3', 'frostcrown', 'Talseite', 'Der Schlittenhof', { keep: 'S A H I J O N X', start: 'S' }),
 ];
 const byId = new Map(SITES.map((s) => [s.id, s]));
 export const siteOf = (id: string): Site | undefined => byId.get(id);

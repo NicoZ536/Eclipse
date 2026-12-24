@@ -3,19 +3,20 @@ import type { RegionId } from '../../contracts/ids';
 import type { ChapterDef, QuestText } from './types';
 import { ashlands } from './ashlands';
 import { citadel } from './citadel';
-import { SEA_READY } from '../stages';
+import { FROST_READY, SEA_READY } from '../stages';
+import { frostcrown } from './frostcrown';
 import { mistsea } from './mistsea';
 import { sanctum } from './sanctum';
 import { valtheris } from './valtheris';
 import { woods } from './woods';
 
-export type { ChapterDef, QuestKeep, QuestMark, QuestText, StageDef } from './types';
+export type { ChapterDef, QuestKeep, QuestMark, QuestText, StageDef, StagePerk } from './types';
 export const CHAPTERS: Partial<Record<RegionId, ChapterDef>> = {
   woods, valtheris, sanctum,
   // Kapitel 4 und 5
   ashlands, citadel,
-  // Etappen nach dem Ende
-  ...(SEA_READY ? { mistsea } : {}),
+  // Nach dem Ende: jedes nur mit seiner Etappe
+  ...(FROST_READY ? { frostcrown } : {}), ...(SEA_READY ? { mistsea } : {}),
 };
 /** Alle Aufträge eines Kapitels: Schritte, Boss, freie Aufträge, Rückwege in frühere Gebiete und der Wunsch */
 export const questsOf = (c: ChapterDef): QuestText[] => [...c.stages.map((s) => s.story), c.boss, ...c.pool, ...(c.back ?? []), ...(c.wish ? [c.wish.quest] : [])];

@@ -44,7 +44,7 @@ describe('Ablauf des Kapitels', () => {
     expect(chapterRuns('mistsea')).toBe(15); expect(ch.stages).toHaveLength(5); expect(all).toHaveLength(17); for (const s of ch.stages) { expect(s.perk!.text.length, s.name).toBeGreaterThan(20); expect(Object.values(SEA_PERK)).toContain(s.story.id); }
     const l = [...ch.stages.map((s) => s.level), ch.bossLevel]; expect(l).toEqual([...l].sort((a, b) => a - b)); expect(l[0]).toBe(SEA.level - 1); expect(l.at(-1)).toBe(SEA.level);
     const kinds = all.map((q) => q.kind), pool = ch.pool.map((q) => q.kind); for (const k of new Set(pool)) expect(pool.filter((o) => o === k).length, k).toBeLessThanOrEqual(2); expect(new Set(kinds).size).toBe(10); // alle neun bisherigen Arten und die Lotsenfahrt
-    expect(new Set(all.map((q) => q.why)).size).toBe(all.length); for (const q of all) { expect(q.why.length, q.id).toBeLessThanOrEqual(175); expect(howOf(q.kind, q).length).toBeGreaterThan(20); expect(npcById(q.by!), q.id).toBeTruthy(); }
+    expect(new Set(all.map((q) => q.why)).size).toBe(all.length); for (const q of all) { expect(q.why.length, q.id).toBeLessThanOrEqual(150); expect(howOf(q.kind, q).length).toBeGreaterThan(20); expect(npcById(q.by!), q.id).toBeTruthy(); }
   });
   it('führt immer zum Boss, gleich wie man wählt und wie oft man scheitert, und stellt nie zweimal dieselbe Art hintereinander', () => {
     for (let seed = 0; seed < 40; seed++) {

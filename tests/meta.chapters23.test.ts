@@ -8,6 +8,7 @@ import { Rng } from '../src/core/rng';
 import { ADOPTED, CHAPTERS, adoptedFlag, questsOf } from '../src/data/chapters';
 import { HUB_NPCS } from '../src/data/npcs';
 import { usePace } from '../src/data/pace';
+import { QUEST_GRIT } from '../src/data/stages';
 import { gateOpen } from '../src/data/story/types';
 import { chapterRuns, chapterView, questFlags, questFor } from '../src/meta/chapters';
 import { newCharacter, newProfile } from '../src/meta/profile';
@@ -69,6 +70,6 @@ describe.each(MINE)('Kapitel %s', (region, before) => {
 it('Übergang: Reesa erklärt einem weiteren Spielstand einmal die Aufträge, passend zu seinem Stand', () => {
   const t = HUB_NPCS[0]!.talks.find((o) => o.id === 'talk_veyra_requests')!, on = (...f: string[]) => gateOpen(t, new Set(['talk_veyra_start', ...f]), new Set());
   expect(on()).toBe(false); expect(on(ADOPTED)).toBe(true); expect(on(ADOPTED, 'boss_eclipse_heart')).toBe(false);
-  for (const c of Object.values(CHAPTERS)) expect(t.steps.shards!.alt!.map((a) => a[0]), c.region).toContain(`due_${c.boss.id}`);
+  for (const c of Object.values(CHAPTERS)) if (!(c.region in QUEST_GRIT) /* beginnen erst nach dem Herz der Eclipse, dann ist diese Erklärung vorbei */) expect(t.steps.shards!.alt!.map((a) => a[0]), c.region).toContain(`due_${c.boss.id}`);
   const gate = HUB_NPCS.find((n) => n.id === 'talla')!.talks.find((o) => o.id === 'talk_talla_gate')!, had = new Set(['done_valtheris_seals']); expect(gateOpen(gate, had, had)).toBe(true); expect(gateOpen(gate, new Set([...had, adoptedFlag('valtheris')]), had)).toBe(false);
 });
