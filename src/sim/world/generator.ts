@@ -15,6 +15,7 @@ import { carveVault, planSides, populate, sprinkle } from './gen/populate';
 import { REGION_GENS } from './gen/regions';
 import type { RegionGen, RoomModule } from './gen/regions/types';
 import { RoomCtx, Stage } from './gen/stage';
+import { makeRoom } from './gen/room';
 import { finalize, spread } from './gen/validate';
 import { withCloths } from './early';
 import { withDoor } from './gen/annex';
@@ -88,7 +89,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   }
   sprinkle(c, plan, ctx, region); spread(c);
   g.finish(c, plan); if (site) openView(c);
-  finalize(c, plan, g.gate, g.base); if (site) questTrails(spec.quest!, c, plan, marks); if (site) beatWays(spec.quest!, region, c, plan, marks, plan.byKey[site.end] ?? plan.start); c.tone(...g.glow);
+  finalize(c, plan, g.gate, g.base); const shut = c.gates.length; if (site) questTrails(spec.quest!, c, plan, marks); if (site) beatWays(spec.quest!, region, c, plan, marks, plan.byKey[site.end] ?? plan.start); if (c.gates.length > shut) makeRoom(c, c, { around: c.gates.slice(shut) }); /* Tore der Abläufe kommen als Letztes: Was in ihnen steckt, weicht */ c.tone(...g.glow);
 
   const s = plan.start, b = plan.boss, first = plan.rooms[s.links[0]!]!;
   return {
