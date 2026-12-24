@@ -13,6 +13,8 @@ const { questText, CHAPTERS } = await server.ssrLoadModule('/src/data/chapters/i
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let code = 0;
 /** Drückt jeden Knopf, den der Auftrag anbietet, so lange, bis er verschwindet. „Auftrag aufgeben“ lässt ein Spieler stehen. */
 class Player extends Quest {
+  /** Kommt er an einen Fund nicht heran, lässt er ihn liegen: Nach dem Sieg geht Liegengebliebenes von selbst an den Spieler. */
+  constructor(t, log) { super(t, log); const walk = t.walk.bind(t); t.walk = async (to, o = {}) => { if (o.near !== 0.8) return walk(to, o); try { return await walk(to, o); } catch (e) { if (!/nicht rechtzeitig|Bleibt hängen/.test(e.message)) throw e; log(`Fund liegen gelassen: ${e.message}`); return 'da'; } }; }
   async use() {
     const f = await this.t.find('.t-pill.on'); if (!f?.free) return false; const label = () => this.page.evaluate(() => document.querySelector('.t-pill.on')?.innerText.split('\n')[0] ?? ''), text = await label(), key = text.replace(/\d+/g, '');
     if (/aufgeben|rasten/i.test(text) || (this.used[key] ?? 0) > 8) return false; if (/Heimkehren/.test(text) && !(await world(this.page, (app, s) => s.state.run.quest.complete))) return false;
