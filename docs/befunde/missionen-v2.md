@@ -17,8 +17,9 @@ Zweig `claude/eclipse-v2-ablaeufe`, Vertrag: `docs/MISSIONEN.md`.
 | Jeder Ablauf außer `guard` in jedem der fünf Gebiete, Bot allein, Art Spurensuche | 53 von 55 geschafft. Gescheitert: `ally` in der Zitadelle, `levers` in den Aschelanden |
 | `ally` und `levers` nach der Korrektur, alle fünf Gebiete | 10 von 10 |
 | Dauer je Ablauf beim Bot | meist 20 bis 110 s, am dritten Ziel der alten langen Karten bis 160 s; ein Ausreißer von 276 s, weil der Bot den Raum verließ (vor der Korrektur) |
+| Schwere, Dunkle Stunde in der Zitadelle, vier Klassen mit je vier Startwerten | `levers` 13 von 16, `winch` 14 von 16, ohne Ablauf 13 von 16: Die Abläufe machen es nicht schwerer |
 | Bergung, Geleit, Halten, Siegel mit je drei Abläufen; Jagd mit `duel`, `lure`, `nest` in zwei Gebieten | alle geschafft |
-| `tests/quests.beats.run.test.ts` | 33 Läufe: allein, zu viert (4), Umzug (3), Dazukommen (3), gleicher Verlauf |
+| `tests/quests.beats.run.test.ts` | 33 Prüfungen: allein (nach einer Niederlage zählt ein zweiter Startwert), zu viert (4), Umzug (3), Dazukommen (3), gleicher Verlauf |
 | Bilder im echten Browser | hoch und quer, siehe unten; Werkzeug `e2e/ablaeufe.mjs` |
 
 ![quer](missionen-v2-quer.jpg)
