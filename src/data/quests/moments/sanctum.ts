@@ -14,7 +14,7 @@ type At = { x: number; z: number };
 const last = (w: World) => markRooms(w).at(-1)!;
 const foes = (w: World, at: At, r: number): Actor[] => w.query(at.x, at.z, r, (a) => a.team === 'foes' && !a.dead);
 /** Läuft im Raum die letzte Welle und steht sie schon? */
-const lastWave = (w: World, roomId: number): boolean => { const f = fightIn(w, roomId); return !!f && f.active && f.wave >= f.waves.length - 1 && !f.waiting.length && f.ids.filter((i) => { const a = w.actor(i); return !!a && !a.dead; }).length > 1; };
+const lastWave = (w: World, roomId: number): boolean => { const f = fightIn(w, roomId); return !!f && f.active && f.wave >= f.waves.length - 1 && f.ids.some((i) => { const a = w.actor(i); return !!a && !a.dead; }); };
 /** Die Beute steht im letzten Raum und hat höchstens noch diesen Anteil ihres Lebens */
 const cornered = (share: number) => (w: World): boolean => { const a = w.actor(w.state.run.bossId), m = w.mem.hunt; return !!a && !a.dead && m?.at === markRooms(w).length - 1 && a.hp <= a.stats.maxHp * share; };
 const prey = (w: World) => w.actor(w.state.run.bossId);

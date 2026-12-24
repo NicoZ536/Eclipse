@@ -121,7 +121,7 @@ export function targetGate(w: World, i: Interactable): boolean | null { const b 
 export function beatCan(w: World, i: Interactable, by: Actor): boolean { const b = beatAt(w, i.data.beat), d = b && defOf(b); return !!d?.use && b!.phase === 'run' && i.state !== 2 && (d.can?.(w, b!, i, by) ?? true); }
 export function beatUse(w: World, i: Interactable, by: Actor) { const b = beatAt(w, i.data.beat); if (b) defOf(b).use?.(w, b, i, by); }
 /** Was der laufende Ablauf in der Auftragszeile sagt */
-export function beatAim(w: World): QuestAim | null { const b = beatHere(w), a = b && defOf(b).aim?.(w, b); return a ? { ...a, own: true } : null; }
+export function beatAim(w: World): QuestAim | null { const b = beatHere(w); if (b && targetOf(w, b)?.state === 1) return null; /* Die Last wird schon getragen: Jetzt führt die Bergung zum Wagen */ const a = b && defOf(b).aim?.(w, b); return a ? { ...a, own: true } : null; }
 /** Läuft hier etwas, in das niemand hineinplatzen sollte? (world/quiet.ts) */
 export const beatBusy = (w: World): boolean => memo(w).some((b) => b?.phase === 'run' && !defOf(b).calm && w.players.some((p) => w.isAlive(p) && inRoom(b.room, p, 8)));
 
