@@ -83,20 +83,22 @@ Gemessen mit `tests/quests.career.ts`: je Klasse eine ganze Laufbahn auf echten 
 
 | Kapitel | Läufe | Level | Wächter | Arkanist | Schattenläufer | Seelenrufer | Mittel je Kapitel |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| 1 Wälder, mit Anfang | 11 | 2 → 6 | 2,7 | 2,4 | 2,4 | 2,4 | 2,5 Std. |
-| 2 Valtheris | 26 | 6 → 13 | 6,6 | 5,6 | 5,7 | 5,7 | 5,9 Std. |
-| 3 Heiligtum | 26 | 13 → 19 | 6,5 | 5,4 | 5,3 | 5,9 | 5,8 Std. |
-| 4 Aschelande | 26 | 19 → 24 | 6,2 | 5,5 | 5,4 | 5,7 | 5,7 Std. |
-| 5 Zitadelle | 26 | 24 → 28 | 5,8 | 5,3 | 4,9 | 5,2 | 5,3 Std. |
-| **Ende der Handlung** | 115 | 28 | **27,7** | **24,1** | **23,7** | **24,8** | **25,1 Std.** |
+| 1 Wälder, mit Anfang | 11 | 2 → 6 | 2,3 | 2,1 | 2,2 | 2,2 | 2,2 Std. |
+| 2 Valtheris | 26 | 6 → 11 | 6,2 | 5,0 | 5,1 | 5,2 | 5,4 Std. |
+| 3 Heiligtum | 26 | 11 → 16 | 6,0 | 5,1 | 5,0 | 5,2 | 5,3 Std. |
+| 4 Aschelande | 26 | 16 → 21 | 6,4 | 5,6 | 5,2 | 5,5 | 5,7 Std. |
+| 5 Zitadelle | 26 | 21 → 25 | 6,7 | 5,9 | 5,3 | 5,5 | 5,9 Std. |
+| **Ende der Handlung** | 115 | 25 | **27,6** | **23,8** | **22,8** | **23,6** | **24,4 Std.** |
 
-Niederlagen dabei: 0, 0, 1 und 0. Es ist je Klasse eine Laufbahn, einzelne Niederlagen mehr oder weniger sind Zufall. **Nicht enthalten:** freie Expeditionen, Erkunden abseits des Wegs, Gruppen, Menschen, die öfter verlieren. Kein Mensch ist gemessen; mit einem Drittel Unsicherheit liegt die Spanne bei 18 bis 35 Stunden. „Rund 30“ ist damit plausibel, aber nicht bewiesen.
+Stand nach den eigenen Karten je Auftrag (`docs/MISSIONEN.md`). Vorher waren es 25,1 Stunden und Level 28: Auf den kürzeren Karten stehen weniger, dafür zähere Gegner, und Erfahrung gibt es je Gegner. Level 30 fällt damit erst in die Etappen nach der Geschichte. Zahlen je Auftrag: `docs/befunde/missionen-v9.md`.
+
+Niederlagen dabei: 0, 2, 0 und 0. Es ist je Klasse eine Laufbahn, einzelne Niederlagen mehr oder weniger sind Zufall. **Nicht enthalten:** freie Expeditionen, Erkunden abseits des Wegs, Gruppen, Menschen, die öfter verlieren. Kein Mensch ist gemessen; mit einem Drittel Unsicherheit liegt die Spanne bei 18 bis 35 Stunden. „Rund 30“ ist damit plausibel, aber nicht bewiesen.
 
 **Strahl der Eclipse-Akolythen:** Der Arkanist verlor in der Zitadelle früher fünfmal. Rund 45 % seines Schadens kam von diesem Strahl: Er folgte dem Ziel bis zum Schuss, auf acht Meter schneller, als ein Held läuft. In den Kapiteln steht die Richtung jetzt 0,2 s vor dem Treffer fest (`beamLock`). In 157 Läufen blieb eine Niederlage, vorher waren es 5 in 108. Auch die anderen Klassen nehmen dadurch etwas weniger Schaden, sie verloren dort aber vorher wie nachher keinen Lauf. Weniger Arkan-Resistenz des Akolythen und mehr Leben für den Arkanisten halfen nicht und sind verworfen.
 
 **Gruppen:** In Aufträgen treffen sie auf kleinere Trupps (`aid` in `src/sim/party.ts`). Zusammen mit dem Zuschlag dieser Fassung gewinnen in Aschelande und Zitadelle zwei Bots 130 von 144 Läufen, viermal dieselbe Klasse 132 von 144. Schwach zu zweit: Dunkle Stunde (11 von 16) und Siegel (12 von 16). Läufe zu zweit dauern rund ein Viertel kürzer, eine ganze Laufbahn zu zweit ist nicht gemessen.
 
-**Stellschrauben** (`src/data/pace.ts`): `CHAPTER_QUESTS` für die Zahl der Läufe (ein Auftrag mehr je Etappe in Kapitel 2 bis 5 sind rund 4,5 Stunden), `quest` für Leben und Zahl der Gegner in Aufträgen (Bosse und Zwischengegner halb, Eliten gar nicht, Schützlinge halten im selben Maß mehr aus, in Gruppen gelten nur drei Zehntel des Zuschlags, weil `PARTY` dort schon mehr und zähere Gegner stellt) und für die Fundchance. Schritte der Geschichte laufen über den ganzen Grundriss (`QuestSpec.long`), freie Aufträge über einen Ausschnitt.
+**Stellschrauben** (`src/data/pace.ts`): `CHAPTER_QUESTS` für die Zahl der Läufe (ein Auftrag mehr je Etappe in Kapitel 2 bis 5 sind rund 4,5 Stunden), `quest` für Leben und Zahl der Gegner in Aufträgen (Bosse und Zwischengegner halb, Eliten gar nicht, Schützlinge halten im selben Maß mehr aus, in Gruppen gelten nur drei Zehntel des Zuschlags, weil `PARTY` dort schon mehr und zähere Gegner stellt) und für die Fundchance. Seit dem Umbau der Karten stehen dort `foeHp` 2,2 und `foes` 1,25, im Heiligtum gilt nur ein Teil des Zuschlags auf das Leben (`ease`). Jeder Auftrag hat seine eigene Karte, Schritte der Geschichte haben mehr Kampf und Ablauf statt mehr Weg.
 
 **Neues alle 15 bis 20 Minuten** braucht rund 105 Anlässe. Vorhanden sind etwa 175, wenn sie einzeln kommen: 28 Level, 11 Fähigkeiten und Gegenstände, 12 Ausbauten, 48 Gespräche, 7 Bilder am Feuer, 19 Ereignisse, 10 Elitemerkmale, 29 Schritte und Wünsche, 10 Zwischengegner und Bosse. **Großes alle zwei bis drei Stunden:** Zwischengegner in der Mitte, Boss am Ende, dazwischen Fähigkeit oder Ausbaustufe.
 

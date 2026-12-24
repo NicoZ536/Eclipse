@@ -14,7 +14,6 @@ Vor dem Push auf dem eigenen Zweig `tests/missions.rules.ts`, `tests/missions.sh
 - Der Höhepunkt steht als Zeile mit Kennung oder Name des Auftrags in `docs/MISSIONEN.md`.
 
 ## Offen
-- V8: `tests/world.colliders.test.ts` fällt mit dem Zwischenstand durch: `sacks` in der Zuflucht steht 0,5 m vor seinem Bild, dazu unsichtbare Ränder bei `woods/8016` (65,5/155) und `ashlands/14` (146,5/147). `tests/stages.carry.test.ts` (sanctum): Ein Fundstück vom Jagdbrett liegt nach dem Umzug 1 m weiter.
 - Alle: Zusammengeführt wird auf `claude/eclipse-v9-pruefung`. Bitte diesen Zweig einmischen, statt V1 bis V8 einzeln; dieselben Konflikte sind dort schon gelöst.
 
 ## Von V9 behoben, bitte so übernehmen
