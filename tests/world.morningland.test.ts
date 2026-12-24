@@ -1,6 +1,7 @@
 /** Kartenbau im Land im Morgen: Räume, Lichtplätze, Webhaus, Wintergarten und Erreichbarkeit über viele Startwerte. */
 import { describe, expect, it } from 'vitest';
 import '../src/data/events';
+import { SOLID } from '../src/contracts/ids';
 import type { Interactable, LevelMap, MapSpec } from '../src/contracts/sim';
 import { bodiesOf, bodyDist } from '../src/sim/colliders';
 import { eventDef } from '../src/sim/world/events/registry';
@@ -26,7 +27,7 @@ const freeIn = (m: LevelMap, at: { x: number; z: number }, R: number, r: number)
 describe('Land im Morgen: Karte', () => {
   it('bietet genug handgebaute Räume und Wege mit eigenen Namen', () => {
     const sides = Object.values(morningland.sides).flat(), all = [...morningland.fights, ...morningland.keys, ...sides, morningland.start, morningland.camp, morningland.secret, morningland.boss, morningland.mini!];
-    expect(morningland.fights.length).toBe(25); expect(morningland.keys.length).toBe(5); expect(sides.length).toBe(20); expect(new Set(all.map((r) => r.name)).size).toBe(all.length); expect(all.length).toBe(55); expect(new Set(WAYS.map((w) => w.name)).size).toBe(16); expect(LAYOUTS.morningland.map((l) => l.name)).toEqual(['Bachtal', 'Obsthang']);
+    expect(morningland.fights.length).toBe(30); expect(morningland.keys.length).toBe(6); expect(sides.length).toBe(23); expect(new Set(all.map((r) => r.name)).size).toBe(all.length); expect(all.length).toBe(64); expect(new Set(WAYS.map((w) => w.name)).size).toBe(16); expect(LAYOUTS.morningland.map((l) => l.name)).toEqual(['Bachtal', 'Obsthang']);
     const seen = new Set(maps.flatMap((m) => m.rooms.map((r) => r.name))); expect(all.filter((r) => !seen.has(r.name)).map((r) => r.name)).toEqual([]);
   });
   it('ist deterministisch', () => { for (const s of [1, 5, 77]) expect(pack(generateLevel(spec(s)))).toBe(pack(generateLevel(spec(s)))); });
@@ -67,8 +68,13 @@ describe('Land im Morgen: Lichtplätze', () => {
       let lit = 0; for (let d = 1; d <= 6; d++) { const p = ahead(i, d); if (!m.solid[Math.floor(p.z) * m.w + Math.floor(p.x)]) lit++; } expect(lit, `${at} Licht ins Leere`).toBeGreaterThanOrEqual(i.data.of ? 3 : 5); }
   }));
   it('Kampfräume werden zu einem guten Teil hell, sobald alles offen ist', () => {
-    let sum = 0, count = 0; each((m) => { for (const r of m.rooms.filter((o) => o.type === 'combat' || o.type === 'elite')) { const l = own(m).filter((i) => i.roomId === r.id); let lit = 0, all = 0; for (let z = -r.r; z <= r.r; z++) for (let x = -r.r; x <= r.r; x++) { if (Math.hypot(x, z) > r.r || m.solid[Math.floor(r.z + z) * m.w + Math.floor(r.x + x)]) continue; all++; const p = { x: r.x + x, z: r.z + z }; if (l.some((i) => { if (i.kind === 'sun_cloth') return gap(i, p) < 8; const dx = p.x - i.x, dz = p.z - i.z, f = dx * Math.sin(i.rot) + dz * Math.cos(i.rot), q = dx * Math.cos(i.rot) - dz * Math.sin(i.rot); return f > 0 && f < 16 && Math.abs(q) < 2; })) lit++; } sum += lit / all; count++; } });
-    expect(sum / count).toBeGreaterThan(0.62); console.info(`hell bei voller Sonne: ${(100 * sum / count).toFixed(0)} %`);
+    const byRoom = new Map<string, number[]>(); let sum = 0, count = 0; each((m) => { for (const r of m.rooms.filter((o) => o.type === 'combat' || o.type === 'elite')) { const l = own(m).filter((i) => i.roomId === r.id); let lit = 0, all = 0; for (let z = -r.r; z <= r.r; z++) for (let x = -r.r; x <= r.r; x++) { if (Math.hypot(x, z) > r.r || m.solid[Math.floor(r.z + z) * m.w + Math.floor(r.x + x)]) continue; all++; const p = { x: r.x + x, z: r.z + z }; if (l.some((i) => { if (i.kind === 'sun_cloth') return gap(i, p) < 8; const dx = p.x - i.x, dz = p.z - i.z, f = dx * Math.sin(i.rot) + dz * Math.cos(i.rot), q = dx * Math.cos(i.rot) - dz * Math.sin(i.rot); return f > 0 && f < 16 && Math.abs(q) < 2; })) lit++; } sum += lit / all; count++; const list = byRoom.get(r.name) ?? []; list.push(lit / all); byRoom.set(r.name, list); } });
+    expect(sum / count).toBeGreaterThan(0.62); for (const [room, l] of byRoom) expect(l.reduce((a, b) => a + b, 0) / l.length, room).toBeGreaterThan(0.6); console.info(`hell bei voller Sonne: ${(100 * sum / count).toFixed(0)} %`);
+  });
+  it('Räume mit eigenem Gelände behalten es auch nach Wegen und Lichtplätzen', () => {
+    const inside = (m: LevelMap, r: LevelMap['rooms'][number], R: number, fill: number) => { let n = 0; for (let z = -R; z <= R; z++) for (let x = -R; x <= R; x++) if (Math.hypot(x, z) <= R) { const i = Math.floor(r.z + z) * m.w + Math.floor(r.x + x); if (m.solid[i] && m.fill[i] === fill) n++; } return n; }, count = (m: LevelMap, r: LevelMap['rooms'][number], kind: string, R: number) => m.props.filter((p) => p.kind === kind && gap(p, r) < R).length;
+    const own: Record<string, (m: LevelMap, r: LevelMap['rooms'][number]) => number> = { 'Steg am Mühlwehr': (m, r) => inside(m, r, 10, SOLID.water) / 20, 'Insel im Seerosenteich': (m, r) => inside(m, r, 10, SOLID.water) / 40, 'Der alte Kornspeicher': (m, r) => inside(m, r, 9, SOLID.wall) / 16, 'Hof am Taubenhaus': (m, r) => count(m, r, 'farmhouse', 0.5), 'Irrgarten des Sommerhauses': (m, r) => count(m, r, 'fence', 11) / 8, 'Kreuzgang hinter der Kapelle': (m, r) => (count(m, r, 'pillar', 10) + count(m, r, 'pillar_broken', 10)) / 5 };
+    /* Wo vier Wege zusammenlaufen, bleibt weniger stehen, aber nie nichts */ const met = new Map<string, number[]>(); each((m, n) => { for (const r of m.rooms) if (own[r.name]) { const v = own[r.name]!(m, r); met.set(r.name, [...(met.get(r.name) ?? []), v]); expect(v, `${n} ${r.name}`).toBeGreaterThanOrEqual(0.6); } }); expect(met.size).toBe(6); for (const [k, l] of met) expect(l.reduce((a, b) => a + b, 0) / l.length, k).toBeGreaterThanOrEqual(k === 'Hof am Taubenhaus' ? 1 : 1.3);
   });
   it('jedes Ereignis hat seinen Raum', () => { const seen = new Set(maps.flatMap((m) => m.rooms.flatMap((r) => r.tags.filter((t) => t.startsWith('event:morning_')).map((t) => t.slice(6))))); expect([...seen].sort()).toEqual(['morning_beekeeper', 'morning_farewell', 'morning_rooster', 'morning_shutters', 'morning_sleepers', 'morning_sundial', 'morning_swing']); expect(eventDef('morning_lantern')).toBeDefined(); });
 });

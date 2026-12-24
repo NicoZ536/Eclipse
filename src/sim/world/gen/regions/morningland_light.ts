@@ -23,7 +23,7 @@ const free = (c: MapCanvas, p: Pt, rot: number) => { const f = around(p, rot, ST
 
 // ------------------------------------------------------------ Raumformen
 export interface Yard { rot: number; half: number; fill: number }
-/** Räume mit Mauern oder Hecke: Dort lehnt sich kein Haus an */ export const walled = new WeakSet<object>();
+/** Räume mit Mauern, Hecke oder Wasser: Dort gräbt der Blickfang keine Nische */ export const walled = new WeakSet<object>();
 /** Gerade gefasster Raum: gemauerter Saal, Hof oder Garten hinter einer Hecke (`fill`) */
 export function yard(x: RoomCtx, ground: number, o: { cut?: number; rot?: number; fill?: number; rough?: number } = {}): Yard {
   const { c, room: r } = x, rot = o.rot ?? x.exits[0]!, fill = o.fill ?? SOLID.wall, half = r.r * 0.92, box = sdBox(r.x, r.z, half, half, rot, r.r * (o.cut ?? 0.3)), reach = r.r + 6;
@@ -59,7 +59,7 @@ export function panes(x: RoomCtx, y: Yard, n: number) {
       for (let lx = -y.half * 0.6; lx <= y.half * 0.6; lx += 0.75) {
         // Bis an die Mauer heran: Dahinter muss wirklich eine stehen
         for (const lz of [-0.1, 0.35, 0.8]) {
-          const p = s.w(lx, lz), wallAt = (o: number) => { const b = s.w(lx + o, lz - 1.3), i = c.idx(b.x, b.z); return !!c.solid[i] && c.fill[i] === y.fill; }; if (!c.open(p.x, p.z) || ![-1.4, 0, 1.4].every(wallAt) || !free(c, p, s.rot)) continue; if (ways.some((q) => dist(q.x, q.z, p.x, p.z) < 3.1)) break;
+          const p = s.w(lx, lz), wallAt = (o: number) => { const b = s.w(lx + o, lz - 1.3), i = c.idx(b.x, b.z); return !!c.solid[i] && c.fill[i] === y.fill; }; if (!c.open(p.x, p.z) || ![-1.4, 0, 1.4].every(wallAt) || !free(c, p, s.rot)) continue; if (ways.some((q) => dist(q.x, q.z, p.x, p.z) < 3.1) || lit.some((o) => dist(o.x, o.z, p.x, p.z) < 3)) break; if ([1.8, 2.8, 3.8, 4.8, 6].some((d) => { const q = around(p, s.rot, d); return !c.open(q.x, q.z); })) break;
           const v = Math.cos(a - BACK) * 0.8 - Math.abs(lx) * 0.05 + (lit.length ? Math.min(...lit.map((o) => Math.min(dist(o.x, o.z, p.x, p.z), dist(glow(o).x, glow(o).z, glow({ kind: 'sun_shutter', ...p, rot: s.rot }).x, glow({ kind: 'sun_shutter', ...p, rot: s.rot }).z)))) * 0.5 : 0); if (v > top) { top = v; best = p; turn = s.rot; } break;
         }
       }
@@ -73,7 +73,7 @@ export function house(s: Stage, o: { lx?: number; scale?: number; back?: number;
   const c = s.c, id = s.roomId + 1, k = o.scale ?? 1, lx = o.lx ?? 0;
   for (const back of [0, 0.8, 1.6, 2.4, 3.2]) {
     const z = (o.back ?? -1.6) - back, p = s.w(lx, z), reach = 3.4 * k; if (!c.inside(p.x, p.z, reach + 3)) continue; let ok = true;
-    const box = sdBox(p.x, p.z, 3.4 * k, 2.9 * k, s.rot); c.each(sdCircle(p.x, p.z, reach + 1.2), p, reach + 2, 0, (i) => { if (!c.solid[i] && c.owner[i] !== id) ok = false; }); if (!ok) continue;
+    const box = sdBox(p.x, p.z, 3.4 * k, 2.9 * k, s.rot); if (c.interactables.some((i) => { const q = i.kind === 'sun_shutter' ? around(i, i.rot, STEP) : i; return isCover(i) && box(q.x, q.z) < 1.5; })) continue; /* nie vor einen anderen Lichtplatz */ c.each(sdCircle(p.x, p.z, reach + 1.2), p, reach + 2, 0, (i) => { if (!c.solid[i] && c.owner[i] !== id) ok = false; }); if (!ok) continue;
     c.each(box, p, reach + 2, 0, (i) => { if (c.solid[i]) { c.solid[i] = 0; c.fill[i] = SOLID.none; c.ground[i] = o.ground ?? G.dirt; c.owner[i] = id; } });
     const q = s.put('farmhouse', lx, z, 0, { scale: k }); if (q?.kind === 'farmhouse') return q; if (q) return null;
   }
