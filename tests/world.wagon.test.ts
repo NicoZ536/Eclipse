@@ -59,6 +59,11 @@ describe('Der Wagen', () => {
     expect(Math.abs(n.mem.salvage.wagon.s - s)).toBeLessThan(3); expect(dist(n.mem.salvage.cart.x, n.mem.salvage.cart.z, m.cart.x, m.cart.z)).toBeLessThan(3); expect(n.mem.salvage.last).toBe(false);
   });
 });
+describe('Der Wagen und die Abläufe', () => {
+  it.each([['clues,levers,falling', 'valtheris'], ['sleepers,runner,winch', 'woods'], ['nest,ally,duel', 'sanctum'], ['lure,bridge,runner', 'citadel']] as const)('%s: jede Last kommt auf den Wagen', (beats, region) => {
+    const r = playRun({ region, seed: 101, cls: 'guardian', level: probeSpec('salvage', region).level + 3, maxMin: 20, quest: probeSpec('salvage', region, { beats: beats.split(',') }) }); expect(r.stuck).toBe(''); expect(r.w.state.run.quest!.done).toBe(3); expect(r.phase).toBe('victory');
+  }, 60000);
+});
 describe('Das Ende liegt vorn', () => {
   it.each(['salvage', 'escort', 'free', 'hold'] as const)('%s: Das Portal geht im letzten Raum auf, und der Pfeil schickt niemanden zurück', (kind) => {
     let back = 0, most = 0, where = ''; const [region] = PROBES[kind === 'free' ? 3 : 0]!, r = playRun({ region, seed: 101, cls: 'arcanist', level: probeSpec(kind, region).level + 2, maxMin: 20, quest: probeSpec(kind, region), watch: (w) => { const l = laneOf(w); if (!l) return; const q = questOf(w); most = l.stops[q.done] ?? 0; /* bis hierher ist alles erledigt */ const g = w.state.run.goal; if (g && w.state.tick % 10 === 0 && most - nearestOn(l, g) > back) { back = most - nearestOn(l, g); where = `${Math.round(w.state.time)} s, erledigt bis ${Math.round(most)} m: ${w.state.run.objective}`; } } });
