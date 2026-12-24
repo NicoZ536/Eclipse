@@ -2,4 +2,5 @@
 import './ashlands';
 import './citadel';
 import './sanctum';
+import './valtheris';
 import './woods';

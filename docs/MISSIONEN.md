@@ -129,6 +129,13 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 - `valtheris_tools`: Brannoc steht seinem toten Altgesellen gegenüber.
 - `valtheris_beacon`: Der Glöckner kommt mit auf den Hügel und kämpft am großen Feuer.
 - `valtheris_shields`: Der tote Zeugmeister gibt ohne Unterschrift nichts heraus.
+- `valtheris_theatre`: Mitten im letzten Kampf fällt der Vorhang, und der Schauspieler verbeugt sich.
+- `valtheris_printers`: Eine riesige Papierrolle reißt sich los und wickelt die Verlorenen ein.
+- `valtheris_wine`: Das Riesenfass platzt, und die Angreifer torkeln für den Rest des Kampfs.
+- `valtheris_gate`: Mit jeder Welle laufen mehr der vierzig Leute durch das offene Tor.
+- `valtheris_aqueduct`: Mit jedem geschlossenen Riss spuckt ein weiterer Wasserspeier auf die Gegner.
+- `valtheris_toys`: Drei Riesenkreisel tanzen durch das Lager und werfen die Verlorenen um.
+- `valtheris_court`: Der tote Anwalt ruft „Einspruch!“, und der Richter verliert mitten in der Anklage den Faden.
 - `valtheris_corvin`: Ein Dieb flieht mit einer Kiste voller Socken.
 - `sanctum_gravedigger`: Aus drei Särgen steigen drei Totengräber, aber nur einer ist echt.
 - `sanctum_books`: Das Dach des runden Lesesaals kommt herunter.

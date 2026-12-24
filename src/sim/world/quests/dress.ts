@@ -73,6 +73,20 @@ const VIGNETTES: Record<string, Vignette> = {
   valtheris_beacon: set([G.dirt, 2.8], [['cart', -2.8, -1.2, 0.7, 0.9], ['crate', 2.3, -1.1, 0.3, 0.9], ['urn', 1.7, -1.7], ['log', 2.7, 0.3, 1.3, 0.75, 1], ['stump', -1.8, 0.7, 0, 0.7]]),
   /** Waffenkammer der Stadtwache */
   valtheris_shields: set([G.stone, 2.8], [['weapon_rack', -2.3, -0.8, 0.4], ['weapon_rack', 2.3, -0.9, -0.4], ['banner', -0.9, -2, 0.1], ['banner', 1, -2, -0.1], ['barrel', 3, 0.1, 0, 0.9]]),
+  /** Requisitenecke: Hier wartet der Hofschauspieler auf seinen Auftritt */
+  valtheris_theatre: set([G.wood, 3], [['crate', -2.4, -1, 0.4, 0.9], ['table', 2.4, -1, -0.3, 0.9], ['urn', 1.4, -1.8], ['banner', -0.9, -2.2, 0.1]], ['candles', 1.6, 0.4]),
+  /** Setzerplatz mit Bögen, die noch trocknen */
+  valtheris_printers: set([G.wood, 2.8], [['book_pile', -2.2, -0.8, 0.3], ['book_pile', 2.3, -1, 1], ['barrel', 2.8, 0.1, 0, 0.8], ['crate', -2.7, 0.4, 0.5, 0.8]], ['candles', 1.4, 0.5]),
+  /** Lagerplatz im Weinkeller */
+  valtheris_wine: set([G.stone, 2.8], [['crate', 2.4, -1, 0.4, 0.8], ['urn', -2.3, -0.8], ['sacks', 2.6, 0.4, 0.8, 0.8], ['table', 0.2, -2.3, 0, 0.8]], ['candles', -1.5, 0.6]),
+  /** Ersatzteile der Torwache */
+  valtheris_gate: set([G.dirt, 2.8], [['weapon_rack', -2.3, -0.9, 0.4], ['barrel', 2.2, -1], ['barrel', 2.9, -0.3, 0, 0.9], ['log', 1.6, -2.3, 0.2, 0.7, 1]]),
+  /** Das Wasser steht rund um den Riss */
+  valtheris_aqueduct: (s) => { s.paint(3, G.shallow, 1, 0, -0.3); s.paint(1.7, G.corrupted, 0.7); arc(s, 'rubble', 4, 2.4, { scale: 0.7 }); s.put('fern', -2.1, 0.4, 0, { scale: 0.8 }); s.put('fern', 2.2, 0.2, 1, { scale: 0.8 }); },
+  /** Puppen und Schaukelpferde, ordentlich aufgereiht */
+  valtheris_toys: set([G.wood, 2.8], [['statue', -2.1, -0.9, 0.3, 0.45], ['statue', -1.2, -1.8, 0.1, 0.45], ['statue', 2.1, -1, -0.3, 0.45], ['cart', 2.7, 0.2, -0.8, 0.5], ['table', 0.4, -2.5, 0, 0.8]], ['candles', -1.8, 0.5]),
+  /** Pult des Gerichtsschreibers */
+  valtheris_court: set([G.wood, 2.9], [['book_pile', -2.2, -0.7, 0.2], ['book_pile', 2.2, -0.8, 0.9], ['chain_pillar', -2.6, -2, 0.2, 0.75], ['chain_pillar', 2.6, -2, -0.2, 0.75]]),
 
   // ------------------------------------------------------------ Rückwege in frühere Gebiete (data/chapters/back)
   /** Holzplatz: gefällte Stämme, Sägebock */
