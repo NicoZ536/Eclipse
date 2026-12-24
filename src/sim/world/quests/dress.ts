@@ -134,6 +134,18 @@ const VIGNETTES: Record<string, Vignette> = {
   sanctum_boat: set([G.wood, 2.9], [['bridge_rail', 0, -2.3], ['barrel', -2.2, -0.8], ['barrel', -2.8, -0.1, 0.5, 0.9], ['crate', 2.3, -0.9, 0.4, 0.9], ['reeds', 2.8, 0.3], ['reeds', -1.4, -2]]),
   /** Herabgestürztes Tempeldach */
   sanctum_copper: set([G.stone, 2.9], [['pillar_broken', -2.6, -1, 0.3], ['rubble', 2.3, -0.9, 0, 0.9], ['rubble', 1.2, -2, 1, 0.8], ['log', -1, -2.3, 0.3, 0.8, 1], ['vines', 2.6, 0.3]]),
+  /** Geschmückter Platz, an dem gefeiert werden sollte */
+  sanctum_wedding: set([G.moss, 2.9], [['garden_bench', -2.6, -1, 0.4], ['flower_bed', 2.4, -1.1], ['flower_bed', 1.4, -2.1], ['flower_bed', -1.3, -2.2], ['urn', 2.8, 0.2]], ['candles', -1.7, 0.6]),
+  /** Orgelwerk: Rohre und ein Haufen loser Pfeifen */
+  sanctum_organ: set([G.wood, 2.8], [['pipes', 0, -2.4], ['chain_pillar', -2.6, -1, 0.2, 0.8], ['barrel', 2.4, -1], ['rubble', 2.5, 0.4, 0, 0.7]]),
+  sanctum_blankets: set([G.wood, 2.8], [['bunk', -2.8, -1, 0.3], ['sacks', 2.2, -1.2, 0.4], ['urn', 2.8, -0.2]], ['candles', 1.5, -1.9]),
+  /** Der alte Brunnenplatz: Bank, Tafel, verlorene Münzen */
+  sanctum_wells: set([G.tile, 2.8], [['rune_stone', -2.5, -1, 0.3, 0.9], ['garden_bench', 2.7, -1.2, -0.4], ['urn', -1.7, 0.6, 0, 0.8]], ['candles', 1.8, 0.5]),
+  sanctum_cook: set([G.tile, 2.9], [['table', -2.4, -0.9, 0.3], ['barrel', 2.2, -1.1], ['sacks', 2.9, -0.2, 0.5], ['urn', -1.6, 0.5]], ['candles', 0.4, -1.7]),
+  /** Holz und Siedegerät am Rand eines Beckens */
+  sanctum_salt: set([G.tile, 2.8], [['barrel', -2.4, -1], ['sacks', 2.3, -1.1, 0.3], ['crate', 2.9, -0.2, 0.6, 0.8]]),
+  /** Zeichentisch und Fernglas unter dem Riss */
+  sanctum_stars: set([G.corrupted, 2.8], [['lectern', -2.4, -0.9, 0.3], ['book_pile', 2.3, -1], ['obelisk', 0.2, -2.6, 0, 0.8], ['rubble', 2.7, 0.3, 0, 0.7]]),
   /** Schwarzes Wasser rund um den Riss */
   sanctum_blackwater: (s) => { s.paint(3.2, G.shallow, 1, 0, -0.2); s.paint(2, G.corrupted, 1); arc(s, 'reeds', 5, 2.6); s.put('coral', -2.1, 0.3, 0, { scale: 0.7 }); s.put('bones', 1.5, 0.9); s.put('crystal_violet', 2.3, -0.2, 1, { scale: 0.5, light: false }); },
 

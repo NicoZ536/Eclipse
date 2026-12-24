@@ -20,7 +20,7 @@ const PACK = 4.5, HUNTERS = 9;
 export const SEAL_OF: Record<string, string> = {
   woods_thorns: 'des # Dornensiegels', woods_roots: 'der # Wurzel',
   valtheris_seals: 'des # Torsiegels', valtheris_banners: 'des # Banners', valtheris_knights: 'der # Gruft',
-  sanctum_bells: 'der # Glocke', sanctum_altars: 'des # Altars', sanctum_crystals: 'des # Kristalls',
+  sanctum_bells: 'der # Glocke', sanctum_altars: 'des # Altars', sanctum_crystals: 'des # Kristalls', sanctum_organ: 'des # Blasebalgs',
   ash_links: 'des # Kettenglieds', ash_arsenal: 'des # Waffenständers', ash_vents: 'des # Schlots', ash_urns: 'der # Urne',
   cit_anchors: 'des # Bolzens', cit_crystals: 'des # Kristalls', cit_poison: 'des # Giftkrugs', cit_altars: 'des # Altars',
 };

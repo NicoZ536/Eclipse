@@ -159,6 +159,13 @@ Eigene Abläufe: `flood` (die Flut steigt im Takt, trocken bleibt man nur auf de
 - `sanctum_copper` Eingestürztes Dach: Der letzte Dachbalken fällt auf die Angreifer.
 - `sanctum_blackwater` Schwarzes Becken: Aus dem Wasser steigt für jeden Helden sein eigener Schatten.
 - `sanctum_talla` Letzte Barrikade: Jonna, Pell und Oda stehen auf und kämpfen mit.
+- `sanctum_wedding` Kapellengarten: Das Paar gibt sich mitten im Kampf das Jawort und kämpft Seite an Seite weiter.
+- `sanctum_organ` Saal der Wasserorgel: Das Wasser drückt in die Orgelpfeifen, und Fontänen schleudern die Verfolger hoch.
+- `sanctum_blankets` Pilgerherberge: Die Wäscheleinen reißen, und die Angreifer tappen unter nassen Laken herum.
+- `sanctum_wells` Garten der Wunschbrunnen: Corvin wirft seinen ganzen Beutel hin, und die Gegner sammeln Münzen auf.
+- `sanctum_cook` Tempelküche: Der Koch kostet seine eigene Suppe, und ihm wird schlecht.
+- `sanctum_salt` Salzgärten: Das erste Salz ist fertig, und über den gestreuten Kreis kommt kein Toter.
+- `sanctum_stars` Sternenkuppel: Die geretteten Sterne lösen sich von der Decke und fallen auf die Gegner.
 - `ash_corals` Korallengarten: Die Heilkorallen blühen auf und schließen eure Wunden.
 - `ash_netman` Pfahldorf: Der Netzfischer verfängt sich im eigenen Netz.
 - `cit_divers` Taucherglocken: Die Kammer läuft voll; nur unter der großen Glocke bleibt es trocken.
