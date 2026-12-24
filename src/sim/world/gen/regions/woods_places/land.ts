@@ -1,5 +1,5 @@
 /** Orte auf festem Boden: Kloster, Grenzwall, Friedhof, Weiden, Obsthof, Straße, Klamm, Höhlen, Riesenbaum, Pilzgrund, Köhlerplatz, Schollen */
-import { GROUND as G, SOLID } from '../../canvas';
+import { BACK, GROUND as G, SOLID } from '../../canvas';
 import * as S from '../../scenes';
 import { lining, place } from '../shared';
 import * as T from '../woods_scenes2';
@@ -93,7 +93,7 @@ const plot = (w = 1, d = 1) => ({ k: 'box' as const, w, d, cut: 1.5, rough: 0.35
 export const orchard: Place = {
   track: 'earth', wide: 6, sight: { kind: 'apple_tree', size: 0.35, scale: 1.5 },
   land(c) { patch(c, SOLID.water, 80, 92, 7); patch(c, SOLID.cliff, 108, 26, 16); far(c, [['apple_tree', 40, 90, 0, 1.4], ['apple_tree', 78, 48, 1, 1.4], ['apple_tree', 82, 40, 2, 1.3], ['apple_tree', 32, 40, 2, 1.4]]); },
-  strew: { kinds: ['apple_tree', 'apple_tree', 'apple_tree', 'beehive', 'flower_bed'], gap: 5, chance: 0.75, rows: true, scale: [0.9, 1.15] }, mottle: [[G.field, 9, 0.62]],
+  strew: { kinds: ['apple_tree', 'apple_tree', 'apple_tree', 'apple_tree', 'beehive'], gap: 4.4, chance: 0.92, rows: true, scale: [0.9, 1.15] }, mottle: [[G.field, 9, 0.62]],
   forms: { S: plot(), A: plot(1.1, 0.95), B: plot(), C: plot(0.95, 1.1), F: plot(), D: plot(1.1, 1) },
   rooms: {
     S: room('Die Obstwiese', lay(1.8, [scene([G.grass, 2.4], [['apple_tree', 0, -0.8], ['beehive', -1.6, 0.2], ['crate', 1.6, 0], ['lantern', 1.2, 1.2]])], [8, 1, ['bush', 'fence']])),
@@ -167,7 +167,7 @@ export const caves: Place = {
 const resin = scene([G.moss, 3], [['!tree_giant', 0, -1.4, 0, 0.9], ['roots', -2.4, 0.4, 0.4, 1.7], ['roots', 2.4, 0.3, 2, 1.7], ['barrel', 3.4, 1], ['candles', -1, 1.6]]);
 export const giant: Place = {
   track: 'moss', soil: G.moss, via: { 'S-A': [[28, 104]], 'A-B': [[24, 58]], 'B-C': [[56, 24]], 'C-E': [[102, 28]], 'E-D': [[98, 66]] },
-  land(c) { patch(c, SOLID.ruin, 74, 74, 26, 1); far(c, [['tree_giant', 52, 62, 0, 1.6], ['tree_giant', 96, 88, 1, 1.4], ['tree_giant', 58, 92, 2, 1.5], ['tree_giant', 88, 52, 2, 1.4], ['tree_giant', 70, 48, 0.5, 1.6]]); patch(c, SOLID.cliff, 128, 20, 13); patch(c, SOLID.water, 24, 120, 8); },
+  land(c) { patch(c, SOLID.ruin, 74, 74, 26, 1);  patch(c, SOLID.cliff, 128, 20, 13); patch(c, SOLID.water, 24, 120, 8); },
   strew: { kinds: ['roots', 'mushroom_glow', 'fern', 'roots', 'stump'], gap: 3.8, chance: 0.4, scale: [1, 1.5] }, mottle: [[G.grass, 8, 0.55], [G.dirt, 6, 0.7]],
   forms: { D: { k: 'oval', w: 1, d: 1, rough: 0.5 } },
   rooms: {
@@ -177,7 +177,7 @@ export const giant: Place = {
     C: room('Drei tropfende Wurzeln', lay(2.6, [resin, resin], [10, 1.2, ['roots', 'roots', 'fern'], 1.4])),
     E: room('Der Spalt in der Rinde', lay(2.6, [W.elderTree, T.faceTree], [9, 1.2, ['roots', 'mushroom_glow'], 1.4])),
     // Innen: Holz statt Moos, ringsum die Wand des Stamms
-    D: room('Im Stamm des Riesen', (x) => { lining(x, 20, 0.7, (s, i) => s.put(i % 4 ? 'roots' : 'mushroom_glow', 0, 0, 0, { scale: 1.7 })); place(x, 2.4, scene([G.wood, 3], [['candles', -1.6, 0], ['candles', 1.6, 0], ['skull_pile', 0, -1], ['urn', 2.6, -0.6]])); }, (x) => { x.mid().paint(15, G.wood, 0.4); x.mid().paint(4, G.moss, 1.4); }),
+    D: room('Im Stamm des Riesen', (x) => { lining(x, 20, 0.7, (s, i) => s.put(i % 4 ? 'roots' : 'mushroom_glow', 0, 0, 0, { scale: 1.7 })); place(x, 2.4, scene([G.wood, 3], [['candles', -1.6, 0], ['candles', 1.6, 0], ['skull_pile', 0, -1], ['urn', 2.6, -0.6]])); }, (x) => { x.mid().paint(15, G.wood, 0.4); x.mid().paint(4, G.moss, 1.4); for (const [a, d] of [[-1.1, 17], [-0.55, 18], [0, 18.5], [0.55, 18], [1.1, 17]] as const) x.at(BACK + a, d).put('tree_giant', 0, 0, 0, { inSolid: true, tall: true, scale: 1.7 }); }),
   },
   rim: { kinds: ['roots', 'roots', 'tree_twisted', 'fern'], chance: 0.5, scale: [1.2, 1.8] },
 };
@@ -207,7 +207,7 @@ const burnt = scene([G.ash, 3.2], [['charred_tree', -1.8, -1, 0, 1.3], ['charred
 export const kilns: Place = {
   soil: G.ash, track: 'ash', wide: 7, via: { 'S-A': [[30, 76]], 'A-B': [[60, 84]], 'B-C': [[100, 80]], 'C-E': [[140, 66]] }, sight: { kind: 'charred_tree', size: 0.4, scale: 1.8 },
   land(c) { patch(c, SOLID.cliff, 114, 108, 14); patch(c, SOLID.cliff, 22, 26, 15); far(c, [['charred_tree', 62, 66, 0, 1.6], ['charred_tree', 106, 88, 1, 1.5], ['charred_tree', 28, 116, 2, 1.4], ['charcoal_kiln', 60, 28, 0, 1.3], ['charred_tree', 146, 60, 0, 1.6]]); },
-  strew: { kinds: ['charred_tree', 'stump', 'log', 'charred_tree', 'woodpile'], gap: 4, chance: 0.4, scale: [0.8, 1.15] }, mottle: [[G.dirt, 8, 0.5], [G.moss, 5, 0.78]],
+  strew: { kinds: ['charred_tree', 'charcoal_kiln', 'log', 'charcoal_kiln', 'stump'], gap: 4.6, chance: 0.45, scale: [0.8, 1.15] }, mottle: [[G.ember, 4, 0.84], [G.dirt, 8, 0.74]],
   forms: { A: { k: 'oval', w: 1.05, d: 1 }, B: { k: 'oval', w: 1.1, d: 0.9 }, C: { k: 'oval', w: 1.05, d: 1, rough: 2.2 } },
   rooms: {
     S: room('Der Ascheweg', lay(1.8, [burnt], [8, 1, ['charred_tree', 'stump']])),

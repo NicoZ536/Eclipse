@@ -3,11 +3,11 @@
  * Alle Koordinaten sind die des Abschnitts (gen/sections/woods), denn Abschnitte werden weder gespiegelt noch gedreht.
  */
 import type { PropKind } from '../../../../../contracts/ids';
-import { dist, hypot } from '../../../../../core/math';
-import { COLLIDE, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../../canvas';
+import { dist, hypot, wrapAngle } from '../../../../../core/math';
+import { BACK, COLLIDE, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../../plan';
 import type { RoomCtx, Stage } from '../../stage';
-import { landmark, lining, place } from '../shared';
+import { landmark, lining, place, wall } from '../shared';
 import type { RoomModule } from '../types';
 import type { Track } from '../woods_scenes';
 
@@ -105,17 +105,20 @@ const SPAN: Record<Span, Lay> = {
 
 /** [Art, rechts, vorn, Drehung, Größe, Spielart]; ein „!“ vor der Art höhlt für Großes eine Nische in die Wand, „~“ steht im Gelände dahinter */
 export type Item = [kind: PropKind | `!${PropKind}` | `~${PropKind}`, x: number, z: number, rot?: number, scale?: number, variant?: number];
-export type Scene = (s: Stage) => void;
-export const scene = (floor: [ground: number, r: number] | null, items: Item[]): Scene => (s) => {
+export type Scene = ((s: Stage) => void) & { /** ihr Wahrzeichen */ main?: Item };
+export const scene = (floor: [ground: number, r: number] | null, items: Item[]): Scene => Object.assign((s: Stage) => {
   if (floor) s.paint(floor[1], floor[0], 1.2);
   for (const [k, x, z, rot = 0, scale = 1, variant] of items) {
     if (k[0] === '!') { const kind = k.slice(1) as PropKind; landmark(s, kind, z, COLLIDE[kind] ?? 1, { lx: x, rot, scale, ground: floor?.[0] ?? GROUND.grass }); }
     else s.put((k[0] === '~' ? k.slice(1) : k) as PropKind, x, z, rot, { scale, ...(k[0] === '~' ? { inSolid: true } : {}), ...(variant === undefined ? {} : { variant }) });
   }
-};
+}, { main: items.find(([k]) => k[0] === '!') });
 /** Szenen an die Wand, dazu eine Reihe am Rand; `null` lässt eine Stelle frei */
 export const lay = (margin: number, scenes: Scene[], line?: [n: number, margin: number, kinds: (PropKind | null)[], scale?: number]) => (x: RoomCtx) => {
-  place(x, margin, ...scenes); if (line) lining(x, line[0], line[1], (s, i) => { const k = line[2][i % line[2].length]; if (k) s.put(k, 0, 0, 0, { scale: line[3] ?? 1 }); });
+  const main = scenes[0]?.main, kind = main?.[0].slice(1) as PropKind | undefined, n = x.c.props.length; place(x, margin, ...scenes);
+  // Das Wahrzeichen der ersten Szene steht immer: Passt es dort nicht, sucht es sich eine andere Stelle an der Wand, hinten zuerst
+  if (kind && !x.c.props.slice(n).some((p) => p.kind === kind)) for (let i = 0; i < 24; i++) { const a = BACK + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * 0.2; if (x.exits.some((e) => Math.abs(wrapAngle(e - a)) < 0.45)) continue; if (landmark(x.at(a, wall(x, a) - 1.2), kind, -1, COLLIDE[kind] ?? 1, { scale: main![4] ?? 1 })) break; }
+  if (line) lining(x, line[0], line[1], (s, i) => { const k = line[2][i % line[2].length]; if (k) s.put(k, 0, 0, 0, { scale: line[3] ?? 1 }); });
 };
 /** Bodenfleck in der Raummitte */
 export const floor = (ground: number, r: number, rough = 2) => (x: RoomCtx) => x.mid().paint(r, ground, rough);
