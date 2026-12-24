@@ -34,7 +34,10 @@ import { storyOf } from '../src/sim/world/api';
 import { Regions, Talents } from '../src/sim/registry';
 import type { World } from '../src/sim/World';
 import { climb } from './climb.bot';
-import { against, liftOf, passage, tend } from './meta.passage';
+import { SCOPE as QUEST_SCOPE, against, liftOf, passage, tend } from './meta.passage';
+import { chapterView } from '../src/meta/chapters';
+import { STAGE_QUEST_XP } from '../src/data/stages';
+import type { QuestSpec } from '../src/contracts/sim';
 import { DIFF, fresh } from './meta.sim';
 import { SCOPE, odds } from './meta.tempo';
 import { playRun } from './world.bot';
@@ -60,13 +63,13 @@ const special = (i: ItemInstance) => !!i.legendary || !!i.setId, late = (i: Item
 
 export function after(o: { p: ProfileSave; seed: number; /** Siege je neuem Gebiet */ wins?: number; /** wählt in alten Gebieten höchstens diesen Grad */ most?: DifficultyId; upTo?: number; from?: number; onTrip?: (t: Trip) => void }): { p: ProfileSave; c: CharacterSave; log: Trip[] } {
   const p = o.p, c = p.characters.find((x) => x.id === p.activeCharacter)!, log: Trip[] = [], spec = Talents.all().find((t) => t.classId === c.classId)!.spec, has = (f: string) => !!p.story.flags[f]; seedMeta(o.seed); seedIds(o.seed); let n = 0;
-  const go = (stage: number, region: RegionId, what: string, difficulty: DifficultyId, extra: { door?: DoorId } = {}) => {
-    const seed = o.seed * 10000 + ++n * 13, door = extra.door ? { id: extra.door as DoorId } : doorFor([Object.keys(p.story.flags)], region, seed).door;
+  const go = (stage: number, region: RegionId, what: string, difficulty: DifficultyId, extra: { door?: DoorId; quest?: QuestSpec } = {}) => {
+    const seed = o.seed * 10000 + ++n * 13, door = extra.door ? { id: extra.door as DoorId } : extra.quest ? undefined : doorFor([Object.keys(p.story.flags)], region, seed).door;
     const setup = buildSetup(p, c), companion = c.classId === 'guardian' ? 'c_healer' as const : 'c_guardian' as const, area = Regions.get(region).level + DIFF[difficulty].level, e = against(p, c, area), from = c.level, high = height(c), gear = mean(worn(c).map((i) => i.itemLevel)), forge = worn(c).reduce((s, i) => s + i.upgrade, 0);
     let pain = 0, bossT = 0, guardT = 0; const watch = (x: World, ev: readonly SimEvent[]) => { const q = x.players[0]!; for (const h of ev) if (h.type === 'hit' && h.dstId === q.id && h.amount > 0) pain += h.amount / q.stats.maxHp; if (x.state.run.bossId) bossT += 1 / 60; if (x.state.actors.some((a) => GUARDS.has(a.defId) && !a.dead)) guardT += 1 / 60; };
     let w: World, minutes: number, downs: number, stuck = '';
     if (region === 'skychain') { const r = climb({ setups: [setup], companion, seed, home: LEG * 2, maxMin: 45, watch }); w = r.w; minutes = r.minutes; downs = r.downs; stuck = r.stuck; }
-    else { const r = playRun({ region, difficulty, seed, full: region !== 'mistsea', setups: [setup], companion, maxMin: 40, ...(door ? { door } : {}), bot: { stages: stage === 2 || stage === 3 }, watch: (x, _me, ev) => watch(x, ev) }); w = r.w; minutes = r.minutes; downs = r.downs; stuck = r.stuck || (r.phase === 'active' ? 'Zeit' : ''); }
+    else { const r = playRun({ region, difficulty, seed, full: region !== 'mistsea' && !extra.quest, ...(extra.quest ? { quest: extra.quest } : {}), setups: [setup], companion, maxMin: 40, ...(door ? { door } : {}), bot: { stages: stage === 2 || stage === 3 }, watch: (x, _me, ev) => watch(x, ev) }); w = r.w; minutes = r.minutes; downs = r.downs; stuck = r.stuck || (r.phase === 'active' ? 'Zeit' : ''); }
     const run = w.state.run, me = w.players[0]!, win = run.phase === 'victory', loot: RunPlayerLoot = w.lootOf(me.id); for (const f of storyOf(w, me.id)) if (!f.startsWith('ease_')) p.story.flags[f] ??= 1; if (has('door_lodge')) p.story.flags.talk_guest_lodge ??= 1; /* Jorids Gespräch im Hof */
     const summary = A.applyRunResult(p, c, { ...runState({ region, difficulty, cleared: run.cleared.length, time: run.time }), ...run } as RunState, loot, win), kept = summary.itemsKept, ids = new Set(kept.map((i) => i.uid)), before = structuredClone(c.equipment);
     const better = kept.filter((i) => { const s = A.targetSlot(c, i), d = s && A.compareItem(p, c, { ...i, upgrade: Math.max(i.upgrade, (c.equipment[s]?.upgrade ?? 0) - 1) }); return !!d && d.damage + d.toughness * 0.7 > 0.8; }).length; tend(p, c, spec); if (has('links_11')) p.story.flags.talk_jorid_done ??= 1; updateUnlocks(p, c.level);
@@ -81,6 +84,7 @@ export function after(o: { p: ProfileSave; seed: number; /** Siege je neuem Gebi
     const region = STAGE_REGION[s]; if (!READY[s - 1] || (region && !Regions.find(region))) continue; // E7 liegt noch auf ihrem eigenen Zweig
     if (s === 2) for (const d of Object.values(DOORS)) until(() => has(`door_${d.id}`), () => go(s, d.region, d.id, dare(d.region), { door: d.id }), 4);
     else if (s === 3) { for (let k = 0; k < 30 && !has('links_11'); k++) { const list = boardList(p), h = list.hunts.find((x) => x.open && !x.done); if (!h) break; const jobs = list.jobs.filter((j) => !j.done && (!j.def.region || j.def.region === h.def.region)); A.pickHunt(h.def.id)(p, c); A.pickJob(jobs[0]?.def.id ?? null)(p, c); go(s, h.def.region, `${h.def.id}${jobs[0] ? ` + ${jobs[0].def.id}` : ''}`, dare(h.def.region)); } A.pickHunt(null)(p, c); A.pickJob(null)(p, c); }
+    else if (region && chapterView(p, region)) for (let k = 0; k < 60 && !chapterView(p, region)!.done; k++) { const x = chapterView(p, region)!.offers.find((q) => !q.extra)!; go(s, x.region, x.spec.id, 'wanderer', { quest: x.spec }); }
     else if (region) { let wins = 0; for (let k = 0; k < 9 && wins < (o.wins ?? 2); k++) if (go(s, region, 'Gebiet', 'wanderer').win) wins++; }
   }
   return { p, c, log };
@@ -92,10 +96,10 @@ export interface Sketch { stage: number; region?: RegionId; word: RegExp; level:
 export function sketch(o: { p: ProfileSave; seed: number; upTo?: number }): { p: ProfileSave; c: CharacterSave; log: Sketch[] } {
   const p = o.p, c = p.characters.find((x) => x.id === p.activeCharacter)!, spec = Talents.all().find((t) => t.classId === c.classId)!.spec, rng = new Rng(o.seed), log: Sketch[] = [], flags = p.story.flags; seedMeta(o.seed); seedIds(o.seed);
   const run = (region: RegionId, d: DifficultyId, prize: 3 | 4, set: Partial<RunState> = {}) => {
-    const s = SCOPE[region as 'woods'], w = fresh(region, d, rng.int(1, 1e9)), a = w.addPlayer({ ...setupFor(c.classId), ...buildSetup(p, c) }), times = (k: number, f: () => void) => { for (let i = Math.floor(k) + (rng.chance(k % 1) ? 1 : 0); i > 0; i--) f(); }; if (set.climb) w.state.run.climb = set.climb;
-    times(s.foes, () => rollDrops(w, 'lost', a.x, a.z, 'normal')); times(s.elites, () => rollDrops(w, 'lost', a.x, a.z, 'elite')); times(s.chests[0], () => rollChest(w, a.id, 1, a.x, a.z)); times(s.chests[1], () => rollChest(w, a.id, 2, a.x, a.z)); if (!set.climb) rollDrops(w, 'hollow_stag', a.x, a.z, 'boss'); rollChest(w, a.id, prize, a.x, a.z);
+    const q = set.quest, s = q ? QUEST_SCOPE[q.kind] : SCOPE[region as 'woods'], w = fresh(region, d, rng.int(1, 1e9)), a = w.addPlayer({ ...setupFor(c.classId), ...buildSetup(p, c) }), times = (k: number, f: () => void) => { for (let i = Math.floor(k) + (rng.chance(k % 1) ? 1 : 0); i > 0; i--) f(); }; if (set.climb) w.state.run.climb = set.climb;
+    times(s.foes, () => rollDrops(w, 'lost', a.x, a.z, 'normal')); times(s.elites, () => rollDrops(w, 'lost', a.x, a.z, 'elite')); times(s.chests[0], () => rollChest(w, a.id, 1, a.x, a.z)); times(s.chests[1], () => rollChest(w, a.id, 2, a.x, a.z)); if (!set.climb && (!q || q.kind === 'boss')) rollDrops(w, 'hollow_stag', a.x, a.z, 'boss'); rollChest(w, a.id, prize, a.x, a.z);
     const loot = w.lootOf(a.id); for (const k of w.state.pickups) if (k.item) loot.items.push(k.item); else if (k.resource) loot.resources[k.resource] = (loot.resources[k.resource] ?? 0) + k.amount; delete w.state.run.climb;
-    loot.xp = Math.round(s.xp * (1 + (Regions.get(region).level + DIFF[d].level - 1) * 0.14) * DIFF[d].reward * (GRIT[region]?.reward ?? 1)); loot.kills = Math.round(s.foes);
+    loot.xp = Math.round(s.xp * (1 + ((q?.level ?? Regions.get(region).level) + DIFF[d].level - 1) * 0.14) * DIFF[d].reward * (GRIT[region]?.reward ?? 1) * (q ? STAGE_QUEST_XP[q.chapter ?? region] ?? 1 : 1)); loot.kills = Math.round(s.foes);
     const sum = A.applyRunResult(p, c, { ...runState({ region, difficulty: d, cleared: 9, time: 900 }), ...set } as RunState, loot, true); tend(p, c, spec); updateUnlocks(p, c.level); return sum.itemsKept;
   };
   const strong = () => { const e = against(p, c, 30); return Math.sqrt(e.damage * e.toughness); }; tend(p, c, spec); updateUnlocks(p, c.level);
@@ -104,6 +108,7 @@ export function sketch(o: { p: ProfileSave; seed: number; upTo?: number }): { p:
     if (s === 2) for (const d of Object.values(DOORS)) { flags[`door_${d.id}`] = flags.talk_guest_lodge = 1; finds.push(...run(d.region, dark(d.region), 3)); }
     else if (s === 3) { for (const id of CAPTAIN_IDS) { flags[linkFlag(id)] = 1; flags[`links_${linksOf((f) => !!flags[f])}`] = 1; if (flags.links_11) flags.talk_jorid_done = 1; finds.push(...run(CAPTAINS[id].region, dark(CAPTAINS[id].region), 3)); } }
     else if (region === 'skychain') { for (const b of SMITH_IDS) flags[`boss_${b}`] = 1; for (let k = 0; k < 2; k++) finds.push(...run(region, 'wanderer', 3, { climb: { height: 10, burdens: [], rest: true, smiths: 2 } as unknown as RunState['climb'] })); }
+    else if (region && chapterView(p, region)) for (let k = 0; k < 60 && !chapterView(p, region)!.done; k++) { const x = chapterView(p, region)!.offers.find((o) => !o.extra)!, last = x.spec.kind === 'boss'; finds.push(...run(x.region, 'wanderer', last ? 4 : 3, { quest: { ...x.spec, done: 3, need: 3, complete: true, marks: [], what: '' }, bossDown: last })); }
     else if (region) for (let k = 0; k < 2; k++) finds.push(...run(region, 'wanderer', 4));
     const at: readonly string[] = region ? sourcesOf(region).filter((x) => x !== 'chest') : ['doors'], origin = (i: ItemInstance) => (i.setId ? SETS.find((x) => x.id === i.setId)?.from : i.legendary ? LEGENDARIES.find((l) => l.id === i.legendary!.id)?.from : undefined);
     log.push({ stage: s, region, word: WORDS[s]!, level, to: c.level, progress: height(c) - was, might: strong() / before, own: finds.filter((i) => at.includes(origin(i) ?? '')).length, old: worn(c).filter((i) => special(i) && !late(i)).length, next: onward(p, c) });

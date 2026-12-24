@@ -3,15 +3,19 @@ import type { RegionId } from '../../contracts/ids';
 import type { ChapterDef, QuestText } from './types';
 import { ashlands } from './ashlands';
 import { citadel } from './citadel';
+import { lightsands } from './lightsands';
+import { LIGHT_READY } from '../stages';
 import { sanctum } from './sanctum';
 import { valtheris } from './valtheris';
 import { woods } from './woods';
 
-export type { ChapterDef, QuestKeep, QuestMark, QuestText, StageDef } from './types';
+export type { ChapterDef, QuestKeep, QuestMark, QuestText, StageDef, StagePerk } from './types';
 export const CHAPTERS: Partial<Record<RegionId, ChapterDef>> = {
   woods, valtheris, sanctum,
   // Kapitel 4 und 5
   ashlands, citadel,
+  // Etappen: ausgeschaltet gibt es sie nicht
+  ...(LIGHT_READY ? { lightsands } : {}),
 };
 /** Alle Aufträge eines Kapitels: Schritte, Boss, freie Aufträge, Rückwege in frühere Gebiete und der Wunsch */
 export const questsOf = (c: ChapterDef): QuestText[] => [...c.stages.map((s) => s.story), c.boss, ...c.pool, ...(c.back ?? []), ...(c.wish ? [c.wish.quest] : [])];

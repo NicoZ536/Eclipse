@@ -11,7 +11,7 @@ import { FRONT, around, beyond, mouths } from './frostcrown_scenes';
 const G = GROUND;
 export { FRONT, around };
 /** So weit hinter der Arenamitte steht der Turm, von ihrem Rand gerechnet */ const TOWER = 6;
-export const towerOf = (p: Plan): Pt => { const { x, z, r } = p.boss, d = r + TOWER; return { x: Math.max(4, x + Math.sin(BACK) * d), z: Math.max(4, z + Math.cos(BACK) * d) }; };
+export const towerOf = (p: Plan): Pt => { const { x, z, r } = p.far ?? p.boss, d = r + TOWER; if (p.far) return { x: x + Math.sin(BACK) * d, z: z + Math.cos(BACK) * d }; return { x: Math.max(4, x + Math.sin(BACK) * d), z: Math.max(4, z + Math.cos(BACK) * d) }; };
 const apart = (a: number, b: number) => Math.abs(wrapAngle(a - b));
 /** Achse der beiden Ausgänge, die sich am ehesten gegenüberliegen */
 export const axis = (x: RoomCtx) => { let best = x.exits[0]!, most = -1; for (const a of x.exits) for (const b of x.exits) { const d = apart(a, b); if (d > most) { most = d; best = a; } } return best; };
@@ -130,7 +130,7 @@ export function channels(c: MapCanvas, p: Plan) {
 }
 /** Hinter der Arena öffnet sich das Land: Der Turm steht frei auf flachem Sand, links und rechts Fels. */
 export function headland(c: MapCanvas, p: Plan) {
-  const b = p.boss, t = towerOf(p); c.tint(sdCircle(b.x, b.z, b.r + 26), b, b.r + 32, SOLID.cliff, 3); c.tint(sdCircle(t.x, t.z, 9), t, 12, SOLID.ruin, 1); c.tint(sdCircle(b.x, b.z, b.r + 3.2), b, b.r + 5, SOLID.wall);
+  const b = p.far ?? p.boss, t = towerOf(p); c.tint(sdCircle(b.x, b.z, b.r + 26), b, b.r + 32, SOLID.cliff, 3); c.tint(sdCircle(t.x, t.z, 9), t, 12, SOLID.ruin, 1); c.tint(sdCircle(b.x, b.z, b.r + 3.2), b, b.r + 5, SOLID.wall);
   c.tint((px, pz) => { const a = apart(Math.atan2(px - b.x, pz - b.z), BACK) - 0.34; return Math.max(a * b.r, hypot(px - b.x, pz - b.z) - b.r - 9); }, b, b.r + 10, SOLID.ruin);
 }
 /** Buchten neben langen Wegen; `bays` merkt sie sich, `dressBays` stellt sie zum Schluss voll. */

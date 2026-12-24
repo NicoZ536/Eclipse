@@ -26,12 +26,14 @@ export interface QuestText {
   /** Kartenausschnitte (sim/world/gen/sites), zwischen denen gewechselt wird */ sites: string[];
   /** Raumbausteine der Zielräume der Reihe nach (gen/regions), damit der Ort zum Auftrag passt; '' oder fehlend = gewürfelt */ rooms?: string[];
   mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `salvage`: wohin die Lasten kommen, sonst ein Karren */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string }; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
+  /** Ablauf auf der Karte, wenn er vom Üblichen seiner Art abweicht (kinds.ts) */ how?: string;
   /** Ziel im Lauf, solange Teile fehlen */ goal: string;
   /** Meldung nach jedem Teil; fehlt eine, gilt die letzte */ found: string[];
   /** Ziel nach dem letzten Teil, falls noch etwas zu tun ist */ then?: string;
   /** Meldung, wenn der Auftrag erfüllt ist */ won: string;
 }
-export interface StageDef { /** Gebietslevel der Etappe */ level: number; /** Name des Wegstücks auf der Reisekarte */ name: string; story: QuestText }
+export interface StagePerk { name: string; /** Wirkung in einem Satz */ text: string; icon: string }
+export interface StageDef { /** Gebietslevel der Etappe */ level: number; /** Name des Wegstücks auf der Reisekarte */ name: string; story: QuestText; /** Belohnung des Abschnitts; sie wirkt allein über den Merker `done_<Auftrag>`, gespeichert wird nichts */ perk?: StagePerk }
 export interface ChapterDef {
   region: Exclude<RegionId, 'hub'>; stages: StageDef[]; boss: QuestText; bossLevel: number;
   /** freie Aufträge; jede Etappe bietet drei davon an */ pool: QuestText[];

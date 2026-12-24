@@ -25,7 +25,8 @@ function cut(base: Layout, o: Cut): Layout {
   for (const n of all) { n[1] -= x0; n[2] -= z0; }
   // Wer an einem Nebenweg beginnt, geht trotzdem auf einem breiten Weg los
   const links = base.links.split(' ').filter((l) => keep.includes(l[0]!) && keep.includes(l[2]!)).map((l) => (l[1] === '~' && (l[0] === o.start || l[2] === o.start) ? `${l[0]}-${l[2]}` : l)).join(' ');
-  return { name: base.name, w: Math.ceil(w), h: Math.ceil(h), nodes, links, start: o.start, end: marks[marks.length - 1] ?? 'X' };
+  const far = base.nodes.X; // `fixed`: Der Turm der Wüste bleibt hinten im Bild, auch wenn er weit hinter dem Rand steht
+  return { name: base.name, w: Math.ceil(w), h: Math.ceil(h), nodes, links, start: o.start, end: marks[marks.length - 1] ?? 'X', ...(base.fixed && far ? { fixed: true as const, far: [far[1] - x0, far[2] - z0, far[3]] as const } : {}) };
 }
 /** Ganzer Grundriss: Zum Boss wie in einer freien Expedition, sonst liegen die Ziele in den beiden Siegelräumen und zuletzt dort, wo sonst der Boss wartet. */
 function whole(base: Layout, boss: boolean): Pick<Site, 'marks' | 'end' | 'layout'> {
@@ -100,6 +101,17 @@ export const SITES: Site[] = [
   site('z_herz_1', 'citadel', 'Doppelhelix', 'Das Herz der Zitadelle', { keep: 'S A C D E H I M N X', start: 'S' }),
   site('z_herz_2', 'citadel', 'Das Auge', 'Das Herz der Zitadelle', { keep: 'S A C D N G J I L X', start: 'S' }),
   site('z_herz_3', 'citadel', 'Nordturm', 'Das Herz der Zitadelle', { keep: 'S C I J K L M D H N X', start: 'S' }),
+  // ---- Wüste am Leuchtturm: Jeder Ausschnitt kennt den Turm, sein Strahl reicht bis hierher
+  site('l_strasse', 'lightsands', 'Karawanenstraße', 'An der alten Karawanenstraße', { keep: 'S A B C D F G H I P', start: 'S', marks: 'I C F', end: 'A' }),
+  site('l_stadt', 'lightsands', 'Karawanenstraße', 'In der versandeten Stadt', { keep: 'O J I H P N L G M X', start: 'O', marks: 'I N X', end: 'J', slots: { X: 'key' } }),
+  site('l_rand', 'lightsands', 'Der weite Bogen', 'Am Ostrand der Wüste', { keep: 'S A B C D E F I O M H', start: 'S', marks: 'C F M', end: 'A' }),
+  site('l_doerfer', 'lightsands', 'Der weite Bogen', 'Bei den sieben Dörfern', { keep: 'G F H J K L N M I', start: 'G', marks: 'J N M', end: 'H' }),
+  site('l_kueste', 'lightsands', 'Die trockene Küste', 'An der trockenen Küste', { keep: 'S A B C D E F G M O', start: 'S', marks: 'C D M', end: 'A' }),
+  site('l_zelte', 'lightsands', 'Die trockene Küste', 'Bei den Zelten der Lampenmacher', { keep: 'E H I J K L N G M X', start: 'E', marks: 'I L X', end: 'H', slots: { X: 'key' } }),
+  // Der Weg zu Nesrin
+  site('l_nesrin_1', 'lightsands', 'Karawanenstraße', 'Am Fuß des Leuchtturms', { keep: 'S A C D F G H L M X', start: 'S' }),
+  site('l_nesrin_2', 'lightsands', 'Der weite Bogen', 'Am Fuß des Leuchtturms', { keep: 'S A C D F H I M L N X', start: 'S' }),
+  site('l_nesrin_3', 'lightsands', 'Die trockene Küste', 'Am Fuß des Leuchtturms', { keep: 'S A C D F M N O G X', start: 'S' }),
 ];
 const byId = new Map(SITES.map((s) => [s.id, s]));
 export const siteOf = (id: string): Site | undefined => byId.get(id);

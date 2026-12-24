@@ -5,7 +5,7 @@
 import type { RegionId } from '../../../contracts/ids';
 
 export type Slot = 'start' | 'fight' | 'key' | 'side' | 'camp' | 'secret' | 'boss';
-export interface Layout { name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string; /** nur Ausschnitte (sites): Räume für Anfang und Ende, sonst S und X */ start?: string; end?: string; /** nicht spiegeln: Der Bossraum muss hinten im Bild bleiben (kleines x, kleines z) */ fixed?: true; /** nur für Aufträge: Freie Expeditionen behalten ihre Karten */ quest?: true; /** Start bleibt im Westen, das Ziel im Osten: Karte wird nur in Nord-Süd-Richtung gespiegelt */ east?: true }
+export interface Layout { /** nur Ausschnitte: wo der Bossraum im ganzen Grundriss läge (x, z, Radius), auch außerhalb der Karte; danach richtet sich der Leuchtturm */ far?: readonly [number, number, number]; name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string; /** nur Ausschnitte (sites): Räume für Anfang und Ende, sonst S und X */ start?: string; end?: string; /** nicht spiegeln: Der Bossraum muss hinten im Bild bleiben (kleines x, kleines z) */ fixed?: true; /** nur für Aufträge: Freie Expeditionen behalten ihre Karten */ quest?: true; /** Start bleibt im Westen, das Ziel im Osten: Karte wird nur in Nord-Süd-Richtung gespiegelt */ east?: true }
 
 export const LAYOUTS: Record<Exclude<RegionId, 'hub' | /** eigener Kartenbau, siehe gen/sea */ 'mistsea'>, Layout[]> = {
   woods: [
@@ -244,6 +244,16 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub' | /** eigener Kartenbau, si
         L: ['fight', 40, 152, 12], M: ['fight', 74, 110, 12], N: ['fight', 30, 106, 12], O: ['side', 96, 72, 8.5], X: ['boss', 46, 48, 17], Q: ['secret', 144, 194, 6.5],
       },
       links: 'S-A S-C A-D C-D D-F F-H H-J J-L L-N N-X M-X L-M A~B B~O O~M D~I I~M I~H C~E E~F F~G G~H J~K K~L H?Q',
+    },
+    {
+      // Von Westen her: Die alte Küste entlang, dann im Bogen durch die Zelte. Der Turm steht die ganze Zeit links hinten.
+      name: 'Die trockene Küste', quest: true, w: 208, h: 210, fixed: true,
+      nodes: {
+        S: ['start', 24, 188, 10], A: ['fight', 62, 180, 12], B: ['side', 22, 146, 8.5], C: ['fight', 58, 138, 12], D: ['key', 106, 184, 13], E: ['side', 148, 172, 8.5],
+        F: ['fight', 100, 140, 12], G: ['camp', 140, 130, 9], H: ['fight', 184, 146, 12], I: ['key', 184, 98, 13], J: ['fight', 142, 88, 12], K: ['side', 188, 52, 8.5],
+        L: ['fight', 146, 42, 12], M: ['fight', 98, 94, 12], N: ['fight', 102, 48, 12], O: ['side', 56, 96, 8.5], X: ['boss', 46, 46, 17], Q: ['secret', 190, 188, 6.5],
+      },
+      links: 'S-A A-D A-C C-F D-F F-M M-N N-X H-I I-J J-M J-L L-N S~B B~C C~O O~M F~G G~J D~E E~H I~K K~L H?Q',
     },
   ],
   skychain: [

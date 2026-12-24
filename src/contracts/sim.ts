@@ -235,8 +235,8 @@ export interface MapSpec { regionId: RegionId; seed: number; difficulty: Difficu
 
 // ---------------------------------------------------------------- Aufträge
 
-/** Auftragsarten, jede mit eigenem Ziel und eigenem Ende: Spuren suchen, Gefangene befreien, Siegel brechen, Jagd, Geleit, Feuer halten, Bergen, Dunkle Stunde, Boss */
-export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss';
+/** Auftragsarten, jede mit eigenem Ziel und eigenem Ende: Spuren suchen, Gefangene befreien, Siegel brechen, Jagd, Geleit, Feuer halten, Bergen, Dunkle Stunde, Boss; nur in der Wüste: Licht fangen */
+export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'light' | 'boss';
 /** Ein Auftrag, wie er aufbricht. Klein und JSON-fähig; Texte stehen unter `id` in data/chapters. */
 export interface QuestSpec {
   /** z. B. `woods.fog` */ id: string; kind: QuestKind;
@@ -259,6 +259,7 @@ export interface QuestState extends QuestSpec {
   /** Geleit und Feuer halten: wer oder was beschützt wird, Lebensanteil 0..1, wie oft es noch fallen darf */ guard?: { name: string; share: number; spare: number };
   /** Bergen: Kennung des Trägers, 0 = niemand trägt */ carrier?: number;
   /** Dunkle Stunde: Gefahrenstufe ab 1 */ danger?: number;
+  /** Licht fangen: wie voll der Spiegel ist, an dem gerade gearbeitet wird, 0..1 */ glow?: number;
 }
 
 // ---------------------------------------------------------------- Lauf

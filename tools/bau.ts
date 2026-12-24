@@ -18,6 +18,14 @@ export function stagesFixed(want = process.env.VITE_ETAPPEN ?? ''): Plugin {
   };
 }
 
+/** Die Helfer bauen Karten und Requisiten, sie reden mit niemandem: Die Gespräche der Kapitel bleiben dort weg. Mit jedem Kapitel wüchsen sie sonst mit. */
+export function speechless(): Plugin {
+  return {
+    name: 'helfer-ohne-gespraeche', apply: 'build', enforce: 'pre',
+    transform(code, id) { if (!/\/src\/data\/story\/chapters\/index\.ts$/.test(id)) return null; if (!code.includes('export const withChapters')) throw new Error('story/chapters: withChapters nicht gefunden'); return { code: 'export const withChapters = (n) => n;', map: null }; },
+  };
+}
+
 /**
  * Schichten des Programms. Der Name jeder Datei hängt an ihrem Inhalt, auch an den Namen der Dateien darunter: Was sich oft ändert, darf darum nie unter dem liegen, was selten wechselt.
  * `three` ändert sich nur mit der Bibliothek, `grund` (Figurenbau, Formen, Stoffe) selten; die Figurenpakete brauchen nur diese beiden. Ein Update an Regeln, Texten oder Oberfläche lässt sie alle im Zwischenspeicher gültig.

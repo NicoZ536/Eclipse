@@ -73,6 +73,31 @@ const VIGNETTES: Record<string, Vignette> = {
   /** Waffenkammer der Stadtwache */
   valtheris_shields: set([G.stone, 2.8], [['weapon_rack', -2.3, -0.8, 0.4], ['weapon_rack', 2.3, -0.9, -0.4], ['banner', -0.9, -2, 0.1], ['banner', 1, -2, -0.1], ['barrel', 3, 0.1, 0, 0.9]]),
 
+  // ------------------------------------------------------------ Wüste am Leuchtturm
+  /** Kasimirs altes Lager: Zelt nach Süden, Suppe nach Norden */
+  sands_trail: set([G.path, 2.8], [['dune_tent', -2.8, -1.4, 0.5, 0.9], ['barrel', 1.9, -1], ['weapon_rack', 2.7, -0.4, -0.5, 0.9], ['bones', -1.4, 0.7], ['banner_torn', 0.6, -2.2, 0.1]]),
+  sands_lampers: set([G.slab, 3], [['drafting_table', -2.9, -1.2, 0.5, 0.9], ['crate', 2.4, -1.4, 0.3, 0.9], ['urn', 3.1, -0.6], ['brass_lamp', -1.9, -2.1]]),
+  /** Freier Blick zum Turm: nur Sockelsteine und ein vergessener Putzeimer */
+  sands_mirrors: set([G.slab, 2.6], [['urn', 1.7, 0.5, 0.4, 0.8], ['rubble', -1.8, 0.6, 0, 0.6]]),
+  sands_village: set([G.slab, 2.6], [['candles', -1.5, 0.7], ['candles', 1.5, 0.7], ['urn', 1.9, -0.4, 0, 0.8]]),
+  sands_marshal: set([G.path, 3], [['weapon_rack', -2.4, -0.9, 0.4], ['banner', 2.3, -1.3, -0.2], ['crate', 1.5, -1.9, 0.4], ['barrel', -1.4, -2]], ['torch', 0, -1.6]),
+  /** Was Kasimirs Leute sonst noch eingepackt haben */
+  sands_lamps: set([G.path, 2.6], [['brass_lamp', -1.9, -1.1], ['crate', 2.1, -1, 0.5, 0.9], ['blind_mirror', 0.5, -2.3, 0.2, 0.9], ['sacks', -2.7, -0.2]]),
+  sands_polish: set([G.slab, 2.7], [['barrel', 1.8, 0.2, 0, 0.8], ['urn', -1.7, 0.4, 0, 0.8], ['pillar_broken', -2.5, -1.2, 0.3]]),
+  sands_well: set([G.slab, 2.8], [['urn', -1.9, -0.9], ['urn', -2.5, -0.3, 1, 0.9], ['barrel', 2.1, -1], ['dead_palm', 2.9, -1.9], ['bones', 1.5, 0.8]]),
+  sands_chains: (s) => { s.paint(3, G.stone, 1, 0, -0.3); s.put('chain_link', -2, -0.7, 0.4); s.put('chain_link', 2.1, -0.8, 2.6); s.put('rubble', 0, -1.9, 0, { scale: 0.9 }); s.put('bones', 1.3, 0.9); },
+  /** Ausgetrunkene Lampen */
+  sands_moth: set([G.path, 2.8], [['brass_lamp', -1.8, -0.7, 0.4], ['brass_lamp', 1.8, -0.8, 1.2], ['brass_lamp', 0, -1.9], ['dead_palm', -2.9, -1.4], ['bones', 0.8, 0.6]]),
+  /** Sein Schatz: alles, was glänzt */
+  sands_jackal: set([G.sand, 2.8], [['urn', -1.5, -0.5], ['crate', 1.7, -0.8, 0.5, 0.8], ['blind_mirror', 0.1, -1.7, 0.3, 0.8], ['bones', -0.8, 0.6], ['bones', 1.1, 0.7, 1.4], ['skull_pile', 2.5, 0, 0, 0.7]]),
+  sands_glass: set([G.stone, 2.8], [['charcoal_kiln', -2.9, -1.7, 0.4, 0.8], ['crate', 2.2, -1, 0.3], ['crate', 2.9, -0.3, 0.8, 0.9], ['urn', 1.2, -1.8]]),
+  sands_traders: set([G.path, 3], [['cart', -3, -1.3, 0.8, 0.95], ['sacks', 2.3, -1.3], ['crate', 3.1, -0.5, 0.6, 0.9], ['urn', -2, 0.5]]),
+  sands_dark: (s) => { s.paint(3, G.corrupted, 1.3, 0, -0.2); arc(s, 'rubble', 4, 2.3, { scale: 0.7 }); s.put('brass_lamp', -2.3, 0.3); s.put('bones', 1.4, 1); s.put('skull_pile', 2.4, -0.2, 0, { scale: 0.8 }); },
+  /** Rückwege: Muschelbank im Heiligtum, Holzplatz im Wald */
+  sands_polishing: set([G.shallow, 2.8], [['rock', -2.1, -1, 0, 0.8], ['reeds', 2.2, -0.9], ['reeds', -2.6, 0.2], ['barrel', 1.8, 0.4, 0, 0.8], ['rock', 0.6, -1.9, 1, 0.7]]),
+  sands_handles: set([G.dirt, 3], [['log', -2.7, -1.4, 0.1, 0.9, 1], ['log', -2.6, -2.3, 0.05, 0.85, 1], ['stump', 2.4, -1.2, 0, 0.9], ['stump', 3, -0.2, 1, 0.7], ['fern', 1.2, -2]]),
+  sands_colors: set([G.slab, 2.7], [['urn', -1.8, -0.7, 0, 0.9], ['urn', -1.2, -1.5, 1, 0.8], ['easel', 2.2, -1, -0.4], ['rubble', 1.4, -1.9, 0, 0.7]]),
+
   // ------------------------------------------------------------ Rückwege in frühere Gebiete (data/chapters/back)
   /** Holzplatz: gefällte Stämme, Sägebock */
   valtheris_carpenters: set([G.dirt, 3], [['log', -2.8, -1.4, 0.1, 0.9, 1], ['log', -2.7, -2.4, 0.05, 0.9, 1], ['log', 2.9, -1.3, 1.3, 0.8, 0], ['stump', 2.2, -2.1, 0, 0.9], ['cart', 3.8, 0.1, 1.2, 0.85]]),

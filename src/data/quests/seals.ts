@@ -20,6 +20,7 @@ export const SEAL_OF: Record<string, string> = {
   sanctum_bells: 'der # Glocke', sanctum_altars: 'des # Altars', sanctum_crystals: 'des # Kristalls',
   ash_links: 'des # Kettenglieds', ash_arsenal: 'des # Waffenständers', ash_vents: 'des # Schlots', ash_urns: 'der # Urne',
   cit_anchors: 'des # Bolzens', cit_crystals: 'des # Kristalls', cit_poison: 'des # Giftkrugs', cit_altars: 'des # Altars',
+  sands_chains: 'des # Kettenstücks',
 };
 const NTH = ['ersten', 'zweiten', 'dritten'];
 addQuest('seals', {

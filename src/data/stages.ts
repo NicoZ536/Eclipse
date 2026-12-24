@@ -43,6 +43,8 @@ export const GRIT: Partial<Record<RegionId, Grit>> = {
   frostcrown: { hp: 1.4, power: 1.35, reward: 1.1, prize: 0.35 }, lightsands: { hp: 2.6, power: 2.1, reward: 1.2, prize: 0.5 }, skychain: { hp: 2.5, power: 2, reward: 1.2, prize: 0.25 },
   mistsea: { hp: 2.5, power: 2.4, reward: 1.3, prize: 0.5 }, undercity: { hp: 2.5, power: 2.5, reward: 1.35, prize: 0.5 }, morningland: { hp: 2.5, power: 2.7, reward: 1.4, prize: 0.6 },
 };
+/** Ein Kapitel nach dem Ende hat fünfzehn Läufe statt zwei: So viel der üblichen Erfahrung bringt dort ein Auftrag. Damit bleibt die Kurve der Etappen, wie sie war (tests/stages.curve.test.ts). Funde und Rohstoffe bleiben ganz. */
+export const STAGE_QUEST_XP: Partial<Record<RegionId, number>> = { lightsands: 0.3 };
 /** Wärter und Hauptleute stehen in alten Gebieten, sind aber für Helden nach der Frostkrone gemacht: Auf keinem Grad halten sie weniger aus als so viel. Ab Albtraum ist der Grad selbst härter. */
 export const GUARD_FLOOR = { hp: 1.5, power: 1.5 };
 /** Nach einer Niederlage in einem dieser Gebiete bleibt bis zum nächsten Sieg dort nur dieser Teil der zusätzlichen Härte. Meta setzt den Merker, er wird nie gespeichert. */
@@ -107,6 +109,9 @@ export const LIGHT = {
     link: { gold: 1500, essence: 150, shards: 12 }, bell: { gold: 700, essence: 80 }, finds: { essence: 260, shards: 20 }, jobs: { gold: 1300, shards: 14 },
   } satisfies Record<string, Price>,
 };
+
+/** Belohnungen des Wüstenkapitels, nur dort und nur für den, der sie hat (sim/world/sands): Hitze unter dem Kopftuch, Dauer des Strahls nach der Kurbel in s, Schaden an Geblendeten zusätzlich, Abkühlen im Schatten */
+export const SAND_PERK = { scarf: 0.75, hold: 13, glare: 0.1, cool: 2 } as const;
 
 /** E5 · Die Kette hinauf */
 export const CHAIN = {

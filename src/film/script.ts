@@ -4,11 +4,12 @@ import type { Jolt } from './camera';
 import { CHAPTER_SCRIPTS } from './chapters';
 import { cutList, steps } from './cuts';
 import { FROST_CAMS, FROST_SCRIPTS } from './frost';
+import { SANDS_CAMS, SANDS_SCRIPT } from './sands';
 import { CAMS } from './shots';
 import { CHAPTER_CAMS } from './shotsChapters';
 
 /** Schauplätze; jeder wird einmal gebaut, manche dienen mehreren Schnitten */
-export type SetId = 'hill' | 'yard' | 'forge' | 'sky' | 'tower' | 'field' | 'glade' | 'gate' | 'deep' | 'throne' | 'dark' | 'lamp' | 'road' | 'court' | 'pass';
+export type SetId = 'hill' | 'yard' | 'forge' | 'sky' | 'tower' | 'field' | 'glade' | 'gate' | 'deep' | 'throne' | 'dark' | 'lamp' | 'road' | 'court' | 'pass' | 'dunes';
 export interface Cut { id: string; /** Einstellung im Bauplan */ shot: number; set: SetId; at: number; dur: number; /** Erschütterungen in Schnittzeit */ jolts?: Jolt[] }
 /** Gesprochenes: `name` ist die Datei in public/audio/film */
 export interface Spoken { name: string; at: number; dur: number }
@@ -83,9 +84,9 @@ const LATERNE: Script = {
   beds: [{ at: 0, to: 16.4, snd: 'wx_rain_stone', gain: 0.35 }],
   veils: [{ color: 'black', keys: [[0, 1], [0.1, 1], [0.8, 0]] }, { color: 'white', keys: [[14.9, 0], [15.8, 1], [16.4, 1]] }],
 };
-export const SCRIPTS: Record<FilmId, Script> = { kette: KETTE, laterne: LATERNE, ...CHAPTER_SCRIPTS, ...FROST_SCRIPTS };
+export const SCRIPTS: Record<FilmId, Script> = { kette: KETTE, laterne: LATERNE, ...CHAPTER_SCRIPTS, ...FROST_SCRIPTS, f_sands: SANDS_SCRIPT };
 /** Kamerafahrt eines Schnitts */
-export const camOf = (c: Cut) => (CAMS[c.id] ?? CHAPTER_CAMS[c.id] ?? FROST_CAMS[c.id])!;
+export const camOf = (c: Cut) => (CAMS[c.id] ?? CHAPTER_CAMS[c.id] ?? FROST_CAMS[c.id] ?? SANDS_CAMS[c.id])!;
 /** Schnitt zur Filmzeit */
 export function cutAt(s: Script, t: number): Cut { let c = s.cuts[0]!; for (const x of s.cuts) if (t >= x.at - 1e-6) c = x; return c; }
 export function captionAt(s: Script, t: number): string { for (const c of s.captions) if (t >= c.from && t < c.to) return c.text; return ''; }
