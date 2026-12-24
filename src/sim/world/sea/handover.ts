@@ -15,13 +15,14 @@ import { EBB, FLOOD } from './tide';
 import { NEED, fireFree } from './index';
 
 /** Fahrt, wie sie über die Leitung geht; `at` = Anleger, an dem das Boot liegt, sonst fährt es */
-export interface SeaTrip { flood: boolean; turn: number; lit: string[]; sunk: number; port: number; told?: boolean; boat: { x: number; z: number; rot: number; hull: number; at?: number } }
+export interface SeaTrip { flood: boolean; turn: number; lit: string[]; sunk: number; port: number; told?: boolean; /** Was dieser Gruppe schon erklärt wurde */ known?: string[]; boat: { x: number; z: number; rot: number; hull: number; at?: number } }
 const SHAPE = { turn: num(0, 1e6), sunk: int(0, 999), port: int(0, 9), told: flag }, BOAT = { x: num(0, 1e4), z: num(0, 1e4), rot: num(-7, 7), hull: int(1, 100), at: int(0, 9) };
+const LESSONS = ['ebb', 'flood', 'back'];
 const ISLES: IsleId[] = ['holm', 'reef', 'wrecks'];
 
 function giveSea(w: World): SeaTrip | null {
   const sea = w.state.run.sea, b = boatOf(w); if (!sea || !b) return null; const q = (v: number) => Math.round(v * 1000) / 1000;
-  return { flood: sea.flood, turn: sea.turn, lit: [...sea.lit], sunk: sea.sunk, port: (w.mem.lastPort as number) ?? 0, ...(w.mem.rowTold ? { told: true } : null), boat: { x: q(b.x), z: q(b.z), rot: q(b.rot), hull: b.data.hull as number, ...(b.state === 1 ? null : { at: b.data.at as number }) } };
+  return { flood: sea.flood, turn: sea.turn, lit: [...sea.lit], sunk: sea.sunk, port: (w.mem.lastPort as number) ?? 0, ...(w.mem.rowTold ? { told: true } : null), known: LESSONS.filter((k) => (k === 'back' ? w.mem.backTold : w.mem.tides?.[k])), boat: { x: q(b.x), z: q(b.z), rot: q(b.rot), hull: b.data.hull as number, ...(b.state === 1 ? null : { at: b.data.at as number }) } };
 }
 /** Räume, die man ohne Landweg erreicht: an jedem Anleger und an den Enden der Sandbänke. Runas Wacht erst, wenn zwei Inseln gewonnen sind. */
 export function seaDoors(w: World, cleared: readonly unknown[]): number[] {
@@ -39,7 +40,7 @@ function takeSea(w: World, raw: unknown): void {
   w.mem.keysLeft = Math.max(0, NEED - sea.lit.length); const boss = w.map.rooms.find((r) => r.type === 'boss'); if (boss) setRoomGates(w, boss.id, sea.lit.length < NEED);
   // ---- Boot
   sea.sunk = t.sunk ?? 0; sea.salvage = w.state.interactables.filter((i) => i.kind === 'flotsam' && i.state === 2).length;
-  const free = (n: number | undefined) => n !== undefined && !!L[n] && (L[n]!.isle !== 'watch' || sea.lit.length >= NEED), port = free(t.port) ? t.port! : 0; w.mem.lastPort = port; if (t.told) w.mem.rowTold = true; b.data = { ...b.data, hull: at.hull ?? b.data.hull };
+  const free = (n: number | undefined) => n !== undefined && !!L[n] && (L[n]!.isle !== 'watch' || sea.lit.length >= NEED), port = free(t.port) ? t.port! : 0; w.mem.lastPort = port; if (t.told) w.mem.rowTold = true; for (const k of (some(LESSONS)(o.known) ?? []) as string[]) if (k === 'back') w.mem.backTold = true; else (w.mem.tides ??= {})[k] = true; b.data = { ...b.data, hull: at.hull ?? b.data.hull };
   const l = L[free(at.at) ? at.at! : port]!; b.x = l.bx; b.z = l.bz; b.rot = l.rot; b.data.at = L.indexOf(l);
   const wet = (x: number, z: number) => { const c = waterOf(w.map).cell[Math.floor(z) * w.map.w + Math.floor(x)]; return c === 1 || (c === 2 && sea.flood); }; // mitten an Land meldet `float` keinen Anstoß
   if (at.at === undefined && at.x !== undefined && at.z !== undefined && at.x < w.map.w && at.z < w.map.h && wet(at.x, at.z) && !float(w.map, sea.flood, at.x, at.z, 1).hit) { b.x = at.x; b.z = at.z; b.rot = at.rot ?? 0; board(w, b); }
@@ -47,6 +48,6 @@ function takeSea(w: World, raw: unknown): void {
 /** Auf See zählt der Sitz, nicht der Ort, den der Browser nennt. */
 export const seated = (w: World, a: Actor): boolean => { const b = boatOf(w); return b?.state === 1 && a.statuses.some((s) => s.id === 'aboard'); };
 export const seaCarry: Carry = {
-  id: 'sea', run: ['sea'], mem: ['lastPort', 'rowTold', 'sail', 'seaSwift', 'seaTough', 'seaHold'], things: { boat: () => {}, landing: () => {}, signal_fire: () => {} }, /* richtet `take` selbst ein */
+  id: 'sea', run: ['sea'], mem: ['lastPort', 'rowTold', 'tides', 'backTold', 'sail', 'seaSwift', 'seaTough', 'seaHold'], things: { boat: () => {}, landing: () => {}, signal_fire: () => {} }, /* richtet `take` selbst ein */
   give: (w) => giveSea(w) as Record<string, unknown> | null, take: (w, _a, raw) => takeSea(w, raw),
 };

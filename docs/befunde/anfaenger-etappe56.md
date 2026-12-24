@@ -34,10 +34,12 @@ Keine Seitenfehler, keine fehlenden Texte, keine Sackgasse.
 6. **Über der Kette stand die schwarze Sonne,** obwohl die Helden sie in Kapitel 5 befreit haben. In allen Gebieten nach dem Herz der Eclipse ist sie jetzt golden.
 7. **Ebbe und Flut wurden jedes Mal angesagt,** alle 50 Sekunden. Der Text kommt jetzt einmal für jede, danach nur noch für den, der bei kommender Flut auf einer Sandbank steht. Mitten in einem verschlossenen Kampf bleibt er weg und kommt beim nächsten Mal. Horn und Leiste bleiben.
 8. **Der Rücken unter dem Boot** traf einen ohne Erklärung. Beim ersten Mal heißt es jetzt „Unter euch bewegt sich etwas Großes! Rudert schnell zur Seite.“
-9. **„Überlebt – Welle 1 von 2“** auf den Inseln passte zu nichts. Jetzt „Macht den Weg zum Signalfeuer frei“ und beim Zwischenboss sein Name, etwa „Bezwingt: Gesche, die Glöcknerin“. Der Name erscheint in allen verschlossenen Kämpfen gegen einen benannten Gegner.
+9. **„Überlebt – Welle 1 von 2“** auf den Inseln passte zu nichts. Jetzt „Macht den Weg zum Signalfeuer frei · Welle 1 von 2“ und beim Zwischenboss sein Name, etwa „Bezwingt: Gesche, die Glöcknerin“. Der Name erscheint in allen verschlossenen Kämpfen gegen einen benannten Gegner.
 10. **Swantje** begrüßte einen nach der Heimkehr im eigenen Hof mit „Ein Boot! Aus dem Nebel!“, wenn man ihre Insel ausgelassen hatte. Jetzt stellt sie sich dort vor. Die Gespräche von Corvin und Peer hängen nicht mehr daran, ob man auf ihrer Insel war.
 11. **Der Pfeil auf See zeigte manchmal über eine Landspitze hinweg.** Wer ihm genau folgte, blieb mit dem Bug am Ufer hängen und kam nicht weiter. In 720 Fahrten von zufälligen Stellen aus passierte das fünfmal, jetzt in 1440 Fahrten keinmal. Der Pfeil zeigt nur noch dorthin, wo das Boot in gerader Linie freie Fahrt hat.
 12. **Corvin** sagte schon nach fünf Gliedern „ganz oben auf der Kette“. Jetzt nur noch „oben“.
+
+Was einmal erklärt wurde, bleibt auch dann erklärt, wenn mittendrin jemand dazukommt und der Lauf auf den Server umzieht.
 
 Tests: `tests/anfaenger.etappe56.test.ts`. Nur an Bildern geprüft ist die goldene Sonne (6), nur am Text die Zeile von Corvin (12). Die Läufe zu zweit stehen als `e2e/kette-zuzweit.mjs` (neu) und `e2e/meer.mjs` bereit.
 
