@@ -52,8 +52,8 @@ function freeOffers(c: ChapterDef, s: ChapterSave, count: number, extra: boolean
   const turn = (t: QuestText) => ((c.pool.indexOf(t) * 3 + s.n * 5) % c.pool.length) / 100;
   /** genau so schon gespielt */ const same = (t: QuestText) => { const site = pickSite(t, s, maps); return s.log.some((l) => l.id === t.id && l.site === site); };
   while (out.length < count && left.length) {
-    const cost = (t: QuestText) => (t.kind === lastKind ? 1000 : 0) + (t.kind === soon ? 700 : 0) + (kinds.has(t.kind) ? 60 : 0) + (mapOf(pickSite(t, s, maps)) === mapOf(last?.site) ? 800 : 0) + (maps.has(mapOf(pickSite(t, s, maps)) ?? '') ? 20 : 0) + (age(t) ? 200 + age(t) * 3 + (same(t) ? 300 : 0) : 0) + turn(t) - (t === wish ? 150 : 0); // der Wunsch steht vorn, sobald keine Regel dagegen spricht
-    const t = left.reduce((a, b) => (cost(b) < cost(a) ? b : a)), site = pickSite(t, s, maps); if (same(t) && out.length >= count - 1) break; left.splice(left.indexOf(t), 1); kinds.add(t.kind); maps.add(mapOf(site) ?? ''); out.push(offer(c, s, t, 'free', site, extra));
+    const cost = (t: QuestText) => (t.kind === lastKind ? 1000 : 0) + (t.kind === soon ? 700 : 0) + (kinds.has(t.kind) ? 60 : 0) + (mapOf(pickSite(t, s, maps)) === mapOf(last?.site) ? 800 : 0) + (maps.has(mapOf(pickSite(t, s, maps)) ?? '') ? 20 : 0) + (t !== wish && age(t) ? 200 + age(t) * 3 + (same(t) ? 300 : 0) : 0) + turn(t) - (t === wish ? 150 : 0); // der Wunsch steht vorn, sobald keine Regel dagegen spricht, auch nach einem gescheiterten Versuch: Der Bewohner bittet weiter darum
+    const t = left.reduce((a, b) => (cost(b) < cost(a) ? b : a)), site = pickSite(t, s, maps); if (t !== wish && same(t) && out.length >= count - 1) break; left.splice(left.indexOf(t), 1); kinds.add(t.kind); maps.add(mapOf(site) ?? ''); out.push(offer(c, s, t, 'free', site, extra));
   }
   return out;
 }
