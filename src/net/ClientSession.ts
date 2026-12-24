@@ -41,6 +41,7 @@ export class ClientSession implements GameSession {
   private send(m: RoomClientMsg) { this.transport?.sendReliable(JSON.stringify(m)); }
   /** Meldet dem Server, dass der Spieler die Welt wirklich sieht; vorher ist seine Figur geschützt. */
   enter() { this.wanted = true; if (this.transport && !this.entered) { this.entered = true; this.send({ t: 'entered', session: this.sessionNo }); } }
+  /** Steht die Welt? Beim Umzug aus dem Alleinlauf bleibt bis dahin die alte Sitzung im Bild; Karte und Umgebung sind dieselben Objekte. */ get ready() { return this.snaps.length > 0 && !!this.self(); }
   /** Schritt des neuesten Schnappschusses */ get seen() { return this.snaps[this.snaps.length - 1]?.tick ?? 0; }
   /** Sekunden seit dem letzten Schnappschuss (Verbindungsanzeige) */ get silence() { return this.clock - this.lastSnapAt; }
 

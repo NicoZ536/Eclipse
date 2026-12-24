@@ -5,7 +5,7 @@ export interface HintSense {
   foeNear: boolean; foeAttacking: boolean; abilityReady: boolean; lowLife: boolean; potions: number; interact: boolean;
   /** erlittene direkte Treffer */ hurt: number; /** jemand liegt, dem noch niemand hilft */ partnerDown: boolean; ult: boolean; /** gefundene Gegenstände */ items: number; rooms: number; kills: number;
   /** Das Aktionsschild (Touch) steht im Bild */ pill?: boolean;
-  /** Bedienung mit dem Finger: Gesten, die keine Taste zeigt */ touch?: boolean; /** Gegner in der Nähe */ foes?: number; /** Mitspieler im Raum */ mates?: number;
+  /** Bedienung mit dem Finger: Gesten, die keine Taste zeigt */ touch?: boolean; /** Gegner in der Nähe */ foes?: number; /** Mitspieler in der Mission */ mates?: number;
 }
 interface Rule { id: HintId; when(s: HintSense): boolean; after?: HintId }
 const RULES: Rule[] = [

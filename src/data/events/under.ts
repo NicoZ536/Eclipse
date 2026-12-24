@@ -5,6 +5,7 @@ import { dist } from '../../core/math';
 import type { World } from '../../sim/World';
 import { dropForAll, giveXp, healOrb, runEffect, spawnChest, startFight, compose, storyAll, waveBudget } from '../../sim/world/api';
 import { roomById } from '../../sim/world/encounters';
+import { flag } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import { DIN, noiseAt } from '../../sim/world/noise';
 import { blessing, centerpiece, depthOf, everyone, finish, foesLeft, fx, lacks, memo, offer, payRes, price, scaled, settle, spent, stalk, type Ctx, type Deal } from './kit';
@@ -18,6 +19,7 @@ const NEED = 9;
 const sleepDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'sneak', label: 'Leise suchen', tone: 'good', desc: `Bleibt ${NEED} Sekunden lang in der Nähe der Kiste, ohne laut zu sein. Dafür: eine Truhe und ${scaled(w, 50)} Erfahrung. Lauft oder kämpft ihr, wachen alle auf.`, block: () => (i.state === 0 ? null : 'ihr sucht schon'), run: () => { i.state = 1; i.prompt = ''; Object.assign(memo(w, i), { calm: 0 }); tell(w, 'Pst! Hebt die Deckung oder bleibt stehen.', 'info'); } }];
 addEvent({
   id: 'under_sleepers', name: 'Der Schlafsaal', room: 'event', weight: 5, regions: IN,
+  keep: { /* sie schlafen wieder */ },
   place(s) { s.paint(3.2, GROUND.stone, 0.4); centerpiece(s, 'crate', 0.2, { scale: 1.1 }); s.thing('event', 0, 0, { prompt: 'Die Kiste ansehen', hold: 0.4, radius: 1.2, data: { event: 'under_sleepers' } }); s.put('bunk', -2.6, -1.4, 0.3); s.put('bunk', 2.5, -1.5, -0.3, { variant: 1 }); s.put('bunk', 0, -2.9, 0, { variant: 2 }); s.put('candles', 1.5, 0.6, 0, { light: false }); },
   use(w, i, a) { const c = { w, a, i }; if (i.state === 0) offer(c, { text: 'In den Betten liegen Verlorene und schlafen. Am Fußende steht eine Kiste mit allem, was sie noch hatten. Wenn ihr leise seid, wacht niemand auf.', deals: sleepDeals(c), decline: 'Sie schlafen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, sleepDeals); },
@@ -33,6 +35,7 @@ addEvent({
 const TONE = ['tief', 'mittel', 'hell'] as const;
 addEvent({
   id: 'under_knock', name: 'Klopfzeichen', room: 'event', weight: 5, regions: IN,
+  keep: { /* das Klopfen beginnt von vorn */ },
   place(s) {
     s.paint(2.8, GROUND.tile, 0.4); centerpiece(s, 'pipes'); s.thing('event', 0, 0, { prompt: 'Auf das Klopfen hören', hold: 0.5, radius: 1.2, data: { event: 'under_knock' } });
     for (let k = 0; k < 3; k++) s.thing('rune_plate', (k - 1) * 2, 2.9, { prompt: '', radius: 0.8, data: { of: 'under_knock', rune: k } }); s.put('chalk_wall', -2.9, -1.4, 0.4); s.put('barrel', 2.8, -1.2);
@@ -59,6 +62,7 @@ const breadDeals = ({ w, i }: Ctx): Deal[] => [
 ];
 addEvent({
   id: 'under_bread', name: 'Das letzte Brot', room: 'event', weight: 5, regions: IN,
+  keep: { /* verbraucht oder nicht */ },
   place(s) { s.paint(3, GROUND.tile, 0.4); centerpiece(s, 'table'); s.thing('event', 0, 0, { prompt: 'An den Tisch treten', hold: 0.5, radius: 1.1, data: { event: 'under_bread' } }); s.put('hearth', 0, -2.8); s.put('flour_sacks', -2.5, -1.6, 0.3); s.put('candles', 1.7, 0.3); s.put('stump', -1.4, 1.1, 0, { scale: 0.7 }); },
   use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: 'Auf dem Tisch liegt ein kleines Brot, daneben steht eine Dose mit Geld. Greta, die Bäckerin, hat dazugeschrieben: „Das letzte. Bitte gerecht teilen.“', deals: breadDeals(c), decline: 'Es liegen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, breadDeals); },
@@ -71,6 +75,7 @@ const nameDeals = ({ w, i }: Ctx): Deal[] => [
 ];
 addEvent({
   id: 'under_names', name: 'Die Namenswand', room: 'event', weight: 5, regions: IN,
+  keep: { own: { done: flag } },
   place(s) { s.paint(3, GROUND.stone, 0.4); centerpiece(s, 'chalk_wall', 0, { variant: 1 }); s.thing('event', 0, 0, { prompt: 'Die Namen lesen', hold: 0.5, radius: 1.5, data: { event: 'under_names' } }); s.put('candle_wall', -2.6, -0.6, 0.3); s.put('candle_wall', 2.6, -0.6, -0.3, { variant: 1 }); s.put('candles', -1.2, 1.4); },
   use(w, i, a) { const c = { w, a, i }; if (i.state === 0 && !spent(c, 'Deine Kerze brennt schon.')) offer(c, { text: 'An der Wand stehen sechzig Namen, mit Kreide geschrieben. Jeden Morgen hat jemand abgehakt, wer noch aufgewacht ist. Die letzte Spalte ist leer.', deals: nameDeals(c), decline: 'Weitergehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, nameDeals); },
@@ -82,6 +87,7 @@ interface Dig { dug?: number; wave?: number; foes?: number[] }
 const digDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'dig', label: 'Den Gang freigraben', tone: 'bad', desc: `Einer von euch muss ${DIG} Sekunden lang am Geröll stehen und graben. Das ist laut, und Gegner kommen. Dafür: ${scaled(w, 12)} Glockenmessing, ${scaled(w, 60)} Erfahrung und eine Truhe.`, block: () => (i.state === 0 ? null : 'ihr grabt schon'), run: () => { i.state = 1; i.prompt = ''; Object.assign(memo<Dig>(w, i), { dug: 0, wave: 0, foes: [] }); tell(w, 'Bleibt am Geröll, sonst geht es nicht voran!', 'info'); } }];
 addEvent({
   id: 'under_dig', name: 'Der verschüttete Gang', room: 'event', weight: 5, regions: IN,
+  keep: { /* das Geröll liegt wieder da */ },
   place(s) { s.paint(3.2, GROUND.dirt, 0.8); centerpiece(s, 'dug_earth', 0, { scale: 1.3 }); s.thing('event', 0, 0, { prompt: 'Das Geröll ansehen', hold: 0.5, radius: 1.3, data: { event: 'under_dig' } }); s.put('prop_beam', -2.3, -1.2, 0.2); s.put('prop_beam', 2.3, -1.3, -0.2, { variant: 1 }); s.put('rubble', 1.8, 0.7); s.put('weapon_rack', -2.4, 0.9, 0.7, { scale: 0.8 }); },
   use(w, i, a) { const c = { w, a, i }; if (i.state === 0) offer(c, { text: 'Hier haben die Leute einen Gang gegraben, und kurz vor dem Ende ist die Decke eingestürzt. Dahinter funkelt etwas. Graben macht allerdings Lärm.', deals: digDeals(c), decline: 'Lieber leise bleiben' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, digDeals); },
@@ -103,6 +109,7 @@ const wellDeals = ({ w, i }: Ctx): Deal[] => [
 ];
 addEvent({
   id: 'under_well', name: 'Der Brunnenschacht', room: 'event', weight: 4, regions: IN,
+  keep: { own: { done: flag } },
   place(s) { s.paint(3, GROUND.stone, 0.5); centerpiece(s, 'well', 0, { scale: 1.1 }); s.thing('event', 0, 0, { prompt: 'In den Brunnen schauen', hold: 0.4, radius: 1.5, data: { event: 'under_well' } }); s.put('rock', 2.2, -0.6); s.put('rock', 2.7, 0.4, 0, { scale: 0.8 }); s.put('barrel', -2.3, -0.9); s.put('urn', -2, 0.6); },
   use(w, i, a) { const c = { w, a, i }; if (i.state !== 2 && !spent(c, 'Du hast schon getrunken.')) offer(c, { text: 'Der Brunnen ist so tief, dass man den Grund nicht sieht. Flüstert ihr hinein, kommt ein lautes Echo zurück. Was hier hineinfällt, hört man überall.', deals: wellDeals(c), decline: 'Leise weitergehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, wellDeals); },
@@ -115,6 +122,7 @@ const sockDeals = ({ w, i }: Ctx): Deal[] => [
 ];
 addEvent({
   id: 'under_socks', name: 'Die Strickerin', room: 'event', weight: 4, regions: IN,
+  keep: { own: { done: flag } },
   place(s) { s.paint(2.8, GROUND.wood, 0.4); s.thing('lost_soul', 0, 0, { prompt: 'Die Strickerin ansprechen', hold: 0.4, radius: 0.9, data: { event: 'under_socks' } }); s.put('laundry', 0, -2.3, 0); s.put('sacks', -1.9, 0.5, 0.4, { scale: 0.8 }); s.put('candles', 1.6, 0.4); s.put('stump', 1.4, -0.8, 0, { scale: 0.7 }); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast schon etwas von ihr bekommen.')) offer(c, { speaker: 'Strickerin', tone: 'neutral', text: '„Zum Stricken braucht man kein Licht. Aber eure Stiefel! Die hört man ja bis zum Rathaus. Ich habe hier noch ein Paar weiche Sohlen aus Filz.“', deals: sockDeals(c), decline: 'Weitergehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, sockDeals); },
@@ -127,6 +135,7 @@ const voteDeals = ({ w, i }: Ctx): Deal[] => [
 ];
 addEvent({
   id: 'under_vote', name: 'Das Ratsbuch', room: 'event', weight: 4, regions: IN,
+  keep: { /* verbraucht oder nicht */ },
   place(s) { s.paint(3, GROUND.tile, 0.4); centerpiece(s, 'lectern'); s.thing('event', 0, 0, { prompt: 'Das Ratsbuch lesen', hold: 0.5, radius: 1.1, data: { event: 'under_vote' } }); s.put('banner', -2.3, -1.6); s.put('banner', 2.3, -1.6); s.put('candles', 1.4, -0.3); s.put('stump', -1.8, 0.8, 0, { scale: 0.75 }); s.put('stump', 1.9, 1, 0, { scale: 0.75 }); },
   use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: 'Das letzte Blatt im Ratsbuch: „Sollen wir die Kellertür aufschließen? Dafür: drei. Dagegen: sechs.“ Osrics Name steht unter „Dagegen“, dick durchgestrichen und dahinter noch einmal.', deals: voteDeals(c), decline: 'Das Buch zuklappen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, voteDeals); },

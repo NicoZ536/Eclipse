@@ -19,6 +19,8 @@ export const takeCarry = (w: World, a: Actor): Carry => ({ hp: a.downed || a.dea
 export function giveCarry(w: World, a: Actor, c: Carry) {
   w.state.run.boons[a.id] = structuredClone(c.boons); for (const e of c.fx) runEffect(w, a, e.id as RunEffectId, e.value); recomputeStats(w, a); a.potions = Math.max(a.potions, c.potions); a.hp = Math.max(1, a.stats.maxHp * c.hp); if (c.soles) a.mem.softSoles = c.soles;
 }
+/** Kann, wer diese Geschichte erlebt hat, durch einen Gang von `from` nach `to` gekommen sein? */
+export const mayPass = (story: readonly string[], from: RegionId, to: RegionId): boolean => { const boss = Regions.find(to)?.boss, seen = Regions.find(from)?.boss; return tunnelsFrom(from).includes(to) && [TUNNEL_FLAG, `boss_${boss}`, `boss_${seen}`].every((f) => story.includes(f)); };
 /** Wohin die ganze Gruppe von hier aus durch einen Gang darf */
 export function onward(w: World): RegionId[] {
   const s = w.state.spec; if (s.quest || s.tunnel || !w.players.length || !w.players.every((p) => storyOf(w, p.id).has(TUNNEL_FLAG))) return [];
@@ -30,7 +32,7 @@ export function openTunnel(w: World, x: number, z: number, roomId: number): Inte
 }
 /** `regions: []` heißt: Der Kartenbau stellt es nie selbst auf. */
 addEvent({
-  id: 'tunnel', name: 'Ein Gang der Unterstadt', room: 'event', weight: 0, regions: [], place() {},
+  id: 'tunnel', name: 'Ein Gang der Unterstadt', room: 'event', weight: 0, regions: [], place() {}, keep: { /* nach dem Boss zieht keine Mission mehr um */ },
   use(w, i, a) {
     if (i.state !== 0) return; ask(w, a.id, i, { text: 'Hier endet ein Gang, den die Leute aus der Unterstadt gegraben haben. Bis hierher ist alles sicher verbucht. Ihr könnt heimkehren oder mit euren Segen und Tränken gleich ins nächste Gebiet weiterziehen. Es wirken dort dieselben Regeln, die Gegner sind ein Level stärker.',
       options: [...onward(w).map((r) => ({ id: r, label: Regions.get(r).name, desc: `Weiter nach unten und drüben wieder hinauf: ${Regions.get(r).subtitle}.`, tone: 'neutral' as const })), { id: 'close', label: 'Noch hierbleiben', desc: 'Es passiert nichts.', tone: 'neutral' as const }] });

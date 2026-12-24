@@ -30,8 +30,6 @@ const twice = async (p, sel, gone) => {
 const noRing = async (p, when) => { const r = await app(p, () => { const e = document.activeElement; if (!e || e === document.body || e.matches('input,textarea')) return ''; const s = getComputedStyle(e); return (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || (e.matches('.btn') && parseFloat(getComputedStyle(e, '::before').top) > 2) ? `${e.tagName}.${e.className} ${e.textContent.slice(0, 20)}` : ''; }); if (r) throw new Error(`Fokusrahmen nach Berührung (${when}): ${r}`); };
 const reload = async (p) => { await p.reload(); await p.ready(); };
 /** Angemeldet mit gesichertem Stand */ const member = async (p, heroes = [HERO], name) => { await start(p); const n = await account(p, name); if (heroes.length) await wake(p, ...heroes); await saved(p); return n; };
-const lobby = async (p) => { await member(p); await entry(p, 'Gemeinsam'); await until(p, () => window.__app.screen === 'lobby'); };
-const room = async (p) => { await lobby(p); await app(p, () => window.__app.hostCoop()); await until(p, () => window.__app.lobby.status === 'waiting'); return app(p, () => window.__app.lobby.code); };
 
 export const STATES = {
   // ---- erster Besuch, mit Hinweisen
@@ -66,14 +64,13 @@ export const STATES = {
   },
   // ---- Reise
   offenerLauf: async (p) => { await start(p); await wake(p, HERO); await app(p, () => window.__app.startExpedition('woods', 'wanderer')); await until(p, () => window.__app.session?.state.run.phase === 'active'); await sleep(1200); await app(p, async () => { const a = window.__app, l = a.session.world.lootOf(a.session.localId); l.xp += 900; l.resources.gold = (l.resources.gold ?? 0) + 200; await a.flush(); }); await reload(p); await p.locator('.layer-system .ask').waitFor(); },
-  einladung0: async (p) => { await start(p, '&koop=GLUT42'); },
-  einladung1: async (p) => { await start(p, '&koop=GLUT42'); await wake(p, HERO); },
-  einladungKonto: async (p) => { await member(p, MORE); await p.open('&koop=GLUT42'); await guest(p); },
-  gruppe: async (p) => { await room(p); await p.open(); await until(p, () => window.__app.screen === 'lobby' && window.__app.lobby.status === 'waiting'); },
+  einladung0: async (p) => { await start(p, '&mit=K7QMXR'); },
+  einladung1: async (p) => { await start(p, '&mit=K7QMXR'); await wake(p, HERO); },
+  einladungKonto: async (p) => { await member(p, MORE); await p.open('&mit=K7QMXR'); await guest(p); },
   // ---- Darstellung
   gross: async (p) => { await member(p, MORE); await app(p, () => window.__app.updateSettings((s) => { s.uiScale = 1.3; })); },
   grossErst: async (p) => { await p.open(); await guest(p); await wake(p, HERO); await app(p, () => window.__app.updateSettings((s) => { s.uiScale = 1.3; })); },
-  grossEinladung: async (p) => { await start(p, '&koop=GLUT42'); await wake(p, HERO); await app(p, () => window.__app.updateSettings((s) => { s.uiScale = 1.3; })); },
+  grossEinladung: async (p) => { await start(p, '&mit=K7QMXR'); await wake(p, HERO); await app(p, () => window.__app.updateSettings((s) => { s.uiScale = 1.3; })); },
   klein: async (p) => { await member(p); await app(p, () => window.__app.updateSettings((s) => { s.uiScale = 0.85; })); },
   ruhig: async (p) => { await member(p); await app(p, () => window.__app.updateSettings((s) => { s.reducedMotion = true; s.highContrast = true; })); },
   // ---- Unterseiten
@@ -84,14 +81,12 @@ export const STATES = {
   erstellen: async (p) => { await start(p); await entry(p, 'Neues Spiel'); },
   einstellungen: async (p) => { await member(p); await entry(p, 'Einstellungen'); await p.locator('.window').waitFor(); },
   wegweiser: async (p) => { await member(p); await entry(p, 'Wegweiser'); await p.locator('.window').waitFor(); },
-  lobby,
-  raum: async (p) => { await room(p); },
   // ---- Wechsel, während das Menü offen steht
   hinweisZu: async (p) => { await p.open(); await guest(p); await wake(p, HERO); await tap(p, '.title-tip .icon-btn'); await p.locator('.title-tip').waitFor({ state: 'detached' }); },
   serverZurueck: async (p) => {
     await STATES.serverAus(p); await p.unroute('**/api/**'); await sleep(5200); await app(p, () => window.__app.account.wake(true)); // frühestens fünf Sekunden nach dem letzten Versuch
     await until(p, () => window.__app.account.state.status === 'guest', null, 60_000); await sleep(300);
-    if (!await p.locator('.menu-entry[data-fk=Gemeinsam]').isEnabled()) throw new Error('„Gemeinsam“ bleibt gesperrt, obwohl der Server wieder antwortet');
+    if (!await p.locator('.menu-entry[data-fk=Freunde]').isEnabled()) throw new Error('„Freunde“ bleibt gesperrt, obwohl der Server wieder antwortet');
   },
   gastAngemeldet: async (p) => {
     await start(p); await wake(p, HERO); await tap(p, '.acc-door'); await tap(p, '.acc-sheet [role=tab]', 'Registrieren'); await p.locator('.acc-sheet input[name=username]').fill(`Wechsel${++serial}`); await p.locator('.acc-sheet input[name=password]').fill(PASS); await tap(p, '.acc-submit');
@@ -105,7 +100,7 @@ export const STATES = {
   },
   doppeltipp: async (p) => {
     await start(p); await wake(p, HERO); for (const fk of ['Einstellungen', 'Wegweiser']) { await twice(p, `.menu-entry[data-fk=${fk}]`, () => p.locator('.window').waitFor()); await sleep(400); await twice(p, '.window-tools .icon-btn'); await sleep(400); }
-    await twice(p, '.menu-entry[data-fk=Gemeinsam]', () => p.locator('.acc-sheet').waitFor()); await sleep(400); await twice(p, '[data-fk=acc-close]'); await sleep(400); await twice(p, '[data-fk=Spielstände]', () => p.locator('.screen.select').waitFor()); await sleep(400); await twice(p, '.screen-head .icon-btn'); await sleep(400); await twice(p, '.menu-entry[data-fk="Neues Spiel"]', () => p.locator('.screen.create').waitFor());
+    await twice(p, '.menu-entry[data-fk=Freunde]', () => p.locator('.acc-sheet').waitFor()); await sleep(400); await twice(p, '[data-fk=acc-close]'); await sleep(400); await twice(p, '[data-fk=Spielstände]', () => p.locator('.screen.select').waitFor()); await sleep(400); await twice(p, '.screen-head .icon-btn'); await sleep(400); await twice(p, '.menu-entry[data-fk="Neues Spiel"]', () => p.locator('.screen.create').waitFor());
   },
   unterDemFinger: async (p) => {
     await start(p); await wake(p, HERO); for (const to of ['create', 'select', 'title']) { const b = await p.locator('.screen button').last().boundingBox(); await watchClicks(p); await p.finger('touchStart', [{ x: b.x + 10, y: b.y + b.height / 2 }]); await sleep(60); await app(p, (s) => window.__app.go(s), to); await sleep(120); await p.finger('touchEnd', []); await sleep(300); const hits = await app(p, () => window.__hits); if (hits.length) throw new Error(`Finger lag beim Wechsel nach ${to} auf, danach ausgelöst: ${hits}`); }

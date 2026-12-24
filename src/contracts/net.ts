@@ -3,8 +3,9 @@ import type { ClassId, CompanionId, DifficultyId, RegionId, EquipSlot } from './
 import type { RunDeed, RunSummary } from './meta';
 import type { GameCommand, RunPlayerLoot } from './sim';
 import type { HostMsg, RunBrief } from '../net/protocol';
+import type { Handover, HandoverReply } from './social';
 
-/** Fassung der Raumnachrichten; 3 = Spielserver statt Direktverbindung */ export const ROOM_PROTOCOL = 3;
+/** Fassung der Nachrichten; 3 = Spielserver statt Direktverbindung, 4 = eine Leitung für Freunde, Gruppe, Zuflucht, Chat und Mission (contracts/social.ts) */ export const ROOM_PROTOCOL = 4;
 /** Pfade relativ zur Spielseite: Das Spiel liegt in einem Unterverzeichnis einer anderen Webseite */ export const API_BASE = 'api/', SOCKET_PATH = 'api/raum';
 
 /** Grenzen, die Seite und Dienst gleich kennen müssen. Zeiten in Sekunden. */
@@ -60,6 +61,8 @@ export interface ApiRoutes {
   /** `account`: öffentliche Kennung des erwarteten Kontos; ein anderes Fenster kann sich inzwischen anders angemeldet haben */ 'POST saves/restore': { in: { rev: number; base: number; account?: string }; out: { rev: number } };
   'GET runs/unseen': { in: void; out: RunReceipt[] };
   'POST runs/seen': { in: { runIds: string[] }; out: void };
+  /** Übergabe einer allein begonnenen Mission, siehe docs/ZUSAMMENSPIEL.md */ 'POST expedition': { in: Handover; out: HandoverReply };
+  /** Kennt der Server diese Übergabe? Dann gilt seine Abrechnung. Aufruf: `expedition?ticket=…&run=…` */ 'GET expedition': { in: { ticket: string; /** `OpenRun.id`: Danach sucht der Server, Tickets überleben keinen Neustart */ run: string }; out: { known: boolean; runId?: string } };
 }
 
 /** Ergebnis eines Mehrspielerlaufs für einen Spieler, wie es verbucht wird. lost = getrennt: Alles Gefundene bleibt, kein Siegbonus, keine Niederlage */
@@ -86,11 +89,11 @@ export type RoomClientMsg =
   /** Leitung: alle in die Zuflucht */ | { t: 'hub' } /** Leitung: Aufbruch */ | { t: 'start'; region: RegionId; difficulty: DifficultyId; /** Auftrag aus dem Kapitel der Leitung */ quest?: string } /** Leitung: hat am Portal dieses Ziel gewählt, noch kein Aufbruch */ | { t: 'aim'; region: RegionId } /** Leitung: Expedition abbrechen */ | { t: 'abandon' } /** Leitung */ | { t: 'kick'; slot: number }
   | { t: 'entered'; session: number } | { t: 'cmd'; c: Exclude<GameCommand, { cmd: 'setup' | 'abandon' }> } | { t: 'ping'; at: number; /** Schritt des neuesten Schnappschusses, siehe encodeInputs */ seen?: number } | { t: 'leave' };
 export type RoomServerMsg =
-  | { t: 'welcome'; build: string; accountId: string; draining: boolean; /** Dieses Konto hat noch einen Platz; der Raumzustand folgt */ seated: boolean } | { t: 'room'; room: RoomState }
+  | { t: 'welcome'; build: string; accountId: string; draining: boolean; /** Dieses Konto hat noch einen Platz; der Raumzustand folgt */ seated: boolean; /** Uhr des Servers (ms): Danach laufen die Fristen aller `until` */ now?: number } | { t: 'room'; room: RoomState }
   /** Eine Anfrage wurde abgelehnt; `taken` bei class_taken */ | { t: 'refuse'; code: RoomErrorCode; message: string; taken?: ClassId[] }
   | { t: 'left'; reason: LeaveReason; message: string }
   /** Weltstand unverändert wie bisher zwischen Host und Gast */ | Extract<HostMsg, { t: 'start' | 'tick' | 'end' | 'pong' }>
   /** Der Server hat den Lauf verbucht: diese Fassung laden, bevor wieder gespeichert wird */ | { t: 'booked'; receipt: RunReceipt }
   /** Antwort auf `wear`. ok: angelegt und als Fassung `rev` gesichert · stale: Der Server kennt eine andere Fassung, erst abgleichen */ | { t: 'worn'; uid: string; ok: boolean; rev?: number; stale?: boolean; message?: string }
-  | { t: 'notice'; text: string; tone: 'info' | 'good' | 'bad' } | { t: 'draining'; v: boolean }
+  | { t: 'notice'; text: string; tone: 'info' | 'good' | 'bad' } | { t: 'draining'; v: boolean } | /** Durch den Gang geht es doch nicht: jetzt die Auswertung zeigen */ { t: 'stay' }
   /** Dorthin geht es wohl gleich: Der Browser lädt schon, was der erste Kampf braucht. Ohne Folgen für das Spiel. */ | { t: 'aim'; region: RegionId };
