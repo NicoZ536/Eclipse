@@ -1,5 +1,19 @@
 import { hash2, Rng } from '../../../core/rng';
+import { LAYERS, SIZE, type Shape, type Spot } from '../../../sim/world/gen/outline';
+import { takenOf, type Taken } from '../../../sim/world/gen/room';
+import type { BufferGeometry } from 'three';
+import { findDef, propGeometry } from '../../props';
+import { planOf } from '../cover';
 import type { EnvCtx, Placed } from '../types';
+
+/** Umriss eines Randmodells im Raster des Kartenbaus. Der Grundriss wird für die Mitschrift am Ende ohnehin gebraucht (cover.ts). */
+const shapes = new WeakMap<BufferGeometry, Shape>();
+function shapeOf(g: BufferGeometry): Shape {
+  const known = shapes.get(g); if (known) return known; const { xz, bits } = planOf(g), n = bits.length, to = Array.from({ length: 32 }, (_, b) => { const y = -0.6 + (b + 0.5) * 0.15, l = LAYERS.findIndex((v, i) => y >= v && y < LAYERS[i + 1]!); return l < 0 ? 0 : 1 << l; });
+  let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, reach = 0; const cell = new Int32Array(n * 2); for (let i = 0; i < n; i++) { const x = (cell[i * 2] = Math.floor(xz[i * 2]! / SIZE)), z = (cell[i * 2 + 1] = Math.floor(xz[i * 2 + 1]! / SIZE)); x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); reach = Math.max(reach, Math.hypot(xz[i * 2]!, xz[i * 2 + 1]!)); }
+  const w = n ? x1 - x0 + 1 : 0, h = n ? z1 - z0 + 1 : 0, grid = new Uint8Array(w * h), layers = new Uint8Array(n); for (let i = 0; i < n; i++) { let v = 0; for (let b = 0, q = bits[i]!; q; b++, q >>>= 1) if (q & 1) v |= to[b]!; layers[i] = v; const k = (cell[i * 2 + 1]! - z0) * w + cell[i * 2]! - x0; grid[k] = grid[k]! | v; }
+  const s: Shape = { xs: Float32Array.from({ length: n }, (_, i) => xz[i * 2]!), zs: Float32Array.from({ length: n }, (_, i) => xz[i * 2 + 1]!), bits: layers, x0, z0, w, h, grid, reach: reach + SIZE, foot: 0 }; shapes.set(g, s); return s;
+}
 
 /** Räumliches Raster mit Radien: Poisson-Abstände und Freihalteflächen. */
 export class Spacing {
@@ -18,9 +32,9 @@ export class Spacing {
 
 /** Arbeitszustand eines Randaufbaus: Zufall, Freihalteflächen, Kurzschreibweisen. */
 export class BorderKit {
-  readonly r: Rng; /** Requisiten, Tore und Objekte der Karte */ readonly keep = new Spacing(4); private readonly end: number = Infinity;
+  readonly r: Rng; /** Requisiten, Tore und Objekte der Karte */ readonly keep = new Spacing(4); /** dieselben als Umrisse */ private readonly taken: Taken; private readonly end: number = Infinity;
   constructor(readonly c: EnvCtx, /** Innenraum hinter einer vereisten Tür: Dort streut keine Landschaft */ hall?: { z: number }) { if (hall) this.end = Math.floor(hall.z - 26) * c.map.w;
-    const m = c.map; this.r = new Rng(hash2(m.seed, 0x51ab));
+    const m = c.map; this.r = new Rng(hash2(m.seed, 0x51ab)); this.taken = takenOf(m);
     for (const p of m.props) this.keep.add(p.x, p.z, p.kind.startsWith('b_') ? 4.6 : Math.max(0.5, p.collide));
     for (const i of m.interactables) this.keep.add(i.x, i.z, i.kind === 'building' ? 3 : i.kind === 'ice_door' ? 1.9 : Math.max(0.8, i.radius * 0.7));
     for (const g of m.gates) for (let t = -g.len / 2; t <= g.len / 2; t += 1) this.keep.add(g.x + Math.cos(g.rot) * t, g.z - Math.sin(g.rot) * t, 0.7);
@@ -32,7 +46,10 @@ export class BorderKit {
   facing(x: number, z: number, e = 0.8) { const [a, b] = this.grad(x, z, e); return Math.atan2(-a, -b); }
   /** Größte Höhe, die an dieser Stelle keine begehbare Fläche verdeckt: die Kamera blickt fest von +x+z her, 55° geneigt. */
   headroom(x: number, z: number) { for (let d = 0.8; d < 8; d += 0.8) if (this.sd(x - d * 0.707, z - d * 0.707) < -0.25) return 0.7 + d * 1.35; return 99; }
-  place(kind: string, x: number, z: number, o: Partial<Placed> = {}) { this.c.place({ kind, variant: this.r.int(0, 999), x, z, rot: this.r.range(0, 6.283), ...o }); }
+  /** Steckte das Randstück in einer Requisite oder einem Objekt der Karte? */
+  jams(p: Placed): boolean { if (!findDef(p.kind) || this.sd(p.x, p.z) > 7) return false; const s: Spot = { kind: p.kind, x: p.x, z: p.z, rot: p.rot, scale: p.scale ?? 1, shape: shapeOf(propGeometry(p.kind, p.variant, this.c.theme)), edge: true }; return !!this.taken.hit(s); }
+  /** Stellt ein Randstück auf; steht dort schon etwas, bleibt der Platz frei (Lücken schließt seal.ts) */
+  place(kind: string, x: number, z: number, o: Partial<Placed> = {}): boolean { const p: Placed = { kind, variant: this.r.int(0, 999), x, z, rot: this.r.range(0, 6.283), ...o }; if (this.jams(p)) return false; this.c.place(p); return true; }
   /** Alle Füllungszellen einer Art mit Randabstand in [a, b), deterministisch gemischt */
   cells(fill: number, a: number, b: number): { x: number; z: number; s: number }[] {
     const { w, sd, near } = this.c.field, solid = this.c.map.solid, o: { x: number; z: number; s: number }[] = [];
