@@ -10,7 +10,7 @@ import { raiseFallen, reviveActor } from '../../combat/downed';
 import { rollItem } from '../../loot';
 import { dropForAll, healOrb, offerBoons, spawnChest } from '../api';
 import { openGround } from '../rescue';
-import { siteOf } from '../gen/sites';
+import { isSection, siteOf } from '../gen/sites';
 import { beatAim, giveBeats, initBeats, lockTargets, resumeBeats, updateBeats } from './beats';
 import { QuestKinds, type QuestAim } from './registry';
 
@@ -22,7 +22,7 @@ export const textOf = (w: World) => questText(questOf(w).id);
 /** Zielräume in der Reihenfolge des Wegs */
 export const markRooms = (w: World): MapRoom[] => (w.mem.markRooms ??= w.map.rooms.filter((r) => markNo(r) >= 0).sort((a, b) => markNo(a) - markNo(b)));
 const markNo = (r: MapRoom) => { const t = r.tags.find((v) => v.startsWith('mark:')); return t ? Number(t.slice(5)) : -1; };
-/** Raum, an dem ein Auftrag mit Rückweg endet */
+/** Raum, in dem der Auftrag endet und das Portal aufgeht: der letzte auf dem Weg */
 export const endRoom = (w: World): MapRoom => w.map.rooms.find((r) => r.tags.includes('end')) ?? w.map.rooms.find((r) => r.type === 'start')!;
 /** Objekt am Ziel `n` */
 export const markThing = (w: World, n: number): Interactable | undefined => w.state.interactables.find((i) => i.kind === 'quest' && i.data.n === n);
@@ -64,14 +64,14 @@ export function finishQuest(w: World, at: { x: number; z: number }, roomId: numb
   const q = questOf(w); if (q.complete) return; q.complete = true; q.done = q.need; for (const m of q.marks) m.done = true;
   raiseFallen(w, at); for (const p of w.players) if (p.downed && !p.dead) reviveActor(w, p, 0, 0.4);
   tell(w, textOf(w)?.won); spawnChest(w, roomId, at.x - 2.2, at.z + 1, 3); healOrb(w, at.x, at.z + 2, 0.4); gift(w, at);
-  if (!w.state.interactables.some((i) => i.kind === 'exit_portal')) openExit(w, at.x + 2.4, at.z + 1, roomId);
+  if (!w.state.interactables.some((i) => i.kind === 'exit_portal')) { const site = siteOf(q.site), end = endRoom(w), on = site && isSection(site) && end.id !== roomId ? end : at; openExit(w, on.x + 2.4, on.z + 1, on === at ? roomId : end.id); }
   w.emit({ type: 'fx', fx: 'seal_break', x: at.x, z: at.z, r: 6, element: 'spirit' });
 }
 /** Umzug: was der Browser vom Auftrag abgibt … */
 export function giveQuest(w: World) { const q = questOf(w), def = QuestKinds.get(q.kind), note = def.note?.(w), moved = def.moved?.(w), beats = giveBeats(w); return { done: q.marks.flatMap((m, n) => (m.done ? [n] : [])), ...(note ? { note } : null), ...(moved?.length ? { moved } : null), ...(beats ? { beats } : null) }; }
 /** … und wie der Server es übernimmt: nur Ziele in besuchten Räumen, und den Schluss, sofern es einen gibt, spielt er immer selbst. */
 export function resumeQuest(w: World, hero: Actor, done: unknown[], note: number | undefined, seen: (roomId: number) => boolean, moved: { n: number; x: number; z: number }[] = [], beats?: unknown) {
-  const q = questOf(w), def = QuestKinds.get(q.kind), rooms = markRooms(w); for (const n of done) { const r = rooms[n as number]; if (r && seen(r.id) && !(def.finale && q.done >= q.need - 1)) mark(w, n as number); }
+  const q = questOf(w), def = QuestKinds.get(q.kind), rooms = markRooms(w); for (const n of done) { const r = rooms[n as number]; if (r && seen(r.id) && !(def.finale && !def.tail && q.done >= q.need - 1)) mark(w, n as number); }
   w.mem.helped = true; /* Trank und Segen hat er schon mitgebracht */ def.resume?.(w, hero, note ?? 0, moved.filter((o) => q.marks[o.n]?.done === false)); resumeBeats(w, beats, seen);
 }
 /** Besonderer Lohn der Auftragsart, wie er auf der Auftragskarte steht; jeder bekommt ihn ganz. */
