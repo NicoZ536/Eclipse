@@ -137,13 +137,15 @@ export const ashlandsBack: QuestText[] = [
 export const citadelBack: QuestText[] = [
   {
     id: 'cit_beast', kind: 'hunt', by: 'talla', name: 'Die Aschebestie', what: 'Kämpfe', sites: ['q_cit_beast'], beats: ['sleepers', 'lure', 'duel'], foe: 'ash_beast',
-    why: 'Eine riesige Bestie läuft in den Aschelanden frei herum. Talla will nicht, dass sie euch in den Rücken fällt. Jagt sie zuerst!',
-    goal: 'Findet die Aschebestie', found: ['Sie verschwindet in einer Aschewolke! Folgt ihrer Spur.', 'Sie blutet und läuft noch einmal davon!'],
+    acts: [{ line: 'Schleicht euch an' }, { look: 'barrel', line: 'Lockt sie an die Fässer unter den Rippen' }, null],
+    why: 'Eine riesige Bestie schläft in einem alten Gerippe in den Aschelanden. Talla will nicht, dass sie euch in den Rücken fällt. Jagt sie zuerst!',
+    goal: 'Findet die Aschebestie', found: ['Sie ist wach und läuft in den Brustkorb! Folgt ihr.', 'Sie blutet und flieht in den Schädel des Urtiers!'],
     won: 'Die Aschebestie ist besiegt. Von hinten kommt jetzt nichts mehr.',
   },
   {
     id: 'cit_coal', kind: 'traces', by: 'brannoc', name: 'Die heißeste Kohle', what: 'Kohlekisten', sites: ['q_cit_coal'], beats: ['falling', 'runner', 'lure'],
-    why: 'Brannoc will eure Waffen vor dem letzten Kampf härten. Dafür braucht er Kohle aus Karhaz’ Schmieden. Drei Kisten stehen noch dort.',
+    acts: [{ line: 'Weicht den rutschenden Kohlen aus' }, { line: 'Holt den Dieb mit der Kohle ein' }, { look: 'barrel', line: 'Lockt die Gegner an die Fässer am Kohleturm' }],
+    why: 'Brannoc will eure Waffen vor dem letzten Kampf härten. Dafür braucht er die heißeste Kohle. Drei Kisten davon stehen noch auf Karhaz’ Kohlehalden.',
     mark: { look: 'crate', prompt: 'Kohle einpacken', hold: 1.2 },
     goal: 'Holt die Kohle', found: ['Die erste Kiste ist voll. Eure Hände sind schwarz.', 'Zwei Kisten sind leer geräumt. Da kommt jemand!', 'Das ist genug Kohle! Aber jetzt seid ihr umzingelt.'],
     then: 'Besiegt die Verlorenen', won: 'Mit dieser Kohle wird jede Klinge hart. Brannoc fängt gleich an.',

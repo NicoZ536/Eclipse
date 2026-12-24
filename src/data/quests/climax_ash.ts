@@ -38,7 +38,7 @@ function lights(w: World, m: Record<string, any>, look: PropKind, max: number, o
 const lit = (look: PropKind, max: number, o?: Parameters<typeof lights>[4]) => (w: World, _dt: number, _t: number, m: Record<string, any>) => { const q = questOf(w); if (q.done >= q.need) lights(w, m, look, max, o); };
 
 // ------------------------------------------------------------ Geschichte
-addClimax('ash_couriers', { mark(w, n) { if (n < 3) return; const e = endRoom(w); shake(w, e, 0.8); fx(w, e, 'gate_slam', 'physical', 6); say(w, 'Das große Zolltor steht offen!'); } });
+addClimax('ash_couriers', { mark(w, n) { if (n < 3) return; const e = endRoom(w); shake(w, e, 0.8); fx(w, e, 'gate_slam', 'physical', 6); } });
 addClimax('ash_sled', { update: lit('lantern', 5) });
 addClimax('ash_smith', { update(w, dt, _t, m) {
   const a = questOf(w).done === 2 ? w.actor(w.state.run.bossId ?? 0) : null; if (!a || a.dead) return;
@@ -67,7 +67,7 @@ addClimax('ash_siblings', { update(w, dt, _t, m) { const q = questOf(w); if (q.d
 addClimax('ash_blessing', { update: lit('candles', 9, { gap: 6, scale: 1.5, element: 'spirit' }) });
 addClimax('ash_dark', { mark(w, n) { const c = { x: w.map.w / 2, z: w.map.h / 2 }; fx(w, c, 'dawn_burst', 'fire', 8 + n * 4); shake(w, c, 0.4); say(w, n < 3 ? 'Unten im Schlund wird es heller.' : 'Aus dem Schlund scheint Licht!', 'good'); } });
 addClimax('ash_arsenal', { update(w, _dt, _t, m) { const q = questOf(w); if (q.done < q.need) return; once(m, 'fists', () => say(w, 'Ohne Schwerter schlagen die Soldaten viel schwächer zu. Lauft!', 'good')); for (const e of w.state.actors) if (e.team === 'foes' && !e.dead && !e.mem.fists) { e.mem.fists = true; e.stats.power *= 0.6; } } });
-addClimax('ash_vents', { mark(w, n) { if (n < 3) return; const l = laneOf(w), at = l ? along(l, (l.stops[3]! + l.length) / 2) : endRoom(w); fx(w, at, 'collapse', 'physical', 7); shake(w, at, 1); say(w, 'Der Schlot ist über die Schlucht gefallen. Lauft hinüber!'); } });
+addClimax('ash_vents', { mark(w, n) { if (n < 3) return; const l = laneOf(w), at = l ? along(l, (l.stops[3]! + l.length) / 2) : endRoom(w); fx(w, at, 'collapse', 'physical', 7); shake(w, at, 1); } });
 addClimax('ash_urns', { update: lit('candles', 8, { gap: 7, scale: 1.6, element: 'spirit' }) });
 addClimax('ash_tusk', { mark(w, n) { if (n !== 2) return; const r = markRooms(w)[1]!; shake(w, r, 1); fx(w, r, 'wall_crash', 'physical', 6); say(w, 'Rostzahn ist durch die Mauer gerannt. Jetzt ist der Weg zu seinem Bau offen!', 'good'); } });
 addClimax('ash_caller', { update(w, _dt, _t, m) {
