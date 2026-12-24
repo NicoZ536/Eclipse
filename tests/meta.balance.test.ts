@@ -1,7 +1,7 @@
 /** Balance über simulierte Spielverläufe. Mit `BALANCE=1` erscheint der vollständige Verlauf je Klasse in der Ausgabe. */
 import { REGION_GATE } from '../src/data/regions';
 import { afterAll, describe, expect, it } from 'vitest';
-import { CLASS_IDS, type ClassId } from '../src/contracts/ids';
+import { CLASS_IDS, EXPEDITION_REGIONS, type ClassId } from '../src/contracts/ids';
 import { Regions } from '../src/sim/registry';
 import { DIFF, type RunLog, beaten, career, edge, table } from './meta.sim';
 

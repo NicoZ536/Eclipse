@@ -14,8 +14,11 @@ export type DoorForm = 'floor' | 'turn' | 'stone' | 'plank' | 'trap' | 'shut' | 
 export type HuntForm = 'march' | 'dressing' | 'stakes' | 'paws' | 'sun' | 'lash' | 'pennant' | 'vault' | 'cobble' | 'count' | 'wave' | 'roll' | 'tread' | 'wet' | 'bow' | 'ether' | 'glow' | 'barrel' | 'cracker' | 'fuse' | 'charge' | 'chain' | 'peg' | 'whip' | 'rust' | 'gabion' | 'line' | 'rack' | 'crank' | 'caltrops' | 'shade' | 'shards' | 'cane' | 'ambush' | 'fur' | 'belly' | 'snow' | 'stores';
 /** Wüste am Leuchtturm, siehe zonesLight.ts */
 export type LightForm = 'prism' | 'glare' | 'wreath' | 'stream' | 'hand' | /** Turmlicht im Weltmaterial, hier nur Funken */ 'cast' | 'strand' | 'drop' | 'disc' | 'focus' | 'splat' | 'puddle' | 'fire' | 'scales' | 'wake' | 'swell' | 'block' | 'shell' | 'gauge' | 'shard' | 'crank' | 'dawn';
+/** Nebelmeer, siehe zonesSea.ts */
+export type SeaForm = 'anchor' | 'barrels' | 'crew' | 'mast' | 'ball' | 'lure' | 'lamp' | 'pool' | 'back' | 'wake' | 'song';
 export interface ZoneLook {
   sun?: LightForm;
+  sea?: SeaForm;
   hunt?: HuntForm;
   door?: DoorForm; /** ohne Bodenbild: Der Körper zeigt schon alles */ hide?: boolean; /** ganzer Raum: Ankündigung nur als Schraffur, damit Boden und rettende Kreise lesbar bleiben */ wide?: boolean; /** gehört Gegnern, tut aber nicht weh: keine Ankündigung in Rot */ still?: boolean;
   frost?: FrostForm; /** keine Gefahr: ohne roten Saum, auch wenn sie Gegnern gehört */ calm?: boolean;
@@ -65,7 +68,13 @@ const NAMED: Record<string, ZoneLook> = {
   ice_hole: { ground: 'hole', pal: 'ice', door: 'hole', fade: 0.7 }, warden_sunk: { ground: 'plain', pal: 'ice', door: 'sunk', hide: true, calm: true, fade: 0.5 }, fish_net: { ground: 'net', pal: 'dust', door: 'net', fade: 0.3 },
   drop_hammer: { ground: 'quake', pal: 'physical', door: 'hammer' }, chain_roll: { ground: 'quake', pal: 'physical', door: 'links', fade: 0.4 }, smoke_fill: { ground: 'fume', pal: 'smoke', door: 'fume', fade: 0.6 }, smoke_trail: { ground: 'fume', pal: 'smoke', door: 'trail', fade: 0.5 }, coal_spill: { ...FIRE, upN: 0.7, light: 12, door: 'coals' },
   // Fundstücke aus diesen Orten: eigene Namen, damit deren Regeln sie nicht mitzählen
-  set_trap: { ground: 'plain', pal: 'physical', door: 'trap', hide: true, calm: true, fade: 0.05 }, beat_hammer: { ground: 'quake', pal: 'physical', door: 'tap' },
+  set_trap: { ground: 'plain', pal: 'physical', door: 'trap', hide: true, calm: true, fade: 0.05 }, beat_hammer: { ground: 'quake', pal: 'physical', door: 'tap' }, /* ohne Laterne, damit niemand es mit Runas Lichtinseln verwechselt */ coast_fire: { ground: 'hearth', pal: 'gold', up: 'flame', upN: 0.8, upSize: [0.9, 1.5], light: 11, calm: true, fade: 0.6 },
+  // Nebelmeer
+  anchor_fall: { ground: 'quake', pal: 'physical', sea: 'anchor', fade: 0.4 }, anchor_drag: { ground: 'quake', pal: 'physical', hunt: 'whip' }, barrel_run: { ground: 'quake', pal: 'physical', sea: 'barrels' }, mast_fall: { ground: 'quake', pal: 'physical', sea: 'mast' }, boarding_rush: { ...SHADOW, up: undefined, sea: 'crew' }, cannon_fall: { ...FIRE, light: 26, sea: 'ball' },
+  net_row: { ground: 'net', pal: 'dust' }, mud_flat: { ground: 'water', pal: 'soot', calm: true, fade: 1.2 }, eel_wake: { ground: 'water', pal: 'water', sea: 'wake', calm: true, fade: 0.2 }, lure: { ...LAMP, light: 9, sea: 'lure', calm: true, fade: 0.15 }, lure_snap: { ground: 'snare', pal: 'physical', solid: 'jaw' },
+  fog_song: { ground: 'soul', pal: 'smoke', sea: 'song', calm: true, light: 5, fade: 0.4 }, fog_hands: { ...SHADOW, up: undefined, solid: 'shade', solidN: 1.3 }, deck_fog: { ...SMOKE, ground: 'brume', upN: 0.05, upSize: [4.4, 2], calm: true, wide: true, still: true, fade: 1.6 }, signal_light: { ...LAMP, light: 17, sea: 'lamp', calm: true, fade: 0.5 },
+  sound_ring: { ground: 'wave', pal: 'gold', door: 'peal' }, sound_burst: { ...SOUL, pal: 'gold', up: undefined, light: 9 }, sound_crack: { ground: 'quake', pal: 'gold', solid: 'rock', solidN: 0.7 }, sound_lee: { ground: 'ward', pal: 'gold', light: 6, calm: true, fade: 0.3 },
+  whirlpool: { ground: 'vortex', pal: 'water', sea: 'pool', calm: true, still: true }, sea_back: { ground: 'water', pal: 'water', sea: 'back', fade: 0.3 },
   // Zwischengegner
   iron_snare: { ground: 'snare', pal: 'gold', solid: 'jaw' }, raven_dive: { ...SHADOW, up: undefined, form: 'ravens' }, arrow_volley: { ground: 'rain', pal: 'physical', solid: 'arrow', solidN: 0.7 }, arrow_mark: { ground: 'rain', pal: 'physical', solid: 'arrow', solidN: 1.3 },
   baptism_pool: { ...WATER, light: 5 }, baptism_burst: { ...WATER, light: 10, form: 'geyser' }, tide_ring: { ground: 'wave', pal: 'water', form: 'wall', formPal: 'water' }, hot_chain: { ground: 'plain', pal: 'fire', light: 10, form: 'hotChain' },

@@ -27,3 +27,7 @@ import './cap_surgeon';
 import './chain_marshal';
 import './light_keeper';
 import './chain_smiths';
+import './net_master';
+import './fog_ringer';
+import './wreck_bosun';
+import './fleet_captain';

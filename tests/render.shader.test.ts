@@ -15,7 +15,13 @@ const even = (s: string) => (s.match(/{/g) ?? []).length === (s.match(/}/g) ?? [
 describe('Bausteine der Shader', () => {
   it('rechnet den Winkel einer Bodenzone genau für die Stile, die ihn zeichnen, und findet jeden Stil', () => {
     const polar = +/#define POLAR (\d+)/.exec(GROUND_FRAG)![1]!, main = GROUND_FRAG.slice(GROUND_FRAG.indexOf('void main()'));
-    for (const [name, id] of Object.entries(GROUND_STYLE)) { const fn = `s${name[0]!.toUpperCase()}${name.slice(1)}`, b = body(GROUND_FRAG, `void ${fn}()`), uses = /\bA\b/.test(b) && !b.includes('vec2 A='); expect(((polar >> id) & 1) === 1, name).toBe(uses); expect(main.split(`${fn}();`).length, name).toBe(2); }
+    for (const [name, id] of Object.entries(GROUND_STYLE)) { const fn = `s${name[0]!.toUpperCase()}${name.slice(1)}`, b = body(GROUND_FRAG, `void ${fn}()`), uses = /\bA\b/.test(b) && !b.includes('vec2 A='); expect(id < 32 && ((polar >> id) & 1) === 1, name).toBe(uses); expect(main.split(`${fn}();`).length, name).toBe(2); }
+  });
+  it('jeder Bodenstil hat eine eigene Nummer, und die Auswahl verzweigt sauber', () => {
+    expect(new Set(Object.values(GROUND_STYLE)).size).toBe(Object.keys(GROUND_STYLE).length); const main = GROUND_FRAG.slice(GROUND_FRAG.indexOf('void main()'));
+    // Zwei `else` ohne `if` hintereinander übersetzt kein Grafiktreiber: So etwas entsteht leicht beim Zusammenführen
+    expect(main).not.toMatch(/else s\w+\(\);\s*else/); expect(even(GROUND_FRAG)).toBe(true); const pick = (s: number) => { const src = main.slice(main.indexOf('if(s<8)'), main.indexOf('L*=mask')); return new Function('s', `let r='';const ${[...src.matchAll(/s[A-Z]\w*(?=\(\))/g)].map((m) => `${m[0]}=()=>{r='${m[0]}'}`).join(',')};${src};return r`)(s); };
+    for (const [name, id] of Object.entries(GROUND_STYLE)) expect(pick(id), name).toBe(`s${name[0]!.toUpperCase()}${name.slice(1)}`);
   });
   it('tastet den Schatten an denselben fünf Punkten ab wie Three.js, mit nur einem Winkelpaar', () => {
     const c = THREE.ShaderChunk.shadowmap_pars_fragment, at = c.indexOf('float getShadow( sampler2DShadow'), f = body(c.slice(at), 'float getShadow'), taps = [...f.matchAll(/turn \* vec2\( (-?[\d.]+), (-?[\d.]+) \)/g)].map((m) => [+m[1]!, +m[2]!]);

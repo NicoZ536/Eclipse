@@ -7,7 +7,7 @@ import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../geo/Part';
 import { frostFern } from '../props/frost';
 import { prism } from './zonesModels';
 
-export const LOOT = { sword: 0, axe: 1, dagger: 2, staff: 3, book: 4, shield: 5, helm: 6, chest: 7, gauntlet: 8, boot: 9, amulet: 10, ring: 11, gold: 12, essence: 13, shards: 14, moonwood: 15, valtherite: 16, tidepearl: 17, emberglass: 18, voidcore: 19, potion: 20, ember: 21, horn: 22, vials: 23, cloak: 24, ward: 25, lantern: 26, charm: 27, legs: 28, wintersilver: 29 } as const;
+export const LOOT = { sword: 0, axe: 1, dagger: 2, staff: 3, book: 4, shield: 5, helm: 6, chest: 7, gauntlet: 8, boot: 9, amulet: 10, ring: 11, gold: 12, essence: 13, shards: 14, moonwood: 15, valtherite: 16, tidepearl: 17, emberglass: 18, voidcore: 19, potion: 20, ember: 21, horn: 22, vials: 23, cloak: 24, ward: 25, lantern: 26, charm: 27, legs: 28, wintersilver: 29, seaamber: 30 } as const;
 export type LootModel = keyof typeof LOOT;
 const WEAPON: Record<WeaponType, LootModel> = { sword_shield: 'sword', hammer: 'axe', greatsword: 'sword', daggers: 'dagger', shortsword: 'sword', shadowblades: 'dagger', staff: 'staff', runefocus: 'amulet', crystal: 'staff', soulstaff: 'staff', totem: 'staff', cursedbook: 'book' };
 /** Nebenhände: je Art ein eigenes Stück am Boden */
@@ -86,5 +86,8 @@ export function lootGeometries(): THREE.BufferGeometry[] {
     g.add(band(0.25, 0.36, 0.12, 0.035, 14).scale(1, 1, 0.7), leather); g.add(box(0.12, 0.13, 0.05, 0.015).move(0, 0.42, 0.2), brass); for (const s of [1, -1]) { g.add(lathe([[0.1, -0.52], [0.115, -0.3], [0.1, -0.1], [0.135, 0.12], [0.15, 0.36]], 9, 0, false).move(s * 0.15, 0, 0), dark); g.add(plate([[-0.08, -0.12], [-0.07, -0.46], [0.07, -0.46], [0.08, -0.12]], 0.05, 0.02).move(s * 0.15, 0, 0.1), steel); g.add(plate([[-0.09, 0.32], [-0.07, 0.02], [0.07, 0.02], [0.09, 0.32]], 0.05, 0.02).move(s * 0.15, 0, 0.125), steel); g.add(ico(0.085, 1).scale(1, 1, 0.7).move(s * 0.15, -0.06, 0.11), brass); g.add(ico(0.04, 0).move(s * 0.15, -0.06, 0.18), gem); } });
   mk((g) => { // Wintersilber: sechsarmige Silberblume
     const p = new Part(); for (let i = 0; i < 6; i++) p.add(frostFern(i % 2 ? 0.42 : 0.56, 0.2, 1, 0.12).rotZ((i * Math.PI) / 3)); g.add(p, { c: '#eef3f8', lo: '#7f8fa8', surf: SURF.metal, gloss: 0.9, vary: 0.08, edge: 0.9 }); g.add(ico(0.12, 0).scale(1, 1, 0.8), { c: '#a8e0ff', glow: 0.8 }); });
+  mk((g) => { // Nebelbernstein: geschliffener Tropfen mit eingeschlossener Muschel, dazu ein Splitter
+    const k: Paint = { c: '#ffb84a', lo: '#a4540f', vivid: true, edge: 0.9, vary: 0.22, glow: 0.42, gloss: 1 }; g.add(rock(0.3, 0.4, 0.24, 5, 1, 8).rotZ(0.25).move(-0.04, 0.02, 0), k); g.add(rock(0.14, 0.18, 0.12, 9, 1, 7).rotZ(-0.5).move(0.28, -0.24, 0.05), k);
+    g.add(torus(0.1, 0.028, 12, 5).move(-0.05, 0.04, 0.2), { c: '#fff2cf', glow: 0.7 }); g.add(ico(0.045, 0).move(-0.05, 0.04, 0.22), { c: '#fff2cf', glow: 0.8 }); });
   return out;
 }

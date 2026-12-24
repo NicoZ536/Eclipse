@@ -43,8 +43,8 @@ export function buildWaterEdge(b: BorderKit, lines: Contour[]) {
   }
   if (id === 'lightsands') buildOasis(b, F); // Spiegelfenster der Räume bleiben frei
   const open = (x: number, z: number, pad = 0) => !inSunSpot(c, x, z, pad);
-  const pads = id === 'ashlands' || id === 'citadel' || id === 'valtheris' || id === 'frostcrown' ? 0 : 1, sunk = id === 'sanctum' ? 0.13 : id === 'valtheris' || id === 'citadel' ? 0.12 : id === 'frostcrown' ? 0 : 0.035;
+  const pads = id === 'ashlands' || id === 'citadel' || id === 'valtheris' || id === 'frostcrown' || id === 'mistsea' ? 0 : 1, sunk = id === 'sanctum' ? 0.13 : id === 'valtheris' || id === 'citadel' ? 0.12 : id === 'frostcrown' || id === 'mistsea' ? 0 : 0.035;
   b.scatter(b.cells(F, 2.4, 11), sp, () => 2.1, sunk, (x, z) => { if (!open(x, z, 1.4)) return false; b.place('bs_sunken', x, z, { rot: b.facing(x, z, 2) + r.range(-0.7, 0.7), y: -0.25, scale: r.range(0.85, 1.15), tz: r.range(-0.08, 0.08) }); return true; }, 1.2);
   b.scatter(b.cells(F, 1, 9), sp, () => 1, 0.5 * q * pads, (x, z) => { if (fbm2(x * 0.13, z * 0.13, 2, 67) < 0.05 || !open(x, z)) return false; b.place('bs_lily', x, z, { y: -0.17, scale: r.range(0.8, 1.3) }); return true; });
-  b.scatter(b.cells(F, 1.2, 10), sp, () => 1.5, 0.12, (x, z) => { if (!open(x, z)) return false; b.place('bs_shore', x, z, { y: r.range(-0.4, -0.2), scale: r.range(0.5, 0.9) }); return true; });
+  b.scatter(b.cells(F, 1.2, 10), sp, () => 1.5, id === 'mistsea' ? 0 : 0.12, (x, z) => { if (!open(x, z)) return false; b.place('bs_shore', x, z, { y: r.range(-0.4, -0.2), scale: r.range(0.5, 0.9) }); return true; });
 }

@@ -5,6 +5,7 @@ import { spotsOf } from '../../data/doors/layout';
 import type { LiveLight } from '../core/lights';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import { huntSamples } from './objects/huntKinds';
+import { seaSamples } from './objects/seaKinds';
 import { createView, resourceOf, type View } from './objects/kinds';
 import { createMaterials } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
@@ -15,9 +16,9 @@ const RANGE = 40, HINT = 7, RINGS = 8;
 /** Bodenring jedes nutzbaren Objekts: Koronagold. Rot am Boden gehört allein den gegnerischen Angriffen. */
 const RING = new THREE.Color('#ffd58a');
 /** Grundlicht je Art für die Lichtkarte: Höhe, Farbe, Stärke, Reichweite, Flackern */
-const LIGHT: Partial<Record<Interactable['kind'], [number, string, number, number, number]>> = { campfire: [0.9, 'warm', 24, 12, 0.5], shrine: [1.6, '#7cc6ff', 6, 7, 0.08], cursed_shrine: [1.5, '#b04bff', 9, 7, 0.25], blood_altar: [1.2, 'warm', 4, 5, 0.35], exit_portal: [2, '#a884ff', 16, 10, 0.15], merchant: [1.8, 'warm', 12, 8, 0.15], lost_soul: [1.2, '#5fe8d8', 7, 6, 0.1], lore: [1.2, '#ffb648', 2, 4, 0.05], firebowl: [1.5, 'warm', 26, 12, 0.5], ice_door: [1.4, '#ffbe62', 26, 9, 0.2] };
-/** Feuerschalen und vereiste Türen: Licht folgt dem Zustand */ const LIVE = new Set<Interactable['kind']>(['firebowl', 'ice_door']);
-const RES_LIGHT: Record<string, string> = { moonwood: '#8fdcff', valtherite: '#a85bff', tidepearl: '#5ff0d0', emberglass: '#ff7a24', voidcore: '#b04bff', wintersilver: '#a6dcff', sunglass: '#ffd88a' };
+const LIGHT: Partial<Record<Interactable['kind'], [number, string, number, number, number]>> = { landing: [2.1, 'warm', 9, 8, 0.2], signal_fire: [3, 'warm', 70, 24, 0.35], campfire: [0.9, 'warm', 24, 12, 0.5], shrine: [1.6, '#7cc6ff', 6, 7, 0.08], cursed_shrine: [1.5, '#b04bff', 9, 7, 0.25], blood_altar: [1.2, 'warm', 4, 5, 0.35], exit_portal: [2, '#a884ff', 16, 10, 0.15], merchant: [1.8, 'warm', 12, 8, 0.15], lost_soul: [1.2, '#5fe8d8', 7, 6, 0.1], lore: [1.2, '#ffb648', 2, 4, 0.05], firebowl: [1.5, 'warm', 26, 12, 0.5], ice_door: [1.4, '#ffbe62', 26, 9, 0.2] };
+/** Feuerschalen und vereiste Türen: Licht folgt dem Zustand */ const LIVE = new Set<Interactable['kind']>(['firebowl', 'ice_door', 'signal_fire']);
+const RES_LIGHT: Record<string, string> = { moonwood: '#8fdcff', valtherite: '#a85bff', tidepearl: '#5ff0d0', emberglass: '#ff7a24', voidcore: '#b04bff', wintersilver: '#a6dcff', sunglass: '#ffd88a', seaamber: '#ffc774' };
 
 /**
  * Bodenring als gestochener Strahlenkranz: Doppellinie, wandernde Marken, kurze Striche nach innen.
@@ -58,7 +59,7 @@ export function* interactableSteps(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hu
   // Die Muster stehen bis zum ersten echten Bild da, damit auch ihre Programme gezeichnet sind. Die Zuflucht steht ohnehin vom ersten Bild an im Blick.
   const caged = ctx.map.interactables.some((i) => i.kind === 'quest' && i.data.look === 'cage') ? [0, 1, 2].map((n) => ({ kind: 'npc' as const, data: { npc: 'woodcutter', n } })) : [];
   const later = ([['exit_portal', {}], ['chest', { tier: 1 }], ['chest', { tier: 2 }], ['chest', { tier: 3 }], ['chest', { tier: 4 }]] as const).map(([kind, data]) => ({ kind, data })), blank = { x: 0, z: 0, rot: 0, radius: 1, state: 0, prompt: '', hold: 0, roomId: -1, progress: 0 };
-  let samples: View[] = [], n = 0; if (ahead) for (const i of [...ctx.map.interactables, ...later, ...caged, /* Spuren, Lager und Funde stellt die Jagd erst kurz nach dem Start hin */ ...huntSamples(ctx.map.regionId)]) { const v = createView(ctx, M, { ...blank, ...i, id: ++n } as Interactable); if (v) samples.push(v); yield; } for (const v of samples) group.add(v.root);
+  let samples: View[] = [], n = 0; if (ahead) for (const i of [...ctx.map.interactables, ...later, ...caged, /* Spuren, Lager und Funde stellt die Jagd erst kurz nach dem Start hin */ ...huntSamples(ctx.map.regionId), ...seaSamples(ctx.map)]) { const v = createView(ctx, M, { ...blank, ...i, id: ++n } as Interactable); if (v) samples.push(v); yield; } for (const v of samples) group.add(v.root);
   const clear = () => { for (const v of samples) { group.remove(v.root); v.dispose(); } samples = []; };
   return {
     update(dt, f, s, cam) {

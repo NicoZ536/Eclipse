@@ -12,6 +12,7 @@ import { lantern, shield, tome, vials } from './looks/offhands';
 import { around, ball, band, both, disc, gem, group, horn, lathe, mirrored, outline, plate, rays, ring, tube, type ItemLook, type PaletteId, type Solid } from './looks/solids';
 import { lens, oilLamp } from './looks/desert';
 import { comb, drum, flake, icicle, icicles, jingle, lamplet, winder } from './looks/winter';
+import { castNet, castNetShown, twinBeacons } from './looks/sea';
 import { RING_COST, base, suitStats, weaponStats, weigh, worthOf, type Mix } from './make';
 import type { Source } from './sources';
 
@@ -93,6 +94,10 @@ const UNIQUES: ItemBase[] = [
   worn('gloves', 'marshal_chain', 'Kasimirs Kette', 'f', 'lightsands', 'heavy', { armor: 1.05, strength: 0.3, elem_fire: 0.2 }, { glove: 'armchain', tint: { cloth: '#4a4652' } }, [], [...[0, 1, 2].map((i) => ring([0.15 + i * 0.05, 0.19 - i * 0.055, 0.05], 0.04, 0.013, i === 2 ? 'glow' : i % 2 ? 'trim' : 'steel', i % 2 ? 'x' : 'z')), group([0.29, -0.03, 0.05], oilLamp(), undefined, 0.17)]),
   piece('amulet', 'nesrin_lens', 'Nesrins Linse', 'f', 'light_keeper', 'Amulett', { elem_fire: 0.5, critDamage: 0.4 }, 1.15, () => ({ main: [...amulet('ribbon', 'coin').slice(0, 2), group([0, -0.05, 0], [...lens(0.165, 0, 0.045), ...rays(12, [0, 0, 0], (i) => [plate(outline(-0.016, 0.18, 0.016, 0.18, 0, i % 2 ? 0.215 : 0.24), 0.02, 'trim')]), gem([0, 0, 0.03], 0.03, 0.03)]), ...both(tube([[0.15, 0.08, 0.02], [0.24, 0.02, 0.02], [0.22, -0.12, 0.02]], [0.012, 0.012, 0.005], 'cloth'))] })),
   worn('helm', 'last_daylight', 'Das letzte Tageslicht', 'n', 'light_keeper', 'cloth', { armor: 0.6, elem_fire: 0.3, cdr: 0.3 }, { crest: 'dayband' }),
+  // ---------------------------------------------------------------- Nebelmeer
+  worn('gloves', 'cast_net', 'Sönkes Wurfnetz', 'n', 'mistsea', 'light', { armor: 0.75, attackSpeed: 0.3, maxHp: 0.3 }, { glove: 'ropes' }, castNet(), castNetShown()),
+  piece('ring', 'coast_fires', 'Küstenfeuer', 'n', 'mistsea', 'Ring', { elem_fire: 0.5, moveSpeed: 0.3 }, 1, () => ({ main: [...finger('wide', 'round').slice(0, -2), ...twinBeacons(0.1)] })),
+  worn('chest', 'captains_coat', 'Runas Segeltuchmantel', 'm', 'fleet_captain', 'light', { armor: 0.95, maxHp: 0.5, cdr: 0.2 }, { shoulder: 'epaulette', chest: 'lapels', mark: 'anchor', back: 'sailcape', tint: { grip: '#3d5257' } }),
 ];
 
 // ---------------------------------------------------------------- Sets: vier Teile aus einem Guss

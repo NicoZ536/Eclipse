@@ -37,4 +37,10 @@ describe('Umzug der Etappen', () => {
   it('Wüste: Hitze, Kühlung und Kurbeln', () => {
     const { w, a } = begin('lightsands', {}); a.mem.sun = 60; a.mem.heatRate = 0.6; w.state.run.cranks = 2; w.state.run.scorched = true; const { n, b } = move(w, a.id); expect(heatOf(b)).toBeGreaterThan(50); expect(b.mem.heatRate).toBe(0.6); expect(n.state.run).toMatchObject({ cranks: 2, scorched: true });
   });
+  it('Nebelmeer: gewonnene Feuer brennen weiter, das Boot liegt am letzten Anleger; auf See kommt niemand dazu', () => {
+    const { w, a } = begin('mistsea', {}), fires = w.state.interactables.filter((i) => i.kind === 'signal_fire'), rooms = fires.map((f) => f.roomId), level = w.mem.level; w.state.run.time = w.state.time = 900;
+    w.state.run.discovered = w.map.rooms.filter((r) => r.type !== 'boss').map((r) => r.id); w.state.run.cleared = rooms.slice(0, 2); w.state.run.sea!.lit = [fires[0]!.data.isle, fires[1]!.data.isle]; for (const f of fires.slice(0, 2)) f.state = 2; const b = w.state.interactables.find((i) => i.kind === 'boat')!, n = w.map.sea!.landings.findIndex((l) => l.isle === fires[1]!.data.isle), l = w.map.sea!.landings[n]!; Object.assign(b, { x: l.bx, z: l.bz, data: { ...b.data, at: n, hull: 55 } }); const at = w.freeSpot(l.x, l.z, a.radius); a.x = a.px = at.x; a.z = a.pz = at.z;
+    const { n: o, b: h } = move(w, a.id), c = o.state.interactables.find((i) => i.kind === 'boat')!; expect(o.state.run.sea!.lit).toEqual(w.state.run.sea!.lit); expect(o.mem.keysLeft).toBe(0); expect(o.mem.level).toBe(level + 2); expect(c.data).toMatchObject({ at: n, hull: 55 }); expect(Math.hypot(h.x - at.x, h.z - at.z)).toBeLessThan(2); const watch = o.map.rooms.find((r) => r.type === 'boss')!; expect(o.state.gates.filter((g) => g.roomId === watch.id).some((g) => g.closed)).toBe(false);
+    const bad = move(w, a.id, (m) => { m.stages.sea = { lit: ['holm', 'reef', 'wrecks', 'watch'], at: 99, hull: -5, sunk: 1e9, salvage: 'x' }; }).n; expect(bad.state.run.sea!.lit).toHaveLength(2); expect(quiet(w)).toBe(true); w.status(a, 'aboard', 5); expect(unrest(w)).toBe('locked');
+  });
 });

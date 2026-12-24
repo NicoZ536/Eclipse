@@ -1,3 +1,4 @@
+import { REGION_GATE, type FlagGate } from '../src/data/regions';
 import { CHAIN_READY } from '../src/data/stages';
 import { describe, expect, it } from 'vitest';
 import { BOSSED, setupFor, spec, world } from './helpers';
@@ -202,7 +203,7 @@ describe('Handlung', () => {
   });
   it('schickt den Spieler erst zu Reesa und danach ins nächste Gebiet', () => {
     for (let k = 0; k <= BOSS_FLAGS.length; k++) {
-      const { w, p } = hub([...BOSS_FLAGS.slice(0, k), ...(EXPEDITION_REGIONS[k] === 'lightsands' ? LIGHT.gate : [])]), npc = w.state.interactables.find((i) => i.data.npc === 'veyra')!, wait = () => { for (let i = 0; i < 90; i++) w.step(1 / 30); };
+      const { w, p } = hub([...BOSS_FLAGS.slice(0, k), ...(BOSSED[k] && typeof REGION_GATE[BOSSED[k]!] === 'object' ? (REGION_GATE[BOSSED[k]!] as FlagGate).flags : [])]), npc = w.state.interactables.find((i) => i.data.npc === 'veyra')!, wait = () => { for (let i = 0; i < 90; i++) w.step(1 / 30); };
       wait(); expect(w.state.run.objective, `${k}`).toBe('Sprecht mit Reesa am Portal'); expect(w.state.run.goal).toEqual({ x: npc.x, z: npc.z });
       const said: string[] = []; w.drain(); while (hasNews(w, p.id, 'veyra')) { openTalk(w, p.id, 'veyra'); said.push(...play(w, p.id, first).seen.map((d) => d.text)); }
       const next = BOSSED[k]; wait(); if (next) { const name = Regions.get(next).name.replace(/^D/, 'd'); expect(w.state.run.objective).toBe(`Geht durch das Portal in ${name}`); if (k) expect(said.join(' ')).toContain(Regions.get(next).name); } else expect(w.state.run.objective).toMatch(CHAIN_READY ? /steigt die Kette hinauf/ : /besiegt die Bosse noch einmal/);

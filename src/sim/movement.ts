@@ -84,13 +84,13 @@ export interface MoveInputs { vx: number; vz: number; kx: number; kz: number }
 export function moveActors(w: World, dt: number) {
   const list = w.state.actors;
   for (const a of list) {
-    if (a.dead) continue;
+    if (a.dead || seated(a)) continue;
     integrate(w.map, w.state.gates, a, dt);
   }
   // Weiche Trennung: Akteure überlappen nicht, Spieler werden von Gegnern nicht geschoben, Verbündete weichen aus.
   const near = w.grid.take();
   for (const a of list) {
-    if (a.dead || a.downed || a.y > 1 || veiled(a)) continue;
+    if (a.dead || a.downed || a.y > 1 || veiled(a) || seated(a)) continue;
     const n = w.grid.collect(a.x, a.z, a.radius + 2, near);
     for (let i = 0; i < n; i++) {
       const b = near[i]!; if (b.id <= a.id || b.dead || b.downed || b.y > 1) continue;
@@ -104,6 +104,8 @@ export function moveActors(w: World, dt: number) {
   }
   w.grid.give(near);
 }
+/** Wer im Boot sitzt, bewegt sich mit ihm (world/sea) */
+function seated(a: Actor) { if (a.team !== 'heroes') return false; const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === 'aboard') return true; return false; }
 /** Unsichtbare Gegner sind auch nicht im Weg, sonst liefe man gegen Luft. */
 function veiled(a: Actor) { if (a.team !== 'foes') return false; const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === 'invisible') return true; return false; }
 const yields = (a: Actor) => a.kind === 'companion' || a.kind === 'summon';

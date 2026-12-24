@@ -195,7 +195,7 @@ class Checker {
       if (!lasting(z)) {
         if (t > z.arm + z.life + 0.1 || z.arm + z.life > 45)
           this.fail('Zone lebt zu lange', `${z.look} ${t.toFixed(2)} s, erlaubt ${z.arm + z.life}`);
-      } else if (owner && !owner.dead && !owner.downed) this.held.set(z.id, s.time);
+      } else if ((owner && !owner.dead && !owner.downed) || (!z.ownerId && z.tags.includes('mark')) /* Teil des Geländes, etwa ein Strudel */) this.held.set(z.id, s.time);
       else if (s.time - (this.held.get(z.id) ?? s.time - t) > 0.3) this.fail('Dauerzone ohne Träger', z.look);
     }
     for (const q of s.projectiles)
@@ -249,7 +249,7 @@ class Checker {
     range('Wiederbelebung', a.revive, 1);
     range('Haltung', a.poise, a.maxPoise);
     if (!a.dead && !a.downed && a.hp <= 0) this.fail('Lebt ohne Leben', who);
-    if ((a.y < -1e-6 && a.defId !== 'snow_lurker') /* gräbt sich ein */ || (a.y > 1e-6 && !(a.mem.dash?.h > 0) && !a.mem.leap)) this.fail('Schwebt ohne Sprung', `${who} y=${a.y} Aktion ${a.action?.id}`);
+    if ((a.y < -1e-6 && a.defId !== 'snow_lurker' && a.defId !== 'creek_eel') /* graben oder tauchen */ || (a.y > 1e-6 && !a.statuses.some((q) => q.id === 'aboard') && !(a.mem.dash?.h > 0) && !a.mem.leap)) this.fail('Schwebt ohne Sprung', `${who} y=${a.y} Aktion ${a.action?.id}`);
     const stuck = !a.dead && solidAt(w.map, a.x, a.z) ? (this.wall.get(a.id) ?? 0) + 1 : 0;
     this.wall.set(a.id, stuck);
     this.report.wall = Math.max(this.report.wall, stuck);
@@ -453,7 +453,7 @@ export function mission(seed: number, seconds: number): Report {
 }
 
 // ------------------------------------------------------------ Tests
-const [FROM, COUNT, SECONDS] = (process.env.FUZZ ?? '0,48,12').split(',').map(Number) as [number, number, number];
+const [FROM, COUNT, SECONDS] = (process.env.FUZZ ?? '0,60,12').split(',').map(Number) as [number, number, number];
 describe('Dauerlauf mit Zufallseingaben', () => {
   it('hält in jedem Tick alle Grundregeln ein', () => {
     const found = new Map<string, string[]>(),

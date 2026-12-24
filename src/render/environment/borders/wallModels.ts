@@ -91,6 +91,12 @@ const S: Record<string, Seg> = {
     k.block(2.1, 0.14, 0.8, 0, H - 0.05, 0, st(0.14, { topAmt: 0.5 }), { bevel: 0.05 }); if (v % 2 === 0) { const low = H - 0.62; k.chain([-0.95, H - 0.2, 0.36], [0, low, 0.46], 0.075); k.chain([0, low, 0.46], [0.95, H - 0.2, 0.36], 0.075); } if (v === 1) { k.add(tube(Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * 6.283; return [Math.sin(a) * 0.32, 1.52 + Math.cos(a) * 0.32, 0.31] as V3; }), [0.055], 6), brass); }
     if (v === 4) { k.drape(0.8, 1.45, 0, H - 0.05, 0.45, 0, hanging(k), 0.3); k.block(1, 0.07, 0.07, 0, H - 0.06, 0.45, k.metal(), { bevel: 0.015 }); }
   },
+  /** Wehr aus Schiffsplanken: ungleich hohe Bohlen, zwei Riegel, Tau; 3 = ein alter Schild mit Bullauge */
+  mistsea(k, v) {
+    const H = [2.3, 2.5, 2.2, 2.4, 2.3, 1.6, 0.9][v]!, W = k.wood({ c: '#86745c', lo: '#33302f' }), P = k.wood({ c: '#b8a888', lo: '#655a4c' }); for (let i = 0; i < 7; i++) { const x = -0.88 + i * 0.293, h = H + k.rnd(-0.22, 0.22) - (v > 4 ? k.rnd(0, 0.5) : 0); k.add(box(0.275, h, 0.16, 0.03).rotZ(k.rnd(-0.03, 0.03)).move(x, -0.08, k.rnd(-0.03, 0.03)), i % 3 === 1 ? P : W); k.add(box(0.255, H * 0.8, 0.14, 0.03).move(x + 0.14, -0.08, -0.24), W); }
+    for (const y of v > 4 ? [0.5] : [0.55, H - 0.55]) k.add(box(2.08, 0.18, 0.12, 0.03).rotZ(0.012).move(0, y, 0.13), P); for (const x of [-0.7, 0.72]) for (const y of [0.5, 0.62]) k.add(tube([[x - 0.12, y, 0.22], [x + 0.12, y + 0.05, 0.22]], [0.035], 5), k.wood({ c: '#cdb98a', lo: '#75643f' }));
+    if (v === 3) { k.add(lathe([[0.42, 0], [0.42, 0.1], [0.3, 0.12], [0.001, 0.06]], 14).rotX(1.571).move(0, 1.5, 0.16), k.metal({ c: '#c09a55', lo: '#5a4526' })); } if (v < 5) k.block(2.05, 0.3, 0.7, 0, -0.1, 0, k.stone(), { bevel: 0.08, rough: 0.05 });
+  },
   /** Burgmauer: Quader auf Schneefuß, Kragsteine, breite Zinnen mit Schneekrone, Schlitzscharten; 3 = Nische mit gekrönter Ahnenfigur */
   frostcrown(k, v) {
     const H = [2.5, 2.5, 2.5, 2.5, 2.5, 1.9, 1.1][v]!, whole = v < 5, niche = v === 3, st = (d = 0, o: Partial<Paint> = {}) => k.stone({ c: shade(k.t.stone, d), topAmt: 0.9, ...o }), slit = { c: '#2b3350', lo: '#1c2140', vary: 0, edge: 0, noAo: true } as Paint;

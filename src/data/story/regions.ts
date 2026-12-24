@@ -1,4 +1,5 @@
 /** Regionstexte und Bossworte. */
+import { UNDERCITY_READY } from '../stages';
 import type { BossId, RegionId } from '../../contracts/ids';
 import type { World } from '../../sim/World';
 import { hash2, hashString } from '../../core/rng';
@@ -22,6 +23,7 @@ export const REGION_TEXT: Partial<Record<RegionId, RegionText>> = {
   lightsands: { seals: 'Zerschlagt die Kettenschlösser', sealBroken: 'Ein Kettenschloss ist zerschlagen. Eines hält das Tor zum Leuchtturm noch zu.', bossOpen: 'Beide Kettenschlösser sind zerschlagen. Der Weg zum Leuchtturm ist frei!', toBoss: 'Geht zu Nesrin an den Leuchtturm', bossDown: 'Nesrin glaubt euch. Ihr bekommt einen Funken Tageslicht!', leave: 'Bringt den Funken durch das Portal nach Hause', again: { bossDown: 'Nesrin ruht sich wieder aus.', leave: 'Kehrt heim oder durchsucht die Wüste' }, gloom: 0.6 },
   // Die Ziele des Aufstiegs nennt sim/world/climb selbst; hier stehen nur die Pflichtangaben
   skychain: { seals: 'Steigt die Kette hinauf', sealBroken: 'Der Amboss ist still.', bossOpen: 'Der Weg nach oben ist frei!', toBoss: 'Steigt die Kette hinauf', bossDown: 'Der Amboss ist still.', leave: 'Kehrt durch das Portal heim', again: { bossDown: 'Der Amboss ist still.', leave: 'Kehrt durch das Portal heim' }, gloom: 0.2 },
+  mistsea: { seals: 'Entzündet die Signalfeuer', sealBroken: 'Ein Signalfeuer brennt. Noch eines, dann hebt sich der Nebel.', bossOpen: 'Zwei Feuer brennen, und der Nebel hebt sich. Jetzt könnt ihr zu Runas Wacht fahren!', toBoss: 'Geht zu Kapitänin Runa auf ihr Schiff', bossDown: UNDERCITY_READY ? 'Runa hat ihr Wort gehalten und gibt euch den Schlüssel zur Unterstadt!' : 'Runa hat ihr Wort gehalten. Ihre Leute dürfen heim!', leave: UNDERCITY_READY ? 'Bringt den Schlüssel durch das Portal nach Hause' : 'Kehrt durch das Portal nach Hause zurück', again: { bossDown: 'Runa schaut wieder in den Morgen.', leave: 'Kehrt heim oder erkundet die Inseln' }, gloom: 0.3 },
 };
 export type BossMoment = 'intro' | 'phase2' | 'phase3' | 'death';
 /** Bosswort zum Kampfmoment. Wählt über den Kartenstartwert, damit der Zufallsstrom der Simulation unberührt bleibt. */

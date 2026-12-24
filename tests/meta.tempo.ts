@@ -31,6 +31,7 @@ export const SCOPE: Record<Exclude<RegionId, 'hub'>, { min: number; foes: number
   ashlands: { min: 8.5, foes: 75, elites: 4, chests: [0.4, 2.1], xp: 1880, ore: 14 }, citadel: { min: 8.2, foes: 42, elites: 3.2, chests: [0.8, 1.8], xp: 2020, ore: 14 },
   /* Nebengebiet nach dem Ende der Handlung, geschätzt wie die Zitadelle */ frostcrown: { min: 8.5, foes: 60, elites: 3.2, chests: [0.8, 1.8], xp: 2100, ore: 14 },
   /* im Aufbau, geschätzt wie die Frostkrone */ lightsands: { min: 8.5, foes: 60, elites: 3.2, chests: [0.8, 1.8], xp: 2200, ore: 14 },
+  /* wie die Frostkrone, dazu die Fahrten zwischen den Inseln */ mistsea: { min: 11, foes: 72, elites: 3.2, chests: [0.8, 2.4], xp: 2300, ore: 14 },
 };
 /** Ein Mensch liest, sucht und zögert: Der Bot braucht 7 bis 9 Minuten, angelegt sind die Gebiete auf 10 bis 15. Dazu die Zeit am Feuer. */
 export const HUMAN = 1.5, HUB_MIN = 3.5, /** Anfangsfilm und erste Mission, angelegt auf 8 bis 12 Minuten */ PROLOG_MIN = 13;

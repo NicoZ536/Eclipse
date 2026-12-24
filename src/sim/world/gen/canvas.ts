@@ -35,6 +35,7 @@ export const COLLIDE: Partial<Record<PropKind, number>> = {
   lighthouse: 3.2, wind_stone: 1.2, dune_tent: 1.4, blind_mirror: 0.6, buried_colossus: 2.2, brass_lamp: 0.25, drafting_table: 0.8, sand_drift: 0.8, dead_palm: 0.4,
   millstone: 1.3, gearwork: 1, flour_sacks: 0.9, pelt_rack: 0.9, hearth: 1.2, archive_shelf: 0.8, lectern: 0.5, book_pile: 0.7, bell_frame: 1.6, bell_rope: 0.6, bath_stove: 1.1, pipes: 0.8, bath_tub: 0.95,
   boat_wreck: 1.4, net_rack: 0.9, mooring: 0.4, chain_link: 1, drop_hammer: 1.5, cold_forge: 1.3, charcoal_kiln: 1.7, bellows: 0.8,
+  ship_rib: 0.7, mast: 0.5, ship_stern: 3, figurehead: 0.8, anchor: 0.8, stilt_hut: 2.6, fish_rack: 0.9, smoke_hut: 1.8, buoy: 0.6, driftwood: 0.7, sea_stack: 1.5, bell_tower: 2.4, sail_tent: 1.4,
   b_smithy: 3.4, b_archive: 3.6, b_sanctuary: 3.6, b_market: 3, b_portal: 2.2,
 };
 
@@ -59,6 +60,7 @@ const LOW: Partial<Record<PropKind, PropKind | null>> = {
   tree_dead: 'stump', tree_pine: 'bush', tree_twisted: 'roots', tree_giant: 'roots', charred_tree: 'log', pillar: 'pillar_broken', statue: 'statue_broken', statue_giant: 'rubble', obelisk: 'rune_stone', monolith: 'rune_stone',
   house_ruin: 'rubble', tower_ruin: 'rubble', gatehouse: 'rubble', forge_ruin: 'obsidian', chain_pillar: 'rubble', giant_ribs: 'bones', bookshelf: 'crate', banner: null, banner_torn: null, arch: null, arch_broken: 'rubble',
   ice_spire: 'snow_drift', frozen_fountain: 'snow_drift', child_bed: 'crate', buried_colossus: 'rubble', dune_tent: 'crate', drafting_table: 'crate', dead_palm: 'stump', /* Windsteine bleiben auch vorn hoch: Ihr Schatten ist die Regel */
+  ship_rib: 'driftwood', mast: 'driftwood', ship_stern: 'driftwood', figurehead: 'shells', stilt_hut: 'fish_rack', smoke_hut: 'crate', sea_stack: 'rock', bell_tower: 'rubble', sail_tent: 'crate',
   gearwork: 'flour_sacks', pelt_rack: 'crate', hearth: 'firewood', archive_shelf: 'book_pile', bell_frame: 'crate', bell_rope: null, bath_stove: 'bath_tub', pipes: 'bath_tub', net_rack: 'mooring', drop_hammer: 'crate', cold_forge: 'crate', charcoal_kiln: 'firewood',
 };
 

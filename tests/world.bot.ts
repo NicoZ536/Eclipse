@@ -12,7 +12,10 @@ import { calm } from '../src/sim/world/api';
 import { fightsOf } from '../src/sim/world/encounters';
 import { angleTo, dist } from '../src/core/math';
 import { drive, hero, type BotOpts } from './ai.bot';
+import { InteractableHandlers } from '../src/sim/registry';
+import { isleOf } from '../src/sim/world/gen/sea';
 import { spec } from './helpers';
+import { sailTo } from './sea.bot';
 
 export interface RunReport { region: RegionId; phase: string; minutes: number; bossAt: number; kills: number; downs: number; rooms: string; xp: number; items: number; boons: number; fights: { room: string; kind: string; sec: number }[]; stuck: string; /** Verblutete */ deaths: number; /** meiste Gegner zugleich */ most: number; /** Erfahrung je Kopf */ xps: number[]; /** Prozessorzeit je Tick in ms */ tick: number; w: World }
 export function playRun(o: { /** Auftrag statt freier Expedition */ quest?: QuestSpec; region: RegionId; seed: number; cls?: ClassId; cls2?: ClassId; /** ganze Gruppe, ersetzt cls und cls2 */ party?: ClassId[]; level?: number; boost?: number; /** öffnet Truhen am Weg */ explore?: boolean; /** besucht vor dem Boss jeden bekannten Raum */ full?: boolean; /** geht nach dem Boss zum Start zurück und wieder zum Portal */ back?: boolean; difficulty?: DifficultyId; maxMin?: number; /** fertige Helden aus Spielständen, ersetzen Klasse, Level und boost */ setups?: PlayerSetup[]; companion?: CompanionId; /** Reaktion und Eigenheiten des Bots */ bot?: BotOpts; /** nach jedem Tick, mit dessen Ereignissen */ watch?: (w: World, me: Actor, events: SimEvent[]) => void; /** wechselt mitten im Lauf in eine andere Welt */ move?: (w: World, me: Actor) => { w: World; heroes: Actor[] } | null }): RunReport {
@@ -20,6 +23,7 @@ export function playRun(o: { /** Auftrag statt freier Expedition */ quest?: Ques
   const began = new Map<number, number>(), fights: RunReport['fights'] = [], skip = new Set<number>(); let bossAt = 0, still = 0, lx = 0, lz = 0, stuck = '', downs = 0, boons = 0, deaths = 0, most = 0, cpu = 0, ticks = 0; const max = (o.maxMin ?? 25) * 3600;
   for (let i = 0; i < max && w.state.run.phase === 'active'; i++) {
     for (const f of fightsOf(w)) if (f.active && !began.has(f.roomId)) began.set(f.roomId, w.state.time);
+    if (w.map.sea) sail(w, heroes);
     for (const h of heroes) act(w, h, o.explore ?? true, !!o.full, !!o.back, skip, o.bot); const c0 = process.cpuUsage(); w.step(); const c = process.cpuUsage(c0); cpu += c.user + c.system; ticks++; most = Math.max(most, w.state.run.enemiesLeft);
     const events = w.drain(); o.watch?.(w, p, events); const other = o.move?.(w, p); if (other) { ({ w, heroes } = other); p = heroes[0]!; began.clear(); continue; }
     for (const e of events) {
@@ -32,6 +36,14 @@ export function playRun(o: { /** Auftrag statt freier Expedition */ quest?: Ques
   }
   const l = w.lootOf(p.id), r = w.state.run; return { region: o.region, phase: r.phase, minutes: +(r.time / 60).toFixed(1), bossAt: +(bossAt / 60).toFixed(1), kills: l.kills, downs, rooms: `${r.discovered.length}/${w.map.rooms.length}`, xp: l.xp, items: l.items.length, boons, fights, stuck, deaths, most, xps: heroes.map((h) => w.lootOf(h.id).xp), tick: cpu / 1000 / ticks, w };
 }
+/** Nebelmeer: Feuer anzünden, einsteigen, zur nächsten offenen Insel rudern und anlegen. Den Weg an Land geht der Laufbot selbst. */
+function sail(w: World, heroes: Actor[]) {
+  const boat = w.state.interactables.find((i) => i.kind === 'boat')!, sea = w.state.run.sea!, L = w.map.sea!.landings, use = (kind: 'boat' | 'landing' | 'signal_fire', i: { id: number }) => { const o = w.state.interactables.find((q) => q.id === i.id)!, h = InteractableHandlers.get(kind), by = heroes.find((q) => !q.dead && !q.downed) ?? heroes[0]!; if (h.canUse!(w, o, by)) h.use(w, o, by); };
+  for (const f of w.state.interactables) if (f.kind === 'signal_fire' && f.state === 1 && heroes.some((h) => dist(h.x, h.z, f.x, f.z) < 3)) use('signal_fire', f);
+  const g = w.state.run.goal; if (boat.state === 0 && g && dist(g.x, g.z, boat.x, boat.z) < 0.2 && heroes.every((h) => h.dead || dist(h.x, h.z, boat.x, boat.z) < 9)) use('boat', boat);
+  if (boat.state !== 1) return; const goal = w.state.run.goal, open = L.map((l, n) => ({ l, n })).filter(({ l }) => (sea.lit.length >= 2 ? l.isle === 'watch' : l.isle !== 'watch' && l.isle !== 'pier' && !sea.lit.includes(l.isle))).sort((a, b) => dist(a.l.bx, a.l.bz, goal?.x ?? boat.x, goal?.z ?? boat.z) - dist(b.l.bx, b.l.bz, goal?.x ?? boat.x, goal?.z ?? boat.z))[0]; if (!open) return;
+  if (sailTo(w, open.n) >= 0) { for (let i = 0; i < 12; i++) w.step(); const l = w.state.interactables.find((i) => i.kind === 'landing' && i.data.n === open.n)!; use('landing', l); }
+}
 /** Ein Schritt des Laufbots, auch für den Dauerlauf im Browser (e2e/dauerlauf.mjs) */
 export function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
   const foe = w.nearest(h.x, h.z, 16, (a) => a.team === 'foes' && !!a.mem.alert && !!navOf(w).waypoint(h.x, h.z, a.x, a.z, h.radius)), partner = w.heroes.find((o) => o.kind === 'player' && o !== h && o.downed && !o.dead); drive(w, h, { ...bot, seed: h.id }); const run = w.mem.chase !== undefined && !w.state.run.quest?.complete; if ((foe && !run) || h.downed || partner) return;
@@ -41,7 +53,7 @@ export function act(w: World, h: Actor, explore: boolean, full: boolean, back: b
   const near = things.find((i) => i.id === h.mem.botThing) ?? things.sort((a, b) => dist(a.x, a.z, h.x, h.z) - dist(b.x, b.z, h.x, h.z))[0]; h.mem.botThing = near?.id;
   // Rundgang: der nächste unbesuchte Raum bleibt Ziel, bis er betreten ist
   let tour: { x: number; z: number } | null = null; if (full && !w.state.run.bossDown && w.mem.here !== undefined) {
-    const left = w.map.rooms.filter((r) => r.type !== 'secret' && r.type !== 'boss' && !w.state.run.discovered.includes(r.id)).map((r) => r.id); if (!left.includes(w.mem.botRoom)) { let best = Infinity; for (const id of left) { const d = distances(w.map.rooms, w.mem.here)[id]!; if (d < best) { best = d; w.mem.botRoom = id; } } }
+    const left = w.map.rooms.filter((r) => r.type !== 'secret' && r.type !== 'boss' && !w.state.run.discovered.includes(r.id) && (!w.map.sea || isleOf(r) === isleOf(w.map.rooms.find((q) => q.id === w.mem.here)!))).map((r) => r.id); if (!left.includes(w.mem.botRoom)) { let best = Infinity; for (const id of left) { const d = distances(w.map.rooms, w.mem.here)[id]!; if (d < best) { best = d; w.mem.botRoom = id; } } }
     const n = left.length ? nextRoom(w, w.mem.here, [w.mem.botRoom]) : null; if (n) tour = { x: n.x, z: n.z };
   }
   // Rückweg: erst wieder zum Start, dann durch das Portal

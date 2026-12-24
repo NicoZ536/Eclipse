@@ -46,4 +46,8 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
     { tone: 'surprised', text: 'So hoch oben war noch keiner von uns. Wenn die Kette rasselt, stellen wir uns an einen Haltering!' },
     { needs: ['boss_chain_father', 'boss_chain_daughter'], tone: 'happy', text: 'Heute Nacht sind nur ein paar Glieder nachgewachsen. Die lösen wir auch noch!' },
   ],
+  mistsea: [
+    { tone: 'think', text: 'Auf den Inseln da draußen leben Menschen, und keiner hat ihnen gesagt, dass die Sonne wieder scheint. Steigen wir ins Boot!' },
+    { needs: [B.captain], tone: 'neutral', text: 'Der Nebel ist wieder da. Zünden wir die Signalfeuer noch einmal an.' },
+  ],
 };

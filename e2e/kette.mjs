@@ -1,7 +1,7 @@
 /**
  * Ein ganzer Aufstieg über die echte Touch-Oberfläche, mit laufenden Bildern: Portal, Wahl des Aufstiegs, Glieder, Bolzen, Schmiede, Rastplätze, Last, Heimkehr, Ergebnis.
  * node e2e/kette.mjs <ordner> [--size 393x852] [--dpr 2] [--cls guardian] [--quality medium] [--level 24] [--takt 6] [--ziel 10] [--tag]
- * `--ziel`: Höhe, ab der am Rastplatz heimgekehrt wird; `--tag`: Kette des Tages. Braucht eingeschaltete Etappe (`ON.chain`). Kämpfe werden nach echten Angriffen verkürzt (solo/play.mjs).
+ * `--ziel`: Höhe, ab der am Rastplatz heimgekehrt wird; `--tag`: Kette des Tages. Kämpfe werden nach echten Angriffen verkürzt (solo/play.mjs).
  */
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -28,7 +28,7 @@ try {
   const t = await Thumbs.on(page); await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`); await until(() => window.__app?.screen === 'title');
   await page.evaluate(([cls, level, quality]) => {
     const app = window.__app; app.createCharacter('Probe', cls); app.updateSettings((s) => { s.quality = quality; }); const p = app.profile, c = app.character; c.level = +level; p.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown', 'skychain'];
-    for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse']) { p.story.flags[`boss_${b}`] = 1; p.story.bosses[b] = 'wanderer'; } for (const b in p.hub.buildings) p.hub.buildings[b] = 1; app.enterHub();
+    for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'light_keeper']) { p.story.flags[`boss_${b}`] = 1; p.story.bosses[b] = 'wanderer'; } for (const b in p.hub.buildings) p.hub.buildings[b] = 1; app.enterHub();
   }, [opt('cls', 'guardian'), opt('level', '24'), opt('quality', 'medium')]);
   await until(() => window.__app.session?.state.run.phase === 'hub'); await wait(1500); await shot('zuflucht');
   await page.evaluate(() => window.__app.emit('panel', 'portal')); await wait(1500); await t.tap('[data-pick="skychain"]', undefined, { ms: 12000 }).catch(() => page.evaluate(() => document.querySelector('[data-pick="skychain"]').click())); await wait(900); if (day) { await t.tap('[data-fk="asc-day"]'); await wait(600); } await shot('portal'); await t.tap('[data-fk="go"]', undefined, { ms: 12000 });

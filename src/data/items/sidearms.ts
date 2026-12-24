@@ -1,10 +1,11 @@
-/** Nebenhände der Erweiterung: achtzehn je Klasse, dazu je zwei aus der Frostkrone und eine aus der Wüste. */
+/** Nebenhände der Erweiterung: achtzehn je Klasse, dazu je zwei aus der Frostkrone und eine aus der Wüste und eine vom Nebelmeer. */
 import type { ClassId } from '../../contracts/ids';
 import type { ItemBase } from './bases';
 import { homePalette } from './arsenal';
 import { banner, bell, device, hooks, knives, lantern, mantle, mask, orb, reliquary, shield, talisman, tome, urn, vials, wardstone, warhorn } from './looks/offhands';
 import { caravanFlag, oilJugs, sextant, towerLamp } from './looks/desert';
 import { crampons, hornDrip, musicBox, peltMantle, sledgeLamp, sledgeShield, sleighBells, snowGlobe } from './looks/winter';
+import { messageBottle, netMantle, portholeShield, spyglass } from './looks/sea';
 import type { ItemLook, Palette, PaletteId, Solid } from './looks/solids';
 import { SIDE_COST, base, weigh, worthOf, type Named } from './make';
 
@@ -62,4 +63,9 @@ export const SIDEARMS: ItemBase[] = [
   ...side('shade', [[VIALS, 'poison_oil', 'Ölkrüge', 'p', 'lightsands', { elem_fire: 0.9, critDamage: 0.6 }, oilJugs]]),
   ...side('arcanist', [[DEVICE, 'device_sextant', 'Winkelmesser', 'm', 'light_keeper', { critChance: 0.8, cdr: 0.6 }, sextant]]),
   ...side('soulcaller', [[LANTERN, 'lamp_tower', 'Kleiner Leuchtturm', 'm', 'light_keeper', { healPower: 0.8, elem_fire: 0.4, critChance: 0.3 }, towerLamp]]),
+  // ---------------------------------------------------------------- Nebelmeer
+  ...side('guardian', [[SHIELD, 'shield_porthole', 'Bullaugenschild', 'm', 'mistsea', { armor: 1.2, energyRegen: 0.6 }, portholeShield]]),
+  ...side('shade', [[CLOAK, 'shroud_net', 'Netzumhang', 'm', 'mistsea', { armor: 0.9, energyRegen: 0.6, critChance: 0.3 }, netMantle]]),
+  ...side('arcanist', [[DEVICE, 'device_spyglass', 'Runas Fernrohr', 'n', 'fleet_captain', { critChance: 0.9, energyRegen: 0.7 }, spyglass]]),
+  ...side('soulcaller', [[CHARM, 'fetish_bottle', 'Flaschenpost', 'f', 'mistsea', { healPower: 0.8, moveSpeed: 0.4 }, messageBottle]]),
 ];

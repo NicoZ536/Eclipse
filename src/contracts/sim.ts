@@ -2,7 +2,7 @@
 import type {
   CaptainId,
   AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, MidbossId, PropKind, RegionId, ResourceId,
-  StatusId, SummonId, WeaponType, BuildingId, DoorId } from './ids';
+  StatusId, SummonId, WeaponType, BuildingId, DoorId, IsleId } from './ids';
 import type { ItemInstance, ItemSlotType } from './meta';
 
 export const TICK = 1 / 60;
@@ -177,7 +177,8 @@ export type InteractableKind =
   /** Jagdbrett im Hof · Spur eines Hauptmanns: data.captain, data.k (0, 1), state 2 = gelesen · sein Lager: data.captain, state 2 = verlassen · Fund eines Auftrags: data.rule, data.k */ | 'hunt_board' | 'hunt_track' | 'hunt_camp' | 'hunt_find'
   /** Die Kette hinauf. Haltering: state 1 = die Kette zieht gleich an · Bolzen: state 0 = fest, 2 = gelöst; data.fixing = ein Flickgeselle dreht ihn fest */ | 'hold_ring' | 'chain_bolt'
   /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event'
-  /** Ziel eines Auftrags. `data`: { look: PropKind, lit?: leuchtet nach der Benutzung, npc?: Figur darin oder statt der Requisite, open?: Requisite weicht nach der Benutzung } */ | 'quest';
+  /** Ziel eines Auftrags. `data`: { look: PropKind, lit?: leuchtet nach der Benutzung, npc?: Figur darin oder statt der Requisite, open?: Requisite weicht nach der Benutzung } */ | 'quest'
+  /** Nebelmeer. Boot: data.hull 0..100, data.crew Zahl an Bord, data.at Anleger oder −1 · Anleger: data.isle, data.n · Signalfeuer: state 0 = bewacht, 1 = bereit, 2 = brennt */ | 'boat' | 'landing' | 'signal_fire' | /** Hafen am Alten Steg der Zuflucht: data.level = Ausbau des Boots */ 'harbor' | /** treibendes Strandgut, das Boot sammelt es ein */ 'flotsam';
 
 export interface Interactable {
   id: number; kind: InteractableKind; x: number; z: number; rot: number; radius: number;
@@ -189,7 +190,7 @@ export interface Interactable {
 }
 
 export interface Gate { id: number; x: number; z: number; rot: number; len: number; closed: boolean;
-  /** `hidden`: Geheimwand – sichtbar ist nur das zugehörige Interaktionsobjekt `secret_wall` (data.len = Breite) */ look: 'thorns' | 'portcullis' | 'veil' | 'fire' | 'hidden' | /** stürzen beim Schließen um und liegen dann quer: Baum und Wegkreuz */ 'trunk' | 'cross';
+  /** `hidden`: Geheimwand – sichtbar ist nur das zugehörige Interaktionsobjekt `secret_wall` (data.len = Breite) */ look: 'thorns' | 'portcullis' | 'veil' | 'fire' | 'hidden' | /** überspülte Sandbank, sperrt bei Flut */ 'tide' | /** stürzen beim Schließen um und liegen dann quer: Baum und Wegkreuz */ 'trunk' | 'cross';
   /** Raum, den dieses Tor im Kampf absperrt */ roomId?: number }
 
 // ---------------------------------------------------------------- Karte
@@ -215,6 +216,13 @@ export interface LevelMap {
   /** nur Zuflucht, siehe MapSpec.life */ life?: number;
   /** nur Zuflucht: Leute, die mit den Kapiteln einziehen. Reines Bild: kein Akteur, kein Objekt, kein Hindernis. `path` = Rundlauf statt festem Platz */ folk?: { model: string; x: number; z: number; rot: number; path?: { x: number; z: number }[]; lag?: number }[];
   /** Mittelpunkt/Radius der Bossarena */ arena: { x: number; z: number; r: number } | null;
+  /** nur Nebelmeer */ sea?: SeaMap;
+}
+/** Was das Meer außer Inseln hat. Räume einer Insel tragen das Schlagwort `isle:<id>`. */
+export interface SeaMap {
+  /** Anleger: Platz an Land (x, z), Liegeplatz des Boots (bx, bz) und dessen Richtung */ landings: { isle: IsleId | 'pier'; x: number; z: number; bx: number; bz: number; rot: number }[];
+  /** Sandbänke: begehbar bei Ebbe, überspült bei Flut */ bars: { a: { x: number; z: number }; b: { x: number; z: number }; half: number }[];
+  /** Zellen der Sandbänke, 1 = Bank */ bar: Uint8Array;
 }
 
 /** Genügt, um die Karte auf jedem Gerät identisch zu erzeugen. Wird statt der Karte übertragen. */
@@ -270,6 +278,7 @@ export interface RunState {
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
   /** nur auf der Karte `prolog` */ prolog?: PrologState;
   /** nur bei Aufträgen */ quest?: QuestState;
+  /** nur Nebelmeer */ sea?: SeaState;
 }
 /** Strahl des Leuchtturms: Fuß des Turms, Blickwinkel in rad (Vorwärts = (sin a, cos a)), Drehung in rad/s, Restzeit, die er noch stillsteht. Übers Netz geht nur jede Änderung der Drehung (net/replicate). */
 export interface BeamState { x: number; z: number; a: number; w: number; held: number }
@@ -281,6 +290,8 @@ export interface ClimbState {
   /** Die Kette zieht an: Richtung des Zugs und Weltzeit des Rucks; fehlt, solange sie ruht */ pull?: { dir: number; at: number };
   /** besiegte Schmiede in diesem Aufstieg */ smiths: number;
 }
+/** Fahrt über das Nebelmeer. `turn` = Zeitpunkt (time) des nächsten Gezeitenwechsels */
+export interface SeaState { flood: boolean; turn: number; /** entzündete Signalfeuer */ lit: IsleId[]; /** gekentert, geborgenes Strandgut */ sunk: number; salvage: number }
 /** Stand der Jagd: Spuren lesen, Lager stürmen, dem Fliehenden folgen, fertig. `goal` = nächster Ort dafür, null = keiner */
 export interface HuntState { id: CaptainId; step: 'tracks' | 'camp' | 'chase' | 'done'; /** gelesene Spuren */ read: number; goal: { x: number; z: number } | null }
 /** Stand eines Auftrags: `have` von `need`; `left` = Sekunden bis zum Ende der Frist, nur bei Regeln mit Zeit */
@@ -314,7 +325,7 @@ export interface DialogSpec {
   options: DialogOption[];
 }
 
-export type PanelId = BuildingId | 'inventory' | 'character' | 'map' | 'board';
+export type PanelId = BuildingId | 'inventory' | 'character' | 'map' | 'board' | /** Hafen der Zuflucht */ 'harbor';
 
 /** Von der Simulation ausgelöste Ereignisse für Effekte, Audio, UI und Netz. Müssen JSON-fähig und klein bleiben. */
 export type SimEvent =

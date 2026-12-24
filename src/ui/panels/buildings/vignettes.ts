@@ -162,6 +162,32 @@ function skychain() {
   return pl.strokes([[-92, 19, -40, 21, 0.2, 1.1], [30, 21, 88, 18, 1.1, 0.2]]);
 }
 
+/** Nebelmeer: Pfahldorf, Glockenfels, Wrack und in der Mitte das gestrandete Flaggschiff im Nebel. Steht im Wasser, nicht an Land. */
+function mistsea() {
+  const pl = new Plate(), W = '#b39a72', R = '#8d929a', D = '#6f7884', C = '#d8cba6', M = '#c9cfcb'; wash(pl, '#3a5a6699', 114, 30, -8, 53);
+  const isle = (x: number, y: number, rx: number, ry: number, tint: string, seed: number) => { const p = smooth(oval(x, y, rx, ry, 0, 360, 9).map(([a, b], i) => [a + (noise(seed + i) - 0.5) * 6, b + (noise(seed * 2 + i) - 0.5) * 3] as Pt), true); pl.shape(p, tint, 1.3).hatch(p.map(([a, b]) => [a, Math.max(b, y)] as Pt), { a: 86, s: 2.6, w0: 0.4, w1: 1.2, seed }); };
+  // Flaggschiff „Morgenstern“: auf Grund gelaufen, Segel zerrissen
+  isle(6, -62, 46, 9, R, 3); const mast = (x: number, h: number, lean: number) => { pl.line([[x, -76], [x + lean, -76 - h]], 2.6).line([[x + lean * 0.5 - 13, -76 - h * 0.55 + 2], [x + lean * 0.5 + 13, -76 - h * 0.55 - 2]], 1.6).line([[x + lean * 0.8 - 9, -76 - h * 0.82 + 1], [x + lean * 0.8 + 9, -76 - h * 0.82 - 1]], 1.4); };
+  mast(-14, 62, -7); mast(8, 74, -8); mast(28, 54, -6);
+  for (const [x, y, w, h] of [[-19, -108, 22, 22], [2, -114, 25, 27], [24, -103, 20, 18]] as const) { const sail = smooth([[x - w / 2, y], [x + w / 2, y - 2], [x + w * 0.42, y + h * 0.6], [x + w * 0.16, y + h], [x, y + h * 0.72], [x - w * 0.2, y + h * 0.95], [x - w * 0.52, y + h * 0.55]], true); pl.shape(sail, C, 1.1).hatch(sail.map(([a, b]) => [Math.max(a, x + 2), b] as Pt), { a: 82, s: 2.4, w0: 0.3, w1: 0.9 }); }
+  const hull: Pt[] = smooth([[-36, -80], [-24, -76], [26, -76], [40, -90], [46, -89], [40, -64], [30, -56], [-24, -56], [-33, -64]], true); pl.shape(hull, W, 1.6).hatch(hull, { a: 4, s: 4.2, w0: 0.5, w1: 1 }).hatch(hull.map(([a, b]) => [Math.max(a, 8), b] as Pt), { a: 88, s: 2.3, w0: 0.6, w1: 1.4 }); for (const x of [-20, -8, 4, 16]) pl.shape(box(x, -71, 5, 4.500), pl.ink, 0);
+  pl.line([[2, -150], [2, -158]], 1.2).shape([[2, -158], [15, -155], [2, -151]], '#5c6a86', 0.9);
+  // Nebelbänke vor Runas Insel
+  for (const [x, y, w] of [[-34, -52, 74], [34, -50, 80], [-4, -58, 56]] as const) pl.shape(smooth([[x - w / 2, y], [x - w * 0.3, y - 6], [x - w * 0.08, y - 3], [x + w * 0.12, y - 8], [x + w * 0.34, y - 3], [x + w / 2, y], [x + w * 0.2, y + 4], [x - w * 0.22, y + 4]], true), M, 0.8);
+  // Heringsholm: Häuser auf Pfählen, eins hat Licht
+  isle(-66, -12, 38, 10, '#9aa078', 11); for (const [x, y, k, lit] of [[-90, -20, 0.8, 0], [-48, -22, 0.85, 0], [-69, -13, 1.05, 1]] as const) {
+    for (const dx of [-10, -3, 4, 11]) pl.line([[x + dx * k, y], [x + dx * k, y + 13 * k]], 1.6); pl.shape(box(x - 12 * k, y - 15 * k, 25 * k, 15 * k), W, 1.3).hatch(box(x + 2 * k, y - 15 * k, 11 * k, 15 * k), { a: 90, s: 2.2, w0: 0.6, w1: 1.1 }); const roof: Pt[] = [[x - 16 * k, y - 14 * k], [x - 8 * k, y - 28 * k], [x + 10 * k, y - 28 * k], [x + 17 * k, y - 14 * k]]; pl.shape(roof, '#77705f', 1.3).hatch(roof, { a: 74, s: 2.4, w0: 0.5, w1: 1.2 }); pl.shape(box(x - 6 * k, y - 11 * k, 5 * k, 5 * k), lit ? AMBER : pl.ink, 0.8); }
+  // Glockenriff: Felsnadeln und der Turm
+  const crag: Pt[] = [[40, -8], [48, -30], [55, -36], [60, -56], [74, -58], [82, -34], [90, -40], [97, -10], [86, 0], [54, 2]]; pl.shape(crag, R, 1.6).hatch([[70, -57], [74, -58], [82, -34], [90, -40], [97, -10], [86, 0], [66, 0]], { a: 70, s: 2.5, w0: 0.6, w1: 1.6 }).hatch(crag, { a: 104, s: 6, w0: 0.3, w1: 0.9, loose: 0.6 });
+  block(pl, [[60, -56], [61, -88], [75, -88], [76, -57]], '#b9b6a6', { dense: 2, seed: 5 }); pl.shape(box(61, -103, 14, 15), pl.ink, 1).shape(smooth([[65, -91], [66, -98], [68, -100], [70, -98], [71, -91]], true), CORONA, 0.9).shape([[57, -102], [68, -118], [79, -102]], D, 1.3).line([[61, -88], [61, -103]], 1.8).line([[75, -88], [75, -103]], 1.8);
+  // Wrackstrand: Spanten im Sand
+  isle(20, 8, 36, 8, C, 23); pl.line(smooth([[-8, 5], [14, 8], [46, 3]]), 3.2).line(smooth([[-8, 5], [14, 8], [46, 3]]), 1.6, W); for (let i = 0; i < 7; i++) { const x = -4 + i * 7.6, h = 15 + Math.sin((i / 6) * Math.PI) * 9; pl.line(smooth([[x, 6], [x - 5, 6 - h * 0.6], [x - 1, 6 - h]]), 3).line(smooth([[x, 6], [x - 5, 6 - h * 0.6], [x - 1, 6 - h]]), 1.4, W); }
+  // Signalfeuer und das kleine Boot davor
+  for (const [x, y, k] of [[-34, -16, 1], [48, -12, 0.8]] as const) { pl.line([[x - 6 * k, y + 5], [x + 5 * k, y - 1]], 2).line([[x + 6 * k, y + 5], [x - 5 * k, y - 1]], 2).shape(move(smooth([[-5, 1], [-6, -7], [-2, -12], [-1, -19], [3, -11], [6, -6], [4, 1]], true), x, y, k), EMBER, 1).shape(move(smooth([[-2, 1], [-2, -5], [1, -9], [3, -3], [2, 1]], true), x, y, k), '#ffd58a', 0); }
+  pl.shape(smooth([[-52, 17], [-43, 25], [-22, 25], [-12, 16], [-31, 19]], true), W, 1.4).line([[-40, 17], [-52, 28]], 1.4).line([[-24, 17], [-14, 28]], 1.4); for (const x of [-37, -28]) pl.shape(oval(x, 13, 2.6), pl.ink, 0).shape([[x - 3.5, 21], [x - 2.5, 15], [x + 2.5, 15], [x + 3.5, 21]], pl.ink, 0);
+  return ripples(pl, 0, 24, 170, 3, 4, 7);
+}
+
 /** Zuflucht: Hof mit Feuer, kleiner als die Regionen */
 function hub() {
   const pl = new Plate(), S = '#cbb88c'; wash(pl, '#a0703a55', 60, 20, -2, 31);
@@ -186,7 +212,7 @@ function lightsands() {
   return ripples(pl, 0, 24, 120, 2, 4, 9);
 }
 
-const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown, lightsands, skychain };
+const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown, lightsands, skychain, mistsea };
 const cache = new Map<RegionId, Plate>();
 /** Zeichnung einer Region; einmal berechnet, dann wiederverwendet. */
 export function vignette(id: RegionId): Plate { let p = cache.get(id); if (!p) cache.set(id, (p = DRAW[id]())); return p; }

@@ -10,7 +10,7 @@ import { LENDERS, byKin } from './wardens';
 interface Sigh { name: string; rate: number; db: number }
 const S = (name: string, rate = 1, db = 0): Sigh => ({ name, rate, db });
 /** Solange er offen liegt: Laute im Wechsel … */
-export const KNEEL: Partial<Record<BossId, Sigh[]>> = { fallen_guardian: [S('fg_breath', 0.9, 4), S('mt_plate', 0.66, 3)], frost_nurse: [S('do_breath', 0.8, 3), S('mt_cloth', 0.8, 3)], snow_warden: [S('fg_breath', 1.05, 4), S('mt_plate', 0.8, 3)], light_keeper: [S('do_breath', 0.7, 3), S('mt_cloth', 0.68, 3)], chain_marshal: [S('fg_breath', 0.98, 4), S('mt_plate', 0.7, 3)] };
+export const KNEEL: Partial<Record<BossId, Sigh[]>> = { fallen_guardian: [S('fg_breath', 0.9, 4), S('mt_plate', 0.66, 3)], frost_nurse: [S('do_breath', 0.8, 3), S('mt_cloth', 0.8, 3)], snow_warden: [S('fg_breath', 1.05, 4), S('mt_plate', 0.8, 3)], light_keeper: [S('do_breath', 0.7, 3), S('mt_cloth', 0.68, 3)], chain_marshal: [S('fg_breath', 0.98, 4), S('mt_plate', 0.7, 3)], fleet_captain: [S('fg_breath', 1.12, 4), S('mt_cloth', 0.75, 3)], net_master: [S('at_breath', 1.05, 3), S('mt_cloth', 0.8, 3)], fog_ringer: [S('do_breath', 0.86, 3), S('mt_cloth', 0.85, 3)], wreck_bosun: [S('at_breath', 0.92, 3), S('mt_wet', 0.75, 3)] };
 /** … oder eine Schleife der Anstrengung; dem Herzen versiegt die Leere. */
 export const KNEEL_LOOP: Partial<Record<BossId, Sigh>> = { hollow_stag: S('hs_strain_loop'), drowned_oracle: S('do_strain_loop'), ash_tyrant: S('at_strain_loop'), eclipse_heart: S('eh_sealed_loop', 0.66, -8) };
 /** Zwischen den Angriffen: ein eigener Atemzug rund alle 4 s, dazwischen kleine Regungen. */
@@ -19,6 +19,7 @@ export const IDLE: Partial<Record<BossId, Sigh[]>> = {
   drowned_oracle: [S('do_idle'), S('fw_drowned', 0.8, -4), S('fw_drowned', 0.72, -5)], ash_tyrant: [S('at_breath'), S('mt_ember', 0.7, -1), S('fw_ember', 0.7, -4)],
   frost_nurse: [S('do_idle', 0.84), S('fw_drowned', 0.76, -5)], snow_warden: [S('fg_breath', 1.1), S('fw_knight', 0.8, -4)],
   light_keeper: [S('do_idle', 0.74), S('mt_cloth', 0.7, -4)], chain_marshal: [S('fg_breath', 1.02), S('mt_plate', 0.76, -3)],
+  fleet_captain: [S('fg_breath', 1.14), S('fw_drowned', 0.8, -5)], net_master: [S('at_breath', 1.06), S('fw_drowned', 0.72, -5)], fog_ringer: [S('do_idle', 0.88), S('mt_cloth', 0.7, -2)], wreck_bosun: [S('at_breath', 0.9), S('fw_drowned', 0.66, -4)],
 };
 /** Das Herz hat seinen Schlag; dazwischen spannt sich selten seine Haut. */
 export const SLOW: Partial<Record<BossId, Sigh>> = { eclipse_heart: S('eh_breath') };

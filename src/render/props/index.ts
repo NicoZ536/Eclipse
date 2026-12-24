@@ -12,6 +12,7 @@ import './frost';
 import './doors';
 import './doors2';
 import './desert';
+import './sea';
 import './homestead';
 import './buildings';
 

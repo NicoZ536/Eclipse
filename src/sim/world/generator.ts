@@ -17,19 +17,21 @@ import type { RoomModule } from './gen/regions/types';
 import { RoomCtx, Stage } from './gen/stage';
 import { finalize } from './gen/validate';
 import { withDoor } from './gen/annex';
+import { generateSea } from './gen/sea';
 import { DOORS_READY } from '../../data/doors';
 import { questText } from '../../data/chapters';
 import { openView, placeMark, planQuest, questSite } from './quests/map';
 
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
-export const generateLevel = (spec: MapSpec): LevelMap => { const map = bareLevel(spec); return DOORS_READY && !spec.scene && !spec.quest && spec.regionId !== 'hub' ? withDoor(map) : map; };
+export const generateLevel = (spec: MapSpec): LevelMap => { const map = bareLevel(spec); return DOORS_READY && !spec.scene && !spec.quest && spec.regionId !== 'hub' && spec.regionId !== 'mistsea' ? withDoor(map) : map; };
 /** Dieselbe Karte ohne vereiste Tür */
 export function bareLevel(spec: MapSpec): LevelMap {
   if (spec.scene === 'prolog') return generateProlog(spec);
   if (spec.regionId === 'hub') return generateHub(spec);
+  if (spec.regionId === 'mistsea') return generateSea(spec);
   if (spec.quest && questSite(spec.quest).road) return generateRoad(spec, questSite(spec.quest));
   // Lässt sich ein Boss- oder Siegelraum nicht abschließen, wird der Entwurf verworfen und derselbe Startwert neu gezogen.
-  let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId, attempt); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite' || r.tags.includes('key')))) break; }
+  let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId as Exclude<RegionId, 'hub' | 'mistsea'>, attempt); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite' || r.tags.includes('key')))) break; }
   return map;
 }
 /** Fester, freier Platz für das Ziel eines Auftrags; hinten im Bild zuerst */
@@ -46,7 +48,7 @@ function placeOf(x: RoomCtx): Stage {
   for (let i = 0; i < 32; i++) { const s = x.at(i * 2.4, Math.max(r.core + 2.6, r.r * (0.7 - i * 0.015))); if (c.clear(s.x, s.z, 1.5, { lane: true })) return s; }
   return first ?? x.at(0, r.core + 3);
 }
-function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number): LevelMap {
+function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, attempt: number): LevelMap {
   const g = REGION_GENS[region], rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
   const site = spec.quest && questSite(spec.quest), plan = makePlan(site?.layout ?? rng.pick(LAYOUTS[region].filter((l) => !l.quest)), rng, g.route), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
   c.stages = plan.rooms; const sides = planSides(c, plan, region);

@@ -66,7 +66,7 @@ export class Quest {
       if (o.stop && (await o.stop(this))) return;
       if (await this.use()) continue; const goal = await world(this.page, (a, s) => s.state.run.goal);
       if (!goal) { await wait(300); if ((this.idle = (this.idle ?? 0) + 1) > 40) throw new Error('Der Wegweiser zeigt kein Ziel'); continue; } this.idle = 0;
-      await this.t.walk(async () => (await world(this.page, (a, s) => s.state.run.goal)) ?? goal, { near: 1.4, ms: 45000, until: async () => (await foes(this.page, 13)).length > 0 }); await wait(150);
+      await this.t.walk(async () => (await world(this.page, (a, s) => s.state.run.goal)) ?? goal, { near: 1.4, ms: 45000, until: async () => (await foes(this.page, 13)).length > 0 || !!(await this.arrived?.()) }); await wait(150);
     }
   }
 }

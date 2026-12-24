@@ -1,6 +1,6 @@
 /** Reisekarte: Meer, Land, Gebiete und Wege. Zwei Anordnungen (quer/hoch), Gebiete als gesetzte Vignetten auf eigenem Boden. */
 import type { RegionId } from '../../../contracts/ids';
-import { CHAIN_READY, FROST_READY, LIGHT_READY } from '../../../data/stages';
+import { CHAIN_READY, FROST_READY, LIGHT_READY, SEA_READY } from '../../../data/stages';
 import { crossings, hill, INK, noise, oval, pathOf, pine, Plate, ripples, smooth, type Pt } from './engrave';
 import { vignette } from './vignettes';
 
@@ -55,12 +55,14 @@ export const WIDE = sheet(WIDE_CORE, [
   ['frostcrown', { on: FROST_READY, pad: [0, 134, 0, 0], cut: [7, 10], cape: [[584, 16], [600, -64], [690, -104], [800, -100], [882, -50], [930, 16]], at: { x: 736, y: 18, k: 0.8 }, via: [[934, 128], [900, 32]], land: [738, -10, 124, 84], hills: [[628, 0, 30], [650, 10, 38]], trees: [[846, -22, 20], [862, -12, 24], [600, 72, 20]] }],
   ['lightsands', { on: LIGHT_READY, pad: [200, 0, 0, 0], cut: [23, 23], cape: [[68, 582], [-50, 596], [-156, 556], [-170, 446], [-90, 386], [-4, 418]], at: { x: -62, y: 550, k: 0.84 }, via: [[112, 530], [50, 566]], land: [-62, 516, 112, 72], compass: [-134, 306], isles: [[-170, 196, 12]] }],
   ['skychain', { on: CHAIN_READY, pad: [0, 0, 150, 0], cut: [11, 12], cape: [[1002, 62], [1086, 66], [1126, 140], [1108, 238], [1034, 270]], at: { x: 1040, y: 222, k: 0.82 }, via: [[938, 238]], land: [1040, 188, 92, 92], hills: [[1078, 258, 22]] }],
+  /* eigenes Wasser vor der Küste, die Küste bleibt */ ['mistsea', { on: SEA_READY, pad: [236, 0, 0, 0], at: { x: -98, y: 270, k: 0.9 }, via: [[36, 452], [10, 330]], isles: [[-196, 90, 11], [-150, 62, 15], [-206, 330, 12]], compass: [-170, 170] }],
 ]);
 /** Hochkant: Frostkrone und Kette im Norden, die Wüste im Süden */
 export const TALL = sheet(TALL_CORE, [
   ['frostcrown', { on: FROST_READY, pad: [0, 130, 0, 0], cut: [9, 11], cape: [[212, 70], [206, -34], [270, -90], [380, -102], [470, -70], [540, 2]], at: { x: 338, y: 30, k: 0.84 }, via: [[540, 170], [506, 66]], land: [340, 0, 122, 88], hills: [[236, 46, 26], [254, 56, 32]], trees: [[452, -8, 20], [466, 2, 24]] }],
   ['lightsands', { on: LIGHT_READY, pad: [0, 0, 0, 170], cut: [18, 20], cape: [[548, 860], [530, 980], [420, 1026], [300, 1010], [246, 930]], at: { x: 400, y: 974, k: 0.86 }, via: [[190, 870], [276, 960]], land: [402, 934, 122, 84], compass: [84, 980] }],
   ['skychain', { on: CHAIN_READY, pad: [0, 260, 0, 0], cut: [11, 12], trim: 1, cape: [[424, -70], [418, -172], [470, -230], [556, -224], [588, -130], [580, 0]], at: { x: 500, y: -88, k: 0.78 }, via: [[566, 140], [574, 0]], land: [502, -118, 88, 92] }],
+  ['mistsea', { on: SEA_READY, pad: [0, 0, 0, 210], at: { x: 150, y: 1040, k: 0.95 }, via: [[96, 870], [110, 950]], isles: [[50, 1088, 13], [274, 1090, 10], [560, 1066, 12]], compass: [540, 1078] }],
 ]);
 /** gealtertes Land im nächtlichen Meer; die Fläche hinter der Karte nimmt dieselbe Farbe an (`.rm-view`) */
 export const LAND = '#c4b48b', SEA = '#2b4050';
@@ -69,7 +71,7 @@ const SHOAL = ['#33505e', '#40636e', '#557d82'], PALE = '#d9caa0', GOLD = '#f0bd
 const SOIL: Partial<Record<RegionId, [string, string]>> = { woods: ['#aeab76', '#929a68'], valtheris: ['#bba99a', '#ab99a0'], sanctum: ['#a3b297', '#7fa8a0'], ashlands: ['#b99470', '#a57760'], citadel: ['#aa99a0', '#9584a6'], frostcrown: ['#b4bcc0', '#ccd5da'], lightsands: ['#cfae6c', '#e0c587'], skychain: ['#a4a6b8', '#b9bac8'] };
 export const ROUTE: RegionId[] = ['hub', 'woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 /** Nebengebiete: Der Weg dorthin zweigt vom genannten Ort ab */
-export const BRANCH: Partial<Record<RegionId, RegionId>> = { ...(FROST_READY ? { frostcrown: 'citadel' as const } : {}), ...(LIGHT_READY ? { lightsands: 'hub' as const } : {}), ...(CHAIN_READY ? { skychain: 'citadel' as const } : {}) };
+export const BRANCH: Partial<Record<RegionId, RegionId>> = { ...(FROST_READY ? { frostcrown: 'citadel' as const } : {}), ...(LIGHT_READY ? { lightsands: 'hub' as const } : {}), ...(CHAIN_READY ? { skychain: 'citadel' as const } : {}), ...(SEA_READY ? { mistsea: 'hub' as const } : {}) };
 /** alles, was auf der Karte steht; Nebengebiete zuletzt */
 export const PLACES: RegionId[] = [...ROUTE, ...(Object.keys(BRANCH) as RegionId[])];
 /** Ort davor */

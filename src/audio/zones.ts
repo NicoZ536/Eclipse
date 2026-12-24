@@ -2,6 +2,7 @@ import { HUNT_LAID } from './hunts';
 import { LIGHT_HIT, LIGHT_LAID, LIGHT_LOOP } from './light';
 import { CHAIN_LAID } from './chain';
 import { WINTER_LAID } from './winter';
+import { SEA_HIT, SEA_LAID, SEA_LOOP } from './sea';
 import type { Actor, Zone } from '../contracts/sim';
 import { shapeHits } from '../sim/combat/shapes';
 import { PRIO, type Desk, type LoopCue, type Point, type Prio, type Scene } from './desk';
@@ -30,18 +31,19 @@ export const ZONE_SOUND: Record<string, Impact> = {
   // Zwischengegner
   arrow_volley: Z('arrow_rain', 0.4), arrow_mark: Z('arrow_rain', 0.35, { db: -3, rate: 1.1 }), baptism_pool: Z('boss_drowned_oracle_geyser', 0.15, { db: -8, rate: 1.25 }), baptism_burst: Z('boss_drowned_oracle_geyser', 0.07, { run: [-1, 0.01] }), tide_ring: Z('boss_drowned_oracle_tide', 0.4, { db: -7, rate: 1.25 }),
   hot_chain: Z('imp_fire', 0.1, { db: 2, rate: 0.85, plus: 'hit_metal' }), chain_ring: Z('hit_metal', 0.4, { db: 3, rate: 0.55 }), shackle: Z('hit_metal', 0.1, { db: 2, rate: 0.7 }), chain_link: Z('wall_crash', 0.1, { db: -4, rate: 1.05 }),
+  ...Object.fromEntries(Object.entries(SEA_HIT).map(([k, [n, every, db, rate]]) => [k, Z(n, every, { db, rate })])),
 };
-/** Klingt, sobald die Fläche daliegt */ export const LAID: Record<string, Impact> = { tide_gap: Z('do_gap', 0.6, { prio: PRIO.key }), snare: Z('co_trap_set', 0.3), stone_calm: Z('sh_gain', 1, { db: -3, rate: 0.8 }), /* der Schatten bleibt zurück */ shadow_echo: Z('imp_dark', 0.3, { db: 1, rate: 0.7 }), ...Object.fromEntries(Object.entries({ ...WINTER_LAID, ...HUNT_LAID, ...LIGHT_LAID, ...CHAIN_LAID }).map(([k, [n, every, db, rate]]) => [k, Z(n, every, { db, rate })])) };
+/** Klingt, sobald die Fläche daliegt */ export const LAID: Record<string, Impact> = { tide_gap: Z('do_gap', 0.6, { prio: PRIO.key }), snare: Z('co_trap_set', 0.3), stone_calm: Z('sh_gain', 1, { db: -3, rate: 0.8 }), /* der Schatten bleibt zurück */ shadow_echo: Z('imp_dark', 0.3, { db: 1, rate: 0.7 }), ...Object.fromEntries(Object.entries({ ...WINTER_LAID, ...HUNT_LAID, ...LIGHT_LAID, ...CHAIN_LAID, ...SEA_LAID }).map(([k, [n, every, db, rate]]) => [k, Z(n, every, { db, rate })])) };
 /** Der zweite Mond eines Fundstücks nutzt das Bild der Beute, geht aber beim Ausweichen auf */ const MOON = Z('ar_ring', 0.4, { db: -7, rate: 1.2 });
 /** Flächen, die dem Helden den Weg weisen: Sie weichen nicht mit dem Übrigen, wenn Gefahr droht */ const GUIDE = new Set(['tide_gap']); /** Strahlen reißen bei ihrem Ursprung ab, nicht am fernen Ende */ const BEAM = new Set(['gaze_beam', 'void_beam', 'jar_beam', 'hand_mirror']); /** Dauer schon in der Vorwarnzeit */ const RISING = new Set(['drowning_flood']);
 /** Schleife je Zone, solange sie wirkt. Wände in Bewegung (`WALL_LOOP`) klingen schon kurz vorher. */
 export const ZONE_LOOP: Record<string, string> = {
   ...LIGHT_LOOP,
-  fire_pool: 'zl_fire', ember_pool: 'zl_fire', linn_lantern: 'zl_fire', burning_ground: 'zl_fire', flame_circle: 'zl_fire', fire_trail: 'zl_fire', lava_fissure: 'zl_fire', hot_chain: 'zl_fire', hunting_fissure: 'zl_fire', echo_embers: 'zl_fire', wrath_aura: 'zl_fire',
+  fire_pool: 'zl_fire', ember_pool: 'zl_fire', linn_lantern: 'zl_fire', coast_fire: 'zl_fire', burning_ground: 'zl_fire', flame_circle: 'zl_fire', fire_trail: 'zl_fire', lava_fissure: 'zl_fire', hot_chain: 'zl_fire', hunting_fissure: 'zl_fire', echo_embers: 'zl_fire', wrath_aura: 'zl_fire',
   poison_pool: 'zl_poison', venom_wake: 'zl_poison', plague_pool: 'zl_poison', blizzard: 'zl_frost', ice_ground: 'zl_frost', frost_field: 'zl_frost', frost_trail: 'zl_frost', smoke_fill: 'zl_dark', cold_spring: 'zl_frost',
   shadow_pool: 'zl_dark', smoke: 'zl_dark', shade_mist: 'zl_dark', judgement_mark: 'zl_dark', eclipse_void: 'zl_dark', fold_scar: 'zl_dark', wandering_void: 'zl_dark', void_rift: 'zl_dark',
   bulwark: 'zl_ward', warding_banner: 'zl_ward', soul_well: 'zl_ward', safe_bubble: 'zl_ward', protect_field: 'zl_ward', void_beam: 'zl_beam', gaze_beam: 'zl_beam', tidal_wave: 'do_wave_loop', lava_flood: 'zl_roll', echo_flood: 'do_wave_loop',
-  flame_mantle: 'zl_fire', /* Sog aus Talent und Fund */ maw: 'wk_pull_loop', judgement_pull: 'wk_pull_loop', void_heart: 'wk_pull_loop', /* zieht und steigt schon, bevor es zuschlägt */ undertow: 'do_pull_loop', drowning_flood: 'do_pull_loop', /* der Weg durch die Flut */ tide_gap: 'do_gap_loop', thorn_trail: 'zl_briar',
+  flame_mantle: 'zl_fire', /* Sog aus Talent und Fund */ maw: 'wk_pull_loop', judgement_pull: 'wk_pull_loop', void_heart: 'wk_pull_loop', /* zieht und steigt schon, bevor es zuschlägt */ undertow: 'do_pull_loop', drowning_flood: 'do_pull_loop', /* der Weg durch die Flut */ tide_gap: 'do_gap_loop', thorn_trail: 'zl_briar', ...SEA_LOOP,
 };
 /** Höchstens so viele Zonenschleifen, auf dem Handy eine weniger; Strahlen dürfen zu zweit sein */ const MANY = 4, BEAMS = 2;
 /** Schleifen bewegter Wände */ const WALL_LOOP = new Set(['zl_roll', 'do_wave_loop']); /** Fluten sind eine Wand aus vielen Bahnen: ein Klang je Wand und Richtung in so vielen s */ const WALLS = new Set(['tidal_wave', 'echo_flood']), WALL = 6;

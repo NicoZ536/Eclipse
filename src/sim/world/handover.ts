@@ -17,6 +17,7 @@ import { Boons } from '../registry';
 import { rewardScale, storyOf } from './api';
 import { isDay } from '../../data/chain';
 import { giveStages, takeStages } from './carry';
+import { isleOf } from './gen/sea';
 import { fightsOf, roomById, setRoomGates } from './encounters';
 import { type RunEffectId, runEffect } from './effects';
 import { eventDef } from './events/registry';
@@ -34,7 +35,7 @@ export interface TakeDeps { repair(raw: unknown): ItemInstance | null; known: Re
 const FX_MAX: Record<RunEffectId, number> = { w_might: 0.8, w_swift: 0.5, w_ward: 0.8, w_soul: 0.6, w_vigor: 0.6, w_focus: 0.4, w_haste: 0.4, w_frail: 0.7, w_brittle: 1, w_weary: 0.7, w_dull: 0.6 };
 /** Einmal je Lauf Verbrauchtes und lange Sperren (Zeitpunkte) an der Figur */
 const USED = { bEmber: flag }, LOCKS = ['g_lastStandT', 'lgWatch'];
-const KINDS = ['guard', 'ambush', 'arena'], /** Dinge, die nur unbenutzt oder verbraucht sein können */ SIMPLE = ['chest', 'shrine', 'campfire', 'resource', 'breakable', 'secret_wall', 'sealed_gate', 'lore', 'lever', 'chain_bolt'];
+const KINDS = ['guard', 'ambush', 'arena'], /** Dinge, die nur unbenutzt oder verbraucht sein können */ SIMPLE = ['chest', 'shrine', 'campfire', 'resource', 'breakable', 'secret_wall', 'sealed_gate', 'lore', 'lever', 'chain_bolt', 'flotsam'];
 const round = (v: number) => Math.round(v * 100) / 100;
 const eventsOf = (w: World) => (w.mem.events ??= {}) as Record<string, Record<string, any>>;
 
@@ -79,6 +80,8 @@ export function readHandover(raw: unknown): Handover | null {
 /** Räume, die von `start` aus durch lauter besuchte Räume zu erreichen sind; Geheimräume zählen über ihren Nachbarn. */
 function walked(w: World, raw: unknown): Set<number> {
   const claim = new Set(list(raw, 200)), start = w.map.rooms.find((r) => r.type === 'start')!, seen = new Set([start.id]), open = [start.id];
+  // Auf jede Insel führt das Boot, nur Runas Wacht liegt im Nebel, bis zwei Feuer brennen
+  if (w.map.sea) { const fires = w.map.rooms.filter((r) => r.tags.includes('key') && claim.has(r.id)).length; for (const r of w.map.rooms) if (claim.has(r.id) && !seen.has(r.id) && r.type !== 'boss' && r.type !== 'secret' && (isleOf(r) !== 'watch' || fires > 1)) { seen.add(r.id); open.push(r.id); } }
   for (let k = 0; k < open.length; k++) for (const n of w.map.rooms) if (!seen.has(n.id) && claim.has(n.id) && (n.links.includes(open[k]!) || roomById(w, open[k]!)!.links.includes(n.id))) { seen.add(n.id); open.push(n.id); }
   return seen;
 }

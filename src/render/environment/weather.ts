@@ -18,7 +18,7 @@ const extra: Partial<Record<RegionId, Mix>> = { woods: [[M.leaf, 46]], hub: [[M.
 /** Wüste: feiner Sand zieht dicht über dem Boden; im Turmlicht glüht jedes Korn auf */
 const own: Partial<Record<RegionId, Mix>> = { lightsands: [[M.grain, 330], [M.plume, 34], [M.mote, 14]] };
 /** Nebelmenge und Helligkeit je Region */
-const MIST: Record<RegionId, [number, number]> = { woods: [20, 0.5], hub: [9, 0.3], valtheris: [12, 0.34], sanctum: [16, 0.42], ashlands: [12, 0.36], citadel: [12, 0.34], frostcrown: [12, 0.34], lightsands: [8, 0.26], skychain: [14, 0.42] };
+const MIST: Record<RegionId, [number, number]> = { woods: [20, 0.5], hub: [9, 0.3], valtheris: [12, 0.34], sanctum: [16, 0.42], ashlands: [12, 0.36], citadel: [12, 0.34], frostcrown: [12, 0.34], lightsands: [8, 0.26], skychain: [14, 0.42], mistsea: [18, 0.46] };
 const BOX = 40;
 
 const PV = /* glsl */`

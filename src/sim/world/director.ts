@@ -1,5 +1,5 @@
 /** Regie des Laufs: Begegnungsrhythmus, Siegel, Wegweiser, Bossauftritt, Belohnungen, Stimmung. */
-import { MINI_BOSS_IDS, type CompanionId, type DifficultyId, type MiniBossId } from '../../contracts/ids';
+import { MINI_BOSS_IDS, STORY_BOSSES, type CompanionId, type DifficultyId, type MiniBossId } from '../../contracts/ids';
 import type { Actor, MapRoom, SimEvent } from '../../contracts/sim';
 import type { World } from '../World';
 import { damp, dist2, hypot } from '../../core/math';
@@ -26,6 +26,8 @@ import { isCold, updateCold } from './cold';
 import { doorObjective, updateDoors } from './doors';
 import { updateHunts } from './hunts';
 import { climbObjective, initClimb, isClimb, updateClimb } from './climb';
+import { serveMeals } from './sea/harbor';
+import { aboard, fireFree, initSea, isSea, seaObjective, seaOpen, updateSea } from './sea';
 const isMini = (id: string) => MINI_BOSS_IDS.includes(id as MiniBossId);
 import { initQuest, questAim, updateQuest } from './quests';
 
@@ -49,16 +51,17 @@ export function initDirector(w: World) {
   initBeam(w);
   // Kartenverweise auf Tore (Index) in echte IDs übersetzen; Geheimwände und Rätseltore öffnet kein Raumkampf.
   w.mem.keepGate = {}; for (const i of s.interactables) if (i.data.gate !== undefined) { i.data.gate = s.gates[i.data.gate]!.id; w.mem.keepGate[i.data.gate] = true; }
-  w.mem.keysLeft = w.map.rooms.filter(isKey).length; w.mem.goalT = 0; if (isClimb(w)) initClimb(w); if (s.spec.quest) initQuest(w); updateObjective(w);
+  w.mem.keysLeft = w.map.rooms.filter(isKey).length; w.mem.goalT = 0; if (isClimb(w)) initClimb(w); if (s.spec.quest) initQuest(w); if (isSea(w)) initSea(w); updateObjective(w);
 }
 
 export function updateDirector(w: World, dt: number) {
   const s = w.state;
   if (!w.map.scene) readEvents(w); if (s.run.phase === 'hub' || s.run.phase === 'active') updateDialogs(w); // nach Laufende nichts mehr nachreichen
   if (s.run.phase === 'hub') { updateHub(w, dt); updateScenes(w, dt); return; }
-  for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
-  if (w.map.scene === 'prolog') { if (s.run.phase === 'active') { keepRunEffects(w); updateProlog(w, dt); updateRescue(w, dt); } s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0); updateOrders(w, dt); updateMood(w, dt); return; } // die erste Mission führt sich selbst
-  if (s.run.phase === 'active') { keepRunEffects(w); if (isCold(w)) updateCold(w, dt); updateBeam(w, dt); if (w.mem.climb) updateClimb(w, dt); else triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateHunts(w, dt); updateRescue(w, dt); updateBoss(w, dt); updateQuiet(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
+  const rowing = isSea(w) && w.players.some(aboard); // vom Boot aus betritt niemand einen Raum und weckt niemanden
+  if (!rowing) for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
+  if (w.map.scene === 'prolog') { if (s.run.phase === 'active') { serveMeals(w); keepRunEffects(w); updateProlog(w, dt); updateRescue(w, dt); } s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0); updateOrders(w, dt); updateMood(w, dt); return; } // die erste Mission führt sich selbst
+  if (s.run.phase === 'active') { keepRunEffects(w); if (isCold(w)) updateCold(w, dt); updateBeam(w, dt); if (isSea(w)) updateSea(w, dt); if (w.mem.climb) updateClimb(w, dt); else if (!rowing) triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateHunts(w, dt); updateRescue(w, dt); updateBoss(w, dt); updateQuiet(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
   s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0);
   updateOrders(w, dt); updateMood(w, dt); updateScenes(w, dt);
 }
@@ -106,6 +109,7 @@ function keyFight(w: World, r: MapRoom) {
   startFight(w, r.id, {
     kind: 'key', lock: true, waves,
     onDone: () => {
+      if (isSea(w)) { fireFree(w, r); spawnChest(w, r.id, r.x, r.z + 2.5, mini ? 3 : 2); healOrb(w, r.x, r.z, 0.3); raiseFallen(w, r); updateObjective(w); return; }
       w.mem.keysLeft--; spawnChest(w, r.id, r.x, r.z + 2.5, mini ? 3 : 2); healOrb(w, r.x, r.z, 0.3); raiseFallen(w, r); const t = REGION_TEXT[w.state.spec.regionId]!;
       w.emit({ type: 'fx', fx: 'seal_break', x: r.x, z: r.z, r: 6, element: 'arcane' }); w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.7 });
       for (const p of w.players) { w.toast(p.id, w.mem.keysLeft > 0 ? t.sealBroken : t.bossOpen, 'epic'); offerBoons(w, p.id, { title: 'Das Siegel bricht' }); }
@@ -141,7 +145,7 @@ function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {
   const body = w.actor(e.actorId), won = `boss_${def.id}`; w.mem.lines = []; if (body) say(w, body, 'death', 2.8);
   // Wer den Splitter zum ersten Mal gewinnt, hört, wie es weitergeht; spätere Siege klingen anders.
   w.mem.firstWin = !w.players.length || w.players.some((p) => !storyOf(w, p.id).has(won)); const text = REGION_TEXT[s.spec.regionId]!, mate = mateOf(w);
-  if (w.mem.firstWin && mate && def.id !== 'eclipse_heart') w.mem.lines.push({ t: 10, actorId: mate.id, ...(COMPANION_LINES[mate.defId as CompanionId].won[s.spec.regionId] ?? COMPANION_LINES[mate.defId as CompanionId].shard) });
+  const said = mate && COMPANION_LINES[mate.defId as CompanionId], words = said && (def.id === 'fleet_captain' ? said.sea : said.won[s.spec.regionId] ?? (STORY_BOSSES.includes(def.id) && def.id !== 'eclipse_heart' ? said.shard : null)); if (w.mem.firstWin && words) w.mem.lines.push({ t: 10, actorId: mate!.id, ...words });
   w.emit({ type: 'bossDown', bossId: def.id }); storyAll(w, won); s.mood.arena = 0;
   for (const a of [...s.actors]) if (a.team === 'foes' && !a.dead && a.mem.roomId !== undefined && room && inRoom(room, a, 4)) w.damage(null, a, { amount: 1e9, flat: true, element: 'arcane', secondary: true });
   s.zones = s.zones.filter((q) => q.team !== 'foes'); s.projectiles = s.projectiles.filter((q) => q.team !== 'foes');
@@ -181,9 +185,14 @@ export function nextRoom(w: World, from: number, targets: number[]): MapRoom | n
 function guide(w: World, aim: MapRoom[]): Actor | undefined {
   const here = w.players.filter((p) => w.isAlive(p) && !p.mem.absent); if (!here.length) return leadPlayer(w, aim); const far = (p: Actor) => Math.min(Infinity, ...aim.map((r) => dist2(p.x, p.z, r.x, r.z))); return here.reduce((b, p) => (far(p) < far(b) ? p : b));
 }
+/** Auf einer Insel führt der Wegweiser wie überall von Raum zu Raum statt quer durch die Felsen. */
+function byRooms(w: World) {
+  const g = w.state.run.goal, p = w.players.find((o) => w.isAlive(o)); if (!g || !p || aboard(p)) return; const near = (q: { x: number; z: number }) => w.map.rooms.reduce((m, r) => (hypot(r.x - q.x, r.z - q.z) - r.r < hypot(m.x - q.x, m.z - q.z) - m.r ? r : m)), from = near(p), to = near(g);
+  if (from.id === to.id) return; const r = nextRoom(w, from.id, [to.id]); if (r && r.id !== to.id) w.state.run.goal = { x: r.x, z: r.z };
+}
 function updateObjective(w: World) {
   if (w.mem.climb) { if (w.state.run.phase === 'active') climbObjective(w); return; }
-  const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active' || doorObjective(w)) return; const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = keys.filter((r) => !run.cleared.includes(r.id));
+  const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active' || doorObjective(w)) return; if (isSea(w) && seaObjective(w)) { byRooms(w); return; } const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = seaOpen(w) ? [] : keys.filter((r) => !run.cleared.includes(r.id));
   const quest = run.quest && run.quest.kind !== 'boss' ? questAim(w) : null;
   const aim = quest ? w.map.rooms.filter((r) => quest.rooms?.includes(r.id)) : w.mem.bossDown || run.bossId ? [] : open.length ? open : boss ? [boss] : [];
   const p = (isGroup(w) ? guide(w, aim) : null) ?? w.players.find((o) => !o.dead) ?? w.map.spawn, here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; const from = w.mem.here ?? w.map.rooms.find((r) => r.type === 'start')?.id ?? 0;

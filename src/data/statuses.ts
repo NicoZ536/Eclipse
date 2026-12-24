@@ -30,6 +30,7 @@ reg(Statuses,
   { ...s('breathless', 'Atemnot', 'Verliert im Rauch Leben, und die Ausdauer kommt nicht zurück.', 'shadow', false), icon: 'smoke' },
   s('heat', 'Hitze', 'Steigt im Strahl des Leuchtturms und fällt im Schatten. Ab Stufe 3 kommt Ausdauer 30 % langsamer zurück, auf Stufe 5 verlierst du 3 % Leben je Sekunde.', 'fire', false, 5),
   s('dazzled', 'Geblendet', 'Erleidet 30 % mehr Schaden und bewegt sich 25 % langsamer.', 'fire', false),
+  { ...s('aboard', 'An Bord', 'Deine Bewegung rudert das Boot. Angriffe und Ausweichen gehen erst wieder an Land.', 'physical', true), icon: 'oar' },
   s('empower', 'Ermächtigt', 'Verursacht 30 % mehr Schaden.', 'arcane', true),
   s('enrage', 'Raserei', 'Verursacht 25 % mehr Schaden.', 'fire', true),
 );

@@ -42,6 +42,17 @@ export const FROST = {
   } satisfies Record<string, Price>,
 };
 
+/** E6 · Das Nebelmeer */
+export const SEA = {
+  /** Ein Level über der Kette; jedes entzündete Feuer hebt die übrigen Inseln um ein Level */ get level() { return CHAIN.level + 1; },
+  /** Ausbau des Boots bei Swantje: Preis je Stufe */ boat: [{ gold: 900, essence: 90, seaamber: 12 }, { gold: 1800, essence: 180, seaamber: 24 }, { gold: 3200, essence: 320, seaamber: 40 }] as Price[],
+  /** Mahlzeit bei Onno vor der Abfahrt */ meal: { gold: 120, seaamber: 3 } as Price,
+  goals: {
+    captain: { gold: 1200, essence: 120, shards: 12 }, captainDark: { essence: 550, shards: 45 }, fires: { gold: 900, essence: 90 }, allFires: { gold: 1400, shards: 14 }, dry: { gold: 1200, essence: 120, shards: 8 },
+    salvage: { gold: 1000, essence: 100 }, keepers: { gold: 1100, essence: 110, shards: 8 }, events: { gold: 1000, shards: 12 }, lore: { essence: 200, shards: 15 }, family: { gold: 700, essence: 70 },
+  } satisfies Record<string, Price>,
+};
+
 /** E2 · Vereiste Türen */
 export const DOOR = {
   /** Orte und Beute richten sich nach den Helden, denn mit Linns Laterne sind sie stärker als das Gebiet davor: so viele Level unter ihrem Mittel, nie unter dem Gebiet */ below: 1,
