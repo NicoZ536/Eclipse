@@ -7,7 +7,7 @@ import { UI_SOUND } from '../src/audio/worldCues';
 const desk = () => { const heard: Cue[] = []; return { heard, names: () => heard.map((c) => c.name), desk: { play: (c: Cue) => { heard.push(c); return true; }, loop() {}, stop() {} } as any }; };
 
 describe('Zusammenspiel', () => {
-  it('Einladung, Nachricht, Gruß und Freundschaft haben eigene Klänge', () => { const l = (['ui_invite', 'ui_message', 'ui_quick', 'ui_friend', 'ui_join', 'ui_ready'] as const).map((n) => UI_SOUND[n][0]); expect(new Set(l).size).toBe(l.length); for (const n of l) expect(MANIFEST.sfx[n]?.length, n).toBeGreaterThan(0); });
+  it('Einladung, Nachricht, Gruß, Freundschaft und Ziele haben eigene Klänge', () => { const l = (['ui_invite', 'ui_message', 'ui_quick', 'ui_friend', 'ui_goal', 'ui_chapter', 'ui_join', 'ui_ready'] as const).map((n) => UI_SOUND[n][0]); expect(new Set(l).size).toBe(l.length); for (const n of l) expect(MANIFEST.sfx[n]?.length, n).toBeGreaterThan(0); });
   it('was oft kommt, ist leiser als was selten kommt', () => { const at = (n: string) => SOUNDS[n]!.level; expect(at('soc_quick')).toBeLessThanOrEqual(at('soc_message')); expect(at('soc_message')).toBeLessThan(at('soc_invite')); expect(at('vi_leave')).toBeLessThan(at('vi_arrive')); });
   const world = (visitors: { id: number; x: number; z: number }[], now: number, phase = 'hub') => ({ now, dt: 0.1, me: { id: 1, x: 0, z: 0 }, g: { visitors, localId: 1, state: { run: { phase }, actors: [] }, map: undefined } }) as any;
   it('wer kommt und geht, klingt an seinem Ort; wer schon da ist, nicht', () => {

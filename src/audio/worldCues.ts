@@ -37,14 +37,15 @@ export const UI_SOUND: Record<UiSound, [name: string, fallback?: string]> = {
   ui_wear_trinket: ['ui_wear_trinket', 'equip'], ui_wear_all: ['ui_wear_all', 'equip'], ui_unwear: ['ui_unwear', 'equip'], ui_lock: ['ui_lock', 'ui_tap'], ui_unlock: ['ui_unlock', 'ui_tap'], build_up: ['build_up', 'ui_confirm'],
   ui_forge_full: ['ui_enhance', 'forge'], ui_forge_rare: ['ui_craft', 'forge'], ui_forge_epic: ['ui_craft', 'forge'], ui_forge_legend: ['ui_craft', 'forge'], ui_forge_melt: ['ui_salvage', 'ui_confirm'],
   ui_pot_in: ['ui_pot_in', 'ui_pick'], ui_pot_out: ['ui_pot_out', 'ui_pick'], ui_map_zoom: ['ui_map_zoom', 'ui_tap'], ui_map_slip: ['ui_map_slip', 'ui_tap'], ui_travel: ['ui_travel', 'ui_tap'],
-  // Zusammenspiel
-  ui_invite: ['soc_invite', 'ui_ready'], ui_message: ['soc_message', 'ui_dialog_next'], ui_quick: ['soc_quick', 'ui_tap'], ui_friend: ['soc_friend', 'ui_join'],
+  // Zusammenspiel und Ziele
+  ui_invite: ['soc_invite', 'ui_ready'], ui_message: ['soc_message', 'ui_dialog_next'], ui_quick: ['soc_quick', 'ui_tap'], ui_friend: ['soc_friend', 'ui_join'], ui_goal: ['qu_goal', 'ui_confirm'], ui_chapter: ['qu_chapter', 'ui_confirm'],
 };
 /** Schmiede: Der erste Klang fällt auf den Aufschlag im Bild (ui/panels/forge/stage.ts), der zweite sagt, dass es gelungen ist. `when`, `len` in s; danach die Folge. */
 export const FORGE: Partial<Record<UiSound, { when: number; len?: number; then: [name: string, when: number, db: number, rate?: number][] }>> = {
   ui_enhance: { when: 0.2, len: 0.24, then: [['ui_temper', 0.44, 0]] }, ui_forge_full: { when: 0.2, len: 0.24, then: [['ui_temper_full', 0.44, 0]] }, /* die Glut schlägt zusammen, dann steht der neue Wert da */ ui_reforge: { when: 0, then: [['ui_temper', 0.56, -3, 0.88]] },
   ui_craft: { when: 0.16, len: 0.6, then: [['ui_temper', 0.5, -2, 0.94]] }, ui_forge_rare: { when: 0.16, len: 0.6, then: [['ui_temper', 0.5, -1], ['item_rare', 0.56, -2]] }, ui_forge_epic: { when: 0.16, len: 0.6, then: [['ui_temper', 0.5, -1], ['item_epic', 0.56, -2]] }, ui_forge_legend: { when: 0.16, len: 0.6, then: [['ui_temper', 0.5, -1], ['legendary', 0.6, -5]] },
   /* erst versinken die Stücke, dann schlägt die Glut darüber zusammen */ ui_forge_melt: { when: 0.06, then: [['steam_hiss', 0.26, -9, 1.2]] },
+  /* erst der Klang des Ergebnisbilds, dann das Kapitel */ ui_chapter: { when: 0.8, then: [] },
 };
 /** Gepäck: anfassen, anlegen, ablegen, sperren */ export const BAG = ['ui_pick', 'ui_bag_close', 'ui_wear_blade', 'ui_wear_shaft', 'ui_wear_plate', 'ui_wear_soft', 'ui_wear_trinket', 'ui_wear_all', 'ui_unwear', 'ui_lock', 'ui_unlock', 'ui_salvage', 'trade', 'equip'];
 /** Mit dem Fenster kommt, was darin gleich klingt */
