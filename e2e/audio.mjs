@@ -1,5 +1,5 @@
 /**
- * Messstand für den Klang: node e2e/audio.mjs [szenen|<Szene>|treffer|musik|hinweise|töne|speicher|pegel|absenken|boden|hall|verdichter|--handy|--zufall=2] …   ohne Angabe alles, einige Minuten.
+ * Messstand für den Klang: node e2e/audio.mjs [szenen|<Szene>|treffer|musik|hinweise|filme|töne|speicher|pegel|absenken|boden|hall|verdichter|--handy|--zufall=2] …   ohne Angabe alles, einige Minuten.
  * Spielt echte Kämpfe der Simulation durch das Mischpult (OfflineAudioContext) und prüft die Abnahme aus docs/SOUNDDESIGN.md, 10.
  * Chromium, nicht Safari: Dort können die Verdichter etwas anders arbeiten. Kein Ersatz für Ohren.
  */
@@ -24,6 +24,11 @@ try {
   }
   /* Einzelnes muss über allem anderen stehen. Dauerklänge liegen in Lücken der Musik und tragen auch darunter; Boden und Wegweiser weniger tief als Atmosphäre. */ const FLOOR = { 'Portal baut sich auf': -5, 'Lücke ruft neben der Flut': -4, 'Sog des Orakels': -5, Dornenboden: -4, 'Spiegelbild klirrt': -7, 'Herz schwebt': -8, 'Feuer brennt im Kampf': -7 };
   if (on('hinweise')) for (const [n, r] of Object.entries(await run('clues', phone))) check(r.over >= (FLOOR[n] ?? 0) && r.side >= 3, `Hinweis „${n}“: ${r.over} dB über dem Übrigen (mindestens ${FLOOR[n] ?? 0}), ${r.side} dB zur richtigen Seite, ${r.loud} LUFS`);
+  if (on('filme')) for (const f of await run('films', phone)) {
+    check(f.peak <= -1 && !f.missing.length && f.hush < 2.5, `Film ${f.id}: ${f.loud} LUFS, Spitze ${f.peak} dBTP, längste Stille ${f.hush} s ${f.missing.join(' ')}`);
+    if (f.lines.length) check(f.lines.every((l) => l.over >= 8 && l.worst >= 2), `   Stimme über allem Übrigen (im Satz mindestens 8, engste halbe Sekunde mindestens 2 dB): ${f.lines.map((l) => `${l.name} ${l.over}/${l.worst} (${l.by} bei ${l.when})`).join(' · ')}`);
+    const lost = f.cues.filter((c) => c.over < -8); console.log(`   ${f.cues.length} Geräusche, ${lost.length} tief unter der Musik: ${lost.map((c) => `${c.snd}@${c.at} ${c.over}`).join(' · ')}`);
+  }
   if (on('treffer')) {
     const s = await run('strikes'), a = s.leicht.short, up = [s.schwer.short - a, s['tödlich'].short - a], gap = FIGHT + 40 * Math.log10(0.8 / 0.7) - s.leicht.long;
     check(Math.abs(a + 20) <= 2.5, `leichter Treffer mit allen Schichten ${a} LUFS (Ziel −20)`); check(up[0] >= 2.5 && up[1] >= 2.5, `schwer +${up[0].toFixed(1)} dB, tödlich +${up[1].toFixed(1)} dB darüber`);

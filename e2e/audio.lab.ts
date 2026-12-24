@@ -9,6 +9,9 @@ import { REFERENCE, levelOf } from '../src/audio/mix';
 import { CLOSE, CLOSE_TRIM, LIMIT, Mixer, REST } from '../src/audio/mixer';
 import { Loops } from '../src/audio/loops';
 import { LOUDNESS, trimOf } from '../src/audio/music';
+import { FilmSound } from '../src/audio/film';
+import { SCRIPTS } from '../src/film/script';
+import type { FilmId } from '../src/contracts/film';
 import { Hits } from '../src/audio/hits';
 import { Self } from '../src/audio/self';
 import { Player } from '../src/audio/player';
@@ -235,3 +238,28 @@ export async function makeup() {
   for (const [n, s] of Object.entries({ CLOSE, REST, LIMIT })) { const c = new OfflineAudioContext(1, SR, SR), o = c.createOscillator(), g = c.createGain(), d = c.createDynamicsCompressor(); g.gain.value = 0.001; o.frequency.value = 1000; for (const k of ['threshold', 'ratio', 'knee', 'attack', 'release'] as const) d[k].value = s[k]; o.connect(g).connect(d).connect(c.destination); o.start(); const r = (await c.startRendering()).getChannelData(0).slice(SR / 2); out[n] = [round(db(Math.max(...r)) + 60), s.makeup]; } return out;
 }
 export const targets = { levelOf };
+
+/** Filme durch die echte Tonspur und das Mischpult. `over`: So viel liegt jeder gesprochene Satz über allem anderen (über 350 Hz, solange gesprochen wird), `worst` die engste halbe Sekunde darin; `cues`: Geräusche gegen Musik und Bett in ihren ersten 0,6 s. */
+export async function films(speaker = false) {
+  const out: { id: string; loud: number; peak: number; missing: string[]; lines: { name: string; over: number; worst: number; /** wo und wodurch */ when: number; by: string; at: number }[]; cues: { snd: string; at: number; over: number }[]; hush: number }[] = [], raw = new SoundCache(BASE, new OfflineAudioContext(2, 1, SR));
+  const band = present, mean = (p: Float64Array, a: number, b: number) => { let s = 0; const i = Math.round(a * SR), e = Math.min(p.length, Math.round(b * SR)); for (let k = i; k < e; k++) s += p[k]!; return s / Math.max(1, e - i); }, ratio = (a: number, b: number) => round(10 * Math.log10((a + 1e-12) / (b + 1e-12)), 1);
+  for (const [id, s] of Object.entries(SCRIPTS)) {
+    const render = async (what: 'alles' | 'stimme' | 'musik' | 'geraeusche') => {
+      const ctx = offline(2, s.dur + 0.5), mixer = new Mixer(ctx, ctx.destination), none = ctx.createGain(); mixer.setOutput(speaker);
+      const say = what === 'alles' || what === 'stimme', fx = what === 'alles' || what === 'geraeusche', tone = what === 'alles' || what === 'musik', film = new FilmSound(() => ({ ctx: ctx as unknown as AudioContext, base: BASE, voice: say ? mixer.voice : none, hall: say ? mixer.hall : none, input: (b) => (fx ? mixer.input(b) : none), decks: {} }));
+      film.prepare(id as FilmId); for (let i = 0; i < 600 && !film.ready; i++) await new Promise((r) => setTimeout(r, 20)); film.start(0);
+      if (tone) for (const [l, dest] of [[s.score.map((x) => ({ ...x, file: MANIFEST.music[x.track], g: dbToGain(trimOf(x.track)) * x.gain, out: x.out ?? 1.5 })), mixer.music], [s.beds.filter((b) => b.snd.startsWith('bed_')).map((b) => ({ ...b, file: MANIFEST.ambience[b.snd.slice(4)], g: dbToGain(-19 - (SOUNDS[b.snd]!.lufs[0] ?? -19)) * b.gain, fade: 1, out: 1, sharp: false })), mixer.bed]] as const) for (const x of l) {
+        if (!x.file) continue; const src = ctx.createBufferSource(), g = ctx.createGain(), at = x.at + 0.12; src.buffer = await raw.load(x.file); src.loop = true; g.gain.setValueAtTime(x.sharp ? x.g : 0, at); if (!x.sharp) g.gain.linearRampToValueAtTime(x.g, at + x.fade); g.gain.setValueAtTime(x.g, Math.max(at + x.fade, x.to + 0.12)); g.gain.linearRampToValueAtTime(0, Math.max(at + x.fade, x.to + 0.12) + x.out); src.connect(g).connect(dest); src.start(at, dest === mixer.music && x.sharp ? PIECES[(x as { track: string }).track]!.loops[0]?.[0]! / SR || 0 : 0); src.stop(Math.max(at + x.fade, x.to + 0.12) + x.out + 0.05);
+      }
+      const q = 128 / SR; for (let t = q; t < s.dur; t += 1 / 30) { const at = Math.round(t / q) * q; void ctx.suspend(at).then(() => { mixer.duck.hold('speech', film.speaking); mixer.clear(film.speaking, 0); void ctx.resume(); }); }
+      const r = await ctx.startRendering(); return [r.getChannelData(0), r.getChannelData(1)];
+    };
+    const all = await render('alles'), said = band(await render('stimme')), music = band(await render('musik')), fx = band(await render('geraeusche')), rest = music.map((v, i) => v + fx[i]!), total = weighted(all); let sum = 0; for (const v of total) sum += v;
+    const lines = s.voice.map((v) => { const a = v.at + 0.12, b = a + v.dur; let worst = 99, when = a, by = ''; const level = mean(said, a, b); for (let t = a; t < b - 0.5; t += 0.1) { const x = mean(said, t, t + 0.5); /* Pausen im Satz zählen nicht */ if (x > level * 0.2) { const r = ratio(x, mean(rest, t, t + 0.5)); if (r < worst) { worst = r; when = round(t - 0.12, 1); by = mean(fx, t, t + 0.5) > mean(music, t, t + 0.5) ? 'Geräusch' : 'Musik'; } } } return { name: v.name, at: v.at, over: ratio(level, mean(rest, a, b)), worst, when, by }; });
+    const cues = s.cues.filter((c) => !/^(foot|step)_/.test(c.snd) && !s.voice.some((v) => c.at > v.at - 0.2 && c.at < v.at + v.dur)).map((c) => ({ snd: c.snd, at: c.at, over: Math.max(...[0, 0.15, 0.3, 0.45].map((d) => ratio(mean(fx, c.at + 0.12 + d, c.at + 0.27 + d), mean(music, c.at + 0.12 + d, c.at + 0.27 + d)))) }));
+    // längste Stille am Ausgang
+    let hush = 0, run = 0; for (let t = 0; t < s.dur - 1; t += 0.1) { run = -0.691 + 10 * Math.log10(mean(total, t, t + 0.1) + 1e-12) < -45 ? run + 0.1 : 0; hush = Math.max(hush, run); }
+    out.push({ id, loud: round(-0.691 + 10 * Math.log10(sum / total.length), 1), peak: round(truePeak(all)), missing: [...s.cues.map((c) => c.snd), ...s.beds.map((b) => b.snd).filter((b) => !b.startsWith('bed_'))].filter((n) => !MANIFEST.sfx[n]?.length), lines, cues, hush: round(hush, 1) });
+  }
+  return out;
+}
