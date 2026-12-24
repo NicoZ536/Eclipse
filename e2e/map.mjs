@@ -19,7 +19,7 @@ await server.close();
 const browser = await chromium.launch(), page = await browser.newPage();
 await page.setContent('<body style="margin:0;background:#08080c"><canvas id="c"></canvas>');
 const size = await page.evaluate(({ maps, S, cols, crop }) => {
-  const GROUND = ['#3f5a3a', '#a08f68', '#7d7f8c', '#6e5a41', '#3f8d96', '#57504e', '#8f8da6', '#6a3f86', '#3d6b4c', '#94482a', '#7a5a38'], SOLID = ['#000', '#0a0716', '#3a3a44', '#55505f', '#16281c', '#123a52', '#a33612', '#463f4a'];
+  const GROUND = ['#3f5a3a', '#a08f68', '#7d7f8c', '#6e5a41', '#3f8d96', '#57504e', '#8f8da6', '#6a3f86', '#3d6b4c', '#94482a', '#7a5a38', '#dfe6f0', '#a9cbe0', '#b59a4e'], SOLID = ['#000', '#0a0716', '#3a3a44', '#55505f', '#16281c', '#123a52', '#a33612', '#463f4a'];
   const W = Math.max(...maps.map((m) => (crop ? crop[2] : m.w))) * S + 8, H = Math.max(...maps.map((m) => (crop ? crop[3] : m.h))) * S + 8, cv = document.getElementById('c'); cv.width = W * Math.min(cols, maps.length); cv.height = H * Math.ceil(maps.length / cols); const g = cv.getContext('2d');
   const NAT = /tree|bush|fern|roots|reeds|vines|mushroom|stump|log|coral/, LIT = /torch|brazier|lantern|campfire|candles|crystal|shard|rift|vent/;
   maps.forEach((m, k) => {
@@ -33,7 +33,7 @@ const size = await page.evaluate(({ maps, S, cols, crop }) => {
     }
     for (const t of m.gates) { g.strokeStyle = t.closed ? '#ff3b3b' : '#ffd24a'; g.lineWidth = 3; g.beginPath(); const ux = Math.cos(t.rot) * t.len / 2, uz = -Math.sin(t.rot) * t.len / 2; g.moveTo((t.x - ux) * S, (t.z - uz) * S); g.lineTo((t.x + ux) * S, (t.z + uz) * S); g.stroke(); g.lineWidth = 1; }
     g.font = `bold ${Math.max(9, S * 1.8)}px sans-serif`;
-    for (const i of m.interactables) { if (i.kind === 'breakable') { g.fillStyle = '#c98a4b'; g.fillRect(i.x * S - 2, i.z * S - 2, 5, 5); continue; } g.fillStyle = '#ff4fd8'; g.beginPath(); g.arc(i.x * S, i.z * S, S * 0.7, 0, 7); g.fill(); g.fillStyle = '#ffd9f6'; g.fillText(i.data.event || i.data.npc || i.data.building || i.kind, i.x * S + S, i.z * S); }
+    for (const i of m.interactables) { if (i.kind === 'breakable') { g.fillStyle = '#c98a4b'; g.fillRect(i.x * S - 2, i.z * S - 2, 5, 5); continue; } g.fillStyle = '#ff4fd8'; g.beginPath(); g.arc(i.x * S, i.z * S, S * 0.7, 0, 7); g.fill(); if (/^sun_/.test(i.kind)) { const l = (i.kind === 'sun_cloth' ? 5.5 : 12) * S; g.save(); g.translate(i.x * S, i.z * S); g.rotate(-i.rot); g.globalAlpha = 0.16; g.fillStyle = '#fff3c0'; if (i.kind === 'sun_cloth') { g.beginPath(); g.arc(0, 0, l, 0, 7); g.fill(); } else g.fillRect(-2 * S, 0, 4 * S, l); g.restore(); } g.fillStyle = '#ffd9f6'; g.fillText(i.data.event || i.data.npc || i.data.building || i.kind, i.x * S + S, i.z * S); }
     g.textAlign = 'center'; for (const r of m.rooms) { g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 4; g.fillText(`${r.id} ${r.type} ${r.depth.toFixed(2)}${r.tags.includes('lock') ? ' L' : ''}`, r.x * S, r.z * S); g.fillText(r.name, r.x * S, (r.z + 2) * S); g.shadowBlur = 0; } g.textAlign = 'left';
     g.fillStyle = '#0f0'; g.beginPath(); g.arc(m.spawn.x * S, m.spawn.z * S, S, 0, 7); g.fill(); g.restore();
   });
