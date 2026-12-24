@@ -3,14 +3,16 @@
  * Alles Sichtbare steht in Objekten, Zonen und `run.sea`; `mem` wird nicht übertragen.
  */
 import type { Actor, Interactable, MapRoom } from '../../../contracts/sim';
-import type { IsleId } from '../../../contracts/ids';
+import type { IsleId, ResourceId } from '../../../contracts/ids';
 import { TAU, dist, hypot } from '../../../core/math';
 import { InteractableHandlers } from '../../registry';
 import type { World } from '../../World';
-import { dropForAll, giveXp, healOrb, offerBoons, spawnChest, storyAll } from '../api';
+import { bank } from '../../loot';
+import { giveXp, healOrb, offerBoons, rewardScale, spawnChest, storyAll } from '../api';
 import { fightsOf, setRoomGates } from '../encounters';
 import { isleOf } from '../gen/sea';
 import { aboard, ashore, board, boatOf, float, knock, row } from './boat';
+import { courseLength, courseTo } from './course';
 import { fitOut, seatIslanders } from './harbor';
 import { current, startTide, updateTide } from './tide';
 
@@ -59,10 +61,11 @@ export function updateSea(w: World, dt: number) {
   for (const i of w.state.interactables) if (i.kind === 'flotsam' && i.state === 0 && dist(i.x, i.z, b.x, b.z) < 2.6) salvage(w, i);
   mark(w);
 }
+const haul = (w: World, resource: ResourceId, amount: number) => { for (const p of w.players) bank(w, p.id, resource, Math.max(1, Math.round(amount * rewardScale(w)))); };
 /** Was das Boot aus dem Wasser holt: Bernstein, Gold, manchmal Planken oder ein Trank */
 function salvage(w: World, i: Interactable) {
   i.state = 2; w.state.run.sea!.salvage++; const b = boatOf(w)!, roll = w.rng.next(), hold = (w.mem.seaHold as number) ?? 1; w.emit({ type: 'fx', fx: 'salvage', x: i.x, z: i.z, r: 1.2, element: 'physical' });
-  if (roll < 0.45) { dropForAll(w, 'seaamber', 5 * hold, b.x, b.z); tell(w, 'Treibgut geborgen: Nebelbernstein.', 'good'); } else if (roll < 0.75) { dropForAll(w, 'gold', 40 * hold, b.x, b.z); tell(w, 'Treibgut geborgen: eine Kiste mit Gold.', 'good'); }
+  if (roll < 0.45) { haul(w, 'seaamber', 5 * hold); tell(w, 'Treibgut geborgen: Nebelbernstein.', 'good'); } else if (roll < 0.75) { haul(w, 'gold', 40 * hold); tell(w, 'Treibgut geborgen: eine Kiste mit Gold.', 'good'); }
   else if (roll < 0.9) { b.data = { ...b.data, hull: Math.min(100, (b.data.hull as number) + 25 * hold) }; tell(w, 'Treibgut geborgen: gute Planken. Das Boot ist wieder dichter.', 'good'); } else { for (const p of w.players) p.potions += hold; tell(w, `Treibgut geborgen: ${hold > 1 ? 'zwei Tränke' : 'ein Trank'} für jeden.`, 'good'); }
 }
 /** Anzeigen an Boot und Anlegern: Einsteigen nur, wenn alle können; Aussteigen nur, wo das Boot liegt */
@@ -105,7 +108,10 @@ export function seaObjective(w: World): boolean {
   const L = w.map.sea!.landings, open = (id: string) => (id === 'watch' ? sea.lit.length >= NEED : id !== 'pier' && !sea.lit.includes(id as IsleId)), fire = (id: string) => w.state.interactables.find((i) => i.kind === 'signal_fire' && i.data.isle === id);
   const want = L.map((l, n) => ({ l, n })).filter(({ l }) => (sea.lit.length >= NEED ? l.isle === 'watch' : open(l.isle) && l.isle !== 'watch')), from = b.state === 1 ? b : w.players.find((p) => w.isAlive(p)) ?? b, to = want.sort((p, q) => dist(p.l.bx, p.l.bz, from.x, from.z) - dist(q.l.bx, q.l.bz, from.x, from.z))[0];
   run.objective = sea.lit.length >= NEED ? 'Fahrt zu Runas Wacht' : `Entzündet Signalfeuer (${sea.lit.length}/${NEED})`; if (!to) { run.goal = null; return true; }
-  if (b.state === 1) { run.goal = { x: to.l.bx, z: to.l.bz }; return true; }
+  if (b.state === 1) {
+    // Auf See gilt der Weg übers Wasser: die Insel mit dem kürzesten Kurs, und der Pfeil führt um Land und Felsen herum
+    const way = want.map((q) => ({ n: q.n, d: courseLength(w.map, sea.flood, b, q.n) })).sort((p, q) => p.d - q.d)[0]!, keep = want.find((q) => q.n === w.mem.seaAim), n = keep && courseLength(w.map, sea.flood, b, keep.n) < way.d + 25 ? keep.n : way.d < Infinity ? way.n : to.n; w.mem.seaAim = n; run.goal = courseTo(w.map, sea.flood, b, n); return true;
+  }
   const p = w.players.find((o) => w.isAlive(o)) ?? w.players[0], here = p ? w.map.rooms.reduce((m, r) => (dist(r.x, r.z, p.x, p.z) - r.r < dist(m.x, m.z, p.x, p.z) - m.r ? r : m)) : null, isle = here && isleOf(here);
   if (isle && open(isle)) { if (isle === 'watch') return false; const f = fire(isle); run.goal = f ? { x: f.x, z: f.z } : null; if (f?.state === 1) run.objective = 'Zündet das Signalfeuer an'; return true; }
   run.goal = { x: b.x, z: b.z }; if (b.data.at !== 0 || sea.lit.length) run.objective = `Zurück zum Boot · ${run.objective}`; return true;

@@ -87,6 +87,8 @@ function collect(w: World, a: Actor, p: Pickup) {
   else if (p.kind === 'item' && p.item) l.items.push(p.item); else if (p.resource) l.resources[p.resource] = (l.resources[p.resource] ?? 0) + p.amount;
   w.emit({ type: 'pickup', playerId: a.id, kind: p.kind, item: p.item, resource: p.resource, amount: p.amount });
 }
+/** Gleich in die Tasche statt auf den Boden, etwa im Boot: Auf dem Wasser käme niemand mehr daran. */
+export function bank(w: World, playerId: number, resource: ResourceId, amount: number) { const a = w.actor(playerId); if (a && amount > 0) collect(w, a, { kind: 'resource', resource, amount } as Pickup); }
 /** Aufsammeln im Vorbeigehen. Nach einem Sieg geht Liegengebliebenes automatisch an seinen Besitzer. Was einem Gegangenen gehörte, sieht und nimmt niemand mehr: Es verschwindet. */
 export function updatePickups(w: World, dt: number) {
   const list = w.state.pickups; if (!list.length) return; const won = w.state.run.phase === 'victory', players = w.players; let keep = 0;

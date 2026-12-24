@@ -10,10 +10,12 @@ import { World } from '../src/sim/World';
 import { generateLevel } from '../src/sim/world/generator';
 import { isleOf } from '../src/sim/world/gen/sea';
 import { EBB, FLOOD, WARN } from '../src/sim/world/sea/tide';
+import { rollDrops } from '../src/sim/loot';
 import { boatOf, float, waterOf } from '../src/sim/world/sea/boat';
+import { courseLength, courseTo } from '../src/sim/world/sea/course';
 import { InteractableHandlers } from '../src/sim/registry';
 import { dist } from '../src/core/math';
-import { input, run, setupFor, spec } from './helpers';
+import { budget, input, run, setupFor, spec } from './helpers';
 import { sailTo, seaRoute } from './sea.bot';
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => 100 + i * 37);
@@ -82,4 +84,21 @@ describe('Ganze Läufe im Nebelmeer', () => {
     const r = playRun({ region: 'mistsea', seed: 20 + n, party: PARTY.slice(0, n), boost: 1.8 }); expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); expect(r.w.state.run.sea!.lit.length).toBeGreaterThanOrEqual(2); expect(r.minutes).toBeGreaterThan(3); expect(r.minutes).toBeLessThan(25);
     for (const l of r.w.players.map((p) => r.w.lootOf(p.id))) expect(l.xp).toBeGreaterThan(300);
   }, 120000);
+});
+
+describe('Kurs auf See', () => {
+  it('führt von jedem Anleger zu jedem anderen, bei Ebbe und bei Flut, nie über Land', () => {
+    for (const seed of [3, 42, 63355, 90001, 511]) { const m = generateLevel(spec('mistsea', seed)), L = m.sea!.landings; for (const flood of [true, false]) for (const from of L) for (let n = 0; n < L.length; n++) { if (L[n] === from) continue; expect(courseLength(m, flood, { x: from.bx, z: from.bz }, n), `${seed} ${from.isle} ${L[n]!.isle}`).toBeLessThan(500); let at = { x: from.bx, z: from.bz }; for (let k = 0; k < 40 && Math.hypot(at.x - L[n]!.bx, at.z - L[n]!.bz) > 1; k++) { at = courseTo(m, flood, at, n); expect(m.fill[Math.floor(at.z) * m.w + Math.floor(at.x)] === SOLID.water || m.sea!.bar[Math.floor(at.z) * m.w + Math.floor(at.x)] === 1, `${seed} Land bei ${at.x},${at.z}`).toBe(true); } expect(Math.hypot(at.x - L[n]!.bx, at.z - L[n]!.bz), `${seed} ${from.isle} ${L[n]!.isle}`).toBeLessThan(1.5); } }
+  });
+  it('steht schnell bereit', () => { const m = generateLevel(spec('mistsea', 77)), t = performance.now(); courseTo(m, true, { x: m.sea!.landings[0]!.bx, z: m.sea!.landings[0]!.bz }, 1); expect(performance.now() - t).toBeLessThan(budget(40)); });
+});
+
+describe('Beute am Wasser', () => {
+  it('Treibgut kommt gleich an Bord, nichts bleibt im Wasser liegen', () => {
+    const w = build(42); tame(w); run(w, 0.2); use(w, 'boat'); const b = boatOf(w)!, got = () => JSON.stringify(w.players.map((p) => w.lootOf(p.id).resources)), before = got(), hull = b.data.hull, sips = w.players[0]!.potions; for (const f of w.state.interactables.filter((i) => i.kind === 'flotsam')) { f.x = b.x; f.z = b.z; } run(w, 0.3);
+    expect(w.state.run.sea!.salvage).toBeGreaterThan(2); expect(got() !== before || b.data.hull !== hull || w.players[0]!.potions !== sips).toBe(true); expect(w.state.pickups).toEqual([]);
+  });
+  it('was ein Gegner im Wasser fallen lässt, liegt an Land', () => {
+    const w = build(42); tame(w); const l = w.map.sea!.landings[1]!; for (let i = 0; i < 40; i++) rollDrops(w, 'creek_eel', l.bx, l.bz, 'elite'); expect(w.state.pickups.length).toBeGreaterThan(10); for (const p of w.state.pickups) expect(w.map.solid[Math.floor(p.z) * w.map.w + Math.floor(p.x)], `${p.x},${p.z}`).toBe(0);
+  });
 });
