@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { FilmCast, FilmId } from '../../../contracts/film';
 import type { FigureLook } from '../../../contracts/sim';
 import { noise3 } from '../../core/noise';
+import '../../environment/objects/models'; // Feuerschale
 import { THEMES } from '../../environment/theme';
 import { SURF, type Paint } from '../../geo/Geo';
 import { box, lathe } from '../../geo/Part';
