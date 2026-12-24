@@ -14,3 +14,6 @@ import './bridge';
 // Versunkenes Heiligtum
 import './flood';
 import './whirl';
+// Aschelande
+import './ore_cart';
+import './quench';

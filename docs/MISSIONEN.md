@@ -166,11 +166,11 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `ash_smith`: Der Kettenschmied taucht seine Waffe in die Große Esse und kämpft mit glühendem Hammer.
 - `ash_links`: Die Kette reißt und wird Glied für Glied dunkel, während ihr über den Abgrund lauft.
 - `ash_fires`: Mit jedem Feuer erlischt ein Drittel des Rings um den Krater.
-- `ash_karhaz`: Drei Tore am Damm erzählen, wie Karhaz die Sonne ankettete.
+- `ash_karhaz`: Bilder an drei Toren erzählen, wie Karhaz die Sonne ankettete.
 - `ash_wells`: Das Wasser schießt aus dem letzten Brunnen und füllt die alte Straßenrinne.
-- `ash_glass`: Die große Glaswand zerspringt und begräbt die Verfolger.
-- `ash_signal`: Laternen kommen den Hang herauf: die Familie, voran der Hund.
-- `ash_pay`: Eine volle Erzlore rollt das Gleis hinunter und durchbricht die Sperre.
+- `ash_glass`: Die große Glaswand zerspringt und trifft die letzte Welle.
+- `ash_signal`: Während der letzten Wellen kommt die Familie den Hang herauf.
+- `ash_pay`: Eine volle Erzlore rollt über das Gleis und durchbricht die Sperre.
 - `ash_glaziers`: Der Kuppelofen geht auf, und alle Glaskugeln im Dorf leuchten.
 - `ash_siblings`: Rauch aus dem alten Schornstein zeigt den Geschwistern den Heimweg.
 - `ash_blessing`: Nach dem dritten Gebet gehen am ganzen Berg die Kerzen an.
@@ -179,9 +179,9 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `ash_vents`: Der letzte Schlot stürzt über die Schlucht und wird zur Brücke.
 - `ash_urns`: Die befreiten Seelen fliegen als Lichter voraus und zeigen den Ausgang.
 - `ash_tusk`: Rostzahn rennt eine Mauer ein und öffnet damit selbst den Weg zu seinem Bau.
-- `ash_caller`: Drei Rufer stehen im Rauch, nur einer wirft einen Schatten.
+- `ash_caller`: Drei Rufer stehen im Rauch, zwei davon platzen beim ersten Treffer.
 - `ash_giant`: Der Riese zerbricht, und aus ihm fällt das Erz.
-- `ash_hammer`: Der Hammer steckt im Amboss des Urgroßvaters und klingt beim Herausziehen.
+- `ash_hammer`: Der gefundene Hammer klingt auf dem Amboss, und alle Gegner taumeln.
 - `cit_beast`: Der letzte Kampf findet im Schädel des Urtiers statt.
 - `cit_coal`: Der Kohleturm kippt seine Ladung auf die Angreifer.
 ### Zitadelle

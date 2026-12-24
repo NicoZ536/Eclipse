@@ -5,6 +5,7 @@
  * --walk x0,z0,x1,z1,bilder: Held läuft die Strecke mit 5,5 m/s, danach je Bild eine Aufnahme (Bildfolge walk-00.png …)
  * --party: vier Helden, je Klasse einer; Kampf zu viert messen: --real --party --q medium --eval "__dev.partyLoad('crowd', { sec: 60 })" (auch 'boss')
  * --door <ort> (mit --real): Karte mit vereister Tür; Ansichten annex (Ort), door (davor), exit (Ausgang)
+ * --quest ash_sled (mit --real): Karte eines Auftrags; Ansichten r0, r1 … nach der Reihenfolge der Räume im Grundriss
  * --js "code" je Ansicht nach dem Rechnen ausführen (z. B. "__dev.emit({...}); __dev.step(4)").
  */
 import { chromium } from '@playwright/test';

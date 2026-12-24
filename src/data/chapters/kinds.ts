@@ -24,7 +24,7 @@ export function howOf(kind: QuestKind, text: Partial<Pick<QuestText, 'goal' | 't
   const goal = text?.goal;
   if (kind === 'escort' && goal) return `${goal}. Euer Schützling geht voraus. Beschützt ihn an drei Orten und bringt ihn dann zum Ausgang.`;
   if (kind === 'traces' && goal) return `${goal}. Folgt der Spur zu drei Stellen, an der letzten wartet ein Hinterhalt.`;
-  if (kind === 'seals' && goal) return `${goal}. Jeder der drei Orte ist anders geschützt. Danach entkommt ihr zum Portal.`;
+  if (kind === 'seals' && goal) return `${goal}. Jeder der drei Orte ist anders geschützt. Danach entkommt ihr nach vorn zum Portal.`;
   // Nicht überall wird ein Feuer gehalten: Am Tor der Zitadelle ist es ein Schloss, auf dem Marktplatz ein Portal.
   if (kind === 'hold' && goal && text?.keep && !text.keep.fire) return `${goal}. ${text.then ?? 'Haltet durch'}. Es kommen sechs Angriffe. Mit dem Vorrat daneben macht ihr ${text.keep.name.replace(/^D/, 'd')} wieder stark.`;
   return QUEST_KIND[kind].how;
