@@ -1,3 +1,4 @@
+import { ownSteps } from './stages';
 import { GROUND, type ClassId, type CompanionId, type EnemyId } from '../contracts/ids';
 import type { Actor, LevelMap } from '../contracts/sim';
 import { PRIO, type Cue, type Desk, type Limit, type Point, type Scene } from './desk';
@@ -89,3 +90,5 @@ export class Footwork {
     if (this.gaits.size > 24) this.gaits.clear();
   }
 }
+// Etappen: eigene Klänge statt der Leihgaben (stages.ts)
+ownSteps(BY_GROUND);

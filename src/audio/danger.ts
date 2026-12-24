@@ -1,3 +1,4 @@
+import { ownHits } from './stages';
 import type { Actor, Shape, Zone } from '../contracts/sim';
 import type { AbilityDef } from '../contracts/defs';
 import { shapeHits } from '../sim/combat/shapes';
@@ -134,3 +135,5 @@ export class Danger {
 /** Abstand zum Rand einer Fläche, grob */
 const edge = (z: Zone, a: Actor) => { const d = Math.hypot(z.x - a.x, z.z - a.z), s = z.shape; return s.k === 'circle' || s.k === 'ring' || s.k === 'cone' ? Math.max(0, d - s.r) : Math.max(0, Math.min(d, Math.hypot(z.x + Math.sin(z.rot) * s.l * 0.5 - a.x, z.z + Math.cos(z.rot) * s.l * 0.5 - a.z) - s.l * 0.5)); };
 const FEW = [{ key: 'being', every: 0.2 }], RED = [{ key: 'red_go', every: 0.1 }], BLADE = [{ key: 'blade_go', every: 0.1 }], GROUND = [{ key: 'dg_ground', every: 0.18 }];
+// Etappen: eigene Klänge statt der Leihgaben (stages.ts)
+ownHits(BOSS_CUES);

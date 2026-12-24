@@ -1,3 +1,4 @@
+import { ownFx } from './stages';
 import type { Actor, SimEvent } from '../contracts/sim';
 import { BEING, strikeOf } from './danger';
 import { PRIO, type Desk, type Scene } from './desk';
@@ -49,3 +50,5 @@ export class Foes {
     if (this.shields.size > 60) for (const id of this.shields.keys()) if (!s.g.state.actors.some((a) => a.id === id)) this.shields.delete(id); if (this.met.size > 60) for (const id of this.met) if (!s.g.state.actors.some((a) => a.id === id)) this.met.delete(id);
   }
 }
+// Etappen: eigene Klänge statt der Leihgaben (stages.ts)
+ownFx(FOE_FX);
