@@ -8,7 +8,7 @@ export const woods: ChapterDef = {
       level: 1, name: 'Der Waldrand',
       story: {
         id: 'woods_fog', kind: 'traces', by: 'veyra', name: 'Die Wegsteine', what: 'Wegsteine', sites: ['q_woods_fog'], beats: ['clues', 'bridge', 'ally'],
-        acts: [{ line: 'Folgt der Spur zum echten Wegstein', call: 'Hier stehen mehrere Wegsteine. Nur zum echten führt eine Spur!' }, { mode: 'trunk', look: 'roots', prompt: 'Wurzeln durchhacken', call: 'Über den Graben kommt ihr nur, wenn der alte Riesenbaum fällt!', done: 'Der Riesenbaum liegt quer über dem Graben!' }, { npc: 'woodcutter', name: 'Der Holzfäller' }],
+        acts: [{ line: 'Folgt der Spur zum echten Wegstein', call: 'Hier stehen mehrere Wegsteine. Nur zum echten führt eine Spur!' }, { mode: 'giant', look: 'roots', prompt: 'Wurzeln durchhacken', call: 'Über den Graben kommt ihr nur, wenn der alte Riesenbaum fällt!', done: 'Der Riesenbaum liegt quer über dem Graben!' }, { npc: 'woodcutter', name: 'Der Holzfäller' }],
         why: 'Der Nebel führt jeden im Kreis. Wo ein Wegstein leuchtet, weicht er zurück, und ihr kommt tiefer in den Wald.',
         mark: { look: 'rune_stone', prompt: 'Wegstein entzünden', hold: 1.4, lit: true },
         goal: 'Entzündet die Wegsteine', found: ['Das war der echte Wegstein. Der Nebel weicht zurück!', 'Der zweite leuchtet. Geht über den Riesenbaum auf die andere Seite!', 'Alle Wegsteine leuchten. Das Licht lockt Verlorene an!'],

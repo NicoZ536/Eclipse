@@ -78,7 +78,7 @@ export function spanCourses(c: MapCanvas, p: Plan, cuts: Cut[]) {
     const wide = course.span === 'earth' ? 3 : course.span === 'ford' ? 3.4 : 2.7, wet = p.links.flatMap((l) => l.pts.filter((q) => mask[c.idx(q.x, q.z)] && !c.owner[c.idx(q.x, q.z)])), seen = new Uint8Array(c.solid.length);
     for (const q of wet) for (let z = Math.floor(q.z) - 7; z <= q.z + 7; z++) for (let x = Math.floor(q.x) - 7; x <= q.x + 7; x++) {
       if (!c.inside(x, z)) continue; const i = z * c.w + x; if (seen[i] || !mask[i] || c.solid[i] || c.owner[i]) continue; seen[i] = 1;
-      if (!wet.some((o) => dist(o.x, o.z, x + 0.5, z + 0.5) <= wide)) { c.solid[i] = 1; c.fill[i] = course.fill; } else c.ground[i] = course.span === 'ford' ? GROUND.shallow : course.span === 'earth' ? GROUND.dirt : course.span === 'trunk' ? GROUND.moss : GROUND.wood;
+      if (!wet.some((o) => dist(o.x, o.z, x + 0.5, z + 0.5) <= wide)) { c.solid[i] = 1; c.fill[i] = course.fill; } else { c.ground[i] = course.span === 'ford' ? GROUND.shallow : course.span === 'plank' ? GROUND.wood : GROUND.dirt; if (course.span === 'trunk') c.lane[i] = 2; /* kahl: Hier liegt später der Stamm */ }
     }
     for (const l of p.links) { const run = l.pts.filter((q) => mask[c.idx(q.x, q.z)] && !c.owner[c.idx(q.x, q.z)]); if (run.length > 1) SPAN[course.span](c, run); }
   }
@@ -92,10 +92,9 @@ const SPAN: Record<Span, Lay> = {
   /** Bohlen mit Geländer, alle paar Meter eine Laterne */
   plank: (c, run) => { along(run, 3.3).forEach((q, i) => { for (const k of [-1, 1]) { const e = beside(q, q.h, k * 2.55); c.prop('bridge_rail', e.x, e.z, { rot: q.h + 1.57, inSolid: true, onLane: true, collide: 0 }); } if (i % 4 === 1) { const e = beside(q, q.h, i % 8 === 1 ? 2.9 : -2.9); c.prop('lantern', e.x, e.z, { rot: q.h, inSolid: true, collide: 0 }); } }); },
   ford: (c, run) => { along(run, 2.6).forEach((q, i) => { for (const k of [-1, 1]) { const e = beside(q, q.h, k * 3.5); c.prop(i % 2 ? 'reeds' : 'rock', e.x, e.z, { inSolid: true, collide: 0, scale: i % 2 ? 1 : 0.7 }); } }); },
-  /** Zwei Stämme liegen nebeneinander, dazwischen trägt die Rinde; am Anfang der Wurzelteller */
+  /** Der Stamm selbst kommt vom Tor (Bauart `giant`); hier nur Wurzeln und Ranken an beiden Rändern */
   trunk: (c, run) => {
-    const q = along(run, 4.2), a = run[0]!, b = run[run.length - 1]!, h = turn(a, b);
-    for (const o of q) for (const k of [-1, 1]) { const e = beside(o, h, k * 2.75); c.prop('log', e.x, e.z, { rot: h + 1.57, scale: 2.1, variant: 1, inSolid: true, onLane: true, collide: 0 }); }
+    const a = run[0]!, b = run[run.length - 1]!, h = turn(a, b);
     for (const k of [-1, 1]) { const e = beside(a, h, k * 3.6); c.prop('roots', e.x, e.z, { rot: h + k, scale: 2, inSolid: true, collide: 0 }); const f = beside(b, h, k * 3.4); c.prop('vines', f.x, f.z, { rot: h + k, scale: 1.2, inSolid: true, collide: 0 }); }
   },
   earth: (c, run) => { along(run, 3).forEach((q, i) => { for (const k of [-1, 1]) { const e = beside(q, q.h, k * 3.2); c.prop(i % 2 ? 'rock' : 'roots', e.x, e.z, { rot: q.h, inSolid: true, collide: 0, scale: 0.8 }); } }); },
