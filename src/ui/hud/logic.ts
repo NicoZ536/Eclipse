@@ -1,4 +1,5 @@
 /** Reine Rechenregeln der Spielanzeige – ohne DOM, damit sie testbar bleiben. */
+import { asSubject } from '../core/format';
 import type { SessionRole } from '../../contracts/app';
 import type { SocialStatus } from '../../contracts/social';
 import type { ActionId, CharacterSave } from '../../contracts/meta';
@@ -20,7 +21,7 @@ export function fromView(x: number, y: number, yaw: number): { x: number; z: num
 }
 
 /** Schlusstafel am Ende eines Laufs */
-export const finaleLines = (victory: boolean, last: boolean, boss: string) => (victory ? { title: last ? 'Die Sonne ist frei!' : 'Geschafft!', text: `${boss ? `${boss} ist besiegt. ` : ''}Jetzt geht es nach Hause.` } : { title: 'Nicht geschafft', text: 'Das Feuer holt euch zurück in die Letzte Glut.' });
+export const finaleLines = (victory: boolean, last: boolean, boss: string) => (victory ? { title: last ? 'Die Sonne ist frei!' : 'Geschafft!', text: `${boss ? `${asSubject(boss)} ist besiegt. ` : ''}Jetzt geht es nach Hause.` } : { title: 'Nicht geschafft', text: 'Das Feuer holt euch zurück in die Letzte Glut.' });
 /** Weist die Zielmarke gerade den Weg? In der Zuflucht steht sie auch im Bild über dem Ziel, bis man davorsteht; unterwegs nur als Pfeil am Rand. Im Kampf schweigt sie. */
 export const goalMark = (run: Pick<RunState, 'phase' | 'goal'>, eye: { x: number; z: number }, calm: boolean): 'spot' | 'edge' | null => {
   const g = run.goal, hub = run.phase === 'hub'; if (!g || !calm || (!hub && run.phase !== 'active') || Math.hypot(g.x - eye.x, g.z - eye.z) <= (hub ? 3 : 9)) return null; return hub ? 'spot' : 'edge';

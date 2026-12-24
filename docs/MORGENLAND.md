@@ -71,3 +71,11 @@ Das Bild wird während des Laufs heller; helle Plätze sind Papierweiß mit gold
 Nach dem Sieg über Albrecht kann man am Portal für jedes Gebiet der Haupthandlung „Am frühen Morgen“ wählen (`MapSpec.early`). Dann gilt dort die Regel dieses Gebiets:
 Zusätzliche Tücher hängen in den Kampf- und Siegelräumen, ein Teil der Gegner sind Gegner aus dem Tal, und der Lauf hat eine Morgenaufgabe (`run.early`): ruhen lassen, Tücher
 herunterreißen oder vor dem vollen Sonnenaufgang beim Boss sein. Level wie das Gebiet, mindestens zwei unter den Helden.
+
+## Vorschlag für die Patchnotes
+Fünf Zeilen, höchstens 88 Zeichen, ohne die Geschichte zu verraten. Eintragen soll sie, wer die Etappe freigibt.
+1. Neues Gebiet: das Land im Morgen. Dort geht während eures Laufs die Sonne auf.
+2. Reißt Tücher herunter, öffnet Läden: Im Licht heilt ihr, und Verlorene werden schwach.
+3. Sechs neue Gegner, zwei Bosse, acht Ereignisse und ein neuer Bewohner für die Zuflucht.
+4. 41 neue Fundstücke, darunter drei Einzelstücke und das Set „Der Sommergarten“.
+5. Danach neu am Portal: alte Gebiete am frühen Morgen, mit stärkeren Gegnern und Aufgaben.

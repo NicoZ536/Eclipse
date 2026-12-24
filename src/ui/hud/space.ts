@@ -16,7 +16,7 @@ export const labelAbove = (dx: number, dy: number) => dy > 0.25 * Math.hypot(dx,
 /** Seitlicher Versatz beim Suchen in Halbmessern der Marke */ const SIDES = [[0, 2.3, -2.3], [4.4, -4.4]], FAR_SIDES = [[0], [2.3, -2.3, 4.4, -4.4]];
 export class Space {
   /** Eine feste Tafel kam dazu oder verschwand: vor dem nächsten Bild neu messen */ stale = false;
-  w = 1; h = 1; pad = 6; /** gesperrte Ränder (Kerbe, Home-Balken) */ readonly safe = { l: 0, r: 0, t: 0, b: 0 }; readonly rects: Rect[] = []; readonly discs: Disc[] = []; readonly thumbs: Rect[] = [];
+  w = 1; h = 1; pad = 6; /** gesperrte Ränder (Kerbe, Home-Balken) */ readonly safe = { l: 0, r: 0, t: 0, b: 0 }; readonly rects: Rect[] = []; readonly discs: Disc[] = []; readonly thumbs: Rect[] = []; /** Taste zum Ansprechen, solange sie steht */ talk: Rect | null = null;
   /** in diesem Bild bereits vergebene Felder */ private taken: Rect[] = []; private n = 0; private px = 0; private py = 0;
   /** Der zuletzt gesetzte Randpfeil fand keinen freien Platz */ cramped = false;
   /** in diesem Bild gesetzte Randpfeile */ private marks: Spot[] = []; private m = 0;
@@ -98,6 +98,11 @@ export function aside(s: Pick<Space, 'discs'>, x0: number, y0: number, x1: numbe
   const hit = (dx: number) => s.discs.some((d) => Math.hypot(Math.max(x0 + dx, Math.min(x1 + dx, d.x)) - d.x, Math.max(y0, Math.min(y1, d.y)) - d.y) < d.r); for (let i = 0; i <= 25; i++) if (!hit(i * step)) return i * step; return 0;
 }
 
+/** Wie weit eine Zeile von ihrem Rand der Spalte (x0 bis x1) einrücken muss, damit sie neben der Taste steht statt darunter; 0 = sie liegt auf anderer Höhe. */
+export function pastKey(key: Rect | null, w: number, x0: number, x1: number, y0: number, y1: number): number {
+  if (!key || y1 <= key.y0 || y0 >= key.y1) return 0; return Math.max(0, Math.ceil(key.x0 + key.x1 < w ? key.x1 + 2 - x0 : x1 - key.x0 + 2));
+}
+
 /** Dauerhafte Teile der Anzeige, die Weltbeschriftungen verdrängen; die drei letzten sind Listen, deren Zeilen zählen. */
 const PARTS = '.vitals,.v-extra,.partner,.minimap,.hud-menu,.hud-ping,.objective,.bossbar,.hint,.linkbar,.intro-band,.levelup,.downed,.wt,.wings,.medals,.disc,.dial-top>*,.hud-party,.feed,.titles,.soc-near,.soc-key,.soc-lines', LISTS = ['hud-party', 'feed', 'titles', 'soc-lines'];
 /** Diese gelten nur, solange sie (oder ihre Hülle) `on` tragen */ const GATED = '.hud-ping,.bossbar,.hint,.linkbar,.levelup,.downed,.wt,.soc-near,.soc-key', TEXTS = '.zone,.intro-band,.downed,.levelup';
@@ -116,10 +121,10 @@ function lookup(root: HTMLElement): Known | null {
 export const pillShown = (root: HTMLElement) => !!known.get(root)?.pills.some((p) => p.el.classList.contains('on'));
 /** Liest die belegten Zonen aus der Oberfläche; einige Male je Sekunde genügt. Am besten, bevor das Bild etwas schreibt: Dann muss der Browser dafür nicht umbrechen. */
 export function measureSpace(s: Space, root: HTMLElement, without = '') {
-  s.stale = false; s.w = innerWidth; s.h = viewH(); s.rects.length = s.discs.length = s.thumbs.length = 0; const k = lookup(root); if (!k) return;
+  s.stale = false; s.w = innerWidth; s.h = viewH(); s.rects.length = s.discs.length = s.thumbs.length = 0; s.talk = null; const k = lookup(root); if (!k) return;
   const q = k.probe?.getBoundingClientRect(); if (q) { s.safe.l = Math.max(0, q.left); s.safe.t = Math.max(0, q.top); s.safe.r = Math.max(0, s.w - q.right); s.safe.b = Math.max(0, s.h - q.bottom); }
   const add = (el: Element, text: boolean) => { const r = el.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && el.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text }); };
-  const all = (list: Part[]) => { for (const p of list) { if (p.gate && !p.gate.classList.contains('on')) continue; if (p.list) { for (const e of p.el.children) if (!e.matches('.zone.out')) add(e, e.matches(TEXTS)); } else add(p.el, p.text); } };
+  const all = (list: Part[]) => { for (const p of list) { if (p.gate && !p.gate.classList.contains('on')) continue; if (p.list) { for (const e of p.el.children) if (!e.matches('.zone.out')) add(e, e.matches(TEXTS)); } else { const n = s.rects.length; add(p.el, p.text); if (s.rects.length > n && p.el.classList.contains('soc-key')) s.talk = s.rects[n]!; } } };
   if (k.first) all(k.pills); all(k.parts); if (!k.first) all(k.pills); if (k.toasts) for (const t of k.toasts.children) if (!t.matches('.out')) add(t, true);
   if (!root.classList.contains('touch') || k.hud.classList.contains('dead')) return; // Zuschauer haben weder Joystick noch Tasten
   for (const list of [k.keys, k.rings]) {

@@ -59,6 +59,14 @@ try {
   // ---- Boreas kommt mitten hinein
   await B.evaluate(() => window.__app.social.joinRun(true)); for (const p of [A, B]) await inside(p, 'morningland', 2); for (const p of [A, B]) await until(p, () => /1\/2/.test(window.__app.session.state.run.objective)); await wait(3000); const w0 = await act({ do: 'state' }); console.log('  Dienst', JSON.stringify(w0.run)); assert.equal(w0.light.filter((x) => x === 1).length, 2, 'Plätze bleiben hell'); assert.equal(w0.run.rested, 3);
   for (const p of [A, B]) { const r = await run(p); console.log('  ', JSON.stringify(r)); assert.deepEqual([r.opened, r.rested, r.bright, r.jobs[0]], [2, 3, 2, [JOB, 'open']]); assert.ok(r.sun > 0); } await snap(A, 'dazu-quer'); await snap(B, 'dazu-hoch'); ok('Boreas kommt mitten im Auftrag dazu: helle Plätze, Auftrag und Gartentor sind bei beiden gleich');
+  // Vier Funde auf einmal: Keine Zeile darf unter der Taste zum Ansprechen liegen
+  for (const [p, name] of [[A, 'quer'], [B, 'hoch']]) {
+    const rows = await p.evaluate(async () => {
+      const a = window.__app, own = a.character.equipment, items = ['weapon', 'chest', 'helm', 'boots'].map((k) => own[k]).filter(Boolean).map((i, n) => ({ ...i, uid: `probe${n}`, rarity: 'epic' })); for (const item of items) a.emit('sim', { type: 'pickup', playerId: a.session.localId, kind: 'item', item, amount: 1, x: 0, z: 0 });
+      let out = null; for (let k = 0; k < 40; k++) { await new Promise((r) => setTimeout(r, 100)); const key = document.querySelector('.soc-key.on')?.getBoundingClientRect(), fd = [...document.querySelectorAll('.feed .fd:not(.out)')]; if (!key || fd.length < 2 || k < 12) continue; out = { count: fd.length, under: fd.filter((e) => { const r = e.getBoundingClientRect(); return r.left < key.right && r.right > key.left && r.top < key.bottom && r.bottom > key.top; }).map((e) => e.textContent), moved: fd.filter((e) => e.style.marginLeft).length }; break; } return out;
+    });
+    console.log('  Funde', name, JSON.stringify(rows)); assert.ok(rows, 'Funde und Taste sind zu sehen'); assert.deepEqual(rows.under, []); await snap(p, `funde-${name}`);
+  } ok('Mehrere Funde auf einmal: keine Zeile liegt unter der Taste zum Ansprechen');
 
   // ---- Trennung und Rückkehr
   const own = await B.evaluate(() => window.__app.session.localId); await B.goto('about:blank'); await until(A, () => window.__app.social.party.members.some((m) => m.name === 'Boreas' && !m.online)); await wait(3000); await snap(A, 'getrennt-quer'); await d.visit(B, '&kapitel'); await inside(B, 'morningland', 2); await listen(B); assert.equal(await B.evaluate(() => window.__app.session.localId), own); await until(A, () => window.__app.social.party.members.every((m) => m.online)); await wait(2000);

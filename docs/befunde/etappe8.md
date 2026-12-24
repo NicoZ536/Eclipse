@@ -1,6 +1,6 @@
 # Etappe 8 · Das Land im Morgen – Abschlussbericht
 
-Stand: gebaut und geprüft, Schalter `ON.morning` in `src/data/stages.ts` steht auf `false`. Ausgeschaltet kommt nichts davon im Spiel vor.
+Stand: gebaut und geprüft, die Etappe steht in `src/data/stages.ts` hinter `tried(8)` und ist im Spiel aus. Ausgeschaltet kommt nichts davon im Spiel vor.
 Arbeitsblatt: `../MORGENLAND.md`. Effekte: `../MORGENLAND-EFFEKTE.md`.
 
 ## Was gebaut ist
@@ -43,16 +43,56 @@ Die Läufe der Tabelle stammen vom Stand vor dem Einmischen von Fassung 40. Auf 
 
 - Der Stofftest (`tests/figures.clothbody.test.ts`) schwankte: Bewohner begannen manchmal mitten in der gemessenen Ruhe zu arbeiten. Der Zufall steht jetzt über die ganze Messung still, die Grenzwerte sind gleich.
 
+## Zu zweit gespielt
+`node e2e/morgen-zuzweit.mjs --shots <ordner>`: zwei echte Browser, echter Spieldienst mit Datenbank, Kapitel an. Astra (Handy quer) steht vor Albrecht, Boreas (Handy hoch) hat ihn hinter sich.
+Den Kampf führt der Laufbot im Dienst, Gespräche und Segen beantwortet jeder Browser selbst.
+
+| Schritt | Ergebnis |
+|---|---|
+| Gemeinsame Zuflucht | Jeder sieht seinen eigenen Stand: Reesa bittet nur Astra, Wendel wohnt nur bei Boreas |
+| Astra allein, mit Auftrag vom Jagdbrett | zwei helle Plätze, ein Gartentor offen |
+| Boreas kommt mitten hinein | Der Lauf zieht auf den Server um; helle Plätze, Gezählte, Tor und Auftrag sind auf beiden Geräten gleich |
+| Trennung und Rückkehr | Astra sieht, dass Boreas getrennt ist; er kehrt in dieselbe Figur und dasselbe Licht zurück |
+| Mechthild, Albrecht, Heimkehr | Sieg bei beiden, „Erster Sieg“ nur bei Astra; danach wohnt Wendel auch bei ihr |
+| Die Wälder am frühen Morgen | Der Gast aus Kapitel 2 darf mit und sieht dieselbe Karte und Aufgabe |
+| Gast aus Kapitel 2 besiegt Albrecht mit | In seiner Zuflucht bleibt es Nacht, niemand spricht mit ihm über das Ende |
+
+Dabei gefunden und behoben, je mit Test:
+- **Gast aus einem frühen Kapitel** erfuhr nach dem Sieg das Ende der Geschichte: Gespräche, Bild am Feuer, Wendel und der frühe Morgen hingen nur an Albrecht. Jetzt gehört das Herz der Eclipse dazu.
+- **Funde unter dem Chat-Knopf:** Zu zweit auf dem Handy quer lag die dritte Beutezeile unter dem Knopf. Zeilen auf seiner Höhe rücken jetzt daneben. Das betraf alle Gebiete.
+- **Schlusstafel:** „Albrecht, der Haushofmeister ist besiegt“ fehlte das zweite Komma, ebenso in der Bibliothek und bei Mechthild, Edda und allen anderen mit Beinamen.
+
+Während des Kampfes hört auch ein Gast aus einem frühen Kapitel, was Albrecht sagt. Das ist bei jedem Boss so und bleibt es.
+
+## Umzug eines allein begonnenen Laufs
+| Was | Vorher | Jetzt | Herkunft |
+|---|---|---|---|
+| Brennende Schalen, Kälte | gingen aus, die Kälte fing neu an | brennen weiter, Kälte bleibt | R |
+| Vereiste Türen, Aufträge | begannen neu | Offenes bleibt offen, der Auftrag zählt weiter | J |
+| Begonnene Jagd | begann neu und verschwand bei zu wenig freien Räumen | dieselben Räume, gelesene Spuren bleiben gelesen, der Hauptmann wartet am selben Ort | neu |
+
+- Hinter einer vereisten Tür, die sich erst nach dem Kampf öffnet, und auf der Verfolgung eines Hauptmanns zieht niemand um: Der Dienst wartet, bis es ruhig ist.
+- Was ein Browser schickt, prüft der Server. Räume, die es nicht gibt oder in denen nichts stehen darf, nimmt er nicht an.
+- Bei I und L gab es zum Umzug nichts, doppelt gebaut wurde nichts.
+- **Fürs Zusammenführen:** `src/sim/world/cold.ts` und `data/events/frost.ts` sind wortgleich von R, `quiet.ts` und `hunts/jobs.ts` von J. Bei `src/sim/world/carry.ts` gilt J's Fassung (mit Hitze), dazu die Zeilen mit `giveHunt` und `takeHunt`;
+  diese beiden stehen in `src/sim/world/hunts/index.ts`. Tests: `tests/hunts.move.test.ts`, `tests/handover.test.ts`.
+
+## Texte
+Gegen `SCHREIBSTIL.md` und `GESCHICHTE.md` gelesen. Geändert:
+- Ysolde wusste aus dem Burgbuch, was Albrecht niemandem erzählt hat. Sie weiß es jetzt nicht mehr.
+- Albrechts Rufe gaben zwei falsche Hinweise für den Kampf. Sie passen jetzt zu dem, was er tut.
+- Einzelne Wirkungstexte (Schiffchen, Schlüsselbund, Sommergarten) und ein Ziel sagen genauer, was geschieht.
+
+Der Vorschlag für die Patchnotes steht am Ende von `../MORGENLAND.md`.
+
 ## Offen
 - **Eigene Klänge** fehlen, vorhandene Dateien springen ein. Liste: `../INHALTE.md`, Abschnitt 6, E8.
 - **Echtes iPhone** und echte Grafikkarte: nicht gemessen.
 - **Anschluss:** Solange E4 bis E7 fehlen, hängt das Gebiet am Herz der Eclipse. Sobald E7 fertig ist, gehören deren Schalter in `MORNING_READY` und deren Boss in `REGION_GATE`.
-- **Gemeinsames Spiel im Browser** habe ich mit dieser Etappe nicht eigens gespielt. Den neuen Missionsdienst (Fassung 40) prüfen Tests: Aufbruch am frühen Morgen zu zweit und Umzug eines allein begonnenen Laufs auf den Server
-  (helle Plätze, Gezählte und Morgenaufgabe ziehen mit um).
-- **Umzug bei Kälte, vereisten Türen und Jagden** (E1 bis E3): Die Ereignisse der Frostkrone sagen jetzt, was sie behalten. Brennende Schalen, begonnene Türen und Jagden sind für den Umzug nicht geprüft.
 - **E4 (Wüste)** auf `claude/eclipse-j-inhalte` ist nicht eingemischt: Rund 100 gemeinsame Tabellen bekommen auf beiden Seiten neue Zeilen. Das betrifft alle parallelen Etappen und sollte in einem Zug geschehen.
 - **`tests/app.real.test.ts`**, „scheitert das Aufstellen beim Server …“, ist auf diesem Rechner rot, genauso auf der Basis `claude/kind-ptolemy-tos089` allein; in der CI ist er grün.
 - Wendel hat wie die acht Geretteten kein eigenes Bildnis.
 
 ## Einschalten
-`ON.morning = true` in `src/data/stages.ts`. Danach einmal die ganze Suite und einen Browserlauf: `node e2e/gebiet.mjs <ordner> --region morningland --level 26`, für alte Gebiete `--region woods --early --level 28`.
+Zum Ausprobieren `VITE_ETAPPEN=8` (oder `alle`) setzen, für Seite und Dienst. Zum Freigeben `morning` in `src/data/stages.ts` auf `true`. Danach einmal die ganze Suite und zwei Browserläufe:
+`node e2e/gebiet.mjs <ordner> --region morningland --level 26` (für alte Gebiete `--region woods --early --level 28`) und `node e2e/morgen-zuzweit.mjs`.
