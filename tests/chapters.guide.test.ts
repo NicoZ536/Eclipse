@@ -19,7 +19,7 @@ describe('Wegweiser in der Zuflucht', () => {
   it('bleibt ohne Kapitel beim Gebiet', () => { expect(goal([])).toBe('Geht durch das Portal in die Verlorenen Wälder'); });
 });
 describe('Auftragstext am Portal', () => {
-  it('sagt bei Spuren, wonach man sucht', () => { for (const c of Object.values(CHAPTERS)) for (const q of [...c!.stages.map((s) => s.story), ...c!.pool]) if (q.kind === 'traces') expect(howOf(q.kind, questText(q.id)!.goal)).toContain(q.goal); });
+  it('sagt bei Spuren und Siegeln, worum es geht', () => { for (const c of Object.values(CHAPTERS)) for (const q of [...c!.stages.map((s) => s.story), ...c!.pool]) if (q.kind === 'traces' || q.kind === 'seals') expect(howOf(q.kind, questText(q.id)!.goal)).toContain(q.goal); });
   it('nennt bei der Bergung den Karren und in der Dunklen Stunde die Risse', () => { expect(howOf('salvage', 'x')).toMatch(/Karren/); expect(howOf('dark', 'x')).toMatch(/Risse/); });
 });
 it('lässt jede Meldung der Aufträge so lange stehen, dass man sie lesen kann', () => {
