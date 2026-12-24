@@ -20,7 +20,7 @@ import { F, H, NOOKS, Q, SEED, SITES, W, anvilSpot, at, entry, gaze, host, type 
 
 export function generateHub(spec: MapSpec): LevelMap {
   const day = !!spec.dawn, life = day ? 5 : clamp(Math.floor(spec.life ?? 0), 0, 4), m = build((b) => clamp(Math.floor(spec.buildings[b] ?? 0), 0, 3), spec.seed, day);
-  if (!BODIES) { const top = build(() => 3, 0, true); BODIES = bodiesOfHub(build(() => 0, 0, false).props, build(() => 3, 0, false).props, top.props, (bodies) => { makeRoom({ ...top, stages: PLAZA }, { ...top, props: bodies, lights: [] }, { handmade: 2, blocks: seats(), keep: (p) => stands().some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.6) }); }); }
+  if (!BODIES) { const top = build(() => 3, 0, true); BODIES = bodiesOfHub(build(() => 0, 0, false).props, build(() => 3, 0, false).props, top.props, (bodies) => { makeRoom({ ...top, stages: PLAZA }, { ...top, props: bodies, lights: [] }, { handmade: 2, blocks: seats(), keep: (p) => p.kind === 'brazier' /* Feuer stehen, wo man sie sieht: nie hinter einem Schaft */ || stands().some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.6) }); }); }
   m.props = [...embody(m.props, BODIES), ...lotBodies()];
   enliven(m, life); if (day) m.dawn = true;
   // Die Körper stehen für alle gleich; nur Bilder dieser Stufe rücken, bis nichts mehr ineinandersteckt
