@@ -26,6 +26,7 @@ Schalter: `ON.chain` in `src/data/stages.ts`, **aus**. Zum Ansehen `VITE_ETAPPEN
 
 - **Tests:** ganze Suite auf dem vereinten Stand mit allen Etappen eingeschaltet (5 564 Tests: 5 558 bestanden, 5 übersprungen, 1 falsche Erwartung im neuen Listentest, danach berichtigt und grün). Neu sind unter anderem 60 Karten auf Erreichbarkeit, Halteringe, Bolzen und dichte Tore, beide Schmiede mit einem bis vier Spielern (festgehalten und nicht), gleiche Gegner am selben Tag, alte und beschädigte Spielstände, gemeinsamer Aufbruch und Umzug auf den Server an jeder Stelle des Aufstiegs, Bestenliste, Schalter aus heißt nirgends sichtbar.
 - **Browser quer (852 × 393):** freier Aufstieg über die Touch-Oberfläche bis 10 Glieder mit beiden Schmieden, zwei Rastplätzen, 6 Bolzen, Heimkehr und Abrechnung. Keine Fehler. **Hochkant (393 × 852):** Kette des Tages bis 5 Glieder, Tageslohn gebucht. Keine Fehler. Kämpfe werden dabei nach echten Angriffen verkürzt. Bilder gesichtet, Werkzeug: `e2e/kette.mjs`.
+- **Nach dem Einmischen der Fassung 40** noch einmal: Aufstieg quer bis 5 Glieder samt Schmiedin und Heimkehr ohne Fehler, Bestenliste am Portal quer angesehen (mit gestellten Einträgen), alle CI-Prüfungen grün.
 - **Bots mit üblicher Ausrüstung**, je vier Startwerte:
 
 | Gruppe | erreichte Glieder | Dauer |
