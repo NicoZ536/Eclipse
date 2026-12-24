@@ -1,5 +1,5 @@
 /** Ablauf eines Auftrags: Ziele zählen, Ende auslösen, Wegweiser. Was zu tun ist, sagt die Auftragsart (data/quests). */
-import type { Interactable, MapRoom, QuestState } from '../../../contracts/sim';
+import type { Actor, Interactable, MapRoom, QuestState } from '../../../contracts/sim';
 import { questText } from '../../../data/chapters';
 import { giftAmount, giftResource, QUEST_KIND } from '../../../data/chapters/kinds';
 import type { World } from '../../World';
@@ -50,6 +50,13 @@ export function finishQuest(w: World, at: { x: number; z: number }, roomId: numb
   tell(w, textOf(w)?.won); spawnChest(w, roomId, at.x - 2.2, at.z + 1, 3); healOrb(w, at.x, at.z + 2, 0.4); gift(w, at);
   if (!w.state.interactables.some((i) => i.kind === 'exit_portal')) openExit(w, at.x + 2.4, at.z + 1, roomId);
   w.emit({ type: 'fx', fx: 'seal_break', x: at.x, z: at.z, r: 6, element: 'spirit' });
+}
+/** Umzug: was der Browser vom Auftrag abgibt … */
+export function giveQuest(w: World) { const q = questOf(w), def = QuestKinds.get(q.kind), note = def.note?.(w), moved = def.moved?.(w); return { done: q.marks.flatMap((m, n) => (m.done ? [n] : [])), ...(note ? { note } : null), ...(moved?.length ? { moved } : null) }; }
+/** … und wie der Server es übernimmt: nur Ziele in besuchten Räumen, und den Schluss, sofern es einen gibt, spielt er immer selbst. */
+export function resumeQuest(w: World, hero: Actor, done: unknown[], note: number | undefined, seen: (roomId: number) => boolean, moved: { n: number; x: number; z: number }[] = []) {
+  const q = questOf(w), def = QuestKinds.get(q.kind), rooms = markRooms(w); for (const n of done) { const r = rooms[n as number]; if (r && seen(r.id) && !(def.finale && q.done >= q.need - 1)) mark(w, n as number); }
+  w.mem.helped = true; /* Trank und Segen hat er schon mitgebracht */ def.resume?.(w, hero, note ?? 0, moved.filter((o) => q.marks[o.n]?.done === false));
 }
 /** Besonderer Lohn der Auftragsart, wie er auf der Auftragskarte steht; jeder bekommt ihn ganz. */
 export function gift(w: World, at: { x: number; z: number }) {

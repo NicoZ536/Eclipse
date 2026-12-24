@@ -11,7 +11,7 @@ export function rescaleParty(w: World, from: number, to: number) {
     // Der Lebensanteil bleibt, das Höchstleben gilt für die Verbliebenen. Ein Schild ist ein Anteil davon und schrumpft mit.
     // Wer angeschlagen in den Kampf ging, bekam keinen Aufschlag für Bosse (ai/bosses/core): Er darf auch beim Verlassen keinen bekommen.
     const now = p.foeHp * (a.mem.introAt && (from < 3 || a.mem.partyHp > old.foeHp + 1e-6) ? p.bossHp : 1), k = now / a.mem.partyHp, share = a.hp / a.stats.maxHp; a.mem.partyHp = now; if (k === 1) continue;
-    a.stats.maxHp = Math.max(1, Math.round(a.stats.maxHp * k)); a.hp = a.hp > 0 ? Math.max(1, a.stats.maxHp * share) : a.hp; a.shield *= k; a.stats.power *= (p.foeDamage / old.foeDamage) * (a.mem.introAt ? p.bossDamage / old.bossDamage : 1);
+    a.stats.maxHp = Math.max(1, Math.round(a.stats.maxHp * k)); a.hp = a.hp > 0 ? Math.max(1, a.stats.maxHp * share) : a.hp; a.shield *= k; a.mem.partyDmg = p.foeDamage; a.stats.power *= (p.foeDamage / old.foeDamage) * (a.mem.introAt ? p.bossDamage / old.bossDamage : 1);
     if (a.mem.introAt) a.mem.steady = p.bossPoise; if (a.mem.hpSeen) a.mem.hpSeen *= k;
   }
 }

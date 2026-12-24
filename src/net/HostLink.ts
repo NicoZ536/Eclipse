@@ -24,7 +24,8 @@ export class HostLink {
   /** Der Spieler hat die Welt betreten; bis dahin ist seine Figur geschützt */ get entered() { return this.inWorld; }
   set entered(v: boolean) { const now = v && !this.inWorld; this.inWorld = v; if (now) this.welcome(); }
   /** letzte Eingabe, die eine Absicht erkennen lässt (Schritt der Welt) */ activeAt = 0;
-  constructor(readonly world: World, readonly session: number, setup: PlayerSetup) { this.player = world.addPlayer(setup); this.own = new OwnDiff(this.player.id); }
+  /** `beside`: Er kommt mitten in der Mission dazu und erscheint neben dieser Figur, geschützt, bis er da ist. */
+  constructor(readonly world: World, readonly session: number, setup: PlayerSetup, o: { tint?: 0 | 1 | 2 | 3; beside?: number } = {}) { this.player = o.beside === undefined ? world.addPlayer(setup, o.tint) : world.join(setup, o.beside, o.tint); if (o.beside !== undefined) this.player.mem.absent = this.player.away = true; this.own = new OwnDiff(this.player.id); }
   attach(t: Transport) { this.transport = t; this.consumed = 0; this.first = this.fresh = true; this.own.reset(); this.ev = []; this.queue = []; this.inWorld = false; this.lastEnd = ''; }
   detach() { this.transport = null; this.queue = []; this.inWorld = false; }
   get connected() { return !!this.transport?.open; }

@@ -41,6 +41,7 @@ export function applyStatus(w: World, t: Actor, id: StatusId, dur: number, o: St
   if (id === 'burn' || id === 'poison' || id === 'bleed') value ??= (src?.stats.power ?? 10) * DOT[id] * (1 + fv(src, `pow_${id}`) / 100);
   if (id === 'poison' || id === 'burn') stacks += fv(src, `add_${id}`);
 
+  if (src) givers(t, id)[src.kind === 'summon' ? src.ownerId : src.id] = w.state.time + dur;
   const cur = t.statuses.find((s) => s.id === id);
   if (cur) {
     cur.t = Math.max(cur.t, dur); cur.dur = Math.max(cur.dur, cur.t); cur.stacks = Math.min(def.maxStacks, cur.stacks + stacks);
@@ -53,12 +54,18 @@ export function applyStatus(w: World, t: Actor, id: StatusId, dur: number, o: St
   }
   if (id === 'chill' && !t.boss && !t.midboss && t.statuses.find((s) => s.id === 'chill')!.stacks >= def.maxStacks) { removeStatus(w, t, 'chill'); applyStatus(w, t, 'freeze', 1.8, o); }
 }
+/** Wer diesen Status zuletzt mit aufgetragen hat, bis wann sein Beitrag reicht. Ein Akteur trägt jeden Status nur einmal; ohne dies gälte immer nur der letzte, und zwei Helden derselben Klasse nähmen einander Synergien und Boni weg. */
+const givers = (t: Actor, id: StatusId) => ((t.mem.givers ??= {}) as Record<string, Record<number, number>>)[id] ??= {};
+/** Hat dieser Held den laufenden Status aufgetragen, allein oder mit anderen? Geister zählen als ihr Rufer. */
+export const gaveStatus = (w: World, t: Actor, id: StatusId, heroId: number) => t.statuses.some((s) => s.id === id && (s.srcId === heroId || (givers(t, id)[heroId] ?? 0) > w.state.time));
+/** Alle Helden, deren Beitrag zum laufenden Status noch reicht. */
+export const statusGivers = (w: World, t: Actor, id: StatusId): number[] => Object.entries(givers(t, id)).filter(([, until]) => until > w.state.time).map(([k]) => +k);
 /** Schaden je Stapel und Tick als Anteil der Kraft. */
 const DOT = { burn: 0.08, poison: 0.056, bleed: 0.072 } as const;
 
 export function removeStatus(w: World, t: Actor, id: StatusId) {
   if (!w.has(t, id)) return;
-  t.statuses = t.statuses.filter((s) => s.id !== id); w.emit({ type: 'status', actorId: t.id, status: id, on: false });
+  t.statuses = t.statuses.filter((s) => s.id !== id); delete (t.mem.givers as Record<string, unknown> | undefined)?.[id]; w.emit({ type: 'status', actorId: t.id, status: id, on: false });
 }
 /** Nächster Impuls je tickendem Status als Simulationszeit. */
 const dotsOf = (a: Actor): Partial<Record<StatusId, number>> => (a.mem.dots ??= {});

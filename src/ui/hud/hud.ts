@@ -2,7 +2,7 @@
 import type { Actor, SimEvent } from '../../contracts/sim';
 import type { Ui, View } from '../core/ctx';
 import { h, setClass, setFlag, setStyle, setText } from '../core/dom';
-import { awaySeats, readParty } from '../core/party';
+import { awayMates, memberFor, readParty } from '../core/party';
 import { BossBar } from './boss';
 import { MenuButtons, Objective } from './corner';
 import { Dial } from './dial';
@@ -14,7 +14,7 @@ import { ReviveTrack, isSeal, lightLine, unseen } from './logic';
 import { sheetFor } from './mapsheet';
 import { Minimap } from './minimap';
 import { BossIntro, Fate, LevelUp, Titles } from './moments';
-import { LinkBar, PingMark, followRoom } from './link';
+import { LinkBar, PingMark } from './link';
 import { Barks } from './barks';
 import { Numbers } from './numbers';
 import { Plates } from './plates';
@@ -28,20 +28,20 @@ import { Space, measureSpace, pillShown } from './space';
 import { PartnerPanel, Vitals } from './vitals';
 import { Watch } from './watch';
 import { XpTally } from './xp';
+import { ChatLog, NearButton, Seats, SpeechBubbles, TalkKey, VisitorNames } from '../social/hudparts';
 
-const NO_KIT: Kit = { abilities: [], ultimate: '', special: null }, NOBODY: HudFrame['away'] = [], SLOW = 0.1, CALM = 13, /** s: Was nicht an der Welt klebt (Karte, Leisten, Aktionsrad), zeichnet auf schnellen Anzeigen nur jedes zweite Bild, also mit 60 je Sekunde */ STEADY = 0.01;
+const NO_KIT: Kit = { abilities: [], ultimate: '', special: null }, SLOW = 0.1, CALM = 13, /** s: Was nicht an der Welt klebt (Karte, Leisten, Aktionsrad), zeichnet auf schnellen Anzeigen nur jedes zweite Bild, also mit 60 je Sekunde */ STEADY = 0.01;
 
 export function createHud(ui: Ui): View {
-  followRoom(ui);
   const { app } = ui, session = app.session!, xp = new XpTally(app, session.localId);
   const dial = new Dial(ui, xp), vitals = new Vitals(ui, xp), partner = new PartnerPanel(ui), rows = new PartyRows(ui), minimap = new Minimap(ui), menu = new MenuButtons(ui), objective = new Objective(ui);
   const boss = new BossBar(ui), titles = new Titles(ui), link = new LinkBar(ui), ping = new PingMark(ui), watch = new Watch(ui), feed = new Feed(ui, ui.phone ? 3 : 6), levelUp = new LevelUp(ui, xp), barks = new Barks(ui), hints = new Hints(ui, () => ui.phone && barks.speaking), fps = h('div.fps.tnum');
-  const intro = new BossIntro(), fate = new Fate(ui), space = new Space(), plates = new Plates(ui);
+  const intro = new BossIntro(), fate = new Fate(ui), space = new Space(), plates = new Plates(ui), seats = new Seats(), near = new NearButton(ui), said = new ChatLog(ui), talk = new TalkKey(ui);
   // Reihenfolge = Vorrang beim Platz: Aktion, Siegelpfeile, Rufe, Namen, Zahlen. Die Ebenen regelt das Stylesheet.
-  const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, plates, new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui), new NewsMarks()];
-  const still: HudPart[] = [partner, rows, minimap, menu, objective, boss, link, ping, watch, titles, feed, intro, fate, levelUp, hints], parts: HudPart[] = [...world, ...still];
+  const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, new SpeechBubbles(ui, seats), plates, new VisitorNames(ui, seats), new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui), new NewsMarks()];
+  const still: HudPart[] = [partner, rows, minimap, menu, objective, boss, link, ping, watch, titles, feed, intro, fate, levelUp, hints, near, said, talk], parts: HudPart[] = [...world, ...still];
   /** Schwarzblende der ersten Mission */ const night = h('div.nightfall');
-  const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), h('div.hud-tc', boss.el, objective.el, link.el), dial.el, hints.el, titles.el, levelUp.el, watch.el, night, fps);
+  const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), h('div.hud-tc', boss.el, objective.el, link.el), dial.el, hints.el, titles.el, levelUp.el, watch.el, said.el, near.el, talk.el, night, fps);
 
   const f = { s: session, me: null as unknown as Actor, eye: null as unknown as Actor, kit: NO_KIT, party: [], away: [], mends: new ReviveTrack(), boss: null, veiled: false, light: '', dt: 0, now: 0, byId: new Map(), seals: [], space, cam: new Projector(), touch: false, calm: true, busy: false, stage: true } as HudFrame;
   let slowT = SLOW, spaceT = 0, owed = STEADY, fresh = false, greeted = false, settled = false;
@@ -50,7 +50,7 @@ export function createHud(ui: Ui): View {
     fresh = true; f.byId.clear(); f.boss = null; const st = session.state; f.seals.length = 0; for (const z of st.zones) if (isSeal(z)) f.seals.push(z); f.light = lightLine(st.zones);
     for (const a of st.actors) { f.byId.set(a.id, a); if (a.team === 'heroes') f.mends.see(a); }
     const me = f.byId.get(session.localId); if (!me) return false; f.me = me; f.kit = me.setup ?? app.character?.loadout ?? NO_KIT;
-    readParty(st.actors, me.id, app.lobby, f.party); f.away = session.role === 'solo' ? NOBODY : awaySeats(app.lobby, f.party); f.eye = watch.eye(st.actors, me);
+    const crew = app.social.party; readParty(st.actors, me.id, crew, f.party); f.away = awayMates(crew, f.party); f.eye = watch.eye(st.actors, me);
     for (const a of st.actors) if ((a.boss || a.id === st.run.bossId) && a.team === 'foes' && (!f.boss || a.id === st.run.bossId)) f.boss = a;
     if (!f.boss) for (const a of st.actors) if (a.midboss && a.team === 'foes' && (!f.boss || f.boss.dead)) f.boss = a; // Zwischengegner nur, solange kein Boss da ist
     f.veiled = !!f.boss && unseen(f.boss); return true;
@@ -77,7 +77,7 @@ export function createHud(ui: Ui): View {
     el, update: refresh,
     prepare() { if (settled || !sync()) return; settled = true; refresh(); survey(); minimap.slow(f); }, // der erste Umbruch und die Karte kosten am meisten
     frame(dt) {
-      fresh = false; f.busy = ui.root.classList.contains('busy'); if (!sync()) return; fresh = false; f.dt = Math.min(dt, 0.1); setFlag(night, 'on', !!session.state.run.prolog?.dark);
+      fresh = false; f.busy = ui.root.classList.contains('busy') && !ui.root.classList.contains('chatting'); if (!sync()) return; fresh = false; f.dt = Math.min(dt, 0.1); setFlag(night, 'on', !!session.state.run.prolog?.dark);
       // Hinter einem Fenster ist die Anzeige unsichtbar: Hinweise, Titel, Rufe und Funde warten, bis man sie sehen kann. Der Bossauftritt richtet sich nach der Welt.
       if (f.busy) { slowT = SLOW; hints.slow(f); intro.frame(f); return; } f.now += f.dt;
       if (!greeted) { greeted = true; refresh(); if (!titles.region(f)) barks.mute(6, f.now); const ph = session.state.run.phase; if (ph === 'victory' || ph === 'failed') fate.finish(ph === 'victory', f); }
@@ -89,7 +89,7 @@ export function createHud(ui: Ui): View {
       const { phase } = session.state.run, over = phase === 'victory' || phase === 'failed', dead = f.me.dead && f.eye !== f.me; if (dead !== el.classList.contains('dead')) space.stale = true;
       setFlag(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setFlag(el, 'over', over); setFlag(ui.root, 'hud-over', over); setFlag(el, 'cinema', intro.playing); setFlag(el, 'fallen', f.me.downed && !f.me.dead); setFlag(el, 'dead', dead); setFlag(ui.root, 'hud-dead', dead); setFlag(el, 'turning', watch.turning);
       // Was sonst `:has()` im Stylesheet herausfinden müsste, bei jeder Änderung irgendwo darunter
-      setFlag(el, 'naming', titles.naming); setFlag(el, 'titled', titles.showing); setFlag(el, 'rising', levelUp.playing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root));
+      setFlag(el, 'naming', titles.naming); setFlag(el, 'titled', titles.showing); setFlag(el, 'rising', levelUp.playing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root)); setFlag(el, 'meeting', near.el.classList.contains('on'));
     },
     dispose() { setFlag(document.body, 'caught', false); setFlag(ui.root, 'hud-dead', false); setFlag(ui.root, 'hud-over', false); for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
   };

@@ -3,7 +3,7 @@ import type { Actor, SimEvent } from '../../contracts/sim';
 import type { Ui } from '../core/ctx';
 import { h, setAlpha, setFlag, setPlace, setStyle, setVar } from '../core/dom';
 import { alive, bodyBox, dip, heroColor, type HudFrame, type HudPart } from './frame';
-import { besideBody, underBars, type Rect, type Spot } from './space';
+import { besideBody, cling, underBars, type Rect, type Spot } from './space';
 
 interface Caption { el: HTMLElement; id: number; t: number; w: number; h: number; x: number; y: number; /** gewählte Seite, siehe `besideBody`; `DOCKED` = unter den Leisten */ side: number; docked?: boolean }
 const DOCKED = 4;
@@ -36,9 +36,9 @@ export class Barks implements HudPart {
       if (side < 0 && big && c.side !== DOCKED) this.dock(c, true); // ohne Tafel und Namen, damit Boss und Warnflächen durchscheinen
       const keep = big || (!!f.s.state.run.prolog && a.team !== 'foes'); if (side < 0 && keep && underBars(space, o, c.w, c.h, spots)) side = DOCKED; // Worte eines Bosses gehen nie verloren, die des Gefährten in der ersten Mission auch nicht: Er steht oft außerhalb des Bildes. Einmal dort, bleiben sie ruhig stehen
       if (side >= 0) {
-        // sanft nachführen, damit die Tafel beim Ausweichen nicht springt
-        const k = fresh || side !== c.side ? 1 : 1 - Math.exp(-f.dt * 16); if (k === 1) { c.x = o.x; c.y = o.y; } else { c.x += (o.x - c.x) * k; c.y += (o.y - c.y) * k; } if (side !== c.side && !fresh) dip(c.el, 180); c.side = side;
-        space.claim(c.x, c.y, c.w + 6, c.h + 4); spots.push({ x0: c.x, y0: c.y, x1: c.w + 6, y1: c.h + 4 }); setPlace(c.el, c.x, c.y, ' translate(-50%,-100%)'); this.dock(c, side === DOCKED && big); setFlag(c.el, 'away', side > 0 || Math.abs(c.x - b.x) > c.w / 2 - 10 || Math.abs(c.y - (b.y - b.h - 7)) > 16);
+        // sanft ausweichen, damit die Tafel nicht springt; angedockt steht sie fest im Bild
+        const k = fresh || side !== c.side ? 1 : 1 - Math.exp(-f.dt * 16); const ax = side === DOCKED ? 0 : b.x, ay = side === DOCKED ? 0 : b.y; cling(c, o, ax, ay, k); const x = ax + c.x, y = ay + c.y; if (side !== c.side && !fresh) dip(c.el, 180); c.side = side;
+        space.claim(x, y, c.w + 6, c.h + 4); spots.push({ x0: x, y0: y, x1: c.w + 6, y1: c.h + 4 }); setPlace(c.el, x, y, ' translate(-50%,-100%)'); this.dock(c, side === DOCKED && big); setFlag(c.el, 'away', side > 0 || Math.abs(x - b.x) > c.w / 2 - 10 || Math.abs(y - (b.y - b.h - 7)) > 16);
       }
       setAlpha(c.el, side < 0 ? 0 : Math.min(1, c.t / 0.25)); // nirgends Platz: lieber still als übereinander
     }

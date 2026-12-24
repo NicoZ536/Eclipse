@@ -47,6 +47,12 @@ addQuest('escort', {
     const home = dist(a.x, a.z, end.x, end.z); if (!m.ambush && home > 16 && home < 60) { m.ambush = 1; for (const [k, id] of stalk(w, a, 'shadeling', 4 + w.players.length * 2, 8).entries()) lure(w.actor(id)!, m, k); tell(w, 'Sie wollen euch nicht gehen lassen!', 'bad'); }
     if (home < end.r - 2 && w.players.some((p) => w.isAlive(p) && inRoom(end, p))) { everyone(w, (p) => giveXp(w, p.id, 70)); finishQuest(w, end, end.id); }
   },
+  // Umzug: Er schließt zu dem Helden auf, der die Mission mitbringt. Merker = Reserve · Überfall auf dem Rückweg · Leben in Zehnteln
+  note(w) { const m = memo(w), a = wardOf(w, m); return m.spare + 3 * m.ambush + 6 * (a ? Math.max(1, Math.round((a.hp / a.stats.maxHp) * 10)) : 5); },
+  resume(w, hero, note) {
+    const q = questOf(w), m = memo(w), end = endRoom(w), p = w.freeSpot(hero.x + Math.sin(hero.facing) * 1.6, hero.z + Math.cos(hero.facing) * 1.6, 0.5, hero); m.spare = Math.min(SPARE, note % 3); m.ambush = Math.floor(note / 3) % 2; const here = w.room(hero.x, hero.z); if (here >= 0) m.here = here;
+    raiseWard(w, m, look(w), p.x, p.z, Math.min(1, Math.max(1, Math.floor(note / 6)) / 10)).mem.walk = walk; if (q.done >= q.need) openExit(w, end.x, end.z, end.id);
+  },
   aim(w) {
     const q = questOf(w), m = memo(w), a = wardOf(w, m), n = look(w).name, state = q.guard ? ` · ${n} ${Math.round(q.guard.share * 100)} %` : '', help = m.help && w.state.interactables.find((i) => i.id === m.help); if (help) return { text: `${n} braucht Hilfe`, at: help };
     if (a && m.task >= 0) return { text: `Beschützt ${n.replace(/^Der /, 'den ').replace(/^Die /, 'die ')}${state}`, at: a };

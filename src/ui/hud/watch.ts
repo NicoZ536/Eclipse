@@ -33,8 +33,8 @@ export class Watch implements HudPart {
   };
   frame(f: HudFrame) {
     this.f = f; const phase = f.s.state.run.phase, m = f.eye === f.me ? undefined : memberOf(f.party, f.eye.id); this.on = !!m && f.me.dead && phase === 'active'; setFlag(this.el, 'on', this.on); if (!m || !this.on) return;
-    setHtml(this.face, iconSvg(m.glyph)); setVar(this.el, '--c', m.color); setText(this.name, m.actor.name); const line = fightLine(f.party, f.eye.id); setText(this.rest, line); setStyle(this.rest, 'display', line ? '' : 'none');
-    const to = this.can(f) ? nextWatched(f.party, f.eye.id) : null; setStyle(this.next, 'display', to ? '' : 'none'); if (to) { setText(this.nextName, `Zu ${to.actor.name}`); setAttr(this.next, 'aria-label', `${to.actor.name} zusehen`); setStyle(this.key, 'display', this.ui.input.device === 'mouse' || this.ui.input.device === undefined ? '' : 'none'); }
+    setHtml(this.face, iconSvg(m.glyph)); setVar(this.el, '--c', m.color); setText(this.name, m.name); const line = fightLine(f.party, f.eye.id); setText(this.rest, line); setStyle(this.rest, 'display', line ? '' : 'none');
+    const to = this.can(f) ? nextWatched(f.party, f.eye.id) : null; setStyle(this.next, 'display', to ? '' : 'none'); if (to) { setText(this.nextName, `Zu ${to.name}`); setAttr(this.next, 'aria-label', `${to.name} zusehen`); setStyle(this.key, 'display', this.ui.input.device === 'mouse' || this.ui.input.device === undefined ? '' : 'none'); }
   }
   /** Die Tafel bietet einen Wechsel an: Tab gehört gerade ihr */ get turning() { return !!this.f && this.can(this.f); }
   dispose() { removeEventListener('keydown', this.down, true); if (this.pick !== null) this.choose(null); }

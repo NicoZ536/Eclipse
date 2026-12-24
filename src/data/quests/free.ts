@@ -38,6 +38,12 @@ addQuest('free', {
     if (m.ambush < 2 && home < m.far * (m.ambush ? 0.4 : 0.75) && home > 14) { m.ambush++; stalk(w, p, 'shadeling', Math.min(7, 3 + w.players.length * 2), 7); tell(w, 'Schattlinge! Sie wollen die Gefangenen zurück!', 'bad'); }
     if (home < end.r - 2) { for (const i of followers(w)) i.state = 1; everyone(w, (a) => giveXp(w, a.id, 60)); finishQuest(w, end, end.id); }
   },
+  note: (w) => memo(w).ambush,
+  resume(w, hero, note) { // Wer in diesem Lauf frei kam, läuft weiter mit; wer schon früher frei kam, ist nicht hier.
+    const q = questOf(w), m = memo(w), end = endRoom(w); m.ambush = Math.min(2, note);
+    for (const i of w.state.interactables) { if (i.kind !== 'npc' || !i.data.caged || !q.marks[i.data.n]?.done || i.data.n < (q.have ?? 0)) continue; delete i.data.caged; i.data.freed = true; i.data.place = followers(w).length - 1; const p = w.freeSpot(hero.x, hero.z, 0.5); i.x = p.x; i.z = p.z; }
+    if (q.done >= q.need) openExit(w, end.x, end.z, end.id);
+  },
   aim(w) { const q = questOf(w); return q.done < q.need ? seekAim(w, w.mem.here ?? -1) : { text: textOf(w)?.then ?? 'Bringt alle zurück', rooms: [endRoom(w).id] }; },
 });
 QUEST_USE.free = {

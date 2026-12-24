@@ -12,6 +12,7 @@ import { fx, stalk } from '../events/kit';
 addQuest('traces', {
   setup() {},
   update() {},
+  finale: (w) => w.mem.lastTrace !== undefined,
   aim(w) {
     const last = w.mem.lastTrace as number | undefined; if (last === undefined) return seekAim(w, w.mem.here ?? -1);
     return { text: textOf(w)?.then ?? 'Besiegt alle Gegner', at: questOf(w).marks[last] };

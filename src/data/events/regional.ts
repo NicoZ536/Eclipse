@@ -3,6 +3,7 @@ import { GROUND } from '../../contracts/ids';
 import type { World } from '../../sim/World';
 import { dist } from '../../core/math';
 import { dropForAll, giveXp, runEffect, story, storyAll } from '../../sim/world/api';
+import { flag, int, num, oneOf } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import { isGroup, presentPlayers } from '../../sim/party';
 import { EASED, bleed, blessing, centerpiece, everyone, finish, fx, gain, lacks, memo, offer, scaled, settle, spent, stalk, type Ctx, type Deal } from './kit';
@@ -23,6 +24,7 @@ const oathDeals = ({ w }: Ctx): Deal[] => (Object.keys(OATHS) as Oath[]).map((id
   run: ({ a, i }) => { Object.assign(memo<Sworn>(w, i, a.id), { done: true, oath: id, from: fightRooms(w, true), downs: w.lootOf(a.id).downs, potions: a.potions, until: w.state.time + HASTE }); fx(w, i, 'oath', 'arcane'); w.toast(a.id, o.vow, 'info'); story(w, a.id, 'event_oathstone'); },
 }; });
 addEvent({
+  keep: { own: { oath: oneOf(Object.keys(OATHS)), from: int(0, 99), downs: int(0, 1e6), potions: int(0, 99), until: num(0, 1e7), done: flag } },
   id: 'oathstone', name: 'Der Schwurstein', room: 'event', weight: 5, regions: ['valtheris'],
   place(s) { s.paint(3, GROUND.tile, 0.4); centerpiece(s, 'statue'); s.thing('event', 0, 0, { prompt: 'Die Hand auf den Schwurstein legen', hold: 0.6, radius: 1, data: { event: 'oathstone' } }); s.put('banner', -1.9, -0.8); s.put('banner', 1.9, -0.8); s.put('candles', -1.1, 0.9); s.put('candles', 1.1, 0.9); s.put('weapon_rack', 0, -2.1); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast hier schon etwas geschworen. Mehr als ein Schwur geht nicht.')) offer(c, { text: 'Vor diesem Stein haben die Wachen von Valtheris ihre Eide geschworen. Du kannst hier auch etwas schwören. Hältst du dein Wort, bekommst du einen Segen. Brichst du es, schwächt es dich.', deals: oathDeals(c), decline: 'Nichts schwören' }); },
@@ -56,6 +58,7 @@ const diveDeals = ({ w, a, i }: Ctx): Deal[] => {
 };
 const showDive = (c: Ctx) => { const n = (memo(c.w, c.i, c.a.id).depth ?? 0) as number; offer(c, { text: ['In diesem Becken liegen Gezeitenperlen. Ihr könnt danach tauchen, aber das Wasser ist eiskalt und kostet euch Leben. Es geht dreimal tiefer, und jedes Mal wird es gefährlicher.', 'Weiter unten liegen noch mehr Perlen. Dort können aber auch Ertrunkene lauern.', 'Auf dem Grund liegen die meisten Perlen, und daneben leuchtet ein Segen. Dort unten lauern noch mehr Ertrunkene.'][Math.min(2, n)]!, deals: diveDeals(c), decline: 'Nicht tauchen' }); };
 addEvent({
+  keep: { own: { depth: int(0, DIVES.length), done: flag } },
   id: 'tide_basin', name: 'Das Flutbecken', room: 'event', weight: 5, regions: ['sanctum'],
   place(s) { s.paint(3.2, GROUND.shallow, 1); centerpiece(s, 'well'); s.thing('event', 0, 0, { prompt: 'Ins Flutbecken sehen', hold: 0.5, radius: 1.2, data: { event: 'tide_basin' } }); s.put('coral', -2.2, -0.9); s.put('coral', 2.3, -1.1, 0, { scale: 0.8 }); s.put('crystal_blue', 0.5, -2.2); s.put('reeds', -1.4, -2); s.put('candles', 1.6, 0.8); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du warst schon auf dem Grund. Hier ist nichts mehr zu holen.')) showDive(c); },
@@ -63,13 +66,14 @@ addEvent({
 });
 
 // ---------------------------------------------------------------- Aschelande: das glühende Kettenglied
-const PULL = 8, SEAR = 0.025;
+const PULL = 8, SEAR = 0.025, PULLING = 'Kette ziehen';
 interface Chain { p?: number; heat?: number }
 const chainDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'pull', label: 'Das Kettenglied herausziehen', tone: 'fire', desc: `Haltet die Kette ${PULL} Sekunden lang fest, gemeinsam nur halb so lang. Wer zieht, verliert bis zu ${Math.round(PULL * SEAR * 200)} % seines Höchstlebens, gemeinsam nur die Hälfte, stirbt daran aber nicht. Lohn für jeden: ${scaled(w, 6)} Glutglas und +10 % Schaden bis Laufende.`, block: () => (i.state === 0 ? null : 'die Kette bewegt sich schon'), run: () => { i.state = 1; i.progress = 0; i.hold = PULL; i.prompt = 'Kette ziehen'; Object.assign(memo<Chain>(w, i), { p: 0, heat: 0 }); for (const p of w.players) w.toast(p.id, 'Haltet die Kette fest und lasst nicht los!', 'info'); } },
+  { id: 'pull', label: 'Das Kettenglied herausziehen', tone: 'fire', desc: `Haltet die Kette ${PULL} Sekunden lang fest, gemeinsam nur halb so lang. Wer zieht, verliert bis zu ${Math.round(PULL * SEAR * 200)} % seines Höchstlebens, gemeinsam nur die Hälfte, stirbt daran aber nicht. Lohn für jeden: ${scaled(w, 6)} Glutglas und +10 % Schaden bis Laufende.`, block: () => (i.state === 0 ? null : 'die Kette bewegt sich schon'), run: () => { i.state = 1; i.progress = 0; i.hold = PULL; i.prompt = PULLING; Object.assign(memo<Chain>(w, i), { p: 0, heat: 0 }); for (const p of w.players) w.toast(p.id, 'Haltet die Kette fest und lasst nicht los!', 'info'); } },
   { id: 'quench', label: 'Das Kettenglied abkühlen', tone: 'ice', desc: 'Preis: 1 Trank. Dafür erhält jeder bis Laufende: +24 % Rüstung, +6 % Widerstand.', block: (c) => (i.state === 0 ? lacks.potion(c) : 'ihr zieht schon daran'), run: ({ a }) => { a.potions--; i.state = 2; fx(w, i, 'steam', 'ice', 3); storyAll(w, 'event_chain_link'); everyone(w, (p) => { runEffect(w, p, 'w_ward', 0.12); w.toast(p.id, 'Das Kettenglied ist kalt. Bis Laufende: +24 % Rüstung, +6 % Widerstand.', 'good'); }); } },
 ];
 addEvent({
+  keep: { all: { p: num(0, 1), heat: num(0, 1) }, live(_w, i, m) { m.p ??= 0; m.heat ??= 0; i.progress = m.p; i.hold = PULL; i.prompt = PULLING; return true; } },
   id: 'glowing_link', name: 'Das glühende Kettenglied', room: 'event', weight: 5, regions: ['ashlands'],
   place(s) { s.paint(3.2, GROUND.ember, 1); centerpiece(s, 'chain_pillar', 0, { scale: 1.2 }); s.thing('event', 0, 0, { prompt: 'Das Kettenglied untersuchen', hold: 0.5, radius: 1.1, data: { event: 'glowing_link' } }); s.put('obsidian', -2.2, -1); s.put('obsidian', 2.3, -0.8, 0.5, { scale: 0.8 }); s.put('lava_vent', 0.6, -2.4); s.put('rubble', -1.7, 0.7, 0, { scale: 0.8 }); },
   use(w, i, a) {
@@ -94,6 +98,7 @@ const echoDeals = ({ w, i }: Ctx): Deal[] => [
   } },
 ];
 addEvent({
+  keep: { own: { done: flag } },
   id: 'echo_of_two', name: 'Die Stimmen der Sonnenhüter', room: 'event', weight: 5, regions: ['citadel'],
   place(s) { s.paint(3.2, GROUND.corrupted, 0.8); centerpiece(s, 'eclipse_shard', 0, { scale: 1.3 }); s.thing('event', 0, 0, { prompt: 'Mit den Stimmen sprechen', hold: 0.6, radius: 1, data: { event: 'echo_of_two' } }); s.put('statue_broken', -2.1, -1.1, 0.5); s.put('statue_broken', 2.1, -1.1, -0.5); s.put('crystal_violet', 0, -2.4); s.put('candles', -1.1, 1); s.put('candles', 1.1, 1); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Dir haben die Sonnenhüter schon geholfen.')) offer(c, { speaker: 'Die Sonnenhüter', who: 'eclipse_heart', tone: 'sad', text: 'Wir sind die Sonnenhüter! – Karhaz hat uns mit der Sonne angekettet. – Wir können hier nicht weg, aber wir können euch helfen, bevor ihr weitergeht. – Was braucht ihr?', deals: echoDeals(c), decline: 'Nichts annehmen' }); },
