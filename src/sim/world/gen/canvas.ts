@@ -91,8 +91,8 @@ export class MapCanvas {
   /** Wertrauschen 0..1 mit Wellenlänge `size` Meter. */
   noise(x: number, z: number, size: number, salt = 0): number {
     const u = x / size, v = z / size, x0 = Math.floor(u), z0 = Math.floor(v), fx = smoothstep(u - x0), fz = smoothstep(v - z0);
-    const g = (ix: number, iz: number) => hash2(hash2(this.nseed + salt, ix), iz) / 4294967296;
-    const a = g(x0, z0), b = g(x0 + 1, z0), c = g(x0, z0 + 1), d = g(x0 + 1, z0 + 1);
+    const left = hash2(this.nseed + salt, x0), right = hash2(this.nseed + salt, x0 + 1);
+    const a = hash2(left, z0) / 4294967296, b = hash2(right, z0) / 4294967296, c = hash2(left, z0 + 1) / 4294967296, d = hash2(right, z0 + 1) / 4294967296;
     return (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz;
   }
   /** Randrauheit je Zelle (ganzzahlige Koordinaten), zwei Oktaven, -1..1 */
@@ -128,17 +128,20 @@ export class MapCanvas {
   paint(sd: Sdf, at: Pt, reach: number, ground: number, rough = 0, chance = 1) {
     this.each(sd, at, reach, rough, (i, x, z) => { if (!this.solid[i] && (chance >= 1 || this.noise(x, z, 1.6, 31) < chance)) this.ground[i] = ground; });
   }
+  /** Je Zelle der letzte Durchgang von `along`, der sie getroffen hat */
+  private hits?: Uint32Array;
+  private runs = 0;
   /** Zellen im Abstand `half` um einen Linienzug (schnell: jede Teilstrecke nur in ihrer Umgebung). */
   private along(pts: Pt[], half: number, rough: number, fn: (i: number) => void) {
-    const hit = new Set<number>(), m = half + rough * 1.2;
+    const hit = (this.hits ??= new Uint32Array(this.solid.length)), run = ++this.runs, m = half + rough * 1.2;
     for (let k = 1; k < pts.length; k++) {
       const a = pts[k - 1]!, b = pts[k]!, dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1e-6;
       const x0 = Math.max(2, Math.floor(Math.min(a.x, b.x) - m)), x1 = Math.min(this.w - 3, Math.ceil(Math.max(a.x, b.x) + m)), z0 = Math.max(2, Math.floor(Math.min(a.z, b.z) - m)), z1 = Math.min(this.h - 3, Math.ceil(Math.max(a.z, b.z) + m));
       for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
-        const i = cz * this.w + cx; if (hit.has(i)) continue;
+        const i = cz * this.w + cx; if (hit[i] === run) continue;
         const px = cx + 0.5 - a.x, pz = cz + 0.5 - a.z, t = clamp((px * dx + pz * dz) / l2, 0, 1), d = hypot(px - dx * t, pz - dz * t) - half;
         if (d > rough * 1.2 + 0.01 || (rough && d + this.rough(cx, cz) * rough > 0) || (!rough && d > 0)) continue;
-        hit.add(i); fn(i);
+        hit[i] = run; fn(i);
       }
     }
   }
