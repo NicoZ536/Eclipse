@@ -19,8 +19,8 @@ addBeat('flood', {
   call: 'Das Wasser steigt gleich! Stellt euch auf die hellen Podeste.',
   place(p) { for (const [k, at] of spots(p, 3, { from: 0.4, to: 0.6, clear: DRY, gap: 7, mark: 5 }).entries()) { p.s.c.paint(sdCircle(at.x, at.z, DRY), at, DRY + 1, GROUND.tile); beatThing(p, 'dry', at, { look: 'plinth', k, radius: DRY }); } },
   start(w, b) {
-    b.mem.next = 6; if (b.quarry) return; const r = b.room;
-    startFight(w, r.id, { kind: 'ambush', waves: [crew(w, r.depth, 0.85), crew(w, r.depth, 0.85), crew(w, r.depth, 0.7, 1)], onWave: () => breather(w, r), onDone: () => endBeat(w, b) });
+    b.mem.next = 4; if (b.quarry) return; const r = b.room;
+    startFight(w, r.id, { kind: 'ambush', waves: [crew(w, r.depth, 0.8), crew(w, r.depth, 0.8, r.depth > 0.4 ? 1 : 0)], onWave: () => breather(w, r), onDone: () => endBeat(w, b) });
   },
   update(w, b, dt) {
     const m = b.mem; if ((m.next -= dt) <= 0) { m.next = EVERY; rise(w, b); }
