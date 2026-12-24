@@ -53,14 +53,14 @@ const stocked = (r: RegionId): Source[] => [...sourcesOf(r), ...(DOORS_READY && 
 
 export function createLoot(kit: FxKit): FxModule {
   const { ctx } = kit, time = { value: 0 }, light = new InstMesh(ctx.scene, unitQuad(), drawMaterial(zoneUniforms(ctx, time), VERT, FRAG), 150, ['iPos', 'iSz', 'iCol'], 5), D = light.data, solids = new SolidBatch(ctx, lootGeometries(), 90, ctx.q.tier === 'high');
-  // Bodenstücke des Gebiets: Beim Betreten entstehen sie in kleinen Schritten, fertig gehen sie in einem Zug auf die Grafikkarte. Bis dahin und für Fremdes vertritt das Modell der Art.
-  const slots = new Map<string, number>(); let gear: SolidBatch | null = null, place = '', todo: { id: string; look: ItemLook }[] = [], done: THREE.BufferGeometry[] = [];
-  const clearGear = () => { gear?.dispose(); gear = null; slots.clear(); for (const g of done) g.dispose(); done = []; todo = []; };
+  // Bodenstücke des Gebiets: Beim Betreten entstehen sie in kleinen Schritten, fertig gehen sie Feld für Feld auf die Grafikkarte. Bis dahin und für Fremdes vertritt das Modell der Art.
+  const slots = new Map<string, number>(); let gear: SolidBatch | null = null, /** noch nicht ganz auf der Grafikkarte */ coming: SolidBatch | null = null, place = '', todo: { id: string; look: ItemLook }[] = [], done: THREE.BufferGeometry[] = [];
+  const clearGear = () => { gear?.dispose(); coming?.dispose(); gear = coming = null; slots.clear(); for (const g of done) g.dispose(); done = []; todo = []; };
   function stock(s: GameSession) {
     const region = s.state.spec.regionId, me = s.state.actors.find((a) => a.id === s.localId), cls = me?.setup?.classId; if (!cls) return; const key = `${region}|${cls}`;
     if (key !== place) { place = key; clearGear(); todo = localBases(stocked(region), cls).map((b) => ({ id: b.id, look: b.look!() })); }
-    if (!todo.length) return; const t = performance.now(); do { const e = todo.pop()!; slots.set(e.id, done.push(gearGeometry(e.look, done.length + 40)) - 1); } while (todo.length && performance.now() - t < STOCK_MS);
-    if (!todo.length) { gear = new SolidBatch(ctx, done, GEAR_CAP, ctx.q.tier === 'high'); gear.begin(); gear.end(); done = []; }
+    if (coming) { if (!coming.lay()) { gear = coming; coming = null; gear.begin(); } return; } if (!todo.length) return; const t = performance.now(); do { const e = todo.pop()!; slots.set(e.id, done.push(gearGeometry(e.look, done.length + 40)) - 1); } while (todo.length && performance.now() - t < STOCK_MS);
+    if (!todo.length) { coming = new SolidBatch(ctx, done, GEAR_CAP, ctx.q.tier === 'high'); done = []; }
   }
   const body = (l: Look, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, tint: THREE.Color) => { const k = gear && l.base ? slots.get(l.base) : undefined; if (k === undefined) solids.put(LOOT[l.model], x, y, z, ry, rx, rz, s, tint); else gear!.put(k, x, y, z, ry, rx, rz, s * 1.08, tint); };
   const live = new Map<number, Vis>(); let tick = 0;
