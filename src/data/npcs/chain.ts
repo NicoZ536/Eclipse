@@ -28,7 +28,7 @@ const CHAIN: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
       talk('talk_brannoc_chain', { needs: [B.keeper, 'talk_veyra_chain'], until: both }, {
         a: { tone: 'think', text: 'Ihr wollt die Kette hinauf. Dann müsst ihr etwas wissen. Mein Urgroßvater hat sie nicht allein gebaut.', options: [['Wer hat ihm geholfen?', 'kin']] },
         kin: { tone: 'sad', text: 'Sein Bruder Arnulf und dessen Tochter Frauke. Mein Urgroßvater ist gegangen, die beiden nicht. Bei uns zu Hause hat keiner über sie gesprochen.', options: [['Und jetzt hämmern sie da oben?', 'rings']] },
-        rings: { tone: 'neutral', text: 'Ja, ich erkenne den Takt. Der Geselle in den Aschelanden hat unten geflickt, die beiden flicken oben. An den Gliedern sind Ringe. Haltet euch daran fest, wenn die Kette rasselt. Und seid nicht zu grob zu ihnen.', options: [['Wir geben uns Mühe.']] },
+        rings: { tone: 'neutral', text: 'Das kann nur unsere Familie sein, ich erkenne den Takt. Der Geselle in den Aschelanden hat unten geflickt, die beiden flicken oben. An den Gliedern sind Ringe. Haltet euch daran fest, wenn die Kette rasselt. Und seid nicht zu grob zu ihnen.', options: [['Wir geben uns Mühe.']] },
       }),
       talk('talk_brannoc_chain_after', { needs: both }, {
         a: { tone: 'surprised', text: 'Ihr habt mit ihnen gesprochen. Wie waren sie?', options: [['Müde. Sie wollten alle beschützen.', 'sign'], ['Frauke lässt dich grüßen.', 'greet']] },

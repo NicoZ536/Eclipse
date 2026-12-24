@@ -88,18 +88,20 @@ export class NearButton implements HudPart {
   }
 }
 
-interface Note { el: HTMLElement; until: number }
+interface Note { el: HTMLElement; /** seit wann sie zu lesen ist */ since: number; until: number }
 /** Letzte Zeilen über dem Spiel, die von selbst verblassen. In der Zuflucht nur, was keine Sprechblase zeigen kann. */
 export class ChatLog implements HudPart {
   readonly el = h('div.soc-lines', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Nachrichten' }); private notes: Note[] = []; private off: () => void; private fresh: ChatLine[] = []; private rang = -9;
   constructor(private ui: Ui) { this.off = ui.app.social.on('line', (l) => { this.fresh.push(l); if (this.fresh.length > 8) this.fresh.shift(); }); }
   dispose() { this.off(); }
   slow(f: HudFrame) {
-    const { app } = this.ui, s = app.social, most = this.ui.phone ? 2 : 6;
-    for (const l of this.fresh.splice(0)) {
+    const { app } = this.ui, s = app.social, most = this.ui.phone ? (this.ui.portrait ? 1 : 2) : f.space.h < 45 * parseFloat(document.documentElement.style.fontSize || '16') ? 3 : 6; for (const n of this.notes) if (f.stage && this.ui.phone) { n.until += 0.1; n.since += 0.1; } // ein großer Titel verdeckt sie: Sie warten
+    // Auf dem Telefon ist nur für wenige Platz: Die nächste kommt, sobald man die älteste lesen konnte
+    while (this.fresh.length) {
+      if (this.ui.phone && this.notes.length >= most && f.now - this.notes[0]!.since < 2.6) break; const l = this.fresh.shift()!;
       if (!showsLine(l, s.muted, chatOn(app.settings))) continue; const own = isMine(l, s.party, app.account.state.name); if (!own && f.now - this.rang > 1) { this.rang = f.now; this.ui.audio.ui(l.quick ? 'ui_quick' : 'ui_message'); }
       if (f.s.state.run.phase === 'hub' && l.ch !== 'friend' && (own || s.visitors.some((v) => v.id === l.from.id))) continue; if (own && l.ch === 'friend') continue; const quick = l.quick ? QUICK[l.quick] : null, color = own ? 'var(--gold)' : nameColor(this.ui, l.from.id) ?? 'var(--moon)';
-      const el = h('p.soc-heard', { class: l.ch, style: `--c:${color}` }, l.ch === 'friend' ? icon('heart') : null, h('b', own ? 'Du' : l.from.name), ' ', quick?.text ?? shorten(l.text, this.ui.phone ? 80 : 160)); this.el.append(el); this.notes.push({ el, until: f.now + 6 + Math.min(4, l.text.length * 0.04) }); while (this.notes.length > most) this.notes.shift()!.el.remove();
+      const el = h('p.soc-heard', { class: l.ch, style: `--c:${color}` }, l.ch === 'friend' ? icon('heart') : null, h('b', own ? 'Du' : l.from.name), ' ', quick?.text ?? shorten(l.text, this.ui.phone ? 80 : 160)); this.el.append(el); f.space.stale = true; this.notes.push({ el, since: f.now, until: f.now + 6 + Math.min(4, l.text.length * 0.04) }); while (this.notes.length > most) this.notes.shift()!.el.remove();
     }
     for (const n of this.notes) setFlag(n.el, 'out', f.now > n.until); while (this.notes[0] && f.now > this.notes[0].until + 0.6) this.notes.shift()!.el.remove();
   }

@@ -47,6 +47,6 @@ function takeSea(w: World, a: Actor, raw: unknown): void {
 /** Auf See zählt der Sitz, nicht der Ort, den der Browser nennt. */
 export const seated = (w: World, a: Actor): boolean => { const b = boatOf(w); return b?.state === 1 && a.statuses.some((s) => s.id === 'aboard'); };
 export const seaCarry: Carry = {
-  id: 'sea', run: ['sea'], mem: ['lastPort', 'rowTold', 'tides', 'sail', 'seaSwift', 'seaTough', 'seaHold', 'perkTide'], hero: ['seaFlask', 'seaLight'], things: { boat: () => {}, landing: () => {}, signal_fire: () => {} }, /* richtet `take` selbst ein */
+  id: 'sea', run: ['sea'], mem: ['lastPort', 'rowTold', 'sail', 'seaSwift', 'seaTough', 'seaHold', 'perkTide'], hero: ['seaFlask', 'seaLight'], things: { boat: () => {}, landing: () => {}, signal_fire: () => {} }, /* richtet `take` selbst ein */
   give: (w, a) => giveSea(w, a) as Record<string, unknown> | null, take: (w, a, raw) => takeSea(w, a, raw),
 };
