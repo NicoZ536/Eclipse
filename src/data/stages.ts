@@ -125,3 +125,17 @@ export const MORNING = {
 /** Gebiete, die man „Am frühen Morgen“ bereisen kann, und der Merker im Spielstand, sobald dort eine Morgenaufgabe geschafft ist */
 export const EARLY_REGIONS: readonly RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 export const earlyFlag = (r: RegionId) => `early_${r}`;
+
+/**
+ * Wie stark die Gegner einer Etappe über ihr Level hinaus sind: Leben und Kraft. Eingestellt mit tests/stages.groups.ts (docs/befunde/schwierigkeit-etappen.md),
+ * damit keine Etappe leichter ist als die vorige. Level und Ausrüstung stehen oben, hier nur die Gegner.
+ */
+export interface Might { hp: number; power: number }
+export const MIGHT = {
+  region: { mistsea: { hp: 1.04, power: 1.04 }, undercity: { hp: 1.1, power: 1.12 }, morningland: { hp: 0.9, power: 0.87 } } as Partial<Record<RegionId, Might>>,
+  /** Wärter hinter vereisten Türen. Man betritt ihren Raum ausgeruht, darum schlagen sie härter zu als Gebietsbosse; die Kampflänge bleibt. */ warden: { hp: 1, power: 1.3 } as Might,
+  /** Hauptleute vom Jagdbrett; ihre Soldaten bleiben, wie sie sind */ captain: { hp: 1.1, power: 1.6 } as Might,
+  /** Ausnahmen: Hier wiegt schon die Regel des Kampfes schwer */
+  own: { cap_quarter: { hp: 1, power: 1.3 }, cap_twins: { hp: 1.05, power: 1.4 }, cap_ferryman: { hp: 1.1, power: 1.4 },
+    mill_warden: { hp: 1, power: 1 }, archive_warden: { hp: 1, power: 1.05 }, belfry_warden: { hp: 1, power: 1.1 }, kiln_warden: { hp: 1, power: 1.25 } } as Record<string, Might>,
+};

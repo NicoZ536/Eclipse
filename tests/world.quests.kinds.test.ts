@@ -67,8 +67,8 @@ describe('Eigenheiten', () => {
     QUEST_USE.salvage!.use(w, i, p); run(w, 0.1); expect(cart.data.call).toBe(true); p.x = p.px = cart.x + 1; p.z = p.pz = cart.z + 1; run(w, 0.2); expect(q.done).toBe(1); expect(cart.data.call).toBe(false); expect(i.data.y).toBeGreaterThan(0.3); expect(Math.hypot(i.x - cart.x, i.z - cart.z)).toBeLessThan(1); expect(i.prompt).toBe('');
     const sled = new World({ ...spec('ashlands', 5), quest: { id: 'ash_sled', kind: 'salvage', step: 'free', stage: 0, level: 17, site: 'a_haus' } }); sled.addPlayer(setupFor('guardian')); run(sled, 0.2); expect(sled.state.interactables.find((o) => o.data.goal)!.data.look).toBe('sled'); QUEST_USE.salvage!.use(sled, markThing(sled, 0)!, sled.players[0]!); sled.mem.fights = []; run(sled, 1); expect(sled.state.run.objective).toMatch(/Zum Schlitten damit|Überlebt/);
   });
-  it('Siegel: auch mitten im Kampf steht da, wie viele noch fehlen', () => {
-    let seen = false; playRun({ region: 'valtheris', seed: 101, cls: 'arcanist', maxMin: 6, quest: { ...kindSpec('seals', 'valtheris', 'v_koenig'), id: 'valtheris_seals' }, watch: (w) => { if (/^Überlebt – Welle \d von \d · Torsiegel [0-2]\/3$/.test(w.state.run.objective)) seen = true; } }); expect(seen).toBe(true);
+  it('Siegel: auch mitten im Kampf steht da, das wievielte es ist', () => {
+    let seen = false; playRun({ region: 'valtheris', seed: 101, cls: 'arcanist', maxMin: 6, quest: { ...kindSpec('seals', 'valtheris', 'v_koenig'), id: 'valtheris_seals' }, watch: (w) => { if (/^Wächter des (ersten|zweiten|dritten) Torsiegels: Welle \d von \d$/.test(w.state.run.objective)) seen = true; } }); expect(seen).toBe(true);
   });
   it('Gruppen treffen in Aufträgen auf kleinere Trupps, mit gleichen Klassen auf noch kleinere; freie Läufe und Einzelne nie', () => {
     const make = (list: ClassId[], region: RegionId, quest = true) => { const w = new World({ ...spec(region, 5), ...(quest ? { quest: kindSpec('traces', region, region === 'woods' ? 'w_hoefe' : 'a_haus') } : {}) }); for (const c of list) w.addPlayer(setupFor(c)); return w; }, all = [...CLASS_IDS], same: ClassId[] = ['shade', 'shade', 'shade', 'shade'];

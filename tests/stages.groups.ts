@@ -12,7 +12,7 @@ import { lamps } from '../src/sim/world/doors/archive';
 import { CAPTAINS } from '../src/data/hunts/captains';
 import { DOORS } from '../src/data/doors';
 import { usePace } from '../src/data/pace';
-import { EARLY_REGIONS, FROST } from '../src/data/stages';
+import { EARLY_REGIONS, FROST, MIGHT } from '../src/data/stages';
 import { InteractableHandlers, Regions } from '../src/sim/registry';
 import { World } from '../src/sim/World';
 import { annexOf, withDoor } from '../src/sim/world/gen/annex';
@@ -24,6 +24,8 @@ import { act, playRun } from './world.bot';
 import { spec } from './helpers';
 
 usePace(true);
+// MIGHT=captain:1.4:1.5,undercity:1.1:1 probiert andere Gegnerwerte (Leben, Kraft), ohne die Tabelle zu ändern
+for (const m of (process.env.MIGHT ?? '').split(',').filter(Boolean)) { const [id, hp, power] = m.split(':'), v = { hp: Number(hp), power: Number(power) }; if (id === 'captain' || id === 'warden') MIGHT[id] = v; else MIGHT.region[id as RegionId] = v; }
 const list = (v: string | undefined, d: string[]) => v?.split(',') ?? d, n = Number(process.env.N ?? 4), from = Number(process.env.FROM ?? 0), [part, parts] = (process.env.PART ?? '1/1').split('/').map(Number) as [number, number], up = Number(process.env.LEVEL ?? 0), gear = Number(process.env.GEAR ?? 1);
 const REGIONS: RegionId[] = ['frostcrown', 'lightsands', 'mistsea', 'undercity', 'morningland'], cases = list(process.env.CASE, ['gebiet', 'jagd', 'tuer', 'kette', 'morgen']), only = process.env.ONLY?.split(','), sizes = list(process.env.SIZE, ['1', '2', '3', '4', 'pair', 'same']);
 /** Gruppe des k-ten Laufs: Jede Klasse kommt gleich oft vor */

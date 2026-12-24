@@ -81,7 +81,7 @@ describe('Die Regeln', () => {
     expect(ev.some((e) => e.type === 'fx' && e.fx === 'warden_slip')).toBe(true); expect(boss.action?.id).toBe('stagger'); expect(blowOf(w, a, boss)).toBeGreaterThan(usual * 1.2); finish(w, a, boss); for (const l of ['ice_flood', 'bath_ice', 'bath_refuge', 'plinth_ice']) expect(looks(w, l), l).toHaveLength(0);
   });
   it('Badehaus: Es bleiben immer zwei Podeste frei', () => {
-    const { w, boss } = inside('bath', 1, 5, true); let most = 0; for (let i = 0; i < 90 * 60 && !boss.dead; i++) { if (i === 600) boss.hp = boss.stats.maxHp * 0.45; w.step(); w.drain(); most = Math.max(most, looks(w, 'plinth_ice').length); } expect(most).toBeGreaterThan(0); expect(most).toBeLessThanOrEqual(2);
+    const { w, boss } = inside('bath', 1, 5, true); let most = 0; for (let i = 0; i < 90 * 60 && !boss.dead; i++) { if (i === 600) boss.hp = boss.stats.maxHp * 0.45; for (const h of w.heroes) h.hp = h.stats.maxHp; w.step(); w.drain(); most = Math.max(most, looks(w, 'plinth_ice').length); } expect(most).toBeGreaterThan(0); expect(most).toBeLessThanOrEqual(2);
   });
   it('Bootshaus: Riss mit Vorlauf, dann ein Loch; wer hineingerät, steht am Rand im Raum wieder auf', () => {
     const { w, team, room, boss } = alone('boathouse'), h = team[0]!; run(w, INTRO); boss.mem.den = { x: room.x, z: room.z, r: room.r };

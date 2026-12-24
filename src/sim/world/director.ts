@@ -1,5 +1,6 @@
 /** Regie des Laufs: Begegnungsrhythmus, Siegel, Wegweiser, Bossauftritt, Belohnungen, Stimmung. */
-import { MINI_BOSS_IDS, STORY_BOSSES, type CompanionId, type DifficultyId, type MiniBossId } from '../../contracts/ids';
+import { CAPTAIN_IDS, MINI_BOSS_IDS, STORY_BOSSES, WARDEN_IDS, type CaptainId, type CompanionId, type DifficultyId, type MiniBossId, type WardenId } from '../../contracts/ids';
+import { MIGHT } from '../../data/stages';
 import type { Actor, MapRoom, SimEvent } from '../../contracts/sim';
 import type { World } from '../World';
 import { damp, dist2, hypot } from '../../core/math';
@@ -39,9 +40,12 @@ export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: n
   wanderer: { name: 'Wanderer', hp: 1, dmg: 1, level: 0, reward: 1 }, veteran: { name: 'Veteran', hp: 1.5, dmg: 1.35, level: 6, reward: 1.5 },
   nightmare: { name: 'Albtraum', hp: 2.3, dmg: 1.8, level: 14, reward: 2.2 }, eclipse: { name: 'Eclipse', hp: 3.4, dmg: 2.4, level: 24, reward: 3.2 },
 };
+/** Zuschlag der Etappe: Hauptleute und Wärter kämpfen in alten Gebieten, darum zählt bei ihnen, wer sie sind. */
+const mightOf = (w: World, a: Actor) => MIGHT.own[a.defId] ?? (WARDEN_IDS.includes(a.defId as WardenId) ? MIGHT.warden : CAPTAIN_IDS.includes(a.defId as CaptainId) ? MIGHT.captain : MIGHT.region[w.state.spec.regionId]);
 export function scaleEnemy(w: World, a: Actor) {
   const d = DIFFICULTY[w.state.spec.difficulty], k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1;
   a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1); a.stats.power *= party.foeDamage; a.stats.armor *= k;
+  const m = mightOf(w, a); if (m) { a.stats.maxHp = Math.round(a.stats.maxHp * m.hp); a.stats.power *= m.power; }
   if (a.elite.length) { a.scale *= 1.2; a.radius *= 1.15; a.maxPoise *= 2; a.poise = a.maxPoise; }
   a.mem.partyHp = party.foeHp; a.mem.partyDmg = party.foeDamage; a.mem.steady = a.boss || a.midboss ? 1 : party.foePoise; // Bosse: siehe Auftritt in ai/bosses/core
 }

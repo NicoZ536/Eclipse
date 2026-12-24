@@ -18,7 +18,7 @@ export const WORLD: Record<string, string> = {
   ...all('trägt handover.ts', 'lastKind pity talkTurn loreRead runes events storyBefore keysLeft level arrived spawned'),
   ...all('entsteht aus dem Spielstand der Figur', 'story reward synPower'),
   ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage lastTrace helped markRooms namedElite keepGate'),
-  ...all('Kampf oder Boss: nur in Ruhe zieht jemand um', 'fights order bossCheckT bossDown bossLock bossPhase intro introT introLine exit endingT firstWin ghostsFade snuffed rescueT squadKey squadOn wasGroup forsaken seal'),
+  ...all('Kampf oder Boss: nur in Ruhe zieht jemand um', 'fights order bossCheckT bossDown bossLock bossOrbs bossPhase intro introT introLine exit endingT firstWin ghostsFade snuffed rescueT squadKey squadOn wasGroup forsaken seal'),
   ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT huntAimT jobList jobSeen seaAim pierEarly tideTold doorLook'),
   ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
   ...all('laufende Nummern und offene Gespräche beginnen neu', 'serial talkSerial dialogs dialogLines lines calls'),
@@ -36,7 +36,7 @@ export const ACTOR: Record<string, string> = {
 
 /** `mem` der Heldenfigur, wie der Kampf es anlegt: Sperren und Zähler von Sekunden. Umgezogen wird in Ruhe, dann beginnen sie neu. */
 export const HERO = new RegExp(`^(${[
-  'bot\\w*', 'jam\\w*', 'b[A-Z]\\w*', 'g_\\w+', 'lg[A-Z]\\w*', 'ult\\w*', 'dodge\\w*', 'evade\\w*', 'last\\w+', 'buf\\w*', 'fxv?', 'sip', 'prev', 'row', 'cc', 'shy', 'dots', 'cost', 'lunge', 'givers', 'shieldT', 'poiseT', 'armored', 'threat', 'alert', 'outT', 'healAcc', 'interact\\w+', 'calmHp', 'guardT', 'winded', 'trapT', 'shadeTo', 'flask\\w*', 'parr\\w+',
+  'bot\\w*', 'jam\\w*', 'freed[XZ]', 'b[A-Z]\\w*', 'g_\\w+', 'lg[A-Z]\\w*', 'ult\\w*', 'dodge\\w*', 'evade\\w*', 'last\\w+', 'buf\\w*', 'fxv?', 'sip', 'prev', 'row', 'cc', 'shy', 'dots', 'cost', 'lunge', 'givers', 'shieldT', 'poiseT', 'armored', 'threat', 'alert', 'outT', 'healAcc', 'interact\\w+', 'calmHp', 'guardT', 'winded', 'trapT', 'shadeTo', 'flask\\w*', 'parr\\w+',
 ].join('|')})$`);
 
 /** Dinge: Der Typ verlangt jede Art. `simple` = steht in `SIMPLE` (handover.ts), `carry` = `things` eines Eintrags, `event` = Merker stehen neben dem Ereignis (`keep`), sonst der Grund. */
