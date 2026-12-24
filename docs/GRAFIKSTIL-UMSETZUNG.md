@@ -65,6 +65,7 @@ Bausteine in `src/render/figures/parts`; neue Modelle setzen daraus zusammen, wa
 - **Helle Plätze** (`fx/zonesMorning.ts`) sind Papierweiß mit Goldrand: Kreis mit Strahlenkranz, Streifen mit dem Schatten der Fenstersprossen. Sie liegen unter jeder Gefahrenfläche.
 - **Bedienbares trägt Gold:** Tuch und Laden zeigen eine goldene Sonne, und durch ihre Ritzen drückt Licht. Äpfel, Blumen und Ähren sind golden, weiß oder lavendelblau, nie rot. Blüten und Ähren tragen `SURF.air`, damit die Tuschekontur sie nicht zudeckt.
 - **Rand:** Obstbäume, Hecken und Feldmauern (`borders/morning.ts`), keine Ruinen.
+- **Gegner und Bosse** (`fx/zonesMorningFoes.ts`, `zonesMorningFoesGround.ts`, `morningFoeModels.ts`, `recipes/morningFoes.ts`): Jede Fläche zeigt ihren Stoff als Körper: Rollen, Tücher, Fäden, Teppiche, schwarzes Wachs, Stroh, Messing. Was nur anzeigt (`still`), trägt Pflaume, Leinen oder Messing. Folgen mehrere Flächen aufeinander, bleiben die späteren blasse Schraffur, bis sie an der Reihe sind (`late` in `zonesLooks.ts`: Teppiche, blinde Hiebe). Auf hellen Plätzen verschwinden Körper unter 0,4 m Höhe im Bodenbild, darum hängen Fäden dort höher und sind bernsteinfarben.
 
 ## Effekte und Bossbewegung
 - **Stoff statt Leuchten:** Effekte sind gezeichnete Körper mit Tuschekontur und zwei Lichtstufen (Brocken, Splitter, Wellenkämme, Staubschwaden, Bodenrisse, Schnittbögen). Leuchten bleibt dem Kern vorbehalten. Ein Treffer ist nach Bruchteilen einer Sekunde vorbei, liegen bleiben nur Spuren am Boden.
