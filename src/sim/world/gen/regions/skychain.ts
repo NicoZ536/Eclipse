@@ -33,7 +33,7 @@ const rim = (x: RoomCtx, n: number, kinds: (Parameters<Stage['put']>[0] | null)[
 // ------------------------------------------------------------ Kleine Szenen
 const tools = (s: Stage) => { s.paint(2.6, G.dirt, 0.6); s.put('table', 0, -0.8, 0.1); s.put('weapon_rack', -2.2, -0.9, 0.4); s.put('crate', 1.9, -1, 0.3); s.put('barrel', 2.3, 0.1); s.put('candles', 0.9, 0.5); };
 const spares = (s: Stage) => { s.put('chain_link', 0, -0.9, 0.3); s.put('chain_link', 2.3, -0.5, 1.2, { scale: 0.75 }); s.put('crate', -2, -0.6, 0.6); s.litter(['rubble'], 3, 1.6, 0, 0.6, { ...FLAT, scale: 0.5 }); };
-const bunks = (s: Stage) => { s.put('tent', 0, -1.2); s.put('straw_mat', -2.4, 0, 0.5); s.put('straw_mat', 2.3, 0.1, -0.4); s.put('lantern', 1.4, 0.8); s.put('urn', -1.5, 0.9); };
+const bunks = (s: Stage) => { s.put('tent', 0, -1.2); s.put('fur_rug', -2.4, 0, 0.5); s.put('fur_rug', 2.3, 0.1, -0.4); s.put('lantern', 1.4, 0.8); s.put('urn', -1.5, 0.9); };
 const fireplace = (s: Stage) => { s.paint(2.8, G.ash, 0.8); s.put('cold_forge', 0, -1.1); s.put('bellows', 2.4, -0.6, -0.5); s.put('barrel', -2.2, -0.4); s.put('brazier', -1.5, 0.9); };
 const winch = (s: Stage) => { s.put('gearwork', 0, -1); s.put('chain_pillar', -2.4, -0.7); s.put('crate', 2.1, -0.4, 0.4, { scale: 0.9 }); };
 const slag = (s: Stage) => { s.paint(3, G.ash, 1.2); s.put('obsidian', 0, -1.1, 0.2); s.put('obsidian', 1.7, -0.7, 1, { scale: 0.7 }); s.put('rubble', -1.7, -0.5); s.litter(['rubble', 'rock'], 4, 1.9, 0, 0.5, { ...FLAT, scale: 0.6 }); };

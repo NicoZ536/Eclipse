@@ -115,12 +115,12 @@ function leave(w: World) { const m = mem(w); m.phase = 'walk'; m.at++; ways(w); 
 
 // ------------------------------------------------------------ Ziel und Ende
 export function climbObjective(w: World) {
-  const m = mem(w), run = w.state.run, c = run.climb!, r = room(w, m.at), up = `${c.height} ${c.height === 1 ? 'Glied' : 'Glieder'} hoch`; run.goal = { x: r.x, z: r.z };
+  const m = mem(w), run = w.state.run, c = run.climb!, r = room(w, m.at); run.goal = { x: r.x, z: r.z };
   if (m.phase === 'fight') {
     if (m.task === 'bolts') { const l = boltsOf(w, r.id), n = loose(l); if (n < l.length || !m.fought) { const next = l.find((b) => b.state === 0); if (next) run.goal = { x: next.x, z: next.z }; run.objective = `${TASK_TEXT.bolts} (${n}/${l.length})`; return; } }
     const boss = w.state.actors.find((a) => !a.dead && a.boss && smithIds.includes(a.defId)); if (boss) run.goal = { x: boss.x, z: boss.z }; run.objective = boss ? `Besiegt ${boss.name.split(',')[0]}` : kindAt(r.id) === 'forge' ? 'Macht den Weg zum Amboss frei' : TASK_TEXT[m.task]; return;
   }
-  const rest = c.rest && m.rests > 0; run.objective = m.phase === 'rest' ? 'Ruht euch aus und entscheidet, wie es weitergeht' : rest ? `Steigt weiter oder kehrt heim · ${up}` : kindAt(r.id) === 'rest' ? `Geht zum Rastplatz · ${up}` : kindAt(r.id) === 'forge' ? `Geht zum Amboss · ${up}` : `Steigt zum nächsten Kettenglied · ${up}`;
+  const rest = c.rest && m.rests > 0; run.objective = m.phase === 'rest' ? 'Ruht euch aus und entscheidet, wie es weitergeht' : rest ? `Steigt weiter oder kehrt heim` : kindAt(r.id) === 'rest' ? `Geht zum Rastplatz` : kindAt(r.id) === 'forge' ? `Geht zum Amboss` : `Steigt zum nächsten Kettenglied`;
 }
 /** Nächster Raum für Wegweiser und Bots */
 export const climbTarget = (w: World): number => room(w, mem(w).at).id;
