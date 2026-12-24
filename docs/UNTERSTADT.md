@@ -10,7 +10,7 @@ Kennung des Gebiets: `undercity`. Schalter: `ON.undercity` in `src/data/stages.t
 4. Ratsherr Osric hat damals den Schlüssel umgedreht. Er bereute es, ging selbst hinunter und hält die Tür seitdem von innen zu, weil er sich vor der Rache der Leute fürchtet.
 5. Die Helden schließen auf. Die Leute wollen keine Rache, sie wollen nur hinaus.
 
-- **Warum jetzt:** Der Schlüssel zur Kellertür lag auf der letzten Insel (E6). Ein Schreiber des Rats hatte ihn auf der Flucht mitgenommen.
+- **Warum jetzt:** Ein Schreiber des Rats hatte den Schlüssel zur Kellertür auf der Flucht mitgenommen. Solange E6 fehlt, findet Ysolde ihn in einem alten Buch; mit E6 bringen die Helden ihn von der letzten Insel mit (dann Gespräch `talk_ysolde_underway` anpassen).
 - **Danach:** Maera verabschiedet die Toten. Ysolde schreibt die Namen auf, und damit ist ihr Buch fertig.
 - **Öffnet:** die Gänge. Die Leute haben hundert Jahre lang gegraben, um hinauszukommen.
 
@@ -82,5 +82,5 @@ Level 30 mit Kapiteln, 25 ohne. Tor: Boss `eclipse_heart`, solange E6 fehlt; dan
 Werkzeug: keins. Die Gänge sind die neue Möglichkeit.
 
 ## Gänge (zwei Gebiete in einem Lauf)
-Nach Osric bietet das Portal für jedes freie Gebiet „Durch den Gang weiter“ an. Fällt der erste Boss, öffnet sich statt des Ausgangs auch ein Gangeingang.
+Ist ein Gebietsboss besiegt und kennt man die Gänge (Osric einmal besiegt), öffnet sich neben dem Portal ein Gangeingang. Man wählt dort eines der verbundenen freien Gebiete.
 Dahinter liegt das zweite Gebiet: Segen, Tränke, Leben und Funde bleiben, die Gegner sind dort ein Level stärker. Gebiete, die unter der Erde verbunden sind, stehen in `src/data/tunnels.ts`.

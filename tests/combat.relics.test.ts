@@ -11,7 +11,7 @@ import { grantShield } from '../src/sim/combat/kit';
 import { buddy, cast, foe, has, input, run } from './combat.kit';
 import { about, block, dodge, factor, fx, guard, hit, kill, marathon, mean, parry, power, put, release, stage, strike, walk, weigh, type Scene } from './combat.relics.kit';
 
-const RELICS = LEGENDARIES.slice(LEGENDARIES.findIndex((l) => l.id === 'lg_oak_oath'));
+/** Einzelstücke der Unterstadt prüft combat.finds.under.test.ts */ const UNDER = ['lg_felt_soles', 'lg_crier_hat', 'lg_key_ring'], RELICS = LEGENDARIES.slice(LEGENDARIES.findIndex((l) => l.id === 'lg_oak_oath')).filter((l) => !UNDER.includes(l.id));
 const spec = (id: string) => LEGENDARIES.find((l) => l.id === id)!;
 const val = (id: string) => spec(id).value, part = (id: string) => val(id) / 100;
 const gear = (id: string | null, cls?: ClassId) => stage(id ? [{ id, value: val(id) }] : [], cls ?? (id ? spec(id).classes?.[0] : undefined));
@@ -202,7 +202,7 @@ const proofs: Record<string, () => void> = {
 /** Schaden eines Schlags von 10 gegen diesen Helden ohne weiteren Schutz */
 const strikeOf = (b: Actor) => 10 * (1 - b.stats.armor / (b.stats.armor + 60 + 12));
 
-it('deckt jedes Einzelstück der Erweiterung ab', () => { expect(RELICS).toHaveLength(LEGENDARIES.length - 21); expect(Object.keys(proofs).sort()).toEqual(RELICS.map((l) => l.id).sort()); for (const l of RELICS) expect(Object.keys(Effects.get(l.id)).length, l.id).toBeGreaterThan(1); });
+it('deckt jedes Einzelstück der Erweiterung ab', () => { expect(RELICS).toHaveLength(LEGENDARIES.filter((l) => !UNDER.includes(l.id)).length - 21); expect(Object.keys(proofs).sort()).toEqual(RELICS.map((l) => l.id).sort()); for (const l of RELICS) expect(Object.keys(Effects.get(l.id)).length, l.id).toBeGreaterThan(1); });
 describe('Wirkung in der Simulation', () => { for (const l of RELICS) it(`${l.item} (${l.id})`, () => proofs[l.id]!()); });
 
 /** Alles zugleich, auch die Sets und die Älteren: nichts löst sich gegenseitig endlos aus */

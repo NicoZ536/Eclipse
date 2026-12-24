@@ -3,11 +3,16 @@ import { UNDERCITY_READY } from '../stages';
 import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
 const after = { needs: [B.osric] }, rumor = { needs: [B.heart], until: B.osric };
-/** Der Schlüssel zur Kellertür: Ysolde erkennt das Wappen. */
+/** Der Schlüssel zur Kellertür: Ysolde erkennt das Wappen. Sobald es die Insel aus E6 gibt, bringen die Helden ihn selbst mit; bis dahin steckt er in einem Buch. */
 const WAY = talk('talk_ysolde_underway', { needs: [B.heart, 'talk_ysolde_after_heart'], until: B.osric }, {
-  a: { tone: 'surprised', text: 'Zeigt mir noch einmal den Schlüssel, den ihr auf der letzten Insel gefunden habt! Das ist das Wappen vom Rat der Stadt Valtheris.', options: [['Welche Tür öffnet er?', 'door']] },
+  a: { tone: 'surprised', text: 'Seht mal, was in einem alten Buch steckte: ein Schlüssel! Ein Schreiber hat ihn auf der Flucht mitgenommen. Das ist das Wappen vom Rat der Stadt Valtheris.', options: [['Welche Tür öffnet er?', 'door']] },
   door: { tone: 'think', text: 'Die Tür zu den tiefen Kellern. In Miras Wachbuch steht, dass vierhundert Leute entkommen sind. In meiner Liste der Bürger stehen aber vierhundertsechzig. Sechzig fehlen!', options: [['Sind sie noch dort unten?', 'help']] },
   help: { tone: 'sad', text: 'Ich fürchte, ja. Nach hundert Jahren im Dunkeln sehen sie nichts mehr, aber sie hören jeden Schritt. Geht leise! Wählt am Portal „Die Unterstadt von Valtheris“.', options: [['Wir schließen ihnen auf.']] },
+});
+/** Reesa schickt nach der Frostkrone weiter */
+const HINT = talk('talk_veyra_underway', { needs: [B.nurse, 'talk_veyra_after_heart'], until: B.osric }, {
+  a: { tone: 'surprised', text: 'Habt ihr schon mit Ysolde gesprochen? Sie hat einen alten Schlüssel gefunden und redet von nichts anderem mehr.', options: [['Wohin gehört er?', 'door']] },
+  door: { tone: 'think', text: 'Zu einer Kellertür tief unter der Stadt. Dahinter könnten noch Leute sein. Wählt am Portal „Die Unterstadt von Valtheris“, und passt auf euch auf!', options: [['Wir sehen nach.']] },
 });
 const UNDER: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   veyra: {
@@ -63,4 +68,4 @@ const UNDER: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   },
 };
 /** Hängt das Gespräch vor das letzte (es bleibt das letzte) und die Zeilen hinten an. */
-export const withUnder = (n: NpcDef): NpcDef => { const u = UNDERCITY_READY ? UNDER[n.id] : undefined; return u ? { ...n, talks: [...n.talks.slice(0, -1), ...(n.id === 'ysolde' ? [WAY] : []), u.talk, n.talks.at(-1)!], idle: [...n.idle, ...u.idle] } : n; };
+export const withUnder = (n: NpcDef): NpcDef => { const u = UNDERCITY_READY ? UNDER[n.id] : undefined; return u ? { ...n, talks: [...n.talks.slice(0, -1), ...(n.id === 'ysolde' ? [WAY] : n.id === 'veyra' ? [HINT] : []), u.talk, n.talks.at(-1)!], idle: [...n.idle, ...u.idle] } : n; };
