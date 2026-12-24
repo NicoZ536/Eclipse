@@ -13,7 +13,9 @@ usePace(true); const env = process.env, ALL = 'sleepers runner winch clues lever
 export const textFor = (kind: QuestKind, region: RegionId) => questsOf(CHAPTERS[region]!).find((t) => t.kind === kind) ?? Object.values(CHAPTERS).flatMap(questsOf).find((t) => t.kind === kind);
 export function playBeat(beat: string, kind: QuestKind, k: number, o: Partial<Parameters<typeof playRun>[0]> = {}) {
   const [region, site] = PLACES[k]!, t = textFor(kind, region), begun: Record<number, number> = {}, took: Record<number, number> = {}, own = kind === 'hunt' ? { foe: t?.foe } : {};
-  const r = playRun({ region, seed: 101, cls: 'guardian', maxMin: 14, level: Regions.get(region).level + (k > 1 ? 3 : 1), quest: kindSpec(kind, region, site, { beats: [beat, beat, beat], ...(t ? { id: t.id } : {}), ...own }), ...o, watch: (w, me, ev) => { for (const n of [0, 1, 2]) { const b = beatAt(w, n); if (b?.phase === 'run') begun[n] ??= w.state.time; if (b?.phase === 'done' && begun[n] !== undefined) took[n] ??= Math.round(w.state.time - begun[n]!); } o.watch?.(w, me, ev); } });
+  // Die Angaben des Textes gehören zu seinen eigenen Abläufen: Ein Name fürs Duell würde hier sonst zur Brut
+  const acts = t?.acts; if (t) delete t.acts; let r: ReturnType<typeof playRun>;
+  try { r = playRun({ region, seed: 101, cls: 'guardian', maxMin: 14, level: Regions.get(region).level + (k > 1 ? 3 : 1), quest: kindSpec(kind, region, site, { beats: [beat, beat, beat], ...(t ? { id: t.id } : {}), ...own }), ...o, watch: (w, me, ev) => { for (const n of [0, 1, 2]) { const b = beatAt(w, n); if (b?.phase === 'run') begun[n] ??= w.state.time; if (b?.phase === 'done' && begun[n] !== undefined) took[n] ??= Math.round(w.state.time - begun[n]!); } o.watch?.(w, me, ev); } }); } finally { if (t && acts) t.acts = acts; }
   return { r, took: Object.values(took) };
 }
 if (env.BEAT) {
