@@ -32,6 +32,7 @@ export const ACTOR: Record<string, string> = {
   ...all('Takt unter zwei Sekunden', 'frostT sunT treadT outT calmHp interactHeld interactLock lastHp insight din dinAt'),
   ...all('nur Gegner und Begleiter', 'odd alert awakened resting fell brain broken den freeSlots homeX homeZ life named order partyDmg partyHp place risen steady stoke trapSide wary target ear hunch lure lastX lastZ'),
   ...all('nach dem Umzug kommt die Warnung höchstens einmal früher', 'burnTold'),
+  ...all('folgt aus dem Aufbau des Helden', 'hush'), ...all('nur Gegner: Sekunden ohne ein Geräusch', 'lull'),
   ...all('nur Zonen', 'hit'), ...all('nur die erste Mission', 'prolog'),
 };
 

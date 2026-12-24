@@ -46,7 +46,7 @@ describe('Effektnamen', () => {
 /** Objektliteral um eine Fundstelle */
 function literal(t: string, i: number) { let a = i, b = i, d = 0; while (a > 0) { a--; if (t[a] === '}') d++; else if (t[a] === '{' && d-- === 0) break; } d = 0; while (b < t.length) { if (t[b] === '{') d++; else if (t[b] === '}' && d-- === 0) break; b++; } return t.slice(a, b); }
 /** Namen, die keine Zonen/Geschosse sind: Auftrittsarten, Tore, zerbrechliche Dinge, Waffen der Figuren */
-const OTHER = new Set(['trunk', 'cross', 'hidden', 'crate', 'barrel', 'none', 'summon', 'emerge', 'portal', 'thorns', 'portcullis', 'veil', 'fire', 'sword_shield', 'staff', 'soulstaff', 'bow', 'look', 'brazier', 'cart', 'log', 'rune_stone', /* Wegmarken der Geschichte */ 'bell_frame', 'urn', 'tide', /* Bedingung in light.ts, kein Aussehen */ 'sun_cloth']);
+const OTHER = new Set(['trunk', 'cross', 'hidden', 'crate', 'barrel', 'none', 'summon', 'emerge', 'portal', 'thorns', 'portcullis', 'veil', 'fire', 'sword_shield', 'staff', 'soulstaff', 'bow', 'look', 'brazier', 'cart', 'log', 'rune_stone', /* Dinge der Aufträge: Schlitten, Schneewehe, Kerzenwand, Handglocke */ 'sled', 'snow_drift', 'candle_wall', 'handbell', /* Wegmarken der Geschichte */ 'bell_frame', 'urn', 'tide', /* Bedingung in light.ts, kein Aussehen */ 'sun_cloth']);
 describe('Darstellungsnamen', () => {
   it('jede Zone und jedes Geschoss hat eine eigene Zuordnung', () => {
     const zones = new Set<string>(), shots = new Set<string>(), either = new Set<string>();

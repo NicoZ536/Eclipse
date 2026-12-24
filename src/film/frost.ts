@@ -27,7 +27,7 @@ const OPEN: Script = {
 const CLOSE: Script = {
   id: 'f_close', cuts: cutList([['p4', 1, 'pass', 7.6], ['p5', 2, 'pass', 7.2], ['s9', 3, 'court', 8]]), dur: 23.3, hold: 21.4, handover: 22.8, bars: 0.4, soft: 1.1, voice: [],
   captions: [
-    { from: 1.1, to: 4.1, text: 'Edda muss kein Feuer mehr holen.' }, { from: 4.15, to: 7.3, text: 'Sie schenkt euch die Laterne, die einmal Linn gehört hat.' },
+    { from: 1.1, to: 4.1, text: 'Linns Schlitten ist da. Edda muss kein Feuer mehr holen.' }, { from: 4.15, to: 7.3, text: 'Sie schenkt euch die Laterne, die einmal Linn gehört hat.' },
     { from: 8.2, to: 11.2, text: 'In der Frostkrone brennt wieder Licht.' }, { from: 11.25, to: 14.5, text: 'Der Schneesturm hört auf, zum ersten Mal seit hundert Jahren.' },
     { from: 15.8, to: 18.6, text: 'Auch vor eurer Mauer schmilzt der letzte Schnee.' }, { from: 18.65, to: 22, text: 'Der Winter, in dem Linn erfroren ist, ist endlich vorbei.' },
   ],
