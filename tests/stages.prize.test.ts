@@ -5,8 +5,6 @@ import { spec } from './helpers';
 import { CLASS_IDS, SMITH_IDS, type RegionId } from '../src/contracts/ids';
 import type { ItemInstance } from '../src/contracts/meta';
 import { Rng } from '../src/core/rng';
-import { generateItem } from '../src/data/items';
-import type { Source } from '../src/data/items/sources';
 import { SETS } from '../src/data/legendaries';
 import { LEGENDARIES } from '../src/data/legendaryIds';
 import { usePace, xpForLevel } from '../src/data/pace';
@@ -37,13 +35,10 @@ describe('Erster Sieg', () => {
 describe('Truhe am Ziel', () => {
   const chest = (region: RegionId, seed: number, difficulty: 'wanderer' | 'nightmare' = 'wanderer') => { const w = new World({ ...spec(region, 3), difficulty }), { p, c } = hero({ level: 30 }), s = buildSetup(p, c); s.wants = { ...s.wants!, slot: 'helm' }; const a = w.addPlayer(s); w.rng = new Rng(seed); w.state.pickups = []; rollChest(w, a.id, 4, a.x, a.z); return w.state.pickups.find((k) => k.item)!.item!; };
   it('passt nach Kapitel 5 an den schwächsten Platz und ist mindestens episch; schwerere Grade bringen öfter Besonderes', () => {
-    const count = (d: 'wanderer' | 'nightmare') => { let n = 0; for (let s = 1; s <= 60; s++) { const i = chest('mistsea', s, d); expect(i.slot).toBe('helm'); expect(['epic', 'legendary', 'mythic']).toContain(i.rarity); if (i.rarity !== 'epic') { n++; expect(i.legendary || i.setId, 'hat eine Wirkung').toBeTruthy(); } } return n; };
+    const count = (d: 'wanderer' | 'nightmare') => { let n = 0; for (let s = 1; s <= 60; s++) { const i = chest('mistsea', s, d); expect(i.slot).toBe('helm'); expect(['epic', 'legendary', 'mythic']).toContain(i.rarity); if (i.rarity !== 'epic') { n++; expect(i.legendary || i.setId || i.rarity === 'mythic', 'hat eine Wirkung oder ist mythisch').toBeTruthy(); } } return n; };
     const easy = count('wanderer'), hard = count('nightmare'); expect(easy).toBeGreaterThan(18); expect(easy).toBeLessThan(48); expect(hard).toBeGreaterThan(easy);
   }, 60_000);
   it('in den Gebieten der Kapitel bleibt der Platz Zufall', () => { const slots = new Set(Array.from({ length: 20 }, (_, s) => chest('citadel', s + 1).slot)); expect(slots.size).toBeGreaterThan(3); });
-  it('ein mythischer Fund für einen Platz ohne mythisches Stück hat trotzdem eine Wirkung', () => {
-    for (const slot of ['helm', 'chest', 'gloves', 'legs', 'boots', 'amulet', 'ring'] as const) for (let s = 1; s <= 12; s++) { const i = generateItem(new Rng(s), { itemLevel: 30, classId: 'guardian', slot, rarity: 'mythic', at: ['woods'] as Source[] }); expect(i.legendary || i.setId, `${slot} ${s}`).toBeTruthy(); }
-  });
 });
 
 it('Gegner tragen die Härte ihres Gebiets, die der Kapitel nicht', () => {
