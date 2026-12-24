@@ -16,11 +16,12 @@ const BUCKET = 4;
 /** Belegte Umrisse einer Karte, nach Nachbarschaft sortiert */
 export class Taken {
   private cells = new Map<number, Spot[]>();
+  constructor(/** geduldete gemeinsame Fläche in m² */ private readonly touch?: number) {}
   add(s: Spot) { const r = s.shape.reach * s.scale; for (let x = Math.floor((s.x - r) / BUCKET); x <= Math.floor((s.x + r) / BUCKET); x++) for (let z = Math.floor((s.z - r) / BUCKET); z <= Math.floor((s.z + r) / BUCKET); z++) { const k = (x + 64) * 4096 + z + 64, l = this.cells.get(k); if (l) l.push(s); else this.cells.set(k, [s]); } }
   /** Wer steht im Weg? `skip` = gehört dazu */
   hit(s: Spot, skip?: (o: Spot) => boolean): Spot | null {
     const r = s.shape.reach * s.scale, x0 = Math.floor((s.x - r) / BUCKET), x1 = Math.floor((s.x + r) / BUCKET), z0 = Math.floor((s.z - r) / BUCKET), z1 = Math.floor((s.z + r) / BUCKET), many = x1 > x0 || z1 > z0, seen: Spot[] = [];
-    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (const o of this.cells.get((x + 64) * 4096 + z + 64) ?? []) { if (many) { if (seen.includes(o)) continue; seen.push(o); } if (!skip?.(o) && jammed(s, o)) return o; }
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (const o of this.cells.get((x + 64) * 4096 + z + 64) ?? []) { if (many) { if (seen.includes(o)) continue; seen.push(o); } if (!skip?.(o) && jammed(s, o, this.touch)) return o; }
     return null;
   }
 }
@@ -41,7 +42,7 @@ const FIXED = /^(b_|lighthouse$|farmhouse$|buried_colossus$|wind_stone$|giant_ri
 const RINGS = [0.25, 0.5, 0.75, 1, 1.3, 1.6, 2, 2.5, 3, 3.6, 4.3, 5], TURNS = 14, /** so weit rückt eine Requisite, ein Krug */ FAR = 5, NEAR = 2.5;
 
 export function makeRoom(g: Ground, y: Yard, o: { /** bleibt in jedem Fall stehen */ keep?: (p: PropPlacement) => boolean; /** nur rund um diese Stellen, auf einer sonst fertigen Karte: Was dort im Weg ist, entfällt, statt zu rücken */ around?: readonly { x: number; z: number }[]; /** Von Hand gebauter Ort: höchstens so weit rücken, und wer nicht weicht, bleibt stehen */ handmade?: number; /** davon nur eine Handbreit: Unter diesem Bild liegt ein Körper, den es verdecken muss */ pinned?: (p: PropPlacement) => boolean; /** runde Plätze, die frei bleiben */ blocks?: readonly { x: number; z: number; r: number }[] } = {}): { moved: Set<PropPlacement>; gone: number } {
-  const taken = new Taken(), things = y.interactables, stats = { moved: new Set<PropPlacement>(), gone: 0 }, cell = (x: number, z: number) => Math.floor(z) * g.w + Math.floor(x), lamps = new Map<string, LightPlacement[]>(), at = (p: { x: number; z: number }) => `${p.x},${p.z}`;
+  const taken = new Taken(o.handmade ? 0.05 : undefined) /* von Hand Gesetztes darf sich berühren */, things = y.interactables, stats = { moved: new Set<PropPlacement>(), gone: 0 }, cell = (x: number, z: number) => Math.floor(z) * g.w + Math.floor(x), lamps = new Map<string, LightPlacement[]>(), at = (p: { x: number; z: number }) => `${p.x},${p.z}`;
   for (const l of y.lights) { const k = at(l), q = lamps.get(k); if (q) q.push(l); else lamps.set(k, [l]); }
   const dark = new Set<LightPlacement>(), shift = (p: { x: number; z: number }, to: { x: number; z: number } | null) => { for (const l of lamps.get(at(p)) ?? []) { if (to) { l.x = to.x; l.z = to.z; } else dark.add(l); } };
   /** Nächster freier Platz auf gleichem Grund; auf Laufwege und vor Objekte rückt nichts */

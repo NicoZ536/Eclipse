@@ -17,14 +17,14 @@ import { solidAt } from '../src/sim/movement';
 import type { World } from '../src/sim/World';
 import { run, world } from './helpers';
 import { outline, shareOf, table, thingRows } from '../tools/outlines';
-import { clashes, name, tell, thingsOf, type Clash } from './overlap.kit';
+import { buried, clashes, name, tell, thingsOf, type Clash } from './overlap.kit';
 import { allCases, hubCases, prologCases, questCases, regionCases, type Case } from './overlap.maps';
 
 /** Tiefer als das darf auf keiner Karte etwas stecken (gemeinsame Fläche, m²) */ const DEEP = 0.4;
 /** So viele knappe Berührungen je Karte sind hinzunehmen: Das Raster des Kartenbaus ist gröber als das Modell */ const FEW = 0.6;
-const measure = (c: Case): { map: LevelMap; list: Clash[] } => { const map = generateLevel(c.spec); return { map, list: clashes(thingsOf(map).things) }; };
+const measure = (c: Case): { map: LevelMap; list: Clash[]; sunk: string[] } => { const map = generateLevel(c.spec), { things, field } = thingsOf(map); return { map, list: clashes(things), sunk: buried(things, field).map((b) => `${name(b.t)} bei ${b.t.x.toFixed(1)},${b.t.z.toFixed(1)}`) }; };
 function check(cases: Case[]) {
-  const all: string[] = [], deep: string[] = []; for (const c of cases) { const { map, list } = measure(c); for (const q of list) { const t = `${c.name}: ${tell(map, q)}`; all.push(t); if (q.area > DEEP) deep.push(t); } }
+  const all: string[] = [], deep: string[] = []; for (const c of cases) { const { map, list, sunk } = measure(c); expect(sunk, `${c.name}: im Gelände`).toEqual([]); for (const q of list) { const t = `${c.name}: ${tell(map, q)}`; all.push(t); if (q.area > DEEP) deep.push(t); } }
   expect(deep).toEqual([]); expect(all.length, all.join('\n')).toBeLessThanOrEqual(cases.length * FEW);
 }
 

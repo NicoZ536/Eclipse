@@ -68,4 +68,4 @@ export function shared(a: Spot, b: Spot): number {
   return n * (SIZE * a.scale) ** 2;
 }
 /** Stecken die beiden ineinander? */
-export const jammed = (a: Spot, b: Spot): boolean => (a.thing || b.thing || !mingles(a.kind, b.kind, !!(a.edge || b.edge))) && shared(a, b) > TOUCH;
+export const jammed = (a: Spot, b: Spot, touch = TOUCH): boolean => (a.thing || b.thing || !mingles(a.kind, b.kind, !!(a.edge || b.edge))) && shared(a, b) > touch;
