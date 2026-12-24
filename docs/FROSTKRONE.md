@@ -33,6 +33,11 @@ Weile stärker. Radius der Wärme 5 m. Gegner können Schalen löschen.
   1 ordentlich und ruhig; 2 Haube fort, Haar und Rock wehen im Sturm, Eis wächst am Saum; 3 sie presst die Decke an sich, die Laterne ist aufgebrochen, Feuer schlägt heraus.
   Bewegungen: sweep (Laterne schwingen), slam (Stab aufstoßen), castGround, castUp, channel (Wiegenlied), summon (ruft die Hunde), throw, roar, stagger, death.
 
+## Kapitel
+Fünf Abschnitte bis zu Edda, danach freie Expeditionen: `docs/befunde/kapitel-frostkrone.md`. Aufträge in `src/data/chapters/frostcrown.ts`, Gespräche in `src/data/story/chapters/frostcrown.ts`.
+**Schlittenzug** (`src/data/quests/sled.ts`): Der Ofen ist ein wandernder Wärmekreis (Zone `sled_stove`, Schlagwort `warmth`). Was der Schlitten zeigt (Glut, Holz, wer zieht), steht in seinen `data`-Feldern.
+**Belohnungen** wirken in `src/sim/world/cold.ts` (`PERK`): Stiefel, Handschuhe, Zunder, Schal, Suppe.
+
 ## Karte
 Bausteine: siehe `gen/regions/types.ts`; `mini` ist der Siegelraum von Halvar. Feuerschalen: Start 1 (brennt), je Kampf- und Siegelraum 1 bis 2 (kalt), Lager 0,
 auf langen Hauptwegen je eine, Bossarena genau 4 bei 0,62 r im Kreuz mit `data: { arena: true }`.
