@@ -40,8 +40,8 @@ export const MORNING_READY: boolean = upTo(8);
  */
 export interface Grit { hp: number; power: number; reward: number; /** Aussicht, dass der gezielte Fund am Ziel ein Einzelstück oder Set-Teil ist; sonst ist er episch. Jeder Grad bringt ein Fünftel mehr */ prize: number }
 export const GRIT: Partial<Record<RegionId, Grit>> = {
-  frostcrown: { hp: 1.4, power: 1.35, reward: 1.1, prize: 0.35 }, lightsands: { hp: 2.6, power: 2.4, reward: 1.2, prize: 0.5 }, skychain: { hp: 2.5, power: 2, reward: 1.2, prize: 0.25 },
-  mistsea: { hp: 2.5, power: 2.7, reward: 1.3, prize: 0.5 }, undercity: { hp: 2.5, power: 2.9, reward: 1.35, prize: 0.5 }, morningland: { hp: 2.4, power: 2.6, reward: 1.4, prize: 0.6 },
+  frostcrown: { hp: 1.4, power: 1.35, reward: 1.1, prize: 0.35 }, lightsands: { hp: 2.6, power: 2.3, reward: 1.2, prize: 0.5 }, skychain: { hp: 2.5, power: 2.25, reward: 1.2, prize: 0.25 },
+  mistsea: { hp: 2.5, power: 2.5, reward: 1.3, prize: 0.5 }, undercity: { hp: 2.5, power: 2.6, reward: 1.35, prize: 0.5 }, morningland: { hp: 2.5, power: 2.6, reward: 1.4, prize: 0.6 },
 };
 /**
  * Kapitel nach dem Ende (docs/befunde/kapitel-frostkrone.md): fünfzehn Läufe statt zwei. Damit Level 30 trotzdem erst in den letzten Etappen kommt, bringt jeder Auftrag nur `xp` der üblichen Erfahrung; das gilt auch für seine Rückwege in alte Gebiete.
