@@ -11,7 +11,7 @@ import { battle, running, say, troops } from './kit';
 reg(Summons, { id: 'beat_friend', name: 'Verbündeter', brain: 'summon_melee', hp: 260, power: 0.62, speed: 5.6, radius: 0.45, scale: 1, life: 1e9, abilities: ['sg_guard', 'sg_strike'] });
 const nameOf = (b: Beat) => b.opts.name ?? b.looks.friend;
 /** Stellt ihn auf; geht sein Anführer, folgt er dem nächsten Helden. */
-function call(w: World, b: Beat, x: number, z: number, share = 1) { const lead = w.players.find((p) => w.isAlive(p)) ?? w.players[0]; if (!lead) return; const a = w.spawnSummon('beat_friend', lead, x, z); a.name = nameOf(b); a.npc = b.opts.npc ?? b.looks.npc; a.stats.maxHp = Math.round(lead.stats.maxHp * 1.5); a.hp = a.stats.maxHp * share; b.mem.id = a.id; b.mem.down = undefined; }
+function call(w: World, b: Beat, x: number, z: number, share = 1) { const lead = w.players.find((p) => w.isAlive(p)) ?? w.players[0]; if (!lead) return; const a = w.spawnSummon('beat_friend', lead, x, z); a.name = nameOf(b); a.npc = b.opts.npc ?? b.looks.npc; a.stats.maxHp = Math.round(lead.stats.maxHp * 2.4); a.hp = a.stats.maxHp * share; b.mem.id = a.id; b.mem.down = undefined; }
 function tend(w: World, b: Beat, dt: number) {
   const a = w.actor(b.mem.id); if (a && !a.dead) { b.mem.at = { x: a.x, z: a.z }; if (!w.players.some((p) => p.id === a.ownerId)) a.ownerId = w.players.find((p) => w.isAlive(p))?.id ?? a.ownerId; if (!w.nearest(a.x, a.z, 14, (o) => o.team === 'foes' && !!o.mem.alert)) a.hp = Math.min(a.stats.maxHp, a.hp + a.stats.maxHp * 0.05 * dt); return true; }
   return false;
@@ -20,7 +20,7 @@ addBeat('ally', {
   near: 6,
   start(w, b) {
     const t = targetOf(w, b) ?? b.room, p = w.freeSpot((t.x + b.room.x) / 2, (t.z + b.room.z) / 2, 0.5); call(w, b, p.x, p.z); say(w, b.opts.call ?? `${nameOf(b)} kämpft dort allein. Helft!`, 'info');
-    battle(w, b, troops(w, b, 0.9, 0.75), { onSpawn: (_w, a, k) => { a.mem.alert = true; if (k % 2 === 0) a.mem.threat = { [b.mem.id]: 30 }; } });
+    battle(w, b, troops(w, b, 0.9, 0.75), { onSpawn: (_w, a, k) => { a.mem.alert = true; if (k % 3 === 0) a.mem.threat = { [b.mem.id]: 30 }; } });
   },
   update(w, b, dt) {
     const up = tend(w, b, dt); if (!up && !b.mem.down) { b.mem.down = true; say(w, `${nameOf(b)} ist gestürzt. Besiegt zuerst die Gegner!`, 'bad'); } if (b.quarry || running(w, b)) return;
