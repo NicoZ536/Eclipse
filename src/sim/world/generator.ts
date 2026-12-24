@@ -21,6 +21,7 @@ import { withDoor } from './gen/annex';
 import { generateSea } from './gen/sea';
 import { DOORS_READY } from '../../data/doors';
 import { questText } from '../../data/chapters';
+import { beatWays } from './quests/beatmap';
 import { openView, placeMark, planQuest, questSite } from './quests/map';
 
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
@@ -67,8 +68,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   const homes = Object.values(g.sides).flatMap((l) => l!.filter((m) => m.home)), homeOf = (r: GenRoom) => { const id = sides.get(r.id)?.event?.id; return id ? homes.find((m) => m.home === id) : undefined; };
   const pick = (r: GenRoom): RoomModule => r.slot === 'fight' ? fight(r.depth) : r.slot === 'key' ? key(r.depth) : r.slot === 'side' ? homeOf(r) ?? side.get(r.type)!(r.depth) : g[r.slot];
   const den = g.mini ? plan.rooms.filter((r) => r.slot === 'key').reduce((a, b) => (b.depth > a.depth ? b : a)) : null; if (den) den.tags.push(`mini:${g.mini!.boss}`);
-  const own = g.own?.[plan.layout]?.rooms, keyOf = new Map(Object.entries(plan.byKey).map(([k, r]) => [r, k]));
-  const mods = new Map(plan.rooms.map((r) => { const m = own?.[keyOf.get(r)!] ?? (r === den ? g.mini! : themed[marks.indexOf(r)] ?? pick(r)); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
+  const mods = new Map(plan.rooms.map((r) => { const m = r === den ? g.mini! : g.module?.(plan, r) ?? themed[marks.indexOf(r)] ?? pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
 
   // Laufwege freihalten: Verbindungen bis zur Raummitte, Ring um Wahrzeichen, freie Kampffläche
   for (const l of plan.links) c.keepPath(l.pts, l.kind === 'secret' ? 1.2 : 1.6);
@@ -86,7 +86,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   }
   sprinkle(c, plan, ctx, region);
   g.finish(c, plan); if (site) openView(c);
-  finalize(c, plan, g.gate, g.base); c.tone(...g.glow);
+  finalize(c, plan, g.gate, g.base); if (site) beatWays(spec.quest!, region, c, plan, marks, plan.byKey[site.end] ?? plan.start); c.tone(...g.glow);
 
   const s = plan.start, b = plan.boss, first = plan.rooms[s.links[0]!]!;
   return {

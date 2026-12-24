@@ -8,7 +8,7 @@ import './handlers';
 /** Nächstes benutzbares Objekt – auch von der UI für die Aktionsanzeige verwendet (nur `state`-Daten nötig). */
 export function nearestInteractable(list: Interactable[], x: number, z: number): Interactable | null {
   let best: Interactable | null = null, bd = Infinity;
-  for (const i of list) { if (i.state === 2 || !i.prompt) continue; const d = dist(i.x, i.z, x, z) - i.radius; if (d < 1.4 && d < bd) { bd = d; best = i; } }
+  for (const i of list) { if (i.state === 2 || !i.prompt || i.data.wait /* erst ist der Ablauf dran (quests/beats) */) continue; const d = dist(i.x, i.z, x, z) - i.radius; if (d < 1.4 && d < bd) { bd = d; best = i; } }
   return best;
 }
 /** Hände je Objekt in diesem Tick: Ab der dritten geht es nicht mehr schneller. */ const hands = new Map<number, number>();

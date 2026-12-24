@@ -1,6 +1,6 @@
 /** Was mit den Kapiteln in die Zuflucht einzieht (sim/world/gen/hub_life): Vorräte, Werkplätze, Leinen und Festliches. */
 import { flutter, swing, taut } from '../core/move';
-import { box, lathe, Part, tube, type V3 } from '../geo/Part';
+import { box, lathe, Part, plate, tube, type V3 } from '../geo/Part';
 import { gear, iron, sack, taper } from './campGear';
 import type { Kit } from './kit';
 import { beam, carved, rope, timber } from './stonework';
@@ -16,6 +16,16 @@ function span(k: Kit, half: number, h: number, sag: number) {
   k.add(rope(a, b, sag, 0.02), { c: '#8a7450', lo: '#4a3c28', move: taut(a, b, 0.05) }); return (t: number): V3 => [-half + t * 2 * half, h - Math.sin(t * Math.PI) * sag, 0];
 }
 
+/** Brannocs Amboss auf dem Eichenklotz, Horn nach +x; die Bahn liegt bei y = 0,64, dort trifft sein Hammer (figures/anim/trades.ts). Mit dem Ausbau kommen Reifen, Zange und blanker Stahl. */
+gear('anvil', 4, (k, v) => {
+  const W = k.wood({ c: '#8a6242', lo: '#3f2a1c' }), M = k.metal({ c: ['#6c7380', '#757d8b', '#808a99', '#97a3b6'][v]!, lo: '#2b2d37', edge: 1 }), band = v > 2 ? k.metal({ c: '#c9a45a', lo: '#5a4220' }) : iron(k), S = 1.14;
+  k.add(lathe([[0.37, -0.05], [0.33, 0.06], [0.31, 0.28], [0.3, 0.29]], 9, v ? 0.04 : 0.09), W); if (!v) k.add(box(0.05, 0.2, 0.02, 0.005).rotZ(0.15).move(0.08, 0.04, 0.32), iron(k)); // gesprungener Klotz, notdürftig geklammert
+  for (const y of v > 1 ? [0.07, 0.21] : v ? [0.18] : []) k.add(lathe([[0.335, y - 0.025], [0.345, y], [0.335, y + 0.025]], 9, 0, false), band);
+  k.add(plate([[-0.25, 0], [0.25, 0], [0.18, 0.07], [0.12, 0.12], [0.15, 0.18], [0.28, 0.2], [0.55, 0.27], [0.58, 0.3], [0.28, 0.32], [-0.34, 0.32], [-0.36, 0.2], [-0.15, 0.18], [-0.12, 0.12], [-0.18, 0.07]], 0.27, 0.025).map((x, y, z) => [x * S, y * 1.09, x > 0.27 ? z * Math.max(0.16, 1 - (x - 0.27) * 2.7) : y > 0.19 ? z * 1.1 : z]).move(0, 0.29, 0), M);
+  // Glühendes Stück: liegt quer zur Bahn unter dem Hammer, das dunkle Ende zeigt zum Schmied
+  const bar = (len: number, z: number, h: number) => box(0.075, h, len, 0.012).move(0, 0.638, z).rotY(1.05); k.add(bar(0.3, -0.02, 0.045), k.glow('#ff9a35', 1, { flicker: true })); k.add(bar(0.16, -0.24, 0.042), k.glow('#c2401a', 0.8)); k.add(bar(0.25, -0.44, 0.04), iron(k));
+  if (v > 1) for (const s of [-1, 1]) k.add(tube([[-0.33, 0.02, 0.2 + s * 0.05], [-0.37, 0.24, 0.12 + s * 0.02], [-0.35, 0.42, 0.06 - s * 0.05], [-0.33, 0.5, 0.05 - s * 0.02]], [0.017], 5), iron(k)); // Zange lehnt am Klotz
+});
 /** Gespaltenes Holz, ordentlich unter einem kleinen Dach */
 gear('woodpile', 2, (k, v) => {
   const W = timber(k), n = 7, cut = k.wood({ c: '#c79a62', lo: '#7a5634' }), bark = k.bark();

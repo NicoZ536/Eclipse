@@ -120,7 +120,7 @@ const arena: RoomModule = {
 };
 const PLACES = sanctumPlaces(arena);
 export const sanctum: RegionGen = {
-  extra, own: PLACES,
+  extra, module: (p, r) => PLACES[p.layout]?.rooms[Object.keys(p.byKey).find((k) => p.byKey[k] === r)!],
   glow: ['#ffc070', '#4aa8ff'],
   route: 'straight', base: SOLID.water, ground: G.stone, gate: 'veil', fights, keys,
   land(c, p) {
