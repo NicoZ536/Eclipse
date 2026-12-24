@@ -24,8 +24,8 @@ import { ARENA, worldCues } from './worldCues';
 
 /** Klangregie der Welt: Quellen (sources), Zufall und Wetter (scatter), Heimatbasis (hub), Schritte (steps), Beute und Truhen (finds), Ereignisse (worldCues). */
 export class WorldPart implements Part {
-  private feet = new Footwork(); private gates: Cue[] = []; private scatter = new Scatter(); private sources = new Sources(hubSources); private hub = new HubLife(); private finds = new Finds(); private quests = new Quests(); private rowing = new Rowing(); private guests = new Guests(); /** Stufe jedes Helden */ private levels = new Map<number, number>(); private locked = false; private now = 0; /** bekannte Heimwege; `gone`: schon einmal nachgesehen */ private doors = new Set<number>(); private gone = false; private coins = { at: -99, n: 0 };
-  reset() { this.feet.reset(); this.gates = []; this.scatter.reset(); this.sources.reset(); this.hub.reset(); this.finds.reset(); this.quests.reset(); this.rowing.reset(); this.guests.reset(); this.levels.clear(); this.locked = false; this.doors.clear(); this.gone = false; this.coins = { at: -99, n: 0 }; }
+  private feet = new Footwork(); private gates: Cue[] = []; private scatter = new Scatter(); private sources = new Sources(hubSources); private hub = new HubLife(); private finds = new Finds(); private quests = new Quests(); private guests = new Guests(); private rowing = new Rowing(); /** Stufe jedes Helden */ private levels = new Map<number, number>(); private locked = false; private now = 0; /** bekannte Heimwege; `gone`: schon einmal nachgesehen */ private doors = new Set<number>(); private gone = false; private coins = { at: -99, n: 0 };
+  reset() { this.feet.reset(); this.gates = []; this.scatter.reset(); this.sources.reset(); this.hub.reset(); this.finds.reset(); this.quests.reset(); this.guests.reset(); this.rowing.reset(); this.levels.clear(); this.locked = false; this.doors.clear(); this.gone = false; this.coins = { at: -99, n: 0 }; }
   handle(e: SimEvent, g: GameSession, desk: Desk) {
     if (this.quests.handle(e, g, desk)) return; if (e.type === 'gate') worldCues(e, g, (c) => this.gates.push(c)); else if (e.type === 'pickup' && e.kind === 'resource' && e.playerId === g.localId) { const rate = this.coin(); worldCues(e, g, (c) => desk.play({ ...c, rate })); } else worldCues(e, g, desk.play);
     if (e.type === 'interact' && e.kind === 'chest') this.finds.chestOpened(this.now);
@@ -34,7 +34,7 @@ export class WorldPart implements Part {
   }
   update(s: Scene, desk: Desk) {
     this.now = s.now ?? 0; this.feet.update(s, desk); if (s.mood) { this.scatter.update(s, desk); this.sources.gust = this.scatter.gust; this.sources.update(s, desk); this.hub.update(s, desk); this.finds.update(s, desk); }
-    this.quests.update(s, desk); this.rowing.update(s, desk); this.guests.update(s, desk); this.risen(s, desk); this.portal(s, desk); const boss = s.boss?.boss?.id; if (boss) desk.loop('arena', { name: ARENA[boss], bus: 'air', send: 0 });
+    this.quests.update(s, desk); this.guests.update(s, desk); this.rowing.update(s, desk); this.risen(s, desk); this.portal(s, desk); const boss = s.boss?.boss?.id; if (boss) desk.loop('arena', { name: ARENA[boss], bus: 'air', send: 0 });
     if (this.gates.length) { this.flush(s.me ?? { x: 0, z: 0 }, desk); this.gates = []; }
     if (this.locked) { this.locked = false; desk.play({ name: 'room_locked', bus: 'world', prio: PRIO.own, when: LOCK }); }
   }

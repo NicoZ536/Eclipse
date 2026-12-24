@@ -128,7 +128,7 @@ function repairOpenRun(raw: unknown, inner = false): OpenRun | null {
     time: num(raw.time, 0, 1e7, 0), cleared: [...new Set(list(raw.cleared).filter((x): x is number => Number.isInteger(x)))].slice(0, 100), secrets: int(raw.secrets, 0, 100, 0),
     loot: { xp: num(l.xp, 0, big, 0), resources, items: list(l.items).slice(0, 1000).map(repairItem).filter((i) => i !== null), kills: int(l.kills, 0, big, 0), damage: num(l.damage, 0, 1e15, 0), healing: num(l.healing, 0, 1e15, 0), downs: int(l.downs, 0, big, 0) },
   };
-  const claimed = strings(l.claimed); if (claimed.length) out.loot.claimed = claimed.slice(0, 1000); if (raw.bossDown === true) out.bossDown = true; const quest = repairQuest(raw.quest); if (quest) out.quest = quest; if (typeof raw.handed === 'string' && raw.handed && raw.handed.length <= 64) out.handed = raw.handed;
+  const claimed = strings(l.claimed); if (claimed.length) out.loot.claimed = claimed.slice(0, 1000); if (raw.bossDown === true) out.bossDown = true; if (raw.hunted === true) out.hunted = true; const quest = repairQuest(raw.quest); if (quest) out.quest = quest; if (typeof raw.handed === 'string' && raw.handed && raw.handed.length <= 64) out.handed = raw.handed;
   const earlier = inner ? null : repairOpenRun(raw.earlier, true); if (earlier?.handed) out.earlier = earlier; const climb = repairAscent(raw.climb); if (climb && out.regionId === 'skychain') out.climb = climb; return out;
 }
 

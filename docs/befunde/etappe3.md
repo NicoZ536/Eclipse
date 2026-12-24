@@ -41,9 +41,9 @@ Sekunden im Lager und im Versteck, Laufbot, erspielte Ausrüstung. Ein Mensch br
 Aus `docs/INHALTE.md` und `docs/JAGDBRETT.md` ist alles da: elf Hauptleute, acht Soldaten, 24 Aufträge aus acht Regeln, Spuren, Lager, Flucht, Versteck, Barren am Brett, Gespräche mit Jorid und Brannoc, acht Ziele, wählbare Jagd und wählbarer Auftrag je Expedition. Der zwölfte Hauptmann kommt wie geplant in Etappe 4. Gefehlt haben nur die Wege dorthin (1 bis 5).
 
 ## Wiederholung
-Jeder Hauptmann hat eigene Regel, eigene Sätze und eigene Spuren, das trägt. Wiederholt wird der Rahmen: Elf Jagden heißen elf Läufe, und jeder endet erst mit dem Gebietsboss. Wer nach dem Kettenglied heimkehrt, behält das Glied, der Lauf zählt aber als aufgegeben.
+Jeder Hauptmann hat eigene Regel, eigene Sätze und eigene Spuren, das trägt. Wiederholt wird der Rahmen: Elf Jagden heißen elf Läufe, und jeder endet erst mit dem Gebietsboss. Bei der Prüfung galt eine Heimkehr mit dem Glied noch als aufgegeben.
 
-**Vorschlag, nicht gebaut:** nach dem Kettenglied ein Heimweg-Portal, das den Lauf als „Jagd beendet“ mit voller Beute abschließt, ohne den Gebietsboss zu werten. Das ändert, was als Sieg zählt (`isWin`, Abrechnung, Beitritt), und sollte die Leitung entscheiden.
+**Danach gebaut (Entscheidung der Leitung):** Mit dem Kettenglied öffnet sich im Versteck ein Portal. Es fragt „Heim mit dem Kettenglied“ oder „Weiter zum Boss“. Heim heißt: volle Beute, die Jagd zählt als Sieg, das Gebiet nicht, und ein offener Auftrag bleibt offen; das sagt das Portal vorher. Wer weitergeht und fällt, verliert wie bei jeder Niederlage. Zu mehreren gilt die Wahl für alle, wie an jedem Heimweg. Dazukommen darf man bis zum Boss. In Aufträgen eines Kapitels öffnet sich kein Portal (`src/sim/world/hunts/home.ts`, `tests/hunts.home.test.ts`).
 
 ## Vorschlag für die Patchnotes
 - Neu: das Jagdbrett in der Zuflucht. Jorid zeichnet Hauptleute, ihr spürt sie auf.

@@ -7,7 +7,8 @@ import type { Actor, HuntState, MapRoom } from '../../../contracts/sim';
 import { angleTo, dist } from '../../../core/math';
 import { hash2 } from '../../../core/rng';
 import { CAPTAINS, linkFlag, linksOf, type CaptainDef } from '../../../data/hunts/captains';
-import { HUNT, HUNTS_READY } from '../../../data/stages';
+import { GUARD_FLOOR, HUNT, HUNTS_READY } from '../../../data/stages';
+import { DIFFICULTY } from '../director';
 import { attachPassives } from '../../ai/passives';
 import { partyOf } from '../../party';
 import { InteractableHandlers } from '../../registry';
@@ -18,6 +19,7 @@ import { dropResource, giveXp, healOrb, offerBoons, spawnChest, story, storyOf }
 import { fightIn, fightsOf, inRoom, roomById, startFight, type Fight } from '../encounters';
 import { distances } from '../gen/plan';
 import { spotInside } from '../rescue';
+import { openHome, tendHome } from './home';
 import { initJobs, updateJobs } from './jobs';
 
 /** s nach dem Übergang bei halbem Leben, bis er verschwindet */ const LEAVE = 1.4;
@@ -56,7 +58,7 @@ function ahead(w: World, camp: MapRoom): Set<number> {
 }
 /** Beginnt, sobald der erste Spieler da ist: Vorher kennt die Welt keine Wahl. */
 function begin(w: World) {
-  w.mem.huntReady = true; if (w.players.some((p) => storyOf(w, p.id).has('links_1'))) w.mem.soldiers = true; /* siehe encounters: compose */ initJobs(w); const id = chosenHunt(w); if (!id || w.state.run.hunted /* vor einem Umzug beendet */) return; const def = CAPTAINS[id], before = w.mem.huntBefore as Before | undefined;
+  w.mem.huntReady = true; if (w.players.some((p) => storyOf(w, p.id).has('links_1'))) w.mem.soldiers = true; /* siehe encounters: compose */ initJobs(w); const id = chosenHunt(w); if (w.state.run.hunted) { /* vor einem Umzug beendet: Der Heimweg steht wieder offen */ if (w.mem.huntGate !== undefined) openHome(w, w.mem.huntGate); return; } if (!id) return; const def = CAPTAINS[id], before = w.mem.huntBefore as Before | undefined;
   if (before) return resume(w, def, before); const seen = w.mem.spawned as Record<number, boolean>, open = w.map.rooms.filter((r) => free(r) && !seen[r.id]); if (open.length < 3) open.push(...w.map.rooms.filter((r) => spare(r) && !seen[r.id]).sort((a, b) => b.r - a.r).slice(0, 3 - open.length)); open.sort((a, b) => a.depth - b.depth); if (open.length < 2) return;
   // Lager in der zweiten Hälfte des Wegs, Versteck weit davon entfernt; Spuren davor
   const late = open.slice(Math.floor(open.length / 2)).filter((r) => r.r >= 8), camp = w.rng.pick(late.length ? late : open.slice(1)), rest = open.filter((r) => r !== camp && r.r >= 8), pool = rest.length ? rest : open.filter((r) => r !== camp);
@@ -104,11 +106,11 @@ InteractableHandlers.add('hunt_board', { use(w, i, by) { w.emit({ type: 'panel',
 const squad = (w: World, l: SoldierId[]) => l.slice(0, Math.min(l.length, 1 + Math.max(1, w.players.length)));
 function stage(w: World, h: Hunt, roomId: number, last: boolean) {
   const old = w.mem.level as number; w.mem.level = Math.max(old, Math.round(w.players.reduce((n, p) => n + p.level, 0) / Math.max(1, w.players.length)) + HUNT.above);
-  h.fight = startFight(w, roomId, {
+  w.mem.huntSpawn = true; h.fight = startFight(w, roomId, {
     kind: 'arena', lock: true, waves: [[{ id: h.def.id }, ...squad(w, last ? h.def.hide : h.def.camp).map((id) => ({ id }))]],
-    onSpawn: (w2, a) => { if (a.defId !== h.def.id) return; h.captain = a.id; const s = stateOf(w2)!; if (!last) { a.stats.maxHp = Math.round(a.stats.maxHp * HUNT.tough); a.hp = Math.round(a.stats.maxHp * (1 - HUNT.insight * s.read)); a.mem.insight = s.read; if (!h.told && h.tip === null) h.tip = MET; } else settle(w2, h, a); },
+    onSpawn: (w2, a) => { if (a.defId !== h.def.id) return; h.captain = a.id; const s = stateOf(w2)!; if (!last) { /* die Mindesthärte alter Gebiete (GUARD_FLOOR) zählt schon mit */ const hp = DIFFICULTY[w2.state.spec.difficulty].hp; a.stats.maxHp = Math.round(a.stats.maxHp * Math.max(1, (HUNT.tough * hp) / Math.max(hp, GUARD_FLOOR.hp))); a.hp = Math.round(a.stats.maxHp * (1 - HUNT.insight * s.read)); a.mem.insight = s.read; if (!h.told && h.tip === null) h.tip = MET; } else settle(w2, h, a); },
     /* fällt er schon im Lager auf einen Schlag, ist die Jagd ebenso gewonnen */ onDone: (w2) => { if (last || stateOf(w2)!.step === 'camp') win(w2, h, roomId); },
-  }); w.mem.huntLevel = w.mem.level; w.mem.level = old;
+  }); w.mem.huntLevel = w.mem.level; w.mem.level = old; w.mem.huntSpawn = false;
 }
 /** Im Versteck ist er derselbe wie im Lager: gleiche Wunden, zweite Kampfphase, kein zweiter Auftritt. */
 function settle(w: World, h: Hunt, a: Actor) {
@@ -130,11 +132,12 @@ function win(w: World, h: Hunt, roomId: number) {
     if (first) { story(w, p.id, flag); story(w, p.id, `links_${linksOf((f) => has.has(f))}`); if (p.level) w.toast(p.id, 'Ihr habt das Kettenglied. Brannoc schmilzt es ein.', 'epic'); } else w.toast(p.id, 'Das Glied war über Nacht wieder weg. Jetzt habt ihr es zurück.', 'epic');
     giveXp(w, p.id, HUNT.xp); offerBoons(w, p.id, { title: 'Die Jagd ist zu Ende' });
   }
+  openHome(w, roomId);
 }
 
 export function updateHunts(w: World, dt: number) {
   if (!w.mem.huntReady) { if (w.players.length && w.state.time > 2.5) begin(w); return; }
-  updateJobs(w, dt); const h = huntOf(w), s = stateOf(w); if (!h || !s || s.step === 'done') return;
+  updateJobs(w, dt); tendHome(w); const h = huntOf(w), s = stateOf(w); if (!h || !s || s.step === 'done') return;
   if (h.tip !== null && (h.tip -= dt) <= 0) { h.tip = null; h.told = true; for (const p of w.players) w.toast(p.id, h.def.habit, 'good'); }
   // Solange anderswo hinter verschlossenen Toren gekämpft wird, wartet er
   const busy = fightsOf(w).some((f) => f.locked && !f.done) || !!w.mem.door || (!!w.state.run.bossId && !w.mem.bossDown), inside = (id: number) => { const r = roomById(w, id)!; return w.players.some((p) => w.isAlive(p) && inRoom(r, p, -2.5)); };
@@ -146,10 +149,10 @@ export function updateHunts(w: World, dt: number) {
 }
 /** Umzug der Mission: Eine begonnene Jagd geht an denselben Orten weiter, eine beendete bleibt beendet. Sie zählt nur, wenn sie am Brett hing. */
 export const huntCarry: Carry = {
-  id: 'hunt', run: ['hunt', 'tracks', 'hunted'], mem: ['hunt', 'huntBefore', 'huntReady', 'soldiers'],
-  give: (w) => { const r = w.state.run; return r.hunt || r.tracks || r.hunted ? { tracks: r.tracks ?? 0, done: !!r.hunted, at: giveHunt(w) } : null; },
+  id: 'hunt', run: ['hunt', 'tracks', 'hunted'], mem: ['hunt', 'huntBefore', 'huntReady', 'huntGate', 'soldiers'],
+  give: (w) => { const r = w.state.run; const gate = w.state.interactables.find((i) => i.kind === 'exit_portal' && i.data.hunt); return r.hunt || r.tracks || r.hunted ? { tracks: r.tracks ?? 0, done: !!r.hunted, at: giveHunt(w), ...(gate ? { gate: gate.roomId } : null) } : null; },
   take(w, _a, raw, time) {
     const r = w.state.run, id = chosenHunt(w); if (!id) return; const tracks = whole(raw.tracks, 2); if (tracks) r.tracks = tracks;
-    if (raw.done === true && time > 60) { r.hunted = true; r.tracks ??= 2; r.hunt = { id, step: 'done', read: 2, goal: null }; } else takeHunt(w, raw.at);
+    if (raw.done === true && time > 60) { r.hunted = true; r.tracks ??= 2; r.hunt = { id, step: 'done', read: 2, goal: null }; if (Number.isInteger(raw.gate) && w.map.rooms.some((q) => q.id === raw.gate && (free(q) || spare(q)))) w.mem.huntGate = raw.gate; } else takeHunt(w, raw.at);
   },
 };

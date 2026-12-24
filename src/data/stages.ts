@@ -33,6 +33,24 @@ export const UNDERCITY_READY: boolean = upTo(7);
 export const MORNING_READY: boolean = upTo(8);
 
 /** Irgendeine Etappe ist frei */ export const STAGES_READY: boolean = FROST_READY;
+/**
+ * Nach Kapitel 5 wächst ein Held kaum noch über das Level, aber stark über Ausrüstung, Schmiede und Heiligtum. Das Level der Gebiete allein hält damit nicht Schritt:
+ * Gemessen war jede Etappe ab der vierten leichter als die erste. Darum sind Gegner dort zäher (`hp`) und schlagen härter zu (`power`), und Erfahrung und Vorräte wachsen mit (`reward`).
+ * Gegenstände bekommen davon keine höheren Zahlen, ältere Einzelstücke und Sets bleiben brauchbar. Zahlen: docs/befunde/fortschritt-etappen.md.
+ */
+export interface Grit { hp: number; power: number; reward: number; /** Aussicht, dass der gezielte Fund am Ziel ein Einzelstück oder Set-Teil ist; sonst ist er episch. Jeder Grad bringt ein Fünftel mehr */ prize: number }
+export const GRIT: Partial<Record<RegionId, Grit>> = {
+  frostcrown: { hp: 1.4, power: 1.35, reward: 1.1, prize: 0.35 }, lightsands: { hp: 2.6, power: 2.1, reward: 1.2, prize: 0.5 }, skychain: { hp: 2.5, power: 2, reward: 1.2, prize: 0.25 },
+  mistsea: { hp: 2.5, power: 2.4, reward: 1.3, prize: 0.5 }, undercity: { hp: 2.5, power: 2.5, reward: 1.35, prize: 0.5 }, morningland: { hp: 2.5, power: 2.7, reward: 1.4, prize: 0.6 },
+};
+/** Wärter und Hauptleute stehen in alten Gebieten, sind aber für Helden nach der Frostkrone gemacht: Auf keinem Grad halten sie weniger aus als so viel. Ab Albtraum ist der Grad selbst härter. */
+export const GUARD_FLOOR = { hp: 1.5, power: 1.5 };
+/** Nach einer Niederlage in einem dieser Gebiete bleibt bis zum nächsten Sieg dort nur dieser Teil der zusätzlichen Härte. Meta setzt den Merker, er wird nie gespeichert. */
+export const GRIT_EASE = 0.5, easeFlag = (r: RegionId) => `ease_${r}`;
+/** Härte eines Gebiets für diese Gruppe; `eased`: jemand ist hier zuletzt gescheitert */
+export function gritFor(r: RegionId, eased: boolean): Grit | undefined { const g = GRIT[r], k = GRIT_EASE; return g && eased ? { ...g, hp: 1 + (g.hp - 1) * k, power: 1 + (g.power - 1) * k } : g; }
+/** Der erste Sieg über den Boss einer Etappe: so viel vom Erfahrungsbalken des Helden kommt dazu */
+export const STAGE_FIRST_XP = 0.12;
 
 /** E1 · Die Frostkrone */
 export const FROST = {

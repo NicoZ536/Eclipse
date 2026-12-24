@@ -48,7 +48,7 @@ describe('Jagd', () => {
     const b = start('valtheris', 26, [{ hunt: 'cap_shield' }]); run(b.w, 3); b.w.drain(); const c = b.w.map.rooms.find((r) => r.id === b.w.mem.hunt.camp)!; expect(said(b.w, 6)).toBe(-1); put(b.ps, c.x, c.z, b.w); const met = said(b.w, 10); expect(met).toBeGreaterThan(1.5); expect(met).toBeLessThan(5);
   });
   it('ein Hauptmann hält in der Jagd mehr aus als sein Kampfblatt sagt, auch noch im Versteck', () => {
-    const life = (tough: number) => { const was = HUNT.tough; HUNT.tough = tough; const { w, ps } = start('valtheris', 26, [{ hunt: 'cap_shield' }]); run(w, 3); const h = w.mem.hunt, c = w.map.rooms.find((r) => r.id === h.camp)!; put(ps, c.x, c.z, w); run(w, 4); HUNT.tough = was; return w.actor(h.captain)!.stats.maxHp; }; expect(life(1.6) / life(1)).toBeCloseTo(1.6, 1); expect(HUNT.tough).toBe(1.6);
+    const life = (tough: number) => { const was = HUNT.tough; HUNT.tough = tough; const { w, ps } = start('valtheris', 26, [{ hunt: 'cap_shield' }]); run(w, 3); const h = w.mem.hunt, c = w.map.rooms.find((r) => r.id === h.camp)!; put(ps, c.x, c.z, w); run(w, 4); HUNT.tough = was; return w.actor(h.captain)!.stats.maxHp; }; expect(life(1.6) / life(1), 'die Mindesthärte alter Gebiete (1,5) steckt schon darin').toBeCloseTo(1.6 / 1.5, 1); expect(HUNT.tough).toBe(1.6);
   });
   it.each([1, 2, 3, 4])('%i Spieler: Spuren, Lager, Flucht, Versteck, Glied für alle', (n) => {
     const id: CaptainId = 'cap_shield', { w, ps } = start('valtheris', 26, Array.from({ length: n }, (_, k) => (k === n - 1 ? { hunt: id } : {}))); run(w, 3); const h = w.mem.hunt, room = (k: number) => w.map.rooms.find((r) => r.id === k)!;
