@@ -104,17 +104,21 @@ export function moveActors(w: World, dt: number) {
   }
   w.grid.give(near); if (w.mem.haul) makeWay(w, w.mem.haul);
 }
-/** Etwas Rollendes, dem man ausweicht: Kreise um Wagen und Zugtier */ export interface Haul { x: number; z: number; r: number }
-/** Alles, was gerade rollt; auch die Vorhersage im Browser fragt danach */
-export const haulOf = (things: readonly Interactable[]): Haul[] | undefined => { const l = things.filter((i) => i.data.haul).map((i) => ({ x: i.x, z: i.z, r: i.data.haul as number })); return l.length ? l : undefined; };
+/** Etwas Rollendes, dem man ausweicht: eine Strecke vom Heck bis vor das Zugtier mit Halbmesser */ export interface Haul { x: number; z: number; dx: number; dz: number; r: number }
+/** Alles, was gerade rollt (`data.haul` = Halbmesser, `data.pole` = Länge bis zum Zugtier); auch die Vorhersage im Browser fragt danach */
+export const haulOf = (things: readonly Interactable[]): Haul[] | undefined => { const l = things.filter((i) => i.data.haul).map((i) => { const s = Math.sin(i.rot), c = Math.cos(i.rot), len = i.data.pole + 1.1; return { x: i.x - s * 0.6, z: i.z - c * 0.6, dx: s * len, dz: c * len, r: i.data.haul as number }; }); return l.length ? l : undefined; };
 /** So weit rückt man je Tick höchstens zur Seite (7 m/s) */ const ASIDE = 0.12;
-/** Der Wagen schiebt jeden sanft zur Seite. Ist dort kein Platz, rollt er hindurch: Niemand wird eingeklemmt, und kein Weg ist je versperrt. */
+/**
+ * Der Wagen schiebt jeden zur Seite, der ihm im Weg steht. Wer selbst dagegenläuft, wird nur halb so schnell und kommt hindurch: So klemmt er niemanden ein,
+ * kein Weg ist je versperrt, und Gegner wie Begleiter brauchen keinen Umweg.
+ */
 function makeWay(w: World, haul: readonly Haul[]) {
   for (const a of w.state.actors) {
     if (a.dead || a.downed || a.boss || a.y > 1 || fixed(a) || seated(a) || a.action?.id === 'dodge') continue;
     for (const h of haul) {
-      const dx = a.x - h.x, dz = a.z - h.z, d = hypot(dx, dz), o = h.r + a.radius * 0.8 - d; if (o <= 0) continue; const k = Math.min(o, ASIDE), ux = d > 1e-3 ? dx / d : 1, uz = d > 1e-3 ? dz / d : 0;
-      for (const [x, z] of [[ux, uz], [uz, -ux], [-uz, ux]] as const) if (isFree(w, a.x + x * k, a.z + z * k, a.radius)) { a.x += x * k; a.z += z * k; break; }
+      const t = clamp(((a.x - h.x) * h.dx + (a.z - h.z) * h.dz) / (h.dx * h.dx + h.dz * h.dz), 0, 1), dx = a.x - h.x - h.dx * t, dz = a.z - h.z - h.dz * t, d = hypot(dx, dz), o = h.r + a.radius * 0.8 - d; if (o <= 0) continue;
+      const ux = d > 1e-3 ? dx / d : h.dz / hypot(h.dx, h.dz), uz = d > 1e-3 ? dz / d : -h.dx / hypot(h.dx, h.dz), against = -((a.x - a.px) * ux + (a.z - a.pz) * uz), k = Math.min(o, against > 0.01 ? against / 2 : hypot(a.x - a.px, a.z - a.pz) > 0.01 ? 0 : ASIDE);
+      for (const m of [1, -1]) if (k > 0 && isFree(w, a.x + ux * k * m, a.z + uz * k * m, a.radius)) { a.x += ux * k * m; a.z += uz * k * m; break; }
     }
   }
 }

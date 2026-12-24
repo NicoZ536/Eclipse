@@ -100,8 +100,8 @@ QUEST_USE.salvage = {
 function raid(w: World, m: Salvage, l: Lane, cart: Interactable) {
   const q = questOf(w); if (m.raided > q.done || !q.done || q.carrier) return; const goal = goalOf(w, m, l), way = goal - m.from; if (way < 14) return;
   const part = (Math.max(m.wagon.s, leadOf(w, l, m.wagon.s)) - m.from) / way; if (part < RAID[0] || part > RAID[1]) return;
-  const heroes = w.players.filter((p) => w.isAlive(p) && !p.mem.absent), at = heroes.sort((a, b) => dist(a.x, a.z, cart.x, cart.z) - dist(b.x, b.z, cart.x, cart.z))[0]; if (!at || fightIn(w, w.room(at.x, at.z))) return;
-  m.raided = q.done + 1; const n = clamp(Math.round((2 + w.players.length + q.done) * aid(w)), 3, 9), lead = pool(w); stalk(w, at, lead, Math.ceil(n / 2), 9); stalk(w, at, 'shadeling', Math.floor(n / 2), 7); tell(w, `Überfall! Sie wollen ${cartOf(w).den}!`, 'bad');
+  const heroes = w.players.filter((p) => w.isAlive(p) && !p.mem.absent), at = heroes.sort((a, b) => dist(a.x, a.z, cart.x, cart.z) - dist(b.x, b.z, cart.x, cart.z))[0]; if (!at || fightIn(w, w.room(at.x, at.z)) || w.nearest(at.x, at.z, 18, (a) => a.team === 'foes' && !a.dead && !!a.mem.alert)) return; // nie zu einem laufenden Kampf dazu
+  m.raided = q.done + 1; const n = clamp(Math.round((2 + w.players.length) * aid(w)), 3, 8), lead = pool(w); stalk(w, at, lead, Math.ceil(n / 2), 9); stalk(w, at, 'shadeling', Math.floor(n / 2), 7); tell(w, `Überfall! Sie wollen ${cartOf(w).den}!`, 'bad');
 }
 /** Der letzte Raum: Der Wagen steht, und sie kommen in drei Wellen. Jeder dritte hat es auf ihn abgesehen. */
 function begin(w: World, m: Salvage, cart: Interactable) {
