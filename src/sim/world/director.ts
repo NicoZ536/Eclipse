@@ -203,7 +203,7 @@ function updateObjective(w: World) {
   else if (w.mem.bossDown) { const portal = w.state.interactables.find((i) => i.kind === 'exit_portal'); run.objective = w.mem.firstWin === false ? t.again.leave : t.leave; run.goal = portal ? { x: portal.x, z: portal.z } : null; }
   else if (run.bossId && !quest) { const b = w.actor(run.bossId); run.objective = `Bezwingt: ${b?.name ?? 'den Boss des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
   else if (fight) { const r = roomById(w, fight.roomId)!; /* Bei einem Auftrag bleibt stehen, wofür man hier kämpft */ const at = run.quest && QuestKinds.find(run.quest.kind)?.waves?.(w); const why = quest?.text.replace(/ \(\d+\/\d+\)$/, ''); /* Steht jemand mit Namen da, geht es um ihn; auf den Inseln geht es um das Feuer */ const lead = w.state.actors.find((q) => q.team === 'foes' && !q.dead && (q.boss || q.midboss) && q.mem.roomId === r.id);
-    run.objective = lead ? `Bezwingt: ${lead.name}` : !run.quest && isSea(w) ? 'Macht den Weg zum Signalfeuer frei' : wave ? `${at ? `${at}:` : why ? `${why} ·` : 'Überlebt –'} ${wave}` : 'Besiegt alle Gegner'; run.goal = { x: r.x, z: r.z }; }
+    run.objective = lead ? `Bezwingt: ${lead.name}` : !run.quest && isSea(w) ? `Macht den Weg zum Signalfeuer frei${wave ? ` · ${wave}` : ''}` : wave ? `${at ? `${at}:` : why ? `${why} ·` : 'Überlebt –'} ${wave}` : 'Besiegt alle Gegner'; run.goal = { x: r.x, z: r.z }; }
   else if (open.length) { run.objective = `${t.seals} (${keys.length - open.length}/${keys.length})`; run.goal = point(open.map((r) => r.id)); }
   else { run.objective = t.toBoss; run.goal = boss ? point([boss.id]) : null; }
 }

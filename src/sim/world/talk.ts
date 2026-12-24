@@ -3,7 +3,7 @@ import type { CompanionId, RegionId } from '../../contracts/ids';
 import type { DialogSpec, Interactable, PanelId } from '../../contracts/sim';
 import { hash2, hashString } from '../../core/rng';
 import { LORE, loreOf } from '../../data/lore';
-import { NPCS, npcById } from '../../data/npcs';
+import { allNpcs, npcById } from '../../data/npcs/book';
 import { ARRIVAL } from '../../data/story/arrival';
 import { COMPANION_LINES } from '../../data/story/companions';
 import { ENDING, ENDING_AGAIN } from '../../data/story/ending';
@@ -18,7 +18,8 @@ import { story, storyOf } from './api';
 import { showDialog } from './dialogs';
 import { useTalk } from './talk_port';
 
-const TALKS = new Map<string, TalkDef>([...NPCS.flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN, LIGHT_TRUTH, HOMECOMING].map((t) => [t.id, t]));
+let talks: Map<string, TalkDef> | undefined; /** erst beim ersten Gespräch, dann sind alle Bewohner geladen */
+const talkById = (id: string) => (talks ??= new Map([...allNpcs().flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN, LIGHT_TRUTH, HOMECOMING].map((t) => [t.id, t]))).get(id);
 /** Zustand eines laufenden Gesprächs; `marks` sind Antworten, die erst mit dem Kern gelten. */
 interface TalkData { talk: string; step: string; title: string; speaker?: string; /** Kennung für den Laut */ who?: string; marks: string[]; read: boolean }
 
@@ -47,7 +48,7 @@ DialogHandlers.add('story_line', () => {});
 
 // ------------------------------------------------------------ Mehrstufige Gespräche
 function openStep(w: World, playerId: number, data: TalkData) {
-  const s = TALKS.get(data.talk)!.steps[data.step]!, g = isGroup(w) ? s.group : undefined, known = storyOf(w, playerId), alt = s.alt?.find((a) => known.has(a[0])), who = s.who === undefined ? data.who : s.sound;
+  const s = talkById(data.talk)!.steps[data.step]!, g = isGroup(w) ? s.group : undefined, known = storyOf(w, playerId), alt = s.alt?.find((a) => known.has(a[0])), who = s.who === undefined ? data.who : s.sound;
   showDialog(w, playerId, {
     id: dialogId(w, data.talk), kind: 'talk', title: data.title, speaker: (s.who ?? data.speaker) || undefined, text: alt?.[1] ?? g?.text ?? s.text,
     ...(who ? { who, tone: (alt ? alt[2] : g?.tone) ?? s.tone ?? 'neutral' } : {}),
@@ -56,7 +57,7 @@ function openStep(w: World, playerId: number, data: TalkData) {
 }
 const begin = (w: World, playerId: number, t: TalkDef, title: string, speaker?: string, who?: string) => openStep(w, playerId, { talk: t.id, step: t.start, title, speaker, who, marks: [], read: false });
 DialogHandlers.add('story_talk', (w, playerId, option, raw) => {
-  const d = raw as TalkData, t = TALKS.get(d.talk)!, step = t.steps[d.step]!, o = option === 'close' ? undefined : step.options[Number(option.slice(1))];
+  const d = raw as TalkData, t = talkById(d.talk)!, step = t.steps[d.step]!, o = option === 'close' ? undefined : step.options[Number(option.slice(1))];
   const read = d.read || isCore(step), marks = o?.[2] ? [...d.marks, o[2]] : d.marks;
   // Dasselbe Gespräch kann doppelt offen sein: Nur der erste Abschluss zählt.
   if (read && t !== ENDING_AGAIN && (d.read || !storyOf(w, playerId).has(t.id))) { story(w, playerId, t.id); for (const m of marks) story(w, playerId, m); }

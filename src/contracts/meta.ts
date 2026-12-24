@@ -138,7 +138,7 @@ export interface RunSummary {
   /** zerlegte Funde und ihr Ertrag */ salvagedItems?: ItemInstance[]; salvageGain?: Partial<Record<ResourceId, number>>;
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
   /** Ergebnis des Auftrags; `next` nennt, was jetzt im Kapitel ansteht */ quest?: { id: string; complete: boolean; /** Etappe geschafft */ stageUp?: boolean; next: string };
-  /** Aufstieg auf der Kette: diese Höhe, die beste bisher (nach diesem Lauf), beim Tag auch dessen Höhe und Lohn */ climb?: { height: number; best: number; record: boolean; burdens: BurdenId[]; day?: string; top?: number; gift?: Partial<Record<ResourceId, number>> };
+  /** Aufstieg auf der Kette: diese Höhe, die beste bisher (nach diesem Lauf), beim Tag auch dessen Höhe und Lohn */ climb?: { height: number; /** so hoch waren die anderen, als er dazukam */ from?: number; best: number; record: boolean; burdens: BurdenId[]; day?: string; top?: number; gift?: Partial<Record<ResourceId, number>> };
   /** Mehrspielerlauf: alle Beteiligten nach Platz, auch man selbst */ party?: { slot: number; name: string; classId: ClassId; damage: number; revives: number; own: boolean; /** Farbsatz seiner Figur (data/tints.ts); fehlt = 0 */ tint?: number }[];
 }
 

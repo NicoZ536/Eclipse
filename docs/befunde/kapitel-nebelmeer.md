@@ -1,6 +1,6 @@
 # Kapitel Nebelmeer (Etappe 6)
 
-Gebaut auf `claude/eclipse-l-pruefung`, ausgeschaltet wie alle Etappen. Form nach `kapitel-frostkrone.md`, Teil 1. Eingemischt sind `j-inhalte` (Fassung 42, Erfahrungskurve 3), Rs Prüfung der Etappen 5 und 6 und Hs Kapitel zur Frostkrone.
+Gebaut auf `claude/eclipse-l-pruefung`, ausgeschaltet wie alle Etappen. Form nach `kapitel-frostkrone.md`, Teil 1. Eingemischt sind `j-inhalte` (Fassung 43), Rs Prüfung der Etappen 5 und 6 und Hs Kapitel zur Frostkrone.
 
 ## Ergebnis
 - **15 Läufe, 17 Aufträge:** 5 Schritte, der Boss, 8 freie, 1 Wunsch, 2 Rückwege.
@@ -61,8 +61,8 @@ Beim ersten Besuch der Zuflucht nach dem Sieg stehen die Helden am Alten Steg. Z
 - **Ziele:** „Trockene Füße“ zählt nur Läufe mit Boot, „Leuchtfeuer“ nur selbst entzündete Feuer.
 - **Freie Aufträge** können jetzt erst ab einem Abschnitt erscheinen (`from`). Ein benannter Gegner (`foe`) kann auch bei Siegeln und Bergungen im letzten Kampf stehen. Beides nützt auch der Wüste.
 
-## Entscheidung für die Leitung
-J und H haben dasselbe Problem verschieden gelöst: J mit einer steileren Erfahrungskurve, H mit weniger Erfahrung auf freien Reisen (`LATE_XP`) und in Aufträgen (`QUEST_GRIT`). **Zusammen bleibt der Held ab Level 27 fast stehen.** Hier gilt Js Kurve. `LATE_XP` steht auf 1, und Aufträge beider Kapitel bringen 60 % der üblichen Erfahrung statt 13 %. Damit erreicht der Held im Test Level 30 am Ende von Etappe 6. Beim Zusammenführen sollte dieser Stand gelten, und mit dem Kapitel der Wüste muss man neu messen.
+## Erfahrung
+Es gilt die gemeinsame Lösung von H und J: Kurve 2 bleibt, `LATE_XP` und `QUEST_GRIT` bremsen. Aufträge im Nebelmeer bringen wie die der Frostkrone 13 % der üblichen Erfahrung. `tests/stages.curve.test.ts` prüft den Weg über alle Etappen.
 
 ## Geprüft
 | Was | Ergebnis |

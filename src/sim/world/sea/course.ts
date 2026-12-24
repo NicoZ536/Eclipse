@@ -2,7 +2,7 @@
 import type { LevelMap } from '../../../contracts/sim';
 import { SOLID } from '../../../contracts/ids';
 import { hypot } from '../../../core/math';
-import { waterOf } from './boat';
+import { float, waterOf } from './boat';
 
 /** Kante einer Zelle in m */ const CELL = 2, /** Wasser, das der Rumpf ringsum braucht */ ROOM = 3, /** so weit voraus liegt der Wegpunkt */ AHEAD = 22;
 interface Course { w: number; h: number; far: Int32Array }
@@ -23,12 +23,24 @@ function field(map: LevelMap, flood: boolean, n: Goal): Course {
   const s = at(to.x, to.z); far[s] = 0; q.push(s); for (let k = 0; k < q.length; k++) for (const o of [1, -1, w, -w, w + 1, w - 1, -w + 1, -w - 1]) { const i = q[k]! + o; if (i >= 0 && i < far.length && open[i] && far[i] === -1) { far[i] = far[q[k]!]! + 1; q.push(i); } }
   all.set(key, (c = { w, h, far })); return c;
 }
-/** Nächster Punkt auf dem Weg zum Liegeplatz `n`; das Ziel selbst, wenn es nah ist oder kein Weg gefunden wird. */
+/** Kommt das Boot auf gerader Linie dorthin, ohne irgendwo anzustoßen? Am Start zählt es nicht: Dort darf es schon am Ufer liegen. */
+function clear(map: LevelMap, flood: boolean, from: { x: number; z: number }, x: number, z: number): boolean {
+  const d = hypot(x - from.x, z - from.z), steps = Math.ceil(d); for (let k = 2; k < steps; k++) if (float(map, flood, from.x + ((x - from.x) * k) / steps, from.z + ((z - from.z) * k) / steps).hit) return false; return true;
+}
+/** Befahrbare Zelle unter dem Boot. Dicht am Ufer ist die eigene gesperrt: Dann gilt die nächste, zu der das Boot frei hinüberkommt. -1 = keine */
+function cellOf(map: LevelMap, flood: boolean, from: { x: number; z: number }, { w, far }: Course): number {
+  const at = Math.floor(from.z / CELL) * w + Math.floor(from.x / CELL); if ((far[at] ?? -1) >= 0) return at; let best = -1, bd = Infinity;
+  for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const i = at + dz * w + dx; if ((far[i] ?? -1) < 0) continue; const x = ((i % w) + 0.5) * CELL, z = (Math.floor(i / w) + 0.5) * CELL, d = hypot(x - from.x, z - from.z) + (clear(map, flood, from, x, z) ? 0 : 50); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+/** Nächster Punkt auf dem Weg zum Liegeplatz `n`, immer ohne Land dazwischen; das Ziel selbst, wenn es nah ist oder kein Weg gefunden wird. */
 export function courseTo(map: LevelMap, flood: boolean, from: { x: number; z: number }, n: Goal): { x: number; z: number } {
-  const p = goalOf(map, n), to = { x: p.x, z: p.z }, { w, far } = field(map, flood, n); let at = Math.floor(from.z / CELL) * w + Math.floor(from.x / CELL);
-  if (far[at] === undefined) return to; if (far[at]! < 0) { let best = -1, bd = 99; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const i = at + dz * w + dx; if ((far[i] ?? -1) >= 0 && hypot(dx, dz) < bd) { bd = hypot(dx, dz); best = i; } } if (best < 0) return to; at = best; }
-  for (let gone = 0; gone < AHEAD; gone += CELL) { let next = at; for (const o of [1, -1, w, -w, w + 1, w - 1, -w + 1, -w - 1]) if ((far[at + o] ?? -1) >= 0 && far[at + o]! < far[next]!) next = at + o; if (next === at) return to; at = next; }
-  return far[at]! < 3 ? to : { x: ((at % w) + 0.5) * CELL, z: (Math.floor(at / w) + 0.5) * CELL };
+  const p = goalOf(map, n), to = { x: p.x, z: p.z }, course = field(map, flood, n), { w, far } = course, start = cellOf(map, flood, from, course); if (start < 0) return to; let at = start, seen = start;
+  for (let gone = 0; gone < AHEAD; gone += CELL) {
+    let next = at; for (const o of [1, -1, w, -w, w + 1, w - 1, -w + 1, -w - 1]) if ((far[at + o] ?? -1) >= 0 && far[at + o]! < far[next]!) next = at + o; if (next === at) break; at = next;
+    if (gone < CELL * 2 || clear(map, flood, from, ((at % w) + 0.5) * CELL, (Math.floor(at / w) + 0.5) * CELL)) seen = at; else break; // Der Pfeil zeigt geradeaus: Hinter einer Landspitze führte er sonst ans Ufer
+  }
+  return far[seen]! < 3 ? to : { x: ((seen % w) + 0.5) * CELL, z: (Math.floor(seen / w) + 0.5) * CELL };
 }
 /** Länge des Kurses in m; Infinity, wenn keiner hinführt */
-export function courseLength(map: LevelMap, flood: boolean, from: { x: number; z: number }, n: Goal): number { const { w, far } = field(map, flood, n), v = far[Math.floor(from.z / CELL) * w + Math.floor(from.x / CELL)] ?? -1; return v < 0 ? Infinity : v * CELL; }
+export function courseLength(map: LevelMap, flood: boolean, from: { x: number; z: number }, n: Goal): number { const c = field(map, flood, n), i = cellOf(map, flood, from, c); return i < 0 ? Infinity : c.far[i]! * CELL; }

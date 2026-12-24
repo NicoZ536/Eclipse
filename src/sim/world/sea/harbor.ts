@@ -1,7 +1,7 @@
 /** Swantje und Onno: erst auf Heringsholm, nach dem Sieg über Runa im Hafen der Zuflucht. Dazu, was der Hafen im Lauf bewirkt: Ausbau des Boots und Mahlzeit. */
 import { boatLevel, harborOpen, mealOf } from '../../../data/harbor';
 import { questText } from '../../../data/chapters';
-import { npcById } from '../../../data/npcs';
+import { npcById } from '../../../data/npcs/book';
 import { SEA_READY } from '../../../data/stages';
 import { angleTo } from '../../../core/math';
 import { InteractableHandlers } from '../../registry';
