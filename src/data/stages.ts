@@ -10,11 +10,12 @@ type Price = Partial<Record<ResourceId, number>>;
 const RELEASED: number = 0;
 /**
  * Jede Etappe baut auf den vorigen auf. Aus heißt: Sie kommt im Spiel nicht vor, auch nicht als verschlossener Ort.
+ * `VITE_ETAPPEN` geht vor, damit sich auch eine freigegebene Etappe wieder ausschalten lässt (`0`).
  * Beim Entwickeln schaltet `VITE_ETAPPEN=3` bis zu dieser Etappe ein und `alle` sämtliche (so auch in den Tests, siehe vite.config); der Server liest dieselbe Angabe aus seiner Umgebung.
  */
 function upTo(stage: number): boolean {
   const v = import.meta.env?.VITE_ETAPPEN ?? (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.VITE_ETAPPEN;
-  return RELEASED >= stage || v === 'alle' || Number(v) >= stage;
+  return v ? v === 'alle' || Number(v) >= stage : RELEASED >= stage;
 }
 /** Die Winterburg öffnet sich nach dem Sieg über das Herz der Eclipse */
 export const FROST_READY: boolean = upTo(1);
