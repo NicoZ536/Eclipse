@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { THEMES } from '../src/render/environment/theme';
 import { createWorldUniforms } from '../src/render/core/world';
-import { figureModel, releaseModels } from '../src/render/figures';
+import { cachedModels, figureModel, releaseModels } from '../src/render/figures';
+import type { FigureModel } from '../src/render/figures/model';
 import { clearPropCache, propGeometry, propLod, propShadow } from '../src/render/props';
 import { SightContour } from '../src/render/sightContour';
 import { Uploads } from '../src/render/warm';
@@ -19,6 +20,15 @@ describe('Freigabe beim Kartenwechsel', () => {
     const wolf = figureModel('thorn_beast', null, 0.65), lost = figureModel('lost', null, 0.65), hero = figureModel('shade', null, 0.78), extra = new THREE.BufferGeometry(), gone = [wolf.geometry, wolf.far!, wolf.solid!, extra].map(freed), stay = [lost.geometry, lost.far!, hero.geometry].map(freed);
     releaseModels(['lost'], (m) => (m === wolf ? extra : undefined)); expect(gone.map((f) => f.n)).toEqual([1, 1, 1, 1]); expect(stay.map((f) => f.n)).toEqual([0, 0, 0]); expect(figureModel('thorn_beast', null, 0.65)).toBe(wolf); // gerechnet bleibt es
   });
+  it('gibt auch Bewohner frei, die auf der neuen Karte nicht stehen: Sonst blieben alle Gefangenen und Schützlinge liegen, denen man je begegnet', () => {
+    const [smith, captive, worn] = ['npc_brannoc', 'npc_woodcutter', 'npc_merchant'].map((id) => figureModel(id, null, 0.65)) as [FigureModel, FigureModel, FigureModel]; worn.worn = 1;
+    const [stay, gone, busy] = [smith, captive, worn].map((m) => freed(m.geometry)); releaseModels(['npc_brannoc'], () => undefined); expect([stay!.n, gone!.n, busy!.n]).toEqual([0, 1, 0]); worn.worn = 0; releaseModels(['npc_brannoc'], () => undefined); expect(busy!.n).toBe(1); expect(figureModel('npc_woodcutter', null, 0.65)).toBe(captive);
+  });
+  it('hält von fremden Karten nur einen begrenzten Vorrat gerechneter Figuren; die zuletzt gebrauchten bleiben', () => {
+    const foes = ['thorn_beast', 'lost'], many = Array.from({ length: 45 }, (_, i) => foes.map((id) => [id, 0.5 + i * 0.001] as const)).flat(), first = figureModel('thorn_beast', null, 0.5); for (const [id, d] of many) figureModel(id, null, d);
+    expect(figureModel('thorn_beast', null, 0.5)).toBe(first); /* eben gebraucht */ const second = figureModel('lost', null, 0.501), before = [...cachedModels()]; figureModel('thorn_beast', null, 0.5); releaseModels([], () => undefined);
+    const now = new Set(cachedModels()); expect([...now].filter((m) => m.key === 'thorn_beast' || m.key === 'lost').length).toBeLessThanOrEqual(72); expect(before.length).toBeGreaterThan(88); expect(now.has(first)).toBe(true); expect(now.has(second)).toBe(true);
+  }, 120000);
   it('lässt die Modelle der Sichtfenster los', () => {
     const scene = new THREE.Scene(), c = new SightContour(scene, createWorldUniforms()), geo = new THREE.BoxGeometry(), uses = () => scene.children.filter((o) => (o as THREE.Mesh).geometry === geo).length;
     c.show([{ geo, matrix: new THREE.Matrix4() }]); expect(uses()).toBe(2); c.show([]); expect(uses()).toBe(2); c.clear(); expect(uses()).toBe(0);

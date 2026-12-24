@@ -3,6 +3,7 @@ import { MOVE_GLSL } from './core/move';
 import { SIGHT_GLSL, WIND_GLSL, type WorldUniforms } from './core/world';
 import type { Shape } from './environment/occluders';
 import { primerGeometry } from './geo/primer';
+import { SightCut } from './sightCut';
 import { engraveUniforms } from './style/engraving';
 
 const RECT = new THREE.Vector4(), WHOLE = new THREE.Vector4();
@@ -29,7 +30,7 @@ const LINE = `uniform vec3 uInk; varying vec3 vP,vT; ${SIGHT_GLSL} void main(){ 
  * Läuft im normalen Durchgang mit und zeichnet nur die wenigen Objekte vor der Figur; geschlossen kostet es nichts.
  */
 export class SightContour {
-  private masks: THREE.Mesh[] = []; private lines: THREE.InstancedMesh[] = []; private home = new THREE.Matrix4(); /** leeres Netz mit allen Feldern */ private none = primerGeometry(['position', 'normal', 'aMat', 'aUv', 'aMove']); /** Weitung entlang der Flächen (große Modelle) bzw. viermal versetzt (schlanke, auch Tücher und Ketten) */ private push: THREE.Material; private turn: THREE.Material;
+  private masks: THREE.Mesh[] = []; private lines: THREE.InstancedMesh[] = []; private home = new THREE.Matrix4(); /** leeres Netz mit allen Feldern */ private none = primerGeometry(['position', 'normal', 'aMat', 'aUv', 'aMove']); /** Weitung entlang der Flächen (große Modelle) bzw. viermal versetzt (schlanke, auch Tücher und Ketten) */ private push: THREE.Material; private turn: THREE.Material; readonly cut: SightCut;
   /**
    * Rechteck um alle offenen Fenster in Bildpunkten des Ziels. Maske und Linie verwerfen außerhalb ohnehin alles (Ellipse bis 1,05), rechneten dafür aber jeden Bildpunkt des Modells, bei nahen Bäumen das halbe Bild.
    * `pad`: Die Linie steht um ihre Breite neben dem Punkt, für den gerechnet wird.
@@ -40,7 +41,7 @@ export class SightContour {
     const l = Math.max(0, Math.floor((x0 * 0.5 + 0.5) * w - pad)), b = Math.max(0, Math.floor((y0 * 0.5 + 0.5) * h - pad)), r = Math.min(w, Math.ceil((x1 * 0.5 + 0.5) * w + pad)), t = Math.min(h, Math.ceil((y1 * 0.5 + 0.5) * h + pad)); return out.set(l, b, Math.max(0, r - l), Math.max(0, t - b));
   }
   constructor(scene: THREE.Scene, u: WorldUniforms) {
-    const { none } = this;
+    const { none } = this; this.cut = new SightCut(u);
     const uniforms = { uTime: u.uTime, uMotion: u.uMotion, uMood: u.uMood, uWinA: u.uWinA, uWinB: u.uWinB, uInk: engraveUniforms.uInk, uOutlinePx: engraveUniforms.uOutlinePx, uResolution: engraveUniforms.uResolution }, base = { uniforms, side: THREE.DoubleSide, depthWrite: false, stencilWrite: true, stencilRef: 1, toneMapped: false };
     const mask = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(false), fragmentShader: MASK, depthTest: false, colorWrite: false, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
     const line = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(true), fragmentShader: LINE, stencilFunc: THREE.NotEqualStencilFunc });
@@ -53,9 +54,9 @@ export class SightContour {
     const spare = new THREE.InstancedMesh(none, this.turn, 1); spare.visible = false; scene.add(spare); /* nie gezeigt: so kennt das Vorwärmen (warm.ts) auch die zweite Fassung der Linie */
   }
   /** Karte zu Ende: Modelle loslassen. Sonst lüde das Vorwärmen der nächsten Karte sie wieder hoch, und niemand gäbe sie mehr frei. */
-  clear() { this.show([]); for (const m of this.masks) m.geometry = this.none; for (const m of this.lines) m.geometry = this.none; }
-  /** Lage als Verweis: bewegte Netze rechnen ihre Matrix erst beim Zeichnen neu */
-  show(shapes: readonly Shape[]) {
-    for (let i = 0; i < SLOTS; i++) { const s = shapes[i], a = this.masks[i]!, b = this.lines[i]!; a.visible = b.visible = !!s; if (!s) { a.matrixWorld = b.matrixWorld = this.home; continue; } a.matrixWorld = b.matrixWorld = s.matrix; a.geometry = b.geometry = s.geo; const slim = (s.geo.index?.count ?? 1e9) < SLIM * 3; b.material = slim ? this.turn : this.push; b.count = slim ? 4 : 1; }
+  clear() { this.show([]); this.cut.clear(); for (const m of this.masks) m.geometry = this.none; for (const m of this.lines) m.geometry = this.none; }
+  /** Lage als Verweis: bewegte Netze rechnen ihre Matrix erst beim Zeichnen neu. Mit Kamera nur, was in ein Fenster reicht */
+  show(shapes: readonly Shape[], cam?: THREE.Camera) {
+    this.cut.begin(); for (let i = 0; i < SLOTS; i++) { const s = shapes[i], a = this.masks[i]!, b = this.lines[i]!; let geo: THREE.BufferGeometry | null = null; if (s) { (s as Shape & { mesh?: THREE.Mesh }).mesh?.updateWorldMatrix(true, false); geo = cam ? this.cut.of(s.geo, s.matrix, cam) : s.geo; } a.visible = b.visible = !!geo; if (!s || !geo) { a.matrixWorld = b.matrixWorld = this.home; continue; } a.matrixWorld = b.matrixWorld = s.matrix; a.geometry = b.geometry = geo; const slim = (s.geo.index?.count ?? 1e9) < SLIM * 3; b.material = slim ? this.turn : this.push; b.count = slim ? 4 : 1; }
   }
 }

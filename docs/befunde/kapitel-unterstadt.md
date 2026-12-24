@@ -60,7 +60,7 @@ Der neue Film `u_close` (24 s) kommt nach dem ersten Sieg über Osric, ohne Stim
 | Dieselben zu viert | 43 von 43 geschafft, im Mittel 3,9 Minuten |
 | Karten | alles erreichbar, richtige Räume, Wenzel nur dort, wo er hingehört |
 | Dauer | 16 Läufe brauchen rund 3 bis 4 Stunden (Botminuten mal 1,5 und 4 Minuten Zuflucht je Lauf). Ein Wächter mit erspielter Ausrüstung kommt auf gut 4, weil er am langsamsten kämpft |
-| Erfahrung | Mit dem Faktor 0,13 steigt der Held im ganzen Kapitel um rund 0,3 Level, so viel wie vorher mit zwei Läufen |
+| Erfahrung | Aufträge dieses Kapitels bringen 6 % der üblichen Erfahrung. Damit steigt der Held im ganzen Kapitel um rund 0,4 Level, so wie in den Etappen 4 bis 6. Mit dem Wert der Frostkrone (13 %) wären es 0,75, und Etappe 8 brächte keinen Fortschritt mehr (`tests/stages.curve.test.ts`) |
 | Über den echten Dienst, `cellar_walk` und Osric | Später dazukommen samt Neuladen, früher gehen, zu viert mit abgerissener Leitung: alle sechs Läufe geschafft |
 | Umzug mitten im Lauf | Schlange, Glocke und geschlagene Kämpfe bleiben |
 | Bilder hoch und quer | Zielorte, die Schlange unterwegs und der Film. Dabei fiel auf, dass die wartenden Leute in der Kerzenwand steckten; behoben |
@@ -76,7 +76,13 @@ Alle Geräusche sind vorhanden, eigene Aufnahmen wären schöner. Es fehlen:
 | Ofen anheizen, Brot nachschieben | die Klänge vom Feuerhalten |
 | Große Kellertür im Film | Fallgitter, tiefer |
 
+## Aus dem Anfängerbericht von S (`anfaenger-etappe78.md`)
+| Hinweis | Umgesetzt |
+|---|---|
+| Letzte Worte von Wenzel, Osrics Ketten, Glocken und Ausruf erklärt, Hinweis beim ersten Geräusch, Reihenfolge der Gespräche | Korrekturen von S übernommen, sie gelten auch im Kapitel: Wenzel im zweiten Schritt, Osric am Ende |
+| „Überlebt – Welle 1 von 3“ statt des Ortes | In Aufträgen steht, wen man gerade besiegt: „Wächter des ersten Aushangs“, „Wächter der ersten Glocke“ |
+| Viel Text auf einmal nach Osric | Vorher verteilen sich elf Gespräche auf fünf Abschnitte, höchstens zwei je Abschnitt. Nach Osric bleibt es bei den vorhandenen |
+| Die Wege wiederholen sich | Sieben Auftragsarten vor dem Boss, dazu eine neue und ein dritter Grundriss |
+
 ## Offen
-- `tests/stages.curve.test.ts` ist rot, auch auf `claude/eclipse-h-beute` ohne dieses Kapitel: Seit dort freie Reisen weniger Erfahrung bringen (`LATE_XP`), wächst der Held bei den Türen nur um 0,09 statt mindestens 0,15 Level und endet auf 28 statt 29. Die Werte legt H fest, ich habe sie nicht verändert.
-- `docs/befunde/anfaenger-etappe78.md` von S lag bis zum Abschluss nicht auf `claude/eclipse-s-kapitel45`. Ich arbeite sie ein, sobald sie da ist.
 - An echten Spielern ist die Dauer nicht gemessen, nur mit dem Laufbot.

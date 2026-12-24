@@ -13,7 +13,7 @@ const WAY = talk('talk_ysolde_underway', { needs: [B.captain, 'talk_ysolde_sea']
 /** Reesa schickt nach dem Nebelmeer weiter */
 const HINT = talk('talk_veyra_underway', { needs: [B.captain, 'talk_veyra_sea_after'], until: B.osric }, {
   a: { tone: 'surprised', text: 'Habt ihr schon mit Ysolde gesprochen? Sie weiß jetzt, zu welcher Tür Runas Schlüssel passt, und redet von nichts anderem mehr.', options: [['Zu welcher denn?', 'door']] },
-  door: { tone: 'think', text: 'Zu einer Kellertür tief unter der Stadt. Dahinter könnten noch Leute sein. Wählt am Portal „Die Unterstadt von Valtheris“, und passt auf euch auf!', options: [['Wir sehen nach.']] },
+  door: { tone: 'think', text: 'Zu einer Kellertür tief unter der Stadt. Dahinter könnten noch Leute sein. Sie sehen nach hundert Jahren nichts mehr, aber sie hören jeden Schritt. Geht also leise! Wählt am Portal „Die Unterstadt von Valtheris“.', options: [['Wir sehen nach.']] },
 });
 const UNDER: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   veyra: {
@@ -22,7 +22,7 @@ const UNDER: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
       door: { tone: 'sad', text: 'Hundert Jahre hinter einer Tür, und wir haben oben gelebt und nichts gemerkt. Ich war damals sieben. Ich habe die Glocken gehört und gedacht, das sei der Wind.', options: [['Du konntest es nicht wissen.', 'tunnel'], ['Jetzt sind sie frei.', 'tunnel']] },
       tunnel: { tone: 'happy', text: 'Sie haben Gänge gegraben, die weit unter dem Land durchführen. Ist ein Boss besiegt, könnt ihr jetzt durch einen Gang gleich ins nächste Gebiet weiterziehen!', options: [['Das probieren wir aus.'], ...(MORNING_READY ? [['Wohin führt der längste Gang?', 'east'] as [string, string]] : [])] },
       // Hinweis auf die nächste Etappe
-      ...(MORNING_READY ? { east: { tone: 'think' as const, text: 'Nach Osten, dorthin, wo die Sonne zuerst aufgeht. Kommt später noch einmal zu mir. Ich habe da nämlich eine Bitte an euch.', options: [['Wir kommen wieder.']] as [string][] } } : {}),
+      ...(MORNING_READY ? { east: { tone: 'think' as const, text: 'Nach Osten, dorthin, wo die Sonne zuerst aufgeht. Und deshalb habe ich jetzt eine Bitte an euch. Habt ihr noch einen Augenblick Zeit?', options: [['Für dich immer.']] as [string][] } } : {}),
     }),
     idle: [
       { ...rumor, tone: 'think', text: 'Unter Valtheris liegen tiefe Keller. Ihr könnt sie am Portal auswählen. Geht dort unten auf Erde und Moos, das ist leiser als Stein.' },

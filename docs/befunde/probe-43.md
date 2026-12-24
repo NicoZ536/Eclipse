@@ -24,7 +24,7 @@ Vier Stände, erzeugt und gespeichert mit Fassung 42: neues Spiel, Kapitel 3, al
 Nichts zu sehen: 0 Treffer in 1.684 Textzeilen aller Fenster und Gespräche bei der Suche nach 184 Namen aus den Etappen 2 bis 8 und den Wörtern der Frostkrone (`e2e/etappen.mjs`, Stellung „aus“). Auch Merker, Ziele und der Ausblick nach einem Lauf nennen nichts.
 
 ## Für Etappe 1
-- Mit der ersten Etappe gilt Erfahrungskurve 3. Fassung 42 kennt sie nicht, Fassung 43 schon. Zurückrollen von Etappe 1 also nur auf 43, nicht weiter: Fassung 42 übernähme die Erfahrung ab Level 27 ohne Umrechnung.
+- Nachtrag: Die Erfahrungskurve bleibt auch mit den Etappen Kurve 2 (Kurve 3 gab es nur kurz auf dem Zweig). Von Etappe 1 aus ist daher auch Fassung 42 erreichbar; Funde liegen dann in der Ablage.
 - Der rote Test auf Js Zweig (`tests/pace.test.ts`) erwartete fest Kurve 2. Er fragt jetzt nach der geltenden.
 
 ## Nicht geprüft

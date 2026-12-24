@@ -97,7 +97,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
         r.itemsLost ? later(h('p.bad', r.itemsGone?.length ? `Verloren: ${names_(r.itemsGone)}.` : `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} unterwegs zurück.`)) : null,
         r.autoSalvaged ? later(h('p.dim', `Gepäck übervoll, zerlegt: ${r.salvagedItems?.length ? names_(r.salvagedItems) : `${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund' : 'Funde'}`}.${r.salvageGain ? ` Dafür erhältst du ${costText(r.salvageGain)}.` : ''}`)) : null)),
     next.length ? h('section.result-news', h('h3', 'Als Nächstes'), h('ul', next.map((s) => later(h('li', engraved(s.icon), h('div', h('b', s.title), h('small', s.text))))))) : null);
-  const title = r.quest ? questHeading(r.quest, ending) : HEADING[ending], word = questWord(r.quest); /* beim Boss steht der Satz schon in der Überschrift */
+  const title = r.quest ? questHeading(r.quest, ending) : r.hunted ? 'Die Jagd ist geschafft!' : HEADING[ending], word = questWord(r.quest); /* beim Boss steht der Satz schon in der Überschrift */
   return { head: headOf(title, r.regionId, r.quest ? questTitle(r.quest.id) : r.climb?.day ? 'Kette des Tages' : r.difficulty, r.climb ? h('p.result-word', ascentLine(r.climb)) : null, crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'won' && word && word !== title ? h('p.result-word', word) : null, ending === 'cut' ? h('p.result-word', 'Du behältst alles, was du gefunden hast.') : null), body, look: ending, stages, risky };
 }
 

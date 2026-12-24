@@ -27,7 +27,7 @@ export const WEAPON_NAME: Record<WeaponType, string> = {
 };
 export const DIFFICULTY_NAME: Record<DifficultyId, string> = { wanderer: 'Wanderer', veteran: 'Veteran', nightmare: 'Albtraum', eclipse: 'Eclipse' };
 export const DIFFICULTY_TEXT: Record<DifficultyId, string> = {
-  wanderer: 'Genau richtig für den Anfang.', veteran: 'Gegner sind zäher und schlagen härter zu.', nightmare: 'Fehler sind teuer, dafür ist die Beute besser.', eclipse: 'Die härtesten Gegner und die beste Beute.',
+  wanderer: 'Genau richtig für den ersten Besuch.', veteran: 'Gegner sind zäher und schlagen härter zu.', nightmare: 'Fehler sind teuer, dafür ist die Beute besser.', eclipse: 'Die härtesten Gegner und die beste Beute.',
 };
 const BASE_STAT: Record<string, string> = {
   strength: 'Stärke', dexterity: 'Geschicklichkeit', intelligence: 'Intelligenz', vitality: 'Vitalität', critChance: 'Kritische Trefferchance', critDamage: 'Kritischer Schaden', attackSpeed: 'Angriffstempo',
@@ -54,6 +54,6 @@ const KEY: Record<string, string> = {
 /** KeyboardEvent.code beschreibt die Lage der Taste; auf deutscher Tastatur sind Z und Y vertauscht. */
 export const keyLabel = (code: string | undefined): string => (!code ? '–' : KEY[code] ?? (code === 'KeyY' ? 'Z' : code === 'KeyZ' ? 'Y' : code.replace(/^Key|^Digit/, '').replace('Numpad', 'Num ')));
 /** So lange steht eine Meldung (ms): kurze wie bisher, längere so lange, wie man zum Lesen braucht (rund 15 Zeichen je Sekunde und ein Augenblick zum Hinsehen) */
-export const toastMs = (text: string): number => Math.min(6000, Math.max(2500, 900 + text.length * 65));
+export const toastMs = (text: string): number => Math.min(11000, Math.max(2500, 900 + text.length * 75));
 /** Ein Beiname hinter dem Komma braucht im Satz auch danach eins: „Albrecht, der Haushofmeister, ist besiegt.“ */
 export const asSubject = (name: string) => (name.includes(', ') ? `${name},` : name);

@@ -16,10 +16,14 @@ export type Unrest = 'foes' | 'locked' | 'boss' | 'dialog' | 'fallen';
 const STRAYS = 3, STILL = 18, EVERY = 0.5;
 interface Calm { t: number; /** Zahl und Leben beim letzten Blick */ n: number; hp: number; next: number }
 
-/** Niemand kommt mehr dazu: Der Boss ist gefallen oder der Lauf vorbei. */
-export const joinClosed = (w: World) => w.state.run.phase !== 'active' || isWin(w.state.run);
+/** Niemand kommt mehr dazu: Der Boss ist gefallen oder der Lauf vorbei. Nach einer beendeten Jagd geht es weiter zum Boss, da darf man noch dazukommen. */
+export const joinClosed = (w: World) => w.state.run.phase !== 'active' || isDone(w.state.run);
 /** Geschafft, auch wenn noch niemand durch das Portal ging: Wer jetzt geht oder die Verbindung verliert, hat gewonnen. Das Portal erscheint erst einige Sekunden nach dem Sieg. */
-export const isWin = (run: Pick<RunState, 'bossDown' | 'quest'> & { phase?: string }) => run.phase === 'victory' || (run.phase !== 'failed' && (!!run.bossDown || !!run.quest?.complete));
+export const isWin = (run: Pick<RunState, 'bossDown' | 'quest' | 'hunted'> & { phase?: string }) => isDone(run) || (run.phase !== 'failed' && huntOnly(run));
+/** Gebiet oder Auftrag geschafft */
+const isDone = (run: Pick<RunState, 'bossDown' | 'quest'> & { phase?: string }) => run.phase === 'victory' || (run.phase !== 'failed' && (!!run.bossDown || !!run.quest?.complete));
+/** Das Kettenglied ist geholt, der Boss des Gebiets steht noch: Die Jagd zählt als Sieg, das Gebiet nicht. In einem Kapitelauftrag zählt nur der Auftrag. */
+export const huntOnly = (run: Pick<RunState, 'bossDown' | 'quest' | 'hunted'>) => !!run.hunted && !run.bossDown && !run.quest;
 
 /** Um wen es geht: Stehende und Verbundene. Getrennte sind geschützt und stünden sonst ewig zwischen ihren Gegnern. */
 function watchers(w: World): Actor[] { const up = w.players.filter((p) => !p.dead && !p.downed), here = up.filter((p) => !p.mem.absent); return here.length ? here : up; }

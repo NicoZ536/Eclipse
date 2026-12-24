@@ -5,6 +5,9 @@ import '../src/sim/content';
 import type { FigureLook, GearSlot } from '../src/contracts/sim';
 import { ITEM_BASES as BASES } from '../src/data/items/bases';
 import { cachedModels, createPreviewFigure, figureModel } from '../src/render/figures';
+import { createLoot } from '../src/render/fx/loot';
+import { createWorldUniforms } from '../src/render/core/world';
+import { rollItem, sourcesOf } from '../src/sim/loot';
 import { knownShadow } from '../src/render/figures/core/shadow';
 import { qualityFor } from '../src/render/quality';
 import { navOf } from '../src/sim/ai/nav';
@@ -35,5 +38,18 @@ describe('Müll je Bild', () => {
   it('ein Wegpunkt kostet einen Punkt, nicht eine Liste', () => {
     const w = new World(spec('woods', 3)), n = navOf(w), r = w.map.rooms, a = w.freeSpot(r[0]!.x, r[0]!.z, 0.5), b = w.freeSpot(r[1]!.x, r[1]!.z, 0.5); w.addPlayer(setupFor('guardian')); w.step(); let p: { x: number; z: number } | null | undefined; n.waypoint(a.x, a.z, b.x, b.z, 0.5); // beim ersten Mal entsteht das Wegenetz
     expect(helpers(() => { p = n.waypoint(a.x, a.z, b.x, b.z, 0.5); })).toEqual({}); expect(p).toBeTruthy(); expect(Math.hypot(p!.x - b.x, p!.z - b.z)).toBeLessThan(Math.hypot(a.x - b.x, a.z - b.z));
+  });
+});
+
+describe('Beute am Boden', () => {
+  it('die Stücke eines Gebiets sind auf der Grafikkarte, bevor das erste fällt, und gehen einzeln je Bild hinüber', () => {
+    const noop = () => {}, scene = new THREE.Scene(), tex = { texture: new THREE.Texture() }, w = new World(spec('woods', 3)), me = w.addPlayer(setupFor('guardian')); w.step(); w.state.pickups.length = 0;
+    const m = createLoot({ ctx: { scene, u: createWorldUniforms(), q: qualityFor('medium'), tex: { sprites: tex, detail: tex }, heightAt: () => 0, lights: { hold: noop, flash: noop, skip: { value: 0 } } }, emit: noop, decal: noop, debris: noop, rise: noop } as never), s = { state: w.state, map: w.map, localId: me.id, alpha: 1 } as never;
+    /** Three.js lädt hoch, was an sichtbaren Netzen hängt. Zurück kommt, wie viel in diesem Bild neu ist (KB). */
+    const sent = new WeakSet<object>(), draw = (): number[] => { const out: number[] = []; scene.traverseVisible((o) => { const g = (o as THREE.Mesh).geometry; if (!g) return; const drawn = ((o as THREE.Mesh).material as THREE.Material).visible; /* halbe Netze bekämen ein eigenes Programm */ if (drawn && (o as THREE.BatchedMesh).isBatchedMesh) expect(Object.keys(g.attributes)).toHaveLength(6); for (const a of [...Object.values(g.attributes), drawn ? g.index : null]) if (a && !sent.has(a)) { sent.add(a); out.push(((a as THREE.BufferAttribute).array?.byteLength ?? 0) / 1024); } }); return out; };
+    let fields = 0; for (let i = 0; i < 1500; i++) { m.update!(1 / 60, s, null as never); const big = draw().filter((k) => k > 48); expect(big.length).toBeLessThan(2); fields += big.length; if (fields > 6) break; } expect(fields).toBe(7);
+    for (let i = 0; i < 3; i++) m.update!(1 / 60, s, null as never); let item = rollItem(w, me, { at: sourcesOf('woods'), fit: true }); for (let i = 0; i < 200 && !BASES.find((b) => b.id === item.baseId)?.look; i++) item = rollItem(w, me, { at: sourcesOf('woods'), fit: true });
+    w.spawnPickup({ kind: 'item', item, ownerId: me.id, amount: 1, x: me.x, z: me.z }); m.update!(1 / 60, s, null as never); expect(draw().filter((k) => k > 48)).toEqual([]);
+    let shown = 0; scene.traverseVisible((o) => { if ((o as THREE.BatchedMesh).isBatchedMesh) shown++; }); expect(shown).toBe(1); m.dispose();
   });
 });

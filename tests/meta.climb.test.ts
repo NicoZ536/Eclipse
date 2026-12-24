@@ -41,6 +41,6 @@ describe('Kette im Spielstand', () => {
   });
   it('Anzeige: Höhe, Lasten und die Zeit bis zur nächsten Kette', () => {
     expect(boardLines(ran(1)).map((l) => l.text)).toEqual(['1 Glied hoch']); expect(boardLines(ran(7, { day: DAY, burdens: ['taut', 'crowd'] })).map((l) => l.text)).toEqual(['7 Glieder hoch, Kette des Tages', 'Lasten: Straffe Kette, Volle Schicht']);
-    expect(ascentLine({ height: 7, best: 12, record: false, burdens: ['taut'], day: DAY, top: 9 })).toBe('Deine Bestmarke: 12 Glieder, heute am höchsten: 9 Glieder, mit einer Last'); expect([untilNext(Date.UTC(2026, 11, 24, 3)), untilNext(Date.UTC(2026, 11, 24, 22, 40)), untilNext(Date.UTC(2026, 11, 24, 23, 30))]).toEqual(['in 21 Stunden', 'in einer Stunde', 'in 30 Minuten']);
+    expect(ascentLine({ height: 7, best: 12, record: false, burdens: ['taut'], day: DAY, top: 9 })).toBe('Deine Bestmarke: 12 Glieder, heute am höchsten: 9 Glieder, mit einer Last'); expect(ascentLine({ height: 3, from: 2, best: 9, record: false, burdens: [] })).toBe('Deine Bestmarke: 9 Glieder, ab dem 3. Glied dabei'); expect([untilNext(Date.UTC(2026, 11, 24, 3)), untilNext(Date.UTC(2026, 11, 24, 22, 40)), untilNext(Date.UTC(2026, 11, 24, 23, 30))]).toEqual(['in 21 Stunden', 'in einer Stunde', 'in 30 Minuten']);
   });
 });
