@@ -19,7 +19,8 @@ export interface Shot { cut: string; t: number; dt: number; live: number; /** Be
 export interface FilmSet { group: THREE.Group; /** Schnitt beginnt: Aufstellung herstellen */ enter(cut: string): void; update(s: Shot): void; dispose(): void }
 export abstract class SetBase implements FilmSet {
   readonly group = new THREE.Group(); protected cast: Puppet[] = [];
-  constructor(protected readonly st: FilmStage) { this.group.visible = false; st.scene.add(this.group); }
+  /** Die Bühne kennt den Schauplatz ab dem ersten Bauschritt: Bricht der Film mitten im Vorbau ab, räumt sie auch den halben weg. */
+  constructor(protected readonly st: FilmStage) { this.group.visible = false; st.scene.add(this.group); st.own(this); }
   protected puppet(m: FigureModel, role: Role, parent: THREE.Object3D = this.group): Puppet { const p = new Puppet(m, this.st.d.q, role); p.root.matrixAutoUpdate = true; parent.add(p.root); this.cast.push(p); return p; }
   protected prop(kind: string, variant: number, x: number, y: number, z: number, ry = 0, s = 1, theme: Theme = THEMES.woods, parent: THREE.Object3D = this.group): THREE.Mesh { const m = new THREE.Mesh(propGeometry(kind, variant, theme), this.st.mat); m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
   abstract enter(cut: string): void; abstract update(s: Shot): void;
