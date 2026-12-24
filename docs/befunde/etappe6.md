@@ -16,7 +16,7 @@ Arbeitsblatt: `docs/NEBELMEER.md`. Bilder aus den Läufen: `etappe6-quer.jpg`, `
 | Prüfung | Ergebnis |
 |---|---|
 | Typprüfung | ohne Fehler |
-| Ganze Testsuite, Schalter aus | SUITE_AUS_OFFEN |
+| Ganze Testsuite, Schalter aus | 5331 bestanden, 5 übersprungen, keine Ausfälle |
 | Ganze Testsuite, Schalter an | 5350 bestanden, 6 übersprungen, keine Ausfälle |
 | Kartenbau | 60 Startwerte: jeder Raum erreichbar, Siegelräume dicht (bei zweien gibt es nur eine statt zwei Sandbänke). In den Tests über je 24 bis 32 Startwerte zusätzlich jedes Objekt, jeder Weg mit echter Kollision und jeder Anleger übers Wasser |
 | Bosse zu eins bis vier | `tests/ai.boss.sea.test.ts`, von Bots in jeder Größe besiegt, mit einzelnen Niederlagen |
