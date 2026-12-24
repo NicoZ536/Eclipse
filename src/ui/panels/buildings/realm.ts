@@ -35,15 +35,22 @@ const TALL_CORE: Core = {
   compass: [544, 866], ship: [212, 74], river: [], isles: [[566, 24, 12], [22, 884, 13], [380, 874, 12], [34, 196, 10]], sun: [112, 92, 58],
 };
 /** Streifen Land im Norden für die Frostkrone: Alles andere rückt nach unten, zwischen den genannten Küstenpunkten wächst das Kap. Ausgeschaltet bleibt das Blatt, wie es ist. */
-interface North { /** Unterstadt: Platz neben Valtheris und Weg dorthin, im Maß des fertigen Blatts */ under: { at: Place; via: Pt[]; land: [number, number, number, number] }; dy: number; after: number; until: number; cape: Pt[]; at: Place; via: Pt[]; land: [number, number, number, number]; hills: [number, number, number][]; trees: [number, number, number][] }
-function north(l: Core, n: North): RealmLayout {
+interface North { /** Unterstadt: Platz neben Valtheris und Weg dorthin, im Maß des fertigen Blatts */ under: { at: Place; via: Pt[]; land: [number, number, number, number]; /** Zeile des Blatts, ab der alles um `by` nach Süden rückt, damit der Platz frei wird */ room?: { from: number; by: number } }; dy: number; after: number; until: number; cape: Pt[]; at: Place; via: Pt[]; land: [number, number, number, number]; hills: [number, number, number][]; trees: [number, number, number][] }
+/** Schiebt alles unterhalb einer Zeile nach Süden und verlängert das Blatt */
+function widen(l: Core, { from, by }: { from: number; by: number }): Core {
+  const y = (v: number) => (v > from ? v + by : v), pt = ([a, b]: Pt): Pt => [a, y(b)], tri = ([a, b, r]: [number, number, number]): [number, number, number] => [a, y(b), r];
+  const each = <T extends object>(o: T, f: (v: never) => unknown) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v as never)])) as T;
+  return { ...l, h: l.h + by, coast: l.coast.map(pt), places: each(l.places, (p: Place) => ({ ...p, y: y(p.y) })), via: each(l.via, (v: Pt[]) => v.map(pt)), lands: each(l.lands, ([a, b, c, d]: [number, number, number, number]) => [a, y(b), c, d]), hills: l.hills.map(tri), trees: l.trees.map(tri), compass: pt(l.compass), ship: pt(l.ship), river: l.river.map(pt), isles: l.isles.map(tri), sun: tri(l.sun) };
+}
+function north(core: Core, n: North): RealmLayout {
+  const l = UNDERCITY_READY && n.under.room ? widen(core, n.under.room) : core;
   if (!FROST_READY) return { ...l, places: { ...l.places, frostcrown: { x: 0, y: 0, k: 1 }, undercity: { x: 0, y: 0, k: 1 } } };
   const pt = ([x, y]: Pt): Pt => [x, y + n.dy], tri = ([x, y, r]: [number, number, number]): [number, number, number] => [x, y + n.dy, r], each = <T, R>(o: Partial<Record<RegionId, T>>, f: (t: T) => R) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v as T)])) as Record<RegionId, R>;
   return { ...l, h: l.h + n.dy, coast: [...l.coast.slice(0, n.after).map(pt), ...n.cape, ...l.coast.slice(n.until).map(pt)], places: { ...each<Place, Place>(l.places, (p) => ({ ...p, y: p.y + n.dy })), frostcrown: n.at, undercity: n.under.at }, via: { ...each<Pt[], Pt[]>(l.via, (v) => v.map(pt)), frostcrown: n.via, ...(UNDERCITY_READY ? { undercity: n.under.via } : {}) },
     lands: { ...each<[number, number, number, number], [number, number, number, number]>(l.lands, ([x, y, a, b]) => [x, y + n.dy, a, b]), frostcrown: n.land, ...(UNDERCITY_READY ? { undercity: n.under.land } : {}) }, hills: [...l.hills.map(tri).filter(([x, y]) => !UNDERCITY_READY || Math.hypot(x - n.under.at.x, y - n.under.at.y) > 76), ...n.hills], trees: [...l.trees.map(tri), ...n.trees], compass: pt(l.compass), ship: pt(l.ship), river: l.river.map(pt), isles: l.isles.map(tri), sun: [l.sun[0], l.sun[1] + n.dy, l.sun[2]] };
 }
 export const WIDE = north(WIDE_CORE, { under: { at: { x: 566, y: 680, k: 0.62 }, via: [[524, 588], [548, 628]], land: [566, 660, 88, 44] }, dy: 134, after: 7, until: 10, cape: [[584, 150], [600, 70], [690, 30], [800, 34], [882, 84], [930, 150]], at: { x: 736, y: 152, k: 0.8 }, via: [[934, 262], [900, 166]], land: [738, 124, 124, 84], hills: [[628, 134, 30], [650, 144, 38]], trees: [[846, 112, 20], [862, 122, 24], [600, 206, 20]] });
-export const TALL = north(TALL_CORE, { under: { at: { x: 92, y: 842, k: 0.58 }, via: [[104, 770], [70, 800]], land: [92, 822, 72, 44] }, dy: 130, after: 9, until: 11, cape: [[212, 200], [206, 96], [270, 40], [380, 28], [470, 60], [540, 132]], at: { x: 338, y: 160, k: 0.84 }, via: [[540, 300], [506, 196]], land: [340, 130, 122, 88], hills: [[236, 176, 26], [254, 186, 32]], trees: [[452, 122, 20], [466, 132, 24]] });
+export const TALL = north(TALL_CORE, { under: { at: { x: 158, y: 886, k: 0.7 }, via: [[66, 764], [62, 846]], land: [158, 860, 104, 54], room: { from: 660, by: 96 } }, dy: 130, after: 9, until: 11, cape: [[212, 200], [206, 96], [270, 40], [380, 28], [470, 60], [540, 132]], at: { x: 338, y: 160, k: 0.84 }, via: [[540, 300], [506, 196]], land: [340, 130, 122, 88], hills: [[236, 176, 26], [254, 186, 32]], trees: [[452, 122, 20], [466, 132, 24]] });
 /** gealtertes Land im nächtlichen Meer; die Fläche hinter der Karte nimmt dieselbe Farbe an (`.rm-view`) */
 export const LAND = '#c4b48b', SEA = '#2b4050';
 const SHOAL = ['#33505e', '#40636e', '#557d82'], PALE = '#d9caa0', GOLD = '#f0bd5a';
