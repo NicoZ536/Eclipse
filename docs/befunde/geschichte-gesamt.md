@@ -117,6 +117,8 @@ Einstieg stimmt: Kasimir trägt das zwölfte Glied, Jorid schickt die Helden ihm
   neu: „Hundert Jahre sind vorbei. Heute hat mir Tarik, der junge Lampenmacher, Suppe gebracht.“  
   Grund: Ohne Zeitangabe wirkt es, als hätte Tarik vor hundert Jahren gelebt.
 
+> Stand der Wünsche zu E5 und E6 nach dem Zusammenführen: siehe `anfaenger-etappe56.md`.
+
 ### E5 · Die Kette hinauf · Besitzer S (Zweig `claude/eclipse-s-kapitel45`)
 Der Einstieg ist doppelt: Etappe 4 endet mit Nesrins Brief über den Haken (`talk_veyra_hook`), Etappe 5 beginnt mit fast demselben Gespräch und nennt ihn Nagel. Vorschlag: `talk_veyra_hook` streichen und Nesrins Brief in `talk_veyra_chain` einbauen, wie unten. Bedingung dann `[B.keeper, 'talk_veyra_light']` statt nur `B.heart`.
 
