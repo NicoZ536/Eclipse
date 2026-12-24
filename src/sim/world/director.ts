@@ -15,7 +15,7 @@ import { COMPANION_LINES } from '../../data/story/companions';
 import { REGION_TEXT, bossLine, type BossMoment } from '../../data/story/regions';
 import { initHub, updateHub } from './hub';
 import { midbossReward } from './midboss';
-import { updateRescue } from './rescue';
+import { openGround, updateRescue } from './rescue';
 import { updateOrders } from './orders';
 import { arrivalLine, endingFor } from './talk';
 import { updateQuiet } from './quiet';
@@ -113,7 +113,7 @@ function enterBoss(w: World, r: MapRoom) {
 const EXIT_DELAY = 4.2;
 function openExit(w: World, dt: number) {
   const e = w.mem.exit as { t: number; x: number; z: number; roomId: number } | undefined; if (!e || (e.t -= dt) > 0) return;
-  w.mem.exit = undefined; const p = w.freeSpot(e.x, e.z, 1);
+  w.mem.exit = undefined; const p = openGround(w, w.freeSpot(e.x, e.z, 1), 1);
   w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: e.roomId, data: {} }); updateObjective(w);
 }
 function updateBoss(w: World, dt: number) {

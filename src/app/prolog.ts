@@ -40,11 +40,13 @@ export class Prolog implements PrologApi {
 
   /** Allein losspielen. true = Der Anfang übernimmt (oder fragt erst), false = ans Feuer */
   begin(): boolean {
-    const { h } = this; if (!h.character || h.roomed) return false; const was = JSON.stringify(h.profile.story.flags), st = prologState(h.profile); if (was !== JSON.stringify(h.profile.story.flags)) h.changed();
+    const { h } = this; if (!h.character || h.roomed) return false; const st = this.state();
     if (st === 'none' || (st === 'offer' && !h.offer())) return false; if (st === 'new') this.accept(); return true;
   }
   /** Es geht zuerst zu anderen: Der Anfang bleibt vermerkt und wird später angeboten. */
-  passed() { if (this.h.character) prologState(this.h.profile); }
+  passed() { if (this.h.character) this.state(); }
+  /** Setzt die Frage einen Merker, wird gleich gespeichert: Ein ungesicherter Merker sähe nach der ersten gemeinsamen Mission aus wie ein eigener, abweichender Stand, und das Spiel fragte, welcher gelten soll. */
+  private state() { const { h } = this, was = JSON.stringify(h.profile.story.flags), st = prologState(h.profile); if (was !== JSON.stringify(h.profile.story.flags)) h.changed(); return st; }
   /** Vor der ersten Einstellung: Bild und Karte im Hintergrund vorbereiten. Mit `cls` für ein neues Spiel, das immer am Anfang beginnt */
   prepare(cls?: ClassId) {
     const { profile: p, character } = this.h, f = p.story.flags, c = cls ? newCharacter('', cls) : character; if (!c || this.h.roomed || this.h.session || (!cls && (prologDone(p) || seasoned(p) || f[FILM_SEEN] || f[PROLOG_REST]))) return;

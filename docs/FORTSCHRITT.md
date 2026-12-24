@@ -97,7 +97,7 @@ Die Zahl hinter dem Plus sind erwartete Niederlagen. Zügige Spieler kommen auf 
 
 ## Vorhandene Spielstände
 
-Nichts wird zurückgenommen. Besiegter Boss: Kapitel gilt als abgeschlossen, seine Aufträge sind freiwillig. Offenes Gebiet ohne besiegten Boss: Der Weg zum Boss bleibt offen. Gespeichert wird ein zusätzliches Feld `story.chapters`; alte Clients behalten es. Die Kurve 2 ist nie erschienen und wird ersetzt, umgerechnet wird also nur einmal. Wer die Geschichte schon beendet hat, bekommt die neuen Schritte als Angebot.
+Nichts wird zurückgenommen. Besiegter Boss: Kapitel gilt als abgeschlossen, seine Aufträge sind freiwillig. Wer einem Freund beim Boss hilft und im eigenen Kapitel noch nicht so weit ist, bekommt den Lohn, der eigene Bosskampf bleibt offen. Offenes Gebiet ohne besiegten Boss: Der Weg zum Boss bleibt offen. Gespeichert wird ein zusätzliches Feld `story.chapters`; alte Clients behalten es. Die Kurve 2 ist nie erschienen und wird ersetzt, umgerechnet wird also nur einmal. Wer die Geschichte schon beendet hat, bekommt die neuen Schritte als Angebot.
 
 ## Bauteile
 

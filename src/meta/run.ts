@@ -68,6 +68,13 @@ function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: Boss
   if ((victory && !run.quest) || run.bossDown) return { boss, on: run.difficulty };
   return p.story.bosses[boss] === undefined && p.story.flags[`boss_${boss}`] ? { boss, on: 'wanderer' } : null; // das Flag nennt keinen Grad
 }
+/**
+ * Reist zum Boss nur mit: Im Bosskampf eines Kapitels steht das eigene noch nicht so weit, oder die freie Expedition stünde einem selbst noch nicht offen.
+ * Der Sieg gehört dann den anderen, sonst wäre das eigene Kapitel mit einem Lauf vorbei.
+ */
+function visiting(p: ProfileSave, run: RunState): boolean {
+  const v = chapterView(p, run.regionId); if (!v || v.done) return false; return run.quest ? v.stage < v.stages.length : !canEnter(p, run.regionId, run.difficulty);
+}
 /** Verbucht einen Bosssieg. Der erste je Schwierigkeitsgrad bringt besondere Beute im Rahmen dessen, was dort auch sonst fällt. */
 function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: BossId, on: DifficultyId): { bonus: Cost; item: ItemInstance } | null {
   const before = p.story.bosses[boss], d = level(on); if (before !== undefined && level(before) >= d) return null;
@@ -97,7 +104,8 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   const claimed = new Set(loot.claimed), worn = loot.items.filter((i) => claimed.has(i.uid)), rescued = loot.items.filter((i) => !claimed.has(i.uid)).map((i) => ({ ...structuredClone(i), isNew: true }));
 
   const fell = bossFell(p, run, victory), closed = chapterView(p, run.regionId)?.done ?? true;
-  if (fell) {
+  if (fell && visiting(p, run)) { c.stats.bosses++; delete p.story.flags[`boss_${fell.boss}`]; } // Lohn und Zähler ja, der eigene Sieg samt besonderer Beute steht noch aus
+  else if (fell) {
     const first = creditBoss(p, c, run, fell.boss, fell.on); c.stats.bosses++;
     if (first) { Object.assign(kept, addCost(kept, first.bonus)); rescued.push(first.item); unlocked.push(`Erster Sieg auf ${DIFFICULTY_NAME[fell.on]}: besondere Beute`); }
     if (!pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); // im neuen Tempo erst nach der Erfahrung, sie zählt dort mit

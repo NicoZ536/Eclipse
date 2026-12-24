@@ -27,7 +27,7 @@ export async function game(base = '/', more = {}) {
     },
     async stop() { const c = child; child = null; if (!c || c.exitCode !== null || c.signalCode) return; const gone = new Promise((r) => c.once('exit', r)); c.kill('SIGTERM'); await gone; },
     /** Eingriff in die Welt des ersten Raums */ act: (wish) => new Promise((ok, no) => { const id = ++n; if (!child?.connected) return no(new Error('kein Dienst')); open.set(id, ok); child.send({ id, wish }); setTimeout(() => { if (open.delete(id)) no(new Error('Dienst antwortet nicht')); }, 20_000).unref(); }),
-    log: () => { try { return readFileSync(join(g.home, 'logs/dienst.log'), 'utf8').split('\n').slice(-25).join('\n'); } catch { return ''; } },
+    log: () => { try { return readFileSync(join(g.home, 'logs/dienst.log'), 'utf8').split('\n').slice(-(Number(process.env.E2E_ZEILEN) || 25)).join('\n'); } catch { return ''; } },
     async close() { await g.stop().catch(() => {}); rmSync(top, { recursive: true, force: true }); },
   }; return g;
 }
