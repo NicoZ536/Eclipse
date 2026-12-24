@@ -11,6 +11,7 @@ import { bank } from '../../loot';
 import { giveXp, healOrb, offerBoons, rewardScale, spawnChest, storyAll } from '../api';
 import { fightsOf, setRoomGates } from '../encounters';
 import { isleOf } from '../gen/sea';
+import { siteOf } from '../gen/sites';
 import { aboard, ashore, board, boatOf, float, knock, row } from './boat';
 import { courseLength, courseTo } from './course';
 import { fitOut, seatIslanders } from './harbor';
@@ -21,7 +22,9 @@ export { aboard } from './boat';
 export const isSea = (w: World) => !!w.map.sea;
 /** Eine Insel zu Fuß (Aufträge an Land): Ebbe und Flut wechseln auch hier, ein Boot gibt es nicht */ export const isIsle = (w: World) => w.state.spec.regionId === 'mistsea' && !w.map.sea;
 export function initIsle(w: World) { startTide(w); }
-export function updateIsle(w: World, dt: number) { updateTide(w, dt); updateSeaPerks(w, dt); }
+export function updateIsle(w: World, dt: number) {
+  updateTide(w, dt); updateSeaPerks(w, dt); if ((w.mem.crewT = (w.mem.crewT ?? 0) - dt) > 0) return; w.mem.crewT = 1; if (siteOf(w.state.spec.quest?.site ?? '')?.isle === 'holm') { seatIslanders(w); storyAll(w, 'isle_holm'); } // am Anleger von Heringsholm wohnen Swantje und Onno
+}
 /** Feuer, die Runas Wacht öffnen */ export const NEED = 2;
 /** An jedem Anleger wird geflickt: so viele Planken */ const PATCH = 30;
 /** So nah muss das Boot am Liegeplatz sein */ const REACH = 6.5;

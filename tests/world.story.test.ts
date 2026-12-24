@@ -100,7 +100,7 @@ describe('Gespräche', () => {
     let count = 0;
     for (const t of TALKS) for (const path of paths(t)) {
       const { w, p } = openExactly(t), r = play(w, p.id, (_d, n) => _d.options[path[n]!]!.id); count++;
-      expect(r.seen.length, `${t.id} ${path}`).toBe(path.length); expect(r.seen[0]!.text).toBe(t.steps[t.start]!.text);
+      expect(r.seen.length, `${t.id} ${path}`).toBe(path.length); /* Wer davor schon miteinander sprach, bekommt den passenden Ersatztext */ expect(r.seen[0]!.text).toBe(t.steps[t.start]!.alt?.find(([f]) => p.setup!.story!.includes(f))?.[1] ?? t.steps[t.start]!.text);
       expect(flagsIn(r.events).filter((f) => f === t.id).length, t.id).toBe(t === ENDING_AGAIN ? 0 : 1); expect(new Set(flagsIn(r.events)).size).toBe(flagsIn(r.events).length);
     }
     expect(count).toBeGreaterThan(80);

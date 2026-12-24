@@ -5,6 +5,7 @@ import { dist } from '../../core/math';
 import { playAnim, refundCast } from './actions';
 import { fv } from './effects';
 import { REVIVE_SPEED, isGroup } from '../party';
+import { seaLight } from '../world/sea/perks';
 
 export const REVIVE_TIME = 3, BLEEDOUT = 45, REVIVE_RANGE = 2.2;
 /** So lange liegt ein Begleiter ohne Hilfe, bevor er sich selbst aufrafft. */
@@ -46,7 +47,7 @@ function closestFallen(w: World, h: Actor): Actor | null {
 function allWell(players: Actor[]) { for (const p of players) if (p.dead || p.downed || p.mem.absent) return false; return true; }
 /** Wiederbelebung: Spieler halten Interagieren, Begleiter setzen `mem.reviving = zielId`. Die Blutungszeit ruht währenddessen. */
 export function updateDowned(w: World, dt: number) {
-  if (w.state.run.phase !== 'active') return;
+  if (w.state.run.phase !== 'active') return; seaLight(w);
   const heroes = w.heroes;
   for (const a of heroes) {
     if (!a.downed || a.dead) continue;

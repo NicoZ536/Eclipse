@@ -18,7 +18,7 @@ import { everyone, fx } from '../events/kit';
 import { breather, crew } from './crew';
 import { follow, type Walkers } from './free';
 
-/** So nah am eigenen Boot wird festgemacht */ const PICK = 7.5; /** Abstand der Boote am Seil und der Punkte der Spur, m */ const GAP = 5, STEP = 0.4;
+/** So nah am eigenen Boot wird festgemacht */ const PICK = 7.5; /** an der eigenen Insel wartet das Boot mit dem Seil schon bereit */ const BERTH = 13; /** Abstand der Boote am Seil und der Punkte der Spur, m */ const GAP = 5, STEP = 0.4;
 /** Losgerissenes treibt so schnell, bis es so weit von jedem Strudel liegt */ const DRIFT = 2.4, CALM = 16;
 /** Tempo beim Aufschließen, m/s */ const HAUL = 9.5; /** Ab so vielen verlorenen Planken reißt das Seil, aber nicht so nah an einem Anleger, m */ const HARD = 10, HARBOR = 14; /** Nach dem Reißen lässt sich das Boot so lange nicht festmachen, s */ const FRAY = 2;
 interface Pilot { /** Spur des eigenen Boots */ trail: { x: number; z: number }[]; walk: Walkers; /** Planken beim letzten Blick */ hull: number; order: number[]; /** Zeit, ab der ein Boot wieder ans Seil darf */ free: number; torn: boolean; last: boolean; aim: string }
@@ -60,7 +60,7 @@ function sail(w: World, m: Pilot, b: Interactable, dt: number) {
   if (jump > 6) { m.trail = [{ x: b.x, z: b.z }]; if (m.order.length) tear(w, m, true); } else if (!end || jump > STEP) { m.trail.push({ x: b.x, z: b.z }); if (m.trail.length > 90) m.trail.shift(); }
   /* An den Anlegern ist es eng, und ein leichter Rempler zerreißt nichts */ if (m.hull - hull >= HARD && m.order.length && !w.map.sea!.landings.some((l) => dist(l.bx, l.bz, b.x, b.z) < HARBOR)) { tear(w, m, false); tell(w, 'Der Stoß hat das letzte Seil zerrissen. Rudert zurück und holt das Boot!', 'bad'); } m.hull = hull;
   for (const i of boats(w)) {
-    if (i.state === 2 || i.data.on || !ready(w, i) || w.state.time < m.free || dist(i.x, i.z, b.x, b.z) > PICK) continue; tie(w, i, m);
+    if (i.state === 2 || i.data.on || !ready(w, i) || w.state.time < m.free || dist(i.x, i.z, b.x, b.z) > (i.data.crew ? PICK : BERTH)) continue; tie(w, i, m);
     if (!q.marks[i.data.n]!.done) markDone(w, i.data.n); else if (m.torn) tell(w, 'Das Boot hängt wieder am Seil.', 'good');
   }
   m.order.forEach((n, k) => {

@@ -10,6 +10,8 @@
 .rm-stages .done::before{background:var(--line)}.rm-stages .done::after{background:var(--line);border-color:var(--line)!important}.rm-stages .now::after{border-color:var(--gold)!important;background:var(--night);outline:1.5px solid var(--gold);outline-offset:2px}
 .rm-stages .boss{color:var(--faint)}.rm-stages .boss .icon{width:1.2rem;height:1.2rem;margin-left:.25rem}.rm-stages .boss.now{color:var(--gold)}
 .rm-quests{display:grid;gap:.45rem}.rm-quest{display:grid!important;grid-template-columns:3.1rem minmax(0,1fr);gap:.1rem .75rem;align-items:center;text-align:left;padding:.35rem .65rem .35rem .35rem!important;min-height:44px;background:var(--void);border:1px solid var(--edge);line-height:1.25}
+/* Belohnungen der geschafften Etappen */
+.rm-perks{display:grid;gap:.4rem;margin:.2rem 0 .7rem!important;padding:0!important;list-style:none}.rm-perks li{display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:.1rem .7rem;align-items:center;line-height:1.25}.rm-perks .icon{width:1.6rem;height:1.6rem;color:var(--gold)}.rm-perks div{display:grid}.rm-perks b{font:600 1.05rem/1.2 var(--display)}.rm-perks span{color:var(--mist)}
 /* Wer darum bittet, als Bild im Feld; das Zeichen der Auftragsart sitzt an der Ecke */
 .rq-who{position:relative;display:block;width:3.1rem;height:3.1rem;background:var(--slate);border:1px solid var(--edge-hi)}.rq-who .icon{position:absolute;right:-.35rem;bottom:-.3rem;width:1.35rem;height:1.35rem;padding:.16rem;color:var(--moon);background:var(--night);border:1px solid var(--edge-hi)}
 .rq-who.alone{display:grid;place-items:center}.rq-who.alone .icon{position:static;width:62%;height:62%;padding:0;background:none;border:0}

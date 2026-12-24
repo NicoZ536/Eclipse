@@ -29,6 +29,10 @@ add('s_boat', 4, (k, v) => {
 });
 /** Ein Ruder, gelagert bei 0, Blatt nach außen (+x) */
 add('s_oar', 2, (k, v) => { const P = v ? pale(k, { c: '#dcb67a' }) : pale(k); k.add(tube([[-0.95, 0.14, 0], [0, 0, 0], [1.7, -0.26, 0]], [0.034, 0.042, 0.036], 6), P); k.add(box(0.72, 0.04, 0.24, 0.015).rotZ(-0.153).move(2.0, -0.33, 0), P); k.add(lathe([[0.05, -0.08], [0.05, 0.08]], 6, 0, false).rotZ(1.57), HEMP); });
+/** Schleppseil, 1 m lang nach +z; hängt in der Mitte durch und wird auf seine Länge gezogen */
+add('s_towline', 1, (k) => { k.add(tube(Array.from({ length: 9 }, (_, i) => [0, -Math.sin((i / 8) * Math.PI) * 0.34, i / 8] as V3), [0.045], 5), HEMP); });
+/** Bootslaterne am Heck: An ihr erkennt man die Fischer im Nebel */
+add('s_sternlight', 1, (k) => { k.add(tube([[0, 0.5, 0], [0, 2.1, 0], [0, 2.25, 0.22]], [0.05, 0.04], 6), pale(k)); k.add(lathe([[0.001, 1.72], [0.15, 1.75], [0.16, 2.06], [0.05, 2.16], [0.001, 2.17]], 6).move(0, 0, 0.24), brass(k)); k.add(ico(0.11, 1).move(0, 1.9, 0.24), k.glow(k.t.warm, 1.2, { flicker: true })); });
 /** Wasser im Boot, wenn es leckt */
 add('s_leak', 1, (k) => { const p = new Part(), n = 12; p.vert(0, 0, 0); for (let i = 0; i < n; i++) { const a = (i / n) * TAU; p.vert(Math.sin(a) * 0.62, Math.sin(a * 3) * 0.02, Math.cos(a) * 1.7); } for (let i = 0; i < n; i++) p.tri(0, 1 + i, 1 + ((i + 1) % n), [0, 0, 1, 0, 1, 1]); k.add(p, { c: '#5d8a90', lo: '#3b626b', vary: 0.1, edge: 0, surf: SURF.leaf, gloss: 0.8 }); });
 /** Anleger: Steg mit Pollern und Laterne, führt nach +z ins Wasser */

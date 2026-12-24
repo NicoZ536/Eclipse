@@ -9,6 +9,7 @@ import { COMPANION_LINES } from '../../data/story/companions';
 import { ENDING, ENDING_AGAIN } from '../../data/story/ending';
 import { gateOpen, isCore, type TalkDef, type TalkGate, type TalkLine } from '../../data/story/types';
 import { LIGHT_TRUTH } from '../../data/story/light';
+import { HOMECOMING } from '../../data/story/sea';
 import { REST, VISIONS, VISION_TITLE } from '../../data/story/visions';
 import { DialogHandlers } from '../registry';
 import type { World } from '../World';
@@ -16,7 +17,7 @@ import { isGroup } from '../party';
 import { story, storyOf } from './api';
 import { showDialog } from './dialogs';
 
-const TALKS = new Map<string, TalkDef>([...NPCS.flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN, LIGHT_TRUTH].map((t) => [t.id, t]));
+const TALKS = new Map<string, TalkDef>([...NPCS.flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN, LIGHT_TRUTH, HOMECOMING].map((t) => [t.id, t]));
 /** Zustand eines laufenden Gesprächs; `marks` sind Antworten, die erst mit dem Kern gelten. */
 interface TalkData { talk: string; step: string; title: string; speaker?: string; /** Kennung für den Laut */ who?: string; marks: string[]; read: boolean }
 
@@ -41,7 +42,7 @@ function say(w: World, playerId: number, name: string, d: Omit<DialogSpec, 'id' 
 }
 DialogHandlers.add('story_line', () => {});
 
-/** Erzählmomente nach einem Sieg: bleiben, bis sie gelesen sind, und halten das Portal so lange zurück */ const SCENES = new Set([ENDING.id, ENDING_AGAIN.id, LIGHT_TRUTH.id]);
+/** Erzählmomente nach einem Sieg: bleiben, bis sie gelesen sind, und halten das Portal so lange zurück */ const SCENES = new Set([ENDING.id, ENDING_AGAIN.id, LIGHT_TRUTH.id, HOMECOMING.id]);
 
 // ------------------------------------------------------------ Mehrstufige Gespräche
 function openStep(w: World, playerId: number, data: TalkData) {
@@ -110,6 +111,7 @@ export function arrivalLine(w: World, companion?: CompanionId): TalkLine | null 
 export function endingFor(w: World, playerId: number): void {
   const t = storyOf(w, playerId).has(ENDING.id) ? ENDING_AGAIN : ENDING; begin(w, playerId, t, t.title!);
 }
+/** Die ersten Boote der Inseln sind da (sea/homecoming) */ export const tellHome = (w: World, playerId: number) => begin(w, playerId, HOMECOMING, HOMECOMING.title!);
 /** Hat der Boss dieses Gebiets nach dem Sieg noch etwas zu erzählen? Nesrin nur beim ersten Mal. */
 export const tellsAfter = (w: World, boss: string): boolean => boss === 'eclipse_heart' || (boss === 'light_keeper' && w.players.some((p) => !storyOf(w, p.id).has(LIGHT_TRUTH.id)));
 export function sceneAfter(w: World, playerId: number): void { if (w.state.spec.regionId !== 'lightsands') return endingFor(w, playerId); if (!storyOf(w, playerId).has(LIGHT_TRUTH.id)) begin(w, playerId, LIGHT_TRUTH, LIGHT_TRUTH.title!); }

@@ -23,7 +23,7 @@ export const WORLD: Record<string, string> = {
   ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
   ...all('laufende Nummern und offene Gespräche beginnen neu', 'serial talkSerial dialogs dialogLines lines calls'),
   ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT backTold'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold fixTold'),
-  ...all('nur in der Zuflucht oder der ersten Mission', 'hub wake gateTalk prolog'),
+  ...all('nur in der Zuflucht oder der ersten Mission', 'hub wake gateTalk prolog homecoming'),
 };
 
 /** `mem` von Figuren und Gegnern, soweit Regeln der Welt (src/sim/world, src/data/events) sie anlegen */

@@ -16,7 +16,8 @@ usePace(true); // die neue Stellung, siehe CHAPTERS_LIVE
 
 const texts = Object.values(CHAPTERS).flatMap(questsOf);
 export const questSpec = (t: QuestText, site = t.sites[0]!, o: Partial<QuestSpec> = {}): QuestSpec => ({ id: t.id, kind: t.kind, step: 'free', stage: 0, level: 1, site, ...(t.foe ? { foe: t.foe } : {}), ...o });
-const pairs = texts.flatMap((t) => t.sites.map((s) => [t.id, s, t] as const));
+/** Karten mit dem Boot haben keine Räume, die alle zu Fuß zusammenhängen: Sie prüft chapter.sea.test.ts */
+const pairs = texts.flatMap((t) => t.sites.filter((s) => !siteOf(s)?.port).map((s) => [t.id, s, t] as const));
 
 describe('Geleit', () => {
   it('Bleibt der Schützling stehen, weil niemand nah genug ist, zeigt der Pfeil zu ihm und nicht weiter zum Raum', () => {

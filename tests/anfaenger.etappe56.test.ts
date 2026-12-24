@@ -51,7 +51,7 @@ describe('Das Nebelmeer', () => {
   it('nennt im Kampf den, der das Feuer bewacht', () => {
     const { w, h } = sea(), r = w.map.rooms.find((q) => w.state.interactables.some((i) => i.kind === 'signal_fire' && i.roomId === q.id && i.data.isle === 'wrecks'))!; w.mem.spawned[r.id] = false; const p = w.freeSpot(r.x, r.z, h.radius); h.x = h.px = p.x; h.z = h.pz = p.z; const seen = new Set<string>();
     steps(w, 30, () => { h.hp = h.stats.maxHp; for (const a of w.state.actors) if (a.team === 'foes' && !a.dead && !a.midboss && !a.boss) w.damage(h, a, { amount: 1e7, flat: true, element: 'physical' }); seen.add(w.state.run.objective); });
-    expect([...seen]).toContain('Macht den Weg zum Signalfeuer frei'); expect([...seen]).toContain('Bezwingt: Harm, der Bootsmann'); expect([...seen].some((t) => /Überlebt/.test(t))).toBe(false);
+    expect([...seen].some((t) => /^Macht den Weg zum Signalfeuer frei( · Welle \d von \d)?$/.test(t))).toBe(true); expect([...seen]).toContain('Bezwingt: Harm, der Bootsmann'); expect([...seen].some((t) => /Überlebt/.test(t))).toBe(false);
   });
   it('sagt beim ersten Rücken unter dem Boot, was zu tun ist, und danach nichts mehr', () => {
     const { w, h } = sea(); steps(w, 0.2); InteractableHandlers.get('boat').use(w, boatOf(w)!, h); const all: string[] = []; let backs = 0, last = 0;

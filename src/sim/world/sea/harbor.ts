@@ -22,7 +22,7 @@ export function openHarbor(w: World) {
 }
 /** Nebelmeer: Wer Runa noch nicht besiegt hat, trifft die beiden am Steg von Heringsholm. */
 export function seatIslanders(w: World) {
-  if (!w.players.some((p) => !storyOf(w, p.id).has('boss_fleet_captain'))) return; const l = w.map.sea!.landings.find((q) => q.isle === 'holm')!, r = w.map.rooms.reduce((m, q) => (Math.hypot(q.x - l.x, q.z - l.z) < Math.hypot(m.x - l.x, m.z - l.z) ? q : m)), a = angleTo(l.x, l.z, r.x, r.z);
+  if (!w.players.some((p) => !storyOf(w, p.id).has('boss_fleet_captain'))) return; const s = w.map.spawn, l = w.map.sea ? w.map.sea.landings.find((q) => q.isle === 'holm')! : { x: s.x + Math.sin(s.facing) * 4, z: s.z + Math.cos(s.facing) * 4 }, r = !w.map.sea ? { x: s.x, z: s.z } : w.map.rooms.reduce((m, q) => (Math.hypot(q.x - l.x, q.z - l.z) < Math.hypot(m.x - l.x, m.z - l.z) ? q : m)), a = angleTo(l.x, l.z, r.x, r.z);
   seat(w, 'swantje', r.x + Math.sin(a + 1.9) * 3, r.z + Math.cos(a + 1.9) * 3, l.x, l.z); seat(w, 'onno', r.x + Math.sin(a - 1.7) * 3.2, r.z + Math.cos(a - 1.7) * 3.2, l.x, l.z);
 }
 /** Einmal je Spieler zu Beginn einer Expedition; auch für den, der später dazukommt. */

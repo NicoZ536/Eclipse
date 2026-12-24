@@ -1,7 +1,7 @@
 /** Auftragswahl am Portal: Stand des Kapitels, der Hauptauftrag, die angebotenen Aufträge mit Grund, Ort und Lohn. Nur im neuen Tempo, siehe data/pace. */
 import { EXPEDITION_REGIONS, type RegionId } from '../../../contracts/ids';
 import type { ProfileSave } from '../../../contracts/meta';
-import { questText } from '../../../data/chapters';
+import { CHAPTERS, questText } from '../../../data/chapters';
 import { giftText, howOf, signOf } from '../../../data/chapters/kinds';
 import { chapterView, type ChapterView, type QuestOffer } from '../../../meta/chapters';
 import { h, type Child } from '../../core/dom';
@@ -19,6 +19,10 @@ export const chosen = (v: ChapterView, id: string | undefined): QuestOffer => v.
 export const stageLine = (v: ChapterView): string => (v.stage < v.stages.length ? `Etappe ${v.stage + 1} von ${v.stages.length}: ${v.stages[v.stage]!.name}` : 'Der Weg zum Boss ist frei');
 export const stageDots = (v: ChapterView): Child => h('ol.rm-stages', { 'aria-label': `Etappen: ${v.stage} von ${v.stages.length} geschafft` }, v.stages.map((s, i) => h('li', { class: s.done ? 'done' : i === v.stage ? 'now' : '' }, h('span.sr', `${s.name}${s.done ? ', geschafft' : i === v.stage ? ', hier bist du' : ''}`))), h('li', { class: `boss${v.stage >= v.stages.length ? ' now' : ''}` }, icon('crown')));
 
+/** Was die geschafften Etappen dauerhaft bringen: Zeichen und Name, die Wirkung steht daneben */
+export function perkList(p: ProfileSave, r: RegionId): Child {
+  const v = chapterView(p, r), l = v ? CHAPTERS[r]!.stages.slice(0, v.stage).flatMap((s) => (s.perk ? [s.perk] : [])) : []; return l.length ? h('ul.rm-perks', { 'aria-label': 'Eure Belohnungen aus diesem Kapitel' }, l.map((o) => h('li', icon(o.icon), h('div', h('b', o.name), h('span', o.text))))) : null;
+}
 /** Der Hauptauftrag, solange er noch auf freie Aufträge wartet: Name und wie viele fehlen. Steht er an, führt er die Liste selbst an. */
 export function leadCard(v: ChapterView): Child {
   if (!v.step || v.step.due) return null; const n = v.need - v.free;
@@ -30,10 +34,10 @@ const rank = (o: QuestOffer): string => (o.spec.step !== 'free' ? 'Hauptauftrag'
 export function questList(v: ChapterView, own: number, id: string | undefined, pick: (id: string) => void): Child {
   const on = chosen(v, id);
   const row = (o: QuestOffer) => {
-    const text = questText(o.spec.id), k = signOf(o.spec.kind, text), away = o.region !== v.region ? Regions.get(o.region).name : '', open = o === on, j = judge(own, o.spec.level), tag = rank(o), /** nicht jeder Auftrag nennt, wer ihn gibt */ who = o.by ? face('npc_' + o.by) : null;
+    const text = questText(o.spec.id), k = signOf(o.spec.kind, text), away = o.region !== v.region ? Regions.get(o.region).name : '', open = o === on, j = judge(own, o.spec.level), tag = rank(o), perk = o.spec.step === 'story' ? CHAPTERS[v.region]?.stages[v.stage]?.perk : undefined, /** nicht jeder Auftrag nennt, wer ihn gibt */ who = o.by ? face('npc_' + o.by) : null;
     return h('button.rm-quest', { type: 'button', role: 'radio', 'aria-checked': String(open), 'data-fk': 'q-' + o.spec.id, class: o.spec.step === 'free' ? '' : 'story', onclick: () => { if (!open) pick(o.spec.id); } },
       h('span.rq-who', { class: who ? '' : 'alone' }, who, icon(k.icon)), h('span.rq-head', tag ? h('em', tag) : null, h('b', o.name), h('small', `${k.name} · ${away || o.place}`)),
-      open ? h('span.rq-more', h('span.rq-why', o.why), h('span.rq-how', howOf(o.spec.kind, text)), away ? h('span.rq-have', 'Dafür geht es zurück in ein früheres Gebiet. Die Gegner dort sind jetzt so stark wie hier.') : null, o.spec.have ? h('span.rq-have', `Schon geschafft: ${o.spec.have} von 3. Das bleibt erledigt.`) : null, o.spec.help ? h('span.rq-have', 'Reesa hilft: ein Level leichter, dazu ein Trank und ein Segen.') : null,
+      open ? h('span.rq-more', h('span.rq-why', o.why), h('span.rq-how', howOf(o.spec.kind, text)), away ? h('span.rq-have', 'Dafür geht es zurück in ein früheres Gebiet. Die Gegner dort sind jetzt so stark wie hier.') : null, o.spec.have ? h('span.rq-have', `Schon geschafft: ${o.spec.have} von 3. Das bleibt erledigt.`) : null, perk ? h('span.rq-have', `Belohnung: ${perk.name}. ${perk.text}`) : null, o.spec.help ? h('span.rq-have', 'Reesa hilft: ein Level leichter, dazu ein Trank und ein Segen.') : null,
         h('span.rq-facts', h('span', h('small', 'Zusatzlohn'), ' ', h('b', giftText(o.spec.kind, o.region, o.spec.level))), o.spec.long ? h('span', h('small', 'Weg'), ' ', h('b', 'weit')) : null, h('span', h('small', `Level ${o.spec.level}`), ' ', h('b', { class: 'j-' + j.tone }, j.text)))) : null);
   };
   return h('div.rm-quests', { role: 'radiogroup', 'aria-label': 'Auftrag wählen' }, v.offers.map(row));
