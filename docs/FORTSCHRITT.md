@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Schalter:** `CHAPTERS_LIVE` in `src/data/pace.ts`, zurzeit `false`. Aus gleicht das Spiel Fassung 34: freie Expeditionen, bisherige Kurve, Kosten, Funde, Freischaltungen und Texte, und `story.chapters` wird nie geschrieben. An gelten Kapitel (Teil 1) und Tempo (Teil 2). Beim Entwickeln schaltet `?kapitel` das eigene Fenster ein, im fertigen Spiel nur zusammen mit `?debug`. Tests nehmen `usePace(true)` oder `withPace(true, …)`; beide Stellungen prüft `tests/pace.test.ts`.
+**Schalter:** `CHAPTERS_LIVE` in `src/data/pace.ts`, zurzeit `false`. Aus gleicht das Spiel Fassung 39: freie Expeditionen, bisherige Kurve, Kosten, Funde, Freischaltungen und Texte, und `story.chapters` wird nie geschrieben. An gelten Kapitel (Teil 1) und Tempo (Teil 2). Beim Entwickeln schaltet `?kapitel` das eigene Fenster ein, im fertigen Spiel nur zusammen mit `?debug`. Tests nehmen `usePace(true)` oder `withPace(true, …)`; beide Stellungen prüft `tests/pace.test.ts`.
 
 # Teil 1: Plan für 30 Stunden (freigegeben, im Bau)
 
@@ -11,7 +11,7 @@ Stand: Bauteil A und alle acht Auftragsarten samt Boss sind gebaut (Bauteile B, 
 - Kapitel 1 hat höchstens 11 Läufe bis zum Hirsch und nie mehr als drei hintereinander auf demselben Grundriss. Der dritte Grundriss (Rabenhang) und die alte Straße gehören dazu. Die Zeit verteilt sich auf Kapitel 2 bis 5, dort sind es je 26 Läufe.
 - Die Zahl der freien Aufträge je Etappe steht nur in `CHAPTER_QUESTS` (`src/data/pace.ts`). Es bleibt bei der geschätzten Dauer je Lauf, auf dem Server gibt es noch nicht genug Spielstände zum Messen.
 - Im Code heißen Aufträge `Quest…`, der Plan sagt noch „order“.
-- Kapitel 4 und 5 liegen als Daten vor (`src/data/chapters/ashlands.ts`, `citadel.ts`, Gespräche in `src/data/story/chapters`). Ihre Etappen haben Level 16 bis 20 (Karhaz 21) und 21 bis 25 (Herz 26). **Entschieden:** Das bleibt so, obwohl der Boss von Kapitel 3 auf 17 liegt. In den gemessenen Laufbahnen kommt man mit Level 19 und 23 dort an, also zwei bis drei über dem Auftrag. Niederlagen gibt es trotzdem erst ab hier, ein höherer Beginn würde sie häufen.
+- Kapitel 4 und 5 liegen als Daten vor (`src/data/chapters/ashlands.ts`, `citadel.ts`, Gespräche in `src/data/story/chapters`). Ihre Etappen haben Level 16 bis 20 (Karhaz 21) und 21 bis 25 (Herz 26). **Entschieden:** Das bleibt so, obwohl der Boss von Kapitel 3 auf 17 liegt. In den gemessenen Laufbahnen steht der Held beim Boss jedes Kapitels ein bis drei Level über dem Auftrag und nie darunter, obwohl der Bot geradewegs zum Ziel geht. Die Rückstände in `docs/befunde/durchspielen-kapitel.md` stammen aus einem früheren Aufbau mit 19 statt 26 Läufen je Kapitel und steilerer Kurve.
 - Je Kapitel gibt es einen Wunsch (`ChapterDef.wish`): ein freier Auftrag, der ab einer Etappe einmal bevorzugt angeboten wird.
 - Kapitel gehören zur Welt (`src/meta/worlds.ts`): Jedes neue Spiel beginnt vorn. Einziger Zugriff ist `src/meta/chapters.ts`.
 - Jeder Auftrag hat am Ziel eine kleine Szene (`src/sim/world/quests/dress.ts`), bei Jagden Spuren des Gesuchten in allen drei Räumen. Ein neuer Auftrag braucht dort einen Eintrag, sonst schlägt `tests/world.quests.dress.test.ts` an. Die Kleidung der Gefangenen steht in `src/data/chapters/folk.ts`. Alle Schauplätze im Bild: `docs/befunde/kapitel-schauplaetze.jpg`.
@@ -81,14 +81,16 @@ Gemessen mit `tests/quests.career.ts`: je Klasse eine ganze Laufbahn auf echten 
 
 | Kapitel | Läufe | Level | Wächter | Arkanist | Schattenläufer | Seelenrufer | Mittel je Kapitel |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| 1 Wälder, mit Anfang | 11 | 2 → 6 | 2,7 | 2,4 | 2,5 | 2,5 | 2,5 Std. |
-| 2 Valtheris | 26 | 6 → 13 | 6,7 | 5,8 | 5,8 | 5,9 | 6,1 Std. |
-| 3 Heiligtum | 26 | 13 → 19 | 7,5 | 5,5 | 5,7 | 6,0 | 6,2 Std. |
-| 4 Aschelande | 26 | 19 → 23 | 6,9 | 5,7 | 5,5 | 6,2 | 6,0 Std. |
-| 5 Zitadelle | 26 | 23 → 28 | 6,1 | 6,4 | 5,3 | 5,5 | 5,8 Std. |
-| **Ende der Handlung** | 115 | 28 | **29,8** | **25,7** | **24,8** | **26,1** | **26,6 Std.** |
+| 1 Wälder, mit Anfang | 11 | 2 → 6 | 2,7 | 2,4 | 2,4 | 2,4 | 2,5 Std. |
+| 2 Valtheris | 26 | 6 → 13 | 6,6 | 5,6 | 5,7 | 5,7 | 5,9 Std. |
+| 3 Heiligtum | 26 | 13 → 19 | 6,5 | 5,4 | 5,3 | 5,9 | 5,8 Std. |
+| 4 Aschelande | 26 | 19 → 24 | 6,2 | 5,5 | 5,4 | 5,7 | 5,7 Std. |
+| 5 Zitadelle | 26 | 24 → 28 | 5,8 | 5,3 | 4,9 | 5,2 | 5,3 Std. |
+| **Ende der Handlung** | 115 | 28 | **27,7** | **24,1** | **23,7** | **24,8** | **25,1 Std.** |
 
-Niederlagen dabei: 2, 6, 0 und 3, alle ab den Aschelanden. **Nicht enthalten:** freie Expeditionen, Erkunden abseits des Wegs, Gruppen, Menschen, die öfter verlieren. Kein Mensch ist gemessen; mit einem Drittel Unsicherheit liegt die Spanne bei 18 bis 35 Stunden. „Rund 30“ ist damit plausibel, aber nicht bewiesen.
+Niederlagen dabei: 0, 0, 1 und 0. Es ist je Klasse eine Laufbahn, einzelne Niederlagen mehr oder weniger sind Zufall. **Nicht enthalten:** freie Expeditionen, Erkunden abseits des Wegs, Gruppen, Menschen, die öfter verlieren. Kein Mensch ist gemessen; mit einem Drittel Unsicherheit liegt die Spanne bei 18 bis 35 Stunden. „Rund 30“ ist damit plausibel, aber nicht bewiesen.
+
+**Strahl der Eclipse-Akolythen:** Der Arkanist verlor in der Zitadelle früher fünfmal. Rund 45 % seines Schadens kam von diesem Strahl: Er folgte dem Ziel bis zum Schuss, auf acht Meter schneller, als ein Held läuft. In den Kapiteln steht die Richtung jetzt 0,2 s vor dem Treffer fest (`beamLock`). In 157 Läufen blieb eine Niederlage, vorher waren es 5 in 108. Auch die anderen Klassen nehmen dadurch etwas weniger Schaden, sie verloren dort aber vorher wie nachher keinen Lauf. Weniger Arkan-Resistenz des Akolythen und mehr Leben für den Arkanisten halfen nicht und sind verworfen.
 
 **Gruppen:** Auf den schwersten Schritten von Kapitel 4 und 5 gewinnen zwei Bots 38 von 48 Läufen, einer mit Begleiter 19 von 24. Läufe zu zweit dauern rund ein Viertel kürzer, eine ganze Laufbahn zu zweit ist nicht gemessen.
 
@@ -106,6 +108,17 @@ Nichts wird zurückgenommen: Level, Ausrüstung, Vorräte, Gebäude, Gebiete und
 
 - **Boss besiegt:** Das Kapitel ist abgeschlossen. Im Gebiet gibt es weiter freie Expeditionen wie heute, die neuen Schritte werden nicht nachgeholt.
 - **Gebiet offen, Boss nicht besiegt:** Man beginnt auf der Etappe, die zum eigenen Level passt. Wer stark genug für den Boss ist, kann gleich zu ihm; wer mit Level 9 vor dem Orakel steht (heute Level 14, jetzt 17), spielt sich über die Aufträge heran. Vorher war der Weg zum Boss immer offen, das hätte in eine Wand geführt.
+- **Aufträge kommen dem Helden entgegen:** Heute steht man mit Level 9 in der Aschelande, deren erste Etappe jetzt auf 16 liegt. Bei übernommenen Ständen liegen Aufträge deshalb höchstens ein Level über dem stärksten Helden der Welt (`ChapterSave.near`). Die Grenze wächst nach jedem Lauf mit, gilt auch in den folgenden Kapiteln und wirkt nicht mehr, sobald man aufgeholt hat. Neue Spiele kennen sie nicht. Gemessen mit Helden, wie sie heute dort ankommen, die drei angebotenen Aufträge, vier Klassen mit je zwei Helden:
+
+| Gebiet | Held | ohne Grenze | mit Grenze |
+| --- | ---: | ---: | ---: |
+| Valtheris | 4 | Level 6: 22 von 24 | Level 5: 24 von 24 |
+| Heiligtum | 7 | Level 12: 11 von 24 | Level 8: 24 von 24 |
+| Aschelande | 9 | Level 16: 2 von 24 | Level 10: 23 von 24 |
+| Zitadelle | 11 bis 12 | Level 21: 0 von 24 | Level 12 bis 13: 22 von 24 |
+
+Vier solche Stände haben von der Aschelande bis zum Herz weitergespielt: 11 bis 14 Stunden, 0 bis 2 Niederlagen, am Ende Level 21.
+
 - **Übersprungene Etappen** merkt sich `ChapterSave.skip`: Bewohner reden nicht davon, als hätte man sie gespielt.
 - **Geschichte beendet:** Alles bleibt offen, kein Auftrag drängt sich auf.
 
