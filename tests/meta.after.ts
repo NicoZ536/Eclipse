@@ -113,7 +113,7 @@ export function sketch(o: { p: ProfileSave; seed: number; upTo?: number }): { p:
     else if (region && chapterView(p, region)) for (let o = pickOffer(p, region), k = 0; o && k < 40; o = pickOffer(p, region), k++) { const boss = o.spec.step === 'boss'; finds.push(...run(o.region, 'wanderer', boss ? 4 : 3, { quest: { ...o.spec, need: 3, done: 3, complete: true, marks: [], what: '' }, ...(boss ? { bossDown: true } : {}) })); }
     else if (region) for (let k = 0; k < 2; k++) finds.push(...run(region, 'wanderer', 4));
     const at: readonly string[] = region ? sourcesOf(region).filter((x) => x !== 'chest') : ['doors'], origin = (i: ItemInstance) => (i.setId ? SETS.find((x) => x.id === i.setId)?.from : i.legendary ? LEGENDARIES.find((l) => l.id === i.legendary!.id)?.from : undefined);
-    log.push({ stage: s, region, word: WORDS[s]!, level, to: c.level, progress: height(c) - was, might: strong() / before, own: finds.filter((i) => at.includes(origin(i) ?? '')).length, old: worn(c).filter((i) => special(i) && !late(i)).length, next: onward(p, c) });
+    log.push({ stage: s, region, word: WORDS[s]!, level, to: c.level, /* auf Level 30 beginnt der Balken der Nachglut nach jeder Belohnung von vorn */ progress: height(c) - was + (height(c) < was ? 1 : 0), might: strong() / before, own: finds.filter((i) => at.includes(origin(i) ?? '')).length, old: worn(c).filter((i) => special(i) && !late(i)).length, next: onward(p, c) });
   }
   return { p, c, log };
 }
