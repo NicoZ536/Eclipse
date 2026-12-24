@@ -48,8 +48,8 @@ export const ASHLANDS: Site[] = [
   at('ash_blessing', { place: 'Auf dem Urnenberg', w: 128, h: 168, start: 'S', marks: 'A C D', end: 'X', links: 'S-A A-B B-C C-D D-X',
     nodes: { S: ['start', 104, 148, 10], A: ['key', 66, 136, 14], B: ['fight', 26, 122, 11], C: ['key', 58, 92, 14], D: ['key', 96, 62, 14], X: ['fight', 62, 32, 13] } }),
   /** Enger Ring um den Schlund */
-  at('ash_dark', { place: 'Rund um den Ascheschlund', w: 124, h: 124, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E E-S',
-    nodes: { S: ['start', 62, 102, 10], A: ['key', 26, 82, 12], B: ['fight', 26, 42, 11], C: ['key', 62, 22, 12], D: ['fight', 98, 42, 11], E: ['key', 98, 82, 12] } }),
+  at('ash_dark', { place: 'Rund um den Ascheschlund', w: 160, h: 112, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E E-S',
+    nodes: { S: ['start', 78, 92, 10], A: ['key', 32, 82, 12], B: ['fight', 44, 42, 11], C: ['key', 88, 24, 12], D: ['fight', 130, 40, 11], E: ['key', 122, 82, 12] } }),
   /** Kasernenhöfe im U */
   at('ash_arsenal', { place: 'In Karhaz’ Kaserne', w: 152, h: 128, start: 'S', marks: 'A C D', end: 'X', links: 'S-A A-B B-C C-D D-X B~K',
     nodes: { S: ['start', 22, 18, 10], A: ['key', 24, 54, 13], B: ['fight', 36, 96, 15], K: ['side', 72, 72, 8.5], C: ['key', 78, 104, 13], D: ['key', 118, 98, 14], X: ['fight', 122, 58, 12] } }),

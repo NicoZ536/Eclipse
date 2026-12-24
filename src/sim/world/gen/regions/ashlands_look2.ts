@@ -146,7 +146,7 @@ export const FREE1: Record<string, Look> = {
   // ------------------------------------------------------------ Schlund: enger Ring um das große Loch
   ash_dark: {
     base: SOLID.cliff, floor: G.ash, way: { half: 3.6, ground: G.ash, rough: 1, trail: G.corrupted },
-    land(c, _p, at) { lake(c, at(62, 62), 25, SOLID.void, 2); for (const [x, z] of [[14, 14], [110, 14], [14, 110], [110, 110]] as const) lake(c, at(x, z), 13, SOLID.void, 3); },
+    land(c, _p, at) { lake(c, at(70, 60), 19, SOLID.void, 2); lake(c, at(96, 58), 20, SOLID.void, 2); for (const [x, z] of [[14, 14], [146, 12], [12, 106], [148, 102]] as const) lake(c, at(x, z), 13, SOLID.void, 3); },
     shape: { _: blob(1.6, 1, 1) },
     rooms: {
       S: room('Der sichere Rand', (x) => { x.mid().paint(4, G.stone, 0.6); scenes(x, 2.4, S.deadCamp); line(x, 8, 1.2, ['lantern', 'rock', null]); }),
