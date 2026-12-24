@@ -31,7 +31,7 @@ export function seaDoors(w: World, cleared: readonly unknown[]): number[] {
 }
 /** Läuft vor der Beute: Jedes Feuer hebt die Stufe der übrigen Inseln. */
 function takeSea(w: World, a: Actor, raw: unknown): void {
-  const run = w.state.run, sea = run.sea, b = boatOf(w); if (!sea) return; const time = w.state.time, o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, t = (sift(o, SHAPE) ?? {}) as Partial<SeaTrip>, at = (sift(o.boat, BOAT) ?? {}) as Partial<SeaTrip['boat']>, L = w.map.sea!.landings;
+  const run = w.state.run, sea = run.sea, b = boatOf(w); if (!sea) return; const time = w.state.time, o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, t = (sift(o, SHAPE) ?? {}) as Partial<SeaTrip>, at = (sift(o.boat, BOAT) ?? {}) as Partial<SeaTrip['boat']>, L = w.map.sea?.landings ?? [] /* Inselkarten zu Fuß haben keine Anleger */;
   // ---- Gezeiten: Der nächste Wechsel liegt höchstens einen halben Umlauf voraus
   sea.flood = o.flood !== false; sea.turn = t.turn !== undefined && t.turn >= time && t.turn <= time + Math.max(EBB, FLOOD) ? t.turn : time + (sea.flood ? FLOOD : EBB); for (const g of w.state.gates) if (g.look === 'tide') g.closed = sea.flood; w.mem.perkTide = sea.flood; if (o.flask === true) a.mem.seaFlask = 1; if (o.light === true) a.mem.seaLight = 1; if (!b) return; // eine Insel zu Fuß
   // ---- Feuer

@@ -80,10 +80,19 @@ Level 30 bleibt damit den Etappen 7 und 8 vorbehalten.
 | Ablauf des Kapitels | 40 gewürfelte Verläufe mit Niederlagen, immer bis zum Boss |
 | Level über alle Etappen | steigt in jeder Etappe |
 | Ausgeschaltet | kein Auftrag, kein Gespräch, kein Schauplatz; ein Stand, der das Kapitel kennt, bleibt unverändert |
-| Zu zweit und zu viert über den echten Dienst | läuft noch, siehe unten |
-| Bilder | Portal, Lotsenfahrt, Glocken, Feuer und Heimkehr angesehen, hochkant und quer (Heimkehr und Portal nur hochkant) |
+| Dazukommen und neu laden, echter Dienst mit zwei Browsern | bestanden: Lotsenfahrt, Runa, Nebelglocken, Kielholz, Netzmeister |
+| Gastgeber geht mittendrin | bestanden: Lotsenfahrt, Runa, Nebelglocken |
+| Zu viert mit Leitungsabriss | bestanden: Lotsenfahrt, Runa, Nebelglocken |
+| Bilder | Portal, Lotsenfahrt, Glocken, Feuer und Heimkehr angesehen, hochkant und quer (Heimkehr und Portal nur hochkant). Der Netzmeister und das Kielholz sind nicht im Bild geprüft |
 
-Neue Tests: `tests/chapter.sea.test.ts`, `tests/world.chapter.sea.test.ts`. Koop nachstellen: `node e2e/kapitel-gemeinsam.mjs --etappe 6 --nur sea_pilot,sea_runa`.
+Der Bot spielt dabei im Dienst, die Helden fallen nicht: Geprüft ist das Zusammenspiel, nicht die Schwierigkeit.
+
+### Dabei gefunden und behoben
+- **Dazukommen auf den Inselkarten scheiterte ganz:** Der Umzug auf den Server erwartete dort eine Seekarte. Jetzt prüft ein Test jede der sechs Karten.
+- **Eine Niederlage gegen Runa zählte oft nicht.** Man erreicht sie meist ohne Kampf, also ohne Erfahrung, und der Lauf galt als nie versucht. Das Anlegen an ihrer Wacht bringt jetzt einmal 40 Erfahrung.
+- **Kisten neben Onno** ließen sich nicht aufheben, weil das Gespräch vorging. Jetzt geht die Auftragslast vor.
+
+Neue Tests: `tests/chapter.sea.test.ts`, `tests/world.chapter.sea.test.ts`. Koop nachstellen: `node e2e/kapitel-gemeinsam.mjs --etappe 6 --nur sea_pilot,sea_runa,sea_bells`.
 
 ## Stand: ruht
 Das Kapitel ist spielbar und ausgeschaltet. Es wartet, bis die Missionen des Grundspiels nach `docs/MISSIONEN.md` (Zweig `kind-ptolemy-tos089`) umgebaut sind. Danach ist hier zu tun:
