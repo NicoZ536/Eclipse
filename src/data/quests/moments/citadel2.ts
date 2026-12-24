@@ -64,7 +64,7 @@ addMoment('cit_telescope', {
 addMoment('cit_novices', {
   tick(w, dt, m) {
     const r = endRoom(w), block = w.state.interactables.find((i) => i.id === m.ice); if (questOf(w).done < questOf(w).need || !fightIn(w, r.id)) return; const far = 10.5;
-    if (!block) { const side = up(w)[0] && up(w)[0]!.x > r.x ? -1 : 1; m.dir = -side; m.ice = w.addInteractable({ kind: 'beat', x: r.x + side * far, z: r.z, rot: Math.PI / 2, radius: 0.1, state: 0, prompt: '', hold: 0, roomId: -1, data: { beat: -1, role: 'ice', k: 0, look: 'blocks', scale: 1.5 } }).id; return; }
+    if (!block) { const side = up(w)[0] && up(w)[0]!.x > r.x ? -1 : 1; m.dir = -side; m.ice = w.addInteractable({ kind: 'beat', x: r.x + side * far, z: r.z, rot: Math.PI / 2, radius: 0.1, state: 0, prompt: '', hold: 0, roomId: -1, data: { beat: -1, role: 'ice', k: 0, look: 'blocks', scale: 2 } }).id; return; }
     if (!m.run) { if (!every(m, 'push', dt, 7, 2)) return; tell(w, once(m, 'told') ? 'Die drei Novizen stoßen zusammen einen Eisblock an. Bahn frei!' : 'Der Eisblock rutscht wieder zurück. Bahn frei!', 'good'); m.run = true; m.hit = []; aid(w, { x: block.x, z: r.z, rot: (m.dir * Math.PI) / 2, shape: { k: 'rect', l: far * 2, w: 3.6 }, look: 'ice_flood', element: 'ice', arm: 0.9, life: 1.8 }); m.wait = 0.9; return; }
     if ((m.wait -= dt) > 0) return; block.x += m.dir * 13 * dt; const p = up(w)[0];
     for (const a of foes(w, block.x, block.z, 2.6)) if (p && !m.hit.includes(a.id)) { m.hit.push(a.id); w.damage(p, a, { amount: 3.2, element: 'ice', heavy: true, knockback: 4, canCrit: false, secondary: true }); if (!a.dead) w.status(a, 'stun', 2); }
