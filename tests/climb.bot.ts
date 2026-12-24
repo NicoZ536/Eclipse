@@ -1,7 +1,7 @@
 /** Bot für die Kette hinauf: steigt, löst Bolzen, hält sich an Ringen fest und kehrt auf Wunsch am Rastplatz heim. */
 import './helpers';
 import type { ClassId } from '../src/contracts/ids';
-import type { SimEvent } from '../src/contracts/sim';
+import type { PlayerSetup, SimEvent } from '../src/contracts/sim';
 import { CHAIN } from '../src/data/chain';
 import { World } from '../src/sim/World';
 import { ringsOf } from '../src/sim/world/climb/pull';
@@ -11,10 +11,10 @@ import { act } from './world.bot';
 import { spec } from './helpers';
 
 export interface Climb { w: World; height: number; minutes: number; phase: string; downs: number; stuck: string; /** Dauer je Glied in s */ pace: number[]; events: SimEvent[]; pulls: number; held: number; most: number; foes: string[][] }
-export interface ClimbOpts { seed?: number; party?: ClassId[]; companion?: 'c_guardian' | 'c_healer' | null; /** Heimkehr ab dieser Höhe */ home?: number; gear?: number; level?: number; maxMin?: number; day?: string; burdens?: boolean; /** hält sich fest */ hold?: boolean; watch?(w: World): void }
+export interface ClimbOpts { /** fertige Helden aus Spielständen, ersetzen Klasse, Level und Ausrüstung */ setups?: PlayerSetup[]; seed?: number; party?: ClassId[]; companion?: 'c_guardian' | 'c_healer' | null; /** Heimkehr ab dieser Höhe */ home?: number; gear?: number; level?: number; maxMin?: number; day?: string; burdens?: boolean; /** hält sich fest */ hold?: boolean; watch?(w: World, events: readonly SimEvent[]): void }
 export function climb(o: ClimbOpts = {}): Climb {
-  const w = new World({ ...spec('skychain', o.seed ?? 5), ...(o.day ? { climb: { day: o.day } } : {}) }), list = o.party ?? ['guardian'], heroes = list.map((c) => hero(w, c, o.level ?? CHAIN.level, o.gear ?? 1)), skip = new Set<number>(), out: Climb = { w, height: 0, minutes: 0, phase: '', downs: 0, stuck: '', pace: [], events: [], pulls: 0, held: 0, most: 0, foes: [] };
-  if (list.length === 1 && o.companion !== null) w.addCompanion(heroes[0]!.id, o.companion ?? (list[0] === 'guardian' ? 'c_healer' : 'c_guardian'), o.level ?? CHAIN.level);
+  const w = new World({ ...spec('skychain', o.seed ?? 5), ...(o.day ? { climb: { day: o.day } } : {}) }), list = o.party ?? ['guardian'], heroes = o.setups ? o.setups.map((s) => w.addPlayer(structuredClone(s))) : list.map((c) => hero(w, c, o.level ?? CHAIN.level, o.gear ?? 1)), skip = new Set<number>(), out: Climb = { w, height: 0, minutes: 0, phase: '', downs: 0, stuck: '', pace: [], events: [], pulls: 0, held: 0, most: 0, foes: [] };
+  if (list.length === 1 && o.companion !== null) w.addCompanion(heroes[0]!.id, o.companion ?? (list[0] === 'guardian' ? 'c_healer' : 'c_guardian'), o.level ?? o.setups?.[0]!.level ?? CHAIN.level);
   let last = 0, since = 0, foes = new Set<string>();
   for (let i = 0; i < (o.maxMin ?? 30) * 3600 && w.state.run.phase === 'active'; i++) {
     const c = w.state.run.climb!;
@@ -26,7 +26,7 @@ export function climb(o: ClimbOpts = {}): Climb {
       if (e.type === 'dialog') w.command(e.playerId, { cmd: 'dialog', dialogId: e.dialog.id, option: e.dialog.kind === 'boon' ? e.dialog.options[0]!.id : e.dialog.id.startsWith('burden') ? (o.burdens ? e.dialog.options[0]!.id : 'none') : 'close' });
       if (e.type === 'downed' && heroes.some((h) => h.id === e.actorId)) out.downs++; if (e.type === 'fx' && e.fx === 'chain_yank') { out.pulls++; if (w.mem.pulled?.held) out.held++; } if (e.type === 'spawn') { const a = w.actor(e.actorId); if (a?.team === 'foes') foes.add(a.defId); }
     }
-    out.events.push(...ev.filter((e) => e.type === 'bossIntro' || e.type === 'toast' || e.type === 'runEnd')); out.most = Math.max(out.most, w.state.run.enemiesLeft); o.watch?.(w);
+    out.events.push(...ev.filter((e) => e.type === 'bossIntro' || e.type === 'toast' || e.type === 'runEnd')); out.most = Math.max(out.most, w.state.run.enemiesLeft); o.watch?.(w, ev);
     if (c.height !== last) { out.pace.push(Math.round(w.state.time - since)); last = c.height; since = w.state.time; out.foes.push([...foes].sort()); foes = new Set(); }
     if (c.rest && o.home && c.height >= o.home) { w.endRun(true); w.step(); break; }
     if (w.state.time - since > 240) { out.stuck = `${w.state.run.objective} | Raum ${w.mem.climb.at} ${w.mem.climb.phase} ${w.mem.climb.task} | ${heroes.map((h) => `${h.x.toFixed(1)},${h.z.toFixed(1)}`).join(' ')} | Ziel ${JSON.stringify(w.state.run.goal)} | ${w.state.run.enemiesLeft} Gegner`; break; }

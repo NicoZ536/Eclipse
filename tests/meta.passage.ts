@@ -111,7 +111,14 @@ function order(p: ProfileSave, c: CharacterSave): number {
   const cost = A.commissionCost(p), mine = new Set(worn(c).flatMap((i) => (i.setId ? [`${i.setId}:${i.slot}`] : []))), list = A.commissions(p, c), x = list.find((k) => k.own === null) ?? list.find((k) => mine.has(`${k.set.id}:${k.slot}`));
   return x && cost && RESOURCE_IDS.every((r) => (cost[r] ?? 0) <= p.resources[r] * 0.8) && A.commissionPiece({ set: x.set.id, slot: x.slot })(p, c).ok ? 1 : 0;
 }
-function liftOf(p: ProfileSave, c: CharacterSave, old: Gear): number {
+/** Eine Pause am Feuer: einkaufen, anlegen, bauen, lernen, schmieden, wie ein vernünftiger Spieler */
+export function tend(p: ProfileSave, c: CharacterSave, spec: string, note: (made: ItemInstance) => void = () => {}): { ordered: number; crafted: number; mine: string[] } {
+  // Wer sammelt, behält Einzelstücke, Set-Teile und frisches Episches
+  const mine: string[] = []; for (const i of c.inventory) i.locked = rank(i.rarity) >= rank('legendary') || (i.rarity === 'epic' && i.itemLevel >= c.level - 5);
+  const ordered = order(p, c); if (ordered) mine.push(c.inventory.at(-1)!.uid);
+  shop(p, c); manage(p, c); barter(p, c); const crafted = forgeNew(p, c); if (crafted) { const made = c.inventory.at(-1)!; note(made); mine.push(made.uid); manage(p, c); } outfit(p, c); dress(p, c); learn(p, c, spec); return { ordered, crafted, mine };
+}
+export function liftOf(p: ProfileSave, c: CharacterSave, old: Gear): number {
   const was: Gear = {}; let changed = false; for (const s of EQUIP_SLOTS) { const a = old[s], b = c.equipment[s]; if (a?.uid !== b?.uid) changed = true; if (a) was[s] = { ...a, upgrade: b?.upgrade ?? a.upgrade }; } if (!changed) return 0;
   const base = ratingOf(p, { ...c, equipment: was }); return might(p, c, c.equipment, base) - might(p, c, was, base);
 }
@@ -121,10 +128,7 @@ export function passage(o: { cls: ClassId; seed: number; /** höchstens so viele
   const note = (how: 'find' | 'market' | 'craft', n: number, items: ItemInstance[]) => items.forEach((i) => { const id = nameOf(i); if (id && rank(i.rarity) >= rank('legendary')) named.push({ id, n, how }); });
   const rest = (n: number) => {
     const s = p.story.flags, was = { built: sum(p.hub.buildings), ranks: sum(p.hub.sanctuary), learned: c.unlockedAbilities.length, bought: s.n_bought ?? 0, forged: s.n_forged ?? 0 }, had = new Set([...worn(c), ...c.inventory].map((i) => i.uid));
-    // Wer sammelt, behält Einzelstücke, Set-Teile und frisches Episches
-    for (const i of c.inventory) i.locked = rank(i.rarity) >= rank('legendary') || (i.rarity === 'epic' && i.itemLevel >= c.level - 5);
-    const ordered = order(p, c); if (ordered) had.add(c.inventory.at(-1)!.uid);
-    shop(p, c); manage(p, c); barter(p, c); const crafted = forgeNew(p, c); if (crafted) { const made = c.inventory.at(-1)!; note('craft', n, [made]); had.add(made.uid); manage(p, c); } outfit(p, c); dress(p, c); learn(p, c, spec); note('market', n, [...worn(c), ...c.inventory].filter((i) => !had.has(i.uid)));
+    const { ordered, crafted, mine } = tend(p, c, spec, (made) => note('craft', n, [made])); mine.forEach((u) => had.add(u)); note('market', n, [...worn(c), ...c.inventory].filter((i) => !had.has(i.uid)));
     return { built: sum(p.hub.buildings) - was.built, ranks: sum(p.hub.sanctuary) - was.ranks, learned: c.unlockedAbilities.length - was.learned, bought: (s.n_bought ?? 0) - was.bought, forged: (s.n_forged ?? 0) - was.forged, crafted, ordered };
   };
   rest(0);
