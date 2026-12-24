@@ -4,6 +4,7 @@ import { Sculpt, type Paint, type Ring, type Skin } from '../core/sculpt';
 import type { FigureModel } from '../model';
 import { armFrame, bone, foreFrame, glow, handFrame, stone } from '../parts/body';
 import { about, bump, DARK, lerp, PI, rift } from './enemies_b_bits';
+import { FIEND_CLIPS, FIEND_MOVES, swell } from './enemies_b_moves';
 
 type Pal = Record<'basalt' | 'crust' | 'ash' | 'horn' | 'ember' | 'flame', Paint>;
 /** Kantiger Bruchstein-Umriss */
@@ -20,12 +21,16 @@ export function emberFiend(detail: number): FigureModel {
   const e = tail[3]!, lick = (l: V3[], r: number) => s.tube(l.map((p) => [e[0] + p[0], e[1] + p[1], e[2] + p[2]] as V3), (t) => r * (1.75 * (t + 0.06) ** 0.55 * (1 - t) ** 0.95 + 0.02), m.flame, { skin: 'tail2', seg: 6, steps: 8, flat: 0.75, noOcc: true });
   lick([[0, -0.05, 0.03], [0.035, 0.09, -0.07], [-0.03, 0.23, -0.06], [0.035, 0.4, -0.16]], 0.1); lick([[0.01, -0.03, 0.01], [-0.07, 0.03, -0.05], [-0.09, 0.15, -0.08]], 0.055);
   for (const [x, l, r, d] of [[0.01, 0.95, 0.055, 0], [-0.075, 0.72, 0.042, -0.02]] as const) s.horn(mane.map((p, i): V3 => [x * (0.6 + i * 0.5), p[1] + (i === 1 ? 0.03 : 0) + d * i, p[2] * (i ? l : 1) + 0.03]), r, m.flame, { skin: ['mane0', 'mane1'], seg: 5, steps: 5, flat: 0.6, noOcc: true, taper: 1.7 });
-  const core = rig.id('x_core');
+  const core = rig.id('x_core'), chest = rig.id('chest'), spine = rig.id('spine');
   return {
     key: 'ember_fiend', geometry: s.finish(), rig, style: 'claw', height: 1.35, bound: 1.5, size: 1.06, dissolve: '#ff7a24', wind: 1.6, tip: [0, -0.08, 0.1], opts: { digi: true, wide: 0.08, toeOut: 0.35 }, gait: { swing: 1.2, lean: 1.4, bob: 1.5, stride: 1.1, sway: 1.3 },
     stance: { hip: [0, -0.18, 0], hipR: [0.26, 0.08, 0], spine: [0.34, 0, 0.04], chest: [0.22, 0.05, 0.03], head: [-0.82, -0.05, -0.1], R: [-0.4, -0.7, 0.48], L: [0.46, -0.44, 0.52] },
     // Ofen pulsiert; vor der Selbstzündung schwillt er an
-    extra: (c) => { const on = c.clip === 'roar' || c.clip === 'shout' ? Math.min(1, c.u) * (c.u > 2 ? 3 - c.u : 1) : 0; c.S.s[core]! *= 1 + 0.05 * Math.sin(c.t * 5.3) + 0.55 * on + 0.08 * on * Math.sin(c.t * 40); },
+    moves: FIEND_MOVES, clips: FIEND_CLIPS,
+    extra: (c) => {
+      const on = c.clip === 'roar' || c.clip === 'shout' ? swell(c.u) : 0; c.S.s[core]! *= 1 + 0.05 * Math.sin(c.t * 5.3) + 0.8 * on + 0.08 * on * Math.sin(c.t * 40);
+      if (on > 0) { c.S.s[chest]! *= 1 + 0.2 * on; c.S.s[spine]! *= 1 + 0.12 * on; } // der ganze Leib bläht sich
+    },
   };
 }
 function trunk(s: Sculpt, m: Pal, hip: number, sh: number) {

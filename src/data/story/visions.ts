@@ -21,7 +21,7 @@ export const VISIONS: TalkDef[] = [
     flood: { text: 'Niemand. Ein Jahr später war die Sonne weg. Dann ließ Karhaz den Damm öffnen, das Heiligtum lief voll Wasser, und das Orakel ertrank.', options: [['Aufstehen.']] },
   }),
   talk('vision_winter', { needs: [B.tyrant], title: 'Karhaz und Linn' }, {
-    a: { text: 'Im Feuer seht ihr einen verschneiten Hof. Fürst Karhaz kniet im Schnee und hält seine Tochter Linn im Arm. Sie ist in der Nacht erfroren.', options: [['Und dann hat er die Sonne angekettet?', 'chain']] },
+    a: { text: 'Im Feuer seht ihr einen verschneiten Hof. Männer haben einen Schlitten vom Pass heruntergebracht. Daneben kniet Fürst Karhaz und hält seine Tochter Linn im Arm. Sie ist erfroren.', options: [['Und dann hat er die Sonne angekettet?', 'chain']] },
     chain: { text: 'Ja. Er ließ eine riesige Kette schmieden und zog die Sonne zu sich heran. Dabei brachen fünf Splitter ab. Einer davon liegt hier im Feuer.', options: [['Aufstehen.']] },
   }),
   talk('vision_keepers', { needs: [B.tyrant], title: 'Die Sonnenhüter' }, {
@@ -33,8 +33,12 @@ export const VISIONS: TalkDef[] = [
     keepers: { text: 'Er zeigt euch die beiden Sonnenhüter. Sie haben gehört, wie die Anker gefallen sind. Die Schwester lächelt, und der Bruder drückt ihre Hand.', options: [['Aufstehen.']] },
   }),
   talk('vision_morning', { needs: [B.heart], title: 'Der erste Morgen' }, {
-    a: { text: 'Das Feuer brennt ruhig, und im Osten wird es hell. Alle aus dem Hof stehen an der Mauer und sehen zu, wie die Sonne aufgeht. Keiner sagt etwas.', options: [['Brauchen wir das Feuer noch?', 'fire']] },
+    a: { text: 'Das Feuer brennt ruhig, und im Osten wird es hell. Alle aus dem Hof stehen an der Mauer und sehen zu, wie die Sonne aufgeht. Keiner sagt etwas. Nur oben auf dem Pass liegt noch Schnee.', options: [['Brauchen wir das Feuer noch?', 'fire']] },
     fire: { text: 'Ja, für die Nächte. Solange die Kette nachts zurückkommt, holt euch der Splitter im Feuer weiter hierher, wenn ihr fallt.', options: [['Aufstehen.']] },
+  }),
+  talk('vision_feast', { needs: [B.heart, doneFlag('cit_tower')], title: 'Corvins Fest' }, {
+    a: { text: 'Am Abend feiert der ganze Hof. Auf der Wiese stehen lange Tische mit Suppe, Kuchen und Tallas hartem Brot. Corvin läuft herum und verlangt von niemandem Geld.', options: [['Und was machen die anderen?', 'all']] },
+    all: { text: 'Brannoc tanzt. Ysolde schreibt alles mit. Maera ist am Tisch eingeschlafen. Und Reesa schaut immer wieder nach Osten, ob die Sonne morgen auch wirklich wiederkommt.', options: [['Aufstehen.']] },
   }),
   FROST_VISION,
 ];
