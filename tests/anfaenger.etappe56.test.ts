@@ -1,6 +1,7 @@
 /** Etappe 5 und 6 aus der Sicht von jemandem, der sie zum ersten Mal spielt: Regeln vor dem Schaden, Ziele mit Grund, nichts wiederholt sich endlos. */
 import { describe, expect, it } from 'vitest';
 import type { Actor, SimEvent } from '../src/contracts/sim';
+import { dist } from '../src/core/math';
 import { ISLANDERS } from '../src/data/npcs/sea';
 import { NPCS, npcById } from '../src/data/npcs';
 import { gateOpen } from '../src/data/story/types';
@@ -9,9 +10,10 @@ import { Abilities, InteractableHandlers } from '../src/sim/registry';
 import { FIRST_WARN, WARN } from '../src/sim/world/climb/pull';
 import { boltsOf } from '../src/sim/world/climb/tasks';
 import { boatOf } from '../src/sim/world/sea/boat';
-import { EBB, FLOOD } from '../src/sim/world/sea/tide';
+import { EBB, FLOOD, updateTide } from '../src/sim/world/sea/tide';
+import { fightsOf, startFight } from '../src/sim/world/encounters';
 import { World } from '../src/sim/World';
-import { setupFor, spec, world } from './helpers';
+import { input, setupFor, spec, world } from './helpers';
 import { sailTo } from './sea.bot';
 
 const toasts = (ev: SimEvent[]) => ev.flatMap((e) => (e.type === 'toast' ? [e.text] : []));
@@ -46,6 +48,22 @@ describe('Das Nebelmeer', () => {
     const { w, h } = sea(), t = toasts(steps(w, (EBB + FLOOD) * 3)).filter((x) => /Gleich kommt die/.test(x)); expect(t).toHaveLength(2); expect(t.map((x) => /Ebbe/.test(x))).toEqual([true, false]);
     const m = w.map, k = [...m.sea!.bar].findIndex((v) => v === 1), late = toasts(steps(w, EBB + FLOOD, () => { if (!w.state.run.sea!.flood) { h.x = h.px = (k % m.w) + 0.5; h.z = h.pz = Math.floor(k / m.w) + 0.5; } })).filter((x) => /Gleich kommt die Flut/.test(x)); expect(late).toHaveLength(1);
   });
+  it('erklärt die Gezeiten nicht mitten in einem verschlossenen Kampf, sondern beim nächsten Mal', () => {
+    const { w } = sea(), sum = w.state.run.sea!, tide = (t: string) => /Gleich kommt die/.test(t); startFight(w, w.map.rooms.find((r) => r.tags.includes('key'))!.id, { kind: 'key', lock: true, waves: [[]] }); const f = fightsOf(w)[0]!;
+    const turn = () => { sum.turn = w.state.time + 5; updateTide(w, 0.01); return toasts(w.drain()).filter(tide); }; f.active = f.locked = true; f.done = false; w.mem.tideTold = false; expect(turn()).toHaveLength(0);
+    f.done = true; w.mem.tideTold = false; expect(turn()).toHaveLength(1); w.mem.tideTold = false; expect(turn()).toHaveLength(0);
+  });
+  it('wer dem Pfeil auf See genau folgt, kommt von überall an und bleibt an keiner Landspitze hängen', () => {
+    // An diesen Stellen zeigte der Pfeil früher über eine Landspitze hinweg
+    for (const [seed, x, z, lit] of [[42, 109.9, 206.1, []], [42, 108.5, 194, []], [7, 222.6, 166.9, ['reef']], [99, 244.8, 159.1, ['reef']], [511, 201.5, 192.9, ['reef']]] as const) {
+      const w = new World(spec('mistsea', seed)), h = w.addPlayer(setupFor()); w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); steps(w, 0.2); InteractableHandlers.get('boat').use(w, boatOf(w)!, h); const b = boatOf(w)!, L = w.map.sea!.landings;
+      for (const ebb of [false, true]) for (const rot of [0, 1.6, 3.1, 4.7]) {
+        w.state.run.sea!.flood = !ebb; w.state.run.sea!.turn = w.state.time + 50; Object.assign(b, { x, z, rot, data: { ...b.data, v: 0 } }); w.state.run.sea!.lit = [...lit] as never; w.mem.seaAim = undefined; let there = false;
+        for (let i = 0; i < 6000 && !there; i++) { b.data.hull = 100; const g = w.state.run.goal!, a = Math.atan2(g.x - b.x, g.z - b.z); input(w, h.id, { mx: Math.sin(a), mz: Math.cos(a) }); w.step(); there = i > 30 && L.some((l) => l.isle !== 'pier' && dist(l.bx, l.bz, b.x, b.z) < 3.5 && dist(l.bx, l.bz, g.x, g.z) < 1); } w.drain();
+        expect(there, `${seed}, ${ebb ? 'Ebbe' : 'Flut'}: von ${x},${z} bis ${b.x.toFixed(1)},${b.z.toFixed(1)}`).toBe(true);
+      }
+    }
+  }, 60_000);
   it('nennt im Kampf den, der das Feuer bewacht', () => {
     const { w, h } = sea(), r = w.map.rooms.find((q) => w.state.interactables.some((i) => i.kind === 'signal_fire' && i.roomId === q.id && i.data.isle === 'wrecks'))!; w.mem.spawned[r.id] = false; const p = w.freeSpot(r.x, r.z, h.radius); h.x = h.px = p.x; h.z = h.pz = p.z; const seen = new Set<string>();
     steps(w, 30, () => { h.hp = h.stats.maxHp; for (const a of w.state.actors) if (a.team === 'foes' && !a.dead && !a.midboss && !a.boss) w.damage(h, a, { amount: 1e7, flat: true, element: 'physical' }); seen.add(w.state.run.objective); });

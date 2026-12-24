@@ -2,6 +2,7 @@
 import type { Actor } from '../../../contracts/sim';
 import { dist, hypot } from '../../../core/math';
 import type { World } from '../../World';
+import { fightsOf } from '../encounters';
 
 /** Dauer von Ebbe und Flut, Ankündigung vor dem Wechsel */ export const EBB = 50, FLOOD = 50, WARN = 8;
 /** Tempo, mit dem das Wasser jemanden ans Ufer trägt */ const WASH = 6;
@@ -19,7 +20,8 @@ function landing(w: World, a: Actor) {
 export function startTide(w: World) { const run = w.state.run; run.sea = { flood: true, turn: FLOOD, lit: [], sunk: 0, salvage: 0 }; w.mem.tideTold = false; for (const g of w.state.gates) if (g.look === 'tide') g.closed = true; }
 export function updateTide(w: World, dt: number) {
   const sea = w.state.run.sea!, now = w.state.time;
-  if (!w.mem.tideTold && now > sea.turn - WARN) { w.mem.tideTold = true; for (const p of w.players) w.emit({ type: 'fx', fx: sea.flood ? 'ebb_horn' : 'flood_horn', x: p.x, z: p.z, r: 1, element: 'physical' }); /* Danach sagen es Horn und Gezeitenleiste; gewarnt wird nur noch, wen die Flut erwischen würde. Im Bosskampf steht niemand auf einer Sandbank. */ const told = (w.mem.tides = (w.mem.tides ?? 0) + 1) > 2; if (!w.state.run.bossId) for (const p of w.players) if (!told || (!sea.flood && onBar(w, p.x, p.z))) w.toast(p.id, sea.flood ? 'Gleich kommt die Ebbe. Dann liegen die Sandbänke trocken.' : 'Gleich kommt die Flut! Geht von den Sandbänken herunter.', sea.flood ? 'info' : 'bad'); }
+  if (!w.mem.tideTold && now > sea.turn - WARN) { w.mem.tideTold = true; for (const p of w.players) w.emit({ type: 'fx', fx: sea.flood ? 'ebb_horn' : 'flood_horn', x: p.x, z: p.z, r: 1, element: 'physical' }); /* Danach sagen es Horn und Gezeitenleiste; gewarnt wird nur noch, wen die Flut erwischen würde. In einem verschlossenen Kampf steht niemand auf einer Sandbank, dann kommt die Erklärung beim nächsten Mal. */ const busy = !!w.state.run.bossId || fightsOf(w).some((f) => f.locked && f.active && !f.done), known = (w.mem.tides ??= {}) as Record<string, boolean>, kind = sea.flood ? 'ebb' : 'flood', told = known[kind]; if (!busy) known[kind] = true;
+    if (!busy) for (const p of w.players) if (!told || (!sea.flood && onBar(w, p.x, p.z))) w.toast(p.id, sea.flood ? 'Gleich kommt die Ebbe. Dann liegen die Sandbänke trocken.' : 'Gleich kommt die Flut! Geht von den Sandbänken herunter.', sea.flood ? 'info' : 'bad'); }
   if (now >= sea.turn) { sea.flood = !sea.flood; sea.turn += sea.flood ? FLOOD : EBB; w.mem.tideTold = false; if (!sea.flood) gates(w, false); else w.mem.washT = 2.5; }
   if (!sea.flood) return;
   // Das Wasser trägt jeden ans Ufer; erst wenn die Bank leer ist, schließen sich die Tore.
