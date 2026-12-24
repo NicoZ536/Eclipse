@@ -1,3 +1,4 @@
+import { releaseModel } from './core/release';
 import type * as THREE from 'three';
 import { Group } from 'three';
 import { GEAR_SLOTS, type Actor, type FigureLook } from '../../contracts/sim';
@@ -71,9 +72,9 @@ export function releaseModels(keep: Iterable<string>, more: (m: FigureModel) => 
 /** Aufwand je Stufe; genau 1 heißt Menüvorschau: volles Netz ohne Vereinfachung. Über 0,85 zeichnet Sculpt auch die Nahstufe (Nieten, Nähte, Lider). */
 const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.65 : q.tier === 'medium' ? 0.78 : 0.95) : q.tier === 'low' ? 0.5 : q.tier === 'medium' ? 0.65 : 0.9);
 const gearKey = (l: FigureLook): string => (l.gear ? GEAR_SLOTS.map((s) => l.gear![s] ?? '').join() : '');
-/** Heldenmodelle im Zwischenspeicher: Bei jeder Kombination getragener Teile entsteht ein eigenes. Die ältesten weichen; wer eines davon noch trägt, behält es. */
+/** Heldenmodelle im Zwischenspeicher: Bei jeder Kombination getragener Teile entsteht ein eigenes. Die ältesten weichen, auch von der Grafikkarte; wer eines davon noch trägt, behält es bis zuletzt. */
 const HERO_CACHE = 16;
-function trimHeroes() { let n = 0; for (const k of cache.keys()) if (CLASS_IDS.includes(k.split('|', 1)[0] as ClassId)) n++; for (const k of cache.keys()) { if (n <= HERO_CACHE) return; if (CLASS_IDS.includes(k.split('|', 1)[0] as ClassId)) { cache.delete(k); n--; } } }
+function trimHeroes() { let n = 0; for (const k of cache.keys()) if (CLASS_IDS.includes(k.split('|', 1)[0] as ClassId)) n++; for (const k of cache.keys()) { if (n <= HERO_CACHE) return; if (CLASS_IDS.includes(k.split('|', 1)[0] as ClassId)) { const m = cache.get(k)!; cache.delete(k); n--; m.loose = true; if (!m.worn) releaseModel(m); } } }
 /** Helden und Bosse; ein Spiegelbild muss seinem Vorbild gleichen */
 const chief = (a: Actor) => a.kind === 'player' || !!a.boss || !!a.midboss || a.defId === 'twin_image';
 /** Woran man eine Heldenfigur unterscheidet: Waffe, Stufe von Rüstung und Waffe, Farbe */
@@ -81,8 +82,9 @@ export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.w
 /** Schützlinge tragen die Gestalt eines Bewohners */ const figureId = (a: Actor): string => { const n = a.npc && `npc_${a.npc}`; return n && n in MODELS ? n : a.defId; };
 /** Steht das Modell dieser Figur schon bereit? Sonst kostet ihr Bau 50 bis 400 ms am Stück. */
 export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${figureId(a)}|${detailFor(q, chief(a))}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}`); };
+/** alle Modelle im Vorrat (Tests) */ export const cachedModels = (): Iterable<FigureModel> => cache.values();
 /** Gibt ein Heldenmodell wieder frei, das niemand mehr trägt. Es entsteht bei Bedarf neu. */
-export function forgetModel(m: FigureModel) { for (const [k, x] of cache) if (x === m) { cache.delete(k); for (const g of new Set([m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry)])) g?.dispose(); return; } }
+export function forgetModel(m: FigureModel) { for (const [k, x] of cache) if (x === m) { cache.delete(k); releaseModel(m); return; } }
 export function createFigure(a: Actor, q: QualitySettings): Figure {
   const look = a.look ?? a.setup?.look ?? null, id = figureId(a); const m = figureModel(id, look, detailFor(q, chief(a))); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
 }
