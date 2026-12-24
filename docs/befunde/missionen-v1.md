@@ -20,6 +20,7 @@ Zweig `claude/eclipse-v1-wagen`. Vertrag: `docs/MISSIONEN.md`; dort steht unter 
 - Mit den Abläufen von V2, je Auftragsart drei verschiedene am Stück: alle elf außer `guard` kommen vor, 19 von 21 Läufen gewonnen, in den beiden anderen fiel der Held. Ein Hänger mit `clues` ist behoben und nachgeprüft.
 - `tests/world.wagon.test.ts`: Trageweg höchstens 25 m, Wagen fährt nur nach vorn, Fahrlinie überall mindestens 0,65 m frei, Vorauslaufen ohne Warten, kein Einklemmen, Umzug, Ziel nie weit hinter dem Erledigten.
 - `tests/meta.sections.test.ts`: Schauplatzwahl mit Abschnitten für alle Aufträge, alte Spielstände.
+- Volle Suite lokal: 7413 bestanden, 17 rot (6 aus V1, 11 aus den Abläufen). Nach den Korrekturen beider Pakete laufen die betroffenen Dateien durch.
 - Bilder im Browser, iPhone hoch und quer: `missionen-v1-hoch.jpg`, `missionen-v1-quer.jpg`; Werkzeug `e2e/wagen.mjs`.
 
 ## Offen
