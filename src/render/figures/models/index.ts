@@ -14,6 +14,11 @@ import { ENEMIES_C } from './enemies_c';
 import { ENEMIES_D } from './enemies_d';
 import { guardian } from './guardian';
 import { GUEST_MODELS } from './guests';
+import { CAPTAIN_LIFE } from './life_captains';
+import { FROST_LIFE } from './life_frost';
+import { lively } from './life_kit';
+import { SOLDIER_LIFE } from './life_soldiers';
+import { WARDEN_LIFE } from './life_wardens';
 import { MIDBOSSES } from './midbosses';
 import { NPCS } from './npcs';
 import { SHADE } from './shade';
@@ -28,4 +33,4 @@ import { wardFire } from './ward_fire';
 export type Builder = (look: FigureLook, detail: number) => FigureModel;
 /** Figuren, deren Aussehen von Waffe und Stufen abhängt (eigener Zwischenspeicherschlüssel). */
 export const HERO_MODELS: Record<string, Builder> = { guardian, ...SHADE, ...ARCANIST, ...SOULCALLER, ...COMPANIONS };
-export const MODELS: Record<string, Builder> = { ...ENEMIES_A, ...ENEMIES_B, ...ENEMIES_C, ...ENEMIES_D, ...SOLDIERS, ...BOSSES_A, ...BOSSES_B, ...BOSSES_C, ...WARDENS_A, ...WARDENS_B, ...MIDBOSSES, ...CAPTAINS_A, ...CAPTAINS_B, ...NPCS, ...GUEST_MODELS, ...SUMMONS, mirror_image: mirrorImage, ward_fire: (_l, detail) => wardFire(detail), ward_site: (_l, detail) => wardFire(detail, false) };
+export const MODELS: Record<string, Builder> = lively({ ...ENEMIES_A, ...ENEMIES_B, ...ENEMIES_C, ...ENEMIES_D, ...SOLDIERS, ...BOSSES_A, ...BOSSES_B, ...BOSSES_C, ...WARDENS_A, ...WARDENS_B, ...MIDBOSSES, ...CAPTAINS_A, ...CAPTAINS_B, ...NPCS, ...GUEST_MODELS, ...SUMMONS, mirror_image: mirrorImage, ward_fire: (_l, detail) => wardFire(detail), ward_site: (_l, detail) => wardFire(detail, false) }, FROST_LIFE, WARDEN_LIFE, CAPTAIN_LIFE, SOLDIER_LIFE);
