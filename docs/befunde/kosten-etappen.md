@@ -85,9 +85,9 @@ Zwei Runden durch Zuflucht und alle elf Gebiete, 24 Wechsel, je nach vollständi
 4. **Figuren alter Gebiete** werden freigegeben (`releaseModels`).
 
 ## Bildvergleich
-240 Bilderpaare (Frostkrone, Lichtsand, Himmelskette, Nebelmeer, Unterstadt, Morgenland, Wald, Valtheris; hochkant und quer; Ruhe, Lauf, Zoomfahrt, zwölf Gegenstände je Gebiet, Sichtfenster, Kampf, Boss):
+209 Bilderpaare (Frostkrone, Lichtsand, Himmelskette, Nebelmeer, Unterstadt, Morgenland, Wald, Valtheris; hochkant und quer; Ruhe, Lauf, Zoomfahrt, zwölf Gegenstände je Gebiet, Sichtfenster, Kampf, Boss):
 
-- 238 Paare sind gleich (99,9 % der Bildpunkte ohne jede Abweichung).
+- 207 Paare sind gleich (99,9 % der Bildpunkte ohne jede Abweichung).
 - Zwei Bilder der Frostkrone zeigen an der Schattenkante einer Geheimwand Abweichungen auf 0,15 % der Fläche. Angesehen, kein Unterschied zu erkennen: `kosten-etappen.jpg` (links vorher, Mitte nachher, rechts Unterschied dreifach).
 - Der alte Stand bekam für den Vergleich eine Zeile dazu: Er kannte die Lage bewegter Tücher erst ein Bild später und öffnete ein Fenster darum versetzt.
 
