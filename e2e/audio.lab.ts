@@ -143,6 +143,7 @@ export async function clues(speaker = false) {
     'Tor geht ein Stück auf': { clue: { name: 'qu_lock_turn', bus: 'world', db: -1 }, piece: 'citadel', with: [{ name: 'tx_blade', bus: 'own' }] },
     'Riss reißt auf': { clue: { name: 'qu_rift_tear', bus: 'world' }, piece: '', with: [] }, 'Schützling stürzt': { clue: { name: 'qu_fall', bus: 'world' }, piece: 'sanctum', with: [{ name: 'tx_blade', bus: 'own' }] },
     'Last auf dem Karren': { clue: { name: 'qu_load', bus: 'world' }, piece: 'sanctum', with: [] },
+    'Besucher kommt': { clue: { name: 'vi_arrive', bus: 'ally' }, piece: '', with: [] },
     'Geste: Klinge am Schild': { clue: { name: 'ge_tap', bus: 'world' }, piece: '', with: [] },
   };
   const random = Math.random; Math.random = () => 0.5; const bank = new Bank(BASE, new OfflineAudioContext(1, 1, SR)), raw = new SoundCache(BASE, new OfflineAudioContext(2, 1, SR)), SEC = 2.6, out: Record<string, { over: number; side: number; loud: number }> = {}; for (const c of Object.values((bank as any).posts) as any[]) c.maxBytes = Infinity;

@@ -622,6 +622,12 @@ ui_pot_out basis demand 24 -15 -16.9 _ _ _
 ui_map_zoom basis demand 24 -16 -16.1 _ _ _
 ui_map_slip basis demand 24 -14 -16.4 _ _ _
 ui_travel basis demand 24 -12 -16.3 _ _ _
+soc_invite gruppe demand 24 -8 -16.4 881.1 _ _
+soc_message gruppe demand 24 -14 -16.5 1317.7 _ _
+soc_quick gruppe demand 24 -15 -20.8 785.8 _ _
+soc_friend gruppe demand 24 -9 -16.5 786.4 _ _
+vi_arrive gruppe demand 32 -12 -19.1,-16.9 _ _ _
+vi_leave gruppe demand 32 -16 -16.4 _ _ _
 ak_aufgerichtet_c ton:c demand 16 1 -16.1 263 _ _
 ak_aufgerichtet_d ton:d demand 16 1 -16.1 294.2 _ _
 ak_aufgerichtet_e ton:e demand 16 1 -16.1 327.8 _ _

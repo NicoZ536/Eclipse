@@ -37,6 +37,8 @@ export const UI_SOUND: Record<UiSound, [name: string, fallback?: string]> = {
   ui_wear_trinket: ['ui_wear_trinket', 'equip'], ui_wear_all: ['ui_wear_all', 'equip'], ui_unwear: ['ui_unwear', 'equip'], ui_lock: ['ui_lock', 'ui_tap'], ui_unlock: ['ui_unlock', 'ui_tap'], build_up: ['build_up', 'ui_confirm'],
   ui_forge_full: ['ui_enhance', 'forge'], ui_forge_rare: ['ui_craft', 'forge'], ui_forge_epic: ['ui_craft', 'forge'], ui_forge_legend: ['ui_craft', 'forge'], ui_forge_melt: ['ui_salvage', 'ui_confirm'],
   ui_pot_in: ['ui_pot_in', 'ui_pick'], ui_pot_out: ['ui_pot_out', 'ui_pick'], ui_map_zoom: ['ui_map_zoom', 'ui_tap'], ui_map_slip: ['ui_map_slip', 'ui_tap'], ui_travel: ['ui_travel', 'ui_tap'],
+  // Zusammenspiel
+  ui_invite: ['soc_invite', 'ui_ready'], ui_message: ['soc_message', 'ui_dialog_next'], ui_quick: ['soc_quick', 'ui_tap'], ui_friend: ['soc_friend', 'ui_join'],
 };
 /** Schmiede: Der erste Klang fällt auf den Aufschlag im Bild (ui/panels/forge/stage.ts), der zweite sagt, dass es gelungen ist. `when`, `len` in s; danach die Folge. */
 export const FORGE: Partial<Record<UiSound, { when: number; len?: number; then: [name: string, when: number, db: number, rate?: number][] }>> = {
