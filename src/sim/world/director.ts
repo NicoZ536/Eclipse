@@ -6,17 +6,18 @@ import { damp, dist2, hypot } from '../../core/math';
 import { Enemies, Regions } from '../registry';
 import { rollDrops } from '../loot';
 import { raiseFallen, reviveActor } from '../combat/downed';
-import { leadPlayer, partyOf, partyXp, isGroup } from '../party';
+import { alike, leadPlayer, partyOf, partyXp, isGroup } from '../party';
 import { updateDialogs } from './dialogs';
 import { keepRunEffects } from './effects';
 import { compose, fightIn, gatherHeroes, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget } from './encounters';
 import { giveXp, healOrb, offerBoons, spawnChest, story, storyAll, storyOf } from './api';
 import { GRIT, GUARD_FLOOR, easeFlag, gritFor } from '../../data/stages';
+import { questScale } from '../../data/pace';
 import { COMPANION_LINES } from '../../data/story/companions';
 import { REGION_TEXT, bossLine, type BossMoment } from '../../data/story/regions';
 import { initHub, updateHub } from './hub';
 import { midbossReward } from './midboss';
-import { updateRescue } from './rescue';
+import { openGround, updateRescue } from './rescue';
 import { updateOrders } from './orders';
 import { arrivalLine, sceneAfter, tellsAfter } from './talk';
 import { calls } from './calls';
@@ -43,8 +44,8 @@ export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: n
 /** Ist jemand aus der Gruppe hier zuletzt gescheitert? */
 const eased = (w: World): boolean => !!GRIT[w.state.spec.regionId] && w.players.some((p) => p.setup?.story?.includes(easeFlag(w.state.spec.regionId)));
 export function scaleEnemy(w: World, a: Actor) {
-  const grade = DIFFICULTY[w.state.spec.difficulty], guard = w.mem.door || w.mem.huntSpawn, d = guard ? { hp: Math.max(grade.hp, GUARD_FLOOR.hp), dmg: Math.max(grade.dmg, GUARD_FLOOR.power) } : grade, k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, grit = gritFor(w.state.spec.regionId, eased(w));
-  a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1); a.stats.power *= party.foeDamage; a.stats.armor *= k;
+  const grade = DIFFICULTY[w.state.spec.difficulty], guard = w.mem.door || w.mem.huntSpawn, d = guard ? { hp: Math.max(grade.hp, GUARD_FLOOR.hp), dmg: Math.max(grade.dmg, GUARD_FLOOR.power) } : grade, k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, more = questScale('foeHp', w.state.spec.quest, w.players.length) - 1, /** Eliten sind zäh genug, Bosse bekommen die Hälfte */ tough = a.elite.length ? 1 : a.boss || a.midboss ? 1 + more / 2 : 1 + more, grit = gritFor(w.state.spec.regionId, eased(w));
+  a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el * tough); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1); a.stats.power *= party.foeDamage; a.stats.armor *= k;
   if (grit) { a.stats.maxHp = Math.round(a.stats.maxHp * grit.hp); a.stats.power *= grit.power; }
   if (a.elite.length) { a.scale *= 1.2; a.radius *= 1.15; a.maxPoise *= 2; a.poise = a.maxPoise; }
   a.mem.partyHp = party.foeHp; a.mem.partyDmg = party.foeDamage; a.mem.steady = a.boss || a.midboss ? 1 : party.foePoise; // Bosse: siehe Auftritt in ai/bosses/core
@@ -92,22 +93,23 @@ function updateScenes(w: World, dt: number) {
 function triggerRooms(w: World) {
   const seen = w.mem.spawned as Record<number, boolean>, own = OWN_ROOMS.has(w.state.spec.quest?.kind ?? ''), over = questOver(w);
   for (const r of w.map.rooms) {
-    if (seen[r.id] || (own && r.tags.some((t) => t.startsWith('mark:')))) continue; const locked = r.tags.includes('lock');
-    if (r.type === 'boss') { if (w.players.some((p) => w.isAlive(p) && inRoom(r, p, -3))) enterBoss(w, r); continue; }
-    if (r.type === 'elite') { if (w.players.some((p) => w.isAlive(p) && inRoom(r, p, -1))) keyFight(w, r); continue; }
+    if (seen[r.id] || (own && marked(r))) continue; const locked = r.tags.includes('lock');
+    if (r.type === 'boss') { if (near(w, r, -3, true)) enterBoss(w, r); continue; }
+    if (r.type === 'elite') { if (near(w, r, -1, true)) keyFight(w, r); continue; }
     if (r.type === 'treasure' && r.tags.includes('guarded')) { if (near(w, r, 12)) startFight(w, r.id, { kind: 'guard', waves: [compose(w, waveBudget(w, r.depth, 0.6), r.depth, r.depth > 0.6 ? 1 : 0)] }); continue; }
     if (r.type !== 'combat') continue;
     // Drei Rhythmen: sichtbare Wache, Hinterhalt, versperrte Arena. Der erste Kampf ist immer eine Wache.
     const ambush = !locked && r.depth > 0.2 && w.mem.lastKind !== 'ambush' && hash(w, r.id) < 0.45;
     if (ambush && over) continue; // Der Auftrag ist erfüllt: Auf dem Heimweg lauert niemand mehr
-    if (locked || ambush ? !w.players.some((p) => w.isAlive(p) && inRoom(r, p, -r.r * 0.45)) : !near(w, r, 15)) continue;
+    if (locked || ambush ? !near(w, r, -r.r * 0.45, true) : !near(w, r, 15)) continue;
     const kind = locked ? 'arena' : ambush ? 'ambush' : 'guard', first = w.state.run.cleared.length === 0, waves = [compose(w, waveBudget(w, r.depth, first ? 0.75 : 1), r.depth, !first && r.depth > 0.4 && w.rng.chance(0.4) ? 1 : 0)];
     if (!first || locked) waves.push(compose(w, waveBudget(w, r.depth, 0.8), r.depth)); if (locked) waves.push(compose(w, waveBudget(w, r.depth, 0.7), r.depth, r.depth > 0.5 ? 1 : 0));
     w.mem.lastKind = kind; if (ambush) { w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.4 }); for (const p of w.players) w.toast(p.id, 'Hinterhalt!', 'bad'); }
     startFight(w, r.id, { kind, waves, lock: locked, onDone: () => { if (locked) for (const p of w.players) offerBoons(w, p.id, { title: 'Lohn des Kampfes' }); healOrb(w, r.x, r.z, 0.15); } });
   }
 }
-const near = (w: World, r: MapRoom, pad: number) => w.players.some((p) => inRoom(r, p, pad));
+const near = (w: World, r: MapRoom, pad: number, alive = false) => { for (const p of w.players) if ((!alive || w.isAlive(p)) && inRoom(r, p, pad)) return true; return false; };
+/** Ort eines Auftragsziels: Dort setzt der Auftrag seine Gegner selbst */ const marked = (r: MapRoom) => { for (const t of r.tags) if (t.startsWith('mark:')) return true; return false; };
 /** Fester Zufallswert je Raum, unabhängig vom Spielverlauf */
 const hash = (w: World, id: number) => ((w.state.spec.seed * 31 + id * 7919) % 997) / 997;
 
@@ -137,7 +139,7 @@ function enterBoss(w: World, r: MapRoom) {
 const EXIT_DELAY = 4.2;
 function openExit(w: World, dt: number) {
   const e = w.mem.exit as { t: number; x: number; z: number; roomId: number } | undefined; if (!e || (e.t -= dt) > 0) return;
-  w.mem.exit = undefined; const p = w.freeSpot(e.x, e.z, 1);
+  w.mem.exit = undefined; const p = openGround(w, w.freeSpot(e.x, e.z, 1), 1);
   w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: e.roomId, data: {} }); openTunnel(w, e.x + 1.5, e.z + 3.6, e.roomId); updateObjective(w);
 }
 function updateBoss(w: World, dt: number) {
@@ -174,7 +176,7 @@ function readEvents(w: World) {
     const e = w.events[w.mem.seen]!; if (e.type === 'bossIntro') w.mem.intro = true;
     if (e.type !== 'death' || e.kind !== 'enemy' || w.actor(e.actorId)?.ownerId || w.actor(e.actorId)?.mem.risen) continue; // Beschwörungen und Aufgerichtete zählen nicht
     const d = Enemies.get(e.defId), lvl = w.mem.level as number;
-    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyXp(w.players.length))); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss && !isMini(e.defId) ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
+    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyXp(w.players.length) / alike(w))); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss && !isMini(e.defId) ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
     if (e.boss && d.boss) { if (isMini(d.boss.id)) { storyAll(w, `boss_${d.boss.id}`); if (d.boss.id === 'chain_marshal') lastLink(w); } else bossFallen(w, e); }
   }
 }

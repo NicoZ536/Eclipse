@@ -31,6 +31,6 @@ describe('Ergebnisbild', () => {
   });
   it('Kapitelende: Der Sieg über den Boss klingt wie eine geschaffte Etappe, in jedem Kapitel; ein freier Auftrag und eine Niederlage nicht', () => {
     for (const c of Object.values(CHAPTERS)) { expect(movesOn({ id: c.boss.id, complete: true, next: '' }), c.boss.id).toBe(true); expect(movesOn({ id: c.boss.id, complete: false, next: '' })).toBe(false); expect(movesOn({ id: c.pool[0]!.id, complete: true, next: '' })).toBe(false); expect(movesOn({ id: c.stages[0]!.story.id, complete: true, stageUp: true, next: '' })).toBe(true); }
-    expect(movesOn(undefined)).toBe(false);
+    expect(movesOn(undefined)).toBe(false); expect(movesOn({ id: CHAPTERS.woods!.boss.id, complete: true, next: '' }, false), 'nur mitgereist').toBe(false);
   });
 });

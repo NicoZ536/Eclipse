@@ -14,7 +14,7 @@ import { giveCarry, mayPass } from '../../src/sim/world/tunnel';
 import { Fault } from '../fault';
 import { expeditionRoutes } from '../api/expedition';
 import type { Expedition, ExpeditionEnv, Expeditions, Missions, Traveler } from '../social/ports';
-import { atDawn, tasks } from './backend';
+import { atDawn, taskOf, tasks } from './backend';
 import { Mission, type Onward } from './Expedition';
 import { RoomWorld } from './RoomWorld';
 
@@ -43,7 +43,7 @@ export class MissionList implements Expeditions {
     const who = [leader, ...others], { base } = leader.hero; if (!base.regions.includes(region) || !base.difficulties.includes(difficulty)) return Promise.resolve('Dieses Gebiet ist für dich noch versiegelt.');
     const full = who.find((t) => t.hero.gear.all.length - t.hero.gear.worn.length >= BAG_FULL); if (full) return Promise.resolve(`${full.hero.setup.name} muss erst Platz im Gepäck schaffen.`);
     return this.build(who, async () => {
-      const day = asksDay(region, quest) ? dayOf(Date.now()) : null; if (day) difficulty = 'wanderer'; const open = this.quests(leader, region, difficulty), task = open.find((q) => q.id === quest) ?? open[0]; // es zählt das Kapitel dessen, der aufbricht
+      const day = asksDay(region, quest) ? dayOf(Date.now()) : null; if (day) difficulty = 'wanderer'; const open = this.quests(leader, region, difficulty), task = taskOf(open, quest); // es zählt das Kapitel dessen, der aufbricht
       const id = randomUUID(), seed = day ? daySeed(day) : randomInt(2 ** 31 - 1), spec: MapSpec = { regionId: region, seed, difficulty, buildings: { ...base.buildings }, ...(task ? { quest: task } : atDawn(leader.hero, region, quest) ? { early: true as const } : {}), ...(day ? { climb: { day } } : {}), ...doorFor([leader, ...others].map((t) => t.hero.setup.story ?? []), region, seed, !!task) }; let opened = false;
       try {
         const w = await this.world(spec); if (this.env.draining) return SORRY.draining; // kündigt sich inzwischen die Erneuerung an, unterbleibt der Aufbruch

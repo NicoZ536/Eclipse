@@ -31,6 +31,7 @@ import { C, newPose, poseOf, sampleClip, type Clip, type Pose } from './anim/pos
 import { Q4, QUAD_FEET, QuadGait, quadClip, quadVariants, quadStance, solveQuad } from './anim/quad';
 import { CONTACT, phaseU, strikeU, sustainU } from './anim/timing';
 import { StatusVisuals, hasStatus } from './status';
+import { releaseModel } from './core/release';
 import type { ExtraCtx, FigureModel } from './model';
 import type { Figure } from './index';
 import type { Steps } from './core/tables';
@@ -74,7 +75,7 @@ export class RiggedFigure implements Figure {
   private loco = new Locomotion(); private pace = new Pace(); private gait4 = new QuadGait(); private gait: Gait; private opts: BipedOpts; private feet: Feet | null = null; readonly body: BodyDynamics; private inertia = new Inertia(); private seq = -1; /** Drehung des ganzen Leibs im Bild davor */ private pivot = 0; private clip: Clip | null = null; private clipName = ''; /** Überblendzeit des gerade begonnenen Clips, 0 = keiner */ private cut = 0;
   private animT = 0; private last = new THREE.Vector3(NaN, 0, 0); private lastYaw = 0; /** Weg und Drehung seit dem letzten Bild im Figurenraum (m, rad) */ private mx = 0; private mz = 0; private turn = 0; /** Geschwindigkeit in der Welt (Modellmaßstab) */ private vx = 0; private vz = 0; private course = new Course(); private legW = new Spring(); private upW = new Spring(); private restW = new Spring(); /** Stand 0..1, träge: Bei einer Umkehr steht die Figur nur ein Bild lang */ private stillW = new Spring(); private look = new Spring(); private sag = new Spring(); private hp = NaN; private flash = 0; private time = Math.random() * 50; private acc = 0; private frame = (Math.random() * 4) | 0; private phase = 0; private spawnT = 1; private status: StatusVisuals; private hidden = 1; private LL: number; private quad: boolean;
   /** Umhangfarbe des Farbsatzes 0 und der gerade getragene Satz */ private cloak: string; private tinted = 0;
-  constructor(readonly model: FigureModel, q: QualitySettings, tint?: string) {
+  constructor(readonly model: FigureModel, q: QualitySettings, tint?: string) { model.worn = (model.worn ?? 0) + 1;
     const m = model, rig = m.rig; this.quad = rig.kind === 'quad'; this.S = new BoneState(rig); { const need = new Set<number>(), from: number = this.quad ? Q4.COUNT : B.COUNT, hung = (i: number) => rig.chains.some((c) => i >= c.first && i < c.first + c.count); for (let i: number = from; i < rig.names.length; i++) if (!hung(i)) for (let j = i; j >= from; j = rig.parent[j]!) need.add(j); this.stiff = [...need].sort((a, b) => a - b); } this.skel = new FlatSkeleton(rig.names.length); this.mat = createFigureMaterial(!!m.ghost); const u = this.mat.u;
     u.uTint.value.copy(tintColor((this.cloak = tint ?? m.tint ?? '#5a3fa0'))); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
     const bound = new THREE.Sphere(new THREE.Vector3(0, m.height * 0.5, 0), m.bound ?? m.height * 1.15); this.mesh = new FlatMesh(m.geometry, this.mat.material).bindTo(this.skel, this.root, bound); this.mesh.castShadow = false; this.casts = q.shadows && !m.ghost && !m.shadeless; this.shadowFar = q.tier === 'high' ? 32 : 17; this.mesh.receiveShadow = q.shadows && q.tier === 'high' && !m.ghost;
@@ -280,7 +281,8 @@ export class RiggedFigure implements Figure {
     this.root.updateWorldMatrix(true, false); const q = this.quad, m = this.model, r = m.rig, tip = m.tip;
     switch (name) { case 'hand': return this.boneWorld(q ? Q4.head : B.wpnR, out); case 'offhand': return this.boneWorld(q ? Q4.chest : B.wpnL, out); case 'weaponTip': return tip ? this.boneWorld(q ? Q4.head : B.wpnR, out, tip[0], tip[1], tip[2]) : this.boneWorld(q ? Q4.head : B.wpnR, out, 0, 0, 0.15); case 'chest': return this.boneWorld(2, out, 0, q ? 0 : 0.08, 0); default: return this.boneWorld(r.id('head'), out, 0, r.body.head * 0.5, 0); }
   }
-  dispose() { this.mat.material.dispose(); (this.pre?.material as THREE.Material | undefined)?.dispose(); this.skel.dispose(); this.status.dispose(); }
+  private left = false;
+  dispose() { if (!this.left) { this.left = true; const m = this.model; m.worn!--; if (m.loose && !m.worn) releaseModel(m); } this.mat.material.dispose(); (this.pre?.material as THREE.Material | undefined)?.dispose(); this.skel.dispose(); this.status.dispose(); }
 }
 /** Bewegungen, die im ersten Gefecht gebraucht werden, bäckt die Bühne vorher: Eine kostet 0,3 bis 1 ms, und eine ganze Gruppe holt oft im selben Bild aus. Ein Schritt je Bewegung. */
 export function* rehearse(m: FigureModel): Steps {

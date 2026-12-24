@@ -5,7 +5,8 @@ import type { Handover } from '../src/contracts/social';
 import type { Mission } from '../server/rooms/Expedition';
 import { CHAPTERS } from '../src/data/chapters';
 import { usePace } from '../src/data/pace';
-import { chapterView } from '../src/meta/chapters';
+import { chapterView, questFlags } from '../src/meta/chapters';
+import { visiting } from '../src/meta/run';
 import { seal } from '../src/meta/saving/envelope';
 import { repairItem } from '../src/meta/saving/repair';
 import { World } from '../src/sim/World';
@@ -36,6 +37,19 @@ describe('Aufbruch mit Auftrag', () => {
     const [a, b] = l.map((p) => ({ v: chapterView(p.profile, 'woods')!, sum: p.unseen[0]!.summary, p: p.profile })); expect([a!.sum.quest, b!.sum.quest].map((q) => [q!.id, q!.complete])).toEqual([[id, true], [id, true]]); expect(a!.v).toMatchObject({ stage: 0, free: 1 }); expect(b!.v).toMatchObject({ stage: 3, free: 1 });
     for (const x of [a!, b!]) { expect(x.sum.xpGained).toBeGreaterThan(0); expect(x.p.story.bosses).toEqual({}); }
   });
+  it('ein Rückweg führt in das frühere Gebiet und zählt im Kapitel, das ihn vergibt; ohne Kennung bleibt es dort eine freie Expedition', async () => {
+    const make = async () => { const s = serve(), a = await s.player('guardian'); await lift(s, a, { stage: 4 }, (q) => { q.story.bosses.hollow_stag = 'wanderer'; q.story.unlockedRegions = ['woods', 'valtheris']; q.characters[0]!.level = 8; }); return { s, a }; };
+    const { s, a } = await make(), o = chapterView(a.profile, 'valtheris')!.offers.find((x) => x.region !== 'valtheris')!; expect(o.region).toBe('woods'); expect(o.spec.chapter).toBe('valtheris'); const w = await go(s, [a], o.spec.id); expect(w.state.spec).toMatchObject({ regionId: 'woods', quest: o.spec });
+    await s.run(1); Object.assign(w.state.run.quest!, { done: 3, complete: true }); w.state.run.cleared.push(1); w.endRun(true); await s.run(6);
+    expect(chapterView(a.profile, 'valtheris')).toMatchObject({ stage: 0, free: 1 }); expect(a.profile.story.chapters!.woods).toMatchObject({ stage: 4, n: 0 }); expect(s.errors).toEqual([]);
+    const free = await make(); expect((await go(free.s, [free.a])).state.spec.quest).toBeUndefined();
+  });
+  it('Boss zusammen besiegt, nur einer hatte ihn vor sich: Sein Kapitel ist zu Ende, das des Mitreisenden geht dort weiter, wo es stand', async () => {
+    const s = serve(), a = await s.player('guardian'), b = await s.player('shade'), c = await s.player('arcanist'), n = CHAPTERS.woods!.stages.length; await lift(s, a, { stage: n }); await lift(s, b, { stage: 1 }); await lift(s, c, { stage: n }, (q) => { q.story.bosses.hollow_stag = 'wanderer'; });
+    const w = await go(s, [a, b, c], 'woods_stag'); expect(w.state.spec.quest).toMatchObject({ id: 'woods_stag', step: 'boss' }); expect([a, b, c].map((p) => visiting(p.profile, w.state.run))).toEqual([false, true, false]); await s.run(0.3); for (const p of w.players) w.lootOf(p.id).xp = 200; Object.assign(w.state.run.quest!, { done: 1, complete: true }); w.state.run.bossDown = true; w.state.run.cleared.push(1); w.endRun(true); await s.run(6);
+    for (const p of [a, b, c]) expect(p.unseen[0]!.summary.quest).toMatchObject({ id: 'woods_stag', complete: true }); const told = (p: Player) => questFlags(p.profile).filter((f) => f.startsWith('done_')).length;
+    expect([a, b, c].map((p) => chapterView(p.profile, 'woods')!.done)).toEqual([true, false, true]); expect([a, b, c].map(told)).toEqual([n, 1, n]); expect(chapterView(b.profile, 'woods')).toMatchObject({ stage: 1 }); expect(b.profile.story.bosses).toEqual({}); expect(s.errors).toEqual([]);
+  });
   it('Aus: Der Server kennt keine Aufträge, auch wenn ein Gerät einen nennt', async () => { usePace(false); const s = serve(), a = await s.player('guardian'), w = await go(s, [a], 'woods_fog'); expect(w.state.run.phase).toBe('active'); expect(w.state.spec.quest).toBeUndefined(); expect(a.profile.story.chapters).toBeUndefined(); });
 });
 
@@ -44,7 +58,7 @@ describe('Umzug eines Auftrags', () => {
   const quest = (id: string, site: string, o = {}) => { const t = all.find((x) => x.id === id)!; return { id, kind: t.kind, step: 'free' as const, stage: 0, level: 2, site, ...(t.foe ? { foe: t.foe } : {}), ...o }; };
   const pack = (w: World) => readHandover(JSON.parse(JSON.stringify({ v: 1, ticket: 't', characterId: 'c', rev: 1, openRun: 'r', ...giveHandover(w, w.players[0]!.id) })))!;
   const swap = (w: World, h: Handover = pack(w)) => { const a = w.players[0]!, n = new World({ ...w.state.spec }, w.map), b = n.addPlayer(structuredClone(a.setup!)); b.setup!.effects = b.setup!.effects.filter((e) => !e.id.startsWith('w_')); n.updateSetup(b.id, b.setup!); takeHandover(n, b, h, deps); return { n, b }; };
-  it.each([['woods_fog', 'w_hang'], ['woods_cutters', 'w_moor'], ['woods_thorns', 'w_bach'], ['woods_greymaw', 'w_hoefe'], ['woods_stag', 'w_hirsch_2']])('%s: nach jedem Ziel umgezogen, zu Ende gespielt', (id, site) => {
+  it.each([['woods_fog', 'w_hang'], ['woods_cutters', 'w_moor'], ['woods_thorns', 'w_bach'], ['woods_greymaw', 'w_hoefe'], ['woods_herbs', 'w_grat'], ['woods_graves', 'w_see'], ['woods_flour', 'w_heimweg'], ['woods_stag', 'w_hirsch_2']])('%s: nach jedem Ziel umgezogen, zu Ende gespielt', (id, site) => {
     let moves = 0, last = -1; const r = playRun({ region: 'woods', seed: 7, cls: 'guardian', level: 5, maxMin: 14, boost: 1.6, quest: quest(id, site), move: (w) => {
       const q = w.state.run.quest!, at = id === 'woods_stag' ? w.state.run.cleared.length : q.done; if (at === last || at < 1 || q.complete || !quiet(w)) return null; last = at; moves++; const { n, b } = swap(w), v = n.state.run.quest!; expect([v.done, v.need, v.complete]).toEqual([q.done, q.need, false]); expect(v.marks.map((m) => m.done)).toEqual(q.marks.map((m) => m.done)); expect(n.state.interactables.filter((i) => i.kind === 'exit_portal').length).toBe(w.state.interactables.filter((i) => i.kind === 'exit_portal').length);
       expect(n.state.interactables.filter((i) => i.kind === 'npc' && i.data.freed).length).toBe(w.state.interactables.filter((i) => i.kind === 'npc' && i.data.freed).length); n.addCompanion(b.id, 'c_healer', b.level); return { w: n, heroes: [b] };

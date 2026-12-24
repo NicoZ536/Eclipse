@@ -6,7 +6,7 @@ import { CHAPTERS, questText } from '../src/data/chapters';
 import { howOf, signOf } from '../src/data/chapters/kinds';
 import { storyOf } from '../src/sim/world/api';
 import { markDone, markRooms } from '../src/sim/world/quests';
-import { questWord } from '../src/ui/panels/chapters/run';
+import { questHeading, questWord } from '../src/ui/panels/chapters/run';
 import { toastMs } from '../src/ui/core/format';
 
 /** Ziel in der Zuflucht, wenn Reesa nichts Neues mehr zu sagen hat */
@@ -45,6 +45,6 @@ describe('Was ein Auftrag erzählt', () => {
   it('kommt ohne Segen als Meldung', () => { const { w, q } = run('ash_wells', 'ashlands'); markDone(w, 0); const e = w.drain(); expect(e.some((x) => x.type === 'toast' && x.text === q.found[0])).toBe(true); });
   it('steht auch in der Abrechnung, aber nur nach einem Erfolg', () => {
     for (const c of Object.values(CHAPTERS)) for (const s of c!.stages) expect(questWord({ id: s.story.id, complete: true, next: '' })).toBe(s.story.won);
-    expect(questWord({ id: 'ash_sled', complete: false, next: '' })).toBeNull(); expect(questWord({ id: 'ash_karhaz', complete: true, next: '' })).toBeNull(); expect(questWord(undefined)).toBeNull();
+    expect(questWord({ id: 'ash_sled', complete: false, next: '' })).toBeNull(); /* beim Boss trägt schon die Überschrift den Satz, die Abrechnung zeigt ihn nicht doppelt */ for (const c of Object.values(CHAPTERS)) { const q = { id: c!.boss.id, complete: true, next: '' }; expect(questWord(q) ?? 'Geschafft!', q.id).toBe(questHeading(q, 'won')); } expect(questWord(undefined)).toBeNull();
   });
 });

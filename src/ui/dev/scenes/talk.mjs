@@ -51,6 +51,8 @@ const booking = async (p, later = 0) => {
 };
 const onward = (p) => p.locator('[data-fk="onward"]').click();
 const SCENES = {
+  /** Die letzte Meldung des Laufs weicht dem Ergebnis, eine Meldung der App bleibt stehen */
+  resultToast: async (p) => { await play(p, 'sanctum'); await sim(p, (w, me) => { w.toast(me.id, 'Das Tor des Orakels ist offen. Sie weiß jetzt, dass ihr kommt.', 'good'); }); await p.locator('.toast').first().waitFor(); await p.evaluate(() => window.__app.emit('toast', { text: 'Der Server antwortet nicht.', tone: 'info' })); const said = () => p.locator('.toast').allTextContents(); need((await said()).length === 2, `vorher ${await said()}`); await result(p, true, 300); const l = await said(); need(l.length === 1 && l[0].startsWith('Der Server'), `auf dem Ergebnis: ${l}`); },
   /** Gespräch zu mehreren: Die Welt läuft auch dann weiter, wenn die Antwort ausbleibt */
   restDialog: async (p) => { await play(p, 'woods'); await party(p, 2, { states: ['ok'] }); await served(p); await p.evaluate((d) => { window.__held = 0; window.__app.on('paused', (v) => { if (v) window.__held++; }); window.__app.emit('dialog', d); }, SPEC.shrine); await p.waitForTimeout(700); await p.locator('.talk-row').first().click(); await p.locator('.talk-lost').waitFor({ timeout: 6000 }); need(await p.evaluate(() => !window.__app.paused && !window.__held), 'Welt gilt als angehalten'); },
   /** Abrechnung vom Server: unterwegs, verspätet, doch noch eingetroffen */

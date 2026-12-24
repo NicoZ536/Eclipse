@@ -6,6 +6,8 @@ import type { Actor } from '../src/contracts/sim';
 import type { World } from '../src/sim/World';
 import { dist } from '../src/core/math';
 import { FORSAKEN } from '../src/sim/combat/downed';
+import { CHAPTERS } from '../src/data/chapters';
+import { pace } from '../src/data/pace';
 import { newCharacter } from '../src/meta/profile';
 import { seal } from '../src/meta/saving/envelope';
 import { offerBoons } from '../src/sim/world/api';
@@ -114,7 +116,10 @@ describe('Zwischen Sieg und Portal', () => {
   const portal = (w: World) => w.state.interactables.some((i) => i.kind === 'exit_portal'), won = { victory: true, kept: { gold: 345 } };
   /** Alle stehen im Bossraum, der Boss fällt wirklich; das Portal ist noch nicht da. */
   const slain = async (...cls: Parameters<ReturnType<typeof serve>['party']>) => {
-    const s = serve(), g = await s.party(...cls), { w } = g, r = w.map.rooms.find((x) => x.type === 'boss')!; w.state.gates.forEach((x) => { if (x.roomId === r.id) x.closed = false; }); delete w.mem.spawned[r.id];
+    const s = serve(), l: Player[] = []; for (const [k, c] of cls.entries()) l.push(await s.player(c, k as 0));
+    // Mit Kapiteln steht der Boss erst am Ende der Etappen, er ist dann selbst der Auftrag
+    if (pace().chapters) for (const p of l) { const q = p.profile; q.story.chapters = { woods: { stage: CHAPTERS.woods!.stages.length, free: 0, have: 0, fails: 0, n: 0, log: [] } }; p.account.envelope = seal(q, 1, 'x', 1); await p.load(); }
+    const g = { l, ...(await s.depart(...l)) }, { w } = g, r = w.map.rooms.find((x) => x.type === 'boss')!; w.state.gates.forEach((x) => { if (x.roomId === r.id) x.closed = false; }); delete w.mem.spawned[r.id];
     for (const [k, p] of w.players.entries()) { p.x = p.px = r.x + k - 1; p.z = p.pz = r.z + 5; p.stats.maxHp = p.hp = 1e9; } await s.run(0.5); for (const p of g.l) give(p); for (let k = 0; k < 40 && !w.state.run.bossDown; k++) { const b = w.actor(w.state.run.bossId); if (b) w.damage(null, b, { amount: 1e9, flat: true, element: 'arcane' }); await s.run(0.25); }
     for (const p of g.l) { p.loot.resources = { gold: 300 }; p.loot.items = []; } w.state.pickups = []; expect([w.state.run.bossDown, w.state.run.phase, portal(w)]).toEqual([true, 'active', false]); return { s, ...g, r };
   };

@@ -40,8 +40,8 @@ describe('Geleit', () => {
 
 describe('Texte', () => {
   it('spricht beim Portal am Marktplatz nicht von einem Feuer', () => {
-    const q = questText('valtheris_market')!, how = howOf(q.kind, q); expect(signOf(q.kind, q).name).toBe('Verteidigung'); expect(how).toMatch(/Holt die Kristalle/); expect(how).not.toMatch(/Feuer/);
-    const f = questText('valtheris_beacon')!; expect(signOf(f.kind, f).name).toBe('Feuer halten'); expect(howOf(f.kind, f)).toMatch(/letzte Angriff/);
+    const q = questText('valtheris_market')!, how = howOf(q.kind, q); expect(signOf(q.kind, q).name).toBe('Portal verteidigen'); expect(how).toMatch(/Holt die Kristalle/); expect(how).toMatch(/das Portal/); expect(how).not.toMatch(/Feuer/);
+    const f = questText('valtheris_beacon')!; expect(signOf(f.kind, f).name).toBe('Feuer halten'); expect(howOf(f.kind, f)).toMatch(/legt Holz nach/);
   });
   it('erklärt beim Geleit die drei Orte, die Nähe und den Rückweg', () => { const how = howOf('escort', undefined); expect(how).toMatch(/drei Orten/); expect(how).toMatch(/Bleibt bei/); expect(how).toMatch(/zum Portal/); });
 });

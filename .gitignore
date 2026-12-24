@@ -11,5 +11,5 @@ playwright-report/
 .claude/worktrees/
 .vitest/
 dist-e2e/
-__pycache__/
 dist-e2e-*/
+__pycache__/

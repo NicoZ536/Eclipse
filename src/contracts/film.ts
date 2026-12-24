@@ -25,6 +25,7 @@ export interface FilmApi {
 /** Tonspur eines Films. Ohne freigegebenen Ton bleibt sie stumm und nennt keine Zeit. */
 export interface FilmTone {
   /** Lädt und dekodiert vor */ prepare(id: FilmId): void; readonly ready: boolean;
+  /** Die Stimme ist zu hören: Ton frei und jede Aufnahme geladen. Fehlt die Angabe, entscheidet `time()`. */ readonly audible?: boolean;
   start(t?: number): void; /** hörbare Filmzeit in s; null = kein Ton, die Bilduhr läuft allein */ time(): number | null; /** an anderer Stelle neu ansetzen */ seek(t: number): void; stop(fade?: number): void;
 }
 /** Platzhalter für Tests und Werkzeuge: jeder Film ist sofort zu Ende */

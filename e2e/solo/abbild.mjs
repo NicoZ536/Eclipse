@@ -1,0 +1,15 @@
+/** Speicherabbild der Seite, nach Bauart zusammengezählt; `unterschied` zeigt, was zwischen zwei Abbildern dazukam und wer es hält. */
+export async function abbild(cdp) {
+  const parts = [], on = (e) => parts.push(e.chunk); cdp.on('HeapProfiler.addHeapSnapshotChunk', on); await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false }); cdp.off('HeapProfiler.addHeapSnapshotChunk', on); const s = JSON.parse(parts.join('')); parts.length = 0;
+  const M = s.snapshot.meta, F = M.node_fields.length, E = M.edge_fields.length, N = s.nodes, G = s.edges, T = M.node_types[0], ET = M.edge_types[0], at = (k) => M.node_fields.indexOf(k), iT = at('type'), iN = at('name'), iId = at('id'), iS = at('self_size'), iC = at('edge_count'), n = N.length / F, first = new Uint32Array(n + 1); for (let i = 0, e = 0; i < n; i++) { first[i] = e; e += N[i * F + iC] * E; first[i + 1] = e; }
+  // kürzester Weg von der Wurzel, ohne schwache Verweise
+  const from = new Int32Array(n).fill(-1), via = new Int32Array(n), queue = [0]; from[0] = 0; for (let k = 0; k < queue.length; k++) { const i = queue[k]; for (let e = first[i]; e < first[i + 1]; e += E) { const to = G[e + 2] / F; if (from[to] >= 0 || ET[G[e]] === 'weak') continue; from[to] = i; via[to] = e; queue.push(to); } }
+  const name = (i) => { const t = T[N[i * F + iT]], w = s.strings[N[i * F + iN]]; return t === 'string' || t === 'concatenated string' || t === 'sliced string' ? '(Text)' : t === 'number' ? '(Zahl)' : t === 'code' ? '(Code)' : t === 'closure' ? `(Funktion) ${w}` : t === 'array' ? '(Feld)' : t === 'object shape' ? '(Form)' : w.slice(0, 60); };
+  const path = (i) => { const l = []; for (let j = i, d = 0; j && d < 14; j = from[j], d++) { const e = via[j], t = ET[G[e]]; l.push(t === 'element' || t === 'hidden' ? '#' : s.strings[G[e + 1]]); } return l.reverse().filter((x) => x !== '#' || true).join('.').slice(-150); };
+  const ids = new Map(); for (let i = 0; i < n; i++) if (from[i] >= 0) ids.set(N[i * F + iId], i); return { ids, name, path, size: (i) => N[i * F + iS], node: s };
+}
+export function unterschied(a, b, lines = 30) {
+  const by = new Map(), ways = new Map(); let sum = 0; for (const [id, i] of b.ids) { if (a.ids.has(id)) continue; const k = b.name(i), z = b.size(i), e = by.get(k) ?? { n: 0, z: 0 }; e.n++; e.z += z; by.set(k, e); sum += z; const w = b.path(i).replace(/\d+/g, 'N'), f = ways.get(w) ?? { n: 0, z: 0 }; f.n++; f.z += z; ways.set(w, f); }
+  for (const [id, i] of a.ids) if (!b.ids.has(id)) { const k = a.name(i), z = a.size(i), e = by.get(k) ?? { n: 0, z: 0 }; e.n--; e.z -= z; by.set(k, e); sum -= z; const w = a.path(i).replace(/\d+/g, 'N'), f = ways.get(w) ?? { n: 0, z: 0 }; f.n--; f.z -= z; ways.set(w, f); }
+  console.log(`\nABBILD: ${(sum / 1024).toFixed(0)} KB mehr`); for (const [k, e] of [...by].sort((x, y) => y[1].z - x[1].z).slice(0, lines)) console.log(`  ${(e.z / 1024).toFixed(0).padStart(6)} KB  ${String(e.n).padStart(6)}×  ${k}`); console.log('  gehalten über:'); for (const [k, e] of [...ways].sort((x, y) => y[1].z - x[1].z).slice(0, lines)) console.log(`  ${(e.z / 1024).toFixed(0).padStart(6)} KB  ${String(e.n).padStart(6)}×  ${k}`);
+}

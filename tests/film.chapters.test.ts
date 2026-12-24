@@ -5,7 +5,7 @@ import type { FilmApi, FilmCast, FilmEnd, FilmId, FilmPlay } from '../src/contra
 import type { RegionId } from '../src/contracts/ids';
 import { usePace } from '../src/data/pace';
 import { CHAPTERS } from '../src/data/chapters';
-import { SCRIPTS } from '../src/film/script';
+import { cutAt, SCRIPTS } from '../src/film/script';
 import { newProfile } from '../src/meta/profile';
 import { createSaveStore } from '../src/meta/save';
 import { buildSetup } from '../src/meta/setup';
@@ -51,6 +51,11 @@ describe('Kapitelende', () => {
   it('übersprungen geht es genauso ans Feuer, und der Film kommt nicht wieder', async () => { const reel = new Reel(), a = app(reel); await boss(a, 'woods'); a.returnToHub(); await calm(); reel.end('skipped'); await calm(); expect(a.screen).toBe('game'); expect(a.session.state.run.phase).toBe('hub'); a.enterHub(); await calm(); expect(reel.seen).toEqual(['k_woods']); });
   it('lässt sich der Film nicht zeigen, geht es ohne ihn weiter', async () => { const reel = new Reel(), a = app(reel); await boss(a, 'woods'); a.returnToHub(); await calm(); reel.end('failed'); await calm(); expect(a.session.state.run.phase).toBe('hub'); });
   it('Niederlage und gewöhnliche Aufträge zeigen nichts', async () => { for (const o of [{ win: false }, { free: true }]) { const reel = new Reel(), a = app(reel); await boss(a, 'woods', o); a.returnToHub(); await calm(); expect(reel.seen).toEqual([]); expect(a.session.state.run.phase).toBe('hub'); } });
+  it('wer beim Boss nur mitgereist ist, kommt gleich ans Feuer; wer ihn schon besiegt hatte, sieht den Film mit', async () => {
+    for (const [stage, beaten, seen] of [[1, false, []], [1, true, ['k_woods']], [CHAPTERS.woods!.stages.length, false, ['k_woods']]] as const) {
+      const reel = new Reel(), a = app(reel), s = await boss(a, 'woods'); a.closing = null; a.profile.story.chapters.woods.stage = stage; if (beaten) a.profile.story.bosses.hollow_stag = 'wanderer'; else delete a.profile.story.bosses.hollow_stag; a.announceFilm(s); a.returnToHub(); await calm(); expect(reel.seen, `${stage} ${beaten}`).toEqual(seen);
+    }
+  });
   it('ohne Kapitel läuft kein Film', async () => { const reel = new Reel(), a = app(reel), s = await boss(a, 'woods'); expect(filmDue(s)).toBeTruthy(); usePace(false); expect(filmDue(s)).toBeNull(); });
   it('wer zum Titel geht, hat danach keinen Film offen', async () => { const reel = new Reel(), a = app(reel); await boss(a, 'woods'); a.quitToTitle(); a.enterHub(); await calm(); expect(reel.seen).toEqual([]); });
 });
@@ -81,7 +86,10 @@ describe('im Raum', () => {
 });
 describe('Drehbuch der Kapitelfilme', () => {
   const close = (['k_woods', 'k_valtheris', 'k_sanctum', 'k_ashlands'] as const).map((k) => SCRIPTS[k]);
-  it('hält die verabredeten Längen und braucht keine Stimme', () => { for (const s of close) { expect(s.dur).toBeGreaterThanOrEqual(15); expect(s.dur).toBeLessThanOrEqual(25); } expect(SCRIPTS.k_citadel.dur).toBeGreaterThanOrEqual(45); expect(SCRIPTS.k_citadel.dur).toBeLessThanOrEqual(70); for (const s of [...close, SCRIPTS.k_citadel]) expect(s.voice).toEqual([]); });
+  it('hält die verabredeten Längen', () => { for (const s of close) { expect(s.dur).toBeGreaterThanOrEqual(20); expect(s.dur).toBeLessThanOrEqual(28); } expect(SCRIPTS.k_citadel.dur).toBeGreaterThanOrEqual(45); expect(SCRIPTS.k_citadel.dur).toBeLessThanOrEqual(75); });
+  it('Reesa spricht jeden Satz selbst: keine Zeile ohne Stimme, keine über einen Ortswechsel oder den Haltepunkt hinaus', () => {
+    for (const s of [...close, SCRIPTS.k_citadel]) { expect(s.voice.length).toBeGreaterThanOrEqual(3); for (const c of s.captions) { expect(s.voice.some((v) => c.from < v.at + v.dur && c.to > v.at), c.text).toBe(true); expect(c.text).not.toMatch(/Reesa/); } for (const v of s.voice) { expect(cutAt(s, v.at).set, v.name).toBe(cutAt(s, v.at + v.dur).set); expect(v.at + v.dur, v.name).toBeLessThan(s.hold); } }
+  });
   it('Auftakt und Abschluss der Frostkrone ebenso', async () => { const { readFileSync } = await import('node:fs'), plan = readFileSync(new URL('../docs/FROSTKRONE.md', import.meta.url), 'utf8').replace(/\s+/g, ' '); for (const s of [SCRIPTS.f_open, SCRIPTS.f_close]) { expect(s.dur).toBeGreaterThanOrEqual(15); expect(s.dur).toBeLessThanOrEqual(25); expect(s.voice).toEqual([]); for (const c of s.captions) expect(plan, c.text).toContain(c.text); } });
   it('jeder Satz steht so im Bauplan', async () => { const { readFileSync } = await import('node:fs'), plan = readFileSync(new URL('../docs/KAPITELFILME.md', import.meta.url), 'utf8').replace(/\s+/g, ' '); for (const s of [...close, SCRIPTS.k_citadel]) for (const c of s.captions) expect(plan, c.text).toContain(c.text); });
 });

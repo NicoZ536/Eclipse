@@ -3,7 +3,7 @@ import { DIFFICULTY_IDS, EXPEDITION_REGIONS, type CompanionId, type DifficultyId
 import { LIMITS } from '../../src/contracts/net';
 import { SOCIAL, type Invite, type PartyState, type SocialClientMsg, type SocialErrorCode, type Tint, type Whereabouts } from '../../src/contracts/social';
 import { asksDay } from '../../src/data/chain';
-import { atDawn, tasks, type RoomAccount } from '../rooms/backend';
+import { atDawn, taskOf, tasks, type RoomAccount } from '../rooms/backend';
 import type { Hubs } from './Hubs';
 import type { Limits } from './limits';
 import { freeTint, type People, type Person } from './Person';
@@ -134,7 +134,7 @@ export class Parties implements Tickets {
     if (p.mission || party.embark?.by === p) return; if (party.embark || party.starting) return p.sorry('busy', `${party.embark?.by.name ?? 'Deine Gruppe'} bricht gerade auf.`, 'embark');
     if (!p.hero.base.regions.includes(region) || !p.hero.base.difficulties.includes(difficulty)) return p.sorry('not_allowed', 'Dieses Gebiet oder dieser Grad ist für dich noch versiegelt.', 'embark'); if (this.expedition(party)) return alone('Deine Gruppe ist schon unterwegs.');
     const asked = party.members.filter((m) => m.p !== p && m.p.online && m.p.hero), shut = asked.length ? this.d.closed(p) : null; if (!asked.length || shut) return alone(shut ?? undefined);
-    const open = tasks(p.hero, region, difficulty); const day = asksDay(region, quest); if (day) difficulty = 'wanderer'; else quest = (open.find((q) => q.id === quest) ?? open[0])?.id ?? (atDawn(p.hero, region, quest) ? quest : undefined); /* derselbe, den Expeditions.open wählt */ party.embark = { by: p, region, difficulty, quest, end: this.d.now() + SOCIAL.embarkTtl * 1000, until: this.d.date() + SOCIAL.embarkTtl * 1000, asked: new Map(asked.map((m) => [m.p, null])) }; for (const m of asked) this.ask(party.embark, m.p);
+    const open = tasks(p.hero, region, difficulty); const day = asksDay(region, quest); if (day) difficulty = 'wanderer'; else quest = taskOf(open, quest)?.id ?? (atDawn(p.hero, region, quest) ? quest : undefined); /* derselbe, den Expeditions.open wählt */ party.embark = { by: p, region, difficulty, quest, end: this.d.now() + SOCIAL.embarkTtl * 1000, until: this.d.date() + SOCIAL.embarkTtl * 1000, asked: new Map(asked.map((m) => [m.p, null])) }; for (const m of asked) this.ask(party.embark, m.p);
   }
   private ask(e: Embark, p: Person) { p.send({ t: 'embark', by: e.by.publicId, name: e.by.name, region: e.region, difficulty: e.difficulty, ...(e.quest ? { quest: e.quest } : {}), until: e.until }); }
   reply(p: Person, yes: boolean) { const party = p.party, e = party?.embark; if (!e?.asked.has(p)) return yes ? p.sorry('expired', 'Der Aufbruch ist schon vorbei.', 'embark.answer') : undefined; e.asked.set(p, yes); this.settle(party!); }

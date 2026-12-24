@@ -130,7 +130,7 @@ function advance(w: World, a: Actor, act: ActionState, dt: number) {
   act.t += dt;
   const d = Abilities.find(act.id);
   if (d && act.phase === 'windup') {
-    if (d.turn) {
+    if (d.turn && act.t < act.windup - (d.lock?.() ?? 0)) {
       const t = act.targetId ? w.actor(act.targetId) : null; if (t && d.aim !== 'point') { act.aimX = t.x; act.aimZ = t.z; }
       face(a, angleTo(a.x, a.z, act.aimX, act.aimZ), d.turn, dt); act.aim = a.facing;
     } else face(a, act.aim, 14, dt);

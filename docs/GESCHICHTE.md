@@ -86,6 +86,6 @@ Jeder: ein Beruf, eine Eigenart, ein Wunsch. Der Wunsch löst sich im Lauf der G
 10. **Bosse** sagen vor dem Kampf, wer sie sind und warum sie kämpfen; Zwischenzeilen passen zum Moment; die letzte Zeile schließt ihre Geschichte ab.
 
 ## Stimmung statt Sprachausgabe
-Gesprochen wird nicht mehr. Zu jeder Zeile gehört eine Stimmung, aus der das Spiel einen kurzen Laut der Person wählt. `Tone` in `src/contracts/sim.ts`:
+Gesprochen wird nur in den Filmen, dort erzählt Reesa. Zu jeder Zeile gehört eine Stimmung, aus der das Spiel einen kurzen Laut der Person wählt. `Tone` in `src/contracts/sim.ts`:
 `neutral` (kurzes „Hm“, Ansprechen) · `happy` · `laugh` · `sad` · `surprised` · `angry` · `think` (Zögern, Nachdenken) · `hurt` (Schmerz, Erschöpfung) · `threat` (Drohen, Kampfansage) · `triumph`.
 Erzählstimme und Schriftstücke haben keinen Laut.

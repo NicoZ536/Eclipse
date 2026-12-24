@@ -30,6 +30,8 @@ const GIVE = act({ hip: [0, 0, 0], spine: [0.08, 0, 0], chest: [0.12, 0, 0], hea
 /** Reesa an der Mauer: Augen zu, ein Atemzug, dann sieht sie auf; die Hand geht an die Brust */
 const MORN = act({ hip: [0, 0, 0], spine: [0.04, 0, 0], chest: [0.06, 0, 0], head: [0.2, 0.08, 0.03], R: [-0.16, -0.72, 0.46], L: [0.22, -0.72, 0.42], dR: [0, 0, 1], dL: [0, 0, 1] }, [
   { t: 0 }, { t: 2, head: [0.24, 0.05, 0.03], chest: [0.1, 0, 0] }, { t: 3.4, head: [0.02, 0, 0], chest: [-0.04, 0, 0], spine: [0, 0, 0] }, { t: 4.6, head: [-0.1, -0.02, -0.03] }, { t: 6.2, head: [-0.08, -0.05, 0.06], chest: [0, 0, 0] }, { t: 8, head: [-0.12, 0.02, 0.08] }, { t: 11, head: [-0.1, 0, 0.05] }]);
+/** Zeit in `MORN` für die Nahaufnahme: Solange Reesa erzählt, hält sie die Augen zu; danach sieht sie auf und sagt „Da ist sie“ */
+const wake = (t: number) => (t < 2 ? t : t < 9 ? 2 + (0.6 * (t - 2)) / 7 : t - 6.4);
 /** Verlorener vor der Mauer: das Licht trifft ihn, er wendet sich ab */
 const SHY = act({ hip: [0, -0.1, 0], spine: [0.34, 0, 0], chest: [0.24, 0, 0], head: [0.05, 0, 0.15], R: [-0.12, -0.2, 0.9], L: [0.14, -0.34, 0.8], dR: [0, 0, 1], dL: [0, 0, 1] }, [{ t: 0 }, { t: 0.4, R: [0.4, 0.42, 0.55], L: [-0.36, 0.3, 0.6], dR: [0.6, 0.6, 0], dL: [-0.6, 0.6, 0], head: [0.3, 0.45, 0.2], spine: [-0.1, -0.2, 0], chest: [-0.1, -0.3, 0], hip: [0, -0.16, -0.12] }, { t: 1.8, spine: [0.1, -0.3, 0], head: [0.4, 0.6, 0.1] }, { t: 6, R: [0.42, 0.36, 0.5], head: [0.45, 0.65, 0.1], hip: [0, -0.2, -0.1] }]);
 
@@ -62,18 +64,18 @@ export class CourtSet extends SetBase {
   private *people(cast: FilmCast, end: boolean): Steps {
     const { st } = this, mine = (id: string, role: Role, detail: number, look?: FigureLook) => named(id, detail, look), add = (m: Parameters<typeof this.puppet>[0], role: Role) => this.puppet(m, role), now = () => this.now, on = () => this.glad;
     const reesa: Role = { soft: 0.7, after: noLamp, play: (P, t, dt, me) => { (end ? this.dawn : this.give)!(P, t, dt, me); }, hands: (t: number, o: Hands) => { if (end) { const k = smooth(5, 6.6, t) * Number(this.cut === 's6'); o.L = this.b.set(-0.02, 1.16, 0.17); o.kL = k; return; } const k = smooth(4.2, 3.4, t); o.kR = o.kL = k; this.palm(t, this.a); this.b.copy(this.a); this.a.x -= 0.07; this.a.y -= 0.05; this.b.x += 0.07; this.b.y -= 0.06; o.R = this.a; o.L = this.b; },
-      mien: (t) => (end ? { lids: this.cut === 's6' ? Math.max(blink(t, [5.4, 8.1], 0.06), smooth(3.3, 2.6, t) * 0.98) : blink(t, [3, 6], 0.1), smile: 0.2 + 0.75 * smooth(3.4, 7, t), brows: 0.3 + 0.3 * smooth(3, 4.4, t), tilt: 0.9, talk: 0.16 * smooth(3.2, 4, t) * smooth(6.4, 5.2, t) } : { lids: blink(t, [1.3, 4.6, 6.2], 0.28 * smooth(3, 2.4, t)), smile: 0.25 + 0.5 * smooth(3.6, 5.6, t), look: [0, -0.6 * smooth(3, 2.4, t)] as [number, number], brows: 0.3, tilt: 0.7 }) };
-    this.give = acting(GIVE, (P, t) => { breathe(P, t, 1.2, 0.25); tremble(P, t, 0.2 * smooth(3.4, 2.6, t)); }); this.dawn = acting(MORN, (P, t) => breathe(P, t, 1.5, 0.22)); this.folk.veyra = add(yield* mine('npc_veyra', reesa, 1), reesa);
+      mien: (t) => (end ? { lids: this.cut === 's6' ? Math.max(blink(t, [5.4, 8.1], 0.06), smooth(3.3, 2.6, t) * 0.98) : blink(t, [3, 6], 0.1), smile: 0.2 + 0.75 * smooth(3.4, 7, t), brows: 0.3 + 0.3 * smooth(3, 4.4, t), tilt: 0.9, talk: Math.max(0.16 * smooth(3.2, 4, t) * smooth(6.4, 5.2, t), this.cut === 's6' ? smooth(4.02, 4.14, t) * smooth(4.98, 4.84, t) * (0.18 + 0.5 * Math.abs(Math.sin(t * 9.2))) : 0) } : { lids: blink(t, [1.3, 4.6, 6.2], 0.28 * smooth(3, 2.4, t)), smile: 0.25 + 0.5 * smooth(3.6, 5.6, t), look: [0, -0.6 * smooth(3, 2.4, t)] as [number, number], brows: 0.3, tilt: 0.7 }) };
+    this.give = acting(GIVE, (P, t) => { breathe(P, t, 1.2, 0.25); tremble(P, t, 0.2 * smooth(3.4, 2.6, t)); }); this.dawn = acting(MORN, (P) => breathe(P, this.air, 1.5, 0.22)); this.folk.veyra = add(yield* mine('npc_veyra', reesa, 1), reesa);
     // Die anderen behalten ihre eigene Haltung aus dem Spiel und heben den Blick, wenn es hell wird
     const n = (id: Who, arm: (t: number) => number = () => 0, low = 0): Role => ({ soft: 0.4, play: (P, t) => { const k = on(); lift(P, k, arm(now())); P[C.head]! += low * (1 - k); P[C.head + 1]! += 0.12 * Math.sin(t * 0.6 + id.length); } });
-    for (const [id, role] of [['talla', n('talla', (t) => (1 + 0.8 * Math.max(0, Math.sin(t * 7))) * smooth(0.5, 1.1, t) * smooth(5, 3.8, t))], ['brannoc', n('brannoc', undefined, 0.3)], ['maera', n('maera', undefined, 0.34)], ['corvin', n('corvin')], ['ysolde', n('ysolde')]] as const) { this.folk[id] = add(yield* mine('npc_' + id, role, end || id === 'maera' ? 0.8 : 0.6), role); yield; }
+    for (const [id, role] of [['talla', n('talla', (t) => (1 + 0.8 * Math.max(0, Math.sin(t * 7))) * smooth(1.7, 2.3, t) * smooth(6.6, 5.4, t)) /* bei „Ihr seid die Ersten“ */], ['brannoc', n('brannoc', undefined, 0.3)], ['maera', n('maera', undefined, 0.34)], ['corvin', n('corvin')], ['ysolde', n('ysolde')]] as const) { this.folk[id] = add(yield* mine('npc_' + id, role, end || id === 'maera' ? 0.8 : 0.6), role); yield; }
     const all = [{ id: cast.hero.classId as string, look: cast.hero.look }, ...(cast.mate ? [{ id: cast.mate.defId, look: cast.mate.look }] : []), ...(cast.more ?? []).map((m) => ({ id: m.classId as string, look: m.look }))].slice(0, 4);
     for (const [i, m] of all.entries()) { const role: Role = { tint: m.look.tint, soft: 0, play: (P, t) => { lift(P, on() * 0.7); P[C.head + 1]! += 0.1 * Math.sin(t * 0.5 + i * 2); } }; this.party.push(add(yield* mine(m.id, role, 0.8, m.look), role)); yield; }
     if (this.won === 2) { const m = yield* named('lost', 0.65); for (let i = 0; i < 5; i++) this.lost.push(add(m, { soft: 0.8, play: acting(SHY, (P, t) => { breathe(P, t + i, 1.2, 0.4); tremble(P, t + i, 0.8); }) })); }
     if (end) { this.lamp = new THREE.Mesh(st.own(lanternGeo().build()), st.mat); this.lamp.scale.setScalar(1.15); this.group.add(this.lamp); }
   }
   /** Der verschneite Pass hinter der Mauer, nur in den Filmen der Frostkrone */ private pass: ReturnType<typeof frostView> | null = null;
-  private give: Role['play']; private dawn: Role['play']; /** Zeit in der Antwort des Hofs; vorher negativ */ private now = -9; /** wie weit das Licht die Gesichter erreicht hat */ private glad = 0;
+  private give: Role['play']; private dawn: Role['play']; /** Zeit in der Antwort des Hofs; vorher negativ */ private now = -9; /** wie weit das Licht die Gesichter erreicht hat */ private glad = 0; /** Schnittzeit für den Atem */ private air = 0;
   /** Splitter in Reesas Händen, im Raum ihrer Figur */
   private palm(t: number, o: THREE.Vector3) { const k = smooth(2.2, 3.3, t); return o.set(0, 1.12 + 0.2 * k + 0.006 * Math.sin(t * 2), 0.4 + 0.12 * k); }
   enter(cut: string) {
@@ -87,9 +89,9 @@ export class CourtSet extends SetBase {
   update({ cut, t, dt, live }: Shot) {
     const { st, e, folk } = this, puls = 0.9 + 0.1 * Math.sin(live * 7.3) * Math.sin(live * 3.1), end = cut[0] === 's', T = cut === 'g1' ? t : cut === 'g2' ? t + 7 : t + 10.2, flare = end ? 0 : smooth(8.3, 8.8, T), surge = 1 + 0.45 * flare + 0.6 * flare * Math.exp(-Math.max(0, T - 8.6) * 1.4);
     if (this.pass) this.pass.melt(cut === 's9' ? smooth(0.8, 6.5, t) : 0, live);
-    this.now = cut.startsWith('g3') ? t : cut === 'g2' ? -1 : -9; this.glad = end ? smooth(0, 2, t) * 0.5 : smooth(8.4, 9.6, T) * (cut === 'g3s' ? smooth(1.2, 3, t) : 1);
+    const W = cut === 's6' ? wake(t) : t; this.air = t; this.now = cut.startsWith('g3') ? t : cut === 'g2' ? -1 : -9; this.glad = end ? smooth(0, 2, t) * 0.5 : smooth(8.4, 9.6, T) * (cut === 'g3s' ? smooth(1.2, 3, t) : 1);
     st.mood(end ? MORNING : COURT); this.flame.scale.set(0.8 + 0.25 * surge, 0.8 * surge * (0.97 + 0.03 * puls), 0.8 + 0.25 * surge);
-    for (const p of this.cast) if (p.root.visible && !this.lost.includes(p)) p.tick(p === folk.veyra ? (end ? t : T) : live, dt);
+    for (const p of this.cast) if (p.root.visible && !this.lost.includes(p)) p.tick(p === folk.veyra ? (end ? W : T) : live, dt);
     st.lampA.color.set('#ffae58'); st.lampA.position.set(0, 1.5 + 0.5 * flare, 0); st.lampA.distance = 13 + 11 * flare; st.lampA.intensity = (end ? 4 : 26 + 62 * flare) * puls; st.lampB.intensity = 0;
     if (!end) {
       this.shine(cut, t, T, live); st.lights.set(12, 0, 1.2 + 0.3 * surge, 0, 2.2 * surge, '#ff9a3c', 0.28 * puls); if (cut === 'g1') { st.lampB.color.set('#ffc46a'); st.lampB.distance = 5; st.lampB.position.copy(this.shards[this.won]!.position); st.lampB.position.z += 0.25; st.lampB.intensity = 3.2 * smooth(5, 3.4, t); }
@@ -97,7 +99,7 @@ export class CourtSet extends SetBase {
       if (cut === 'g3v') { const F = -11.5 - 15 * smooth(0.3, 3.6, t); st.front.value.set(0, 1, F, 1.6); st.lampB.color.set('#ffb869'); st.lampB.position.set(0.5, 5, -12); st.lampB.distance = 22; st.lampB.intensity = 90 * smooth(0.2, 2.4, t); this.lost.forEach((p, i) => { const z0 = -17.2 - (i % 3) * 1.5, q = t - (0.7 + (i % 3) * 0.5), back = 2.6 * smooth(0.3, 4, q); p.root.position.z = z0 - back; p.root.position.y = floor(p.root.position.x, z0 - back); p.tick(Math.max(0, q), dt); for (const g of [0, 1]) { p.fig.boneWorld(B.head, e, (g ? 1 : -1) * 0.035, 0.1, 0.1); st.lights.set(14 + i * 2 + g, e.x, e.y, e.z, 0.2, '#8dffe6', smooth(0.9, 0, q)); } }); }
       return;
     }
-    const L = this.lamp.position, dim = cut === 's6' ? 1 - 0.75 * smooth(2.8, 6, t) : cut === 's5' ? 0.7 : 0.2; st.lights.set(0, L.x, L.y - 0.27, L.z, 0.5, '#ffc860', dim * puls); this.lamp.rotation.y = 0.3; if (cut === 's6') { st.lampB.color.set('#ffd9a0'); st.lampB.position.set(0.3, 1.9, -15.4); st.lampB.distance = 7; st.lampB.intensity = 2 + 5 * smooth(2.6, 4.6, t); }
+    const L = this.lamp.position, dim = cut === 's6' ? 1 - 0.75 * smooth(2.8, 6, W) : cut === 's5' ? 0.7 : 0.2; st.lights.set(0, L.x, L.y - 0.27, L.z, 0.5, '#ffc860', dim * puls); this.lamp.rotation.y = 0.3; if (cut === 's6') { st.lampB.color.set('#ffd9a0'); st.lampB.position.set(0.3, 1.9, -15.4); st.lampB.distance = 7; st.lampB.intensity = 2 + 5 * smooth(2.6, 4.6, W); }
   }
   /** Weg der Splitter: Händen entgleiten, ins Feuer steigen, dort umeinander kreisen; im vierten Kapitel gemeinsam zum Himmel */
   private shine(cut: string, t: number, T: number, live: number) {
