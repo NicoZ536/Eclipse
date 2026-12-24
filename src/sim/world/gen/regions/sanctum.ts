@@ -6,7 +6,7 @@ import type { RegionGen, RoomModule } from './types';
 import { focus, landmark, landmass, lowFront, place, scatter } from './shared';
 import * as T from './sanctum_scenes';
 import * as D from './sanctum_scenes2';
-import { carveRoom, carveWay, lookOf, placeAt, settleIn } from './sanctum_own';
+import { carveRoom, carveWay, halfOf, lookOf, placeAt, settleIn } from './sanctum_own';
 import { sanctumPlaces } from './sanctum_places';
 
 const G = GROUND, FRONT = BACK + Math.PI;
@@ -161,7 +161,7 @@ export const sanctum: RegionGen = {
     puzzle: [{ name: 'Saal der Gezeitenrunen', shape: (x) => { T.flood(x, G.shallow); T.bank(x, BACK, 2.4, G.moss, 0.15); T.ways(x); x.mid().paint(4.9, G.stone, 0.8); }, dress: (x) => { T.fringe(x, 8, 1.1, (s, i, b) => { s.put(b > 0 && i % 2 ? 'pillar' : 'rune_stone', 0, 0); if (i % 2) s.put('reeds', 1, 0.3); }, { keep: 0.75 }); place(x, 2.2, D.reedBank); } }],
   },
   wayside(s, l, i, side, half) {
-    const place = placeAt(s.c); if (place) return place.way.edge?.(s, l, i, side, place.way.half && l.kind === 'main' ? place.way.half : half);
+    const place = placeAt(s.c); if (place) return place.way.edge?.(s, l, i, side, halfOf(l, place.way));
     const { c } = s, q = T.plaza(l), inWater = { inSolid: true }; if (q && dist(s.x, s.z, q.x, q.z) < q.r + 2.6) return;
     if (l.kind === 'secret') { if (side > 0) s.put('coral', half + 0.9, 0, 0, { ...inWater, scale: 0.8 }); return; }
     // Geländer nur dort, wo wirklich Wasser neben dem Steg liegt; streckenweise ist es fortgespült

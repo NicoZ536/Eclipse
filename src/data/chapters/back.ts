@@ -81,14 +81,14 @@ export const sanctumBack: QuestText[] = [
 /** Kapitel 4: zurück in alle drei früheren Gebiete */
 export const ashlandsBack: QuestText[] = [
   {
-    id: 'ash_corals', kind: 'traces', by: 'maera', name: 'Salbe gegen Brandwunden', what: 'Korallen', sites: ['s_kanal', 's_becken', 's_ufer'],
+    id: 'ash_corals', kind: 'traces', by: 'maera', name: 'Salbe gegen Brandwunden', what: 'Korallen', sites: ['q_ash_corals'], beats: ['nest', 'flood', 'clues'],
     why: 'In den Aschelanden verbrennt man sich schnell. Maera macht aus Heilkorallen eine Salbe. Im Heiligtum wachsen noch drei davon.',
     mark: { look: 'coral', prompt: 'Koralle pflücken', hold: 1.4 },
     goal: 'Pflückt die Heilkorallen', found: ['Die erste Koralle fühlt sich angenehm kühl an.', 'Zwei Korallen habt ihr. Im Wasser bewegt sich etwas!', 'Das ist die letzte Koralle. Aber die Ertrunkenen haben euch gesehen!'],
     then: 'Besiegt die Ertrunkenen', won: 'Das wird viel Salbe. Maera packt euch einen großen Topf ein.',
   },
   {
-    id: 'ash_netman', kind: 'hunt', by: 'talla', name: 'Der Netzfischer', what: 'Kämpfe', sites: ['s_zisterne', 's_fall', 's_damm'], foe: 'netman',
+    id: 'ash_netman', kind: 'hunt', by: 'talla', name: 'Der Netzfischer', what: 'Kämpfe', sites: ['q_ash_netman'], beats: ['falling', 'runner', 'lure'], foe: 'netman',
     why: 'Ein toter Fischer zieht im Heiligtum Leute mit seinem Netz ins Wasser. Talla sagt: Fangt ihn, bevor er noch jemanden fängt!',
     goal: 'Findet den Netzfischer', found: ['Er taucht unter! Folgt seiner nassen Spur.', 'Sein Netz ist zerrissen, und er flieht noch einmal!'],
     won: 'Der Netzfischer ist besiegt. Das Ufer ist wieder sicher.',
@@ -131,7 +131,7 @@ export const citadelBack: QuestText[] = [
     then: 'Besiegt die Verlorenen', won: 'Mit dieser Kohle wird jede Klinge hart. Brannoc fängt gleich an.',
   },
   {
-    id: 'cit_divers', kind: 'free', by: 'talla', name: 'Drei Taucher', what: 'Taucher', sites: ['s_grund', 's_schleuse', 's_zisterne'],
+    id: 'cit_divers', kind: 'free', by: 'talla', name: 'Drei Taucher', what: 'Taucher', sites: ['q_cit_divers'], beats: ['levers', 'winch', 'flood'],
     why: 'Drei Taucher haben im Heiligtum nach Vorräten gesucht. Jetzt sitzen sie dort in Käfigen. Holt sie da raus, sie waren lange genug nass!',
     mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
     goal: 'Befreit die Taucher', found: ['Der erste Taucher ist frei. Er bleibt bei euch.', 'Zwei sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],

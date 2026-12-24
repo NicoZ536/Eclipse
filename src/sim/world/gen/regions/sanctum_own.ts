@@ -23,14 +23,14 @@ export const hull = (len: number, half: number, rot: number): Shape => (o) => { 
 export interface Rim { fill: number; w: number; /** Lücken 0..1 */ gaps?: number; /** auch vorn im Bild geschlossen */ all?: true }
 export interface Look { form: Shape; floor: number; rim?: Rim; /** Unruhe der Kante */ rough?: number }
 export interface OwnRoom extends RoomModule { look: Look }
-export interface Way { main: number; side?: number; /** Belag in der Mitte */ inner?: number; /** halbe Breite der Hauptwege */ half?: number; rough?: number; /** Szenen links und rechts, alle 6 m */ edge?: (s: Stage, l: GenLink, i: number, side: number, half: number) => void }
+export interface Way { main: number; side?: number; /** Belag in der Mitte */ inner?: number; /** halbe Breite der Hauptwege */ half?: number; /** Ausnahmen je Verbindung, 'A-B' */ halves?: Record<string, number>; rough?: number; /** Szenen links und rechts, alle 6 m */ edge?: (s: Stage, l: GenLink, i: number, side: number, half: number) => void }
 export interface Place { rooms: Record<string, OwnRoom>; way: Way; /** Umland, bevor Räume und Wege entstehen */ land(c: MapCanvas, p: Plan): void; /** zum Schluss: Wahrzeichen im Umland, Bewuchs */ end?(c: MapCanvas, p: Plan): void; /** Schilf und Ranken am Rand streuen */ green?: number }
 
-const LOOKS = new WeakMap<GenRoom, Look>(), PLACES = new WeakMap<MapCanvas, Place>();
+const LOOKS = new WeakMap<GenRoom, Look>(), PLACES = new WeakMap<MapCanvas, Place>(), HALVES = new WeakMap<GenLink, number>();
 export const lookOf = (r: GenRoom) => LOOKS.get(r);
 export const placeAt = (c: MapCanvas) => PLACES.get(c);
 /** Meldet den Abschnitt an: Ab hier kennen alle Schritte des Gebiets seine Umrisse. */
-export function settleIn(c: MapCanvas, p: Plan, place: Place) { PLACES.set(c, place); for (const [k, r] of Object.entries(p.byKey)) { const m = place.rooms[k]; if (m) LOOKS.set(r, m.look); } place.land(c, p); }
+export function settleIn(c: MapCanvas, p: Plan, place: Place) { PLACES.set(c, place); for (const [k, r] of Object.entries(p.byKey)) { const m = place.rooms[k]; if (m) LOOKS.set(r, m.look); } for (const [k, h] of Object.entries(place.way.halves ?? {})) HALVES.set(linkOf(p, k[0]!, k[2]!), h); place.land(c, p); }
 
 // ---------------------------------------------------------------- Gelände
 export function carveRoom(c: MapCanvas, r: GenRoom, l: Look) {
@@ -41,8 +41,10 @@ export function carveRoom(c: MapCanvas, r: GenRoom, l: Look) {
   }); }
   c.carve(f, r, reach, l.floor, l.rough ?? 0.4, r.id + 1);
 }
+/** Halbe Breite eines Wegs */
+export const halfOf = (l: GenLink, w: Way): number => HALVES.get(l) ?? (l.kind === 'main' ? w.half ?? l.width / 2 : 2.6);
 export function carveWay(c: MapCanvas, l: GenLink, w: Way) {
-  const main = l.kind === 'main', half = main ? w.half ?? l.width / 2 : 2.6, ground = main ? w.main : w.side ?? w.main, out = l.pts.filter((p) => dist(p.x, p.z, l.a.x, l.a.z) > l.a.r * 0.7 && dist(p.x, p.z, l.b.x, l.b.z) > l.b.r * 0.7);
+  const main = l.kind === 'main', half = halfOf(l, w), ground = main ? w.main : w.side ?? w.main, out = l.pts.filter((p) => dist(p.x, p.z, l.a.x, l.a.z) > l.a.r * 0.7 && dist(p.x, p.z, l.b.x, l.b.z) > l.b.r * 0.7);
   c.carvePath(l.pts, half + 0.1, ground, w.rough ?? 0.2); if (main && w.inner !== undefined && out.length > 1) c.paintPath(out, 1.7, w.inner, 0.4);
 }
 /** Belag nur auf eigenen Zellen des Raums */
