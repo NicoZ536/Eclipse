@@ -3,6 +3,7 @@ import './helpers';
 import type { ClassId } from '../src/contracts/ids';
 import type { PlayerSetup, SimEvent } from '../src/contracts/sim';
 import { CHAIN } from '../src/data/chain';
+import { InteractableHandlers } from '../src/sim/registry';
 import { World } from '../src/sim/World';
 import { ringsOf } from '../src/sim/world/climb/pull';
 import { angleTo, dist } from '../src/core/math';
@@ -28,7 +29,7 @@ export function climb(o: ClimbOpts = {}): Climb {
     }
     out.events.push(...ev.filter((e) => e.type === 'bossIntro' || e.type === 'toast' || e.type === 'runEnd')); out.most = Math.max(out.most, w.state.run.enemiesLeft); o.watch?.(w, ev);
     if (c.height !== last) { out.pace.push(Math.round(w.state.time - since)); last = c.height; since = w.state.time; out.foes.push([...foes].sort()); foes = new Set(); }
-    if (c.rest && o.home && c.height >= o.home) { w.mem.botClimbs = false; /* jetzt öffnet er die Truhe und geht durch das Portal */ if (w.state.time - since > 20) { w.endRun(true); w.step(); break; } }
+    if (c.rest && o.home && c.height >= o.home) { for (const k of w.state.interactables) if (k.kind === 'chest' && k.state === 0 && heroes.some((h) => dist(h.x, h.z, k.x, k.z) < 14)) InteractableHandlers.get('chest').use(w, k, heroes[0]!); w.endRun(true); w.step(); break; } // erst die Truhe, dann heim
     if (w.state.time - since > 240) { out.stuck = `${w.state.run.objective} | Raum ${w.mem.climb.at} ${w.mem.climb.phase} ${w.mem.climb.task} | ${heroes.map((h) => `${h.x.toFixed(1)},${h.z.toFixed(1)}`).join(' ')} | Ziel ${JSON.stringify(w.state.run.goal)} | ${w.state.run.enemiesLeft} Gegner`; break; }
   }
   out.height = w.state.run.climb!.height; out.minutes = +(w.state.time / 60).toFixed(1); out.phase = w.state.run.phase; return out;
