@@ -107,7 +107,7 @@ export type PropKind =
   // Ruinen und Bauwerke
   | 'pillar' | 'pillar_broken' | 'wall_ruin' | 'arch' | 'arch_broken' | 'statue' | 'statue_broken' | 'statue_giant' | 'stairs' | 'obelisk' | 'rubble' | 'gravestone' | 'coffin' | 'altar' | 'well' | 'fence' | 'gatehouse' | 'tower_ruin' | 'house_ruin' | 'bridge_rail'
   // Lager und Kleinteile
-  | 'tent' | 'campfire' | 'crate' | 'barrel' | 'cart' | 'banner' | 'banner_torn' | 'cage' | 'bones' | 'skull_pile' | 'weapon_rack' | 'bookshelf' | 'table' | 'candles' | 'urn'
+  | 'tent' | 'campfire' | 'crate' | 'barrel' | 'cart' | 'sled' | 'banner' | 'banner_torn' | 'cage' | 'bones' | 'skull_pile' | 'weapon_rack' | 'bookshelf' | 'table' | 'candles' | 'urn'
   // Licht und Magie
   | 'torch' | 'brazier' | 'lantern' | 'crystal_blue' | 'crystal_violet' | 'rune_stone' | 'rift' | 'monolith' | 'chain_pillar' | 'eclipse_shard'
   // Aschelande

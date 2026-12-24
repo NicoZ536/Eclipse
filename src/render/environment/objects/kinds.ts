@@ -66,12 +66,13 @@ const KINDS: Partial<Record<InteractableKind, Builder>> = {
   quest(r, i) {
     const look = String(i.data?.look ?? 'rune_stone'), cage = look === 'cage', lit = !!i.data?.lit, picked = look === 'mushroom_glow', m = r.solid({ tall: !i.data?.lift /* Lasten sind kniehoch und werden getragen: Vor dem Träger dürfen sie nicht durchsichtig werden */ }), p = r.part(cage ? 'i_cage' : look, 0, m), e = new Ease(2.2), size = num(i.data?.scale, 1), shut = p.geometry; let broken: THREE.BufferGeometry | null = null, burst = 0, was = -1; p.scale.setScalar(size); if (i.data?.help) p.visible = false; /* hier liegt schon jemand, nur der Schein lädt zum Helfen ein */ if (cage) p.rotation.y = CAM - i.rot; // die Lücke zwischen den Stäben zeigt zur Kamera, die sich nie dreht
     // Was noch zu tun ist, trägt einen Schein: Gold lädt ein, Violett heißt versiegelt. Entzündetes leuchtet erst danach.
-    const sealed = !i.prompt, ray = r.fx('rays', lit || !sealed ? '#fff2cc' : '#e0c0ff', lit ? r.ctx.theme.glow : sealed ? CURSE : '#ffd58a', 2.6, 2.2, 0.3);
+    const goal = !!i.data?.goal /* hierher soll etwas gebracht werden */, sealed = !i.prompt && !goal && !i.data?.lift && !i.data?.pile, ray = r.fx('rays', lit || !sealed ? '#fff2cc' : '#e0c0ff', lit ? r.ctx.theme.glow : sealed ? CURSE : '#ffd58a', 2.6, 2.2, 0.3);
     if (look === 'arch') r.part('i_bell', 0, m);
-    return { tint: sealed ? CURSE : '#ffd58a', ring: cage ? 1.7 : sealed ? 1.9 : 1.35, ...(sealed ? { ringTint: '#c58cff', usable: (q: Interactable) => q.state < 2 } : {}), draw(q, dt, t) {
+    return { tint: sealed ? CURSE : '#ffd58a', ring: cage ? 1.7 : sealed || goal ? 1.9 : 1.35, ...(i.data?.lift ? { usable: (q: Interactable) => q.state === 0 && !!q.prompt } : goal ? { usable: (q: Interactable) => q.state < 2 } : sealed ? { ringTint: '#c58cff', usable: (q: Interactable) => q.state < 2 && !q.data?.out } : {}), draw(q, dt, t) {
       const o = e.to(used(q), dt); if (was >= 0 && q.state >= 2 && was < 2) burst = 1; was = q.state; burst = Math.max(0, burst - dt * 0.9); if (cage && q.state >= 2 && p.geometry === shut) p.geometry = broken ??= propGeometry('i_cage', 1, r.ctx.theme);
       m.k.x = lit ? 0.12 + 1.7 * o + burst : picked ? 1.2 * (1 - o) + 0.1 : 1 - 0.6 * o; if (picked) p.scale.set(size * (1 - 0.35 * o), size * (1 - 0.7 * o), size * (1 - 0.35 * o));
-      const a = lit ? 0.75 * o : 0.45 * (1 - o); ray.f.k.x = (a + q.progress * 0.5 + burst) * (0.9 + 0.1 * Math.sin(t * 2.2)); ray.q.visible = ray.f.k.x > 0.03; } };
+      if (q.data?.y) { p.position.y = Number(q.data.y); p.scale.setScalar(size * 0.7); r.root.rotation.y = q.rot; } // verladen: liegt oben auf
+      const a = goal ? (q.state >= 2 ? 0 : q.data?.call ? 0.8 : 0.3) : lit ? 0.75 * o : 0.45 * (1 - o); ray.f.k.x = (a + q.progress * 0.5 + burst) * (0.9 + 0.1 * Math.sin(t * 2.2)); ray.q.visible = ray.f.k.x > 0.03; } };
   },
   npc: (r, i) => person(r, i, 0, String(i.data?.npc ?? 'villager')), merchant: (r, i) => person(r, i, 1, String(i.data?.npc ?? 'merchant')), lost_soul: (r, i) => person(r, i, 2, String(i.data?.npc ?? 'lost_soul')),
 };

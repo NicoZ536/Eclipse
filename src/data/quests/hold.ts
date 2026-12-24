@@ -40,7 +40,7 @@ addQuest('hold', {
     if (a) { const k = q.marks[2]!; a.x = a.px = k.x; a.z = a.pz = k.z; } // steht in der Feuerschale
     if (a) a.hp = Math.max(1, a.hp - a.stats.maxHp * BURN * dt); flames(w, m, a);
     // Ist es aus, glimmt die Schale nicht mehr, und nur das Entzünden hilft.
-    const bowl = markThing(w, 2), pile = w.state.interactables.find((i) => i.id === m.pile); if (bowl) { bowl.state = a || m.won ? 2 : 0; bowl.prompt = ''; } if (pile) pile.prompt = a && m.wood >= 1 ? `${keepOf(w).feed} (${m.wood})` : '';
+    const bowl = markThing(w, 2), pile = w.state.interactables.find((i) => i.id === m.pile); if (bowl) { bowl.state = a || m.won ? 2 : 0; bowl.prompt = ''; if (!!bowl.data.out !== !a) bowl.data.out = !a; /* erloschen, nicht versiegelt */ } if (pile) pile.prompt = a && m.wood >= 1 ? `${keepOf(w).feed} (${m.wood})` : '';
     if (keepOf(w).portal) gate(w, !!a || m.won, m.won, r.id);
     // Die letzte Welle hält nicht ewig durch: Wer dann noch steht, gibt auf.
     if (m.wave === WAVES && !m.won && (m.last += dt) > LAST) banish(w, w.state.actors.filter((e) => e.team === 'foes' && e.mem.roomId === r.id).map((e) => e.id), 'fire');
@@ -64,7 +64,7 @@ QUEST_USE.hold = {
     if (i.data.n < 2) { i.prompt = ''; markDone(w, i.data.n, { boon: 'Warm für den Weg' }); healOrb(w, i.x, i.z, 0.2); return; }
     i.state = 2; m.lit = true; spark(w, i, 5); m.wood = STOCK; raiseWard(w, m, look(w), i.x, i.z); const r = roomById(w, i.roomId)!, p = w.freeSpot(i.x + 2.4, i.z + 1.8, 0.7); m.ways = entries(w, r);
     m.pile = w.addInteractable({ kind: 'quest', x: p.x, z: p.z, rot: 0.4, radius: 1, state: 0, prompt: `${keepOf(w).feed} (${m.wood})`, hold: 0.8, roomId: -1, data: { n: -1, look: keepOf(w).stock, pile: true } }).id; next(w, m, 1);
-    const waves = Array.from({ length: WAVES }, (_, k) => crew(w, r.depth, (0.74 + k * 0.045) * (w.players.length > 1 ? 0.76 : 1), k === 3 || k === 5 ? 1 : 0));
+    const waves = Array.from({ length: WAVES }, (_, k) => crew(w, r.depth, (0.74 + k * 0.045) * (w.players.length > 1 ? 0.88 : 1), k === 3 || k === 5 ? 1 : 0));
     startFight(w, r.id, { kind: 'ambush', waves, onSpawn: (_w, e, k) => { comeFrom(w, m, e, k); lure(e, m, k); }, onWave: (_w, k) => { next(w, m, k); if (k === 4) for (const h of w.players) offerBoons(w, h.id, { title: keepOf(w).boon }); healOrb(w, r.x, r.z, w.players.length > 1 || k % 2 ? 0.25 : 0.1); }, onDone: () => { m.won = true; } });
   },
 };
@@ -75,7 +75,7 @@ function gate(w: World, open: boolean, won: boolean, roomId: number) {
 }
 /** Flammen über der Feuerstelle: so groß wie das Feuer noch Leben hat. Verletzen niemanden. */
 function flames(w: World, m: Hold, a: Actor | null) {
-  const z = w.state.zones.find((o) => o.id === m.glow); if (!a) { if (z) { w.state.zones = w.state.zones.filter((o) => o !== z); m.glow = 0; } return; } const r = Math.round((0.35 + 0.75 * (a.hp / a.stats.maxHp)) * 10) / 10;
+  const z = w.state.zones.find((o) => o.id === m.glow); if (!a) { if (z) { w.state.zones = w.state.zones.filter((o) => o !== z); m.glow = 0; } return; } const r = Math.round((0.35 + 0.75 * (a.hp / a.stats.maxHp)) * (keepOf(w).fire ? 1 : 1.4) * 10) / 10;
   if (!z) m.glow = w.spawnZone({ ...(keepOf(w).fire ? { look: 'flame_circle', element: 'fire' as const } : { look: 'seal', element: 'arcane' as const }), team: 'heroes', ownerId: 0, x: a.x, z: a.z, shape: { k: 'circle', r }, life: 1e6 }).id; else if (z.shape.k === 'circle' && z.shape.r !== r) z.shape = { k: 'circle', r };
 }
 /** Stellen am Raumrand in Richtung der Nachbarräume; bei Sackgassen dazu freie Stellen gegenüber */
