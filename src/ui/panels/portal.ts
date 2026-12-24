@@ -90,7 +90,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
   /** Welche vereisten Türen des Gebiets noch zu sind, sobald Linns Laterne sie auftaut */
   const iceDoors = (r: Goal): Child => { const l = (doorsAt(app.profile.story.flags, r) ?? []).filter((d) => !d.open); return l.length ? h('p.rm-why.calm', icon('ice'), `${l.length > 1 ? 'Noch vereiste Türen' : 'Noch eine vereiste Tür'}: ${l.map((d) => d.name).join(', ')}`) : null; };
   /** Was vom Jagdbrett hier ansteht. Der Hauptmann wächst mit den Helden, das empfohlene Level gilt nur für das Gebiet. */
-  const fromBoard = (r: Goal): Child => { const b = boardIn(app.profile, r); return b.hunt || b.job ? h('div.rm-board', b.hunt ? h('p.rm-why.calm', icon('mark'), `Hier jagt ihr ${b.hunt.name.split(',')[0]}. So stark wie ihr, auch wo das Gebiet leicht ist.`) : null, b.job ? h('p.rm-why.calm', icon('scroll'), `Auftrag vom Brett: ${b.job.title}`) : null) : null; };
+  const fromBoard = (r: Goal): Child => { const b = boardIn(app.profile, r); return b.hunt || b.job ? h('div.rm-board', b.hunt ? h('p.rm-why.calm', icon('mark'), `Hier jagt ihr ${b.hunt.name.split(',')[0]}. Hauptleute sind immer so stark wie ihr.`) : null, b.job ? h('p.rm-why.calm', icon('scroll'), `Auftrag vom Brett: ${b.job.title}`) : null) : null; };
   const land = (r: Goal): Sheet => {
     const p = app.profile, own = app.character!.level, d = Regions.get(r), v = chapter(), about = [bossCard(r), h('p', d.desc), foes(r)];
     /** Solange nur Wanderer offen ist, gibt es im Kapitel nichts zu wählen */ const choice = !v || DIFFICULTY_IDS.some((g) => g !== 'wanderer' && canEnter(p, r, g)) ? grades(r) : null;

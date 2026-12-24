@@ -124,4 +124,11 @@
 .hb-head{display:flex;gap:.9rem;align-items:center}.hb-head .hb-face.big{--sheet:#e3d5b4;flex:none;width:6.2rem;padding:.3rem;background:var(--sheet);color:#2b2233;box-shadow:0 0 0 1px #7d7160}
 .hb-links{display:flex;align-items:center;gap:.5rem}.hb-later{margin-top:.8rem}
 .phone .hb-wall{grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));gap:.55rem}.phone .hb-links .bl-pips{display:none}.phone .hb-head .hb-face.big{width:4.6rem}
-.bl-row>.hb-mine{flex:none!important;color:var(--ember)}
+/* Aufträge: eine Zeile je Auftrag, Zeichen der Regel, Titel, darunter Auftraggeber und Ort */
+.hb-jobs{flex:1;min-height:0;padding:.2rem .5rem .8rem .2rem}.hb-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.5rem}
+.hb-job{display:flex!important;align-items:center;gap:.75rem;width:100%;min-height:3.6rem;height:auto!important;padding:.5rem .7rem!important;text-align:left;background:var(--night)!important;border:1px solid var(--edge)!important;line-height:1.15;white-space:normal}
+.hb-job[aria-pressed=true]{border-color:var(--gold)!important;box-shadow:inset 0 0 0 1px var(--gold)}.hb-job.done{opacity:.7}
+.hb-rune{flex:none;display:grid;place-items:center;width:2.5rem;height:2.5rem;border:1px solid var(--line);border-radius:50%;color:var(--gold)}.hb-rune .icon{width:1.5rem;height:1.5rem}
+.hb-what{flex:1;min-width:0;display:grid;gap:.15rem}.hb-what b{font-size:max(14px,1.05rem)}.hb-what small{font-size:max(12px,.88rem);opacity:.8}
+.hb-mine{flex:none;color:var(--ember)}.hb-mine .icon{width:1.4rem;height:1.4rem}.hb-mine.kept{color:#7fd0a4}
+.phone .hb-rows{grid-template-columns:1fr;gap:.4rem}
