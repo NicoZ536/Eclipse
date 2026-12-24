@@ -60,3 +60,4 @@
 .phone.land .st-smithy .bl-act{gap:.4rem}.phone.land .st-smithy .bl-act .btn{padding-inline:.8rem;font-size:.95rem;gap:.35rem;min-width:0}
 /* Fünf Reiter und der Vorrat teilen sich die Kopfzeile */
 .phone.land .st-smithy .tabs{gap:0}.phone.land .st-smithy .tab{padding-inline:.5rem;gap:.35rem}.phone.land .st-smithy .tab .icon{width:.95rem;height:.95rem}
+@media (max-width:1040px){#ui:not(.phone) .fo-title :is(h3,p){white-space:normal}}

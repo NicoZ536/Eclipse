@@ -45,7 +45,7 @@ export function stationView(ui: Ui, place: BuildingId | Host, list: StageTab[], 
   const id = typeof place === 'string' ? place : null, host: Host = typeof place === 'string' ? { id: place, title: buildingInfo(ui.app.profile, place).name, icon: place, ...KEEPER[place], said: welcome(ui, place), face: 'npc_' + KEEPER[place].npc, purse: () => purse(ui) } : place;
   const head = h('div.st-tabs'), tools = h('div.st-tools'), scene = h('section.st-scene'), main = h('section.st-main'), sheetHost = h('aside.st-sheet', { 'aria-live': 'polite' });
   let tab = list.some((t) => t.id === o.start) || o.start === 'works' ? o.start! : list[0]!.id, full = false; const picks = new Map<string, string | null>();
-  const el = frame(ui, { title: host.title, icon: host.icon, cls: `station st-${host.id}`, tabs: head, tools }, [scene, main, sheetHost]);
+  const el = frame(ui, { title: host.title, icon: host.icon, cls: `station st-${host.id}`, /* ohne Reiter steht hochkant „Schließen“ mittig in der Leiste */ tabs: id || list.length > 1 ? head : undefined, tools }, [scene, main, sheetHost]);
   const upright = () => ui.phone && ui.portrait, cur = () => list.find((t) => t.id === tab), chosen = (): string | null => picks.get(tab) ?? (ui.phone && (picks.has(tab) || !cur()?.eager) ? null : cur()?.first?.() ?? null);
   const picture = () => h('div.st-picture', o.back(), portrait(host.face, 'st-who'), o.front?.()), speech = () => h('div.st-say', h('h3', host.name, h('small', host.role)), h('p', nbsp(`„${host.said}“`)));
   const affordable = () => { if (!id) return false; const c = buildingInfo(ui.app.profile, id).cost; return !!c && canAfford(ui.app.profile, c); };

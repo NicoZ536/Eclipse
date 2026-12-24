@@ -45,6 +45,7 @@
 .map-key{display:grid;grid-template-columns:1fr 1fr;gap:.35rem .6rem;color:var(--moon);margin:0!important}.map-key li{display:flex;align-items:center;gap:.4rem;line-height:1.1}.map-key .icon{flex:none;color:#c9bb95}.map-key .ally .icon{color:var(--c)}
 .map-help{margin-top:.45rem!important;padding-top:.4rem;border-top:1px solid var(--edge);color:var(--mist);font-size:max(12px,.92rem);line-height:1.2}
 .map-tools{position:absolute;z-index:3;right:1.5rem;bottom:1.5rem;display:grid;gap:.35rem}.map-tools .icon-btn{color:#d9b36a;background:#1d1928f5;border:1px solid #d9b36a}.map-tools [aria-pressed=true]{color:#160f24;background:#d9b36a}
+.port:not(.phone) .map-window{height:min(100%,76rem)}.touch .map-fold{width:44px;height:44px}
 /* Telefon: Das Blatt reicht bis an die Ränder des Bildschirms, nichts Wichtiges liegt unter der Kerbe */
 .phone .map-window .window-body{padding-top:0}.phone .map-paper{border:0}.phone .map-field{margin:0 calc(-1*max(.9rem,var(--sr))) 0 calc(-1*max(.9rem,var(--sl)))}.phone .map-view{margin:0}.phone.land .map-field{margin-bottom:calc(-1*max(.5rem,var(--sb)))}
 .phone .map-task,.phone .map-signs{left:max(.6rem,var(--sl));width:min(17rem,calc(100% - 1.2rem))}.phone .map-task{top:.6rem;padding:.4rem .7rem .5rem}.phone .map-fold{width:44px;height:44px;margin:-.4rem -.7rem -.6rem 0}.phone .map-order{font-size:1rem;line-height:1.15}

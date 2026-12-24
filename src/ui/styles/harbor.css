@@ -4,4 +4,4 @@
 .hf-face{position:relative;display:block;aspect-ratio:1;overflow:hidden;background:var(--slate-2);border:1px solid var(--edge-hi)}.hf-face .st-portrait{position:absolute;left:50%;top:-6%;height:165%;width:auto;max-width:none;transform:translateX(-50%)}
 .phone.land .st-harbor .hf-scene{flex:1 1 0;min-height:0}.phone.land .hf-scene .hf-plate{height:100%;object-fit:cover;object-position:60% 78%}.phone.land .hf-folk{flex:none;gap:.35rem}.phone.land .hf-one{grid-template-columns:52px minmax(0,1fr);gap:.6rem}
 .phone.port .hf-folk{display:none}.phone.port .st-harbor .hf-scene{height:100%;border-inline:0;outline:0}.phone.port .hf-scene .hf-plate{height:100%;object-fit:cover;object-position:60% 72%}
-@media (max-width:1040px) and (min-height:760px){#ui:not(.phone) .hf-scene{flex:1 1 0;min-height:0}#ui:not(.phone) .hf-scene .hf-plate{height:100%;object-fit:cover}#ui:not(.phone) .hf-folk{flex:none}}
+@media (max-width:1040px) and (min-height:760px){#ui:not(.phone) .hf-scene{flex:1 1 0;min-height:0}#ui:not(.phone) .hf-scene .hf-plate{height:100%;object-fit:cover}#ui:not(.phone) .hf-folk{flex:none}#ui:not(.phone) .hf-one{grid-template-columns:5.4rem minmax(0,1fr)}}

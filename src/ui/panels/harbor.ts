@@ -20,7 +20,7 @@ export function harborPanel(ui: Ui): View {
   const list = () => {
     const v = now(); return { cls: 'harbor', scene: scene(), list: h('div.st-entries.scroll', { 'data-keep': 'harbor' },
       h('section', h('h4', 'Euer Boot', pips(v.level, BOAT_STEPS.length)), BOAT_STEPS.map((s, i) => listRow(ui, { id: 'boat-' + i, icon: i < v.level ? 'check' : STEP_ICON[i]!, title: s.name, sub: s.desc, cls: i < v.level ? 'owned' : i > v.level ? 'far' : '', mark: i < v.level ? h('small', 'Eingebaut') : null, pick: (id) => view.pick(id) }))),
-      h('section', h('h4', 'Onnos Küche', h('small', 'Eine Mahlzeit für die nächste Expedition')), MEALS.map((m) => listRow(ui, { id: 'dish-' + m.id, icon: m.icon, title: m.name, sub: m.desc, mark: v.meal?.id === m.id ? h('em', 'Bestellt') : null, pick: (id) => view.pick(id) })))) };
+      h('section', h('h4', 'Onnos Küche', h('small', 'Eine je Expedition')), MEALS.map((m) => listRow(ui, { id: 'dish-' + m.id, icon: m.icon, title: m.name, sub: m.desc, mark: v.meal?.id === m.id ? h('em', 'Bestellt') : null, pick: (id) => view.pick(id) })))) };
   };
   const ids = [...BOAT_STEPS.map((_, i) => 'boat-' + i), ...MEALS.map((m) => 'dish-' + m.id)], step = (by: 1 | -1) => view.pick(ids[(ids.indexOf(view.picked ?? '') + by + ids.length) % ids.length]!);
   const sheet = (id: string | null): Sheet | null => {
