@@ -154,7 +154,7 @@ Der Einstieg ist doppelt: Etappe 4 endet mit Nesrins Brief über den Haken (`tal
   Grund: Haken statt Nagel
 
 ### E6 · Das Nebelmeer · Besitzer Q (Zweig `claude/eclipse-q-stationen`)
-Einstieg stimmt, sobald Arnulf in Etappe 5 die Lichter erwähnt. Bedingung nach dem Zusammenführen: Arnulf und Thekla besiegt statt nur `B.heart`. Mit Etappe 5 passt dann auch Reesas eigener Satz „Gestern Nacht habe ich draußen Lichter gesehen“, sie hat nach Arnulfs Hinweis hingesehen.
+Einstieg stimmt, sobald Arnulf in Etappe 5 die Lichter erwähnt. Bedingung nach dem Zusammenführen: Arnulf und Thekla besiegt statt nur `B.heart`. Dann passt auch Reesas eigener Satz „Gestern Nacht habe ich draußen Lichter gesehen“, sie hat nach Arnulfs Hinweis hingesehen.
 
 - **`src/data/npcs/sea.ts`**, talk_ysolde_sea · key  
   alt: „In den Listen der Schiffe fehlen ganze Straßen von Valtheris. Hunderte Namen, die auf kein Schiff gestiegen sind. Niemand weiß, wo sie geblieben sind.“  
