@@ -7,8 +7,9 @@ import './handlers';
 
 /** Nächstes benutzbares Objekt – auch von der UI für die Aktionsanzeige verwendet (nur `state`-Daten nötig). */
 export function nearestInteractable(list: Interactable[], x: number, z: number): Interactable | null {
+  /* Liegt eine Auftragslast neben einem Bewohner, geht sie vor: Reden kann man einen Schritt weiter. */ const shy = list.some((i) => i.kind === 'quest' && i.state !== 2 && !!i.prompt) ? 1.4 : 0;
   let best: Interactable | null = null, bd = Infinity;
-  for (const i of list) { if (i.state === 2 || !i.prompt) continue; const d = dist(i.x, i.z, x, z) - i.radius - (i.data?.sled ? 1 : 0) /* Der Schlitten steht oft neben anderem, das im Kampf gesperrt ist: Er geht vor */; if (d < (i.data?.sled ? 0.4 : 1.4) && d < bd) { bd = d; best = i; } }
+  for (const i of list) { if (i.state === 2 || !i.prompt) continue; const d = dist(i.x, i.z, x, z) - i.radius - (i.data?.sled ? 1 : 0) /* Der Schlitten steht oft neben anderem, das im Kampf gesperrt ist: Er geht vor */, rank = d + (i.kind === 'npc' ? shy : 0); if (d < (i.data?.sled ? 0.4 : 1.4) && rank < bd) { bd = rank; best = i; } }
   return best;
 }
 /** Hände je Objekt in diesem Tick: Ab der dritten geht es nicht mehr schneller. */ const hands = new Map<number, number>();

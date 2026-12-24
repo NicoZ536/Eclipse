@@ -21,6 +21,7 @@ import { buildSetup } from '../src/meta/setup';
 import { InteractableHandlers, Regions } from '../src/sim/registry';
 import { World } from '../src/sim/World';
 import { knockDown } from '../src/sim/combat/downed';
+import { nearestInteractable } from '../src/sim/world/interactables';
 import { SITES, siteOf } from '../src/sim/world/gen/sites';
 import { isleOf } from '../src/sim/world/gen/sea';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
@@ -80,6 +81,7 @@ describe('Inselkarten', () => {
     const w = new World({ ...spec('mistsea', 5), quest: questOf(text('sea_net')) }); w.addPlayer(setupFor()); run(w, 2); expect(w.state.interactables.filter((i) => i.kind === 'npc').map((i) => i.data.npc).sort()).toEqual(['onno', 'swantje']); const was = w.state.run.sea!.flood; w.state.time = w.state.run.sea!.turn - 0.05; run(w, 0.2); expect(w.state.run.sea!.flood).toBe(!was);
     const r = new World({ ...spec('mistsea', 5), quest: questOf(text('sea_bells')) }); r.addPlayer(setupFor()); run(r, 2); expect(r.state.interactables.some((i) => i.kind === 'npc')).toBe(false);
   });
+  it('eine Kiste neben Onno lässt sich aufheben, und ohne Auftragslast spricht man mit ihm', () => { const thing = (id: number, kind: 'npc' | 'quest', x: number) => ({ id, kind, x, z: 0, rot: 0, radius: 1.5, state: 0, prompt: 'x', hold: 0, progress: 0, roomId: 0, data: {} }), onno = thing(1, 'npc', 1), box = thing(2, 'quest', 2.2); expect(nearestInteractable([onno, box], 0, 0)?.id).toBe(2); expect(nearestInteractable([onno], 0, 0)?.id).toBe(1); expect(nearestInteractable([onno, box], -1.5, 0)?.id).toBe(1); });
   it('auf der Seekarte der Aufträge stehen die drei Wachen nicht noch einmal', () => {
     for (const id of ['sea_pilot', 'sea_families', 'sea_runa']) { const m = generateLevel({ ...spec('mistsea', 9), quest: questOf(text(id)) }); expect(m.rooms.some((r) => r.tags.some((t) => t.startsWith('mini:')) || r.tags.includes('key')), id).toBe(false); expect(m.rooms.filter((r) => r.tags.some((t) => t.startsWith('mark:'))).map(isleOf)).toEqual(id === 'sea_runa' ? [] : m.rooms.filter((r) => siteOf(text(id).sites[0]!)!.marks.includes(isleOf(r)!) && r.tags.some((t) => t.startsWith('mark:'))).map(isleOf)); }
   });

@@ -40,7 +40,7 @@ const pilots = new WeakMap<World, Pilot>();
 function pilot(w: World): Pilot {
   const have = pilots.get(w); if (have) return have; const p: Pilot = { on: false, speed: 1, done: () => true }, skip = new Set<number>(), step = w.step.bind(w), room = [...(rooms.expeditions as unknown as { list: Set<{ world: RoomWorld }> }).list].find((m) => m.world.world === w)!.world, tick = room.step.bind(room); pilots.set(w, p);
   w.step = () => {
-    for (const h of w.players) if (w.state.run.phase === 'active') { if (h.downed) reviveActor(w, h, h.id, 1); h.hp = h.stats.maxHp; if (p.on && !h.mem.absent) drivePlayer(w, h, true, false, false, skip); } if (p.on && w.state.run.phase === 'active') helm(w, w.players.filter((h) => !h.mem.absent));
+    for (const h of w.players) if (w.state.run.phase === 'active') { if (h.downed) reviveActor(w, h, h.id, 1); /* Die Helden der Prüfung tragen nichts. Hinter Kapitel 5 fielen sie sonst in einem einzigen Bild von voll auf null */ if (h.level > 26) h.stats.maxHp = Math.max(h.stats.maxHp, 9000); h.hp = h.stats.maxHp; if (p.on && !h.mem.absent) drivePlayer(w, h, true, false, false, skip); } if (p.on && w.state.run.phase === 'active') helm(w, w.players.filter((h) => !h.mem.absent));
     for (const e of w.state.actors) if (e.team === 'foes' && !e.mem.thinned) { e.mem.thinned = true; e.stats.maxHp *= 0.35; e.hp *= 0.35; } step();
     if (p.on) for (const d of Object.values((w.mem.dialogs ?? {}) as Record<string, { playerId: number; dialog: { id: string; kind?: string; options: { id: string }[] } }>)) w.command(d.playerId, { cmd: 'dialog', dialogId: d.dialog.id, option: d.dialog.kind === 'boon' ? d.dialog.options[0]!.id : 'close' });
   };
