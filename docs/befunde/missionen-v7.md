@@ -1,0 +1,63 @@
+# Missionen V7: Zitadelle
+
+Zwanzig Aufträge, zwanzig eigene Abschnitte. Vertrag: `docs/MISSIONEN.md`, Höhepunkte stehen dort unter „Zitadelle“.
+Bilder: alle Umrisse mit Weg in `missionen-v7-karten.jpg`, je Auftrag ein Raum in `missionen-v7-raeume.jpg`, Handy hoch und quer in `missionen-v7-handy.jpg`.
+
+## Entwurf aller zwanzig
+Weg = Start über alle Ziele bis zum Ende im Grundriss. Umland = was zwischen den Räumen liegt.
+
+| Auftrag | Ort | Umriss | Umland | Weg | Abläufe | Wahrzeichen |
+|---|---|---|---|---|---|---|
+| cit_gate | Torhof der drei Schlösser | pendelt auf einer Achse zum Tor | Mauern | 172 m | levers, winch, guard | großes Tor mit zwei Riesen |
+| cit_diary | Bibliothek der Sonnenhüter | drei Säle, dann über Eck | Mauern | 184 m | clues, sleepers, lure | Kuppelsaal mit Sonnenmosaik |
+| cit_master | Kettenbrücken | fünf Plattformen im Bogen | Abgrund | 196 m | lure, bridge, duel | gefangene Sonne in der Mitte |
+| cit_tower | Nordturm | eckige Spirale nach innen | Mauern | 260 m | winch, falling, levers | Schacht mit der großen Kette |
+| cit_anchors | Ankerplattform | selbst ein Anker | Abgrund | 184 m | lure, levers, bridge | riesiger Anker neben der Plattform |
+| cit_heart | Weg zum Herzen | Schlangenlinie aus Sternzacken | Abgrund | 194 m | Bossweg | das Auge |
+| cit_seeds | Gewächshäuser | Rechteckwelle | kahler Wald | 193 m | nest, winch, runner | Beete in Reihen |
+| cit_iron | gerissene Kette | schräge Kette aus Ringen | Abgrund | 151 m | falling, winch, duel | Kettenglieder mit Loch in der Mitte |
+| cit_clocks | Uhrwerkhalle | Zifferblatt, der Zeiger führt hinein | Abgrund | 196 m | levers, clues, nest | Bodenuhr auf zwölf nach fünf |
+| cit_heralds | Kerkertreppe | Stufen | Fels | 189 m | sleepers, winch, duel | Käfigaufzug |
+| cit_band | Festsaal | Hufeisen | Mauern | 176 m | sleepers, ally, lure | Tanzboden mit Bühne |
+| cit_beacon | Außenbastionen | Sägezahn aus Fünfecken | Abgrund, Tal | 161 m | falling, runner, guard | Signalturm |
+| cit_dark | Kreuzgang | rechteckiger Rundweg | Mauern, Abgrund innen | 193 m | nest, falling, duel | eingestürzter Garten |
+| cit_crystals | Kristallgrotte | Blitz | Fels | 192 m | falling, clues, nest | mannshohe Kristalle |
+| cit_poison | Sudhaus | Waben dicht an dicht | Mauern, Kesselsee | 159 m | runner, lure, nest | großer Kessel |
+| cit_altars | Nachtkapelle | Kirche mit Querhaus | Mauern | 202 m | sleepers, clues, ally | Chor mit schwarzem Splitter |
+| cit_knight | Turnierplatz | gerade Achse, jeder Platz breiter | Ruinen | 135 m | ally, falling, duel | Turnierbahn mit Tribünen |
+| cit_preacher | Rund der Zuhörer | Bögen um eine Kanzel | Fels | 160 m | sleepers, clues, duel | Kanzel zwischen zwei Riesen |
+| cit_prowler | über den Dächern | kleine Dächer kreuz und quer | Abgrund | 224 m | clues, runner, duel | Schornsteine, Wäscheleinen |
+| cit_lanterns | Laternengang | eine lange Galerie | stilles Wasser | 131 m | ally, sleepers, falling | zwei verwachsene Rundräume |
+
+Ähnlichkeit geprüft: Jeder Umriss kommt einmal vor, und wo zwei verwandt sind (Torhof und Bastionen pendeln beide), unterscheiden sich Umland, Boden und Raumform. V9s Vergleich der Umrisse schlägt bei keinem Paar an.
+
+## Was gebaut wurde
+- `gen/sections/citadel.ts`: die Grundrisse. Sie werden nicht gespiegelt oder gedreht, damit Tore, Altäre und Bühnen hinten im Bild stehen.
+- `gen/regions/citadel_halls.ts` (Werkzeug), `citadel_story.ts`, `citadel_free.ts`, `citadel_free2.ts`: über hundert Räume, keiner kommt zweimal vor. Je Abschnitt eigenes Umland, eigene Wege, eigener Boden.
+- `sim/world/quests/moments.ts` und `data/quests/moments/citadel.ts`: zwanzig Höhepunkte. Sie laufen neben dem Auftrag her und können ihn nicht blockieren.
+- `data/chapters/citadel.ts`: Texte und Angaben zu den Abläufen.
+- `e2e/abschnitt.mjs`: Bilder aus jedem Raum eines Auftrags, mit Zahl der Zeichenaufrufe und Dreiecke.
+- Eigene Abläufe brauchte es nicht, die zwölf von V2 reichen.
+
+## Geprüft
+- `tests/missions.shape.test.ts` (V9): alle zwanzig ohne Mangel.
+- `tests/missions.citadel.test.ts` (neu): Räume einmalig, gleiche Karte bei gleichem Startwert, nichts steckt ineinander, alle Höhepunkte laufen durch.
+- Im Browser angesehen: alle Räume quer, dazu Stichproben im Hochformat 390 × 844 und quer 844 × 390. 27 bis 53 Zeichenaufrufe und 58.000 bis 111.000 Dreiecke (Grenze 150 und 250.000), Stufe Mittel, ohne Kampf.
+- Der Bot hat jeden Auftrag mit zwei Startwerten allein mit Begleiter gespielt, auf Menschenzeit umgerechnet:
+
+MESSUNG
+
+Vorher (alte Ausschnitte, `missionen-v9.md`): Saatgut 16,1 Minuten mit 191 m Tragweg, Kette 19,5 Minuten, Signalfeuer 20,8 Minuten; Anker, Uhren, Laternen und Dunkle Stunde wurden nie gewonnen.
+
+## Angepasste Prüfungen
+- `chapters.guide.test.ts`: Geleit endet am Ausgang vorn, die Bergung spricht vom Wagen (neue Sätze von V1). Die Prüfung der Wellenzeile läuft mit `guard`, weil ein Ablauf seine eigene Zeile führt.
+- `quests.escort.stop.test.ts`: ohne Abläufe, dort geht es nur um den Haltepunkt.
+- `world.quests.test.ts`, `missions.shape.test.ts`: gemalte Fußspuren müssen nicht erreichbar sein.
+- `meta.chapters.late.test.ts`: Fassung von V4, dazu „mindestens drei Grundrisse“.
+
+## Offen
+- **V1, Bergung:** Fällt eine Last neben einen Händler oder eine Truhe, kann die Taste das andere Objekt greifen. Der Bot blieb so einmal in `cit_seeds` hängen (Startwert 202, als dort noch ein Nebenraum lag). Der Raum ist jetzt ein Kampfraum, der Fall bleibt grundsätzlich möglich.
+- **V2, Balance:** `cit_dark` verliert der Bot weiterhin beide Male, wie vorher; er geht nach dem ersten Riss nicht heim. `lure` macht Gegner 45 % zäher, daran scheiterte ein Lauf in `cit_anchors` gleich am ersten Ziel.
+- **Spielzeit:** Einige freie Aufträge liegen über neun Minuten, der Kettenmeister unter acht. Das hängt an Wellenzahl und Jagd, nicht am Weg.
+- **Leerlauf:** Der Bot misst stellenweise mehr als 50 m ohne Ereignis, weil er Funde abseits holt. Im Grundriss sind es überall höchstens 40 m.
+- **Nicht geprüft:** echtes iPhone, Spiel zu zweit bis viert im Browser, Bildrate im Kampf.
