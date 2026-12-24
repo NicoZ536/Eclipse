@@ -2,6 +2,7 @@ import type { ClassId, DifficultyId, RegionId, ResourceId } from '../../contract
 import { RARITY_COLOR, RARITY_NAME, RESOURCE_IDS, RESOURCE_NAME } from '../../contracts/ids';
 import type { ItemInstance, RunSummary } from '../../contracts/meta';
 import { chapterOf } from '../../data/chapters';
+import { chapterView } from '../../meta/chapters';
 import { GOALS } from '../../data/goals';
 import { Classes, Regions } from '../../sim/registry';
 import { pace } from '../../data/pace';
@@ -117,7 +118,7 @@ export function resultScreen(ui: Ui): View {
     shown = app.summary; booking = shown ? null : bookingOf(app.session?.role === 'client', (performance.now() - since) / 1000);
     sheet = shown ? summarySheet(ui, shown) : pendingSheet(ui, booking!); warned ||= sheet.risky; clockAt = 0; done = false; born = performance.now();
     for (const k of ['won', 'lost', 'cut', 'done']) el.classList.toggle(k, k === sheet.look); box.replaceChildren(); append(box, [h('header.result-head', sheet.head), sheet.body, h('footer.actions', status, home)]); foot();
-    if (shown) ui.audio.ui(shown.levelsGained > 0 ? 'levelup' : shown.victory ? 'success' : 'open'); if (movesOn(shown?.quest)) ui.audio.ui('ui_chapter'); if (app.settings.reducedMotion || !sheet.stages.length) finish();
+    if (shown) ui.audio.ui(shown.levelsGained > 0 ? 'levelup' : shown.victory ? 'success' : 'open'); if (movesOn(shown?.quest, !!shown && chapterView(app.profile, shown.regionId)?.done)) ui.audio.ui('ui_chapter'); if (app.settings.reducedMotion || !sheet.stages.length) finish();
   };
 
   const show = (s: Stage) => { s.el.classList.add('rs-shown'); };
