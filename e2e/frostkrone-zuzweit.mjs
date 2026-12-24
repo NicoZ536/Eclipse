@@ -1,4 +1,5 @@
 /**
+ * ÜBERHOLT, seit die Frostkrone ein Kapitel ist: Der erste Besuch ist jetzt ein Auftrag, keine freie Expedition mit zwei Eisschlössern. Ersatz: VITE_ETAPPEN=1 node e2e/kapitel-gemeinsam.mjs --nur frost_sled,frost_edda
  * Die Frostkrone mit zwei echten Browsern über den Spieldienst. Astra (Handy quer) steht direkt nach Kapitel 5, Boreas (Handy hoch) hat Edda schon besiegt.
  * 1. Jeder sieht in der gemeinsamen Zuflucht seinen eigenen Stand, Reesa bittet nur Astra. 2. Astra bricht allein auf, zündet Feuer an und bricht ein Eisschloss; Boreas kommt mitten hinein.
  * 3. Beide spielen zu Ende (Laufbot im Dienst führt die Helden): zweites Eisschloss, Halvar, Edda, Film, Heimkehr. 4. Danach dasselbe Ende mit einem Gast, der erst in Kapitel 2 ist.
