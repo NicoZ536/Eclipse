@@ -26,7 +26,7 @@ export const specOf = (m: Mission, seed: number, site = m.site): MapSpec & { que
 /** Regel 3: Weg vom Start über alle Ziele bis zum Ende in Metern */ export const LENGTH: Record<Rank, [number, number]> = { free: [120, 240], story: [160, 320], boss: [120, 260] };
 /** Regel 3: so weit höchstens ohne Kampf, Fund oder Ereignis */ export const GAP = 40; /** „etwa 90–170 m je Seite“ */ export const SIDE: [number, number] = [85, 178]; export const ROOMS: [number, number] = [5, 9];
 /** Regel 4 */ export const CARRY = 25;
-/** Regel 1: Ab dieser Deckung gelten zwei Umrisse als derselbe, auch gespiegelt, gedreht, verschoben oder vergrößert. Von den alten Ausschnitten lagen verschiedene Grundrisse unter 0,43, Ausschnitte desselben oft über 0,5 */ export const SAME = 0.6;
+/** Regel 1: Ab dieser Deckung gelten zwei Umrisse als derselbe, auch gespiegelt, gedreht, verschoben oder vergrößert. Von den alten Ausschnitten lagen verschiedene Grundrisse unter 0,43, Ausschnitte desselben oft über 0,5 */ export const SAME = 0.6; /** Grenze zwischen zwei Gebieten: Dort sehen Boden, Bauten und Licht schon verschieden aus, und zwei gerade Wege dürfen sich gleichen */ export const APART = 0.7;
 /** So viel darf der Weg auf der fertigen Karte vom Grundriss abweichen: Er schlängelt sich, und Räume streuen um ihren Platz. */ const REAL: [number, number] = [0.88, 1.2];
 
 const node = (l: Layout, k: string) => l.nodes[k]!, far = (l: Layout, a: string, b: string) => Math.hypot(node(l, a)[1] - node(l, b)[1], node(l, a)[2] - node(l, b)[2]);
@@ -73,7 +73,7 @@ export function flaws(m: Mission, highlights: string): string[] {
   const s = m.own!, l = s.layout!, out: string[] = [], t = m.text, keys = Object.keys(l.nodes), bad = (rule: number, what: string) => out.push(`Regel ${rule}: ${what}`), whole = Math.round;
   // 1 eigener Abschnitt
   if (t.sites.length !== 1 || t.sites[0] !== s.id) bad(1, `sites muss ['${s.id}'] sein, ist [${t.sites}]`);
-  for (const o of MISSIONS) if (o !== m && o.own) { if (o.own.place === s.place) bad(1, `Ort „${s.place}“ gibt es auch in ${o.own.id}`); if (o.own.region !== s.region && o.id > m.id) continue; const like = likeness(l, o.own.layout!); if (like >= SAME) bad(1, `Grundriss deckt sich zu ${whole(like * 100)} % mit ${o.own.id}`); }
+  for (const o of MISSIONS) if (o !== m && o.own) { if (o.own.place === s.place) bad(1, `Ort „${s.place}“ gibt es auch in ${o.own.id}`); if (o.own.region !== s.region && o.id > m.id) continue; const like = likeness(l, o.own.layout!); if (like >= (o.own.region === s.region ? SAME : APART)) bad(1, `Grundriss deckt sich zu ${whole(like * 100)} % mit ${o.own.id}`); }
   // Zeichen und Verbindungen
   const lost = [...new Set([l.start ?? 'S', ...s.marks, s.end, ...links(l).flatMap((r) => [r.a, r.b])])].filter((k) => !l.nodes[k]); if (lost.length) { bad(2, `unbekannte Räume ${lost.join(' ')}`); return out; }
   const boss = m.rank === 'boss'; if (boss ? !keys.some((k) => l.nodes[k]![0] === 'boss') : s.marks.length !== 3) bad(2, boss ? 'kein Bossraum' : `${s.marks.length} Ziele statt drei`); if (new Set(s.marks).size !== s.marks.length) bad(2, 'zwei Ziele im selben Raum');

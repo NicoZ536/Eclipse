@@ -11,5 +11,9 @@ import './ally';
 import './duel';
 import './lure';
 import './bridge';
+// Aschelande
 import './ore_cart';
 import './quench';
+// Versunkenes Heiligtum
+import './flood';
+import './whirl';

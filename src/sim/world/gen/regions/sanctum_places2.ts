@@ -5,7 +5,7 @@ import { CAM, F, G, between, bits, fillAll, hall, hem, hull, join, lay, line, li
 
 const HALF = Math.PI / 2, FLAT = { collide: 0 } as const;
 /** Riesenmuschel: offene Schale mit leuchtendem Kern */
-const clam = (x: number, z: number, s = 1): Bit[] => [['shells', x, z, 0, 3.4 * s, { collide: 1.2 * s }], ['crystal_blue', x + 1.6 * s, z - 0.8 * s, 0, 0.5 * s, FLAT]];
+const clam = (x: number, z: number, s = 1): Bit[] => [['giant_clam', x, z, 0, 1.5 * s], ['shells', x + 1.7 * s, z + 0.9 * s, 0, 1, FLAT]];
 
 // ---------------------------------------------------------------- Die Perlengrotte: Höhlen wie Nieren im Fels, überall offene Muscheln
 const grotto = (name: string, form: Shape, mark: [number, number] | undefined, list: Bit[], pond: Shape) => hall(name, form, G.dirt, { rough: 1.6, mark, shape: (x) => lay(x, pond, G.shallow, 1.2), dress: (x) => { bits(x, list); hem(x, 0.9, 3.2, ['coral', 'rock', 'kelp', 'coral', 'shells', 'rock_large'], { keep: 0.8 }); } });
@@ -18,9 +18,9 @@ const pearls: Place = {
     B: grotto('Erste Muschelkammer', join(oval(13, 9.6, 0.7), oval(8, 7, 0, -5, -5)), [2.6, -6.4], [...clam(8.6, -4.6), ...clam(-8, -5.6, 0.9), ...clam(-6, 7, 0.8)], oval(8, 5, 0.7, 5, 5)),
     C: grotto('Zweite Muschelkammer', join(oval(9.6, 13, 0.3), oval(8, 7, 0, 5, -5)), [6, -5.4], [...clam(-6.6, -7.4), ...clam(8.8, 3.4, 0.9), ['ship_rib', -6, 5, 0.6]], oval(5, 8, 0.3, -5, 5)),
     D: grotto('Kristallspalte', oval(10, 8, 0.8), undefined, [['crystal_blue', -4.8, -4.6, 0, 1.5], ['crystal_blue', 4.4, -5, 1, 1.1], ['mushroom_glow', 6, 2]], oval(3, 3, 0, -4, 4)),
-    E: grotto('Kammer der Riesenmuschel', join(round(13), oval(9, 8, 0.4, 5, 7)), [-2, -5.6], [['shells', -3, -10.4, 0, 6.5, { collide: 2.2 }], ...clam(8.6, -6.4), ...clam(-10, 1, 0.9), ['crystal_blue', -7.4, -7.6, 0, 1.3], ['crystal_blue', 2.6, -10.8, 1, 1.2], ['skull_pile', 6, 8]], oval(8, 6, 0.4, 4, 6)),
+    E: grotto('Kammer der Riesenmuschel', join(round(13), oval(9, 8, 0.4, 5, 7)), [-2, -5.6], [['giant_clam', -4.4, -9.4, 0, 2.7, { variant: 0 }], ...clam(8.6, -6.4), ...clam(-10, 1, 0.9), ['crystal_blue', -7.4, -7.6, 0, 1.3], ['crystal_blue', 2.6, -10.8, 1, 1.2], ['skull_pile', 6, 8]], oval(8, 6, 0.4, 4, 6)),
   },
-  end(c) { yonder(c, [['shells', 62, 82, 0, 7], ['coral', 55, 88, 0, 2, FLAT], ['coral', 70, 76, 1, 1.8, FLAT], ['ship_stern', 102, 124, 0, 1], ['sea_stack', 16, 26], ['mast', 110, 20]]); },
+  end(c) { yonder(c, [['giant_clam', 62, 82, 0, 3.4], ['coral', 55, 88, 0, 2, FLAT], ['coral', 70, 76, 1, 1.8, FLAT], ['ship_stern', 102, 124, 0, 1], ['sea_stack', 16, 26], ['mast', 110, 20]]); },
 };
 
 // ---------------------------------------------------------------- Die trockene Zisterne: ein Schneckengang zwischen hohen Ringmauern, der auf den Brunnen in der Mitte zuläuft

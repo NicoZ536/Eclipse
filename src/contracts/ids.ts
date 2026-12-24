@@ -212,7 +212,7 @@ export type PropKind =
   // Orte hinter vereisten Türen
   | 'millstone' | 'gearwork' | 'flour_sacks' | 'pelt_rack' | 'hearth' | 'fur_rug' | 'archive_shelf' | 'lectern' | 'book_pile' | 'bell_frame' | 'bell_rope' | 'straw_mat' | 'plinth' | 'bath_stove' | 'pipes' | 'bath_tub' | 'boat_wreck' | 'net_rack' | 'mooring' | 'chain_link' | 'drop_hammer' | 'hammer_pad' | 'cold_forge' | 'charcoal_kiln' | 'bellows'
   // Nebelmeer
-  | 'ship_rib' | 'mast' | 'ship_stern' | 'figurehead' | 'anchor' | 'stilt_hut' | 'fish_rack' | 'smoke_hut' | 'buoy' | 'kelp' | 'shells' | 'driftwood' | 'sea_stack' | 'bell_tower' | 'jetty' | 'sail_tent'
+  | 'ship_rib' | 'mast' | 'ship_stern' | 'figurehead' | 'anchor' | 'stilt_hut' | 'fish_rack' | 'smoke_hut' | 'buoy' | 'kelp' | 'shells' | /** offene Riesenmuschel mit Perle */ 'giant_clam' | 'driftwood' | 'sea_stack' | 'bell_tower' | 'jetty' | 'sail_tent'
   // Unterstadt
   | 'cellar_door' | 'prop_beam' | 'bunk' | 'candle_wall' | 'chalk_wall' | 'dug_earth'
   // Das Land im Morgen

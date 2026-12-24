@@ -1,14 +1,18 @@
 /** Höhepunkte der Aufträge in den Aschelanden. Die Liste steht in docs/MISSIONEN.md. */
-import type { Element, PropKind } from '../../contracts/ids';
-import type { Actor, Interactable } from '../../contracts/sim';
-import { dist } from '../../core/math';
-import type { World } from '../../sim/World';
-import { dropForAll } from '../../sim/world/api';
-import { endRoom, markRooms, markThing, questOf } from '../../sim/world/quests';
-import { addClimax } from '../../sim/world/quests/climax';
-import { along, laneOf, nearestOn } from '../../sim/world/quests/lane';
-import { REGION_RESOURCE } from '../../contracts/ids';
-import { fx } from '../events/kit';
+import type { Element, PropKind } from '../../../contracts/ids';
+import type { Actor, Interactable } from '../../../contracts/sim';
+import { dist } from '../../../core/math';
+import type { World } from '../../../sim/World';
+import { dropForAll } from '../../../sim/world/api';
+import { endRoom, markRooms, markThing, questOf } from '../../../sim/world/quests';
+import { addMoment, type MomentMem } from '../../../sim/world/quests/moments';
+import { along, laneOf, nearestOn } from '../../../sim/world/quests/lane';
+import { REGION_RESOURCE } from '../../../contracts/ids';
+import { fx } from '../../events/kit';
+
+interface Climax { /** gleich nachdem das `done`-te Ziel (ab 1) erledigt ist */ mark?(w: World, done: number, m: Record<string, any>): void; /** jeder Takt; `t` = Sekunden seit dem letzten erledigten Ziel */ update?(w: World, dt: number, t: number, m: Record<string, any>): void }
+/** Eigene Merker liegen in `own`: So stören sie die Felder des Moduls nicht. */
+const addClimax = (quest: string, c: Climax) => { const own = (m: MomentMem) => (m.own ??= {}) as Record<string, any>; addMoment(quest, { mark(w, _n, m) { m.since = m.t; c.mark?.(w, questOf(w).done, own(m)); }, always(w, dt, m) { c.update?.(w, dt, m.t - (m.since ?? 0), own(m)); } }); };
 
 const say = (w: World, text: string, tone: 'info' | 'good' | 'bad' | 'epic' = 'epic') => { for (const p of w.players) w.toast(p.id, text, tone); };
 const shake = (w: World, at: { x: number; z: number }, power = 0.6) => w.emit({ type: 'shake', x: at.x, z: at.z, power });

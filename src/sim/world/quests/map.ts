@@ -17,8 +17,8 @@ export function planQuest(q: QuestSpec, p: Plan, s: Site): GenRoom[] {
   for (const r of p.rooms) { if (r.slot === 'key') r.type = 'combat'; r.lock = false; }
   const marks = s.marks.map((k) => p.byKey[k]!); marks.forEach((r, n) => r.tags.push(`mark:${n}`)); (p.byKey[endKey(q.kind, s)] ?? p.start).tags.push('end'); QuestKinds.get(q.kind).plan?.(marks); return marks;
 }
-export function placeMark(q: QuestSpec, s: Stage, n: number) {
-  dressMark(q.id, s, n); // zuerst die Szene: Sie lässt die Mitte frei, das Ziel findet immer Platz
+export function placeMark(q: QuestSpec, s: Stage, n: number, /** Der Raum bringt seine Szene um das Ziel selbst mit */ drawn = false) {
+  if (!drawn) dressMark(q.id, s, n); // zuerst die Szene: Sie lässt die Mitte frei, das Ziel findet immer Platz
   const text = questText(q.id), m = text?.mark, d = QuestKinds.get(q.kind); if (d.place) d.place(s, m, n, text); else if (m) putMark(s, m, n);
   const folk = tradeOf(q.id); if (folk) for (const i of s.c.interactables) if (i.kind === 'quest') i.data.folk = folk;
   placeBeat(q, siteOf(q.site)!.region, s, n); s.c.keep(sdCircle(s.x, s.z, 2.6), s, 4, 2); // was der Raum danach aufstellt, rückt dem Ziel nicht auf den Leib

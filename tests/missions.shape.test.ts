@@ -1,6 +1,6 @@
 /**
  * Jeder Auftrag hat seinen eigenen, kurzen Abschnitt, der nach vorn führt: docs/MISSIONEN.md, Regeln 1 bis 6.
- * Geprüft wird jeder Auftrag mit Abschnitt `q_<auftrag>`. Die übrigen nennt der letzte Test; mit `ALL` sind sie Pflicht. Bild dazu: `node e2e/missionen.mjs bogen.png`.
+ * Geprüft wird jeder Auftrag mit Abschnitt `q_<auftrag>`. Der letzte Test verlangt ihn für alle. Bild dazu: `node e2e/missionen.mjs bogen.png`.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +11,6 @@ import type { Layout } from '../src/sim/world/gen/layouts';
 import { SITES } from '../src/sim/world/gen/sites';
 import { flaws, gapOf, likeness, mapFlaws, MISSIONS, ORPHANS, routeOf, SAME, specOf } from './missions.rules';
 
-/** Am Ende des Umbaus `true`: Dann braucht jeder der 117 Aufträge seinen Abschnitt. */ const ALL = false;
 const text = readFileSync(new URL('../docs/MISSIONEN.md', import.meta.url), 'utf8'), highlights = text.slice(text.indexOf('## Aufträge und ihr eigener Höhepunkt'));
 const own = MISSIONS.filter((m) => m.own);
 
@@ -40,6 +39,6 @@ describe('Eigener Abschnitt je Auftrag', () => {
   const left = MISSIONS.filter((m) => !m.own); /* steht im Namen, damit man den Stand in jedem Lauf sieht */
   it(`${own.length} von ${MISSIONS.length} Aufträgen haben einen eigenen Abschnitt`, () => {
     const regions = [...new Set(left.map((m) => m.site.region))]; for (const r of regions) { const l = left.filter((m) => m.site.region === r); console.log(`Noch ohne Abschnitt, ${r} ${l.length}: ${l.map((m) => m.id).join(' ')}`); }
-    expect(MISSIONS.length).toBeGreaterThanOrEqual(117); if (ALL) expect(left.map((m) => m.id)).toEqual([]);
+    expect(MISSIONS.length).toBeGreaterThanOrEqual(117); expect(left.map((m) => m.id)).toEqual([]);
   });
 });

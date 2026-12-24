@@ -6,7 +6,7 @@ import { World } from '../src/sim/World';
 import { ASHLANDS } from '../src/sim/world/gen/sections/ashlands';
 import { ashlands } from '../src/sim/world/gen/regions/ashlands';
 import { beatAt, targetOf, thingsOf } from '../src/sim/world/quests/beats';
-import { Climaxes } from '../src/sim/world/quests/climax';
+import { Moments } from '../src/sim/world/quests/moments';
 import { markRooms } from '../src/sim/world/quests';
 import { setupFor, spec } from './helpers';
 import { InteractableHandlers } from '../src/sim/registry';
@@ -22,7 +22,7 @@ const slay = (w: World) => { for (const e of w.state.actors) if (e.team === 'foe
 describe('Aschelande: eigene Abschnitte', () => {
   it('dreiundzwanzig Aufträge, jeder mit Gelände, Räumen und Höhepunkt', () => {
     expect(IDS.length).toBe(23); for (const s of ASHLANDS) {
-      const own = ashlands.sections![s.id]!; expect(own, s.id).toBeDefined(); expect(Climaxes.find(s.id.slice(2)), s.id).toBeDefined(); expect(questText(s.id.slice(2))!.sites).toEqual([s.id]);
+      const own = ashlands.sections![s.id]!; expect(own, s.id).toBeDefined(); expect(Moments.find(s.id.slice(2)), s.id).toBeDefined(); expect(questText(s.id.slice(2))!.sites).toEqual([s.id]);
     }
   });
   it('kein Raumname kommt zweimal vor, und jeder Raum hat seinen eigenen Baustein', () => {
