@@ -3,7 +3,7 @@
  * Abschnitte sind nie gedreht oder gespiegelt (sections/valtheris), darum gelten alle Maße so, wie sie gezeichnet sind: links oben ist hinten im Bild.
  */
 import type { PropKind } from '../../../../contracts/ids';
-import { GROUND, SOLID, THAWED, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
+import { GROUND, ICED, SOLID, THAWED, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
 import { RoomCtx, Stage } from '../stage';
 import type { RoomModule } from './types';
@@ -47,10 +47,8 @@ export interface Look {
   /** was hinten steht, wenn ein Raum sonst kein Wahrzeichen hat */ accent?: PropKind;
 }
 const RAD = Math.PI / 180;
-/** Einrichtung der Orte hinter vereisten Türen: In der Stadt liegt kein Schnee, darum in der eisfreien Spielart */
-const THAW = new Set<string>(['millstone', 'gearwork', 'pelt_rack', 'hearth', 'archive_shelf', 'lectern', 'book_pile', 'bell_frame', 'bath_stove', 'pipes', 'bath_tub', 'boat_wreck', 'net_rack', 'mooring', 'chain_link', 'drop_hammer', 'cold_forge', 'charcoal_kiln', 'bellows']);
 /** Stellt eine Requisite so auf, wie sie in Valtheris aussieht */
-export const cityVariant = (kind: PropKind, n: number): { variant: number } | null => (THAW.has(kind) ? { variant: THAWED + n } : null);
+export const cityVariant = (kind: PropKind, n: number): { variant: number } | null => (ICED.has(kind) ? { variant: THAWED + n } : null);
 /** Körper für Arten, die in der Zuflucht nur Zierde sind, hier aber im Weg stehen */
 const BODY: Partial<Record<PropKind, number>> = { blocks: 0.8, woodpile: 0.9, sacks: 0.6, boat: 1.1 };
 /** Wie `Stage.put`, für Wegbegleiter: in der Spielart, die zur Stadt passt */
