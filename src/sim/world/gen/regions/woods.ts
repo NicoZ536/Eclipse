@@ -111,10 +111,8 @@ const keys: RoomModule[] = [
 export const woods: RegionGen = {
   glow: ['#ffb35c', '#44e6cf'],
   route: 'organic', base: SOLID.forest, ground: G.grass, gate: 'thorns', fights, keys,
-  chart(p) {
-    const o = PLACES[p.layout]; if (!o) return undefined; if (o.via) chart(p, o.via); if (o.wide) for (const l of p.links) if (l.kind === 'main') l.width = o.wide;
-    return new Map(Object.entries(o.rooms).flatMap(([k, m]) => { const r = p.byKey[k]; return r ? [[r.id, m] as const] : []; }));
-  },
+  chart(p) { const o = PLACES[p.layout]; if (!o) return; if (o.via) chart(p, o.via); if (o.wide) for (const l of p.links) if (l.kind === 'main') l.width = o.wide; },
+  module: (p, r) => PLACES[p.layout]?.rooms[keyOf(p, r)],
   land(c, p) {
     const place = PLACES[p.layout]; if (place) { // Ort eines Auftrags: kein Zufall im Großen
       if (place.fill !== undefined) c.fill.fill(place.fill); place.land?.(c, p); if (place.wild) W.deepWood(c, p); const cuts = cutCourses(c, place.courses ?? []);
