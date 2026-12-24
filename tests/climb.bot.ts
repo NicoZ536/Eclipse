@@ -15,7 +15,7 @@ export interface ClimbOpts { seed?: number; party?: ClassId[]; companion?: 'c_gu
 export function climb(o: ClimbOpts = {}): Climb {
   const w = o.from?.w ?? new World({ ...spec('skychain', o.seed ?? 5), ...(o.day ? { climb: { day: o.day } } : {}) }), list = o.party ?? ['guardian'], heroes = o.from?.heroes ?? list.map((c) => hero(w, c, o.level ?? CHAIN.level, o.gear ?? 1)), skip = new Set<number>(), out: Climb = { w, height: 0, minutes: 0, phase: '', downs: 0, stuck: '', pace: [], events: [], pulls: 0, held: 0, most: 0, foes: [] };
   if (!o.from && list.length === 1 && o.companion !== null) w.addCompanion(heroes[0]!.id, o.companion ?? (list[0] === 'guardian' ? 'c_healer' : 'c_guardian'), o.level ?? CHAIN.level);
-  let last = w.state.run.climb!.height, since = w.state.time, foes = new Set<string>();
+  w.mem.botClimbs = true; /* der Laufbot kehrt sonst am ersten Rastplatz heim */ let last = w.state.run.climb!.height, since = w.state.time, foes = new Set<string>();
   for (let i = 0; i < (o.maxMin ?? 30) * 3600 && w.state.run.phase === 'active'; i++) {
     const c = w.state.run.climb!;
     for (const h of heroes) {

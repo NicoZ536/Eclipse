@@ -53,16 +53,16 @@ Minuten sind Botminuten ohne Pausen. Ein Mensch braucht nach `docs/FORTSCHRITT.m
 
 ## Nebenbefund: ein Kampf ohne Ende
 
-Startwert 4037, Aschelande, Wächter Level 9: Ein Koloss mit dem Merkmal „Blutdurstig“ heilt sich je Treffer um 4,5 % seines Lebens, höchstens einmal je Sekunde. Bei 41.402 Leben sind das 1.863 in der Sekunde, mehr, als ein Held auf diesem Level anrichtet. Er stand über 20 Minuten bei fast vollem Leben, der Raum blieb verschlossen, es blieb nur der Abbruch. Dasselbe Zeitlimit trat noch dreimal auf (Startwert 6111 einmal, 2111 zweimal); die Ursache dort ist nicht untersucht.
+Startwert 4037, Aschelande, Wächter Level 9: Ein Koloss mit dem Merkmal „Blutdurstig“ heilt sich je Treffer um 4,5 % seines Lebens, höchstens einmal je Sekunde. Bei 41.402 Leben sind das 1.863 in der Sekunde, mehr, als ein Held auf diesem Level anrichtet. Er stand über 20 Minuten bei fast vollem Leben, der Raum blieb verschlossen, es blieb nur der Abbruch. Dasselbe Zeitlimit trat noch dreimal auf (Startwert 6111 einmal, 2111 zweimal); die Ursache dort ist nicht einzeln untersucht. **Behoben:** Alle vier Fälle enden nach der Begrenzung der Heilung.
 
 ## Vorschlag, nach Wirkung geordnet
 
 1. **Öffnung an ein Level binden**, solange die Kapitel nicht aktiv sind: Aschelande ab 12, Zitadelle ab 16. Den Mechanismus gibt es schon (`regionFrom` in `src/data/pace.ts`, heute leer). Damit hat jede Klasse mindestens 86 % Aussicht in zwei Anläufen. Bereits Offenes bleibt offen. Mit den Kapiteln erledigt sich das Problem, denn dort kommt man auf Gebietslevel an. Die dort vorgesehenen Werte 9 und 12 wären ohne Kapitel zu niedrig: Sie entsprechen genau der heutigen Ankunft.
-2. **„Blutdurstig“ bei großen Gegnern deckeln**, etwa auf einen Anteil des angerichteten Schadens statt des eigenen Lebens. So kann kein Kampf mehr unendlich dauern.
+2. **„Blutdurstig“ bei großen Gegnern deckeln**, etwa auf einen Anteil des angerichteten Schadens statt des eigenen Lebens. So kann kein Kampf mehr unendlich dauern. **Umgesetzt am 23.12.2026** (Raub höchstens in Höhe des Treffers, dazu ein endlicher Heilvorrat je Gegner); alle vier Fälle enden jetzt, siehe `durchspielen-kapitel.md`.
 3. **Verstärkung des Schattenläufers schon jetzt einschalten.** Allein löst sie das Problem nicht, siehe `docs/FORTSCHRITT.md`.
 4. Erst danach, falls nötig, den Eclipse-Akolythen ansehen. Ab Level 16 ist er kein Hindernis mehr.
 
-Die Vorschläge sind nicht erprobt.
+Vorschlag 2 ist umgesetzt, 1 und 3 entfallen, weil die Kapitel kommen.
 
 ## Grenzen der Messung
 

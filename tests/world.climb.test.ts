@@ -1,6 +1,5 @@
 /** Die Kette hinauf: Karte über viele Startwerte, Zug der Kette, Bolzen, Lasten, Schmiede und die Kette des Tages. */
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), CHAIN_READY: true }));
+import { describe, expect, it } from 'vitest';
 import type { ClassId } from '../src/contracts/ids';
 import type { Actor, LevelMap } from '../src/contracts/sim';
 import { BURDENS, dayBurdens, daySeed, isDay, kindAt, RING, smithAt } from '../src/data/chain';

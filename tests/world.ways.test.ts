@@ -37,7 +37,8 @@ class Ground {
   readonly open: Uint8Array;
   constructor(readonly map: LevelMap, readonly gates: Gates) {
     this.row = map.w * 2;
-    this.open = flood(walkMask(map, BODY, gates), map.w, map.spawn.x, map.spawn.z);
+    const mask = walkMask(map, BODY, gates); this.open = Uint8Array.from(flood(mask, map.w, map.spawn.x, map.spawn.z));
+    for (const l of map.sea?.landings ?? []) flood(mask, map.w, l.x, l.z).forEach((v, i) => { if (v) this.open[i] = 1; });
   }
   cell(p: Pt) { return Math.floor(p.z * 2) * this.row + Math.floor(p.x * 2); }
   middle(cell: number): Pt { return { x: ((cell % this.row) + 0.5) / 2, z: (Math.floor(cell / this.row) + 0.5) / 2 }; }
@@ -64,10 +65,13 @@ class Ground {
 const distance = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.z - b.z);
 const airline = (a: Pt, b: Pt) => Math.abs(a.x - b.x) + Math.abs(a.z - b.z);
 
+/** Wo man losläuft: am Start, im Nebelmeer auch an jedem Anleger, denn dorthin fährt das Boot */
+const starts = (m: LevelMap): Pt[] => [m.spawn, ...(m.sea?.landings ?? [])];
+
 /** Läuft mit echter Kollision vom Start in den Umkreis `d` eines Ziels. Liefert, was daran hindert, sonst null. */
 function walk(g: Ground, to: Pt, d: number): string | null {
   const goals = g.around(to, d); if (!goals.length) return 'kein Weg ab Start';
-  const steps = g.steps(goals), gates = g.gates.map((q, id) => ({ ...q, id })), body = { x: g.map.spawn.x, z: g.map.spawn.z, vx: 0, vz: 0, kx: 0, kz: 0, radius: BODY };
+  const steps = g.steps(goals), gates = g.gates.map((q, id) => ({ ...q, id })), from = starts(g.map).flatMap((p) => (p === g.map.spawn ? [p] : g.around(p, 2).map((c) => g.middle(c)))).filter((p) => steps[g.cell(p)]! >= 0).sort((p, q) => steps[g.cell(p)]! - steps[g.cell(q)]!)[0] ?? g.map.spawn, body = { x: from.x, z: from.z, vx: 0, vz: 0, kx: 0, kz: 0, radius: BODY };
   let at = g.cell(body); if (steps[at]! < 0) return 'Start liegt neben dem Weg';
   while (steps[at]! > 0) {
     at = [1, -1, g.row, -g.row].map((o) => at + o).find((n) => steps[n] === steps[at]! - 1)!;
@@ -87,7 +91,7 @@ function duties(m: LevelMap): string[] {
   const boss = m.rooms.find((r) => r.type === 'boss')!, keys = m.rooms.filter((r) => r.tags.includes('key')), closed = m.gates.filter((g) => g.closed), bad: string[] = [];
   const before = new Ground(m, closed), after = new Ground(m, closed.filter((g) => g.roomId !== boss.id));
   const check = (g: Ground, name: string, to: Pt, d: number) => { const why = walk(g, to, d); if (why) bad.push(`${m.seed} ${name}: ${why}`); };
-  if (keys.length !== 2) bad.push(`${m.seed}: ${keys.length} Siegelräume`);
+  if (keys.length !== (m.sea ? 3 : 2)) bad.push(`${m.seed}: ${keys.length} Siegelräume`);
   // Aufstellung wie World.addPlayer: zwei Reihen zu zwei, die zweite hinter der ersten
   const back = Math.cos(m.spawn.facing) > 0 ? -1.4 : 1.4;
   for (const [i, x, z] of [[2, 1.4, 0], [3, 0, back], [4, 1.4, back]] as const) check(before, `Startplatz ${i}`, { x: m.spawn.x + x, z: m.spawn.z + z }, 1);

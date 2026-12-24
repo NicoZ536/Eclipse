@@ -12,6 +12,7 @@ import { seedMeta } from '../../src/meta/common';
 import { inWorldOf } from '../../src/meta/worlds';
 import { seal } from '../../src/meta/saving/envelope';
 import { stampFormat } from '../../src/meta/saving/format';
+import type { MorningBrief } from '../../src/net/morning';
 import { FAULT } from '../fault';
 import type { Worn } from '../rooms/backend';
 import { heroOf } from '../rooms/hero';
@@ -20,7 +21,7 @@ import { type Saves, checkEnvelope } from './saves';
 
 export interface RunStart { /** zufällig, eindeutig */ id: string; region: RegionId; difficulty: DifficultyId; seed: number; players: { accountId: number; characterId: string }[] }
 /** Was ein Spieler aus einem Lauf mitnimmt. `left`: selbst gegangen, zählt wie ein Abbruch · `disconnected`: Trennung oder Ende des Dienstes, alles Gefundene bleibt */
-export interface RunShare { run: Pick<RunState, 'time' | 'cleared' | 'secrets' | 'bossDown' | 'fires' | 'frozen' | 'doors' | 'doorsClean' | 'tricked' | 'quest' | 'tracks' | 'hunted' | 'climb'>; loot: RunPlayerLoot; /** Geschichts-Ereignisse in ihrer Reihenfolge */ story: string[]; /** Taten aller Beteiligten; fehlt in Einträgen aus älteren Fassungen */ party?: RunDeed[]; outcome: 'victory' | 'failed' | 'left' | 'disconnected' }
+export interface RunShare { run: Pick<RunState, 'time' | 'cleared' | 'secrets' | 'bossDown' | 'fires' | 'frozen' | 'doors' | 'doorsClean' | 'tricked' | 'quest' | 'tracks' | 'hunted' | 'cranks' | 'scorched' | 'climb' | 'sea' | keyof MorningBrief | 'bells' | 'heard' | 'through'>; loot: RunPlayerLoot; /** Geschichts-Ereignisse in ihrer Reihenfolge */ story: string[]; /** Taten aller Beteiligten; fehlt in Einträgen aus älteren Fassungen */ party?: RunDeed[]; outcome: 'victory' | 'failed' | 'left' | 'disconnected' }
 /** Abgelegte Beute eines offenen Laufs; `final` = Endstand, sonst Zwischenstand */ type KeptShare = RunShare & { final?: true };
 interface ResultRow { run_id: string; account_id: number; character_id: string; state: 'open' | 'booked'; payload: string | null; summary: string | null; rev: number | null; region: RegionId; difficulty: DifficultyId; seed: number; ended_at: number | null }
 

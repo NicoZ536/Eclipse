@@ -1,6 +1,7 @@
 import { hash2, Rng } from '../../../core/rng';
 import { SOLID } from '../../../contracts/ids';
 import type { Cover } from '../cover';
+import { mesa } from '../field';
 import { along, type BorderKit, type Contour } from './common';
 
 /** Füllungen, deren Rand man an der Fläche selbst erkennt */
@@ -14,16 +15,17 @@ interface Stop { x: number; z: number; nx: number; nz: number; fill: number }
  * Randmodellen mit niedrigen Stücken der gleichen Machart – Erdwall, Brüstung, Schutt, Fels. Unabhängig von der Detailstufe.
  */
 export function sealEdges(b: BorderKit, lines: Contour[], cover: Cover) {
-  const { c } = b, r = new Rng(hash2(c.map.seed, 0x5ea1)), { w, h } = c.map, solid = c.map.solid, bare = c.theme.id === 'ashlands' || c.theme.id === 'citadel';
+  const { c } = b, r = new Rng(hash2(c.map.seed, 0x5ea1)), { w, h } = c.map, solid = c.map.solid, bare = c.theme.id === 'ashlands' || c.theme.id === 'citadel', dry = c.theme.id === 'lightsands';
   const things = c.map.interactables.filter((i) => i.kind !== 'breakable' && c.field.sdAt(i.x, i.z) > -2), clear = (x: number, z: number, d: number) => things.every((i) => Math.hypot(i.x - x, i.z - z) > (i.kind === 'ice_door' ? d + 1.2 : d));
   const put = (kind: string, x: number, z: number, rot: number, scale: number, o: { variant?: number; sy?: number; y?: number } = {}) => { const p = { kind, variant: r.int(0, 999), x, z, rot, scale, y: Math.max(0, c.field.heightAt(x, z)) - 0.03, ...o }; c.place(p); cover.add(p); };
   const small = (s: Stop, len: number) => {
-    const stone = s.fill === SOLID.ruin || s.fill === SOLID.wall, kind = stone ? 'rubble' : s.fill === SOLID.forest && !bare ? r.weighted([{ w: 3, v: 'rock' }, { w: 2, v: 'bt_thicket' }, { w: 1, v: 'stump' }]) : 'rock', k = Math.min(1.25, Math.max(0.8, len / 1.1)) * r.range(0.95, 1.1), off = 0.42 * k;
+    const stone = s.fill === SOLID.ruin || s.fill === SOLID.wall, kind = stone ? 'rubble' : dry ? (r.chance(0.6) ? 'bt_drift' : 'rock') : s.fill === SOLID.forest && !bare ? r.weighted([{ w: 3, v: 'rock' }, { w: 2, v: 'bt_thicket' }, { w: 1, v: 'stump' }]) : 'rock', k = Math.min(1.25, Math.max(0.8, len / 1.1)) * r.range(0.95, 1.1), off = 0.42 * k;
     put(kind, s.x + s.nx * off, s.z + s.nz * off, kind === 'bt_thicket' ? Math.atan2(-s.nx, -s.nz) : r.range(0, 6.28), k);
   };
   const wide = (s: Stop, len: number) => {
     const rot = Math.atan2(-s.nx, -s.nz) + r.range(-0.06, 0.06), at = (off: number) => [s.x + s.nx * off, s.z + s.nz * off] as const;
-    if (s.fill === SOLID.forest) { const k = Math.min(1.15, Math.max(0.72, len / 2.4)); put('bt_bank', ...at(0.5 * k), rot, k, { sy: r.range(1, 1.2) }); }
+    if (dry && (s.fill === SOLID.forest || (s.fill === SOLID.cliff && mesa(s.x, s.z) <= 0.5))) { const k = Math.min(0.95, Math.max(0.5, len / 3.6)); put('bd_dune', ...at(0.95 * k), rot, k, { variant: r.pick([0, 2]), sy: k * r.range(0.9, 1.2), y: -0.05 }); }
+    else if (s.fill === SOLID.forest) { const k = Math.min(1.15, Math.max(0.72, len / 2.4)); put('bt_bank', ...at(0.5 * k), rot, k, { sy: r.range(1, 1.2) }); }
     else if (s.fill === SOLID.cliff) { const k = Math.min(1.1, Math.max(0.6, len / 2.7)); put('bc_wall', ...at(0.5), rot, k, { variant: r.int(4, 5), sy: r.range(0.42, 0.62), y: -0.02 }); }
     else if (s.fill === SOLID.ruin && r.chance(0.45)) { const k = Math.min(1.1, Math.max(0.7, len / 2.2)); put('bh_heap', ...at(0.75 * k), rot, k); }
     else put('bw_seg', ...at(0.42), rot, Math.min(1.15, Math.max(0.6, (len + 0.1) / 2)), { variant: r.weighted([{ w: 2, v: 7 }, { w: 2, v: 8 }, { w: 3, v: 9 }]), sy: s.fill === SOLID.ruin ? r.range(0.62, 0.9) : r.range(0.9, 1), y: -0.04 });

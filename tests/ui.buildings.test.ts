@@ -50,10 +50,10 @@ describe('Reisekarte', () => {
   it('setzt die Nebengebiete so, dass sie nichts überdecken', () => {
     const side = (a: string, b: string) => a in BRANCH || b in BRANCH;
     // halbe Breite und Höhe der Zeichnung
-    const size: Record<string, [number, number]> = { hub: [54, 82], woods: [104, 132], valtheris: [100, 122], sanctum: [94, 136], ashlands: [104, 156], citadel: [98, 122], frostcrown: [86, 148], skychain: [94, 158] };
+    const size: Record<string, [number, number]> = { hub: [54, 82], woods: [104, 132], valtheris: [100, 122], sanctum: [94, 136], ashlands: [104, 156], citadel: [98, 122], frostcrown: [86, 148], lightsands: [96, 138], skychain: [94, 158], mistsea: [100, 130], morningland: [104, 138], undercity: [112, 118] };
     for (const l of [WIDE, TALL]) { const rect = PLACES.map((r) => { const p = l.places[r], [w, h] = size[r]!; return { r, x0: p.x - w! * p.k, x1: p.x + w! * p.k, y0: p.y - h! * p.k, y1: p.y + 8 }; }); rect.forEach((a, i) => rect.slice(i + 1).forEach((b) => { if (!side(a.r, b.r)) return; const over = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), high = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); expect(Math.min(over, high), `${a.r} und ${b.r}, ${l.w}`).toBeLessThan(4); }));
       // Namen auf dem kleinsten Telefon, wo sie im Verhältnis am breitesten sind: halbe Breite, Höhe samt Stufe
-      const name: Record<string, [number, number]> = { hub: [98, 22], woods: [104, 72], valtheris: [92, 72], sanctum: [107, 72], ashlands: [104, 48], citadel: [95, 72], frostcrown: [112, 52], skychain: [72, 72] }, k = l === WIDE ? 1 : 0.87;
+      const name: Record<string, [number, number]> = { hub: [98, 22], woods: [104, 72], valtheris: [92, 72], sanctum: [107, 72], ashlands: [104, 48], citadel: [95, 72], frostcrown: [112, 52], lightsands: [104, 48], skychain: [72, 72], mistsea: [112, 52], morningland: [92, 52], undercity: [98, 72] }, k = l === WIDE ? 1 : 0.87;
       const label = PLACES.map((r) => { const p = l.places[r], [w, h] = name[r]!, y = p.y + (r === 'hub' ? 14 : 26); return { r, x0: p.x - w! * k, x1: p.x + w! * k, y0: y, y1: y + h! * k }; });
       const hit = (a: (typeof label)[number], b: (typeof label)[number]) => Math.min(Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
       label.forEach((a, i) => { for (const b of label.slice(i + 1)) if (side(a.r, b.r)) expect(hit(a, b), `Namen ${a.r} und ${b.r}, ${l.w}`).toBeLessThan(3); for (const b of rect) if (b.r !== a.r && side(a.r, b.r)) expect(hit(a, b), `Name ${a.r} auf ${b.r}, ${l.w}`).toBeLessThan(12); }); }

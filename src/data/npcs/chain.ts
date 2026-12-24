@@ -1,20 +1,21 @@
 /** Was die Bewohner zur Kette hinauf sagen: Aufbruch, Rückkehr und Alltagszeilen. Wird in ./index an die Figuren gehängt. */
-import { CHAIN_READY } from '../stages';
+import { CHAIN_READY, SEA_READY } from '../stages';
 import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
-const FATHER = 'boss_chain_father', GIRL = 'boss_chain_daughter', both = [FATHER, GIRL], idle = { needs: [B.heart], until: both };
+const FATHER = 'boss_chain_father', GIRL = 'boss_chain_daughter', both = [FATHER, GIRL], idle = { needs: [B.keeper], until: both };
 const CHAIN: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   veyra: {
     talks: [
-      talk('talk_veyra_chain', { needs: [B.heart, 'talk_veyra_after_heart'], until: both, later: 'talk_veyra_after_heart' }, {
+      talk('talk_veyra_chain', { needs: [B.keeper, 'talk_veyra_light'], until: both, later: 'talk_veyra_light' }, {
         a: { tone: 'think', text: 'Habt ihr heute Nacht nach oben gesehen? Die Kette der Sonne ist gerissen, aber jede Nacht wächst sie wieder ein Stück nach.', options: [['Warum wächst sie nach?', 'hook']] },
         hook: { tone: 'neutral', text: 'Weil ihr oberes Ende noch am Himmel hängt, an einem großen Nagel. Und weil dort oben jemand sitzt und flickt. Ich höre nachts die Hämmer.', options: [['Was können wir tun?', 'climb']] },
         climb: { tone: 'happy', text: 'Hinaufsteigen und Glieder lösen! Jedes gelöste Glied macht den nächsten Tag ein bisschen länger. Wählt am Portal „Die Kette hinauf“. An jedem Rastplatz könnt ihr wieder heimkehren.', options: [['Dann steigen wir hinauf.']] },
       }),
       talk('talk_veyra_chain_after', { needs: both }, {
         a: { tone: 'happy', text: 'Letzte Nacht habe ich kaum noch Hämmer gehört! Arnulf und Frauke haben euch also geglaubt, dass die Sonne von allein oben bleibt?', options: [['Ja. Karhaz hat sie angelogen.', 'free']] },
-        free: { tone: 'think', text: 'Dann ist es bald vorbei. Ganz aufhören können die beiden erst, wenn der Nagel nachgibt. Bis dahin wächst jede Nacht noch ein kleines Stück.', options: [['Das lösen wir auch noch.', 'sea']] },
-        sea: { tone: 'surprised', text: 'Seht euch oben einmal um, wenn es klar ist. Einer von Brannocs Vorfahren hat gerufen, draußen auf dem Meer brennen Lichter. Dort wohnt doch gar keiner!', options: [['Wir halten die Augen offen.']] },
+        free: { tone: 'think', text: 'Dann ist es bald vorbei. Ganz aufhören können die beiden erst, wenn der Nagel nachgibt. Bis dahin wächst jede Nacht noch ein kleines Stück.', options: [SEA_READY ? ['Das lösen wir auch noch.', 'sea'] : ['Das lösen wir auch noch.']] },
+        // Hinweis auf die nächste Etappe
+        ...(SEA_READY ? { sea: { tone: 'surprised', text: 'Seht euch oben einmal um, wenn es klar ist. Einer von Brannocs Vorfahren hat gerufen, draußen auf dem Meer brennen Lichter. Dort wohnt doch gar keiner!', options: [['Wir halten die Augen offen.']] } } : {}),
       }),
     ],
     idle: [
@@ -24,7 +25,7 @@ const CHAIN: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   },
   brannoc: {
     talks: [
-      talk('talk_brannoc_chain', { needs: [B.heart, 'talk_veyra_chain'], until: both }, {
+      talk('talk_brannoc_chain', { needs: [B.keeper, 'talk_veyra_chain'], until: both }, {
         a: { tone: 'think', text: 'Ihr wollt die Kette hinauf. Dann müsst ihr etwas wissen. Mein Urgroßvater hat sie nicht allein gebaut.', options: [['Wer hat ihm geholfen?', 'kin']] },
         kin: { tone: 'sad', text: 'Sein Bruder Arnulf und dessen Tochter Frauke. Mein Urgroßvater ist gegangen, die beiden nicht. Bei uns zu Hause hat keiner über sie gesprochen.', options: [['Und jetzt hämmern sie da oben?', 'rings']] },
         rings: { tone: 'neutral', text: 'Das kann nur unsere Familie sein, ich erkenne den Takt. An den Gliedern sind Ringe. Haltet euch daran fest, wenn die Kette rasselt. Und seid nicht zu grob zu ihnen.', options: [['Wir geben uns Mühe.']] },
@@ -42,11 +43,11 @@ const CHAIN: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
     ],
   },
   ysolde: {
-    talks: [talk('talk_ysolde_chain', { needs: ['talk_brannoc_chain'], until: both }, {
+    talks: [talk('talk_ysolde_smiths', { needs: ['talk_brannoc_chain'], until: both }, {
       a: { tone: 'happy', text: 'Ich habe alles über die beiden Schmiede herausgesucht! Frauke ist schnell und wirft mit Hämmern. Ihr Vater Arnulf ist langsam, aber seine Schläge gehen im Kreis um ihn herum.', options: [['Und wie besiegen wir sie?', 'trick']] },
       trick: { tone: 'think', text: 'Mit ihrer eigenen Kette! Wenn sie daran ziehen, haltet ihr euch alle an den Ringen fest. Dann reißt es sie selbst um, und ihr könnt zuschlagen.', options: [['Alle zugleich festhalten. Gut!']] },
     })],
-    idle: [{ needs: [B.heart], tone: 'think', text: 'Frauke hat oben an der Kette ein Arbeitsbuch geführt. Sieben Seiten müssen es sein. Bringt mir jede, die ihr findet!' }],
+    idle: [{ needs: [B.keeper], tone: 'think', text: 'Frauke hat oben an der Kette ein Arbeitsbuch geführt. Sieben Seiten müssen es sein. Bringt mir jede, die ihr findet!' }],
   },
   maera: {
     talks: [talk('talk_maera_chain', { needs: both }, {

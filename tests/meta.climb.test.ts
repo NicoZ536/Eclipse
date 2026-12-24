@@ -1,6 +1,5 @@
 /** Die Kette hinauf im Spielstand: Bestmarke, Tageslohn, Verluste, alte und beschädigte Stände. */
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), CHAIN_READY: true }));
+import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import type { ClimbState, RunState } from '../src/contracts/sim';
 import { CHAIN } from '../src/data/chain';
@@ -19,7 +18,7 @@ const loot = () => ({ xp: 500, resources: { gold: 1000 }, items: [], kills: 40, 
 const ran = (height: number, o: Partial<ClimbState> = {}): RunState => ({ phase: 'active', regionId: 'skychain', difficulty: 'wanderer', seed: 1, time: 500, cleared: [], secrets: 0, climb: { height, burdens: [], rest: true, smiths: 0, ...o } }) as unknown as RunState;
 
 describe('Kette im Spielstand', () => {
-  it('öffnet sich mit dem Herz der Eclipse', () => { const { p } = fresh(); updateUnlocks(p, 30); expect(p.story.unlockedRegions).not.toContain('skychain'); for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'] as const) p.story.bosses[b] = 'wanderer'; updateUnlocks(p, 30); expect(p.story.unlockedRegions).toContain('skychain'); });
+  it('öffnet sich, sobald Nesrin besiegt ist', () => { const { p } = fresh(); updateUnlocks(p, 30); expect(p.story.unlockedRegions).not.toContain('skychain'); for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'light_keeper'] as const) p.story.bosses[b] = 'wanderer'; updateUnlocks(p, 30); expect(p.story.unlockedRegions).toContain('skychain'); });
   it('die Höhe zählt auch nach einer Niederlage, die Bestmarke fällt nie', () => {
     const { p, c } = fresh(), a = applyRunResult(p, c, ran(8), loot(), false); expect(a.climb).toMatchObject({ height: 8, best: 8, record: true }); const b = applyRunResult(p, c, ran(5), loot(), true); expect(b.climb).toMatchObject({ height: 5, best: 8, record: false }); expect(climbOf(p)).toEqual({ best: 8 }); expect(b.unlocked.some((t) => t.includes('Bestmarke'))).toBe(false);
     expect(applyRunResult(p, c, ran(0), loot(), false).climb).toBeUndefined();

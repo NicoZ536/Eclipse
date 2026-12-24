@@ -17,7 +17,7 @@ const INK = '#160f24', RIM = 13, /** Maskenpunkte je Zelle und Richtung */ GRAIN
 /** Lavierung je Boden bzw. Umgebung: Rot, Grün, Blau, Deckkraft */
 const WASH: Record<number, [number, number, number, number]> = {
   [GROUND.grass]: [126, 142, 84, 0.42], [GROUND.path]: [190, 150, 84, 0.42], [GROUND.stone]: [138, 134, 130, 0.4], [GROUND.dirt]: [166, 130, 80, 0.42], [GROUND.shallow]: [84, 140, 166, 0.55], [GROUND.ash]: [112, 104, 100, 0.45],
-  [GROUND.tile]: [156, 146, 126, 0.42], [GROUND.corrupted]: [122, 84, 172, 0.5], [GROUND.moss]: [104, 132, 74, 0.5], [GROUND.ember]: [204, 96, 48, 0.55], [GROUND.wood]: [160, 112, 66, 0.48],
+  [GROUND.tile]: [156, 146, 126, 0.42], [GROUND.corrupted]: [122, 84, 172, 0.5], [GROUND.moss]: [104, 132, 74, 0.5], [GROUND.ember]: [204, 96, 48, 0.55], [GROUND.wood]: [160, 112, 66, 0.48], [GROUND.field]: [206, 168, 84, 0.46],
 };
 const RIM_WASH: Record<number, [number, number, number, number]> = { [SOLID.water]: [74, 126, 156, 0.5], [SOLID.lava]: [204, 78, 36, 0.55], [SOLID.void]: [44, 36, 78, 0.5], [SOLID.forest]: [92, 112, 74, 0.26], [SOLID.cliff]: [120, 106, 88, 0.24], [SOLID.wall]: [110, 100, 92, 0.3], [SOLID.ruin]: [126, 114, 98, 0.24] };
 const PROP: Partial<Record<PropKind, [SymbolId, number]>> = {

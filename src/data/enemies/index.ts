@@ -5,7 +5,10 @@ import { Abilities, Enemies, Summons, reg } from '../../sim/registry';
 import { foe } from './abilities';
 import './frostcrown';
 import './chain';
+import './morningland';
+import './undercity';
 import './soldiers';
+import './mistsea';
 
 type Row = Omit<EnemyDef, 'id' | 'name' | 'desc' | 'family' | 'role' | 'brain' | 'scale' | 'armor' | 'keep'> & Partial<Pick<EnemyDef, 'scale' | 'armor' | 'keep' | 'brain'>>;
 const e = (id: EnemyId, name: string, desc: string, family: EnemyDef['family'], role: EnemyDef['role'], r: Row): EnemyDef => ({ id, name, desc, family, role, brain: id, scale: 1, armor: 8, keep: 1.4, ...r });

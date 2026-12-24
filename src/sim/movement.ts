@@ -2,7 +2,7 @@ import type { Actor, Gate, LevelMap } from '../contracts/sim';
 import type { World } from './World';
 import { clamp, turnTowards, hypot } from '../core/math';
 import { Enemies } from './registry';
-import { bodiesNear, bodyAt, bodyDist, GIANT, lintelsOf } from './colliders';
+import { bodiesNear, bodyAt, bodyDist, GIANT, lintelsOf, looseOf } from './colliders';
 
 export function solidAt(map: LevelMap, x: number, z: number): boolean {
   const cx = Math.floor(x), cz = Math.floor(z);
@@ -37,6 +37,7 @@ export function resolveAt(map: LevelMap, gates: readonly Gate[], x: number, z: n
       for (let i = 0; i < near.length; i++) { const b = near[i]!, t = bodyAt(b, x, z), px = b.x + b.dx * t, pz = b.z + b.dz * t, dx = x - px, dz = z - pz, rr = r + b.r; if (dx * dx + dz * dz > rr * rr * NEAR) continue; const d = hypot(dx, dz); if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 0; x = k ? px + dx * k : px + rr; z = k ? pz + dz * k : pz; } }
       if (!more) break;
     }
+    for (let i = 0, loose = looseOf(map); i < loose.length; i++) { const b = loose[i]!, dx = x - b.x, dz = z - b.z, d = hypot(dx, dz), rr = r + b.r; if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 0; x = b.x + (k ? dx * k : rr); z = b.z + dz * k; } }
     for (let i = 0; i < gates.length; i++) { const g = gates[i]!; if (!g.closed) continue;
       const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), dx = x - g.x, dz = z - g.z, along = clamp(dx * ux + dz * uz, -g.len / 2, g.len / 2);
       const nx = g.x + ux * along, nz = g.z + uz * along, ex = x - nx, ez = z - nz, d = hypot(ex, ez), rr = r + 0.3;
@@ -72,7 +73,7 @@ export function blocksShot(w: World, x: number, z: number, r = 0.1): boolean {
   const cx = Math.floor(x), cz = Math.floor(z), m = w.map;
   if (cx < 0 || cz < 0 || cx >= m.w || cz >= m.h) return true;
   const i = cz * m.w + cx; if (m.solid[i] === 1) { const f = m.fill[i]; if (f !== 1 && f !== 5 && f !== 6) return true; }
-  const near = bodiesNear(m, x, z), gates = w.state.gates; for (let i = 0; i < near.length; i++) if (near[i]!.cover && bodyDist(near[i]!, x, z) < r) return true;
+  const near = bodiesNear(m, x, z), gates = w.state.gates; for (let i = 0; i < near.length; i++) if (near[i]!.cover && bodyDist(near[i]!, x, z) < r) return true; for (let i = 0, loose = looseOf(m); i < loose.length; i++) if (bodyDist(loose[i]!, x, z) < r) return true;
   for (let i = 0; i < gates.length; i++) { const g = gates[i]!; if (!g.closed) continue; const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), dx = x - g.x, dz = z - g.z, al = dx * ux + dz * uz; if (Math.abs(al) < g.len / 2 && Math.abs(dx * uz - dz * ux) < 0.4) return true; }
   return false;
 }
@@ -83,13 +84,13 @@ export interface MoveInputs { vx: number; vz: number; kx: number; kz: number }
 export function moveActors(w: World, dt: number) {
   const list = w.state.actors;
   for (const a of list) {
-    if (a.dead) continue;
+    if (a.dead || seated(a)) continue;
     integrate(w.map, w.state.gates, a, dt);
   }
   // Weiche Trennung: Akteure überlappen nicht, Spieler werden von Gegnern nicht geschoben, Verbündete weichen aus.
   const near = w.grid.take();
   for (const a of list) {
-    if (a.dead || a.downed || a.y > 1 || veiled(a)) continue;
+    if (a.dead || a.downed || a.y > 1 || veiled(a) || seated(a)) continue;
     const n = w.grid.collect(a.x, a.z, a.radius + 2, near);
     for (let i = 0; i < n; i++) {
       const b = near[i]!; if (b.id <= a.id || b.dead || b.downed || b.y > 1) continue;
@@ -103,6 +104,8 @@ export function moveActors(w: World, dt: number) {
   }
   w.grid.give(near);
 }
+/** Wer im Boot sitzt, bewegt sich mit ihm (world/sea) */
+function seated(a: Actor) { if (a.team !== 'heroes') return false; const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === 'aboard') return true; return false; }
 /** Unsichtbare Gegner sind auch nicht im Weg, sonst liefe man gegen Luft. */
 function veiled(a: Actor) { if (a.team !== 'foes') return false; const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === 'invisible') return true; return false; }
 const yields = (a: Actor) => a.kind === 'companion' || a.kind === 'summon';

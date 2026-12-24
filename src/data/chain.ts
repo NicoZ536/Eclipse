@@ -26,7 +26,8 @@ export const smithAt = (leg: number): SmithId => (leg % 2 ? 'chain_father' : 'ch
 
 // ------------------------------------------------------------ Kette des Tages
 /** Auftragskennung, mit der das Portal die Kette des Tages meint */ export const DAILY = 'day';
-/** Aufbruch zur Kette des Tages? */ export const isDaily = (region: string, quest: string | undefined) => region === 'skychain' && quest === DAILY;
+/** Verlangt dieser Aufbruch die Kette des Tages? Tag, Startwert und Lasten bestimmt dann der Server, nie der Browser. */
+export const asksDay = (region: string, quest: unknown): boolean => CHAIN_READY && region === 'skychain' && quest === DAILY;
 export const isDay = (s: unknown): s is string => typeof s === 'string' && /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s);
 /** Schneller als so viele Sekunden je Glied schafft es niemand; darunter stimmt etwas nicht */ export const FASTEST = 8;
 /** Kalendertag in Weltzeit, damit er überall zugleich wechselt */

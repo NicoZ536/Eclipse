@@ -9,6 +9,7 @@ import { Rng, hash2 } from '../core/rng';
 import { clamp, dist2, hypot } from '../core/math';
 import { Classes, Companions, DialogHandlers, Enemies, Summons } from './registry';
 import { ActorGrid } from './spatial';
+import { syncLoose } from './colliders';
 import { moveActors, isFree, pathClear, solidAt } from './movement';
 import { generateLevel } from './world/generator';
 import { updateDirector, initDirector, scaleEnemy } from './world/director';
@@ -77,6 +78,7 @@ export class World {
     const s = this.state;
     s.tick++; s.time += dt;
     if (s.run.phase === 'active') s.run.time += dt; else if (s.run.phase !== 'hub') s.run.endT += dt;
+    syncLoose(this.map, s.interactables);
     for (const a of s.actors) { a.px = a.x; a.pz = a.z; a.pf = a.facing; }
     for (const p of s.projectiles) { p.px = p.x; p.pz = p.z; }
     this.grid.rebuild(s.actors);

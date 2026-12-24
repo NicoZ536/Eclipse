@@ -1,3 +1,4 @@
+import { REGION_GATE, type FlagGate } from '../src/data/regions';
 import { CHAIN_READY } from '../src/data/stages';
 import { describe, expect, it } from 'vitest';
 import { BOSSED, setupFor, spec, world } from './helpers';
@@ -12,6 +13,7 @@ import { ENDING, ENDING_AGAIN } from '../src/data/story/ending';
 import { REGION_TEXT, bossLine, type BossMoment } from '../src/data/story/regions';
 import { isCore, waitFlag, type TalkDef } from '../src/data/story/types';
 import { REGION_FROM } from '../src/data/pace';
+import { LIGHT } from '../src/data/stages';
 import { COMPANION_LINES } from '../src/data/story/companions';
 import { REST, VISIONS } from '../src/data/story/visions';
 import { arrivalLine, endingFor, hasNews, openTalk, openVision, readLore } from '../src/sim/world/talk';
@@ -140,7 +142,7 @@ describe('Feuer, Fundstücke und Ende', () => {
   it('zeigt Visionen der Reihe nach und danach Ruheszenen', () => {
     const { w, p } = hub(); w.drain(); expect(hasNews(w, p.id, 'fire')).toBe(true); openVision(w, p.id); expect(flagsIn(play(w, p.id, first).events)).toEqual(['vision_rescue']); expect(hasNews(w, p.id, 'fire')).toBe(false);
     openVision(w, p.id); const r = play(w, p.id, first); expect(r.seen.length).toBe(1); expect(flagsIn(r.events)).toEqual([]);
-    for (const b of BOSS_FLAGS) { story(w, p.id, b); w.drain(); expect(hasNews(w, p.id, 'fire'), b).toBe(true); for (let i = 0; i < 2; i++) { openVision(w, p.id); play(w, p.id, first); } expect(hasNews(w, p.id, 'fire'), b).toBe(false); }
+    for (const b of BOSS_FLAGS.filter((f) => EXPEDITION_REGIONS.some((r) => f === `boss_${Regions.get(r).boss}`) /* Bosse ausgeschalteter Etappen trifft niemand */)) { story(w, p.id, b); w.drain(); expect(hasNews(w, p.id, 'fire'), b).toBe(true); for (let i = 0; i < 2; i++) { openVision(w, p.id); play(w, p.id, first); } expect(hasNews(w, p.id, 'fire'), b).toBe(false); }
   });
   it('gibt Fundstücke in Reihenfolge aus und wiederholt danach Bekanntes', () => {
     for (const region of ['hub', ...EXPEDITION_REGIONS] as RegionId[]) {
@@ -168,7 +170,7 @@ describe('Feuer, Fundstücke und Ende', () => {
 
 describe('Regionen und Bosse', () => {
   it('begrüßen je nach Fortschritt', () => {
-    for (const r of ['hub', ...EXPEDITION_REGIONS] as RegionId[]) { const a = arrivalLine(hub([], r).w), b = arrivalLine(hub([...BOSS_FLAGS, 'boss_chain_father', 'boss_chain_daughter'] as never, r).w); expect(a).toBeTruthy(); expect(b).toBeTruthy(); expect(a!.text).not.toBe(b!.text); for (const c of COMPANION_IDS) expect(arrivalLine(hub([], r).w, c)!.text).toBe(COMPANION_LINES[c].arrival[r].text); }
+    for (const r of ['hub', ...EXPEDITION_REGIONS] as RegionId[]) { const a = arrivalLine(hub([], r).w), b = arrivalLine(hub([...BOSS_IDS.map((b) => `boss_${b}`), 'boss_chain_father', 'boss_chain_daughter'] as never, r).w); expect(a).toBeTruthy(); expect(b).toBeTruthy(); expect(a!.text).not.toBe(b!.text); for (const c of COMPANION_IDS) expect(arrivalLine(hub([], r).w, c)!.text).toBe(COMPANION_LINES[c].arrival[r].text); }
     expect(arrivalLine(new World(spec('hub')))!.text).toBe(ARRIVAL.hub[0]!.text); for (const r of EXPEDITION_REGIONS) expect(REGION_TEXT[r], r).toBeTruthy();
   });
   it('Reesa wird nur angekündigt, solange das Gespräch mit ihr noch bevorsteht', () => {
@@ -201,7 +203,7 @@ describe('Handlung', () => {
   });
   it('schickt den Spieler erst zu Reesa und danach ins nächste Gebiet', () => {
     for (let k = 0; k <= BOSS_FLAGS.length; k++) {
-      const { w, p } = hub(BOSS_FLAGS.slice(0, k)), npc = w.state.interactables.find((i) => i.data.npc === 'veyra')!, wait = () => { for (let i = 0; i < 90; i++) w.step(1 / 30); };
+      const { w, p } = hub([...BOSS_FLAGS.slice(0, k), ...(BOSSED[k] && typeof REGION_GATE[BOSSED[k]!] === 'object' ? (REGION_GATE[BOSSED[k]!] as FlagGate).flags : [])]), npc = w.state.interactables.find((i) => i.data.npc === 'veyra')!, wait = () => { for (let i = 0; i < 90; i++) w.step(1 / 30); };
       wait(); expect(w.state.run.objective, `${k}`).toBe('Sprecht mit Reesa am Portal'); expect(w.state.run.goal).toEqual({ x: npc.x, z: npc.z });
       const said: string[] = []; w.drain(); while (hasNews(w, p.id, 'veyra')) { openTalk(w, p.id, 'veyra'); said.push(...play(w, p.id, first).seen.map((d) => d.text)); }
       const next = BOSSED[k]; wait(); if (next) { const name = Regions.get(next).name.replace(/^D/, 'd'); expect(w.state.run.objective).toBe(`Geht durch das Portal in ${name}`); if (k) expect(said.join(' ')).toContain(Regions.get(next).name); } else expect(w.state.run.objective).toMatch(CHAIN_READY ? /steigt die Kette hinauf/ : /besiegt die Bosse noch einmal/);
@@ -226,3 +228,4 @@ it('nennt in der leeren Zuflucht keinen Auftrag, mit der Ankunft sofort den rich
   const w = new World(spec('hub')); expect(w.state.run.objective).toBe('');
   w.addPlayer(setupFor('guardian', { story: [] })); w.step(); expect(w.state.run.objective).toBe('Sprecht mit Reesa am Portal');
 });
+it('nach dem Boss eines Nebengebiets spricht niemand von einem Splitter', () => { for (const [id, l] of Object.entries(COMPANION_LINES)) for (const r of ['frostcrown', 'morningland'] as const) { expect(l.won[r]?.text, `${id} ${r}`).toBeTruthy(); expect(l.won[r]!.text).not.toMatch(/Splitter/); } });

@@ -1,7 +1,7 @@
 # Die Kette hinauf – Arbeitsblatt für Etappe 5
 
 Verbindlich für alle, die an E5 bauen. Geschichte: `INHALTE.md`, Abschnitt 3, E5. Texte: `SCHREIBSTIL.md` und `GESCHICHTE.md`. Stil: `GRAFIKSTIL.md`.
-Schalter: `ON.chain` in `src/data/stages.ts`, bis zur Abnahme aus. Alles gilt allein mit Begleiter bis zu viert.
+Schalter: `CHAIN_READY` in `src/data/stages.ts` (Etappe 5), bis zur Abnahme aus. Alles gilt allein mit Begleiter bis zu viert.
 
 ## Die Geschichte in fünf Sätzen
 1. Die Kette ist gerissen, aber jede Nacht wächst sie ein Stück nach, weil ihr oberes Ende noch am Himmel hängt.
@@ -14,7 +14,7 @@ Schalter: `ON.chain` in `src/data/stages.ts`, bis zur Abnahme aus. Alles gilt al
 Arnulf und Frauke stehen auch später noch an ihren Ambossen: Nachts zwingt die Kette sie zur Arbeit, tagsüber sind sie frei. Das sagen sie selbst.
 
 ## Ablauf für den Spieler
-1. **Freischaltung:** Sieg über das Herz der Eclipse (`REGION_GATE`). Reesa erzählt, dass es abends wieder dunkel wird, und Brannoc, wer oben sitzt.
+1. **Freischaltung:** Sieg über Nesrin, die Lichtwärterin (`REGION_GATE`); die Kette folgt auf Etappe 4. Reesa erzählt, dass es abends wieder dunkel wird, und Brannoc, wer oben sitzt.
 2. **Aufbruch am Portal:** „Aufsteigen“ (jede Nacht andere Glieder) oder „Kette des Tages“ (für alle dieselbe, wechselt um Mitternacht UTC).
 3. **Aufstieg:** Rastplatz → vier Kettenglieder → Amboss eines Schmieds → Rastplatz → vier Kettenglieder → Amboss → Rastplatz … ohne Ende. Jeder geräumte Platz ist **ein Glied Höhe**.
 4. **Am Rastplatz** wird geheilt, und man entscheidet: heimkehren und alles behalten, oder weiter. Wer weitergeht, wählt vor dem nächsten Abschnitt eine **Last**: Sie macht den Weg schwerer und den Lohn größer.
@@ -75,7 +75,7 @@ An jedem Rastplatz steht etwas, das die Schmiede dort gelassen haben. Je Karte s
 | `chain_winch` | Die Lastwinde | eine Last abstellen oder eine mehr gegen einen Segen für jeden; am festen Tag gesperrt |
 
 ## Steigerung
-Gebietslevel 28 mit Kapiteln, 23 ohne. Je zwei Glieder steigt das Level der Gegner um eins, höchstens um acht; daran hängt auch die Beute. Ab dem zwölften Glied haben Gegner je Glied 7 % mehr Leben und verursachen 4,5 % mehr Schaden. Am Rastplatz liegt eine Truhe, ab 10 Gliedern Stufe 3, ab 20 Stufe 4.
+Gebietslevel ein Level über dem Leuchtturm: 30 mit Kapiteln, 25 ohne. Je zwei Glieder steigt das Level der Gegner um eins, höchstens um acht; daran hängt auch die Beute. Ab dem zwölften Glied haben Gegner je Glied 7 % mehr Leben und verursachen 4,5 % mehr Schaden. Am Rastplatz liegt eine Truhe, ab 10 Gliedern Stufe 3, ab 20 Stufe 4.
 
 ## Bestenliste
 Der eigene Stand (beste Höhe, beste Höhe des Tages) gilt je Welt. Die Liste des Tages führt der Server (`server/worker/ladder.ts`): Es zählen nur gemeinsame Aufbrüche vom Portal, die er von Anfang an selbst gerechnet hat, geordnet nach Höhe, dann Zeit. Gezeigt werden nur Spielnamen.

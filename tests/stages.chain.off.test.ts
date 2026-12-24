@@ -1,6 +1,6 @@
 /** Jagdbrett offen, die Kette noch nicht freigeschaltet: Vom Aufstieg ist nirgends etwas zu sehen. */
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), CHAIN_READY: false }));
+vi.hoisted(() => { import.meta.env.VITE_ETAPPEN = '4'; }); // Etappen 1 bis 4 an, der Rest aus
 import '../src/sim/content';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
 import { GOALS } from '../src/data/goals';
@@ -19,7 +19,7 @@ const done = () => { const p = newProfile(), c = newCharacter('Probe', 'guardian
 describe('Kette ausgeschaltet', () => {
   it('Portal, Karte und Freischaltung kennen sie nicht', () => {
     const { p, c } = done(); expect(EXPEDITION_REGIONS).not.toContain('skychain'); expect(PLACES).not.toContain('skychain'); expect(REGION_GATE.skychain).toBeUndefined(); expect(p.story.unlockedRegions).not.toContain('skychain'); expect(canEnter(p, 'skychain', 'wanderer')).toBe(false); expect(nextSteps(p, c).some((s) => HINT.test(s.title + s.text))).toBe(false);
-    for (const l of [WIDE, TALL]) expect(l.w === 1000 || l.w === 600).toBe(true); // das Blatt bleibt so groß wie vorher
+    for (const l of [WIDE, TALL]) expect(l.places.skychain).toEqual({ x: 0, y: 0, k: 1 }); // das Blatt bekommt keinen Platz dafür
   });
   it('Archiv, Ziele und Gespräche nennen sie nicht', () => {
     const { p } = done(); expect(bestiary(p, true).filter((b) => /^link_|^chain_(father|daughter)/.test(b.def.id) || HINT.test(b.def.name)).map((b) => b.def.id)).toEqual([]); expect(loreGroups(p).some((g) => g.region === 'skychain' || HINT.test(g.name))).toBe(false); expect(GOALS.filter((g) => HINT.test(`${g.name} ${g.desc}`)).map((g) => g.id)).toEqual([]); expect(visions(p).some((v) => HINT.test(v.title + v.text.join()))).toBe(false);

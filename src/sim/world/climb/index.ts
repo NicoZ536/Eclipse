@@ -4,6 +4,7 @@
  */
 import type { Actor, BurdenId, DialogOption, MapRoom } from '../../../contracts/sim';
 import type { World } from '../../World';
+import type { Carry } from '../carry';
 import { CHAIN, FASTEST, DAY_BURDEN_AT, HALF, LEG, RING, TOGETHER, BURDENS, burdenOf, dayBurdens, kindAt, smithAt } from '../../../data/chain';
 import { Rng, hash2 } from '../../../core/rng';
 import { damp } from '../../../core/math';
@@ -124,18 +125,19 @@ export function climbObjective(w: World) {
   }
   const rest = c.rest && m.rests > 0; run.objective = m.phase === 'rest' ? 'Ruht euch aus und entscheidet, wie es weitergeht' : rest ? `Steigt weiter oder kehrt heim` : kindAt(r.id) === 'rest' ? `Geht zum Rastplatz` : kindAt(r.id) === 'forge' ? `Geht zum Amboss` : `Steigt zum nächsten Kettenglied`;
 }
-// ------------------------------------------------------------ Umzug auf den Server (world/handover), nur in Ruhe
+// ------------------------------------------------------------ Umzug auf den Server (../carry), nur in Ruhe
 /** Höhe, Lasten und ob die Gruppe seit dem letzten Glied schon gerastet hat; alles Übrige folgt daraus. */
-export function giveClimb(w: World) { const m = mem(w), c = w.state.run.climb!; return { height: c.height, burdens: [...c.burdens], rested: c.height > 0 && c.height % LEG === 0 && kindAt((m.at - (m.phase === 'rest' ? 0 : 1)) % RING) === 'rest', smiths: c.smiths, lull: m.lull ?? 0 }; }
-export function takeClimb(w: World, raw: Record<string, unknown>, time: number) {
+function giveClimb(w: World) { const m = mem(w), c = w.state.run.climb!; return { height: c.height, burdens: [...c.burdens], rested: c.height > 0 && c.height % LEG === 0 && kindAt((m.at - (m.phase === 'rest' ? 0 : 1)) % RING) === 'rest', smiths: c.smiths, lull: m.lull ?? 0 }; }
+function takeClimb(w: World, raw: Record<string, unknown>, time: number) {
   const m = mem(w), c = w.state.run.climb!, n = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) >= 0 ? Math.min(max, v as number) : 0); c.height = n(raw.height, Math.floor(time / FASTEST));
   const legs = Math.floor(c.height / LEG), rested = raw.rested === true && c.height > 0 && c.height % LEG === 0; m.rests = legs - (c.height > 0 && c.height % LEG === 0 && !rested ? 1 : 0); m.at = c.height + m.rests + 1; c.rest = rested || c.height === 0; c.smiths = n(raw.smiths, legs * 2);
   // Am festen Tag stehen die Lasten fest, sonst höchstens eine je Rastplatz und eine je Winde dort
   const given = Array.isArray(raw.burdens) ? raw.burdens : []; c.burdens = c.day ? dayBurdens(c.day).filter((_, k) => m.rests >= DAY_BURDEN_AT[k]!) : BURDENS.map((b) => b.id).filter((b) => given.includes(b)).slice(0, m.rests * 2);
-  m.lull = n(raw.lull, c.height + LEG); m.phase = 'walk'; const from = m.rests * HALF; w.state.run.cleared = Array.from({ length: m.at - 1 - from }, (_, k) => room(w, from + 1 + k).id); // nur der Abschnitt seit dem letzten Rastplatz
+  m.lull = n(raw.lull, c.height + LEG); m.phase = 'walk'; w.mem.keysLeft = 0; const from = m.rests * HALF; w.state.run.cleared = Array.from({ length: m.at - 1 - from }, (_, k) => room(w, from + 1 + k).id); // nur der Abschnitt seit dem letzten Rastplatz
   scale(w); ways(w); const back = room(w, m.at - 1); setRoomGates(w, back.id, false); if (rested) { homeGate(w, back); if (has(w, 'thirst')) for (const i of w.state.interactables) if (i.kind === 'campfire' && i.roomId === back.id) i.data.dry = true; }
 }
 /** Truhe eines Rastplatzes, die beim Umzug mitkommt */
 export const restChest = (w: World, roomId: number, tier: number): boolean => { const c = w.state.run.climb; return !!c?.rest && c.height > 0 && room(w, mem(w).at - 1).id === roomId && tier === restTier(c.height); };
 /** Nächster Raum für Wegweiser und Bots */
 export const climbTarget = (w: World): number => room(w, mem(w).at).id;
+export const climbCarry: Carry = { id: 'climb', run: ['climb'], mem: ['climb', 'rewardBase'], give: (w) => (w.state.run.climb ? giveClimb(w) : null), take(w, _a, raw, time) { if (w.state.run.climb) takeClimb(w, raw, time); } };

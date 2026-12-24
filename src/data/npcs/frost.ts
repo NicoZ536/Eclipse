@@ -4,10 +4,10 @@ import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '
 
 /** Wer Edda als Gast besiegt, bevor er selbst am Herz der Eclipse war, hört davon erst danach: Die Gespräche setzen das Ende voraus. */
 const after = { needs: [B.heart, B.nurse] }, rumor = { needs: [B.heart], until: B.nurse };
-/** Überall taut es, nur am Pass nicht: Reesa bittet die Helden, sobald sie den ersten Morgen gefeiert haben. */
+/** Überall wird es warm, nur am Pass schneit es weiter: Reesa bittet die Helden, sobald sie den ersten Morgen gefeiert haben. */
 const WAY = talk('talk_veyra_frostway', { needs: [B.heart, 'talk_veyra_after_heart'], until: B.nurse }, {
-  a: { tone: 'think', text: 'Seit die Sonne wieder scheint, taut es überall. Nur oben am Pass schneit es weiter, und jeden Morgen liegt der Schnee ein Stück näher bei uns.', options: [['Woran liegt das?', 'edda']] },
-  edda: { tone: 'sad', text: 'Dort oben steht die Frostkrone, die Winterburg von Karhaz. Auf dem Weg dorthin ist seine Tochter Linn erfroren. Ihre Amme Edda sollte auf sie aufpassen. Edda ist längst tot, aber sie holt noch immer jedes Feuer für Linn.', options: [['Und darum wird es dort nicht warm?', 'help']] },
+  a: { tone: 'think', text: 'Seit die Sonne wieder scheint, wird es überall warm. Nur oben am Pass schneit es weiter, und jeden Morgen liegt der Schnee ein Stück näher bei uns.', options: [['Woran liegt das?', 'edda']] },
+  edda: { tone: 'sad', text: 'Dort steht die Frostkrone, die Winterburg von Karhaz. Meine Boten sagen, eine tote Frau löscht da oben jedes Feuer und ruft nach Linn. Das kann nur Edda sein, Linns Amme. Sie war dabei, als das Kind auf dem Pass erfroren ist.', options: [['Und darum wird es dort nicht warm?', 'help']] },
   help: { tone: 'neutral', text: 'Genau. Zündet die Feuer dort oben wieder an und helft Edda, damit sie aufhören kann. Der Schnee ist endlich so weich, dass man durchkommt. Wählt am Portal „Die Frostkrone“.', options: [['Wir sehen nach ihr.']] },
 });
 const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
@@ -19,7 +19,7 @@ const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
       lamp: { tone: 'surprised', text: 'In der brennt noch Feuer aus der Zeit vor der Dunkelheit, hundert Jahre alt! Zeigt sie Ysolde im Archiv. Dort lernt ihr, wie man sie im Kampf benutzt.', options: [['Das machen wir.']] },
     }),
     idle: [
-      { ...rumor, tone: 'neutral', text: 'Bei uns taut es, aber oben am Pass schneit es weiter. Seht in der Frostkrone nach, der Winterburg von Karhaz. Ihr könnt sie jetzt am Portal auswählen.' },
+      { ...rumor, tone: 'neutral', text: 'Bei uns wird es warm, aber oben am Pass schneit es weiter. Seht in der Frostkrone nach, der Winterburg von Karhaz. Ihr könnt sie jetzt am Portal auswählen.' },
       { needs: [B.nurse], tone: 'happy', text: 'Oben in der Frostkrone brennen wieder Lichter. Edda nimmt niemandem mehr das Feuer weg, ich sehe es von hier aus.' },
     ],
   },
@@ -76,7 +76,7 @@ const DOORS_TALK: Record<string, TalkDef> = {
     a: { tone: 'happy', text: 'Ich habe eine Liste gefunden! Acht Häuser, die Karhaz verriegeln ließ: je zwei in den Wäldern, in Valtheris, im Heiligtum und in den Aschelanden.', options: [['Was erwartet uns dort?', 'rule']] },
     rule: { tone: 'neutral', text: 'In jedem steht ein Wärter, und jedes hat eine Eigenart: einen drehenden Boden, Bärenfallen, steigendes Wasser. Lockt den Wärter hinein, dann trifft es ihn selbst!', options: [['Ein guter Rat, danke.']] },
   }),
-  corvin: talk('talk_corvin_doors', { needs: ['door_found', B.nurse, 'talk_corvin_frost'] }, {
+  corvin: talk('talk_corvin_doors', { needs: ['door_freed', B.nurse, 'talk_corvin_frost'] }, {
     a: { tone: 'think', text: 'Ihr befreit Leute aus dem Eis, höre ich. Hat dort jemand zufällig den Namen Falk erwähnt? Ich frage nur aus geschäftlichen Gründen.', options: [['Wer ist Falk?', 'who']] },
     who: { tone: 'sad', text: 'Meine Familie. Meine Großeltern hießen so, und von den anderen haben wir nie wieder etwas gehört. Falls ihr einen findet: Ich habe hier noch Platz am Tisch.', options: [['Wir fragen jeden, den wir finden.']] },
   }),
