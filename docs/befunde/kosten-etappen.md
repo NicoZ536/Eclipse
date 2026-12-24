@@ -56,6 +56,9 @@ Fett: noch über der Grenze. Im Mittel des Kampfes zu viert liegen die neuen Geb
 - **Echte Lichter:** überall vier Punktlichter und eine Sonne mit Schatten. Alle übrigen Lichter der Karte sind in eine Textur gebacken und kosten nichts extra.
 - **Betreten:** Aufbau der Welt am Rechner 1,7 bis 3,9 s in den neuen Gebieten, 2,4 bis 5,1 s in den Hauptgebieten. Das ist die Zeit ohne Helfer und nur zum Vergleich der Gebiete geeignet.
 
+## Rechenzeit
+Himmelskette, abwechselnd alt und neu auf demselben Rechner gemessen: Zeichnen 1,1 bis 1,6 ms statt 1,3 bis 1,9 ms, dafür 0,05 bis 0,1 ms mehr für das Sammeln der Teile. Der Rest schwankt stärker als der Unterschied. Der Gewinn auf dem Hauptfaden ist also klein. Was die gesparten Aufrufe im Grafiktreiber des iPhones bringen, lässt sich hier nicht messen.
+
 ## Zuflucht, Türen und Jagd (nur nachher gemessen)
 | Ort | ruhig | Boss allein | Boss zu viert |
 |---|---|---|---|
@@ -77,6 +80,8 @@ Zwei Runden durch Zuflucht und alle elf Gebiete, 24 Wechsel, je nach vollständi
 
 - **Kein Leck:** In einem eigenen Lauf über fünf Runden (je Zuflucht und sieben Gebiete) blieben ab der zweiten Runde alle Zahlen der Netze gleich.
 - **Ursache des Wachstums:** Gerechnete Figuren blieben für immer liegen, gut 20 MB je Gebiet. Jetzt bleiben höchstens die 72 zuletzt gebrauchten, die gerade niemand trägt; das reicht für alle fünf Hauptgebiete. Die übrigen entstehen beim nächsten Besuch zur Ladezeit neu, wie beim ersten Mal.
+
+Die Tabellen stammen vom Stand vor dem Einmischen von Fassung 42. Danach wurden Himmelskette und Morgenland im Kampf nachgemessen (Aufrufe zu viert 107 → 90 und 118 → 108) und 32 Bilder dieser beiden Gebiete verglichen: alle gleich.
 
 ## Was geändert wurde
 1. **Gemeinsame Stapel für Interaktionsobjekte** (`environment/objects/stock.ts`): Feuerschalen, Kettenringe, Tücher, Glocken, Truhen und alles Übrige zeichneten jedes Teil und jeden Schatten einzeln. Jetzt sind es höchstens zwei Aufrufe und einer für die Schatten. Gilt auch in den Hauptgebieten, nicht in der Zuflucht.
