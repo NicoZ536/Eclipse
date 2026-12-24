@@ -55,7 +55,8 @@ export function beatId(q: QuestSpec, n: number): string | undefined {
   if (q.kind === 'boss' || (q.kind === 'hold' && n > 1)) return undefined; // die letzte Stelle beim Halten ist selbst schon ein Ablauf
   const id = (q.beats ?? questText(q.id)?.beats)?.[n]; return id && id !== 'guard' && QuestBeats.find(id) ? id : undefined;
 }
-export const optsOf = (q: QuestSpec, n: number): BeatOpts => questText(q.id)?.acts?.[n] ?? {};
+/** Angaben des Auftrags zu diesem Ziel. Sie gelten nur für den Ablauf, für den sie geschrieben sind: Prüfungen setzen andere ein */
+export function optsOf(q: QuestSpec, n: number): BeatOpts { const t = questText(q.id); return !q.beats || q.beats[n] === t?.beats?.[n] ? t?.acts?.[n] ?? {} : {}; }
 const memo = (w: World): (Beat | null)[] => w.mem.beats ?? [];
 /** Der Ablauf an Ziel `n` oder null, wenn die Auftragsart den Raum selbst besetzt */
 export const beatAt = (w: World, n: number): Beat | null => memo(w)[n] ?? null;

@@ -20,7 +20,7 @@ import { F, H, NOOKS, Q, SEED, SITES, W, anvilSpot, at, entry, gaze, host, type 
 
 export function generateHub(spec: MapSpec): LevelMap {
   const day = !!spec.dawn, life = day ? 5 : clamp(Math.floor(spec.life ?? 0), 0, 4), m = build((b) => clamp(Math.floor(spec.buildings[b] ?? 0), 0, 3), spec.seed, day);
-  if (!BODIES) { const top = build(() => 3, 0, true); BODIES = bodiesOfHub(build(() => 0, 0, false).props, build(() => 3, 0, false).props, top.props, (bodies) => { makeRoom({ ...top, stages: PLAZA }, { ...top, props: bodies, lights: [] }, { handmade: 2, blocks: seats(), keep: (p) => stands().some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.6) }); }); }
+  if (!BODIES) { const top = build(() => 3, 0, true); BODIES = bodiesOfHub(build(() => 0, 0, false).props, build(() => 3, 0, false).props, top.props, (bodies) => { makeRoom({ ...top, stages: PLAZA }, { ...top, props: bodies, lights: [] }, { handmade: 2, blocks: seats(), keep: (p) => p.kind === 'brazier' /* Feuer stehen, wo man sie sieht: nie hinter einem Schaft */ || stands().some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.6) }); }); }
   m.props = [...embody(m.props, BODIES), ...lotBodies()];
   enliven(m, life); if (day) m.dawn = true;
   // Die Körper stehen für alle gleich; nur Bilder dieser Stufe rücken, bis nichts mehr ineinandersteckt
@@ -28,7 +28,7 @@ export function generateHub(spec: MapSpec): LevelMap {
   const under = m.props.filter((p) => p.hidden), covers = (p: { kind: string; x: number; z: number }) => !SLIM.test(p.kind) && under.some((h) => Math.hypot(p.x - h.x, p.z - h.z) < h.collide + 0.3);
   makeRoom({ ...m, stages: PLAZA }, yard, { handmade: 2.5, pinned: covers, keep: (p) => p.collide > 0 && !p.soft }); m.props = yard.props; m.lights = yard.lights; return m;
 }
-/** Die Mitte des Platzes bleibt frei */ const PLAZA = [{ ...F, r: 10.8 }];
+/** Die Mitte des Platzes und die Runde der Kinder bleiben frei */ const PLAZA = [{ ...F, r: 11.8 }];
 /** Steht neben etwas, verdeckt aber keinen Körper */ const SLIM = /^(lantern|torch|banner|banner_torn|candles|urn|fern|bush|reeds|vines|bones|lamp_line|bunting|laundry)$/;
 /** Körper aller Stufen, einmal je Sitzung gerechnet: Sie hängen von nichts ab */ let BODIES: Shared | null = null;
 function build(level: (b: BuildingId) => number, seed: number, day: boolean): LevelMap {

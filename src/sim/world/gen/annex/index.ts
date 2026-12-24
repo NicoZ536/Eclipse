@@ -13,7 +13,7 @@ import type { GenRoom, Plan } from '../plan';
 import { RoomCtx } from '../stage';
 import { thingSpot } from '../outline';
 import { takenOf } from '../room';
-import { finalize, flood, makeWay, reached, spread, walkMask } from '../validate';
+import { finalize, flood, makeWay, reached, walkMask } from '../validate';
 import { PLACES } from './places';
 
 /** Höhe des Streifens und Platz zum Kartenrand */ export const STRIP = 52;
@@ -36,7 +36,7 @@ export function withDoor(map: LevelMap, want?: DoorId, o: { /** Alle dort sind s
   p.shape?.(ctx); p.dress(ctx);
   c.interactables = c.interactables.filter((i) => hypot(i.x - out.x, i.z - out.z) > 2);
   c.thing('ice_door', out.x, out.z, { rot: Math.PI, radius: 1.2, /* erst nach dem Wärter, siehe win() */ prompt: '', hold: 0.8, roomId: room.id, data: { door: id, exit: true } });
-  spread(c); finalize(c, plan, 'portcullis', p.base);
+  finalize(c, plan, 'portcullis', p.base);
 
   const dz = map.h, grow = (a: Uint8Array, b: Uint8Array) => { const n = new Uint8Array(a.length + b.length); n.set(a); n.set(b, a.length); return n; }, down = <T extends { z: number }>(o: T): T => ({ ...o, z: o.z + dz });
   return {

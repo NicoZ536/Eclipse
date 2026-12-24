@@ -113,8 +113,7 @@ const short = (s: Set<string>) => [...s].slice(0, 2).join(', ') + (s.size > 2 ? 
 function effects(sim: Sources, draw: Sources): Row[] {
   const direct = collect(sim, /fx: ?'([a-z_]+)'/g, /\bfx\([\w.]+, [\w.]+, '([a-z_]+)'/g, /fx: \w+ \? '([a-z_]+)'/g, /fx: \w+ \? '[a-z_]+' : '([a-z_]+)'/g), quoted = collect(sim, /'([a-z_]{3,})'/g), drawn = collect(draw, /(?:^\s*|[{,]\s*)([a-z_]{3,})(?::|\(st\b)/gm);
   // Namen, die als letztes Argument an burst(), beam(), blink() gehen: Das Bild kennt sie, die Simulation nennt sie.
-  const acts = Object.fromEntries(Object.entries(sim).filter(([f]) => !f.includes('world/gen/'))); // Kartenbau löst keine Effekte aus, auch wenn eine Zeichenfunktion `landing` heißt
-  const passed = collect(acts, /(?:burst|reelIn|beam|blink|heroBlink|dashTo|toCenter|leap|strikeAll|landing)\w*\([^\n]*?'([a-z_]{3,})'[^\n']*\)/g); for (const [n, f] of passed) if (drawn.has(n) && quoted.has(n) && !direct.has(n)) direct.set(n, f);
+  const passed = collect(sim, /(?:burst|reelIn|beam|blink|heroBlink|dashTo|toCenter|leap|strikeAll|landing)\w*\([^\n]*?'([a-z_]{3,})'[^\n']*\)/g); for (const [n, f] of passed) if ([...f].some((o) => !o.includes('/world/gen/')) /* dort heißen auch Raumbausteine landing() */ && drawn.has(n) && quoted.has(n) && !direct.has(n)) direct.set(n, f);
   for (const n of [...direct.keys()]) if (ELEMENTS.has(n) || Statuses.find(n) && !drawn.has(n)) direct.delete(n);
   return [...direct].sort(([a], [b]) => a.localeCompare(b)).map(([name, from]) => {
     const ability = Abilities.find(name), cls = ability?.classId, id = name === 'seal_complete' ? 'fallen_guardian' : /enemies/.test([...from].join()) ? undefined : [...from].join().match(/bosses\/(\w+)/)?.[1], b = id && [...BOSS_IDS, ...MINI_BOSS_IDS].includes(id as never) ? boss(id) : undefined, x = new Bench(player(cls ?? 'guardian'), [b ?? actor(9)]); if (b) x.state.run.bossId = 9;

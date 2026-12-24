@@ -76,7 +76,7 @@ export const ashlands: ChapterDef = {
       why: 'Wer durch die Aschelande muss, hat nach einem Tag kein Wasser mehr. Reesa weiß von drei Brunnen an einer verschütteten Straße. Legt sie bitte frei.',
       mark: { look: 'well', prompt: 'Brunnen freilegen', hold: 1.8 },
       goal: 'Legt die Brunnen frei', found: ['Unter der Asche ist Wasser! Zwei Brunnen fehlen noch.', 'Zwei Brunnen sind frei. Einer fehlt noch.', 'Alle Brunnen sind frei. Verlorene haben euch graben hören!'],
-      then: 'Verteidigt den Brunnen', won: 'Alle drei Brunnen haben Wasser, und es läuft sogar wieder die Straße entlang. Niemand muss hier mehr verdursten.',
+      then: 'Verteidigt den Brunnen', won: 'Alle drei Brunnen haben wieder Wasser. Niemand muss hier mehr verdursten.',
     },
     {
       id: 'ash_glass', kind: 'traces', by: 'brannoc', name: 'Glas für die Laternen', what: 'Glutglas', sites: ['q_ash_glass'], beats: ['sleepers', 'falling', 'runner'],
@@ -116,7 +116,7 @@ export const ashlands: ChapterDef = {
       why: 'Drei Geschwister wollten nachsehen, ob vom Bauernhof ihrer Urgroßeltern noch etwas steht. Jetzt sitzen sie in Käfigen, hat Corvin gehört.',
       mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
       goal: 'Befreit die Geschwister', found: ['Das erste der Geschwister ist frei. Zwei fehlen noch.', 'Zwei Geschwister sind wieder zusammen. Eines fehlt noch.', 'Alle drei sind frei. Bringt sie zum alten Wohnhaus!'],
-      then: 'Bringt die Geschwister zum Wohnhaus', won: 'Die Geschwister sind in Sicherheit. Vom Bauernhof steht noch der Schornstein, und er raucht sogar.',
+      then: 'Bringt die Geschwister zum Wohnhaus', won: 'Die Geschwister sind in Sicherheit. Vom Bauernhof steht nur noch der Schornstein.',
     },
     {
       id: 'ash_blessing', kind: 'escort', by: 'maera', name: 'Maera geht mit', what: 'Gräber', sites: ['q_ash_blessing'], beats: ['sleepers', 'clues', 'ally'],

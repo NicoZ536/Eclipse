@@ -17,7 +17,7 @@ import { themeOf } from '../src/render/environment/theme';
 import type { EnvCtx, Placed } from '../src/render/environment/types';
 import { findDef, propGeometry } from '../src/render/props';
 import { qualityFor } from '../src/render/quality';
-import { crowns } from '../src/sim/world/gen/mingle';
+import { crowns, rooted } from '../src/sim/world/gen/mingle';
 import { BAND, C, FLOOR, PERSON, solidOf, weld, type Solid } from '../tools/solid';
 import { allowed } from './overlap.rules';
 
@@ -78,3 +78,11 @@ export function clashes(things: Thing[], raw = false): Clash[] {
 }
 export const tell = (m: LevelMap, c: Clash) => `${m.regionId}/${m.seed} ${name(c.a)} in ${name(c.b)} bei ${c.a.x.toFixed(1)},${c.a.z.toFixed(1)}: ${c.area.toFixed(2)} m², ${(c.vol * 1000).toFixed(0)} l`;
 export const name = (t: Thing) => `${t.group === 'prop' ? '' : t.group + ':'}${t.kind}${t.note ? '(' + t.note + ')' : ''}`;
+/** Was im Gelände steckt: Fläche, auf der Boden, Hang oder Düne mehr als kniehoch im Modell steht. Was in Fels und Wand gehört (`rooted`) oder dort hingestellt wurde, zählt nicht. */
+export function buried(things: Thing[], field: Field): { t: Thing; area: number }[] {
+  const out: { t: Thing; area: number }[] = []; for (const t of things) {
+    if (t.off || (t.group !== 'prop' && t.group !== 'ding' && t.group !== 'figur') || t.kind === 'secret_wall' || t.kind === 'sun_shutter' || t.kind === 'ice_door' || rooted(t.kind)) continue; const S = t.solid, c = Math.cos(t.rot) * t.scale, s = Math.sin(t.rot) * t.scale, y = Math.max(0, t.y), k = Math.min(31, Math.floor((0.35 / t.sy - FLOOR) / BAND)); let area = 0;
+    for (const i of S.cells) { if (!((S.full[i]! >>> k) & 1)) continue; const lx = ((i % S.w) + S.x0 + 0.5) * C, lz = (Math.floor(i / S.w) + S.z0 + 0.5) * C; if (field.heightAt(t.x + lx * c + lz * s, t.z + lz * c - lx * s) > y + 0.4) area += (C * t.scale) ** 2; }
+    if (area > LIMIT.area) out.push({ t, area });
+  } return out;
+}

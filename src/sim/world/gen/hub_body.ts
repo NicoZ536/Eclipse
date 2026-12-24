@@ -24,13 +24,13 @@ export interface Shared { /** nach ihrer ursprünglichen Lage in hub_dress */ bo
  */
 type Poor = readonly [PropKind, number, number, number, number, number];
 const POOR: Partial<Record<PropKind, readonly Poor[]>> = {
-  crate: [['rubble', 0, 0.05, 0.4, 0.85, 1]], brazier: [['stump', 0, 0, 0, 0.6, 0]],
-  tent: [['rubble', -0.75, -1.05, 1, 1, 1], ['rubble', 0.75, -1, 2.2, 1, 2], ['rubble', 0, 0.1, 0, 1.1, 3], ['rubble', -0.75, 1.15, 3, 0.95, 1], ['rubble', 0.75, 1.1, 4.4, 1, 2]],
-  crystal_blue: [['rock', 0, 0, 0, 0.75, 0]], crystal_violet: [['rock', 0, 0, 1, 0.75, 1]], eclipse_shard: [['rock', -0.25, -0.2, 0, 1, 0], ['rock', 0.75, 0.65, 0, 0.7, 1]],
+  crate: [['rubble', 0, 0.05, 0.4, 0.85, 1]], brazier: [['stump', 0, 0, 0, 0.9, 0]],
+  tent: [['rubble', -0.75, -1.05, 1, 1, 1], ['rubble', 0.75, -1, 2.2, 1, 2], ['rubble', 0, 0.1, 0, 1.1, 3], ['rubble', -0.75, 1.1, 3, 1, 1], ['rubble', 0.75, 1.1, 4.4, 1.15, 2]],
+  crystal_blue: [['rock', 0, 0, 0, 0.7, 0]], crystal_violet: [['rock', 0, 0, 1, 0.65, 1]], eclipse_shard: [['rock', 0, 0, 0, 0.95, 0]],
   statue: [['statue_broken', 0, 0, 0, 1, 0]], pillar: [['pillar_broken', 0, 0, 0, 0.7, 3]],
 };
 /** Platzhalter für das, was erst nach dem Sieg über die Eclipse dasteht: gefällte Stämme statt der Festtafel, ein Stein statt Jorens Grab */
-const LATE: Partial<Record<PropKind, readonly Poor[]>> = { table: [['log', 0, -0.42, 0.03, 0.72, 0], ['log', 0, 0.42, -0.04, 0.72, 0]], gravestone: [['rock', 0, 0, 0.3, 0.6, 0]], weapon_rack: [['log', 0, 0, 0.08, 0.8, 0]] };
+const LATE: Partial<Record<PropKind, readonly Poor[]>> = { table: [['log', 0, -0.42, 0.03, 0.72, 0], ['log', 0, 0.42, -0.04, 0.72, 0]], gravestone: [['rock', 0, 0, 0.3, 0.8, 0]], weapon_rack: [['log', 0, 0, 0.08, 0.8, 0]] };
 const DECOR = /^(fern|bush|vines|candles|bones|lantern|torch|banner|banner_torn|urn|mushroom_glow|reeds)$/;
 /** Fackel statt Feuerschale: Das dünne Stück ist dort schon das Bild des Körpers */ const STAND_IN = /^(torch|lantern)$/;
 const near = (a: PropPlacement, b: PropPlacement) => Math.hypot(a.x - b.x, a.z - b.z);
