@@ -37,6 +37,7 @@ export function thingKey(i: Pick<Interactable, 'kind' | 'data'>): string | null 
     case 'npc': case 'lost_soul': return 'person';
     case 'lever': return d.bellows || d.door === 'kiln' ? 'lever_bellows' : 'lever';
     case 'ice_door': return d.exit ? 'ice_door_exit' : 'ice_door';
+    case 'beat': return null; // Dinge der Abläufe sehen aus wie Requisiten, siehe thingSpot
     case 'campfire': return d.prop ? null : 'campfire';
     case 'quest': return d.help ? null : d.look === 'cage' ? 'quest_cage' : d.look === 'arch' ? 'quest_arch' : null;
     default: return i.kind;
@@ -44,7 +45,7 @@ export function thingKey(i: Pick<Interactable, 'kind' | 'data'>): string | null 
 }
 export function thingSpot(i: Pick<Interactable, 'kind' | 'data' | 'x' | 'z' | 'rot'>): Spot | null {
   if (i.kind === 'rune_plate') return { kind: i.kind, x: i.x, z: i.z, rot: 0, scale: 1, shape: slab(2.2, 2.2, true), thing: true }; // flach, aber man muss die Rune sehen
-  const k = thingKey(i), scale = Number(i.data?.scale) || 1, o = k ? THINGS[k] : i.kind === 'quest' && !i.data?.help ? OUTLINES[String(i.data?.look ?? 'rune_stone')]?.[0] : undefined;
+  const k = thingKey(i), scale = Number(i.data?.scale) || 1, o = k ? THINGS[k] : i.kind === 'quest' && !i.data?.help ? OUTLINES[String(i.data?.look ?? 'rune_stone')]?.[0] : i.kind === 'beat' && i.data?.look ? OUTLINES[String(i.data.look)]?.[0] : undefined;
   // Der Käfig dreht seine Lücke zur Kamera, gleich wie er steht
   return o ? { kind: i.kind, x: i.x, z: i.z, rot: k === 'quest_cage' ? Math.PI / 4 : i.rot, scale, shape: decode(o), thing: true } : null;
 }
