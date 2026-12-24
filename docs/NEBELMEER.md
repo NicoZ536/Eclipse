@@ -65,7 +65,7 @@ Vier Orte, sieben Gegner, vier Bosse, zehn Ereignisse, achtzig Raumbausteine, ze
 
 ## Stand
 - [x] Schalter, Kennungen, Kartenbau · [x] Boot und Gezeiten · [x] Gegner · [x] Bosse · [x] Ereignisse, Aufträge, Ziele · [x] Geschichte · [x] Figuren
-- [x] Umgebung · [x] Seekarte und Anzeige · [x] Hafen · [x] Klänge (Stellvertreter, Liste in `INHALTE.md`, Abschnitt 6) · [x] Funde · [ ] Abnahme nach `INHALTE.md` Abschnitt 4, Bericht `befunde/etappe6.md`
+- [x] Umgebung · [x] Seekarte und Anzeige · [x] Hafen · [x] Klänge (Stellvertreter, Liste in `INHALTE.md`, Abschnitt 6) · [x] Funde · [x] Abnahme nach `INHALTE.md` Abschnitt 4, Bericht `befunde/etappe6.md`
 
 ## Wo was liegt
 | Was | Datei |

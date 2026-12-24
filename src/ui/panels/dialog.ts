@@ -30,6 +30,7 @@ const LETTERS_PER_SECOND = 85;
 
 // ---- reine Hilfen (getestet)
 const SPEAKERS: [RegExp, string][] = [
+  [/^Frauke/, 'oar'], [/^Onno/, 'potion'], [/^(Kapitänin Runa|Sönke|Gesche|Harm)/, 'anchor'],
   [/brannoc/i, 'smithy'], [/ysolde/i, 'archive'], [/maera/i, 'sanctuary'], [/corvin|händler|stand ohne hüter/i, 'market'], [/talla/i, 'training'], [/reesa/i, 'portal'],
   [/^vision: der weiße hirsch/i, 'root'], [/^vision|spiegel|obelisk/i, 'eye'], [/orakel/i, 'eye'], [/schrein/i, 'curse'], [/altar|blut/i, 'bleed'], [/würfel/i, 'dice'], [/waage/i, 'market'], [/karawane|feuer|glut|stille/i, 'campfire'], [/brunnen|becken/i, 'wet'],
   [/bote|kette/i, 'lock'], [/schwur/i, 'guardian'], [/seele|geist/i, 'spirit'], [/sonnenhüter|echo|zwei/i, 'duo'], [/eclipse|herz/i, 'eclipse'],
