@@ -3,13 +3,16 @@
  * Ausholen mit eigenem Anlauf (heben, zielen, weben, scharren, pendeln, lauern), Taumeln mit Versuchen aufzustehen, Aufprall beim Sterben, dazu eigene Fassungen einzelner Bewegungen.
  * Vor der Berührung (u um 1) ist jede Überlagerung null: Waffe, Warnfläche und Vorwarnzeit bleiben, wie sie sind.
  */
-import type { ClipSet, MoveSet, Own } from '../anim/clips';
+import type { AnimClip } from '../../../contracts/ids';
+import { variants, type ClipSet, type MoveSet, type Own } from '../anim/clips';
 import { C, type ClipOpt, type Key } from '../anim/pose';
 import { join, type Move } from '../anim/strikes';
+import { family } from '../anim/weight';
 import type { FigureModel } from '../model';
 import type { Builder } from './index';
 import { also, shove, tries, within, type Add } from './bosses_labour';
 import { clamp01, PI, strain, thud } from './midbosses_kit';
+import { seen } from './wardens_a_kit';
 
 const soft = (x: number) => { const t = clamp01(x); return t * t * (3 - 2 * t); };
 /** 0 vor a, 1 zwischen b und c, 0 ab d */ export const bell = (x: number, a: number, b: number, c: number, d: number) => soft((x - a) / (b - a)) * (1 - soft((x - c) / (d - c)));
@@ -55,10 +58,12 @@ export const rake = (k = 1): Add => (p, t, u) => {
 export const tow = (k: number, f = 5.5): Add => (p, t, u) => { const w = bell(u, 1.4, 1.6, 2.3, 2.9) * k, s = Math.sin(t * f); p[C.hip]! += 0.05 * s * w; p[C.hipR + 2]! += 0.05 * s * w; p[C.chest + 1]! += 0.12 * Math.sin(t * f - 0.5) * w; p[C.R]! += 0.1 * Math.sin(t * f - 0.8) * w; p[C.head + 2]! += 0.08 * Math.sin(t * f - 1.2) * w; };
 /** Hält gegen etwas Stärkeres an (Strahl, Wind, Last): wird in Stößen zurückgeschoben und drückt wieder vor. Wirkt von `a` bis `b` in Clipzeit */
 export const brace = (k: number, a = 1.08, b = 1.95, f = 3.4): Add => (p, t, u) => { const w = bell(u, a, a + 0.12, b - 0.12, b) * k, s = Math.sin(t * f) * 0.7 + Math.sin(t * f * 1.73 + 1) * 0.3; p[C.hip + 2]! -= (0.07 + 0.08 * s) * w; p[C.hip + 1]! -= (0.06 + 0.03 * s) * w; p[C.spine]! += 0.06 * s * w; p[C.chest]! -= 0.12 * s * w; p[C.head]! += 0.08 * s * w; p[C.L + 1]! += (0.08 * s + 0.018 * Math.sin(t * 43)) * w; p[C.L + 2]! -= 0.08 * s * w; p[C.chest + 2]! += 0.018 * Math.sin(t * 39) * w; };
+/** Flattern vor dem Sturz */
+export const flit = (k: number): Add => (p, _t, u) => { if (u > 1) return; const w = bell(u, 0.05, 0.3, 0.8, 0.97) * k, s = Math.sin(u * 26); p[C.hip + 1]! += (0.12 * s + 0.1) * w; p[C.hip]! += 0.1 * Math.sin(u * 13) * w; p[C.hipR + 2]! += 0.22 * Math.sin(u * 13) * w; p[C.hipR]! -= 0.2 * w; };
 /** Stich: holt in zwei Zügen aus, beim zweiten rutscht der hintere Fuß weg */
 export const draw = (k = 1): Add => (p, _t, u) => {
   if (u > 1) return; const a = bell(u, 0.14, 0.32, 0.36, 0.52) * k, b = bell(u, 0.5, 0.78, 0.92, 0.985) * k;
-  p[C.R + 2]! += 0.16 * a - 0.1 * b; p[C.L + 2]! += 0.1 * a - 0.05 * b; p[C.hip + 2]! += 0.07 * a - 0.08 * b; p[C.hip + 1]! -= 0.04 * a + 0.1 * b; p[C.fR + 2]! -= 0.1 * b; p[C.chest + 1]! += 0.14 * a - 0.12 * b; p[C.spine]! += 0.05 * a + 0.04 * b; p[C.head]! -= 0.05 * b; p[C.head + 1]! += 0.12 * b;
+  p[C.R + 2]! += 0.16 * a - 0.1 * b; p[C.L + 2]! += 0.1 * a - 0.05 * b; p[C.hip + 2]! += 0.07 * a - 0.08 * b; p[C.hip + 1]! -= 0.04 * a + 0.1 * b; p[C.fR + 2]! -= 0.1 * b; p[C.chest + 1]! += 0.14 * a; p[C.spine]! += 0.05 * a + 0.04 * b; p[C.head]! -= 0.05 * b;
 };
 /** Ruf: füllt in drei Zügen die Brust, jeder höher als der letzte */
 export const inhale = (k = 1): Add => (p, _t, u) => {
@@ -78,6 +83,18 @@ export const reelAs = (kind: Reel, k = 1, at = 0.75): Add => (p, t) => {
   else if (kind === 'shake') { const [b] = shove(t, [at + 1.0, at + 2.6, at + 4], 0.8), v = b * k; p[C.head + 1]! += 0.42 * Math.sin(t * 19) * v; p[C.head + 2]! += 0.2 * Math.sin(t * 19 - 0.6) * v; p[C.chest + 1]! += 0.14 * Math.sin(t * 19 - 1) * v; p[C.hipR + 1]! += 0.06 * Math.sin(t * 19 - 1.6) * v; p[C.hip]! += 0.03 * Math.sin(t * 2.2) * w; }
   else { p[C.hip]! += 0.04 * Math.sin(t * 2.2) * w; p[C.chest + 2]! += 0.06 * Math.sin(t * 2.2 - 0.6) * w; p[C.head + 1]! += 0.16 * Math.sin(t * 1.8) * w; p[C.R + 2]! += 0.06 * r; }
 };
+
+// ---------------------------------------------------------------- Szenen
+/** Szene mit eigener Dauer; Richtungen der Waffe stehen so, wie man sie sieht (−Y = Boden) */
+export const scene = (dur: number, k: Key[], o: ClipOpt = {}): { k: Key[]; o: ClipOpt } => ({ k: seen(k), o: { phased: false, dur, fullBody: true, blend: 0.16, ...o } });
+/** Zusammenbruch, der liegen bleibt oder kniet */
+export const fallen = (dur: number, k: Key[], o: ClipOpt = {}) => scene(dur, k, { fix: true, hold: true, blend: 0.07, ...o });
+/** Aus dem Tritt: taumelt zurück, dann aufs Knie, auf die Waffe gestützt (`cane`) oder auf die freie Hand */
+export const stumble = (cane: boolean, turn = 0.15, deep = 0): { k: Key[]; o: ClipOpt } => fallen(1.1, [
+  { u: 0.12, two: 0, hip: [0.04, -0.06, -0.2], hipR: [-0.22, turn, 0.05], spine: [-0.18, turn * 0.6, 0.04], chest: [-0.24, turn, 0.08], head: [0.34, -turn, 0.1], R: [-0.76, 0.2, 0.2], dR: [-0.6, 0.7, 0.3], L: [0.8, 0.3, 0.2], fR: [-0.1, 0, -0.4, 0.3], fL: [0.1, 0.1, 0.2, -0.3] },
+  { u: 0.42, two: 0, hip: [0, -0.4 - deep, -0.04], hipR: [0.2, 0, 0], spine: [0.3, 0, 0.03], chest: [0.24, 0, 0.04], head: [0.3, 0.1, 0.1], ...(cane ? { R: [-0.2, -0.1, 0.66], dR: [0, -0.96, 0.28], L: [0.34, -0.7, 0.3] } : { R: [-0.6, -0.66, 0.1], dR: [-0.5, -0.4, 0.8], L: [0.2, -0.86, 0.5] }), fR: [-0.12, 0.02, -0.46, 1.3], fL: [0.12, 0, 0.24] },
+  { u: 1, two: 0, hip: [0, -0.5 - deep, -0.02], hipR: [0.18, 0, 0], spine: [0.28, 0, 0], chest: [0.24, 0, 0], head: [0.24, 0, 0], ...(cane ? { R: [-0.16, -0.06, 0.64], dR: [0, -0.97, 0.24], L: [0.34, -0.7, 0.3] } : { R: [-0.6, -0.68, 0.1], dR: [-0.5, -0.4, 0.8], L: [0.2, -0.88, 0.48] }), fR: [-0.12, 0.02, -0.48, 1.35], fL: [0.12, 0, 0.24] },
+]);
 
 // ---------------------------------------------------------------- Anwenden
 /** Eigene Bewegung, die auf einer vorhandenen aufbaut */
@@ -101,9 +118,10 @@ const NONE: Add = () => {}, done = new Map<string, { clips: ClipSet; moves: Move
 export function enliven(m: FigureModel, L: Life): FigureModel {
   let r = done.get(m.key);
   if (!r) {
-    const clips: Record<string, Own> = { ...(m.clips as Record<string, Own>) }, moves: Record<string, Own> = { ...m.moves }, tense = L.tense ?? 0.8, src = (id: string) => (m.moves?.[id] ?? (m.clips as Record<string, Own> | undefined)?.[id]);
-    const twist = (id: string, w: Twist): Own => { const b = w.k ? { k: w.k } : src(w.from ?? id); if (!b) throw new Error(`${m.key}: keine Vorlage für ${id}`); const own0 = w.each ? b.k.map(w.each) : b.k, base: Move = { k: w.keys ? join(own0, [...w.keys]) : own0, o: { ...b.o, ...w.o } }, own: Own = w.alts ? { ...base, more: w.alts.map((a) => ({ ...base, k: join(base.k, [...a]) })) } : base; return w.add ? layered(own, w.add) : own; };
+    const clips: Record<string, Own> = { ...(m.clips as Record<string, Own>) }, moves: Record<string, Own> = { ...m.moves }, tense = L.tense ?? 0.8, src = (id: string): Own | undefined => { const o = m.moves?.[id] ?? (m.clips as Record<string, Own> | undefined)?.[id]; if (o || m.quad) return o; const l = variants(m.style, id as AnimClip, 'front', 'other'); return l.length ? family(l) : undefined; }; // wer keine eigenen Clips hat, baut auf dem Vorrat seines Stils auf
+    const twist = (id: string, w: Twist): Own => { const b = w.k ? { k: w.k } : src(w.from ?? id); if (!b) throw new Error(`${m.key}: keine Vorlage für ${id}`); const own0 = w.each ? b.k.map(w.each) : b.k, base: Move = { k: w.keys ? join(own0, [...w.keys]) : own0, o: { ...b.o, ...w.o } }, own: Own = !w.k && !w.keys && !w.each && !w.alts && (b as Own).more ? { ...(b as Own), ...base } : w.alts ? { ...base, more: w.alts.map((a) => ({ ...base, k: join(base.k, [...a]) })) } : base; return w.add ? layered(own, w.add) : own; };
     const kinds = new Map<unknown, Add>(), seen = new Map<Own, Map<Add, Own>>(), usual = (id: string) => { const f = L.usual ? USUAL[id] : undefined; if (!f) return undefined; let a = kinds.get(f); if (!a) kinds.set(f, (a = f(L.usual!))); return a; };
+    for (const id of Object.keys(L.wind ?? {})) if (!clips[id] && !moves[id] && !L.moves?.[id] && !L.clips?.[id]) { const o = src(id); if (o) clips[id] = o; }
     for (const [id, w] of Object.entries(L.clips ?? {})) clips[id] = twist(id, w); for (const [id, w] of Object.entries(L.moves ?? {})) moves[id] = twist(id, w);
     for (const set of [clips, moves]) for (const [id, o] of Object.entries(set)) {
       if (id === 'stagger') { if (L.stagger) set[id] = layered(o, L.stagger); continue; }
