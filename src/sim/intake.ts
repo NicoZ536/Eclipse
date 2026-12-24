@@ -7,6 +7,7 @@ import type { ClassId, WeaponType } from '../contracts/ids';
 import type { Actor, PlayerInput, PlayerSetup, StatBlock } from '../contracts/sim';
 import { clamp } from '../core/math';
 import { ITEM_SLOT_TYPES, visibleGear } from '../data/items';
+import { RANGE } from './bounds';
 import { Abilities, Classes } from './registry';
 import { boardPick } from '../data/hunts/jobs';
 
@@ -22,14 +23,6 @@ export function takeInput(raw: PlayerInput, a: Actor): PlayerInput {
   const near = (v: unknown, at: number) => (finite(v) ? clamp(v, at - AIM, at + AIM) : at), move = push(i.mx) && push(i.mz);
   return { seq: finite(i.seq) ? i.seq : 0, mx: move ? i.mx! : 0, mz: move ? i.mz! : 0, aimX: near(i.aimX, a.x), aimZ: near(i.aimZ, a.z), buttons: whole(i.buttons, BUTTONS) ? i.buttons! : 0, targetId: whole(i.targetId, Number.MAX_SAFE_INTEGER) ? i.targetId! : 0 };
 }
-
-/** Erlaubter Bereich je Wert: weit über allem, was Ausrüstung hergibt, aber endlich und ohne Division durch null. */
-const RANGE: Record<Exclude<keyof StatBlock, 'elem'>, [number, number]> = {
-  maxHp: [1, 1e9], maxEnergy: [1, 1e6], maxStamina: [1, 1e6], hpRegen: [-1e6, 1e6], energyRegen: [-1e6, 1e6], staminaRegen: [-1e6, 1e6], power: [0, 1e9], armor: [-1e6, 1e6],
-  critChance: [-10, 10], critDamage: [0, 100], attackSpeed: [0.1, 10], moveSpeed: [0, 60], cdr: [-10, 10], healPower: [0, 100], lifesteal: [0, 10], resist: [-10, 1],
-};
-/** Hält auch das Ergebnis der Effekte im Rahmen. */
-export function boundStats(s: StatBlock) { for (const k in RANGE) { const key = k as keyof typeof RANGE, [lo, hi] = RANGE[key]; if (!(s[key] >= lo && s[key] <= hi)) s[key] = Number.isNaN(s[key]) ? lo : clamp(s[key], lo, hi); } }
 
 const EFFECT = 1e4, TEXT = 200;
 export function takeSetup(raw: PlayerSetup, fallback: ClassId = 'guardian'): PlayerSetup {

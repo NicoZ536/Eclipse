@@ -12,6 +12,8 @@ Zweig `claude/eclipse-v1-wagen`. Vertrag: `docs/MISSIONEN.md`; dort steht unter 
 - **Schauplatzwahl:** Gibt es `q_<auftrag>`, spielt der Auftrag genau dort, `long` entfällt. Alte Kennungen bleiben gültig.
 - **Hauptweg als Linie** (`sim/world/quests/lane.ts`) und Wagen (`wagon.ts`) sind für weitere Aufträge nutzbar.
 
+- **Karten-Helfer:** Er lud alle Gegenstände samt Bildern mit und lag über seiner Grenze von 400 kB. Die Gegenstände melden sich jetzt über `sim/content.ts` an; der Helfer ist rund 70 kB kleiner.
+
 ## Geprüft
 - Bot auf dem Probe-Abschnitt (220 bis 290 m), alle fünf Gebiete, vier Auftragsarten, ein Startwert: zu viert 20 von 20 Läufen gewonnen, 2,6 bis 4,7 Minuten. Allein 57 von 60 gewonnen, 2,9 bis 10,6 Minuten: Bergung 28 von 30 (vier Klassen, dazu ein zweiter Startwert), Geleit 9 von 10, Befreiung und Feuer je 10 von 10. Ein Mensch braucht laut `docs/FORTSCHRITT.md` rund das 2,2-Fache.
 - Die drei Niederlagen: Wächter in der Zitadelle und Seelenruferin in den Aschelanden bei der Bergung, Schattenläufer in Valtheris beim Geleit. Jedes Mal fiel der Held, keiner blieb stecken.
