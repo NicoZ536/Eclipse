@@ -28,7 +28,7 @@ export const COLLIDE: Partial<Record<PropKind, number>> = {
   thorns: 0.55, tree_dead: 0.4, tree_pine: 0.45, tree_twisted: 0.55, tree_giant: 2, stump: 0.5, log: 0.7, rock: 0.55, rock_large: 1.4, coral: 0.5,
   pillar: 0.6, pillar_broken: 0.6, wall_ruin: 0.9, statue: 0.8, statue_broken: 0.8, statue_giant: 2.4, obelisk: 0.7, rubble: 0.6,
   gravestone: 0.35, coffin: 0.7, altar: 0.9, well: 1.1, fence: 0.3, gatehouse: 2.2, tower_ruin: 2.6, house_ruin: 2.8, bridge_rail: 0,
-  tent: 1.3, crate: 0.5, barrel: 0.4, cart: 1.1, banner: 0.2, banner_torn: 0.2, cage: 0.8, weapon_rack: 0.6, bookshelf: 0.8, table: 0.8, urn: 0.25,
+  tent: 1.3, crate: 0.5, barrel: 0.4, cart: 1.1, sled: 1, banner: 0.2, banner_torn: 0.2, cage: 0.8, weapon_rack: 0.6, bookshelf: 0.8, table: 0.8, urn: 0.25,
   campfire: 0.7, torch: 0.2, brazier: 0.4, lantern: 0.2, crystal_blue: 0.5, crystal_violet: 0.5, rune_stone: 0.5, monolith: 1.1, chain_pillar: 0.8, eclipse_shard: 0.7,
   lava_vent: 0.7, charred_tree: 0.4, obsidian: 0.7, giant_ribs: 1, forge_ruin: 2.4,
   b_smithy: 3.4, b_archive: 3.6, b_sanctuary: 3.6, b_market: 3, b_portal: 2.2,

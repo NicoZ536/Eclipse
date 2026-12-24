@@ -7,7 +7,7 @@ import { dist } from '../../core/math';
 import { solidAt } from '../movement';
 import { isInside, moveTo, spotInside } from './rescue';
 import { EliteMods, Enemies, Regions } from '../registry';
-import { foeRoom, isGroup, leadPlayer, livingFoes, partyOf, partyScale } from '../party';
+import { aid, foeRoom, isGroup, leadPlayer, livingFoes, partyOf, partyScale } from '../party';
 
 export type FightKind = 'guard' | 'ambush' | 'arena' | 'key' | 'trial' | 'boss';
 export interface Spawn { id: EnemyId; elite?: EliteModId[] }
@@ -63,7 +63,7 @@ export function eliteMods(w: World, depth: number): EliteModId[] {
   const n = Math.min(3, 1 + (w.rng.chance(depth * 0.5) ? 1 : 0) + (d === 'nightmare' || d === 'eclipse' ? 1 : 0)); return w.rng.shuffle([...all]).slice(0, n);
 }
 /** Budget einer Welle: wächst mit der Tiefe; in der Gruppe kommen mehr Gegner. */
-export const waveBudget = (w: World, depth: number, k = 1) => (6 + depth * 8) * partyOf(w).waveBudget * k;
+export const waveBudget = (w: World, depth: number, k = 1) => (6 + depth * 8) * partyOf(w).waveBudget * aid(w) * k;
 
 // ---------------------------------------------------------------- Ablauf
 export function startFight(w: World, roomId: number, o: FightOpts): Fight {

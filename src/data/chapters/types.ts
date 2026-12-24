@@ -10,7 +10,7 @@ export interface QuestMark {
 }
 /** Feuer halten: was statt des Feuers verteidigt wird, z. B. ein Portal. Alle Texte stehen so im Spiel. */
 export interface QuestKeep {
-  /** Requisit am dritten Ort */ look: PropKind; /** brennt es? Sonst leuchtet ein Kreis am Boden */ fire?: boolean; /** Requisit des Vorrats daneben */ stock: PropKind;
+  /** Requisit am dritten Ort */ look: PropKind; /** brennt es? Sonst leuchtet ein Kreis am Boden */ fire?: boolean; /** ein offenes Portal: Am Boden kreist ein Wirbel */ portal?: boolean; /** Requisit des Vorrats daneben */ stock: PropKind;
   /** „Das Portal“ */ name: string; /** kurz für die Anzeige: „Portal“ 80 % */ short: string;
   /** Weg dorthin: „Bringt die Steine zum Portal“ */ bring: string; /** Ziel dort: „Öffnet das Portal“ */ start: string; /** Knopf dort: „Portal öffnen“ */ prompt: string;
   /** Meldung mit der ersten Welle */ seen: string; /** Knopf am Vorrat: „Stein einsetzen“; die Zahl kommt dahinter */ feed: string;
@@ -25,7 +25,7 @@ export interface QuestText {
   /** Namen der Ziele für den Zähler */ what: string;
   /** Kartenausschnitte (sim/world/gen/sites), zwischen denen gewechselt wird */ sites: string[];
   /** Raumbausteine der Zielräume der Reihe nach (gen/regions), damit der Ort zum Auftrag passt; '' oder fehlend = gewürfelt */ rooms?: string[];
-  mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
+  mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `salvage`: wohin die Lasten kommen, sonst ein Karren */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string }; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
   /** Ziel im Lauf, solange Teile fehlen */ goal: string;
   /** Meldung nach jedem Teil; fehlt eine, gilt die letzte */ found: string[];
   /** Ziel nach dem letzten Teil, falls noch etwas zu tun ist */ then?: string;
