@@ -318,15 +318,15 @@ export class App implements AppApi {
   private offered(ticket: string) { const s = this.session; if (!(s instanceof LocalSession) || isProlog(s) /* die erste Mission spielt jeder allein */ || s.state.run.phase !== 'active' || this.isSettled(s) ) return; if (this.hand && this.hand.stage !== 'wait') { this.nextTicket = ticket; return; } this.hand = { ticket, stage: 'wait', left: 0, ask: 0 }; }
   /** Die Welt steht still, während sie den Rechner wechselt. */ private get held() { return (!!this.hand && this.hand.stage !== 'wait') || !!this.incoming; }
   private dropHand() { this.hand = null; this.nextTicket = ''; if (this.incoming) { this.incoming.dispose(); this.incoming = null; } }
-  /** Es bleibt bei der Welt im Browser, als wäre nichts gewesen. `sure`: Der Server hat sie nicht. */
-  private keepRun(sure: boolean) { const s = this.session; if (sure && s) { this.handed.delete(s); this.dirty = true; if (this.saveIn <= 0) this.saveIn = 0.8; } const next = this.nextTicket; this.dropHand(); this.handRest = HAND_REST; if (next) this.offered(next); }
+  /** Es bleibt bei der Welt im Browser, als wäre nichts gewesen. `sure`: Der Server hat sie nicht. `again`: Er hält das Ticket weiter für zugestellt und schickt kein neues, also gilt der Wunsch und wird gleich noch einmal versucht. Sonst wartete der andere ewig. */
+  private keepRun(sure: boolean, again = sure) { const s = this.session; if (sure && s) { this.handed.delete(s); this.dirty = true; if (this.saveIn <= 0) this.saveIn = 0.8; } const next = this.nextTicket || (again && this.hand?.ticket) || ''; this.dropHand(); this.handRest = HAND_REST; if (next) this.offered(next); }
   private async handOver(h: Hand, s: LocalSession) {
     const here = () => this.hand === h && this.session === s; h.stage = 'move'; this.handed.set(s, h.ticket); this.tried.add(s);
     try {
       // Der Vermerk muss auf dem Gerät liegen, bevor der Server etwas weiß: Nach einem Absturz fragt das Spiel dann erst ihn.
       this.dirty = true; const kept = await this.flush(), r = kept ? await this.upload() : null; if (!here()) return; if (!r || 'error' in r || !this.account.handOver) return this.keepRun(true);
       this.handing = true; const a = await this.account.handOver({ v: 1, ticket: h.ticket, characterId: this.character!.id, rev: r.rev, openRun: s.runId, ...giveHandover(s.world, s.localId) }).finally(() => { this.handing = false; this.doubtIn = 1.5; }); if (a.ok) this.takenAs.set(s, a.runId); if (!here()) return;
-      if (a.ok) { h.stage = 'start'; h.left = HAND_OVER; } else if (a.code === 'offline' || a.code === 'internal') { h.stage = 'doubt'; h.left = HAND_DOUBT; h.ask = 1.5; } else this.keepRun(true);
+      if (a.ok) { h.stage = 'start'; h.left = HAND_OVER; } else if (a.code === 'offline' || a.code === 'internal') { h.stage = 'doubt'; h.left = HAND_DOUBT; h.ask = 1.5; } else this.keepRun(true, a.code !== 'not_found' && a.code !== 'invalid_request');
     } catch (e) { console.error('Übergabe', e); if (here()) this.keepRun(true); }
   }
   private handTime(dt: number) {
@@ -340,7 +340,7 @@ export class App implements AppApi {
     this.settled.add(s); this.dirty = true; this.save(); this.dropHand(); this.setSession(null); this.go('title'); this.emit('toast', { text: 'Deine Mission läuft jetzt auf dem Server. Sobald die Verbindung steht, bist du wieder dabei.', tone: 'info' });
   }
   /** Allein weitergespielt, ohne zu wissen, ob der Server die Mission hat: Sobald er antwortet, klärt sich das. Hat er sie, schickt er ihre Welt von selbst. */
-  private askAgain(dt: number) { const s = this.session, t = s && this.handed.get(s); if (!(s instanceof LocalSession) || !t || this.handing || this.isSettled(s) || !this.line.online || (this.askIn -= dt) > 0) return; this.askIn = 5; void this.account.knows?.(t, s.runId).then((v) => { if (v === false && this.handed.get(s) === t && !this.hand) { this.handed.delete(s); this.dirty = true; } }); }
+  private askAgain(dt: number) { const s = this.session, t = s && this.handed.get(s); if (!(s instanceof LocalSession) || !t || this.handing || this.isSettled(s) || !this.line.online || (this.askIn -= dt) > 0) return; this.askIn = 5; void this.account.knows?.(t, s.runId).then((v) => { if (v === false && this.handed.get(s) === t && !this.hand) { this.handed.delete(s); this.dirty = true; this.offered(t); /* das Ticket kam nie an und gilt noch */ } }); }
   /** Der Spieler ging, während der Server die Mission schon übernahm: Startwert der Welt, die gleich wieder verlassen wird. */ private declined: number | null = null;
   /** Umstieg ohne Ladebild: Die alte Welt bleibt im Bild, bis die neue die eigene Figur kennt. */
   private crossOver(dt: number) {
