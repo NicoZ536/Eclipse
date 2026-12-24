@@ -9,6 +9,7 @@ import { NewerSaveError } from '../meta/saving/envelope';
 import { newCharacter } from '../meta/profile';
 import { buildSetup } from '../meta/setup';
 import { questFor } from '../meta/chapters';
+import { doorFor } from '../meta/doors';
 import { homeOf, ownHome } from '../meta/home';
 import { BAG_FULL, applyRunResult, canEnter, equipFind } from '../meta/actions';
 import { recordStory } from '../meta/story';
@@ -117,7 +118,7 @@ export class App implements AppApi {
   private denyChange() { this.emit('toast', { text: 'Während einer Expedition kannst du den Wanderer nicht wechseln.', tone: 'info' }); }
   // ---- Vorarbeit
   /** Sekunden bis zum Blick voraus nach einem Wechsel des Bildschirms, 0 = erledigt */ private scoutIn = 0;
-  private specOf(regionId: RegionId, difficulty: DifficultyId, seed: number, quest: QuestSpec | null = null): MapSpec { return { regionId, seed, difficulty, buildings: { ...this.profile.hub.buildings }, ...(quest ? { quest } : {}), ...(regionId === 'hub' ? homeOf(this.profile) : {}) }; }
+  private specOf(regionId: RegionId, difficulty: DifficultyId, seed: number, quest: QuestSpec | null = null): MapSpec { return { regionId, seed, difficulty, buildings: { ...this.profile.hub.buildings }, ...(quest ? { quest } : {}), ...(regionId === 'hub' ? homeOf(this.profile) : doorFor([Object.keys(this.profile.story.flags)], regionId, seed, !!quest)) }; }
   /** Auftrag, mit dem es dorthin ginge: der am Portal gewählte, sonst der erste angebotene */ private questOf(r: RegionId, d: DifficultyId, id?: string) { return questFor(this.profile, r, d, id ?? this.wanted[r]); } private wanted: Partial<Record<RegionId, string>> = {};
   /** Offene Gebiete, das zuletzt erschlossene zuerst */
   private get open() { return EXPEDITION_REGIONS.filter((r) => this.profile.story.unlockedRegions.includes(r)).reverse(); }

@@ -1,4 +1,5 @@
 import { CAPTAIN_EXTRA } from './hunts';
+import { wardenAhead } from '../sim/world/doors/ahead';
 import { WARDEN_EXTRA } from './winter';
 import './standIns';
 import { midbossCues } from './midbosses';
@@ -67,8 +68,8 @@ export function bossSounds(id: BossId, heroes = 1): string[] {
   const cues = (Enemies.find(id)?.abilities ?? []).flatMap((a) => [...(BOSS_CUES[a] ?? []), ...(BOSS_HOW[a]?.more ?? []).map((m) => m.name)]).filter(Boolean);
   return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...bodySounds(id), ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], ...packOf(id, heroes).flatMap(voicesOf), ARENA[id]])];
 }
-/** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt. */
-export const bossAhead = (s: Scene): BossId | null => s.boss?.boss?.id ?? (open(s.g) && !s.g.state.run.bossDown ? Regions.find(s.g.state.spec.regionId)?.boss ?? null : null);
+/** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt, die eines Wärters vor seiner vereisten Tür. */
+export const bossAhead = (s: Scene): BossId | null => s.boss?.boss?.id ?? (s.me && s.g.state.interactables ? wardenAhead(s.g, s.me.x, s.me.z, 16) : null) ?? (open(s.g) && !s.g.state.run.bossDown ? Regions.find(s.g.state.spec.regionId)?.boss ?? null : null);
 const open = (g: GameSession) => { const keys = g.map?.rooms.filter((r) => r.tags.includes('key')) ?? []; return keys.length > 0 && keys.every((r) => g.state.run.cleared.includes(r.id)); };
 /** Akzente, die mitten in einem Bosskampf kommen können */ const ALWAYS = ['gefallen', 'aufgerichtet', 'aufstieg', 'segen'];
 /** … und im übrigen Lauf */ const RUN = ['geraeumt', 'welle', 'elite', 'hinterhalt'], SEALS = ['siegel', 'letztes_siegel'];

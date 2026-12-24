@@ -3,6 +3,7 @@ import { withChapters } from '../story/chapters';
 import type { NpcDef } from '../story/types';
 import { brannoc } from './brannoc';
 import { corvin } from './corvin';
+import { withDoors } from './doors';
 import { withFrost } from './frost';
 import { GUESTS } from './guests';
 import { withHunts } from './hunts';
@@ -12,7 +13,7 @@ import { veyra } from './veyra';
 import { lostSoul, merchant } from './wayside';
 import { ysolde } from './ysolde';
 /** Bewohner der Heimatbasis */
-export const HUB_NPCS: NpcDef[] = [veyra, brannoc, ysolde, maera, corvin, talla].map(withFrost).map(withChapters).map(withHunts);
+export const HUB_NPCS: NpcDef[] = [veyra, brannoc, ysolde, maera, corvin, talla].map(withFrost).map(withDoors).map(withChapters).map(withHunts);
 export const NPCS: NpcDef[] = [...HUB_NPCS, ...GUESTS.map(withHunts), merchant, lostSoul];
 const byId = new Map(NPCS.map((n) => [n.id, n]));
 export const npcById = (id: string): NpcDef | undefined => byId.get(id);

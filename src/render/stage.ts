@@ -6,6 +6,7 @@ import { hypot, lerp, lerpAngle } from '../core/math';
 import { captainsOf } from '../data/hunts/captains';
 import { HUNTS_READY } from '../data/stages';
 import { Companions, Regions, Summons } from '../sim/registry';
+import { wardenAhead } from '../sim/world/doors/ahead';
 import type { WorldUniforms } from './core/world';
 import { speech, spoken } from './figures/anim/stir';
 import { BARE_FAR, FAR, createFigure, draftFigures, hasModel, hasNpc, isGuest, lookKey, prewarmFigures, releaseModels, type Figure } from './figures';
@@ -51,6 +52,7 @@ function castOf(region: RegionId): string[] { const r = Regions.find(region); re
 export class FigureStage {
   readonly figs = new Map<number, Figure>(); private stops = new Map<number, number>(); /** laufende Nummer des Bildes, siehe `Figure.seenAt` */ private frame = 1; private queue: Steps | null = null; private uploads: Uploads; private party = false; /** Gruppennetze, auf die schon jemand wartet */ private wanted = new Map<FigureModel, boolean>(); /** `queue` baut für später */ private spare = false; /** … und zwar für dieses Gebiet */ private ahead: RegionId | null = null; private urgent: Steps | null = null; private rank: Ranked[] = []; /** Einträge der Rangliste zum Wiederverwenden */ private ranked: Ranked[] = []; /** Aussehen, mit dem eine Heldenfigur gebaut wurde */ private looks = new Map<number, string>(); /** Mitspieler, für den Bewuchs und Nebel ebenfalls weichen */ private mateId = 0; /** Begleiter dieses Aufbaus sind bereit */ private mates = false; /** Figuren späterer Gebiete sind begonnen */ private drafted = false; /** schon vorgebaute spätere Gebiete */ private scouted = new Set<RegionId>();
   constructor(private scene: THREE.Scene, private u: WorldUniforms, private q: () => QualitySettings, /** Ein Film läuft noch, während die Karte entsteht: Seine Figuren teilen sich die Modelle, darum geht so lange nichts von der Grafikkarte */ private filming: () => boolean = () => false) { this.uploads = new Uploads(scene); }
+  /** Der Wärter hinter der vereisten Tür ist vorbereitet oder in Arbeit */ private warden = false;
   /** Ereignisse, auf die jemand mit einer Geste antwortet */
   handle(e: SimEvent, s: GameSession) {
     if (e.type === 'dialog') { if (e.playerId === s.localId && e.dialog.kind === 'talk') speech.until = performance.now() + spoken(e.dialog.text) * 1000; }
@@ -60,7 +62,7 @@ export class FigureStage {
     else if (e.type === 'bossDown' || (e.type === 'runEnd' && e.victory)) for (const a of s.state.actors) if (a.team === 'heroes' && !a.dead && !a.downed && a.kind !== 'summon') this.figs.get(a.id)?.emote?.('cheer', 1.3 + (a.id % 4) * 0.35);
   }
   hitstop(ids: number[], sec: number) { for (const i of ids) this.stops.set(i, Math.max(sec, this.stops.get(i) ?? 0)); }
-  clear() { for (const f of this.figs.values()) { this.scene.remove(f.root); f.dispose(); } this.figs.clear(); this.ranked.length = this.rank.length = 0; this.stops.clear(); this.looks.clear(); this.mates = this.drafted = this.spare = false; this.ahead = null; this.queue = null; this.uploads.clear(); }
+  clear() { for (const f of this.figs.values()) { this.scene.remove(f.root); f.dispose(); } this.figs.clear(); this.ranked.length = this.rank.length = 0; this.stops.clear(); this.looks.clear(); this.mates = this.drafted = this.spare = this.warden = false; this.ahead = null; this.queue = null; this.uploads.clear(); }
   /** Modelle, Schatten- und Gruppennetze in kleinen Schritten; fertige Netze gehen einzeln auf die Grafikkarte. */
   private *prepare(ids: string[], q: QualitySettings): Steps {
     const done: FigureModel[] = [];
@@ -139,7 +141,7 @@ export class FigureStage {
     const { figs, u } = this, frame = ++this.frame, actors = s.state.actors, al = s.alpha, view = viewActor(s), first = !this.mates; let mate = false;
     // Im Raum kann jederzeit ein Begleiter dazukommen (ein Mitspieler geht, der Begleiter wechselt). Darum entstehen alle im ersten Bild der Karte, noch zur Ladezeit.
     if (!this.mates) { this.mates = true; if (s.role !== 'solo') for (const _ of prewarmFigures(Companions.all().map((c) => (c.look ? { id: c.id, look: c.look } : c.id)), this.q())); }
-    this.guests(s, first);
+    this.guests(s, first); if (view && !this.warden && frame % 20 === 0) { const id = wardenAhead(s, view.x, view.z, 30); if (id && !this.urgent) { this.warden = true; this.urgent = this.prepare([id], this.q()); } }
     if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) draftFigures(castOf(r), this.q()); }
     this.mateId = view ? this.nearestMate(s, view) : 0;
     for (const a of actors) {

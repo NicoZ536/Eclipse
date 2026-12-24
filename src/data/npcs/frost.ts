@@ -75,7 +75,7 @@ const DOORS_TALK: Record<string, TalkDef> = {
     a: { tone: 'happy', text: 'Ich habe eine Liste gefunden! Acht Häuser, die Karhaz verriegeln ließ: je zwei in den Wäldern, in Valtheris, im Heiligtum und in den Aschelanden.', options: [['Was erwartet uns dort?', 'rule']] },
     rule: { tone: 'neutral', text: 'In jedem steht ein Wärter, und jedes hat eine Eigenart: einen drehenden Boden, Bärenfallen, steigendes Wasser. Lockt den Wärter hinein, dann trifft es ihn selbst!', options: [['Ein guter Rat, danke.']] },
   }),
-  corvin: talk('talk_corvin_doors', { needs: ['door_found', B.nurse, 'talk_corvin_frost'] }, {
+  corvin: talk('talk_corvin_doors', { needs: ['door_freed', B.nurse, 'talk_corvin_frost'] }, {
     a: { tone: 'think', text: 'Ihr befreit Leute aus dem Eis, höre ich. Hat dort jemand zufällig den Namen Falk erwähnt? Ich frage nur aus geschäftlichen Gründen.', options: [['Wer ist Falk?', 'who']] },
     who: { tone: 'sad', text: 'Meine Familie. Meine Großeltern hießen so, und von den anderen haben wir nie wieder etwas gehört. Falls ihr einen findet: Ich habe hier noch Platz am Tisch.', options: [['Wir fragen jeden, den wir finden.']] },
   }),

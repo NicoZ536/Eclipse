@@ -3,6 +3,7 @@ import type { ClassId, CompanionId, DifficultyId, EquipSlot, RegionId } from '..
 import { LIMITS, type LeaveReason, type RoomErrorCode, type RoomPhase, type RoomServerMsg, type RoomState, type RunReceipt, type RunResult } from '../../src/contracts/net';
 import { MAX_PLAYERS } from '../../src/contracts/app';
 import type { MapSpec, QuestSpec } from '../../src/contracts/sim';
+import { doorFor } from '../../src/meta/doors';
 import { BAG_FULL } from '../../src/meta/inventory';
 import { adoptNav } from '../../src/sim/ai/nav';
 import { adoptTerrain } from '../../src/sim/world/rescue';
@@ -182,7 +183,7 @@ export class Room {
     try { const { map, nav, land } = await this.env.backend.map(spec); if (this.closed || this.build !== n) return null; await before?.(); if (this.closed || this.build !== n) return null; this.build = 0; if (nav) adoptNav(map, nav); if (land) adoptTerrain(map, land); return new RoomWorld(++this.session, spec, map, this.offset); }
     catch (e) { this.env.log(`Raum ${this.code}: Welt nicht erzeugt`, e); if (this.build === n) this.build = 0; this.notice('Die Expedition lässt sich gerade nicht starten. Versucht es noch einmal.', 'bad'); return null; }
   }
-  private spec(regionId: RegionId, seed: number, difficulty: DifficultyId, quest?: QuestSpec): MapSpec { return { regionId, seed, difficulty, buildings: { ...(this.lead ?? this.seats[0]!).hero.base.buildings }, ...(quest ? { quest } : {}) }; }
+  private spec(regionId: RegionId, seed: number, difficulty: DifficultyId, quest?: QuestSpec): MapSpec { return { regionId, seed, difficulty, buildings: { ...(this.lead ?? this.seats[0]!).hero.base.buildings }, ...(quest ? { quest } : {}), ...(regionId === 'hub' ? {} : doorFor(this.seats.map((s) => s.hero.setup.story ?? []), regionId, seed, !!quest)) }; }
   private enter(w: RoomWorld, who: Seat[], phase: RoomPhase, region: RegionId | null, difficulty: DifficultyId | null) {
     this.world = w; this.worldAt = this.env.now(); this.phase = phase; this.region = region; this.difficulty = difficulty; this.aim = null; for (const s of this.seats) s.link = null;
     for (const s of who) { s.link = w.add(s.hero.setup); s.activeAt = 0; s.outAt = this.worldAt; } this.balance(); w.every = this.every || w.every; this.changed();

@@ -1,5 +1,6 @@
 /** Portal: Die Reisekarte füllt das Fenster, das Blatt daneben (hochkant darunter) nennt das gewählte Gebiet, seine Aufträge und den Aufbruch. */
 import { DIFFICULTY_IDS, REGION_RESOURCE, RESOURCE_NAME, type DifficultyId, type RegionId } from '../../contracts/ids';
+import { doorsAt } from '../../meta/doors';
 import { BAG_FULL, BAG_LIMIT, INVENTORY_CAP, canEnter, entryHint, waitingHere } from '../../meta/actions';
 import { Enemies, Regions } from '../../sim/registry';
 import { DIFFICULTY } from '../../sim/world/director';
@@ -74,8 +75,10 @@ export function portalPanel(ui: Ui, arg?: string): View {
       why ? h('p.rm-why', { class: guest ? 'calm' : '' }, icon(guest ? 'duo' : 'lock'), why) : withOthers(ui) && !waits && !(ui.phone && group.length > 1) ? h('p.rm-why.calm', icon('duo'), travelText(group)) : null,
       guest ? null : btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(region, diff, quest()); ui.audio.ui(res.ok ? 'ui_embark' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal öffnet sich nicht.', 'bad'); }, { tone: 'primary', icon: 'portal', disabled: !!why || waits, fk: 'go', sound: false }));
   };
+  /** Vereiste Türen des Gebiets, sobald Linns Laterne sie auftaut */
+  const iceDoors = (r: Goal): Child => { const l = doorsAt(app.profile.story.flags, r); return l && h('ul.rm-facts', l.map((d) => fact('ice', d.name, h('b', d.open ? 'Alle befreit' : 'Noch vereist')))); };
   const land = (r: Goal): Sheet => {
-    const p = app.profile, own = app.character!.level, d = Regions.get(r), v = chapter(), about = [bossCard(r), h('p', d.desc), foes(r)];
+    const p = app.profile, own = app.character!.level, d = Regions.get(r), v = chapter(), about = [bossCard(r), iceDoors(r), h('p', d.desc), foes(r)];
     /** Solange nur Wanderer offen ist, gibt es im Kapitel nichts zu wählen */ const choice = !v || DIFFICULTY_IDS.some((g) => g !== 'wanderer' && canEnter(p, r, g)) ? grades(r) : null;
     if (v) return { key: 'quest-' + r, step: step(r), head: sheetHead(null, d.name, stageLine(v), stageDots(v)), brief: [leadCard(v), questList(v, own, wanted[r], (id) => { ui.audio.ui('ui_map_slip'); wanted[r] = id; aim(); view.pick(r); })], more: [choice, about], foot: foot() };
     const level = d.level + DIFFICULTY[diff].level, j = judge(own, level), res = REGION_RESOURCE[r];

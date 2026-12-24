@@ -30,7 +30,7 @@ export const FROST = {
 
 /** E2 · Vereiste Türen */
 export const DOOR = {
-  /** Orte und Beute richten sich nach den Helden, denn mit Linns Laterne sind sie stärker als das Gebiet davor: so viele Level unter ihrem Mittel, nie unter dem Gebiet */ below: 1,
+  /** Orte und Beute richten sich nach den Helden, denn mit Linns Laterne sind sie stärker als das Gebiet davor: so viele Level über ihrem Mittel, nie unter dem Gebiet. Gemessen mit erspielten Helden, darunter fällt der Wärter, bevor man seine Regel sieht */ above: 2,
   /** Erfahrung für jeden Sieg über einen Wärter */ xp: 120,
   goals: {
     first: { gold: 700, essence: 70 }, half: { gold: 1400, essence: 140, shards: 10 }, all: { essence: 500, shards: 40 }, hard: { essence: 300, shards: 25 },

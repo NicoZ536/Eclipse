@@ -5,7 +5,7 @@
 import type { DoorId } from '../../../contracts/ids';
 import type { Actor, Interactable, MapRoom } from '../../../contracts/sim';
 import { dist } from '../../../core/math';
-import { DOORS } from '../../../data/doors';
+import { DOORS, DOOR_SIGHT } from '../../../data/doors';
 import { DOOR } from '../../../data/stages';
 import { DialogHandlers, InteractableHandlers } from '../../registry';
 import type { World } from '../../World';
@@ -23,6 +23,7 @@ import './boathouse';
 import './chainforge';
 import './kiln';
 
+/** So lange sieht man der Laterne beim Auftauen zu, bevor es hineingeht */ export const THAW = 1.8;
 /** Merker im Spielstand: Edda besiegt, also trägt man Linns Laterne */ const LANTERN = 'boss_frost_nurse';
 interface Visit { /** Level des Gebiets, solange man drinnen ist */ outside: number; /** Stürze der Gruppe vor dem Eintreten */ downs: number; id: DoorId; roomId: number; door: number; t: number; fight: Fight | null; won: boolean; m: Record<string, any> }
 const visit = (w: World): Visit | null => w.mem.door ?? null;
@@ -34,36 +35,42 @@ const scene = (w: World, v: Visit, dt: number): Scene => ({ w, room: w.map.rooms
 function barrier(w: World): string | null {
   if (w.heroes.some((h) => h.downed && !h.dead)) return 'erst alle aufrichten';
   if (fightsOf(w).some((f) => f.active && !f.done)) return 'nicht mitten im Kampf';
+  if (w.mem.thaw) return 'die Tür taut schon';
   return null;
 }
 /** Das Angebot nennt Regel, Einsatz und Lohn, bevor jemand eintritt. */
 function ask(w: World, by: Actor, i: Interactable) {
-  const d = DOORS[i.data.door as DoorId], no = barrier(w), n = (w.mem.serial = (w.mem.serial ?? 0) + 1);
-  showDialog(w, by.id, { id: `door_${n}`, title: d.name, text: d.text, kind: 'choice', options: [
-    { id: 'enter', label: 'Auftauen und eintreten', tone: 'fire', desc: `${d.rule} Zurück geht es erst, wenn der Wärter besiegt ist. Dafür: ein Segen und eine Truhe für alle.${no ? ` (${no})` : ''}`, disabled: !!no },
+  const d = DOORS[i.data.door as DoorId], again = !!w.state.spec.door?.empty, no = barrier(w), n = (w.mem.serial = (w.mem.serial ?? 0) + 1);
+  showDialog(w, by.id, { id: `door_${n}`, title: d.name, text: again ? 'Nachts zieht sich die Kette zusammen, und der Wärter steht wieder da. Eingesperrt ist hier niemand mehr.' : d.text, kind: 'choice', options: [
+    { id: 'enter', label: 'Mit Linns Laterne auftauen', tone: 'fire', desc: `${d.rule} Zurück geht es erst, wenn der Wärter besiegt ist. Dafür: ein Segen und eine Truhe für alle.${no ? ` (${no})` : ''}`, disabled: !!no },
     { id: 'close', label: 'Später', desc: 'Die Tür bleibt zu.', tone: 'neutral' },
   ] }, 'ice_door', { i: i.id });
 }
 DialogHandlers.add('ice_door', (w, pid, option, data) => {
   if (option !== 'enter') return; const a = w.actor(pid), i = w.state.interactables.find((o) => o.id === data.i); if (!a || !i || !w.isAlive(a) || w.state.run.phase !== 'active') return;
   const no = i.state !== 0 || visit(w) ? 'Die Tür ist schon offen.' : barrier(w) ? `Das geht jetzt nicht: ${barrier(w)}.` : dist(a.x, a.z, i.x, i.z) > 7 ? 'Du bist zu weit weg von der Tür.' : null;
-  if (no) w.toast(pid, no, 'bad'); else enter(w, i);
+  if (no) w.toast(pid, no, 'bad'); else thaw(w, i);
 });
+/** Linns Laterne taut das Eis vor aller Augen, danach geht es gemeinsam hinein. */
+function thaw(w: World, i: Interactable) {
+  i.state = 1; i.prompt = ''; w.mem.thaw = { t: THAW, i: i.id }; w.emit({ type: 'fx', fx: 'thaw', x: i.x, z: i.z, r: 2.6, element: 'fire' }); w.emit({ type: 'fx', fx: 'ice_break', x: i.x, z: i.z, r: 2.4, element: 'ice' });
+}
 
 /** So oft ist bisher jemand gefallen */
 const downs = (w: World): number => Object.values(w.state.run.loot).reduce((n, l) => n + l.downs, 0);
 function enter(w: World, i: Interactable) {
   const id = i.data.door as DoorId, room = placeRoom(w, id); if (!room) return; i.state = 1; i.prompt = '';
-  w.emit({ type: 'fx', fx: 'ice_break', x: i.x, z: i.z, r: 2.4, element: 'ice' });
-  const v: Visit = (w.mem.door = { outside: w.mem.level as number, downs: downs(w), id, roomId: room.id, door: i.id, t: 0, fight: null, won: false, m: {} }), gate = { x: room.x, z: room.z + room.r - 3.4 };
+  const v: Visit = (w.mem.door = { outside: w.mem.level as number, downs: downs(w), id, roomId: room.id, door: i.id, t: 0, fight: null, won: false, m: {} }), gate = { x: room.x, z: room.z + 6.6 }; // nah genug, dass man den Wärter auch hochkant kommen sieht
   for (const h of w.heroes) if (!h.dead) { moveTo(w, h, spotInside(w, room.id, gate, h.radius), 'portal_pull'); h.facing = h.pf = Math.PI; }
-  w.mem.level = Math.max(v.outside, Math.round(w.players.reduce((n, p) => n + p.level, 0) / Math.max(1, w.players.length)) - DOOR.below); storyAll(w, `door_seen_${id}`); RULES[id]?.enter?.(scene(w, v, 0));
+  w.mem.level = Math.max(v.outside, Math.round(w.players.reduce((n, p) => n + p.level, 0) / Math.max(1, w.players.length)) + DOOR.above); storyAll(w, `door_seen_${id}`); RULES[id]?.enter?.(scene(w, v, 0));
   v.fight = startFight(w, room.id, { kind: 'arena', waves: [[{ id: DOORS[id].warden }]], onDone: () => win(w, v) });
 }
+/** „Bertil und Svea sind frei! Sie ziehen in die Zuflucht.“ */
+const freed = (who: string[]) => { const names = who.map((s) => s.split(',')[0]).join(' und '); return who.length > 1 ? `${names} sind frei! Sie ziehen in die Zuflucht.` : `${names} ist frei! Du triffst ${names} in der Zuflucht.`; };
 function win(w: World, v: Visit) {
   if (v.won) return; v.won = true; for (const i of w.state.interactables) if (i.kind === 'ice_door' && i.data.exit && i.data.door === v.id) i.prompt = 'Hinausgehen'; RULES[v.id]?.calm?.(scene(w, v, 0)); const room = w.map.rooms.find((r) => r.id === v.roomId)!;
-  storyAll(w, `door_${v.id}`); const run = w.state.run; (run.doors ??= []).push(v.id); if (downs(w) === v.downs) run.doorsClean = (run.doorsClean ?? 0) + 1; w.emit({ type: 'fx', fx: 'thaw', x: room.x, z: room.z, r: room.r, element: 'fire' }); spawnChest(w, room.id, room.x, room.z, 3); healOrb(w, room.x, room.z + 1.5, 0.4);
-  for (const p of w.players) { giveXp(w, p.id, DOOR.xp); w.toast(p.id, `${DOORS[v.id].sleepers.length > 1 ? 'Sie sind' : `${DOORS[v.id].sleepers[0]} ist`} frei.`, 'epic'); offerBoons(w, p.id, { title: 'Das Eis ist getaut' }); }
+  storyAll(w, `door_${v.id}`); storyAll(w, 'door_freed'); const run = w.state.run; (run.doors ??= []).push(v.id); if (downs(w) === v.downs) run.doorsClean = (run.doorsClean ?? 0) + 1; w.emit({ type: 'fx', fx: 'thaw', x: room.x, z: room.z, r: room.r, element: 'fire' }); spawnChest(w, room.id, room.x, room.z, 3); healOrb(w, room.x, room.z + 1.5, 0.4);
+  for (const p of w.players) { giveXp(w, p.id, DOOR.xp); w.toast(p.id, w.state.spec.door?.empty ? `${DOORS[v.id].name}: Der Wärter ist besiegt.` : freed(DOORS[v.id].sleepers), 'epic'); offerBoons(w, p.id, { title: 'Das Eis ist getaut' }); }
 }
 function leave(w: World, v: Visit) {
   const door = w.state.interactables.find((i) => i.id === v.door); if (!door) return; door.state = 2; w.mem.level = v.outside;
@@ -71,8 +78,15 @@ function leave(w: World, v: Visit) {
   w.heroes.filter((h) => !h.dead).forEach((h) => { const p = w.freeSpot(at.x, at.z, h.radius); moveTo(w, h, p, 'portal_pull'); });
 }
 
+/** Beim ersten Mal macht jemand aus der Gruppe auf die Tür aufmerksam: einmal ohne, einmal mit Linns Laterne. */
+function notice(w: World, dt: number) {
+  if ((w.mem.doorLook = (w.mem.doorLook ?? 1) - dt) > 0) return; w.mem.doorLook = 0.5; const i = w.state.interactables.find((o) => o.kind === 'ice_door' && !o.data.exit && o.state === 0), by = i && w.players.find((p) => w.isAlive(p) && dist(p.x, p.z, i.x, i.z) < 9); if (!i || !by || fightsOf(w).some((f) => f.active && !f.done)) return;
+  const lamp = w.players.some((p) => storyOf(w, p.id).has(LANTERN)), flag = lamp ? 'door_warm' : 'door_near'; if (i.data.shut && lamp || w.players.every((p) => storyOf(w, p.id).has(flag))) return; storyAll(w, flag);
+  const l = lamp ? DOOR_SIGHT.lantern : DOOR_SIGHT.before, mate = w.state.actors.find((a) => a.kind === 'companion' && w.isAlive(a)); w.emit({ type: 'bark', actorId: (mate ?? by).id, text: l.text, tone: l.tone });
+}
 export function updateDoors(w: World, dt: number) {
-  const v = visit(w); if (!v) return; v.t += dt; if (v.won) return;
+  const melt = w.mem.thaw as { t: number; i: number } | undefined; if (melt && (melt.t -= dt) <= 0) { w.mem.thaw = undefined; const i = w.state.interactables.find((o) => o.id === melt.i); if (i) enter(w, i); }
+  const v = visit(w); if (!v) { notice(w, dt); return; } v.t += dt; if (v.won) return;
   // Wer nachträglich dazukommt oder hinausgerät, steht gleich wieder bei den anderen.
   if ((v.m.gatherT = (v.m.gatherT ?? 0) - dt) <= 0) { v.m.gatherT = 0.5; gatherHeroes(w, v.roomId, 0.5); }
   RULES[v.id]?.tick(scene(w, v, dt));
@@ -86,11 +100,12 @@ export function doorObjective(w: World): boolean {
   const exit = w.state.interactables.find((i) => i.kind === 'ice_door' && i.data.exit && i.data.door === v.id); run.objective = v.won ? 'Geht wieder hinaus' : DOORS[v.id].name; run.goal = exit ? { x: exit.x, z: exit.z } : null; return true;
 }
 InteractableHandlers.add('ice_door', {
-  canUse: (w, i) => (i.data.exit ? !!visit(w)?.won : i.state === 0 && !visit(w)),
+  canUse: (w, i) => (i.data.exit ? !!visit(w)?.won : i.state === 0 && !visit(w) && !w.mem.thaw),
   use(w, i, by) {
     if (i.data.exit) { const v = visit(w); if (v?.won) leave(w, v); return; }
-    storyAll(w, 'door_found');
-    if (!w.players.some((p) => storyOf(w, p.id).has(LANTERN))) { w.toast(by.id, 'Dieses Eis schmilzt an keinem gewöhnlichen Feuer. Dahinter brennt noch Licht.', 'info'); return; }
+    storyAll(w, 'door_found'); if (w.mem.thaw) return;
+    if (!w.players.some((p) => storyOf(w, p.id).has(LANTERN))) { w.toast(by.id, 'Drinnen brennt Licht, dort ist noch jemand! Aber dieses Eis schmilzt an keinem gewöhnlichen Feuer.', 'info'); return; }
+    if (i.data.shut) { w.toast(by.id, 'Heute habt ihr einen Auftrag. Kommt auf einer freien Expedition wieder her.', 'info'); return; }
     ask(w, by, i);
   },
 });
