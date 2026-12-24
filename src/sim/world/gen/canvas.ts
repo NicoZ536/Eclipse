@@ -40,7 +40,7 @@ export const COLLIDE: Partial<Record<PropKind, number>> = {
   lighthouse: 3.2, wind_stone: 1.2, dune_tent: 1.4, blind_mirror: 0.6, buried_colossus: 2.2, brass_lamp: 0.25, drafting_table: 0.8, sand_drift: 0.8, dead_palm: 0.4,
   millstone: 1.3, gearwork: 1, flour_sacks: 0.9, pelt_rack: 0.9, hearth: 1.2, archive_shelf: 0.8, lectern: 0.5, book_pile: 0.7, bell_frame: 1.6, bell_rope: 0.6, bath_stove: 1.1, pipes: 0.8, bath_tub: 0.95,
   boat_wreck: 1.4, net_rack: 0.9, mooring: 0.4, chain_link: 1, drop_hammer: 1.5, cold_forge: 1.3, charcoal_kiln: 1.7, bellows: 0.8,
-  ship_rib: 0.7, mast: 0.5, ship_stern: 3, figurehead: 0.8, anchor: 0.8, stilt_hut: 2.6, fish_rack: 0.9, smoke_hut: 1.8, buoy: 0.6, driftwood: 0.7, sea_stack: 1.5, bell_tower: 2.4, sail_tent: 1.4,
+  ship_rib: 0.7, mast: 0.5, ship_stern: 3, figurehead: 0.8, anchor: 0.8, stilt_hut: 2.6, fish_rack: 0.9, smoke_hut: 1.8, buoy: 0.6, driftwood: 0.7, giant_clam: 0.95, sea_stack: 1.5, bell_tower: 2.4, sail_tent: 1.4,
   /* Land im Morgen; durch Weizen und Beete geht man hindurch */ cloth_line: 1, haystack: 1.1, apple_tree: 0.35, farmhouse: 3.3, garden_bench: 0.7, loom: 1, long_table: 1.3, greenhouse_wall: 1.2, sundial: 0.55, swing: 0.3, beehive: 0.45,
   cellar_door: 1.7, prop_beam: 0.9, bunk: 0.95, candle_wall: 0.8, chalk_wall: 0.9, dug_earth: 0.8,
   b_smithy: 3.4, b_archive: 3.6, b_sanctuary: 3.6, b_market: 3, b_portal: 2.2,
