@@ -15,7 +15,7 @@ Geprüft auf `claude/eclipse-q-stationen` mit `VITE_ETAPPEN=alle`, einem weit ge
 |---|---|---|---|
 | Telefon quer | 852 × 393 | ja | ja |
 | Telefon hochkant, kurz | 393 × 660 | ja | ja |
-| Telefon hochkant | 393 × 852 | ja | nein, siehe unten |
+| Telefon hochkant | 393 × 852 | ja | ja |
 | Tablet hochkant | 820 × 1180 | ja | ja |
 | PC | 1280 × 720 | ja | ja |
 
@@ -49,6 +49,7 @@ Je Zeile steht ein Test in `tests/ui.stations.test.ts`.
 | Bestiarium quer, große Schrift | „Vogelscheuche“ unter „Schließen“ | Name wird getrennt |
 | Archiv, Schmiede quer, große Schrift | „Ausbau“ nicht zu sehen | Vorrat weicht, er steht bei den Kosten |
 | Archiv, Schmiede, Trainingsplatz, Jagdbrett, Gepäck, Tablet | Reiter abgeschnitten | Zeichen, Vorrat und Zählmarken weichen |
+| Archiv, PC mit großer Schrift | „Bestien“ lag unter dem Vorrat | Zeichen der Reiter weichen |
 | Trainingsplatz hochkant, große Schrift | Vorrat ragte hinaus | Titel passt sich an |
 | Herstellen, Tablet mit großer Schrift | „noch ein glühender Rohling“ abgeschnitten | Zeile bricht um |
 | Ziele, Tablet mit großer Schrift | rechte Spalte lief aus dem Fenster, Arten nur 38 Punkte hoch | Spalte hält ihre Breite, 44 Punkte |
@@ -60,5 +61,4 @@ Je Zeile steht ein Test in `tests/ui.stations.test.ts`.
 
 ## Nicht geprüft
 - Echte Geräte: Alles lief in Chromium mit nachgestellten Größen und sicherem Bereich, nicht in Safari auf einem iPhone.
-- 393 × 852 mit großer Schrift: nicht fotografiert. Es ist gleich breit wie 393 × 660 und höher.
 - Tablet quer.
