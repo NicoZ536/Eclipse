@@ -183,7 +183,7 @@ const drawn = new WeakMap<MapCanvas, Drawn>();
 const keyOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
 
 export const citadel: RegionGen = {
-  hall: (p, r) => DRAWN[p.layout]?.rooms[keyOf(p, r)],
+  module: (p, r) => DRAWN[p.layout]?.rooms[keyOf(p, r)],
   glow: ['#ffd58a', '#d24bd8'],
   route: 'straight', base: SOLID.void, ground: G.dirt, gate: 'veil', fights, keys, boss, sides,
   land(c, p) { const o = DRAWN[p.layout]; if (o) { drawn.set(c, o); flood(c, o.look.land); if (o.look.isles) islands(c, p); if (p.boss.slot === 'boss') eyelids(c, p); o.look.scape?.(c, p); return; } islands(c, p); eyelids(c, p); plan(p, c); },

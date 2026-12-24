@@ -4,7 +4,7 @@ import { questText, type QuestMark } from '../../../data/chapters';
 import { tradeOf } from '../../../data/chapters/folk';
 import { COLLIDE, sdCircle, type MapCanvas } from '../gen/canvas';
 import type { GenRoom, Plan } from '../gen/plan';
-import { siteOf, type Site } from '../gen/sites';
+import { endKey, siteOf, type Site } from '../gen/sites';
 import type { Stage } from '../gen/stage';
 import { dressMark } from './dress';
 import { placeBeat } from './beatmap';
@@ -15,7 +15,7 @@ export function questSite(q: QuestSpec): Site { const s = siteOf(q.site); if (!s
 export function planQuest(q: QuestSpec, p: Plan, s: Site): GenRoom[] {
   if (q.kind === 'boss') { for (const r of p.rooms) if (r.slot === 'key') r.type = 'combat'; return []; }
   for (const r of p.rooms) { if (r.slot === 'key') r.type = 'combat'; r.lock = false; }
-  const marks = s.marks.map((k) => p.byKey[k]!); marks.forEach((r, n) => r.tags.push(`mark:${n}`)); (p.byKey[s.end] ?? p.start).tags.push('end'); QuestKinds.get(q.kind).plan?.(marks); return marks;
+  const marks = s.marks.map((k) => p.byKey[k]!); marks.forEach((r, n) => r.tags.push(`mark:${n}`)); (p.byKey[endKey(q.kind, s)] ?? p.start).tags.push('end'); QuestKinds.get(q.kind).plan?.(marks); return marks;
 }
 export function placeMark(q: QuestSpec, s: Stage, n: number, /** Der Raum bringt seine Szene um das Ziel selbst mit */ drawn = false) {
   if (!drawn) dressMark(q.id, s, n); // zuerst die Szene: Sie lässt die Mitte frei, das Ziel findet immer Platz
