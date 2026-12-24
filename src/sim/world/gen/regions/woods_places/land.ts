@@ -13,7 +13,7 @@ const glass = scene([G.tile, 3], [['greenhouse_wall', -1.5, -1.4], ['greenhouse_
 const court = (w: number, d: number) => ({ k: 'box' as const, w, d, cut: 0, rough: 0.15 });
 export const garden: Place = {
   fill: SOLID.ruin, track: 'temple', wide: 6, sight: { kind: 'statue', size: 0.8, scale: 1.4 },
-  land(c) { patch(c, SOLID.forest, 24, 66, 15); patch(c, SOLID.forest, 24, 26, 14); patch(c, SOLID.forest, 128, 80, 20); patch(c, SOLID.forest, 98, 112, 18); far(c, [['bell_tower', 128, 58, 0.2, 1], ['tree_giant', 22, 62, 0, 1.1]]); },
+  land(c) { patch(c, SOLID.forest, 24, 54, 12); patch(c, SOLID.forest, 24, 112, 12); patch(c, SOLID.forest, 132, 88, 18); patch(c, SOLID.forest, 104, 24, 20); far(c, [['bell_tower', 128, 58, 0.2, 1], ['tree_giant', 22, 54, 0, 1.1]]); },
   strew: { kinds: ['flower_bed', 'flower_bed', 'bush', 'sundial', 'garden_bench'], gap: 3.8, chance: 0.42, rows: true }, mottle: [[G.tile, 7, 0.55]],
   forms: { S: court(1, 1), A: court(1.05, 0.9), B: court(0.9, 1.1), C: court(1, 1), D: court(1, 0.95), E: court(1, 1), G: court(1, 1) },
   rooms: {
