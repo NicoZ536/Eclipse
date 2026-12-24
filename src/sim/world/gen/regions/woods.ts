@@ -1,18 +1,22 @@
 /** Die Verlorenen Wälder: gewachsene Lichtungen am Totenbach, vergessene Höfe und Grabhügel, alles auf dem Weg zum Hirsch. */
 import { wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt } from '../canvas';
-import type { GenLink, Plan } from '../plan';
+import type { GenLink, GenRoom, Plan } from '../plan';
 import * as S from '../scenes';
 import { RoomCtx, Stage } from '../stage';
 import { edge, focus, gateway, landmark, landmass, lining, lowFront, place, scatter } from './shared';
 import type { RegionGen, RoomModule } from './types';
 import * as W from './woods_scenes';
 import * as T from './woods_scenes2';
+import { PLACES } from './woods_places';
+import { chart, cutCourses, outline, spanCourses, type Cut, type Place } from './woods_places/kit';
 
 const G = GROUND;
 /** Was `land` und `link` festlegen und spätere Schritte brauchen */
-interface Memo { plan: Plan; water: Uint8Array; track: Map<GenLink, W.Track>; glade: Map<GenLink, Pt & { ang: number }>; dressed: Set<GenLink>; first: number }
+interface Memo { plan: Plan; water: Uint8Array; track: Map<GenLink, W.Track>; glade: Map<GenLink, Pt & { ang: number }>; dressed: Set<GenLink>; first: number; /** Ort eines Auftrags */ place?: Place; cuts: Cut[] }
 const memo = new WeakMap<MapCanvas, Memo>();
+const keyOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
+const trackOf = (o: Place, p: Plan, l: GenLink): W.Track => (l.kind === 'secret' ? 'moss' : o.tracks?.[`${keyOf(p, l.a)}-${keyOf(p, l.b)}`] ?? o.tracks?.[`${keyOf(p, l.b)}-${keyOf(p, l.a)}`] ?? o.track);
 
 const fights: RoomModule[] = [
   {
@@ -107,22 +111,34 @@ const keys: RoomModule[] = [
 export const woods: RegionGen = {
   glow: ['#ffb35c', '#44e6cf'],
   route: 'organic', base: SOLID.forest, ground: G.grass, gate: 'thorns', fights, keys,
-  land(c, p) { landmass(c, SOLID.cliff, 38, 0.72, 11); landmass(c, SOLID.water, 30, 0.82, 12); landmass(c, SOLID.ruin, 26, 0.88, 13); W.deepWood(c, p); memo.set(c, { plan: p, water: W.brook(c, p), track: new Map(), glade: new Map(), dressed: new Set(), first: c.rng.int(0, 5) }); },
+  chart(p) {
+    const o = PLACES[p.layout]; if (!o) return undefined; if (o.via) chart(p, o.via); if (o.wide) for (const l of p.links) if (l.kind === 'main') l.width = o.wide;
+    return new Map(Object.entries(o.rooms).flatMap(([k, m]) => { const r = p.byKey[k]; return r ? [[r.id, m] as const] : []; }));
+  },
+  land(c, p) {
+    const place = PLACES[p.layout]; if (place) { // Ort eines Auftrags: kein Zufall im Großen
+      if (place.fill !== undefined) c.fill.fill(place.fill); place.land?.(c, p); if (place.wild) W.deepWood(c, p); const cuts = cutCourses(c, place.courses ?? []);
+      memo.set(c, { plan: p, water: new Uint8Array(c.w * c.h), track: new Map(), glade: new Map(), dressed: new Set(), first: c.rng.int(0, 5), place, cuts }); return;
+    }
+    landmass(c, SOLID.cliff, 38, 0.72, 11); landmass(c, SOLID.water, 30, 0.82, 12); landmass(c, SOLID.ruin, 26, 0.88, 13); W.deepWood(c, p); memo.set(c, { plan: p, water: W.brook(c, p), track: new Map(), glade: new Map(), dressed: new Set(), first: c.rng.int(0, 5), cuts: [] });
+  },
   room(c, r) {
-    if (r.slot === 'boss') { c.carve(sdCircle(r.x, r.z, r.r), r, r.r + 3, G.grass, 1.2, r.id + 1); return; }
+    const m = memo.get(c)!, soil = m.place?.soil ?? G.grass, form = m.place?.forms?.[keyOf(m.plan, r)];
+    if (form) { const o = outline(r, form); c.carve(o.sd, r, o.reach, soil, o.rough, r.id + 1); return; }
+    if (r.slot === 'boss') { c.carve(sdCircle(r.x, r.z, r.r), r, r.r + 3, soil, 1.2, r.id + 1); return; }
     const rot = c.rng.range(0, 3), k = c.rng.range(0.9, 1);
-    c.carve(sdEllipse(r.x, r.z, r.r * 1.06, r.r * k, rot), r, r.r + 5, G.grass, r.r > 9 ? 2.6 : 1.4, r.id + 1);
+    c.carve(sdEllipse(r.x, r.z, r.r * 1.06, r.r * k, rot), r, r.r + 5, soil, r.r > 9 ? 2.6 : 1.4, r.id + 1);
     // Ausbuchtung: lässt Lichtungen gewachsen statt gestanzt wirken
-    if (r.slot === 'fight' || r.slot === 'key') { const a = c.rng.range(0, 6.28), p = { x: r.x + Math.sin(a) * r.r * 0.65, z: r.z + Math.cos(a) * r.r * 0.65 }; c.carve(sdCircle(p.x, p.z, r.r * 0.52), p, r.r, G.grass, 1.6, r.id + 1); }
+    if (r.slot === 'fight' || r.slot === 'key') { const a = c.rng.range(0, 6.28), p = { x: r.x + Math.sin(a) * r.r * 0.65, z: r.z + Math.cos(a) * r.r * 0.65 }; c.carve(sdCircle(p.x, p.z, r.r * 0.52), p, r.r, soil, 1.6, r.id + 1); }
   },
   link(c, l) {
-    const m = memo.get(c)!, { plan: p } = m, main = l.kind === 'main', track: W.Track = l.kind === 'secret' ? 'moss' : c.rng.pick(main ? ['cart', 'temple', 'procession', 'hollow'] : ['moss', 'moss', 'hollow', 'temple']); m.track.set(l, track);
-    const g = l.kind === 'secret' ? null : W.gladeSpot(p, l, 1) ?? W.gladeSpot(p, l, -1);
-    if (track === 'hollow') for (const q of l.trail) c.tint(sdCircle(q.x, q.z, l.width / 2 + 4), q, l.width / 2 + 6, SOLID.cliff, 1.4);
-    if (track === 'temple') T.flankRuins(c, l);
-    c.carvePath(l.pts, l.width / 2 + 0.7, G.grass, 1.5); c.keepPath(l.pts, main ? 2.2 : l.kind === 'side' ? 2 : 1.2); // vier Meter bleiben auch an engen Eingängen frei
-    if (g) { m.glade.set(l, g); c.carve(sdCircle(g.x, g.z, 3.7), g, 6, G.grass, 1); }
-    if (l === p.links[p.links.length - 1]) { W.necks(c, p); W.crossings(c, p, m.water); }
+    const m = memo.get(c)!, { plan: p } = m, main = l.kind === 'main', o = m.place, soil = o?.soil ?? G.grass, track: W.Track = o ? trackOf(o, p, l) : l.kind === 'secret' ? 'moss' : c.rng.pick(main ? ['cart', 'temple', 'procession', 'hollow'] : ['moss', 'moss', 'hollow', 'temple']); m.track.set(l, track);
+    const g = l.kind === 'secret' || (o && !o.glades) ? null : W.gladeSpot(p, l, 1) ?? W.gladeSpot(p, l, -1);
+    if (track === 'hollow' && !o) for (const q of l.trail) c.tint(sdCircle(q.x, q.z, l.width / 2 + 4), q, l.width / 2 + 6, SOLID.cliff, 1.4);
+    if (track === 'temple' && !o) T.flankRuins(c, l);
+    c.carvePath(l.pts, l.width / 2 + 0.7, soil, o?.fill === SOLID.void ? 0.6 : 1.5); c.keepPath(l.pts, main ? 2.2 : l.kind === 'side' ? 2 : 1.2); // vier Meter bleiben auch an engen Eingängen frei
+    if (g) { m.glade.set(l, g); c.carve(sdCircle(g.x, g.z, 3.7), g, 6, soil, 1); }
+    if (l === p.links[p.links.length - 1]) { W.necks(c, p); if (o) spanCourses(c, p, m.cuts); else W.crossings(c, p, m.water); }
   },
   start: {
     name: 'Der Vergessene Wegschrein', shape: (x) => { const a = x.exits[0]! + Math.PI, s = x.at(a, 4.4); T.precinct(x, a, 0.9); x.mid().paint(5, G.moss, 1.6); x.c.paint(sdBox(s.x, s.z, 1.5, 4.6, s.rot), s, 8, G.stone, 1); },
@@ -158,7 +174,7 @@ export const woods: RegionGen = {
   },
   wayside(s, l, i, side, half) {
     const m = memo.get(s.c)!, g = m.glade.get(l); if (g && !m.dressed.has(l)) { m.dressed.add(l); W.GLADES[(m.first + m.dressed.size) % W.GLADES.length]!(new Stage(s.c, s.rng, g.x, g.z, g.ang)); }
-    if (m.water[s.c.idx(s.x, s.z)]) return;
+    if (m.water[s.c.idx(s.x, s.z)] || m.cuts.some((o) => o.mask[s.c.idx(s.x, s.z)])) return; if (m.place?.side) return m.place.side(s, l, i, side, half);
     const main = l.kind === 'main', x = side * (half - 0.2);
     switch (m.track.get(l)) {
       case 'cart': if (i % 3 === 0 && side > 0) s.put('lantern', half - 0.3, 0, -1.57); else if (i % 2) for (const z of [-1.65, 1.65]) s.put('fence', side * (half + 0.1), z, 1.57); break;
@@ -172,6 +188,7 @@ export const woods: RegionGen = {
   },
   finish(c, p) {
     // Bewuchs sammelt sich am Rand, die Mitte jedes Raums bleibt ruhig
+    const o = memo.get(c)!.place; if (o) return finishPlace(c, p, o, memo.get(c)!.track);
     const calm = (x: number, z: number) => p.rooms.every((r) => (x - r.x) ** 2 + (z - r.z) ** 2 > (r.r * (r === p.boss ? 0.68 : 0.5)) ** 2);
     const back = p.rooms.filter((r) => r.slot === 'fight' || r.slot === 'key'); for (const r of back) T.backdrop(new RoomCtx(c, p, r, c.rng), 3);
     c.speckle(G.grass, G.moss, 9, 0.62, 21); c.speckle(G.grass, G.dirt, 6, 0.8, 22); T.paving(c, p, memo.get(c)!.track);
@@ -181,3 +198,14 @@ export const woods: RegionGen = {
     lowFront(c); T.lowNear(c); T.dim(c, 118);
   },
 };
+
+/** Abschluss an einem Auftragsort: dieselben Schritte wie im freien Wald, aber mit dem Bewuchs, der dorthin gehört */
+function finishPlace(c: MapCanvas, p: Plan, o: Place, tracks: Map<GenLink, W.Track>) {
+  const calm = (x: number, z: number) => p.rooms.every((r) => (x - r.x) ** 2 + (z - r.z) ** 2 > (r.r * (r.slot === 'boss' ? 0.68 : 0.5)) ** 2), soil = o.soil ?? G.grass;
+  if (soil === G.grass) { c.speckle(G.grass, G.moss, 9, 0.62, 21); c.speckle(G.grass, G.dirt, 6, 0.8, 22); } T.paving(c, p, tracks);
+  focus(c, p, soil, () => o.sight ?? { kind: 'tree_twisted', size: 0.55, scale: 1.8 });
+  const rim = o.rim ?? { kinds: ['tree_pine', 'tree_dead', 'tree_pine', 'tree_twisted', 'bush'] as const, chance: 0.36 };
+  edge(c, rim.step ?? 3, rim.chance, [...rim.kinds], { fill: [SOLID.forest, SOLID.ruin], scale: rim.scale ?? [0.85, 1.3] }); edge(c, 3, 0.35, ['rock', 'rock_large', 'rock'], { fill: [SOLID.cliff] }); edge(c, 2.4, 0.4, ['reeds'], { fill: [SOLID.water] });
+  const litter = o.litter ?? { kinds: ['fern', 'fern', 'bush', 'fern'] as const, chance: 0.34 }; scatter(c, litter.step ?? 2.4, litter.chance, 8, 23, [...litter.kinds], (g, x, z) => (g === soil || g === G.moss || g === G.grass) && calm(x, z));
+  o.finish?.(c, p); lowFront(c); T.lowNear(c); T.dim(c, 118);
+}
