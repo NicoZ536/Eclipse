@@ -172,7 +172,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_blackwater', kind: 'dark', by: 'veyra', name: 'Schwarzes Wasser', what: 'Risse', sites: ['q_sanctum_blackwater'], beats: ['nest', 'guard', 'duel'],
-      acts: [{ look: 'crystal_violet', line: 'Zerschlagt die Brutstellen am Riss' }, null, { foe: 'shadow_hunter', name: 'Der Wächter des Risses', mode: 'fury', line: 'Besiegt den Wächter des Risses' }],
+      acts: [{ look: 'crystal_violet', count: 2, line: 'Zerschlagt die Brutstellen am Riss' }, null, { foe: 'shadow_hunter', name: 'Der Wächter des Risses', mode: 'fury', line: 'Besiegt den Wächter des Risses' }],
       why: 'Aus drei Rissen am Schwarzen Becken läuft Finsternis ins Wasser. Schließt so viele, wie ihr schafft. Es wird dort schnell dunkler!',
       mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
       goal: 'Schließt die Risse', found: ['Ein Riss ist zu. Zwei sind noch offen.', 'Zwei Risse sind zu. Einer ist noch offen.', 'Alle drei Risse sind zu!'],
