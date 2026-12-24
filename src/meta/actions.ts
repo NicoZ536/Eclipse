@@ -21,10 +21,10 @@ export const { setAbility, setUltimate, setSpecial } = prog;
 export const unlockAbility = withGoals(prog.unlockAbility);
 export { MAX_LEVEL, abilityCost, attributeResetCost, learnBlock, learnables, talentGate, talentResetCost, talentStatus, xpForLevel, type Learnable, type TalentState } from './progress';
 // Basis
-export const upgradeBuilding = withGoals(hub.upgradeBuilding), upgradeItem = withGoals(hub.upgradeItem), rerollAffix = withGoals(hub.rerollAffix), rerollTrait = withGoals(hub.rerollTrait), craftItem = withGoals(hub.craftItem);
+export const upgradeBuilding = withGoals(hub.upgradeBuilding), upgradeItem = withGoals(hub.upgradeItem), rerollAffix = withGoals(hub.rerollAffix), rerollTrait = withGoals(hub.rerollTrait), craftItem = withGoals(hub.craftItem), commissionPiece = withGoals(hub.commissionPiece);
 export const buyMarketItem = withGoals(hub.buyMarketItem), refreshMarket = withGoals(hub.refreshMarket), buySanctuary = withGoals(hub.buySanctuary), exchange = withGoals(hub.exchange);
 export {
-  BUILDING_NAME, buildingCost, buildingInfo, craftCost, craftLevel, exchangeYield, exchangeable, itemUpgradeCost, marketOffers, marketRefreshCost, maxCraftRarity, maxUpgrade,
+  BUILDING_NAME, buildingCost, buildingInfo, commissionCost, commissions, craftCost, craftLevel, exchangeYield, exchangeable, itemUpgradeCost, marketOffers, marketRefreshCost, maxCraftRarity, maxUpgrade,
   rerollCost, sanctuaryCost, sanctuaryList, type MarketOffer, type SanctuaryEntry,
 } from './hub';
 // Jagdbrett

@@ -40,9 +40,11 @@ const previous = (d: DifficultyId): DifficultyId => DIFFICULTY_IDS[Math.max(0, l
 const beaten = (p: Pick<ProfileSave, 'story'>, boss: BossId | null | undefined, on: DifficultyId) => !!boss && p.story.bosses[boss] !== undefined && level(p.story.bosses[boss]!) >= level(on);
 
 export const canEnter = (p: ProfileSave, r: RegionId, d: DifficultyId): boolean => p.story.unlockedRegions.includes(r) && p.story.unlockedDifficulties.includes(d);
+/** Ist erfüllt, was ein Nebengebiet öffnet? */
+const gateMet = (p: Pick<ProfileSave, 'story'>, r: RegionId): boolean => { const g = REGION_GATE[r]; return !!g && (typeof g === 'string' ? beaten(p, g, 'wanderer') : g.flags.every((f) => !!p.story.flags[f])); };
 /** Hinweis für versiegelte Portalziele; null = offen. */
 export function entryHint(p: ProfileSave, r: RegionId, d: DifficultyId): string | null {
-  if (!p.story.unlockedRegions.includes(r)) { const gate = REGION_GATE[r], before = gate ? Regions.all().find((x) => x.boss === gate)?.id : STORY_REGIONS[STORY_REGIONS.indexOf(r) - 1]; return !before ? 'Noch versiegelt' : waitingHere(p)?.id === r ? `Öffnet sich ab Level ${pace().regionFrom[r]}` : `Besiege zuerst den Boss: ${Regions.get(before).name}`; }
+  if (!p.story.unlockedRegions.includes(r)) { const gate = REGION_GATE[r]; if (gate && typeof gate !== 'string') return gate.text; const before = gate ? Regions.all().find((x) => x.boss === gate)?.id : STORY_REGIONS[STORY_REGIONS.indexOf(r) - 1]; return !before ? 'Noch versiegelt' : waitingHere(p)?.id === r ? `Öffnet sich ab Level ${pace().regionFrom[r]}` : `Besiege zuerst den Boss: ${Regions.get(before).name}`; }
   if (p.story.unlockedDifficulties.includes(d) || d === 'wanderer') return null;
   const next = (DIFFICULTY_IDS.find((x) => !p.story.unlockedDifficulties.includes(x)) ?? d) as keyof typeof DIFFICULTY_GATE, gate = DIFFICULTY_GATE[next]; return beaten(p, gate.boss, gate.on) && topHere(p) < (pace().difficultyFrom[next] ?? 1) ? `Öffnet sich ab Level ${pace().difficultyFrom[next]}` : gate.text; // zuerst den nächsten offenen Schritt nennen
 }
@@ -50,7 +52,7 @@ export function entryHint(p: ProfileSave, r: RegionId, d: DifficultyId): string 
 export function updateUnlocks(p: Pick<ProfileSave, 'story'>, top: number): string[] {
   const out: string[] = [], s = p.story;
   STORY_REGIONS.forEach((r, i) => { const prev = STORY_REGIONS[i - 1]; if (!s.unlockedRegions.includes(r) && (!prev || (s.unlockedRegions.includes(prev) && beaten(p, Regions.get(prev).boss, 'wanderer') && top >= (pace().regionFrom[r] ?? 1)))) { s.unlockedRegions.push(r); out.push(`Neues Gebiet: ${Regions.get(r).name}`); } });
-  for (const r of EXPEDITION_REGIONS) if (REGION_GATE[r] && !s.unlockedRegions.includes(r) && beaten(p, REGION_GATE[r], 'wanderer')) { s.unlockedRegions.push(r); out.push(`Neues Gebiet: ${Regions.get(r).name}`); }
+  for (const r of EXPEDITION_REGIONS) if (!s.unlockedRegions.includes(r) && gateMet(p, r)) { s.unlockedRegions.push(r); out.push(`Neues Gebiet: ${Regions.get(r).name}`); }
   s.unlockedRegions.sort((a, b) => EXPEDITION_REGIONS.indexOf(a) - EXPEDITION_REGIONS.indexOf(b));
   for (const d of DIFFICULTY_IDS) if (d !== 'wanderer' && !s.unlockedDifficulties.includes(d) && s.unlockedDifficulties.includes(previous(d)) && beaten(p, DIFFICULTY_GATE[d].boss, DIFFICULTY_GATE[d].on) && top >= (pace().difficultyFrom[d] ?? 1)) { s.unlockedDifficulties.push(d); out.push(`Neue Schwierigkeit: ${DIFFICULTY_NAME[d]}`); }
   return out;
@@ -75,7 +77,7 @@ function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: Excl
 function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: Exclude<BossId, MiniBossId>, on: DifficultyId): { bonus: Cost; item: ItemInstance } | null {
   const before = p.story.bosses[boss], d = level(on); if (before !== undefined && level(before) >= d) return null;
   p.story.bosses[boss] = on; const area = Regions.get(run.regionId).level + DIFFICULTY[on].level;
-  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= pace().bossLegend || (run.quest?.step === 'boss' && pace().quest.bossLegend) ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source, boss], ...(pace().chapters ? { begun: wantsOf(c).pieces } : {}) });
+  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= pace().bossLegend || (run.quest?.step === 'boss' && pace().quest.bossLegend) ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source, boss], ...(pace().chapters ? { begun: wantsOf(c).pieces, ...(run.quest ? { fit: wantsOf(c).traits, plain: wantsOf(c).plain } : {}) } : {}) });
   return { bonus: { shards: 4 + d * 6, essence: 30 + d * 40 }, item };
 }
 /** Packt Funde ein, auch über die Grenze des Gepäcks hinaus. Erst ab BAG_LIMIT wird Gewöhnliches und Ungewöhnliches zerlegt, das Geringste zuerst. */
@@ -110,14 +112,14 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   const { scrap, gain } = stow(p, c, rescued.sort(byValue)), itemsKept = rescued.filter((i) => !scrap.includes(i)); if (scrap.length) unlocked.push(`Gepäck voll: ${scrap.length === 1 ? '1 Fund' : `${scrap.length} Funde`} zerlegt`);
 
   // Zähler und Pechschutz
-  if (legendary) count(p, 'legendary', legendary); if (mythic) count(p, 'mythic', mythic); if (run.secrets) count(p, 'secrets', run.secrets); if (run.fires) count(p, 'fires', run.fires); if (run.doorsClean) count(p, 'doors_clean', run.doorsClean); if (run.tricked) count(p, 'tricked', run.tricked); if (run.tracks) count(p, 'tracks', run.tracks); if (run.hunted && level(run.difficulty) >= 1) count(p, 'hunts_hard'); if (run.doors?.length && level(run.difficulty) >= 1) count(p, 'doors_hard', run.doors.length);
+  if (legendary) count(p, 'legendary', legendary); if (mythic) count(p, 'mythic', mythic); if (run.secrets) count(p, 'secrets', run.secrets); if (run.fires) count(p, 'fires', run.fires); if (run.doorsClean) count(p, 'doors_clean', run.doorsClean); if (run.tricked) count(p, 'tricked', run.tricked); if (run.tracks) count(p, 'tracks', run.tracks); if (run.cranks) count(p, 'cranks', run.cranks); if (run.hunted && level(run.difficulty) >= 1) count(p, 'hunts_hard'); if (run.doors?.length && level(run.difficulty) >= 1) count(p, 'doors_hard', run.doors.length);
   const lastLegend = loot.items.map((i) => rank(i.rarity) >= rank('legendary')).lastIndexOf(true);
   c.pity = lastLegend >= 0 ? loot.items.length - 1 - lastLegend : (c.pity ?? 0) + loot.items.length; c.stats.kills += loot.kills;
   /** Sofort abgebrochene Läufe zählen nicht: weder als Rückkehr oder Scheitern noch für neue Händlerware. */
   const real = victory || run.cleared.length > 0 || loot.xp > 0;
   if (real) c.stats.runs++;
   if (victory) {
-    c.stats.victories++; if (run.time < 600 && (!run.quest || run.quest.step === 'boss')) count(p, 'swift'); if (run.regionId === 'frostcrown' && !run.frozen) count(p, 'unfrozen'); if (!loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
+    c.stats.victories++; if (run.time < 600 && (!run.quest || run.quest.step === 'boss')) count(p, 'swift'); if (run.regionId === 'frostcrown' && !run.frozen) count(p, 'unfrozen'); if (run.regionId === 'lightsands' && !run.scorched) count(p, 'cool'); if (!loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
   } else if (real && !lostHost) { c.stats.deaths++; count(p, failedKey); }
 
   const quest = real ? bookQuest(p, run, { lost: !victory && !lostHost, before: closed }) : null;

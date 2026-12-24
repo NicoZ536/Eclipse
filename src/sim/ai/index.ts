@@ -7,6 +7,7 @@ import { AFTERMATH } from './enemies';
 import { holdOutside } from './tactics';
 import './companions';
 import './frost';
+import './light';
 import './soldiers';
 import './summons';
 import './bosses';

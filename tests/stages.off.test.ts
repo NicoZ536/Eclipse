@@ -1,6 +1,6 @@
 /** Ausgeschaltete Etappen kommen im Spiel nicht vor: kein Ort, kein Gespräch, kein Ziel, kein verschlossener Punkt auf der Karte. */
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), FROST_READY: false, DOORS_READY: false, HUNTS_READY: false }));
+vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), FROST_READY: false, DOORS_READY: false, HUNTS_READY: false, LIGHT_READY: false }));
 import '../src/sim/content';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
 import { GOALS } from '../src/data/goals';

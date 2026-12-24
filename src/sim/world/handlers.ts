@@ -12,6 +12,7 @@ import { eventDef } from './events/registry';
 import { openGate } from './puzzles';
 import { QUEST_USE } from './quests/use';
 import { openTalk, openVision, readLore } from './talk';
+import './beam';
 import './cold';
 import './doors';
 import './puzzles';

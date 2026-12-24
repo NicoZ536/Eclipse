@@ -149,7 +149,22 @@ function hub() {
   pl.line(smooth([[-1, -34], [-7, -46], [2, -56], [-4, -68], [6, -80]]), 1.1).line(smooth([[4, -36], [0, -47], [8, -57], [3, -68]]), 0.8); return pl.strokes([[-60, 8, 0, 11, 0.2, 1.2], [0, 11, 60, 8, 1.2, 0.2]]);
 }
 
-const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown };
+/** Wüste am Leuchtturm: der Turm auf der Düne, sein Strahl nach rechts, davor ein halb verwehter Bogen */
+function lightsands() {
+  const pl = new Plate(), S = '#cdb88e', D = '#d8c08c', M = '#b98d3e'; wash(pl, '#3b4a6a55', 96, 28, -6, 53);
+  // Der Strahl liegt hinter allem
+  pl.shape([[0, -112], [104, -138], [104, -96]], CORONA, 0).strokes([[8, -112, 104, -132, 1.4, 0.3], [8, -111, 104, -117, 0.9, 0.2], [8, -110, 104, -102, 1.2, 0.3]]);
+  // ferne Düne, Turm mit Laternenhaus, nahe Düne
+  const far = smooth([[-104, 2], [-70, -16], [-38, -8], [0, -22], [40, -10], [76, -18], [104, 2]]); pl.shape([...far, [104, 8], [-104, 8]], '#b8a27a', 1.2);
+  block(pl, [[-13, -14], [-8, -96], [8, -96], [13, -14]], S, { dense: 2.2, seed: 7 }); for (const y of [-34, -56, -78]) pl.shape(box(-1.6, y - 5, 3.2, 7), pl.ink, 0);
+  pl.shape(slab(-12, 12, -96, 4), M, 1.2).shape(slab(-7, 7, -100, 17), CORONA, 1.3).line([[0, -100], [0, -117]], 1).shape([[-10, -117], [0, -130], [10, -117]], M, 1.3).line([[0, -130], [0, -138]], 1.4);
+  const near = smooth([[-108, 12], [-74, -6], [-40, 6], [-6, -8], [34, 8], [70, -4], [108, 12]]); pl.shape([...near, [90, 24], [0, 30], [-90, 24]], D, 1.5).hatch([...near.filter(([x]) => x > -6), [108, 14], [20, 22]], { a: 14, s: 3.2, w0: 0.3, w1: 1.1 });
+  // Windsteine werfen ihren Schatten vom Turm weg
+  for (const [x, y, h] of [[-62, 8, 30], [48, 10, 24], [78, 14, 34]] as const) { block(pl, [[x - 6, y], [x - 5, y - h * 0.8], [x + 1, y - h], [x + 6, y - h * 0.7], [x + 7, y]], S, { dense: 1.8, seed: x }); pl.strokes([[x, y + 1, x + Math.sign(x) * 26, y + 5, 3, 0.4]]); }
+  return ripples(pl, 0, 24, 120, 2, 4, 9);
+}
+
+const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown, lightsands };
 const cache = new Map<RegionId, Plate>();
 /** Zeichnung einer Region; einmal berechnet, dann wiederverwendet. */
 export function vignette(id: RegionId): Plate { let p = cache.get(id); if (!p) cache.set(id, (p = DRAW[id]())); return p; }

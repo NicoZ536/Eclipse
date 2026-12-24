@@ -4,15 +4,15 @@
 
 | | vorher | jetzt |
 |---|---|---|
-| Waffen | 36 | 156, dreizehn je Waffenart |
-| Nebenhände | 24 | 104, sechsundzwanzig je Klasse |
-| Rüstung | 45 | 205, zweiunddreißig neue Familien zu fünf Teilen |
-| Schmuck | 18 | 82 |
-| Einzelstücke | 21 | 84, davon 10 mythisch |
-| Set-Teile | 12 | 48 in zwölf Sets |
-| **Zusammen** | **156** | **679** |
+| Waffen | 36 | 168, vierzehn je Waffenart |
+| Nebenhände | 24 | 108, siebenundzwanzig je Klasse |
+| Rüstung | 45 | 210, dreiunddreißig neue Familien zu fünf Teilen |
+| Schmuck | 18 | 84 |
+| Einzelstücke | 21 | 87, davon 11 mythisch |
+| Set-Teile | 12 | 52 in dreizehn Sets |
+| **Zusammen** | **156** | **709** |
 
-Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen.
+Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen. Weitere 30 gehören zur Wüste am Leuchtturm (12 Waffen, 4 Nebenhände, 5 Rüstungsteile, 2 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile).
 
 Jede Grundform gibt es von gewöhnlich bis episch. Legendäres und Mythisches ist immer ein Einzelstück oder Set-Teil.
 
@@ -49,26 +49,32 @@ Bauweise, Fundorte und wie man ein Stück hinzufügt: `docs/BEUTE-FORMEN.md`.
 
 ## Über den ersten Durchgang (nur Kapiteltempo)
 
-Echte Aufträge, Würfe, Preise und Spielstand-Aktionen, je 32 Laufbahnen (acht je Klasse, rund 90 Läufe). Gemessen ist der Umfang der Läufe (258 Bot-Läufe); der Ausgang ist ein Modell, die Stunden sind geschätzt. Freude heißt: Fund angelegt, Einzelstück oder Set-Teil gefunden, gekauft oder geschmiedet.
+Echte Aufträge, Würfe, Preise und Spielstand-Aktionen, je 32 Laufbahnen (acht je Klasse, rund 90 Läufe). Gemessen ist der Umfang der Läufe (324 Bot-Läufe); Ausgang und Kaufverhalten sind ein Modell, die Stunden (30,4) sind geschätzt. „Stärker“ heißt: mindestens 3 % mehr durch neue Stücke, ob gefunden oder geschmiedet. Es zählen Schaden, sieben Zehntel der Zähigkeit und Pauschalen für Wirkungen (Einzelstück 5, mythisch 8, ganzes Set 8), nicht das Verstärken.
 
-| | vorher | jetzt |
+| | Fassung 38 | jetzt |
 |---|---|---|
-| erstes Einzelstück | Lauf 27, etwa 9,4 Std. | Lauf 11, etwa 4,1 Std. (Hirsch) |
-| Läufe mit Beutefreude | 62 % | 72 % |
-| längste Pause: Mitte / schlechtestes Zehntel | 5 / 8 Läufe | 3 / 5 Läufe |
-| Sitzungen zu drei Läufen ohne Beutefreude | 8,5 % | 3 % |
-| Einzelstücke und Set-Teile | 14 | 26 |
-| halbes Set (zwei Teile) | 11 von 32, Lauf 62 | alle, Lauf 40 |
-| ganzes Set | 0 von 32 | 9 von 32 |
-| Splitter / Gold ungenutzt am Ende | 604 / 6.900 | 282 / 2.600 |
-| Gebäude auf Stufe III am Ende | 0,2 | 0,6 |
-| noch offen am Ende | 215.000 Gold | 173.000 Gold, 23.000 Essenz |
+| Läufe, die den Helden stärker machen: Zitadelle | 17 % | 26 % |
+| dasselbe: Valtheris / Heiligtum / Aschelande | 38 / 30 / 25 % | 45 / 31 / 22 % |
+| Läufe mit bestem Fund ab +3 % reiner Werte, Zitadelle | 20 % | 28 % |
+| Läufe mit Beutefreude, alle / Zitadelle | 71 / 65 % | 75 / 81 % |
+| längste Pause ohne: Mitte / schlechtestes Zehntel | 3 / 5 Läufe | 3 / 4 Läufe |
+| Einzelstücke und Set-Teile, davon Zitadelle | 26, 7 | 28, 11 |
+| ganzes Set | 10 von 32 | 25 von 32 |
+| Rohstoffe der Gebiete übrig | 4.700 | 2.600 |
+| Gold übrig | 3.400 | 1.800 |
+| Stärke am Ende: Schaden / Zähigkeit gegen das Gebiet | 3,13 / 2,82 | 3,34 / 2,89 |
+| Bosskampf in der Zitadelle, gemessen mit Bots | 109 s | 103 s |
+| noch offen am Ende | 181.000 Gold | 199.000 Gold, 25.000 Essenz |
 
-Je Lauf kommen rund 10 Funde: Ohne Aufräumen ist das Gepäck (120) nach 11 Läufen voll, mit Zerlegen bleiben höchstens 86 Stücke. Die Stärke der Helden steigt durch die Änderungen um 1 bis 5 %.
+Die Spalte „Fassung 38“ ist mit dem heutigen Modell neu gerechnet: Das frühere tauschte Einzelstücke zu oft gegen Episches und nannte deshalb 13 % für die Zitadelle. Davor, ohne jede Nachstellung, kam das erste Einzelstück nach Lauf 27 statt 11.
 
-**Bleibt dünn:** Funde, die den Helden um mindestens 3 % verbessern, kommen im Wald in jedem zweiten Lauf (56 %), in der Zitadelle nur in jedem achten (13 %, vorher 12 %). Die Freude tragen dort Einzelstücke, Set-Teile und die Schmiede. Rund 4.600 Rohstoffe der Gebiete bleiben ungenutzt.
+**Warum die Zitadelle leer ausging:** Vor ihr trug man schon fast überall Einzelstücke, weitere brachten nichts. Darum sind sie jetzt anders verteilt, nicht größer:
 
-**Stellschrauben:** `src/data/pace.ts` (`quest`: Pechschutz 30/60 und Legendäres zum Abschluss jedes Kapitels, nur in Aufträgen; dazu Gebäude III 2,2- statt 4-fach und Herstellen mit weniger Essenz, mehr Splittern), `AIM_EPIC` in `src/sim/loot.ts` (die Truhe am Ziel bringt etwas für den schwächsten Platz, ab Gebietslevel 8 mindestens episch), `BEGUN_PULL` in `src/data/items/generate.ts` (begonnene Sets fallen bevorzugt). Ohne `CHAPTERS_LIVE` gilt nichts davon. Nachrechnen: `PASSAGE=1 npx vitest run tests/meta.passage.test.ts`.
+- **Gezielte Funde:** Die Truhe am Ziel bringt nur passende Eigenschaften und öfter Prägungen, auf die der Held schon baut. Einzelstücke suchen sich meist einen Platz ohne besondere Wirkung.
+- **Beute der Bosse:** Am Ende jeder Etappe liegt in der Truhe auch Beute des Gebietsbosses, in der Zitadelle immer ein Einzelstück oder Set-Teil. Im Heiligtum und in den Aschelanden greift der Pechschutz dafür später.
+- **Auf Bestellung** (Schmiede ab Stufe 2, Herstellen): ein bestimmtes Teil eines begonnenen Sets, das fehlt oder mindestens drei Level zurückliegt. Preis: 700 Gold plus 5 % je Level, 20 Splitter, 540 Rohstoffe aus allen bereisten Gebieten. Im Mittel 4,6 je Durchgang.
+
+**Stellschrauben:** `src/data/pace.ts` (`quest`, `commission`, `craft`, Gebäude III), `AIM_EPIC` und `AIM_LEGEND` in `src/sim/loot.ts`, `PLAIN_SHARE` und `BEGUN_PULL` in `src/data/items/generate.ts`, `fitWeight` in `src/data/affixes.ts`. Ohne `CHAPTERS_LIVE` gilt nichts davon. Nachrechnen: `PASSAGE=1 npx vitest run tests/meta.passage.test.ts`.
 
 ## Zusagen
 
@@ -78,6 +84,8 @@ Je Lauf kommen rund 10 Funde: Ohne Aufräumen ist das Gepäck (120) nach 11 Läu
 - Im freien Spiel bleiben Menge der Funde, Preise, Glück und Zahl der Prägungen, wie sie sind.
 
 **Winterfunde** (11 Einzelstücke, 1 Set, je Klasse gegen zwei Bosse mit je 8 Kämpfen und 4 Läufe): gegen Bosse zwischen −4 und +15 %, am stärksten Schürze mit Kelle und Klöppel, am schwächsten der Kerzenlöscher, der schützt statt schadet. Kein Ausreißer, nichts geändert. Die Läufe streuen bei so wenigen Durchgängen zu stark für eine Aussage je Stück.
+
+**Funde der Wüste** (Messgefecht der Einzelstücke, alle vier Klassen, je 5 Durchgänge): Das letzte Tageslicht +22 % Schaden, Zunft der Lampenmacher (ganzes Set) +19 %, Nesrins Linse +10 %, Kasimirs Kette 0 %, weil sie erst wirkt, wenn man selbst schwere Angriffe setzt und zwei Gegner beieinanderstehen. Die Blendung ist darin nicht bewertet.
 
 ## Vereiste Türen
 

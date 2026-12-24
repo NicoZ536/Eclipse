@@ -10,4 +10,5 @@ import './traits';
 import './relics';
 import './relics2';
 import './relics3';
+import './relics4';
 import './sets';

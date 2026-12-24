@@ -8,7 +8,10 @@ import type { Cue, Desk, LoopCue, Scene } from '../../src/audio/desk';
 import { PROP_SOUND } from '../../src/audio/sources';
 import { WorldMood } from '../../src/audio/mood';
 import { WorldPart } from '../../src/audio/world';
-import { USE_SOUND, gateSound } from '../../src/audio/worldCues';
+import { siteOf } from '../../src/audio/quests';
+import { FORGE, UI_SOUND, USE_SOUND, gateSound } from '../../src/audio/worldCues';
+import { CHAPTERS, questsOf } from '../../src/data/chapters';
+import { QuestKinds } from '../../src/sim/world/quests';
 import { BOSS_IDS, MINI_BOSS_IDS, MIDBOSS_IDS } from '../../src/contracts/ids';
 import { SCRIPTS } from '../../src/film/script';
 import type { SimEvent } from '../../src/contracts/sim';
@@ -40,10 +43,12 @@ export const QUIET: Record<string, string> = Object.fromEntries(([
   ['steckt im Wurf des Kettenschmieds (mb_hook_throw)', ['Effekt:chain_hook']],
   ['klingt über sein eigenes Ereignis: shrine_bless, cleanse, chain_break, seal_break', ['Gegenstand der Welt:quest']],
   ['Teil des Bodens; was dort geschieht, klingt über mill_turn und mill_brake', ['Fläche:mill_floor']],
+  ['keine Fläche, sondern das Gestell der Glocke im Hof; sie klingt als home_bell', ['Fläche:bell_frame']],
   ['sicherer Platz, zeigt nur, wo man stehen kann', ['Fläche:bath_refuge', 'Fläche:straw_mat']],
-  ['der Held selbst hört den Zustand, am Gegner zeigt ihn das Bild', ['Zustand am Gegner:cold', 'Zustand am Gegner:warm', 'Zustand am Gegner:breathless']],
+  ['der Held selbst hört den Zustand, am Gegner zeigt ihn das Bild', ['Zustand am Gegner:cold', 'Zustand am Gegner:warm', 'Zustand am Gegner:breathless', 'Zustand am Gegner:heat', 'Zustand am Gegner:dazzled']],
   ['klingt über sein eigenes Ereignis: bowl_lit und fire_out', ['Gegenstand der Welt:firebowl']],
   ['klingt über sein eigenes Ereignis: ice_break und thaw', ['Gegenstand der Welt:ice_door']],
+  ['klingt über sein eigenes Ereignis: mirror_turn, stone_crack und stone_break', ['Gegenstand der Welt:stand_mirror', 'Gegenstand der Welt:wind_stone']],
   ['klingt über sein eigenes Ereignis: shrine', ['Gegenstand der Welt:shrine']],
   ['klingt über sein eigenes Ereignis: curse_bind', ['Gegenstand der Welt:cursed_shrine']],
   ['klingt über sein eigenes Ereignis: blood_rite', ['Gegenstand der Welt:blood_altar']],
@@ -68,20 +73,21 @@ const boss = (id: string, o: object = {}) => actor(9, { defId: id, boss: { id, p
 
 /** Kleine Bühne: ein Held, ein Gegner, sechzig Bilder je Sekunde. */
 export class Bench {
-  cues: Cue[] = []; loops = new Set<string>(); parts = [new Combat(), new WorldPart()]; t = 10; readonly state: any; private g: any;
-  desk = { play: (c: Cue) => { this.cues.push(c); }, loop: (_: string, l: LoopCue) => { this.loops.add(l.name); }, stop() {}, retime() {}, lift() {}, ready: () => true, duck: { trigger: () => null, hold() {}, release() {}, level: () => 0 } } as unknown as Desk;
+  cues: Cue[] = []; /** Laute von Personen */ cries: string[] = []; loops = new Set<string>(); /** Kennungen der Schleifen */ ids = new Set<string>(); parts = [new Combat(), new WorldPart()]; t = 10; danger = 0.5; readonly state: any; private g: any;
+  desk = { play: (c: Cue) => { this.cues.push(c); }, loop: (id: string, l: LoopCue) => { this.loops.add(l.name); this.ids.add(id); }, stop() {}, retime() {}, cry: (who: string, tone: string) => { this.cries.push(`${who}: ${tone}`); }, lift() {}, ready: () => true, duck: { trigger: () => null, hold() {}, release() {}, level: () => 0 } } as unknown as Desk;
   constructor(readonly me: any, readonly others: any[] = [], region = 'woods', readonly mood = new WorldMood()) {
     this.state = { time: 10, spec: { regionId: region }, actors: [me, ...others], zones: [], projectiles: [], pickups: [], interactables: [], gates: [], run: { cleared: [], phase: 'run', bossId: 0 }, mood: { danger: 0, eclipse: 0, arena: 0 } }; this.g = { localId: me.id, state: this.state };
     this.frame(); this.clear();
   }
-  clear() { this.cues.length = 0; this.loops.clear(); }
+  clear() { this.cues.length = this.cries.length = 0; this.loops.clear(); this.ids.clear(); }
   emit(e: SimEvent) { for (const p of this.parts) p.handle(e, this.g, this.desk); }
   frame(n = 1) {
     for (let i = 0; i < n; i++) {
-      this.t += 1 / 60; this.state.time = this.t; const b = this.state.actors.find((a: any) => a.boss && !a.dead) ?? null, s = { g: this.g, screen: 'game', me: this.me, boss: b, danger: 0.5, eclipse: 0, now: this.t, dt: 1 / 60, room: 'platz', roomIndex: -1, mood: this.mood, phone: false, speaker: false } as unknown as Scene;
+      this.t += 1 / 60; this.state.time = this.t; const b = this.state.actors.find((a: any) => a.boss && !a.dead) ?? null, s = { g: this.g, screen: 'game', me: this.me, boss: b, danger: this.danger, eclipse: 0, now: this.t, dt: 1 / 60, room: 'platz', roomIndex: -1, mood: this.mood, phone: false, speaker: false } as unknown as Scene;
       for (const p of this.parts) p.update(s, this.desk);
     }
   }
+  /** Ein Bild zu einer echten Welt, die ihre Uhr selbst stellt */ look() { this.t += 1 / 60; const s = { g: this.g, screen: 'game', me: this.me, boss: null, danger: this.danger, eclipse: 0, now: this.t, dt: 1 / 60, room: 'platz', roomIndex: -1, mood: this.mood, phone: false, speaker: false } as unknown as Scene; for (const p of this.parts) p.update(s, this.desk); }
   reset() { for (const p of this.parts) p.reset(); }
   get heard() { return [...new Set([...this.cues.map((c) => c.name), ...this.loops])].filter((n) => !/^(arena_|eh_beat|hs_breath|fg_breath|do_idle|at_breath|fw_|mt_(plate|ember)$|sc_|eh_breath|eh_hover)/.test(n)); }
 }
@@ -169,6 +175,47 @@ function moments(): Row[] {
   for (const [name, o] of [['wenig Leben', { hp: 20 }], ['Ausdauer leer', { stamina: 0 }], ['Ultimate bereit', { ult: 100 }], ['am Boden', { downed: true }], ['Schild gewonnen', { shield: 40 }]] as const) { const x = new Bench(player(), []); Object.assign(x.me, o); x.frame(3); row(`Held: ${name}`, '', x); }
   return out;
 }
+/** Aufträge: Jede Art braucht hier ihre Augenblicke, jeder Ort des Haltens und jeder Schützling auch. Fehlt eine, steht sie ohne Klang da. */
+type Play = (name: string, from: string, act: (x: Bench, q: any) => void) => void;
+const thing = (id: number, data: object, o: object = {}): any => ({ id, kind: 'quest', x: 3, z: 0, rot: 0, radius: 1, state: 0, prompt: '', hold: 1, progress: 0, roomId: 1, data, ...o });
+const fx = (name: string, r: number, element = 'physical'): SimEvent => ({ type: 'fx', fx: name, x: 3, z: 0, r, element } as SimEvent), use = (id: number): SimEvent => ({ type: 'interact', actorId: 1, interactableId: id, kind: 'quest' });
+const ward = (defId: string, hp = 100, o: object = {}) => actor(20, { kind: 'summon', team: 'heroes', defId, hp, npc: defId === 'ward_guest' ? 'maera' : undefined, ...o });
+const HOLD = (play: Play, id: string, stock: string, find = 'crate') => {
+  const lit = (x: Bench, hp = 100) => { x.state.actors.push(ward(siteOf({ id, kind: 'hold' }) === 'fire' ? 'ward_fire' : 'ward_site', hp)); }, pile = thing(5, { n: -1, look: stock, pile: true });
+  play('mitnehmen', id, (x) => { x.state.interactables = [thing(4, { n: 0, look: find })]; x.frame(); x.clear(); x.emit(use(4)); }); play('entzünden, öffnen', id, (x) => { lit(x); x.frame(); }); play('steht', id, (x) => { lit(x); x.frame(2); x.cues.length = 0; x.frame(); });
+  play('nachlegen', id, (x) => { x.state.interactables = [pile]; lit(x); x.frame(); x.clear(); x.emit(use(5)); }); play('droht auszugehen', id, (x) => { lit(x, 20); x.frame(); x.loops.clear(); }); play('unter Schlägen', id, (x) => { lit(x); x.frame(); x.clear(); x.emit({ type: 'hit', srcId: 9, dstId: 20, x: 3, z: 0, amount: 5, crit: false, element: 'physical', heavy: false, blocked: false, shielded: false, dot: false, dir: 0 } as SimEvent); x.loops.clear(); });
+  if (siteOf({ id, kind: 'hold' }) === 'lock') play('Tor geht ein Stück auf', id, (x) => { lit(x); x.frame(); x.clear(); x.emit({ type: 'room', roomId: 1, what: 'wave' }); x.loops.clear(); });
+  play('fällt aus', id, (x) => { lit(x); x.frame(); x.clear(); x.state.actors.at(-1).dead = true; x.frame(); });
+};
+const QUEST_PLAYS: Record<string, (play: Play) => void> = {
+  escort: (play) => {
+    const go = (x: Bench) => { x.state.actors.push(ward('ward_guest')); x.frame(2); x.clear(); return x.state.actors.at(-1); };
+    play('Schützling stürzt und ruft', 'Geleit', (x) => { const a = go(x); a.dead = true; x.frame(); x.state.interactables = [thing(6, { n: -1, help: true })]; x.frame(80); }); play('Schützling steht wieder auf', 'Geleit', (x) => { go(x); x.emit(fx('shrine_bless', 2, 'spirit')); });
+    play('Schützling in Not', 'Geleit', (x) => { const a = go(x); a.hp = 60; x.frame(); }); play('Schützling erleichtert', 'Geleit', (x, q) => { go(x); q.done = 1; x.frame(60); }); play('Schützling geht mit', 'Geleit', (x) => { x.danger = 0; const a = go(x); a.vx = 4; for (let i = 0; i < 60; i++) { a.x += 4 / 60; x.frame(); } });
+  },
+  hold: (play) => { HOLD(play, 'hold', 'log'); const seen = new Set<string>(['fire']); for (const t of Object.values(CHAPTERS).flatMap(questsOf)) if (t.kind === 'hold' && t.keep && !seen.has(siteOf(t)!)) { seen.add(siteOf(t)!); HOLD(play, t.id, t.keep.stock, t.mark?.look); } },
+  salvage: (play) => {
+    const box = () => thing(4, { n: 0, look: 'crate', lift: 'heben' }), cart = thing(5, { n: -1, look: 'cart' }, { state: 1 }); play('Last heben', 'Bergen', (x) => { x.state.interactables = [box()]; x.frame(); x.emit(use(4)); }); play('Last absetzen', 'Bergen', (x) => { x.state.interactables = [box()]; x.frame(); x.emit(fx('break_crate', 1)); });
+    play('Last auf dem Karren', 'Bergen', (x) => { x.state.interactables = [cart]; x.frame(); x.emit(fx('cleanse', 3, 'spirit')); }); play('Last tragen', 'Bergen', (x, q) => { q.carrier = 1; x.me.vx = 3; x.frame(60); });
+  },
+  dark: (play) => {
+    const rift = (state = 0) => thing(4, { n: 0, look: 'rift' }, { state }); play('Riss summt', 'Dunkle Stunde', (x) => { x.state.interactables = [rift()]; x.frame(2); }); play('Riss reißt auf', 'Dunkle Stunde', (x) => { x.state.interactables = [rift()]; x.frame(); x.clear(); x.emit(fx('eclipse_burst', 5, 'shadow')); }); play('Riss schließt sich', 'Dunkle Stunde', (x) => { x.state.interactables = [rift(1)]; x.frame(); x.clear(); x.emit(fx('seal_break', 6, 'arcane')); });
+    play('Gefahr steigt', 'Dunkle Stunde', (x, q) => { q.danger = 2; x.frame(); });
+  },
+  traces: (play) => { play('Spur gefunden', 'Spuren', (x) => x.emit(fx('cleanse', 4, 'spirit'))); play('Licht entzündet', 'Spuren', (x) => x.emit(fx('shrine_bless', 4, 'spirit'))); },
+  free: (play) => play('Käfig auf', 'Befreien', (x) => x.emit(fx('chain_break', 3))), seals: (play) => play('Siegel bricht', 'Siegel', (x) => x.emit(fx('seal_break', 6, 'arcane'))),
+  hunt: (play) => play('Gejagter entkommt', 'Jagd', (x) => x.emit({ ...fx('mist_step', 2, 'shadow'), x2: 6, z2: 0 } as SimEvent)), boss: (play) => play('Auftrag erfüllt', 'Boss', (x) => x.emit(fx('seal_break', 6, 'spirit'))),
+};
+function quests(): Row[] {
+  const out: Row[] = [];
+  for (const kind of QuestKinds.ids()) {
+    const run = QUEST_PLAYS[kind]; if (!run) { out.push({ kind: 'Auftrag', name: kind, from: 'neue Auftragsart: hier fehlen ihre Augenblicke', heard: [] }); continue; }
+    run((name, from, act) => { const x = new Bench(player(), []), q = { id: from, kind, done: 0, need: 3, complete: false, marks: [], what: '', ...(kind === 'dark' ? { danger: 1 } : {}) }; x.state.run.quest = q; x.frame(); x.clear(); act(x, q); out.push({ kind: 'Auftrag', name: `${kind}: ${name}`, from, heard: [...new Set([...x.heard, ...x.cries])] }); });
+  }
+  return out;
+}
+/** Oberfläche: jeder Name mit Klang und Folge */
+const ui = (): Row[] => Object.entries(UI_SOUND).map(([name, [n]]) => ({ kind: 'Oberfläche', name, from: '', heard: [n, ...(FORGE[name as keyof typeof FORGE]?.then ?? []).map((t) => t[0])] }));
 /** Film: Jede Einstellung hat Klang, jede Erschütterung ihren Schlag */
 function film(): Row[] {
   return Object.values(SCRIPTS).flatMap((s) => s.cuts.flatMap((c) => {
@@ -179,5 +226,5 @@ function film(): Row[] {
 const fold = (rows: Row[]) => { const m = new Map<string, Row>(); for (const r of rows) m.set(r.name, r); return m; };
 export function audit(sim: Sources, draw: Sources): Row[] {
   const fx = effects(sim, draw), zone = zones(sim), shot = shots(sim), rows: Row[] = [...fx, ...zone, ...shot, ...casts(), ...states(), ...Synergies.all().map((s) => { const x = new Bench(player(), [actor(9)]); x.emit({ type: 'synergy', id: s.id, name: s.name, x: 1, z: 0, byId: 1, withId: 0 }); x.frame(); return { kind: 'Zusammenspiel', name: s.id, from: '', heard: x.heard }; }), ...things()];
-  rows.push(...moments(), ...film()); rows.push(...traits(sim, fold([...fx, ...zone, ...shot]))); for (const r of rows) if (!r.heard.length) r.quiet ??= QUIET[`${r.kind}:${r.name}`] ?? QUIET[r.name]; return rows;
+  rows.push(...moments(), ...quests(), ...ui(), ...film()); rows.push(...traits(sim, fold([...fx, ...zone, ...shot]))); for (const r of rows) if (!r.heard.length) r.quiet ??= QUIET[`${r.kind}:${r.name}`] ?? QUIET[r.name]; return rows;
 }

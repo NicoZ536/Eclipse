@@ -18,6 +18,11 @@ export function specTrees(classId: ClassId): SpecTree[] {
 }
 export const spentIn = (c: CharacterSave, t: SpecTree, belowRow = Infinity): number => t.talents.reduce((s, x) => s + (x.row < belowRow ? c.talents[x.id] ?? 0 : 0), 0);
 
+/** Punkte bis zur nächsten verschlossenen Reihe; null, wenn alle offen sind */
+export function toNextRow(c: CharacterSave, t: SpecTree): number | null { for (let r = 1; r < t.rows; r++) { const need = (t.gates[r] ?? 0) - spentIn(c, t, r); if (need > 0) return need; } return null; }
+/** Alle Sterne, auf denen ein Talent aufbaut, samt ihm selbst: der Weg dorthin */
+export function pathTo(t: SpecTree, id: string): Set<string> { const out = new Set<string>(), walk = (x: string) => { if (out.has(x)) return; out.add(x); t.talents.find((d) => d.id === x)?.requires.forEach(walk); }; walk(id); return out; }
+
 export type LinkState = 'dark' | 'open' | 'lit';
 export interface Link { from: TalentDef; to: TalentDef; state: LinkState }
 export const treeLinks = (c: CharacterSave, t: SpecTree): Link[] => t.talents.flatMap((to) => to.requires.map((id) => t.talents.find((x) => x.id === id)).filter((x): x is TalentDef => !!x).map((from) => ({ from, to, state: !c.talents[from.id] ? 'dark' : c.talents[to.id] ? 'lit' : 'open' })));

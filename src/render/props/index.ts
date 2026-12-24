@@ -11,6 +11,8 @@ import './magic';
 import './frost';
 import './doors';
 import './doors2';
+import './desert';
+import './homestead';
 import './buildings';
 
 /** Zusätzliche, nicht im Vertrag stehende Modelle (Randmauern, Klippen, Interaktionsobjekte …). */

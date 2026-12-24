@@ -1,4 +1,4 @@
-/** Schmuck der Erweiterung: zweiunddreißig Amulette und zweiunddreißig Ringe. */
+/** Schmuck der Erweiterung: dreiunddreißig Amulette und dreiunddreißig Ringe. */
 import type { ItemBase } from './bases';
 import { homePalette } from './arsenal';
 import { amulet, finger, type Band, type Chain, type Pendant, type Setting } from './looks/jewels';
@@ -17,6 +17,7 @@ export const JEWELRY: ItemBase[] = [
     ['compass', 'Reisekompass', 'm', 'market', { dexterity: 0.6, maxHp: 0.4 }, 'cord', 'coin', 'star'], ['scent', 'Duftfläschchen', 'n', 'market', { healPower: 0.6, energyRegen: 0.5 }, 'ribbon', 'vial'], ['fairlady', 'Damenbildnis', 'n', 'market2', { critChance: 0.4, dexterity: 0.7 }, 'beads', 'locket', 'hand'], ['collier', 'Sternencollier', 'n', 'market2', { intelligence: 0.5, critDamage: 0.6 }, 'plates', 'star'],
     ['nail', 'Glücksnagel', 'm', 'smithy', { armor: 0.7, critChance: 0.5 }, 'cord', 'bare', 'links'], ['plumb', 'Schmiedelot', 'n', 'smithy2', { strength: 0.6, vitality: 0.5 }, 'links', 'drop'], ['skullcharm', 'Schädelkette', 'f', 'chest', { elem_spirit: 0.6, critDamage: 0.5 }, 'beads', 'bare', 'skull'], ['ravenclaw', 'Rabenkralle', 'f', 'chest', { dexterity: 0.5, critDamage: 0.6 }, 'thorns', 'tooth', 'raven'], ['gravecoin', 'Fährpfennig', 'm', 'chest', { resist: 0.6, maxHp: 0.6 }, 'ribbon', 'coin', 'skull'], ['firefly', 'Glühwürmchenglas', 'n', 'woods', { maxEnergy: 0.7, elem_lightning: 0.4 }, 'cord', 'cage', 'star'],
     ['snowdrop', 'Schneeglöckchen', 'n', 'frostcrown', { hpRegen: 0.6, elem_ice: 0.5 }, 'links', 'snowdrop'], ['windkey', 'Aufziehschlüssel', 'm', 'frost_nurse', { cdr: 0.6, healPower: 0.5 }, 'ribbon', 'winder'],
+    ['scarab', 'Skarabäus', 'm', 'lightsands', { resist: 0.5, elem_fire: 0.5 }, 'plates', 'scarab'],
   ]),
   ...rings([
     ['root', 'Wurzelring', 'm', 'woods', { hpRegen: 1 }, 'thorn', 'round'], ['bramble', 'Brombeerring', 'm', 'woods', { critDamage: 0.5, elem_poison: 0.5 }, 'thorn', 'cluster'], ['hunter', 'Jägerring', 'm', 'woods', { critChance: 0.6, attackSpeed: 0.4 }, 'bone', 'spike'], ['stagseal', 'Hirschsiegel', 'n', 'hollow_stag', { power: 0.6, hpRegen: 0.4 }, 'thorn', 'signet', 'stag'], ['dew', 'Tauring', 'm', 'woods', { maxEnergy: 0.4, energyRegen: 0.6 }, 'twist', 'pearl'],
@@ -27,5 +28,6 @@ export const JEWELRY: ItemBase[] = [
     ['trader', 'Händlerring', 'm', 'market', { intelligence: 0.5, maxHp: 0.5 }, 'plain', 'cluster'], ['dancer', 'Tänzerring', 'm', 'market', { dexterity: 0.6, attackSpeed: 0.4 }, 'twist', 'split'], ['gambler', 'Spielerring', 'm', 'market2', { critChance: 0.3, critDamage: 0.7 }, 'double', 'point'], ['envoy', 'Gesandtenring', 'm', 'market2', { intelligence: 0.5, cdr: 0.5 }, 'wide', 'point'],
     ['rivet', 'Nietenring', 'm', 'smithy', { armor: 0.7, strength: 0.4 }, 'wide', 'spike'], ['weld', 'Schweißring', 'm', 'smithy2', { power: 0.5, vitality: 0.5 }, 'links', 'signet', 'links'], ['bone', 'Knochenring', 'm', 'chest', { lifesteal: 0.5, critDamage: 0.4 }, 'bone', 'claws'], ['thief', 'Diebesring', 'm', 'chest', { dexterity: 0.4, critChance: 0.6 }, 'twist', 'eye'], ['gravedigger', 'Totengräberring', 'm', 'chest', { elem_spirit: 0.5, hpRegen: 0.5 }, 'bone', 'signet', 'skull'],
     ['rime', 'Reifring', 'm', 'frostcrown', { elem_ice: 0.6, critDamage: 0.4 }, 'twist', 'flake'], ['lamplight', 'Laternenring', 'm', 'frost_nurse', { elem_fire: 0.5, energyRegen: 0.5 }, 'plain', 'lamp'],
+    ['burnglass', 'Linsenring', 'm', 'light_keeper', { elem_fire: 0.5, critDamage: 0.4 }, 'twist', 'lens'],
   ]),
 ];

@@ -380,7 +380,7 @@ export function mission(seed: number, seconds: number): Report {
   const r = new Rng(hash2(seed, 0xf0cc)),
     cls = CLASS_IDS[seed % 4]!,
     weapon = CLASS_WEAPONS[cls][(seed >> 2) % 3]!,
-    region = EXPEDITION_REGIONS[(seed * 3 + (seed >> 4)) % 5]!,
+    region = EXPEDITION_REGIONS[(seed * 3 + (seed >> 4)) % EXPEDITION_REGIONS.length]!,
     mate = (seed + (seed >> 3)) % 6,
     bossy = seed % 3 === 0;
   const difficulty: DifficultyId = r.chance(0.7) ? 'wanderer' : r.pick(DIFFICULTY_IDS),

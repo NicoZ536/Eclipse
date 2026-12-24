@@ -50,8 +50,8 @@ describe('Jagd', () => {
 describe('Aufträge', () => {
   const of = (rule: string) => JOBS.find((d) => d.rule === rule)!, open = (rule: string, n = 1) => { const d = of(rule), r = start(d.region ?? 'woods', 26, [{ job: d.id }, ...Array.from({ length: n - 1 }, () => ({}))]); run(r.w, 3); return { ...r, d, s: r.w.state.run.jobs![0]! }; };
   const down = (w: World) => { w.mem.bossDown = true; run(w, 0.1); };
-  it('24 Aufträge, acht Regeln zu je drei, jede Stufe von Beginn an gefüllt, Auftraggeber bekannt', () => {
-    expect(JOBS.length).toBe(24); for (const r of new Set(JOBS.map((d) => d.rule))) expect(JOBS.filter((d) => d.rule === r).length, r).toBe(3); for (const t of [0, 1, 2]) expect(JOBS.filter((d) => d.tier === t).length).toBeGreaterThanOrEqual(7);
+  it('24 Aufträge, acht Regeln zu je drei, dazu drei aus der Wüste; jede Stufe von Beginn an gefüllt, Auftraggeber bekannt', () => {
+    const old = JOBS.filter((d) => d.region !== 'lightsands'); expect([old.length, JOBS.length]).toEqual([24, 27]); for (const r of new Set(old.map((d) => d.rule))) expect(old.filter((d) => d.rule === r).length, r).toBe(3); for (const t of [0, 1, 2]) expect(JOBS.filter((d) => d.tier === t).length).toBeGreaterThanOrEqual(7);
     for (const d of JOBS) { expect(NPCS.some((n) => n.id === d.who), d.id).toBe(true); expect(d.text.length, d.id).toBeLessThanOrEqual(240); }
     const none = () => false; expect(boardTier(none)).toBe(0); expect(boardTier((f) => CAPTAIN_IDS.slice(0, 6).map(linkFlag).includes(f))).toBe(2); expect(JOBS.filter((d) => jobOpen(d, none, EXPEDITION_REGIONS)).every((d) => d.tier === 0 && !d.who.startsWith('guest_'))).toBe(true);
     expect(boardPick({ hunt: 'xy' as never, job: 'parcel_corvin' })).toEqual({ job: 'parcel_corvin' });

@@ -17,4 +17,4 @@ export const CHAPTERS: Partial<Record<RegionId, ChapterDef>> = {
 export const questsOf = (c: ChapterDef): QuestText[] => [...c.stages.map((s) => s.story), c.boss, ...c.pool, ...(c.wish ? [c.wish.quest] : [])];
 const TEXTS = new Map(Object.values(CHAPTERS).flatMap(questsOf).map((q) => [q.id, q]));
 export const questText = (id: string): QuestText | undefined => TEXTS.get(id);
-export { doneFlag, dueFlag } from './flags';
+export { ADOPTED, adoptedFlag, doneFlag, dueFlag, openFlag } from './flags';

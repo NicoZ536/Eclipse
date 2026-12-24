@@ -10,11 +10,12 @@ import { trackSolid, type FxKind, type FxMat, type Materials, type Solid, type S
 import { CURSE, MOON } from './models';
 import './models2';
 import { DOOR_LOOK, DW, DZ } from './doorModels';
+import { LIGHT_KINDS } from './lightKinds';
 import { HUNT_KINDS } from './huntKinds';
 import { idleActor, npcFigure } from './npc';
 
 /** Darstellung eines Interaktionsobjekts. */
-export interface View { root: THREE.Group; /** Radius des Bodenrings, 0 = keiner */ ring: number; /** eigene Farbe des Bodenrings */ hue?: THREE.Color; /** noch benutzbar */ usable(i: Interactable): boolean; draw(i: Interactable, dt: number, t: number, s: GameSession, cam: THREE.Camera): void; /** Nähe des Helden 0..1, setzt die Verwaltung */ near: number; /** Feuer, das an- und ausgeht */ heat?: Heat; dispose(): void }
+export interface View { root: THREE.Group; /** getragen: 0 = liegt am Boden, 1 = in den Händen */ up?: number; /** Radius des Bodenrings, 0 = keiner */ ring: number; /** eigene Farbe des Bodenrings */ hue?: THREE.Color; /** noch benutzbar */ usable(i: Interactable): boolean; draw(i: Interactable, dt: number, t: number, s: GameSession, cam: THREE.Camera): void; /** Nähe des Helden 0..1, setzt die Verwaltung */ near: number; /** Feuer, das an- und ausgeht */ heat?: Heat; dispose(): void }
 /** `k` = Stärke des Feuers und seines Lichts, `ring` = Deckung des Wärmekreises mit Radius `r` */ export interface Heat { r: number; k: number; ring: number }
 const QUAD = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), DISC = new THREE.PlaneGeometry(1, 1); for (const g of [QUAD, DISC]) g.deleteAttribute('normal'); // siehe createMaterials
 
@@ -35,12 +36,12 @@ type Builder = (r: Rig, i: Interactable) => Spec;
 /** Richtung zur Kamera */ const CAM = Math.PI / 4;
 const used = (i: Interactable) => (i.state >= 2 ? 1 : 0), on = (i: Interactable) => (i.state >= 1 ? 1 : 0), num = (v: unknown, d: number) => (typeof v === 'number' ? v : typeof v === 'string' ? hashString(v) : d);
 
-const RES: Record<string, { model: string; tint: string }> = { moonwood: { model: 'r_moonwood', tint: '#8fdcff' }, valtherite: { model: 'r_valtherite', tint: '#b46bff' }, tidepearl: { model: 'r_tidepearl', tint: '#7ff5dc' }, emberglass: { model: 'r_emberglass', tint: '#ff8a34' }, voidcore: { model: 'r_voidcore', tint: '#c04bff' }, wintersilver: { model: 'r_wintersilver', tint: '#bfe8ff' } };
+const RES: Record<string, { model: string; tint: string }> = { moonwood: { model: 'r_moonwood', tint: '#8fdcff' }, valtherite: { model: 'r_valtherite', tint: '#b46bff' }, tidepearl: { model: 'r_tidepearl', tint: '#7ff5dc' }, emberglass: { model: 'r_emberglass', tint: '#ff8a34' }, voidcore: { model: 'r_voidcore', tint: '#c04bff' }, wintersilver: { model: 'r_wintersilver', tint: '#bfe8ff' }, sunglass: { model: 'r_sunglass', tint: '#ffe08a' } };
 export const resourceOf = (i: { data: Record<string, unknown> }, region: string): ResourceId => { const r = i.data?.resource as ResourceId | undefined; return r && RES[r] ? r : REGION_RESOURCE[region as keyof typeof REGION_RESOURCE] ?? 'moonwood'; };
 export const BREAK = ['urn', 'crate', 'barrel'];
 
 const KINDS: Partial<Record<InteractableKind, Builder>> = {
-  ...HUNT_KINDS,
+  ...HUNT_KINDS, ...LIGHT_KINDS,
   chest(r, i) {
     const tier = clamp(Math.round(num(i.data?.tier, 0)), 0, 5), col = RARITY_COLOR[RARITIES[tier]!], m = r.solid(), lid = new THREE.Group(), open = new Ease(4), glow = new Ease(1.6); r.part('i_chest', tier, m); lid.position.set(0, 0.62, -0.4); r.root.add(lid); r.part('i_chest_lid', tier, m, lid); const ray = r.fx('rays', '#fff2cc', tier > 4 ? '#ffd58a' : col, 3.4, 2.7, 0.5); r.root.scale.setScalar(1.12); let since = i.state ? 99 : 0;
     return { tint: col, ring: 1.05, draw(q, dt, t) { const o = open.spring(on(q), dt); lid.rotation.x = -1.95 * o; since = q.state ? since + dt : 0; const burst = q.state ? Math.exp(-since * 0.45) * smoothstep(since * 3) : 0; m.k.x = glow.to(q.state ? 0.25 + burst * 1.4 : 1, dt); ray.f.k.x = burst * (1 + 0.06 * Math.sin(t * 5)); ray.q.visible = burst > 0.03; if (q.progress > 0 && !q.state) lid.rotation.x = -0.09 * q.progress - Math.abs(Math.sin(t * 22)) * 0.035; } };
@@ -83,7 +84,7 @@ const KINDS: Partial<Record<InteractableKind, Builder>> = {
   secret_wall(r, i) { const m = r.solid({ tall: true }), e = new Ease(1.3), len = num(i.data?.len, 3), n = clamp(Math.round(len / 3), 1, 5), p = r.part('i_secret', n - 1, m); p.scale.x = clamp(len / (3 * n), 0.6, 1.5); return { tint: r.ctx.theme.glow, ring: 0, usable: (i) => i.state === 0, draw(q, dt, t) { const o = e.to(on(q), dt); p.position.set(o > 0.02 && o < 0.97 ? Math.sin(t * 47) * 0.025 : 0, -3.1 * o * o, 0); p.visible = o < 0.985; m.k.x = q.state ? 1.2 : 0.2 + 0.2 * Math.max(0, Math.sin(t * 1.6)); } }; },
   breakable(r, i) { const kind = BREAK.indexOf(String(i.data?.look ?? i.data?.kind ?? '')), v = kind >= 0 ? kind : i.id % 3, m = r.solid(), a = r.part('i_break', v, m); let was = -1, pop = 1; const whole = a.geometry, shards = propGeometry('i_break_x', v, r.ctx.theme); r.root.rotation.y += (i.id * 1.7) % 6; return { tint: '#ffd890', ring: 0, usable: (q) => q.state === 0, draw(q, dt) { const now = on(q); if (now !== was) { a.geometry = now ? shards : whole; if (was >= 0) pop = 0; was = now; } if (pop < 1) { pop = Math.min(1, pop + dt * 6); a.scale.set(0.45 + 0.55 * pop, 1 + (1 - pop) * 1.4, 0.45 + 0.55 * pop); } } }; },
   quest(r, i) {
-    const look = String(i.data?.look ?? 'rune_stone'), cage = look === 'cage', lit = !!i.data?.lit, picked = look === 'mushroom_glow', m = r.solid({ tall: true }), p = r.part(cage ? 'i_cage' : look, 0, m), e = new Ease(2.2), size = num(i.data?.scale, 1), shut = p.geometry; let broken: THREE.BufferGeometry | null = null, burst = 0, was = -1; p.scale.setScalar(size); if (i.data?.help) p.visible = false; /* hier liegt schon jemand, nur der Schein lädt zum Helfen ein */ if (cage) p.rotation.y = CAM - i.rot; // die Lücke zwischen den Stäben zeigt zur Kamera, die sich nie dreht
+    const look = String(i.data?.look ?? 'rune_stone'), cage = look === 'cage', lit = !!i.data?.lit, picked = look === 'mushroom_glow', m = r.solid({ tall: !i.data?.lift /* Lasten sind kniehoch und werden getragen: Vor dem Träger dürfen sie nicht durchsichtig werden */ }), p = r.part(cage ? 'i_cage' : look, 0, m), e = new Ease(2.2), size = num(i.data?.scale, 1), shut = p.geometry; let broken: THREE.BufferGeometry | null = null, burst = 0, was = -1; p.scale.setScalar(size); if (i.data?.help) p.visible = false; /* hier liegt schon jemand, nur der Schein lädt zum Helfen ein */ if (cage) p.rotation.y = CAM - i.rot; // die Lücke zwischen den Stäben zeigt zur Kamera, die sich nie dreht
     // Was noch zu tun ist, trägt einen Schein: Gold lädt ein, Violett heißt versiegelt. Entzündetes leuchtet erst danach.
     const sealed = !i.prompt, ray = r.fx('rays', lit || !sealed ? '#fff2cc' : '#e0c0ff', lit ? r.ctx.theme.glow : sealed ? CURSE : '#ffd58a', 2.6, 2.2, 0.3);
     if (look === 'arch') r.part('i_bell', 0, m);
@@ -107,7 +108,7 @@ function person(r: Rig, i: Interactable, v: number, id: string): Spec {
   const crew = num(i.data?.n, 0), folk = id === 'woodcutter' ? r.ctx.map.interactables.find((q) => q.kind === 'quest' && q.data.folk)?.data.folk : undefined, fig = (folk ? npcFigure(`${id}_${folk}${crew % 3 || ''}`, r.ctx.q) : null) ?? (crew ? npcFigure(id + (crew % 3), r.ctx.q) : null) ?? npcFigure(id, r.ctx.q), walks = i.data?.n !== undefined, m = r.solid(), act = fig ? idleActor(id) : null, e = new Ease(1.5), body = new THREE.Group(), at = { x: i.x, z: i.z }; let turn = i.data?.caged ? CAM : i.rot; r.root.add(body); if (fig) body.add(fig.root); else r.part('i_figure', v, m, body);
   if (v === 1) { const st = r.part('i_stall', 0, r.solid({ tall: true })); st.position.set(0.25, 0, -1.55); }
   return { tint: v === 2 ? '#7ff5dc' : v === 1 ? '#ffb648' : '#ffe2a8', ring: v === 1 ? 0 : 0.75, usable: (q) => q.state < 2, dispose: () => fig?.dispose?.(), draw(q, dt, t, s) {
-    if (fig && act) { act.anim.t += dt; act.x = act.px = q.x; act.z = act.pz = q.z; const look = q.data?.caged ? CAM : q.rot; act.facing = act.pf = look;
+    if (fig && act) { act.anim.t += dt; act.x = act.px = q.x; act.z = act.pz = q.z; const look = q.data?.caged ? CAM : q.rot; act.facing = act.pf = look; if (walks) act.mem.folk = q.data?.caged ? 'caged' : q.state === 1 ? 'home' : 'freed'; // danach richtet sich die Haltung (figures/anim/folk.ts)
       // Wer mitläuft: Die Figur liest ihr Tempo aus der eigenen Lage. Darum steht sie in Weltkoordinaten, der Rahmen gleicht es aus.
       if (walks) { r.root.rotation.y = 0; r.root.position.y = r.ctx.field.heightAt(q.x, q.z) - 0.02; at.x += (q.x - at.x) * Math.min(1, dt * 12); at.z += (q.z - at.z) * Math.min(1, dt * 12); if (Math.abs(q.x - at.x) + Math.abs(q.z - at.z) > 6) { at.x = q.x; at.z = q.z; } body.position.set(-q.x, 0, -q.z); fig.root.position.set(at.x, 0, at.z); fig.root.rotation.y = turn = turn + Math.atan2(Math.sin(look - turn), Math.cos(look - turn)) * Math.min(1, dt * 9); r.root.visible &&= !(q.state >= 2 && !q.data?.freed); }
       fig.update(act, dt, s); } else { body.scale.set(1, 1 + Math.sin(t * 1.6 + i.id) * 0.008, 1); body.rotation.z = Math.sin(t * 0.7 + i.id) * 0.015; }

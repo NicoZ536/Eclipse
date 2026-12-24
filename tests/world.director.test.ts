@@ -19,7 +19,7 @@ const room = (w: World, f: (r: World['map']['rooms'][number]) => boolean) => w.m
 const solve = (w: World, d: SimEvent[]) => { for (const e of d) if (e.type === 'dialog') { const o = e.dialog.options.find((q) => !q.disabled); if (o) w.command(e.playerId, { cmd: 'dialog', dialogId: e.dialog.id, option: o.id }); } };
 
 /** Beantwortet alle Dialoge, auch nachgereichte und mehrstufige. */
-const settleAll = (w: World, first: SimEvent[] = []) => { let ev = first; const seen: SimEvent[] = []; for (let k = 0; k < 80; k++) { solve(w, ev); ev = [...w.drain(), ...run(w, 0.05)]; seen.push(...ev); if (!ev.some((e) => e.type === 'dialog')) break; } return seen; };
+const settleAll = (w: World, first: SimEvent[] = []) => { let ev = first; const seen: SimEvent[] = []; for (let k = 0; k < 80; k++) { solve(w, ev); ev = [...w.drain(), ...run(w, 0.05)]; seen.push(...ev); if (!ev.some((e) => e.type === 'dialog')) { if (!pendingDialogs(w)) break; for (const q of w.players) resendDialog(w, q.id); ev.push(...w.drain()); } } return seen; };
 
 describe('Ablauf eines Laufs', () => {
   it.each(EXPEDITION_REGIONS)('%s: Siegel -> Bosstor -> Boss -> Truhe und Portal -> Sieg', (region) => {
@@ -35,7 +35,7 @@ describe('Ablauf eines Laufs', () => {
     for (let k = 0; k < 40 && !boss.dead; k++) { p.hp = 1e9; slay(w); ev.push(...run(w, 1)); } expect(boss.dead).toBe(true); expect(main('bossDown').length).toBe(1); expect(ev.some((e) => e.type === 'story' && e.flag === `boss_${boss.boss!.id}`)).toBe(true);
     // Das Portal wartet, bis der Boss zerfällt; Sieg und Truhe stehen sofort fest.
     const exit = () => w.state.interactables.filter((i) => i.kind === 'exit_portal').length; expect(w.state.run.bossDown).toBe(true); expect(boss.deadT).toBeLessThan(2); expect(exit()).toBe(0); expect(w.state.run.goal).toBeNull();
-    while (boss.deadT < 4) { ev.push(...run(w, 0.05)); expect(exit()).toBe(0); } ev.push(...run(w, 0.5)); expect(exit()).toBe(1); ev.push(...run(w, 6)); expect(exit()).toBe(1);
+    /* Nesrin bleibt sitzen, ihre Uhr steht: also die Zeit selbst zählen */ for (let t = boss.deadT; t < 3.9; t += 0.05) { ev.push(...run(w, 0.05)); expect(exit()).toBe(0); } ev.push(...run(w, 0.5)); expect(exit()).toBe(1); ev.push(...run(w, 6)); expect(exit()).toBe(1);
     expect(veil().some((g) => g.closed)).toBe(false); const portal = w.state.interactables.find((i) => i.kind === 'exit_portal')!; expect(w.state.interactables.some((i) => i.kind === 'chest' && i.data.tier === 4)).toBe(true); expect(w.state.run.goal).toEqual({ x: portal.x, z: portal.z });
     hold(w, p, portal, 1.5); if (region === 'citadel') expect(w.state.run.phase).toBe('active'); settleAll(w, [...ev, ...run(w, 7)]);
     if (region === 'citadel') expect(w.mem.story[p.id].has('story_ending_sunrise')).toBe(true); expect(w.state.run.bossDown).toBe(true); if (w.state.run.phase === 'active') hold(w, p, portal, 1.5); expect(w.state.run.phase).toBe('victory');

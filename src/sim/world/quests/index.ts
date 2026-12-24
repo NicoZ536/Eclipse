@@ -55,7 +55,7 @@ export function finishQuest(w: World, at: { x: number; z: number }, roomId: numb
 export function gift(w: World, at: { x: number; z: number }) {
   const q = questOf(w), g = QUEST_KIND[q.kind].gift; if (!g) return;
   if (g !== 'find') return dropForAll(w, giftResource(g, w.state.spec.regionId), giftAmount(g, q.level), at.x, at.z + 1);
-  for (const p of w.players) w.spawnPickup({ kind: 'item', ownerId: p.id, amount: 1, item: rollItem(w, p, { min: 'rare' }), x: at.x + w.rng.range(-0.9, 0.9), z: at.z + 1 });
+  for (const p of w.players) w.spawnPickup({ kind: 'item', ownerId: p.id, amount: 1, item: rollItem(w, p, { min: 'rare', fit: true }), x: at.x + w.rng.range(-0.9, 0.9), z: at.z + 1 });
 }
 export function updateQuest(w: World, dt: number) {
   const q = questOf(w);

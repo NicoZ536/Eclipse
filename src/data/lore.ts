@@ -1,6 +1,7 @@
 /** Fundstücke. Je Gebiet schreibt eine Person, und die Seiten erzählen der Reihe nach eine kleine Geschichte. Reihenfolge = Lesereihenfolge. */
 import type { RegionId } from '../contracts/ids';
 import { FROST_LORE } from './story/frost';
+import { LIGHT_LORE } from './story/light';
 export interface LoreDef { id: string; region: RegionId; title: string; text: string }
 /** Seiten eines Schreibers: Kennung, Überschrift, Text */
 const pages = (region: RegionId, list: [id: string, title: string, text: string][]): LoreDef[] => list.map(([id, title, text]) => ({ id, region, title, text }));
@@ -47,8 +48,8 @@ export const LORE: LoreDef[] = [
   // Die Aschelande: Berta, Köchin bei Karhaz, über Linn und die Kette
   ...pages('ashlands', [
     ['berta_1', 'Bertas Küchenbuch, Sommer', 'Die kleine Linn hat heute sechs Pfannkuchen gegessen und den siebten dem Hund gegeben. Ihr Vater, Fürst Karhaz, hat so gelacht, dass er sich hinsetzen musste. Berta, Köchin'],
-    ['berta_2', 'Bertas Küchenbuch, Winter', 'So einen kalten Winter hatten wir noch nie. Wir heizen schon mit den Stühlen. Linn hustet. Der Fürst trägt sie die ganze Nacht im Haus herum, damit ihr warm bleibt. Berta, Köchin'],
-    ['berta_3', 'Bertas Küchenbuch, ein Morgen', 'Linn ist heute Nacht erfroren. Sie war sechs. Ich habe trotzdem Pfannkuchen gemacht, weil ich nicht wusste, was ich sonst tun soll. Berta, Köchin'],
+    ['berta_2', 'Bertas Küchenbuch, Winter', 'So einen kalten Winter hatten wir noch nie. Wir heizen schon mit den Stühlen. Linn hustet. Der Fürst trägt sie die ganze Nacht im Haus herum. Morgen schickt er sie in seine Winterburg am Pass, dort gibt es noch Brennholz. Berta, Köchin'],
+    ['berta_3', 'Bertas Küchenbuch, ein Morgen', 'Linn ist auf dem Weg zur Winterburg erfroren. Sie war sechs. Ich habe trotzdem Pfannkuchen gemacht, weil ich nicht wusste, was ich sonst tun soll. Berta, Köchin'],
     ['berta_4', 'Bertas Küchenbuch, Frühling', 'Der Fürst redet nur noch mit dem Schmied. Er lässt eine Kette bauen, dicker als ein Baum. Damit will er die Sonne festbinden. „Nie wieder Winter“, sagt er immer. Berta, Köchin'],
     ['berta_5', 'Bertas Küchenbuch, der Tag danach', 'Er hat es wirklich getan. Die Sonne hängt an der Zitadelle, gleich hinter den Hügeln. Bei uns ist es so heiß, dass die Fenster schmelzen. Überall sonst soll es jetzt dunkel sein. Berta, Köchin'],
     ['berta_6', 'Bertas Küchenbuch, Ernte', 'Unsere Felder brennen, und die Leute ziehen fort. Ich habe den Fürsten gebeten, die Sonne loszulassen. Er hat gesagt: „Dann wird es wieder Winter.“ Berta, Köchin'],
@@ -65,7 +66,7 @@ export const LORE: LoreDef[] = [
     ['keepers_7', 'Dienstbuch der Sonnenhüter, letzte Seite', 'Wer auch immer das liest: Zerschlagt die Kette! Habt keine Angst, uns wehzutun. Wir möchten nur noch einmal sehen, wie die Sonne aufgeht.\n\nBeide'],
   ]),
   // Die Frostkrone: Halvar, der Kutscher, über Linns letzte Fahrt
-  ...FROST_LORE,
+  ...FROST_LORE, ...LIGHT_LORE,
 ];
 const byId = new Map(LORE.map((l) => [l.id, l]));
 export const loreById = (id: string): LoreDef | undefined => byId.get(id);

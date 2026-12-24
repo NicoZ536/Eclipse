@@ -59,8 +59,10 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number)
   for (const [id, s] of sides) if (s.vault) carveVault(c, plan.rooms[id]!, s.vault.ang, g.ground);
 
   // Raumbausteine ziehen, ohne Wiederholung innerhalb eines Laufs
-  const deck = (l: RoomModule[]) => { let d: RoomModule[] = []; return () => { if (!d.length) d = rng.shuffle([...l]); return d.pop()!; }; }, themed = marks.map((_, n) => { const name = questText(spec.quest!.id)?.rooms?.[n]; return name ? [...g.fights, ...g.keys, ...g.extra ?? []].find((m) => m.name === name) : undefined; }), free = (l: RoomModule[]) => l.filter((m) => !themed.includes(m)), fight = deck(free(g.fights)), key = deck(free(g.keys)), side = new Map(Object.entries(g.sides).map(([k, l]) => [k, deck(l!)]));
-  const pick = (r: GenRoom): RoomModule => r.slot === 'fight' ? fight() : r.slot === 'key' ? key() : r.slot === 'side' ? side.get(r.type)!() : g[r.slot];
+  const deck = (l: RoomModule[]) => { let d: RoomModule[] = []; return () => { if (!d.length) d = rng.shuffle([...l]); return d.pop()!; }; }, themed = marks.map((_, n) => { const name = questText(spec.quest!.id)?.rooms?.[n]; return name ? [...g.fights, ...g.keys, ...g.extra ?? []].find((m) => m.name === name) : undefined; }), free = (l: RoomModule[]) => l.filter((m) => !themed.includes(m)), fight = deck(free(g.fights)), key = deck(free(g.keys)), side = new Map(Object.entries(g.sides).map(([k, l]) => [k, deck(l!.filter((m) => !m.home))]));
+  // Manche Ereignisse haben einen eigenen Raum; die übrigen Räume ihrer Art kommen aus dem Stapel
+  const homes = Object.values(g.sides).flatMap((l) => l!.filter((m) => m.home)), homeOf = (r: GenRoom) => { const id = sides.get(r.id)?.event?.id; return id ? homes.find((m) => m.home === id) : undefined; };
+  const pick = (r: GenRoom): RoomModule => r.slot === 'fight' ? fight() : r.slot === 'key' ? key() : r.slot === 'side' ? homeOf(r) ?? side.get(r.type)!() : g[r.slot];
   const den = g.mini ? plan.rooms.filter((r) => r.slot === 'key').reduce((a, b) => (b.depth > a.depth ? b : a)) : null; if (den) den.tags.push(`mini:${g.mini!.boss}`);
   const mods = new Map(plan.rooms.map((r) => { const m = r === den ? g.mini! : themed[marks.indexOf(r)] ?? pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
 
@@ -87,6 +89,6 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number)
     regionId: region, seed: spec.seed, w: plan.w, h: plan.h, solid: c.solid, fill: c.fill, ground: c.ground,
     rooms: plan.rooms.map((r) => ({ id: r.id, type: r.type, x: r.x, z: r.z, r: r.r, name: r.name, links: r.links, depth: r.depth, tags: [...r.tags, ...(r.lock ? ['lock'] : []), ...(r.slot === 'key' && r.type === 'elite' ? ['key'] : [])] })),
     props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates,
-    spawn: { x: s.x, z: s.z, facing: Math.atan2(first.x - s.x, first.z - s.z) }, arena: b.slot === 'boss' ? { x: b.x, z: b.z, r: b.r } : null,
+    spawn: { x: s.x, z: s.z, facing: Math.atan2(first.x - s.x, first.z - s.z) }, arena: b.slot === 'boss' ? { x: b.x, z: b.z, r: b.r } : null, ...(g.tower ? { tower: g.tower(plan) } : {}),
   };
 }

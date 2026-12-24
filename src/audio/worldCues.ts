@@ -10,11 +10,11 @@ export const LOOT_SOUND: Record<Rarity, string> = { common: 'item', uncommon: 'i
 /** null = still, weil Bild, Effekt oder Dialog schon einen Klang mitbringt */
 export const USE_SOUND: Record<InteractableKind, string | null> = {
   chest: 'chest', exit_portal: 'portal', lever: 'lever', lore: 'lore_read', sealed_gate: 'lore_read',
-  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, firebowl: null, ice_door: null, quest: null, hunt_board: null, hunt_track: 'lore_read', hunt_camp: null, hunt_find: 'item',
+  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, firebowl: null, crank: 'lever', stand_mirror: null, wind_stone: null, ice_door: null, quest: null, hunt_board: null, hunt_track: 'lore_read', hunt_camp: null, hunt_find: 'item',
 };
 /** Truhen nach Stufe; bis 2 die schlichte */ export const chestSound = (tier: number) => (tier >= 4 ? 'chest_t4' : tier === 3 ? 'chest_t3' : 'chest');
 /** So lange nach dem Öffnen fliegt der Inhalt heraus, in s */ export const BURST = 0.25;
-/** Abbau je Gebiet */ export const HARVEST: Record<RegionId, string> = { hub: 'harvest_wood', woods: 'harvest_wood', valtheris: 'harvest_stone', sanctum: 'harvest_pearl', ashlands: 'harvest_glass', citadel: 'harvest_stone', frostcrown: 'harvest_glass' };
+/** Abbau je Gebiet */ export const HARVEST: Record<RegionId, string> = { hub: 'harvest_wood', woods: 'harvest_wood', valtheris: 'harvest_stone', sanctum: 'harvest_pearl', ashlands: 'harvest_glass', citadel: 'harvest_stone', frostcrown: 'harvest_glass', lightsands: 'harvest_glass' };
 /** Effekte der Welt: Name, dB, Ersatz, Tonhöhe */
 export const WORLD_FX: Record<string, [name: string, db: number, fallback?: string, rate?: number]> = {
   wall_crumble: ['wall_crumble', 0], rest: ['campfire_rest', 0], potion: ['potion', 0, 'heal'], trade: ['trade', 0, 'coin_up'], seal_break: ['seal_break', 0],
@@ -22,7 +22,10 @@ export const WORLD_FX: Record<string, [name: string, db: number, fallback?: stri
   // Ereignisse
   curse_bind: ['curse_bind', 0], blood_rite: ['blood_rite', 0], soul_release: ['soul_release', 0, 'shrine'], wisp_touch: ['soul_release', -6, 'shrine', 1.25], soul_drain: ['blood_rite', -3, undefined, 0.88], chain_break: ['chain_break', 0, 'wall_crumble'], mirror_break: ['mirror_break', 0, 'break_object'], rift_close: ['rift_close', 0],
   scales_tip: ['scales_tip', 0], dice_win: ['dice', 0, undefined, 1.05], dice_lose: ['dice', 0, undefined, 0.92], wish: ['well_drop', 0], obelisk_right: ['rune_on', 2], obelisk_wrong: ['rune_fail', 0], vigil_done: ['campfire_rest', 2], echo_rest: ['campfire_rest', 0], cleanse: ['campfire_rest', -2, undefined, 1.12],
-  oath: ['shrine', -3], steam: ['steam_hiss', -2, 'imp_fire'], bowl_lit: ['campfire_rest', 0], ice_break: ['mirror_break', 0, 'break_object'], howl: ['en_beast_attack', 3, undefined, 0.7], bowl_out: ['steam_hiss', 0, 'imp_fire'], splash: ['step_water', 9, undefined, 0.75],
+  oath: ['shrine', -3], steam: ['steam_hiss', -2, 'imp_fire'], bowl_lit: ['campfire_rest', 0], ice_break: ['mirror_break', 0, 'break_object'], howl: ['en_beast_attack', 3, undefined, 0.7], bowl_out: ['steam_hiss', 0, 'imp_fire'],
+  // Wüste am Leuchtturm
+  crank_turn: ['gate_portcullis_open', -4, 'lever', 1.15], mirror_turn: ['lever', -3, undefined, 1.25], stone_crack: ['wall_crumble', -7, 'break_object', 1.3], stone_break: ['wall_crumble', 0], oil_flare: ['imp_fire', 5, undefined, 0.8], home_bell: ['wk_knell', -2, 'shrine', 1.12],
+  splash: ['step_water', 9, undefined, 0.75],
 };
 /** Runenplatten: vier Tonhöhen aus einer Datei (Pentatonik), damit man die Folge auch hört */ export const RUNE_RATE = [1, 1.122, 1.335, 1.498];
 /** Namen aus der Oberfläche -> Klang und Ersatz */
@@ -36,17 +39,25 @@ export const UI_SOUND: Record<UiSound, [name: string, fallback?: string]> = {
   ui_embark: ['ui_embark', 'ui_confirm'],
   ui_bag_open: ['ui_bag_open', 'ui_panel_open'], ui_bag_close: ['ui_bag_close', 'ui_panel_close'], ui_pick: ['ui_pick', 'ui_tap'], ui_wear_blade: ['ui_wear_blade', 'equip'], ui_wear_shaft: ['ui_wear_shaft', 'equip'], ui_wear_plate: ['ui_wear_plate', 'equip'], ui_wear_soft: ['ui_wear_soft', 'equip'],
   ui_wear_trinket: ['ui_wear_trinket', 'equip'], ui_wear_all: ['ui_wear_all', 'equip'], ui_unwear: ['ui_unwear', 'equip'], ui_lock: ['ui_lock', 'ui_tap'], ui_unlock: ['ui_unlock', 'ui_tap'], build_up: ['build_up', 'ui_confirm'],
+  ui_forge_full: ['ui_enhance', 'forge'], ui_forge_rare: ['ui_craft', 'forge'], ui_forge_epic: ['ui_craft', 'forge'], ui_forge_legend: ['ui_craft', 'forge'], ui_forge_melt: ['ui_salvage', 'ui_confirm'],
+  ui_pot_in: ['ui_pot_in', 'ui_pick'], ui_pot_out: ['ui_pot_out', 'ui_pick'], ui_map_zoom: ['ui_map_zoom', 'ui_tap'], ui_map_slip: ['ui_map_slip', 'ui_tap'], ui_travel: ['ui_travel', 'ui_tap'],
+};
+/** Schmiede: Der erste Klang fällt auf den Aufschlag im Bild (ui/panels/forge/stage.ts), der zweite sagt, dass es gelungen ist. `when`, `len` in s; danach die Folge. */
+export const FORGE: Partial<Record<UiSound, { when: number; len?: number; then: [name: string, when: number, db: number, rate?: number][] }>> = {
+  ui_enhance: { when: 0.2, len: 0.24, then: [['ui_temper', 0.44, 0]] }, ui_forge_full: { when: 0.2, len: 0.24, then: [['ui_temper_full', 0.44, 0]] }, /* die Glut schlägt zusammen, dann steht der neue Wert da */ ui_reforge: { when: 0, then: [['ui_temper', 0.56, -3, 0.88]] },
+  ui_craft: { when: 0.16, len: 0.6, then: [['ui_temper', 0.5, -2, 0.94]] }, ui_forge_rare: { when: 0.16, len: 0.6, then: [['ui_temper', 0.5, -1], ['item_rare', 0.56, -2]] }, ui_forge_epic: { when: 0.16, len: 0.6, then: [['ui_temper', 0.5, -1], ['item_epic', 0.56, -2]] }, ui_forge_legend: { when: 0.16, len: 0.6, then: [['ui_temper', 0.5, -1], ['legendary', 0.6, -5]] },
+  /* erst versinken die Stücke, dann schlägt die Glut darüber zusammen */ ui_forge_melt: { when: 0.06, then: [['steam_hiss', 0.26, -9, 1.2]] },
 };
 /** Gepäck: anfassen, anlegen, ablegen, sperren */ export const BAG = ['ui_pick', 'ui_bag_close', 'ui_wear_blade', 'ui_wear_shaft', 'ui_wear_plate', 'ui_wear_soft', 'ui_wear_trinket', 'ui_wear_all', 'ui_unwear', 'ui_lock', 'ui_unlock', 'ui_salvage', 'trade', 'equip'];
 /** Mit dem Fenster kommt, was darin gleich klingt */
 export const UI_NEXT: Partial<Record<UiSound, string[]>> = {
-  ui_open_smithy: ['ui_enhance', 'ui_reforge', 'ui_craft', 'build_up'], ui_open_archive: ['ui_ability_learn', 'build_up'], ui_open_sanctuary: ['ui_vow', 'ui_coin_pay', 'build_up'], ui_open_market: ['ui_coin_pay', 'trade', 'build_up'], ui_open_training: ['ui_join', 'build_up'], ui_open_portal: ['ui_embark', 'build_up'],
-  ui_map_open: ['ui_map_close'], ui_bag_open: BAG, open: ['ui_salvage', 'ui_attribute', 'ui_ability_learn', 'ui_potion_slot', 'equip', 'ui_talent'],
+  ui_open_smithy: ['ui_enhance', 'ui_reforge', 'ui_craft', 'ui_salvage', 'ui_temper', 'ui_temper_full', 'ui_pot_in', 'ui_pot_out', 'steam_hiss', 'build_up'], ui_open_archive: ['ui_ability_learn', 'build_up'], ui_open_sanctuary: ['ui_vow', 'ui_coin_pay', 'build_up'], ui_open_market: ['ui_coin_pay', 'trade', 'build_up'], ui_open_training: ['ui_join', 'build_up'], ui_open_portal: ['ui_embark', 'ui_travel', 'ui_map_slip', 'build_up'],
+  ui_map_open: ['ui_map_close', 'ui_map_zoom', 'ui_map_slip'], ui_bag_open: BAG, open: ['ui_salvage', 'ui_attribute', 'ui_ability_learn', 'ui_potion_slot', 'equip', 'ui_talent'],
 };
 /** Tonhöhe zu einem Wert 0..1: Regler eine Quinte, Reihen ebenso */
 export const uiRate = (value: number) => 0.8 + 0.4 * Math.min(1, Math.max(0, value));
 /** Klangteppich je Bossarena; er ersetzt den Weltgrund des Gebiets. */
-export const ARENA: Record<BossId, string> = { hollow_stag: 'arena_hs', fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', eclipse_heart: 'arena_eh', frost_nurse: 'arena_do', snow_warden: 'arena_fg', ...byKin((k) => ({ fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', hollow_stag: 'arena_hs' })[k]) };
+export const ARENA: Record<BossId, string> = { hollow_stag: 'arena_hs', fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', eclipse_heart: 'arena_eh', frost_nurse: 'arena_do', snow_warden: 'arena_fg', light_keeper: 'arena_do', chain_marshal: 'arena_fg', ...byKin((k) => ({ fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', hollow_stag: 'arena_hs' })[k]) };
 /** Geheimwände bröckeln, das meldet ihr eigener Effekt. */
 export const gateSound = (g: Pick<Gate, 'look'>, closed: boolean) => (g.look === 'hidden' ? null : g.look === 'trunk' || g.look === 'cross' ? (closed ? 'gate_thorns_close' : 'gate_thorns_open') /* Holz und Geäst */ : `gate_${g.look}_${closed ? 'close' : 'open'}`);
 
