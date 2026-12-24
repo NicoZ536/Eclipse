@@ -45,7 +45,7 @@ Drehbuch und Kamera: `src/film/frost.ts` · Schauplatz: `src/render/film/sets/pa
 **Auftakt `f_open` (24 s)** folgt auf Reesas Bitte (`talk_veyra_frostway`) und führt zurück in die Zuflucht. Er gehört dem, der das Gespräch geführt hat; im Raum spielen die anderen weiter.
 | Bild | Text |
 |---|---|
-| Alle an der Mauer, der Blick geht zum weißen Pass | „Überall im Land taut der Schnee.“ „Nur oben am Pass schneit es weiter.“ |
+| Alle an der Mauer, der Blick geht zum weißen Pass | „Überall im Land wird es warm.“ „Nur oben am Pass schneit es weiter.“ |
 | Die Gruppe steigt durch den Sturm zur Burg hinauf | „Dort steht die Frostkrone.“ „Sie ist die Winterburg von Karhaz.“ |
 | Der leere Schlitten, daneben erlischt das letzte Feuer | „Jemand löscht dort jedes Feuer.“ |
 | Edda dreht sich um, die große Laterne in der Hand | „Es ist Edda, Linns Amme.“ „Sie glaubt, dass Linn noch immer friert.“ |

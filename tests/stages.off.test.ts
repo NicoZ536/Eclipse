@@ -7,6 +7,7 @@ import { GOALS } from '../src/data/goals';
 import { HUB_NPCS } from '../src/data/npcs';
 import { REGION_GATE } from '../src/data/regions';
 import { SPECIALS } from '../src/data/specials';
+import { VISIONS } from '../src/data/story/visions';
 import { exchangeable } from '../src/meta/hub';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { updateUnlocks } from '../src/meta/run';
@@ -24,6 +25,10 @@ describe('Etappen ausgeschaltet', () => {
   });
   it('niemand spricht davon, kein Ziel verlangt es', () => {
     for (const n of HUB_NPCS) for (const t of n.talks) expect(/frost|doors|^talk_hunt/.test(t.id), t.id).toBe(false); for (const n of HUB_NPCS) for (const l of n.idle) expect(HINT.test(l.text), l.text).toBe(false); expect(GOALS.filter((g) => HINT.test(`${g.name} ${g.desc}`)).map((g) => g.id)).toEqual([]);
+  });
+  it('auch das Bild vom ersten Morgen verspricht keinen Pass', () => {
+    const morning = VISIONS.find((v) => v.id === 'vision_morning')!; expect(morning.steps.a!.text).toContain('wie die Sonne aufgeht'); expect(JSON.stringify(morning)).not.toMatch(/Pass\b|Schnee/);
+    expect(VISIONS.some((v) => /frost/.test(v.id))).toBe(false);
   });
   it('Wintersilber gibt es nicht, und ein Stand von jenseits des Passes lädt trotzdem', () => {
     const p = newProfile(), c = newCharacter('Weit', 'shade'); p.characters.push(c); p.activeCharacter = c.id; p.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown']; p.story.bosses = { eclipse_heart: 'wanderer', frost_nurse: 'wanderer' }; p.resources.wintersilver = 12;

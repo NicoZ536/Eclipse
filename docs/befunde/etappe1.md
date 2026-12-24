@@ -84,7 +84,6 @@ Es klingen vorerst vorhandene Dateien (`src/audio/standIns.ts`). Eigene Aufnahme
 - Filme: eigene Musik für Auftakt und Abschluss, Schlittenglocken, erlöschendes Feuer
 
 ## Offen
-- `vision_morning` (aus Kapitel 5) sagt auch ohne Etappe 1: „Nur oben auf dem Pass liegt noch Schnee.“ Das passt als Vorgriff, verspricht aber einen Ort, den es ohne Schalter nicht gibt.
 - Auf echten Handys nicht geprüft, nur im Browser mit Softwaregrafik; Ladezeit und Bildrate sind deshalb nicht belegt.
 
 ## Vorschlag für die Patchnotes
