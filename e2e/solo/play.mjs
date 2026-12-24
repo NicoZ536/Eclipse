@@ -30,7 +30,7 @@ export class Quest {
   async talk() {
     const kind = await this.page.evaluate(() => { const v = document.querySelector('.dialog-veil'); return v && { boon: !!v.querySelector('.gift'), text: v.innerText.replace(/\s+/g, ' ').slice(0, 90) }; }); if (!kind) return;
     if (kind.boon) { const n = await world(this.page, (a, s, w, me) => (s.state.run.boons[me.id] ?? []).length); await this.t.tap('.dialog-veil .gift'); await this.gone('.dialog-veil'); const m = await world(this.page, (a, s, w, me) => (s.state.run.boons[me.id] ?? []).reduce((x, b) => x + b.rank, 0)); if (m <= 0) throw new Error('Gewählter Segen kommt nicht an'); this.seen.boons++; void n; return; }
-    this.seen.dialogs.push(kind.text); await this.t.tap('.dialog-veil .talk-row:not(.off), .dialog-veil button:not([disabled])');
+    this.seen.dialogs.push(kind.text); await this.t.tap('.dialog-veil .talk-row:not(.off), .dialog-veil button:not([disabled]):not([aria-disabled="true"])');
   }
   async gone(sel, ms = 5000) { const end = Date.now() + ms; while (await this.t.find(sel)) { if (Date.now() > end) throw new Error(`Schließt nicht: ${sel}`); await wait(100); } }
   async fight(list) {
