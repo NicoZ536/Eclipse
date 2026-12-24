@@ -3,6 +3,7 @@ import type { Actor, DoorSpec, PlayerSetup, QuestSpec, SimEvent } from '../src/c
 import { BTN } from '../src/contracts/sim';
 import type { ClassId, CompanionId, DifficultyId, RegionId } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
+import '../src/sim/world/generator'; // für die Läufe im Browser (e2e), dort hängt der Kartenbau nicht von selbst an der Welt
 import { Regions } from '../src/sim/registry';
 import { navOf } from '../src/sim/ai/nav';
 import { nextRoom } from '../src/sim/world/director';
@@ -15,6 +16,7 @@ import { bowls, isCold, stageOf } from '../src/sim/world/cold';
 import { drive, hero, type BotOpts } from './ai.bot';
 import { InteractableHandlers } from '../src/sim/registry';
 import { isleOf } from '../src/sim/world/gen/sea';
+import { beatAim, beatCan, beatHere } from '../src/sim/world/quests/beats';
 import { spec } from './helpers';
 import { sailTo } from './sea.bot';
 
@@ -63,11 +65,22 @@ export function huntWay(w: World, heroes: Actor[]) {
   const s = w.state.run.hunt; if (!s || s.step === 'done' || !s.goal) return; w.state.run.goal = { ...s.goal }; const track = InteractableHandlers.get('hunt_track');
   for (const i of w.state.interactables) if (i.kind === 'hunt_track') for (const h of heroes) if (w.isAlive(h) && dist(i.x, i.z, h.x, h.z) < i.radius + 1 && track.canUse!(w, i, h)) track.use(w, i, h);
 }
-/** Ein Schritt des Laufbots, auch für den Dauerlauf im Browser (e2e/dauerlauf.mjs) */
+/** Abläufe: Schalter, Kurbel und Seil bedient der Bot auch mitten im Kampf, solange er nicht angeschlagen ist. true = er ist damit beschäftigt */
+function chore(w: World, h: Actor, fighting: boolean): boolean {
+  const b = beatHere(w), at = b && beatAim(w)?.at; if (!b || !at || !w.isAlive(h) || (fighting && h.hp < h.stats.maxHp * 0.4)) return false; const i = w.state.interactables.find((o) => o.kind === 'beat' && o.x === at.x && o.z === at.z && !!o.prompt && !o.data.wait && beatCan(w, o, h)); if (!i || (b.id === 'winch' && b.mem.on)) return false;
+  if (w.players.some((p) => p !== h && w.isAlive(p) && dist(p.x, p.z, i.x, i.z) < dist(h.x, h.z, i.x, i.z))) return false; // der Nächste macht es
+  const inp = w.inputs.get(h.id)!; if (inp.buttons & BTN.dodge) return true; inp.buttons &= BTN.potion; inp.mx = inp.mz = 0; if (dist(h.x, h.z, i.x, i.z) < i.radius + 1.2) { h.mem.botHold = (h.mem.botHold ?? 0) + 1; if (h.mem.botHold % 90 > 2) inp.buttons |= BTN.interact; return true; }
+  const to = way(w, h, i, false) ?? way(w, h, i, true) ?? i, a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a); return true;
+}
+/** Ein Schritt des Laufbots. An Schläfern schleicht er vorbei: halber Hebel, keine Angriffe. */
 export function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
-  const foe = w.nearest(h.x, h.z, 16, (a) => a.team === 'foes' && !!a.mem.alert && !!navOf(w).waypoint(h.x, h.z, a.x, a.z, h.radius)), partner = w.heroes.find((o) => o.kind === 'player' && o !== h && o.downed && !o.dead); drive(w, h, { ...bot, seed: h.id }); const run = w.mem.chase !== undefined && !w.state.run.quest?.complete; if ((foe && !run) || h.downed || partner) return;
-  const inp = w.inputs.get(h.id)!; inp.buttons = 0; inp.mx = inp.mz = 0;
-  const quest = w.state.run.quest, up = w.state.run.climb, won = up ? !w.mem.botClimbs && up.rest && up.height > 0 : quest ? quest.complete && (quest.kind !== 'dark' || !!bot?.home || quest.done >= quest.need) : w.state.run.bossDown, things = explore && !run ? w.state.interactables.filter((i) => i.state === 0 && !!i.prompt && !skip.has(i.id) && ['chest', 'resource', 'shrine', 'campfire', 'exit_portal', 'quest', 'chain_bolt', 'sun_cloth', 'sun_shutter', ...(bot?.stages ? ['ice_door', 'hunt_track'] : [])].includes(i.kind) && (i.kind !== 'ice_door' || (!i.data.shut && !!InteractableHandlers.get('ice_door').canUse!(w, i, h))) && (!i.kind.startsWith('sun_') || !i.data.arena) && (i.kind !== 'quest' || calm(w, i.roomId)) && (i.id === h.mem.botThing || dist(i.x, i.z, h.x, h.z) < 22) && (i.kind !== 'exit_portal' || w.state.run.phase !== 'active')) : [];
+  step(w, h, explore, full, back, skip, bot); const b = beatHere(w) ?? null, s = b?.id === 'sleepers' && !b.mem.awake && dist(h.x, h.z, b.room.x, b.room.z) < b.room.r + 7 ? w.inputs.get(h.id) : undefined; if (!s) return; s.mx *= 0.35; s.mz *= 0.35; s.buttons &= BTN.interact | BTN.potion;
+}
+/** Ein Schritt des Laufbots, auch für den Dauerlauf im Browser (e2e/dauerlauf.mjs) */
+function step(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
+  const foe = w.nearest(h.x, h.z, 16, (a) => a.team === 'foes' && !!a.mem.alert && !!navOf(w).waypoint(h.x, h.z, a.x, a.z, h.radius)), partner = w.heroes.find((o) => o.kind === 'player' && o !== h && o.downed && !o.dead); drive(w, h, { ...bot, seed: h.id }); const run = w.mem.chase !== undefined && !w.state.run.quest?.complete; if (foe && !run && !partner && chore(w, h, true)) return; if ((foe && !run) || h.downed || partner) return;
+  const inp = w.inputs.get(h.id)!; inp.buttons = 0; inp.mx = inp.mz = 0; if (chore(w, h, false)) return;
+  const quest = w.state.run.quest, up = w.state.run.climb, won = up ? !w.mem.botClimbs && up.rest && up.height > 0 : quest ? quest.complete && (quest.kind !== 'dark' || !!bot?.home || quest.done >= quest.need) : w.state.run.bossDown, things = explore && !run ? w.state.interactables.filter((i) => i.state === 0 && !!i.prompt && !i.data.wait && !skip.has(i.id) && ['chest', 'resource', 'shrine', 'campfire', 'exit_portal', 'quest', 'chain_bolt', 'sun_cloth', 'sun_shutter', ...(bot?.stages ? ['ice_door', 'hunt_track'] : [])].includes(i.kind) && (i.kind !== 'ice_door' || (!i.data.shut && !!InteractableHandlers.get('ice_door').canUse!(w, i, h))) && (!i.kind.startsWith('sun_') || !i.data.arena) && (i.kind !== 'quest' || calm(w, i.roomId)) && (i.id === h.mem.botThing || dist(i.x, i.z, h.x, h.z) < 22) && (i.kind !== 'exit_portal' || w.state.run.phase !== 'active')) : [];
   // Ein einmal gewähltes Objekt bleibt Ziel, sonst pendelt der Bot zwischen zweien
   const near = things.find((i) => i.id === h.mem.botThing) ?? things.sort((a, b) => dist(a.x, a.z, h.x, h.z) - dist(b.x, b.z, h.x, h.z))[0]; h.mem.botThing = near?.id;
   // Rundgang: der nächste unbesuchte Raum bleibt Ziel, bis er betreten ist
@@ -86,7 +99,7 @@ export function act(w: World, h: Actor, explore: boolean, full: boolean, back: b
   const key = `${t.x},${t.z}`, old = h.mem.botWp as { key: string; x: number; z: number; until: number } | undefined, wp = old && old.key === key && w.state.tick < old.until && dist(h.x, h.z, old.x, old.z) > 0.4 ? old : way(w, h, t, !thing) ?? (thing?.kind === 'quest' ? way(w, h, t, true) : null) /* Die nächste freie Stelle kann eine umstellte Nische hinter dem Ziel sein */; if (!wp) { if (near && near.kind !== 'quest' && near.kind !== 'chain_bolt') skip.add(near.id); const push = angleTo(h.x, h.z, t.x, t.z); inp.mx = Math.sin(push); inp.mz = Math.cos(push); return; } // ohne Weg drückt er wie ein Mensch Richtung Ziel
   if (wp !== old) h.mem.botWp = { key, x: wp.x, z: wp.z, until: w.state.tick + 50 };
   // Aus einer Nische neben dem Weg kennt das Raster keinen Ausgang: Wer fünf Sekunden lang nicht von der Stelle kommt, läuft kurz in eine andere Richtung.
-  const spot = h.mem.botSpot as { x: number; z: number; t: number } | undefined; if (!spot || dist(h.x, h.z, spot.x, spot.z) > 1.5) h.mem.botSpot = { x: h.x, z: h.z, t: w.state.tick }; else if (w.state.tick - spot.t > 300) { const k = Math.floor((w.state.tick - spot.t) / 60) * 2.4; inp.mx = Math.sin(k); inp.mz = Math.cos(k); return; }
+  const spot = h.mem.botSpot as { x: number; z: number; t: number } | undefined; if (!spot || dist(h.x, h.z, spot.x, spot.z) > 1.5 || w.state.tick - spot.t > 540 /* vier Sekunden Wackeln genügen; beim Schleichen käme er sonst nie wieder los */) h.mem.botSpot = { x: h.x, z: h.z, t: w.state.tick }; else if (w.state.tick - spot.t > 300) { const k = Math.floor((w.state.tick - spot.t) / 60) * 2.4; inp.mx = Math.sin(k); inp.mz = Math.cos(k); return; }
   if (Math.hypot(h.x - h.px, h.z - h.pz) < 0.02) h.mem.botJam = (h.mem.botJam ?? 0) + 1; else if (h.mem.botJam > 0 && h.mem.botJam < 20) h.mem.botJam = 0; if (h.mem.botJam > 60) h.mem.botJam = 0;
   const a = angleTo(h.x, h.z, wp.x, wp.z) + (h.mem.botJam >= 20 ? (Math.floor(w.state.tick / 90) % 2 ? 1.3 : -1.3) : 0); if (h.mem.botJam >= 20) h.mem.botJam++; inp.mx = Math.sin(a); inp.mz = Math.cos(a); inp.aimX = wp.x; inp.aimZ = wp.z;
 }

@@ -5,6 +5,19 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 45, date: '2026-12-24', lines: [
+    'Alle 117 Aufträge sind neu gestaltet: kurze Wege, und unterwegs passiert immer etwas.',
+    'Jeder Auftrag hat seine eigene Karte, einen anderen Abschnitt des Gebiets.',
+    'Bei Bergungen fährt der Karren mit: Kisten tragt ihr nur noch ein paar Schritte.',
+    'Bäume, Felsen, Mauern und Kisten stecken nicht mehr ineinander.',
+    'Ein angefangener Lauf wird beim Update abgerechnet, eure Funde behaltet ihr.',
+  ] },
+  { nr: 44, date: '2026-12-24', lines: [
+    'Springt ein Gegner, bleibt die rote Fläche am Boden liegen: genau dort trifft er.',
+    'Sprechblasen der Begleiter stehen ruhig und springen beim Laufen nicht mehr hin und her.',
+    'Brannoc hat jetzt einen Amboss an seiner Schmiede.',
+    'In der ersten Mission steckt keine Kiste mehr in der Wand.',
+  ] },
   { nr: 43, date: '2026-12-24', lines: ['Das Spiel startet schneller und lädt nach Updates viel weniger neu.', 'Lange Sitzungen bleiben flüssiger: Das Spiel gibt mehr Speicher wieder frei.', 'Meldungen, Funde und Ansagen überdecken sich am Telefon nicht mehr.', 'Die Musik setzt nach einer Unterbrechung sauber wieder ein.'] },
   { nr: 42, date: '2026-12-24', lines: ['Die Geschichte läuft jetzt in fünf Kapiteln mit eigenen Aufträgen und Etappen.', 'Neue Filme zwischen den Kapiteln, erzählt von Reesa.', 'Der Weg bis zum Herzen der Eclipse ist viel länger; dein Fortschritt bleibt dir erhalten.', 'Brannoc schmiedet dir auf Bestellung fehlende Teile eines Sets.', 'Dazukommen klappt auch dann, wenn die Verbindung kurz stockt.'] },
   { nr: 41, date: '2026-12-24', lines: ['In allen Gebieten gibt es wieder Händler und besondere Ereignisse.', 'Kommt ein Freund mitten in der Mission dazu, seht ihr beide genau dieselbe Karte.'] },

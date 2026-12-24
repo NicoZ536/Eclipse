@@ -1,5 +1,5 @@
 /** Datenform der Kapitel. Ablauf im Lauf: data/quests und sim/world/quests; Fortschritt: meta/chapters. */
-import type { PropKind, RegionId } from '../../contracts/ids';
+import type { EnemyId, PropKind, RegionId } from '../../contracts/ids';
 import type { QuestKind } from '../../contracts/sim';
 
 /** Was an einem Zielort steht und was man dort tut. */
@@ -17,6 +17,17 @@ export interface QuestKeep {
   /** Meldung beim Sturz */ fell: string; /** Ziel danach: „Öffnet das Portal wieder“ */ again: string; /** Knopf danach */ retry: string; /** Meldung beim dritten Sturz */ lost: string;
   /** Titel des Segens nach der vierten Welle */ boon: string;
 }
+/** Was an einem Ziel geschieht (docs/MISSIONEN.md). Ohne Eintrag gilt der gewohnte Ablauf der Auftragsart. */
+export type BeatId = 'guard' | 'sleepers' | 'runner' | 'winch' | 'clues' | 'levers' | 'falling' | 'nest' | 'ally' | 'duel' | 'lure' | 'bridge' | /** Wälder: Bienenkörbe, Schlafpilze */ 'swarm' | 'spores'
+  /** Versunkenes Heiligtum: Flut im Takt, trocken bleibt man nur auf den Podesten · Strudel zieht alles zur Mitte */ | 'flood' | 'whirl'
+  /** Aschelande: volle Lore anstoßen, sie überrollt alles auf dem Gleis · Glühendes erst abschrecken, dann zerschlagen */ | 'ore_cart' | 'quench';
+/** Aussehen und Worte eines Ablaufs an einem Ziel. Alles ist freiwillig: Ohne Angaben gelten die Vorgaben des Gebiets (data/quests/beats/looks.ts). */
+export interface BeatOpts {
+  /** Ding, um das es geht: Nest, Hebel, Kurbel, falsches Ziel, Falle */ look?: PropKind; /** wie viele davon */ count?: number;
+  /** Gegner: Schläfer, Dieb, Brut oder der Benannte im Duell (auch Kennung aus sim/world/quests/named) */ foe?: EnemyId | (string & {}); /** Name über seinem Kopf */ name?: string; /** Verbündeter: Figur aus data/npcs */ npc?: string;
+  /** Auftragszeile, solange der Ablauf läuft */ line?: string; /** Meldung zu Beginn */ call?: string; /** Meldung danach */ done?: string; /** Knopf am Ding */ prompt?: string;
+  /** Spielart des Ablaufs, siehe Anleitung am Ende von docs/MISSIONEN.md */ mode?: string;
+}
 export interface QuestText {
   /** nur Buchstaben, Ziffern und Unterstriche: wird auch zum Gesprächsflag */ id: string; kind: QuestKind;
   /** Titel auf der Auftragskarte */ name: string;
@@ -25,7 +36,8 @@ export interface QuestText {
   /** Namen der Ziele für den Zähler */ what: string;
   /** Kartenausschnitte (sim/world/gen/sites), zwischen denen gewechselt wird */ sites: string[];
   /** Raumbausteine der Zielräume der Reihe nach (gen/regions), damit der Ort zum Auftrag passt; '' oder fehlend = gewürfelt */ rooms?: string[];
-  mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `seals`: Im tiefsten Raum wartet der Zwischenboss des Gebiets. Ohne die Angabe kommt er in Aufträgen nicht vor */ chief?: true; /** nur `salvage` und `sled`: wohin die Lasten kommen, sonst ein Karren, und was gezogen wird */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string }; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
+  /** Ablauf an jedem Ziel der Reihe nach, mindestens zwei verschiedene */ beats?: BeatId[]; /** Angaben zu diesen Abläufen, gleiche Reihenfolge */ acts?: (BeatOpts | null)[];
+  mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `seals`: Im tiefsten Raum wartet der Zwischenboss des Gebiets. Ohne die Angabe kommt er in Aufträgen nicht vor */ chief?: true; /** nur `salvage` und `sled`: wohin die Lasten kommen, sonst ein Karren, und was gezogen wird */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string; /** wer zieht (Figur, siehe figures/models), sonst ein Maultier */ pull?: string }; /** nur `escort`: ein Satz je Wegstück, den der Schützling im Gehen sagt */ talk?: string[]; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
   /** Ziel im Lauf, solange Teile fehlen */ goal: string;
   /** Meldung nach jedem Teil; fehlt eine, gilt die letzte */ found: string[];
   /** Ziel nach dem letzten Teil, falls noch etwas zu tun ist */ then?: string;

@@ -35,7 +35,7 @@ interface Thing extends Point { use: 'feed' | 'help' | 'rise' | 'take' | 'lift' 
 
 export class Quests {
   private things = new Map<number, Thing>(); private ward: { id: number; who: string; x: number; z: number; share: number; up: boolean } | null = null; private down: { next: number; n: number } | null = null;
-  private low = 0; private done = -1; private danger = 0; private over = false; private creak = 0; private ached = -9; private first = true; private relief = 0;
+  private low = 0; private done = -1; private danger = 0; private over = false; private creak = 0; /** Strecke des Wagens beim letzten Knarren */ private rolled = 0; private ached = -9; private first = true; private relief = 0;
   reset() { this.things.clear(); this.ward = this.down = null; this.low = this.danger = this.creak = this.relief = 0; this.done = -1; this.over = false; this.ached = -9; this.first = true; }
 
   private say(l: readonly Step[], at: Point, desk: Desk, o: Partial<Cue> = {}) { for (const [name, db, rate, when] of l) desk.play({ name, bus: 'world', prio: PRIO.own, at: { x: at.x, z: at.z }, db, rate, when, limits: FLAT, ...o }); }
@@ -62,12 +62,12 @@ export class Quests {
   private learn(l: readonly Interactable[], q: QuestState) {
     this.things.clear(); for (const i of l) {
       if (i.kind !== 'quest') continue; const d = i.data ?? {}, look = String(d.look ?? '');
-      this.things.set(i.id, { x: i.x, z: i.z, look, use: d.help ? 'help' : d.pile ? 'feed' : d.lift || d.sled ? 'lift' : look === 'cart' && d.n === -1 ? 'cart' : q.kind === 'dark' ? 'rift' : q.kind === 'hold' ? (d.n === 2 ? 'rise' : 'take') : '' });
+      this.things.set(i.id, { x: i.x, z: i.z, look, use: d.help ? 'help' : d.pile ? 'feed' : d.lift || d.sled ? 'lift' : d.goal && q.kind === 'salvage' ? 'cart' : q.kind === 'dark' ? 'rift' : q.kind === 'hold' ? (d.n === 2 ? 'rise' : 'take') : '' });
     }
   }
   update(s: Scene, desk: Desk) {
     const { state } = s.g, q = state.run?.quest; if (!q) return; const { interactables: l = [], actors } = state, now = s.now ?? 0, first = this.first; this.learn(l, q); this.first = false; const over = q.complete && q.kind !== 'dark'; /* Ein Teil ist geschafft: derselbe Ton in jeder Auftragsart, mit jedem Teil höher. Den letzten feiert die Musik. */ if (!first && q.kind !== 'boss' && q.done > this.done && !q.complete) desk.play({ name: 'qu_step', bus: 'world', prio: PRIO.own, when: STEP, rate: 0.94 + 0.3 * Math.min(1, q.done / Math.max(1, q.need)), limits: FLAT });
-    this.guard(q, actors, l, first, over, now, desk); this.load(q, actors, s, now, desk); if (s.me) this.hum(q, l, s.me, desk);
+    this.guard(q, actors, l, first, over, now, desk); this.load(q, actors, s, now, desk); if (s.me) { this.hum(q, l, s.me, desk); if (q.kind === 'salvage') this.roll(l, s.me, desk); }
     if (first) { this.danger = q.danger ?? 0; this.done = q.done; this.over = q.complete; return; }
     if ((q.danger ?? 0) > this.danger) { const [name, db, rate] = DUSK(q.danger!); desk.play({ name, bus: 'world', prio: PRIO.key, db, rate, limits: FLAT }); } this.danger = q.danger ?? 0;
     /* Der Begleitete atmet auf: an jedem Ort und am Ziel */ if (q.kind === 'escort' && (q.done > this.done || (q.complete && !this.over))) this.relief = now + RELIEF; this.done = q.done; this.over = q.complete;
@@ -94,6 +94,11 @@ export class Quests {
   private load(q: QuestState, actors: readonly Actor[], s: Scene, now: number, desk: Desk) {
     const a = q.carrier ? actors.find((x) => x.id === q.carrier) : undefined; if (!a) { this.creak = 0; return; } if (!this.creak) this.creak = now + CREAK; if (now < this.creak || Math.hypot(a.vx, a.vz) < WALK) return; this.creak = now + CREAK;
     const own = a.id === s.me?.id; desk.play({ name: 'ge_strap', bus: own ? 'own' : 'ally', prio: PRIO.back, at: own ? undefined : { x: a.x, z: a.z }, db: own ? 5 : 2, rate: 0.72, limits: FLAT });
+  }
+  /** Der fahrende Wagen: Alle zwei Meter knarrt das Holz, schneller Trab knarrt öfter. */
+  private roll(l: readonly Interactable[], me: Point, desk: Desk) {
+    const c = l.find((i) => i.data?.roll !== undefined); if (!c) return; const way = Number(c.data.roll); if (way < this.rolled || way - this.rolled > 30) this.rolled = way; if (way - this.rolled < 2) return; this.rolled = way;
+    if (Math.hypot(c.x - me.x, c.z - me.z) < HUM) desk.play({ name: 'ge_strap', bus: 'world', prio: PRIO.back, at: { x: c.x, z: c.z }, db: 4, rate: 0.5 + (Math.round(way) % 3) * 0.05, limits: FLAT });
   }
   /** Ziele klingen wie dieselbe Requisite; ein Riss lauter, solange er offen steht und um ihn gekämpft wird. Je Bild nur die nächsten zwei. */
   private hum(q: QuestState, l: readonly Interactable[], me: Point, desk: Desk) {

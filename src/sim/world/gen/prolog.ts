@@ -8,20 +8,21 @@ import { Rng } from '../../../core/rng';
 import { BACK, GROUND as G, MapCanvas, SOLID, sdCircle, sdEllipse, type Pt } from './canvas';
 import { dress, nature } from './prolog_dress';
 import { BARS, LINKS, PLACES, RIVER, ROAD, SHORE, SIDE, SIZE, START, at, placeId, type Bar } from './prolog_sites';
-import type { Site } from './sites';
+import { endKey, type Site } from './sites';
 import { Stage } from './stage';
 import { openView, placeMark } from '../quests/map';
 import { QuestKinds } from '../quests/registry';
 import { landmass } from './regions/shared';
 import { BLESSINGS } from './populate';
-import { settle, sink } from './validate';
+import { makeRoom } from './room';
+import { makeWay, settle, sink, unstick } from './validate';
 
 const SEED = 0x51a7;
 export function generateProlog(spec: MapSpec): LevelMap {
   const c = new MapCanvas(SIZE, SIZE, new Rng(SEED), SOLID.forest, G.grass), rooms = PLACES.map((p, id): MapRoom => ({ id, type: p.type, ...at(p.u, p.v), r: p.r, name: p.name, links: LINKS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])), depth: id / PLACES.length, tags: [p.id] }));
   c.stages = rooms;
   land(c); things(c); dress(c); nature(c); settle(c); sink(c);
-  const spawn = at(START.u, START.v); seal(c, spawn); bars(c); c.tone('#ffb35c', '#44e6cf');
+  const spawn = at(START.u, START.v); seal(c, spawn); bars(c); makeRoom(c, c); makeWay(c, unstick(c, spawn)); c.tone('#ffb35c', '#44e6cf');
   return { regionId: 'woods', scene: 'prolog', seed: spec.seed, w: SIZE, h: SIZE, solid: c.solid, fill: c.fill, ground: c.ground, rooms, props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates, spawn: { ...spawn, facing: BACK }, arena: null };
 }
 
@@ -33,14 +34,14 @@ export function generateRoad(spec: MapSpec, site: Site): LevelMap {
   const quest = spec.quest!, start = placeId(site.road!), way = steps(start), far = Math.max(...way), c = new MapCanvas(SIZE, SIZE, new Rng(SEED), SOLID.forest, G.grass);
   const rooms = PLACES.map((p, id): MapRoom => {
     const n = site.marks.indexOf(p.id), type = id === start ? 'start' : p.type === 'start' || p.type === 'boss' || p.type === 'event' ? 'combat' : p.type;
-    return { id, type, ...at(p.u, p.v), r: p.r, name: p.name, links: LINKS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])), depth: way[id]! / far, tags: [p.id, ...(n >= 0 ? [`mark:${n}`] : []), ...(p.id === site.end ? ['end'] : [])] };
+    return { id, type, ...at(p.u, p.v), r: p.r, name: p.name, links: LINKS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])), depth: way[id]! / far, tags: [p.id, ...(n >= 0 ? [`mark:${n}`] : []), ...(p.id === endKey(quest.kind, site) ? ['end'] : [])] };
   });
   c.stages = rooms; land(c); things(c, true);
   const marks = site.marks.map((m) => rooms[placeId(m as Parameters<typeof placeId>[0])]!), locks = new Set<number>(); QuestKinds.get(quest.kind).plan?.(marks.map((r) => ({ ...r, slot: 'fight', core: 0, get lock() { return locks.has(r.id); }, set lock(v: boolean) { if (v) locks.add(r.id); else locks.delete(r.id); } })));
   marks.forEach((r, n) => { const p = beside(c, r); placeMark(quest, new Stage(c, c.rng, p.x, p.z, Math.atan2(r.x - p.x, r.z - p.z), r.id), n); });
   dress(c); nature(c); openView(c); settle(c); sink(c);
   const s = rooms[start]!, next = rooms[s.links[0]!]!; seal(c, s); c.tone('#ffb35c', '#44e6cf');
-  for (const id of locks) { rooms[id]!.tags.push('lock'); for (const b of ROOM_BARS[PLACES[id]!.id] ?? []) c.gates.push({ ...bar(c, { ...BARS.find((o) => o.id === b)!, closed: false, look: 'thorns' }), roomId: id }); }
+  for (const id of locks) { rooms[id]!.tags.push('lock'); for (const b of ROOM_BARS[PLACES[id]!.id] ?? []) c.gates.push({ ...bar(c, { ...BARS.find((o) => o.id === b)!, closed: false, look: 'thorns' }), roomId: id }); } makeRoom(c, c); makeWay(c, unstick(c, s));
   return { regionId: 'woods', seed: spec.seed, w: SIZE, h: SIZE, solid: c.solid, fill: c.fill, ground: c.ground, rooms, props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates, spawn: { x: s.x, z: s.z, facing: Math.atan2(next.x - s.x, next.z - s.z) }, arena: null };
 }
 /** Sperren, die einen Ort an beiden Enden schließen */

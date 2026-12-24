@@ -31,8 +31,8 @@ describe('Zuflucht: jeder Stand ist gleich begehbar', () => {
     for (const { l, n, m } of all) expect(m.props.filter((p) => p.soft && p.collide >= 0.5 && !blocked(m, p.x, p.z) && !(p.kind === 'rubble' && p.scale < 0.7)).map((p) => `${p.kind} ${p.x.toFixed(1)},${p.z.toFixed(1)}`), `${l}/${n}`).toEqual([]);
   });
   it('Neues steht auf belegtem Grund, Leinen hängen nicht mit Pfosten im Weg', () => {
-    const base = new Set(all.find((o) => o.l === 3 && o.n === 0)!.m.props.map((p) => `${p.kind}${p.x}${p.z}`)), LINE = /^(laundry|lamp_line|bunting)$/, lanes = SITES.flatMap((s) => s.way);
-    for (const n of LIVES) { const m = hub(3, n); for (const p of m.props) if (!p.hidden && !base.has(`${p.kind}${p.x}${p.z}`) && !LINE.test(p.kind) && !/^(candles|bush|fern|lantern|banner)$/.test(p.kind)) expect(blocked(m, p.x, p.z), `${n} ${p.kind} ${(p.x - 48).toFixed(1)},${(p.z - 50).toFixed(1)}`).toBe(true); }
+    /* dasselbe Stück darf neben Neuem beiseiterücken */ const base = all.find((o) => o.l === 3 && o.n === 0)!.m.props, had = (p: (typeof base)[number]) => base.some((q) => q.kind === p.kind && Math.hypot(q.x - p.x, q.z - p.z) < 2.6), LINE = /^(laundry|lamp_line|bunting)$/, lanes = SITES.flatMap((s) => s.way);
+    for (const n of LIVES) { const m = hub(3, n); for (const p of m.props) if (!p.hidden && !had(p) && !LINE.test(p.kind) && !/^(candles|bush|fern|lantern|banner)$/.test(p.kind)) expect(blocked(m, p.x, p.z), `${n} ${p.kind} ${(p.x - 48).toFixed(1)},${(p.z - 50).toFixed(1)}`).toBe(true); }
     for (const p of linePosts(5)) expect(Math.min(...lanes.map((q) => Math.hypot(q.x - p.x, q.z - p.z))), `${p.kind} ${(p.x - 48).toFixed(1)},${(p.z - 50).toFixed(1)}`).toBeGreaterThan(1.3);
   });
   it('wer wohnt, steht niemandem im Weg; die Kinder laufen frei', () => {

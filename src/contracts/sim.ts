@@ -181,6 +181,7 @@ export type InteractableKind =
   /** Die Kette hinauf. Haltering: state 1 = die Kette zieht gleich an · Bolzen: state 0 = fest, 2 = gelöst; data.fixing = ein Flickgeselle dreht ihn fest */ | 'hold_ring' | 'chain_bolt'
   /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event'
   /** Ziel eines Auftrags. `data`: { look: PropKind, lit?: leuchtet nach der Benutzung, npc?: Figur darin oder statt der Requisite, open?: Requisite weicht nach der Benutzung } */ | 'quest'
+  /** Ding eines Ablaufs (docs/MISSIONEN.md). `data`: { beat: Nummer des Ziels, role: Aufgabe im Ablauf, k: laufende Nummer, look: PropKind, gate?: Tor } */ | 'beat'
   /** Nebelmeer. Boot: data.hull 0..100, data.crew Zahl an Bord, data.at Anleger oder −1 · Anleger: data.isle, data.n · Signalfeuer: state 0 = bewacht, 1 = bereit, 2 = brennt */ | 'boat' | 'landing' | 'signal_fire' | /** Hafen am Alten Steg der Zuflucht: data.level = Ausbau des Boots */ 'harbor' | /** treibendes Strandgut, das Boot sammelt es ein */ 'flotsam';
 
 export interface Interactable {
@@ -193,7 +194,7 @@ export interface Interactable {
 }
 
 export interface Gate { id: number; x: number; z: number; rot: number; len: number; closed: boolean;
-  /** `hidden`: Geheimwand – sichtbar ist nur das zugehörige Interaktionsobjekt `secret_wall` (data.len = Breite) */ look: 'thorns' | 'portcullis' | 'veil' | 'fire' | 'hidden' | /** überspülte Sandbank, sperrt bei Flut */ 'tide' | /** stürzen beim Schließen um und liegen dann quer: Baum und Wegkreuz */ 'trunk' | 'cross';
+  /** `hidden`: Geheimwand – sichtbar ist nur das zugehörige Interaktionsobjekt `secret_wall` (data.len = Breite) */ look: 'thorns' | 'portcullis' | 'veil' | 'fire' | 'hidden' | /** überspülte Sandbank, sperrt bei Flut */ 'tide' | /** stürzen beim Schließen um und liegen dann quer: Baum und Wegkreuz */ 'trunk' | 'cross' | /** hochgezogene Brücke, fällt beim Öffnen herab · lose Mauer, bricht zusammen */ 'bridge' | 'wall' | /** Riesenbaum am Rand einer Kluft: fällt beim Öffnen nach vorn und liegt dann als Brücke darüber */ 'giant';
   /** Raum, den dieses Tor im Kampf absperrt */ roomId?: number }
 
 // ---------------------------------------------------------------- Karte
@@ -249,6 +250,7 @@ export interface QuestSpec {
   /** nach zwei Niederlagen: ein Segen und ein Trank mehr */ help?: boolean;
   /** Der ganze Grundriss statt des Ausschnitts: Schritte der Geschichte und Bosse */ long?: boolean;
   /** Kapitel, für das er zählt, wenn er in einem früheren Gebiet spielt */ chapter?: RegionId;
+  /** Abläufe an den Zielen statt derer aus dem Auftragstext, für Proben und Prüfungen */ beats?: string[];
 }
 /** Stand des Auftrags im Lauf. Die Oberfläche liest daraus Zähler und Marken, die Abrechnung das Ergebnis. */
 export interface QuestState extends QuestSpec {

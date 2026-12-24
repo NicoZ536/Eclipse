@@ -23,7 +23,7 @@ export interface Pace {
   /** Gewicht und Mindestlevel der seltenen Stufen beim Würfeln */ rarity: Record<'epic' | 'legendary' | 'mythic', { weight: number; minLevel: number }>;
   /** Pechschutz: ab `soft` Funden ohne Legendäres steigt das Glück, bei `hard` ist der nächste sicher, ab Gegenstandslevel `from` */ pity: { soft: number; hard: number; from: number };
   /** erster Schwierigkeitsgrad, dessen erster Bosssieg Legendäres bringt (1 = Veteran) */ bossLegend: number;
-  /** Dasselbe in Aufträgen: Sie bringen weniger Funde als eine freie Expedition mit Boss, und jedes Kapitel hat nur einen Bosskampf. Deshalb kürzerer Pechschutz und ein Einzelstück für jeden Abschluss (docs/BEUTE.md). */ quest: { pity: { soft: number; hard: number }; bossLegend: boolean; /** streckt (über 1) oder verkürzt den Pechschutz je Gebiet: Sonst trägt man vor der letzten Etappe schon überall Einzelstücke, und dort verbessert kein Fund mehr */ stretch: Partial<Record<RegionId, number>>; /** Auf Gebietslevel 11, linear von 1 auf Level 1 und bis Level 17 weiter: Leben der Gegner, Größe der Wellen. So hält es mit der Ausrüstung Schritt. */ foeHp: number; foes: number; /** Fundchance für Ausrüstung auf jedem Level; der sichere Fund aus Truhe und Boss bleibt sicher */ items: number };
+  /** Dasselbe in Aufträgen: Sie bringen weniger Funde als eine freie Expedition mit Boss, und jedes Kapitel hat nur einen Bosskampf. Deshalb kürzerer Pechschutz und ein Einzelstück für jeden Abschluss (docs/BEUTE.md). */ quest: { pity: { soft: number; hard: number }; bossLegend: boolean; /** streckt (über 1) oder verkürzt den Pechschutz je Gebiet: Sonst trägt man vor der letzten Etappe schon überall Einzelstücke, und dort verbessert kein Fund mehr */ stretch: Partial<Record<RegionId, number>>; /** Auf Gebietslevel 11, linear von 1 auf Level 1 und bis Level 17 weiter: Leben der Gegner, Größe der Wellen. So hält es mit der Ausrüstung Schritt. */ foeHp: number; /** Anteil des Zuschlags auf das Leben je Gebiet, sonst 1 */ ease?: Partial<Record<RegionId, number>>; foes: number; /** Fundchance für Ausrüstung auf jedem Level; der sichere Fund aus Truhe und Boss bleibt sicher */ items: number };
   /** Lohn der ersten Mission */ prolog: { gold: number; essence: number };
   /** Erfahrung je Gegner und Kopf nach Gruppengröße 1 bis 4 */ partyXp: readonly number[];
   /** Schattenläufer: etwas zäher, weil er mit Bots am häufigsten fiel */ shade: { lifesteal: number; hp: number; note: string };
@@ -39,7 +39,7 @@ export const REGION_FROM: Partial<Record<RegionId, number>> = { valtheris: 4, sa
 export const DIFFICULTY_FROM: Partial<Record<DifficultyId, number>> = { nightmare: 16, eclipse: 27 };
 const CHAPTERS_PACE: Pace = {
   chapters: true, curve: 2, regionFrom: REGION_FROM, difficultyFrom: DIFFICULTY_FROM, building: { gold: [1.8, 2, 2.2], goods: [1, 2, 3] }, sanctuary: { first: 1.8, growth: 1.15 }, forge: { cost: 2, late: 0.2 }, craft: { essence: 0.6, shards: 2.5 }, commission: { smithy: 2, gold: 700, goods: 540, shards: 20, stale: 3 },
-  rarity: { epic: { weight: 22, minLevel: 3 }, legendary: { weight: 3, minLevel: 10 }, mythic: { weight: 0.2, minLevel: 24 } }, pity: { soft: 50, hard: 100, from: 10 }, bossLegend: 2, quest: { pity: { soft: 30, hard: 60 }, bossLegend: true, stretch: { sanctum: 1.6, ashlands: 2, citadel: 0.8 }, foeHp: 1.5, foes: 1.2, items: 0.6 },
+  rarity: { epic: { weight: 22, minLevel: 3 }, legendary: { weight: 3, minLevel: 10 }, mythic: { weight: 0.2, minLevel: 24 } }, pity: { soft: 50, hard: 100, from: 10 }, bossLegend: 2, quest: { pity: { soft: 30, hard: 60 }, bossLegend: true, stretch: { sanctum: 1.6, ashlands: 2, citadel: 0.8 }, foeHp: 2.2, ease: { sanctum: 0.65 } /* Ertrunkene, Priester und Hexen halten ohnehin länger durch */, foes: 1.25, items: 0.6 } /* mehr Kampf statt Laufweg, und zwar zähere Gegner statt mehr: Mehr Hexen im Heiligtum rufen einander Verstärkung, seit jeder Auftrag seine eigene kurze Karte hat (docs/MISSIONEN.md, Regel 8) */,
   prolog: { gold: 360, essence: 24 }, partyXp: [1, 0.85, 0.68, 0.55], shade: { lifesteal: 0.04, hp: 20, note: ', jeder Treffer heilt ein wenig' }, beamLock: 0.2,
 };
 let current = CHAPTERS_LIVE ? CHAPTERS_PACE : BEFORE;
@@ -60,7 +60,7 @@ export const CURVES: Record<number, { level(l: number): number; afterglow: numbe
   2: { level: (l) => ten(480 * l ** 1.32), afterglow: 50000 },
 };
 /** Zuschlag eines Auftrags auf diesem Gebietslevel; ohne Auftrag 1. In Gruppen gelten nur drei Zehntel: Zahl und Leben der Gegner steigen dort schon durch `PARTY` (sim/party), und der Begleiter, der heilt, fehlt. */
-export const questScale = (k: 'foeHp' | 'foes', quest?: { level: number }, players = 1): number => (quest ? 1 + ((current.quest[k] - 1) * (players > 1 ? 0.3 : 1)) * Math.min(1.6, (quest.level - 1) / 10) : 1);
+export const questScale = (k: 'foeHp' | 'foes', quest?: { level: number }, players = 1, region?: RegionId): number => (quest ? 1 + ((current.quest[k] - 1) * (players > 1 ? 0.3 : 1)) * (k === 'foeHp' && region ? current.quest.ease?.[region] ?? 1 : 1) * Math.min(1.6, (quest.level - 1) / 10) : 1);
 /** Erfahrung für den Aufstieg von `level` auf `level + 1`. */
 export const xpForLevel = (level: number): number => CURVES[current.curve]!.level(level);
 export const afterglowXp = (): number => CURVES[current.curve]!.afterglow;
@@ -69,7 +69,7 @@ export const curveMark = (): { xpCurve?: number } => (current.curve > 1 ? { xpCu
 
 /**
  * Freie Aufträge je Etappe, bevor der Schritt der Geschichte kommt. Die einzige Stellschraube für die Länge eines Kapitels:
- * Läufe bis zum Boss = Summe + Zahl der Etappen + 1. Kapitel 1 bleibt bei höchstens elf, weil es dort nur den Wald gibt.
+ * Läufe bis zum Boss = Summe + Zahl der Etappen + 1. Nie mehr als ein Kapitel eigene Karten hat (Vorrat, Rückwege, Wunsch): So sieht man beim Durchspielen kaum eine zweimal, in Kapitel 1 nie, gleich wie man wählt.
  */
 export const CHAPTER_QUESTS: Partial<Record<RegionId, readonly number[]>> = { woods: [1, 2, 1, 2], valtheris: [4, 4, 4, 4, 4], sanctum: [4, 4, 4, 4, 4], ashlands: [4, 4, 4, 4, 4], citadel: [4, 4, 4, 4, 4], frostcrown: [2, 3, 2, 2, 2] };
 /** So viele Niederlagen in Folge am selben Schritt, dann wird er leichter: ein Level niedriger, ein Segen und ein Trank dazu. */

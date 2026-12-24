@@ -152,7 +152,7 @@ export function takeHandover(w: World, a: Actor, h: Handover, o: TakeDeps): void
   a.mem.fed = true; /* gegessen wurde beim Aufbruch, die Wirkung steckt in `fx` */ Object.assign(a.mem, sift(mem.used, USED)); const locks = obj(mem.locks); for (const k of LOCKS) if (num(0, time + 600)(locks[k]) !== undefined) a.mem[k] = locks[k];
   const p = h.hero as Raw, there = onMap(w, p) && isFree(w, p.x, p.z, a.radius) && reached(w, seen, p.x, p.z), room = w.map.rooms.find((r) => r.type === 'start')!, at = there ? p : w.freeSpot(room.x, room.z, a.radius);
   if (!seated(w, a)) { a.x = a.px = at.x; a.z = a.pz = at.z; } if (num(-10, 10)(p.f) !== undefined) a.facing = a.pf = p.f; a.hp = Math.max(1, amount(p.hp, a.stats.maxHp)); a.energy = amount(p.energy, a.stats.maxEnergy); a.ult = amount(p.ult, 100); a.potions = Math.round(amount(p.potions, (a.setup?.potions ?? 3) + caps.potions));
-  if (run.quest) { const q = obj(raw.quest); resumeQuest(w, a, list(q.done, 9), int(0, 999)(q.note) as number | undefined, (id) => seen.has(id), list(q.moved, 9).filter((o) => Number.isInteger(o?.n) && onMap(w, o) && isFree(w, o.x, o.z, 0.2) && reached(w, seen, o.x, o.z)).map((o) => ({ n: o.n, x: o.x, z: o.z }))); }
+  if (run.quest) { const q = obj(raw.quest); resumeQuest(w, a, list(q.done, 9), int(0, 999)(q.note) as number | undefined, (id) => seen.has(id), list(q.moved, 9).filter((o) => Number.isInteger(o?.n) && onMap(w, o) && isFree(w, o.x, o.z, 0.2) && reached(w, seen, o.x, o.z)).map((o) => ({ n: o.n, x: o.x, z: o.z })), q.beats); }
   if (run.rested) run.rested = Math.min(run.rested, run.loot[a.id]!.kills);
   w.mem.goalT = 0;
 }

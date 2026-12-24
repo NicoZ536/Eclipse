@@ -9,9 +9,10 @@ import { Rng, hash2 } from '../core/rng';
 import { clamp, dist2, hypot } from '../core/math';
 import { Classes, Companions, DialogHandlers, Enemies, Summons } from './registry';
 import { ActorGrid } from './spatial';
-import { syncLoose } from './colliders';
+import { bodiesNear, bodyDist, syncLoose } from './colliders';
 import { moveActors, isFree, pathClear, solidAt } from './movement';
-import { generateLevel } from './world/generator';
+import { makeLevel } from './world/maker';
+import { roomFor } from './world/placing';
 import { updateDirector, initDirector, scaleEnemy } from './world/director';
 import { rescaleParty } from './world/leave';
 import { isWin } from './world/quiet';
@@ -58,7 +59,7 @@ export class World {
 
   /** `map`: bereits erzeugte Karte wiederverwenden (Client-Vorhersage). */
   constructor(spec: MapSpec, map?: LevelMap) {
-    this.map = map ?? generateLevel(spec);
+    this.map = map ?? makeLevel(spec);
     this.rng = new Rng(hash2(spec.seed, 0x51ab));
     this.state = {
       tick: 0, time: 0, spec, actors: [], projectiles: [], zones: [], pickups: [],
@@ -238,11 +239,11 @@ export class World {
     this.state.zones.push(o); return o;
   }
   spawnPickup(p: Partial<Pickup> & Pick<Pickup, 'kind' | 'x' | 'z' | 'amount'>): Pickup {
-    // Mitten in Fels oder Grube käme niemand an den Fund heran
-    const at = solidAt(this.map, p.x, p.z) ? this.freeSpot(p.x, p.z, 0.25) : p, o: Pickup = { id: this.nextId++, ownerId: 0, t: 0, ...p, x: at.x, z: at.z }; this.state.pickups.push(o); return o;
+    // Mitten in Fels, Grube oder Baumstamm käme niemand an den Fund heran
+    const at = solidAt(this.map, p.x, p.z) || bodiesNear(this.map, p.x, p.z).some((b) => bodyDist(b, p.x, p.z) < 0.1) ? this.freeSpot(p.x, p.z, 0.25) : p, o: Pickup = { id: this.nextId++, ownerId: 0, t: 0, ...p, x: at.x, z: at.z }; this.state.pickups.push(o); return o;
   }
   addInteractable(p: Omit<Interactable, 'id' | 'progress'>): Interactable {
-    const o: Interactable = { ...p, id: this.nextId++, progress: 0 }; this.state.interactables.push(o); return o;
+    const o: Interactable = { ...roomFor(this, p), id: this.nextId++, progress: 0 }; this.state.interactables.push(o); return o;
   }
 
   // ------------------------------------------------------------ Kampf (Fassade; Umsetzung in sim/combat)

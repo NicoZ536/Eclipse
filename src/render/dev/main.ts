@@ -13,6 +13,7 @@ import { createRenderer } from '../Renderer';
 import { bareLevel } from '../../sim/world/generator';
 import { withDoor } from '../../sim/world/gen/annex';
 import { RULES } from '../../sim/world/doors/rules';
+import { questText } from '../../data/chapters';
 import { testMap } from './testmap';
 import { addParty, combatLoad, partyLoad, switchLoad, switchTo } from './measure';
 import { createFxGallery } from './fxgallery';
@@ -21,8 +22,8 @@ import { measureCover } from './cover';
 import { measureDetail } from './detail';
 import { createStocker } from './stockplan';
 
-const p = new URLSearchParams(location.search), region = (p.get('region') ?? 'woods') as RegionId, real = p.has('real');
-const spec = { regionId: region, seed: Number(p.get('seed') ?? 7), difficulty: 'wanderer' as const, buildings: { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 2, portal: 2 } };
+const p = new URLSearchParams(location.search), region = (p.get('region') ?? 'woods') as RegionId, real = p.has('real'), /** &quest=woods_fog: Abschnitt eines Auftrags */ quest = questText(p.get('quest') ?? '');
+const spec = { regionId: region, seed: Number(p.get('seed') ?? 7), difficulty: 'wanderer' as const, buildings: { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 2, portal: 2 }, ...(quest ? { quest: { id: quest.id, kind: quest.kind, step: 'free' as const, stage: 0, level: 1, site: quest.sites[0]!, ...(quest.foe ? { foe: quest.foe } : {}) } } : {}) };
 /** &alles: Zuflucht mit allem, was sich im Spiel je ansammelt */ const full = p.has('alles'), save = newProfile(); if (full) { const st = save.story, f = st.flags as Record<string, number>; for (const b of BOSS_IDS) { st.bosses[b] = 'wanderer'; f[`boss_${b}`] = 1; } for (const b of MINI_BOSS_IDS) f[`boss_${b}`] = 1; for (const d of DOOR_IDS) f[`door_${d}`] = f[`talk_guest_${d}`] = 1; for (let i = 1; i <= 12; i++) f[`links_${i}`] = 1; f.talk_brannoc_links_12 = 1; for (const k in spec.buildings) (spec.buildings as Record<string, number>)[k] = 3; Object.assign(spec, homeOf(save)); }
 const s = new LocalSession(spec, buildSetup(save, newCharacter('Test', 'guardian')), null), st: WorldState = s.world.state;
 const test = testMap(region); if (!real) { Object.assign(s.world.map, test); st.interactables = []; st.gates = []; st.actors = st.actors.filter((a) => a.id === s.localId); }

@@ -5,6 +5,10 @@ import type { GenLink, GenRoom, Plan } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
 import * as C from './citadel_scenes';
 import * as S from './citadel_scenes2';
+import { flood, type Drawn } from './citadel_halls';
+import { FREE_1 } from './citadel_free';
+import { FREE_2 } from './citadel_free2';
+import { STORY } from './citadel_story';
 import { focus, gateway, lowFront, scatter, wall } from './shared';
 import type { RegionGen, RoomModule } from './types';
 
@@ -103,7 +107,7 @@ const boss: RoomModule = {
   dress: (x) => {
     const { c } = x, r = x.room.r, a = C.eyeAxis(x.plan);
     // In den Augenwinkeln stehen die Zwei und sehen einander an; wer im Bild vorn stünde, ist gestürzt.
-    for (const k of [0, Math.PI]) { const s = x.at(a + k, r * 1.14), back = Math.cos(a + k - BACK) > 0; if (c.isFront(s.x, s.z)) { s.put('statue_broken', 0, 0.2, 0.3, { scale: 1.9 }); s.put('rubble', -1.9, 1.3); s.put('rubble', 1.7, 1.6, 2, { scale: 0.7 }); } else s.put('statue_giant', 0, 0, back ? 0.05 : -0.12, { variant: back ? 0 : 1, scale: back ? 1.1 : 0.94 }); C.druse(s.sub(back ? -3.7 : 3.5, 0.5), 1.3); s.put('brazier', -1.7, 3); s.put('brazier', 1.9, 3.3, 0, { light: false }); }
+    for (const k of [0, Math.PI]) { const s = x.at(a + k, r * 1.14), back = Math.cos(a + k - BACK) > 0; if (c.isFront(s.x, s.z)) { s.put('statue_broken', 0, 0.2, 0.3, { scale: 1.9 }); s.put('rubble', -1.9, 1.3); s.put('rubble', 1.7, 1.6, 2, { scale: 0.7 }); } else s.put('statue_giant', 0, 0, back ? 0.05 : -0.12, { variant: back ? 0 : 1, scale: back ? 1.1 : 0.94 }); C.druse(s.sub(back ? -3.7 : 3.5, 0.5), 1.3); s.put('brazier', -1.7, 3.5); s.put('brazier', 1.9, 3.7, 0, { light: false }); }
     for (let i = 0; i < 11; i++) {
       const t = a + ((i + 0.5) / 11) * TAU + x.rng.range(-0.08, 0.08), s = x.at(t, Math.min(wall(x, t), r * 1.04) - 1.6); if (!clearOf(x, t, 0.34)) continue; const back = Math.cos(t - BACK);
       if (back < -0.3) { s.put('rubble', 0, 0.2); s.put('candles', 1.3, 0.3, 0, { light: false }); continue; }
@@ -173,13 +177,20 @@ function plan(p: Plan, c: MapCanvas) {
   }
 }
 
+/** Gezeichnete Abschnitte der Aufträge: eigenes Umland, eigene Wege, jeder Raum von Hand eingerichtet */
+const DRAWN: Record<string, Drawn> = { ...STORY, ...FREE_1, ...FREE_2 };
+const drawn = new WeakMap<MapCanvas, Drawn>();
+const keyOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
+
 export const citadel: RegionGen = {
+  module: (p, r) => DRAWN[p.layout]?.rooms[keyOf(p, r)],
   glow: ['#ffd58a', '#d24bd8'],
   route: 'straight', base: SOLID.void, ground: G.dirt, gate: 'veil', fights, keys, boss, sides,
-  land(c, p) { islands(c, p); eyelids(c, p); plan(p, c); },
+  land(c, p) { const o = DRAWN[p.layout]; if (o) { drawn.set(c, o); flood(c, o.look.land); if (o.look.isles) islands(c, p); if (p.boss.slot === 'boss') eyelids(c, p); o.look.scape?.(c, p); return; } islands(c, p); eyelids(c, p); plan(p, c); },
   // Nur der Kern: Umriss und Boden bestimmt der gezogene Baustein.
-  room(c, r) { c.carve(sdCircle(r.x, r.z, r.r * 0.82), r, r.r + 1, G.dirt, 0, r.id + 1); },
+  room(c, r, x) { if (!DRAWN[x.plan.layout]) c.carve(sdCircle(r.x, r.z, r.r * 0.82), r, r.r + 1, G.dirt, 0, r.id + 1); },
   link(c, l) {
+    const look = drawn.get(c)?.look; if (look) { const half = l.kind === 'main' ? look.half : Math.min(look.half, 2.4); c.carvePath(l.pts, half, look.way); if (look.trail !== undefined) c.paintPath(l.trail, Math.min(1.1, half * 0.4), look.trail); return; }
     // Hauptbrücken sind gebaut, Seitenwege Felsgrate mit einer Plattenspur, Geheimgänge nur ein Riss, dem man folgt.
     const bent = (k: number): Pt[] => l.trail.map((q) => ({ x: q.x + (c.noise(q.x, q.z, 5, 63) - 0.5) * k, z: q.z + (c.noise(q.x, q.z, 5, 64) - 0.5) * k }));
     if (l.kind === 'main') { c.carvePath(l.pts, l.width / 2, G.stone, 0.45); c.paintPath(bent(1), 1.3, G.tile, 0.5); } else if (l.kind === 'side') { c.carvePath(l.pts, 2.4, G.dirt); c.carvePath(l.pts, l.width / 2, G.dirt, 0.35); c.paintPath(bent(2), 1.2, G.stone, 0.5); } else { c.carvePath(l.pts, l.width / 2, G.ash); c.paintPath(bent(3), 0.6, G.corrupted); }
@@ -199,12 +210,18 @@ export const citadel: RegionGen = {
     dress: (x) => { const a = x.spots[0]!, r = x.room.r; x.at(a - 1.1, r - 0.6).put('statue', 0, 0); x.at(a + 1.2, r - 0.4).put('statue', 0, 0, 0.3, { scale: 0.9, variant: 1 }); C.druse(x.at(a + 1.95, r - 0.6), 0.9); for (const t of [-1.7, 0.75, 2.4]) if (clearOf(x, a + t, 0.5)) x.at(a + t, r - 0.6).put('candles', 0, 0, 0, t > 0 ? { light: false } : {}); fringe(x, 0, 4, ['urn', 'rubble']); },
   },
   wayside(s, l, i, side, half) {
+    const own = drawn.get(s.c)?.look; if (own) { const w = l.kind === 'main' ? own.half : Math.min(own.half, 2.4); if (own.rail) for (const z of [-1.5, 1.5]) if (s.rng.chance(own.rail)) { const q = s.w(side * (w + 1), z); if (s.c.inside(q.x, q.z) && !s.c.open(q.x, q.z)) s.put('bridge_rail', side * (w + 0.1), z, Math.PI / 2, { inSolid: true }); } own.wayside?.(s, l, i, side, w); return; }
     const c = s.c, out = (d: number, z: number) => { const q = s.w(side * d, z); return c.inside(q.x, q.z) && !c.open(q.x, q.z); }, m = pulpits.get(l); if (l.kind === 'secret' || (m && dist(m.x, m.z, s.x, s.z) < 6.5)) return;
     // Geländer in Stücken: ganze Abschnitte sind in die Tiefe gebrochen, auf Graten steht nur selten eines.
     for (const z of [-1.5, 1.5]) { const q = s.w(side * half, z); if (out(half + 1, z) && c.noise(q.x, q.z, 7, 73) < (l.kind === 'main' ? 0.62 : 0.26)) s.put('bridge_rail', side * (half + 0.1), z, Math.PI / 2 + s.rng.range(-0.05, 0.05), { inSolid: true }); }
     if (l.kind === 'main' && i % 5 === 2 && side > 0 && out(half + 2, 0)) { const q = s.w(half + 1.6, 0); c.light(q.x, q.z, '#ffd58a', 9, 9, 0.3, 0.06); }
   },
   finish(c, p) {
+    const look = drawn.get(c)?.look; if (look) {
+      look.props?.(c, p); lowFront(c); if (look.hem === undefined) return;
+      for (let z = 3; z < c.h - 3; z++) for (let x = 3; x < c.w - 3; x++) { const i = z * c.w + x; if (!c.solid[i] && (c.solid[i - 1] || c.solid[i + 1] || c.solid[i - c.w] || c.solid[i + c.w])) c.ground[i] = look.hem; }
+      return;
+    }
     const calm = new Set(p.rooms.filter((r) => r === p.boss || r.name === 'Die Gefesselte Sonne' || r.name === 'Sternwarte ohne Himmel').map((r) => r.id + 1)); // Bodensiegel bleiben sauber
     for (const l of p.links) {
       (ledges.get(l) ?? []).forEach((q, i) => { const s = new Stage(c, c.rng, q.x, q.z, q.rot); if (!q.back) s.litter(['rubble', 'rock'], 3, 1.2, 0, -0.3, { scale: 0.7 }); else if (i % 2 === (l.kind === 'main' ? 0 : 1)) { s.put('chain_pillar', 0, -0.4); s.litter(['rubble'], 2, 1.5, 0, 0, FLAT); } else C.druse(s.sub(0, -0.5), 1); });

@@ -86,7 +86,7 @@ export type EnemyId =
   | 'link_crawler'     // Kettenwurm: schnellt in gerader Bahn vor
   | 'link_mender'      // Flickgeselle: dreht Bolzen fest, schweißt Schilde an
   // Zerschlagbares der Hauptleute: Gerlinds Fahne, Veits Flaschen
-  | 'war_banner' | 'tonic_flask' | 'boat_hull'
+  | 'war_banner' | 'tonic_flask' | 'boat_hull' /** Kern einer Brutstelle (data/quests/beats/nest) */ | 'beat_core'
   // Bosse
   | BossId
   // Zwischengegner
@@ -130,7 +130,7 @@ export type MidbossId = 'raven_hunter' | 'wall_captain' | 'high_priest' | 'chain
 export const MIDBOSS_IDS: MidbossId[] = ['raven_hunter', 'wall_captain', 'high_priest', 'chain_smith', 'chain_master'];
 
 /** Beschworene Verbündete. */
-export type SummonId = /** Schützlinge der Aufträge, siehe data/quests/ward.ts */ 'ward_guest' | 'ward_fire' | 'ward_site' | 'spirit_guard' | 'lost_soul' | 'shadow_clone'
+export type SummonId = /** Schützlinge der Aufträge, siehe data/quests/ward.ts */ 'ward_guest' | 'ward_fire' | 'ward_site' | /** kämpft nach einem Ablauf mit (data/quests/beats/ally) */ 'beat_friend' | 'spirit_guard' | 'lost_soul' | 'shadow_clone'
   /** Spiegelbild des Ertrunkenen Orakels (gegnerisch, verblasste Kopie des Bosses) */ | 'mirror_image'
   /** Spiegelbild Hannos: sieht genau aus wie er, wirft aber keinen Schatten */ | 'twin_image';
 
@@ -199,6 +199,10 @@ export type PropKind =
   | 'torch' | 'brazier' | 'lantern' | 'crystal_blue' | 'crystal_violet' | 'rune_stone' | 'rift' | 'monolith' | 'chain_pillar' | 'eclipse_shard'
   // Aschelande
   | 'lava_vent' | 'charred_tree' | 'obsidian' | 'giant_ribs' | 'forge_ruin'
+  // Heimatbasis: Brannocs Arbeitsplatz
+  | 'anvil'
+  // Aschelande: Erzbahn, Glashütte, Kohle, Zoll und Sonnenkette
+  | 'rail_track' | 'ore_cart' | 'crane' | 'chimney' | 'glass_kiln' | 'glass_orbs' | 'coal_heap' | 'toll_bar' | 'roof_buried' | 'sun_link' | 'trip_hammer' | 'giant_skull' | 'fire_bowl'
   // Heimatbasis: was mit den Kapiteln einzieht
   | 'woodpile' | 'sacks' | 'blocks' | 'boat' | 'nets' | 'easel' | 'laundry' | 'lamp_line' | 'bunting' | 'feast'
   // Frostkrone
@@ -208,7 +212,7 @@ export type PropKind =
   // Orte hinter vereisten Türen
   | 'millstone' | 'gearwork' | 'flour_sacks' | 'pelt_rack' | 'hearth' | 'fur_rug' | 'archive_shelf' | 'lectern' | 'book_pile' | 'bell_frame' | 'bell_rope' | 'straw_mat' | 'plinth' | 'bath_stove' | 'pipes' | 'bath_tub' | 'boat_wreck' | 'net_rack' | 'mooring' | 'chain_link' | 'drop_hammer' | 'hammer_pad' | 'cold_forge' | 'charcoal_kiln' | 'bellows'
   // Nebelmeer
-  | 'ship_rib' | 'mast' | 'ship_stern' | 'figurehead' | 'anchor' | 'stilt_hut' | 'fish_rack' | 'smoke_hut' | 'buoy' | 'kelp' | 'shells' | 'driftwood' | 'sea_stack' | 'bell_tower' | 'jetty' | 'sail_tent'
+  | 'ship_rib' | 'mast' | 'ship_stern' | 'figurehead' | 'anchor' | 'stilt_hut' | 'fish_rack' | 'smoke_hut' | 'buoy' | 'kelp' | 'shells' | /** offene Riesenmuschel mit Perle */ 'giant_clam' | 'driftwood' | 'sea_stack' | 'bell_tower' | 'jetty' | 'sail_tent'
   // Unterstadt
   | 'cellar_door' | 'prop_beam' | 'bunk' | 'candle_wall' | 'chalk_wall' | 'dug_earth'
   // Das Land im Morgen

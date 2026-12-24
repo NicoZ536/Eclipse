@@ -62,7 +62,7 @@ const VIGNETTES: Record<string, Vignette> = {
   valtheris_jailer: set([G.dirt, 3], [['cage', -1.7, -0.8, 0.3], ['cage', 1.7, -0.9, -0.3], ['chain_pillar', 0, -1.9], ['bones', -0.5, 0.4], ['bones', 1, 0.7, 2], ['table', 3.4, 0.2, -0.8, 0.9]], ['torch', 0, -0.6]),
   valtheris_glutton: set([G.corrupted, 3], [['urn', -1.3, -0.3], ['urn', 1.4, -0.4, 1], ['gravestone', -2.1, -1.2, 0.3], ['gravestone', 2.1, -1.3, -0.35], ['skull_pile', 0, -1.1], ['bones', -0.6, 0.6], ['bones', 0.9, 0.7, 1.3], ['rubble', 2.9, -0.1, 0, 0.7]], ['candles', 0.4, -0.2]),
   valtheris_knights: set([G.stone, 2.9], [['coffin', -2.5, -0.9, 0.15], ['coffin', 2.5, -1, -0.15], ['weapon_rack', 1.4, -2], ['banner_torn', -1.4, -2], ['bones', 1.3, 0.9]]),
-  valtheris_traders: set([G.dirt, 3], [['cart', -3, -1.3, 0.7], ['crate', 2.4, -1.3, 0.2], ['crate', 3.1, -0.6, 0.8, 0.9], ['barrel', -2, 0.5], ['urn', 2.2, 0.2]]),
+  valtheris_traders: set([G.dirt, 3], [['cart', 3.2, -1.4, -0.7], ['crate', -2.4, -1.3, 0.2], ['crate', -3, -0.4, 0.8, 0.9], ['barrel', 2, 0.9], ['urn', 2.2, 0.2]]),
   /** Ein Tritt, ein Haus */
   valtheris_giant: set([G.dirt, 3.4], [['rubble', -1.5, -0.8, 0, 1.2], ['rubble', 1.6, -0.6, 1, 1.1], ['pillar_broken', 0.3, -1.6, 0.5, 1.1], ['rubble', -2.9, 0.2, 2, 0.9], ['cart', 2.9, 0.9, 1.6, 0.8], ['rock', -0.5, 0.6, 0, 0.8]]),
   valtheris_corvin: set([G.dirt, 2.6], [['cart', -2.7, -1.1, 1, 0.95], ['barrel', 1.8, -1], ['bones', 1.4, 0.8], ['skull_pile', 2.4, -0.2, 0, 0.7], ['crate', 1.2, -1.9, 0.5, 0.8]]),
@@ -141,9 +141,9 @@ const VIGNETTES: Record<string, Vignette> = {
   /** Ein Hof, von dem nur Zaun, Schlittenspur und Spielzeugkiste blieben */
   ash_sled: set([G.ash, 2.8], [['fence', -2.6, -1.1, 0.4], ['fence', 2.5, -1.3, -0.3], ['log', -1.4, -1.7, 0.2, 0.8, 1], ['cart', 2.6, 0.2, 0.7, 0.75], ['stump', -2.2, 0.4, 0, 0.7]]),
   ash_smith: set([G.stone, 3], [['table', 0, -0.9, 0, 0.95], ['weapon_rack', -2, -0.9, 0.4], ['chain_pillar', 2, -1.2, -0.3], ['barrel', -1.3, 0.3], ['crate', 2.7, 0, 0.4]], ['brazier', 1, 0.2]),
-  ash_links: set([G.ash, 3], [['chain_pillar', -2.6, -1, 0.3, 0.9], ['chain_pillar', 2.6, -1, -0.3, 0.9], ['obsidian', 0, -2.2, 0, 1], ['rubble', 1.8, 0.6, 0, 0.7]], ['lava_vent', -1.7, 0.6, 0, 0.8]),
+  ash_links: set([G.ember, 3], [['chain_pillar', -3.2, -0.8, 0.3, 0.9], ['chain_pillar', 3.2, -0.8, -0.3, 0.9], ['obsidian', 0, -3, 0, 0.9]]),
   /** Ein Schmiedeplatz im Freien */
-  ash_fires: set([G.stone, 2.8], [['table', -2.4, -0.7, 0.4, 0.95], ['weapon_rack', 2.4, -0.8, -0.4], ['barrel', 1.7, -1.7], ['crate', -1.4, -1.8, 0.3], ['obsidian', 0, -2.4, 0, 0.8]]),
+  ash_fires: set([G.stone, 2.8], [['table', -3.2, -0.7, 0.4, 0.95], ['weapon_rack', 3.2, -0.8, -0.4], ['barrel', 2, -2.4], ['crate', -1.9, -2.4, 0.3]]),
   /** Halb in der Asche: Schutt am Brunnenrand, liegen gelassene Krüge */
   ash_wells: set([G.ash, 3.2], [['rubble', -1.9, -0.9, 0, 0.9], ['rubble', 1.8, -1.1, 1, 0.9], ['rock', 0.2, -2, 0, 0.9], ['urn', 1.8, 0.5], ['urn', 2.2, 0.1, 1, 0.9], ['barrel', -2.4, 0.3, 0.4, 0.9]]),
   ash_glass: (s) => { s.paint(2.8, G.ash, 1.2, 0, -0.2); arc(s, 'obsidian', 5, 2.4, { scale: 0.7 }); s.put('crate', -2.2, 0.6, 0.4, { scale: 0.9 }); s.put('lava_vent', 2.3, 0.5, 0, { scale: 0.7 }); },
@@ -153,7 +153,7 @@ const VIGNETTES: Record<string, Vignette> = {
   ash_siblings: set([G.dirt, 3], [['fence', -2.8, -1.2, 0.4], ['fence', 2.8, -1.4, -0.4], ['cart', 3.4, 0.2, 1.1, 0.8], ['stump', -2.3, 0.4, 0, 0.7], ['charred_tree', -1.4, -2.6]]),
   ash_buriers: set([G.dirt, 3], [['gravestone', -2.4, -1, 0.15], ['gravestone', -1.6, -2.1, 0.05], ['gravestone', 2.4, -1.2, -0.12], ['coffin', 3.1, 0, 0.9], ['urn', -2.6, 0.3], ['candles', -1.9, 0.7]]),
   ash_arsenal: set([G.stone, 2.8], [['weapon_rack', -2.2, -0.9, 0.4], ['weapon_rack', 2.2, -0.9, -0.4], ['banner_torn', 0, -1.9], ['skull_pile', -1.4, 0.6, 0, 0.8], ['bones', 1.4, 0.8], ['crate', 1.2, -2.1, 0.3]]),
-  ash_vents: (s) => { s.paint(3.4, G.ash, 1.3, 0, -0.2); s.put('lava_vent', -2.1, -1, 0, { scale: 0.75, light: false }); s.put('lava_vent', 2, -1.4, 0, { scale: 0.65, light: false }); s.put('charred_tree', 0, -2.4); s.put('charred_tree', 3.1, 0.2); s.put('rock', -2.4, 0.5, 0, { scale: 0.8 }); },
+  ash_vents: (s) => { s.paint(3.4, G.ash, 1.3, 0, -0.2); s.put('lava_vent', -2.6, -0.8, 0, { scale: 0.75, light: false }); s.put('lava_vent', 2.5, -1, 0, { scale: 0.65, light: false }); s.put('charred_tree', 3.6, 0.2); s.put('rock', -2.9, 0.6, 0, { scale: 0.8 }); },
   /** Heizstelle der Schamanen: Urnen im Halbkreis um die Glut */
   ash_urns: (s) => { s.paint(2.8, G.corrupted, 0.9, 0, -0.2); arc(s, 'urn', 6, 1.8, { scale: 1.1 }); s.put('brazier', 0, -2.4); s.put('skull_pile', -2.4, 0.2, 0, { scale: 0.9 }); s.put('banner_torn', 2.4, -0.6); },
   /** Zwei Karren, beide Corvins */

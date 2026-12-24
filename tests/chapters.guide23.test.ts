@@ -44,7 +44,7 @@ describe('Texte', () => {
     const q = questText('valtheris_market')!, how = howOf(q.kind, q); expect(signOf(q.kind, q).name).toBe('Portal verteidigen'); expect(how).toMatch(/Holt die Kristalle/); expect(how).toMatch(/das Portal/); expect(how).not.toMatch(/Feuer/);
     const f = questText('valtheris_beacon')!; expect(signOf(f.kind, f).name).toBe('Feuer halten'); expect(howOf(f.kind, f)).toMatch(/legt Holz nach/);
   });
-  it('erklärt beim Geleit die drei Orte, die Nähe und den Rückweg', () => { const how = howOf('escort', undefined); expect(how).toMatch(/drei Orten/); expect(how).toMatch(/Bleibt bei/); expect(how).toMatch(/zum Portal/); });
+  it('erklärt beim Geleit die drei Orte, dass er vorausgeht, und den Ausgang vorn', () => { const how = howOf('escort', undefined); expect(how).toMatch(/drei Orten/); expect(how).toMatch(/geht voraus/); expect(how).toMatch(/zum Ausgang/); });
 });
 
 describe('Regeln, bevor sie wehtun', () => {
@@ -84,10 +84,10 @@ describe('Unterwegs', () => {
     }
     expect(far).toEqual([]); expect(checked).toBeGreaterThan(20);
   });
-  it('Im letzten Kampf der Jagd nennt das Ziel den Gegner, bei Siegeln steht da, welches gerade bewacht wird', () => {
+  it('Im letzten Kampf der Jagd nennt das Ziel den Gegner, bei Siegeln steht da, was an diesem Ort zu tun ist', () => {
     const seen = new Set<string>(); const watch = (w: World) => void seen.add(w.state.run.objective);
     playRun({ region: 'valtheris', seed: 56433, cls: 'guardian', level: 8, boost: 1.6, maxMin: 12, quest: quest('valtheris', 'valtheris_wall', 'hunt', 'v_mauer', 8, 'wall_captain'), watch });
     playRun({ region: 'valtheris', seed: 96028, cls: 'guardian', level: 10, boost: 1.6, maxMin: 12, quest: quest('valtheris', 'valtheris_seals', 'seals', 'v_koenig', 10), watch });
-    const l = [...seen]; expect(l).toContain('Bezwingt: Die Mauerhauptfrau'); expect(l.some((t) => /[Ss]iegel.*Welle 1 von 2/.test(t)), l.join(', ')).toBe(true); expect(l.filter((t) => /^Überlebt|alle Gegner/.test(t))).toEqual([]);
+    const l = [...seen]; expect(l).toContain('Bezwingt: Die Mauerhauptfrau'); for (const a of questText('valtheris_seals')!.acts!) if (a?.line) expect(l.some((t) => t.startsWith(a.line!) || (!!a.name && t === `Bezwingt: ${a.name}`)), `${a.line}: ${l.join(', ')}`).toBe(true); expect(l.filter((t) => /^Überlebt|alle Gegner/.test(t))).toEqual([]);
   }, 120000);
 });

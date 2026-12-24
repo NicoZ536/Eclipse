@@ -9,6 +9,7 @@ import type { World } from '../../sim/World';
 import { giveXp, healOrb, offerBoons, startFight } from '../../sim/world/api';
 import { inRoom, roomById } from '../../sim/world/encounters';
 import { addQuest, finishQuest, markDone, markRooms, markThing, openExit, questOf, tell, textOf } from '../../sim/world/quests';
+import { beatAt } from '../../sim/world/quests/beats';
 import { putMark } from '../../sim/world/quests/map';
 import { QUEST_USE } from '../../sim/world/quests/use';
 import { crew } from './crew';
@@ -35,7 +36,7 @@ addQuest('hold', {
   setup() {},
   update(w, dt) {
     const q = questOf(w), m = memo(w); if (q.complete) return;
-    markRooms(w).forEach((r, n) => { if (n < 2 && !w.mem.spawned[r.id] && !q.marks[n]!.done && w.players.some((p) => inRoom(r, p, 14))) startFight(w, r.id, { kind: 'guard', waves: [crew(w, r.depth, 0.9), crew(w, r.depth, 0.7, n ? 1 : 0)] }); });
+    markRooms(w).forEach((r, n) => { if (n < 2 && !w.mem.spawned[r.id] && !q.marks[n]!.done && !beatAt(w, n) && w.players.some((p) => inRoom(r, p, 14))) startFight(w, r.id, { kind: 'guard', waves: [crew(w, r.depth, 0.9), crew(w, r.depth, 0.7, n ? 1 : 0)] }); });
     if (!m.lit) { const i = markThing(w, 2); if (i && q.done >= 2) i.prompt = keepOf(w).prompt; return; } const a = tendWard(w, m, look(w)), r = markRooms(w)[2]!; if (w.state.run.phase !== 'active') return;
     if (a) { const k = q.marks[2]!; a.x = a.px = k.x; a.z = a.pz = k.z; } // steht in der Feuerschale
     if (a) a.hp = Math.max(1, a.hp - a.stats.maxHp * BURN * dt);
@@ -87,7 +88,7 @@ function entries(w: World, r: MapRoom): { x: number; z: number }[] {
 }
 /** Nächste Welle: andere Richtung als eben, ab der vierten von zwei Seiten */
 function next(w: World, m: Hold, k: number) {
-  m.wave = k; const n = m.ways.length; if (!n) return; m.from = k < 4 || n < 2 ? [m.ways[(k - 1) % n]!] : [m.ways[(k - 1) % n]!, m.ways[(k + Math.floor(n / 2)) % n]!].filter((v, i, l) => l.indexOf(v) === i); m.until = w.state.time + 5;
+  m.wave = k; const n = m.ways.length; if (!n) return; m.from = k < 4 || n < 2 ? [m.ways[(k - 1) % n]!] : [m.ways[(k - 1) % n]!, m.ways[(k + Math.floor(n / 2)) % n]!].filter((v, i, l) => l.indexOf(v) === i); m.until = w.state.time + 5; for (const p of m.from) fx(w, p, 'eclipse_burst', 'shadow', 3); // dort brechen sie hervor
   tell(w, k === 1 ? keepOf(w).seen : m.from.length > 1 ? `Welle ${k}: Sie kommen von zwei Seiten!` : `Welle ${k}: Sie kommen aus einer anderen Richtung!`, 'bad');
 }
 function comeFrom(w: World, m: Hold, e: Actor, k: number) { const t = m.from[k % m.from.length]; if (!t) return; const p = w.freeSpot(t.x + w.rng.range(-1.6, 1.6), t.z + w.rng.range(-1.6, 1.6), e.radius, t); e.x = e.px = p.x; e.z = e.pz = p.z; }

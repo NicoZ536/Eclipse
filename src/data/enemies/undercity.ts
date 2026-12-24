@@ -42,7 +42,7 @@ reg(Abilities,
   foe('bb_yoke', 'Jochstoß', 2, 0.5, 4, { anim: 'thrust', hits: [cone(2.4, 1.4, 0.65, { knockback: 2.4 })] }),
   // ---------------------------------------------------------------- Stollenfledermaus
   foe('cb_bite', 'Biss', 1.6, 0.45, 1.3, { lunge: 0.6, recover: 0.4, hits: [cone(1.9, 1.3, 0.85, { status: [{ id: 'bleed', dur: 3, chance: 0.3 }] })] }),
-  foe('cb_swoop', 'Sturzflug', 6, 0.6, 6, { anim: 'leap', lunge: 5.2, active: 0.3, recover: 0.6, telegraph: { k: 'rect', l: 6, w: 1.1 }, hits: [{ at: 0.24, shape: { k: 'rect', l: 1.8, w: 1.1 }, damage: 1.15, knockback: 0.4 }] }),
+  foe('cb_swoop', 'Sturzflug', 6, 0.6, 6, { anim: 'leap', lunge: 5.2, active: 0.3, recover: 0.6, telegraph: { k: 'rect', l: 6.2, w: 1.1 }, hits: [{ at: 0.24, shape: { k: 'rect', l: 1.8, w: 1.1 }, damage: 1.15, knockback: 0.4 }] }),
   // ---------------------------------------------------------------- Balkenträger
   foe('bc_sweep', 'Balken schwingen', 4.4, 1.05, 3, { anim: 'sweep', armored: true, turn: 1.4, recover: 0.9, tags: ['heavy'], hits: [cone(5.2, 3, 1, { heavy: true, knockback: 2.8 })] }),
   // Er stößt den Balken in den Boden, und die Decke gibt nach.

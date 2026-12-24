@@ -47,7 +47,7 @@ void main(){ vec2 p=vP; metric(p); float d=areaSd(p); if(d>.3) discard; float aq
  L*=vSt.w; outFx(); }`;
 
 interface Flash { x: number; y: number; z: number; rot: number; shape: Shape; red: number; t: number }
-interface Watch { id: string; t: number; fired: number; seen: number }
+interface Watch { id: string; t: number; fired: number; seen: number; /** Absprung: Ort zuletzt im Ausholen */ x: number; z: number; /** gemerkt? */ held: boolean }
 const FLASH = 0.2, CAP = 96, NO_HITS: never[] = [];
 /** Zonen, deren Einschlag schwer wiegt; mem ist im Koop nicht verfügbar, daher nach Aussehen. */
 const HEAVY_ZONE = /^(quake|boulder|volatile|ground_wave|eclipse_(wave|ring|void)|meteor|nova)/;
@@ -57,12 +57,16 @@ export const isHeavyZone = (z: Zone) => HEAVY_ZONE.test(z.look) || z.tags.some((
 interface Arming { id: number; seen: number; red: number }
 export const isSafe = (z: Zone) => z.team === 'heroes' && z.look !== 'hand_mirror' /* Lichtbahn, kein Schutz */ && (z.look === 'tide_gap' || (z.tags.includes('light') || z.tags.includes('bubble')));
 
-/** Anzukündigende Formen einer Fähigkeit: eigene Warnform oder alle unterschiedlichen Treffer. */
-const shapes = new WeakMap<AbilityDef, { shape: Shape; aim: boolean; at: number }[]>();
+/**
+ * Anzukündigende Formen einer Fähigkeit: eigene Warnform oder alle unterschiedlichen Treffer.
+ * Beim Sprung und Vorstoß (`lunge`) liegt die Fläche fest am Boden: Eigene Warnformen sind vom Absprung aus bemessen,
+ * Trefferformen rücken um das Stück vor (`ahead`), das der Angreifer bis zum Treffer zurücklegt.
+ */
+const shapes = new WeakMap<AbilityDef, { shape: Shape; aim: boolean; at: number; ahead: number }[]>();
 function warnShapes(d: AbilityDef) {
   let l = shapes.get(d); if (l) return l; const hits = d.hits ?? NO_HITS; l = [];
-  if (d.telegraph) l.push({ shape: d.telegraph, aim: hits[0]?.origin === 'aim', at: hits[0]?.at ?? 0 });
-  else if (d.telegraph !== null) for (const h of hits) { const aim = h.origin === 'aim'; if (l.length < 4 && !l.some((o) => o.aim === aim && JSON.stringify(o.shape) === JSON.stringify(h.shape))) l.push({ shape: h.shape, aim, at: h.at }); }
+  if (d.telegraph) l.push({ shape: d.telegraph, aim: hits[0]?.origin === 'aim', at: hits[0]?.at ?? 0, ahead: 0 });
+  else if (d.telegraph !== null) for (const h of hits) { const aim = h.origin === 'aim'; if (l.length < 4 && !l.some((o) => o.aim === aim && JSON.stringify(o.shape) === JSON.stringify(h.shape))) l.push({ shape: h.shape, aim, at: h.at, ahead: aim || !d.lunge || d.active <= 0 ? 0 : d.lunge * Math.min(1, h.at / d.active) }); }
   shapes.set(d, l); return l;
 }
 
@@ -81,10 +85,16 @@ export function createTelegraphs(kit: FxKit): FxModule {
   const fire = (x: number, y: number, z: number, rot: number, shape: Shape, red: number) => { if (flashes.length > 40) flashes.shift(); flashes.push({ x, y, z, rot, shape, red, t: 0 }); };
   const warn = (a: Actor, al: number) => {
     const act = a.action; if (!act || a.dead || act.phase === 'recover') return; const d = Abilities.find(act.id); if (!d) return; const list = warnShapes(d); if (!list.length) return;
-    let w = watch.get(a.id); if (!w) watch.set(a.id, (w = { id: '', t: 0, fired: 0, seen: 0 })); if (w.id !== act.id || act.t < w.t) { w.id = act.id; w.fired = 0; } w.t = act.t; w.seen = tick;
-    const k = d.active > 0 ? act.active / d.active : 1, red = d.unblockable ? 1 : 0, x = lerp(a.px, a.x, al), z = lerp(a.pz, a.z, al), rot = act.phase === 'windup' && d.turn ? lerpAngle(a.pf, act.aim, al) : act.aim;
+    let w = watch.get(a.id); if (!w) watch.set(a.id, (w = { id: '', t: 0, fired: 0, seen: 0, x: 0, z: 0, held: false })); if (w.id !== act.id || act.t < w.t) { w.id = act.id; w.fired = 0; w.held = false; } w.t = act.t; w.seen = tick;
+    const k = d.active > 0 ? act.active / d.active : 1, red = d.unblockable ? 1 : 0, rot = act.phase === 'windup' && d.turn ? lerpAngle(a.pf, act.aim, al) : act.aim;
+    let x = lerp(a.px, a.x, al), z = lerp(a.pz, a.z, al);
+    if (act.phase === 'windup') { w.x = x; w.z = z; w.held = true; }
+    else if (d.lunge) { // im Sprung: Fläche bleibt am Absprung liegen; wer das Ausholen nicht sah (eben dazugekommen), rechnet zurück
+      if (!w.held) { const gone = d.lunge * Math.min(1, Math.max(0, (act.t - act.windup) / Math.max(0.01, act.active))); w.x = x - Math.sin(rot) * gone; w.z = z - Math.cos(rot) * gone; w.held = true; }
+      x = w.x; z = w.z;
+    }
     for (let i = 0; i < list.length; i++) {
-      const s = list[i]!, end = act.windup + s.at * k, X = s.aim ? act.aimX : x, Z = s.aim ? act.aimZ : z, y = ctx.heightAt(X, Z) + 0.05;
+      const s = list[i]!, end = act.windup + s.at * k, X = s.aim ? act.aimX : x + Math.sin(rot) * s.ahead, Z = s.aim ? act.aimZ : z + Math.cos(rot) * s.ahead, y = ctx.heightAt(X, Z) + 0.05;
       if (act.t >= end - 1e-4 && act.phase === 'active') { if (!(w.fired & (1 << i))) { w.fired |= 1 << i; fire(X, y, Z, rot, s.shape, red); } continue; }
       reportDanger(kit, X, Z, rot, s.shape); put(X, y, Z, rot, s.shape, Math.min(1, act.t / Math.max(0.01, end)), 0, red, Math.min(1, act.t / 0.1 + 0.25));
     }

@@ -5,6 +5,7 @@
 import type { RegionId } from '../../../contracts/ids';
 import { LAYOUTS, type Layout, type Slot } from './layouts';
 import type { PlaceId } from './prolog_sites';
+import { SECTIONS } from './sections';
 
 export interface Site {
   id: string; region: Exclude<RegionId, 'hub'>; map: string; /** Ortsangabe auf der Auftragskarte */ place: string;
@@ -111,6 +112,16 @@ export const SITES: Site[] = [
   site('f_edda_1', 'frostcrown', 'Kehren', 'Der Schlittenhof', { keep: 'S A C H I J M N X', start: 'S' }),
   site('f_edda_2', 'frostcrown', 'Zwinger', 'Der Schlittenhof', { keep: 'S A C K F M G N X', start: 'S' }),
   site('f_edda_3', 'frostcrown', 'Talseite', 'Der Schlittenhof', { keep: 'S A H I J O N X', start: 'S' }),
+  // Ein eigener Abschnitt je Auftrag
+  ...SECTIONS,
 ];
 const byId = new Map(SITES.map((s) => [s.id, s]));
 export const siteOf = (id: string): Site | undefined => byId.get(id);
+/** Meldet einen Abschnitt nach, etwa einen Probe-Abschnitt der Prüfungen */
+export const addSite = (s: Site) => { byId.set(s.id, s); };
+/** Eigener Abschnitt eines Auftrags (./sections)? Sonst ist es einer der älteren Ausschnitte. */
+export const isSection = (s: Pick<Site, 'id' | 'map'>): boolean => s.map === s.id;
+/** Auftragsarten, die am letzten Ziel enden, wenn der alte Ausschnitt sein Ende am Anfang der Karte hat: Niemand läuft zurück. */
+const FORWARD = new Set<string>(['salvage', 'escort', 'free']);
+/** Raum, an dem der Auftrag endet */
+export const endKey = (kind: string, s: Site): string => (!isSection(s) && FORWARD.has(kind) ? s.marks.at(-1) ?? s.end : s.end);

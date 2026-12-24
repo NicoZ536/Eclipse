@@ -7,7 +7,7 @@ import { h, setAlpha, setFlag, setPlace, setStyle, setText, setVar } from '../co
 import { memberFor } from '../core/party';
 import { icon } from '../icons/icon';
 import { alive, bodyBox, keyFor, lerpX, lerpZ, type HudFrame, type HudPart } from '../hud/frame';
-import { besideBody, cling, type Rect, type Spot } from '../hud/space';
+import { cling, newPerch, perch, type Perch, type Rect, type Spot } from '../hud/space';
 import type { Point } from '../hud/project';
 import { chatOn, hasListeners, isMine, shorten, showsLine } from './logic';
 import { className, nameColor } from './parts';
@@ -50,7 +50,7 @@ export class VisitorNames implements HudPart {
   }
 }
 
-interface Bubble { el: HTMLElement; who: string; t: number; w: number; h: number; /** Abstand zur Figur, wie beim Namen */ x: number; y: number; side: number }
+interface Bubble { el: HTMLElement; who: string; t: number; w: number; h: number; /** ruhiger Platz an der Figur */ at: Perch }
 export class SpeechBubbles implements HudPart {
   readonly el = h('div.soc-says', { 'aria-hidden': 'true' }); private list: Bubble[] = []; private o: Spot = { x: 0, y: 0 }; private off: () => void; private q: Point = { x: 0, y: 0, visible: false }; private waiting: ChatLine[] = [];
   constructor(private ui: Ui, private seats: Seats) { this.off = ui.app.social.on('line', (l) => { if (l.ch !== 'friend') this.waiting.push(l); if (this.waiting.length > 6) this.waiting.shift(); }); }
@@ -62,16 +62,16 @@ export class SpeechBubbles implements HudPart {
   }
   private say(l: ChatLine, f: HudFrame) {
     const s = this.ui.app.social; if (!showsLine(l, s.muted, chatOn(this.ui.app.settings))) return; const who = isMine(l, s.party, this.ui.app.account.state.name) ? s.party?.you ?? 'me' : l.from.id; if (!this.spot(f, who)) return;
-    let b = this.list.find((x) => x.who === who); if (!b) { if (this.list.length >= (this.ui.phone ? 3 : 6)) { b = this.list.reduce((m, x) => (x.t < m.t ? x : m)); } else { b = { el: h('p.soc-say'), who, t: 0, w: 0, h: 0, x: NaN, y: 0, side: -1 }; this.list.push(b); this.el.append(b.el); } }
+    let b = this.list.find((x) => x.who === who); if (!b) { if (this.list.length >= (this.ui.phone ? 3 : 6)) { b = this.list.reduce((m, x) => (x.t < m.t ? x : m)); } else { b = { el: h('p.soc-say'), who, t: 0, w: 0, h: 0, at: newPerch() }; this.list.push(b); this.el.append(b.el); } }
     const quick = l.quick ? QUICK[l.quick] : null, text = quick?.text ?? shorten(l.text, 90), color = who === s.party?.you || who === 'me' ? 'var(--gold)' : nameColor(this.ui, who) ?? 'var(--moon)'; b.who = who; b.el.className = `soc-say${quick ? ' quick' : ''}`; b.el.style.setProperty('--c', color); b.el.replaceChildren(...(quick ? [icon(quick.icon)] : []), document.createTextNode(text));
-    setStyle(b.el, 'display', ''); b.t = quick ? 3.2 : 2.8 + Math.min(5, text.length * 0.06); b.w = b.el.offsetWidth; b.h = b.el.offsetHeight + 8; b.x = NaN; b.side = -1;
+    setStyle(b.el, 'display', ''); b.t = quick ? 3.2 : 2.8 + Math.min(5, text.length * 0.06); b.w = b.el.offsetWidth; b.h = b.el.offsetHeight + 8; b.at = newPerch();
   }
   frame(f: HudFrame) {
     for (const l of this.waiting.splice(0)) this.say(l, f); const { o } = this, { space } = f, mark = space.used, put: Rect[] = [];
     for (const b of this.list) {
       if (b.t <= 0) continue; b.t -= f.dt; const at = b.t > 0 ? this.spot(f, b.who) : null; if (!at) { b.t = 0; setStyle(b.el, 'display', 'none'); continue; }
-      const side = besideBody(space, o, at, b.w, b.h, b.side), k = Number.isNaN(b.x) || side !== b.side ? 1 : 1 - Math.exp(-f.dt * 16); if (side >= 0) { cling(b, o, at.x, at.y, k); b.side = side; const x = at.x + b.x, y = at.y + b.y; space.claim(x, y, b.w, b.h); put.push({ x0: x, y0: y, x1: b.w, y1: b.h }); setPlace(b.el, x, y, ' translate(-50%,-100%)'); setFlag(b.el, 'away', side > 0); }
-      setAlpha(b.el, side < 0 ? 0 : Math.min(1, b.t / 0.3));
+      const shown = perch(space, o, b.at, at, b.w, b.h, f.dt, put); if (shown) { space.claim(o.x, o.y, b.w, b.h); put.push({ x0: o.x, y0: o.y, x1: b.w, y1: b.h }); }
+      if (b.at.seen > 0) { setPlace(b.el, o.x, o.y, ' translate(-50%,-100%)'); setFlag(b.el, 'away', b.at.side > 0); } setAlpha(b.el, Math.min(b.at.seen, b.t / 0.3));
     }
     space.used = mark; for (const r of put) space.hold(r.x0, r.y0, r.x1, r.y1);
   }
