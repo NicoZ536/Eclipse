@@ -31,7 +31,7 @@ export function initHub(w: World) {
 /** Die ersten Wege nach dem Aufwachen: Jeder zeigt nebenbei, wofür der Ort da ist. */
 const FIRST = [['talla', 'Geht zu Talla, ihr seid stärker geworden'], ['brannoc', 'Bringt eure Funde zu Brannoc in die Schmiede']] as const;
 /** Nebengebiete, deren Bedingung in der Geschichte noch fehlt, sind kein Ziel. */
-const openWay = (w: World, r: RegionId): boolean => { const g = REGION_GATE[r]; return !g || typeof g === 'string' || w.players.some((p) => g.flags.every((f) => storyOf(w, p.id).has(f))); };
+const openWay = (w: World, r: RegionId): boolean => { const g = REGION_GATE[r]; return !g || w.players.some((p) => (typeof g === 'string' ? [`boss_${g}`] : g.flags).every((f) => storyOf(w, p.id).has(f))); };
 /** Der erste Ausbau jedes Gebäudes, in der Reihenfolge ihres Nutzens für Anfänger */
 export const BUILD_GOAL: readonly (readonly [BuildingId, string])[] = [
   ['smithy', 'Baut bei Brannoc die Schmiede aus'], ['training', 'Baut bei Talla den Trainingsplatz aus'], ['archive', 'Baut bei Ysolde das Archiv aus'],
@@ -63,7 +63,7 @@ function pointTheWay(w: World) {
   const to = w.state.interactables.find((i) => (who ? i.kind === 'npc' && i.data.npc === who : i.kind === 'building' && i.data.building === (build?.[0] ?? 'portal')));
   const next = EXPEDITION_REGIONS.filter((id) => openWay(w, id)).map((id) => Regions.get(id)).find((r) => r.boss && w.players.some((p) => !storyOf(w, p.id).has(`boss_${r.boss}`))), climb = !next && CHAIN_READY && w.players.some((p) => SMITH_IDS.some((b) => !storyOf(w, p.id).has(`boss_${b}`)));
   const early = next && w.players.some((p) => storyOf(w, p.id).has(waitFlag(next.id)));
-  run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : build ? build[1] : early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${next.name.replace(/^D/, 'd')}` : next ? questLine(w, next.id) ?? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : climb ? 'Geht durch das Portal und steigt die Kette hinauf' : 'Geht durch das Portal und besiegt die Bosse noch einmal';
+  run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : build ? build[1] : early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${next.name.replace(/^D/, 'd')}` : next ? questLine(w, next.id) ?? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : climb ? (w.players.every((p) => !storyOf(w, p.id).has(`boss_${SMITH_IDS[0]}`) && !storyOf(w, p.id).has(`boss_${SMITH_IDS[1]}`)) ? 'Geht durch das Portal und steigt die Kette hinauf' : 'Steigt die Kette hinauf bis zu Arnulf am zweiten Amboss') : 'Geht durch das Portal und besiegt die Bosse noch einmal';
   if (!to) run.goal = null; else if (run.goal?.x !== to.x || run.goal.z !== to.z) run.goal = { x: to.x, z: to.z };
 }
 
