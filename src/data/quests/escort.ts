@@ -8,7 +8,7 @@ import { navOf, walkTo } from '../../sim/ai/nav';
 import { isFree } from '../../sim/movement';
 import type { World } from '../../sim/World';
 import { fightIn, giveXp, startFight } from '../../sim/world/api';
-import { nextRoom } from '../../sim/world/director';
+import { nextRoom } from '../../sim/world/way';
 import { inRoom } from '../../sim/world/encounters';
 import { addQuest, endRoom, finishQuest, markDone, markRooms, openExit, questOf, tell, textOf } from '../../sim/world/quests';
 import { putMark } from '../../sim/world/quests/map';

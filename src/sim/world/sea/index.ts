@@ -23,7 +23,7 @@ export const isSea = (w: World) => !!w.map.sea;
 /** Eine Insel zu Fuß (Aufträge an Land): Ebbe und Flut wechseln auch hier, ein Boot gibt es nicht */ export const isIsle = (w: World) => w.state.spec.regionId === 'mistsea' && !w.map.sea;
 export function initIsle(w: World) { startTide(w); }
 export function updateIsle(w: World, dt: number) {
-  updateTide(w, dt); updateSeaPerks(w, dt); if ((w.mem.crewT = (w.mem.crewT ?? 0) - dt) > 0) return; w.mem.crewT = 1; if (siteOf(w.state.spec.quest?.site ?? '')?.isle === 'holm') { seatIslanders(w); storyAll(w, 'isle_holm'); } // am Anleger von Heringsholm wohnen Swantje und Onno
+  if (!w.state.run.sea) return; updateTide(w, dt); updateSeaPerks(w, dt); if ((w.mem.crewT = (w.mem.crewT ?? 0) - dt) > 0) return; w.mem.crewT = 1; if (siteOf(w.state.spec.quest?.site ?? '')?.isle === 'holm') { seatIslanders(w); storyAll(w, 'isle_holm'); } // am Anleger von Heringsholm wohnen Swantje und Onno
 }
 /** Feuer, die Runas Wacht öffnen */ export const NEED = 2;
 /** An jedem Anleger wird geflickt: so viele Planken */ const PATCH = 30;

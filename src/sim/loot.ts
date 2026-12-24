@@ -10,7 +10,7 @@ import { pace } from '../data/pace';
 import { GRIT } from '../data/stages';
 import type { Source } from '../data/items/sources';
 import type { RegionId } from '../contracts/ids';
-import { DIFFICULTY } from './world/director';
+import { DIFFICULTY } from './world/difficulty';
 import { fv } from './combat/effects';
 import { usedElements } from './elements';
 import { partyOf } from './party';

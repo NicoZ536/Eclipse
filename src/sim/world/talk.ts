@@ -16,6 +16,7 @@ import type { World } from '../World';
 import { isGroup } from '../party';
 import { story, storyOf } from './api';
 import { showDialog } from './dialogs';
+import { useTalk } from './talk_port';
 
 const TALKS = new Map<string, TalkDef>([...NPCS.flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN, LIGHT_TRUTH, HOMECOMING].map((t) => [t.id, t]));
 /** Zustand eines laufenden Gesprächs; `marks` sind Antworten, die erst mit dem Kern gelten. */
@@ -115,3 +116,5 @@ export function endingFor(w: World, playerId: number): void {
 /** Hat der Boss dieses Gebiets nach dem Sieg noch etwas zu erzählen? Nesrin nur beim ersten Mal. */
 export const tellsAfter = (w: World, boss: string): boolean => boss === 'eclipse_heart' || (boss === 'light_keeper' && w.players.some((p) => !storyOf(w, p.id).has(LIGHT_TRUTH.id)));
 export function sceneAfter(w: World, playerId: number): void { if (w.state.spec.regionId !== 'lightsands') return endingFor(w, playerId); if (!storyOf(w, playerId).has(LIGHT_TRUTH.id)) begin(w, playerId, LIGHT_TRUTH, LIGHT_TRUTH.title!); }
+
+useTalk({ openTalk, hasNews });

@@ -61,7 +61,7 @@ function sail(w: World, m: Pilot, b: Interactable, dt: number) {
   /* An den Anlegern ist es eng, und ein leichter Rempler zerreißt nichts */ if (m.hull - hull >= HARD && m.order.length && !w.map.sea!.landings.some((l) => dist(l.bx, l.bz, b.x, b.z) < HARBOR)) { tear(w, m, false); tell(w, 'Der Stoß hat das letzte Seil zerrissen. Rudert zurück und holt das Boot!', 'bad'); } m.hull = hull;
   for (const i of boats(w)) {
     if (i.state === 2 || i.data.on || !ready(w, i) || w.state.time < m.free || dist(i.x, i.z, b.x, b.z) > (i.data.crew ? PICK : BERTH)) continue; tie(w, i, m);
-    if (!q.marks[i.data.n]!.done) markDone(w, i.data.n); else if (m.torn) tell(w, 'Das Boot hängt wieder am Seil.', 'good');
+    if (!q.marks[i.data.n]!.done) { markDone(w, i.data.n); everyone(w, (p) => giveXp(w, p.id, 40)); } else if (m.torn) tell(w, 'Das Boot hängt wieder am Seil.', 'good');
   }
   m.order.forEach((n, k) => {
     const i = boats(w).find((o) => o.data.n === n)!, t = m.trail[Math.max(0, m.trail.length - 1 - Math.round(((k + 1) * GAP) / STEP))]!, d = dist(i.x, i.z, t.x, t.z); i.data.next = k ? boats(w).find((o) => o.data.n === m.order[k - 1])!.id : b.id; if (d < 0.05) return;

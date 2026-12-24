@@ -9,7 +9,7 @@ import { ask, calm, drawBoons, offerBoons, rewardScale, roomById, runEffect, typ
 import { inRoom } from '../../sim/world/encounters';
 import type { PropOpts } from '../../sim/world/gen/canvas';
 import type { Stage } from '../../sim/world/gen/stage';
-import { hasNews, openTalk } from '../../sim/world/talk';
+import { hasNews, openTalk } from '../../sim/world/talk_port';
 
 /** Wer handelt an welchem Objekt? */
 export interface Ctx { w: World; a: Actor; i: Interactable }
