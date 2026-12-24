@@ -1,6 +1,7 @@
 /** Zitadelle: jeder Auftrag hat seine eigenen Räume, seinen Höhepunkt und Dinge, die nicht im Weg stehen (docs/MISSIONEN.md). */
 import './helpers';
 import { describe, expect, it } from 'vitest';
+import { bodiesOf, bodyDist } from '../src/sim/colliders';
 import { CITADEL } from '../src/sim/world/gen/sections/citadel';
 import { generateLevel } from '../src/sim/world/generator';
 import { World } from '../src/sim/World';
@@ -21,6 +22,12 @@ describe('Räume', () => {
     const a = generateLevel(specOf(m, 3)), b = generateLevel(specOf(m, 3)), c = generateLevel(specOf(m, 4)); expect(JSON.stringify(a.props)).toBe(JSON.stringify(b.props));
     let both = 0, any = 0; for (let i = 0; i < a.solid.length; i++) { const u = !a.solid[i], v = !c.solid[i]; if (u && v) both++; if (u || v) any++; } expect(both / any).toBeGreaterThan(0.7); expect(a.props.filter((q) => !q.hidden).length).toBeGreaterThan(20);
   });
+});
+it('in keinem Raum stecken zwei Dinge ineinander', () => {
+  const bad: string[] = []; for (const m of own) for (const seed of [7919, 15838]) {
+    const map = generateLevel(specOf(m, seed)), eventful = map.rooms.filter((r) => r.type === 'boss' /* Kristalle wachsen dort absichtlich am Sockel der Riesen */ || r.tags.some((t) => t.startsWith('event:')) /* deren Szenen baut das Ereignis */), l = map.props.filter((p) => p.collide > 0 && !eventful.some((r) => Math.hypot(r.x - p.x, r.z - p.z) < r.r * 1.5 + 2)).map((p) => ({ p, b: bodiesOf(p) }));
+    l.forEach((a, i) => { for (const c of l.slice(i + 1)) if (Math.hypot(a.p.x - c.p.x, a.p.z - c.p.z) < 8 && a.b.some((u) => c.b.some((v) => [0, 0.5, 1].some((t) => bodyDist(v, u.x + u.dx * t, u.z + u.dz * t) - u.r < -0.12)))) bad.push(`${m.id}: ${a.p.kind} in ${c.p.kind}`); });
+  } expect(bad).toEqual([]);
 });
 describe('Höhepunkte', () => {
   it.each(own.map((m) => [m.id] as const))('%s: läuft durch, auch wenn alle Ziele auf einmal erledigt sind', (id) => {
