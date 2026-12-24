@@ -18,7 +18,7 @@ export interface QuestKeep {
   /** Titel des Segens nach der vierten Welle */ boon: string;
 }
 /** Was an einem Ziel geschieht (docs/MISSIONEN.md). Ohne Eintrag gilt der gewohnte Ablauf der Auftragsart. */
-export type BeatId = 'guard' | 'sleepers' | 'runner' | 'winch' | 'clues' | 'levers' | 'falling' | 'nest' | 'ally' | 'duel' | 'lure' | 'bridge';
+export type BeatId = 'guard' | 'sleepers' | 'runner' | 'winch' | 'clues' | 'levers' | 'falling' | 'nest' | 'ally' | 'duel' | 'lure' | 'bridge' | /** Aschelande: volle Lore anstoßen, sie überrollt alles auf dem Gleis */ 'ore_cart' | /** Aschelande: Glühendes erst abschrecken, dann zerschlagen */ 'quench';
 export interface QuestText {
   /** nur Buchstaben, Ziffern und Unterstriche: wird auch zum Gesprächsflag */ id: string; kind: QuestKind;
   /** Titel auf der Auftragskarte */ name: string;

@@ -272,3 +272,5 @@ export const mouldPit = (s: Stage) => {
   slab(s, 3.6, 2.8, G.tile, -1.4); { const p = s.w(0, -1.9); s.c.paint(sdBox(p.x, p.z, 2.4, 1, s.rot, 0.6), p, 5, G.ember); }
   s.put('chain_pillar', -3.6, -2.6); s.put('chain_pillar', 3.6, -2.6); s.put('crate', -1.1, -3.4); s.put('crate', 1.1, -3.4); s.put('barrel', 3.2, 0.4); s.c.light(s.x, s.z, '#ff6a22', 10, 8, 0.6, 0.2);
 };
+/** Ein paar Erstarrte, mitten in der Bewegung */
+export const fleeingFew = (s: Stage) => { for (const [x, z, r] of [[-1.8, -1.2, 0.4], [0.2, -2, -0.2], [2, -1, 0.7], [0.9, 0.2, 0.1]] as const) s.put('statue', x, z, r, { scale: s.rng.range(0.58, 0.7), tall: true }); s.put('urn', -0.7, 0.1); };
