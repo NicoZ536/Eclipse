@@ -27,12 +27,13 @@ export function trim(m: LevelMap, o: { /** unverrückbar */ keep?: (p: PropPlace
   for (const f of m.folk ?? []) if (!f.path && !f.model.endsWith('_sit')) all.add(thingSpot({ kind: 'npc', data: {}, x: f.x, z: f.z, rot: f.rot })!);
   const stand = things.filter((i) => i.kind !== 'breakable'), own = (p: PropPlacement) => !loose(p.kind) && stand.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3);
   m.props.forEach((p, n) => { const s = p.hidden ? null : propSpot(p, true); if (!s) return; if (p.collide <= 0 && m.solid[cell(p.x, p.z)]) s.sag = true; if (FIXED.test(p.kind) || o.keep?.(p) || own(p)) all.add(s); else rest.push({ s, n, rank: loose(p.kind) ? 0 : s.shape.foot * p.scale * p.scale * (p.collide > 0 ? 1 : 0.4) }); });
+  /** Festes darf keiner Arena den Kampfplatz nehmen: Dort weicht es nur nach außen */ const arenas = m.rooms.filter((r) => r.type === 'boss' || r.type === 'elite'), inward = (x: number, z: number, t: { x: number; z: number }) => arenas.some((r) => { const d = hypot(t.x - r.x, t.z - r.z); return d < r.r + 2 && d < hypot(x - r.x, z - r.z) - 0.01; });
   rest.sort((a, b) => b.rank - a.rank || a.n - b.n); const to = new Map<number, PropPlacement | null>(); let firm = false;
   for (const { s, n } of rest) {
     const p = m.props[n]!; if (!all.free(s)) {
       const x = s.x, z = s.z, i = cell(x, z), wild = rooted(p.kind) || !!m.solid[i], air = (ax: number, az: number, t: { x: number; z: number }) => Math.min(9, ...bodiesOf({ ...p, x: ax, z: az }).map((b) => bodyDist(b, t.x, t.z))); let ok = false;
-      const room = () => p.collide <= 0 || !m.rooms.some((q) => { if (q.type !== 'boss' && q.type !== 'elite') return false; /* Kampfflächen werden nicht enger */ const d = hypot(s.x - q.x, s.z - q.z); return d < 10 && d < hypot(x - q.x, z - q.z); }) && !stand.some((t) => { if (Math.abs(t.x - s.x) > 6 || Math.abs(t.z - s.z) > 6) return false; const d = air(s.x, s.z, t); return d < 1.3 && d < air(x, z, t); });
-      for (const r of INCHES) { if (ok || r > (o.reach ?? 9)) break; for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + Math.sin(a) * r; s.z = z + Math.cos(a) * r; const j = cell(s.x, s.z); ok = m.solid[j] === m.solid[i] && m.fill[j] === m.fill[i] && all.free(s) && (wild || !inWall(m, s)) && room(); } }
+      const room = () => p.collide <= 0 || !stand.some((t) => { if (Math.abs(t.x - s.x) > 6 || Math.abs(t.z - s.z) > 6) return false; const d = air(s.x, s.z, t); return d < 1.3 && d < air(x, z, t); });
+      for (const r of INCHES) { if (ok || r > (o.reach ?? 9)) break; for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + Math.sin(a) * r; s.z = z + Math.cos(a) * r; const j = cell(s.x, s.z); ok = m.solid[j] === m.solid[i] && m.fill[j] === m.fill[i] && all.free(s) && (wild || !inWall(m, s)) && (p.collide <= 0 || !inward(x, z, s)) && room(); } }
       if (ok) { to.set(n, { ...p, x: s.x, z: s.z }); if (p.collide > 0) firm = true; }
       else { s.x = x; s.z = z; if (!o.keep && all.worst(s) > (loose(p.kind) || p.collide < 0.45 ? 0.03 : 0.14)) { to.set(n, null); continue; } }
     }
