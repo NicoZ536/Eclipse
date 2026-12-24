@@ -12,6 +12,10 @@ const num = (v: unknown, d: number) => (typeof v === 'number' ? v : d), GOLD = '
 type Swap = readonly [model: string, variant: (n: number) => number, size: number];
 const SWAP: Record<string, Partial<Record<string, Swap>>> = {
   frost_things: { crate: ['q_trunk', (n) => n % 3, 1.05] }, frost_ice: { crate: ['q_trunk', () => 3, 1.1] }, frost_stones: { crate: ['q_trunk', () => 4, 1.1] },
+  sands_trail: { crate: ['q_camp', () => 0, 1.05] }, sands_lamps: { brass_lamp: ['q_lamp', () => 0, 0.72] }, sands_handles: { firewood: ['q_handles', () => 0, 1.05] }, sands_colors: { urn: ['q_pigment', (n) => n % 3, 0.8] },
+  sea_bottles: { urn: ['q_bottle', () => 0, 0.85] }, sea_keel: { log: ['q_keel', () => 0, 1] }, sea_amber: { crate: ['q_amberbox', () => 0, 1] },
+  cellar_files: { crate: ['q_files', (n) => n % 3, 1] }, cellar_moss: { sacks: ['q_moss', () => 0, 1.05] },
+  morning_apples: { crate: ['q_apples', () => 0, 1] }, morning_glass: { crate: ['q_glass', () => 0, 1] },
 };
 /** Ersatz für einen Platzhalter, der sich sonst wie bisher verhält (auch getragen und verladen) */
 export const swapOf = (quest: string | undefined, i: Pick<Interactable, 'data'>): { model: string; v: number; size: number } | null => { const s = quest ? SWAP[quest]?.[String(i.data?.look)] : undefined; return s ? { model: s[0], v: s[1](Math.max(0, num(i.data?.n, 0))), size: s[2] } : null; };
@@ -19,7 +23,9 @@ export const swapOf = (quest: string | undefined, i: Pick<Interactable, 'data'>)
 /** Eigene Darstellung für dieses Ding, sonst null */
 export function questView(r: Rig, i: Interactable): Spec | null {
   const quest = r.ctx.map.quest, look = i.data?.look; if (i.data?.sled) return stoveSled(r, i); if (i.data?.shovel) return drift(r, i, 0);
-  if (quest === 'frost_pass' && look === 'snow_drift') return drift(r, i, 1); if (quest === 'frost_bells' && look === 'snow_drift') return bells(r); if (quest === 'frost_flags' && look === 'banner_torn') return flag(r, i); return null;
+  if (quest === 'frost_pass' && look === 'snow_drift') return drift(r, i, 1); if (quest === 'frost_bells' && look === 'snow_drift') return gather(r, 'q_bells', 1.35); if (quest === 'frost_flags' && look === 'banner_torn') return flag(r, i);
+  if (look === 'blind_mirror' && r.ctx.map.regionId === 'lightsands' && i.data?.lit) return mirror(r, i); if (quest === 'sands_polishing' && look === 'coral') return gather(r, 'q_shells', 1.25);
+  if (quest === 'morning_roses' && look === 'roots') return gather(r, 'q_rose', 1.35); return null;
 }
 
 /** Länge des Schlittens bis zum Bug, Höhe der Hand am Seil */ const BOW = 1.5, GRIP = 0.95;
@@ -50,13 +56,26 @@ function drift(r: Rig, i: Interactable, v: number): Spec {
     const h = (1 - 0.5 * p) * (1 - open); wall.visible = h > 0.03; wall.scale.set(size * (1 - 0.1 * p), size * Math.max(0.02, h), size); dug.visible = open > 0.02 || p > 0.25; dug.scale.set(size, size * Math.max(0.02, Math.max(open, smoothstep((p - 0.25) / 0.75) * 0.6)), size);
     const a = done ? 0 : goal ? (q.data?.call ? 0.8 : 0.3) : 0.35; ray.f.k.x = (a + p * 0.4) * (0.9 + 0.1 * Math.sin(t * 2.2)); ray.q.visible = ray.f.k.x > 0.03; } };
 }
-/** Schlittenschellen im Schnee; ausgegraben bleibt eine Kuhle */
-function bells(r: Rig): Spec {
-  const m = r.solid(), full = r.part('q_bells', 0, m), pit = r.part('q_bells', 1, m), ray = r.fx('rays', '#fff2cc', GOLD, 2.4, 2, 0.35); for (const p of [full, pit]) p.scale.setScalar(1.35);
+/** Etwas zum Ausgraben oder Einsammeln: Spielart 0 davor, 1 = was am Boden zurückbleibt */
+function gather(r: Rig, model: string, size: number): Spec {
+  const m = r.solid(), full = r.part(model, 0, m), pit = r.part(model, 1, m), ray = r.fx('rays', '#fff2cc', GOLD, 2.4, 2, 0.35); for (const p of [full, pit]) p.scale.setScalar(size);
   return { tint: GOLD, ring: 1.35, draw(q, _dt, t) { const got = q.state >= 2; full.visible = !got; pit.visible = got; full.rotation.z = q.progress > 0 && !got ? Math.sin(t * 24) * 0.03 : 0; ray.f.k.x = got ? 0 : (0.45 + q.progress * 0.5) * (0.9 + 0.1 * Math.sin(t * 2.2)); ray.q.visible = !got; } };
 }
 /** Fahne der Boten: liegt im Schnee, richtet sich beim Benutzen auf und weht dann über dem Hügel */
 function flag(r: Rig, i: Interactable): Spec {
   const m = r.solid({ tall: true }), foot = r.solid(), pole = r.part('q_flag', 0, m), hole = r.part('q_flag_hole', 0, foot), ray = r.fx('rays', '#fff2cc', GOLD, 2.6, 2.2, 0.3), lie = 1.36; let up = -1; hole.scale.setScalar(1.25); pole.rotation.order = 'YXZ'; pole.rotation.y = Math.PI / 4 - i.rot; // das Tuch zeigt der Kamera seine Fläche
   return { tint: GOLD, ring: 1.35, draw(q, dt, t) { const want = q.state >= 2 ? 1 : 0.3 * clamp(q.progress, 0, 1); up = up < 0 ? want : damp(up, want, want > up ? 3.2 : 5, dt); const o = smoothstep(up); pole.rotation.z = -lie * (1 - o) + Math.sin(t * 7) * 0.02 * (q.state >= 2 ? Math.max(0, 1 - o) : 0); pole.position.set(0.55 * (o - 1), 0.12 + 0.1 * (1 - o), 0); ray.f.k.x = (q.state >= 2 ? 0.5 * o : 0.45) * (0.9 + 0.1 * Math.sin(t * 2.2)); ray.q.visible = true; } };
+}
+/** Großer Spiegel der Wüste: Auf der blinden Scheibe wächst das gefangene Turmlicht; voll strahlt er selbst. Den Stand des Spiegels, an dem gerade gearbeitet wird, meldet der Auftrag (`run.quest.glow`) */
+function mirror(r: Rig, i: Interactable): Spec {
+  const m = r.solid({ tall: true }), g = r.solid(), base = r.part('q_mirror', 0, m), sun = r.part('q_mirror_lit', 0, g), motes = r.part('q_mirror_motes', 0, g), ray = r.fx('rays', '#fff6dc', GOLD, 3.4, 3.2, 1.0), size = num(i.data?.scale, 1.35) * 0.84; let full = -1; sun.castShadow = motes.castShadow = false; for (const p of [base, sun, motes]) p.scale.setScalar(size); motes.position.y = 1.0 * size;
+  return { tint: GOLD, ring: 1.6, usable: (q) => q.state < 2 && !!q.prompt, draw(q, dt, t, s) {
+    const run = s?.state.run.quest as { glow?: number; marks?: { x: number; z: number; done: boolean }[] } | undefined, mine = run?.glow !== undefined && run.marks?.filter((k) => !k.done).every((k) => Math.hypot(k.x - q.x, k.z - q.z) <= 0.6 || !nearer(k, q, s)) ? run.glow : 0, want = q.state >= 2 ? 1 : mine; full = full < 0 ? want : damp(full, want, 4, dt);
+    const o = Math.max(0.001, full); sun.visible = full > 0.02; sun.scale.set(size * (0.25 + 0.75 * o), size * (0.25 + 0.75 * o), size); sun.position.y = 1.42 * size; g.k.x = 0.55 + 0.6 * full + 0.06 * Math.sin(t * 2.6); motes.visible = full > 0.5; ray.f.k.x = Math.max(0, full - 0.35) * 1.2 * (0.9 + 0.1 * Math.sin(t * 1.7)); ray.q.visible = ray.f.k.x > 0.03; } };
+}
+/** Steht der Held näher an Ziel `k` als an diesem Spiegel? Dann gilt der gemeldete Stand nicht ihm */
+const nearer = (k: { x: number; z: number }, q: { x: number; z: number }, s: GameSession): boolean => { const me = s.state.actors.find((a) => a.id === s.localId); return !!me && Math.hypot(k.x - me.x, k.z - me.z) < Math.hypot(q.x - me.x, q.z - me.z); };
+/** Zutaten für Dinge, die ein anderes Modul baut. Lotsenfahrt: Jedes Fischerboot bekommt Mast, Netz und Fangkorb, je Boot in eigener Segelfarbe */
+export function dressUp(r: Rig, i: Interactable) {
+  if ((i.kind as string) !== 'convoy') return; const hull = r.parts[0]; if (hull?.mesh.parent) r.part('q_fishgear', Math.max(0, num(i.data?.n, 0)) % 3, hull.solid, hull.mesh.parent);
 }

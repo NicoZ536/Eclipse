@@ -24,7 +24,7 @@ export class Kit {
   bone(o: Partial<Paint> = {}): Paint { return { c: this.t.bone, lo: '#4a4132', vary: 0.12, edge: 0.4, surf: SURF.stone, ...o }; }
   // ---- Bausteine
   rnd(a: number, b: number) { return this.r.range(a, b); }
-  add(p: Part, k: Paint): this { if (this.t.id === 'lightsands' && WINTER.has(k.c)) return this.add(p, { ...k, c: '#dab77a', lo: '#8a6250' }); /* aus Schnee wird Sand */ if (this.t.id === 'lightsands' && FROZEN.has(k.c)) return this; if (this.t.id === 'lightsands' && k.top && WINTER.has(k.top)) k = { ...k, top: '#dab77a' }; this.g.add(p, this.t.id === 'lightsands' && k.vivid !== false ? { ...k, vivid: true, rich: true } : k); return this; }
+  add(p: Part, k: Paint): this { if (this.t.id === 'undercity' && FROZEN.has(k.c)) return this; /* in den Kellern ist nichts vereist, siehe season in ./frost */ if (this.t.id === 'lightsands' && WINTER.has(k.c)) return this.add(p, { ...k, c: '#dab77a', lo: '#8a6250' }); /* aus Schnee wird Sand */ if (this.t.id === 'lightsands' && FROZEN.has(k.c)) return this; if (this.t.id === 'lightsands' && k.top && WINTER.has(k.top)) k = { ...k, top: '#dab77a' }; this.g.add(p, this.t.id === 'lightsands' && k.vivid !== false ? { ...k, vivid: true, rich: true } : k); return this; }
   /** alles, was fn anfügt, bewegt sich nach m (Teile mit eigener Bewegung behalten sie) */
   moving(m: Move, fn: () => void) { const o = this.g.motion; this.g.motion = m; fn(); this.g.motion = o; return this; }
   /** Funken (oder langsame Sporen) als kleine Rauten: steigen von (x, y, z) bis h auf, streuen um r und erlöschen. Zwei Dreiecke je Stück, eigener Lebenslauf auf der Grafikkarte. */
