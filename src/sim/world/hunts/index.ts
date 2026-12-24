@@ -16,11 +16,13 @@ import type { Carry } from '../carry';
 import { whole } from '../events/keep';
 import { dropResource, giveXp, healOrb, offerBoons, spawnChest, story, storyOf } from '../api';
 import { fightIn, fightsOf, inRoom, roomById, startFight, type Fight } from '../encounters';
+import { distances } from '../gen/plan';
 import { spotInside } from '../rescue';
 import { initJobs, updateJobs } from './jobs';
 
 /** s nach dem Übergang bei halbem Leben, bis er verschwindet */ const LEAVE = 1.4;
-interface Hunt { def: CaptainDef; /** Räume der beiden Spuren, des Lagers und des Verstecks */ trail: number[]; camp: number; hide: number; fight: Fight | null; captain: number; gone: number; /** was er ins Versteck mitnimmt */ keep: { hp: number; maxHp: number; power: number; armor: number } | null }
+/** s, bis Jorids Rat kommt: erst die Spur zu Ende lesen lassen; ohne Spuren kommt er kurz nach dem Auftritt des Hauptmanns */ const READ = 4.5, MET = 2.6;
+interface Hunt { def: CaptainDef; /** Räume der beiden Spuren, des Lagers und des Verstecks */ trail: number[]; camp: number; hide: number; fight: Fight | null; captain: number; gone: number; /** s, bis Jorids Rat erscheint; null = noch nicht fällig oder schon gesagt */ tip: number | null; told: boolean; /** was er ins Versteck mitnimmt */ keep: { hp: number; maxHp: number; power: number; armor: number } | null }
 const huntOf = (w: World): Hunt | null => w.mem.hunt ?? null;
 const stateOf = (w: World): HuntState | undefined => w.state.run.hunt;
 
@@ -48,6 +50,10 @@ function takeHunt(w: World, raw: unknown): void {
   if (camp === hide || !place(camp) || !place(hide) || trail.length !== 2 || trail.some((n) => !roomById(w, n))) return; w.mem.huntBefore = { trail, camp, hide, read } satisfies Before;
 }
 
+/** Räume, in die man vom Start aus kommt, ohne durch das Lager zu müssen */
+function ahead(w: World, camp: MapRoom): Set<number> {
+  const seen = new Set(w.map.rooms.filter((r) => r.type === 'start').map((r) => r.id)); for (const id of seen) for (const n of w.map.rooms[id]!.links) if (n !== camp.id) seen.add(n); return seen;
+}
 /** Beginnt, sobald der erste Spieler da ist: Vorher kennt die Welt keine Wahl. */
 function begin(w: World) {
   w.mem.huntReady = true; if (w.players.some((p) => storyOf(w, p.id).has('links_1'))) w.mem.soldiers = true; /* siehe encounters: compose */ initJobs(w); const id = chosenHunt(w); if (!id || w.state.run.hunted /* vor einem Umzug beendet */) return; const def = CAPTAINS[id], before = w.mem.huntBefore as Before | undefined;
@@ -55,14 +61,16 @@ function begin(w: World) {
   // Lager in der zweiten Hälfte des Wegs, Versteck weit davon entfernt; Spuren davor
   const late = open.slice(Math.floor(open.length / 2)).filter((r) => r.r >= 8), camp = w.rng.pick(late.length ? late : open.slice(1)), rest = open.filter((r) => r !== camp && r.r >= 8), pool = rest.length ? rest : open.filter((r) => r !== camp);
   const hide = [...pool].sort((a, b) => dist(b.x, b.z, camp.x, camp.z) - dist(a.x, a.z, camp.x, camp.z))[w.rng.int(0, Math.min(1, pool.length - 1))]!;
-  const near = w.map.rooms.filter((r) => r !== camp && r !== hide && r.type !== 'start' && r.type !== 'boss' && r.type !== 'secret' && r.type !== 'elite' && !r.tags.some((t) => t === 'annex' || t === 'lock')).sort((a, b) => a.depth - b.depth);
-  const first = near[0] ?? open[0]!, second = near.find((r) => r !== first && r.depth >= camp.depth * 0.45) ?? near[1] ?? first;
+  const outside = ahead(w, camp), near = w.map.rooms.filter((r) => outside.has(r.id) && r !== camp && r !== hide && r.type !== 'start' && r.type !== 'boss' && r.type !== 'secret' && r.type !== 'elite' && !r.tags.some((t) => t === 'annex' || t === 'lock')).sort((a, b) => a.depth - b.depth);
+  // Die zweite Spur liegt im letzten Raum vor dem Lager: „ganz in der Nähe“ muss stimmen, und niemand soll quer durchs Gebiet zurück
+  const walk = distances(w.map.rooms, camp.id), first = near[0] ?? open[0]!, from = distances(w.map.rooms, first.id), later = near.filter((r) => r !== first).sort((a, b) => walk[a.id]! - walk[b.id]!);
+  /* auch der kürzeste Weg von Spur zu Spur soll nicht durch das Lager führen, etwa auf einer Karte im Ring */ const second = later.find((r) => from[camp.id]! + walk[r.id]! > from[r.id]! + 1) ?? later[0] ?? first;
   setUp(w, def, { trail: [first.id, second.id], camp: camp.id, hide: hide.id, read: [] });
 }
 function setUp(w: World, def: CaptainDef, b: Before) {
   const id = def.id as CaptainId, camp = roomById(w, b.camp)!, hide = roomById(w, b.hide)!, seen = w.mem.spawned as Record<number, boolean>;
   seen[camp.id] = seen[hide.id] = true; // hier stehen seine Leute, keine Wache des Gebiets
-  const h: Hunt = (w.mem.hunt = { def, trail: b.trail, camp: camp.id, hide: hide.id, fight: null, captain: 0, gone: 0, keep: null });
+  const h: Hunt = (w.mem.hunt = { def, trail: b.trail, camp: camp.id, hide: hide.id, fight: null, captain: 0, gone: 0, tip: null, told: false, keep: null });
   h.trail.forEach((roomId, k) => { const r = roomById(w, roomId)!, a = (hash2(w.state.spec.seed, 0x7ac0 + roomId) / 2 ** 32) * Math.PI * 2 /* nach einem Umzug an derselben Stelle */, p = spotInside(w, roomId, { x: r.x + Math.sin(a) * r.r * 0.5, z: r.z + Math.cos(a) * r.r * 0.5 }, 0.7, 1.5); w.addInteractable({ kind: 'hunt_track', x: p.x, z: p.z, rot: angleTo(p.x, p.z, camp.x, camp.z), radius: 0.9, state: 0, prompt: 'Spur lesen', hold: 0.6, roomId, data: { captain: id, k } }); });
   const edge = angleTo(camp.x, camp.z, camp.x + (camp.x - w.map.spawn.x), camp.z + (camp.z - w.map.spawn.z)), c = spotInside(w, camp.id, { x: camp.x + Math.sin(edge) * (camp.r - 3), z: camp.z + Math.cos(edge) * (camp.r - 3) }, 1.6, 1);
   w.addInteractable({ kind: 'hunt_camp', x: c.x, z: c.z, rot: angleTo(c.x, c.z, camp.x, camp.z), radius: 1.6, state: 0, prompt: '', hold: 0, roomId: camp.id, data: { captain: id } });
@@ -86,7 +94,7 @@ InteractableHandlers.add('hunt_track', {
   use(w, i) {
     const h = huntOf(w), s = stateOf(w); if (!h || !s || i.state) return; i.state = 2; i.prompt = ''; s.read++; const last = !w.state.interactables.some((o) => o.kind === 'hunt_track' && o.state === 0);
     for (const p of w.players) w.toast(p.id, h.def.tracks[i.data.k as 0 | 1], 'info'); w.state.run.tracks = (w.state.run.tracks ?? 0) + 1; w.emit({ type: 'fx', fx: 'track_read', x: i.x, z: i.z, r: 1.4, element: 'physical' });
-    if (last && s.step === 'tracks') { s.step = 'camp'; for (const p of w.players) w.toast(p.id, h.def.habit, 'good'); } aim(w, h);
+    if (last && s.step === 'tracks') { s.step = 'camp'; h.tip = READ; } aim(w, h);
   },
 });
 InteractableHandlers.add('hunt_camp', { canUse: () => false, use() {} });
@@ -95,10 +103,10 @@ InteractableHandlers.add('hunt_board', { use(w, i, by) { w.emit({ type: 'panel',
 /** Trupp nach Gruppengröße: allein zwei, zu viert alle */
 const squad = (w: World, l: SoldierId[]) => l.slice(0, Math.min(l.length, 1 + Math.max(1, w.players.length)));
 function stage(w: World, h: Hunt, roomId: number, last: boolean) {
-  const old = w.mem.level as number; w.mem.level = Math.max(old, Math.round(w.players.reduce((n, p) => n + p.level, 0) / Math.max(1, w.players.length)) - HUNT.below);
+  const old = w.mem.level as number; w.mem.level = Math.max(old, Math.round(w.players.reduce((n, p) => n + p.level, 0) / Math.max(1, w.players.length)) + HUNT.above);
   h.fight = startFight(w, roomId, {
     kind: 'arena', lock: true, waves: [[{ id: h.def.id }, ...squad(w, last ? h.def.hide : h.def.camp).map((id) => ({ id }))]],
-    onSpawn: (w2, a) => { if (a.defId !== h.def.id) return; h.captain = a.id; const s = stateOf(w2)!; if (!last) { a.hp = Math.round(a.stats.maxHp * (1 - HUNT.insight * s.read)); a.mem.insight = s.read; } else settle(w2, h, a); },
+    onSpawn: (w2, a) => { if (a.defId !== h.def.id) return; h.captain = a.id; const s = stateOf(w2)!; if (!last) { a.stats.maxHp = Math.round(a.stats.maxHp * HUNT.tough); a.hp = Math.round(a.stats.maxHp * (1 - HUNT.insight * s.read)); a.mem.insight = s.read; if (!h.told && h.tip === null) h.tip = MET; } else settle(w2, h, a); },
     /* fällt er schon im Lager auf einen Schlag, ist die Jagd ebenso gewonnen */ onDone: (w2) => { if (last || stateOf(w2)!.step === 'camp') win(w2, h, roomId); },
   }); w.mem.huntLevel = w.mem.level; w.mem.level = old;
 }
@@ -127,6 +135,7 @@ function win(w: World, h: Hunt, roomId: number) {
 export function updateHunts(w: World, dt: number) {
   if (!w.mem.huntReady) { if (w.players.length && w.state.time > 2.5) begin(w); return; }
   updateJobs(w, dt); const h = huntOf(w), s = stateOf(w); if (!h || !s || s.step === 'done') return;
+  if (h.tip !== null && (h.tip -= dt) <= 0) { h.tip = null; h.told = true; for (const p of w.players) w.toast(p.id, h.def.habit, 'good'); }
   // Solange anderswo hinter verschlossenen Toren gekämpft wird, wartet er
   const busy = fightsOf(w).some((f) => f.locked && !f.done) || !!w.mem.door || (!!w.state.run.bossId && !w.mem.bossDown), inside = (id: number) => { const r = roomById(w, id)!; return w.players.some((p) => w.isAlive(p) && inRoom(r, p, -2.5)); };
   if (!h.fight && !busy && inside(h.camp)) { s.step = 'camp'; stage(w, h, h.camp, false); }

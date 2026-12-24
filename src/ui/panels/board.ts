@@ -47,7 +47,7 @@ export function boardPanel(ui: Ui, arg?: string): View {
     return { key: 'job-' + d.id, step: round(l.jobs, (x) => x.def.id), head: sheetHead(h('span.rune.big', icon(RUNE[d.rule])), d.title, `${who.name}, ${who.role} · ${place(d.region)}`),
       brief: h('section.hb-tip', h('h4', 'Was zu tun ist'), h('p', nbsp(RULE_TEXT[d.rule](d.n)))),
       more: [h('p', nbsp(`„${d.text}“`)), h('section.hb-tip', h('h4', cur.done ? 'Lohn beim nächsten Mal' : 'Lohn'), yields(share(jobPrice(d), cur.done)))],
-      foot: actBar(ui, cur.picked ? { label: 'Zurückgeben', icon: 'close', note: 'Gilt auf eurer nächsten Expedition.', run: () => ui.act(pickJob(null)) } : { label: cur.done ? 'Noch einmal machen' : 'Auftrag annehmen', icon: 'scroll', note: fellows(app).length > 1 ? 'Die Regel gilt für alle, den Lohn bekommst du.' : l.jobs.some((x) => x.picked) ? 'Ersetzt den Auftrag, der gerade hängt.' : null, run: () => ui.act(pickJob(d.id)) }) };
+      foot: actBar(ui, cur.picked ? { label: 'Zurückgeben', icon: 'close', note: d.region ? `Gilt, wenn ihr hierhin reist: ${place(d.region)}.` : 'Gilt auf eurer nächsten Expedition.', run: () => ui.act(pickJob(null)) } : { label: cur.done ? 'Noch einmal machen' : 'Auftrag annehmen', icon: 'scroll', note: fellows(app).length > 1 ? 'Die Regel gilt für alle, den Lohn bekommst du.' : l.jobs.some((x) => x.picked) ? 'Ersetzt den Auftrag, der gerade hängt.' : null, run: () => ui.act(pickJob(d.id)) }) };
   };
 
   const first = <T extends { picked: boolean; done: boolean; open?: boolean }>(l: readonly T[]) => l.find((x) => x.picked) ?? l.find((x) => x.open !== false && !x.done) ?? l[0];

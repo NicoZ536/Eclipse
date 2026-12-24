@@ -4,7 +4,7 @@ import type { Actor, LevelMap, MapRoom, Zone } from '../src/contracts/sim';
 import { World } from '../src/sim/World';
 import { setupFor, spec } from './helpers';
 import type { Member } from '../src/ui/core/party';
-import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseNotches, projectXp, finaleLines, goalMark, newsAt, rumoured, scripted, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
+import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseLine, phaseNotches, projectXp, finaleLines, goalMark, newsAt, rumoured, scripted, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
 import { Projector } from '../src/ui/hud/project';
 import { Space, aside, besideBody, labelAbove, titleFits, underBars, cling, pastKey } from '../src/ui/hud/space';
 import { asSubject } from '../src/ui/core/format';
@@ -307,5 +307,11 @@ describe('Beschriftung an einer Figur', () => {
     const c = { x: NaN, y: NaN }; let ax = 100, ay = 200; cling(c, { x: ax, y: ay }, ax, ay, 1);
     for (let i = 0; i < 30; i++) { ax += 9; ay -= 4; cling(c, { x: ax, y: ay }, ax, ay, 0.2); expect(ax + c.x).toBeCloseTo(ax, 6); expect(ay + c.y).toBeCloseTo(ay, 6); }
     cling(c, { x: ax + 40, y: ay }, ax, ay, 0.2); expect(c.x).toBeCloseTo(8, 6); for (let i = 0; i < 60; i++) cling(c, { x: ax + 40, y: ay }, ax, ay, 0.2); expect(c.x).toBeCloseTo(40, 2);
+  });
+});
+
+describe('Phasenwechsel', () => {
+  it('nennt den Kampf nicht härter, wenn ein Hauptmann im Lager gerade flieht; Gebietsbosse und das Versteck bleiben, wie sie sind', () => {
+    const hunt = (step: 'camp' | 'chase') => ({ hunt: { id: 'cap_shield' as const, step, read: 2, goal: null } }); expect(phaseLine(2, hunt('camp'), 'cap_shield')).toBeNull(); expect(phaseLine(2, hunt('camp'), 'fallen_guardian')).toBe('Der Kampf wird härter'); expect(phaseLine(3, hunt('chase'), 'cap_shield')).toBe('Jetzt gibt es kein Halten mehr'); expect(phaseLine(2, {})).toBe('Der Kampf wird härter');
   });
 });
