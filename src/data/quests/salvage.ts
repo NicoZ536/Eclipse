@@ -21,7 +21,7 @@ import { SPARE, helpUp, lure, raiseWard, tendWard, type Ward } from './ward';
 /** So nah am Wagen gilt die Last als verladen */ const LOAD = 3.2; /** Abstand der Verfolger in s, wie viele höchstens zugleich */ const PACK = 21, HUNTERS = 5;
 /** Pause zwischen Verladen und Anfahren, s */ const REST = 1.3; /** Hier auf der Strecke zwischen zwei Halten kommt der Überfall */ const RAID = [0.4, 0.92] as const;
 interface Salvage extends Ward {
-  wagon: Wagon; /** steht schon auf dem Hauptweg */ set: boolean; /** Halt je Last, m auf dem Hauptweg */ halts: (number | undefined)[]; /** letzter Halt: Von dort zählt die Strecke bis zum nächsten Überfall */ from: number; /** Überfälle nach so vielen verladenen Lasten sind schon gewesen */ raided: number;
+  wagon: Wagon; /** der Wagen selbst, für Prüfungen und Bilder */ cart: Interactable; /** steht schon auf dem Hauptweg */ set: boolean; /** Halt je Last, m auf dem Hauptweg */ halts: (number | undefined)[]; /** letzter Halt: Von dort zählt die Strecke bis zum nächsten Überfall */ from: number; /** Überfälle nach so vielen verladenen Lasten sind schon gewesen */ raided: number;
   /** Zeit bis zum nächsten Rudel */ pack: number; hunters: number[]; told: boolean; last: boolean; /** mitgebrachte Strecke nach einem Umzug */ at?: number;
 }
 /** Wohin die Lasten kommen: ein Karren oder das, was der Auftragstext nennt */
@@ -51,7 +51,7 @@ addQuest('salvage', {
     const prompt = mark?.prompt || 'Last aufheben'; s.thing('quest', 0, 0, { radius: 0.9, prompt, hold: mark?.hold ?? 0.8, data: { n, look: mark?.look ?? 'crate', lift: prompt } }); s.put('bones', 1.5, 0.8); s.put('barrel', -1.7, -0.6);
   },
   setup(w) {
-    const c = cartOf(w); w.mem.salvage = { id: 0, help: 0, spare: SPARE, share: 1, wagon: placeWagon(w, c.look, c.pull), set: false, halts: [], from: 5, raided: 0, pack: 5, hunters: [], told: false, last: false } satisfies Salvage;
+    const c = cartOf(w), wagon = placeWagon(w, c.look, c.pull); w.mem.salvage = { id: 0, help: 0, spare: SPARE, share: 1, wagon, cart: thingOf(w, wagon.cart)!, set: false, halts: [], from: 5, raided: 0, pack: 5, hunters: [], told: false, last: false } satisfies Salvage;
     const end = endRoom(w); if (!markRooms(w).includes(end)) w.mem.spawned[end.id] = true; // dort kämpft man um den Wagen
   },
   update(w, dt) {

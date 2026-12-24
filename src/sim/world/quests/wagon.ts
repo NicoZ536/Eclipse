@@ -10,7 +10,7 @@ import type { World } from '../../World';
 import { along, leadOf, nearestOn, type Lane, type Pt } from './lane';
 
 /** Schritt, Trab neben laufenden Helden, Galopp außer Sicht, m/s */ const WALK = 3.4, TROT = 7.2, RUSH = 13; /** Anziehen und Bremsen, m/s² */ const PULL = 4;
-/** So weit weg sieht ihn niemand */ const HIDDEN = 27; /** Zugtier vor dem Wagen, m */ const POLE: Partial<Record<PropKind, number>> = { sled: 2.5 }, POLE_CART = 2.9;
+/** So weit weg sieht ihn niemand */ const HIDDEN = 27; /** Zugtier vor dem Wagen, m */ const POLE: Partial<Record<PropKind, number>> = { sled: 2.8 }, POLE_CART = 2.3;
 /** Ein Halt liegt so weit von der Last: weit genug zum Tragen, nah genug zum Zurücklegen (docs/MISSIONEN.md: höchstens 25 m) */ const CLOSE = 7.5; export const FAR = 25;
 /** So nah macht ein Kampf das Zugtier scheu */ const SHY = 7;
 export interface Wagon { /** Kennungen von Wagen und Zugtier */ cart: number; pull: number; /** Strecke auf dem Hauptweg, m */ s: number; v: number; /** Pause nach dem Verladen, s */ rest: number }
