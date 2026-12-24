@@ -1,17 +1,20 @@
 # Etappe 2: Vereiste Türen, Abnahme
 
-Stand: Inhalte von J, Fassung 39 und Kapitel. Gespielt mit Kapiteln und den Schaltern der Etappen 1 und 2 (`?debug&kapitel`, `VITE_ETAPPEN=alle`). Ohne `VITE_ETAPPEN` ist im Spiel nur Etappe 1 an, wie bei R.
+Stand: Inhalte von J, dazu Fassung 40 und Etappe 1 in der Zusammenführung von R (`5ace63f9`). Gespielt mit Kapiteln und eingeschalteten Etappen (`?debug&kapitel`, `VITE_ETAPPEN=alle`). Ohne `VITE_ETAPPEN` ist im Spiel keine Etappe an.
+
+> **Sofort übernehmen, betrifft die veröffentlichte Fassung 40:** Commit `498f112d`, einzeln übernehmbar (eine Zeile und ein Test). Der Helfer, der Karten im Voraus baut (`src/app/charts.worker.ts`), kannte nur 6 von 25 Ereignissen, nämlich die der ersten Mission. **Allein gespielte Karten hatten dadurch keine Ereignisse, Rätsel, Seelen und Händler,** dafür mehr Fässer und Truhen. Zieht so ein Lauf auf den Server um, passen die Dinge der beiden Karten nicht zusammen: Geöffnetes ist wieder zu, anderes gilt als verbraucht. Beispiel: Aschelande, Startwert 898326281, 58 Dinge im Spiel und 43 auf dem Server. Kein Test hat es bemerkt, weil dort immer alle Inhalte geladen sind; `tests/app.charts.worker.test.ts` lädt den Helfer jetzt so, wie der Browser es tut.
 
 **Zweig:** `claude/eclipse-i-leistung`, weil ich nur dorthin pushen darf. Einen Zweig `claude/eclipse-i-tueren` gibt es nicht.
 
 ## Ergebnis
 | Punkt | Ergebnis |
 |---|---|
-| Durchspielen | alle acht Türen hoch, quer und am PC gespielt und angesehen, dazu zu zweit über den echten Dienst |
+| Durchspielen | alle acht Türen hoch, quer und am PC gespielt und angesehen (vor dem Einmischen von Fassung 40), danach alle acht zu zweit über den echten Dienst |
 | Bemerken | neu: Türen stehen schon in den Kapiteln, der Begleiter macht darauf aufmerksam |
 | Verstehen | neu: Laterne, Auftauen, Gerettete und Portal sagen, was zu tun ist und wen man rettet |
 | Fairness | 240 Kämpfe mit erspielten Helden, 1 bis 4 Spieler: alle gewonnen, niemand gefallen |
 | Leistung | im Rahmen der alten Gebiete, kein Aussetzer beim Eintreten mehr |
+| Tests | ganze Testreihe grün: 5.459 bestanden, 5 übersprungen |
 | Schalter | aus: keine Tür auf Karten, in Gesprächen, Zielen, Archiv und Handbuch |
 
 ## Was gefunden und behoben wurde
@@ -27,6 +30,7 @@ Stand: Inhalte von J, Fassung 39 und Kapitel. Gespielt mit Kapiteln und den Scha
 10. **Sigmar glitt nie aus dem Dunkel,** obwohl das sein Kennzeichen ist: Er stand immer zu nah. Die Schwelle ist gesenkt.
 11. **Wärter waren zu schwach** für erspielte Helden (25 bis 60 s, kaum Gefahr). Sie sind jetzt zwei Level über den Helden statt eins darunter.
 12. **„Atemnot“ stand ohne Schalter im Handbuch.** Behoben.
+13. **Umzug auf den Server (neu in Fassung 40):** Die Übergabe kannte keine Türen. Der Server hätte eine andere Karte gebaut, und eine befreite Tür wäre wieder zu gewesen. Jetzt gehen Tür, offener Zustand und Zähler mit. Solange jemand hinter einer Tür ist, wartet ein Beitritt wie bei einem Boss.
 
 ## Kämpfe
 Laufbot, Helden Level 20 mit erspielter Ausrüstung im Tempo der Kapitel, Wärter Level 22, Grad Wanderer, je Ort 30 Kämpfe (allein 12, zu zweit, dritt und viert je 6).
@@ -44,7 +48,7 @@ Laufbot, Helden Level 20 mit erspielter Ausrüstung im Tempo der Kapitel, Wärte
 
 Mit mittelmäßiger Ausrüstung auf Level 20 (`tests/ai.doors.*.test.ts`, 96 Kämpfe) dauert es 62 bis 124 s, auch dort gewinnt der Bot immer. Der Bot weicht zuverlässiger aus als ein Mensch. **Einzige Regel, die man befolgen muss:** Im Archiv ist Sigmar ohne Licht nicht zu treffen; wer keine Lampe anzündet, gewinnt zu zweit und zu dritt nie. Das steht vor dem Eintreten im Angebot, und die Lampe am Eingang brennt.
 
-**Zu zweit über den echten Dienst** (`e2e/tueren_koop.mjs`, Wächter und Arkanist): alle acht Orte nacheinander, jede Tür genau einmal. Karte, Tür und Regel sind bei beiden gleich. Einer lädt bei jedem zweiten Ort mitten im Kampf neu und steht wieder drinnen. Mal öffnet der eine, mal der andere. Am Ende sind alle acht Türen bei beiden gebucht, und acht Gerettete stehen im Hof. Kein Seitenfehler. Die Helden waren dabei gestärkt, denn es ging um das Zusammenspiel; Schwierigkeit misst die Tabelle.
+**Zu zweit über den echten Dienst** (`e2e/tueren_koop.mjs`, Wächter und Arkanist, Fassung 40): Zuerst befreit einer allein, dann kommt der andere dazu; Karte und offene Tür stimmen. Danach alle acht Orte nacheinander. Karte, Tür und Regel sind bei beiden gleich. Einer lädt bei jedem zweiten Ort mitten im Kampf neu und steht wieder drinnen. Mal öffnet der eine, mal der andere. Am Ende sind alle acht Türen bei beiden gebucht, und acht Gerettete stehen im Hof. Kein Seitenfehler. Die Helden waren dabei gestärkt, denn es ging um das Zusammenspiel; Schwierigkeit misst die Tabelle.
 
 ## Leistung
 Mittlere Stufe, iPhone quer, höchster Wert je Abschnitt. „Gebiet“ sind sechs Räume derselben Karte.
@@ -82,10 +86,9 @@ Alles klingt mit vorhandenen Dateien in anderer Höhe (`src/audio/winter.ts`, `w
 - `tests/world.doors.test.ts`, `ai.doors.*.test.ts`, `stages.doors.off.test.ts`.
 
 ## Offen
-- Etappe 1: „Aufgewärmt“ und „Wintersilber“ stehen auf diesem Zweig ohne Schalter noch im Handbuch. R hat das auf seinem Zweig behoben, hier ist deshalb nichts geändert.
-- „Klein gehalten“: Geteilt geändert sind nur `MapSpec` (ein Feld dazu), `App.ts`, `Room.ts`, `stage.ts`, `portal.ts` und `map.ts` mit je wenigen Zeilen.
+- „Klein gehalten“: Geteilt geändert sind nur `MapSpec` (ein Feld dazu), die Übergabe, `App.ts`, `Expeditions.ts`, `stage.ts`, `portal.ts` und `map.ts` mit je wenigen Zeilen.
 - Nicht geprüft: echtes Telefon, Safari, Gamepad, Klang nach Gehör.
-- `src/data/npcs/frost.ts` ist um ein Wort geändert (Corvins Bedingung); R bearbeitet dieselbe Datei an anderen Stellen.
+- Kämpfe zu dritt und viert sind in der Simulation gemessen, nicht mit vier Browsern gespielt.
 
 ## Vorschlag für die Patchnotes
 - Acht vereiste Türen in den alten Gebieten! Linns Laterne aus der Frostkrone taut sie auf.
