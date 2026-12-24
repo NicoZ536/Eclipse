@@ -30,7 +30,7 @@ describe('Gelände', () => {
   });
 });
 describe('Modelle', () => {
-  it('gibt es für jede Requisite des Vertrags', () => { expect(kinds.length).toBe(174); expect(kinds.filter((k) => !(k in PropDefs))).toEqual([]); });
+  it('gibt es für jede Requisite des Vertrags', () => { expect(kinds.length).toBe(175); expect(kinds.filter((k) => !(k in PropDefs))).toEqual([]); });
   it('haben sparsame Schattenmodelle, die den Umriss bewahren', () => {
     let full = 0, low = 0; for (const k of ['tree_pine', 'pillar', 'statue', 'cart', 'barrel', 'arch']) { const g = propGeometry(k, 0, THEMES.woods), s = shadowProxy(g), a = g.boundingBox!, b = s.boundingBox!; full += g.index!.count; low += s.index!.count; for (const c of ['x', 'y', 'z'] as const) expect(Math.abs(a.max[c] - b.max[c])).toBeLessThan(0.3); }
     expect(low / full).toBeLessThan(0.45);

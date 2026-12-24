@@ -24,7 +24,7 @@ addBeat('nest', {
     if (q && l.length) w.status(q, 'fortify', 0.4);
     if (!l.length) { banish(w, b.mem.brood, 'shadow'); if (!b.quarry) endBeat(w, b); return; }
     for (const c of l) {
-      if (b.t < (b.mem[`c${c.k}`] ?? 0)) continue; b.mem[`c${c.k}`] = b.t + CALL; if (foesHere(w, b).length - l.length >= MOST + w.players.length || foeRoom(w) < 1) continue; const a = w.actor(c.id)!, n = w.players.length > 2 ? 3 : 2; fx(w, a, 'summon_circle', 'shadow', 1.6);
+      if (b.t < (b.mem[`c${c.k}`] ?? 0)) continue; b.mem[`c${c.k}`] = b.t + CALL; const brood = (b.mem.brood as number[]).filter((id) => { const o = w.actor(id); return !!o && !o.dead; }).length; /* auch wer den Helden aus dem Raum gefolgt ist: Sonst käme beim Zurückweichen endlos Nachschub */ if (Math.max(brood, foesHere(w, b).length - l.length) >= MOST + w.players.length || foeRoom(w) < 1) continue; const a = w.actor(c.id)!, n = w.players.length > 2 ? 3 : 2; fx(w, a, 'summon_circle', 'shadow', 1.6);
       for (let k = 0; k < n; k++) { const an = Math.atan2(b.room.x - a.x, b.room.z - a.z) + (k - (n - 1) / 2) * 0.8, e = w.spawnEnemy((b.opts.foe as EnemyId) ?? b.looks.brood, a.x + Math.sin(an) * 2, a.z + Math.cos(an) * 2, { level: w.mem.level, look: 'emerge', roomId: b.room.id }); e.mem.alert = true; b.mem.brood.push(e.id); }
     }
   },

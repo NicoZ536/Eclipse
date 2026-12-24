@@ -55,7 +55,8 @@ export function beatId(q: QuestSpec, n: number): string | undefined {
   if (q.kind === 'boss' || (q.kind === 'hold' && n > 1)) return undefined; // die letzte Stelle beim Halten ist selbst schon ein Ablauf
   const id = (q.beats ?? questText(q.id)?.beats)?.[n]; return id && id !== 'guard' && QuestBeats.find(id) ? id : undefined;
 }
-export const optsOf = (q: QuestSpec, n: number): BeatOpts => questText(q.id)?.acts?.[n] ?? {};
+/** Angaben des Auftrags zu diesem Ziel. Sie gelten nur für den Ablauf, für den sie geschrieben sind: Prüfungen setzen andere ein */
+export function optsOf(q: QuestSpec, n: number): BeatOpts { const t = questText(q.id); return !q.beats || q.beats[n] === t?.beats?.[n] ? t?.acts?.[n] ?? {} : {}; }
 const memo = (w: World): (Beat | null)[] => w.mem.beats ?? [];
 /** Der Ablauf an Ziel `n` oder null, wenn die Auftragsart den Raum selbst besetzt */
 export const beatAt = (w: World, n: number): Beat | null => memo(w)[n] ?? null;
@@ -121,7 +122,7 @@ export function targetGate(w: World, i: Interactable): boolean | null { const b 
 export function beatCan(w: World, i: Interactable, by: Actor): boolean { const b = beatAt(w, i.data.beat), d = b && defOf(b); return !!d?.use && b!.phase === 'run' && i.state !== 2 && (d.can?.(w, b!, i, by) ?? true); }
 export function beatUse(w: World, i: Interactable, by: Actor) { const b = beatAt(w, i.data.beat); if (b) defOf(b).use?.(w, b, i, by); }
 /** Was der laufende Ablauf in der Auftragszeile sagt */
-export function beatAim(w: World): QuestAim | null { const b = beatHere(w), a = b && defOf(b).aim?.(w, b); return a ? { ...a, own: true } : null; }
+export function beatAim(w: World): QuestAim | null { const b = beatHere(w); if (b && targetOf(w, b)?.state === 1) return null; /* Die Last wird schon getragen: Jetzt führt die Bergung zum Wagen */ const a = b && defOf(b).aim?.(w, b); return a ? { ...a, own: true } : null; }
 /** Läuft hier etwas, in das niemand hineinplatzen sollte? (world/quiet.ts) */
 export const beatBusy = (w: World): boolean => memo(w).some((b) => b?.phase === 'run' && !defOf(b).calm && w.players.some((p) => w.isAlive(p) && inRoom(b.room, p, 8)));
 
