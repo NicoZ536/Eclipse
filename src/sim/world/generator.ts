@@ -23,7 +23,7 @@ import { questText } from '../../data/chapters';
 import { openView, placeMark, planQuest, questSite } from './quests/map';
 
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
-export const generateLevel = (spec: MapSpec): LevelMap => { const map = spec.early ? withCloths(bareLevel(spec)) : bareLevel(spec); return DOORS_READY && !spec.scene && !spec.quest && spec.regionId !== 'hub' ? withDoor(map) : map; };
+export const generateLevel = (spec: MapSpec): LevelMap => { const map = spec.early ? withCloths(bareLevel(spec)) : bareLevel(spec); if (spec.early) map.early = true; return DOORS_READY && !spec.scene && !spec.quest && spec.regionId !== 'hub' ? withDoor(map) : map; };
 /** Dieselbe Karte ohne vereiste Tür */
 export function bareLevel(spec: MapSpec): LevelMap {
   if (spec.scene === 'prolog') return generateProlog(spec);

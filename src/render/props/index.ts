@@ -11,6 +11,7 @@ import './magic';
 import './homestead';
 import './frost';
 import './valley';
+import './morning';
 import './doors';
 import './doors2';
 import './buildings';

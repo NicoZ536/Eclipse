@@ -9,7 +9,7 @@ import { THEMES } from '../src/render/environment/theme';
 import { COLLIDE, OPENWORK } from '../src/sim/world/gen/canvas';
 
 /** Stamm genügt: Äste, Laub und dünne Stäbe darüber streift man */
-const ROUND = /^(tree_(dead|pine|twisted)|charred_tree|stump|coral|crystal_|urn|torch|banner|lantern|brazier)/;
+const ROUND = /^(tree_(dead|pine|twisted)|apple_tree|charred_tree|stump|coral|crystal_|urn|torch|banner|lantern|brazier)/;
 const C = 0.05, N = 220, HALF = N / 2, HERO = 0.47, /** so weit darf die Form vor dem Modell stehen */ TOL = 0.09, /** so tief darf man höchstens ins Modell ragen (große Modelle: 6 % ihrer Breite) */ DEEP = 0.16, MAX = 9;
 const P = (i: number) => (i - HALF + 0.5) * C;
 
