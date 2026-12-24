@@ -36,7 +36,7 @@ function stow(w: World, i: Interactable, cart: Interactable) { const at = ((i.da
 function drop(w: World, i: Interactable, a: Actor | undefined) { const p = a ? w.freeSpot(a.x - Math.sin(a.facing) * 0.9, a.z - Math.cos(a.facing) * 0.9, 0.5, a) : i; i.x = p.x; i.z = p.z; i.state = 0; i.prompt = i.data.lift; i.data.by = 0; i.roomId = -1; i.radius = 1.5; fx(w, i, 'break_crate', 'physical', 1); if (a) w.clearStatus(a, 'slow'); }
 /** Halt für Last `n`. Er bleibt, solange sie in Tragweite liegt; trägt ein Gegner sie fort, wandert er mit. */
 function haltOf(w: World, m: Salvage, l: Lane, i: Interactable): number {
-  const n = i.data.n as number, cap = lastHalt(l, cartOf(w).look), old = m.halts[n]; if (old !== undefined && (i.state === 1 || i.data.held || reach(l, old, i) <= FAR - 3)) return old; return (m.halts[n] = Math.min(cap, haltFor(l, i)));
+  const n = i.data.n as number, cap = lastHalt(l, cartOf(w).look), old = m.halts[n]; if (old !== undefined && (i.state === 1 || reach(l, old, i) <= FAR - 3)) return old; return (m.halts[n] = Math.min(cap, haltFor(l, i)));
 }
 const reach = (l: Lane, s: number, i: Interactable) => { let bd = Infinity; for (let k = 0; k < l.pts.length; k++) if (Math.abs(l.far[k]! - s) < 1) bd = Math.min(bd, dist(l.pts[k]!.x, l.pts[k]!.z, i.x, i.z)); return bd; };
 /** Wohin er jetzt fährt: zu einer Last, die gerade getragen wird, sonst zur nächsten am Weg, zuletzt ans Ende. */
@@ -70,7 +70,7 @@ addQuest('salvage', {
     const there = rollWagon(w, m.wagon, l, goalOf(w, m, l), dt); raid(w, m, l, cart);
     const end = endRoom(w); if (q.done >= q.need && there && !fightIn(w, end.id) && w.players.some((p) => w.isAlive(p) && inRoom(end, p, -1))) { begin(w, m, cart); q.carrier = 0; cart.data.call = false; return; }
     // Wer schon trägt, kann nichts aufheben: Ohne freie Hände in der Gruppe laden die übrigen Lasten nicht dazu ein.
-    const hands = w.players.some((p) => w.isAlive(p) && !p.mem.absent && !carried(w, p)); for (const i of loads(w)) if (i.state === 0) i.prompt = hands && !i.data.held ? i.data.lift : '';
+    const hands = w.players.some((p) => w.isAlive(p) && !p.mem.absent && !carried(w, p)); for (const i of loads(w)) if (i.state === 0) i.prompt = hands && !i.data.wait ? i.data.lift : '';
     q.carrier = who?.id ?? 0; if (!!cart.data.call !== !!who) cart.data.call = !!who; if (!who || (m.pack -= dt) > 0) return; m.pack = PACK / aid(w); m.hunters = m.hunters.filter((id) => { const a = w.actor(id); return !!a && !a.dead; });
     if (!m.told) { m.told = true; tell(w, 'Verfolger! Schlagt zu, dann legt ihr die Last ab.', 'bad'); }
     if (m.hunters.length < HUNTERS + w.players.length) m.hunters.push(...stalk(w, who, pool(w), 1 + Math.ceil(w.players.length / 2) + (q.done > 1 ? 1 : 0), 10));
@@ -93,15 +93,15 @@ addQuest('salvage', {
   },
 });
 QUEST_USE.salvage = {
-  canUse: (w, i, by) => !!i.data.help || (!!i.data.lift && !i.data.held && !carried(w, by)),
+  canUse: (w, i, by) => !!i.data.help || (!!i.data.lift && !carried(w, by)),
   use(w, i, by) { const m = memo(w); if (i.data.help) { const a = helpUp(w, m, look(w), i); hold(w, a, thingOf(w, m.wagon.cart)!); return; } i.state = 1; i.prompt = ''; i.data.by = by.id; i.data.since = w.state.time; m.pack = Math.max(m.pack, 5); },
 };
 /** Überfall zwischen zwei Halten, dort wo die Helden gerade sind: beim Wagen oder ein Stück voraus */
 function raid(w: World, m: Salvage, l: Lane, cart: Interactable) {
   const q = questOf(w); if (m.raided > q.done || !q.done || q.carrier) return; const goal = goalOf(w, m, l), way = goal - m.from; if (way < 14) return;
   const part = (Math.max(m.wagon.s, leadOf(w, l, m.wagon.s)) - m.from) / way; if (part < RAID[0] || part > RAID[1]) return;
-  const heroes = w.players.filter((p) => w.isAlive(p) && !p.mem.absent), at = heroes.sort((a, b) => dist(a.x, a.z, cart.x, cart.z) - dist(b.x, b.z, cart.x, cart.z))[0]; if (!at || fightIn(w, w.room(at.x, at.z))) return;
-  m.raided = q.done + 1; const n = clamp(Math.round((2 + w.players.length + q.done) * aid(w)), 3, 9), lead = pool(w); stalk(w, at, lead, Math.ceil(n / 2), 9); stalk(w, at, 'shadeling', Math.floor(n / 2), 7); tell(w, `Überfall! Sie wollen ${cartOf(w).den}!`, 'bad');
+  const heroes = w.players.filter((p) => w.isAlive(p) && !p.mem.absent), at = heroes.sort((a, b) => dist(a.x, a.z, cart.x, cart.z) - dist(b.x, b.z, cart.x, cart.z))[0]; if (!at || fightIn(w, w.room(at.x, at.z)) || w.nearest(at.x, at.z, 18, (a) => a.team === 'foes' && !a.dead && !!a.mem.alert)) return; // nie zu einem laufenden Kampf dazu
+  m.raided = q.done + 1; const n = clamp(Math.round((2 + w.players.length) * aid(w)), 3, 8), lead = pool(w); stalk(w, at, lead, Math.ceil(n / 2), 9); stalk(w, at, 'shadeling', Math.floor(n / 2), 7); tell(w, `Überfall! Sie wollen ${cartOf(w).den}!`, 'bad');
 }
 /** Der letzte Raum: Der Wagen steht, und sie kommen in drei Wellen. Jeder dritte hat es auf ihn abgesehen. */
 function begin(w: World, m: Salvage, cart: Interactable) {
