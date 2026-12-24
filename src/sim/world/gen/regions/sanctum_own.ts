@@ -4,7 +4,7 @@
  */
 import type { PropKind } from '../../../../contracts/ids';
 import { dist, hypot } from '../../../../core/math';
-import { BACK, GROUND as G, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
+import { BACK, GROUND as G, ICED, SOLID, THAWED, sdBox, sdCircle, sdEllipse, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
 import type { RoomModule } from './types';
@@ -56,6 +56,8 @@ export const mass = (c: MapCanvas, f: Sdf, at: Pt, reach: number, fill: number, 
 export const fillAll = (c: MapCanvas, fn: (x: number, z: number, i: number) => number | undefined) => { for (let z = 0; z < c.h; z++) for (let x = 0; x < c.w; x++) { const i = z * c.w + x, f = fn(x, z, i); if (f !== undefined) c.fill[i] = f; } };
 /** Freihalten: rund um Räume und Wege liegt `fill`, damit das Umland Abstand hält */
 export function moat(c: MapCanvas, p: Plan, d: number, fill: number) { for (const r of p.rooms) { const l = LOOKS.get(r), f = l ? l.form(r) : sdCircle(r.x, r.z, r.r); c.tint((x, z) => f(x, z) - d, r, r.r * 1.7 + d + 3, fill, 1); } for (const l of p.links) for (let i = 0; i < l.pts.length; i += 2) c.tint(sdCircle(l.pts[i]!.x, l.pts[i]!.z, d + 3.2), l.pts[i]!, d + 6, fill, 1); }
+/** Zahnräder, Rohre und Regale stammen aus den vereisten Orten der Frostkrone: Hier stehen sie ohne Schnee */
+export const thaw = (c: MapCanvas) => { for (const p of c.props) if (ICED.has(p.kind) && p.variant < THAWED) p.variant = THAWED + (p.kind === 'gearwork' ? 0 : p.variant); /* das vereiste Mühlrad gehört nicht hierher */ };
 /** Stufen quer über den Weg: abwechselnd zwei Beläge, je `step` Meter tief */
 export function steps(c: MapCanvas, pts: Pt[], half: number, a: number, b: number, step = 1.5) {
   let run = 0; for (let i = 1; i < pts.length; i++) { const p = pts[i - 1]!, q = pts[i]!, l = dist(p.x, p.z, q.x, q.z), rot = Math.atan2(q.x - p.x, q.z - p.z); for (let d = 0; d < l; d += 0.5) { const m = { x: p.x + ((q.x - p.x) * d) / l, z: p.z + ((q.z - p.z) * d) / l }, g = Math.floor((run + d) / step) % 2 ? a : b; c.each(sdBox(m.x, m.z, half, 0.5, rot), m, half + 1, 0, (k) => { if (!c.solid[k] && !c.owner[k]) c.ground[k] = g; }); } run += l; }

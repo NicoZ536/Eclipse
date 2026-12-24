@@ -6,7 +6,7 @@ import type { RegionGen, RoomModule } from './types';
 import { focus, landmark, landmass, lowFront, place, scatter } from './shared';
 import * as T from './sanctum_scenes';
 import * as D from './sanctum_scenes2';
-import { carveRoom, carveWay, halfOf, lookOf, placeAt, settleIn } from './sanctum_own';
+import { carveRoom, carveWay, halfOf, lookOf, placeAt, settleIn, thaw } from './sanctum_own';
 import { sanctumPlaces } from './sanctum_places';
 
 const G = GROUND, FRONT = BACK + Math.PI;
@@ -174,7 +174,7 @@ export const sanctum: RegionGen = {
   finish(c, p) {
     const place = placeAt(c);
     if (place) { // gezeichnete Abschnitte: Wahrzeichen, dann etwas Bewuchs am Rand
-      place.end?.(c, p); lowFront(c); const k = place.green ?? 0.3; if (!k) return; const middle = (x: number, z: number) => p.rooms.some((r) => hypot(x - r.x, z - r.z) < r.r * 0.6);
+      place.end?.(c, p); thaw(c); lowFront(c); const k = place.green ?? 0.3; if (!k) return; const middle = (x: number, z: number) => p.rooms.some((r) => hypot(x - r.x, z - r.z) < r.r * 0.6);
       scatter(c, 2.6, k, 7, 23, ['reeds'], (g, x, z) => g === G.shallow && !middle(x, z), [0.7, 1.2]); scatter(c, 2.6, k, 6, 24, ['vines', 'reeds', 'fern'], (g, x, z) => g === G.moss && !middle(x, z), [0.7, 1.2]); return;
     }
     // Die Mitte der Räume bleibt ein ruhiger Spiegel, Tang und Moos sammeln sich am Rand
