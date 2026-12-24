@@ -9,6 +9,7 @@ import type { World } from '../../sim/World';
 import { giveXp, healOrb, offerBoons, startFight } from '../../sim/world/api';
 import { inRoom, roomById } from '../../sim/world/encounters';
 import { addQuest, finishQuest, markDone, markRooms, markThing, openExit, questOf, tell, textOf } from '../../sim/world/quests';
+import { beatAt } from '../../sim/world/quests/beats';
 import { putMark } from '../../sim/world/quests/map';
 import { QUEST_USE } from '../../sim/world/quests/use';
 import { crew } from './crew';
@@ -35,7 +36,7 @@ addQuest('hold', {
   setup() {},
   update(w, dt) {
     const q = questOf(w), m = memo(w); if (q.complete) return;
-    markRooms(w).forEach((r, n) => { if (n < 2 && !w.mem.spawned[r.id] && !q.marks[n]!.done && w.players.some((p) => inRoom(r, p, 14))) startFight(w, r.id, { kind: 'guard', waves: [crew(w, r.depth, 0.9), crew(w, r.depth, 0.7, n ? 1 : 0)] }); });
+    markRooms(w).forEach((r, n) => { if (n < 2 && !w.mem.spawned[r.id] && !q.marks[n]!.done && !beatAt(w, n) && w.players.some((p) => inRoom(r, p, 14))) startFight(w, r.id, { kind: 'guard', waves: [crew(w, r.depth, 0.9), crew(w, r.depth, 0.7, n ? 1 : 0)] }); });
     if (!m.lit) { const i = markThing(w, 2); if (i && q.done >= 2) i.prompt = keepOf(w).prompt; return; } const a = tendWard(w, m, look(w)), r = markRooms(w)[2]!; if (w.state.run.phase !== 'active') return;
     if (a) { const k = q.marks[2]!; a.x = a.px = k.x; a.z = a.pz = k.z; } // steht in der Feuerschale
     if (a) a.hp = Math.max(1, a.hp - a.stats.maxHp * BURN * dt);
