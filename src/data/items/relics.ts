@@ -11,6 +11,7 @@ import { mark } from './looks/marks';
 import { lantern, shield, tome, vials } from './looks/offhands';
 import { around, ball, band, both, disc, gem, group, horn, lathe, mirrored, outline, plate, rays, ring, tube, type ItemLook, type PaletteId, type Solid } from './looks/solids';
 import { comb, drum, flake, icicle, icicles, jingle, lamplet, winder } from './looks/winter';
+import { castNet, castNetShown, twinBeacons } from './looks/sea';
 import { RING_COST, base, suitStats, weaponStats, weigh, worthOf, type Mix } from './make';
 import type { Source } from './sources';
 
@@ -88,6 +89,10 @@ const UNIQUES: ItemBase[] = [
   piece('amulet', 'harpoon', 'Harpunenspitze', 'f', 'doors', 'Amulett', { critDamage: 0.5, elem_ice: 0.4 }, 1.15, () => ({ pal: 'sanctum', tint: { stone: '#b9d6e8', trim: '#b7a276' }, main: [...amulet('cord', 'coin').slice(0, 2), group([0, 0.12, 0], [group([0, -0.12, 0], [plate(outline(-0.022, 0.12, 0.022, 0.12, 0.024, -0.04, 0.085, 0.03, 0.075, -0.1, 0, -0.3, -0.075, -0.1, -0.085, 0.03, -0.024, -0.04), 0.045, 'steel'), plate(outline(-0.01, 0, 0.01, 0, 0.006, -0.22, -0.006, -0.22), 0.06, 'dark'), ...[0.1, 0.075, 0.05].map((y) => band(y, 0.034, 0.02, 'trim', 7)), tube([[0.02, 0.07, 0.03], [0.14, 0.05, 0.02], [0.17, -0.08, 0.01], [0.11, -0.2, 0.02], [0.16, -0.29, 0.01]], [0.014, 0.014, 0.013, 0.012, 0.004], 'trim'), ...icicles([-0.075, 0.06], -0.09, 0.09, 0.015, 0.02)])], undefined, 1.35)] })),
   piece('ring', 'hammer_beat', 'Hammertakt', 'm', 'doors', 'Ring', { power: 0.4, attackSpeed: 0.4 }, 1.05, () => ({ pal: 'ashlands', tint: { stone: '#b9d6e8' }, main: [...finger('links', 'round').slice(0, -2), plate(outline(-0.05, 0.1, 0.05, 0.1, 0.05, 0.16, -0.05, 0.16), 0.09, 'dark'), plate(outline(-0.12, 0.17, 0.12, 0.17, 0.13, 0.19, 0.13, 0.31, 0.11, 0.33, -0.11, 0.33, -0.13, 0.31, -0.13, 0.19), 0.13, 'steel'), ...both(plate(outline(0.085, 0.165, 0.105, 0.165, 0.105, 0.335, 0.085, 0.335), 0.145, 'trim')), plate(outline(-0.03, 0.32, 0.03, 0.32, 0.025, 0.42, -0.025, 0.42), 0.05, 'wood'), gem([0, 0.25, 0.07], 0.03, 0.042), ...icicles([-0.1, 0.09], 0.175, 0.09, 0.015, 0.05)] })),
   worn('chest', 'smoke_kettle', 'Rauchkessel', 'm', 'doors', 'heavy', { armor: 1.1, maxHp: 0.5, elem_shadow: 0.2 }, { shoulder: 'plain', chest: 'vent', mark: 'flame', back: 'kettle', pal: 'ashlands', tint: { cloth: '#4a4240' } }),
+  // ---------------------------------------------------------------- Nebelmeer
+  worn('gloves', 'cast_net', 'Sönkes Wurfnetz', 'n', 'mistsea', 'light', { armor: 0.75, attackSpeed: 0.3, maxHp: 0.3 }, { glove: 'ropes' }, castNet(), castNetShown()),
+  piece('ring', 'coast_fires', 'Küstenfeuer', 'n', 'mistsea', 'Ring', { elem_fire: 0.5, moveSpeed: 0.3 }, 1, () => ({ main: [...finger('wide', 'round').slice(0, -2), ...twinBeacons(0.1)] })),
+  worn('chest', 'captains_coat', 'Runas Segeltuchmantel', 'm', 'fleet_captain', 'light', { armor: 0.95, maxHp: 0.5, cdr: 0.2 }, { shoulder: 'epaulette', chest: 'lapels', mark: 'anchor', back: 'sailcape', tint: { grip: '#3d5257' } }),
 ];
 
 // ---------------------------------------------------------------- Sets: vier Teile aus einem Guss

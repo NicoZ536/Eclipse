@@ -4,15 +4,15 @@
 
 | | vorher | jetzt |
 |---|---|---|
-| Waffen | 36 | 156, dreizehn je Waffenart |
-| Nebenhände | 24 | 104, sechsundzwanzig je Klasse |
-| Rüstung | 45 | 205, zweiunddreißig neue Familien zu fünf Teilen |
-| Schmuck | 18 | 82 |
-| Einzelstücke | 21 | 84, davon 10 mythisch |
+| Waffen | 36 | 164, dreizehn oder vierzehn je Waffenart |
+| Nebenhände | 24 | 108, siebenundzwanzig je Klasse |
+| Rüstung | 45 | 215, vierunddreißig neue Familien zu fünf Teilen |
+| Schmuck | 18 | 86 |
+| Einzelstücke | 21 | 87, davon 11 mythisch |
 | Set-Teile | 12 | 48 in zwölf Sets |
-| **Zusammen** | **156** | **679** |
+| **Zusammen** | **156** | **708** |
 
-Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen.
+Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen. 29 gehören zum Nebelmeer (8 Waffen, 4 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke).
 
 Jede Grundform gibt es von gewöhnlich bis episch. Legendäres und Mythisches ist immer ein Einzelstück oder Set-Teil.
 
@@ -84,6 +84,16 @@ Die Spalte „Fassung 38“ ist mit dem heutigen Modell neu gerechnet: Das früh
 - Im freien Spiel bleiben Menge der Funde, Preise, Glück und Zahl der Prägungen, wie sie sind.
 
 **Winterfunde** (11 Einzelstücke, 1 Set, je Klasse gegen zwei Bosse mit je 8 Kämpfen und 4 Läufe): gegen Bosse zwischen −4 und +15 %, am stärksten Schürze mit Kelle und Klöppel, am schwächsten der Kerzenlöscher, der schützt statt schadet. Kein Ausreißer, nichts geändert. Die Läufe streuen bei so wenigen Durchgängen zu stark für eine Aussage je Stück.
+
+## Nebelmeer
+
+| Stück | Fundort | Wirkung | zwei Bosse, % | Auftrag, % |
+|---|---|---|---|---|
+| Sönkes Wurfnetz (Hände) | Gebiet | fängt alle 5 s ein Geschoss und wirft es auf den Schützen zurück | +2,8 (−0,2 bis +6,9) | −1,6 |
+| Küstenfeuer (Ring) | Gebiet | zwei Signalfeuer, dazwischen ein brennendes Band | +3,8 (+2,1 bis +5,5) | −1,7 |
+| Runas Segeltuchmantel (Brust, mythisch) | Runa | alle 10 s gibt die Flut einen Teil des verlorenen Lebens zurück und trifft ringsum | +6,8 (+1,1 bis +14,7) | +9,4 (0 bis +16) |
+
+Mehr Schaden je Sekunde, je Klasse gegen zwei Bosse mit je 8 Kämpfen und 4 Aufträge, mit und ohne die Wirkung; bei so wenigen Aufträgen streuen die Werte um mehrere Prozent. Der Mantel wirkt vor allem auf die Zähigkeit (+18 % im Messgefecht, mit 35 % waren es +23 %); darum gibt er nur 25 % zurück. Ist das Nebelmeer ausgeschaltet, fällt nichts davon (`tests/stages.sea.off.test.ts`).
 
 ## Vereiste Türen
 

@@ -1,4 +1,4 @@
-/** Waffen der Erweiterung: neun Grundformen je Waffenart. Erste Angabe ist die Mischung der Werte, zweite der Bauplan. */
+/** Waffen der Erweiterung: neun Grundformen je Waffenart, dazu Frostkrone und Nebelmeer. Erste Angabe ist die Mischung der Werte, zweite der Bauplan. */
 import type { ClassId, WeaponType } from '../../contracts/ids';
 import type { ItemBase } from './bases';
 import { sword, type BladeSpec } from './looks/blades';
@@ -6,12 +6,13 @@ import { BOOKS, CRYSTALS, FOCI, maul, soulstaff, staff, totem } from './looks/ha
 import { shield } from './looks/offhands';
 import { group, plate, type ItemLook, type Palette, type PaletteId, type Solid } from './looks/solids';
 import { bellStaff, flakeStaff, floeShield, glacierRam, iceSaw, jingleSickle, lampGlass, musicFocus, runnerBlade, songBook, winterDoll, zapfen } from './looks/winter';
+import { bellBuoy, boathook, captainSaber, figurehead, lighthouse, oysterKnife, piledriver, shipWheel } from './looks/sea';
 import { base, weaponStats, worthOf, type Named } from './make';
 
 type Look = Omit<ItemLook, 'pal'> & { pal?: PaletteId };
 type Row = [...Named, () => Look];
 /** Stoffe folgen dem Fundort */
-const HOME: Record<string, PaletteId> = { woods: 'woods', hollow_stag: 'woods', valtheris: 'valtheris', fallen_guardian: 'valtheris', sanctum: 'sanctum', drowned_oracle: 'sanctum', ashlands: 'ashlands', ash_tyrant: 'ashlands', citadel: 'citadel', eclipse_heart: 'citadel', smithy: 'forge', smithy2: 'forge', frostcrown: 'frost', frost_nurse: 'frost', doors: 'frost' };
+const HOME: Record<string, PaletteId> = { woods: 'woods', hollow_stag: 'woods', valtheris: 'valtheris', fallen_guardian: 'valtheris', sanctum: 'sanctum', drowned_oracle: 'sanctum', ashlands: 'ashlands', ash_tyrant: 'ashlands', citadel: 'citadel', eclipse_heart: 'citadel', smithy: 'forge', smithy2: 'forge', frostcrown: 'frost', frost_nurse: 'frost', doors: 'frost', mistsea: 'sea', fleet_captain: 'sea' };
 export const homePalette = (from: string): PaletteId => HOME[from] ?? 'road';
 const arm = (classId: ClassId, weapon: WeaponType, kind: string, rows: Row[]): ItemBase[] => rows.map(([id, name, g, from, mix, look]) => base('weapon', kind, [`w_${weapon}_${id}`, name, g, from], weaponStats(mix, worthOf(from)), () => ({ pal: homePalette(from), ...look() }), { classId, weapon }));
 const blades = (o: BladeSpec, side?: Solid[], tint?: Partial<Palette>): Look => ({ main: sword(o), ...(side ? { side } : {}), ...(tint ? { tint } : {}) });
@@ -115,4 +116,13 @@ export const ARSENAL: ItemBase[] = [
   ...arm('soulcaller', 'soulstaff', 'Seelenstab', [['jinglering', 'Schellenstab', 'm', 'frostcrown', { power: 1, healPower: 0.5, elem_ice: 0.4 }, () => ({ main: bellStaff(), squeeze: 0.62 })]]),
   ...arm('soulcaller', 'totem', 'Beschwörungsfokus', [['winterdoll', 'Winterpuppe', 'f', 'frostcrown', { power: 0.99, energyRegen: 0.5, resist: 0.5 }, () => ({ main: winterDoll() })]]),
   ...arm('soulcaller', 'cursedbook', 'Verfluchtes Buch', [['songbook', 'Liederbuch der Amme', 'n', 'frost_nurse', { power: 1.02, healPower: 0.5, elem_spirit: 0.3 }, () => ({ main: songBook(), tint: { glow: '#ffc46a' } })]]),
+  // ---------------------------------------------------------------- Nebelmeer: je Klasse zwei
+  ...arm('guardian', 'hammer', 'Zweihandhammer', [['piledriver', 'Rammpfahl', 'm', 'mistsea', { power: 1.1, armor: 0.4, maxHp: 0.4 }, () => ({ main: piledriver(), squeeze: 0.68 })]]),
+  ...arm('guardian', 'greatsword', 'Großschwert', [['captainsaber', 'Kapitänssäbel', 'm', 'fleet_captain', { power: 1.07, critDamage: 0.4, moveSpeed: 0.3 }, () => ({ main: captainSaber() })]]),
+  ...arm('shade', 'daggers', 'Zwei Dolche', [['oysterknives', 'Austernmesser', 'p', 'mistsea', { power: 0.97, critChance: 0.5, moveSpeed: 0.3 }, () => duo(oysterKnife(0.36), oysterKnife(0.3))]]),
+  ...arm('shade', 'shadowblades', 'Schattenklingen', [['boathooks', 'Bootshaken', 'p', 'mistsea', { power: 1.02, elem_shadow: 0.4, maxHp: 0.4 }, () => duo(boathook(), boathook())]]),
+  ...arm('arcanist', 'staff', 'Magischer Stab', [['lighthouse', 'Leuchtturmstab', 'm', 'mistsea', { power: 1.04, elem_fire: 0.4, energyRegen: 0.4 }, () => ({ main: lighthouse(), squeeze: 0.56 })]]),
+  ...arm('arcanist', 'runefocus', 'Runenfokus', [['shipwheel', 'Steuerradfokus', 'm', 'fleet_captain', { power: 0.96, cdr: 0.5, moveSpeed: 0.3 }, () => { const f = shipWheel(); return { main: f.core, side: f.orbit, item: [...f.core, ...f.orbit] }; }]]),
+  ...arm('soulcaller', 'soulstaff', 'Seelenstab', [['bellbuoy', 'Bojenstab', 'm', 'mistsea', { power: 1.01, elem_spirit: 0.4, energyRegen: 0.4 }, () => ({ main: bellBuoy(), squeeze: 0.58 })]]),
+  ...arm('soulcaller', 'totem', 'Beschwörungsfokus', [['figurehead', 'Galionsfigur', 'f', 'mistsea', { power: 1, maxHp: 0.5, moveSpeed: 0.25 }, () => ({ main: figurehead() })]]),
 ];

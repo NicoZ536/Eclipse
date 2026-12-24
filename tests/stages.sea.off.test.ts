@@ -2,13 +2,18 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), SEA_READY: false }));
 import '../src/sim/content';
-import { BOSS_IDS, EXPEDITION_REGIONS } from '../src/contracts/ids';
+import { BOSS_IDS, CLASS_IDS, EXPEDITION_REGIONS } from '../src/contracts/ids';
+import { Rng } from '../src/core/rng';
+import { ITEM_BASES, generateItem } from '../src/data/items';
+import { localBases } from '../src/data/items/bases';
+import type { Source } from '../src/data/items/sources';
 import { GOALS } from '../src/data/goals';
 import { boatLevel, harborOpen, mealOf } from '../src/data/harbor';
 import { HUB_NPCS } from '../src/data/npcs';
 import { REGION_GATE } from '../src/data/regions';
 import { newProfile } from '../src/meta/profile';
 import { updateUnlocks } from '../src/meta/run';
+import { sourcesOf } from '../src/sim/loot';
 import { World } from '../src/sim/World';
 import { generateLevel } from '../src/sim/world/generator';
 import { bestiary, loreGroups } from '../src/ui/panels/buildings/library';
@@ -36,4 +41,10 @@ describe('Nebelmeer ausgeschaltet', () => {
     expect(w.state.interactables.filter((i) => i.kind === 'harbor' || /frauke|onno/.test(String(i.data.npc))).map((i) => i.kind)).toEqual([]);
   });
   it('die alten Gebiete enthalten weder Boot noch Gezeiten', () => { for (const regionId of EXPEDITION_REGIONS) { const m = generateLevel({ regionId, seed: 9, difficulty: 'wanderer', buildings: BUILD }); expect(m.sea, regionId).toBeUndefined(); expect(m.interactables.some((i) => ['boat', 'landing', 'signal_fire', 'flotsam'].includes(i.kind))).toBe(false); } });
+  it('seine Funde fallen nirgends, liegen in keinem Handel und kommen aus keiner Schmiede', () => {
+    const SEA: Source[] = ['mistsea', 'fleet_captain'], own = ITEM_BASES.filter((b) => SEA.includes(b.from!)), ids = new Set(own.map((b) => b.id)), rng = new Rng(23); expect(own).toHaveLength(29);
+    const places: Source[][] = [...EXPEDITION_REGIONS.map(sourcesOf), ['market', 'market2'], ['smithy', 'smithy2'], ['doors'], []];
+    for (const at of places) { expect(at.some((s) => SEA.includes(s))).toBe(false); for (const c of CLASS_IDS) expect(localBases(at, c).filter((b) => ids.has(b.id))).toEqual([]); for (let i = 0; i < 1200; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: i % 2 ? 'legendary' : undefined, at }); expect(ids.has(it.baseId), it.name).toBe(false); } }
+    const NAMES = new RegExp(own.map((b) => b.name).join('|')); expect(GOALS.filter((g) => NAMES.test(`${g.name} ${g.desc}`)).map((g) => g.id)).toEqual([]);
+  });
 });

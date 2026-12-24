@@ -36,7 +36,7 @@ export const ZONE_SOUND: Record<string, Impact> = {
 /** Flächen, die dem Helden den Weg weisen: Sie weichen nicht mit dem Übrigen, wenn Gefahr droht */ const GUIDE = new Set(['tide_gap']); /** Strahlen reißen bei ihrem Ursprung ab, nicht am fernen Ende */ const BEAM = new Set(['gaze_beam', 'void_beam']); /** Dauer schon in der Vorwarnzeit */ const RISING = new Set(['drowning_flood']);
 /** Schleife je Zone, solange sie wirkt. Wände in Bewegung (`WALL_LOOP`) klingen schon kurz vorher. */
 export const ZONE_LOOP: Record<string, string> = {
-  fire_pool: 'zl_fire', ember_pool: 'zl_fire', linn_lantern: 'zl_fire', burning_ground: 'zl_fire', flame_circle: 'zl_fire', fire_trail: 'zl_fire', lava_fissure: 'zl_fire', hot_chain: 'zl_fire', hunting_fissure: 'zl_fire', echo_embers: 'zl_fire', wrath_aura: 'zl_fire',
+  fire_pool: 'zl_fire', ember_pool: 'zl_fire', linn_lantern: 'zl_fire', coast_fire: 'zl_fire', burning_ground: 'zl_fire', flame_circle: 'zl_fire', fire_trail: 'zl_fire', lava_fissure: 'zl_fire', hot_chain: 'zl_fire', hunting_fissure: 'zl_fire', echo_embers: 'zl_fire', wrath_aura: 'zl_fire',
   poison_pool: 'zl_poison', venom_wake: 'zl_poison', plague_pool: 'zl_poison', blizzard: 'zl_frost', ice_ground: 'zl_frost', frost_field: 'zl_frost', frost_trail: 'zl_frost', smoke_fill: 'zl_dark', cold_spring: 'zl_frost',
   shadow_pool: 'zl_dark', smoke: 'zl_dark', shade_mist: 'zl_dark', judgement_mark: 'zl_dark', eclipse_void: 'zl_dark', fold_scar: 'zl_dark', wandering_void: 'zl_dark', void_rift: 'zl_dark',
   bulwark: 'zl_ward', warding_banner: 'zl_ward', soul_well: 'zl_ward', safe_bubble: 'zl_ward', protect_field: 'zl_ward', void_beam: 'zl_beam', gaze_beam: 'zl_beam', tidal_wave: 'do_wave_loop', lava_flood: 'zl_roll', echo_flood: 'do_wave_loop',

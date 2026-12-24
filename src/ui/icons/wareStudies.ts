@@ -121,6 +121,10 @@ export const STUDIES: Record<string, Study> = {
   u_harpoon: { zoom: 0.94, at: [0, -1], over: () => [...strand([[20, 60], [30, 72], [16, 82], [28, 92]], 4, '#b08a58'), ...shard(76, 76, 18, 30, FROST), ...shard(87, 88, 11, 50, FROST), ...drop(68, 90, 3.6, TIDE)] },
   u_hammer_beat: { zoom: 0.9, at: [0, 5], over: () => [...star(20, 34, 9, '#ffcf70'), ...star(78, 34, 9, '#ffcf70'), ...star(89, 50, 5, '#ffcf70'), ...strand([[14, 52], [8, 46], [9, 37]], 3, EMBER, { lit: true }), ...hoop(48, 70, 9, 2.4, EMBER)] },
   u_smoke_kettle: { zoom: 0.86, at: [-2, 8], under: () => [...strand([[76, 34], [88, 24], [74, 14], [88, 4]], 15, SMOKE, { taper: true }), ...strand([[62, 30], [70, 20], [60, 12]], 11, '#aaa4ac', { taper: true })], over: () => [...orb(48, 70, 11, '#3a3230'), ...hoop(48, 70, 11, 3, BRASS), ...flame(48, 78, 15), ...orb(85, 48, 2, EMBER, true), ...orb(12, 34, 2, EMBER, true)] },
+  // ---------------------------------------------------------------- Nebelmeer
+  u_cast_net: { zoom: 0.94, at: [-2, 0], over: () => [...bar(42, 90, 74, 48, 3.2, '#c9a878'), ...spike(40, 92, 13, 10, 217, STEEL), ...feather(72, 51, 13, 60, SNOW), ...feather(70, 53, 13, 15, SNOW)] },
+  u_coast_fires: { zoom: 0.92, at: [0, 7], over: () => [...flame(23, 24, 21), ...flame(73, 24, 21), ...strand([[31, 20], [48, 14], [65, 20]], 3.4, '#ffe6b0', { lit: true }), ...wave(48, 90, 14, TIDE)] },
+  u_captains_coat: { zoom: 0.9, at: [0, -3], over: () => [...wave(26, 91, 19, TIDE), ...wave(64, 92, 17, '#d6f1f4'), ...drop(86, 72, 4, TIDE), ...orb(12, 66, 2.6, TIDE, true)] },
   // ---------------------------------------------------------------- Linns Schlittenfahrt: Pelz, Schelle, Decke mit Schneestern
   s_sledge_ride_helm: { zoom: 0.92, at: [0, 2], over: () => [...flake(48, 30, 11, FROST), ...orb(14, 30, 3, SNOW), ...orb(84, 38, 2.6, SNOW), ...orb(10, 54, 2.2, SNOW), ...bell(24, 86, 5), ...bell(72, 86, 5)] },
   s_sledge_ride_chest: { zoom: 0.92, over: () => [...bell(38, 68, 8), ...bell(50, 73, 8), ...bell(62, 68, 8), ...strand([[24, 58], [38, 66], [50, 70], [62, 66], [74, 57]], 3.4, '#6a4c34')] },

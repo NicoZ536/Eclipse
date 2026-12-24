@@ -453,7 +453,7 @@ export function mission(seed: number, seconds: number): Report {
 }
 
 // ------------------------------------------------------------ Tests
-const [FROM, COUNT, SECONDS] = (process.env.FUZZ ?? '0,48,12').split(',').map(Number) as [number, number, number];
+const [FROM, COUNT, SECONDS] = (process.env.FUZZ ?? '0,60,12').split(',').map(Number) as [number, number, number];
 describe('Dauerlauf mit Zufallseingaben', () => {
   it('hält in jedem Tick alle Grundregeln ein', () => {
     const found = new Map<string, string[]>(),

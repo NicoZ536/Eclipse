@@ -1,5 +1,5 @@
 /** Regie des Laufs: Begegnungsrhythmus, Siegel, Wegweiser, Bossauftritt, Belohnungen, Stimmung. */
-import { MINI_BOSS_IDS, type CompanionId, type DifficultyId, type MiniBossId } from '../../contracts/ids';
+import { MINI_BOSS_IDS, STORY_BOSSES, type CompanionId, type DifficultyId, type MiniBossId } from '../../contracts/ids';
 import type { Actor, MapRoom, SimEvent } from '../../contracts/sim';
 import type { World } from '../World';
 import { damp, dist2, hypot } from '../../core/math';
@@ -139,7 +139,7 @@ function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {
   const body = w.actor(e.actorId), won = `boss_${def.id}`; w.mem.lines = []; if (body) say(w, body, 'death', 2.8);
   // Wer den Splitter zum ersten Mal gewinnt, hört, wie es weitergeht; spätere Siege klingen anders.
   w.mem.firstWin = !w.players.length || w.players.some((p) => !storyOf(w, p.id).has(won)); const text = REGION_TEXT[s.spec.regionId]!, mate = mateOf(w);
-  if (w.mem.firstWin && mate && def.id !== 'eclipse_heart') w.mem.lines.push({ t: 10, actorId: mate.id, ...COMPANION_LINES[mate.defId as CompanionId].shard });
+  const words = mate && (def.id === 'fleet_captain' ? COMPANION_LINES[mate.defId as CompanionId].sea : STORY_BOSSES.includes(def.id) && def.id !== 'eclipse_heart' ? COMPANION_LINES[mate.defId as CompanionId].shard : null); if (w.mem.firstWin && words) w.mem.lines.push({ t: 10, actorId: mate!.id, ...words });
   w.emit({ type: 'bossDown', bossId: def.id }); storyAll(w, won); s.mood.arena = 0;
   for (const a of [...s.actors]) if (a.team === 'foes' && !a.dead && a.mem.roomId !== undefined && room && inRoom(room, a, 4)) w.damage(null, a, { amount: 1e9, flat: true, element: 'arcane', secondary: true });
   s.zones = s.zones.filter((q) => q.team !== 'foes'); s.projectiles = s.projectiles.filter((q) => q.team !== 'foes');

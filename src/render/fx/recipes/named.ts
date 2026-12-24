@@ -9,6 +9,7 @@ import { FROST_FX, clods, cracks, drift, floes, glint, powder, splinters } from 
 import { DOOR_FX, MEHL, RUSS, STAUB, cloud, drops, peal, shreds, sparks as ironSparks, stain, surge, HOLZ } from './doors';
 import { HUNT_FX, huntFx } from './hunts';
 import { SEA_FX, seaFx } from './sea';
+import { SEA_RELIC_FX } from './seaRelics';
 import { ELEM, MATTER, TINT } from '../palette';
 import { SPR, type FxKit } from '../types';
 import { ground, sprinkle } from './casts';
@@ -214,7 +215,7 @@ const NAMED: Record<string, Draw> = {
   heart_collapse(st, e, c) { drawIn(st, e.x, e.z, Math.min(9, e.r), c.main, 0.1); st.later(0.34, () => eclipse(st, e.x, e.z, e.r, 1)); },
 };
 for (const id in FROST_FX) { const draw = FROST_FX[id]!; NAMED[id] = (st, e) => draw(st, e, shapeOf); }
-Object.assign(NAMED, DOOR_FX, HUNT_FX, SEA_FX);
+Object.assign(NAMED, DOOR_FX, HUNT_FX, SEA_FX, SEA_RELIC_FX);
 /** Einzelstücke und Sets der Beute (data/effects/relics, relics2, sets): Zeichen am Helden kurz und klein, Entladungen in voller Trefferfläche */
 Object.assign(NAMED, {
   // Bereit, geladen, umgeschlagen

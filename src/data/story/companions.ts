@@ -6,6 +6,7 @@ export interface CompanionWords {
   /** hebt einen Gefallenen auf */ rescue: TalkLine;
   /** der Spieler hat wenig Leben und noch einen Trank */ hurt: TalkLine;
   /** ein neuer Splitter ist gewonnen */ shard: TalkLine;
+  /** Kapitänin Runa hat den Schlüssel hergegeben */ sea: TalkLine;
 }
 export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
   c_guardian: {
@@ -22,6 +23,7 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
     rescue: { tone: 'neutral', text: 'Ich stehe vor dir. Gleich bist du wieder auf den Beinen!' },
     hurt: { tone: 'angry', text: 'Du blutest! Hinter mich, und trink einen Trank!' },
     shard: { tone: 'triumph', text: 'Wir haben den Splitter! Gehen wir durch das Portal zurück und zeigen ihn Reesa.' },
+    sea: { tone: 'triumph', text: 'Runa hat ihr Wort gehalten, bis zuletzt. Nehmen wir den Schlüssel mit und fahren heim.' },
   },
   c_arcanist: {
     arrival: {
@@ -37,6 +39,7 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
     rescue: { tone: 'angry', text: 'Halt still, ich helfe dir auf. Und beim nächsten Mal weichst du aus!' },
     hurt: { tone: 'surprised', text: 'Du hast kaum noch Leben! Dafür trägst du doch Tränke bei dir!' },
     shard: { tone: 'triumph', text: 'Der Splitter gehört uns! Bringen wir ihn zu Reesa, sie weiß, wohin wir als Nächstes müssen.' },
+    sea: { tone: 'think', text: 'Ein Schlüssel mit dem Wappen von Valtheris! Ich weiß auch schon, wen ich danach frage.' },
   },
   c_hunter: {
     arrival: {
@@ -52,6 +55,7 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
     rescue: { tone: 'happy', text: 'Liegen bleiben gilt nicht! Komm, ich zieh dich hoch!' },
     hurt: { tone: 'surprised', text: 'He, du siehst übel aus! Trink schnell was!' },
     shard: { tone: 'triumph', text: 'Splitter eingesackt! Ab nach Hause zu Reesa, und dann gibt es hoffentlich etwas zu essen!' },
+    sea: { tone: 'happy', text: 'Hundert Jahre Nebel, und wir pusten ihn einfach weg! Kommt, die sollen das drüben hören!' },
   },
   c_healer: {
     arrival: {
@@ -67,5 +71,6 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
     rescue: { tone: 'sad', text: 'Ganz ruhig, ich bin bei dir. Gleich geht es wieder.' },
     hurt: { tone: 'surprised', text: 'Du bist schwer verletzt! Geh zurück und nimm einen Trank!' },
     shard: { tone: 'happy', text: 'Wir haben den Splitter, und alle leben noch! Gehen wir nach Hause und zeigen ihn Reesa.' },
+    sea: { tone: 'happy', text: 'Jetzt können sie alle nach Hause. Kommt, wir erzählen es Reesa.' },
   },
 };

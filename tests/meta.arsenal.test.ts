@@ -96,6 +96,11 @@ describe('Fundorte', () => {
     const NEW: Source[] = ['frostcrown', 'frost_nurse', 'doors'], own = added.filter((b) => NEW.includes(b.from!)), rng = new Rng(17); expect(own).toHaveLength(49); expect(REGIONS.filter((r) => sourcesOf(r).some((s) => NEW.includes(s)))).toEqual(['frostcrown']); expect(sourcesOf('frostcrown')).not.toContain('doors');
     const others: Source[][] = [...REGIONS.filter((r) => r !== 'frostcrown').map(sourcesOf), ['market', 'market2'], ['smithy', 'smithy2'], []]; for (const at of others) for (let i = 0; i < 1600; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: i % 2 ? 'legendary' : undefined, at }); expect(NEW, it.name).not.toContain(findBase(it.baseId)!.from); }
   });
+  it('das Nebelmeer gibt seine Stücke nur dort her, je Klasse zwei Waffen und eine Nebenhand, dazu drei Einzelstücke', () => {
+    const NEW: Source[] = ['mistsea', 'fleet_captain'], own = added.filter((b) => NEW.includes(b.from!)), rng = new Rng(19), n = (f: (b: ItemBase) => boolean) => own.filter(f).length; expect(own).toHaveLength(29); expect(n((b) => !!b.weapon && b.from === 'mistsea')).toBe(6); expect(n((b) => !!b.weapon && b.from === 'fleet_captain')).toBe(2); expect(n((b) => !!b.unique)).toBe(3);
+    for (const c of CLASS_IDS) { expect(new Set(own.filter((b) => b.weapon && b.classId === c).map((b) => b.weapon)).size).toBe(2); expect(n((b) => b.slot === 'offhand' && b.classId === c)).toBe(1); } expect(REGIONS.filter((r) => sourcesOf(r).some((s) => NEW.includes(s)))).toEqual(['mistsea']);
+    const others: Source[][] = [...REGIONS.filter((r) => r !== 'mistsea').map(sourcesOf), ['market', 'market2'], ['smithy', 'smithy2'], ['doors'], []]; for (const at of others) for (let i = 0; i < 1600; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: i % 2 ? 'legendary' : undefined, at }); expect(NEW, it.name).not.toContain(findBase(it.baseId)!.from); }
+  });
   it('hinter einer Tür fällt bevorzugt das Stück des Wärters, der dort stand, und zwar für jede Klasse', () => {
     const l = LEGENDARIES.filter((x) => x.door); expect(l.map((x) => x.door).sort()).toEqual([...DOOR_IDS].sort()); for (const x of l) { expect([x.from, x.classes, x.mythic]).toEqual(['doors', undefined, undefined]); }
     for (const id of DOOR_IDS) {
