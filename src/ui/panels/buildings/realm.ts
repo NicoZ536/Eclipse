@@ -51,10 +51,10 @@ function widen(l: Core, room: { from: number; by: number }): Core {
 function follow(n: Annex, room: { from: number; by: number }): Annex {
   const m = down(room); return { ...n, at: m.place(n.at), via: n.via.map(m.pt), ...(n.cape ? { cape: n.cape.map(m.pt) } : {}), ...(n.land ? { land: m.quad(n.land) } : {}), ...(n.hills ? { hills: n.hills.map(m.tri) } : {}), ...(n.trees ? { trees: n.trees.map(m.tri) } : {}), ...(n.isles ? { isles: n.isles.map(m.tri) } : {}), ...(n.compass ? { compass: m.pt(n.compass) } : {}), ...(n.ship ? { ship: m.pt(n.ship) } : {}) };
 }
-/** Bäume weichen so weit vor einem Ort im Landesinneren */ const CLEAR = 76;
+/** Bäume und Berge weichen so weit vor einem Ort im Landesinneren */ const CLEAR = 76;
 function sheet(core: Core, all: [RegionId, Annex][]): RealmLayout {
   let list = all.filter(([, n]) => n.on); const inland = list.find(([, n]) => n.room);
-  if (inland) { const [r, { room, at }] = inland; core = widen(core, room!); core.trees = core.trees.filter(([x, y]) => Math.hypot(x - at.x, y - at.y) > CLEAR); list = list.map(([k, n]) => [k, k === r ? n : follow(n, room!)]); }
+  if (inland) { const [r, { room, at }] = inland; core = widen(core, room!); const free = ([x, y]: Spot) => Math.hypot(x - at.x, y - at.y) > CLEAR; core.trees = core.trees.filter(free); core.hills = core.hills.filter(free); list = list.map(([k, n]) => [k, k === r ? n : follow(n, room!)]); }
   const pad = [0, 1, 2, 3].map((k) => Math.max(0, ...list.map(([, n]) => n.pad[k]!))), [dx, dy] = [pad[0]!, pad[1]!];
   const pt = ([x, y]: Pt): Pt => [x + dx, y + dy], tri = ([x, y, q]: Spot): Spot => [x + dx, y + dy, q], quad = ([x, y, a, b]: [number, number, number, number]): [number, number, number, number] => [x + dx, y + dy, a, b], place = (p: Place): Place => ({ ...p, x: p.x + dx, y: p.y + dy });
   const each = <T, R>(o: Partial<Record<RegionId, T>>, f: (t: T) => R) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v as T)])) as Partial<Record<RegionId, R>>, own = <T>(f: (n: Annex) => T | undefined) => Object.fromEntries(list.map(([r, n]) => [r, f(n)]).filter(([, v]) => v)) as Partial<Record<RegionId, T>>;
@@ -67,7 +67,7 @@ function sheet(core: Core, all: [RegionId, Annex][]): RealmLayout {
 /** Quer: Frostkrone im Norden, die Kette im Osten neben der Zitadelle, die Wüste südwestlich der Zuflucht */
 export const WIDE = sheet(WIDE_CORE, [
   ['frostcrown', { on: FROST_READY, pad: [0, 134, 0, 0], cut: [7, 10], cape: [[584, 16], [600, -64], [690, -104], [800, -100], [882, -50], [930, 16]], at: { x: 736, y: 18, k: 0.8 }, via: [[934, 128], [900, 32]], land: [738, -10, 124, 84], hills: [[628, 0, 30], [650, 10, 38]], trees: [[846, -22, 20], [862, -12, 24], [600, 72, 20]] }],
-  /* unter der Stadt, mitten im Land */ ['undercity', { on: UNDERCITY_READY, pad: [0, 0, 0, 0], room: { from: 500, by: 48 }, at: { x: 561, y: 558, k: 0.55 }, via: [[520, 458], [492, 526]], land: [561, 538, 84, 42] }],
+  /* unter der Stadt, mitten im Land */ ['undercity', { on: UNDERCITY_READY, pad: [0, 0, 0, 0], room: { from: 500, by: 76 }, at: { x: 561, y: 558, k: 0.55 }, via: [[520, 458], [492, 526]], land: [561, 538, 84, 42] }],
   ['lightsands', { on: LIGHT_READY, pad: [200, 0, 0, 0], cut: [23, 23], cape: [[68, 582], [-50, 596], [-156, 556], [-170, 446], [-90, 386], [-4, 418]], at: { x: -62, y: 550, k: 0.84 }, via: [[112, 530], [50, 566]], land: [-62, 516, 112, 72], compass: [-134, 306], isles: [[-170, 196, 12]] }],
   ['skychain', { on: CHAIN_READY, pad: [0, 0, 150, 0], cut: [11, 12], cape: [[1002, 62], [1086, 66], [1126, 140], [1108, 238], [1034, 270]], at: { x: 1040, y: 222, k: 0.82 }, via: [[938, 238]], land: [1040, 188, 92, 92], hills: [[1078, 258, 22]] }],
   /* eigenes Wasser vor der Küste, die Küste bleibt */ ['mistsea', { on: SEA_READY, pad: [236, 0, 0, 0], at: { x: -98, y: 270, k: 0.9 }, via: [[36, 452], [10, 330]], isles: [[-196, 90, 11], [-150, 62, 15], [-206, 330, 12]], compass: [-170, 170] }],
@@ -75,7 +75,7 @@ export const WIDE = sheet(WIDE_CORE, [
 ]);
 /** Hochkant: Frostkrone und Kette im Norden, die Wüste im Süden */
 export const TALL = sheet(TALL_CORE, [
-  ['frostcrown', { on: FROST_READY, pad: [0, 130, 0, 0], cut: [9, 11], cape: [[212, 70], [206, -34], [262, -92], /* darüber das Land im Morgen */ ...(MORNING_READY ? [[210, -140], [142, -196], [130, -296], [212, -360], [330, -356], [402, -292], [392, -190]] as Pt[] : []), [380, -102], [470, -70], [540, 2]], at: { x: 338, y: 30, k: 0.84 }, via: [[540, 170], [506, 66]], land: [340, 0, 122, 88], hills: [[236, 46, 26], [254, 56, 32]], trees: [[452, -8, 20], [466, 2, 24]] }],
+  ['frostcrown', { on: FROST_READY, pad: [0, 130, 0, 0], cut: [9, 11], cape: [[212, 70], [206, -34], [262, -92], /* darüber das Land im Morgen */ ...(MORNING_READY ? [[210, -140], [142, -196], [130, -296], [212, -360], [330, -356], [402, -292], [392, -190]] as Pt[] : []), [380, -102], [470, -70], [540, 2]], at: { x: 338, y: 30, k: 0.84 }, via: [[540, 170], [506, 66]], land: [340, 0, 122, 88], hills: [[236, 46, 26], [254, 56, 32]], trees: [[452, -8, 20], [466, 2, 24]], ship: [84, -46] }],
   ['undercity', { on: UNDERCITY_READY, pad: [0, 0, 0, 0], room: { from: 660, by: 124 }, at: { x: 158, y: 755, k: 0.62 }, via: [[76, 634], [70, 708]], land: [158, 732, 96, 50] }],
   ['lightsands', { on: LIGHT_READY, pad: [0, 0, 0, 170], cut: [18, 20], cape: [[548, 860], [530, 980], [420, 1026], [300, 1010], [246, 930]], at: { x: 400, y: 974, k: 0.86 }, via: [[190, 870], [276, 960]], land: [402, 934, 122, 84], compass: [84, 980] }],
   ['skychain', { on: CHAIN_READY, pad: [0, 260, 0, 0], cut: [11, 12], trim: 1, cape: [[424, -70], [418, -172], [470, -230], [556, -224], [588, -130], [580, 0]], at: { x: 500, y: -88, k: 0.78 }, via: [[566, 140], [574, 0]], land: [502, -118, 88, 92] }],
@@ -137,7 +137,7 @@ function litter(pl: Plate, r: RegionId, [x, y, rx, ry]: [number, number, number,
   for (let i = 0; i < 13; i++) {
     const a = (i / 13) * Math.PI * 2 + noise(i + rx) * 0.4, k = 0.8 + noise(i * 3 + ry) * 0.1, px = x + Math.cos(a) * rx * k, py = y + Math.sin(a) * ry * k, s = 0.75 + noise(i * 7) * 0.5, p = (u: number, v: number): Pt => [px + u * s, py + v * s];
     if (r === 'woods') pine(pl, px, py + 6, 17 + s * 9, '#7f8a58', i + 3);
-    else if (r === 'valtheris') { if (i % 3) pl.shape([p(-7, 3), p(-7, -5), p(-3, -8), p(-2, -3), p(3, -4), p(4, -9), p(8, -7), p(8, 3)], '#cdc1a4', 1).line([p(-6, -1), p(7, -1)], 0.6); else pl.shape([p(-2, 4), p(-2, -13), p(3, -11), p(3, 4)], '#a49fae', 1); }
+    else if (r === 'valtheris' || r === 'undercity') { if (i % 3) pl.shape([p(-7, 3), p(-7, -5), p(-3, -8), p(-2, -3), p(3, -4), p(4, -9), p(8, -7), p(8, 3)], '#cdc1a4', 1).line([p(-6, -1), p(7, -1)], 0.6); else pl.shape([p(-2, 4), p(-2, -13), p(3, -11), p(3, 4)], '#a49fae', 1); }
     else if (r === 'sanctum') pl.line(smooth([p(-13, 0), p(-7, -3), p(-1, 0), p(5, -3), p(12, 0)]), 1.3, '#2f666b').line(smooth([p(-7, 5), p(-2, 3), p(4, 5)]), 1, '#2f666b');
     else if (r === 'ashlands') { if (i % 2) pl.line([p(-12, 1), p(-4, -3), p(1, 2), p(9, -2)], 3).line([p(-12, 1), p(-4, -3), p(1, 2), p(9, -2)], 1.4, '#e8691c'); else pl.shape([p(-5, 4), p(-2, -9), p(1, -3), p(4, -12), p(6, 4)], '#5f575c', 1); }
     else if (r === 'frostcrown') { if (i % 3) pl.shape([p(-4, 4), p(-3, -7), p(0, -13), p(3, -5), p(4, 4)], '#dce8ee', 1).line([p(0, -13), p(1, 3)], 0.6); else pine(pl, px, py + 6, 16 + s * 7, '#8f9ca0', i + 3); }
