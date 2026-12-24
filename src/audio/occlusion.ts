@@ -5,7 +5,7 @@ import type { BusName, Point } from './desk';
 /** Verdeckung (docs/SOUNDDESIGN.md, 6): Was zwischen Ohr und Quelle liegt, dämpft und verdumpft. Reine Rechnung auf der Karte. */
 /** Dichte je m Füllung. Wasser, Lava und Leere lassen den Schall durch. */
 const DENSE: Record<number, number> = { [SOLID.cliff]: 1, [SOLID.wall]: 1, [SOLID.ruin]: 1, [SOLID.forest]: 0.35 };
-/** Geschlossene Tore zählen wie so viele m Material je m Tor */ const GATE: Record<Gate['look'], number> = { portcullis: 0.2, veil: 0.5, thorns: 0.5, fire: 0.3, hidden: 1, trunk: 0, tide: 0, cross: 0 };
+/** Geschlossene Tore zählen wie so viele m Material je m Tor */ const GATE: Record<Gate['look'], number> = { portcullis: 0.2, veil: 0.5, thorns: 0.5, fire: 0.3, hidden: 1, trunk: 0, tide: 0, cross: 0, bridge: 0.3, wall: 0.7 };
 /** Tiefe eines geschlossenen Tors in m, Schrittweite des Strahls */ const DEEP = 2, STEP = 0.7;
 /** Je m Material −2 dB und die halbe Grenzfrequenz, höchstens bis hier */ const PER_M = -2, WORST = -9, OPEN = 18000, DULL = 900;
 /** ab so viel Material ändert sich nichts mehr */ const FULL = 4.5;
