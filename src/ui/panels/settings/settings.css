@@ -23,7 +23,7 @@
 .port .folio-nav{flex-direction:row;width:auto;overflow-x:auto;padding:0;border-right:0;border-bottom:1px solid var(--edge)}
 .port .folio-tab{flex-direction:column;justify-content:center;gap:.2rem;min-height:3.7rem;min-width:4.9rem;padding:.3rem .6rem!important;font-size:1rem;text-align:center;white-space:nowrap}
 .port .folio-tab[aria-selected=true]::after{left:0;right:0;top:auto;bottom:0;width:auto;height:4px;clip-path:polygon(50% 0,100% 100%,0 100%)}
-.port:not(.phone) .folio-nav{justify-content:center}
+/* Am Tablet teilen sich alle Reiter die Breite: keiner rollt weg, auch nicht bei großer Schrift */.port:not(.phone) .folio .window-body{container:folio/inline-size}.port:not(.phone) .folio-tab{flex:1 1 0;min-width:0;padding-inline:.1rem!important;font-size:max(12px,min(1rem,2.1cqw))}
 /* Hochkant auf dem Telefon stehen alle Reiter in vollen Reihen, neun Einstellungen zu dritt: nichts angeschnitten, nichts zu suchen. */
 .phone.port .folio-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}.phone.port .settings .folio-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.phone.port .folio-tab{min-width:0;min-height:max(46px,3.2rem);padding:.3rem .1rem!important;gap:.15rem;font-size:clamp(12px,3.75vw,1rem)}
 .phone.port .folio-tab .icon{width:1.25rem;height:1.25rem}
@@ -52,7 +52,7 @@
 .port:not(.phone) .set-cols{grid-template-columns:minmax(0,42rem);justify-content:center;gap:2rem}
 .phone.land .set-label small{font-size:max(12px,.88rem);line-height:1.18}
 /* Tasten */
-.keycap{display:inline-grid!important;place-items:center;min-width:3.4rem;min-height:2.2rem;padding:.15rem .7rem!important;font:700 1rem/1 var(--text);color:var(--moon);background:var(--slate);border:1px solid var(--edge-hi)!important;border-bottom-width:4px!important;border-bottom-style:double!important;white-space:nowrap}
+.keycap{display:inline-grid!important;place-items:center;min-width:max(44px,3.4rem);min-height:44px;padding:.15rem .7rem!important;font:700 1rem/1 var(--text);color:var(--moon);background:var(--slate);border:1px solid var(--edge-hi)!important;border-bottom-width:4px!important;border-bottom-style:double!important;white-space:nowrap}
 .keycap:disabled{color:var(--faint);border-color:var(--edge)!important}.keycap.small{min-width:0;min-height:1.7rem;font-size:max(12px,.92rem);padding:.1rem .5rem!important}
 .keycap.waiting{background:var(--ember);color:var(--ink);border-color:#fff0cf!important}
 @media(hover:hover){.keycap:not(:disabled):not(.small):hover{border-color:var(--ember)!important}}
