@@ -86,8 +86,15 @@ export function startFight(w: World, roomId: number, o: FightOpts): Fight {
   const f: Fight = { ...o, roomId, wave: 0, ids: [], active: o.kind !== 'guard', locked: false, t: 0, quiet: 0, done: false, waiting: [] };
   fightsOf(w).push(f); (w.mem.spawned ??= {})[roomId] = true; spawnWave(w, f); return f;
 }
+/** Höchstens ein Heiler und ein Beschwörer zugleich: Mehrere halten sich gegenseitig am Leben, und bei den zäheren Gegnern der Aufträge käme man allein nicht dagegen an. Wer von der vorigen Welle noch steht, zählt mit. Wer zu viel ist, wird durch den häufigsten Gegner des Gebiets ersetzt. */
+const kindOf = (id: EnemyId): 'heal' | 'call' | null => (Enemies.get(id).role === 'support' ? 'heal' : id === 'mist_witch' /* ruft Schattlinge */ ? 'call' : null);
+function thin(w: World, roomId: number, l: Spawn[]): Spawn[] {
+  const usual = Regions.get(w.state.spec.regionId).enemies, plain = usual.reduce((a, b) => (b.w > a.w ? b : a)).id, r = roomById(w, roomId), seen = new Set<string>();
+  if (r) for (const a of w.state.actors) if (a.team === 'foes' && !a.dead && usual.some((e) => e.id === a.defId) && dist(a.x, a.z, r.x, r.z) < r.r + 6) { const kind = kindOf(a.defId as EnemyId); if (kind) seen.add(kind); }
+  return l.map((s) => { const kind = usual.some((e) => e.id === s.id) ? kindOf(s.id) : null; if (!kind) return s; if (!seen.has(kind)) { seen.add(kind); return s; } return { ...s, id: plain }; });
+}
 function spawnWave(w: World, f: Fight) {
-  const list = f.waves[f.wave++]!, visible = f.kind === 'guard' && f.wave === 1, base = w.rng.range(0, Math.PI * 2);
+  const wave = f.waves[f.wave++]!, list = w.state.spec.quest ? thin(w, f.roomId, wave) : wave, visible = f.kind === 'guard' && f.wave === 1, base = w.rng.range(0, Math.PI * 2);
   list.forEach((s, k) => f.waiting.push({ s, k, of: list.length, base, visible })); admit(w, f);
   if (f.wave > 1) { w.emit({ type: 'room', roomId: f.roomId, what: 'wave' }); f.onWave?.(w, f.wave); }
 }
