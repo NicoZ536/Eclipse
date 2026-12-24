@@ -14,19 +14,19 @@ const PAGES: [title: string, text: string][] = [
   ['Bauzeichnung: die Kette', 'Zweihundert Spiegel werfen Sonnenlicht in das heiße Eisen. Nur so kann ein Kettenglied die Sonne festhalten. Zwölf Hauptleute ziehen die Kette hinauf, und jeder behält ein Glied als Lohn.\n\nKarhaz, nach den Plänen von Nesrin'],
   ['Nesrins Tagebuch, Seite 2', 'Heute Mittag ist es dunkel geworden, und es wird nicht mehr hell. Ich konnte noch ein wenig Sonnenlicht in den Turm holen. Mehr gibt es nicht mehr. Ohne meine Zeichnungen wäre das nie passiert.\n\nNesrin'],
   ['Nesrins Tagebuch, Seite 3', 'Heute standen Männer von Karhaz vor dem Turm und wollten auch dieses letzte Licht. Ich habe den Strahl auf sie gerichtet, bis sie weggelaufen sind. Ab jetzt lasse ich niemanden mehr herein, egal was er erzählt.\n\nNesrin'],
-  ['Nesrins Tagebuch, letzte Seite', 'Tarik, der junge Lampenmacher, hat mir Suppe gebracht. Er sagt, dass nicht jeder ein Dieb ist, der zum Turm kommt. Vielleicht hat er recht. Aber wie soll ich das von hier oben erkennen?\n\nNesrin'],
+  ['Nesrins Tagebuch, letzte Seite', 'Hundert Jahre sind vorbei. Heute hat mir Tarik, der junge Lampenmacher, Suppe gebracht. Er sagt, dass nicht jeder ein Dieb ist, der zum Turm kommt. Vielleicht hat er recht. Aber wie soll ich das von hier oben erkennen?\n\nNesrin'],
 ];
 export const LIGHT_LORE: LoreDef[] = PAGES.map(([title, text], i) => ({ id: `light_${i + 1}`, region: 'lightsands', title, text }));
 
 export const LIGHT_VISION = talk('vision_light', { needs: [B.keeper], title: 'Ein warmes Zimmer' }, {
-  a: { text: 'Der Splitter im Feuer zeigt euch den Leuchtturm vor hundert Jahren. Nesrin, die Lichtwärterin, stellt einen Spiegel ans Fenster, und das Zimmer wird warm. Neben ihr steht Fürst Karhaz und schreibt alles mit.', options: [['Wusste sie, was er vorhat?', 'knew']] },
+  a: { text: 'Der Splitter im Feuer zeigt euch den Leuchtturm vor hundert Jahren. Nesrin, die Lichtwärterin, stellt einen Spiegel ans Fenster, und das Zimmer wird warm. Dann zeichnet sie alles auf und schickt es Fürst Karhaz.', options: [['Wusste sie, was er vorhat?', 'knew']] },
   knew: { text: 'Nein, und er selbst wusste es auch noch nicht. Er wollte nur, dass seine Tochter Linn nicht mehr friert. Erst nach Linns Tod hat er aus Nesrins Zeichnungen die Kette für die Sonne gemacht.', options: [['Aufstehen.']] },
 });
 
 const NESRIN = { who: 'Nesrin', sound: 'light_keeper' };
 /** Nesrins Wahrheit, gleich nach dem ersten Sieg */
 export const LIGHT_TRUTH = talk('story_nesrin_truth', { title: 'Nesrins Geschichte' }, {
-  a: { ...NESRIN, tone: 'sad', text: 'Setzt euch zu mir. Vor hundert Jahren saß Karhaz genau hier und hat geweint. Seine Tochter Linn fror jede Nacht, und er wollte ein warmes Zimmer für sie.', options: [['Und du hast ihm geholfen?', 'help']] },
+  a: { ...NESRIN, tone: 'sad', text: 'Setzt euch zu mir. Vor hundert Jahren hat Karhaz mir geschrieben. Seine Tochter Linn fror jede Nacht, und er wollte ein warmes Zimmer für sie.', options: [['Und du hast ihm geholfen?', 'help']] },
   help: { ...NESRIN, tone: 'sad', text: 'Ja. Ich habe ihm gezeigt, wie man Sonnenlicht mit Spiegeln einfängt. Aber bevor das Zimmer fertig war, ist Linn erfroren. Danach hat er mit meinen Zeichnungen die Sonne angekettet.', options: [['Das konntest du nicht wissen.', 'guilt'], ['Welches Licht brennt oben im Turm?', 'light']] },
   guilt: { ...NESRIN, tone: 'think', text: 'Nein. Aber seitdem habe ich keinem Fremden mehr geglaubt, hundert Jahre lang. Euch auch nicht, und das tut mir leid.', options: [['Welches Licht brennt oben im Turm?', 'light']] },
   light: { ...NESRIN, tone: 'happy', text: 'Das letzte Sonnenlicht von damals. Nehmt einen Funken davon mit nach Hause! Und aus meinem besten Glas schleife ich euch einen Handspiegel. Damit könnt ihr selbst Licht auf eure Gegner werfen.', options: [['Danke, Nesrin.']] },
