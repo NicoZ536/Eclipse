@@ -21,6 +21,7 @@ Zweig `claude/eclipse-j-inhalte`. Alle Schalter sind aus: `RELEASED = 0` in `src
 | Gegner halten mit den Helden Schritt | `h-beute` | 75ca2b94 |
 | Fassung 42 von main (Kapitel eingeschaltet) | `main` | dc33adf0 |
 | Dritte Runde Nachträge | `o-zwischengegner`, `q-stationen`, `h-beute`, `i-leistung`, `k-animationen`, `l-pruefung`, `r-kapitel23` | ab 26e1a16c, zuletzt 04ef1d57 |
+| Objekte im Stapel, Kosten je Gebiet | `m-bewohner` | 94b877b3 |
 
 E4 lag schon auf dem Zweig. Jeder Schritt ist ein eigener Commit; vor E8 und E7 lief die ganze Suite.
 
@@ -58,7 +59,7 @@ E4 lag schon auf dem Zweig. Jeder Schritt ist ein eigener Commit; vor E8 und E7 
 ## Prüfungen
 | Was | Ergebnis |
 |---|---|
-| Typprüfung und ganze Suite, alle Etappen an | @SUITE@ |
+| Typprüfung und ganze Suite, alle Etappen an | 7344 Tests grün |
 | Neun Schalterstellungen, `tests/stages.positions.test.ts` | keine Hinweise, Funde, Personen oder Texte von später; jedes Tor hat eine Lösung; Level steigen je Gebiet um eins oder zwei; jede Etappe bringt Neues und nimmt nichts weg; ausgeliefert ist keine |
 | Umzug auf den Server je Gebiet | Bot zieht halb gespielte Läufe um und spielt sie zu Ende |
 | Reisekarte mit allen 13 Orten | hochkant, quer und PC angesehen |
@@ -72,6 +73,7 @@ In diesen Läufen wird der Held geschützt; ob die Etappen auf ihrem Level fair 
 - **Server und Browser** müssen dieselbe Zahl in `RELEASED` tragen, also gemeinsam ausgeliefert werden.
 
 ## Offen
+- Neue Kapitel für Unterstadt (`i-leistung`) und Nebelmeer (`l-pruefung`) und Nachträge von `h-beute` und `r-kapitel23`: einmischen, sobald deren CI grün ist.
 - Die Browserläufe von Kette, Nebelmeer, Unterstadt und Land im Morgen liefen vor der dritten Runde Nachträge.
 - Auf einem echten iPhone ist nichts davon gemessen, nur im nachgestellten Fenster.
 - Eigene Musik, Bosslaute und viele Effekte fehlen noch und klingen vorerst nach vorhandenen Aufnahmen. Die Liste steht in `docs/INHALTE.md`, Abschnitt 6.
