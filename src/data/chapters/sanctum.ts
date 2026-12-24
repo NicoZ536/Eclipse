@@ -9,7 +9,7 @@ export const sanctum: ChapterDef = {
     {
       level: 12, name: 'Die Schleusen',
       story: {
-        id: 'sanctum_sluices', kind: 'traces', by: 'brannoc', name: 'Die alten Schleusen', what: 'Schleusen', sites: ['s_damm', 's_kanal', 's_fall'], rooms: ['', '', 'Das alte Schleusenwerk'],
+        id: 'sanctum_sluices', kind: 'traces', by: 'brannoc', name: 'Die alten Schleusen', what: 'Schleusen', sites: ['q_sanctum_sluices'], beats: ['winch', 'flood', 'bridge'],
         why: 'Die Treppe hinunter ins Heiligtum steht unter Wasser. Es gibt drei Schleusen, durch die es ablaufen kann. Sie sind seit hundert Jahren zu.',
         mark: { look: 'chain_pillar', prompt: 'Schleuse öffnen', hold: 1.6, lit: true },
         goal: 'Öffnet die Schleusen', found: ['Die erste Schleuse ist offen. Das Wasser sinkt ein wenig.', 'Die zweite ist offen. Mit dem Wasser kommen Ertrunkene!', 'Alle Schleusen sind offen. Jetzt wehren sich die Ertrunkenen!'],
@@ -19,7 +19,7 @@ export const sanctum: ChapterDef = {
     {
       level: 13, name: 'Die große Treppe',
       story: {
-        id: 'sanctum_brother', kind: 'escort', by: 'maera', name: 'Der rote Schal', what: 'Spuren', sites: ['s_zisterne', 's_becken', 's_ufer'], rooms: ['', '', 'Die große Treppe'],
+        id: 'sanctum_brother', kind: 'escort', by: 'maera', name: 'Der rote Schal', what: 'Spuren', sites: ['q_sanctum_brother'], beats: ['clues', 'sleepers', 'guard'],
         why: 'Maeras Bruder Joren ist vor elf Jahren gestorben und auf dieser Treppe unterwegs. Die Seele eines Soldaten hat ihn gesehen und führt euch zu ihm.',
         mark: { look: 'lantern', prompt: '', npc: 'lost_soul' },
         goal: 'Folgt mit der Seele Jorens Spur', found: ['Hier hängt ein roter Wollfaden. Joren war hier!', 'Noch ein roter Faden, und er ist trocken. Joren muss nah sein!', 'Da sitzt Joren, unten an der Treppe, mit seinem roten Schal!'],
@@ -29,7 +29,7 @@ export const sanctum: ChapterDef = {
     {
       level: 14, name: 'Die Tempelwache',
       story: {
-        id: 'sanctum_priest', kind: 'hunt', by: 'maera', name: 'Der Oberpriester', what: 'Kämpfe', sites: ['s_tief', 's_schleuse'], foe: 'high_priest',
+        id: 'sanctum_priest', kind: 'hunt', by: 'maera', name: 'Der Oberpriester', what: 'Kämpfe', sites: ['q_sanctum_priest'], beats: ['lure', 'levers', 'duel'], foe: 'high_priest',
         why: 'Unten an der Treppe steht der tote Oberpriester mit seiner Tempelwache. Aus Scham, weil er das Orakel ausgelacht hat, lässt er niemanden zu ihr.',
         goal: 'Findet den Oberpriester', found: ['Er zieht sich ins Wasser zurück! Folgt ihm.', 'Er ist schwer verletzt und weicht noch einmal zurück!'],
         won: 'Der Oberpriester ist besiegt. Die Tempelwache lässt euch durch.',
@@ -38,7 +38,7 @@ export const sanctum: ChapterDef = {
     {
       level: 15, name: 'Die Zimmer der Schüler',
       story: {
-        id: 'sanctum_notebooks', kind: 'salvage', by: 'ysolde', name: 'Elins Hefte', what: 'Truhen', sites: ['s_grund', 's_kanal', 's_ufer'], rooms: ['', 'Versunkenes Skriptorium'],
+        id: 'sanctum_notebooks', kind: 'salvage', by: 'ysolde', name: 'Elins Hefte', what: 'Truhen', sites: ['q_sanctum_notebooks'], beats: ['sleepers', 'clues', 'runner'],
         why: 'Das Orakel lässt niemanden an sich heran. Ihre Schülerin Elin hat aufgeschrieben, wie man zu ihr kommt. Ihre Hefte liegen in den Truhen der Schüler.',
         mark: { look: 'crate', prompt: 'Truhe hochheben', hold: 0.8 },
         goal: 'Bringt die Truhen zum Karren', found: ['Die erste Truhe ist auf dem Karren. „Elin“ steht auf dem Deckel!', 'Die zweite Truhe ist auf dem Karren. Eine fehlt noch.', 'Alle Truhen sind verladen. Jetzt greifen sie den Karren an!'],
@@ -48,7 +48,7 @@ export const sanctum: ChapterDef = {
     {
       level: 16, name: 'Das Tor des Orakels',
       story: {
-        id: 'sanctum_bells', kind: 'seals', by: 'ysolde', name: 'Die drei Glocken', what: 'Glocken', sites: ['s_fall', 's_schleuse', 's_zisterne'], rooms: ['', 'Halle der Stillen Glocken'],
+        id: 'sanctum_bells', kind: 'seals', by: 'ysolde', name: 'Die drei Glocken', what: 'Glocken', sites: ['q_sanctum_bells'], beats: ['levers', 'nest', 'falling'],
         why: 'Früher läuteten drei Glocken, wenn das Orakel Besuch empfing, und ihr Tor ging auf. So steht es in Elins Heften. Läutet sie noch einmal!',
         mark: { look: 'arch', prompt: '' },
         goal: 'Läutet die Glocken', found: ['Eine Glocke läutet. Zwei fehlen noch.', 'Zwei Glocken läuten. Eine fehlt noch.', 'Alle drei läuten! Das hören auch die Ertrunkenen. Lauft zum Portal!'],
@@ -57,7 +57,7 @@ export const sanctum: ChapterDef = {
     },
   ],
   boss: {
-    id: 'sanctum_oracle', kind: 'boss', by: 'veyra', name: 'Das Ertrunkene Orakel', what: 'Boss', sites: ['s_orakel_1', 's_orakel_2', 's_orakel_3'],
+    id: 'sanctum_oracle', kind: 'boss', by: 'veyra', name: 'Das Ertrunkene Orakel', what: 'Boss', sites: ['q_sanctum_oracle'],
     why: 'Das Orakel hat den dritten Splitter der Sonne. Sie gibt allen die Schuld an ihrem Tod, weil niemand auf sie gehört hat. Ihr Tor ist jetzt offen.',
     goal: 'Geht zum Ertrunkenen Orakel', found: [], won: '',
   },

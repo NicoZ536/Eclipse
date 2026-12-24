@@ -6,6 +6,8 @@ import type { RegionGen, RoomModule } from './types';
 import { focus, landmark, landmass, lowFront, place, scatter } from './shared';
 import * as T from './sanctum_scenes';
 import * as D from './sanctum_scenes2';
+import { carveRoom, carveWay, lookOf, placeAt, settleIn } from './sanctum_own';
+import { sanctumPlaces } from './sanctum_places';
 
 const G = GROUND, FRONT = BACK + Math.PI;
 
@@ -105,19 +107,33 @@ const extra: RoomModule[] = [
     dress: (x) => { place(x, 3, (s) => { landmark(s, 'stairs', 0, 1.4, { scale: 1.5, ground: G.stone }); s.put('statue', -3.6, 0.2, 0.2, { scale: 1.1 }); s.put('statue_broken', 3.7, 0.3, -0.2, { scale: 1.1 }); s.put('candles', -2.2, 1.8); s.put('candles', 2.3, 1.7, 0, { light: false }); s.put('reeds', 4.6, 1.2); joren(s, 0.9, 3.4); }, D.offerings); T.fringe(x, 10, 1.2, (s, i, b) => { s.put(b > 0 && i % 3 ? 'pillar' : 'pillar_broken', 0, 0); if (i % 2) s.put('vines', 1, 0.3); }, { keep: 0.75 }); },
   },
 ];
+const arena: RoomModule = {
+  // Der Spiegel in der Mitte zeigt die Sonne, die über dem Heiligtum längst erloschen ist.
+  name: 'Das Orakelbecken',
+  shape: (x) => { T.flood(x, G.moss); T.bank(x, FRONT, 5, G.shallow, 0.25); T.corona(x, 5.6, 13, 8.2, G.tile); x.mid().paint(5.6, G.shallow, 0); T.ways(x); x.mid().paint(5.6, G.shallow, 0); },
+  dress: (x) => {
+    const { c, room: r } = x; T.portals(x);
+    for (const [o, k, sc] of [[0.15, 'statue_giant', 1.35], [-0.72, 'arch', 1.6], [0.95, 'arch', 1.6], [-1.35, 'statue_giant', 1.05], [1.62, 'chain_pillar', 1.5]] as const) { const s = x.at(T.free(x, BACK + o, 0.3), r.r + 2.9), p = { x: s.x, z: s.z }; c.tint(sdCircle(p.x, p.z, 3.8), p, 6, SOLID.water, 0.8); s.put(k, 0, 0, T.turn(s, 0.6), { inSolid: true, scale: sc }); }
+    T.fringe(x, 22, 1, (s, i, b) => { s.put(b > -0.1 && i % 4 ? 'pillar' : 'pillar_broken', 0, 0, 0, { scale: 1.1 }); if (i % 3 === 0) s.put('reeds', 1.2, 0.2); if (i % 3 === 1) s.put('coral', 1.5, 0, 0, { scale: 0.7 }); }, { gap: 0.3, keep: 0.78 });
+    T.fringe(x, 9, 2.7, (s, i) => { if (i % 2) s.put('brazier', 0, 0); else { s.put('crystal_blue', 0, 0); s.put('candles', 0.9, 0.6, 0, { light: false }); } }, { gap: 0.35 }); T.drownedNave(x, T.free(x, BACK + 0.55, 0.4), 4);
+  },
+};
+const PLACES = sanctumPlaces(arena);
 export const sanctum: RegionGen = {
-  extra,
+  extra, own: PLACES,
   glow: ['#ffc070', '#4aa8ff'],
   route: 'straight', base: SOLID.water, ground: G.stone, gate: 'veil', fights, keys,
   land(c, p) {
+    const own = PLACES[p.layout]; if (own) return settleIn(c, p, own);
     landmass(c, SOLID.cliff, 40, 0.7, 11);
     // Räume und Stege stehen frei im Wasser, Riffe halten Abstand
     for (const r of p.rooms) c.tint(sdCircle(r.x, r.z, r.r + 7), r, r.r + 9, SOLID.water, 1);
     for (const l of p.links) for (let i = 0; i < l.pts.length; i += 2) c.tint(sdCircle(l.pts[i]!.x, l.pts[i]!.z, 7), l.pts[i]!, 9, SOLID.water, 1);
     D.precinct(c); D.drownedCity(c, p);
   },
-  room(c, r, x) { T.enclose(x); c.carve(T.outline(r), r, r.r * 1.2 + 3, G.shallow, r.slot === 'boss' ? 0.7 : 0.9, r.id + 1); },
+  room(c, r, x) { const own = lookOf(r); if (own) return carveRoom(c, r, own); T.enclose(x); c.carve(T.outline(r), r, r.r * 1.2 + 3, G.shallow, r.slot === 'boss' ? 0.7 : 0.9, r.id + 1); },
   link(c, l) {
+    const place = placeAt(c); if (place) return carveWay(c, l, place.way);
     const main = l.kind === 'main', out = l.pts.filter((p) => dist(p.x, p.z, l.a.x, l.a.z) > l.a.r - 0.5 && dist(p.x, p.z, l.b.x, l.b.z) > l.b.r - 0.5);
     c.carvePath(l.pts, l.width / 2 + 0.1, main ? G.stone : l.kind === 'side' ? G.moss : G.shallow, l.kind === 'secret' ? 0 : 0.3);
     const q = T.plaza(l); if (q) { c.carve(T.sdOct(q.x, q.z, q.r), q, q.r + 2, main ? G.stone : G.moss, 0.6); c.paint(sdCircle(q.x, q.z, q.r - 1.7), q, q.r + 1, main ? G.tile : G.stone, 0.8); }
@@ -130,17 +146,7 @@ export const sanctum: RegionGen = {
   },
   camp: { name: 'Trockene Sakristei', shape: (x) => { T.flood(x, G.stone); T.bank(x, FRONT, 2.6, G.moss, 0.4); T.ways(x, 3); }, dress: (x) => { place(x, 2.4, D.baptistery, D.offerings); T.fringe(x, 8, 1.1, (s, i, b) => { if (b > 0) s.put(i % 2 ? 'banner_torn' : 'pillar', 0, 0); else s.put(i % 2 ? 'crate' : 'urn', 0, 0); }); } },
   secret: { name: 'Kammer unter den Wellen', shape: (x) => { T.flood(x, G.shallow); T.bank(x, BACK, 2.4, G.moss, 0.1); }, dress: (x) => { place(x, 1.5, (s) => { s.put('statue', 0, 0, 0, { scale: 1.1 }); s.put('vines', 1, 0.5); }); T.fringe(x, 9, 0.9, (s, i) => { s.put(i % 3 ? 'coral' : 'crystal_blue', 0, 0, 0, { scale: s.rng.range(0.6, 1) }); s.put('reeds', 1.1, 0.2); }); x.at(BACK + 0.8, 2.6).litter(['candles'], 3, 1, 0, 0, { light: false }); } },
-  boss: {
-    // Der Spiegel in der Mitte zeigt die Sonne, die über dem Heiligtum längst erloschen ist.
-    name: 'Das Orakelbecken',
-    shape: (x) => { T.flood(x, G.moss); T.bank(x, FRONT, 5, G.shallow, 0.25); T.corona(x, 5.6, 13, 8.2, G.tile); x.mid().paint(5.6, G.shallow, 0); T.ways(x); x.mid().paint(5.6, G.shallow, 0); },
-    dress: (x) => {
-      const { c, room: r } = x; T.portals(x);
-      for (const [o, k, sc] of [[0.15, 'statue_giant', 1.35], [-0.72, 'arch', 1.6], [0.95, 'arch', 1.6], [-1.35, 'statue_giant', 1.05], [1.62, 'chain_pillar', 1.5]] as const) { const s = x.at(T.free(x, BACK + o, 0.3), r.r + 2.9), p = { x: s.x, z: s.z }; c.tint(sdCircle(p.x, p.z, 3.8), p, 6, SOLID.water, 0.8); s.put(k, 0, 0, T.turn(s, 0.6), { inSolid: true, scale: sc }); }
-      T.fringe(x, 22, 1, (s, i, b) => { s.put(b > -0.1 && i % 4 ? 'pillar' : 'pillar_broken', 0, 0, 0, { scale: 1.1 }); if (i % 3 === 0) s.put('reeds', 1.2, 0.2); if (i % 3 === 1) s.put('coral', 1.5, 0, 0, { scale: 0.7 }); }, { gap: 0.3, keep: 0.78 });
-      T.fringe(x, 9, 2.7, (s, i) => { if (i % 2) s.put('brazier', 0, 0); else { s.put('crystal_blue', 0, 0); s.put('candles', 0.9, 0.6, 0, { light: false }); } }, { gap: 0.35 }); T.drownedNave(x, T.free(x, BACK + 0.55, 0.4), 4);
-    },
-  },
+  boss: arena,
   sides: {
     treasure: [
       { name: 'Opferkammer der Taucher', shape: (x) => { T.flood(x, G.shallow); T.bank(x, BACK, 3, G.stone, 0.15); T.ways(x, 2.6); }, dress: (x) => { place(x, 2.2, D.offerings, D.coralBed); ruinedRim(x, 7); } },
@@ -155,6 +161,7 @@ export const sanctum: RegionGen = {
     puzzle: [{ name: 'Saal der Gezeitenrunen', shape: (x) => { T.flood(x, G.shallow); T.bank(x, BACK, 2.4, G.moss, 0.15); T.ways(x); x.mid().paint(4.9, G.stone, 0.8); }, dress: (x) => { T.fringe(x, 8, 1.1, (s, i, b) => { s.put(b > 0 && i % 2 ? 'pillar' : 'rune_stone', 0, 0); if (i % 2) s.put('reeds', 1, 0.3); }, { keep: 0.75 }); place(x, 2.2, D.reedBank); } }],
   },
   wayside(s, l, i, side, half) {
+    const place = placeAt(s.c); if (place) return place.way.edge?.(s, l, i, side, place.way.half && l.kind === 'main' ? place.way.half : half);
     const { c } = s, q = T.plaza(l), inWater = { inSolid: true }; if (q && dist(s.x, s.z, q.x, q.z) < q.r + 2.6) return;
     if (l.kind === 'secret') { if (side > 0) s.put('coral', half + 0.9, 0, 0, { ...inWater, scale: 0.8 }); return; }
     // Geländer nur dort, wo wirklich Wasser neben dem Steg liegt; streckenweise ist es fortgespült
@@ -165,6 +172,11 @@ export const sanctum: RegionGen = {
     else if (k === 1) s.put(c.rng.chance(0.5) ? 'pillar_broken' : 'rubble', side * (half + 1.4), 0, 0, inWater); else if (i % 12 === 3) s.put('candles', side * (half - 0.45), 0);
   },
   finish(c, p) {
+    const place = placeAt(c);
+    if (place) { // gezeichnete Abschnitte: Wahrzeichen, dann etwas Bewuchs am Rand
+      place.end?.(c, p); lowFront(c); const k = place.green ?? 0.3; if (!k) return; const middle = (x: number, z: number) => p.rooms.some((r) => hypot(x - r.x, z - r.z) < r.r * 0.6);
+      scatter(c, 2.6, k, 7, 23, ['reeds'], (g, x, z) => g === G.shallow && !middle(x, z), [0.7, 1.2]); scatter(c, 2.6, k, 6, 24, ['vines', 'reeds', 'fern'], (g, x, z) => g === G.moss && !middle(x, z), [0.7, 1.2]); return;
+    }
     // Die Mitte der Räume bleibt ein ruhiger Spiegel, Tang und Moos sammeln sich am Rand
     p.links.forEach((l, i) => { const q = T.plaza(l); if (q) D.PLAZAS[(i + c.rng.int(0, 1)) % D.PLAZAS.length]!(new Stage(c, c.rng, q.x, q.z, q.rot), q.r); });
     focus(c, p, G.moss, () => ({ kind: 'statue', size: 0.8, scale: 1.5 })); lowFront(c);

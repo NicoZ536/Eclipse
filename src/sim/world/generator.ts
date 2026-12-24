@@ -67,7 +67,8 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   const homes = Object.values(g.sides).flatMap((l) => l!.filter((m) => m.home)), homeOf = (r: GenRoom) => { const id = sides.get(r.id)?.event?.id; return id ? homes.find((m) => m.home === id) : undefined; };
   const pick = (r: GenRoom): RoomModule => r.slot === 'fight' ? fight(r.depth) : r.slot === 'key' ? key(r.depth) : r.slot === 'side' ? homeOf(r) ?? side.get(r.type)!(r.depth) : g[r.slot];
   const den = g.mini ? plan.rooms.filter((r) => r.slot === 'key').reduce((a, b) => (b.depth > a.depth ? b : a)) : null; if (den) den.tags.push(`mini:${g.mini!.boss}`);
-  const mods = new Map(plan.rooms.map((r) => { const m = r === den ? g.mini! : themed[marks.indexOf(r)] ?? pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
+  const own = g.own?.[plan.layout]?.rooms, keyOf = new Map(Object.entries(plan.byKey).map(([k, r]) => [r, k]));
+  const mods = new Map(plan.rooms.map((r) => { const m = own?.[keyOf.get(r)!] ?? (r === den ? g.mini! : themed[marks.indexOf(r)] ?? pick(r)); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
 
   // Laufwege freihalten: Verbindungen bis zur Raummitte, Ring um Wahrzeichen, freie Kampffläche
   for (const l of plan.links) c.keepPath(l.pts, l.kind === 'secret' ? 1.2 : 1.6);
@@ -77,7 +78,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   }
   for (const r of plan.rooms) mods.get(r.id)!.shape?.(ctx.get(r.id)!);
   for (const r of plan.rooms) populate(ctx.get(r.id)!, sides.get(r.id), region, !!site);
-  marks.forEach((r, n) => { placeMark(spec.quest!, markSpot(ctx.get(r.id)!), n); });
+  marks.forEach((r, n) => { const at = mods.get(r.id)!.mark; placeMark(spec.quest!, at ? new Stage(c, c.rng, r.x + at[0], r.z + at[1], BACK + Math.PI, r.id) : markSpot(ctx.get(r.id)!), n); });
   for (const r of plan.rooms) mods.get(r.id)!.dress(ctx.get(r.id)!);
   for (const l of plan.links) for (let i = 3, n = 0; i < l.pts.length - 3; i += 3, n++) {
     const p = l.pts[i]!, a = l.pts[i - 1]!, b = l.pts[i + 1]!; if (c.owner[c.idx(p.x, p.z)]) continue;
