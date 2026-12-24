@@ -33,18 +33,18 @@ Laufbot, Helden Level 20 mit erspielter Ausrüstung im Tempo der Kapitel, Wärte
 
 | Ort | Siege | Sekunden | Regel trifft den Wärter je Kampf |
 |---|---:|---:|---:|
-| Mühle | 30 von 30 | 28 bis 67 | 0,5 bis 3,0 |
-| Jägerhaus | 30 von 30 | 35 bis 73 | 1,3 bis 3,5 |
-| Archiv | 30 von 30 | 34 bis 62 | 1,7 bis 4,2 |
-| Glockenturm | 30 von 30 | 31 bis 68 | 2,0 bis 3,5 |
-| Badehaus | 30 von 30 | 32 bis 79 | 0,7 bis 3,3 |
-| Bootshaus | 30 von 30 | 29 bis 68 | 2,1 bis 4,0 |
-| Kettenschmiede | 30 von 30 | 30 bis 61 | 1,6 bis 3,7 |
-| Köhlerhütte | 30 von 30 | 27 bis 67 | 2,5 bis 3,5 |
+| Mühle | 30 von 30 | 34 bis 64 | 0,3 bis 3,0 |
+| Jägerhaus | 30 von 30 | 33 bis 63 | 1,7 bis 3,3 |
+| Archiv | 30 von 30 | 38 bis 80 | 1,7 bis 3,5 |
+| Glockenturm | 30 von 30 | 31 bis 60 | 1,7 bis 3,5 |
+| Badehaus | 30 von 30 | 32 bis 75 | 1,3 bis 3,3 |
+| Bootshaus | 30 von 30 | 33 bis 63 | 1,2 bis 3,8 |
+| Kettenschmiede | 30 von 30 | 29 bis 57 | 1,5 bis 3,7 |
+| Köhlerhütte | 30 von 30 | 27 bis 67 | 2,7 bis 3,5 |
 
-Mit mittelmäßiger Ausrüstung und Gebietslevel (`tests/ai.doors.*.test.ts`) dauert es 54 bis 121 s, auch dort gewinnt der Bot immer. Der Bot weicht zuverlässiger aus als ein Mensch. **Einzige Regel, die man befolgen muss:** Im Archiv ist Sigmar ohne Licht nicht zu treffen; wer keine Lampe anzündet, gewinnt zu zweit und zu dritt nie. Das steht vor dem Eintreten im Angebot, und die Lampe am Eingang brennt.
+Mit mittelmäßiger Ausrüstung auf Level 20 (`tests/ai.doors.*.test.ts`, 96 Kämpfe) dauert es 62 bis 124 s, auch dort gewinnt der Bot immer. Der Bot weicht zuverlässiger aus als ein Mensch. **Einzige Regel, die man befolgen muss:** Im Archiv ist Sigmar ohne Licht nicht zu treffen; wer keine Lampe anzündet, gewinnt zu zweit und zu dritt nie. Das steht vor dem Eintreten im Angebot, und die Lampe am Eingang brennt.
 
-@@KOOP@@
+**Zu zweit über den echten Dienst** (`e2e/tueren_koop.mjs`, Wächter und Arkanist): alle acht Orte nacheinander, jede Tür genau einmal. Karte, Tür und Regel sind bei beiden gleich. Einer lädt bei jedem zweiten Ort mitten im Kampf neu und steht wieder drinnen. Mal öffnet der eine, mal der andere. Am Ende sind alle acht Türen bei beiden gebucht, und acht Gerettete stehen im Hof. Kein Seitenfehler. Die Helden waren dabei gestärkt, denn es ging um das Zusammenspiel; Schwierigkeit misst die Tabelle.
 
 ## Leistung
 Mittlere Stufe, iPhone quer, höchster Wert je Abschnitt. „Gebiet“ sind sechs Räume derselben Karte.
@@ -82,6 +82,8 @@ Alles klingt mit vorhandenen Dateien in anderer Höhe (`src/audio/winter.ts`, `w
 - `tests/world.doors.test.ts`, `ai.doors.*.test.ts`, `stages.doors.off.test.ts`.
 
 ## Offen
+- Etappe 1: „Aufgewärmt“ und „Wintersilber“ stehen auf diesem Zweig ohne Schalter noch im Handbuch. R hat das auf seinem Zweig behoben, hier ist deshalb nichts geändert.
+- „Klein gehalten“: Geteilt geändert sind nur `MapSpec` (ein Feld dazu), `App.ts`, `Room.ts`, `stage.ts`, `portal.ts` und `map.ts` mit je wenigen Zeilen.
 - Nicht geprüft: echtes Telefon, Safari, Gamepad, Klang nach Gehör.
 - `src/data/npcs/frost.ts` ist um ein Wort geändert (Corvins Bedingung); R bearbeitet dieselbe Datei an anderen Stellen.
 
