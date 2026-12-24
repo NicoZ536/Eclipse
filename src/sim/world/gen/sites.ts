@@ -5,6 +5,7 @@
 import type { RegionId } from '../../../contracts/ids';
 import { LAYOUTS, type Layout, type Slot } from './layouts';
 import type { PlaceId } from './prolog_sites';
+import { SECTIONS } from './sections';
 
 export interface Site {
   id: string; region: Exclude<RegionId, 'hub'>; map: string; /** Ortsangabe auf der Auftragskarte */ place: string;
@@ -100,6 +101,8 @@ export const SITES: Site[] = [
   site('z_herz_1', 'citadel', 'Doppelhelix', 'Das Herz der Zitadelle', { keep: 'S A C D E H I M N X', start: 'S' }),
   site('z_herz_2', 'citadel', 'Das Auge', 'Das Herz der Zitadelle', { keep: 'S A C D N G J I L X', start: 'S' }),
   site('z_herz_3', 'citadel', 'Nordturm', 'Das Herz der Zitadelle', { keep: 'S C I J K L M D H N X', start: 'S' }),
+  // Ein eigener Abschnitt je Auftrag
+  ...SECTIONS,
 ];
 const byId = new Map(SITES.map((s) => [s.id, s]));
 export const siteOf = (id: string): Site | undefined => byId.get(id);
