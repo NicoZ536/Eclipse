@@ -7,8 +7,9 @@ import { icon } from '../icons/icon';
 import { swell } from '../icons/engraving';
 import { Classes } from '../../sim/registry';
 import { env, inIphoneTab, markTip, tipSeen, tipText, titleTip } from '../panels/settings/keep';
-import { createFrom } from './create';
-import { accessArea, together } from '../account/access';
+import { accessArea } from '../account/access';
+import { followInvite } from '../social/link';
+import { presentFriends, socialBadge } from '../social/logic';
 import { NO_SERVER } from '../account/logic';
 
 /** Wortmarke; die Linie darunter trägt das Leitmotiv, damit es auch vor der 3D-Szene erscheint. */
@@ -69,7 +70,7 @@ function ridge(k: number): string {
 const WANDERERS = `<g class="ta-figure" transform="translate(-6 0)"><path d="M-9-79-7-95 0-101 7-95 9-79 21-75 23-62 19-58C26-36 33-18 44 1 30-4 18-1 8 3L5-14 1 2H-11L-12-8-16 2C-19-18-21-40-19-58L-24-62-21-75Z"/><path d="M-35-78h4v18h9v4h-8L-31-2-33 5-35-2-36-56h-8v-4h9Z"/></g>
 <g class="ta-figure" transform="translate(66 7) scale(.92)"><path d="M2-94C-10-88-12-76-9-68L-17-61C-19-42-20-20-28 2-17-2-9-1-2 2L4-10 9 2 20 0C16-18 17-42 14-61L10-68C13-78 11-88 2-94Z"/><path d="M-22-44-41-24-43-19-38-21-19-41ZM17-42 36-23 39-18 33-20 14-39Z"/></g>`;
 const RIM = '<path class="ta-rim soft" d="M7-95 0-101-7-95-9-79-21-75-24-62-19-58C-21-40-19-18-16 2M-35-78V-60H-44M-35-2-36-56" transform="translate(-6 0)"/><path class="ta-rim soft" d="M2-94C-10-88-12-76-9-68L-17-61C-19-42-20-20-28 2M-19-41-38-21" transform="translate(66 7) scale(.92)"/><path class="ta-rim" d="M7-95 9-79 21-75 23-62 19-58C26-36 33-18 44 1" transform="translate(-6 0)"/><path class="ta-rim" d="M2-94C11-88 13-78 10-68L14-61C17-42 16-18 20 0" transform="translate(66 7) scale(.92)"/>';
-/** Verfinsterte Scheibe mit Lichtsaum und „Diamantring“; auch Emblem von Ergebnis und Lobby. */
+/** Verfinsterte Scheibe mit Lichtsaum und „Diamantring“; auch Emblem von Ergebnis. */
 const LIMB = `M0 ${-SUN - 7}A${SUN + 7} ${SUN + 7} 0 1 1 0 ${SUN + 7} ${SUN + 7} ${SUN + 7} 0 1 1 0 ${-SUN - 7}ZM-4 ${-SUN + 5}A${SUN - 1} ${SUN - 1} 0 1 0 -4 ${SUN + 3} ${SUN - 1} ${SUN - 1} 0 1 0 -4 ${-SUN + 5}Z`;
 const BEAD = `<g class="ta-bead" transform="translate(${polar(-0.78, SUN).map((v) => v.toFixed(1)).join(' ')}) rotate(12)"><path d="M0-74C4-12 12-4 74 0 12 4 4 12 0 74-4 12-12 4-74 0-12-4-4-12 0-74Z"/><circle r="11"/></g>`;
 const disc = () => `<circle class="ta-moon" r="${SUN}"/><path class="ta-crater" d="${moon()}"/><path class="ta-limb" d="${LIMB}"/>${BEAD}`;
@@ -88,17 +89,17 @@ export function eclipseEmblem(cls = ''): HTMLElement {
 }
 
 // ---- Einträge des Menüs (reine Logik, geprüft in tests/ui.menu.test.ts)
-export type EntryId = 'invite' | 'resume' | 'new' | 'coop' | 'load' | 'heroes' | 'settings' | 'guide';
+export type EntryId = 'invite' | 'resume' | 'new' | 'friends' | 'load' | 'heroes' | 'settings' | 'guide';
 /** `hero`: Name des Wanderers vor `sub`; nur er darf bei Platzmangel gekürzt werden */
-export interface Entry { id: EntryId; label: string; glyph: string; sub: string; hero?: string; main?: boolean; closed?: boolean }
-export interface MenuState { hero: { name: string; classId: ClassId; level: number } | null; count: number; invite: string | null; status: AccountStatus; /** vom Home-Bildschirm gestartet */ app: boolean }
+export interface Entry { id: EntryId; label: string; glyph: string; sub: string; hero?: string; main?: boolean; closed?: boolean; /** wartet auf dich */ count?: number }
+export interface MenuState { hero: { name: string; classId: ClassId; level: number } | null; count: number; invite: string | null; status: AccountStatus; /** vom Home-Bildschirm gestartet */ app: boolean; /** Freunde, die gerade da sind */ present?: number; /** Anfragen, Einladungen, Ungelesenes */ waiting?: number }
 /** Oben stehen immer zwei oder drei Einträge, unten eine Zeile mit zwei oder drei: So bleibt der Aufbau in jeder Lage derselbe. */
 export function menuEntries(s: MenuState): { big: Entry[]; small: Entry[] } {
   const closed = s.status === 'unavailable', invited = !!s.invite && !closed, c = s.hero, big: Entry[] = [], small: Entry[] = [];
-  if (invited) big.push({ id: 'invite', label: 'Einladung annehmen', glyph: 'duo', sub: `Code ${s.invite}. ${s.count ? 'Wähle' : 'Erstelle'} deinen Wanderer.`, main: true });
+  if (invited) big.push({ id: 'invite', label: 'Einladung annehmen', glyph: 'duo', sub: s.count ? 'Ein Freund wartet auf dich' : 'Erstelle deinen ersten Wanderer', main: true });
   if (c) big.push({ id: 'resume', label: 'Fortsetzen', glyph: 'campfire', hero: c.name, sub: `${(Classes.find(c.classId)?.name ?? '').replace(/^(Der|Die|Das) /, '')} · Level\u00a0${c.level}`, main: !invited });
   big.push({ id: 'new', label: 'Neues Spiel', glyph: 'star', sub: s.count ? 'Eigener Spielstand, alles von vorn' : 'Erstelle deinen ersten Wanderer', main: !c && !invited });
-  if (!invited) big.push({ id: 'coop', label: 'Gemeinsam', glyph: 'duo', sub: closed ? NO_SERVER : 'Für zwei bis vier Spieler', closed });
+  if (!invited) big.push({ id: 'friends', label: 'Freunde', glyph: 'duo', sub: closed ? NO_SERVER : s.waiting ? 'Es gibt Neues für dich' : s.present ? `${s.present} ${s.present === 1 ? 'Freund ist' : 'Freunde sind'} da` : 'Einladen und zusammen spielen', closed, count: s.waiting });
   // Die App vom Home-Bildschirm beginnt mit leerem Speicher, auch wenn in Safari schon ein Wanderer wartet.
   if (s.app && !s.count) big.push({ id: 'load', label: 'Spielstand laden', glyph: 'save', sub: 'Kopierten Stand aus Safari einfügen' });
   if (s.count) small.push({ id: 'heroes', label: 'Spielstände', glyph: 'character', sub: '' });
@@ -110,7 +111,7 @@ export function menuEntries(s: MenuState): { big: Entry[]; small: Entry[] } {
 const SCENE_CALLS = 6;
 /** Von Hand weggetippt: Bis zum nächsten Start erscheint kein weiterer Hinweis. An derselben Stelle sähe er aus wie ein Kreuz ohne Wirkung. */
 let tipsClosed = false;
-/** Erst so lange sichtbar gilt der Hinweis beim Weitergehen als gelesen; beim Start führt der Weg oft sofort in den Raum zurück. */
+/** Erst so lange sichtbar gilt der Hinweis beim Weitergehen als gelesen; beim Start führt der Weg oft sofort ins Spiel zurück. */
 const TIP_READ_MS = 1500;
 
 /** Zugang, Wortmarke und Hinweis behalten ihr Element; nur das Menü wird neu gezeichnet, und auch das nur, wenn sich etwas darin ändert. */
@@ -118,14 +119,13 @@ export function titleScreen(ui: Ui): View {
   const { app } = ui, access = accessArea(ui), nav = h('nav.menu', { 'aria-label': 'Hauptmenü' }), slot = h('div.title-slot'), here = env();
   const el = h('div.screen.title', titleArt(), h('div.title-body', access.el, h('div.title-mark', wordmark()), nav, slot)); let seen = 0;
   ui.render.setBackdrop({ kind: 'title' }); if (!app.invite) app.prolog?.prepare(); // angefangener Wanderer: Der Film steht bereit, wenn er weiterspielt
-  const coop = () => { if (!app.character) { ui.toast('Dafür brauchst du erst einen Wanderer.'); createFrom(app, 'coop'); } else app.go('lobby'); };
   const act: Record<EntryId, () => void> = {
-    /** Mit Einladung: erst den Wanderer wählen oder erstellen, dann führt jene Ansicht in die Lobby. */
-    invite: () => void together(ui, () => app.go(app.profile.characters.length ? 'select' : 'create')), coop: () => void together(ui, coop),
+    /** Mit Einladung: Wer noch keinen Wanderer hat, erstellt erst einen; danach löst jene Ansicht den Link ein. */
+    invite: () => (app.profile.characters.length ? void followInvite(ui) : app.go('create')), friends: () => ui.open('friends'),
     resume: () => app.setOut(), new: () => app.go('create'), load: () => ui.open('settings', 'save'), heroes: () => app.go('select'), settings: () => ui.open('settings'), guide: () => ui.open('guide'),
   };
   const entry = (e: Entry) => h('button.menu-entry', { type: 'button', class: `${e.main ? 'main' : ''}${e.closed ? ' acc-locked' : ''}`, disabled: e.closed, 'data-autofocus': !!e.main, 'data-fk': e.label, onclick: () => { ui.click(); act[e.id](); } },
-    icon(e.glyph), h('span', h('b', e.label), e.hero ? h('small.menu-hero', h('span', e.hero), h('span', `\u00a0· ${e.sub}`)) : e.sub ? h('small', e.sub) : null));
+    icon(e.glyph), h('span', h('b', e.label), e.hero ? h('small.menu-hero', h('span', e.hero), h('span', `\u00a0· ${e.sub}`)) : e.sub ? h('small', e.sub) : null), e.count ? h('b.badge', { 'aria-label': `${e.count} neu` }, e.count > 99 ? '99' : e.count) : null);
   // ---- Einmaliger Hinweis: Er gilt als gelesen, sobald er weggetippt oder das Titelblatt verlassen wird.
   let tip: ReturnType<typeof titleTip> = null, tipKey = '', gone = false, tipAt = 0;
   const drawTip = () => {
@@ -137,13 +137,13 @@ export function titleScreen(ui: Ui): View {
   };
   let drawn = '';
   const draw = () => {
-    drawTip(); const c = app.character, m = menuEntries({ hero: c && { name: c.name, classId: c.classId, level: c.level }, count: app.profile.characters.length, invite: app.invite, status: app.account.state.status, app: here.app }), key = JSON.stringify(m); if (key === drawn) return; drawn = key;
+    drawTip(); const c = app.character, m = menuEntries({ hero: c && { name: c.name, classId: c.classId, level: c.level }, count: app.profile.characters.length, invite: app.invite, status: app.account.state.status, app: here.app, present: presentFriends(app.social.state.friends), waiting: socialBadge(app.social) }), key = JSON.stringify(m); if (key === drawn) return; drawn = key;
     redraw(nav, [...m.big.map(entry), h('div.menu-minor', m.small.map(entry))]);
   };
-  draw();
+  draw(); const offSocial = app.social.on('change', draw);
   return {
     el, update: () => { draw(); access.update(); }, back: () => true,
-    dispose: () => { gone = true; access.dispose(); if (tip && performance.now() - tipAt > TIP_READ_MS) markTip(app, tip); },
+    dispose: () => { gone = true; access.dispose(); offSocial(); if (tip && performance.now() - tipAt > TIP_READ_MS) markTip(app, tip); },
     frame: () => { if (seen < 0) return; seen = ui.render.perf.drawCalls >= SCENE_CALLS ? seen + 1 : 0; if (seen > 20) { seen = -1; el.classList.add('has-scene'); } },
   };
 }

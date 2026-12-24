@@ -8,7 +8,7 @@ import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { PASSWORD, buildAll, game, launch, steps, until, wait } from './spielserver.mjs';
+import { PASSWORD, buildAll, depart, game, launch, steps, together, until, wait } from './spielserver.mjs';
 
 const args = process.argv.slice(2), arg = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null), only = arg('--nur'), log = arg('--protokoll'), viewport = args.includes('--quer') ? { width: 852, height: 393 } : { width: 393, height: 800 }, out = {};
 const s = steps(900, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])); // nur eigene Kindprozesse
@@ -58,7 +58,7 @@ async function windows(p, name) {
 let code = 0, server = null, g = null;
 try {
   if (only !== 'koop') { server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'silent' }); await server.listen(); }
-  const local = () => `http://127.0.0.1:${server.httpServer.address().port}/`, woods = (p) => p.evaluate(() => { const a = window.__app; if (!a.character) a.createCharacter('Nyxa', 'shade'); a.profile.story.unlockedRegions = ['woods']; a.startExpedition('woods', 'wanderer'); });
+  const local = () => `http://127.0.0.1:${server.httpServer.address().port}/`, woods = async (p) => { await p.evaluate(() => { const a = window.__app; if (!a.character) a.createCharacter('Nyxa', 'shade'); a.profile.story.unlockedRegions = ['woods']; a.startExpedition('woods', 'wanderer'); }); await until(p, () => window.__app.screen === 'game' && !!window.__app.session); }; // auf belegten Rechnern lädt die Karte länger
   if (!only || only === 'takt') {
     // Gemerkte Senkung: gilt der Welt, nicht dem leichten Menü. Von Hand ist Hoch schärfer als Mittel.
     let p = await open(local(), undefined, { low: true }); await wait(3000); const m = await now(p); assert.equal(m.tier, 'low'); assert.ok(m.ratio >= 2, `Hauptmenü nach gemerkter Stufe Niedrig mit ${m.ratio.toFixed(2)} Pixeln je Punkt`);
@@ -80,10 +80,7 @@ try {
   if (!only || only === 'koop') {
     await buildAll(args.includes('--fertig')); g = await game(); await g.start();
     const mk = async (name, cls) => { const p = await open(`${g.url}?debug`, name); await until(p, () => window.__app.account.state.status !== 'checking'); const r = await p.evaluate(([n, w]) => window.__app.account.register(n, w), [name, PASSWORD]); assert.ok(r.ok, r.message); await p.evaluate(([n, k]) => window.__app.createCharacter(n, k), [name, cls]); return p; };
-    const A = await mk('Astra', 'guardian'), B = await mk('Boreas', 'arcanist'); await A.evaluate(() => { window.__app.go('lobby'); window.__app.hostCoop(); }); await until(A, () => window.__app.lobby.status === 'waiting');
-    await B.evaluate((c) => { window.__app.go('lobby'); window.__app.joinCoop(c); }, await A.evaluate(() => window.__app.lobby.code)); await until(A, () => window.__app.lobby.players.length === 2); await B.evaluate(() => window.__app.setReady(true)); await until(A, () => window.__app.lobby.players.every((q) => q.local || q.ready));
-    await A.evaluate(() => window.__app.enterHub()); const both = (r) => window.__app.screen === 'game' && window.__app.session?.state.spec.regionId === r && window.__app.session.state.actors.filter((a) => a.kind === 'player').length === 2; for (const p of [A, B]) await until(p, both, 'hub');
-    await until(A, () => window.__app.lobby.players.every((q) => q.inWorld)); await A.evaluate(() => window.__app.startExpedition('woods', 'wanderer')); for (const p of [A, B]) await until(p, both, 'woods'); await g.act({ do: 'calm' }); s.ok('Zu zweit im Wald');
+    const A = await mk('Astra', 'guardian'), B = await mk('Boreas', 'arcanist'); await together([A, B]); await depart([A, B]); await g.act({ do: 'calm' }); s.ok('Zu zweit im Wald');
     await boon(A, () => g.act({ do: 'boon', name: 'Astra' }), 'Zu zweit'); await windows(A, 'Zu zweit'); await A.context().close(); await B.context().close();
   }
   assert.deepEqual(errors, []);

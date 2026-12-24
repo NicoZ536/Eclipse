@@ -10,7 +10,7 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
-import { PASSWORD, buildAll, devices, game, steer, until, wait } from './spielserver.mjs';
+import { PASSWORD, buildAll, depart, devices, game, steer, together, until, wait } from './spielserver.mjs';
 
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
 const dist = resolve(opt('dist', 'dist')), SLOW = +opt('drossel', '4'), SEC = +opt('sek', '4'), ALL = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'boss', 'hub', 'boni'], scenes = opt('szenen', ALL.join()).split(','), profile = opt('profil', ''), shots = opt('bild', '');
@@ -111,18 +111,16 @@ function brawl() {
   const act = (i, s, n) => { const me = s.state.actors.find((x) => x.id === s.localId); if (!me) return; let t = null, bd = 1e9; for (const f of s.state.actors) if (f.team === 'foes' && !f.dead) { const d = Math.hypot(f.x - me.x, f.z - me.z); if (d < bd) { bd = d; t = f; } } if (t) { i.aimX = t.x; i.aimZ = t.z; i.targetId = t.id; } i.mx = Math.sin(n / 45 + s.localId) * 0.8; i.mz = Math.cos(n / 45 + s.localId) * 0.8; i.buttons = [1, 1, 0, 16, 1, 32, 0, 64, 1, 128, 256, 4][Math.floor(n / 9) % 12]; };
   const P = window.__probe; if (!P) { window.__act = act; return; } P.session(); P.act = (s, i, n) => act(i, s, n);
   // Empfang läuft zwischen den Bildern und steht darum in einem eigenen Posten
-  const t = window.__app.coop.t; P.net = []; for (const k of ['onFast', 'onReliable']) { const f = t[k].bind(t); t[k] = (m) => { const from = performance.now(); f(m); if (P.on) P.net.push([performance.now() - from, m.length]); }; }
+  const t = window.__app.line.t; P.net = []; for (const k of ['onFast', 'onReliable']) { const f = t[k].bind(t); t[k] = (m) => { const from = performance.now(); f(m); if (P.on) P.net.push([performance.now() - from, m.length]); }; }
 }
-/** Vier Spieler im selben Raum am echten Dienst; gemessen wird das Gerät der Leitung, die anderen zeichnen nicht. */
+/** Vier Spieler in einer Mission am echten Dienst; gemessen wird das Gerät des Ersten, die anderen zeichnen nicht. */
 async function coop() {
   await buildAll(a.includes('--fertig')); const g = await game(); await g.start(); let fill, busy = false;
   try {
     const join = async (p, name, cls) => { const r = await p.evaluate(([n, w]) => window.__app.account.register(n, w), [name, PASSWORD]); if (!r.ok) throw new Error(r.message); await p.evaluate(([n, c]) => window.__app.createCharacter(n, c), [name, cls]); };
     await phone(`${g.url}?debug`, { 'x-forwarded-for': '10.0.0.99' }); const d = devices(browser, g, '/'), mates = []; await until(page, () => window.__app.account.state.status !== 'checking'); await join(page, 'Astra', 'guardian');
-    await page.evaluate(() => { window.__app.go('lobby'); window.__app.hostCoop(); }); await until(page, () => window.__app.lobby.status === 'waiting'); const code = await page.evaluate(() => window.__app.lobby.code);
-    for (const [n, c] of [['Boreas', 'arcanist'], ['Cyra', 'shade'], ['Doran', 'soulcaller']]) { const p = await d.device(n); await p.evaluate(() => { window.__app.render.frame = () => {}; }); await join(p, n, c); await p.evaluate((x) => { window.__app.go('lobby'); window.__app.joinCoop(x); }, code); mates.push(p); await until(page, (k) => window.__app.lobby.players.length === k, mates.length + 1); await p.evaluate(() => window.__app.setReady(true)); }
-    await until(page, () => window.__app.lobby.players.filter((p) => !p.local).every((p) => p.ready)); await page.evaluate(() => window.__app.enterHub()); const four = (r) => window.__app.screen === 'game' && window.__app.session?.state.spec.regionId === r && window.__app.session.state.actors.filter((x) => x.kind === 'player').length === 4 && window.__app.lobby.players.every((p) => p.inWorld);
-    for (const p of [page, ...mates]) await until(p, four, 'hub'); await page.evaluate(() => window.__app.startExpedition('woods', 'wanderer')); for (const p of [page, ...mates]) await until(p, four, 'woods'); await g.act({ do: 'calm' }); await g.act({ do: 'gather', name: 'Astra' });
+    for (const [n, c] of [['Boreas', 'arcanist'], ['Cyra', 'shade'], ['Doran', 'soulcaller']]) { const p = await d.device(n); await p.evaluate(() => { window.__app.render.frame = () => {}; }); await join(p, n, c); mates.push(p); }
+    await together([page, ...mates]); await depart([page, ...mates]); await g.act({ do: 'calm' }); await g.act({ do: 'gather', name: 'Astra' });
     for (const p of mates) { await steer(p); await p.evaluate(brawl); } await page.evaluate(brawl); const top = async () => { if (busy) return; busy = true; await g.act({ do: 'horde', count: 22 }).catch(() => {}); busy = false; }; await top(); fill = setInterval(top, 400);
     const r = await measure('koop'), n = await page.evaluate(() => { const s = window.__app.session.state.actors; return { helden: s.filter((x) => x.kind === 'player').length, gegner: s.filter((x) => x.team === 'foes' && !x.dead).length, net: window.__probe.net }; }), ms = n.net.map((x) => x[0]);
     errors.push(...d.errors); return { ...r, helden: n.helden, gegner: n.gegner, empfang: { zahl: ms.length, KB: r1(sum(n.net.map((x) => x[1])) / 1024), mittel: +(sum(ms) / (ms.length || 1)).toFixed(2), p99: r1(q(ms, 0.99)), max: r1(Math.max(0, ...ms)) } };

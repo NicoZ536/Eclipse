@@ -14,6 +14,8 @@ import { moveActors, isFree, pathClear } from './movement';
 import { generateLevel } from './world/generator';
 import { updateDirector, initDirector, scaleEnemy } from './world/director';
 import { rescaleParty } from './world/leave';
+import { isWin } from './world/quiet';
+import { welcomePlayer } from './world/join';
 import { updateInteractables } from './world/interactables';
 import { controlPlayers } from './combat/control';
 import { runAI } from './ai';
@@ -149,16 +151,19 @@ export class World {
     return a;
   }
 
-  addPlayer(raw: PlayerSetup): Actor {
+  /** `tint`: Farbsatz, der gleiche Klassen unterscheidet (SOCIAL, contracts/social) */
+  addPlayer(raw: PlayerSetup, tint: 0 | 1 | 2 | 3 = 0): Actor {
     const setup = takeSetup(raw);
     // Zwei Reihen zu zwei, die zweite hinter der ersten
     const k = this.players.length, back = Math.floor(k / 2) * (Math.cos(this.map.spawn.facing) > 0 ? -1.4 : 1.4), at = this.freeSpot(this.map.spawn.x + (k % 2) * 1.4, this.map.spawn.z + back, 0.5);
-    const a = this.make({ kind: 'player', team: 'heroes', defId: setup.classId as ClassId, name: setup.name, level: setup.level, stats: structuredClone(setup.stats), setup, look: setup.look, potions: setup.potions, x: at.x, z: at.z, facing: this.map.spawn.facing, maxPoise: 60, poise: 60 });
+    const a = this.make({ kind: 'player', team: 'heroes', defId: setup.classId as ClassId, name: setup.name, level: setup.level, stats: structuredClone(setup.stats), setup, look: setup.look, potions: setup.potions, x: at.x, z: at.z, facing: this.map.spawn.facing, maxPoise: 60, poise: 60, ...(tint ? { tint } : {}) });
     this.inputs.set(a.id, emptyInput());
     this.lootOf(a.id); this.state.run.boons[a.id] = [];
     recomputeStats(this, a); a.hp = a.stats.maxHp; a.energy = a.stats.maxEnergy; a.stamina = a.stats.maxStamina;
     return a;
   }
+  /** Jemand kommt mitten in der Mission dazu und erscheint neben `beside`. Ab jetzt gilt alles für die größere Gruppe (world/join). Ob gerade Ruhe ist, prüft der Aufrufer (world/quiet). */
+  join(raw: PlayerSetup, beside: number, tint: 0 | 1 | 2 | 3 = 0): Actor { const from = this.players.length, a = this.addPlayer(raw, tint); welcomePlayer(this, a, beside, from); return a; }
   /** Übernimmt geänderte Ausrüstung/Talente eines Spielers, Lebensanteil bleibt erhalten. */
   updateSetup(playerId: number, raw: PlayerSetup) {
     const a = this.actor(playerId); if (!a || a.kind !== 'player' || !raw || typeof raw !== 'object') return;
@@ -305,7 +310,7 @@ export class World {
       const last = (this.mem.pings ??= {}) as Record<number, number>, now = this.state.time; if (now - (last[playerId] ?? -1) < 0.3) return; last[playerId] = now;
       this.emit({ type: 'ping', playerId, x: clamp(c.x, 0, this.map.w), z: clamp(c.z, 0, this.map.h) });
     }
-    else if (c.cmd === 'abandon') this.endRun(false);
+    else if (c.cmd === 'abandon') this.endRun(isWin(this.state.run));
     else if (c.cmd === 'dialog' && typeof c.dialogId === 'string' && typeof c.option === 'string') {
       const ph = this.state.run.phase; if (ph !== 'hub' && ph !== 'active') return; // nach Laufende ändert keine späte Antwort mehr das Ergebnis
       const key = `${playerId}:${c.dialogId}`; const d = this.mem.dialogs?.[key];

@@ -133,3 +133,15 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
     autoSalvaged: scrap.length, goals: goals.map((g) => g.id), ...(worn.length ? { itemsWorn: structuredClone(worn) } : {}), ...(scrap.length ? { salvagedItems: scrap, salvageGain: gain } : {}), ...(lostHost ? { disconnected: true } : {}), ...(quest ? { quest } : {}),
   };
 }
+
+// ---------------------------------------------------------------- Umzug auf den Server
+/** Der offene Lauf gehört jetzt dem Server oder ist abgerechnet: Er steht nicht mehr im Stand und kann nie wieder gebucht werden. Server und Browser rufen dasselbe. */
+export function releaseRun(p: ProfileSave): void { if (!p.openRun) return; p.lastRun = p.openRun.id; delete p.openRun; }
+/**
+ * Beim Laden liegt ein offener Lauf im Stand: Was gilt? `answer` ist die Auskunft von `GET expedition`, null = der Server war nicht zu erreichen.
+ *  - none: kein offener Lauf · book: der Browser rechnet ab wie immer · server: Der Server hat ihn übernommen, `releaseRun` rufen und dessen Abrechnung abwarten
+ *  - ask: Er wurde übergeben, aber niemand weiß, ob das ankam. Liegen lassen und später fragen; bis dahin nichts buchen und nichts Neues beginnen, das ihn überschriebe.
+ */
+export function openRunRule(p: ProfileSave, answer: { known: boolean } | null): 'none' | 'book' | 'server' | 'ask' {
+  const r = p.openRun; if (!r) return 'none'; if (p.lastRun === r.id) return 'server'; if (!r.handed) return 'book'; return answer ? (answer.known ? 'server' : 'book') : 'ask';
+}

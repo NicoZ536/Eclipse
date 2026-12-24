@@ -7,6 +7,7 @@ import { angleTo, dist } from '../../core/math';
 import { armorFactor, healActor } from '../../sim/combat/damage';
 import { fv, mulEffects } from '../../sim/combat/effects';
 import { burst, callSpirit, field, reduceCooldowns, spiritsOf, foesNear } from '../../sim/combat/kit';
+import { gaveStatus } from '../../sim/combat/status';
 import { hitShape } from '../../sim/combat/shapes';
 import { isGroup } from '../../sim/party';
 import { effect } from './build';
@@ -80,7 +81,7 @@ effect(
         if (t.team === a.team) continue;
         const m = t.mem.lgEmber as { by: number; stacks: number; tick: number } | undefined;
         if (t.dead) { if (m?.by === a.id && tick - m.tick <= 1) spreadBurn(w, a, t, m.stacks); continue; }
-        const s = t.statuses.find((x) => x.id === 'burn' && x.srcId === a.id);
+        const s = gaveStatus(w, t, 'burn', a.id) ? t.statuses.find((x) => x.id === 'burn') : undefined;
         if (s) t.mem.lgEmber = { by: a.id, stacks: s.stacks, tick };
       }
     } },

@@ -32,9 +32,9 @@ export class Titles implements HudPart {
   get showing() { return !!this.cur && this.t <= this.cur.time - 0.35; }
   /** Der Ortsname steht im Bild: Randmarken treten solange zurück */
   get naming() { return !!this.cur && this.t <= this.cur.time - 0.35 && this.cur.el.classList.contains('region'); }
-  /** Liefert false, wenn dieselbe Zuflucht nur neu aufgebaut wurde (Ausbau, anderer Begleiter): Dann entfällt der Titel. */
+  /** Liefert false, wenn derselbe Ort nur neu aufgebaut wurde (Ausbau, anderer Begleiter, Mission zieht zum Server um): Dann entfällt der Titel. */
   region(f: HudFrame): boolean {
-    const r = Regions.find(f.s.state.run.regionId), run = f.s.state.run; if (!r) return true; const rebuilt = left.region === r.id && run.phase === 'hub' && performance.now() - left.at < 1500, again = rebuilt || run.time > 20; this.here = r.id;
+    const r = Regions.find(f.s.state.run.regionId), run = f.s.state.run; if (!r) return true; const rebuilt = left.region === r.id && performance.now() - left.at < 1500, again = rebuilt || run.time > 20; this.here = r.id;
     if (!again && f.s.map.scene) this.show('region', 4.6, 2, h('h2', 'Die alte Straße'), h('div.zone-rule', h('i')), h('p', 'Mitten in der Nacht')); else if (!again) this.show('region', 4.6, 2, h('h2', r.name), h('div.zone-rule', h('i')), h('p', run.phase === 'hub' ? r.subtitle : run.quest ? questTitle(run.quest.id) : `${r.subtitle} · ${DIFFICULTY_NAME[run.difficulty]}`)); this.rooms = run.discovered.length; return !rebuilt;
   }
   private here = '';

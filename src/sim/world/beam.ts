@@ -134,6 +134,13 @@ export const heatOf = (a: Actor): number => (a.mem.sun as number | undefined) ??
 export const heatStageOf = (a: Actor): number => Math.floor(heatOf(a) / 20 + 1e-6);
 /** Verändert die Hitze um `by` Punkte (100 = Stufe 5): Gegner erhitzen, Wasser kühlt. Begleiter führen sie mit, damit sie wie Spieler Schatten suchen, leiden aber nicht. */
 export function addHeat(w: World, a: Actor, by: number) { if (a.team !== 'heroes' || !w.isAlive(a) || (by < 0 && !a.mem.sun)) return; a.mem.sun = Math.max(0, Math.min(100, heatOf(a) + by)); if (a.kind === 'player') show(w, a); }
+/** Hitze und die Regel dazu ziehen mit um, wenn die Mission auf den Server wechselt (./handover) */
+export const giveHeat = (w: World, a: Actor) => ({ sun: Math.round(heatOf(a)), cool: (a.mem.heatRate ?? 1) < 1, cranks: w.state.run.cranks ?? 0, scorched: !!w.state.run.scorched });
+export function takeHeat(w: World, a: Actor, raw: Record<string, unknown>, time: number) {
+  const n = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0);
+  a.mem.sun = n(raw.sun, 100); if (raw.cool === true) a.mem.heatRate = COOLER; const cranks = Math.floor(n(raw.cranks, 5 + time / 2)); if (cranks) w.state.run.cranks = cranks; if (raw.scorched === true) w.state.run.scorched = true;
+}
+/** So viel langsamer steigt die Hitze, wenn etwas dagegen hilft (Brunnen, Kopftuch) */ export const COOLER = 0.6;
 /** Kühlt sofort ganz ab (Brunnen). */
 export const coolDown = (w: World, a: Actor) => addHeat(w, a, -100);
 /** Der Zustand trägt die Stufe; seine Zeit steht still wie bei der Kälte. */

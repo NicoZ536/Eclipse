@@ -49,7 +49,7 @@ export function drive(w: World, p: Actor, o: BotOpts = {}) {
   }
   const ord = o.orders === false ? null : currentOrder(w); let bound = false;
   if (ord?.kind === 'near') { const q = w.players.find((h) => h !== p && w.isAlive(h) && h.id < p.id); if (q && dist(p.x, p.z, q.x, q.z) > ord.r * 0.6) { go(q.x, q.z, 1); return; } }
-  if (ord && (ord.kind === 'hold' || ord.kind === 'safe')) { const pt = ord.kind === 'hold' && w.players.length > 2 ? postOf(w, p, ord.points.filter((q) => !q.done)) : ord.points.filter((q) => !q.done).filter((q, i, l) => ord.kind === 'safe' || l.length < 2 || !w.players.some((h) => h !== p && w.isAlive(h) && h.id < p.id && dist(h.x, h.z, q.x, q.z) <= dist(h.x, h.z, l[1 - i]!.x, l[1 - i]!.z)))
+  if (ord && (ord.kind === 'hold' || ord.kind === 'safe')) { const pt = ord.kind === 'hold' && w.players.length > 2 ? postOf(w, p, ord.points.filter((q) => !q.done)) : ord.points.filter((q) => !q.done).filter((q, i, l) => ord.kind === 'safe' || l.length !== 2 || !w.players.some((h) => h !== p && w.isAlive(h) && h.id < p.id && dist(h.x, h.z, q.x, q.z) <= dist(h.x, h.z, l[1 - i]!.x, l[1 - i]!.z)))
     .sort((x, y) => dist(p.x, p.z, x.x, x.z) - dist(p.x, p.z, y.x, y.z))[0]; if (pt) { go(pt.x, pt.z, pt.r * 0.35); bound = true; if (dist(p.x, p.z, pt.x, pt.z) > pt.r * 0.8) return; } }
   // Partner aufheben, wenn kein Gegner direkt daneben steht
   const down = w.heroes.find((h) => h.kind === 'player' && h !== p && h.downed && !h.dead), helps = !!down && (w.players.length < 3 || w.players.filter((h) => w.isAlive(h) && dist(h.x, h.z, down.x, down.z) < dist(p.x, p.z, down.x, down.z)).length < 2); if (!bound && down && helps) { go(down.x, down.z, 1.6); if (dist(p.x, p.z, down.x, down.z) < 2) inp.buttons |= BTN.interact; return; }

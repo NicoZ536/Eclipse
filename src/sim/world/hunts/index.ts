@@ -33,7 +33,7 @@ const spare = (r: MapRoom) => (r.type === 'path' || r.type === 'treasure' || r.t
 
 /** Beginnt, sobald der erste Spieler da ist: Vorher kennt die Welt keine Wahl. */
 function begin(w: World) {
-  w.mem.huntReady = true; if (w.players.some((p) => storyOf(w, p.id).has('links_1'))) w.mem.soldiers = true; /* siehe encounters: compose */ initJobs(w); const id = chosenHunt(w); if (!id) return; const def = CAPTAINS[id];
+  w.mem.huntReady = true; if (w.players.some((p) => storyOf(w, p.id).has('links_1'))) w.mem.soldiers = true; /* siehe encounters: compose */ initJobs(w); const id = chosenHunt(w); if (!id || w.state.run.hunted /* vor einem Umzug beendet */) return; const def = CAPTAINS[id];
   const seen = w.mem.spawned as Record<number, boolean>, open = w.map.rooms.filter((r) => free(r) && !seen[r.id]); if (open.length < 3) open.push(...w.map.rooms.filter((r) => spare(r) && !seen[r.id]).sort((a, b) => b.r - a.r).slice(0, 3 - open.length)); open.sort((a, b) => a.depth - b.depth); if (open.length < 2) return;
   // Lager in der zweiten Hälfte des Wegs, Versteck weit davon entfernt; Spuren davor
   const late = open.slice(Math.floor(open.length / 2)).filter((r) => r.r >= 8), camp = w.rng.pick(late.length ? late : open.slice(1)), rest = open.filter((r) => r !== camp && r.r >= 8), pool = rest.length ? rest : open.filter((r) => r !== camp);

@@ -5,6 +5,7 @@ import { TAU, dist } from '../../core/math';
 import type { World } from '../../sim/World';
 import { dropForAll, eliteMods, giveXp, runEffect, spawnChest, startFight, storyAll } from '../../sim/world/api';
 import { aimBeam, inBeam, isLit, standsLit } from '../../sim/world/beam';
+import { flag } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import { BACK } from '../../sim/world/gen/canvas';
 import { IN, fresh, lampLight, lever, middle, near, sunny, tell, toward, towerLit } from './light';
@@ -27,6 +28,7 @@ const gorgeDeals = ({ w, i }: Ctx): Deal[] => fresh([
 ]);
 addEvent({
   id: 'light_gorge', name: 'Der Hohlweg', room: 'event', weight: 2 * 9, regions: IN,
+  keep: { /* die Krüge stehen wieder am Anfang */ },
   place(s, x) {
     s.paint(2, GROUND.slab, 0.6); centerpiece(s, 'brass_lamp', 0, { scale: 1.6, light: false }); const far = x.at(toward(s, x) + Math.PI, Math.min(4.8, x.room.r - 3.4)); far.paint(1.6, GROUND.slab, 0.5);
     s.thing('event', 0, 0, { prompt: 'Die große Lampe ansehen', hold: 0.4, radius: 1, data: { event: 'light_gorge', from: [far.x, far.z] } }); for (const [a, d] of [[BACK, 3], [BACK + 2.3, 3.6], [BACK - 2.3, 3.6]] as const) x.at(a, d).put('wind_stone', 0, 0, 0, { tall: true, onLane: true, scale: 1 }); s.put('barrel', 1.6, -0.6); s.put('crate', -1.6, -0.7);
@@ -69,6 +71,7 @@ const statueDeals = ({ w, i }: Ctx): Deal[] => fresh([
 ]);
 addEvent({
   id: 'light_statue', name: 'Das schlafende Standbild', room: 'event', weight: 2 * 9, regions: IN, lock: true,
+  keep: { /* es schläft wieder */ },
   place(s, x) { s.paint(3, GROUND.slab, 0.6); centerpiece(s, 'buried_colossus'); s.thing('event', 0, 0, { prompt: 'Das Standbild ansehen', hold: 0.5, radius: 2.3, data: { event: 'light_statue' } }); lever(s, 3, 1.4, sunny(s, x, 1.6)); s.put('brass_lamp', -2.9, 0.4, 0, { light: false }); s.put('bones', 2.2, 2); },
   canUse: (_w, i) => i.state === 0 || (i.state === 1 && !i.data.awake),
   use(w, i, a) {
@@ -92,6 +95,7 @@ const storeDeals = ({ w, i }: Ctx): Deal[] => fresh([
 ]);
 addEvent({
   id: 'light_stores', name: 'Kasimirs Vorräte', room: 'event', weight: 2 * 9, regions: IN,
+  keep: { all: { cut: flag, done: flag } },
   place(s, x) { const m = sunny(s, x); m.paint(2.4, GROUND.dirt, 0.8); centerpiece(m, 'crate', 0.3, { scale: 1.5 }); m.thing('event', 0, 0, { prompt: 'Die Vorräte ansehen', hold: 0.5, radius: 1.1, data: { event: 'light_stores' } }); m.put('barrel', 1.2, -0.3, 0, { onLane: true }); m.put('crate', -1.1, -0.4, 0.8, { onLane: true }); lever(s, -2.7, 0.2, m); s.put('banner', 1.4, -1); s.put('weapon_rack', 2.5, -0.6, -0.4); s.put('dune_tent', 0, -1.4); },
   canUse: (_w, i) => i.state === 0,
   use(w, i, a) { const c = { w, a, i }; offer(c, { text: 'Hier lagern Essen, Öl und Eisen für Kasimir, den letzten Hauptmann von Karhaz. Er will in der Wüste eine neue Kette für die Sonne schmieden. Ohne diese Vorräte fehlt ihm die Kraft dafür.', deals: storeDeals(c), decline: 'Weitergehen' }); },
@@ -112,6 +116,7 @@ const chainDeals = ({ w, i }: Ctx): Deal[] => fresh([
 ]);
 addEvent({
   id: 'light_chain', name: 'Der Kettenrest', room: 'event', weight: 2 * 9, regions: IN,
+  keep: { own: { done: flag } },
   place(s, x) { const m = sunny(s, x); m.paint(2.4, GROUND.corrupted, 0.8); centerpiece(m, 'chain_pillar'); m.thing('event', 0, 0, { prompt: 'Den Kettenrest untersuchen', hold: 0.5, radius: 1.1, data: { event: 'light_chain' } }); lever(s, 2.7, 0.2, m); s.put('rubble', -1.4, -0.7); s.put('blind_mirror', 0.6, -1.1); },
   canUse: (_w, i) => i.state === 0,
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast dir schon ein Stück genommen.')) offer(c, { text: 'Hier steckt ein Rest der Kette, mit der Karhaz die Sonne gefangen hat. Er hält in der ganzen Wüste die Nacht fest. Starkes Licht macht ihn brüchig. Eine Kurbel steht gleich daneben.', deals: chainDeals(c), decline: 'Nichts tun' }); },
@@ -135,6 +140,7 @@ const pierDeals = ({ w, i }: Ctx): Deal[] => fresh([
 ]);
 addEvent({
   id: 'light_pier', name: 'Nesrins alter Steg', room: 'event', weight: 2 * 9, regions: IN,
+  keep: { /* die Lichtzeichen beginnen von vorn */ },
   place(s, x) { const m = sunny(s, x); m.paint(2.2, GROUND.wood, 0.4); centerpiece(m, 'brass_lamp', 0, { scale: 1.4, light: false }); m.thing('event', 0, 0, { prompt: 'Die Lampe am Steg ansehen', hold: 0.4, radius: 0.9, data: { event: 'light_pier' } }); s.paint(1.8, GROUND.wood, 0.4); s.put('boat_wreck', 0.4, -0.6, 0.5); s.put('mooring', -1.9, 0.3); s.put('mooring', 2.3, 0.6); },
   canUse: (_w, i) => i.state < 2,
   use(w, i, a) {

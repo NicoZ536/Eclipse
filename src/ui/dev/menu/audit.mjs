@@ -46,7 +46,7 @@ export function audit() {
     for (const q of col.slice(1)) if (q.r.top > col[0].r.bottom - 2 && Math.abs(q.i.left + q.i.width / 2 - col[0].i.left - col[0].i.width / 2) > 1) add(`Zeichen außer Flucht: ${name(q.e)}`);
   }
   // Breite Blöcke einer Ansicht halten links und rechts denselben Abstand (Telefone sind auf beiden Seiten gleich ausgespart)
-  for (const e of top.querySelectorAll('.screen>*,.window,.window>*,.ask,.lobby-body>*,.title-body>*')) {
+  for (const e of top.querySelectorAll('.screen>*,.window,.window>*,.ask,.title-body>*')) {
     if (!shown(e)) continue; const r = e.getBoundingClientRect(), s = getComputedStyle(e), up = e.parentElement.getBoundingClientRect(); if (s.position === 'absolute' || r.width < W * 0.8 || r.left < up.left - 1) continue;
     if (Math.abs(r.left - (W - r.right)) > 2) add(`ungleiche Ränder ${Math.round(r.left)}/${Math.round(W - r.right)}: ${name(e)}`);
   }
