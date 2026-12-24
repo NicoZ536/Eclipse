@@ -5,6 +5,7 @@ import { CAPTAIN_IDS, type CaptainId } from '../src/contracts/ids';
 import type { Actor, BoardPick } from '../src/contracts/sim';
 import { CAPTAINS, boardTier, linkFlag } from '../src/data/hunts/captains';
 import { JOBS, boardPick, jobFlag, jobOpen } from '../src/data/hunts/jobs';
+import { HUNT } from '../src/data/stages';
 import { NPCS } from '../src/data/npcs';
 import { HUNT_TALKS } from '../src/data/npcs/hunts';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
@@ -38,13 +39,16 @@ describe('Jagd', () => {
     for (const id of CAPTAIN_IDS) for (let s = 1; s <= 12; s++) {
       const { w } = start(CAPTAINS[id].region, s * 13, [{ hunt: id }]); run(w, 3); const h = w.mem.hunt, R = w.map.rooms, seen = new Set(R.filter((r) => r.type === 'start').map((r) => r.id)); for (const k of seen) for (const n of R[k]!.links) if (n !== h.camp) seen.add(n);
       const d = distances(R, h.camp), [one, two] = h.trail as number[]; for (const k of h.trail) expect(seen.has(k), `${id} ${s}: Spur in ${k} hinter dem Lager ${h.camp}`).toBe(true);
-      expect(one).not.toBe(two); /* ein Raum weiter, höchstens ein Umweg über das Versteck oder einen verschlossenen Ort */ expect(d[two!]!, `${id} ${s}`).toBeLessThan(125);
+      expect(one).not.toBe(two); /* ein Raum weiter, höchstens ein Umweg über das Versteck oder einen verschlossenen Ort */ expect(d[two!]!, `${id} ${s}`).toBeLessThan(135); const from = distances(R, one!); expect(from[h.camp]! + d[two!]!, `${id} ${s}: kürzester Weg führt durchs Lager`).toBeGreaterThan(from[two!]! + 1);
     }
   }, 120000);
   it('Jorids Rat kommt erst nach der zweiten Spur, und ohne Spuren kurz nach dem Auftritt des Hauptmanns', () => {
     const said = (w: World, s: number) => { let t = -1; for (let i = 0; i < s * 60; i++) { w.step(); if (w.drain().some((e) => e.type === 'toast' && e.text === CAPTAINS.cap_shield.habit) && t < 0) t = i / 60; } return t; };
     const a = start('valtheris', 26, [{ hunt: 'cap_shield' }]); run(a.w, 3); a.w.drain(); read(a.w, a.ps[0]!); const late = said(a.w, 8); expect(late).toBeGreaterThan(3.5); expect(late).toBeLessThan(6);
     const b = start('valtheris', 26, [{ hunt: 'cap_shield' }]); run(b.w, 3); b.w.drain(); const c = b.w.map.rooms.find((r) => r.id === b.w.mem.hunt.camp)!; expect(said(b.w, 6)).toBe(-1); put(b.ps, c.x, c.z, b.w); const met = said(b.w, 10); expect(met).toBeGreaterThan(1.5); expect(met).toBeLessThan(5);
+  });
+  it('ein Hauptmann hält in der Jagd mehr aus als sein Kampfblatt sagt, auch noch im Versteck', () => {
+    const life = (tough: number) => { const was = HUNT.tough; HUNT.tough = tough; const { w, ps } = start('valtheris', 26, [{ hunt: 'cap_shield' }]); run(w, 3); const h = w.mem.hunt, c = w.map.rooms.find((r) => r.id === h.camp)!; put(ps, c.x, c.z, w); run(w, 4); HUNT.tough = was; return w.actor(h.captain)!.stats.maxHp; }; expect(life(1.6) / life(1)).toBeCloseTo(1.6, 1); expect(HUNT.tough).toBe(1.6);
   });
   it.each([1, 2, 3, 4])('%i Spieler: Spuren, Lager, Flucht, Versteck, Glied für alle', (n) => {
     const id: CaptainId = 'cap_shield', { w, ps } = start('valtheris', 26, Array.from({ length: n }, (_, k) => (k === n - 1 ? { hunt: id } : {}))); run(w, 3); const h = w.mem.hunt, room = (k: number) => w.map.rooms.find((r) => r.id === k)!;

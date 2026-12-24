@@ -63,7 +63,8 @@ function begin(w: World) {
   const hide = [...pool].sort((a, b) => dist(b.x, b.z, camp.x, camp.z) - dist(a.x, a.z, camp.x, camp.z))[w.rng.int(0, Math.min(1, pool.length - 1))]!;
   const outside = ahead(w, camp), near = w.map.rooms.filter((r) => outside.has(r.id) && r !== camp && r !== hide && r.type !== 'start' && r.type !== 'boss' && r.type !== 'secret' && r.type !== 'elite' && !r.tags.some((t) => t === 'annex' || t === 'lock')).sort((a, b) => a.depth - b.depth);
   // Die zweite Spur liegt im letzten Raum vor dem Lager: „ganz in der Nähe“ muss stimmen, und niemand soll quer durchs Gebiet zurück
-  const walk = distances(w.map.rooms, camp.id), first = near[0] ?? open[0]!, second = near.filter((r) => r !== first).sort((a, b) => walk[a.id]! - walk[b.id]!)[0] ?? first;
+  const walk = distances(w.map.rooms, camp.id), first = near[0] ?? open[0]!, from = distances(w.map.rooms, first.id), later = near.filter((r) => r !== first).sort((a, b) => walk[a.id]! - walk[b.id]!);
+  /* auch der kürzeste Weg von Spur zu Spur soll nicht durch das Lager führen, etwa auf einer Karte im Ring */ const second = later.find((r) => from[camp.id]! + walk[r.id]! > from[r.id]! + 1) ?? later[0] ?? first;
   setUp(w, def, { trail: [first.id, second.id], camp: camp.id, hide: hide.id, read: [] });
 }
 function setUp(w: World, def: CaptainDef, b: Before) {
@@ -102,10 +103,10 @@ InteractableHandlers.add('hunt_board', { use(w, i, by) { w.emit({ type: 'panel',
 /** Trupp nach Gruppengröße: allein zwei, zu viert alle */
 const squad = (w: World, l: SoldierId[]) => l.slice(0, Math.min(l.length, 1 + Math.max(1, w.players.length)));
 function stage(w: World, h: Hunt, roomId: number, last: boolean) {
-  const old = w.mem.level as number; w.mem.level = Math.max(old, Math.round(w.players.reduce((n, p) => n + p.level, 0) / Math.max(1, w.players.length)) - HUNT.below);
+  const old = w.mem.level as number; w.mem.level = Math.max(old, Math.round(w.players.reduce((n, p) => n + p.level, 0) / Math.max(1, w.players.length)) + HUNT.above);
   h.fight = startFight(w, roomId, {
     kind: 'arena', lock: true, waves: [[{ id: h.def.id }, ...squad(w, last ? h.def.hide : h.def.camp).map((id) => ({ id }))]],
-    onSpawn: (w2, a) => { if (a.defId !== h.def.id) return; h.captain = a.id; const s = stateOf(w2)!; if (!last) { a.hp = Math.round(a.stats.maxHp * (1 - HUNT.insight * s.read)); a.mem.insight = s.read; if (!h.told && h.tip === null) h.tip = MET; } else settle(w2, h, a); },
+    onSpawn: (w2, a) => { if (a.defId !== h.def.id) return; h.captain = a.id; const s = stateOf(w2)!; if (!last) { a.stats.maxHp = Math.round(a.stats.maxHp * HUNT.tough); a.hp = Math.round(a.stats.maxHp * (1 - HUNT.insight * s.read)); a.mem.insight = s.read; if (!h.told && h.tip === null) h.tip = MET; } else settle(w2, h, a); },
     /* fällt er schon im Lager auf einen Schlag, ist die Jagd ebenso gewonnen */ onDone: (w2) => { if (last || stateOf(w2)!.step === 'camp') win(w2, h, roomId); },
   }); w.mem.huntLevel = w.mem.level; w.mem.level = old;
 }
