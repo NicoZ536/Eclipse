@@ -21,7 +21,7 @@ const from = (i: ItemInstance) => (i.setId ? SETS.find((s) => s.id === i.setId)?
 describe('Erster Sieg', () => {
   it.each(BOSSED)('%s: ein Einzelstück oder Set-Teil, das es nur dort gibt, für jede Klasse, und Erfahrung dazu; beim zweiten Mal nicht mehr', (region) => {
     const boss = Regions.get(region).boss!; for (const cls of CLASS_IDS) {
-      const { p, c } = hero({ level: 29, cls }), go = () => A.applyRunResult(p, c, runState({ region, difficulty: 'wanderer', cleared: 9, time: 900 }), loot(), true), a = go(), it = a.itemsKept.filter((i) => i.rarity === 'legendary');
+      const { p, c } = hero({ level: 29, cls }); p.story.unlockedRegions.push(region); const go = () => A.applyRunResult(p, c, runState({ region, difficulty: 'wanderer', cleared: 9, time: 900 }), loot(), true), a = go(), it = a.itemsKept.filter((i) => i.rarity === 'legendary');
       expect(it).toHaveLength(1); expect([region, boss]).toContain(from(it[0]!)); expect(it[0]!.itemLevel).toBeLessThanOrEqual(Math.max(29, Regions.get(region).level) + 1); expect(a.xpGained).toBe(Math.round(xpForLevel(29) * STAGE_FIRST_XP)); const b = go(); expect(b.itemsKept).toEqual([]); expect(b.xpGained).toBe(0);
     }
   });

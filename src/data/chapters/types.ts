@@ -25,13 +25,15 @@ export interface QuestText {
   /** Namen der Ziele für den Zähler */ what: string;
   /** Kartenausschnitte (sim/world/gen/sites), zwischen denen gewechselt wird */ sites: string[];
   /** Raumbausteine der Zielräume der Reihe nach (gen/regions), damit der Ort zum Auftrag passt; '' oder fehlend = gewürfelt */ rooms?: string[];
-  mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `salvage`: wohin die Lasten kommen, sonst ein Karren */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string }; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
+  mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `seals`: Im tiefsten Raum wartet der Zwischenboss des Gebiets. Ohne die Angabe kommt er in Aufträgen nicht vor */ chief?: true; /** nur `salvage` und `sled`: wohin die Lasten kommen, sonst ein Karren, und was gezogen wird */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string }; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
   /** Ziel im Lauf, solange Teile fehlen */ goal: string;
   /** Meldung nach jedem Teil; fehlt eine, gilt die letzte */ found: string[];
   /** Ziel nach dem letzten Teil, falls noch etwas zu tun ist */ then?: string;
   /** Meldung, wenn der Auftrag erfüllt ist */ won: string;
 }
-export interface StageDef { /** Gebietslevel der Etappe */ level: number; /** Name des Wegstücks auf der Reisekarte */ name: string; story: QuestText }
+/** Kleine Belohnung mit Nutzen für einen geschafften Abschnitt. Gespeichert wird nichts: Es gilt, sobald der Merker `done_<schritt>` im Aufbau des Helden steht, und die Regel des Gebiets fragt danach. */
+export interface StagePerk { icon: string; name: string; /** Wirkung in einem Satz, mit „du“ */ text: string }
+export interface StageDef { /** Gebietslevel der Etappe */ level: number; /** Name des Wegstücks auf der Reisekarte */ name: string; story: QuestText; perk?: StagePerk }
 export interface ChapterDef {
   region: Exclude<RegionId, 'hub'>; stages: StageDef[]; boss: QuestText; bossLevel: number;
   /** freie Aufträge; jede Etappe bietet drei davon an */ pool: QuestText[];

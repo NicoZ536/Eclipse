@@ -6,14 +6,15 @@
 import { EXPEDITION_REGIONS, type DifficultyId, type RegionId } from '../contracts/ids';
 import type { ChapterSave, CharacterSave, ProfileSave, RunSummary, WorldSave } from '../contracts/meta';
 import type { QuestSpec, RunState } from '../contracts/sim';
-import { ADOPTED, CHAPTERS, adoptedFlag, doneFlag, dueFlag, openFlag, questsOf, type ChapterDef, type QuestText } from '../data/chapters';
+import { ADOPTED, CHAPTERS, adoptedFlag, doneFlag, dueFlag, openFlag, questsOf, type ChapterDef, type QuestText, type StagePerk } from '../data/chapters';
 import { CHAPTER_QUESTS, QUEST_MERCY, pace } from '../data/pace';
+import { QUEST_GRIT } from '../data/stages';
 import { Regions } from '../sim/registry';
 import { siteOf } from '../sim/world/gen/sites';
 
 export interface QuestOffer { spec: QuestSpec; /** Gebiet, in dem er spielt: meist das des Kapitels, sonst ein früheres */ region: RegionId; name: string; why: string; /** Schauplatz */ place: string; /** wer darum bittet (data/npcs) */ by?: string; /** freiwillig: bringt Lohn, aber die Etappe nicht voran */ extra: boolean; /** der Wunsch eines Bewohners */ wish?: true }
 export interface ChapterView {
-  region: RegionId; stages: { name: string; level: number; done: boolean }[]; /** laufende Etappe; gleich ihrer Zahl: Der Boss wartet */ stage: number;
+  region: RegionId; stages: { name: string; level: number; done: boolean; /** Belohnung des Abschnitts */ perk?: StagePerk }[]; /** laufende Etappe; gleich ihrer Zahl: Der Boss wartet */ stage: number;
   /** freie Aufträge dieser Etappe: erledigt und nötig */ free: number; need: number; /** Boss besiegt */ done: boolean;
   /** nächster Schritt der Geschichte oder der Boss */ step: { id: string; name: string; why: string; due: boolean } | null; offers: QuestOffer[];
 }
@@ -70,7 +71,7 @@ function freeOffers(p: World, c: ChapterDef, s: ChapterSave, count: number, extr
 export function chapterView(p: World, region: RegionId): ChapterView | null {
   const c = CHAPTERS[region]; if (!c || !pace().chapters) return null; const s = saved(p, region), done = beaten(p, region), stage = done ? c.stages.length : Math.min(s.stage, c.stages.length), at = { ...s, stage }, due = isDue(c, at), step = stepOf(c, stage);
   const offers = done ? [] : due ? [offer(p, c, at, step, stage < c.stages.length ? 'story' : 'boss', pickSite(step, s)), ...freeOffers(p, c, at, 2, true)] : freeOffers(p, c, at, 3, false);
-  return { region, stages: c.stages.map((g, i) => ({ name: g.name, level: g.level, done: i < stage })), stage, free: Math.min(s.free, needOf(c, stage)), need: stage < c.stages.length ? needOf(c, stage) : 0, done, step: done ? null : { id: step.id, name: step.name, why: step.why, due }, offers };
+  return { region, stages: c.stages.map((g, i) => ({ name: g.name, level: g.level, done: i < stage, ...(g.perk ? { perk: g.perk } : {}) })), stage, free: Math.min(s.free, needOf(c, stage)), need: stage < c.stages.length ? needOf(c, stage) : 0, done, step: done ? null : { id: step.id, name: step.name, why: step.why, due }, offers };
 }
 /**
  * Der Auftrag, mit dem eine Expedition aufbricht: der gewählte oder, wenn er nicht (mehr) zur Wahl steht, der erste angebotene.
@@ -105,6 +106,7 @@ export function nextLine(p: World, region: RegionId): string {
 export function questFlags(p: World): string[] {
   const out: string[] = []; for (const r of p.story.unlockedRegions) { const c = CHAPTERS[r], v = c && chapterView(p, r); if (!c || !v) continue; c.stages.slice(saved(p, r).skip ?? 0, v.stage).forEach((g) => out.push(doneFlag(g.story.id))); if (v.step) out.push(`chapter_${r}`, v.step.due ? dueFlag(v.step.id) : openFlag(v.step.id));
     const s = saved(p, r); if (c.wish && s.wish) out.push(doneFlag(c.wish.quest.id)); else if (!v.done && wishOf(c, { ...s, stage: v.stage })) out.push(openFlag(c.wish!.quest.id));
+    if (v.done && r in QUEST_GRIT && !p.story.chapters?.[r]) out.push(adoptedFlag(r)); // Boss fiel, bevor es dieses Kapitel gab
     if (s.skip) { if (!out.includes(ADOPTED)) out.push(ADOPTED); if (s.skip >= c.stages.length) out.push(adoptedFlag(r)); } // Übersprungenes gilt nie als erledigt, darum schweigen nur ganz übersprungene Kapitel
   }
   return out;
@@ -115,7 +117,7 @@ export function questFlags(p: World): string[] {
  */
 export function adoptChapters(p: World, crew: readonly Pick<CharacterSave, 'stats' | 'level'>[]) {
   if (p.story.chapters || !pace().chapters) return; const top = Math.max(1, ...crew.map((c) => c.level)), old = crew.some((c) => c.stats.runs > 0) || Object.keys(p.story.bosses).length > 0, out: NonNullable<ProfileSave['story']['chapters']> = {};
-  if (old) for (const r of p.story.unlockedRegions) { const c = CHAPTERS[r]; if (!c) continue; const stage = beaten(p, r) ? c.stages.length : c.stages.filter((g) => g.level < top).length; if (stage) out[r] = { ...fresh(), stage, skip: stage, near: top }; } p.story.chapters = out;
+  if (old) for (const r of p.story.unlockedRegions) { const c = CHAPTERS[r]; if (!c || r in QUEST_GRIT /* Kapitel nach dem Ende sind für alle neu: Niemand überspringt darin etwas */) continue; const stage = beaten(p, r) ? c.stages.length : c.stages.filter((g) => g.level < top).length; if (stage) out[r] = { ...fresh(), stage, skip: stage, near: top }; } p.story.chapters = out;
 }
 /** Prüft gespeicherte Kapitel: unbekannte Gebiete und unsinnige Zahlen fallen heraus. */
 export function repairChapters(raw: unknown): ProfileSave['story']['chapters'] {
