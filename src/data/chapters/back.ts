@@ -153,7 +153,7 @@ export const citadelBack: QuestText[] = [
   {
     id: 'cit_divers', kind: 'free', by: 'talla', name: 'Drei Taucher', what: 'Taucher', sites: ['q_cit_divers'], beats: ['levers', 'winch', 'flood'],
     acts: [{ look: 'pipes', line: 'Öffnet die Luftventile in der richtigen Reihenfolge', prompt: 'Ventil öffnen' }, { look: 'cage', line: 'Kurbelt den Käfig nach oben', prompt: 'Winde drehen' }, { line: 'Haltet euch auf den Podesten trocken' }],
-    why: 'Drei Taucher haben in der Tiefe unter dem Heiligtum nach Vorräten gesucht. Jetzt sitzen sie dort in Käfigen. Holt sie da raus, sie waren lange genug nass!',
+    why: 'Drei Taucher haben tief unter dem Heiligtum nach Vorräten gesucht. Jetzt sitzen sie dort in Käfigen. Sie waren lange genug nass!',
     mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
     goal: 'Befreit die Taucher', found: ['Der erste Taucher ist frei. Er bleibt bei euch.', 'Zwei sind frei. Einer sitzt noch in der gefluteten Kammer.', 'Alle drei sind frei. Bringt sie zur großen Taucherglocke!'],
     then: 'Bringt die Taucher zur großen Glocke', won: 'Die Taucherglocke fährt nach oben. Alle Taucher sind in Sicherheit!',
