@@ -10,6 +10,7 @@ import { DOOR_LINES } from '../src/data/story/doorLines';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { buildSetup } from '../src/meta/setup';
 import { stoneOf } from '../src/data/bosses/mill_warden';
+import { GUARD_FLOOR } from '../src/data/stages';
 import { gearCurve } from '../src/sim/ai';
 import { tryCast } from '../src/sim/combat/actions';
 import { Enemies, Regions } from '../src/sim/registry';
@@ -24,12 +25,13 @@ import { use } from '../src/sim/world/interactables';
 import { drive } from './ai.bot';
 import { input, run, spec } from './helpers';
 
+/** Wer hier steht, hat die Frostkrone hinter sich: so viel stärker als ein mittelmäßig ausgerüsteter Held, wie Wärter und Hauptleute mindestens aushalten */ const EARNED = (GUARD_FLOOR.hp + GUARD_FLOOR.power) / 2;
 const ALL: ClassId[] = ['guardian', 'arcanist', 'shade', 'soulcaller'], SHIFT = 1000 * Number(process.env.SEED_SHIFT ?? 0);
 /** Gruppe vor der Tür, dann gemeinsam hinein; die übrige Karte schläft. */
 function enter(id: DoorId, n: number, seed = 1, o: { companion?: boolean; classes?: ClassId[] } = {}) {
   let s = seed + SHIFT, map = withDoor(bareLevel(spec(DOORS[id].region, s)), id); while (!annexOf(map)) map = withDoor(bareLevel(spec(DOORS[id].region, (s += 100))), id);
   const w = new World(spec(DOORS[id].region, s), map), level = Math.max(20, Regions.get(DOORS[id].region).level) /* früher trägt niemand Linns Laterne */; w.mem.spawned = Object.fromEntries(map.rooms.map((r) => [r.id, true]));
-  const team = (o.classes ?? ALL).slice(0, n).map((cls) => { const c = newCharacter('Bot', cls); c.level = level; const u = buildSetup(newProfile(), c), k = gearCurve(level); u.stats.power *= k; u.stats.maxHp *= k; u.story = ['boss_frost_nurse']; return w.addPlayer(u); }); if (n === 1 && o.companion !== false) w.addCompanion(team[0]!.id, 'c_healer', level);
+  const team = (o.classes ?? ALL).slice(0, n).map((cls) => { const c = newCharacter('Bot', cls); c.level = level; const u = buildSetup(newProfile(), c), k = gearCurve(level) * EARNED; u.stats.power *= k; u.stats.maxHp *= k; u.story = ['boss_frost_nurse']; return w.addPlayer(u); }); if (n === 1 && o.companion !== false) w.addCompanion(team[0]!.id, 'c_healer', level);
   const door = w.state.interactables.find((i) => i.kind === 'ice_door' && !i.data.exit)!, room = annexOf(map)!; for (const h of w.heroes) { h.x = h.px = door.x + Math.sin(door.rot) * 1.6; h.z = h.pz = door.z + Math.cos(door.rot) * 1.6; }
   use(w, door, team[0]!); const d = w.drain().find((e) => e.type === 'dialog'); if (d?.type === 'dialog') w.command(team[0]!.id, { cmd: 'dialog', dialogId: d.dialog.id, option: 'enter' }); for (let k = 0; k < THAW * 60 + 5 && !w.mem.door; k++) w.step();
   const b = w.state.actors.find((a) => a.boss)!; expect(b.defId).toBe(DOORS[id].warden); return { w, team, b, room, m: w.mem.door.m as Record<string, any> };

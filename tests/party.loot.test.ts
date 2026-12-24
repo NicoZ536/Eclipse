@@ -1,4 +1,5 @@
 /** Beute, Erfahrung, Interaktion und Ereignisse mit drei und vier Helden: jeder genau einmal, nichts hängt an einem, der fehlt. */
+import { rewardScale } from '../src/sim/world/api';
 import { describe, expect, it } from 'vitest';
 import { input, run, setupFor, spec, world } from './helpers';
 import { BTN, type Actor, type DialogSpec, type Interactable, type SimEvent } from '../src/contracts/sim';
@@ -80,7 +81,7 @@ describe('Segen', () => {
 
 describe('Ereignisse, wenn jemand fehlt', () => {
   it('Lohn geht auch an Verblutete, die in der Gruppe zurückkehren', () => {
-    const { w, all, i } = scene('caged_messenger', 4), lost = all[3]!; bleed(w, lost); const potions = lost.potions, xp = w.lootOf(lost.id).xp; choose(w, i, all[0]!, 'bribe'); expect(lost.potions).toBe(potions + 1); expect(w.lootOf(lost.id).xp - xp).toBe(30); expect([lost.dead, lost.hp]).toEqual([true, 0]);
+    const { w, all, i } = scene('caged_messenger', 4), lost = all[3]!; bleed(w, lost); const potions = lost.potions, xp = w.lootOf(lost.id).xp; choose(w, i, all[0]!, 'bribe'); expect(lost.potions).toBe(potions + 1); expect(w.lootOf(lost.id).xp - xp).toBe(Math.round(30 * rewardScale(w))); expect([lost.dead, lost.hp]).toEqual([true, 0]);
   });
   it('was jedem einzeln zusteht, wartet auf Getrennte und Verblutete, nicht auf Gegangene', () => {
     const { w, all, i } = scene('soul_scales', 4); all[2]!.mem.absent = true; bleed(w, all[3]!); choose(w, i, all[0]!, 'life'); choose(w, i, all[1]!, 'life'); expect(i.state).toBe(0);
