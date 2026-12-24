@@ -11,6 +11,8 @@ import { bodiesOf, bodyDist } from '../colliders';
 import type { World } from '../World';
 import type { Carry } from './carry';
 import { dropResource } from './api';
+import { thingSpot } from './gen/outline';
+import { takenOf } from './gen/room';
 import { flood, walkMask } from './gen/validate';
 import { covers } from './light';
 
@@ -21,13 +23,13 @@ const RES = 2;
 
 /** Hängt Tücher an freie, erreichbare Stellen am Rand der Kampfräume. Die Karte selbst bleibt, wie sie ist. */
 export function withCloths(map: LevelMap): LevelMap {
-  const rng = new Rng(hash2(map.seed, 0x5a71)), mask = walkMask(map, 1.2), seen = flood(walkMask(map, 0.55), map.w, map.spawn.x, map.spawn.z), out: Omit<Interactable, 'id' | 'progress'>[] = [];
+  const rng = new Rng(hash2(map.seed, 0x5a71)), mask = walkMask(map, 1.2), seen = flood(walkMask(map, 0.55), map.w, map.spawn.x, map.spawn.z), out: Omit<Interactable, 'id' | 'progress'>[] = [], stuff = takenOf(map);
   const free = (x: number, z: number) => { const i = Math.floor(z * RES) * map.w * RES + Math.floor(x * RES); return !mask[i] && !!seen[i]; };
   const spot = (r: MapRoom, taken: { x: number; z: number }[]): { x: number; z: number } | null => {
     const turn = rng.range(0, TAU);
     for (const k of [0.62, 0.5, 0.74, 0.38]) for (let i = 0; i < 24; i++) {
       const a = turn + (i / 24) * TAU, x = r.x + Math.sin(a) * r.r * k, z = r.z + Math.cos(a) * r.r * k; if (!free(x, z) || taken.some((t) => hypot(t.x - x, t.z - z) < 7)) continue;
-      if (map.interactables.some((o) => hypot(o.x - x, o.z - z) < 2.6) || map.gates.some((g) => hypot(g.x - x, g.z - z) < g.len / 2 + 2) || map.props.some((p) => hypot(p.x - x, p.z - z) < 5 && bodiesOf(p).some((b) => bodyDist(b, x, z) < 1.3))) continue; return { x, z };
+      if (map.interactables.some((o) => hypot(o.x - x, o.z - z) < 2.6) || map.gates.some((g) => hypot(g.x - x, g.z - z) < g.len / 2 + 2) || map.props.some((p) => hypot(p.x - x, p.z - z) < 5 && bodiesOf(p).some((b) => bodyDist(b, x, z) < 1.3)) || stuff.hit(thingSpot({ kind: 'sun_cloth', data: {}, x, z, rot: Math.atan2(r.x - x, r.z - z) })!)) continue; return { x, z };
     }
     return null;
   };

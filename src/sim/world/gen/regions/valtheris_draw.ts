@@ -3,8 +3,6 @@
  * Abschnitte sind nie gedreht oder gespiegelt (sections/valtheris), darum gelten alle Maße so, wie sie gezeichnet sind: links oben ist hinten im Bild.
  */
 import type { PropKind } from '../../../../contracts/ids';
-import type { PropPlacement } from '../../../../contracts/sim';
-import { bodiesOf, bodyDist, type Body } from '../../../colliders';
 import { GROUND, ICED, SOLID, THAWED, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
 import { RoomCtx, Stage } from '../stage';
@@ -106,25 +104,6 @@ export function carveWay(c: MapCanvas, l: GenLink, look: Look) {
   c.carvePath(l.pts, half, edge, rough); if (l.kind === 'secret') return;
   // Belag nur außerhalb der Räume, am Rand ausgetreten
   const own = c.owner.slice(), was = c.ground.slice(); c.paintPath(l.pts, half - (soft ? 1.6 : 1), mid, soft ? 1 : 0.4); for (let i = 0; i < own.length; i++) if (own[i]) c.ground[i] = was[i]!;
-}
-/** Wand an Wand gebaut: Diese dürfen einander berühren */
-const ROW = new Set<string>(['house_ruin', 'bookshelf', 'archive_shelf']);
-/** So tief dürfen sich Körper berühren, ohne dass man es sieht, m */ const SKIN = 0.12, TOUCH = 0.6;
-const depth = (a: Body, b: Body): number => { let d = Infinity; for (let i = 0; i <= 4; i++) { const t = a.q ? i / 4 : 0; d = Math.min(d, bodyDist(b, a.x + a.dx * t, a.z + a.dz * t)); if (!a.q) break; } for (let i = 0; i <= 4; i++) { const t = b.q ? i / 4 : 0; d = Math.min(d, bodyDist(a, b.x + b.dx * t, b.z + b.dz * t) + a.r - b.r); if (!b.q) break; } return a.r - d; };
-/** Nichts steckt ineinander: Geprüft werden die wirklichen Körper. Das kleinere Stück rückt zur Seite; findet es keinen Platz, entfällt es. Ziele bleiben, wo sie sind. */
-export function untangle(c: MapCanvas) {
-  const near = new Map<number, Body[]>(), key = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10), add = (l: Body[]) => { for (const b of l) { const k = key(b.x, b.z), o = near.get(k); if (o) o.push(b); else near.set(k, [b]); } };
-  const hits = (l: Body[]) => l.some((b) => { for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const o of near.get(key(b.x + i * 10, b.z + j * 10)) ?? []) if (depth(b, o) > (ROW.has(b.prop.kind) && b.prop.kind === o.prop.kind ? TOUCH : SKIN)) return true; return false; });
-  // offen für Truhen, Fundstücke und Dinge der Abläufe: Vor ihnen steht nichts
-  const things = c.interactables.filter((i) => i.kind !== 'breakable'), blocks = (l: Body[]) => l.some((b) => things.some((i) => bodyDist(b, i.x, i.z) < 0.55));
-  const size = (p: PropPlacement) => (p.hidden ? 1e3 : 0) + p.collide, gone = new Set<PropPlacement>();
-  for (const p of c.props.filter((q) => q.collide > 0).sort((a, b) => size(b) - size(a))) {
-    let l = bodiesOf(p); if (p.hidden) { add(l); continue; } if (!hits(l) && !blocks(l)) { add(l); continue; } const x = p.x, z = p.z, walled = !!c.solid[c.idx(x, z)]; let ok = false;
-    for (const d of [0.5, 1, 1.5, 2]) { for (let i = 0; i < 8 && !ok; i++) { p.x = x + Math.sin(i * 0.785) * d; p.z = z + Math.cos(i * 0.785) * d; const at = c.idx(p.x, p.z); if (!!c.solid[at] !== walled || c.lane[at]) continue; l = bodiesOf(p); ok = !hits(l) && !blocks(l) && (walled || l.every((b) => c.open(b.x, b.z) && c.open(b.x + b.dx, b.z + b.dz))); } if (ok) break; }
-    const lamp = c.lights.findIndex((o) => o.x === x && o.z === z); // sein Licht geht mit
-    if (ok) { add(l); if (lamp >= 0) Object.assign(c.lights[lamp]!, { x: p.x, z: p.z }); } else { p.x = x; p.z = z; gone.add(p); if (lamp >= 0) c.lights.splice(lamp, 1); }
-  }
-  c.removeProps((p) => gone.has(p));
 }
 /** Findet den Look einer Karte wieder, wo nur die Zeichenfläche bekannt ist */
 export const LOOK_OF = new WeakMap<MapCanvas, Look>();

@@ -11,7 +11,9 @@ import { bodiesOf, bodyDist } from '../../../colliders';
 import { BACK, MapCanvas, isTall, sdCircle, type Pt } from '../canvas';
 import type { GenRoom, Plan } from '../plan';
 import { RoomCtx } from '../stage';
-import { finalize, flood, reached, walkMask } from '../validate';
+import { thingSpot } from '../outline';
+import { takenOf } from '../room';
+import { finalize, flood, makeWay, reached, walkMask } from '../validate';
 import { PLACES } from './places';
 
 /** Höhe des Streifens und Platz zum Kartenrand */ export const STRIP = 52;
@@ -22,6 +24,7 @@ export function withDoor(map: LevelMap, want?: DoorId, o: { /** Alle dort sind s
   const list = doorsOf(map.regionId), rng = new Rng(hash2(map.seed, 0x7d00)); if (!want && !list.length) return map;
   const id = want ?? rng.pick(list).id, at = doorSpot(map, rng); if (!at) return map;
   const door: Omit<Interactable, 'id' | 'progress'> = { kind: 'ice_door', x: at.x, z: at.z, rot: at.rot, radius: 1.3, state: 0, prompt: 'Vereiste Tür ansehen', hold: 0.8, roomId: at.room.id, data: { door: id } };
+  map = { ...map, interactables: [...map.interactables, door] }; makeWay(map, [door]); map.interactables = map.interactables.filter((i) => i !== door);
   if (o.shut) return { ...map, interactables: [...map.interactables, { ...door, data: { door: id, shut: true } }] };
   const p = PLACES[id], room: GenRoom = { id: map.rooms.length, type: 'secret', slot: 'fight', x: Math.round(map.w / 2), z: STRIP / 2, r: p.r, name: DOORS[id].name, links: [], depth: at.room.depth, tags: ['annex', `door:${id}`], core: 0, lock: false };
   const c = new MapCanvas(map.w, STRIP, rng.fork(1), p.base, p.ground); c.stages = [room];
@@ -46,7 +49,7 @@ export function withDoor(map: LevelMap, want?: DoorId, o: { /** Alle dort sind s
 /** Eine Stelle am Raumrand, hinter der gewachsener Boden steht: weg von Wegen, Toren und Dingen, am liebsten hinten im Bild. */
 function doorSpot(map: LevelMap, rng: Rng): { x: number; z: number; rot: number; room: MapRoom } | null {
   const closed = map.gates.filter((g) => g.closed), mask = walkMask(map, 0.6, closed), seen = flood(mask, map.w, map.spawn.x, map.spawn.z), solid = (x: number, z: number) => x < 3 || z < 3 || x >= map.w - 3 || z >= map.h - 3 || map.solid[Math.floor(z) * map.w + Math.floor(x)] === 1;
-  const rooms = rng.shuffle(map.rooms.filter((r) => ['combat', 'shrine', 'path', 'camp'].includes(r.type) && !r.tags.includes('lock') && r.depth > 0.15 && r.depth < 0.9)); let best: { x: number; z: number; rot: number; room: MapRoom } | null = null, top = -Infinity;
+  const rooms = rng.shuffle(map.rooms.filter((r) => ['combat', 'shrine', 'path', 'camp'].includes(r.type) && !r.tags.includes('lock') && r.depth > 0.15 && r.depth < 0.9)); let best: { x: number; z: number; rot: number; room: MapRoom } | null = null, top = -Infinity; const taken = takenOf(map);
   for (const [n, room] of rooms.entries()) for (let k = 0; k < 32; k++) {
     const a = (k / 32) * TAU, dx = Math.sin(a), dz = Math.cos(a); let d = room.r * 0.6; while (d < room.r + 4 && !solid(room.x + dx * d, room.z + dz * d)) d += 0.25; if (d >= room.r + 4) continue;
     // Drei Meter Tiefe und drei Meter Breite geschlossenes Gelände, sonst stünde die Tür frei im Raum
@@ -55,7 +58,7 @@ function doorSpot(map: LevelMap, rng: Rng): { x: number; z: number; rot: number;
     if (map.props.some((p) => hypot(p.x - x, p.z - z) < 6 && bodiesOf(p).some((b) => bodyDist(b, fx, fz) < 1.5)) || map.interactables.some((i) => hypot(i.x - x, i.z - z) < 3.4) || map.gates.some((g) => hypot(g.x - x, g.z - z) < g.len / 2 + 2.5)) continue;
     // Die Kamera blickt immer entlang (-x, -z): Nichts Hohes darf zwischen ihr und der Tür stehen
     if (map.props.some((p) => { if (!isTall(p.kind)) return false; const px = p.x - x, pz = p.z - z, along = (px + pz) * 0.7071; return along > 0.4 && along < 7 && Math.abs(px - pz) * 0.7071 < 2.6 * (p.scale ?? 1); })) continue;
-    const score = Math.cos(angleDiff(a, BACK)) * 4 - n * 0.7; if (score > top) { top = score; best = { x, z, rot: a + Math.PI, room }; }
+    const score = Math.cos(angleDiff(a, BACK)) * 4 - n * 0.7 - /* lieber dort, wo dafür nichts weichen muss */ (taken.hit(thingSpot({ kind: 'ice_door', data: {}, x, z, rot: a + Math.PI })!) ? 2 : 0); if (score > top) { top = score; best = { x, z, rot: a + Math.PI, room }; }
   }
   return best;
 }

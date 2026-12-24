@@ -46,11 +46,11 @@ Weg = Fußweg auf der fertigen Karte. Bot = Spielzeit eines Laufs, Mensch = dara
 
 ## So ist es gebaut
 - `gen/sections/valtheris.ts`: Grundrisse. Alle liegen fest (nie gespiegelt oder gedreht), denn Mauer, Wasser und Abgrund gehören an ihre Seite des Bildes. Der Startwert verändert nur Kleinigkeiten.
-- `gen/regions/valtheris_draw.ts`: Zeichenschicht für Umland, Raumformen (Rechteck, Rund, Kreuz, Nischen), Wege und Requisiten; `untangle` rückt oder entfernt, was mit seinem wirklichen Körper in etwas anderem steckt.
+- `gen/regions/valtheris_draw.ts`: Zeichenschicht für Umland, Raumformen (Rechteck, Rund, Kreuz, Nischen), Wege und Requisiten. Dass nichts ineinandersteckt, besorgt der gemeinsame Schritt von V8.
 - `gen/regions/valtheris_looks_{a,b,c}.ts`: Aussehen der 27 Abschnitte, jeder Raum einzeln eingerichtet.
 - `THAWED` in `gen/canvas.ts`: dieselben Requisiten wie hinter den vereisten Türen, aber ohne Schnee und Eis, Bottiche in vier Farben. Auch andere Gebiete können das nutzen.
 - `RegionGen.module`: Ein Gebiet darf für einen Raum genau einen Baustein vorgeben.
-- `tests/world.valtheris.test.ts`: jeder Abschnitt ist vollständig gezeichnet, keine Requisite steckt in einer anderen (Häuserzeilen und Regalwände dürfen Wand an Wand stehen).
+- `tests/world.valtheris.test.ts`: jeder Abschnitt ist vollständig gezeichnet, mit bekannten Requisiten.
 - Freie Expeditionen und alte Schauplätze (`v_*`) sind unverändert, gespeicherte Läufe bleiben gültig.
 
 ## Geprüft

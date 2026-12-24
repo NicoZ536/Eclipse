@@ -22,7 +22,7 @@ const PLAZA: Row[] = [
   // Bänke aus Stämmen am Feuer, hinten und seitlich; nach vorn bleibt der Kreis offen. Den hinteren Sitzstamm bringt das Feuer selbst mit.
   [0, 3, 'log', -24, 4.9, 0.1], [1, 3, 'log', -68, 4.8, -0.08], [0, 3, 'log', 117, 4.9, -0.1], [2, 3, 'log', 148, 5.1, 0.12], [0, 3, 'stump', -107, 4.7], [0, 3, 'crate', -91, 4.6, 0.3, 0.8],
   // Rechts: Zelte der Heimkehrer mit Vorräten
-  [0, 3, 'tent', 128, 11, 0.15, 1, 0], [0, 3, 'tent', 145, 12, -0.2, 1, 2], [0, 3, 'crate', 138.5, 9.9, 0.4], [1, 3, 'barrel', 137.5, 12.8], [2, 3, 'crate', 141.5, 8.9, 0.9, 0.85], [1, 3, 'lantern', 150.5, 10], [0, 0, 'bones', 133, 9.4],
+  [0, 3, 'tent', 125, 11.2, 0.15, 1, 0], [0, 3, 'tent', 147.5, 12.6, -0.2, 1, 2], [0, 3, 'crate', 138.5, 9.9, 0.4], [1, 3, 'barrel', 137.5, 12.8], [2, 3, 'crate', 141.5, 8.9, 0.9, 0.85], [1, 3, 'lantern', 150.5, 10], [0, 0, 'bones', 133, 9.4],
   // Hinten rechts: Brunnen vor der alten Hofmauer
   [0, 3, 'well', 187, 10.6], [1, 3, 'barrel', 198.5, 11.1], [2, 3, 'crate', 178, 11.3, 0.5], [0, 1, 'fern', 198, 9.9],
   // Hinten links: Standbild
@@ -37,7 +37,7 @@ const PLAZA: Row[] = [
 const TENTS: Row[] = [
   [0, 3, 'tent', -3.4, -2.6, 0.5, 1, 0], [1, 3, 'tent', 1.6, -3.4, -0.2, 1, 2], [2, 3, 'tent', 5.8, -1.2, -0.9, 1, 1], [0, 0, 'rubble', 1.6, -3, 0, 0.7], [0, 3, 'crate', -0.8, -3.6, 0.4], [1, 3, 'barrel', -0.6, -2.4], [2, 3, 'crate', 3.9, -3.5, 0.2],
   [0, 3, 'log', 0.4, 2.3, 0.1], [1, 3, 'log', -3.1, 1.9, -0.7], [0, 3, 'stump', 2.9, 1.3], [0, 1, 'torch', -0.3, 0.2], [2, 3, 'brazier', -0.2, 0.1, 0, 0.9],
-  [0, 0, 'fence', 3.2, 4.6, 0.1, 1, 2], [1, 3, 'fence', 3.2, 4.6, 0.1], [0, 3, 'fence', 6.4, 4, 0.3], [1, 3, 'weapon_rack', -6, -1.2, 1.2], [1, 3, 'lantern', 3.7, -0.9], [0, 0, 'bones', 1.4, 0.4], [0, 1, 'banner_torn', 4.6, -3], [2, 3, 'table', 5.6, 1.9, 0.5], [3, 3, 'urn', -5.2, 0.5],
+  [0, 0, 'fence', 3.2, 4.6, 0.1, 1, 2], [1, 3, 'fence', 3.2, 4.6, 0.1], [0, 3, 'fence', 6.4, 4, 0.3], [1, 3, 'weapon_rack', -6, -1.2, 1.2], [1, 3, 'lantern', 3.5, 0], [0, 0, 'bones', 1.4, 0.4], [0, 1, 'banner_torn', 4.6, -3], [2, 3, 'table', 5.6, 1.9, 0.5], [3, 3, 'urn', -5.7, 1.7],
 ];
 /** Uferwiese vor dem Platz: Fuhrwerk, Fässer und ein Stamm mit Blick auf den See; ohne Gebüsch, hier stehen die Helden. */
 const LAKE: Row[] = [
@@ -66,9 +66,9 @@ const SANCTUARY: Row[] = [
 ];
 const MARKET: Row[] = [
   // Nordseite der Gasse: Stand und Auslagen; Südseite: Fuhrwerke, niedriger Zaun zur Zeltwiese
-  [0, 3, 'table', -4.8, 1.5], [1, 3, 'table', -7.2, 1.4], [2, 3, 'table', -9.4, 1.3], [0, 3, 'cart', 7, 1.6, 1.3], [1, 3, 'crate', -6, 0, 0.3], [2, 3, 'crate', -3.8, 0, 0.7], [2, 3, 'barrel', -8.3, 0], [3, 3, 'barrel', -7.3, -0.2], [3, 3, 'crate', -9.6, -0.2, 0.2], [2, 3, 'barrel', 4.7, 0], [3, 3, 'crate', 5.8, 0.3, 0.5], [3, 3, 'urn', -8.3, 0.9],
+  [0, 3, 'table', -4.8, 1.5], [1, 3, 'table', -7.2, 1.4], [2, 3, 'table', -9.4, 1.3], [0, 3, 'cart', 7, 1.6, 1.3], [1, 3, 'crate', -6, 0, 0.3], [2, 3, 'crate', -3.8, 0, 0.7], [2, 3, 'barrel', -8.3, 0], [3, 3, 'barrel', -7.2, -1.4], [3, 3, 'crate', -9.6, -0.2, 0.2], [2, 3, 'barrel', 4.7, 0], [3, 3, 'crate', 5.8, 0.3, 0.5], [3, 3, 'urn', -8.3, 0.9],
   [0, 0, 'fence', -5, 10.3, 0.05, 1, 2], [1, 3, 'fence', -5, 10.3, 0.05], [0, 0, 'fence', 1.4, 10.5, 0.1, 1, 2], [1, 3, 'fence', 1.4, 10.5, 0.1], [1, 3, 'table', 0, 8.9, 3.1], [2, 3, 'table', -2.4, 9, 3.2], [1, 3, 'cart', -9, 9.4, -1.2], [2, 3, 'crate', 1.7, 9.1, 0.4], [2, 3, 'barrel', -6.6, 8.6], [3, 3, 'barrel', -4.2, 9.2],
-  [0, 0, 'rubble', -7.2, 1.2], [0, 0, 'rubble', 0.2, 9], [0, 1, 'rubble', -2.4, 9.3], [0, 0, 'cart', -9, 9.4, -1.2, 1, 1], [0, 1, 'banner_torn', -6, 1, 0.2], [0, 0, 'crate', -9.6, 1.6, 1], [0, 0, 'bones', -5.9, 2.3], [0, 0, 'fern', 4.6, 9.2], [0, 0, 'fern', 4.6, 1.2], [0, 0, 'bush', -10.2, 9.2],
+  [0, 0, 'rubble', -7.2, 1.2], [0, 0, 'rubble', 0.2, 9], [0, 1, 'rubble', -2.4, 9.3], [0, 0, 'cart', -9, 9.4, -1.2, 1, 1], [0, 1, 'banner_torn', -6, 1.9, 0.2], [0, 0, 'crate', -9.6, 1.6, 1], [0, 0, 'bones', -5.9, 2.3], [0, 0, 'fern', 4.6, 9.2], [0, 0, 'fern', 4.6, 1.2], [0, 0, 'bush', -10.2, 9.2],
   [1, 3, 'lantern', -3.6, 1.7], [1, 3, 'lantern', 1.2, 8.1], [2, 3, 'lantern', -8.3, 2], [3, 3, 'lantern', -7.6, 8.3], [2, 3, 'banner', -6, 1.8, 0.1], [3, 3, 'banner', -11.3, 1.4, 0.1], [3, 3, 'banner', 9.4, 1.4, -0.2],
 ];
 const TRAINING: Row[] = [
@@ -109,7 +109,7 @@ function dressPortal(s: Stage, l: number) {
     if (i < Math.min(l, 2)) s.put(l === 1 ? 'torch' : 'brazier', k * 3.1, z + 0.5, 0, { scale: l === 1 ? 1 : 0.9 }); else s.put('candles', k * 3.4, z + 0.7);
     if (l === 3 && i > 0) s.put('banner', k * 5.7, z - 1.2, -k * 0.5);
   }
-  dress(s, l, [[0, 3, 'rune_stone', 3.5, -0.7, -0.7], [0, 3, 'rune_stone', -3.4, -1, 0.7], [0, 1, 'banner_torn', -4, 0.3, 0.5], [2, 3, 'banner', -4, 0.3, 0.5], [0, 1, 'vines', 2.3, 1.5], [0, 0, 'skull_pile', 3.6, 0.6], [1, 3, 'crystal_violet', 2.4, -2.5, 0, 0.7], [2, 3, 'crystal_violet', -2.2, -2.6, 0, 0.8], [3, 3, 'eclipse_shard', 0, -3.4, 0, 0.7]]);
+  dress(s, l, [[0, 3, 'rune_stone', 4, -0.6, -0.7], [0, 3, 'rune_stone', -3.4, -1, 0.7], [0, 1, 'banner_torn', -4, 0.3, 0.5], [2, 3, 'banner', -4, 0.3, 0.5], [0, 1, 'vines', 2.3, 1.5], [0, 0, 'skull_pile', 3.6, 0.6], [1, 3, 'crystal_violet', 2.4, -2.5, 0, 0.7], [2, 3, 'crystal_violet', -2.2, -2.6, 0, 0.8], [3, 3, 'eclipse_shard', 0, -4.1, 0, 0.7]]);
 }
 function dressTraining(s: Stage, l: number) {
   // Umzäunung aus 3,3-m-Feldern; Lücken lassen die Wege frei, zerbrochene Felder verraten den Zustand
@@ -121,7 +121,7 @@ function dressNooks(scene: (salt: number, p: XZ, rot?: number) => Stage, l: numb
   const g = scene(11, NOOKS[0]!.pos), t = scene(12, NOOKS[1]!.pos), j = scene(13, NOOKS[2]!.pos);
   // Gräber derer, die nicht zurückkehrten: die Bewohner stellen Kerzen auf, sobald wieder jemand da ist
   for (const [x, z] of [[-2.9, -0.9], [-1.4, -1.4], [1.9, -1.4], [3.4, -1], [-2.6, -2.6], [-0.9, -3.1], [0.8, -3.1], [3, -2.7]] as const) g.put('gravestone', x, z, g.rng.range(-0.15, 0.15));
-  dress(g, l, [[0, 3, 'tree_dead', 4.5, -2.3], [0, 3, 'candles', 1.3, -0.4], [1, 3, 'candles', -1.6, -0.7], [2, 3, 'candles', 2.6, -0.2], [1, 3, 'lantern', -2.2, 0], [3, 3, 'candles', -3, -0.4], [2, 3, 'urn', 1.9, -2.6], [0, 0, 'fern', -0.4, -2.6], [0, 1, 'fern', 3.6, -2.4]]);
+  dress(g, l, [[0, 3, 'tree_dead', 5.5, -3.7], [0, 3, 'candles', 1.3, -0.4], [1, 3, 'candles', -1.6, -0.7], [2, 3, 'candles', 2.6, -0.2], [1, 3, 'lantern', -2.2, 0], [3, 3, 'candles', -3, -0.4], [2, 3, 'urn', 1.9, -2.6], [0, 0, 'fern', -0.4, -2.6], [0, 1, 'fern', 3.6, -2.4]]);
   g.put('fence', -1.6, -4.3, 0.12, { variant: 1 }); g.put('fence', 1.7, -4.5, -0.05, { variant: 1 });
   // Alte Linde ganz außen auf der Klippe: Ihre Krone hängt über dem Abgrund, nicht über dem Weg
   t.paint(3.6, G.moss, 1, 1.8, 0); t.put('tree_giant', LINDEN[0], LINDEN[1], 0, { tall: true, scale: 0.62, variant: 0, inSolid: true }); t.put('roots', 4.4, -2.8, 0.6); t.put('roots', 5.8, -1.7, -0.4);
