@@ -4,15 +4,15 @@
 
 | | vorher | jetzt |
 |---|---|---|
-| Waffen | 36 | 156, dreizehn je Waffenart |
-| Nebenhände | 24 | 104, sechsundzwanzig je Klasse |
-| Rüstung | 45 | 205, zweiunddreißig neue Familien zu fünf Teilen |
-| Schmuck | 18 | 82 |
-| Einzelstücke | 21 | 84, davon 10 mythisch |
-| Set-Teile | 12 | 48 in zwölf Sets |
-| **Zusammen** | **156** | **679** |
+| Waffen | 36 | 168, vierzehn je Waffenart |
+| Nebenhände | 24 | 112, achtundzwanzig je Klasse |
+| Rüstung | 45 | 215, vierunddreißig neue Familien zu fünf Teilen |
+| Schmuck | 18 | 86 |
+| Einzelstücke | 21 | 87, davon 11 mythisch |
+| Set-Teile | 12 | 52 in dreizehn Sets |
+| **Zusammen** | **156** | **720** |
 
-Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen.
+Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen. Weitere 41 in derselben Aufteilung gehören zum Land im Morgen; solange dessen Schalter aus ist, fallen sie nirgends (`tests/meta.morningloot.test.ts`).
 
 Jede Grundform gibt es von gewöhnlich bis episch. Legendäres und Mythisches ist immer ein Einzelstück oder Set-Teil.
 
@@ -84,6 +84,8 @@ Die Spalte „Fassung 38“ ist mit dem heutigen Modell neu gerechnet: Das früh
 - Im freien Spiel bleiben Menge der Funde, Preise, Glück und Zahl der Prägungen, wie sie sind.
 
 **Winterfunde** (11 Einzelstücke, 1 Set, je Klasse gegen zwei Bosse mit je 8 Kämpfen und 4 Läufe): gegen Bosse zwischen −4 und +15 %, am stärksten Schürze mit Kelle und Klöppel, am schwächsten der Kerzenlöscher, der schützt statt schadet. Kein Ausreißer, nichts geändert. Die Läufe streuen bei so wenigen Durchgängen zu stark für eine Aussage je Stück.
+
+**Funde aus dem Land im Morgen** (3 Einzelstücke, 1 Set, gemessen wie die Winterfunde: zwei Bosse mit je 8 Kämpfen, 3 Läufe je Klasse), mehr Schaden gegen Bosse in Prozent: Mechthilds Schiffchen +5, Strohhut mit Loch −2 bis +7, Albrechts Schlüsselbund +2 bis +6 (Eddas Spieluhr im selben Lauf +4 bis +7), Der Sommergarten −1 bis +5. Der Bot läuft nicht eigens zum Apfel und achtet nicht auf den Faden, ein Mensch holt also mehr heraus. Der Sonnenfleck des Strohhuts trägt das Schlagwort `daylight` und zählt im Tal auch als Tageslicht.
 
 ## Vereiste Türen
 

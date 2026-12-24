@@ -22,6 +22,9 @@ export const MARKS = {
   thorn: (m: Tone) => [tube([[-0.7, -0.8, 0], [-0.2, -0.2, 0.05], [0.3, 0.1, 0], [0.5, 0.9, 0]], [0.12, 0.11, 0.09, 0.03], m), ...[[-0.45, -0.5, -0.95, -0.3], [-0.1, -0.12, 0.25, -0.5], [0.2, 0.05, -0.15, 0.5], [0.42, 0.4, 0.88, 0.3]].map(([a, b, c, d]) => horn([[a!, b!, 0], [c!, d!, 0]], 0.1, m, 4))],
   flake: (m: Tone) => rays(6, [0, 0, 0], () => [plate(outline(-0.1, 0, 0.1, 0, 0.08, 1, -0.08, 1), D, m), plate(outline(0, 0.42, 0.36, 0.74, 0.25, 0.86, 0, 0.62, -0.25, 0.86, -0.36, 0.74), D, m)]),
   bell: (m: Tone) => [plate(disc(0.72, 14).map(([a, b]): [number, number] => [a, b - 0.12]), D, m), plate(outline(-0.62, -0.42, 0.62, -0.42, 0.62, -0.24, -0.62, -0.24), D * 1.3, 'dark'), ring([0, 0.76, 0], 0.18, 0.08, m), plate(disc(0.13, 8).map(([a, b]): [number, number] => [a, b - 0.36]), D * 1.4, 'dark')],
+  heart: (m: Tone) => [plate(mirrored(0, 0.42, 0.32, 0.85, 0.78, 0.78, 0.98, 0.32, 0.7, -0.25, 0, -0.95), D, m), plate(mirrored(0, 0.12, 0.26, 0.42, 0.5, 0.36, 0.56, 0.12, 0.38, -0.2, 0, -0.55), D * 1.4, 'dark')],
+  candle: (m: Tone) => [plate(outline(-0.7, -0.95, 0.7, -0.95, 0.5, -0.68, 0.16, -0.62, 0.16, -0.5, -0.16, -0.5, -0.16, -0.62, -0.5, -0.68), D, m), plate(outline(-0.2, -0.5, 0.2, -0.5, 0.2, 0.2, -0.2, 0.12), D, m), plate(outline(0, 0.26, 0.24, 0.5, 0.06, 1, -0.2, 0.58), D * 1.2, m), ring([0.6, -0.62, 0], 0.2, 0.07, m)],
+  blossom: (m: Tone) => [...rays(5, [0, 0, 0], () => [plate(outline(-0.12, 0.14, 0.12, 0.14, 0.44, 0.62, 0.26, 0.98, 0, 0.84, -0.26, 0.98, -0.44, 0.62), D, m)]), plate(disc(0.2, 6), D * 1.7, 'dark')],
 } satisfies Record<string, (m: Tone) => Solid[]>;
 function plateRing(a: number, b: number, m: Tone): Solid { const n = 12, p: V3[] = Array.from({ length: n + 1 }, (_, i) => { const w = (i / n) * PI * 2; return [Math.cos(w) * a, Math.sin(w) * b, 0]; }); return tube(p, 0.09, m); }
 export type Mark = keyof typeof MARKS;

@@ -1,4 +1,4 @@
-/** Rüstungsfamilien der Erweiterung: zweiunddreißig zu je fünf Teilen. Tragen darf sie jeder, das Gewicht bleibt eine Entscheidung. */
+/** Rüstungsfamilien der Erweiterung: vierunddreißig zu je fünf Teilen. Tragen darf sie jeder, das Gewicht bleibt eine Entscheidung. */
 import type { ClassId } from '../../contracts/ids';
 import type { Gender, ItemBase } from './bases';
 import { homePalette } from './arsenal';
@@ -56,6 +56,9 @@ export const FAMILIES: readonly Family[] = [
   // ---------------------------------------------------------------- Frostkrone
   f('rimeguard', 'heavy', 'frostcrown', { crest: 'icecrown', shoulder: 'snowcap', chest: 'plates', mark: 'flake', glove: 'icicles', leg: 'tassets', boot: 'rimed', flair: 'icicles' }, { maxHp: 0.6, elem_ice: 0.3 } as Mix, [['Zackenhelm', 'm'], ['Zinnenpanzer', 'm'], ['Reiffäuste', 'p'], ['Firnschienen', 'p'], ['Wintersilberstiefel', 'p']], { favors: 'guardian' }),
   f('iceweave', 'cloth', 'frostcrown', { crest: 'loomveil', shoulder: 'icefall', chest: 'threads', mark: 'flake', glove: 'mittens', leg: 'icefall', boot: 'felt', flair: 'bell', back: 'loom' }, { elem_ice: 0.4, maxEnergy: 0.5 } as Mix, [['Eisschleier', 'm'], ['Eisgewebe', 'n'], ['Pelzfäustlinge', 'p'], ['Schneerock', 'm'], ['Filzstiefel', 'p']]),
+  // ---------------------------------------------------------------- Land im Morgen
+  f('shutter', 'heavy', 'morningland', { crest: 'weathercock', shoulder: 'louvers', chest: 'shutters', mark: 'heart', glove: 'slats', leg: 'boards', boot: 'clogs', flair: 'pegs', back: 'sheaf' }, { hpRegen: 0.5, armor: 0.4 }, [['Wetterhahnhelm', 'm'], ['Ladenpanzer', 'm'], ['Lattenfäuste', 'p'], ['Bretterschienen', 'p'], ['Holzschuhe', 'p']], { favors: 'guardian' }),
+  f('livery', 'light', 'morningland', { crest: 'wig', shoulder: 'epaulets', chest: 'livery', mark: 'candle', glove: 'lace', leg: 'breeches', boot: 'buckled', flair: 'lace' }, { cdr: 0.4, moveSpeed: 0.2 }, [['Dienerperücke', 'f'], ['Livree', 'f'], ['Weiße Handschuhe', 'p'], ['Kniehosen', 'p'], ['Schnallenschuhe', 'p']], { favors: 'shade' }),
 ];
 export const suitOf = (u: Family): Suit => ({ ...u, pal: u.pal ?? homePalette(u.from) });
 /** Alle fünf Teile einer Familie als Grundformen */

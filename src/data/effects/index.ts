@@ -11,3 +11,4 @@ import './relics';
 import './relics2';
 import './relics3';
 import './sets';
+import './relics4';

@@ -80,6 +80,7 @@ export const PALETTES = {
   /** Aschelande */ ashlands: pal('#7d7672', '#38322f', '#c07a44', '#33241f', '#4a3a32', '#cdbca2', '#6e4c3a', '#5c5754', '#ff9a3c', '#ffe2b8'),
   /** Zitadelle der Eclipse */ citadel: pal('#b9b2c8', '#463c5e', '#e0c078', '#362c4a', '#5a4d66', '#e8e2ec', '#5e4a86', '#a59fb4', '#d28cff', '#fbf6ff'),
   /** Frostkrone: Wintersilber, Pelz, blaues Tuch; `stone` ist Eis, `edge` Schnee */ frost: pal('#a3b4c6', '#3b4a63', '#d3dae2', '#4d4652', '#75604f', '#ece4d4', '#4f6f96', '#8fbad6', '#a6ecff', '#f4fbff'),
+  /** Land im Morgen: Zinn, dunkles Holz, Weizengold, Leinen, Salbei; `stone` ist Pfirsich, `edge` Papierweiß */ morning: pal('#aaa79a', '#46382f', '#d8b45c', '#5f4b3e', '#8d6c4b', '#efe5cf', '#8a9e7d', '#e6b08a', '#ffd98a', '#fffaf0'),
 } satisfies Record<string, Palette>;
 export type PaletteId = keyof typeof PALETTES;
 

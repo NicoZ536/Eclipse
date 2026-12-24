@@ -6,7 +6,7 @@
 import { antler, bar, bell, chain, crown, drop, eye, feather, flake, flame, hoop, icicle, leaf, moon, note, orb, plank, rays, shard, skull, spike, star, strand, wave, type Patch } from './wareTools';
 
 export interface Study { /** Drehung im Bogenmaß */ tilt?: number; zoom?: number; at?: readonly [number, number]; under?: () => Patch[]; over?: () => Patch[] }
-const GOLD = '#d8ac52', BONE = '#f4efe2', BRASS = '#c07a44', EMBER = '#ff9a3c', TIDE = '#6fd8f0', MOSS = '#7f9a56', DUSK = '#d28cff', NIGHT = '#2a2140', STEEL = '#a7a9b8', SOUL = '#6fe0c8', ASH = '#4a4340', ROSE = '#b79ad8', SNOW = '#f4fbff', FROST = '#c8f2ff', WARM = '#ffc46a', SILVER = '#d3dae2', SMOKE = '#8d8790', STROH = '#e6cd86', INKY = '#2a2230', PLUM = '#7f5a72';
+const GOLD = '#d8ac52', BONE = '#f4efe2', BRASS = '#c07a44', EMBER = '#ff9a3c', TIDE = '#6fd8f0', MOSS = '#7f9a56', DUSK = '#d28cff', NIGHT = '#2a2140', STEEL = '#a7a9b8', SOUL = '#6fe0c8', ASH = '#4a4340', ROSE = '#b79ad8', SNOW = '#f4fbff', FROST = '#c8f2ff', WARM = '#ffc46a', SILVER = '#d3dae2', SMOKE = '#8d8790', STROH = '#e6cd86', INKY = '#2a2230', PLUM = '#7f5a72', LEINEN = '#efe5cf', WACHS = '#8d6c4b', SONNE = '#ffd98a', SALBEI = '#8a9e7d', PFIRSICH = '#e6b08a';
 export const STUDIES: Record<string, Study> = {
   // ---------------------------------------------------------------- Waffen
   u_oak_oath: { zoom: 0.92, at: [0, 2], over: () => [...leaf(16, 84, 16, -60, MOSS), ...leaf(16, 84, 15, 10, MOSS), ...orb(22, 85, 4, '#8f7a48')] },
@@ -126,4 +126,17 @@ export const STUDIES: Record<string, Study> = {
   s_sledge_ride_chest: { zoom: 0.92, over: () => [...bell(38, 68, 8), ...bell(50, 73, 8), ...bell(62, 68, 8), ...strand([[24, 58], [38, 66], [50, 70], [62, 66], [74, 57]], 3.4, '#6a4c34')] },
   s_sledge_ride_legs: { zoom: 0.92, over: () => [...plank([[20, 34], [74, 28], [79, 74], [26, 82]], PLUM), ...bar(22, 41, 75, 35, 3.4, SILVER), ...bar(27, 73, 78, 66, 3.4, SILVER), ...flake(50, 55, 14, FROST), ...bar(30, 82, 30, 90, 2, SILVER), ...bar(42, 80, 42, 88, 2, SILVER), ...bar(54, 79, 54, 87, 2, SILVER), ...bar(66, 77, 66, 85, 2, SILVER)] },
   s_sledge_ride_amulet: { zoom: 0.92, over: () => [...plank([[34, 42], [20, 32], [22, 50]], PLUM), ...plank([[62, 42], [76, 32], [74, 50]], PLUM), ...flake(82, 80, 10, FROST), ...star(41, 64, 4, SNOW)] },
+  // ---------------------------------------------------------------- Land im Morgen: Garn, Sonnenfleck, Schlüssellöcher
+  u_shuttle: { zoom: 0.94, under: () => [...strand([[6, 34], [26, 12], [48, 26], [70, 12], [90, 34]], 3, LEINEN, { lit: true })], over: () => [...orb(48, 86, 7, LEINEN), ...bar(42, 84, 54, 82, 1.5, WACHS), ...bar(42, 88, 54, 86, 1.5, WACHS)] },
+  u_straw_hat: { zoom: 0.9, at: [-2, -8], over: () => [...plank([[58, 50], [68, 47], [92, 90], [60, 92]], WARM, true), ...rays(76, 88, 9, 15, 7, SONNE, 270, 180), ...orb(76, 88, 6, SONNE, true)] },
+  u_key_bunch: { zoom: 0.94, at: [0, -2], over: () => [...orb(48, 52, 9, '#46382f'), ...orb(48, 50, 3, SONNE, true), ...plank([[46, 51], [50, 51], [52, 58], [44, 58]], SONNE, true), ...star(82, 56, 6, SONNE), ...star(14, 58, 5, SONNE)] },
+  // ---------------------------------------------------------------- Der Sommergarten: Blüten, Äpfel, Leiter
+  s_summer_garden_helm: { zoom: 0.94, at: [0, 4], over: () => [...petal(15, 80, 8), ...petal(82, 74, 6), ...leaf(24, 90, 14, 60, SALBEI), ...leaf(88, 88, 13, -50, SALBEI)] },
+  s_summer_garden_chest: { zoom: 0.92, over: () => [...fruit(78, 82, 9), ...fruit(62, 87, 7), ...leaf(80, 70, 10, 40, SALBEI)] },
+  s_summer_garden_gloves: { zoom: 0.88, at: [-6, 0], over: () => [...fruit(74, 58, 14), ...leaf(76, 42, 15, 50, SALBEI)] },
+  s_summer_garden_amulet: { zoom: 0.94, over: () => [...bar(12, 60, 20, 94, 3, WACHS), ...bar(26, 58, 34, 92, 3, WACHS), ...bar(14, 68, 28, 66, 2.6, WACHS), ...bar(16, 77, 30, 75, 2.6, WACHS), ...bar(18, 86, 32, 84, 2.6, WACHS), ...petal(80, 84, 8)] },
 };
+/** Apfelblüte aus fünf Blättern */
+function petal(x: number, y: number, r: number): Patch[] { return [...[0, 72, 144, 216, 288].flatMap((a) => orb(x + Math.sin((a * Math.PI) / 180) * r * 0.62, y - Math.cos((a * Math.PI) / 180) * r * 0.62, r * 0.48, LEINEN)), ...orb(x, y, r * 0.32, SONNE, true)]; }
+/** Apfel mit Stiel und Glanz */
+function fruit(x: number, y: number, r: number): Patch[] { return [...bar(x, y - r * 0.6, x + r * 0.25, y - r * 1.35, r * 0.2, '#5f4b3e'), ...orb(x, y, r, PFIRSICH), ...orb(x - r * 0.35, y - r * 0.35, r * 0.22, LEINEN, true)]; }
