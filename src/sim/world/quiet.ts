@@ -29,8 +29,9 @@ function foesInSight(w: World): Actor[] {
 /** Was dem Beitritt gerade im Weg steht, null = Ruhe. */
 export function unrest(w: World): Unrest | null {
   const boss = w.actor(w.state.run.bossId); if (boss && !boss.dead) return 'boss'; const quest = w.state.run.quest; if (quest && QuestKinds.find(quest.kind)?.finale?.(w)) return 'boss';
+  if (w.mem.door || w.mem.thaw) return 'locked'; // hinter einer vereisten Tür oder gerade dabei, hineinzugehen
   if (fightsOf(w).some((f) => !f.done && (f.locked || (!!f.lock && f.active)))) return 'locked';
-  /* hinter einer vereisten Tür, auf der Verfolgung eines Hauptmanns */ if (w.mem.door || (w.mem.climb && w.mem.climb.phase !== 'walk') /* mitten in einem Kettenglied */ || w.players.some((p) => w.has(p, 'aboard')) /* auf See */) return 'locked'; if (w.state.run.hunt?.step === 'chase') return 'boss';
+  /* mitten in einem Kettenglied, auf See, auf der Verfolgung eines Hauptmanns */ if ((w.mem.climb && w.mem.climb.phase !== 'walk') || w.players.some((p) => w.has(p, 'aboard'))) return 'locked'; if (w.state.run.hunt?.step === 'chase') return 'boss';
   if (w.players.some((p) => p.downed && !p.dead)) return 'fallen'; if (pendingDialogs(w)) return 'dialog';
   const foes = foesInSight(w); if (foes.length && !strayed(w, foes)) return 'foes';
   // Zwischen zwei Wellen oder solange welche auf Platz warten, ist der Kampf nicht vorbei, auch wenn gerade niemand zu sehen ist.

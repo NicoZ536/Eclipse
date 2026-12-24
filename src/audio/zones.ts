@@ -106,7 +106,8 @@ export class ZoneWatch {
   }
   private looks = new Map<number, string>();
   private owner(z: Zone, s: Scene): Actor | undefined { return s.g.state.actors.find((a) => a.id === z.ownerId); }
-  private hit(z: Zone, at: Point, s: Scene, desk: Desk, d: Impact = ZONE_SOUND[z.look]!) {
+  private hit(z: Zone, at: Point, s: Scene, desk: Desk, d: Impact | undefined = ZONE_SOUND[z.look]) {
+    if (!d) return; // die Zone hat inzwischen ihr Aussehen gewechselt, etwa eine zugeschnappte Falle
     const own = z.ownerId === s.me?.id || GUIDE.has(z.look), bus = z.team === 'heroes' ? (own ? 'own' : 'ally') : this.owner(z, s)?.boss ? 'boss' : 'foe', p = { x: at.x, z: at.z }, near = z.team === 'foes' && !!s.me && Math.hypot(p.x - s.me.x, p.z - s.me.z) < NEAR, prio = own || (near && !d.soft) ? (Math.max(PRIO.own, d.prio ?? 0) as Prio) : d.prio ?? PRIO.normal, wall = WALLS.has(z.look), key = wall || d.lane ? `zone:${d.name}:${Math.round(z.rot * 4)}` : `zone:${d.name}`, every = wall ? WALL : d.every;
     let n = 0; if (d.run) { const c = this.chains.get(z.look), { time } = this; if (!c) this.chains.set(z.look, { at: time, n: 0 }); else if (time - c.at >= every) { n = c.n = time - c.at < CHAIN ? Math.min(LINKS, c.n + 1) : 0; c.at = time; } else return; }
     const db = (d.db ?? 0) + (bus === 'ally' ? -5 : 0) + n * (d.run?.[0] ?? 0), rate = n && d.run![1] ? (d.rate ?? 1) * (1 + n * d.run![1]) : d.rate;

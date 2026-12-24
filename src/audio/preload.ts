@@ -2,6 +2,7 @@ import { CAPTAIN_EXTRA } from './hunts';
 import { LIGHT_EXTRA, LIGHT_OWN } from './light';
 import { CHAIN_RULE, SMITH_EXTRA } from './chain';
 import { LEG, smithAt } from '../data/chain';
+import { wardenAhead } from '../sim/world/doors/ahead';
 import { WARDEN_EXTRA } from './winter';
 import { SEA_EXTRA, SEA_OWN, SEA_SOUNDS } from './sea';
 import './standIns';
@@ -71,10 +72,10 @@ export function bossSounds(id: BossId, heroes = 1): string[] {
   const cues = (Enemies.find(id)?.abilities ?? []).flatMap((a) => [...(BOSS_CUES[a] ?? []), ...(BOSS_HOW[a]?.more ?? []).map((m) => m.name)]).filter(Boolean);
   return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...bodySounds(id), ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], ...packOf(id, heroes).flatMap(voicesOf), ARENA[id]])];
 }
-/** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt. */
+/** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt, die eines Wärters vor seiner vereisten Tür. */
 /** Auf der Kette steht der nächste Schmied fest, sobald nur noch ein Glied davor liegt */
 const smithAhead = (g: GameSession): BossId | null => { const h = g.state.run.climb?.height; return h !== undefined && h % LEG >= LEG - 2 ? smithAt(Math.floor(h / LEG)) : null; };
-export const bossAhead = (s: Scene): BossId | null => s.boss?.boss?.id ?? smithAhead(s.g) ?? (open(s.g) && !s.g.state.run.bossDown ? Regions.find(s.g.state.spec.regionId)?.boss ?? null : null);
+export const bossAhead = (s: Scene): BossId | null => s.boss?.boss?.id ?? smithAhead(s.g) ?? (s.me && s.g.state.interactables ? wardenAhead(s.g, s.me.x, s.me.z, 16) : null) ?? (open(s.g) && !s.g.state.run.bossDown ? Regions.find(s.g.state.spec.regionId)?.boss ?? null : null);
 const open = (g: GameSession) => { const keys = g.map?.rooms.filter((r) => r.tags.includes('key')) ?? []; return keys.length > 0 && keys.every((r) => g.state.run.cleared.includes(r.id)); };
 /** Akzente, die mitten in einem Bosskampf kommen können */ const ALWAYS = ['gefallen', 'aufgerichtet', 'aufstieg', 'segen'];
 /** … und im übrigen Lauf */ const RUN = ['geraeumt', 'welle', 'elite', 'hinterhalt'], SEALS = ['siegel', 'letztes_siegel'];
