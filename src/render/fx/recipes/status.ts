@@ -1,3 +1,4 @@
+import { hearing } from './under';
 import type { StatusId } from '../../../contracts/ids';
 import type { GameSession } from '../../../contracts/app';
 import type { Actor } from '../../../contracts/sim';
@@ -72,6 +73,7 @@ export function createStatusAura(st: Stage) {
         const n = Math.min(5, stacks); if (due(a, [40, 32, 25, 15, 11][n - 1]!, 0)) breath(st, a, n > 3 ? 1.5 : 1); if (due(a, n > 3 ? 9 : 16, 5)) for (let i = 0; i < Math.ceil(n / 2); i++) { const q = rnd(0, TAU), d = rnd(0.35, 0.5 + 0.09 * n) * s; k.decal({ sprite: SPR.star, x: x + Math.sin(q) * d, z: z + Math.cos(q) * d, r: rnd(0.16, 0.24 + 0.03 * n), color: '#7fa6da', life: 1.8, alpha: 0.75, from: 0.4 }); }
         if (n < 4) break; if (due(a, 14 - n, 2)) { const q = rnd(0, TAU); k.rise({ shape: 'crystal', n: 2, x: x + Math.sin(q) * 0.55 * s, z: z + Math.cos(q) * 0.55 * s, r: 0.16, lean: [0.1, 0.4], time: 0.25, life: [1, 1.5], size: [0.2, 0.34 + 0.06 * (n - 4)], width: 0.24, color: ICE, lo: ICE_LO }); } if (due(a, 8, 6)) { k.debris({ shape: 'crystal', n: 1, x, y: y * 1.3, z, r: R, rim: true, speed: 0.4, up: [0, 0.5], gravity: 7, life: 0.7, size: [0.05, 0.09], color: ICE, lo: ICE_LO }); if (n > 4) powder(k, x, z, 0.4, 1, 0.45, { speed: 0.5 }); } break; }
       case 'warm': if (due(a, 7, 3)) k.decal({ sprite: SPR.glow, x, z, r: 1.15 * s, color: '#ffa63c', life: 1.5, alpha: 0.34, from: 0.9 }); if (due(a, 13, 1)) k.emit({ keep: true, sprite: SPR.streak, n: 1, x, y: 0.2, z, r: R * 1.3, rim: true, up: [0.6, 1.2], life: [0.6, 0.9], size: [0.07, 0.12], stretch: 1.1, color: '#ffd36a', color2: '#ff8a2a', hdr: 1.9 }); break;
+      case 'loud': if (st.local(a.id) && beat % 4 === 0) hearing(st, a, stacks); break;
       case 'breathless': if (due(a, 6, 2)) { const m = st.socket(a, 'head'); k.emit({ keep: true, sprite: SPR.smoke, n: 2, x: m.x + Math.sin(a.facing) * 0.25, y: m.y, z: m.z + Math.cos(a.facing) * 0.25, r: 0.08, dir: a.facing, spread: 0.5, speed: [0.3, 1], up: [0.2, 0.7], drag: 1.6, life: [0.4, 0.7], size: [0.16, 0.3], grow: 1.9, color: '#6a6472', color2: '#262230', alpha: 0.9 }); } break; // Husten
       case 'freeze': if (due(a, 5, 0)) k.emit({ keep: true, sprite: SPR.star, n: 1, x, y: y * rnd(0.5, 1.5), z, r: R, life: 0.3, size: 0.55, grow: 0.4, color: '#e8faff', hdr: 2.3 }); break;
       case 'shock': if (due(a, 3, 2)) { const g = rnd(0, 6.28), h = g + rnd(1.5, 3), q = R * 1.3; k.beam(x + Math.sin(g) * q, y * rnd(0.4, 1.5), z + Math.cos(g) * q, x + Math.sin(h) * q, y * rnd(0.4, 1.5), z + Math.cos(h) * q, ELEM.lightning.main, 0.065, 0.16, 0.35); } break;

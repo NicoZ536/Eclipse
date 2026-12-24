@@ -125,6 +125,10 @@ export const STUDIES: Record<string, Study> = {
   u_cast_net: { zoom: 0.94, at: [-2, 0], over: () => [...bar(42, 90, 74, 48, 3.2, '#c9a878'), ...spike(40, 92, 13, 10, 217, STEEL), ...feather(72, 51, 13, 60, SNOW), ...feather(70, 53, 13, 15, SNOW)] },
   u_coast_fires: { zoom: 0.92, at: [0, 7], over: () => [...flame(23, 24, 21), ...flame(73, 24, 21), ...strand([[31, 20], [48, 14], [65, 20]], 3.4, '#ffe6b0', { lit: true }), ...wave(48, 90, 14, TIDE)] },
   u_captains_coat: { zoom: 0.9, at: [0, -3], over: () => [...wave(26, 91, 19, TIDE), ...wave(64, 92, 17, '#d6f1f4'), ...drop(86, 72, 4, TIDE), ...orb(12, 66, 2.6, TIDE, true)] },
+  // ---------------------------------------------------------------- Unterstadt: leise Sohlen auf Moos, die Glocke des Ausrufers, Schlüssel am Ring
+  u_felt_soles: { zoom: 0.92, at: [0, -3], under: () => [...orb(48, 88, 9, MOSS), ...orb(26, 90, 8, MOSS), ...orb(70, 90, 8, MOSS)], over: () => [...leaf(14, 90, 13, -40, '#8fc06a'), ...leaf(82, 90, 13, 40, '#8fc06a')] },
+  u_crier_hat: { zoom: 0.88, at: [-2, 7], over: () => [...bell(80, 76, 10, GOLD), ...bar(80, 58, 80, 67, 3.4, '#6a4c34'), ...note(16, 76, 9, SOUL), ...note(32, 86, 7, SOUL)] },
+  u_key_ring: { zoom: 0.86, at: [0, -6], over: () => [...hoop(48, 74, 13, 3.4, STEEL), ...bar(38, 82, 22, 92, 4, GOLD), ...bar(26, 90, 22, 84, 3.4, GOLD), ...bar(58, 82, 74, 92, 4, BRASS), ...bar(70, 90, 75, 84, 3.4, BRASS)] },
   // ---------------------------------------------------------------- Linns Schlittenfahrt: Pelz, Schelle, Decke mit Schneestern
   s_sledge_ride_helm: { zoom: 0.92, at: [0, 2], over: () => [...flake(48, 30, 11, FROST), ...orb(14, 30, 3, SNOW), ...orb(84, 38, 2.6, SNOW), ...orb(10, 54, 2.2, SNOW), ...bell(24, 86, 5), ...bell(72, 86, 5)] },
   s_sledge_ride_chest: { zoom: 0.92, over: () => [...bell(38, 68, 8), ...bell(50, 73, 8), ...bell(62, 68, 8), ...strand([[24, 58], [38, 66], [50, 70], [62, 66], [74, 57]], 3.4, '#6a4c34')] },

@@ -21,7 +21,7 @@ export interface NextStep { kind: 'region' | 'difficulty' | 'ability' | 'buildin
 /** Ein Satz, der auf den nächsten Ort neugierig macht. Steht nur da, wenn seine Etappe eingeschaltet und der Weg offen ist. */
 const LURE: Partial<Record<RegionId, string>> = {
   frostcrown: 'Dort oben hat es nie aufgehört zu schneien.', lightsands: 'Im Süden ist es noch immer Nacht.', skychain: 'Oben an der Kette hämmert nachts jemand.',
-  mistsea: 'Draußen auf dem Meer brennen Lichter.', morningland: 'Reesa möchte dort einen ganzen Sonnenaufgang sehen.',
+  mistsea: 'Draußen auf dem Meer brennen Lichter.', undercity: 'Der Schlüssel aus dem Nebelmeer passt zu einer Kellertür in Valtheris.', morningland: 'Reesa möchte dort einen ganzen Sonnenaufgang sehen.',
 };
 const advice = (c: CharacterSave, r: RegionId) => { const { level } = Regions.get(r); return `Empfohlen: Level ${level}${c.level < level ? `, du bist Level ${c.level}` : ''}.`; };
 const place = (c: CharacterSave, r: RegionId, todo: string): NextStep => ({ kind: 'region', icon: 'map', title: Regions.get(r).name, text: `${LURE[r] ? `${LURE[r]} ` : ''}${todo} ${advice(c, r)}` });

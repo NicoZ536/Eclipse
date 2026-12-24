@@ -91,7 +91,7 @@ Vorlage für die gezeichneten Motive. Jede Zeile beschreibt, woran man das Stüc
 | `w_shortsword_cutlass` | Entermesser | Hackklinge mit breitem Ende, Bügelgriff, Schädelknauf, Ringe am Rücken |
 | `w_shortsword_icesaw` | Eissäge | breites Blatt mit grober Zahnung, Bügelgriff aus Holz, Zapfen am Rücken |
 | `w_shortsword_khopesh` | Sichelschwert | gerader Schaft, dann weite Sichel, Leinengriff |
-| `w_shortsword_cellarkey` | Kellerschlüssel | großer Schlüssel mit breitem Bart, Kleeblattgriff |
+| `w_shortsword_cellarkey` | Speicherschlüssel | großer Schlüssel mit breitem Bart, Kleeblattgriff |
 
 ### Schattenklingen (`w_shadowblades_…`)
 

@@ -21,6 +21,7 @@ Der Umfang bleibt; das Aussehen wird übernommen. Namen im Spiel ändern sich ni
 | Die Zitadelle der Eclipse (`citadel`) | Der Abgrund |
 | Die Frostkrone (`frostcrown`) | Die Frostkrone |
 | Die Wüste am Leuchtturm (`lightsands`) | Die vergessene Wüste, bei Nacht |
+| Die Unterstadt (`undercity`) | keine eigene Vorlage; gebaut aus „Reich der Finsternis“: gemauerte Keller in Ziegel und Erde, Kerzenwachs und Messing als Licht, darüber Erdreich mit Wurzeln (`borders/cellarModels.ts`, `props/undercity.ts`). Requisiten der Frostkrone stehen hier verstaubt statt verschneit (`season` in `props/frost.ts`) |
 
 Vernichter und Druidin haben keine Entsprechung; einzelne Motive dürfen bei Gegnern, Begleitern und Bossen einfließen
 (z. B. Geweihkrone beim Hohlen Hirsch, Stahlkeil beim Gefallenen Wächter).

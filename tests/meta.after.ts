@@ -41,7 +41,7 @@ import { playRun } from './world.bot';
 
 const READY = [FROST_READY, DOORS_READY, HUNTS_READY, LIGHT_READY, CHAIN_READY, SEA_READY, UNDERCITY_READY, MORNING_READY];
 /** Neue Gebiete je Etappe; Türen und Jagden spielen in alten Gebieten */
-export const STAGE_REGION: Partial<Record<number, RegionId>> = { 1: 'frostcrown', 4: 'lightsands', 5: 'skychain', 6: 'mistsea', 7: 'undercity' as RegionId, 8: 'morningland' };
+export const STAGE_REGION: Partial<Record<number, RegionId>> = { 1: 'frostcrown', 4: 'lightsands', 5: 'skychain', 6: 'mistsea', 7: 'undercity', 8: 'morningland' };
 /** Ein Mensch braucht länger als der Bot, dazu die Zeit am Feuer (docs/FORTSCHRITT.md) */
 const HUMAN = 1.5, HUB_MIN = 4;
 

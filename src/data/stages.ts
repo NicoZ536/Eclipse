@@ -38,7 +38,7 @@ export const MORNING_READY: boolean = upTo(8);
  * Gegenstände bekommen davon keine höheren Zahlen, ältere Einzelstücke und Sets bleiben brauchbar. Zahlen: docs/befunde/fortschritt-etappen.md.
  */
 export interface Grit { hp: number; power: number; reward: number; /** Aussicht, dass der gezielte Fund am Ziel ein Einzelstück oder Set-Teil ist; sonst ist er episch. Jeder Grad bringt ein Fünftel mehr */ prize: number }
-export const GRIT: Partial<Record<RegionId | 'undercity', Grit>> = {
+export const GRIT: Partial<Record<RegionId, Grit>> = {
   frostcrown: { hp: 1.1, power: 1.05, reward: 1.1, prize: 0.35 }, lightsands: { hp: 2.6, power: 2, reward: 1.2, prize: 0.5 }, skychain: { hp: 2.5, power: 1.92, reward: 1.2, prize: 0.25 },
   mistsea: { hp: 2.5, power: 2.3, reward: 1.3, prize: 0.5 }, undercity: { hp: 2.5, power: 2.5, reward: 1.35, prize: 0.5 }, morningland: { hp: 2.5, power: 2.7, reward: 1.4, prize: 0.6 },
 };
@@ -112,6 +112,16 @@ export const CHAIN = {
   goals: {
     first: { gold: 700, essence: 70 }, ten: { gold: 1200, essence: 120, shards: 8 }, twenty: { essence: 400, shards: 30 }, thirty: { essence: 900, shards: 70 },
     smiths: { gold: 1500, essence: 150, shards: 12 }, days: { gold: 1200, shards: 12 }, burdens: { essence: 350, shards: 25 }, links: { gold: 2500, shards: 20 },
+  } satisfies Record<string, Price>,
+};
+
+/** E7 · Die Unterstadt von Valtheris */
+export const UNDER = {
+  /** Ein Level über dem Nebelmeer */ get level() { return SEA.level + 1; },
+  /** Gegner im zweiten Gebiet eines Gangs: so viele Level über dem ersten */ tunnelStep: 1,
+  goals: {
+    osric: { gold: 1500, essence: 150, shards: 12 }, osricDark: { essence: 600, shards: 50 }, crier: { gold: 700, essence: 70, shards: 5 }, quiet: { gold: 1000, essence: 110 },
+    bells: { gold: 1100, essence: 100 }, lore: { essence: 260, shards: 18 }, events: { gold: 1200, shards: 14 }, tunnel: { gold: 1600, essence: 160, shards: 15 },
   } satisfies Record<string, Price>,
 };
 

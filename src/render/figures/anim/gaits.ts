@@ -8,6 +8,10 @@ const GAITS: Record<string, Partial<Gait>> = {
   c_guardian: { stomp: 0.35 }, c_hunter: { lean: 1.2, heel: 1.1 },
   // Schlurfend: ein Bein wird nachgezogen, der Oberkörper pendelt darüber
   lost: { limp: 0.9, wobble: 1, crouch: 0.02, cadence: 0.95, heel: 0.5, rise: 0.2 }, drowned: { limp: 0.7, wobble: 1.25, stomp: 0.3, cadence: 0.85, heel: 0.35, track: 0.03, rise: 0.1 }, ash_shaman: { limp: 0.4, wobble: 0.5, heel: 0.5 }, ruin_archer: { wobble: 0.35, heel: 0.8 },
+  // Blind: tastende, flache Schritte, die Füße bleiben am Boden; der Riese stampft unter seinem Balken
+  cellar_dweller: { limp: 0.35, wobble: 0.7, crouch: 0.03, cadence: 0.92, heel: 0.3, lift: 0.6, rise: 0 }, wall_listener: { lift: 0.55, stride: 0.75, cadence: 0.95, heel: 0.3, rise: 0, wobble: 0.3 }, tunnel_digger: { stomp: 0.5, crouch: 0.03, sway: 1.2, cadence: 0.95, heel: 0.4, track: 0.03, rise: 0 },
+  bell_bearer: { stomp: 0.2, sway: 0.7, cadence: 0.88, heel: 0.6, rise: 0.1 }, beam_carrier: { stomp: 1, bob: 1.2, sway: 1.7, cadence: 0.76, heel: 0.3, track: 0.05, rise: 0, limp: 0.15 }, cave_bat: { lift: 0, bob: 0, stride: 0.2, heel: 0, rise: 0 },
+  councilman: { lift: 0.5, bob: 0.4, stride: 0.75, heel: 0.3, limp: 0.15, rise: 0 }, town_crier: { stomp: 0.4, bob: 1.1, sway: 1.1, heel: 0.9, rise: 0.2, lift: 1.1 },
   // Frierend: kurze, hastige Schritte, die Knie bleiben zusammen
   warmth_thief: { cadence: 1.15, wobble: 0.55, crouch: 0.03, heel: 0.7, track: -0.02, rise: 0.15 },
   // Lauernd: tief, der Kopf bleibt auf einer Höhe
@@ -51,6 +55,7 @@ const BODIES: Record<string, Partial<BodyTraits>> = {
   lost: { mass: 0.9, sway: 1.6, bounce: 0.5 }, drowned: { mass: 1.3, sway: 1.9, bounce: 0.35, breath: 1.4 }, shadeling: { mass: 0.5, lean: 1.3, bounce: 2 }, ember_fiend: { mass: 0.6, lean: 1.3, bounce: 1.8, breath: 1.5 }, shadow_hunter: { mass: 0.75, lean: 1.25, bounce: 1.1 },
   colossus: { mass: 5, lean: 0.6, breath: 1.6, bounce: 0.4, sway: 1.2 }, cursed_knight: { mass: 2.2, lean: 0.8, bounce: 0.5, breath: 1.2 }, training_dummy: { lean: 0, breath: 0, bounce: 0, sway: 0 },
   link_crawler: { mass: 1.2, lean: 1.2, bounce: 1.4, sway: 1.4 }, link_mender: { mass: 1.2, lean: 0.7, bounce: 0.6 }, chain_daughter: { mass: 1.3, lean: 0.9, bounce: 0.7 }, chain_father: { mass: 3, lean: 0.6, breath: 1.6, bounce: 0.25 },
+  cellar_dweller: { mass: 0.9, sway: 1.5, bounce: 0.4 }, wall_listener: { mass: 0.9, lean: 0.6, bounce: 0.4, sway: 0.8 }, tunnel_digger: { mass: 1.8, lean: 0.7, bounce: 0.3, breath: 1.3 }, bell_bearer: { mass: 1.6, lean: 0.5, bounce: 0.3, sway: 1.1 }, beam_carrier: { mass: 4.6, lean: 0.55, breath: 1.6, bounce: 0.3, sway: 1.2 }, cave_bat: { mass: 0.4, lean: 0.5, bounce: 0.4 }, councilman: { mass: 2.4, lean: 0.45, breath: 1.2, bounce: 0.2, sway: 0.8 }, town_crier: { mass: 1.9, lean: 0.6, breath: 1.4, bounce: 0.7, sway: 1.1 },
   frost_nurse: { mass: 2.4, lean: 0.45, bounce: 0.2 },
   dune_walker: { mass: 0.8, sway: 1.7, bounce: 0.3, breath: 0.7 }, sand_jackal: { mass: 0.6, lean: 1.25 }, glass_beetle: { mass: 2.6, lean: 0.3, bounce: 0 }, mirror_bearer: { mass: 1.9, lean: 0.6, bounce: 0.4, breath: 1.1 }, lamp_moth: { mass: 0.5, lean: 1.2, bounce: 0 }, oil_carrier: { mass: 1.9, lean: 0.7, bounce: 0.4, breath: 1.5, sway: 1.5 }, tomb_guard: { mass: 5.5, lean: 0.5, breath: 0.3, bounce: 0.1, sway: 0.7 },
   chain_marshal: { mass: 3.6, lean: 0.5, breath: 1.1, bounce: 0.2 }, light_keeper: { mass: 2, lean: 0.4, breath: 0.9, bounce: 0.1, sway: 0.8 },

@@ -6,6 +6,7 @@ import { CHAIN_LORE } from './story/chain';
 import { SEA_LORE } from './story/sea';
 import { SEA_READY } from './stages';
 import { MORNING_LORE } from './story/morning';
+import { UNDER_LORE } from './story/under';
 export interface LoreDef { id: string; region: RegionId; title: string; text: string }
 /** Seiten eines Schreibers: Kennung, Überschrift, Text */
 const pages = (region: RegionId, list: [id: string, title: string, text: string][]): LoreDef[] => list.map(([id, title, text]) => ({ id, region, title, text }));
@@ -76,6 +77,8 @@ export const LORE: LoreDef[] = [
   ...(SEA_READY ? SEA_LORE : []),
   // Das Land im Morgen: Albrecht, der Haushofmeister, über den letzten Sommer mit Linn und die Abfahrt
   ...MORNING_LORE,
+  // Die Unterstadt: Greta, die Bäckerin, über das Leben hinter der Kellertür
+  ...UNDER_LORE,
 ];
 const byId = new Map(LORE.map((l) => [l.id, l]));
 export const loreById = (id: string): LoreDef | undefined => byId.get(id);

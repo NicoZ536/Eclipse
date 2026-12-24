@@ -5,6 +5,8 @@ import './ash_tyrant';
 import './eclipse_heart';
 import './snow_warden';
 import './frost_nurse';
+import './town_crier';
+import './councilman';
 import './bath_warden';
 import './boat_warden';
 import './forge_warden';

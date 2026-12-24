@@ -13,7 +13,7 @@ async function game(stage: number) {
   return { stages, after, passage, run, next, registry, sim, items, gates, setup: prolog };
 }
 type Game = Awaited<ReturnType<typeof game>>;
-const ORDER: RegionId[] = ['frostcrown', 'lightsands', 'skychain', 'mistsea', 'undercity' as RegionId, 'morningland'];
+const ORDER: RegionId[] = ['frostcrown', 'lightsands', 'skychain', 'mistsea', 'undercity', 'morningland'];
 const CLASS: ClassId = 'arcanist', heroes = new Map<number, ProfileSave>(); let base: ProfileSave;
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
