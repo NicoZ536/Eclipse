@@ -67,7 +67,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   const homes = Object.values(g.sides).flatMap((l) => l!.filter((m) => m.home)), homeOf = (r: GenRoom) => { const id = sides.get(r.id)?.event?.id; return id ? homes.find((m) => m.home === id) : undefined; };
   const pick = (r: GenRoom): RoomModule => r.slot === 'fight' ? fight(r.depth) : r.slot === 'key' ? key(r.depth) : r.slot === 'side' ? homeOf(r) ?? side.get(r.type)!(r.depth) : g[r.slot];
   const den = g.mini ? plan.rooms.filter((r) => r.slot === 'key').reduce((a, b) => (b.depth > a.depth ? b : a)) : null; if (den) den.tags.push(`mini:${g.mini!.boss}`);
-  const mods = new Map(plan.rooms.map((r) => { const m = r === den ? g.mini! : themed[marks.indexOf(r)] ?? pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
+  const mods = new Map(plan.rooms.map((r) => { const m = r === den ? g.mini! : g.module?.(plan, r) ?? themed[marks.indexOf(r)] ?? pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
 
   // Laufwege freihalten: Verbindungen bis zur Raummitte, Ring um Wahrzeichen, freie Kampffläche
   for (const l of plan.links) c.keepPath(l.pts, l.kind === 'secret' ? 1.2 : 1.6);

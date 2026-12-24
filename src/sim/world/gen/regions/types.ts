@@ -11,6 +11,7 @@ export interface RegionGen {
   /** Umland: welche Füllung liegt zwischen den Räumen? */ land(c: MapCanvas, p: Plan): void;
   room(c: MapCanvas, r: GenRoom, x: RoomCtx): void;
   link(c: MapCanvas, l: GenLink): void;
+  /** Auftragsabschnitte mit eigenen Räumen: Baustein für genau diesen Raum, sonst wird gezogen */ module?(p: Plan, r: GenRoom): RoomModule | undefined;
   fights: RoomModule[]; keys: RoomModule[]; start: RoomModule; camp: RoomModule; boss: RoomModule; secret: RoomModule;
   /** Siegelraum des Zwischenbosses: ersetzt den tieferen der beiden Siegelräume; `boss` steht in der letzten Welle */ mini?: RoomModule & { boss: MiniBossId };
   /** Fuß des Leuchtturms, um den sich der Strahl dreht */ tower?(p: Plan): { x: number; z: number };
