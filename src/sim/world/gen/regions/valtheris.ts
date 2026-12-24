@@ -11,7 +11,7 @@ import * as V from './valtheris_scenes';
 import { Court, QUARTER, REAR, VIOLET } from './valtheris_scenes';
 import * as W from './valtheris_scenes2';
 import { bends, built, grown, octDist, street, ways } from './valtheris_scenes2';
-import { LOOK_OF, carveRoom, carveWay, layLook, moduleOf } from './valtheris_draw';
+import { LOOK_OF, carveRoom, carveWay, layLook, moduleOf, untangle } from './valtheris_draw';
 import { lookOf } from './valtheris_looks';
 
 const G = GROUND;
@@ -376,6 +376,7 @@ export const valtheris: RegionGen = {
     // Raummitten bleiben ruhig: dort nur vereinzelt kleiner Farn, Büsche erst am Rand
     const calm = (x: number, z: number) => p.rooms.some((r) => dist(x, z, r.x, r.z) < r.r * 0.62), green = (g: number) => g === G.grass || g === G.moss;
     scatter(c, 3, 0.55, 7, 27, ['fern', 'bush', 'fern', 'fern'], (g, x, z) => green(g) && !calm(x, z), [0.6, 1.1]); scatter(c, 4, 0.4, 7, 27, ['fern'], (g, x, z) => green(g) && calm(x, z), [0.45, 0.65]);
+    if (LOOK_OF.has(c)) untangle(c);
   },
 };
 const keyOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
