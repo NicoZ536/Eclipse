@@ -39,7 +39,7 @@ export class Combat implements Part {
   wants(s: Scene) {
     const { regionId } = s.g.state.spec, boss = bossAhead(s), hub = regionId === 'hub', mates = s.g.state.actors.filter((a) => a.team === 'heroes' && a.kind === 'player' && a.id !== s.me?.id);
     // Schon in der Heimatbasis: Der erste Kampf beginnt oft Sekunden nach dem Betreten. Darum liegen auch die Warnzeichen aller Gebiete bereit; der Rest kommt mit der Wahl des Ziels.
-    return [...(s.me ? kitSounds(s.me) : []), ...giftSounds(s.me, s.g.state.actors), ...CORE, ...(s.speaker ? [] : DEEP), ...CORE_LOOPS, ...(boss ? bossSounds(boss, s.boss ? headsOf(s) : 1) : []), ...(hub ? warnings() : s.boss ? [] : boss ? fewSounds(regionId) : foeSounds(regionId)), ...(mates.length || s.g.state.actors.some((a) => a.kind === 'companion') ? ['sy_coop'] : []), ...mates.flatMap((a) => kitSounds(a, true)), ...[...this.seen].flatMap(signsOf), ...midsOf(s.g.state.actors).flatMap(midbossSounds), 'step_water', ...RARE]; // nass werden klingt auch ohne Schritt
+    return [...(s.me ? kitSounds(s.me) : []), ...giftSounds(s.me, s.g.state.actors), ...CORE, ...(s.speaker ? [] : DEEP), ...CORE_LOOPS, ...(boss ? bossSounds(boss, s.boss ? headsOf(s) : 1) : []), ...(hub ? warnings() : s.boss?.boss ? [] : boss ? fewSounds(regionId) : foeSounds(regionId)), ...(mates.length || s.g.state.actors.some((a) => a.kind === 'companion') ? ['sy_coop'] : []), ...mates.flatMap((a) => kitSounds(a, true)), ...[...this.seen].flatMap(signsOf), ...midsOf(s.g.state.actors).flatMap(midbossSounds), 'step_water', ...RARE]; // nass werden klingt auch ohne Schritt
   }
 }
 /** Warnzeichen der Gegner aller Gebiete */ const warnings = () => [...new Set(EXPEDITION_REGIONS.flatMap(foeSounds).filter((n) => n.startsWith('dg_')))];

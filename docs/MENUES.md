@@ -45,7 +45,7 @@ Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücke
 Einstellungen bekommen nur den Rahmen.
 
 ## Reihenfolge
-Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster. Gepäck, Schmiede, Händler, Archiv, Heiligtum, Trainingsplatz, Rast, Wegweiser, Portal und Karte sind fertig; `node e2e/stationen.mjs` spielt sie in drei Größen durch.
+Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster. Gepäck, Schmiede, Charakter und Talente, Händler, Archiv, Heiligtum, Trainingsplatz, Rast, Wegweiser, Portal und Karte sind fertig; `node e2e/stationen.mjs` spielt sie in drei Größen durch.
 
 ## Neue Gegner im Bestiarium
 Ein Gegner erscheint von selbst, sobald ihn ein Gebiet in `src/data/regions.ts` nennt, gleich in welcher Liste. Mit Bossangabe steht er bei den Bossen, mit einer unbekannten Rolle bei den Zwischengegnern. Sein Bildnis zeichnet `node src/ui/dev/portraits.mjs <kennung>`.
@@ -70,3 +70,7 @@ Mehr ist nicht nötig: Zellen, Blatt, Schmiede und Händler finden das Bild übe
 - `panels/smithy.ts` baut die vier Reiter auf der Bühne der Stationen. Das Blatt ist immer offen (`fixed`), sein Kopf ist die Szene aus `panels/forge/stage.ts`.
 - `forge/scene.ts` zeichnet Esse, Amboss und Tiegel als Grafik, `forge/stage.ts` legt Stück, Kerben und Funken darüber. `strike`, `blaze` und `melt` laufen erst nach dem Neuaufbau, sonst wären sie sofort zu Ende. Mit „Weniger Bewegung“ bleiben sie aus.
 - `forge/gain.ts` sagt vorher, was danach gilt: Werte der nächsten Stufe, mögliche Ergebnisse beim Umschmieden, mögliche Formen beim Herstellen. Es nutzt dieselben Listen, aus denen gewürfelt wird (`basePool`, `affixRange`, `traitRange`); `tests/ui.forge.test.ts` hält beides zusammen.
+
+## Charakter und Talente
+- **Werte** (`panels/hero/attributes.ts`, `pillars.ts`, `styles/hero.css`): Je Attribut eine Säule, gemessen an der höchsten. Der Stein ist das Eigene, der bronzene Aufsatz kommt aus der Ausrüstung. `pointGain` rechnet die Werteliste einmal mit den gewählten Punkten und nennt nur, was sich ändert.
+- **Talente** (`talents.ts`, `figures.ts`): Hinter jedem Baum steht seine Figur, eine je Spezialisierung. Sie wird mit jedem Punkt heller. Zum gewählten Stern leuchtet der Weg. Eine neue Spezialisierung braucht einen Eintrag in `OF`, sonst steht dort ein schlichter Stern; `tests/ui.pillars.test.ts` meldet das.

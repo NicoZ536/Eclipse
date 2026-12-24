@@ -47,8 +47,8 @@ export const LORE: LoreDef[] = [
   // Die Aschelande: Berta, Köchin bei Karhaz, über Linn und die Kette
   ...pages('ashlands', [
     ['berta_1', 'Bertas Küchenbuch, Sommer', 'Die kleine Linn hat heute sechs Pfannkuchen gegessen und den siebten dem Hund gegeben. Ihr Vater, Fürst Karhaz, hat so gelacht, dass er sich hinsetzen musste. Berta, Köchin'],
-    ['berta_2', 'Bertas Küchenbuch, Winter', 'So einen kalten Winter hatten wir noch nie. Wir heizen schon mit den Stühlen. Linn hustet. Der Fürst trägt sie die ganze Nacht im Haus herum, damit ihr warm bleibt. Berta, Köchin'],
-    ['berta_3', 'Bertas Küchenbuch, ein Morgen', 'Linn ist heute Nacht erfroren. Sie war sechs. Ich habe trotzdem Pfannkuchen gemacht, weil ich nicht wusste, was ich sonst tun soll. Berta, Köchin'],
+    ['berta_2', 'Bertas Küchenbuch, Winter', 'So einen kalten Winter hatten wir noch nie. Wir heizen schon mit den Stühlen. Linn hustet. Der Fürst trägt sie die ganze Nacht im Haus herum. Morgen schickt er sie in seine Winterburg am Pass, dort gibt es noch Brennholz. Berta, Köchin'],
+    ['berta_3', 'Bertas Küchenbuch, ein Morgen', 'Linn ist auf dem Weg zur Winterburg erfroren. Sie war sechs. Ich habe trotzdem Pfannkuchen gemacht, weil ich nicht wusste, was ich sonst tun soll. Berta, Köchin'],
     ['berta_4', 'Bertas Küchenbuch, Frühling', 'Der Fürst redet nur noch mit dem Schmied. Er lässt eine Kette bauen, dicker als ein Baum. Damit will er die Sonne festbinden. „Nie wieder Winter“, sagt er immer. Berta, Köchin'],
     ['berta_5', 'Bertas Küchenbuch, der Tag danach', 'Er hat es wirklich getan. Die Sonne hängt an der Zitadelle, gleich hinter den Hügeln. Bei uns ist es so heiß, dass die Fenster schmelzen. Überall sonst soll es jetzt dunkel sein. Berta, Köchin'],
     ['berta_6', 'Bertas Küchenbuch, Ernte', 'Unsere Felder brennen, und die Leute ziehen fort. Ich habe den Fürsten gebeten, die Sonne loszulassen. Er hat gesagt: „Dann wird es wieder Winter.“ Berta, Köchin'],

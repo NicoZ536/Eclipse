@@ -1,4 +1,5 @@
 /** Corvin, Händler: schlagfertig, will immer verdienen, hilft am Ende umsonst. Wunsch: angeblich nur Gold, in Wahrheit ein Zuhause. */
+import { doneFlag } from '../chapters/flags';
 import { BOSS_FLAG as B, talk, type NpcDef } from '../story/types';
 export const corvin: NpcDef = {
   id: 'corvin', name: 'Corvin', role: 'Händler', bye: 'Bis bald, Corvin.',
@@ -23,12 +24,12 @@ export const corvin: NpcDef = {
       leave: { tone: 'sad', text: 'Ja, klar. Weiterziehen. Das wollte ich ja auch immer. Glaube ich.', options: [['Du kannst auch einfach bleiben.']] },
     }),
     talk('talk_corvin_after_tyrant', { needs: [B.tyrant] }, {
-      a: { tone: 'neutral', text: 'Ihr geht jetzt in die Zitadelle, oder? Heute Abend koche ich für den ganzen Hof. Es kostet nichts.', options: [['Umsonst? Bist du krank?', 'sick'], ['Das ist sehr nett von dir.', 'kind']] },
+      a: { tone: 'neutral', text: 'Ihr geht jetzt in die Zitadelle, oder? Heute Abend koche ich für den ganzen Hof. Es kostet nichts.', alt: [[doneFlag('valtheris_corvin'), 'Ihr geht jetzt in die Zitadelle, oder? Heute Abend koche ich für den ganzen Hof, aus dem Kochbuch von meiner Mutter. Es kostet nichts.', 'neutral']], options: [['Umsonst? Bist du krank?', 'sick'], ['Das ist sehr nett von dir.', 'kind']] },
       sick: { tone: 'laugh', text: 'Wahrscheinlich! Aber wenn euch etwas passiert, nützt mir mein ganzes Gold nichts. Also kommt gefälligst wieder.', options: [['Wir kommen wieder.']] },
       kind: { tone: 'think', text: 'Ich bin nicht nett, ich habe Angst um euch. Und wenn ich Angst habe, koche ich. Also kommt gefälligst wieder.', options: [['Wir kommen wieder.']] },
     }),
     talk('talk_corvin_after_heart', { needs: [B.heart] }, {
-      a: { tone: 'think', text: 'Die Sonne scheint, und alle Straßen sind frei. Mein Wagen steht fertig gepackt am Tor. Ich könnte sofort losfahren.', options: [['Bleib doch hier!', 'stay'], ['Dann gute Reise, Corvin.', 'bye']] },
+      a: { tone: 'think', text: 'Die Sonne scheint, und alle Straßen sind frei. Mein Wagen steht fertig gepackt am Tor. Ich könnte sofort losfahren.', alt: [[doneFlag('cit_tower'), 'Das war ein Fest! Der ganze Kuchen ist weg, die Sonne scheint, und alle Straßen sind frei. Mein Wagen steht gepackt am Tor. Ich könnte sofort losfahren.', 'think']], options: [['Bleib doch hier!', 'stay'], ['Dann gute Reise, Corvin.', 'bye']] },
       stay: {
         tone: 'laugh', text: 'Na gut, ihr habt mich überredet! Ehrlich gesagt habe ich heute früh schon wieder ausgepackt.',
         alt: [['story_corvin_hope', 'Ihr habt gesagt, der Hof ist unser Zuhause und ich gehöre dazu. Also gut, ich bleibe! Ausgepackt habe ich ehrlich gesagt schon heute früh.', 'happy']],
