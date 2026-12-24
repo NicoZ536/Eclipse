@@ -71,7 +71,7 @@ export async function scene(name: string, seconds = SCENES[name]!.seconds, speak
   for (let t = quantum; t < seconds - 0.02; t += 1 / 60) {
     const at = Math.round(t / quantum) * quantum; void ctx.suspend(at).then(() => {
       const from = performance.now(); const talk = lines.some((l) => at >= l.from && at < l.to); /* wie Audio.talk */ mixer.duck.hold('utter', talk);
-      for (; i < rec.wishes.length && rec.wishes[i]!.t <= at; i++) { const w = rec.wishes[i]!; Object.assign(player.ear, w.ear); if ('cue' in w) play(w.cue, at); else if ('stop' in w) player.stop(w.stop); else if ('retime' in w) player.retime(w.retime, w.end); else if ('lift' in w) player.lift(w.lift, w.db); else if ('move' in w) player.follow(w.move as any); else if ('loop' in w) loops.want(w.loop, w.loopCue); else if (w.held !== undefined) mixer.duck.hold(w.duck, w.held); else mixer.duck.trigger(w.duck, w.hold); } loops.update(true, false);
+      for (; i < rec.wishes.length && rec.wishes[i]!.t <= at; i++) { const w = rec.wishes[i]!; Object.assign(player.ear, w.ear); if ('cue' in w) play(w.cue, at); else if ('stop' in w) player.stop(w.stop); else if ('retime' in w) player.retime(w.retime, w.end); else if ('lift' in w) player.lift(w.lift, w.db); else if ('move' in w) player.follow(w.move as any); else if ('loop' in w) loops.want(w.loop, w.loopCue); else if (w.held !== undefined) mixer.duck.hold(w.duck, w.held); else mixer.duck.trigger(w.duck, w.hold); } loops.update(true, false); mixer.crowd(boss ? 0 : player.density, 1 / 60);
       const ms = performance.now() - from; spent += ms; worst = Math.max(worst, ms); frames++; void ctx.resume();
     });
   }

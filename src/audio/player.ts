@@ -48,6 +48,7 @@ export class Player {
   }
   private late: Late[] = []; private again = false; /** Aufträge; davon kurz verspätet, durch Ersatz vertreten und stumm, weil die Datei fehlte */ readonly tally = { asked: 0, late: 0, stand: 0, mute: 0 };
   constructor(private ctx: BaseAudioContext, private mixer: Mixer, readonly bank: Bank, private yaw: () => number) {}
+  /** Klänge in der letzten Sekunde */ get density(): number { const now = this.ctx.currentTime; let n = 0; for (let i = 0; i < this.starts.length; i++) if (now - this.starts[i]! < 1) n++; return n; }
   /** laufende Stimmen */ get active(): readonly Running[] { return this.voices; }
 
   /** Fassung aus der Bank; fehlende werden nachgeladen. Bis dahin und ohne Datei der prozedurale Klang, sofern es einen gibt. */
