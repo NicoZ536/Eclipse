@@ -42,4 +42,8 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
     { tone: 'surprised', text: 'Hier ist es noch dunkel! Nur der Leuchtturm dort hinten gibt Licht, und sein Strahl ist glühend heiß.' },
     { needs: [B.keeper], tone: 'neutral', text: 'Der Leuchtturm dreht sich wieder. Nachts zwingt die Kette Nesrin noch zum Kämpfen. Bleibt hinter den hohen Steinen!' },
   ],
+  skychain: [
+    { tone: 'surprised', text: 'So hoch oben war noch keiner von uns. Wenn die Kette rasselt, stellen wir uns an einen Haltering!' },
+    { needs: ['boss_chain_father', 'boss_chain_daughter'], tone: 'happy', text: 'Heute Nacht sind nur ein paar Glieder nachgewachsen. Die lösen wir auch noch!' },
+  ],
 };

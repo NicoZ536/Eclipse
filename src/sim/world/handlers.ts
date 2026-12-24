@@ -54,7 +54,7 @@ on('campfire', {
   use(w, i, by) {
     if (i.data.hub) return openVision(w, by.id);
     i.state = 2; raiseFallen(w, i); // Rast: einmal je Lauf
-    for (const h of w.heroes) { if (h.dead) continue; if (h.downed) reviveActor(w, h, by.id, 0.6); w.heal(null, h, h.stats.maxHp * 0.7); if (h.kind !== 'player') continue; h.energy = h.stats.maxEnergy; h.stamina = h.stats.maxStamina; const max = h.setup?.potions ?? 3; if (h.potions < max) h.potions = Math.min(max, h.potions + 2); const eased = easeRunEffects(w, h, ['w_weary', 'w_brittle']); w.toast(h.id, eased ? 'Du hast dich ausgeruht: Leben, Energie und Tränke sind aufgefüllt, Nachteile wirken nur noch halb so stark.' : 'Du hast dich ausgeruht: Leben, Energie und Tränke sind aufgefüllt.', 'good'); }
+    for (const h of w.heroes) { if (h.dead) continue; if (h.downed) reviveActor(w, h, by.id, 0.6); w.heal(null, h, h.stats.maxHp * 0.7); if (h.kind !== 'player') continue; h.energy = h.stats.maxEnergy; h.stamina = h.stats.maxStamina; const max = h.setup?.potions ?? 3; if (h.potions < max && !i.data.dry) h.potions = Math.min(max, h.potions + 2); const eased = easeRunEffects(w, h, ['w_weary', 'w_brittle']); w.toast(h.id, eased ? 'Du hast dich ausgeruht: Leben, Energie und Tränke sind aufgefüllt, Nachteile wirken nur noch halb so stark.' : 'Du hast dich ausgeruht: Leben, Energie und Tränke sind aufgefüllt.', 'good'); }
     w.emit({ type: 'fx', fx: 'rest', x: i.x, z: i.z, r: 5, element: 'fire' });
   },
 });

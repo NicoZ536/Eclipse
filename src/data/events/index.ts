@@ -8,3 +8,4 @@ import './regional';
 import './frost';
 import './light';
 import './light2';
+import './chain';

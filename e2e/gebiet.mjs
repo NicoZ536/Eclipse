@@ -8,6 +8,7 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { Thumbs, wait } from './solo/kit.mjs';
 import { Quest } from './solo/play.mjs';
+process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0], region = opt('region', 'frostcrown'), [width, height] = opt('size', '852x393').split('x').map(Number); mkdirSync(dir, { recursive: true });
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'silent' }); await server.listen();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

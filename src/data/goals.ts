@@ -1,10 +1,10 @@
 /** Ziele und Erfolge. Fortschritt wird aus dem Spielstand berechnet, Belohnungen verbucht meta/goals. */
 import { pace } from './pace';
 import type { BossId, ResourceId } from '../contracts/ids';
-import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, STORY_BOSSES } from '../contracts/ids';
+import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, SMITH_IDS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import { JOBS, jobFlag } from './hunts/jobs';
-import { DOOR, DOORS_READY, FROST, FROST_READY, HUNT, HUNTS_READY, LIGHT, LIGHT_READY } from './stages';
+import { CHAIN, CHAIN_READY, DOOR, DOORS_READY, FROST, FROST_READY, HUNT, HUNTS_READY, LIGHT, LIGHT_READY } from './stages';
 import { findBase } from './items/bases';
 import { LIGHT_LORE } from './story/light';
 import { BELL_FLAG } from './story/types';
@@ -77,6 +77,7 @@ function frostGoals() { return [
   g('g_lantern', 'hub', 'sp_lantern', 'Ein Feuer zum Mitnehmen', 'Lerne im Archiv, Linns Laterne zu benutzen.', 1, FROST.goals.lantern, (p) => best(p, (c) => (c.unlockedAbilities.includes('sp_lantern') ? 1 : 0))),
   ...(HUNTS_READY ? huntGoals() : []),
   ...(LIGHT_READY ? lightGoals() : []),
+  ...(CHAIN_READY ? chainGoals() : []),
 ]; }
 /** Jagdbrett */
 const flags = (p: ProfileSave, pre: string) => Object.keys(p.story.flags).filter((f) => f.startsWith(pre)).length;
@@ -104,6 +105,17 @@ function lightGoals() { return [
   g('g_lightevents', 'collection', 'eye', 'Auf dem Weg zum Turm', 'Erlebe sechs verschiedene Ereignisse in der Wüste am Leuchtturm.', 6, LIGHT.goals.events, (p) => flags(p, 'event_light_')),
   g('g_lightfinds', 'collection', 'armor', 'Glas und Messing', 'Trage oder besitze mit einem Wanderer acht verschiedene Fundstücke aus der Wüste am Leuchtturm.', 8, LIGHT.goals.finds, (p) => best(p, (c) => new Set(items(c).map((i) => i!.baseId).filter((id) => ['lightsands', 'light_keeper'].includes(findBase(id)?.from ?? ''))).size)),
   g('g_lightjobs', 'hub', 'scroll', 'Post aus der Wüste', 'Erfülle alle drei Aufträge vom Jagdbrett, die in die Wüste am Leuchtturm führen.', 3, LIGHT.goals.jobs, (p) => JOBS.filter((d) => d.region === 'lightsands' && p.story.flags[jobFlag(d.id)]).length),
+]; }
+/** Die Kette hinauf */
+function chainGoals() { const high = (p: ProfileSave) => p.story.climb?.best ?? 0; return [
+  g('g_chain', 'journey', 'mark', 'Der erste Rastplatz', 'Löse in einem Aufstieg fünf Glieder der Kette.', 5, CHAIN.goals.first, high),
+  g('g_chain_ten', 'journey', 'mark', 'Über den Wolken', 'Löse in einem Aufstieg zehn Glieder der Kette.', 10, CHAIN.goals.ten, high),
+  g('g_chain_twenty', 'journey', 'mark', 'Da oben wird es kalt', 'Löse in einem Aufstieg zwanzig Glieder der Kette.', 20, CHAIN.goals.twenty, high),
+  g('g_chain_thirty', 'journey', 'mark', 'Fast am Himmel', 'Löse in einem Aufstieg dreißig Glieder der Kette.', 30, CHAIN.goals.thirty, high),
+  g('g_smiths', 'combat', 'boss', 'Familie ist Familie', 'Besiege Frauke und Arnulf, die beiden Schmiede der Kette.', 2, CHAIN.goals.smiths, (p) => SMITH_IDS.filter((b) => p.story.flags[`boss_${b}`]).length),
+  g('g_chain_days', 'collection', 'clock', 'Jeden Tag ein Stück', 'Löse an sieben verschiedenen Tagen fünf Glieder der Kette des Tages. Es müssen keine Tage hintereinander sein.', 7, CHAIN.goals.days, (p) => n(p, 'chain_days')),
+  g('g_burdens', 'combat', 'shield', 'Schwer beladen', 'Kehre mit drei Lasten zugleich von der Kette heim.', 3, CHAIN.goals.burdens, (p) => p.story.climb?.load ?? 0),
+  g('g_links', 'collection', 'mark', 'Glied für Glied', 'Löse insgesamt 150 Glieder der Kette.', 150, CHAIN.goals.links, (p) => n(p, 'links')),
 ]; }
 /** Vereiste Türen */
 function doorGoals() { return [

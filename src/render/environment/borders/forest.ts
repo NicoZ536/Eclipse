@@ -69,6 +69,7 @@ const MIX: Record<RegionId, Mix> = {
   sanctum: { front: w({ tree_twisted: 2, tree_dead: 1, bt_broad: 2.5 }), back: w({ bt_broad: 5, bt_bare: 1.4 }), low: w({ fern: 4, bush: 2, roots: 2, rock: 1.6, bt_thicket: 3, mushroom_glow: 0.7, vines: 0.8 }), under: 0.9, gap: 1.9 },
   ashlands: { front: w({ charred_tree: 5, tree_dead: 1.5 }), back: w({ bt_bare: 1 }), low: w({ rock: 3, roots: 1.6, bt_thicket: 2, stump: 1.2, obsidian: 0.6 }), under: 0.6, gap: 2.1 },
   citadel: { front: w({ tree_dead: 3, tree_twisted: 0.8, bt_bare: 2 }), back: w({ bt_bare: 5, bt_broad: 1.5 }), low: w({ rock: 2.5, roots: 2, bt_thicket: 3, crystal_violet: 0.35 }), under: 0.65, gap: 2 },
+  skychain: { front: w({ tree_dead: 3, tree_twisted: 0.8, bt_bare: 2 }), back: w({ bt_bare: 5, bt_broad: 1.5 }), low: w({ rock: 2.5, roots: 2, bt_thicket: 3, crystal_violet: 0.35 }), under: 0.65, gap: 2 },
   frostcrown: { front: w({ tree_pine: 1.6, bt_pine: 4, tree_dead: 0.8, bt_bare: 0.6 }), back: w({ bt_pine: 7, bt_bare: 0.8 }), low: w({ bt_drift: 4, rock: 2, bt_thicket: 2.4, stump: 0.7, log: 0.3 }), under: 0.8, gap: 1.85 },
   /* baut desert.ts */ lightsands: { front: w({ tree_dead: 2 }), back: w({ bd_needle: 1 }), low: w({ rock: 3, bt_drift: 2 }), under: 0.4, gap: 2.4 },
 };

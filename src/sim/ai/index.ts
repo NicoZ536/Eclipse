@@ -9,6 +9,7 @@ import './companions';
 import './frost';
 import './light';
 import './soldiers';
+import './chain';
 import './summons';
 import './bosses';
 import './midbosses';

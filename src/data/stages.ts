@@ -6,19 +6,31 @@ import type { ResourceId } from '../contracts/ids';
 import { pace } from './pace';
 type Price = Partial<Record<ResourceId, number>>;
 
+/** So viele Etappen sind im Spiel freigeschaltet, der Reihe nach (0 bis 8). Zum Veröffentlichen der nächsten Etappe nur diese Zahl erhöhen. */
+const RELEASED: number = 0;
 /**
- * Schalter: je Etappe einer, sie bauen aufeinander auf. Aus heißt: Die Etappe kommt im Spiel nicht vor, auch nicht als verschlossener Ort.
- * Alles hier geschieht nach dem Sieg über das Herz der Eclipse, also nach Kapitel 5.
+ * Jede Etappe baut auf den vorigen auf. Aus heißt: Sie kommt im Spiel nicht vor, auch nicht als verschlossener Ort.
+ * Beim Entwickeln schaltet `VITE_ETAPPEN=3` bis zu dieser Etappe ein und `alle` sämtliche (so auch in den Tests, siehe vite.config); der Server liest dieselbe Angabe aus seiner Umgebung.
  */
-const ON = { frost: true, doors: true, hunts: true, lighthouse: true, /** noch nicht gebaut: der Weg die Kette hinauf */ climb: false };
-export const FROST_READY: boolean = ON.frost;
-export const DOORS_READY: boolean = ON.frost && ON.doors;
+function upTo(stage: number): boolean {
+  const v = import.meta.env?.VITE_ETAPPEN ?? (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.VITE_ETAPPEN;
+  return RELEASED >= stage || v === 'alle' || Number(v) >= stage;
+}
+/** Die Winterburg öffnet sich nach dem Sieg über das Herz der Eclipse */
+export const FROST_READY: boolean = upTo(1);
+export const DOORS_READY: boolean = upTo(2);
 /** Jorid zeichnet die Hauptleute erst, wenn sie aus ihrem Jagdhaus befreit ist */
-export const HUNTS_READY: boolean = DOORS_READY && ON.hunts;
+export const HUNTS_READY: boolean = upTo(3);
 /** Zum Leuchtturm weist erst das elfte Kettenglied den Weg */
-export const LIGHT_READY: boolean = HUNTS_READY && ON.lighthouse;
-/** E5: Bis dahin verrät niemand, woran die Kette am Himmel hängt (npcs/light: HOOK_TALK) */
-export const CLIMB_READY: boolean = LIGHT_READY && ON.climb;
+export const LIGHT_READY: boolean = upTo(4);
+/** Die Kette hinauf: Erst wenn es in der Wüste wieder Tag wird, sieht man, dass sie jede Nacht nachwächst */
+export const CHAIN_READY: boolean = upTo(5);
+/** Von der Kette aus sieht man die Lichter im Nebelmeer */
+export const SEA_READY: boolean = upTo(6);
+/** Der Schlüssel zur Kellertür liegt auf der letzten Insel */
+export const UNDERCITY_READY: boolean = upTo(7);
+/** Das Land im Morgen: der letzte Ort */
+export const MORNING_READY: boolean = upTo(8);
 
 /** E1 · Die Frostkrone */
 export const FROST = {
@@ -62,5 +74,19 @@ export const LIGHT = {
     keeper: { gold: 1400, essence: 140, shards: 12 }, keeperDark: { essence: 600, shards: 50 }, marshal: { gold: 700, essence: 70, shards: 6 }, cool: { gold: 900, essence: 100 },
     cranks: { gold: 1100, essence: 110 }, lore: { essence: 240, shards: 18 }, events: { gold: 1200, shards: 14 }, mirror: { essence: 120, shards: 10 },
     link: { gold: 1500, essence: 150, shards: 12 }, bell: { gold: 700, essence: 80 }, finds: { essence: 260, shards: 20 }, jobs: { gold: 1300, shards: 14 },
+  } satisfies Record<string, Price>,
+};
+
+/** E5 · Die Kette hinauf */
+export const CHAIN = {
+  /** Ein Level über dem Leuchtturm */ get level() { return LIGHT.level + 1; },
+  /** So viele Glieder höher werden die Gegner ein Level stärker, höchstens `most` Level; daran hängt auch die Beute */ perLevel: 2, most: 8,
+  /** Danach wächst nur noch ihre Kraft: ab dieser Höhe je Glied so viel mehr Leben und Schaden */ steep: { from: 12, hp: 0.07, power: 0.045 },
+  /** Mehr Lohn je Last */ burden: 0.15,
+  /** Erfahrung für jedes gelöste Glied, dazu kommt die für Gegner */ xp: 26,
+  /** Lohn der Kette des Tages, einmal je Tag und Höhe */ daily: [{ at: 5, gift: { gold: 600, essence: 60 } as Price }, { at: 10, gift: { gold: 1000, essence: 110, shards: 8 } as Price }],
+  goals: {
+    first: { gold: 700, essence: 70 }, ten: { gold: 1200, essence: 120, shards: 8 }, twenty: { essence: 400, shards: 30 }, thirty: { essence: 900, shards: 70 },
+    smiths: { gold: 1500, essence: 150, shards: 12 }, days: { gold: 1200, shards: 12 }, burdens: { essence: 350, shards: 25 }, links: { gold: 2500, shards: 20 },
   } satisfies Record<string, Price>,
 };

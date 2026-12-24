@@ -7,6 +7,7 @@ import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { audit } from './menu/audit.mjs';
+process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
 
 const [dir, want = 'alle', sizes = 'hoch,quer,pc'] = process.argv.slice(2); if (!dir) { console.error('Aufruf: node src/ui/dev/panels.mjs <zielordner> [auswahl] [größen]'); process.exit(2); } mkdirSync(dir, { recursive: true });
 /** Breite, Höhe, sicherer Bereich links/rechts/oben/unten */
@@ -23,6 +24,7 @@ const north = async (p) => { await p.evaluate(() => { const s = window.__app.pro
 const winter = async (p) => { await p.evaluate(async () => { const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), a = window.__app, c = a.character, rng = new Rng(5); c.inventory = []; for (let i = 0; i < 900 && c.inventory.length < 48; i++) { const it = generateItem(rng, { itemLevel: 24, classId: c.classId, at: ['frostcrown', 'frost_nurse', 'doors'][i % 3], rarity: i % 5 ? 'epic' : i % 2 ? 'legendary' : 'mythic' }); if (!c.inventory.some((x) => x.baseId === it.baseId)) c.inventory.push(it); } }); await open('inventory')(p); await p.waitForTimeout(1500); await tap(p, '.bag-scroll .cell.it', 0); };
 const STATES = {
   'bag-winter': winter,
+  'portal-kette': async (p) => { await p.evaluate(() => { const s = window.__app.profile.story; for (const f of ['links_11', 'talk_jorid_done']) s.flags[f] = 1; s.bosses.frost_nurse = s.bosses.light_keeper = 'wanderer'; }); await north(p); await p.evaluate(() => { window.__app.profile.story.unlockedRegions.push('lightsands', 'skychain'); }); await tap(p, '[aria-label="Schließen"]'); await open('portal')(p); await p.waitForTimeout(500); await tap(p, '[data-fk="rg-skychain"]'); },
   'portal-frost': north, 'portal-light': async (p) => { await p.evaluate(() => { const s = window.__app.profile.story; for (const f of ['links_11', 'talk_jorid_done']) s.flags[f] = 1; s.bosses.frost_nurse = 'wanderer'; }); await north(p); await p.evaluate(() => { window.__app.profile.story.unlockedRegions.push('lightsands'); }); await tap(p, '[aria-label="Schließen"]'); await open('portal')(p); await p.waitForTimeout(500); await tap(p, '[data-fk="rg-lightsands"]'); },
   board, 'board-leer': then(board, ['.hb-bill', 9]), 'board-auftraege': then(board, '[data-fk="tab-jobs"]'),
   bag: open('inventory'), 'bag-alles': then(open('inventory'), '[data-fk="wear-best"]'), 'bag-angelegt': then(open('inventory'), '[data-fk="wear-best"]', '.ask .btn.primary'), 'bag-stueck': then(open('inventory'), ['.bag-scroll .cell.it', 4]), 'bag-platz': then(open('inventory'), '.doll [data-fk="slot-weapon"]'), 'bag-sammeln': then(open('inventory'), '[data-fk="multi-on"]', ['.bag-scroll .cell.it', 9], ['.bag-scroll .cell.it', 11]),

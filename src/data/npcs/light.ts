@@ -1,5 +1,5 @@
 /** Gespräche rund um die Wüste am Leuchtturm: der Weg dorthin, Kasimirs Kettenglied und die Glocke, Nesrins Funke, und Tarik, der in den Hof zieht. Wird in ./index an die Figuren gehängt. */
-import { CLIMB_READY, LIGHT_READY } from '../stages';
+import { LIGHT_READY } from '../stages';
 import { BELL_FLAG, BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
 const OPEN = 'talk_jorid_done', LINK = 'links_12', after = { needs: [B.keeper] }, before = { needs: [OPEN], until: B.keeper };
@@ -68,7 +68,7 @@ const LIGHT: Record<string, More> = {
         how: { tone: 'neutral', text: 'Auf den Strahl vom Turm! Er macht euch heiß, aber die Verlorenen sehen darin nichts mehr. Stellt euch hinter hohe Steine und dreht ihn mit den Kurbeln auf eure Gegner!', options: [['Und wenn Nesrin gegen uns kämpft?', 'boss']] },
         boss: { tone: 'think', text: 'An ihrem Turm stehen drei Spiegel. Dreht zwei davon so, dass der große Strahl auf sie fällt! Dann sieht sie ein paar Sekunden lang nichts, und ihr könnt zuschlagen.', options: [['Das merken wir uns.']] },
       }),
-      talk('talk_ysolde_chain', after, {
+      talk('talk_ysolde_chapter', after, {
         a: { tone: 'surprised', text: 'Nesrin hat euch alles erzählt? Moment, ich brauche Papier! Viel Papier! Also: Wie hat Karhaz die Sonne angekettet?', options: [['Mit Spiegeln, Eisen und zwölf Hauptleuten.', 'how']] },
         how: { tone: 'think', text: 'Ich schreibe mit: Mit Nesrins Spiegeln hat er so viel Sonnenlicht gesammelt, dass es ins Eisen ging. Darum hält die Kette die Sonne fest. Und die Hauptleute haben sie hinaufgezogen!', options: [['Warum schreibst du das auf?', 'why']] },
         why: { tone: 'happy', text: 'Weil es jeder wissen soll! Wenn dann noch einmal jemand zweihundert Spiegel bestellt, fragen alle: Wofür? Und Nesrins Handspiegel könnt ihr gleich hier im Archiv lernen.', options: [['Danke, Ysolde.']] },
@@ -76,7 +76,7 @@ const LIGHT: Record<string, More> = {
     ],
     idle: [
       { ...before, tone: 'think', text: 'Mein Rat für Nesrin, die Lichtwärterin: Bleibt hinter den hohen Steinen! Und dreht zwei der drei Spiegel auf sie, dann sieht sie nichts mehr.' },
-      { needs: ['talk_ysolde_chain'], tone: 'happy', text: 'Das Kapitel über die Kette ist fertig! Brannoc hat es gelesen und zwei Rechtschreibfehler gefunden. Und dann hat er sich bedankt.' },
+      { needs: ['talk_ysolde_chapter'], tone: 'happy', text: 'Das Kapitel über die Kette ist fertig! Brannoc hat es gelesen und zwei Rechtschreibfehler gefunden. Und dann hat er sich bedankt.' },
     ],
   },
   maera: {
@@ -107,12 +107,6 @@ const LIGHT: Record<string, More> = {
   guest_kiln: { talks: [], idle: [{ needs: ['talk_tarik'], tone: 'surprised', text: 'Finn darf bei Tarik Gläser putzen. Gestern kam er mit sauberen Händen nach Hause! Ich habe ihn zuerst gar nicht erkannt.' }] },
   guest_archive: { talks: [], idle: [{ needs: [B.keeper], tone: 'sad', text: 'Ich habe Karhaz’ Briefe an Nesrin gelesen. Am Anfang war er nur ein Vater, der Angst um sein Kind hatte. Das schreibe ich auch auf.' }] },
 };
-/** Haken am Himmel, Hinweis auf die nächste Etappe: erscheint erst mit `CLIMB_READY`. */
-export const HOOK_TALK = talk('talk_veyra_hook', { needs: [B.keeper, 'talk_veyra_light'] }, {
-  a: { tone: 'think', text: 'Nesrin hat mir einen Brief geschickt. Sie weiß noch, wie die Kette oben am Himmel festgemacht ist: an einem Haken. Solange er hält, wächst sie jede Nacht nach.', options: [['Kommt man da hinauf?', 'up']] },
-  up: { tone: 'surprised', text: 'An der Kette selbst, glaube ich. Tagsüber hängt sie still, und man kann von Glied zu Glied steigen. Wer oben ankommt, kann den Haken lösen.', options: [['Das sehen wir uns an.']] },
-});
-
 /** Der Lampenmacher aus der Wüste. Nach Nesrins Sieg wohnt er im Hof (sim/world/hub), sein Zelt steht weiter in der Wüste (data/events/light). */
 export const TARIK: NpcDef = {
   id: 'tarik', name: 'Tarik', role: 'Lampenmacher', bye: 'Bis bald, Tarik.',
@@ -137,6 +131,6 @@ export const TARIK: NpcDef = {
 };
 export const withLight = (n: NpcDef): NpcDef => {
   const m = LIGHT_READY ? LIGHT[n.id] : undefined; if (!m) return n; const { stale } = m;
-  return { ...n, talks: [...n.talks, ...m.talks, ...(CLIMB_READY && n.id === 'veyra' ? [HOOK_TALK] : [])], idle: [...n.idle.map((l) => (stale?.match.test(l.text) ? { ...l, until: stale.until } : l)), ...m.idle] };
+  return { ...n, talks: [...n.talks, ...m.talks], idle: [...n.idle.map((l) => (stale?.match.test(l.text) ? { ...l, until: stale.until } : l)), ...m.idle] };
 };
 /** auch für Prüfungen */ export { LIGHT as LIGHT_TALKS };

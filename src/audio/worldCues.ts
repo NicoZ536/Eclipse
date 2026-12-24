@@ -10,11 +10,11 @@ export const LOOT_SOUND: Record<Rarity, string> = { common: 'item', uncommon: 'i
 /** null = still, weil Bild, Effekt oder Dialog schon einen Klang mitbringt */
 export const USE_SOUND: Record<InteractableKind, string | null> = {
   chest: 'chest', exit_portal: 'portal', lever: 'lever', lore: 'lore_read', sealed_gate: 'lore_read',
-  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, firebowl: null, crank: 'lever', stand_mirror: null, wind_stone: null, ice_door: null, quest: null, hunt_board: null, hunt_track: 'lore_read', hunt_camp: null, hunt_find: 'item',
+  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, firebowl: null, crank: 'lever', stand_mirror: null, wind_stone: null, ice_door: null, quest: null, hunt_board: null, hunt_track: 'lore_read', hunt_camp: null, hunt_find: 'item', hold_ring: null, chain_bolt: 'lever',
 };
 /** Truhen nach Stufe; bis 2 die schlichte */ export const chestSound = (tier: number) => (tier >= 4 ? 'chest_t4' : tier === 3 ? 'chest_t3' : 'chest');
 /** So lange nach dem Öffnen fliegt der Inhalt heraus, in s */ export const BURST = 0.25;
-/** Abbau je Gebiet */ export const HARVEST: Record<RegionId, string> = { hub: 'harvest_wood', woods: 'harvest_wood', valtheris: 'harvest_stone', sanctum: 'harvest_pearl', ashlands: 'harvest_glass', citadel: 'harvest_stone', frostcrown: 'harvest_glass', lightsands: 'harvest_glass' };
+/** Abbau je Gebiet */ export const HARVEST: Record<RegionId, string> = { hub: 'harvest_wood', woods: 'harvest_wood', valtheris: 'harvest_stone', sanctum: 'harvest_pearl', ashlands: 'harvest_glass', citadel: 'harvest_stone', frostcrown: 'harvest_glass', lightsands: 'harvest_glass', skychain: 'harvest_stone' };
 /** Effekte der Welt: Name, dB, Ersatz, Tonhöhe */
 export const WORLD_FX: Record<string, [name: string, db: number, fallback?: string, rate?: number]> = {
   wall_crumble: ['wall_crumble', 0], rest: ['campfire_rest', 0], potion: ['potion', 0, 'heal'], trade: ['trade', 0, 'coin_up'], seal_break: ['seal_break', 0],

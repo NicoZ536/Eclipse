@@ -26,3 +26,4 @@ import './cap_ferryman';
 import './cap_surgeon';
 import './chain_marshal';
 import './light_keeper';
+import './chain_smiths';

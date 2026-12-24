@@ -382,7 +382,7 @@ export function mission(seed: number, seconds: number): Report {
     weapon = CLASS_WEAPONS[cls][(seed >> 2) % 3]!,
     region = EXPEDITION_REGIONS[(seed * 3 + (seed >> 4)) % EXPEDITION_REGIONS.length]!,
     mate = (seed + (seed >> 3)) % 6,
-    bossy = seed % 3 === 0;
+    bossy = seed % 3 === 0 && !!Regions.get(region).boss;
   const difficulty: DifficultyId = r.chance(0.7) ? 'wanderer' : r.pick(DIFFICULTY_IDS),
     level = r.int(1, 30),
     tough = r.pick([1, 4, 25]),
@@ -401,7 +401,7 @@ export function mission(seed: number, seconds: number): Report {
     w,
     `Startwert ${seed} (${cls}/${weapon}${q ? ` + ${cls2}` : mate < 4 ? ` + ${COMPANION_IDS[mate]}` : ''}, ${region}${bossy ? ' Boss' : ''}, Level ${level})`,
   );
-  const room = w.map.rooms.find((x) => (bossy ? x.type === 'boss' : x.type === 'combat'))!,
+  const room = (bossy ? w.map.rooms.find((x) => x.type === 'boss') : undefined) ?? w.map.rooms.find((x) => x.type === 'combat')!, // auf der Kette gibt es keinen Bossraum
     hands = [p, q].flatMap((a) => (a ? [{ a, h: { until: 0, buttons: 0, mx: 0, mz: 0, aim: 0 } as Hands, tune: a === p ? one : two }] : []));
   for (const a of w.state.actors) {
     const at = w.freeSpot(room.x + r.range(-4, 4), room.z + r.range(-4, 4), a.radius);

@@ -17,7 +17,7 @@ describe('Wüste eingeschaltet', () => {
     recordStory(p, 'links_11'); expect(canEnter(p, 'lightsands', 'wanderer')).toBe(false); recordStory(p, 'talk_jorid_done'); expect(canEnter(p, 'lightsands', 'wanderer')).toBe(true); expect(entryHint(p, 'lightsands', 'wanderer')).toBeNull(); expect(p.story.unlockedRegions).toEqual(['woods', 'frostcrown', 'lightsands'].filter((r) => p.story.unlockedRegions.includes(r as never)));
   });
   it('liegt zwei Level über der Frostkrone, steht auf der Karte und im Archiv', () => {
-    expect(EXPEDITION_REGIONS.at(-1)).toBe('lightsands'); expect(Regions.get('lightsands').level - Regions.get('frostcrown').level).toBe(2); expect(PLACES).toContain('lightsands'); expect(marchTo('lightsands')).toEqual(['lightsands']);
+    expect(EXPEDITION_REGIONS).toContain('lightsands'); expect(Regions.get('lightsands').level - Regions.get('frostcrown').level).toBe(2); expect(PLACES).toContain('lightsands'); expect(marchTo('lightsands')).toEqual(['lightsands']);
     for (const l of [WIDE, TALL]) expect(realmSvg(l, EXPEDITION_REGIONS)).not.toMatch(/NaN|undefined/);
     expect(bestiary(newProfile(), true).filter((b) => b.regions.includes('lightsands')).length).toBe(9); expect(GOALS.filter((g) => /g_keeper|g_marshal|g_cool|g_cranks/.test(g.id))).toHaveLength(5);
   });

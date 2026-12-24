@@ -12,13 +12,13 @@ Gezählt aus dem Programm (Registry, Kartenbau), Stand dieser Datei. „Orte“ 
 | Gegnerarten | 14 | 7 | – | 8 | 7 | 2 | 7 | 6 | 6 | 57 | 4,1 |
 | Bosse, Zwischenbosse, benannte Gegner | 5 | 2 | 8 | 11 | 2 | 2 | 4 | 2 | 2 | 38 | 7,6 |
 | Ereignisse und Rätsel | 19 | 5 | 8 | 3 | 11 | 6 | 10 | 8 | 8 | 78 | 4,1 |
-| Raumbausteine | 110 | 29 | 8 | – | 45 | 46 | 80 | 64 | 64 | 446 | 4,1 |
-| Aufgaben und Aufträge | 33 | 8 | 8 | 32 | 15 | 14 | 10 | 8 | 10 | 138 | 4,2 |
+| Raumbausteine | 110 | 29 | 8 | – | 45 | 22 | 80 | 64 | 64 | 422 | 3,8 |
+| Aufgaben und Aufträge | 33 | 8 | 8 | 32 | 15 | 11 | 10 | 8 | 10 | 135 | 4,1 |
 | Bewohner der Zuflucht | 6 | – | 8 | – | 1 | – | 2 | 1 | 1 | 19 | 3,2 |
 | Spielweisen | 1 | – | 1 | 2 | – | 2 | 1 | – | – | 7 | 7 |
 
 Bewohner wachsen langsamer: Der Hof ist auf dem Telefon klein, und jeder soll etwas zu tun und zu erzählen haben. „Spielweisen“
-heute: die Expedition in vier Schwierigkeitsgraden. E1 bis E4 sind nachgezählt, ab E5 sind die Zahlen Planung und werden je Etappe nachgezählt. Die Jagden spielen in den vorhandenen Räumen; die dort geplanten Raumbausteine und drei Ereignisse liegen jetzt in E4 und E5, der zwölfte Hauptmann in E4.
+heute: die Expedition in vier Schwierigkeitsgraden. E1 bis E5 sind nachgezählt, ab E6 sind die Zahlen Planung und werden je Etappe nachgezählt. E5 hat 22 statt der geplanten 46 Raumbausteine, weil derselbe Ring in jeder Runde neu bestückt wird. Die Jagden spielen in den vorhandenen Räumen; die dort geplanten Raumbausteine und drei Ereignisse liegen jetzt in E4 und E5, der zwölfte Hauptmann in E4.
 
 ## 2. Regeln für jede Etappe
 - **Vorher sichtbar:** auf der Reisekarte, als Tor im Gebiet oder als Gerücht eines Bewohners, immer mit der Bedingung in Klartext.
@@ -216,3 +216,17 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Kasimirs Glasgefäß füllt sich und platzt | Spiegel des Orakels |
 | Brannocs Glocke im Hof bei der Heimkehr | vorhandener Glockenschlag |
 | Laute von Nesrin, Kasimir, Tarik und den sieben Gegnern je Stimmung | vorhandene Bosse und Bewohner |
+
+**E5 · Die Kette hinauf** (Zuordnung: `src/audio/chain.ts`, `src/audio/standIns.ts`)
+| Was | klingt vorerst wie |
+|---|---|
+| Kette zieht an: Rasseln (2,2 s Ankündigung, lauter werdend), dann der Ruck durch alle Glieder | Kettentreffer und Kettenbruch des Zwischengegners |
+| Glied gelöst: großer, heller Ton mit Nachhall; das wichtigste Zeichen des Aufstiegs | Kettenbruch, tiefer |
+| Bolzen lösen und wieder festdrehen · Schweißen · glühende Niete fliegt | Hebel, Schmiede, Dampf, Wurf |
+| Platte glüht auf und kühlt ab | Dampfzischen |
+| Hammer auf Amboss (Frauke hell und schnell, Arnulf tief und langsam) · Hammerwurf · der Schmied wird umgerissen | Aufschlag des Aschentyrannen, schwerer Fall |
+| Kettenwurm: rollen, spannen, schnellen | verwandte Gegner |
+| Laute von Frauke und Arnulf je Stimmung (streng, müde, erleichtert) | vorhandene Bosse |
+| Musik `skychain` (Ruhe, Kampf: Hammertakt über weiten Streichern), Themen der beiden Schmiede | Zitadelle, Kettenmeister |
+| Ort: Wind in großer Höhe, Ketten knarren, ferne Hämmer | Zitadelle |
+| Pausenglocke, Winde, Schleifstein an den Rastplätzen | Bolzen, Funken |

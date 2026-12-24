@@ -1,5 +1,6 @@
 /** Laufzeit der Heimatbasis: Trainingspuppen und Neuigkeiten der Bewohner. */
-import { DOOR_IDS, EXPEDITION_REGIONS, type RegionId } from '../../contracts/ids';
+import { DOOR_IDS, EXPEDITION_REGIONS, type RegionId, SMITH_IDS } from '../../contracts/ids';
+import { CHAIN_READY } from '../../data/stages';
 import { npcById } from '../../data/npcs';
 import { boardOpen, linksOf } from '../../data/hunts/captains';
 import type { Actor } from '../../contracts/sim';
@@ -38,9 +39,9 @@ function pointTheWay(w: World) {
   if (!w.players.length) { w.state.run.objective = ''; w.state.run.goal = null; return; } // noch niemand da: Der Weg hängt davon ab, wer kommt
   const run = w.state.run, ask = w.players.some((p) => hasNews(w, p.id, 'veyra')), fresh = w.players.every((p) => storyOf(w, p.id).has('prolog_done') && !storyOf(w, p.id).has('boss_hollow_stag')), next1 = !ask && fresh ? FIRST.find(([id]) => w.players.some((p) => hasNews(w, p.id, id))) : undefined, who = ask ? 'veyra' : next1?.[0];
   const to = w.state.interactables.find((i) => (who ? i.kind === 'npc' && i.data.npc === who : i.kind === 'building' && i.data.building === 'portal'));
-  const next = EXPEDITION_REGIONS.filter((id) => openWay(w, id)).map((id) => Regions.get(id)).find((r) => w.players.some((p) => !storyOf(w, p.id).has(`boss_${r.boss}`)));
+  const next = EXPEDITION_REGIONS.filter((id) => openWay(w, id)).map((id) => Regions.get(id)).find((r) => r.boss && w.players.some((p) => !storyOf(w, p.id).has(`boss_${r.boss}`))), climb = !next && CHAIN_READY && w.players.some((p) => SMITH_IDS.some((b) => !storyOf(w, p.id).has(`boss_${b}`)));
   const early = next && w.players.some((p) => storyOf(w, p.id).has(waitFlag(next.id)));
-  run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${next.name.replace(/^D/, 'd')}` : next ? questLine(w, next.id) ?? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : 'Geht durch das Portal und besiegt die Bosse noch einmal';
+  run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${next.name.replace(/^D/, 'd')}` : next ? questLine(w, next.id) ?? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : climb ? 'Geht durch das Portal und steigt die Kette hinauf' : 'Geht durch das Portal und besiegt die Bosse noch einmal';
   if (!to) run.goal = null; else if (run.goal?.x !== to.x || run.goal.z !== to.z) run.goal = { x: to.x, z: to.z };
 }
 

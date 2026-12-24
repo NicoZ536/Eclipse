@@ -11,7 +11,7 @@ type Range = readonly [from: number, to: number];
 export const PACE: Record<RegionId, { near: Range; mid: Range; far: Range; /** Tonhöhe der Böe */ gust: number }> = {
   hub: { near: [9, 20], mid: [12, 30], far: [40, 90], gust: 1 }, woods: { near: [5, 14], mid: [10, 25], far: [35, 80], gust: 0.95 }, valtheris: { near: [7, 18], mid: [12, 28], far: [50, 110], gust: 1.08 },
   sanctum: { near: [2, 7], mid: [12, 26], far: [40, 90], gust: 0.85 }, ashlands: { near: [4, 12], mid: [9, 22], far: [35, 70], gust: 1.15 }, citadel: { near: [6, 16], mid: [14, 30], far: [45, 100], gust: 0.8 }, frostcrown: { near: [8, 20], mid: [12, 28], far: [40, 90], gust: 1.12 },
-  lightsands: { near: [9, 22], mid: [13, 30], far: [45, 100], gust: 1.04 },
+  lightsands: { near: [9, 22], mid: [13, 30], far: [45, 100], gust: 1.04 }, skychain: { near: [7, 18], mid: [12, 28], far: [45, 100], gust: 1.2 },
 };
 const DISTANCE = { near: [4, 9], mid: [12, 20], far: [28, 45] } as const;
 /** Raumzeichen nach dem Namen des Ortes; je Raum alle 20–50 s höchstens eines */
@@ -24,6 +24,7 @@ const FAR_BOSS: Record<BossId, string> = { hollow_stag: 'far_hollow_stag', falle
 const SC: Record<RegionId, Record<'near' | 'mid' | 'far', string>> = {
   hub: { near: 'sc_hub_near', mid: 'sc_hub_mid', far: 'sc_hub_far' }, woods: { near: 'sc_woods_near', mid: 'sc_woods_mid', far: 'sc_woods_far' }, valtheris: { near: 'sc_valtheris_near', mid: 'sc_valtheris_mid', far: 'sc_valtheris_far' },
   sanctum: { near: 'sc_sanctum_near', mid: 'sc_sanctum_mid', far: 'sc_sanctum_far' }, ashlands: { near: 'sc_ashlands_near', mid: 'sc_ashlands_mid', far: 'sc_ashlands_far' }, citadel: { near: 'sc_citadel_near', mid: 'sc_citadel_mid', far: 'sc_citadel_far' },
+  skychain: { near: 'sc_skychain_near', mid: 'sc_skychain_mid', far: 'sc_skychain_far' },
   frostcrown: { near: 'sc_frostcrown_near', mid: 'sc_frostcrown_mid', far: 'sc_frostcrown_far' }, lightsands: { near: 'sc_lightsands_near', mid: 'sc_lightsands_mid', far: 'sc_lightsands_far' }, // vorerst Stellvertreter (standIns.ts)
 };
 /** Gefahr: Tropfen im Heiligtum werden schneller statt zu verstummen */ const DRIP: Range = [1.2, 3];

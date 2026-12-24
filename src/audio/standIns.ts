@@ -5,10 +5,10 @@
 import { MANIFEST, PIECES, SOUNDS } from './manifest';
 import { KIN } from './wardens';
 
-const BOSS: Record<string, string> = { frost_nurse: 'drowned_oracle', snow_warden: 'fallen_guardian', light_keeper: 'drowned_oracle', chain_marshal: 'fallen_guardian', ...KIN }, REGION: Record<string, string> = { frostcrown: 'valtheris', lightsands: 'ashlands' };
+const BOSS: Record<string, string> = { frost_nurse: 'drowned_oracle', snow_warden: 'fallen_guardian', light_keeper: 'drowned_oracle', chain_marshal: 'fallen_guardian', ...KIN }, REGION: Record<string, string> = { frostcrown: 'valtheris', lightsands: 'ashlands', skychain: 'citadel' };
 /** Wer noch keine eigenen Laute hat, leiht sie sich: Stimme desselben Bosses wie der Körper, außer sie passt nicht zur Person. */
 export const LENT_VOICE: Record<string, string> = {
-  ...BOSS, /* freundlich und müde, nicht wütend */ light_keeper: 'maera', forge_warden: 'drowned_oracle', cap_banner: 'talla', cap_ferryman: 'maera', cap_powder: 'ysolde', cap_watcher: 'drowned_oracle', cap_surgeon: 'merchant', cap_twins: 'corvin', cap_quarter: 'brannoc',
+  ...BOSS, /* freundlich und müde, nicht wütend */ light_keeper: 'maera', forge_warden: 'drowned_oracle', cap_banner: 'talla', cap_ferryman: 'maera', cap_powder: 'ysolde', cap_watcher: 'drowned_oracle', cap_surgeon: 'merchant', cap_twins: 'corvin', cap_quarter: 'brannoc', chain_daughter: 'talla', chain_father: 'brannoc',
   guest_mill: 'corvin', guest_lodge: 'c_hunter', guest_archive: 'ysolde', guest_belfry: 'brannoc', guest_bath: 'maera', guest_boathouse: 'brannoc', guest_chainforge: 'talla', guest_kiln: 'merchant', tarik: 'c_hunter',
 };
 const sound = (name: string, from: string, pack: string) => { const f = MANIFEST.sfx[from], s = SOUNDS[from]; if (!f || MANIFEST.sfx[name]) return; MANIFEST.sfx[name] = f; if (s) SOUNDS[name] = { ...s, pack }; };

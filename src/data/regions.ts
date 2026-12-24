@@ -1,7 +1,7 @@
 import type { RegionDef } from '../contracts/defs';
 import { Regions, reg } from '../sim/registry';
 import type { BossId, RegionId } from '../contracts/ids';
-import { FROST, FROST_READY, LIGHT, LIGHT_READY } from './stages';
+import { CHAIN, CHAIN_READY, FROST, FROST_READY, LIGHT, LIGHT_READY } from './stages';
 type Pal = RegionDef['palette'];
 const pal = (sky: string, fog: string, ambient: string, key: string, keyIntensity: number, accent: string, ground: string, fogNear = 22, fogFar = 62): Pal => ({ sky, fog, ambient, key, keyIntensity, accent, ground, fogNear, fogFar });
 /** Bedingung aus Merkern der Geschichte; `text` nennt sie auf der Karte in Klartext */
@@ -10,6 +10,7 @@ export interface FlagGate { flags: readonly string[]; text: string }
 export const REGION_GATE: Partial<Record<RegionId, BossId | FlagGate>> = {
   ...(FROST_READY ? { frostcrown: 'eclipse_heart' as const } : {}),
   ...(LIGHT_READY ? { lightsands: { flags: LIGHT.gate, text: 'Holt die elf Kettenglieder vom Jagdbrett und sprecht danach mit Jorid' } } : {}),
+  ...(CHAIN_READY ? { skychain: 'light_keeper' as const } : {}),
 };
 reg(Regions,
   { id: 'hub', name: 'Die Letzte Glut', subtitle: 'Der letzte sichere Ort', desc: 'Ein alter Hof mit einem großen Feuer. Darin liegt ein Splitter der Sonne, und der hält die Verlorenen fern.', level: 1, boss: null, enemies: [], palette: pal('#0d1226', '#141c36', '#4a5f96', '#a9c0ff', 1.5, '#ffb057', '#33402f'), weather: 'motes' },
@@ -22,4 +23,6 @@ reg(Regions,
   { id: 'frostcrown', name: 'Die Frostkrone', subtitle: 'Wo der letzte Winter geblieben ist', desc: 'Karhaz’ Winterburg am Pass, auf dem seine Tochter Linn erfroren ist. Wer hier kein Feuer findet, erfriert auch.', get level() { return FROST.level; }, mini: 'snow_warden', rumor: 'Karhaz’ Winterburg steht oben am Pass. Dort ist seine Tochter Linn erfroren, und seitdem hat es nie aufgehört zu schneien. Erst wenn die Sonne wieder scheint, kommt man durch den Schnee hinauf.', boss: 'frost_nurse', enemies: [{ id: 'rime_walker', w: 5 }, { id: 'ice_hound', w: 3 }, { id: 'snow_lurker', w: 2 }, { id: 'crown_archer', w: 2 }, { id: 'frost_weaver', w: 1.5 }, { id: 'warmth_thief', w: 1.5 }, { id: 'cursed_knight', w: 1 }, { id: 'glacier', w: 0.8 }], palette: pal('#0e1a2a', '#22364a', '#5a7f9e', '#d6ecff', 1.6, '#8fd8ff', '#5c6f7e'), weather: 'snow' },
   { id: 'lightsands', name: 'Die Wüste am Leuchtturm', subtitle: 'Wo es noch dunkel ist', desc: 'Hier hält ein Rest der Kette die Nacht fest, und nur ein Leuchtturm gibt Licht. Sein Strahl blendet die Verlorenen, aber er ist so heiß, dass er auch euch verbrennt.', get level() { return LIGHT.level; }, mini: 'chain_marshal', boss: 'light_keeper',
     rumor: 'Ganz im Süden ist es noch immer Nacht. Dort steht ein Leuchtturm, und Kasimir, der letzte Hauptmann von Karhaz, ist auf dem Weg dorthin.', blocked: 'Noch weiß niemand, wohin Kasimir gegangen ist.',
-    enemies: [{ id: 'dune_walker', w: 5 }, { id: 'sand_jackal', w: 3 }, { id: 'lamp_moth', w: 2 }, { id: 'oil_carrier', w: 2 }, { id: 'mirror_bearer', w: 1.6 }, { id: 'glass_beetle', w: 1.4 }, { id: 'tomb_guard', w: 0.8 }], palette: pal('#141a34', '#2c3050', '#7a7fae', '#ffe2ae', 1.5, '#3fd8c4', '#8a7450'), weather: 'motes' });
+    enemies: [{ id: 'dune_walker', w: 5 }, { id: 'sand_jackal', w: 3 }, { id: 'lamp_moth', w: 2 }, { id: 'oil_carrier', w: 2 }, { id: 'mirror_bearer', w: 1.6 }, { id: 'glass_beetle', w: 1.4 }, { id: 'tomb_guard', w: 0.8 }], palette: pal('#141a34', '#2c3050', '#7a7fae', '#ffe2ae', 1.5, '#3fd8c4', '#8a7450'), weather: 'motes' },
+  // Aufstieg ohne Ende: kein Boss am Ende, an den Ambossen stehen Arnulf und Frauke (data/chain)
+  { id: 'skychain', name: 'Die Kette hinauf', subtitle: 'Der Weg zum Nagel am Himmel', desc: 'Jede Nacht wächst die Kette der Sonne ein Stück nach. Steigt hinauf und löst so viele Glieder, wie ihr könnt. Am Rastplatz könnt ihr immer heimkehren.', get level() { return CHAIN.level; }, rumor: 'Die Kette der Sonne ist gerissen, aber ihr oberes Ende hängt noch am Himmel. Von der Zitadelle aus kann man hinaufsteigen, sobald es auch in der Wüste wieder Tag ist.', boss: null, enemies: [{ id: 'link_crawler', w: 5 }, { id: 'sol_pike', w: 2.5 }, { id: 'sol_hook', w: 1.5 }, { id: 'sol_crossbow', w: 1.5 }, { id: 'link_mender', w: 1.5 }, { id: 'shadow_hunter', w: 2 }, { id: 'eclipse_acolyte', w: 2 }, { id: 'war_hound', w: 2 }, { id: 'soul_eater', w: 1.2 }, { id: 'sol_shield', w: 1.2 }, { id: 'colossus', w: 0.8 }], palette: pal('#0c1430', '#1c2850', '#5a6ca8', '#ffe0a8', 1.6, '#ffc45a', '#4a4a58'), weather: 'motes' });

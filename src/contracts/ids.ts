@@ -1,5 +1,5 @@
 /** Zentrale ID-Listen. Alle Pakete (Sim, Render, UI, Netz, Audio) beziehen sich ausschließlich auf diese Namen. */
-import { FROST_READY, LIGHT_READY } from '../data/stages';
+import { CHAIN_READY, FROST_READY, LIGHT_READY } from '../data/stages';
 
 export type ClassId = 'guardian' | 'shade' | 'arcanist' | 'soulcaller';
 export const CLASS_IDS: ClassId[] = ['guardian', 'shade', 'arcanist', 'soulcaller'];
@@ -24,9 +24,10 @@ export const CLASS_WEAPONS: Record<ClassId, WeaponType[]> = {
 };
 
 export type RegionId = 'hub' | 'woods' | 'valtheris' | 'sanctum' | 'ashlands' | 'citadel'
-  /** Nebengebiet: hängt über REGION_GATE an einem Boss, nicht an der Reihenfolge der Haupthandlung */ | 'frostcrown' /** Wüste am Leuchtturm, öffnet sich nach der letzten Jagd */ | 'lightsands';
+  /** Nebengebiet: hängt über REGION_GATE an einem Boss, nicht an der Reihenfolge der Haupthandlung */ | 'frostcrown' /** Wüste am Leuchtturm, öffnet sich nach der letzten Jagd */ | 'lightsands'
+  /** Die Kette hinauf: Aufstieg ohne Ende (sim/world/climb) */ | 'skychain';
 /** Alle Gebiete, die es im Spiel gerade gibt; Nebengebiete nur, wenn ihre Etappe eingeschaltet ist (data/stages) */
-export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...(FROST_READY ? ['frostcrown' as const] : []), ...(LIGHT_READY ? ['lightsands' as const] : [])];
+export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...(FROST_READY ? ['frostcrown' as const] : []), ...(LIGHT_READY ? ['lightsands' as const] : []), ...(CHAIN_READY ? ['skychain' as const] : [])];
 /** Gebiete der Haupthandlung: Jedes öffnet sich mit dem Boss des vorigen. */
 export const STORY_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 
@@ -59,6 +60,9 @@ export type EnemyId =
   | 'tomb_guard'       // steht starr im Dunkeln
   // Karhaz' Soldaten
   | SoldierId
+  // Die Kette hinauf
+  | 'link_crawler'     // Kettenwurm: schnellt in gerader Bahn vor
+  | 'link_mender'      // Flickgeselle: dreht Bolzen fest, schweißt Schilde an
   // Zerschlagbares der Hauptleute: Gerlinds Fahne, Veits Flaschen
   | 'war_banner' | 'tonic_flask'
   // Bosse
@@ -69,7 +73,10 @@ export type EnemyId =
   | 'training_dummy';
 export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart' | 'frost_nurse' | 'light_keeper'
   /** Zwischenbosse: stehen in Siegelräumen, zählen nicht als Boss des Gebiets */ | MiniBossId;
-export type MiniBossId = 'snow_warden' | WardenId | CaptainId /** Kasimir, der letzte Hauptmann: steht nicht auf dem Jagdbrett */ | 'chain_marshal';
+export type MiniBossId = 'snow_warden' | WardenId | CaptainId /** Kasimir, der letzte Hauptmann: steht nicht auf dem Jagdbrett */ | 'chain_marshal' | SmithId;
+/** Arnulf und Frauke, die Schmiede oben an der Kette */
+export type SmithId = 'chain_father' | 'chain_daughter';
+export const SMITH_IDS: SmithId[] = ['chain_daughter', 'chain_father'];
 /** Karhaz' Hauptleute auf dem Jagdbrett, Reihenfolge der Gebiete (data/hunts) */
 export type CaptainId = 'cap_houndmaster' | 'cap_banner' | 'cap_shield' | 'cap_drummer' | 'cap_ferryman' | 'cap_surgeon' | 'cap_powder' | 'cap_chainer' | 'cap_watcher' | 'cap_twins' | 'cap_quarter';
 export const CAPTAIN_IDS: CaptainId[] = ['cap_houndmaster', 'cap_banner', 'cap_shield', 'cap_drummer', 'cap_ferryman', 'cap_surgeon', 'cap_powder', 'cap_chainer', 'cap_watcher', 'cap_twins', 'cap_quarter'];
@@ -88,7 +95,7 @@ export const DOOR_IDS: DoorId[] = ['mill', 'lodge', 'archive', 'belfry', 'bath',
 export const BOSS_IDS: Exclude<BossId, MiniBossId>[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'light_keeper'];
 /** Bosse der Haupthandlung */
 export const STORY_BOSSES: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
-export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden', ...WARDEN_IDS, ...CAPTAIN_IDS, 'chain_marshal'];
+export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden', ...WARDEN_IDS, ...CAPTAIN_IDS, 'chain_marshal', ...SMITH_IDS];
 
 /** Zwischengegner: einer je Gebiet, in der Mitte seines Kapitels. Stärker als eine Elite, schwächer als der Boss. */
 export type MidbossId = 'raven_hunter' | 'wall_captain' | 'high_priest' | 'chain_smith' | 'chain_master';
@@ -132,7 +139,7 @@ export const RESOURCE_NAME: Record<ResourceId, string> = {
   valtherite: 'Valtherit', tidepearl: 'Gezeitenperle', emberglass: 'Glutglas', voidcore: 'Leerenkern', wintersilver: 'Wintersilber', sunglass: 'Sonnenglas',
 };
 export const REGION_RESOURCE: Record<Exclude<RegionId, 'hub'>, ResourceId> = {
-  woods: 'moonwood', valtheris: 'valtherite', sanctum: 'tidepearl', ashlands: 'emberglass', citadel: 'voidcore', frostcrown: 'wintersilver', lightsands: 'sunglass',
+  woods: 'moonwood', valtheris: 'valtherite', sanctum: 'tidepearl', ashlands: 'emberglass', citadel: 'voidcore', frostcrown: 'wintersilver', lightsands: 'sunglass', skychain: 'voidcore',
 };
 
 export type BuildingId = 'smithy' | 'archive' | 'sanctuary' | 'market' | 'training' | 'portal';
@@ -161,13 +168,13 @@ export type PropKind =
   | 'torch' | 'brazier' | 'lantern' | 'crystal_blue' | 'crystal_violet' | 'rune_stone' | 'rift' | 'monolith' | 'chain_pillar' | 'eclipse_shard'
   // Aschelande
   | 'lava_vent' | 'charred_tree' | 'obsidian' | 'giant_ribs' | 'forge_ruin'
+  // Heimatbasis: was mit den Kapiteln einzieht
+  | 'woodpile' | 'sacks' | 'blocks' | 'boat' | 'nets' | 'easel' | 'laundry' | 'lamp_line' | 'bunting' | 'feast'
   // Frostkrone
   | 'ice_spire' | 'snow_drift' | 'sledge' | 'frozen_traveler' | 'frozen_fountain' | 'firewood' | 'child_bed'
   // Wüste am Leuchtturm
   | 'lighthouse' | 'wind_stone' | 'dune_tent' | 'blind_mirror' | 'buried_colossus' | 'brass_lamp' | 'drafting_table' | /** Sandwehe, man läuft hindurch */ 'sand_drift' | /** kahle, windschiefe Palme */ 'dead_palm'
   // Orte hinter vereisten Türen
   | 'millstone' | 'gearwork' | 'flour_sacks' | 'pelt_rack' | 'hearth' | 'fur_rug' | 'archive_shelf' | 'lectern' | 'book_pile' | 'bell_frame' | 'bell_rope' | 'straw_mat' | 'plinth' | 'bath_stove' | 'pipes' | 'bath_tub' | 'boat_wreck' | 'net_rack' | 'mooring' | 'chain_link' | 'drop_hammer' | 'hammer_pad' | 'cold_forge' | 'charcoal_kiln' | 'bellows'
-  // Heimatbasis: was mit den Kapiteln einzieht
-  | 'woodpile' | 'sacks' | 'blocks' | 'boat' | 'nets' | 'easel' | 'laundry' | 'lamp_line' | 'bunting' | 'feast'
   // Heimatbasis: Gebäude (scale = 1, variant = Ausbaustufe 0..3)
   | 'b_smithy' | 'b_archive' | 'b_sanctuary' | 'b_market' | 'b_training' | 'b_portal';

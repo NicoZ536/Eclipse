@@ -35,6 +35,7 @@ export const ROOMS: Record<RoomClass, RoomSound> = {
   // Sandiger Platz am Turmfuß: trocken, nur die Mauer im Rücken wirft etwas zurück
   arena_lightsands: T(26, [0.8, 0.9, 0.45], [0, 0, 0, -2, -5, -10], -2, 26, [[26, 0, -0.96, 4800], [38.2, -4.5, 0.2, 4800], [61.5, -9, 0.9, 4000]]),
   arena_citadel: T(110, [1.53, 2.4, 0.76], [-3, -1, 0, -1, -3, -8], 0, 150, []),
+  arena_skychain: T(110, [1.53, 2.4, 0.76], [-3, -1, 0, -1, -3, -8], 0, 150, []),
 };
 /** Mittlere Bänder liegen geometrisch dazwischen, die Höhen klingen am kürzesten. */
 export const decayOf = ({ rt: [low, mid, high] }: RoomSound): number[] => [low, Math.sqrt(low * mid), mid, Math.sqrt(mid * high), high, high * 0.72];

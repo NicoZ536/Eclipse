@@ -30,7 +30,7 @@ function swap(w: World, a: Actor) {
 
 describe('Übergabe im echten Lauf', () => {
   for (const [k, region] of EXPEDITION_REGIONS.entries()) it(`${region}: dreimal übergeben, zu Ende gespielt, nichts doppelt`, { timeout: 240_000 }, () => {
-    const at = [1, 3, 6]; let moves = 0, opened = 0, late = 0; const rate: Record<string, number> = {}, most = (id: string, v: number) => { rate[id] = Math.max(rate[id] ?? 0, +v.toFixed(2)); };
+    const at = region === 'skychain' ? [1, 3, 4] /* am fünften Glied liegt der Rastplatz, dort kehrt der Bot heim */ : [1, 3, 6]; let moves = 0, opened = 0, late = 0; const rate: Record<string, number> = {}, most = (id: string, v: number) => { rate[id] = Math.max(rate[id] ?? 0, +v.toFixed(2)); };
     const r = playRun({ region, seed: 11 + k, boost: 2.2, maxMin: 30, full: true, watch: (w, _me, ev) => { opened += ev.filter((e) => e.type === 'fx' && e.fx === 'chest_open').length; const c = w.state.run.cleared.length, caps = lootCaps(w, w.state.run.time, c); for (const p of w.players) { const l = w.lootOf(p.id); most('xp', l.xp / caps.xp); most('gold', (l.resources.gold ?? 0) / caps.gold); most('items', l.items.length / caps.items); most('kills', l.kills / caps.kills); most('boons', (w.state.run.boons[p.id] ?? []).reduce((s, b) => s + b.rank, 0) / caps.boons); for (const [id, v] of Object.entries(l.resources)) if (id !== 'gold') most('other', v / caps.other); } }, move: (w, me) => {
       if (moves >= at.length || w.state.run.cleared.length < at[moves]! || !quiet(w) || (late = (late + 1) % 90)) return null;
       moves++; const { n, b, h } = swap(w, me), was = { ...digest(w, me), cleared: [...h.run.cleared].sort((x, y) => x - y) }, now = digest(n, b), extra = w.state.pickups.length; expect(h.run.cleared).toEqual(expect.arrayContaining(w.state.run.cleared)); expect({ ...now, potions: 0 }).toEqual({ ...was, potions: 0 }); expect(n.lootOf(b.id).xp).toBe(w.lootOf(me.id).xp); expect(n.lootOf(b.id).items.length).toBeGreaterThanOrEqual(w.lootOf(me.id).items.length); if (!extra) expect(n.lootOf(b.id).resources).toEqual(w.lootOf(me.id).resources);
@@ -39,7 +39,7 @@ describe('Übergabe im echten Lauf', () => {
     } });
     console.log(region, r.phase, r.minutes, 'moves', moves, 'xp', r.xp, 'items', r.items, JSON.stringify(rate), r.stuck);
     expect(moves).toBe(3); expect(r.phase).toBe('victory'); const w = r.w, chests = w.state.interactables.filter((i) => i.kind === 'chest'); expect(opened).toBeLessThanOrEqual(chests.filter((c) => c.state === 2).length + 2);
-    expect(new Set(w.state.run.cleared).size).toBe(w.state.run.cleared.length); expect(w.mem.keysLeft).toBe(0); expect(r.fights.filter((f) => f.kind === 'elite').length).toBe(w.map.rooms.filter((x) => x.type === 'elite').length); for (const p of w.players) { const u = w.lootOf(p.id).items.map((i) => i.uid); expect(new Set(u).size).toBe(u.length); } expect(Math.max(...Object.values(rate))).toBeLessThan(0.75);
+    expect(new Set(w.state.run.cleared).size).toBe(w.state.run.cleared.length); expect(w.mem.keysLeft).toBe(0); if (!w.state.run.climb) expect(r.fights.filter((f) => f.kind === 'elite').length).toBe(w.map.rooms.filter((x) => x.type === 'elite').length); for (const p of w.players) { const u = w.lootOf(p.id).items.map((i) => i.uid); expect(new Set(u).size).toBe(u.length); } expect(Math.max(...Object.values(rate))).toBeLessThan(0.75);
   });
 });
 

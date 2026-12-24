@@ -202,4 +202,15 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
       links: 'S-A S-C A-D C-D D-F F-H H-J J-L L-N N-X M-X L-M A~B B~O O~M D~I I~M I~H C~E E~F F~G G~H J~K K~L H?Q',
     },
   ],
+  skychain: [
+    {
+      // Ein Ring: zwei Rastplätze (S, R), dazwischen je vier Glieder und ein Amboss. Die Reihenfolge der Räume ist der Weg (data/chain, RING).
+      name: 'Windung', w: 216, h: 188, end: 'L',
+      nodes: {
+        S: ['start', 22, 94, 10], A: ['fight', 34, 58, 12.5], B: ['fight', 65, 32, 12.5], C: ['fight', 108, 22, 12.5], D: ['fight', 151, 32, 12.5], K: ['key', 182, 58, 13.5],
+        R: ['camp', 194, 94, 10], E: ['fight', 182, 130, 12.5], F: ['fight', 151, 156, 12.5], G: ['fight', 108, 166, 12.5], H: ['fight', 65, 156, 12.5], L: ['key', 34, 130, 13.5],
+      },
+      links: 'S-A A-B B-C C-D D-K K-R R-E E-F F-G G-H H-L L-S',
+    },
+  ],
 };

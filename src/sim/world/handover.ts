@@ -15,6 +15,7 @@ import { areaLevel } from '../loot';
 import { isFree } from '../movement';
 import { Boons } from '../registry';
 import { rewardScale, storyOf } from './api';
+import { isDay } from '../../data/chain';
 import { giveStages, takeStages } from './carry';
 import { fightsOf, roomById, setRoomGates } from './encounters';
 import { type RunEffectId, runEffect } from './effects';
@@ -33,7 +34,7 @@ export interface TakeDeps { repair(raw: unknown): ItemInstance | null; known: Re
 const FX_MAX: Record<RunEffectId, number> = { w_might: 0.8, w_swift: 0.5, w_ward: 0.8, w_soul: 0.6, w_vigor: 0.6, w_focus: 0.4, w_haste: 0.4, w_frail: 0.7, w_brittle: 1, w_weary: 0.7, w_dull: 0.6 };
 /** Einmal je Lauf Verbrauchtes und lange Sperren (Zeitpunkte) an der Figur */
 const USED = { bEmber: flag }, LOCKS = ['g_lastStandT', 'lgWatch'];
-const KINDS = ['guard', 'ambush', 'arena'], /** Dinge, die nur unbenutzt oder verbraucht sein können */ SIMPLE = ['chest', 'shrine', 'campfire', 'resource', 'breakable', 'secret_wall', 'sealed_gate', 'lore', 'lever'];
+const KINDS = ['guard', 'ambush', 'arena'], /** Dinge, die nur unbenutzt oder verbraucht sein können */ SIMPLE = ['chest', 'shrine', 'campfire', 'resource', 'breakable', 'secret_wall', 'sealed_gate', 'lore', 'lever', 'chain_bolt'];
 const round = (v: number) => Math.round(v * 100) / 100;
 const eventsOf = (w: World) => (w.mem.events ??= {}) as Record<string, Record<string, any>>;
 
@@ -54,7 +55,7 @@ export function giveHandover(w: World, playerId: number): HandoverWorld {
   for (const p of s.pickups) if (!p.ownerId || p.ownerId === a.id) { if (p.kind === 'item' && p.item) loot.items.push(structuredClone(p.item)); else if (p.kind === 'resource' && p.resource) loot.resources[p.resource] = (loot.resources[p.resource] ?? 0) + p.amount; else if (p.kind === 'potion') potions += p.amount; }
   const before = (w.mem.storyBefore as Record<number, Set<string>> | undefined)?.[a.id], turns: Record<string, number> = {}; for (const [k, v] of Object.entries((w.mem.talkTurn ?? {}) as Record<string, number>)) if (k.startsWith(`${a.id}:`)) turns[k.slice(k.indexOf(':') + 1)] = v;
   return {
-    spec: { regionId: s.spec.regionId, seed: s.spec.seed, difficulty: s.spec.difficulty, ...(s.spec.quest ? { quest: s.spec.quest.id } : null) }, loot,
+    spec: { regionId: s.spec.regionId, seed: s.spec.seed, difficulty: s.spec.difficulty, ...(s.spec.quest ? { quest: s.spec.quest.id } : null), ...(s.spec.climb?.day ? { day: s.spec.climb.day } : null) }, loot,
     run: { time: run.time, discovered: [...run.discovered], cleared: [...new Set([...run.cleared, ...spent])], secrets: run.secrets, bossDown: run.bossDown, boons: (run.boons[a.id] ?? []).map((b) => ({ id: b.id, rank: b.rank })), ...(run.quest ? { quest: giveQuest(w) } : null) },
     hero: { x: round(a.x), z: round(a.z), f: round(a.facing), hp: a.hp, energy: a.energy, ult: a.ult, potions },
     world: { things, gates: s.gates.map((g) => g.closed), mem: {
@@ -73,7 +74,7 @@ const text = (v: unknown, max = 64): v is string => typeof v === 'string' && v.l
 export function readHandover(raw: unknown): Handover | null {
   const h = obj(raw), s = obj(h.spec), r = obj(h.run); if (h.v !== 1 || !text(h.ticket) || !text(h.characterId) || !text(h.openRun) || !Number.isSafeInteger(h.rev) || h.rev < 0) return null;
   if (!EXPEDITION_REGIONS.includes(s.regionId) || !DIFFICULTY_IDS.includes(s.difficulty) || !Number.isInteger(s.seed) || s.seed < 0 || s.seed >= 2 ** 32) return null;
-  return { v: 1, ticket: h.ticket, characterId: h.characterId, rev: h.rev, openRun: h.openRun, spec: { regionId: s.regionId, seed: s.seed, difficulty: s.difficulty, ...(text(s.quest) ? { quest: s.quest } : null) }, run: r as Handover['run'], loot: obj(h.loot) as Handover['loot'], hero: obj(h.hero) as Handover['hero'], world: obj(h.world) as Handover['world'] };
+  return { v: 1, ticket: h.ticket, characterId: h.characterId, rev: h.rev, openRun: h.openRun, spec: { regionId: s.regionId, seed: s.seed, difficulty: s.difficulty, ...(text(s.quest) ? { quest: s.quest } : null), ...(s.regionId === 'skychain' && isDay(s.day) ? { day: s.day } : null) }, run: r as Handover['run'], loot: obj(h.loot) as Handover['loot'], hero: obj(h.hero) as Handover['hero'], world: obj(h.world) as Handover['world'] };
 }
 /** Räume, die von `start` aus durch lauter besuchte Räume zu erreichen sind; Geheimräume zählen über ihren Nachbarn. */
 function walked(w: World, raw: unknown): Set<number> {
@@ -89,7 +90,7 @@ function reached(w: World, seen: Set<number>, x: number, z: number): boolean {
 }
 /** Mehr kann ein Lauf dieser Länge nicht abgeworfen haben; großzügig, denn hier geht es um Erfundenes, nicht um Glück (Messwerte in tests/handover.test.ts). */
 export function lootCaps(w: World, time: number, cleared: number) {
-  const k = rewardScale(w) * (1 + (w.mem.level - 1) * 0.14), rooms = cleared + 2, busy = Math.min(rooms, 2 + time / 12);
+  const k = rewardScale(w) * (1 + (w.mem.level - 1) * 0.14), rooms = cleared + 2 + /* auf der Kette wachsen geräumte Glieder nach */ (w.state.run.climb ? Math.floor(time / 30) : 0), busy = Math.min(rooms, 2 + time / 12);
   return { xp: Math.round(600 * k * busy), gold: Math.round(350 * k * busy), other: Math.round(45 * k * busy), items: Math.ceil(6 * busy), kills: Math.ceil(24 * busy), boons: Math.ceil(2 + 2 * busy), potions: 3 + Math.ceil(busy) };
 }
 function takeLoot(w: World, raw: Raw, caps: ReturnType<typeof lootCaps>, o: TakeDeps): RunPlayerLoot {

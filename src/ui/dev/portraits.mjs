@@ -6,6 +6,7 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
+process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
 
 const DIR = 'src/ui/panels/stations/portraits', want = process.argv[2]?.split(','); mkdirSync(DIR, { recursive: true });
 const KEEPERS = { npc_ysolde: { yaw: 0.35 }, npc_maera: { yaw: 0.3 }, npc_corvin: { yaw: 0.35 }, npc_talla: { yaw: 0.35 }, npc_brannoc: { yaw: 0.35 }, npc_veyra: { yaw: 0.3 } };

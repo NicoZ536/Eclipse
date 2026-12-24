@@ -11,6 +11,7 @@ import { CURSE, MOON } from './models';
 import './models2';
 import { DOOR_LOOK, DW, DZ } from './doorModels';
 import { LIGHT_KINDS } from './lightKinds';
+import { CHAIN_KINDS } from './chainKinds';
 import { HUNT_KINDS } from './huntKinds';
 import { idleActor, npcFigure } from './npc';
 
@@ -41,7 +42,7 @@ export const resourceOf = (i: { data: Record<string, unknown> }, region: string)
 export const BREAK = ['urn', 'crate', 'barrel'];
 
 const KINDS: Partial<Record<InteractableKind, Builder>> = {
-  ...HUNT_KINDS, ...LIGHT_KINDS,
+  ...HUNT_KINDS, ...LIGHT_KINDS, ...CHAIN_KINDS,
   chest(r, i) {
     const tier = clamp(Math.round(num(i.data?.tier, 0)), 0, 5), col = RARITY_COLOR[RARITIES[tier]!], m = r.solid(), lid = new THREE.Group(), open = new Ease(4), glow = new Ease(1.6); r.part('i_chest', tier, m); lid.position.set(0, 0.62, -0.4); r.root.add(lid); r.part('i_chest_lid', tier, m, lid); const ray = r.fx('rays', '#fff2cc', tier > 4 ? '#ffd58a' : col, 3.4, 2.7, 0.5); r.root.scale.setScalar(1.12); let since = i.state ? 99 : 0;
     return { tint: col, ring: 1.05, draw(q, dt, t) { const o = open.spring(on(q), dt); lid.rotation.x = -1.95 * o; since = q.state ? since + dt : 0; const burst = q.state ? Math.exp(-since * 0.45) * smoothstep(since * 3) : 0; m.k.x = glow.to(q.state ? 0.25 + burst * 1.4 : 1, dt); ray.f.k.x = burst * (1 + 0.06 * Math.sin(t * 5)); ray.q.visible = burst > 0.03; if (q.progress > 0 && !q.state) lid.rotation.x = -0.09 * q.progress - Math.abs(Math.sin(t * 22)) * 0.035; } };
