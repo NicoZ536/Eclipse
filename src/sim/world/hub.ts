@@ -39,8 +39,8 @@ function pointTheWay(w: World) {
 }
 
 /** Plätze der Geretteten, Versatz zum Feuer: in Sichtweite, aber nie auf den Wegen. Reihenfolge wie DOOR_IDS. */
-const GUEST_SPOTS = [[6.6, -5.2], [-8.6, 3.4], [-17.2, -6.4], [3.4, 11.6], [-7.2, 9.6], [6.2, 22.4], [14.2, -16.2], [10.6, 3.6]] as const;
-/** Tarik, der Lampenmacher, nach dem Sieg über Nesrin */ const TARIK_SPOT = [15.8, 11.4] as const;
+const GUEST_SPOTS = [[5.6, -4], [-8.6, 0.4], [-15, -1.8], [4, 8.4], [-3.4, 8.4], [5.2, 20.2], [7, -16], [9.6, 4]] as const;
+/** Tarik, der Lampenmacher, nach dem Sieg über Nesrin */ const TARIK_SPOT = [8.8, 8.4] as const;
 /** Wen einer der Spieler befreit hat, der wohnt jetzt hier. */
 function seatGuests(w: World) {
   DOOR_IDS.forEach((d, k) => seat(w, `guest_${d}`, `door_${d}`, GUEST_SPOTS[k]!)); if (LIGHT_READY) seat(w, 'tarik', BOSS_FLAG.keeper, TARIK_SPOT);
@@ -57,7 +57,7 @@ function hangBoard(w: World) {
   const c = w.map.rooms[0]!, p = w.freeSpot(c.x + BOARD_AT[0], c.z + BOARD_AT[1], 1); w.addInteractable({ kind: 'hunt_board', x: p.x, z: p.z, rot: angleTo(p.x, p.z, c.x, c.z), radius: 1.1, state: 0, prompt: 'Jagdbrett ansehen', hold: 0, roomId: w.room(p.x, p.z), data: { links } });
 }
 /** Die Glocke aus den Kettengliedern steht am Rand des Platzes. Sie läutet, wenn jemand heimkommt, und danach alle paar Minuten. */
-const BELL_AT = [12.6, 8] as const, BELL_R = 1.5, FIRST_RING = 4, NEXT_RING = 240;
+const BELL_AT = [7.6, 12.4] as const, BELL_R = 1.5, FIRST_RING = 4, NEXT_RING = 240;
 function tendBell(w: World, m: HubMem, dt: number) {
   const b = w.state.interactables.find((i) => i.data.bell); if (!b) return; m.ring = (m.ring ?? FIRST_RING) - dt; if (m.ring <= 0) { m.ring = NEXT_RING; w.emit({ type: 'fx', fx: 'home_bell', x: b.x, z: b.z, r: 5, element: 'physical' }); }
   for (const h of w.heroes) { const d = hypot(h.x - b.x, h.z - b.z), deep = BELL_R - d; if (deep > 0) w.push(h, d > 0.05 ? angleTo(b.x, b.z, h.x, h.z) : 0, Math.min(6, 2 + deep * 8) * dt); }
