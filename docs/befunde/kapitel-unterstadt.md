@@ -59,7 +59,7 @@ Der neue Film `u_close` (24 s) kommt nach dem ersten Sieg über Osric, ohne Stim
 | Alle 16 Aufträge auf allen Schauplätzen mit dem Laufbot, allein | 42 von 43 Läufen geschafft, im Mittel 5,6 Minuten. Im verlorenen ist der Held gefallen |
 | Dieselben zu viert | 43 von 43 geschafft, im Mittel 3,9 Minuten |
 | Karten | alles erreichbar, richtige Räume, Wenzel nur dort, wo er hingehört |
-| Dauer | 15 bis 16 Läufe brauchen rund 3 bis 4 Stunden (Botminuten mal 1,5 und 4 Minuten Zuflucht je Lauf). Ein Wächter mit erspielter Ausrüstung kommt auf gut 4, weil er am langsamsten kämpft |
+| Dauer | 16 Läufe brauchen rund 3 bis 4 Stunden (Botminuten mal 1,5 und 4 Minuten Zuflucht je Lauf). Ein Wächter mit erspielter Ausrüstung kommt auf gut 4, weil er am langsamsten kämpft |
 | Erfahrung | Mit dem Faktor 0,13 steigt der Held im ganzen Kapitel um rund 0,3 Level, so viel wie vorher mit zwei Läufen |
 | Über den echten Dienst, `cellar_walk` und Osric | Später dazukommen samt Neuladen, früher gehen, zu viert mit abgerissener Leitung: alle sechs Läufe geschafft |
 | Umzug mitten im Lauf | Schlange, Glocke und geschlagene Kämpfe bleiben |
