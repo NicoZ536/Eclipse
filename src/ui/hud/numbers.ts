@@ -43,7 +43,7 @@ export class Numbers implements HudPart {
     else if (e.type === 'hit' && !scripted(e, a.stats.maxHp)) {
       const src = f.byId.get(e.srcId); if (!mine && a.team === 'heroes') return; if (!mine && !e.dot && src && src.team === 'foes') return;
       const own = mine || !src || src.id === f.me.id || src.ownerId === f.me.id, s = hitLabel(e, mine, short), cls = s.cls + (own ? '' : ' far'), color = mine || e.crit || s.cls.startsWith('word') ? '' : mix(e.element);
-      if (e.amount < 0.5) { this.spawn(cls, s.text, a.x, top, a.z, s.size, 0.9); return; }
+      if (e.amount < 0.5) { const key = `0${a.id}`; if (e.dot || this.pool.some((p) => p && p.key === key && p.t < 0.6)) return; /* prallt alles ab (Schild, Pelz): ein Wort, kein Schauer */ this.spawn(cls, s.text, a.x, top, a.z, s.size, 0.9).key = key; return; }
       this.add(`${a.id}${e.element}${e.crit}${own}`, e.dot, e.amount, () => this.spawn(cls, s.text, a.x, top, a.z, s.size, e.crit ? 1.1 : 0.85, color, mine ? -1 : 0), (v) => hitLabel({ ...e, amount: v }, mine, short).text);
     }
   }

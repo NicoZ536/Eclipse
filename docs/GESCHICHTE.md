@@ -21,7 +21,13 @@ Vor hundert Jahren hat Fürst Karhaz die Sonne an seine Zitadelle gekettet, um s
 | Aschelande | Karhaz, der Aschefürst | Der Mann, der die Sonne angekettet hat. Seine Tochter Linn ist in einem harten Winter erfroren, danach wollte er nie wieder Winter. Die Sonne hat sein Land verbrannt. Er gibt nicht auf. | Mit seinem Splitter sind es vier: Die Zitadelle ist offen. |
 | Zitadelle der Eclipse | Das Herz der Eclipse | Zwei Sonnenhüter, Bruder und Schwester, wurden mit angekettet und sind zu diesem Wesen verwachsen. Sie wollen frei sein, aber die Kette zwingt sie zu kämpfen; darum reden sie mit zwei Stimmen. | Sieg: Die beiden sind frei, die Sonne geht auf. |
 
+**Nebengebiet Frostkrone** (Fortsetzung nach dem Sieg über das Herz der Eclipse): Seit die Sonne wieder scheint, taut es überall, nur am Pass schneit es weiter, und der Schnee kommt jeden Morgen näher. Der Grund ist Edda: Sie nimmt jedes Feuer weg, und ohne Feuer endet dieser Winter nicht. Karhaz hatte kein Brennholz mehr und schickte Linn mit ihrer Amme Edda im Schlitten in seine Winterburg. Im Sturm auf dem Pass ist sie erfroren. Edda nimmt seitdem jedes Feuer an sich, damit Linn es warm hat; Halvar, der Kutscher, räumt noch immer den Pass. Am Ende hat Edda Frieden und gibt den Helden Linns Laterne. Die weiteren Orte stehen in `INHALTE.md`, Abschnitt 3.
+
 **Nach dem Sieg weiterspielen:** Die Kette ist gerissen, aber ihre Reste ziehen sich nachts wieder zusammen, und mit ihnen kehren die Bosse zurück, jedes Mal schwächer im Willen, stärker im Kampf. Jeder Sieg macht die Tage länger. Mehr Erklärung braucht es nicht.
+
+**Was sich nach dem Sieg zeigt:** In der Zitadelle wird die schwarze Sonne golden (`uDawn` in `src/render/core/world.ts`). Die Zuflucht liegt danach im Tageslicht (`MapSpec.dawn`) und ist neu eingerichtet (`furnishDay` in `src/sim/world/gen/hub_dress.ts`): Festtafel, Corvins Garten, Jorens Grab, Reesas Sitzplatz, Tallas Waffenständer. Jeder im Hof schließt beim nächsten Besuch seinen Faden ab: Reesas Laternen brennen jeden Abend in der Zitadelle, die Sonnenhüter schreiben Ysolde, Linns Schlitten steht für den nächsten Winter bereit, der Kettenmeister hat gespürt, dass die Sonne nur warm ist. Nur oben am Pass liegt noch Schnee, dort geht es weiter.
+
+**Linns Tod:** Bei Karhaz ging das Brennholz aus. Er schickte Linn in seine Winterburg am Pass, und auf dem Weg dorthin ist sie erfroren. Der kleine Schlitten in Kapitel 4 ist ihr Spielzeug, nicht das Gefährt dieser Reise.
 
 ## Die Zwischengegner
 Vorgeschichten und Rahmensätze: `src/data/story/midbossTales.ts`. In einem Satz:
@@ -34,7 +40,7 @@ Vorgeschichten und Rahmensätze: `src/data/story/midbossTales.ts`. In einem Satz
 ## Kapitel 2 und 3: wie ein Schritt aus dem anderen folgt
 Texte: `src/data/chapters`, Gespräche im Hof: `src/data/story/chapters`.
 - **Valtheris:** Vor dem Portal lauern Verlorene, also zuerst ein Lager mit Glut aus Reesas Feuer. Den Weg zum Königstor kennt nur die Stadtchronik. Er führt an der Mauer entlang, und dort lässt die Mauerhauptfrau schießen. Dahinter liegt der Marktplatz, wo Reesa ein zweites Portal öffnet, sobald der alte Portalstein dort zwei Kristalle hat. Zuletzt die Siegel am Königstor: zwei von der Stadtwache, das dritte hat der Wächter als Toter gesetzt.
-- **Heiligtum:** Die Treppe steht unter Wasser, also zuerst die Schleusen. Die Seele eines Soldaten führt zu Joren. Er sitzt auf der Treppe, ist Maeras toter Bruder und tut niemandem etwas. Maera kommt erst zu ihm, wenn das Orakel besiegt ist, denn das lässt das Wasser unten immer wieder steigen. Dahinter versperrt der Oberpriester den Weg zu den Zimmern der Schüler. In Elins Heften steht, dass sich das Tor des Orakels öffnet, wenn drei Glocken läuten.
+- **Heiligtum:** Die Treppe steht unter Wasser, also zuerst die Schleusen. Die Seele eines Soldaten führt zu Joren. Er sitzt unten an der Treppe, ist Maeras toter Bruder und tut niemandem etwas. Maera kommt erst zu ihm, wenn das Orakel besiegt ist, denn das lässt das Wasser unten immer wieder steigen. Dahinter versperrt der Oberpriester den Weg zu den Zimmern der Schüler. In Elins Heften steht, dass sich das Tor des Orakels öffnet, wenn drei Glocken läuten.
 - **Wünsche:** Corvin sucht angeblich seine Kasse, in Wahrheit das Kochbuch seiner Mutter. Talla hängt die Waffen von Jonna, Pell und Oda über den Sandplatz, drei ihrer zwölf früheren Schüler, die im Heiligtum gestorben sind.
 
 ## Die Leute im Hof

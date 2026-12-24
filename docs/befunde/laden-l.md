@@ -25,6 +25,21 @@ Ziel: beim Betreten eines Gebiets und während des Films nie über 200 ms am St�
 - **Erste Mission mit Vorarbeit:** 1717 ms, längste Blockade 138 ms (ein Lauf). Diese Vorarbeit gab es vorher nicht.
 - **Erster Film samt Aufbau dahinter:** längste Blockade 2603 → 148 ms (je ein Lauf auf ruhigem Rechner). Laufen zwei Browser zugleich, kommen einzelne Stücke auf bis zu 320 ms.
 
+## Nachtrag: main steht bei Fassung 36
+main enthält den ersten Stand dieses Umbaus (65b421f) schon. Es fehlen dort die späteren Verbesserungen dieses Zweigs. Mit eingemischtem main gemessen (Median aus drei Läufen, mit Vorarbeit), Blockaden in beiden Fällen höchstens 156 ms:
+
+| Ort | main 8348f33, gesamt | dieser Zweig, gesamt |
+|---|---|---|
+| Zuflucht | 1659 | 1585 |
+| Wald | 868 | 804 |
+| Valtheris | 852 | 844 |
+| Sanctum | 985 | 816 |
+| Aschelande | 1109 | 844 |
+| Zitadelle | 1107 | 894 |
+| Erste Mission | 1414 | 1393 |
+
+Bildvergleich und Film sind vor dem Einmischen gemessen, danach nicht noch einmal.
+
 ## Gleiches Bild
 - Vergleichsbilder alt gegen neu, sieben Orte, hohe und niedrige Stufe: 12 von 14 auf den Bildpunkt gleich. In der Zuflucht weichen rund 380 Punkte ab (höchstens um 13 von 255), beim alten Stand gegen sich selbst sind es 691. Dort bewegt sich etwas mit der Zeit.
 - Nach der letzten Änderung am Vorwärmen sechs Orte auf hoher Stufe wiederholt (ohne Zuflucht): alle gleich.

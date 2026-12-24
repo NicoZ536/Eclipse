@@ -1,0 +1,40 @@
+# Die Frostkrone – Arbeitsblatt für Etappe 1
+
+Verbindlich für alle, die an E1 bauen. Stil: `GRAFIKSTIL.md` Zeile „Frostkrone“ (Schneeblau, Stahl, Silber; Schnee, Eisflächen mit Rissen,
+Zinnen, Königsstatuen; Eisblau, einzelne Feuer). Koronakante hier Eisblau statt Gold. Kein Rot, keine Umfärbungen, keine Platzhalter.
+
+## Ort und Geschichte
+Eine Burg hoch am Pass, verschneit seit hundert Jahren. Der Winter, in dem Linn erfror, ist hier nie zu Ende gegangen. Linn war mit ihrer Amme
+Edda im Schlitten unterwegs von Karhaz in die Winterburg, denn nur dort gab es noch Brennholz. Im Schneesturm blieb er stehen. Edda ging Holz holen und kam zu spät zurück. Seitdem trägt sie alles
+Feuer der Burg in ihre Laterne, weil sie glaubt, das Kind friere noch. Halvar räumt den Pass für einen Schlitten, der nie kommt.
+Überall sieht man: Hier wurde auf jemanden gewartet (gedeckte Tische unter Schnee, Fackeln entlang der Auffahrt, ein Kinderzimmer, der leere Schlitten).
+
+## Regel
+Fern von Feuer steigt „Kälte“ in fünf Stufen. An brennenden Feuerschalen (`firebowl`, state 0 kalt, 1 brennt) taut man auf und kämpft danach eine
+Weile stärker. Radius der Wärme 5 m. Gegner können Schalen löschen.
+
+## Gegner (Material: Eis, Raureif, Stahl, Fell, Knochenmaske)
+| ID | Name | Gestalt | Bewegungen, die die Simulation spielt |
+|---|---|---|---|
+| `rime_walker` | Schneegänger | erfrorener Reisender, vornübergebeugt gegen den Wind, Schal und Mantel zu Eis erstarrt, Reisebündel auf dem Rücken, ein Arm zum Eiskeil gefroren | attack1, slam |
+| `ice_hound` | Schlittenhund | Vierbeiner, zottig, zerrissenes Zuggeschirr mit Schelle, Eiszapfen im Fell, Knochenmaske als Schnauze | attack1, leap, roar |
+| `snow_lurker` | Schneegräber | flach, breit, lange Grabschaufeln als Vorderarme, Buckel voll Schnee; taucht ab (`actor.y` bis −2) und bricht hervor | attack1, slam, dash, spawn |
+| `crown_archer` | Zinnenwache | Wächter der Burg in Stahl und blauem Waffenrock, große Armbrust, Helm mit Zackenkrone, gefrorener Umhang | bow, thrust |
+| `frost_weaver` | Frostweberin | hoch, schmal, Kleid wie gefrorener Wasserfall, trägt einen Webrahmen aus Eiszapfen wie einen Kragen, lange Finger | cast, castUp, castGround, channel |
+| `warmth_thief` | Wärmedieb | dürr, frierend zusammengekrümmt, in viele gestohlene Decken gewickelt, im offenen Brustkorb glimmt gestohlene Glut | attack1, channel, roar, dash |
+| `glacier` | Eisriese | Koloss aus Gletschereis und Fels, auf der Schulter wächst eine verschneite Tanne, ein Arm größer | slam, sweep, throw, roar |
+
+## Bosse
+- `snow_warden` **Halvar, der Schneeräumer** (Zwischenboss, scale 1.9, etwa 4,5 m): bärenhafter Mann in Fellen und altem Dienstpanzer, vereister Bart,
+  Laterne am Gürtel (Blickfang), riesige beschlagene Schneeschaufel. Zwei Phasen; in Phase 2 bricht das Eis vom Panzer, Dampf steigt auf.
+  Bewegungen: sweep, thrust (Schaufel flach nach vorn, schiebt), dash (rennt mit der Schaufel wie ein Schneepflug), slam, throw (Schaufelladung), roar, stagger, death.
+- `frost_nurse` **Edda, die Amme** (scale 2.3, etwa 5,5 m): alte Frau mit Haube und bleichem, freundlichem Gesicht, weiter Winterrock wie eine Glocke, Schultertuch,
+  über einem Arm die leere Kinderdecke, in der anderen Hand ein Stab mit großer Laterne voll gestohlenen Feuers (einzige große Lichtquelle). Drei Phasen:
+  1 ordentlich und ruhig; 2 Haube fort, Haar und Rock wehen im Sturm, Eis wächst am Saum; 3 sie presst die Decke an sich, die Laterne ist aufgebrochen, Feuer schlägt heraus.
+  Bewegungen: sweep (Laterne schwingen), slam (Stab aufstoßen), castGround, castUp, channel (Wiegenlied), summon (ruft die Hunde), throw, roar, stagger, death.
+
+## Karte
+Bausteine: siehe `gen/regions/types.ts`; `mini` ist der Siegelraum von Halvar. Feuerschalen: Start 1 (brennt), je Kampf- und Siegelraum 1 bis 2 (kalt), Lager 0,
+auf langen Hauptwegen je eine, Bossarena genau 4 bei 0,62 r im Kreuz mit `data: { arena: true }`.
+`thing('firebowl', …, { prompt: 'Feuer entzünden', hold: 1, radius: 0.9, state: 0 })`.
+Neue Böden: `GROUND.snow` (Fläche), `GROUND.ice` (gefrorene Teiche, Bossarena). Neue Requisiten: `ice_spire`, `snow_drift`, `sledge`, `frozen_traveler`, `frozen_fountain`, `firewood`.

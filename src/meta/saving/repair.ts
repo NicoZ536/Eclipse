@@ -22,6 +22,7 @@ import { questText } from '../../data/chapters';
 import { adoptChapters, repairChapters } from '../chapters';
 import { topLevel, updateUnlocks } from '../run';
 import { activate, allWorlds } from '../worlds';
+import { boardPick } from '../../data/hunts/jobs';
 
 export interface Repaired { profile: ProfileSave; /** verständliche Hinweise auf Korrekturen */ issues: string[] }
 type Raw = Record<string, any>;
@@ -135,7 +136,7 @@ function repairWorld(raw: Raw, ids: ReadonlySet<string>): WorldSave {
     resources: Object.fromEntries(RESOURCE_IDS.map((r) => [r, int(obj(raw.resources)[r], 0, RESOURCE_CAP, 0)])) as ProfileSave['resources'],
     hub: { ...hub, buildings: Object.fromEntries(BUILDING_IDS.map((b) => [b, int(obj(hub.buildings)[b], 0, 3, 0)])) as ProfileSave['hub']['buildings'], sanctuary,
       market: { ...market, seed: int(market.seed, 1, 2 ** 32, 1), items: offers(market.items), ...(isObj(market.others) ? { others: Object.fromEntries(Object.entries(market.others).filter(([k]) => ids.has(k)).map(([k, v]) => [k, offers(v)])) } : {}) } },
-    story: { ...story, flags, lore: strings(story.lore), bosses, unlockedRegions: EXPEDITION_REGIONS.filter((r) => r === 'woods' || list(story.unlockedRegions).includes(r)), unlockedDifficulties: DIFFICULTY_IDS.filter((x) => x === 'wanderer' || list(story.unlockedDifficulties).includes(x)), goals: strings(story.goals), ...(pace().chapters ? { chapters: repairChapters(story.chapters) } : {}) },
+    story: { ...story, flags, lore: strings(story.lore), bosses, unlockedRegions: EXPEDITION_REGIONS.filter((r) => r === 'woods' || list(story.unlockedRegions).includes(r)), unlockedDifficulties: DIFFICULTY_IDS.filter((x) => x === 'wanderer' || list(story.unlockedDifficulties).includes(x)), goals: strings(story.goals), ...(pace().chapters ? { chapters: repairChapters(story.chapters) } : {}), ...(isObj(story.board) ? { board: boardPick(story.board) } : {}) },
   };
 }
 export function repairProfile(raw: unknown): Repaired {

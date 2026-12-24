@@ -155,6 +155,49 @@ const proofs: Record<string, () => void> = {
   lg_final_link: () => { const s = gear('lg_final_link'), t = foe(s.w, s.p, 2), f = () => factor(s, 'lg_final_link', t, val('lg_final_link')), n = (k: number) => { for (let i = 0; i < k; i++) { hit(s, t, { amount: 0.01 }); hit(s, t, { amount: 0.01 }) /* eine Salve zählt einmal */; run(s.w, 0.22); } }; n(24); expect(f()).toBe(1); expect(has(t, 'burn')).toBe(false); n(1); expect(f()).toBeCloseTo(1 + part('lg_final_link')); about(hit(s, t), 1 + part('lg_final_link')); expect(has(t, 'burn')).toBe(true); run(s.w, 5.6); expect(f()).toBeGreaterThan(1); run(s.w, 0.3); expect(f()).toBe(1); n(24); expect(f()).toBe(1); n(1); expect(f()).toBeGreaterThan(1); },
   lg_black_sun: () => { const s = gear('lg_black_sun'), t = foe(s.w, s.p, 1.5), edge = foe(s.w, s.p, 6), out = foe(s.w, s.p, 8), v = part('lg_black_sun'); walk(s, 0.3); put(s, t, 1.5); put(s, edge, 6); put(s, out, 8); const at = power(s, t); run(s.w, 0.8); expect(power(s, t)).toBe(at); run(s.w, 2.4); about(power(s, t) - at, 3 * v); expect(power(s, edge)).toBe(0); run(s.w, 2); about(power(s, edge), v); expect(power(s, out)).toBe(0); walk(s, 0.5); const d = power(s, t); run(s.w, 0.8); expect(power(s, t)).toBe(d); for (const e of [t, edge, out]) e.dead = true; s.w.drain(); expect(fx(run(s.w, 4), 'black_sun')).toBe(0); },
   lg_two_shadows: () => { const s = gear('lg_two_shadows', 'arcanist'), t = foe(s.w, s.p, 9), v = part('lg_two_shadows'), out = () => mean(120, () => hit(s, t)), take = () => mean(120, () => { s.p.hp = s.p.stats.maxHp; return strike(s, t, 10); }), use = () => { cast(s.w, s.p, 'frost_nova', s.p, 1); }; about(take(), 10 * (1 - v), 0.02); about(out(), 1, 0.02); use(); about(out(), 1 + v, 0.02); about(take(), 10, 0.02); use(); expect(factor(s, 'lg_two_shadows', t, 22)).toBe(1); },
+  // ---------------------------------------------------------- Frostkrone
+  lg_snow_shovel: () => { // der Hieb selbst trifft mit, darum zählt der Unterschied
+    const go = (id: string | null) => { const s = gear(id, 'guardian'), near = foe(s.w, s.p, 5.6), side = foe(s.w, s.p, 0, 5), far = foe(s.w, s.p, 9.5), out: number[] = [], swing = (move: string) => { put(s, near, 5.6); s.p.facing = Math.PI / 2; const was = power(s, near), ev = cast(s.w, s.p, move, near, 1); out.push(power(s, near) - was); return fx(ev, 'snow_plough'); }; near.maxPoise = near.poise = 100; const n = [swing(FIRST), swing(HEAVY)]; return { s, near, side, far, out, n, swing, moved: near.x - s.p.x }; }, v = part('lg_snow_shovel'), a = go('lg_snow_shovel'), b = go(null);
+    expect(a.n).toEqual([0, 1]); expect(b.n).toEqual([0, 0]); expect(a.out[0]).toBe(b.out[0]); expect(a.out[1]! - b.out[1]!).toBeGreaterThan(v * 0.8); expect(a.out[1]! - b.out[1]!).toBeLessThan(v * 1.2); expect(has(a.near, 'chill')).toBe(true); expect(a.moved).toBeGreaterThan(b.moved + 0.2); expect(power(a.s, a.side)).toBe(power(b.s, b.side)); expect(power(a.s, a.far)).toBe(power(b.s, b.far)); expect(a.swing(HEAVY)).toBe(0); run(a.s.w, 2.2); expect(a.swing(HEAVY)).toBe(1);
+  },
+  lg_sledge_runners: () => {
+    const s = gear('lg_sledge_runners'), t = foe(s.w, s.p, 0.6), far = foe(s.w, s.p, 6), v = part('lg_sledge_runners'); run(s.w, 0.5); expect(power(s, t)).toBe(0); dodge(s, 0.5); expect(s.p.statuses.find((x) => x.id === 'haste')!.dur).toBeCloseTo(3); about(power(s, t), v); expect(has(t, 'chill')).toBe(true); run(s.w, 1); about(power(s, t), 2 * v); expect(power(s, far)).toBe(0); expect(s.w.state.zones.length).toBeGreaterThan(1);
+    walk(s, 1.5); run(s.w, 3.2); expect(s.w.state.zones).toHaveLength(0); const end = power(s, t); run(s.w, 2); expect(power(s, t)).toBe(end);
+  },
+  lg_lullaby: () => {
+    const s = gear('lg_lullaby', 'guardian'), b = buddy(s.w, 'shade', -5), out = buddy(s.w, 'shade', -10), t = foe(s.w, s.p, 0, 7), far = foe(s.w, s.p, 0, 9.5), big = foe(s.w, s.p, 0, -7), v = part('lg_lullaby'), use = () => cast(s.w, s.p, 'warding_banner', { x: s.p.x, z: s.p.z + 1 }, 0.8); big.boss = { id: 'ash_tyrant', phase: 1, phases: 1, transition: 0 };
+    let notes = 0; for (let i = 0; i < 5; i++) { notes += fx(use(), 'lullaby_note'); } expect(notes).toBe(5); const was = [t, far].map((e) => power(s, e)); expect(b.shield).toBe(0); expect(fx(use(), 'lullaby')).toBe(1);
+    about(power(s, t) - was[0]!, v); expect(has(t, 'freeze')).toBe(true); expect(power(s, far)).toBe(was[1]); expect([has(big, 'freeze'), has(big, 'chill')]).toEqual([false, true]); for (const a of [s.p, b]) about(a.shield / a.stats.maxHp, 0.12, 0.02); expect(out.shield).toBe(0);
+  },
+  // ---------------------------------------------------------- Hinter vereisten Türen
+  lg_millrun: () => {
+    const s = gear('lg_millrun'), t = foe(s.w, s.p, 2), side = foe(s.w, s.p, 0, 2.7), far = foe(s.w, s.p, 0, -6), v = part('lg_millrun'); side.maxPoise = side.poise = 100; hit(s, t); run(s.w, 0.5); expect(s.w.state.zones).toHaveLength(0); hit(s, t, { heavy: true, amount: 0.001 }); expect(s.w.state.zones.map((z) => z.look)).toEqual(['millstone']); run(s.w, 1.2);
+    const from = Math.atan2(side.x - s.p.x, side.z - s.p.z); run(s.w, 2.3); expect(power(s, side)).toBeGreaterThan(v * 0.9); expect(Math.abs(Math.atan2(side.x - s.p.x, side.z - s.p.z)) + Math.abs(from)).toBeGreaterThan(0.2); expect(power(s, far)).toBe(0); hit(s, t, { heavy: true, amount: 0.001 }); run(s.w, 1); expect(s.w.state.zones).toHaveLength(0); run(s.w, 3.6); hit(s, t, { heavy: true, amount: 0.001 }); expect(s.w.state.zones).toHaveLength(1);
+  },
+  lg_bear_trap: () => {
+    const s = gear('lg_bear_trap'), v = part('lg_bear_trap'), x = s.p.x, z = s.p.z, t = foe(s.w, s.p, 6), o = foe(s.w, s.p, 7); dodge(s, 1); expect(s.w.state.zones.map((q) => [q.look, q.x, q.z])).toEqual([['set_trap', x, z]]); expect(power(s, t)).toBe(0); for (const e of [t, o]) { e.x = e.px = x; e.z = e.pz = z; } s.w.grid.rebuild(s.w.state.actors);
+    expect(fx(run(s.w, 0.1), 'trap_bite')).toBe(1); about(power(s, t) + power(s, o), v); const caught = power(s, t) ? t : o; expect(caught.statuses.find((q) => q.id === 'root')!.dur).toBeCloseTo(1.5); run(s.w, 1.6); expect(s.w.state.zones).toHaveLength(0);
+    for (let i = 0; i < 5; i++) { put(s, t, 9); put(s, o, 9); dodge(s, 0.5, i % 2 ? 1 : -1); dodge(s, 2.7, 0); } expect(s.w.state.zones.filter((q) => q.look === 'set_trap')).toHaveLength(3);
+  },
+  lg_snuffer: () => { const s = gear('lg_snuffer'), t = foe(s.w, s.p, 4.8), far = foe(s.w, s.p, 5.4), take = (e: Actor | null) => mean(120, () => { s.p.hp = s.p.stats.maxHp; return strike(s, e, 10); }); about(take(t), 10, 0.02); about(take(null), 10, 0.02); about(take(far), 10 * (1 - part('lg_snuffer')), 0.02); },
+  lg_clapper: () => {
+    const s = gear('lg_clapper'), v = part('lg_clapper'), t = foe(s.w, s.p, 5), far = foe(s.w, s.p, 7.5); t.mem.alert = far.mem.alert = false; run(s.w, 1); expect(power(s, t)).toBe(0); t.mem.alert = true; run(s.w, 0.5); about(power(s, t), v); expect(t.statuses.find((x) => x.id === 'stun')!.dur).toBeCloseTo(1.6); expect(power(s, far)).toBe(0); run(s.w, 13); about(power(s, t), v); run(s.w, 1); about(power(s, t), 2 * v);
+    const q = gear('lg_clapper'), b = foe(q.w, q.p, 4); b.boss = { id: 'ash_tyrant', phase: 1, phases: 1, transition: 0 }; run(q.w, 0.5); about(power(q, b), 2 * v); expect(has(b, 'stun')).toBe(false);
+  },
+  lg_ladle: () => {
+    const s = gear('lg_ladle', 'guardian'), v = part('lg_ladle'), t = foe(s.w, s.p, 7), side = foe(s.w, s.p, 4, 3.4), far = foe(s.w, s.p, 9.5), home = { x: s.p.x, z: s.p.z }, use = () => { s.p.x = s.p.px = home.x; s.p.z = s.p.pz = home.z; const was = power(s, t), ev = cast(s.w, s.p, 'warding_banner', { x: home.x + 1, z: home.z }, 0.8); return [power(s, t) - was, fx(ev, 'ladle_wave')] as const; }; t.maxPoise = t.poise = 100;
+    for (let i = 0; i < 3; i++) expect(use()).toEqual([0, 0]); const x = t.x, [d, n] = use(); about(d, v); expect(n).toBe(1); expect(has(t, 'wet')).toBe(true); expect(t.x).toBeGreaterThan(x + 0.8); expect([power(s, side), power(s, far)]).toEqual([0, 0]); expect(use()[1]).toBe(0);
+  },
+  lg_harpoon: () => {
+    const s = gear('lg_harpoon'), v = part('lg_harpoon'), near = foe(s.w, s.p, 3), mid = foe(s.w, s.p, 0, 6), t = foe(s.w, s.p, -10), out = foe(s.w, s.p, 0, -13.5); t.maxPoise = t.poise = 100; run(s.w, 1); about(power(s, t), v); expect(Math.abs(t.x - s.p.x)).toBeLessThan(3); expect([near, mid, out].map((e) => power(s, e))).toEqual([0, 0, 0]); run(s.w, 4.5); expect(power(s, mid)).toBe(0); run(s.w, 1.5); about(power(s, mid), v); about(power(s, t), v);
+  },
+  lg_hammer_beat: () => {
+    const s = gear('lg_hammer_beat'), v = part('lg_hammer_beat'), t = foe(s.w, s.p, 3), near = foe(s.w, s.p, 4.8), far = foe(s.w, s.p, 7), tap = () => hit(s, t, { amount: 0.001 }); expect(fx(run(s.w, 0.4), 'hammer_beat')).toBe(1); tap(); tap(); expect(power(s, near)).toBe(0); run(s.w, 0.5); about(power(s, near), v); expect(power(s, far)).toBe(0);
+    tap(); run(s.w, 3.5); tap(); run(s.w, 0.4); about(power(s, near), v); expect(fx(run(s.w, 1), 'hammer_beat')).toBe(1); run(s.w, 1); tap(); run(s.w, 0.5); about(power(s, near), v); // zu spät
+  },
+  lg_smoke_kettle: () => {
+    const s = gear('lg_smoke_kettle'), v = part('lg_smoke_kettle'), t = foe(s.w, s.p, 2.5), far = foe(s.w, s.p, 5), take = () => mean(120, () => { s.p.hp = s.p.stats.maxHp; return strike(s, null, 10); }); about(strike(s, null, 10), 10); run(s.w, 0.1); about(take(), 10 * (1 - v), 0.02); s.p.x = s.p.px -= 4; about(take(), 10, 0.02); s.p.x = s.p.px += 4; run(s.w, 5.2); about(power(s, t), 5 * 0.3); expect(power(s, far)).toBe(0); expect(s.w.state.zones).toHaveLength(0); about(take(), 10, 0.02); expect(s.w.state.zones).toHaveLength(0); run(s.w, 5); strike(s, null, 10); expect(s.w.state.zones).toHaveLength(1);
+  },
 };
 /** Schaden eines Schlags von 10 gegen diesen Helden ohne weiteren Schutz */
 const strikeOf = (b: Actor) => 10 * (1 - b.stats.armor / (b.stats.armor + 60 + 12));

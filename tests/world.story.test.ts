@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { setupFor, spec, world } from './helpers';
 import { World } from '../src/sim/World';
 import type { DialogSpec, SimEvent } from '../src/contracts/sim';
-import { BOSS_IDS, COMPANION_IDS, EXPEDITION_REGIONS, type RegionId } from '../src/contracts/ids';
+import { BOSS_IDS, COMPANION_IDS, EXPEDITION_REGIONS, STORY_REGIONS, type RegionId } from '../src/contracts/ids';
 import { LORE, loreById, loreOf } from '../src/data/lore';
 import { HUB_NPCS, NPCS } from '../src/data/npcs';
 import { ARRIVAL } from '../src/data/story/arrival';
@@ -208,7 +208,7 @@ describe('Handlung', () => {
     }
   });
   it('sagt klar, ab wann es weitergeht, solange für das nächste Gebiet Level fehlt', () => {
-    for (let k = 1; k < BOSS_FLAGS.length; k++) {
+    for (let k = 1; k < STORY_REGIONS.length; k++) {
       const next = EXPEDITION_REGIONS[k]!, from = `Level ${REGION_FROM[next]}`, { w, p } = hub([...BOSS_FLAGS.slice(0, k), waitFlag(next)]), said: string[] = []; w.drain();
       while (hasNews(w, p.id, 'veyra')) { openTalk(w, p.id, 'veyra'); said.push(...play(w, p.id, first).seen.map((d) => d.text)); }
       const all = said.join(' '); expect(all).toContain(`ab ${from}`); expect(all).toContain(Regions.get(next).name.split(' ').at(-1)); expect(all).not.toContain(`Wählt am Portal „${Regions.get(next).name}“`); expect(all).not.toMatch(/Jetzt ist die Zitadelle offen/);

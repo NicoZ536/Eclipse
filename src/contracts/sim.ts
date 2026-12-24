@@ -1,8 +1,8 @@
 /** Laufzeit-Datenmodell der Simulation. Reine Daten (JSON-fähig), keine Three.js-/DOM-Abhängigkeit. */
 import type {
+  CaptainId,
   AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, MidbossId, PropKind, RegionId, ResourceId,
-  StatusId, SummonId, WeaponType, BuildingId,
-} from './ids';
+  StatusId, SummonId, WeaponType, BuildingId, DoorId } from './ids';
 import type { ItemInstance, ItemSlotType } from './meta';
 
 export const TICK = 1 / 60;
@@ -39,6 +39,8 @@ export type GearSlot = 'weapon' | 'offhand' | 'helm' | 'chest' | 'gloves' | 'leg
 export const GEAR_SLOTS: readonly GearSlot[] = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'legs', 'boots'];
 
 /** Alles, was die Simulation über einen Spielercharakter wissen muss. Wird aus dem Spielstand berechnet und an den Host gesendet. */
+/** Wahl am Jagdbrett: höchstens eine Jagd und ein Auftrag (data/hunts) */
+export interface BoardPick { hunt?: CaptainId; job?: string }
 export interface PlayerSetup {
   name: string; classId: ClassId; level: number; weapon: WeaponType;
   stats: StatBlock;
@@ -51,8 +53,9 @@ export interface PlayerSetup {
   /** Fundglück: 0.2 = +20 % Gewicht seltener Beute */ luck?: number;
   /** 0.1 = +10 % Gold */ goldFind?: number;
   /** Gegenstände ohne legendären Fund (Pechschutz über Läufe hinweg) */ pity?: number;
-  /** Was der Ausrüstung am meisten fehlt, nur im Kapiteltempo: schwächster Platz und fehlende Teile begonnener Sets (`set:platz`) */ wants?: { slot: ItemSlotType | null; pieces: string[] };
+  /** Was der Ausrüstung am meisten fehlt, nur im Kapiteltempo: schwächster Platz und fehlende Teile begonnener Sets (`set:platz`), Prägungen, auf die er schon baut */ wants?: { slot: ItemSlotType | null; pieces: string[]; traits?: string[]; /** Plätze ohne besondere Wirkung */ plain?: ItemSlotType[] };
   /** gesetzte Geschichts-Flags des Spielers (Schlüssel aus StorySave.flags); steuert NPC-Dialoge und Fundstücke */ story?: string[];
+  /** was am Jagdbrett hängt */ board?: BoardPick;
 }
 
 export const BTN = {
@@ -123,7 +126,7 @@ export interface Actor {
   guarding: boolean;
   /** Mitspieler ohne Verbindung oder noch nicht in der Welt: steht unverwundbar still und braucht keine Hilfe. Setzt nur der Spielserver. */ away?: boolean;
   downed: boolean; /** 0..1 */ revive: number; /** Restzeit bis zum endgültigen Tod */ bleedout: number;
-  dead: boolean; deadT: number;
+  dead: boolean; deadT: number; /** Gefallener, den ein Feldhelfer noch aufrichten kann: Der Körper bleibt liegen, statt zu vergehen */ fallen?: boolean;
   ownerId: number;
   setup: PlayerSetup | null;
   potions: number;
@@ -166,6 +169,9 @@ export interface Pickup {
 export type InteractableKind =
   | 'chest' | 'shrine' | 'cursed_shrine' | 'merchant' | 'lost_soul' | 'blood_altar' | 'lever' | 'sealed_gate' | 'rune_plate'
   | 'lore' | 'resource' | 'campfire' | 'exit_portal' | 'secret_wall' | 'npc' | 'building' | 'breakable'
+  /** Feuerschale der Frostkrone: state 0 = kalt, 1 = brennt */ | 'firebowl'
+  /** Vereiste Tür: state 0 = zugefroren, 1 = aufgetaut, 2 = leer; data.door = Ort, data.exit = Rückweg von innen */ | 'ice_door'
+  /** Jagdbrett im Hof · Spur eines Hauptmanns: data.captain, data.k (0, 1), state 2 = gelesen · sein Lager: data.captain, state 2 = verlassen · Fund eines Auftrags: data.rule, data.k */ | 'hunt_board' | 'hunt_track' | 'hunt_camp' | 'hunt_find'
   /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event'
   /** Ziel eines Auftrags. `data`: { look: PropKind, lit?: leuchtet nach der Benutzung, npc?: Figur darin oder statt der Requisite, open?: Requisite weicht nach der Benutzung } */ | 'quest';
 
@@ -189,11 +195,11 @@ export interface MapRoom {
   id: number; type: RoomType; x: number; z: number; /** ungefährer Radius */ r: number; name: string;
   /** Raum-IDs der Nachbarn */ links: number[]; /** 0..1 Fortschritt vom Start zum Boss */ depth: number; tags: string[];
 }
-export interface PropPlacement { kind: PropKind; x: number; z: number; rot: number; scale: number; variant: number; /** Kollisionsradius, 0 = keiner */ collide: number; /** nur Körper: Das Bild kommt vom Objekt an gleicher Stelle */ hidden?: true }
+export interface PropPlacement { kind: PropKind; x: number; z: number; rot: number; scale: number; variant: number; /** Kollisionsradius, 0 = keiner */ collide: number; /** nur Körper: Das Bild kommt vom Objekt an gleicher Stelle */ hidden?: true; /** nur Bild: hält niemanden auf, `collide` ist dann bloß der Platzbedarf */ soft?: true; /** Spielart, deren Form anstößt, falls eine andere gezeichnet wird */ body?: number }
 export interface LightPlacement { x: number; z: number; y: number; color: string; intensity: number; range: number; flicker: number }
 
 export interface LevelMap {
-  regionId: RegionId; seed: number; /** von Hand gebaute Szene, siehe MapSpec */ scene?: MapSpec['scene'];
+  regionId: RegionId; seed: number; /** von Hand gebaute Szene, siehe MapSpec */ scene?: MapSpec['scene']; /** Zuflucht bei Tag, siehe MapSpec */ dawn?: true;
   /** Zellen à 1 m; Weltkoordinate = Zellindex, Zentrum einer Zelle bei +0.5 */ w: number; h: number;
   /** 1 = blockiert */ solid: Uint8Array; /** SOLID.* */ fill: Uint8Array; /** GROUND.* */ ground: Uint8Array;
   rooms: MapRoom[]; props: PropPlacement[]; lights: LightPlacement[];
@@ -201,11 +207,13 @@ export interface LevelMap {
   /** Startzustände, die World in den Zustand kopiert */
   interactables: Omit<Interactable, 'id' | 'progress'>[];
   gates: Omit<Gate, 'id'>[];
+  /** nur Zuflucht, siehe MapSpec.life */ life?: number;
+  /** nur Zuflucht: Leute, die mit den Kapiteln einziehen. Reines Bild: kein Akteur, kein Objekt, kein Hindernis. `path` = Rundlauf statt festem Platz */ folk?: { model: string; x: number; z: number; rot: number; path?: { x: number; z: number }[]; lag?: number }[];
   /** Mittelpunkt/Radius der Bossarena */ arena: { x: number; z: number; r: number } | null;
 }
 
 /** Genügt, um die Karte auf jedem Gerät identisch zu erzeugen. Wird statt der Karte übertragen. */
-export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec }
+export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat. Nur Bild, wie life */ dawn?: true; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec; /** nur Zuflucht und nur Bild: Zahl der abgeschlossenen Kapitel (0–5) des Betrachters. Körper und Objekte hängen nie davon ab, jedes Gerät darf seinen eigenen Stand einsetzen */ life?: number }
 
 // ---------------------------------------------------------------- Aufträge
 
@@ -248,10 +256,17 @@ export interface RunState {
   /** Segen je Spieler (nur für diesen Lauf) */ boons: Record<number, BoonRef[]>;
   bossId: number;
   /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
+  /** Frostkrone: von den Helden entzündete Feuer; ist jemand ganz erfroren (Stufe 5)? */ fires?: number; frozen?: boolean;
+  /** Vereiste Türen: in diesem Lauf befreite Orte, davon ohne Sturz, und wie oft ein Wärter in seine eigene Regel geriet */ doors?: DoorId[]; doorsClean?: number; tricked?: number;
+  /** Jagd dieses Laufs, siehe HuntState */ hunt?: HuntState; /** gelesene Spuren */ tracks?: number; /** Jagd beendet: ein Kettenglied mehr */ hunted?: boolean; /** Aufträge dieses Laufs, je Regel höchstens einer */ jobs?: JobState[];
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
   /** nur auf der Karte `prolog` */ prolog?: PrologState;
   /** nur bei Aufträgen */ quest?: QuestState;
 }
+/** Stand der Jagd: Spuren lesen, Lager stürmen, dem Fliehenden folgen, fertig. `goal` = nächster Ort dafür, null = keiner */
+export interface HuntState { id: CaptainId; step: 'tracks' | 'camp' | 'chase' | 'done'; /** gelesene Spuren */ read: number; goal: { x: number; z: number } | null }
+/** Stand eines Auftrags: `have` von `need`; `left` = Sekunden bis zum Ende der Frist, nur bei Regeln mit Zeit */
+export interface JobState { id: string; have: number; need: number; left?: number; state: 'open' | 'done' | 'failed'; /** Kennungen der Spieler, die ihn tragen */ by: number[] }
 /** Stand der ersten Mission. Die Oberfläche liest daraus Hinweis und Abblende, die App den Rastpunkt. */
 export interface PrologState {
   /** laufender Schritt */ step: string; /** letzter Rastpunkt, 0 = Anfang der Straße */ rest: number;
@@ -281,7 +296,7 @@ export interface DialogSpec {
   options: DialogOption[];
 }
 
-export type PanelId = BuildingId | 'inventory' | 'character' | 'map';
+export type PanelId = BuildingId | 'inventory' | 'character' | 'map' | 'board';
 
 /** Von der Simulation ausgelöste Ereignisse für Effekte, Audio, UI und Netz. Müssen JSON-fähig und klein bleiben. */
 export type SimEvent =

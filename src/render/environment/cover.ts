@@ -7,7 +7,7 @@ import type { Theme } from './theme';
 import type { Placed } from './types';
 
 /** Bewuchs und Kleinkram, durch den man anderswo hindurchläuft, zählt nicht als Hindernis */
-export const SOFT = new Set(['fern', 'bush', 'mushroom_glow', 'mushrooms', 'vines', 'reeds', 'roots', 'bones', 'candles', 'skull_pile', 'bs_lily', 'be_edge']);
+export const SOFT = new Set(['fern', 'bush', 'mushroom_glow', 'mushrooms', 'vines', 'reeds', 'roots', 'bones', 'candles', 'skull_pile', 'bs_lily', 'be_edge', 'snow_drift', 'fur_rug', 'straw_mat', 'plinth', 'hammer_pad']);
 const CELL = 0.2, /** ab dieser Höhe hält man etwas für ein Hindernis */ LOW = 0.28, HIGH = 1.7;
 
 const BAND = 0.15, FLOOR = -0.6, TOP = FLOOR + BAND * 32;

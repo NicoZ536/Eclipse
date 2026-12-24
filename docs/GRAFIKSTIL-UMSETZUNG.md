@@ -19,8 +19,9 @@ Der Umfang bleibt; das Aussehen wird übernommen. Namen im Spiel ändern sich ni
 | Das Versunkene Heiligtum (`sanctum`) | Das versunkene Königreich |
 | Die Aschelande (`ashlands`) | Aschelande |
 | Die Zitadelle der Eclipse (`citadel`) | Der Abgrund |
+| Die Frostkrone (`frostcrown`) | Die Frostkrone |
 
-Vernichter und Druidin sowie Frostkrone und Wüste haben keine Entsprechung; einzelne Motive dürfen bei Gegnern, Begleitern und Bossen einfließen
+Vernichter und Druidin sowie die Wüste haben keine Entsprechung; einzelne Motive dürfen bei Gegnern, Begleitern und Bossen einfließen
 (z. B. Geweihkrone beim Hohlen Hirsch, Stahlkeil beim Gefallenen Wächter).
 
 ## Figuren bauen
@@ -71,6 +72,12 @@ Bausteine in `src/render/figures/parts`; neue Modelle setzen daraus zusammen, wa
 - **Ring:** Gold heißt benutzbar, Violett heißt versiegelt (erst kämpfen). Rot bleibt den Angriffen.
 - **Käfige** sind für den Blick von oben gebaut: tiefer Reifen, hohe Haube, breite Lücke zur Kamera. Die Gefangenen wenden sich dem Betrachter zu und tragen die Kleidung ihres Gewerbes.
 - Seitlich stehende Ziele drehen sich halb zur Kamera, damit Bücher und Altäre nicht von der Kante zu sehen sind.
+
+## Zuflucht im Lauf der Geschichte
+- Nach jedem Kapitel zieht ein, wen und was es gebracht hat (`src/sim/world/gen/hub_life.ts`): Leute, Vorräte, Werkplätze, Leinen. Bogen: `docs/befunde/zuflucht-kapitel.jpg`.
+- Bis zum Herz der Eclipse bleibt es Abend mit der schwarzen Sonne im See. Danach gilt `DAY` (`environment/theme.ts`, `MapSpec.dawn`): Tageslicht, grüne Wiesen, helle Sonne im Wasser, dazu Festtafel, Garten und Jorens Grab (`hub_dress.ts`, `furnishDay`). Die Baustoffe bleiben dieselben.
+- **Jeder sieht seinen eigenen Stand, alle laufen über denselben Hof.** Körper und Objekte sind in jedem Ausbau und nach jedem Kapitel gleich (`hub_body.ts`). Neues steht nur dort, wo ohnehin niemand laufen kann. Wo später Festes hinkommt, liegt vorher gleich großes Gerümpel. Geprüft in `tests/world.hub.life.test.ts` und `tests/world.colliders.test.ts`.
+- Leute im Hintergrund haben gröbere Netze (`environment/folk.ts`) und verschwinden außerhalb des Bildes. Kinder laufen am Rand des Platzes und halten nur den eigenen Helden Abstand.
 
 ## Abnahme
 Je Gebiet, Klasse, Gegner und Boss ein Bild bei 852 × 393 gegen die Abschnitte 2 bis 12 der Vorgabe prüfen. Die Leistungsziele für Safari auf dem iPhone gelten weiter:

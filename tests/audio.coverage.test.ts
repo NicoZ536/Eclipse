@@ -9,6 +9,10 @@ import { MODELS, HERO_MODELS } from '../src/render/figures/models';
 import { figureModel } from '../src/render/figures';
 import { Effects } from '../src/sim/registry';
 import { Bench, QUIET, audit } from '../tools/audio/vokabular';
+import { QUEST_USE } from '../src/sim/world/quests/use';
+import type { QuestKind } from '../src/contracts/sim';
+import { markThing } from '../src/sim/world/quests';
+import { start } from './quests.suite';
 import { wearSound } from '../src/ui/core/gearSound';
 
 /** Keine stummen Stellen: Was in der Simulation geschehen kann, klingt oder steht mit Grund als still vermerkt (tools/audio/abgleich.mjs). */
@@ -17,10 +21,47 @@ const rows = audit(read('src/sim', 'src/data'), read('src/render/fx')), known = 
 
 describe('Abgleich', () => {
   it('jeder Effekt, jede Fläche, jedes Geschoss, jede Fähigkeit und jeder Zustand klingt oder ist mit Grund still', () => {
-    expect(rows.filter((r) => !r.heard.length && !r.quiet).map((r) => `${r.kind}:${r.name}`)).toEqual([]); const n = (k: string) => rows.filter((r) => r.kind === k).length; expect([n('Effekt') > 140, n('Fläche') > 85, n('Geschoss') > 20, n('Fähigkeit') > 200]).toEqual([true, true, true, true]);
+    expect(rows.filter((r) => !r.heard.length && !r.quiet).map((r) => `${r.kind}:${r.name}`)).toEqual([]); const n = (k: string) => rows.filter((r) => r.kind === k).length; expect([n('Effekt') > 140, n('Fläche') > 85, n('Geschoss') > 20, n('Fähigkeit') > 200, n('Auftrag') > 35, n('Oberfläche') > 50]).toEqual([true, true, true, true, true, true]);
   });
   it('kein Vermerk ist überholt: Was als still gilt, gibt es und es ist still', () => { const mute = new Set(rows.filter((r) => !r.heard.length).flatMap((r) => [`${r.kind}:${r.name}`, r.name])); expect(Object.keys(QUIET).filter((k) => !mute.has(k))).toEqual([]); });
-  it('alles, was klingen soll, hat eine Datei oder ein Rezept', () => { expect([...new Set(rows.flatMap((r) => r.heard))].filter((n) => !known(n) && !MANIFEST.music[n] && !MANIFEST.ambience[n.replace(/^bed_/, '')])).toEqual([]); });
+  it('alles, was klingen soll, hat eine Datei oder ein Rezept', () => { expect([...new Set(rows.flatMap((r) => r.heard))].filter((n) => !known(n) && /* Laute einer Person */ !MANIFEST.voice[n.split(': ')[0]!] && !MANIFEST.music[n] && !MANIFEST.ambience[n.replace(/^bed_/, '')])).toEqual([]); });
+});
+
+describe('Aufträge in der echten Simulation', () => {
+  /** Lässt die Welt laufen und die Klangregie zuhören */
+  const hear = (kind: QuestKind, heroes = 1, k = 0) => {
+    const { w, ps, q } = start(kind, k, heroes), b = new Bench(ps[0]!, []); (b as any).state = w.state; (b as any).g = { localId: ps[0]!.id, state: w.state, map: w.map }; b.reset(); w.drain(); b.danger = 0;
+    const go = (s: number) => { for (let i = 0; i < s * 60; i++) { w.step(); for (const e of w.drain()) b.emit(e); b.look(); } }, heard = (n: string) => b.cues.filter((c) => c.name === n), use = (i: any) => { (w as any).emit({ type: 'interact', actorId: ps[0]!.id, interactableId: i.id, kind: 'quest' }); QUEST_USE[kind]!.use(w, i, ps[0]!); };
+    const kill = (id: string) => w.damage(null, w.state.actors.find((a) => a.defId === id && !a.dead)!, { amount: 1e9, flat: true, element: 'physical' }), empty = () => { w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); w.mem.fights = []; w.state.actors = w.state.actors.filter((a) => a.team === 'heroes'); };
+    go(0.2); b.clear(); return { w, b, q, p: ps[0]!, go, heard, use, kill, empty };
+  };
+  it('Feuer halten: Holz, Entzünden, Nachlegen, Verlöschen, je einmal und am Feuer', () => {
+    const x = hear('hold'); x.use(markThing(x.w, 0)!); x.use(markThing(x.w, 1)!); x.go(0.1); expect(x.heard('qu_log')).toHaveLength(2); x.b.clear(); const bowl = markThing(x.w, 2)!; x.p.x = x.p.px = bowl.x + 2; x.p.z = x.p.pz = bowl.z; x.use(bowl); x.go(0.2); expect(x.heard('qu_fire_up')).toMatchObject([{ at: { x: bowl.x, z: bowl.z }, bus: 'world' }]); expect(x.heard('imp_fire').length).toBeLessThanOrEqual(1); expect([...x.b.ids]).toContain('quest:site');
+    x.b.clear(); x.use(x.w.state.interactables.find((i) => i.data.pile)!); x.go(0.1); expect(x.heard('qu_log')).toHaveLength(1); x.b.clear(); x.kill('ward_fire'); x.go(0.2); expect(x.heard('qu_fire_out')).toMatchObject([{ at: { x: bowl.x } }]); expect(x.heard('shrine')).toEqual([]); x.b.clear(); x.go(0.1); expect([...x.b.ids]).not.toContain('quest:site');
+    x.use(x.w.state.interactables.find((i) => i.data.help)!); x.go(0.2); expect(x.heard('qu_fire_up')).toHaveLength(1); expect(x.heard('shrine')).toEqual([]);
+  });
+  it('Bergen: heben, ablegen ohne Splittern, verladen am Karren', () => {
+    const x = hear('salvage'); x.empty(); const i = markThing(x.w, 0)!; x.p.x = x.p.px = i.x + 0.8; x.p.z = x.p.pz = i.z; x.use(i); x.go(0.4); expect(x.heard('qu_lift')).toHaveLength(1); x.w.state.actors[0]!.mem.absent = true; x.go(0.1); x.p.mem.absent = false; expect(x.heard('qu_drop')).toHaveLength(1); expect(x.heard('break_object')).toEqual([]);
+    x.b.clear(); x.use(i); const cart = x.w.mem.salvage.cart; x.p.x = x.p.px = cart.x + 1; x.p.z = x.p.pz = cart.z; x.go(0.2); expect(x.heard('qu_load')).toMatchObject([{ at: { x: cart.x, z: cart.z } }]); expect(x.heard('campfire_rest')).toEqual([]);
+  });
+  it('Dunkle Stunde: Riss reißt auf und summt lauter, das Startportal baut sich nicht auf, die Gefahr meldet sich', () => {
+    const x = hear('dark'); expect(x.heard('portal_build')).toEqual([]); const i = markThing(x.w, 0)!; x.empty(); x.p.x = x.p.px = i.x + 2; x.p.z = x.p.pz = i.z; x.b.clear(); x.go(0.1); expect([...x.b.loops]).toContain('em_rift'); x.use(i); x.go(0.1); expect(x.heard('qu_rift_tear')).toMatchObject([{ at: { x: i.x, z: i.z } }]); x.b.clear(); x.q.danger = 3; x.go(0.05); expect(x.heard('eclipse_shift')).toHaveLength(1);
+  });
+  it('Geleit: Sturz und Ruf vom Gestürzten, Aufhelfen ohne Schrein, danach ein frohes Aufatmen', () => {
+    const x = hear('escort'); x.empty(); x.kill('ward_guest'); x.go(1.5); expect(x.heard('qu_fall')).toHaveLength(1); expect(x.heard('down_ally')).toMatchObject([{ bus: 'danger' }]); x.b.clear(); x.use(x.w.state.interactables.find((i) => i.data.help)!); x.go(0.2); expect(x.heard('revive')).toHaveLength(1); expect(x.heard('shrine')).toEqual([]); x.b.clear(); x.go(6); expect(x.heard('down_ally')).toEqual([]); x.q.done++; x.go(1); expect(x.b.cries.at(-1)).toMatch(/: happy$/);
+  });
+  it('wer in ein laufendes Halten kommt, hört das Feuer brennen, aber nicht noch einmal angehen', () => { const x = hear('hold'); for (const n of [0, 1, 2]) x.use(markThing(x.w, n)!); x.go(0.2); const bowl = markThing(x.w, 2)!; x.p.x = x.p.px = bowl.x + 2; x.p.z = x.p.pz = bowl.z; x.b.reset(); x.b.clear(); x.go(0.1); expect(x.heard('qu_fire_up')).toEqual([]); expect([...x.b.ids]).toContain('quest:site'); });
+});
+
+describe('Neue Zeichen im Kampf', () => {
+  const man = (id: number, o: object = {}): any => ({ id, kind: 'player', team: 'heroes', defId: 'guardian', x: 0, y: 0, z: 0, vx: 0, vz: 0, facing: 0, radius: 0.5, hp: 100, shield: 0, stamina: 100, ult: 0, level: 5, statuses: [], cooldowns: {}, elite: [], action: null, boss: null, look: { armorTier: 1 }, stats: { maxHp: 100, maxStamina: 100 }, ...o }), mate = () => man(2, { x: 4 });
+  const hit = (dstId: number, o: object): any => ({ type: 'hit', srcId: 9, dstId, x: dstId === 2 ? 4 : 0, z: 0, amount: 5, crit: false, element: 'physical', heavy: false, blocked: false, shielded: false, dot: false, dir: 0, ...o });
+  it('Block und Schild eines Partners klingen nach Block und Schild, leise und bei ihm', () => {
+    for (const [o, name] of [[{ blocked: true }, 'guard_hit'], [{ shielded: true }, 'sh_absorb'], [{}, 'bd_light']] as const) { const x = new Bench(man(1), [mate()]); x.emit(hit(2, o)); expect(x.cues).toMatchObject([{ name, prio: 0, at: { x: 4, z: 0 } }]); }
+    const x = new Bench(man(1), []); x.emit(hit(1, { blocked: true, heavy: true })); x.frame(); expect(x.cues.map((c) => c.name)).toEqual(['guard_hit', 'foot_dirt']);
+  });
+  it('Aufstieg klingt beim Helden, der aufsteigt, und nie beim ersten Anblick', () => { const b = mate(), x = new Bench(man(1), [b]); expect(x.heard).not.toContain('wk_bless'); b.level++; x.frame(); expect(x.cues.filter((c) => c.name === 'wk_bless')).toMatchObject([{ bus: 'ally', at: { x: 4, z: 0 } }]); });
+  it('eine große Heilung klingt voller als ein Tropfen', () => { const db = (amount: number) => { const x = new Bench(man(1), []); x.emit({ type: 'heal', srcId: 1, dstId: 1, amount } as any); return x.cues.find((c) => c.name === 'heal')!.db!; }; expect(db(40)).toBeGreaterThan(db(5) + 2); });
 });
 
 describe('Talente und Fundstücke', () => {

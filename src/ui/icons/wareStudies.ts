@@ -3,10 +3,10 @@
  * Oben links stehen im Gepäck die Prägungen, oben rechts der Stärker-Pfeil: Wichtiges gehört in die Mitte oder nach unten.
  * Lage, Ausschnitt und alles Erzählende – was die Wirkung oder die Geschichte des Stücks zeigt – ist hier für jedes einzeln gesetzt.
  */
-import { antler, bar, chain, crown, drop, eye, feather, flame, hoop, leaf, moon, orb, plank, rays, shard, skull, spike, star, strand, wave, type Patch } from './wareTools';
+import { antler, bar, bell, chain, crown, drop, eye, feather, flake, flame, hoop, icicle, leaf, moon, note, orb, plank, rays, shard, skull, spike, star, strand, wave, type Patch } from './wareTools';
 
 export interface Study { /** Drehung im Bogenmaß */ tilt?: number; zoom?: number; at?: readonly [number, number]; under?: () => Patch[]; over?: () => Patch[] }
-const GOLD = '#d8ac52', BONE = '#f4efe2', BRASS = '#c07a44', EMBER = '#ff9a3c', TIDE = '#6fd8f0', MOSS = '#7f9a56', DUSK = '#d28cff', NIGHT = '#2a2140', STEEL = '#a7a9b8', SOUL = '#6fe0c8', ASH = '#4a4340', ROSE = '#b79ad8';
+const GOLD = '#d8ac52', BONE = '#f4efe2', BRASS = '#c07a44', EMBER = '#ff9a3c', TIDE = '#6fd8f0', MOSS = '#7f9a56', DUSK = '#d28cff', NIGHT = '#2a2140', STEEL = '#a7a9b8', SOUL = '#6fe0c8', ASH = '#4a4340', ROSE = '#b79ad8', SNOW = '#f4fbff', FROST = '#c8f2ff', WARM = '#ffc46a', SILVER = '#d3dae2', SMOKE = '#8d8790', STROH = '#e6cd86', INKY = '#2a2230', PLUM = '#7f5a72';
 export const STUDIES: Record<string, Study> = {
   // ---------------------------------------------------------------- Waffen
   u_oak_oath: { zoom: 0.92, at: [0, 2], over: () => [...leaf(16, 84, 16, -60, MOSS), ...leaf(16, 84, 15, 10, MOSS), ...orb(22, 85, 4, '#8f7a48')] },
@@ -108,4 +108,22 @@ export const STUDIES: Record<string, Study> = {
   s_back_to_back_chest: { zoom: 0.94, over: () => [...moon(40, 62, 14, 180, GOLD), ...moon(56, 62, 14, 0, DUSK), ...rays(40, 62, 14, 22, 4, GOLD, 210, 120), ...rays(56, 62, 14, 22, 4, DUSK, 30, 120)] },
   s_back_to_back_legs: { zoom: 0.94, over: () => [...moon(42, 34, 12, 180, GOLD), ...moon(54, 34, 12, 0, DUSK), ...bar(48, 48, 48, 84, 4, ROSE)] },
   s_back_to_back_amulet: { zoom: 0.94, over: () => [...moon(40, 74, 15, 180, GOLD), ...moon(56, 74, 15, 0, DUSK)] },
+  // ---------------------------------------------------------------- Frostkrone
+  u_snow_shovel: { zoom: 0.92, at: [-3, 2], over: () => [...orb(86, 44, 3.6, SNOW), ...orb(78, 52, 2.6, SNOW), ...orb(89, 57, 2.2, SNOW), ...orb(56, 14, 2.6, SNOW), ...flake(70, 78, 13, FROST)] },
+  u_sledge_runners: { zoom: 0.86, at: [5, -4], over: () => [...strand([[2, 90], [30, 87], [62, 90], [93, 86]], 5, FROST, { lit: true, taper: true }), ...strand([[8, 80], [26, 78], [44, 80]], 3, FROST, { lit: true, taper: true }), ...flake(17, 34, 11, FROST), ...orb(30, 62, 2.4, SNOW)] },
+  u_lullaby: { zoom: 0.94, at: [0, -2], over: () => [...note(17, 62, 13, WARM), ...note(80, 52, 11, WARM, 14), ...note(30, 90, 10, WARM, -10), ...flake(82, 82, 9, FROST)] },
+  // ---------------------------------------------------------------- Hinter vereisten Türen
+  u_millrun: { zoom: 0.92, at: [2, -4], over: () => [...strand([[4, 92], [28, 95], [54, 91], [80, 94]], 3.4, '#efe4c8', { taper: true }), ...strand([[13, 40], [22, 25], [38, 20]], 4, '#efe4c8', { taper: true }), ...strand([[78, 82], [68, 90]], 3.4, '#efe4c8', { taper: true }), ...icicle(86, 26, 15, SNOW)] },
+  u_bear_trap: { zoom: 0.94, at: [0, -4], tilt: 0.12, over: () => [...chain(66, 88, 90, 91, 4, BRASS, 4), ...drop(22, 88, 3.6, FROST), ...icicle(12, 66, 14, FROST)] },
+  u_snuffer: { zoom: 0.9, at: [4, 3], over: () => [...bar(15, 90, 15, 70, 10, '#efe4c8'), ...bar(15, 70, 15, 65, 1.8, INKY), ...strand([[15, 63], [9, 53], [19, 43], [12, 30], [20, 20]], 5, SMOKE, { taper: true }), ...orb(15, 65, 2.4, EMBER, true)] },
+  u_clapper: { zoom: 0.94, under: () => [...hoop(48, 68, 23, 2.6, GOLD), ...hoop(48, 68, 32, 2, GOLD)], over: () => [...spike(12, 88, 13, 4, 300, STROH, true), ...spike(18, 91, 13, 4, 330, STROH, true), ...spike(84, 88, 13, 4, 60, STROH, true), ...spike(78, 91, 13, 4, 30, STROH, true), ...star(42, 66, 5, SNOW)] },
+  u_ladle: { zoom: 0.94, at: [0, -3], over: () => [...wave(24, 90, 17, TIDE, -1), ...wave(78, 91, 14), ...drop(38, 70, 4, TIDE), ...drop(86, 62, 4.4, TIDE)] },
+  u_harpoon: { zoom: 0.94, at: [0, -1], over: () => [...strand([[20, 60], [30, 72], [16, 82], [28, 92]], 4, '#b08a58'), ...shard(76, 76, 18, 30, FROST), ...shard(87, 88, 11, 50, FROST), ...drop(68, 90, 3.6, TIDE)] },
+  u_hammer_beat: { zoom: 0.9, at: [0, 5], over: () => [...star(20, 34, 9, '#ffcf70'), ...star(78, 34, 9, '#ffcf70'), ...star(89, 50, 5, '#ffcf70'), ...strand([[14, 52], [8, 46], [9, 37]], 3, EMBER, { lit: true }), ...hoop(48, 70, 9, 2.4, EMBER)] },
+  u_smoke_kettle: { zoom: 0.86, at: [-2, 8], under: () => [...strand([[76, 34], [88, 24], [74, 14], [88, 4]], 15, SMOKE, { taper: true }), ...strand([[62, 30], [70, 20], [60, 12]], 11, '#aaa4ac', { taper: true })], over: () => [...orb(48, 70, 11, '#3a3230'), ...hoop(48, 70, 11, 3, BRASS), ...flame(48, 78, 15), ...orb(85, 48, 2, EMBER, true), ...orb(12, 34, 2, EMBER, true)] },
+  // ---------------------------------------------------------------- Linns Schlittenfahrt: Pelz, Schelle, Decke mit Schneestern
+  s_sledge_ride_helm: { zoom: 0.92, at: [0, 2], over: () => [...flake(48, 30, 11, FROST), ...orb(14, 30, 3, SNOW), ...orb(84, 38, 2.6, SNOW), ...orb(10, 54, 2.2, SNOW), ...bell(24, 86, 5), ...bell(72, 86, 5)] },
+  s_sledge_ride_chest: { zoom: 0.92, over: () => [...bell(38, 68, 8), ...bell(50, 73, 8), ...bell(62, 68, 8), ...strand([[24, 58], [38, 66], [50, 70], [62, 66], [74, 57]], 3.4, '#6a4c34')] },
+  s_sledge_ride_legs: { zoom: 0.92, over: () => [...plank([[20, 34], [74, 28], [79, 74], [26, 82]], PLUM), ...bar(22, 41, 75, 35, 3.4, SILVER), ...bar(27, 73, 78, 66, 3.4, SILVER), ...flake(50, 55, 14, FROST), ...bar(30, 82, 30, 90, 2, SILVER), ...bar(42, 80, 42, 88, 2, SILVER), ...bar(54, 79, 54, 87, 2, SILVER), ...bar(66, 77, 66, 85, 2, SILVER)] },
+  s_sledge_ride_amulet: { zoom: 0.92, over: () => [...plank([[34, 42], [20, 32], [22, 50]], PLUM), ...plank([[62, 42], [76, 32], [74, 50]], PLUM), ...flake(82, 80, 10, FROST), ...star(41, 64, 4, SNOW)] },
 };

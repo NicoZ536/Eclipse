@@ -8,6 +8,10 @@ import './nature';
 import './ruins';
 import './camp';
 import './magic';
+import './homestead';
+import './frost';
+import './doors';
+import './doors2';
 import './buildings';
 
 /** Zusätzliche, nicht im Vertrag stehende Modelle (Randmauern, Klippen, Interaktionsobjekte …). */

@@ -1,3 +1,4 @@
+import { WINTER_STATUS } from './winter';
 import type { StatusId } from '../contracts/ids';
 import type { Actor, SimEvent } from '../contracts/sim';
 import { Abilities } from '../sim/registry';
@@ -13,12 +14,12 @@ import { MATERIAL } from './hits';
 /** Zustände am eigenen Helden; nicht genannte bleiben absichtlich stumm */
 export const MY_STATUS: Partial<Record<StatusId, string>> = { freeze: 'st_freeze', stun: 'st_stun', root: 'st_root', silence: 'st_silence', curse: 'st_curse', mark: 'st_curse', vulnerable: 'st_curse', empower: 'st_boon', fortify: 'st_boon' };
 /** Leises Zeichen beim Einsetzen: nur Beiwerk, damit die Figur auch darin Stoff hat */
-export const MY_SOFT: Partial<Record<StatusId, [name: string, db: number, rate: number]>> = { chill: ['imp_ice', -7, 0.8], wet: ['step_water', 5, 0.8], shock: ['imp_lightning', -8, 1.2], bleed: ['bd_light', -12, 0.7], burn: ['imp_fire', -6, 1.1], poison: ['imp_poison', -6, 1], invisible: ['dodge', -4, 0.62], soulbind: ['imp_soul', -2, 0.8], haste: ['swing_light', -1, 0.75], enrage: ['st_boon', -2, 0.8] };
+export const MY_SOFT: Partial<Record<StatusId, readonly [name: string, db: number, rate: number]>> = { ...WINTER_STATUS, chill: ['imp_ice', -7, 0.8], wet: ['step_water', 5, 0.8], shock: ['imp_lightning', -8, 1.2], bleed: ['bd_light', -12, 0.7], burn: ['imp_fire', -6, 1.1], poison: ['imp_poison', -6, 1], invisible: ['dodge', -4, 0.62], soulbind: ['imp_soul', -2, 0.8], haste: ['swing_light', -1, 0.75], enrage: ['st_boon', -2, 0.8] };
 /** … und an Gegnern in der Nähe */ const FOE_STATUS: Partial<Record<StatusId, string>> = { freeze: 'st_freeze', stun: 'st_stun', root: 'st_root' };
 /** So lange muss ein Zustand weg gewesen sein, um neu zu gelten: Der Abgleich im Koop lässt ihn kurz flackern. Leise Zeichen kehren seltener wieder. */ const GONE = 0.4, SOFT_GONE = 3;
 
 /** Ruf des gefallenen Partners */ const CALL = 4;
-const HEAL = [{ key: 'heal', every: 1 }], HEALED = [{ key: 'heal:ally', every: 2 }], ABSORB = [{ key: 'absorb', every: 0.25 }], HALF = [{ key: 'deny', every: 0.5 }], READY = [{ key: 'cd_ready', every: 0.4 }], POP = [{ key: 'pop', every: 0.5 }], GAIN = [{ key: 'gain', every: 0.3 }], FLAT: never[] = [], SOFT = [{ key: 'soft:me', every: 0.6 }];
+const WHIRL = [{ key: 'whirl', every: 0.35 }], HEAL = [{ key: 'heal', every: 1 }], HEALED = [{ key: 'heal:ally', every: 2 }], ABSORB = [{ key: 'absorb', every: 0.25 }], HALF = [{ key: 'deny', every: 0.5 }], READY = [{ key: 'cd_ready', every: 0.4 }], POP = [{ key: 'pop', every: 0.5 }], GAIN = [{ key: 'gain', every: 0.3 }], FLAT: never[] = [], SOFT = [{ key: 'soft:me', every: 0.6 }];
 
 export class Self {
   private id = 0; private low = 0; private beat = 0; private ult = false; private spent = false; private downed = false; private shield = 0; private hit = -9; private evade = false; private perfect = false; private guard = -9; private broken = false; private time = 0;
@@ -32,13 +33,13 @@ export class Self {
         if (!me) break; const src = find(e.srcId); if (e.dstId !== me.id) { desk.play({ name: 'pr_ally', bus: 'ally', prio: PRIO.normal, at: { x: e.x, z: e.z } }); break; }
         own('pr_hit', PRIO.key, { limits: FLAT }); own('pr_gold', PRIO.key, { when: 0.03, limits: FLAT }); const hard = !!src && (!!src.boss || strong(src)); if (hard) own('pr_heavy', PRIO.key, { limits: FLAT }); desk.duck.trigger(hard ? 'parryHeavy' : 'parry'); break;
       }
-      case 'miss': if (me && e.dstId === me.id && e.reason === 'dodge') this.evade = true; break;
+      case 'miss': if (me && e.dstId === me.id && e.reason === 'dodge') { this.evade = true; /* der Schlag geht ins Leere, die Luft wirbelt */ own('dodge', PRIO.back, { db: -6, rate: 1.38, limits: WHIRL }); } break;
       case 'fx': if (!me) break; if (e.fx === 'perfect_dodge' && Math.hypot(e.x - me.x, e.z - me.z) < 3) this.perfect = true; else if (e.fx === 'last_stand' || e.fx === 'last_watch') { const mine = Math.hypot(e.x - me.x, e.z - me.z) < 0.6; desk.play({ name: 'revive', bus: mine ? 'own' : 'ally', prio: mine ? PRIO.key : PRIO.normal, at: mine ? undefined : { x: e.x, z: e.z }, rate: 1.12, limits: FLAT }); } /* dem Tod entgangen */ else if (e.fx === 'shot_absorbed') desk.play({ name: 'sh_absorb', bus: 'own', prio: PRIO.normal, at: { x: e.x, z: e.z }, db: -3, limits: ABSORB }); break;
       case 'dodge': { const mine = e.actorId === me?.id, a = find(e.actorId); desk.play({ name: 'dodge', bus: mine ? 'own' : 'ally', prio: mine ? PRIO.own : PRIO.back, at: mine || !a ? undefined : { x: a.x, z: a.z }, db: mine ? 0 : -6 }); break; }
       case 'denied': if (e.playerId === me?.id) { if (e.reason === 'stamina') own('no_stamina', PRIO.own, { limits: HALF }); else if (e.reason === 'cooldown' || e.reason === 'energy') own('no_ready', PRIO.normal, { limits: HALF }); } break;
       case 'stagger': if (me && e.actorId === me.id && this.time - this.guard < 0.3) { own('guard_break', PRIO.key, { limits: FLAT }); this.spent = true; } break;
       case 'revived': own('revive', e.actorId === me?.id ? PRIO.key : PRIO.own); break;
-      case 'heal': if (e.amount >= 5) { const mine = e.dstId === me?.id, a = find(e.dstId); desk.play({ name: 'heal', bus: mine ? 'own' : 'ally', prio: PRIO.normal, at: mine || !a ? undefined : { x: a.x, z: a.z }, db: mine ? 0 : -4, limits: mine ? HEAL : HEALED }); } break;
+      case 'heal': if (e.amount >= 5) { const mine = e.dstId === me?.id, a = find(e.dstId); desk.play({ name: 'heal', bus: mine ? 'own' : 'ally', prio: PRIO.normal, at: mine || !a ? undefined : { x: a.x, z: a.z }, db: (mine ? 0 : -4) + swell(e.amount, a), limits: mine ? HEAL : HEALED }); } break;
       case 'hit': if (e.dstId === me?.id) this.hit = this.time; break;
       case 'status': {
         const n = e.on ? FOE_STATUS[e.status] : undefined; if (!n || !me) break; const a = find(e.actorId); if (!a || a.team === 'heroes' || Math.hypot(a.x - me.x, a.z - me.z) > 10) break;
@@ -85,5 +86,6 @@ export class Self {
     }
   }
 }
+/** Tropfen leiser, eine echte Heilung voller: −2 bis +2 dB */ const swell = (n: number, a: Actor | undefined) => (a?.stats?.maxHp ? Math.max(-2, Math.min(2, (n / a.stats.maxHp - 0.12) * 16)) : 0);
 /** Schwerer Angriff, nach der laufenden Handlung beurteilt */
 const strong = (a: Actor) => { const d = a.action && Abilities.find(a.action.id); return !!d && (!!d.unblockable || !!d.hits?.some((h) => h.heavy)) && a.defId in MATERIAL; };

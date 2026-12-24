@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { hero } from './meta.helpers';
 import { world } from './helpers';
-import { CLASS_IDS, CLASS_WEAPONS, EXPEDITION_REGIONS, RARITIES, type ClassId } from '../src/contracts/ids';
+import { CLASS_IDS, CLASS_WEAPONS, DOOR_IDS, EXPEDITION_REGIONS, RARITIES, type ClassId } from '../src/contracts/ids';
 import { GEAR_SLOTS } from '../src/contracts/sim';
 import type { EquipSlot } from '../src/contracts/ids';
 import type { ItemInstance } from '../src/contracts/meta';
@@ -19,7 +19,8 @@ import { buildSetup, finalStats } from '../src/meta/setup';
 import { BESIDE, rating } from '../src/meta/stats';
 import { gearGeometry } from '../src/render/fx/lootGear';
 import { figureModel } from '../src/render/figures';
-import { rollItem, sourcesOf } from '../src/sim/loot';
+import { DOORS } from '../src/data/doors';
+import { rollChest, rollItem, sourcesOf } from '../src/sim/loot';
 import { Effects } from '../src/sim/registry';
 import { itemIcon } from '../src/ui/core/format';
 import { GLYPHS } from '../src/ui/icons/glyphs';
@@ -90,6 +91,19 @@ describe('Fundorte', () => {
   });
   it('im Lauf fällt Örtliches spürbar öfter, das Überallbekannte bleibt', () => {
     const { w, p } = world({ empty: true, setup: { level: 12 } }), at = sourcesOf('woods'); let own = 0; for (let i = 0; i < 600; i++) { const b = findBase(rollItem(w, p, { at: ['woods'] })!.baseId)!; if (b.from) { expect(b.from).toBe('woods'); own++; } } expect(at).toContain('hollow_stag'); expect(own / 600).toBeGreaterThan(0.35); expect(own / 600).toBeLessThan(0.85);
+  });
+  it('Frostkrone und Türen geben ihre Stücke nur dort her: nicht in alten Gebieten, nicht beim Händler, nicht in der Schmiede', () => {
+    const NEW: Source[] = ['frostcrown', 'frost_nurse', 'doors'], own = added.filter((b) => NEW.includes(b.from!)), rng = new Rng(17); expect(own).toHaveLength(49); expect(REGIONS.filter((r) => sourcesOf(r).some((s) => NEW.includes(s)))).toEqual(['frostcrown']); expect(sourcesOf('frostcrown')).not.toContain('doors');
+    const others: Source[][] = [...REGIONS.filter((r) => r !== 'frostcrown').map(sourcesOf), ['market', 'market2'], ['smithy', 'smithy2'], []]; for (const at of others) for (let i = 0; i < 1600; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: i % 2 ? 'legendary' : undefined, at }); expect(NEW, it.name).not.toContain(findBase(it.baseId)!.from); }
+  });
+  it('hinter einer Tür fällt bevorzugt das Stück des Wärters, der dort stand, und zwar für jede Klasse', () => {
+    const l = LEGENDARIES.filter((x) => x.door); expect(l.map((x) => x.door).sort()).toEqual([...DOOR_IDS].sort()); for (const x of l) { expect([x.from, x.classes, x.mythic]).toEqual(['doors', undefined, undefined]); }
+    for (const id of DOOR_IDS) {
+      const { w, p } = world({ empty: true, region: DOORS[id].region, setup: { level: 27 } }); w.mem.door = { id }; w.mem.level = 26;
+      for (const cls of CLASS_IDS) { p.setup!.classId = cls; let own = 0, all = 0; for (let i = 0; i < 160; i++) { const it = rollItem(w, p, { min: 'legendary' }); if (it.rarity !== 'legendary') continue; all++; if (LEGENDARIES.find((x) => x.id === it.legendary?.id)?.door === id) own++; } expect(own / all, `${id} ${cls}`).toBeGreaterThan(0.48); }
+    }
+    const { w, p } = world({ empty: true, region: 'woods', setup: { level: 27 } }); w.mem.door = { id: 'mill' }; w.mem.level = 26; const names = new Set<string>(); for (let i = 0; i < 700; i++) { rollChest(w, p.id, 3, p.x, p.z); for (const k of w.state.pickups) if (k.item?.legendary) names.add(k.item.legendary.id); w.state.pickups.length = 0; } expect(names).toContain('lg_millrun'); // die Truhe in der Mitte des Raums
+    w.mem.door = null; for (let i = 0; i < 300; i++) expect(findBase(rollItem(w, p, { min: 'legendary' }).baseId)!.from).not.toBe('doors');
   });
   it('gleicher Zufall ergibt denselben Fund, und jede Seltenheit behält ihre Zahl an Prägungen', () => {
     for (let i = 0; i < 200; i++) { const o = { itemLevel: 30, classId: CLASS_IDS[i % 4]!, at: sourcesOf('citadel') }; expect(generateItem(new Rng(i), o)).toEqual(generateItem(new Rng(i), o)); }

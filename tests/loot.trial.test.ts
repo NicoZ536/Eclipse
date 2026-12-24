@@ -6,6 +6,6 @@ import { KITS, bossTrial } from './loot.trial.bench';
 
 beforeAll(() => usePace(true)); afterAll(() => usePace());
 /** Zuwachs an Schaden je Sekunde gegen beide Bosse in Prozent */
-const gain = (id: string, cls: ClassId, seeds = 6) => { const kit = KITS.find((k) => k.id === id)!, sum = (bare: boolean) => { let s = 0; for (let n = 1; n <= seeds; n++) for (const b of kit.bosses) s += bossTrial(kit, cls, b, n, bare).dps; return s; }; return (sum(false) / sum(true) - 1) * 100; };
-it('misst jedes Einzelstück und jedes Set', () => { expect(new Set(KITS.map((k) => k.id)).size).toBe(84); });
+const gain = (id: string, cls: ClassId, seeds = 14) => { const kit = KITS.find((k) => k.id === id)!, sum = (bare: boolean) => { let s = 0; for (let n = 1; n <= seeds; n++) for (const b of kit.bosses) s += bossTrial(kit, cls, b, n, bare).dps; return s; }; return (sum(false) / sum(true) - 1) * 100; };
+it('misst jedes Einzelstück und jedes Set', () => { expect(new Set(KITS.map((k) => k.id)).size).toBe(96); });
 it.each([['lg_needle_thread', 'shade'], ['lg_judges_hood', 'guardian']] as [string, ClassId][])('%s hilft gegen Bosse, ohne alles andere überflüssig zu machen', (id, cls) => { const g = gain(id, cls); expect(g).toBeGreaterThan(5); expect(g).toBeLessThan(26); }, 60_000);

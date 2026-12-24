@@ -47,6 +47,7 @@ export function controlPlayers(w: World, _dt: number) {
 }
 
 function drinkPotion(w: World, a: Actor) {
+  if (w.mem.noPotions) { w.toast(a.id, 'In diesem Auftrag trinkt ihr keine Tränke.', 'info'); return; } /* siehe world/hunts/jobs */
   if (a.potions <= 0 || a.hp >= a.stats.maxHp || a.cooldowns.potion) { w.emit({ type: 'denied', playerId: a.id, reason: a.cooldowns.potion ? 'cooldown' : 'none' }); return; }
   a.potions--; a.cooldowns.potion = POTION_COOLDOWN; w.heal(a, a, a.stats.maxHp * 0.4 * (1 + fv(a, 'potion_power') / 100)); w.emit({ type: 'fx', fx: 'potion', x: a.x, z: a.z, r: 1, element: 'spirit' });
 }

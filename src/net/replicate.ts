@@ -145,7 +145,7 @@ export function applyPatch(s: WorldState, p: SlowPatch) {
 function setActor(s: WorldState, cur: Actor | undefined, o: any) {
   const { st, ac, cd, bo, at, stats, hp, deadT, ...r } = o;
   const a: Actor = cur ?? ({ x: at?.[0] ?? 0, z: at?.[1] ?? 0, px: at?.[0] ?? 0, pz: at?.[1] ?? 0, facing: at?.[2] ?? 0, pf: at?.[2] ?? 0, vx: 0, vz: 0, kx: 0, kz: 0, y: 0, hp: hp ?? 1, shield: 0, energy: 0, stamina: 0, ult: 0, poise: 1, revive: 0, bleedout: 0, deadT: 0, guarding: false, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 }, statuses: [], action: null, cooldowns: {}, setup: null, stats: blankStats(), intent: emptyIntent(), mem: {} } as unknown as Actor);
-  Object.assign(a, r); Object.assign(a.stats, stats); if (r.dead === false) a.mem.wasDead = false; else if (r.dead && !a.mem.wasDead) { a.mem.wasDead = true; a.deadT = deadT ?? 0; }
+  Object.assign(a, r); Object.assign(a.stats, stats); if (r.dead === false) { a.mem.wasDead = false; a.deadT = 0; } else if (r.dead && !a.mem.wasDead) { a.mem.wasDead = true; a.deadT = deadT ?? 0; }
   if (st) a.mem.st = st; if (ac !== undefined) a.mem.ac = ac; if (cd) a.mem.cd = cd; if (bo !== undefined) a.bleedout = bo;
   if (!cur) s.actors.push(a);
 }
@@ -162,7 +162,7 @@ function runAction(a: Actor, time: number) {
 /** Leitet laufende Zeiten für den aktuellen Darstellungszeitpunkt ab. */
 export function tickDerived(s: WorldState, dt: number, localId: number) {
   for (const a of s.actors) {
-    if (a.dead) a.deadT += dt;
+    if (a.dead && !(a.fallen && a.deadT > 0.85)) a.deadT += dt;
     // Beim Aufrichten ruht die Blutungszeit auf dem Server. Der Fortschritt kommt in Stufen, darum gilt er kurz nach.
     if (a.downed) { const up = a.revive - (a.mem.rv ?? 0); a.mem.rv = a.revive; a.mem.held = up > 0 ? 0.2 : up < 0 ? 0 : (a.mem.held ?? 0) - dt; if (a.mem.held <= 0) a.bleedout = Math.max(0, a.bleedout - dt); }
     runStatuses(a, s.time); if (a.id !== localId) runAction(a, s.time);

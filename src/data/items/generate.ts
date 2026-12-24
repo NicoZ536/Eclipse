@@ -1,11 +1,11 @@
 /** Erzeugt Gegenstände. Rein und deterministisch über den übergebenen Zufall – nutzbar in Simulation, Schmiede und Handel. */
 import type { Rng } from '../../core/rng';
-import type { ClassId, Element, Rarity, WeaponType } from '../../contracts/ids';
+import type { ClassId, DoorId, Element, Rarity, WeaponType } from '../../contracts/ids';
 import { RARITIES } from '../../contracts/ids';
 import type { AffixStat, ItemInstance, ItemSlotType } from '../../contracts/meta';
 import { pace } from '../pace';
 import { rollTraits } from '../traits';
-import { AFFIXES, affixWeight, roundStat, statUnit } from '../affixes';
+import { AFFIXES, affixWeight, fitWeight, roundStat, statUnit } from '../affixes';
 import { LEGENDARIES, type LegendarySpec } from '../legendaryIds';
 import { LEGENDARY_CLASSES, SETS, type SetDef } from '../legendaries';
 import { ITEM_BASES, TIER_LEVEL, findBase, type ItemBase } from './bases';
@@ -42,8 +42,11 @@ export interface GenerateOpts {
   slot?: ItemSlotType; weapon?: WeaponType; rarity?: Rarity; luck?: number; min?: Rarity; max?: Rarity;
   /** bestimmter legendärer Effekt */ legendary?: string; /** bestimmtes Set */ set?: string;
   /** fehlende Teile begonnener Sets als `set:platz`: Sie fallen bevorzugt */ begun?: readonly string[];
+  /** Plätze, an denen der Held noch keine besondere Wirkung trägt: Einzelstücke und Set-Teile suchen sich meist einen davon */ plain?: readonly ItemSlotType[];
+  /** gezielter Fund: nur passende Eigenschaften, und bevorzugt diese Prägungen */ fit?: readonly string[];
   /** dieser Waffentyp erscheint bevorzugt */ prefer?: WeaponType; /** Elemente, die der Held einsetzt: Elementwerte richten sich danach */ elements?: readonly Element[];
   /** Fundorte, die hier zutreffen (Gebiet, Boss, Truhe …). Ohne Angabe gibt es nur, was überall fällt. */ at?: readonly Source[];
+  /** hinter dieser Tür: Legendäres ist meist das Stück ihres Wärters */ door?: DoorId;
 }
 
 const SLOT_WEIGHT: { v: ItemSlotType; w: number }[] = [
@@ -70,9 +73,9 @@ function pickBase(rng: Rng, slot: ItemSlotType, o: GenerateOpts, weight?: ItemBa
   const fits = basePool(slot, o, weight); return rng.weighted(fits.map((v) => ({ v, w: pull(v.from, o.at) * suits(v, o) * (o.prefer && v.weapon === o.prefer ? 5 : v.weight === CLASS_WEIGHT[o.classId] ? (v.favors && v.favors !== o.classId ? 1.25 : 2.5) : 1) })));
 }
 /** Würfelt ein Affix, das auf den Slot passt und noch nicht vorhanden ist. */
-export function rollAffix(rng: Rng, slot: ItemSlotType, itemLevel: number, rarity: Rarity, classId: ClassId, taken: readonly AffixStat[], used?: readonly Element[]): { stat: AffixStat; value: number } | null {
+export function rollAffix(rng: Rng, slot: ItemSlotType, itemLevel: number, rarity: Rarity, classId: ClassId, taken: readonly AffixStat[], used?: readonly Element[], fit = false): { stat: AffixStat; value: number } | null {
   const pool = AFFIXES.filter((a) => a.slots.includes(slot) && !taken.includes(a.stat)); if (!pool.length) return null;
-  const a = rng.weighted(pool.map((v) => ({ v, w: affixWeight(v, classId, used) }))), [lo, hi] = RARITY_DEF[rarity].quality;
+  const a = rng.weighted(pool.map((v) => ({ v, w: (fit ? fitWeight : affixWeight)(v, classId, used) }))), [lo, hi] = RARITY_DEF[rarity].quality;
   return { stat: a.stat, value: roundStat(a.stat, statUnit(a.stat, itemLevel) * rng.range(lo, hi)) };
 }
 /** Möglicher Wertebereich eines Affixes (für Tooltips und Prüfungen). */
@@ -80,8 +83,12 @@ export function affixRange(stat: AffixStat, itemLevel: number, rarity: Rarity): 
   const u = statUnit(stat, itemLevel), [lo, hi] = RARITY_DEF[rarity].quality; return [roundStat(stat, u * lo), roundStat(stat, u * hi)];
 }
 
+/** So oft geht ein Einzelstück an einen Platz ohne besondere Wirkung, statt überallhin */
+const PLAIN_SHARE = 0.85;
 /** Anteil der Set-Teile an legendären Funden, sofern der Slot eines kennt */
 const SET_SHARE = 0.35, /** dasselbe, wenn ein Teil eines begonnenen Sets hierher passt, und dessen Vorrang vor anderen Sets */ BEGUN_SHARE = 0.65, BEGUN_PULL = 6;
+/** So oft ist ein legendärer Fund hinter einer vereisten Tür das Stück ihres Wärters; gewürfelt wird nur dort */
+const WARDEN_SHARE = 0.6;
 
 export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
   const itemLevel = Math.max(1, Math.min(MAX_ITEM_LEVEL, Math.round(o.itemLevel)));
@@ -91,7 +98,10 @@ export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
   let slot: ItemSlotType = spec?.slot ?? o.slot ?? (o.weapon ? 'weapon' : wantSet ? rng.pick(wantSet.pieces).slot : rng.weighted(SLOT_WEIGHT));
 
   let unique: LegendarySpec | undefined = spec, set: SetDef | undefined = wantSet?.pieces.some((p) => p.slot === slot) ? wantSet : undefined;
+  const keep = o.door && !unique && !set && rarity === 'legendary' ? LEGENDARIES.find((l) => l.door === o.door && pull(l.from, o.at) > 0 && (!o.slot || l.slot === o.slot) && !o.weapon && (l.classes?.includes(o.classId) ?? true) && (findBase(l.base!)?.minLevel ?? 1) <= itemLevel) : undefined;
+  if (keep && rng.chance(WARDEN_SHARE)) { unique = keep; slot = keep.slot; }
   if (!unique && !set && rank(rarity) >= rank('legendary')) {
+    if (o.plain?.length && !o.slot && !o.weapon && rng.chance(PLAIN_SHARE)) slot = rng.weighted(SLOT_WEIGHT.filter((x) => o.plain!.includes(x.v)));
     const mythic = rarity === 'mythic', here = (from: Source | undefined, base: string | undefined) => pull(from, o.at) * (base && (findBase(base)?.minLevel ?? 1) > itemLevel ? 0 : 1);
     const specs = (s?: ItemSlotType) => LEGENDARIES.filter((l) => !!l.mythic === mythic && (!s || l.slot === s) && (LEGENDARY_CLASSES[l.id]?.includes(o.classId) ?? true) && here(l.from, l.base) > 0 && (!o.weapon || !l.base || (findBase(l.base)?.weapon ?? o.weapon) === o.weapon));
     let options = specs(slot);
@@ -103,7 +113,7 @@ export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
 
   const piece = set?.pieces.find((p) => p.slot === slot), base = pickBase(rng, slot, { ...o, itemLevel }, piece?.weight, unique?.base ?? piece?.base), def = RARITY_DEF[rarity];
   const affixes: ItemInstance['affixes'] = [];
-  for (let n = rng.int(def.affixes[0], def.affixes[1]); n > 0; n--) { const a = rollAffix(rng, slot, itemLevel, rarity, o.classId, affixes.map((x) => x.stat), o.elements); if (a) affixes.push(a); }
+  for (let n = rng.int(def.affixes[0], def.affixes[1]); n > 0; n--) { const a = rollAffix(rng, slot, itemLevel, rarity, o.classId, affixes.map((x) => x.stat), o.elements, !!o.fit); if (a) affixes.push(a); }
   const item: ItemInstance = {
     uid: `i${hex(rng)}${hex(rng)}`, baseId: base.id, name: '', slot, rarity, itemLevel, classId: base.classId,
     base: base.stats.map(({ stat, k }) => ({ stat, value: roundStat(stat, statUnit(stat, itemLevel, slot === 'weapon') * k * def.base * rng.range(0.94, 1.06)) })),
@@ -111,7 +121,7 @@ export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
   };
   item.name = unique?.item ?? piece?.name ?? itemName(rng, base, rarity, affixes.map((a) => a.stat));
   if (base.weapon) item.weapon = base.weapon; if (set) item.setId = set.id;
-  const traits = rollTraits(item, { classId: o.classId, elements: o.elements }); if (traits.length) item.traits = traits; // aus der Kennung gewürfelt, der Zufallsstrom läuft weiter wie zuvor
+  const traits = rollTraits(item, { classId: o.classId, elements: o.elements, style: o.fit }); if (traits.length) item.traits = traits; // aus der Kennung gewürfelt, der Zufallsstrom läuft weiter wie zuvor
   return item;
 }
 

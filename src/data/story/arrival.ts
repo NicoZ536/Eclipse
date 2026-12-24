@@ -17,7 +17,7 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
     { needs: [B.stag], tone: 'neutral', text: 'Der Nebel ist wieder da. Dann ist der Hirsch auch zurück.' },
   ],
   valtheris: [
-    { tone: 'think', text: 'Alles hier ist verlassen. Die Straßen führen zum Königstor, dort steht der Wächter.' },
+    { tone: 'think', text: 'Alles hier ist verlassen. Irgendwo in dieser Stadt ist das Königstor, und davor steht der Wächter.' },
     { needs: [B.guardian], tone: 'neutral', text: 'Der Wächter steht wieder am Königstor. Lösen wir ihn noch einmal ab.' },
   ],
   sanctum: [
@@ -31,5 +31,10 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
   citadel: [
     { tone: 'surprised', text: 'Da oben hängt die Sonne, ganz schwarz und in Ketten. Wir holen sie zurück!' },
     { needs: [B.heart], tone: 'threat', text: 'Die Kette hat die Sonne wieder gepackt. Reißen wir sie noch einmal auf!' },
+  ],
+  frostcrown: [
+    { tone: 'sad', text: 'Auf diesem Pass ist Linn erfroren, die Tochter von Karhaz. Ohne Feuer hält das hier keiner lange aus.' },
+    { needs: [B.nurse], tone: 'neutral', text: 'Es hat wieder geschneit. Halvar, der Schneeräumer, ist bestimmt schon bei der Arbeit.' },
+    { needs: [B.nurse], tone: 'happy', text: 'An der Burgmauer tropfen die Eiszapfen. Tagsüber scheint hier jetzt manchmal die Sonne.' },
   ],
 };

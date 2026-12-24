@@ -1,3 +1,4 @@
+import './standIns';
 import { Bank } from './bank';
 import { PRIO, type Cue, type Point } from './desk';
 import { MANIFEST } from './manifest';
@@ -64,7 +65,7 @@ export class Player {
     const range = c.far ? FAR_RANGE : RANGE; let dist = 0, near = 1; if (c.at) { dist = Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z); near = c.level ? 1 : distanceGain(dist, range); if (near < 0.01) return false; }
     if (c.prio < PRIO.key && (c.bus === 'foe' || c.bus === 'ally') && this.crowded(now, c.prio)) return false;
     const limits = c.limits ?? limitsOf(c.name); if (!this.limits.free(limits, now)) return false;
-    const vital = c.prio >= PRIO.own && c.bus !== 'ally' && c.bus !== 'world'; if (!this.again) this.tally.asked++;
+    const vital = c.prio >= PRIO.own && c.bus !== 'ally' && (c.bus !== 'world' || c.prio === PRIO.key); if (!this.again) this.tally.asked++;
     if (!this.again && c.take === undefined && !this.bank.has(c.name) && this.close(c.name)) { this.fetch(c.name, vital); if (this.hold(c, now)) return false; }
     const got = this.take(c.name, c.take, vital) ?? (c.fallback ? this.take(c.fallback, undefined, vital) : null); if (!got) { if (!this.again && MANIFEST.sfx[c.name]?.length && !this.hold(c, now)) this.tally.mute++; return false; } const { buffer } = got;
     const shade = this.blocked && c.at && !c.level && dist > 5 && shaded(c.bus) ? shadeOf(this.blocked(c.at)) : null, hz = Math.min(c.hz ?? 18000, c.level ? 18000 : airHz(dist), shade?.hz ?? 18000);

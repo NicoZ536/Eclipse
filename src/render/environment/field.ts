@@ -9,12 +9,13 @@ export interface Field {
   sdAt(x: number, z: number): number; heightAt(x: number, z: number): number; fillAt(x: number, z: number): number; solidAt(x: number, z: number): boolean;
 }
 const FILL_KIND: Record<number, number> = { [SOLID.void]: GROUND.stone, [SOLID.cliff]: GROUND.moss, [SOLID.forest]: GROUND.moss, [SOLID.water]: GROUND.shallow, [SOLID.lava]: GROUND.stone, [SOLID.ruin]: GROUND.dirt };
+/** Frostkrone: jenseits des Wegs liegt überall Schnee */ const SNOWED: Record<number, number> = { ...FILL_KIND, [SOLID.void]: GROUND.snow, [SOLID.cliff]: GROUND.snow, [SOLID.forest]: GROUND.snow, [SOLID.ruin]: GROUND.snow };
 /** Mindestabstand der Randzellen zur gezeichneten Kante */
 const EDGE = 0.25;
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 export function buildField(m: LevelMap): Field {
-  const { w, h } = m, n = w * h, sd = new Float32Array(n), kind = new Uint8Array(n), near = new Uint8Array(n);
+  const { w, h } = m, n = w * h, under = m.regionId === 'frostcrown' ? SNOWED : FILL_KIND, sd = new Float32Array(n), kind = new Uint8Array(n), near = new Uint8Array(n);
   // Zwei Chamfer-Durchläufe, die zugleich den nächsten Gegenpart merken
   const dist = (inside: (i: number) => boolean) => {
     const d = new Float32Array(n).fill(1e6), src = new Int32Array(n).fill(-1); for (let i = 0; i < n; i++) if (inside(i)) { d[i] = 0; src[i] = i; }
@@ -25,7 +26,7 @@ export function buildField(m: LevelMap): Field {
   };
   const toWalk = dist((i) => !m.solid[i]), toSolid = dist((i) => !!m.solid[i]);
   for (let i = 0; i < n; i++) {
-    if (m.solid[i]) { sd[i] = Math.min(40, toWalk.d[i]!) - 0.5; near[i] = m.fill[i] || SOLID.forest; const s = toWalk.src[i]!; kind[i] = near[i] === SOLID.wall ? (s >= 0 ? m.ground[s]! : GROUND.stone) : FILL_KIND[near[i]!] ?? GROUND.dirt; }
+    if (m.solid[i]) { sd[i] = Math.min(40, toWalk.d[i]!) - 0.5; near[i] = m.fill[i] || SOLID.forest; const s = toWalk.src[i]!; kind[i] = near[i] === SOLID.wall ? (s >= 0 ? m.ground[s]! : GROUND.stone) : under[near[i]!] ?? GROUND.dirt; }
     else { sd[i] = -(Math.min(40, toSolid.d[i]!) - 0.5); kind[i] = m.ground[i]!; const s = toSolid.src[i]!; near[i] = s >= 0 ? m.fill[s] || SOLID.forest : SOLID.forest; }
   }
   // Schmale Füllungsstreifen tief im Abgrund (fern vom Weg) gehören zum Abgrund, sonst durchstoßen sie ihn als Rippe
@@ -53,6 +54,6 @@ export function buildField(m: LevelMap): Field {
 }
 /** Standhöhe einer Requisite: Gebäude auf Null. Festes versinkt nie an einer Kante, an der man noch dagegenläuft: auf Grund bleibt es oben, in Ufernähe steht der Sockel knapp unter dem Spiegel. */
 export function propY(f: Field, p: PropPlacement): number {
-  if (p.kind.startsWith('b_')) return 0; const y = f.heightAt(p.x, p.z), firm = p.collide > 0 && f.sdAt(p.x, p.z) < 4.6;
+  if (p.kind.startsWith('b_')) return 0; if (p.kind === 'boat') return -0.3; /* schwimmt: Spiegel bei -0,18 */ const y = f.heightAt(p.x, p.z), firm = p.collide > 0 && f.sdAt(p.x, p.z) < 4.6;
   return (firm ? Math.max(f.solidAt(p.x, p.z) ? -0.27 : -0.05, y) : y) - 0.03;
 }

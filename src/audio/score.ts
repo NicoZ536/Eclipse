@@ -1,3 +1,4 @@
+import './standIns';
 import type { GameSession, ScreenId } from '../contracts/app';
 import type { BossId, RegionId } from '../contracts/ids';
 import type { RunState, SimEvent } from '../contracts/sim';
@@ -5,7 +6,7 @@ import { Accents, type Accent, type AccentKind, type Mark } from './accents';
 import { SOUNDS } from './manifest';
 import { BOSS_KEY, KEY } from './music';
 import type { Unit } from './raster';
-import { isFight, sealRooms } from './senses';
+import { isFight, sealRooms, type QuestMood } from './senses';
 
 /** Was die Musik wissen muss. Reine Eingabe, darum ohne Browser prüfbar. */
 export interface ScoreInput {
@@ -13,6 +14,7 @@ export interface ScoreInput {
   /** Uhr in s */ now: number; /** Sieges- oder Niederlagenstück ist verklungen */ ended: boolean;
   /** Abstand des nächsten Gegners und der nächsten Elite in m */ foe?: number; elite?: number; eliteId?: number;
   /** ungeräumter Raum mit Sperre oder Siegel · Vorraum des Bosses bei offenem Tor */ guarded?: boolean; gate?: boolean;
+  /** Stimmung des laufenden Auftrags · er ist erfüllt */ quest?: QuestMood; won?: boolean; /** Ein benannter Gegner ohne eigenes Stück wird gejagt */ hunted?: boolean;
   /** gefundene Geheimnisse */ secrets?: number;
   /** Raster des laufenden Stücks; ohne gilt „sofort“ */ mark?: Mark; /** Takt in s */ bar?: number; /** Länge des Gebietsstücks in s */ once?: number;
   /** liegt dieser Akzent dekodiert bereit? */ ready?: (name: string) => boolean;
@@ -35,13 +37,15 @@ export interface ScoreState {
 /** Welt und Musik im Wechsel beim Erkunden, nach einem geräumten Raum, in s */ const MUSIC = [90, 150] as const, WORLD = [40, 70] as const, HUSH = [6, 10] as const;
 /** So früh wird ein Wechsel übergeben; so kurz vor dem Schlag ist es für die Blende zu spät */ const AHEAD = 0.1, LEAD = 0.012;
 const BED = { tense: -3 };
+/** Bett je Auftrag in dB: Geleit tritt zurück, damit man den Weg und die Person hört; in der Dunklen Stunde bleibt bei Spannung nur ein Rest unter dem Puls */ const QUEST_BED: Partial<Record<QuestMood, Partial<Record<State, number>>>> = { calm: { roam: -4, tense: -5 }, dark: { tense: -10 } };
+/** Halten: ab dieser Welle mit Blech */ const LAST_WAVES = 4;
 
 /** Zustandsautomat der Musik (docs/SOUNDDESIGN.md, 8.2). Kennt weder AudioContext noch Dateien; Zufall kommt von außen. */
 export class Score {
   private state: State = 'menu'; private since = -99; private pending: { to: State; at: number } | null = null; private at = 0;
   private hit = -99; private wave = -99; private calmFrom = -99; private lowFrom = -99; private near = -99;
   /** Raum geräumt: `danger` klingt noch nach, zählt aber erst wieder nach echter Ruhe */ private spent = false; private clearedAt = -99; private hushTo = -99;
-  /** beim Erkunden: Musik bis, Welt allein bis */ private musicTo = Infinity; private worldTo = -99; private place: RegionId | null = null; private secrets = 0; private met = new Set<number>(); /** Dialog zur Segenswahl offen */ private talk: string | null = null;
+  /** beim Erkunden: Musik bis, Welt allein bis */ private musicTo = Infinity; private worldTo = -99; private place: RegionId | null = null; private secrets = 0; /** Wellen seit dem Anzünden */ private waves = 0; private won: boolean | null = null; private met = new Set<number>(); /** Dialog zur Segenswahl offen */ private talk: string | null = null;
   private boss: { id: BossId; phase: number; seen: number; intro: number; start: number; jump: number; dip: boolean } | null = null; private fellAt = -99; /** nach dem Boss kein Schlagwerk mehr */ private over = false; private last = ''; private taken: Accent | null = null;
   readonly accents: Accents;
   constructor(private random: () => number = Math.random, length?: (name: string) => number) { this.accents = new Accents(length); }
@@ -50,7 +54,7 @@ export class Score {
 
   reset() {
     this.state = 'menu'; this.pending = null; this.since = this.hit = this.wave = this.calmFrom = this.lowFrom = this.near = this.fellAt = this.clearedAt = this.hushTo = this.worldTo = -99; this.at = 0; this.spent = this.over = false; this.musicTo = Infinity;
-    this.place = null; this.secrets = 0; this.met.clear(); this.talk = null; this.boss = null; this.taken = null; this.accents.clear();
+    this.place = null; this.secrets = this.waves = 0; this.won = null; this.met.clear(); this.talk = null; this.boss = null; this.taken = null; this.accents.clear();
   }
 
   bossIntro(id: BossId, now: number) { this.enter(id, 1, now); this.boss!.intro = now; this.boss!.start = now + ENTRY.music; this.accents.push('boss_auftritt', `ak_boss_auftritt_${id}`, now, { on: 'now', from: now + ENTRY.accent }); }
@@ -72,7 +76,7 @@ export class Score {
       case 'bossDown': this.bossDown(e.bossId, now); break;
       case 'room': {
         const r = g.map?.rooms.find((x) => x.id === e.roomId); if (!r || r.type === 'boss') break;
-        if (e.what === 'wave') { this.wave = now; this.accent('welle', now, { one: SOUNDS[`ak_welle_${this.key}`]?.one }); } else if (e.what === 'locked') this.accent('hinterhalt', now, { on: 'now' });
+        if (e.what === 'wave') { this.wave = now; this.waves++; this.accent('welle', now, { one: SOUNDS[`ak_welle_${this.key}`]?.one }); } else if (e.what === 'locked') this.accent('hinterhalt', now, { on: 'now' });
         else if (e.what === 'cleared') this.cleared(!r.tags.includes('key') ? 'geraeumt' : sealRooms(g.map).every((k) => k === r.id || g.state.run.cleared.includes(k)) ? 'letztes_siegel' : 'siegel', now); break;
       }
       case 'boon': if (e.playerId === me) this.accent('segen', now); break;
@@ -100,7 +104,7 @@ export class Score {
     if ((i.secrets ?? 0) > this.secrets) this.accent('segen', i.now); this.secrets = i.secrets ?? this.secrets;
     if (i.boss) return this.fightBoss(i, i.boss); this.boss = null;
     if (i.now - this.fellAt < DEATH.silence) { this.state = 'after'; return this.out('', 'after', { cut: true }); }
-    if (i.region === 'hub') return menu(i.region); if (this.over) { this.state = 'after'; return this.out(i.region, 'after'); }
+    if (i.region === 'hub') return menu(i.region); if (i.won && this.won === false) { this.accent('letztes_siegel', i.now); this.hushTo = i.now + this.pick(HUSH); } this.won = !!i.won; if (i.quest !== 'press') this.waves = 0; if (this.over) { this.state = 'after'; return this.out(i.region, 'after'); }
     return this.explore(i);
   }
 
@@ -116,19 +120,24 @@ export class Score {
 
   /** Stille, Erkunden, Spannung, Kampf, Tor */
   private explore(i: ScoreInput): ScoreState {
-    const { now } = i, bar = i.bar ?? 0, mark = i.mark;
+    const { now } = i, bar = i.bar ?? 0, mark = i.mark, dark = i.quest === 'dark';
     if (!/^(still|roam|tense|fight|high|gate)$/.test(this.state)) { this.state = 'roam'; this.since = -99; this.pending = null; this.at = 0; }
     if (i.danger < DOWN[0]) this.spent = false; const danger = this.spent ? 0 : i.danger, elite = (i.elite ?? Infinity) < ELITE;
     if (elite && i.eliteId && !this.met.has(i.eliteId)) { this.met.add(i.eliteId); this.accent('elite', now); }
     if (danger >= DOWN[0] || now - this.hit < 0.05) this.calmFrom = now; if (danger >= DOWN[1] || elite || now - this.wave < WAVE) this.lowFrom = now; if (((i.foe ?? Infinity) < NEAR && !this.spent) || i.guarded) this.near = now;
-    const hot = danger >= UP[0] || now - this.hit < HIT, to = this.want(i, danger, hot, elite, i.foe !== undefined && i.foe > FAR);
+    const hot = danger >= UP[0] || now - this.hit < HIT, to = this.led(this.want(i, danger, hot, elite, i.foe !== undefined && i.foe > FAR), i);
     if (to === this.state) this.pending = null;
     else {
       /* Der Kampf wartet nie, und von der Stille vor das Tor ändert sich an der Musik nichts */ const up = to === 'fight' && !this.playing(), first = up || (to === 'gate' && this.state === 'still') ? now + LEAD : Math.max(now + LEAD, this.since + BARS * bar), unit: Unit = up ? 'beat' : to === 'high' || (to === 'roam' && this.state === 'still') ? 'bar' : this.playing() || to === 'gate' || to === 'tense' ? 'two' : this.hushed(now) ? 'bar' : 'eight';
       if (!this.pending || this.pending.to !== to || this.pending.at < now - 0.05) this.pending = { to, at: mark?.(unit, first - now) ?? first };
       if (this.pending.at - now <= AHEAD) this.commit(to, Math.max(now, this.pending.at));
     }
-    const s = this.state, quiet = s === 'still' || s === 'gate'; return this.out(i.region!, s, { level: s === 'high' ? 2 : s === 'fight' ? 1 : 0, bed: quiet ? -Infinity : s === 'tense' ? BED.tense : 0, at: this.at });
+    const s = this.state, quiet = s === 'still' || s === 'gate'; return this.out(i.region!, s, { level: s === 'high' ? 2 : s === 'fight' ? 1 : 0, bed: quiet || (dark && s === 'roam') ? -Infinity : (QUEST_BED[i.quest ?? '']?.[s] ?? (s === 'tense' ? BED.tense : 0)), at: this.at });
+  }
+  /** Der Auftrag führt: Halten lässt zwischen den Wellen nicht los, die Dunkle Stunde kennt kein Stück zum Erkunden, nur den Ton vor dem Tor, und wer trägt oder um jemanden bangt, hat keine Ruhe. */
+  private led(to: State, i: ScoreInput): State {
+    if (i.hunted) return 'high'; const rest = to === 'roam' || to === 'still' || to === 'gate';
+    switch (i.quest) { case 'press': return to === 'high' || this.waves >= LAST_WAVES ? 'high' : 'fight'; case 'dark': return rest ? 'gate' : to; case 'chase': return rest ? 'tense' : to; case 'calm': return to === 'still' && !this.hushed(i.now) ? 'roam' : to; default: return to; }
   }
   private playing() { return this.state === 'fight' || this.state === 'high'; }
   private hushed(now: number) { return now < this.hushTo; }

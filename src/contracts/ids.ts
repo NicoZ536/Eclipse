@@ -1,4 +1,5 @@
 /** Zentrale ID-Listen. Alle Pakete (Sim, Render, UI, Netz, Audio) beziehen sich ausschließlich auf diese Namen. */
+import { FROST_READY } from '../data/stages';
 
 export type ClassId = 'guardian' | 'shade' | 'arcanist' | 'soulcaller';
 export const CLASS_IDS: ClassId[] = ['guardian', 'shade', 'arcanist', 'soulcaller'];
@@ -22,8 +23,12 @@ export const CLASS_WEAPONS: Record<ClassId, WeaponType[]> = {
   soulcaller: ['soulstaff', 'totem', 'cursedbook'],
 };
 
-export type RegionId = 'hub' | 'woods' | 'valtheris' | 'sanctum' | 'ashlands' | 'citadel';
-export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
+export type RegionId = 'hub' | 'woods' | 'valtheris' | 'sanctum' | 'ashlands' | 'citadel'
+  /** Nebengebiet: hängt über REGION_GATE an einem Boss, nicht an der Reihenfolge der Haupthandlung */ | 'frostcrown';
+/** Alle Gebiete, die es im Spiel gerade gibt; Nebengebiete nur, wenn ihre Etappe eingeschaltet ist (data/stages) */
+export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...(FROST_READY ? ['frostcrown' as const] : [])];
+/** Gebiete der Haupthandlung: Jedes öffnet sich mit dem Boss des vorigen. */
+export const STORY_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 
 export type EnemyId =
   // Grundrollen (alle Regionen, Auswahl je Region)
@@ -36,14 +41,46 @@ export type EnemyId =
   | 'ember_fiend'      // Aschelande: schnell, explodiert
   | 'ash_shaman'       // Aschelande: Feuerzonen, Verstärkung
   | 'eclipse_acolyte'  // Zitadelle: teleportierender Zauberer
+  // Frostkrone
+  | 'rime_walker'      // erfrorener Reisender, Eispanzer
+  | 'ice_hound'        // Schlittenhund, jagt im Rudel
+  | 'snow_lurker'      // gräbt sich durch den Schnee
+  | 'crown_archer'     // Armbrust von den Zinnen
+  | 'frost_weaver'     // löscht Feuer, panzert andere
+  | 'warmth_thief'     // stiehlt Wärme
+  | 'glacier'          // Eisriese, rollt Schneekugeln
+  // Karhaz' Soldaten
+  | SoldierId
+  // Zerschlagbares der Hauptleute: Gerlinds Fahne, Veits Flaschen
+  | 'war_banner' | 'tonic_flask'
   // Bosse
   | BossId
   // Zwischengegner
   | MidbossId
   // Trainingsplatz
   | 'training_dummy';
-export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart';
-export const BOSS_IDS: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
+export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart' | 'frost_nurse'
+  /** Zwischenbosse: stehen in Siegelräumen, zählen nicht als Boss des Gebiets */ | MiniBossId;
+export type MiniBossId = 'snow_warden' | WardenId | CaptainId;
+/** Karhaz' Hauptleute auf dem Jagdbrett, Reihenfolge der Gebiete (data/hunts) */
+export type CaptainId = 'cap_houndmaster' | 'cap_banner' | 'cap_shield' | 'cap_drummer' | 'cap_ferryman' | 'cap_surgeon' | 'cap_powder' | 'cap_chainer' | 'cap_watcher' | 'cap_twins' | 'cap_quarter';
+export const CAPTAIN_IDS: CaptainId[] = ['cap_houndmaster', 'cap_banner', 'cap_shield', 'cap_drummer', 'cap_ferryman', 'cap_surgeon', 'cap_powder', 'cap_chainer', 'cap_watcher', 'cap_twins', 'cap_quarter'];
+/** Ihre Soldaten */
+export type SoldierId = 'sol_pike' | 'sol_shield' | 'sol_crossbow' | 'sol_drum' | 'sol_medic' | 'sol_hook' | 'sol_sapper' | 'war_hound';
+export const SOLDIER_IDS: SoldierId[] = ['sol_pike', 'sol_shield', 'sol_crossbow', 'sol_drum', 'sol_medic', 'sol_hook', 'sol_sapper', 'war_hound'];
+/** Regeln der Aufträge vom Brett (sim/world/hunts/jobs) */
+export type JobRule = 'parcel' | 'gather' | 'dry' | 'swift' | 'elites' | 'patrol' | 'standing' | 'pages';
+/** Wärter hinter den vereisten Türen, Reihenfolge wie DOOR_IDS */
+export type WardenId = 'mill_warden' | 'lodge_warden' | 'archive_warden' | 'belfry_warden' | 'bath_warden' | 'boat_warden' | 'forge_warden' | 'kiln_warden';
+export const WARDEN_IDS: WardenId[] = ['mill_warden', 'lodge_warden', 'archive_warden', 'belfry_warden', 'bath_warden', 'boat_warden', 'forge_warden', 'kiln_warden'];
+/** Vereiste Türen: Orte hinter einer Tür, je Lauf höchstens einer (sim/world/doors) */
+export type DoorId = 'mill' | 'lodge' | 'archive' | 'belfry' | 'bath' | 'boathouse' | 'chainforge' | 'kiln';
+export const DOOR_IDS: DoorId[] = ['mill', 'lodge', 'archive', 'belfry', 'bath', 'boathouse', 'chainforge', 'kiln'];
+/** Bosse der Gebiete, in der Reihenfolge von EXPEDITION_REGIONS */
+export const BOSS_IDS: Exclude<BossId, MiniBossId>[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse'];
+/** Bosse der Haupthandlung */
+export const STORY_BOSSES: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
+export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden', ...WARDEN_IDS, ...CAPTAIN_IDS];
 
 /** Zwischengegner: einer je Gebiet, in der Mitte seines Kapitels. Stärker als eine Elite, schwächer als der Boss. */
 export type MidbossId = 'raven_hunter' | 'wall_captain' | 'high_priest' | 'chain_smith' | 'chain_master';
@@ -51,12 +88,15 @@ export const MIDBOSS_IDS: MidbossId[] = ['raven_hunter', 'wall_captain', 'high_p
 
 /** Beschworene Verbündete. */
 export type SummonId = /** Schützlinge der Aufträge, siehe data/quests/ward.ts */ 'ward_guest' | 'ward_fire' | 'ward_site' | 'spirit_guard' | 'lost_soul' | 'shadow_clone'
-  /** Spiegelbild des Ertrunkenen Orakels (gegnerisch, verblasste Kopie des Bosses) */ | 'mirror_image';
+  /** Spiegelbild des Ertrunkenen Orakels (gegnerisch, verblasste Kopie des Bosses) */ | 'mirror_image'
+  /** Spiegelbild Hannos: sieht genau aus wie er, wirft aber keinen Schatten */ | 'twin_image';
 
 export type StatusId =
   | 'burn' | 'chill' | 'freeze' | 'shock' | 'wet' | 'weaken' | 'mark' | 'poison' | 'bleed'
   | 'stun' | 'root' | 'slow' | 'silence' | 'vulnerable' | 'soulbind' | 'taunt' | 'curse'
-  | 'invisible' | 'invulnerable' | 'haste' | 'regen' | 'fortify' | 'empower' | 'enrage';
+  | 'invisible' | 'invulnerable' | 'haste' | 'regen' | 'fortify' | 'empower' | 'enrage'
+  /** Kälte der Frostkrone: steigt fern von Feuern in Stufen */ | 'cold' /** aufgewärmt */ | 'warm'
+  /** Rauch der Köhlerhütte: Atemnot */ | 'breathless';
 
 export type EliteModId = 'volatile' | 'summoner' | 'defiler' | 'mender' | 'frenzied' | 'shielded' | 'swift' | 'vampiric' | 'frostbound' | 'stormcharged';
 
@@ -76,14 +116,14 @@ export type EquipSlot = 'weapon' | 'offhand' | 'helm' | 'chest' | 'gloves' | 'le
 export const EQUIP_SLOTS: EquipSlot[] = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'legs', 'boots', 'amulet', 'ring1', 'ring2'];
 
 /** Dauerhafte Ressourcen. `gold`/`essence`/`shards` überall, der Rest regional. */
-export type ResourceId = 'gold' | 'essence' | 'shards' | 'moonwood' | 'valtherite' | 'tidepearl' | 'emberglass' | 'voidcore';
-export const RESOURCE_IDS: ResourceId[] = ['gold', 'essence', 'shards', 'moonwood', 'valtherite', 'tidepearl', 'emberglass', 'voidcore'];
+export type ResourceId = 'gold' | 'essence' | 'shards' | 'moonwood' | 'valtherite' | 'tidepearl' | 'emberglass' | 'voidcore' | 'wintersilver';
+export const RESOURCE_IDS: ResourceId[] = ['gold', 'essence', 'shards', 'moonwood', 'valtherite', 'tidepearl', 'emberglass', 'voidcore', 'wintersilver'];
 export const RESOURCE_NAME: Record<ResourceId, string> = {
   gold: 'Gold', essence: 'Seelenessenz', shards: 'Eclipse-Splitter', moonwood: 'Mondholz',
-  valtherite: 'Valtherit', tidepearl: 'Gezeitenperle', emberglass: 'Glutglas', voidcore: 'Leerenkern',
+  valtherite: 'Valtherit', tidepearl: 'Gezeitenperle', emberglass: 'Glutglas', voidcore: 'Leerenkern', wintersilver: 'Wintersilber',
 };
 export const REGION_RESOURCE: Record<Exclude<RegionId, 'hub'>, ResourceId> = {
-  woods: 'moonwood', valtheris: 'valtherite', sanctum: 'tidepearl', ashlands: 'emberglass', citadel: 'voidcore',
+  woods: 'moonwood', valtheris: 'valtherite', sanctum: 'tidepearl', ashlands: 'emberglass', citadel: 'voidcore', frostcrown: 'wintersilver',
 };
 
 export type BuildingId = 'smithy' | 'archive' | 'sanctuary' | 'market' | 'training' | 'portal';
@@ -97,7 +137,7 @@ export type AnimClip =
   | 'guard' | 'parry' | 'hit' | 'stagger' | 'stun' | 'downed' | 'death' | 'revive' | 'interact' | 'spawn' | 'victory';
 
 /** Bodenarten der begehbaren Zellen. */
-export const GROUND = { grass: 0, path: 1, stone: 2, dirt: 3, shallow: 4, ash: 5, tile: 6, corrupted: 7, moss: 8, ember: 9, wood: 10 } as const;
+export const GROUND = { grass: 0, path: 1, stone: 2, dirt: 3, shallow: 4, ash: 5, tile: 6, corrupted: 7, moss: 8, ember: 9, wood: 10, snow: 11, ice: 12 } as const;
 /** Füllung nicht begehbarer Zellen (bestimmt, was die Umgebung dort zeigt). */
 export const SOLID = { none: 0, void: 1, cliff: 2, wall: 3, forest: 4, water: 5, lava: 6, ruin: 7 } as const;
 
@@ -112,5 +152,11 @@ export type PropKind =
   | 'torch' | 'brazier' | 'lantern' | 'crystal_blue' | 'crystal_violet' | 'rune_stone' | 'rift' | 'monolith' | 'chain_pillar' | 'eclipse_shard'
   // Aschelande
   | 'lava_vent' | 'charred_tree' | 'obsidian' | 'giant_ribs' | 'forge_ruin'
+  // Heimatbasis: was mit den Kapiteln einzieht
+  | 'woodpile' | 'sacks' | 'blocks' | 'boat' | 'nets' | 'easel' | 'laundry' | 'lamp_line' | 'bunting' | 'feast'
+  // Frostkrone
+  | 'ice_spire' | 'snow_drift' | 'sledge' | 'frozen_traveler' | 'frozen_fountain' | 'firewood' | 'child_bed'
+  // Orte hinter vereisten Türen
+  | 'millstone' | 'gearwork' | 'flour_sacks' | 'pelt_rack' | 'hearth' | 'fur_rug' | 'archive_shelf' | 'lectern' | 'book_pile' | 'bell_frame' | 'bell_rope' | 'straw_mat' | 'plinth' | 'bath_stove' | 'pipes' | 'bath_tub' | 'boat_wreck' | 'net_rack' | 'mooring' | 'chain_link' | 'drop_hammer' | 'hammer_pad' | 'cold_forge' | 'charcoal_kiln' | 'bellows'
   // Heimatbasis: Gebäude (scale = 1, variant = Ausbaustufe 0..3)
   | 'b_smithy' | 'b_archive' | 'b_sanctuary' | 'b_market' | 'b_training' | 'b_portal';

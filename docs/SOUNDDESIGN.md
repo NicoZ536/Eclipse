@@ -687,7 +687,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Liste | Inhalt |
 |---|---|
 | `kampf.json`, `gegner.json`, `welt.json` | 143, 117 und 161 neue Klänge mit Auslöser, Block, Paket, Ladeart, Rate und Zielpegel `rel_db` |
-| `abgeleitet.json` | 58 Klänge (61 Dateien), allein aus vorhandenen Aufnahmen gebaut; Rezepte in `../ableitungen.json`, Werkzeug `../ableiten.py` |
+| `abgeleitet.json` | 73 Klänge (81 Dateien), allein aus vorhandenen Aufnahmen gebaut; Rezepte in `../ableitungen.json`, Werkzeug `../ableiten.py` |
 | `akzente.json`, `stuecke.json` | musikalische Akzente je Tonart und Boss; Stücke mit Schleifen und Taktraster |
 | `bestand.json` | weitergenutzte ältere Klänge |
 | `../laute.json` | Laute der Personen: Stimme, Regie, Verfremdung, Schnitt |
@@ -716,6 +716,9 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Schutzlicht verlischt, Strahl reißt ab | `eh_light_fade`, `beam_out` | `bossClock.ts`, `zones.ts` |
 | Sog, steigendes Wasser, Dornenboden | `do_pull_loop`, `zl_briar` | `zones.ts` |
 | Portal zur Heimkehr | `portal_build`, 1,8 s bis zum Einrasten wie im Bild, am Portal; nach dem Boss und am Ende eines Auftrags | `world.ts` |
+| Aufträge: Feuer, Portal, Schloss, Lasten, Risse, Schützling | `qu_*`, am Zustand gelesen; Summen und Prasseln folgen dem Leben, unter 30 % mahnt ein Ton alle 4,5 s; Laute der Person über `Desk.cry` | `quests.ts` |
+| Aufstieg, Block und Schild eines Partners | `wk_bless` beim Helden, `guard_hit`, `sh_absorb` | `world.ts`, `hits.ts` |
+| Schmiede, Karte, Reisekarte | Schlag auf den Hammer im Bild, danach `ui_temper`; `ui_pot_*`, `ui_map_*`, `ui_travel` | `worldCues.ts` (`FORGE`) |
 | Leise eigene Zustände (nass, unterkühlt, Schock, Blutung, Brand, Gift, unsichtbar …) | vorhandene Klänge, Beiwerk, höchstens alle 0,6 s | `self.ts` (`MY_SOFT`) |
 | Gesten (Fassung 34) | `ge_*` und Rüstung, auf dem Augenblick der Berührung, bis 12 m | `gestures.ts`; die Figur meldet sie über `RenderApi.onStir` |
 | Gepäck | `ui_bag_*`, `ui_pick`, `ui_wear_*` nach Stoff, `ui_unwear`, `ui_lock` | `src/ui/core/gearSound.ts` |
