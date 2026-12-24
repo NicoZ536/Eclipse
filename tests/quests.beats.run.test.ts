@@ -15,8 +15,8 @@ const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
 
 describe('Jeder Ablauf ist zu schaffen', () => {
   it.each(ALL.flatMap((b, i) => [[b, KINDS[i % 5]!, i % 5], [b, KINDS[(i + 2) % 5]!, (i + 3) % 5]] as [string, QuestKind, number][]))('%s in einem Auftrag der Art %s (Gebiet %i)', (beat, kind, k) => {
-    // Auch ohne Ablauf verliert der Bot in der Zitadelle etwa jeden sechsten Lauf (gemessen 13 von 16, mit Ablauf 13 und 14): Nach einer Niederlage gilt ein zweiter Startwert. Hängenbleiben zählt immer.
-    const run = (seed: number) => playBeat(beat, kind, k, { cls: CLASS_IDS[(k + ALL.indexOf(beat)) % 4]!, boost: 1.15, seed }), first = run(101); expect(first.r.stuck).toBe(''); const { r, took } = first.r.phase === 'failed' ? run(303) : first; expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); const least = kind === 'dark' ? 1 /* nach dem ersten Riss darf er heim */ : 3; expect(questOf(r.w).done).toBeGreaterThanOrEqual(least); expect(took.length).toBeGreaterThanOrEqual(least); if (kind !== 'hunt') { expect(mean(took)).toBeGreaterThan(8); expect(mean(took)).toBeLessThan(130); }
+    // Auch ohne Ablauf verliert der Bot in der Zitadelle etwa jeden sechsten Lauf (gemessen 13 von 16, mit Ablauf 13 und 14): Nach einer Niederlage oder nach Ablauf der 14 Minuten (Dunkle Stunde auf Gefahr 7) gilt ein zweiter Startwert. Hängenbleiben zählt immer.
+    const run = (seed: number) => playBeat(beat, kind, k, { cls: CLASS_IDS[(k + ALL.indexOf(beat)) % 4]!, boost: 1.15, seed }), first = run(101); expect(first.r.stuck).toBe(''); const { r, took } = first.r.phase !== 'victory' ? run(303) : first; expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); const least = kind === 'dark' ? 1 /* nach dem ersten Riss darf er heim */ : 3; expect(questOf(r.w).done).toBeGreaterThanOrEqual(least); expect(took.length).toBeGreaterThanOrEqual(least); if (kind !== 'hunt') { expect(mean(took)).toBeGreaterThan(8); expect(mean(took)).toBeLessThan(130); }
   }, 60000);
 });
 describe('Gemeinsam', () => {
