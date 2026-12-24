@@ -53,7 +53,7 @@ export function foeCast(st: Stage, a: Actor, d: AbilityDef, phase: 'windup' | 'a
     const w = a.action?.windup ?? d.windup; if (w < 0.4) return; const on = st.during(a);
     st.beats(on, t + w * 0.15, t + w * 0.9, Math.max(0.12, w / 6), (b) => { const p = st.socket(b, 'weaponTip'); toss(k, o, p.x, Math.max(0.3, p.y), p.z, 1, b.facing + Math.PI, 1.2); });
     if (w >= 0.55) st.at(on, t + w * 0.4, (b) => { const f = b.facing, x = b.x - sin(f) * 0.5, z = b.z - cos(f) * 0.5; cloud(k, x, z, 2, 0.5, o.air, { dir: f + Math.PI, speed: 2.2 }); });
-    if (d.telegraph === null && w >= 0.6) for (const u of [0.1, 0.5]) st.at(on, t + w * u, (b) => { k.decal({ sprite: SPR.ring, x: b.x, z: b.z, r: 0.9, color: o.call ?? '#f0dfb8', life: 0.4, from: 2.4, form: 0, alpha: 0.65 }); const h = st.socket(b, 'head'); k.emit({ sprite: SPR.ring, n: 1, x: h.x, y: Math.max(h.y, tall(b) * 0.9), z: h.z, life: 0.32, size: 0.35, grow: 2.4, color: o.call ?? '#f0dfb8', hdr: 1.1, alpha: 0.7, keep: true }); });
+    if (d.telegraph === null && w >= 0.6) for (const u of [0.08, 0.38, 0.66]) st.at(on, t + w * u, (b) => { k.decal({ sprite: SPR.ring, x: b.x, z: b.z, r: 0.9, color: o.call ?? '#f0dfb8', life: 0.5, from: 2.4, form: 0, alpha: 0.85 }); const h = st.socket(b, 'head'); k.emit({ sprite: SPR.ring, n: 1, x: h.x, y: Math.max(h.y, tall(b) * 0.9), z: h.z, life: 0.32, size: 0.35, grow: 2.4, color: o.call ?? '#f0dfb8', hdr: 1.1, alpha: 0.7, keep: true }); });
     return;
   }
   const hit = d.hits?.[0], s = hit?.shape;

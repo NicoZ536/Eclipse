@@ -117,7 +117,7 @@ export function createBossesF(st: Stage, f: BossShapes) {
       st.s = s;
       switch (e.type) {
         case 'status': return e.on && e.status === 'invulnerable' && mine(st.actor(e.actorId)); // heller Umriss genügt
-        case 'cast': { const r = CAST_F[e.ability]; if (!r) return false; const a = st.actor(e.actorId); if (!a || (a.defId !== 'twin_image' && !mine(a))) return false; const c = cx(a), w = a.action?.windup ?? 0.9; if (e.phase === 'windup') { r.windup(c, w); /* Kündigt keine Fläche den Angriff an, sagen es wenigstens Ringe um ihn */ if (!c.rung && w >= 0.6 && Abilities.find(e.ability)?.telegraph === null) closing(c, w, 4.6, (SELF[a.defId] ?? SELF.cap_twins!).light, 2); } else r.active(c, a.action?.active ?? 0.2); return true; }
+        case 'cast': { const r = CAST_F[e.ability]; if (!r) return false; const a = st.actor(e.actorId); if (!a || (a.defId !== 'twin_image' && !mine(a))) return false; const c = cx(a), w = a.action?.windup ?? 0.9; if (e.phase === 'windup') { r.windup(c, w); /* Kündigt keine Fläche den Angriff an, sagen es wenigstens Ringe um ihn */ if (!c.rung && w >= 0.6 && Abilities.find(e.ability)?.telegraph === null) closing(c, w, 4.6, (SELF[a.defId] ?? SELF.cap_twins!).light, 3); } else r.active(c, a.action?.active ?? 0.2); return true; }
         case 'fx': {
           if (e.fx === 'slam') { const a = slammer(e); if (!a) return false; OWN_SLAM[a.action!.id]!(cx(a), e.x, e.z, e.r); return true; }
           if (e.fx === 'wall_crash') { const a = st.s?.state.actors.find((q) => mine(q) && !q.dead && Math.hypot(q.x - e.x, q.z - e.z) < q.radius + 1); if (!a) return false; crash(st, e, SELF[a.defId]!); return true; }
