@@ -23,6 +23,8 @@ export const sdBox = (cx: number, cz: number, hw: number, hd: number, rot = 0, c
   };
 };
 
+/** Spielart ab hier: dieselbe Requisite ohne Schnee und Eis (Einrichtung der Orte hinter vereisten Türen). Teilbar durch 2 bis 6, damit Körper und Modell zusammenbleiben. */
+export const THAWED = 60;
 /** Kollisionsradius (bei scale 1) und Platzbedarf der Requisiten. */
 export const COLLIDE: Partial<Record<PropKind, number>> = {
   thorns: 0.55, tree_dead: 0.4, tree_pine: 0.45, tree_twisted: 0.55, tree_giant: 2, stump: 0.5, log: 0.7, rock: 0.55, rock_large: 1.4, coral: 0.5,

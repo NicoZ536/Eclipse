@@ -3,7 +3,7 @@
  * Abschnitte sind nie gedreht oder gespiegelt (sections/valtheris), darum gelten alle Maße so, wie sie gezeichnet sind: links oben ist hinten im Bild.
  */
 import type { PropKind } from '../../../../contracts/ids';
-import { GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt, type Sdf } from '../canvas';
+import { GROUND, SOLID, THAWED, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
 import { RoomCtx, Stage } from '../stage';
 import type { RoomModule } from './types';
@@ -47,14 +47,21 @@ export interface Look {
   /** was hinten steht, wenn ein Raum sonst kein Wahrzeichen hat */ accent?: PropKind;
 }
 const RAD = Math.PI / 180;
+/** Einrichtung der Orte hinter vereisten Türen: In der Stadt liegt kein Schnee, darum in der eisfreien Spielart */
+const THAW = new Set<string>(['millstone', 'gearwork', 'pelt_rack', 'hearth', 'archive_shelf', 'lectern', 'book_pile', 'bell_frame', 'bath_stove', 'pipes', 'bath_tub', 'boat_wreck', 'net_rack', 'mooring', 'chain_link', 'drop_hammer', 'cold_forge', 'charcoal_kiln', 'bellows']);
+/** Stellt eine Requisite so auf, wie sie in Valtheris aussieht */
+export const cityVariant = (kind: PropKind, n: number): { variant: number } | null => (THAW.has(kind) ? { variant: THAWED + n } : null);
 /** Körper für Arten, die in der Zuflucht nur Zierde sind, hier aber im Weg stehen */
 const BODY: Partial<Record<PropKind, number>> = { blocks: 0.8, woodpile: 0.9, sacks: 0.6, boat: 1.1 };
+/** Wie `Stage.put`, für Wegbegleiter: in der Spielart, die zur Stadt passt */
+export const stand = (s: Stage, kind: PropKind, lx: number, lz: number, rot = 0, o: PropOpts = {}) => s.put(kind, lx, lz, rot, { ...cityVariant(kind, 0), ...o });
 /**
  * Setzt Requisiten aus einer Zeichnung: `art u v [Grad] [Größe]`, getrennt durch `;`. 0° blickt nach vorn links (+z), 90° nach vorn rechts (+x).
+ * `bath_tub:2` füllt den Bottich mit Farbe (0 Wasser, 1 Indigo, 2 Purpur, 3 Ocker).
  * `!art` darf in der Mauer stehen, `~art` hat keinen Körper, `row art u0 v0 u1 v1 n [Grad] [Größe]` stellt eine Reihe.
  */
 export function draw(x: RoomCtx, text: string) {
-  const { c, rng, room: r } = x, put = (word: string, u: number, v: number, deg: number, scale: number) => { const solid = word[0] === '!', soft = word[0] === '~', kind = (solid || soft ? word.slice(1) : word) as PropKind; new Stage(c, rng, r.x + u, r.z + v, deg * RAD, r.id).put(kind, 0, 0, 0, { scale, ...(solid ? { inSolid: true } : {}), ...(soft ? { collide: 0 } : BODY[kind] ? { collide: BODY[kind]! * scale } : {}) }); };
+  const { c, rng, room: r } = x, put = (word: string, u: number, v: number, deg: number, scale: number) => { const solid = word[0] === '!', soft = word[0] === '~', [name, dye] = (solid || soft ? word.slice(1) : word).split(':'), kind = name as PropKind; new Stage(c, rng, r.x + u, r.z + v, deg * RAD, r.id).put(kind, 0, 0, 0, { scale, ...cityVariant(kind, dye ? Number(dye) * 2 : rng.int(0, 1)), ...(solid ? { inSolid: true } : {}), ...(soft ? { collide: 0 } : BODY[kind] ? { collide: BODY[kind]! * scale } : {}) }); };
   for (const part of text.split(';')) {
     const w = part.trim().split(/\s+/); if (!w[0]) continue; const n = w.slice(w[0] === 'row' ? 2 : 1).map(Number);
     if (w[0] !== 'row') { put(w[0], n[0]!, n[1]!, n[2] ?? 0, n[3] ?? 1); continue; }
@@ -62,7 +69,7 @@ export function draw(x: RoomCtx, text: string) {
   }
 }
 /** Alle Arten, die eine Zeichnung nennt (für die Prüfung) */
-export const drawn = (text: string): string[] => text.split(';').map((p) => p.trim().split(/\s+/)).filter((w) => w[0]).map((w) => (w[0] === 'row' ? w[1]! : w[0]!).replace(/^[!~]/, ''));
+export const drawn = (text: string): string[] => text.split(';').map((p) => p.trim().split(/\s+/)).filter((w) => w[0]).map((w) => (w[0] === 'row' ? w[1]! : w[0]!).replace(/^[!~]|:\d$/g, ''));
 
 export function moduleOf(look: Look, key: string, known: (name: string) => RoomModule | undefined): RoomModule {
   const o = look.rooms[key]!; if (o.mod) { const m = known(o.mod); if (!m) throw new Error(`Unbekannter Raumbaustein: ${o.mod}`); return m; }
