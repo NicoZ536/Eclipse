@@ -33,7 +33,7 @@ class Shelf {
   move(i: number, g: THREE.BufferGeometry, at: THREE.Matrix4) { this.mesh.setMatrixAt(i, at); this.sieve.move(i, this.ids.get(g)!); this.dirty = true; }
   dispose() { this.mesh.removeFromParent(); this.mesh.dispose(); }
 }
-interface Slot { part: Part; casts: boolean; /** Modell beim letzten Bild */ of: THREE.BufferGeometry | null; /** sein Schattenmodell */ shade: THREE.BufferGeometry; /** Plätze, -1 = keiner */ at: number; dark: number; m: Float64Array; k: Float64Array }
+interface Slot { part: Part; casts: boolean; /** Modell beim letzten Bild */ of: THREE.BufferGeometry | null; /** sein Schattenmodell */ shade: THREE.BufferGeometry; /** Plätze, -1 = keiner */ at: number; dark: number; /** Schimmerfarbe und ihre Nummer im Stapel */ hi: THREE.Color; hue: number; /** gespiegelt: zeichnet sich selbst, im Stapel stünden seine Flächen verkehrt */ odd: boolean; m: Float64Array; k: Float64Array }
 
 export class Stock {
   private slots = new Map<Part, Slot>(); private geos = { low: new Set<THREE.BufferGeometry>(), tall: new Set<THREE.BufferGeometry>(), dark: new Set<THREE.BufferGeometry>() }; private shelves: { low?: Shelf; tall?: Shelf; dark?: Shelf } = {}; private mats: THREE.Material[] = []; private hues: number[] = []; private tints = Array.from({ length: TINTS }, () => new THREE.Vector3()); private eye: THREE.Camera | null = null;
@@ -50,7 +50,7 @@ export class Stock {
       const s = (this.shelves[kind] = new Shelf(g, mat, cast)); if (cast) { s.mesh.castShadow = true; s.mesh.customDepthMaterial = SHADOW_DEPTH; } else { s.mesh.receiveShadow = true; s.mesh.renderOrder = ORDER[kind]; } this.root.add(s.mesh);
     }
   }
-  add(parts: Part[]) { for (const part of parts) { const { mesh } = part, casts = mesh.castShadow; this.slots.set(part, { part, casts, of: null, shade: mesh.geometry, at: -1, dark: -1, m: new Float64Array(16), k: new Float64Array(4) }); } }
+  add(parts: Part[]) { for (const part of parts) { const { mesh } = part, casts = mesh.castShadow; this.slots.set(part, { part, casts, of: null, shade: mesh.geometry, at: -1, dark: -1, hi: new THREE.Color(NaN, 0, 0), hue: -1, odd: false, m: new Float64Array(16), k: new Float64Array(4) }); } }
   remove(parts: Part[]) { for (const p of parts) { const s = this.slots.get(p); if (s) { this.drop(s); this.slots.delete(p); } } }
   private drop(s: Slot) { const { shelves } = this, tall = !!s.part.solid.window; if (s.at >= 0) shelves[tall ? 'tall' : 'low']!.give(s.at); if (s.dark >= 0) shelves.dark!.give(s.dark); s.at = s.dark = -1; }
   private hue(c: THREE.Color): number { const h = c.getHex(); let i = this.hues.indexOf(h); if (i < 0 && this.hues.length < TINTS) { i = this.hues.push(h) - 1; this.tints[i]!.set(c.r, c.g, c.b); } return i; }
@@ -61,12 +61,13 @@ export class Stock {
       const { mesh, solid } = s.part, tall = !!solid.window, shelf = shelves[tall ? 'tall' : 'low']; let seen = mesh.visible; for (let o = mesh.parent; seen && o && o !== this.root; o = o.parent) seen = o.visible;
       if (!seen) { if (s.at >= 0 || s.dark >= 0) this.drop(s); continue; }
       const g = mesh.geometry, e = mesh.matrixWorld.elements; let fresh = false; if (s.of !== g) { this.drop(s); s.of = g; if (s.casts && g.index?.count) s.shade = shadeOf(g, s.part.wall); fresh = true; }
-      let moved = fresh; for (let i = 0; i < 16; i++) if (s.m[i] !== e[i]) { s.m[i] = e[i]!; moved = true; }
-      const hue = this.hue(solid.hi), own = hue < 0 || !shelf?.has(g) || mesh.material !== solid.mat || mesh.matrixWorld.determinant() < 0;
+      let moved = fresh; for (let i = 0; i < 16; i++) if (s.m[i] !== e[i]) { s.m[i] = e[i]!; moved = true; } if (moved) s.odd = mesh.matrixWorld.determinant() < 0;
+      /* der Farbwert läuft durch drei Potenzen: nur bei neuer Farbe nachschlagen */ if (!s.hi.equals(solid.hi)) { s.hi.copy(solid.hi); s.hue = this.hue(solid.hi); }
+      const own = s.hue < 0 || !shelf?.has(g) || mesh.material !== solid.mat || s.odd;
       if (own && s.at >= 0) { shelf!.give(s.at); s.at = -1; } else if (!own) { if (s.at < 0) { if ((s.at = shelf!.take(g, mesh.matrixWorld)) >= 0) s.k[0] = NaN; } else if (moved) shelf!.move(s.at, g, mesh.matrixWorld); }
       if (s.casts) { const d = shelves.dark; if (d?.has(s.shade)) { if (s.dark < 0) s.dark = d.take(s.shade, mesh.matrixWorld); else if (moved) d.move(s.dark, s.shade, mesh.matrixWorld); } mesh.castShadow = s.dark < 0; }
       if (s.at < 0) { mesh.layers.enable(0); continue; } mesh.layers.disable(0);
-      const { x, y, z, w } = solid.k, tint = hue * 2 + Math.min(1, Math.max(0, y)), k = s.k; if (k[0] !== x || k[1] !== tint || k[2] !== z || k[3] !== w) { k[0] = x; k[1] = tint; k[2] = z; k[3] = w; shelf!.mesh.setColorAt(s.at, K.set(x, tint, z, w)); shelf!.dirty = true; }
+      const { x, y, z, w } = solid.k, tint = s.hue * 2 + Math.min(1, Math.max(0, y)), k = s.k; if (k[0] !== x || k[1] !== tint || k[2] !== z || k[3] !== w) { k[0] = x; k[1] = tint; k[2] = z; k[3] = w; shelf!.mesh.setColorAt(s.at, K.set(x, tint, z, w)); shelf!.dirty = true; }
     }
     uploadEarly(this.early);
   }

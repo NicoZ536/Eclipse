@@ -65,6 +65,8 @@ export function* interactableSteps(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hu
   const caged = ctx.map.interactables.some((i) => i.kind === 'quest' && i.data.look === 'cage') ? [0, 1, 2].map((n) => ({ kind: 'npc' as const, data: { npc: 'woodcutter', n } })) : [];
   const later = ([['exit_portal', {}], ['chest', { tier: 1 }], ['chest', { tier: 2 }], ['chest', { tier: 3 }], ['chest', { tier: 4 }]] as const).map(([kind, data]) => ({ kind, data })), blank = { x: 0, z: 0, rot: 0, radius: 1, state: 0, prompt: '', hold: 0, roomId: -1, progress: 0 };
   let samples: View[] = [], n = 0; if (ahead) for (const i of [...ctx.map.interactables, ...later, ...caged, /* Spuren, Lager und Funde stellt die Jagd erst kurz nach dem Start hin */ ...huntSamples(ctx.map.regionId), ...seaSamples(ctx.map), ...morningSamples(ctx.map), ...underSamples(ctx.map.regionId)]) { const v = createView(ctx, M, { ...blank, ...i, id: ++n } as Interactable); if (v) { samples.push(v); stock?.learn(v.parts, v.spare); } yield; } for (const v of samples) { group.add(v.root); /* gezeichnet wird aus dem Stapel: Die Einzelnetze müssen dafür nicht auf die Grafikkarte */ if (stock) for (const p of v.parts) p.mesh.layers.disable(0); }
+  // Mit Stapel stehen die Lagen schon vor dem Bild fest. Three.js rechnete sie beim Zeichnen für alle Teile ein zweites Mal
+  const settle = () => THREE.Group.prototype.updateMatrixWorld.call(group); if (stock) { settle(); group.updateMatrixWorld = () => {}; }
   stock?.open(); yield; const clear = () => { for (const v of samples) leave(v); samples = []; };
   return {
     update(dt, f, s, cam) {
@@ -78,7 +80,7 @@ export function* interactableSteps(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hu
         if (v.ring && v.near > 0) rings.hint.add(i.x, v.root.position.y + 0.075, i.z, v.ring * (0.86 + 0.14 * v.near), v.hue ?? RING, v.near);
       }
       rings.end(); if (live < views.size) for (const [id, e] of views) if (e.stamp !== stamp && !s.state.interactables.some((i) => i.id === id)) { if (e.v) leave(e.v); views.delete(id); }
-      if (stock) { group.updateMatrixWorld(); stock.pull(cam); }
+      if (stock) { settle(); stock.pull(cam); }
     },
     dispose() { stock?.dispose(); clear(); for (const e of views.values()) e.v?.dispose(); views.clear(); M.dispose(); rings.dispose(); ctx.root.remove(group, M.warm); },
   };
