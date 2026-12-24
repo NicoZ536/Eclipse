@@ -13,7 +13,7 @@ import { visited } from './hub';
 import { askHome, homeOpen } from './hunts/home';
 import { openGate } from './puzzles';
 import { QUEST_USE } from './quests/use';
-import { beatCan, beatUse, targetGate } from './quests/beats';
+import { beatCan, beatUse, targetGate, touchTarget } from './quests/beats';
 import { hasNews, openTalk, openVision, readLore } from './talk';
 import './beam';
 import './cold';
@@ -40,8 +40,8 @@ on('npc', { use(w, i, by) { openTalk(w, by.id, i.data.npc, i); } });
 // Das Portal wartet, bis Ende und Belohnungen gelesen sind (die Pflichtdialoge laufen selbst nach einiger Zeit ab).
 on('exit_portal', { canUse: (w, i) => !(w.mem.endingT > 0) && !pendingDialogs(w) && (!i.data.hunt || homeOpen(w, i)), use(w, i, by) { if (i.data.hunt) askHome(w, i, by); else w.endRun(true); } });
 on('quest', {
-  canUse: (w, i, by) => { const k = w.state.spec.quest?.kind, h = k && QUEST_USE[k]; return !!h && i.state === 0 && (targetGate(w, i) ?? calm(w, i.roomId)) && (h.canUse?.(w, i, by) ?? true); },
-  use(w, i, by) { QUEST_USE[w.state.spec.quest!.kind]?.use(w, i, by); },
+  canUse: (w, i, by) => { if (i.data.touch) return targetGate(w, i) === true; const k = w.state.spec.quest?.kind, h = k && QUEST_USE[k]; return !!h && i.state === 0 && (targetGate(w, i) ?? calm(w, i.roomId)) && (h.canUse?.(w, i, by) ?? true); },
+  use(w, i, by) { if (i.data.touch) return touchTarget(w, i); QUEST_USE[w.state.spec.quest!.kind]?.use(w, i, by); },
 });
 on('beat', { canUse: beatCan, use: beatUse });
 on('chest', { canUse: (w, i) => i.state === 0 && !i.data.sealed && calm(w, i.roomId), use(w, i) { i.state = 2; openChest(w, i.data.tier ?? 1, i.x, i.z); } });
