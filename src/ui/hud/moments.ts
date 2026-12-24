@@ -2,6 +2,7 @@
 import type { SimEvent } from '../../contracts/sim';
 import type { EnemyId } from '../../contracts/ids';
 import { Enemies, Regions } from '../../sim/registry';
+import { huntOnly } from '../../sim/world/quiet';
 import { BLEEDOUT } from '../../sim/combat/downed';
 import { DIFFICULTY_NAME } from '../../meta/actions';
 import type { Ui } from '../core/ctx';
@@ -122,7 +123,7 @@ export class Fate implements HudPart {
     if (e.type === 'runEnd') this.finish(e.victory, f);
   }
   finish(victory: boolean, f: HudFrame) {
-    if (this.ended) return; this.ended = true; if (f.s.map.scene) return; /* dort geht es ohne Tafel weiter */ const r = Regions.find(f.s.state.run.regionId), fin = finaleLines(victory, r?.id === 'citadel', (r?.boss && Enemies.find(r.boss)?.name) || '');
+    if (this.ended) return; this.ended = true; if (f.s.map.scene) return; /* dort geht es ohne Tafel weiter */ const r = Regions.find(f.s.state.run.regionId), fin = finaleLines(victory, r?.id === 'citadel', (r?.boss && Enemies.find(r.boss)?.name) || '', huntOnly(f.s.state.run));
     this.end.className = `finale on ${victory ? 'won' : 'lost'}`; this.end.replaceChildren(h('span.fin-sun', { html: sunburst(72) }), h('h2', fin.title), h('div.zone-rule', h('i')), h('p', fin.text));
   }
 }
