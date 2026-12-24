@@ -39,8 +39,8 @@ export const MORNING_READY: boolean = upTo(8);
  */
 export interface Grit { hp: number; power: number; reward: number; /** Aussicht, dass der gezielte Fund am Ziel ein Einzelstück oder Set-Teil ist; sonst ist er episch. Jeder Grad bringt ein Fünftel mehr */ prize: number }
 export const GRIT: Partial<Record<RegionId, Grit>> = {
-  frostcrown: { hp: 1.4, power: 1.35, reward: 1.1, prize: 0.35 }, lightsands: { hp: 2.6, power: 2.1, reward: 1.2, prize: 0.5 }, skychain: { hp: 2.5, power: 2, reward: 1.2, prize: 0.25 },
-  mistsea: { hp: 2.5, power: 2.4, reward: 1.3, prize: 0.5 }, undercity: { hp: 2.5, power: 2.5, reward: 1.35, prize: 0.5 }, morningland: { hp: 2.5, power: 2.7, reward: 1.4, prize: 0.6 },
+  frostcrown: { hp: 1.4, power: 1.35, reward: 1.1, prize: 0.35 }, lightsands: { hp: 2.6, power: 2.4, reward: 1.2, prize: 0.5 }, skychain: { hp: 2.5, power: 2, reward: 1.2, prize: 0.25 },
+  mistsea: { hp: 2.5, power: 2.7, reward: 1.3, prize: 0.5 }, undercity: { hp: 2.5, power: 2.9, reward: 1.35, prize: 0.5 }, morningland: { hp: 2.4, power: 2.6, reward: 1.4, prize: 0.6 },
 };
 /** Wärter und Hauptleute stehen in alten Gebieten, sind aber für Helden nach der Frostkrone gemacht: Auf keinem Grad halten sie weniger aus als so viel. Ab Albtraum ist der Grad selbst härter. */
 export const GUARD_FLOOR = { hp: 1.5, power: 1.5 };
