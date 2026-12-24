@@ -32,13 +32,14 @@ export const COLLIDE: Partial<Record<PropKind, number>> = {
   campfire: 0.7, torch: 0.2, brazier: 0.4, lantern: 0.2, crystal_blue: 0.5, crystal_violet: 0.5, rune_stone: 0.5, monolith: 1.1, chain_pillar: 0.8, eclipse_shard: 0.7,
   lava_vent: 0.7, charred_tree: 0.4, obsidian: 0.7, giant_ribs: 1, forge_ruin: 2.4,
   ice_spire: 0.6, snow_drift: 0.8, sledge: 1.1, frozen_traveler: 0.45, frozen_fountain: 2.2, firewood: 0.8, child_bed: 0.9,
+  cloth_line: 0.3, haystack: 1.1, apple_tree: 0.35, farmhouse: 3.2, garden_bench: 0.5, loom: 0.9, long_table: 0.9, greenhouse_wall: 0.5, sundial: 0.5, swing: 0.3, beehive: 0.45,
   millstone: 1.3, gearwork: 1, flour_sacks: 0.9, pelt_rack: 0.9, hearth: 1.2, archive_shelf: 0.8, lectern: 0.5, book_pile: 0.7, bell_frame: 1.6, bell_rope: 0.6, bath_stove: 1.1, pipes: 0.8, bath_tub: 0.95,
   boat_wreck: 1.4, net_rack: 0.9, mooring: 0.4, chain_link: 1, drop_hammer: 1.5, cold_forge: 1.3, charcoal_kiln: 1.7, bellows: 0.8,
   b_smithy: 3.4, b_archive: 3.6, b_sanctuary: 3.6, b_market: 3, b_portal: 2.2,
 };
 
 /** Durchgehbares: braucht beim Aufstellen keinen Platz, an Pfeilern und Palisade stößt man trotzdem an (Formen in data/colliders). */
-export const OPENWORK: Partial<Record<PropKind, number>> = { arch: 0.5, arch_broken: 0.5, b_training: 0.5 };
+export const OPENWORK: Partial<Record<PropKind, number>> = { arch: 0.5, arch_broken: 0.5, sun_gate: 0.5, b_training: 0.5 };
 
 const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
   campfire: { y: 1, color: '#ff9446', intensity: 26, range: 13, flicker: 0.35 }, torch: { y: 1.9, color: '#ffa04e', intensity: 13, range: 9, flicker: 0.3 },
@@ -56,6 +57,7 @@ export const BACK = Math.atan2(-1, -1);
 const LOW: Partial<Record<PropKind, PropKind | null>> = {
   tree_dead: 'stump', tree_pine: 'bush', tree_twisted: 'roots', tree_giant: 'roots', charred_tree: 'log', pillar: 'pillar_broken', statue: 'statue_broken', statue_giant: 'rubble', obelisk: 'rune_stone', monolith: 'rune_stone',
   house_ruin: 'rubble', tower_ruin: 'rubble', gatehouse: 'rubble', forge_ruin: 'obsidian', chain_pillar: 'rubble', giant_ribs: 'bones', bookshelf: 'crate', banner: null, banner_torn: null, arch: null, arch_broken: 'rubble',
+  apple_tree: 'stump', farmhouse: 'cart', cloth_line: null, sun_gate: null, greenhouse_wall: 'flower_bed', loom: 'crate', swing: null,
   ice_spire: 'snow_drift', frozen_fountain: 'snow_drift', child_bed: 'crate',
   gearwork: 'flour_sacks', pelt_rack: 'crate', hearth: 'firewood', archive_shelf: 'book_pile', bell_frame: 'crate', bell_rope: null, bath_stove: 'bath_tub', pipes: 'bath_tub', net_rack: 'mooring', drop_hammer: 'crate', cold_forge: 'crate', charcoal_kiln: 'firewood',
 };

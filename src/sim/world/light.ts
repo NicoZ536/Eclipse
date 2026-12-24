@@ -44,7 +44,7 @@ function hold(w: World, a: Actor, id: 'daylit' | 'sunstruck' | 'shaded' | null) 
   for (const o of ['daylit', 'sunstruck', 'shaded'] as const) { const cur = a.statuses.find((s) => s.id === o); if (o === id) { if (cur) cur.t = cur.dur = 4; else w.status(a, o, 4); } else if (cur) w.clearStatus(a, o); }
 }
 /** Räume, in denen es etwas zu öffnen gibt oder gab */
-const dimRooms = (w: World): Set<number> => (w.mem.dimRooms ??= new Set(covers(w).map((i) => i.roomId))) as Set<number>;
+const dimRooms = (w: World): Set<number> => (w.mem.dimRooms ??= new Set(covers(w).map((i) => i.roomId).filter((id) => id >= 0) /* Wege sind neutral */)) as Set<number>;
 /** Er erinnert sich, legt sich hin und schläft. Zählt wie ein Sieg. */
 function layToRest(w: World, a: Actor) {
   let by: Actor | null = null, bd = Infinity; for (const p of w.players) { const d = dist2(p.x, p.z, a.x, a.z); if (w.isAlive(p) && d < bd) { bd = d; by = p; } }

@@ -10,6 +10,7 @@ import './camp';
 import './magic';
 import './homestead';
 import './frost';
+import './valley';
 import './doors';
 import './doors2';
 import './buildings';
