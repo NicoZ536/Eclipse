@@ -1,6 +1,7 @@
 /** Nachweis der Begehbarkeit und Tore, die Räume wirklich abschließen. */
 import type { Gate, PropPlacement } from '../../../contracts/sim';
 import { OPENWORK, SOLID, type MapCanvas } from './canvas';
+import { COLLIDERS } from '../../../data/colliders';
 import { bodiesOf, bodyDist } from '../../colliders';
 import { makeRoom } from './room';
 import type { GenLink, GenRoom, Plan } from './plan';
@@ -86,6 +87,25 @@ export function sink(c: MapCanvas) {
   for (const p of c.props) { const i = c.idx(p.x, p.z), f = c.fill[i], wet = f === SOLID.water || f === SOLID.lava; if (p.collide > 0 && c.solid[i] && (f === SOLID.void || (wet && (LOW.has(p.kind) || (p.kind in OPENWORK && !ashore(p)))))) p.collide = 0; }
 }
 
+/** Halbmesser der gezeichneten Truhe und der zerschlagbaren Dinge */ const BULK: Partial<Record<string, number>> = { chest: 0.62, breakable: 0.42 };
+/** Flache Ränder, über die man hinwegläuft, die aber in einer Kiste zu sehen wären */ const WIDE: Partial<Record<string, number>> = { rubble: 0.45, rune_stone: 0.35, crystal_violet: 0.3, crystal_blue: 0.3, pillar: 0.15, statue: 0.2, brazier: 0.1 };
+/**
+ * Truhen und Zerbrechliches rücken beiseite, wenn eine Mauer, ein Baum oder Fels in ihnen steckt. Beim Aufstellen zählt nur der runde Platzbedarf einer Requisite,
+ * lange und breite Modelle ragen darüber hinaus; hier gilt ihre wirkliche Form. Reihenfolge und Kennung bleiben, gewürfelt wird nicht.
+ */
+export function unstick(c: MapCanvas, start: { x: number; z: number }) {
+  const things = c.interactables.filter((i) => BULK[i.kind]), bodies = c.props.flatMap((p) => bodiesOf(p.kind in COLLIDERS ? { ...p, collide: 1 } /* auch Durchlässiges sieht man */ : p).map((b) => ({ ...b, r: b.r + (WIDE[p.kind] ?? 0) * p.scale }))); let seen: Uint8Array | null = null;
+  const wall = (x: number, z: number, r: number) => { for (let cz = Math.floor(z - r); cz <= Math.floor(z + r); cz++) for (let cx = Math.floor(x - r); cx <= Math.floor(x + r); cx++) if (!c.open(cx + 0.5, cz + 0.5) && hypot(Math.max(cx - x, 0, x - cx - 1), Math.max(cz - z, 0, z - cz - 1)) < r) return true; return false; };
+  for (const i of things) {
+    const r = BULK[i.kind]!, near = bodies.filter((b) => bodyDist(b, i.x, i.z) < 5); if (!wall(i.x, i.z, r - 0.1) && near.every((b) => bodyDist(b, i.x, i.z) >= r - 0.1)) continue;
+    const free = (x: number, z: number, air: number) => !wall(x, z, r + air + 0.1) && near.every((b) => bodyDist(b, x, z) >= r + air) && c.gates.every((g) => hypot(g.x - x, g.z - z) > g.len / 2 + 1)
+      && c.interactables.every((o) => o === i || hypot(o.x - x, o.z - z) >= Math.min(hypot(o.x - i.x, o.z - i.z), o.kind === 'breakable' ? r + 0.55 : o.radius + r + 0.4)) && reached((seen ??= flood(walkMask(c, 0.6), c.w, start.x, start.z)), c.w, x, z, 0.6);
+    // Die nächste freie Stelle; bei gleichem Abstand die, vor der nichts Hohes steht
+    let best: { x: number; z: number } | null = null; for (const air of [0.2, 0.05]) for (let d = 0.25; d <= 3 && !best; d += 0.25) for (let k = 0; k < 24; k++) { const a = Math.PI / 4 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12), x = i.x + Math.sin(a) * d, z = i.z + Math.cos(a) * d; if (!free(x, z, air)) continue; if (!c.hidden(x, z)) { best = { x, z }; break; } best ??= { x, z }; }
+    if (best) { i.x = best.x; i.z = best.z; }
+  }
+}
+
 /** Füllt abgeschnittene Taschen, setzt Raumtore und entfernt Hindernisse, die etwas Wichtiges versperren. */
 export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number) {
   settle(c); sink(c);
@@ -125,7 +145,7 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
       const side = (m: Uint8Array, q: PropPlacement) => bodiesOf(q).some((b) => [0, 0.5, 1].some((u) => reached(m, c.w, b.x + b.dx * u, b.z + b.dz * u, b.r + 1.4))); if (lost.length) c.removeProps((q) => { const hit = q.collide > 0 && !shown(q) && side(seen, q) && lost.some((m) => side(m, q)); if (hit) cut++; return hit; }); if (cut) continue; }
     c.removeProps((q) => q.collide > 0 && !shown(q) && bad.some((g) => hypot(q.x - g.x, q.z - g.z) < 4 + (t % 4) * 3));
   }
-  clearRoads(c, p, shown);
+  clearRoads(c, p, shown); unstick(c, p.start);
 }
 
 /** So viel länger als die Straße darf der Fußweg zwischen zwei verbundenen Räumen sein */ const DETOUR = 1.5, SLACK = 12;

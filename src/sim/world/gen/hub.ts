@@ -15,7 +15,7 @@ import { furnish, furnishDay } from './hub_dress';
 import { enliven, lotBodies } from './hub_life';
 import { floors, land, lanes, nature, pond, tidy } from './hub_land';
 import { settle, sink } from './validate';
-import { F, H, NOOKS, Q, SEED, SITES, W, at, entry, host, type XZ } from './hub_sites';
+import { F, H, NOOKS, Q, SEED, SITES, W, anvilSpot, at, entry, gaze, host, type XZ } from './hub_sites';
 
 export function generateHub(spec: MapSpec): LevelMap {
   const day = !!spec.dawn, life = day ? 5 : clamp(Math.floor(spec.life ?? 0), 0, 4), m = build((b) => clamp(Math.floor(spec.buildings[b] ?? 0), 0, 3), spec.seed, day);
@@ -42,9 +42,9 @@ function place(c: MapCanvas, level: (b: BuildingId) => number) {
     if (!c.prop(s.kind, b.x, b.z, { rot: s.rot, variant: l, onLane: true })) throw new Error(`Heimatbasis: kein Platz für ${s.id}`);
     c.light(b.x + Math.sin(s.rot) * 1.6, b.z + Math.cos(s.rot) * 1.6, s.glow, (s.id === 'portal' ? 16 : 5) + l * 6, (s.id === 'portal' ? 12 : 7) + l * 2, 2.4, 0.08);
     c.thing('building', e.x, e.z, { rot: s.rot, radius: 1.6, prompt: `${s.name} betreten`, roomId, data: { building: s.id, level: l } });
-    // Blick zum Vorplatz, wo der Weg ankommt
-    const q = at(s.pos[0] + Math.sin(s.rot) * (s.front + 3), s.pos[1] + Math.cos(s.rot) * (s.front + 3));
-    c.thing('npc', h.x, h.z, { rot: Math.atan2(q.x - h.x, q.z - h.z), radius: 0.7, prompt: `Mit ${s.npcName} sprechen`, roomId, data: { npc: s.npc } });
+    // Der Schmied arbeitet auf jeder Stufe am eigenen Amboss; der in der Werkstatt steht zu weit weg und liegt anfangs um
+    if (s.id === 'smithy') { const p = anvilSpot(s); if (!c.prop('anvil', p.x, p.z, { rot: p.rot, variant: l, onLane: true })) throw new Error('Heimatbasis: kein Platz für den Amboss'); }
+    c.thing('npc', h.x, h.z, { rot: gaze(s), radius: 0.7, prompt: `Mit ${s.npcName} sprechen`, roomId, data: { npc: s.npc } });
   });
   NOOKS.forEach((n, i) => c.thing('lore', F.x + n.pos[0] + n.lore[0], F.z + n.pos[1] + n.lore[1], { prompt: 'Aufzeichnung lesen', radius: 0.5, roomId: SITES.length + 1 + i, data: { region: 'hub' } }));
   // Zerbrechliches, wo es hingehört: Kohlefässer, Warenkisten, Opferkrüge
