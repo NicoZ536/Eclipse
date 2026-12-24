@@ -24,8 +24,8 @@ Bilder: die meisten Räume im Überblick in `missionen-x2-raeume.jpg` (Stand vor
 - Gemeinsame Dateien nur ergänzt: `mark.name` nennt den Schützling eines Geleits („Die Braut“), `keep.waves` die Zahl der Angriffe beim Feuerhalten (Brot: vier statt sechs). Ohne Angabe bleibt alles wie bisher. Die Auftragskarte beschreibt ein eigenes Feuer jetzt mit dessen Zielen.
 
 ## Geprüft
-- `missions.shape`, `missions.citadel`, `core.exact`, `missions.saves`, `meta.chapters`, `meta.chapters.late`, `chapters.guide` sowie die Auftragsteile von `world.overlap` und `world.same`. Drei neue Prüfungen: falsche Talla, Eisblock, vier Angriffe am Ofen.
-- `missions.citadel.test.ts` zählt jetzt 27 statt 20 Aufträge. Keine Prüfung wurde abgeschwächt.
+- `missions.shape`, `missions.citadel`, `core.exact`, `missions.saves`, `meta.chapters`, `meta.chapters.late`, `chapters.guide`, `world.quests.dress`, `render.fx` sowie die Auftragsteile von `world.overlap` und `world.same`. Drei neue Prüfungen: falsche Talla, Eisblock, vier Angriffe am Ofen.
+- `render.fx.test.ts` kennt den Eisblock (`blocks`) jetzt als Requisite. `missions.citadel.test.ts` zählt jetzt 27 statt 20 Aufträge. Keine Prüfung wurde abgeschwächt.
 - Der Bot hat jeden Auftrag mit jeder der vier Klassen gewonnen, allein mit Begleiter: 42 von 42 Läufen ohne Sturz, mit der Ausrüstung aus eigens gespielten Laufbahnen bis zur Zitadelle. Sieben weitere Läufe des Wächters mit Grundausrüstung gingen ebenfalls gut aus.
 
 | Auftrag | Mensch im Mittel (min) | Spanne | Läufe |
