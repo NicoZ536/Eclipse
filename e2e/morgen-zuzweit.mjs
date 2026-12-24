@@ -13,8 +13,8 @@ const { PASSWORD, buildAll, devices, game, inside, launch, soon, steps, until, w
 const args = process.argv.slice(2), shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null, s = steps(5400, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])), ok = s.ok; if (shots) mkdirSync(shots, { recursive: true });
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, logLevel: 'error', appType: 'custom', optimizeDeps: { noDiscovery: true } }), load = (p) => vite.ssrLoadModule(p);
 await load('/tests/helpers.ts'); const [{ usePace }, { passage }, { npcById }, { updateUnlocks }] = await Promise.all(['/src/data/pace.ts', '/tests/meta.passage.ts', '/src/data/npcs/index.ts', '/src/meta/run.ts'].map(load)); usePace(true);
-const BOSS = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse'], FOLK = ['veyra', 'brannoc', 'ysolde', 'maera', 'corvin', 'talla'], JOB = 'elites_brannoc';
-/** Held, der alle Kapitel und die Frostkrone gespielt hat; was er bis dahin hörte, ist erzählt. `won`: Albrecht ist besiegt */
+const BOSS = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'light_keeper', 'fleet_captain', 'councilman'], FOLK = ['veyra', 'brannoc', 'ysolde', 'maera', 'corvin', 'talla'], JOB = 'elites_brannoc';
+/** Held, der alles bis Etappe 7 gespielt hat; was er bis dahin hörte, ist erzählt. `won`: Albrecht ist besiegt */
 const veteran = (cls, seed, won) => {
   const { p, c } = passage({ cls, seed }), f = p.story.flags; f.prolog_done = f.door_lodge = f.talk_guest_lodge = 1; for (const b of BOSS) { p.story.bosses[b] = 'wanderer'; f[`boss_${b}`] = 1; } for (const r of ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']) f[`chapter_${r}`] = 1; if (won) { p.story.bosses.house_steward = 'wanderer'; f.boss_house_steward = f.boss_cloth_weaver = 1; }
   for (const n of FOLK) for (const t of npcById(n).talks) if (won || !/morning|early|_lantern$/.test(t.id)) f[t.id] = 1; c.level = Math.max(c.level, 28); updateUnlocks(p, c.level); return JSON.parse(JSON.stringify(p));
