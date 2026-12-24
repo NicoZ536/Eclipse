@@ -42,6 +42,9 @@ Alle 117 Aufträge liefen auf Ausschnitten von drei Grundrissen je Gebiet, und j
 | `lure` | Fässer, Fallen oder Abhänge: Gegner hineinlocken lohnt sich mehr als Zuschlagen |
 | `bridge` | Etwas öffnet den Weg nach vorn: Brücke fällt, Mauer bricht, Floß legt ab |
 
+| `swarm` | Wälder: Bienenkörbe umstoßen, der Schwarm jagt von Gegner zu Gegner |
+| `spores` | Wälder: Schlafpilze platzen, wenn jemand hineinläuft, und schläfern Gegner ein |
+
 Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additiv).
 
 ## Auftragsarten
@@ -76,29 +79,29 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 
 ## Aufträge und ihr eigener Höhepunkt
 ### Wälder
-- `woods_fog`: Ein Riesenbaum stürzt über den Nebelgraben und wird zur Brücke.
-- `woods_cutters`: Der letzte Holzfäller hängt im Käfig am Holzkran.
-- `woods_hunter`: Die Fallen des Rabenjägers fangen ihn selbst.
-- `woods_thorns`: Die Dornenhecke verdorrt und öffnet einen geraden Fluchtweg nach draußen.
-- `woods_stag`: Der Weg teilt sich wie ein Geweih, beide Stangen führen auf die Lichtung.
-- `woods_letters`: Ein Dieb rennt mit Corvins Brief durch das Bachbett davon.
-- `woods_herbs`: Maera pflückt gähnend zwischen schlafenden Verlorenen.
-- `woods_wagon`: Der befreite Fuhrmann macht die Brücke über den zweiten Flussarm wieder ganz.
-- `woods_flour`: In der Scheune brennt Mehlstaub mit einer Stichflamme ab, wenn man Gegner hineinlockt.
-- `woods_scouts`: Signalfeuer auf dem Grenzwall in der richtigen Reihenfolge entzünden.
-- `woods_graves`: Drei Grabhügel brechen auf, während das Feuer brennt.
-- `woods_roots`: Das hochgekurbelte Wehr spült die letzte Wurzel weg.
-- `woods_greymaw`: Graumähne bricht durch die Scheunenwand, und durch das Loch geht es weiter.
-- `woods_piper`: Drei Nebelfrauen singen im Moor, nur eine ist echt.
-- `valtheris_carpenters`: Ein Käfig schwebt am Floßkran über dem See.
-- `valtheris_honey`: Umgestoßene Bienenkörbe jagen die Verlorenen durch den Obsthof.
-- `valtheris_ambush`: Verlorene rollen Felsen auf die Straße, die auch sie selbst treffen.
-- `valtheris_post`: Die Postkutsche hängt über der Klamm und wird hochgekurbelt.
-- `valtheris_poacher`: Auf leisen Sohlen durch die Höhle der schlafenden Hunde.
-- `sanctum_resin`: Der Weg endet im Inneren eines hohlen Riesenbaums.
-- `sanctum_mushrooms`: Schlafpilze betäuben jeden, der hineintritt.
-- `ash_colliers`: Die Meiler in der richtigen Reihenfolge öffnen, dann regnet es Glut.
-- `cit_forest`: Wo ein Riss zugeht, steigt ein Stück Wald aus dem Abgrund auf.
+- `woods_fog`: Ein Riesenbaum stürzt über den Nebelgraben und wird zur Brücke. Leuchten alle drei Steine, werfen sie die Verlorenen zurück.
+- `woods_cutters`: Der letzte Käfig hängt am Holzkran, und am Sägeplatz lassen die Holzfäller einen ganzen Holzstapel losrollen.
+- `woods_hunter`: Der Rabenjäger tritt in seine eigene Falle.
+- `woods_thorns`: Die sterbende Hecke öffnet einen geraden Fluchtweg und greift nach den Verfolgern.
+- `woods_stag`: Der Weg teilt sich wie ein Geweih: links schützt der Wald, rechts macht er stark.
+- `woods_letters`: Der Biberdamm bricht, und die Welle spült die Verfolger aus dem Bachbett.
+- `woods_herbs`: Maera wirft Schlafkraut in die Luft, und alle Gegner gähnen mit ihr.
+- `woods_wagon`: Die Zollbrücke kracht über den Fluss, und das Maultier galoppiert mitten durch die Gegner.
+- `woods_flour`: Mehlstaub brennt mit Stichflammen ab, und ein platzender Sack macht die Angreifer blind.
+- `woods_scouts`: Auf die Signalfeuer antwortet der Nachbarturm mit einem Pfeilregen.
+- `woods_graves`: Während das Feuer brennt, brechen nacheinander drei Grabhügel auf.
+- `woods_roots`: Das hochgekurbelte Wehr legt die letzte Wurzel frei, und sein Wasser reißt die Verfolger mit.
+- `woods_greymaw`: Graumähne bricht durch die Scheunenwand, und am Ende rennt eine Schafherde sie um.
+- `woods_piper`: Drei Nebelfrauen singen, nur eine ist echt; verstummt sie, wachen ihre Schlafwandler auf und helfen.
+- `valtheris_carpenters`: Ein Käfig schwebt am Kran über dem Ufer, und die Zimmerleute nageln im letzten Kampf eine Barrikade.
+- `valtheris_honey`: Umgestoßene Bienenkörbe: Der Schwarm jagt von Gegner zu Gegner.
+- `valtheris_ambush`: Die neuen Leute kommen den Helden mit Fackeln entgegen.
+- `valtheris_post`: Die Postkutsche wird aus der Klamm gekurbelt, und Hunderte Briefe wirbeln durch die Luft.
+- `valtheris_poacher`: Der Wilderer schläft in seiner Höhle, und am Ende beißen ihn seine eigenen Hunde.
+- `sanctum_resin`: Im Inneren eines hohlen Riesenbaums tropft Harz herab, und die Gegner kleben fest.
+- `sanctum_mushrooms`: Schlafpilze schläfern jeden Gegner ein, der hineinläuft.
+- `ash_colliers`: Die Köhler reißen den letzten Meiler auf, und die Glut fegt über den Platz.
+- `cit_forest`: Wo ein Riss zugeht, steigt ein Stück Wald aus der Tiefe auf.
 ### Valtheris
 - `valtheris_camp`: Ein Kundschafter hält allein das Stadttor, bis die dritte Feuerschale brennt.
 - `valtheris_chronicle`: Der letzte Band kommt mit dem alten Bücheraufzug aus dem Schacht.
