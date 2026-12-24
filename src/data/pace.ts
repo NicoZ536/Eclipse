@@ -27,11 +27,12 @@ export interface Pace {
   /** Lohn der ersten Mission */ prolog: { gold: number; essence: number };
   /** Erfahrung je Gegner und Kopf nach Gruppengröße 1 bis 4 */ partyXp: readonly number[];
   /** Schattenläufer: etwas zäher, weil er mit Bots am häufigsten fiel */ shade: { lifesteal: number; hp: number; note: string };
+  /** Arkanist: Leben je Level. Er hat weder Schutz noch Heilung, sein Rückstand wächst mit dem Level; in der Zitadelle fiel er dem Strahl der Akolythen als Einziger öfter zum Opfer. */ arcanist: { hp: number };
 }
 const BEFORE: Pace = {
   chapters: false, curve: 1, regionFrom: {}, difficultyFrom: {}, building: { gold: [1, 1, 1], goods: [1, 1, 1] }, sanctuary: { first: 1, growth: 1 }, forge: { cost: 1, late: 0 }, craft: { essence: 1, shards: 1 }, commission: null,
   rarity: { epic: { weight: 30, minLevel: 3 }, legendary: { weight: 5, minLevel: 5 }, mythic: { weight: 0.5, minLevel: 24 } }, pity: { soft: 30, hard: 75, from: 5 }, bossLegend: 1, quest: { pity: { soft: 30, hard: 75 }, bossLegend: false, stretch: {}, foeHp: 1, foes: 1, items: 1 },
-  prolog: { gold: 180, essence: 12 }, partyXp: [1, 1, 0.82, 0.72], shade: { lifesteal: 0, hp: 16, note: '' },
+  prolog: { gold: 180, essence: 12 }, partyXp: [1, 1, 0.82, 0.72], shade: { lifesteal: 0, hp: 16, note: '' }, arcanist: { hp: 14 },
 };
 /** Gebiete im neuen Tempo: etwa drei Expeditionen je Gebiet. Grade folgen nicht im Paket auf den Endboss, und niemand gerät viel zu früh hinein. */
 export const REGION_FROM: Partial<Record<RegionId, number>> = { valtheris: 4, sanctum: 6, ashlands: 9, citadel: 12 };
@@ -39,7 +40,7 @@ export const DIFFICULTY_FROM: Partial<Record<DifficultyId, number>> = { nightmar
 const CHAPTERS_PACE: Pace = {
   chapters: true, curve: 2, regionFrom: REGION_FROM, difficultyFrom: DIFFICULTY_FROM, building: { gold: [1.8, 2, 2.2], goods: [1, 2, 3] }, sanctuary: { first: 1.8, growth: 1.15 }, forge: { cost: 2, late: 0.2 }, craft: { essence: 0.6, shards: 2.5 }, commission: { smithy: 2, gold: 700, goods: 540, shards: 20, stale: 3 },
   rarity: { epic: { weight: 22, minLevel: 3 }, legendary: { weight: 3, minLevel: 10 }, mythic: { weight: 0.2, minLevel: 24 } }, pity: { soft: 50, hard: 100, from: 10 }, bossLegend: 2, quest: { pity: { soft: 30, hard: 60 }, bossLegend: true, stretch: { sanctum: 1.6, ashlands: 2, citadel: 0.8 }, foeHp: 1.5, foes: 1.2, items: 0.6 },
-  prolog: { gold: 360, essence: 24 }, partyXp: [1, 0.85, 0.68, 0.55], shade: { lifesteal: 0.04, hp: 20, note: ', jeder Treffer heilt ein wenig' },
+  prolog: { gold: 360, essence: 24 }, partyXp: [1, 0.85, 0.68, 0.55], shade: { lifesteal: 0.04, hp: 20, note: ', jeder Treffer heilt ein wenig' }, arcanist: { hp: 18 },
 };
 let current = CHAPTERS_LIVE ? CHAPTERS_PACE : BEFORE;
 /** Die geltende Stellung. Immer beim Rechnen fragen, nie beim Laden eines Moduls festhalten. */
