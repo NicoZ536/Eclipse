@@ -82,7 +82,7 @@ export const WOODS: Site[] = [
     nodes: { S: ['start', 22, 24, 9], A: ['key', 58, 46, 12], B: ['fight', 102, 32, 11], G: ['side', 130, 58, 8], C: ['key', 98, 78, 12], D: ['key', 54, 96, 12], E: ['fight', 92, 124, 11] },
     links: 'S-A A-B B-C C-D D-E B~G' }),
   // ------------------------------------------------------------ Nach dem Ende: Rückweg der Frostkrone
-  at('q_frost_resin', { place: 'Im Windbruch am Harzhang', w: 156, h: 132, start: 'S', marks: 'A C D', end: 'D', // den Hang hinauf und oben im Bogen zurück
-    nodes: { S: ['start', 22, 60, 9], A: ['fight', 48, 98, 12], B: ['fight', 92, 104, 11], G: ['side', 128, 112, 8], C: ['key', 126, 66, 13], E: ['camp', 100, 32, 10], D: ['key', 58, 38, 14] },
+  at('q_frost_resin', { place: 'Im Windbruch am Harzhang', w: 142, h: 128, start: 'S', marks: 'A C D', end: 'D', // den Hang hinauf und oben im Bogen zurück
+    nodes: { S: ['start', 26, 60, 9], A: ['fight', 48, 92, 12], B: ['fight', 84, 100, 11], G: ['side', 118, 110, 8], C: ['key', 114, 74, 13], E: ['fight', 100, 36, 10], D: ['key', 62, 38, 14] },
     links: 'S-A A-B B-C C-E E-D B~G' }),
 ];

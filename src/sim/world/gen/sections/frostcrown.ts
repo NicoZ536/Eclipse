@@ -19,7 +19,7 @@ export const FROSTCROWN: Site[] = [
     nodes: { S: ['start', 24, 156, 10], A: ['key', 62, 144, 13], B: ['fight', 92, 116, 11], C: ['key', 58, 92, 13], D: ['fight', 28, 62, 11], E: ['key', 58, 30, 15], X: ['fight', 100, 42, 11] } }),
   // Gemauerte Torhöfe: geradeaus hinein, links herum, und hinten rechts steht das Burgtor
   draw('frost_gate', { place: 'Im Torzwinger der Winterburg', w: 146, h: 158, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E A~K',
-    nodes: { S: ['start', 88, 140, 10], A: ['key', 88, 102, 13], K: ['side', 122, 98, 8.5], B: ['fight', 48, 98, 11], C: ['key', 30, 60, 13], D: ['fight', 66, 48, 11], E: ['key', 110, 36, 15] } }, true),
+    nodes: { S: ['start', 88, 140, 10], A: ['key', 88, 102, 13], K: ['side', 117, 99, 8.5], B: ['fight', 48, 98, 11], C: ['key', 30, 60, 13], D: ['fight', 66, 48, 11], E: ['key', 110, 36, 15] } }, true),
   // Vom Treppenhaus in der Mitte durch die Zimmer außen herum bis in den Spielhof
   draw('frost_things', { place: 'Im Kinderflügel der Winterburg', w: 150, h: 134, start: 'S', marks: 'A C E', end: 'X', links: 'S-A A-B B-C C-D D-E E-X',
     nodes: { S: ['start', 76, 72, 10], A: ['key', 74, 30, 13], B: ['fight', 34, 30, 10], C: ['key', 26, 72, 13], D: ['fight', 42, 110, 10], E: ['key', 88, 112, 13], X: ['fight', 128, 94, 14] } }, true),

@@ -253,8 +253,8 @@ const tapped = scene([G.moss, 3], [['!tree_pine', -1.8, -1.2, 0, 1.7], ['!tree_p
 const boulder = scene([G.dirt, 3.2], [['!rock_large', -1.4, -1, 0, 1.4], ['!rock_large', 1.8, -1.2, 1, 1.1], ['rock', 0.2, 0.4], ['bones', -2.8, 0.6]]);
 export const windfall: Place = {
   fill: SOLID.forest, soil: G.dirt, track: 'hollow', wide: 7, sight: { kind: 'tree_pine', size: 0.6, scale: 1.7 },
-  via: { 'S-A': [[30, 84]], 'B-C': [[116, 90]], 'C-E': [[124, 42]], 'E-D': [[80, 26]] },
-  land(c) { band(c, SOLID.cliff, [[52, 68], [76, 66], [98, 68]], 9, 3); patch(c, SOLID.cliff, 26, 22, 17, 4); patch(c, SOLID.cliff, 146, 28, 14, 3); far(c, [['tree_pine', 70, 84, 0, 1.7], ['tree_pine', 78, 82, 1, 1.5], ['tree_pine', 142, 88, 0, 1.6]]); },
+  via: { 'S-A': [[32, 80]], 'B-C': [[102, 92]], 'C-E': [[114, 52]], 'E-D': [[80, 30]] },
+  land(c) { band(c, SOLID.cliff, [[54, 66], [72, 67], [88, 68]], 7, 2.4); patch(c, SOLID.cliff, 26, 22, 17, 4); patch(c, SOLID.cliff, 132, 26, 13, 3); far(c, [['tree_pine', 70, 84, 0, 1.7], ['tree_pine', 78, 82, 1, 1.5], ['tree_pine', 134, 90, 0, 1.6]]); },
   strew: { kinds: ['stump', 'stump', 'log', 'rock', 'fern'], gap: 4.2, chance: 0.36, scale: [0.7, 1] }, mottle: [[G.moss, 9, 0.52], [G.grass, 6, 0.7]],
   forms: { A: { k: 'oval', w: 1.12, d: 0.96, rot: 0.5 }, B: { k: 'oval', w: 1.1, d: 0.9 }, C: { k: 'blobs', of: [[-0.2, 0.1, 0.86], [0.3, -0.3, 0.72]] }, D: { k: 'oval', w: 1.12, d: 0.96, rot: -0.3 } },
   rooms: {
