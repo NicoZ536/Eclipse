@@ -1,3 +1,4 @@
+import { addressOf } from './address';
 /** Merkt sich gescheiterte Dateien, damit im Kampf nicht jeder Treffer einen neuen Abruf auslöst. */
 export class Retry {
   private map = new Map<string, { n: number; until: number }>();
@@ -37,7 +38,7 @@ export class Larder {
   }
   private async fetch(url: string): Promise<ArrayBuffer | null> {
     let forever = false;
-    try { const r = await fetch(this.base + url, { priority: 'low' }); if (!r.ok) { forever = r.status < 500 && r.status !== 408 && r.status !== 429; throw new Error(String(r.status)); } const raw = await r.arrayBuffer(); this.retry.clear(url); this.retry.wake(); return raw; }
+    try { const r = await fetch(addressOf(this.base, url), { priority: 'low' }); if (!r.ok) { forever = r.status < 500 && r.status !== 408 && r.status !== 429; throw new Error(String(r.status)); } const raw = await r.arrayBuffer(); this.retry.clear(url); this.retry.wake(); return raw; }
     catch (e) { console.warn('Audio fehlt:', url, e); this.retry.fail(url, forever); return null; }
   }
 }

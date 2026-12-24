@@ -1,4 +1,5 @@
 /** Filmvorschau (nur Entwicklung): film.html?film=kette&cls=guardian&q=high. `__still(t)` stellt ein Standbild her, siehe e2e/film.mjs */
+import '../dev/all';
 import '../../ui/styles/base.css';
 import { Frustum, Matrix4 } from 'three';
 import { defaultSettings } from '../../meta/profile';

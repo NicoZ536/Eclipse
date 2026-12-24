@@ -64,6 +64,9 @@ describe('Hitze', () => {
     const hp = p.hp; run(w, 5); expect(p.hp).toBeLessThan(hp - p.stats.maxHp * 0.1); run(w, 90); expect(p.downed).toBe(false); expect(p.hp).toBeGreaterThan(p.stats.maxHp * 0.19);
     setBeam(w, { a: Math.PI }); run(w, 3); expect(heatStageOf(p)).toBe(2); run(w, 3.1); expect(heatOf(p)).toBe(0); expect(w.has(p, 'heat')).toBe(false);
   });
+  it('warnt beim Verbrennen sofort, wiederholt sich aber höchstens alle 25 s', () => {
+    const w = arena(), p = put(hero(w, 'guardian', 24), 40, 35); let n = 0; const burn = () => { coolDown(w, p); for (let i = 0; i < 270; i++) { p.hp = p.stats.maxHp; w.step(); n += w.drain().filter((e) => e.type === 'toast' && /verbrennst/.test(e.text)).length; } expect(heatStageOf(p)).toBe(5); }; w.drain(); burn(); expect(n).toBe(1); for (let k = 0; k < 4; k++) burn(); expect(n).toBe(1); burn(); burn(); expect(n).toBe(2);
+  });
   it('ab Stufe 3 kommt die Ausdauer langsamer', () => { const w = arena({ a: Math.PI }), gain = (heat: number) => { const p = put(hero(w, 'guardian', 24), 40, 35); p.stamina = 10; addHeat(w, p, heat); run(w, 0.2); return p.stamina - 10; }; expect(gain(70) / gain(0)).toBeCloseTo(0.7, 1); });
   it('Wasser kühlt sofort, im Schatten eines Steins bleibt man kühl', () => { const w = arena(), p = put(hero(w, 'shade', 24), 40, 35); run(w, 2); expect(heatStageOf(p)).toBe(2); coolDown(w, p); expect(heatOf(p)).toBe(0); stone(w, 40, 32); run(w, 5); expect(heatOf(p)).toBe(0); });
   it('gilt für bis zu vier Spieler einzeln; Begleiter zeigen keinen Zustand', () => {

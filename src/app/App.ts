@@ -173,7 +173,7 @@ export class App implements AppApi {
   }
   /** Bild der neuen Welt aufbauen, noch ohne hineinzugehen */
   private *raise(s: GameSession): LoadSteps {
-    const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
+    if (this.render.prepare) yield* this.render.prepare(); const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
     if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); if (this.render.raiseLevel) yield* this.render.raiseLevel(s.map, s); else this.render.setLevel(s.map);
     if (this.draft) try { yield* this.draft(s.map); } catch (e) { console.error('Karte vorzeichnen', e); } // dann zeichnet die Anzeige selbst
   }
@@ -247,9 +247,9 @@ export class App implements AppApi {
   /** Film, der auf das laufende Gespräch folgt */ private tale: FilmDue | null = null; /** Ein Gespräch ist offen */ private talking = false;
   /** Film, der vor der Heimkehr noch aussteht: Das Kapitel ist mit diesem Lauf zu Ende. */ private closing: FilmDue | null = null;
   /** Baut ihn schon hinter dem Ergebnis vor. Wer beim Boss nur mitgereist ist, sieht ihn erst nach seinem eigenen Bosskampf. */
-  private announceFilm(s: GameSession) { const f = this.prolog && !visiting(this.profile, s.state.run) ? filmDue(s) : null; this.closing = f && filmFits(f.id, this.profile.story) ? f : null; if (this.closing) this.prolog!.ahead(this.closing.id, this.closing.cast); }
+  private announceFilm(s: GameSession) { const f = this.prolog && !visiting(this.profile, s.state.run) && filmDue(s); this.closing = f && filmFits(f.id, this.profile.story) ? f : null; if (this.closing) this.prolog!.ahead(this.closing.id, this.closing.cast); }
   private enterWorld(view: LoadView, make: () => GameSession, room = false, spec?: MapSpec) {
-    const due = view.place === 'hub' && !view.why ? this.closing : null; this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); // ein Aufbruch der Gruppe geht vor
+    const due = view.place === 'hub' && !view.why ? this.closing : null; this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); // ein Aufbruch der Gruppe geht vor, auch wenn hier noch der Film läuft
     if (due) return void this.prolog!.closing(due.id, due.cast, spec ?? null, make);
     this.dropNext(); this.waiting = false; this.load(view, () => this.build(make, spec), (e) => this.loadFailed(e, room));
   }
@@ -393,8 +393,8 @@ export class App implements AppApi {
   private async booked(r: RunReceipt, here = false) {
     if (this.receipts.has(r.runId)) return; this.receipts.add(r.runId); for (let i = 0; this.handing && i < 60; i++) await new Promise((ok) => setTimeout(ok, 50));
     /** Die eigene Mission, schon beim Umzug abgerechnet: Ihre Welt kommt nicht mehr. */ const s = this.session, ended = s instanceof LocalSession && !this.isSettled(s) && this.takenAs.get(s) === r.runId; if (ended) this.dropHand();
-    const world = ended || (s instanceof ClientSession && (here || this.isSettled(s))), /** Durch den Gang: Gleich kommt die zweite Welt, erst danach zählt eine Auswertung */ on = world && s instanceof ClientSession && !!s.state.run.onward && !!r.summary.victory, /** Die Mission endete, während ihr Ladebild stand (neu geladen, spät dazugekommen): Auch dann gehört ihr Ergebnis gezeigt */ early = here && this.loader.busy, show = this.awaiting ? this.awaiting.show : early || (!this.loader.busy && (world || this.screen !== 'game'));
-    if (world && s) { this.settled.add(s); if (show) this.announceFilm(s); this.awaiting ??= { left: 10, show }; } // eine Welt, die währenddessen eintrifft, wartet in nextWorld
+    const world = ended || (s instanceof ClientSession && (here || this.isSettled(s))), /** Die Mission endete, während ihr Ladebild stand (neu geladen, spät dazugekommen): Auch dann gehört ihr Ergebnis gezeigt. `on`, durch den Gang: Gleich kommt die zweite Welt, erst danach zählt eine Auswertung */ early = here && this.loader.busy, on = world && s instanceof ClientSession && !!s.state.run.onward && !!r.summary.victory, show = this.awaiting ? this.awaiting.show : early || (!this.loader.busy && (world || this.screen !== 'game'));
+    if (world && s) { this.settled.add(s); this.awaiting ??= { left: 10, show }; if (show) this.announceFilm(s); } // eine Welt, die währenddessen eintrifft, wartet in nextWorld
     await this.adoptBooked(r); this.awaiting = null; void this.account.seenRuns([r.runId]);
     const go = on && !this.noWay; this.noWay = false;
     if (go && show) { this.emit('toast', { text: 'Der erste Teil ist verbucht. Es geht gleich weiter!', tone: 'good' }); if (this.nextWorld) this.enterRoom(this.nextWorld); else this.beyond = { summary: r.summary, left: 10 }; return; }
@@ -491,7 +491,7 @@ export class App implements AppApi {
   /** Laufende, nicht abgerechnete Expedition dieses Geräts. Aus Räumen nicht: Die verbucht der Server. */
   private openRun(): OpenRun | null {
     const s = this.session, c = this.character; if (!(s instanceof LocalSession) || !c || this.isSettled(s) || isProlog(s)) return null; // die erste Mission merkt sich nur ihren Rastpunkt
-    const { phase, regionId, difficulty, seed, time, cleared, secrets, bossDown, quest, climb } = s.state.run; return phase === 'hub' ? null : { id: s.runId, characterId: c.id, savedAt: Date.now(), phase, regionId, difficulty, seed, time, cleared, secrets, bossDown, ...(quest ? { quest: { ...quest, marks: [] } } : {}), ...(climb ? { climb } : {}), loot: this.lootOf(s), ...(this.handed.has(s) ? { handed: this.handed.get(s)! } : {}) };
+    const { phase, regionId, difficulty, seed, time, cleared, secrets, bossDown, quest, climb, hunted } = s.state.run; return phase === 'hub' ? null : { id: s.runId, characterId: c.id, savedAt: Date.now(), phase, regionId, difficulty, seed, time, cleared, secrets, bossDown, ...(hunted ? { hunted } : {}), ...(quest ? { quest: { ...quest, marks: [] } } : {}), ...(climb ? { climb } : {}), loot: this.lootOf(s), ...(this.handed.has(s) ? { handed: this.handed.get(s)! } : {}) };
   }
   /** Spielstand, wie er auf das Gerät gehört: samt Zwischenstand. Nach der Abrechnung fehlt dieser, beides ändert sich also in einem Speichervorgang. */
   private snapshot(): ProfileSave { const r = this.openRun(), openRun = r && this.doubt ? { ...r, earlier: this.doubt } : r ?? this.doubt; return openRun ? { ...this.profile, openRun } : this.profile; }
@@ -499,7 +499,7 @@ export class App implements AppApi {
   private noteRun() { const r = this.openRun(); if (r && r.time !== this.runSaved) this.dirty = true; }
   /** Geräumte Orte, gefallener Boss, Laufende und seltene Funde werden sofort gesichert. */
   private watchRun() {
-    const s = this.session; if (!(s instanceof LocalSession) || s.state.run.phase === 'hub' || isProlog(s)) return; const r = s.state.run; let m = r.cleared.length + (r.bossDown || r.quest?.complete ? 1e3 : 0) + (r.quest?.done ?? 0) * 40 + (r.climb?.height ?? 0) * 100 + (r.phase === 'active' ? 0 : 2e3);
+    const s = this.session; if (!(s instanceof LocalSession) || s.state.run.phase === 'hub' || isProlog(s)) return; const r = s.state.run; let m = r.cleared.length + (r.bossDown || r.quest?.complete ? 1e3 : 0) + (r.hunted ? 300 : 0) + (r.quest?.done ?? 0) * 40 + (r.climb?.height ?? 0) * 100 + (r.phase === 'active' ? 0 : 2e3);
     for (const i of this.lootOf(s).items) if (rank(i.rarity) >= rank('epic')) m += 1e4; if (m === this.runMark) return; this.runMark = m; if (this.isSettled(s)) return; this.dirty = true; if (this.saveIn <= 0) this.saveIn = 0.8;
   }
   /** Die Seite wurde mitten in einer Expedition verworfen: genau einmal abrechnen wie beim Weg zum Titel. Erst auf einer Kopie, damit ein unbrauchbarer Zwischenstand nichts beschädigt. */

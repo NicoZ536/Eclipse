@@ -1,4 +1,5 @@
 /** Bewegung hat Gewicht: Füße stehen, Übergänge rucken nicht, die Bildrate ändert nichts, und kein Schlag sieht zweimal hintereinander gleich aus. */
+import './packs.all';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';

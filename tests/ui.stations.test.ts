@@ -41,7 +41,7 @@ describe('Reisekarte', () => {
   it('setzt „Als Nächstes“ über den Namen, statt ihn auf den Nachbarn zu schieben', () => { expect(read('portal.css')).toMatch(/\.rm-tag em\{[^}]*position:absolute[^}]*bottom:calc\(100%/); });
   it('gibt der Schwierigkeit auf jedem Gerät 44 Punkte Höhe', () => { expect(read('portal.css')).toMatch(/\.rm-grades button\{[^}]*min-height:max\(44px/); });
   it('rückt den gewählten Ort samt Namen ins Bild', () => { expect(rule('portal.css', '.rm-spot')).toMatch(/scroll-margin:calc\(var\(--fit\)\*-\.1\) 3\.2rem/); });
-  it('macht für lange Rohstoffe Platz, statt sie über den Rand laufen zu lassen', () => { expect(rule('portal.css', '.rm-facts li')).toContain('grid-template-columns:1.6rem 1fr'); });
+  it('macht für lange Rohstoffe Platz, statt sie über den Rand laufen zu lassen', () => { expect(rule('portal.css', '.rm-facts li')).toContain('grid-template-columns:1.6rem minmax(0,1fr)'); });
 });
 
 describe('Gebietskarte', () => {

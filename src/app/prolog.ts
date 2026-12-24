@@ -70,7 +70,7 @@ export class Prolog implements PrologApi {
   /** Diesen Film schon vorbauen */
   ahead(id: FilmId, cast: FilmCast) { this.film.prepare(id, cast); }
   /** Ende eines Kapitels: erst der Film, dahinter baut sich die Zuflucht auf. Jeder kehrt in seine eigene zurück. */
-  closing(id: FilmId, cast: FilmCast, /** null: Die Karte liegt schon bereit */ spec: MapSpec | null, make: () => GameSession) { return this.cross(id, { place: 'hub' }, spec, make, cast); }
+  closing(id: FilmId, cast: FilmCast, spec: MapSpec | null, make: () => GameSession) { return this.cross(id, { place: 'hub' }, spec, make, cast); }
   /** Von hier in eine neue Welt, mit Film dazwischen oder ohne. */
   private async cross(id: FilmId | null, view: LoadView, spec: MapSpec | null, make: () => GameSession, cast = this.cast) {
     const { h, film } = this, nr = ++this.nr; let ready!: (f: () => void) => void, broken!: (e: unknown) => void, enter: (() => void) | null = null, inside = false; this.going = true;

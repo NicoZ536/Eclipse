@@ -1,3 +1,4 @@
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import type { Actor } from '../src/contracts/sim';

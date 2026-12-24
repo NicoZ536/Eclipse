@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { GROUND } from '../../contracts/ids';
+import { STAGES_READY } from '../../data/stages';
+import { finishSteps, type Steps } from '../figures/core/tables';
+import { linked } from './warm';
 
 /** Kachelbares Rauschen: alle Funktionen sind periodisch über p∈[0,1). */
 const NOISE = /* glsl */`
@@ -25,12 +28,14 @@ void main(){ vec2 p=vUv; float pits=smoothstep(.55,.85,fb(p,48.,3));
  o=vec4(r,cr,st,fb(p,4.,4)); }`;
 const GROUND_GLSL = NOISE + /* glsl */`
 /** gerundete Steine: Kuppelhöhe 0..1, y = Zufall */ vec2 peb(vec2 p,float per,float keep){ vec3 v=vor(p,per,.8); float r=mix(.2,.42,h1(vec2(v.y*91.,7.))); return vec2(sqrt(max(0.,1.-pow(v.z/r,2.)))*step(keep,v.y),v.y); }
+#ifdef SPAET
 /** wie vor, mit ungleicher Zellzahl je Achse: gestreckte Schollen; nur Abstand zur Kante */
 float vorS(vec2 p,vec2 per){ p*=per; vec2 i=floor(p),f=fract(p),mr; float d=9.,d2=9.;
  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),r=g+h2(mod(i+g,per))-f; float l=dot(r,r); if(l<d){d=l;mr=r;} }
  for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){ vec2 g=vec2(x,y),r=g+h2(mod(i+g,per))-f; if(dot(mr-r,mr-r)>1e-5)d2=min(d2,dot(.5*(mr+r),normalize(r-mr))); } return d2; }
 /** Spur aus versetzten Tritten, 0,5 = Rand des Abdrucks; Maße für eine Kachel von 10 m */
 float trail(vec2 p,vec2 o,float a,float bend,int n){ float m=0.; for(int i=0;i<n;i++){ vec2 d=vec2(cos(a),sin(a)),q=p-o-vec2(-d.y,d.x)*(i%2==0?.011:-.011)-.5; q=fract(q)-.5; vec2 e=vec2(dot(q,d)/.0165,dot(q,vec2(-d.y,d.x))/(.0066+.0016*step(0.,dot(q,d)))); m=max(m,clamp(1.5-length(e),0.,1.)); o+=d*(.058+.01*h1(o)); a+=bend*(h1(o+3.)-.25); } return m; }
+#endif
 vec2 H(vec2 p){ /* x Höhe/Ton, y Maske */ float n=fb(p,8.,5);
  if(uLayer<.5){ float s=0.; for(int k=0;k<3;k++){ float fk=float(k); vec2 q=p+fk*.31; float a=k==0?0.:1.; vec2 w=vec2(fb(q,10.,2),fb(q+.5,10.,2))*.09; vec2 e=q+w; s=max(s,(k==0?pn2(e,vec2(120.,26.)):k==1?pn2(e,vec2(30.,110.)):pn2(vec2(e.x+e.y,e.y),vec2(100.,30.)))*(.55+.6*pn(q,14.))); } return vec2(s*.75+n*.35,smoothstep(.62,.8,fb(p+.7,12.,3))); }
  if(uLayer<1.5){ vec2 w=p+n*.02; vec2 a=peb(w,20.,.72),b=peb(w+.37,44.,.6); float rut=.5+.5*sin((p.x+fb(p,4.,3)*.25)*6.2832*3.); float tr=fb(p+.2,16.,3); return vec2(clamp(.22+n*.5+(tr-.5)*.35+rut*.08+a.x*.34*(.6+.4*a.y)+b.x*.2,0.,1.),a.x*.45*step(.86,a.y)); }
@@ -43,6 +48,7 @@ vec2 H(vec2 p){ /* x Höhe/Ton, y Maske */ float n=fb(p,8.,5);
  if(uLayer<8.5){ vec3 v=vor(p+n*.05,20.,1.); float c=1.-v.z; vec3 v2=vor(p+.4+n*.04,46.,1.); float f=pn(p,130.); return vec2(clamp(c*.4+(1.-v2.z)*.22+f*.16+n*.3,0.,1.),.45*smoothstep(.55,.9,fb(p+.1,24.,4))); }
  if(uLayer<9.5){ vec2 w=p+vec2(fb(p,9.,3),fb(p+.2,9.,3))*.07; vec3 v=vor(w,8.,1.); vec3 v2=vor(w+.21,21.,1.); float c=1.-smoothstep(.0,.07,v.x); float c2=(1.-smoothstep(.0,.06,v2.x))*.45; float k=smoothstep(.02,.2,v.x); return vec2(k*(.35+n*.55+v.y*.15)-c2*.15,clamp(c+c2*step(.5,v.y),0.,1.)); }
  if(uLayer<10.5){ vec2 q=vec2(p.x*12.,p.y*3.); float row=floor(q.x); q.y+=h1(vec2(row,3.))*3.; float fx=abs(fract(q.x)-.5),fy=abs(fract(q.y)-.5); float gap=max(smoothstep(.44,.49,fx),smoothstep(.485,.497,fy)); float id=h1(vec2(row,mod(floor(q.y),3.))); float gr=pn2(p+vec2(fb(p,6.,2)*.02,id),vec2(110.,8.)); return vec2((1.-gap)*(.4+id*.3+(gr-.5)*.5),gap); }
+#ifdef SPAET
  if(uLayer>14.5){ /* Acker und Stoppelfeld: acht Furchen je Kachel, auf den Dämmen liegen Stoppeln und Halme längs der Reihe, dazwischen Erdschollen */ vec2 w=p+(vec2(fb(p,4.,3),fb(p+.37,4.,3))-.5)*.022; float y=w.y*8.,rg=.5-.5*cos(fract(y)*6.2832),top=smoothstep(.38,.75,rg),c=peb(w,30.,.4).x*(1.-top),st=smoothstep(.6,.7,pn2(w+.2,vec2(34.,120.)))*smoothstep(.3,.5,fb(p+.6,7.,3))*top; return vec2(clamp(.16+rg*.44+n*.3+c*.2-.12*smoothstep(.62,.74,pn2(w+.21,vec2(34.,120.)))*top,0.,1.),st); }
  if(uLayer<11.5){ /* Schnee: weiche Wehen, vom Wind gelegte, abreißende Rippen mit steiler Leeseite, wenige Tritte in der Maske */ vec2 w=p+(vec2(fb(p,4.,3),fb(p+.37,4.,3))-.5)*.17; float dune=fb(w+.6,3.,4),s=fract(w.y*24.+w.x*5.+fb(p,7.,2)*1.7),rip=smoothstep(0.,.7,s)*smoothstep(1.,.82,s),br=smoothstep(.47,.64,fb(p+.21,6.,3)); return vec2(clamp(.68+(dune-.5)*1.2+(rip-.6)*.3*br+(fb(p+.11,64.,2)-.5)*.1,0.,1.),max(trail(p,vec2(.12,.2),.5,.25,11),trail(p,vec2(.7,.55),2.2,-.22,8))); }
  if(uLayer>12.5&&uLayer<13.5){ /* Dünensand: lange Wellen, darauf vom Wind gelegte Rippeln mit flacher Luv- und steiler Leeseite; sie gabeln sich und laufen in glatten Mulden aus. Maske = Schattenstrich am Leehang */ vec2 w=p+(vec2(fb(p,3.,3),fb(p+.37,3.,3))-.5)*.22; float dune=fb(w+.6,3.,4),s=fract(w.y*25.+w.x*4.+fb(p,8.,2)*1.9),br=smoothstep(.34,.56,fb(p+.21,5.,3)),rip=smoothstep(0.,.76,s)*smoothstep(1.,.88,s); float th=.05+.07*fb(p+.43,12.,2);
@@ -52,7 +58,9 @@ vec2 H(vec2 p){ /* x Höhe/Ton, y Maske */ float n=fb(p,8.,5);
   return vec2(mix((.35+.65*e)*(.42+id*.26+(n-.5)*.36+(fb(p+.3,20.,3)-.5)*.2-cr*.3),clamp(.74+(rip-.6)*.2*smoothstep(.6,.67,sd)+(n-.5)*.3,0.,1.),cov),max(cov,(1.-e)*.8)); }
  /* Eis: große ruhige Schollen, abreißende Risse als Abstandsfeld (0,5 = Kante, der Boden schärft sie), matte Lichtstreifen, einzelne Schneeschleier */
  vec2 w=p+(vec2(fb(p,5.,3),fb(p+.4,5.,3))-.5)*.05; float m1=smoothstep(.4,.62,fb(p+.23,3.,3)),m2=smoothstep(.55,.7,fb(p+.71,4.,3)); float c1=clamp(1.-vorS(w,vec2(3.,2.))/(.004+.02*m1),0.,1.),c2=clamp(1.-vorS(w+.31,vec2(7.,6.))/(.003+.034*m2),0.,1.);
- float st=smoothstep(.6,.74,pn2(p+.13,vec2(3.,34.))*.6+pn2(p+.4,vec2(2.,13.))*.4),dust=smoothstep(.56,.8,fb(p+.52,5.,4)); return vec2(clamp(.44+(fb(p+.3,3.,3)-.5)*.5+st*.3*(1.-m1*.6)+dust*.22,0.,1.),max(c1*step(.02,m1),c2*step(.02,m2)*.96)); }
+ float st=smoothstep(.6,.74,pn2(p+.13,vec2(3.,34.))*.6+pn2(p+.4,vec2(2.,13.))*.4),dust=smoothstep(.56,.8,fb(p+.52,5.,4)); return vec2(clamp(.44+(fb(p+.3,3.,3)-.5)*.5+st*.3*(1.-m1*.6)+dust*.22,0.,1.),max(c1*step(.02,m1),c2*step(.02,m2)*.96));
+#endif
+ return vec2(0.); }
 void main(){ float e=1./512.; vec2 a=H(vUv); float k=uLayer>14.5?3.:uLayer>10.5?uLayer<11.5?2.6:uLayer<12.5?1.:uLayer<13.5?2.4:3.:uLayer<.5||uLayer>6.5&&uLayer<8.5?2.2:3.2; float x=H(fract(vUv+vec2(e,0))).x-a.x,y=H(fract(vUv+vec2(0,e))).x-a.x; vec2 n=clamp(-vec2(x,y)*k*2.,-1.,1.); o=vec4(n*.5+.5,clamp(a.x,0.,1.),clamp(a.y,0.,1.)); }`;
 /** Sprites: Atlas mit 4 Spalten und SPRITE_ROWS Zeilen für Partikel im Stichstil. r = Kernglut 0..1, g = Tuschelinie 0..1, b = Ätzrauschen (Auflösen), a = Form. */
 export const SPRITE_ROWS = 6;
@@ -90,20 +98,36 @@ void main(){ vec2 g=vUv*vec2(4.,6.); float id=floor(g.x)+floor(g.y)*4.; vec2 f=f
  else { /* Seele: Kopf mit hohlen Augen, Schweif weht nach unten aus */ float y=p.y,s=clamp((.55-y)/1.5,0.,1.),cx=.2*sin(s*5.)*s,w=.44*pow(max(0.,1.-s),.75)*(1.-.16*sin(s*9.)*s),d=max(.46-length(vec2(p.x,y-.42)),y<.55&&y>-.94?w-abs(p.x-cx):-1.); v=smoothstep(0.,.025,d); k=1.-smoothstep(.03,.055,d); vec2 e=vec2(abs(p.x)-.17,y-.42); k=max(k,smoothstep(.1,.075,length(e*vec2(1.25,.85)))); k=max(k,smoothstep(.075,.05,length((p-vec2(0.,.16))*vec2(1.2,.75)))); k=max(k,step(.05,p.x-cx)*step(y,.05)*smoothstep(.5,.64,abs(fract(y*7.+p.x*2.)-.5)*2.)*.7*step(.05,d)); c=step(p.x-cx,-.04)*.6+.25; }
  v=clamp(v*edge,0.,1.); o=vec4(clamp(c,0.,1.),clamp(k,0.,1.),smoothstep(.2,.8,grain),v); }`;
 
-function quad(gl: THREE.WebGLRenderer, frag: string, uniforms: Record<string, THREE.IUniform>, rt: THREE.WebGLRenderTarget, layer = 0) {
-  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'out vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: frag.replace(/\bvarying\b/g, 'in'), uniforms, depthTest: false, depthWrite: false, toneMapped: false });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(); mesh.frustumCulled = false; s.add(mesh);
-  const old = gl.getRenderTarget(), au = gl.autoClear; gl.setRenderTarget(rt, layer); gl.render(s, new THREE.Camera()); gl.setRenderTarget(old); gl.autoClear = au; m.dispose(); mesh.geometry.dispose();
+interface Quad { scene: THREE.Scene; set(uniform: number): void; free(): void }
+const CAM = new THREE.Camera();
+function quad(frag: string): Quad {
+  const layer = { value: 0 }, m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'out vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: frag.replace(/\bvarying\b/g, 'in'), uniforms: { uLayer: layer }, depthTest: false, depthWrite: false, toneMapped: false });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), scene = new THREE.Scene(); mesh.frustumCulled = false; scene.add(mesh); return { scene, set: (v) => { layer.value = v; }, free() { m.dispose(); mesh.geometry.dispose(); } };
 }
+/** Arbeitet mit einem anderen Ziel als dem Bild und stellt danach alles zurück */
+function aside(gl: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget, layer: number, work: () => void) { const old = gl.getRenderTarget(), au = gl.autoClear; gl.setRenderTarget(rt, layer); work(); gl.setRenderTarget(old); gl.autoClear = au; }
+function once(gl: THREE.WebGLRenderer, frag: string, rt: THREE.WebGLRenderTarget) { const q = quad(frag); aside(gl, rt, 0, () => gl.render(q.scene, CAM)); q.free(); }
 const opts = { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true } as const;
-/** Bodenarten, eine Schicht je Wert von GROUND */ const GROUND_LAYERS = Object.keys(GROUND).length;
-export interface BakedTextures { detail: THREE.WebGLRenderTarget; ground: THREE.WebGLArrayRenderTarget; sprites: THREE.WebGLRenderTarget; bake(gl: THREE.WebGLRenderer): void; dispose(): void }
+/** Böden des Grundspiels und dahinter die der Etappen (GROUND ab `snow`), eine Schicht je Bodenart */ const BASE = GROUND.snow, LAYERS = STAGES_READY ? Object.keys(GROUND).length : BASE;
+type FloorSet = 'base' | 'late'; const RANGE: Record<FloorSet, [from: number, to: number]> = { base: [0, BASE], late: [BASE, LAYERS] };
+const floorGlsl = (k: FloorSet) => (k === 'late' ? GROUND_GLSL.replace(NOISE, `${NOISE}#define SPAET\n`) : GROUND_GLSL);
+export interface BakedTextures {
+  detail: THREE.WebGLRenderTarget; ground: THREE.WebGLArrayRenderTarget; sprites: THREE.WebGLRenderTarget;
+  /** Böden dieser Karte, falls sie noch fehlen. Der Titel braucht keine; das Übersetzen läuft neben dem Bild. */ floors(gl: THREE.WebGLRenderer, map: ArrayLike<number>): Steps;
+  /** nach einem Kontextverlust: alles, was schon da war */ bake(gl: THREE.WebGLRenderer): void; dispose(): void;
+}
 /** Prozedurale Texturen werden einmalig auf der GPU erzeugt (nach Kontextverlust erneut `bake` aufrufen). */
 export function createTextures(gl: THREE.WebGLRenderer): BakedTextures {
   const an = Math.min(4, gl.capabilities.getMaxAnisotropy());
-  const detail = new THREE.WebGLRenderTarget(512, 512, { ...opts, anisotropy: an }), sprites = new THREE.WebGLRenderTarget(1024, 256 * SPRITE_ROWS, { ...opts, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping }), ground = new THREE.WebGLArrayRenderTarget(512, 512, GROUND_LAYERS, { ...opts, anisotropy: an });
+  const detail = new THREE.WebGLRenderTarget(512, 512, { ...opts, anisotropy: an }), sprites = new THREE.WebGLRenderTarget(1024, 256 * SPRITE_ROWS, { ...opts, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping }), ground = new THREE.WebGLArrayRenderTarget(512, 512, LAYERS, { ...opts, anisotropy: an });
+  const have = new Set<FloorSet>();
+  function* lay(g: THREE.WebGLRenderer, k: FloorSet): Steps {
+    const q = quad(floorGlsl(k)), [from, to] = RANGE[k];
+    try { aside(g, ground, from, () => g.compile(q.scene, CAM)); yield* linked(g); for (let i = from; i < to; i++) { q.set(i); ground.texture.generateMipmaps = i === to - 1; aside(g, ground, i, () => g.render(q.scene, CAM)); yield; } have.add(k); } finally { q.free(); }
+  }
   const t: BakedTextures = { detail, ground, sprites,
-    bake(g) { quad(g, DETAIL, { uLayer: { value: 0 } }, detail); quad(g, SPRITE, { uLayer: { value: 0 } }, sprites); for (let i = 0; i < GROUND_LAYERS; i++) { ground.texture.generateMipmaps = i === GROUND_LAYERS - 1; quad(g, GROUND_GLSL, { uLayer: { value: i } }, ground, i); } },
+    *floors(g, map) { if (!have.has('base')) yield* lay(g, 'base'); if (LAYERS === BASE || have.has('late')) return; for (let i = 0; i < map.length; i++) if (map[i]! >= BASE) { yield* lay(g, 'late'); return; } },
+    bake(g) { once(g, DETAIL, detail); once(g, SPRITE, sprites); for (const k of [...have]) finishSteps(lay(g, k)); },
     dispose() { detail.dispose(); ground.dispose(); sprites.dispose(); } };
   t.bake(gl); return t;
 }

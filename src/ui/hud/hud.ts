@@ -50,9 +50,11 @@ export function createHud(ui: Ui): View {
   let slowT = SLOW, spaceT = 0, owed = STEADY, fresh = false, greeted = false, settled = false;
   /** Akteure dieses Bildes nachschlagen; false, solange die eigene Figur noch nicht da ist. */
   const sync = () => {
-    fresh = true; f.byId.clear(); f.boss = null; const st = session.state; f.seals.length = 0; for (const z of st.zones) if (isSeal(z)) f.seals.push(z); f.light = lightLine(st.zones);
-    for (const a of st.actors) { f.byId.set(a.id, a); if (a.team === 'heroes') f.mends.see(a); }
-    const me = f.byId.get(session.localId); if (!me) return false; f.me = me; f.kit = me.setup ?? app.character?.loadout ?? NO_KIT;
+    fresh = true; f.boss = null; const st = session.state, { byId } = f; f.seals.length = 0; for (const z of st.zones) if (isSeal(z)) f.seals.push(z); f.light = lightLine(st.zones);
+    for (const a of st.actors) { if (byId.get(a.id) !== a) byId.set(a.id, a); if (a.team === 'heroes') f.mends.see(a); }
+    // Geleert würde die Tabelle in jedem Bild neu wachsen; so fällt nur heraus, wer nicht mehr da ist
+    if (byId.size !== st.actors.length) for (const [id, a] of byId) if (!st.actors.includes(a)) byId.delete(id);
+    const me = byId.get(session.localId); if (!me) return false; f.me = me; f.kit = me.setup ?? app.character?.loadout ?? NO_KIT;
     const crew = app.social.party; readParty(st.actors, me.id, crew, f.party); f.away = awayMates(crew, f.party); f.eye = watch.eye(st.actors, me);
     for (const a of st.actors) if ((a.boss || a.id === st.run.bossId) && a.team === 'foes' && (!f.boss || a.id === st.run.bossId)) f.boss = a;
     if (!f.boss) for (const a of st.actors) if (a.midboss && a.team === 'foes' && (!f.boss || f.boss.dead)) f.boss = a; // Zwischengegner nur, solange kein Boss da ist

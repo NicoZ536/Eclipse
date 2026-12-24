@@ -148,6 +148,11 @@ export async function clues(speaker = false) {
     'Last auf dem Karren': { clue: { name: 'qu_load', bus: 'world' }, piece: 'sanctum', with: [] },
     'Teil des Auftrags geschafft': { clue: { name: 'qu_step', bus: 'world' }, piece: 'woods', with: [] }, 'Spur gefunden': { clue: { name: 'qu_trace', bus: 'world' }, piece: 'woods', with: [] },
     'Besucher kommt': { clue: { name: 'vi_arrive', bus: 'ally' }, piece: '', with: [] },
+    // Etappen: was man hören muss, um richtig zu handeln, gegen die Musik, die dort vorerst spielt
+    'Horn vor der Ebbe': { clue: { name: 'sea_horn_ebb', bus: 'foe' }, piece: 'sanctum', with: [] }, 'Horn vor der Flut': { clue: { name: 'sea_horn_flood', bus: 'foe' }, piece: 'sanctum', with: [] },
+    'Kette rasselt': { clue: { name: 'ch_rattle', bus: 'foe' }, piece: 'citadel', with: [{ name: 'tx_blade', bus: 'own' }] }, 'Glied gelöst': { clue: { name: 'ch_free', bus: 'foe' }, piece: 'citadel', with: [{ name: 'tx_blade', bus: 'own' }] },
+    'Pauke, vierter Schlag': { clue: { name: 'hu_kettle_low', bus: 'boss' }, piece: 'boss_fallen_guardian', with: [{ name: 'tx_blade', bus: 'own' }] }, 'Nebelglocke, großer Schlag': { clue: { name: 'sea_bell_low', bus: 'foe' }, piece: 'boss_drowned_oracle', with: [{ name: 'tx_blade', bus: 'own' }] },
+    'Handglocke der Unterstadt': { clue: { name: 'un_chime', bus: 'foe' }, piece: 'valtheris', with: [] }, 'Schneesturm zieht auf': { clue: { name: 'fr_storm', bus: 'foe' }, piece: 'valtheris', with: [] },
     'Geste: Klinge am Schild': { clue: { name: 'ge_tap', bus: 'world' }, piece: '', with: [] },
   };
   const random = Math.random; Math.random = () => 0.5; const bank = new Bank(BASE, new OfflineAudioContext(1, 1, SR)), raw = new SoundCache(BASE, new OfflineAudioContext(2, 1, SR)), SEC = 2.6, out: Record<string, { over: number; side: number; loud: number }> = {}; for (const c of Object.values((bank as any).posts) as any[]) c.maxBytes = Infinity;

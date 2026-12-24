@@ -2,6 +2,8 @@
 
 **Schalter:** `CHAPTERS_LIVE` in `src/data/pace.ts`, seit Fassung 42 `true`. Aus gleicht das Spiel Fassung 41: freie Expeditionen, bisherige Kurve, Kosten, Funde, Freischaltungen und Texte, und `story.chapters` wird nie geschrieben. An gelten Kapitel (Teil 1) und Tempo (Teil 2). Beim Entwickeln schaltet `?kapitel` das eigene Fenster ein, im fertigen Spiel nur zusammen mit `?debug`. Tests nehmen `usePace(true)` oder `withPace(true, …)`; beide Stellungen prüft `tests/pace.test.ts`.
 
+Wie es nach Kapitel 5 durch die acht Etappen weitergeht, steht mit Zahlen in `befunde/fortschritt-etappen.md`.
+
 # Teil 1: Plan für 30 Stunden (freigegeben, im Bau)
 
 Stand: Bauteil A und alle acht Auftragsarten samt Boss sind gebaut (Bauteile B, C und E), dazu alle fünf Kapitel als Daten (`src/data/chapters`), je mit drittem Grundriss, der nur in Aufträgen vorkommt.

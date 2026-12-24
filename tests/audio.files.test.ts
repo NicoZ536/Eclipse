@@ -20,6 +20,8 @@ import '../src/sim/content';
 import { KEEPER } from '../src/ui/panels/buildings/keepers';
 import type { Tone } from '../src/contracts/sim';
 import { RECIPES } from '../src/audio/synth';
+import { STAGE_NEEDED } from '../src/audio/stages';
+import * as zones from '../src/audio/zones';
 import { ARENA, LOOT_SOUND, UI_SOUND, USE_SOUND, WORLD_FX, gateSound } from '../src/audio/worldCues';
 import { giftsOf } from '../src/audio/gifts';
 import { LAID, PARTING, RISE, ZONE_LOOP, ZONE_SOUND } from '../src/audio/zones';
@@ -77,6 +79,7 @@ describe('Laute der Personen', () => {
 });
 
 describe('Klangnamen', () => {
+  /** ohne die eigenen Klänge der Etappen: Die kommen mit dem, der sie braucht (tests/audio.stages.test.ts) */ const ZONE_SOUND = Object.fromEntries(Object.entries(zones.ZONE_SOUND).filter(([, z]) => !STAGE_NEEDED.has(z.name)));
   it('jeder Name aus den Tabellen hat Datei oder Rezept', () => {
     const names = [...CORE, ...CORE_LOOPS, ...DEEP, ...RARE, ...START, ...Object.values(ARENA), ...Object.values(UI_SOUND).flat(), ...Object.values(WORLD_FX).flatMap((s) => [s[0], ...(s[2] ? [s[2]] : [])]), ...STEP_SOUNDS, 'sy_coop', ...ELEMENTS.map(impactSound).filter((n) => n !== null), ...Object.values(LOOT_SOUND), ...Object.values(USE_SOUND).filter((n) => n !== null), ...Object.values(FOE_FX).map((f) => f[0]), ...Object.values(ZONE_SOUND).flatMap((s) => [s.name, ...(s.plus ? [s.plus] : [])]), ...Object.values(ZONE_LOOP),
       ...Object.values(GEFAHR).filter((n) => n !== null), ...Object.values(BEING).map((b) => `fw_${b}`), ...Object.values(BOSS_CUES).flat().filter(Boolean), ...Object.keys(BEING).map(strikeOf), ...Object.values(MATERIAL), ...Object.values(MY_STATUS), ...Object.keys(KITS).flatMap(kitOf), ...Object.values(KIT_FX).map((f) => f.name), ...Object.values(LAUNCH).map((l) => l[0]), ...Object.values(ZONE_TICK).map((l) => l[0]),

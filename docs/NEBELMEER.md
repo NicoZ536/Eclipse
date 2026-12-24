@@ -30,7 +30,7 @@ Holz, Salz und Tang, dazu warme Signalfeuer. Kein Rot außer an Angriffen, keine
 - Kämpfe finden an Land statt. An Bord sind Angriffe, Ausweichen und Fähigkeiten gesperrt, die Gefahr liegt im Steuern.
 
 ## Ebbe und Flut
-- Ein Umlauf dauert 100 s: 50 s Ebbe, 50 s Flut. 8 s vorher kündigt ein Horn den Wechsel an, das Wasser steigt sichtbar.
+- Ein Umlauf dauert 100 s: 50 s Ebbe, 50 s Flut. 8 s vorher kündigt ein Horn den Wechsel an, das Wasser steigt sichtbar. Der Text dazu kommt nur bei der ersten Ebbe und der ersten Flut, danach nur noch für den, der bei kommender Flut auf einer Sandbank steht.
 - **Ebbe:** Sandbänke fallen trocken. Zu Fuß erreicht man Watten mit Truhen, Abkürzungen und die Nachbarinsel. Das Boot muss außen herum.
 - **Flut:** Das Boot fährt über die Bänke. Wer noch darauf steht, wird sanft an den nächsten Rand gespült (kein Schaden).
 - Prielaale sind bei Flut stark und liegen bei Ebbe auf dem Trockenen. Jeder Zwischenboss und Runa nutzen die Gezeiten, siehe unten.

@@ -147,6 +147,16 @@ export class SolidBatch {
     for (const g of geos) { m.addGeometry(g); g.dispose(); } for (let i = 0; i < cap; i++) { m.addInstance(0); m.setColorAt(i, WHITE); m.setVisibleAt(i, false); } this.rest(); this.kind = new Int16Array(cap); this.tints = new Float32Array(cap * 3).fill(1); ctx.scene.add(m);
   }
   /** Leer bleibt der erste Eintrag mit Größe 0 stehen: So zeichnet das Vorwärmen (warm.ts) den unsichtbaren Stapel wirklich */ private rest() { this.mesh.setMatrixAt(0, NONE); this.mesh.setVisibleAt(0, true); }
+  private laying: (() => void)[] | null = null;
+  /**
+   * Für Stapel, die erst im laufenden Spiel entstehen: ein Feld je Bild auf die Grafikkarte; false, sobald alles dort ist. Sonst ginge der ganze Stapel mit
+   * dem ersten sichtbaren Stück hinüber, also meist mitten im Kampf. Solange Felder fehlen, bleibt der Stoff unsichtbar: Three.js lädt dann hoch, zeichnet aber
+   * nicht. Es wählte sonst ein Programm für Netze ohne Punkte. Der letzte Schritt zeichnet den leeren Stapel einmal, damit gehen auch die Dreiecke hinüber.
+   */
+  lay(): boolean {
+    const m = this.mesh, g = m.geometry; if (!this.laying) { const all = Object.entries(g.attributes); for (const [name] of all) g.deleteAttribute(name); this.mat.visible = false; this.laying = [...all.map(([name, a]) => () => void g.setAttribute(name, a)), () => { this.mat.visible = true; }]; }
+    const next = this.laying.shift(); if (next) { next(); m.visible = true; return true; } this.laying = null; m.visible = false; return false;
+  }
   begin() { this.n = 0; this.dropped = 0; this.limit = this.cap; }
   /** Reihenfolge der Drehung: Gier (ry), Nick (rx), Roll (rz) */
   put(kind: number, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, tint: THREE.Color = WHITE, sy = s) {

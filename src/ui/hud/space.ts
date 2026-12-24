@@ -50,7 +50,7 @@ export class Space {
   /** Liegt das Feld (Mitte unten bei x, y) in einer festen Zone? */
   blocked(x: number, y: number, w: number, h: number): boolean { return this.push(x - w / 2, y - h, x + w / 2, y, false, false); }
   /** Liegt der Kreis auf einer Taste oder dem Joystick? */
-  onDisc(x: number, y: number, r: number): boolean { return this.discs.some((d) => Math.hypot(d.x - x, d.y - y) < d.r + r); }
+  onDisc(x: number, y: number, r: number): boolean { for (const d of this.discs) if (Math.hypot(d.x - x, d.y - y) < d.r + r) return true; return false; /* hundertfach je Bild: ohne Funktionsobjekt */ }
   /** Liegt der Bildpunkt im Bild? Außerhalb gilt der Randpfeil. */
   inside(p: Spot & { visible: boolean }): boolean { return p.visible && p.x > 8 && p.y > 8 && p.x < this.w - 8 && p.y < this.h - 8; }
   /** Sieht man eine Marke mit Halbmesser `r` hier nicht mehr richtig? Unter Tasten und Tafeln oder halb außerhalb. */

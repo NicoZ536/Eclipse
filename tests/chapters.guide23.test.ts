@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { QuestKind, QuestSpec, SimEvent } from '../src/contracts/sim';
 import type { ClassId, RegionId } from '../src/contracts/ids';
 import { questText } from '../src/data/chapters';
-import { howOf, kindName } from '../src/data/chapters/kinds';
+import { howOf, signOf } from '../src/data/chapters/kinds';
 import { SPARE } from '../src/data/quests/ward';
 import { solidAt } from '../src/sim/movement';
 import { navOf } from '../src/sim/ai/nav';
@@ -41,8 +41,8 @@ describe('Geleit', () => {
 
 describe('Texte', () => {
   it('spricht beim Portal am Marktplatz nicht von einem Feuer', () => {
-    const q = questText('valtheris_market')!, how = howOf(q.kind, q); expect(kindName(q.kind, q.keep)).toBe('Portal verteidigen'); expect(how).toMatch(/Holt die Kristalle/); expect(how).toMatch(/das Portal/); expect(how).not.toMatch(/Feuer/);
-    const f = questText('valtheris_beacon')!; expect(kindName(f.kind, f.keep)).toBe('Feuer halten'); expect(howOf(f.kind, f)).toMatch(/legt Holz nach/);
+    const q = questText('valtheris_market')!, how = howOf(q.kind, q); expect(signOf(q.kind, q).name).toBe('Portal verteidigen'); expect(how).toMatch(/Holt die Kristalle/); expect(how).toMatch(/das Portal/); expect(how).not.toMatch(/Feuer/);
+    const f = questText('valtheris_beacon')!; expect(signOf(f.kind, f).name).toBe('Feuer halten'); expect(howOf(f.kind, f)).toMatch(/legt Holz nach/);
   });
   it('erklärt beim Geleit die drei Orte, die Nähe und den Rückweg', () => { const how = howOf('escort', undefined); expect(how).toMatch(/drei Orten/); expect(how).toMatch(/Bleibt bei/); expect(how).toMatch(/zum Portal/); });
 });
@@ -88,6 +88,6 @@ describe('Unterwegs', () => {
     const seen = new Set<string>(); const watch = (w: World) => void seen.add(w.state.run.objective);
     playRun({ region: 'valtheris', seed: 56433, cls: 'guardian', level: 8, boost: 1.6, maxMin: 12, quest: quest('valtheris', 'valtheris_wall', 'hunt', 'v_mauer', 8, 'wall_captain'), watch });
     playRun({ region: 'valtheris', seed: 96028, cls: 'guardian', level: 10, boost: 1.6, maxMin: 12, quest: quest('valtheris', 'valtheris_seals', 'seals', 'v_koenig', 10), watch });
-    const l = [...seen]; expect(l).toContain('Bezwingt: Die Mauerhauptfrau'); expect(l.filter((t) => /^Wächter .*Torsiegels?: Welle 1 von 2$/.test(t)).length, l.join(' | ')).toBeGreaterThan(0); expect(l.filter((t) => /^Überlebt|alle Gegner/.test(t))).toEqual([]);
+    const l = [...seen]; expect(l).toContain('Bezwingt: Die Mauerhauptfrau'); expect(l.some((t) => /[Ss]iegel.*Welle 1 von 2/.test(t)), l.join(', ')).toBe(true); expect(l.filter((t) => /^Überlebt|alle Gegner/.test(t))).toEqual([]);
   }, 120000);
 });

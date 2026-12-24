@@ -1,3 +1,4 @@
+import './packs.all';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { warmDraw } from '../src/render/core/warm';
