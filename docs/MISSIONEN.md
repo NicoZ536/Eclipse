@@ -154,6 +154,26 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `cit_beast`: Der letzte Kampf findet im Schädel des Urtiers statt.
 - `cit_coal`: Der Kohleturm kippt seine Ladung auf die Angreifer.
 ### Zitadelle
+- `cit_gate`: Mit jeder zweiten Welle geht das große Tor weiter auf, und Strahlen aus Sonnenlicht fegen durch den Torhof.
+- `cit_diary`: Schlägt Ysolde das Dienstbuch auf, leuchtet das Sonnenmosaik unter der Kuppel, heilt die Helden und wirft die Verlorenen zurück.
+- `cit_master`: Vor der gefesselten Sonne reißt der Kettenmeister an der Kette. Glieder stürzen herab, und man lockt ihn darunter.
+- `cit_tower`: Stehen alle drei Winden still, rasselt die Sonnenkette durch den Schacht und wirft den ganzen Turm um.
+- `cit_anchors`: Der letzte Anker reißt sich los: Auf der Flucht schlagen hinter den Helden Trümmer ein und treffen ihre Verfolger.
+- `cit_heart`: An vier Stationen leuchtet je ein Splitter auf, und die beiden Sonnenhüter sprechen. Mit allen vieren betritt man das Auge.
+- `cit_seeds`: Aus jedem verladenen Fass fallen Samen, die sofort aufgehen: ein grüner Fleck, in dem man sich erholt.
+- `cit_iron`: Jeder Hieb versetzt die Kette in Schwingung; drei Wellen laufen durch das Glied und werfen die Gegner um.
+- `cit_clocks`: Die große Uhr läuft wieder an. Bei jedem Schlag bleibt für die Gegner drei Sekunden lang die Zeit stehen.
+- `cit_heralds`: Alle drei Boten rufen ihre Nachricht zugleich, so laut, dass es die Wachen umwirft.
+- `cit_band`: Mit jedem Musikanten kommt ein Instrument dazu: schneller laufen, heilen, und zuletzt müssen die Verlorenen tanzen.
+- `cit_beacon`: Das Tal antwortet: Mit jeder Welle geht unten ein weiteres Feuer an, und den Angreifern sinkt der Mut.
+- `cit_dark`: Am letzten Riss geht alles Licht aus. Nur an drei Kerzeninseln kämpft man noch mit voller Kraft.
+- `cit_crystals`: Zerspringt ein Kristall, schießt das verschluckte Licht heraus und springt von Kristall zu Kristall durch die Gegner.
+- `cit_poison`: Der große Kessel kocht über: Das Gift läuft hinter den Helden her und holt ihre Verfolger ein.
+- `cit_altars`: Mit jedem gefallenen Altar läutet die Kapellenglocke von selbst, und die Akolythen bringen kein Wort mehr heraus.
+- `cit_knight`: Auf der Tribüne sitzen Verlorene. Sie jubeln, wenn der Ritter verliert, und werfen Seelenlichter in die Bahn.
+- `cit_preacher`: Der Nachtprediger redet so lange, dass seine eigenen Zuhörer mitten im Kampf einschlafen.
+- `cit_prowler`: In seinem Versteck brennen Corvins gestohlene Laternen. In ihrem Licht findet der Schleicher keinen Schatten mehr.
+- `cit_lanterns`: Brennt eine Laterne, läuft das Licht von selbst den Gang entlang bis zum nächsten Ziel, eine Laterne nach der anderen.
 
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:
