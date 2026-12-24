@@ -65,7 +65,7 @@ Das ist ein kleiner Gewinn, kein Durchbruch. Der Rest verteilt sich auf viele St
 ## Prüfungen
 
 - Bildvergleich mit und ohne die Korrekturen: 28 Bilder aus Zuflucht und fünf Gebieten (Ruhe, Lauf, Kampf, Boss, Sichtfenster), größter Unterschied 0. Einziger möglicher Unterschied: Ein Fund in den ersten Augenblicken nach dem Betreten zeigt acht Bilder länger das allgemeine Modell seiner Art.
-- Volle Testsuite vor Nr. 4 grün (7256 bestanden, 6 übersprungen), danach die betroffenen Dateien und der Lauf im CI.
+- Volle Testsuite auf dem Endstand: 7257 bestanden, 6 übersprungen. CI und Serverpaket (Linux und macOS) grün.
 
 ## Nachmessen
 
