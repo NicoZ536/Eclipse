@@ -25,6 +25,7 @@ export const isSea = (w: World) => !!w.map.sea;
 
 const landings = (w: World) => w.state.interactables.filter((i) => i.kind === 'landing');
 const near = (w: World, b: Interactable) => landings(w).find((l) => { const q = w.map.sea!.landings[l.data.n as number]!; return dist(b.x, b.z, q.bx, q.bz) < REACH; });
+/** Der Nebel vor Runas Wacht ist fort */ export const seaOpen = (w: World) => (w.state.run.sea?.lit.length ?? 0) >= NEED;
 const sealed = (w: World, isle: string) => isle === 'watch' && w.state.run.sea!.lit.length < NEED;
 const tell = (w: World, text: string, tone: 'info' | 'good' | 'bad' | 'epic' = 'info') => { for (const p of w.players) w.toast(p.id, text, tone); };
 
@@ -84,7 +85,7 @@ InteractableHandlers.add('signal_fire', { canUse: (_w, i) => i.state === 1, use:
 InteractableHandlers.add('boat', {
   canUse: (_w, i) => i.state === 0,
   use(w, i, by) {
-    const lying = w.heroes.some((h) => h.downed && !h.dead), busy = fightsOf(w).some((f) => f.active && !f.done); if (lying || busy) { w.toast(by.id, lying ? 'Richtet zuerst alle auf.' : 'Nicht mitten im Kampf.', 'bad'); return; }
+    const lying = w.heroes.some((h) => h.downed && !h.dead), busy = fightsOf(w).some((f) => f.locked && f.active && !f.done) || !!w.nearest(i.x, i.z, 14, (a) => a.team === 'foes' && !a.dead && !!a.mem.alert); // wer von weit weg nur zusieht, hält niemanden auf if (lying || busy) { w.toast(by.id, lying ? 'Richtet zuerst alle auf.' : 'Nicht mitten im Kampf.', 'bad'); return; }
     board(w, i); storyAll(w, 'sea_sailed'); if (!w.mem.rowTold) { w.mem.rowTold = true; tell(w, w.players.length > 1 ? 'Rudert mit der Bewegung. Zieht ihr alle in dieselbe Richtung, fahrt ihr schneller.' : 'Rudere mit der Bewegung. Pass auf Felsen und Strudel auf.', 'info'); }
   },
 });

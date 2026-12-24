@@ -1,6 +1,6 @@
 /** Darstellung der Seefahrt: Boot, Anleger, Signalfeuer, Treibgut und Hafen. */
 import * as THREE from 'three';
-import type { InteractableKind, Interactable } from '../../../contracts/sim';
+import type { InteractableKind, Interactable, LevelMap } from '../../../contracts/sim';
 import { clamp, damp, smoothstep } from '../../../core/math';
 import { WATER_Y } from '../liquids';
 import { propGeometry } from '../../props';
@@ -39,3 +39,6 @@ export const SEA_KINDS: Partial<Record<InteractableKind, (r: Rig, i: Interactabl
   },
   harbor(r) { const m = r.solid({ tall: true }); r.part('s_harbor', 0, m); return { tint: GOLD, ring: 1.5, usable: () => true, draw() {} }; },
 };
+
+/** Muster für die Ladezeit: Welches Boot die Gruppe besitzt, weiß die Karte noch nicht. */
+export const seaSamples = (map: LevelMap): Pick<Interactable, 'kind' | 'data'>[] => (map.sea ? [1, 2, 3].map((level) => ({ kind: 'boat' as const, data: { hull: 100, crew: 0, at: 0, level } })) : []);

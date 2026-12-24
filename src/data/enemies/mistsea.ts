@@ -74,7 +74,7 @@ reg(Abilities,
     w.emit({ type: 'fx', fx: 'lure_throw', x: a.x, z: a.z, r: 0.5, element: 'spirit', x2: aimX, z2: aimZ }); if (!navOf(w).fits(aimX, aimZ, 0.3)) return; for (const z of w.state.zones) if (z.ownerId === a.id && z.look === 'lure') z.mem.done = true;
     area(w, a, { x: aimX, z: aimZ, shape: { k: 'circle', r: LURE.near }, look: 'lure', element: 'spirit', arm: 0.7, life: LURE.life, tags: ['mark'], mem: { onTick: lureTick } }); } }),
   foe('lf_whip', 'Angelhaken', 5.5, 0.7, 2.2, { anim: 'attack1', turn: 2.4, recover: 0.6, telegraph: { k: 'rect', l: 6, w: 0.9 }, hits: [{ at: 0, shape: { k: 'rect', l: 6, w: 0.9 }, damage: 0.95, knockback: -1.6, status: [{ id: 'bleed', dur: 3, chance: 0.4 }] }] }),
-  foe('lf_slip', 'Wegrutschen', 6, 0.3, 7, { anim: 'dash', aim: 'point', telegraph: null, lunge: 5, active: 0.3, recover: 0.3, tags: ['escape'] }),
+  foe('lf_slip', 'Wegrutschen', 6, 0.45, 7, { anim: 'dash', aim: 'point', telegraph: null, lunge: 5, active: 0.3, recover: 0.3, tags: ['escape'] }),
   // ---------------------------------------------------------------- Prielaal
   foe('ee_bite', 'Zuschnappen', 2.4, 0.5, 1.6, { lunge: 0.8, recover: 0.5, hits: [cone(2.8, 1.1, 1.05, { status: [wet(3)] })] }),
   foe('ee_dive', 'Abtauchen', 14, 0.5, 9, { aim: 'self', anim: 'leap', telegraph: null, move: 0, active: 0.35, recover: 0.05, onTick: ({ a, def }, t) => { a.y = -2 * Math.min(1, t / def.active); }, onEnd: ({ w, a }) => { a.y = -2; a.mem.under = w.state.time; a.shield = 0; w.status(a, 'invulnerable', 6); w.spawnZone({ look: 'eel_wake', element: 'physical', team: a.team, ownerId: a.id, followId: a.id, x: a.x, z: a.z, shape: { k: 'circle', r: 1.1 }, life: 6, tags: ['mark', 'mound'] }); } }),

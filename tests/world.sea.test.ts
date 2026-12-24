@@ -1,5 +1,6 @@
 /** Nebelmeer: Karte über viele Startwerte, Bootsfahrt, Ebbe und Flut, Signalfeuer, Ende. */
 import { describe, expect, it } from 'vitest';
+import { playRun } from './world.bot';
 import '../src/sim/content';
 import type { ClassId } from '../src/contracts/ids';
 import type { LevelMap } from '../src/contracts/sim';
@@ -72,4 +73,12 @@ describe('Signalfeuer', () => {
     const w = build(42); tame(w); run(w, 0.2); const n = w.map.sea!.landings.findIndex((l) => l.isle === 'watch'), b = boatOf(w)!, l = w.map.sea!.landings[n]!; use(w, 'boat'); b.x = l.bx; b.z = l.bz; run(w, 0.3); const at = w.state.interactables.find((i) => i.kind === 'landing' && i.data.isle === 'watch')!; expect(at.prompt).toBe('Zu dichter Nebel'); InteractableHandlers.get('landing').use(w, at, w.players[0]!); expect(b.state).toBe(1);
     const fires = w.state.interactables.filter((i) => i.kind === 'signal_fire'), level = w.mem.level as number; for (const [k, f] of fires.slice(0, 2).entries()) { expect(f.state).toBe(0); f.state = 1; InteractableHandlers.get('signal_fire').use(w, f, w.players[0]!); expect(f.state).toBe(2); expect(w.mem.level).toBe(level + k + 1); } run(w, 0.3); expect(at.prompt).toBe('Alle an Land'); const chests = w.state.interactables.filter((i) => i.kind === 'chest').length; fires[2]!.state = 1; InteractableHandlers.get('signal_fire').use(w, fires[2]!, w.players[0]!); expect(w.state.interactables.filter((i) => i.kind === 'chest').length).toBe(chests + 1); InteractableHandlers.get('landing').use(w, at, w.players[0]!); expect(b.state).toBe(0);
   });
+});
+
+describe('Ganze Läufe im Nebelmeer', () => {
+  const PARTY = ['guardian', 'soulcaller', 'arcanist', 'shade'] as const;
+  it.each([1, 2, 3, 4])('zu %i: rudern, zwei Feuer, Runas Wacht, Portal', (n) => {
+    const r = playRun({ region: 'mistsea', seed: 20 + n, party: PARTY.slice(0, n), boost: 1.8 }); expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); expect(r.w.state.run.sea!.lit.length).toBeGreaterThanOrEqual(2); expect(r.minutes).toBeGreaterThan(3); expect(r.minutes).toBeLessThan(25);
+    for (const l of r.w.players.map((p) => r.w.lootOf(p.id))) expect(l.xp).toBeGreaterThan(300);
+  }, 120000);
 });

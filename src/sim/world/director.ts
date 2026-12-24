@@ -23,7 +23,7 @@ import { isCold, updateCold } from './cold';
 import { doorObjective, updateDoors } from './doors';
 import { updateHunts } from './hunts';
 import { serveMeals } from './sea/harbor';
-import { fireFree, initSea, isSea, seaObjective, updateSea } from './sea';
+import { aboard, fireFree, initSea, isSea, seaObjective, seaOpen, updateSea } from './sea';
 const isMini = (id: string) => MINI_BOSS_IDS.includes(id as MiniBossId);
 import { initQuest, questAim, updateQuest } from './quests';
 
@@ -175,8 +175,13 @@ export function nextRoom(w: World, from: number, targets: number[]): MapRoom | n
 function guide(w: World, aim: MapRoom[]): Actor | undefined {
   const here = w.players.filter((p) => w.isAlive(p) && !p.mem.absent); if (!here.length) return leadPlayer(w, aim); const far = (p: Actor) => Math.min(Infinity, ...aim.map((r) => dist2(p.x, p.z, r.x, r.z))); return here.reduce((b, p) => (far(p) < far(b) ? p : b));
 }
+/** Auf einer Insel führt der Wegweiser wie überall von Raum zu Raum statt quer durch die Felsen. */
+function byRooms(w: World) {
+  const g = w.state.run.goal, p = w.players.find((o) => w.isAlive(o)); if (!g || !p || aboard(p)) return; const near = (q: { x: number; z: number }) => w.map.rooms.reduce((m, r) => (hypot(r.x - q.x, r.z - q.z) - r.r < hypot(m.x - q.x, m.z - q.z) - m.r ? r : m)), from = near(p), to = near(g);
+  if (from.id === to.id) return; const r = nextRoom(w, from.id, [to.id]); if (r && r.id !== to.id) w.state.run.goal = { x: r.x, z: r.z };
+}
 function updateObjective(w: World) {
-  const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active' || doorObjective(w) || (isSea(w) && seaObjective(w))) return; const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = keys.filter((r) => !run.cleared.includes(r.id));
+  const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active' || doorObjective(w)) return; if (isSea(w) && seaObjective(w)) { byRooms(w); return; } const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = seaOpen(w) ? [] : keys.filter((r) => !run.cleared.includes(r.id));
   const quest = run.quest && run.quest.kind !== 'boss' ? questAim(w) : null;
   const aim = quest ? w.map.rooms.filter((r) => quest.rooms?.includes(r.id)) : w.mem.bossDown || run.bossId ? [] : open.length ? open : boss ? [boss] : [];
   const p = (isGroup(w) ? guide(w, aim) : null) ?? w.players.find((o) => !o.dead) ?? w.map.spawn, here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; const from = w.mem.here ?? w.map.rooms.find((r) => r.type === 'start')?.id ?? 0;

@@ -16,7 +16,7 @@ import { PLACES } from '../src/ui/panels/buildings/realm';
 const HINT = /Frostkrone|Winterburg|\bEdda\b|Halvar|vereiste|Laterne|Jagdbrett|Hauptm(a|ä)nn|Hauptleute|Kettenglied/i;
 describe('Etappen ausgeschaltet', () => {
   it('Karte, Freischaltung und Archiv kennen die Frostkrone nicht', () => {
-    expect(EXPEDITION_REGIONS).not.toContain('frostcrown'); expect(PLACES).not.toContain('frostcrown'); expect(REGION_GATE).toEqual({}); expect(SPECIALS.some((s) => s.needs === 'frost_nurse')).toBe(false);
+    expect(EXPEDITION_REGIONS).not.toContain('frostcrown'); expect(PLACES).not.toContain('frostcrown'); expect(REGION_GATE).not.toHaveProperty('frostcrown'); expect(SPECIALS.some((s) => s.needs === 'frost_nurse')).toBe(false);
     const p = newProfile(); p.story.unlockedRegions = [...EXPEDITION_REGIONS]; for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'] as const) p.story.bosses[b] = 'eclipse'; updateUnlocks(p, 30); expect(p.story.unlockedRegions).not.toContain('frostcrown');
     expect(bestiary(p, true).filter((b) => HINT.test(b.def.name) || /warden|frost|rime|ice_hound|glacier|^cap_|^sol_|war_hound/.test(b.def.id)).map((b) => b.def.id)).toEqual([]); expect(loreGroups(p).some((g) => g.region === 'frostcrown' || HINT.test(g.name))).toBe(false);
   });

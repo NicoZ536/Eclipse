@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const DIR = 'src/ui/panels/stations/portraits', want = process.argv[2]?.split(','); mkdirSync(DIR, { recursive: true });
-const KEEPERS = { npc_ysolde: { yaw: 0.35 }, npc_maera: { yaw: 0.3 }, npc_corvin: { yaw: 0.35 }, npc_talla: { yaw: 0.35 }, npc_brannoc: { yaw: 0.35 }, npc_veyra: { yaw: 0.3 } };
+const KEEPERS = { npc_ysolde: { yaw: 0.35 }, npc_maera: { yaw: 0.3 }, npc_corvin: { yaw: 0.35 }, npc_talla: { yaw: 0.35 }, npc_brannoc: { yaw: 0.35 }, npc_veyra: { yaw: 0.3 }, npc_frauke: { yaw: 0.35 }, npc_onno: { yaw: 0.35 } };
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error' }); await server.listen();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), page = await browser.newPage(); let bad = 0; page.on('pageerror', (e) => { bad++; console.error(e.message); });
 await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/src/ui/dev/portraits/blank.html`);
