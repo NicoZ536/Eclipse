@@ -1,4 +1,5 @@
 /** Etappe 7 und 8 aus Sicht von jemandem, der alles davor gespielt hat: Reihenfolge der Gespräche, Regeln vor dem Schaden, ein richtiger Schluss (docs/befunde/anfaenger-etappe78.md). */
+import { DIFFICULTY_TEXT } from '../src/ui/core/format';
 import { describe, expect, it } from 'vitest';
 import { GROUND, type BossId, type RegionId } from '../src/contracts/ids';
 import type { World } from '../src/sim/World';
@@ -84,4 +85,5 @@ describe('Regeln, bevor sie wehtun', () => {
     for (let t = 0; t < 240; t++) { const i = w.inputs.get(p.id)!; i.mx = Math.floor(t / 10) % 2 ? 1 : -1; w.step(); for (const e of w.drain()) if (e.type === 'toast' && /seid ihr leise/.test(e.text)) said.push([e.text, !!foe.mem.alert]); }
     expect(said).toHaveLength(1); expect(said[0]![1]).toBe(false); const raw = giveStages(w, p), w2 = arenaWorld({ region: 'undercity', seed: 3, r: 17 }), q = hero(w2, 'guardian', 27); takeStages(w2, q, raw, 60); expect(w2.mem.noiseTold).toBe(true);
   });
+  it('Portal: Die leichteste Stufe spricht auch bei späten Gebieten nicht vom Anfang', () => { expect(DIFFICULTY_TEXT.wanderer).toMatch(/ersten Besuch/); expect(DIFFICULTY_TEXT.wanderer).not.toMatch(/Anfang/); });
 });

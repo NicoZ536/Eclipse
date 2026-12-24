@@ -1,5 +1,5 @@
 # Etappe 7 und 8 aus Spielersicht (Session S)
-Gespielt wie jemand, der alles davor geschafft hat: fünf Kapitel, Frostkrone, Türen, Jagd, Leuchtturm, Kette und Nebelmeer, mit allen älteren Gesprächen gelesen. Stand: `claude/eclipse-j-inhalte` (`f9899fcf`) mit meinem Zweig gemischt, `VITE_ETAPPEN=7` und `8`. Alle Etappen bleiben im Spiel ausgeschaltet.
+Gespielt wie jemand, der alles davor geschafft hat: fünf Kapitel, Frostkrone, Türen, Jagd, Leuchtturm, Kette und Nebelmeer, mit allen älteren Gesprächen gelesen. Stand: `claude/eclipse-j-inhalte` (`f9899fcf`, zuletzt `389a6ef0`) mit meinem Zweig gemischt, `VITE_ETAPPEN=7` und `8`. Alle Etappen bleiben im Spiel ausgeschaltet.
 
 ![Neue Hinweise und der Schluss](anfaenger-etappe78.jpg)
 
@@ -39,7 +39,7 @@ Vorher nur halb. Der Kampf gegen Albrecht und die Gespräche danach sind stark. 
 Jetzt lädt Reesa euch für den nächsten Morgen ein, und das Ziel führt ans Feuer. Dort steigt ihr mit ihr auf den Hügel, und am Ende kommt der ganze Hof nach. Beim nächsten Besuch nennt das Ziel die Aufgaben am frühen Morgen, solange dort noch welche offen sind.
 
 ## Tests
-`tests/stages78.guide.test.ts` (24) deckt Nr. 1 bis 9 ab, 20 davon scheitern auf dem alten Stand, vier sind Gegenproben für Wiederholungen. Nr. 10 ist eine Textänderung ohne Test. Zwei Prüfskripte für das Spiel zu zweit kannten die neue Reihenfolge der Etappen noch nicht und sind nachgezogen.
+`tests/stages78.guide.test.ts` (25) deckt Nr. 1 bis 10 ab, 21 davon scheitern auf dem alten Stand, vier sind Gegenproben für Wiederholungen. Zwei Prüfskripte für das Spiel zu zweit kannten die neue Reihenfolge der Etappen noch nicht und sind nachgezogen.
 
 ## Vorschläge, nicht umgesetzt
 1. **Kein sichtbares Ende.** Nach dem letzten Bild steht man wieder im Hof. Ein eigener Abspann mit Namen oder ein Bild vom Hügel wäre ein stärkerer letzter Moment.
