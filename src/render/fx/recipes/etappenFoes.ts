@@ -8,7 +8,7 @@ import type { Actor } from '../../../contracts/sim';
 import { SPR, type FxKit } from '../types';
 import { bits, cloud, drops, EIS, EISEN, flakes, GRUS, HOLZ, KOHLE, NASS, rift, SCHNEE, shreds, sparks, STAUB, STEIN, STROH, surge, WACHS, type Tone } from './doors';
 import { GISCHT, MUSCHEL, NEBEL, SCHLICK } from './sea';
-import { GLAS, LEINEN, PELZ, ROST } from './hunts';
+import { GLAS, LEINEN, PELZ, ROST, SAFT, TUCH } from './hunts';
 import { ERDE } from './under';
 import { FROST_FOES } from './frost';
 import { hasGesture } from './morningFoes';
@@ -32,6 +32,8 @@ export const FOE_MATTER: Record<string, Matter> = {
   sol_pike: m('sparks', EISEN), sol_shield: m('bits', STEIN, STAUB, 0.18), sol_crossbow: m('shreds', HOLZ, STAUB, 0.14), sol_drum: m('flakes', LEINEN, STAUB, 0.14), sol_medic: m('flakes', LEINEN, STAUB, 0.18, '#d8ff9a'), sol_hook: m('sparks', ROST), sol_sapper: m('bits', ERDE, STAUB, 0.22), war_hound: m('flakes', PELZ, STAUB, 0.12),
   // Nebelmeer
   wreck_sailor: m('drops', NASS, GISCHT, 0.2), shell_crab: m('flakes', MUSCHEL, GISCHT, 0.2), storm_gull: m('flakes', FEDER, GISCHT, 0.18, '#eef6f4'), anchor_hauler: m('bits', SCHLICK, GISCHT, 0.24), fog_singer: m('cloud', NEBEL, NEBEL, 0.16, '#cfe8ea'), lure_fisher: m('drops', NASS, NEBEL, 0.18, '#bfe8d8'), creek_eel: m('drops', SCHLICK, GISCHT, 0.24),
+  // Aufgestelltes: erscheint im eigenen Stoff
+  boat_hull: m('shreds', HOLZ, GISCHT, 0.26), war_banner: m('flakes', TUCH, STAUB, 0.22), tonic_flask: m('drops', SAFT, STAUB, 0.14),
   // Leuchtturm am Wüstenmeer
   dune_walker: m('cloud', SAND, SAND), sand_jackal: m('bits', SAND, SAND, 0.12), glass_beetle: m('flakes', GLAS, SAND, 0.18, '#dfe9fb'), mirror_bearer: m('flakes', GLAS, SAND, 0.18, '#ffe2a0'), lamp_moth: m('cloud', FALTER, SAND, 0.16, '#ffe2a0'), oil_carrier: m('drops', OEL, SAND, 0.22), tomb_guard: m('bits', STEIN, SAND, 0.26),
 };
