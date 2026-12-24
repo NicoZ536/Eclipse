@@ -31,8 +31,8 @@ async function crawl(name, open, depth = 1) {
 }
 try {
   await stock(); const title = async () => { await get(() => { const a = window.__app; if (a.screen !== 'title') a.go('title'); }); await page.waitForFunction(() => window.__app.screen === 'title'); await shut(); }, shut = async () => { for (let i = 0; i < 4; i++) { if (!(await get(() => !!document.querySelector('.window,.ask,.acc-sheet')))) return; await page.keyboard.press('Escape'); await wait(200); } };
-  await crawl('titel', title); for (const s of ['create', 'select', 'lobby']) await crawl(s, async () => { await title(); await get((x) => window.__app.go(x), s); await wait(200); });
+  await crawl('titel', title); for (const s of ['create', 'select']) await crawl(s, async () => { await title(); await get((x) => window.__app.go(x), s); await wait(200); });
   const hub = async () => { await shut(); if (!(await get(() => window.__app.screen === 'game' && window.__app.session?.state.run.phase === 'hub'))) { await get(() => { const a = window.__app; if (a.screen !== 'title') a.go('title'); }); await page.locator('.menu-entry[data-fk="Fortsetzen"]').click(); await page.waitForFunction(() => window.__app.screen === 'game' && window.__app.session?.state.run.phase === 'hub' && !window.__app.curtain?.up, null, { timeout: 60000 }); } };
-  for (const p of ['pause', 'inventory', 'character', 'map', 'settings', 'guide', 'portal', 'smithy', 'market', 'archive', 'sanctuary', 'training']) await crawl(p, async () => { await hub(); await get((x) => window.__app.emit('panel', x), p); await wait(150); });
+  for (const p of ['pause', 'inventory', 'character', 'map', 'settings', 'guide', 'friends', 'chat', 'portal', 'smithy', 'market', 'archive', 'sanctuary', 'training']) await crawl(p, async () => { await hub(); await get((x) => window.__app.emit('panel', x), p); await wait(150); });
 } catch (e) { console.log('✗', at, e.message.split('\n')[0]); }
 console.log(`${taps} Tipper, ${dead} Auffälligkeiten, ${errors.length} Seitenfehler`); await Promise.race([browser.close().then(() => server.close()), wait(4000)]); process.exit(dead || errors.length ? 1 : 0);

@@ -80,7 +80,7 @@ const fights: RoomModule[] = [
 const keys: RoomModule[] = [
   {
     // Gebetet wurde hier für ein Kind, das man nie gefunden hatte.
-    name: 'Kapelle mit dem kleinen Sarg', shape: (x) => { C.court(x, G.stone, 0.36); C.bowls(x, 2); },
+    name: 'Kapelle mit dem leeren Sarg', shape: (x) => { C.court(x, G.stone, 0.36); C.bowls(x, 2); },
     dress: (x) => { place(x, 4, C.smallCoffin); place(x, 4.2, C.pews, C.pews, C.kings); lining(x, 20, 0.5, (s, i) => C.row(s, ['pillar', 'snow_drift', 'banner_torn', null], i)); },
   },
   {

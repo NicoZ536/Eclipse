@@ -67,7 +67,7 @@ describe('Texte', () => {
     for (const n of NPCS) { for (const t of n.talks) for (const [k, s] of Object.entries(t.steps)) if (s.who === undefined) expect(s.tone, `${t.id}.${k}`).toBeTruthy(); for (const l of n.idle) expect(l.tone, l.text).toBeTruthy(); }
     for (const t of [ENDING, ENDING_AGAIN]) for (const s of Object.values(t.steps)) expect(!!s.who, s.text).toBe(!!s.tone && !!s.sound);
     for (const v of VISIONS) for (const s of Object.values(v.steps)) expect(s.tone).toBeUndefined();
-    for (const l of [...Object.values(ARRIVAL).flat(), ...Object.values(COMPANION_LINES).flatMap((c) => [...Object.values(c.arrival), c.rescue, c.hurt, c.shard])]) expect(l.tone, l.text).toBeTruthy();
+    for (const l of [...Object.values(ARRIVAL).flat(), ...Object.values(COMPANION_LINES).flatMap((c) => [...Object.values(c.arrival), c.rescue, c.hurt, c.shard, ...Object.values(c.won)])]) expect(l.tone, l.text).toBeTruthy();
     for (const b of BOSS_IDS) for (const v of ['first', 'again'] as const) for (const m of MOMENTS) for (const l of BOSS_LINES[b][v][m]) expect(l.tone, l.text).toBeTruthy();
     const { w, p } = hub(); w.drain(); openTalk(w, p.id, 'veyra'); const d = lastDialog(w.drain(), p.id)!; expect([d.who, d.tone]).toEqual(['veyra', 'happy']); openVision(w, p.id); expect(lastDialog(w.drain(), p.id)!.who).toBeUndefined();
   });
@@ -190,7 +190,7 @@ describe('Regionen und Bosse', () => {
 describe('Handlung', () => {
   /** alles Gesprochene und Geschriebene der Geschichte */
   const everything = () => [...TALKS.flatMap((t) => [t.title ?? '', ...Object.values(t.steps).flatMap((s) => [s.text, ...(s.alt ?? []).map((a) => a[1]), ...s.options.map((o) => o[0])])]), ...NPCS.flatMap((n) => n.idle.map((l) => l.text)), ...LORE.flatMap((l) => [l.title, l.text]), ...REST.map((l) => l.text), ...Object.values(ARRIVAL).flat().map((l) => l.text),
-    ...Object.values(COMPANION_LINES).flatMap((c) => [...Object.values(c.arrival), c.rescue, c.hurt, c.shard].map((l) => l.text)), ...Object.values(BOSS_LINES).flatMap((b) => [...Object.values(b.first).flat(), ...Object.values(b.again).flat()].map((l) => l.text)), ...Object.values(REGION_TEXT).flatMap((r) => Object.values(r).filter((v): v is string => typeof v === 'string')), ...Regions.all().flatMap((r) => [r.subtitle, r.desc])];
+    ...Object.values(COMPANION_LINES).flatMap((c) => [...Object.values(c.arrival), c.rescue, c.hurt, c.shard, ...Object.values(c.won)].map((l) => l.text)), ...Object.values(BOSS_LINES).flatMap((b) => [...Object.values(b.first).flat(), ...Object.values(b.again).flat()].map((l) => l.text)), ...Object.values(REGION_TEXT).flatMap((r) => Object.values(r).filter((v): v is string => typeof v === 'string')), ...Regions.all().flatMap((r) => [r.subtitle, r.desc])];
   it('enthält keine Reste der alten Fassung', () => {
     const OLD = [/\bdie zwei\b(?! (?:Siegel|Anker|Platten|Glocken|Menschen))/i, /schatten der zwei/i, /\bhaken\b/i, /zudeck|zugedeckt/i, /kein(en)? schatten/i, /göttin/i, /ein andermal erzähl|das erzähle ich (dir|euch) (später|ein andermal)/i, /nicht (einmal )?echt\b/i];
     const all = everything(); expect(all.length).toBeGreaterThan(300); for (const t of all) for (const re of OLD) expect(re.test(t), `${re}: ${t}`).toBe(false);

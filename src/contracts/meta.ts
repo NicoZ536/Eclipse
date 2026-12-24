@@ -75,7 +75,8 @@ export type QualityChoice = 'auto' | 'low' | 'medium' | 'high';
 export type TargetMode = 'smart' | 'nearest' | 'facing' | 'weakest' | 'manual';
 export type ActionId =
   | 'up' | 'down' | 'left' | 'right' | 'attack' | 'heavy' | 'guard' | 'dodge' | 'sprint' | 'ability1' | 'ability2' | 'ability3' | 'ability4'
-  | 'ultimate' | 'interact' | 'potion' | 'special' | 'inventory' | 'character' | 'map' | 'menu' | 'lockTarget' | 'ping';
+  | 'ultimate' | 'interact' | 'potion' | 'special' | 'inventory' | 'character' | 'map' | 'menu' | 'lockTarget' | 'ping'
+  | /** Fenster „Freunde“ */ 'friends' | /** Unterhaltung öffnen */ 'chat' | /** Schnellchat, solange gehalten */ 'quickchat';
 export type AudioOutput = 'speaker' | 'headphones';
 export interface SettingsSave {
   quality: QualityChoice; showFps: boolean; /** Bilder je Sekunde: so viele, wie die Anzeige kann (ohne Angabe), oder höchstens 60 */ frameRate?: 'auto' | '60';
@@ -92,6 +93,7 @@ export interface SettingsSave {
   /** Größe der Oberfläche, 1 = normal */ uiScale?: number; highContrast?: boolean;
   /** Umschalten statt Halten */ toggleGuard?: boolean; toggleSprint?: boolean;
   /** Einführungshinweise anzeigen; bereits gesehene Hinweise */ hints?: boolean; seenHints?: string[]; /** Nummer der neuesten gelesenen Patchnotes; fehlt = Stand von davor */ notesSeen?: number;
+  /** Andere Spieler in der Zuflucht zeigen; ohne Angabe ja */ showOthers?: boolean; /** Nachrichten anderer anzeigen und selbst schreiben; ohne Angabe ja */ chat?: boolean;
 }
 
 /**
@@ -99,7 +101,7 @@ export interface SettingsSave {
  * beim nächsten Laden wird er dort einmal abgerechnet und verschwindet. Nur für Läufe auf diesem Gerät; in Räumen rechnet der Spielserver ab.
  */
 export interface OpenRun extends Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown' | 'quest' | 'climb'> {
-  /** Lauf-ID */ id: string; characterId: string; savedAt: number; phase: 'active' | 'victory' | 'failed'; loot: RunPlayerLoot;
+  /** Lauf-ID */ id: string; characterId: string; savedAt: number; phase: 'active' | 'victory' | 'failed'; loot: RunPlayerLoot; /** Ticket, mit dem dieser Lauf an den Server überging; kennt der es, rechnet er ab */ handed?: string; /** Früherer Lauf mit `handed`, dessen Ausgang noch niemand erfragen konnte. Höchstens einer: Solange er offen ist, wird nichts Neues übergeben. */ earlier?: OpenRun;
 }
 
 /** Höchste Formatfassung, die dieses Spiel lesen kann: 3 = Einzelstücke und Sets mit Fundort (seit Fassung 35) */ export const SAVE_VERSION = 3;
@@ -134,7 +136,7 @@ export interface RunSummary {
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
   /** Ergebnis des Auftrags; `next` nennt, was jetzt im Kapitel ansteht */ quest?: { id: string; complete: boolean; /** Etappe geschafft */ stageUp?: boolean; next: string };
   /** Aufstieg auf der Kette: diese Höhe, die beste bisher (nach diesem Lauf), beim Tag auch dessen Höhe und Lohn */ climb?: { height: number; best: number; record: boolean; burdens: BurdenId[]; day?: string; top?: number; gift?: Partial<Record<ResourceId, number>> };
-  /** Mehrspielerlauf: alle Beteiligten nach Platz, auch man selbst */ party?: { slot: number; name: string; classId: ClassId; damage: number; revives: number; own: boolean }[];
+  /** Mehrspielerlauf: alle Beteiligten nach Platz, auch man selbst */ party?: { slot: number; name: string; classId: ClassId; damage: number; revives: number; own: boolean; /** Farbsatz seiner Figur (data/tints.ts); fehlt = 0 */ tint?: number }[];
 }
 
 /** Taten eines Beteiligten in der Abrechnung */ export type RunDeed = NonNullable<RunSummary['party']>[number];

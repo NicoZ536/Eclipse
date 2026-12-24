@@ -7,6 +7,7 @@ import type { World } from '../World';
 import { dist2 } from '../../core/math';
 import { InteractableHandlers } from '../registry';
 
+/** So viel schneller friert, wer seinen Mantel verschenkt hat */ export const FAST = 1.5;
 /** Radius der Wärme um jedes Feuer; die Darstellung zeichnet denselben Kreis */ export const WARMTH = 5;
 /** Punkte je Sekunde: eine Stufe sind 20 */ const FREEZE = 1.8, THAW = 34;
 /** So lange hält die Wärme nach dem Feuer vor */ export const WARM = 22;
@@ -55,5 +56,15 @@ export function updateCold(w: World, dt: number) {
   }
   // Am Feuer schmilzt jeder Eispanzer.
   if (w.state.tick % 6 === 0) for (const a of w.state.actors) if (a.team === 'foes' && a.mem.iced && a.shield > 0 && isWarm(w, a.x, a.z)) a.shield = Math.max(0, a.shield - a.stats.maxHp * 0.12 * dt * 6);
+}
+
+// ------------------------------------------------------------ Umzug einer Mission auf den Server (world/handover)
+/** Was von Kälte und Feuern mitkommt; die brennenden Schalen selbst stehen bei den Dingen der Karte. */
+export const giveCold = (w: World, a: Actor) => ({ cold: Math.round(a.mem.cold ?? 0), warm: Math.round((a.statuses.find((s) => s.id === 'warm')?.t ?? 0) * 10) / 10, fast: !!a.mem.coldRate, fires: w.state.run.fires ?? 0, frozen: !!w.state.run.frozen, hounds: !!w.mem.houndFriend });
+/** Geprüft übernehmen: Eine Schale anzuzünden dauert, und den Leithund gibt es nur, wo sein Ereignis vorbei ist. */
+export function takeCold(w: World, a: Actor, raw: Record<string, unknown>, time: number) {
+  const n = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0), over = (id: string) => w.state.interactables.some((i) => i.data.event === id && i.state === 2);
+  a.mem.cold = n(raw.cold, 100); show(w, a); const warm = n(raw.warm, WARM); if (warm) w.status(a, 'warm', warm); if (raw.fast === true) a.mem.coldRate = FAST;
+  const fires = Math.floor(n(raw.fires, 5 + time / 4)); if (fires) w.state.run.fires = fires; if (raw.frozen === true) w.state.run.frozen = true; if (raw.hounds === true && over('frost_hound')) w.mem.houndFriend = true;
 }
 InteractableHandlers.add('firebowl', { canUse: (_w, i) => i.state === 0, use(w, i) { setBowl(w, i, true); w.state.run.fires = (w.state.run.fires ?? 0) + 1; } });

@@ -31,5 +31,6 @@ addQuest('seals', {
     if ((w.mem.chase -= dt) > 0) return; w.mem.chase = PACK; const list = (w.mem.chasers = ((w.mem.chasers ?? []) as number[]).filter((id) => { const a = w.actor(id); return !!a && !a.dead; })), pool = Regions.get(w.state.spec.regionId).enemies.slice(0, 2);
     for (const p of w.players) if (w.isAlive(p) && list.length < HUNTERS + w.players.length * 2) list.push(...stalk(w, p, w.rng.chance(0.4) ? 'shadeling' : w.rng.weighted(pool.map((e) => ({ w: e.w, v: e.id }))), w.players.length > 2 ? 1 : 2, 9));
   },
+  finale: (w) => w.mem.chase !== undefined,
   aim(w) { return w.mem.chase === undefined ? seekAim(w, w.mem.here ?? -1) : { text: textOf(w)?.then ?? 'Lauft zum Portal', rooms: [endRoom(w).id] }; },
 });

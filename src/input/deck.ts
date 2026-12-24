@@ -1,9 +1,10 @@
+import type { UiAction } from '../contracts/app';
 import type { ActionId, SettingsSave } from '../contracts/meta';
 import { BTN } from '../contracts/sim';
 
 export type Device = 'mouse' | 'touch' | 'gamepad';
-export type MenuAction = 'inventory' | 'character' | 'map' | 'menu';
-export const MENU_ACTIONS: readonly MenuAction[] = ['inventory', 'character', 'map', 'menu'];
+export type MenuAction = Exclude<UiAction, 'quickchat' | 'interact'>;
+export const MENU_ACTIONS: readonly MenuAction[] = ['inventory', 'character', 'map', 'menu', 'friends', 'chat'];
 
 /** Kampf- und Interaktionstasten mit ihrem Bit in `PlayerInput.buttons`. */
 export const ACTION_BIT: Partial<Record<ActionId, number>> = {
@@ -17,6 +18,7 @@ export interface Deck {
   /** zuletzt benutztes Gerät */ used(d: Device): void;
   /** Kampftaste gedrückt/gelöst; berücksichtigt „Umschalten statt Halten“ */ button(bit: number, source: string, down: boolean): void;
   menu(a: MenuAction): void;
+  /** Schnellchat: Das Rad steht, solange die Taste gehalten wird */ quick(down: boolean): void;
   /** Zieltaste: antippen wechselt, halten löst */ lock(down: boolean): void;
   /** Markierung an einer Bildschirmposition, ohne Angabe am aktuellen Zielpunkt */ ping(px?: number, py?: number): void;
 }

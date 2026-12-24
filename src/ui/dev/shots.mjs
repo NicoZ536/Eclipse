@@ -11,9 +11,10 @@ import { createServer } from 'vite';
 import { readFileSync } from 'node:fs';
 import { SAFE, SCENES, SIZES } from './scenes.mjs';
 import { inspect } from './checks.mjs';
+import { fakeSocial } from './socialplugin.mjs';
 const [dir, want = 'alle', sizes = 'pc'] = process.argv.slice(2);
 // Hier gibt es keinen Dienst: Anfragen enden gleich, statt an einen fremden auf Port 8790 zu gehen. Echte Abläufe fährt live.mjs.
-const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error', plugins: [{ name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_req, res) => { res.statusCode = 503; res.end(); }); } }] }); await server.listen();
+const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error', plugins: [fakeSocial(), { name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_req, res) => { res.statusCode = 503; res.end(); }); } }] }); await server.listen();
 const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let bad = 0;

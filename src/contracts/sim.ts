@@ -256,7 +256,7 @@ export interface RunState {
   loot: Record<number, RunPlayerLoot>;
   /** Segen je Spieler (nur für diesen Lauf) */ boons: Record<number, BoonRef[]>;
   bossId: number;
-  /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
+  /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean; /** Der Boss fiel für jemanden in der Gruppe zum ersten Mal. Steht im gemeinsamen Lauf, damit alle denselben Film sehen */ firstWin?: boolean;
   /** Frostkrone: von den Helden entzündete Feuer; ist jemand ganz erfroren (Stufe 5)? */ fires?: number; frozen?: boolean;
   /** Vereiste Türen: in diesem Lauf befreite Orte, davon ohne Sturz, und wie oft ein Wärter in seine eigene Regel geriet */ doors?: DoorId[]; doorsClean?: number; tricked?: number;
   /** Jagd dieses Laufs, siehe HuntState */ hunt?: HuntState; /** gelesene Spuren */ tracks?: number; /** Jagd beendet: ein Kettenglied mehr */ hunted?: boolean; /** Aufträge dieses Laufs, je Regel höchstens einer */ jobs?: JobState[];

@@ -1,7 +1,8 @@
 # Etappe 5 „Die Kette hinauf“: Bericht
 
-Zweig: `claude/eclipse-s-kapitel45`. Der Auftrag nannte `claude/eclipse-s-kette`; freigegeben war dieser Sitzung aber nur der erste, deshalb liegt alles dort. Grundlage: `claude/eclipse-j-inhalte` und `claude/kind-ptolemy-tos089` (Fassung 39).
-Schalter: `ON.chain` in `src/data/stages.ts`, **aus**. Verbindliches Arbeitsblatt: `docs/KETTE.md`.
+Zweig: `claude/eclipse-s-kapitel45`. Der Auftrag nannte `claude/eclipse-s-kette`; freigegeben war dieser Sitzung aber nur der erste, deshalb liegt alles dort.
+Grundlage: Fassung 40 mit dem Zusammenspiel. Die Vereinigung mit den Etappen 1 bis 3 habe ich aus `claude/eclipse-r-kapitel23` übernommen, damit es nicht zwei verschiedene Auflösungen gibt; damit ist auch deren überarbeitete Frostkrone enthalten.
+Schalter: `ON.chain` in `src/data/stages.ts`, **aus**. Zum Ansehen `VITE_ETAPPEN=alle npm run dev`. Verbindliches Arbeitsblatt: `docs/KETTE.md`.
 
 ## Was es gibt
 - **Aufstieg ohne Ende:** Ring aus zwölf Plätzen (zwei Rastplätze, acht Kettenglieder, zwei Ambosse). Am Rastplatz wird die Hälfte hinter der Gruppe neu bestückt, darum gibt es weder Ladezeit noch Obergrenze. Wer heimkehrt, behält alles; wer fällt, behält seine Höhe.
@@ -11,25 +12,19 @@ Schalter: `ON.chain` in `src/data/stages.ts`, **aus**. Verbindliches Arbeitsblat
 - **Zwei Schmiede aus Brannocs Familie:** Frauke (schnell) und Arnulf (schwer), ab 20 Gliedern zusammen. Dazu zwei Gegnerarten (Kettenwurm, Flickgeselle).
 - **Sechs Fundstücke an den Rastplätzen**, sieben Seiten Arbeitsbuch, ein Bild im Feuer, Gespräche aller sechs Bewohner, acht Ziele.
 - **Oberfläche:** Ort auf beiden Reisekarten, Auswahl am Portal mit Bestmarke und Tageslohn, Höhe und Lasten unter dem Ziel, Höhe in der Abrechnung.
-- **Spielstand:** `story.climb`, freiwillig; alte Stände laden unverändert. Allein und im Raum wird gleich gebucht. Tag und Startwert setzt im Raum der Server.
+- **Spielstand:** `story.climb`, freiwillig; alte Stände laden unverändert.
+- **Zusammenspiel:** Die Gruppe bricht vom Portal aus gemeinsam auf, auch zur Kette des Tages. Ein allein begonnener Aufstieg zieht mitten im Lauf auf den Server um; Platz, Tore und Truhe leitet der Server selbst ab, und eine Höhe, für die die Zeit nicht reicht, glaubt er nicht. Wer später dazukommt, bekommt nur die Glieder, die er mit gelöst hat.
 
-## Bestenliste: vorbereitet, nicht angeschlossen
-**Das ist der offene Punkt dieser Etappe.** Schema 2 der Datenbank kommt mit dem Zusammenspiel und liegt noch auf keinem Zweig. Deshalb habe ich `MIGRATIONS` nicht angefasst. Fertig und getestet ist `server/worker/ladder.ts`:
-- zwei eigene Tabellen (`LADDER_STEP`), rein ergänzend; ein gelöschtes Konto verschwindet von selbst aus der Liste, nach 30 Tagen wird aufgeräumt;
-- es zählen nur Läufe, die der Server selbst gerechnet hat, und auch die nur, wenn Gebiet, Schwierigkeit, Tag, Startwert, Beginn und Mindestzeit zusammenpassen;
-- nach außen geht nur der Spielname, dazu Höhe und Zeit; jede Gruppe steht einmal da, auf Wunsch getrennt nach Gruppengröße.
-
-So geht es weiter, **sobald Schema 2 da ist**:
-1. `LADDER_STEP` als Schema 3 an `MIGRATIONS` anhängen.
-2. In `Booking.book` nach der Abrechnung `ladder.enter(…)` in derselben Transaktion aufrufen; `runs` liefert Gebiet, Schwierigkeit, Startwert und Beginn.
-3. `ladder.prune()` in die tägliche Aufräumarbeit, eine Abfrage `top(day, size)` für Angemeldete, Liste am Portal unter „Kette des Tages“.
-
-Läufe ohne Raum rechnet der Browser, sie kommen deshalb nicht in die Liste. Wer allein hineinwill, spielt in einem Raum mit nur einem Platz. Bis dahin zeigt das Spiel nur die eigene Bestmarke und nirgends eine leere Liste.
+## Bestenliste: angeschlossen, bringt Datenbankschema 3
+**Bitte beachten: Der nächste Stand dieses Zweigs hebt die Datenbank auf Schema 3, auch bei ausgeschalteter Etappe.** Es kommen nur zwei Tabellen dazu (`climbs`, `climbers`), nichts wird geändert; die vorige Fassung des Dienstes arbeitet danach weiter. Bringt eine andere Etappe ebenfalls einen Schritt mit, muss einer von beiden Schema 4 werden, solange noch keiner ausgeliefert ist. Am laufenden Server habe ich nichts getan.
+- Es zählen nur Läufe, die der Server **vom Aufbruch an** selbst gerechnet hat, also gemeinsame Aufbrüche vom Portal. Was allein im Browser begann und umzog, und wer erst unterwegs dazukam, zählt nicht. Beim Verbuchen prüft er zusätzlich Gebiet, Schwierigkeit, Tag, Startwert, Beginn und Mindestzeit.
+- Nach außen gehen nur Spielname, Höhe und Zeit (`GET ladder?day=`, nur angemeldet, mit Begrenzung). Ein gelöschtes Konto verschwindet von selbst, nach 30 Tagen wird aufgeräumt.
+- Anzeige am Portal unter „Kette des Tages“, nur mit Konto. Wer allein spielt, sieht seine eigene Bestmarke.
 
 ## Geprüft
 ![Zug der Kette, Arnulf, Rastplatz, Wahl der Last, Kette des Tages am Portal](etappe5.jpg)
 
-- **Tests:** ganze Suite mit eingeschaltetem Schalter gelaufen (5 215 Tests); was dabei auffiel, ist behoben und einzeln nachgeprüft. Ausgeschaltet prüft die CI den gepushten Stand. Neu sind unter anderem 60 Karten auf Erreichbarkeit, Halteringe, Bolzen und dichte Tore, beide Schmiede mit einem bis vier Spielern (festgehalten und nicht), gleiche Gegner am selben Tag, alte und beschädigte Spielstände, Raum mit Server, Schalter aus heißt nirgends sichtbar.
+- **Tests:** ganze Suite auf dem vereinten Stand mit allen Etappen eingeschaltet (5 564 Tests: 5 558 bestanden, 5 übersprungen, 1 falsche Erwartung im neuen Listentest, danach berichtigt und grün). Neu sind unter anderem 60 Karten auf Erreichbarkeit, Halteringe, Bolzen und dichte Tore, beide Schmiede mit einem bis vier Spielern (festgehalten und nicht), gleiche Gegner am selben Tag, alte und beschädigte Spielstände, gemeinsamer Aufbruch und Umzug auf den Server an jeder Stelle des Aufstiegs, Bestenliste, Schalter aus heißt nirgends sichtbar.
 - **Browser quer (852 × 393):** freier Aufstieg über die Touch-Oberfläche bis 10 Glieder mit beiden Schmieden, zwei Rastplätzen, 6 Bolzen, Heimkehr und Abrechnung. Keine Fehler. **Hochkant (393 × 852):** Kette des Tages bis 5 Glieder, Tageslohn gebucht. Keine Fehler. Kämpfe werden dabei nach echten Angriffen verkürzt. Bilder gesichtet, Werkzeug: `e2e/kette.mjs`.
 - **Bots mit üblicher Ausrüstung**, je vier Startwerte:
 
@@ -59,10 +54,9 @@ Läufe ohne Raum rechnet der Browser, sie kommen deshalb nicht in die Liste. Wer
 - **Weniger Raumbausteine:** 22 statt der geplanten 46. Der Ring wird je Runde neu bestückt, aber innerhalb eines Aufstiegs kommen nach zehn Gliedern dieselben Plätze mit anderen Gegnern und Aufgaben wieder; jeder neue Aufstieg wählt acht aus 16. Der Gesamtfaktor der Raumbausteine sinkt damit auf 3,8. Weitere Plätze sind je eine Zeile in `gen/regions/skychain.ts`.
 - **Ohne Fristsprung um Mitternacht:** Es zählt der Tag, an dem der Lauf begann.
 - **Bestehende Tests:** Einige zählten „alle Gebiete“ und setzten einen Boss am Ende voraus. Sie laufen weiter über alle Gebiete mit Boss (`BOSSED` in `tests/helpers.ts`); was auf der Kette stattdessen gilt, prüfen `tests/world.climb.*`.
-- **`claude/eclipse-m-bewohner`:** nur die Behebung von `world.hub.life` übernommen. Der Zweig enthält inzwischen auch die unfertige Unterstadt, die gehört nicht hierher.
+- **Andere Etappen:** `claude/eclipse-j-inhalte` (Wüste) und die übrigen sind nicht eingemischt; mit der Wüste gibt es rund 50 kleine Konflikte in den gemeinsamen Tabellen, meist zwei Einträge nebeneinander.
 
 ## Offen
-- Bestenliste anschließen (siehe oben).
 - Eigene Klänge: Liste in `INHALTE.md`, Abschnitt 6. Bis dahin klingen vorhandene Dateien.
 - E4 (Wüste) schiebt sich vor E5: `CHAIN_READY` dann an die neue Vorgängerin hängen. Beide Etappen erweitern die Reisekarte mit `annex`; die Kette liegt quer im Osten und hochkant ganz oben.
 - Feinabstimmung mit echten Spielern: Die Höhen oben stammen von Bots mit üblicher Ausrüstung.

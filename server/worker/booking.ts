@@ -1,3 +1,4 @@
+import { Ladder } from './ladder';
 import '../../src/sim/content';
 import { randomBytes } from 'node:crypto';
 import type { DifficultyId, EquipSlot, RegionId } from '../../src/contracts/ids';
@@ -6,6 +7,7 @@ import type { RunReceipt } from '../../src/contracts/net';
 import type { RunPlayerLoot, RunState } from '../../src/contracts/sim';
 import { equipFind } from '../../src/meta/actions';
 import { bookRun } from '../../src/meta/booking';
+import { releaseRun } from '../../src/meta/run';
 import { seedMeta } from '../../src/meta/common';
 import { inWorldOf } from '../../src/meta/worlds';
 import { seal } from '../../src/meta/saving/envelope';
@@ -26,14 +28,27 @@ interface ResultRow { run_id: string; account_id: number; character_id: string; 
 const withClaims = <T extends RunShare>(s: T, before: string | null | undefined): T => { const claimed = before ? (JSON.parse(before) as Partial<RunShare>).loot?.claimed : undefined, { claimed: _c, ...loot } = s.loot; return { ...s, loot: claimed?.length ? { ...loot, claimed } : loot }; };
 
 export class Booking {
-  constructor(private db: Db, private saves: Saves, private now: () => number = Date.now) { seedMeta(randomBytes(4).readUInt32LE()); } // Erstsieg-Beute würfelt nur der Server, nicht vorhersehbar
+  constructor(private db: Db, private saves: Saves, private now: () => number = Date.now, private ladder = new Ladder(db, now)) { seedMeta(randomBytes(4).readUInt32LE()); } // Erstsieg-Beute würfelt nur der Server, nicht vorhersehbar
   /** Beim Aufbruch: hält den Charakter jedes Spielers fest. */
-  open(r: RunStart) {
-    this.db.tx(() => {
+  open(r: RunStart) { this.db.tx(() => this.begin(r)); }
+  /** Nur innerhalb einer Transaktion rufen. */
+  private begin(r: RunStart) {
       this.db.run('INSERT INTO runs (id,region,difficulty,seed,party,started_at) VALUES (?,?,?,?,?,?)', r.id, r.region, r.difficulty, r.seed, r.players.length, this.now());
       for (const p of r.players) { if (!this.saves.profile(p.accountId).profile.characters.some((c) => c.id === p.characterId)) throw FAULT.missing(); this.db.run('INSERT INTO run_results (run_id,account_id,character_id) VALUES (?,?,?)', r.id, p.accountId, p.characterId); }
+  }
+  /**
+   * Übernimmt eine allein begonnene Mission: Eintrag anlegen und die bisherige Beute als Zwischenstand ablegen, alles oder nichts. Dieselbe Mission gilt kein
+   * zweites Mal, denn `r.id` folgt aus ihrer Kennung. Browser laden den offenen Lauf nie hoch; steht er doch im Stand, verschwindet er hier.
+   */
+  adopt(r: RunStart, from: { accountId: number; openRun: string; share: RunShare }): { rev: number } {
+    return this.db.tx(() => {
+      const { rev: have, profile, envelopeRev } = this.saves.profile(from.accountId), o = profile.openRun, mine = o?.id === from.openRun; let rev = have;
+      if (profile.lastRun === from.openRun || this.db.get('SELECT 1 x FROM runs WHERE id=?', r.id)) throw FAULT.conflict(this.saves.brief(from.accountId, have)); this.begin(r);
+      if (mine) { releaseRun(profile); const t = this.now(); profile.updatedAt = t; rev = this.saves.store(from.accountId, checkEnvelope(Buffer.from(seal(stampFormat(profile), Math.max(envelopeRev + 1, t), this.saves.mark(from.accountId), t))), 'run', null, null); }
+      this.db.run('UPDATE run_results SET payload=? WHERE run_id=? AND account_id=?', JSON.stringify(from.share), r.id, from.accountId); return { rev };
     });
   }
+  known(runId: string, accountId: number): boolean { return !!this.db.get('SELECT 1 x FROM run_results WHERE run_id=? AND account_id=?', runId, accountId); }
   /** Zwischenstand gegen Absturz und Stromausfall (etwa alle 30 s und nach jedem geräumten Raum) */
   checkpoint(runId: string, shares: { accountId: number; share: RunShare }[]) {
     this.db.tx(() => { for (const s of shares) { const r = this.row(runId, s.accountId); if (r?.state === 'open' && !(r.payload && (JSON.parse(r.payload) as KeptShare).final)) this.db.run("UPDATE run_results SET payload=? WHERE run_id=? AND account_id=? AND state='open'", JSON.stringify(withClaims(s.share, r.payload)), runId, s.accountId); } });
@@ -65,7 +80,9 @@ export class Booking {
       const summary = bookRun(profile, c, { phase, run: { ...share.run, regionId: r.region, difficulty: r.difficulty, seed: r.seed }, loot: share.loot, story: share.story, party: share.party }); profile.updatedAt = t;
       const rev = this.saves.store(accountId, checkEnvelope(Buffer.from(seal(stampFormat(profile), Math.max(envelopeRev + 1, t), this.saves.mark(accountId), t))), 'run', null, 'run');
       this.db.run("UPDATE run_results SET state='booked', payload=NULL, summary=?, rev=? WHERE run_id=? AND account_id=?", JSON.stringify(summary), rev, runId, accountId);
-      this.db.run('UPDATE runs SET ended_at=coalesce(ended_at,?), outcome=coalesce(outcome,?) WHERE id=?', t, share.outcome, runId); return this.receipt(this.row(runId, accountId)!);
+      this.db.run('UPDATE runs SET ended_at=coalesce(ended_at,?), outcome=coalesce(outcome,?) WHERE id=?', t, share.outcome, runId);
+      if (share.run.climb?.day) { const u = this.db.get<{ started_at: number }>('SELECT started_at FROM runs WHERE id=?', runId)!; this.ladder.enter({ id: runId, region: r.region, difficulty: r.difficulty, seed: r.seed, startedAt: u.started_at }, accountId, share.run); }
+      return this.receipt(this.row(runId, accountId)!);
     });
   }
   /**

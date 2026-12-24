@@ -12,7 +12,7 @@ import { fingers } from '../scenes/util.mjs';
 export { PASSWORD, soon, wait };
 export const ROOT = resolve(import.meta.dirname, '../../../..');
 const SERVICE = ['dist-server/main.mjs', 'dist-server/worker.mjs', 'dist-e2e/dienst.mjs'];
-/** Mit gezeichneter Welt läuft alles um ein Vielfaches langsamer */ const SLOW = process.env.WORLD ? 5 : 1;
+/** Mit gezeichneter Welt oder auf belegtem Rechner (GEDULD=3) läuft alles um ein Vielfaches langsamer */ const SLOW = +(process.env.GEDULD ?? (process.env.WORLD ? 5 : 1));
 /** So meldet sich das Telefon; danach richten sich Hinweise auf dem Titel und der Gerätename im Konto. */
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 
@@ -165,7 +165,7 @@ export async function openStage(bench, { flow, size, dir, note }) {
   const stage = {
     flow, size, width, height, devices: list, errors, wait,
     /** Eingriff in die Welt des ersten Raums (e2e/dienst.ts): state, calm, foe, fell, gather, end */ act: g.act,
-    /** Neues Gerät auf dem Titel. `query`: Adresse, z. B. `?koop=CODE` */
+    /** Neues Gerät auf dem Titel. `query`: Adresse, z. B. `?mit=CODE` */
     async device(name, query = '') {
       const ip = `10.0.0.${++serial}`, inset = env.SAFE === '0' ? null : SAFE[size] ?? null;
       const ctx = await bench.browser.newContext({ viewport: { width, height }, hasTouch: !!touch, isMobile: !!touch, deviceScaleFactor: +(env.DPR ?? (touch ? 1.5 : 1)), userAgent: touch ? IPHONE : undefined, extraHTTPHeaders: { 'x-forwarded-for': ip }, reducedMotion: env.REDUCED ? 'reduce' : undefined }), page = await ctx.newPage();
@@ -174,23 +174,20 @@ export async function openStage(bench, { flow, size, dir, note }) {
       page.on('response', (r) => { if (r.status() >= 500 && r.url().includes('/api/')) errors.push(`${name}: ${r.status()} ${new URL(r.url()).pathname}`); });
       const d = new Device(bench, page, { name, ip, width, height, touch: !!touch, console: lines, keep: (label) => join(dir, `${flow}-${size}-${String(++shots).padStart(2, '0')}-${label}.png`), found: (label, l) => { for (const [what, where] of l) note(`${flow} ${size} ${label} · ${what}: ${where.join(' ; ')}`); } }); list.push(d); await d.visit(query); return d;
     },
-    /** Raum mit fertigen Wanderern, [Name, Klasse] in Platzfolge; der erste führt. Kommt ohne Oberfläche aus. */
-    async room(players, level = 6) {
-      const all = await Promise.all(players.map(async ([name, cls], i) => { const d = await stage.device(name); await d.prepare(cls, { level: level + i }); return d; })), [lead, ...rest] = all;
-      await lead.app(() => { window.__app.go('lobby'); window.__app.hostCoop(); }); await lead.until(() => window.__app.lobby.status === 'waiting'); const code = await lead.app(() => window.__app.lobby.code); let n = 1;
-      for (const d of rest) { n++; await d.app((c) => { window.__app.go('lobby'); window.__app.joinCoop(c); }, code); await lead.until((k) => window.__app.lobby.players.length === k, n); } return { all, code };
+    /** Gruppe mit fertigen Wanderern, [Name, Klasse] in Platzfolge; der erste lädt per Link ein. Kommt ohne Oberfläche aus. */
+    async group(players, level = 6) {
+      const all = await Promise.all(players.map(async ([name, cls], i) => { const d = await stage.device(name); await d.prepare(cls, { level: level + i }); await d.app(() => window.__app.enterHub()); await d.world('hub'); return d; })), [lead, ...rest] = all, size = (d, n) => d.until((k) => (window.__app.social.party?.members.length ?? 1) === k, n); let n = 1;
+      for (const d of rest) { const link = await lead.app(() => window.__app.social.inviteLink()); await d.app((c) => window.__app.social.useLink(c), new URL(link).searchParams.get('mit')); n++; for (const x of all.slice(0, n)) await size(x, n); } return { all };
     },
-    /** Alle bereit; der Server führt sie in die Zuflucht. */
-    async hub(all) { for (const d of all) await d.app(() => window.__app.setReady(true)); for (const d of all) { await d.world('hub', all.length); await d.until(() => window.__app.lobby.players.every((p) => p.inWorld)); } },
-    /** Aufbruch über das Portal der Leitung, bis alle auf der Karte stehen. `calm`: ohne Gegner */
+    /** Der erste bricht am Portal auf, die anderen kommen mit; fertig, sobald alle auf der Karte stehen. `calm`: ohne Gegner */
     async depart(all, { region = 'woods', calm = true, before } = {}) {
-      const [lead] = all; await lead.app(() => window.__app.emit('panel', 'portal')); await lead.expectVisible('Aufbrechen'); await before?.(); await lead.tap('Aufbrechen'); for (const d of all) await d.world(region, all.length, 60_000); await lead.until(() => window.__app.lobby.players.every((p) => p.inWorld)); if (calm) await g.act({ do: 'calm' });
+      const [lead] = all; await lead.app(() => window.__app.emit('panel', 'portal')); await lead.expectVisible('Aufbrechen'); await before?.(); await lead.tap('Aufbrechen'); await Promise.all(all.slice(1).map((d) => d.tap(['.soc-card .btn', 'Mitkommen']))); /* zugleich: Die Frage gilt nur 20 s */ for (const d of all) await d.world(region, all.length, 60_000); if (calm) await g.act({ do: 'calm' });
     },
     async close() { for (const d of list) await d.close().catch(() => {}); await g.close(); },
     /** Bild und Zustand jedes Geräts nach einem Fehlschlag */
     async report() {
       for (const d of list) { await Promise.race([d.page.screenshot({ path: join(dir, `${flow}-${size}-fehler-${d.name}.png`), timeout: 8000 }), wait(8000)]).catch(() => {});
-        console.log(d.name, await Promise.race([wait(4000).then(() => 'antwortet nicht'), d.app(() => { const a = window.__app; return a ? JSON.stringify({ bild: a.screen, konto: [a.account.state.status, a.account.state.sync], raum: [a.lobby.status, a.lobby.role, a.lobby.phase, a.lobby.error, a.lobby.players.map((p) => `${p.name}${p.ready ? ' bereit' : ''}${p.connected ? '' : ' getrennt'}${p.inWorld ? ' in der Welt' : ''}`)], welt: a.session?.state.run.phase, meldungen: window.__live.said.slice(-5) }) : location.pathname; }).catch((e) => String(e.message).slice(0, 120))])); }
+        console.log(d.name, await Promise.race([wait(4000).then(() => 'antwortet nicht'), d.app(() => { const a = window.__app; return a ? JSON.stringify({ bild: a.screen, konto: [a.account.state.status, a.account.state.sync], gruppe: [a.social.status, a.social.waiting?.kind, ...(a.social.party?.members ?? []).map((m) => `${m.name}${m.online ? '' : ' getrennt'}${m.inRun ? ' in der Mission' : ''}`)], welt: a.session?.state.run.phase, meldungen: window.__live.said.slice(-5) }) : location.pathname; }).catch((e) => String(e.message).slice(0, 120))])); }
       console.log('Dienst', JSON.stringify(await g.act({ do: 'state' }).catch(String)).slice(0, 600), '\n' + g.log().split('\n').slice(-8).join('\n'));
     },
   }; return stage;

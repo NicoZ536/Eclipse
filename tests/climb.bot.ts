@@ -11,11 +11,11 @@ import { act } from './world.bot';
 import { spec } from './helpers';
 
 export interface Climb { w: World; height: number; minutes: number; phase: string; downs: number; stuck: string; /** Dauer je Glied in s */ pace: number[]; events: SimEvent[]; pulls: number; held: number; most: number; foes: string[][] }
-export interface ClimbOpts { seed?: number; party?: ClassId[]; companion?: 'c_guardian' | 'c_healer' | null; /** Heimkehr ab dieser Höhe */ home?: number; gear?: number; level?: number; maxMin?: number; day?: string; burdens?: boolean; /** hält sich fest */ hold?: boolean; watch?(w: World): void }
+export interface ClimbOpts { seed?: number; party?: ClassId[]; companion?: 'c_guardian' | 'c_healer' | null; /** Heimkehr ab dieser Höhe */ home?: number; gear?: number; level?: number; maxMin?: number; day?: string; burdens?: boolean; /** hält sich fest */ hold?: boolean; watch?(w: World): void; /** steigt in dieser Welt weiter, etwa nach einem Umzug */ from?: { w: World; heroes: ReturnType<typeof hero>[] } }
 export function climb(o: ClimbOpts = {}): Climb {
-  const w = new World({ ...spec('skychain', o.seed ?? 5), ...(o.day ? { climb: { day: o.day } } : {}) }), list = o.party ?? ['guardian'], heroes = list.map((c) => hero(w, c, o.level ?? CHAIN.level, o.gear ?? 1)), skip = new Set<number>(), out: Climb = { w, height: 0, minutes: 0, phase: '', downs: 0, stuck: '', pace: [], events: [], pulls: 0, held: 0, most: 0, foes: [] };
-  if (list.length === 1 && o.companion !== null) w.addCompanion(heroes[0]!.id, o.companion ?? (list[0] === 'guardian' ? 'c_healer' : 'c_guardian'), o.level ?? CHAIN.level);
-  let last = 0, since = 0, foes = new Set<string>();
+  const w = o.from?.w ?? new World({ ...spec('skychain', o.seed ?? 5), ...(o.day ? { climb: { day: o.day } } : {}) }), list = o.party ?? ['guardian'], heroes = o.from?.heroes ?? list.map((c) => hero(w, c, o.level ?? CHAIN.level, o.gear ?? 1)), skip = new Set<number>(), out: Climb = { w, height: 0, minutes: 0, phase: '', downs: 0, stuck: '', pace: [], events: [], pulls: 0, held: 0, most: 0, foes: [] };
+  if (!o.from && list.length === 1 && o.companion !== null) w.addCompanion(heroes[0]!.id, o.companion ?? (list[0] === 'guardian' ? 'c_healer' : 'c_guardian'), o.level ?? CHAIN.level);
+  let last = w.state.run.climb!.height, since = w.state.time, foes = new Set<string>();
   for (let i = 0; i < (o.maxMin ?? 30) * 3600 && w.state.run.phase === 'active'; i++) {
     const c = w.state.run.climb!;
     for (const h of heroes) {

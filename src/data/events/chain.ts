@@ -5,6 +5,7 @@ import type { World } from '../../sim/World';
 import { giveXp, runEffect, storyAll } from '../../sim/world/api';
 import { addBurden, dropBurden } from '../../sim/world/climb/burdens';
 import { TASK_TEXT, taskAt } from '../../sim/world/climb/tasks';
+import { flag } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import type { Stage } from '../../sim/world/gen/stage';
 import { BURDENS, burdenOf, LEG } from '../chain';
@@ -17,7 +18,7 @@ const spot = (s: Stage, event: string, prompt: string, radius: number) => { s.pa
 const own = (c: Ctx, text: string) => { finish(c); storyAll(c.w, `event_${c.i.data.event}`); c.w.toast(c.a.id, text, 'good'); };
 const both = (w: World, i: Interactable, text: string) => { i.state = 2; storyAll(w, `event_${i.data.event}`); for (const p of w.players) w.toast(p.id, text, 'good'); };
 function simple(id: string, name: string, prompt: string, text: string, decline: string, used: string, deals: (c: Ctx) => Deal[], place: (s: Stage) => void, radius = 1.1) {
-  addEvent({ id, name, room: 'event', weight: 3, regions: IN, place(s) { place(s); spot(s, id, prompt, radius); }, use(w, i, a) { const c = { w, a, i }; if (!spent(c, used)) offer(c, { text, deals: deals(c), decline }); }, choose(w, pid, option, i) { settle(w, pid, option, i, deals); } });
+  addEvent({ id, name, room: 'event', weight: 3, regions: IN, keep: { own: { done: flag } }, place(s) { place(s); spot(s, id, prompt, radius); }, use(w, i, a) { const c = { w, a, i }; if (!spent(c, used)) offer(c, { text, deals: deals(c), decline }); }, choose(w, pid, option, i) { settle(w, pid, option, i, deals); } });
 }
 
 // ---------------------------------------------------------------- Arnulfs Wetterbuch

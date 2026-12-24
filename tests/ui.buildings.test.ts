@@ -19,7 +19,7 @@ import { Classes, Enemies, Regions } from '../src/sim/registry';
 import { KEEPER } from '../src/ui/panels/buildings/keepers';
 import { portraitUrl } from '../src/ui/panels/stations/portrait';
 import { fitStep, fromTo, precious, someOf, toggleRarity } from '../src/ui/panels/buildings/goods';
-import { chooserText, fellows, holder, inCoop, isGuest, onServer, restText, travelText, withOthers } from '../src/ui/panels/buildings/partner';
+import { fellows, travelText } from '../src/ui/panels/buildings/partner';
 import type { Ui } from '../src/ui/core/ctx';
 
 describe('Stichel', () => {
@@ -106,29 +106,13 @@ describe('Schmiede, Händler, Training', () => {
   it('schützt auch hoch verstärkte Stücke', () => { expect(precious([{ ...item({ rarity: 'rare' }), upgrade: 8 }, { ...item({ rarity: 'rare' }), upgrade: 1 }])).toHaveLength(1); });
   it('kürzt Aufzählungen mit erkennbarem Ende', () => { expect(someOf(['A', 'B', 'C'], 2)).toBe('A, B, C'); expect(someOf(['A', 'B', 'C', 'D'], 2)).toBe('A, B und 2 weitere'); });
   it('wählt die kleinste Stufe, die passt', () => { const seen: number[] = []; expect(fitStep(4, (n) => { seen.push(n); return n >= 2; })).toBe(2); expect(seen).toEqual([0, 1, 2]); expect(fitStep(4, () => false)).toBe(4); });
-  it('unterscheidet offenen Raum, Mitspieler und Führung in beiden Welten', () => {
-    type At = { session?: string | null; role?: string | null; status?: string; players?: object[]; phase?: string }; const me = { local: true, name: 'Ich', classId: 'guardian' }, nyx = { local: false, name: 'Nyx', classId: 'shade', host: true, connected: true };
-    const at = ({ session = 'solo', role = null, status = 'connected', players = [me], phase }: At) => { const ui = { app: { session: session && { role: session, localId: 1, state: { actors: [{ kind: 'player', id: 1 }] } }, lobby: { role, status, players, phase } } } as unknown as Ui; return [inCoop(ui), withOthers(ui), isGuest(ui), onServer(ui)]; };
-    expect(at({ role: null, status: 'offline', players: [] })).toEqual([false, false, false, false]);
-    // Direktverbindung: allein im offenen Raum bleibt der Begleiter wählbar, mit Gast nicht
-    expect(at({ session: 'host', role: 'host', status: 'waiting' })).toEqual([true, false, false, false]); expect(at({ session: 'host', role: 'host', players: [me, nyx] })).toEqual([true, true, false, false]); expect(at({ session: 'client', role: 'client', players: [] })).toEqual([true, true, true, false]); expect(at({ role: 'client', status: 'failed', players: [me] })[0]).toBe(false);
-    // Spielserver: jede Sitzung heißt client, geführt wird trotzdem
-    expect(at({ session: 'client', role: 'host', phase: 'hub' })).toEqual([true, false, false, true]); expect(at({ session: 'client', role: 'host', players: [me, nyx], phase: 'hub' })).toEqual([true, true, false, true]); expect(at({ session: 'client', role: 'client', players: [me, nyx], phase: 'hub' })).toEqual([true, true, true, true]);
-    const says = (players: object[]) => chooserText({ app: { session: null, lobby: { role: 'client', players } } } as unknown as Ui); expect(says([me, nyx])).toBe('Nyx wählt das Ziel.'); expect(says([])).toBe('Die Raumleitung wählt das Ziel.');
-  });
   it('führt die Gruppe in fester Reihenfolge und nennt sie beim Namen', () => {
-    const seat = (name: string, classId: string, slot: number, connected = true) => ({ name, classId, slot, connected, level: 5, ready: true, host: !slot, local: name === 'Ich' }), body = (id: number, defId: string, name: string) => ({ id, kind: 'player', defId, name, level: 5 });
-    const app = (players: object[], actors: object[]) => ({ lobby: { players }, session: { localId: 1, state: { actors } } }) as unknown as Parameters<typeof fellows>[0], own = body(1, 'guardian', 'Ich');
-    const four = fellows(app([seat('Ich', 'guardian', 0), seat('Nyx', 'shade', 1), seat('Elowen', 'arcanist', 2, false), seat('Morwen', 'soulcaller', 3)], [own, body(4, 'soulcaller', 'Morwen'), body(3, 'arcanist', 'Elowen'), body(2, 'shade', 'Nyx')]));
-    expect(four.map((f) => f.name)).toEqual(['Nyx', 'Elowen', 'Morwen']); expect(new Set(four.map((f) => f.color)).size).toBe(3); expect(holder(four, 'arcanist')?.name).toBe('Elowen'); expect(holder(four, 'guardian')).toBeUndefined();
-    expect(travelText(four)).toBe('Nyx und Morwen reisen mit dir. Elowen ist gerade getrennt.'); expect(travelText(four.slice(0, 1))).toBe('Nyx reist mit dir.'); expect(travelText([])).toBe('Dein Partner reist mit dir.'); expect(travelText(four.map((f) => ({ ...f, connected: false })))).toBe('Nyx, Elowen und Morwen sind gerade getrennt.');
-    // Wer in der Lobby sitzt, aber noch nicht in der Welt steht, zählt mit
-    expect(fellows(app([seat('Ich', 'guardian', 0), seat('Nyx', 'shade', 1)], [own])).map((f) => f.name)).toEqual(['Nyx']); expect(restText(1)).toMatch(/Zu zweit/); expect(restText(3)).toMatch(/Gruppe/);
-  });
-  it('zählt nur Anwesende zur Reise und behält die Platzfarben', () => {
-    const seat = (name: string, classId: string, slot: number, o: object = {}) => ({ name, classId, slot, connected: true, level: 5, ready: true, host: !slot, local: name === 'Ich', ...o }), at = (o: object) => fellows({ lobby: { players: [seat('Ich', 'guardian', 0), seat('Nyx', 'shade', 1), seat('Elowen', 'arcanist', 2, o)] }, session: { localId: 1, state: { actors: [{ id: 1, kind: 'player', defId: 'guardian', name: 'Ich', level: 5 }, { id: 2, kind: 'player', defId: 'shade', name: 'Nyx', level: 5 }] } } } as unknown as Parameters<typeof fellows>[0]);
-    expect(travelText(at({ inWorld: false }))).toBe('Nyx reist mit dir. Elowen ist noch nicht am Feuer.'); expect(travelText(at({ inWorld: false }).slice(1))).toBe('Elowen ist noch nicht am Feuer.'); expect(at({ inWorld: false })[1]!.color).toBe('#9dbdf0');
-    expect(travelText(at({})), 'ohne Angabe wie bisher').toBe('Nyx und Elowen reisen mit dir.'); expect(travelText(at({ inWorld: false, connected: false }))).toBe('Nyx reist mit dir. Elowen ist gerade getrennt.');
+    const at = (...members: object[]) => fellows({ social: { party: { id: 'A', you: 'ich', members } } } as unknown as Parameters<typeof fellows>[0]), seat = (id: string, classId: string, slot: number, o: object = {}) => ({ id, name: id, hero: { name: `Held ${id}`, classId, level: 5 }, slot, tint: 0, online: true, inRun: false, ...o });
+    const four = at(seat('ich', 'guardian', 0), seat('Morwen', 'shade', 3, { tint: 1 }), seat('Nyx', 'shade', 1), seat('Elowen', 'arcanist', 2, { online: false }));
+    expect(four.map((f) => f.name)).toEqual(['Nyx', 'Elowen', 'Morwen']); expect(new Set(four.map((f) => f.color)).size, 'auch bei gleicher Klasse').toBe(3); expect(fellows({ social: { party: null } } as unknown as Parameters<typeof fellows>[0])).toEqual([]);
+    expect(travelText(four)).toBe('Nyx und Morwen werden gefragt, ob sie mitkommen. Elowen ist gerade getrennt.'); expect(travelText(four.slice(0, 1))).toBe('Nyx bekommt die Frage, ob es gemeinsam losgeht.'); expect(travelText([])).toBe(''); expect(travelText(four.map((f) => ({ ...f, connected: false })))).toBe('Nyx, Elowen und Morwen sind gerade getrennt.');
+    expect(travelText(at(seat('ich', 'guardian', 0), seat('Nyx', 'shade', 1), seat('Elowen', 'arcanist', 2, { inRun: true })))).toBe('Nyx bekommt die Frage, ob es gemeinsam losgeht. Elowen ist schon unterwegs.'); expect(travelText(at(seat('Nyx', 'shade', 1, { inRun: true, online: false })))).toBe('Nyx ist gerade getrennt.');
+    expect(at(seat('ich', 'guardian', 0), { ...seat('Neu', 'shade', 1), hero: null })[0]).toMatchObject({ classId: null, level: 0 });
   });
   it('lehrt nur, was die Simulation hält', () => {
     const s = structuredClone(hero().p.settings); s.touch.attackHold = 'repeat'; const by = (id: string, others = 0) => lessons('guardian', 'hammer', 'touch', s, others).find((l) => l.id === id)!; expect(by('heavy').how).toBe('Vom Angriff wegstreichen'); expect(by('parry').text).not.toMatch(/Rote Flächen/); expect(by('dodge').text).toMatch(/halb so lang/);

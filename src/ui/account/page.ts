@@ -52,7 +52,7 @@ function shelf<T>(ui: Ui, label: string, none: string, ask: () => Promise<Accoun
 function task(ui: Ui, label: string, busy: string, glyph: string, run: () => Promise<unknown>, o: { fk?: string; disabled?: boolean } = {}) {
   let on = false; const b = btn(ui, label, () => { if (on) return; on = true; const t = b.querySelector('span')!, sign = b.firstElementChild!, ring = loadRing(); sign.replaceWith(ring); t.textContent = busy; b.setAttribute('aria-disabled', 'true'); b.toggleAttribute('data-off', true); void run().finally(() => { on = false; ring.replaceWith(sign); t.textContent = label; b.removeAttribute('aria-disabled'); b.removeAttribute('data-off'); }); }, { icon: glyph, tone: 'quiet', ...o }); return b;
 }
-/** Nach einem Abgleich ändern sich die Fassungen auf dem Server; in einem Raum geschieht das jede Sekunde. */
+/** Nach einem Abgleich ändern sich die Fassungen auf dem Server; in Gesellschaft geschieht das jede Sekunde. */
 const FRESH_MS = 800, FRESH_GAP_MS = 5000;
 
 interface Active { el: HTMLElement; sync(): void; tick(): void; dispose(): void }
