@@ -2,6 +2,7 @@
 import { doneFlag } from '../chapters/flags';
 import { BOSS_FLAG as B, talk, type TalkDef, type TalkLine } from './types';
 import { FROST_VISION } from './frost';
+import { MORNING_VISIONS } from './morning';
 export const VISION_TITLE = 'Am Feuer';
 export const VISIONS: TalkDef[] = [
   talk('vision_rescue', { title: 'Der Überfall' }, {
@@ -40,7 +41,7 @@ export const VISIONS: TalkDef[] = [
     a: { text: 'Am Abend feiert der ganze Hof. Auf der Wiese stehen lange Tische mit Suppe, Kuchen und Tallas hartem Brot. Corvin läuft herum und verlangt von niemandem Geld.', options: [['Und was machen die anderen?', 'all']] },
     all: { text: 'Brannoc tanzt. Ysolde schreibt alles mit. Maera ist am Tisch eingeschlafen. Und Reesa schaut immer wieder nach Osten, ob die Sonne morgen auch wirklich wiederkommt.', options: [['Aufstehen.']] },
   }),
-  FROST_VISION,
+  FROST_VISION, ...MORNING_VISIONS,
 ];
 /** Ruheszenen, wenn das Feuer nichts Neues zeigt */
 export const REST: TalkLine[] = [

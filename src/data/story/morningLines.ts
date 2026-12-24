@@ -7,8 +7,8 @@ export const MORNING_LINES: Record<'house_steward' | 'cloth_weaver', { first: Bo
     first: {
       intro: [l('threat', 'Ich bin Albrecht, der Haushofmeister von Fürst Karhaz. In diesem Haus bleiben die Läden zu. Macht sie sofort wieder zu!')],
       phase2: [l('angry', 'Im Dunkeln weiß ich nicht mehr, was ich getan habe. Lasst mir das bitte!')],
-      phase3: [l('hurt', 'Es hat geschneit, und ich habe gesagt: Fahrt los, das Wetter hält! Linn saß in dem Schlitten!')],
-      death: [l('sad', 'Linn ist erfroren, weil ich mich geirrt habe. Jetzt habe ich es gesagt. Lasst die Fenster offen, ich möchte in der Sonne sitzen.')],
+      phase3: [l('hurt', 'Es hat geschneit, und ich habe gesagt: Fahrt los, das Wetter hält! Linn, die kleine Tochter des Fürsten, ist in diesem Schlitten erfroren!')],
+      death: [l('sad', 'Es war mein Fehler. Jetzt habe ich es endlich gesagt. Lasst die Fenster offen, ich möchte in der Sonne sitzen.')],
     },
     again: {
       intro: [l('sad', 'Die Kette der Sonne hat mich geweckt, und schon mache ich wieder die Läden zu. Öffnet sie, sobald ich wegsehe!'), l('threat', 'Ihr seid zurück. Ich muss die Fenster schließen, die Kette zwingt mich. Haltet mich auf!')],
