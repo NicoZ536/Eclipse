@@ -1,6 +1,6 @@
 /** Die Zuflucht lebt mit den Kapiteln auf. Jeder sieht seinen eigenen Stand, und alle laufen über denselben Hof. */
 import { describe, expect, it } from 'vitest';
-import { BUILDING_IDS, EXPEDITION_REGIONS } from '../src/contracts/ids';
+import { BUILDING_IDS, EXPEDITION_REGIONS, STORY_REGIONS } from '../src/contracts/ids';
 import type { LevelMap } from '../src/contracts/sim';
 import { newProfile } from '../src/meta/profile';
 import { homeLife, ownHome } from '../src/meta/home';
@@ -42,7 +42,8 @@ describe('Zuflucht: jeder Stand ist gleich begehbar', () => {
 describe('Zuflucht: mit jedem Kapitel zieht etwas ein', () => {
   it('mehr Leute, mehr Licht, neue Dinge', () => { const m = LIVES.map((n) => hub(2, n)), kinds = m.map((o) => new Set(o.props.filter((p) => !p.hidden).map((p) => p.kind)).size); for (let i = 1; i < 6; i++) { expect(m[i]!.folk!.length).toBeGreaterThan(m[i - 1]!.folk?.length ?? 0); expect(m[i]!.lights.length).toBeGreaterThanOrEqual(m[i - 1]!.lights.length); if (i !== 4) expect(kinds[i]!).toBeGreaterThan(kinds[i - 1]!); } });
   it('zählt Kapitel der Reihe nach und nur in der Zuflucht', () => {
-    const p = newProfile(); expect(homeLife(p)).toBe(0); EXPEDITION_REGIONS.forEach((r, i) => { p.story.bosses[Regions.get(r).boss!] = 'wanderer'; expect(homeLife(p)).toBe(i + 1); });
+    const p = newProfile(); expect(homeLife(p)).toBe(0); STORY_REGIONS.forEach((r, i) => { p.story.bosses[Regions.get(r).boss!] = 'wanderer'; expect(homeLife(p)).toBe(i + 1); });
+    /* Gebiete der Etappen sind kein Kapitel */ for (const r of EXPEDITION_REGIONS) p.story.bosses[Regions.get(r).boss!] = 'wanderer'; expect(homeLife(p)).toBe(5);
     expect(ownHome(spec('hub'), p).life).toBe(5); expect(ownHome(spec('woods'), p).life).toBeUndefined(); delete p.story.bosses[Regions.get('valtheris').boss!]; expect(homeLife(p)).toBe(1);
   });
 });

@@ -20,7 +20,11 @@ await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 
 /** Läuft in der Seite vor dem Spiel. */
 function probe() {
-  for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {};
+  const GL = WebGL2RenderingContext.prototype, C = (window.__gl = { aufrufe: 0, dreiecke: 0, setzen: 0, puffer: 0 }), tri = (m, n) => (m === 4 ? n / 3 : 0);
+  for (const [k, n] of Object.entries({ drawElements: (m, c) => tri(m, c), drawArrays: (m, _, c) => tri(m, c), drawElementsInstanced: (m, c, _t, _o, i) => tri(m, c) * i, drawArraysInstanced: (m, _, c, i) => tri(m, c) * i, drawRangeElements: (m, _s, _e, c) => tri(m, c) })) GL[k] = (...x) => { C.aufrufe++; C.dreiecke += n(...x); };
+  for (const k of ['clear', 'blitFramebuffer', 'clearBufferfv', 'clearBufferfi', 'generateMipmap']) GL[k] = () => {}; // auch sie rechnet hier der Hauptprozessor, das Spiel käme nicht über wenige Bilder je Sekunde
+  const ext = GL.getExtension; GL.getExtension = function (nm) { const e = ext.call(this, nm); if (e && nm === 'WEBGL_multi_draw') for (const k of ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']) e[k] = (m, ...x) => { C.aufrufe++; const el = /Elements/.test(k), c = el ? x[0] : x[2]; if (m === 4 && c?.length) for (const v of c) C.dreiecke += v / 3; }; return e; };
+  for (const k of ['uniform1f', 'uniform1i', 'uniform2f', 'uniform3f', 'uniform4f', 'uniform1fv', 'uniform2fv', 'uniform3fv', 'uniform4fv', 'uniformMatrix3fv', 'uniformMatrix4fv', 'useProgram', 'bindTexture', 'bindVertexArray']) { const g = GL[k]; GL[k] = function (...x) { C.setzen++; return g.apply(this, x); }; }
   const P = (window.__probe = { on: false, frames: [], cur: null, writes: 0, decodes: 0, decoded: 0 });
   const setItem = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (P.on) P.writes += v.length; return setItem.call(this, k, v); };
   const decode = BaseAudioContext.prototype.decodeAudioData; BaseAudioContext.prototype.decodeAudioData = function (...x) { const p = decode.apply(this, x); if (P.on) { P.decodes++; void p.then((b) => { P.decoded += b.length * b.numberOfChannels * 4; }, () => {}); } return p; };
@@ -30,12 +34,12 @@ function probe() {
   P.arm = (thin) => {
     const app = window.__app, draw = app.render.frame.bind(app.render); let n = 0; if (thin > 1) app.render.frame = (s, dt) => { if (n++ % thin === 0) draw(s, dt); };
     timed(app.render, 'frame', 'bild'); timed(app.render, 'handle', 'bild'); timed(app.audio, 'update', 'ton'); timed(app.audio, 'handle', 'ton'); timed(app.input, 'sample', 'eingabe'); timed(app, 'emit', 'anzeige'); timed(app, 'save', 'speichern'); timed(app, 'watchRun', 'sonst'); timed(app.store, 'save', 'speichern'); timed(app.render, 'setLevel', 'welt');
-    const frame = app.frame.bind(app); app.frame = (dt) => { P.session(); const t = performance.now(); if (P.on) P.cur = {}; frame(dt); if (P.on && P.cur) { P.frames.push({ t, ms: performance.now() - t, ...P.cur }); P.cur = null; } };
+    const frame = app.frame.bind(app); app.frame = (dt) => { P.session(); const t = performance.now(); if (P.on) P.cur = {}; frame(dt); if (P.on && P.cur) { P.frames.push({ t, ms: performance.now() - t, ...P.cur, gl: { ...C } }); P.cur = null; } };
   };
 }
 /** Spielstand eines langen Spielers: drei Charaktere mit vollem Gepäck */
 function veteran() {
-  const app = window.__app; for (const [n, c] of [['Torvald', 'guardian'], ['Elowen', 'arcanist'], ['Nyxa', 'shade']]) app.createCharacter(n, c); const p = app.profile; p.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
+  const app = window.__app; for (const [n, c] of [['Torvald', 'guardian'], ['Elowen', 'arcanist'], ['Nyxa', 'shade']]) app.createCharacter(n, c); const p = app.profile; p.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown'];
   for (const c of p.characters) { c.level = 16; for (let i = 0; i < 90; i++) c.inventory.push({ id: `${c.id}-${i}`, base: 'g_plate', slot: ['weapon', 'chest', 'ring'][i % 3], name: `Beinernes Erbstück der Dämmerung ${i}`, rarity: 'rare', itemLevel: 14, icon: 'ring', affixes: [{ id: 'crit', stat: 'critChance', value: 0.034 }, { id: 'hp', stat: 'maxHp', value: 41 }, { id: 'power', stat: 'power', value: 7.2 }, { id: 'cdr', stat: 'cdr', value: 0.05 }], upgrade: 2, value: 140, locked: false }); }
   p.activeCharacter = p.characters[0].id;
 }
@@ -74,8 +78,16 @@ async function trace(work) {
   const list = []; const add = (e) => list.push(...e.value); cdp.on('Tracing.dataCollected', add); await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: ['-*', 'devtools.timeline', 'v8', 'blink.user_timing', 'disabled-by-default-devtools.timeline'] } });
   await work(); const end = new Promise((ok) => cdp.once('Tracing.tracingComplete', ok)); await cdp.send('Tracing.end'); await end; cdp.off('Tracing.dataCollected', add); return list;
 }
+/** `--anzeige`: Wer schreibt wie oft in die Oberfläche? Zahl der Änderungen je Bild und Element, dazu die Ereignisse des Browsers einzeln. */
+const WATCH = a.includes('--anzeige'), watch = () => {
+  const W = (window.__writes = {}), name = (n) => { const e = n.nodeType === 1 ? n : n.parentElement; return e ? `${e.tagName.toLowerCase()}.${(e.getAttribute('class') ?? '').split(' ').slice(0, 2).join('.')} < ${(e.parentElement?.getAttribute('class') ?? '').split(' ')[0]}` : '?'; };
+  window.__watcher = new MutationObserver((l) => { for (const m of l) { const k = `${m.attributeName ?? m.type} ${name(m.target)}`; W[k] = (W[k] ?? 0) + 1; } }); window.__watcher.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+  for (const k of ['drawImage', 'fill', 'stroke', 'clearRect', 'fillRect', 'fillText']) { const p = CanvasRenderingContext2D.prototype, f = p[k]; p[k] = function (...x) { const n = `canvas.${k} ${name(this.canvas)}`; W[n] = (W[n] ?? 0) + 1; return f.apply(this, x); }; }
+};
 const q = (l, p) => { const s = [...l].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * p))] : 0; }, r1 = (v) => Math.round(v * 10) / 10, sum = (l) => l.reduce((x, y) => x + y, 0);
 async function measure(name) {
+  if (opt('dazu')) await page.evaluate(opt('dazu')); // Gegenprobe: etwas abschalten und den Unterschied messen
+  if (WATCH) await page.evaluate(watch);
   await page.waitForTimeout(+opt('vorlauf', '2') * 1000); await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW }); await page.waitForTimeout(1200);
   if (profile === name) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await cdp.send('Profiler.start'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 8192, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); }
   let heap; const used = async () => (await cdp.send('Runtime.getHeapUsage')).usedSize;
@@ -84,6 +96,7 @@ async function measure(name) {
   const d = await page.evaluate(() => { const { frames, writes, zero, decodes, decoded } = window.__probe; return { frames, writes, zero, decodes, decoded }; }); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   // Rechenzeit des Fadens (`tdur`) statt Uhrzeit: Fremde Last auf dem Rechner zählt dann nicht mit
   const mark = ev.find((e) => e.name === 'messung'), till = ev.find((e) => e.name === 'messung_ende').ts, tid = mark.tid, /* nur das Messfenster: die Aufzeichnung läuft länger */ near = ev.filter((e) => e.tid === tid && e.pid === mark.pid && e.ph === 'X' && e.ts >= mark.ts && e.ts < till).sort((x, y) => x.ts - y.ts), cost = (e) => (e.tdur ?? e.dur) / 1000, clock = (e) => (e.ts - mark.ts) / 1000 + d.zero;
+  if (profile === name) await writeFile(opt('ziel', '.') + `/${name}.bilder.json`, JSON.stringify({ ab: mark.ts, null: d.zero, bilder: d.frames })); // dieselbe Uhr wie im Profil: So lassen sich die teuren Bilder einzeln nachschlagen
   const per = {}, gc = [], n = d.frames.length || 1, js = near.filter((e) => e.name === 'FireAnimationFrame'), all = js.map(cost).filter((v) => v > 0.05); let forced = 0, garbage = 0, last = heap[0], layouts = 0, k = 0;
   for (const e of near) {
     const part = EVENTS[e.name]; if (!part) continue; per[part] = (per[part] ?? 0) + cost(e);
@@ -91,12 +104,19 @@ async function measure(name) {
     if (part === 'gc') { gc.push(cost(e)); const b = e.args?.usedHeapSizeBefore; if (b > last) garbage += b - last; last = e.args?.usedHeapSizeAfter ?? last; }
   }
   if (heap[1] > last) garbage += heap[1] - last; // Rest seit der letzten Sammelpause
-  const parts = {}; for (const f of d.frames) for (const k in f) if (k !== 't' && k !== 'ms') (parts[k] ??= []).push(f[k]);
+  const parts = {}; for (const f of d.frames) for (const k in f) if (k !== 't' && k !== 'ms' && k !== 'gl') (parts[k] ??= []).push(f[k]);
   const own = d.frames.map((f) => f.ms - (f.bild ?? 0)), tasks = near.filter((e) => e.name === 'RunTask' && cost(e) > 50).sort((x, y) => cost(y) - cost(x));
-  const why = (e) => { const t = clock(e), f = d.frames.find((x) => x.t >= t - 0.5 && x.t < t + e.dur / 1000), inner = {}; for (const x of near) if (x.ts >= e.ts && x.ts < e.ts + e.dur && x !== e && cost(x) > 8 && !/RunTask|FireAnimationFrame|FunctionCall/.test(x.name)) inner[x.name] = Math.round((inner[x.name] ?? 0) + cost(x)); return { ms: Math.round(cost(e)), ...(f ? Object.fromEntries(Object.entries(f).filter(([k, v]) => k !== 't' && k !== 'ms' && v > 6).map(([k, v]) => [k, Math.round(v)])) : { außerhalb: true }), ...inner }; };
-  const out = { szene: name, bilder: n, rechenzeit: { p50: r1(q(all, 0.5)), p95: r1(q(all, 0.95)), p99: r1(q(all, 0.99)), max: r1(Math.max(0, ...all)) }, ohneBild: { p50: r1(q(own, 0.5)), p95: r1(q(own, 0.95)), p99: r1(q(own, 0.99)), max: r1(Math.max(0, ...own)) },
+  const why = (e) => { const t = clock(e), f = d.frames.find((x) => x.t >= t - 0.5 && x.t < t + e.dur / 1000), inner = {}; for (const x of near) if (x.ts >= e.ts && x.ts < e.ts + e.dur && x !== e && cost(x) > 8 && !/RunTask|FireAnimationFrame|FunctionCall/.test(x.name)) inner[x.name] = Math.round((inner[x.name] ?? 0) + cost(x)); return { ms: Math.round(cost(e)), ...(f ? Object.fromEntries(Object.entries(f).filter(([k, v]) => k !== 't' && k !== 'ms' && k !== 'gl' && v > 6).map(([k, v]) => [k, Math.round(v)])) : { außerhalb: true }), ...inner }; };
+  const gl = {}; if (n > 1) for (const k in d.frames[0].gl) gl[k] = Math.round((d.frames[n - 1].gl[k] - d.frames[0].gl[k]) / (n - 1));
+  if (WATCH) {
+    const kinds = {}; for (const e of near) if (EVENTS[e.name]) { const k = (kinds[e.name] ??= [0, 0]); k[0]++; k[1] += cost(e); }
+    console.log('Browser je Bild (Zahl, ms):', Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, v.map((x) => +(x / n).toFixed(3))]))); const w = await page.evaluate(() => window.__writes);
+    console.log('Änderungen je Bild:\n' + Object.entries(w).sort((x, y) => y[1] - x[1]).slice(0, 45).map(([k, v]) => `  ${(v / n).toFixed(2)}  ${k}`).join('\n'));
+  }
+  const out = { szene: name, bilder: n, zeichnen: gl, rechenzeit: { p50: r1(q(all, 0.5)), p95: r1(q(all, 0.95)), p99: r1(q(all, 0.99)), max: r1(Math.max(0, ...all)) }, ohneBild: { p50: r1(q(own, 0.5)), p95: r1(q(own, 0.95)), p99: r1(q(own, 0.99)), max: r1(Math.max(0, ...own)) },
     teile: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, { mittel: +(sum(v) / n).toFixed(2), p99: r1(q([...v, ...Array(Math.max(0, n - v.length)).fill(0)], 0.99)), max: r1(Math.max(...v)) }])),
     jeBild: Object.fromEntries(Object.entries(per).map(([k, v]) => [k, +(v / n).toFixed(2)])), layouts: +(layouts / n).toFixed(2), erzwungen: +(forced / n).toFixed(2), muellMBjeS: garbage > 0 ? r1(garbage / SEC / 1e6) : null, sammelpausen: { zahl: gc.length, max: r1(Math.max(0, ...gc)) }, geschriebenKB: r1(d.writes / 1024), klaengeDekodiert: { zahl: d.decodes, MB: r1(d.decoded / 1e6) }, lang: { zahl: tasks.length, ursachen: tasks.slice(0, 6).map(why) } };
+  if (opt('danach')) console.log('danach:', await page.evaluate(opt('danach')));
   if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); out.ebenen = await layers(); return out;
 }
 /** Fläche der zusammengesetzten Ebenen über dem Spielbild, in Bildschirmgrößen */

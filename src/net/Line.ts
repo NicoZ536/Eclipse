@@ -14,6 +14,7 @@ export interface LineHooks {
   /** Freunde, Gruppe, Zuflucht, Chat, Übergabe */ heard(m: SocialServerMsg): void;
   /** Eine neue Welt ist da */ world(s: ClientSession): void;
   /** Der Platz in der Mission ist weg. `booked`: Eine Abrechnung kommt noch nach. */ gone(reason: LeaveReason | 'lost', message: string, booked: boolean): void;
+  /** Der Gang in das zweite Gebiet blieb zu */ stay?(): void;
   /** Abrechnung; kann mehrfach kommen. `here`: Sie gehört zur Welt, die gerade gezeigt wird */ booked(r: RunReceipt, here: boolean): void;
   /** Der Server hat einen Fund doch noch angelegt, obwohl hier schon niemand mehr wartete */ wornLate(uid: string, rev: number): void;
   /** Dorthin geht es wohl gleich */ aimed?(m: Extract<RoomServerMsg, { t: 'aim' }>): void;
@@ -111,6 +112,7 @@ export class Line {
       case 'booked': { const here = this.ended; if (here) this.vacate(); this.h.booked(m.receipt, here); if (here) this.h.changed(); return; }
       case 'worn': if (this.wearing?.uid === m.uid) this.wearing.done(m); else if (m.ok && m.rev) this.h.wornLate(m.uid, m.rev); return;
       case 'notice': return this.h.toast(m.text, m.tone);
+      case 'stay': return this.h.stay?.();
       case 'draining': this.draining = m.v; return this.h.changed();
       case 'aim': return this.h.aimed?.(m);
       case 'refuse': return this.refused(m.code, m.message);

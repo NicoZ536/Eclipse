@@ -11,7 +11,7 @@ import { leanAmount } from '../src/ui/panels/buildings/altar';
 import { rose } from '../src/ui/panels/stations/art/chapel';
 import { asPage, bestiary, collectLore, familyOf, loreGroups, rankOf, roleOf, synergyCues, traitsOf, visions } from '../src/ui/panels/buildings/library';
 import { difficultyNotes, judge, startRegion, twoLines } from '../src/ui/panels/buildings/travel';
-import { legPoints, realmSvg, ROUTE, TALL, trailSvg, WIDE } from '../src/ui/panels/buildings/realm';
+import { BRANCH, legPoints, marchTo, PLACES, realmSvg, ROUTE, TALL, trailSvg, WIDE } from '../src/ui/panels/buildings/realm';
 import { chainLength, finisher, lessons } from '../src/ui/panels/buildings/lessons';
 import { INK } from '../src/ui/icons/engraving';
 import { nightInk, vignetteSvg } from '../src/ui/panels/buildings/vignettes';
@@ -34,16 +34,31 @@ describe('Stichel', () => {
 describe('Reisekarte', () => {
   it('zeichnet offene Gebiete und lässt verschlossene weiß', () => {
     for (const l of [WIDE, TALL]) {
-      const none = { beaten: [], miles: [] }, land = [realmSvg(l, ['woods']), realmSvg(l, EXPEDITION_REGIONS)]; expect(land.join('')).not.toMatch(/NaN|undefined/); expect(land.map((s) => s.match(/opacity="\.46"/g)?.length ?? 0), 'verschlossene Gebiete bleiben blasse Zeichnungen').toEqual([4, 0]);
+      const none = { beaten: [], miles: [] }, land = [realmSvg(l, ['woods']), realmSvg(l, EXPEDITION_REGIONS)]; expect(land.join('')).not.toMatch(/NaN|undefined/); expect(land.map((s) => s.match(/opacity="\.46"/g)?.length ?? 0), 'verschlossene Gebiete bleiben blasse Zeichnungen').toEqual([EXPEDITION_REGIONS.length - 1, 0]);
       const few = trailSvg(l, { ...none, open: ['woods'], target: 'woods' }), all = trailSvg(l, { ...none, open: EXPEDITION_REGIONS, target: 'citadel' }); expect(all.length).toBeGreaterThan(few.length * 1.5); expect(few + all).not.toMatch(/NaN|undefined/); expect(few.match(/class="march/g)).toHaveLength(1); expect(all.match(/class="march/g)).toHaveLength(5); }
   });
-  it('hält Orte und Wege im Blatt', () => { for (const l of [WIDE, TALL]) for (const r of ROUTE) { const p = l.places[r]; expect(p.x).toBeGreaterThan(0); expect(p.y).toBeLessThan(l.h - 40); for (const [x, y] of legPoints(l, r)) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(l.w); expect(y).toBeLessThan(l.h); } } });
+  it('hält Orte und Wege im Blatt', () => { for (const l of [WIDE, TALL]) for (const r of PLACES) { const p = l.places[r]; expect(p.x).toBeGreaterThan(0); expect(p.y).toBeLessThan(l.h - 40); for (const [x, y] of legPoints(l, r)) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(l.w); expect(y).toBeLessThan(l.h); } } });
   it('schätzt Gefahr und Schwierigkeit ein', () => {
     expect([judge(10, 5), judge(6, 6), judge(3, 6), judge(1, 12)].map((x) => x.tone)).toEqual(['easy', 'fair', 'hard', 'deadly']);
     expect(difficultyNotes(DIFFICULTY.veteran)).toEqual(['+50 % Leben', '+35 % Schaden', '+50 % Beute']); expect(difficultyNotes(DIFFICULTY.wanderer)).toHaveLength(1);
     expect(twoLines('Die Ruinen von Valtheris')).toEqual(['Die Ruinen', 'von Valtheris']); expect(twoLines('Die Aschelande')).toHaveLength(1);
   });
-  it('zeichnet jedes Gebiet auch für dunkle Tafeln', () => { for (const r of ROUTE) { const s = vignetteSvg(r, true); expect(s).not.toContain(INK); expect(s).not.toMatch(/NaN|undefined/); } expect(nightInk('fill="#44e6cf"')).toContain('#44e6cf'); expect(nightInk('#c4b48b55')).toMatch(/^#[0-9a-f]{6}55$/); });
+  it('führt Nebengebiete als Abzweig: Der Zug zur Frostkrone geht über die Zitadelle hinaus', () => {
+    expect(PLACES).toHaveLength(EXPEDITION_REGIONS.length + 1); expect(ROUTE).not.toContain('frostcrown'); expect(BRANCH.frostcrown).toBe('citadel'); expect(marchTo('frostcrown')).toEqual(['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown']); expect(marchTo('citadel')).toEqual(ROUTE.slice(1));
+    for (const l of [WIDE, TALL]) { const leg = legPoints(l, 'frostcrown'), a = l.places.citadel; expect(Math.hypot(leg[0]![0] - a.x, leg[0]![1] - a.y)).toBeLessThan(85); expect(trailSvg(l, { open: EXPEDITION_REGIONS, beaten: [], target: 'frostcrown', miles: [] }).match(/class="march/g)).toHaveLength(6); }
+  });
+  it('setzt die Nebengebiete so, dass sie nichts überdecken', () => {
+    const side = (a: string, b: string) => a in BRANCH || b in BRANCH;
+    // halbe Breite und Höhe der Zeichnung
+    const size: Record<string, [number, number]> = { hub: [54, 82], woods: [104, 132], valtheris: [100, 122], sanctum: [94, 136], ashlands: [104, 156], citadel: [98, 122], frostcrown: [86, 148], lightsands: [96, 138], skychain: [94, 158], mistsea: [100, 130], morningland: [104, 138], undercity: [112, 118] };
+    for (const l of [WIDE, TALL]) { const rect = PLACES.map((r) => { const p = l.places[r], [w, h] = size[r]!; return { r, x0: p.x - w! * p.k, x1: p.x + w! * p.k, y0: p.y - h! * p.k, y1: p.y + 8 }; }); rect.forEach((a, i) => rect.slice(i + 1).forEach((b) => { if (!side(a.r, b.r)) return; const over = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), high = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); expect(Math.min(over, high), `${a.r} und ${b.r}, ${l.w}`).toBeLessThan(4); }));
+      // Namen auf dem kleinsten Telefon, wo sie im Verhältnis am breitesten sind: halbe Breite, Höhe samt Stufe
+      const name: Record<string, [number, number]> = { hub: [98, 22], woods: [104, 72], valtheris: [92, 72], sanctum: [107, 72], ashlands: [104, 48], citadel: [95, 72], frostcrown: [112, 52], lightsands: [104, 48], skychain: [72, 72], mistsea: [112, 52], morningland: [92, 52], undercity: [98, 72] }, k = l === WIDE ? 1 : 0.87;
+      const label = PLACES.map((r) => { const p = l.places[r], [w, h] = name[r]!, y = p.y + (r === 'hub' ? 14 : 26); return { r, x0: p.x - w! * k, x1: p.x + w! * k, y0: y, y1: y + h! * k }; });
+      const hit = (a: (typeof label)[number], b: (typeof label)[number]) => Math.min(Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+      label.forEach((a, i) => { for (const b of label.slice(i + 1)) if (side(a.r, b.r)) expect(hit(a, b), `Namen ${a.r} und ${b.r}, ${l.w}`).toBeLessThan(3); for (const b of rect) if (b.r !== a.r && side(a.r, b.r)) expect(hit(a, b), `Name ${a.r} auf ${b.r}, ${l.w}`).toBeLessThan(12); }); }
+  });
+  it('zeichnet jedes Gebiet auch für dunkle Tafeln', () => { for (const r of PLACES) { const s = vignetteSvg(r, true); expect(s).not.toContain(INK); expect(s).not.toMatch(/NaN|undefined/); } expect(nightInk('fill="#44e6cf"')).toContain('#44e6cf'); expect(nightInk('#c4b48b55')).toMatch(/^#[0-9a-f]{6}55$/); });
   it('schlägt das erste unbezwungene Gebiet vor', () => { const { p } = hero(); expect(startRegion(p)).toBe('woods'); p.story.unlockedRegions.push('valtheris'); p.story.bosses.hollow_stag = 'wanderer'; expect(startRegion(p)).toBe('valtheris'); p.story.bosses.fallen_guardian = 'wanderer'; expect(startRegion(p)).toBe('valtheris'); });
 });
 

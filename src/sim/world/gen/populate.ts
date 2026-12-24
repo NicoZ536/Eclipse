@@ -13,8 +13,8 @@ export interface Side { event?: EventDef; puzzle?: 'runes' | 'seal'; vault?: { a
 type Region = Exclude<MapSpec['regionId'], 'hub'>;
 
 /** Legt vorab fest, welche Ereignisse und Rätsel vorkommen (ohne Wiederholung je Lauf). */
-export function planSides(c: MapCanvas, p: Plan, region: Region): Map<number, Side> {
-  const out = new Map<number, Side>(), pool = allEvents().filter((e) => !e.regions || e.regions.includes(region));
+export function planSides(c: MapCanvas, p: Plan, region: Region, /** schon anderswo in diesem Lauf vergeben */ taken: string[] = []): Map<number, Side> {
+  const out = new Map<number, Side>(), pool = allEvents().filter((e) => !taken.includes(e.id)).filter((e) => !e.regions || e.regions.includes(region));
   for (const r of p.rooms) {
     if (r.type === 'event' || r.type === 'merchant') {
       const list = pool.filter((e) => e.room === r.type && ![...out.values()].some((s) => s.event === e)); if (!list.length) { r.type = 'treasure'; continue; }

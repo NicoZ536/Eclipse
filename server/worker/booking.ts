@@ -1,3 +1,4 @@
+import { Ladder } from './ladder';
 import '../../src/sim/content';
 import { randomBytes } from 'node:crypto';
 import type { DifficultyId, EquipSlot, RegionId } from '../../src/contracts/ids';
@@ -11,6 +12,7 @@ import { seedMeta } from '../../src/meta/common';
 import { inWorldOf } from '../../src/meta/worlds';
 import { seal } from '../../src/meta/saving/envelope';
 import { stampFormat } from '../../src/meta/saving/format';
+import type { MorningBrief } from '../../src/net/morning';
 import { FAULT } from '../fault';
 import type { Worn } from '../rooms/backend';
 import { heroOf } from '../rooms/hero';
@@ -19,7 +21,7 @@ import { type Saves, checkEnvelope } from './saves';
 
 export interface RunStart { /** zufällig, eindeutig */ id: string; region: RegionId; difficulty: DifficultyId; seed: number; players: { accountId: number; characterId: string }[] }
 /** Was ein Spieler aus einem Lauf mitnimmt. `left`: selbst gegangen, zählt wie ein Abbruch · `disconnected`: Trennung oder Ende des Dienstes, alles Gefundene bleibt */
-export interface RunShare { run: Pick<RunState, 'time' | 'cleared' | 'secrets' | 'bossDown' | 'quest'>; loot: RunPlayerLoot; /** Geschichts-Ereignisse in ihrer Reihenfolge */ story: string[]; /** Taten aller Beteiligten; fehlt in Einträgen aus älteren Fassungen */ party?: RunDeed[]; outcome: 'victory' | 'failed' | 'left' | 'disconnected' }
+export interface RunShare { run: Pick<RunState, 'time' | 'cleared' | 'secrets' | 'bossDown' | 'fires' | 'frozen' | 'doors' | 'doorsClean' | 'tricked' | 'quest' | 'tracks' | 'hunted' | 'cranks' | 'scorched' | 'climb' | 'sea' | keyof MorningBrief | 'bells' | 'heard' | 'through'>; loot: RunPlayerLoot; /** Geschichts-Ereignisse in ihrer Reihenfolge */ story: string[]; /** Taten aller Beteiligten; fehlt in Einträgen aus älteren Fassungen */ party?: RunDeed[]; outcome: 'victory' | 'failed' | 'left' | 'disconnected' }
 /** Abgelegte Beute eines offenen Laufs; `final` = Endstand, sonst Zwischenstand */ type KeptShare = RunShare & { final?: true };
 interface ResultRow { run_id: string; account_id: number; character_id: string; state: 'open' | 'booked'; payload: string | null; summary: string | null; rev: number | null; region: RegionId; difficulty: DifficultyId; seed: number; ended_at: number | null }
 
@@ -27,7 +29,7 @@ interface ResultRow { run_id: string; account_id: number; character_id: string; 
 const withClaims = <T extends RunShare>(s: T, before: string | null | undefined): T => { const claimed = before ? (JSON.parse(before) as Partial<RunShare>).loot?.claimed : undefined, { claimed: _c, ...loot } = s.loot; return { ...s, loot: claimed?.length ? { ...loot, claimed } : loot }; };
 
 export class Booking {
-  constructor(private db: Db, private saves: Saves, private now: () => number = Date.now) { seedMeta(randomBytes(4).readUInt32LE()); } // Erstsieg-Beute würfelt nur der Server, nicht vorhersehbar
+  constructor(private db: Db, private saves: Saves, private now: () => number = Date.now, private ladder = new Ladder(db, now)) { seedMeta(randomBytes(4).readUInt32LE()); } // Erstsieg-Beute würfelt nur der Server, nicht vorhersehbar
   /** Beim Aufbruch: hält den Charakter jedes Spielers fest. */
   open(r: RunStart) { this.db.tx(() => this.begin(r)); }
   /** Nur innerhalb einer Transaktion rufen. */
@@ -79,7 +81,9 @@ export class Booking {
       const summary = bookRun(profile, c, { phase, run: { ...share.run, regionId: r.region, difficulty: r.difficulty, seed: r.seed }, loot: share.loot, story: share.story, party: share.party }); profile.updatedAt = t;
       const rev = this.saves.store(accountId, checkEnvelope(Buffer.from(seal(stampFormat(profile), Math.max(envelopeRev + 1, t), this.saves.mark(accountId), t))), 'run', null, 'run');
       this.db.run("UPDATE run_results SET state='booked', payload=NULL, summary=?, rev=? WHERE run_id=? AND account_id=?", JSON.stringify(summary), rev, runId, accountId);
-      this.db.run('UPDATE runs SET ended_at=coalesce(ended_at,?), outcome=coalesce(outcome,?) WHERE id=?', t, share.outcome, runId); return this.receipt(this.row(runId, accountId)!);
+      this.db.run('UPDATE runs SET ended_at=coalesce(ended_at,?), outcome=coalesce(outcome,?) WHERE id=?', t, share.outcome, runId);
+      if (share.run.climb?.day) { const u = this.db.get<{ started_at: number }>('SELECT started_at FROM runs WHERE id=?', runId)!; this.ladder.enter({ id: runId, region: r.region, difficulty: r.difficulty, seed: r.seed, startedAt: u.started_at }, accountId, share.run); }
+      return this.receipt(this.row(runId, accountId)!);
     });
   }
   /**

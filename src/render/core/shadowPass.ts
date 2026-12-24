@@ -27,6 +27,7 @@ function makeMap({ width: w, height: h }: THREE.Vector2, name: string) {
   const map = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat }), d = (map.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType)); map.texture.name = d.name = `${name}.shadowMap`;
   d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; return map;
 }
+/** Fasst seine Werfer unmittelbar vor dem Durchgang zusammen, siehe figures/core/herd.ts */ interface Gatherer { gather(gl: THREE.WebGLRenderer, light: THREE.Camera, frustum: THREE.Frustum): void; scatter(): void }
 type Pass = { render: (lights: THREE.Light[], scene: THREE.Scene, cam: THREE.Camera) => void; enabled: boolean };
 /** Vor `installShadowOnly` aufrufen, denn erst dort werden die reinen Werfer sichtbar. Nach einem Kontextverlust erneut: Three.js legt den Schattendurchgang dabei neu an */
 export function installShadowPass(gl: THREE.WebGLRenderer) {
@@ -40,8 +41,8 @@ export function installShadowPass(gl: THREE.WebGLRenderer) {
       const light = l as THREE.DirectionalLight, s = light.shadow; if (!light.isDirectionalLight || !s) continue; const own = s as unknown as { _frustum: THREE.Frustum };
       if (!s.map && gl.shadowMap.type === THREE.PCFShadowMap) { s.map = makeMap(s.mapSize, light.name); s.camera.updateProjectionMatrix(); } if (s.map) bare(s.map as THREE.WebGLRenderTarget);
       if (!(own._frustum instanceof CastFrustum)) own._frustum = new CastFrustum(); (own._frustum as CastFrustum).aim(cam, DIR.setFromMatrixPosition(light.target.matrixWorld).sub(TIP.setFromMatrixPosition(light.matrixWorld)).normalize());
-      s.updateMatrices(light); for (const o of scene.children) { early(o, scene, cam, s.camera); for (const c of o.children) early(c, scene, cam, s.camera); }
+      s.updateMatrices(light); for (const o of scene.children) { (o as Partial<Gatherer>).gather?.(gl, s.camera, own._frustum); early(o, scene, cam, s.camera); for (const c of o.children) early(c, scene, cam, s.camera); }
     }
-    render.call(this, lights, scene, cam);
+    render.call(this, lights, scene, cam); for (const o of scene.children) (o as Partial<Gatherer>).scatter?.();
   };
 }

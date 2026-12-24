@@ -75,7 +75,7 @@ export function gateway(s: Stage, scale = 1.4) { if (!s.c.isFront(s.x, s.z)) s.p
 // ------------------------------------------------------------ Bildaufbau
 
 /** Hohe Formen, die einen Raum von hinten tragen */
-const HIGH = new Set<PropKind>(['tree_giant', 'tree_twisted', 'statue', 'statue_giant', 'obelisk', 'monolith', 'house_ruin', 'tower_ruin', 'gatehouse', 'forge_ruin', 'giant_ribs', 'arch', 'arch_broken', 'bookshelf', 'tent', 'rift', 'eclipse_shard']);
+const HIGH = new Set<PropKind>(['tree_giant', 'tree_twisted', 'statue', 'statue_giant', 'obelisk', 'monolith', 'house_ruin', 'tower_ruin', 'gatehouse', 'forge_ruin', 'giant_ribs', 'arch', 'arch_broken', 'bookshelf', 'tent', 'rift', 'eclipse_shard', 'dune_tent', 'buried_colossus']);
 export interface Focus { kind: PropKind; /** Kollisionsradius bei scale 1 */ size: number; scale: number }
 /** Jeder Raum ohne Wahrzeichen bekommt hinten einen Blickfang, falls seine Szenen keinen haben (etwa weil dort die Ausgänge liegen). */
 export function focus(c: MapCanvas, p: Plan, ground: number, pick: (r: GenRoom) => Focus) {

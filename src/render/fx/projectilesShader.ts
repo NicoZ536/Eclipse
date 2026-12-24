@@ -1,7 +1,7 @@
 /** Köpfe und Schweife der Geschosse als gezeichnete Formen. */
 import { PULL_GLSL } from './zonesGl';
 
-export const HEAD = { fire: 0, shadow: 1, arcane: 2, bolt: 3, spirit: 4, orb: 5, aura: 6, mark: 7, crescent: 8, poison: 9, comet: 10, blot: 11, shard: 12, rune: 13, prism: 14 } as const;
+export const HEAD = { fire: 0, shadow: 1, arcane: 2, bolt: 3, spirit: 4, orb: 5, aura: 6, mark: 7, crescent: 8, poison: 9, comet: 10, blot: 11, shard: 12, rune: 13, prism: 14, /** Rauchkugel */ puff: 15 } as const;
 export type HeadStyle = keyof typeof HEAD;
 /** iPos xyz+Stil · iDir Richtung xz, Halblänge, Zufall · iSt Farbe, Alter, feindlich, Deckung. vU.x läuft vom Schweif (-1) zum Kopf (+1). */
 export const HEAD_VERT = PULL_GLSL + /* glsl */`
@@ -36,9 +36,12 @@ void runeH(){ float a=T*2.2; vec2 q=vec2(vU.x*cos(a)-vU.y*sin(a),vU.x*sin(a)+vU.
 // Kristallladung: länglicher geschliffener Stein, der sich um die Flugachse dreht (der Grat wandert), Splitterschweif
 void prismH(){ float g=.12,w=vU.x>g?.44*(1.-(vU.x-g)/.8):.44*(1.-(g-vU.x)/.95); float d=max(abs(vU.y)-w,max(vU.x-.88,-.8-vU.x))*.8; lay(uInk,inside(d-.06)); float rot=fract(T*.55),ridge=w*(rot*2.-1.),r2=w*(fract(rot+.5)*2.-1.),up=step(max(ridge,r2),vU.y),lowr=step(vU.y,min(ridge,r2)); float front=step(g,vU.x); vec3 f=up>.5?mix(cM,cK,.55):lowr>.5?cD*1.25:cM; f=mix(f,mix(f,cK,.35),front); lay(f,inside(d)); lay(uInk,max(ln(vU.y-ridge,.012),ln(vU.y-r2,.012))*inside(d)*.9); lay(uInk,ln(vU.x-g-abs(vU.y)*.18,.014)*inside(d)); lay(cD,iso(vU.x*8.+vU.y*3.,.08)*inside(d+.03)*lowr*.8); lay(vec3(1.8),inside(max(abs(vU.x-.36)-.12,abs(vU.y-w*.45)-.022))); for(int i=0;i<3;i++){ float ph=fract(T*.9+float(i)*.33); vec2 c=vec2(-.78-ph*.2,(float(i)-1.)*.3*(.5+ph)); lay(uInk,inside(abs(vU.x-c.x)*.6+abs(vU.y-c.y)-.085*(1.-ph))); lay(cM*1.2,inside(abs(vU.x-c.x)*.6+abs(vU.y-c.y)-.05*(1.-ph))); } }
 void crescent(){ vec2 c=vU-vec2(-.75,0.); float r=length(c),a=atan(c.y,c.x); float w=.34*pow(max(0.,1.-abs(a)/.86),.7); float d=abs(r-1.45+w*.5)-w*.5; lay(uInk*.7,inside(d-.05)*step(.02,w)); lay(cM*1.25,inside(d)*step(.01,w)); lay(cK*1.9,ln(r-1.45+w*.12,w*.14)*step(.03,w)); lay(cD,iso((r+a*a*.3)*9.,.12)*inside(d+.03)*step(r,1.4)*.8); for(int i=0;i<5;i++){ float y=(float(i)-2.)*.3; float l=ln(vU.y-y,.016)*step(vU.x,.35-y*y)*smoothstep(-1.,.2,vU.x); lay(cM,l*.7); } }
+// Rauchkugel: rollende Ballen um einen fast schwarzen Kern, helle gezackte Kante, hinten zerfasert sie
+void puffH(){ float d=9.,sh=9.; for(int i=0;i<8;i++){ float fi=float(i),a=fi*.785+T*1.6,q=.36+.05*sin(T*3.+fi*2.); vec2 o=vec2(cos(a),sin(a))*q+vec2(.18,0.); float r=.25+.05*sin(fi*4.7+T*2.); d=min(d,length(vU-o)-r); sh=min(sh,length(vU-o-vec2(-.05,.06))-r*.72); } d=min(d,length(vU-vec2(.18,0.))-.42);
+ for(int i=0;i<3;i++){ float ph=fract(T*.9+float(i)*.33); vec2 o=vec2(-.42-.5*ph,.22*sin(float(i)*2.4+T)); d=min(d,length(vU-o)-.2*(1.-ph)); } lay(uInk,inside(d-.05)); lay(vec3(.92,.88,.96),inside(d)); lay(vec3(.36,.32,.42),inside(d+.055)); lay(vec3(.12,.1,.16),inside(sh)); float r=length(vU-vec2(.2,0.)); lay(vec3(.02,.012,.03),inside(r-.27-.03*sin(pol(vU-vec2(.2,0.))*TAU*5.+T*5.))); lay(vec3(.5,.44,.6),iso(r*7.-pol(vU-vec2(.2,0.))*2.-T*1.4,.07)*inside(d+.1)*step(.27,r)*.8); }
 void main(){ metric(vU); T=uFxT+vD.w*17.; cK=pal(vS.x,0); cM=pal(vS.x,1); cD=pal(vS.x,2); int k=int(vK+.5);
  if(k!=7&&vS.z>.5&&(k==0||k==1||k==4||k==9)){ float d=comet(vU,.42,k==0?1.:.9); lay(vec3(1.35,.17,.05),inside(d-.035)); }
- if(k==0) fire(); else if(k==1) shadow(); else if(k==2) arcane(); else if(k==3) boltH(); else if(k==4) spirit(); else if(k==5) orb(); else if(k==6) aura(); else if(k==7) mark(); else if(k==8) crescent(); else if(k==10) cometH(); else if(k==11) blot(); else if(k==12) shardH(); else if(k==13) runeH(); else if(k==14) prismH(); else poisonH();
+ if(k==0) fire(); else if(k==1) shadow(); else if(k==2) arcane(); else if(k==3) boltH(); else if(k==4) spirit(); else if(k==5) orb(); else if(k==6) aura(); else if(k==7) mark(); else if(k==8) crescent(); else if(k==10) cometH(); else if(k==11) blot(); else if(k==12) shardH(); else if(k==13) runeH(); else if(k==14) prismH(); else if(k==15) puffH(); else poisonH();
  if(vS.z>.5&&(k==2||k==5)) lay(vec3(1.5,.2,.05),ln(length(vU)-(k==5?.93:.82),.03)*step(.22,abs(fract(pol(vU)*4.+T*.3)-.5)));
  L*=vS.w; outFx(); }`;
 

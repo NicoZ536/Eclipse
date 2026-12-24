@@ -6,7 +6,7 @@ import { World } from '../src/sim/World';
 import { Boons, InteractableHandlers, reg } from '../src/sim/registry';
 import { lostSoul, merchant } from '../src/data/npcs/wayside';
 import { calm, fightIn, rewardScale, roomById, runEffect } from '../src/sim/world/api';
-import { allEvents, eventDef } from '../src/sim/world/events/registry';
+import { allEvents as everyEvent, eventDef } from '../src/sim/world/events/registry';
 import { generateLevel } from '../src/sim/world/generator';
 import { AFTERMATH } from '../src/sim/world/dialogs';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
@@ -14,6 +14,8 @@ import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 // Die Segen liefert ein anderes Paket; ohne sie genügen vier Probesegen.
 beforeAll(() => { if (!Boons.all().length) reg(Boons, ...['a', 'b', 'c', 'd'].map((n) => ({ id: `t_${n}`, name: `Probe ${n}`, icon: 'x', element: 'arcane' as const, rarity: 'common' as const, maxRank: 5, desc: () => 'Probe', effects: () => [] }))); });
 
+/** Der Gang entsteht erst nach dem Boss und steht auf keiner Karte; ihn prüft tests/world.tunnel.test.ts */
+const allEvents = () => everyEvent().filter((e) => e.id !== 'tunnel');
 // ------------------------------------------------------------ Karten und Aufbau
 const SEEDS = Array.from({ length: 24 }, (_, i) => i * 6151 + 11), maps = new Map<RegionId, LevelMap[]>();
 const mapsOf = (r: RegionId) => { let l = maps.get(r); if (!l) maps.set(r, (l = SEEDS.map((s) => generateLevel(spec(r, s))))); return l; };
@@ -55,7 +57,8 @@ const chests = (w: World, i: Interactable) => w.state.interactables.filter((o) =
 const words = (t: string) => t.split(/\s+/).filter((x) => /\p{L}|\d/u.test(x)).length;
 
 /** Angebote, die beide Spieler betreffen: Wer zuerst wählt, entscheidet für das Duo. */
-const SHARED = ['lost_soul:guide', 'lost_soul:take', 'blood_altar:begin', 'caged_messenger:break', 'caged_messenger:bribe', 'empty_mirror:face', 'empty_mirror:smash', 'memorial_fire:vigil', 'glowing_link:pull', 'glowing_link:quench', 'echo_of_two:together'];
+const SHARED = ['light_mirrors:force', 'light_caravan:guide', 'light_caravan:potion', 'light_well:draw', 'light_well:share', 'light_study:pack', 'light_moths:guard', 'light_moths:glass', 'light_gorge:carry', 'light_gorge:glass', 'light_statue:wake', 'light_statue:sneak', 'light_stores:burn', 'light_stores:loot', 'light_chain:melt', 'light_pier:signal', 'light_pier:glass',
+  'chain_bell:ring', 'chain_winch:drop', 'chain_winch:load', 'sea_bottle:dig', 'sea_bottle:keep', 'sea_net:pull', 'sea_bell:one', 'sea_bell:two', 'sea_bell:three', 'sea_mate:truth', 'sea_mate:chart', 'sea_light:near', 'sea_light:cut', 'sea_child:guard', 'morning_sleepers:guard', 'morning_sundial:west', 'morning_swing:tell', 'morning_swing:board', 'morning_beekeeper:anton', 'morning_farewell:wait', 'morning_farewell:now', 'morning_lantern:place', 'under_sleepers:sneak', 'under_bread:share', 'under_bread:leave', 'under_bread:money', 'under_names:read', 'under_dig:dig', 'under_well:stone', 'under_vote:open', 'under_vote:share', 'frost_table:light', 'frost_table:silver', 'frost_prisoner:thaw', 'frost_hound:feed', 'frost_hound:bell', 'lost_soul:guide', 'lost_soul:take', 'blood_altar:begin', 'caged_messenger:break', 'caged_messenger:bribe', 'empty_mirror:face', 'empty_mirror:smash', 'memorial_fire:vigil', 'glowing_link:pull', 'glowing_link:quench', 'echo_of_two:together'];
 const TALKS = allEvents().filter((e) => e.choose).map((e) => e.id);
 
 // ------------------------------------------------------------ Karten
@@ -65,8 +68,8 @@ describe('Ereignisse in der Karte', () => {
   it.each(EXPEDITION_REGIONS)('platziert in %s sichtbar, erreichbar, genau ein Händler', (region) => {
     let hidden = 0; // räumt der Generator Hindernisse vor fremden Zielen, kann es selten auch den Körper eines Ereignisses treffen
     for (const m of mapsOf(region)) {
-      const seen = flood(walkMask(m, 0.55), m.w, m.spawn.x, m.spawn.z), rooms = m.rooms.filter((r) => r.type === 'event' || r.type === 'merchant'), ids = rooms.map((r) => r.tags.find((t) => t.startsWith('event:'))!.slice(6)), at = `${region} ${m.seed}`;
-      expect(m.rooms.filter((r) => r.type === 'merchant').length, at).toBe(1); expect(new Set(ids).size).toBe(ids.length);
+      const mask = walkMask(m, 0.55), seen = flood(mask, m.w, m.spawn.x, m.spawn.z); /* Inseln erreicht man mit dem Boot: von jedem Anleger aus */ for (const l of m.sea?.landings ?? []) flood(mask, m.w, l.x, l.z).forEach((v, k) => { if (v) (seen as Uint8Array)[k] = v; }); const rooms = m.rooms.filter((r) => r.type === 'event' || r.type === 'merchant' || (region === 'skychain' && r.tags.some((t) => t.startsWith('event:')))), ids = rooms.map((r) => r.tags.find((t) => t.startsWith('event:'))!.slice(6)), at = `${region} ${m.seed}`;
+      expect(m.rooms.filter((r) => r.type === 'merchant').length, at).toBe(region === 'skychain' ? 0 : 1); if (region === 'skychain') expect(rooms.length, at).toBe(2); /* je Rastplatz ein Fundstück */ expect(new Set(ids).size).toBe(ids.length);
       ids.forEach((id, k) => {
         const own = m.interactables.filter((i) => i.data.event === id), i = main(own, id)!, e = eventDef(id)!; expect(own.length, `${at} ${id}`).toBe(id === 'lost_soul' ? 2 : 1); expect(!e.regions || e.regions.includes(region)).toBe(true); expect(i.prompt.length).toBeGreaterThan(5); expect(i.roomId).toBe(rooms[k]!.id);
         for (const o of own) { expect(reached(seen, m.w, o.x, o.z, o.radius + 1.3), `${at} ${id} erreichbar`).toBe(true); if (o.kind === 'event' && !m.props.some((p) => Math.hypot(p.x - o.x, p.z - o.z) < 0.2)) hidden++; expect(JSON.parse(JSON.stringify(o.data))).toEqual(o.data); }

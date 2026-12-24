@@ -46,7 +46,7 @@ export class Plates implements HudPart {
   frame(f: HudFrame) {
     const target = f.me.dead ? 0 : this.ui.input.targetId ?? 0, slow = ++this.tick % 6 === 0, { o, shown, who } = this; let count = 0;
     for (const a of f.s.state.actors) {
-      const ward = isWard(a); if ((a.team !== 'foes' && !ward) || a.dead || a.boss || a === f.boss) continue; const elite = a.elite.length > 0, aimed = a.id === target, fresh = f.now - (this.hit.get(a.id) ?? -99) < FRESH; if ((!elite && !aimed && !fresh && !ward) || unseen(a)) continue;
+      const ward = isWard(a); if ((a.team !== 'foes' && !ward) || a.dead || a.boss || a === f.boss || a.defId === 'twin_image') continue; const elite = a.elite.length > 0, aimed = a.id === target, fresh = f.now - (this.hit.get(a.id) ?? -99) < FRESH; if ((!elite && !aimed && !fresh && !ward) || unseen(a)) continue;
       const x = lerpX(a, f.s), z = lerpZ(a, f.s); if (elite && !aimed && !fresh && Math.hypot(x - f.eye.x, z - f.eye.z) > 14) continue;
       const q = f.cam.at(x, headHeight(a) + (ward && a.defId !== 'ward_guest' ? 0.9 : 0.15), z, this.q); if (!q.visible) continue; const p = this.take(a); if (!p) continue; p.used = true; setStyle(p.el, 'display', ''); setFlag(p.el, 'aimed', aimed); if (aimed !== p.aimed) { p.aimed = aimed; p.w = 0; } this.tag(p, elite || aimed);
       if (p.st && (slow || p.n < 0)) { const n = p.st.update(a.statuses); if (n !== p.n) { p.n = n; p.w = 0; } } p.x = q.x; p.y = q.y; shown[count] = p; who[count++] = a;

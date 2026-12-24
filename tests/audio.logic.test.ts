@@ -17,7 +17,7 @@ import { GAP, NEAREST, Utter, peopleFor, personOf, takesOf } from '../src/audio/
 import { stepSound } from '../src/audio/steps';
 import { ZoneWatch } from '../src/audio/zones';
 import { WorldMood } from '../src/audio/mood';
-import { BOSS_IDS, GROUND } from '../src/contracts/ids';
+import { BOSS_IDS, GROUND, MINI_BOSS_IDS, STORY_BOSSES } from '../src/contracts/ids';
 import { Abilities } from '../src/sim/registry';
 
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
@@ -117,6 +117,7 @@ describe('Ereignisse zu Klängen', () => {
 
 describe('Verzögerte Einschläge', () => {
   const zone = (t: number, o: any = {}) => ({ id: 1, look: 'ash_meteor', x: 3, z: 4, rot: 0, t, arm: 1, life: 1, team: 'foes', ownerId: 9, shape: { k: 'circle', r: 2 }, tags: [], ...o }), run = (...f: [number, any[]][]) => { const w = new ZoneWatch(), l: Cue[] = []; for (const [time, zones] of f) w.update(scene({ localId: 1, state: { time, zones, actors: [] } } as any), deskOf(l)); return l.filter((c) => !c.id?.startsWith('rise:')).map((c) => c.name); };
+  it('eine Zone, die beim Warten ihr Aussehen wechselt, bricht die Tonrunde nicht ab', () => { const z = zone(0.95), w = new ZoneWatch(), desk = { play: () => true, stop() {}, loop() {} } as never, at = (time: number, zones: any[]) => ({ g: { state: { zones, time, actors: [] } }, me: { id: 1, x: 0, z: 0 }, now: time }) as never; w.update(at(0, [z]), desk); z.look = 'trap_shut'; expect(() => w.update(at(0.05, []), desk)).not.toThrow(); });
   it('einmal beim Scharfwerden', () => { expect(run([0, [zone(0.5)]], [0.5, [zone(0.95)]], [0.6, [zone(1.05)]], [0.7, [zone(1.15)]])).toEqual(['meteor_impact']); });
   it('auch wenn die Zone im selben Schritt verschwindet', () => { expect(run([1, [zone(0.99)]], [1.02, []])).toEqual(['meteor_impact']); });
   it('nicht bei Abbruch, unbekannter Zone oder schon scharfer Zone', () => { expect(run([0, [zone(0.2)]], [0.02, []])).toEqual([]); expect(run([0, [zone(0.9, { look: 'burning_ground' })]], [0.2, [zone(1.1, { look: 'burning_ground' })]])).toEqual([]); expect(run([0, [zone(2)]], [0.1, [zone(2.1)]])).toEqual([]); });
@@ -152,7 +153,8 @@ describe('Laute', () => {
   it('dieselbe Zeile wiederholt ihren Laut nicht nach jedem Kauf, später aber schon', async () => { const { u, played, ctx } = setup(); u.say('corvin', 'happy', 'A', 'd1'); await flush(); u.say('corvin', 'happy', 'A', 'd2'); await flush(); expect(played).toHaveLength(1); expect(u.dialog).toBe('d2'); ctx.currentTime += 60; u.say('corvin', 'happy', 'A', 'd3'); await flush(); expect(played).toHaveLength(2); });
   it('ein zu spät geladener Laut entfällt', async () => { const { u, played, ctx } = setup(); u.call('ash_tyrant', 'angry', here, true); ctx.currentTime += 9; await flush(); expect(played).toHaveLength(0); u.call('ash_tyrant', 'angry', here, true); await flush(); expect(played).toHaveLength(1); });
   it('fehlt eine Stimmung, kommt die nächstliegende, nie Stille; Erzähler und Schriftstücke schweigen', async () => {
-    for (const b of BOSS_IDS) for (const t of Object.keys(NEAREST) as (keyof typeof NEAREST)[]) expect(takesOf(b, t).length, `${b}/${t}`).toBeGreaterThan(1); expect(takesOf('hollow_stag', 'surprised')).toEqual(MANIFEST.voice.hollow_stag!.hurt);
+    for (const b of [...BOSS_IDS, ...MINI_BOSS_IDS].filter((id) => !(STORY_BOSSES as string[]).includes(id))) { const lent = personOf(b)!; expect(takesOf(lent, 'hurt').length, b).toBeGreaterThan(1); expect(lent).not.toBe(b); expect(peopleFor('woods', [], b)[0]).toBe(lent); } /* Ohne eigene Laute leiht man sie sich */
+    for (const b of STORY_BOSSES) for (const t of Object.keys(NEAREST) as (keyof typeof NEAREST)[]) expect(takesOf(b, t).length, `${b}/${t}`).toBeGreaterThan(1); expect(takesOf('hollow_stag', 'surprised')).toEqual(MANIFEST.voice.hollow_stag!.hurt);
     expect(personOf('talla')).toBe('talla'); expect(personOf(undefined, 'Händler ohne Gesicht')).toBe('merchant'); expect(personOf(undefined, 'Obelisk')).toBeNull(); expect(personOf('guardian', 'Wer auch immer')).toBeNull(); const { u, played } = setup(); u.say(null, 'neutral', 'Es war einmal', 'd'); await flush(); expect(played).toHaveLength(0); expect(u.dialog).toBe('d');
   });
   it('der Vorrat kommt in der Reihenfolge der Lage und ruht im Kampf', async () => {

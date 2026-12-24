@@ -1,11 +1,13 @@
 /** Begegnungen: Zusammenstellung nach Rollen und Budget, Wellen, Hinterhalte, Arenasperre. */
-import type { EliteModId, EnemyId } from '../../contracts/ids';
+import { withEarlyFoes } from './early';
+import { SOLDIER_IDS, type EliteModId, type EnemyId } from '../../contracts/ids';
 import type { Actor, MapRoom } from '../../contracts/sim';
 import type { EnemyDef } from '../../contracts/defs';
 import type { World } from '../World';
 import { dist } from '../../core/math';
 import { solidAt } from '../movement';
 import { isInside, moveTo, spotInside } from './rescue';
+import { isStill } from './noise';
 import { EliteMods, Enemies, Regions } from '../registry';
 import { aid, foeRoom, isGroup, leadPlayer, livingFoes, partyOf, partyScale } from '../party';
 
@@ -17,7 +19,7 @@ export interface FightOpts {
   onWave?(w: World, wave: number): void; onDone?(w: World): void;
 }
 export interface Fight extends FightOpts { roomId: number; wave: number; ids: number[]; active: boolean; locked: boolean; t: number; quiet: number; done: boolean; /** warten auf Platz (PARTY.maxFoes) */ waiting: Waiting[]; /** Zeit bis zur nächsten Prüfung, wer drinnen ist */ checkT?: number }
-/** Platz in der Welle, Größe der Welle, Grundrichtung */ interface Waiting { s: Spawn; k: number; of: number; base: number; visible: boolean; /** Lebensanteil, falls er schon gekämpft hat und zurücktreten musste */ hp?: number }
+/** Platz in der Welle, Größe der Welle, Grundrichtung */ interface Waiting { s: Spawn; k: number; of: number; base: number; visible: boolean; /** Lebensanteil, falls er schon gekämpft hat und zurücktreten musste */ hp?: number; /** schon einmal aufgerichtet */ risen?: boolean }
 /** So viele Gegner darf ein laufender Kampf immer stellen: Hinter verschlossenen Toren wartete er sonst auf Tote, die niemand erreicht. */
 const FLOOR = 4;
 
@@ -37,15 +39,28 @@ const RECIPES: { id: string; w: number; min: number; lead: Role[]; fill: Role[] 
   { id: 'Aderlass', w: 2, min: 0.3, lead: ['drainer'], fill: ['swarm', 'swarm', 'ranged'] },
   { id: 'Riese', w: 1.6, min: 0.45, lead: ['bruiser'], fill: ['swarm', 'swarm'] },
 ];
+/** Trupps von Karhaz' Soldaten, sobald die Gruppe ein Kettenglied hat (mem.soldiers) */
+const SQUADS: typeof RECIPES = [
+  { id: 'Schildwall', w: 3, min: 0, lead: ['tank', 'ranged'], fill: ['skirmisher', 'ranged', 'support'] },
+  { id: 'Marsch', w: 3, min: 0, lead: ['skirmisher', 'support'], fill: ['skirmisher', 'tank', 'swarm'] },
+  { id: 'Greifer', w: 2, min: 0, lead: ['drainer', 'skirmisher'], fill: ['swarm', 'swarm', 'ranged', 'drainer'] },
+  { id: 'Schanze', w: 1.5, min: 0.4, lead: ['bruiser', 'ranged'], fill: ['ranged', 'skirmisher', 'support'] },
+];
+/** Etwa jeder fünfte Kampf ab einem Viertel des Wegs. Alle Wellen eines Kampfs entstehen im selben Tick und gehören zusammen. */
+function marching(w: World, budget: number, depth: number): boolean {
+  if (!w.mem.soldiers || depth < 0.25 || budget < 6) return false; const key = `${w.state.tick}:${depth}`;
+  if (w.mem.squadKey !== key) { w.mem.squadKey = key; w.mem.squadOn = w.rng.chance(0.2); } return w.mem.squadOn;
+}
 /** Je angefangene so viele Punkte über dem Deckel wird ein weiterer Gegner zur Elite, höchstens zwei. */
 const SURPLUS = 6;
 export function compose(w: World, budget: number, depth: number, eliteCount = 0): Spawn[] {
-  const pool = Regions.get(w.state.spec.regionId).enemies.map((e) => ({ w: e.w, v: Enemies.get(e.id) })), byRole = (r: Role) => pool.filter((e) => e.v.role === r);
-  const fits = RECIPES.filter((r) => depth >= r.min && byRole(r.lead[0]!).some((e) => e.v.cost <= budget * 0.6)), recipe = fits.length ? w.rng.weighted(fits.map((v) => ({ w: v.w, v }))) : null;
+  eliteCount += w.mem.extraElites ?? 0; // Auftrag vom Jagdbrett
+  const squad = marching(w, budget, depth), pool = (squad ? SOLDIER_IDS.map((id) => ({ id: id as EnemyId, w: 1 })) : w.state.spec.early ? withEarlyFoes(Regions.get(w.state.spec.regionId).enemies) : Regions.get(w.state.spec.regionId).enemies).map((e) => ({ w: e.w, v: Enemies.get(e.id) })), byRole = (r: Role) => pool.filter((e) => e.v.role === r);
+  const fits = (squad ? SQUADS : RECIPES).filter((r) => depth >= r.min && byRole(r.lead[0]!).some((e) => e.v.cost <= budget * 0.6)), recipe = fits.length ? w.rng.weighted(fits.map((v) => ({ w: v.w, v }))) : null;
   const out: Spawn[] = [], most = partyOf(w).maxWave; let left = budget;
   const buy = (role: Role | null) => {
     const afford = (l: typeof pool) => l.filter((e) => e.v.cost <= Math.max(left, 1)), list = afford(role ? byRole(role) : pool), from = list.length ? list : afford(pool); if (!from.length) return false;
-    const d = w.rng.weighted(from); if (d.role === 'bruiser' && out.some((s) => Enemies.get(s.id).role === 'bruiser')) return true;
+    const d = w.rng.weighted(from); if (d.role === 'bruiser' && out.some((s) => Enemies.get(s.id).role === 'bruiser')) return true; if (squad && d.role === 'support' && out.some((s) => s.id === d.id)) return true; // eine Trommel, ein Helfer
     out.push({ id: d.id }); left -= Math.max(0.5, d.cost); return true;
   };
   for (const r of recipe?.lead ?? []) if (left > 0) buy(r);
@@ -92,7 +107,7 @@ function appear(w: World, f: Fight, q: Waiting, heroes: Actor[]) {
     const x = room.x + Math.sin(a) * d, z = room.z + Math.cos(a) * d; if (solidAt(w.map, x, z)) continue;
     const near = Math.min(99, ...heroes.map((h) => dist(h.x, h.z, x, z))), sc = (near < 5 ? -50 + near : 0) + (back ? near : -near * 0.4) + w.rng.range(0, 4); if (sc > bs) { bs = sc; best = { x, z }; }
   }
-  const a = w.spawnEnemy(s.id, best.x, best.z, { level: w.mem.level as number, elite: s.elite, look: visible ? 'none' : 'emerge', roomId: room.id }); if (!visible || f.active) a.mem.alert = true; f.ids.push(a.id); if (f.onSpawn) { a.mem.place = i; f.onSpawn(w, a, i); } if (q.hp) a.hp = a.stats.maxHp * q.hp;
+  const a = w.spawnEnemy(s.id, best.x, best.z, { level: w.mem.level as number, elite: s.elite, look: visible ? 'none' : 'emerge', roomId: room.id }); if (!visible || f.active) a.mem.alert = true; f.ids.push(a.id); if (f.onSpawn) { a.mem.place = i; f.onSpawn(w, a, i); } if (q.hp) a.hp = a.stats.maxHp * q.hp; if (q.risen) a.mem.risen = true; if (a.boss) a.mem.den = { x: room.x, z: room.z, r: room.r };
 }
 /** Ein Platz wurde endgültig frei: Kommende Wellen schrumpfen auf das, was die Verbliebenen erwartet hätte. */
 export function shrinkFights(w: World, from: number, to: number) {
@@ -137,7 +152,7 @@ export function lockRoom(w: World, roomId: number) {
 function standBack(w: World, roomId: number) {
   for (const f of fightsOf(w)) if (!f.done && f.roomId !== roomId && !f.locked) for (const a of living(w, f)) {
     if (isInside(w, roomId, a)) continue; for (const m of w.state.actors.filter((b) => b.ownerId === a.id)) w.removeActor(m.id);
-    f.waiting.push({ s: { id: a.defId as EnemyId, elite: a.elite.length ? a.elite : undefined }, k: a.mem.place ?? 0, of: 1, base: w.rng.range(0, Math.PI * 2), visible: !f.active, hp: a.hp / a.stats.maxHp }); f.ids.splice(f.ids.indexOf(a.id), 1); w.removeActor(a.id);
+    f.waiting.push({ s: { id: a.defId as EnemyId, elite: a.elite.length ? a.elite : undefined }, k: a.mem.place ?? 0, of: 1, base: w.rng.range(0, Math.PI * 2), visible: !f.active, hp: a.hp / a.stats.maxHp, ...(a.mem.risen ? { risen: true } : null) }); f.ids.splice(f.ids.indexOf(a.id), 1); w.removeActor(a.id);
   }
 }
 /** Holt Helden herein, die länger als eine Sekunde außerhalb der geschlossenen Tore stehen. */
@@ -149,7 +164,7 @@ export function updateFights(w: World, dt: number) {
   const all = [...fightsOf(w)]; if (all.some((f) => f.waiting.length)) for (const on of [true, false]) for (const f of all) if (!f.done && f.active === on) admit(w, f);
   for (const f of all) {
     if (f.done) continue; const room = roomById(w, f.roomId)!, alive = living(w, f); f.t += dt;
-    if (!f.active && (alive.some((a) => a.mem.alert || a.hp < a.stats.maxHp) || w.players.some((p) => inRoom(room, p, -2)))) { f.active = true; for (const a of alive) a.mem.alert = true; }
+    if (!f.active && (alive.some((a) => a.mem.alert || a.hp < a.stats.maxHp) || (!isStill(w) && w.players.some((p) => inRoom(room, p, -2))))) { f.active = true; for (const a of alive) a.mem.alert = true; }
     if (f.lock && f.active && !f.locked && w.players.some((p) => w.isAlive(p) && inRoom(room, p, -2.5))) { f.locked = true; lockRoom(w, f.roomId); for (const a of alive) if (!isInside(w, room.id, a)) callIn(w, room, a); }
     if (!f.active) continue;
     // Hinter verschlossenen Toren zählt nur, wer drinnen ist: Ausgesperrte kommen herein, Gegner wie Helden.

@@ -6,6 +6,8 @@ import { guardOf } from './guard';
 import { foesNear } from './kit';
 import type { DamageSpec } from './damage';
 
+/** Gegnerarten, die Geschosse zurückwerfen: Liefert der Eintrag true, ist das Geschoss umgekehrt und trifft hier nicht. */
+export const SHOT_TURN = new Map<string, (w: World, a: Actor, p: Projectile) => boolean>();
 /** mem.spec: DamageSpec beim Treffer; mem.explode: { r, amount } Flächenschaden; mem.onHit?: (w,p,target). */
 export function updateProjectiles(w: World, dt: number) {
   const s = w.state; if (!s.projectiles.length) return;
@@ -17,7 +19,7 @@ export function updateProjectiles(w: World, dt: number) {
       p.x += (Math.sin(p.dir) * st) / n; p.z += (Math.cos(p.dir) * st) / n;
       if (blocksShot(w, p.x, p.z, 0.05)) { impact(w, p, 0); break; }
       const h = w.nearest(p.x, p.z, p.radius, (a) => a.team !== p.team && !seen.includes(a.id));
-      if (!h) continue;
+      if (!h) continue; if (SHOT_TURN.get(h.defId)?.(w, h, p)) break;
       // Wer ausweicht, wird durchflogen – das Geschoss ist damit nicht verbraucht.
       seen.push(h.id); const dodged = h.action?.id === 'dodge' && h.action.phase === 'active', parries = h.mem.parries;
       strike(w, p, h); if (dodged) continue;

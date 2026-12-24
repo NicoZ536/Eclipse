@@ -6,6 +6,9 @@ import { MOVE_GLSL } from './move';
 /** Höchstzahl gleichzeitiger Sichtfenster */
 export const SIGHT_MAX = 6;
 
+/** Höchstzahl geworfener Strahlen und wandernder Schatten, siehe environment/beam.ts */
+export const BEAM_RAYS = 3, BEAM_VEILS = 4;
+const V4 = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
 /** Von allen Umgebungsmaterialien geteilte Uniforms. */
 /** Bewegung der Welt: 1, bei „Weniger Bewegung“ CALM; ein Wert für Spielwelt und Menüszenen */
 export const motion = { value: 1 };
@@ -17,32 +20,55 @@ export function createWorldUniforms() {
     uLightMap: { value: null as THREE.Texture | null }, uMapInv: { value: new THREE.Vector2(1, 1) }, uDetail: { value: null as THREE.Texture | null }, /** Randabstand: (r-0.5)*16 m, positiv = Füllung */ uEdgeMap: { value: null as THREE.Texture | null },
     uFogCol: { value: new THREE.Color() }, uFogDeep: { value: new THREE.Color() }, /** nah, fern, Bodennebel, Nässe */ uFogP: { value: new THREE.Vector4(24, 46, 0.3, 0) },
     /** eclipse, danger, arena, Wind */ uMood: { value: new THREE.Vector4(0, 0, 0, 1) }, uArena: { value: new THREE.Vector4(-1e4, -1e4, 1, 0) }, uAccent: { value: new THREE.Color() },
-    uHeroGlow: { value: new THREE.Color(0.25, 0.32, 0.5) }, uRim: { value: new THREE.Color(0.2, 0.3, 0.5) }, uMoon: { value: new THREE.Vector3(0.4, 0.8, -0.3) }, uMoonCol: { value: new THREE.Color(1, 1, 1) }, /** 1 = Randlinien aus dem Blickwinkel, wenn kein Kantenpass läuft (Niedrig) */ uRimInk: { value: 0 }, /** gebackene Sonnenschatten, nur ohne Schattenkarte */ uShadeMap: { value: null as THREE.Texture | null }, uShadeK: { value: 0 }, /** 0 = verfinsterte Sonne, 1 = sie scheint wieder */ uDawn: { value: 0 },
+    uHeroGlow: { value: new THREE.Color(0.25, 0.32, 0.5) }, uRim: { value: new THREE.Color(0.2, 0.3, 0.5) }, /** Koronakante ohne Kantenpass, je Gebiet */ uCorona: { value: new THREE.Color().setRGB(1, 0.67, 0.26) }, uMoon: { value: new THREE.Vector3(0.4, 0.8, -0.3) }, uMoonCol: { value: new THREE.Color(1, 1, 1) }, /** 1 = Randlinien aus dem Blickwinkel, wenn kein Kantenpass läuft (Niedrig) */ uRimInk: { value: 0 }, /** gebackene Sonnenschatten, nur ohne Schattenkarte */ uShadeMap: { value: null as THREE.Texture | null }, uShadeK: { value: 0 },
+    /** Farbe der Schattenlasur je Gebiet (1 = wie überall); w = so weit sinkt Unbegehbares ins Nachtblau */ uDusk: { value: new THREE.Vector4(1, 1, 1, 0) },
+    /** Leuchtturm: Fuß x/z, Sinus und Kosinus des Winkels */ uBeam: { value: new THREE.Vector4(0, 0, 0, 1) }, /** halbe Breite am Turm, Zunahme je Meter, Stärke (0 = kein Strahl), Drehung in rad/s */ uBeamK: { value: new THREE.Vector4() }, /** Abstand zur Schattenkante */ uBeamMap: { value: null as THREE.Texture | null }, /** offene Linse: Mitte, Radius, Helligkeit */ uLens: { value: new THREE.Vector4() },
+    /** Zahl geworfener Strahlen und wandernder Schatten */ uRayN: { value: new THREE.Vector2() }, uRays: { value: V4(BEAM_RAYS) }, /** Länge, halbe Breite, trifft */ uRaysK: { value: V4(BEAM_RAYS) }, uVeils: { value: V4(BEAM_VEILS) }, /** 0 = verfinsterte Sonne, 1 = sie scheint wieder */ uDawn: { value: 0 }, /** Glühen im Dunst auf der Sonnenseite, schwarz = keins (sunrise.ts) */ uEast: { value: new THREE.Color(0, 0, 0) },
   };
 }
 /** Anteil der Weltbewegung, der bei „Bewegung verringern“ bleibt: Feuer lebt noch, nichts schwingt mehr aus */
 export const CALM = 0.3;
 export type WorldUniforms = ReturnType<typeof createWorldUniforms>;
 
+/**
+ * Turmlicht: ein Trapez mit geraden, klaren Kanten, darin ausgesparte Schatten. `beamAt` liefert x = Licht, y = goldener Saum, z = türkiser Saum am Schatten (dort ist es sicher), w = Vorankündigung.
+ * Die Vorankündigung läuft der wandernden Kante voraus: drei gestrichelte Linien, wo der Strahl in 0,4, 0,8 und 1,2 s steht. Kein Rot, keine gefüllte Fläche.
+ */
+export const BEAM_GLSL = /* glsl */`
+uniform vec4 uBeam,uBeamK,uLens,uRays[${BEAM_RAYS}],uRaysK[${BEAM_RAYS}],uVeils[${BEAM_VEILS}]; uniform vec2 uRayN; uniform sampler2D uBeamMap;
+vec4 beamHit=vec4(0.); float beamDust=0.;
+void beamAt(vec3 p){ vec2 q=p.xz-uBeam.xy; float d=dot(q,uBeam.zw),s=q.x*uBeam.w-q.y*uBeam.z,h=uBeamK.x+uBeamK.y*d,sh=(texture2D(uBeamMap,p.xz*uMapInv).r-.5)*8.,e=min(h-abs(s),d*2.),fe=max(fwidth(e),.012),fs=max(fwidth(sh),.012); vec4 r;
+ r.x=smoothstep(-fe,fe,e)*(1.-smoothstep(-fs,fs,sh)); r.y=(1.-smoothstep(.075,.075+fe,abs(e-.14)))*step(sh,0.); r.z=(1.-smoothstep(.06,.06+fs,abs(sh-.12)))*step(0.,e);
+ float ah=s*sign(uBeamK.w)-h,v=max(abs(uBeamK.w)*max(d,1.)*.4,.35),k=ah/v,lk=fwidth(k)+.001,lw=.075/v; r.w=step(.3,k)*step(k,3.4)*step(sh,0.)*step(5.,d)*step(.02,abs(uBeamK.w))*(1.-smoothstep(lw,lw+lk,abs(fract(k+.5)-.5)))*step(.42,fract(d*.55+floor(k+.5)*.5))*(1.15-k*.27);
+ beamDust=s/h;
+ if(uLens.w>0.){ float c=uLens.z-distance(p.xz,uLens.xy),fc=max(fwidth(c),.012),o=smoothstep(-fc,fc,c)*uLens.w,g=0.; for(int i=0;i<${BEAM_VEILS};i++){ if(float(i)>=uRayN.y) break; float y=uVeils[i].z-distance(p.xz,uVeils[i].xy); o*=1.-smoothstep(-fc*1.5,fc*1.5,y); g=max(g,(1.-smoothstep(.09,.09+fc*1.5,abs(y-.14)))); } r.x=max(r.x*step(o,.5),o); r.z=max(r.z,g); for(int i=0;i<${BEAM_VEILS};i++){ if(float(i)>=uRayN.y) break; r.x*=smoothstep(-.02,.02,distance(p.xz,uVeils[i].xy)-uVeils[i].z); } beamDust=mix(beamDust,atan(q.x,q.y)*2.6,step(.5,o)); }
+ for(int i=0;i<${BEAM_RAYS};i++){ if(float(i)>=uRayN.x) break; vec2 m=p.xz-uRays[i].xy; float a=dot(m,uRays[i].zw),b=abs(m.x*uRays[i].w-m.y*uRays[i].z),y=min(uRaysK[i].y-b,min(a,uRaysK[i].x-a)),fy=max(fwidth(y),.012); r.x=max(r.x,smoothstep(-fy,fy,y)); r.z=max(r.z,1.-smoothstep(.05,.05+fy,abs(y-.1))); }
+ beamHit=r*vec4(min(uBeamK.z,1.15),uBeamK.z,uBeamK.z,uBeamK.z); }
+/* Licht kommt schräg von der Linse: Flächen, die ihm den Rücken kehren, bleiben dunkel */
+vec3 beamLight(vec3 p,vec3 n){ float nd=dot(n,normalize(vec3(-uBeam.z,.75,-uBeam.w))); return vec3(1.,.8,.5)*(beamHit.x*(.12+1.5*smoothstep(-.1,.4,nd))*(.9+.2*texture2D(uDetail,p.xz*.05).a)); }
+/* Säume, Lichtfäden und Vorankündigung, nur auf liegenden Flächen */
+vec3 beamInk(vec3 p,vec3 n){ float up=smoothstep(.55,.8,n.y),u=beamDust*7.,ln=abs(fract(u)-.5)*2.,w=.16*texture2D(uDetail,vec2(floor(u)*.137,length(p.xz-uBeam.xy)*.03-uTime*.012*uMotion)).a,f=fwidth(u)*2.; return up*(vec3(1.,.72,.32)*(beamHit.y*.6+beamHit.w*.55+beamHit.x*(.05+.17*(1.-smoothstep(w-f,w+f,ln))*(1.-smoothstep(.5,1.,f))))+vec3(.16,.72,.66)*beamHit.z*.6*(1.-smoothstep(.45,.6,p.y))); }
+`;
 /** Gemeinsame GLSL-Funktionen: Lichtkarte, Heldenlicht, Nebel. */
 export const WORLD_GLSL = /* glsl */`
-uniform float uTime,uMotion; uniform vec3 uHero,uHero2,uFocus; uniform sampler2D uLightMap,uDetail,uShadeMap; uniform vec2 uMapInv; uniform float uShadeK; uniform vec3 uFogCol,uFogDeep,uAccent,uHeroGlow,uRim,uMoon,uMoonCol; uniform vec4 uFogP,uMood,uArena;
-/* Licht hat eine Form: Lichtkarte in Stufen mit klarem, leicht unruhigem Rand statt weichem Schein */
+uniform float uTime,uMotion; uniform vec3 uHero,uHero2,uFocus; uniform sampler2D uLightMap,uDetail,uShadeMap; uniform vec2 uMapInv; uniform float uShadeK; uniform vec3 uFogCol,uFogDeep,uEast,uAccent,uHeroGlow,uRim,uMoon,uMoonCol; uniform vec4 uFogP,uMood,uArena;
+${BEAM_GLSL}/* Licht hat eine Form: Lichtkarte in Stufen mit klarem, leicht unruhigem Rand statt weichem Schein */
 vec3 worldLight(vec3 p,vec3 n){
  vec4 l=texture2D(uLightMap,(p.xz+n.xz*.6)*uMapInv); vec3 c=vec3(0.);
  if(l.r+l.g+l.b>1e-5){ c=l.rgb*(1.-l.a*uMotion*(.16+.1*sin(uTime*11.+p.x*.21)+.08*sin(uTime*17.3+p.z*.17)))*exp(-max(0.,p.y-2.4)*.3); }
  float m=max(c.r,max(c.g,c.b));
  if(m>.02){ float q=m*(.86+.28*texture2D(uDetail,p.xz*.11).a),r=.5/(.05+fwidth(q)); vec4 x=clamp((vec4(q)-vec4(.09,.26,.7,1.8))*(r*vec4(3.3333333,1.6666667,1.,.5))+.5,0.,1.); float s=dot(x*x*(3.-2.*x),vec4(.1,.2,.4,.8)); c*=s*(.75+.25*n.y)/m; }
  vec2 d=uHero.xz-p.xz; c+=uHeroGlow*exp(-dot(d,d)*.03)*.6;
+ if(uBeamK.z>0.){ beamAt(p); c+=beamLight(p,n); }
  return c; }
 float worldHaze(vec3 p){ return smoothstep(uFogP.x,uFogP.y,distance(p.xz,uFocus.xz)); }
 /* h = worldHaze an dieser Stelle */
-vec3 worldFog(vec3 c,vec3 p,float h){ c=mix(c,uFogCol,h*.85); if(p.y<-.15) c=mix(c,uFogDeep,1.-exp((p.y+.15)*.28)); return c; }
+vec3 worldFog(vec3 c,vec3 p,float h){ c=mix(c,uFogCol+uEast*clamp((uFocus.x-p.x)*.045-.1,0.,1.),h*.85); if(p.y<-.15) c=mix(c,uFogDeep,1.-exp((p.y+.15)*.28)); return c; }
 vec3 worldFog(vec3 c,vec3 p){ return worldFog(c,p,worldHaze(p)); }
 `;
 /** Druckbild: Licht → Tonwert → Kolorierung + Tuschelinien, Nebel als ausdünnende Linien. Farbiges Licht tönt, helles Feuerlicht hebt das Papier an. */
 export const INK_GLSL = /* glsl */`
-uniform vec3 uInk,uPaper; uniform float uLinePx,uHatch,uRimInk;
+uniform vec3 uInk,uPaper,uCorona; uniform vec4 uDusk; uniform sampler2D uEdgeMap; uniform float uLinePx,uHatch,uRimInk;
 ${ENGRAVE_GLSL}
 float inkDots=0.; /* 1 = punktieren statt schraffieren */
 /** Druckbild: zwei harte Lichtstufen (Licht, Halbton, Schatten), am Übergang und im Schatten gravierte Linien, Schatten als violettblaue Lasur. */
@@ -53,7 +79,9 @@ vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec
  float th=clamp(t+hi*.2-(1.-mid)*.04,0.,1.); float dots=inkDots*smoothstep(.2,.8,mid); /* Schatten immer als Strichlage, punktiert wird nur im Halbton */ float h=engPrint(ep,en,dots>.5?th:th+.1*inkDots,dots);
  float ink=max(h*hatchK*mix(.92,.8,mid),inkK*mix(1.,.75,hi))*uHatch*(1.-g*.9)*(1.-fog*.6);
  float lf=smoothstep(.05,.5,dot(loc,vec3(.33))/max(l,.01)),warm=.28+.5*lf; vec3 shade=mix(vec3(.37,.36,.50),vec3(.47,.42,.42),lf); /* farbiges Licht im Schatten: Lasur neutraler, sonst entsteht Magenta */
- vec3 wash=alb*mix(vec3(1.),tint,warm)*mix(mix(shade,vec3(.70,.68,.78),mid),uPaper*1.08,hi)*(1.+.3*smoothstep(1.4,3.5,l));
+ alb=mix(alb,vec3(dot(alb,vec3(.299,.587,.114))*1.12),.4*min(beamHit.x,1.)); /* im Strahl bleicht die Farbe aus */
+ vec3 wash=alb*mix(vec3(1.),tint,warm)*mix(mix(shade*uDusk.rgb,vec3(.70,.68,.78)*mix(vec3(1.),uDusk.rgb,.35),mid),mix(uPaper*1.08,vec3(1.34,1.24,1.06),min(beamHit.x,1.)),hi)*(1.+.3*smoothstep(1.4,3.5,l));
+ if(uDusk.w>0.) wash*=mix(vec3(1.),vec3(.50,.55,.86),uDusk.w*smoothstep(.3,3.2,(texture2D(uEdgeMap,wp.xz*uMapInv).r-.5)*16.)*(1.-.65*min(beamHit.x,1.))*(1.-lf*.6));
  return worldFog(mix(wash,mix(uInk,alb*uInk*2.,.25),ink)+glow,wp,fog); }
 `;
 /**
@@ -135,8 +163,8 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
       .replace('#include <normal_pars_fragment>', '').replace('#include <normal_fragment_begin>', '')
       .replace('#include <normal_fragment_maps>', 'vec3 normal=(viewMatrix*vec4(wNor,0.)).xyz; /* wNor hat Länge 1, die Kamera dreht nur */')
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('int i = 0; i < NUM_POINT_LIGHTS', `int i = ${skip.value}; i < NUM_POINT_LIGHTS`))
-      .replace('#include <opaque_fragment>', `${o.ground ? '' : 'vec3 wV=normalize(cameraPosition-vWPos);'} vec3 lit=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.02)); vec3 loc=worldLight(vWPos,wNor);
- ${o.ground ? '' : `if(uRimInk>0.){ float nv=abs(dot(wGeo,wV)); inkK=max(inkK,uRimInk*.9*smoothstep(.32,.2,nv)); glowAdd+=vec3(1.,.67,.26)*.4*smoothstep(.5,.4,nv)*smoothstep(.3,.36,nv)*step(.45,dot(wNor,uMoon)); }`}
+      .replace('#include <opaque_fragment>', `${o.ground ? '' : 'vec3 wV=normalize(cameraPosition-vWPos);'} vec3 lit=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.02)); vec3 loc=worldLight(vWPos,wNor); if(uBeamK.z>0.) glowAdd+=beamInk(vWPos,wNor);
+ ${o.ground ? '' : `if(uRimInk>0.){ float nv=abs(dot(wGeo,wV)); inkK=max(inkK,uRimInk*.9*smoothstep(.32,.2,nv)); glowAdd+=uCorona*.4*smoothstep(.5,.4,nv)*smoothstep(.3,.36,nv)*step(.45,dot(wNor,uMoon)); }`}
  if(glossK>.01){ float sp=pow(max(0.,dot(wNor,normalize(${o.ground ? 'normalize(cameraPosition-vWPos)' : 'wV'}+uMoon))),30.); lit+=uMoonCol*smoothstep(.45,.55,sp)*glossK*1.2; }
  ${o.ground ? 'if(uShadeK>0.) lit*=1.-uShadeK*texture2D(uShadeMap,vWPos.xz*uMapInv).r; lit+=uMoonCol*sickle*.75;' : ''}
  outgoingLight=inkPrint(alb,lit,loc,toneK,inkK,hatchK,glowAdd,vWPos,${engPos},${engNor});

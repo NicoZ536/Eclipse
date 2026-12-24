@@ -1,22 +1,30 @@
-/** Waffen der Erweiterung: neun Grundformen je Waffenart. Erste Angabe ist die Mischung der Werte, zweite der Bauplan. */
+/** Waffen der Erweiterung: neun Grundformen je Waffenart, dazu Frostkrone und Nebelmeer. Erste Angabe ist die Mischung der Werte, zweite der Bauplan. */
 import type { ClassId, WeaponType } from '../../contracts/ids';
 import type { ItemBase } from './bases';
 import { sword, type BladeSpec } from './looks/blades';
 import { BOOKS, CRYSTALS, FOCI, maul, soulstaff, staff, totem } from './looks/hafts';
 import { shield } from './looks/offhands';
-import { group, plate, type ItemLook, type Palette, type PaletteId, type Solid } from './looks/solids';
+import { group, mirror, plate, type ItemLook, type Palette, type PaletteId, type Solid } from './looks/solids';
+import { glassBeetle, glassBlade, hookStaff, jackalTooth, jackalTotem, khopesh, lensFocus, mirrorShield, mothBlade, planScroll, sailStaff, tombRam } from './looks/desert';
+import { bellStaff, flakeStaff, floeShield, glacierRam, iceSaw, jingleSickle, lampGlass, musicFocus, runnerBlade, songBook, winterDoll, zapfen } from './looks/winter';
+import { bellBuoy, boathook, captainSaber, figurehead, lighthouse, oysterKnife, piledriver, shipWheel } from './looks/sea';
+import { amberDrop, candleStaff, cellarKey, grainFlail, houseLedger, pegDagger, pruner, shearHalf, shutterShield, skepStaff, strawMan, sundialFocus, warScythe } from './looks/morning';
 import { base, weaponStats, worthOf, type Named } from './make';
 
 type Look = Omit<ItemLook, 'pal'> & { pal?: PaletteId };
 type Row = [...Named, () => Look];
 /** Stoffe folgen dem Fundort */
-const HOME: Record<string, PaletteId> = { woods: 'woods', hollow_stag: 'woods', valtheris: 'valtheris', fallen_guardian: 'valtheris', sanctum: 'sanctum', drowned_oracle: 'sanctum', ashlands: 'ashlands', ash_tyrant: 'ashlands', citadel: 'citadel', eclipse_heart: 'citadel', smithy: 'forge', smithy2: 'forge' };
+const HOME: Record<string, PaletteId> = { woods: 'woods', hollow_stag: 'woods', valtheris: 'valtheris', fallen_guardian: 'valtheris', sanctum: 'sanctum', drowned_oracle: 'sanctum', ashlands: 'ashlands', ash_tyrant: 'ashlands', citadel: 'citadel', eclipse_heart: 'citadel', smithy: 'forge', smithy2: 'forge', frostcrown: 'frost', frost_nurse: 'frost', doors: 'frost', lightsands: 'sands', light_keeper: 'sands', mistsea: 'sea', fleet_captain: 'sea', morningland: 'morning', house_steward: 'morning', undercity: 'forge', councilman: 'forge' };
 export const homePalette = (from: string): PaletteId => HOME[from] ?? 'road';
 const arm = (classId: ClassId, weapon: WeaponType, kind: string, rows: Row[]): ItemBase[] => rows.map(([id, name, g, from, mix, look]) => base('weapon', kind, [`w_${weapon}_${id}`, name, g, from], weaponStats(mix, worthOf(from)), () => ({ pal: homePalette(from), ...look() }), { classId, weapon }));
 const blades = (o: BladeSpec, side?: Solid[], tint?: Partial<Palette>): Look => ({ main: sword(o), ...(side ? { side } : {}), ...(tint ? { tint } : {}) });
 /** Zwei gleiche oder ungleiche Klingen; die linke liegt im Zeichen schräg daneben */
 const pair = (o: BladeSpec, left: Partial<BladeSpec> = {}, tint?: Partial<Palette>): Look => { const l = sword({ ...o, ...left }); return { main: sword(o), side: l, item: [group([0.1, 0, 0.03], sword(o), [0, 0, 0.42]), group([-0.1, 0, -0.03], l, [0, 0, -0.42])], ...(tint ? { tint } : {}) }; };
 const guarded = (o: BladeSpec, side: Solid[], tint?: Partial<Palette>): Look => ({ main: sword(o), side, item: [group([-0.12, 0, -0.06], sword(o), [0, 0, 0.35]), group([0.14, -0.02, 0.02], side, undefined, 0.92)], ...(tint ? { tint } : {}) });
+/** Klinge und Schild aus eigenen Körpern */
+const armed = (main: Solid[], side: Solid[]): Look => ({ main, side, item: [group([-0.12, 0, -0.06], main, [0, 0, 0.35]), group([0.14, -0.02, 0.02], side, undefined, 0.92)] });
+/** Zwei Stücke aus eigenen Körpern, im Zeichen gekreuzt */
+const duo = (main: Solid[], side: Solid[]): Look => ({ main, side, item: [group([0.1, 0, 0.03], main, [0, 0, 0.42]), group([-0.1, 0, -0.03], side, [0, 0, -0.42])] });
 
 export const ARSENAL: ItemBase[] = [
   // ---------------------------------------------------------------- Wächter
@@ -99,4 +107,52 @@ export const ARSENAL: ItemBase[] = [
     ['bark', 'Rindenkodex', 'm', 'woods', { power: 1.04, elem_poison: 0.4, elem_shadow: 0.3 }], ['hide', 'Hautbuch', 'n', 'hollow_stag', { power: 1.06, lifesteal: 0.5 }], ['ledger', 'Schuldbuch', 'n', 'valtheris', { power: 1.02, cdr: 0.5, elem_shadow: 0.2 }], ['tablets', 'Gesetzestafeln', 'p', 'fallen_guardian', { power: 1, armor: 0.5, cdr: 0.4 }], ['shellbook', 'Muschelbrevier', 'n', 'sanctum', { power: 1, healPower: 0.5, elem_ice: 0.3 }],
     ['scroll', 'Klagerolle', 'f', 'market2', { power: 1.03, maxEnergy: 0.7 }], ['chained', 'Kettenbuch', 'n', 'ashlands', { power: 1.08, elem_shadow: 0.4, resist: 0.4 }], ['embers', 'Brandschrift', 'f', 'ash_tyrant', { power: 1.05, elem_fire: 0.4, elem_shadow: 0.3 }], ['wings', 'Fledermausbuch', 'n', 'citadel', { power: 1.04, elem_shadow: 0.4, critChance: 0.3 }],
   ] as [keyof typeof BOOKS, ...(Named extends readonly [string, ...infer R] ? R : never)][]).map(([k, ...r]): Row => [k, ...r, () => ({ main: BOOKS[k]() })])),
+  // ---------------------------------------------------------------- Frostkrone: je Waffenart eine
+  ...arm('guardian', 'sword_shield', 'Schwert und Schild', [['floeward', 'Schollenwehr', 'f', 'frostcrown', { power: 0.97, armor: 0.5, elem_ice: 0.5 }, () => guarded({ p: 'lance', L: 0.8, w: 0.046, g: 'crown', gw: 0.1, e: 'ball', x: ['crystals'] }, floeShield())]]),
+  ...arm('guardian', 'hammer', 'Zweihandhammer', [['glacierram', 'Gletscherramme', 'f', 'frostcrown', { power: 1.1, elem_ice: 0.6, maxHp: 0.3 }, () => ({ main: glacierRam(), squeeze: 0.68 })]]),
+  ...arm('guardian', 'greatsword', 'Großschwert', [['sledgerunner', 'Kufenschwert', 'n', 'frost_nurse', { power: 1.06, elem_ice: 0.4, moveSpeed: 0.3 }, () => ({ main: runnerBlade() })]]),
+  ...arm('shade', 'daggers', 'Zwei Dolche', [['iciclepair', 'Zapfenpaar', 'n', 'frostcrown', { power: 0.96, critChance: 0.5, elem_ice: 0.6 }, () => duo(zapfen(0.42), zapfen(0.34))]]),
+  ...arm('shade', 'shortsword', 'Kurzschwert', [['icesaw', 'Eissäge', 'f', 'frostcrown', { power: 1.04, critChance: 0.4, elem_ice: 0.4 }, () => ({ main: iceSaw() })]]),
+  ...arm('shade', 'shadowblades', 'Schattenklingen', [['jinglesickles', 'Schellensicheln', 'p', 'frost_nurse', { power: 0.99, elem_shadow: 0.4, energyRegen: 0.5 }, () => duo(jingleSickle(), jingleSickle())]]),
+  ...arm('arcanist', 'staff', 'Magischer Stab', [['snowstar', 'Schneesternstab', 'm', 'frostcrown', { power: 1.03, elem_ice: 0.5, maxEnergy: 0.4 }, () => ({ main: flakeStaff(), squeeze: 0.62 })]]),
+  ...arm('arcanist', 'runefocus', 'Runenfokus', [['musicwork', 'Spieluhrfokus', 'm', 'frost_nurse', { power: 0.95, cdr: 0.5, maxEnergy: 0.5 }, () => { const f = musicFocus(); return { main: f.core, side: f.orbit, item: [...f.core, ...f.orbit] }; }]]),
+  ...arm('arcanist', 'crystal', 'Arkaner Kristall', [['lampglass', 'Laternenglas', 'n', 'frostcrown', { power: 1.08, elem_fire: 0.4, maxEnergy: 0.4 }, () => { const f = lampGlass(); return { main: f.core, side: f.orbit, item: [...f.core, group([0.19, 0.02, 0], f.orbit), group([-0.19, -0.1, 0], f.orbit)], tint: { glow: '#ffc46a' } }; }]]),
+  ...arm('soulcaller', 'soulstaff', 'Seelenstab', [['jinglering', 'Schellenstab', 'm', 'frostcrown', { power: 1, healPower: 0.5, elem_ice: 0.4 }, () => ({ main: bellStaff(), squeeze: 0.62 })]]),
+  ...arm('soulcaller', 'totem', 'Beschwörungsfokus', [['winterdoll', 'Winterpuppe', 'f', 'frostcrown', { power: 0.99, energyRegen: 0.5, resist: 0.5 }, () => ({ main: winterDoll() })]]),
+  ...arm('soulcaller', 'cursedbook', 'Verfluchtes Buch', [['songbook', 'Liederbuch der Amme', 'n', 'frost_nurse', { power: 1.02, healPower: 0.5, elem_spirit: 0.3 }, () => ({ main: songBook(), tint: { glow: '#ffc46a' } })]]),
+  // ---------------------------------------------------------------- Wüste am Leuchtturm: je Waffenart eine
+  ...arm('guardian', 'sword_shield', 'Schwert und Schild', [['mirrorguard', 'Spiegelwehr', 'f', 'lightsands', { power: 0.95, armor: 0.6, critChance: 0.4 }, () => guarded({ p: 'falchion', L: 0.78, w: 0.05, g: 'sun', gw: 0.1, e: 'disc', wrap: 'cloth' }, mirrorShield())]]),
+  ...arm('guardian', 'hammer', 'Zweihandhammer', [['tombram', 'Gruftramme', 'f', 'lightsands', { power: 1.12, armor: 0.4, vitality: 0.3 }, () => ({ main: tombRam(), squeeze: 0.68 })]]),
+  ...arm('guardian', 'greatsword', 'Großschwert', [['sunglass', 'Glasklinge', 'f', 'light_keeper', { power: 1.05, elem_fire: 0.4, critDamage: 0.4 }, () => ({ main: glassBlade() })]]),
+  ...arm('shade', 'daggers', 'Zwei Dolche', [['jackalteeth', 'Schakalzähne', 'p', 'lightsands', { power: 0.98, critDamage: 0.4, moveSpeed: 0.3 }, () => duo(jackalTooth(0.42), jackalTooth(0.36, -1))]]),
+  ...arm('shade', 'shortsword', 'Kurzschwert', [['khopesh', 'Sichelschwert', 'n', 'lightsands', { power: 1.05, critDamage: 0.4, elem_fire: 0.3 }, () => ({ main: khopesh() })]]),
+  ...arm('shade', 'shadowblades', 'Schattenklingen', [['mothwings', 'Mottenflügel', 'p', 'light_keeper', { power: 0.98, elem_shadow: 0.4, dexterity: 0.4 }, () => duo(mothBlade(), mothBlade())]]),
+  ...arm('arcanist', 'staff', 'Magischer Stab', [['lenshook', 'Linsenhaken', 'm', 'light_keeper', { power: 1.04, elem_fire: 0.4, cdr: 0.3 }, () => ({ main: hookStaff(), squeeze: 0.62 })]]),
+  ...arm('arcanist', 'runefocus', 'Runenfokus', [['lens', 'Brennglas', 'n', 'lightsands', { power: 0.96, elem_fire: 0.5, critChance: 0.4 }, () => { const f = lensFocus(); return { main: f.core, side: f.orbit, item: [...f.core, ...f.orbit] }; }]]),
+  ...arm('arcanist', 'crystal', 'Arkaner Kristall', [['scarab', 'Glasskarabäus', 'm', 'lightsands', { power: 1.09, resist: 0.4, elem_arcane: 0.3 }, () => { const f = glassBeetle(); return { main: f.core, side: f.orbit, item: [...f.core, group([0.25, 0.1, 0], f.orbit), group([-0.25, -0.12, 0], f.orbit)] }; }]]),
+  ...arm('soulcaller', 'soulstaff', 'Seelenstab', [['sunsail', 'Sonnensegel', 'n', 'lightsands', { power: 0.99, healPower: 0.5, moveSpeed: 0.3 }, () => ({ main: sailStaff(), squeeze: 0.5 })]]),
+  ...arm('soulcaller', 'totem', 'Beschwörungsfokus', [['jackal', 'Schakalgötze', 'm', 'lightsands', { power: 1.02, energyRegen: 0.4, critChance: 0.4 }, () => ({ main: jackalTotem() })]]),
+  ...arm('soulcaller', 'cursedbook', 'Verfluchtes Buch', [['chainplan', 'Bauplan der Kette', 'm', 'light_keeper', { power: 1.03, elem_fire: 0.4, cdr: 0.4 }, () => ({ main: planScroll() })]]),
+  // ---------------------------------------------------------------- Nebelmeer: je Klasse zwei
+  ...arm('guardian', 'hammer', 'Zweihandhammer', [['piledriver', 'Rammpfahl', 'm', 'mistsea', { power: 1.1, armor: 0.4, maxHp: 0.4 }, () => ({ main: piledriver(), squeeze: 0.68 })]]),
+  ...arm('guardian', 'greatsword', 'Großschwert', [['captainsaber', 'Kapitänssäbel', 'm', 'fleet_captain', { power: 1.07, critDamage: 0.4, moveSpeed: 0.3 }, () => ({ main: captainSaber() })]]),
+  ...arm('shade', 'daggers', 'Zwei Dolche', [['oysterknives', 'Austernmesser', 'p', 'mistsea', { power: 0.97, critChance: 0.5, moveSpeed: 0.3 }, () => duo(oysterKnife(0.36), oysterKnife(0.3))]]),
+  ...arm('shade', 'shadowblades', 'Schattenklingen', [['boathooks', 'Bootshaken', 'p', 'mistsea', { power: 1.02, elem_shadow: 0.4, maxHp: 0.4 }, () => duo(boathook(), boathook())]]),
+  ...arm('arcanist', 'staff', 'Magischer Stab', [['lighthouse', 'Leuchtturmstab', 'm', 'mistsea', { power: 1.04, elem_fire: 0.4, energyRegen: 0.4 }, () => ({ main: lighthouse(), squeeze: 0.56 })]]),
+  ...arm('arcanist', 'runefocus', 'Runenfokus', [['shipwheel', 'Steuerradfokus', 'm', 'fleet_captain', { power: 0.96, cdr: 0.5, moveSpeed: 0.3 }, () => { const f = shipWheel(); return { main: f.core, side: f.orbit, item: [...f.core, ...f.orbit] }; }]]),
+  ...arm('soulcaller', 'soulstaff', 'Seelenstab', [['bellbuoy', 'Bojenstab', 'm', 'mistsea', { power: 1.01, elem_spirit: 0.4, energyRegen: 0.4 }, () => ({ main: bellBuoy(), squeeze: 0.58 })]]),
+  ...arm('soulcaller', 'totem', 'Beschwörungsfokus', [['figurehead', 'Galionsfigur', 'f', 'mistsea', { power: 1, maxHp: 0.5, moveSpeed: 0.25 }, () => ({ main: figurehead() })]]),
+  // ---------------------------------------------------------------- Land im Morgen: je Waffenart eine
+  ...arm('guardian', 'sword_shield', 'Schwert und Schild', [['shutterward', 'Ladenwehr', 'f', 'morningland', { power: 0.98, armor: 0.5, elem_physical: 0.4 }, () => armed(pruner(), shutterShield())]]),
+  ...arm('guardian', 'hammer', 'Zweihandhammer', [['grainflail', 'Dreschflegel', 'm', 'morningland', { power: 1.12, attackSpeed: 0.5 }, () => ({ main: grainFlail(), squeeze: 0.36 })]]),
+  ...arm('guardian', 'greatsword', 'Großschwert', [['warscythe', 'Kriegssense', 'f', 'morningland', { power: 1.06, critChance: 0.4, hpRegen: 0.4 }, () => ({ main: warScythe() })]]),
+  ...arm('shade', 'daggers', 'Zwei Dolche', [['clothespegs', 'Klammerdolche', 'p', 'morningland', { power: 0.97, critChance: 0.5, attackSpeed: 0.3 }, () => duo(pegDagger(0.42), pegDagger(0.35))]]),
+  ...arm('shade', 'shortsword', 'Kurzschwert', [['cellarkey', 'Speicherschlüssel', 'm', 'house_steward', { power: 1.06, cdr: 0.6 }, () => ({ main: cellarKey() })]]),
+  ...arm('shade', 'shadowblades', 'Schattenklingen', [['hedgeshears', 'Heckenschere', 'f', 'morningland', { power: 1.02, elem_shadow: 0.3, elem_physical: 0.4 }, () => duo(shearHalf(), shearHalf().map(mirror))]]),
+  ...arm('arcanist', 'staff', 'Magischer Stab', [['candelabra', 'Sechsarmiger Leuchter', 'm', 'house_steward', { power: 1.04, elem_fire: 0.4, elem_shadow: 0.3 }, () => ({ main: candleStaff(), squeeze: 0.62 })]]),
+  ...arm('arcanist', 'runefocus', 'Runenfokus', [['sundial', 'Sonnenuhrfokus', 'm', 'house_steward', { power: 0.96, cdr: 0.4, elem_fire: 0.3, energyRegen: 0.3 }, () => { const f = sundialFocus(); return { main: f.core, side: f.orbit, item: [...f.core, ...f.orbit] }; }]]),
+  ...arm('arcanist', 'crystal', 'Arkaner Kristall', [['amberdrop', 'Ährenbernstein', 'm', 'morningland', { power: 1.09, energyRegen: 0.5, elem_arcane: 0.3 }, () => { const f = amberDrop(); return { main: f.core, side: f.orbit, item: [...f.core, group([0.18, 0.08, 0], f.orbit), group([-0.18, -0.06, 0], f.orbit)], tint: { glow: '#f7b040' } }; }]]),
+  ...arm('soulcaller', 'soulstaff', 'Seelenstab', [['beeskep', 'Bienenkorbstab', 'm', 'morningland', { power: 1.01, energyRegen: 0.4, elem_poison: 0.4 }, () => ({ main: skepStaff(), squeeze: 0.62 })]]),
+  ...arm('soulcaller', 'totem', 'Beschwörungsfokus', [['strawman', 'Strohmann', 'm', 'morningland', { power: 1.01, maxHp: 0.35, elem_spirit: 0.5 }, () => ({ main: strawMan() })]]),
+  ...arm('soulcaller', 'cursedbook', 'Verfluchtes Buch', [['household', 'Haushaltsbuch', 'n', 'house_steward', { power: 1.03, energyRegen: 0.5, cdr: 0.3 }, () => ({ main: houseLedger() })]]),
 ];

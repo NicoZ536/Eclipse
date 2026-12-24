@@ -18,6 +18,7 @@ import { dangersFor, projectileThreat, safeSpot, threatAt, type Danger } from '.
 import { currentOrder } from './orders';
 import { seen, statusOf } from './senses';
 import { bark } from './kit';
+import { shadeFor } from './shade';
 
 export interface Duo { w: World; a: Actor; /** Anführer (Besitzer) */ o: Actor; t: Actor | null; now: number; dt: number; dangers: Danger[] }
 
@@ -178,7 +179,9 @@ function brain(id: string, act: (d: Duo) => boolean, place: (d: Duo, t: Actor) =
     // Aufheben geht vor Mechanik: Zu zweit ist sie leichter. Nur vor einer Flut muss es vorher zu Ende gehen, sonst erst in Sicherheit.
     const ord = currentOrder(w), down = ord ? fallen(d) : null, first = !!down && (ord!.kind !== 'safe' || dist(a.x, a.z, down.x, down.z) / a.stats.moveSpeed + (1 - down.revive) * 3 + 1.6 < ord!.until - d.now);
     if (first && rescue(d)) return; if (obey(d)) return; if (rescue(d)) return; const holding = d.now - (a.mem.holding ?? -9) < 0.3; if (holding) a.mem.lostT = 0; else if (catchUp(d)) return;
-    d.t = chooseTarget(d); if (act(d)) return; const t = d.t; if (!t) { follow(d); return; }
+    // Wüste: erst aus dem Licht, dann kämpfen; wer im Schatten abkühlt, greift von dort aus an
+    d.t = chooseTarget(d); const cool = shadeFor(w, a, !!d.t, o); if (cool && dist(a.x, a.z, cool.x, cool.z) > 0.5) { walkTo(w, a, cool.x, cool.z, 1.1); a.intent.face = null; return; }
+    if (act(d)) return; const t = d.t; if (!t) { if (!cool) follow(d); return; } if (cool) { a.intent.face = angleTo(a.x, a.z, t.x, t.z); return; }
     if ((ord && ord.kind !== 'near' && holding) || (ord?.kind === 'near' && a.defId !== 'c_guardian' && dist(a.x, a.z, o.x, o.z) > ord.r * 0.35)) { a.intent.face = angleTo(a.x, a.z, t.x, t.z); return; } // im Lichtkreis bleiben statt pendeln
     place(d, t); if (a.mem.navOk === false && !a.intent.cast && !lineClear(w, a.x, a.z, t.x, t.z)) { a.mem.skipId = t.id; a.mem.skipUntil = d.now + 4; a.mem.target = 0; follow(d); }
   });

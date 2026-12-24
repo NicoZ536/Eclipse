@@ -5,7 +5,7 @@ import { box, lathe, tube } from '../../geo/Part';
 import { SOLID } from '../../../contracts/ids';
 import { fbm2, noise2 } from '../../core/noise';
 import { along, runsOf, Spacing, type BorderKit, type Contour } from './common';
-import { floe, shade, spike, strata, type Layer } from './shapes';
+import { floe, icicles, shade, snowCap, spike, strata, type Layer } from './shapes';
 
 const cut = (k: Kit) => k.t.id === 'citadel' || k.t.id === 'valtheris' || k.t.id === 'sanctum';
 /** Abbruchkante: Front +Z zeigt in den Abgrund. Oben Randplatten, darunter zurückweichende Bänke mit zerrissenem Ende. */
@@ -15,6 +15,8 @@ ExtraDefs.be_edge = { n: 5, build(k, v) {
   strata(k, L.reverse(), { w: 2.7, depth: 0.85, bow: 0.4, amp: 0.26, seed: v * 17 + 5, block: [0.7, 1.7] });
   for (let q = 0; q < 3; q++) k.add(spike(0.3, k.rnd(1, 1.9), 5, k.rnd(-0.12, 0.12), v * 5 + q).scale(1, -1, 1).move((q - 1) * 0.75, y + 0.35, -0.35), P(-0.12, 0));
   if (c && v % 2 === 0) { const s = v ? -1 : 1; k.block(0.34, 0.75, 0.34, 0.75 * s, 0, -0.1, P(0.12), { bevel: 0.05 }); k.block(0.44, 0.12, 0.44, 0.75 * s, 0.74, -0.1, P(0.2), { bevel: 0.04 }); if (v === 2) k.block(1.1, 0.18, 0.26, 0.1 * s, 0.5, -0.1, P(0.12), { bevel: 0.04, rz: 0.14 * s }); }
+  if (k.t.id === 'frostcrown') { snowCap(k, 2.5, 0.95, 0, 0.02, -0.1, { h: 0.12, over: 0.12, bow: 0.3 }); icicles(k, -1.1, 1.1, 0.02, 0.32, 9, 1.2, 0.36); icicles(k, -0.9, 0.9, -1.1, 0.12, 6, 1); return; }
+  if (k.t.id === 'lightsands') { snowCap(k, 1.6, 0.8, k.rnd(-0.4, 0.4), 0, -0.15, { h: 0.1, over: 0.16, bow: 0.3 }); return; } // Sand rieselt über die Kante
   if (!c) for (let q = 0; q < 3; q++) { const x = k.rnd(-1, 1); k.add(tube([[x, 0, 0.3], [x + 0.1, -0.5, 0.42], [x - 0.1, -1.2, 0.36], [x + 0.1, -1.9, 0.4]], [0.06, 0.05, 0.035, 0.01], 4, 0.2, q), k.bark()); }
 } };
 /** schwebende Brocken: Deckel bewusst dunkler als begehbare Platten. 0 bis 2 groß und zerklüftet, 3 und 4 kleine Begleiter */
@@ -36,9 +38,10 @@ ExtraDefs.be_ruin = { n: 4, tall: true, build(k, v) {
 } };
 
 export function buildAbyss(b: BorderKit, lines: Contour[]) {
-  const { c, r } = b, F = SOLID.void, id = c.theme.id, sp = new Spacing(4), grand = id === 'citadel' ? 0.05 : id === 'valtheris' ? 0.03 : 0.008;
+  const { c, r } = b, F = SOLID.void, id = c.theme.id, sp = new Spacing(4), grand = id === 'citadel' ? 0.05 : id === 'valtheris' ? 0.03 : id === 'frostcrown' || id === 'lightsands' ? 0 : 0.008;
   for (const line of lines) for (const run of runsOf(c, line, F)) for (const p of along(run, () => 2)) { const [nx, nz] = b.grad(p.x, p.z), x = p.x - nx * 0.25, z = p.z - nz * 0.25; /* Stirn auf der Zellkante, die Platte liegt auf begehbarem Grund */ b.place('be_edge', x, z, { rot: Math.atan2(nx, nz) + r.range(-0.08, 0.08), y: r.range(-0.03, 0), scale: r.range(0.96, 1.08) }); }
   b.scatter(b.cells(F, 5, 11.5), sp, () => 3, grand, (x, z, s) => { b.place('be_ruin', x, z, { y: -2.4 - s * 0.35 - r.next() * 1.6, scale: r.range(0.75, 1.15), tx: r.range(-0.14, 0.14), tz: r.range(-0.16, 0.16) }); return true; });
+  if (id === 'frostcrown' || id === 'lightsands') return; // Schlucht: nichts schwebt
   // Brocken in Gruppen: ein großer, ein bis zwei kleine daneben, dazwischen weite leere Zonen
   b.scatter(b.cells(F, 2.4, 10.5), sp, () => 3.1, 0.2, (x, z, s) => {
     if (fbm2(x * 0.085, z * 0.085, 2, 57) < -0.05) return false; const y = -1.9 - s * 0.42 - r.next() * 1.6; b.place('be_chunk', x, z, { variant: r.int(0, 2), y, scale: r.range(0.6, 1.25), tx: r.range(-0.2, 0.2), tz: r.range(-0.2, 0.2) }); const a = r.range(0, 6.28);

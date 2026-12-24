@@ -1,6 +1,6 @@
 /** Vertrag für das Zusammenspiel: Freunde, Gruppe, gemeinsame Zuflucht, Chat, Dazukommen. Ablauf und Regeln in docs/ZUSAMMENSPIEL.md. */
 import type { ClassId, CompanionId, DifficultyId, RegionId } from './ids';
-import type { FigureLook, RunPlayerLoot, RunState } from './sim';
+import type { DoorSpec, FigureLook, RunPlayerLoot, RunState } from './sim';
 
 export const SOCIAL = {
   /** Spieler je Zuflucht-Instanz */ hubSize: 16, /** Spieler je Gruppe und Mission */ partySize: 4, friends: 100, /** offene Anfragen je Konto, gestellte wie erhaltene */ requests: 50, /** Tage, nach denen eine unbeantwortete Anfrage verfällt */ requestDays: 14, blocked: 200,
@@ -67,7 +67,7 @@ export type SocialServerMsg =
 /** Was der Browser von seiner Welt abgibt. Alles daraus prüft der Server: Karte und Gegner erzeugt er selbst aus dem Startwert. Rumpf von `POST expedition`. */
 export interface Handover {
   v: 1; ticket: string; characterId: string; /** Fassung des Spielstands, auf der die Mission läuft */ rev: number; /** Kennung des offenen Laufs im Spielstand (`OpenRun.id`), damit nichts doppelt verbucht wird */ openRun: string;
-  spec: { regionId: RegionId; seed: number; difficulty: DifficultyId; /** Kennung des Auftrags; den Auftrag selbst nimmt der Server aus dem Spielstand */ quest?: string };
+  spec: { regionId: RegionId; seed: number; difficulty: DifficultyId; /** Kennung des Auftrags; den Auftrag selbst nimmt der Server aus dem Spielstand */ quest?: string; /** Kette des Tages */ day?: string; /** vereiste Tür dieser Karte: Der Spielstand kann inzwischen eine andere wählen */ door?: DoorSpec; /** altes Gebiet am frühen Morgen */ early?: true; /** durch einen Gang gekommen, von hier */ tunnel?: RegionId };
   run: Pick<RunState, 'time' | 'discovered' | 'cleared' | 'secrets' | 'bossDown'> & { boons: { id: string; rank: number }[]; /** erledigte Ziele des Auftrags, `note` = Merker seiner Art */ quest?: { done: number[]; note?: number; /** Ziele, die nicht mehr am Anfangsort liegen (Bergen) */ moved?: { n: number; x: number; z: number }[] } }; loot: RunPlayerLoot;
   hero: { x: number; z: number; f: number; hp: number; energy: number; ult: number; potions: number };
   /** Zustand der Dinge und Tore in Kartenreihenfolge, dazu die einfachen Merker der Regie und der Ereignisse */ world: { things: unknown[]; gates: boolean[]; mem: Record<string, unknown> };

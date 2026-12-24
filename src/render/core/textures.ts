@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GROUND } from '../../contracts/ids';
 
 /** Kachelbares Rauschen: alle Funktionen sind periodisch über p∈[0,1). */
 const NOISE = /* glsl */`
@@ -24,6 +25,12 @@ void main(){ vec2 p=vUv; float pits=smoothstep(.55,.85,fb(p,48.,3));
  o=vec4(r,cr,st,fb(p,4.,4)); }`;
 const GROUND_GLSL = NOISE + /* glsl */`
 /** gerundete Steine: Kuppelhöhe 0..1, y = Zufall */ vec2 peb(vec2 p,float per,float keep){ vec3 v=vor(p,per,.8); float r=mix(.2,.42,h1(vec2(v.y*91.,7.))); return vec2(sqrt(max(0.,1.-pow(v.z/r,2.)))*step(keep,v.y),v.y); }
+/** wie vor, mit ungleicher Zellzahl je Achse: gestreckte Schollen; nur Abstand zur Kante */
+float vorS(vec2 p,vec2 per){ p*=per; vec2 i=floor(p),f=fract(p),mr; float d=9.,d2=9.;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),r=g+h2(mod(i+g,per))-f; float l=dot(r,r); if(l<d){d=l;mr=r;} }
+ for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){ vec2 g=vec2(x,y),r=g+h2(mod(i+g,per))-f; if(dot(mr-r,mr-r)>1e-5)d2=min(d2,dot(.5*(mr+r),normalize(r-mr))); } return d2; }
+/** Spur aus versetzten Tritten, 0,5 = Rand des Abdrucks; Maße für eine Kachel von 10 m */
+float trail(vec2 p,vec2 o,float a,float bend,int n){ float m=0.; for(int i=0;i<n;i++){ vec2 d=vec2(cos(a),sin(a)),q=p-o-vec2(-d.y,d.x)*(i%2==0?.011:-.011)-.5; q=fract(q)-.5; vec2 e=vec2(dot(q,d)/.0165,dot(q,vec2(-d.y,d.x))/(.0066+.0016*step(0.,dot(q,d)))); m=max(m,clamp(1.5-length(e),0.,1.)); o+=d*(.058+.01*h1(o)); a+=bend*(h1(o+3.)-.25); } return m; }
 vec2 H(vec2 p){ /* x Höhe/Ton, y Maske */ float n=fb(p,8.,5);
  if(uLayer<.5){ float s=0.; for(int k=0;k<3;k++){ float fk=float(k); vec2 q=p+fk*.31; float a=k==0?0.:1.; vec2 w=vec2(fb(q,10.,2),fb(q+.5,10.,2))*.09; vec2 e=q+w; s=max(s,(k==0?pn2(e,vec2(120.,26.)):k==1?pn2(e,vec2(30.,110.)):pn2(vec2(e.x+e.y,e.y),vec2(100.,30.)))*(.55+.6*pn(q,14.))); } return vec2(s*.75+n*.35,smoothstep(.62,.8,fb(p+.7,12.,3))); }
  if(uLayer<1.5){ vec2 w=p+n*.02; vec2 a=peb(w,20.,.72),b=peb(w+.37,44.,.6); float rut=.5+.5*sin((p.x+fb(p,4.,3)*.25)*6.2832*3.); float tr=fb(p+.2,16.,3); return vec2(clamp(.22+n*.5+(tr-.5)*.35+rut*.08+a.x*.34*(.6+.4*a.y)+b.x*.2,0.,1.),a.x*.45*step(.86,a.y)); }
@@ -35,8 +42,18 @@ vec2 H(vec2 p){ /* x Höhe/Ton, y Maske */ float n=fb(p,8.,5);
  if(uLayer<7.5){ vec2 w=p+vec2(fb(p,6.,4),fb(p+.4,6.,4))*.14; float r=abs(fb(w,7.,3)*2.-1.); float v=1.-smoothstep(.0,.035,r); float r2=1.-smoothstep(.0,.05,abs(fb(w+.3,15.,2)*2.-1.)); return vec2(clamp(n*.6+.1-v*.3+smoothstep(.06,.4,r)*.3,0.,1.),clamp(v*.9*smoothstep(.35,.65,fb(p+.5,5.,2))+r2*.16,0.,1.)); }
  if(uLayer<8.5){ vec3 v=vor(p+n*.05,20.,1.); float c=1.-v.z; vec3 v2=vor(p+.4+n*.04,46.,1.); float f=pn(p,130.); return vec2(clamp(c*.4+(1.-v2.z)*.22+f*.16+n*.3,0.,1.),.45*smoothstep(.55,.9,fb(p+.1,24.,4))); }
  if(uLayer<9.5){ vec2 w=p+vec2(fb(p,9.,3),fb(p+.2,9.,3))*.07; vec3 v=vor(w,8.,1.); vec3 v2=vor(w+.21,21.,1.); float c=1.-smoothstep(.0,.07,v.x); float c2=(1.-smoothstep(.0,.06,v2.x))*.45; float k=smoothstep(.02,.2,v.x); return vec2(k*(.35+n*.55+v.y*.15)-c2*.15,clamp(c+c2*step(.5,v.y),0.,1.)); }
- vec2 q=vec2(p.x*12.,p.y*3.); float row=floor(q.x); q.y+=h1(vec2(row,3.))*3.; float fx=abs(fract(q.x)-.5),fy=abs(fract(q.y)-.5); float gap=max(smoothstep(.44,.49,fx),smoothstep(.485,.497,fy)); float id=h1(vec2(row,mod(floor(q.y),3.))); float gr=pn2(p+vec2(fb(p,6.,2)*.02,id),vec2(110.,8.)); return vec2((1.-gap)*(.4+id*.3+(gr-.5)*.5),gap); }
-void main(){ float e=1./512.; vec2 a=H(vUv); float k=uLayer<.5||uLayer>6.5&&uLayer<8.5?2.2:3.2; float x=H(fract(vUv+vec2(e,0))).x-a.x,y=H(fract(vUv+vec2(0,e))).x-a.x; vec2 n=clamp(-vec2(x,y)*k*2.,-1.,1.); o=vec4(n*.5+.5,clamp(a.x,0.,1.),clamp(a.y,0.,1.)); }`;
+ if(uLayer<10.5){ vec2 q=vec2(p.x*12.,p.y*3.); float row=floor(q.x); q.y+=h1(vec2(row,3.))*3.; float fx=abs(fract(q.x)-.5),fy=abs(fract(q.y)-.5); float gap=max(smoothstep(.44,.49,fx),smoothstep(.485,.497,fy)); float id=h1(vec2(row,mod(floor(q.y),3.))); float gr=pn2(p+vec2(fb(p,6.,2)*.02,id),vec2(110.,8.)); return vec2((1.-gap)*(.4+id*.3+(gr-.5)*.5),gap); }
+ if(uLayer>14.5){ /* Acker und Stoppelfeld: acht Furchen je Kachel, auf den Dämmen liegen Stoppeln und Halme längs der Reihe, dazwischen Erdschollen */ vec2 w=p+(vec2(fb(p,4.,3),fb(p+.37,4.,3))-.5)*.022; float y=w.y*8.,rg=.5-.5*cos(fract(y)*6.2832),top=smoothstep(.38,.75,rg),c=peb(w,30.,.4).x*(1.-top),st=smoothstep(.6,.7,pn2(w+.2,vec2(34.,120.)))*smoothstep(.3,.5,fb(p+.6,7.,3))*top; return vec2(clamp(.16+rg*.44+n*.3+c*.2-.12*smoothstep(.62,.74,pn2(w+.21,vec2(34.,120.)))*top,0.,1.),st); }
+ if(uLayer<11.5){ /* Schnee: weiche Wehen, vom Wind gelegte, abreißende Rippen mit steiler Leeseite, wenige Tritte in der Maske */ vec2 w=p+(vec2(fb(p,4.,3),fb(p+.37,4.,3))-.5)*.17; float dune=fb(w+.6,3.,4),s=fract(w.y*24.+w.x*5.+fb(p,7.,2)*1.7),rip=smoothstep(0.,.7,s)*smoothstep(1.,.82,s),br=smoothstep(.47,.64,fb(p+.21,6.,3)); return vec2(clamp(.68+(dune-.5)*1.2+(rip-.6)*.3*br+(fb(p+.11,64.,2)-.5)*.1,0.,1.),max(trail(p,vec2(.12,.2),.5,.25,11),trail(p,vec2(.7,.55),2.2,-.22,8))); }
+ if(uLayer>12.5&&uLayer<13.5){ /* Dünensand: lange Wellen, darauf vom Wind gelegte Rippeln mit flacher Luv- und steiler Leeseite; sie gabeln sich und laufen in glatten Mulden aus. Maske = Schattenstrich am Leehang */ vec2 w=p+(vec2(fb(p,3.,3),fb(p+.37,3.,3))-.5)*.22; float dune=fb(w+.6,3.,4),s=fract(w.y*25.+w.x*4.+fb(p,8.,2)*1.9),br=smoothstep(.34,.56,fb(p+.21,5.,3)),rip=smoothstep(0.,.76,s)*smoothstep(1.,.88,s); float th=.05+.07*fb(p+.43,12.,2);
+  return vec2(clamp(.62+(dune-.5)*1.15+(rip-.6)*.34*br+(fb(p+.11,72.,2)-.5)*.12,0.,1.),smoothstep(th,th*.3,abs(s-.93))*br*smoothstep(.3,.5,fb(p+.66,16.,2))); }
+ if(uLayer>13.5){ /* Versandete Platten: große, leicht verzogene Quader, der Wind hat Fugen und ganze Ecken zugeweht. Maske = Sand */ vec2 q=p+(vec2(fb(p,4.,2),fb(p+.4,4.,2))-.5)*.05; float R=5.,row=floor(q.y*R),fy=fract(q.y*R),n1=4.,x=q.x*n1+h1(vec2(row,2.))*n1,c=floor(x),fx=fract(x),a0=(h1(vec2(mod(c,n1),row))-.5)*.56,a1=(h1(vec2(mod(c+1.,n1),row))-.5)*.56; if(fx<a0){ c-=1.; fx+=1.; a1=a0; a0=(h1(vec2(mod(c,n1),row))-.5)*.56; } else if(fx>1.+a1){ c+=1.; fx-=1.; a0=a1; a1=(h1(vec2(mod(c+1.,n1),row))-.5)*.56; }
+  float id=h1(vec2(mod(c,n1),row+20.)),d=min(min(fx-a0,1.+a1-fx)/n1,min(fy,1.-fy)/R)-(fb(p+.1,26.,3)-.5)*.012,e=smoothstep(.004,.012,d),cr=(1.-smoothstep(0.,.018,vor(p+n*.03+id*.2,5.,1.).x))*step(.55,id); float sd=fb(p+.55,5.,4)+smoothstep(.05,0.,d)*.16-id*.12,cov=smoothstep(.55,.58,sd+(fb(p+.7,30.,2)-.5)*.05); float s=fract(p.y*34.+p.x*5.+fb(p,8.,2)*1.7),rip=smoothstep(0.,.76,s)*smoothstep(1.,.88,s);
+  return vec2(mix((.35+.65*e)*(.42+id*.26+(n-.5)*.36+(fb(p+.3,20.,3)-.5)*.2-cr*.3),clamp(.74+(rip-.6)*.2*smoothstep(.6,.67,sd)+(n-.5)*.3,0.,1.),cov),max(cov,(1.-e)*.8)); }
+ /* Eis: große ruhige Schollen, abreißende Risse als Abstandsfeld (0,5 = Kante, der Boden schärft sie), matte Lichtstreifen, einzelne Schneeschleier */
+ vec2 w=p+(vec2(fb(p,5.,3),fb(p+.4,5.,3))-.5)*.05; float m1=smoothstep(.4,.62,fb(p+.23,3.,3)),m2=smoothstep(.55,.7,fb(p+.71,4.,3)); float c1=clamp(1.-vorS(w,vec2(3.,2.))/(.004+.02*m1),0.,1.),c2=clamp(1.-vorS(w+.31,vec2(7.,6.))/(.003+.034*m2),0.,1.);
+ float st=smoothstep(.6,.74,pn2(p+.13,vec2(3.,34.))*.6+pn2(p+.4,vec2(2.,13.))*.4),dust=smoothstep(.56,.8,fb(p+.52,5.,4)); return vec2(clamp(.44+(fb(p+.3,3.,3)-.5)*.5+st*.3*(1.-m1*.6)+dust*.22,0.,1.),max(c1*step(.02,m1),c2*step(.02,m2)*.96)); }
+void main(){ float e=1./512.; vec2 a=H(vUv); float k=uLayer>14.5?3.:uLayer>10.5?uLayer<11.5?2.6:uLayer<12.5?1.:uLayer<13.5?2.4:3.:uLayer<.5||uLayer>6.5&&uLayer<8.5?2.2:3.2; float x=H(fract(vUv+vec2(e,0))).x-a.x,y=H(fract(vUv+vec2(0,e))).x-a.x; vec2 n=clamp(-vec2(x,y)*k*2.,-1.,1.); o=vec4(n*.5+.5,clamp(a.x,0.,1.),clamp(a.y,0.,1.)); }`;
 /** Sprites: Atlas mit 4 Spalten und SPRITE_ROWS Zeilen für Partikel im Stichstil. r = Kernglut 0..1, g = Tuschelinie 0..1, b = Ätzrauschen (Auflösen), a = Form. */
 export const SPRITE_ROWS = 6;
 const SPRITE = NOISE + /* glsl */`
@@ -79,13 +96,14 @@ function quad(gl: THREE.WebGLRenderer, frag: string, uniforms: Record<string, TH
   const old = gl.getRenderTarget(), au = gl.autoClear; gl.setRenderTarget(rt, layer); gl.render(s, new THREE.Camera()); gl.setRenderTarget(old); gl.autoClear = au; m.dispose(); mesh.geometry.dispose();
 }
 const opts = { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true } as const;
+/** Bodenarten, eine Schicht je Wert von GROUND */ const GROUND_LAYERS = Object.keys(GROUND).length;
 export interface BakedTextures { detail: THREE.WebGLRenderTarget; ground: THREE.WebGLArrayRenderTarget; sprites: THREE.WebGLRenderTarget; bake(gl: THREE.WebGLRenderer): void; dispose(): void }
 /** Prozedurale Texturen werden einmalig auf der GPU erzeugt (nach Kontextverlust erneut `bake` aufrufen). */
 export function createTextures(gl: THREE.WebGLRenderer): BakedTextures {
   const an = Math.min(4, gl.capabilities.getMaxAnisotropy());
-  const detail = new THREE.WebGLRenderTarget(512, 512, { ...opts, anisotropy: an }), sprites = new THREE.WebGLRenderTarget(1024, 256 * SPRITE_ROWS, { ...opts, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping }), ground = new THREE.WebGLArrayRenderTarget(512, 512, 11, { ...opts, anisotropy: an });
+  const detail = new THREE.WebGLRenderTarget(512, 512, { ...opts, anisotropy: an }), sprites = new THREE.WebGLRenderTarget(1024, 256 * SPRITE_ROWS, { ...opts, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping }), ground = new THREE.WebGLArrayRenderTarget(512, 512, GROUND_LAYERS, { ...opts, anisotropy: an });
   const t: BakedTextures = { detail, ground, sprites,
-    bake(g) { quad(g, DETAIL, { uLayer: { value: 0 } }, detail); quad(g, SPRITE, { uLayer: { value: 0 } }, sprites); for (let i = 0; i < 11; i++) { ground.texture.generateMipmaps = i === 10; quad(g, GROUND_GLSL, { uLayer: { value: i } }, ground, i); } },
+    bake(g) { quad(g, DETAIL, { uLayer: { value: 0 } }, detail); quad(g, SPRITE, { uLayer: { value: 0 } }, sprites); for (let i = 0; i < GROUND_LAYERS; i++) { ground.texture.generateMipmaps = i === GROUND_LAYERS - 1; quad(g, GROUND_GLSL, { uLayer: { value: i } }, ground, i); } },
     dispose() { detail.dispose(); ground.dispose(); sprites.dispose(); } };
   t.bake(gl); return t;
 }

@@ -13,7 +13,11 @@ interface P { x: number; z: number }
 export interface Terrain { /** Hindernisse ohne Tore */ mask: Uint8Array; reach: Uint8Array; /** dasselbe mit Luft um den Körper: Hier kommt sicher jeder durch */ wide: Uint8Array }
 const maps = new WeakMap<LevelMap, Terrain>();
 /** Rechnet die Begehbarkeit (rund 80 ms); mit `adoptTerrain` läuft das vor dem ersten Schritt oder in einem Helfer statt mitten im ersten Bild. */
-export const prepareTerrain = (map: LevelMap): Terrain => { const mask = walkMask(map, 0.45); return { mask, reach: flood(mask, map.w, map.spawn.x, map.spawn.z), wide: flood(walkMask(map, 0.6), map.w, map.spawn.x, map.spawn.z) }; };
+export const prepareTerrain = (map: LevelMap): Terrain => { const mask = walkMask(map, 0.45); return { mask, reach: spread(map, mask), wide: spread(map, walkMask(map, 0.6)) }; };
+/** vom Start aus und in jeden Bereich, in den kein offener Weg führt: hinter vereisten Türen, auf Inseln */
+function spread(map: LevelMap, mask: Uint8Array): Uint8Array {
+  const area = flood(mask, map.w, map.spawn.x, map.spawn.z); for (const r of map.rooms) if (r.tags.includes('annex') || (map.sea && !reached(area, map.w, r.x, r.z, r.r * 0.5))) flood(mask, map.w, r.x, r.z).forEach((v, i) => { if (v) area[i] = v; }); return area;
+}
 export const adoptTerrain = (map: LevelMap, t: Terrain) => { maps.set(map, t); };
 function terrain(w: World): Terrain { let m = maps.get(w.map); if (!m) maps.set(w.map, (m = prepareTerrain(w.map))); return m; }
 const reachable = (w: World) => terrain(w).reach;
@@ -48,7 +52,7 @@ const EVERY = 0.5, PATIENCE = 1.5, JAM = 3;
 export function updateRescue(w: World, dt: number) {
   if ((w.mem.rescueT = (w.mem.rescueT ?? 0) - dt) > 0) return; w.mem.rescueT = EVERY;
   for (const a of w.state.actors) {
-    if (a.dead || a.boss || a.kind === 'summon' || a.action?.id === 'dodge' || (a.kind === 'enemy' && !a.mem.alert)) continue; // Schlafende bleiben, wo sie sind
+    if (a.dead || a.boss || a.kind === 'summon' || w.has(a, 'aboard') || a.action?.id === 'dodge' || (a.kind === 'enemy' && !a.mem.alert)) continue; // Schlafende bleiben, wo sie sind
     const m = a.mem, moved = hypot(a.x - (m.jamX ?? a.x), a.z - (m.jamZ ?? a.z)), pushing = a.kind === 'player' && !a.downed && !a.action && hypot(a.intent.mx, a.intent.mz) > 0.5; m.jamX = a.x; m.jamZ = a.z;
     // Wer lange drückt und nicht vom Fleck kommt, rückt höchstens einen Schritt; das hilft auch in winzigen Lücken.
     m.jamT = pushing && moved < 0.06 ? (m.jamT ?? 0) + EVERY : 0; m.trapT = isTrapped(w, a) ? (m.trapT ?? 0) + EVERY : 0;

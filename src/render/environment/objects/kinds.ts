@@ -9,10 +9,18 @@ import type { EnvCtx } from '../types';
 import { trackSolid, type FxKind, type FxMat, type Materials, type Solid, type SolidOpts } from './materials';
 import { CURSE, MOON } from './models';
 import './models2';
+import { DOOR_LOOK, DW, DZ } from './doorModels';
+import { LIGHT_KINDS } from './lightKinds';
+import { CHAIN_KINDS } from './chainKinds';
+import { HUNT_KINDS } from './huntKinds';
+import { SEA_KINDS } from './seaKinds';
+import { MORNING_KINDS } from './morningKinds';
+import { UNDER_KINDS } from './underKinds';
 import { idleActor, npcFigure } from './npc';
 
 /** Darstellung eines Interaktionsobjekts. */
-export interface View { root: THREE.Group; /** getragen: 0 = liegt am Boden, 1 = in den Händen */ up?: number; /** Radius des Bodenrings, 0 = keiner */ ring: number; /** eigene Farbe des Bodenrings */ hue?: THREE.Color; /** noch benutzbar */ usable(i: Interactable): boolean; draw(i: Interactable, dt: number, t: number, s: GameSession, cam: THREE.Camera): void; /** Nähe des Helden 0..1, setzt die Verwaltung */ near: number; dispose(): void }
+export interface View { root: THREE.Group; /** getragen: 0 = liegt am Boden, 1 = in den Händen */ up?: number; /** Radius des Bodenrings, 0 = keiner */ ring: number; /** eigene Farbe des Bodenrings */ hue?: THREE.Color; /** noch benutzbar */ usable(i: Interactable): boolean; draw(i: Interactable, dt: number, t: number, s: GameSession, cam: THREE.Camera): void; /** Nähe des Helden 0..1, setzt die Verwaltung */ near: number; /** Feuer, das an- und ausgeht */ heat?: Heat; dispose(): void }
+/** `k` = Stärke des Feuers und seines Lichts, `ring` = Deckung des Wärmekreises mit Radius `r` */ export interface Heat { r: number; k: number; ring: number }
 const QUAD = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), DISC = new THREE.PlaneGeometry(1, 1); for (const g of [QUAD, DISC]) g.deleteAttribute('normal'); // siehe createMaterials
 
 /** Setzt ein Objekt aus Modellteilen und Effektflächen zusammen und räumt sie wieder auf. */
@@ -27,16 +35,18 @@ export class Rig {
 /** weicher Übergang 0..1, beim ersten Bild sofort am Ziel */
 class Ease { v = -1; vel = 0; constructor(private rate: number) {} to(t: number, dt: number) { return (this.v = this.v < 0 ? t : damp(this.v, t, this.rate, dt)); } /** federnd, mit leichtem Überschwingen */ spring(t: number, dt: number) { if (this.v < 0) this.v = t; else for (let q = 0; q < 2; q++) { this.vel += ((t - this.v) * 130 - this.vel * 13) * dt * 0.5; this.v = Math.max(0, this.v + this.vel * dt * 0.5); } return this.v; } }
 type Draw = (i: Interactable, dt: number, t: number, s: GameSession, cam: THREE.Camera) => void;
-interface Spec { /** Bodenring in dieser Farbe statt Koronagold */ ringTint?: string; /** Schimmer am Objekt; der Bodenring ist immer Koronagold */ tint: string; ring: number; draw: Draw; usable?: (i: Interactable) => boolean; dispose?: () => void }
+export interface Spec { /** Bodenring in dieser Farbe statt Koronagold */ ringTint?: string; /** Schimmer am Objekt; der Bodenring ist immer Koronagold */ tint: string; ring: number; draw: Draw; usable?: (i: Interactable) => boolean; heat?: Heat; dispose?: () => void }
 type Builder = (r: Rig, i: Interactable) => Spec;
 /** Richtung zur Kamera */ const CAM = Math.PI / 4;
 const used = (i: Interactable) => (i.state >= 2 ? 1 : 0), on = (i: Interactable) => (i.state >= 1 ? 1 : 0), num = (v: unknown, d: number) => (typeof v === 'number' ? v : typeof v === 'string' ? hashString(v) : d);
 
-const RES: Record<string, { model: string; tint: string }> = { moonwood: { model: 'r_moonwood', tint: '#8fdcff' }, valtherite: { model: 'r_valtherite', tint: '#b46bff' }, tidepearl: { model: 'r_tidepearl', tint: '#7ff5dc' }, emberglass: { model: 'r_emberglass', tint: '#ff8a34' }, voidcore: { model: 'r_voidcore', tint: '#c04bff' } };
+const RES: Record<string, { model: string; tint: string }> = { seaamber: { model: 'r_seaamber', tint: '#ffc774' }, moonwood: { model: 'r_moonwood', tint: '#8fdcff' }, valtherite: { model: 'r_valtherite', tint: '#b46bff' }, tidepearl: { model: 'r_tidepearl', tint: '#7ff5dc' }, emberglass: { model: 'r_emberglass', tint: '#ff8a34' }, voidcore: { model: 'r_voidcore', tint: '#c04bff' }, wintersilver: { model: 'r_wintersilver', tint: '#bfe8ff' }, sunglass: { model: 'r_sunglass', tint: '#ffe08a' }, dawnamber: { model: 'r_dawnamber', tint: '#ffd27a' }, bellbrass: { model: 'r_bellbrass', tint: '#ffd58a' } };
 export const resourceOf = (i: { data: Record<string, unknown> }, region: string): ResourceId => { const r = i.data?.resource as ResourceId | undefined; return r && RES[r] ? r : REGION_RESOURCE[region as keyof typeof REGION_RESOURCE] ?? 'moonwood'; };
 export const BREAK = ['urn', 'crate', 'barrel'];
 
 const KINDS: Partial<Record<InteractableKind, Builder>> = {
+  ...HUNT_KINDS, ...LIGHT_KINDS, ...CHAIN_KINDS, ...SEA_KINDS, ...MORNING_KINDS,
+  ...UNDER_KINDS,
   chest(r, i) {
     const tier = clamp(Math.round(num(i.data?.tier, 0)), 0, 5), col = RARITY_COLOR[RARITIES[tier]!], m = r.solid(), lid = new THREE.Group(), open = new Ease(4), glow = new Ease(1.6); r.part('i_chest', tier, m); lid.position.set(0, 0.62, -0.4); r.root.add(lid); r.part('i_chest_lid', tier, m, lid); const ray = r.fx('rays', '#fff2cc', tier > 4 ? '#ffd58a' : col, 3.4, 2.7, 0.5); r.root.scale.setScalar(1.12); let since = i.state ? 99 : 0;
     return { tint: col, ring: 1.05, draw(q, dt, t) { const o = open.spring(on(q), dt); lid.rotation.x = -1.95 * o; since = q.state ? since + dt : 0; const burst = q.state ? Math.exp(-since * 0.45) * smoothstep(since * 3) : 0; m.k.x = glow.to(q.state ? 0.25 + burst * 1.4 : 1, dt); ray.f.k.x = burst * (1 + 0.06 * Math.sin(t * 5)); ray.q.visible = burst > 0.03; if (q.progress > 0 && !q.state) lid.rotation.x = -0.09 * q.progress - Math.abs(Math.sin(t * 22)) * 0.035; } };
@@ -50,12 +60,27 @@ const KINDS: Partial<Record<InteractableKind, Builder>> = {
     return { tint: CURSE, ring: 1.5, draw(q, dt, t) { const l = life.to(1 - used(q), dt), a = on(q) * (1 - used(q)); orb.position.y = 1.0 + 0.72 * l + Math.sin(t * 1.7) * 0.07 * l; orb.rotation.set((1 - l) * 1.1, t * (0.8 + a * 2 + q.progress * 5) * l, Math.sin(t * 2.3) * 0.08 * l + (1 - l) * 0.5); m.k.x = m2.k.x = l * (1 + 0.15 * Math.sin(t * 3)); m2.k.w = 0.7 + 0.3 * l; fire.f.k.x = l * (0.8 + q.progress * 0.3); fire.q.visible = l > 0.05; } };
   },
   blood_altar(r) { const m = r.solid({ tall: true }), life = new Ease(1.4), ray = r.fx('rays', '#fff2cc', '#ffd58a', 2.4, 1.5, 1.05); r.part('i_blood', 0, m); return { tint: '#ffd58a', ring: 1.6, draw(q, dt, t) { const l = life.to(1 - used(q), dt); m.k.x = l * (0.92 + 0.22 * Math.max(0, Math.sin(t * 2.1)) ** 6); ray.f.k.x = l * q.progress; ray.q.visible = q.progress > 0.03; } }; },
-  lever(r) { const m = r.solid(), a = new THREE.Group(), e = new Ease(5); a.position.y = 0.56; r.root.add(a); r.part('i_lever', 0, m); r.part('i_lever_arm', 0, m, a); return { tint: '#ffb648', ring: 0.95, usable: (i) => i.state === 0, draw(q, dt) { a.rotation.x = -0.72 + 1.44 * e.spring(on(q), dt) + (q.state ? 0 : q.progress * 0.3); m.k.x = 1 - 0.7 * on(q); } }; },
+  lever(r, i) { if (i.data?.bellows || i.data?.door === 'kiln') return bellows(r); const m = r.solid(), a = new THREE.Group(), e = new Ease(5); a.position.y = 0.56; r.root.add(a); r.part('i_lever', 0, m); r.part('i_lever_arm', 0, m, a); return { tint: '#ffb648', ring: 0.95, usable: (i) => i.state === 0, draw(q, dt) { a.rotation.x = -0.72 + 1.44 * e.spring(on(q), dt) + (q.state ? 0 : q.progress * 0.3); m.k.x = 1 - 0.7 * on(q); } }; },
   sealed_gate(r, i) { if (i.data?.gate !== undefined) return floatingSeal(r); const m = r.solid({ tall: true }), f = r.solid({ tall: true }), e = new Ease(1.1), w = [-1, 1].map((s, j) => { const g = new THREE.Group(); r.root.add(g); r.part('i_seal_wing', j, m, g); return { g, s }; }); r.part('i_seal_frame', 0, f); return { tint: r.ctx.theme.glow, ring: 0, usable: (i) => i.state === 0, draw(q, dt, t) { const o = e.to(on(q), dt), k = smoothstep(o); for (const { g, s } of w) { g.position.set(s * 1.5 * k, 0, 0); g.visible = k < 0.985; } f.k.x = m.k.x = q.state ? 1.6 * (1 - k) + 0.15 : 0.75 + 0.2 * Math.sin(t * 1.8) + q.progress; } }; },
   rune_plate(r, i) { const m = r.solid(), m2 = r.solid(), e = new Ease(6), g = Math.abs(num(i.data?.rune ?? i.data?.symbol ?? i.data?.index ?? i.data?.order, i.id)) % 8, p = r.part('i_plate', g, m), ray = r.fx('rays', '#ffffff', r.ctx.theme.glow, 2.5, 1.5, 0.12); r.part('i_plate_rim', 0, m2); return { tint: r.ctx.theme.glow, ring: 0, usable: (q) => q.state === 0, draw(q, dt, t) { const o = e.spring(on(q), dt); p.position.y = -0.075 * Math.min(1.2, o); m.k.x = 0.16 + 0.06 * Math.sin(t * 2 + i.id) + 1.1 * o; ray.f.k.x = Math.min(1, o) * 0.6; ray.f.k.z = 0; ray.q.visible = o > 0.05; } }; },
   lore(r, i) { const m = r.solid(), v = i.data?.form === 'tablet' ? 1 : i.data?.form === 'book' ? 2 : i.data?.form === 'page' ? 0 : i.id % 3, e = new Ease(2), p = r.part('i_lore', v, m); r.part('i_lore_base', 0, m); return { tint: '#ffb648', ring: 0.8, usable: () => true, draw(q, dt, t, _s, cam) { const l = e.to(on(q) ? 0.45 : 1, dt); p.position.y = 1.35 + Math.sin(t * 1.4 + i.id) * 0.07; if (v < 2) { p.rotation.y = Math.atan2(cam.position.x - r.root.position.x, cam.position.z - r.root.position.z) - r.root.rotation.y + Math.sin(t * 0.8) * 0.3; p.rotation.x = -0.35; } else { p.rotation.y = Math.atan2(cam.position.x - r.root.position.x, cam.position.z - r.root.position.z) - r.root.rotation.y + Math.sin(t * 0.7) * 0.4; p.rotation.x = 0.5; } m.k.x = l; } }; },
   resource(r, i) { const d = RES[resourceOf(i, r.ctx.theme.id)]!, m = r.solid({ tall: true }), m2 = r.solid({ tall: true }), e = new Ease(5), p = r.part(d.model + '_x', 0, m2); r.part(d.model, 0, m); const floaty = d.model === 'r_voidcore'; return { tint: d.tint, ring: 0.95, usable: (q) => q.state === 0, draw(q, dt, t) { const l = 1 - e.to(on(q), dt), s = Math.max(0.001, l); p.visible = l > 0.02; p.scale.set(s, s * (0.6 + 0.4 * l), s); p.position.y = (1 - l) * 0.9 + (floaty ? Math.sin(t * 1.5) * 0.07 : 0); p.rotation.y = (1 - l) * 4 + (floaty ? t * 0.6 : 0); if (q.progress > 0 && !q.state) p.rotation.z = Math.sin(t * 38) * 0.025; else p.rotation.z = 0; m2.k.x = 1 + (1 - l) * 1.2; m.k.x = 0.2 + 0.8 * l; } }; },
   campfire(r, i) { if (i.data?.prop) return { tint: '#ffb648', ring: 1.45, usable: (q) => q.state < 2, draw() {} }; /* Feuer steht dort als Requisit */ const m = r.solid(), e = new Ease(1.8), f = r.fx('flame', '#ff9a2c', '#e23c0e', 1.7, 2.1, 0.06); r.part('i_fire', 0, m); return { tint: '#ffb648', ring: 1.35, usable: (i) => i.state < 2, draw(q, dt, t) { const l = e.to(q.state >= 2 ? 0 : q.state ? 1 : 0.78, dt); f.f.k.x = l; f.q.visible = l > 0.06; m.k.x = 0.16 + 0.84 * l + 0.05 * Math.sin(t * 9); } }; },
+  /** Feuerschale: kalt mit Raureif auf dem Holz oder brennend; der Reif taut, sobald jemand zündelt */
+  firebowl(r) {
+    const m = r.solid(), w = r.solid(), e = new Ease(2.4), rime = r.part('i_firebowl_rime', 0, m), wood = r.part('i_firebowl_wood', 0, w), air = r.part('i_firebowl_air', 0, w), f = r.fx('flame', '#ff9f30', '#f0700f', 1.5, 1.85, 0.98), heat: Heat = { r: 5, k: 0, ring: 0 }; r.part('i_firebowl', 0, m); rime.position.y = 0.98; wood.castShadow = rime.castShadow = false;
+    return { tint: '#ffc873', ring: 1.05, heat, usable: (q) => q.state === 0, draw(q, dt, t) { const l = (heat.k = e.to(q.state === 1 ? 1 : 0.4 * clamp(q.progress, 0, 1), dt)), c = Math.max(0.001, 1 - l * 1.6); heat.ring = q.state === 1 ? smoothstep((l - 0.4) / 0.6) : Math.min(heat.ring, smoothstep((l - 0.4) / 0.6));
+      f.f.k.x = l; f.q.visible = l > 0.04; air.visible = l > 0.12; rime.visible = c > 0.01; rime.scale.set(0.8 + 0.2 * c, c, 0.8 + 0.2 * c); w.k.x = l * (1 + 0.05 * Math.sin(t * 9)); w.k.w = 1 - 0.2 * l; } };
+  },
+  /** Vereiste Tür: 0 zugefroren, 1 aufgetaut und offen, 2 offen und dunkel. `data.exit` = von innen, ohne Eis */
+  ice_door(r, i) {
+    const v = DOOR_LOOK[r.ctx.theme.id] ?? 0, leaf = new THREE.Group(), o = r.solid({ tall: true }); r.root.add(leaf);
+    if (i.data?.exit) { r.part('i_door_in', v, o); r.part('i_door_leaf', v, o, leaf); leaf.position.set(-DW + 0.03, 0, 0); const e = new Ease(4), heat: Heat = { r: 0, k: 0.2, ring: 0 }; return { tint: '#ffd58a', ring: 1.2, heat, usable: (q) => q.state === 0, draw(q, dt) { leaf.rotation.y = 0.3 + 0.9 * e.to(clamp(q.progress, 0, 1), dt); } }; }
+    const m = r.solid({ tall: true }), g = r.solid(), e = new Ease(1.3), lit = new Ease(1.6), heat: Heat = { r: 0, k: 0.5, ring: 0 }, ice = r.part('i_door_ice', v, m), glow = r.part('i_door_glow', v, g); r.part('i_door_house', v, o); r.part('i_door_leaf', v, o, leaf); leaf.position.set(-DW + 0.03, 0, DZ - 0.02); glow.castShadow = false;
+    // Erst rutscht das Eis ab, dann schwingt die Tür nach innen
+    return { tint: '#dff0ff', ring: 1.35, heat, usable: (q) => q.state === 0, draw(q, dt, t) { const p = q.state ? 0 : clamp(q.progress, 0, 1), a = e.to(on(q), dt), melt = smoothstep(a * 1.7), swing = smoothstep((a - 0.45) / 0.55), k = lit.to(q.state >= 2 ? 0 : q.state ? 1 : 0.72 + 0.28 * p, dt);
+      leaf.rotation.y = 0.05 + 1.75 * swing + (p > 0 ? Math.sin(t * 30) * 0.008 : 0); m.k.z = 1; const c = 1 - melt; ice.visible = c > 0.02; ice.scale.set(0.9 + 0.1 * c, Math.max(0.001, c * (1 - 0.06 * p)), 0.6 + 0.4 * c); g.k.x = heat.k = k; g.k.w = 0.3 + 0.7 * Math.min(1, k * 1.4); } };
+  },
   exit_portal(r, i) {
     const m = r.solid({ tall: true }), m2 = r.solid({ tall: true }), g = new THREE.Group(), born = { t: i.data?.instant ? 9 : 0 }; let faced = Math.abs(i.rot) > 0.01; r.part('i_portal', 0, m); g.position.y = 2.02; r.root.add(g); const ring = r.part('i_portal_ring', 0, m2, g), disc = r.fx('portal', '#7cc6ff', '#8a35f0', 2.72, 2.72, 2.02);
     return { tint: '#b48cff', ring: 2.3, usable: () => true, draw(q, dt, t, _s, cam) { if (!faced) { faced = true; r.root.rotation.y = Math.atan2(cam.position.x - q.x, cam.position.z - q.z); } born.t += dt; const a = smoothstep(born.t / 1.4), b = smoothstep((born.t - 0.7) / 1.2); m.k.z = Math.min(0.9999, a); if (a >= 1) m.k.z = 1;
@@ -76,6 +101,8 @@ const KINDS: Partial<Record<InteractableKind, Builder>> = {
   },
   npc: (r, i) => person(r, i, 0, String(i.data?.npc ?? 'villager')), merchant: (r, i) => person(r, i, 1, String(i.data?.npc ?? 'merchant')), lost_soul: (r, i) => person(r, i, 2, String(i.data?.npc ?? 'lost_soul')),
 };
+/** Blasebalg am Rand der Köhlerhütte: Wer tritt, drückt ihn zusammen, danach füllt er sich wieder */
+function bellows(r: Rig): Spec { const m = r.solid(), b = r.part('bellows', 0, m), e = new Ease(4); return { tint: '#ffb648', ring: 1.15, usable: (i) => i.state === 0, draw(q, dt, t) { b.scale.y = 1 - 0.24 * e.to(q.state ? 0.5 + 0.5 * Math.sin(t * 6) : clamp(q.progress, 0, 1), dt); } }; }
 /** Siegel eines Sperrgitters: Ringhälften, zerspringt beim Lösen */
 function floatingSeal(r: Rig): Spec {
   const m = r.solid({ tall: true }), e = new Ease(1.5), w = [-1, 1].map((s, j) => { const g = new THREE.Group(); r.root.add(g); r.part('i_seal_half', j, m, g); return { g, s }; });
@@ -95,5 +122,5 @@ function person(r: Rig, i: Interactable, v: number, id: string): Spec {
 }
 export function createView(ctx: EnvCtx, M: Materials, i: Interactable): View | null {
   const b = KINDS[i.kind]; if (!b) return null; const r = new Rig(ctx, M); r.root.position.set(i.x, ctx.field.heightAt(i.x, i.z) - 0.02, i.z); r.root.rotation.y = i.rot; const q = b(r, i), solids = r.mats.filter((m): m is Solid => 'hi' in m); for (const m of solids) m.hi.set(q.tint);
-  const v: View = { root: r.root, ring: q.ring, ...(q.ringTint ? { hue: new THREE.Color(q.ringTint) } : {}), near: 0, usable: q.usable ?? ((x) => x.state === 0 && x.prompt !== ''), draw(x, dt, t, s, cam) { for (const m of solids) m.k.y = v.near; q.draw(x, dt, t, s, cam); }, dispose() { q.dispose?.(); r.free(); } }; return v;
+  const v: View = { root: r.root, ring: q.ring, ...(q.ringTint ? { hue: new THREE.Color(q.ringTint) } : {}), near: 0, heat: q.heat, usable: q.usable ?? ((x) => x.state === 0 && x.prompt !== ''), draw(x, dt, t, s, cam) { for (const m of solids) m.k.y = v.near; q.draw(x, dt, t, s, cam); }, dispose() { q.dispose?.(); r.free(); } }; return v;
 }

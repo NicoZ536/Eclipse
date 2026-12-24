@@ -1,6 +1,14 @@
 /** Worte der Bosse. `first` beim ersten Kampf, `again`, sobald alle Spieler ihn schon einmal besiegt haben. */
 import type { BossId } from '../../contracts/ids';
 import type { Tone } from '../../contracts/sim';
+import { FROST_LINES } from './frostLines';
+import { LIGHT_LINES } from './lightLines';
+import { MORNING_LINES } from './morningLines';
+import { UNDER_LINES } from './underLines';
+import { DOOR_LINES } from './doorLines';
+import { HUNT_LINES } from './huntLines';
+import { CHAIN_LINES } from './chainLines';
+import { SEA_LINES } from './seaLines';
 export interface BossLine { text: string; tone: Tone }
 export type BossMoments = { intro: BossLine[]; phase2: BossLine[]; phase3: BossLine[]; death: BossLine[] };
 const l = (tone: Tone, text: string): BossLine => ({ text, tone });
@@ -76,4 +84,5 @@ export const BOSS_LINES: Record<BossId, { first: BossMoments; again: BossMoments
       death: [l('triumph', 'Wieder frei! – Und der Tag ist ein Stück länger geworden!'), l('happy', 'Danke! – Bis die Kette uns wieder holt. – Dann kommt ihr ja.')],
     },
   },
+  ...SEA_LINES, ...FROST_LINES, ...LIGHT_LINES, ...MORNING_LINES, ...UNDER_LINES, ...DOOR_LINES, ...HUNT_LINES, ...CHAIN_LINES,
 };

@@ -9,6 +9,7 @@ import { buildSetup } from '../src/meta/setup';
 import { dangersFor, projectileThreat, safeSpot, threatAt } from '../src/sim/ai/danger';
 import { currentOrder, type OrderPoint } from '../src/sim/ai/orders';
 import { navOf } from '../src/sim/ai/nav';
+import { shadeFor } from '../src/sim/ai/shade';
 import { gearCurve } from '../src/sim/ai';
 import { angleTo, dist } from '../src/core/math';
 import { spec } from './helpers';
@@ -48,10 +49,12 @@ export function drive(w: World, p: Actor, o: BotOpts = {}) {
   }
   const ord = o.orders === false ? null : currentOrder(w); let bound = false;
   if (ord?.kind === 'near') { const q = w.players.find((h) => h !== p && w.isAlive(h) && h.id < p.id); if (q && dist(p.x, p.z, q.x, q.z) > ord.r * 0.6) { go(q.x, q.z, 1); return; } }
-  if (ord && (ord.kind === 'hold' || ord.kind === 'safe')) { const pt = ord.kind === 'hold' && w.players.length > 2 ? postOf(w, p, ord.points.filter((q) => !q.done)) : ord.points.filter((q) => !q.done).filter((q, i, l) => ord.kind === 'safe' || l.length < 2 || !w.players.some((h) => h !== p && w.isAlive(h) && h.id < p.id && dist(h.x, h.z, q.x, q.z) <= dist(h.x, h.z, l[1 - i]!.x, l[1 - i]!.z)))
-    .sort((x, y) => dist(p.x, p.z, x.x, x.z) - dist(p.x, p.z, y.x, y.z))[0]; if (pt) { go(pt.x, pt.z, pt.r * 0.35); bound = true; if (dist(p.x, p.z, pt.x, pt.z) > pt.r * 0.8) return; } }
+  if (ord && (ord.kind === 'hold' || ord.kind === 'safe')) { const pt = ord.kind === 'hold' && w.players.length > 2 ? postOf(w, p, ord.points.filter((q) => !q.done)) : ord.points.filter((q) => !q.done).filter((q, i, l) => ord.kind === 'safe' || l.length !== 2 || !w.players.some((h) => h !== p && w.isAlive(h) && h.id < p.id && dist(h.x, h.z, q.x, q.z) <= dist(h.x, h.z, l[1 - i]!.x, l[1 - i]!.z)))
+    .sort((x, y) => dist(p.x, p.z, x.x, x.z) - dist(p.x, p.z, y.x, y.z))[0]; if (pt) { go(pt.x, pt.z, pt.r * 0.35); bound = true; if (w.state.interactables.some((i) => (i.kind === 'sun_cloth' || i.kind === 'sun_shutter') && i.state === 0 && dist(i.x, i.z, p.x, p.z) < 2)) inp.buttons |= BTN.interact; /* Land im Morgen: Tuch oder Laden öffnen */ if (dist(p.x, p.z, pt.x, pt.z) > pt.r * 0.8) return; } }
   // Partner aufheben, wenn kein Gegner direkt daneben steht
   const down = w.heroes.find((h) => h.kind === 'player' && h !== p && h.downed && !h.dead), helps = !!down && (w.players.length < 3 || w.players.filter((h) => w.isAlive(h) && dist(h.x, h.z, down.x, down.z) < dist(p.x, p.z, down.x, down.z)).length < 2); if (!bound && down && helps) { go(down.x, down.z, 1.6); if (dist(p.x, p.z, down.x, down.z) < 2) inp.buttons |= BTN.interact; return; }
+  // Wüste: überhitzt in den Schatten; ohne `orders` bleibt er stehen wie einer, der die Regel nicht kennt
+  if (o.orders !== false && !bound) { const s = shadeFor(w, p, !!t, t ?? undefined); if (s) { bound = true; if (dist(p.x, p.z, s.x, s.z) > 0.5) { go(s.x, s.z, 0.3); return; } } }
   if (!t) return; const gap = dist(p.x, p.z, t.x, t.z) - t.radius; if (!bound) { if (gap > reach * 0.85) go(t.x, t.z, 0); else if (reach > 5 && gap < 4) { inp.mx = -Math.sin(angleTo(p.x, p.z, t.x, t.z)); inp.mz = -Math.cos(angleTo(p.x, p.z, t.x, t.z)); } }
   if (o.guile && !bound && !t.boss && gap <= reach && reach < 4 && Math.cos(angleTo(t.x, t.z, p.x, p.z) - t.facing) > -0.3) { const side = angleTo(p.x, p.z, t.x, t.z) + Math.PI / 2; inp.mx = Math.sin(side); inp.mz = Math.cos(side); }
   if (o.slack && ((Math.floor(now / 0.8) * 7919 + p.id * 31) % 101) / 101 < o.slack) return;

@@ -60,21 +60,21 @@ export class SealArrows implements HudPart {
     }
   }
 }
-/** Kleines Zeichen über Bewohnern und Feuer der Zuflucht, die etwas Neues zu erzählen haben. Nur im Bild, nie am Rand. */
+/** Kleines Zeichen über Bewohnern und Feuer der Zuflucht, die etwas Neues zu erzählen haben, und über dem Archiv, wenn es dort etwas zu lernen gibt. Nur im Bild, nie am Rand. */
 export class NewsMarks implements HudPart {
   readonly el = h('div.beacons'); private marks: HTMLElement[] = []; private p = point();
   frame(f: HudFrame) {
     const all = f.s.state.interactables; let n = 0;
     if (f.s.state.run.phase === 'hub') for (const i of all) {
-      if (!i.data.news?.length || !newsAt(i, all, f.eye, f.me.id, f.s.state.run.goal)) continue; const p = f.cam.at(i.x, i.kind === 'npc' ? 2.5 : 1.7, i.z, this.p); if (!f.space.inside(p) || f.space.buried(p.x, p.y, 10)) continue;
+      if (!i.data.news?.length || !newsAt(i, all, f.eye, f.me.id, f.s.state.run.goal)) continue; const p = f.cam.at(i.x, i.kind === 'npc' ? 2.5 : i.kind === 'building' ? 3.6 : 1.7, i.z, this.p); if (!f.space.inside(p) || f.space.buried(p.x, p.y, 10)) continue;
       let m = this.marks[n]; if (!m) { m = this.marks[n] = h('b.news-mark', '!'); this.el.append(m); } n++; setStyle(m, 'display', ''); setPlace(m, p.x, p.y, ' translate(-50%,-50%)');
     }
     for (let i = n; i < this.marks.length; i++) setStyle(this.marks[i]!, 'display', 'none');
   }
 }
 export class Beacons implements HudPart {
-  readonly el = h('div.beacons'); private allies: Beacon[] = []; private goal = new Beacon('goal'); private pings: Ping[] = []; private order: number[] = [];
-  constructor(private ui: Ui) { this.el.append(this.goal.el); this.refresh(); }
+  readonly el = h('div.beacons'); private allies: Beacon[] = []; private goal = new Beacon('goal'); /** nächster Ort der Jagd vom Brett */ private hunt = new Beacon('hunt'); private pings: Ping[] = []; private order: number[] = [];
+  constructor(private ui: Ui) { this.el.append(this.goal.el, this.hunt.el); this.refresh(); }
   refresh() { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; SIZE.half = rem * 1.45; SIZE.label = Math.max(15, rem * 1.05); SIZE.tip = rem * 2.35; }
   event(e: SimEvent, f: HudFrame) {
     if (e.type !== 'ping') return; const group = f.party.length > 1, from = memberOf(f.party, e.playerId), color = heroColor(f, e.playerId);
@@ -92,6 +92,7 @@ export class Beacons implements HudPart {
     }
     for (let i = f.party.length; i < this.allies.length; i++) this.allies[i]?.hide();
     const to = goalMark(r, f.eye, f.calm); if (g && to) { this.goal.glyph('goal', iconSvg('star'), 'var(--moon)'); this.goal.place(ui, f, g.x, to === 'spot' ? 2.7 : 0.5, g.z, to === 'edge', false, to === 'spot'); /* in der Zuflucht weist die Auftragszeile die Richtung, ein zweiter Pfeil verwirrt */ } else this.goal.hide();
+    const q = r.hunt?.goal, near = q && Math.hypot(q.x - f.eye.x, q.z - f.eye.z) <= 6; if (q && f.calm && !near && r.phase === 'active') { this.hunt.glyph('hunt', iconSvg('mark'), 'var(--ember)'); this.hunt.place(ui, f, q.x, 0.5, q.z, true); } else this.hunt.hide();
     for (const q of this.pings) { if (q.t <= 0) continue; q.t -= f.dt; if (q.t <= 0) q.b.hide(); else q.b.place(ui, f, q.x, 0.2, q.z, false); }
   }
 }

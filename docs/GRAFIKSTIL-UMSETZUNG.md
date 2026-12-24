@@ -19,8 +19,11 @@ Der Umfang bleibt; das Aussehen wird übernommen. Namen im Spiel ändern sich ni
 | Das Versunkene Heiligtum (`sanctum`) | Das versunkene Königreich |
 | Die Aschelande (`ashlands`) | Aschelande |
 | Die Zitadelle der Eclipse (`citadel`) | Der Abgrund |
+| Die Frostkrone (`frostcrown`) | Die Frostkrone |
+| Die Wüste am Leuchtturm (`lightsands`) | Die vergessene Wüste, bei Nacht |
+| Die Unterstadt (`undercity`) | keine eigene Vorlage; gebaut aus „Reich der Finsternis“: gemauerte Keller in Ziegel und Erde, Kerzenwachs und Messing als Licht, darüber Erdreich mit Wurzeln (`borders/cellarModels.ts`, `props/undercity.ts`). Requisiten der Frostkrone stehen hier verstaubt statt verschneit (`season` in `props/frost.ts`) |
 
-Vernichter und Druidin sowie Frostkrone und Wüste haben keine Entsprechung; einzelne Motive dürfen bei Gegnern, Begleitern und Bossen einfließen
+Vernichter und Druidin haben keine Entsprechung; einzelne Motive dürfen bei Gegnern, Begleitern und Bossen einfließen
 (z. B. Geweihkrone beim Hohlen Hirsch, Stahlkeil beim Gefallenen Wächter).
 
 ## Figuren bauen
@@ -30,6 +33,7 @@ Bausteine in `src/render/figures/parts`; neue Modelle setzen daraus zusammen, wa
 - **Eigene Köpfe** (`character.ts`, `fineface.ts`): Begleiter und Bewohner tragen das feine Gesicht mit Mimikknochen (`faceBones` vor dem Zeichnen, `live` in `extra`). Charakter entsteht über `FaceBuild` (Kiefer, Kinn, Nase, Brauen, Wangen) und `age`; Haar über `hairShell` + `tress`, Bart über `fullBeard`, `moustache`, `plait`. Fell: `pelt.ts`.
 - **Farbsätze** (`data/tints.ts`, `core/dye.ts`): Spielen mehrere dieselbe Klasse, trägt jeder `Actor.tint` 0–3. Satz 0 ist das gewohnte Aussehen, 1 Bernstein, 2 Tannengrün, 3 Schneeweiß (Seelenrufer: 2 Brombeere, 3 Nachtblau). Der Shader färbt nur Farbfamilien um (Gewand, Futter, Gold), erkannt an Buntrichtung und Buntheit; Haut, Haar, Knochen, Stahl und Leuchten bleiben. Es wechseln nur Uniforms: kein weiteres Netz, kein Programm, kein Zeichenaufruf. Neue Gewandfarben einer Klasse müssen in ihrer Familie bleiben (Arkanistin Blau und Flieder, Schatten Violett), sonst greift der Satz nicht. Ring, Zeichen und Karte nehmen `badge`. Ansehen: `figures.html?lineup=shade,shade,shade,shade&dye=0,1,2,3`. Bilderbogen aus allen Gebieten: `docs/farbsaetze.jpg`.
 - **Begleiter und Bewohner:** Jede Figur hat eine große Fläche in eigener Farbe und ein Zeichen, das von oben trägt: Aldric Bärenfell und Tatzenschild (Ocker), Ilvara eisweißer Mantel und Armillarstab, Renn Spitzhut und Fuchsschwanz (Moosgrün), Seraphe Flügelhaube mit Lichtbogen, Brannoc Eisenarm und Hammer, Ysolde Blätterkragen und Buch (Tintenblau), Maera Kerzenkrone (Aschviolett), Corvin Rabenhut (Flaschengrün), Talla Schulterplatte und Halbmantel (Rostbraun), Wanderhändler Turmrucksack und rostroter Hut. Farben über `dye`/`plateOf` unverändert übernehmen.
+- **Land im Morgen** (`morning_kit.ts`): Leinen, Wachs, altes Holz, Stroh und taubenblaue Livree; jede Figur trägt die helle Maske aus `mask`. Tuch, das abgerissen werden kann, hängt an `panelBones` statt an Ketten. `cover` am Modell heißt: Der Schild ist ein Teil der Figur, keine Schutzhülle. `lit` in `ExtraCtx` meldet das Tageslicht (`sunstruck`).
 - **Rüstung** (`gear.ts`, `helms.ts`): `cuirass`, `pauldron`, `tassets`, `vambrace`, `greave`, `strap`, `belt`; Platten haben Dicke, Kante und Nieten (`studs`). Zeichen auf Stoff: `sunMark`, `starMark`; große Zeichen als gefüllter Aufnäher (`s.patch`, `sunMark({ star: true })`), er folgt den Falten und bleibt im groben Netz lesbar.
 - **Klassen:** Wächter breit, Platte über Waffenrock, Sonne. Arkanist schmale Taille, Faltenrobe, Sternstickerei. Schatten drei Ledertöne, Lamellen, Messergurt. Seelenrufer offener Rippenkorb, Knochenanhänger, zwei zerrissene Stofflagen. Höhere Stufen fügen Formen hinzu, nicht nur Gold.
 - **Stich:** Die Linien schwellen mit dem Schatten an und folgen der Form; an der Lichtkante bleibt die Fläche ruhig. Metall ist feiner gestochen als Tuch, damit helle Platten nicht streifig wirken.
@@ -57,6 +61,20 @@ Bausteine in `src/render/figures/parts`; neue Modelle setzen daraus zusammen, wa
 - Rauch steigt als einzelne geschwungene Striche mit Licht- und Schattenseite aus einer sichtbaren Öffnung oder Glut. Rauch, Funken und Sporen tragen `SURF.air`: keine Schraffur und keine Tuschekontur, denn auf dem Telefon deckte die Linie die wenigen Bildpunkte zu.
 - Stichlinien wandern nicht: Helligkeit ändert sich nur auf leuchtenden Flächen, bei Metall und Wasser über den Glanz.
 - „Weniger Bewegung“ dämpft alles gemeinsam (`motion` in `core/world.ts`). `tests/render.motion.test.ts` hält je Art fest, was sich bewegen muss.
+
+## Turmlicht der Wüste
+- Der Strahl ist Teil des Weltmaterials (`BEAM_GLSL` in `core/world.ts`, Werte aus `environment/beam.ts`), kein aufgelegtes Bild: außen kühles Papier, innen warmes. Goldener Saum an seinen Kanten, **türkiser Saum = Schatten, hier ist es sicher**, drei Strichlinien laufen der wandernden Kante voraus (0,4 / 0,8 / 1,2 s).
+- Schatten liegen als Abstandskarte vor (dieselbe Rechnung wie `isShaded`); zerbrechliche Steine trägt sie nach. Ein Test vergleicht beide.
+- Baustoffe stehen in `props/desertKit.ts` (Dünensand, Sandstein, Messing, Leinen, Kacheln). `moss` ist im Farbsatz der angewehte Sand; Schnee aus den Winterrequisiten wird dort zu Sand, Eis entfällt (`Kit.add`).
+- Kräftige Farben: `rich` im Farbsatz mischt die Bodenfarben zu satteren, `dusk` färbt Schatten blauviolett und senkt Unbegehbares ins Nachtblau. Beides gilt nur in der Wüste.
+- Der Turm ist gedrungen, weil die Kamera steil blickt; nahe seinem Fuß weicht sie etwas zurück und schaut zu ihm hinauf.
+
+## Land im Morgen
+- **Ein Wert führt das Bild:** `run.sun` (0..1) schiebt in `environment/sunrise.ts` Sonne, Himmelslicht, Dunst, Schattenlänge und Farbkorrektur vom Zustand vor Sonnenaufgang (Taubenblau, Pflaume, warmer Dunst im Osten) zum vollen Morgen. Alte Gebiete mit `spec.early` gehen nur den halben Weg. Die Sonne bleibt auf ihrer Seite, sie steigt nur von 31° auf 50°.
+- **Helle Plätze** (`fx/zonesMorning.ts`) sind Papierweiß mit Goldrand: Kreis mit Strahlenkranz, Streifen mit dem Schatten der Fenstersprossen. Sie liegen unter jeder Gefahrenfläche.
+- **Bedienbares trägt Gold:** Tuch und Laden zeigen eine goldene Sonne, und durch ihre Ritzen drückt Licht. Äpfel, Blumen und Ähren sind golden, weiß oder lavendelblau, nie rot. Blüten und Ähren tragen `SURF.air`, damit die Tuschekontur sie nicht zudeckt.
+- **Rand:** Obstbäume, Hecken und Feldmauern (`borders/morning.ts`), keine Ruinen.
+- **Gegner und Bosse** (`fx/zonesMorningFoes.ts`, `zonesMorningFoesGround.ts`, `morningFoeModels.ts`, `recipes/morningFoes.ts`): Jede Fläche zeigt ihren Stoff als Körper: Rollen, Tücher, Fäden, Teppiche, schwarzes Wachs, Stroh, Messing. Was nur anzeigt (`still`), trägt Pflaume, Leinen oder Messing. Folgen mehrere Flächen aufeinander, bleiben die späteren blasse Schraffur, bis sie an der Reihe sind (`late` in `zonesLooks.ts`: Teppiche, blinde Hiebe). Auf hellen Plätzen verschwinden Körper unter 0,4 m Höhe im Bodenbild, darum hängen Fäden dort höher und sind bernsteinfarben.
 
 ## Miteinander (Oberfläche)
 - Alles Gemeinsame liegt in `src/ui/social`; einziger Zugang zum Dienst ist `SocialApi`. Fremde Texte und Namen werden nur als Text eingesetzt.

@@ -49,7 +49,7 @@ export class Forms {
       if (!s.on) continue; s.t += dt; if (s.t < 0) continue; const k = s.t / s.life; if (k >= 1) { s.on = false; continue; }
       if (s.solid) { const up = outBack(s.t / s.rise), sink = Math.min(1, (1 - k) * 3.2), q = Math.min(1, s.t / (s.rise * 1.6)), tilt = s.from + (s.tilt - s.from) * outBack(q), low = this.warned(s.x, s.z) ? 0.5 : 1; put(s.kind, s.x, s.y - 0.05 - (1 - sink) * 0.5 * s.h, s.z, s.yaw, tilt * low, (s.seed - 0.5) * 0.24, s.w * low * (0.7 + 0.3 * sink), s.h * low * Math.max(0.02, up * (0.25 + 0.75 * sink))); continue; }
       const up = s.rise > 0 ? outBack(s.t / s.rise) : 1, g = 1 + (s.grow - 1) * (1 - (1 - k) * (1 - k)); s.x += s.vx * dt; s.z += s.vz * dt;
-      const wall = s.kind === FORM.wave, mist = s.kind === FORM.swath, soft = mist || wall || s.kind === FORM.crest, free = soft ? this.room(s.x, s.z, mist) * (this.warned(s.x, s.z) ? 0.2 : 1) : 1, w = s.w * (1 + (s.spread - 1) * k) * (s.arc >= 0 ? LAP : g * (0.5 + 0.5 * Math.min(1, up))), low = soft && free < 0.25 && !wall ? 0.35 + 2.6 * free : 1;
+      const wall = s.kind === FORM.wave, mist = s.kind === FORM.swath || s.kind === FORM.banner, soft = mist || wall || s.kind === FORM.crest, free = soft ? this.room(s.x, s.z, mist) * (this.warned(s.x, s.z) ? 0.2 : 1) : 1, w = s.w * (1 + (s.spread - 1) * k) * (s.arc >= 0 ? LAP : g * (0.5 + 0.5 * Math.min(1, up))), low = soft && free < 0.25 && !wall ? 0.35 + 2.6 * free : 1;
       draw(s.kind, s.x, s.y, s.z, w, s.h * g * Math.max(0.02, up) * (0.3 + 0.7 * free), s.arc >= 0 ? (s.arc * w) / (LAP * 1.03) : s.seed, s.alpha * (mist ? 0.15 + 0.85 * free : low) * Math.min(1, (1 - k) * 6), s.pal, s.kind === FORM.ray ? s.tilt : wall ? s.tilt : k, s.yaw, s.hdr);
     }
   }

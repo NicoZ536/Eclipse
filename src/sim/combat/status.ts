@@ -29,7 +29,7 @@ export function applyStatus(w: World, t: Actor, id: StatusId, dur: number, o: St
     if (id === 'freeze') { id = 'chill'; dur = 2.5; } else if (BOSS_IMMUNE.includes(id)) return;
   }
   const def = Statuses.get(id);
-  if (!def.good && w.has(t, 'invulnerable')) return;
+  if (!def.good && id !== 'loud' /* nur eine Anzeige: zu hören ist auch, wer gerade geschützt ist */ && w.has(t, 'invulnerable')) return;
   if (HARD.includes(id)) { dur = controlDuration(w, t, dur); if (dur <= 0) return; }
   dur *= 1 + fv(src, `dur_${id}`) / 100;
   let stacks = o.stacks ?? 1, value = o.value;
