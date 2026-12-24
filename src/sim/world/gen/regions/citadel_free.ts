@@ -51,9 +51,9 @@ const iron: Drawn = {
 const DIAL = { x: 74, z: 74 };
 /** Uhrenboden: Ring aus Platten, zwölf Marken, zwei Zeiger auf zwölf nach fünf */
 const face = (h: Hall, r: number, lx = 0, lz = 0) => {
-  h.disc(G.tile, r, lx, lz); h.hoop(G.stone, r, 0.5, lx, lz); const o = h.x.room, cx = o.x + lx, cz = o.z + lz;
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, d = r - 1.6; tone(h.x, box(i % 3 ? 0.4 : 0.6, i % 3 ? 0.7 : 1.2, cx + Math.sin(a) * d, cz - Math.cos(a) * d, -a), G.ash); }
-  for (const [deg, len, wide] of [[72, 0.8, 0.5], [156, 0.52, 0.75]] as const) { const a = (deg / 180) * Math.PI, d = (r * len) / 2; tone(h.x, box(wide, d, cx + Math.sin(a) * d, cz - Math.cos(a) * d, -a), G.corrupted); }
+  h.disc(G.corrupted, r, lx, lz); h.hoop(G.tile, r, 0.7, lx, lz); h.disc(G.tile, 1.2, lx, lz); const o = h.x.room, cx = o.x + lx, cz = o.z + lz;
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, d = r - 2.2; tone(h.x, box(i % 3 ? 0.55 : 0.95, i % 3 ? 0.8 : 1.5, cx + Math.sin(a) * d, cz - Math.cos(a) * d, -a), G.tile); }
+  for (const [deg, len, wide] of [[72, 0.74, 0.65], [156, 0.48, 1]] as const) { const a = (deg / 180) * Math.PI, d = (r * len) / 2; tone(h.x, box(wide, d, cx + Math.sin(a) * d, cz - Math.cos(a) * d, -a), G.tile); }
 };
 const works = (name: string, w: number, dress: (h: Hall) => void, floor: (h: Hall) => void, mark?: [number, number, number?]) => hall(name, w, w, { ground: G.stone, form: () => ngon(12, w), floor, dress, ...(mark ? { mark } : {}) });
 const clocks: Drawn = {
