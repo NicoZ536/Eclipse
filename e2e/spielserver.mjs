@@ -34,7 +34,7 @@ export async function game(base = '/', more = {}) {
 export const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
 
 // Geprüft wird das Netz, nicht das Bild: Nur jedes sechste Bild zeichnen, sonst läuft die Simulation auf langsamen CI-Rechnern weit unter Echtzeit (dt ist auf 0,1 s begrenzt).
-export const thin = (p) => p.evaluate(() => { const a = window.__app; window.__said = []; a.on('toast', (t) => window.__said.push(t.text)); const r = a.render, draw = r.frame.bind(r); let n = 0, owed = 0; r.frame = (s, dt) => { owed += dt; if (n++ % 6 === 0) { draw(s, Math.min(owed, 0.5)); owed = 0; } }; }); // ausgelassene Bilder zählen mit, sonst liefe ein Film sechsmal zu langsam
+export const thin = (p) => p.evaluate(() => { const a = window.__app; window.__said = []; a.on('toast', (t) => window.__said.push(t.text)); const r = a.render, draw = r.frame.bind(r); let n = 0, owed = 0; r.frame = (s, dt) => { owed += dt; if (n++ % 6 === 0 || window.__alle) { draw(s, Math.min(owed, 0.5)); owed = 0; } }; }); // ausgelassene Bilder zählen mit, sonst liefe ein Film sechsmal zu langsam
 /** Vier Seiten mit Softwarezeichnung überfordern kleine Rechner schon beim Laden. Ohne Bilder entfallen darum die Zeichenaufrufe selbst; alles andere läuft unverändert. */
 const blind = () => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; };
 /** Eigene Abfrage: `waitForFunction` braucht eval, und das verbietet die Seite. Während des Neuladens schlägt eine Abfrage fehl. */
