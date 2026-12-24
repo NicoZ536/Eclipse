@@ -108,6 +108,7 @@ class UiShell implements Ui {
     if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
     this.rebuilt = false; this.guard.cover(); if (s === 'result') this.endRun();
     this.screen?.dispose?.(); this.screen = null; this.clear();
+    if (s === 'result') this.wipeToasts();
     const make = SCREENS[s]; this.screen = make ? make(this) : null; if (this.screen) this.screen.el.dataset.screen = s; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
     this.mountHud(); this.syncInput(); if (this.screen) this.startFocus(this.screen);
   }
@@ -218,6 +219,8 @@ class UiShell implements Ui {
     const stay = toastMs(text); setTimeout(() => el.classList.add('out'), stay);
     setTimeout(() => { el.remove(); this.tally(); const next = tone === 'epic' ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, stay + 300);
   }
+  /** Die Auswertung beginnt ohne Reste aus dem Lauf: Eine lange Meldung läge sonst auf „Auftrag erfüllt!“. */
+  private wipeToasts() { this.epics.length = 0; this.toastBox.replaceChildren(); this.tally(); }
   private epics: string[] = [];
   /** Das Ergebnis löst die Meldungen des Laufs ab; was die App selbst meldet, etwa zum Speichern, bleibt stehen. */
   private endRun() { this.epics = []; for (const e of this.toastBox.querySelectorAll('[data-world]')) e.remove(); this.tally(); }

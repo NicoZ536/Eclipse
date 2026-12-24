@@ -1,6 +1,7 @@
 /** Auftragsarten in der Oberfläche: Name, Zeichen, Ablauf in einem Satz und der besondere Lohn. Der Ablauf selbst steht in data/quests. */
 import { REGION_RESOURCE, RESOURCE_NAME, type RegionId, type ResourceId } from '../../contracts/ids';
 import type { QuestKind } from '../../contracts/sim';
+import type { QuestKeep } from './types';
 
 /** Zusätzlicher Lohn: ein Rohstoff, der des Gebiets oder ein guter Fund. Er entscheidet mit, welchen Auftrag man wählt. */
 export type QuestGift = 'gold' | 'essence' | 'region' | 'find';
@@ -10,14 +11,17 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   free: { name: 'Befreiung', icon: 'unlock', how: 'Öffnet drei bewachte Käfige und bringt alle zurück zum Portal.', gift: 'gold' },
   seals: { name: 'Siegel brechen', icon: 'void_rift', how: 'Gewinnt drei Kämpfe hinter verschlossenen Toren und entkommt den Verfolgern.', gift: 'region' },
   hunt: { name: 'Jagd', icon: 'markprey', how: 'Stellt einen starken Gegner, der zweimal vor euch flieht.', gift: 'find' },
-  escort: { name: 'Geleit', icon: 'duo', how: 'Begleitet jemanden an drei Orte und bringt ihn heil zurück zum Portal.', gift: 'gold' },
-  hold: { name: 'Verteidigung', icon: 'fire', how: 'Holt Vorrat von zwei Stellen und verteidigt dann einen Ort gegen sechs Wellen.', gift: 'essence' },
+  escort: { name: 'Geleit', icon: 'duo', how: 'Geht zu drei Orten und beschützt dort euren Schützling. Bleibt bei ihm, sonst wartet er. Dann bringt ihr ihn zum Portal.', gift: 'gold' },
+  hold: { name: 'Feuer halten', icon: 'fire', how: 'Holt Brennholz. Danach verteidigt ihr das Feuer gegen sechs Angriffe und legt Holz nach, wenn es klein wird.', gift: 'essence' },
   salvage: { name: 'Bergung', icon: 'chestbox', how: 'Tragt drei Lasten einzeln zum Karren und wehrt dort den letzten Angriff ab.', gift: 'region' },
-  dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren, für alle drei gibt es mehr Lohn.', gift: 'find' },
+  dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren. Wer bleibt, bekommt mehr Lohn und stärkere Gegner.', gift: 'find' },
   boss: { name: 'Bosskampf', icon: 'crown', how: 'Geht zum Boss des Gebiets und besiegt ihn.', gift: null },
 };
+/** Name der Art auf der Karte: Nicht jeder Auftrag dieser Art hat ein Feuer. */
+export const kindName = (kind: QuestKind, keep?: QuestKeep): string => (kind === 'hold' && keep ? `${keep.short} verteidigen` : QUEST_KIND[kind].name);
 /** Ablauf dieses Auftrags. Spuren und Siegel nennen ihr Ziel: Sonst wüsste niemand, wonach er suchen soll, und schlüge vergeblich auf eine Wurzel ein. */
-export function howOf(kind: QuestKind, goal: string | undefined): string {
+export function howOf(kind: QuestKind, goal: string | undefined, keep?: QuestKeep): string {
+  if (kind === 'hold' && goal && keep) return `${goal}. Danach verteidigt ihr ${keep.name.replace(/^D/, 'd')} gegen sechs Angriffe und macht es mit dem Vorrat daneben wieder stark.`;
   if (kind === 'traces' && goal) return `${goal}. Es sind drei Stellen, und an der letzten wartet ein Hinterhalt.`;
   if (kind === 'seals' && goal) return `${goal}. Dafür besiegt ihr an drei Orten die Wächter, dann entkommt ihr zum Portal.`;
   return QUEST_KIND[kind].how;

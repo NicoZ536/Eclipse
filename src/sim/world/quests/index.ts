@@ -70,6 +70,8 @@ export function updateQuest(w: World, dt: number) {
   if (q.help && !w.mem.helped && w.players.length) { w.mem.helped = true; for (const p of w.players) { p.potions++; offerBoons(w, p.id, { title: 'Reesas Hilfe', text: 'Reesa gibt dir einen Trank und einen Segen mit. Wähle deinen Segen.' }); } }
   QuestKinds.get(q.kind).update(w, dt);
 }
+/** Erfüllt, und es gibt nichts mehr zu holen: Jetzt geht es nur noch heim. */
+export const questOver = (w: World): boolean => { const q = w.state.run.quest; return !!q?.complete && !QuestKinds.get(q.kind).more?.(w); };
 export function questAim(w: World): QuestAim {
   const q = questOf(w), portal = w.state.interactables.find((i) => i.kind === 'exit_portal');
   if (q.complete && !QuestKinds.get(q.kind).more?.(w)) return { text: 'Kehrt durch das Portal heim', at: portal ?? null };

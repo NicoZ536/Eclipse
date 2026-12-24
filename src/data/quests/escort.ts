@@ -17,7 +17,7 @@ import { crew } from './crew';
 import { everyone, stalk } from '../events/kit';
 import { SPARE, helpUp, lure, mend, raiseWard, tendWard, wardOf, type Ward } from './ward';
 
-/** Er geht nur, wenn ein Held so nah ist */ const NEAR = 11; /** Gegner in diesem Umkreis halten ihn auf */ const FEAR = 12; /** Zeit für seine Aufgabe am Ziel in s */ const TASK = 16;
+/** Er geht nur, wenn ein Held so nah ist */ const NEAR = 11; /** Gegner in diesem Umkreis halten ihn auf */ const FEAR = 12; /** Zeit für seine Aufgabe am Ziel in s */ const TASK = 16; /** nach so vielen vergeblichen Stellen am Ziel arbeitet er, wo er steht */ const TRIES = 4;
 interface Escort extends Ward { /** Ziel, zu dem er geht */ leg: number; /** laufende Aufgabe am Ziel in s, -1 = unterwegs */ task: number; fought: boolean; alone: number; said: number; /** Der Pfeil zeigt zu ihm, bis wieder jemand bei ihm ist */ lost: boolean; ambush: number; /** zuletzt betretener Raum */ here: number; /** Haltepunkt am nächsten Ziel (`of`) */ stop?: { of: string; x: number; z: number }; /** Gehzeit ohne Fortschritt, s */ jam: number; /** Stellen am Ziel `at`, an die er nicht herankam */ shun: { at: string; list: { x: number; z: number }[] } }
 const memo = (w: World): Escort => (w.mem.escort ??= { id: 0, help: 0, spare: SPARE, share: 1, leg: 0, task: -1, fought: false, alone: 0, said: -99, lost: false, ambush: 0, jam: 0, shun: { at: '', list: [] }, here: w.map.rooms.find((r) => r.type === 'start')!.id });
 const npcOf = (w: World) => textOf(w)?.mark?.npc ?? 'woodcutter';
@@ -79,6 +79,8 @@ function walk(w: World, a: Actor) {
   const stop = stopAt(w, m, a, t); if (dist(a.x, a.z, stop.x, stop.z) < 1.4) { if (hop && hop.id !== room.id) m.here = hop.id; else return; }
   // Steckt er fest, schließt er zu den Helden auf. Es zählt nur Gehzeit ohne echten Fortschritt; wer in einer Engstelle zappelt, kommt nicht voran.
   if (a.mem.wx === undefined || dist(a.x, a.z, a.mem.wx, a.mem.wz) > 2.5) { a.mem.wx = a.x; a.mem.wz = a.z; m.jam = 0; }
-  if (m.jam > 4) { if (m.shun.at !== at(t)) m.shun = { at: at(t), list: [] }; m.shun.list.push({ x: stop.x, z: stop.z }); m.stop = undefined; const p = w.freeSpot(near.x, near.z, 0.5, near); a.x = a.px = p.x; a.z = a.pz = p.z; m.jam = 0; a.mem.navUntil = 0; return; }
+  if (m.jam > 4) { if (m.shun.at !== at(t)) m.shun = { at: at(t), list: [] }; m.shun.list.push({ x: stop.x, z: stop.z }); m.stop = undefined;
+    if (inside && m.shun.list.length >= TRIES) { m.stop = { of: at(t), x: a.x, z: a.z }; m.jam = 0; return; } // von Requisiten umstellt: zur Not arbeitet er, wo er steht
+    const p = w.freeSpot(near.x, near.z, 0.5, near); a.x = a.px = p.x; a.z = a.pz = p.z; m.jam = 0; a.mem.navUntil = 0; return; }
   m.jam += walkTo(w, a, stop.x, stop.z, 1) ? 1 / 60 : 5 / 60;
 }
