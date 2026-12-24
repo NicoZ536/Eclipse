@@ -67,6 +67,12 @@ export const woods: ChapterDef = {
     acts: [{ foe: 'lost', call: 'Im Hof schlafen Verlorene. Geht langsam, Maera ist ganz leise.' }, { look: 'roots', line: 'Reißt das giftige Unkraut aus' }, { look: 'mushroom_glow', line: 'Findet mit Maera das richtige Kraut' }],
       why: 'Maeras Kräuter wachsen im alten Klostergarten, und nur sie erkennt die richtigen. Sie kämpft nicht, also passt gut auf sie auf!',
       mark: { look: 'mushroom_glow', prompt: '', npc: 'maera' },
+      talk: [
+        'Früher haben hier Mönche gewohnt. Ihr Garten blüht noch, und das ist unser Glück.',
+        'Leise durch den Kreuzgang! Ich bin selbst so müde, dass ich mich fast dazulegen würde.',
+        'Im Glashaus wächst das beste Kraut. Leider sehen dort alle Pflanzen fast gleich aus.',
+        'Ich habe alles. Dort hinten ist das Gartentor, gleich sind wir zu Hause.',
+      ],
       goal: 'Bringt Maera zu den Kräutern', found: ['Maera hat das erste Beet gepflückt. Und kurz gegähnt.', 'Maera hat zwei Beete gepflückt. Eines fehlt noch.', 'Maera hat alle Kräuter. Bringt sie zum Gartentor!'],
       then: 'Bringt Maera zum Gartentor', won: 'Maera ist wieder zu Hause, und die Kräuter sind es auch.',
     },
