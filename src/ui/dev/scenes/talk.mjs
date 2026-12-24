@@ -69,6 +69,8 @@ const waitDuo = async (p) => { await result(p, false, 5200, false, 2); await p.e
 /** Plätze eines Raums, den ich führe: [Name, Klasse, verbunden, steht in der Welt] */
 const ROOM = (rows) => [['Torvald', 'guardian', true, true], ...rows].map(([name, classId, connected, inWorld], slot) => ({ name, classId, level: 7 - slot, ready: true, host: !slot, local: !slot, connected, slot, inWorld }));
 const SCENES = {
+  /** Die letzte Meldung des Laufs weicht dem Ergebnis, eine Meldung der App bleibt stehen */
+  resultToast: async (p) => { await play(p, 'sanctum'); await sim(p, (w, me) => { w.toast(me.id, 'Das Tor des Orakels ist offen. Sie weiß jetzt, dass ihr kommt.', 'good'); }); await p.locator('.toast').first().waitFor(); await p.evaluate(() => window.__app.emit('toast', { text: 'Der Server antwortet nicht.', tone: 'info' })); const said = () => p.locator('.toast').allTextContents(); need((await said()).length === 2, `vorher ${await said()}`); await result(p, true, 300); const l = await said(); need(l.length === 1 && l[0].startsWith('Der Server'), `auf dem Ergebnis: ${l}`); },
   /** Rast zu mehreren in jeder Rolle: Die Welt läuft weiter, aufgeben kann nur, wer führt */
   restLead: async (p) => { await rest(p); need(await p.locator('[data-fk="rest-abandon"]').count() && !(await p.evaluate(() => window.__app.paused)), 'Leitung kann nicht aufgeben oder die Welt gilt als angehalten'); },
   restFollow: async (p) => { await rest(p, { role: 'client' }); need(!(await p.locator('[data-fk="rest-abandon"]').count()) && await p.locator('[data-fk="rest-leave"]').isVisible(), 'Aufgeben ohne Leitung'); },

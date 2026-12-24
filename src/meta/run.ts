@@ -12,7 +12,7 @@ import { dropLevel } from '../sim/loot';
 import { DIFFICULTY } from '../sim/world/director';
 import { Regions } from '../sim/registry';
 import { COUNTER, type Cost, addCost, count, counter, grant, housemates, metaRng, newId } from './common';
-import { bookQuest, chapterView, chapterFor } from './chapters';
+import { bookQuest, keepNear, chapterView, chapterFor } from './chapters';
 import { settleGoals } from './goals';
 import { restockMarket } from './hub';
 import { BAG_LIMIT, salvageValue } from './inventory';
@@ -119,7 +119,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
 
   const quest = real ? bookQuest(p, run, { lost: !victory && !lostHost, before: closed }) : null;
   if (quest?.stageUp) unlocked.push(`Etappe geschafft: ${CHAPTERS[home]!.stages[run.quest!.stage]!.name}`);
-  const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))), xp = gainXp(p, c, xpGained); if (pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); if (real) restockMarket(p, c); // erst jetzt: passend zum neuen Level
+  const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))), xp = gainXp(p, c, xpGained); keepNear(p, topHere(p)); if (pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); if (real) restockMarket(p, c); // erst jetzt: passend zum neuen Level
   for (const id of xp.learnable) { const l = learnables(c).find((x) => x.id === id)!; unlocked.push(l.archive > p.hub.buildings.archive ? `Neu ab Archiv Stufe ${l.archive}: ${l.name}` : `Im Archiv erlernbar: ${l.name}`); }
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');
   const goals = settleGoals(p, c); for (const g of goals) unlocked.push(`Ziel erreicht: ${g.name}`);
