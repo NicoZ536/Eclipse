@@ -1,6 +1,6 @@
 /** Valtheris: Ruinenstadt mit Königsstraßen, Gassen, Gericht, Knochenfeld und einem Riss, der bis zum Thron reicht. */
 import { TAU, dist } from '../../../../core/math';
-import { GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
+import { COLLIDE, GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
 import { vaultAngle } from '../populate';
 import * as S from '../scenes';
@@ -11,6 +11,8 @@ import * as V from './valtheris_scenes';
 import { Court, QUARTER, REAR, VIOLET } from './valtheris_scenes';
 import * as W from './valtheris_scenes2';
 import { bends, built, grown, octDist, street, ways } from './valtheris_scenes2';
+import { LOOK_OF, carveRoom, carveWay, layLook, moduleOf } from './valtheris_draw';
+import { lookOf } from './valtheris_looks';
 
 const G = GROUND;
 /** Achteck mit gleich langen Seiten */ const OCT = 0.586;
@@ -191,6 +193,7 @@ function lanes(c: MapCanvas, p: Plan): { alongZ: boolean; at: number; cost: numb
   return out.sort((a, b) => a.cost - b.cost);
 }
 function land(c: MapCanvas, p: Plan) {
+  const look = lookOf(p.layout); if (look) { LOOK_OF.set(c, look); layLook(c, p, look); return; }
   layRoads(p);
   const { w, h, boss: b } = p, list = lanes(c, p), canal = list[0]!, rift = list.find((l) => l.alongZ !== canal.alongZ ? l.cost < 4 : Math.abs(l.at - canal.at) > 26) ?? list[1]!;
   for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
@@ -262,6 +265,7 @@ function layRoads(p: Plan) {
   p.links.forEach((l, i) => { l.pts = sample(lines[i]!, 2); l.width = HALF[l.kind] * 2; l.trail = l.pts.filter((q) => outside(l.a, q) > 0 && outside(l.b, q) > 0); });
 }
 function link(c: MapCanvas, l: GenLink) {
+  const look = LOOK_OF.get(c); if (look) { carveWay(c, l, look); return; }
   const line = bends(l.pts), half = HALF[l.kind], main = l.kind === 'main';
   street(c, line, half, (i) => { if (c.solid[i]) { c.solid[i] = 0; c.fill[i] = SOLID.none; c.ground[i] = main && W.grain(c, i, 4, 55) < 0.66 ? G.stone : G.dirt; } });
   // Belag nur außerhalb der Höfe (dort führen ihn `ways` weiter), am Rand ausgetreten
@@ -315,8 +319,10 @@ export const valtheris: RegionGen = {
   extra,
   glow: ['#ffd58a', '#9a6bff'],
   route: 'ortho', base: SOLID.ruin, ground: G.stone, gate: 'portcullis', fights, keys, land, link, start, boss,
+  module: (p, r) => { const look = lookOf(p.layout); return look && moduleOf(look, keyOf(p, r), (name) => [...fights, ...keys, ...extra, boss].find((m) => m.name === name)); },
   room(c, r, ctx) {
     const fresh = new RoomCtx(c, ctx.plan, r, ctx.rng); ctx.exits = fresh.exits; ctx.spots = fresh.spots; // die Straßen liegen seit land() neu
+    const look = LOOK_OF.get(c); if (look) { carveRoom(c, r, look, keyOf(ctx.plan, r)); return; }
     const { x, z } = r, jitter = () => Math.min(13, Math.round(r.r * c.rng.range(0.94, 1.06))), oct = r.slot === 'boss' || r.type === 'puzzle'; // Rätselkammern bleiben innerhalb r, sonst läge das Siegeltor im Raum
     const hw = oct || r.slot === 'start' || r.slot === 'secret' ? Math.floor(r.r) : r.slot === 'key' ? 13 : jitter(), hd = oct || r.slot === 'start' || r.slot === 'secret' ? hw : r.slot === 'key' ? 13 : jitter(), cut = oct ? hw * OCT : r.slot === 'side' ? 0 : r.slot === 'start' ? 3 : c.rng.pick([0, 0, 2, 3]);
     // Hinten steht die Hofmauer, vorn hat sie Lücken oder der Hof endet als Terrasse über der Tiefe
@@ -350,6 +356,7 @@ export const valtheris: RegionGen = {
     puzzle: [{ name: 'Halle der Zählsteine', shape: (x) => { built(G.stone, G.moss, 3)(x); ways(x, 4); }, dress: (x) => { x.scenes(x.room.r - 3.4, S.crypt); x.rim(8, x.room.r - 1.2, (s, i) => s.put(i % 2 ? 'pillar' : 'rune_stone', 0, 0)); x.rim(5, x.room.r - 1.4, (s) => s.put('torch', 0, 0, 0, { light: VIOLET })); } }],
   },
   wayside(s, l, i, side, half) {
+    const look = LOOK_OF.get(s.c); if (look?.side && l.kind === 'main') { look.side(s, i, side, half); return; }
     const c = s.c, wing = s.w(side * (half + 1.5), 0), curb = s.w(side * (half + 0.5), 0), f = !c.open(curb.x, curb.z) && c.solid[c.idx(wing.x, wing.z)] ? c.fill[c.idx(wing.x, wing.z)]! : 0, face = -side * QUARTER, front = wing.x + wing.z > s.x + s.z;
     if (l.kind === 'secret') { if (i % 2) s.put('candles', side * (half - 0.4), 0, 0, { light: VIOLET, collide: 0 }); return; }
     if (f === SOLID.water || f === SOLID.void) { for (const z of [-1.55, 1.55]) s.put('bridge_rail', side * (half - 0.3), z, QUARTER); if (i % 2 && side > 0) s.put('lantern', half - 0.5, 1); return; }
@@ -365,11 +372,12 @@ export const valtheris: RegionGen = {
     // Bewuchs zwischen den Platten; Siegel und Höfe mit `tile` bleiben klar
     for (let i = 0; i < c.ground.length; i++) { if (c.solid[i] || c.owner[i] === p.boss.id + 1) continue; if (c.ground[i] === G.stone) { if (W.grain(c, i, 7, 21) > 0.76) c.ground[i] = G.moss; } else if (c.ground[i] === G.tile && !c.owner[i] && W.grain(c, i, 5, 23) > 0.8) c.ground[i] = G.stone; }
     c.speckle(G.path, G.dirt, 5, 0.76, 25); c.speckle(G.dirt, G.grass, 9, 0.74, 26);
-    focus(c, p, G.stone, () => ({ kind: 'statue', size: 0.8, scale: 1.5 })); facades(c); ramparts(c); lowFront(c);
+    focus(c, p, G.stone, () => { const kind = LOOK_OF.get(c)?.accent ?? 'statue'; return { kind, size: COLLIDE[kind] ?? 0.8, scale: kind === 'statue' ? 1.5 : 1 }; }); facades(c); ramparts(c); lowFront(c);
     // Raummitten bleiben ruhig: dort nur vereinzelt kleiner Farn, Büsche erst am Rand
     const calm = (x: number, z: number) => p.rooms.some((r) => dist(x, z, r.x, r.z) < r.r * 0.62), green = (g: number) => g === G.grass || g === G.moss;
     scatter(c, 3, 0.55, 7, 27, ['fern', 'bush', 'fern', 'fern'], (g, x, z) => green(g) && !calm(x, z), [0.6, 1.1]); scatter(c, 4, 0.4, 7, 27, ['fern'], (g, x, z) => green(g) && calm(x, z), [0.45, 0.65]);
   },
 };
+const keyOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
 /** Ist hinter der Straße Platz für ein Haus, ohne dass dort ein anderer Weg läuft? */
 function row(c: MapCanvas, q: Pt): boolean { for (const [dx, dz] of [[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]] as const) if (!c.inside(q.x + dx, q.z + dz, 4)) return false; for (const [dx, dz] of [[1.8, 1.8], [-1.8, 1.8], [1.8, -1.8], [-1.8, -1.8]] as const) if (!c.solid[c.idx(q.x + dx, q.z + dz)]) return false; return true; }

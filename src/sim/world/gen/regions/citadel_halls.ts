@@ -70,7 +70,7 @@ export function hall(name: string, w: number, d: number, o: Spec): RoomModule {
     name, ...(o.core ? { core: o.core } : {}),
     shape(x) { const h = new Hall(x, w, d), r = x.room, raw = o.form?.(h), sd: Sdf = raw ? (px, pz) => raw(px - r.x, pz - r.z) : sdBox(r.x, r.z, w, d, 0, o.cut ?? 0); lay(x, sd, o.ground ?? G.tile, o.rough ?? 0); tone(x, sd, o.ground ?? G.tile, o.rough ?? 0); o.floor?.(h); },
     dress(x) { o.dress(new Hall(x, w, d)); },
-    ...(o.mark ? { mark: (x: RoomCtx) => new Stage(x.c, x.rng, x.room.x + o.mark![0], x.room.z + o.mark![1], o.mark![2] ?? 0, x.room.id) } : {}),
+    ...(o.mark ? { seat: (x: RoomCtx) => new Stage(x.c, x.rng, x.room.x + o.mark![0], x.room.z + o.mark![1], o.mark![2] ?? 0, x.room.id) } : {}),
   };
   return m;
 }

@@ -35,7 +35,9 @@ export function makePlan(layout: Layout, rng: Rng, style: 'organic' | 'ortho' | 
     return { a, b, kind, pts: [], trail: [], width: kind === 'main' ? (style === 'ortho' ? 7 : 6) : kind === 'side' ? 5 : 4.2 };
   });
   const start = byKey[layout.start ?? 'S']!, boss = byKey[layout.end ?? 'X']!, plan: Plan = { w, h, rooms, links, start, boss, layout: layout.name, byKey };
-  for (const l of links) { l.pts = route(plan, l, rng, style); l.trail = l.pts.filter((q) => dist(q.x, q.z, l.a.x, l.a.z) > l.a.r * 0.6 && dist(q.x, q.z, l.b.x, l.b.z) > l.b.r * 0.6); }
+  // Gezeichnete Verläufe machen Spiegelung und Drehung der Karte mit
+  const drawn = (l: GenLink): Pt[] | undefined => { const key = Object.keys(byKey).find((k) => byKey[k] === l.a)! + '-' + Object.keys(byKey).find((k) => byKey[k] === l.b)!, via = layout.via?.[key]; return via && [l.a, ...via.map(([x0, z0]) => { const x = mx ? layout.w - x0 : x0, z = mz ? layout.h - z0 : z0; return swap ? { x: z, z: x } : { x, z }; }), l.b]; };
+  for (const l of links) { const own = drawn(l); l.pts = own ? sample(own, 2) : route(plan, l, rng, style); l.trail = l.pts.filter((q) => dist(q.x, q.z, l.a.x, l.a.z) > l.a.r * 0.6 && dist(q.x, q.z, l.b.x, l.b.z) > l.b.r * 0.6); }
   const far = distances(rooms, start.id), end = distances(rooms, boss.id);
   for (const r of rooms) r.depth = r === boss ? 1 : clamp01(far[r.id]! / Math.max(1, far[r.id]! + end[r.id]!));
   // Ein Teil der gewöhnlichen Kämpfe sperrt den Raum: Rhythmuswechsel, aber nie zu Beginn.
