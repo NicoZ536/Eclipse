@@ -16,7 +16,7 @@ function close({ id, hof, next, say, cues, track, bed }: Close): Script {
     id, cuts: cutList([['g1', 1, 'court', G2], ['g2', 2, 'court', G3 - G2, [{ t: 1.5, k: 0.03, dur: 0.7 }]], [hof, 3, 'court', Z - G3], [next[0], 4, next[1], handover - Z]]), dur, hold, handover, bars: 0.4, soft: 1.1,
     ...speak(say.map(([len, ...said], i): Line => [`${id}_${i + 1}`, SAY[i]!, len, ...said])),
     cues: [{ at: 0.4, snd: 'wx_gust', gain: 0.3 }, { at: 3.3, snd: 'loot_beam', gain: 0.4, rate: 0.8, dur: 4 }, { at: 8.4, snd: 'soul_release', gain: 0.8, rate: 0.8 }, { at: 8.5, snd: 'eclipse_shift', gain: 0.4 }, ...cues],
-    score: [{ at: 0, to: Z - 0.2, track: 'hub', gain: 1, fade: 1.2, out: 1.2 }, { at: Z, to: dur, track, gain: 1, fade: 0.8, out: 1 }], beds: [{ at: 0, to: G2, snd: 'em_fire', gain: 0.35 }, { at: G2, to: Z, snd: 'em_fire', gain: 0.6 }, { at: Z, to: dur, snd: bed[0], gain: bed[1] }],
+    score: [{ at: 0, to: Z - 0.2, track: 'hub', gain: 1, fade: 1.2, out: 1.2 }, { at: Z, to: dur, track, gain: track === 'sanctum' ? 0.72 : 1, fade: 0.8, out: 1 }], beds: [{ at: 0, to: G2, snd: 'em_fire', gain: 0.35 }, { at: G2, to: Z, snd: 'em_fire', gain: 0.6 }, { at: Z, to: dur, snd: bed[0], gain: bed[1] }],
     veils: [{ color: 'black', keys: [[0, 1], [0.2, 1], [1.3, 0], [Z - 0.35, 0], [Z, 1], [Z + 0.1, 1], [Z + 0.8, 0], [hold + 0.1, 0], [hold + 1.1, 1], [dur, 1]] }, { color: 'gold', keys: [[8.4, 0], [8.62, 0.75], [8.75, 0.75], [9.7, 0]] }],
   };
 }
@@ -54,7 +54,7 @@ const ASHLANDS = close({
     [5, [0, 'Alle fünf Splitter sind wieder zusammen.'], [2.55, 'Zum ersten Mal seit hundert Jahren.']],
     [5.23, [0, 'Mit ihnen öffnet sich die Zitadelle.'], [2.28, 'Dort hängt die Sonne an der Kette.'], [4.1, 'Holt sie uns zurück.']],
   ],
-  cues: [{ at: 11.6, snd: 'soul_release', gain: 0.9, rate: 0.65 }, { at: 12, snd: 'loot_beam', gain: 0.5, rate: 0.6, dur: 3.6 }, { at: 17.4, snd: 'em_chain', gain: 0.8, rate: 0.7, dur: 3 }, { at: 20.2, snd: 'eclipse_shift', gain: 0.5, rate: 0.8 }], track: 'citadel', bed: ['eclipse_bed', 0.35],
+  cues: [{ at: 11.6, snd: 'soul_release', gain: 0.4, rate: 0.65 }, { at: 12, snd: 'loot_beam', gain: 0.35, rate: 0.6, dur: 3.6 }, { at: 17.4, snd: 'em_chain', gain: 0.3, rate: 0.7, dur: 3 }, { at: 20.2, snd: 'eclipse_shift', gain: 0.5, rate: 0.8 }], track: 'citadel', bed: ['eclipse_bed', 0.35],
 });
 /** Der Schlussfilm nach dem Herzen der Eclipse */
 const CITADEL: Script = {
@@ -72,11 +72,11 @@ const CITADEL: Script = {
     ['k_citadel_7a', 57.3, 3.58, [0, 'Ihr habt sie mir zurückgebracht.'], [1.85, 'Mir und allen anderen.']], ['k_citadel_7b', 62.7, 0.79, [0, 'Guten Morgen.']],
   ]),
   cues: [
-    { at: 0.5, snd: 'em_chain', gain: 0.9, rate: 0.7, dur: 2.2 }, { at: 2.55, snd: 'chain_break', gain: 1.2, rate: 0.7 }, { at: 2.6, snd: 'eclipse_blast', gain: 1.4 }, { at: 3.4, snd: 'chain_break', gain: 0.7, rate: 0.6 }, { at: 5, snd: 'soul_release', gain: 0.7, rate: 0.6 },
-    { at: 11.6, snd: 'soul_release', gain: 0.6 }, { at: 17.6, snd: 'wx_gust', gain: 0.6 }, { at: 26.4, snd: 'fw_lost', gain: 0.4, rate: 0.8 }, { at: 30.6, snd: 'fw_lost', gain: 0.25, rate: 0.7 }, { at: 31.6, snd: 'soul_release', gain: 0.4, rate: 0.7 }, { at: 41.9, snd: 'wx_gust', gain: 0.25 }, { at: 57, snd: 'wx_gust', gain: 0.35 },
+    { at: 0.5, snd: 'em_chain', gain: 0.9, rate: 0.7, dur: 2.2 }, { at: 2.55, snd: 'chain_break', gain: 1.2, rate: 0.7 }, { at: 2.6, snd: 'eclipse_blast', gain: 1.4 }, { at: 3.4, snd: 'chain_break', gain: 0.7, rate: 0.6 }, { at: 5, snd: 'soul_release', gain: 0.4, rate: 0.6 },
+    { at: 11.6, snd: 'soul_release', gain: 0.4 }, { at: 17.6, snd: 'wx_gust', gain: 0.6 }, { at: 26.4, snd: 'fw_lost', gain: 0.4, rate: 0.8 }, { at: 30.6, snd: 'fw_lost', gain: 0.25, rate: 0.7 }, { at: 31.6, snd: 'soul_release', gain: 0.4, rate: 0.7 }, { at: 41.9, snd: 'wx_gust', gain: 0.25 }, { at: 57, snd: 'wx_gust', gain: 0.35 },
   ],
-  score: [{ at: 0, to: 2.5, track: 'boss_eclipse_heart', gain: 0.6, fade: 0.6, out: 0.1 }, { at: 4, to: 33, track: 'title', gain: 0.95, fade: 2, out: 1.6 }, { at: 33.2, to: 66.7, track: 'hub', gain: 1.1, fade: 1.8, out: 1.4 }],
-  beds: [{ at: 0, to: 2.5, snd: 'eclipse_bed', gain: 0.4 }, { at: 16.8, to: 33.2, snd: 'bed_woods', gain: 0.3 }, { at: 33.2, to: 66.7, snd: 'bed_hub', gain: 0.35 }],
+  score: [{ at: 0, to: 2.5, track: 'boss_eclipse_heart', gain: 0.6, fade: 0.6, out: 0.1 }, { at: 4, to: 33, track: 'title', gain: 0.95, fade: 2, out: 1.6 }, { at: 33.2, to: 66.7, track: 'hub', gain: 1, fade: 1.8, out: 1.4 }],
+  beds: [{ at: 0, to: 2.5, snd: 'eclipse_bed', gain: 0.4 }, { at: 16.8, to: 33.2, snd: 'bed_woods', gain: 0.2 }, { at: 33.2, to: 66.7, snd: 'bed_hub', gain: 0.35 }],
   veils: [
     { color: 'black', keys: [[0, 1], [0.2, 1], [1.2, 0], [24.5, 0], [24.8, 0.8], [25.4, 0], [32.9, 0], [33.2, 1], [33.9, 0]] }, { color: 'white', keys: [[2.58, 0], [2.64, 1], [2.76, 1], [3.7, 0], [64.4, 0], [65.9, 1], [66.7, 1]] }, { color: 'gold', keys: [[16.3, 0], [16.8, 0.9], [17.5, 0], [41.5, 0], [41.8, 0.7], [42.5, 0]] },
   ],

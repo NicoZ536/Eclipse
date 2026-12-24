@@ -269,6 +269,10 @@ describe('Laden hinter dem Ladebild', () => {
     await c.paint(); expect([a.screen, a.session.map.regionId, log, c.up]).toEqual(['game', 'hub', ['hub'], true]); look(a, 1); expect(c.up).toBe(true); look(a, 1); expect([c.up, c.lowered, drawn.mock.calls.length]).toEqual([false, 1, 2]);
   });
   it('hält die Welt an, solange man sie nicht sieht', async () => { const a = make(), c = veil(a); built(a); a.startExpedition('woods', 'wanderer'); await c.paint(); const at = a.session.state.time; look(a, 2); expect(a.session.state.time).toBe(at); look(a, 2); expect(a.session.state.time).toBeGreaterThan(at); });
+  it('endet die Mission, während ihr Ladebild steht, sieht der Spieler trotzdem sein Ergebnis', async () => {
+    const g = await group('guardian', 'shade'), [a, b] = g.l, c = veil(b); a.startExpedition('woods', 'wanderer'); await g.sim(0.3); b.social.answerEmbark(true); for (let i = 0; i < 4 && b.screen !== 'loading'; i++) await g.sim(0.2); expect([b.screen, c.up]).toEqual(['loading', true]);
+    await g.sim(1); g.s.world().endRun(true); await g.sim(5); await c.paint(); await g.sim(1); expect([b.screen, b.summary?.victory, b.character.stats.runs, b.loader.busy]).toEqual(['result', true, 1, false]); expect(c.up).toBe(false); b.returnToHub(); for (let i = 0; i < 4; i++) { await c.paint(); await g.sim(0.2); } expect([b.screen, b.session.state.run.phase]).toEqual(['game', 'hub']); expect(g.s.errors).toEqual([]);
+  });
   it('startet kein zweites Mal', async () => {
     const a = make(), c = veil(a), log = built(a); a.profile.story.unlockedRegions = ['woods', 'valtheris']; expect(a.startExpedition('woods', 'wanderer').ok).toBe(true); expect(a.startExpedition('valtheris', 'wanderer').ok).toBe(false); a.enterHub(); a.returnToHub();
     await c.paint(); look(a); expect([log, c.views.length, a.session.map.regionId, a.character.stats.runs]).toEqual([['woods'], 1, 'woods', 0]);

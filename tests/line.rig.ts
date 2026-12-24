@@ -5,7 +5,7 @@ import type { RoomClientMsg, RoomServerMsg, RunReceipt } from '../src/contracts/
 import { SOCIAL, type ChatLine, type Friend, type Handover, type PartyState, type PlayerCard, type SocialClientMsg, type SocialErrorCode, type SocialServerMsg, type Tint, type Visitor } from '../src/contracts/social';
 import type { MapSpec } from '../src/contracts/sim';
 import type { HostLink } from '../src/net/HostLink';
-import type { Hero } from '../server/rooms/backend';
+import { tasks, type Hero } from '../server/rooms/backend';
 import { RoomWorld } from '../server/rooms/RoomWorld';
 import { MemoryBackend, type MemoryAccount } from './rooms.memory';
 import { settle, type Wire } from './wire';
@@ -60,7 +60,7 @@ export function lineServer(backend = new MemoryBackend()) {
   const adoptions: Handover[] = [], known = (ticket: string) => tickets.get(ticket)?.state === 'done';
   // ---- Mission
   async function begin(who: Person[], region: RegionId, difficulty: DifficultyId, seed: number, h?: Handover): Promise<Mission> {
-    const spec: MapSpec = { regionId: region, seed, difficulty, buildings: { ...who[0]!.hero!.base.buildings } }, runId = randomUUID(), { map } = await backend.map(spec); await backend.openRun({ runId, region, difficulty, seed, startedAt: date(), players: who.map((p) => ({ accountId: p.id, characterId: p.hero!.characterId })) });
+    /** Eine übernommene Mission behält ihren Auftrag und damit ihre Karte */ const task = h?.spec.quest ? tasks(who[0]!.hero, region, difficulty).find((q) => q.id === h.spec.quest) : undefined, spec: MapSpec = { regionId: region, seed, difficulty, buildings: { ...who[0]!.hero!.base.buildings }, ...(task ? { quest: task } : {}) }, runId = randomUUID(), { map } = await backend.map(spec); await backend.openRun({ runId, region, difficulty, seed, startedAt: date(), players: who.map((p) => ({ accountId: p.id, characterId: p.hero!.characterId })) });
     const e = new Mission(runId, new RoomWorld(++session, spec, map), region, difficulty), w = e.world; missions.push(e); if (h) { w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); w.state.run.cleared = [...h.run.cleared]; w.state.run.time = w.state.time = h.run.time; }
     for (const p of who) seat(e, p); if (h) { const s = e.seats[0]!, a = s.link.player; a.x = a.px = h.hero.x; a.z = a.pz = h.hero.z; a.facing = a.pf = h.hero.f; a.hp = h.hero.hp; w.state.run.loot[a.id] = structuredClone(h.loot); } return e;
   }
