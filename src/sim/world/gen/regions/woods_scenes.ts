@@ -161,7 +161,7 @@ export const mossChapel = (s: Stage) => { s.paint(3, G.stone, 1.4); landmark(s, 
 
 // ------------------------------------------------------------ Wegstrecken
 
-export type Track = 'cart' | 'procession' | 'hollow' | 'temple' | 'moss';
+export type Track = 'cart' | 'procession' | 'hollow' | 'temple' | 'moss' | /* nur Auftragsorte: */ 'earth' | 'ash' | 'boards' | 'stream';
 /** Seitliche Ausweitungen des Wegs; je eine kleine Begebenheit */
 export const GLADES: ((s: Stage) => void)[] = [
   (s) => { s.paint(2.6, G.dirt, 1); s.put('cart', 0, -1.2, 0.7); s.put('crate', 1.7, 0, 0.3); s.put('barrel', -1.8, -0.4); s.put('bones', 0.6, 0.9); },

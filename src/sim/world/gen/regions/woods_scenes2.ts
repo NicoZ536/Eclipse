@@ -81,12 +81,12 @@ export function nave(s: Stage, half: number) {
 
 // ------------------------------------------------------------ Pflasterwege
 
-const PAVE: Record<Track, number> = { cart: G.path, hollow: G.path, procession: G.stone, temple: G.stone, moss: G.moss };
+const PAVE: Record<Track, number> = { cart: G.path, hollow: G.path, procession: G.stone, temple: G.stone, moss: G.moss, earth: G.dirt, ash: G.ash, boards: G.wood, stream: G.shallow };
 /** Radius, den der Weg in einem Raum umgeht statt durchquert */
 const hubOf = (r: GenRoom) => (r.slot === 'boss' ? 5.6 : r.core ? r.core + 2.2 : r.slot === 'camp' ? 3 : 0);
 /** Pflaster führt sichtbar von Ausgang zu Ausgang: quer durch die Lichtung oder um ihr Wahrzeichen herum. Moos frisst Lücken hinein. */
 export function paving(c: MapCanvas, p: Plan, tracks: Map<GenLink, Track>) {
-  const before = c.ground.slice(), free = (g: number) => g === G.grass || g === G.moss || g === G.dirt || g === G.path;
+  const before = c.ground.slice(), free = (g: number) => g === G.grass || g === G.moss || g === G.dirt || g === G.path || g === G.field || g === G.ash;
   for (const l of [...p.links].reverse()) {
     if (l.kind === 'secret') { c.paintPath(l.trail, 0.4, G.moss, 1); continue; } // der Geheimpfad verrät sich nicht
     const t = tracks.get(l)!, main = l.kind === 'main', a = hubOf(l.a), b = hubOf(l.b), run = l.pts.filter((q) => dist(q.x, q.z, l.a.x, l.a.z) >= a && dist(q.x, q.z, l.b.x, l.b.z) >= b);

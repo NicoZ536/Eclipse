@@ -76,6 +76,29 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 
 ## Aufträge und ihr eigener Höhepunkt
 ### Wälder
+- `woods_fog`: Ein Riesenbaum stürzt über den Nebelgraben und wird zur Brücke.
+- `woods_cutters`: Der letzte Holzfäller hängt im Käfig am Holzkran.
+- `woods_hunter`: Die Fallen des Rabenjägers fangen ihn selbst.
+- `woods_thorns`: Die Dornenhecke verdorrt und öffnet einen geraden Fluchtweg nach draußen.
+- `woods_stag`: Der Weg teilt sich wie ein Geweih, beide Stangen führen auf die Lichtung.
+- `woods_letters`: Ein Dieb rennt mit Corvins Brief durch das Bachbett davon.
+- `woods_herbs`: Maera pflückt gähnend zwischen schlafenden Verlorenen.
+- `woods_wagon`: Der befreite Fuhrmann macht die Brücke über den zweiten Flussarm wieder ganz.
+- `woods_flour`: In der Scheune brennt Mehlstaub mit einer Stichflamme ab, wenn man Gegner hineinlockt.
+- `woods_scouts`: Signalfeuer auf dem Grenzwall in der richtigen Reihenfolge entzünden.
+- `woods_graves`: Drei Grabhügel brechen auf, während das Feuer brennt.
+- `woods_roots`: Das hochgekurbelte Wehr spült die letzte Wurzel weg.
+- `woods_greymaw`: Graumähne bricht durch die Scheunenwand, und durch das Loch geht es weiter.
+- `woods_piper`: Drei Nebelfrauen singen im Moor, nur eine ist echt.
+- `valtheris_carpenters`: Ein Käfig schwebt am Floßkran über dem See.
+- `valtheris_honey`: Umgestoßene Bienenkörbe jagen die Verlorenen durch den Obsthof.
+- `valtheris_ambush`: Verlorene rollen Felsen auf die Straße, die auch sie selbst treffen.
+- `valtheris_post`: Die Postkutsche hängt über der Klamm und wird hochgekurbelt.
+- `valtheris_poacher`: Auf leisen Sohlen durch die Höhle der schlafenden Hunde.
+- `sanctum_resin`: Der Weg endet im Inneren eines hohlen Riesenbaums.
+- `sanctum_mushrooms`: Schlafpilze betäuben jeden, der hineintritt.
+- `ash_colliers`: Die Meiler in der richtigen Reihenfolge öffnen, dann regnet es Glut.
+- `cit_forest`: Wo ein Riss zugeht, steigt ein Stück Wald aus dem Abgrund auf.
 ### Valtheris
 ### Versunkenes Heiligtum
 ### Aschelande

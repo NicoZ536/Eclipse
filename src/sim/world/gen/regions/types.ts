@@ -17,6 +17,7 @@ export interface RegionGen {
   /** Bausteine, die nur Aufträge beim Namen rufen: Freie Expeditionen behalten so ihre Karten */ extra?: RoomModule[];
   sides: Partial<Record<RoomType, RoomModule[]>>;
   /** Wegbegleiter: Szenen links/rechts einer Verbindung */ wayside(s: Stage, l: GenLink, i: number, side: number, half: number): void;
+  /** Abschnitte mit eigenem Bau: legt Wege auf feste Punkte und besetzt Räume (nach Raum-Kennung), bevor das Gelände entsteht */ chart?(p: Plan): Map<number, RoomModule> | undefined;
   /** Bewuchs und Übergänge zum Schluss */ finish(c: MapCanvas, p: Plan): void;
   /** Leuchtfarben des Gebiets: [warm, kühl] */ glow: [string, string];
   /** Aussehen der Kampftore */ gate: 'thorns' | 'portcullis' | 'veil' | 'fire';
