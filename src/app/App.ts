@@ -26,7 +26,7 @@ import type { RoomSave } from './roomSave';
 import { Prolog, isProlog, type PrologHost } from './prolog';
 import type { FilmApi } from '../contracts/film';
 import { theDeck } from '../film/deck';
-import { filmDue, type FilmDue } from './chapterFilm';
+import { TALK_FILM, filmDue, partyOf, type FilmDue } from './chapterFilm';
 import { pageBuild } from './update';
 
 /** Sekunden zwischen zwei Zwischenständen eines Laufs, falls nichts Wichtiges geschieht: So viel kostet ein Absturz im Vordergrund höchstens. */
@@ -138,7 +138,7 @@ export class App implements AppApi {
     if (!this.props.busy) this.props.build({ spec: own ?? this.specOf(r, 'wanderer', r === 'hub' ? HUB_SEED : charts.seed(r)), q: { tier, shadows: tier !== 'low', detail: detail ?? 0.55 } }, () => { this.scoutIn ||= 0.1; });
   }
   // ---- Sitzungen
-  private setSession(s: null) { this.closing = null; if (this.prolog?.filming) this.prolog.stop(); this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }
+  private setSession(s: null) { this.closing = this.told = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }
   /** Baut die Welt auf und wechselt erst dann hinein: Bis dahin gilt für alle anderen Teile die bisherige. */
   private *build(make: () => GameSession, spec?: MapSpec): LoadSteps { if (spec) yield* this.charted(spec); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.enter(s, sent); }
   /** Fehlt die Karte noch, rechnet sie der Helfer zu Ende, statt dass der Hauptfaden dafür stillsteht. */
@@ -211,11 +211,12 @@ export class App implements AppApi {
     const spec = this.specOf(regionId, difficulty, regionId === 'hub' ? HUB_SEED : charts.seed(regionId), regionId === 'hub' ? null : this.questOf(regionId, difficulty));
     this.enterWorld({ place: regionId, why }, () => { const s = new LocalSession(spec, buildSetup(this.profile, c), this.settings.companion); moved?.(s); return s; }, false, spec);
   }
+  /** Film, der auf das laufende Gespräch folgt */ private told: FilmDue | null = null; /** Ein Gespräch ist offen */ private talking = false;
   /** Film, der vor der Heimkehr noch aussteht: Das Kapitel ist mit diesem Lauf zu Ende. */ private closing: FilmDue | null = null;
   /** Baut ihn schon hinter dem Ergebnis vor. */
   private announceFilm(s: GameSession) { this.closing = this.prolog && filmDue(s); if (this.closing) this.prolog!.ahead(this.closing.id, this.closing.cast); }
   private enterWorld(view: LoadView, make: () => GameSession, room = false, spec?: MapSpec) {
-    const due = view.place === 'hub' && !view.why ? this.closing : null; this.closing = null; if (this.prolog?.filming) this.prolog.stop(); // im Raum geht es schon weiter, während hier noch der Film läuft
+    const due = view.place === 'hub' && !view.why ? this.closing : null; this.closing = this.told = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); // im Raum geht es schon weiter, während hier noch der Film läuft
     if (due) return void this.prolog!.closing(due.id, due.cast, spec ?? null, make);
     this.dropNext(); this.waiting = false; this.load(view, () => this.build(make, spec), (e) => this.loadFailed(e, room));
   }
@@ -454,6 +455,7 @@ export class App implements AppApi {
     if (s && this.screen === 'game') {
       if (!((this.paused || this.system.lost || this.system.conflict) && this.alone) && !this.arrives(s) && !(this.alone && this.loader.veiled)) { const c = this.character; if (c) { c.playTime += dt; c.playedAt = Date.now(); } s.update(dt, this.input.sample(s, this.render)); }
       for (const e of s.drain()) this.onSim(e, s);
+      if (this.told && !this.talking) { const f = this.told; this.told = null; this.prolog?.interlude(f.id, f.cast); }
       const r = s.state.run; if (isProlog(s)) this.prolog?.follow(dt); else if (r.phase === 'victory' || r.phase === 'failed') { this.endT += dt; if (s instanceof LocalSession) { if (this.endT > 3) this.finishRun(s); } else if (!this.isSettled(s)) { if (this.pushIn > 0) void this.syncRoom(); this.settleUp(true); } }
     }
     this.roomTime(dt); this.watchRun(); if (!this.loader.busy || (this.loader.quiet && this.screen === 'film' && this.prolog?.filming)) { this.render.frame(this.session, dt); this.loader.drawn(this.whole); } // beim Aufbau stünde ein halbes Bild da
@@ -466,6 +468,7 @@ export class App implements AppApi {
   private onSim(e: SimEvent, s: GameSession) {
     this.render.handle(e, s); this.audio.handle(e, s); this.emit('sim', e);
     if ('playerId' in e && e.playerId !== s.localId) return;
+    if (e.type === 'dialog') this.talking = true; else if (e.type === 'dialogClose') this.talking = false; else if (e.type === 'story' && s.state.run.phase === 'hub' && TALK_FILM[e.flag] && this.prolog) { const cast = partyOf(s); if (cast) { this.told = { id: TALK_FILM[e.flag]!, cast }; this.prolog.ahead(this.told.id, cast); } }
     if (e.type === 'dialog') this.emit('dialog', e.dialog); else if (e.type === 'panel') this.emit('panel', e.panel); else if (e.type === 'toast') this.emit('toast', e); else if (e.type === 'scene') this.rerun(e.scene);
     // Aus gemeinsamen Expeditionen verbucht der Server die Geschichte, aus der Zuflucht der Browser.
     else if (e.type === 'story' && (s instanceof LocalSession || s.state.run.phase === 'hub')) this.story(e.flag);

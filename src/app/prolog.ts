@@ -61,6 +61,8 @@ export class Prolog implements PrologApi {
       const s = new LocalSession(h.spec(SEED), buildSetup(h.profile, c), mateOf(c)); if (rest > 0) resumeProlog(s.world, rest, !ownsFound(c)); return s;
     });
   }
+  /** Ein Film mitten in der Zuflucht; danach geht es dort weiter, wo man war. */
+  interlude(id: FilmId, cast: FilmCast) { if (!this.film.playing) void this.show(id, cast); }
   /** Diesen Film schon vorbauen */
   ahead(id: FilmId, cast: FilmCast) { this.film.prepare(id, cast); }
   /** Ende eines Kapitels: erst der Film, dahinter baut sich die Zuflucht auf. Allein die eigene, im Raum die gemeinsame. */
@@ -96,8 +98,8 @@ export class Prolog implements PrologApi {
   skip() { if (!this.active) return; this.ending = this.h.session; this.dusk = -1; this.book(); void this.wake(null); }
 
   /** Den Anfangsfilm noch einmal ansehen; danach geht es dort weiter, wo man war. */
-  watch() { if (this.canWatch) void this.show(); }
-  private async show() { const { h, film } = this, nr = ++this.nr, from = h.screen, end = film.play('kette', this.cast); if (film.playing) h.turn('film'); await end; if (nr === this.nr && h.screen === 'film') h.turn(from); }
+  watch() { if (this.canWatch) void this.show('kette', this.cast); }
+  private async show(id: FilmId, cast: FilmCast) { const { h, film } = this, nr = ++this.nr, from = h.screen, end = film.play(id, cast); if (film.playing) h.turn('film'); await end; if (nr === this.nr && h.screen === 'film') h.turn(from); }
 
   /** Es kommt anders (Einladung, Titel, anderer Spielstand): Der Film endet sofort, der Rest des Ablaufs verfällt. */
   stop() { this.nr++; if (this.film.playing) this.film.stop(); }

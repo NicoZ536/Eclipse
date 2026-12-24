@@ -56,7 +56,7 @@ addEvent({
     s.paint(2.4, GROUND.tile, 0.4); centerpiece(s, 'sledge', 1.2); s.thing('event', 0, 0, { prompt: 'Die Kreideschrift lesen', hold: 0.4, radius: 1.3, data: { event: 'frost_lanterns' } });
     const m = x.mid(), off = Math.atan2(s.x - m.x, s.z - m.z); for (let k = 0; k < 4; k++) { const a = off + Math.PI / 4 + (k / 4) * TAU, q = m.sub(0, 0); q.thing('firebowl', Math.sin(a - q.rot) * x.room.r * 0.55, Math.cos(a - q.rot) * x.room.r * 0.55, { prompt: 'Feuer entzünden', hold: 0.7, radius: 0.9, data: { of: 'frost_lanterns' } }); }
   },
-  use(w, i, a) { const c = { w, a, i }; if (i.state === 2) return; offer(c, { text: 'Hier hat ein Kind mit Kreide geschrieben: „Wenn alle vier Feuer brennen, klingelt der Schlitten.“ Zündet alle vier Schalen an. Beeilt euch, der Wind bläst sie wieder aus.', deals: [], decline: 'Verstanden' }); if (i.state === 0) i.state = 1; },
+  use(w, i, a) { const c = { w, a, i }; if (i.state === 2) return; offer(c, { text: 'Das hat Linn in einem früheren Winter mit Kreide geschrieben: „Wenn alle vier Feuer brennen, klingelt der Schlitten.“ Zündet alle vier Schalen an. Beeilt euch, der Wind bläst sie wieder aus.', deals: [], decline: 'Verstanden' }); if (i.state === 0) i.state = 1; },
   tick(w, i, dt) {
     if (i.state === 2) return; const l = own(w, i), m = memo<{ t?: Record<number, number>; best?: number }>(w, i); m.t ??= {}; const lit = l.filter((b) => b.state === 1).length, keep = BURN[Math.min(3, w.players.length - 1)]!;
     if (l.length && lit === l.length) {

@@ -16,6 +16,7 @@ import { acting, type Hands, type Puppet, type Role } from '../puppet';
 import type { FilmStage } from '../stage';
 import { kit, mix, named, PI, rng, SetBase, smooth, TAU, type Shot } from './common';
 import { lanternGeo } from './dark';
+import { frostView } from './pass';
 
 /** vom Feuer zur schwarzen Sonne, wie in der Stimmung COURT */ const TO_SUN = new THREE.Vector3(0.12, 0.42, -1).normalize();
 /** so viele Splitter bringt die Gruppe bis zu diesem Kapitel heim */
@@ -43,7 +44,7 @@ const lift = (P: Pose, k: number, arm = 0) => { P[C.head]! -= 0.22 * k; P[C.ches
 export class CourtSet extends SetBase {
   private folk = {} as Record<Who, Puppet>; private party: Puppet[] = []; private lost: Puppet[] = []; private flame!: THREE.Mesh; private shards: THREE.Mesh[] = []; private lamp!: THREE.Mesh; private won = 0; private night = new THREE.Group(); private e = new THREE.Vector3(); private a = new THREE.Vector3(); private b = new THREE.Vector3(); private cut = '';
   static *build(st: FilmStage, cast: FilmCast, film: FilmId): Steps<CourtSet> {
-    const s = new CourtSet(st), T = THEMES.hub, r = rng(23), end = film === 'k_citadel'; s.won = WON[film] ?? 0; s.group.add(s.night);
+    const s = new CourtSet(st), T = THEMES.hub, r = rng(23), end = film === 'k_citadel' || film.startsWith('f_'); s.won = WON[film] ?? 0; s.group.add(s.night);
     st.mesh(st.land(floor, -34, 34, -60, 14, 60, 66, { c: '#8b7f6c', lo: '#4a4048', top: '#8f8a58', topAmt: 0.3, vary: 0.12, surf: SURF.leaf }), s.group, false); yield;
     // Pflaster um das Feuer, ausgetretener Weg zur Mauer
     const k = kit(T, 11), g = k.g; for (let ring = 0; ring < 7; ring++) { const R = 2.1 + ring * 0.92, n = Math.round((TAU * R) / 1.02); for (let i = 0; i < n; i++) { if (ring > 4 && r.next() < 0.18 * (ring - 3)) continue; const a = (i / n) * TAU + ring * 0.7 + r.range(-0.04, 0.04), x = Math.sin(a) * R, z = Math.cos(a) * R; g.add(box(0.92, 0.09, 0.84, 0.03).rough(0.03, 2, i + ring * 40).rotY(a + r.range(-0.08, 0.08)).move(x, floor(x, z) - 0.045 + r.range(0, 0.016), z), k.stone({ c: ['#b39a80', '#a68f7a', '#bca58a'][i % 3]!, topAmt: 0, vary: 0.16 })); } }
@@ -53,6 +54,7 @@ export class CourtSet extends SetBase {
     // Der Hof ringsum: Portal, Zelte, Vorräte. In der Blickachse zur Mauer bleibt es frei.
     for (const [kd, v, x, z, a, q] of [['b_portal', 1, -8.6, -7.2, 0.75, 0.8], ['tent', 0, 8.4, -7, -0.7, 1.15], ['tent', 1, -8.2, 3.6, 1.5, 1.1], ['tent', 2, 8.6, 4.2, -1.5, 1.1], ['banner', 0, -5.2, -10.4, 0.2, 1.2], ['banner', 1, 5.4, -10.4, -0.2, 1.2], ['lantern', 0, -4.4, -7.2, 0, 1], ['lantern', 0, 4.6, -7, 0, 1], ['crate', 0, 6, -5, 0.3, 1], ['barrel', 0, 6.8, -4.6, 0, 1], ['log', 0, -4.8, 4.8, 0.9, 1], ['table', 0, 5.4, 5.6, 0.4, 1], ['tree_pine', 0, -13, -10, 0, 1.3], ['tree_pine', 1, 13, -11, 1, 1.35], ['tree_pine', 0, -15, 0, 2, 1.4], ['tree_pine', 1, 15.5, -2, 0, 1.4], ['tree_dead', 0, -7, -21, 1, 1.4], ['tree_dead', 1, 9, -23, 2, 1.5], ['rock_large', 0, 4.4, -19, 0.4, 0.8], ['bush', 0, -3.4, -18, 0, 1]] as const) { s.prop(kd, v, x, floor(x, z) - 0.04, z, a, q, T); yield; }
     const grass = new Geo(9); for (let i = 0; i < 6; i++) { const a = i * 1.9; grass.add(blade(0.22 + (i % 3) * 0.08, 0.022, 0.75, 2).rotY(a).move(Math.sin(a) * 0.09, 0, Math.cos(a) * 0.09), { c: '#8f8a58', lo: '#3f4230', surf: SURF.leaf, noAo: true, sway: 0.07, y0: 0, y1: 0.32 }); } const at: { x: number; y: number; z: number; r: number; s: number }[] = []; for (let i = 0; i < 620; i++) { const x = r.range(-13, 13), z = r.range(-26, 8); if (Math.hypot(x, z) < 7.8 || Math.abs(z - WALL) < 0.6 || (Math.abs(x) < 2 && z > WALL && z < -7)) continue; at.push({ x, y: floor(x, z) - 0.03, z, r: i, s: r.range(0.6, 1.4) }); } st.spread(grass, s.group, at); yield;
+    if (film.startsWith('f_')) { s.pass = frostView(st); s.group.add(s.pass.root); yield; }
     // Splitter: der von Reesa und die heimgebrachten
     for (let i = 0; i <= s.won; i++) { const p = kit(T, 30 + i); p.g.add(ico(1, 0).scale(0.045, 0.125, 0.038).rough(0.014, 20, i + 3), p.glow('#ffd27a', 1)); const m = new THREE.Mesh(st.own(p.g.build()), st.mat); s.night.add(m); s.shards.push(m); }
     yield* s.people(cast, end); return s;
@@ -70,6 +72,7 @@ export class CourtSet extends SetBase {
     if (this.won === 2) { const m = yield* named('lost', 0.65); for (let i = 0; i < 5; i++) this.lost.push(add(m, { soft: 0.8, play: acting(SHY, (P, t) => { breathe(P, t + i, 1.2, 0.4); tremble(P, t + i, 0.8); }) })); }
     if (end) { this.lamp = new THREE.Mesh(st.own(lanternGeo().build()), st.mat); this.lamp.scale.setScalar(1.15); this.group.add(this.lamp); }
   }
+  /** Der verschneite Pass hinter der Mauer, nur in den Filmen der Frostkrone */ private pass: ReturnType<typeof frostView> | null = null;
   private give: Role['play']; private dawn: Role['play']; /** Zeit in der Antwort des Hofs; vorher negativ */ private now = -9; /** wie weit das Licht die Gesichter erreicht hat */ private glad = 0;
   /** Splitter in Reesas Händen, im Raum ihrer Figur */
   private palm(t: number, o: THREE.Vector3) { const k = smooth(2.2, 3.3, t); return o.set(0, 1.12 + 0.2 * k + 0.006 * Math.sin(t * 2), 0.4 + 0.12 * k); }
@@ -78,10 +81,12 @@ export class CourtSet extends SetBase {
     for (const id of Object.keys(folk) as Who[]) { const f = FOLK[id], p = folk[id]; if (wall) p.at(f.wall, floor(f.wall, STAND), STAND - (id === 'veyra' ? 0.12 : 0), PI + f.wall * 0.04); else p.at(f.fire[0], 0, f.fire[1], Math.atan2(-f.fire[0], -f.fire[1])); }
     if (!wall) folk.veyra.root.rotation.y = -PI / 2 + 0.42; party.forEach((p, i) => { if (wall) p.at(EDGE[i]!, 0, STAND + 0.1, PI); else { const [x, z] = PARTY[i]!; p.at(x, 0, z, Math.atan2(-x, -z)); } });
     this.lost.forEach((p, i) => { p.root.visible = cut === 'g3v'; const x = -4.4 + i * 2.2 + (i % 2) * 0.5, z = -17.2 - (i % 3) * 1.5; p.at(x, floor(x, z), z, 0.1 * (i - 2)); }); if (this.lamp) this.lamp.position.set(0.62, WALL_H + 0.46, WALL + 0.12);
+    if (this.pass) this.pass.root.visible = cut === 's8' || cut === 's9';
     if (cut === 's6') st.reach(0, 1.2, STAND, 3); else if (end) st.reach(0, 0.6, STAND, 8); else if (cut === 'g3v') st.reach(0, 0.5, -16, 9); else st.reach(0, 1, -0.4, 6);
   }
   update({ cut, t, dt, live }: Shot) {
     const { st, e, folk } = this, puls = 0.9 + 0.1 * Math.sin(live * 7.3) * Math.sin(live * 3.1), end = cut[0] === 's', T = cut === 'g1' ? t : cut === 'g2' ? t + 7 : t + 10.2, flare = end ? 0 : smooth(8.3, 8.8, T), surge = 1 + 0.45 * flare + 0.6 * flare * Math.exp(-Math.max(0, T - 8.6) * 1.4);
+    if (this.pass) this.pass.melt(cut === 's9' ? smooth(0.8, 6.5, t) : 0, live);
     this.now = cut.startsWith('g3') ? t : cut === 'g2' ? -1 : -9; this.glad = end ? smooth(0, 2, t) * 0.5 : smooth(8.4, 9.6, T) * (cut === 'g3s' ? smooth(1.2, 3, t) : 1);
     st.mood(end ? MORNING : COURT); this.flame.scale.set(0.8 + 0.25 * surge, 0.8 * surge * (0.97 + 0.03 * puls), 0.8 + 0.25 * surge);
     for (const p of this.cast) if (p.root.visible && !this.lost.includes(p)) p.tick(p === folk.veyra ? (end ? t : T) : live, dt);

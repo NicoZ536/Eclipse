@@ -12,6 +12,9 @@ import { buildSetup } from '../src/meta/setup';
 import { emptyInput } from '../src/sim/World';
 import { ClientSession } from '../src/net/ClientSession';
 import { filmDue } from '../src/app/chapterFilm';
+import { npcById } from '../src/data/npcs';
+import { updateUnlocks } from '../src/meta/run';
+import { openTalk } from '../src/sim/world/talk';
 
 const store = new Map<string, string>();
 beforeEach(() => {
@@ -51,6 +54,19 @@ describe('Kapitelende', () => {
   it('ohne Kapitel läuft kein Film', async () => { const reel = new Reel(), a = app(reel), s = await boss(a, 'woods'); expect(filmDue(s)).toBeTruthy(); usePace(false); expect(filmDue(s)).toBeNull(); });
   it('wer zum Titel geht, hat danach keinen Film offen', async () => { const reel = new Reel(), a = app(reel); await boss(a, 'woods'); a.quitToTitle(); a.enterHub(); await calm(); expect(reel.seen).toEqual([]); });
 });
+describe('Frostkrone', () => {
+  /** Zuflucht am Morgen nach dem Herz der Eclipse */
+  const morning = async (a: any) => { for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart']) { a.profile.story.bosses[b] = 'wanderer'; a.profile.story.flags[`boss_${b}`] = 1; } for (const t of npcById('veyra')!.talks) if (!/frost/.test(t.id)) a.profile.story.flags[t.id] = 1; a.character.level = 27; updateUnlocks(a.profile, 27); a.enterHub(); await calm(); };
+  const ask = async (a: any, onStep: () => void = () => {}) => { const w = a.session.world, id = a.session.localId; openTalk(w, id, 'veyra'); for (let i = 0; i < 8; i++) { a.frame(1 / 60); const d = Object.values<any>(w.mem.dialogs ?? {}).find((x) => x.playerId === id)?.dialog; if (!d) break; onStep(); w.command(id, { cmd: 'dialog', dialogId: d.id, option: d.options[0].id }); } a.frame(1 / 60); await calm(); };
+  it('der Auftakt folgt auf Reesas Bitte, erst nach dem letzten Satz, und führt zurück in dieselbe Zuflucht', async () => {
+    const reel = new Reel(), a = app(reel); await morning(a); const hub = a.session; let steps = 0; await ask(a, () => { steps++; expect(reel.seen).toEqual([]); }); expect(steps).toBe(3); expect(a.profile.story.flags.talk_veyra_frostway).toBeTruthy(); expect(reel.seen).toEqual(['f_open']); expect(a.screen).toBe('film');
+    reel.end(); await calm(); expect(a.screen).toBe('game'); expect(a.session).toBe(hub); for (let i = 0; i < 5; i++) a.frame(1 / 60); expect(reel.seen).toHaveLength(1);
+  });
+  it('der Abschluss kommt nach dem ersten Sieg über Edda und nur dann', async () => {
+    const reel = new Reel(), a = app(reel); await morning(a);
+    for (const seen of [['f_close'], ['f_close']]) { expect(a.startExpedition('frostcrown', 'wanderer').ok).toBe(true); await calm(); const w = a.session.world; w.damage(null, w.spawnEnemy('frost_nurse', w.map.arena.x, w.map.arena.z, { level: 27 }), { amount: 1e9, flat: true, element: 'arcane' }); for (let i = 0; i < 30; i++) a.frame(1 / 60); w.endRun(true); for (let i = 0; i < 260; i++) a.frame(1 / 60); await calm(); expect(a.screen).toBe('result'); a.returnToHub(); await calm(); reel.end('skipped'); await calm(); expect(a.session.state.run.phase).toBe('hub'); expect(reel.seen).toEqual(seen); }
+  });
+});
 describe('im Raum', () => {
   /** Ein gemeinsamer Lauf zu viert, wie ihn der Server allen gleich schickt */
   const shared = async (a: any) => { const s = await boss(a, 'valtheris'), w = s.world; for (const cls of ['shade', 'arcanist', 'soulcaller'] as const) { const c = structuredClone(a.character); c.classId = cls; c.equipment = {}; w.addPlayer(buildSetup(a.profile, c)); } return s; };
@@ -66,5 +82,6 @@ describe('im Raum', () => {
 describe('Drehbuch der Kapitelfilme', () => {
   const close = (['k_woods', 'k_valtheris', 'k_sanctum', 'k_ashlands'] as const).map((k) => SCRIPTS[k]);
   it('hält die verabredeten Längen und braucht keine Stimme', () => { for (const s of close) { expect(s.dur).toBeGreaterThanOrEqual(15); expect(s.dur).toBeLessThanOrEqual(25); } expect(SCRIPTS.k_citadel.dur).toBeGreaterThanOrEqual(45); expect(SCRIPTS.k_citadel.dur).toBeLessThanOrEqual(70); for (const s of [...close, SCRIPTS.k_citadel]) expect(s.voice).toEqual([]); });
+  it('Auftakt und Abschluss der Frostkrone ebenso', async () => { const { readFileSync } = await import('node:fs'), plan = readFileSync(new URL('../docs/FROSTKRONE.md', import.meta.url), 'utf8').replace(/\s+/g, ' '); for (const s of [SCRIPTS.f_open, SCRIPTS.f_close]) { expect(s.dur).toBeGreaterThanOrEqual(15); expect(s.dur).toBeLessThanOrEqual(25); expect(s.voice).toEqual([]); for (const c of s.captions) expect(plan, c.text).toContain(c.text); } });
   it('jeder Satz steht so im Bauplan', async () => { const { readFileSync } = await import('node:fs'), plan = readFileSync(new URL('../docs/KAPITELFILME.md', import.meta.url), 'utf8').replace(/\s+/g, ' '); for (const s of [...close, SCRIPTS.k_citadel]) for (const c of s.captions) expect(plan, c.text).toContain(c.text); });
 });
