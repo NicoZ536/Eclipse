@@ -13,8 +13,8 @@ export const citadel: ChapterDef = {
       story: {
         id: 'cit_gate', kind: 'hold', by: 'veyra', name: 'Das Tor der Splitter', what: 'Schlösser', sites: ['q_cit_gate'],
         beats: ['levers', 'winch', 'guard'], acts: [
-          { look: 'chain_pillar', line: 'Öffnet die Riegel am ersten Schloss', call: 'Riegel sperren das erste Schloss. Zieht sie in der richtigen Reihenfolge!', done: 'Die Riegel sind offen. Setzt den Splitter ein!' },
-          { line: 'Kurbelt das Gitter vor dem zweiten Schloss hoch', call: 'Vor dem zweiten Schloss liegt ein Gitter. Dreht die Kurbel!', done: 'Das Gitter ist oben. Setzt den Splitter ein!' },
+          { look: 'chain_pillar', line: 'Öffnet die Riegel am ersten Schloss', call: 'Riegel sperren das erste Schloss. Der leuchtende ist als Nächster dran!', done: 'Die Riegel sind offen. Setzt den Splitter ein!' },
+          { line: 'Kurbelt das zweite Schloss hoch', call: 'Das zweite Schloss ist im Boden versenkt. Dreht die Kurbel!', done: 'Das Schloss ist oben. Setzt den Splitter ein!' },
           null,
         ],
         why: 'Das innere Tor der Zitadelle hat drei Schlösser. In jedes gehört ein Splitter der Sonne. Den vierten braucht Reesa für das Portal.',
@@ -34,7 +34,7 @@ export const citadel: ChapterDef = {
       story: {
         id: 'cit_diary', kind: 'escort', by: 'ysolde', name: 'Das Dienstbuch der Sonnenhüter', what: 'Seiten', sites: ['q_cit_diary'],
         beats: ['clues', 'sleepers', 'lure'], acts: [
-          { look: 'bookshelf', line: 'Findet das Regal der Sonnenhüter', call: 'Ysolde sucht das Regal der Sonnenhüter. Nur eines ist das richtige, seht genau hin!', done: 'Das ist es! Ysolde fängt an zu lesen.' },
+          { look: 'bookshelf', line: 'Findet das Regal der Sonnenhüter', call: 'Ysolde sucht das Regal der Sonnenhüter. Nur eines ist das richtige. Folgt ihren Fußspuren am Boden!', done: 'Das ist es! Ysolde fängt an zu lesen.' },
           { line: 'Schleicht mit Ysolde an den Rittern vorbei', call: 'Die Ritter schlafen hier zwischen den Büchern. Geht langsam und schlagt nicht zu!' },
           { look: 'barrel', line: 'Lockt die Wachen zu den Ölfässern', call: 'Neben den Regalen steht Lampenöl. Lockt die Wachen dorthin!' },
         ],
@@ -51,7 +51,7 @@ export const citadel: ChapterDef = {
         id: 'cit_master', kind: 'hunt', by: 'veyra', name: 'Der Kettenmeister', what: 'Kämpfe', sites: ['q_cit_master'],
         beats: ['lure', 'bridge', 'duel'], acts: [
           { look: 'chain_link', line: 'Lockt den Kettenmeister unter die Lasten', call: 'Über euch hängen schwere Lasten an Ketten. Lockt ihn darunter!' },
-          { call: 'Er hat die Brücke hochgezogen!', done: 'Die Brücke ist wieder unten. Hinterher!' },
+          { mode: 'bridge', call: 'Die Zugbrücke ist unten, und er will hinüber. Lasst ihn nicht zur Ruhe kommen!' },
           { foe: 'chain_master', call: 'Weiter kann er nicht fliehen. Hier ist die Kette der Sonne festgemacht!' },
         ], foe: 'chain_master',
         why: 'Der Kettenmeister hat den Schlüssel zum Nordturm. Er gibt ihn nicht her, denn er glaubt, dass die freie Sonne alles verbrennt. Er wohnt bei den Kettenbrücken.',
@@ -64,9 +64,9 @@ export const citadel: ChapterDef = {
       story: {
         id: 'cit_tower', kind: 'free', by: 'brannoc', name: 'Die Winden im Nordturm', what: 'Gefangene', sites: ['q_cit_tower'],
         beats: ['winch', 'falling', 'levers'], acts: [
-          { line: 'Kurbelt den ersten Käfig herunter', call: 'Der Käfig hängt an der unteren Winde. Dreht die Kurbel!', done: 'Der Käfig ist unten. Brecht ihn auf!' },
-          { line: 'Weicht den Kettengliedern aus', call: 'Die Kette reißt, und Glieder fallen herunter! Achtet auf den Boden!' },
-          { look: 'mooring', line: 'Haltet die obere Winde an', call: 'Die obere Winde hat Bremsen. Zieht sie in der richtigen Reihenfolge!', done: 'Die Winde steht. Brecht den Käfig auf!' },
+          { mode: 'lower', line: 'Kurbelt den ersten Käfig herunter', call: 'Der Käfig hängt an der unteren Winde. Dreht die Kurbel!', done: 'Der Käfig ist unten. Brecht ihn auf!' },
+          { mode: 'chain_link', line: 'Weicht den Kettengliedern aus', call: 'Die Kette reißt, und Glieder fallen herunter! Achtet auf den Boden!' },
+          { look: 'mooring', line: 'Haltet die obere Winde an', call: 'Die obere Winde hat Bremsen. Der leuchtende Hebel ist als Nächster dran!', done: 'Die Winde steht. Brecht den Käfig auf!' },
         ],
         why: 'Drei Gefangene müssen im Nordturm die Winden drehen, die die Kette spannen. Sind sie frei, hängt die Kette locker, sagt Brannoc.',
         mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
@@ -80,8 +80,8 @@ export const citadel: ChapterDef = {
         id: 'cit_anchors', kind: 'seals', by: 'brannoc', name: 'Die Anker der Kette', what: 'Bolzen', sites: ['q_cit_anchors'],
         beats: ['lure', 'levers', 'bridge'], acts: [
           { look: 'barrel', line: 'Lockt die Wachen zu den Pulverfässern', call: 'Hier lagert Sprengpulver für die Kette. Lockt die Wachen dorthin!' },
-          { look: 'mooring', line: 'Löst die Halterungen am zweiten Bolzen', call: 'Der zweite Bolzen steckt fest. Löst die Halterungen in der richtigen Reihenfolge!' },
-          { call: 'Der Weg zum Ende der Plattform ist versperrt!', done: 'Der Weg ist frei!' },
+          { look: 'mooring', line: 'Löst die Halterungen am zweiten Bolzen', call: 'Der zweite Bolzen steckt fest. Löst die Halterungen, die leuchtende zuerst!' },
+          { mode: 'bridge', look: 'mooring', line: 'Löst das Seil der Zugbrücke', call: 'Die Zugbrücke zur Spitze der Plattform ist oben. Löst das Seil!' },
         ],
         why: 'Zwei Anker halten die Kette der Sonne, und drei Bolzen halten die Anker im Fels. Die Kette ist jetzt locker. Schlagt die Bolzen heraus!',
         mark: { look: 'chain_pillar', prompt: '' },
@@ -99,9 +99,9 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_seeds', kind: 'salvage', by: 'corvin', name: 'Saatgut für morgen', what: 'Fässer', sites: ['q_cit_seeds'],
       beats: ['nest', 'winch', 'runner'], acts: [
-        { line: 'Zerschlagt die Risse zwischen dem Weizen', call: 'Zwischen dem Weizen sind Risse offen, und immer neue Schattlinge kommen heraus!', done: 'Hier kommt nichts mehr heraus. Holt das Fass!' },
-        { line: 'Kurbelt das Fass vom Dachbalken', call: 'Das Fass mit den Bohnen hängt oben unter dem Glasdach. Dreht die Kurbel!' },
-        { line: 'Holt das Fass mit den Tomatensamen zurück', call: 'Ein Schattenjäger rennt mit dem Fass davon! Holt ihn ein!' },
+        { line: 'Zerschlagt die Kerne zwischen dem Weizen', call: 'Zwischen dem Weizen sind Risse offen. Zerschlagt ihre Kerne, sonst kommen immer mehr!', done: 'Hier kommt nichts mehr heraus. Holt das Fass!' },
+        { mode: 'lower', line: 'Kurbelt das Fass vom Dachbalken', call: 'Das Fass mit den Bohnen hängt oben unter dem Glasdach. Dreht die Kurbel!' },
+        { name: 'Der Samendieb', line: 'Holt das Fass mit den Tomatensamen zurück', call: 'Ein Schattenjäger rennt mit dem Fass davon! Holt ihn ein!' },
       ],
       why: 'Wenn die Sonne wieder scheint, will jeder etwas anpflanzen. In den Gewächshäusern liegt trockenes Saatgut, und Corvin will es vor allen anderen.',
       mark: { look: 'barrel', prompt: 'Fass aufheben', hold: 0.8 },
@@ -111,9 +111,9 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_iron', kind: 'traces', by: 'brannoc', name: 'Eisen aus der Kette', what: 'Kettenstücke', sites: ['q_cit_iron'],
       beats: ['falling', 'winch', 'duel'], acts: [
-        { line: 'Weicht den Kettengliedern aus', call: 'Über euch lösen sich Kettenglieder! Achtet auf den Boden!' },
+        { mode: 'chain_link', line: 'Weicht den Kettengliedern aus', call: 'Über euch lösen sich Kettenglieder! Achtet auf den Boden!' },
         { line: 'Kurbelt das glühende Glied hoch', call: 'Das nächste Glied glüht noch und hängt zu tief. Dreht die Kurbel!' },
-        { foe: 'cursed_knight', name: 'Der Eisenwächter', line: 'Besiegt den Eisenwächter', call: 'Der Eisenwächter bewacht das letzte Glied!' },
+        { foe: 'cursed_knight', name: 'Der Eisenwächter', mode: 'charge' },
       ],
       why: 'Nur Eisen aus der Kette ist so hart wie die Kette selbst. Über dem Abgrund hängt ein abgerissenes Stück, und Brannoc braucht drei Teile davon für eure Waffen.',
       mark: { look: 'chain_pillar', prompt: 'Kettenstück abschlagen', hold: 1.8 },
@@ -123,9 +123,9 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_clocks', kind: 'traces', by: 'ysolde', name: 'Zwölf nach fünf', what: 'Uhren', sites: ['q_cit_clocks'],
       beats: ['levers', 'clues', 'nest'], acts: [
-        { look: 'pipes', line: 'Dreht die Ventile der Wasseruhr auf', call: 'In der Wasseruhr ist kein Wasser mehr. Dreht die Ventile in der richtigen Reihenfolge auf!', done: 'Das Wasser läuft wieder. Lest die Uhr ab!' },
-        { look: 'obelisk', line: 'Findet die Uhr, die noch richtig steht', call: 'Hier stehen mehrere Uhren, aber nur eine ist echt. Seht genau hin!' },
-        { line: 'Zerschlagt die Risse an der großen Uhr', call: 'An der großen Uhr sind Risse offen. Zerschlagt sie, sonst kommen immer mehr!' },
+        { look: 'pipes', line: 'Dreht die Ventile der Wasseruhr auf', call: 'In der Wasseruhr ist kein Wasser mehr. Dreht die Ventile auf, das leuchtende zuerst!', done: 'Das Wasser läuft wieder. Lest die Uhr ab!' },
+        { look: 'obelisk', line: 'Findet die Uhr, die noch richtig steht', call: 'Hier stehen mehrere Uhren, aber nur eine ist echt. Folgt den Spuren des Uhrmachers am Boden!' },
+        { line: 'Zerschlagt die Kerne an der großen Uhr', call: 'An der großen Uhr sind Risse offen. Zerschlagt ihre Kerne, sonst kommen immer mehr!' },
       ],
       why: 'Als Karhaz die Sonne anketten ließ, blieben in der Zitadelle drei Uhren stehen. Ysolde braucht die genaue Uhrzeit für ihr Buch.',
       mark: { look: 'obelisk', prompt: 'Uhr ablesen', hold: 1.4 },
@@ -137,7 +137,7 @@ export const citadel: ChapterDef = {
       beats: ['sleepers', 'winch', 'duel'], acts: [
         { line: 'Schleicht zum Käfig, ohne die Wärter zu wecken', call: 'Die Wärter schlafen. Geht langsam und schlagt nicht zu!' },
         { line: 'Kurbelt den Käfig herauf', call: 'Der zweite Bote hängt im Käfigaufzug fest. Dreht die Kurbel!', done: 'Der Käfig ist oben. Brecht ihn auf!' },
-        { foe: 'cursed_knight', name: 'Der Schließer', line: 'Besiegt den Schließer', call: 'Der Schließer lässt den letzten Boten nicht gehen!' },
+        { foe: 'cursed_knight', name: 'Der Schließer', mode: 'guard' },
       ],
       why: 'Reesas drei Boten sollten allen im Tal sagen, dass die Sonne bald zurückkommt. Akolythen haben sie in den Kerker gesperrt. Ja, es sind dieselben drei.',
       mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
@@ -159,8 +159,8 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_beacon', kind: 'hold', by: 'talla', name: 'Ein Zeichen für das Tal', what: 'Holz und Feuer', sites: ['q_cit_beacon'],
       beats: ['falling', 'runner', 'guard'], acts: [
-        { line: 'Weicht den Geschossen aus', call: 'Sie schießen vom Turm herunter! Achtet auf den Boden!' },
-        { line: 'Holt das Brennholz zurück', call: 'Ein Schattenjäger rennt mit dem Brennholz davon! Holt ihn ein!' },
+        { mode: 'arrow_volley', line: 'Weicht den Pfeilen aus und holt das Holz', call: 'Sie schießen von der Mauer herunter! Achtet auf den Boden!' },
+        { look: 'firewood', name: 'Der Holzdieb', line: 'Holt das Brennholz zurück', call: 'Ein Schattenjäger rennt mit dem Brennholz davon! Holt ihn ein!' },
         null,
       ],
       why: 'Im Tal glaubt niemand, dass ihr wirklich in der Zitadelle seid. Talla sagt: Macht auf dem Signalturm ein Feuer, das alle sehen, und lasst es nicht ausgehen!',
@@ -171,9 +171,9 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_dark', kind: 'dark', by: 'veyra', name: 'Die dunkelste Stunde', what: 'Risse', sites: ['q_cit_dark'],
       beats: ['nest', 'falling', 'duel'], acts: [
-        { line: 'Zerschlagt die kleinen Risse', call: 'Um den Riss sind drei kleinere offen. Zerschlagt sie zuerst!' },
+        { line: 'Zerschlagt die Kerne der kleinen Risse', call: 'Um den Riss sind drei kleinere offen. Zerschlagt zuerst ihre Kerne!' },
         { line: 'Weicht den schwarzen Splittern aus', call: 'Aus dem Riss fallen schwarze Splitter! Achtet auf den Boden!' },
-        { foe: 'eclipse_acolyte', name: 'Der Kerzenlöscher', line: 'Besiegt den Kerzenlöscher', call: 'Der Kerzenlöscher bläst hier jede Kerze aus. Besiegt ihn!' },
+        { foe: 'cursed_knight', name: 'Der Kerzenlöscher', mode: 'fury' },
       ],
       why: 'Im Kreuzgang der Zitadelle sind drei Risse offen, und gestern stand ein Schattenjäger vor dem Hoftor. Schließt wenigstens einen, bittet Reesa.',
       mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
@@ -183,9 +183,9 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_crystals', kind: 'seals', by: 'ysolde', name: 'Die dunklen Kristalle', what: 'Kristalle', sites: ['q_cit_crystals'],
       beats: ['falling', 'clues', 'nest'], acts: [
-        { line: 'Weicht den Kristallen aus', call: 'Von der Decke brechen Kristalle! Achtet auf den Boden!' },
-        { look: 'crystal_violet', line: 'Findet den Kristall, der das Licht schluckt', call: 'Zwischen den Spiegeln stehen mehrere Kristalle. Nur einer schluckt das Licht, seht genau hin!' },
-        { line: 'Zerschlagt die Risse um den Kristall', call: 'Um den letzten Kristall sind Risse offen. Zerschlagt sie zuerst!' },
+        { mode: 'icicle', line: 'Weicht den Kristallen aus', call: 'Von der Decke brechen Kristalle! Achtet auf den Boden!' },
+        { look: 'crystal_violet', line: 'Findet den Kristall, der das Licht schluckt', call: 'Zwischen den Spiegeln stehen mehrere Kristalle. Nur einer schluckt das Licht. Folgt der Spur am Boden!' },
+        { line: 'Zerschlagt die Kerne um den Kristall', call: 'Um den letzten Kristall sind Risse offen. Zerschlagt zuerst ihre Kerne!' },
       ],
       why: 'Drei Kristalle saugen in der Grotte unter der Zitadelle das Licht auf. Ysolde sagt: Zerschlagt sie, sonst seht ihr am Ende die Hand vor Augen nicht.',
       mark: { look: 'crystal_violet', prompt: '' },
@@ -195,9 +195,9 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_poison', kind: 'seals', by: 'veyra', name: 'Gift für unseren Brunnen', what: 'Giftkrüge', sites: ['q_cit_poison'],
       beats: ['runner', 'lure', 'nest'], acts: [
-        { line: 'Holt den Akolythen mit dem Giftkrug ein', call: 'Einer läuft mit dem Krug davon! Holt ihn ein, bevor er Hilfe findet!' },
+        { look: 'urn', name: 'Der Giftmischer', line: 'Holt den Giftmischer ein', call: 'Einer läuft mit dem Krug davon! Holt ihn ein, bevor er Hilfe findet!' },
         { look: 'barrel', line: 'Lockt die Akolythen zu den Fässern', call: 'Das Zeug in den Fässern brennt. Lockt die Akolythen dorthin!' },
-        { line: 'Zerschlagt die Risse im Giftlager', call: 'Im Giftlager sind Risse offen. Zerschlagt sie zuerst!' },
+        { line: 'Zerschlagt die Kerne im Giftlager', call: 'Im Giftlager sind Risse offen. Zerschlagt zuerst ihre Kerne!' },
       ],
       why: 'Akolythen brauen im Sudhaus Gift und wollen es in unseren Brunnen schütten. Reesas Boten haben sie belauscht. Zerschlagt die Krüge, bevor sie aufbrechen!',
       mark: { look: 'urn', prompt: '' },
@@ -208,7 +208,7 @@ export const citadel: ChapterDef = {
       id: 'cit_altars', kind: 'seals', by: 'maera', name: 'Gebete um die Nacht', what: 'Altäre', sites: ['q_cit_altars'],
       beats: ['sleepers', 'clues', 'ally'], acts: [
         { foe: 'eclipse_acolyte', line: 'Schleicht an den Betenden vorbei', call: 'Die Akolythen beten mit geschlossenen Augen. Geht langsam und schlagt nicht zu!' },
-        { look: 'altar', line: 'Findet den Altar, an dem gebetet wird', call: 'Hier stehen mehrere Altäre, aber nur an einem wird gebetet. Seht genau hin!' },
+        { look: 'altar', line: 'Findet den Altar, an dem gebetet wird', call: 'Hier stehen mehrere Altäre, aber nur an einem wird gebetet. Folgt den Fußspuren!' },
         { npc: 'lost_soul', name: 'Die alte Küsterin', line: 'Helft der Küsterin', call: 'Die Seele der Küsterin verteidigt ihre Kapelle ganz allein. Helft ihr!', done: 'Die Küsterin kämpft jetzt an eurer Seite.' },
       ],
       why: 'Akolythen beten in der Kapelle an drei Altären dafür, dass es für immer dunkel bleibt. Maera betet seit Jahren dagegen an und hätte gern Verstärkung.',
@@ -220,7 +220,7 @@ export const citadel: ChapterDef = {
       id: 'cit_knight', kind: 'hunt', by: 'talla', name: 'Der Schwarze Ritter', what: 'Kämpfe', sites: ['q_cit_knight'],
       beats: ['ally', 'falling', 'duel'], acts: [
         { npc: 'talla', name: 'Talla', line: 'Kämpft an Tallas Seite', call: 'Talla ist vorausgelaufen und kämpft schon! Helft ihr!', done: 'Talla bleibt bei euch, bis der Ritter besiegt ist.' },
-        { line: 'Weicht den Speeren aus', call: 'Von den Tribünen fliegen Speere! Achtet auf den Boden!' },
+        { mode: 'arrow_mark', line: 'Weicht den Speeren aus', call: 'Von den Tribünen fliegen Speere! Achtet auf den Boden!' },
         { foe: 'black_knight', call: 'Der Schwarze Ritter wartet auf der Turnierbahn!' },
       ], foe: 'black_knight',
       why: 'Ein Ritter in schwarzer Rüstung wartet auf dem Turnierplatz. Vor Jahren hat er dort Tallas beste Schülerin getötet. Besiegt ihn, bevor er noch jemanden erwischt.',
@@ -231,7 +231,7 @@ export const citadel: ChapterDef = {
       id: 'cit_preacher', kind: 'hunt', by: 'ysolde', name: 'Der Nachtprediger', what: 'Kämpfe', sites: ['q_cit_preacher'],
       beats: ['sleepers', 'clues', 'duel'], acts: [
         { foe: 'eclipse_acolyte', line: 'Schleicht an seinen Zuhörern vorbei', call: 'Seine Zuhörer sind eingeschlafen. Lasst sie schlafen, sonst helfen sie ihm!' },
-        { line: 'Findet den echten Prediger', call: 'Er hat falsche Abbilder aufgestellt. Nur eines spricht wirklich, seht genau hin!' },
+        { call: 'Der Prediger steht auf einmal dreimal da!' },
         { foe: 'night_preacher', call: 'Auf der Kanzel ist Schluss. Von hier kommt er nicht mehr weg!' },
       ], foe: 'night_preacher',
       why: 'Ein Akolyth erzählt jede Nacht, dass die Sonne böse ist. Zwei Leute aus unserem Hof glauben ihm schon. Ysolde ist empört. Er predigt im Rund der Zitadelle.',
@@ -241,7 +241,7 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_prowler', kind: 'hunt', by: 'corvin', name: 'Der Schleicher', what: 'Kämpfe', sites: ['q_cit_prowler'],
       beats: ['clues', 'runner', 'duel'], acts: [
-        { line: 'Findet heraus, hinter welcher Kiste er steckt', call: 'Er versteckt sich hinter den Kisten. Seht genau hin, eine wackelt!' },
+        { call: 'Hier oben sehen alle Schatten aus wie er!' },
         { line: 'Holt den Schleicher ein', call: 'Er rennt über die Dächer davon! Holt ihn ein!' },
         { foe: 'prowler', call: 'Hier hortet er alles, was er Corvin gestohlen hat. Er sitzt in der Falle!' },
       ], foe: 'prowler',
