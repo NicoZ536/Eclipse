@@ -94,4 +94,7 @@ export const CITADEL: Site[] = [
   // Haken: schräg hinauf durch die Hinterbühne, dann hinunter auf die große Bühne
   draw('cit_puppets', { place: 'Im alten Schlosstheater', w: 146, h: 124, start: 'S', marks: 'A C X', end: 'X', links: 'S-A A-B B-C C-X A~R',
     nodes: { S: ['start', 15, 104, 8], A: ['key', 38, 72, 13], B: ['camp', 62, 42, 9], C: ['key', 98, 32, 13], X: ['key', 116, 84, 18], R: ['side', 74, 90, 8.5] } }),
+  // Zwei: oben hinüber, schräg herunter, unten wieder zurück
+  draw('cit_mirrors', { place: 'Im Spiegelsaal', w: 126, h: 146, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E C~L',
+    nodes: { S: ['start', 20, 24, 9], A: ['key', 58, 24, 13], B: ['camp', 98, 34, 9.5], C: ['key', 88, 74, 13], D: ['side', 46, 78, 9], E: ['key', 38, 118, 16], L: ['side', 104, 112, 8.5] } }),
 ];

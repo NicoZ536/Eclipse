@@ -159,6 +159,15 @@ export const valtheris: ChapterDef = {
       then: 'Verteidigt den Karren', won: 'Drei Fässer sind gerettet. Zwei davon sind Essig, aber das findet Corvin erst zu Hause heraus.',
     },
     {
+      id: 'valtheris_soap', kind: 'salvage', by: 'talla', name: 'Seife für alle', what: 'Kisten', sites: ['q_valtheris_soap'],
+      beats: ['levers', 'clues', 'duel'],
+      acts: [{ look: 'pipes', count: 3, prompt: 'Ventil zudrehen', line: 'Dreht das leuchtende Ventil zu', call: 'Heißer Dampf versperrt die Kiste. Dreht immer das Ventil zu, das gerade leuchtet!', done: 'Der Dampf ist weg. Jetzt kommt ihr an die Kiste!' }, { look: 'crate', count: 3, prompt: 'Kiste öffnen', line: 'Folgt den nassen Fußspuren zur Seife', call: 'In fast allen Kisten sind nur alte Kämme. Zur Seife führen nasse Fußspuren!' }, { name: 'Der Bademeister', mode: 'charge', line: 'Besiegt den Bademeister', call: 'Der tote Bademeister will keine Fremden im Bad. Er stürmt geradeaus. Lockt ihn gegen eine Wand!' }],
+      why: 'Im Hof wohnen jetzt so viele Leute, und es gibt kein einziges Stück Seife mehr. Talla riecht das. Im Königlichen Badehaus stehen noch drei Kisten.',
+      mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
+      goal: 'Ladet die Seife auf den Karren', found: ['Die erste Kiste ist verladen. Sie riecht nach Rosen.', 'Zwei Kisten sind verladen. Die letzte bewacht der Bademeister.', 'Alle drei Kisten sind verladen. Jetzt kommen Verlorene, und die haben es wirklich nötig!'],
+      then: 'Verteidigt die Seife', won: 'Der ganze Hof riecht nach Rosen. Talla schickt heute jeden zweimal in die Wanne.',
+    },
+    {
       id: 'valtheris_jailer', kind: 'hunt', by: 'talla', name: 'Der Kerkermeister', what: 'Kämpfe', sites: ['q_valtheris_jailer'], foe: 'jailer',
       beats: ['levers', 'ally', 'duel'],
       acts: [{ look: 'cage', count: 3, prompt: 'Käfig fallen lassen', call: 'Über dem Hof hängen seine eigenen Käfige. Lockt ihn darunter und löst sie aus!' }, { npc: 'woodcutter', name: 'Der Ausbrecher', call: 'Ein Gefangener ist ausgebrochen und geht auf seinen Wärter los. Helft ihm!', done: 'Der Ausbrecher: „Den Schlüssel hole ich mir. Los, weiter!“' }, { mode: 'charge', call: 'Aus dem Kerkerturm kommt er nicht heraus. Er stürmt geradeaus. Lockt ihn gegen die Wand!' }],

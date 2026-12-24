@@ -138,3 +138,11 @@ addClimax('ash_bricks', { update(w, dt, _t, m) {
   if ((m.mud = (m.mud ?? 0) - dt) <= 0) { m.mud = 0.8; w.spawnZone({ look: 'mud_flat', element: 'physical', team: 'heroes', ownerId: 0, x: p.x, z: p.z, shape: { k: 'circle', r: 2.4 }, arm: 0, life: 9, tags: ['mud'], mem: {} }); }
   for (const z of w.state.zones) if (z.tags.includes('mud') && z.life - z.t < 8.4) for (const e of foes(w, z, 2.4)) if (!w.has(e, 'root')) { w.status(e, 'root', plain(e) ? 0.9 : 0.3); w.status(e, 'wet', 3); }
 } });
+/** Der Aschesturm kommt in Böen über die Mauer. Er wirft nur um, wer die Helden angreift: Sie wissen von der Karawane, wann man sich duckt. */
+addClimax('ash_caravan', { update(w, dt, _t, m) {
+  sight(w, m, 'Der Brunnenhof', 'Im Sand sind Hufspuren. Die Esel sind bis hierher gekommen und dann wieder umgekehrt.');
+  const p = leader(w), r = p && w.map.rooms.find((o) => dist(o.x, o.z, p.x, p.z) < o.r + 2); if (!p || !r || !questOf(w).done || !(w.mem.dark as { busy?: boolean } | undefined)?.busy) return; if ((m.gust = (m.gust ?? 2.5) - dt) > 0) return; m.gust = 8;
+  once(m, 'storm', () => say(w, 'Ein Aschesturm fegt über die Mauer und wirft eure Gegner um! Duckt euch.', 'good')); const dir = w.rng.range(0, Math.PI * 2), sx = exact.sin(dir), sz = exact.cos(dir); shake(w, r, 0.6);
+  for (let i = -2; i <= 2; i++) fx(w, { x: r.x + sx * i * 4, z: r.z + sz * i * 4 }, 'dirt_burst', 'physical', 3.4);
+  const l = foes(w, r, r.r + 4); for (const e of l) { w.push(e, dir, plain(e) ? 5 : 1.4); w.status(e, 'dazzled', 4); } crush(w, r, r.r + 4, 0.14, 'physical'); bind(w, l.filter((e) => !e.dead), 'stun', 1.6);
+} });

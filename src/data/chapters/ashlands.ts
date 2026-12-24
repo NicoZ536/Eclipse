@@ -135,6 +135,14 @@ export const ashlands: ChapterDef = {
       then: 'Kehrt heim oder schließt weitere Risse', won: 'Alle Risse sind zu. Das erzählt Talla heute jedem im Hof!',
     },
     {
+      id: 'ash_caravan', kind: 'dark', by: 'corvin', name: 'Corvins Karawane', what: 'Risse', sites: ['q_ash_caravan'], beats: ['lure', 'levers', 'ally'],
+      acts: [{ look: 'barrel', line: 'Lockt die Gegner zu den Ölfässern', call: 'Im Hof steht Lampenöl für hundert Nächte. Lockt die Gegner dicht an die Fässer!' }, { look: 'brazier', count: 3, prompt: 'Feuerschale anzünden', line: 'Zündet die leuchtende Feuerschale an', call: 'Drei Feuerschalen halten die Finsternis zurück. Zündet immer die an, die gerade glimmt!' }, { npc: 'merchant', name: 'Der Karawanenführer', line: 'Helft dem Karawanenführer', call: 'Der Karawanenführer verteidigt ganz allein seine Esel. Helft ihm!', done: 'Der Karawanenführer: „Meine Esel haben Angst. Ich natürlich nicht. Los, weiter!“' }],
+      why: 'Corvins Karawane muss heute Nacht in der alten Karawanserei schlafen. Dort sind drei Risse offen, und die Esel wollen nicht hinein. Schließt sie!',
+      mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
+      goal: 'Schließt die Risse in der Karawanserei', found: ['Ein Riss ist zu. Der erste Esel traut sich in den Hof.', 'Zwei Risse sind zu. Einer ist noch offen, ganz hinten bei den Ställen.', 'Alle drei Risse sind zu!'],
+      then: 'Schließt weitere Risse oder kehrt heim', won: 'Die Karawane schläft ruhig. Nur Corvin sitzt wach und zählt die Kisten.',
+    },
+    {
       id: 'ash_arsenal', kind: 'seals', by: 'talla', name: 'Schwerter für die Toten', what: 'Waffenständer', sites: ['q_ash_arsenal'], beats: ['levers', 'duel', 'nest'],
       acts: [{ line: 'Öffnet die Waffenkammer mit den Schaltern' }, null, { line: 'Zerschlagt die Nester im Fahnenhof' }],
       why: 'Karhaz’ tote Soldaten holen sich in der Kaserne immer neue Schwerter. Talla sagt: Zerstört die Waffenständer, dann bleiben ihnen nur die Fäuste.',

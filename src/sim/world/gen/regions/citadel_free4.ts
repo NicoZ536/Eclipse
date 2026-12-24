@@ -1,4 +1,4 @@
-/** Räume der freien Aufträge, vierter Teil: Sternwarte, Eiskeller, Schlosstheater. Nur Böden des Grundspiels, siehe Teil drei. */
+/** Räume der freien Aufträge, vierter Teil: Sternwarte, Eiskeller, Schlosstheater, Spiegelsaal. Nur Böden des Grundspiels, siehe Teil drei. */
 import { exact } from '../../../../core/exact';
 import { TAU } from '../../../../core/math';
 import { tone } from './citadel_scenes';
@@ -71,4 +71,23 @@ const puppets: Drawn = {
     R: hall('Garderobe der Zuschauer', 8.5, 8.5, { ground: G.wood, floor(h) { h.disc(G.corrupted, 4.6); }, dress(h) { h.row('n', 'pelt_rack', 3.6, 1.4); h.put('table', 5.8, -1, -1.4); h.put('urn', -6, 3.4); h.put('candles', 6, 2); } }),
   },
 };
-export const FREE_4: Record<string, Drawn> = { q_cit_telescope: telescope, q_cit_novices: novices, q_cit_puppets: puppets };
+// ------------------------------------------------------------ Der Spiegelsaal
+/** Prunkzimmer: Fischgrät aus hellen und dunklen Bahnen, an der Rückwand Spiegel neben Kerzen */
+const salon = (name: string, w: number, d: number, dress: (h: Hall) => void, o: { mark?: [number, number, number?]; mirrors?: number; cut?: number } = {}) => hall(name, w, d, {
+  ground: G.tile, cut: o.cut ?? 3, ...(o.mark ? { mark: o.mark } : {}), floor(h) { h.stripes(G.corrupted, 'x', 4.4, 0.5); h.rug(G.tile, 2.2, d); },
+  dress(h) { const n = o.mirrors ?? 4; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * ((w * 2 - 6) / n); h.put('blind_mirror', x, -d + 1.6, 0, { variant: i % 2 }); } dress(h); },
+});
+const mirrors: Drawn = {
+  look: { land: SOLID.wall, half: 3.4, way: G.tile, trail: G.corrupted, wayside(s, _l, i, side, half) { if (i % 2 === 0) s.put(side > 0 ? 'blind_mirror' : 'candle_wall', side * (half - 0.4), 0, side * -Math.PI / 2, i % 4 ? DARK : {}); } },
+  rooms: {
+    S: salon('Vorzimmer der Eitelkeit', 9, 8.6, (h) => { h.put('banner', -6.4, -5, 0.5); h.put('garden_bench', 6, -3.4, -1); h.put('candles', 5.4, 4); }, { mirrors: 2, cut: 2 }),
+    A: salon('Kabinett der hundert Bilder', 13.5, 13, (h) => { h.put('statue', -10.6, -4, 0.8, { scale: 1.1 }); h.put('statue', 10.6, -4, -0.8, { scale: 1.1, variant: 1 }); h.put('blind_mirror', -11.4, 3, 1.5); h.put('candles', 9.4, 7.4); h.put('urn', -9.4, 8); }, { mark: [0, -6, 0] }),
+    B: salon('Das Puderzimmer', 9.5, 9.5, (h) => { h.put('table', -5.8, -2, 1.2); h.put('garden_bench', 5.6, -2.6, -1.2); h.put('bath_tub', 5, 4.4, -0.6); h.put('candles', -5.6, 3.6); }, { mirrors: 2 }),
+    C: salon('Galerie der Drehspiegel', 13, 13, (h) => { h.put('gearwork', -10.2, -4.6, 1.1); h.put('chain_link', 10.4, -4.4, -1.2); h.put('candles', -9, 6.6); h.put('crate', 9.6, 6.4, 0.4); }, { mark: [1, -6, 0], mirrors: 3 }),
+    D: salon('Kammer der blinden Spiegel', 9.5, 8.5, (h) => { h.put('rubble', 5.6, 3, 0); h.put('cloth_line', -5.6, 3.4, 1.3, { scale: 0.8 }); h.put('candles', 6.2, -2.4); }, { mirrors: 3 }),
+    // Die Mitte bleibt frei: Dort tanzt am Ende das Licht
+    E: hall('Der große Tanzsaal', 16.5, 15.5, { ground: G.tile, cut: 5, mark: [0, -8, 0], floor(h) { h.disc(G.corrupted, 11); h.disc(G.tile, 9.4); h.hoop(G.corrupted, 6, 0.5); h.light(0, -4, '#ffe2a8', 24, 16, 3); }, dress(h) { h.ring((i) => (i % 2 ? 'blind_mirror' : 'pillar'), 16, 14, { off: Math.PI }); h.put('long_table', -9.4, 8.4, 0.7); h.put('candles', -7, -10.4); h.put('candles', 7, -10.4, 0, DARK); h.put('banner', -3.6, -13.4); h.put('banner', 3.6, -13.4); } }),
+    L: salon('Werkstatt des Spiegelmachers', 8.5, 8.5, (h) => { h.put('glass_kiln', 5, -3.6, -0.6, { scale: 0.75 }); h.put('drafting_table', -5, 1.4, 1.3); h.put('glass_orbs', 4.6, 4, -0.6, { scale: 0.8 }); }, { mirrors: 2, cut: 1 }),
+  },
+};
+export const FREE_4: Record<string, Drawn> = { q_cit_telescope: telescope, q_cit_novices: novices, q_cit_puppets: puppets, q_cit_mirrors: mirrors };

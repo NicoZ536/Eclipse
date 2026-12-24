@@ -92,6 +92,9 @@ export const ASHLANDS: Site[] = [
   /** Lange Trockenhallen im Winkel, die Öfen am Ende */
   at('ash_bricks', { place: 'In der alten Ziegelei', w: 150, h: 150, start: 'S', marks: 'A C D', end: 'X', links: 'S-A A-B B-C C-D D-X',
     nodes: { S: ['start', 20, 20, 10], A: ['key', 22, 62, 13], B: ['camp', 26, 104, 11], C: ['key', 68, 120, 13], D: ['key', 76, 78, 13], X: ['fight', 118, 72, 13] } }),
+  /** Eckig um den großen Innenhof herum */
+  at('ash_caravan', { place: 'In der alten Karawanserei', w: 146, h: 146, start: 'S', marks: 'A C E', end: 'X', links: 'S-A A-B B-C C-E E-X B~K',
+    nodes: { S: ['start', 74, 126, 10], A: ['key', 32, 118, 13], B: ['fight', 28, 74, 11], K: ['side', 62, 74, 8.5], C: ['key', 36, 30, 13], E: ['key', 84, 28, 13], X: ['fight', 118, 56, 12] } }),
   // ------------------------------------------------------------ Kapitel 5, zurück in die Aschelande
   /** Gerades Rückgrat mit Schädel */
   at('cit_beast', { place: 'Im Gerippe des Urtiers', w: 176, h: 88, start: 'S', marks: 'A B D', end: 'D', links: 'S-A A-B B-C C-D',

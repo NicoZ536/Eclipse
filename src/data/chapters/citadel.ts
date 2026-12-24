@@ -262,6 +262,18 @@ export const citadel: ChapterDef = {
       then: 'Verteidigt die Decken im Wäschehof', won: 'Heute schläft niemand mehr auf dem Boden. Maera ist als Erste eingeschlafen.',
     },
     {
+      id: 'cit_mirrors', kind: 'dark', by: 'maera', name: 'Der Spiegelsaal', what: 'Risse', sites: ['q_cit_mirrors'],
+      beats: ['clues', 'levers', 'lure'], acts: [
+        { look: 'rift', count: 3, prompt: 'Riss ansehen', line: 'Findet den echten Riss', call: 'Nur einer dieser Risse ist echt, die anderen sind Spiegelbilder. Zum echten führen Fußspuren!' },
+        { look: 'blind_mirror', count: 3, prompt: 'Spiegel drehen', line: 'Dreht den leuchtenden Spiegel', call: 'Drei Spiegel halten den Riss offen. Dreht immer den, der gerade leuchtet!' },
+        { look: 'glass_orbs', line: 'Lockt die Gegner an die Glaskugeln', call: 'In den Glaskugeln steckt noch altes Sonnenlicht. Lockt die Gegner dicht heran!' },
+      ],
+      why: 'Im Spiegelsaal der Zitadelle sind drei Risse offen, und in den Spiegeln sehen sie aus wie dreihundert. Maera wird schon vom Zählen müde. Schließt sie!',
+      mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
+      goal: 'Schließt die Risse im Spiegelsaal', found: ['Ein Riss ist zu, und hundert Spiegelbilder sind mit ihm verschwunden.', 'Zwei Risse sind zu. Der letzte ist im großen Tanzsaal.', 'Alle drei Risse sind zu!'],
+      then: 'Kehrt heim oder schließt weitere Risse', won: 'In den Spiegeln seht ihr nur noch euch selbst. Maera sagt, ihr solltet auch mal schlafen.',
+    },
+    {
       id: 'cit_bread', kind: 'hold', by: 'brannoc', name: 'Brot für den Hof', what: 'Mehl, Hefe und Ofen', sites: ['q_cit_bread'],
       beats: ['clues', 'lure', 'guard'], acts: [
         { look: 'flour_sacks', line: 'Findet das frische Mehl', call: 'Hier stehen viele Säcke, aber nur in einem ist frisches Mehl. Folgt den Fußspuren des Bäckers!' },

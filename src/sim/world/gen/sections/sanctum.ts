@@ -69,6 +69,8 @@ export const SANCTUM: Site[] = [
     nodes: { S: ['start', 20, 22, 10], A: ['fight', 56, 24, 13], B: ['fight', 56, 60, 12], C: ['fight', 94, 60, 13], D: ['fight', 98, 102, 16], G: ['side', 20, 62, 9], H: ['side', 96, 24, 9] } }),
   own('sanctum_stars', { place: 'Unter der Sternenkuppel', w: 134, h: 128, start: 'S', marks: 'A C E', end: 'S', links: 'S-A A-B B-C C-D D-E E-S',
     nodes: { S: ['start', 34, 102, 10], A: ['fight', 30, 66, 12], B: ['camp', 34, 28, 9], C: ['fight', 72, 26, 12], D: ['fight', 102, 52, 9], E: ['fight', 74, 86, 12] } }),
+  own('sanctum_seamarks', { place: 'An der alten Einfahrt', w: 152, h: 118, start: 'S', marks: 'A C E', end: 'F', links: 'S-A A-B B-C C-E E-F C~G',
+    nodes: { S: ['start', 20, 98, 10], A: ['fight', 32, 58, 12], B: ['fight', 60, 28, 9.5], C: ['fight', 88, 60, 12.5], E: ['fight', 126, 74, 13], F: ['fight', 128, 30, 12], G: ['side', 74, 98, 8.5] } }),
   // ---- Rückwege aus späteren Kapiteln
   own('ash_corals', { place: 'Im Korallengarten', w: 146, h: 146, start: 'S', marks: 'A C D', end: 'D', links: 'S-A A-B B-C C-D A~G B~H C~K',
     nodes: { S: ['start', 24, 124, 10], A: ['fight', 54, 98, 12], B: ['camp', 68, 66, 10], C: ['fight', 102, 58, 12], D: ['fight', 98, 20, 12], G: ['side', 86, 118, 8.5], H: ['side', 34, 50, 8.5], K: ['side', 130, 84, 8.5] } }),

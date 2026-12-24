@@ -93,6 +93,9 @@ export const VALTHERIS: Site[] = [
   q('valtheris_court', { place: 'Im Gerichtshof', w: 136, h: 170, start: 'S', marks: 'A C E', end: 'F',
     nodes: { S: ['start', 66, 150, 10], A: ['fight', 66, 111, 12], B: ['fight', 24, 92, 10], C: ['fight', 62, 65, 13], E: ['fight', 62, 26, 15], F: ['fight', 112, 32, 11], G: ['side', 106, 100, 9] },
     links: 'S-A A-B B-C C-E E-F A~G' }),
+  q('valtheris_soap', { place: 'Im Königlichen Badehaus', w: 142, h: 118, start: 'S', marks: 'A C E', end: 'F',
+    nodes: { S: ['start', 20, 30, 10], A: ['fight', 58, 26, 13], B: ['fight', 100, 28, 11], C: ['fight', 118, 68, 13], D: ['side', 124, 104, 8.5], E: ['fight', 76, 82, 14], F: ['fight', 30, 88, 13] },
+    links: 'S-A A-B B-C C-E E-F C~D' }),
   // ------------------------------------------------------------ Rückwege späterer Kapitel
   q('sanctum_gravedigger', { place: 'Auf dem Armenfriedhof', w: 146, h: 128, start: 'S', marks: 'A C E', end: 'E',
     nodes: { S: ['start', 20, 24, 10], A: ['fight', 56, 42, 13], B: ['fight', 94, 26, 11], C: ['fight', 124, 58, 12], D: ['fight', 88, 84, 11], E: ['fight', 46, 102, 14] },

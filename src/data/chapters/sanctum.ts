@@ -212,6 +212,15 @@ export const sanctum: ChapterDef = {
       then: 'Bringt Corvin zum Gartentor', won: 'Corvin ist zu Hause. Was er sich gewünscht hat, verrät er nicht.',
     },
     {
+      id: 'sanctum_seamarks', kind: 'escort', by: 'veyra', name: 'Drei Feuer für die Boote', what: 'Leuchtfeuer', sites: ['q_sanctum_seamarks'], beats: ['lure', 'flood', 'duel'],
+      acts: [{ look: 'barrel', line: 'Lockt die Ertrunkenen an die Ölfässer', call: 'Neben dem ersten Leuchtfeuer steht Lampenöl. Lockt die Ertrunkenen dicht heran!' }, { line: 'Bleibt auf den hellen Podesten, wenn die Flut kommt', call: 'Hier steigt immer wieder das Wasser. Stellt euch rechtzeitig auf ein helles Podest!' }, { name: 'Der Strandräuber', mode: 'fury', line: 'Besiegt den Strandräuber', call: 'Der Strandräuber hat das dritte Feuer gelöscht, damit Boote zerschellen. Haltet ihn auf!' }],
+      talk: ['Ich habe hier dreißig Jahre lang Boote hereingeholt. Und nie eines verloren.', 'Seht ihr die Felsen da draußen? Ohne Licht seht ihr sie erst, wenn es knirscht.', 'Einer macht die Feuer immer wieder aus. Er sammelt, was angespült wird.', 'Drei Feuer hintereinander heißen: Hier ist die Einfahrt. Alle dürfen kommen.'],
+      why: 'Unsere Boote stoßen im Dunkeln ständig an die Felsen. Die Seele eines alten Lotsen kennt die drei Leuchtfeuer. Bringt ihn hin, damit er sie anzündet!',
+      mark: { look: 'fire_bowl', prompt: '', lit: true, npc: 'lost_soul', name: 'Der Lotse' },
+      goal: 'Bringt den Lotsen zu den Leuchtfeuern', found: ['Das erste Leuchtfeuer brennt. Der Lotse nickt zufrieden.', 'Zwei Leuchtfeuer brennen. Man sieht schon die ersten Felsen.', 'Alle drei brennen! Der Lotse zeigt hinaus aufs Wasser: Da kommt ein Boot!'],
+      then: 'Bringt den Lotsen zum Anleger', won: 'Das Boot ist heil angekommen. Der Lotse hat noch gewinkt, dann hat er endlich Ruhe gefunden.',
+    },
+    {
       id: 'sanctum_cook', kind: 'hunt', by: 'brannoc', name: 'Der Duft von frischem Brot', what: 'Kämpfe', sites: ['q_sanctum_cook'], beats: ['levers', 'bridge', 'lure'], foe: 'temple_cook',
       acts: [{ look: 'hearth', prompt: 'Ofenklappe aufreißen', line: 'Lockt ihn vor die Öfen und reißt die Klappen auf' }, { mode: 'wall' }, { look: 'barrel', line: 'Lockt ihn an die Fässer mit heißem Fett' }],
       why: 'Ein toter Koch lockt Reisende mit dem Duft von frischem Brot in die Tempelküche und sperrt sie ein. Brannoc wäre fast hineingegangen. Hungrig.',

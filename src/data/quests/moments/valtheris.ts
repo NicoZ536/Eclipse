@@ -58,6 +58,14 @@ addMoment('valtheris_wine', { tick(w, dt, m) {
   if (every(m, 'sway', dt, 2.2, 3)) for (const b of foes(w, r, r.r + 3)) if (!tough(b) && w.rng.chance(0.4)) { w.status(b, 'stun', 0.8); w.push(b, w.rng.range(0, TAU), 1.6); } else w.status(b, 'slow', 2.4);
 } });
 
+/** Eine Seifenkiste fällt in den Waschzuber. Der ganze Hof schäumt, und wer angreift, rutscht aus und schlittert davon. */
+addMoment('valtheris_soap', { tick(w, dt, m) {
+  const r = endRoom(w); if (!w.mem.salvage?.last || !fightIn(w, r.id)?.active) return;
+  if (once(m, 'told')) { tell(w, 'Eine Kiste Seife ist in den Waschzuber gefallen! Der Hof schäumt, und die Angreifer rutschen aus.', 'good'); fx(w, r, 'water_burst', 'ice', 6); shake(w, r, 0.5); }
+  if (every(m, 'foam', dt, 5, 0)) for (let i = 0; i < 3; i++) { const a = w.rng.range(0, TAU), d = w.rng.range(2, r.r - 3); w.spawnZone({ look: 'cold_spring', element: 'ice', team: 'heroes', ownerId: 0, x: r.x + exact.sin(a) * d, z: r.z + exact.cos(a) * d, shape: { k: 'circle', r: 2.6 }, arm: 0, life: 6, tags: ['foam'], mem: {} }); }
+  if (every(m, 'slip', dt, 0.9)) for (const z of w.state.zones) if (z.tags.includes('foam')) for (const b of foes(w, z, 2.6)) { fx(w, b, 'splash', 'ice', 1); hurt(w, b, 0.08, 'physical'); if (b.dead) continue; w.push(b, w.rng.range(0, TAU), tough(b) ? 1 : 3.4); if (!tough(b)) w.status(b, 'stun', 0.8); }
+} });
+
 // ------------------------------------------------------------ Vierzig Leute gehen durch das Tor
 /** So viele sind nach jeder Welle in Sicherheit */ const SAFE = [7, 13, 20, 27, 33, 40] as const, WORD = ['Sieben', 'Dreizehn', 'Zwanzig', 'Siebenundzwanzig', 'Dreiunddreißig', 'Alle vierzig'];
 /** Mit jeder Welle kommt eine Gruppe durch das offene Tor und läuft am Torwerk vorbei nach hinten in den Zwinger. */

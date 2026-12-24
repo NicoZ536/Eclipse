@@ -1,4 +1,4 @@
-/** Valtheris, freie Aufträge, dritter Teil: Theater, Druckerviertel, Weinkeller, Torzwinger, Aquädukt, Spielzeugmacher, Gericht. */
+/** Valtheris, freie Aufträge, dritter Teil: Theater, Druckerviertel, Weinkeller, Torzwinger, Aquädukt, Spielzeugmacher, Gericht, Badehaus. */
 import { GROUND as G, SOLID as F } from '../canvas';
 import { box, cross, niches, round, stand, type Look } from './valtheris_draw';
 
@@ -103,6 +103,21 @@ export const LOOKS_D: Record<string, Look> = {
       E: { name: 'Der große Saal', foot: niches(17, 8), floor: { base: G.tile, rim: G.stone, built: true, depth: 3, plaza: [7, G.wood] }, props: '!statue_giant 0 -17.6 0 1; row !banner -5.6 -16 5.6 -16 2 0 1.5; row brazier -4.6 -12.6 4.6 -12.6 2; row pillar -11 -11 11 -11 2 0 1.4; row pillar -11 11 11 11 2 0 1.4; row !bookshelf -18 -3.4 -18 3.4 4 90; row archive_shelf 17.4 -5.6 16 -7 2 -60; row garden_bench -7 10 7 10 3 180' },
       F: { name: 'Hof hinter dem Zeugengang', foot: box(11, 11, 4), floor: { base: G.stone, rim: G.moss, built: true }, props: '!gatehouse 1 -12.4 0; row statue -8.8 -6 -8.8 -2 2 90; bush 8.6 -6; bush 9 -3; well 7.4 5 0; lantern -8 7' },
       G: { name: 'Zimmer des Anwalts', foot: box(9, 9), floor: { base: G.wood, rim: G.stone, built: true }, props: 'row !bookshelf -5 -8 4 -8 5; drafting_table 6 -5 -40; book_pile -7.4 -3; book_pile -7.4 0 30; bunk -7 5 90; candles 6.8 -2' },
+    },
+  },
+  // Vom kühlen Vorraum in immer wärmere Becken: helle Fliesen, Rinnen, Säulen, zuletzt der Hof mit den Wäscheleinen
+  q_valtheris_soap: {
+    way: 'gerade', half: 3.8, road: [G.tile, G.shallow], accent: 'statue',
+    land: (d) => d.all(F.wall).rect(0, 0, 40, 60, F.ruin).rect(40, 44, 98, 62, F.water, 0.6).rect(6, 104, 100, 118, F.forest, 1.5).ring(5),
+    side: (s, i, side, half) => { stand(s, (['pillar', 'candle_wall', 'urn', 'statue'] as const)[i % 4]!, side * (half - 0.6), 0, -side * quarter, { scale: 0.9 }); },
+    rooms: {
+      S: { name: 'Vorhof des Badehauses', foot: box(10, 10, 3), floor: { base: G.stone, rim: G.moss, built: true }, props: '!gatehouse -3 -11.6 0; row statue -8.4 -4 -8.4 3 2 90 1.1; bush 6 -7.4; garden_bench 8.4 -1 -90; lantern 7 6; urn -6 7.6' },
+      A: { name: 'Die Dampfkammer', foot: round(14), floor: { base: G.tile, rim: G.stone, built: true, depth: 3, plaza: [6, G.shallow] }, props: '!statue_giant -9.6 -8.6 45 0.75; row bath_stove -4 -11.6 4 -11.6 2 0 1.2; row pillar 9 -8.6 12 -3 2 -60 1.2; row garden_bench -12.4 0 -11.6 5 2 90; barrel 10.6 5; candles -1 -12' },
+      B: { name: 'Halle der Wannen', foot: box(12, 10, 2), floor: { base: G.tile, rim: G.shallow, built: true, depth: 2 }, props: 'row bath_tub:0 -8 -7.4 8 -7.4 4 0 1.1; row cloth_line -9.8 0 -9.8 5 2 90; pipes 10 -3 -90; urn 9.6 5; candles 0 -9' },
+      C: { name: 'Das Seifenlager', foot: box(13, 13, 4), floor: { base: G.wood, rim: G.tile, built: true, depth: 3 }, props: 'row !archive_shelf -7 -12 7 -12 7; row bath_tub:2 -11.4 -4 -11.4 2 2 90; row barrel 11.6 -6 11.6 -1 3; table 9 7 -40; sacks -9 8; candles 8.4 -10' },
+      D: { name: 'Umkleide der Königin', foot: round(9), floor: { base: G.wood, rim: G.tile, built: true }, props: 'row blind_mirror -5 -6 3 -7 3 0 0.9; bath_tub:2 5.6 -2 -60; candles 6.6 2; garden_bench -7 1 80' },
+      E: { name: 'Das große Warmbad', foot: niches(15, 7), floor: { base: G.stone, rim: G.tile, built: true, depth: 4, plaza: [7, G.shallow] }, props: '!statue_giant 0 -14.6 0 0.9; row pillar -9.6 -9.6 9.6 -9.6 2 0 1.4; row pillar -9.6 9.6 9.6 9.6 2 0 1.4; row urn -14 -3 -14 3 3; row garden_bench 14.4 -3 14.4 3 2 -90; row candles -4 -12 4 -12 2; pipes 5.6 -12.6 0' },
+      F: { name: 'Hof der Wäscherinnen', foot: box(14, 12, 4), floor: { base: G.stone, rim: G.moss, built: true, depth: 3 }, props: '!house_ruin -8 -12.6 0; row cloth_line 0 -9.6 9 -9.6 3 0 1.1; row bath_tub:0 -12 -3 -12 3 3 90; well 10.6 -4 0; bush 11 5; crate -9 8; cart 7 9 -30' },
     },
   },
 };

@@ -71,6 +71,15 @@ addMoment('cit_novices', {
     if ((block.x - r.x) * m.dir >= far) { block.x = r.x + m.dir * far; m.dir = -m.dir; m.run = false; shake(w, block.x, block.z, 0.6); fx(w, 'wall_crash', block.x, block.z, 2.5, 'ice'); }
   },
 });
+/** Mit jedem geschlossenen Riss wird ein Spiegel mehr wieder klar. Das Licht springt von einem zum nächsten und trifft, wer dazwischensteht. */
+addMoment('cit_mirrors', {
+  mark(w, n) { const g = questOf(w).marks[n]!; fx(w, 'glass_clink', g.x, g.z, 5, 'arcane'); shake(w, g.x, g.z, 0.4); tell(w, n ? 'Noch mehr Spiegel sind wieder klar. Das Licht springt jetzt hin und her!' : 'Die Spiegel sind wieder klar! Sie werfen Licht auf eure Gegner.', 'good'); },
+  tick(w, dt, m) {
+    const n = questOf(w).done, p = up(w)[0]; if (!n || !p) return; const l = foes(w, p.x, p.z, 13).filter((a) => a.mem.alert); if (!l.length || !every(m, 'ray', dt, 6.4 - n, 1.2)) return;
+    let from = { x: p.x + exact.sin(m.n ?? 0) * 7, z: p.z + exact.cos(m.n ?? 0) * 7 }; m.n = (m.n ?? 0) + 2.4; // jeder Strahl beginnt, wo der vorige endet
+    for (let k = 0; k <= n; k++) { const a = l[(k * 2) % l.length]!, d = Math.max(4, dist(from.x, from.z, a.x, a.z) + 2), rot = exact.atan2(a.x - from.x, a.z - from.z); aid(w, { ...from, rot, shape: { k: 'rect', l: d, w: 1.8 }, look: 'prism_ray', element: 'arcane', arm: 0.45 + k * 0.18, hit: 1.4, status: [{ id: 'dazzled', dur: 4 }] }); from = { x: from.x + exact.sin(rot) * d, z: from.z + exact.cos(rot) * d }; }
+  },
+});
 /** Hat der Puppenspieler auf der Bühne nur noch ein Fünftel seines Lebens, reißt sich die falsche Talla von den Fäden los und verprügelt ihn. */
 addMoment('cit_puppets', {
   tick(w, _dt, m) {

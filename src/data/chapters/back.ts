@@ -51,7 +51,7 @@ export const sanctumBack: QuestText[] = [
   {
     id: 'sanctum_resin', kind: 'traces', by: 'brannoc', name: 'Harz für das Boot', what: 'Harzbäume', sites: ['q_sanctum_resin'], beats: ['nest', 'clues', 'duel'],
     acts: [{ look: 'roots', line: 'Zerschlagt die Nester in der Rinde' }, { line: 'Folgt der Spur zur richtigen Wurzel', call: 'Nur eine Wurzel tropft noch. Folgt der Harzspur!' }, { foe: 'thorn_beast', name: 'Der Rindenwächter', mode: 'fury' }],
-    why: 'Unser Boot für das Heiligtum hat ein Loch. Brannoc dichtet es mit Harz ab. An einem uralten Riesenbaum gibt es noch genug davon.',
+    why: 'Unser größtes Boot hat ein Loch. Brannoc dichtet es mit Harz ab. An einem uralten Riesenbaum gibt es noch genug davon.',
     mark: { look: 'roots', prompt: 'Harz abkratzen', hold: 1.4 },
     goal: 'Sammelt das Harz', found: ['Das erste Harz klebt schon an euren Händen.', 'Zwei Wurzeln sind geschafft. Das beste Harz sitzt innen im Stamm!', 'Das reicht für das Boot! Aber jetzt kommen die Verlorenen.'],
     then: 'Besiegt die Verlorenen', won: 'Brannoc hat genug Harz. Das Boot bleibt trocken.',
@@ -96,7 +96,7 @@ export const ashlandsBack: QuestText[] = [
   {
     id: 'ash_corals', kind: 'traces', by: 'maera', name: 'Salbe gegen Brandwunden', what: 'Korallen', sites: ['q_ash_corals'], beats: ['nest', 'flood', 'clues'],
     acts: [{ look: 'coral', count: 2, line: 'Zerschlagt die Brutstellen zwischen den Korallen' }, { line: 'Haltet euch auf den Podesten trocken' }, { look: 'coral', line: 'Findet die Koralle, die sich kühl anfühlt' }],
-    why: 'In den Aschelanden verbrennt man sich schnell. Maera macht aus Heilkorallen eine Salbe. Im Korallengarten des Heiligtums wachsen noch drei davon.',
+    why: 'Maera macht aus Heilkorallen eine Salbe gegen Verbrennungen, und ihr Topf ist leer. Im Korallengarten des Heiligtums wachsen noch drei davon.',
     mark: { look: 'coral', prompt: 'Koralle pflücken', hold: 1.4 },
     goal: 'Pflückt die Heilkorallen', found: ['Die erste Koralle fühlt sich angenehm kühl an.', 'Zwei Korallen habt ihr. Die beste wächst ganz hinten im Garten.', 'Das ist die echte Heilkoralle. Aber die Ertrunkenen haben euch gesehen!'],
     then: 'Besiegt die Ertrunkenen', won: 'Das wird viel Salbe. Maera packt euch einen großen Topf ein.',

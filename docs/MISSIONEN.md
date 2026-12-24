@@ -136,6 +136,7 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 - `valtheris_aqueduct`: Mit jedem geschlossenen Riss spuckt ein weiterer Wasserspeier auf die Gegner.
 - `valtheris_toys`: Drei Riesenkreisel tanzen durch das Lager und werfen die Verlorenen um.
 - `valtheris_court`: Der tote Anwalt ruft „Einspruch!“, und der Richter verliert mitten in der Anklage den Faden.
+- `valtheris_soap`: Eine Kiste Seife fällt in den Waschzuber, der Hof schäumt, und die Angreifer rutschen aus.
 - `valtheris_corvin`: Ein Dieb flieht mit einer Kiste voller Socken.
 - `sanctum_gravedigger`: Aus drei Särgen steigen drei Totengräber, aber nur einer ist echt.
 - `sanctum_books`: Das Dach des runden Lesesaals kommt herunter.
@@ -173,6 +174,7 @@ Eigene Abläufe: `flood` (die Flut steigt im Takt, trocken bleibt man nur auf de
 - `sanctum_cook` Tempelküche: Der Koch kostet seine eigene Suppe, und ihm wird schlecht.
 - `sanctum_salt` Salzgärten: Das erste Salz ist fertig, und über den gestreuten Kreis kommt kein Toter.
 - `sanctum_stars` Sternenkuppel: Die geretteten Sterne lösen sich von der Decke und fallen auf die Gegner.
+- `sanctum_seamarks` Alte Einfahrt: Die drei Leuchtfeuer strahlen zusammen, ihr Licht wandert im Kreis und blendet die Verfolger.
 - `ash_corals` Korallengarten: Die Heilkorallen blühen auf und schließen eure Wunden.
 - `ash_netman` Pfahldorf: Der Netzfischer verfängt sich im eigenen Netz.
 - `cit_divers` Taucherglocken: Die Kammer läuft voll; nur unter der großen Glocke bleibt es trocken.
@@ -206,6 +208,7 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `ash_telescope`: Die Aschewolken reißen auf, und Sternschnuppen fallen auf die Angreifer.
 - `ash_salt`: Die Salzkruste bricht, und die Wachen stecken bis zum Bauch fest.
 - `ash_bricks`: Es regnet, und die Verfolger bleiben im aufgeweichten Lehm stecken.
+- `ash_caravan`: Ein Aschesturm fegt über die Mauer der Karawanserei und wirft die Gegner um.
 - `cit_beast`: Der letzte Kampf findet im Schädel des Urtiers statt.
 - `cit_coal`: Der Kohleturm kippt seine Ladung auf die Angreifer.
 ### Zitadelle
@@ -236,6 +239,7 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `cit_telescope`: Sieben Sterne leuchten im Boden der Kuppel auf und verbinden sich zum Großen Wagen, der die Angreifer verbrennt.
 - `cit_novices`: Die drei Novizen stoßen einen Eisblock an, der quer über die Laderampe durch die Gegner rutscht.
 - `cit_puppets`: Die falsche Talla reißt sich von ihren Fäden los und verprügelt den Puppenspieler.
+- `cit_mirrors`: Mit jedem geschlossenen Riss werden Spiegel wieder klar, und das Licht springt von einem zum nächsten durch die Gegner.
 
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:

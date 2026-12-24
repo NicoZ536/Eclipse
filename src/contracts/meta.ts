@@ -67,7 +67,8 @@ export interface ChapterSave {
   /** erledigte Teile des laufenden Schritts der Geschichte */ have: number;
   /** Niederlagen in Folge am laufenden Schritt */ fails: number;
   /** erfüllte Aufträge dieses Kapitels; bestimmt, was als Nächstes zur Wahl steht */ n: number;
-  /** zuletzt gespielte Aufträge samt Kartenausschnitt, der jüngste am Ende */ log: { id: string; site: string }[];
+  /** zuletzt gespielte Aufträge samt Kartenausschnitt, der jüngste am Ende */ log: { id: string; site: string; /** nicht geschafft: darf wiederkommen */ lost?: true }[];
+  /** So viele freie Aufträge verlangt die laufende Etappe seit ihrem ersten; fehlt bei älteren Ständen (data/pace, QUESTS_BEFORE) */ need?: number;
   /** Der Wunsch des Bewohners ist erfüllt */ wish?: true;
   /** Nur bei Ständen aus der Zeit vor den Kapiteln: Level des stärksten Helden dieser Welt. Aufträge liegen höchstens eins darüber. */ near?: number;
   /** So viele Etappen hat ein Stand aus der Zeit vor den Kapiteln übersprungen: Niemand im Hof redet davon, als wären sie gespielt. */ skip?: number;
@@ -137,7 +138,7 @@ export interface RunSummary {
   /** schon in der Reise angelegte Funde; immer behalten, nicht in itemsKept */ itemsWorn?: ItemInstance[]; /** zurückgebliebene Funde; nur in Abrechnungen aus älteren Fassungen */ itemsGone?: ItemInstance[];
   /** zerlegte Funde und ihr Ertrag */ salvagedItems?: ItemInstance[]; salvageGain?: Partial<Record<ResourceId, number>>;
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
-  /** Ergebnis des Auftrags; `next` nennt, was jetzt im Kapitel ansteht */ quest?: { id: string; complete: boolean; /** Etappe geschafft */ stageUp?: boolean; next: string };
+  /** Ergebnis des Auftrags; `next` nennt, was jetzt im Kapitel ansteht */ quest?: { id: string; /** Kapitel, für das er zählt: nicht immer das, aus dem er stammt */ chapter?: RegionId; complete: boolean; /** Etappe geschafft */ stageUp?: boolean; next: string };
   /** Aufstieg auf der Kette: diese Höhe, die beste bisher (nach diesem Lauf), beim Tag auch dessen Höhe und Lohn */ climb?: { height: number; best: number; record: boolean; burdens: BurdenId[]; day?: string; top?: number; gift?: Partial<Record<ResourceId, number>> };
   /** Mehrspielerlauf: alle Beteiligten nach Platz, auch man selbst */ party?: { slot: number; name: string; classId: ClassId; damage: number; revives: number; own: boolean; /** Farbsatz seiner Figur (data/tints.ts); fehlt = 0 */ tint?: number }[];
 }

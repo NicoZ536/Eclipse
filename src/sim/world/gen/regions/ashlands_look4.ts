@@ -1,4 +1,4 @@
-/** Abschnitte freier Aufträge in den Aschelanden, Teil 3: Lazarett, Felsentheater, Weinkeller, Irrgarten, Sternwarte, Salzsee, Ziegelei. */
+/** Abschnitte freier Aufträge in den Aschelanden, Teil 3: Lazarett, Felsentheater, Weinkeller, Irrgarten, Sternwarte, Salzsee, Ziegelei, Karawanserei. */
 import * as S from '../scenes';
 import { ICED, THAWED } from '../canvas';
 import { F, G, SOLID, arch, band, blob, bowl, court, dist, fwd, hypot, hero, lake, line, posts, rails, room, row, scenes, sdBox, sdCircle, set, square, type Look, type MapCanvas, type RoomCtx, type Scene, type Shape } from './ashlands_kit';
@@ -47,6 +47,13 @@ const pans = (x: RoomCtx) => { const s = x.mid(fwd(x)), n = Math.floor(x.room.r 
 const stacks = (n: number): Scene => (s) => { s.paint(3.4, G.dirt, 0.6, 0, -1); for (let i = 0; i < n; i++) for (const z of [-2.3, -0.7]) s.put('blocks', (i - (n - 1) / 2) * 2, z, 0, { scale: 1.1 }); };
 const clayPit = set([G.shallow, 3], ['cart', -2.2, -1.6, 0.8], ['blocks', 1.8, -1.8, 0.2], ['barrel', 2.6, -0.4], ['log', 0, -2.6, 1.57, 0.8, 1]);
 const coalYard = set([G.ember, 3], ['coal_heap', 0, -1.6, 0, 0.9, 0], ['blocks', 2.6, -0.8, 0.3], ['cart', -2.8, -1, 0.6, 0.85]);
+
+// Karawanserei
+const stall: Scene = (s) => { s.paint(3.4, G.dirt, 0.4, 0, -1); s.put('fence', -1.9, -2.2); s.put('fence', 1.9, -2.2); s.put('haystack', -1.4, -1, 0.3, { scale: 0.8 }); s.put('barrel', 1.9, -0.6); };
+const bales = set([G.wood, 3], ['sacks', -1.8, -1.6, 0.2], ['crate', 0, -1.9, 0.1], ['crate', 1.7, -1.6, 0.4], ['sacks', 2.2, -0.2, 0.8], ['urn', -2.2, 0]);
+const awning: Scene = (s) => { s.paint(3.2, G.wood, 0.2, 0, -1); s.put('sail_tent', 0, -1.9, 0); s.put('straw_mat', -2.2, 0.2, 0.3); s.put('candles', 2.2, -0.2); };
+/** Arkaden: Pfeiler rund um den Hof, dazwischen Laternen */
+const arcade = (x: RoomCtx, n = 14) => x.rim(n, x.room.r - 1.8, (s, i) => { if (i % 3 === 2) s.put('lantern', 0, 0); else s.put('pillar', 0, 0, 0, { scale: 1.05 }); });
 
 export const FREE3: Record<string, Look> = {
   // ------------------------------------------------------------ Lazarett: Zeltstadt zwischen Zäunen, überall Betten und Wäsche
@@ -168,5 +175,23 @@ export const FREE3: Record<string, Look> = {
     wayside(s, _l, i, side, half) { if (i % 2) s.put('blocks', side * (half + 0.1), 0, 1.57); else s.put(i % 4 ? 'lantern' : 'crate', side * (half - 0.1), 0); },
     rims: [[SOLID.cliff, ['rock', 'rock_large'], 0.4], [SOLID.ruin, ['blocks', 'rubble', 'crate'], 0.22], [SOLID.lava, ['obsidian'], 0.3]], crumbs: ['rock', 'rubble'],
     finish(c, p) { const k = p.byKey; rails(c, p.links.filter((l) => l.a === k.A || l.a === k.B).flatMap((l) => l.pts), 0.2); thaw(c); },
+  },
+
+  // ------------------------------------------------------------ Karawanserei: feste Mauern rund um Höfe voller Ballen, Zelte und Ställe
+  ash_caravan: {
+    base: SOLID.wall, floor: G.dirt, swept: true, route: 'ortho', way: { half: 4, ground: G.stone, rough: 0.2, trail: G.path },
+    land(c, _p, at) { lake(c, at(82, 96), 13, SOLID.ruin, 2); lake(c, at(128, 116), 22, SOLID.cliff, 4); lake(c, at(134, 16), 16, SOLID.cliff, 3); },
+    shape: { _: square(1, 0.94, 0.18), S: blob(1.2), X: court(1, 1, 0.35), K: square(1, 1, 0.3) },
+    rooms: {
+      S: room('Der Karawanenweg', (x) => { arch(x, 9, 1.4); scenes(x, 2.4, S.wreck); line(x, 9, 1.2, ['fence', 'rock', null, 'lantern']); }),
+      A: room('Der Hof der Ballen', (x) => { x.mid().paint(7, G.stone, 0.2); arcade(x); scenes(x, 3.2, bales, awning, bales); }),
+      B: room('Der Brunnenhof', (x) => { x.mid().paint(4, G.tile, 0.2); hero(x, 'well', 1.4, { scale: 1.3 }); scenes(x, 2.8, bales); line(x, 9, 1, ['pillar', 'barrel', null]); }),
+      K: room('Die Teestube', (x) => { x.mid().paint(5, G.wood, 0.2); scenes(x, 2.4, set([G.moss, 2.6], ['table', 0, -1.4], ['garden_bench', -2, -1.2, 0.6, 0.9], ['urn', 1.8, -1.4], ['candles', 1, 0])); line(x, 6, 1, ['urn', 'lantern', null]); }),
+      C: room('Der Hof der Feuerschalen', (x) => { x.mid().paint(7.4, G.tile, 0.2); arcade(x); hero(x, 'tower_ruin', 2.6, { scale: 0.85 }); scenes(x, 3, awning, awning); }),
+      E: room('Die Ställe', (x) => { scenes(x, 3.2, stall, stall, bales); line(x, 12, 1.1, ['fence', 'haystack', null, 'pillar']); }),
+      X: room('Das Morgentor', (x) => { hero(x, 'gatehouse', 2.4, { scale: 0.85 }); scenes(x, 2.8, awning, bales); line(x, 9, 1.1, ['banner', 'fence', null]); }),
+    },
+    wayside(s, _l, i, side, half) { if (i % 3 === 0) s.put('pillar', side * (half - 0.1), 0); else if (i % 3 === 1) s.put('sacks', side * (half - 0.2), 0, i); else s.put('lantern', side * (half - 0.1), 0); },
+    rims: [[SOLID.wall, ['rubble', 'crate'], 0.14], [SOLID.ruin, ['crate', 'barrel', 'rubble'], 0.25], [SOLID.cliff, ['rock', 'rock_large'], 0.35]], crumbs: ['rock', 'bones'], finish: thaw,
   },
 };

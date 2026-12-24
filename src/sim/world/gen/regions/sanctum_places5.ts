@@ -1,4 +1,4 @@
-/** Versunkenes Heiligtum, Nachschub: Kapellengarten, Saal der Wasserorgel, Pilgerherberge, Garten der Wunschbrunnen, Tempelküche, Salzgärten, Sternenkuppel. */
+/** Versunkenes Heiligtum, Nachschub: Kapellengarten, Saal der Wasserorgel, Pilgerherberge, Garten der Wunschbrunnen, Tempelküche, Salzgärten, Sternenkuppel, Alte Einfahrt. */
 import { exact } from '../../../../core/exact';
 import { TAU } from '../../../../core/math';
 import { sdBox, sdCircle, sdEllipse } from '../canvas';
@@ -140,4 +140,20 @@ const stars: Place = {
     yonder(c, [['monolith', DOME.x, DOME.z, 0, 2], ['glass_orbs', DOME.x + 5, DOME.z + 4, 0, 1.6], ['glass_orbs', DOME.x - 6, DOME.z + 2, 1, 1.3], ['glass_orbs', DOME.x + 1, DOME.z - 7, 2, 1.4]]); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; yonder(c, [[i % 2 ? 'crystal_blue' : 'sundial', DOME.x + exact.sin(a) * 12.4, DOME.z + exact.cos(a) * 12.4, 0, i % 2 ? 1 : 1.5, { light: i % 5 === 1 ? undefined : false }]]); }
   },
 };
-export const FREE4: Record<string, Place> = { q_sanctum_wedding: wedding, q_sanctum_organ: organ, q_sanctum_blankets: blankets, q_sanctum_wells: wells, q_sanctum_cook: cook, q_sanctum_salt: salt, q_sanctum_stars: stars };
+// ---------------------------------------------------------------- Die alte Einfahrt: Felsinseln im offenen Wasser, durch Stege verbunden, auf jeder ein Leuchtfeuer
+const skerry = (name: string, form: Shape, mark: [number, number] | undefined, list: Bit[], deck?: Shape) => hall(name, form, G.stone, { rough: 1.1, mark, rim: { fill: F.cliff, w: 1.8, gaps: 0.55 }, shape: (x) => { lay(x, oval(6.4, 4.4, 0.4, -3, 4), G.dirt, 1); if (deck) lay(x, deck, G.wood, 0.1); }, dress: (x) => { bits(x, list); hem(x, 0.9, 3.4, ['rock', 'reeds', 'mooring', null, 'driftwood', null], { keep: 0.65 }); } });
+const seamarks: Place = {
+  green: 0.15, way: { main: G.wood, half: 3.4, side: G.wood, rough: 0, edge: (s, _l, i, side, half) => { if (i % 2) s.put(i % 4 === 1 ? 'lantern' : 'mooring', side * (half + 0.1), 0, 0, { inSolid: true, ...FLAT }); } },
+  land(c) { fillAll(c, (x, z) => (c.noise(x, z, 9, 69) > 0.68 ? F.cliff : F.water)); },
+  rooms: {
+    S: skerry('Landeplatz des Lotsen', round(10), undefined, [['boat', -5, -5.4, 0.4, 1.1], ['net_rack', 2.4, -7.2, 0], ['barrel', 6, -4.6]], rect(4, 6, 0, 0, 0, 3)),
+    A: skerry('Klippe des ersten Feuers', oval(13, 11.4, 0.4), [-4.4, -5], [['stilt_hut', 4.4, -9.4, 0, 0.9, { inSolid: true }], ['firewood', -9.4, -4, 0.6], ['fish_rack', 9.4, -2.4, -0.6]], round(4.4, 4.4, 5)),
+    B: skerry('Riff der gestrandeten Boote', round(10), undefined, [['boat_wreck', -4, -5.6, 0.3], ['crate', 3, -6.6, 0.3], ['crate', 5.6, -4.4, 0.8, 0.8]]),
+    C: skerry('Untiefe des zweiten Feuers', join(round(12.6), oval(8, 7, 0, 5, 4)), [5, -6], [['ship_rib', -6, -8.6, 0.2], ['ship_rib', -9.4, -4.6, 0.5], ['mast', 0, -10.4, 0, 0.9], ['shells', -7, 4, 0, 1.2, FLAT]], round(4.4, -5, 6)),
+    E: skerry('Lager des Strandräubers', oval(14, 12.6, -0.2), [-4.6, -6.4], [['sail_tent', 5.4, -8.4, -0.2, 1.1], ['sacks', 9.8, -4.6, 0.3], ['barrel', 11, -1.6], ['anchor', -10.4, -2, 0.4], ['crate', 1.2, -10.4, 0.2]], round(4.4, 4.6, 6.4)),
+    F: skerry('Anleger der Heimkehrer', rect(12, 11, 0, 4), undefined, [['bell_frame', -6, -7.4, 0.2, 1], ['garden_bench', 0.4, -8.6, 0], ['lantern', 5, -7.6], ['cart', 8, -3, -0.5, 0.9]], rect(12, 4, 0, 0, 0, 4)),
+    G: skerry('Hütte der Netzflicker', round(8.6), undefined, [['net_rack', -4.4, -4.6, 0.2], ['table', 2.4, -5.4, -0.2], ['candles', 4.6, -3]]),
+  },
+  end(c) { yonder(c, [['sea_stack', 44, 88, 0, 1.3], ['sea_stack', 104, 104, 0, 1.4], ['sea_stack', 92, 22, 0, 1.2], ['sea_stack', 18, 28, 0, 1.5], ['buoy', 106, 46, 0, 1.2], ['buoy', 48, 72, 0, 1.1], ['boat', 146, 52, 0.5, 1.3], ['bell_tower', 142, 104, 0, 0.8]]); },
+};
+export const FREE4: Record<string, Place> = { q_sanctum_wedding: wedding, q_sanctum_organ: organ, q_sanctum_blankets: blankets, q_sanctum_wells: wells, q_sanctum_cook: cook, q_sanctum_salt: salt, q_sanctum_stars: stars, q_sanctum_seamarks: seamarks };
