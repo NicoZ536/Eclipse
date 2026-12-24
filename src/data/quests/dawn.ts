@@ -63,7 +63,7 @@ addQuest('dawn', {
   aim(w) {
     const q = questOf(w), m = memo(w), a = w.actor(m.id), n = `(${q.done}/${q.need})`, mark = q.marks[q.done]; if (!a) return { text: textOf(w)?.goal ?? 'Bringt die Verlorenen ins Licht', at: w.map.spawn };
     if (m.last) return { text: textOf(w)?.then ?? 'Beschützt den Zug', at: a }; if (m.veil) return { text: 'Reißt das Tuch von der Laterne', at: a };
-    if (m.docked) return { text: `Reißt das große Tuch herunter ${n}`, at: mark }; if (m.stop === 'far') return { text: `${nameOf(w)} wartet: Geht ins Licht ${n}`, at: a }; if (m.stop === 'foe') return { text: `Vertreibt die Gegner aus dem Licht ${n}`, at: a };
+    if (m.docked) return { text: `Reißt das große Tuch herunter ${n}`, at: mark }; if (m.stop === 'far') return { text: `${nameOf(w)} wartet: Geht zur Laterne ${n}`, at: a }; if (m.stop === 'foe') return { text: `Vertreibt die Gegner aus dem Licht ${n}`, at: a };
     const room = markRooms(w)[q.done], text = `${textOf(w)?.goal ?? 'Bringt die Verlorenen ins Licht'} ${n}`; return room && w.mem.here === room.id ? { text, at: mark } : { text, rooms: room ? [room.id] : [] };
   },
 });

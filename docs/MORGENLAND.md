@@ -72,6 +72,12 @@ Nach dem Sieg über Albrecht kann man am Portal für jedes Gebiet der Haupthandl
 Zusätzliche Tücher hängen in den Kampf- und Siegelräumen, ein Teil der Gegner sind Gegner aus dem Tal, und der Lauf hat eine Morgenaufgabe (`run.early`): ruhen lassen, Tücher
 herunterreißen oder vor dem vollen Sonnenaufgang beim Boss sein. Level wie das Gebiet, mindestens zwei unter den Helden.
 
+## Das Kapitel
+Seit dem Ausbau ist das Tal ein ganzes Kapitel wie die Gebiete der Haupthandlung: fünf Abschnitte, 16 Aufträge, eigene Auftragsart „Morgenzug“. Aufbau, Belohnungen, Messwerte
+und Prüfung stehen in `docs/befunde/kapitel-morgenland.md`, die Daten in `src/data/chapters/morningland.ts`, der Morgenzug in `src/data/quests/dawn.ts`.
+Der Schluss: Nach Albrecht setzt man sich ans Feuer zu Reesa (`vision_sunrise`). Danach läuft der Film `m_close` (`src/film/morning.ts`), dann folgt Linns Bild.
+Jede wichtige Person im Hof hat danach ein letztes Gespräch.
+
 ## Vorschlag für die Patchnotes
 Fünf Zeilen, höchstens 88 Zeichen, ohne die Geschichte zu verraten. Eintragen soll sie, wer die Etappe freigibt.
 1. Neues Gebiet: das Land im Morgen. Dort geht während eures Laufs die Sonne auf.
