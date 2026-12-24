@@ -58,7 +58,7 @@ Alle 23 Aufträge spielen auf ihrem eigenen Abschnitt.
 - Messlatte `tests/missions.shape.test.ts`: alle Abschnitte bestehen. Im eigenen Gebiet lag die größte Deckung zweier Umrisse im Entwurf bei 49 %, erlaubt sind weniger als 60 %.
 - `tests/ash.missions.test.ts` (neu): eigene Bausteine, eindeutige Raumnamen, beide Abläufe, ein Höhepunkt je Auftrag.
 - Bilder: alle 23 Karten von oben, je drei bis vier Räume aus der Spielkamera, sechs Aufträge im echten Spiel (vier quer, zwei hoch). Zeichenlast in diesen Ansichten höchstens 49 Aufrufe und 103.000 Dreiecke.
-- Bot: Jeder Auftrag wurde mindestens einmal gewonnen. Ein letzter Durchgang mit einem Startwert (Wächter) endete mit 15 Siegen und 8 Niederlagen, alle im Kampf, keiner blieb stecken.
+- Bot: Jeder Auftrag wurde im Lauf der Arbeit mindestens einmal gewonnen. Ein letzter Durchgang mit einem Startwert (Wächter) endete mit 15 Siegen und 8 Niederlagen, alle im Kampf, keiner blieb stecken.
 
 | Vergleich, gleicher Bot | alter Schauplatz | neue Karte mit Abläufen |
 |---|---|---|
@@ -72,7 +72,7 @@ Die Zahlen sind klein und sagen nur, dass nichts deutlich schwerer geworden ist.
 
 ## 4. Offen
 - **Spielzeit:** Der Bot braucht 3 bis 8 Minuten. Ob Menschen auf die vereinbarten 6 bis 12 Minuten kommen, ist nicht gemessen.
-- **Zu mehreren:** Die neuen Abläufe und Höhepunkte sind nur allein mit Begleiter gespielt. Für Gruppen gibt es noch keinen eigenen Lauf auf diesen Karten.
+- **Zu mehreren:** Zu zweit hat der Bot acht Aufträge gespielt (couriers, pay, links, fires, vents, giant, signal, urns) und alle gewonnen. Zu dritt und zu viert ist nichts gelaufen.
 - **Umzug:** Von einem Höhepunkt zieht nichts mit; er beginnt auf dem Server neu. Ausgang und Lohn hängen nicht davon ab.
 - **V8:** Dessen Zweig gab es bis zum Schluss nicht. Die allgemeine Prüfung, dass nichts ineinander steckt, steht für diese Karten noch aus. Bewusste Überschneidungen: Loren auf Gleisen, sich kreuzende Gleise in ash_pay.
 
