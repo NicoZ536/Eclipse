@@ -36,7 +36,7 @@ Figuren je Etappe, übertragen: Frostkrone 46 kB · Türen rund 60 · Jagdbrett 
 ## 3. Was geändert ist
 - **Figuren in Paketen** (`src/render/figures/packs.ts`): Titel und Zuflucht haben ihre Figuren dabei. Gegner und Bosse des Grundspiels kommen, sobald der Titel steht, die einer Etappe erst, wenn ihr Gebiet erreichbar ist. Am Feuer kommen sie voraus, sonst wartet das Ladebild darauf.
 - **Welt nach dem Titel** (`src/render/world.ts`): Umgebung, Requisiten und Effekte.
-- **Bodentexturen:** Sie entstehen vor der ersten Karte statt beim Start, die Böden der Etappen nur, wenn eine Karte sie enthält. Das war der größte Teil der längeren Startzeit; die Etappen hatten ihn um die Hälfte verlängert, auch ausgeschaltet.
+- **Bodentexturen:** Sie entstehen vor der ersten Karte statt beim Start, die Böden der Etappen nur, wenn eine Karte sie enthält. Das war beim Start der größte Brocken: hier 1,7 s, mit den Etappen 2,9 s, auch ausgeschaltet (Übersetzen in Software; eine echte Grafikkarte braucht dafür viel weniger).
 - **Helfer für Requisiten:** Er schleppte alle Figuren mit. Ohne sie 650 statt 1.299 kB.
 - **Klänge am Feuer:** nur noch für erreichbare Gebiete. Wer nur den Wald kennt, spart rund 0,85 MB.
 - **Ausgeschaltete Etappen** stehen beim Bauen fest (`tools/bau.ts`), Unerreichbares fällt weg. Ihre Regeln, Gegenstände und Effekte bleiben im Programm.
