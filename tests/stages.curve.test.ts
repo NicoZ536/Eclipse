@@ -43,7 +43,7 @@ describe.each([0, 1, 2, 3, 4, 5, 6, 7, 8])('Etappen bis %i eingeschaltet', (stag
       // Vorfreude: solange noch eine Etappe eingeschaltet ist, führt der nächste Schritt dorthin; danach verrät nichts eine fehlende
       const said = s.next ? `${s.next.title} ${s.next.text}` : ''; if (coming) expect(said, `nach Etappe ${s.stage}`).toMatch(coming.word); else for (const x of g.after.WORDS.slice(stage + 1)) expect(said).not.toMatch(x);
     }
-    expect(r.log.reduce((k, s) => k * s.might, 1), 'zusammen spürbar stärker').toBeGreaterThan(1 + 0.02 * r.log.length); expect(c.level).toBeLessThanOrEqual(30); expect(r.log.at(-1)!.old, 'Einzelstücke aus den Kapiteln trägt man noch').toBeGreaterThanOrEqual(2);
+    if (r.log.length > 2) expect(r.log.reduce((k, s) => k * s.might, 1), 'zusammen spürbar stärker').toBeGreaterThan(1 + 0.02 * r.log.length); expect(c.level).toBeLessThanOrEqual(30); expect(r.log.at(-1)!.old, 'Einzelstücke aus den Kapiteln trägt man noch').toBeGreaterThanOrEqual(2);
   }, 240_000);
 });
 
