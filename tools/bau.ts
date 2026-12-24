@@ -18,6 +18,12 @@ export function stagesFixed(want = process.env.VITE_ETAPPEN ?? ''): Plugin {
   };
 }
 
+/** Beim Entwickeln, in Tests und Werkzeugen hängt der Kartenbau fest an der Welt. Nur die gebaute Seite lässt ihn weg (sim/world/maker), dort rechnet ihn der Helfer. */
+export function makerAtHand(): Plugin {
+  const line = "import { makeLevel } from './world/maker';";
+  return { name: 'kartenbau-dabei', apply: 'serve', enforce: 'pre', transform(code, id) { if (!/\/src\/sim\/World\.ts$/.test(id)) return null; if (!code.includes(line)) throw new Error('sim/World.ts: Zeile für den Kartenbau fehlt'); return { code: code.replace(line, `${line} import './world/generator';`), map: null }; } };
+}
+
 /**
  * Die Helfer bauen nur Karten und Modelle (app/charts.worker, app/props.worker). An den Regeln hängen dort auch alle Gespräche der Bewohner, rund 40 kB, die niemand liest: Sie fallen weg.
  * Fragt der Kartenbau doch einmal danach, wirft das: Der Helfer gilt dann als ausgefallen, und der Browser baut die Karte selbst, statt still eine andere zu liefern als der Server.
