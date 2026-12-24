@@ -24,7 +24,7 @@ import { isCold, updateCold } from './cold';
 import { doorObjective, updateDoors } from './doors';
 import { updateHunts } from './hunts';
 const isMini = (id: string) => MINI_BOSS_IDS.includes(id as MiniBossId);
-import { initQuest, questAim, updateQuest } from './quests';
+import { QuestKinds, initQuest, questAim, updateQuest } from './quests';
 
 export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: number; level: number; reward: number }> = {
   wanderer: { name: 'Wanderer', hp: 1, dmg: 1, level: 0, reward: 1 }, veteran: { name: 'Veteran', hp: 1.5, dmg: 1.35, level: 6, reward: 1.5 },
@@ -182,8 +182,8 @@ function updateObjective(w: World) {
   const fight = fightsOf(w).find((f) => f.locked && !f.done);
   if (quest && !fight) { run.objective = quest.text; run.goal = quest.at ? { x: quest.at.x, z: quest.at.z } : aim.length ? point(aim.map((r) => r.id)) : null; }
   else if (w.mem.bossDown) { const portal = w.state.interactables.find((i) => i.kind === 'exit_portal'); run.objective = w.mem.firstWin === false ? t.again.leave : t.leave; run.goal = portal ? { x: portal.x, z: portal.z } : null; }
-  else if (run.bossId && !quest) { const b = w.actor(run.bossId); run.objective = `Besiege: ${b?.name ?? 'den Boss des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
-  else if (fight) { const r = roomById(w, fight.roomId)!; run.objective = fight.waves.length > 1 ? `Überlebt – Welle ${fight.wave} von ${fight.waves.length}` : 'Besiegt alle Gegner'; run.goal = { x: r.x, z: r.z }; }
+  else if (run.bossId && !quest) { const b = w.actor(run.bossId); run.objective = `Bezwingt: ${b?.name ?? 'den Boss des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
+  else if (fight) { const r = roomById(w, fight.roomId)!; const at = run.quest && QuestKinds.find(run.quest.kind)?.waves?.(w); run.objective = fight.waves.length > 1 ? `${at || 'Überlebt'}${at ? ':' : ' –'} Welle ${fight.wave} von ${fight.waves.length}` : 'Besiegt alle Gegner'; run.goal = { x: r.x, z: r.z }; }
   else if (open.length) { run.objective = `${t.seals} (${keys.length - open.length}/${keys.length})`; run.goal = point(open.map((r) => r.id)); }
   else { run.objective = t.toBoss; run.goal = boss ? point([boss.id]) : null; }
 }

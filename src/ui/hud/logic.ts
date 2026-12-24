@@ -27,7 +27,7 @@ export const goalMark = (run: Pick<RunState, 'phase' | 'goal'>, eye: { x: number
 };
 const fresh = (i: Pick<Interactable, 'data'>, me: number) => !!(i.data.news as number[] | undefined)?.includes(me);
 /** Wer etwas Neues zu erzählen hat, trägt ein Zeichen: erst wenn das Gespräch mit Reesa geführt ist, und nicht dort, wo schon die Zielmarke steht oder man gleich anspricht. */
-export const newsAt = (i: Pick<Interactable, 'x' | 'z' | 'data'>, all: readonly Pick<Interactable, 'data'>[], eye: { x: number; z: number }, me: number, /** Führt das Ziel gerade zu einem Bewohner, zeigt nur die Zielmarke dorthin */ goal?: { x: number; z: number } | null): boolean => fresh(i, me) && !(goal && all.some((o) => !!o.data.npc && (o as Partial<Interactable>).x === goal.x && (o as Partial<Interactable>).z === goal.z)) && !all.some((o) => o.data.npc === 'veyra' && fresh(o, me)) && Math.hypot(i.x - eye.x, i.z - eye.z) > 2.6;
+export const newsAt = (i: Pick<Interactable, 'x' | 'z' | 'data'>, all: readonly Pick<Interactable, 'data'>[], eye: { x: number; z: number }, me: number, /** Führt das Ziel gerade zu einem Bewohner, zeigt nur die Zielmarke dorthin */ goal?: { x: number; z: number } | null): boolean => fresh(i, me) && !(goal && i.x === goal.x && i.z === goal.z) && !(goal && all.some((o) => !!o.data.npc && (o as Partial<Interactable>).x === goal.x && (o as Partial<Interactable>).z === goal.z)) && !all.some((o) => o.data.npc === 'veyra' && fresh(o, me)) && Math.hypot(i.x - eye.x, i.z - eye.z) > 2.6;
 
 /** Stauchung waagerechter Kreise im Bild bei 55° Kameraneigung. */
 export const TILT = 0.82;
