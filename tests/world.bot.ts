@@ -72,9 +72,11 @@ function chore(w: World, h: Actor, fighting: boolean): boolean {
   const inp = w.inputs.get(h.id)!; if (inp.buttons & BTN.dodge) return true; inp.buttons &= BTN.potion; inp.mx = inp.mz = 0; if (dist(h.x, h.z, i.x, i.z) < i.radius + 1.2) { h.mem.botHold = (h.mem.botHold ?? 0) + 1; if (h.mem.botHold % 90 > 2) inp.buttons |= BTN.interact; return true; }
   const to = way(w, h, i, false) ?? way(w, h, i, true) ?? i, a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a); return true;
 }
-/** Ein Schritt des Laufbots. An Schläfern schleicht er vorbei: halber Hebel, keine Angriffe. */
+/** Ein Schritt des Laufbots. An Schläfern schleicht er vorbei: halber Hebel, keine Angriffe. Greift ihn dabei jemand Waches länger als zehn Sekunden an, wehrt er sich wie ein Mensch, auch wenn das die Schläfer weckt. */
 export function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
-  step(w, h, explore, full, back, skip, bot); const b = beatHere(w) ?? null, s = b?.id === 'sleepers' && !b.mem.awake && dist(h.x, h.z, b.room.x, b.room.z) < b.room.r + 7 ? w.inputs.get(h.id) : undefined; if (!s) return; s.mx *= 0.35; s.mz *= 0.35; s.buttons &= BTN.interact | BTN.potion;
+  step(w, h, explore, full, back, skip, bot); const b = beatHere(w) ?? null, s = b?.id === 'sleepers' && !b.mem.awake && dist(h.x, h.z, b.room.x, b.room.z) < b.room.r + 7 ? w.inputs.get(h.id) : undefined; if (!s) return;
+  if (w.state.actors.some((a) => a.team === 'foes' && !a.dead && a.mem.alert && a.mem.brain !== 'beat_sleep' && dist(a.x, a.z, h.x, h.z) < 14)) h.mem.botPressed = (h.mem.botPressed ?? 0) + 1; if (h.mem.botPressed > 600) return;
+  s.mx *= 0.35; s.mz *= 0.35; s.buttons &= BTN.interact | BTN.potion;
 }
 /** Ein Schritt des Laufbots, auch für den Dauerlauf im Browser (e2e/dauerlauf.mjs) */
 function step(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
@@ -99,7 +101,7 @@ function step(w: World, h: Actor, explore: boolean, full: boolean, back: boolean
   const key = `${t.x},${t.z}`, old = h.mem.botWp as { key: string; x: number; z: number; until: number } | undefined, wp = old && old.key === key && w.state.tick < old.until && dist(h.x, h.z, old.x, old.z) > 0.4 ? old : way(w, h, t, !thing) ?? (thing?.kind === 'quest' ? way(w, h, t, true) : null) /* Die nächste freie Stelle kann eine umstellte Nische hinter dem Ziel sein */; if (!wp) { if (near && near.kind !== 'quest' && near.kind !== 'chain_bolt') skip.add(near.id); const push = angleTo(h.x, h.z, t.x, t.z); inp.mx = Math.sin(push); inp.mz = Math.cos(push); return; } // ohne Weg drückt er wie ein Mensch Richtung Ziel
   if (wp !== old) h.mem.botWp = { key, x: wp.x, z: wp.z, until: w.state.tick + 50 };
   // Aus einer Nische neben dem Weg kennt das Raster keinen Ausgang: Wer fünf Sekunden lang nicht von der Stelle kommt, läuft kurz in eine andere Richtung.
-  const spot = h.mem.botSpot as { x: number; z: number; t: number } | undefined; if (!spot || dist(h.x, h.z, spot.x, spot.z) > 1.5) h.mem.botSpot = { x: h.x, z: h.z, t: w.state.tick }; else if (w.state.tick - spot.t > 300) { const k = Math.floor((w.state.tick - spot.t) / 60) * 2.4; inp.mx = Math.sin(k); inp.mz = Math.cos(k); return; }
+  const spot = h.mem.botSpot as { x: number; z: number; t: number } | undefined; if (!spot || dist(h.x, h.z, spot.x, spot.z) > 1.5 || w.state.tick - spot.t > 540 /* vier Sekunden Wackeln genügen; beim Schleichen käme er sonst nie wieder los */) h.mem.botSpot = { x: h.x, z: h.z, t: w.state.tick }; else if (w.state.tick - spot.t > 300) { const k = Math.floor((w.state.tick - spot.t) / 60) * 2.4; inp.mx = Math.sin(k); inp.mz = Math.cos(k); return; }
   if (Math.hypot(h.x - h.px, h.z - h.pz) < 0.02) h.mem.botJam = (h.mem.botJam ?? 0) + 1; else if (h.mem.botJam > 0 && h.mem.botJam < 20) h.mem.botJam = 0; if (h.mem.botJam > 60) h.mem.botJam = 0;
   const a = angleTo(h.x, h.z, wp.x, wp.z) + (h.mem.botJam >= 20 ? (Math.floor(w.state.tick / 90) % 2 ? 1.3 : -1.3) : 0); if (h.mem.botJam >= 20) h.mem.botJam++; inp.mx = Math.sin(a); inp.mz = Math.cos(a); inp.aimX = wp.x; inp.aimZ = wp.z;
 }
