@@ -76,6 +76,11 @@ describe('Eigenheiten', () => {
     expect(aid(make(['shade'], 'ashlands'))).toBe(1); expect(aid(make(same, 'ashlands', false))).toBe(1); const mixed = aid(make(all, 'ashlands')), alone = aid(make(same, 'ashlands')); expect(mixed).toBeLessThan(1); expect(mixed).toBeGreaterThan(0.8); expect(alone).toBeLessThan(mixed); expect(alone).toBeGreaterThan(0.5); expect(aid(make(all, 'woods'))).toBeGreaterThan(0.95);
     expect(alike(make(all, 'ashlands'))).toBe(1); expect(alike(make(same, 'ashlands'))).toBeLessThan(0.75); expect(waveBudget(make(same, 'ashlands'), 1)).toBeCloseTo(waveBudget(make(same, 'ashlands', false), 1) * alone * questScale('foes', make(same, 'ashlands').state.spec.quest, 4));
   });
+  it('Türen und Jagden: Gruppen treffen auch dort auf kleinere Trupps; in den neuen Gebieten der Etappen brauchen sie das nicht', () => {
+    const make = (list: ClassId[], region: RegionId, more: object = {}) => { const w = new World({ ...spec(region, 5), ...more }); for (const c of list) w.addPlayer(setupFor(c)); return w; }, two: ClassId[] = ['shade', 'guardian'], same: ClassId[] = ['shade', 'shade'], door = { door: { id: 'boathouse' } };
+    expect(aid(make(two, 'ashlands'))).toBe(1); expect(aid(make(['shade'], 'ashlands', door))).toBe(1); expect(aid(make(two, 'ashlands', door))).toBeLessThan(0.75); expect(aid(make(same, 'ashlands', door))).toBeLessThan(aid(make(two, 'ashlands', door)));
+    const hunt = make(two, 'ashlands'); hunt.mem.hunt = {}; expect(aid(hunt)).toBeLessThan(0.75); for (const more of [{}, door, { quest: { id: 'frost_bells', kind: 'seals', step: 'free', stage: 0, level: 27, site: 'a_haus' } }]) { const w = make(same, 'frostcrown'); Object.assign(w.state.spec, more); expect(aid(w)).toBe(1); expect(alike(w)).toBe(1); }
+  });
   it('Dunkle Stunde: Während des Kampfs am Riss steht dort kein Knopf mehr', () => {
     const { w, ps } = start('dark'), i = markThing(w, 0)!; expect(i.prompt).toBe('Riss schließen'); QUEST_USE.dark!.use(w, i, ps[0]!); run(w, 0.5); expect(i.state).toBe(1); expect(i.prompt).toBe('');
   });

@@ -1,7 +1,7 @@
 /**
  * Misst die acht Etappen mit 1, 2, 3 und 4 Bots, mit zweimal und mit viermal derselben Klasse. Die Helden haben Kapitel und Etappen wirklich gespielt (tests/stages.heroes.ts, HEROES=ordner); ohne sie treten durchschnittliche an.
  * Von Hand: `VITE_ETAPPEN=alle HEROES=ordner N=12 PART=1/4 CASE=gebiet,jagd ONLY=frostcrown SIZE=1,4,same npx vite-node tests/stages.groups.ts >> messung.csv`; danach `node tests/quests.groups.sum.mjs messung.csv [gebiet|klasse]`.
- * CASE: gebiet · kette · morgen (Wanderer) · jagd, tuer (ganze Läufe in alten Gebieten) · hauptmann, waerter (nur der Kampf). GRADE=nightmare gilt für die vier letzten, `GEAR=0.8` schwächt alle Helden.
+ * CASE: gebiet · auftrag · kette · morgen (Wanderer) · jagd, tuer (ganze Läufe in alten Gebieten) · hauptmann, waerter (nur der Kampf). GRADE=nightmare gilt für die vier letzten, `GEAR=0.8` schwächt alle Helden.
  * Dieselben Spalten wie quests.groups.ts, dazu Leben, das je Kopf und Minute verloren geht.
  */
 import './helpers';
@@ -11,6 +11,7 @@ import { CAPTAIN_IDS, CLASS_IDS, DOOR_IDS, type CaptainId, type ClassId, type Di
 import type { Actor, PlayerSetup, SimEvent } from '../src/contracts/sim';
 import { CAPTAINS } from '../src/data/hunts/captains';
 import { DOORS } from '../src/data/doors';
+import { CHAPTERS, questsOf } from '../src/data/chapters';
 import { usePace } from '../src/data/pace';
 import { EARLY_REGIONS, FROST } from '../src/data/stages';
 import { InteractableHandlers, Regions } from '../src/sim/registry';
@@ -44,7 +45,7 @@ const xpOf = (w: World, ps: Actor[]) => Math.round(ps.reduce((a, p) => a + w.loo
 /** Summe der Treffer auf Helden in Vielfachen ihres Lebens */
 const pain = (w: World, ev: readonly SimEvent[]) => { let s = 0; for (const e of ev) if (e.type === 'hit' && e.amount > 0) { const p = w.actor(e.dstId); if (p?.kind === 'player') s += e.amount / p.stats.maxHp; } return s; };
 
-type Extra = Pick<Parameters<typeof playRun>[0], 'door' | 'difficulty' | 'full'>;
+type Extra = Pick<Parameters<typeof playRun>[0], 'door' | 'difficulty' | 'full' | 'quest'>;
 function region(id: RegionId, stage: number, who: ClassId[], k: number, extra: Extra = {}, board?: { hunt: CaptainId }, ok: (w: World) => boolean = () => true): Row {
   let hurt = 0; const r = playRun({ region: id, seed: 1000 + k * 37, setups: crew(who, k, stage).map((s) => ({ ...s, ...(board ? { board } : {}) })), companion: mateOf(who[0]!), maxMin: 40, bot: { rules: true, stages: stage === 2 || stage === 3 }, ...extra, watch: (w, _p, ev) => { hurt += pain(w, ev); } });
   return { phase: r.phase === 'victory' && !ok(r.w) ? 'verpasst' : r.phase, minutes: r.minutes, done: `${r.rooms}@${r.bossAt}`, downs: r.downs, stuck: r.stuck, xp: mean(r.xps), hurt: hurt / who.length / Math.max(0.1, r.minutes) };
@@ -80,7 +81,10 @@ function door(id: DoorId, who: ClassId[], k: number): Row {
 function chain(home: number, who: ClassId[], k: number): Row { let hurt = 0; const r = climb({ setups: crew(who, k, 5), companion: mateOf(who[0]!), home, seed: 1000 + k * 37, maxMin: 40, watch: (w, ev) => { hurt += pain(w, ev); } }); return { phase: r.height >= home ? 'victory' : r.phase, minutes: r.minutes, done: String(r.height), downs: r.downs, stuck: r.stuck, xp: 0, hurt: hurt / who.length / Math.max(0.1, r.minutes) }; }
 
 type Job = [string, (who: ClassId[], k: number) => Row]; const said = (w: World, flag: string) => storyOf(w, w.players[0]!.id).has(flag);
+/** Aufträge der Kapitel nach dem Ende: Schritte der Geschichte, freie und der Boss */
+const orders = REGIONS.flatMap(([r, stage]) => { const c = CHAPTERS[r]; return c ? questsOf(c).map((t): Job => [t.id, (who, k) => { const at = c.stages.findIndex((s) => s.story === t), level = at >= 0 ? c.stages[at]!.level : t === c.boss ? c.bossLevel : c.stages[k % c.stages.length]!.level; return region(r, stage, who, k, { quest: { id: t.id, kind: t.kind, step: t === c.boss ? 'boss' : at >= 0 ? 'story' : 'free', stage: Math.max(0, at), level, site: t.sites[k % t.sites.length]!, ...(t.foe ? { foe: t.foe } : {}) } }); }]) : []; });
 const JOBS: Record<string, Job[]> = {
+  auftrag: orders,
   gebiet: REGIONS.map(([r, stage]): Job => [r, (who, k) => region(r, stage, who, k)]), kette: [10, 20].map((h): Job => [`bis${h}`, (who, k) => chain(h, who, k)]), morgen: EARLY_REGIONS.map((r): Job => [r, (who, k) => early(r, who, k)]),
   jagd: CAPTAIN_IDS.map((c): Job => [c, (who, k) => region(CAPTAINS[c].region, 3, who, k, { difficulty: grade, full: true }, { hunt: c }, (w) => !!w.state.run.hunted)]),
   tuer: DOOR_IDS.map((d): Job => [d, (who, k) => region(DOORS[d].region, 2, who, k, { difficulty: grade, full: true, door: { id: d } }, undefined, (w) => said(w, `door_${d}`))]),

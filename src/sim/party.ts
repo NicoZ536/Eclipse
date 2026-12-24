@@ -2,6 +2,7 @@ import type { Actor } from '../contracts/sim';
 import type { World } from './World';
 import { dist2 } from '../core/math';
 import { pace } from '../data/pace';
+import { GRIT } from '../data/stages';
 import { Regions } from './registry';
 
 /** Skalierung nach Gruppengröße: einzige Quelle für alles, was von der Zahl der Spieler abhängt. Regeln in docs/SERVER.md, Abschnitt 3. */
@@ -37,8 +38,8 @@ export const partyOf = (w: World): PartyScale => partyScale(w.players.length);
 const EASE = [0, 0.36, 0.28, 0.14]; /** Weiterer Nachlass, wenn sich Klassen wiederholen: Dann fehlen Schutz, Heilung oder Reichweite. */ const ALIKE = 0.46;
 /** Läufe mit vereister Tür oder Jagd: alte Gebiete, aber lange Wege und meist auf Albtraum. Zu dritt und zu viert reicht dort weniger. */ const EASE_ERRAND = [0, 0.36, 0.14, 0.07], ALIKE_ERRAND = 0.3;
 const errand = (w: World) => !w.state.spec.quest && !!(w.state.spec.door || w.mem.hunt);
-/** Wo Gruppen Ausgleich bekommen. In den neuen Gebieten der Etappen halten sie ohne Hilfe mit, übrige freie Expeditionen bleiben, wie sie waren. */
-const helped = (w: World) => !!w.state.spec.quest || errand(w);
+/** Wo Gruppen Ausgleich bekommen: in Aufträgen, an Türen und auf Jagden. In den neuen Gebieten der Etappen halten sie ohne Hilfe mit, übrige freie Expeditionen bleiben, wie sie waren. */
+const helped = (w: World) => !GRIT[w.state.spec.regionId] && (!!w.state.spec.quest || errand(w));
 /** Faktor auf die Truppenstärke aller Kämpfe, wo es Ausgleich gibt */
 export function aid(w: World): number {
   const n = Math.max(1, Math.min(4, w.players.length)); if (n < 2 || !helped(w)) return 1; return (1 - (errand(w) ? EASE_ERRAND : EASE)[n - 1]! * lateness(w)) * alike(w);
