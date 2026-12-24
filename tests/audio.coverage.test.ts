@@ -72,18 +72,18 @@ describe('Talente und Fundstücke', () => {
   it('geladen wird nur, was die Figur trägt und ihr Begleiter kann', () => {
     const me: any = { kind: 'player', setup: { effects: [{ id: 'lg_void_heart', value: 1 }] } }; expect(giftSounds(me, [])).toEqual(['wk_pull_loop', 'ar_rift_shut']); expect(giftSounds(undefined, [{ kind: 'companion', defId: 'c_hunter' } as any])).toEqual(expect.arrayContaining(['co_mark', 'co_trap_set', 'co_trap_snap'])); expect(giftSounds(undefined, [])).toEqual([]);
   });
-  it('jedes Einzelstück mit eigenem Fundort, das etwas zeigt, klingt', () => { const l = rows.filter((r) => r.kind === 'Wirkung' && /^(lg|set)_/.test(r.name) && !r.heard.length && r.quiet !== 'reine Zahl, nichts zu sehen'); expect(l.map((r) => r.name)).toMatchInlineSnapshot(`
+  it('jedes Einzelstück mit eigenem Fundort, das etwas zeigt, klingt', () => { const l = rows.filter((r) => r.kind === 'Wirkung' && /^(lg|set)_/.test(r.name) && !r.heard.length && r.quiet !== 'reine Zahl, nichts zu sehen'); /* Die Anmeldereihenfolge der Module sagt nichts aus, darum sortiert */ expect(l.map((r) => r.name).sort()).toMatchInlineSnapshot(`
     [
-      "set_moonless_hunt_4",
-      "lg_winters_grip",
+      "lg_bramble_mail",
+      "lg_hare_leap",
+      "lg_root_grip",
       "lg_second_moon",
       "lg_smoke_mirror",
-      "lg_bramble_mail",
-      "lg_root_grip",
-      "lg_hare_leap",
       "lg_white_heart",
+      "lg_winters_grip",
       "set_drowned_prayers_2",
       "set_drowned_prayers_4",
+      "set_moonless_hunt_4",
     ]
   `); });
   it('Wasserstoß: vom Fund klingt er, vom Orakel nicht noch einmal', () => {
