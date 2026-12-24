@@ -83,6 +83,9 @@ const still = (save) => ({ chapter: { stage: save.stage, free: save.free, have: 
 /** Reißt die Leitung und lädt neu; die Welt läuft derweil weiter */
 async function rejoin(x, region, n) { const own = (await view(x)).me; await x.p.goto('about:blank'); await soon(`${x.name} fehlt`, async () => (await act({ do: 'quest' })).players.some((q) => q.name === x.name && q.away)); await d.visit(x.p, '&kapitel'); await inside(x.p, region, n); assert.equal((await view(x)).me, own, 'dieselbe Figur'); }
 
+/** Nach einem Fehlschlag steht jemand noch mitten in einer Mission und hat Ungesichertes. Ohne Aufräumen stünde es gegen den nächsten Probestand: Das Spiel fragte zu Recht, welcher gilt, und alle weiteren Fälle fielen mit durch. */
+const clear = async (x) => { await x.p.evaluate(() => { const a = window.__app; a.quitToTitle(); a.social.leaveParty(); }); await until(x.p, () => window.__app.account.state.sync === 'saved' && !window.__app.account.state.choice, null, 30_000).catch(() => x.p.evaluate(() => window.__app.account.choose('server'))); };
+
 // ------------------------------------------------------------ Fälle
 const CASE = {
   async spaet(id) {
@@ -111,6 +114,6 @@ try {
   const jobs = only.flatMap((id) => falls.map((f) => [f, id])).filter((_, i) => i % parts === part - 1);
   for (const [f, id] of jobs) {
     const from = Date.now(); try { await CASE[f](id); assert.deepEqual(d.errors, []); for (const x of people) if (x) assert.deepEqual(await x.p.evaluate(() => window.__sorry ?? []), [], 'Absagen'); ok(`${f} ${id} (${QUEST_KIND[questText(id).kind].name}) ${Math.round((Date.now() - from) / 1000)} s`); }
-    catch (e) { code = 1; findings.push(`${f} ${id}: ${e.message}`); console.error('✗', f, id, e.message.slice(0, 1800)); if (e.stack && !/Zeitlimit|Assertion/.test(e.stack)) console.error(e.stack.split('\n').slice(1, 4).join('\n')); await d.report().catch(() => {}); if (shots) for (const x of people) await x?.p.screenshot({ path: `${shots}/fehler-${f}-${id}-${x.name}.png`, timeout: 8000 }).catch(() => {}); d.errors.length = 0; await act({ do: 'end', victory: false }).catch(() => {}); await wait(5000); }
+    catch (e) { code = 1; findings.push(`${f} ${id}: ${e.message}`); console.error('✗', f, id, e.message.slice(0, 1800)); if (e.stack && !/Zeitlimit|Assertion/.test(e.stack)) console.error(e.stack.split('\n').slice(1, 4).join('\n')); await d.report().catch(() => {}); if (shots) for (const x of people) await x?.p.screenshot({ path: `${shots}/fehler-${f}-${id}-${x.name}.png`, timeout: 8000 }).catch(() => {}); d.errors.length = 0; await act({ do: 'end', victory: false }).catch(() => {}); await wait(5000); for (const x of people) if (x) await clear(x).catch(() => {}); }
   }
 } catch (e) { code = 1; console.error('✗', e); } finally { console.log(findings.length ? `Befunde:\n${findings.map((x) => x.slice(0, 400)).join('\n')}` : 'Keine Befunde'); await browser.close().catch(() => {}); await g.close(); await vite.close(); process.exit(code); }
