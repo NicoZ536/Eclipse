@@ -7,7 +7,7 @@ import { h, setAlpha, setFlag, setPlace, setStyle, setText, setVar } from '../co
 import { memberFor } from '../core/party';
 import { icon } from '../icons/icon';
 import { alive, bodyBox, keyFor, lerpX, lerpZ, type HudFrame, type HudPart } from '../hud/frame';
-import { besideBody, type Rect, type Spot } from '../hud/space';
+import { besideBody, cling, type Rect, type Spot } from '../hud/space';
 import type { Point } from '../hud/project';
 import { chatOn, hasListeners, isMine, shorten, showsLine } from './logic';
 import { className, nameColor } from './parts';
@@ -29,7 +29,7 @@ export class Seats {
 /** Wer zuerst einen Platz für seinen Namen bekommt: der Ansprechbare, die Gruppe, Freunde, dann die Nächsten. */
 export const nameRank = (v: Pick<Visitor, 'id' | 'inParty' | 'friend'>, near: string | undefined, d: number) => (v.id === near ? 0 : v.inParty ? 100 : v.friend ? 200 : 300) + Math.min(99, Math.round(d / 2) * 2);
 
-interface Tag { el: HTMLElement; name: HTMLElement; sub: HTMLElement; w: number; h: number; x: number; y: number; key: string; shown: number; rank: number; seat: Seat }
+interface Tag { el: HTMLElement; name: HTMLElement; sub: HTMLElement; w: number; h: number; /** Abstand zum Kopf: Nur das Ausweichen gleitet, der Name selbst klebt an der Figur */ x: number; y: number; key: string; shown: number; rank: number; seat: Seat }
 export class VisitorNames implements HudPart {
   readonly el = h('div.soc-names', { 'aria-hidden': 'true' }); private tags = new Map<string, Tag>(); private o: Spot = { x: 0, y: 0 }; private q: Point = { x: 0, y: 0, visible: false }; private order: Tag[] = [];
   constructor(private ui: Ui, private seats: Seats) {}
@@ -45,12 +45,12 @@ export class VisitorNames implements HudPart {
     order.sort((a, b) => a.rank - b.rank); for (const t of order) if (!t.w) { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight + 2; }
     for (const t of order) {
       f.cam.at(t.seat.x, HEAD, t.seat.z, q); const far = t.rank >= 300 && Math.hypot(t.seat.x - f.eye.x, t.seat.z - f.eye.z) > FAR; o.x = q.x; o.y = q.y; const free = q.visible && !far && f.space.fit(o, t.w, t.h, t.rank < 300 ? 54 : 26, true); if (free) f.space.claim(o.x, o.y, t.w, t.h);
-      const k = Number.isNaN(t.x) || t.shown <= 0 ? 1 : 1 - Math.exp(-f.dt * 14); if (free) { t.x = k === 1 ? o.x : t.x + (o.x - t.x) * k; t.y = k === 1 ? o.y : t.y + (o.y - t.y) * k; } t.shown = Math.max(0, Math.min(1, t.shown + (free ? f.dt : -f.dt) * 6)); setAlpha(t.el, t.shown); setStyle(t.el, 'display', t.shown > 0 ? '' : 'none'); if (t.shown > 0) setPlace(t.el, t.x, t.y, ' translate(-50%,-100%)');
+      const k = Number.isNaN(t.x) || t.shown <= 0 ? 1 : 1 - Math.exp(-f.dt * 14); if (free) cling(t, o, q.x, q.y, k); t.shown = Math.max(0, Math.min(1, t.shown + (free ? f.dt : -f.dt) * 6)); setAlpha(t.el, t.shown); setStyle(t.el, 'display', t.shown > 0 ? '' : 'none'); if (t.shown > 0) setPlace(t.el, q.x + t.x, q.y + t.y, ' translate(-50%,-100%)');
     }
   }
 }
 
-interface Bubble { el: HTMLElement; who: string; t: number; w: number; h: number; x: number; y: number; side: number }
+interface Bubble { el: HTMLElement; who: string; t: number; w: number; h: number; /** Abstand zur Figur, wie beim Namen */ x: number; y: number; side: number }
 export class SpeechBubbles implements HudPart {
   readonly el = h('div.soc-says', { 'aria-hidden': 'true' }); private list: Bubble[] = []; private o: Spot = { x: 0, y: 0 }; private off: () => void; private q: Point = { x: 0, y: 0, visible: false }; private waiting: ChatLine[] = [];
   constructor(private ui: Ui, private seats: Seats) { this.off = ui.app.social.on('line', (l) => { if (l.ch !== 'friend') this.waiting.push(l); if (this.waiting.length > 6) this.waiting.shift(); }); }
@@ -70,7 +70,7 @@ export class SpeechBubbles implements HudPart {
     for (const l of this.waiting.splice(0)) this.say(l, f); const { o } = this, { space } = f, mark = space.used, put: Rect[] = [];
     for (const b of this.list) {
       if (b.t <= 0) continue; b.t -= f.dt; const at = b.t > 0 ? this.spot(f, b.who) : null; if (!at) { b.t = 0; setStyle(b.el, 'display', 'none'); continue; }
-      const side = besideBody(space, o, at, b.w, b.h, b.side), k = Number.isNaN(b.x) || side !== b.side ? 1 : 1 - Math.exp(-f.dt * 16); if (side >= 0) { b.x = k === 1 ? o.x : b.x + (o.x - b.x) * k; b.y = k === 1 ? o.y : b.y + (o.y - b.y) * k; b.side = side; space.claim(b.x, b.y, b.w, b.h); put.push({ x0: b.x, y0: b.y, x1: b.w, y1: b.h }); setPlace(b.el, b.x, b.y, ' translate(-50%,-100%)'); setFlag(b.el, 'away', side > 0); }
+      const side = besideBody(space, o, at, b.w, b.h, b.side), k = Number.isNaN(b.x) || side !== b.side ? 1 : 1 - Math.exp(-f.dt * 16); if (side >= 0) { cling(b, o, at.x, at.y, k); b.side = side; const x = at.x + b.x, y = at.y + b.y; space.claim(x, y, b.w, b.h); put.push({ x0: x, y0: y, x1: b.w, y1: b.h }); setPlace(b.el, x, y, ' translate(-50%,-100%)'); setFlag(b.el, 'away', side > 0); }
       setAlpha(b.el, side < 0 ? 0 : Math.min(1, b.t / 0.3));
     }
     space.used = mark; for (const r of put) space.hold(r.x0, r.y0, r.x1, r.y1);

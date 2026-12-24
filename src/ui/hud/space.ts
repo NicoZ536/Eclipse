@@ -152,3 +152,11 @@ export function besideBody(s: Space, o: Spot, b: Body, w: number, h: number, las
   }
   if (best >= 0) { o.x = bx; o.y = by; } return best;
 }
+
+/**
+ * Hält eine Beschriftung an ihrer Figur: `c` ist der Abstand zum Bezugspunkt (ax, ay). Nur dieser Abstand gleitet, wenn der Platz `o` ausweicht;
+ * Bewegung der Figur und der Kamera macht die Beschriftung sofort mit. Früher glitt der Ort selbst und hinkte allem nach.
+ */
+export function cling(c: Spot, o: Spot, ax: number, ay: number, k: number) {
+  const dx = o.x - ax, dy = o.y - ay; if (k >= 1 || Number.isNaN(c.x)) { c.x = dx; c.y = dy; } else { c.x += (dx - c.x) * k; c.y += (dy - c.y) * k; }
+}

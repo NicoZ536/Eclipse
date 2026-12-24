@@ -6,7 +6,7 @@ import { setupFor, spec } from './helpers';
 import type { Member } from '../src/ui/core/party';
 import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseNotches, projectXp, finaleLines, goalMark, newsAt, rumoured, scripted, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
 import { Projector } from '../src/ui/hud/project';
-import { Space, aside, besideBody, labelAbove, titleFits, underBars } from '../src/ui/hud/space';
+import { Space, aside, besideBody, labelAbove, titleFits, underBars, cling } from '../src/ui/hud/space';
 import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
 import { TEXT as HINT_TEXT } from '../src/ui/hud/hinttext';
 import { traceContours, walkField } from '../src/ui/hud/contour';
@@ -293,5 +293,13 @@ describe('HUD: Hinweise in Worten', () => {
     const now = { side: 'links', thing: 'Hebel', hold: true, near: false, who: '', shield: false };
     for (const [id, [say]] of Object.entries(HINT_TEXT)) for (const who of ['', 'Nyx']) { const line = say((a) => `[${a}]`, '[WASD]', { ...now, who }).join(''); expect(line, id).not.toMatch(/halte \[\w+\]$/i); }
     expect(HINT_TEXT.revive[0]((a) => `[${a}]`, '', now).join('')).toBe('Dein Gefährte liegt am Boden. Geh hin und halte [interact] gedrückt');
+  });
+});
+
+describe('Beschriftung an einer Figur', () => {
+  it('macht jede Bewegung sofort mit, nur das Ausweichen gleitet', () => {
+    const c = { x: NaN, y: NaN }; let ax = 100, ay = 200; cling(c, { x: ax, y: ay }, ax, ay, 1);
+    for (let i = 0; i < 30; i++) { ax += 9; ay -= 4; cling(c, { x: ax, y: ay }, ax, ay, 0.2); expect(ax + c.x).toBeCloseTo(ax, 6); expect(ay + c.y).toBeCloseTo(ay, 6); }
+    cling(c, { x: ax + 40, y: ay }, ax, ay, 0.2); expect(c.x).toBeCloseTo(8, 6); for (let i = 0; i < 60; i++) cling(c, { x: ax + 40, y: ay }, ax, ay, 0.2); expect(c.x).toBeCloseTo(40, 2);
   });
 });
