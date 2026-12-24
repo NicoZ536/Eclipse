@@ -18,4 +18,4 @@ for y, (t, f) in enumerate(rows):
     for x, p in enumerate(f):
         q = Image.open(p); w, h = q.size; k = min(w / W, h / H) * 0.86; cw, ch = W * k, H * k; cx, cy = w * 0.47, h * 0.45; s.paste(q.crop((int(cx - cw / 2), int(cy - ch / 2), int(cx + cw / 2), int(cy + ch / 2))).resize((W, H)), (x * W, y * H))
     ImageDraw.Draw(s).text((5, y * H + 4), t, fill=(255, 240, 200), stroke_width=2, stroke_fill=(20, 12, 30))
-s.save(out, quality=84)
+s.save(out, quality=72, optimize=True, progressive=True)
