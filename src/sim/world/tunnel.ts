@@ -17,7 +17,7 @@ import { addEvent, eventDef } from './events/registry';
 export interface Carry { hp: number; potions: number; boons: BoonRef[]; fx: { id: string; value: number }[]; soles?: number }
 export const takeCarry = (w: World, a: Actor): Carry => ({ hp: a.downed || a.dead ? 0.4 : Math.max(0.4, a.hp / a.stats.maxHp), potions: a.potions, boons: structuredClone(w.state.run.boons[a.id] ?? []), fx: structuredClone(a.mem.runFx ?? []), ...(a.mem.softSoles ? { soles: a.mem.softSoles as number } : {}) });
 export function giveCarry(w: World, a: Actor, c: Carry) {
-  w.state.run.boons[a.id] = structuredClone(c.boons); for (const e of c.fx) runEffect(w, a, e.id as RunEffectId, e.value); recomputeStats(w, a); a.potions = Math.max(a.potions, c.potions); a.hp = Math.max(1, a.stats.maxHp * c.hp); if (c.soles) a.mem.softSoles = c.soles;
+  w.state.run.boons[a.id] = structuredClone(c.boons); for (const e of c.fx) runEffect(w, a, e.id as RunEffectId, e.value); recomputeStats(w, a); a.potions = Math.max(a.potions, c.potions); a.hp = Math.max(1, a.stats.maxHp * c.hp); if (c.soles) a.mem.softSoles = c.soles; a.mem.fed = true; /* gegessen wurde vor dem ersten Gebiet, die Wirkung steckt in `fx` */
 }
 /** Kann, wer diese Geschichte erlebt hat, durch einen Gang von `from` nach `to` gekommen sein? */
 export const mayPass = (story: readonly string[], from: RegionId, to: RegionId): boolean => { const boss = Regions.find(to)?.boss, seen = Regions.find(from)?.boss; return tunnelsFrom(from).includes(to) && [TUNNEL_FLAG, `boss_${boss}`, `boss_${seen}`].every((f) => story.includes(f)); };

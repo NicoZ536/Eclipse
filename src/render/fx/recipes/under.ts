@@ -8,9 +8,10 @@ import { rnd, TAU, type Stage } from './util';
 
 type FxEv = Extract<SimEvent, { type: 'fx' }>;
 type Draw = (st: Stage, e: FxEv) => void;
-const sin = Math.sin, cos = Math.cos, GOLD = '#ffd58a', ERDE: Tone = ['#a07650', '#4a3222'], BLECH: Tone = ['#c4c2b8', '#54524c'], PAPIER: Tone = ['#f0e2bc', '#a8946a'], SIEGEL: Tone = ['#b8443a', '#4c1a18'];
+const sin = Math.sin, cos = Math.cos, GOLD = '#ffd58a';
+export const ERDE: Tone = ['#a07650', '#4a3222'], BLECH: Tone = ['#c4c2b8', '#54524c'], PAPIER: Tone = ['#f0e2bc', '#a8946a'], SIEGEL: Tone = ['#b8443a', '#4c1a18'];
 /** Schallbögen in Blickrichtung oder rundum */
-const waves = (st: Stage, x: number, y: number, z: number, n: number, size: number, color: string) => { for (let i = 0; i < n; i++) st.k.emit({ sprite: SPR.ring, n: 1, x, y, z, delay: i * 0.09, life: 0.4, size: size * 0.4, grow: 2.6, color, hdr: 1.1, alpha: 0.65, keep: true }); };
+export const waves = (st: Stage, x: number, y: number, z: number, n: number, size: number, color: string) => { for (let i = 0; i < n; i++) st.k.emit({ sprite: SPR.ring, n: 1, x, y, z, delay: i * 0.09, life: 0.4, size: size * 0.4, grow: 2.6, color, hdr: 1.1, alpha: 0.65, keep: true }); };
 
 export const UNDER_FX: Record<string, Draw> = {
   chime_ring(st, e) { const k = st.k; peal(k, e.x, 1.6, e.z, e.r, 4, GOLD); k.emit({ sprite: SPR.star, n: 7, x: e.x, y: 1.5, z: e.z, r: 0.5, speed: [0.6, 1.8], up: [0.2, 1.2], drag: 1.4, life: [0.5, 0.9], size: [0.14, 0.3], color: '#ffe6a8', color2: '#c98a3a', hdr: 1.9, spin: 1 }); cloud(k, e.x, e.z, 3, 0.45, STAUB, { y: 1.9, up: 0.1 }); st.light(e.x, 1.7, e.z, GOLD, 14, 7, 0.35); },

@@ -1,4 +1,5 @@
 /** Archivbestand: Aufzeichnungen einsammeln, Worte für Synergien, Bestiarium. Ohne DOM. */
+import { knownRegions, regionKnown } from '../../../meta/aside';
 import { DOORS, DOORS_READY } from '../../../data/doors';
 import { CAPTAINS, boardOpen, captainsOf } from '../../../data/hunts/captains';
 import { CHAIN_READY, HUNTS_READY } from '../../../data/stages';
@@ -47,7 +48,7 @@ export const hasFound = (p: ProfileSave, id: string) => p.story.lore.includes(id
 export interface LoreGroup { region: RegionId | null; name: string; found: LorePage[]; total: number }
 /** Nach Regionen geordnet. Funde aus alten Spielständen, deren Text es nicht mehr gibt, fallen still weg. */
 export function loreGroups(p: ProfileSave, pages: LorePage[] = loreShelf()): LoreGroup[] {
-  const groups: LoreGroup[] = ['hub' as const, ...EXPEDITION_REGIONS, null].map((r) => { const of = pages.filter((x) => x.region === r); return { region: r, name: r ? Regions.find(r)?.name ?? r : 'Verstreute Blätter', found: of.filter((x) => hasFound(p, x.id)), total: of.length }; });
+  const groups: LoreGroup[] = ['hub' as const, ...EXPEDITION_REGIONS.filter((r) => regionKnown(p, r) || pages.some((x) => x.region === r && hasFound(p, x.id))), null].map((r) => { const of = pages.filter((x) => x.region === r); return { region: r, name: r ? Regions.find(r)?.name ?? r : 'Verstreute Blätter', found: of.filter((x) => hasFound(p, x.id)), total: of.length }; });
   return groups.filter((g) => g.total);
 }
 
@@ -85,7 +86,7 @@ const homeOf = (id: string): RegionId | undefined => (DOORS_READY ? Object.value
 export function bestiary(p: ProfileSave, live: boolean = CHAPTERS_LIVE): Beast[] {
   const order: Rank[] = ['common', 'mid', 'boss'], tales = new Map(midbossCodex(p.story.flags).map((t) => [t.id as string, t]));
   return Enemies.all().filter((d) => d.family !== 'dummy' && (live || !d.midboss)).map((def): Beast => {
-    const regions = def.midboss ? [def.midboss.region] : EXPEDITION_REGIONS.filter((r) => homeOf(def.id) === r || inCamp(r, def.id) || livesIn(r, def.id)), tale = def.midboss && tales.get(def.midboss.id);
+    const regions = def.midboss ? [def.midboss.region].filter((r) => regionKnown(p, r)) : knownRegions(p).filter((r) => homeOf(def.id) === r || inCamp(r, def.id) || livesIn(r, def.id)), tale = def.midboss && tales.get(def.midboss.id);
     return { def, regions, rank: rankOf(def), tale, known: tale ? tale.met : def.boss ? !!p.story.bosses[def.boss.id] || !!p.story.flags[`boss_${def.boss.id}`] : (!hired(def.id) || boardOpen((f) => !!p.story.flags[f])) && regions.some((r) => p.story.unlockedRegions.includes(r)) };
   }).filter((b) => b.regions.length).sort((a, b) => order.indexOf(a.rank) - order.indexOf(b.rank) || EXPEDITION_REGIONS.indexOf(a.regions[0]!) - EXPEDITION_REGIONS.indexOf(b.regions[0]!));
 }

@@ -1,6 +1,6 @@
 # Etappe 3: Das Jagdbrett, Prüfung
 
-Zweig `claude/eclipse-l-pruefung`, Grundlage `claude/eclipse-j-inhalte` (Stand `f9899fcf`). Gespielt mit Kapiteln und `VITE_ETAPPEN=3`, Held Level 22 bis 23 mit erspielter Ausrüstung: fünf Kapitel und Winterburg geschafft, Jorid gerade befreit. Die Etappe bleibt ausgeschaltet.
+Zweig `claude/eclipse-l-pruefung`, Grundlage `claude/eclipse-j-inhalte` (gespielt auf `f9899fcf`, danach `9805c1a4` eingemischt). Gespielt mit Kapiteln und `VITE_ETAPPEN=3`, Held Level 22 bis 23 mit erspielter Ausrüstung: fünf Kapitel und Winterburg geschafft, Jorid gerade befreit. Die Etappe bleibt ausgeschaltet.
 
 ## Ergebnis
 | Punkt | Ergebnis |
@@ -17,7 +17,7 @@ Nicht gespielt, nur simuliert: Gerlind, Baldur, Imke, Bodo, Selma und Ottmar. Vo
 1. **Nach Jorids Rettung schickte das Ziel in die falsche Richtung:** „Geht durch das Portal und besiegt die Bosse noch einmal.“ Von Jorid und dem Brett kein Wort. Jetzt nacheinander: „Sprecht mit Jorid, sie weiß etwas Neues“, „Wählt am Jagdbrett einen Hauptmann aus“, „Geht durch das Portal in die Verlorenen Wälder und jagt Rurik“.
 2. **Der Wegweiser nannte verschlossene Gebiete.** Mit allen Etappen schickte er nach der Winterburg in die Unterstadt oder die Kette hinauf, obwohl beide noch zu waren. Betrifft auch Etappe 5 bis 8.
 3. **Das Portal kannte die Jagd nicht** und schlug immer das neueste Gebiet vor. Jetzt ist das Gebiet der Jagd vorgewählt, trägt auf der Karte „Eure Jagd“ (oder „Euer Auftrag“) und nennt beides im Blatt daneben.
-4. **Die Auftragsliste am Brett hatte keine Gestaltung mehr.** Beim Umbau der Gebäude waren ihre Stilregeln weggefallen, Titel und Namen klebten aneinander. Ein Test prüft jetzt, dass jede eigene Klasse der Seite eine Regel hat.
+4. **Die Auftragsliste am Brett hatte keine Gestaltung mehr.** Beim Umbau der Gebäude waren ihre Stilregeln weggefallen, Titel und Namen klebten aneinander. Inzwischen hat Zweig `q-stationen` das Brett neu gebaut; dessen Fassung gilt, geblieben ist mein Test, dass jede eigene Klasse der Seite eine Regel hat.
 5. **Auf der großen Karte fehlte das Jagdziel.** Jetzt stehen dort Ziel, Stand von Jagd und Auftrag, gesehene Spuren und Fundstücke, samt Legende.
 6. **„Das Lager ist ganz in der Nähe“ stimmte nicht:** Es lag im Test 40 bis 180 m entfernt, oft am anderen Ende. Die zweite Spur liegt jetzt im nächsten Raum vor dem Lager, und der Weg dorthin führt nie durchs Lager. Vorher standen in 5 von 22 Läufen Helden mitten im Kampf, bevor sie die Spur kannten.
 7. **Jorids Rat erschien zugleich mit der Spur** und war kaum zu lesen. Jetzt kommt er 4,5 s später. Wer keine Spuren liest, hört ihn kurz nach dem Auftritt.

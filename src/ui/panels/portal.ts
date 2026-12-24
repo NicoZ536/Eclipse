@@ -1,4 +1,5 @@
 /** Portal: Die Reisekarte füllt das Fenster, das Blatt daneben (hochkant darunter) nennt das gewählte Gebiet, seine Aufträge und den Aufbruch. */
+import { regionKnown } from '../../meta/aside';
 import { DIFFICULTY_IDS, REGION_RESOURCE, RESOURCE_NAME, type DifficultyId, type RegionId } from '../../contracts/ids';
 import { dayOf, LEG } from '../../data/chain';
 import { climbOf } from '../../meta/climb';
@@ -27,10 +28,11 @@ import { portrait, portraitUrl } from './stations/portrait';
 import { sheetHead, stationView, type Sheet, type StageView } from './stations/stage';
 
 type Goal = Exclude<RegionId, 'hub'>;
-const GOALS = PLACES.slice(1) as Goal[];
 
 export function portalPanel(ui: Ui, arg?: string): View {
-  const { app } = ui, wanted: Partial<Record<RegionId, string>> = {}, trail = h('div.rm-over'); /** wo die Reise weitergeht */ const ahead = startRegion(app.profile) as Goal; /** wohin die Wahl am Jagdbrett führt */ const called = boardRegion(app.profile) as Goal | null;
+  const { app } = ui, wanted: Partial<Record<RegionId, string>> = {}, trail = h('div.rm-over'); /** wo die Reise weitergeht */ const ahead = startRegion(app.profile) as Goal;
+  /** Ziele auf der Karte. Nebengebiete kommen erst nach der Haupthandlung dazu */ const places = PLACES.filter((r) => regionKnown(app.profile, r)), GOALS = places.slice(1) as Goal[];
+  /** wohin die Wahl am Jagdbrett führt */ const picked = boardRegion(app.profile) as Goal | null, called = picked && GOALS.includes(picked) ? picked : null;
   let region: Goal = called ?? ahead, diff: DifficultyId = 'wanderer', sheet: RealmLayout = WIDE;
   /** Kapitel, dessen Aufträge gerade zur Wahl stehen: nur auf Wanderer */
   const chapter = () => (diff === 'wanderer' ? openChapter(app.profile, region) : null), quest = () => { if (region === 'skychain') return ascent(); const v = chapter(); return v ? chosen(v, wanted[region]).spec.id : early(region) ? EARLY : undefined; };
@@ -52,7 +54,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
   };
   const map = (): Child => {
     const open = GOALS.filter(isOpen), n = SHARDS.filter((r) => beatenOn(r)).length, [sx, sy, sr] = (sheet = ui.phone && ui.portrait ? TALL : WIDE).sun, home = sheet.places.hub; march();
-    return h('div.rm-view', { 'data-keep': 'map' }, h('div.rm-map', { style: `--w:${sheet.w};--h:${sheet.h}` }, plateImg(`realm-${sheet.w}-${open.join()}`, () => realmSvg(sheet, open), 'rm-plate'), trail,
+    return h('div.rm-view', { 'data-keep': 'map' }, h('div.rm-map', { style: `--w:${sheet.w};--h:${sheet.h}` }, plateImg(`realm-${sheet.w}-${places.length}-${open.join()}`, () => realmSvg(sheet, open, places), 'rm-plate'), trail,
       h('span.rm-home', { style: `left:${((home.x / sheet.w) * 100).toFixed(2)}%;top:${((home.y / sheet.h) * 100).toFixed(2)}%` }, Regions.get('hub').name),
       h('span.rm-shards', { style: `left:${((sx / sheet.w) * 100).toFixed(2)}%;top:${(((sy + sr) / sheet.h) * 100).toFixed(2)}%` }, h('b', `${n} von ${SHARDS.length}`), ' Splittern'), GOALS.map(spot)));
   };

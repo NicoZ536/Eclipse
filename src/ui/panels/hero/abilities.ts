@@ -1,4 +1,5 @@
 /** Blatt „Fähigkeiten“: Belegung, alle erlernbaren Fähigkeiten, Einzelansicht und Waffenkette. */
+import { specialShown } from '../../../meta/aside';
 import type { AbilityDef } from '../../../contracts/defs';
 import type { Element } from '../../../contracts/ids';
 import type { ActionId } from '../../../contracts/meta';
@@ -25,7 +26,7 @@ const fits = (s: Slot, e: Entry) => (s === 'ultimate' || s === 'special' ? e.kin
 export function abilitiesTab(ui: Ui, again: () => void): HeroPage {
   const { app } = ui; let active: Slot | null = null, sel: string | null = null, list: Entry[] = [];
   const hero = () => app.character!, inSlot = (s: Slot): string | null => (s === 'ultimate' ? hero().loadout.ultimate : s === 'special' ? hero().loadout.special : hero().loadout.abilities[+s] ?? null);
-  const collect = (): Entry[] => { const c = hero(); return learnables(c).map((l) => { const s = l.kind === 'special' ? SPECIALS.find((x) => x.id === l.id) : undefined; return { ...l, icon: l.def?.icon || s?.icon || l.id, element: l.def?.element ?? 'physical', desc: l.def?.desc || s?.desc || '', learned: c.unlockedAbilities.includes(l.id) }; }); };
+  const collect = (): Entry[] => { const c = hero(); return learnables(c).filter((l) => specialShown(app.profile, c, l.id)).map((l) => { const s = l.kind === 'special' ? SPECIALS.find((x) => x.id === l.id) : undefined; return { ...l, icon: l.def?.icon || s?.icon || l.id, element: l.def?.element ?? 'physical', desc: l.def?.desc || s?.desc || '', learned: c.unlockedAbilities.includes(l.id) }; }); };
   const assign = (s: Slot, e: Entry) => {
     if (!e.learned) { ui.audio.ui('error'); return ui.toast(learnBlock(app.profile, hero(), e.id) ?? 'Erst im Archiv erlernen.', 'bad'); }
     active = null; sel = e.id; ui.act(s === 'ultimate' ? setUltimate(e.id) : s === 'special' ? setSpecial(e.id) : setAbility(+s as 0 | 1 | 2 | 3, e.id), undefined, s === 'special' ? 'ui_potion_slot' : 'equip');

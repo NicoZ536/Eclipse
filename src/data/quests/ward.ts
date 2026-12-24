@@ -33,7 +33,7 @@ export function tendWard(w: World, m: Ward, l: Look): Actor | null {
   if (body) body.deadT = Math.min(body.deadT, 1.4); // bleibt liegen, bis jemand hilft
   if (!m.help) {
     if (m.spare <= 0) { tell(w, l.lost, 'bad'); w.endRun(false); return null; }
-    m.spare--; const x = body?.x ?? 0, z = body?.z ?? 0; m.help = w.addInteractable({ kind: 'quest', x, z, rot: 0, radius: 1, state: 0, prompt: l.prompt, hold: 1.6, roomId: -1, data: { n: -1, help: true } }).id; tell(w, l.fell, 'bad');
+    m.spare--; const x = body?.x ?? 0, z = body?.z ?? 0; m.help = w.addInteractable({ kind: 'quest', x, z, rot: 0, radius: 1, state: 0, prompt: l.prompt, hold: 1.6, roomId: -1, data: { n: -1, help: true } }).id; tell(w, m.spare > 0 ? l.fell : `${l.fell} Beim nächsten Mal scheitert der Auftrag.`, 'bad');
   }
   return null;
 }

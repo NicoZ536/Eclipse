@@ -17,9 +17,9 @@ import { crew } from './crew';
 import { everyone, stalk } from '../events/kit';
 import { SPARE, helpUp, lure, mend, raiseWard, tendWard, wardOf, type Ward } from './ward';
 
-/** Er geht nur, wenn ein Held so nah ist */ const NEAR = 11; /** Gegner in diesem Umkreis halten ihn auf */ const FEAR = 12; /** Zeit für seine Aufgabe am Ziel in s */ const TASK = 16;
-interface Escort extends Ward { /** Ziel, zu dem er geht */ leg: number; /** laufende Aufgabe am Ziel in s, -1 = unterwegs */ task: number; fought: boolean; alone: number; said: number; still: number; /** Der Pfeil zeigt zu ihm, bis wieder jemand bei ihm ist */ lost: boolean; ambush: number; /** zuletzt betretener Raum */ here: number; /** Haltepunkt am nächsten Ziel (`of`) */ stop?: { of: string; x: number; z: number }; /** so lange schon ohne jeden Weg, s */ jam: number }
-const memo = (w: World): Escort => (w.mem.escort ??= { id: 0, help: 0, spare: SPARE, share: 1, leg: 0, task: -1, fought: false, alone: 0, said: -99, still: 0, lost: false, ambush: 0, jam: 0, here: w.map.rooms.find((r) => r.type === 'start')!.id });
+/** Er geht nur, wenn ein Held so nah ist */ const NEAR = 11; /** Gegner in diesem Umkreis halten ihn auf */ const FEAR = 12; /** Zeit für seine Aufgabe am Ziel in s */ const TASK = 16; /** Um eine Stelle, die er nicht erreicht hat, sucht er in diesem Umkreis nicht mehr; nach so vielen Versuchen arbeitet er, wo er steht */ const BLOCKED = 2, TRIES = 4;
+interface Escort extends Ward { /** Ziel, zu dem er geht */ leg: number; /** laufende Aufgabe am Ziel in s, -1 = unterwegs */ task: number; fought: boolean; alone: number; said: number; /** so lange läuft er schon, ohne vom Fleck zu kommen, s */ still: number; /** Der Pfeil zeigt zu ihm, bis wieder jemand bei ihm ist */ lost: boolean; ambush: number; /** zuletzt betretener Raum */ here: number; /** Haltepunkt am nächsten Ziel (`of`) */ stop?: { of: string; x: number; z: number }; /** so lange schon ohne jeden Weg, s */ jam: number; /** Stellen, zu denen er vergeblich wollte */ shut: { x: number; z: number }[] }
+const memo = (w: World): Escort => (w.mem.escort ??= { id: 0, help: 0, spare: SPARE, share: 1, leg: 0, task: -1, fought: false, alone: 0, said: -99, still: 0, lost: false, ambush: 0, jam: 0, shut: [], here: w.map.rooms.find((r) => r.type === 'start')!.id });
 const npcOf = (w: World) => textOf(w)?.mark?.npc ?? 'woodcutter';
 const NAME: Record<string, string> = { woodcutter: 'Der Holzfäller', maera: 'Maera', ysolde: 'Ysolde', brannoc: 'Brannoc', corvin: 'Corvin', talla: 'Talla', veyra: 'Reesa', merchant: 'Der Händler', lost_soul: 'Die Seele' };
 const look = (w: World) => { const n = NAME[npcOf(w)] ?? 'Euer Schützling'; return { def: 'ward_guest' as const, name: n, npc: npcOf(w), hp: 3, prompt: 'Aufhelfen', fell: `${n} ist gestürzt. Helft auf!`, lost: `${n} ist zu oft gestürzt. Der Auftrag ist gescheitert.` }; };
@@ -32,7 +32,7 @@ addQuest('escort', {
   update(w, dt) {
     const q = questOf(w), m = memo(w), l = look(w); if (q.complete || !w.players.length) return;
     if (!m.id) { const s = w.map.spawn, p = w.freeSpot(s.x + Math.sin(s.facing) * 2.4, s.z + Math.cos(s.facing) * 2.4, 0.5, s), a = raiseWard(w, m, l, p.x, p.z); a.mem.walk = walk; }
-    while (q.marks[m.leg]?.done) m.leg++;
+    while (q.marks[m.leg]?.done) { m.leg++; m.shut = []; }
     const a = tendWard(w, m, l); if (!a) return; if (!a.mem.walk) a.mem.walk = walk; if (a.hp < a.stats.maxHp * 0.45) call(w, m, a, 'Helft mir!');
     const rooms = markRooms(w), r = rooms[m.leg], end = endRoom(w);
     if (m.task >= 0) { // an der Arbeit
@@ -65,18 +65,21 @@ QUEST_USE.escort = { canUse: (_w, i) => !!i.data.help, use(w, i) { const m = mem
 const at = (t: { x: number; z: number }) => `${t.x},${t.z}`;
 /** Nächster freier Fleck am Ziel, zu dem auch ein Weg führt: Zwischen Requisiten gibt es freie, aber umstellte Stellen. */
 function stopAt(w: World, m: Escort, a: Actor, t: { x: number; z: number }) {
-  if (m.stop?.of === at(t)) return m.stop; const n = navOf(w), ok = (x: number, z: number) => isFree(w, x, z, 0.5) && n.pathLength(x, z, a.x, a.z, a.radius) < Infinity, p = { x: t.x, z: t.z };
+  if (m.stop?.of === at(t)) return m.stop; const n = navOf(w), ok = (x: number, z: number) => isFree(w, x, z, 0.5) && n.pathLength(x, z, a.x, a.z, a.radius) < Infinity && !m.shut.some((b) => dist(b.x, b.z, x, z) < BLOCKED), p = { x: t.x, z: t.z };
   if (ok(t.x, t.z)) return (m.stop = { of: at(t), ...p });
   for (let d = 0.7; d < 9; d += 0.7) for (let i = 0; i < 12; i++) { const an = (i / 12) * Math.PI * 2 + d, x = t.x + Math.sin(an) * d, z = t.z + Math.cos(an) * d; if (ok(x, z)) return (m.stop = { of: at(t), x, z }); }
   return { of: '', ...p };
 }
 /** Weg von Raum zu Raum, das letzte Stück bis zum Ziel. Kommt er nicht vom Fleck, schließt er zu den Helden auf. */
 function walk(w: World, a: Actor) {
-  const m = memo(w), q = questOf(w); if (m.task >= 0 || q.complete) return; const now = w.state.tick / 60, near = w.players.filter((p) => w.isAlive(p) && !p.mem.absent).sort((x, y) => dist(x.x, x.z, a.x, a.z) - dist(y.x, y.z, a.x, a.z))[0];
-  const foe = w.nearest(a.x, a.z, FEAR, (e) => e.team === 'foes' && !e.dead && !!e.mem.alert); if (foe) { a.intent.face = Math.atan2(foe.x - a.x, foe.z - a.z); if (near && dist(near.x, near.z, a.x, a.z) > 4 && dist(foe.x, foe.z, a.x, a.z) < 5) walkTo(w, a, near.x, near.z, 1, near.id); m.still = now; return; }
-  if (!near || dist(near.x, near.z, a.x, a.z) > NEAR) { if ((m.alone += 1 / 60) > 5) { m.alone = 0; call(w, m, a, 'Wartet auf mich!', 9, 'surprised'); } m.still = now; return; } m.alone = 0;
+  const m = memo(w), q = questOf(w); if (m.task >= 0 || q.complete) return; const near = w.players.filter((p) => w.isAlive(p) && !p.mem.absent).sort((x, y) => dist(x.x, x.z, a.x, a.z) - dist(y.x, y.z, a.x, a.z))[0];
+  const foe = w.nearest(a.x, a.z, FEAR, (e) => e.team === 'foes' && !e.dead && !!e.mem.alert); if (foe) { a.intent.face = Math.atan2(foe.x - a.x, foe.z - a.z); if (near && dist(near.x, near.z, a.x, a.z) > 4 && dist(foe.x, foe.z, a.x, a.z) < 5) walkTo(w, a, near.x, near.z, 1, near.id); return; }
+  if (!near || dist(near.x, near.z, a.x, a.z) > NEAR) { if ((m.alone += 1 / 60) > 5) { m.alone = 0; call(w, m, a, 'Wartet auf mich!', 9, 'surprised'); } return; } m.alone = 0;
   const room = markRooms(w)[m.leg] ?? endRoom(w), here = w.room(a.x, a.z); if (here >= 0) m.here = here; const mark = q.marks[m.leg], inside = inRoom(room, a, 2), hop = inside ? null : nextRoom(w, m.here, [room.id]), t = !hop || hop.id === room.id ? (mark && m.leg < q.need ? mark : room) : hop;
-  const stop = stopAt(w, m, a, t); if (dist(a.x, a.z, stop.x, stop.z) < 1.4) { if (hop && hop.id !== room.id) m.here = hop.id; else m.still = now; return; }
-  const x = a.mem.wx ?? a.x, z = a.mem.wz ?? a.z; if (dist(a.x, a.z, x, z) > 0.8 || a.mem.wx === undefined) { a.mem.wx = a.x; a.mem.wz = a.z; m.still = now; } if (now - m.still > 5 || m.jam > 1) { m.jam = 0; const p = w.freeSpot(near.x, near.z, 0.5, near); a.x = a.px = p.x; a.z = a.pz = p.z; m.still = now; a.mem.navUntil = 0; return; }
+  const stop = stopAt(w, m, a, t); if (dist(a.x, a.z, stop.x, stop.z) < 1.4) { if (hop && hop.id !== room.id) m.here = hop.id; return; }
+  const x = a.mem.wx ?? a.x, z = a.mem.wz ?? a.z; m.still += 1 / 60; if (dist(a.x, a.z, x, z) > 1.6 || a.mem.wx === undefined) { a.mem.wx = a.x; a.mem.wz = a.z; m.still = 0; } if (m.still > 5 || m.jam > 1) {
+    // Ein Ziel kann von Requisiten umstellt sein, obwohl die Wegsuche es für erreichbar hält: nächste Stelle, zur Not die hier.
+    if (inside) { m.shut.push({ x: stop.x, z: stop.z }); m.stop = m.shut.length >= TRIES ? { of: at(t), x: a.x, z: a.z } : undefined; if (m.stop) return; }
+    m.jam = m.still = 0; const p = w.freeSpot(near.x, near.z, 0.5, near); a.x = a.px = p.x; a.z = a.pz = p.z; a.mem.navUntil = 0; return; }
   if (walkTo(w, a, stop.x, stop.z, 1)) m.jam = 0; else m.jam += 1 / 60;
 }

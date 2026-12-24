@@ -33,7 +33,7 @@ addQuest('seals', {
       const waves = [compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 0.95), r.depth), ...(q.done ? [compose(w, waveBudget(w, r.depth, 0.8), r.depth, partyOf(w).keyElites)] : [])];
       startFight(w, r.id, { kind: 'key', lock: true, waves, onDone: () => {
         const at = markThing(w, n) ?? r, last = q.done + 1 >= q.need; fx(w, at, 'seal_break', 'arcane', 6); w.emit({ type: 'shake', x: at.x, z: at.z, power: 0.7 }); healOrb(w, r.x, r.z, last ? 0.5 : 0.3);
-        markDone(w, n, last ? {} : { boon: 'Das Siegel bricht' }); if (last) { const e = endRoom(w); openExit(w, e.x, e.z, e.id); w.mem.chase = 2.5; }
+        markDone(w, n, last ? {} : { boon: 'Lohn des Kampfes' }); if (last) { const e = endRoom(w); openExit(w, e.x, e.z, e.id); w.mem.chase = 2.5; }
       } });
     });
     if (w.mem.chase === undefined) return; const end = endRoom(w), hero = w.players.find((p) => w.isAlive(p) && inRoom(end, p, -2));

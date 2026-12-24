@@ -1,6 +1,6 @@
 # Etappe 4: Die Wüste und der Leuchtturm, Prüfung
 
-Zweig `claude/eclipse-l-pruefung`, Grundlage `claude/eclipse-j-inhalte` (Stand `f9899fcf`). Gespielt mit Kapiteln und `VITE_ETAPPEN=4`, Held Level 22 bis 23 mit erspielter Ausrüstung: fünf Kapitel, Winterburg und alle elf Kettenglieder geschafft. Die Etappe bleibt ausgeschaltet.
+Zweig `claude/eclipse-l-pruefung`, Grundlage `claude/eclipse-j-inhalte` (gespielt auf `f9899fcf`, danach `9805c1a4` eingemischt). Gespielt mit Kapiteln und `VITE_ETAPPEN=4`, Held Level 22 bis 23 mit erspielter Ausrüstung: fünf Kapitel, Winterburg und alle elf Kettenglieder geschafft. Die Etappe bleibt ausgeschaltet.
 
 ## Ergebnis
 | Punkt | Ergebnis |
