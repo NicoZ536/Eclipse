@@ -1,11 +1,13 @@
 /** Filmszenen in der Spiel-Engine. Bauplan: docs/ANFANG.md */
-import type { ClassId } from './ids';
+import type { ClassId, RegionId } from './ids';
 import type { FigureLook } from './sim';
 
-/** kette: Anfangsfilm · laterne: Rettung am Ende der ersten Mission */
-export type FilmId = 'kette' | 'laterne';
+/** Filme am Ende der Kapitel; `k_citadel` ist der Schlussfilm */
+export type ChapterFilmId = 'k_woods' | 'k_valtheris' | 'k_sanctum' | 'k_ashlands' | 'k_citadel';
+/** kette: Anfangsfilm · laterne: Rettung am Ende der ersten Mission · k_*: Ende eines Kapitels */
+export type FilmId = 'kette' | 'laterne' | ChapterFilmId;
 /** Wer in der Szene mitspielt: so, wie der Spieler ihn erstellt hat */
-export interface FilmCast { hero: { classId: ClassId; look: FigureLook }; mate: { defId: string; look: FigureLook } | null }
+export interface FilmCast { hero: { classId: ClassId; look: FigureLook }; mate: { defId: string; look: FigureLook } | null; /** weitere Mitspieler einer Gruppe */ more?: { classId: ClassId; look: FigureLook }[] }
 /** done: bis zum Ende gesehen · skipped: übersprungen · failed: ließ sich nicht zeigen, es geht ohne ihn weiter */
 export type FilmEnd = 'done' | 'skipped' | 'failed';
 export interface FilmPlay {
@@ -25,6 +27,10 @@ export interface FilmTone {
 }
 /** Platzhalter für Tests und Werkzeuge: jeder Film ist sofort zu Ende */
 export const idleFilm = (): FilmApi => ({ playing: null, prepare() {}, async play(_id, _cast, how) { await how?.next?.catch(() => {}); how?.handover?.(); return 'done'; }, stop() {} });
+
+const CHAPTER_FILMS = { woods: 'k_woods', valtheris: 'k_valtheris', sanctum: 'k_sanctum', ashlands: 'k_ashlands', citadel: 'k_citadel' } as const satisfies Partial<Record<RegionId, ChapterFilmId>>;
+/** Film am Ende eines Kapitels; Orte nach dem Ende haben keines */
+export const chapterFilm = (region: RegionId): ChapterFilmId | null => (region in CHAPTER_FILMS ? CHAPTER_FILMS[region as keyof typeof CHAPTER_FILMS] : null);
 
 /** Merker in `story.flags` */
 export const PROLOG_DONE = 'prolog_done', FILM_SEEN = 'film_seen';

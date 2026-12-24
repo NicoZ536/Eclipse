@@ -26,6 +26,7 @@ import type { RoomSave } from './roomSave';
 import { Prolog, isProlog, type PrologHost } from './prolog';
 import type { FilmApi } from '../contracts/film';
 import { theDeck } from '../film/deck';
+import { filmDue, type FilmDue } from './chapterFilm';
 import { pageBuild } from './update';
 
 /** Sekunden zwischen zwei Zwischenständen eines Laufs, falls nichts Wichtiges geschieht: So viel kostet ein Absturz im Vordergrund höchstens. */
@@ -137,7 +138,7 @@ export class App implements AppApi {
     if (!this.props.busy) this.props.build({ spec: own ?? this.specOf(r, 'wanderer', r === 'hub' ? HUB_SEED : charts.seed(r)), q: { tier, shadows: tier !== 'low', detail: detail ?? 0.55 } }, () => { this.scoutIn ||= 0.1; });
   }
   // ---- Sitzungen
-  private setSession(s: null) { this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }
+  private setSession(s: null) { this.closing = null; if (this.prolog?.filming) this.prolog.stop(); this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }
   /** Baut die Welt auf und wechselt erst dann hinein: Bis dahin gilt für alle anderen Teile die bisherige. */
   private *build(make: () => GameSession, spec?: MapSpec): LoadSteps { if (spec) yield* this.charted(spec); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.enter(s, sent); }
   /** Fehlt die Karte noch, rechnet sie der Helfer zu Ende, statt dass der Hauptfaden dafür stillsteht. */
@@ -168,9 +169,9 @@ export class App implements AppApi {
     const app = this; return {
       get profile() { return app.profile; }, get character() { return app.character; }, get session() { return app.session; }, get screen() { return app.before ?? app.screen; }, get roomed() { return app.coop.seated; },
       spec: (seed) => ({ ...app.specOf('woods', 'wanderer', seed), scene: 'prolog' }), hubSpec: () => app.specOf('hub', 'wanderer', HUB_SEED), home: () => new LocalSession(app.specOf('hub', 'wanderer', HUB_SEED), buildSetup(app.profile, app.character!), app.settings.companion),
-      clear: () => !app.loader.busy && app.leaveWorld(), turn: (s) => app.turn(s), failed: (e) => app.loadFailed(e, false), changed: () => { app.touch(); app.save(); }, offer: () => { if (!app.ls.get('prologOffer')?.size) return false; app.emit('prologOffer', undefined); return true; }, enterHub: () => app.enterHub(), prepareSounds: () => app.audio.prepare?.('woods'),
+      clear: () => !app.loader.busy && app.leaveWorld(), turn: (s) => app.turn(s), failed: (e) => app.loadFailed(e, app.coop.seated), changed: () => { app.touch(); app.save(); }, offer: () => { if (!app.ls.get('prologOffer')?.size) return false; app.emit('prologOffer', undefined); return true; }, enterHub: () => app.enterHub(), prepareSounds: () => app.audio.prepare?.('woods'),
       stage: (view, make, quiet, spec) => new Promise((ok, no) => {
-        app.dropNext(); app.waiting = false; const steps = function* (this: App): LoadSteps { yield* this.charted(spec); if (quiet) yield* this.furnished(spec); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); ok(() => this.enter(s, sent, quiet)); }.bind(app); if (quiet) app.loader.run(view, steps, no, true); else app.load(view, steps, no);
+        app.dropNext(); app.waiting = false; const steps = function* (this: App): LoadSteps { if (spec) yield* this.charted(spec); if (quiet) yield* this.furnished(spec ?? this.specOf('hub', 'wanderer', HUB_SEED)); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); ok(() => this.enter(s, sent, quiet)); }.bind(app); if (quiet) app.loader.run(view, steps, no, true); else app.load(view, steps, no);
       }),
     };
   }
@@ -210,7 +211,14 @@ export class App implements AppApi {
     const spec = this.specOf(regionId, difficulty, regionId === 'hub' ? HUB_SEED : charts.seed(regionId), regionId === 'hub' ? null : this.questOf(regionId, difficulty));
     this.enterWorld({ place: regionId, why }, () => { const s = new LocalSession(spec, buildSetup(this.profile, c), this.settings.companion); moved?.(s); return s; }, false, spec);
   }
-  private enterWorld(view: LoadView, make: () => GameSession, room = false, spec?: MapSpec) { this.dropNext(); this.waiting = false; this.load(view, () => this.build(make, spec), (e) => this.loadFailed(e, room)); }
+  /** Film, der vor der Heimkehr noch aussteht: Das Kapitel ist mit diesem Lauf zu Ende. */ private closing: FilmDue | null = null;
+  /** Baut ihn schon hinter dem Ergebnis vor. */
+  private announceFilm(s: GameSession) { this.closing = this.prolog && filmDue(s); if (this.closing) this.prolog!.ahead(this.closing.id, this.closing.cast); }
+  private enterWorld(view: LoadView, make: () => GameSession, room = false, spec?: MapSpec) {
+    const due = view.place === 'hub' && !view.why ? this.closing : null; this.closing = null; if (this.prolog?.filming) this.prolog.stop(); // im Raum geht es schon weiter, während hier noch der Film läuft
+    if (due) return void this.prolog!.closing(due.id, due.cast, spec ?? null, make);
+    this.dropNext(); this.waiting = false; this.load(view, () => this.build(make, spec), (e) => this.loadFailed(e, room));
+  }
   private enterRoom(s: ClientSession) { if (this.session && this.session !== s) this.settle(this.session); if (this.nextWorld === s) this.nextWorld = null; this.enterWorld({ place: s.map.regionId }, () => s, true); }
   private dropNext() { this.nextWorld?.dispose(); this.nextWorld = null; }
   returnToHub() {
@@ -250,7 +258,7 @@ export class App implements AppApi {
   /** Der Server hat einen Lauf verbucht: seinen Stand übernehmen, dann das Ergebnis zeigen. Kann mehrfach eintreffen. */
   private async booked(r: RunReceipt) {
     if (this.receipts.has(r.runId)) return; this.receipts.add(r.runId); const s = this.session, world = s instanceof ClientSession && s.state.run.phase !== 'hub', show = this.awaiting ? this.awaiting.show : !this.loader.busy && (world || this.screen !== 'game');
-    if (world) this.settled.add(s); if (this.coop.seated) this.awaiting ??= { left: 10, show }; // eine Welt, die währenddessen eintrifft, wartet in nextWorld
+    if (world) { this.settled.add(s); if (show) this.announceFilm(s); } if (this.coop.seated) this.awaiting ??= { left: 10, show }; // eine Welt, die währenddessen eintrifft, wartet in nextWorld
     await this.adoptBooked(r); this.awaiting = null; void this.account.seenRuns([r.runId]);
     if (!show) { if (this.nextWorld) this.enterRoom(this.nextWorld); return; } this.summary = r.summary; this.setPaused(false); this.waiting = false; this.go('result');
   }
@@ -473,7 +481,7 @@ export class App implements AppApi {
     for (const e of s.drain()) if (e.type === 'story' && e.playerId === s.localId) this.story(e.flag); // die Welt wird nicht mehr gezeigt, Geschichte bleibt
     this.settled.add(s); if (isProlog(s)) { this.touch(); this.save(); return false; } this.profile.lastRun = s.runId; const r = s.state.run; this.summary = applyRunResult(this.profile, this.character, r, this.lootOf(s), r.phase === 'victory'); this.touch(); this.save(); return true;
   }
-  private finishRun(s: GameSession) { if (this.settle(s)) this.go('result'); }
+  private finishRun(s: GameSession) { if (!this.settle(s)) return; this.announceFilm(s); this.go('result'); }
 }
 
 const RELOADED = 'rogue-duo-eclipse:neu-geladen';
