@@ -1,4 +1,5 @@
 /** Alte Gebiete am frühen Morgen: Tücher an erreichbaren Stellen, Level der Helden, Gegner aus dem Tal, Morgenaufgabe und Lohn. */
+import type { LevelMap } from '../src/contracts/sim';
 import { describe, expect, it } from 'vitest';
 import './helpers';
 import { hero, spec } from './early.kit';
@@ -17,12 +18,17 @@ import { covers, setCover } from '../src/sim/world/light';
 /** öffnet mitten im Kampf: alle 6 s fällt ein Tuch im Raum der Gegner */
 const inFight = (w: World) => { if (w.state.tick % 360) return; const e = w.state.actors.find((a) => a.team === 'foes' && !a.dead && a.mem.alert), c = e && covers(w).find((i) => i.state === 0 && i.roomId === e.mem.roomId); if (c) setCover(w, c, true); };
 
+/** Dieselben Requisiten; nur in der Nähe eines Tuchs weicht etwas oder rückt eine Handbreit (gen/trim) */
+function sameButTrimmed(a: LevelMap, b: LevelMap) {
+  const key = (p: object) => JSON.stringify(p), was = new Set(a.props.map(key)), now = new Set(b.props.map(key)), cloths = b.interactables.filter((i) => i.kind === 'sun_cloth'), odd = [...a.props.filter((p) => !now.has(key(p))), ...b.props.filter((p) => !was.has(key(p)))];
+  expect(b.props.length).toBeLessThanOrEqual(a.props.length); expect(odd.length).toBeLessThan(a.props.length * 0.02); for (const p of odd) expect(Math.min(...cloths.map((c) => Math.hypot(c.x - p.x, c.z - p.z))), `${p.kind} ${p.x},${p.z}`).toBeLessThan(6);
+}
 describe('Am frühen Morgen', () => {
   it('steht erst nach Albrecht und nach dem Boss des Gebiets zur Wahl', () => { const p = newProfile(); expect(earlyOpen(p, 'woods')).toBe(false); p.story.bosses.hollow_stag = 'wanderer'; expect(earlyOpen(p, 'woods')).toBe(false); p.story.bosses.house_steward = 'wanderer'; expect(earlyOpen(p, 'woods')).toBe(false); /* als Gast, der eigene Weg ist noch nicht zu Ende */ p.story.bosses.eclipse_heart = 'wanderer'; expect(earlyOpen(p, 'woods')).toBe(true); expect(earlyOpen(p, 'valtheris')).toBe(false); expect(earlyOpen(p, 'morningland')).toBe(false); });
   it.each(STORY_REGIONS)('%s: Tücher hängen in jedem Kampfraum, sind zu erreichen, und die Karte darunter bleibt gleich', (region) => {
     for (const seed of [3, 17, 99, 1234]) {
       const a = generateLevel(spec(region, seed)), b = generateLevel(spec(region, seed, true)), cl = b.interactables.filter((i) => i.kind === 'sun_cloth'), seen = flood(walkMask(b, 0.55, b.gates.filter((g) => g.closed)), b.w, b.spawn.x, b.spawn.z), open = flood(walkMask(b, 0.55), b.w, b.spawn.x, b.spawn.z);
-      expect(b.props).toEqual(a.props); expect(Buffer.from(b.solid).equals(Buffer.from(a.solid))).toBe(true); for (const c of cl) expect(reached(open, b.w, c.x, c.z, 1.2), `${region} ${seed}`).toBe(true); expect(seen.length).toBeGreaterThan(0);
+      sameButTrimmed(a, b); expect(Buffer.from(b.solid).equals(Buffer.from(a.solid))).toBe(true); for (const c of cl) expect(reached(open, b.w, c.x, c.z, 1.2), `${region} ${seed}`).toBe(true); expect(seen.length).toBeGreaterThan(0);
       for (const r of b.rooms.filter((o) => (o.type === 'combat' || o.type === 'elite') && !o.tags.includes('annex'))) expect(cl.filter((c) => c.roomId === r.id).length, `${region} ${seed} ${r.name}`).toBeGreaterThanOrEqual(1);
     }
   });

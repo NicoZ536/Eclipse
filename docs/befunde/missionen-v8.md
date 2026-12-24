@@ -2,7 +2,7 @@
 
 Zweig `claude/eclipse-v8-freiraum`. Gemessen am gezeichneten Modell, nicht an Kollisionskreisen.
 
-## Zahlen
+## Zahlen der ersten Fassung
 Ein Fall = zwei Dinge teilen sich mindestens 0,05 m² Grundfläche und 12 Liter Rauminhalt, eine Handbreit unter der Oberfläche. Vorher = Stand `1d11917c`, mit denselben Regeln und Karten gemessen.
 
 | | Karten | Fälle vorher | nachher | je Karte | Requisiten je Karte |
@@ -33,6 +33,18 @@ Die Karten behalten 99,1 % ihrer Requisiten. Gegen das Gelände war und ist nich
 
 Bilder, links vorher, rechts nachher, gleiche Karte und gleiche Stelle: `freiraum-gebiete.jpg` (Altar im Riesenbaum, Statue in der Tanne, Schutt in der Statue, Kiste im Karren, Statue im Bogen), `freiraum-zuflucht.jpg`.
 
+## Nachtrag: Grenze null
+Die Vollmessung fand auf dem Stand für Fassung 45 noch 41 Fälle auf 215 Karten. Jetzt sind es **0**.
+
+- **Nachlese:** `gen/trim.ts` geht als letzter Schritt über die fertige Karte. Was sich nach strengem Maß noch berührt, rückt um 12 cm bis 1,2 m, Kleines ohne Platz entfällt. Es fasst nur Zierrat an und würfelt nicht: Auf 523 Karten sind Gelände, Räume, Tore, Objekte und Start gleich geblieben, von 180.019 Requisiten entfielen 292 (0,16 %).
+- **Strenges Maß** (`close` in `gen/outline.ts`): rechnet die Unschärfe des Rasters ein, kennt die Standhöhe (Böschungen, Senken) und eine Stufe über 4,2 m. Für ausladende Bäume, Geländer und Getriebe gibt es feinere Umrisse (`FINE`).
+- **Ränder:** `seal.ts` stellt keine Steine mehr mit Gewalt. Wo keiner passt, schließt Gestrüpp, eine Wehe oder ein schmaler, aufrechter Stein die Lücke.
+- **Zuflucht:** Der Brunnen steht einen halben Meter weiter von der geborstenen Säule am Portalweg weg.
+- **Dauerhaft geprüft, Grenze null am Modell:** Zuflucht in allen Ständen, erste Mission, Gebiete (`world.overlap.test.ts`) und jeder Auftrag auf jedem Schauplatz (`world.overlap.quests.{a,b,c}.test.ts`).
+- **`FREIRAUM=1` ohne Teilangabe** schlägt jetzt fehl, ebenso eine Messung ohne Karten; `e2e/freiraum.mjs` endet bei jedem Fall mit Fehler.
+
+Gegenprobe mit 150 Karten auf Startwerten, die sonst niemand misst: 3 Fälle, alle Objekt gegen Objekt (zwei Runenplatten der Unterstadt, ein Rohstoff an einer Geheimwand). Objekte rührt die Nachlese nicht an, sonst fände ein gespeicherter Lauf andere Plätze vor.
+
 ## Was sich geändert hat
 - **Umrisse:** `src/data/outlines.ts`, aus den Modellen erzeugt (`tools/outlines.ts`), Raster 20 cm, sechs Höhenstufen. Ein Test hält Tabelle und Modelle zusammen.
 - **Kartenbau:** `gen/room.ts` rückt am Ende auseinander, was ineinandersteckt. Tore, Ziele, Truhen und Stationen haben Vorrang, dann Großes vor Kleinem. Gerückt wird nie auf Laufwege, vor Objekte, in die Kampffläche oder vor ein Ziel im Bild. Szenen in `regions/*` brauchten deshalb keine Einzelkorrektur; nur der Runenring kleiner Rätselräume rückt enger zusammen.
@@ -42,17 +54,17 @@ Bilder, links vorher, rechts nachher, gleiche Karte und gleiche Stelle: `freirau
 - **Im Lauf:** Lohntruhe, Portal, Gang, Jagdbrett und Hafenmeisterei suchen eine freie Stelle (`world/placing.ts`), Beute fällt nicht in Stämme. Gegner, Begleiter, Helden und abgestellte Lasten nutzten schon `freeSpot`; ein Test belegt Erscheinen und Rückstoß.
 
 ## Prüfung
-- `tests/world.overlap.test.ts`: Zuflucht, erste Mission, alle Gebiete, jeder fünfte Auftrag am Modell; jeder Auftrag samt neuen Abschnitten an den Umrissen.
-- `node e2e/freiraum.mjs`: alle Karten, rund zwei Minuten.
+- `tests/world.overlap.test.ts` und `tests/world.overlap.quests.*.test.ts`: Zuflucht, erste Mission, alle Gebiete und jeder Auftrag am Modell; jeder Auftrag samt neuen Abschnitten zusätzlich an den Umrissen.
+- `node e2e/freiraum.mjs`: alle Karten, rund eine Minute.
 - Neue Requisite oder geändertes Modell: `OUTLINES=neu npx vitest run tests/world.overlap.test.ts -t erzeugt`.
 
 ## Angepasste Erwartungen
 - `laden.test.ts`: Die Helfer für Karten und Requisiten dürfen 430 statt 400 und 730 statt 700 kB groß sein. Die Umrisse kosten gepackt rund 27 kB.
-- `world.doors.test.ts`: Was genau in einer vereisten Tür stand, entfällt; sonst bleibt die Karte gleich.
+- `world.doors.test.ts`, `world.early.test.ts`: Neben einer vereisten Tür oder einem Tuch weicht einzelner Zierrat oder rückt eine Handbreit; sonst bleibt die Karte gleich.
+- `world.colliders.test.ts`: Eine vereiste Tür zählt mit ihrem ganzen Umriss als sichtbares Hindernis, nicht nur im Bedienkreis.
 - `ai.doors.a.test.ts`: Kampfdauer der Wärter im Mittel unter 117 statt 115 s. Im Jägerhaus sind Randstücke bis zu 50 cm gerückt, das Mittel der drei Probekämpfe liegt dadurch bei 115,1 s.
 - `world.hub.life.test.ts`: Dasselbe Stück darf neben Neuem ein wenig rücken.
 
 ## Offen
-- Es bleiben knappe Berührungen, meist kleines Randgeröll an Gerippen und Pfeilern, wo sonst eine unsichtbare Kante bliebe. Höchstwerte: `node e2e/freiraum.mjs --liste 40`.
 - Randbilder untereinander (Bäume im Wald, Mauerstücke) gelten als geschlossene Kulisse und werden nicht gemessen.
 - Dinge, die erst Auftragsregeln an feste Stellen setzen (Wagen, Holzstoß, Lampen, Hebel), nutzen `freeSpot` oder ihren Platz im Entwurf, nicht die Umrisse. Neue Abläufe können `roomFor` aus `world/placing.ts` verwenden.

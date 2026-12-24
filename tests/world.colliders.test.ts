@@ -1,3 +1,4 @@
+import { close, slab, thingSpot } from '../src/sim/world/gen/outline';
 import './packs.all';
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -30,7 +31,9 @@ function survey(map: LevelMap) {
   const ctx = { map, field, theme, q: qualityFor('low'), root: new THREE.Group(), place: (p: Placed) => cover.add(p), light() {} } as unknown as EnvCtx;
   for (const p of map.props) if (!p.hidden || map.regionId !== 'hub') cover.add({ ...p, y: propY(field, p) }); /* in der Zuflucht liegt unter anderen Bildern derselbe Körper: Dort zählt nur, was man sieht */ for (const f of map.folk ?? []) if (!f.path) cover.add({ kind: 'barrel', variant: 0, x: f.x, z: f.z, rot: 0, scale: 1, y: 0 }); createBorders(ctx);
   const seen = flood(walkMask(map, HERO), w, map.spawn.x, map.spawn.z), stands = (x: number, z: number) => { const p = resolveCircle(map, [], x, z, HERO - 0.03); return !p.hit && reached(seen, w, x, z, 0.6); };
-  const thing = (x: number, z: number) => map.interactables.some((i) => Math.hypot(i.x - x, i.z - z) < i.radius + 1);
+  // Vereiste Türen sind samt ihrer Wehe breiter als ihr Bedienkreis: Wer davor steht, sieht sie
+  const doors = map.interactables.filter((i) => i.kind === 'ice_door').map((i) => thingSpot(i)!), held = slab(HERO * 2 + 0.2, HERO * 2 + 0.2, true);
+  const thing = (x: number, z: number) => map.interactables.some((i) => Math.hypot(i.x - x, i.z - z) < i.radius + 1) || doors.some((d) => close(d, { kind: 'held', x, z, rot: 0, scale: 1, shape: held }) > 0);
   const props: { at: string; gap: number }[] = [], edges: { at: string; gap: number }[] = [], drops: { at: string; gap: number }[] = [], at = (what: string, x: number, z: number) => `${what} ${map.regionId}/${map.seed} ${x.toFixed(1)},${z.toFixed(1)}`;
   for (const b of allBodies(map)) for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2, t = i % 3 / 2, x = b.x + b.dx * t + Math.sin(a) * (b.r + HERO), z = b.z + b.dz * t + Math.cos(a) * (b.r + HERO); if (bodyDist(b, x, z) < HERO - 0.01 || !stands(x, z) || thing(x, z)) continue;
