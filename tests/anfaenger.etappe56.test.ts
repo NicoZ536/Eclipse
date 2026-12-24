@@ -5,12 +5,14 @@ import { ISLANDERS } from '../src/data/npcs/sea';
 import { NPCS, npcById } from '../src/data/npcs';
 import { gateOpen } from '../src/data/story/types';
 import { storyOf } from '../src/sim/world/api';
-import { Abilities } from '../src/sim/registry';
+import { Abilities, InteractableHandlers } from '../src/sim/registry';
 import { FIRST_WARN, WARN } from '../src/sim/world/climb/pull';
 import { boltsOf } from '../src/sim/world/climb/tasks';
+import { boatOf } from '../src/sim/world/sea/boat';
 import { EBB, FLOOD } from '../src/sim/world/sea/tide';
 import { World } from '../src/sim/World';
 import { setupFor, spec, world } from './helpers';
+import { sailTo } from './sea.bot';
 
 const toasts = (ev: SimEvent[]) => ev.flatMap((e) => (e.type === 'toast' ? [e.text] : []));
 const steps = (w: World, sec: number, each?: () => void) => { const ev: SimEvent[] = []; for (let i = 0; i < sec * 60; i++) { each?.(); w.step(); ev.push(...w.drain()); } return ev; };
@@ -48,6 +50,11 @@ describe('Das Nebelmeer', () => {
     const { w, h } = sea(), r = w.map.rooms.find((q) => w.state.interactables.some((i) => i.kind === 'signal_fire' && i.roomId === q.id && i.data.isle === 'wrecks'))!; w.mem.spawned[r.id] = false; const p = w.freeSpot(r.x, r.z, h.radius); h.x = h.px = p.x; h.z = h.pz = p.z; const seen = new Set<string>();
     steps(w, 30, () => { h.hp = h.stats.maxHp; for (const a of w.state.actors) if (a.team === 'foes' && !a.dead && !a.midboss && !a.boss) w.damage(h, a, { amount: 1e7, flat: true, element: 'physical' }); seen.add(w.state.run.objective); });
     expect([...seen]).toContain('Macht den Weg zum Signalfeuer frei'); expect([...seen]).toContain('Bezwingt: Harm, der Bootsmann'); expect([...seen].some((t) => /Überlebt/.test(t))).toBe(false);
+  });
+  it('sagt beim ersten Rücken unter dem Boot, was zu tun ist, und danach nichts mehr', () => {
+    const { w, h } = sea(); steps(w, 0.2); InteractableHandlers.get('boat').use(w, boatOf(w)!, h); const all: string[] = []; let backs = 0, last = 0;
+    for (const isle of ['reef', 'wrecks', 'holm']) sailTo(w, w.map.sea!.landings.findIndex((l) => l.isle === isle), () => { boatOf(w)!.data.hull = 100; for (const z of w.state.zones) if (z.look === 'sea_back' && z.id > last) { last = z.id; backs++; } all.push(...toasts(w.drain())); });
+    expect(backs).toBeGreaterThan(1); expect(all.filter((t) => t === 'Unter euch bewegt sich etwas Großes! Rudert schnell zur Seite.')).toHaveLength(1);
   });
   it('Swantje begrüßt im Hof niemanden, als käme er gerade aus dem Nebel', () => {
     const open = (flags: string[]) => ISLANDERS[0]!.talks.filter((t) => gateOpen(t, new Set(flags), new Set(flags))).map((t) => t.id);

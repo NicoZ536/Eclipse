@@ -59,7 +59,7 @@ const CHAIN: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   },
   corvin: {
     talks: [talk('talk_corvin_chain', { needs: ['talk_veyra_chain', GIRL] }, {
-      a: { tone: 'happy', text: 'Ihr wart ganz oben auf der Kette? Dann habt ihr Eisen gesehen, so viel wie in hundert Wagen! Und keiner verkauft es!', options: [['Es hält die Sonne fest, Corvin.', 'hold']] },
+      a: { tone: 'happy', text: 'Ihr wart oben auf der Kette? Dann habt ihr Eisen gesehen, so viel wie in hundert Wagen! Und keiner verkauft es!', options: [['Es hält die Sonne fest, Corvin.', 'hold']] },
       hold: { tone: 'think', text: 'Hielt. Es hielt die Sonne fest. Jetzt liegt es herum. Na gut, ich lasse es liegen. Meine Tomaten brauchen die Sonne nämlich auch.', options: [['Eine kluge Entscheidung.']] },
     })],
     idle: [],
