@@ -6,10 +6,11 @@
 import type { AbilityDef } from '../../../contracts/defs';
 import type { Actor } from '../../../contracts/sim';
 import { SPR, type FxKit } from '../types';
-import { bits, cloud, drops, EISEN, flakes, GRUS, HOLZ, NASS, rift, shreds, sparks, STAUB, STEIN, STROH, surge, WACHS, type Tone } from './doors';
+import { bits, cloud, drops, EIS, EISEN, flakes, GRUS, HOLZ, KOHLE, NASS, rift, SCHNEE, shreds, sparks, STAUB, STEIN, STROH, surge, WACHS, type Tone } from './doors';
 import { GISCHT, MUSCHEL, NEBEL, SCHLICK } from './sea';
 import { GLAS, LEINEN, PELZ, ROST } from './hunts';
 import { ERDE } from './under';
+import { FROST_FOES } from './frost';
 import { hasGesture } from './morningFoes';
 import { tall, type Stage } from './util';
 
@@ -19,6 +20,8 @@ interface Matter { kind: Kind; tone: Tone; air: Tone; /** Größe der Stücke */
 const FALTER: Tone = ['#d8cfa8', '#7a6e4c'], OEL: Tone = ['#4a3e60', '#120e1c'], FEDER: Tone = ['#f0f0ea', '#8a92a0'], SAND: Tone = ['#ecd6a4', '#9a7a4c'];
 const m = (kind: Kind, tone: Tone, air: Tone = STAUB, size = 0.16, call = '#f0dfb8'): Matter => ({ kind, tone, air, size, call });
 export const FOE_MATTER: Record<string, Matter> = {
+  // Winterburg (auch hinter den vereisten Türen); Auftauchen und Eistreffer stehen in frost.ts
+  rime_walker: m('bits', EIS, SCHNEE), ice_hound: m('bits', SCHNEE, SCHNEE, 0.12, '#dff2ff'), snow_lurker: m('bits', SCHNEE, SCHNEE), crown_archer: m('flakes', EIS, SCHNEE, 0.16, '#dff2ff'), frost_weaver: m('flakes', EIS, SCHNEE, 0.14, '#dff2ff'), warmth_thief: m('sparks', KOHLE, SCHNEE), glacier: m('bits', EIS, SCHNEE, 0.28),
   // Himmelskette
   link_crawler: m('sparks', ROST, GRUS), link_mender: m('sparks', EISEN, GRUS, 0.16, '#ffb45a'),
   // Land im Morgen
@@ -59,7 +62,7 @@ export function foeCast(st: Stage, a: Actor, d: AbilityDef, phase: 'windup' | 'a
 }
 /** Auftauchen: Er steigt aus dem Stoff seines Ortes (Wasser, Erde, Sand), nicht aus Schatten. true = die allgemeine Darstellung entfällt */
 export function foeRise(st: Stage, a: Actor): boolean {
-  const o = FOE_MATTER[a.defId]; if (!o || a.team === 'heroes') return false; const k = st.k, r = a.radius + 0.7, p = Math.sqrt(a.scale), wet = o.air === GISCHT || o.air === NEBEL;
+  const o = FOE_MATTER[a.defId]; if (!o || a.team === 'heroes' || FROST_FOES.has(a.defId)) return false; const k = st.k, r = a.radius + 0.7, p = Math.sqrt(a.scale), wet = o.air === GISCHT || o.air === NEBEL;
   k.decal({ sprite: SPR.splat, x: a.x, z: a.z, r: r * 1.15, color: wet ? '#5f8f9c' : '#3a2f2c', life: 1.1, alpha: 0.55, from: 0.15 }); cloud(k, a.x, a.z, 7, 0.8 * p, o.air, { r, speed: 2.4, up: 1.2 }); if (wet) drops(k, a.x, a.z, 9, 0.22, { r: r * 0.6, speed: 3, up: 5 }); else rift(k, a.x, a.z, r, 1.2, 4);
   if (st.room(a.x, a.z, 0.2, 5)) { surge(st, a.x, a.z, r * 0.6, 6, 0.7 * p, 2.6, wet ? 'water' : o.air === GRUS ? 'grit' : 'dust', 0.4); for (let i = 0; i < 5; i++) { const g = i * 1.257; toss(k, o, a.x + sin(g) * r * 0.5, 0.4, a.z + cos(g) * r * 0.5, 1, g, 3); } } return true;
 }
