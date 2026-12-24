@@ -1,4 +1,5 @@
 /** Etappe 5 und 6 aus der Sicht von jemandem, der sie zum ersten Mal spielt: Regeln vor dem Schaden, Ziele mit Grund, nichts wiederholt sich endlos. */
+import { CAPTAIN_IDS, linkFlag } from '../src/data/hunts/captains';
 import { describe, expect, it } from 'vitest';
 import type { Actor, SimEvent } from '../src/contracts/sim';
 import { ISLANDERS } from '../src/data/npcs/sea';
@@ -35,7 +36,7 @@ describe('Die Kette hinauf', () => {
     expect(all.filter((t) => /Flickgeselle/.test(t))).toHaveLength(1);
   });
   it('schickt in der Zuflucht zu Arnulf, wenn nur Frauke besiegt ist', () => {
-    const line = (extra: string[]) => { const flags = [...NPCS.flatMap((n) => n.talks.map((t) => t.id)), ...['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'light_keeper'].map((b) => `boss_${b}`), 'links_11', ...extra], { w, p } = world({ region: 'hub', empty: true, setup: { story: flags } }); for (const f of flags) storyOf(w, p.id).add(f); steps(w, 2); return w.state.run.objective; };
+    const line = (extra: string[]) => { const flags = [...NPCS.flatMap((n) => n.talks.map((t) => t.id)), ...['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'light_keeper'].map((b) => `boss_${b}`), 'links_11', ...CAPTAIN_IDS.map(linkFlag), ...extra], { w, p } = world({ region: 'hub', empty: true, setup: { story: flags } }); for (const f of flags) storyOf(w, p.id).add(f); steps(w, 2); return w.state.run.objective; };
     expect(line([])).toBe('Geht durch das Portal und steigt die Kette hinauf'); expect(line(['boss_chain_daughter'])).toBe('Steigt die Kette hinauf bis zu Arnulf am zweiten Amboss');
   });
 });
