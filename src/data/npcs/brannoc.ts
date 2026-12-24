@@ -7,7 +7,7 @@ export const brannoc: NpcDef = {
     talk('talk_brannoc_start', {}, {
       a: { tone: 'neutral', text: 'Brannoc. Ich bin der Schmied hier. Bringt mir eure Waffen und Rüstungen, dann mache ich sie stärker.', options: [['Was brauchst du dafür?', 'cost'], ['Du redest nicht viel, oder?', 'quiet']] },
       quiet: { tone: 'neutral', text: 'Nein. Der Hammer ist laut genug.', options: [['Und was brauchst du, um uns zu helfen?', 'cost']] },
-      cost: { tone: 'neutral', text: 'Gold und Material. Das findet ihr unterwegs. Ausrüstung, die ihr nicht tragt, zerlege ich euch, dann habt ihr noch mehr Material.', options: [['Gut, wir kommen wieder.']] },
+      cost: { tone: 'neutral', text: 'Gold und Material, beides findet ihr unterwegs. Ausrüstung, die ihr nicht tragt, zerlege ich zu Material. Habt ihr genug, baut meine Schmiede aus, dann kann ich mehr für euch tun.', options: [['Gut, wir kommen wieder.']] },
     }),
     talk('talk_brannoc_after_stag', { needs: [B.stag] }, {
       a: { tone: 'surprised', text: 'Ihr habt den Hirsch besiegt? Respekt. Ich kannte drei Leute, die in diesen Wald gegangen sind. Zurück kam keiner.', options: [['Hast du einen Rat für uns?', 'advice']] },
