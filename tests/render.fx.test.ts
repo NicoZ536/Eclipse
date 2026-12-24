@@ -28,7 +28,7 @@ function names() {
     for (const m of t.matchAll(/\b(?:burst|blast)\([^;\n]*?\}(?:\))?, '([a-z_]+)'/g)) out.add(m[1]!);
     for (const m of t.matchAll(/\b(?:beam|escapeBlink)\([^;\n]*?'([a-z_]+)'/g)) out.add(m[1]!);
     for (const m of t.matchAll(/\bblink\([^;\n]*?'([a-z_]+_step)'/g)) out.add(m[1]!);
-    if (f.includes('/events/')) for (const m of t.matchAll(/\bfx\((?:[a-z]+\.)?w, [a-z.]+, ([^)]*)\)/g)) for (const q of (m[1]!.split(/, '(?:fire|ice|shadow|arcane|spirit)'|, [a-z]+ \?/)[0]!).matchAll(/'([a-z_]+)'/g)) out.add(q[1]!);
+    if (f.includes('/events/')) for (const m of t.matchAll(/\bfx\((?:[a-z]+\.)?w, [a-z.]+, ([^)]*)\)/g)) for (const q of (m[1]!.split(/, '(?:fire|ice|shadow|arcane|spirit|physical)'|, [a-z]+ \?/)[0]!).matchAll(/'([a-z_]+)'/g)) out.add(q[1]!);
   }
   for (const d of Abilities.all()) for (const h of d.hits ?? []) if (h.fx) out.add(h.fx); return [...out].sort();
 }
@@ -45,7 +45,7 @@ describe('Effektnamen', () => {
 /** Objektliteral um eine Fundstelle */
 function literal(t: string, i: number) { let a = i, b = i, d = 0; while (a > 0) { a--; if (t[a] === '}') d++; else if (t[a] === '{' && d-- === 0) break; } d = 0; while (b < t.length) { if (t[b] === '{') d++; else if (t[b] === '}' && d-- === 0) break; b++; } return t.slice(a, b); }
 /** Namen, die keine Zonen/Geschosse sind: Auftrittsarten, Tore, zerbrechliche Dinge, Waffen der Figuren */
-const OTHER = new Set(['trunk', 'cross', 'hidden', 'crate', 'barrel', 'none', 'summon', 'emerge', 'portal', 'thorns', 'portcullis', 'veil', 'fire', 'sword_shield', 'staff', 'soulstaff', 'bow', 'look', 'brazier', 'cart', 'log', 'rune_stone']);
+const OTHER = new Set(['trunk', 'cross', 'hidden', 'crate', 'barrel', 'none', 'summon', 'emerge', 'portal', 'thorns', 'portcullis', 'veil', 'fire', 'sword_shield', 'staff', 'soulstaff', 'bow', 'look', 'brazier', 'cart', 'log', 'rune_stone', 'tide']);
 describe('Darstellungsnamen', () => {
   it('jede Zone und jedes Geschoss hat eine eigene Zuordnung', () => {
     const zones = new Set<string>(), shots = new Set<string>(), either = new Set<string>();

@@ -10,13 +10,18 @@ import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 /** 223: Gelände schnürte im Wald den Geheimgang ein */
 const SEEDS = [...Array.from({ length: 24 }, (_, i) => i * 7919 + 3), 223];
 /** Erreichbare Fläche für Helden; `closed` = Tore, die geschlossen bleiben */
-const reach = (m: LevelMap, closed: LevelMap['gates'] = [], r = 0.55, from: { x: number; z: number } = m.spawn) => flood(walkMask(m, r, closed), m.w, from.x, from.z);
+const reach = (m: LevelMap, closed: LevelMap['gates'] = [], r = 0.55, from: { x: number; z: number } = m.spawn) => {
+  const mask = walkMask(m, r, closed), seen = flood(mask, m.w, from.x, from.z);
+  if (from === m.spawn) for (const l of m.sea?.landings ?? []) flood(mask, m.w, l.x, l.z).forEach((v, i) => { if (v) (seen as Uint8Array)[i] = v; }); // Inseln erreicht man mit dem Boot
+  return seen;
+};
 
 describe.each(EXPEDITION_REGIONS)('Karte %s', (region) => {
   const maps = SEEDS.map((s) => bareLevel(spec(region, s)));
   it('ist deterministisch', () => { const pack = (m: LevelMap) => JSON.stringify({ ...m, solid: [...m.solid].join(''), ground: [...m.ground].join(''), fill: [...m.fill].join('') }); expect(pack(bareLevel(spec(region, 77)))).toBe(pack(bareLevel(spec(region, 77)))); });
-  it('hat 12 bis 18 Räume mit Start, zwei Siegeln, Rast und Boss', () => { for (const m of maps) { const n = (t: string) => m.rooms.filter((r) => r.type === t).length; expect(m.rooms.length).toBeGreaterThanOrEqual(12); expect(m.rooms.length).toBeLessThanOrEqual(18); expect([n('start'), n('elite'), n('boss'), n('camp')]).toEqual([1, 2, 1, 1]); expect(n('combat')).toBeGreaterThanOrEqual(4); expect(m.arena).not.toBeNull(); expect(Math.max(m.w, m.h)).toBeLessThanOrEqual(220); } });
-  it('macht jeden Raum und jedes Objekt erreichbar', () => { for (const m of maps) { const seen = reach(m); for (const r of m.rooms) expect(reached(seen, m.w, r.x, r.z, 6), `${region} ${m.seed} Raum ${r.name}`).toBe(true); for (const i of m.interactables) expect(reached(seen, m.w, i.x, i.z, i.radius + 1.3), `${region} ${m.seed} ${i.kind}`).toBe(true); } });
+  // Das Nebelmeer hat vier Inseln mit je eigenem Kampf statt einer Straße: tests/world.sea.test.ts
+  it.skipIf(region === 'mistsea')('hat 12 bis 18 Räume mit Start, zwei Siegeln, Rast und Boss', () => { for (const m of maps) { const n = (t: string) => m.rooms.filter((r) => r.type === t).length; expect(m.rooms.length).toBeGreaterThanOrEqual(12); expect(m.rooms.length).toBeLessThanOrEqual(18); expect([n('start'), n('elite'), n('boss'), n('camp')]).toEqual([1, 2, 1, 1]); expect(n('combat')).toBeGreaterThanOrEqual(4); expect(m.arena).not.toBeNull(); expect(Math.max(m.w, m.h)).toBeLessThanOrEqual(220); } });
+  it('macht jeden Raum und jedes Objekt erreichbar', () => { for (const m of maps) { const seen = reach(m); for (const r of m.rooms) expect(reached(seen, m.w, r.x, r.z, 6), `${region} ${m.seed} Raum ${r.name}`).toBe(true); for (const i of m.interactables) if (i.kind !== 'flotsam') /* treibt auf See, das Boot sammelt es ein */ expect(reached(seen, m.w, i.x, i.z, i.radius + 1.3), `${region} ${m.seed} ${i.kind}`).toBe(true); } });
   it('hält jeden Weg zwischen verbundenen Räumen begehbar', () => { for (const m of maps) expect(blockedRoads(m), `${region} ${m.seed}`).toEqual([]); });
   it('stellt höchstens drei Riesengerippe je Raum', () => { for (const m of maps) for (const r of m.rooms) expect(m.props.filter((q) => q.kind === 'giant_ribs' && Math.hypot(q.x - r.x, q.z - r.z) < r.r + 6).length, `${region} ${m.seed} ${r.name}`).toBeLessThanOrEqual(3); });
   it('bietet vier Helden am Start Platz', () => { for (const m of maps) { const mask = walkMask(m, 0.5); const free = mask.map((v) => 1 - v), back = Math.cos(m.spawn.facing) > 0 ? -1.4 : 1.4; for (const [x, z] of [[0, 0], [1.4, 0], [0, back], [1.4, back]] as const) expect(reached(free, m.w, m.spawn.x + x, m.spawn.z + z, 0.5), `${region} ${m.seed}`).toBe(true); } });

@@ -12,6 +12,7 @@ import './homestead';
 import './frost';
 import './doors';
 import './doors2';
+import './sea';
 import './buildings';
 
 /** Zusätzliche, nicht im Vertrag stehende Modelle (Randmauern, Klippen, Interaktionsobjekte …). */

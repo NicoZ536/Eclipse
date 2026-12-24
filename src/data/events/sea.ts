@@ -92,7 +92,7 @@ addEvent({
 });
 
 // ---------------------------------------------------------------- Drei Galionsfiguren
-const figure = (id: string, label: string, desc: string, eff: 'w_might' | 'w_ward' | 'w_swift', v: number, line: string) => (w: World): Deal => ({ id, label, desc: `Preis: 8 % deines Höchstlebens. Du allein: ${desc} bis Laufende.`, block: lacks.blood(0.08), run: (c) => { bleed(w, c.a, 0.08); finish(c); runEffect(w, c.a, eff, v); storyAll(w, 'event_sea_figures'); fx(w, c.i, 'shrine', 'arcane', 2); w.toast(c.a.id, line, 'good'); } });
+const figure = (id: string, label: string, desc: string, eff: 'w_might' | 'w_ward' | 'w_swift', v: number, line: string) => (w: World): Deal => ({ id, label, desc: `Preis: 8 % deines Höchstlebens. Du allein: ${desc} bis Laufende.`, block: lacks.blood(0.08), run: (c) => { bleed(w, c.a, 0.08); finish(c); runEffect(w, c.a, eff, v); storyAll(w, 'event_sea_figures'); fx(w, c.i, 'soul_release', 'arcane', 2); w.toast(c.a.id, line, 'good'); } });
 const FIGURES = [figure('lion', 'Den Löwen berühren', '+8 % Schaden', 'w_might', 0.08, 'Das Holz ist warm. Dein Griff wird fester.'), figure('turtle', 'Die Schildkröte berühren', '+16 % Rüstung und +4 % Widerstand', 'w_ward', 0.08, 'Du fühlst dich, als hättest du ein Haus auf dem Rücken.'), figure('fish', 'Den fliegenden Fisch berühren', '+8 % Angriffstempo und +5 % Lauftempo', 'w_swift', 0.08, 'Deine Füße wollen schon weiter.')];
 const figureDeals = ({ w }: Ctx): Deal[] => FIGURES.map((f) => f(w));
 addEvent({

@@ -40,8 +40,8 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
     talks: [
       talk('talk_ysolde_sea', after, {
         a: { tone: 'happy', text: 'Neunzehn Schiffe, vier Inseln, und die Leute haben ihre eigenen Lieder! Ich habe schon drei Hefte voll geschrieben, und das war nur der erste Vormittag.', options: [['Was hast du herausgefunden?', 'key']] },
-        key: { tone: 'think', text: 'Etwas Merkwürdiges. In den Listen der Schiffe fehlen ganze Straßen von Valtheris. Hunderte Namen, die auf kein Schiff gestiegen sind. Niemand weiß, wo sie geblieben sind.', options: [['Wir haben einen Schlüssel zur Unterstadt.', 'look']] },
-        look: { tone: 'surprised', text: 'Zur Unterstadt? Dann schreibe ich die Namen lieber sorgfältig ab. Ich habe das Gefühl, dass wir sie noch brauchen.', options: [['Gute Idee, Ysolde.']] },
+        key: { tone: 'think', text: 'Etwas Merkwürdiges. In den Listen der Schiffe fehlen ganze Straßen von Valtheris. Hunderte Namen, die auf kein Schiff gestiegen sind. Niemand weiß, wo sie geblieben sind.', options: [['Wir haben einen Schlüssel zur Unterstadt.', 'names']] },
+        names: { tone: 'surprised', text: 'Zur Unterstadt? Dann schreibe ich die Namen lieber sorgfältig ab. Ich habe das Gefühl, dass wir sie noch brauchen.', options: [['Gute Idee, Ysolde.']] },
       }),
     ],
     idle: [{ ...rumor, tone: 'happy', text: 'Mein Rat für das Nebelmeer: Achtet auf Ebbe und Flut! Bei Ebbe liegen Sandbänke und Schlick frei, und manche Gegner kommen dann nicht mehr weg.' }],
