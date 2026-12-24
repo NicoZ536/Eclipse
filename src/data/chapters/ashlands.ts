@@ -76,7 +76,7 @@ export const ashlands: ChapterDef = {
       why: 'Wer durch die Aschelande muss, hat nach einem Tag kein Wasser mehr. Reesa weiß von drei Brunnen an einer verschütteten Straße. Legt sie bitte frei.',
       mark: { look: 'well', prompt: 'Brunnen freilegen', hold: 1.8 },
       goal: 'Legt die Brunnen frei', found: ['Unter der Asche ist Wasser! Zwei Brunnen fehlen noch.', 'Zwei Brunnen sind frei. Einer fehlt noch.', 'Alle Brunnen sind frei. Verlorene haben euch graben hören!'],
-      then: 'Verteidigt den Brunnen', won: 'Alle drei Brunnen haben Wasser, und es läuft sogar wieder die Straße entlang. Niemand muss hier mehr verdursten.',
+      then: 'Verteidigt den Brunnen', won: 'Alle drei Brunnen haben wieder Wasser. Niemand muss hier mehr verdursten.',
     },
     {
       id: 'ash_glass', kind: 'traces', by: 'brannoc', name: 'Glas für die Laternen', what: 'Glutglas', sites: ['q_ash_glass'], beats: ['sleepers', 'falling', 'runner'],
@@ -89,7 +89,7 @@ export const ashlands: ChapterDef = {
     {
       id: 'ash_signal', kind: 'hold', by: 'veyra', name: 'Ein Feuer für die Verirrten', what: 'Holz und Feuer', sites: ['q_ash_signal'], beats: ['sleepers', 'runner', 'guard'],
       acts: [{ line: 'Holt Holz, ohne die Bestien zu wecken' }, { line: 'Holt den Dieb mit dem Holz ein' }, null],
-      why: 'Eine Familie hat sich in der Asche verlaufen. Reesa will ihr mit einem großen Feuer oben auf dem Felsen den Weg zeigen. Haltet es am Brennen, bis alle da sind.',
+      why: 'Eine Familie hat sich in der Asche verlaufen. Ein großes Feuer oben auf dem Felsen zeigt ihr den Weg. Haltet es am Brennen, bis alle da sind.',
       mark: { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 },
       goal: 'Holt Brennholz', found: ['Das erste Holz habt ihr. Eine Ladung fehlt noch.', 'Das reicht. Bringt es hinaus auf den Felsen!', 'Die Familie hat euer Feuer gesehen.'],
       then: 'Haltet das Feuer am Brennen', won: 'Da kommen sie! Die ganze Familie hat den Weg gefunden.',
@@ -97,7 +97,7 @@ export const ashlands: ChapterDef = {
     {
       id: 'ash_pay', kind: 'salvage', by: 'corvin', name: 'Der vergessene Lohn', what: 'Kisten', sites: ['q_ash_pay'], beats: ['levers', 'lure', 'ore_cart'],
       acts: [{ line: 'Stellt die Weichen für den Karren' }, { look: 'barrel', line: 'Lockt die Wachen an die Pulverfässer' }, { line: 'Schickt die Loren in die Wachen' }],
-      why: 'Karhaz’ Arbeiter sind geflohen, bevor sie ihren Lohn bekamen. Die Kisten stehen noch an der alten Erzbahn. Corvin teilt mit euch, fast gerecht, sagt er.',
+      why: 'Karhaz’ Arbeiter sind geflohen, bevor sie ihren Lohn bekamen. Er steht noch an der alten Erzbahn. Corvin teilt mit euch, fast gerecht, sagt er.',
       mark: { look: 'crate', prompt: 'Kiste aufheben', hold: 0.8 },
       goal: 'Bringt die Kisten zum Karren', found: ['Die erste Kiste ist verladen. Sie ist bis oben voll mit Gold!', 'Die zweite Kiste ist verladen. Eine fehlt noch.', 'Alle Kisten sind verladen. An der Endstation warten noch die alten Wachen!'],
       then: 'Verteidigt den Lohn an der Endstation', won: 'Alle drei Kisten gehören euch. Und ein bisschen auch Corvin.',
@@ -116,7 +116,7 @@ export const ashlands: ChapterDef = {
       why: 'Drei Geschwister wollten nachsehen, ob vom Bauernhof ihrer Urgroßeltern noch etwas steht. Jetzt sitzen sie in Käfigen, hat Corvin gehört.',
       mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
       goal: 'Befreit die Geschwister', found: ['Das erste der Geschwister ist frei. Zwei fehlen noch.', 'Zwei Geschwister sind wieder zusammen. Eines fehlt noch.', 'Alle drei sind frei. Bringt sie zum alten Wohnhaus!'],
-      then: 'Bringt die Geschwister zum Wohnhaus', won: 'Die Geschwister sind in Sicherheit. Vom Bauernhof steht noch der Schornstein, und er raucht sogar.',
+      then: 'Bringt die Geschwister zum Wohnhaus', won: 'Die Geschwister sind in Sicherheit. Vom Bauernhof steht nur noch der Schornstein.',
     },
     {
       id: 'ash_blessing', kind: 'escort', by: 'maera', name: 'Maera geht mit', what: 'Gräber', sites: ['q_ash_blessing'], beats: ['sleepers', 'clues', 'ally'],
@@ -129,7 +129,7 @@ export const ashlands: ChapterDef = {
     {
       id: 'ash_dark', kind: 'dark', by: 'talla', name: 'Die dunkle Stunde', what: 'Risse', sites: ['q_ash_dark'], beats: ['nest', 'falling', 'duel'],
       acts: [{ line: 'Zerschlagt die Nester am Riss' }, { line: 'Weicht den Brocken am Riss aus' }, null],
-      why: 'Rund um einen Schlund in den Aschelanden sind drei Risse offen. Mit jeder Minute kommen stärkere Gegner. Talla rät: Schließt einen und geht, bevor es zu viel wird.',
+      why: 'Rund um den Ascheschlund sind drei Risse offen. Mit jeder Minute kommen stärkere Gegner. Talla rät: Schließt einen und geht, bevor es zu viel wird.',
       mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
       goal: 'Schließt einen Riss', found: ['Der erste Riss ist zu. Zwei sind noch offen.', 'Der zweite Riss ist zu. Talla wäre jetzt schon gegangen!', 'Alle drei Risse sind zu!'],
       then: 'Kehrt heim oder schließt weitere Risse', won: 'Alle Risse sind zu. Das erzählt Talla heute jedem im Hof!',
@@ -137,7 +137,7 @@ export const ashlands: ChapterDef = {
     {
       id: 'ash_arsenal', kind: 'seals', by: 'talla', name: 'Schwerter für die Toten', what: 'Waffenständer', sites: ['q_ash_arsenal'], beats: ['levers', 'duel', 'nest'],
       acts: [{ line: 'Öffnet die Waffenkammer mit den Schaltern' }, null, { line: 'Zerschlagt die Nester im Fahnenhof' }],
-      why: 'Karhaz’ tote Soldaten holen sich in ihrer Kaserne immer neue Schwerter. Talla sagt: Macht die drei Waffenständer kaputt, dann bleiben ihnen nur die Fäuste.',
+      why: 'Karhaz’ tote Soldaten holen sich in ihrer Kaserne immer neue Schwerter. Zerschlagt die drei Waffenständer, dann bleiben ihnen nur die Fäuste.',
       mark: { look: 'weapon_rack', prompt: '' },
       goal: 'Zerstört die Waffenständer', found: ['Der erste Waffenständer ist Kleinholz. Zwei stehen noch.', 'Zwei sind Kleinholz. Einer steht noch.', 'Alle drei sind Kleinholz! Die Soldaten sind wütend. Lauft zum Hintertor!'],
       then: 'Lauft zum Hintertor', won: 'Keine neuen Schwerter mehr für die Toten. Talla ist sehr zufrieden.',
@@ -168,7 +168,7 @@ export const ashlands: ChapterDef = {
     {
       id: 'ash_caller', kind: 'hunt', by: 'ysolde', name: 'Der Glutrufer', what: 'Kämpfe', sites: ['q_ash_caller'], beats: ['clues', 'falling', 'duel'], foe: 'embercaller',
       acts: [{ line: 'Findet den echten Glutrufer im Rauch' }, { line: 'Weicht der Glut aus, die er vom Himmel ruft' }, null],
-      why: 'Ein Schamane ruft auf den Inseln im Glutfluss jede Nacht neue Glutteufel. Ysolde hat mitgezählt: Gestern waren es vierzig. Es dürfen nicht mehr werden.',
+      why: 'Ein Schamane ruft auf den Inseln im Glutfluss jede Nacht neue Glutteufel. Ysolde hat gestern vierzig gezählt. Es dürfen nicht mehr werden.',
       goal: 'Findet den Glutrufer', found: ['Er verschwindet im Rauch und taucht auf der nächsten Insel auf!', 'Er wird schwächer und flieht zu seinem Rufplatz!'],
       won: 'Der Glutrufer ist besiegt. Aus dem Krater kommen keine neuen Glutteufel mehr.',
     },
@@ -187,7 +187,7 @@ export const ashlands: ChapterDef = {
     quest: {
       id: 'ash_hammer', kind: 'traces', by: 'brannoc', name: 'Der Hammer des Urgroßvaters', what: 'Werkzeugkisten', sites: ['q_ash_hammer'], beats: ['clues', 'levers', 'guard'],
       acts: [{ look: 'crate', line: 'Findet die Kiste mit dem Zeichen von Brannocs Familie' }, { line: 'Haltet die drei Schmiedehämmer an' }, null],
-      why: 'Brannoc will etwas schmieden, das die Kette zerschlägt. Dafür wünscht er sich den Hammer seines Urgroßvaters. Der hatte seine Werkstatt in der Gasse der Meister.',
+      why: 'Brannoc will etwas schmieden, das die Kette zerschlägt. Dafür braucht er den Hammer seines Urgroßvaters. Der lag in der Gasse der Meister.',
       mark: { look: 'crate', prompt: 'Werkzeugkiste durchsuchen', hold: 1.6 },
       goal: 'Sucht den Hammer', found: ['Eine Zange mit dem Zeichen von Brannocs Familie. Der Hammer ist nicht hier.', 'Ein Zettel vom Urgroßvater: „Ich gehe. So etwas schmiede ich nie wieder.“', 'Der Hammer! Er liegt ganz unten in der Kiste. Verlorene haben euch gehört!'],
       then: 'Verteidigt den Hammer', won: 'Ihr habt den Hammer. Brannoc wird Augen machen!',
