@@ -229,6 +229,8 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `frost_giant`: In seiner Höhle wirft der Riese Schneebälle, so groß wie Kühe, und der größte rollt zu ihm zurück.
 - `frost_dark`: Wo ein Riss zugeht, kommt ein Sonnenstrahl durch und wandert warm vor den Helden her.
 - `frost_guestbook`: Ysolde liest die Gästeliste vor, und bei jedem Namen leuchtet am Weg ein erfrorener Gast auf.
+- `frost_soup`: Wer Suppe bekommen hat, kommt mit nach oben. In der letzten Schlacht werfen alle Schaufler Schneebälle, bis die Gegner festfrieren.
+- `frost_edda`: Kleine, frische Fußspuren laufen vor den Helden durch den Schnee und enden im Hof neben dem leeren Schlitten.
 
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:

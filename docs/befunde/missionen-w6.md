@@ -1,6 +1,6 @@
 # Paket W6: Frostkrone, freie Aufträge und Wunsch
 
-Grundlage `claude/eclipse-j-inhalte` (9e91a128). Grundrisse in `gen/sections/frostcrown.ts`, Räume in `regions/frostcrown_free.ts`, Höhepunkte in `quests/moments/frostcrown_free.ts`.
+Grundlage `claude/eclipse-j-inhalte` (9c630c36 eingemischt). Grundrisse in `gen/sections/frostcrown.ts`, Räume in `regions/frostcrown_free.ts`, Höhepunkte in `quests/moments/frostcrown_free.ts`.
 
 ## Liste
 | Auftrag | Ort | Umriss | Abläufe | Höhepunkt |
@@ -33,6 +33,7 @@ Grundlage `claude/eclipse-j-inhalte` (9e91a128). Grundrisse in `gen/sections/fro
 | frost_guestbook | 12 von 12 | 7,9 |
 | zum Vergleich `frost_sled` | 10 von 12 | 10,5 |
 
+- Nach dem Einmischen von J noch einmal je zwölf Läufe: giant 9, heralds 11, dark 12, ice 12 Siege.
 - Der Brückenriese war mit 5 von 12 zu hart. Jetzt gibt es einen Rastplatz auf dem zweiten Pfeiler und schwächere Schneebälle, und der zurückrollende Ball trifft ihn früher und härter.
 - Zu dritt und zu viert: je ein Lauf, alle gewonnen bis auf `frost_bells` zu viert; sechs weitere Läufe dort gewonnen. Alle Höhepunkte ausgelöst.
 

@@ -59,15 +59,15 @@ Echter Browser, Qualität „mittel“, 852×393. Ein einzelnes Bild: `node src/
 | Nichts steckt ineinander (`tests/world.overlap.test.ts`) | bestanden |
 
 ### Dauer in Minuten
-Mittel aus fünf Läufen, umgerechnet, mit Grundausrüstung statt Fundstücken.
+Gemessen von V9 auf dem gemeinsamen Stand (`docs/befunde/missionen-v9.md`), umgerechnet auf einen Menschen. „Laufbahn“ heißt: Helden mit der Ausrüstung, die sie bis dahin gefunden haben.
 
-| Aufträge | Mittel je Auftrag | Ziel |
+| Aufträge | Laufbahn | Ziel |
 |---|---|---|
-| Geschichte: hunter, fog, thorns, cutters | 6,5 · 7,1 · 7,2 · 7,8 | 8 bis 12 |
-| Boss: stag | 7,1 | wie Geschichte |
-| Frei, im Ziel: scouts, letters, herbs, wagon, flour, piper, carpenters, poacher, roots, graves, ambush, post, mushrooms | 6,0 bis 8,9 | 6 bis 9 |
-| Frei, zu kurz: greymaw | 5,4 | 6 bis 9 |
-| Frei, zu lang: honey, resin, colliers, cit_forest | 10,0 · 11,0 · 11,6 · 14,3 | 6 bis 9 |
+| Geschichte: hunter, thorns, fog, cutters | 6,5 · 7,5 · 7,6 · 7,6 | 8 bis 12 |
+| Boss: stag | 7,8 | 8 bis 12 |
+| Frei, 13 Aufträge | 6,2 bis 8,6 | 6 bis 9 |
+| Frei, knapp zu kurz: greymaw, poacher | 5,7 · 5,9 | 6 bis 9 |
+| Frei, in keiner Laufbahn gespielt: letters, wagon, piper | 6,4 · 7,2 · 7,1 (mit Grundausrüstung) | 6 bis 9 |
 
 Geprüft wurde im Emulator und mit dem Bot, nicht auf einem echten iPhone und nicht von Menschen.
 
@@ -91,8 +91,6 @@ Geprüft wurde im Emulator und mit dem Bot, nicht auf einem echten iPhone und ni
 - Prüfbot (`tests/world.bot.ts`): Beim Schleichen hielt er sich für festgeklemmt und wackelte endlos (`woods_piper`, ein Startwert). Sein Freiwackeln endet jetzt nach vier Sekunden.
 
 ## Offen
-- **Vier Rückkehr-Aufträge zu lang** (`valtheris_honey`, `sanctum_resin`, `ash_colliers`, `cit_forest`). Die Wege sind nicht länger als bei den anderen. Die Zeit entsteht im Kampf, nachgesehen an `cit_forest`: Auf den hohen Leveln wächst das Gegnerleben, der Bot trägt aber nur Grundausrüstung. Bitte in V9 mit Ausrüstung aus einem Spielstand messen (`KIT=stand`), bevor an den Karten gekürzt wird.
-- **Geschichte etwas zu kurz:** 6,5 bis 7,8 statt 8 bis 12 min. Bitte mit Menschen messen, bevor verlängert wird.
-- **CI auf GitHub:** Die Läufe warten dort seit Stunden auf freie Rechner. Maßgeblich ist der Lauf zum letzten Commit dieses Zweigs.
+- **Geschichte und Boss etwas zu kurz:** 6,5 bis 7,8 statt 8 bis 12 min. Bitte mit Menschen messen, bevor verlängert wird: Der Bot findet Beute und Wege sofort.
 - **Bedarf an V2:** Ein eigenes `call` erscheint bei `ally` und `runner` doppelt; in den Wäldern bleibt es dort weg.
 - **Bedarf an V2:** `falling` kennt kein eigenes Element und keinen eigenen Einschlag; Glut und Steine sehen im Aufprall gleich aus.

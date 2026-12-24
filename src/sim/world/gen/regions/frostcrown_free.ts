@@ -76,7 +76,7 @@ export const FREE: Record<string, FrostLook> = {
       A: room('Die Eiskammer', (x) => { vault(x); scenes(x, 3, iceShelf, iceShelf); rim(x, 10, ['crate', null, 'ice_spire', 'barrel']); }, { shape: (x) => { x.mid().paint(6, G.ice, 1); } }),
       B: room('Gang der Eissäger', (x) => { scenes(x, 2.6, saws, C.larder); rim(x, 9, ['barrel', 'crate', null]); }),
       C: room('Das tropfende Gewölbe', (x) => { hero(x, 'ice_spire', 0.7, { scale: 2.6 }); scenes(x, 2.8, P.iceBlocks, P.spires); rim(x, 11, ['ice_spire', null, 'ice_spire', 'rubble']); }, { shape: (x) => { x.mid().paint(7, G.ice, 1.4); } }),
-      D: room('Weinkeller der Königinnen', (x) => { vault(x); scenes(x, 2.6, C.larder, saws); rim(x, 10, ['barrel', 'barrel', null, 'urn']); }),
+      D: room('Weinkeller der Königinnen', (x) => { vault(x); scenes(x, 2.6, C.larder, saws); rim(x, 8, ['urn', null, 'banner_torn']); }),
       E: room('Unter dem Brunnen', (x) => { vault(x); scenes(x, 2.8, iceShelf, P.iceBlocks); rim(x, 10, ['ice_spire', 'crate', null]); }, { shape: (x) => { x.mid().paint(5.4, G.ice, 0.8); } }),
       X: room('Der zugefrorene Brunnenhof', (x) => { hero(x, 'frozen_fountain', 2, { scale: 1.05 }); scenes(x, 3, C.kings); rim(x, 12, ['banner', 'snow_drift', null, 'pillar']); }, { shape: (x) => { x.mid().paint(10, G.ice, 0.8); } }),
     },

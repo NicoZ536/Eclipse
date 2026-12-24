@@ -75,9 +75,11 @@ function chore(w: World, h: Actor, fighting: boolean): boolean {
   const inp = w.inputs.get(h.id)!; if (inp.buttons & BTN.dodge) return true; inp.buttons &= BTN.potion; inp.mx = inp.mz = 0; if (dist(h.x, h.z, i.x, i.z) < i.radius + 1.2) { h.mem.botHold = (h.mem.botHold ?? 0) + 1; if (h.mem.botHold % 90 > 2) inp.buttons |= BTN.interact; return true; }
   const to = way(w, h, i, false) ?? way(w, h, i, true) ?? i, a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a); return true;
 }
-/** Ein Schritt des Laufbots. An Schläfern schleicht er vorbei: halber Hebel, keine Angriffe. */
+/** Ein Schritt des Laufbots. An Schläfern schleicht er vorbei: halber Hebel, keine Angriffe. Greift ihn dabei jemand Waches länger als zehn Sekunden an, wehrt er sich wie ein Mensch, auch wenn das die Schläfer weckt. */
 export function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
-  step(w, h, explore, full, back, skip, bot); const b = beatHere(w) ?? null, s = b?.id === 'sleepers' && !b.mem.awake && dist(h.x, h.z, b.room.x, b.room.z) < b.room.r + 7 ? w.inputs.get(h.id) : undefined; if (!s) return; s.mx *= 0.35; s.mz *= 0.35; s.buttons &= BTN.interact | BTN.potion;
+  step(w, h, explore, full, back, skip, bot); const b = beatHere(w) ?? null, s = b?.id === 'sleepers' && !b.mem.awake && dist(h.x, h.z, b.room.x, b.room.z) < b.room.r + 7 ? w.inputs.get(h.id) : undefined; if (!s) return;
+  if (w.state.actors.some((a) => a.team === 'foes' && !a.dead && a.mem.alert && a.mem.brain !== 'beat_sleep' && dist(a.x, a.z, h.x, h.z) < 14)) h.mem.botPressed = (h.mem.botPressed ?? 0) + 1; if (h.mem.botPressed > 600) return;
+  s.mx *= 0.35; s.mz *= 0.35; s.buttons &= BTN.interact | BTN.potion;
 }
 /** Ein Schritt des Laufbots, auch für den Dauerlauf im Browser (e2e/dauerlauf.mjs) */
 function step(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {

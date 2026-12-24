@@ -14,7 +14,7 @@ const golds = (p: any) => Object.fromEntries(p.characters.map((c: any) => [c.nam
 describe('Mehrere Spielstände in einem Konto', () => {
   it('kommen auf dem zweiten Gerät an, und bloßes Wechseln ist nirgends ein Widerspruch', async () => {
     const { s, d, a, old } = await start(), rev = a.account.rev; a.hero('Neu'); expect(a.gold).toBe(0); a.gold_(5); await sleep(100); expect(await a.settle()).toBe('saved'); expect(a.account.rev).toBeGreaterThan(rev);
-    const b = await device(s).open(); await b.account.login('Mira', PASSWORD); expect(golds(b.p)).toEqual({ Alt: 700, Neu: 5 }); const at = b.account.rev; b.app.selectCharacter(old); expect(b.gold).toBe(700); await b.app.flush(); await sleep(150); expect(b.st).toMatchObject({ sync: 'saved', choice: null });
+    const b = await device(s).open(); await b.account.login('Mira', PASSWORD); expect(golds(b.p)).toEqual({ Alt: 700, Neu: 5 }); const at = b.account.rev; b.app.selectCharacter(old); expect(b.gold).toBe(700); await b.app.flush(); await sleep(150); await b.settle(); expect(b.st).toMatchObject({ sync: 'saved', choice: null });
     b.gold_(701); await sleep(150); expect(await b.settle()).toBe('saved'); expect(b.account.rev).toBeGreaterThan(at); await a.app.flush(); expect((await a.account.syncNow()).ok).toBe(true); await (a.account as any).catchUp(); expect(a.st.choice).toBeNull(); expect(golds(a.p)).toEqual({ Alt: 701, Neu: 5 }); expect([a.app.character.name, a.gold]).toEqual(['Neu', 5]);
     a.die(); const again = await d.open(); expect(again.st).toMatchObject({ sync: 'saved', choice: null }); expect(golds(again.p)).toEqual({ Alt: 701, Neu: 5 });
   });
