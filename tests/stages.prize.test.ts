@@ -7,6 +7,8 @@ import type { ItemInstance } from '../src/contracts/meta';
 import { Rng } from '../src/core/rng';
 import { SETS } from '../src/data/legendaries';
 import { LEGENDARIES } from '../src/data/legendaryIds';
+import { CHAPTERS } from '../src/data/chapters';
+import { chapterView } from '../src/meta/chapters';
 import { usePace, xpForLevel } from '../src/data/pace';
 import { GRIT, GUARD_FLOOR, STAGE_FIRST_XP } from '../src/data/stages';
 import * as A from '../src/meta/actions';
@@ -21,7 +23,8 @@ const from = (i: ItemInstance) => (i.setId ? SETS.find((s) => s.id === i.setId)?
 describe('Erster Sieg', () => {
   it.each(BOSSED)('%s: ein Einzelstück oder Set-Teil, das es nur dort gibt, für jede Klasse, und Erfahrung dazu; beim zweiten Mal nicht mehr', (region) => {
     const boss = Regions.get(region).boss!; for (const cls of CLASS_IDS) {
-      const { p, c } = hero({ level: 29, cls }), go = () => A.applyRunResult(p, c, runState({ region, difficulty: 'wanderer', cleared: 9, time: 900 }), loot(), true), a = go(), it = a.itemsKept.filter((i) => i.rarity === 'legendary');
+      const { p, c } = hero({ level: 29, cls }), ch = CHAPTERS[region], /* mit eigenem Kapitel zählt der erste Sieg am Ende des Kapitels */ quest = ch ? (p.story.unlockedRegions.push(region), (p.story.chapters ??= {})[region] = { stage: ch.stages.length, free: 0, have: 0, fails: 0, n: 0, log: [] }, { ...chapterView(p, region)!.offers[0]!.spec, done: 1, need: 1, complete: true, marks: [], what: '' }) : undefined,
+        go = () => A.applyRunResult(p, c, { ...runState({ region, difficulty: 'wanderer', cleared: 9, time: 900 }), ...(quest ? { quest, bossDown: true } : {}) }, loot(), true), a = go(), it = a.itemsKept.filter((i) => i.rarity === 'legendary');
       expect(it).toHaveLength(1); expect([region, boss]).toContain(from(it[0]!)); expect(it[0]!.itemLevel).toBeLessThanOrEqual(Math.max(29, Regions.get(region).level) + 1); expect(a.xpGained).toBe(Math.round(xpForLevel(29) * STAGE_FIRST_XP)); const b = go(); expect(b.itemsKept).toEqual([]); expect(b.xpGained).toBe(0);
     }
   });

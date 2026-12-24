@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import type { FilmCast } from '../../../contracts/film';
 import type { FigureLook } from '../../../contracts/sim';
 import { noise3 } from '../../core/noise';
+import '../../environment/beam'; // Linse des Turms
 import { THEMES } from '../../environment/theme';
 import { SURF, type Paint } from '../../geo/Geo';
 import { box } from '../../geo/Part';
 import { C } from '../../figures/anim/pose';
 import { B } from '../../figures/core/rig';
 import type { Steps } from '../../figures/core/tables';
+import { PropDefs } from '../../props/kit';
 import { LENS_Y } from '../../props/desertTower';
 import { SANDS_DAWN, SANDS_NIGHT } from '../moods';
 import type { Puppet } from '../puppet';
@@ -23,15 +25,16 @@ const LAMPS: [number, number][] = [[-2.5, 3], [2.5, 7], [-2.5, 11.4], [2.6, 16],
 const TOWER: [number, number] = [-0.6, -9.6], NESRIN: [number, number] = [0, -3.4], TARIK: [number, number] = [1.6, 10.6];
 
 export class DuneSet extends SetBase {
-  private party: Puppet[] = []; private nesrin!: Puppet; private tarik!: Puppet; private flames: THREE.Mesh[] = []; private lens!: THREE.Mesh; private bow = 0;
+  private party: Puppet[] = []; private nesrin!: Puppet; private tarik!: Puppet; private lamps: { lit: THREE.Mesh; dark: THREE.Mesh; at: [number, number, number] }[] = []; private lens!: THREE.Mesh; private bow = 0;
   static *build(st: FilmStage, cast: FilmCast): Steps<DuneSet> {
     const s = new DuneSet(st), r = rng(17), k = kit(T, 9), g = k.g; st.mesh(st.land(duneAt, -34, 34, -40, 50, 60, 78, SAND), s.group, false); yield;
     // Versandete Platten des alten Wegs
     for (let i = 0; i < 70; i++) { const z = -5 + i * 0.72, x = r.range(-1.5, 1.5), y = duneAt(x, z); if (r.next() < 0.25) continue; g.add(box(r.range(0.8, 1.3), 0.1, r.range(0.5, 0.8), 0.03).rough(0.03, 2, i).rotY(r.range(-0.3, 0.3)).move(x, y - 0.03, z), k.stone({ topAmt: 0.5 })); } st.mesh(g, s.group); yield;
     s.prop('lighthouse', 0, TOWER[0], duneAt(...TOWER) - 0.1, TOWER[1], 0, 1, T); yield; s.lens = s.prop('i_tower_lens', 0, TOWER[0], duneAt(...TOWER) + LENS_Y - 0.1, TOWER[1], 0, 1, T); yield;
     for (const [kd, v, x, z, a, q] of [['wind_stone', 0, -7, -2, 0.4, 1.2], ['wind_stone', 1, 7.4, 1, 1.2, 1.1], ['dune_tent', 0, 6.4, 11.6, -0.9, 1.1], ['dead_palm', 0, -6.4, 8, 0, 1.2], ['dead_palm', 1, 8.6, 19, 1, 1.1], ['blind_mirror', 0, 4.4, -4.6, -0.7, 1.3], ['blind_mirror', 0, -5, -5.4, 0.8, 1.3], ['urn', 0, 3, 10, 0, 1], ['crate', 0, 2.75, 11.3, 0.4, 0.8], ['crate', 1, 2.5, 10.1, 0.9, 0.6]] as const) { s.prop(kd, v, x, duneAt(x, z) - 0.05, z, a, q, T); yield; }
-    const f = kit(T, 3); f.flame(0, 0, 0, 0.2, '#ffc258'); f.flame(0.03, 0.02, 0.02, 0.13, '#fff0b8'); const fire = st.own(f.g.build());
-    for (const [x, z] of LAMPS) { const y = duneAt(x, z); s.prop('brass_lamp', 0, x, y, z, x, 1.15, T); const m = new THREE.Mesh(fire, st.mat); m.position.set(x, y + 1.5, z); s.group.add(m); s.flames.push(m); } yield;
+    // Jede Lampe steht zweimal da, einmal dunkel und einmal brennend
+    const off = kit(T, 3); off.glow = () => ({ c: '#5d5140', lo: '#3a3230', vary: 0.1, edge: 0.3 }); PropDefs.brass_lamp!.build(off, 0); const cold = st.own(off.g.build());
+    for (const [x, z] of LAMPS) { const y = duneAt(x, z), lit = s.prop('brass_lamp', 0, x, y, z, x, 1.15, T), dark = new THREE.Mesh(cold, st.mat); dark.position.copy(lit.position); dark.rotation.copy(lit.rotation); dark.scale.copy(lit.scale); dark.castShadow = dark.receiveShadow = true; s.group.add(dark); s.lamps.push({ lit, dark, at: [x + 0.575 * Math.cos(x), y + 1.85, z - 0.575 * Math.sin(x)] }); } yield;
     s.nesrin = s.puppet(yield* named('light_keeper', 0.9), { soft: 0.3, scale: 1.7, play: (P, t) => { P[C.head]! += 0.34 * s.bow; P[C.chest]! += 0.2 * s.bow; P[C.head + 1]! += 0.05 * Math.sin(t * 0.7); } }); yield;
     s.tarik = s.puppet(yield* named('npc_tarik', 0.9), { soft: 0.2, play: (P, t) => { P[C.head + 1]! += 0.4 * smooth(2.6, 3.8, t) + 0.05 * Math.sin(t); P[C.spine]! += 0.1 * (1 - smooth(1.4, 2.8, t)); } }); yield;
     const all: { id: string; look: FigureLook }[] = [{ id: cast.hero.classId, look: cast.hero.look }, ...(cast.mate ? [{ id: cast.mate.defId, look: cast.mate.look }] : []), ...(cast.more ?? []).map((m) => ({ id: m.classId, look: m.look }))].slice(0, 4);
@@ -44,9 +47,9 @@ export class DuneSet extends SetBase {
     if (cut === 'l1') st.reach(0, 1.8, -3, 7); else if (cut === 'l2') st.reach(0, 1, 14, 15); else st.reach(0.6, 2, 8, 9);
   }
   update({ cut, t, dt, live }: Shot) {
-    const { st, nesrin, tarik } = this, day = cut === 'l3' ? 0.75 * smooth(2.6, 7.4, t) : 0, pulse = 0.94 + 0.06 * Math.sin(live * 6.7) * Math.sin(live * 3.1); st.mood(SANDS_NIGHT, SANDS_DAWN, day);
+    const { st, nesrin, tarik } = this, day = cut === 'l3' ? smooth(2, 6, t) : 0, pulse = 0.94 + 0.06 * Math.sin(live * 6.7) * Math.sin(live * 3.1); st.mood(SANDS_NIGHT, SANDS_DAWN, day);
     // Eine Lampe nach der anderen, vom Turm weg; danach bleiben sie an
-    this.flames.forEach((m, i) => { const k = cut === 'l2' ? smooth(0.5 + i * 0.62, 1 + i * 0.62, t) : cut === 'l3' ? 1 : 0; m.visible = k > 0.02; m.scale.setScalar(Math.max(0.001, k * pulse)); st.lights.set(i, m.position.x, m.position.y + 0.1, m.position.z, 1.4, '#ffc05a', 0.6 * k * pulse); });
+    this.lamps.forEach(({ lit, dark, at }, i) => { const k = cut === 'l2' ? smooth(0.5 + i * 0.62, 0.9 + i * 0.62, t) : cut === 'l3' ? 1 : 0; lit.visible = k > 0.1; dark.visible = !lit.visible; st.lights.set(i, ...at, 1.4, '#ffc05a', (0.6 * k + 0.7 * k * (1 - k) * 4) * pulse); }); // beim Angehen kurz heller
     this.lens.rotation.y = live * 0.35; st.lights.set(12, TOWER[0], LENS_Y + 0.4, TOWER[1], 3.4, '#ffe9b0', 0.8);
     st.lampA.color.set('#ffdca0'); st.lampB.color.set('#ffb95c'); st.lampA.intensity = st.lampB.intensity = 0;
     if (cut === 'l1') {

@@ -217,7 +217,7 @@ export const beamCarry: Carry = {
   take(w, a, raw, time) {
     const b = w.state.run.beam, c = ctl(w), run = w.state.run; if (!b) return; const angle = num(-7, 7), at = angle(raw.a) as number | undefined, aim = angle(raw.aim) as number | undefined;
     if (at !== undefined) { b.a = wrapAngle(at); c.turn = Math.abs(c.turn) * (raw.back === true ? -1 : 1); b.held = upTo(raw.held, SAND_PERK.hold); c.wait = upTo(raw.wait, crankPause(w)); if (aim !== undefined) { c.aim = wrapAngle(aim); c.hold = upTo(raw.hold, SAND_PERK.hold); } b.w = b.held > 0 ? 0 : course(c, b.a); }
-    a.mem.sun = upTo(raw.sun, 100); show(w, a); if (raw.cool === true) a.mem.heatRate = Math.min(a.mem.heatRate ?? 1, COOLER); a.mem.flask = true; /* den Wasserschlauch hat er schon ausgepackt */ if (raw.told === true) a.mem.sunTold = true; if (raw.crank === true) a.mem.crankTold = true;
+    a.mem.sun = upTo(raw.sun, 100); show(w, a); if (raw.cool === true) a.mem.heatRate = Math.min(a.mem.heatRate ?? 1, COOLER); a.mem.sandFlask = true; /* den Wasserschlauch hat er schon ausgepackt */ if (raw.told === true) a.mem.sunTold = true; if (raw.crank === true) a.mem.crankTold = true;
     const cranks = whole(raw.cranks, 5 + Math.floor(time / 2)); if (cranks) run.cranks = cranks; if (raw.scorched === true) run.scorched = true;
   },
 };

@@ -57,12 +57,12 @@ export function arenaStones(x: RoomCtx) {
 }
 /** Neben jedem Windstein kommt ein Held vorbei: Was in den Räumen näher rückt, weicht. Sonst würde aus Stein und Karren ein Riegel, und der Stein müsste weg. */
 export function aroundStones(c: MapCanvas) {
-  const list = c.props.filter((p) => isStone(p) && c.owner[c.idx(p.x, p.z)]), kept = c.interactables.filter((i) => i.kind === 'event' || i.kind === 'merchant');
+  const list = c.props.filter((p) => isStone(p) && c.owner[c.idx(p.x, p.z)]), kept = c.interactables.filter((i) => i.kind === 'event' || i.kind === 'merchant' || i.kind === 'quest');
   c.removeProps((p) => p.collide > 0 && !isStone(p) && !c.solid[c.idx(p.x, p.z)] && !kept.some((i) => dist(i.x, i.z, p.x, p.z) < 0.3) && list.some((s) => dist(s.x, s.z, p.x, p.z) < 6 && bodiesOf(p).some((b) => bodyDist(b, s.x, s.z) < s.collide + 1.15)));
 }
 /** Zum Schluss: Vor Kurbeln und Spiegeln steht nichts Hohes, und niemand bleibt an ihnen hängen. */
 export function clearView(c: MapCanvas) {
-  const list = c.interactables.filter((i) => i.kind === 'crank' || i.kind === 'stand_mirror'), kept = c.interactables.filter((i) => i.kind === 'event' || i.kind === 'merchant'), low = new Set<PropKind>(['rock', 'rubble', 'urn', 'crate', 'barrel', 'pillar_broken', 'log', 'coffin', 'table', 'fence']);
+  const list = c.interactables.filter((i) => i.kind === 'crank' || i.kind === 'stand_mirror'), kept = c.interactables.filter((i) => i.kind === 'event' || i.kind === 'merchant' || i.kind === 'quest'), low = new Set<PropKind>(['rock', 'rubble', 'urn', 'crate', 'barrel', 'pillar_broken', 'log', 'coffin', 'table', 'fence']);
   c.removeProps((p) => p.collide > 0 && !isStone(p) && p.kind !== 'lighthouse' && !kept.some((i) => dist(i.x, i.z, p.x, p.z) < 0.3) && list.some((i) => {
     if (dist(i.x, i.z, p.x, p.z) > 9) return false; const dx = p.x - i.x, dz = p.z - i.z, al = (dx + dz) * 0.7071; return (!low.has(p.kind) && al > -0.3 && al < 4.2 && Math.abs(dx - dz) * 0.7071 < p.collide + 0.9) || bodiesOf(p).some((b) => bodyDist(b, i.x, i.z) < 1.1);
   }));

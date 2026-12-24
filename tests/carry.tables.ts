@@ -16,8 +16,8 @@ export const RUN: Record<keyof RunState, string> = {
 /** `w.mem` */
 export const WORLD: Record<string, string> = {
   ...all('trägt handover.ts', 'lastKind pity talkTurn loreRead runes events storyBefore keysLeft level arrived spawned'),
-  ...all('entsteht aus dem Spielstand der Figur', 'story reward synPower'),
-  ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage lastTrace helped markRooms namedElite keepGate'),
+  ...all('entsteht aus dem Spielstand der Figur', 'story reward synPower sandFor'),
+  ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage lastTrace helped catch crankPause markRooms namedElite keepGate'),
   ...all('Kampf oder Boss: nur in Ruhe zieht jemand um', 'fights order bossCheckT bossDown bossLock bossOrbs bossPhase intro introT introLine exit endingT firstWin ghostsFade snuffed rescueT squadKey squadOn wasGroup forsaken seal'),
   ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT huntAimT jobList jobSeen seaAim pierEarly tideTold doorLook'),
   ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
@@ -32,6 +32,7 @@ export const ACTOR: Record<string, string> = {
   ...all('Takt unter zwei Sekunden', 'frostT sunT treadT outT calmHp interactHeld interactLock lastHp insight din dinAt'),
   ...all('nur Gegner und Begleiter', 'odd alert awakened resting fell brain broken den freeSlots homeX homeZ life named order partyDmg partyHp place risen steady stoke trapSide wary target ear hunch lure lastX lastZ'),
   ...all('nach dem Umzug kommt die Warnung höchstens einmal früher', 'burnTold'),
+  ...all('Belohnungen des Wüstenkapitels: folgen drüben wieder aus dem Spielstand (sim/world/sands.ts)', 'perkHold glare coolRate sandFlask'),
   ...all('nur Zonen', 'hit'), ...all('nur die erste Mission', 'prolog'),
 };
 

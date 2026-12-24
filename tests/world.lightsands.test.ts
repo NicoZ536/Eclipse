@@ -29,8 +29,8 @@ const open = (m: LevelMap) => (x: number, z: number) => !m.solid[Math.floor(z) *
 describe('Wüste: Bausteine und Grundrisse', () => {
   const sides = Object.values(lightsands.sides).flat(), all = [...lightsands.fights, ...lightsands.keys, ...sides, lightsands.start, lightsands.camp, lightsands.secret, lightsands.boss, lightsands.mini!];
   it('bietet mindestens 42 handgebaute Räume mit eigenen Namen', () => { expect(all.length).toBeGreaterThanOrEqual(42); expect(new Set(all.map((r) => r.name)).size).toBe(all.length); expect(lightsands.mini!.boss).toBe('chain_marshal'); });
-  it('hat zwei Grundrisse, die beide vorkommen und den Turm hinten halten', () => {
-    expect(LAYOUTS.lightsands.length).toBe(2); expect(LAYOUTS.lightsands.every((l) => l.fixed)).toBe(true);
+  it('hat zwei Grundrisse, die beide vorkommen und den Turm hinten halten; einen dritten kennen nur die Aufträge', () => {
+    expect(LAYOUTS.lightsands.filter((l) => !l.quest).length).toBe(2); expect(LAYOUTS.lightsands.filter((l) => l.quest).map((l) => l.name)).toEqual(['Die trockene Küste']); expect(LAYOUTS.lightsands.every((l) => l.fixed)).toBe(true);
     const far = maps.map((m) => { const s = m.rooms.find((r) => r.type === 'start')!; return gap(s, m.arena!); }); expect(far.filter((d) => d > 170).length).toBeGreaterThan(20); expect(far.filter((d) => d < 160).length).toBeGreaterThan(20);
   });
   it('gibt jedem Ereignis der Wüste seinen eigenen Raum und zeigt ihn sonst nie', () => {
