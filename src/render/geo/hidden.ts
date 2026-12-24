@@ -9,6 +9,8 @@ export const EYES = [20, 30, 40, 50, 60, 70, 80, 88], SUNS = [30, 37, 44, 51];
 /** Steht ein Ding mit dieser Lage aufrecht? Nur dann gilt die Liste seiner verdeckten Flächen (Deckel, Waagen und Fallendes kippen) */
 export const upright = (e: ArrayLike<number>) => e[5]! > 0 && Math.abs(e[4]!) + Math.abs(e[6]!) < e[5]! * 0.17 && Math.abs(e[1]!) + Math.abs(e[9]!) < e[5]! * 0.17;
 /** so viele Treffer machen ein Dreieck sichtbar */ const HITS = 4;
+/** Netz (ganz oder vereinfacht) → Fassung ohne Verdecktes, gefüllt von props/index.ts. Steht hier, damit die Sichtfenster nicht die Requisiten mitladen */ export const lean = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** diese Fassung, sonst das Netz selbst */ export const leanOf = (g: THREE.BufferGeometry): THREE.BufferGeometry => lean.get(g) ?? g;
 type Attr = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 
 /**

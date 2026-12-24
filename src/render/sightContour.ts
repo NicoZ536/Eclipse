@@ -3,8 +3,7 @@ import { MOVE_GLSL } from './core/move';
 import { SIGHT_GLSL, WIND_GLSL, type WorldUniforms } from './core/world';
 import type { Shape } from './environment/occluders';
 import { primerGeometry } from './geo/primer';
-import { upright } from './geo/hidden';
-import { leanOf } from './props';
+import { leanOf, upright } from './geo/hidden';
 import { SightCut } from './sightCut';
 import { engraveUniforms } from './style/engraving';
 
