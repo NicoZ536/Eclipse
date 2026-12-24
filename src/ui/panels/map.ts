@@ -11,7 +11,7 @@ import { engravedSvg, icon, iconSvg } from '../icons/icon';
 import { markIn, questLine } from './chapters/run';
 import { fogOf } from '../hud/fog';
 import { ISLE_GLYPH, barNote, boatOf, drawChart, isleRows, pathOf, seaShapes, tideOf } from '../hud/seachart';
-import { fromView, mapFit, metres, roomTitle, rumoured, toView } from '../hud/logic';
+import { fromView, mapFit, mapLeast, metres, roomTitle, rumoured, toView } from '../hud/logic';
 import { advance, sheetFor, type MapView, type Overview, type Work } from '../hud/mapsheet';
 
 const ROOM: Partial<Record<RoomType, [glyph: string, label: string]>> = {
@@ -25,7 +25,7 @@ const TAP = 9, MAX_ZOOM = 15, /** Millisekunden, die das Zeichnen je Bild höchs
 
 /** Gilt, bis das Spiel neu geladen wird: Wer einen Zettel wegklappt, findet ihn beim nächsten Öffnen so wieder. Ohne Wahl entscheidet der Platz. */
 const slips: { task: boolean | null; key: boolean | null } = { task: null, key: null };
-interface Pin { el: HTMLElement; u: number; v: number; w: number; rank: number; label: HTMLElement | null }
+interface Pin { el: HTMLElement; u: number; v: number; w: number; rank: number; label: HTMLElement | null; /** Breite am fertigen Schild gemessen statt aus der Zeichenzahl geschätzt */ true?: boolean }
 export function mapPanel(ui: Ui): View {
   const { app } = ui, s = app.session; if (!s) return { el: frame(ui, { title: 'Karte', icon: 'map' }, h('div')) };
   const map = s.map, run = s.state.run, hub = run.phase === 'hub', region = Regions.find(run.regionId), fog = fogOf(map); fog.sync(run.discovered);
@@ -76,9 +76,12 @@ export function mapPanel(ui: Ui): View {
   const flag = (x: number, z: number, by: number) => { const p = at(x, z), from = memberOf(group(), by), f = { el: h('div.mk.flag', { style: `--c:${from?.color ?? (by === s.localId ? '#ffd58a' : '#44e6cf')}`, html: iconSvg('ping') }, from && party.length > 1 ? h('i.icon.mk-by', { html: iconSvg(from.glyph) }) : null), u: p.x, v: p.y, by }, old = flags.findIndex((o) => o.by === by); if (old >= 0) flags.splice(old, 1)[0]!.el.remove(); flags.push(f); live.append(f.el); put(f.el, f.u, f.v); };
   /** Beschriftungen weichen einander aus: wichtige Orte zuerst. */
   const place = () => {
+    for (const p of list) if (p.label && !p.true && p.label.offsetWidth) { p.w = p.label.offsetWidth + 8; p.true = true; }
     const taken: number[][] = [], X = (u: number) => view.w / 2 + (u - view.u) * view.k, Y = (v: number) => view.h / 2 + (v - view.v) * view.k;
     const free = (r: number[]) => !taken.some((t) => r[0]! < t[2]! && r[2]! > t[0]! && r[1]! < t[3]! && r[3]! > t[1]!), claim = (r: number[]) => { const ok = free(r); if (ok) taken.push(r); return ok; };
+    /* Zettel liegen über der Karte: Darunter wäre ein Name nur halb zu lesen */ const box = host.getBoundingClientRect(); for (const e of [task, signs, tools]) { const r = e.getBoundingClientRect(); if (r.width) taken.push([r.left - box.left, r.top - box.top, r.right - box.left, r.bottom - box.top]); }
     for (const a of s.state.actors) if (a.kind === 'player' || a.kind === 'companion') { const p = at(a.x, a.z); taken.push([X(p.x) - 13, Y(p.y) - 13, X(p.x) + 13, Y(p.y) + 13]); }
+    if (run.goal) { const p = at(run.goal.x, run.goal.z); taken.push([X(p.x) - 15, Y(p.y) - 15, X(p.x) + 15, Y(p.y) + 15]); }
     for (const p of list) { put(p.el, p.u, p.v); if (p.rank !== 2) taken.push([X(p.u) - half, Y(p.v) - half, X(p.u) + half, Y(p.v) + half]); }
     const sorted = [...list].sort((a, b) => b.rank - a.rank); for (const p of sorted) if (p.label && p.rank !== 2) { const cx = X(p.u), y = Y(p.v), x = cx < 0 || cx > view.w ? cx : Math.max(p.w / 2 + 4, Math.min(view.w - p.w / 2 - 4, cx)); const under = claim([x - p.w / 2, y + rem, x + p.w / 2, y + rem * 2.15]), over = !under && claim([x - p.w / 2, y - rem * 2.15, x + p.w / 2, y - rem]); setStyle(p.label, 'transform', `translate(${Math.round(x - cx)}px,${over ? -(p.rank === 6 ? 3.6 : 3.1) : 0}rem)`); setClass(p.label, 'off', !under && !over); }
     for (const p of sorted) if (p.rank === 2) { const x = X(p.u), y = Y(p.v); setClass(p.el, 'off', !claim([x - half * 0.7, y - half * 0.7, x + half * 0.7, y + half * 0.7])); }
@@ -99,10 +102,10 @@ export function mapPanel(ui: Ui): View {
   // ---- Ausschnitt
   /** Erster Blick: alles Bekannte, neben (hochkant unter) dem Auftragszettel */
   const fit = () => {
-    const wide = view.w > view.h * 1.15, left = wide ? task.offsetWidth + rem * 0.6 : 0, top = wide ? 0 : task.offsetHeight + rem * 0.4, foot = wide ? 0 : rem * 3.2, right = wide ? tools.offsetWidth + rem * 0.8 : 0, a = s.state.actors.find((q) => q.id === s.localId), b = sheet.revealed([...(a ? [a] : []), ...(run.goal ? [run.goal] : []), ...rumoured(map, run.discovered), /* auf See zählt der Überblick: alle Inseln */ ...(sea?.land ?? []).flatMap((l) => Array.from({ length: Math.ceil(l.length / 40) }, (_, i) => ({ x: l[i * 40]!, z: l[i * 40 + 1]! })))]);
+    const wide = view.w > view.h * 1.15, left = wide ? task.offsetWidth + rem * 0.6 : 0, top = wide ? 0 : task.offsetHeight + rem * 0.4, foot = wide ? 0 : rem * 3.2, right = wide || !ui.phone ? tools.offsetWidth + rem * 0.8 : 0, a = s.state.actors.find((q) => q.id === s.localId), b = sheet.revealed([...(a ? [a] : []), ...(run.goal ? [run.goal] : []), ...rumoured(map, run.discovered), /* auf See zählt der Überblick: alle Inseln */ ...(sea?.land ?? []).flatMap((l) => Array.from({ length: Math.ceil(l.length / 40) }, (_, i) => ({ x: l[i * 40]!, z: l[i * 40 + 1]! })))]);
     const f = mapFit(b, list.filter((p) => p.label && p.rank !== 2).map((p) => ({ u: p.u, v: p.v, w: rem * 2, h: rem * 2.2 })), view.w - left - right, view.h - top - foot, ui.phone ? 7 : 18, least(), ui.phone ? 7 : 9); view.k = f.k; const free = view.w / 2 - ((b.u1 - b.u0) * f.k) / 2; view.u = f.u - Math.max(0, Math.min((left - right) / 2, left - free)) / f.k; view.v = f.v - (top - foot) / 2 / f.k;
   };
-  const least = () => { const b = sheet.bounds; return Math.min(3, view.w / (b.u1 - b.u0 + 20), view.h / (b.v1 - b.v0 + 20)); };
+  const least = () => mapLeast(sheet.bounds, view.w, view.h, rem);
   const limit = () => { const b = sheet.bounds; view.k = Math.max(least(), Math.min(MAX_ZOOM, view.k)); view.u = Math.max(b.u0, Math.min(b.u1, view.u)); view.v = Math.max(b.v0, Math.min(b.v1, view.v)); };
   const touched = () => { limit(); moving = 0.16; dirty = true; };
   const zoom = (f: number, x = view.w / 2, y = view.h / 2) => { const u = view.u + (x - view.w / 2) / view.k, v = view.v + (y - view.h / 2) / view.k; view.k *= f; limit(); view.u = u - (x - view.w / 2) / view.k; view.v = v - (y - view.h / 2) / view.k; touched(); };
@@ -133,20 +136,21 @@ export function mapPanel(ui: Ui): View {
     if (run.goal) add('star', 'Auftrag', 'goal'); if (sea) { add('anchor', 'Anleger'); add('campfire', 'Signalfeuer brennt'); add('lock', 'Dichter Nebel'); if (s.state.zones.some((z) => z.look === 'whirlpool' && fog.seen(z.x, z.z))) add('whirl', 'Strudel'); } if (!hub) for (const r of map.rooms) { if (!run.discovered.includes(r.id)) continue; const m = markIn(run, map, r.id); if (m) add(m.done ? 'check' : m.icon, m.done ? 'Erledigt' : m.label); else if (ROOM[r.type]) add(...ROOM[r.type]!); }
     for (const i of s.state.interactables) { const d = THING[i.kind]; if (d && !i.data.exit && i.state !== 2 && fog.seen(i.x, i.z) && (i.kind !== 'npc' || hub)) add(...d); } key.replaceChildren(...rows.values());
   };
-  const roomy = !ui.phone; if (!roomy) slips.key = null; /* auf dem Telefon deckt die Legende die Karte zu, sie bleibt deshalb nie von allein offen */ const open = (k: 'task' | 'key') => slips[k] ?? roomy, [quest, why] = questLine(run), folds = !!why || !hub;
+  const roomy = !ui.phone && !ui.portrait; if (!roomy) slips.key = null; /* auf dem Telefon und dem hochkanten Tablet deckt die Legende die Karte zu, sie bleibt deshalb nie von allein offen */ const open = (k: 'task' | 'key') => slips[k] ?? roomy, [quest, why] = questLine(run), folds = !!why || !hub;
   /** Auftrag: Ziel und Entfernung stehen immer da, Grund und Stand des Laufs auf Wunsch */
   const fold = h('button.map-fold', { type: 'button', 'data-fk': 'task', onclick: () => { ui.audio.ui('ui_map_slip'); slips.task = !open('task'); show(); } }, icon('arrow'));
   const task = h('section.map-task', h('header', quest, folds ? fold : null), h('div.map-now', order, run.goal ? facts.goal : null),
     folds ? h('div.map-rest', why, sea ? [tideRow, isleList] : null, hub ? null : h('dl.map-facts', [['clock', 'Unterwegs', facts.time], ['map', 'Entdeckt', facts.found], ['lever', 'Geheimnisse', facts.secrets], ['skull', 'Schwierigkeit', h('dd', DIFFICULTY_NAME[run.difficulty])]].map(([g, t, v]) => h('div', icon(g as string), h('dt', t), v as HTMLElement)))) : null);
   const signs = h('section.map-signs', h('h4', 'Legende'), h('div.scroll', { 'data-keep': 'map-key' }, key), h('p.map-help', ui.phone || ui.root.classList.contains('touch') ? 'Tippe auf die Karte, um einen Ort zu markieren.' : 'Ein Klick markiert einen Ort, das Mausrad vergrößert.'));
-  const legendBtn = iconBtn(ui, 'scroll', 'Legende', () => { slips.key = !open('key'); show(); }, 'map-legend', 'ui_map_slip'), show = () => { setClass(task, 'folded', folds && !open('task')); fold.setAttribute('aria-expanded', String(open('task'))); fold.setAttribute('aria-label', open('task') ? 'Weniger zum Auftrag' : 'Mehr zum Auftrag'); setClass(signs, 'gone', !open('key')); legendBtn.setAttribute('aria-pressed', String(open('key'))); }; show();
+  const legendBtn = iconBtn(ui, 'scroll', 'Legende', () => { slips.key = !open('key'); show(); }, 'map-legend', 'ui_map_slip'), show = () => { dirty = true; setClass(task, 'folded', folds && !open('task')); fold.setAttribute('aria-expanded', String(open('task'))); fold.setAttribute('aria-label', open('task') ? 'Weniger zum Auftrag' : 'Mehr zum Auftrag'); setClass(signs, 'gone', !open('key')); legendBtn.setAttribute('aria-pressed', String(open('key'))); }; show();
   const toGoal = () => { if (!run.goal) return; const p = at(run.goal.x, run.goal.z); view.u = p.x; view.v = p.y; view.k = Math.max(view.k, 6); touched(); };
   const tools = h('div.map-tools', iconBtn(ui, 'plus', 'Vergrößern', () => zoom(1.45), '', 'ui_map_zoom'), iconBtn(ui, 'minus', 'Verkleinern', () => zoom(1 / 1.45), '', 'ui_map_zoom'), iconBtn(ui, 'target', 'Zu mir', home, '', 'ui_map_zoom'), run.goal ? iconBtn(ui, 'star', 'Zum Auftrag', toGoal, '', 'ui_map_zoom') : null, legendBtn);
   const el = frame(ui, { title: region?.name ?? 'Karte', icon: 'map', cls: 'map-window' }, h('div.map-field', h('div.map-paper.sheet.paper', host), task, signs, tools));
   const north = toView(0, -1, sheet.yaw); rose.style.transform = `rotate(${Math.round((Math.atan2(north.x, -north.y) * 180) / Math.PI)}deg)`;
   const off = app.on('sim', (e: SimEvent) => { if (e.type === 'ping' && e.playerId !== s.localId) flag(e.x, e.z, e.playerId); }); build(); stateKey = state();
+  /** Auf See ist der Zettel lang: Die Legende bekommt nur, was darunter frei bleibt */ const watch = new ResizeObserver(() => setVar(signs, '--task', `${task.offsetHeight}px`)); watch.observe(task);
   return {
-    el, dispose: off, update: () => { stateKey = ''; },
+    el, dispose: () => { off(); watch.disconnect(); }, update: () => { stateKey = ''; },
     frame(dt) {
       measure(); if (!view.w) return; const k = state(); fog.sync(run.discovered);
       if (k !== stateKey) { stateKey = k; build(); dirty = true; }
