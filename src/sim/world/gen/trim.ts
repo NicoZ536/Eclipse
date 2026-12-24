@@ -31,7 +31,7 @@ export function trim(m: LevelMap, o: { /** unverrückbar */ keep?: (p: PropPlace
   for (const { s, n } of rest) {
     const p = m.props[n]!; if (!all.free(s)) {
       const x = s.x, z = s.z, i = cell(x, z), wild = rooted(p.kind) || !!m.solid[i], air = (ax: number, az: number, t: { x: number; z: number }) => Math.min(9, ...bodiesOf({ ...p, x: ax, z: az }).map((b) => bodyDist(b, t.x, t.z))); let ok = false;
-      const room = () => p.collide <= 0 || !stand.some((t) => { if (Math.abs(t.x - s.x) > 6 || Math.abs(t.z - s.z) > 6) return false; const d = air(s.x, s.z, t); return d < 1.3 && d < air(x, z, t); });
+      const room = () => p.collide <= 0 || !m.rooms.some((q) => { if (q.type !== 'boss' && q.type !== 'elite') return false; /* Kampfflächen werden nicht enger */ const d = hypot(s.x - q.x, s.z - q.z); return d < 10 && d < hypot(x - q.x, z - q.z); }) && !stand.some((t) => { if (Math.abs(t.x - s.x) > 6 || Math.abs(t.z - s.z) > 6) return false; const d = air(s.x, s.z, t); return d < 1.3 && d < air(x, z, t); });
       for (const r of INCHES) { if (ok || r > (o.reach ?? 9)) break; for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + Math.sin(a) * r; s.z = z + Math.cos(a) * r; const j = cell(s.x, s.z); ok = m.solid[j] === m.solid[i] && m.fill[j] === m.fill[i] && all.free(s) && (wild || !inWall(m, s)) && room(); } }
       if (ok) { to.set(n, { ...p, x: s.x, z: s.z }); if (p.collide > 0) firm = true; }
       else { s.x = x; s.z = z; if (!o.keep && all.worst(s) > (loose(p.kind) || p.collide < 0.45 ? 0.03 : 0.14)) { to.set(n, null); continue; } }
