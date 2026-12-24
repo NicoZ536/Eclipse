@@ -28,7 +28,7 @@ export function generateHub(spec: MapSpec): LevelMap {
   const under = m.props.filter((p) => p.hidden), covers = (p: { kind: string; x: number; z: number }) => !SLIM.test(p.kind) && under.some((h) => Math.hypot(p.x - h.x, p.z - h.z) < h.collide + 0.3);
   makeRoom({ ...m, stages: PLAZA }, yard, { handmade: 2.5, pinned: covers, keep: (p) => p.collide > 0 && !p.soft }); m.props = yard.props; m.lights = yard.lights; return m;
 }
-/** Die Mitte des Platzes bleibt frei */ const PLAZA = [{ ...F, r: 10.8 }];
+/** Die Mitte des Platzes und die Runde der Kinder bleiben frei */ const PLAZA = [{ ...F, r: 11.8 }];
 /** Steht neben etwas, verdeckt aber keinen Körper */ const SLIM = /^(lantern|torch|banner|banner_torn|candles|urn|fern|bush|reeds|vines|bones|lamp_line|bunting|laundry)$/;
 /** Körper aller Stufen, einmal je Sitzung gerechnet: Sie hängen von nichts ab */ let BODIES: Shared | null = null;
 function build(level: (b: BuildingId) => number, seed: number, day: boolean): LevelMap {
