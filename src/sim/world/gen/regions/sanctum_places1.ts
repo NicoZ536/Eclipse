@@ -35,18 +35,18 @@ const sluices: Place = {
 };
 
 // ---------------------------------------------------------------- Die große Treppe: vier Läufe im Zickzack den Fels hinunter, an jeder Kehre blickt ein König auf die Stufen
-const landing = (name: string, form: Parameters<typeof hall>[1], mark: [number, number] | undefined, list: Bit[], king?: [number, number, number]) => hall(name, form, G.stone, { rim: { fill: F.wall, w: 2, gaps: 0.35 }, rough: 0.25, mark,
+const stairHead = (name: string, form: Parameters<typeof hall>[1], mark: [number, number] | undefined, list: Bit[], king?: [number, number, number]) => hall(name, form, G.stone, { rim: { fill: F.wall, w: 2, gaps: 0.35 }, rough: 0.25, mark,
   shape: (x) => lay(x, round(x.room.r * 0.62), G.tile, 0.6), dress: (x) => { if (king) bits(x, [['statue_giant', king[0], king[1], 0, king[2], { inSolid: true }]]); bits(x, list); hem(x, 1, 4.2, ['pillar', 'vines', 'urn', null, 'pillar_broken', 'candles'], { keep: 0.7 }); } });
 const brother: Place = {
   green: 0.3, way: { main: G.stone, half: 5, side: G.moss, rough: 0 },
   land(c, p) { fillAll(c, () => F.cliff); for (const l of p.links) if (l.kind === 'main') for (let i = 0; i < l.pts.length; i++) mass(c, sdCircle(l.pts[i]!.x, l.pts[i]!.z, 8), l.pts[i]!, 9, F.wall); mass(c, sdBox(128, 100, 20, 14, 0.2), { x: 128, z: 100 }, 40, F.water, 3); mass(c, sdEllipse(52, 146, 24, 11), { x: 52, z: 146 }, 30, F.water, 3); },
   rooms: {
-    S: landing('Oberes Treppentor', oct(10), undefined, [['lantern', -4, -7.6], ['lantern', 4.6, -7.4], ['banner_torn', 0, -8.4]]),
-    A: landing('Erster Absatz', rect(12, 9), undefined, [['statue', -7, -7, 0, 1.2], ['statue_broken', 0, -7.4, 0, 1.1], ['statue', 7, -7, 0, 1.2], ['rubble', 8, 5]]),
-    B: landing('Kehre des Blinden Königs', join(round(12), rect(8, 6, 0, 0, 5, 0)), [3.4, -5.4], [['coral', 10, -4.6], ['log', 6.8, -8, 1.2, 0.8, { variant: 0 }], ['bones', -6, 6]], [9.6, -9.6, 1.05]),
-    C: landing('Mittlerer Absatz', rect(12, 9), undefined, [['pillar', -8, -7, 0, 1.2], ['pillar_broken', -3, -7.4], ['pillar', 3, -7.2, 0, 1.2], ['coffin', 8, -6, 0.4], ['skull_pile', 9, 5]]),
-    D: landing('Kehre der Schlafenden', join(round(12), rect(8, 6, 0, 0, -5, 0)), [-6, -4.4], [['bunk', -10.4, -1, 0.6], ['coffin', -2, -9.6, 0.1], ['coffin', 2.2, -9.4, -0.2], ['candles', 5, -8]], [-8.6, -9.8, 1]),
-    E: landing('Unterer Absatz', rect(12, 9), undefined, [['altar', 0, -7, 0, 1.1], ['candles', -2.2, -6.6], ['candles', 2.4, -6.4], ['statue_broken', -7.6, -6.8, 0.2], ['statue', 7.6, -6.8, -0.2, 1.2]]),
+    S: stairHead('Oberes Treppentor', oct(10), undefined, [['lantern', -4, -7.6], ['lantern', 4.6, -7.4], ['banner_torn', 0, -8.4]]),
+    A: stairHead('Erster Absatz', rect(12, 9), undefined, [['statue', -7, -7, 0, 1.2], ['statue_broken', 0, -7.4, 0, 1.1], ['statue', 7, -7, 0, 1.2], ['rubble', 8, 5]]),
+    B: stairHead('Kehre des Blinden Königs', join(round(12), rect(8, 6, 0, 0, 5, 0)), [3.4, -5.4], [['coral', 10, -4.6], ['log', 6.8, -8, 1.2, 0.8, { variant: 0 }], ['bones', -6, 6]], [9.6, -9.6, 1.05]),
+    C: stairHead('Mittlerer Absatz', rect(12, 9), undefined, [['pillar', -8, -7, 0, 1.2], ['pillar_broken', -3, -7.4], ['pillar', 3, -7.2, 0, 1.2], ['coffin', 8, -6, 0.4], ['skull_pile', 9, 5]]),
+    D: stairHead('Kehre der Schlafenden', join(round(12), rect(8, 6, 0, 0, -5, 0)), [-6, -4.4], [['bunk', -10.4, -1, 0.6], ['coffin', -2, -9.6, 0.1], ['coffin', 2.2, -9.4, -0.2], ['candles', 5, -8]], [-8.6, -9.8, 1]),
+    E: stairHead('Unterer Absatz', rect(12, 9), undefined, [['altar', 0, -7, 0, 1.1], ['candles', -2.2, -6.6], ['candles', 2.4, -6.4], ['statue_broken', -7.6, -6.8, 0.2], ['statue', 7.6, -6.8, -0.2, 1.2]]),
     F: hall('Fuß der großen Treppe', join(round(14), rect(11, 8, 0, 0, 3, 4)), G.stone, { rim: { fill: F.wall, w: 2.4, gaps: 0.3 }, rough: 0.4, mark: [-3.4, -6.4],
       shape: (x) => { lay(x, oval(10, 6.6, 0.4, 5, 7), G.shallow, 1); lay(x, round(5.6), G.tile); },
       dress: (x) => { joren(x, 5, -2.8); bits(x, [['statue', -9.4, -7.4, 0.2, 1.4], ['statue', 4.4, -11.4, -0.1, 1.4], ['candles', 6.6, -4], ['candles', 3.4, -5, 0, 1, { light: false }], ['boat', 10.4, 5, 1.2], ['driftwood', 8.8, 9, 0.4], ['reeds', 12, 8]]); hem(x, 1, 4, ['pillar', 'vines', null, 'urn', 'reeds'], { keep: 0.7 }); } }),
