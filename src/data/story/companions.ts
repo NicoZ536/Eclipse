@@ -6,6 +6,7 @@ export interface CompanionWords {
   /** hebt einen Gefallenen auf */ rescue: TalkLine;
   /** der Spieler hat wenig Leben und noch einen Trank */ hurt: TalkLine;
   /** ein neuer Splitter ist gewonnen */ shard: TalkLine;
+  /** Boss eines Nebengebiets zum ersten Mal besiegt; dort gibt es keinen Splitter */ won: Partial<Record<RegionId, TalkLine>>;
 }
 export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
   c_guardian: {
@@ -22,6 +23,7 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
     rescue: { tone: 'neutral', text: 'Ich stehe vor dir. Gleich bist du wieder auf den Beinen!' },
     hurt: { tone: 'angry', text: 'Du blutest! Hinter mich, und trink einen Trank!' },
     shard: { tone: 'triumph', text: 'Wir haben den Splitter! Gehen wir durch das Portal zurück und zeigen ihn Reesa.' },
+    won: { frostcrown: { tone: 'triumph', text: 'Edda hat das Feuer zurückgegeben. Kommt, wir wärmen uns in der Zuflucht auf.' }, morningland: { tone: 'happy', text: 'Seht nur, das ganze Tal ist hell! Davon müssen wir Reesa erzählen.' } },
   },
   c_arcanist: {
     arrival: {
@@ -37,6 +39,7 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
     rescue: { tone: 'angry', text: 'Halt still, ich helfe dir auf. Und beim nächsten Mal weichst du aus!' },
     hurt: { tone: 'surprised', text: 'Du hast kaum noch Leben! Dafür trägst du doch Tränke bei dir!' },
     shard: { tone: 'triumph', text: 'Der Splitter gehört uns! Bringen wir ihn zu Reesa, sie weiß, wohin wir als Nächstes müssen.' },
+    won: { frostcrown: { tone: 'neutral', text: 'Edda hat so lange auf Linn gewartet. Jetzt darf sie endlich aufhören.' }, morningland: { tone: 'think', text: 'Albrecht hat zugegeben, was er getan hat. Darum kann er jetzt in der Sonne sitzen. Erzählen wir Reesa davon.' } },
   },
   c_hunter: {
     arrival: {
@@ -52,6 +55,7 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
     rescue: { tone: 'happy', text: 'Liegen bleiben gilt nicht! Komm, ich zieh dich hoch!' },
     hurt: { tone: 'surprised', text: 'He, du siehst übel aus! Trink schnell was!' },
     shard: { tone: 'triumph', text: 'Splitter eingesackt! Ab nach Hause zu Reesa, und dann gibt es hoffentlich etwas zu essen!' },
+    won: { frostcrown: { tone: 'happy', text: 'Geschafft! Jetzt ab nach Hause, meine Zehen sind zwei Eiszapfen!' }, morningland: { tone: 'laugh', text: 'Alle Fenster auf, die Sonne scheint, und ich habe Hunger! Ab nach Hause zu Reesa!' } },
   },
   c_healer: {
     arrival: {
@@ -67,5 +71,6 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
     rescue: { tone: 'sad', text: 'Ganz ruhig, ich bin bei dir. Gleich geht es wieder.' },
     hurt: { tone: 'surprised', text: 'Du bist schwer verletzt! Geh zurück und nimm einen Trank!' },
     shard: { tone: 'happy', text: 'Wir haben den Splitter, und alle leben noch! Gehen wir nach Hause und zeigen ihn Reesa.' },
+    won: { frostcrown: { tone: 'sad', text: 'Arme Edda. Sie hat Linn sehr lieb gehabt. Gehen wir nach Hause.' }, morningland: { tone: 'happy', text: 'Hört ihr das? Die Vögel singen wieder! Reesa freut sich bestimmt, wenn wir ihr davon erzählen.' } },
   },
 };
