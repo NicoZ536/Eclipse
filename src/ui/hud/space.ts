@@ -190,7 +190,7 @@ export const newPerch = (): Perch => ({ x: NaN, y: 0, side: -1, tx: 0, ty: 0, wo
 const between = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /**
  * Hält eine Sprechblase ruhig an ihrer Figur. Sie sucht sich einmal einen Platz und behält ihn; läuft kurz jemand darunter durch, bleibt sie stehen.
- * Streift sie eine Leiste, rutscht sie ein Stück darunter. Erst wenn sie länger Leisten, Tasten oder andere Blasen (0,45 s) oder eine Figur (1,2 s) verdeckt, gleitet sie an einen besseren. Früher galt in jedem Bild
+ * Streift sie eine Leiste, rutscht sie ein Stück darunter; reicht das nicht, blendet sie gleich aus und kommt am neuen Platz wieder. Erst wenn sie länger Leisten, Tasten oder andere Blasen (0,45 s) oder eine Figur (1,2 s) verdeckt, gleitet sie an einen besseren. Früher galt in jedem Bild
  * der gerade beste Platz: Beim Gehen sprang sie dadurch ständig von einer Seite auf die andere. `o` = Ort im Bild, `held` = Blasen dieses Bildes (Mitte unten, Breite, Höhe).
  */
 export function perch(s: Space, o: Spot, p: Perch, b: Body, w: number, h: number, dt: number, held: readonly Rect[]): boolean {
@@ -206,5 +206,5 @@ export function perch(s: Space, o: Spot, p: Perch, b: Body, w: number, h: number
     const at = { x: ax, y: ay + b.h, w: b.w, h: b.h }; let side = p.side < 0 ? -1 : besideBody(s, o, at, w + 24, h + 16, p.side); if (side >= 0) o.y -= 8; /* mit Luft ringsum, damit sie nicht gleich wieder weichen muss */ else side = besideBody(s, o, at, w, h, p.side);
     if (side >= 0) { p.side = side; p.tx = o.x - ax; p.ty = o.y - ay; p.worn = slip = 0; if (p.seen <= 0) { p.x = p.tx; p.y = p.ty; } } else if (hit === 1) p.worn = 0; /* nirgends besser */ else p.side = -1;
   }
-  const k = 1 - Math.exp(-dt * 7); p.x += (p.tx - p.x) * k; p.y += (p.ty + slip - p.y) * k; p.seen = between(p.seen + (p.side >= 0 ? dt : -dt) * 8, 0, 1); put(p.x, p.y); return p.side >= 0;
+  const k = 1 - Math.exp(-dt * 7); p.x += (p.tx - p.x) * k; p.y += (p.ty + slip - p.y) * k; p.seen = between(p.seen + (p.side >= 0 && !(hit === 2 && p.worn > 0) ? dt : -dt) * 8, 0, 1); put(p.x, p.y); return p.side >= 0;
 }
