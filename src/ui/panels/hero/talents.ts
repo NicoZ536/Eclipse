@@ -26,7 +26,7 @@ const SHAPE: Record<TalentDef['kind'], [string, string]> = {
 };
 const shape = (k: TalentDef['kind']) => { const [a, b] = SHAPE[k], e = h('i.t-shape'); e.innerHTML = `<svg viewBox="-1 -1 62 62"><path class="s-fill" d="${a}"/><path class="s-line" d="${a}"/><path class="s-fine" d="${b}"/></svg>`; return e; };
 
-let lastSpec = 0; /** Für den ersten Punkt: was hier zu tun ist */ const NEXT = 'Wähle einen leuchtenden Stern, um ihn zu lernen.';
+let lastSpec = 0;
 export function talentsTab(ui: Ui, again: () => void): HeroPage {
   const { app } = ui; let sel: string | null = null;
   const hero = () => app.character!;
