@@ -385,10 +385,10 @@ export class App implements AppApi {
   private async booked(r: RunReceipt, here = false) {
     if (this.receipts.has(r.runId)) return; this.receipts.add(r.runId); for (let i = 0; this.handing && i < 60; i++) await new Promise((ok) => setTimeout(ok, 50));
     /** Die eigene Mission, schon beim Umzug abgerechnet: Ihre Welt kommt nicht mehr. */ const s = this.session, ended = s instanceof LocalSession && !this.isSettled(s) && this.takenAs.get(s) === r.runId; if (ended) this.dropHand();
-    const world = ended || (s instanceof ClientSession && (here || this.isSettled(s))), show = this.awaiting ? this.awaiting.show : !this.loader.busy && (world || this.screen !== 'game');
+    const world = ended || (s instanceof ClientSession && (here || this.isSettled(s))), /** Die Mission endete, während ihr Ladebild stand (neu geladen, spät dazugekommen): Auch dann gehört ihr Ergebnis gezeigt */ early = here && this.loader.busy, show = this.awaiting ? this.awaiting.show : early || (!this.loader.busy && (world || this.screen !== 'game'));
     if (world && s) { this.settled.add(s); this.awaiting ??= { left: 10, show }; if (show) this.announceFilm(s); } // eine Welt, die währenddessen eintrifft, wartet in nextWorld
     await this.adoptBooked(r); this.awaiting = null; void this.account.seenRuns([r.runId]);
-    if (!show) { if (this.nextWorld) this.enterRoom(this.nextWorld); else if (!world && this.screen === 'game') this.emit('toast', { text: 'Eine gemeinsame Mission ist verbucht. Deine Funde liegen im Gepäck.', tone: 'good' }); return; } this.summary = r.summary; this.setPaused(false); this.waiting = false; this.go('result');
+    if (!show) { if (this.nextWorld) this.enterRoom(this.nextWorld); else if (!world && this.screen === 'game') this.emit('toast', { text: 'Eine gemeinsame Mission ist verbucht. Deine Funde liegen im Gepäck.', tone: 'good' }); return; } if (early) this.unload(); this.summary = r.summary; this.setPaused(false); this.waiting = false; this.go('result');
   }
   /** Stand mit der Abrechnung übernehmen (`useProfile`, still). Wurde hier inzwischen weitergespielt, ersetzt ihn das Konto nicht, sondern lässt den Spieler wählen. */
   private async adoptBooked(r: RunReceipt) { const q = await this.account.adoptBooked(r); this.owed = q.ok || q.code === 'save_conflict' ? null : { stand: r, in: 5 }; }
