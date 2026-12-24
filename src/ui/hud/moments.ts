@@ -46,7 +46,12 @@ export class Titles implements HudPart {
   frame(f: HudFrame) {
     const { root } = this.ui, hidden = f.me.downed || root.classList.contains('hud-over') || root.classList.contains('noted') || root.classList.contains('toasts-1') /* Meldungen eines Fensters stehen noch an derselben Stelle */ || !!f.s.state.run.prolog?.dark; setFlag(this.el, 'held', hidden || this.quiet); if (hidden || this.quiet) return;
     if (!this.says.step(f.dt) && !(this.says.current && !this.node)) /* nach dem Umbau der Anzeige steht sie noch aus */ return; const old = this.node; if (old) { this.out?.remove(); this.out = old; setFlag(old, 'out', true); setTimeout(() => { old.remove(); if (this.out === old) this.out = null; }, 260); }
-    const s = this.says.current; this.node = null; f.space.stale = true; if (!s) return; const node = s.make(); this.node = node; setFlag(this.el, 'big', !!s.big); this.el.append(node); s.cue?.(); if (s.big) this.settle(node, f);
+    const s = this.says.current; this.node = null; f.space.stale = true; if (!s) return; const node = s.make(); this.node = node; setFlag(this.el, 'big', !!s.big); this.el.append(node); s.cue?.(); if (s.big) this.settle(node, f); else if (this.ui.phone) this.shrink(node, f);
+  }
+  /** Am Telefon wird eine lange Meldung mit großer Schrift nur so weit kleiner, bis sie über Tasten und Funden endet. */
+  private shrink(el: HTMLElement, f: HudFrame) {
+    measureSpace(f.space, this.ui.root, '.objective,.zone');
+    for (const size of [1, 0.92, 0.85, 0.78, 0.72]) { el.style.fontSize = `${size}rem`; const r = el.getBoundingClientRect(); if (titleFits(f.space, [{ x0: r.left + 4, y0: r.top + 4, x1: r.right - 4, y1: r.bottom + 2 }], [], 0) !== null) return; }
   }
   /** Der Bossauftritt gehört dem Boss allein */ quiet = false;
   /** Der Titel steht unter Leiste und Auftrag, über dem Helden und neben den Tasten. Reicht der Platz nicht, wird er kleiner. */

@@ -25,5 +25,6 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node e2e/coop.mjs
+      - run: node e2e/anzeige.mjs ip,lang
       - run: node e2e/gesamt.mjs --fertig
       - run: node e2e/kapitel-gemeinsam.mjs --fertig --fall spaet,gast --nur woods_fog,woods_stag

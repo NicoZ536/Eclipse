@@ -32,7 +32,7 @@ export class Feed implements HudPart {
   /** Auf dem Telefon endet die Spalte vor dem Joystick: Was darunter reichte, weicht dem Neueren; ist selbst für eine Zeile kein Platz (große Schrift, volle Gruppe), rückt sie daneben. */
   private trim(space: Space) {
     if (!this.rows.length) return; const r = this.el.getBoundingClientRect(); this.clear(space, r); if (!space.thumbs.length) return; let end = Infinity; for (const t of space.thumbs) if (t.x0 < r.right - this.dx && t.x1 > r.left - this.dx && t.y0 > r.top) end = Math.min(end, t.y0); for (const q of space.rects) if (q.chat && q.x0 < r.right && q.x1 > r.left && q.y0 > r.top) end = Math.min(end, q.y0); /* Nachrichten behalten ihren Platz */
-    while (this.rows.length > 1 && r.top + this.rows.reduce((h, x) => h + x.el.offsetHeight + 4, 0) > end) this.drop(feedDrop(this.rows));
+    while (this.rows.length > 1 && r.top + this.rows.reduce((h, x) => h + x.el.offsetHeight + 4, 0) > end) this.drop(feedDrop(this.rows)); if (this.rows[0]!.rank === 0 && r.top + this.rows[0]!.el.offsetHeight > end) return this.drop(0); // Vorräte stehen auch im Gepäck
     const { el } = this.rows[0]!, q = el.getBoundingClientRect(), dx = this.rows.length > 1 ? 0 : aside(space, q.left - this.dx, q.top, q.right - this.dx, q.bottom, q.left - this.dx > space.w / 2 || q.right - this.dx > space.w - 20 ? -8 : 8);
     if (dx !== this.dx) { this.dx = dx; setStyle(this.el, 'transform', dx ? `translateX(${dx}px)` : ''); space.stale = true; }
   }
