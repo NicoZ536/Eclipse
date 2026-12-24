@@ -42,14 +42,15 @@ describe.each(MINE)('Kapitel %s', (region, before) => {
       expect(soonAgain(played), `${seed}`).toEqual([]); expect(new Set(played.map((q) => q.id)).size, `${seed}: Abwechslung`).toBeGreaterThanOrEqual(12);
     }
   });
-  it('bietet in jeder Etappe einen Auftrag in einem früheren Gebiet an; er zählt für dieses Kapitel', () => {
-    const { p, c: me } = hero(region, before); let trips = 0; for (let i = 0; i < 40 && !chapterView(p, region)!.done; i++) {
-      const v = chapterView(p, region)!, away = v.offers.filter((o) => o.region !== region); expect(v.offers.length, `${i}`).toBe(3); if (v.step!.due) expect(away).toHaveLength(0); else if (trips++ < 6) expect(away, `${i}`).toHaveLength(1);
+  it('bietet jeden Rückweg in ein früheres Gebiet an, aber keinen zweimal; er zählt für dieses Kapitel', () => {
+    const { p, c: me } = hero(region, before), trips: string[] = []; for (let i = 0; i < 40 && !chapterView(p, region)!.done; i++) {
+      const v = chapterView(p, region)!, away = v.offers.filter((o) => o.region !== region); expect(v.offers.length, `${i}`).toBe(3); if (v.step!.due) expect(away).toHaveLength(0); else expect(away.length, `${i}`).toBeLessThanOrEqual(1);
+      if (away[0]) { expect(trips, `${i}`).not.toContain(away[0].spec.id); trips.push(away[0].spec.id); } // Jeder hat nur seinen einen Ort (docs/MISSIONEN.md, Regel 1): Nicht in jeder Runde passt einer
       const o = away[0] ?? v.offers[0]!; expect(!!o.spec.long).toBe(o.spec.step !== 'free' && !!siteOf(o.spec.site)?.long); /* eigene Abschnitte haben schon ihre Länge */ if (!away[0]) { book(p, me, region, o.spec); continue; }
       expect(o.spec.chapter).toBe(region); expect(o.spec.level).toBe(c.stages[v.stage]!.level); expect(questFor(p, o.region, 'wanderer', o.spec.id)).toEqual(o.spec); expect(questFor(p, o.region, 'wanderer')).toBeNull(); expect(questFor(p, region, 'wanderer', o.spec.id)!.id).not.toBe(o.spec.id);
       const old = structuredClone(p.story.chapters?.[o.region]), s = book(p, me, o.region, o.spec); expect(s.quest?.complete).toBe(true); expect(p.story.chapters?.[o.region]).toEqual(old); expect(chapterView(p, region)!.free).toBe(v.free + 1);
     }
-    expect(chapterView(p, region)!.done).toBe(true);
+    expect(chapterView(p, region)!.done).toBe(true); expect(new Set(trips).size).toBe(c.back!.length);
   });
   it('erfüllt den Wunsch des Bewohners genau einmal', () => {
     const { p, c: me } = hero(region, before), wish = c.wish!.quest.id; let offered = 0;

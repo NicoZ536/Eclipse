@@ -45,7 +45,7 @@ describe('Karten der Aufträge', () => {
     for (let seed = 1; seed <= 5; seed++) {
       const s = { ...spec(siteOf(site)!.region, seed * 7919), quest: questSpec(t, site) }, m = generateLevel(s), seen = flood(walkMask(m, 0.55), m.w, m.spawn.x, m.spawn.z), at = `${site} ${seed}`;
       for (const r of m.rooms) expect(reached(seen, m.w, r.x, r.z, 6), `${at} Raum ${r.name}`).toBe(true);
-      for (const i of m.interactables) expect(reached(seen, m.w, i.x, i.z, i.radius + 1.2), `${at} ${i.kind}`).toBe(true);
+      for (const i of m.interactables) if (!i.data?.trail /* Fußspuren sind nur ein Bild am Boden und enden am Ziel */) expect(reached(seen, m.w, i.x, i.z, i.radius + 1.2), `${at} ${i.kind}`).toBe(true);
       expect(blockedRoads(m), `${at} Straßen`).toEqual([]);
       expect(m.rooms.filter((r) => r.tags.some((v) => v.startsWith('mark:'))).length, at).toBe(t.kind === 'boss' ? 0 : 3); expect(m.rooms.length, at).toBeLessThanOrEqual(13);
       if (t.kind !== 'boss') expect(m.rooms.some((r) => r.type === 'boss' || r.tags.includes('key')), at).toBe(false);
