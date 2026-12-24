@@ -10,6 +10,7 @@ import type { World } from '../../sim/World';
 import { fightIn, giveXp, startFight } from '../../sim/world/api';
 import { addQuest, endRoom, finishQuest, markDone, markRooms, questOf, seekAim, tell, textOf } from '../../sim/world/quests';
 import { laneOf, leadOf, type Lane } from '../../sim/world/quests/lane';
+import { beatAt } from '../../sim/world/quests/beats';
 import { putMark } from '../../sim/world/quests/map';
 import { breather, crew } from './crew';
 import { QUEST_USE } from '../../sim/world/quests/use';
@@ -35,7 +36,7 @@ addQuest('free', {
     const q = questOf(w), m = memo(w), l = laneOf(w), end = endRoom(w);
     // Wer schon beim letzten Versuch frei kam, ist nicht mehr hier.
     for (const i of w.state.interactables) if (i.kind === 'npc' && i.data.caged && q.marks[i.data.n]?.done) { delete i.data.caged; i.state = 2; }
-    markRooms(w).forEach((r, n) => { if (!w.mem.spawned[r.id] && !q.marks[n]!.done && w.players.some((p) => inRoom(r, p, 14))) startFight(w, r.id, { kind: 'guard', waves: [crew(w, r.depth, 0.9, n ? 1 : 0), crew(w, r.depth, 0.6)], onWave: () => breather(w, r) }); });
+    markRooms(w).forEach((r, n) => { if (!w.mem.spawned[r.id] && !q.marks[n]!.done && !beatAt(w, n) && w.players.some((p) => inRoom(r, p, 14))) startFight(w, r.id, { kind: 'guard', waves: [crew(w, r.depth, 0.9, n ? 1 : 0), crew(w, r.depth, 0.6)], onWave: () => breather(w, r) }); });
     follow(w, m, dt); if (!q.complete) help(w, m); if (q.complete || q.done < q.need || m.last || !l) return;
     raid(w, m, l); if (!fightIn(w, end.id) && w.players.some((p) => w.isAlive(p) && inRoom(end, p, -2))) lastStand(w, m);
   },

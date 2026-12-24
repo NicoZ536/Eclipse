@@ -7,7 +7,7 @@ import type { Stage } from '../gen/stage';
 import { Registry } from '../../registry';
 
 /** Was gerade zu tun ist: Zeile im HUD und Richtung, entweder ein Punkt oder Räume, zu denen der Wegweiser führt. */
-export interface QuestAim { text: string; at?: { x: number; z: number } | null; rooms?: number[] }
+export interface QuestAim { text: string; at?: { x: number; z: number } | null; rooms?: number[]; /** Zeile eines Ablaufs: Sie gilt auch hinter verschlossenen Toren */ own?: true }
 export interface QuestDef {
   /** beim Bau der Karte: Rolle der Zielräume festlegen, z. B. absperrbar */ plan?(marks: GenRoom[]): void;
   /** beim Bau der Karte: Objekt und Requisiten eines Zielraums; `n` = Nummer des Ziels. Fehlt es, steht dort das Objekt aus dem Kapitel */ place?(s: Stage, mark: QuestMark | undefined, n: number, text?: QuestText): void;

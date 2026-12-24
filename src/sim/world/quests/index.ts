@@ -11,6 +11,7 @@ import { rollItem } from '../../loot';
 import { dropForAll, healOrb, offerBoons, spawnChest } from '../api';
 import { openGround } from '../rescue';
 import { isSection, siteOf } from '../gen/sites';
+import { beatAim, giveBeats, initBeats, lockTargets, resumeBeats, updateBeats } from './beats';
 import { QuestKinds, type QuestAim } from './registry';
 
 export { addQuest, QuestKinds, type QuestAim, type QuestDef } from './registry';
@@ -33,7 +34,7 @@ export function initQuest(w: World) {
     ...spec, done: 0, need: Math.max(1, rooms.length), complete: false, what: questText(spec.id)?.what ?? '',
     marks: rooms.map((r, n) => { const i = markThing(w, n) ?? r; return { x: i.x, z: i.z, done: false }; }),
   };
-  def.setup(w); for (let n = 0; n < have; n++) mark(w, n);
+  def.setup(w); for (let n = 0; n < have; n++) mark(w, n); initBeats(w);
 }
 /** Ziel `n` gilt als erledigt, ohne Meldung und Lohn (auch für Teile aus früheren Versuchen). */
 function mark(w: World, n: number) { const q = questOf(w), m = q.marks[n]; if (!m || m.done) return; m.done = true; q.done++; const i = markThing(w, n); if (i) i.state = 2; }
@@ -67,11 +68,11 @@ export function finishQuest(w: World, at: { x: number; z: number }, roomId: numb
   w.emit({ type: 'fx', fx: 'seal_break', x: at.x, z: at.z, r: 6, element: 'spirit' });
 }
 /** Umzug: was der Browser vom Auftrag abgibt … */
-export function giveQuest(w: World) { const q = questOf(w), def = QuestKinds.get(q.kind), note = def.note?.(w), moved = def.moved?.(w); return { done: q.marks.flatMap((m, n) => (m.done ? [n] : [])), ...(note ? { note } : null), ...(moved?.length ? { moved } : null) }; }
+export function giveQuest(w: World) { const q = questOf(w), def = QuestKinds.get(q.kind), note = def.note?.(w), moved = def.moved?.(w), beats = giveBeats(w); return { done: q.marks.flatMap((m, n) => (m.done ? [n] : [])), ...(note ? { note } : null), ...(moved?.length ? { moved } : null), ...(beats ? { beats } : null) }; }
 /** … und wie der Server es übernimmt: nur Ziele in besuchten Räumen, und den Schluss, sofern es einen gibt, spielt er immer selbst. */
-export function resumeQuest(w: World, hero: Actor, done: unknown[], note: number | undefined, seen: (roomId: number) => boolean, moved: { n: number; x: number; z: number }[] = []) {
+export function resumeQuest(w: World, hero: Actor, done: unknown[], note: number | undefined, seen: (roomId: number) => boolean, moved: { n: number; x: number; z: number }[] = [], beats?: unknown) {
   const q = questOf(w), def = QuestKinds.get(q.kind), rooms = markRooms(w); for (const n of done) { const r = rooms[n as number]; if (r && seen(r.id) && !(def.finale && !def.tail && q.done >= q.need - 1)) mark(w, n as number); }
-  w.mem.helped = true; /* Trank und Segen hat er schon mitgebracht */ def.resume?.(w, hero, note ?? 0, moved.filter((o) => q.marks[o.n]?.done === false));
+  w.mem.helped = true; /* Trank und Segen hat er schon mitgebracht */ def.resume?.(w, hero, note ?? 0, moved.filter((o) => q.marks[o.n]?.done === false)); resumeBeats(w, beats, seen);
 }
 /** Besonderer Lohn der Auftragsart, wie er auf der Auftragskarte steht; jeder bekommt ihn ganz. */
 export function gift(w: World, at: { x: number; z: number }) {
@@ -82,14 +83,14 @@ export function gift(w: World, at: { x: number; z: number }) {
 export function updateQuest(w: World, dt: number) {
   const q = questOf(w);
   if (q.help && !w.mem.helped && w.players.length) { w.mem.helped = true; for (const p of w.players) { p.potions++; offerBoons(w, p.id, { title: 'Reesas Hilfe', text: 'Reesa gibt dir einen Trank und einen Segen mit. Wähle deinen Segen.' }); } }
-  QuestKinds.get(q.kind).update(w, dt);
+  updateBeats(w, dt); QuestKinds.get(q.kind).update(w, dt); lockTargets(w);
 }
 /** Erfüllt, und es gibt nichts mehr zu holen: Jetzt geht es nur noch heim. */
 export const questOver = (w: World): boolean => { const q = w.state.run.quest; return !!q?.complete && !QuestKinds.get(q.kind).more?.(w); };
 export function questAim(w: World): QuestAim {
   const q = questOf(w), portal = w.state.interactables.find((i) => i.kind === 'exit_portal');
   if (q.complete && !QuestKinds.get(q.kind).more?.(w)) return { text: 'Kehrt durch das Portal heim', at: portal ?? null };
-  return QuestKinds.get(q.kind).aim(w);
+  const a = QuestKinds.get(q.kind).aim(w); return beatAim(w) ?? a; // die Auftragsart rechnet immer mit: Manche merkt sich dabei etwas
 }
 /** Übliches Ziel, solange Teile fehlen: Zähler und der Weg zu den offenen Zielräumen, im Raum selbst zum Objekt. */
 export function seekAim(w: World, here: number): QuestAim {

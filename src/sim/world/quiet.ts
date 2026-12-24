@@ -9,6 +9,7 @@ import { dist2 } from '../../core/math';
 import { pendingDialogs } from './dialogs';
 import { fightsOf, roomById } from './encounters';
 import { QuestKinds } from './quests/registry';
+import { beatBusy } from './quests/beats';
 
 /** Worauf gewartet wird: Gegner in Sicht · verschlossene Tore · Boss · Pflichtdialog · jemand liegt am Boden */
 export type Unrest = 'foes' | 'locked' | 'boss' | 'dialog' | 'fallen';
@@ -33,7 +34,7 @@ function foesInSight(w: World): Actor[] {
 /** Was dem Beitritt gerade im Weg steht, null = Ruhe. */
 export function unrest(w: World): Unrest | null {
   const boss = w.actor(w.state.run.bossId); if (boss && !boss.dead) return 'boss'; const quest = w.state.run.quest; if (quest && QuestKinds.find(quest.kind)?.finale?.(w)) return 'boss';
-  if (w.mem.door || w.mem.thaw) return 'locked'; // hinter einer vereisten Tür oder gerade dabei, hineinzugehen
+  if (quest && beatBusy(w)) return 'locked'; if (w.mem.door || w.mem.thaw) return 'locked'; // hinter einer vereisten Tür oder gerade dabei, hineinzugehen
   if (fightsOf(w).some((f) => !f.done && (f.locked || (!!f.lock && f.active)))) return 'locked';
   /* mitten in einem Kettenglied, auf der Verfolgung eines Hauptmanns */ if (w.mem.climb && w.mem.climb.phase !== 'walk') return 'locked'; if (w.state.run.hunt?.step === 'chase') return 'boss';
   if (w.players.some((p) => p.downed && !p.dead)) return 'fallen'; if (pendingDialogs(w)) return 'dialog';

@@ -12,6 +12,7 @@ import { nextRoom } from '../../sim/world/director';
 import { inRoom } from '../../sim/world/encounters';
 import { addQuest, endRoom, finishQuest, markDone, markRooms, questOf, tell, textOf } from '../../sim/world/quests';
 import { laneOf, nearestOn } from '../../sim/world/quests/lane';
+import { beatAt, beatOver } from '../../sim/world/quests/beats';
 import { putMark } from '../../sim/world/quests/map';
 import { QUEST_USE } from '../../sim/world/quests/use';
 import { crew } from './crew';
@@ -37,11 +38,11 @@ addQuest('escort', {
     const a = tendWard(w, m, l); if (!a) return; if (!a.mem.walk) a.mem.walk = walk; if (a.hp < a.stats.maxHp * 0.45) call(w, m, a, 'Helft mir!');
     const rooms = markRooms(w), r = rooms[m.leg], end = endRoom(w);
     if (m.task >= 0) { // an der Arbeit
-      m.task += dt; if (m.task < TASK || !r || fightIn(w, r.id)) return;
+      m.task += dt; if (m.task < TASK || !r || fightIn(w, r.id) || !beatOver(w, m.leg)) return;
       const last = q.done + 1 >= q.need; m.task = -1; m.fought = false; mend(w, a, 0.6); markDone(w, m.leg, last ? {} : { boon: 'Dank fürs Geleit' }); return;
     }
     if (r) { const t = q.marks[m.leg]!; if ((dist(a.x, a.z, t.x, t.z) < 3 + (m.shun.at === at(t) ? m.shun.list.length : 0) || (m.stop?.of === at(t) && dist(a.x, a.z, m.stop.x, m.stop.z) < 1.4)) && w.players.some((p) => w.isAlive(p) && inRoom(r, p))) {
-      m.task = 0; if (m.fought) return; m.fought = true; call(w, m, a, 'Ich brauche einen Moment. Haltet sie mir vom Leib!', 0, 'surprised');
+      m.task = 0; if (m.fought) return; m.fought = true; call(w, m, a, 'Ich brauche einen Moment. Haltet sie mir vom Leib!', 0, 'surprised'); if (beatAt(w, m.leg)) return;
       startFight(w, r.id, { kind: 'ambush', waves: [0.8, 0.75, 0.7].map((k, i) => crew(w, r.depth, k, m.leg > 1 && i === 2 ? 1 : 0)), onSpawn: (_w, e, k) => lure(e, m, k) });
     } return; }
     // Letztes Stück: einmal greift noch ein Rudel an
