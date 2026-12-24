@@ -190,16 +190,21 @@ export const newPerch = (): Perch => ({ x: NaN, y: 0, side: -1, tx: 0, ty: 0, wo
 const between = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /**
  * Hält eine Sprechblase ruhig an ihrer Figur. Sie sucht sich einmal einen Platz und behält ihn; läuft kurz jemand darunter durch, bleibt sie stehen.
- * Erst wenn sie länger Leisten, Tasten oder andere Blasen (0,45 s) oder eine Figur (1,2 s) verdeckt, gleitet sie an einen besseren. Früher galt in jedem Bild
+ * Streift sie eine Leiste, rutscht sie ein Stück darunter. Erst wenn sie länger Leisten, Tasten oder andere Blasen (0,45 s) oder eine Figur (1,2 s) verdeckt, gleitet sie an einen besseren. Früher galt in jedem Bild
  * der gerade beste Platz: Beim Gehen sprang sie dadurch ständig von einer Seite auf die andere. `o` = Ort im Bild, `held` = Blasen dieses Bildes (Mitte unten, Breite, Höhe).
  */
 export function perch(s: Space, o: Spot, p: Perch, b: Body, w: number, h: number, dt: number, held: readonly Rect[]): boolean {
   const { safe, pad } = s, l = pad + safe.l, r = s.w - pad - safe.r, ax = between(b.x, l, r), ay = between(b.y - b.h, pad, s.h - pad); // außerhalb des Bildes zählt der Rand
   const put = (dx: number, dy: number) => { o.x = between(ax + dx, l + w / 2, r - w / 2); o.y = between(ay + dy, pad + h, s.h - pad); };
-  let hit: 0 | 1 | 2 = 2; if (p.side >= 0) { put(p.tx, p.ty); hit = s.clash(o.x, o.y, w, h, held); p.worn = hit ? p.worn + dt / (hit === 2 ? 0.45 : 1.2) : Math.max(0, p.worn - dt * 2); }
+  let hit: 0 | 1 | 2 = 2, slip = 0;
+  if (p.side >= 0) {
+    put(p.tx, p.ty); hit = s.clash(o.x, o.y, w, h, held); // eine Leiste streift sie nur: ein Stück ausweichen, statt die Seite zu wechseln
+    if (hit === 2) { const y = o.y, way = y < s.h / 2 ? 1 : -1; for (let d = 2; d <= 34 && hit === 2; d += 2) { hit = s.clash(o.x, y + d * way, w, h, held); if (hit < 2) slip = d * way; } }
+    p.worn = hit ? p.worn + dt / (hit === 2 ? 0.45 : slip ? 2.5 : 1.2) : Math.max(0, p.worn - dt * 2);
+  }
   if (p.side < 0 || p.worn >= 1) {
     const at = { x: ax, y: ay + b.h, w: b.w, h: b.h }; let side = p.side < 0 ? -1 : besideBody(s, o, at, w + 24, h + 16, p.side); if (side >= 0) o.y -= 8; /* mit Luft ringsum, damit sie nicht gleich wieder weichen muss */ else side = besideBody(s, o, at, w, h, p.side);
-    if (side >= 0) { p.side = side; p.tx = o.x - ax; p.ty = o.y - ay; p.worn = 0; if (p.seen <= 0) { p.x = p.tx; p.y = p.ty; } } else if (hit === 1) p.worn = 0; /* nirgends besser */ else p.side = -1;
+    if (side >= 0) { p.side = side; p.tx = o.x - ax; p.ty = o.y - ay; p.worn = slip = 0; if (p.seen <= 0) { p.x = p.tx; p.y = p.ty; } } else if (hit === 1) p.worn = 0; /* nirgends besser */ else p.side = -1;
   }
-  const k = 1 - Math.exp(-dt * 7); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.seen = between(p.seen + (p.side >= 0 ? dt : -dt) * 8, 0, 1); put(p.x, p.y); return p.side >= 0;
+  const k = 1 - Math.exp(-dt * 7); p.x += (p.tx - p.x) * k; p.y += (p.ty + slip - p.y) * k; p.seen = between(p.seen + (p.side >= 0 ? dt : -dt) * 8, 0, 1); put(p.x, p.y); return p.side >= 0;
 }
