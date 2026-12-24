@@ -27,7 +27,8 @@ const oneWay = (a: string, b: string, edge: boolean) =>
   /* Schutt und Gebein liegt lose über- und aneinander und am Fuß von Mauer und Fels */ (LITTER.has(a) && (LITTER.has(b) || STONE.has(b) || ROCK.has(b))) ||
   /* Randgeröll liegt zwischen Wurzeln */ (edge && (a === 'rock' || a === 'rubble') && (TREE.has(b) || DEAD_WOOD.has(b))) ||
   /* Uferstufen, Erdwälle, Dünen und Felsstufen sind Gelände: Was dort steht, ragt daraus hervor */ (edge && GROUND.has(a) && (natural(b) || MONUMENT.has(b) || b === 'fence')) ||
-  /* Tore schließen an Mauer, Geländer und Bewuchs an */ (a === 'gate' && (STONE.has(b) || GROWTH.has(b)));
+  /* Tore schließen an Mauer, Geländer und Bewuchs an */ (a === 'gate' && (STONE.has(b) || GROWTH.has(b))) ||
+  /* Fensterläden sitzen in ihrer Wand */ (a === 'shutter' && (STONE.has(b) || b === 'farmhouse' || b === 'shutter'));
 /** Darf am Rand auch in Mauer und Fels stehen */
 export const rooted = (k: string) => natural(k) || MONUMENT.has(k) || k === 'fence';
 /** Bewuchs und Kleinkram ist nie selbst das Ziel oder Ereignis, neben dem er steht */
