@@ -37,7 +37,7 @@ async function arm({ TEMPO, help }) {
     const i = sample(s, x), w = s.world, me = w?.actor(s.localId); if (!me || B.show) return i; const { run } = s.state, hub = run.phase === 'hub'; if (B.help && !hub) w.status(me, 'invulnerable', 5);
     if (seen.s !== s) seen = { s, goal: '', flips: [], key: '', since: 0, lost: 0 };
     if (hub) { const g = B.goal; if (!g) return i; const d = Math.hypot(g.x - me.x, g.z - me.z); if (d < g.near) { B.goal = null; return i; } const p = bot.way(w, me, g, false); if (!p) { say('Kein Weg', at(s, me)); B.goal = null; return i; } const l = Math.hypot(p.x - me.x, p.z - me.z) || 1; return Object.assign(i, { mx: (p.x - me.x) / l, mz: (p.z - me.z) / l, buttons: 0 }); }
-    bot.act(w, me, true, false, false, (s.__skip ??= new Set())); Object.assign(i, w.inputs.get(me.id), { seq: i.seq });
+    bot.act(w, me, true, false, false, (s.__skip ??= new Set())); bot.hearth(w, me, [], (s.__bowls ??= new Set())); /* ohne Feuerschalen im Raum tut das nichts */ Object.assign(i, w.inputs.get(me.id), { seq: i.seq });
     if (s.state.tick % 30 || run.phase !== 'active') return i;
     // Fortschritt: Auftrag, Räume, Gegner. Rührt sich fünf Minuten nichts, hängt der Schritt.
     const q = run.quest, key = [q?.done, q?.complete, run.cleared.length, run.discovered.length, w.lootOf(me.id).kills, run.bossDown].join(), now = s.state.time; if (key !== seen.key) { seen.key = key; seen.since = now; } else if (now - seen.since > 300) { say('Schritt hängt', `${at(s, me)}: „${run.objective}“ ${q?.done}/${q?.need}, Ziel ${JSON.stringify(run.goal)}`); seen.since = now + 1e4; B.stuck = true; }

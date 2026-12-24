@@ -28,6 +28,6 @@ addBeat('quench', {
     for (const i of thingsOf(w, b, 'water')) if (m.fill[i.id] !== undefined && (m.fill[i.id]! -= dt) <= 0) { delete m.fill[i.id]; if (b.step < COLD) { i.state = 0; i.prompt = b.opts.prompt ?? PROMPT; } }
     const dry = !thingsOf(w, b, 'water').length; if (!b.quarry && (b.step >= COLD || dry) && !fightIn(w, b.room.id)) endBeat(w, b);
   },
-  aim(w, b) { if (b.quarry) return null; if (b.step >= COLD) return { text: 'Besiegt die Wachen', at: null }; const l = thingsOf(w, b, 'water').filter((i) => i.state === 0), p = w.players[0]; const next = p ? l.sort((x, y) => dist(x.x, x.z, p.x, p.z) - dist(y.x, y.z, p.x, p.z))[0] : l[0]; return { text: `${b.opts.line ?? 'Gießt Wasser auf die Glut'} (${b.step}/${COLD})`, at: next ?? null }; },
+  aim(w, b) { if (b.quarry) return null; if (b.step >= COLD) return { text: 'Besiegt die Wachen', at: b.room }; const l = thingsOf(w, b, 'water').filter((i) => i.state === 0), p = w.players[0]; const next = p ? l.sort((x, y) => dist(x.x, x.z, p.x, p.z) - dist(y.x, y.z, p.x, p.z))[0] : l[0]; return { text: `${b.opts.line ?? 'Gießt Wasser auf die Glut'} (${b.step}/${COLD})`, at: next ?? null }; },
   help(w, b) { const t = targetOf(w, b); return t && b.step < COLD ? { x: t.x, z: t.z } : null; },
 });
