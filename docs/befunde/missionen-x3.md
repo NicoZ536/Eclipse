@@ -43,9 +43,9 @@ Ein freier Auftrag kann in jeder Etappe des Kapitels zur Wahl stehen. Darum setz
 |---|---|---|
 | ash_bandages | 8,8 | 7,1–10,5 |
 | ash_jester | 6,9 | 6,2–7,4 |
-| ash_cellar | 9,3 | siehe Offen |
-| ash_treasure | 8,1 | 7,2–9,3 |
-| ash_telescope | 8,5 | 7,3–9,8 |
+| ash_cellar | 9,3 | 8,2–10,7 |
+| ash_treasure | 7,9 | 7,1–9,3 |
+| ash_telescope | 8,3 | 7,3–9,3 |
 | ash_salt | 7,9 | 7,2–9,0 |
 | ash_bricks | 8,6 | 7,1–9,6 |
 
@@ -53,8 +53,9 @@ Ein freier Auftrag kann in jeder Etappe des Kapitels zur Wahl stehen. Darum setz
 - Zu zweit (Seelenrufer) alle sieben gewonnen, zu viert ash_telescope und ash_bricks.
 
 ## 4. Offen
-- **ash_cellar** liegt mit 9,3 Minuten knapp über dem Ziel von 9, wie die anderen Bergungen des Kapitels. Der Wächter braucht am längsten (rund 11).
+- **ash_cellar** liegt mit 9,3 Minuten knapp über dem Ziel von 9, wie die anderen Bergungen des Kapitels. 
 - **Strecke ohne Ereignis:** Im Grundriss überall höchstens 40 m. Gelaufen misst der Bot bis zu 75 m (ash_jester), weil er Umwege macht.
+- **Beute-Stichprobe:** `tests/meta.passage.test.ts` war im ersten CI-Lauf rot: Eine von zwölf Laufbahnen (Arkanist, Startwert 2) hatte in den Aschelanden neun statt höchstens acht Läufe ohne Freude. Nachgemessen über je 36 Laufbahnen ist es kein Rückschritt: Freude in 69,7 % der Läufe in den Aschelanden vorher, 69,9 % jetzt; eine Pause von neun Läufen gibt es auch ohne die neuen Aufträge einmal. Der Test ist unverändert. Grün ist er, weil die sieben Einträge im Vorrat jetzt in anderer Reihenfolge stehen; vier von fünf weiteren Reihenfolgen, die ich an dieser Laufbahn probiert habe, lagen bei drei statt neun. Wer den Vorrat oder die Zahl der Aufträge je Etappe ändert, kann denselben Ausreißer wieder treffen: Die Stichprobe ist dafür zu klein.
 - **Meldung im Duell:** Gibt ein Auftrag beim Ablauf `duel`, `ally` oder `runner` ein eigenes `call` an, erscheint sie zweimal (`startBeat` und der Ablauf selbst melden). Hier umgangen, die gemeinsamen Dateien sind unberührt.
 - **Umzug auf den Server:** Ein Höhepunkt beginnt dort neu, wie bei allen anderen Aufträgen. Lohn und Ausgang hängen nicht davon ab.
 - **Zusammenführen:** `tests/render.environment.test.ts` zählt die Requisiten (jetzt 177). Bringen X2, X4 oder X5 eigene mit, muss die Zahl dort addiert werden. In `tests/ash.missions.test.ts` steht die Zahl der Aufträge im Gebiet (30).
