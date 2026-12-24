@@ -4,7 +4,10 @@ import type { BossId, ResourceId } from '../contracts/ids';
 import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import { JOBS, jobFlag } from './hunts/jobs';
-import { DOOR, DOORS_READY, FROST, FROST_READY, HUNT, HUNTS_READY } from './stages';
+import { DOOR, DOORS_READY, FROST, FROST_READY, HUNT, HUNTS_READY, LIGHT, LIGHT_READY } from './stages';
+import { findBase } from './items/bases';
+import { LIGHT_LORE } from './story/light';
+import { BELL_FLAG } from './story/types';
 import { housemates } from '../meta/common';
 export type GoalCategory = 'journey' | 'combat' | 'collection' | 'hub';
 export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reise', combat: 'Kampf', collection: 'Sammlung', hub: 'Zuflucht' };
@@ -73,6 +76,7 @@ function frostGoals() { return [
   g('g_frostevents', 'collection', 'eye', 'Gäste im Winter', 'Erlebe alle fünf Ereignisse der Frostkrone.', 5, FROST.goals.events, (p) => ['table', 'prisoner', 'lanterns', 'hound', 'coat'].filter((k) => p.story.flags[`event_frost_${k}`]).length),
   g('g_lantern', 'hub', 'sp_lantern', 'Ein Feuer zum Mitnehmen', 'Lerne im Archiv, Linns Laterne zu benutzen.', 1, FROST.goals.lantern, (p) => best(p, (c) => (c.unlockedAbilities.includes('sp_lantern') ? 1 : 0))),
   ...(HUNTS_READY ? huntGoals() : []),
+  ...(LIGHT_READY ? lightGoals() : []),
 ]; }
 /** Jagdbrett */
 const flags = (p: ProfileSave, pre: string) => Object.keys(p.story.flags).filter((f) => f.startsWith(pre)).length;
@@ -85,6 +89,21 @@ function huntGoals() { return [
   g('g_job', 'hub', 'scroll', 'Gern geschehen', 'Erfülle fünf verschiedene Aufträge vom Jagdbrett.', 5, HUNT.goals.jobs, (p) => JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).length),
   g('g_jobs', 'hub', 'scroll', 'Auf euch ist Verlass', 'Erfülle fünfzehn verschiedene Aufträge vom Jagdbrett.', 15, HUNT.goals.jobsMany, (p) => JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).length),
   g('g_rules', 'hub', 'scroll', 'Alles schon gemacht', 'Erfülle Aufträge mit allen acht verschiedenen Regeln.', 8, HUNT.goals.rules, (p) => new Set(JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).map((d) => d.rule)).size),
+]; }
+/** Wüste am Leuchtturm */
+function lightGoals() { return [
+  g('g_keeper', 'journey', 'boss', 'Das letzte Licht', 'Besiege Nesrin, die Lichtwärterin, in der Wüste am Leuchtturm.', 1, LIGHT.goals.keeper, (p) => reached(p, 'light_keeper', 0)),
+  g('g_keeper_dark', 'journey', 'boss', 'Blind vor Licht', 'Besiege Nesrin, die Lichtwärterin, auf Albtraum oder höher.', 1, LIGHT.goals.keeperDark, (p) => reached(p, 'light_keeper', 2)),
+  g('g_marshal', 'combat', 'boss', 'Der zwölfte Hauptmann', 'Besiege Kasimir, den Kettenführer, in seinem Feldlager.', 1, LIGHT.goals.marshal, (p) => (p.story.flags.boss_chain_marshal ? 1 : 0)),
+  g('g_cool', 'combat', 'shield', 'Kühler Kopf', 'Kehre siegreich aus der Wüste am Leuchtturm zurück, ohne dass einer von euch im Licht verbrennt.', 1, LIGHT.goals.cool, (p) => n(p, 'cool')),
+  g('g_mirror', 'hub', 'sp_mirror', 'Licht in der Hand', 'Lerne im Archiv, den Handspiegel zu benutzen.', 1, LIGHT.goals.mirror, (p) => best(p, (c) => (c.unlockedAbilities.includes('sp_mirror') ? 1 : 0))),
+  g('g_cranks', 'collection', 'heat', 'Am Hebel', 'Dreht zusammen 25-mal das Turmlicht mit einer Kurbel.', 25, LIGHT.goals.cranks, (p) => n(p, 'cranks')),
+  g('g_twelfth', 'journey', 'mark', 'Der Klöppel', 'Bringe Brannoc das zwölfte Kettenglied, das Kasimir getragen hat.', 1, LIGHT.goals.link, (p) => (p.story.flags[BELL_FLAG] ? 1 : 0)),
+  g('g_bell', 'hub', 'person', 'Es läutet!', 'Sprich mit Anselm, dem Glöckner, wenn die Glocke in der Zuflucht hängt.', 1, LIGHT.goals.bell, (p) => (p.story.flags.talk_anselm_bell ? 1 : 0)),
+  g('g_lightlore', 'collection', 'lore', 'Briefe an Nesrin', 'Finde alle zehn Schriftstücke in der Wüste am Leuchtturm.', LIGHT_LORE.length, LIGHT.goals.lore, (p) => p.story.lore.filter((id) => id.startsWith('light_')).length),
+  g('g_lightevents', 'collection', 'eye', 'Auf dem Weg zum Turm', 'Erlebe sechs verschiedene Ereignisse in der Wüste am Leuchtturm.', 6, LIGHT.goals.events, (p) => flags(p, 'event_light_')),
+  g('g_lightfinds', 'collection', 'armor', 'Glas und Messing', 'Trage oder besitze mit einem Wanderer acht verschiedene Fundstücke aus der Wüste am Leuchtturm.', 8, LIGHT.goals.finds, (p) => best(p, (c) => new Set(items(c).map((i) => i!.baseId).filter((id) => ['lightsands', 'light_keeper'].includes(findBase(id)?.from ?? ''))).size)),
+  g('g_lightjobs', 'hub', 'scroll', 'Post aus der Wüste', 'Erfülle alle drei Aufträge vom Jagdbrett, die in die Wüste am Leuchtturm führen.', 3, LIGHT.goals.jobs, (p) => JOBS.filter((d) => d.region === 'lightsands' && p.story.flags[jobFlag(d.id)]).length),
 ]; }
 /** Vereiste Türen */
 function doorGoals() { return [

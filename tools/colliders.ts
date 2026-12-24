@@ -52,9 +52,9 @@ function round(kind: string, v: number, R: number) {
   const hi = footprint(g, Math.min(0.45, top * 0.6), 1.7, C).pts; for (let j = 0; j < hi.length; j += 2) if (Math.hypot(hi[j]!, hi[j + 1]!) > R + 0.25) far++; return worst < 0.15 && far * C * C < 0.08;
 }
 export function table(): string {
-  // Knochen, Ranken und Schneewehen halten nur Platz frei; flache Risse in der Asche überschreitet man
-  const rows = ['  bones: [[]],', '  vines: [[]],', '  snow_drift: [[]],']; for (const [k, R] of [...Object.entries(COLLIDE), ...Object.entries(OPENWORK), ...OWN]) {
-    if (ROUND.test(k) || k === 'snow_drift') continue; if (!R) continue; const n = findDef(k)!.n, q = Array.from({ length: n }, (_, v) => round(k, v, R)); if (q.every(Boolean)) continue;
+  // Knochen, Ranken, Schnee- und Sandwehen halten nur Platz frei; flache Risse in der Asche überschreitet man
+  const rows = ['  bones: [[]],', '  vines: [[]],', '  snow_drift: [[]],', '  sand_drift: [[]],']; for (const [k, R] of [...Object.entries(COLLIDE), ...Object.entries(OPENWORK), ...OWN]) {
+    if (ROUND.test(k) || k === 'snow_drift' || k === 'sand_drift') continue; if (!R) continue; const n = findDef(k)!.n, q = Array.from({ length: n }, (_, v) => round(k, v, R)); if (q.every(Boolean)) continue;
     rows.push(`  ${k}: [${Array.from({ length: n }, (_, v) => JSON.stringify(k === 'lava_vent' && v === 2 ? [] : q[v] ? [[0, 0, R]] : fit(k, v))).join(', ')}],`);
   }
   return `/** Erzeugt von tools/colliders.ts aus den Modellen – nicht von Hand ändern. */

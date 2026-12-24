@@ -96,6 +96,11 @@ describe('Fundorte', () => {
     const NEW: Source[] = ['frostcrown', 'frost_nurse', 'doors'], own = added.filter((b) => NEW.includes(b.from!)), rng = new Rng(17); expect(own).toHaveLength(49); expect(REGIONS.filter((r) => sourcesOf(r).some((s) => NEW.includes(s)))).toEqual(['frostcrown']); expect(sourcesOf('frostcrown')).not.toContain('doors');
     const others: Source[][] = [...REGIONS.filter((r) => r !== 'frostcrown').map(sourcesOf), ['market', 'market2'], ['smithy', 'smithy2'], []]; for (const at of others) for (let i = 0; i < 1600; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: i % 2 ? 'legendary' : undefined, at }); expect(NEW, it.name).not.toContain(findBase(it.baseId)!.from); }
   });
+  it('die Wüste gibt ihre dreißig Stücke nur dort her, und jede Klasse findet dort Waffen und eine Nebenhand', () => {
+    const NEW: Source[] = ['lightsands', 'light_keeper'], own = added.filter((b) => NEW.includes(b.from!)), rng = new Rng(19); expect(own).toHaveLength(30); expect(own.filter((b) => b.unique && !b.id.startsWith('s_')).map((b) => b.id).sort()).toEqual(['u_last_daylight', 'u_marshal_chain', 'u_nesrin_lens']); expect(LEGENDARIES.filter((l) => NEW.includes(l.from!) && l.mythic).map((l) => l.id)).toEqual(['lg_last_daylight']);
+    expect(REGIONS.filter((r) => sourcesOf(r).some((s) => NEW.includes(s)))).toEqual(['lightsands']); for (const c of CLASS_IDS) { expect(own.filter((b) => b.weapon && b.classId === c), c).toHaveLength(3); expect(own.filter((b) => b.slot === 'offhand' && b.classId === c), c).toHaveLength(1); }
+    const others: Source[][] = [...REGIONS.filter((r) => r !== 'lightsands').map(sourcesOf), ['market', 'market2'], ['smithy', 'smithy2'], ['doors'], []]; for (const at of others) for (let i = 0; i < 1200; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: i % 2 ? 'legendary' : undefined, at }); expect(NEW, it.name).not.toContain(findBase(it.baseId)!.from); }
+  });
   it('hinter einer Tür fällt bevorzugt das Stück des Wärters, der dort stand, und zwar für jede Klasse', () => {
     const l = LEGENDARIES.filter((x) => x.door); expect(l.map((x) => x.door).sort()).toEqual([...DOOR_IDS].sort()); for (const x of l) { expect([x.from, x.classes, x.mythic]).toEqual(['doors', undefined, undefined]); }
     for (const id of DOOR_IDS) {

@@ -6,6 +6,7 @@ export interface CompanionWords {
   /** hebt einen Gefallenen auf */ rescue: TalkLine;
   /** der Spieler hat wenig Leben und noch einen Trank */ hurt: TalkLine;
   /** ein neuer Splitter ist gewonnen */ shard: TalkLine;
+  /** erster Sieg in einem Gebiet, in dem es keinen Splitter gibt */ won: Partial<Record<RegionId, TalkLine>>;
 }
 export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
   c_guardian: {
@@ -17,10 +18,12 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
       ashlands: { tone: 'neutral', text: 'Der Boden glüht. Bleibt weg von den hellen Rissen.' },
       citadel: { tone: 'threat', text: 'Hier wird die Sonne gefangen gehalten. Ich gehe erst wieder, wenn sie frei ist.' },
       frostcrown: { tone: 'neutral', text: 'Hier friert alles fest, was stehen bleibt. Wir gehen von Feuer zu Feuer.' },
+      lightsands: { tone: 'neutral', text: 'Der Strahl vom Leuchtturm verbrennt uns, wenn wir darin stehen bleiben. Wir gehen von Stein zu Stein.' },
     },
     rescue: { tone: 'neutral', text: 'Ich stehe vor dir. Gleich bist du wieder auf den Beinen!' },
     hurt: { tone: 'angry', text: 'Du blutest! Hinter mich, und trink einen Trank!' },
     shard: { tone: 'triumph', text: 'Wir haben den Splitter! Gehen wir durch das Portal zurück und zeigen ihn Reesa.' },
+    won: { frostcrown: { tone: 'sad', text: 'Edda hat ihren Frieden. Bringen wir Linns Laterne sicher nach Hause.' }, lightsands: { tone: 'happy', text: 'Nesrin vertraut uns. Bringen wir den Funken sicher zu Reesa.' } },
   },
   c_arcanist: {
     arrival: {
@@ -31,10 +34,12 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
       ashlands: { tone: 'surprised', text: 'Karhaz hat die Sonne so nah herangezogen, dass alles verbrannt ist. Das hätte ich ihm vorher sagen können.' },
       citadel: { tone: 'think', text: 'Zwei Anker versperren den Weg zum Herzen. Die zerschlagen wir zuerst, das ist einfach nur logisch.' },
       frostcrown: { tone: 'think', text: 'Diese Burg gehörte Karhaz. Zündet die Feuerschalen an! Wer warm ist, schlägt auch härter zu.' },
+      lightsands: { tone: 'think', text: 'Seht ihr die Kurbeln? Damit lenkt man das Turmlicht. Verlorene sehen darin nichts mehr und halten weniger aus.' },
     },
     rescue: { tone: 'angry', text: 'Halt still, ich helfe dir auf. Und beim nächsten Mal weichst du aus!' },
     hurt: { tone: 'surprised', text: 'Du hast kaum noch Leben! Dafür trägst du doch Tränke bei dir!' },
     shard: { tone: 'triumph', text: 'Der Splitter gehört uns! Bringen wir ihn zu Reesa, sie weiß, wohin wir als Nächstes müssen.' },
+    won: { frostcrown: { tone: 'think', text: 'In dieser Laterne brennt Feuer von früher. Die zeigen wir Ysolde, die wird staunen.' }, lightsands: { tone: 'think', text: 'Echtes Sonnenlicht, hundert Jahre alt! Den Funken muss Reesa sehen. Ysolde natürlich auch.' } },
   },
   c_hunter: {
     arrival: {
@@ -45,10 +50,12 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
       ashlands: { tone: 'laugh', text: 'Endlich trockene Füße! Nur dass sie jetzt brennen.' },
       citadel: { tone: 'surprised', text: 'Da oben hängt sie, die Sonne, ganz schwarz und in Ketten. Los, die holen wir uns zurück!' },
       frostcrown: { tone: 'laugh', text: 'Meine Suppe ist schon gefroren! Zünden wir bitte die nächste Feuerschale an?' },
+      lightsands: { tone: 'laugh', text: 'Überall Sand! Ich habe ihn schon in den Stiefeln, und gleich bestimmt auch im Brot.' },
     },
     rescue: { tone: 'happy', text: 'Liegen bleiben gilt nicht! Komm, ich zieh dich hoch!' },
     hurt: { tone: 'surprised', text: 'He, du siehst übel aus! Trink schnell was!' },
     shard: { tone: 'triumph', text: 'Splitter eingesackt! Ab nach Hause zu Reesa, und dann gibt es hoffentlich etwas zu essen!' },
+    won: { frostcrown: { tone: 'happy', text: 'Eine Laterne zum Mitnehmen! Damit bleibt meine Suppe endlich warm. Ab nach Hause!' }, lightsands: { tone: 'happy', text: 'Ein Funken Sonne für unterwegs! Ab nach Hause zu Reesa, bevor ich mir die Finger verbrenne!' } },
   },
   c_healer: {
     arrival: {
@@ -59,9 +66,11 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
       ashlands: { tone: 'neutral', text: 'Sag Bescheid, wenn dir schwindlig wird. Mit so einer Hitze ist nicht zu spaßen.' },
       citadel: { tone: 'sad', text: 'Im Herzen der Eclipse stecken zwei Menschen, die das nie wollten. Wir holen sie da heraus.' },
       frostcrown: { tone: 'sad', text: 'Hier oben ist die kleine Linn erfroren. Bleibt nah am Feuer, ihr alle!' },
+      lightsands: { tone: 'neutral', text: 'Wenn euch heiß wird, stellt euch in den Schatten. Dort kühlt ihr in ein paar Sekunden ab.' },
     },
     rescue: { tone: 'sad', text: 'Ganz ruhig, ich bin bei dir. Gleich geht es wieder.' },
     hurt: { tone: 'surprised', text: 'Du bist schwer verletzt! Geh zurück und nimm einen Trank!' },
     shard: { tone: 'happy', text: 'Wir haben den Splitter, und alle leben noch! Gehen wir nach Hause und zeigen ihn Reesa.' },
+    won: { frostcrown: { tone: 'sad', text: 'Edda muss nicht mehr warten, und Linn hat es warm. Gehen wir nach Hause.' }, lightsands: { tone: 'happy', text: 'Nesrin ist nicht mehr allein, und wir sind alle noch da. Bringen wir Reesa den Funken!' } },
   },
 };

@@ -1,7 +1,7 @@
 /** Aufträge der Bewohner am Jagdbrett: 24 Aufträge aus acht Regeln. Was eine Regel im Lauf ändert, steht in sim/world/hunts/jobs. */
 import { CAPTAIN_IDS, type JobRule, type RegionId } from '../../contracts/ids';
 import type { BoardPick } from '../../contracts/sim';
-import { HUNT } from '../stages';
+import { HUNT, LIGHT_READY } from '../stages';
 import { boardTier } from './captains';
 
 export interface JobDef { id: string; rule: JobRule; /** NpcDef.id */ who: string; /** nur in diesem Gebiet; null = überall */ region: RegionId | null; tier: 0 | 1 | 2; title: string; /** Warum, in den Worten des Auftraggebers */ text: string; /** Anzahl oder Sekunden der Regel */ n: number }
@@ -42,11 +42,16 @@ export const JOBS: JobDef[] = [
   j('pages_henrike', 'pages', 'guest_archive', 'valtheris', 0, 3, 'Fehlende Seiten', 'Im Katalog fehlen drei Seiten. Ich weiß sogar, welche! Sie müssen irgendwo in den Nebenräumen von Valtheris liegen.'),
   j('pages_ysolde', 'pages', 'ysolde', 'sanctum', 1, 3, 'Was das Orakel wusste', 'Das Orakel hat alles aufschreiben lassen, was es gesehen hat! Drei Seiten davon sind noch lesbar. Schaut bitte abseits der Wege nach!'),
   j('pages_anselm', 'pages', 'guest_belfry', 'frostcrown', 2, 3, 'Das alte Lied', 'In der Winterburg gab es ein Lied für die Glocken, drei Notenblätter lang. Ich würde es so gern noch einmal läuten.'),
+  ...(LIGHT_READY ? [
+    j('gather_tarik', 'gather', 'tarik', 'lightsands', 1, 5, 'Glas für den Hof', 'Für die Lampen rund um euren Hof brauche ich Glas aus der Wüste. Am Tag bin ich hier, und nachts sieht man es im Sand nicht. Sammelt ihr mir etwas?'),
+    j('patrol_brannoc', 'patrol', 'brannoc', 'lightsands', 2, 5, 'Kasimirs letzte Leute', 'Kasimirs Soldaten suchen in der Wüste noch immer Eisen für eine neue Kette. Sorgt dafür, dass sie damit aufhören. Eisen braucht man für Pflüge.'),
+    j('pages_ysolde_light', 'pages', 'ysolde', 'lightsands', 2, 3, 'Antworten aus dem Turm', 'Ich habe Karhaz’ Briefe an Nesrin, aber ihre Antworten fehlen mir! Drei Seiten davon hat der Wind in die Wüste geweht. Bitte schaut abseits der Wege nach!'),
+  ] : []),
 ];
 export const jobById = (id: string | undefined): JobDef | undefined => JOBS.find((d) => d.id === id);
 /** Merker im Spielstand, sobald ein Auftrag das erste Mal erfüllt ist */ export const jobFlag = (id: string) => `job_${id}`;
 /** Hängt der Auftrag schon? Gerettete geben Aufträge erst, wenn man sie kennt. */
-export const jobOpen = (d: JobDef, has: (flag: string) => boolean, regions: readonly RegionId[]): boolean => d.tier <= boardTier(has) && (!d.region || regions.includes(d.region)) && (!d.who.startsWith('guest_') || has(`talk_${d.who}`));
+export const jobOpen = (d: JobDef, has: (flag: string) => boolean, regions: readonly RegionId[]): boolean => d.tier <= boardTier(has) && (!d.region || regions.includes(d.region)) && (!(d.who.startsWith('guest_') || d.who === 'tarik') || has(`talk_${d.who}`));
 export const jobPrice = (d: JobDef) => HUNT.jobs[d.tier]!;
 /** Nur bekannte Kennungen: Die Wahl kommt aus Spielstand oder Netz. */
 export const boardPick = (raw: BoardPick): BoardPick => ({ ...(CAPTAIN_IDS.includes(raw.hunt!) ? { hunt: raw.hunt } : {}), ...(jobById(raw.job) ? { job: raw.job } : {}) });

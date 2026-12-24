@@ -17,7 +17,7 @@ const RING = new THREE.Color('#ffd58a');
 /** Grundlicht je Art für die Lichtkarte: Höhe, Farbe, Stärke, Reichweite, Flackern */
 const LIGHT: Partial<Record<Interactable['kind'], [number, string, number, number, number]>> = { campfire: [0.9, 'warm', 24, 12, 0.5], shrine: [1.6, '#7cc6ff', 6, 7, 0.08], cursed_shrine: [1.5, '#b04bff', 9, 7, 0.25], blood_altar: [1.2, 'warm', 4, 5, 0.35], exit_portal: [2, '#a884ff', 16, 10, 0.15], merchant: [1.8, 'warm', 12, 8, 0.15], lost_soul: [1.2, '#5fe8d8', 7, 6, 0.1], lore: [1.2, '#ffb648', 2, 4, 0.05], firebowl: [1.5, 'warm', 26, 12, 0.5], ice_door: [1.4, '#ffbe62', 26, 9, 0.2] };
 /** Feuerschalen und vereiste Türen: Licht folgt dem Zustand */ const LIVE = new Set<Interactable['kind']>(['firebowl', 'ice_door']);
-const RES_LIGHT: Record<string, string> = { moonwood: '#8fdcff', valtherite: '#a85bff', tidepearl: '#5ff0d0', emberglass: '#ff7a24', voidcore: '#b04bff', wintersilver: '#a6dcff' };
+const RES_LIGHT: Record<string, string> = { moonwood: '#8fdcff', valtherite: '#a85bff', tidepearl: '#5ff0d0', emberglass: '#ff7a24', voidcore: '#b04bff', wintersilver: '#a6dcff', sunglass: '#ffd88a' };
 
 /**
  * Bodenring als gestochener Strahlenkranz: Doppellinie, wandernde Marken, kurze Striche nach innen.

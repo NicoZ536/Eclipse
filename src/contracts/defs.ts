@@ -128,7 +128,7 @@ export interface EliteModDef { id: EliteModId; name: string; desc: string; color
 
 export interface RegionDef {
   id: RegionId; name: string; subtitle: string; desc: string; level: number;
-  /** Nebengebiet: Was man schon weiß, solange der Weg noch zu ist. Es steht dann mit Namen auf der Karte. */ rumor?: string; boss: Exclude<BossId, MiniBossId> | null; /** steht in einem Siegelraum */ mini?: MiniBossId; enemies: { id: EnemyId; w: number }[];
+  /** Nebengebiet: Was man schon weiß, solange der Weg noch zu ist. Es steht dann mit Namen auf der Karte. */ rumor?: string; /** Warum niemand hinkommt, solange es verschlossen ist; ein Satz unter der Karte */ blocked?: string; boss: Exclude<BossId, MiniBossId> | null; /** steht in einem Siegelraum */ mini?: MiniBossId; enemies: { id: EnemyId; w: number }[];
   /** Farbstimmung für Umgebung und UI */
   palette: { sky: string; fog: string; ambient: string; key: string; keyIntensity: number; accent: string; ground: string; fogNear: number; fogFar: number };
   weather: 'none' | 'fog' | 'rain' | 'ash' | 'motes' | 'embers' | 'snow';

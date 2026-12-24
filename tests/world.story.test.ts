@@ -11,6 +11,7 @@ import { ENDING, ENDING_AGAIN } from '../src/data/story/ending';
 import { REGION_TEXT, bossLine, type BossMoment } from '../src/data/story/regions';
 import { isCore, waitFlag, type TalkDef } from '../src/data/story/types';
 import { REGION_FROM } from '../src/data/pace';
+import { LIGHT } from '../src/data/stages';
 import { COMPANION_LINES } from '../src/data/story/companions';
 import { REST, VISIONS } from '../src/data/story/visions';
 import { arrivalLine, endingFor, hasNews, openTalk, openVision, readLore } from '../src/sim/world/talk';
@@ -200,7 +201,7 @@ describe('Handlung', () => {
   });
   it('schickt den Spieler erst zu Reesa und danach ins nächste Gebiet', () => {
     for (let k = 0; k <= BOSS_FLAGS.length; k++) {
-      const { w, p } = hub(BOSS_FLAGS.slice(0, k)), npc = w.state.interactables.find((i) => i.data.npc === 'veyra')!, wait = () => { for (let i = 0; i < 90; i++) w.step(1 / 30); };
+      const { w, p } = hub([...BOSS_FLAGS.slice(0, k), ...(EXPEDITION_REGIONS[k] === 'lightsands' ? LIGHT.gate : [])]), npc = w.state.interactables.find((i) => i.data.npc === 'veyra')!, wait = () => { for (let i = 0; i < 90; i++) w.step(1 / 30); };
       wait(); expect(w.state.run.objective, `${k}`).toBe('Sprecht mit Reesa am Portal'); expect(w.state.run.goal).toEqual({ x: npc.x, z: npc.z });
       const said: string[] = []; w.drain(); while (hasNews(w, p.id, 'veyra')) { openTalk(w, p.id, 'veyra'); said.push(...play(w, p.id, first).seen.map((d) => d.text)); }
       const next = EXPEDITION_REGIONS[k]; wait(); if (next) { const name = Regions.get(next).name.replace(/^D/, 'd'); expect(w.state.run.objective).toBe(`Geht durch das Portal in ${name}`); if (k) expect(said.join(' ')).toContain(Regions.get(next).name); } else expect(w.state.run.objective).toMatch(/besiegt die Bosse noch einmal/);

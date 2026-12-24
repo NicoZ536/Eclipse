@@ -32,6 +32,7 @@ const BOSS_ZONES = {
   hollow_stag: ['antler_roots', 'hoof_ring', 'thorn_ring', 'thorn_trail'], fallen_guardian: ['eclipse_ring', 'eclipse_wave', 'ground_wave', 'shadow_pool', 'eclipse_burst', 'eclipse_void'],
   drowned_oracle: ['undertow', 'tide_gap', 'drowning_flood', 'gaze_beam', 'mirror_burst', 'safe_bubble', 'tidal_wave', 'cold_spring', 'geyser'], ash_tyrant: ['ash_ring', 'ember_pool', 'lava_fissure', 'leap_landing', 'ash_meteor', 'forge_embers', 'hunting_fissure', 'lava_flood'],
   eclipse_heart: ['eclipse_dark', 'wandering_void', 'echo_embers', 'echo_flood', 'echo_hammer', 'echo_shockring', 'echo_stag_lane', 'echo_wave', 'fold_exit', 'fold_scar', 'heart_counter_ring', 'heart_ring', 'void_beam', 'void_rift_line', 'void_thorn'],
+  light_keeper: ['wreath_ray', 'disc_flash', 'lens_spot', 'hook_ring', 'tower_sweep', 'mirror_ray', 'open_lens', 'mirror_shade'], chain_marshal: ['jar_beam', 'light_drop', 'shard_line', 'jar_shard'],
 };
 const root = fileURLToPath(new URL('..', import.meta.url)), size = (f: string) => statSync(`${root}public/audio/${f}`).size;
 /** alle Laute */ const voices = Object.values(MANIFEST.voice).flatMap((p) => Object.values(p).flat());
@@ -87,12 +88,12 @@ describe('Klangnamen', () => {
   });
   it('jede Datei wird irgendwo ausgelöst oder steht als offen in der Liste, jede hat einen gemessenen Pegel', () => {
     const src = ['src/audio', 'src/contracts'].flatMap((d) => readdirSync(`${root}${d}`).filter((f) => f !== 'manifest.ts' && f !== 'mix.ts').map((f) => readFileSync(`${root}${d}/${f}`, 'utf8'))).join('\n');
-    const pattern = /^(wp_|en_|fw_|cs_|boss_)/, chords = new Set([...EXPEDITION_REGIONS.flatMap((r, i) => [false, true].flatMap((fight) => [null, BOSS_IDS[i]!].flatMap((b) => scoreSounds(r, b, fight)))), ...MINI_BOSS_IDS.flatMap((b) => scoreSounds('frostcrown', b, true)), ...scoreSounds('hub')]), gates = ['thorns', 'fire', 'portcullis', 'veil'].flatMap((look) => [true, false].map((c) => gateSound({ look } as any, c)));
+    const pattern = /^(wp_|en_|fw_|cs_|boss_)/, chords = new Set([...EXPEDITION_REGIONS.flatMap((r, i) => [false, true].flatMap((fight) => [null, BOSS_IDS[i]!].flatMap((b) => scoreSounds(r, b, fight)))), ...MINI_BOSS_IDS.flatMap((b) => scoreSounds('frostcrown', b, true)), ...scoreSounds('hub'), /* Bosse ausgeschalteter Etappen */ ...BOSS_IDS.slice(EXPEDITION_REGIONS.length).flatMap((b) => scoreSounds('frostcrown', b, true))]), gates = ['thorns', 'fire', 'portcullis', 'veil'].flatMap((look) => [true, false].map((c) => gateSound({ look } as any, c)));
     const used = (n: string) => src.includes(`'${n}'`) || pattern.test(n) || chords.has(n) || gates.includes(n) || (n.startsWith('bed_') && MANIFEST.ambience[n.slice(4)] !== undefined);
     const idle = Object.values(open).flat(); expect(new Set(idle).size).toBe(idle.length); expect(Object.keys(SOUNDS).filter((n) => !used(n)).sort()).toEqual([...idle].sort());
     for (const [n, i] of Object.entries(SOUNDS)) { expect(Number.isFinite(i.level), n).toBe(true); expect(i.lufs.length, n).toBeGreaterThan(0); for (const [k, l] of i.lufs.entries()) { expect(Number.isFinite(l), n).toBe(true); expect(levelOf(n, k), n).toBeLessThan(24); } expect(limitsOf(n).length, n).toBeGreaterThan(0); }
   });
-  it('Bodenarten sind vollständig vertont', () => { expect(Object.keys(GROUND)).toHaveLength(13); expect([...STEP_SOUNDS].sort()).toEqual(['foot_crystal', 'foot_dirt', 'foot_grass', 'foot_stone', 'foot_tile', 'foot_wood', 'step_ash', 'step_water']); });
+  it('Bodenarten sind vollständig vertont', () => { expect(Object.keys(GROUND)).toHaveLength(15); expect([...STEP_SOUNDS].sort()).toEqual(['foot_crystal', 'foot_dirt', 'foot_grass', 'foot_stone', 'foot_tile', 'foot_wood', 'step_ash', 'step_water']); });
   it('jede Fähigkeit und Ultimative der vier Klassen hat ihr eigenes Zeichen, jeder schwere Angriff eine Ansage', () => {
     const ids = (Object.keys(CLASS_WEAPONS) as ClassId[]).flatMap((c) => [...Classes.get(c).abilities, ...Classes.get(c).ultimates].map((x) => x.id)); expect(ids).toHaveLength(40);
     const marks = ids.map((id) => new Set(kitOf(id).filter((n) => !n.startsWith('cs_')))); for (const [i, m] of marks.entries()) { expect(m.size, ids[i]).toBeGreaterThan(0); expect(marks.filter((o) => [...o].sort().join() === [...m].sort().join()), ids[i]).toHaveLength(1); }

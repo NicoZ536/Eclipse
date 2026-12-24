@@ -5,7 +5,7 @@ import type { SlowPatch } from './replicate';
 /** Schnappschuss alle N Simulationsschritte (3 = 20 Hz); bei Überlast seltener */ export const SNAP_EVERY = 3;
 
 /** Kurzdaten eines beendeten Laufs: alles, was `applyRunResult` außer der Beute braucht. */
-export type RunBrief = Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown' | 'fires' | 'frozen' | 'doors' | 'doorsClean' | 'tricked' | 'quest' | 'tracks' | 'hunted'>;
+export type RunBrief = Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown' | 'fires' | 'frozen' | 'doors' | 'doorsClean' | 'tricked' | 'quest' | 'tracks' | 'hunted' | 'cranks' | 'scorched'>;
 
 /** Weltnachrichten des Spielservers. Raum und Anmeldung stehen in contracts/net. */
 export type HostMsg =

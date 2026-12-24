@@ -170,6 +170,9 @@ export type InteractableKind =
   | 'chest' | 'shrine' | 'cursed_shrine' | 'merchant' | 'lost_soul' | 'blood_altar' | 'lever' | 'sealed_gate' | 'rune_plate'
   | 'lore' | 'resource' | 'campfire' | 'exit_portal' | 'secret_wall' | 'npc' | 'building' | 'breakable'
   /** Feuerschale der Frostkrone: state 0 = kalt, 1 = brennt */ | 'firebowl'
+  /** Kurbel des Leuchtturms: state 0 = bereit, 1 = der Strahl ist unterwegs, steht oder die Kurbel ruht */ | 'crank'
+  /** Standspiegel: `rot` = Richtung, in die er das Licht wirft; Halten dreht ihn weiter */ | 'stand_mirror'
+  /** Zerbrechlicher Windstein (Bossarena): state 0 = heil, 2 = zerbrochen; data.r = Radius, data.hits = Treffer bisher */ | 'wind_stone'
   /** Vereiste Tür: state 0 = zugefroren, 1 = aufgetaut, 2 = leer; data.door = Ort, data.exit = Rückweg von innen */ | 'ice_door'
   /** Jagdbrett im Hof · Spur eines Hauptmanns: data.captain, data.k (0, 1), state 2 = gelesen · sein Lager: data.captain, state 2 = verlassen · Fund eines Auftrags: data.rule, data.k */ | 'hunt_board' | 'hunt_track' | 'hunt_camp' | 'hunt_find'
   /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event'
@@ -207,6 +210,7 @@ export interface LevelMap {
   /** Startzustände, die World in den Zustand kopiert */
   interactables: Omit<Interactable, 'id' | 'progress'>[];
   gates: Omit<Gate, 'id'>[];
+  /** Fuß des Leuchtturms, nur in der Wüste: Dort dreht sich der Strahl (sim/world/beam) */ tower?: { x: number; z: number };
   /** nur Zuflucht, siehe MapSpec.life */ life?: number;
   /** nur Zuflucht: Leute, die mit den Kapiteln einziehen. Reines Bild: kein Akteur, kein Objekt, kein Hindernis. `path` = Rundlauf statt festem Platz */ folk?: { model: string; x: number; z: number; rot: number; path?: { x: number; z: number }[]; lag?: number }[];
   /** Mittelpunkt/Radius der Bossarena */ arena: { x: number; z: number; r: number } | null;
@@ -259,10 +263,14 @@ export interface RunState {
   /** Frostkrone: von den Helden entzündete Feuer; ist jemand ganz erfroren (Stufe 5)? */ fires?: number; frozen?: boolean;
   /** Vereiste Türen: in diesem Lauf befreite Orte, davon ohne Sturz, und wie oft ein Wärter in seine eigene Regel geriet */ doors?: DoorId[]; doorsClean?: number; tricked?: number;
   /** Jagd dieses Laufs, siehe HuntState */ hunt?: HuntState; /** gelesene Spuren */ tracks?: number; /** Jagd beendet: ein Kettenglied mehr */ hunted?: boolean; /** Aufträge dieses Laufs, je Regel höchstens einer */ jobs?: JobState[];
+  /** Strahl des Leuchtturms, siehe BeamState; fehlt, wo keiner steht */ beam?: BeamState;
+  /** Wüste: gedrehte Kurbeln; ist jemand ganz überhitzt (Stufe 5)? */ cranks?: number; scorched?: boolean;
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
   /** nur auf der Karte `prolog` */ prolog?: PrologState;
   /** nur bei Aufträgen */ quest?: QuestState;
 }
+/** Strahl des Leuchtturms: Fuß des Turms, Blickwinkel in rad (Vorwärts = (sin a, cos a)), Drehung in rad/s, Restzeit, die er noch stillsteht. Übers Netz geht nur jede Änderung der Drehung (net/replicate). */
+export interface BeamState { x: number; z: number; a: number; w: number; held: number }
 /** Stand der Jagd: Spuren lesen, Lager stürmen, dem Fliehenden folgen, fertig. `goal` = nächster Ort dafür, null = keiner */
 export interface HuntState { id: CaptainId; step: 'tracks' | 'camp' | 'chase' | 'done'; /** gelesene Spuren */ read: number; goal: { x: number; z: number } | null }
 /** Stand eines Auftrags: `have` von `need`; `left` = Sekunden bis zum Ende der Frist, nur bei Regeln mit Zeit */

@@ -111,6 +111,14 @@ export const SETS: readonly SetDef[] = [
       { count: 4, effect: { id: 'set_sledge_ride_4', value: 20 }, text: 'Im Kampf stellst du alle 12 s eine Laterne auf, die 8 s lang brennt. Im Umkreis von 4 m heilst du jede Sekunde 1 % deines maximalen Lebens und verursachst 20 % mehr Schaden.' },
     ],
   },
+  {
+    id: 'lampwrights', name: 'Die Zunft der Lampenmacher', lore: 'Nesrin hat jedem ihrer Schüler einen Spiegel geschenkt.', from: 'light_keeper',
+    pieces: [{ slot: 'helm', name: 'Spiegelkranz der Zunft', base: 's_lampwrights_helm' }, { slot: 'chest', name: 'Linsenmantel der Zunft', base: 's_lampwrights_chest' }, { slot: 'gloves', name: 'Schleifstulpen der Zunft', base: 's_lampwrights_gloves' }, { slot: 'ring', name: 'Gesellenring der Zunft', base: 's_lampwrights_ring' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_lampwrights_2', value: 6 }, text: '+6 % kritische Trefferchance und +10 % Feuerschaden.' },
+      { count: 4, effect: { id: 'set_lampwrights_4', value: 220 }, text: 'Im Kampf blitzen alle 8 s deine Spiegel auf und werfen eine Lichtbahn auf den nächsten Gegner, 10 m lang und 3 m breit. Gegner darin erleiden 220 % Feuerschaden und sind 2 s lang geblendet.' },
+    ],
+  },
 ];
 /** Effekte, die nur für bestimmte Klassen Sinn ergeben, erscheinen nur bei ihnen als Zufallsfund. */
 export const LEGENDARY_CLASSES: Readonly<Record<string, readonly ClassId[]>> = { lg_plague_thread: ['shade'], lg_soul_anchor: ['soulcaller'], lg_ember_oath: ['arcanist'], ...Object.fromEntries(LEGENDARIES.flatMap((l) => (l.classes ? [[l.id, l.classes]] : []))) };

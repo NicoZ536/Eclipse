@@ -17,10 +17,10 @@ let n = 0, busy = false, peak = { drawCalls: 0, triangles: 0 }; const shot = asy
 const until = (f, arg) => page.waitForFunction(f, arg, { timeout: 180000 }); let code = 0;
 try {
   const t = await Thumbs.on(page); await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`); await until(() => window.__app?.screen === 'title');
-  await page.evaluate(([cls, level, quality, seed]) => {
-    const app = window.__app; app.createCharacter('Probe', cls); app.updateSettings((s) => { s.quality = quality; }); const p = app.profile, c = app.character; c.level = +level; p.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown'];
-    for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant']) p.story.flags[`boss_${b}`] = true; for (const b in p.hub.buildings) p.hub.buildings[b] = 1; app.enterHub(); window.__saat = +seed;
-  }, [opt('cls', 'guardian'), opt('level', '20'), opt('quality', 'medium'), opt('seed', '7')]);
+  await page.evaluate(([cls, level, quality, seed, region]) => {
+    const app = window.__app; app.createCharacter('Probe', cls); app.updateSettings((s) => { s.quality = quality; }); const p = app.profile, c = app.character; c.level = +level; p.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown', 'lightsands'];
+    for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', ...(region === 'lightsands' ? ['frost_nurse'] : [])]) p.story.flags[`boss_${b}`] = true; if (region === 'lightsands') for (const f of ['links_11', 'talk_jorid_done']) p.story.flags[f] = 1; for (const b in p.hub.buildings) p.hub.buildings[b] = 1; app.enterHub(); window.__saat = +seed;
+  }, [opt('cls', 'guardian'), opt('level', '20'), opt('quality', 'medium'), opt('seed', '7'), region]);
   await until(() => window.__app.session?.state.run.phase === 'hub'); await wait(1500); await shot('zuflucht');
   const portal = await page.evaluate(() => { const i = window.__app.session.state.interactables.find((x) => x.data.building === 'portal'); return { x: i.x, z: i.z }; });
   await t.walk(portal, { near: 2, ms: 60000 }).catch(async (e) => { console.log('Zum Portal versetzt:', e.message); await page.evaluate((q) => { const w = window.__app.session.world, h = w.players[0], f = w.freeSpot(q.x, q.z + 1.8, 0.5); h.x = h.px = f.x; h.z = h.pz = f.z; }, portal); await wait(1200); }); await t.tap('.t-pill.on', undefined, { ms: 5000 }); await t.tap(`[data-fk="rg-${region}"]`); await wait(500); await shot('karte'); await t.tap('.window button', 'Aufbrechen');
@@ -30,7 +30,7 @@ try {
   const q = new Quest(t, (s) => console.log(`  · ${s}`)); const portalUp = () => page.evaluate(() => !!window.__app.session.state.interactables.find((i) => i.kind === 'exit_portal'));
   await q.run({ ms: 480000, stop: portalUp }); if (!(await portalUp().catch(() => false))) throw new Error('Lauf endete vor dem Boss'); await shot('boss-besiegt'); console.log(`Boss besiegt: ${q.seen.fights} Kämpfe, ${q.seen.pickups} Funde, ${q.seen.boons} Segen, Phasen ${[...q.seen.phases]}`);
   await q.run({ ms: 90000 }); clearInterval(watch); clearInterval(guard); await until(() => window.__app.screen === 'result'); await wait(3000); busy = false; await shot('ergebnis');
-  console.log('Ergebnis:', JSON.stringify(await page.evaluate(() => { const s = window.__app.summary, st = window.__app.profile.story; return { sieg: s.victory, xp: s.xpGained, stoffe: s.resources, story: Object.keys(st.flags).filter((k) => /frost|nurse|warden/.test(k)) }; })));
+  console.log('Ergebnis:', JSON.stringify(await page.evaluate(() => { const s = window.__app.summary, st = window.__app.profile.story; return { sieg: s.victory, xp: s.xpGained, stoffe: s.resources, story: Object.keys(st.flags).filter((k) => /frost|nurse|warden|light|marshal|links/.test(k)) }; })));
   await t.tap('.screen.result button', 'Ans Feuer', { ms: 12000 }); await until(() => window.__app.session?.state.run.phase === 'hub'); await wait(2000); await shot('heim'); console.log('Dialoge:', q.seen.dialogs.join(' | ')); if (t.snags.length) console.log('Festgehakt:', t.snags.join('; '));
 } catch (e) { code = 1; console.error('✗', e.message); busy = false; await shot('fehler'); }
 console.log('Spitze:', JSON.stringify(peak), 'Fehler:', JSON.stringify(errors)); await Promise.race([browser.close().then(() => server.close()), wait(5000)]); process.exit(code || (errors.length ? 1 : 0));

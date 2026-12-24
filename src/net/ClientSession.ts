@@ -1,3 +1,4 @@
+import { syncLoose } from '../sim/colliders';
 import type { GameSession } from '../contracts/app';
 import type { Actor, GameCommand, MapSpec, PlayerInput, PlayerSetup, SimEvent, WorldState, LevelMap, RunPlayerLoot } from '../contracts/sim';
 import type { RegionId } from '../contracts/ids';
@@ -164,7 +165,7 @@ export class ClientSession implements GameSession {
     const c = this.me.cooldowns, own = this.cdSeq.get(k); if (own !== undefined) { if (left < 0.3 && ack < own + HOLD) return; this.cdSeq.delete(k); }
     if (Math.abs(Math.max(0, left) - (c[k] ?? 0)) < 0.06) return; if (left > 0) c[k] = left; else delete c[k];
   }
-  private syncPrediction() { const a = this.self(); if (a && (a.statuses.length || this.me.statuses.length)) this.me.statuses = a.statuses.map((x) => ({ ...x })); this.pred.state.gates = this.state.gates; this.pred.state.run.phase = this.state.run.phase; }
+  private syncPrediction() { const a = this.self(); if (a && (a.statuses.length || this.me.statuses.length)) this.me.statuses = a.statuses.map((x) => ({ ...x })); this.pred.state.gates = this.state.gates; syncLoose(this.map, this.state.interactables); this.pred.state.run.phase = this.state.run.phase; }
   private interpolate() {
     const s = this.state, l = this.snaps; if (!l.length) return; while (l.length > 2 && l[1]!.time <= s.time) l.shift();
     const p = l[0]!, n = l[1] ?? p, k = n === p ? 0 : clamp((s.time - p.time) / (n.time - p.time), 0, 1.25); s.run.time = lerp(p.runTime, n.runTime, k); s.run.endT = s.run.phase === 'victory' || s.run.phase === 'failed' ? n.endT : 0;

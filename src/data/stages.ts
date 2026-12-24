@@ -10,11 +10,15 @@ type Price = Partial<Record<ResourceId, number>>;
  * Schalter: je Etappe einer, sie bauen aufeinander auf. Aus heißt: Die Etappe kommt im Spiel nicht vor, auch nicht als verschlossener Ort.
  * Alles hier geschieht nach dem Sieg über das Herz der Eclipse, also nach Kapitel 5.
  */
-const ON = { frost: true, doors: true, hunts: true };
+const ON = { frost: true, doors: true, hunts: true, /** im Aufbau */ lighthouse: true, /** noch nicht gebaut: der Weg die Kette hinauf */ climb: false };
 export const FROST_READY: boolean = ON.frost;
 export const DOORS_READY: boolean = ON.frost && ON.doors;
 /** Jorid zeichnet die Hauptleute erst, wenn sie aus ihrem Jagdhaus befreit ist */
 export const HUNTS_READY: boolean = DOORS_READY && ON.hunts;
+/** Zum Leuchtturm weist erst das elfte Kettenglied den Weg */
+export const LIGHT_READY: boolean = HUNTS_READY && ON.lighthouse;
+/** E5: Bis dahin verrät niemand, woran die Kette am Himmel hängt (npcs/light: HOOK_TALK) */
+export const CLIMB_READY: boolean = LIGHT_READY && ON.climb;
 
 /** E1 · Die Frostkrone */
 export const FROST = {
@@ -46,5 +50,17 @@ export const HUNT = {
   goals: {
     first: { gold: 700, essence: 70 }, half: { gold: 1500, essence: 150, shards: 12 }, all: { essence: 600, shards: 50 }, hard: { essence: 350, shards: 30 },
     jobs: { gold: 900, essence: 90 }, jobsMany: { gold: 2000, shards: 20 }, tracks: { gold: 800, essence: 80 }, rules: { essence: 250, shards: 20 },
+  } satisfies Record<string, Price>,
+};
+
+/** E4 · Die Wüste am Leuchtturm */
+export const LIGHT = {
+  /** Zwei Level über der Winterburg: Dazwischen liegen die Türen und das ganze Jagdbrett */ get level() { return FROST.level + 2; },
+  /** Merker, die den Weg öffnen: elf Glieder und Jorids letztes Gespräch */ gate: ['links_11', 'talk_jorid_done'],
+  mirror: { level: 24, cost: { gold: 2200, essence: 260, sunglass: 24 } as Price },
+  goals: {
+    keeper: { gold: 1400, essence: 140, shards: 12 }, keeperDark: { essence: 600, shards: 50 }, marshal: { gold: 700, essence: 70, shards: 6 }, cool: { gold: 900, essence: 100 },
+    cranks: { gold: 1100, essence: 110 }, lore: { essence: 240, shards: 18 }, events: { gold: 1200, shards: 14 }, mirror: { essence: 120, shards: 10 },
+    link: { gold: 1500, essence: 150, shards: 12 }, bell: { gold: 700, essence: 80 }, finds: { essence: 260, shards: 20 }, jobs: { gold: 1300, shards: 14 },
   } satisfies Record<string, Price>,
 };

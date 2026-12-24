@@ -3,6 +3,7 @@ import { SURF, type Paint } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../../geo/Part';
 import { noise3 } from '../../core/noise';
 import { ExtraDefs } from '../../props';
+import { heap } from '../../props/desertKit';
 import { frostFern, ICE, mound, snow, snowy } from '../../props/frost';
 import { relight } from '../../props/stonework';
 import type { Kit, PropDef } from '../../props/kit';
@@ -60,6 +61,11 @@ add('r_wintersilver_x', 1, (k) => {
   for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.4; shard(k, 0.34 - (i % 2) * 0.09, 0.085, gem('#effaff', '#8fd4ff', '#3a78b4', 1.05), { x: Math.sin(a) * 0.17, y: 0.26, z: Math.cos(a) * 0.17, tilt: 0.3, dir: a, sides: 5 }); }
   k.sparks(3, 0, 0.9, 0, { r: 0.5, h: 0.9, c: '#dff3ff', slow: true });
 });
+
+// ---- Sonnenglas: Wo das Licht den Sand schmolz, wachsen hohle, verzweigte Röhren aus honigfarbenem Glas
+const SUNGLASS = gem('#fff0bc', '#f2b64c', '#a8692c', 1.05), sunTube = (k: Kit, p: V3[], r: number, s: number, i: number) => k.add(tube(p, p.map((_, j) => r * (1 - (j / p.length) * 0.45)), 6, 0.34, s), SUNGLASS[i % 3]!);
+add('r_sunglass', 1, (k) => { heap(k, 0, 0, 0.98, 0.3, 0.9, 5, { sides: 14, lee: 0.05 }); for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.3; k.add(rock(0.2 * k.rnd(0.7, 1.2), 0.13, 0.17, i + 31, 1).move(...pol(a, 0.72 * k.rnd(0.9, 1.1), 0.02)), k.rock({ c: '#b39468', topAmt: 0.6 })); } for (let i = 0; i < 6; i++) { const a = i * 1.05; k.add(tube([pol(a, 0.2, 0.27), pol(a + 0.2, 0.46, 0.2), pol(a + 0.1, 0.72, 0.09)], [0.05, 0.035, 0.012], 4, 0.3, i), { c: '#d99a40', lo: '#8a5a2c', vivid: true, noAo: true, glow: 0.3 }); } });
+add('r_sunglass_x', 1, (k) => { sunTube(k, [[0, 0.1, 0], [0.05, 0.55, 0.02], [-0.03, 1.0, 0], [0.04, 1.45, 0.03]], 0.17, 1, 0); sunTube(k, [[0.03, 0.6, 0.02], [0.26, 0.9, 0.06], [0.34, 1.22, 0.02]], 0.11, 2, 1); sunTube(k, [[0, 0.42, 0], [-0.24, 0.66, 0.12], [-0.3, 1.0, 0.16]], 0.12, 3, 1); sunTube(k, [[0.24, 0.1, 0.2], [0.33, 0.42, 0.26], [0.3, 0.74, 0.32]], 0.12, 4, 0); sunTube(k, [[-0.26, 0.1, -0.12], [-0.38, 0.46, -0.16], [-0.34, 0.8, -0.24]], 0.12, 5, 2); sunTube(k, [[0.3, 0.52, 0.27], [0.46, 0.68, 0.36]], 0.07, 6, 2); sunTube(k, [[-0.28, 0.86, 0.14], [-0.42, 1.02, 0.24]], 0.07, 7, 0); for (const [x, y, z, r] of [[0.04, 1.47, 0.03, 0.085], [0.34, 1.24, 0.02, 0.06], [-0.3, 1.02, 0.16, 0.065], [0.3, 0.76, 0.32, 0.07]] as const) k.add(lathe([[r * 0.6, -0.02], [r, 0.03], [r * 0.8, 0.05], [r * 0.5, 0.01]], 7, 0, true).move(x, y, z), k.glow('#ffe9a8', 0.9)); k.sparks(3, 0, 0.9, 0, { r: 0.4, h: 0.9, c: '#ffe2a0', slow: true }); });
 
 // ---- Zerbrechliches: ganz / zerschlagen
 const URN: [number, number][] = [[0.17, 0], [0.2, 0.05], [0.33, 0.28], [0.36, 0.46], [0.28, 0.64], [0.15, 0.74], [0.15, 0.82], [0.22, 0.88], [0.19, 0.89], [0.12, 0.82]];

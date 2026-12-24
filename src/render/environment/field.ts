@@ -14,8 +14,11 @@ const FILL_KIND: Record<number, number> = { [SOLID.void]: GROUND.stone, [SOLID.c
 const EDGE = 0.25;
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+/** Wüste: 0 = Dünen, 1 = Tafelberg. Geländehöhe und Randmodelle lesen dieselbe Karte */
+export const mesa = (x: number, z: number) => ss(0.44, 0.56, noise2(x * 0.055 + 7, z * 0.055, 17));
+/** Wüste: ringsum Dünen */ const SANDED: Record<number, number> = { ...FILL_KIND, [SOLID.void]: GROUND.sand, [SOLID.cliff]: GROUND.sand, [SOLID.forest]: GROUND.sand, [SOLID.ruin]: GROUND.sand };
 export function buildField(m: LevelMap): Field {
-  const { w, h } = m, n = w * h, under = m.regionId === 'frostcrown' ? SNOWED : FILL_KIND, sd = new Float32Array(n), kind = new Uint8Array(n), near = new Uint8Array(n);
+  const { w, h } = m, n = w * h, dry = m.regionId === 'lightsands', under = m.regionId === 'frostcrown' ? SNOWED : dry ? SANDED : FILL_KIND, sd = new Float32Array(n), kind = new Uint8Array(n), near = new Uint8Array(n);
   // Zwei Chamfer-Durchläufe, die zugleich den nächsten Gegenpart merken
   const dist = (inside: (i: number) => boolean) => {
     const d = new Float32Array(n).fill(1e6), src = new Int32Array(n).fill(-1); for (let i = 0; i < n; i++) if (inside(i)) { d[i] = 0; src[i] = i; }
@@ -38,6 +41,7 @@ export function buildField(m: LevelMap): Field {
   const hc = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const s = sd[i]!, x = (i % w) + 0.5, z = ((i / w) | 0) + 0.5, f = near[i]!; if (s < -1.5) continue; const b = fbm2(x * 0.16, z * 0.16, 3, 5), t = Math.max(0, s);
+    if (dry && (f === SOLID.forest || f === SOLID.cliff)) { /* Dünen steigen sanft an und wogen, Tafelberge springen in Stufen */ const k = f === SOLID.cliff ? mesa(x, z) : 0, wave = 0.5 + 0.5 * Math.sin(x * 0.42 + z * 0.3 + b * 3), sands = ss(0.4, 6, t) * (1.1 + wave * 0.9) + ss(6, 15, t) * (0.7 + b); hc[i] = sands + (ss(1, 2.2, t) * (2.35 + b * 0.5) + ss(3.6, 5, t) * (1.9 + b * 0.6) + ss(7, 9, t) * 2.2 - sands) * k; continue; }
     hc[i] = f === SOLID.forest ? ss(0, 5, t) * (0.75 + b * 0.9) + ss(6, 16, t) * 1.2 : f === SOLID.cliff ? ss(1, 2.2, t) * (2.35 + b * 0.5) + ss(3.6, 5, t) * (1.9 + b * 0.6) + ss(7, 9, t) * 2.2
       : f === SOLID.void ? -ss(0, 0.45, t) - ss(0.1, 2, t) * 6 - ss(1.2, 6, t) * 12 : f === SOLID.water ? -ss(-0.1, 0.5, t) * 0.65 - ss(0.4, 2.6, t) * 1.05 : f === SOLID.lava ? -ss(-0.1, 0.5, t) * 0.6 - ss(0.4, 1.8, t) * 0.7
         : f === SOLID.ruin ? ss(0, 2.5, t) * (0.5 + b * 0.7) + ss(3, 9, t) * (0.6 + b) : ss(1.2, 3, t) * (b * 0.5 - 0.1) - ss(4, 10, t) * 1.4;
@@ -49,7 +53,7 @@ export function buildField(m: LevelMap): Field {
   return { w, h, sd, kind, near, sdAt: (x, z) => at(sd, x, z), fillAt: (x, z) => near[cell(x, z)]!, solidAt: (x, z) => x < 0 || z < 0 || x >= w || z >= h || !!m.solid[cell(x, z)],
     heightAt(x, z) {
       const s = at(sd, x, z), f = near[cell(x, z)]!, flat = (noise2(x * 0.7, z * 0.7, 3) - 0.5) * 0.07 * ss(-1.9, -1.1, s); if (s < -0.6) return flat;
-      const k = ss(-0.5, 0.5, s); let y = at(H, x, z) * k + flat; if (f === SOLID.cliff) y += (ridge3(x * 0.55, y * 0.5, z * 0.55, 2, 9) - 0.6) * 0.9 * k * ss(1.6, 3.4, s); else if (f === SOLID.void) y += (ridge3(x * 0.55, y * 0.5, z * 0.55, 2, 9) - 0.6) * 1.5 * k * ss(0, 1.2, s); else y += (noise2(x * 1.1, z * 1.1, 8) - 0.5) * 0.25 * k; return y;
+      const k = ss(-0.5, 0.5, s); let y = at(H, x, z) * k + flat; if (f === SOLID.cliff) y += (ridge3(x * 0.55, y * 0.5, z * 0.55, 2, 9) - 0.6) * 0.9 * k * ss(1.6, 3.4, s) * (dry ? mesa(x, z) : 1); else if (f === SOLID.void) y += (ridge3(x * 0.55, y * 0.5, z * 0.55, 2, 9) - 0.6) * 1.5 * k * ss(0, 1.2, s); else y += (noise2(x * 1.1, z * 1.1, 8) - 0.5) * 0.25 * k; return y;
     } };
 }
 /** Standhöhe einer Requisite: Gebäude auf Null. Festes versinkt nie an einer Kante, an der man noch dagegenläuft: auf Grund bleibt es oben, in Ufernähe steht der Sockel knapp unter dem Spiegel. */

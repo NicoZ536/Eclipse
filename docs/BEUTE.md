@@ -4,15 +4,15 @@
 
 | | vorher | jetzt |
 |---|---|---|
-| Waffen | 36 | 156, dreizehn je Waffenart |
-| Nebenhände | 24 | 104, sechsundzwanzig je Klasse |
-| Rüstung | 45 | 205, zweiunddreißig neue Familien zu fünf Teilen |
-| Schmuck | 18 | 82 |
-| Einzelstücke | 21 | 84, davon 10 mythisch |
-| Set-Teile | 12 | 48 in zwölf Sets |
-| **Zusammen** | **156** | **679** |
+| Waffen | 36 | 168, vierzehn je Waffenart |
+| Nebenhände | 24 | 108, siebenundzwanzig je Klasse |
+| Rüstung | 45 | 210, dreiunddreißig neue Familien zu fünf Teilen |
+| Schmuck | 18 | 84 |
+| Einzelstücke | 21 | 87, davon 11 mythisch |
+| Set-Teile | 12 | 52 in dreizehn Sets |
+| **Zusammen** | **156** | **709** |
 
-Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen.
+Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen. Weitere 30 gehören zur Wüste am Leuchtturm (12 Waffen, 4 Nebenhände, 5 Rüstungsteile, 2 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile).
 
 Jede Grundform gibt es von gewöhnlich bis episch. Legendäres und Mythisches ist immer ein Einzelstück oder Set-Teil.
 
@@ -84,6 +84,8 @@ Die Spalte „Fassung 38“ ist mit dem heutigen Modell neu gerechnet: Das früh
 - Im freien Spiel bleiben Menge der Funde, Preise, Glück und Zahl der Prägungen, wie sie sind.
 
 **Winterfunde** (11 Einzelstücke, 1 Set, je Klasse gegen zwei Bosse mit je 8 Kämpfen und 4 Läufe): gegen Bosse zwischen −4 und +15 %, am stärksten Schürze mit Kelle und Klöppel, am schwächsten der Kerzenlöscher, der schützt statt schadet. Kein Ausreißer, nichts geändert. Die Läufe streuen bei so wenigen Durchgängen zu stark für eine Aussage je Stück.
+
+**Funde der Wüste** (Messgefecht der Einzelstücke, alle vier Klassen, je 5 Durchgänge): Das letzte Tageslicht +22 % Schaden, Zunft der Lampenmacher (ganzes Set) +19 %, Nesrins Linse +10 %, Kasimirs Kette 0 %, weil sie erst wirkt, wenn man selbst schwere Angriffe setzt und zwei Gegner beieinanderstehen. Die Blendung ist darin nicht bewertet.
 
 ## Vereiste Türen
 

@@ -15,7 +15,7 @@ import { PropDefs } from '../src/render/props/kit';
 import { spec } from './helpers';
 
 const src = readFileSync('src/contracts/ids.ts', 'utf8'), block = src.slice(src.indexOf('export type PropKind')), kinds = [...block.slice(0, block.indexOf(';')).matchAll(/'([a-z_0-9]+)'/g)].map((m) => m[1]!);
-const BIG = new Set(['tree_giant', 'statue_giant', 'gatehouse', 'tower_ruin', 'house_ruin', 'giant_ribs', 'forge_ruin']);
+const BIG = new Set(['tree_giant', 'statue_giant', 'gatehouse', 'tower_ruin', 'house_ruin', 'giant_ribs', 'forge_ruin', 'lighthouse', 'buried_colossus']);
 
 describe('Gelände', () => {
   it('ist auf begehbaren Zellen flach und in Füllungen geformt', () => {
@@ -29,7 +29,7 @@ describe('Gelände', () => {
   });
 });
 describe('Modelle', () => {
-  it('gibt es für jede Requisite des Vertrags', () => { expect(kinds.length).toBe(114); expect(kinds.filter((k) => !(k in PropDefs))).toEqual([]); });
+  it('gibt es für jede Requisite des Vertrags', () => { expect(kinds.length).toBe(123); expect(kinds.filter((k) => !(k in PropDefs))).toEqual([]); });
   it('haben sparsame Schattenmodelle, die den Umriss bewahren', () => {
     let full = 0, low = 0; for (const k of ['tree_pine', 'pillar', 'statue', 'cart', 'barrel', 'arch']) { const g = propGeometry(k, 0, THEMES.woods), s = shadowProxy(g), a = g.boundingBox!, b = s.boundingBox!; full += g.index!.count; low += s.index!.count; for (const c of ['x', 'y', 'z'] as const) expect(Math.abs(a.max[c] - b.max[c])).toBeLessThan(0.3); }
     expect(low / full).toBeLessThan(0.45);

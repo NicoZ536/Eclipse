@@ -1,4 +1,4 @@
-/** Rüstungsfamilien der Erweiterung: zweiunddreißig zu je fünf Teilen. Tragen darf sie jeder, das Gewicht bleibt eine Entscheidung. */
+/** Rüstungsfamilien der Erweiterung: dreiunddreißig zu je fünf Teilen. Tragen darf sie jeder, das Gewicht bleibt eine Entscheidung. */
 import type { ClassId } from '../../contracts/ids';
 import type { Gender, ItemBase } from './bases';
 import { homePalette } from './arsenal';
@@ -56,6 +56,8 @@ export const FAMILIES: readonly Family[] = [
   // ---------------------------------------------------------------- Frostkrone
   f('rimeguard', 'heavy', 'frostcrown', { crest: 'icecrown', shoulder: 'snowcap', chest: 'plates', mark: 'flake', glove: 'icicles', leg: 'tassets', boot: 'rimed', flair: 'icicles' }, { maxHp: 0.6, elem_ice: 0.3 } as Mix, [['Zackenhelm', 'm'], ['Zinnenpanzer', 'm'], ['Reiffäuste', 'p'], ['Firnschienen', 'p'], ['Wintersilberstiefel', 'p']], { favors: 'guardian' }),
   f('iceweave', 'cloth', 'frostcrown', { crest: 'loomveil', shoulder: 'icefall', chest: 'threads', mark: 'flake', glove: 'mittens', leg: 'icefall', boot: 'felt', flair: 'bell', back: 'loom' }, { elem_ice: 0.4, maxEnergy: 0.5 } as Mix, [['Eisschleier', 'm'], ['Eisgewebe', 'n'], ['Pelzfäustlinge', 'p'], ['Schneerock', 'm'], ['Filzstiefel', 'p']]),
+  // ---------------------------------------------------------------- Wüste am Leuchtturm
+  f('dunes', 'light', 'lightsands', { crest: 'strawhat', shoulder: 'shawl', chest: 'crossed', mark: 'sun', glove: 'wraps', leg: 'windings', boot: 'sand', back: 'jug', flair: 'buckle' }, { moveSpeed: 0.2, elem_fire: 0.3, vitality: 0.4 } as Mix, [['Strohhut', 'm'], ['Leinenhemd', 'n'], ['Leinenbinden', 'p'], ['Beinwickel', 'p'], ['Sandstiefel', 'p']], { favors: 'shade' }),
 ];
 export const suitOf = (u: Family): Suit => ({ ...u, pal: u.pal ?? homePalette(u.from) });
 /** Alle fünf Teile einer Familie als Grundformen */
