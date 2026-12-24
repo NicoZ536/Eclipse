@@ -11,7 +11,7 @@ import { Companions, Regions, Summons } from '../sim/registry';
 import { wardenAhead } from '../sim/world/doors/ahead';
 import type { WorldUniforms } from './core/world';
 import { speech, spoken } from './figures/anim/stir';
-import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, hasModel, hasNpc, isGuest, lookKey, prewarmFigures, releaseModels, type Figure } from './figures';
+import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, hasModel, hasNpc, isGuest, lookKey, prewarmFigures, releaseModels, type Figure } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { Herd } from './figures/core/herd';
 import { shadowGeometry } from './figures/core/shadow';
@@ -53,6 +53,8 @@ function byDistance(l: Ranked[]) { for (let i = 1; i < l.length; i++) { const e 
 /** Vorbauen im Spiel: so lange je Bild (ms) */ const SLICE = 3, /** … und für spätere Gebiete, solange der eigene Held in der Zuflucht stillsteht */ SPARE = 2;
 /** Woran man sieht, dass jemand anders aussehen soll: Kleidung und Farbsatz */ const dressOf = (a: Actor) => `${lookKey(a.look)}|${a.tint ?? 0}`;
 const MATES = () => Companions.all().map((c) => (c.look ? { id: c.id as string, look: c.look } : (c.id as string)));
+/** Bewohner, die auf dieser Karte schon stehen */
+function peopleOf(s: GameSession | null): string[] { const l: string[] = []; for (const a of s?.state.actors ?? []) l.push(figureId(a)); for (const i of s?.state.interactables ?? []) if (typeof i.data.npc === 'string') l.push('npc_' + i.data.npc); return l; }
 const HUB_FOLK = ['npc_brannoc', 'npc_ysolde', 'npc_maera', 'npc_corvin', 'npc_talla', 'npc_veyra'];
 /** Soldaten und Hauptleute gibt es erst, wenn in der Gruppe das Jagdbrett hängt. Von wem der Gast nichts weiß, der zählt mit. */
 const hunted = (s: GameSession | null): boolean => HUNTS_READY && (!s || s.state.actors.some((a) => a.kind === 'player' && (!a.setup?.story || boardOpen((f) => a.setup!.story!.includes(f)))));
@@ -126,7 +128,7 @@ export class FigureStage {
   preload(region: RegionId): Figure[] { return finishSteps(this.preloading(region)); }
   *preloading(region: RegionId, early = false, s: GameSession | null = null): Steps<Figure[]> {
     this.scene.add(this.herd); // vor dem Vorwärmen, das seinen Schattenstoff übersetzt
-    const r = Regions.find(region), ids = early ? [...castOf(region, s), ...EARLY_FOES.map((f) => f.id as string)] : castOf(region, s), q = this.q(); this.scouted.clear(); if (!this.filming()) releaseModels([...ids, 'lost_soul', 'training_dummy'], (m) => groupMesh.get(m));
+    const r = Regions.find(region), ids = early ? [...castOf(region, s), ...EARLY_FOES.map((f) => f.id as string)] : castOf(region, s), q = this.q(); this.scouted.clear(); if (!this.filming()) releaseModels([...ids, ...HUB_FOLK, ...peopleOf(s), 'lost_soul', 'training_dummy'], (m) => groupMesh.get(m));
     for (const _ of prewarmFigures(ids, q)) yield; this.queue = this.prepare(ids, q); const sample = (id: string, boss: boolean) => makeFigure({ ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, boss: boss ? { phase: 1 } : null } as unknown as Actor, q);
     const figs = [...new Set([...ids, 'lost_soul'])].map((id) => sample(id, id === r?.boss || id.startsWith('cap_') || (SEA_BOSS_IDS as readonly string[]).includes(id))); // der Geist hat eigene Programme
     figs[0]?.tick(0.05, { shield: 1, statuses: [{ id: 'burn' }, { id: 'freeze' }] as Actor['statuses'] }); for (const f of figs.slice(1)) f.tick(0.05); return figs;
