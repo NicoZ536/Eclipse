@@ -55,5 +55,10 @@ export const HALL: XZ = [-23, -1.5], SAND: XZ = [18, 20.5], POND: XZ = [-14.7, 9
 
 export const entry = (s: Site): Pt => at(s.pos[0] + Math.sin(s.rot) * s.front, s.pos[1] + Math.cos(s.rot) * s.front);
 export const host = (s: Site): Pt => at(s.pos[0] + s.host[0], s.pos[1] + s.host[1]);
+/** Wohin der Bewohner blickt: zum Vorplatz, wo der Weg ankommt */
+export const gaze = (s: Site) => { const h = host(s), q = at(s.pos[0] + Math.sin(s.rot) * (s.front + 3), s.pos[1] + Math.cos(s.rot) * (s.front + 3)); return Math.atan2(q.x - h.x, q.z - h.z); };
+/** Brannocs Amboss, vom Schmied aus gesehen: links, vorn, Drehung. Dort trifft sein Hammer auf (figures/anim/trades.ts), tests/world.hub.anvil.test.ts hält beides zusammen. */
+export const ANVIL = { left: 0.32, ahead: 1.12, turn: -1.05 };
+export const anvilSpot = (s: Site): Pt & { rot: number } => { const h = host(s), a = gaze(s), sn = Math.sin(a), cs = Math.cos(a); return { x: h.x + cs * ANVIL.left + sn * ANVIL.ahead, z: h.z - sn * ANVIL.left + cs * ANVIL.ahead, rot: a + ANVIL.turn }; };
 /** Richtung, in der ein Weg den Platz verlässt */
 export const mouth = (s: Site) => { const p = s.way.find((q) => hypot(q.x - F.x, q.z - F.z) > PLAZA_R) ?? s.way[s.way.length - 1]!; return Math.atan2(p.x - F.x, p.z - F.z); };

@@ -7,6 +7,7 @@ import type { World } from '../../sim/World';
 import { compose, giveXp, healOrb, startFight, waveBudget } from '../../sim/world/api';
 import { inRoom } from '../../sim/world/encounters';
 import { addQuest, finishQuest, markDone, markRooms, questOf, spawnNamed, textOf } from '../../sim/world/quests';
+import { beatAt, endBeat, startBeat } from '../../sim/world/quests/beats';
 import { Enemies } from '../../sim/registry';
 import type { EnemyId } from '../../contracts/ids';
 import { everyone } from '../events/kit';
@@ -36,9 +37,9 @@ function appear(w: World, m: Hunt, roomId: number, last: boolean) {
   const k = last ? 0.9 : own ? 0.3 : 0.55, waves = own && last ? [[]] : [compose(w, waveBudget(w, r.depth, k), r.depth)]; if (last && !own) waves.push(compose(w, waveBudget(w, r.depth, 0.7), r.depth));
   const f = startFight(w, roomId, { kind: last ? 'arena' : 'ambush', lock: last, waves, onDone: () => { if (last) win(w, roomId); } });
   const a = spawnNamed(w, id, r.x, r.z, roomId, { share: m.share }), p = w.players.find((o) => w.isAlive(o)); a.mem.alert = true; if (p) a.facing = a.pf = Math.atan2(p.x - a.x, p.z - a.z);
-  m.id = w.state.run.bossId = a.id; if (last) f.ids.push(a.id); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.5 });
+  m.id = w.state.run.bossId = a.id; if (last) f.ids.push(a.id); const ground = beatAt(w, m.at); if (ground) startBeat(w, ground, a.id); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.5 });
 }
 function flee(w: World, m: Hunt, a: Actor) {
-  m.share = FLEE[m.at]!; a.hp = Math.max(1, a.stats.maxHp * m.share); m.gone = 0.7; w.status(a, 'invulnerable', 1); healOrb(w, a.x, a.z, 0.25); markDone(w, m.at, { boon: 'Ihr habt die Spur' });
+  const ground = beatAt(w, m.at); if (ground) endBeat(w, ground); m.share = FLEE[m.at]!; a.hp = Math.max(1, a.stats.maxHp * m.share); m.gone = 0.7; w.status(a, 'invulnerable', 1); healOrb(w, a.x, a.z, 0.25); markDone(w, m.at, { boon: 'Ihr habt die Spur' });
 }
 function win(w: World, roomId: number) { w.state.run.bossId = 0; const r = w.map.rooms.find((o) => o.id === roomId)!; everyone(w, (p) => giveXp(w, p.id, 80)); finishQuest(w, r, roomId); }

@@ -103,3 +103,21 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 ### Versunkenes Heiligtum
 ### Aschelande
 ### Zitadelle
+
+## Anleitung: Abläufe einsetzen
+Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:
+```ts
+beats: ['sleepers', 'winch', 'duel'],
+acts: [null, { look: 'cage', line: 'Zieht den Käfig hoch' }, { name: 'Der Torwart', foe: 'cursed_knight' }],
+```
+- `acts` ist freiwillig (`BeatOpts` in `data/chapters/types.ts`). Ohne Angaben gelten die Vorgaben des Gebiets in `data/quests/beats/looks.ts`.
+- Der Ablauf stellt seine Dinge selbst in den Zielraum und hält sie frei. Der Raumbaustein braucht nur Platz: 10 bis 14 m Radius, in der Mitte und an den Seiten höchstens lockere Requisiten.
+- Fehlt ein Ablauf noch oder ist er unbekannt, gilt `guard`: Die Auftragsart besetzt den Raum wie gewohnt. Ihr könnt also jetzt schon alle Kennungen eintragen.
+- Ausprobieren ohne Auftragstext: `QuestSpec.beats` (siehe `tests/quests.beats.test.ts`) geht den Angaben im Text vor.
+
+### Eigener Ablauf eines Gebiets
+1. Kennung an `BeatId` in `data/chapters/types.ts` anhängen, Datei `data/quests/beats/<kennung>.ts` anlegen und in `data/quests/beats/index.ts` importieren.
+2. `addBeat('<kennung>', { place, start, update, … })`, alle Felder erklärt in `sim/world/quests/beats.ts`. Dinge mit `beatThing` und `spots` aufstellen (`beatmap.ts`); sie haben die Art `beat` und gehören mit `data.beat` und `data.role` zu ihrem Ziel.
+3. Das Ziel bleibt gesperrt, bis der Ablauf `endBeat` ruft oder `open` wahr liefert. Danach macht die Auftragsart weiter; Siegel brechen von selbst, Begleitete werden mit ihrer Arbeit fertig.
+4. Jagd: `beat.quarry` ist die Beute. Dann keine eigenen Wellen, nur das Gelände gestalten.
+5. Umzug: Nur `beat.step` (0 bis 90) zieht mit, alles in `beat.mem` beginnt neu.
