@@ -8,6 +8,8 @@ import { startFight } from '../src/sim/world/api';
 import { Moments } from '../src/sim/world/quests/moments';
 import { hero } from './ai.bot';
 import { MISSIONS, specOf } from './missions.rules';
+import { clashes, tell, thingsOf } from './overlap.kit';
+import { questCases } from './overlap.maps';
 
 const own = MISSIONS.filter((m) => m.site.region === 'citadel'), start = (id: string, seed = 5) => { const m = own.find((o) => o.id === id)!, w = new World(specOf(m, seed)), p = hero(w, 'guardian', m.level + 3); w.step(); w.drain(); return { w, p, q: w.state.run.quest! }; };
 const said = (w: World) => w.drain().flatMap((e) => (e.type === 'toast' ? [e.text] : []));
@@ -22,6 +24,9 @@ describe('Räume', () => {
     let both = 0, any = 0; for (let i = 0; i < a.solid.length; i++) { const u = !a.solid[i], v = !c.solid[i]; if (u && v) both++; if (u || v) any++; } expect(both / any).toBeGreaterThan(0.7); expect(a.props.filter((q) => !q.hidden).length).toBeGreaterThan(20);
   });
 });
+it('in keinem Raum steckt etwas ineinander, gemessen am gezeichneten Modell', () => {
+  const bad: string[] = []; for (const c of questCases().filter((o) => o.group === 'auftrag citadel' && /@q_cit_/.test(o.name))) { const map = generateLevel(c.spec); for (const q of clashes(thingsOf(map).things)) bad.push(`${c.name}: ${tell(map, q)}`); } expect(bad).toEqual([]);
+}, 120000);
 describe('Höhepunkte', () => {
   it.each(own.map((m) => [m.id] as const))('%s: läuft durch, auch wenn alle Ziele auf einmal erledigt sind', (id) => {
     const { w, p, q } = start(id); for (let n = 0; n < q.marks.length; n++) { q.marks[n]!.done = true; q.done = n + 1; stand(w, p, w.map.rooms.find((r) => r.tags.includes(`mark:${n}`))!.id); for (let i = 0; i < 90; i++) w.step(); }

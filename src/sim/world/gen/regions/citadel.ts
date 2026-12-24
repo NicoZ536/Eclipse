@@ -107,7 +107,7 @@ const boss: RoomModule = {
   dress: (x) => {
     const { c } = x, r = x.room.r, a = C.eyeAxis(x.plan);
     // In den Augenwinkeln stehen die Zwei und sehen einander an; wer im Bild vorn stünde, ist gestürzt.
-    for (const k of [0, Math.PI]) { const s = x.at(a + k, r * 1.14), back = Math.cos(a + k - BACK) > 0; if (c.isFront(s.x, s.z)) { s.put('statue_broken', 0, 0.2, 0.3, { scale: 1.9 }); s.put('rubble', -1.9, 1.3); s.put('rubble', 1.7, 1.6, 2, { scale: 0.7 }); } else s.put('statue_giant', 0, 0, back ? 0.05 : -0.12, { variant: back ? 0 : 1, scale: back ? 1.1 : 0.94 }); C.druse(s.sub(back ? -3.7 : 3.5, 0.5), 1.3); s.put('brazier', -1.7, 3); s.put('brazier', 1.9, 3.3, 0, { light: false }); }
+    for (const k of [0, Math.PI]) { const s = x.at(a + k, r * 1.14), back = Math.cos(a + k - BACK) > 0; if (c.isFront(s.x, s.z)) { s.put('statue_broken', 0, 0.2, 0.3, { scale: 1.9 }); s.put('rubble', -1.9, 1.3); s.put('rubble', 1.7, 1.6, 2, { scale: 0.7 }); } else s.put('statue_giant', 0, 0, back ? 0.05 : -0.12, { variant: back ? 0 : 1, scale: back ? 1.1 : 0.94 }); C.druse(s.sub(back ? -3.7 : 3.5, 0.5), 1.3); s.put('brazier', -1.7, 3.5); s.put('brazier', 1.9, 3.7, 0, { light: false }); }
     for (let i = 0; i < 11; i++) {
       const t = a + ((i + 0.5) / 11) * TAU + x.rng.range(-0.08, 0.08), s = x.at(t, Math.min(wall(x, t), r * 1.04) - 1.6); if (!clearOf(x, t, 0.34)) continue; const back = Math.cos(t - BACK);
       if (back < -0.3) { s.put('rubble', 0, 0.2); s.put('candles', 1.3, 0.3, 0, { light: false }); continue; }
