@@ -70,7 +70,7 @@ void outFx(){ if(L.a<.003&&dot(L.rgb,vec3(1.))<.003) discard; float a=clamp(L.a,
 `;
 /** Tiefe zur Kamera gezogen: liegt über Bodenwellen und Gras, bleibt aber hinter Wänden. */
 export const PULL_GLSL = /* glsl */`
-vec4 fxPull(vec3 w,float pull){ vec4 mv=viewMatrix*vec4(w,1.),g=projectionMatrix*mv,z=projectionMatrix*vec4(mv.xy,mv.z+pull,1.); g.z=z.z/z.w*g.w; return g; }
+vec4 fxPull(vec3 w,float pull){ vec4 mv=viewMatrix*vec4(w,1.),g=projectionMatrix*mv,z=projectionMatrix*vec4(mv.xy,mv.z+pull,1.); /* hinter der Kamera gäbe es keine Tiefe zum Ziehen: Lange Bahnen verlören sonst halbe Dreiecke */ if(z.w>.05) g.z=z.z/z.w*g.w; return g; }
 `;
 
 /** Ecken eines Bandes um die Form: position = (laufende Nummer 0..AREA_N, innen 0 / außen 1). Wohin eine Ecke gehört, entscheidet der Eckpunkt nach der Form. */

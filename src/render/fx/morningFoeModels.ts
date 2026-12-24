@@ -5,10 +5,10 @@ import { box, ico, lathe, Part, plate, tube, type V3 } from '../geo/Part';
 
 const TAU = Math.PI * 2, H = Math.PI / 2, sin = Math.sin, cos = Math.cos;
 const linen: Paint = { c: '#efe6d2', lo: '#8c93ad', surf: SURF.cloth, vary: 0.05, edge: 0.6, smooth: true }, shaded: Paint = { ...linen, c: '#7d7893', lo: '#34345a' }, hem: Paint = { c: '#8f86a8', lo: '#4a4468', surf: SURF.cloth, vary: 0.04 };
-const plum: Paint = { c: '#4b2b52', lo: '#1c0c24', vivid: true, surf: SURF.cloth, vary: 0.06, edge: 0.9, smooth: true }, fringe: Paint = { c: '#d9a441', lo: '#6a4414', vivid: true, surf: SURF.cloth };
+const plum: Paint = { c: '#43284a', lo: '#0f0714', surf: SURF.cloth, vary: 0.06, edge: 0.9, smooth: true }, fringe: Paint = { c: '#d9a441', lo: '#6a4414', vivid: true, surf: SURF.cloth };
 /* `glow` hält Wachs roh dunkel, sonst hellte es der Druck zu Grau auf; der Glanz liegt als eigener Zug darauf */ const wax: Paint = { c: '#1d1222', glow: 0.55 }, sheen: Paint = { c: '#a884b8', glow: 0.6 }, brass: Paint = { c: '#d6a746', lo: '#5e4018', surf: SURF.metal, edge: 1, vivid: true, vary: 0.08 };
 const wood: Paint = { c: '#a9825a', lo: '#4a3322', surf: SURF.wood, vary: 0.2, edge: 0.8 }, steel: Paint = { c: '#cfd6e2', lo: '#4a5060', surf: SURF.metal, edge: 1, gloss: 0.7 }, straw: Paint = { c: '#f0cd74', lo: '#a87c34', vivid: true, vary: 0.2, edge: 0.5, noAo: true }, tie: Paint = { c: '#8a6a44', lo: '#3e2c1c', surf: SURF.cloth };
-const rug: Paint = { c: '#4f3056', lo: '#23102a', vivid: true, surf: SURF.cloth, vary: 0.06, edge: 0.8, smooth: true };
+const rug: Paint = { c: '#43284a', lo: '#0f0714', surf: SURF.cloth, vary: 0.06, edge: 0.8, smooth: true };
 const build = (seed: number, f: (g: Geo) => void, ao = true) => { const g = new Geo(seed); f(g); return g.build(ao); }, geo = (seed: number, f: (g: Geo) => void) => { const g = new Geo(seed); f(g); return g; };
 /** Tuch als Gitter: u, v in 0..1 */
 const sheet = (nu: number, nv: number, f: (u: number, v: number) => V3): Part => { const p = new Part(); for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) p.vert(...f(i / nu, j / nv)); const w = nu + 1; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) p.quad(j * w + i, (j + 1) * w + i, (j + 1) * w + i + 1, j * w + i + 1); return p; };
