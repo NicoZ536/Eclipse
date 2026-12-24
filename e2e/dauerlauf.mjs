@@ -10,6 +10,7 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { rmSync, writeFileSync } from 'node:fs';
 import { blame } from '../src/render/dev/spur.mjs';
+import { probe } from './solo/zaehler.mjs';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, [width, height] = opt('size', '852x393').split('x').map(Number);
 const MIN = +opt('min', '45'), TEMPO = +opt('tempo', '1'), HORDE = +opt('horde', '0'), REGIONS = opt('regionen', 'woods,valtheris,sanctum,ashlands,citadel').split(','), target = opt('json', ''), /** Minuten je Expedition höchstens */ SHORT = +opt('kurz', '16'), IMAGES = a.includes('--abbild'), /** Bilder ab so vielen ms einzeln erklären, 0 = nicht */ BLAME = +opt('erklaere', '0'), windows = opt('fenster', '1') === '1';
 const cacheDir = `node_modules/.vite-dauer-${process.pid}`, server = await createServer({ configFile: false, server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir, logLevel: 'error' }); await server.listen();
@@ -17,30 +18,6 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }), page = await ctx.newPage(), errors = []; page.setDefaultTimeout(0);
 page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/40[14]|Failed to load/.test(m.text())) errors.push(m.text()); });
 
-/** Vor dem Spiel: Grafikspeicher mitschreiben, Zeichnen stilllegen, als iPhone der neueren Art auftreten */
-function probe() {
-  const P = WebGL2RenderingContext.prototype, G = WebGL2RenderingContext, S = (window.__dauer = { draws: 0, bytes: { puffer: 0, textur: 0, ziel: 0 }, zahl: { puffer: 0, textur: 0, ziel: 0, programm: 0, vao: 0, rahmen: 0 }, uploads: 0, kb: 0, parts: {}, cur: {}, frames: [], long: [], drops: 0 });
-  const wrap = (k, f) => { const g = P[k]; if (g) P[k] = function (...x) { return f.call(this, g, x); }; };
- // Alles, was nur Daten oder Zustand hinüberreicht, endet hier: Gezählt wird es, ausgeführt nicht. Übersetzt wird wirklich, sonst fehlten Three.js die Angaben zu den Programmen
-  for (const k of Object.getOwnPropertyNames(P)) if (/^(clear|blit|invalidate|bind|framebuffer|generate|buffer|tex|uniform|vertexAttrib|enable|disable|renderbuffer|blend|depth|stencil|color|cull|front|polygon|viewport|scissor|activeTexture|useProgram|pixelStorei|drawBuffers|readPixels)/.test(k) && typeof Object.getOwnPropertyDescriptor(P, k).value === 'function') P[k] = () => {};
-  for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) P[k] = () => { S.draws++; };
-  // Auch die Leinwand selbst bleibt winzig: Schon ihr Leeren und Zusammensetzen beschäftigte den Softwarerenderer dauernd, und die Seite wartete auf ihn
-  const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...x) { if (k === 'webgl2' && !this.__klein) { this.__klein = true; for (const n of ['width', 'height']) { let v = 8; Object.defineProperty(this, n, { get: () => v, set: (z) => { v = z; } }); } } return get.call(this, k, ...x); };
-  Object.defineProperty(window, 'devicePixelRatio', { get: () => 3 }); // nur für das Spiel: Das Zusammensetzen der echten Fläche in Software hielte den Browser auf
-  wrap('getParameter', function (g, x) { return x[0] === 0x9246 ? 'Apple GPU' : g.apply(this, x); });
-  const ext = P.getExtension, multi = new WeakSet(); P.getExtension = function (n) { const e = ext.call(this, n); if (e && n === 'WEBGL_multi_draw' && !multi.has(e)) { multi.add(e); for (const k of ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']) e[k] = () => { S.draws++; }; } return e; };
-  const size = new Map(), bound = new Map(), tex = new Map(); let unit = 0, rb = null;
-  const put = (o, kind, b) => { if (!o) return; const e = size.get(o); if (e) { S.bytes[kind] -= e; } size.set(o, b); S.bytes[kind] += b; }, drop = (kind) => function (g, x) { const e = size.get(x[0]); if (x[0]) S.zahl[kind]--; if (e !== undefined) { S.bytes[kind] -= e; size.delete(x[0]); } return g.apply(this, x); };
-  for (const [k, kind] of [['createBuffer', 'puffer'], ['createTexture', 'textur'], ['createRenderbuffer', 'ziel'], ['createProgram', 'programm'], ['createVertexArray', 'vao'], ['createFramebuffer', 'rahmen']]) wrap(k, function (g, x) { S.zahl[kind]++; return g.apply(this, x); });
-  wrap('deleteBuffer', drop('puffer')); wrap('deleteTexture', drop('textur')); wrap('deleteRenderbuffer', drop('ziel')); for (const [k, kind] of [['deleteProgram', 'programm'], ['deleteVertexArray', 'vao'], ['deleteFramebuffer', 'rahmen']]) wrap(k, function (g, x) { if (x[0]) S.zahl[kind]--; return g.apply(this, x); });
-  wrap('bindBuffer', function (g, x) { bound.set(x[0], x[1]); return g.apply(this, x); }); const len = (d, off = 0, n = 0) => (typeof d === 'number' ? d : !d ? 0 : n ? n * (d.BYTES_PER_ELEMENT ?? 1) : d.byteLength - off * (d.BYTES_PER_ELEMENT ?? 1));
-  wrap('bufferData', function (g, x) { const b = len(x[1], x[3], x[4]); put(bound.get(x[0]), 'puffer', b); S.uploads++; S.kb += b / 1024; return g.apply(this, x); }); wrap('bufferSubData', function (g, x) { S.uploads++; S.kb += len(x[2], x[3], x[4]) / 1024; return g.apply(this, x); });
-  wrap('activeTexture', function (g, x) { unit = x[0]; return g.apply(this, x); }); wrap('bindTexture', function (g, x) { tex.set(`${unit}:${x[0]}`, x[1]); return g.apply(this, x); });
-  const texel = (f) => ({ [G.RGBA32F]: 16, [G.RGBA16F]: 8, [G.RG16F]: 4, [G.R11F_G11F_B10F]: 4, [G.R8]: 1, [G.RG8]: 2, [G.R16F]: 2, [G.DEPTH_COMPONENT16]: 2 })[f] ?? 4, now = (t) => tex.get(`${unit}:${t >= 0x8515 && t <= 0x851a ? 0x8513 : t}`);
-  wrap('texStorage2D', function (g, x) { put(now(x[0]), 'textur', texel(x[2]) * x[3] * x[4] * (x[1] > 1 ? 1.33 : 1)); return g.apply(this, x); }); wrap('texStorage3D', function (g, x) { put(now(x[0]), 'textur', texel(x[2]) * x[3] * x[4] * x[5]); return g.apply(this, x); });
-  wrap('texImage2D', function (g, x) { if (x[1] === 0) put(now(x[0]), 'textur', texel(x[2]) * (x.length > 6 ? x[3] * x[4] : (x[5]?.width ?? 0) * (x[5]?.height ?? 0))); S.uploads++; return g.apply(this, x); }); wrap('texSubImage2D', function (g, x) { S.uploads++; S.kb += (x.length > 7 ? x[4] * x[5] * 4 : 0) / 1024; return g.apply(this, x); });
-  wrap('bindRenderbuffer', function (g, x) { rb = x[1]; return g.apply(this, x); }); wrap('renderbufferStorage', function (g, x) { put(rb, 'ziel', texel(x[1]) * x[2] * x[3]); return g.apply(this, x); }); wrap('renderbufferStorageMultisample', function (g, x) { put(rb, 'ziel', texel(x[2]) * x[3] * x[4] * Math.max(1, x[1])); return g.call(this, x[0], x[1], x[2], 4, 4); });
-}
 /** Nach dem Start: Teile stoppen, Bot anschließen, Tempo */
 async function arm({ tempo, q, horde }) {
   const S = window.__dauer, app = window.__app, bot = await import('/tests/world.bot.ts'), r = app.render; window.World = (await import('/src/sim/World.ts')).World; window.Figur = (await import('/src/render/figures/figure.ts')).RiggedFigure; S.tempo = tempo; app.updateSettings((s) => { s.quality = q; s.frameRate = 'auto'; }); r.gov.frame = () => 'none'; r.pace = () => 1 / 60; r.resize();
