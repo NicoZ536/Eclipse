@@ -35,6 +35,7 @@ import { climbObjective, initClimb, isClimb, updateClimb } from './climb';
 import { serveMeals } from './sea/harbor';
 import { aboard, fireFree, initSea, isSea, seaObjective, seaOpen, updateSea } from './sea';
 const isMini = (id: string) => MINI_BOSS_IDS.includes(id as MiniBossId);
+import { beatRoom } from './quests/beats';
 import { QuestKinds, initQuest, questAim, questOver, updateQuest } from './quests';
 
 export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: number; level: number; reward: number }> = {
@@ -93,7 +94,7 @@ function updateScenes(w: World, dt: number) {
 function triggerRooms(w: World) {
   const seen = w.mem.spawned as Record<number, boolean>, own = OWN_ROOMS.has(w.state.spec.quest?.kind ?? ''), over = questOver(w);
   for (const r of w.map.rooms) {
-    if (seen[r.id] || (own && marked(r))) continue; const locked = r.tags.includes('lock');
+    if (seen[r.id] || (marked(r) && (own || beatRoom(w, r.id)))) continue; const locked = r.tags.includes('lock');
     if (r.type === 'boss') { if (near(w, r, -3, true)) enterBoss(w, r); continue; }
     if (r.type === 'elite') { if (near(w, r, -1, true)) keyFight(w, r); continue; }
     if (r.type === 'treasure' && r.tags.includes('guarded')) { if (near(w, r, 12)) startFight(w, r.id, { kind: 'guard', waves: [compose(w, waveBudget(w, r.depth, 0.6), r.depth, r.depth > 0.6 ? 1 : 0)] }); continue; }
@@ -210,7 +211,7 @@ function updateObjective(w: World) {
   const point = (targets: number[]) => { const r = nextRoom(w, from, targets); return r ? { x: r.x, z: r.z } : null; };
   const fight = fightsOf(w).find((f) => f.locked && !f.done);
   const wave = fight && fight.waves.length > 1 ? `Welle ${fight.wave} von ${fight.waves.length}` : '';
-  if (quest && (!fight || run.bossId)) { run.objective = quest.text; run.goal = quest.at ? { x: quest.at.x, z: quest.at.z } : aim.length ? point(aim.map((r) => r.id)) : null; }
+  if (quest && (!fight || run.bossId || quest.own)) { run.objective = quest.text; run.goal = quest.at ? { x: quest.at.x, z: quest.at.z } : aim.length ? point(aim.map((r) => r.id)) : null; }
   else if (w.mem.bossDown) { const portal = w.state.interactables.find((i) => i.kind === 'exit_portal'); run.objective = w.mem.firstWin === false ? t.again.leave : t.leave; run.goal = portal ? { x: portal.x, z: portal.z } : null; }
   else if (run.bossId && !quest) { const b = w.actor(run.bossId); run.objective = `Bezwingt: ${b?.name ?? 'den Boss des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
   else if (fight) { const r = roomById(w, fight.roomId)!; /* Bei einem Auftrag bleibt stehen, wofür man hier kämpft */ const at = run.quest && QuestKinds.find(run.quest.kind)?.waves?.(w); const why = quest?.text.replace(/ \(\d+\/\d+\)$/, ''); /* Steht jemand mit Namen da, geht es um ihn; auf den Inseln geht es um das Feuer */ const lead = w.state.actors.find((q) => q.team === 'foes' && !q.dead && (q.boss || q.midboss) && q.mem.roomId === r.id);
