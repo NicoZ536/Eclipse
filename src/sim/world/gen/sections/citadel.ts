@@ -19,7 +19,7 @@ export const CITADEL: Site[] = [
     nodes: { S: ['start', 22, 36, 9], F: ['fight', 54, 36, 11], A: ['key', 91, 36, 13], B: ['key', 130, 36, 13], D: ['key', 130, 74, 14], E: ['side', 130, 112, 9] } }, true),
   // Fünf Plattformen im Bogen um die angekettete Sonne
   draw('cit_master', { place: 'Auf den Kettenbrücken', w: 168, h: 150, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E',
-    nodes: { S: ['start', 21, 126, 9], A: ['key', 30, 89, 13], B: ['fight', 56, 60, 12], C: ['key', 94, 46, 13], D: ['side', 128, 63, 9], E: ['key', 142, 101, 15] } }),
+    nodes: { S: ['start', 21, 126, 9], A: ['key', 30, 89, 13], B: ['fight', 56, 60, 12], C: ['key', 94, 46, 13], D: ['fight', 128, 63, 10], E: ['key', 142, 101, 15] } }),
   // Rechteckige Spirale: außen herum, dann hinein zum Schacht
   draw('cit_tower', { place: 'Im Nordturm', w: 154, h: 150, start: 'S', marks: 'B D F', end: 'E', links: 'S-A A-B B-C C-D D-F F-G G-E',
     nodes: { S: ['start', 22, 124, 9], A: ['fight', 56, 124, 11], B: ['key', 93, 124, 13], C: ['side', 128, 124, 9], D: ['key', 128, 86, 13], F: ['key', 128, 46, 13], G: ['fight', 90, 46, 11], E: ['fight', 78, 82, 14] } }, true),
@@ -47,7 +47,7 @@ export const CITADEL: Site[] = [
     nodes: { S: ['start', 25, 25, 9], A: ['key', 27, 63, 12], B: ['key', 66, 94, 17], C: ['key', 105, 63, 12], E: ['fight', 105, 25, 11] } }),
   // Sägezahn aus spitzen Bastionen an der Außenmauer
   draw('cit_beacon', { place: 'Auf den Außenbastionen', w: 168, h: 122, start: 'S', marks: 'A C X', end: 'X', links: 'S-A A-B B-C C-X',
-    nodes: { S: ['start', 22, 52, 9], A: ['key', 49, 80, 13], B: ['fight', 78, 53, 12], C: ['key', 107, 81, 13], X: ['key', 138, 52, 15] } }),
+    nodes: { S: ['start', 22, 52, 9], A: ['key', 49, 80, 13], B: ['side', 78, 53, 10], C: ['key', 107, 81, 13], X: ['key', 138, 52, 15] } }),
   // Rechteckiger Umgang um einen versunkenen Garten; der Rundweg schließt sich
   draw('cit_dark', { place: 'Im zerbrochenen Kreuzgang', w: 138, h: 136, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E E~F F~S',
     nodes: { S: ['start', 68, 110, 9], A: ['key', 29, 107, 12], B: ['side', 29, 69, 8.5], C: ['key', 29, 31, 12], D: ['fight', 68, 31, 10], E: ['key', 107, 31, 13], F: ['side', 107, 72, 8.5] } }, true),
@@ -56,7 +56,7 @@ export const CITADEL: Site[] = [
     nodes: { S: ['start', 96, 21, 9], A: ['key', 72, 51, 13], B: ['side', 42, 74, 9], C: ['key', 78, 88, 13], D: ['key', 55, 120, 13], E: ['fight', 28, 146, 11] } }),
   // Waben: Räume dicht an dicht um den großen Kessel
   draw('cit_poison', { place: 'Im Sudhaus der Akolythen', w: 134, h: 136, start: 'S', marks: 'A C D', end: 'E', links: 'S-A A-B B-C C-D D-E',
-    nodes: { S: ['start', 27, 108, 10], A: ['key', 27, 76, 13], B: ['fight', 54, 60, 12], C: ['key', 82, 76, 13], D: ['key', 109, 60, 13], E: ['fight', 109, 28, 11] } }),
+    nodes: { S: ['start', 27, 108, 10], A: ['key', 27, 76, 13], B: ['side', 54, 60, 11], C: ['key', 82, 76, 13], D: ['key', 109, 60, 13], E: ['fight', 109, 28, 11] } }),
   // Grundriss einer Kirche: Schiff, Querhaus, Chor
   draw('cit_altars', { place: 'In der Nachtkapelle', w: 166, h: 142, start: 'S', marks: 'A C D', end: 'E', links: 'S-A A-B B-C C-D D-E B~F',
     nodes: { S: ['start', 22, 68, 9], A: ['key', 57, 68, 13], B: ['fight', 95, 68, 12], C: ['key', 95, 30, 12], D: ['key', 135, 62, 14], E: ['fight', 135, 102, 11], F: ['side', 95, 108, 9] } }),

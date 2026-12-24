@@ -3,7 +3,9 @@
  * Hier liegt alles auf den Achsen der Karte: links (-x) und oben (-z) sind im Bild die Rückwände, rechts und unten steht man vor der Kamera.
  */
 import type { PropKind } from '../../../../contracts/ids';
+import type { PropPlacement } from '../../../../contracts/sim';
 import { TAU, hypot, wrapAngle } from '../../../../core/math';
+import { bodiesOf, bodyDist } from '../../../colliders';
 import { GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
@@ -11,6 +13,7 @@ import { lay, tone } from './citadel_scenes';
 import type { RoomModule } from './types';
 
 const G = GROUND;
+type Body = ReturnType<typeof bodiesOf>[number];
 export type Side = 'n' | 'w' | 'e' | 's';
 /** Blickrichtung zur Raummitte je Seite */
 const FACE: Record<Side, number> = { n: 0, w: Math.PI / 2, s: Math.PI, e: -Math.PI / 2 };
@@ -28,15 +31,24 @@ export interface Look {
 }
 export interface Drawn { look: Look; rooms: Record<string, RoomModule> }
 
+/** Abstand zweier Körper, negativ = sie überschneiden sich */
+function apart(a: Body, b: Body): number { let d = Infinity; for (let i = 0; i <= 4; i++) { const x = a.x + (a.dx * i) / 4, z = a.z + (a.dz * i) / 4; d = Math.min(d, bodyDist(b, x, z) - a.r); } for (let i = 0; i <= 4; i++) { const x = b.x + (b.dx * i) / 4, z = b.z + (b.dz * i) / 4; d = Math.min(d, bodyDist(a, x, z) - b.r); } return d; }
+
 /** Ein gezeichneter Raum: halbe Breite `w` (x), halbe Tiefe `d` (z). */
 export class Hall {
   readonly s: Stage;
   constructor(readonly x: RoomCtx, readonly w: number, readonly d: number) { this.s = x.mid(0); }
   /** Stellt etwas auf. Ist der Platz belegt, weil dort ein Weg oder ein Fund liegt, rückt es bis zu zwei Meter zur Seite. */
   put(kind: PropKind, lx: number, lz: number, rot = 0, o: PropOpts = {}, fixed = false) {
-    const first = this.s.put(kind, lx, lz, rot, { variant: 0, ...o }); if (first || fixed) return first;
-    const away = Math.atan2(lx, lz); for (const d of [0.7, 1.4, 2.1]) for (const t of [0, 0.9, -0.9, 1.8, -1.8, 2.7, -2.7, Math.PI]) { const p = this.s.put(kind, lx + Math.sin(away + t) * d, lz + Math.cos(away + t) * d, rot, { variant: 0, ...o }); if (p) return p; }
+    const first = this.fit(kind, lx, lz, rot, o); if (first || fixed) return first;
+    const away = Math.atan2(lx, lz); for (const d of [0.7, 1.4, 2.1]) for (const t of [0, 0.9, -0.9, 1.8, -1.8, 2.7, -2.7, Math.PI]) { const p = this.fit(kind, lx + Math.sin(away + t) * d, lz + Math.cos(away + t) * d, rot, o); if (p) return p; }
     return null;
+  }
+  /** Setzt es nur, wenn auch die wirklichen Körper der Modelle nicht ineinander stecken: Der runde Platzbedarf ist bei langen Dingen zu klein. */
+  private fit(kind: PropKind, lx: number, lz: number, rot: number, o: PropOpts): PropPlacement | null {
+    const { c } = this.s, lit = c.lights.length, p = this.s.put(kind, lx, lz, rot, { variant: 0, ...o }); if (!p || p.collide <= 0) return p;
+    const own = bodiesOf(p); if (!c.props.some((q) => q !== p && q.collide > 0 && hypot(q.x - p.x, q.z - p.z) < 8 && bodiesOf(q).some((b) => own.some((a) => apart(a, b) < -0.05)))) return p;
+    c.props.pop(); p.x = -999; c.lights.length = lit; return null; // auch aus dem Kollisionsraster heraus
   }
   /** Reihe an einer Wand, Ausgänge bleiben von selbst frei; `kind` darf je Platz etwas anderes liefern */
   row(side: Side, kind: PropKind | ((i: number, at: number) => PropKind | null), step: number, inset = 1.1, o: PropOpts & { from?: number; to?: number; turn?: number } = {}) {
@@ -70,7 +82,7 @@ export function hall(name: string, w: number, d: number, o: Spec): RoomModule {
     name, ...(o.core ? { core: o.core } : {}),
     shape(x) { const h = new Hall(x, w, d), r = x.room, raw = o.form?.(h), sd: Sdf = raw ? (px, pz) => raw(px - r.x, pz - r.z) : sdBox(r.x, r.z, w, d, 0, o.cut ?? 0); lay(x, sd, o.ground ?? G.tile, o.rough ?? 0); tone(x, sd, o.ground ?? G.tile, o.rough ?? 0); o.floor?.(h); },
     dress(x) { o.dress(new Hall(x, w, d)); },
-    ...(o.mark ? { mark: (x: RoomCtx) => new Stage(x.c, x.rng, x.room.x + o.mark![0], x.room.z + o.mark![1], o.mark![2] ?? 0, x.room.id) } : {}),
+    mark(x) { const [lx, lz, rot] = o.mark ?? [0, -d * 0.45]; return new Stage(x.c, x.rng, x.room.x + lx, x.room.z + lz, rot ?? 0, x.room.id); }, // auch bei der Jagd: Der Raum ist schon eingerichtet
   };
   return m;
 }
