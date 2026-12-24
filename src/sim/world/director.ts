@@ -89,22 +89,23 @@ function updateScenes(w: World, dt: number) {
 function triggerRooms(w: World) {
   const seen = w.mem.spawned as Record<number, boolean>, own = OWN_ROOMS.has(w.state.spec.quest?.kind ?? ''), over = questOver(w);
   for (const r of w.map.rooms) {
-    if (seen[r.id] || (own && r.tags.some((t) => t.startsWith('mark:')))) continue; const locked = r.tags.includes('lock');
-    if (r.type === 'boss') { if (w.players.some((p) => w.isAlive(p) && inRoom(r, p, -3))) enterBoss(w, r); continue; }
-    if (r.type === 'elite') { if (w.players.some((p) => w.isAlive(p) && inRoom(r, p, -1))) keyFight(w, r); continue; }
+    if (seen[r.id] || (own && marked(r))) continue; const locked = r.tags.includes('lock');
+    if (r.type === 'boss') { if (near(w, r, -3, true)) enterBoss(w, r); continue; }
+    if (r.type === 'elite') { if (near(w, r, -1, true)) keyFight(w, r); continue; }
     if (r.type === 'treasure' && r.tags.includes('guarded')) { if (near(w, r, 12)) startFight(w, r.id, { kind: 'guard', waves: [compose(w, waveBudget(w, r.depth, 0.6), r.depth, r.depth > 0.6 ? 1 : 0)] }); continue; }
     if (r.type !== 'combat') continue;
     // Drei Rhythmen: sichtbare Wache, Hinterhalt, versperrte Arena. Der erste Kampf ist immer eine Wache.
     const ambush = !locked && r.depth > 0.2 && w.mem.lastKind !== 'ambush' && hash(w, r.id) < 0.45;
     if (ambush && over) continue; // Der Auftrag ist erfüllt: Auf dem Heimweg lauert niemand mehr
-    if (locked || ambush ? !w.players.some((p) => w.isAlive(p) && inRoom(r, p, -r.r * 0.45)) : !near(w, r, 15)) continue;
+    if (locked || ambush ? !near(w, r, -r.r * 0.45, true) : !near(w, r, 15)) continue;
     const kind = locked ? 'arena' : ambush ? 'ambush' : 'guard', first = w.state.run.cleared.length === 0, waves = [compose(w, waveBudget(w, r.depth, first ? 0.75 : 1), r.depth, !first && r.depth > 0.4 && w.rng.chance(0.4) ? 1 : 0)];
     if (!first || locked) waves.push(compose(w, waveBudget(w, r.depth, 0.8), r.depth)); if (locked) waves.push(compose(w, waveBudget(w, r.depth, 0.7), r.depth, r.depth > 0.5 ? 1 : 0));
     w.mem.lastKind = kind; if (ambush) { w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.4 }); for (const p of w.players) w.toast(p.id, 'Hinterhalt!', 'bad'); }
     startFight(w, r.id, { kind, waves, lock: locked, onDone: () => { if (locked) for (const p of w.players) offerBoons(w, p.id, { title: 'Lohn des Kampfes' }); healOrb(w, r.x, r.z, 0.15); } });
   }
 }
-const near = (w: World, r: MapRoom, pad: number) => w.players.some((p) => inRoom(r, p, pad));
+const near = (w: World, r: MapRoom, pad: number, alive = false) => { for (const p of w.players) if ((!alive || w.isAlive(p)) && inRoom(r, p, pad)) return true; return false; };
+/** Ort eines Auftragsziels: Dort setzt der Auftrag seine Gegner selbst */ const marked = (r: MapRoom) => { for (const t of r.tags) if (t.startsWith('mark:')) return true; return false; };
 /** Fester Zufallswert je Raum, unabhängig vom Spielverlauf */
 const hash = (w: World, id: number) => ((w.state.spec.seed * 31 + id * 7919) % 997) / 997;
 

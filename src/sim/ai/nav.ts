@@ -202,8 +202,10 @@ export class Nav {
     for (let k = 0; k < late.length; k += 2) { const j = late[k]!, c = late[k + 1]!; if (c < cost[j]!) { cost[j] = c; buckets[c & 15]![fill[c & 15]!++] = j; left = 1; spread(c); } }
   }
   /** Wo man in dieser Zelle am besten steht: in der Mitte, mittlere Körper neben Hindernissen an der freiesten Stelle */
-  private stand(x: number, z: number, cls: number) {
-    const i = z * this.w + x, s = isMid(cls) ? this.spot[i]! : cls === 0 ? this.spotSlim[i]! : 0; return { x: x + 0.5 + (s ? DX[s - 1]! * SPOT : 0), z: z + 0.5 + (s ? DZ[s - 1]! * SPOT : 0) };
+  private stand(x: number, z: number, cls: number) { this.place(x, z, cls); return { x: this.sx, z: this.sz }; }
+  /** dasselbe nach `sx`, `sz`: Jeder Gegner fragt je Schritt nach bis zu 18 Standpunkten */ private sx = 0; private sz = 0;
+  private place(x: number, z: number, cls: number) {
+    const i = z * this.w + x, s = isMid(cls) ? this.spot[i]! : cls === 0 ? this.spotSlim[i]! : 0; this.sx = x + 0.5 + (s ? DX[s - 1]! * SPOT : 0); this.sz = z + 0.5 + (s ? DZ[s - 1]! * SPOT : 0);
   }
   /** Direkt am Ziel gelten Sperren für mittlere Körper nicht: In Schlagweite kommen sie auch, wenn sie den Platz des Helden nicht ganz erreichen. */
   private atGoal(f: Field, i: number, j: number) {
@@ -238,6 +240,12 @@ export class Nav {
     }
     return best >= 0 ? best : behind;
   }
+  /** Standpunkte in Reichweite, der beste zuerst; wiederverwendet statt je Aufruf neu angelegt. `here`: Wert des Platzes, auf dem man schon steht */
+  private nearX = new Float64Array(18); private nearZ = new Float64Array(18); private nearV = new Float64Array(18); private near = 0; private here = Infinity;
+  private weigh(f: Field, c: number, ax: number, az: number) {
+    this.place(c % this.w, (c / this.w) | 0, f.cls); const { sx, sz, nearX: X, nearZ: Z, nearV: V } = this, d = hypot(sx - ax, sz - az), v = f.cost[c]! / 10 + d * 0.5; if (d < 0.1) { this.here = Math.min(this.here, v); return; } if (d >= SIGHT) return;
+    let k = this.near++; for (; k > 0 && V[k - 1]! > v; k--) { X[k] = X[k - 1]!; Z[k] = Z[k - 1]!; V[k] = V[k - 1]!; } X[k] = sx; Z[k] = sz; V[k] = v; // gleich Gute bleiben in der Reihenfolge, in der sie kamen
+  }
   /**
    * Nächster Wegpunkt Richtung Ziel; `null` = nicht erreichbar, `undefined` = noch nicht berechnet. Kürzt den Weg ab, solange die Gerade frei ist.
    * Gewählt wird der erreichbare Standpunkt mit der kleinsten Summe aus Restweg und halber Entfernung: Unterwegs dorthin kann kein anderer besser werden, der Akteur pendelt also nicht.
@@ -246,18 +254,17 @@ export class Nav {
   waypoint(ax: number, az: number, bx: number, bz: number, radius: number, key = 0): { x: number; z: number } | null | undefined {
     if (this.walkable(ax, az, bx, bz, radius) && this.sweep(ax, az, bx, bz, radius)) return { x: bx, z: bz };
     const r = this.route(ax, az, bx, bz, radius, key); if (!r) return r; const f = r.f, { w, h } = this, cost = f.cost; if (cost[r.i] === 0) return { x: bx, z: bz };
-    const list: { x: number; z: number; v: number }[] = []; let here = Infinity;
-    const add = (c: number) => { const p = this.stand(c % w, (c / w) | 0, f.cls), d = hypot(p.x - ax, p.z - az), v = cost[c]! / 10 + d * 0.5; if (d < 0.1) here = Math.min(here, v); else if (d < SIGHT) list.push({ ...p, v }); };
+    this.near = 0; this.here = Infinity;
     // Der Weg selbst, so weit man sieht
-    let i = r.i, first: { x: number; z: number } | null = null;
-    for (let s = 0; s < 9 && cost[i]! > 0; s++) { const n = this.next(f, i); if (n < 0) break; i = n; first ??= this.stand(i % w, (i / w) | 0, f.cls); add(i); }
+    let i = r.i, has = false, fx = 0, fz = 0;
+    for (let s = 0; s < 9 && cost[i]! > 0; s++) { const n = this.next(f, i); if (n < 0) break; i = n; this.weigh(f, i, ax, az); if (!has) { has = true; fx = this.sx; fz = this.sz; } }
     // Die Zellen ringsum für alle, die neben dem Netz stehen
-    const cx = Math.floor(ax), cz = Math.floor(az); for (let z = Math.max(0, cz - 1); z <= Math.min(h - 1, cz + 1); z++) for (let x = Math.max(0, cx - 1); x <= Math.min(w - 1, cx + 1); x++) if (cost[z * w + x]! < INF) add(z * w + x);
-    list.sort((p, q) => p.v - q.v);
-    for (const p of list) { if (p.v > here) return first ?? list[0]!; /* schon am besten Platz: weiter, notfalls streifend, nie zurück */ if (this.sweep(ax, az, p.x, p.z, radius, f.cls < TIGHT ? GRAZE : 0)) return { x: p.x, z: p.z }; }
+    const cx = Math.floor(ax), cz = Math.floor(az); for (let z = Math.max(0, cz - 1); z <= Math.min(h - 1, cz + 1); z++) for (let x = Math.max(0, cx - 1); x <= Math.min(w - 1, cx + 1); x++) if (cost[z * w + x]! < INF) this.weigh(f, z * w + x, ax, az);
+    const { nearX: X, nearZ: Z, nearV: V, near: n, here } = this;
+    for (let k = 0; k < n; k++) { if (V[k]! > here) return has ? { x: fx, z: fz } : { x: X[0]!, z: Z[0]! }; /* schon am besten Platz: weiter, notfalls streifend, nie zurück */ if (this.sweep(ax, az, X[k]!, Z[k]!, radius, f.cls < TIGHT ? GRAZE : 0)) return { x: X[k]!, z: Z[k]! }; }
     if (cost[cz * w + cx] === INF) { const out = this.escape(f, ax, az, radius); if (out) return out; }
-    for (const p of list) if (this.sweep(ax, az, p.x, p.z, radius)) return { x: p.x, z: p.z };
-    return first ?? { x: bx, z: bz };
+    for (let k = 0; k < n; k++) if (this.sweep(ax, az, X[k]!, Z[k]!, radius)) return { x: X[k]!, z: Z[k]! };
+    return has ? { x: fx, z: fz } : { x: bx, z: bz };
   }
   /**
    * Nische zwischen Requisiten, die das Zellnetz nicht kennt: tastet die Umgebung in 20-cm-Schritten nach dem nächsten Standpunkt im Netz ab.
