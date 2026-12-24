@@ -51,7 +51,7 @@ function placeOf(x: RoomCtx): Stage {
 }
 function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, attempt: number): LevelMap {
   const g = REGION_GENS[region], rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
-  const site = spec.quest && questSite(spec.quest), plan = makePlan(site?.layout ?? rng.pick(LAYOUTS[region].filter((l) => !l.quest)), rng, g.route), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
+  const site = spec.quest && questSite(spec.quest), plan = makePlan(site?.layout ?? rng.pick(LAYOUTS[region].filter((l) => !l.quest)), rng, site?.layout?.route ?? g.route), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
   c.stages = plan.rooms; const sides = planSides(c, plan, region);
   const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)]));
 
@@ -67,7 +67,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   const homes = Object.values(g.sides).flatMap((l) => l!.filter((m) => m.home)), homeOf = (r: GenRoom) => { const id = sides.get(r.id)?.event?.id; return id ? homes.find((m) => m.home === id) : undefined; };
   const pick = (r: GenRoom): RoomModule => r.slot === 'fight' ? fight(r.depth) : r.slot === 'key' ? key(r.depth) : r.slot === 'side' ? homeOf(r) ?? side.get(r.type)!(r.depth) : g[r.slot];
   const den = g.mini ? plan.rooms.filter((r) => r.slot === 'key').reduce((a, b) => (b.depth > a.depth ? b : a)) : null; if (den) den.tags.push(`mini:${g.mini!.boss}`);
-  const mods = new Map(plan.rooms.map((r) => { const m = r === den ? g.mini! : themed[marks.indexOf(r)] ?? pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
+  const mods = new Map(plan.rooms.map((r) => { const m = r === den ? g.mini! : g.hall?.(plan, r) ?? themed[marks.indexOf(r)] ?? pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
 
   // Laufwege freihalten: Verbindungen bis zur Raummitte, Ring um Wahrzeichen, freie Kampffläche
   for (const l of plan.links) c.keepPath(l.pts, l.kind === 'secret' ? 1.2 : 1.6);
@@ -77,7 +77,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   }
   for (const r of plan.rooms) mods.get(r.id)!.shape?.(ctx.get(r.id)!);
   for (const r of plan.rooms) populate(ctx.get(r.id)!, sides.get(r.id), region, !!site);
-  marks.forEach((r, n) => { placeMark(spec.quest!, markSpot(ctx.get(r.id)!), n); });
+  marks.forEach((r, n) => { placeMark(spec.quest!, mods.get(r.id)!.mark?.(ctx.get(r.id)!) ?? markSpot(ctx.get(r.id)!), n); });
   for (const r of plan.rooms) mods.get(r.id)!.dress(ctx.get(r.id)!);
   for (const l of plan.links) for (let i = 3, n = 0; i < l.pts.length - 3; i += 3, n++) {
     const p = l.pts[i]!, a = l.pts[i - 1]!, b = l.pts[i + 1]!; if (c.owner[c.idx(p.x, p.z)]) continue;

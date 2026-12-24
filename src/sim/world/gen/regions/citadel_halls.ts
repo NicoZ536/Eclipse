@@ -1,0 +1,92 @@
+/**
+ * Werkzeug für die gezeichneten Abschnitte der Zitadelle (gen/sections/citadel.ts).
+ * Hier liegt alles auf den Achsen der Karte: links (-x) und oben (-z) sind im Bild die Rückwände, rechts und unten steht man vor der Kamera.
+ */
+import type { PropKind } from '../../../../contracts/ids';
+import { TAU, hypot, wrapAngle } from '../../../../core/math';
+import { GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
+import type { GenLink, GenRoom, Plan } from '../plan';
+import { Stage, type RoomCtx } from '../stage';
+import { lay, tone } from './citadel_scenes';
+import type { RoomModule } from './types';
+
+const G = GROUND;
+export type Side = 'n' | 'w' | 'e' | 's';
+/** Blickrichtung zur Raummitte je Seite */
+const FACE: Record<Side, number> = { n: 0, w: Math.PI / 2, s: Math.PI, e: -Math.PI / 2 };
+
+/** Umland, Wege und Kulisse eines Abschnitts */
+export interface Look {
+  /** Füllung zwischen den Räumen */ land: number;
+  /** halbe Breite und Belag der Wege, dazu eine Spur in der Mitte */ half: number; way: number; trail?: number;
+  /** Geländer an den Rändern der Wege, 0 bis 1 */ rail?: number;
+  /** treibende Trümmerschollen in der Leere */ isles?: boolean;
+  /** Bodensaum an den Kanten, sonst bleibt der Belag bis zum Rand */ hem?: number;
+  /** große Kulisse außerhalb der Räume, vor den Räumen gelegt */ scape?(c: MapCanvas, p: Plan): void;
+  /** Requisiten außerhalb der Räume, nach den Räumen gesetzt */ props?(c: MapCanvas, p: Plan): void;
+  /** Schmuck am Weg, je Seite */ wayside?(s: Stage, l: GenLink, i: number, side: number, half: number): void;
+}
+export interface Drawn { look: Look; rooms: Record<string, RoomModule> }
+
+/** Ein gezeichneter Raum: halbe Breite `w` (x), halbe Tiefe `d` (z). */
+export class Hall {
+  readonly s: Stage;
+  constructor(readonly x: RoomCtx, readonly w: number, readonly d: number) { this.s = x.mid(0); }
+  put(kind: PropKind, lx: number, lz: number, rot = 0, o: PropOpts = {}) { return this.s.put(kind, lx, lz, rot, { variant: 0, ...o }); }
+  /** Reihe an einer Wand, Ausgänge bleiben von selbst frei; `kind` darf je Platz etwas anderes liefern */
+  row(side: Side, kind: PropKind | ((i: number, at: number) => PropKind | null), step: number, inset = 1.1, o: PropOpts & { from?: number; to?: number; turn?: number } = {}) {
+    const len = side === 'n' || side === 's' ? this.w : this.d, from = o.from ?? -len + 1.4, to = o.to ?? len - 1.4, n = Math.max(1, Math.round((to - from) / step)), off = (side === 'n' || side === 's' ? this.d : this.w) - inset;
+    for (let i = 0; i <= n; i++) { const at = from + ((to - from) * i) / n, k = typeof kind === 'function' ? kind(i, at) : kind; if (!k) continue; const [lx, lz] = side === 'n' ? [at, -off] : side === 's' ? [at, off] : side === 'w' ? [-off, at] : [off, at]; this.put(k, lx, lz, FACE[side] + (o.turn ?? 0) + this.x.rng.range(-0.04, 0.04), { variant: i % 3, ...o }); }
+  }
+  /** Ring gleicher Dinge um einen Punkt, alle blicken zur Mitte */
+  ring(kind: PropKind | ((i: number) => PropKind | null), n: number, r: number, o: PropOpts & { lx?: number; lz?: number; off?: number; face?: number } = {}) {
+    for (let i = 0; i < n; i++) { const a = (o.off ?? 0) + (i / n) * TAU, k = typeof kind === 'function' ? kind(i) : kind; if (k) this.put(k, (o.lx ?? 0) + Math.sin(a) * r, (o.lz ?? 0) + Math.cos(a) * r, a + (o.face ?? Math.PI), { variant: i % 3, ...o }); }
+  }
+  /** Boden einer Form in eigenen Koordinaten umfärben */
+  rug(ground: number, w: number, d: number, lx = 0, lz = 0, rough = 0, cut = 0) { tone(this.x, sdBox(this.x.room.x + lx, this.x.room.z + lz, w, d, 0, cut), ground, rough); }
+  disc(ground: number, r: number, lx = 0, lz = 0, rough = 0) { tone(this.x, sdCircle(this.x.room.x + lx, this.x.room.z + lz, r), ground, rough); }
+  hoop(ground: number, r: number, half: number, lx = 0, lz = 0) { const x0 = this.x.room.x + lx, z0 = this.x.room.z + lz; tone(this.x, (x, z) => Math.abs(hypot(x - x0, z - z0) - r) - half, ground); }
+  /** Streifen im Wechsel, z. B. Dielen oder Beete; `along` = Richtung der Streifen */
+  stripes(ground: number, along: 'x' | 'z', step: number, half: number, off = 0) { const o = along === 'x' ? this.x.room.z : this.x.room.x; tone(this.x, (x, z) => { const v = (along === 'x' ? z : x) - o - off, k = v - Math.round(v / step) * step; return Math.abs(k) - half; }, ground); }
+  /** Schließt eine Form im Raum: Becken, Schacht, Mauerblock. Laufwege bleiben frei. */
+  pit(fill: number, sd: (x: number, z: number) => number, reach = 16, rough = 0) { const r = this.x.room; this.x.c.block((x, z) => sd(x - r.x, z - r.z), r, reach, fill, rough); }
+  light(lx: number, lz: number, color = '#ffd58a', power = 14, range = 11, y = 2) { this.x.c.light(this.x.room.x + lx, this.x.room.z + lz, color, power, range, y, 0.06); }
+}
+
+interface Spec {
+  /** Belag */ ground?: number; /** Radius der freien Bahn um ein Wahrzeichen in der Mitte */ core?: number; /** abgeschrägte Ecken */ cut?: number;
+  /** eigener Umriss in Koordinaten des Raums, sonst ein Rechteck */ form?(h: Hall): Sdf; /** Rauheit der Kante */ rough?: number;
+  /** Platz des Ziels [rechts, vorn, Drehung] */ mark?: [number, number, number?];
+  /** Boden und Becken */ floor?(h: Hall): void; dress(h: Hall): void;
+}
+const PLACES = new WeakMap<RoomModule, true>();
+/** Baut einen Raum aus Maßen, Belag und Einrichtung. */
+export function hall(name: string, w: number, d: number, o: Spec): RoomModule {
+  const m: RoomModule = {
+    name, ...(o.core ? { core: o.core } : {}),
+    shape(x) { const h = new Hall(x, w, d), r = x.room, raw = o.form?.(h), sd: Sdf = raw ? (px, pz) => raw(px - r.x, pz - r.z) : sdBox(r.x, r.z, w, d, 0, o.cut ?? 0); lay(x, sd, o.ground ?? G.tile, o.rough ?? 0); tone(x, sd, o.ground ?? G.tile, o.rough ?? 0); o.floor?.(h); },
+    dress(x) { o.dress(new Hall(x, w, d)); },
+    ...(o.mark ? { mark: (x: RoomCtx) => new Stage(x.c, x.rng, x.room.x + o.mark![0], x.room.z + o.mark![1], o.mark![2] ?? 0, x.room.id) } : {}),
+  };
+  PLACES.set(m, true); return m;
+}
+/** Hat dieser Raum eine eigene Szene um das Ziel? Dann entfällt die kleine Szene des Auftrags. */
+export const isDrawn = (m: RoomModule) => PLACES.has(m);
+
+// ------------------------------------------------------------ Formen, alle um den Nullpunkt
+export const oval = (rx: number, rz: number): Sdf => (x, z) => (hypot(x / rx, z / rz) - 1) * Math.min(rx, rz);
+/** Regelmäßiges Vieleck, `off` dreht es */
+export const ngon = (n: number, r: number, off = 0): Sdf => (x, z) => { const a = Math.atan2(x, z) - off, k = Math.PI / n, t = Math.abs(wrapAngle(a - Math.round(a / (2 * k)) * 2 * k)); return hypot(x, z) * Math.cos(t) - r * Math.cos(k); };
+export const box = (w: number, d: number, lx = 0, lz = 0, rot = 0, cut = 0): Sdf => sdBox(lx, lz, w, d, rot, cut);
+export const join = (...l: Sdf[]): Sdf => (x, z) => { let d = Infinity; for (const f of l) d = Math.min(d, f(x, z)); return d; };
+export const minus = (a: Sdf, b: Sdf): Sdf => (x, z) => Math.max(a(x, z), -b(x, z));
+export const at = (f: Sdf, lx: number, lz: number, rot = 0): Sdf => { const c = Math.cos(rot), s = Math.sin(rot); return (x, z) => { const dx = x - lx, dz = z - lz; return f(dx * c - dz * s, dx * s + dz * c); }; };
+
+// ------------------------------------------------------------ Umland
+export const flood = (c: MapCanvas, fill: number) => { for (let i = 0; i < c.fill.length; i++) if (c.solid[i]) c.fill[i] = fill; };
+/** Körper aus Fels, Mauer oder Leere außerhalb der Räume */
+export const mass = (c: MapCanvas, sd: Sdf, at0: Pt, reach: number, fill: number, rough = 0.4) => c.tint((x, z) => sd(x - at0.x, z - at0.z), at0, reach, fill, rough);
+/** Requisit auf fester Kulisse, nie im Weg */
+export const plant = (c: MapCanvas, kind: PropKind, x: number, z: number, rot: number, o: PropOpts = {}) => c.prop(kind, x, z, { rot, variant: 0, inSolid: true, tall: true, ...o });
+export const roomOf = (p: Plan, k: string): GenRoom => p.byKey[k]!;
+export { G, SOLID };
