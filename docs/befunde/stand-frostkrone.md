@@ -1,8 +1,10 @@
-# Fassung 44: Etappe 1 „Die Frostkrone“
+# Stand mit Etappe 1 „Die Frostkrone“, ruht
 
-Zweig `claude/eclipse-j-inhalte`, Grundlage Fassung 43 (`main`, 58c4fe03). `RELEASED = 1` steht im letzten Commit für sich allein. Ohne ihn ist der Zweig eine Fassung ohne neue Etappe.
+Zweig `claude/eclipse-j-inhalte`, Grundlage Fassung 43 (`main`, 58c4fe03). `RELEASED = 1` steht in einem eigenen Commit (b68e5a72). Nimmt man ihn zurück, ist es eine Fassung ohne neue Etappe.
 
-## Ergebnis: kann heraus
+**Reihenfolge geändert:** Zuerst werden die Missionen des Grundspiels umgebaut (`docs/MISSIONEN.md` auf `claude/kind-ptolemy-tos089`). Dieser Stand ruht bis dahin und wird dann darauf gehoben. Eine Fassungsnummer hat er noch nicht.
+
+## Ergebnis: in sich fertig und geprüft
 | Frage | Antwort |
 |---|---|
 | Kapitel ganz spielbar? | ja, zweimal von Reesas Bitte bis zu ihrem Dank im Browser |
@@ -37,7 +39,7 @@ Beide Helden trugen nur seltene, nicht verstärkte Stücke. Wer die Kapitel wirk
 
 Die Bilder sind durchgesehen, die Gespräche stehen in sinnvoller Reihenfolge. Was der Prüfer sonst meldete, sind keine Fehler: Der Hinweis „Expedition unterbrochen“ liegt mit Absicht über dem Titel, und die Reisekarte läuft hochkant unter dem Blatt weiter.
 
-![Portal, Halvar, Schlitten, Edda; rechts quer](fassung-44.jpg)
+![Portal, Halvar, Schlitten, Edda; rechts quer](stand-frostkrone.jpg)
 
 ## Weitere Prüfungen
 | Was | Ergebnis |
@@ -46,7 +48,7 @@ Die Bilder sind durchgesehen, die Gespräche stehen in sinnvoller Reihenfolge. W
 | Ganze Suite mit `RELEASED = 1` | 7372 Tests grün |
 | `e2e/etappen.mjs`, 184 Namen aus den Etappen 2 bis 8 | 0 Treffer: neues Spiel (1.699 Zeilen), Kapitel 3 (1.734), nach allen fünf Kapiteln (1.788) |
 | Kapitel 1 bis 5 gegen Fassung 43: 120 Karten, 104 Gegner, 596 Fähigkeiten, 100 Funde, 3 ganze Läufe | gleich |
-| 44 → 43 → 44 mit dem echten Code von 43: vor, mitten in und nach der Frostkrone, vier Klassen | 12 Stände, danach alles wie zuvor. Fassung 43 zeigt solange das Gebiet und Linns Laterne nicht |
+| Hierher → 43 → hierher mit dem echten Code von 43: vor, mitten in und nach der Frostkrone, vier Klassen | 12 Stände, danach alles wie zuvor. Fassung 43 zeigt solange das Gebiet und Linns Laterne nicht |
 | Datenbank | Schema unverändert |
 | Bis zum Titel zu laden | 1,521 statt 1,508 MB; mit Hintergrund 3,17 statt 3,29 MB |
 
@@ -59,6 +61,14 @@ Wer das Herz der Eclipse besiegt hat, bekommt auf freien Expeditionen in den alt
 - Zieht Linns Schlitten durch den Schneesturm und stellt euch Edda, der Amme.
 - Neue Waffen, Rüstungen und Einzelstücke, die es nur dort gibt.
 - Nach dem Herz der Eclipse bringen alte Gebiete weniger Erfahrung, neue Kapitel führen euch weiter.
+
+## Was fehlt
+- **Eigener Kartenabschnitt je Auftrag:** Die Frostkrone verteilt ihre 16 Aufträge auf wenige gemeinsame Ausschnitte. Nach dem neuen Vertrag bekommt jeder seinen eigenen, ohne Hin- und Herlaufen.
+- Nach dem Umbau neu zu prüfen: Kapitel ganz im Browser, Zeit und Härte, Kartenvergleich, Umzug auf den Server mitten im Lauf. Die Zahlen in diesem Bericht gelten dann nicht mehr.
+- Nicht eingemischt: die Kapitel für Wüste, Nebelmeer, Unterstadt und Land im Morgen sowie die Nachbesserung der Anzeige (siehe oben).
+
+## Einzeln übernehmbar, betrifft das veröffentlichte Spiel
+`9b62824d`: Die Tafel am Ende meldet nach gewöhnlichen Aufträgen nicht mehr den Boss als besiegt. Der Commit hängt nicht an der Frostkrone.
 
 ## Offen
 - Nichts davon lief auf einem echten iPhone.
