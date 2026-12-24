@@ -21,7 +21,7 @@ export interface Figure {
   /** Weltposition eines benannten Knochens; null, wenn das Modell ihn nicht hat */ bone?(name: string, out: THREE.Vector3): THREE.Vector3 | null;
   /** Ruck eines schweren Treffers in Richtung dir (Welt) */ jolt?(dir: number, power?: number): void;
   /** Handlung außerhalb des Kampfs: trinken, anlegen, jubeln, aufhelfen */ emote?(act: Act, delay?: number): void;
-  /** Merker der Bühne: Nummer des Bildes, in dem die Figur zuletzt gebraucht wurde bzw. das Netz der Gruppe trug */ seenAt?: number; coarseAt?: number;
+  /** Merker der Bühne: Nummer des Bildes, in dem die Figur zuletzt gebraucht wurde bzw. das Netz der Gruppe trug */ seenAt?: number; coarseAt?: number; /** … und wen sie darstellt */ who?: string;
   dispose(): void;
 }
 const DEFAULT_LOOK: FigureLook = { weapon: 'none', armorTier: 1, weaponTier: 1, tint: '#5a3fa0' };
@@ -76,6 +76,8 @@ export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.w
 /** Schützlinge tragen die Gestalt eines Bewohners */ const figureId = (a: Actor): string => { const n = a.npc && `npc_${a.npc}`; return n && n in MODELS ? n : a.defId; };
 /** Steht das Modell dieser Figur schon bereit? Sonst kostet ihr Bau 50 bis 400 ms am Stück. */
 export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${figureId(a)}|${detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}`); };
+/** Gibt ein Heldenmodell wieder frei, das niemand mehr trägt. Es entsteht bei Bedarf neu. */
+export function forgetModel(m: FigureModel) { for (const [k, x] of cache) if (x === m) { cache.delete(k); for (const g of new Set([m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry)])) g?.dispose(); return; } }
 export function createFigure(a: Actor, q: QualitySettings): Figure {
   const look = a.look ?? a.setup?.look ?? null, id = figureId(a); const m = figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
 }

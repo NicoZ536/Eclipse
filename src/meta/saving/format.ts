@@ -7,7 +7,7 @@ import { LEGENDARIES } from '../../data/legendaryIds';
 const RELICS: ReadonlySet<string> = new Set([...LEGENDARIES, ...SETS].filter((s) => s.from).map((s) => s.id));
 const isRelic = (i: ItemInstance | null | undefined) => !!i && (RELICS.has(i.legendary?.id ?? '') || RELICS.has(i.setId ?? ''));
 
-export function saveFormat(p: ProfileSave): number {
+export function saveFormat(p: Pick<ProfileSave, 'openRun' | 'characters' | 'worlds'>): number {
   if (p.openRun?.loot?.items?.some(isRelic) || p.characters.some((c) => c.inventory.some(isRelic) || Object.values(c.equipment).some(isRelic))) return SAVE_VERSION;
   return p.worlds ? WORLDS_SAVE : PLAIN_SAVE;
 }

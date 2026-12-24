@@ -88,7 +88,8 @@ export function createHttp(d: HttpDeps): Server {
     // Nie zwischenspeichern: Eine Datei kann mit der nächsten Fassung entstehen.
     res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.writeHead(404).end('Hier ist nichts.');
   });
-  server.maxConnections = 400; server.on('clientError', refuse);
+  // Offene Leitungen zählen mit (server/socket.ts, bis 500); der Rest bleibt für Seite und Spielstände.
+  server.maxConnections = 1000; server.on('clientError', refuse);
   /** WebSocket: Pfad, Ursprung und Sitzung werden geprüft, bevor der Raumteil die Verbindung annimmt. */
   server.on('upgrade', async (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     socket.on('error', () => socket.destroy()); const deny = (s: string) => reject(socket, s);

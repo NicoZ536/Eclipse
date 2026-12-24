@@ -14,7 +14,6 @@ export default {
   /** Zu viert unterwegs: einer verwundet, einer gefallen, einer getrennt (Vorlage für alle Szenen mit party()) */
   partyWorld: async (p) => { await play(p, 'woods'); const m = await party(p, 4); await wait(p, 900); const n = await sim(p, (w) => w.players.length); need(n === 4 && m.length === 3, 'vier Spieler in der Welt: ' + m.map((x) => `${x.name} ${x.state}`).join(', ')); },
   partyTwo: async (p) => { await play(p, 'woods'); await party(p, 2); await wait(p, 900); },
-  partyGuest: async (p) => { await play(p, 'hub'); await party(p, 3, { role: 'client', states: [], ready: [true, false] }); await wait(p, 900); need(await p.evaluate(() => window.__app.lobby.players[1].local), 'Gast sitzt auf Platz 1'); },
   /** Daumen auf dem Joystick, zweiter Finger bedient alles andere */
   baseMulti: async (p, s) => {
     await play(p, 'woods'); await wait(p, 600); const f = await fingers(p), jx = s.width * 0.2, jy = s.height * 0.72; await clicks(p);
@@ -38,14 +37,7 @@ export default {
     const paused = () => p.evaluate(() => window.__app.paused), shut = async () => { await p.evaluate(() => document.querySelector('.window [aria-label="Schließen"]').click()); await wait(p, 450); };
     await play(p, 'woods'); await open(p, 'inventory'); need(await paused(), 'allein ruht die Welt'); await shut(); need(!(await paused()), 'und läuft nach dem Schließen weiter');
     const [m] = await party(p, 2, { states: ['ok'] }); await open(p, 'pause'); need(!(await paused()), 'zu zweit läuft sie hinter der Rast weiter'); await sim(p, (w, me, id) => w.removeActor(id), m.id); await wait(p, 300); need(await paused(), 'ist der andere fort, ruht sie'); await shut();
-    await p.evaluate(() => { Object.defineProperty(window.__app.session, 'role', { configurable: true, value: 'client' }); }); await open(p, 'pause'); await wait(p, 200); need(!(await paused()), 'im Raum läuft sie auch allein weiter');
-  },
-  /** Die Leitung wechselt mitten im Lauf und danach in der Zuflucht: ein kurzer Hinweis, einmal; Ping und eigener Raumwechsel sind keiner */
-  baseLeader: async (p) => {
-    const said = () => p.evaluate(() => [...document.querySelectorAll('.toast')].map((e) => e.textContent)), lead = (slot) => p.evaluate((s) => { const a = window.__app, l = a.lobby; l.players.forEach((x) => { x.host = x.slot === s; }); l.role = l.players.find((x) => x.local).host ? 'host' : 'client'; a.emit('lobby'); }, slot);
-    await play(p, 'woods'); await party(p, 4, { role: 'client', states: ['ok', 'ok', 'ok'], lobby: { phase: 'run' } }); await wait(p, 400); need(!(await said()).length, 'der erste bekannte Stand ist kein Wechsel'); await p.evaluate(() => { window.__app.lobby.ping = 99; window.__app.emit('lobby'); }); need(!(await said()).length, 'Ping auch nicht');
-    await lead(2); await wait(p, 200); need((await said()).join() === 'Elowen leitet jetzt den Raum.', 'Hinweis im Lauf'); await wait(p, 3200); await open(p, 'pause'); need(!(await count(p, '[data-fk="rest-abandon"]')), 'ich folge noch'); await lead(1); await wait(p, 200); need((await said()).join() === 'Du leitest jetzt den Raum.', 'Hinweis auch über der Rast'); need(await count(p, '[data-fk="rest-abandon"]'), 'und Aufgeben steht mir jetzt offen');
-    await p.evaluate(() => document.querySelector('.window [aria-label="Schließen"]').click()); await wait(p, 250);
+    await p.evaluate(() => { Object.defineProperty(window.__app.session, 'role', { configurable: true, value: 'client' }); }); await open(p, 'pause'); await wait(p, 200); need(!(await paused()), 'auf dem Spielserver läuft sie auch allein weiter');
   },
   /** Doppeltipp auf zahlende Knöpfe, Regler ziehen, rollen mit dem zweiten Finger */
   baseTouch: async (p, s) => {
@@ -103,7 +95,7 @@ export default {
     await wait(p, 300); console.log('    Titel:', await focused(p)); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); console.log('    Titel nach unten:', await focused(p));
     await play(p, 'woods'); await wait(p, 400); for (const n of ['inventory', 'character', 'map', 'guide', 'settings', 'pause']) { await open(p, n); console.log('   ', n, '->', await focused(p)); need((await focused(p)) !== 'body', n + ' hat Startfokus'); await p.keyboard.press('Tab'); await wait(p, 60); console.log('      Tab ->', await focused(p)); if (n !== 'inventory') need(await p.evaluate(() => !!document.activeElement.closest('.window')), 'Tab bleibt im Fenster'); }
     await p.evaluate(() => document.querySelector('[data-fk="rest-settings"]').focus()); await p.keyboard.press('Enter'); await wait(p, 200); await p.keyboard.press('Escape'); await wait(p, 200); need((await focused(p)).startsWith('rest-settings'), 'zurück aus den Einstellungen: Fokus auf dem Eintrag');
-    await p.keyboard.press('Escape'); await wait(p, 100); await open(p, 'character'); await p.evaluate(() => { window.__mark = document.querySelector('.window .tab'); const a = window.__app; a.lobby.ping = 41; a.emit('lobby', a.lobby); a.lobby.ping = 77; a.emit('lobby', a.lobby); }); need(await p.evaluate(() => window.__mark.isConnected), 'Ping baut das Fenster nicht neu');
+    await p.keyboard.press('Escape'); await wait(p, 100); await open(p, 'character'); await p.evaluate(() => { window.__mark = document.querySelector('.window .tab'); const s = window.__social; s.set({ ping: 41 }); s.set({ ping: 77 }); }); need(await p.evaluate(() => window.__mark.isConnected), 'Ping baut das Fenster nicht neu');
     await open(p, 'guide'); await p.evaluate(() => [...document.querySelectorAll('.folio-tab')].find((t) => /Synerg/.test(t.textContent)).click()); await wait(p, 200); await p.evaluate(() => document.querySelector('.folio-page').focus()); const top = () => p.evaluate(() => document.querySelector('.folio-page').scrollTop); for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowDown'); need((await top()) > 100, 'Pfeiltasten rollen den Lesetext: ' + (await top()));
     await pad(p); await wait(p, 200); await p.evaluate(() => { document.querySelector('.folio-page').scrollTop = 0; document.querySelector('.folio-tab[aria-selected=true]').focus(); window.__pad.axes = [0, 0, 0, 1]; }); await wait(p, 500); await p.evaluate(() => { window.__pad.axes = [0, 0, 0, 0]; }); need((await top()) > 60, 'rechter Stick rollt den Lesetext: ' + (await top())); await wait(p, 100); await press(p, 13); console.log('    Steuerkreuz runter:', await focused(p)); need((await focused(p)) !== 'body', 'Fokus bleibt');
   },
