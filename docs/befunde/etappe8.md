@@ -43,6 +43,8 @@ Die Läufe der Tabelle stammen vom Stand vor dem Einmischen von Fassung 40. Auf 
 
 - Der Stofftest (`tests/figures.clothbody.test.ts`) schwankte: Bewohner begannen manchmal mitten in der gemessenen Ruhe zu arbeiten. Der Zufall steht jetzt über die ganze Messung still, die Grenzwerte sind gleich.
 
+**Letzter Stand** (nach Umzug, Gast und Texten): ganze Suite mit eingeschalteter Etappe grün (5.738 Tests), mit ausgeschalteter in der CI grün.
+
 ## Zu zweit gespielt
 `node e2e/morgen-zuzweit.mjs --shots <ordner>`: zwei echte Browser, echter Spieldienst mit Datenbank, Kapitel an. Astra (Handy quer) steht vor Albrecht, Boreas (Handy hoch) hat ihn hinter sich.
 Den Kampf führt der Laufbot im Dienst, Gespräche und Segen beantwortet jeder Browser selbst.
@@ -60,7 +62,7 @@ Den Kampf führt der Laufbot im Dienst, Gespräche und Segen beantwortet jeder B
 Dabei gefunden und behoben, je mit Test:
 - **Gast aus einem frühen Kapitel** erfuhr nach dem Sieg das Ende der Geschichte: Gespräche, Bild am Feuer, Wendel und der frühe Morgen hingen nur an Albrecht. Jetzt gehört das Herz der Eclipse dazu.
 - **Funde unter dem Chat-Knopf:** Zu zweit auf dem Handy quer lag die dritte Beutezeile unter dem Knopf. Zeilen auf seiner Höhe rücken jetzt daneben. Das betraf alle Gebiete.
-- **Schlusstafel:** „Albrecht, der Haushofmeister ist besiegt“ fehlte das zweite Komma, ebenso in der Bibliothek und bei Mechthild, Edda und allen anderen mit Beinamen.
+- **Schlusstafel:** „Albrecht, der Haushofmeister ist besiegt“ fehlte das zweite Komma, ebenso bei Edda und in der Bibliothek.
 
 Während des Kampfes hört auch ein Gast aus einem frühen Kapitel, was Albrecht sagt. Das ist bei jedem Boss so und bleibt es.
 
@@ -90,7 +92,7 @@ Der Vorschlag für die Patchnotes steht am Ende von `../MORGENLAND.md`.
 - **Echtes iPhone** und echte Grafikkarte: nicht gemessen.
 - **Anschluss:** Solange E4 bis E7 fehlen, hängt das Gebiet am Herz der Eclipse. Sobald E7 fertig ist, gehören deren Schalter in `MORNING_READY` und deren Boss in `REGION_GATE`.
 - **E4 (Wüste)** auf `claude/eclipse-j-inhalte` ist nicht eingemischt: Rund 100 gemeinsame Tabellen bekommen auf beiden Seiten neue Zeilen. Das betrifft alle parallelen Etappen und sollte in einem Zug geschehen.
-- **`tests/app.real.test.ts`**, „scheitert das Aufstellen beim Server …“, ist auf diesem Rechner rot, genauso auf der Basis `claude/kind-ptolemy-tos089` allein; in der CI ist er grün.
+- **`tests/app.real.test.ts`**, „scheitert das Aufstellen beim Server …“, war auf diesem Rechner mehrmals rot, auch auf der Basis allein. Im letzten Lauf und in der CI ist er grün; der Test schwankt also hier.
 - Wendel hat wie die acht Geretteten kein eigenes Bildnis.
 
 ## Einschalten
