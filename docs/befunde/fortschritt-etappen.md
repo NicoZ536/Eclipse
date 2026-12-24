@@ -52,18 +52,18 @@ Türen und Jagden spielt der Bot auf dem schwersten Grad, den er sich zutraut, f
 
 Bruchteile sind der gefüllte Teil des Erfahrungsbalkens. Zusammen sind das rund 11 Stunden für den geraden Weg. „Verloren“ enthält einzelne Läufe, in denen der Bot hängen blieb (siehe Offen).
 
-**Je Klasse** (Leben je Minute · verloren), aus dem Lauf direkt vor der letzten kleinen Änderung an Wüste und Kette:
+**Je Klasse** (Leben je Minute · verloren):
 
 | Etappe | Wächter | Arkanist | Schattenläufer | Seelenrufer |
 |---|---:|---:|---:|---:|
 | 1 | 0,73 · 0 von 6 | 0,37 · 0 von 6 | 0,59 · 0 von 6 | 0,47 · 0 von 6 |
 | 2 | 0,81 · 0 von 27 | 0,64 · 2 von 25 | 0,97 · 6 von 32 | 0,66 · 1 von 30 |
 | 3 | 1,02 · 6 von 36 | 0,61 · 3 von 36 | 1,12 · 15 von 42 | 1,03 · 14 von 42 |
-| 4 | 0,33 · 0 von 6 | 0,60 · 1 von 7 | 0,69 · 2 von 8 | 0,82 · 1 von 7 |
-| 5 | 0,59 · 0 von 6 | 0,45 · 0 von 6 | 0,55 · 0 von 6 | 0,66 · 0 von 6 |
-| 6 | 0,61 · 0 von 6 | 0,49 · 0 von 6 | 0,35 · 0 von 6 | 0,69 · 0 von 6 |
-| 7 | 0,49 · 0 von 6 | 0,58 · 0 von 6 | 0,49 · 0 von 6 | 0,91 · 2 von 8 |
-| 8 | 0,60 · 1 von 7 | 0,31 · 0 von 6 | 0,68 · 0 von 6 | 0,78 · 3 von 9 |
+| 4 | 0,33 · 0 von 6 | 0,64 · 1 von 7 | 0,69 · 2 von 8 | 0,56 · 0 von 6 |
+| 5 | 0,59 · 0 von 6 | 0,48 · 0 von 6 | 0,55 · 0 von 6 | 0,52 · 0 von 6 |
+| 6 | 0,61 · 0 von 6 | 0,47 · 0 von 6 | 0,35 · 0 von 6 | 0,63 · 0 von 6 |
+| 7 | 0,40 · 0 von 6 | 0,56 · 0 von 6 | 0,49 · 0 von 6 | 0,75 · 1 von 7 |
+| 8 | 0,48 · 0 von 6 | 0,29 · 0 von 6 | 0,65 · 1 von 7 | 0,77 · 3 von 9 |
 
 Sechs Läufe je Feld sind wenig. Der Seelenrufer hat es am Ende am schwersten, bleibt aber nirgends stecken.
 
