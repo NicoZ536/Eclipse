@@ -130,7 +130,7 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 - `valtheris_beacon`: Der Glöckner kommt mit auf den Hügel und kämpft am großen Feuer.
 - `valtheris_shields`: Der tote Zeugmeister gibt ohne Unterschrift nichts heraus.
 - `valtheris_theatre`: Mitten im letzten Kampf fällt der Vorhang, und der Schauspieler verbeugt sich.
-- `valtheris_printers`: Eine riesige Papierrolle reißt sich los und wickelt die Verlorenen ein.
+- `valtheris_printers`: Riesige nasse Druckbögen fallen von den Leinen und wickeln die Verlorenen ein.
 - `valtheris_wine`: Das Riesenfass platzt, und die Angreifer torkeln für den Rest des Kampfs.
 - `valtheris_gate`: Mit jeder Welle laufen mehr der vierzig Leute durch das offene Tor.
 - `valtheris_aqueduct`: Mit jedem geschlossenen Riss spuckt ein weiterer Wasserspeier auf die Gegner.

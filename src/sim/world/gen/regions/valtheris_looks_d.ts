@@ -34,7 +34,7 @@ export const LOOKS_D: Record<string, Look> = {
   },
   // Rebhang unter der Mauer, dann hinunter in die langen Hallen mit den Fässern
   q_valtheris_wine: {
-    way: 'pfad', half: 4, masonry: 2, road: [G.dirt, G.stone], accent: 'barrel',
+    way: 'pfad', half: 4, masonry: 2, road: [G.dirt, G.stone], accent: 'barrel', via: { 'C-E': [[128, 62], [128, 78]] },
     land: (d) => d.all(F.forest).rect(0, 0, 152, 7, F.wall).rect(102, 28, 152, 136, F.wall).rect(56, 88, 152, 136, F.wall).disc(28, 84, 24, F.water, 2).ring(5),
     side: (s, i, side, half) => { const q = s.w(side * (half + 1.6), 0), hall = s.c.fill[s.c.idx(q.x, q.z)] === F.wall; if (hall) stand(s, i % 3 ? 'barrel' : 'torch', side * (half - 0.7), 0, -side * quarter); else s.put(i % 2 ? 'bush' : 'fence', side * (half - 0.5), 0, quarter, { scale: 0.85 }); },
     rooms: {
@@ -54,9 +54,9 @@ export const LOOKS_D: Record<string, Look> = {
     side: (s, i, side, half) => { s.put((['torch', 'prop_beam', 'weapon_rack', 'barrel'] as const)[i % 4]!, side * (half - 0.6), 0, -side * quarter, { scale: 0.9 }); },
     rooms: {
       S: { name: 'Stiege zum Zwinger', foot: box(10, 10, 2), floor: { base: G.stone, rim: G.dirt, built: true }, props: '!stairs -4 -9 0; torch 2 -8.8; weapon_rack 6.4 -8.6; row barrel -8.6 1 -8.6 5 3; crate 8 6' },
-      A: { name: 'Graben der Kellertüren', foot: box(15, 10), floor: { base: G.dirt, rim: G.stone, depth: 3 }, props: '!tower_ruin -11.6 -9 30; row banner_torn -5 -8.8 5 -8.8 3 0 1.2; !tower_ruin 11.6 -9 -10 0.9; row crate -13.4 0 -13.4 4 3; row skull_pile 13 0 13 5 2; bones 6 7; bones -7 6' },
+      A: { name: 'Graben am inneren Gitter', foot: box(15, 10), floor: { base: G.dirt, rim: G.stone, depth: 3 }, props: '!tower_ruin -11.6 -9 30; row banner_torn -5 -8.8 5 -8.8 3 0 1.2; !tower_ruin 11.6 -9 -10 0.9; row crate -13.4 0 -13.4 4 3; row skull_pile 13 0 13 5 2; bones 6 7; bones -7 6' },
       B: { name: 'Mordgang', foot: box(9, 8), floor: { base: G.stone, rim: G.dirt, built: true }, props: 'row chain_pillar -7.6 -6.6 7.6 -6.6 3; row skull_pile -7.6 0 -7.6 4 2; rubble 7 4; bones 3 5; torch -3.6 -7.2' },
-      C: { name: 'Waffenhof am inneren Gitter', foot: box(13, 11), floor: { base: G.stone, rim: G.moss, built: true, plaza: [5, G.dirt] }, props: '!tower_ruin -9 -9.4 30 1.1; row weapon_rack -3 -9.6 5 -9.6 3; brazier 9 -9; row statue 11.4 -5 11.4 4 2 -90 1.1; row barrel -11.6 0 -11.6 5 3; table 8.6 8 -160; log -7 8.6 15' },
+      C: { name: 'Waffenhof der Torwache', foot: box(13, 11), floor: { base: G.stone, rim: G.moss, built: true, plaza: [5, G.dirt] }, props: '!tower_ruin -9 -9.4 30 1.1; row weapon_rack -3 -9.6 5 -9.6 3; brazier 9 -9; row statue 11.4 -5 11.4 4 2 -90 1.1; row barrel -11.6 0 -11.6 5 3; table 8.6 8 -160; log -7 8.6 15' },
       E: { name: 'Hof des Außentors', foot: box(18, 16, 5), floor: { base: G.stone, rim: G.dirt, built: true, depth: 4, plaza: [8, G.tile] }, props: '!gatehouse -18.4 0 90 1.3; !tower_ruin -14 -13.4 30 1.3; row banner -9 -14.6 -5 -14.6 2 0 1.3; row banner 7 -14.6 11 -14.6 2 0 1.3; row chain_pillar -15 -6.4 -15 6.4 2 90 1.2; row weapon_rack 16.4 -8 16.4 -1 3 -90; row crate -15 8 -12 11.6 3 45; brazier 13 -12; cart 14 8 -50; sacks 11.6 11.4' },
       F: { name: 'Schlafsaal der Torwache', foot: box(9, 8.5), floor: { base: G.wood, rim: G.stone, built: true }, props: 'row bunk -7.4 -4 -7.4 4 3 90; hearth 0 -7.4 0; table 5.6 -5 -30; weapon_rack 7.6 0 -90; candles 3.8 -6.6' },
     },

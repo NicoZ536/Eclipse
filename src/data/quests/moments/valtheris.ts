@@ -42,14 +42,14 @@ addMoment('valtheris_theatre', { tick(w, _dt, m) {
   const a = w.actor(w.state.run.bossId ?? 0), r = markRooms(w).at(-1)!; if (!a || a.dead || w.mem.hunt?.at !== 2) return;
   if (once(m, 'hello')) bark(w, a, 'Willkommen zum dritten Akt! Heute sterbt ihr, und zwar laut und deutlich, bitte!', 0, undefined, 'threat');
   if (a.hp > a.stats.maxHp * 0.18 || !once(m, 'curtain')) return;
-  tell(w, 'Der Vorhang fällt zu früh! Er verbeugt sich vor dem Publikum. Jetzt!', 'good'); bark(w, a, 'Danke! Danke! Ihr wart ein wunderbares Publikum!', 0, undefined, 'triumph'); fx(w, a, 'cloth_slam', 'shadow', 5); shake(w, r, 0.7); a.action = null; w.status(a, 'stun', 4.5); w.status(a, 'vulnerable', 7);
+  tell(w, 'Der Vorhang fällt zu früh! Er verbeugt sich vor dem Publikum. Jetzt!', 'good'); bark(w, a, 'Danke! Danke! Ihr wart ein wunderbares Publikum!', 0, undefined, 'triumph'); fx(w, a, 'cloth_slam', 'shadow', 5); w.spawnZone({ look: 'shade_cloth', element: 'shadow', team: 'heroes', ownerId: 0, x: a.x, z: a.z, shape: { k: 'circle', r: 4.5 }, arm: 0, life: 4.5, mem: {} }); shake(w, r, 0.7); a.action = null; w.status(a, 'stun', 4.5); w.status(a, 'vulnerable', 7);
   for (const e of foes(w, r, r.r + 3)) if (e !== a) w.status(e, 'stun', 3); // sein Gefolge klatscht
 } });
-/** Auf dem letzten Stück reißt sich eine Papierrolle los und wickelt den Überfall ein. */
+/** Beim letzten Überfall fallen die nassen Druckbögen von den Leinen und wickeln die Verlorenen ein. */
 addMoment('valtheris_printers', { tick(w, dt, m) {
-  const a = w.actor(w.mem.escort?.id); if (!w.mem.escort?.ambush || !a || a.dead) return; m.wait = (m.wait ?? 0) + dt; const near = foes(w, a, 9); if (m.wait < 1.5 || !near.length || !once(m, 'roll')) return;
-  const e = endRoom(w); tell(w, 'Eine riesige Papierrolle reißt sich los und wickelt die Verlorenen ein!', 'good'); shake(w, a, 0.8); bark(w, a, 'Das schöne Papier!', 0, 'ysolde', 'surprised');
-  sweep(w, { x: a.x, z: a.z, r: 8 }, angleTo(e.x, e.z, a.x, a.z), 'barrel_run', 'physical', 10, (v, b) => { hurt(v, b, 0.45, 'physical'); if (b.dead) return; v.status(b, 'root', 5); v.status(b, 'vulnerable', 6); fx(v, b, 'thread_snap', 'physical', 1.4); });
+  const a = w.actor(w.mem.escort?.id); if (!w.mem.escort?.ambush || !a || a.dead) return; m.wait = (m.wait ?? 0) + dt; const near = foes(w, a, 10); if (m.wait < 1.5 || !near.length || !once(m, 'sheets')) return;
+  tell(w, 'Riesige nasse Druckbögen fallen von den Leinen und wickeln die Verlorenen ein!', 'good'); shake(w, a, 0.6); bark(w, a, 'Das schöne Papier!', 0, 'ysolde', 'surprised');
+  for (const e of near.slice(0, 6)) { splash(w, e, 'falling_cloth', 'physical', 2.2, 1.6, [{ id: 'vulnerable', dur: 6 }]); w.status(e, 'root', 5); }
 } });
 /** Das Riesenfass platzt. Der Wein wirft die Angreifer um, und danach torkeln sie. */
 addMoment('valtheris_wine', { tick(w, dt, m) {
@@ -94,7 +94,7 @@ const CHARGES = ['Anklagepunkt eins: Ihr habt die Tür eingetreten, ohne zu klop
 addMoment('valtheris_court', { tick(w, dt, m) {
   const b = beatAt(w, 2), judge = b?.phase === 'run' && b.mem.go ? w.actor(b.mem.id) : null, lawyer = w.actor(beatAt(w, 1)?.mem.id ?? 0);
   if (judge && !judge.dead) {
-    if (m.object !== undefined && (m.object -= dt) <= 0) { m.object = undefined; const by = lawyer && !lawyer.dead ? lawyer : null; if (by) { bark(w, by, 'Einspruch!', 0, 'lost_soul', 'triumph'); fx(w, by, 'sound_ring', 'spirit', 3); w.status(judge, 'stun', 1.8); w.status(judge, 'vulnerable', 4); fx(w, judge, 'shield_break', 'spirit', 1.6); if (once(m, 'told')) tell(w, 'Der tote Anwalt ruft „Einspruch!“, und der Richter verliert den Faden. Schlagt zu!', 'good'); } }
+    if (m.object !== undefined && (m.object -= dt) <= 0) { m.object = undefined; const by = lawyer && !lawyer.dead ? lawyer : null; if (by) { bark(w, by, 'Einspruch!', 0, 'lost_soul', 'triumph'); fx(w, by, 'shrine_bless', 'spirit', 3); w.status(judge, 'stun', 1.8); w.status(judge, 'vulnerable', 4); fx(w, judge, 'shield_break', 'spirit', 1.6); if (once(m, 'told')) tell(w, 'Der tote Anwalt ruft „Einspruch!“, und der Richter verliert den Faden. Schlagt zu!', 'good'); } }
     if (every(m, 'read', dt, 11, 2.5)) { const n = (m.n = (m.n ?? -1) + 1); if (n < CHARGES.length) bark(w, judge, CHARGES[n]!, 0, undefined, 'angry'); m.object = 3; }
   }
   if (w.mem.chase === undefined) return; const p = up(w)[0]; if (!p) return;
