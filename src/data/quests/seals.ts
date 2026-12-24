@@ -2,12 +2,15 @@
  * Siegel brechen: drei abgesperrte Kämpfe in beliebiger Reihenfolge. Mit dem letzten Siegel öffnet sich ein Portal am anderen Ende, und der ganze Wald
  * setzt den Helden nach. Wer das Portal erreicht, hat es geschafft; kämpfen muss dabei niemand mehr.
  */
+import type { MapRoom } from '../../contracts/sim';
+import type { World } from '../../sim/World';
 import { giveXp, healOrb, startFight } from '../../sim/world/api';
 import { inRoom } from '../../sim/world/encounters';
 import { Regions } from '../../sim/registry';
 import { aid, partyOf } from '../../sim/party';
 import { addQuest, endRoom, finishQuest, markDone, markRooms, markThing, openExit, questOf, seekAim, textOf } from '../../sim/world/quests';
 import { breather, crew } from './crew';
+import { beatAt } from '../../sim/world/quests/beats';
 import { putMark } from '../../sim/world/quests/map';
 import { banish, everyone, fx, stalk } from '../events/kit';
 
@@ -30,12 +33,10 @@ addQuest('seals', {
   update(w, dt) {
     const q = questOf(w); if (q.complete) return;
     markRooms(w).forEach((r, n) => {
+      const own = beatAt(w, n); if (own) { if (own.phase === 'done' && !q.marks[n]!.done) breakSeal(w, r, n); return; } // eigener Schutz: Mit dem Ablauf bricht das Siegel
       if (w.mem.spawned[r.id] || q.marks[n]!.done || !w.players.some((p) => w.isAlive(p) && inRoom(r, p, -2))) return;
       const k = w.players.length > 3 ? 0.85 : 1 /* zu viert drängen sich in den verschlossenen Räumen zu viele */, waves = [crew(w, r.depth, 0.9 * k), crew(w, r.depth, 0.95 * k), ...(q.done ? [crew(w, r.depth, 0.8 * k, aid(w) < 0.9 ? 1 : partyOf(w).keyElites)] : [])];
-      startFight(w, r.id, { kind: 'key', lock: true, waves, onWave: () => breather(w, r), onDone: () => {
-        const at = markThing(w, n) ?? r, last = q.done + 1 >= q.need; fx(w, at, 'seal_break', 'arcane', 6); w.emit({ type: 'shake', x: at.x, z: at.z, power: 0.7 }); healOrb(w, r.x, r.z, last ? 0.5 : 0.3);
-        markDone(w, n, last ? {} : { boon: 'Lohn des Kampfes' }); if (last) { const e = endRoom(w); openExit(w, e.x, e.z, e.id); w.mem.chase = 2.5; }
-      } });
+      startFight(w, r.id, { kind: 'key', lock: true, waves, onWave: () => breather(w, r), onDone: () => breakSeal(w, r, n) });
     });
     if (w.mem.chase === undefined) return; const end = endRoom(w), hero = w.players.find((p) => w.isAlive(p) && inRoom(end, p, -2));
     if (hero) { const run = w.mem.chasers as number[] | undefined; banish(w, run ?? [], 'spirit'); everyone(w, (p) => giveXp(w, p.id, 60)); finishQuest(w, end, end.id); return; }
@@ -45,3 +46,7 @@ addQuest('seals', {
   finale: (w) => w.mem.chase !== undefined,
   aim(w) { return w.mem.chase === undefined ? seekAim(w, w.mem.here ?? -1) : { text: textOf(w)?.then ?? 'Lauft zum Portal', rooms: [endRoom(w).id] }; },
 });
+function breakSeal(w: World, r: MapRoom, n: number) {
+  const q = questOf(w), at = markThing(w, n) ?? r, last = q.done + 1 >= q.need; fx(w, at, 'seal_break', 'arcane', 6); w.emit({ type: 'shake', x: at.x, z: at.z, power: 0.7 }); healOrb(w, r.x, r.z, last ? 0.5 : 0.3);
+  markDone(w, n, last ? {} : { boon: 'Lohn des Kampfes' }); if (last) { const e = endRoom(w); openExit(w, e.x, e.z, e.id); w.mem.chase = 2.5; }
+}
