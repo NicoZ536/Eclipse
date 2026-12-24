@@ -4,6 +4,7 @@ import { BUILDING_IDS, DIFFICULTY_IDS, EXPEDITION_REGIONS } from '../contracts/i
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import { findSpecial } from '../data/specials';
 import { Regions } from '../sim/registry';
+import { specialShown } from './aside';
 import { chapterView } from './chapters';
 import { CHAIN_READY, LEG } from '../data/chain';
 import { climbOf } from './climb';
@@ -23,7 +24,7 @@ function road(p: ProfileSave, c: CharacterSave): NextStep | null {
   const d = DIFFICULTY_IDS.find((x) => !p.story.unlockedDifficulties.includes(x)); return d ? { kind: 'difficulty', icon: 'skull', title: `Schwierigkeit ${DIFFICULTY_NAME[d]}`, text: `${entryHint(p, 'woods', d)}.` } : null;
 }
 function skill(p: ProfileSave, c: CharacterSave): NextStep | null {
-  const open = learnables(c).filter((l) => !c.unlockedAbilities.includes(l.id)).sort((a, b) => a.level - b.level), l = open.find((x) => x.level > c.level) ?? open[0]; if (!l) return null;
+  const open = learnables(c).filter((l) => !c.unlockedAbilities.includes(l.id) && specialShown(p, c, l.id)).sort((a, b) => a.level - b.level), l = open.find((x) => x.level > c.level) ?? open[0]; if (!l) return null;
   return { kind: 'ability', icon: l.def?.icon || findSpecial(l.id)?.icon || l.id, title: l.name, text: l.level > c.level ? `Neu ab Level ${l.level}.` : `${learnBlock(p, c, l.id) ?? 'Im Archiv erlernbar'}.` };
 }
 /** Der Ausbau, dem am wenigsten fehlt; gleichauf der mit der niedrigsten Stufe. */
