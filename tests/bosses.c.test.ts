@@ -1,4 +1,5 @@
 /** Halvar und Edda: jede Fähigkeit zeichnet beim Ausholen und beim Auslösen, Abbruch streicht die Folgen, der Sturm hört auf, wenn er soll. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../src/sim/content';

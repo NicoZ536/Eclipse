@@ -1,4 +1,5 @@
 /** Wüste am Leuchtturm: Strahl und Schatten im Bild gleich der Rechnung im Spiel, Requisiten im Rahmen, keine neuen Netze im Lauf. */
+import './packs.all';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import '../src/sim/content';

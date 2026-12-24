@@ -69,12 +69,12 @@ Der Abgleich meldete in allen Zweigen keine stumme Stelle. Viele Leihgaben passt
 
 **So greift es:** Ersetzt wird nur, was eine Etappe in die Tabellen einträgt. Ohne sie ändert sich nichts. Klangteppiche gehen über den Dateinamen vor. Vorgeladen wird mit dem Gebiet, Boss oder Gegner.
 
-### Beim Einmischen
-Zur Probe habe ich diesen Stand in alle sechs Zweige gemischt, nicht gepusht. `r-kapitel23` und `h-beute` haben im Klang keinen Konflikt. Die vier älteren Zweige haben einen in `preload.ts`, `q-stationen` auch in `world.ts`; dort gehören beide Seiten zusammen. Von Hand bleiben:
-1. `foes.ts`, Trommler: in `kettleBeat` (`hunts.ts`) `so_drum` durch `KETTLE[0]`, beim vierten Schlag durch `KETTLE[1]` ersetzen, dB auf 0, Rate 1.
-2. `sea.ts`, `Rowing`: `step_water` durch `OAR` ersetzen, dB auf 0.
-3. **Doppelte Namen:** `bell_ring` ist im Nebelmeer eine Schiffsglocke, im Morgenland eine Dienerglocke. `moth_dust` gibt es in Wüste und Morgenland, `sound_ring` in Nebelmeer und Unterstadt. Sind beide Etappen im Spiel, gilt überall die zuletzt eingetragene. Bitte in einer Etappe umbenennen.
-4. `tests/audio.load.test.ts` („vier Helden gegen 18“, „ruhige Klangdichte“) scheitert in `r-kapitel23` auch ohne diesen Stand. In `h-beute` läuft er durch.
+### Eingemischt (Stand `claude/eclipse-p-klang` mit `j-inhalte`)
+Alle Etappen bis auf die Unterstadt (E7) sind jetzt in einem Stand zusammen und angeschlossen. Der Abgleich nennt über 2.300 Klanganlässe, keiner ist stumm.
+- Trommler und Riemen haben ihre eigenen Klänge.
+- `bell_ring` war doppelt vergeben, auch im Bild: Der Dienerglocke im Morgenland gehört jetzt `house_bell`.
+- Die Ladelisten der Etappen nannten noch die Leihgaben. So fehlten im ersten Kampf im Morgenland und auf der Kette eigene Klänge, und ungenutzte wurden geladen. Sie nennen jetzt, was wirklich erklingt.
+- Die Klänge der Unterstadt liegen bereit und greifen, sobald die Etappe kommt. Bis dahin lädt sie niemand.
 
 ## 3. Pegel
 0 dB ist der eigene leichte Treffer. Die Zweige hatten Leihgaben, die deutlich danebenlagen; die neuen Klänge sind neu eingeordnet.

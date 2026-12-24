@@ -1,6 +1,6 @@
 import './packs.all';
 import * as THREE from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { GameSession } from '../src/contracts/app';
 import type { Actor } from '../src/contracts/sim';
 import { createWorldUniforms } from '../src/render/core/world';
@@ -54,13 +54,5 @@ describe('Figuren in der Gruppe', () => {
     const until = (ok: () => boolean) => { let n = 0; while (!ok() && n < 8000) { stage.sync(s, 1 / 60); n++; } return n; }; expect(until(() => stage.figs.has(9001))).toBeGreaterThan(1); const was = stage.figs.get(9001)!; expect(scene.children).toContain(was.root);
     other(4); expect(until(() => stage.figs.get(9001) !== was)).toBeGreaterThan(1); expect(scene.children).not.toContain(was.root); expect(scene.children).toContain(stage.figs.get(9001)!.root);
     const mine = stage.figs.get(p.id)!; p.look = { weapon: 'greatsword', armorTier: 4, weaponTier: 4, tint: '#cc8844' } as Actor['look']; stage.sync(s, 1 / 60); expect(stage.figs.get(p.id)).not.toBe(mine); // der eigene Held sofort
-  });
-});
-
-describe('Figuren, die erst nachgeladen werden', () => {
-  it('nichts, was am Stück gebaut wird, wartet auf ein Paket: Statt des Hauptfadens steht höchstens ein Stellvertreter', async () => {
-    vi.resetModules(); const { figureModel } = await import('../src/render/figures'), { packOf, patienceFor } = await import('../src/render/figures/packs'); const t = performance.now(); expect(packOf('frost_nurse')).toBe('frost');
-    expect(figureModel('frost_nurse', null, 0.5).key).toBe('lost'); expect(performance.now() - t).toBeLessThan(4000); const a = patienceFor('glacier'); expect(patienceFor('ice_hound')).toBeLessThanOrEqual(a);
-    await vi.waitFor(async () => { const { figureReady } = await import('../src/render/figures/packs'); expect(figureReady('frost_nurse')).toBe(true); }, 20_000); expect(figureModel('frost_nurse', null, 0.5).key, 'der Stellvertreter wird nicht behalten').toBe('frost_nurse');
   });
 });

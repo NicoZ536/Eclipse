@@ -1,4 +1,5 @@
 /** Die Zuflucht lebt mit den Kapiteln auf. Jeder sieht seinen eigenen Stand, und alle laufen über denselben Hof. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import { BUILDING_IDS, STORY_REGIONS } from '../src/contracts/ids';
 import type { LevelMap } from '../src/contracts/sim';

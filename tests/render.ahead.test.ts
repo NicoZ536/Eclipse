@@ -1,3 +1,4 @@
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import type * as THREE from 'three';

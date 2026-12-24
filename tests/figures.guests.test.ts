@@ -11,6 +11,7 @@ import { createNpcFigure, figureModel, hasNpc } from '../src/render/figures';
 import { B } from '../src/render/figures/core/rig';
 import { IDLE_ACTOR, type RiggedFigure } from '../src/render/figures/figure';
 import { GUEST_MODELS } from '../src/render/figures/models/guests';
+import '../src/render/environment'; // trägt die Figuren ein
 import { npcFigure } from '../src/render/environment/objects/npc';
 import { qualityFor } from '../src/render/quality';
 import { FigureStage } from '../src/render/stage';

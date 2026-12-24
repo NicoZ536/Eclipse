@@ -8,6 +8,7 @@ import { qualityFor } from '../src/render/quality';
 import { createFigure, createNpcFigure, figureModel } from '../src/render/figures';
 import { B } from '../src/render/figures/core/rig';
 import { IDLE_ACTOR, type RiggedFigure } from '../src/render/figures/figure';
+import '../src/render/environment'; // trägt die Figuren ein
 import { npcFigure } from '../src/render/environment/objects/npc';
 import '../src/sim/content';
 import { Abilities, Enemies } from '../src/sim/registry';

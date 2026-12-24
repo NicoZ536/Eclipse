@@ -13,7 +13,7 @@ import { FilmStage, type Deps } from './stage';
 
 /** Dauer des Hebens in die Spielsicht (s) */ export const LIFT = 3.4;
 /** „noch nicht“ für die Schauplätze: endlich, damit Übergänge rechenbar bleiben */ const NEVER = 1e6;
-/** Kulissen und ihre Requisiten kommen erst, wenn ein Film ansteht */ const filmSets = new Late('Film', () => import('./sets'));
+/** Kulissen und ihre Requisiten kommen erst, wenn ein Film ansteht */ export const filmSets = new Late('Film', () => import('./sets'));
 export class FilmScene implements BackdropScene {
   readonly film = true; readonly st: FilmStage; private sets = new Map<SetId, FilmSet>(); private work: Steps; /** getane Schritte des Vorbaus */ done = 0; private cut: Cut | null = null; built = false; failed = false; used = false; gone = false; /** vom Renderer: übersetzt und lädt hoch, was gerade steht */ compile: (() => Steps) | null = null;
   constructor(readonly id: FilmId, readonly cast: FilmCast, d: Deps) { this.st = new FilmStage(d); this.work = this.build(); }
