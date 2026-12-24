@@ -31,7 +31,7 @@ export const OF_WHO: Record<string, Book> = {
   /* die Spitze zieht über den Stein */ cursed_knight: { alert: { 0: [['ge_scrape', 0.35, 2]] } }, colossus: { alert: { 0: [['mt_rock', 0.72, -5, 0.8]] } },
   ash_tyrant: { alert: { 0: [['at_step', 0.44, 5, 0.86]], 2: [['mt_ember', 0.66, 3, 0.7]] } }, fallen_guardian: { alert: { 0: [['ge_scrape', 0.3, 5, 0.75]], 1: [['mt_plate', 0.38, 1, 0.7]] } },
   // Brannoc: drei Schläge auf das Stück in der Panzerfaust; Hammer auf die Schulter; klopft ein Werkstück; Schweiß und Kreuz nur Stoff
-  npc_brannoc: { calm: { 0: [['ge_tap', 0.91, 3, 0.8], ['ge_tap', 1.46, 2, 0.84], ['ge_tap', 2.01, 3, 0.78]], 1: [['ge_tap', 0.8, -3, 0.66], ['gear_guardian', 0.85, 4]], 2: [['ge_tap', 0.73, 2, 0.8], ['ge_tap', 1.23, 1, 0.84]] } },
+  npc_brannoc: { calm: { 0: [['ge_tap', 0.89, 3, 0.8], ['ge_tap', 1.46, 2, 0.84], ['ge_tap', 2.03, 3, 0.78]], 1: [['ge_tap', 0.8, -3, 0.66], ['gear_guardian', 0.85, 4]], 2: [['ge_tap', 0.73, 2, 0.8], ['ge_tap', 1.23, 1, 0.84]] } },
   // Ysolde: blättert und folgt der Zeile; sucht das Wort und schreibt es; schreibt lange; die Brille ist nur Stoff
   npc_ysolde: { calm: { 0: [['lore_read', 0.4, -10, 1.1], ['gear_arcanist', 1.6, 5, 1.35]], 1: [['gear_arcanist', 2.6, 6, 1.3], ['gear_arcanist', 2.8, 5, 1.4], ['gear_arcanist', 3, 6, 1.32], ['gear_arcanist', 3.2, 4, 1.45]], 2: [['gear_arcanist', 0.4, 6, 1.3], ['gear_arcanist', 0.72, 5, 1.4], ['gear_arcanist', 1.2, 6, 1.3], ['gear_arcanist', 1.45, 4, 1.45]] } },
   // Maera: hebt die Glut zum Himmel; schirmt die Flamme; zeichnet ein Segenszeichen
