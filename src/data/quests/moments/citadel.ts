@@ -78,7 +78,7 @@ const VOICES = ['„Bruder, hörst du das? Schritte!“', '„Sie haben die Spli
 addMoment('cit_heart', {
   tick(w, _dt, m) {
     const b = w.map.rooms.find((r) => r.type === 'boss')!, on: Record<number, true> = (m.on ??= {});
-    for (const r of w.map.rooms) { const n = Object.keys(on).length; if (r === b || on[r.id] || r.type === 'start' || n >= 4 || !up(w).some((p) => inRoom(r, p, -2)) || fightIn(w, r.id)) continue; on[r.id] = true; tell(w, VOICES[n], 'good'); glow(w, r.x, r.z, 4.4, 600, 'signal_light', 0.05); ringOut(w, r.x, r.z, 'sound_ring', 'spirit', 3, 3, 0.2); }
+    for (const r of w.map.rooms) { const n = Object.keys(on).length; if (r === b || on[r.id] || r.type === 'start' || n >= 4 || !up(w).some((p) => inRoom(r, p, -2)) || fightIn(w, r.id)) continue; on[r.id] = true; tell(w, VOICES[n], 'good'); glow(w, r.x, r.z, 4.4, 600, 'signal_light', 0.05); healOrb(w, r.x, r.z + 2, 0.25); ringOut(w, r.x, r.z, 'sound_ring', 'spirit', 3, 3, 0.2); }
     if (Object.keys(on).length > 3 && up(w).some((p) => inRoom(b, p, -1)) && once(m, 'four')) { tell(w, 'Alle vier Splitter leuchten. Die Sonne steht euch bei!', 'good'); for (const p of up(w)) { w.status(p, 'fortify', 12); w.status(p, 'empower', 30); fx(w, 'shrine_bless', p.x, p.z, 3, 'spirit'); } }
   },
 });
