@@ -1,5 +1,6 @@
 /** Osric und Wenzel mit ein bis vier Bots: Stille, Glocken und die Leute an der Tür. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), UNDERCITY_READY: true }));
 import type { Actor } from '../src/contracts/sim';
 import type { BossId, ClassId } from '../src/contracts/ids';
 import type { World } from '../src/sim/World';

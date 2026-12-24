@@ -1,5 +1,6 @@
 /** Gänge: zwei Gebiete in einem Lauf, allein und im Raum. */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), UNDERCITY_READY: true }));
 import '../src/sim/content';
 import type { RegionId } from '../src/contracts/ids';
 import { tunnelsFrom } from '../src/data/tunnels';

@@ -1,5 +1,6 @@
 /** Unterstadt: Kartenbau über viele Startwerte und die Regel Stille. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), UNDERCITY_READY: true }));
 import '../src/data/events';
 import { GROUND } from '../src/contracts/ids';
 import type { Actor, LevelMap, MapSpec } from '../src/contracts/sim';

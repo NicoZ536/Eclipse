@@ -7,6 +7,7 @@ import { RING_COST, SIDE_COST, base, weigh, worthOf, type Named } from './make';
 
 const necklace = (rows: [...Named, Chain, Pendant, (Mark | null)?][]): ItemBase[] => rows.map(([id, name, g, from, mix, c, p, m]) => base('amulet', 'Amulett', [`j_amulet_${id}`, name, g, from], weigh(mix, 1.1 * worthOf(from), SIDE_COST), () => ({ pal: homePalette(from), main: amulet(c, p, m ?? null) })));
 const rings = (rows: [...Named, Band, Setting, Mark?][]): ItemBase[] => rows.map(([id, name, g, from, mix, b, s, m]) => base('ring', 'Ring', [`j_ring_${id}`, name, g, from], weigh(mix, 1.0 * worthOf(from), RING_COST), () => ({ pal: homePalette(from), main: finger(b, s, m) })));
+export const jewels = (amulets: Parameters<typeof necklace>[0], bands: Parameters<typeof rings>[0]): ItemBase[] => [...necklace(amulets), ...rings(bands)];
 export const JEWELRY: ItemBase[] = [
   ...necklace([
     ['acorn', 'Eichelanhänger', 'm', 'woods', { maxHp: 0.6, hpRegen: 0.5 }, 'cord', 'drop', 'tree'], ['thorncollar', 'Dornenkette', 'f', 'woods', { critDamage: 0.7, elem_poison: 0.4 }, 'thorns', 'bare', 'thorn'], ['fang', 'Wolfszahn', 'm', 'woods', { power: 0.6, critChance: 0.5 }, 'cord', 'tooth'], ['stagheart', 'Hirschherz', 'n', 'hollow_stag', { hpRegen: 0.6, healPower: 0.6 }, 'thorns', 'heart', 'stag'],

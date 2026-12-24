@@ -8,6 +8,7 @@ import type { Actor, Interactable } from '../../contracts/sim';
 import type { World } from '../World';
 import { dist, hypot } from '../../core/math';
 import { InteractableHandlers } from '../registry';
+import { fv } from '../combat/effects';
 import { walkTo } from '../ai/nav';
 
 /** Hörweiten in Metern */
@@ -31,9 +32,9 @@ function footfall(w: World, x: number, z: number): number {
 }
 /** Wie weit dieser Held in diesem Augenblick zu hören ist */
 export function dinOf(w: World, a: Actor): number {
-  const act = a.action, v = hypot(a.vx, a.vz); let r: number = DIN.still;
-  if (v > 0.5) { r = a.guarding || v < 2.2 ? DIN.sneak : footfall(w, a.x, a.z); if (r > DIN.sneak && v > a.stats.moveSpeed * 1.25 && act?.id !== 'dodge') r += 2; r *= a.mem.softSoles ?? 1; }
-  if (act?.id === 'dodge') return Math.max(r, DIN.dodge * (a.mem.softSoles ?? 1));
+  const act = a.action, v = hypot(a.vx, a.vz), soles = (a.mem.softSoles ?? 1) * (fv(a, 'lg_felt_soles') ? 0.5 : 1); let r: number = DIN.still;
+  if (v > 0.5) { r = a.guarding || v < 2.2 ? DIN.sneak : footfall(w, a.x, a.z); if (r > DIN.sneak && v > a.stats.moveSpeed * 1.25 && act?.id !== 'dodge') r += 2; r *= soles; }
+  if (act?.id === 'dodge') return Math.max(r, DIN.dodge * soles);
   if (act && (act.phase === 'active' || (act.phase === 'windup' && act.t > act.windup * 0.6))) { const anim = a.anim.clip as string; if (anim !== 'interact' && anim !== 'stagger' && anim !== 'spawn' && anim !== 'revive') r = Math.max(r, /^attack|^thrust/.test(anim) ? DIN.light : DIN.heavy); }
   return r;
 }

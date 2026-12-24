@@ -6,7 +6,7 @@ import { World } from '../src/sim/World';
 import { Boons, InteractableHandlers, reg } from '../src/sim/registry';
 import { lostSoul, merchant } from '../src/data/npcs/wayside';
 import { calm, fightIn, rewardScale, roomById, runEffect } from '../src/sim/world/api';
-import { allEvents, eventDef } from '../src/sim/world/events/registry';
+import { allEvents as everyEvent, eventDef } from '../src/sim/world/events/registry';
 import { generateLevel } from '../src/sim/world/generator';
 import { AFTERMATH } from '../src/sim/world/dialogs';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
@@ -14,6 +14,8 @@ import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 // Die Segen liefert ein anderes Paket; ohne sie genügen vier Probesegen.
 beforeAll(() => { if (!Boons.all().length) reg(Boons, ...['a', 'b', 'c', 'd'].map((n) => ({ id: `t_${n}`, name: `Probe ${n}`, icon: 'x', element: 'arcane' as const, rarity: 'common' as const, maxRank: 5, desc: () => 'Probe', effects: () => [] }))); });
 
+/** Der Gang entsteht erst nach dem Boss und steht auf keiner Karte; ihn prüft tests/world.tunnel.test.ts */
+const allEvents = () => everyEvent().filter((e) => e.id !== 'tunnel');
 // ------------------------------------------------------------ Karten und Aufbau
 const SEEDS = Array.from({ length: 24 }, (_, i) => i * 6151 + 11), maps = new Map<RegionId, LevelMap[]>();
 const mapsOf = (r: RegionId) => { let l = maps.get(r); if (!l) maps.set(r, (l = SEEDS.map((s) => generateLevel(spec(r, s))))); return l; };

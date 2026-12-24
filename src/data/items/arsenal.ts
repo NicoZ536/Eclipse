@@ -11,7 +11,7 @@ import { base, weaponStats, worthOf, type Named } from './make';
 type Look = Omit<ItemLook, 'pal'> & { pal?: PaletteId };
 type Row = [...Named, () => Look];
 /** Stoffe folgen dem Fundort */
-const HOME: Record<string, PaletteId> = { woods: 'woods', hollow_stag: 'woods', valtheris: 'valtheris', fallen_guardian: 'valtheris', sanctum: 'sanctum', drowned_oracle: 'sanctum', ashlands: 'ashlands', ash_tyrant: 'ashlands', citadel: 'citadel', eclipse_heart: 'citadel', smithy: 'forge', smithy2: 'forge', frostcrown: 'frost', frost_nurse: 'frost', doors: 'frost' };
+const HOME: Record<string, PaletteId> = { woods: 'woods', hollow_stag: 'woods', valtheris: 'valtheris', fallen_guardian: 'valtheris', sanctum: 'sanctum', drowned_oracle: 'sanctum', ashlands: 'ashlands', ash_tyrant: 'ashlands', citadel: 'citadel', eclipse_heart: 'citadel', smithy: 'forge', smithy2: 'forge', frostcrown: 'frost', frost_nurse: 'frost', doors: 'frost', undercity: 'forge', councilman: 'forge' };
 export const homePalette = (from: string): PaletteId => HOME[from] ?? 'road';
 const arm = (classId: ClassId, weapon: WeaponType, kind: string, rows: Row[]): ItemBase[] => rows.map(([id, name, g, from, mix, look]) => base('weapon', kind, [`w_${weapon}_${id}`, name, g, from], weaponStats(mix, worthOf(from)), () => ({ pal: homePalette(from), ...look() }), { classId, weapon }));
 const blades = (o: BladeSpec, side?: Solid[], tint?: Partial<Palette>): Look => ({ main: sword(o), ...(side ? { side } : {}), ...(tint ? { tint } : {}) });
