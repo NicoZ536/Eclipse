@@ -1,4 +1,5 @@
 /** Laden: Was nachkommt, kommt rechtzeitig; Scheitern hält niemanden auf; was der Start lädt, bleibt unter seiner Grenze (docs/befunde/laden-etappen.md). */
+import './laden.kern';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
