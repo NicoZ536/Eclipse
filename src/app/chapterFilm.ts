@@ -1,4 +1,4 @@
-/** Welcher Film nach einem Lauf oder einem Gespräch folgt und wer darin vorkommt. Nach einem Lauf steht beides in dessen gemeinsamem Stand, darum sehen in einem Raum alle dasselbe. */
+/** Welcher Film nach einem Lauf oder einem Gespräch folgt und wer darin vorkommt. Nach einem Lauf steht beides in dessen gemeinsamem Stand, darum sehen alle, die ihr Kapitel damit abschließen oder schon abgeschlossen haben, dasselbe. */
 import type { GameSession } from '../contracts/app';
 import { chapterFilm, type FilmCast, type FilmId } from '../contracts/film';
 import type { ProfileSave } from '../contracts/meta';

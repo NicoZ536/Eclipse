@@ -9,7 +9,7 @@ import type { Stage } from '../gen/stage';
 import { dressMark } from './dress';
 import { QuestKinds } from './registry';
 
-export function questSite(q: QuestSpec): Site { const s = siteOf(q.site); if (!s) throw new Error(`Unbekannter Schauplatz: ${q.site}`); return s; }
+export function questSite(q: QuestSpec): Site { const s = siteOf(q.site); if (!s) throw new Error(`Unbekannter Schauplatz: ${q.site}`); return q.long && s.long ? { ...s, ...s.long } : s; }
 /** Nach dem Raumplan: Siegelräume werden gewöhnliche Räume, die Auftragsart bestimmt, was sich absperren lässt. */
 export function planQuest(q: QuestSpec, p: Plan, s: Site): GenRoom[] {
   if (q.kind === 'boss') { for (const r of p.rooms) if (r.slot === 'key') r.type = 'combat'; return []; }

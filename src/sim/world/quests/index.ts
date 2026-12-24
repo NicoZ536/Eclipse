@@ -6,6 +6,7 @@ import type { World } from '../../World';
 import { raiseFallen, reviveActor } from '../../combat/downed';
 import { rollItem } from '../../loot';
 import { dropForAll, healOrb, offerBoons, spawnChest } from '../api';
+import { openGround } from '../rescue';
 import { siteOf } from '../gen/sites';
 import { QuestKinds, type QuestAim } from './registry';
 
@@ -33,15 +34,18 @@ export function initQuest(w: World) {
 }
 /** Ziel `n` gilt als erledigt, ohne Meldung und Lohn (auch für Teile aus früheren Versuchen). */
 function mark(w: World, n: number) { const q = questOf(w), m = q.marks[n]; if (!m || m.done) return; m.done = true; q.done++; const i = markThing(w, n); if (i) i.state = 2; }
-/** Ziel erledigt: zählen, melden, Segen. Der letzte Teil bringt keinen Segen, dafür den Abschluss. */
-export function markDone(w: World, n: number, o: { boon?: string } = {}) {
+/**
+ * Ziel erledigt: zählen, melden, Segen. Der letzte Teil bringt keinen Segen, dafür den Abschluss.
+ * Mit einem Segen steht der Satz im Fenster der Wahl: Als Meldung darüber wäre er weg, bevor man die Karten gelesen hat, und auf kleinen Geräten verdeckt er sie.
+ */
+export function markDone(w: World, n: number, o: { boon?: string; /** Der Abschluss folgt sofort und sagt dasselbe */ quiet?: boolean } = {}) {
   const q = questOf(w); if (q.marks[n]?.done) return; mark(w, n);
-  const t = textOf(w)?.found ?? []; tell(w, t[Math.min(q.done, t.length) - 1]);
-  if (o.boon) for (const p of w.players) offerBoons(w, p.id, { title: o.boon });
+  const t = textOf(w)?.found ?? [], line = t[Math.min(q.done, t.length) - 1]; if (o.quiet) return;
+  for (const p of w.players) if (!(o.boon && offerBoons(w, p.id, { title: o.boon, ...(line ? { text: `${line}\nWähle einen Segen für diesen Lauf.` } : {}) })) && line) w.toast(p.id, line, 'epic');
 }
 /** Portal nach Hause. Der Auftrag ist damit noch nicht erfüllt. */
 export function openExit(w: World, x: number, z: number, roomId: number): Interactable {
-  const p = w.freeSpot(x, z, 1.4); return w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId, data: {} });
+  const p = openGround(w, w.freeSpot(x, z, 1.4), 1.1); return w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId, data: {} });
 }
 /** Auftrag erfüllt: Lohn, Gestürzte stehen auf, Portal (falls noch keines offen ist). */
 export function finishQuest(w: World, at: { x: number; z: number }, roomId: number) {
@@ -69,6 +73,8 @@ export function updateQuest(w: World, dt: number) {
   if (q.help && !w.mem.helped && w.players.length) { w.mem.helped = true; for (const p of w.players) { p.potions++; offerBoons(w, p.id, { title: 'Reesas Hilfe', text: 'Reesa gibt dir einen Trank und einen Segen mit. Wähle deinen Segen.' }); } }
   QuestKinds.get(q.kind).update(w, dt);
 }
+/** Erfüllt, und es gibt nichts mehr zu holen: Jetzt geht es nur noch heim. */
+export const questOver = (w: World): boolean => { const q = w.state.run.quest; return !!q?.complete && !QuestKinds.get(q.kind).more?.(w); };
 export function questAim(w: World): QuestAim {
   const q = questOf(w), portal = w.state.interactables.find((i) => i.kind === 'exit_portal');
   if (q.complete && !QuestKinds.get(q.kind).more?.(w)) return { text: 'Kehrt durch das Portal heim', at: portal ?? null };

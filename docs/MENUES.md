@@ -74,3 +74,7 @@ Mehr ist nicht nötig: Zellen, Blatt, Schmiede und Händler finden das Bild übe
 ## Charakter und Talente
 - **Werte** (`panels/hero/attributes.ts`, `pillars.ts`, `styles/hero.css`): Je Attribut eine Säule, gemessen an der höchsten. Der Stein ist das Eigene, der bronzene Aufsatz kommt aus der Ausrüstung. `pointGain` rechnet die Werteliste einmal mit den gewählten Punkten und nennt nur, was sich ändert.
 - **Talente** (`talents.ts`, `figures.ts`): Hinter jedem Baum steht seine Figur, eine je Spezialisierung. Sie wird mit jedem Punkt heller. Zum gewählten Stern leuchtet der Weg. Eine neue Spezialisierung braucht einen Eintrag in `OF`, sonst steht dort ein schlichter Stern; `tests/ui.pillars.test.ts` meldet das.
+
+## Tippflächen und große Schrift
+
+Jeder Knopf misst auf jedem Gerät mindestens 44 px, das steht in den Grundregeln (`base.css`). Enge regeln die Fenster nach ihrer eigenen Breite und Höhe (`@container kopf`, `buehne`, `blatt`, `strip`), nicht nach der des Bildschirms: Nur so zählt die eingestellte Schrift mit. Stand und Bilder: [befunde/menues-rest.md](befunde/menues-rest.md).

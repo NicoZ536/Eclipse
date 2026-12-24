@@ -24,7 +24,7 @@
 .bl-steps dt.next{margin-top:.5rem;color:var(--ember)}.bl-steps dd.next{color:var(--moon)}
 .bl-build{display:flex;flex-direction:column;gap:.6rem;align-items:stretch}
 /* Vorräte und Kosten */
-.bl-purse{display:flex!important;align-items:center;gap:.8rem;min-height:2.4rem;color:var(--moon);font-weight:500;white-space:nowrap}
+.bl-purse{display:flex!important;align-items:center;gap:.8rem;min-height:44px;color:var(--moon);font-weight:500;white-space:nowrap}
 .bl-purse span{display:inline-flex;align-items:center;gap:.28rem}
 .bl-purse .icon,.bl-cost .icon,.bl-stock .icon,.bl-yield .icon{color:var(--rc,var(--moon))}
 .bl-cost{display:flex;flex-wrap:wrap;gap:.2rem .95rem}
@@ -51,7 +51,7 @@
 .bl-hush{margin:auto;display:flex;flex-direction:column;align-items:center;gap:.5rem;text-align:center;padding:1rem;max-width:20rem}
 #ui:not(.phone) .bl-hush .bl-cameo{display:none}.bl-hush p{font-size:1.2rem;font-weight:500;line-height:1.28;text-wrap:balance}.bl-hush small{color:var(--mist);font-size:.98rem;line-height:1.3;text-wrap:balance}
 /* Knöpfe mit Auswahlzustand */
-.bl-chip{display:inline-flex!important;align-items:center;gap:.45rem;min-height:2.2rem;padding:.2rem .75rem!important;color:var(--r,var(--moon));background:color-mix(in srgb,var(--r,var(--edge)) 10%,var(--night))!important;border:1px solid color-mix(in srgb,var(--r,var(--line)) 55%,var(--night))!important}
+.bl-chip{display:inline-flex!important;align-items:center;gap:.45rem;min-height:44px;padding:.2rem .75rem!important;color:var(--r,var(--moon));background:color-mix(in srgb,var(--r,var(--edge)) 10%,var(--night))!important;border:1px solid color-mix(in srgb,var(--r,var(--line)) 55%,var(--night))!important}
 .bl-act-info+.btn{margin-left:auto}
 .bl-chip b{color:var(--mist);font-weight:500}.bl-chip:disabled{opacity:.45}.bl-chip .icon{width:.95rem;height:.95rem}
 .bl-chip[aria-checked=true],.bl-chip[aria-pressed=true]{background:var(--pick-bg)!important;color:var(--pick-ink);font-weight:700}.bl-chip[aria-pressed=true] b{color:var(--pick-ink)}
@@ -73,7 +73,7 @@
 /* ==== Telefon ==== */
 .phone .building{width:100vw;min-width:0}.phone .building .window-body{gap:0}.phone .bl-split{gap:.8rem;grid-template-columns:minmax(0,1fr) minmax(0,46%)}
 .phone .bl-detail{padding:.55rem .75rem}.phone .bl-page{gap:.5rem}.phone .bl-act{padding-top:.45rem;gap:.5rem}
-:is(.phone,.touch) .bl-purse{min-height:44px}.phone .bl-purse{gap:.6rem}.phone .bl-chip{min-height:40px}
+.phone .bl-purse{gap:.6rem}
 
 .phone .bl-cost{gap:.1rem .7rem}.phone .bl-hush .bl-cameo{width:4.6rem}.phone .bl-hush{gap:.3rem;padding:.2rem}.phone .bl-hush p{font-size:1.1rem}
 .phone .building .item-head{gap:.6rem}

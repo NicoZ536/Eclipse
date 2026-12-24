@@ -35,15 +35,21 @@ export class Notices {
     const s = this.ui.app.social, events = crewEvents(this.was, s.party); absence.watch(s.party, performance.now() / 1000, s.status !== 'online'); this.was = s.party; if (!events.length) return;
     for (const e of events) this.ui.toast(crewText(e), ARRIVES.includes(e.kind) ? 'good' : 'info'); const cue = crewCue(events); if (cue) this.ui.audio.ui(cue);
   }
+  /** Neue Anfrage oder neuer Freund. Was beim Verbinden schon daliegt, meldet sich nicht. */
+  private friends() {
+    const s = this.ui.app.social; if (s.status !== 'online') { this.known = null; return; } const now = new Set([...s.state.incoming.map((c) => `?${c.id}`), ...s.state.friends.map((f) => f.id)]), was = this.known; this.known = now;
+    if (was && [...now].some((id) => !was.has(id))) this.ui.audio.ui('ui_friend');
+  }
+  private known: Set<string> | null = null;
   sync() {
-    this.crew(); const { app } = this.ui, s = app.social, now = serverNow(s), want: { key: string; until: number; span: number; make(): { el: HTMLElement; ring: HTMLElement | null; say: string } }[] = [], quietly = app.screen === 'loading';
+    this.crew(); this.friends(); const { app } = this.ui, s = app.social, now = serverNow(s), want: { key: string; until: number; span: number; make(): { el: HTMLElement; ring: HTMLElement | null; say: string } }[] = [], quietly = app.screen === 'loading';
     if (!quietly) {
       const e = s.embark; if (e && e.until > now && !(app.session && app.session.state.run.phase === 'active')) want.push({ key: `embark-${e.by}-${e.until}`, until: e.until, span: SOCIAL.embarkTtl, make: () => (e.by === s.party?.you ? this.asked(e) : this.embark(e)) });
       for (const i of s.invites) if (i.until > now) want.push({ key: `invite-${i.id}`, until: i.until, span: SOCIAL.inviteTtl, make: () => this.invite(i) });
       const w = s.waiting; if (w) want.push({ key: `wait-${w.kind}-${w.names.join()}`, until: Infinity, span: 0, make: () => this.wait(w) });
     }
     const keep = want.slice(0, this.ui.phone && inMission(app.session) ? 1 : MOST), fresh = keep.filter((k) => !this.cards.some((c) => c.key === k.key)); this.cards = this.cards.filter((c) => { const on = keep.some((k) => k.key === c.key); if (!on) c.el.remove(); return on; });
-    for (const f of fresh) { const { el, ring, say } = f.make(), c: Card = { key: f.key, el, ring, until: f.until, span: f.span, born: performance.now() }; el.addEventListener('click', (e) => { if (performance.now() - c.born < CALM_MS) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); this.cards.push(c); this.live.textContent = say; if (f.until !== Infinity) this.ui.audio.ui('ui_ready'); }
+    for (const f of fresh) { const { el, ring, say } = f.make(), c: Card = { key: f.key, el, ring, until: f.until, span: f.span, born: performance.now() }; el.addEventListener('click', (e) => { if (performance.now() - c.born < CALM_MS) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); this.cards.push(c); this.live.textContent = say; if (f.until !== Infinity) this.ui.audio.ui(f.key.startsWith('embark') ? 'ui_ready' : 'ui_invite'); }
     const els = keep.map((k) => this.cards.find((c) => c.key === k.key)!.el); if (els.length !== this.box.childElementCount || els.some((e, i) => this.box.children[i] !== e)) this.box.replaceChildren(...els); this.ui.root.classList.toggle('noted', keep.length > 0); this.ui.root.classList.toggle('noted-2', keep.length > 1); this.tick(); clearInterval(this.timer); if (this.cards.some((c) => c.until !== Infinity)) this.timer = window.setInterval(() => this.tick(), 250);
   }
   private tick() { const now = serverNow(this.ui.app.social); let over = false; for (const c of this.cards) { if (c.until === Infinity) continue; const left = (c.until - now) / 1000; over ||= left <= 0; c.ring?.style.setProperty('--f', String(Math.max(0, Math.min(1, left / c.span)))); const sec = c.el.querySelector('.soc-sec'); if (sec) sec.textContent = String(secondsLeft(c.until, now)); } if (over) queueMicrotask(() => this.sync()); }

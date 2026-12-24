@@ -12,6 +12,7 @@ import type { World } from '../../sim/World';
 import type { Actor } from '../../contracts/sim';
 import { addShield, area, beam, blink, callMinions, fan, ringWave, shot } from '../../sim/ai/kit';
 import { navOf } from '../../sim/ai/nav';
+import { pace } from '../pace';
 
 type Opt = Partial<AbilityDef>;
 export const foe = (id: string, name: string, range: number, windup: number, cooldown: number, o: Opt = {}): AbilityDef => ({
@@ -112,7 +113,7 @@ reg(Abilities,
   foe('as_rally', 'Aschetanz', 12, 1.1, 16, { ...spell, element: 'fire', anim: 'shout', aim: 'self', tags: ['buff'], onActive: ({ w, a }) => { w.emit({ type: 'fx', fx: 'rally', x: a.x, z: a.z, r: 7.5, element: 'fire' }); for (const b of w.query(a.x, a.z, 7.5, (x) => x.team === a.team && x !== a)) { w.status(b, 'empower', 6, { src: a }); w.status(b, 'haste', 6, { src: a }); } } }),
   // ---------------------------------------------------------------- Eclipse-Akolyth
   foe('ea_orb', 'Finsterniskugel', 11, 0.8, 2.4, { ...spell, element: 'arcane', onActive: ({ w, a, aim, target }) => { shot(w, a, { look: 'eclipse_orb', element: 'arcane', dir: aim, speed: 6, dmg: 1, radius: 0.5, life: 3.2, homing: 1.3, targetId: target?.id, explode: { r: 1.6, dmg: 0.6 } }); } }),
-  foe('ea_beam', 'Eclipse-Strahl', 11, 1.05, 7, { element: 'arcane', anim: 'channel', unblockable: true, move: 0, turn: 1.3, recover: 0.8, tags: ['heavy'], hits: [{ at: 0, shape: { k: 'rect', l: 12, w: 1.3 }, damage: 1.6, heavy: true, knockback: 1, fx: 'eclipse_beam' }] }),
+  foe('ea_beam', 'Eclipse-Strahl', 11, 1.05, 7, { element: 'arcane', anim: 'channel', unblockable: true, move: 0, turn: 1.3, lock: () => pace().beamLock, recover: 0.8, tags: ['heavy'], hits: [{ at: 0, shape: { k: 'rect', l: 12, w: 1.3 }, damage: 1.6, heavy: true, knockback: 1, fx: 'eclipse_beam' }] }),
   foe('ea_blink', 'Faltschritt', 6, 0.45, 6, { ...spell, element: 'arcane', active: 0.1, recover: 0.25, tags: ['blink'], onActive: ({ w, a, target }) => { escapeBlink(w, a, target, 7, 'fold_step'); } }),
   foe('ea_rifts', 'Rissreihe', 12, 0.7, 10, { ...spell, element: 'shadow', anim: 'castGround', onActive: ({ w, a, aim }) => { for (let i = 0; i < 4; i++) { const d = 2.8 + i * 2.6; area(w, a, { x: a.x + Math.sin(aim) * d, z: a.z + Math.cos(aim) * d, shape: { k: 'circle', r: 1.5 }, look: 'rift', element: 'shadow', arm: 0.7 + i * 0.18, dmg: 1, status: [{ id: 'weaken', dur: 4 }] }); } } }),
 );

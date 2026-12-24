@@ -16,7 +16,7 @@ import { dropLevel } from '../sim/loot';
 import { DIFFICULTY } from '../sim/world/director';
 import { Regions } from '../sim/registry';
 import { COUNTER, type Cost, addCost, count, counter, grant, housemates, metaRng, newId } from './common';
-import { bookQuest, chapterView } from './chapters';
+import { bookQuest, keepNear, chapterView, chapterFor } from './chapters';
 import { bookClimb } from './climb';
 import { settleGoals } from './goals';
 import { restockMarket } from './hub';
@@ -77,6 +77,13 @@ function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: Excl
   if ((victory && !run.quest) || run.bossDown) return { boss, on: run.difficulty };
   return p.story.bosses[boss] === undefined && p.story.flags[`boss_${boss}`] ? { boss, on: 'wanderer' } : null; // das Flag nennt keinen Grad
 }
+/**
+ * Reist zum Boss nur mit: Im Bosskampf eines Kapitels steht das eigene noch nicht so weit, oder die freie Expedition stünde einem selbst noch nicht offen.
+ * Der Sieg gehört dann den anderen, sonst wäre das eigene Kapitel mit einem Lauf vorbei.
+ */
+export function visiting(p: ProfileSave, run: Pick<RunState, 'regionId' | 'difficulty' | 'quest'>): boolean {
+  const v = chapterView(p, run.regionId); if (!v || v.done) return false; return run.quest ? v.stage < v.stages.length : !canEnter(p, run.regionId, run.difficulty);
+}
 /** Verbucht einen Bosssieg. Der erste je Schwierigkeitsgrad bringt besondere Beute im Rahmen dessen, was dort auch sonst fällt. */
 function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: Exclude<BossId, MiniBossId>, on: DifficultyId): { bonus: Cost; item: ItemInstance } | null {
   const before = p.story.bosses[boss], d = level(on); if (before !== undefined && level(before) >= d) return null;
@@ -105,8 +112,9 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   // Gegenstände gehen nie verloren: Angelegtes gehört schon dem Charakter, alles übrige kommt ins Gepäck, wie die Reise auch endet.
   const claimed = new Set(loot.claimed), worn = loot.items.filter((i) => claimed.has(i.uid)), rescued = loot.items.filter((i) => !claimed.has(i.uid)).map((i) => ({ ...structuredClone(i), isNew: true }));
 
-  const fell = bossFell(p, run, victory), closed = chapterView(p, run.regionId)?.done ?? true;
-  if (fell) {
+  const fell = bossFell(p, run, victory), home = chapterFor(run), closed = chapterView(p, home)?.done ?? true;
+  if (fell && visiting(p, run)) { c.stats.bosses++; delete p.story.flags[`boss_${fell.boss}`]; } // Lohn und Zähler ja, der eigene Sieg samt besonderer Beute steht noch aus
+  else if (fell) {
     const first = creditBoss(p, c, run, fell.boss, fell.on); c.stats.bosses++;
     if (first) { Object.assign(kept, addCost(kept, first.bonus)); rescued.push(first.item); unlocked.push(`Erster Sieg auf ${DIFFICULTY_NAME[fell.on]}: besondere Beute`); }
     if (!pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); // im neuen Tempo erst nach der Erfahrung, sie zählt dort mit
@@ -128,8 +136,8 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   } else if (real && !lostHost) { c.stats.deaths++; count(p, failedKey); }
 
   const quest = real ? bookQuest(p, run, { lost: !victory && !lostHost, before: closed }) : null;
-  if (quest?.stageUp) unlocked.push(`Etappe geschafft: ${CHAPTERS[run.regionId]!.stages[run.quest!.stage]!.name}`);
-  const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))), xp = gainXp(p, c, xpGained); if (pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); if (real) restockMarket(p, c); // erst jetzt: passend zum neuen Level
+  if (quest?.stageUp) unlocked.push(`Etappe geschafft: ${CHAPTERS[home]!.stages[run.quest!.stage]!.name}`);
+  const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))), xp = gainXp(p, c, xpGained); keepNear(p, topHere(p)); if (pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); if (real) restockMarket(p, c); // erst jetzt: passend zum neuen Level
   for (const id of xp.learnable) { const l = learnables(c).find((x) => x.id === id)!; unlocked.push(l.archive > p.hub.buildings.archive ? `Neu ab Archiv Stufe ${l.archive}: ${l.name}` : `Im Archiv erlernbar: ${l.name}`); }
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');
   const goals = settleGoals(p, c); for (const g of goals) unlocked.push(`Ziel erreicht: ${g.name}`);

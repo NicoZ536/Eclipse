@@ -1,4 +1,5 @@
 /** Kapitel 3: Das Versunkene Heiligtum. Das Wasser muss weg, dann geht es die Treppe hinunter: an Maeras Bruder und dem Oberpriester vorbei zu Elins Heften, und die verraten, wie man zum Orakel kommt. */
+import { sanctumBack } from './back';
 import type { ChapterDef } from './types';
 
 const CAGE = { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' } as const;
@@ -157,6 +158,7 @@ export const sanctum: ChapterDef = {
       then: 'Schließt weitere Risse oder kehrt heim', won: 'Das Wasser wird wieder klar. Die Fische brauchen noch etwas länger.',
     },
   ],
+  back: sanctumBack,
   wish: { from: 1, quest: {
     id: 'sanctum_talla', kind: 'traces', by: 'talla', name: 'Tallas alte Schüler', what: 'Waffen', sites: ['s_schleuse', 's_fall', 's_tief'],
     why: 'Drei frühere Schüler von Talla sind im Heiligtum gestorben. Ihre Waffen liegen dort. Talla will sie im Hof aufhängen, damit keiner sie vergisst.',

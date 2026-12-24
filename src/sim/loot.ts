@@ -47,7 +47,7 @@ const scatter = (w: World, x: number, z: number, r: number) => { const a = w.rng
 const put = (w: World, p: Actor, x: number, z: number, r: number, o: Partial<Pickup> & Pick<Pickup, 'kind' | 'amount'>) => { const at = scatter(w, x, z, r); w.spawnPickup({ ...o, ownerId: p.id, x: at.x, z: at.z }); };
 
 /** Pechschutz: in Aufträgen kürzer als auf freier Expedition */
-function pityOf(w: World): { soft: number; hard: number } { if (!w.state.spec.quest) return pace().pity; const { pity, stretch } = pace().quest, k = stretch[w.state.spec.regionId] ?? 1; return { soft: pity.soft * k, hard: pity.hard * k }; }
+function pityOf(w: World): { soft: number; hard: number } { if (!w.state.spec.quest) return pace().pity; const { pity, stretch } = pace().quest, { regionId, quest } = w.state.spec, k = stretch[quest.chapter ?? regionId] ?? 1; return { soft: pity.soft * k, hard: pity.hard * k }; }
 /** Würfelt einen Gegenstand für einen Spieler (Klasse, Glück, Pechschutz) – ohne ihn abzulegen. */
 export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; level?: number; at?: Source[]; slot?: ItemSlotType; /** gezielt für diesen Helden */ fit?: boolean } = {}) {
   const setup = p.setup!, pity = (w.mem.pity ??= {}) as Record<number, number>, n = (pity[p.id] ??= setup.pity ?? 0), itemLevel = dropLevel(o.level ?? areaLevel(w), p.level);
@@ -64,7 +64,7 @@ function rollTable(w: World, p: Actor, t: Table, x: number, z: number, level: nu
   const growth = reward ** 0.6, wealth = 1 + (level - 1) * 0.05, matter = 1 + (level - 1) * 0.03, fine = reward ** 0.4, more = 1 + fv(p, 'find_matter') / 100;
   res('gold', t.gold, t.goldChance, wealth * growth * (1 + (p.setup.goldFind ?? 0) + fv(p, 'find_gold') / 100)); res('essence', t.essence, t.essenceChance, matter * growth * more);
   res('shards', t.shards, t.shardChance, fine); if (regional) res(regional, t.regional, t.regionalChance, fine * more);
-  for (const [i, chance] of t.items.entries()) if (rng.chance(chance * find)) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level, at, ...(aim ? { fit: true } : {}), ...(aim && !i ? { slot: aim, min: level >= AIM_LEGEND && w.state.spec.quest?.step === 'story' ? 'legendary' : level >= AIM_EPIC ? 'epic' : t.min } : {}) }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
+  for (const [i, chance] of t.items.entries()) if (rng.chance(chance * find * (w.state.spec.quest && (chance < 1 || t === TABLES.elite) ? pace().quest.items : 1))) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level, at, ...(aim ? { fit: true } : {}), ...(aim && !i ? { slot: aim, min: level >= AIM_LEGEND && w.state.spec.quest?.step === 'story' ? 'legendary' : level >= AIM_EPIC ? 'epic' : t.min } : {}) }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
   if (rng.chance(p.hp < p.stats.maxHp * 0.4 ? t.health * 2 * find : t.health * find)) put(w, p, x, z, spread, { kind: 'health', amount: 0.12 });
   if (rng.chance(t.potion * find)) put(w, p, x, z, spread, { kind: 'potion', amount: 1 });
 }

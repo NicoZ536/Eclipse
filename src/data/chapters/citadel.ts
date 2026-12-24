@@ -2,6 +2,7 @@
  * Kapitel 5: Die Zitadelle der Eclipse. Erst durch das Tor, dann herausfinden, wo die Kette hängt und wer den Schlüssel hat, dann die Winden im
  * Nordturm anhalten, damit die Kette locker wird. Erst danach fallen die Anker, und nur noch das Herz der Eclipse hält die Sonne fest.
  */
+import { citadelBack } from './back';
 import type { ChapterDef } from './types';
 
 export const citadel: ChapterDef = {
@@ -115,7 +116,7 @@ export const citadel: ChapterDef = {
       id: 'cit_dark', kind: 'dark', by: 'veyra', name: 'Die dunkelste Stunde', what: 'Risse', sites: ['z_hallen', 'z_turm', 'z_sued'],
       why: 'In der Zitadelle sind drei Risse offen, und gestern stand ein Schattenjäger vor dem Hoftor. Schließt wenigstens einen, bittet Reesa.',
       mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
-      goal: 'Schließt einen Riss', found: ['Der erste Riss ist zu. Damit ist der Auftrag erfüllt.', 'Der zweite Riss ist zu. Hinter dem letzten wird es richtig gefährlich!', 'Alle drei Risse sind zu!'],
+      goal: 'Schließt einen Riss', found: ['Der erste Riss ist zu. Zwei sind noch offen.', 'Der zweite Riss ist zu. Hinter dem letzten wird es richtig gefährlich!', 'Alle drei Risse sind zu!'],
       then: 'Kehrt heim oder schließt weitere Risse', won: 'Alle Risse sind zu. Vor dem Hoftor bleibt es heute Nacht ruhig.',
     },
     {
@@ -158,6 +159,7 @@ export const citadel: ChapterDef = {
       won: 'Der Schleicher ist besiegt. Corvin schaut trotzdem noch einmal nach.',
     },
   ],
+  back: citadelBack,
   wish: {
     from: 1,
     quest: {
