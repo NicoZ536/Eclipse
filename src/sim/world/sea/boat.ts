@@ -11,7 +11,7 @@ import type { World } from '../../World';
 /** Halbe Breite des Rumpfs */ export const HULL = 1.5;
 /** Tempo in m/s, Beschleunigung, Auslaufen je Sekunde, Drehung in rad/s */ const TOP = 7.4, PUSH = 6.5, DRAG = 0.55, TURN = 1.9;
 /** Zuschlag, wenn alle in dieselbe Richtung ziehen, je weiterem Ruderer */ const TOGETHER = 0.085;
-/** Aufprall: ab diesem Tempo kostet er Planken, so viele je m/s, Pause danach */ const HARD = 2.2, COST = 4.2, NUMB = 0.8;
+/** Aufprall: ab diesem Tempo kostet er Planken, so viele je m/s, Pause danach */ const HARD = 2.6, COST = 3, NUMB = 0.9;
 /** Sitze: rechts, vorn */ const SEATS: [number, number][] = [[-0.55, 0.7], [0.55, 0.7], [-0.55, -0.65], [0.55, -0.65], [0, -1.7], [0, 1.7]];
 
 export const aboard = (a: Actor): boolean => { const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === 'aboard') return true; return false; };
@@ -26,10 +26,10 @@ export function waterOf(map: LevelMap): Water {
 }
 /** Schiebt den Rumpf von Ufer, Bänken und Felsen weg. */
 export function float(map: LevelMap, flood: boolean, x: number, z: number, r = HULL): { x: number; z: number; hit: boolean } {
-  const v = waterOf(map); let hit = false; const dry = (cx: number, cz: number) => { if (cx < 1 || cz < 1 || cx >= v.w - 1 || cz >= v.h - 1) return true; const c = v.cell[cz * v.w + cx]; return c === 0 || (c === 2 && !flood); };
+  const v = waterOf(map), X = clamp(x, r + 1, v.w - r - 1), Z = clamp(z, r + 1, v.h - r - 1); let hit = X !== x || Z !== z; x = X; z = Z; const dry = (cx: number, cz: number) => { if (cx < 1 || cz < 1 || cx >= v.w - 1 || cz >= v.h - 1) return true; const c = v.cell[cz * v.w + cx]; return c === 0 || (c === 2 && !flood); };
   for (let it = 0; it < 4; it++) {
-    const ox = x, oz = z;
-    for (let cz = Math.floor(z - r); cz <= Math.floor(z + r); cz++) for (let cx = Math.floor(x - r); cx <= Math.floor(x + r); cx++) { if (!dry(cx, cz)) continue; const nx = clamp(x, cx, cx + 1), nz = clamp(z, cz, cz + 1), dx = x - nx, dz = z - nz, d = hypot(dx, dz); if (d >= r || d < 1e-5) continue; hit = true; x = nx + (dx / d) * r; z = nz + (dz / d) * r; }
+    const ox = x, oz = z, x1 = Math.floor(x + r), z1 = Math.floor(z + r), x0 = Math.floor(x - r);
+    for (let cz = Math.floor(z - r); cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) { if (!dry(cx, cz)) continue; const nx = clamp(x, cx, cx + 1), nz = clamp(z, cz, cz + 1), dx = x - nx, dz = z - nz, d = hypot(dx, dz); if (d >= r || d < 1e-5) continue; hit = true; x = nx + (dx / d) * r; z = nz + (dz / d) * r; }
     for (const b of v.rocks) { const dx = x - b.x, dz = z - b.z, rr = r + b.r; if (Math.abs(dx) > rr || Math.abs(dz) > rr) continue; const d = hypot(dx, dz) || 1e-4; if (d < rr) { hit = true; x = b.x + (dx / d) * rr; z = b.z + (dz / d) * rr; } }
     if (x === ox && z === oz) break;
   }

@@ -17,9 +17,10 @@ import { current, startTide, updateTide } from './tide';
 export { aboard } from './boat';
 export const isSea = (w: World) => !!w.map.sea;
 /** Feuer, die Runas Wacht öffnen */ export const NEED = 2;
+/** An jedem Anleger wird geflickt: so viele Planken */ const PATCH = 30;
 /** So nah muss das Boot am Liegeplatz sein */ const REACH = 6.5;
 /** Strudel: Halbmesser, Sog in m/s, Planken je Sekunde in der Mitte */ const POOL = { r: 9, pull: 3.4, eye: 2.4, cost: 9 };
-/** Auftauchender Rücken: Ankündigung, Halbmesser, Planken */ const BACK = { warn: 2.2, r: 3.4, cost: 22 };
+/** Auftauchender Rücken: Ankündigung, Halbmesser, Planken */ const BACK = { warn: 2.2, r: 3.4, cost: 18 };
 
 const landings = (w: World) => w.state.interactables.filter((i) => i.kind === 'landing');
 const near = (w: World, b: Interactable) => landings(w).find((l) => { const q = w.map.sea!.landings[l.data.n as number]!; return dist(b.x, b.z, q.bx, q.bz) < REACH; });
@@ -53,7 +54,7 @@ export function updateSea(w: World, dt: number) {
   }
   sunk = row(w, b, dt, sea.flood, drift) === 'sunk' || sunk; if (sunk) { lostAtSea(w, b); return; }
   // Weit draußen taucht unter dem Kurs ein Rücken auf: Wer den Schatten sieht, rudert daran vorbei
-  if ((w.mem.backT = (w.mem.backT ?? w.rng.range(9, 14)) - dt) <= 0) { w.mem.backT = w.rng.range(8, 14); if (!near(w, b) && (b.data.v as number) > 2) { const lead = BACK.warn * (b.data.v as number) * 0.8, x = b.x + Math.sin(b.rot) * lead + w.rng.range(-1.5, 1.5), z = b.z + Math.cos(b.rot) * lead + w.rng.range(-1.5, 1.5); if (!float(w.map, sea.flood, x, z, 3).hit) w.spawnZone({ look: 'sea_back', element: 'physical', team: 'foes', ownerId: 0, x, z, rot: w.rng.range(0, TAU), shape: { k: 'circle', r: BACK.r }, arm: BACK.warn, life: 1.4, tags: ['telegraph'] }); } }
+  if ((w.mem.backT = (w.mem.backT ?? w.rng.range(10, 16)) - dt) <= 0) { w.mem.backT = w.rng.range(10, 17); if (!near(w, b) && (b.data.v as number) > 2) { const lead = BACK.warn * (b.data.v as number) * 0.8, x = b.x + Math.sin(b.rot) * lead + w.rng.range(-1.5, 1.5), z = b.z + Math.cos(b.rot) * lead + w.rng.range(-1.5, 1.5); if (!float(w.map, sea.flood, x, z, 3).hit) w.spawnZone({ look: 'sea_back', element: 'physical', team: 'foes', ownerId: 0, x, z, rot: w.rng.range(0, TAU), shape: { k: 'circle', r: BACK.r }, arm: BACK.warn, life: 1.4, tags: ['telegraph'] }); } }
   for (const i of w.state.interactables) if (i.kind === 'flotsam' && i.state === 0 && dist(i.x, i.z, b.x, b.z) < 2.6) salvage(w, i);
   mark(w);
 }
@@ -90,7 +91,7 @@ InteractableHandlers.add('landing', {
   canUse: (w) => boatOf(w)?.state === 1,
   use(w, i, by: Actor) {
     const b = boatOf(w); if (!b || near(w, b) !== i) return; if (sealed(w, i.data.isle)) { w.toast(by.id, `Der Nebel ist zu dicht zum Anlegen. Zündet zuerst ${NEED - w.state.run.sea!.lit.length > 1 ? 'zwei Signalfeuer' : 'noch ein Signalfeuer'} an.`, 'info'); return; }
-    const n = i.data.n as number, l = w.map.sea!.landings[n]!; b.x = l.bx; b.z = l.bz; b.rot = l.rot; b.data = { ...b.data, at: n }; b.prompt = 'Alle ins Boot'; w.mem.lastPort = n; ashore(w, b, l); w.emit({ type: 'fx', fx: 'boat_lands', x: l.bx, z: l.bz, r: 3, element: 'physical' }); storyAll(w, `isle_${i.data.isle}`);
+    const n = i.data.n as number, l = w.map.sea!.landings[n]!; b.x = l.bx; b.z = l.bz; b.rot = l.rot; b.data = { ...b.data, at: n, hull: Math.min(100, (b.data.hull as number) + PATCH) }; b.prompt = 'Alle ins Boot'; w.mem.lastPort = n; ashore(w, b, l); w.emit({ type: 'fx', fx: 'boat_lands', x: l.bx, z: l.bz, r: 3, element: 'physical' }); storyAll(w, `isle_${i.data.isle}`);
   },
 });
 InteractableHandlers.add('flotsam', { canUse: () => false, use() {} });

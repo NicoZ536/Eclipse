@@ -93,7 +93,8 @@ export function generateSea(spec: MapSpec): LevelMap {
     for (const r of plan.rooms) map.rooms.push({ id: r.id + ids, type: r.type, x: r.x + dx, z: r.z + dz, r: r.r, name: r.name, links: r.links.map((l) => l + ids), depth: r.depth, tags: [...r.tags, ...(r.lock ? ['lock'] : []), ...(r.slot === 'key' ? ['key'] : [])] });
     map.props.push(...c.props.map(move)); map.lights.push(...c.lights.map(move)); map.gates.push(...c.gates.map((g) => ({ ...move(g), roomId: g.roomId === undefined ? undefined : g.roomId + ids })));
     map.interactables.push(...c.interactables.map((i): Omit<Interactable, 'id' | 'progress'> => ({ ...move(i), roomId: i.roomId < 0 ? -1 : i.roomId + ids, data: { ...i.data, ...(i.data.gate === undefined ? {} : { gate: i.data.gate + gates }) } })));
-    const { x, z, a } = s.landing, l = { isle: id, x: x + dx, z: z + dz, bx: x + dx + Math.sin(a) * BERTH, bz: z + dz + Math.cos(a) * BERTH, rot: a + Math.PI / 2 }; sea.landings.push(l);
+    const { x, z, a } = s.landing, l = { isle: id, x: x + dx, z: z + dz, bx: x + dx + Math.sin(a) * BERTH, bz: z + dz + Math.cos(a) * BERTH, rot: a + Math.PI / 2 }; sea.landings.push(l); jetty(map, l, map.rooms[ids]!);
+    for (let k = 0; k < 8 && !afloat(map, l.bx, l.bz); k++) { l.bx += Math.sin(a) * 0.4; l.bz += Math.cos(a) * 0.4; }
     map.interactables.push({ kind: 'landing', x: l.x, z: l.z, rot: a, radius: 1.2, state: 0, prompt: '', hold: 0, roomId: ids + plan.start.id, data: { isle: id, n: sea.landings.length - 1 } });
   };
   put('pier', pier(rng)); for (const id of ISLE_IDS) put(id, island(id, rng.fork(ISLE_IDS.indexOf(id) + 11), id === 'watch' ? 3 : order.indexOf(id)));
@@ -106,11 +107,21 @@ export function generateSea(spec: MapSpec): LevelMap {
   return map;
 }
 
+/** Hat der Rumpf hier rundum Wasser? */
+const afloat = (map: LevelMap, x: number, z: number) => { for (let cz = Math.floor(z - 1.7); cz <= z + 1.7; cz++) for (let cx = Math.floor(x - 1.7); cx <= x + 1.7; cx++) if (map.fill[cz * map.w + cx] !== SOLID.water && hypot(Math.max(cx, Math.min(x, cx + 1)) - x, Math.max(cz, Math.min(z, cz + 1)) - z) < 1.6) return false; return true; };
+/** Bohlen vom ersten Raum bis ans Wasser: Am Anleger kann immer die ganze Gruppe stehen. */
+function jetty(map: LevelMap, l: { x: number; z: number; bx: number; bz: number }, r: MapRoom) {
+  const ux = (l.bx - l.x) / BERTH, uz = (l.bz - l.z) / BERTH;
+  const d = dist(l.x, l.z, r.x, r.z), n = Math.ceil(d); for (let k = 0; k <= n; k++) { const cx = l.x + ((r.x - l.x) * k) / n, cz = l.z + ((r.z - l.z) * k) / n; if (k > 2 && d - k < r.r * 0.6) break;
+    for (let z = Math.floor(cz - 2); z <= cz + 2; z++) for (let x = Math.floor(cx - 2); x <= cx + 2; x++) { const i = z * map.w + x; if (map.solid[i] && hypot(x + 0.5 - cx, z + 0.5 - cz) < 1.8 && (x + 0.5 - l.x) * ux + (z + 0.5 - l.z) * uz < 0.8) { map.solid[i] = 0; map.fill[i] = SOLID.none; map.ground[i] = GROUND.wood; } } }
+  map.props = map.props.filter((o) => o.collide <= 0 || hypot(o.x - l.x, o.z - l.z) > o.collide + 1.5);
+}
+
 /** Sandbank zwischen zwei Inseln: ein Weg durchs Wasser, an beiden Enden von der Flut gesperrt */
 function bar(map: LevelMap, sea: SeaMap, from: IsleId, to: IsleId) {
   const on = (id: IsleId) => map.rooms.filter((r) => isleOf(r) === id && r.type !== 'boss' && !r.tags.includes('lock') && r.type !== 'elite'); let a!: MapRoom, b!: MapRoom, best = Infinity;
-  for (const p of on(from)) for (const q of on(to)) { const d = dist(p.x, p.z, q.x, q.z); if (d < best) { best = d; a = p; b = q; } }
-  const n = Math.ceil(best), dx = (b.x - a.x) / n, dz = (b.z - a.z) / n, half = 2.2, solid = (i: number) => { const x = a.x + dx * i, z = a.z + dz * i; return map.solid[Math.floor(z) * map.w + Math.floor(x)] === 1; };
+  for (const p of on(from)) for (const q of on(to)) { const d = dist(p.x, p.z, q.x, q.z), foul = sea.landings.some((l) => { const t = Math.max(0, Math.min(1, ((l.bx - p.x) * (q.x - p.x) + (l.bz - p.z) * (q.z - p.z)) / (d * d))); return dist(l.bx, l.bz, p.x + (q.x - p.x) * t, p.z + (q.z - p.z) * t) < 11; }); if (!foul && d < best) { best = d; a = p; b = q; } }
+  if (!a) return; const n = Math.ceil(best), dx = (b.x - a.x) / n, dz = (b.z - a.z) / n, half = 2.2, solid = (i: number) => { const x = a.x + dx * i, z = a.z + dz * i; return map.solid[Math.floor(z) * map.w + Math.floor(x)] === 1; };
   let i0 = 0, i1 = n; while (i0 < n && !solid(i0)) i0++; while (i1 > 0 && !solid(i1)) i1--; if (i0 >= i1) return;
   const len = hypot(dx, dz), ux = -dz / len, uz = dx / len;
   for (let i = i0 - 2; i <= i1 + 2; i++) { const bend = Math.sin(((i - i0) / Math.max(1, i1 - i0)) * Math.PI) * 5, cx = a.x + dx * i + ux * bend, cz = a.z + dz * i + uz * bend;
@@ -120,16 +131,27 @@ function bar(map: LevelMap, sea: SeaMap, from: IsleId, to: IsleId) {
   for (const g of [p, q]) map.gates.push({ x: g.x, z: g.z, rot, len: half * 2 + 5, closed: true, look: 'tide' });
 }
 
+/** Prüft auf grobem Raster, ob ein Boot mit Abstand zu allem jeden Anleger erreicht. */
+function fairway(map: LevelMap, L: SeaMap['landings']) {
+  const S = 2, W = Math.floor(map.w / S), H = Math.floor(map.h / S), base = new Uint8Array(W * H), ROOM = 3.7; const wet = (x: number, z: number) => x > 1 && z > 1 && x < map.w - 1 && z < map.h - 1 && map.solid[Math.floor(z) * map.w + Math.floor(x)] === 1 && map.fill[Math.floor(z) * map.w + Math.floor(x)] === SOLID.water;
+  for (let z = 1; z < H - 1; z++) for (let x = 1; x < W - 1; x++) { let ok = 1; for (let k = 0; k < 12 && ok; k++) for (const d of [ROOM * 0.5, ROOM]) if (!wet(x * S + Math.sin((k / 12) * TAU) * d, z * S + Math.cos((k / 12) * TAU) * d)) ok = 0; base[z * W + x] = ok || L.some((l) => dist(l.bx, l.bz, x * S, z * S) < 6 && wet(x * S, z * S)) ? 1 : 0; }
+  return (stones: (Pt & { r: number })[]): boolean => {
+    const free = base.slice(); for (const s of stones) { const R = ROOM + s.r; for (let z = Math.floor((s.z - R) / S); z <= (s.z + R) / S; z++) for (let x = Math.floor((s.x - R) / S); x <= (s.x + R) / S; x++) if (dist(x * S, z * S, s.x, s.z) < R) free[z * W + x] = 0; }
+    const at = (l: { bx: number; bz: number }) => Math.round(l.bz / S) * W + Math.round(l.bx / S), q = [at(L[0]!)]; free[q[0]!] = 2; for (let k = 0; k < q.length; k++) for (const d of [1, -1, W, -W]) if (free[q[k]! + d] === 1) { free[q[k]! + d] = 2; q.push(q[k]! + d); } return L.every((l) => free[at(l)] === 2);
+  };
+}
 /** Felsen im Wasser säumen die kurzen Fahrrinnen; der weite Bogen außen herum bleibt frei. Treibgut lockt auf den kurzen Weg. */
 function reefs(map: LevelMap, sea: SeaMap, rng: Rng) {
   const L = sea.landings, wet = (x: number, z: number, r: number) => { for (let k = 0; k < 12; k++) for (const d of [r, r * 0.5]) { const a = (k / 12) * TAU, X = Math.floor(x + Math.sin(a) * d), Z = Math.floor(z + Math.cos(a) * d); if (X < 3 || Z < 3 || X >= map.w - 3 || Z >= map.h - 3 || !map.solid[Z * map.w + X] || map.fill[Z * map.w + X] !== SOLID.water) return false; } return true; };
-  const stones: Pt[] = []; let loot = 0;
+  const stones: (Pt & { r: number })[] = [], quiet = fairway(map, L); let loot = 0;
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
-    const a = { x: L[i]!.bx, z: L[i]!.bz }, b = { x: L[j]!.bx, z: L[j]!.bz }, d = dist(a.x, a.z, b.x, b.z); if (d > 130) continue; const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d;
-    for (let s = 14; s < d - 12; s += 8.5) for (const o of [-1, 1]) {
-      const off = o * rng.range(3.6, 9), x = a.x + ux * s - uz * off, z = a.z + uz * s + ux * off; if (!wet(x, z, 3) || stones.some((q) => dist(q.x, q.z, x, z) < 6.4) || L.some((q) => dist(q.bx, q.bz, x, z) < 10)) continue;
-      stones.push({ x, z }); const scale = rng.range(0.8, 1.3); map.props.push({ kind: 'sea_stack', x, z, rot: rng.range(0, TAU), scale, variant: rng.int(0, 3), collide: 1.5 * scale });
+    const a = { x: L[i]!.bx, z: L[i]!.bz }, b = { x: L[j]!.bx, z: L[j]!.bz }, d = dist(a.x, a.z, b.x, b.z); if (d > 120) continue; const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d, set: typeof stones = [];
+    for (let s = 15; s < d - 13; s += 10) for (const o of [-1, 1]) {
+      const off = o * rng.range(4.4, 9), x = a.x + ux * s - uz * off, z = a.z + uz * s + ux * off, r = 1.5 * rng.range(0.8, 1.3); if (!wet(x, z, 3) || [...stones, ...set].some((q) => dist(q.x, q.z, x, z) < 8) || L.some((q) => dist(q.bx, q.bz, x, z) < 11)) continue; set.push({ x, z, r });
     }
+    // Eine ruhige Rinne um alle Inseln bleibt immer offen: Wo die Felsen sie schließen, stehen weniger.
+    const keep = [set, set.filter((_, k) => k % 2), set.filter((_, k) => k % 3 === 0)].find((l) => quiet([...stones, ...l])) ?? []; stones.push(...keep);
+    for (const { x, z, r } of keep) map.props.push({ kind: 'sea_stack', x, z, rot: rng.range(0, TAU), scale: r / 1.5, variant: rng.int(0, 3), collide: r });
     for (let s = 20; s < d - 16 && loot < 14; s += 22) { const x = a.x + ux * s + rng.range(-2, 2), z = a.z + uz * s + rng.range(-2, 2); if (!wet(x, z, 1.4) || stones.some((q) => dist(q.x, q.z, x, z) < 3.4)) continue; loot++; map.interactables.push({ kind: 'flotsam', x, z, rot: rng.range(0, TAU), radius: 0.8, state: 0, prompt: '', hold: 0, roomId: -1, data: { look: rng.int(0, 2) } }); }
   }
 }

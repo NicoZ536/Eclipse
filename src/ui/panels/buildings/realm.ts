@@ -1,6 +1,6 @@
 /** Reisekarte: Meer, Land, Gebiete und Wege. Zwei Anordnungen (quer/hoch), Gebiete als gesetzte Vignetten auf eigenem Boden. */
 import type { RegionId } from '../../../contracts/ids';
-import { FROST_READY } from '../../../data/stages';
+import { FROST_READY, SEA_READY } from '../../../data/stages';
 import { crossings, hill, INK, noise, oval, pathOf, pine, Plate, ripples, smooth, type Pt } from './engrave';
 import { vignette } from './vignettes';
 
@@ -36,16 +36,19 @@ const TALL_CORE: Core = {
 };
 /** Neues Land am Rand für ein Nebengebiet: Alles andere rückt um `dx`/`dy`, das Blatt wächst um `dw`/`dh`, zwischen den genannten Küstenpunkten entsteht ein Kap (Ortsangaben schon im neuen Blatt). Ausgeschaltet bleibt das Blatt, wie es ist. */
 type Spot = [number, number, number];
-interface Annex { on: boolean; dx?: number; dy?: number; dw?: number; dh?: number; after: number; until: number; cape: Pt[]; at: Place; via: Pt[]; land: [number, number, number, number]; hills: Spot[]; trees: Spot[]; compass?: Pt; isles?: Spot[] }
+interface Annex { on: boolean; dx?: number; dy?: number; dw?: number; dh?: number; after: number; until: number; cape: Pt[]; at: Place; via: Pt[]; /** fehlt, wenn der Ort im Wasser liegt */ land?: [number, number, number, number]; hills?: Spot[]; trees?: Spot[]; compass?: Pt; isles?: Spot[] }
 function annex(l: Core, r: RegionId, n: Annex): Core {
   if (!n.on) return { ...l, places: { ...l.places, [r]: { x: 0, y: 0, k: 1 } } }; const { dx = 0, dy = 0, dw = 0, dh = 0 } = n;
   const pt = ([x, y]: Pt): Pt => [x + dx, y + dy], tri = ([x, y, q]: Spot): Spot => [x + dx, y + dy, q], each = <T, R>(o: Partial<Record<RegionId, T>>, f: (t: T) => R) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v as T)])) as Record<RegionId, R>;
   return { ...l, w: l.w + dw, h: l.h + dh, coast: [...l.coast.slice(0, n.after).map(pt), ...n.cape, ...l.coast.slice(n.until).map(pt)], places: { ...each<Place, Place>(l.places, (p) => ({ ...p, x: p.x + dx, y: p.y + dy })), [r]: n.at }, via: { ...each<Pt[], Pt[]>(l.via, (v) => v.map(pt)), [r]: n.via },
-    lands: { ...each<[number, number, number, number], [number, number, number, number]>(l.lands, ([x, y, a, b]) => [x + dx, y + dy, a, b]), [r]: n.land }, hills: [...l.hills.map(tri), ...n.hills], trees: [...l.trees.map(tri), ...n.trees], compass: n.compass ?? pt(l.compass), ship: pt(l.ship), river: l.river.map(pt), isles: [...l.isles.map(tri), ...(n.isles ?? [])], sun: tri(l.sun) };
+    lands: { ...each<[number, number, number, number], [number, number, number, number]>(l.lands, ([x, y, a, b]) => [x + dx, y + dy, a, b]), ...(n.land ? { [r]: n.land } : {}) }, hills: [...l.hills.map(tri), ...(n.hills ?? [])], trees: [...l.trees.map(tri), ...(n.trees ?? [])], compass: n.compass ?? pt(l.compass), ship: pt(l.ship), river: l.river.map(pt), isles: [...l.isles.map(tri), ...(n.isles ?? [])], sun: tri(l.sun) };
 }
+/** Nebelmeer: eigenes Wasser vor der Küste der Zuflucht. Die Küste bleibt, wie sie ist. */
+const SEA_WIDE = { on: SEA_READY, dx: 236, dw: 236, after: 0, until: 0, cape: [], at: { x: 138, y: 540, k: 1 }, via: [[330, 640], [272, 596]] as Pt[], isles: [[40, 330, 11], [84, 300, 15], [60, 690, 12]] as Spot[] };
+const SEA_TALL = { on: SEA_READY, dh: 210, after: 0, until: 0, cape: [], at: { x: 356, y: 1192, k: 1 }, via: [[176, 1000], [222, 1110]] as Pt[], isles: [[70, 1130, 13], [104, 1196, 10], [540, 1080, 12]] as Spot[] };
 /** Frostkrone im Norden. Weitere Nebengebiete: annex(…) außen herum legen */
-export const WIDE = annex(WIDE_CORE, 'frostcrown', { on: FROST_READY, dy: 134, dh: 134, after: 7, until: 10, cape: [[584, 150], [600, 70], [690, 30], [800, 34], [882, 84], [930, 150]], at: { x: 736, y: 152, k: 0.8 }, via: [[934, 262], [900, 166]], land: [738, 124, 124, 84], hills: [[628, 134, 30], [650, 144, 38]], trees: [[846, 112, 20], [862, 122, 24], [600, 206, 20]] }) as RealmLayout;
-export const TALL = annex(TALL_CORE, 'frostcrown', { on: FROST_READY, dy: 130, dh: 130, after: 9, until: 11, cape: [[212, 200], [206, 96], [270, 40], [380, 28], [470, 60], [540, 132]], at: { x: 338, y: 160, k: 0.84 }, via: [[540, 300], [506, 196]], land: [340, 130, 122, 88], hills: [[236, 176, 26], [254, 186, 32]], trees: [[452, 122, 20], [466, 132, 24]] }) as RealmLayout;
+export const WIDE = annex(annex(WIDE_CORE, 'frostcrown', { on: FROST_READY, dy: 134, dh: 134, after: 7, until: 10, cape: [[584, 150], [600, 70], [690, 30], [800, 34], [882, 84], [930, 150]], at: { x: 736, y: 152, k: 0.8 }, via: [[934, 262], [900, 166]], land: [738, 124, 124, 84], hills: [[628, 134, 30], [650, 144, 38]], trees: [[846, 112, 20], [862, 122, 24], [600, 206, 20]] }), 'mistsea', SEA_WIDE) as RealmLayout;
+export const TALL = annex(annex(TALL_CORE, 'frostcrown', { on: FROST_READY, dy: 130, dh: 130, after: 9, until: 11, cape: [[212, 200], [206, 96], [270, 40], [380, 28], [470, 60], [540, 132]], at: { x: 338, y: 160, k: 0.84 }, via: [[540, 300], [506, 196]], land: [340, 130, 122, 88], hills: [[236, 176, 26], [254, 186, 32]], trees: [[452, 122, 20], [466, 132, 24]] }), 'mistsea', SEA_TALL) as RealmLayout;
 /** gealtertes Land im nächtlichen Meer; die Fläche hinter der Karte nimmt dieselbe Farbe an (`.rm-view`) */
 export const LAND = '#c4b48b', SEA = '#2b4050';
 const SHOAL = ['#33505e', '#40636e', '#557d82'], PALE = '#d9caa0', GOLD = '#f0bd5a';
@@ -53,7 +56,7 @@ const SHOAL = ['#33505e', '#40636e', '#557d82'], PALE = '#d9caa0', GOLD = '#f0bd
 const SOIL: Partial<Record<RegionId, [string, string]>> = { woods: ['#aeab76', '#929a68'], valtheris: ['#bba99a', '#ab99a0'], sanctum: ['#a3b297', '#7fa8a0'], ashlands: ['#b99470', '#a57760'], citadel: ['#aa99a0', '#9584a6'], frostcrown: ['#b4bcc0', '#ccd5da'] };
 export const ROUTE: RegionId[] = ['hub', 'woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 /** Nebengebiete: Der Weg dorthin zweigt vom genannten Ort ab */
-export const BRANCH: Partial<Record<RegionId, RegionId>> = FROST_READY ? { frostcrown: 'citadel' } : {};
+export const BRANCH: Partial<Record<RegionId, RegionId>> = { ...(FROST_READY ? { frostcrown: 'citadel' as const } : {}), ...(SEA_READY ? { mistsea: 'hub' as const } : {}) };
 /** alles, was auf der Karte steht; Nebengebiete zuletzt */
 export const PLACES: RegionId[] = [...ROUTE, ...(Object.keys(BRANCH) as RegionId[])];
 /** Ort davor */
