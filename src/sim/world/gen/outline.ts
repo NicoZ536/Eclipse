@@ -1,7 +1,7 @@
 /** Umrisse der gezeichneten Modelle für den Kartenbau: Raster von 20 cm mit sechs Höhenstufen (data/outlines, erzeugt aus den Modellen). */
 import type { Interactable, PropPlacement } from '../../../contracts/sim';
 import { hypot } from '../../../core/math';
-import { OUTLINES, THINGS, type Outline } from '../../../data/outlines';
+import { FINE, OUTLINES, THINGS, type Outline } from '../../../data/outlines';
 import { crowns, mingles } from './mingle';
 
 /** Kante einer Zelle in Metern */ export const SIZE = 0.2;
@@ -10,7 +10,7 @@ import { crowns, mingles } from './mingle';
 
 export interface Shape { /** Mitten der belegten Zellen */ xs: Float32Array; zs: Float32Array; bits: Uint8Array; /** dasselbe als Raster */ x0: number; z0: number; w: number; h: number; grid: Uint8Array; reach: number; /** Fläche in Bodennähe, m² */ foot: number }
 /** Ein Umriss an seinem Platz */
-export interface Spot { kind: string; x: number; z: number; rot: number; scale: number; shape: Shape; /** gehört zum Kartenrand */ edge?: boolean; /** Objekt zum Benutzen: Daran wächst und weht nichts */ thing?: boolean }
+export interface Spot { kind: string; x: number; z: number; rot: number; scale: number; /** eigene Höhenstreckung */ sy?: number; /** Standhöhe */ y?: number; /** steht im Rand, wo der Boden abfallen kann */ sag?: boolean; shape: Shape; /** gehört zum Kartenrand */ edge?: boolean; /** Objekt zum Benutzen: Daran wächst und weht nichts */ thing?: boolean }
 
 const CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const shapes = new Map<Outline, Shape>();
@@ -50,8 +50,8 @@ export function thingSpot(i: Pick<Interactable, 'kind' | 'data' | 'x' | 'z' | 'r
   // Der Käfig dreht seine Lücke zur Kamera, gleich wie er steht
   return o ? { kind: i.kind, x: i.x, z: i.z, rot: k === 'quest_cage' ? Math.PI / 4 : i.rot, scale, shape: decode(o), thing: true } : null;
 }
-export function shapeOf(kind: string, variant: number): Shape | null { const l = OUTLINES[kind]; return l?.length ? decode(l[((variant % l.length) + l.length) % l.length]!) : null; }
-export function propSpot(p: Pick<PropPlacement, 'kind' | 'variant' | 'x' | 'z' | 'rot' | 'scale'>): Spot | null { const shape = shapeOf(p.kind, p.variant); return shape && { kind: p.kind, x: p.x, z: p.z, rot: p.rot, scale: p.scale, shape }; }
+export function shapeOf(kind: string, variant: number, /** mit Zweigen und Streben, für die Nachlese */ fine = false): Shape | null { const l = (fine && FINE[kind]) || OUTLINES[kind]; return l?.length ? decode(l[((variant % l.length) + l.length) % l.length]!) : null; }
+export function propSpot(p: Pick<PropPlacement, 'kind' | 'variant' | 'x' | 'z' | 'rot' | 'scale'>, fine = false): Spot | null { const shape = shapeOf(p.kind, p.variant, fine); return shape && { kind: p.kind, x: p.x, z: p.z, rot: p.rot, scale: p.scale, shape }; }
 
 /** Höhenstufen eines Modells in anderer Größe, gemessen in den Stufen der Welt */
 const lifts = new Map<number, Uint8Array>();
@@ -68,5 +68,22 @@ export function shared(a: Spot, b: Spot): number {
   for (let i = 0; i < S.bits.length; i++) { const lx = S.xs[i]!, lz = S.zs[i]!, x = dx + lx * ca + lz * sa, z = dz + lz * ca - lx * sa, u = Math.floor(x * cb - z * sb) - T.x0, v = Math.floor(x * sb + z * cb) - T.z0; if (u >= 0 && v >= 0 && u < T.w && v < T.h && up[S.bits[i]!]! & over[T.grid[v * T.w + u]!]! & high) n++; }
   return n * (SIZE * a.scale) ** 2;
 }
+/** Wie `lift`, aber auch angeschnittene Stufen zählen, gerechnet ab dem höheren der beiden Standorte (`base`), mit einer Stufe über 4,2 m. `sag`: Der Boden kann dort bis so tief liegen */
+const HIGH = [...LAYERS, 5.4], SAG = 0.8, wides = new Map<number, Uint8Array>();
+function wide(s: Spot, base: number, sag: boolean): Uint8Array {
+  const k = Math.round((s.sy ?? s.scale) * 10), y = Math.max(-499, Math.round(((s.y ?? 0) - base) * 10)), key = (k * 1000 + y + 500) * 2 + (sag ? 1 : 0), known = wides.get(key); if (known) return known; const n = LAYERS.length - 1, to: number[] = [], t = new Uint8Array(1 << n);
+  for (let a = 0; a < n; a++) { const lo = (LAYERS[a]! * k + y) / 10 - (sag ? SAG : 0), hi = (LAYERS[a + 1]! * k + y) / 10; let m = 0; for (let b = 0; b < HIGH.length - 1; b++) if (Math.min(hi, HIGH[b + 1]!) - Math.max(lo, HIGH[b]!) > 0.06) m |= 1 << b; to.push(m); }
+  for (let v = 0; v < t.length; v++) for (let a = 0; a < n; a++) if (v & (1 << a)) t[v] = t[v]! | to[a]!; wides.set(key, t); return t;
+}
+/** Halbe Zelle: so ungenau ist das Raster gegenüber dem Modell */ const BLUR = SIZE / 2, CORNERS = [[BLUR, BLUR], [-BLUR, BLUR], [BLUR, -BLUR], [-BLUR, -BLUR]] as const;
+/** Strenge Fassung von `shared`: Fläche samt der Unschärfe des Rasters. Null heißt, dass sich auch die Modelle nicht berühren. */
+export function close(a: Spot, b: Spot): number {
+  const dx = a.x - b.x, dz = a.z - b.z, r = a.shape.reach * a.scale + b.shape.reach * b.scale + SIZE; if (dx * dx + dz * dz > r * r) return 0; if (a.shape.bits.length > b.shape.bits.length) return close(b, a);
+  /* Auf einer Böschung steht mal das eine, mal das andere tiefer */ if (a.sag && b.sag) return Math.max(close({ ...a, sag: false }, b), close(a, { ...b, sag: false }));
+  const S = a.shape, T = b.shape, base = Math.max(a.y ?? 0, b.y ?? 0), up = wide(a, base, !!a.sag), over = wide(b, base, !!b.sag), ca = Math.cos(a.rot) * a.scale, sa = Math.sin(a.rot) * a.scale, cb = Math.cos(b.rot) / (b.scale * SIZE), sb = Math.sin(b.rot) / (b.scale * SIZE), high = crowns(a.kind, b.kind) ? 7 : 127; let n = 0;
+  for (let i = 0; i < S.bits.length; i++) { const lx = S.xs[i]!, lz = S.zs[i]!, x = dx + lx * ca + lz * sa, z = dz + lz * ca - lx * sa, m = up[S.bits[i]!]! & high; for (const [ox, oz] of CORNERS) { const u = Math.floor((x + ox) * cb - (z + oz) * sb) - T.x0, v = Math.floor((x + ox) * sb + (z + oz) * cb) - T.z0; if (u >= 0 && v >= 0 && u < T.w && v < T.h && m & over[T.grid[v * T.w + u]!]!) n++; } }
+  return (n / 4) * (SIZE * a.scale) ** 2;
+}
+/** Dürfen sich die beiden nicht berühren? */ export const apart = (a: Spot, b: Spot): boolean => !!a.thing || !!b.thing || !mingles(a.kind, b.kind, !!(a.edge || b.edge));
 /** Stecken die beiden ineinander? */
-export const jammed = (a: Spot, b: Spot): boolean => (a.thing || b.thing || !mingles(a.kind, b.kind, !!(a.edge || b.edge))) && shared(a, b) > TOUCH;
+export const jammed = (a: Spot, b: Spot): boolean => apart(a, b) && shared(a, b) > TOUCH;

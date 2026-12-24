@@ -35,7 +35,9 @@ export function outline(list: THREE.BufferGeometry[], scale = 1, share = 0.5): R
 }
 /** Farbwelten, deren Schnee, Sand oder Laub ein Modell verändern kann */
 const LOOKS = [THEMES.woods, THEMES.valtheris, THEMES.sanctum, THEMES.ashlands, THEMES.citadel, THEMES.frostcrown, THEMES.lightsands, THEMES.undercity];
-export const propRows = (kind: string): Row[] => Array.from({ length: PropDefs[kind as keyof typeof PropDefs].n }, (_, v) => outline(LOOKS.map((t) => propGeometry(kind, v, t)), 1, shareOf(kind)));
+/** Ausladendes mit dünnen Ästen oder Streben: Die Nachlese (gen/trim) sieht es genauer als der Kartenbau */
+export const TWIGGY = ['tree_twisted', 'tree_dead', 'tree_pine', 'charred_tree', 'bridge_rail', 'gearwork'];
+export const propRows = (kind: string, share = shareOf(kind)): Row[] => Array.from({ length: PropDefs[kind as keyof typeof PropDefs].n }, (_, v) => outline(LOOKS.map((t) => propGeometry(kind, v, t)), 1, share));
 
 const RES = ['seaamber', 'moonwood', 'valtherite', 'tidepearl', 'emberglass', 'voidcore', 'wintersilver', 'sunglass', 'dawnamber', 'bellbrass'];
 /** Je Aussehen ein Muster; die Kennung vergibt `thingKey` */
@@ -62,6 +64,10 @@ export type Outline = readonly [number, number, number, string];
 /** Requisiten bei Größe 1, je Spielart */
 export const OUTLINES: Readonly<Record<string, readonly Outline[]>> = {
 ${rows.join('\n')}
+};
+/** Dieselben Requisiten samt Zweigen und Streben, siehe TWIGGY in tools/outlines */
+export const FINE: Readonly<Record<string, readonly Outline[]>> = {
+${TWIGGY.map((k) => `  ${k}: [${propRows(k, 0.2).map(line).join(', ')}],`).join('\n')}
 };
 /** Objekte zum Benutzen, Schlüssel siehe thingKey (sim/world/gen/outline) */
 export const THINGS: Readonly<Record<string, Outline>> = {
