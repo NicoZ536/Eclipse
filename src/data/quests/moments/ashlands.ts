@@ -36,7 +36,7 @@ function lights(w: World, m: Record<string, any>, look: PropKind, max: number, o
   const l = laneOf(w), gap = o.gap ?? 9; if (!l) return; const p = w.players.find((a) => w.isAlive(a) && !a.mem.absent); if (!p) return; m.from ??= nearestOn(l, p); const here = nearestOn(l, p, m.from, l.length); m.lit ??= 0;
   while (m.lit < max && m.from + (m.lit + 1) * gap < Math.min(l.length - 2, here + 22)) {
     const s = m.from + ++m.lit * gap, a = along(l, s), b = along(l, s + 0.8), d = dist(a.x, a.z, b.x, b.z) || 1, side = m.lit % 2 ? 2.4 : -2.4, q = w.freeSpot(a.x + ((b.z - a.z) / d) * side, a.z - ((b.x - a.x) / d) * side, 0.4, a);
-    show(w, look, q.x, q.z, o.scale); fx(w, q, 'bowl_lit', o.element ?? 'fire', 1.6);
+    show(w, look, q.x, q.z, o.scale); fx(w, q, 'ember_ring', o.element ?? 'fire', 1.6);
   }
 }
 const lit = (look: PropKind, max: number, o?: Parameters<typeof lights>[4]) => (w: World, _dt: number, _t: number, m: Record<string, any>) => { const q = questOf(w); if (q.done >= q.need) lights(w, m, look, max, o); };
@@ -78,7 +78,7 @@ addClimax('ash_caller', { update(w, _dt, _t, m) {
   const a = questOf(w).done === 2 ? w.actor(w.state.run.bossId ?? 0) : null; if (!a || a.dead) return;
   once(m, 'smoke', () => { m.ids = [-1, 1].map((k) => { const p = w.freeSpot(a.x + k * 5, a.z + 2, 0.6), e = w.spawnEnemy('ash_shaman', p.x, p.z, { level: w.mem.level as number, look: 'emerge', roomId: markRooms(w)[2]!.id }); e.name = 'Rauchbild'; e.scale = a.scale; e.stats.maxHp = e.hp = 1; e.stats.power *= 0.15; fx(w, p, 'mist_step', 'fire', 2.4); return e.id; }); say(w, 'Drei Glutrufer! Zwei davon sind nur Rauch und platzen beim ersten Treffer.', 'bad'); });
 } });
-addClimax('ash_giant', { update(w, _dt, _t, m) { if (!(w.mem.hunt as { slain?: boolean } | undefined)?.slain && !questOf(w).complete) return; once(m, 'ore', () => { const r = markRooms(w).at(-1)!, res = REGION_RESOURCE[w.state.spec.regionId as 'ashlands']; fx(w, r, 'stone_break', 'physical', 6); shake(w, r, 1); dropForAll(w, res, 6, r.x, r.z); say(w, 'Der Riese zerbricht. Er war voller Erz!', 'good'); }); } });
+addClimax('ash_giant', { update(w, _dt, _t, m) { if (!(w.mem.hunt as { slain?: boolean } | undefined)?.slain && !questOf(w).complete) return; once(m, 'ore', () => { const r = markRooms(w).at(-1)!, res = REGION_RESOURCE[w.state.spec.regionId as 'ashlands']; fx(w, r, 'dirt_burst', 'physical', 6); shake(w, r, 1); dropForAll(w, res, 6, r.x, r.z); say(w, 'Der Riese zerbricht. Er war voller Erz!', 'good'); }); } });
 addClimax('ash_hammer', { update(w, _dt, _t, m) { if (lastWave(w)) once(m, 'ring', () => { const r = markRooms(w).at(-1)!, i = markThing(w, 2) ?? r; fx(w, i, 'anvil_strike', 'physical', 8); shake(w, i, 0.8); for (const e of foes(w, r, r.r + 3)) w.status(e, 'stun', e.elite?.length ? 1.5 : 3); say(w, 'Der Hammer klingt auf dem Amboss, und alle Gegner taumeln!', 'good'); }); } });
 addClimax('cit_beast', { mark(w, n) { if (n !== 2) return; const r = markRooms(w).at(-1)!; shake(w, r, 0.7); fx(w, r, 'howl', 'fire', 6); say(w, 'Sie flieht in den Schädel des Urtiers. Dort kommt sie nicht mehr weg!', 'good'); } });
 addClimax('cit_coal', { update(w, _dt, _t, m) { if (lastWave(w)) once(m, 'tower', () => { const r = markRooms(w).at(-1)!; crush(w, r, r.r + 3, 0.4, 'fire'); for (const d of [-3.5, 0, 3.5]) fx(w, { x: r.x + d, z: r.z - d }, 'coal_spill', 'fire', 4); shake(w, r, 1); say(w, 'Der Kohleturm kippt auf die Verlorenen!'); }); } });
