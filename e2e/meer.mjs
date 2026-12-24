@@ -27,7 +27,9 @@ const hold = async (p, what, done) => { await p.evaluate(() => { window.__act = 
 const spot = async (kind, find = () => true) => { const l = await A.evaluate((k) => window.__app.session.state.interactables.filter((i) => i.kind === k).map((i) => ({ x: i.x, z: i.z, state: i.state, data: i.data })), kind); return l.find(find); };
 const nameOf = (p) => (p === A ? 'Astra' : 'Boreas');
 /** Alle ans Boot, einer stößt ab */
-const push = async (p) => { const q = await sea(), l = q.landings[q.boat.at]; await act({ do: 'strike' }); await act({ do: 'hop', name: nameOf(p), at: { x: l.x + (l.bx - l.x) * 0.3, z: l.z + (l.bz - l.z) * 0.3 } }); await wait(700); await hold(p, 'Boot legt ab', (x) => x.sail); };
+const push = async (p) => { const q = await sea(), l = q.landings[q.boat.at]; await act({ do: 'strike' }); await act({ do: 'hop', name: nameOf(p), at: { x: l.x + (l.bx - l.x) * 0.3, z: l.z + (l.bz - l.z) * 0.3 } }); await wait(700);
+  /* Der andere kann im Weg stehen: wie ein Mensch noch die letzten Schritte bis ans Boot gehen */ await p.evaluate(() => { window.__act = (i, q) => { const b = q.state.interactables.find((o) => o.kind === 'boat'), me = q.state.actors.find((a) => a.id === q.localId), dx = b.x - me.x, dz = b.z - me.z, l = Math.hypot(dx, dz) || 1; if (l > 3.2) { i.mx = dx / l; i.mz = dz / l; } }; }); await wait(1500);
+  await hold(p, 'Boot legt ab', (x) => x.sail); };
 /** Zum nächsten Anleger rudern und an Land gehen; liefert die Insel */
 const land = async (crew, by = crew[0]) => {
   for (const p of crew) await pull(p, true); let isle = null; await soon('Boot erreicht einen Anleger', async () => { const q = await sea(); if (!q.sail) return true; const l = q.landings.find((o) => o.isle !== 'pier' && !q.sea.lit.includes(o.isle) && (q.sea.lit.length >= 2) === (o.isle === 'watch') && Math.hypot(o.bx - q.boat.x, o.bz - q.boat.z) < 3.6); isle = l?.isle ?? null; return !!l; }, 600_000);
