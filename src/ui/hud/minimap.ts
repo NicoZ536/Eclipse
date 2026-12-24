@@ -9,6 +9,7 @@ import { coastSteps } from './contour';
 import { fogOf, type Fog } from './fog';
 import { lerpX, lerpZ, type HudFrame, type HudPart } from './frame';
 import { unseen } from './logic';
+import { boatOf, drawTide, pathOf, seaShapes } from './seachart';
 import { compass, compassNeedle } from './svg';
 
 const PX = 4, RANGE = 25, TWO = Math.PI * 2;
@@ -46,7 +47,7 @@ class Mask {
 
 export class Minimap implements HudPart {
   readonly el: HTMLElement; private cv = h<HTMLCanvasElement>('canvas'); private g = this.cv.getContext('2d')!; private needle: HTMLElement; private north = NaN; private base: HTMLCanvasElement | null = null; private shown = document.createElement('canvas'); private mask: Mask | null = null;
-  private map: LevelMap | null = null; private things: Interactable[] = []; private version = -1; private size = 0; private pings: { x: number; z: number; t: number; c: string }[] = [];
+  private map: LevelMap | null = null; /** Sandbänke, nur Nebelmeer */ private bars: Path2D | null = null; private things: Interactable[] = []; private version = -1; private size = 0; private pings: { x: number; z: number; t: number; c: string }[] = [];
   constructor(ui: Ui) {
     this.needle = h('span.mm-n', { html: compassNeedle() });
     this.el = h('button.minimap', { type: 'button', 'aria-label': 'Karte öffnen', onclick: () => ui.open('map') }, this.cv, h('span.mm-ring', { html: compass() }), this.needle); this.yaw = () => ui.render.yaw;
@@ -55,7 +56,7 @@ export class Minimap implements HudPart {
   refresh() { this.size = 0; }
   event(e: SimEvent, f: HudFrame) { if (e.type === 'ping') this.pings.push({ x: e.x, z: e.z, t: f.now, c: e.playerId === f.me.id ? INK.me : memberOf(f.party, e.playerId)?.color ?? INK.ally }); }
   private prepare(f: HudFrame) {
-    const m = f.s.map, fog = fogOf(m); if (m !== this.map) { this.map = m; this.last = NaN; this.base = drawBase(m); this.shown.width = this.base.width; this.shown.height = this.base.height; this.version = -1; this.mask = new Mask(fog); }
+    const m = f.s.map, fog = fogOf(m); if (m !== this.map) { this.map = m; this.last = NaN; const sea = seaShapes(m); this.bars = sea ? pathOf(sea.bars) : null; this.base = drawBase(m); this.shown.width = this.base.width; this.shown.height = this.base.height; this.version = -1; this.mask = new Mask(fog); }
     fog.sync(f.s.state.run.discovered); fog.walk(f.eye.x, f.eye.z); if (fog.version === this.version) return; this.version = fog.version; const k = this.mask!; if (!k.update()) return;
     // Nur den neuen Fleck neu zeichnen; eine Zelle Rand, weil die Vergrößerung zwischen Nachbarn mittelt
     const g = this.shown.getContext('2d')!; g.save(); g.beginPath(); g.rect((k.x0 - 1) * PX, (k.y0 - 1) * PX, (k.x1 - k.x0 + 2) * PX, (k.y1 - k.y0 + 2) * PX); g.clip();
@@ -72,13 +73,14 @@ export class Minimap implements HudPart {
     const dx = x - this.mx, dz = z - this.mz, px = (dz * this.sin - dx * this.cos) * this.k, py = -(dx * this.sin + dz * this.cos) * this.k, d = Math.hypot(px, py), lim = this.R * (edge ? 0.8 : 0.9); this.out = d > lim; if (this.out && !edge) return false;
     const q = this.out ? lim / d : 1; this.x = this.R + px * q; this.y = this.R + py * q; this.a = Math.atan2(py, px); return true;
   }
+  /** Weltrichtung im Bild */ private course(t: number) { const dx = Math.sin(t), dz = Math.cos(t); return Math.atan2(-(dx * this.sin + dz * this.cos), dz * this.sin - dx * this.cos); }
   /** Blickrichtung einer Figur im Bild */
   private heading(a: Actor, alpha: number) { const t = lerpAngle(a.pf, a.facing, alpha), dx = Math.sin(t), dz = Math.cos(t); return Math.atan2(-(dx * this.sin + dz * this.cos), dz * this.sin - dx * this.cos); }
   private last = NaN;
   /** Kennzahl für alles, was die Karte zeigt, Orte auf einen Viertelpunkt genau. Bleibt sie gleich, steht das Bild schon richtig da: Eine neu gezeichnete Leinwand kostet die Grafik auch dann, wenn sich nichts geändert hat. */
   private stamp({ s, party, boss, veiled, seals, eye }: HudFrame): number {
     const k = this.k * 4, { alpha } = s, { goal } = s.state.run, fog = fogOf(s.map); let n = 17; const add = (v: number) => { n = (Math.imul(n, 31) + Math.round(v)) | 0; }, put = (x: number, z: number) => { add(x * k); add(z * k); }, turn = (a: Actor) => add(lerpAngle(a.pf, a.facing, alpha) * 60);
-    put(this.mx, this.mz); add(this.yaw() * 1e4); add(this.R); add(this.version); add(this.things.length); add(arrived); for (const i of this.things) put(i.x, i.z); for (const t of s.state.gates) add(t.closed ? t.x : -1);
+    put(this.mx, this.mz); add(this.yaw() * 1e4); add(this.R); add(this.version); add(this.things.length); add(arrived); for (const i of this.things) put(i.x, i.z); for (const t of s.state.gates) add(t.closed ? t.x : -1); const ship = this.bars ? boatOf(s.state.interactables) : undefined; if (ship) { put(ship.x, ship.z); add(ship.rot * 60); add(s.state.run.sea?.flood ? 1 : 0); }
     for (const a of s.state.actors) if (a.team === 'foes' && !a.dead && a !== boss && !unseen(a) && fog.seen(a.x, a.z)) put(lerpX(a, s), lerpZ(a, s)); if (goal) put(goal.x, goal.z); const hunt = s.state.run.hunt?.goal; if (hunt) put(hunt.x, hunt.z); for (const z of seals) put(z.x, z.z); if (boss && !boss.dead && !veiled) put(lerpX(boss, s), lerpZ(boss, s));
     for (const { actor: a, connected } of party) if (!a.dead) { put(lerpX(a, s), lerpZ(a, s)); turn(a); add((connected ? 1 : 0) + (a.downed ? 2 : 0)); } add(eye.id); turn(eye); return n;
   }
@@ -89,10 +91,11 @@ export class Minimap implements HudPart {
     const stamp = this.pings.length ? NaN : this.stamp(f); if (stamp === this.last) return; this.last = stamp;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, R * 2, R * 2); g.save(); g.beginPath(); g.arc(R, R, R * 0.93, 0, TWO); g.clip();
     g.setTransform(-cos * k, -sin * k, sin * k, -cos * k, R, R); g.drawImage(this.shown, -mx, -mz, m.w, m.h);
-    for (const t of s.state.gates) { if (!t.closed) continue; g.save(); g.translate(t.x - mx, t.z - mz); g.rotate(-t.rot); g.fillStyle = INK.foe; g.fillRect(-t.len / 2, -0.4, t.len, 0.8); g.restore(); }
+    if (this.bars) drawTide(g, this.bars, !!s.state.run.sea?.flood, mx, mz); for (const t of s.state.gates) { if (!t.closed || t.look === 'tide') continue; g.save(); g.translate(t.x - mx, t.z - mz); g.rotate(-t.rot); g.fillStyle = INK.foe; g.fillRect(-t.len / 2, -0.4, t.len, 0.8); g.restore(); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.lineJoin = 'round';
     const fog = fogOf(m);
     for (const i of this.things) if (this.at(i.x, i.z)) diamond(g, this.x, this.y, (i.kind === 'exit_portal' ? 5.5 : i.kind === 'building' ? 4.4 : 3.4) * u, i.kind === 'exit_portal' || i.data.building === 'portal' ? INK.portal : INK.thing);
+    if (this.bars) { for (const l of m.sea!.landings) if (this.at(l.x, l.z, l.isle !== 'pier')) { if (this.out) dot(g, this.x, this.y, 2.4 * u, INK.thing); else diamond(g, this.x, this.y, 4.2 * u, INK.thing); } const b = boatOf(s.state.interactables); if (b) { this.at(b.x, b.z, true); hull(g, this.x, this.y, this.course(b.rot), 7.4 * u); } }
     for (const a of s.state.actors) if (a.team === 'foes' && !a.dead && (a !== f.boss || f.posed) && !unseen(a) && fog.seen(a.x, a.z) && this.at(lerpX(a, s), lerpZ(a, s))) { if (a.elite.length) diamond(g, this.x, this.y, 5.4 * u, INK.foe); else dot(g, this.x, this.y, 2.7 * u, INK.foe); }
     const { goal } = s.state.run; if (goal) { this.at(goal.x, goal.z, true); const q = R * 0.91 - 10 * u; if (this.out) arrow(g, R + Math.cos(this.a) * q, R + Math.sin(this.a) * q, this.a, 10 * u, INK.goal); else star(g, this.x, this.y, 8 * u, INK.goal); }
     const hunt = s.state.run.hunt?.goal; if (hunt) { this.at(hunt.x, hunt.z, true); const q = R * 0.91 - 9 * u; if (this.out) arrow(g, R + Math.cos(this.a) * q, R + Math.sin(this.a) * q, this.a, 8.5 * u, INK.hunt); else diamond(g, this.x, this.y, 6 * u, INK.hunt); }
@@ -128,6 +131,7 @@ function crestImage(id: string): HTMLImageElement {
   i.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 48 48" color="${INK.edge}" fill="${INK.edge}" fill-rule="evenodd"><style>.g2{opacity:.5}.gl{fill:none;stroke:${INK.edge};stroke-linecap:round;stroke-linejoin:round}</style>${glyphFor(id)}</svg>`)}`; return i;
 }
 const diamond = (g: G, x: number, y: number, r: number, c: string) => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); ink(g, c, r / 4); };
+/** Boot von oben, Bug bei 1 */ const hull = (g: G, x: number, y: number, a: number, r: number) => { const c = Math.cos(a), s = Math.sin(a), p = (u: number, v: number) => [x + (u * c - v * s) * r, y + (u * s + v * c) * r] as const; g.beginPath(); g.moveTo(...p(1.2, 0)); g.quadraticCurveTo(...p(0.35, 0.72), ...p(-0.9, 0.42)); g.lineTo(...p(-0.9, -0.42)); g.quadraticCurveTo(...p(0.35, -0.72), ...p(1.2, 0)); g.closePath(); ink(g, '#c79a5c', r / 7); };
 const star = (g: G, x: number, y: number, r: number, c: string) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TWO, q = i % 2 ? r * 0.38 : r; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } g.closePath(); ink(g, c, r / 6); };
 /** Pfeil mit Schaft wie `pointer()` in svg.ts, Spitze bei 1 */
 const ARROW = [[1, 0], [0.02, 0.62], [0.2, 0.17], [-1, 0.17], [-1, -0.17], [0.2, -0.17], [0.02, -0.62]] as const;

@@ -1,6 +1,5 @@
 /** „Am frühen Morgen“ über den Server: nur wenn der, der aufbricht, es darf; alle bekommen dieselbe Karte. Dazu der Umzug eines allein begonnenen Laufs. */
-import { expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), MORNING_READY: true }));
+import { expect, it } from 'vitest';
 import type { Handover } from '../src/contracts/social';
 import type { Mission } from '../server/rooms/Expedition';
 import { seal } from '../src/meta/saving/envelope';

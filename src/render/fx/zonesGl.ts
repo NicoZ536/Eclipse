@@ -14,6 +14,7 @@ const EXTRA = {
   heal: ['#fff3bf', '#86dc6a', '#2f5a2c'], eclipse: ['#f2dcff', '#a23cff', '#1c0736'], dust: ['#efe0ba', '#b9a47c', '#4e4030'], grit: ['#e2dcd6', '#9b9399', '#3f3947'], gloom: ['#8a63c8', '#4a2f78', '#1c1230'], smoke: ['#f1e6cf', '#9aa2b4', '#3b4156'],
   water: ['#eafaff', '#4aa6da', '#123a5c'], ward: ['#fff2cc', '#7fb8ff', '#26407c'], gold: ['#fff4c8', '#ffc24a', '#7a4a12'], blood: ['#ffd9c8', '#ff3a34', '#5c0a12'], /** Schnee: Licht, Körper, blauvioletter Schatten */ snow: ['#f4f9ff', '#bccbe6', '#5a66a0'], /** Ruß: fast schwarz, damit er sich von Schattenmagie unterscheidet */ soot: ['#8f8898', '#4b4654', '#17131f'],
   /** Schlafmittel: fahles Flieder, damit es sich von der grünen Medizin abhebt */ ether: ['#f0e8f6', '#b9a9c8', '#4a3d5c'], /** Rost der Ketten */ rust: ['#e6bf98', '#a87050', '#40241c'],
+  /** Wüste: Turmlicht, Sand, Lampenöl */ light: ['#fff3cc', '#ffc561', '#8a5318'], sand: ['#f6e6c0', '#d2b27e', '#6a5040'], oil: ['#8a7aa8', '#2e2640', '#0c0a16'],
   /** Land im Morgen: Leinen, Vorhang, schwarzes Wachs, Stroh, Messing, Kummer (fahles Schneeblau). Mehr als 32 Reihen fasst der Schweif der Geschosse nicht */ linen: ['#fbf5e6', '#cdbfa2', '#6f7690'], plum: ['#c79ad6', '#5b3368', '#1a0c22'], wax: ['#cfb0da', '#4a3054', '#120a16'], straw: ['#fff0b4', '#d9ab4c', '#6a4718'], brass: ['#fff0c0', '#d9a441', '#5a3c14'], sorrow: ['#f0f6ff', '#9db4d8', '#3c4f7e'],
 } as const;
 export type Pal = Element | keyof typeof EXTRA;

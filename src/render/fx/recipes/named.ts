@@ -7,7 +7,13 @@ import { Abilities } from '../../../sim/registry';
 import { bossFx } from './bossesA';
 import { FROST_FX, clods, cracks, drift, floes, glint, powder, splinters } from './frost';
 import { DOOR_FX, MEHL, RUSS, STAUB, cloud, drops, peal, shreds, sparks as ironSparks, stain, surge, HOLZ } from './doors';
+import { LIGHT_FX } from './light';
+import { LIGHT_RELIC_FX } from './lightRelics';
 import { HUNT_FX, huntFx } from './hunts';
+import { LIGHT_FOE_FX, lightFx } from './lightFoes';
+import { CHAIN_FX, chainFx } from './chain';
+import { SEA_FX, seaFx } from './sea';
+import { SEA_RELIC_FX } from './seaRelics';
 import { DAWN_FX, dawnFx } from './morningFoes';
 import { MORNING_FX } from './morning';
 import { ELEM, MATTER, TINT } from '../palette';
@@ -214,8 +220,9 @@ const NAMED: Record<string, Draw> = {
   rune_on: omen(), rune_off(st, e) { st.k.emit({ sprite: SPR.smoke, n: 3, x: e.x, y: 0.3, z: e.z, r: 0.4, up: [0.4, 1], life: [0.35, 0.6], size: [0.4, 0.6], grow: 1.4, color: TINT.smoke, color2: TINT.ink }); }, chest_open(st, e) { motes(st.k, e.x, e.z, 0.7, 10, TINT.gold); }, harvest(st, e) { chips(st.k, e.x, e.z, 0.7, 7, 4, '#a8c8e8'); },
   heart_collapse(st, e, c) { drawIn(st, e.x, e.z, Math.min(9, e.r), c.main, 0.1); st.later(0.34, () => eclipse(st, e.x, e.z, e.r, 1)); },
 };
+Object.assign(NAMED, LIGHT_FX, LIGHT_RELIC_FX, LIGHT_FOE_FX);
 for (const id in FROST_FX) { const draw = FROST_FX[id]!; NAMED[id] = (st, e) => draw(st, e, shapeOf); }
-Object.assign(NAMED, DOOR_FX, HUNT_FX, MORNING_FX, DAWN_FX);
+Object.assign(NAMED, DOOR_FX, HUNT_FX, SEA_FX, SEA_RELIC_FX, MORNING_FX, DAWN_FX);
 /** Einzelstücke und Sets der Beute (data/effects/relics, relics2, sets): Zeichen am Helden kurz und klein, Entladungen in voller Trefferfläche */
 Object.assign(NAMED, {
   // Bereit, geladen, umgeschlagen
@@ -276,9 +283,9 @@ export function eclipse(st: Stage, x: number, z: number, r: number, p: number) {
 }
 
 /** Hat dieser Effektname ein eigenes Rezept? (Prüfung in Tests) */
-export const hasRecipe = (id: string) => id in NAMED || id in MID_FX || id.startsWith('impact_') || id.startsWith('break_') || (id.startsWith('syn_') && id.slice(4) in SYNERGY);
+export const hasRecipe = (id: string) => id in NAMED || id in CHAIN_FX || id in MID_FX || id.startsWith('impact_') || id.startsWith('break_') || (id.startsWith('syn_') && id.slice(4) in SYNERGY);
 export function onFx(st: Stage, e: FxEv) {
-  const c = ELEM[e.element] ?? ELEM.arcane, id = e.fx; if (bossFx(st, e) || huntFx(st, e) || dawnFx(st, e)) return; if (id.startsWith('impact_')) return impact(st, e, id.slice(7)); const own = NAMED[id] ?? MID_FX[id]; if (own) return own(st, e, c);
+  const c = ELEM[e.element] ?? ELEM.arcane, id = e.fx; if (bossFx(st, e) || huntFx(st, e) || lightFx(st, e) || chainFx(st, e) || seaFx(st, e) || dawnFx(st, e)) return; if (id.startsWith('impact_')) return impact(st, e, id.slice(7)); const own = NAMED[id] ?? MID_FX[id]; if (own) return own(st, e, c);
   if (id.startsWith('syn_')) { const syn = SYNERGY[id.slice(4)]; if (syn) return syn(st, e.x, e.z, e.r); }
   if (id.startsWith('break_')) { dust(st.k, e.x, e.z, 0.5, 5, 0.55); chips(st.k, e.x, e.z, 0.8, 9, 4.5, '#8a6a4a'); return; }
   // Unbekannter Name: neutral in Element und wahrer Form, ohne Deutung des Wortes

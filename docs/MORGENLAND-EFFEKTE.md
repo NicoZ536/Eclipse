@@ -37,7 +37,7 @@ Material überall: Leinen (Papierweiß `#efe6d2`, Schatten Taubenblau), Wachs (f
 **Gegner**
 | look | Form, Dauer | Bedeutung |
 |---|---|---|
-| `moth_dust` | Kreis 1,5 m, `arm` 0,6 s, dann 2,4 s | Angriff: blasser Flügelstaub sinkt herab und glitzert, schadet alle 0,6 s |
+| `wing_dust` | Kreis 1,5 m, `arm` 0,6 s, dann 2,4 s | Angriff: blasser Flügelstaub sinkt herab und glitzert, schadet alle 0,6 s |
 | `wax_pool` | Kreis 2,1 m, `arm` 0,95 s, dann 3,5 s | Angriff: Wachslache, zäh, erstarrt am Ende vom Rand her, schadet und bremst |
 | `bell_circle` | Kreis 9 m, folgt dem Diener, 3 s, `mark` | So weit hört man ihn: dünner Messingring, der mit jedem `bell_ring` zittert. Endet bei Störung |
 | `bell_tone` | Kreis 1,9 m, `arm` 0,9 s | Angriff: Ton staucht sich zusammen und zerspringt, feine Messingringe |

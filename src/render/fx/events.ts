@@ -3,6 +3,7 @@ import { BossTrails } from './recipes/bossesA';
 import { createBossesB } from './recipes/bossesB';
 import { createBossesC } from './recipes/bossesC';
 import { createBossesD } from './recipes/bossesD';
+import { createBossesE } from './recipes/bossesE';
 import { onCast } from './recipes/casts';
 import { updateCharges } from './recipes/charge';
 import { onHeal, onHit, onMiss, onParry } from './recipes/hits';
@@ -18,10 +19,10 @@ import type { FxKit, FxModule } from './types';
 
 /** Setzt Simulationsereignisse in Bilder um; die Rezepte liegen nach Themen getrennt in recipes/. */
 export function createEventFx(k: FxKit): FxModule {
-  const st = new Stage(k), bossesB = createBossesB(st), bossesC = createBossesC(st, bossesB.shapes), bossesD = createBossesD(st, bossesB.shapes), aura = createStatusAura(st), steps = new Steps(), boss = { x: 0, z: 0, scale: 2, def: '' }, trails = new BossTrails(), step = (a: Actor) => onStep(st, a);
+  const st = new Stage(k), bossesB = createBossesB(st), bossesC = createBossesC(st, bossesB.shapes), bossesD = createBossesD(st, bossesB.shapes), bossesE = createBossesE(st, bossesB.shapes), aura = createStatusAura(st), steps = new Steps(), boss = { x: 0, z: 0, scale: 2, def: '' }, trails = new BossTrails(), step = (a: Actor) => onStep(st, a);
   return {
     handle(e, s) {
-      st.s = s; if (bossesB.handle(e, s) || bossesC.handle(e, s) || bossesD.handle(e, s)) return;
+      st.s = s; if (bossesB.handle(e, s) || bossesC.handle(e, s) || bossesD.handle(e, s) || bossesE.handle(e, s)) return;
       switch (e.type) {
         case 'hit': return onHit(st, e);
         case 'heal': return onHeal(st, e);
@@ -45,7 +46,7 @@ export function createEventFx(k: FxKit): FxModule {
         case 'pickup': case 'reward': case 'boon': { const a = st.actor(e.playerId); if (!a) return; if (e.type === 'pickup') onPickup(st, a, e); else if (e.type === 'reward') onReward(st, a, e.xp); else onBoon(st, a, e.boon.id); return; }
       }
     },
-    update(dt, s, cam) { st.s = s; st.update(dt); bossesC.update(dt, s); bossesD.update(dt, s); bossesB.update(dt, s, cam); if (!s) return; aura.update(dt, s); updateCharges(st, s); steps.update(s, k.ctx.u.uFocus.value, hidden, step); const b = s.state.run.bossId ? st.actor(s.state.run.bossId) : undefined; if (b) { boss.x = b.x; boss.z = b.z; boss.scale = b.scale; boss.def = b.defId; } trails.update(st, dt); },
-    levelUp(id) { const a = st.actor(id); if (a) onLevel(st, a); }, reset() { st.reset(); bossesB.reset(); bossesC.reset(); bossesD.reset(); steps.reset(); trails.reset(); st.s = null; }, dispose() { st.reset(); st.s = null; bossesB.dispose(); },
+    update(dt, s, cam) { st.s = s; st.update(dt); bossesC.update(dt, s); bossesD.update(dt, s); bossesE.update(dt, s); bossesB.update(dt, s, cam); if (!s) return; aura.update(dt, s); updateCharges(st, s); steps.update(s, k.ctx.u.uFocus.value, hidden, step); const b = s.state.run.bossId ? st.actor(s.state.run.bossId) : undefined; if (b) { boss.x = b.x; boss.z = b.z; boss.scale = b.scale; boss.def = b.defId; } trails.update(st, dt); },
+    levelUp(id) { const a = st.actor(id); if (a) onLevel(st, a); }, reset() { st.reset(); bossesB.reset(); bossesC.reset(); bossesD.reset(); bossesE.reset(); steps.reset(); trails.reset(); st.s = null; }, dispose() { st.reset(); st.s = null; bossesB.dispose(); },
   };
 }

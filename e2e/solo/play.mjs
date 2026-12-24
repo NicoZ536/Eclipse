@@ -70,7 +70,7 @@ export class Quest {
       if (dark) { await this.t.walk({ x: dark.x, z: dark.z }, { near: 1.5, ms: 9000 }); await wait(250); if (!(await this.use())) (this.skip ??= new Set()).add(dark.id); continue; }
       const goal = await world(this.page, (a, s) => s.state.run.goal);
       if (!goal) { await wait(300); if ((this.idle = (this.idle ?? 0) + 1) > 40) throw new Error('Der Wegweiser zeigt kein Ziel'); continue; } this.idle = 0;
-      await this.t.walk(async () => (await world(this.page, (a, s) => s.state.run.goal)) ?? goal, { near: 1.4, ms: 45000, until: async () => (await foes(this.page, 13)).length > 0 }); await wait(150);
+      await this.t.walk(async () => (await world(this.page, (a, s) => s.state.run.goal)) ?? goal, { near: 1.4, ms: 45000, until: async () => (await foes(this.page, 13)).length > 0 || !!(await this.arrived?.()) }); await wait(150);
     }
   }
 }

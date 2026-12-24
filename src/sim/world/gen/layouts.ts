@@ -5,9 +5,9 @@
 import type { RegionId } from '../../../contracts/ids';
 
 export type Slot = 'start' | 'fight' | 'key' | 'side' | 'camp' | 'secret' | 'boss';
-export interface Layout { name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string; /** nur Ausschnitte (sites): Räume für Anfang und Ende, sonst S und X */ start?: string; end?: string; /** nur für Aufträge: Freie Expeditionen behalten ihre Karten */ quest?: true; /** Start bleibt im Westen, das Ziel im Osten: Karte wird nur in Nord-Süd-Richtung gespiegelt */ east?: true }
+export interface Layout { name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string; /** nur Ausschnitte (sites): Räume für Anfang und Ende, sonst S und X */ start?: string; end?: string; /** nicht spiegeln: Der Bossraum muss hinten im Bild bleiben (kleines x, kleines z) */ fixed?: true; /** nur für Aufträge: Freie Expeditionen behalten ihre Karten */ quest?: true; /** Start bleibt im Westen, das Ziel im Osten: Karte wird nur in Nord-Süd-Richtung gespiegelt */ east?: true }
 
-export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
+export const LAYOUTS: Record<Exclude<RegionId, 'hub' | /** eigener Kartenbau, siehe gen/sea */ 'mistsea'>, Layout[]> = {
   woods: [
     {
       name: 'Mäander', w: 204, h: 184,
@@ -200,6 +200,39 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
         M: ['side', 142, 107, 8.5], N: ['fight', 186, 105, 12], O: ['fight', 114, 40, 12], R: ['side', 144, 14, 8], X: ['boss', 172, 54, 17], Q: ['secret', 172, 188, 6.5],
       },
       links: 'S-A A-C C-F F-G G-N N-X A-D D-H H-J J-O O-X D-L L-O A~K C~K K~L L~M F~M M~N C~E E~F H~I I~J O~R R~X E?Q',
+    },
+  ],
+  lightsands: [
+    {
+      // Von vorn auf den Turm zu: Die Straße teilt sich am Hain, ein Flügel zieht links durch die Dünen, einer rechts durch die Stadt. `fixed` hält den Turm hinten im Bild.
+      name: 'Karawanenstraße', w: 208, h: 206, fixed: true,
+      nodes: {
+        S: ['start', 186, 184, 10], A: ['fight', 148, 184, 12], B: ['side', 188, 142, 8.5], C: ['fight', 104, 172, 12], D: ['key', 60, 182, 13], E: ['side', 22, 164, 8.5],
+        F: ['fight', 50, 134, 12], G: ['camp', 96, 128, 9], H: ['fight', 146, 138, 12], I: ['key', 182, 100, 13], J: ['fight', 160, 56, 12], L: ['side', 84, 90, 8.5],
+        M: ['fight', 38, 92, 12], N: ['fight', 110, 48, 12], O: ['side', 190, 28, 8.5], P: ['side', 130, 94, 8.5], X: ['boss', 46, 46, 17], Q: ['secret', 134, 18, 6.5],
+      },
+      links: 'S-A A-C C-D D-F F-M M-X A-H H-I I-J J-N N-X C~G G~F G~H S~B B~I D~E E~F G~L L~N L~M H~P P~J J~O N?Q',
+    },
+    {
+      // Der Turm ist vom Start aus ganz nah, aber der Weg führt in weitem Bogen um ihn herum
+      name: 'Der weite Bogen', w: 206, h: 210, fixed: true,
+      nodes: {
+        S: ['start', 188, 26, 10], A: ['fight', 146, 34, 12], B: ['side', 106, 24, 8.5], C: ['fight', 184, 72, 12], D: ['key', 142, 86, 13], E: ['side', 190, 112, 8.5],
+        F: ['fight', 168, 142, 12], G: ['side', 186, 184, 8.5], H: ['fight', 128, 164, 12], I: ['camp', 112, 122, 9], J: ['key', 84, 188, 13], K: ['side', 38, 192, 8.5],
+        L: ['fight', 40, 152, 12], M: ['fight', 74, 110, 12], N: ['fight', 30, 106, 12], O: ['side', 96, 72, 8.5], X: ['boss', 46, 48, 17], Q: ['secret', 144, 194, 6.5],
+      },
+      links: 'S-A S-C A-D C-D D-F F-H H-J J-L L-N N-X M-X L-M A~B B~O O~M D~I I~M I~H C~E E~F F~G G~H J~K K~L H?Q',
+    },
+  ],
+  skychain: [
+    {
+      // Ein Ring: zwei Rastplätze (S, R), dazwischen je vier Glieder und ein Amboss. Die Reihenfolge der Räume ist der Weg (data/chain, RING).
+      name: 'Windung', w: 216, h: 188, end: 'L',
+      nodes: {
+        S: ['start', 22, 94, 10], A: ['fight', 34, 58, 12.5], B: ['fight', 65, 32, 12.5], C: ['fight', 108, 22, 12.5], D: ['fight', 151, 32, 12.5], K: ['key', 182, 58, 13.5],
+        R: ['camp', 194, 94, 10], E: ['fight', 182, 130, 12.5], F: ['fight', 151, 156, 12.5], G: ['fight', 108, 166, 12.5], H: ['fight', 65, 156, 12.5], L: ['key', 34, 130, 13.5],
+      },
+      links: 'S-A A-B B-C C-D D-K K-R R-E E-F F-G G-H H-L L-S',
     },
   ],
 };

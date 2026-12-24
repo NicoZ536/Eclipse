@@ -19,7 +19,7 @@ describe('Raumklassen', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const region = EXPEDITION_REGIONS[seed % EXPEDITION_REGIONS.length]!, m = level(region, seed * 977), t = performance.now(), r = new RoomMap(m); ms += performance.now() - t; expect(r.classes).toHaveLength(m.rooms.length);
       for (const [i, c] of r.classes.entries()) { expect(ROOMS[c], `${region} ${m.rooms[i]!.name}`).toBeTruthy(); seen.add(c); if (m.rooms[i]!.type === 'boss') expect(c).toBe(`arena_${region}`); r.update(m.rooms[i]!.x, m.rooms[i]!.z); expect(Math.hypot(r.room!.x - m.rooms[i]!.x, r.room!.z - m.rooms[i]!.z)).toBeLessThan(m.rooms[i]!.r); }
-      const halls = pickHalls(r.classes); expect(halls.length).toBeLessThanOrEqual(HALLS); expect(halls).toContain(`arena_${region}`); for (const c of r.classes) expect(halls).toContain(nearest(c, halls));
+      const halls = pickHalls(r.classes); expect(halls.length).toBeLessThanOrEqual(HALLS); if (m.rooms.some((x) => x.type === 'boss')) expect(halls).toContain(`arena_${region}`); for (const c of r.classes) expect(halls).toContain(nearest(c, halls));
     }
     expect(seen.size).toBeGreaterThanOrEqual(9); expect(ms / 30).toBeLessThan(60);
   });

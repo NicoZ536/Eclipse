@@ -21,7 +21,7 @@ export const MORNING_LAID: Record<string, [name: string, every: number, db: numb
 };
 /** Beim Scharfwerden der Fläche: Name, Mindestabstand, dB, Rate */
 export const MORNING_ZONE: Record<string, [name: string, every: number, db: number, rate?: number]> = {
-  moth_dust: ['sp_smoke_burst', 0.15, -5, 1.35], wax_pool: ['imp_poison', 0.1, 1, 0.75], bell_tone: ['pd_chime', 0.1, 3, 0.8], straw_drop: ['slam', 0.12, -6, 1.2],
+  wing_dust: ['sp_smoke_burst', 0.15, -5, 1.35], wax_pool: ['imp_poison', 0.1, 1, 0.75], bell_tone: ['pd_chime', 0.1, 3, 0.8], straw_drop: ['slam', 0.12, -6, 1.2],
   thread_lane: ['swing_big', 0.12, 1, 1.15], floor_thread: ['co_trap_set', 0.2, -2, 1.2], thread_snap: ['by_sharp', 0.12, 5, 1.1], falling_cloth: ['slam', 0.12, -8, 0.7], cloth_gust: ['swing_big', 0.2, 0, 0.65],
   wax_run: ['imp_poison', 0.12, 1, 0.65], wax_drop: ['imp_poison', 0.1, 4, 0.6], carpet_run: ['swing_big', 0.3, 4, 0.5], keys_landing: ['hit_metal', 0.2, 5, 1.25], curtain_snap: ['swing_big', 0.3, 5, 0.6], blind_swing: ['swing_big', 0.15, 1, 0.75], grief_ring: ['imp_ice', 0.3, 5, 0.6],
 };
@@ -43,6 +43,6 @@ const heard = (...fx: string[]) => [...new Set(fx.map((f) => MORNING_FX[f]?.[0] 
 /** Licht und Tücher klingen überall im Gebiet */ const LIGHT = ['cloth_torn', 'shutter_open', 'cover_closed', 'laid_to_rest', 'shade_falling', 'daylight_pool'];
 /** Eigenheiten einzelner Gegner: was über Zeichen, Schlag und Laut hinaus bereitliegt */
 export const MORNING_OWN: Record<string, string[]> = {
-  veil_walker: heard(...LIGHT, 'cloth_slam', 'veil_torn', 'el_shield_pop', 'foe_shield_on'), shutter_guard: heard('shutter_slam', 'shutter_lowered', 'guard_hit'), night_moth: heard('moth_flutter', 'moth_dust'), candle_snuffer: heard('wax_pool', 'shade_falling'), bell_footman: heard('bell_ring'), scarecrow: heard('scarecrow_wakes', 'straw_slam'),
+  veil_walker: heard(...LIGHT, 'cloth_slam', 'veil_torn', 'el_shield_pop', 'foe_shield_on'), shutter_guard: heard('shutter_slam', 'shutter_lowered', 'guard_hit'), night_moth: heard('moth_flutter', 'wing_dust'), candle_snuffer: heard('wax_pool', 'shade_falling'), bell_footman: heard('bell_ring'), scarecrow: heard('scarecrow_wakes', 'straw_slam'),
 };
 export const STEWARD_EXTRA = heard(...LIGHT, 'candle_slam', 'keys_thrown', 'steward_kneels', 'grief_burst', 'wax_drop', 'carpet_run', 'curtain_pull', 'curtain_snap', 'blind_swing', 'bell_ring'), WEAVER_EXTRA = heard(...LIGHT, 'cloth_flap', 'weave_frays', 'thread_lane', 'floor_thread', 'falling_cloth', 'cloth_gust', 'foe_heave', 'sp_throw');

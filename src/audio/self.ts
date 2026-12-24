@@ -15,7 +15,7 @@ import { MATERIAL } from './hits';
 /** Zustände am eigenen Helden; nicht genannte bleiben absichtlich stumm */
 export const MY_STATUS: Partial<Record<StatusId, string>> = { freeze: 'st_freeze', stun: 'st_stun', root: 'st_root', silence: 'st_silence', curse: 'st_curse', mark: 'st_curse', vulnerable: 'st_curse', empower: 'st_boon', fortify: 'st_boon' };
 /** Leises Zeichen beim Einsetzen: nur Beiwerk, damit die Figur auch darin Stoff hat */
-export const MY_SOFT: Partial<Record<StatusId, readonly [name: string, db: number, rate: number]>> = { ...WINTER_STATUS, ...MORNING_STATUS, chill: ['imp_ice', -7, 0.8], wet: ['step_water', 5, 0.8], shock: ['imp_lightning', -8, 1.2], bleed: ['bd_light', -12, 0.7], burn: ['imp_fire', -6, 1.1], poison: ['imp_poison', -6, 1], invisible: ['dodge', -4, 0.62], soulbind: ['imp_soul', -2, 0.8], haste: ['swing_light', -1, 0.75], enrage: ['st_boon', -2, 0.8] };
+export const MY_SOFT: Partial<Record<StatusId, readonly [name: string, db: number, rate: number]>> = { ...WINTER_STATUS, heat: ['imp_fire', -10, 0.8], dazzled: ['imp_arcane', -8, 1.2], ...MORNING_STATUS, chill: ['imp_ice', -7, 0.8], wet: ['step_water', 5, 0.8], shock: ['imp_lightning', -8, 1.2], bleed: ['bd_light', -12, 0.7], burn: ['imp_fire', -6, 1.1], poison: ['imp_poison', -6, 1], invisible: ['dodge', -4, 0.62], soulbind: ['imp_soul', -2, 0.8], haste: ['swing_light', -1, 0.75], enrage: ['st_boon', -2, 0.8] };
 /** … und an Gegnern in der Nähe */ const FOE_STATUS: Partial<Record<StatusId, string>> = { freeze: 'st_freeze', stun: 'st_stun', root: 'st_root' };
 /** So lange muss ein Zustand weg gewesen sein, um neu zu gelten: Der Abgleich im Koop lässt ihn kurz flackern. Leise Zeichen kehren seltener wieder. */ const GONE = 0.4, SOFT_GONE = 3;
 

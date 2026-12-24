@@ -8,6 +8,7 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { Thumbs, wait } from './solo/kit.mjs';
 import { Quest } from './solo/play.mjs';
+process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0], [width, height] = opt('size', '852x393').split('x').map(Number); mkdirSync(dir, { recursive: true });
 const WHERE = { cap_houndmaster: 'woods', cap_banner: 'woods', cap_shield: 'valtheris', cap_drummer: 'valtheris', cap_ferryman: 'sanctum', cap_surgeon: 'sanctum', cap_powder: 'ashlands', cap_chainer: 'ashlands', cap_watcher: 'citadel', cap_twins: 'citadel', cap_quarter: 'frostcrown' }, liste = opt('jagd', Object.keys(WHERE).join()).split(',');
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'silent' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`;

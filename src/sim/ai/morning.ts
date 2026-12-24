@@ -83,7 +83,7 @@ brain('bell_footman', (c) => {
 /** Vogelscheuchen lassen sich weder vom Alarm noch vom Beginn des Kampfs wecken: nur durch Nähe, einen Treffer oder wenn sonst niemand mehr steht. */
 function sleeps(w: World, a: Actor, dt: number): boolean {
   const m = a.mem, now = w.state.time; if (m.awake) return false; m.born ??= now || 1e-3; m.alarmAt = 0;
-  const near = heroNear(w, a.x, a.z, WAKE + a.radius), hurt = a.hp < a.stats.maxHp || Object.keys(m.threat ?? {}).length > 0 || a.statuses.some((s) => s.id === 'taunt');
+  const near = heroNear(w, a.x, a.z, WAKE + a.radius), hurt = a.hp < a.stats.maxHp - 1 /* das Erwachen rundet */ || Object.keys(m.threat ?? {}).length > 0 || a.statuses.some((s) => s.id === 'taunt');
   const alone = m.roomId >= 0 && !w.state.actors.some((b) => b !== a && b.team === a.team && !b.dead && b.mem.roomId === m.roomId && (b.defId !== 'scarecrow' || b.mem.awake)); m.aloneT = alone && w.players.some((p) => w.isAlive(p) && w.room(p.x, p.z) === m.roomId) ? (m.aloneT ?? 0) + dt : 0;
   if (!near && !hurt && m.aloneT < 4) return true;
   m.awake = m.alert = true; raiseAlarm(w, a); if (near) a.facing = angleTo(a.x, a.z, near.x, near.z); setAction(a, 'spawn', 0, 0, 1, 'spawn'); m.next = now + 1.1; w.emit({ type: 'fx', fx: 'scarecrow_wakes', x: a.x, z: a.z, r: a.radius + 1, element: 'physical' }); return true;

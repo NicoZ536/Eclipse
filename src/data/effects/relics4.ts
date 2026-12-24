@@ -1,57 +1,47 @@
-/** Verhalten der Einzelstücke, Teil 4: Land im Morgen, samt Set aus dem Sommergarten. Helfer in relics.ts und relics3.ts. */
-import type { Actor, Zone } from '../../contracts/sim';
+/** Verhalten der Einzelstücke, Teil 4: Wüste am Leuchtturm. Licht blendet (sim/world/beam), Kasimirs Kette verbindet. Helfer in relics.ts und relics3.ts. */
+import type { Actor } from '../../contracts/sim';
 import type { World } from '../../sim/World';
-import { angleTo, dist } from '../../core/math';
-import { healActor } from '../../sim/combat/damage';
-import { bolt, burst, field, reduceCooldowns } from '../../sim/combat/kit';
-import { lineClear } from '../../sim/movement';
+import { TAU, angleDiff, angleTo, dist, dist2 } from '../../core/math';
+import { foesNear } from '../../sim/combat/kit';
+import { shapeHits, wallBetween } from '../../sim/combat/shapes';
+import { dazzle } from '../../sim/world/beam';
 import { effect } from './build';
-import { announce, gate, performed } from './procs';
-import { isSkill, less, more } from './relics';
-import { every, fighting, within } from './relics3';
+import { gate } from './procs';
+import { life } from './relics';
+import { fighting } from './relics3';
 
-const now = (w: World) => w.state.time, burns = (z: Zone | undefined): z is Zone => !!z && !z.mem.done && z.t < z.arm + z.life;
-const PIN = 8, /** so weit muss man gehen, damit sich der Faden spannt */ STRETCH = 1.5, PATCH = 3, LOCKS = 6, LOCK_TIME = 20, APPLE = 0.9, APPLE_EVERY = 10, SWEET = 7;
-
-effect(
-  { id: 'lg_shuttle', // wer stehen bleibt, hält den Faden nur fest
-    onCast: ({ a, ability }) => { if (isSkill(ability)) announce(a, 'lgShuttle', ability); },
-    onTick: ({ w, a, value }) => {
-      if (!performed(a, 'lgShuttle')) return; const pin = a.mem.lgPin as Zone | undefined, far = burns(pin) ? dist(pin.x, pin.z, a.x, a.z) : 0;
-      if (burns(pin) && far < STRETCH) { pin.life = pin.t - pin.arm + PIN; return; }
-      if (burns(pin)) {
-        pin.mem.done = true; w.emit({ type: 'fx', fx: 'thread_pull', x: pin.x, z: pin.z, x2: a.x, z2: a.z, r: 0.5, element: 'physical' });
-        bolt(w, a, { look: 'dagger', element: 'physical', amount: value / 100, x: pin.x, z: pin.z, dir: angleTo(pin.x, pin.z, a.x, a.z), speed: 26, range: far + 1, radius: 0.8, pierce: 99, poise: 10, secondary: true, status: [{ id: 'slow', dur: 2 }] });
-      }
-      a.mem.lgPin = field(w, a, { look: 'thread_pin', element: 'physical', x: a.x, z: a.z, r: 0.5, life: PIN, tags: ['mark'] });
-    } },
-  { id: 'lg_straw_hat', // `daylight`: Im Land im Morgen zählt der Fleck auch als Tageslicht
-    onHit: ({ w, a, target, heavy }) => {
-      if (!heavy || !gate(w, a, 'lgHat', 12)) return; w.emit({ type: 'fx', fx: 'sun_falls', x: target.x, z: target.z, r: PATCH, element: 'fire' });
-      a.mem.lgPatch = field(w, a, { look: 'sun_patch', element: 'fire', x: target.x, z: target.z, r: PATCH, life: 8, tags: ['mark', 'daylight'] });
-    },
-    outgoing: ({ a, value, target }) => (within(target, a.mem.lgPatch) ? more(value) : 1), incoming: ({ a, value, source }) => (source && source.team !== a.team && within(source, a.mem.lgPatch) ? less(value) : 1) },
-  { id: 'lg_key_bunch', // gezählt wird die Ausführung; während der Sperre bleiben gedrehte Schlüssel gedreht
-    onCast: ({ a, ability }) => { if (a.setup?.abilities.includes(ability.id)) { announce(a, 'lgKey', ability); a.mem.lgKeyId = ability.id; } },
-    onTick: ({ w, a, value }) => {
-      if (!performed(a, 'lgKey') || !a.setup) return; const own = [...new Set(a.setup.abilities)], keys = (a.mem.lgKeys = ((a.mem.lgKeys ?? []) as string[]).filter((k) => own.includes(k))) as string[], id = a.mem.lgKeyId as string;
-      if (!keys.includes(id)) { keys.push(id); w.emit({ type: 'fx', fx: 'key_turn', x: a.x, z: a.z, r: 1, element: 'physical' }); }
-      if (keys.length < own.length || !gate(w, a, 'lgLocks', LOCK_TIME)) return; a.mem.lgKeys = []; for (const k of own) reduceCooldowns(a, 1e4, k);
-      burst(w, a, a.x, a.z, LOCKS, { amount: value / 100, element: 'physical', secondary: true, poise: 35 }, 'locks_open');
-    } },
-  // ---------------------------------------------------------- Der Sommergarten
-  { id: 'set_summer_garden_2', stats: (s, v) => { s.maxHp *= more(v); s.armor *= more(v); } },
-  { id: 'set_summer_garden_4', // immer nur ein Apfel, stets auf freiem Weg erreichbar
-    onTick: ({ w, a }) => {
-      if (every(w, a, 'setAppleT', APPLE_EVERY, () => fighting(w, a, 10))) { const p = grass(w, a); a.mem.setApple = field(w, a, { look: 'windfall', element: 'spirit', x: p.x, z: p.z, r: APPLE, arm: 0.45, life: 8, tags: ['mark'] }); }
-      const z = a.mem.setApple as Zone | undefined; if (!burns(z) || z.t < z.arm || !w.isAlive(a) || dist(a.x, a.z, z.x, z.z) > APPLE + a.radius) return;
-      z.mem.done = true; a.mem.setSweet = now(w) + SWEET; healActor(w, a, a, a.stats.maxHp * 0.06, true); w.emit({ type: 'fx', fx: 'apple_found', x: z.x, z: z.z, r: 1.2, element: 'spirit' });
-    },
-    outgoing: ({ w, a, value }) => ((a.mem.setSweet ?? -1) > now(w) ? more(value) : 1) },
-);
-/** Stelle 3 bis 4,5 m neben dem Helden, zu der er ohne Umweg kommt */
-function grass(w: World, a: Actor): { x: number; z: number } {
-  const from = w.rng.range(0, Math.PI * 2), r = w.rng.range(3, 4.5);
-  for (let i = 0; i < 8; i++) { const q = from + (i * Math.PI) / 4, p = w.freeSpot(a.x + Math.sin(q) * r, a.z + Math.cos(q) * r, 0.5, a); if (dist(p.x, p.z, a.x, a.z) > 1.8 && lineClear(w, a.x, a.z, p.x, p.z, 0.3)) return p; }
-  return { x: a.x, z: a.z };
+const now = (w: World) => w.state.time;
+/** Bosse und Zwischengegner sind nur halb so lang geblendet. */
+const blind = (w: World, t: Actor, sec: number) => { if (w.isAlive(t) && !w.has(t, 'invulnerable')) dazzle(w, t, t.boss || t.midboss ? sec / 2 : sec); };
+/** Lichtbahn von (x, z) nach `dir`: Feuerschaden und Blendung für alle darin, aber nicht hinter Wänden */
+export function lightLane(w: World, a: Actor, x: number, z: number, dir: number, l: number, width: number, amount: number, sec: number, fx: string) {
+  w.emit({ type: 'fx', fx, x, z, r: width / 2, element: 'fire', dir, x2: x + Math.sin(dir) * l, z2: z + Math.cos(dir) * l });
+  for (const t of foesNear(w, a, x, z, l + 1, (b) => shapeHits({ k: 'rect', l, w: width }, x, z, dir, b.x, b.z, b.radius) && !wallBetween(w, x, z, b.x, b.z))) { w.damage(a, t, { amount, element: 'fire', secondary: true, poise: 15 }); blind(w, t, sec); }
 }
+
+const BIND = { r: 7, sec: 5, every: 6, /** Vielfaches der Angriffskraft gegen einen einzelnen Gegner */ lone: 1.6 }, LENS = { wait: 1, l: 9, w: 1.8, every: 5, sec: 2 }, DAY = { r: 7, turn: TAU / 5, half: 0.7, sec: 1 };
+interface Pair { a: number; b: number; until: number }
+const pairOf = (w: World, a: Actor): [Actor, Actor] | null => { const p = a.mem.lgPair as Pair | null | undefined; if (!p) return null; const x = w.actor(p.a), y = w.actor(p.b); if (p.until > now(w) && w.isAlive(x) && w.isAlive(y)) return [x, y]; a.mem.lgPair = null; return null; };
+effect(
+  { id: 'lg_marshal_chain', // der übertragene Schaden ist Folgeschaden und springt nicht zurück
+    onHit: ({ w, a, value, target, heavy, amount }) => {
+      const p = pairOf(w, a), other = p && (p[0] === target ? p[1] : p[1] === target ? p[0] : null); if (other) w.damage(a, other, { amount: (amount * value) / 100, flat: true, element: 'physical', secondary: true, poise: 4 });
+      if (!heavy || p || !w.isAlive(target)) return; const next = foesNear(w, a, target.x, target.z, BIND.r, (b) => b !== target).sort((x, y) => dist2(x.x, x.z, target.x, target.z) - dist2(y.x, y.z, target.x, target.z) || x.id - y.id)[0]; if (!gate(w, a, 'lgPairT', BIND.every)) return;
+      // Allein: Die Kette schlägt um ihn selbst
+      if (!next) { w.emit({ type: 'fx', fx: 'chain_bind', x: a.x, z: a.z, r: 1, element: 'physical', x2: target.x, z2: target.z }); w.damage(a, target, { amount: BIND.lone, element: 'physical', secondary: true, poise: 8 }); return; }
+      a.mem.lgPair = { a: target.id, b: next.id, until: now(w) + BIND.sec } satisfies Pair; w.emit({ type: 'fx', fx: 'chain_bind', x: target.x, z: target.z, r: 1, element: 'physical', x2: next.x, z2: next.z });
+    },
+    onTick: ({ w, a }) => { const p = pairOf(w, a); if (p && gate(w, a, 'lgPairFx', 0.5)) w.emit({ type: 'fx', fx: 'chain_taut', x: p[0].x, z: p[0].z, r: 0.6, element: 'physical', x2: p[1].x, z2: p[1].z }); } },
+  { id: 'lg_nesrin_lens', // gesammelt wird im Stehen, behalten bis zum nächsten Treffer
+    onTick: ({ w, a }, dt) => {
+      const m = a.mem, still = dist(a.x, a.z, m.lgLensX ?? a.x + 9, m.lgLensZ ?? a.z) < 0.02; m.lgLensX = a.x; m.lgLensZ = a.z; if (m.lgLens || (m.lgLensT ?? -1) >= now(w)) return; m.lgStill = still && fighting(w, a, 14) ? (m.lgStill ?? 0) + dt : 0;
+      if (m.lgStill >= LENS.wait) { m.lgLens = true; m.lgStill = 0; w.emit({ type: 'fx', fx: 'lens_ready', x: a.x, z: a.z, r: 1, element: 'fire' }); }
+    },
+    onHit: ({ w, a, value, target }) => { if (!a.mem.lgLens) return; a.mem.lgLens = false; gate(w, a, 'lgLensT', LENS.every); lightLane(w, a, a.x, a.z, angleTo(a.x, a.z, target.x, target.z), Math.max(LENS.l, dist(a.x, a.z, target.x, target.z) + 1), LENS.w, value / 100, LENS.sec, 'lens_beam'); } },
+  { id: 'lg_last_daylight', // jeder Gegner höchstens einmal je Umlauf, auch wenn er mitläuft
+    onTick: ({ w, a, value }, dt) => {
+      if (!fighting(w, a, DAY.r + 3)) return; const v = DAY.turn * (life(a) < 0.4 ? 2 : 1), an = (a.mem.lgDay = ((a.mem.lgDay ?? a.facing) + v * dt) % TAU), seen = (a.mem.lgDaySeen ??= {}) as Record<number, number>;
+      if (gate(w, a, 'lgDayFx', 0.2)) w.emit({ type: 'fx', fx: 'daylight_sweep', x: a.x, z: a.z, r: DAY.half, element: 'fire', dir: an, x2: a.x + Math.sin(an) * DAY.r, z2: a.z + Math.cos(an) * DAY.r });
+      for (const t of foesNear(w, a, a.x, a.z, DAY.r)) { const d = Math.max(0.5, dist(a.x, a.z, t.x, t.z)); if ((seen[t.id] ?? -1) > now(w) || Math.abs(angleDiff(angleTo(a.x, a.z, t.x, t.z), an)) > Math.atan2(DAY.half + t.radius * 0.5, d) || wallBetween(w, a.x, a.z, t.x, t.z)) continue; seen[t.id] = now(w) + (Math.PI * 1.2) / v; w.damage(a, t, { amount: value / 100, element: 'fire', secondary: true, poise: 12 }); blind(w, t, DAY.sec); }
+    } },
+);

@@ -2,13 +2,14 @@
 import { EARLY_REGIONS, earlyFlag, MORNING_READY } from '../stages';
 import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
-/** Vor der Reise: ab dem ersten Morgen möglich, damit niemand hängen bleibt, der Frostkrone, Türen oder Jagden auslässt */ const before = { needs: [B.heart], until: B.steward };
+/** Boss der Etappe davor; derselbe wie in REGION_GATE */ const LAST = B.captain;
+/** Vor der Reise */ const before = { needs: [LAST], until: B.steward };
 const asked = { needs: ['talk_veyra_morningway'], until: B.steward };
 /** Danach: Wer Albrecht als Gast besiegt, bevor sein eigener Weg zu Ende ist, hört davon erst nach dem Herzen der Eclipse */ const after = { needs: [B.heart, B.steward] };
 const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   veyra: {
     talks: [
-      talk('talk_veyra_morningway', { needs: [B.heart, B.nurse, 'talk_veyra_doors'], until: B.steward }, {
+      talk('talk_veyra_morningway', { needs: [LAST], until: B.steward }, {
         a: { tone: 'think', text: 'Ich sitze jeden Morgen hier auf meinem Stuhl und warte auf die Sonne. Aber wenn sie über die Hofmauer kommt, steht sie schon hoch am Himmel. Den Anfang verpasse ich jedes Mal.', alt: [['links_11', 'Alle Hauptleute auf Jorids Brett sind besiegt! Jetzt habe ich selbst eine Bitte. Ich warte hier jeden Morgen auf die Sonne, aber wenn sie über die Hofmauer kommt, habe ich den Anfang schon verpasst.', 'happy']], options: [['Wo sieht man ihn denn?', 'east']] },
         east: { tone: 'happy', text: 'Ganz im Osten, im Land im Morgen. Dort geht die Sonne zuerst auf, und von den Hügeln sieht man alles, vom ersten hellen Streifen an. So wie damals, als ich sieben war. Das möchte ich noch einmal erleben.', options: [['Warum gehst du nicht hin?', 'cloth']] },
         cloth: { tone: 'sad', text: 'Weil es dort dunkel gemacht wird. Viele Verlorene wandern in dieses Tal, denn im Sonnenlicht erinnern sie sich, wer sie waren, und schlafen ein. Aber jemand verhängt alles mit Tüchern, und nun finden sie keine Ruhe.', options: [['Dann machen wir es wieder hell.', 'go']] },

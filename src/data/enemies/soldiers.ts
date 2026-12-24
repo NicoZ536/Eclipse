@@ -15,7 +15,7 @@ const bar = (l: number, w: number, damage: number, o: Partial<HitSpec> = {}): Hi
 /** Bricht eine laufende Handlung ab, ohne dass `onEnd` läuft */
 const stop = (a: Actor) => { if (a.action) { a.action.phase = 'recover'; a.action.t = a.action.windup + a.action.active; } };
 /** Der Haken holt Getroffene heran. Wer ihn von vorn blockt, bleibt stehen. */
-const haul = (w: World, p: Projectile, h: Actor) => {
+export const haul = (w: World, p: Projectile, h: Actor) => {
   const a = w.actor(p.ownerId); if (!a || a.dead || w.has(h, 'invulnerable') || guardCheck(h, p.dir) !== 'none') return; const d = dist(a.x, a.z, h.x, h.z) - a.radius - h.radius - 0.9;
   beam(w, 'chain_haul', a, h, 'physical'); if (d > 0) w.push(h, angleTo(h.x, h.z, a.x, a.z), d); w.status(h, 'slow', 1.2, { src: a }); a.mem.caught = w.state.time; a.mem.next = Math.min(a.mem.next ?? 0, w.state.time + 0.6);
 };

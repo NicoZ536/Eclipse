@@ -12,9 +12,12 @@ import type { FxKit, FxModule } from './types';
 
 /** Nur der Aufblitz springt über die Kante hinaus; eigene Flächen zeichnen bloß einen Saum */
 const EDGE = 'm=iSt.y>0.?.3:.16; if(iSt.z>1.5) h=.44;';
-/** iSt: Füllung, Aufblitz 0..1, Art (0 normal, 1 unblockbar, 2 + Farbnummer = eigene Zone, -1 nur schraffiert, -2 sicherer Lichtkreis), Deckung */
+/** iSt: Füllung, Aufblitz 0..1, Art (0 normal, 1 unblockbar, 2 + Farbnummer = eigene Zone, -1 nur schraffiert, -2 sicherer Lichtkreis, -3 Schutzschatten), Deckung */
 const FRAG = AREA_GLSL + /* glsl */`
 void main(){ vec2 p=vP; metric(p); float d=areaSd(p); if(d>.3) discard; float aq=areaQ(p),qw=fwidth(aq),q=clamp(aq,0.,1.),H=areaH(),k=clamp(H/.85,.34,1.),fill=vSt.x,fl=vSt.y,red=vSt.z;
+ if(vSt.z<-2.5){ // Schutzschatten: kühl und still, deckt die Warnschraffur zu; Füllung 1 = gleich trifft das volle Licht
+  float pu=.5+.5*sin(uFxT*4.),r=length(p-areaC()),in_=inside(d); vec3 te=vec3(.3,1.2,1.08); lay(vec3(.035,.10,.16),in_*mix(.12,.8,fill)); lay(te*.42,engLines((p.x+p.y)*.62,.2)*inside(d+.3)*mix(.35,.75,fill)); lay(uInk,ln(d+.13,.16)*.85); lay(te*1.25,ln(d+.13,.06+.03*fill)); lay(vec3(1.1,1.5,1.4),ln(d+.13,.018)*fill);
+  float a=abs(fract(pol(p-areaC())*12.)-.5)/12.*TAU*r,y=-d-.42-.12*pu,t=max(a-(.3-y)*.6,max(-y,y-.3)); lay(uInk,inside(t-.05)*fill*.8); lay(te*1.2,inside(t)*fill); L*=vSt.w; outFx(); return; }
  if(vSt.z<-1.5){ // rettender Kreis: warm und hell wie Papier, liegt über jeder Warnfläche und jeder Finsternis
   float a=pol(p-areaC()),r=length(p-areaC()),pu=.5+.5*sin(uFxT*3.); vec3 gold=vec3(1.5,1.08,.42),pap=vec3(1.05,.95,.72); lay(pap,inside(d)*(.3+.05*pu)); lay(pap*1.2,engLines(r+uFxT*.25,.16)*inside(d+.25)*.5);
   lay(uInk,ln(d+.12,.2)); lay(pap*1.5,ln(d+.12,.11)); lay(gold,ln(d+.42,.03)); lay(gold,ln(spoke(p-areaC(),24.,uFxT*.04),.028)*step(d,-.44)*step(-.72-.12*pu,d)); L*=vSt.w; outFx(); return; }
@@ -52,7 +55,7 @@ export const isHeavyZone = (z: Zone) => HEAVY_ZONE.test(z.look) || z.tags.some((
 
 /** Hier überlebt man eine Gefahr, die sonst überall ist (Licht in der Finsternis, Luftblase in der Flut) */
 interface Arming { id: number; seen: number; red: number }
-export const isSafe = (z: Zone) => z.team === 'heroes' && (z.look === 'tide_gap' || (z.tags.includes('light') || z.tags.includes('bubble')));
+export const isSafe = (z: Zone) => z.team === 'heroes' && z.look !== 'hand_mirror' /* Lichtbahn, kein Schutz */ && (z.look === 'tide_gap' || (z.tags.includes('light') || z.tags.includes('bubble')));
 
 /** Anzukündigende Formen einer Fähigkeit: eigene Warnform oder alle unterschiedlichen Treffer. */
 const shapes = new WeakMap<AbilityDef, { shape: Shape; aim: boolean; at: number }[]>();
@@ -73,7 +76,7 @@ export function reportDanger(kit: FxKit, x: number, z: number, rot: number, s: S
 
 export function createTelegraphs(kit: FxKit): FxModule {
   const { ctx } = kit, time = { value: 0 }, mesh = new InstMesh(ctx.scene, bandGeometry(AREA_N), drawMaterial(zoneUniforms(ctx, time), areaVert(EDGE), FRAG), CAP, ['iPos', 'iShp', 'iSt'], 4), D = mesh.data;
-  let flashes: Flash[] = [], tick = 0, /** zuletzt kündigte sich die Glocke an: bis zum Schlag retten die Strohmatten */ tolling = -9; const watch = new Map<number, Watch>(), /** scharf werdende Zonen: zuletzt gesehen, Zeichenart (einmal bestimmt) */ zones = new Map<number, Arming>();
+  let flashes: Flash[] = [], tick = 0, /** zuletzt kündigte sich die Glocke an: bis zum Schlag retten die Strohmatten */ tolling = -9, /** das volle Licht kündigt sich an */ dawning = -9; const watch = new Map<number, Watch>(), /** scharf werdende Zonen: zuletzt gesehen, Zeichenart (einmal bestimmt) */ zones = new Map<number, Arming>();
   const put = (x: number, y: number, z: number, rot: number, s: Shape, fill: number, flash: number, red: number, a: number) => { const o = mesh.push(); if (o < 0) return; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = rot; writeShape(D, o + 4, s); D[o + 8] = fill; D[o + 9] = flash; D[o + 10] = red; D[o + 11] = a; };
   const fire = (x: number, y: number, z: number, rot: number, shape: Shape, red: number) => { if (flashes.length > 40) flashes.shift(); flashes.push({ x, y, z, rot, shape, red, t: 0 }); };
   const warn = (a: Actor, al: number) => {
@@ -93,7 +96,7 @@ export function createTelegraphs(kit: FxKit): FxModule {
       if (s) {
         for (const a of s.state.actors) if (a.team === 'foes') warn(a, s.alpha);
         for (const z of s.state.zones) {
-          if (z.look === 'bell_toll') tolling = tick; if (namedLook(z.look)?.still || (z.team === 'foes' && z.arm > 0 && z.t < z.arm && z.tags.includes('mark'))) continue; const own = z.team !== 'foes'; if (z.arm <= (own ? 0.3 : 0)) continue; let q = zones.get(z.id); if (!q && z.t >= z.arm) continue;
+          if (z.look === 'bell_toll') tolling = tick; if (z.look === 'dawn_flash') dawning = tick; if (namedLook(z.look)?.still || (z.team === 'foes' && z.arm > 0 && z.t < z.arm && z.tags.includes('mark'))) continue; const own = z.team !== 'foes'; if (z.arm <= (own ? 0.3 : 0)) continue; let q = zones.get(z.id); if (!q && z.t >= z.arm) continue;
           const y = ctx.heightAt(z.x, z.z) + 0.05; if (!q) zones.set(z.id, (q = { id: z.id, seen: tick, red: own ? 2 + palIndex(zoneLook(z).pal) : z.look === 'void_beam_lead' || z.look === 'eclipse_dark' || namedLook(z.look)?.wide ? -1 : isHeavyZone(z) ? 1 : 0 }));
           if (z.t < z.arm) { q.seen = tick; if (!own && !namedLook(z.look)?.wide) reportDanger(kit, z.x, z.z, z.rot, z.shape); const m = motion.at(z, s.state.tick, s.alpha), late = own ? 0 : namedLook(z.look)?.late ?? 0, wait = late && z.arm - z.t > late, from = late ? Math.max(0, z.arm - late) : 0; put(m.x, y, m.z, m.rot, z.shape, wait ? 0 : (z.t - from) / (z.arm - from), 0, wait ? -1 : q.red, Math.min(1, z.t / 0.1 + 0.25)); }
           else { zones.delete(z.id); if (!own) fire(z.x, y, z.z, z.rot, z.shape, q.red); }
@@ -102,7 +105,7 @@ export function createTelegraphs(kit: FxKit): FxModule {
       }
       if (s) for (const z of s.state.zones) if (isSafe(z) || (z.look === 'straw_mat' && tolling === tick)) { const m = motion.at(z, s.state.tick, s.alpha); put(m.x, ctx.heightAt(m.x, m.z) + 0.06, m.z, m.rot, z.shape, 1, 0, -2, Math.min(1, z.t / 0.2 + 0.2)); }
       if (flashes.length) { let live = false; for (const f of flashes) { f.t += dt; if (f.t < FLASH) { live = true; put(f.x, f.y, f.z, f.rot, f.shape, 1, (1 - f.t / FLASH) ** 1.5, f.red, 1 - (f.t / FLASH) ** 2); } } if (!live) flashes = []; }
-      mesh.end();
+      if (s) for (const z of s.state.zones) if (z.tags.includes('shade')) { const m = motion.at(z, s.state.tick, s.alpha); put(m.x, ctx.heightAt(m.x, m.z) + 0.06, m.z, m.rot, z.shape, dawning === tick ? 1 : 0, 0, -3, Math.min(1, z.t / 0.3 + 0.1)); } /* zuoberst, auch über dem Aufblitzen */ mesh.end();
     },
     reset() { motion.clear(); flashes = []; watch.clear(); zones.clear(); mesh.begin(); mesh.end(); },
     dispose() { mesh.dispose(); },

@@ -20,9 +20,9 @@ export const MIDBOSS_LINES: Record<MidbossId, MidbossLines> = {
   },
   // Sanft und schuldbewusst; er hat das Orakel verlacht und bewacht es nun
   high_priest: {
-    intro: { tone: 'sad', text: 'Ich bin der Oberpriester. Das Orakel warnte uns vor der Flut, und ich habe gelacht. Nun lasse ich niemanden mehr zu ihm.' },
+    intro: { tone: 'sad', text: 'Ich bin der Oberpriester. Das Orakel hat uns vor der Flut gewarnt, und ich habe gelacht. Jetzt lasse ich niemanden mehr zu ihr.' },
     turn: { tone: 'hurt', text: 'Tempelwache, steht auf! Beschützt das Orakel, wie ich es nie getan habe!' },
-    death: { tone: 'sad', text: 'Sagt dem Orakel, dass es recht hatte. Ich hätte zuhören müssen.' },
+    death: { tone: 'sad', text: 'Sagt dem Orakel, dass sie recht hatte. Ich hätte zuhören müssen.' },
     calls: { surge: { tone: 'threat', text: 'Weg von den Becken, oder sie reißen euch mit!' } },
   },
   // Mürrischer Handwerker; hört nicht auf, weil er sonst zugeben müsste, wofür er gearbeitet hat

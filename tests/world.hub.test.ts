@@ -10,6 +10,7 @@ import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 import * as talk from '../src/sim/world/talk';
 import { NPCS as FOLK } from '../src/data/npcs';
 import { storyOf } from '../src/sim/world/api';
+import { use } from '../src/sim/world/interactables';
 
 const hubSpec = (levels: number | Partial<Record<BuildingId, number>>, seed = 7) => ({ ...spec('hub', seed), buildings: Object.fromEntries(BUILDING_IDS.map((b) => [b, typeof levels === 'number' ? levels : levels[b] ?? 0])) as Record<BuildingId, number> });
 const hub = (levels: number | Partial<Record<BuildingId, number>>, seed = 7) => generateLevel(hubSpec(levels, seed));
@@ -105,6 +106,10 @@ describe('Heimatbasis: Laufzeit', () => {
     const { w, p } = start(0); w.step(); const reesa = w.state.interactables.find((i) => i.kind === 'npc' && i.data.npc === 'veyra')!, gate = w.state.interactables.find((i) => i.data.building === 'portal')!;
     expect(w.state.run.objective).toContain('Portal'); expect(w.state.run.goal).toEqual({ x: reesa.x, z: reesa.z });
     for (const t of FOLK.find((n) => n.id === 'veyra')!.talks) storyOf(w, p.id).add(t.id); run(w, 1); expect(w.state.run.objective).toContain('Portal'); expect(w.state.run.goal).toEqual({ x: gate.x, z: gate.z });
+  });
+  it('am Portal spricht Reesa zuerst, wenn sie etwas Neues weiß, aber nur einmal je Besuch', () => {
+    const { w, p } = start(0); w.step(); const gate = w.state.interactables.find((i) => i.data.building === 'portal')!, press = () => { w.drain(); use(w, gate, p); return w.drain().flatMap((e) => (e.type === 'dialog' ? [e.dialog.speaker] : e.type === 'panel' ? [e.panel] : [])); };
+    expect(press()).toEqual(['Reesa']); expect(press()).toEqual(['portal']);
   });
   it('stellt drei bis fünf Puppen auf, die nicht verschwinden', () => {
     for (const [l, n] of [[0, 3], [1, 3], [2, 4], [3, 5]] as const) { const { w } = start(l), room = w.map.rooms.find((r) => r.tags.includes('training'))!; expect(dummies(w)).toHaveLength(0); w.step(); expect(dummies(w)).toHaveLength(n); for (const d of dummies(w)) expect(Math.hypot(d.x - room.x, d.z - room.z)).toBeLessThan(room.r); }

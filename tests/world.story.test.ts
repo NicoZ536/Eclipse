@@ -1,5 +1,7 @@
+import { REGION_GATE, type FlagGate } from '../src/data/regions';
+import { CHAIN_READY } from '../src/data/stages';
 import { describe, expect, it } from 'vitest';
-import { setupFor, spec, world } from './helpers';
+import { BOSSED, setupFor, spec, world } from './helpers';
 import { World } from '../src/sim/World';
 import type { DialogSpec, SimEvent } from '../src/contracts/sim';
 import { BOSS_IDS, COMPANION_IDS, EXPEDITION_REGIONS, STORY_REGIONS, type RegionId } from '../src/contracts/ids';
@@ -11,6 +13,7 @@ import { ENDING, ENDING_AGAIN } from '../src/data/story/ending';
 import { REGION_TEXT, bossLine, type BossMoment } from '../src/data/story/regions';
 import { isCore, waitFlag, type TalkDef } from '../src/data/story/types';
 import { REGION_FROM } from '../src/data/pace';
+import { LIGHT } from '../src/data/stages';
 import { COMPANION_LINES } from '../src/data/story/companions';
 import { REST, VISIONS } from '../src/data/story/visions';
 import { arrivalLine, endingFor, hasNews, openTalk, openVision, readLore } from '../src/sim/world/talk';
@@ -66,7 +69,7 @@ describe('Texte', () => {
     for (const n of NPCS) { for (const t of n.talks) for (const [k, s] of Object.entries(t.steps)) if (s.who === undefined) expect(s.tone, `${t.id}.${k}`).toBeTruthy(); for (const l of n.idle) expect(l.tone, l.text).toBeTruthy(); }
     for (const t of [ENDING, ENDING_AGAIN]) for (const s of Object.values(t.steps)) expect(!!s.who, s.text).toBe(!!s.tone && !!s.sound);
     for (const v of VISIONS) for (const s of Object.values(v.steps)) expect(s.tone).toBeUndefined();
-    for (const l of [...Object.values(ARRIVAL).flat(), ...Object.values(COMPANION_LINES).flatMap((c) => [...Object.values(c.arrival), c.rescue, c.hurt, c.shard])]) expect(l.tone, l.text).toBeTruthy();
+    for (const l of [...Object.values(ARRIVAL).flat(), ...Object.values(COMPANION_LINES).flatMap((c) => [...Object.values(c.arrival), c.rescue, c.hurt, c.shard, ...Object.values(c.won)])]) expect(l.tone, l.text).toBeTruthy();
     for (const b of BOSS_IDS) for (const v of ['first', 'again'] as const) for (const m of MOMENTS) for (const l of BOSS_LINES[b][v][m]) expect(l.tone, l.text).toBeTruthy();
     const { w, p } = hub(); w.drain(); openTalk(w, p.id, 'veyra'); const d = lastDialog(w.drain(), p.id)!; expect([d.who, d.tone]).toEqual(['veyra', 'happy']); openVision(w, p.id); expect(lastDialog(w.drain(), p.id)!.who).toBeUndefined();
   });
@@ -167,7 +170,7 @@ describe('Feuer, Fundstücke und Ende', () => {
 
 describe('Regionen und Bosse', () => {
   it('begrüßen je nach Fortschritt', () => {
-    for (const r of ['hub', ...EXPEDITION_REGIONS] as RegionId[]) { const a = arrivalLine(hub([], r).w), b = arrivalLine(hub(BOSS_FLAGS, r).w); expect(a).toBeTruthy(); expect(b).toBeTruthy(); expect(a!.text).not.toBe(b!.text); for (const c of COMPANION_IDS) expect(arrivalLine(hub([], r).w, c)!.text).toBe(COMPANION_LINES[c].arrival[r].text); }
+    for (const r of ['hub', ...EXPEDITION_REGIONS] as RegionId[]) { const a = arrivalLine(hub([], r).w), b = arrivalLine(hub([...BOSS_IDS.map((b) => `boss_${b}`), 'boss_chain_father', 'boss_chain_daughter'] as never, r).w); expect(a).toBeTruthy(); expect(b).toBeTruthy(); expect(a!.text).not.toBe(b!.text); for (const c of COMPANION_IDS) expect(arrivalLine(hub([], r).w, c)!.text).toBe(COMPANION_LINES[c].arrival[r].text); }
     expect(arrivalLine(new World(spec('hub')))!.text).toBe(ARRIVAL.hub[0]!.text); for (const r of EXPEDITION_REGIONS) expect(REGION_TEXT[r], r).toBeTruthy();
   });
   it('Reesa wird nur angekündigt, solange das Gespräch mit ihr noch bevorsteht', () => {
@@ -189,7 +192,7 @@ describe('Regionen und Bosse', () => {
 describe('Handlung', () => {
   /** alles Gesprochene und Geschriebene der Geschichte */
   const everything = () => [...TALKS.flatMap((t) => [t.title ?? '', ...Object.values(t.steps).flatMap((s) => [s.text, ...(s.alt ?? []).map((a) => a[1]), ...s.options.map((o) => o[0])])]), ...NPCS.flatMap((n) => n.idle.map((l) => l.text)), ...LORE.flatMap((l) => [l.title, l.text]), ...REST.map((l) => l.text), ...Object.values(ARRIVAL).flat().map((l) => l.text),
-    ...Object.values(COMPANION_LINES).flatMap((c) => [...Object.values(c.arrival), c.rescue, c.hurt, c.shard].map((l) => l.text)), ...Object.values(BOSS_LINES).flatMap((b) => [...Object.values(b.first).flat(), ...Object.values(b.again).flat()].map((l) => l.text)), ...Object.values(REGION_TEXT).flatMap((r) => Object.values(r).filter((v): v is string => typeof v === 'string')), ...Regions.all().flatMap((r) => [r.subtitle, r.desc])];
+    ...Object.values(COMPANION_LINES).flatMap((c) => [...Object.values(c.arrival), c.rescue, c.hurt, c.shard, ...Object.values(c.won)].map((l) => l.text)), ...Object.values(BOSS_LINES).flatMap((b) => [...Object.values(b.first).flat(), ...Object.values(b.again).flat()].map((l) => l.text)), ...Object.values(REGION_TEXT).flatMap((r) => Object.values(r).filter((v): v is string => typeof v === 'string')), ...Regions.all().flatMap((r) => [r.subtitle, r.desc])];
   it('enthält keine Reste der alten Fassung', () => {
     const OLD = [/\bdie zwei\b(?! (?:Siegel|Anker|Platten|Glocken|Menschen))/i, /schatten der zwei/i, /\bhaken\b/i, /zudeck|zugedeckt/i, /kein(en)? schatten/i, /göttin/i, /ein andermal erzähl|das erzähle ich (dir|euch) (später|ein andermal)/i, /nicht (einmal )?echt\b/i];
     const all = everything(); expect(all.length).toBeGreaterThan(300); for (const t of all) for (const re of OLD) expect(re.test(t), `${re}: ${t}`).toBe(false);
@@ -200,10 +203,10 @@ describe('Handlung', () => {
   });
   it('schickt den Spieler erst zu Reesa und danach ins nächste Gebiet', () => {
     for (let k = 0; k <= BOSS_FLAGS.length; k++) {
-      const { w, p } = hub(BOSS_FLAGS.slice(0, k)), npc = w.state.interactables.find((i) => i.data.npc === 'veyra')!, wait = () => { for (let i = 0; i < 90; i++) w.step(1 / 30); };
+      const { w, p } = hub([...BOSS_FLAGS.slice(0, k), ...(BOSSED[k] && typeof REGION_GATE[BOSSED[k]!] === 'object' ? (REGION_GATE[BOSSED[k]!] as FlagGate).flags : [])]), npc = w.state.interactables.find((i) => i.data.npc === 'veyra')!, wait = () => { for (let i = 0; i < 90; i++) w.step(1 / 30); };
       wait(); expect(w.state.run.objective, `${k}`).toBe('Sprecht mit Reesa am Portal'); expect(w.state.run.goal).toEqual({ x: npc.x, z: npc.z });
       const said: string[] = []; w.drain(); while (hasNews(w, p.id, 'veyra')) { openTalk(w, p.id, 'veyra'); said.push(...play(w, p.id, first).seen.map((d) => d.text)); }
-      const next = EXPEDITION_REGIONS[k]; wait(); if (next) { const name = Regions.get(next).name.replace(/^D/, 'd'); expect(w.state.run.objective).toBe(`Geht durch das Portal in ${name}`); if (k) expect(said.join(' ')).toContain(Regions.get(next).name); } else expect(w.state.run.objective).toMatch(/besiegt die Bosse noch einmal/);
+      const next = BOSSED[k]; wait(); if (next) { const name = Regions.get(next).name.replace(/^D/, 'd'); expect(w.state.run.objective).toBe(`Geht durch das Portal in ${name}`); if (k) expect(said.join(' ')).toContain(Regions.get(next).name); } else expect(w.state.run.objective).toMatch(CHAIN_READY ? /steigt die Kette hinauf/ : /besiegt die Bosse noch einmal/);
       const idle = NPCS[0]!.idle.filter((l) => (l.needs ?? []).every((f) => BOSS_FLAGS.slice(0, k).includes(f)) && ![l.until ?? []].flat().some((f) => BOSS_FLAGS.slice(0, k).includes(f)) && (l.needs || l.until)); expect(idle.length, `Alltagszeile zum Ziel ${k}`).toBeGreaterThanOrEqual(1);
     }
   });
@@ -217,7 +220,7 @@ describe('Handlung', () => {
     }
   });
   it('nennt nach jedem ersten Sieg den Splitter und den Weg zu Reesa', () => {
-    EXPEDITION_REGIONS.forEach((r, i) => { const t = REGION_TEXT[r]!; if (i < 4) { expect(t.bossDown).toMatch(/Splitter/); expect(t.leave).toMatch(/Reesa/); } else expect(t.leave).toMatch(/nach Hause/); expect(t.again.leave).toBeTruthy(); expect(t.toBoss).toMatch(/^Geht zu/); });
+    BOSSED.forEach((r, i) => { const t = REGION_TEXT[r]!; if (i < 4) { expect(t.bossDown).toMatch(/Splitter/); expect(t.leave).toMatch(/Reesa/); } else expect(t.leave).toMatch(/nach Hause/); expect(t.again.leave).toBeTruthy(); expect(t.toBoss).toMatch(/^Geht zu/); });
   });
 });
 

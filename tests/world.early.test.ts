@@ -1,6 +1,5 @@
 /** Alte Gebiete am frühen Morgen: Tücher an erreichbaren Stellen, Level der Helden, Gegner aus dem Tal, Morgenaufgabe und Lohn. */
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), MORNING_READY: true }));
+import { describe, expect, it } from 'vitest';
 import './helpers';
 import { hero, spec } from './early.kit';
 import { STORY_REGIONS, type RegionId } from '../src/contracts/ids';

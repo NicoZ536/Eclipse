@@ -27,8 +27,11 @@ import { buildSetup } from '../src/meta/setup';
 /** Umfang eines ganzen Laufs auf Gebietslevel 1, gemessen mit `playRun({ full: true })` (docs/FORTSCHRITT.md): Minuten bis zum Portal, Gegner, Eliten, Truhen, Erfahrung, Rohstoffe aus Vorkommen */
 export const SCOPE: Record<Exclude<RegionId, 'hub'>, { min: number; foes: number; elites: number; chests: [number, number]; xp: number; ore: number }> = {
   woods: { min: 8.5, foes: 101, elites: 4.8, chests: [0.4, 2.3], xp: 1430, ore: 14 }, valtheris: { min: 9.6, foes: 82, elites: 4.4, chests: [0.4, 2.5], xp: 1690, ore: 14 }, sanctum: { min: 8, foes: 85, elites: 2.8, chests: [0.3, 2.1], xp: 1690, ore: 14 },
+  skychain: { min: 9, foes: 90, elites: 4, chests: [0.4, 1], xp: 1700, ore: 0 },
   ashlands: { min: 8.5, foes: 75, elites: 4, chests: [0.4, 2.1], xp: 1880, ore: 14 }, citadel: { min: 8.2, foes: 42, elites: 3.2, chests: [0.8, 1.8], xp: 2020, ore: 14 },
   /* Nebengebiet nach dem Ende der Handlung, geschätzt wie die Zitadelle */ morningland: { min: 8.5, foes: 60, elites: 3.2, chests: [0.8, 1.8], xp: 2150, ore: 14 }, frostcrown: { min: 8.5, foes: 60, elites: 3.2, chests: [0.8, 1.8], xp: 2100, ore: 14 },
+  /* im Aufbau, geschätzt wie die Frostkrone */ lightsands: { min: 8.5, foes: 60, elites: 3.2, chests: [0.8, 1.8], xp: 2200, ore: 14 },
+  /* wie die Frostkrone, dazu die Fahrten zwischen den Inseln */ mistsea: { min: 11, foes: 72, elites: 3.2, chests: [0.8, 2.4], xp: 2300, ore: 14 },
 };
 /** Ein Mensch liest, sucht und zögert: Der Bot braucht 7 bis 9 Minuten, angelegt sind die Gebiete auf 10 bis 15. Dazu die Zeit am Feuer. */
 export const HUMAN = 1.5, HUB_MIN = 3.5, /** Anfangsfilm und erste Mission, angelegt auf 8 bis 12 Minuten */ PROLOG_MIN = 13;
@@ -71,7 +74,7 @@ export function tempo(o: TempoOpts): Career {
   for (let n = 1; n <= o.runs && !o.until?.(out); n++) {
     const beatenOn = (r: RegionId) => DIFFICULTY_IDS.indexOf(p.story.bosses[Regions.get(r).boss!] ?? ('' as DifficultyId));
     // Zielwahl: das nächste unbezwungene Gebiet, sobald es vertretbar scheint; die Geschichte zuerst, dann die Grade
-    const open = DIFFICULTY_IDS.flatMap((d) => EXPEDITION_REGIONS.filter((r) => A.canEnter(p, r, d)).map((r) => ({ r: r as Exclude<RegionId, 'hub'>, d, w: odds(p, c, r, d, o.skill), fresh: beatenOn(r) < DIFFICULTY_IDS.indexOf(d) })));
+    const open = DIFFICULTY_IDS.flatMap((d) => EXPEDITION_REGIONS.filter((r) => A.canEnter(p, r, d)).map((r) => ({ r: r as Exclude<RegionId, 'hub'>, d, w: odds(p, c, r, d, o.skill), fresh: /* die Kette hat keinen Boss und ist nie „noch offen“ */ !!Regions.get(r).boss && beatenOn(r) < DIFFICULTY_IDS.indexOf(d) })));
     const story = (x: { d: DifficultyId; fresh: boolean }) => Number(x.d === 'wanderer' && x.fresh), good = open.filter((x) => x.w >= (x.d === 'wanderer' || p.story.bosses.eclipse_heart ? 0.5 : 0.75)).sort((a, b) => story(b) - story(a) || Number(b.fresh) - Number(a.fresh) || (a.fresh ? 1 : -1) * (areaOf(a.r, a.d) - areaOf(b.r, b.d))), go = good[0] ?? open.sort((a, b) => b.w - a.w)[0]!, e = edge(p, c, go.r, go.d), from = c.level;
     let win: boolean, loot: RunPlayerLoot, minutes: number, part: number;
     if (o.real) {

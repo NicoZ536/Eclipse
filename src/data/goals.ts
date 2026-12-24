@@ -1,10 +1,14 @@
 /** Ziele und Erfolge. Fortschritt wird aus dem Spielstand berechnet, Belohnungen verbucht meta/goals. */
 import { pace } from './pace';
 import type { BossId, ResourceId } from '../contracts/ids';
-import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, STORY_BOSSES } from '../contracts/ids';
+import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, SMITH_IDS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import { JOBS, jobFlag } from './hunts/jobs';
-import { DOOR, DOORS_READY, FROST, FROST_READY, EARLY_REGIONS, earlyFlag, HUNT, HUNTS_READY, MORNING, MORNING_READY } from './stages';
+import { CHAIN, CHAIN_READY, DOOR, DOORS_READY, FROST, FROST_READY, EARLY_REGIONS, earlyFlag, HUNT, HUNTS_READY, LIGHT, LIGHT_READY, SEA, SEA_READY, MORNING, MORNING_READY } from './stages';
+import { findBase } from './items/bases';
+import { LIGHT_LORE } from './story/light';
+import { BELL_FLAG } from './story/types';
+import { SEA_EVENTS } from './events/seaList';
 import { housemates } from '../meta/common';
 export type GoalCategory = 'journey' | 'combat' | 'collection' | 'hub';
 export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reise', combat: 'Kampf', collection: 'Sammlung', hub: 'Zuflucht' };
@@ -61,7 +65,21 @@ export const GOALS: readonly GoalDef[] = [
   g('g_ancestors', 'hub', 'sanctuary', 'Dank der Seelen', 'Erwirb 10 Ränge im Heiligtum.', 10, { essence: 200, shards: 10 }, (p) => Object.values(p.hub.sanctuary).reduce((a, b) => a + b, 0)),
   ...(FROST_READY ? frostGoals() : []),
   ...(DOORS_READY ? doorGoals() : []),
+  ...(SEA_READY ? seaGoals() : []),
 ];
+/** Nebelmeer */
+function seaGoals() { const has = (p: ProfileSave, f: string) => (p.story.flags[f] ? 1 : 0); return [
+  g('g_captain', 'journey', 'boss', 'Ein Wort bis zum Morgen', 'Besiege Kapitänin Runa im Nebelmeer.', 1, SEA.goals.captain, (p) => reached(p, 'fleet_captain', 0)),
+  g('g_captain_dark', 'journey', 'boss', 'Das dunkelste Wasser', 'Besiege Kapitänin Runa auf Albtraum oder höher.', 1, SEA.goals.captainDark, (p) => reached(p, 'fleet_captain', 2)),
+  g('g_keepers', 'combat', 'boss', 'Drei alte Wachen', 'Besiege Sönke, Gesche und Harm auf ihren Inseln.', 3, SEA.goals.keepers, (p) => has(p, 'boss_net_master') + has(p, 'boss_fog_ringer') + has(p, 'boss_wreck_bosun')),
+  g('g_signals', 'journey', 'fire', 'Leuchtfeuer', 'Entzünde zehn Signalfeuer.', 10, SEA.goals.fires, (p) => n(p, 'signals')),
+  g('g_signals_all', 'journey', 'fire', 'Volles Licht', 'Besiege Runa in einem Lauf, in dem alle drei Signalfeuer brennen.', 1, SEA.goals.allFires, (p) => n(p, 'signals_all')),
+  g('g_dry', 'journey', 'shield', 'Trockene Füße', 'Kehre siegreich aus dem Nebelmeer zurück, ohne dass euer Boot kentert.', 1, SEA.goals.dry, (p) => n(p, 'sea_dry')),
+  g('g_salvage', 'collection', 'bag', 'Strandgut', 'Berge 25-mal Treibgut aus dem Wasser.', 25, SEA.goals.salvage, (p) => n(p, 'salvage')),
+  g('g_sealore', 'collection', 'lore', 'Elskes Tagebuch', 'Finde alle sieben Aufzeichnungen des Nebelmeers.', 7, SEA.goals.lore, (p) => p.story.lore.filter((id) => id.startsWith('sea_')).length),
+  g('g_seaevents', 'collection', 'eye', 'Gestrandet', 'Erlebe acht der zehn Ereignisse des Nebelmeers.', 8, SEA.goals.events, (p) => SEA_EVENTS.filter((k) => p.story.flags[`event_sea_${k}`]).length),
+  g('g_family', 'hub', 'person', 'Der Name Falk', 'Sprich mit Swantje und danach mit Corvin über ihre gemeinsame Familie.', 1, SEA.goals.family, (p) => has(p, 'talk_corvin_family')),
+]; }
 /** Frostkrone */
 function frostGoals() { return [
   g('g_nurse', 'journey', 'boss', 'Ein Licht für Linn', 'Besiege Edda, die Amme, in der Frostkrone.', 1, FROST.goals.nurse, (p) => reached(p, 'frost_nurse', 0)),
@@ -73,6 +91,8 @@ function frostGoals() { return [
   g('g_frostevents', 'collection', 'eye', 'Gäste im Winter', 'Erlebe alle fünf Ereignisse der Frostkrone.', 5, FROST.goals.events, (p) => ['table', 'prisoner', 'lanterns', 'hound', 'coat'].filter((k) => p.story.flags[`event_frost_${k}`]).length),
   g('g_lantern', 'hub', 'sp_lantern', 'Ein Feuer zum Mitnehmen', 'Lerne im Archiv, Linns Laterne zu benutzen.', 1, FROST.goals.lantern, (p) => best(p, (c) => (c.unlockedAbilities.includes('sp_lantern') ? 1 : 0))),
   ...(HUNTS_READY ? huntGoals() : []),
+  ...(LIGHT_READY ? lightGoals() : []),
+  ...(CHAIN_READY ? chainGoals() : []),
   ...(MORNING_READY ? morningGoals() : []),
 ]; }
 /** Jagdbrett */
@@ -86,6 +106,32 @@ function huntGoals() { return [
   g('g_job', 'hub', 'scroll', 'Gern geschehen', 'Erfülle fünf verschiedene Aufträge vom Jagdbrett.', 5, HUNT.goals.jobs, (p) => JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).length),
   g('g_jobs', 'hub', 'scroll', 'Auf euch ist Verlass', 'Erfülle fünfzehn verschiedene Aufträge vom Jagdbrett.', 15, HUNT.goals.jobsMany, (p) => JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).length),
   g('g_rules', 'hub', 'scroll', 'Alles schon gemacht', 'Erfülle Aufträge mit allen acht verschiedenen Regeln.', 8, HUNT.goals.rules, (p) => new Set(JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).map((d) => d.rule)).size),
+]; }
+/** Wüste am Leuchtturm */
+function lightGoals() { return [
+  g('g_keeper', 'journey', 'boss', 'Das letzte Licht', 'Besiege Nesrin, die Lichtwärterin, in der Wüste am Leuchtturm.', 1, LIGHT.goals.keeper, (p) => reached(p, 'light_keeper', 0)),
+  g('g_keeper_dark', 'journey', 'boss', 'Blind vor Licht', 'Besiege Nesrin, die Lichtwärterin, auf Albtraum oder höher.', 1, LIGHT.goals.keeperDark, (p) => reached(p, 'light_keeper', 2)),
+  g('g_marshal', 'combat', 'boss', 'Der zwölfte Hauptmann', 'Besiege Kasimir, den Kettenführer, in seinem Feldlager.', 1, LIGHT.goals.marshal, (p) => (p.story.flags.boss_chain_marshal ? 1 : 0)),
+  g('g_cool', 'combat', 'shield', 'Kühler Kopf', 'Kehre siegreich aus der Wüste am Leuchtturm zurück, ohne dass einer von euch im Licht verbrennt.', 1, LIGHT.goals.cool, (p) => n(p, 'cool')),
+  g('g_mirror', 'hub', 'sp_mirror', 'Licht in der Hand', 'Lerne im Archiv, den Handspiegel zu benutzen.', 1, LIGHT.goals.mirror, (p) => best(p, (c) => (c.unlockedAbilities.includes('sp_mirror') ? 1 : 0))),
+  g('g_cranks', 'collection', 'heat', 'Am Hebel', 'Dreht zusammen 25-mal das Turmlicht mit einer Kurbel.', 25, LIGHT.goals.cranks, (p) => n(p, 'cranks')),
+  g('g_twelfth', 'journey', 'mark', 'Der Klöppel', 'Bringe Brannoc das zwölfte Kettenglied, das Kasimir getragen hat.', 1, LIGHT.goals.link, (p) => (p.story.flags[BELL_FLAG] ? 1 : 0)),
+  g('g_bell', 'hub', 'person', 'Es läutet!', 'Sprich mit Anselm, dem Glöckner, wenn die Glocke in der Zuflucht hängt.', 1, LIGHT.goals.bell, (p) => (p.story.flags.talk_anselm_bell ? 1 : 0)),
+  g('g_lightlore', 'collection', 'lore', 'Briefe an Nesrin', 'Finde alle zehn Schriftstücke in der Wüste am Leuchtturm.', LIGHT_LORE.length, LIGHT.goals.lore, (p) => p.story.lore.filter((id) => id.startsWith('light_')).length),
+  g('g_lightevents', 'collection', 'eye', 'Auf dem Weg zum Turm', 'Erlebe sechs verschiedene Ereignisse in der Wüste am Leuchtturm.', 6, LIGHT.goals.events, (p) => flags(p, 'event_light_')),
+  g('g_lightfinds', 'collection', 'armor', 'Glas und Messing', 'Trage oder besitze mit einem Wanderer acht verschiedene Fundstücke aus der Wüste am Leuchtturm.', 8, LIGHT.goals.finds, (p) => best(p, (c) => new Set(items(c).map((i) => i!.baseId).filter((id) => ['lightsands', 'light_keeper'].includes(findBase(id)?.from ?? ''))).size)),
+  g('g_lightjobs', 'hub', 'scroll', 'Post aus der Wüste', 'Erfülle alle drei Aufträge vom Jagdbrett, die in die Wüste am Leuchtturm führen.', 3, LIGHT.goals.jobs, (p) => JOBS.filter((d) => d.region === 'lightsands' && p.story.flags[jobFlag(d.id)]).length),
+]; }
+/** Die Kette hinauf */
+function chainGoals() { const high = (p: ProfileSave) => p.story.climb?.best ?? 0; return [
+  g('g_chain', 'journey', 'mark', 'Der erste Rastplatz', 'Löse in einem Aufstieg fünf Glieder der Kette.', 5, CHAIN.goals.first, high),
+  g('g_chain_ten', 'journey', 'mark', 'Über den Wolken', 'Löse in einem Aufstieg zehn Glieder der Kette.', 10, CHAIN.goals.ten, high),
+  g('g_chain_twenty', 'journey', 'mark', 'Da oben wird es kalt', 'Löse in einem Aufstieg zwanzig Glieder der Kette.', 20, CHAIN.goals.twenty, high),
+  g('g_chain_thirty', 'journey', 'mark', 'Fast am Himmel', 'Löse in einem Aufstieg dreißig Glieder der Kette.', 30, CHAIN.goals.thirty, high),
+  g('g_smiths', 'combat', 'boss', 'Familie ist Familie', 'Besiege Frauke und Arnulf, die beiden Schmiede der Kette.', 2, CHAIN.goals.smiths, (p) => SMITH_IDS.filter((b) => p.story.flags[`boss_${b}`]).length),
+  g('g_chain_days', 'collection', 'clock', 'Jeden Tag ein Stück', 'Löse an sieben verschiedenen Tagen fünf Glieder der Kette des Tages. Es müssen keine Tage hintereinander sein.', 7, CHAIN.goals.days, (p) => n(p, 'chain_days')),
+  g('g_burdens', 'combat', 'shield', 'Schwer beladen', 'Kehre mit drei Lasten zugleich von der Kette heim.', 3, CHAIN.goals.burdens, (p) => p.story.climb?.load ?? 0),
+  g('g_links', 'collection', 'mark', 'Glied für Glied', 'Löse insgesamt 150 Glieder der Kette.', 150, CHAIN.goals.links, (p) => n(p, 'links')),
 ]; }
 /** Vereiste Türen */
 function doorGoals() { return [

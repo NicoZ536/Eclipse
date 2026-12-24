@@ -1,3 +1,4 @@
+import { DOORS_READY } from './stages';
 import type { StatusDef } from '../contracts/defs';
 import { Statuses, reg } from '../sim/registry';
 
@@ -27,10 +28,13 @@ reg(Statuses,
   s('fortify', 'Unerschütterlich', 'Erleidet halben Schaden.', 'physical', true),
   s('cold', 'Kälte', 'Steigt fern von Feuern. Ab Stufe 3 kommt Ausdauer 30 % langsamer zurück, ab Stufe 4 gehst du 12 % langsamer, auf Stufe 5 verlierst du Leben.', 'ice', false, 5),
   s('warm', 'Aufgewärmt', 'Verursacht 12 % mehr Schaden und friert nicht.', 'fire', true),
+  /* nur hinter der vereisten Tür der Köhler */ ...(DOORS_READY ? [{ ...s('breathless', 'Atemnot', 'Verliert im Rauch Leben, und die Ausdauer kommt nicht zurück.', 'shadow', false), icon: 'smoke' }] : []),
+  s('heat', 'Hitze', 'Steigt im Strahl des Leuchtturms und fällt im Schatten. Ab Stufe 3 kommt Ausdauer 30 % langsamer zurück, auf Stufe 5 verlierst du 3 % Leben je Sekunde.', 'fire', false, 5),
+  s('dazzled', 'Geblendet', 'Erleidet 30 % mehr Schaden und bewegt sich 25 % langsamer.', 'fire', false),
+  { ...s('aboard', 'An Bord', 'Deine Bewegung rudert das Boot. Angriffe und Ausweichen gehen erst wieder an Land.', 'physical', true), icon: 'oar' },
   s('daylit', 'Im Tageslicht', 'Heilt 1,2 % des maximalen Lebens je Sekunde.', 'fire', true),
   s('sunstruck', 'Erinnert sich', 'Steht im Tageslicht. Verursacht 25 % weniger Schaden und erleidet 25 % mehr. Gewöhnliche Gegner legen sich unter 25 % Leben hin und ruhen.', 'fire', false),
   s('shaded', 'Im Dunkeln', 'Verursacht 15 % mehr Schaden und erleidet 15 % weniger. Öffnet Tücher und Läden.', 'shadow', true),
-  { ...s('breathless', 'Atemnot', 'Verliert im Rauch Leben, und die Ausdauer kommt nicht zurück.', 'shadow', false), icon: 'smoke' },
   s('empower', 'Ermächtigt', 'Verursacht 30 % mehr Schaden.', 'arcane', true),
   s('enrage', 'Raserei', 'Verursacht 25 % mehr Schaden.', 'fire', true),
 );

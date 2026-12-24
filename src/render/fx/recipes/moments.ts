@@ -3,6 +3,7 @@ import type { Element } from '../../../contracts/ids';
 import type { Actor, SimEvent } from '../../../contracts/sim';
 import { Boons, Enemies } from '../../../sim/registry';
 import { RARITY_COLOR } from '../../../contracts/ids';
+import { smithPhase } from './chain';
 import { bossDown, bossIntro, bossPhase, bossStagger } from './bossesA';
 import { ELEM, MATTER, TINT } from '../palette';
 import { SPR } from '../types';
@@ -71,7 +72,7 @@ export function onSpawn(st: Stage, a: Actor, look: Ev<'spawn'>['look']) {
 
 export function onBossIntro(st: Stage, a: Actor) { if (bossIntro(st, a)) return; eclipse(st, a.x, a.z, 11, 1.1); st.later(0.5, () => { const b = st.actor(a.id) ?? a; shout(st, b); }); }
 function shout(st: Stage, a: Actor) { const k = st.k; k.decal({ sprite: SPR.ring, x: a.x, z: a.z, r: 9, color: '#ffc27a', life: 0.6, hdr: 1.5, from: 0.2 }); dust(k, a.x, a.z, 3, 18, 1.2); k.emit({ sprite: SPR.ash, n: 24, x: a.x, y: 1, z: a.z, r: 2, rim: true, speed: [4, 9], up: [0.5, 2.5], drag: 2, life: [0.5, 0.8], size: [0.5, 0.9], color: '#2a0d4c', color2: TINT.ink }); k.ctx.shake(a.x, a.z, 0.5); }
-export function onBossPhase(st: Stage, a: Actor, phase: number) { if (bossPhase(st, a, phase)) return; eclipse(st, a.x, a.z, 12 + phase, 1 + phase * 0.12); const k = st.k, n = 6 + phase * 2; for (let i = 0; i < n; i++) { const an = (i / n) * TAU + 0.3, q = rnd(4, 8), x = a.x + Math.sin(an) * q, z = a.z + Math.cos(an) * q; st.later(0.15 + i * 0.05, () => { k.decal({ sprite: SPR.cracks, x, z, r: rnd(1.2, 2), color: TINT.eclipse, life: 1.6, alpha: 0.85, hdr: 1.8, from: 1 }); k.rise({ shape: 'spike', n: 4, x, z, r: 0.7, lean: [0.1, 0.5], time: 0.08, life: [0.8, 1.2], size: [0.8, 1.7], width: 0.2, color: i % 2 ? '#c98a5a' : '#7a4ab8', lo: '#1c0c30' }); chips(k, x, z, 1, 5, 6); }); } }
+export function onBossPhase(st: Stage, a: Actor, phase: number) { if (bossPhase(st, a, phase) || smithPhase(st, a)) return; eclipse(st, a.x, a.z, 12 + phase, 1 + phase * 0.12); const k = st.k, n = 6 + phase * 2; for (let i = 0; i < n; i++) { const an = (i / n) * TAU + 0.3, q = rnd(4, 8), x = a.x + Math.sin(an) * q, z = a.z + Math.cos(an) * q; st.later(0.15 + i * 0.05, () => { k.decal({ sprite: SPR.cracks, x, z, r: rnd(1.2, 2), color: TINT.eclipse, life: 1.6, alpha: 0.85, hdr: 1.8, from: 1 }); k.rise({ shape: 'spike', n: 4, x, z, r: 0.7, lean: [0.1, 0.5], time: 0.08, life: [0.8, 1.2], size: [0.8, 1.7], width: 0.2, color: i % 2 ? '#c98a5a' : '#7a4ab8', lo: '#1c0c30' }); chips(k, x, z, 1, 5, 6); }); } }
 /** Bosstod: Licht bricht heraus, schwarze Sonne zerspringt */
 export function onBossDown(st: Stage, x: number, z: number, s: number, def = '') {
   if (bossDown(st, def, x, z, s)) return;
@@ -79,7 +80,7 @@ export function onBossDown(st: Stage, x: number, z: number, s: number, def = '')
   st.later(1.1, () => { eclipse(st, x, z, 16, 1.5); k.ctx.flash('#fff0d0', 0.22, 0.4); k.pillar(x, z, 14, 2.8, '#ffe2a0', 1.8, 2.4); k.emit({ sprite: SPR.flame, n: 26, x, y: 1.5, z, r: 1.4 * s, speed: [0.6, 3], up: [1.6, 4.5], drag: 0.8, life: [1, 1.9], size: [0.6, 1.3], grow: 0.35, color: '#ffe0b0', color2: '#7a3ad0', hdr: 2.2 }); k.emit({ sprite: SPR.ash, n: 50, x, y: 1.4, z, r: 1.6 * s, speed: [1, 5], up: [1, 5], drag: 1.2, life: [1, 2], size: [0.5, 1.1], spin: 2, color: '#3a2a50', color2: TINT.ink }); mark(k, 'shadow', x, z, 5, 4); motes(k, x, z, 5, 40, TINT.gold); });
 }
 
-const LOOT: Record<string, string> = { gold: TINT.gold, essence: '#5fe0c8', shards: TINT.eclipse, moonwood: '#a8d8a0', valtherite: '#b48aff', tidepearl: '#8fe8f0', emberglass: '#ff8a40', voidcore: '#c04bff', wintersilver: '#bfe8ff', dawnamber: '#ffc861' };
+const LOOT: Record<string, string> = { gold: TINT.gold, essence: '#5fe0c8', shards: TINT.eclipse, moonwood: '#a8d8a0', valtherite: '#b48aff', tidepearl: '#8fe8f0', emberglass: '#ff8a40', voidcore: '#c04bff', wintersilver: '#bfe8ff', sunglass: '#ffe08a', seaamber: '#ffc774', dawnamber: '#ffc861' };
 export function onPickup(st: Stage, a: Actor, e: Ev<'pickup'>) { const k = st.k, col = e.kind === 'item' && e.item ? RARITY_COLOR[e.item.rarity] : e.kind === 'health' || e.kind === 'potion' ? TINT.heal : LOOT[e.resource ?? 'gold'] ?? TINT.gold, big = e.kind === 'item'; k.emit({ sprite: SPR.glow, n: big ? 9 : 4, x: a.x, y: 0.5, z: a.z, r: 0.7, rim: true, speed: [-1.2, -0.6], up: [1.4, 2.6], life: [0.35, 0.6], size: [0.16, 0.3], grow: 0.3, color: col, hdr: 2.3 }); if (big) { k.emit({ sprite: SPR.star, n: 1, x: a.x, y: 1.3, z: a.z, life: 0.35, size: 1.7, grow: 0.5, spin: 0, color: col, hdr: 2.4 }); k.decal({ sprite: SPR.ring, x: a.x, z: a.z, r: 1.3, color: col, life: 0.45, hdr: 2 }); } }
 export function onReward(st: Stage, a: Actor, xp: number) { if (xp < 1) return; motes(st.k, a.x, a.z, 0.6, Math.min(12, 2 + xp * 0.04), '#c8b8ff'); if (xp >= 100) st.k.decal({ sprite: SPR.ring, x: a.x, z: a.z, r: 1.8, color: '#c8b8ff', life: 0.6, hdr: 1.8 }); }
 /** Aufstieg: schmale Lichtsäule, eine wachsende gravierte Rune, zwölf Goldplättchen steigen im Wirbel */

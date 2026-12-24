@@ -10,7 +10,11 @@ dessen Farbwelt, dazu überall Eis jenes Winters. Keine Umfärbungen, keine Plat
 - Wärter sind Zwischenbosse über `defineBoss`; Arena ist `actor.mem.den` (`arenaOf`). Zwei Phasen (`boss.phases = [0.5]`), Kampf allein rund 60 bis 100 s. Vorbild: Halvar
   (`data/bosses/snow_warden.ts`, `sim/ai/bosses/snow_warden.ts`). Zeilen stehen in `data/story/doorLines.ts`.
 - Alles, was die Darstellung sehen muss, läuft über Zonen, Objekte, Zustände oder Ereignisse; `mem` wird nicht übertragen. Bodenbewegung meldet die Regel als Zone.
-- Schalter der Etappe: `ON.doors` in `data/stages.ts`. Auf Auftragskarten (`spec.quest`) gibt es keine Türen.
+- Schalter der Etappe: `ON.doors` in `data/stages.ts`, zum Entwickeln `VITE_ETAPPEN=alle`.
+- **Welche Tür kommt,** steht in `MapSpec.door` (`meta/doors.ts`): zuerst eine, hinter der noch jemand schläft, im Raum nach den Merkern aller Mitreisenden. Sind alle gerettet, bleibt der Ort leer (`empty`).
+- **Vor der Frostkrone** steht auf jeder zweiten Auftragskarte eine Tür zum Ansehen (`data.shut`), ohne Ort dahinter. Beim ersten Mal macht der Begleiter darauf aufmerksam (`DOOR_SIGHT`), mit Linns Laterne noch einmal. Karte und Portal zeigen sie an.
+- Nach „Mit Linns Laterne auftauen“ sieht man 1,8 s lang das Eis schmelzen (`THAW`), dann geht es hinein. Figur und Klänge des Wärters laden schon beim Näherkommen (`doors/ahead.ts`).
+- Wärter sind zwei Level über dem Mittel der Helden (`DOOR.above`), nie unter dem Gebiet.
 
 - Feste Punkte (Hebel, Matten, Podeste, Lampen …) stehen in `data/doors/layout.ts`; Regel und Einrichtung lesen dieselbe Tabelle.
 

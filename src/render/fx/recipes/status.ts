@@ -5,6 +5,7 @@ import { hasStatus } from '../../figures/status';
 import { ELEM, MATTER, TINT } from '../palette';
 import { breath, DEEP, ICE, ICE_LO, powder, vapour } from './frost';
 import { SPR } from '../types';
+import { heatAura, sunlit } from './light';
 import { chips, dust, motes, scatter, ward } from './elements';
 import { chest, rnd, tall, TAU, type Stage } from './util';
 
@@ -54,7 +55,7 @@ export function onStatus(st: Stage, a: Actor, id: StatusId, on: boolean) {
   START[id]?.(st, a, y, s);
 }
 /** Zeichen über dem Kopf nach Wichtigkeit */
-const SIGN: Partial<Record<StatusId, number>> = { stun: 9, mark: 8, silence: 7, vulnerable: 6, breathless: 5.5, curse: 5, weaken: 4, chill: 3, slow: 2, wet: 1 };
+const SIGN: Partial<Record<StatusId, number>> = { stun: 9, mark: 8, silence: 7, vulnerable: 6, breathless: 5.5, dazzled: 5.2, curse: 5, weaken: 4, chill: 3, slow: 2, wet: 1 };
 /** Dauerhafte Status: seltene, versetzte Aufflackerer je Akteur statt Dauerregen */
 export function createStatusAura(st: Stage) {
   let acc = 0, beat = 0; const k = st.k, f = k.ctx.u.uFocus.value;
@@ -102,18 +103,19 @@ export function createStatusAura(st: Stage) {
     if (top === 'breathless') { const pu = (t * 1.1) % 1; put(SPR.splat, x, y + 0.42, z, 1.05 * s, TINT.ink, 1, 0, 0.75); put(SPR.smoke, x, y + 0.42, z, (0.92 - 0.2 * pu) * s, '#b9b2c2', 1, 0.3); put(SPR.streak, x, y + 0.42, z, 0.85 * s, '#ff9a5a', 1.5, 0.785); return; } // durchgestrichene Wolke: keine Luft
     if (top === 'curse') { put(SPR.splat, x, y + 0.12 + bob, z, 0.62 * s, TINT.ink, 1, 0, 0.85); put(SPR.flame, x, y + 0.16 + bob, z, (0.5 + 0.05 * Math.sin(t * 9)) * s, '#b45cff', 1.7); return; } // dunkle Flamme
     if (top === 'weaken') { put(SPR.shard, x - 0.08 * s, y + 0.2 + bob, z + 0.08 * s, 0.34 * s, '#b9b2d4', 1.1, 0.5); put(SPR.shard, x + 0.1 * s, y - 0.02 - bob, z - 0.1 * s, 0.3 * s, '#7a6aa0', 1.1, 2.3); return; } // zerbrochene Klinge
+    if (top === 'dazzled') { const pu = 0.9 + 0.14 * Math.sin(t * 8); put(SPR.star, x, y + 0.2 + bob, z, 0.62 * s * pu, '#ffe9b0', 1.8, t * 0.6); put(SPR.star, x, y + 0.2 + bob, z, 0.34 * s, '#ffffff', 2, -t * 0.9); return; } // blendender Stern
     if (top === 'vulnerable') { put(SPR.shard, x - 0.12 * s, y + bob, z, 0.36 * s, '#ffd070', 1.3, 0.35); put(SPR.shard, x + 0.13 * s, y - 0.06 + bob, z, 0.32 * s, '#ffd070', 1.3, -0.5); }
   };
-  /** Ab Stufe 4 ein feiner, atmender Eisrand am Bild des eigenen Helden, über die vorhandene Randtönung; kurze Blitze gehen vor */
-  const frostEdge = (s: GameSession) => { const me = st.actor(s.localId); if (!me || me.dead || st.time < st.flashed) return; let n = 0; for (let i = 0; i < me.statuses.length; i++) if (me.statuses[i]!.id === 'cold') n = me.statuses[i]!.stacks; if (n > 3) k.ctx.flash('#8fc8ff', (n > 4 ? 0.34 : 0.19) * (0.82 + 0.18 * Math.sin(st.time * 1.7)), 0.12); };
+  /** Ab Stufe 4 ein feiner, atmender Eisrand (bei Hitze ein heller Lichtrand) am Bild des eigenen Helden, über die vorhandene Randtönung; kurze Blitze gehen vor */
+  const frostEdge = (s: GameSession) => { const me = st.actor(s.localId); if (!me || me.dead || st.time < st.flashed) return; let n = 0, hot = 0; for (let i = 0; i < me.statuses.length; i++) if (me.statuses[i]!.id === 'cold') n = me.statuses[i]!.stacks; else if (me.statuses[i]!.id === 'heat') hot = me.statuses[i]!.stacks; if (hot > 3) k.ctx.flash('#ffd890', (hot > 4 ? 0.32 : 0.16) * (0.85 + 0.15 * Math.sin(st.time * 3)), 0.12); if (n > 3) k.ctx.flash('#8fc8ff', (n > 4 ? 0.34 : 0.19) * (0.82 + 0.18 * Math.sin(st.time * 1.7)), 0.12); };
   return {
     update(dt: number, s: GameSession) {
-      const actors = s.state.actors; let step = false; frostEdge(s); acc += dt; if (acc >= 0.1) { acc = Math.min(acc - 0.1, 0.1); beat = (beat + 1) % 5040; step = true; }
+      const actors = s.state.actors; let step = false; frostEdge(s); sunlit(st, s, f.x, f.z); acc += dt; if (acc >= 0.1) { acc = Math.min(acc - 0.1, 0.1); beat = (beat + 1) % 5040; step = true; }
       for (const a of actors) {
         if (a.dead || !a.statuses.length || Math.abs(a.x - f.x) > 24 || Math.abs(a.z - f.z) > 24) continue;
         sign(a, s.alpha); for (const q of a.statuses) {
           if (q.id === 'soulbind' && q.linkId && (a.id < q.linkId || !bound(st.actor(q.linkId)))) { const b = st.actor(q.linkId); if (b && !b.dead) { k.link(a.x, chest(a), a.z, b.x, chest(b), b.z, ELEM.spirit.main, 0.1, (a.id % 10) / 10); if (step && due(a, 4, 0)) { const t = Math.random(); k.emit({ sprite: SPR.glow, n: 1, x: a.x + (b.x - a.x) * t, y: 1.1, z: a.z + (b.z - a.z) * t, up: [0.4, 0.9], life: 0.5, size: 0.2, grow: 0.3, color: ELEM.spirit.main, hdr: 2.2 }); } } }
-          if (step) aura(a, q.id, q.stacks);
+          if (step) q.id === 'heat' ? heatAura(st, a, q.stacks, beat) : aura(a, q.id, q.stacks);
         }
       }
     },

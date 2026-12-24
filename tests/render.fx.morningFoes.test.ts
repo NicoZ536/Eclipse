@@ -28,7 +28,7 @@ const ZONES = names(part('## Zonen', '## Geschosse')), SHOTS = names(part('## Ge
 /** Form, Vorlauf und Dauer laut Blatt */
 const C = (r: number): Shape => ({ k: 'circle', r }), R = (l: number, w: number, offset = 0): Shape => ({ k: 'rect', l, w, offset });
 const AS: Record<string, [Shape, arm: number, life: number]> = {
-  shade_falling: [C(2.2), 0, 2.4], shade_cloth: [C(1.5), 0, 1e6], black_candles: [C(2), 0, 1e6], moth_dust: [C(1.5), 0.6, 2.4], wax_pool: [C(2.1), 0.95, 3.5], bell_circle: [C(9), 0, 3], bell_tone: [C(1.9), 0.9, 0.2], straw_drop: [C(1.6), 1.05, 0.2], thread_lane: [R(14, 1.7), 1, 0.2], floor_thread: [R(24, 0.5), 0.6, 7], thread_snap: [R(24, 1.1), 2.4, 0.2], falling_cloth: [C(2.2), 1.1, 0.2],
+  shade_falling: [C(2.2), 0, 2.4], shade_cloth: [C(1.5), 0, 1e6], black_candles: [C(2), 0, 1e6], wing_dust: [C(1.5), 0.6, 2.4], wax_pool: [C(2.1), 0.95, 3.5], bell_circle: [C(9), 0, 3], bell_tone: [C(1.9), 0.9, 0.2], straw_drop: [C(1.6), 1.05, 0.2], thread_lane: [R(14, 1.7), 1, 0.2], floor_thread: [R(24, 0.5), 0.6, 7], thread_snap: [R(24, 1.1), 2.4, 0.2], falling_cloth: [C(2.2), 1.1, 0.2],
   cloth_gust: [{ k: 'ring', r: 7.2, inner: 5.6 }, 0.85, 0.2], wax_run: [R(0.8, 1.8, 0.45), 0.9, 0.2], wax_drop: [C(1.9), 1, 0.2], carpet_run: [R(34, 5.27), 1.7, 0.2], keys_landing: [C(2.6), 1.05, 0.2], curtain_pull: [C(10), 0, 1.3], curtain_snap: [C(4.6), 1.5, 0.2], blind_swing: [{ k: 'cone', r: 7, arc: 1.5 }, 0.85, 0.2], grief_ring: [{ k: 'ring', r: 6.7, inner: 5 }, 0.9, 0.2],
 };
 /** tut nicht weh */ const MARKS = ['shade_falling', 'shade_cloth', 'black_candles', 'bell_circle', 'floor_thread', 'curtain_pull'];

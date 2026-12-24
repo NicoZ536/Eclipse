@@ -5,7 +5,7 @@ import { PRIO, type Cue, type Desk, type Limit, type Point, type Scene } from '.
 /** Schritte (docs/SOUNDDESIGN.md, 7.4): Sohle nach Boden, Ausrüstung nach Klasse, Nässe nach flachem Wasser. */
 const BY_GROUND: Record<number, string> = {
   [GROUND.path]: 'foot_dirt', [GROUND.dirt]: 'foot_dirt', [GROUND.field]: 'foot_dirt', [GROUND.grass]: 'foot_grass', [GROUND.moss]: 'foot_grass', [GROUND.stone]: 'foot_stone', [GROUND.tile]: 'foot_tile',
-  [GROUND.snow]: 'step_ash', [GROUND.ice]: 'foot_crystal', [GROUND.shallow]: 'step_water', [GROUND.ash]: 'step_ash', [GROUND.ember]: 'step_ash', [GROUND.corrupted]: 'foot_crystal', [GROUND.wood]: 'foot_wood',
+  [GROUND.snow]: 'step_ash', [GROUND.sand]: 'step_ash', [GROUND.slab]: 'foot_stone', [GROUND.ice]: 'foot_crystal', [GROUND.shallow]: 'step_water', [GROUND.ash]: 'step_ash', [GROUND.ember]: 'step_ash', [GROUND.corrupted]: 'foot_crystal', [GROUND.wood]: 'foot_wood',
 };
 export const STEP_SOUNDS = [...new Set(Object.values(BY_GROUND))];
 const groundAt = (map: Pick<LevelMap, 'w' | 'ground'> | undefined, x: number, z: number) => map?.ground?.[Math.floor(z) * map.w + Math.floor(x)];

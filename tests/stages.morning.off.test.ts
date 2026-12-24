@@ -1,6 +1,6 @@
 /** Jagdbrett offen, Land im Morgen noch nicht freigeschaltet: Davon ist nirgends etwas zu sehen, auch nicht als verschlossener Ort. */
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), MORNING_READY: false }));
+vi.hoisted(() => { import.meta.env.VITE_ETAPPEN = '7'; }); // Etappen 1 bis 7 an, der Rest aus
 import '../src/sim/content';
 import { BOSS_IDS, EXPEDITION_REGIONS, STORY_BOSSES } from '../src/contracts/ids';
 import { GOALS } from '../src/data/goals';
@@ -17,7 +17,7 @@ import { run, world } from './helpers';
 const HINT = /Land im Morgen|Albrecht|Mechthild|Wendel|Sommerhaus|Leint(u|ü)ch|Morgenaufgabe|Am frühen Morgen/i, FOES = /veil_walker|shutter_guard|night_moth|candle_snuffer|bell_footman|scarecrow|house_steward|cloth_weaver/;
 describe('Land im Morgen ausgeschaltet', () => {
   it('Karte und Freischaltung kennen es nicht, und die Reisekarte behält ihr Maß', () => {
-    expect(EXPEDITION_REGIONS).not.toContain('morningland'); expect(REGION_GATE.morningland).toBeUndefined(); expect(PLACES).not.toContain('morningland'); expect(BRANCH.morningland).toBeUndefined(); expect([WIDE.w, WIDE.h, TALL.w, TALL.h]).toEqual([1000, 754, 600, 1030]);
+    expect(EXPEDITION_REGIONS).not.toContain('morningland'); expect(REGION_GATE.morningland).toBeUndefined(); expect(PLACES).not.toContain('morningland'); expect(BRANCH.morningland).toBeUndefined(); for (const l of [WIDE, TALL]) expect(l.places.morningland).toEqual({ x: 0, y: 0, k: 1 }); // das Blatt bekommt keinen Platz dafür
     const p = newProfile(); for (const b of [...STORY_BOSSES, 'frost_nurse'] as const) p.story.bosses[b] = 'eclipse'; expect(updateUnlocks(p, 40).join()).not.toMatch(HINT); expect(p.story.unlockedRegions).not.toContain('morningland');
   });
   it('das Archiv zeigt weder Gegner noch Aufzeichnungen, auch keine leeren Plätze dafür', () => {

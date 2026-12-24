@@ -17,7 +17,7 @@ class Run {
   constructor(id: FilmId, cast: FilmCast, private how: FilmPlay, private d: FilmDeps, private ui: FilmScreen, private left: (r: Run) => void) {
     this.end = new Promise((ok) => { this.done = ok; }); const s = d.settings(), k = (this.deck = makeDeck(id, cast)); k.calm = !!s?.reducedMotion; k.zoom = s?.cameraZoom ?? 1; theDeck.now = k; this.ready = !how.next; how.next?.then(() => { this.ready = true; }, () => { this.ready = true; });
     this.seen = this.now(); k.onFrame = (dt) => this.frame(dt); this.timer = setInterval(() => this.guard(), WATCH * 1000);
-    ui.open({ subtitles: s?.subtitles !== false, onSkip: () => this.finish('skipped') }); this.tone?.prepare(id); void (globalThis.navigator as Navigator | undefined)?.wakeLock?.request('screen').then((l) => { if (this.over) void l.release().catch(() => {}); else this.lock = l; }, () => {});
+    ui.open({ subtitles: s?.subtitles !== false || !k.script.voice.length, /* ohne Stimme tragen allein die Untertitel die Geschichte */ onSkip: () => this.finish('skipped') }); this.tone?.prepare(id); void (globalThis.navigator as Navigator | undefined)?.wakeLock?.request('screen').then((l) => { if (this.over) void l.release().catch(() => {}); else this.lock = l; }, () => {});
     try { d.render.setBackdrop({ kind: 'film', id, cast }); } catch (e) { console.warn('Film: kein Bild', e); k.stage = 'failed'; }
   }
   private now() { return (this.d.now ?? (() => performance.now()))() / 1000; }
@@ -47,7 +47,7 @@ class Run {
   finish(e: FilmEnd, now = false) {
     if (this.over) return; this.over = true; clearInterval(this.timer); this.deck.onFrame = () => {}; this.deck.onDrawn = null; this.deck.over = true; this.tone?.stop(e === 'done' ? 1.2 : OUT); void this.lock?.release().catch(() => {}); this.lock = null;
     // Nach dem Überspringen bleibt es dunkel, bis das Danach zu sehen ist
-    const until = this.how.next?.then(() => {}, () => {}) ?? Promise.resolve(); if (now || e === 'failed') this.ui.close(); else if (e === 'done') this.ui.close(this.deck.script.id === 'laterne' ? 1.1 : 0.2); else this.ui.leave(OUT, IN, until);
+    const until = this.how.next?.then(() => {}, () => {}) ?? Promise.resolve(); if (now || e === 'failed') this.ui.close(); else if (e === 'done') this.ui.close(this.deck.script.soft ?? 0.2); else this.ui.leave(OUT, IN, until);
     const out = () => { this.left(this); this.done(e); }; if (e === 'skipped' && !now) setTimeout(out, OUT * 1000); else out();
   }
 }

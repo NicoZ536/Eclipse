@@ -11,6 +11,7 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
     { needs: [B.tyrant], tone: 'happy', text: 'Alle vier Splitter! Jetzt kommen wir in die Zitadelle.' },
     { needs: [waitFlag('citadel')], tone: 'happy', text: `Alle vier Splitter! Ab Level ${REGION_FROM.citadel} öffnet uns Reesa die Zitadelle.` },
     { needs: [B.heart], tone: 'happy', text: 'Über der Hofmauer wird es hell. Daran muss ich mich erst noch gewöhnen.' },
+    { needs: [B.keeper], tone: 'happy', text: 'Wir sind zurück! Den Funken von Nesrin geben wir gleich Reesa.' },
   ],
   woods: [
     { tone: 'think', text: 'So viel Nebel! Hinter uns ist der Weg schon zugewachsen.' },
@@ -37,8 +38,20 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
     { needs: [B.steward], tone: 'happy', text: 'Über Nacht hat die Kette Albrecht geweckt, und jetzt hängen wieder überall Tücher. Reißen wir sie noch einmal herunter!' },
   ],
   frostcrown: [
-    { tone: 'sad', text: 'Auf diesem Pass ist Linn erfroren, die Tochter von Karhaz. Ohne Feuer hält das hier keiner lange aus.' },
+    { tone: 'sad', text: 'Auf diesem Pass ist Linn erfroren, die Tochter von Karhaz. Bleibt nah an den Feuerschalen, sonst wird uns eiskalt!' },
     { needs: [B.nurse], tone: 'neutral', text: 'Es hat wieder geschneit. Halvar, der Schneeräumer, ist bestimmt schon bei der Arbeit.' },
     { needs: [B.nurse], tone: 'happy', text: 'An der Burgmauer tropfen die Eiszapfen. Tagsüber scheint hier jetzt manchmal die Sonne.' },
+  ],
+  lightsands: [
+    { tone: 'surprised', text: 'Hier ist es noch dunkel! Nur der Leuchtturm dort hinten gibt Licht, und sein Strahl ist glühend heiß.' },
+    { needs: [B.keeper], tone: 'neutral', text: 'Der Leuchtturm dreht sich wieder. Nachts zwingt die Kette Nesrin noch zum Kämpfen. Bleibt hinter den hohen Steinen!' },
+  ],
+  skychain: [
+    { tone: 'surprised', text: 'So hoch oben war noch keiner von uns. Wenn die Kette rasselt, stellen wir uns an einen Haltering!' },
+    { needs: ['boss_chain_father', 'boss_chain_daughter'], tone: 'happy', text: 'Heute Nacht sind nur ein paar Glieder nachgewachsen. Die lösen wir auch noch!' },
+  ],
+  mistsea: [
+    { tone: 'think', text: 'Auf den Inseln da draußen leben Menschen, und keiner hat ihnen gesagt, dass die Sonne wieder scheint. Steigen wir ins Boot!' },
+    { needs: [B.captain], tone: 'neutral', text: 'Der Nebel ist wieder da. Zünden wir die Signalfeuer noch einmal an.' },
   ],
 };

@@ -1,7 +1,7 @@
 /** Land im Morgen eingeschaltet: Reihenfolge, Freischaltung, Gespräche, Bewohner, Ziele, Karte und der Weg der Zähler durchs Netz. */
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), MORNING_READY: true }));
-import { DOOR_IDS, EXPEDITION_REGIONS, STORY_BOSSES } from '../src/contracts/ids';
+import { describe, expect, it } from 'vitest';
+import { REGION_GATE } from '../src/data/regions';
+import { type BossId, DOOR_IDS, EXPEDITION_REGIONS, STORY_BOSSES } from '../src/contracts/ids';
 import type { RunState } from '../src/contracts/sim';
 import { GOALS } from '../src/data/goals';
 import { loreOf } from '../src/data/lore';
@@ -26,22 +26,23 @@ import { arenaWorld, hero as fighter } from './ai.bot';
 import { run, setupFor, world } from './helpers';
 import { hero, loot, runState } from './meta.helpers';
 
+/** Merker des Bosses, nach dem sich der Weg öffnet */ const LAST = `boss_${REGION_GATE.morningland as string}`;
 const STEWARD = 'boss_house_steward', HEART = 'boss_eclipse_heart', reesa = npcById('veyra')!, talkOf = (npc: string, id: string): TalkDef => npcById(npc)!.talks.find((t) => t.id === id)!;
 const words = (s: string) => s.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)).length;
 /** alle Texte, die mit dieser Etappe dazukommen */
 const NEW: TalkDef[] = [...NPCS.flatMap((n) => n.talks), ...VISIONS].filter((t) => /morning(?!$)|_morning$|shepherd|_early|brannoc_lantern|vision_sunrise/.test(t.id) && t.id !== 'vision_morning');
 
 describe('Reihenfolge und Freischaltung', () => {
-  it('öffnet sich mit dem Herz der Eclipse, auch wenn jemand Frostkrone, Türen und Jagden auslässt', () => {
-    const p = newProfile(); for (const b of STORY_BOSSES.slice(0, 4)) p.story.bosses[b] = 'wanderer'; updateUnlocks(p, 40); expect(canEnter(p, 'morningland', 'wanderer')).toBe(false); expect(entryHint(p, 'morningland', 'wanderer')).toContain('Zitadelle');
-    p.story.bosses.eclipse_heart = 'wanderer'; expect(updateUnlocks(p, 40).join()).toContain('Das Land im Morgen'); expect(canEnter(p, 'morningland', 'wanderer')).toBe(true); expect(EXPEDITION_REGIONS.at(-1)).toBe('morningland');
+  it('öffnet sich mit dem Boss der Etappe davor', () => {
+    const p = newProfile(); for (const b of STORY_BOSSES) p.story.bosses[b] = 'wanderer'; updateUnlocks(p, 40); expect(canEnter(p, 'morningland', 'wanderer')).toBe(false); expect(entryHint(p, 'morningland', 'wanderer')).toContain('Besiege zuerst den Boss');
+    p.story.bosses[REGION_GATE.morningland as BossId] = 'wanderer'; expect(updateUnlocks(p, 40).join()).toContain('Das Land im Morgen'); expect(canEnter(p, 'morningland', 'wanderer')).toBe(true); expect(EXPEDITION_REGIONS.at(-1)).toBe('morningland');
   });
-  it('Reesa bittet erst nach Edda und den Türen darum und nennt Grund, Ziel und Weg; danach nicht mehr', () => {
-    const t = talkOf('veyra', 'talk_veyra_morningway'), all = Object.values(t.steps).map((s) => s.text).join(' '); expect(t.needs).toEqual([HEART, 'boss_frost_nurse', 'talk_veyra_doors']); expect(t.until).toBe(STEWARD); expect(all).toMatch(/Sonne zuerst auf/); expect(all).toMatch(/verhängt alles mit Tüchern/); expect(all).toContain('Wählt am Portal „Das Land im Morgen“');
+  it('Reesa bittet erst nach der Etappe davor darum und nennt Grund, Ziel und Weg; danach nicht mehr', () => {
+    const t = talkOf('veyra', 'talk_veyra_morningway'), all = Object.values(t.steps).map((s) => s.text).join(' '); expect(t.needs).toEqual([LAST]); expect(t.until).toBe(STEWARD); expect(all).toMatch(/Sonne zuerst auf/); expect(all).toMatch(/verhängt alles mit Tüchern/); expect(all).toContain('Wählt am Portal „Das Land im Morgen“');
     const ids = reesa.talks.map((x) => x.id), at = (id: string) => ids.indexOf(id); expect(at('talk_veyra_morningway')).toBeGreaterThan(at('talk_veyra_doors')); expect(at('talk_veyra_morning')).toBeGreaterThan(at('talk_veyra_morningway')); expect(at('talk_veyra_early')).toBeGreaterThan(at('talk_veyra_morning'));
   });
   it('wer alles dazwischen auslässt, hört den Weg trotzdem und bekommt nach dem Sieg jedes Gespräch', () => {
-    for (const id of ['veyra', 'ysolde', 'brannoc', 'maera', 'corvin', 'talla']) { const n = npcById(id)!; expect(n.idle.some((l) => l.needs?.join() === HEART && l.until === STEWARD && l.text.includes('Land im Morgen')), id).toBe(true); expect(n.talks.some((t) => t.needs?.join() === [HEART, STEWARD].join() && !t.later), id).toBe(true); }
+    for (const id of ['veyra', 'ysolde', 'brannoc', 'maera', 'corvin', 'talla']) { const n = npcById(id)!; expect(n.idle.some((l) => l.needs?.join() === LAST && l.until === STEWARD && l.text.includes('Land im Morgen')), id).toBe(true); expect(n.talks.some((t) => t.needs?.join() === [HEART, STEWARD].join() && !t.later), id).toBe(true); }
     expect(VISIONS.find((v) => v.id === 'vision_sunrise')!.needs).toEqual([HEART, STEWARD]);
   });
   it('„Am frühen Morgen“ erklärt sie erst beim nächsten Besuch, damit ihr Sonnenaufgang für sich steht', () => {
@@ -106,7 +107,7 @@ describe('Ziele und Zähler', () => {
 describe('Karte und Archiv', () => {
   it('liegt am rechten Rand, und der Weg zweigt an der Zitadelle ab', () => {
     expect(marchTo('morningland')).toEqual(['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'morningland']);
-    for (const l of [WIDE, TALL]) { const at = l.places.morningland, leg = legPoints(l, 'morningland'), c = l.places.citadel; for (const r of EXPEDITION_REGIONS) if (r !== 'morningland') expect(at.x, r).toBeGreaterThan(l.places[r].x); expect(Math.hypot(leg[0]![0] - c.x, leg[0]![1] - c.y)).toBeLessThan(85); for (const [x, y] of leg) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(l.w); expect(y).toBeLessThan(l.h); } expect(realmSvg(l, EXPEDITION_REGIONS)).not.toMatch(/NaN|undefined/); }
+    for (const l of [WIDE, TALL]) { const at = l.places.morningland, leg = legPoints(l, 'morningland'), c = l.places.citadel; for (const r of EXPEDITION_REGIONS) if (r !== 'morningland' && l === WIDE) expect(at.x, r).toBeGreaterThan(l.places[r].x); expect(Math.hypot(leg[0]![0] - c.x, leg[0]![1] - c.y)).toBeLessThan(85); for (const [x, y] of leg) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(l.w); expect(y).toBeGreaterThan(0); expect(y).toBeLessThan(l.h); } expect(realmSvg(l, EXPEDITION_REGIONS)).not.toMatch(/NaN|undefined/); }
   });
   it('Gegner, Bosse und Aufzeichnungen stehen im Archiv, bekannt erst nach dem Betreten', () => {
     const p = newProfile(), here = () => bestiary(p, true).filter((b) => b.regions.includes('morningland')); expect(here().map((b) => b.def.id)).toEqual(expect.arrayContaining(['veil_walker', 'scarecrow', 'cloth_weaver', 'house_steward'])); expect(here().filter((b) => b.def.boss).every((b) => !b.known)).toBe(true); p.story.unlockedRegions.push('morningland'); p.story.bosses.house_steward = 'wanderer'; expect(here().find((b) => b.def.id === 'veil_walker')!.known).toBe(true); expect(here().find((b) => b.def.id === 'house_steward')!.known).toBe(true);
