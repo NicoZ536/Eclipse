@@ -1,0 +1,70 @@
+# Kapitel Unterstadt (Etappe 7)
+
+Gebaut auf `claude/eclipse-i-leistung`, nach der gemeinsamen Form in `kapitel-frostkrone.md`, Teil 1. Ohne Etappe 7 ist davon nichts zu sehen.
+
+## Die Geschichte in fünf Sätzen
+1. Maera hört nachts ein Klopfen von tief unten, und Runas Schlüssel passt zur Kellertür: Ihr klopft an die alten Rohre, und jemand klopft zurück.
+2. Niemand kommt heraus, weil Wenzel, der Ausrufer, noch immer alle in den Keller schickt. Also bringt ihr ihn zum Schweigen.
+3. Auf Gretas Essensglocke haben früher alle sechzig gehört. Der Dauerläuter hat sie und gibt sie nicht her.
+4. Wer so tief schläft, dass ihn keine Glocke weckt, wacht von frischem Brot auf.
+5. Mit der Glocke führt ihr die blinden Leute bis vor die große Tür, und die hält Osric zu, weil er sich vor ihrer Rache fürchtet. Dabei wollen sie nur nach Hause.
+
+## Abschnitte
+| Nr. | Abschnitt, Level | Schritt | Art | Belohnung, nur in der Unterstadt |
+|---:|---|---|---|---|
+| 1 | Die Weberstraße, 31 | Dreimal kurz (Maera) | Spurensuche | **Maeras dicke Socken:** Schritte ein Viertel leiser |
+| 2 | Wenzels Treppe, 31 | Der lauteste Mann der Stadt (Talla) | Siegel, am dritten Ort Wenzel | **Tallas Trick:** Gegner verlieren dich doppelt so schnell, wenn du still bist |
+| 3 | Der lange Tisch, 32 | Wer hat die Essensglocke? (Ysolde) | Jagd | **Gretas Klöppel:** große Glocken klingen 3 s länger |
+| 4 | Gretas Backkeller, 32 | Frisches Brot (Maera) | Feuer halten, mit einem Ofen | **Gretas Brot:** Stehst du still, heilst du 1 % je Sekunde |
+| 5 | Der Weg zur großen Tür, 32 | Alle an die Hand (Reesa) | **Der Glocke nach** (neu) | **Der Mantel der Weberinnen:** Ausweichen hört man halb so weit |
+| – | Die große Kellertür, 32 | Osric, der Ratsherr (Ysolde) | Boss | Film, danach die Gänge wie bisher |
+
+Vor jedem Schritt stehen zwei freie Aufträge. Das sind 16 Läufe und 16 Auftragstexte.
+
+## Freie Aufträge
+| Auftrag | Wer | Art |
+|---|---|---|
+| Dreimal dieselbe Karte | Corvin | Befreiung |
+| Akten, Akten, Akten | Ysolde | Bergung |
+| Drei Türen quietschen | Brannoc | Spurensuche |
+| Der Balkendieb | Brannoc | Jagd |
+| Dunkler als dunkel | Maera | Dunkle Stunde |
+| Besuch für Familie Lindner | Reesa | Der Glocke nach |
+| Fledermäuse in den Glocken | Talla | Siegel |
+| Wunsch: Urgroßvaters Schlösser | Brannoc | Geleit |
+| Rückweg Wälder: Moos unter den Sohlen | Talla | Bergung |
+| Rückweg Valtheris: Frische Luft | Ysolde | Spurensuche |
+
+## Die neue Auftragsart: Der Glocke nach (`bell`)
+**In einem Satz:** Führt blinde Leute mit einer Handglocke, denn sie folgen nur dem Klang, und die Gegner hören ihn auch.
+- **Läuten:** Wer die Glocke trägt, läutet beim Laufen. Wer schleicht, die Deckung hebt oder steht, ist still, und die Leute warten.
+- **Die Gegner:** Der Klang reicht 12 m und lockt unterwegs Rudel an. Eine große Glocke an der Wand lenkt sie ab.
+- **Die Schlange:** An drei Orten warten je zwei Leute. Erst wird gekämpft, dann nimmt man sie an die Hand. Am Ende gehen sieben Leute bis zum Portal.
+- **Zu mehreren:** Steht der Träger, kann ein anderer die Glocke übernehmen. Fällt er oder geht er, liegt sie am Boden.
+- **Keine Sackgasse:** Wer stürzt, lässt sich beliebig oft aufrichten. Verloren ist der Auftrag nur, wenn alle Helden fallen.
+- **Umzug:** Die Schlange, geschlagene Kämpfe, ihr Leben und die Glocke gehen mit, wenn jemand dazukommt.
+
+## Kapitelende
+Der neue Film `u_close` (24 s) kommt nach dem ersten Sieg über Osric, ohne Stimme, mit Untertiteln: Die Tür geht auf, die Leute steigen in den Morgen, und Greta wartet, bis Osric sich hinaustraut. Danach gelten die vorhandenen Gespräche; bei Reesa ist ein Satz angepasst, weil sie jetzt vorher von den Leuten weiß.
+
+## Was sonst neu ist
+- Dritter Grundriss „Alte Stollen“, nur für Aufträge, dazu sechs Ausschnitte und drei Wege zu Osric. So kommt nie zweimal hintereinander dieselbe Karte.
+- Kleidung für die Leute aus dem Keller, auch für ein Kind: Decken, Flicken, Leinenbinde über den Augen.
+- **Fehler behoben, der auch freie Expeditionen betraf:** Blinde Gegner konnten die Helden mitten im Kampf verlieren und irgendwo stehen bleiben. Der Kampf endete nicht, und nichts im Raum ließ sich benutzen. Wer sechs Sekunden nichts hört, tastet sich jetzt zum nächsten Helden vor. An ruhigen Wachen schleicht man weiter vorbei.
+- Schützlinge im Geleit sind in der Unterstadt jetzt zu hören wie Helden. Vorher haben die Gegner sie nie bemerkt.
+
+## Geprüft
+PRUEFUNG
+
+## Klänge
+Alle Geräusche sind vorhanden, eigene Aufnahmen wären schöner. Es fehlen:
+| Klang | Bis dahin |
+|---|---|
+| Handglocke beim Laufen, hell und kurz, vier Fassungen | `fg_ring`, höher und leiser |
+| Klopfen am Rohr, dreimal kurz, und die Antwort von unten | der Klang für gefundene Spuren |
+| Ofen anheizen, Brot nachschieben | die Klänge vom Feuerhalten |
+| Große Kellertür im Film | Fallgitter, tiefer |
+
+## Offen
+- `docs/befunde/anfaenger-etappe78.md` von S lag bis zum Abschluss nicht auf `claude/eclipse-s-kapitel45`. Ich arbeite sie ein, sobald sie da ist.
+- An echten Spielern ist die Dauer nicht gemessen, nur mit dem Laufbot.

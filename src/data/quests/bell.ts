@@ -40,7 +40,8 @@ addQuest('bell', {
   setup(w) {
     const m = memo(w), o = w.map.spawn, p = w.freeSpot(o.x + Math.sin(o.facing) * 2.2, o.z + Math.cos(o.facing) * 2.2, 0.5, o); m.at = { x: p.x, z: p.z };
     m.bell = w.addInteractable({ kind: 'quest', x: p.x, z: p.z, rot: o.facing, radius: 1.1, state: 0, prompt: '', hold: 0.3, roomId: -1, data: { n: -1, look: 'handbell', bell: true, holder: 0 } }).id;
-    for (let n = 0; n < questOf(w).need; n++) { const i = markThing(w, n); if (!i) continue; i.roomId = -1; FOLK[n % 3]!.forEach((npc, k) => { const side = k ? 1 : -1, q = w.freeSpot(i.x + Math.cos(i.rot) * side * 1.5 + Math.sin(i.rot) * 0.9, i.z - Math.sin(i.rot) * side * 1.5 + Math.cos(i.rot) * 0.9, 0.4, i); w.addInteractable({ kind: 'npc', x: q.x, z: q.z, rot: i.rot, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc, n: (n + k + 1) % 3, g: n, caged: true } }); }); }
+    for (let n = 0; n < questOf(w).need; n++) { const i = markThing(w, n); if (!i) continue; i.roomId = -1; FOLK[n % 3]!.forEach((npc, k) => { const side = k ? 1 : -1, q = w.freeSpot(i.x + Math.cos(i.rot) * side * 0.95 + Math.sin(i.rot) * 1.7, i.z - Math.sin(i.rot) * side * 0.95 + Math.cos(i.rot) * 1.7, 0.4); // vor der Kerzenwand; ohne Ausgangspunkt, denn der läge in ihrem Körper
+      w.addInteractable({ kind: 'npc', x: q.x, z: q.z, rot: i.rot, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc, n: (n + k + 1) % 3, g: n, caged: true } }); }); }
   },
   update(w, dt) {
     const q = questOf(w), m = memo(w), bell = bellOf(w); if (!w.players.length) return;
