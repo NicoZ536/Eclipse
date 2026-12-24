@@ -28,8 +28,9 @@ describe('Schlanke Schattenkörper', () => {
     const full = zoneGeometries(), names = Object.keys(ZONE_SOLID); expect(zoneShades().size).toBeGreaterThanOrEqual(6);
     for (const [i, g] of zoneShades()) { expect(tris(g), names[i]).toBeLessThanOrEqual(tris(full[i]!) * 0.67); for (const [h, a] of [[37, 0.8], [51, 3.9]] as const) expect(differ(shadow(full[i]!, h, a), shadow(g, h, a)), `${names[i]} bei ${h}°`).toBeLessThan(0.1); }
   });
-  it('die Feuerschale ebenso, mit weniger als der Hälfte', () => {
-    const g = propGeometry('i_firebowl', 0, THEMES.frostcrown), t = propTwin(g); expect(tris(t)).toBeLessThan(tris(g) * 0.55); expect(Object.keys(t.attributes)).toEqual(['position']); for (const [h, a] of [[37, 0.8], [51, 3.9]] as const) expect(differ(shadow(g, h, a), shadow(t, h, a)), `${h}° ${tris(t)} von ${tris(g)}`).toBeLessThan(0.1);
+  it('die Feuerschale ebenso, mit höchstens zwei Dritteln, und bleibt innen offen', () => {
+    const g = propGeometry('i_firebowl', 0, THEMES.frostcrown), t = propTwin(g); expect(tris(t)).toBeLessThan(tris(g) * 0.65); expect(Object.keys(t.attributes)).toEqual(['position']); for (const [h, a] of [[37, 0.8], [51, 3.9]] as const) expect(differ(shadow(g, h, a), shadow(t, h, a)), `${h}° ${tris(t)} von ${tris(g)}`).toBeLessThan(0.1);
+    const top = (q: THREE.BufferGeometry, x: number, z: number) => new THREE.Raycaster(new THREE.Vector3(x, 5, z), new THREE.Vector3(0, -1, 0)).intersectObject(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })))[0]!.point.y; for (const [x, z] of [[0.01, 0.02], [0.3, 0.1], [-0.2, 0.33]] as const) expect(top(t, x, z), 'kein Deckel über der Schale').toBeLessThan(top(g, x, z) + 0.02);
   });
   it('Splitter entfallen, alles Breitere bleibt', () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0.002], 3)); g.setIndex([0, 1, 2, 0, 1, 3]); expect([...dropSlivers(g).index!.array]).toEqual([0, 1, 2]); });
 });

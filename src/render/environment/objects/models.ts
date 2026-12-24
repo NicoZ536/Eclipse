@@ -114,8 +114,8 @@ add('i_firebowl', 1, (k) => {
 /** Schatten der Schale: Beine, Kelch, Schnee, Zackenkranz und Ringe ohne Kanten und Hohlraum */
 SHADES['i_firebowl'] = (k) => {
   const c: Paint = { c: '#000000' }; for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.35; k.add(tube([pol(a, 0.66, 0.02), pol(a, 0.6, 0.1), pol(a, 0.36, 0.34), pol(a, 0.22, 0.52), pol(a, 0.34, 0.74), pol(a, 0.54, 0.94), pol(a, 0.68, 1.12), pol(a, 0.62, 1.22)], [0.06, 0.05, 0.045, 0.05, 0.045, 0.045, 0.036, 0.012], 5), c); k.add(mound(0.22, 0.13, 0.2, i + 2, { sides: 9 }).move(...pol(a, 0.72, 0)), c); }
-  k.add(lathe([[0.255, 0.48], [0.255, 0.56]], 12), c); k.add(lathe([[0.02, 0.59], [0.36, 0.7], [0.5, 0.86], [0.59, 1.0], [0.59, 1.045]], 16), c); k.add(mound(0.5, 0.07, 0.44, 5), c);
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283 + 0.09, spike = new Part(); spike.vert(-0.075, 0, 0); spike.vert(0.075, 0, 0); spike.vert(0, i % 2 ? 0.13 : 0.2, 0); spike.tri(0, 1, 2); k.add(spike.autoUV().rotX(0.22).move(0, 1.02, 0.575).rotY(a), c); }
+  k.add(lathe([[0.255, 0.48], [0.255, 0.56]], 12), c); k.add(lathe([[0.001, 0.58], [0.16, 0.6], [0.36, 0.7], [0.5, 0.86], [0.56, 0.98], [0.59, 1.0], [0.59, 1.04], [0.54, 1.05], [0.48, 0.96], [0.3, 0.86], [0.001, 0.84]], 16, 0, false), c); /* innen hohl, sonst läge das Holz im Schatten */ k.add(mound(0.5, 0.07, 0.44, 5), c);
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283 + 0.09, spike = new Part(); for (const [x, y] of [[-0.075, 0], [0.075, 0], [0.045, 0.07], [0, i % 2 ? 0.13 : 0.2], [-0.045, 0.07]] as const) spike.vert(x, y, 0); spike.tri(0, 1, 2).tri(0, 2, 4).tri(4, 2, 3); k.add(spike.autoUV().rotX(0.22).move(0, 1.02, 0.575).rotY(a), c); }
   for (const s of [-1, 1]) { const r: V3[] = []; for (let i = 0; i <= 6; i++) r.push([Math.sin(i * 1.0472) * 0.09, Math.cos(i * 1.0472) * 0.1, 0]); k.add(tube(r, [0.02], 3).rotY(1.571).move(0, 0.82, s * 0.535).rotY(0.9), c); }
 };
 add('i_firebowl_wood', 1, (k) => {
