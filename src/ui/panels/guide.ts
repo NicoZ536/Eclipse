@@ -2,6 +2,7 @@ import type { BuildingId, Element, ResourceId } from '../../contracts/ids';
 import { BUILDING_IDS, ELEMENTS, EXPEDITION_REGIONS, RARITIES, RARITY_COLOR, RARITY_NAME, REGION_RESOURCE, RESOURCE_IDS, RESOURCE_NAME } from '../../contracts/ids';
 import type { ActionId } from '../../contracts/meta';
 import type { SynergyDef } from '../../contracts/defs';
+import { FROST_READY } from '../../data/stages';
 import { GAMEPAD_HELP } from '../../input/Input';
 import { buildingInfo, keepShare } from '../../meta/actions';
 import { BLEEDOUT } from '../../sim/combat/downed';
@@ -77,14 +78,14 @@ function elementsPage(): Page {
     part('Synergien', all.length ? grid(all.map((s) => entry(s.icon || s.id, s.name, [synergyRecipe(s), s.desc], { element: s.element, coin: true, aside: s.coop ? h('small', ' braucht zwei Helden') : null }))) : h('p.dim', 'Belege einen Gegner mit einem Zustand und triff ihn dann mit einem anderen Element. Beides können auch Mitspieler und Begleiter übernehmen.')));
 }
 function statusPage(): Page {
-  const all = Statuses.all(), list = (good: boolean) => h('div.guide-grid.tight', all.filter((s) => s.good === good).map((s) => entry(s.icon || s.id, s.name, s.desc, { element: s.element, coin: true, aside: s.maxStacks > 1 ? h('small', ` bis ${s.maxStacks}-fach`) : null })));
+  const all = Statuses.all().filter((s) => FROST_READY || (s.id !== 'cold' && s.id !== 'warm')), list = (good: boolean) => h('div.guide-grid.tight', all.filter((s) => s.good === good).map((s) => entry(s.icon || s.id, s.name, s.desc, { element: s.element, coin: true, aside: s.maxStacks > 1 ? h('small', ` bis ${s.maxStacks}-fach`) : null })));
   return page('status', 'Zustände', 'Du siehst sie als kleine Zeichen über Gegnern und neben deiner Lebensleiste.', part('Nachteile', list(false)), part('Vorteile', list(true)));
 }
 
 const COMMON_TEXT: Partial<Record<ResourceId, string>> = { gold: 'Gibt es überall. Damit bezahlst du Schmied, Händler und Ausbau.', essence: 'Von Elitegegnern, Bossen und aus Truhen, manchmal auch anderswo. Für Archiv, Heiligtum und Schmiede.', shards: 'Selten, von Bossen, Elitegegnern und aus guten Truhen. Für die höchsten Stufen.' };
 function suppliesPage(ui: Ui): Page {
   const homes = new Map<ResourceId, string>(EXPEDITION_REGIONS.map((r) => [REGION_RESOURCE[r as keyof typeof REGION_RESOURCE], Regions.find(r)?.name ?? '']));
-  return page('supplies', 'Vorräte', 'Vorräte gehören allen deinen Wanderern gemeinsam.', grid(RESOURCE_IDS.map((k) => entry(k, RESOURCE_NAME[k], COMMON_TEXT[k] ?? `Aus: ${homes.get(k)}. Auch beim Zerlegen seltener Gegenstände. Für Ausbau und hohe Schmiedestufen.`, { cls: 'res-' + k, aside: h('small', ` ${new Intl.NumberFormat('de-DE').format(ui.app.profile.resources[k])} im Lager`) }))),
+  return page('supplies', 'Vorräte', 'Vorräte gehören allen deinen Wanderern gemeinsam.', grid(RESOURCE_IDS.filter((k) => COMMON_TEXT[k] ?? homes.get(k)).map((k) => entry(k, RESOURCE_NAME[k], COMMON_TEXT[k] ?? `Aus: ${homes.get(k)}. Auch beim Zerlegen seltener Gegenstände. Für Ausbau und hohe Schmiedestufen.`, { cls: 'res-' + k, aside: h('small', ` ${new Intl.NumberFormat('de-DE').format(ui.app.profile.resources[k])} im Lager`) }))),
     part('Zeichen der Seltenheit', h('ul.guide-rarity', RARITIES.map((r) => h('li', { style: `--r:${RARITY_COLOR[r]}` }, h('span.cell', rarityMark(r)), h('span', RARITY_NAME[r])))), h('p', 'Das Zeichen sitzt am oberen Rand eines Gegenstands. Ein grüner Pfeil bedeutet, dass er dich stärker oder zäher macht als das, was du trägst. Eine goldene Sonne bedeutet, dass besondere Wirkungen oder Prägungen den Ausschlag geben können. Das musst du selbst abwägen. Funde kannst du schon auf der Expedition anlegen.')),
     part('Prägungen', h('p', 'Ab „Ungewöhnlich“ trägt ein Gegenstand neben seinen Zahlenwerten auch Prägungen. Das sind besondere Eigenschaften, die im Kampf oder unterwegs etwas auslösen. Je seltener der Gegenstand, desto mehr sind es und desto höher ist ihre Stufe, von I bis V. Einige gibt es erst ab „Episch“ oder „Legendär“.'), h('p', 'Ein seltener Fund kann deshalb nützlicher sein als einer mit höheren Zahlen. Gleiche Prägungen auf mehreren Gegenständen zählen zusammen, bis zu einer Obergrenze. In der Schmiede kannst du sie verstärken und umschmieden.')));
 }

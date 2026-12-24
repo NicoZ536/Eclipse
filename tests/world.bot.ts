@@ -11,6 +11,7 @@ import { distances } from '../src/sim/world/gen/plan';
 import { calm } from '../src/sim/world/api';
 import { fightsOf } from '../src/sim/world/encounters';
 import { angleTo, dist } from '../src/core/math';
+import { bowls, isCold, stageOf } from '../src/sim/world/cold';
 import { drive, hero, type BotOpts } from './ai.bot';
 import { spec } from './helpers';
 
@@ -20,7 +21,7 @@ export function playRun(o: { /** Auftrag statt freier Expedition */ quest?: Ques
   const began = new Map<number, number>(), fights: RunReport['fights'] = [], skip = new Set<number>(); let bossAt = 0, still = 0, lx = 0, lz = 0, stuck = '', downs = 0, boons = 0, deaths = 0, most = 0, cpu = 0, ticks = 0; const max = (o.maxMin ?? 25) * 3600;
   for (let i = 0; i < max && w.state.run.phase === 'active'; i++) {
     for (const f of fightsOf(w)) if (f.active && !began.has(f.roomId)) began.set(f.roomId, w.state.time);
-    for (const h of heroes) act(w, h, o.explore ?? true, !!o.full, !!o.back, skip, o.bot); const c0 = process.cpuUsage(); w.step(); const c = process.cpuUsage(c0); cpu += c.user + c.system; ticks++; most = Math.max(most, w.state.run.enemiesLeft);
+    for (const h of heroes) act(w, h, o.explore ?? true, !!o.full, !!o.back, skip, o.bot); if (isCold(w)) heroes.forEach((h, k) => hearth(w, h, heroes.slice(0, k), skip)); const c0 = process.cpuUsage(); w.step(); const c = process.cpuUsage(c0); cpu += c.user + c.system; ticks++; most = Math.max(most, w.state.run.enemiesLeft);
     const events = w.drain(); o.watch?.(w, p, events);
     for (const e of events) {
       if (e.type === 'room' && e.what === 'cleared') { const r = w.map.rooms.find((x) => x.id === e.roomId)!; fights.push({ room: r.name, kind: r.type, sec: Math.round(w.state.time - (began.get(r.id) ?? w.state.time)) }); }
@@ -31,6 +32,19 @@ export function playRun(o: { /** Auftrag statt freier Expedition */ quest?: Ques
     if (i % 600 === 0) { const foes = w.state.actors.some((a) => a.team === 'foes' && !a.dead && a.mem.alert); if (!foes && dist(lx, lz, p.x, p.z) < 1.5 && !p.downed) { if (++still > 2) { stuck = `${p.x.toFixed(1)},${p.z.toFixed(1)} Ziel ${JSON.stringify(w.state.run.goal)} ${w.state.run.objective}`; break; } } else still = 0; lx = p.x; lz = p.z; }
   }
   const l = w.lootOf(p.id), r = w.state.run; return { region: o.region, phase: r.phase, minutes: +(r.time / 60).toFixed(1), bossAt: +(bossAt / 60).toFixed(1), kills: l.kills, downs, rooms: `${r.discovered.length}/${w.map.rooms.length}`, xp: l.xp, items: l.items.length, boons, fights, stuck, deaths, most, xps: heroes.map((h) => w.lootOf(h.id).xp), tick: cpu / 1000 / ticks, w };
+}
+/** Frostkrone: Wie ein Mensch geht er zum Aufwärmen an die nächste Feuerschale und zündet im Bosskampf die Schalen an, die das Wiegenlied oder den Sturm brechen. */
+function hearth(w: World, h: Actor, before: Actor[], skip: Set<number>) {
+  h.mem.botBowl = 0; if (!w.isAlive(h)) return; const inp = w.inputs.get(h.id)!, all = bowls(w).filter((i) => !skip.has(i.id)), boss = w.state.actors.find((a) => a.team === 'foes' && !a.dead && !!a.boss && !!a.mem.alert), near = (l: typeof all, r: number) => l.map((i) => ({ i, d: dist(i.x, i.z, h.x, h.z) })).filter((q) => q.d < r).sort((p, q) => p.d - q.d)[0]?.i;
+  const dark = all.filter((i) => i.state === 0), song = !!boss?.mem.song, storm = !!boss?.mem.storm, fight = !!w.nearest(h.x, h.z, 12, (a) => a.team === 'foes' && !!a.mem.alert); let goal: (typeof all)[number] | undefined;
+  if (song) goal = near(dark.filter((i) => !before.some((o) => o.mem.botBowl === i.id)), 40) ?? near(dark, 40);
+  else if (boss && ((storm && !all.some((i) => i.state === 1 && dist(i.x, i.z, boss.x, boss.z) < 30)) || (!boss.action && !before.length && all.every((i) => i.state === 0 || dist(i.x, i.z, boss.x, boss.z) > 30)))) goal = near(dark, 30);
+  // Aufwärmen, bis nichts mehr übrig ist; mitten im Kampf erst, wenn die Kälte wirklich stört
+  else if (h.mem.botWarm || stageOf(h) >= (fight ? 4 : 2)) { goal = near(all, fight ? 14 : 26); h.mem.botWarm = !!goal && (h.mem.cold ?? 0) > 0; if (!h.mem.botWarm) goal = undefined; }
+  if (!goal || (inp.buttons & BTN.dodge)) return; h.mem.botBowl = goal.id; const d = dist(goal.x, goal.z, h.x, h.z);
+  if (goal.state === 0 && d <= 1.5) { inp.mx = inp.mz = 0; inp.buttons = BTN.interact; return; }
+  if (goal.state === 1 && d < 3.5) { if (!fight) inp.mx = inp.mz = 0; return; }
+  const to = way(w, h, goal, true); if (!to) { skip.add(goal.id); return; } const a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a);
 }
 /** Ein Schritt des Laufbots, auch für den Dauerlauf im Browser (e2e/dauerlauf.mjs) */
 export function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
