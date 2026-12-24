@@ -27,7 +27,7 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   },
   corvin: {
     talks: [
-      talk('talk_corvin_family', { needs: [B.captain, 'talk_swantje_falk'] }, {
+      talk('talk_corvin_family', { needs: [B.captain] }, {
         a: { tone: 'surprised', text: 'Da ist eine Frau aus dem Boot gestiegen und hat gesagt, sie heißt Falk. So wie ich! Ich habe ihr vor Schreck einen Topf geschenkt. Geschenkt!', options: [['Sie ist deine Verwandte.', 'who'], ['Was hat sie gesagt?', 'who']] },
         who: { tone: 'sad', text: 'Mein Großvater hatte eine Schwester, Elske. Sie ist auf das letzte Schiff gestiegen, und er hat jeden Abend eine Kerze ins Fenster gestellt. Swantje ist ihre Enkelin.', options: [['Dann hast du jetzt eine Familie.', 'home']] },
         home: { tone: 'happy', text: 'Eine Cousine zweiten Grades, mit Hammer und schlechten Manieren! Sie sagt, mein Karren steht schief. Ich bin so glücklich, dass ich fast die Preise gesenkt hätte.', options: [['Fast?', 'fast'], ['Wir freuen uns für dich.']] },
@@ -44,7 +44,7 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
       talk('talk_ysolde_sea', after, {
         a: { tone: 'happy', text: 'Neunzehn Schiffe, vier Inseln, und die Leute haben ihre eigenen Lieder! Ich habe schon drei Hefte voll geschrieben, und das war nur der erste Vormittag.', options: UNDERCITY_READY ? [['Was hast du herausgefunden?', 'key']] : [['Lass uns die Lieder hören!']] },
         ...(UNDERCITY_READY ? {
-        key: { tone: 'think', text: 'In Valtheris haben vierhundertsechzig Bürger gelebt, und nur vierhundert sind herausgekommen. Sechzig stehen auf keiner Liste, und keiner weiß, wo sie geblieben sind.', options: [['Wir haben einen Schlüssel zur Unterstadt.', 'names']] },
+        key: { tone: 'think', text: 'In Valtheris haben vierhundertsechzig Bürger gelebt, aber nur vierhundert sind herausgekommen. Sechzig stehen auf keiner Liste, und keiner weiß, wo sie geblieben sind.', options: [['Wir haben einen Schlüssel zur Unterstadt.', 'names']] },
         names: { tone: 'surprised', text: 'Zur Unterstadt? Dann schreibe ich die Namen der Vermissten lieber sorgfältig ab. Ich habe das Gefühl, dass wir sie noch brauchen.', options: [['Gute Idee, Ysolde.']] },
         } : {}),
       }),
@@ -70,14 +70,15 @@ export const ISLANDERS: NpcDef[] = [
   {
     id: 'swantje', name: 'Swantje', role: 'Bootsbauerin', bye: 'Bis bald, Swantje.',
     talks: [
-      talk('talk_swantje_falk', { needs: ['isle_holm'] }, {
+      talk('talk_swantje_falk', { needs: ['isle_holm'], until: B.captain }, {
         a: { tone: 'surprised', text: 'Ein Boot! Aus dem Nebel! Wer seid ihr, und warum ist es am Himmel so hell? Ich heiße Swantje Falk und baue hier Boote, aber hinausfahren darf damit niemand.', options: [['Das Helle ist die Sonne. Es gibt wieder Tage.', 'sun'], ['Falk? So heißt auch ein Freund von uns.', 'falk']] },
         falk: { tone: 'think', text: 'Wirklich? Meine Großmutter Elske hatte einen Bruder an der Küste. Sie hat bis zuletzt von ihm erzählt. Sagt eurem Freund, dass ich ihn gern kennenlernen würde.', options: [['Das machen wir. Und das Helle ist die Sonne.', 'sun']] },
         sun: { tone: 'happy', text: 'Die Sonne! Dann ist die Küste sicher, und wir dürfen heim! Dafür sind die Signalfeuer da. Aber an jedem steht jemand, der schon lange tot ist und keinen hinauslässt.', options: [['Wer steht bei euch?', 'net']] },
         net: { tone: 'sad', text: 'Sönke, der Netzmeister. Seine Söhne sind ertrunken, und jetzt fängt er jeden mit dem Netz ein. Wartet auf die Ebbe: Dann liegt der Schlick frei, und er rennt sich darin fest.', options: [['Danke. Wir zünden das Feuer an.']] },
       }),
-      talk('talk_swantje_harbor', { needs: [B.captain, 'talk_swantje_falk'] }, {
-        a: { tone: 'happy', text: 'Hier ist also die Küste! Ich habe mir einen Platz am Wasser ausgesucht, das wird unser Hafen. Euer Boot habe ich mir auch angesehen. Es schwimmt, mehr kann man nicht sagen.', options: [['Kannst du es besser machen?', 'boat']] },
+      talk('talk_swantje_harbor', { needs: [B.captain] }, {
+        // Wer Heringsholm ausgelassen hat, lernt sie erst hier kennen
+        a: { tone: 'happy', text: 'Ihr habt also die Feuer angezündet! Ich bin Swantje Falk von Heringsholm und baue Boote. Hier am Wasser wird unser Hafen. Euer Boot habe ich mir schon angesehen. Es schwimmt, mehr kann man nicht sagen.', alt: [['talk_swantje_falk', 'Hier ist also die Küste! Ich habe mir einen Platz am Wasser ausgesucht, das wird unser Hafen. Euer Boot habe ich mir auch angesehen. Es schwimmt, mehr kann man nicht sagen.']], options: [['Kannst du es besser machen?', 'boat']] },
         boat: { tone: 'neutral', text: 'Schneller, fester und mit mehr Platz! Dafür brauche ich Gold und Nebelbernstein, damit dichte ich die Fugen ab. Kommt einfach zum Bootssteg, dort zeige ich euch die Pläne.', options: [['Wir bringen dir Bernstein.']] },
       }),
     ],
