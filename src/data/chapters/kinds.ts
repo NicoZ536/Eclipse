@@ -16,8 +16,12 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren, für alle drei gibt es mehr Lohn.', gift: 'find' },
   boss: { name: 'Bosskampf', icon: 'crown', how: 'Geht zum Boss des Gebiets und besiegt ihn.', gift: null },
 };
-/** Ablauf dieses Auftrags. Bei Spuren mit seinem Ziel, sonst wüsste niemand, wonach er suchen soll. */
-export const howOf = (kind: QuestKind, goal: string | undefined): string => (kind === 'traces' && goal ? `${goal}. Es sind drei Stellen, und an der letzten wartet ein Hinterhalt.` : QUEST_KIND[kind].how);
+/** Ablauf dieses Auftrags. Spuren und Siegel nennen ihr Ziel: Sonst wüsste niemand, wonach er suchen soll, und schlüge vergeblich auf eine Wurzel ein. */
+export function howOf(kind: QuestKind, goal: string | undefined): string {
+  if (kind === 'traces' && goal) return `${goal}. Es sind drei Stellen, und an der letzten wartet ein Hinterhalt.`;
+  if (kind === 'seals' && goal) return `${goal}. Dafür besiegt ihr an drei Orten die Wächter, dann entkommt ihr zum Portal.`;
+  return QUEST_KIND[kind].how;
+}
 /** Menge auf dem Gebietslevel `level`, etwa ein Viertel dessen, was ein Lauf sonst einbringt */
 export const giftAmount = (g: Exclude<QuestGift, 'find'>, level: number): number => Math.round(g === 'gold' ? 45 + 15 * level : g === 'essence' ? 7 + 2 * level : 4 + 0.6 * level);
 export const giftResource = (g: Exclude<QuestGift, 'find'>, r: RegionId): ResourceId => (g !== 'region' ? g : r === 'hub' ? 'gold' : REGION_RESOURCE[r]);
