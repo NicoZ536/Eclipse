@@ -23,6 +23,7 @@ import { shapeHits } from '../combat/shapes';
 /** Stufe, ab der die Ausdauer langsamer kommt, ab der man verbrennt */ export const HEAT = { tired: 3, burning: 5 } as const;
 /** Verlust je Sekunde auf der letzten Stufe; unter diesem Anteil hört er auf, denn Hitze allein tötet nicht */ const LOSS = 0.03, FLOOR = 0.2;
 /** So lange bleibt ein Gegner geblendet, nachdem er aus dem Licht ist */ export const DAZZLE = 2;
+/** s, bis die Warnung vor dem Verbrennen wiederkommt; dazwischen zeigt der Zustand unter der Lebensleiste die Hitze */ const NAG = 25;
 export const CRANK_PROMPT = 'Turmlicht hierher drehen';
 
 // ---------------------------------------------------------------- Schatten
@@ -143,7 +144,7 @@ export const coolDown = (w: World, a: Actor) => addHeat(w, a, -100);
 function show(w: World, a: Actor) {
   const n = heatStageOf(a), cur = a.statuses.find((s) => s.id === 'heat'); if (!n) { if (cur) w.clearStatus(a, 'heat'); return; }
   if (!cur) { w.status(a, 'heat', 4, { stacks: n }); return; } cur.t = cur.dur = 4; if (cur.stacks === n) return;
-  if (n > cur.stacks) { if (n === HEAT.tired && !a.mem.sunTold) { a.mem.sunTold = true; w.toast(a.id, 'Dir wird heiß. Stell dich hinter einen hohen Stein.', 'info'); } if (n === HEAT.burning) w.toast(a.id, 'Du verbrennst im Licht! Lauf in den Schatten.', 'bad'); }
+  if (n > cur.stacks) { if (n === HEAT.tired && !a.mem.sunTold) { a.mem.sunTold = true; w.toast(a.id, 'Dir wird heiß. Stell dich hinter einen hohen Stein.', 'info'); } if (n === HEAT.burning && w.state.time >= (a.mem.burnTold ?? 0)) { a.mem.burnTold = w.state.time + NAG; w.toast(a.id, 'Du verbrennst im Licht! Lauf in den Schatten.', 'bad'); } }
   cur.stacks = n;
 }
 function burn(w: World, a: Actor, dt: number) {

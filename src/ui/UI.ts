@@ -79,7 +79,7 @@ class UiShell implements Ui {
     // Zurück aus dem Seitenspeicher des Browsers: Inzwischen kann das Gerät gedreht worden sein, und die Seite liegt mitunter verschoben.
     addEventListener('pageshow', (e) => { if (e.persisted) { this.size = ''; sized(); this.refresh(); } });
     app.on('screen', (s) => this.showScreen(s)); app.on('session', (s) => { const moved = this.sameRun(s); if (moved) this.dropDialog(); else if ((this.acting || this.keeping) && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); if (moved) this.refresh(); });
-    app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
+    app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone, 'type' in t)); /* Ereignisse der Welt tragen ihre Art, Meldungen der App nicht */
     app.on('prologOffer', () => { const at = app.screen; void this.confirm({ title: 'Die alte Straße', text: 'Willst du erleben, wie deine Reise begonnen hat? Es dauert etwa zehn Minuten.', yes: 'Ja, zeig es mir', no: 'Nein, ans Feuer' }).then((ok) => { if (ok) app.prolog?.accept(); else if (app.screen === at) app.prolog?.decline(); /* sonst ging es inzwischen woandershin */ }); });
     app.on('profile', () => { this.syncKit(); this.warm(); this.refresh(); }); app.on('paused', () => this.hush()); app.on('settings', () => { this.applySettings(); this.refresh(); }); this.groupSeen = this.groupKey(); app.social.on('change', () => { const k = this.groupKey(); if (k === this.groupSeen) return; this.groupSeen = k; this.refresh(); }); app.on('account', () => { this.refresh(); this.desk.sync(); });
     app.draft = baseSteps;
@@ -107,8 +107,9 @@ class UiShell implements Ui {
   }
   private showScreen(s: ScreenId) {
     if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
-    this.rebuilt = false; this.guard.cover();
+    this.rebuilt = false; this.guard.cover(); if (s === 'result') this.endRun();
     this.screen?.dispose?.(); this.screen = null; this.clear();
+    if (s === 'result') this.wipeToasts();
     const make = SCREENS[s]; this.screen = make ? make(this) : null; if (this.screen) this.screen.el.dataset.screen = s; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
     this.mountHud(); this.syncInput(); if (this.screen) this.startFocus(this.screen);
   }
@@ -212,14 +213,18 @@ class UiShell implements Ui {
 
   // ---- Dienste für Ansichten
   /** Meldungen: höchstens drei zugleich, besondere (`epic`) nacheinander, damit sie kein Fenster zudecken. */
-  toast(text: string, tone: Tone = 'info') {
+  toast(text: string, tone: Tone = 'info', /** aus der laufenden Welt, nicht von der App */ world = false) {
     const shown = [...this.toastBox.children] as HTMLElement[]; if (shown.some((e) => e.dataset.t === text && !e.classList.contains('out')) || this.epics.includes(text)) return;
     if (tone === 'epic' && shown.some((e) => e.classList.contains('epic'))) { this.epics.push(text); return; }
-    const el = h('div.toast', { class: tone, 'data-t': text }, text); this.toastBox.append(el); while (this.toastBox.children.length > 3) this.toastBox.firstElementChild!.remove(); this.tally();
+    const el = h('div.toast', { class: tone, 'data-t': text, ...(world ? { 'data-world': '1' } : {}) }, text); this.toastBox.append(el); if (tone === 'epic' && text.startsWith('Ziel erreicht')) this.audio.ui('ui_goal'); while (this.toastBox.children.length > 3) this.toastBox.firstElementChild!.remove(); this.tally();
     const stay = toastMs(text); setTimeout(() => el.classList.add('out'), stay);
     setTimeout(() => { el.remove(); this.tally(); const next = tone === 'epic' ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, stay + 300);
   }
+  /** Die Auswertung beginnt ohne Reste aus dem Lauf: Eine lange Meldung läge sonst auf „Auftrag erfüllt!“. */
+  private wipeToasts() { this.epics.length = 0; this.toastBox.replaceChildren(); this.tally(); }
   private epics: string[] = [];
+  /** Das Ergebnis löst die Meldungen des Laufs ab; was die App selbst meldet, etwa zum Speichern, bleibt stehen. */
+  private endRun() { this.epics = []; for (const e of this.toastBox.querySelectorAll('[data-world]')) e.remove(); this.tally(); }
   /** Titel und Hinweise weichen Meldungen; das Stylesheet liest ihre Zahl an der Wurzel ab. */
   private tally() { const n = this.toastBox.childElementCount; this.root.classList.toggle('toasts-1', n > 0); this.root.classList.toggle('toasts-2', n > 1); }
   /** Rückfrage. Bei Endgültigem liegt der Fokus auf „Abbrechen“; der letzte Knopf bestätigt. */

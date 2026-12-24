@@ -8,9 +8,11 @@ import { CAPTAINS } from '../src/data/hunts/captains';
 import { JOBS } from '../src/data/hunts/jobs';
 import { repairItem } from '../src/meta/saving/repair';
 import { World } from '../src/sim/World';
-import { InteractableHandlers, Regions } from '../src/sim/registry';
+import { Boons, InteractableHandlers, Regions } from '../src/sim/registry';
 import { chipStone, heatOf, holdBeam } from '../src/sim/world/beam';
 import { CARRIES } from '../src/sim/world/carry';
+import { covers, isCover, setCover } from '../src/sim/world/light';
+import { giveCarry } from '../src/sim/world/tunnel';
 import { FAST, addCold, stageOf } from '../src/sim/world/cold';
 import { SIMPLE, giveHandover, readHandover, takeHandover } from '../src/sim/world/handover';
 import { quiet, unrest } from '../src/sim/world/quiet';
@@ -56,6 +58,19 @@ describe('Umzug der Etappen', () => {
     expect(bowls(n)).toEqual(bowls(w)); expect(bowls(n).filter(([s]) => s === 1)).toHaveLength(2); expect(stageOf(b)).toBe(2); expect(b.mem.coldRate).toBe(FAST); expect(n.state.run).toMatchObject({ fires: 2, frozen: true });
     const bad = move(w, a.id, (m) => { m.stages.cold = { cold: 1e9, warm: -4, fires: 1e6, hounds: true }; }, 0); expect(stageOf(bad.b)).toBe(5); expect(bad.n.mem.houndFriend).toBeFalsy(); expect(bad.n.state.run.fires).toBeLessThan(200);
   });
+  it('Unterstadt: Glocken, Filzsohlen und „wurde gehört“; im zweiten Gebiet hinter einem Gang auch Level und Mitgebrachtes', () => {
+    const { w, a } = begin('undercity', {}); w.state.run.time = w.state.time = 300; w.state.run.bells = 4; w.state.run.heard = true; const { n } = move(w, a.id); expect(n.state.run).toMatchObject({ bells: 4, heard: true }); expect(move(w, a.id, (m) => { m.stages.noise = { bells: 1e6, soles: true }; }).n.state.run.bells).toBeLessThan(200); expect(move(w, a.id, (m) => { m.stages.noise = { soles: true }; }).b.mem.softSoles).toBeUndefined();
+    const t = new World({ ...spec('valtheris', 3), tunnel: { from: 'woods' } }), p = t.addPlayer(setupFor('guardian', { story: ['boss_fleet_captain', 'meal_soup'] })), boons = Boons.all().filter((b) => !b.classId).slice(0, 6).map((b) => ({ id: b.id, rank: 1 })); giveCarry(t, p, { hp: 1, potions: 5, boons, fx: [{ id: 'w_vigor', value: 0.08 }], soles: 0.5 }); for (let k = 0; k < 30; k++) t.step(); expect(p.mem.runFx, 'die Mahlzeit gilt nur einmal').toEqual([{ id: 'w_vigor', value: 0.08 }]);
+    const raw = JSON.parse(JSON.stringify({ v: 1, ticket: 't', characterId: 'c', rev: 1, openRun: 'r', ...giveHandover(t, p.id) })) as Handover; expect(readHandover(raw)!.spec.tunnel).toBe('woods'); const { n: o, b } = move(t, p.id); expect(o.mem.level).toBe(t.mem.level); expect(o.state.run.boons[b.id]).toEqual(boons); expect(b.mem.softSoles).toBe(0.5); expect(b.potions).toBe(5); expect(b.stats.maxHp).toBeCloseTo(p.stats.maxHp, 3);
+  });
+  it('Land im Morgen: Sonne, offene Plätze, Gezähltes und die Morgenaufgabe gehen mit', () => {
+    const go = (o: World) => ({ sun: o.state.run.sun, opened: o.state.run.opened, rested: o.state.run.rested, early: o.state.run.early }), lit = (o: World) => o.state.zones.filter((z) => z.tags.includes('daylight')).map((z) => [z.look, Math.round(z.x), Math.round(z.z), Math.round(JSON.stringify(z.shape).length)]);
+    for (const early of [false, true]) {
+      const w = new World({ ...spec(early ? 'woods' : 'morningland', 3), ...(early ? { early: true as const } : null) }), a = w.addPlayer(setupFor('guardian')); for (let k = 0; k < 30; k++) w.step(); w.state.run.discovered = w.map.rooms.map((r) => r.id); w.state.run.time = w.state.time = 300; const all = covers(w); expect(all.length).toBeGreaterThan(4);
+      for (const i of all.slice(0, 4)) InteractableHandlers.get(i.kind)!.use(w, i, a); setCover(w, all[0]!, false); w.state.run.rested = 7; w.lootOf(a.id).kills = 9; for (let k = 0; k < 60; k++) w.step(); const { n } = move(w, a.id, undefined, 16); expect(n.state.interactables.filter(isCover).map((i) => i.state)).toEqual(w.state.interactables.filter(isCover).map((i) => i.state)); expect(go(n)).toEqual(go(w)); expect(n.state.run.opened).toBe(4); expect(lit(n)).toEqual(lit(w)); expect(!!n.state.run.early).toBe(early); if (early) expect(n.mem.level).toBe(w.mem.level);
+      const bad = move(w, a.id, (m) => { m.stages.morning = { sun: 9, opened: 1e6, rested: 1e6, bright: true }; m.stages.early = { done: 1e6 }; }, 0).n.state.run; expect(bad.sun).toBeLessThanOrEqual(1); expect(bad.opened).toBeLessThan(200); expect(bad.rested).toBeLessThan(400); if (bad.early) expect(bad.early.done).toBeLessThanOrEqual(bad.early.need);
+    }
+  });
 });
 
 /** Zieht je Gebiet einen halb gespielten Lauf um, mit Jagd und Auftrag, wo es sie gibt. Neue Gebiete kommen von selbst dazu. */
@@ -74,7 +89,8 @@ describe('Halb gespielter Lauf', () => {
       // ---- Aufgabe und Fortschritt: jedes Feld gleich oder mit Grund ausgenommen
       for (const key of new Set([...Object.keys(r), ...Object.keys(q)]) as Set<keyof RunState>) { const why = RUN[key]; expect(why, `run.${key} fehlt in tests/carry.tables.ts`).toBeTruthy(); if (why === 'carry') { expect(own('run').has(key), `run.${key} gehört in einen Carry`).toBe(true); expect(flat(q[key]), `run.${key}`).toEqual(flat(r[key])); } }
       const lost = [...Object.keys(w.mem).filter((key) => !key.startsWith('bot') && !own('mem').has(key) && !WORLD[key]).map((key) => `w.mem.${key}`), ...Object.keys(a.mem).filter((key) => !own('hero').has(key) && !ACTOR[key] && !HERO.test(key)).map((key) => `Figur: mem.${key}`)]; expect(lost, 'weder in carry.ts noch in tests/carry.tables.ts').toEqual([]);
-      for (const key of own('hero')) expect(flat(Math.round((b.mem[key] ?? 0) * 100)), `mem.${key}`).toEqual(flat(Math.round((typeof a.mem[key] === 'number' && (key === 'cold' || key === 'sun') ? Math.round(a.mem[key]) : a.mem[key] ?? 0) * 100)));
+      /* Nach dem Umzug lief schon ein Schritt: Kälte und Sonne sind um dessen Bruchteil weiter */ for (const key of ['cold', 'sun'] as const) if (own('hero').has(key) && typeof a.mem[key] === 'number') expect(Math.abs((b.mem[key] ?? 0) - Math.round(a.mem[key])), `mem.${key}`).toBeLessThan(0.05);
+      for (const key of own('hero')) if (key !== 'cold' && key !== 'sun') expect(flat(Math.round((b.mem[key] ?? 0) * 100)), `mem.${key}`).toEqual(flat(Math.round((a.mem[key] ?? 0) * 100)));
       w.state.run.phase = 'failed'; return null;
     } }); expect(seen, 'kein ruhiger Moment gefunden').toBe(1);
   });

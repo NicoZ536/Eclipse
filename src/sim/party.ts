@@ -2,6 +2,7 @@ import type { Actor } from '../contracts/sim';
 import type { World } from './World';
 import { dist2 } from '../core/math';
 import { pace } from '../data/pace';
+import { Regions } from './registry';
 
 /** Skalierung nach Gruppengröße: einzige Quelle für alles, was von der Zahl der Spieler abhängt. Regeln in docs/SERVER.md, Abschnitt 3. */
 export type PartySize = 1 | 2 | 3 | 4;
@@ -32,6 +33,15 @@ export const partyScale = (players: number): PartyScale => PARTY[Math.max(1, Mat
 
 /** Werte für diese Welt. Es zählt jeder, dessen Platz im Lauf nicht endgültig frei wurde, auch Getrennte und Gefallene. */
 export const partyOf = (w: World): PartyScale => partyScale(w.players.length);
+/** Nachlass in Aufträgen zu zweit, zu dritt, zu viert ab Gebietslevel 16, davor anteilig: Ein einzelner Held hat einen Begleiter, der heilt, eine Gruppe nicht. Gemessen mit tests/quests.groups.ts. */
+const EASE = [0, 0.36, 0.28, 0.14]; /** Weiterer Nachlass, wenn sich Klassen wiederholen: Dann fehlen Schutz, Heilung oder Reichweite. */ const ALIKE = 0.46;
+/** Faktor auf die Truppenstärke aller Kämpfe eines Auftrags; freie Expeditionen kennen keinen. */
+export function aid(w: World): number {
+  const n = Math.max(1, Math.min(4, w.players.length)); if (n < 2 || !w.state.spec.quest) return 1; return (1 - EASE[n - 1]! * lateness(w)) * alike(w);
+}
+/** Rückwege führen in frühe Gebiete, spielen aber auf dem Level der laufenden Etappe */ const lateness = (w: World) => Math.min(1, Math.max(Regions.get(w.state.spec.regionId).level, w.state.spec.quest?.level ?? 0) / 16);
+/** Anteil des Nachlasses, den wiederholte Klassen ausmachen. Um ihn steigt die Erfahrung je Gegner: Wer dieselbe Klasse spielt, steigt nicht langsamer auf. */
+export function alike(w: World): number { const ps = w.players; return ps.length < 2 || !w.state.spec.quest ? 1 : 1 - (1 - new Set(ps.map((p) => p.defId)).size / ps.length) * ALIKE * (0.4 + 0.6 * lateness(w)); }
 /** Ab drei Spielern gelten eigene Regeln für Zielwahl, Rückkehr und Wartende; zu zweit bleibt alles, wie es war. */
 export const isGroup = (w: World) => w.players.length > 2;
 /** Spieler, auf die Gespräche und Aufgaben warten: in der Gruppe nur, wer verbunden und nicht endgültig gefallen ist. */

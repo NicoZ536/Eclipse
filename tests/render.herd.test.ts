@@ -1,4 +1,5 @@
 /** Rudelschatten: gleiche Figuren in einem Aufruf, keine doppelt und keine vergessen. */
+import './packs.all';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../src/contracts/sim';

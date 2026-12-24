@@ -191,6 +191,8 @@ export const PAD_LABEL: Record<ActionId, string> = {
   inventory: 'Zurück', character: '', map: 'R3', menu: 'Start', lockTarget: '←', ping: '↓', friends: 'LB ↑', chat: '', quickchat: 'LB ↓',
 };
 
+/** Kleinster Maßstab der Gebietskarte: Sie passt ganz ins Bild, und über wie unter den äußersten Orten bleibt Platz für ihren Namen. */
+export const mapLeast = (b: { u0: number; v0: number; u1: number; v1: number }, w: number, h: number, rem: number): number => Math.min(3, w / (b.u1 - b.u0 + 20), Math.max(h * 0.5, h - rem * 5) / (b.v1 - b.v0 + 8));
 /** Ausschnitt, der die Fläche samt Beschriftungen zeigt. `labels`: Ort in Metern, Breite und Höhe (unter wie über dem Punkt) in Pixeln. */
 export function mapFit(b: { u0: number; v0: number; u1: number; v1: number }, labels: readonly { u: number; v: number; w: number; h: number }[], w: number, h: number, pad: number, min: number, max: number): { u: number; v: number; k: number } {
   // Pixelmaße hängen nicht vom Maßstab ab, darum wird verkleinert, bis alles passt
@@ -199,3 +201,7 @@ export function mapFit(b: { u0: number; v0: number; u1: number; v1: number }, la
     if (k <= min || (r - l <= w - pad * 2 && d - t <= h - pad * 2)) return { u: (l + r) / 2 / k, v: (t + d) / 2 / k, k: Math.max(min, k) };
   }
 }
+
+const PHASE_LINE = ['Der Kampf wird härter', 'Jetzt gibt es kein Halten mehr'];
+/** Satz zum Phasenwechsel. Ein Hauptmann im Lager flieht dabei: Dann sagt die Meldung der Jagd, was los ist, und härter wird erst einmal nichts. */
+export const phaseLine = (phase: number, run: Pick<RunState, 'hunt'>, boss = ''): string | null => (run.hunt?.step === 'camp' && run.hunt.id === boss ? null : PHASE_LINE[Math.min(PHASE_LINE.length - 1, Math.max(0, phase - 2))]!);

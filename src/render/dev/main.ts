@@ -1,4 +1,5 @@
 /** Entwicklungsseite (nicht Teil des Builds): `environment.html?region=woods`. Steuerung über window.__dev, siehe shot.mjs. */
+import './all';
 import * as THREE from 'three';
 import '../../sim/content';
 import type { Backdrop, GameSession } from '../../contracts/app';

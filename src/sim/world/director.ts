@@ -6,16 +6,18 @@ import { damp, dist2, hypot } from '../../core/math';
 import { Enemies, Regions } from '../registry';
 import { rollDrops } from '../loot';
 import { raiseFallen, reviveActor } from '../combat/downed';
-import { leadPlayer, partyOf, partyXp, isGroup } from '../party';
+import { alike, leadPlayer, partyOf, partyXp, isGroup } from '../party';
 import { updateDialogs } from './dialogs';
 import { keepRunEffects } from './effects';
 import { compose, fightIn, gatherHeroes, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget } from './encounters';
 import { giveXp, healOrb, offerBoons, spawnChest, story, storyAll, storyOf } from './api';
+import { GRIT, GUARD_FLOOR, easeFlag, gritFor } from '../../data/stages';
+import { questScale } from '../../data/pace';
 import { COMPANION_LINES } from '../../data/story/companions';
 import { REGION_TEXT, bossLine, type BossMoment } from '../../data/story/regions';
 import { initHub, updateHub } from './hub';
 import { midbossReward } from './midboss';
-import { updateRescue } from './rescue';
+import { openGround, updateRescue } from './rescue';
 import { updateOrders } from './orders';
 import { arrivalLine, sceneAfter, tellsAfter } from './talk';
 import { calls } from './calls';
@@ -33,15 +35,18 @@ import { climbObjective, initClimb, isClimb, updateClimb } from './climb';
 import { serveMeals } from './sea/harbor';
 import { aboard, fireFree, initSea, isSea, seaObjective, seaOpen, updateSea } from './sea';
 const isMini = (id: string) => MINI_BOSS_IDS.includes(id as MiniBossId);
-import { QuestKinds, initQuest, questAim, updateQuest } from './quests';
+import { QuestKinds, initQuest, questAim, questOver, updateQuest } from './quests';
 
 export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: number; level: number; reward: number }> = {
   wanderer: { name: 'Wanderer', hp: 1, dmg: 1, level: 0, reward: 1 }, veteran: { name: 'Veteran', hp: 1.5, dmg: 1.35, level: 6, reward: 1.5 },
   nightmare: { name: 'Albtraum', hp: 2.3, dmg: 1.8, level: 14, reward: 2.2 }, eclipse: { name: 'Eclipse', hp: 3.4, dmg: 2.4, level: 24, reward: 3.2 },
 };
+/** Ist jemand aus der Gruppe hier zuletzt gescheitert? */
+const eased = (w: World): boolean => !!GRIT[w.state.spec.regionId] && w.players.some((p) => p.setup?.story?.includes(easeFlag(w.state.spec.regionId)));
 export function scaleEnemy(w: World, a: Actor) {
-  const d = DIFFICULTY[w.state.spec.difficulty], k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1;
-  a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1); a.stats.power *= party.foeDamage; a.stats.armor *= k;
+  const grade = DIFFICULTY[w.state.spec.difficulty], guard = w.mem.door || w.mem.huntSpawn, d = guard ? { hp: Math.max(grade.hp, GUARD_FLOOR.hp), dmg: Math.max(grade.dmg, GUARD_FLOOR.power) } : grade, k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, more = questScale('foeHp', w.state.spec.quest, w.players.length) - 1, /** Eliten sind zäh genug, Bosse bekommen die Hälfte */ tough = a.elite.length ? 1 : a.boss || a.midboss ? 1 + more / 2 : 1 + more, grit = gritFor(w.state.spec.regionId, eased(w));
+  a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el * tough); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1); a.stats.power *= party.foeDamage; a.stats.armor *= k;
+  if (grit) { a.stats.maxHp = Math.round(a.stats.maxHp * grit.hp); a.stats.power *= grit.power; }
   if (a.elite.length) { a.scale *= 1.2; a.radius *= 1.15; a.maxPoise *= 2; a.poise = a.maxPoise; }
   a.mem.partyHp = party.foeHp; a.mem.partyDmg = party.foeDamage; a.mem.steady = a.boss || a.midboss ? 1 : party.foePoise; // Bosse: siehe Auftritt in ai/bosses/core
 }
@@ -50,7 +55,7 @@ const isKey = (r: MapRoom) => r.tags.includes('key');
 const bossRoom = (w: World) => w.map.rooms.find((r) => r.type === 'boss');
 
 export function initDirector(w: World) {
-  const s = w.state, d = DIFFICULTY[s.spec.difficulty]; w.mem.level = tunnelLevel(w, s.spec.quest?.level ?? Regions.find(s.spec.regionId)?.level ?? 1) + d.level; if (s.spec.tunnel) s.run.through = true; w.mem.reward = d.reward; w.mem.spawned = {};
+  const s = w.state, d = DIFFICULTY[s.spec.difficulty]; w.mem.level = tunnelLevel(w, s.spec.quest?.level ?? Regions.find(s.spec.regionId)?.level ?? 1) + d.level; if (s.spec.tunnel) s.run.through = true; w.mem.reward = d.reward * (GRIT[s.spec.regionId]?.reward ?? 1); w.mem.spawned = {};
   if (s.run.phase === 'hub') { initHub(w); return; } if (w.map.scene === 'prolog') { initProlog(w); return; }
   initBeam(w);
   // Kartenverweise auf Tore (Index) in echte IDs übersetzen; Geheimwände und Rätseltore öffnet kein Raumkampf.
@@ -76,7 +81,7 @@ const mateOf = (w: World) => w.state.actors.find((a) => a.kind === 'companion');
 const CARE = 40;
 /** Erzählmomente mit Verzögerung: Ankunft, Sorge des Begleiters, Kampfworte und Ende. */
 function updateScenes(w: World, dt: number) {
-  if (!w.mem.arrived && w.players.length && w.state.time > 1.2) { w.mem.arrived = true; const mate = mateOf(w), been = `been_${w.state.spec.regionId}`, /* Aufträge führen ein Dutzend Mal ins selbe Gebiet: Dort fällt der Satz nur beim ersten Mal */ again = !!w.state.spec.quest && w.players.every((p) => storyOf(w, p.id).has(been)), t = again ? null : arrivalLine(w, mate?.defId as CompanionId | undefined); if (w.state.spec.quest) storyAll(w, been); if (t) w.emit({ type: 'bark', actorId: (mate ?? w.players[0]!).id, text: t.text, tone: t.tone ?? 'neutral' }); }
+  if (!w.mem.arrived && w.players.length && w.state.time > 1.2) { w.mem.arrived = true; if (eased(w)) for (const p of w.players) w.toast(p.id, 'Beim letzten Mal war es hier zu schwer. Bis zu eurem nächsten Sieg sind die Gegner schwächer.', 'info'); const mate = mateOf(w), been = `been_${w.state.spec.regionId}`, /* Aufträge führen ein Dutzend Mal ins selbe Gebiet: Dort fällt der Satz nur beim ersten Mal */ again = !!w.state.spec.quest && w.players.every((p) => storyOf(w, p.id).has(been)), t = again ? null : arrivalLine(w, mate?.defId as CompanionId | undefined); if (w.state.spec.quest) storyAll(w, been); if (t) w.emit({ type: 'bark', actorId: (mate ?? w.players[0]!).id, text: t.text, tone: t.tone ?? 'neutral' }); }
   if ((w.mem.careT = (w.mem.careT ?? CARE) - dt) <= 0) { const mate = mateOf(w), p = w.state.run.phase === 'active' && mate && w.isAlive(mate) ? w.players.find((o) => w.isAlive(o) && o.potions > 0 && o.hp < o.stats.maxHp * 0.3) : undefined; w.mem.careT = p ? CARE : 1; if (p) { const l = COMPANION_LINES[mate!.defId as CompanionId].hurt; w.emit({ type: 'bark', actorId: mate!.id, text: l.text, tone: l.tone }); } }
   if (w.mem.lines?.length) { for (const l of w.mem.lines) if ((l.t -= dt) <= 0) w.emit({ type: 'bark', actorId: l.actorId, text: l.text, ...(l.voice ? { voice: l.voice } : {}), tone: l.tone }); w.mem.lines = w.mem.lines.filter((l: { t: number }) => l.t > 0); }
   if (w.mem.endingT > 0 && (w.mem.endingT -= dt) <= 0) for (const p of w.players) sceneAfter(w, p.id);
@@ -86,23 +91,25 @@ function updateScenes(w: World, dt: number) {
 // ---------------------------------------------------------------- Räume
 /** Auftragsarten, die ihre Zielräume selbst besetzen */ const OWN_ROOMS = new Set<string>(['free', 'seals', 'hunt', 'escort', 'hold', 'dark']);
 function triggerRooms(w: World) {
-  const seen = w.mem.spawned as Record<number, boolean>, own = OWN_ROOMS.has(w.state.spec.quest?.kind ?? '');
+  const seen = w.mem.spawned as Record<number, boolean>, own = OWN_ROOMS.has(w.state.spec.quest?.kind ?? ''), over = questOver(w);
   for (const r of w.map.rooms) {
-    if (seen[r.id] || (own && r.tags.some((t) => t.startsWith('mark:')))) continue; const locked = r.tags.includes('lock');
-    if (r.type === 'boss') { if (w.players.some((p) => w.isAlive(p) && inRoom(r, p, -3))) enterBoss(w, r); continue; }
-    if (r.type === 'elite') { if (w.players.some((p) => w.isAlive(p) && inRoom(r, p, -1))) keyFight(w, r); continue; }
+    if (seen[r.id] || (own && marked(r))) continue; const locked = r.tags.includes('lock');
+    if (r.type === 'boss') { if (near(w, r, -3, true)) enterBoss(w, r); continue; }
+    if (r.type === 'elite') { if (near(w, r, -1, true)) keyFight(w, r); continue; }
     if (r.type === 'treasure' && r.tags.includes('guarded')) { if (near(w, r, 12)) startFight(w, r.id, { kind: 'guard', waves: [compose(w, waveBudget(w, r.depth, 0.6), r.depth, r.depth > 0.6 ? 1 : 0)] }); continue; }
     if (r.type !== 'combat') continue;
     // Drei Rhythmen: sichtbare Wache, Hinterhalt, versperrte Arena. Der erste Kampf ist immer eine Wache.
     const ambush = !locked && r.depth > 0.2 && w.mem.lastKind !== 'ambush' && hash(w, r.id) < 0.45;
-    if (locked || ambush ? !w.players.some((p) => w.isAlive(p) && inRoom(r, p, -r.r * 0.45)) : !near(w, r, 15)) continue;
+    if (ambush && over) continue; // Der Auftrag ist erfüllt: Auf dem Heimweg lauert niemand mehr
+    if (locked || ambush ? !near(w, r, -r.r * 0.45, true) : !near(w, r, 15)) continue;
     const kind = locked ? 'arena' : ambush ? 'ambush' : 'guard', first = w.state.run.cleared.length === 0, waves = [compose(w, waveBudget(w, r.depth, first ? 0.75 : 1), r.depth, !first && r.depth > 0.4 && w.rng.chance(0.4) ? 1 : 0)];
     if (!first || locked) waves.push(compose(w, waveBudget(w, r.depth, 0.8), r.depth)); if (locked) waves.push(compose(w, waveBudget(w, r.depth, 0.7), r.depth, r.depth > 0.5 ? 1 : 0));
     w.mem.lastKind = kind; if (ambush) { w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.4 }); for (const p of w.players) w.toast(p.id, 'Hinterhalt!', 'bad'); }
     startFight(w, r.id, { kind, waves, lock: locked, onDone: () => { if (locked) for (const p of w.players) offerBoons(w, p.id, { title: 'Lohn des Kampfes' }); healOrb(w, r.x, r.z, 0.15); } });
   }
 }
-const near = (w: World, r: MapRoom, pad: number) => w.players.some((p) => inRoom(r, p, pad));
+const near = (w: World, r: MapRoom, pad: number, alive = false) => { for (const p of w.players) if ((!alive || w.isAlive(p)) && inRoom(r, p, pad)) return true; return false; };
+/** Ort eines Auftragsziels: Dort setzt der Auftrag seine Gegner selbst */ const marked = (r: MapRoom) => { for (const t of r.tags) if (t.startsWith('mark:')) return true; return false; };
 /** Fester Zufallswert je Raum, unabhängig vom Spielverlauf */
 const hash = (w: World, id: number) => ((w.state.spec.seed * 31 + id * 7919) % 997) / 997;
 
@@ -132,7 +139,7 @@ function enterBoss(w: World, r: MapRoom) {
 const EXIT_DELAY = 4.2;
 function openExit(w: World, dt: number) {
   const e = w.mem.exit as { t: number; x: number; z: number; roomId: number } | undefined; if (!e || (e.t -= dt) > 0) return;
-  w.mem.exit = undefined; const p = w.freeSpot(e.x, e.z, 1);
+  w.mem.exit = undefined; const p = openGround(w, w.freeSpot(e.x, e.z, 1), 1);
   w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: e.roomId, data: {} }); openTunnel(w, e.x + 1.5, e.z + 3.6, e.roomId); updateObjective(w);
 }
 function updateBoss(w: World, dt: number) {
@@ -169,7 +176,7 @@ function readEvents(w: World) {
     const e = w.events[w.mem.seen]!; if (e.type === 'bossIntro') w.mem.intro = true;
     if (e.type !== 'death' || e.kind !== 'enemy' || w.actor(e.actorId)?.ownerId || w.actor(e.actorId)?.mem.risen) continue; // Beschwörungen und Aufgerichtete zählen nicht
     const d = Enemies.get(e.defId), lvl = w.mem.level as number;
-    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyXp(w.players.length))); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss && !isMini(e.defId) ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
+    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyXp(w.players.length) / alike(w))); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss && !isMini(e.defId) ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
     if (e.boss && d.boss) { if (isMini(d.boss.id)) { storyAll(w, `boss_${d.boss.id}`); if (d.boss.id === 'chain_marshal') lastLink(w); } else bossFallen(w, e); }
   }
 }
@@ -202,10 +209,11 @@ function updateObjective(w: World) {
   const p = (isGroup(w) ? guide(w, aim) : null) ?? w.players.find((o) => !o.dead) ?? w.map.spawn, here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; const from = w.mem.here ?? w.map.rooms.find((r) => r.type === 'start')?.id ?? 0;
   const point = (targets: number[]) => { const r = nextRoom(w, from, targets); return r ? { x: r.x, z: r.z } : null; };
   const fight = fightsOf(w).find((f) => f.locked && !f.done);
-  if (quest && !fight) { run.objective = quest.text; run.goal = quest.at ? { x: quest.at.x, z: quest.at.z } : aim.length ? point(aim.map((r) => r.id)) : null; }
+  const wave = fight && fight.waves.length > 1 ? `Welle ${fight.wave} von ${fight.waves.length}` : '';
+  if (quest && (!fight || run.bossId)) { run.objective = quest.text; run.goal = quest.at ? { x: quest.at.x, z: quest.at.z } : aim.length ? point(aim.map((r) => r.id)) : null; }
   else if (w.mem.bossDown) { const portal = w.state.interactables.find((i) => i.kind === 'exit_portal'); run.objective = w.mem.firstWin === false ? t.again.leave : t.leave; run.goal = portal ? { x: portal.x, z: portal.z } : null; }
   else if (run.bossId && !quest) { const b = w.actor(run.bossId); run.objective = `Bezwingt: ${b?.name ?? 'den Boss des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
-  else if (fight) { const r = roomById(w, fight.roomId)!; const at = run.quest && QuestKinds.find(run.quest.kind)?.waves?.(w); run.objective = fight.waves.length > 1 ? `${at || 'Überlebt'}${at ? ':' : ' –'} Welle ${fight.wave} von ${fight.waves.length}` : 'Besiegt alle Gegner'; run.goal = { x: r.x, z: r.z }; }
+  else if (fight) { const r = roomById(w, fight.roomId)!; /* Bei einem Auftrag bleibt stehen, wofür man hier kämpft */ const at = run.quest && QuestKinds.find(run.quest.kind)?.waves?.(w); const why = quest?.text.replace(/ \(\d+\/\d+\)$/, ''); run.objective = wave ? `${at ? `${at}:` : why ? `${why} ·` : 'Überlebt –'} ${wave}` : 'Besiegt alle Gegner'; run.goal = { x: r.x, z: r.z }; }
   else if (open.length) { run.objective = `${t.seals} (${keys.length - open.length}/${keys.length})`; run.goal = point(open.map((r) => r.id)); }
   else { run.objective = t.toBoss; run.goal = boss ? point([boss.id]) : null; }
 }

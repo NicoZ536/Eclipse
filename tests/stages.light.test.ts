@@ -18,6 +18,7 @@ describe('Wüste eingeschaltet', () => {
   it('liegt zwei Level über der Frostkrone, steht auf der Karte und im Archiv', () => {
     expect(EXPEDITION_REGIONS).toContain('lightsands'); expect(Regions.get('lightsands').level - Regions.get('frostcrown').level).toBe(2); expect(PLACES).toContain('lightsands'); expect(marchTo('lightsands')).toEqual(['lightsands']);
     for (const l of [WIDE, TALL]) expect(realmSvg(l, EXPEDITION_REGIONS)).not.toMatch(/NaN|undefined/);
-    expect(bestiary(newProfile(), true).filter((b) => b.regions.includes('lightsands')).length).toBe(9); expect(GOALS.filter((g) => /^g_(keeper|keeper_dark|marshal|cool|cranks)$/.test(g.id))).toHaveLength(5);
+    const p = newProfile(), here = () => bestiary(p, true).filter((b) => b.regions.includes('lightsands')).length; expect(here()).toBe(0); p.story.bosses.eclipse_heart = 'wanderer'; expect(here()).toBe(9); // vor dem Ende der Haupthandlung steht nichts davon da
+    expect(GOALS.filter((g) => /^g_(keeper|keeper_dark|marshal|cool|cranks)$/.test(g.id))).toHaveLength(5);
   });
 });

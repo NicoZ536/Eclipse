@@ -12,6 +12,8 @@ import { stacksOf } from '../src/sim/combat/status';
 const SPARE = 'shadowstrike_spare';
 import { Abilities, Brains, Classes, Enemies, Specs, Talents } from '../src/sim/registry';
 import { arena, buddy, cast, dealt, foe, has, input, run, script } from './combat.kit';
+import { usePace } from '../src/data/pace';
+usePace(false); // prüft die bisherige Stellung, auch wenn CHAPTERS_LIVE an ist
 
 // Die Übungsgegner sollen wirklich stillhalten: ohne eigenes Hirn und ohne Widerstände.
 Brains.add('t_still', () => {});

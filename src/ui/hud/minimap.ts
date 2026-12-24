@@ -77,12 +77,13 @@ export class Minimap implements HudPart {
   /** Blickrichtung einer Figur im Bild */
   private heading(a: Actor, alpha: number) { const t = lerpAngle(a.pf, a.facing, alpha), dx = Math.sin(t), dz = Math.cos(t); return Math.atan2(-(dx * this.sin + dz * this.cos), dz * this.sin - dx * this.cos); }
   private last = NaN;
+  private sum = 0; private add(v: number) { this.sum = (Math.imul(this.sum, 31) + Math.round(v)) | 0; } private put(x: number, z: number, k: number) { this.add(x * k); this.add(z * k); }
   /** Kennzahl für alles, was die Karte zeigt, Orte auf einen Viertelpunkt genau. Bleibt sie gleich, steht das Bild schon richtig da: Eine neu gezeichnete Leinwand kostet die Grafik auch dann, wenn sich nichts geändert hat. */
   private stamp({ s, party, boss, veiled, seals, eye }: HudFrame): number {
-    const k = this.k * 4, { alpha } = s, { goal } = s.state.run, fog = fogOf(s.map); let n = 17; const add = (v: number) => { n = (Math.imul(n, 31) + Math.round(v)) | 0; }, put = (x: number, z: number) => { add(x * k); add(z * k); }, turn = (a: Actor) => add(lerpAngle(a.pf, a.facing, alpha) * 60);
-    put(this.mx, this.mz); add(this.yaw() * 1e4); add(this.R); add(this.version); add(this.things.length); add(arrived); for (const i of this.things) put(i.x, i.z); for (const t of s.state.gates) add(t.closed ? t.x : -1); const ship = this.bars ? boatOf(s.state.interactables) : undefined; if (ship) { put(ship.x, ship.z); add(ship.rot * 60); add(s.state.run.sea?.flood ? 1 : 0); }
-    for (const a of s.state.actors) if (a.team === 'foes' && !a.dead && a !== boss && !unseen(a) && fog.seen(a.x, a.z)) put(lerpX(a, s), lerpZ(a, s)); if (goal) put(goal.x, goal.z); const hunt = s.state.run.hunt?.goal; if (hunt) put(hunt.x, hunt.z); for (const z of seals) put(z.x, z.z); if (boss && !boss.dead && !veiled) put(lerpX(boss, s), lerpZ(boss, s));
-    for (const { actor: a, connected } of party) if (!a.dead) { put(lerpX(a, s), lerpZ(a, s)); turn(a); add((connected ? 1 : 0) + (a.downed ? 2 : 0)); } add(eye.id); turn(eye); return n;
+    const k = this.k * 4, { alpha } = s, { goal } = s.state.run, fog = fogOf(s.map); this.sum = 17;
+    this.put(this.mx, this.mz, k); this.add(this.yaw() * 1e4); this.add(this.R); this.add(this.version); this.add(this.things.length); this.add(arrived); for (const i of this.things) this.put(i.x, i.z, k); for (const t of s.state.gates) this.add(t.closed ? t.x : -1); const ship = this.bars ? boatOf(s.state.interactables) : undefined; if (ship) { this.put(ship.x, ship.z, k); this.add(ship.rot * 60); this.add(s.state.run.sea?.flood ? 1 : 0); }
+    for (const a of s.state.actors) if (a.team === 'foes' && !a.dead && a !== boss && !unseen(a) && fog.seen(a.x, a.z)) this.put(lerpX(a, s), lerpZ(a, s), k); if (goal) this.put(goal.x, goal.z, k); const hunt = s.state.run.hunt?.goal; if (hunt) this.put(hunt.x, hunt.z, k); for (const z of seals) this.put(z.x, z.z, k); if (boss && !boss.dead && !veiled) this.put(lerpX(boss, s), lerpZ(boss, s), k);
+    for (const { actor: a, connected } of party) if (!a.dead) { this.put(lerpX(a, s), lerpZ(a, s), k); this.add(lerpAngle(a.pf, a.facing, alpha) * 60); this.add((connected ? 1 : 0) + (a.downed ? 2 : 0)); } this.add(eye.id); this.add(lerpAngle(eye.pf, eye.facing, alpha) * 60); return this.sum;
   }
   /** Jedes Bild und auf denselben Zwischenpositionen wie die Welt, sonst ruckt die Karte beim Laufen hinterher */
   frame(f: HudFrame) {

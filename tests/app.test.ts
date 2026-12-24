@@ -6,6 +6,7 @@ import { BAG_FULL } from '../src/meta/actions';
 import { camp, depart, events, group, guest, invite, make, page, play, settle, type Group } from './app.kit';
 import { lineServer } from './line.rig';
 import { item } from './meta.helpers';
+usePace(false); // prüft die bisherige Stellung, auch wenn CHAPTERS_LIVE an ist
 
 // Solo läuft die App allein; gemeinsam spielen vollständige Apps über die eine Leitung gegen tests/line.rig.ts, die Missionen darin sind echte Welten des Spielservers.
 
@@ -20,7 +21,7 @@ describe('Laufabrechnung solo', () => {
     expect(a.screen).toBe('game'); expect(a.session.state.spec).toMatchObject({ regionId: 'valtheris', tunnel: { from: 'woods' } }); expect(a.session.state.run.phase).toBe('active'); expect(a.session.world.players[0].potions).toBe(6); expect(a.character.stats.runs).toBe(1); expect(a.character.stats.victories).toBe(1);
     a.session.world.endRun(true); for (let i = 0; i < 400 && a.screen !== 'result'; i++) a.frame(1 / 60); expect(a.screen).toBe('result'); expect(a.character.stats.runs).toBe(2);
   });
-  it('neues Tempo: Ein Auftrag zählt fürs Kapitel, nicht als Bosssieg', () => { usePace(true); try { const { a, w } = solo(); w.state.run.quest!.complete = true; w.endRun(true); a.frame(0.016); a.quitToTitle(); expect(booked(a)).toEqual([1, true]); expect(a.profile.story.chapters.woods.free).toBe(1); expect(a.profile.story.bosses).toEqual({}); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); } finally { usePace(); } });
+  it('neues Tempo: Ein Auftrag zählt fürs Kapitel, nicht als Bosssieg', () => { usePace(true); try { const { a, w } = solo(); w.state.run.quest!.complete = true; w.endRun(true); a.frame(0.016); a.quitToTitle(); expect(booked(a)).toEqual([1, true]); expect(a.profile.story.chapters.woods.free).toBe(1); expect(a.profile.story.bosses).toEqual({}); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); } finally { usePace(false); } });
   it('wertet das Verlassen mitten im Lauf als Abbruch', () => { const { a } = solo(); a.quitToTitle(); expect(a.summary.victory).toBe(false); expect(a.character.stats.runs).toBe(1); expect(a.profile.resources.gold).toBeGreaterThan(0); expect(a.profile.resources.gold).toBeLessThan(300); });
   it.each(['pagehide', 'visibilitychange'])('sichert einen beendeten Lauf bei %s, ohne ihn danach doppelt zu zählen', (type) => {
     const { a, w } = solo(); w.endRun(true); a.frame(0.016); page.hidden = true; events[type]!(); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); expect(a.saves.at(-1).resources.gold).toBeGreaterThan(0); expect(a.character.stats.runs).toBe(0);
@@ -280,6 +281,10 @@ describe('Laden hinter dem Ladebild', () => {
     await c.paint(); expect([a.screen, a.session.map.regionId, log, c.up]).toEqual(['game', 'hub', ['hub'], true]); look(a, 1); expect(c.up).toBe(true); look(a, 1); expect([c.up, c.lowered, drawn.mock.calls.length]).toEqual([false, 1, 2]);
   });
   it('hält die Welt an, solange man sie nicht sieht', async () => { const a = make(), c = veil(a); built(a); a.startExpedition('woods', 'wanderer'); await c.paint(); const at = a.session.state.time; look(a, 2); expect(a.session.state.time).toBe(at); look(a, 2); expect(a.session.state.time).toBeGreaterThan(at); });
+  it('endet die Mission, während ihr Ladebild steht, sieht der Spieler trotzdem sein Ergebnis', async () => {
+    const g = await group('guardian', 'shade'), [a, b] = g.l, c = veil(b); a.startExpedition('woods', 'wanderer'); await g.sim(0.3); b.social.answerEmbark(true); for (let i = 0; i < 4 && b.screen !== 'loading'; i++) await g.sim(0.2); expect([b.screen, c.up]).toEqual(['loading', true]);
+    await g.sim(1); g.s.world().endRun(true); await g.sim(5); await c.paint(); await g.sim(1); expect([b.screen, b.summary?.victory, b.character.stats.runs, b.loader.busy]).toEqual(['result', true, 1, false]); expect(c.up).toBe(false); b.returnToHub(); for (let i = 0; i < 4; i++) { await c.paint(); await g.sim(0.2); } expect([b.screen, b.session.state.run.phase]).toEqual(['game', 'hub']); expect(g.s.errors).toEqual([]);
+  });
   it('startet kein zweites Mal', async () => {
     const a = make(), c = veil(a), log = built(a); a.profile.story.unlockedRegions = ['woods', 'valtheris']; expect(a.startExpedition('woods', 'wanderer').ok).toBe(true); expect(a.startExpedition('valtheris', 'wanderer').ok).toBe(false); a.enterHub(); a.returnToHub();
     await c.paint(); look(a); expect([log, c.views.length, a.session.map.regionId, a.character.stats.runs]).toEqual([['woods'], 1, 'woods', 0]);

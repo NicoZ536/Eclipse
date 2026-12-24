@@ -17,11 +17,13 @@ class Run {
   constructor(id: FilmId, cast: FilmCast, private how: FilmPlay, private d: FilmDeps, private ui: FilmScreen, private left: (r: Run) => void) {
     this.end = new Promise((ok) => { this.done = ok; }); const s = d.settings(), k = (this.deck = makeDeck(id, cast)); k.calm = !!s?.reducedMotion; k.zoom = s?.cameraZoom ?? 1; theDeck.now = k; this.ready = !how.next; how.next?.then(() => { this.ready = true; }, () => { this.ready = true; });
     this.seen = this.now(); k.onFrame = (dt) => this.frame(dt); this.timer = setInterval(() => this.guard(), WATCH * 1000);
-    ui.open({ subtitles: s?.subtitles !== false || !k.script.voice.length, /* ohne Stimme tragen allein die Untertitel die Geschichte */ onSkip: () => this.finish('skipped') }); this.tone?.prepare(id); void (globalThis.navigator as Navigator | undefined)?.wakeLock?.request('screen').then((l) => { if (this.over) void l.release().catch(() => {}); else this.lock = l; }, () => {});
+    ui.open({ subtitles: () => this.d.settings()?.subtitles !== false || !this.heard, onSkip: () => this.finish('skipped') }); this.tone?.prepare(id); void (globalThis.navigator as Navigator | undefined)?.wakeLock?.request('screen').then((l) => { if (this.over) void l.release().catch(() => {}); else this.lock = l; }, () => {});
     try { d.render.setBackdrop({ kind: 'film', id, cast }); } catch (e) { console.warn('Film: kein Bild', e); k.stage = 'failed'; }
   }
   private now() { return (this.d.now ?? (() => performance.now()))() / 1000; }
   private get tone() { return this.d.audio.film?.() ?? null; }
+  /** Ist die Erzählerin zu hören? Stumm, gesperrt oder nicht geladen tragen allein die Untertitel die Geschichte. */
+  private get heard() { const s = this.d.settings(), v = s?.volume, tone = this.tone; return !s?.muted && (!v || (v.master > 0 && v.voice > 0)) && !!tone && (tone.audible ?? tone.time() !== null); }
   /** Wächter: Kommen keine Bilder mehr (3D-Bild entzogen, Übergabe erfolgt), läuft die Uhr mit Ton und Text allein weiter. */
   private guard() { if (this.over) return; const t = this.now(), gap = t - this.seen; if (globalThis.document?.hidden) { this.seen = t; return; } if (gap > (this.given || this.alone ? 0.05 : STALL)) { this.alone = !this.given; this.seen = t; this.step(Math.min(gap, 2)); } }
   private frame(dt: number) { this.seen = this.now(); this.frames++; this.alone = false; this.step(dt); }

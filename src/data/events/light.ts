@@ -39,7 +39,9 @@ export const fresh = (l: Deal[]): Deal[] => l.map((d) => ({ ...d, block: (c) => 
 const cooler = (a: Actor) => { a.mem.heatRate = Math.min(a.mem.heatRate ?? 1, COOLER); };
 
 // ---------------------------------------------------------------- Spiegelreihe: drei Spiegel tragen das Licht bis zur Gruft
-interface Chain { ok?: number; ray?: number }
+interface Chain { ok?: number; ray?: number; /** Richtung je Spiegel beim letzten Tick; s, die seine Bahn nach einem Dreh noch zu sehen ist */ rots?: number[]; aim?: number[] }
+/** So lange sieht man nach einem Dreh, wohin der Spiegel das Licht werfen wird */ const AIM = 2.4;
+const NTH = ['Ersten', 'Zweiten', 'Dritten'];
 const mirrorsOf = (w: World, i: Interactable) => w.state.interactables.filter((o) => o.kind === 'stand_mirror' && o.data.of === i.data.event && o.roomId === i.roomId).sort((a, b) => a.data.k - b.data.k);
 /** Wie weit das Licht gerade kommt: Zahl der Spiegel, die es richtig weitergeben */
 function relay(w: World, i: Interactable, l: Interactable[], show: boolean): number {
@@ -50,6 +52,14 @@ function relay(w: World, i: Interactable, l: Interactable[], show: boolean): num
     if (!hit) break; n++; r = { x: to.x, z: to.z, dir: to.rot };
   }
   return n;
+}
+/** Vorschau ohne Turmlicht: Nach jedem Dreh zeigt der Spiegel seine Bahn. Steht er richtig, reicht sie bis zum nächsten, und der leuchtet auf. */
+function preview(w: World, i: Interactable, l: Interactable[], m: Chain, dt: number, show: boolean) {
+  const old = m.rots, aim = (m.aim ??= l.map(() => 0)); m.rots = l.map((q) => q.rot); if (!old) return;
+  l.forEach((q, k) => {
+    const to = l[k + 1] ?? i, hit = strikes({ x: q.x, z: q.z, dir: q.rot }, to.x, to.z, 0.6, 0.5), turned = old[k] !== q.rot; if (turned) { aim[k] = AIM; if (hit) fx(w, to, 'rune_on', 'fire', 1.2); } if (!(aim[k]! > 0)) return; aim[k]! -= dt; if (!show && !turned) return;
+    const far = hit ? dist(q.x, q.z, to.x, to.z) : 5; w.emit({ type: 'fx', fx: 'light_lane', x: q.x, z: q.z, r: hit ? 0.5 : 0.3, element: 'fire', x2: q.x + Math.sin(q.rot) * far, z2: q.z + Math.cos(q.rot) * far });
+  });
 }
 const mirrorDeals = ({ w, i }: Ctx): Deal[] => fresh([
   { id: 'force', label: 'Die Platte aufstemmen', tone: 'physical', desc: 'Der Lärm weckt einen Gruftwächter. Besiegt ihn, dann bekommt ihr eine gewöhnliche Truhe. Mit den Spiegeln wäre es eine bessere.', run: () => {
@@ -62,14 +72,14 @@ addEvent({
   keep: { /* die Spiegel stehen drüben wieder wie am Anfang */ },
   place(s, x) {
     s.paint(2.6, GROUND.slab, 0.5); centerpiece(s, 'altar'); s.thing('event', 0, 0, { prompt: 'Die Gruft untersuchen', hold: 0.4, radius: 1.1, data: { event: 'light_mirrors' } }); s.put('brass_lamp', -1.7, -0.6, 0, { light: false }); s.put('brass_lamp', 1.7, -0.6, 0, { light: false });
-    const a = toward(s, x), at = [sunAt(x, a + 2.1, 3.3), x.at(a - 2.1, 3.3), x.at(a + 0.95, 3.3)]; at.forEach((q, k) => { const to = at[k + 1] ?? s, right = Math.atan2(to.x - q.x, to.z - q.z), off = s.rng.int(2, 6); x.c.thing('stand_mirror', q.x, q.z, { rot: wrapAngle(right - off * MIRROR_STEP), prompt: 'Spiegel drehen', hold: 0.3, radius: 0.8, roomId: x.room.id, data: { of: 'light_mirrors', k } }); });
+    const a = toward(s, x), at = [sunAt(x, a + 2.1, 3.3), x.at(a - 2.1, 3.3), x.at(a + 0.95, 3.3)]; at.forEach((q, k) => { const to = at[k + 1] ?? s, right = Math.atan2(to.x - q.x, to.z - q.z), off = s.rng.int(2, 6); x.c.thing('stand_mirror', q.x, q.z, { rot: wrapAngle(right - off * MIRROR_STEP), prompt: `${NTH[k]} Spiegel drehen`, hold: 0.3, radius: 0.8, roomId: x.room.id, data: { of: 'light_mirrors', k } }); });
     lever(s, 2.7, 0.9, at[0]!);
   },
   canUse: (_w, i) => i.state === 0,
-  use(w, i, a) { const c = { w, a, i }; offer(c, { text: 'Auf der Gruft liegt eine Platte aus Messing. Sie öffnet sich nur, wenn Turmlicht darauf fällt. Drei Spiegel stehen bereit: Dreht jeden zum nächsten und den letzten zur Gruft. Holt dann mit der Kurbel das Licht auf den ersten.', deals: mirrorDeals(c), decline: 'Die Spiegel drehen' }); },
+  use(w, i, a) { const c = { w, a, i }; offer(c, { text: 'Auf der Gruft liegt eine Platte aus Messing. Sie öffnet sich nur, wenn Turmlicht darauf fällt. Dreht den ersten Spiegel zum zweiten, den zweiten zum dritten und den dritten zur Gruft. Holt dann mit der Kurbel das Licht auf den ersten.', deals: mirrorDeals(c), decline: 'Die Spiegel drehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, mirrorDeals); },
   tick(w, i, dt) {
-    if (i.state !== 0) return; const l = mirrorsOf(w, i), m = memo<Chain>(w, i); m.ray = (m.ray ?? 0) - dt; const show = m.ray <= 0; if (show) m.ray = 0.4; const n = relay(w, i, l, show);
+    if (i.state !== 0) return; const l = mirrorsOf(w, i), m = memo<Chain>(w, i); m.ray = (m.ray ?? 0) - dt; const show = m.ray <= 0; if (show) m.ray = 0.4; preview(w, i, l, m, dt, show); const n = relay(w, i, l, show);
     m.ok = l.length > 0 && n === l.length ? (m.ok ?? 0) + dt : 0; if (m.ok < 0.8) return;
     i.state = 2; for (const q of l) { q.state = 2; q.prompt = ''; } fx(w, i, 'seal_break', 'fire', 4); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.4 }); storyAll(w, 'event_light_mirrors'); w.state.run.secrets++;
     const r = middle(w, i); spawnChest(w, i.roomId, i.x + (r.x - i.x) * 0.45, i.z + (r.z - i.z) * 0.45, depthOf(w, i) > 0.5 ? 3 : 2); everyone(w, (p) => { giveXp(w, p.id, 60); w.toast(p.id, 'Das Licht fällt auf die Platte, und die Gruft geht auf!', 'epic'); });

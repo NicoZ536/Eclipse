@@ -6,7 +6,7 @@ const HUNT: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   guest_lodge: {
     talks: [
       talk('talk_jorid_board', { needs: ['talk_guest_lodge'] }, {
-        a: { tone: 'happy', text: 'Die ersten Zeichnungen sind fertig! Ich habe sie an das Brett neben der Schmiede gehängt. Es sind Hauptleute von Karhaz, und sie leben noch.', options: [['Nach hundert Jahren?', 'link'], ['Und was machen wir mit ihnen?', 'hunt']] },
+        a: { tone: 'happy', text: 'Die ersten Zeichnungen sind fertig! Ich habe sie an das Brett neben der Schmiede gehängt. Es sind Hauptleute von Karhaz, und Reesas Boten haben sie gesehen. Sie leben noch!', options: [['Nach hundert Jahren?', 'link'], ['Und was machen wir mit ihnen?', 'hunt']] },
         link: { tone: 'think', text: 'Ja, durch ihr Kettenglied. In jedem steckt noch ein wenig Sonne, deshalb können sie nicht sterben. Nehmt ihr ihnen das Glied weg, ist es vorbei.', options: [['Wie finden wir sie?', 'hunt']] },
         hunt: { tone: 'neutral', text: 'Wählt am Brett einen aus und reist in sein Gebiet. Dort lest ihr zwei Spuren, dann kennt ihr sein Lager. Er wird fliehen, wenn es eng wird. Lauft ihm nach!', options: [['Wir bringen dir die Glieder.', 'smith']] },
         smith: { tone: 'neutral', text: 'Bringt sie Brannoc, der schmilzt sie ein. Am Brett hängen auch Aufträge von den anderen hier. Eine Jagd und einen Auftrag schafft ihr zugleich.', options: [['Dann sehen wir uns das Brett an.']] },
@@ -24,11 +24,11 @@ const HUNT: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
           : { tone: 'surprised', text: 'Elf Glieder. Ich habe alle Zeichnungen vom Brett genommen und ins Feuer gelegt. Sie haben richtig hell gebrannt.', options: [['Wie geht es dir jetzt?', 'you']] },
         you: { tone: 'happy', text: 'Besser. Hundert Jahre lang war ich die Einzige, die es wusste. Jetzt wissen es alle, und die Leute hier hören mir zu.', options: LIGHT_READY ? [['Und wo ist Kasimir?', 'where']] : [['Das freut uns, Jorid.']] },
         // Hinweis auf die nächste Etappe
-        ...(LIGHT_READY ? { where: { tone: 'think' as const, text: 'Sein Lager im Wald ist leer, ich war gestern dort. Seine Spur führt nach Süden in die Wüste. Dort lebt die Frau, die Karhaz gezeigt hat, wie man die Sonne einfängt.', options: [['Behalte die Zeichnung noch.']] as [string][] } } : {}),
+        ...(LIGHT_READY ? { where: { tone: 'think' as const, text: 'Sein Lager im Wald ist leer, ich war gestern dort. Seine Spur führt nach Süden in die Wüste. Ysolde sagt, dort wohnt die Frau, die Karhaz gezeigt hat, wie man Sonnenlicht einfängt.', options: [['Behalte die Zeichnung noch.']] as [string][] } } : {}),
       }),
     ],
     idle: [
-      { needs: ['talk_jorid_board'], until: 'links_1', tone: 'neutral', text: 'Fangt mit Rurik an, der ist im Wald. Und wenn ihr einen alten grauen Hund bei ihm seht: Der heißt Flocke und gehört mir.' },
+      { needs: ['talk_jorid_board'], until: 'links_1', tone: 'neutral', text: 'Fangt mit Rurik an, der ist im Wald. Er hat damals meinen Hund mitgenommen, Flocke. Wenn bei ihm einer mit grauen Schlappohren läuft, tut ihm bitte nichts.' },
       { needs: ['links_1'], tone: 'happy', text: 'Vor einer Jagd lest ihr am besten beide Spuren. Wer weiß, wie der andere kämpft, hat schon halb gewonnen.' },
       { needs: ['hunt_cap_houndmaster'], tone: 'laugh', text: 'Einer von Ruriks Hunden ist mir gefolgt. Er hat Flockes Ohren. Jetzt schläft er auf meinen Zeichnungen.' },
     ],

@@ -2,7 +2,7 @@ import type { CharacterSave, ItemInstance, ProfileSave, WorldSave } from '../con
 import type { EffectRef, FigureLook, PlayerSetup, StatBlock } from '../contracts/sim';
 import type { AffixStat, AttributeId } from '../contracts/meta';
 import { ATTRIBUTE_IDS } from '../contracts/meta';
-import type { ClassId, Element, EquipSlot } from '../contracts/ids';
+import type { ClassId, Element, EquipSlot, RegionId } from '../contracts/ids';
 import { EQUIP_SLOTS, RARITIES } from '../contracts/ids';
 import { clamp } from '../core/math';
 import { usedElements } from '../sim/elements';
@@ -19,7 +19,7 @@ import { questFlags } from './chapters';
 import { hintFlags } from './hints';
 import { topLevel, waitingRegion } from './run';
 import { boardPick } from '../data/hunts/jobs';
-import { HUNTS_READY } from '../data/stages';
+import { GRIT, HUNTS_READY, easeFlag } from '../data/stages';
 
 /** Wirkung eines Attributpunkts. Das Hauptattribut der Klasse erhöht zusätzlich die Kraft. */
 export const ATTRIBUTE_EFFECT = {
@@ -64,7 +64,7 @@ export function collectEffects(c: CharacterSave): EffectRef[] {
   out.push(...setEffects(items), ...wornTraits(items)); return out;
 }
 /** Geschichts-Flags für NPC-Dialoge und Fundstücke; Zählwerke der Ziele (n_…) bleiben außen vor. */
-const storyFlags = (p: WorldSave, c: CharacterSave, top: number): string[] => { const wait = waitingRegion(p, top); return [...Object.keys(p.story.flags).filter((f) => !f.startsWith(COUNTER)), ...(wait ? [waitFlag(wait.id)] : []), ...questFlags(p), ...hintFlags(p, c)]; };
+const storyFlags = (p: WorldSave, c: CharacterSave, top: number): string[] => { const wait = waitingRegion(p, top); return [...Object.keys(p.story.flags).filter((f) => !f.startsWith(COUNTER)), ...(wait ? [waitFlag(wait.id)] : []), ...questFlags(p), ...hintFlags(p, c), ...(Object.keys(GRIT) as RegionId[]).filter((r) => p.story.flags[`${COUNTER}failed_${r}`]).map(easeFlag)]; };
 const tierOf = (it?: ItemInstance) => Math.max(0, RARITIES.indexOf(it?.rarity ?? 'common'));
 
 /** So viele Level wiegt es auf, wenn alle Eigenschaften zum Helden passen */
@@ -86,8 +86,8 @@ export function lookOf(c: CharacterSave): FigureLook {
   return { weapon, armorTier: tierOf(c.equipment.chest), weaponTier: tierOf(w), tint: c.tint, ...(gear ? { gear } : {}) };
 }
 
-/** Berechnet aus dem Spielstand alles, was die Simulation braucht. Reihenfolge: Klasse → Ausrüstung → Attribute → Heiligtum → Grenzen. */
-export function buildSetup(profile: ProfileSave, c: CharacterSave): PlayerSetup {
+/** Berechnet aus dem Spielstand alles, was die Simulation braucht. Reihenfolge: Klasse → Ausrüstung → Attribute → Heiligtum → Grenzen. `bare`: nur Werte und Wirkungen, ohne Geschichte und Bedarf; beim Vergleichen vieler Stücke kostet das sonst die meiste Zeit. */
+export function buildSetup(profile: ProfileSave, c: CharacterSave, bare = false): PlayerSetup {
   const p = worldFor(profile, c); // auch wer gerade nicht der aktive ist, bringt seine eigene Welt mit
   const cls = Classes.get(c.classId), s = structuredClone(cls.base), n = c.level - 1;
   s.maxHp += (cls.perLevel.maxHp ?? 0) * n; s.maxEnergy += (cls.perLevel.maxEnergy ?? 0) * n; s.power += (cls.perLevel.power ?? 0) * n; s.armor += (cls.perLevel.armor ?? 0) * n;
@@ -103,7 +103,7 @@ export function buildSetup(profile: ProfileSave, c: CharacterSave): PlayerSetup 
     name: c.name, classId: c.classId, level: c.level, weapon, stats: s, abilities: [...c.loadout.abilities], ultimate: c.loadout.ultimate, effects: collectEffects(c),
     potions: BASE_POTIONS + sanctuaryPerk(p.hub.sanctuary, 'potions'), special: special && Abilities.find(special) ? special : null,
     look: lookOf(c),
-    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, ...(pace().chapters ? { wants: wantsOf(c) } : {}), story: storyFlags(p, c, topLevel(housemates(profile, c))), ...(HUNTS_READY && p.story.board ? { board: boardPick(p.story.board) } : {}),
+    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, ...(pace().chapters && !bare ? { wants: wantsOf(c) } : {}), story: bare ? [] : storyFlags(p, c, topLevel(housemates(profile, c))), ...(HUNTS_READY && p.story.board ? { board: boardPick(p.story.board) } : {}),
   };
 }
 /** Werte wie im Lauf: Setup plus reine Zahlen-Effekte (Talente, Sets, Legendäre). */

@@ -1,4 +1,5 @@
 /** Szenen an den Zielen der Aufträge: vorhanden, platziert, frei zugänglich und mit passend gekleideten Leuten. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import { CHAPTERS, questsOf } from '../src/data/chapters';

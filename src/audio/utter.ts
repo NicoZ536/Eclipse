@@ -1,5 +1,6 @@
-import { BOSS_IDS, type RegionId } from '../contracts/ids';
+import { BOSS_IDS, EXPEDITION_REGIONS, STORY_BOSSES, type RegionId } from '../contracts/ids';
 import type { Tone } from '../contracts/sim';
+import { Regions } from '../sim/registry';
 import type { Point } from './desk';
 import { LENT_VOICE } from './standIns';
 import { MANIFEST } from './manifest';
@@ -38,8 +39,8 @@ export function takesOf(person: string, tone: Tone): readonly string[] {
   const own = MANIFEST.voice[person]; if (!own) return []; for (const t of [tone, ...NEAREST[tone]]) if (own[t]?.length) return own[t]!; return Object.values(own)[0] ?? [];
 }
 /** Wen eine Lage braucht, das Nächstliegende zuerst. In der Basis liegt am Ende jeder bereit, denn dort ist Zeit. */
-export function peopleFor(region: RegionId, party: readonly string[], boss: string | null): string[] {
-  const all = Object.keys(MANIFEST.voice), road = ['merchant', 'lost_soul'], names = region === 'hub' ? [...all.filter((p) => !p.startsWith('c_') && !(BOSS_IDS as readonly string[]).includes(p)), ...party, ...all] : [...party, ...(boss ? [MANIFEST.voice[boss] ? boss : LENT_VOICE[boss] ?? boss] : []), ...road]; return [...new Set(names)].filter((p) => MANIFEST.voice[p]);
+export function peopleFor(region: RegionId, party: readonly string[], boss: string | null, /** offene Gebiete: Bosse hinter verschlossenen warten */ reach: readonly RegionId[] = EXPEDITION_REGIONS): string[] {
+  const open = new Set(reach.flatMap((r) => { const b = Regions.find(r)?.boss as string | undefined; return b ? [b, LENT_VOICE[b] ?? b] : []; })), all = Object.keys(MANIFEST.voice).filter((p) => !(STORY_BOSSES as readonly string[]).includes(p) || open.has(p) || p === boss), road = ['merchant', 'lost_soul'], names = region === 'hub' ? [...all.filter((p) => !p.startsWith('c_') && !(BOSS_IDS as readonly string[]).includes(p)), ...party, ...all] : [...party, ...(boss ? [MANIFEST.voice[boss] ? boss : LENT_VOICE[boss] ?? boss] : []), ...road]; return [...new Set(names)].filter((p) => MANIFEST.voice[p]);
 }
 interface Wish { person: string; tone: Tone; rank: number; /** Ort und Entfernung im Feld */ at?: Point; dist: number; /** dB im Kampf */ up: number }
 interface Playing { src: AudioBufferSourceNode; gain: GainNode; at: number; before: number }

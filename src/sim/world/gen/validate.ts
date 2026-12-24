@@ -8,12 +8,13 @@ import { hypot } from '../../../core/math';
 const RES = 2; // Halbmeterraster
 /** Begehbare Halbmeterzellen für einen Akteur mit Radius r, geschlossene `gates` blockieren. */
 export function walkMask(m: Pick<MapCanvas, 'w' | 'h' | 'solid' | 'props'>, r: number, gates: Pick<Gate, 'x' | 'z' | 'rot' | 'len'>[] = []): Uint8Array {
-  const W = m.w * RES, H = m.h * RES, b = new Uint8Array(W * H);
+  const W = m.w * RES, H = m.h * RES, b = new Uint8Array(W * H), rim: { i: number; j: number }[] = [];
+  // Welche Halbmeterzellen rund um eine blockierte Zelle liegen näher als r? Für jede Zelle gleich, also nur einmal rechnen.
+  for (let j = -1; j <= RES; j++) for (let i = -1; i <= RES; i++) { const px = (i + 0.5) / RES, pz = (j + 0.5) / RES, dx = Math.max(-px, 0, px - 1), dz = Math.max(-pz, 0, pz - 1); if (dx * dx + dz * dz < r * r) rim.push({ i, j }); }
   for (let z = 0; z < m.h; z++) for (let x = 0; x < m.w; x++) if (m.solid[z * m.w + x]) { // Zelle plus Rand r
-    const near = x && z && x < m.w - 1 && z < m.h - 1 && m.solid[z * m.w + x - 1] && m.solid[z * m.w + x + 1] && m.solid[(z - 1) * m.w + x] && m.solid[(z + 1) * m.w + x], e = near ? 0 : 1;
-    for (let j = z * RES - e; j < (z + 1) * RES + e; j++) for (let i = x * RES - e; i < (x + 1) * RES + e; i++) if (i >= 0 && j >= 0 && i < W && j < H) {
-      const px = (i + 0.5) / RES, pz = (j + 0.5) / RES, dx = Math.max(x - px, 0, px - x - 1), dz = Math.max(z - pz, 0, pz - z - 1); if (dx * dx + dz * dz < r * r) b[j * W + i] = 1;
-    }
+    const near = x && z && x < m.w - 1 && z < m.h - 1 && m.solid[z * m.w + x - 1] && m.solid[z * m.w + x + 1] && m.solid[(z - 1) * m.w + x] && m.solid[(z + 1) * m.w + x];
+    if (near) { const at = z * RES * W + x * RES; for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) b[at + j * W + i] = 1; continue; }
+    for (const o of rim) { const i = x * RES + o.i, j = z * RES + o.j; if (i >= 0 && j >= 0 && i < W && j < H) b[j * W + i] = 1; }
   }
   for (const p of m.props) for (const q of bodiesOf(p)) stamp(b, m, q.x + q.dx / 2, q.z + q.dz / 2, q.r + r + hypot(q.dx, q.dz) / 2, (x, z) => bodyDist(q, x, z) < r);
   return stampGates(b, m, r, gates);
@@ -100,11 +101,12 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
     const from = l.a.slot === 'secret' ? l.b : l.a, g = gateOn(c, l, from, 'hidden', true); if (!g) continue;
     c.gates.push({ ...g, roomId: undefined }); c.interactables.push({ kind: 'secret_wall', x: g.x, z: g.z, rot: g.rot, radius: 1.3, state: 0, prompt: 'Brüchige Stelle untersuchen', hold: 0.8, roomId: from.id, data: { gate: c.gates.length - 1, len: g.len } });
   }
+  const ground = walkMask({ w: c.w, h: c.h, solid: c.solid, props: [] }, 0.3); // Ab hier ändert sich das Gelände nicht mehr, je Raum kommen nur die Tore dazu
   for (const r of p.rooms) {
     if (!r.lock) continue;
     const gates = p.links.filter((l) => (l.a === r || l.b === r) && l.kind !== 'secret').map((l) => gateOn(c, l, r, r.slot === 'boss' ? 'veil' : look, r.slot === 'boss')), fixed = c.gates.filter((g) => g.closed);
     // Teilen sich zwei Wege eine Öffnung, genügt ein Tor.
-    const all = gates.filter((g): g is Omit<Gate, 'id'> => !!g).sort((a, b) => b.len - a.len).filter((g, i, l) => !l.slice(0, i).some((o) => hypot(o.x - g.x, o.z - g.z) < 1.6 && Math.abs(Math.sin(o.rot - g.rot)) < 0.35)), seen = flood(walkMask({ w: c.w, h: c.h, solid: c.solid, props: [] }, 0.3, [...fixed.filter((g) => g.roomId !== r.id), ...all]), c.w, r.x, r.z);
+    const all = gates.filter((g): g is Omit<Gate, 'id'> => !!g).sort((a, b) => b.len - a.len).filter((g, i, l) => !l.slice(0, i).some((o) => hypot(o.x - g.x, o.z - g.z) < 1.6 && Math.abs(Math.sin(o.rot - g.rot)) < 0.35)), seen = flood(stampGates(ground.slice(), c, 0.3, [...fixed.filter((g) => g.roomId !== r.id), ...all]), c.w, r.x, r.z);
     const out = p.rooms.find((o) => o !== r && o.slot !== 'secret' && reached(seen, c.w, o.x, o.z, 1));
     if (gates.every((g) => g) && !out) c.gates.push(...all); else { r.lock = false; r.tags.push('leaky'); }
   }

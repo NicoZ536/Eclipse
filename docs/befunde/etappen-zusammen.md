@@ -15,6 +15,7 @@ Zweig `claude/eclipse-j-inhalte`. Alle Schalter sind aus: `RELEASED = 0` in `src
 | Fassung 41 von main | `main` | 662b1e82 |
 | Bewegungen aller neuen Figuren | `k-animationen` | 9f070699 |
 | E7 Die Unterstadt | `m-bewohner` | 5664d28a |
+| Zweite Runde Nachträge | `r-kapitel23`, `i-leistung`, `s-kapitel45`, `k-animationen`, `q-stationen` | ab a547478e |
 
 E4 lag schon auf dem Zweig. Jeder Schritt ist ein eigener Commit; vor E8 und E7 lief die ganze Suite.
 
@@ -42,21 +43,27 @@ E4 lag schon auf dem Zweig. Jeder Schritt ist ein eigener Commit; vor E8 und E7 
 ## Nebenbei gefunden und behoben
 - Mahlzeiten von Onno wirkten nach einer Einmischung nur in der ersten Mission, jetzt wieder in jeder Expedition.
 - Vogelscheuchen wachten auf manchen Leveln sofort auf, weil das Aufrunden der Lebenspunkte wie ein Treffer zählte.
+- Der Ton unter der Musik scheiterte, wenn die Seite länger als ein Stück stillstand. **Betrifft auch die veröffentlichte Fassung:** eine Zeile in `src/audio/under.ts` (Commit f9899fcf), einzeln übernehmbar.
 - Neu: Der längste Gang verbindet die Unterstadt mit dem Land im Morgen.
 
 ## Prüfungen
 | Was | Ergebnis |
 |---|---|
-| Typprüfung und ganze Suite, alle Etappen an | @SUITE@ |
+| Typprüfung und ganze Suite, alle Etappen an | 6998 Tests grün |
 | Neun Schalterstellungen, `tests/stages.positions.test.ts` | keine Hinweise, Funde, Personen oder Texte von später; jedes Tor hat eine Lösung; Level steigen je Gebiet um eins oder zwei; jede Etappe bringt Neues und nimmt nichts weg; ausgeliefert ist keine |
 | Umzug auf den Server je Gebiet | Bot zieht halb gespielte Läufe um und spielt sie zu Ende |
 | Reisekarte mit allen 13 Orten | hochkant, quer und PC angesehen |
-@BROWSER@
+| Kette, Nebelmeer, Unterstadt, Land im Morgen im Browser, quer 852 × 393, echte Tipper, Level 34 (Kette 24) | je von der Reisekarte bis Sieg und Heimkehr, keine Fehler in der Konsole; Bilder stichprobenweise angesehen |
+| Spitzen dabei | Zeichenaufrufe 95 / 68 / 78 / 92, Dreiecke 143.000 / 129.000 / 155.000 / 171.000 |
+
+In diesen Läufen wird der Held geschützt; ob die Etappen auf ihrem Level fair sind, messen die Bosstests und der Zweig von Etappe 8.
+
 ## Vor der Freigabe zu wissen
 - **Datenbank:** E5 bringt Schema 3 mit (zwei neue Tabellen für die Bestenliste). Es wird beim ersten Start mit diesem Stand angelegt, auch wenn die Etappe noch aus ist.
 - **Server und Browser** müssen dieselbe Zahl in `RELEASED` tragen, also gemeinsam ausgeliefert werden.
 
 ## Offen
+- **Noch nicht eingemischt, weil dort die CI rot ist:** `h-beute` (neun Commits: Gegner der Etappen halten mit den Helden Schritt, Ausblick auf die nächste Etappe, Messwerkzeug) und `l-pruefung` (sieben Commits: Jagdbrett und Wüste). Dort fehlen zwei Merker beziehungsweise einer in den `Carry`-Einträgen oder in `tests/carry.tables.ts`.
 - Auf einem echten iPhone ist nichts davon gemessen, nur im nachgestellten Fenster.
 - Eigene Musik, Bosslaute und viele Effekte fehlen noch und klingen vorerst nach vorhandenen Aufnahmen. Die Liste steht in `docs/INHALTE.md`, Abschnitt 6.
 - Die Aufträge vom Jagdbrett sind in der Simulation geprüft, im Browser noch nicht einzeln gespielt.

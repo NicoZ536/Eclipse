@@ -1,4 +1,5 @@
 /** Erweiterte Beute: Jedes Stück ist vollständig, einmalig und fair, und der alte Bestand bleibt, wie er war. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import { hero } from './meta.helpers';
 import { world } from './helpers';

@@ -10,7 +10,7 @@ import { h, setAlpha, setFlag, setStyle, setText, type Child } from '../core/dom
 import { icon } from '../icons/icon';
 import { part } from './chips';
 import { alive, bodyBox, dip, type HudFrame, type HudPart } from './frame';
-import { finaleLines, helpLine, roman, roomTitle } from './logic';
+import { finaleLines, helpLine, phaseLine, roman, roomTitle } from './logic';
 import { measureSpace, titleFits, type Rect, type Spot } from './space';
 import { progressRing, sunburst } from './svg';
 import type { XpTally } from './xp';
@@ -64,12 +64,11 @@ export class Titles implements HudPart {
       const r = f.s.map.rooms.find((x) => x.id === e.roomId), name = r ? roomTitle(r) : '';
       if (e.what === 'enter') { if (++this.rooms > 1 && name && r!.type !== 'start') this.show('room', 2.6, 0, h('h3', name)); }
       else if (e.what === 'cleared') this.show('note good', 1.7, 1, h('h3', 'Alle Gegner besiegt')); else if (e.what === 'locked') this.show('note bad', 1.6, 1, h('h3', 'Kein Weg zurück')); else this.show('note bad', 1.5, 1, h('h3', 'Sie kommen'));
-    } else if (e.type === 'bossPhase') this.show('phase', 2.2, 3, h('span.phase-n', roman(e.phase)), h('h3', PHASE_LINE[Math.min(PHASE_LINE.length - 1, Math.max(0, e.phase - 2))]!));
-    else if (e.type === 'midboss') { if (e.what === 'turn') this.show('note bad', 1.8, 1, h('h3', PHASE_LINE[0]!)); else if (e.what === 'down') this.show('fallen', 3.2, 3, h('h2', Enemies.find(e.midboss)?.name ?? ''), h('div.zone-rule', h('i')), h('p', 'Besiegt')); }
+    } else if (e.type === 'bossPhase') { const line = phaseLine(e.phase, f.s.state.run, e.bossId); if (line) this.show('phase', 2.2, 3, h('span.phase-n', roman(e.phase)), h('h3', line)); }
+    else if (e.type === 'midboss') { if (e.what === 'turn') this.show('note bad', 1.8, 1, h('h3', phaseLine(2, {})!)); else if (e.what === 'down') this.show('fallen', 3.2, 3, h('h2', Enemies.find(e.midboss)?.name ?? ''), h('div.zone-rule', h('i')), h('p', 'Besiegt')); }
     else if (e.type === 'bossDown') { const d = Enemies.find(e.bossId)?.boss; this.show('fallen', 4.4, 4, h('h2', Enemies.find(e.bossId)?.name ?? ''), h('div.zone-rule', h('i')), h('p', d?.epitaph || 'Besiegt')); }
   }
 }
-const PHASE_LINE = ['Der Kampf wird härter', 'Jetzt gibt es kein Halten mehr'];
 
 /** Bossauftritt: Tafel mit Namen, während oben und unten schmale Schraffurbalken einlaufen. Sie steht dort, wo der Boss nicht steht. Die Steuerung bleibt frei. */
 export class BossIntro implements HudPart {
