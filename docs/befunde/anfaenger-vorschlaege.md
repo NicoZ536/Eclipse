@@ -21,3 +21,10 @@ Mit `?debug&kapitel` im Browser: 393×852, 852×393 und 1280×720 mit Zuflucht u
 
 ## Nicht geprüft
 Echte Geräte. Kapitel 1 wurde nicht noch einmal ganz gespielt; die Reihenfolge der Aufträge ist über alle fünf Kapitel gerechnet.
+
+## Übernehmen
+Zweig `claude/eclipse-i-leistung`. Der Commit `14c01dd9` darin enthält nur Ls Prüfzweig und diese Vorschläge, ohne Etappe 2 und ohne Fassung 40. Die Spitze des Zweigs führt beides mit Fassung 40 und Etappe 2 zusammen. Dort ist entschieden:
+- Auftragstexte: Geleit und Verteidigung aus der Hauptfassung, Bergung und Dunkle Stunde aus Ls Fassung. Beim Postsack bleibt Corvin als Auftraggeber, mit Ls Begründung.
+- Jagd: „Besiegt: …“ aus der Hauptfassung.
+- Talente hochkant: vor dem ersten Punkt Ls Anleitung, danach „Nächste Reihe“. Beides nebeneinander war zu eng.
+- Funde hochkant: Abstand aus der Hauptfassung, Ausweichen vor Titeln und Meldungen aus Ls Fassung.
