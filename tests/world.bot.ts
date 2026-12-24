@@ -2,8 +2,8 @@
 import type { Actor, DoorSpec, PlayerSetup, QuestSpec, SimEvent } from '../src/contracts/sim';
 import { BTN } from '../src/contracts/sim';
 import type { ClassId, CompanionId, DifficultyId, RegionId } from '../src/contracts/ids';
-import '../src/sim/world/generator'; // auch in Skripten außerhalb von vitest: Dort hängt sonst niemand den Kartenbau an
 import { World } from '../src/sim/World';
+import '../src/sim/world/generator'; // für die Läufe im Browser (e2e), dort hängt der Kartenbau nicht von selbst an der Welt
 import { Regions } from '../src/sim/registry';
 import { navOf } from '../src/sim/ai/nav';
 import { nextRoom } from '../src/sim/world/director';
