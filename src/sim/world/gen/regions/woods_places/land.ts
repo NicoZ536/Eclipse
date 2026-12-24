@@ -243,3 +243,29 @@ export const shards: Place = {
   },
   rim: { kinds: ['rock', 'roots', 'bush'], chance: 0.3 },
 };
+
+// ------------------------------------------------------------ Im Windbruch am Harzhang (Rückweg der Frostkrone)
+/** Umgeworfene Kiefern, alle in dieselbe Richtung */
+const felled = scene([G.dirt, 3.4], [['log', -2.2, -1.8, 0.5, 1.1, 1], ['log', 0.6, -1.4, 0.6, 1.1, 1], ['roots', 3, -1.4, 0.4], ['stump', -3.6, -0.2], ['stump', 2.2, 0.8, 1, 0.8]]);
+/** Hier kochten die Harzsieder: Fässer, Kessel, Feuerholz */
+const boilery = scene([G.dirt, 3.2], [['!house_ruin', 0, -2, 0, 0.8], ['barrel', -3, 0], ['barrel', -3.4, 1.2], ['brazier', 0, 1.4, 0, 1.1], ['log', 2.8, 0.8, 0.3, 0.8]]);
+const tapped = scene([G.moss, 3], [['!tree_pine', -1.8, -1.2, 0, 1.7], ['!tree_pine', 1.6, -1.6, 1, 1.6], ['urn', -0.6, 0], ['barrel', 2.6, 0.2, 0, 0.8], ['fern', -2.8, 0.6]]);
+const boulder = scene([G.dirt, 3.2], [['!rock_large', -1.4, -1, 0, 1.4], ['!rock_large', 1.8, -1.2, 1, 1.1], ['rock', 0.2, 0.4], ['bones', -2.8, 0.6]]);
+export const windfall: Place = {
+  fill: SOLID.forest, soil: G.dirt, track: 'hollow', wide: 7, sight: { kind: 'tree_pine', size: 0.6, scale: 1.7 },
+  via: { 'S-A': [[30, 84]], 'B-C': [[116, 90]], 'C-E': [[124, 42]], 'E-D': [[80, 26]] },
+  land(c) { band(c, SOLID.cliff, [[52, 68], [76, 66], [98, 68]], 9, 3); patch(c, SOLID.cliff, 26, 22, 17, 4); patch(c, SOLID.cliff, 146, 28, 14, 3); far(c, [['tree_pine', 70, 84, 0, 1.7], ['tree_pine', 78, 82, 1, 1.5], ['tree_pine', 142, 88, 0, 1.6]]); },
+  strew: { kinds: ['stump', 'stump', 'log', 'rock', 'fern'], gap: 4.2, chance: 0.36, scale: [0.7, 1] }, mottle: [[G.moss, 9, 0.52], [G.grass, 6, 0.7]],
+  forms: { A: { k: 'oval', w: 1.12, d: 0.96, rot: 0.5 }, B: { k: 'oval', w: 1.1, d: 0.9 }, C: { k: 'blobs', of: [[-0.2, 0.1, 0.86], [0.3, -0.3, 0.72]] }, D: { k: 'oval', w: 1.12, d: 0.96, rot: -0.3 } },
+  rooms: {
+    S: room('Der Holzweg', lay(1.8, [scene([G.dirt, 2.6], [['cart', -0.6, -1, 0.5, 0.9], ['log', 1.8, -0.4, 0.2, 0.8, 1], ['lantern', -2.4, 0.4]])], [8, 1, ['stump', 'tree_pine']])),
+    A: room('Unter dem Steinhang', lay(2.6, [boulder, felled], [10, 1.2, ['rock', 'stump', 'rock_large'], 0.9])),
+    B: room('Die umgeworfenen Kiefern', lay(2.6, [felled, felled], [10, 1.2, ['stump', 'tree_pine', 'roots']])),
+    G: room('Das Harzlager', lay(2.4, [scene([G.wood, 2.6], [['barrel', -1.2, -1], ['barrel', 0, -1.3], ['barrel', 1.2, -1], ['sacks', 2.4, 0], ['lantern', -2.4, 0]])], [7, 1.1, ['barrel', 'stump']])),
+    C: room('Hütte der Harzsieder', lay(3, [boilery, tapped], [11, 1.2, ['barrel', 'tree_pine', 'stump']]), floor(G.dirt, 6)),
+    E: room('Die angezapften Bäume', lay(2.4, [tapped], [9, 1.2, ['tree_pine', 'urn', 'stump']])),
+    D: room('Die große Harzwurzel', lay(3, [tapped, boulder, felled], [12, 1.2, ['rock_large', 'tree_pine', 'stump', 'roots'], 0.9])),
+  },
+  rim: { kinds: ['tree_pine', 'stump', 'tree_pine', 'fern'], chance: 0.45 }, litter: { kinds: ['fern', 'fern', 'rock'], chance: 0.14 },
+  side(s, _l, i, side, half) { if (i % 3 === 0) s.put('stump', side * (half + 0.2), 0); else if (i % 3 === 1) s.put('tree_pine', side * (half + 1), 0, i, { scale: 1.2 }); else s.put('log', side * (half + 0.6), 0, 1.57, { scale: 0.8, variant: 1 }); },
+};

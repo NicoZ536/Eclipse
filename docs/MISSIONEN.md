@@ -86,7 +86,7 @@ Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additi
 | Paket | Aufträge | Dateien |
 |---|---|---|
 | J | `frost_sled`, `frost_soup`, `frost_edda` | `regions/frostcrown_sled.ts`, `regions/frostcrown_kit.ts`, `data/quests/sled.ts`, `quests/moments/frostcrown.ts` |
-| V7 | `frost_flags`, `frost_pass`, `frost_gate`, `frost_things`, Rückwege `frost_resin` (Wälder), `frost_stones` (Aschelande) | `regions/frostcrown_story.ts`, `quests/moments/frostcrown_story.ts` |
+| W7 (früher V7) | `frost_flags`, `frost_pass`, `frost_gate`, `frost_things`, Rückwege `frost_resin` (Wälder), `frost_stones` (Aschelande) | `regions/frostcrown_story.ts`, `quests/moments/frostcrown_story.ts` |
 | V6 | `frost_heralds`, `frost_shovels`, `frost_ice`, `frost_bells`, `frost_giant`, `frost_dark`, Wunsch `frost_guestbook` | `regions/frostcrown_free.ts`, `quests/moments/frostcrown_free.ts` |
 
 - Grundriss in `gen/sections/frostcrown.ts` unter der passenden Überschrift, Räume unter derselben Kennung in der eigenen Datei (`FrostLook` aus `frostcrown_kit.ts`), im Auftrag `sites`, `beats`, `acts`. Vorlage: `frost_sled`.
@@ -120,6 +120,7 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 - `sanctum_mushrooms`: Schlafpilze schläfern jeden Gegner ein, der hineinläuft.
 - `ash_colliers`: Die Köhler reißen den letzten Meiler auf, und die Glut fegt über den Platz.
 - `cit_forest`: Wo ein Riss zugeht, steigt ein Stück Wald aus der Tiefe auf.
+- `frost_resin`: Vom Pass weht Schnee bis in den Wald, aber das Harzholz brennt weiter und hält die Verlorenen auf Abstand.
 ### Valtheris
 - `valtheris_camp`: Ein Kundschafter hält allein das Stadttor, bis die dritte Feuerschale brennt.
 - `valtheris_chronicle`: Der letzte Band kommt mit dem alten Bücheraufzug aus dem Schacht.
@@ -199,6 +200,7 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `ash_hammer`: Der gefundene Hammer klingt auf dem Amboss, und alle Gegner taumeln.
 - `cit_beast`: Der letzte Kampf findet im Schädel des Urtiers statt.
 - `cit_coal`: Der Kohleturm kippt seine Ladung auf die Angreifer.
+- `frost_stones`: Die Verlorenen bleiben am dampfenden Karren stehen und wärmen sich die Füße, statt zu kämpfen.
 ### Zitadelle
 - `cit_gate`: Mit jeder zweiten Welle geht das große Tor weiter auf, und Strahlen aus Sonnenlicht fegen durch den Torhof.
 - `cit_diary`: Schlägt Ysolde das Dienstbuch auf, leuchtet das Sonnenmosaik unter der Kuppel, heilt die Helden und wirft die Verlorenen zurück.
@@ -221,6 +223,10 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `cit_prowler`: In seinem Versteck brennen Corvins gestohlene Laternen. In ihrem Licht findet der Schleicher keinen Schatten mehr.
 - `cit_lanterns`: Brennt eine Laterne, läuft das Licht von selbst den Gang entlang bis zum nächsten Ziel, eine Laterne nach der anderen.
 ### Frostkrone (Etappe 1)
+- `frost_flags`: Der Sturm fährt in die drei Fahnen und weht die Verlorenen reihenweise vom Joch.
+- `frost_pass`: Halvar hat verstanden: Er läuft vor den Helden her und schiebt diesmal nur die Verlorenen von der Straße.
+- `frost_gate`: Der Torwächter will durchs Burgtor fliehen, aber der Schlüssel klemmt, und er zerrt daran, statt zu kämpfen.
+- `frost_things`: Edda sieht von ihrem Turm aus Linns Decke, und mit jeder Welle geht im Spielhof ein Feuer von selbst an.
 - `frost_sled`: Auf dem letzten Stück legt sich der Sturm, und die Laternen am Weg gehen vor dem Schlitten eine nach der anderen von selbst an.
 - `frost_heralds`: Die drei befreiten Boten treten oben auf der Mauer eine Schneewehe los, und sie begräbt die Wachen am Schneetor.
 - `frost_shovels`: Nach jeder Welle findet ein Schaufler aus dem Sturm zum Feuer und setzt sich dazu.

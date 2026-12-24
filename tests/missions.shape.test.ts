@@ -12,7 +12,6 @@ import { SITES } from '../src/sim/world/gen/sites';
 import { flaws, gapOf, likeness, mapFlaws, MISSIONS, ORPHANS, routeOf, SAME, specOf } from './missions.rules';
 
 const text = readFileSync(new URL('../docs/MISSIONEN.md', import.meta.url), 'utf8'), highlights = text.slice(text.indexOf('## Aufträge und ihr eigener Höhepunkt'));
-/** Dieses Kapitel bekommt seine Abschnitte gerade. Sobald alle da sind, entfällt die Ausnahme. */ const UNDER_WAY = 'frostcrown';
 const own = MISSIONS.filter((m) => m.own);
 
 describe('Messlatte der Aufträge', () => {
@@ -40,6 +39,6 @@ describe('Eigener Abschnitt je Auftrag', () => {
   const left = MISSIONS.filter((m) => !m.own); /* steht im Namen, damit man den Stand in jedem Lauf sieht */
   it(`${own.length} von ${MISSIONS.length} Aufträgen haben einen eigenen Abschnitt`, () => {
     const regions = [...new Set(left.map((m) => m.site.region))]; for (const r of regions) { const l = left.filter((m) => m.site.region === r); console.log(`Noch ohne Abschnitt, ${r} ${l.length}: ${l.map((m) => m.id).join(' ')}`); }
-    expect(MISSIONS.length).toBeGreaterThanOrEqual(117); expect(left.filter((m) => m.chapter !== UNDER_WAY).map((m) => m.id)).toEqual([]);
+    expect(MISSIONS.length).toBeGreaterThanOrEqual(117); expect(left.map((m) => m.id)).toEqual([]);
   });
 });

@@ -11,6 +11,18 @@ const draw = (id: string, o: Omit<Section, 'fixed'>, built = false): Site => { c
 
 export const FROSTCROWN: Site[] = [
   // ------------------------------------------------------------ Geschichte, Schritte 1 bis 4
+  // Über den Grat, erst nach links hinaus und dann in einer weiten Schleife zurück bis zum Joch
+  draw('frost_flags', { place: 'Auf dem Fahnengrat', w: 158, h: 146, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E B~K',
+    nodes: { S: ['start', 138, 126, 10], A: ['key', 96, 120, 13], B: ['fight', 60, 98, 11], K: ['side', 30, 116, 8.5], C: ['key', 28, 56, 13], D: ['fight', 66, 34, 11], E: ['key', 108, 48, 14] } }),
+  // Die Passstraße als Blitz zwischen zwei Felswänden, ganz oben biegt sie um die Ecke
+  draw('frost_pass', { place: 'An Halvars Schneewällen', w: 126, h: 176, start: 'S', marks: 'A C E', end: 'X', links: 'S-A A-B B-C C-D D-E E-X',
+    nodes: { S: ['start', 24, 156, 10], A: ['key', 62, 144, 13], B: ['fight', 92, 116, 11], C: ['key', 58, 92, 13], D: ['fight', 28, 62, 11], E: ['key', 58, 30, 15], X: ['fight', 100, 42, 11] } }),
+  // Gemauerte Torhöfe: geradeaus hinein, links herum, und hinten rechts steht das Burgtor
+  draw('frost_gate', { place: 'Im Torzwinger der Winterburg', w: 146, h: 158, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E A~K',
+    nodes: { S: ['start', 88, 140, 10], A: ['key', 88, 102, 13], K: ['side', 122, 98, 8.5], B: ['fight', 48, 98, 11], C: ['key', 30, 60, 13], D: ['fight', 66, 48, 11], E: ['key', 110, 36, 15] } }, true),
+  // Vom Treppenhaus in der Mitte durch die Zimmer außen herum bis in den Spielhof
+  draw('frost_things', { place: 'Im Kinderflügel der Winterburg', w: 150, h: 134, start: 'S', marks: 'A C E', end: 'X', links: 'S-A A-B B-C C-D D-E E-X',
+    nodes: { S: ['start', 76, 72, 10], A: ['key', 74, 30, 13], B: ['fight', 34, 30, 10], C: ['key', 26, 72, 13], D: ['fight', 42, 110, 10], E: ['key', 88, 112, 13], X: ['fight', 128, 94, 14] } }, true),
   // ------------------------------------------------------------ Schlittenzug und Boss
   // Drei Kehren den Hang hinauf, an der Mauer entlang bis vor das Hoftor
   draw('frost_sled', { place: 'Auf Linns Schlittenweg', w: 136, h: 176, start: 'S', marks: 'A C E', end: 'X', links: 'S-A A-B B-C C-D D-E E-X',
