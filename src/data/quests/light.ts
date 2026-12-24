@@ -59,7 +59,7 @@ addQuest('light', {
     }
     const n = m.at, r = rooms[n]!, i = markThing(w, n)!; if (!w.players.some((p) => w.isAlive(p) && inRoom(r, p, 9))) { m.at = -1; return; } // weggelaufen: Der Spiegel behält sein Licht
     const b = w.state.run.beam, /* er steht höher als alle Steine: Auch wo der Platz eng war, gibt es so keine Sackgasse */ lit = !!b && inBeam(b, i.x, i.z), shut = lit ? foeNear(w, i) : undefined; m.hint -= dt; if (lit !== m.lit) { m.lit = lit; if (lit && !shut) fx(w, i, 'rune_on', 'fire', 1.6); }
-    if (shut && m.hint <= 0) { m.hint = 7; tell(w, 'Da steht jemand im Licht! Vertreibt ihn vom Spiegel.', 'bad'); }
+    if (shut && m.hint <= 0) { m.hint = 20; tell(w, 'Da steht jemand im Licht! Vertreibt ihn vom Spiegel.', 'bad'); }
     if (lit && !shut) m.full[n] = Math.min(1, m.full[n]! + dt / FILL); m.glow = shine(w, i, m.full[n]!, m.glow); const glow = Math.round(m.full[n]! * 100) / 100; if (q.glow !== glow) q.glow = glow;
     if (m.full[n]! >= 1) { full(w, m, n, r, i); return; }
     m.foes = foesLeft(w, m.foes); const fight = (w.mem.fights as { roomId: number; done: boolean }[] | undefined)?.some((f) => f.roomId === r.id && !f.done); if (m.foes.length || fight) { m.calm = 0; return; } if ((m.calm += dt) < CALM) return;
