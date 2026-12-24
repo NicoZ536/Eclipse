@@ -5,6 +5,8 @@ import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import { findSpecial } from '../data/specials';
 import { Regions } from '../sim/registry';
 import { chapterView } from './chapters';
+import { CHAIN_READY, LEG } from '../data/chain';
+import { climbOf } from './climb';
 import { costText, missing } from './common';
 import { BUILDING_NAME, buildingCost } from './hub';
 import { learnBlock, learnables } from './progress';
@@ -14,9 +16,10 @@ export interface NextStep { kind: 'region' | 'difficulty' | 'ability' | 'buildin
 
 function road(p: ProfileSave, c: CharacterSave): NextStep | null {
   const wait = waitingHere(p); if (wait) return { kind: 'region', icon: 'map', title: 'Ein neues Gebiet', text: `Öffnet sich ab Level ${wait.from}.` };
-  const id = EXPEDITION_REGIONS.find((r) => p.story.unlockedRegions.includes(r) && !p.story.bosses[Regions.get(r).boss!]);
+  const id = EXPEDITION_REGIONS.find((r) => p.story.unlockedRegions.includes(r) && !!Regions.get(r).boss && !p.story.bosses[Regions.get(r).boss!]);
   const v = id && chapterView(p, id); if (v?.step) return { kind: 'region', icon: v.step.due ? 'flag' : 'map', title: v.step.name, text: v.step.due ? `Wartet am Portal auf dich. Empfohlen: Level ${v.offers[0]!.spec.level}.` : `Noch ${v.need - v.free === 1 ? 'ein Auftrag' : `${v.need - v.free} Aufträge`}, dann geht es damit weiter.` };
   if (id) { const r = Regions.get(id); return { kind: 'region', icon: 'map', title: r.name, text: `Besiege den Boss. Empfohlen: Level ${r.level}${c.level < r.level ? `, du bist Level ${c.level}` : ''}.` }; }
+  if (CHAIN_READY && p.story.unlockedRegions.includes('skychain') && climbOf(p).best < LEG) { const r = Regions.get('skychain'); return { kind: 'region', icon: 'map', title: r.name, text: `Steige bis zum ersten Rastplatz. Empfohlen: Level ${r.level}${c.level < r.level ? `, du bist Level ${c.level}` : ''}.` }; }
   const d = DIFFICULTY_IDS.find((x) => !p.story.unlockedDifficulties.includes(x)); return d ? { kind: 'difficulty', icon: 'skull', title: `Schwierigkeit ${DIFFICULTY_NAME[d]}`, text: `${entryHint(p, 'woods', d)}.` } : null;
 }
 function skill(p: ProfileSave, c: CharacterSave): NextStep | null {

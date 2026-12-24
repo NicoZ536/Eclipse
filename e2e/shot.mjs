@@ -18,7 +18,7 @@ await page.goto(mid ? `${url}?debug&midboss=${mid}&cls=${opt('cls', 'guardian')}
 const quality = opt('quality', ''); if (quality) await page.evaluate((q) => { const app = window.__app, r = app.render; app.updateSettings((s) => { s.quality = q; }); r.gov.frame = () => 'none'; r.gov.scale = 1; r.resize(); }, quality);
 if (a.includes('--no-ui')) await page.addStyleTag({ content: '#ui { display: none !important; }' });
 const region = opt('region', '');
-if (region) await page.evaluate(([r, c]) => { const app = window.__app; app.createCharacter('Test', c); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown']; r === 'hub' ? app.enterHub() : app.startExpedition(r, 'wanderer'); }, [region, opt('cls', 'guardian')]);
+if (region) await page.evaluate(([r, c]) => { const app = window.__app; app.createCharacter('Test', c); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown', 'skychain']; r === 'hub' ? app.enterHub() : app.startExpedition(r, 'wanderer'); }, [region, opt('cls', 'guardian')]);
 for (const k of (opt('keys', '') || '').split(',').filter(Boolean)) k.startsWith('Mouse') ? await page.mouse.down({ button: ['left', 'middle', 'right'][+k[5]] }) : await page.keyboard.down(k);
 const ev = opt('eval', ''); if (ev) console.log('eval:', JSON.stringify(await page.evaluate(ev)));
 await page.waitForTimeout(+opt('wait', '2') * 1000);

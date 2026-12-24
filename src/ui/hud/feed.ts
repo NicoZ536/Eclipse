@@ -12,7 +12,7 @@ import type { HudFrame, HudPart } from './frame';
 import { BAG_LIMIT, traitLines } from '../../meta/actions';
 import type { Verdict } from '../panels/hero/better';
 import { feedDrop, feedMerges, type FeedEntry } from './logic';
-import { aside, type Space } from './space';
+import { aside, pastKey, type Space } from './space';
 
 /** So lange nach dem Erscheinen zählt ein Tipp noch nicht: Der Daumen war dann schon unterwegs. */
 const TAP_REST = 350;
@@ -31,10 +31,15 @@ export class Feed implements HudPart {
   }
   /** Auf dem Telefon endet die Spalte vor dem Joystick: Was darunter reichte, weicht dem Neueren; ist selbst für eine Zeile kein Platz (große Schrift, volle Gruppe), rückt sie daneben. */
   private trim(space: Space) {
-    if (!this.rows.length || !space.thumbs.length) return; const r = this.el.getBoundingClientRect(); let end = Infinity; for (const t of space.thumbs) if (t.x0 < r.right - this.dx && t.x1 > r.left - this.dx && t.y0 > r.top) end = Math.min(end, t.y0);
+    if (!this.rows.length) return; const r = this.el.getBoundingClientRect(); this.clear(space, r); if (!space.thumbs.length) return; let end = Infinity; for (const t of space.thumbs) if (t.x0 < r.right - this.dx && t.x1 > r.left - this.dx && t.y0 > r.top) end = Math.min(end, t.y0);
     while (this.rows.length > 1 && r.top + this.rows.reduce((h, x) => h + x.el.offsetHeight + 4, 0) > end) this.drop(feedDrop(this.rows));
     const { el } = this.rows[0]!, q = el.getBoundingClientRect(), dx = this.rows.length > 1 ? 0 : aside(space, q.left - this.dx, q.top, q.right - this.dx, q.bottom, q.left - this.dx > space.w / 2 || q.right - this.dx > space.w - 20 ? -8 : 8);
     if (dx !== this.dx) { this.dx = dx; setStyle(this.el, 'transform', dx ? `translateX(${dx}px)` : ''); space.stale = true; }
+  }
+  /** Zeilen auf Höhe der Taste zum Ansprechen rücken daneben, sonst läge sie auf dem Namen des Fundes. */
+  private clear(space: Space, box: DOMRect) {
+    const side = space.talk && space.talk.x0 + space.talk.x1 < space.w ? 'marginLeft' : 'marginRight', spans = this.rows.map(({ el }) => el.getBoundingClientRect());
+    this.rows.forEach(({ el }, i) => { const by = pastKey(space.talk, space.w, box.left - this.dx, box.right - this.dx, spans[i]!.top, spans[i]!.bottom); setStyle(el, side, by ? `${by}px` : ''); });
   }
   measured(f: HudFrame) { this.trim(f.space); }
   private drop(i: number) { const r = this.rows.splice(i, 1)[0]; if (!r) return; r.el.classList.add('out'); setTimeout(() => r.el.remove(), 300); }

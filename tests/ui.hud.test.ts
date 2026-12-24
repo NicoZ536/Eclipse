@@ -6,7 +6,8 @@ import { setupFor, spec } from './helpers';
 import type { Member } from '../src/ui/core/party';
 import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseNotches, projectXp, finaleLines, goalMark, newsAt, rumoured, scripted, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
 import { Projector } from '../src/ui/hud/project';
-import { Space, aside, besideBody, labelAbove, titleFits, underBars, cling } from '../src/ui/hud/space';
+import { Space, aside, besideBody, labelAbove, titleFits, underBars, cling, pastKey } from '../src/ui/hud/space';
+import { asSubject } from '../src/ui/core/format';
 import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
 import { TEXT as HINT_TEXT } from '../src/ui/hud/hinttext';
 import { traceContours, walkField } from '../src/ui/hud/contour';
@@ -44,6 +45,11 @@ describe('HUD: Wegweisung', () => {
   it('Neuigkeiten: erst nach Reesa, nur die eigenen, nicht direkt davor', () => {
     const at = (npc: string, news: number[]) => ({ x: 10, z: 0, data: { npc, news } }), m = at('maera', [1]), quiet = [m, at('veyra', [])];
     expect(newsAt(m, quiet, { x: 0, z: 0 }, 1)).toBe(true); expect(newsAt(m, quiet, { x: 0, z: 0 }, 2)).toBe(false); expect(newsAt(m, quiet, { x: 9, z: 0 }, 1)).toBe(false); expect(newsAt(m, [m, at('veyra', [1])], { x: 0, z: 0 }, 1)).toBe(false); expect(newsAt(m, [m, at('veyra', [2])], { x: 0, z: 0 }, 1)).toBe(true); expect(newsAt(m, [m, { ...at('talla', [1]), x: 5, z: 5 }] as never, { x: 0, z: 0 }, 1, { x: 5, z: 5 })).toBe(false); expect(newsAt(m, [m, { ...at('talla', [1]), x: 5, z: 5 }] as never, { x: 0, z: 0 }, 1, { x: 6, z: 5 })).toBe(true); expect(newsAt({ x: 1, z: 1, data: {} }, quiet, { x: 0, z: 0 }, 1)).toBe(false);
+  });
+  it('Ein Beiname steht im Satz zwischen zwei Kommas', () => { expect(asSubject('Karhaz')).toBe('Karhaz'); expect(finaleLines(true, false, 'Albrecht, der Haushofmeister').text).toBe('Albrecht, der Haushofmeister, ist besiegt. Jetzt geht es nach Hause.'); });
+  it('Funde auf Höhe der Taste zum Ansprechen rücken daneben, links wie rechts, die anderen bleiben am Rand', () => {
+    const left = { x0: 8, y0: 178, x1: 64, y1: 234 }, right = { x0: 780, y0: 178, x1: 836, y1: 234 };
+    expect(pastKey(left, 844, 16, 256, 110, 170)).toBe(0); expect(pastKey(left, 844, 16, 256, 174, 230)).toBe(50); expect(pastKey(left, 844, 16, 256, 236, 290)).toBe(0); expect(pastKey(right, 844, 588, 828, 174, 230)).toBe(50); expect(pastKey(null, 844, 16, 256, 174, 230)).toBe(0);
   });
   it('Schlusstafel sagt, was geschehen ist und wohin es geht', () => { expect(finaleLines(true, false, 'Der Hohle Hirsch')).toEqual({ title: 'Geschafft!', text: 'Der Hohle Hirsch ist besiegt. Jetzt geht es nach Hause.' }); expect(finaleLines(true, true, 'Das Herz der Eclipse').title).toBe('Die Sonne ist frei!'); expect(finaleLines(false, false, '').text).toContain('Letzte Glut'); });
 });
@@ -175,7 +181,7 @@ describe('HUD: Siegel und Licht', () => {
   const z = (look: string, tags: string[], o: Partial<Zone> = {}) => ({ look, tags, team: 'heroes', progress: 0.5, ...o }) as Zone;
   it('Lichtkreise der Finsternis sind keine Siegel und bekommen eine eigene Zeile', () => {
     expect(isSeal(z('oath', ['seal']))).toBe(true); expect(isSeal(z('lone_light', ['light']))).toBe(false); expect(isSeal(z('oath', ['seal'], { team: 'foes' }))).toBe(false);
-    expect(lightLine([z('oath', ['seal'])])).toBe(''); expect(lightLine([z('fallen_light', ['light']), z('lone_light', ['light'])])).toBe('Bleibt im Licht'); expect(lightLine([z('shared_light', ['light'])])).toBe('Bleibt zusammen im Licht');
+    expect(lightLine([z('oath', ['seal'])])).toBe(''); /* Wüste: Lichtbahnen und Spiegel sind weder Zuflucht noch Siegel */ expect(lightLine([z('jar_beam', ['light']), z('open_lens', ['light'])])).toBe(''); expect(isSeal(z('mirror_ray', ['mark']))).toBe(false); expect(lightLine([z('fallen_light', ['light']), z('lone_light', ['light'])])).toBe('Bleibt im Licht'); expect(lightLine([z('shared_light', ['light'])])).toBe('Bleibt zusammen im Licht');
   });
 });
 

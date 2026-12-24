@@ -4,6 +4,9 @@ import { rock } from '../../geo/Part';
 import { SOLID } from '../../../contracts/ids';
 import { fbm2, noise2 } from '../../core/noise';
 import { along, runsOf, Spacing, type BorderKit, type Contour } from './common';
+import { LIFT } from '../../props/desertKit';
+import { lift } from '../../props/frost';
+import { buildDesert } from './desert';
 import type { Paint } from '../../geo/Geo';
 import { hang, boulder, cluster, icicles, palisade, shade, snowCap, snowHeap, strata, type Layer } from './shapes';
 
@@ -35,20 +38,21 @@ ExtraDefs.bc_wall = { n: 6, tall: true, build(k, v) {
   else { const s = v * 13 + 4; strata(k, cliffLayers(k, beds, 0.13), { w, depth: 1.7, bow: 0.5, amp: 0.4, seed: s, block: [0.85, 1.9], top: (x, i) => (i >= beds - 2 && !frost ? Math.max(0, noise2(x * 1.1 + s, i, 7) - 0.45) * 1.1 : 0) }); }
   // Absturzschutt am Fuß
   for (let i = 0; i < 4; i++) boulder(k, k.rnd(-1.4, 1.4), 0, k.rnd(0.35, 0.85) + (k.t.id === 'ashlands' ? 0.2 : 0), k.rnd(0.16, 0.36), v * 10 + i, k.rock({ topAmt: 0.3 }));
-  if (frost) frosted(k, beds, w, v); else if (v % 3 === 0 && k.t.leafB && k.t.id !== 'ashlands' && k.t.id !== 'citadel') { hang(k, -0.7, BEDS[beds - 1]![1] - 0.05, 0.3, 1.5, k.t.leafB); hang(k, -0.45, BEDS[beds - 1]![1] - 0.1, 0.34, 1, k.t.leafA); hang(k, 0.9, BEDS[beds - 1]![1] - 0.1, 0.16, 1.2); }
+  if (frost) frosted(k, beds, w, v); else if (k.t.id === 'lightsands') { /* Sand auf den Absätzen, am Fuß eine Schleppe */ const top = BEDS[beds - 1]!; snowCap(k, w * 0.8, 0.8, k.rnd(-0.3, 0.3), top[1] - 0.05, top[2] - 0.62, { h: 0.24, over: 0, bow: 0.3 }); if (beds > 5) snowCap(k, w * 0.5, 0.5, k.rnd(-0.6, 0.6), BEDS[2]![1] - 0.03, 0.02, { h: 0.18, over: 0.03, bow: 0.12 }); snowHeap(k, v % 2 ? 0.6 : -0.5, 0.45, 1.3, 0.5, v + 31, 0, 0.62); lift(k, LIFT); } else if (v % 3 === 0 && k.t.leafB && k.t.id !== 'ashlands' && k.t.id !== 'citadel' && k.t.id !== 'undercity') { hang(k, -0.7, BEDS[beds - 1]![1] - 0.05, 0.3, 1.5, k.t.leafB); hang(k, -0.45, BEDS[beds - 1]![1] - 0.1, 0.34, 1, k.t.leafA); hang(k, 0.9, BEDS[beds - 1]![1] - 0.1, 0.16, 1.2); }
 } };
 /** Felsnadeln und freistehende Schichttürme für den oberen Rand */
 ExtraDefs.bc_crag = { n: 3, tall: true, build(k, v) {
   if (k.t.id === 'ashlands') { cluster(k, [5, 7, 4][v]!, [0.7, 0.62, 0.85][v]!, [3.8, 4.6, 3][v]!, v * 3 + 2, () => k.rock({ c: shade(k.t.rock, k.rnd(-0.2, 0)), top: shade(k.t.moss, -0.42), topAmt: 0.7, vary: 0.08, edge: 0.45 })); for (let i = 0; i < 5; i++) boulder(k, Math.sin(i * 1.4 + v) * 1.5, 0, Math.cos(i * 1.4 + v) * 1.4, k.rnd(0.22, 0.5), v * 10 + i + 80, k.rock({ topAmt: 0.3 })); return; }
   const h = [2.4, 3.2, 1.8][v]!; let y = -0.4; const L: Layer[] = []; let i = 0; while (y < h) { const t = k.rnd(0.3, 0.75) * (i % 2 ? 0.5 : 1); L.push({ y0: y, y1: y + t, off: 0.55 - (y / h) * 0.35 + k.rnd(-0.12, 0.12), w: 1 - Math.max(0, y / h) * 0.55 + (i % 2 ? -0.08 : 0.04), paint: k.rock({ c: shade(k.t.rock, i % 2 ? -0.22 : 0.08), edge: 0.7 }) }); y += t; i++; }
   strata(k, L, { w: 2.1, depth: 0.7, bow: 0.5, amp: 0.25, seed: v * 7 + 90, block: [0.6, 1.2] }); boulder(k, 1.2, 0, 0.5, 0.5, v + 70, k.rock()); boulder(k, -1.15, 0, 0.35, 0.38, v + 74, k.rock());
-  if (k.t.id === 'frostcrown') { const q = L[L.length - 1]!; snowCap(k, 2.1 * q.w!, 0.75 + q.off, 0, q.y1 - 0.04, (q.off - 0.7) / 2, { h: 0.36, over: 0.12, bow: 0.3 }); icicles(k, -0.4, 0.4, q.y1, q.off + 0.02, 5, 0.6); snowHeap(k, 0.3, 0.6, 1.1, 0.4, v + 41); }
+  if (k.t.id === 'lightsands') snowHeap(k, -0.3, 0.5, 1.4, 0.45, v + 41); if (k.t.id === 'frostcrown') { const q = L[L.length - 1]!; snowCap(k, 2.1 * q.w!, 0.75 + q.off, 0, q.y1 - 0.04, (q.off - 0.7) / 2, { h: 0.36, over: 0.12, bow: 0.3 }); icicles(k, -0.4, 0.4, q.y1, q.off + 0.02, 5, 0.6); snowHeap(k, 0.3, 0.6, 1.1, 0.4, v + 41); }
 } };
 /** Geröllfächer */
 ExtraDefs.bc_scree = { n: 3, build(k, v) { for (let i = 0; i < 7; i++) { const a = i * 2.4 + v, d = 0.18 + i * 0.13, s = 0.44 - i * 0.042; k.add(rock(s, s * 0.72, s * 0.9, i + v * 9 + 20, i < 3 ? 1 : 0, 6).rotY(a).move(Math.sin(a) * d * 1.3, 0.02, Math.cos(a) * d), k.rock({ topAmt: 0.45 * k.t.mossAmt })); } } };
 
 /** Steilwand in Stufen: untere Reihe am Rand, zweite auf dem ersten Absatz, darüber einzelne Türme. */
 export function buildCliffs(b: BorderKit, lines: Contour[]) {
+  if (b.c.theme.id === 'lightsands') return buildDesert(b, lines, SOLID.cliff);
   const { c, r } = b, F = SOLID.cliff, foot = new Spacing(3), ash = c.theme.id === 'ashlands';
   for (const line of lines) for (const run of runsOf(c, line, F)) for (const p of along(run, () => 1.95)) {
     const [nx, nz] = b.grad(p.x, p.z, 1.4), rot = Math.atan2(-nx, -nz) + r.range(-0.12, 0.12), hi = fbm2(p.x * 0.09, p.z * 0.09, 2, 21) + r.range(-0.25, 0.25), x = p.x + nx * 0.5, z = p.z + nz * 0.5; if (!b.keep.free(x, z, 0.5)) continue; const room = b.headroom(x, z);

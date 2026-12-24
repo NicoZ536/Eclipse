@@ -34,7 +34,7 @@ it('lässt jede Meldung der Aufträge so lange stehen, dass man sie lesen kann',
 });
 it('sagt auch während der Wellen, wofür man kämpft', () => {
   const q = CHAPTERS.citadel!.stages[4]!.story, w = new World({ ...spec('citadel'), quest: { id: q.id, kind: q.kind, step: 'story', stage: 4, level: 25, site: q.sites[0]! } }), p = w.addPlayer(setupFor()), r = markRooms(w)[0]!; p.x = p.px = r.x; p.z = p.pz = r.z;
-  for (let i = 0; i < 60; i++) w.step(1 / 30); expect(w.state.run.objective).toMatch(/^Schlagt die Bolzen heraus · Welle 1 von \d$/);
+  for (let i = 0; i < 60; i++) w.step(1 / 30); expect(w.state.run.objective).toMatch(/^Wächter des ersten Bolzens: Welle 1 von \d$/);
 });
 describe('Was ein Auftrag erzählt', () => {
   const run = (id: string, region: 'ashlands' | 'citadel') => { const c = CHAPTERS[region]!, q = [...c.stages.map((s) => s.story), ...c.pool].find((t) => t.id === id)!, w = new World({ ...spec(region), quest: { id, kind: q.kind, step: 'free', stage: 0, level: 16, site: q.sites[0]! } }); w.addPlayer(setupFor()); w.drain(); return { w, q }; };

@@ -7,7 +7,16 @@ import { Abilities } from '../../../sim/registry';
 import { bossFx } from './bossesA';
 import { FROST_FX, clods, cracks, drift, floes, glint, powder, splinters } from './frost';
 import { DOOR_FX, MEHL, RUSS, STAUB, cloud, drops, peal, shreds, sparks as ironSparks, stain, surge, HOLZ } from './doors';
+import { LIGHT_FX } from './light';
+import { LIGHT_RELIC_FX } from './lightRelics';
 import { HUNT_FX, huntFx } from './hunts';
+import { LIGHT_FOE_FX, lightFx } from './lightFoes';
+import { CHAIN_FX, chainFx } from './chain';
+import { SEA_FX, seaFx } from './sea';
+import { SEA_RELIC_FX } from './seaRelics';
+import { DAWN_FX, dawnFx } from './morningFoes';
+import { MORNING_FX } from './morning';
+import { UNDER_FX } from './under';
 import { ELEM, MATTER, TINT } from '../palette';
 import { SPR, type FxKit } from '../types';
 import { ground, sprinkle } from './casts';
@@ -212,8 +221,9 @@ const NAMED: Record<string, Draw> = {
   rune_on: omen(), rune_off(st, e) { st.k.emit({ sprite: SPR.smoke, n: 3, x: e.x, y: 0.3, z: e.z, r: 0.4, up: [0.4, 1], life: [0.35, 0.6], size: [0.4, 0.6], grow: 1.4, color: TINT.smoke, color2: TINT.ink }); }, chest_open(st, e) { motes(st.k, e.x, e.z, 0.7, 10, TINT.gold); }, harvest(st, e) { chips(st.k, e.x, e.z, 0.7, 7, 4, '#a8c8e8'); },
   heart_collapse(st, e, c) { drawIn(st, e.x, e.z, Math.min(9, e.r), c.main, 0.1); st.later(0.34, () => eclipse(st, e.x, e.z, e.r, 1)); },
 };
+Object.assign(NAMED, LIGHT_FX, LIGHT_RELIC_FX, LIGHT_FOE_FX);
 for (const id in FROST_FX) { const draw = FROST_FX[id]!; NAMED[id] = (st, e) => draw(st, e, shapeOf); }
-Object.assign(NAMED, DOOR_FX, HUNT_FX);
+Object.assign(NAMED, DOOR_FX, HUNT_FX, SEA_FX, SEA_RELIC_FX, MORNING_FX, DAWN_FX, UNDER_FX);
 /** Einzelstücke und Sets der Beute (data/effects/relics, relics2, sets): Zeichen am Helden kurz und klein, Entladungen in voller Trefferfläche */
 Object.assign(NAMED, {
   // Bereit, geladen, umgeschlagen
@@ -244,6 +254,14 @@ Object.assign(NAMED, {
   /** Der Takt: ein Ring, der sich in einer Sekunde schließt */
   hammer_beat(st, e) { const k = st.k; k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r: e.r, color: '#ffc98a', life: 1, hdr: 1.7, from: 1, form: 0 }); k.decal({ sprite: SPR.rune, x: e.x, z: e.z, r: e.r * 0.8, color: '#ffb45a', life: 0.9, hdr: 1.3, from: 1 }); ironSparks(k, e.x, 0.3, e.z, 8, 4, { r: 1, up: 3 }); buff('#ffb45a', SPR.star)(st, { ...e, r: 1 }, ELEM.fire); },
   kettle_smoke(st, e) { const k = st.k; cloud(k, e.x, e.z, 14, 1.2, RUSS, { y: 1.5, r: 0.5, speed: 3.4, up: 2.6 }); embers(k, e.x, e.z, 0.7, 8); glint(k, e.x, 1.7, e.z, 0.9, '#ffb45a'); stain(k, e.x, e.z, e.r, '#1c1418', 1.6, 0.6); },
+  // Land im Morgen: Faden, Sonnenfleck, Schlüssel, Apfel
+  thread_pull(st, e, c) { flow('#fff2cf', '#ffffff', 0.05)(st, e, c); st.k.beam(e.x, 0.9, e.z, e.x2 ?? e.x, 1, e.z2 ?? e.z, '#fff2cf', 0.06, 0.4, 0); },
+  /** Ein Bündel Strahlen fällt schräg herab, Staub tanzt darin */
+  sun_falls(st, e) { const k = st.k; for (let i = 0; i < 6; i++) { const q = i * 1.05, o = i ? e.r * 0.6 : 0, x = e.x + Math.sin(q) * o, z = e.z + Math.cos(q) * o; k.beam(x - 1.6, 6.5, z + 1.6, x, 0.1, z, '#ffe6a8', i % 2 ? 0.05 : 0.09, 0.4 + (i % 3) * 0.08, 0); } k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r: e.r, color: '#ffe6a8', life: 0.6, hdr: 1.5, from: 0.3 }); motes(k, e.x, e.z, e.r * 0.8, 16, '#ffe6b4'); st.light(e.x, 2, e.z, '#ffe0a0', 26, e.r + 5, 0.5); },
+  key_turn(st, e) { const k = st.k, h = heightAt(st, e.x, e.z); k.emit({ sprite: SPR.ring, n: 1, x: e.x, y: h + 0.4, z: e.z, life: 0.35, size: 0.35, grow: 2, color: '#e8c878', hdr: 1.3, keep: true }); ironSparks(k, e.x, h + 0.3, e.z, 5, 2.4); },
+  /** Alle Schlösser springen auf: ein Ring aus Funken, darin die Glocke des Hauses */
+  locks_open(st, e, c) { const k = st.k; peal(k, e.x, 1.2, e.z, e.r, 3, '#f0d488'); k.decal({ sprite: SPR.rune, x: e.x, z: e.z, r: e.r * 0.7, color: '#ffd98a', life: 0.7, hdr: 1.6, from: 0.4 }); nova(st, 'physical', e.x, e.z, e.r, 0.8, true); ironSparks(k, e.x, 1.2, e.z, 16, 7); buff('#ffd98a', SPR.star)(st, { ...e, r: 1.2 }, c); k.ctx.shock(e.x, e.z, 0.5); },
+  apple_found(st, e, c) { buff('#d8e8a0', SPR.leaf, '#4c6a34')(st, e, c); st.k.emit({ sprite: SPR.leaf, n: 7, x: e.x, y: 0.5, z: e.z, r: 0.3, speed: [0.8, 2], up: [1, 2.6], gravity: 3, life: [0.5, 0.8], size: [0.2, 0.34], color: '#fff6e4', color2: '#e6b08a' }); },
 } satisfies Record<string, Draw>);
 NAMED.void_heart = NAMED.pull = NAMED.void_implosion = NAMED.implosion!; NAMED.mirror = NAMED.reflect!;
 
@@ -266,9 +284,9 @@ export function eclipse(st: Stage, x: number, z: number, r: number, p: number) {
 }
 
 /** Hat dieser Effektname ein eigenes Rezept? (Prüfung in Tests) */
-export const hasRecipe = (id: string) => id in NAMED || id in MID_FX || id.startsWith('impact_') || id.startsWith('break_') || (id.startsWith('syn_') && id.slice(4) in SYNERGY);
+export const hasRecipe = (id: string) => id in NAMED || id in CHAIN_FX || id in MID_FX || id.startsWith('impact_') || id.startsWith('break_') || (id.startsWith('syn_') && id.slice(4) in SYNERGY);
 export function onFx(st: Stage, e: FxEv) {
-  const c = ELEM[e.element] ?? ELEM.arcane, id = e.fx; if (bossFx(st, e) || huntFx(st, e)) return; if (id.startsWith('impact_')) return impact(st, e, id.slice(7)); const own = NAMED[id] ?? MID_FX[id]; if (own) return own(st, e, c);
+  const c = ELEM[e.element] ?? ELEM.arcane, id = e.fx; if (bossFx(st, e) || huntFx(st, e) || lightFx(st, e) || chainFx(st, e) || seaFx(st, e) || dawnFx(st, e)) return; const under = UNDER_FX[id]; if (under) return under(st, e); if (id.startsWith('impact_')) return impact(st, e, id.slice(7)); const own = NAMED[id] ?? MID_FX[id]; if (own) return own(st, e, c);
   if (id.startsWith('syn_')) { const syn = SYNERGY[id.slice(4)]; if (syn) return syn(st, e.x, e.z, e.r); }
   if (id.startsWith('break_')) { dust(st.k, e.x, e.z, 0.5, 5, 0.55); chips(st.k, e.x, e.z, 0.8, 9, 4.5, '#8a6a4a'); return; }
   // Unbekannter Name: neutral in Element und wahrer Form, ohne Deutung des Wortes

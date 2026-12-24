@@ -5,17 +5,24 @@
  * Beides wird je Welt einmal kodiert und an alle geschickt; nur Eigenes (volle Werte, Abklingzeiten, Beute, eigene Fundstücke) geht getrennt hinaus.
  * Zeitwerte, die jeden Tick laufen (Status, Aktion, Abklingzeit), gehen als absolute Zeitpunkte über das Netz.
  */
-import type { Actor, WorldState, Zone, Projectile, Pickup, Interactable, Gate, RunState, RunPlayerLoot, Mood, MapSpec } from '../contracts/sim';
+import type { Actor, BeamState, WorldState, Zone, Projectile, Pickup, Interactable, Gate, RunState, RunPlayerLoot, Mood, MapSpec } from '../contracts/sim';
 import type { ItemInstance } from '../contracts/meta';
 import { Reader, Writer, clipIndex, clipName } from './protocol';
 import { emptyIntent } from '../sim/World';
-import { hypot } from '../core/math';
+import { hypot, wrapAngle } from '../core/math';
 
 type Key = 'actors' | 'projectiles' | 'zones' | 'pickups' | 'interactables' | 'gates';
 const KEYS: Key[] = ['actors', 'projectiles', 'zones', 'pickups', 'interactables', 'gates'];
 /** Beute des Spielers: geänderte Felder; von den Gegenständen nur der Teil ab Index `at`. */
 export interface LootPatch { id: number; set?: Partial<Omit<RunPlayerLoot, 'items'>>; items?: { at: number; add: ItemInstance[] } }
-export interface SlowPatch { set?: Partial<Record<Key, any[]>>; del?: Partial<Record<Key, number[]>>; run?: any; loot?: LootPatch; mood?: Mood; full?: boolean }
+export interface SlowPatch { set?: Partial<Record<Key, any[]>>; del?: Partial<Record<Key, number[]>>; run?: any; beam?: BeamWire; loot?: LootPatch; mood?: Mood; full?: boolean }
+
+/** Strahl des Leuchtturms: Winkel zur Zeit null und Ende des Stillstands. Bei gleicher Drehung ändert sich davon nichts, auch wenn er sich ständig bewegt. */
+export interface BeamWire { x: number; z: number; w: number; from: number; until: number; /** Zeit der Änderung: Bis dahin gilt beim Mitspieler, der etwas zurückliegt, noch die alte Drehung */ at: number }
+const wire = (b: BeamState, time: number): BeamWire => ({ x: b.x, z: b.z, w: b.w, from: wrapAngle(b.a - b.w * time), until: b.held > 0 ? time + b.held : 0, at: time });
+/** Rundungsfehler der Zeitrechnung zählen nicht als Änderung */ const sameBeam = (a: BeamWire, b: BeamWire) => a.x === b.x && a.z === b.z && a.w === b.w && Math.abs(wrapAngle(a.from - b.from)) < 1e-3 && Math.abs(a.until - b.until) < 0.02;
+type FarBeam = BeamState & { /** noch nicht verarbeitete Änderungen, älteste zuerst; die erste gilt */ net?: BeamWire[] };
+function runBeam(s: WorldState) { const b = s.run.beam as FarBeam | undefined, l = b?.net; if (!b || !l?.length) return; while (l.length > 1 && l[1]!.at <= s.time) l.shift(); const n = l[0]!; b.x = n.x; b.z = n.z; b.w = n.w; b.a = wrapAngle(n.from + n.w * s.time); b.held = Math.max(0, n.until - s.time); }
 
 /** Felder, die im schnellen Strom liegen, privat oder lokal ableitbar sind. */
 const ACTOR_SKIP = new Set(['mem', 'intent', 'setup', 'x', 'z', 'px', 'pz', 'pf', 'facing', 'vx', 'vz', 'kx', 'kz', 'y', 'hp', 'shield', 'energy', 'stamina', 'ult', 'poise', 'revive', 'anim', 'deadT', 'guarding', 'bleedout', 'statuses', 'action', 'cooldowns']);
@@ -47,7 +54,7 @@ class Differ {
 
 /** Gemeinsamer Teil der Welt, für alle Empfänger gleich. */
 export class WorldDiff {
-  private d = new Differ(); private lastRun = ''; private lastMood = '';
+  private d = new Differ(); private lastRun = ''; private lastMood = ''; private lastBeam: BeamWire | null = null;
   patch(s: WorldState): SlowPatch | null {
     const { d } = this; d.begin();
     for (const a of s.actors) d.put('actors', a.id, slowActor(a, s.time), () => ({ at: [round(a.x), round(a.z), round(a.facing)], hp: a.hp, ...(a.dead ? { deadT: round(a.deadT) } : null) }));
@@ -57,7 +64,8 @@ export class WorldDiff {
     for (const i of s.interactables) d.put('interactables', i.id, i.progress ? { ...i, progress: round(i.progress, 20) } : i);
     for (const g of s.gates) d.put('gates', g.id, g);
     d.sweep();
-    const { time, endT, loot, ...run } = s.run, rj = JSON.stringify(run); if (rj !== this.lastRun) { this.lastRun = rj; d.p.run = run; d.any = true; }
+    if (s.run.beam) { const b = wire(s.run.beam, s.time); if (!this.lastBeam || !sameBeam(this.lastBeam, b)) { this.lastBeam = b; d.p.beam = b; d.any = true; } }
+    const { time, endT, loot, beam: _beam, ...run } = s.run, rj = JSON.stringify(run); if (rj !== this.lastRun) { this.lastRun = rj; d.p.run = run; d.any = true; }
     const mood = { ...s.mood, eclipse: round(s.mood.eclipse, 50), danger: round(s.mood.danger, 20) }, mj = JSON.stringify(mood); if (mj !== this.lastMood) { this.lastMood = mj; d.p.mood = mood; d.any = true; }
     return d.any ? d.p : null;
   }
@@ -140,7 +148,7 @@ export function applyPatch(s: WorldState, p: SlowPatch) {
     const l = (s.run.loot[p.loot.id] ??= { xp: 0, resources: {}, items: [], kills: 0, damage: 0, healing: 0, downs: 0 }); Object.assign(l, p.loot.set);
     if (p.loot.items) l.items = [...l.items.slice(0, p.loot.items.at), ...p.loot.items.add];
   }
-  if (p.run) Object.assign(s.run, p.run as RunState); if (p.mood) s.mood = p.mood;
+  if (p.run) Object.assign(s.run, p.run as RunState); if (p.beam) { const b = (s.run.beam ??= { x: 0, z: 0, a: 0, w: 0, held: 0 }) as FarBeam; b.net = p.full || !b.net ? [p.beam] : [...b.net, p.beam]; runBeam(s); } if (p.mood) s.mood = p.mood;
 }
 function setActor(s: WorldState, cur: Actor | undefined, o: any) {
   const { st, ac, cd, bo, at, stats, hp, deadT, ...r } = o;
@@ -168,7 +176,7 @@ export function tickDerived(s: WorldState, dt: number, localId: number) {
     runStatuses(a, s.time); if (a.id !== localId) runAction(a, s.time);
   }
   for (const z of s.zones) { z.t = Math.max(0, s.time - z.mem.start); if (z.followId) { const f = s.actors.find((a) => a.id === z.followId); if (f) { z.x = f.x; z.z = f.z; } } }
-  for (const p of s.pickups) p.t += dt;
+  for (const p of s.pickups) p.t += dt; runBeam(s);
 }
 export function applyFast(a: Actor, p: FastActor, n: FastActor, k: number, lerpAngle: (a: number, b: number, t: number) => number) {
   const jump = hypot(n.x - p.x, n.z - p.z) > 4; const m = jump ? (k < 0.5 ? 0 : 1) : k;

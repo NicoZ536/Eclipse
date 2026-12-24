@@ -1,6 +1,6 @@
 /** So erscheint Etappe 1: Frostkrone an, Türen und Jagdbrett aus. Und Stände aus der heutigen Fassung kommen gut an. */
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), FROST_READY: true, DOORS_READY: false, HUNTS_READY: false }));
+vi.hoisted(() => { import.meta.env.VITE_ETAPPEN = '1'; }); // Etappen 1 bis 1 an, der Rest aus
 import '../src/sim/content';
 import { EXPEDITION_REGIONS, type BossId } from '../src/contracts/ids';
 import { GOALS } from '../src/data/goals';

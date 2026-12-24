@@ -7,6 +7,7 @@ import { angleDiff, angleTo, dist, hypot } from '../../core/math';
 import { canCast, setAction } from '../combat/actions';
 import { lineClear } from '../movement';
 import { heading, navOf, walkTo } from './nav';
+import { grope, isBlind, lured } from '../world/noise';
 import { pickTarget, statusOf } from './senses';
 import { isGroup } from '../party';
 import { dangersFor, safeSpot, threatAt } from './danger';
@@ -139,8 +140,9 @@ export function begin(w: World, a: Actor, dt: number): Ctx | null {
   if (!m.born) { m.born = now || 1e-3; if (w.state.time > 1 && w.nearest(a.x, a.z, 20, (b) => b.team !== a.team)) setAction(a, 'spawn', 0, 0, a.ownerId ? 0.5 : 0.7, 'spawn'); m.next = now + w.rng.range(0.5, 1.3); return null; }
   // Rasende und Windschnelle erholen auch ihre Fähigkeiten schneller; die Ausholzeit bleibt fair.
   if (m.hurry && a.cooldowns[m.hurry]) { a.cooldowns[m.hurry]! *= Math.max(0.5, m.tempo); m.hurry = undefined; }
+  if (m.lure && !a.action && isBlind(w, a) && !statusOf(a, 'taunt') && lured(w, a)) return null;
   if (!m.alert) a.hp = Math.min(a.stats.maxHp, a.hp + a.stats.maxHp * 0.08 * dt);
-  if (!m.alert && !m.alarmAt && !statusOf(a, 'taunt')) { if ((w.state.tick + a.id) % 12) { stroll(w, a, now); return null; } }
+  if (!m.alert && !m.alarmAt && !statusOf(a, 'taunt')) { if ((w.state.tick + a.id) % 12) { if (m.hunch && isBlind(w, a) && grope(w, a)) return null; stroll(w, a, now); return null; } }
   if (a.action) { const t = m.target ? w.actor(m.target) : undefined; if (t && a.action.phase === 'windup') { const h = angleTo(a.x, a.z, t.x, t.z); a.intent.mx = Math.sin(h); a.intent.mz = Math.cos(h); } return null; }
   const t = pickTarget(w, a, def);
   if (!t) { if (m.alert) search(w, a, dt, now); else stroll(w, a, now); return null; }

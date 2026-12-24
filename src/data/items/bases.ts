@@ -8,6 +8,7 @@ import { provideLooks, type ItemLook } from './looks/solids';
 import { RELICS } from './relics';
 import { SIDEARMS } from './sidearms';
 import type { Source } from './sources';
+import { UNDER_FINDS } from './undercity';
 import { WARDROBE } from './wardrobe';
 
 /** Grammatisches Geschlecht für die Beugung der Beiwörter ('p' = Mehrzahl). */
@@ -86,7 +87,7 @@ add('j_ring_ward', 'ring', 'Ring', [['Eisenring', 'm'], ['Bannring', 'm'], ['Sch
 add('j_ring_flow', 'ring', 'Ring', [['Silberring', 'm'], ['Mondring', 'm'], ['Seelenring', 'm']], [['energyRegen', 0.9]]);
 
 /** Der erste Bestand steht oben und bleibt, wie er ist. */
-bases.push(...ARSENAL, ...SIDEARMS, ...WARDROBE, ...JEWELRY, ...RELICS);
+bases.push(...ARSENAL, ...SIDEARMS, ...WARDROBE, ...JEWELRY, ...RELICS, ...UNDER_FINDS);
 export const ITEM_BASES: readonly ItemBase[] = bases;
 const byId = new Map(bases.map((b) => [b.id, b]));
 export const findBase = (id: string): ItemBase | undefined => byId.get(id);

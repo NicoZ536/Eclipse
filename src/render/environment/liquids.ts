@@ -3,6 +3,8 @@ import { SOLID, type RegionId } from '../../contracts/ids';
 import { damp } from '../../core/math';
 import { WORLD_GLSL } from '../core/world';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
+import type { GameSession } from '../../contracts/app';
+import { WARN } from '../../sim/world/sea/tide';
 import type { Field } from './field';
 import { finishSteps, type Steps } from '../figures/core/tables';
 import { TileSheet, type Tile } from './tileSheet';
@@ -26,6 +28,7 @@ float hash(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return f
 const TAIL = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
 /** Wasser: drei flache Töne, uferparallele Stichlinien wie auf alten Seekarten, draußen gebrochene Wellenstriche; darin spiegelt sich die schwarze Sonne. */
+/** Offene See: Kantenlänge der großen Felder, Abstand vom Ufer */ const BLOCK = 4, OPEN = 10;
 const WATER = HEAD + /* glsl */`uniform vec3 uSunRef; uniform float uSunOn; uniform sampler2D uEdgeMap;
 void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(P*.117-t*vec2(.011,.005)), c=nz(P*.29+t*vec2(.013,.02));
  /* kleine Becken: weniger Ringe, ruhige Stufen, die Mitte immer tief */ float big=smoothstep(4.5,8.,vSize); float s=max(vSd-.08,0.), q=max(s-.17,0.)+(a-.5)*mix(.5,1.5,big)+(b-.5)*mix(.3,.5,big), qw=fwidth(q)+.01;
@@ -92,18 +95,19 @@ void main(){ vec2 P=vW.xz*(uLayer>.5?1.25:1.); float t=uTime*(uLayer>.5?1.5:1.);
   float cr=inkLine(w.x*9.+f*2.,.05*smoothstep(.55,.7,w.y)); o+=uGlow*cr*(.8+uMood.x*1.4); o=mix(o,mix(uInk*.35,gold*1.9,uDawn),sun.x); o=mix(o,gold*1.25,sun.y); o=mix(uFogDeep*.7,o,edge*.97); gl_FragColor=vec4(worldFog(o,vec3(P.x,-.1,P.y)),1.); }${TAIL}}`;
 
 /** Wassertöne je Region, gedämpft (Umgebung bleibt unter 25 % Sättigung) */
-export const WATER_TONE: Record<RegionId, [deep: string, shallow: string]> = { hub: ['#2f3f6c', '#8190b6'], woods: ['#3a526a', '#879fa8'], valtheris: ['#2f3560', '#7f86ae'], sanctum: ['#345a74', '#86a8b4'], ashlands: ['#544c4e', '#a09488'], citadel: ['#4a4066', '#a094b0'], frostcrown: ['#4c607c', '#a2b4c8'] };
+export const WATER_TONE: Record<RegionId, [deep: string, shallow: string]> = { hub: ['#2f3f6c', '#8190b6'], woods: ['#3a526a', '#879fa8'], valtheris: ['#2f3560', '#7f86ae'], sanctum: ['#345a74', '#86a8b4'], ashlands: ['#544c4e', '#a09488'], citadel: ['#4a4066', '#a094b0'], morningland: ['#5a6a80', '#b4b8a8'], frostcrown: ['#4c607c', '#a2b4c8'], lightsands: ['#2f6470', '#8fb8ac'], skychain: ['#3e4c78', '#93a2c4'], mistsea: ['#2c4650', '#7d9a98'], undercity: ['#3c4a48', '#7f8f80'] };
 const CRUST = '#6a5c5e';
 /** Überstand über den Kartenrand wie beim Gelände */ const PAD = 8;
+/** Nebelmeer: Das Boot fährt bis an den Kartenrand, dahinter geht die See weiter */ const PAD_SEA = 40;
 /** Abgrund: weiter, weil die tiefe Fläche schräg eingesehen wird */ const PAD_VOID = 32;
 
 /** Wasserspiegel */ export const WATER_Y = -0.18;
 export interface Shore { /** nass, auch unter Mauern und Felsen */ wet: Uint8Array; /** >0 im Wasser, <0 an Land, Meter bis zur Uferlinie (geglättet) */ sd: Float32Array; /** größter Uferabstand des Gewässers */ size: Float32Array; at(x: number, z: number): number; isWet(x: number, z: number): boolean }
 const shores = new WeakMap<Field, Map<number, Shore | null>>();
 /** Tatsächliche Uferlinie: Wasser reicht unter benachbarte Füllungen, soweit deren Gelände tiefer liegt. So schneidet das Gelände den Rand, nicht das Zellraster. null = kein Wasser. */
-export function shoreOf(c: EnvCtx, fill: number = SOLID.water): Shore | null {
-  const f = c.field; let memo = shores.get(f); if (!memo) shores.set(f, (memo = new Map())); const had = memo.get(fill); if (had !== undefined) return had; const { w, h, near } = f, n = w * h, solid = c.map.solid, wet = new Uint8Array(n), q: number[] = [], steps = new Uint8Array(n), limit = c.theme.id === 'sanctum' && fill === SOLID.water ? 60 : 4, never = fill === SOLID.water ? SOLID.lava : SOLID.water, D4 = [1, 0, -1, 0, 0, 1, 0, -1];
-  for (let i = 0; i < n; i++) if (solid[i] && near[i] === fill) { wet[i] = 1; q.push(i); } if (!q.length) { memo.set(fill, null); return null; }
+export function shoreOf(c: EnvCtx, fill: number = SOLID.water, /** Zellen, die bei Flut dazugehören */ tide?: Uint8Array): Shore | null {
+  const f = c.field; let memo = shores.get(f); if (!memo) shores.set(f, (memo = new Map())); const slot = tide ? fill + 100 : fill, had = memo.get(slot); if (had !== undefined) return had; const { w, h, near } = f, n = w * h, solid = c.map.solid, wet = new Uint8Array(n), q: number[] = [], steps = new Uint8Array(n), limit = c.theme.id === 'sanctum' && fill === SOLID.water ? 60 : 4, never = fill === SOLID.water ? SOLID.lava : SOLID.water, D4 = [1, 0, -1, 0, 0, 1, 0, -1];
+  for (let i = 0; i < n; i++) if ((solid[i] && near[i] === fill) || tide?.[i]) { wet[i] = 1; q.push(i); } if (!q.length) { memo.set(slot, null); return null; }
   for (let k = 0; k < q.length; k++) { const i = q[k]!, x = i % w, z = (i / w) | 0; if (steps[i]! >= limit) continue; for (let d = 0; d < 8; d += 2) { const X = x + D4[d]!, Z = z + D4[d + 1]!, j = Z * w + X; if (X < 0 || Z < 0 || X >= w || Z >= h || wet[j] || !solid[j] || near[j] === SOLID.void || near[j] === never || f.heightAt(X + 0.5, Z + 0.5) > WATER_Y - 0.04) continue; wet[j] = 1; steps[j] = steps[i]! + 1; q.push(j); } }
   const chamfer = (v: number) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = wet[i] === v ? 60 : 0; const g = (x: number, z: number, d: number) => (x < 0 || z < 0 || x >= w || z >= h ? 60 : o[z * w + x]! + d), S = Math.SQRT2;
     for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const i = z * w + x; o[i] = Math.min(o[i]!, g(x - 1, z, 1), g(x, z - 1, 1), g(x - 1, z - 1, S), g(x + 1, z - 1, S)); }
@@ -114,7 +118,7 @@ export function shoreOf(c: EnvCtx, fill: number = SOLID.water): Shore | null {
   const size = new Float32Array(n), seen = new Uint8Array(n); for (const s of q) { if (seen[s]) continue; seen[s] = 1; const comp = [s]; let mx = 0; for (let k = 0; k < comp.length; k++) { const i = comp[k]!, x = i % w, z = (i / w) | 0; mx = Math.max(mx, sd[i]!); for (let d = 0; d < 8; d += 2) { const X = x + D4[d]!, Z = z + D4[d + 1]!, j = Z * w + X; if (X >= 0 && Z >= 0 && X < w && Z < h && wet[j] && !seen[j]) { seen[j] = 1; comp.push(j); } } } for (const i of comp) size[i] = mx; }
   const cell = (x: number, z: number) => Math.min(h - 1, Math.max(0, Math.floor(z))) * w + Math.min(w - 1, Math.max(0, Math.floor(x)));
   const at = (x: number, z: number) => { x = Math.min(w - 1.001, Math.max(0, x - 0.5)); z = Math.min(h - 1.001, Math.max(0, z - 0.5)); const X = x | 0, Z = z | 0, u = x - X, v = z - Z, i = Z * w + X; return (sd[i]! * (1 - u) + sd[i + 1]! * u) * (1 - v) + (sd[i + w]! * (1 - u) + sd[i + w + 1]! * u) * v; };
-  const r: Shore = { wet, sd, size, at, isWet: (x, z) => !!wet[cell(x, z)] }; memo.set(fill, r); return r;
+  const r: Shore = { wet, sd, size, at, isWet: (x, z) => !!wet[cell(x, z)] }; memo.set(slot, r); return r;
 }
 /** Spiegelrichtung der verfinsterten Sonne: liegt bei fester Kamera links oben im Bild (etwa 95/98 von 852 × 393, unter der Lebensanzeige), wo Räume enden */
 const SUN_REF = new THREE.Vector3(-0.772, 0.625, -0.115).normalize();
@@ -122,6 +126,23 @@ const SUN_REF = new THREE.Vector3(-0.772, 0.625, -0.115).normalize();
 export const SUN_SPOT = { x: -13, z: 5.3, r: 2.8 };
 /** liegt (x, z) im Spiegelfenster eines Raums? */
 export const inSunSpot = (c: EnvCtx, x: number, z: number, pad = 0) => c.map.rooms.some((r) => (x - r.x - SUN_SPOT.x) ** 2 + (z - r.z - SUN_SPOT.z) ** 2 < (SUN_SPOT.r + pad) ** 2);
+
+/**
+ * Nebelmeer: Wasser über den Sandbänken. Bei Ebbe liegt es unter dem Sand, in den letzten Sekunden davor steigt es sichtbar, bei Flut schließt es mit dem
+ * Meer ab. Die Platte reicht sechs Meter über die Bank hinaus: Dort sind Uferlinien und Tiefe wieder dieselben wie im offenen Wasser.
+ */
+export const TIDE_Y = { low: -0.62, high: 0.1 };
+function tideSheet(c: EnvCtx, m: THREE.ShaderMaterial) {
+  const { w, h } = c.map, bar = c.map.sea!.bar, shore = shoreOf(c, SOLID.water, bar)!, REACH = 6, pos: number[] = [], as: number[] = [], idx: number[] = [], seen = new Map<number, number>(), near = new Uint8Array(w * h);
+  for (let i = 0; i < bar.length; i++) if (bar[i]) { const x = i % w, z = (i / w) | 0; for (let dz = -REACH; dz <= REACH; dz++) for (let dx = -REACH; dx <= REACH; dx++) if (dx * dx + dz * dz <= REACH * REACH) { const X = x + dx, Z = z + dz; if (X >= 0 && Z >= 0 && X < w && Z < h) near[Z * w + X] = 1; } }
+  const size = (x: number, z: number) => Math.max(...[[0, 0], [-1, 0], [0, -1], [-1, -1]].map(([a, b]) => shore.size[Math.max(0, z + b!) * w + Math.max(0, x + a!)]!)), v = (x: number, z: number) => { const k = z * (w + 1) + x; let i = seen.get(k); if (i === undefined) { seen.set(k, (i = as.length / 2)); pos.push(x, 0, z); as.push(shore.at(x, z), Math.max(9, size(x, z))); } return i; };
+  for (let i = 0; i < near.length; i++) { const x = i % w, z = (i / w) | 0; if (!near[i] || shore.at(x + 0.5, z + 0.5) < -0.9) continue; const a = v(x, z), b = v(x + 1, z), d = v(x + 1, z + 1), e = v(x, z + 1); idx.push(a, e, b, b, e, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aSd', new THREE.Float32BufferAttribute(as, 2)); g.setIndex(idx); const mesh = new THREE.Mesh(g, m); mesh.renderOrder = ORDER.liquid + 0.1; mesh.position.y = TIDE_Y.high; c.root.add(mesh); let k = 1;
+  return {
+    update(dt: number, s: GameSession | null) { const sea = s?.state.run.sea; if (!sea) return; const left = sea.turn - s!.state.time, want = sea.flood ? 1 : left < WARN ? 0.35 + 0.55 * (1 - Math.max(0, left) / WARN) : 0; k += (want - k) * Math.min(1, dt * (want > k ? 0.9 : 0.7)); if (Math.abs(want - k) < 0.002) k = want; mesh.position.y = TIDE_Y.low + (TIDE_Y.high - TIDE_Y.low) * k; mesh.visible = k > 0.02; },
+    dispose() { c.root.remove(mesh); g.dispose(); },
+  };
+}
 
 /** Flüssigkeitsflächen je Füllung in 16-m-Kacheln bis zur Sichtgrenze der Ränder; Wasser reicht zwei Zellen unter das Ufer. */
 export const createLiquids = (c: EnvCtx): EnvModule => finishSteps(liquidSteps(c));
@@ -132,10 +153,11 @@ export function* liquidSteps(c: EnvCtx): Steps<EnvModule> {
   const spread = (s: Shore, never: number) => { let m = s.size.map((v, i) => (s.wet[i] ? Math.max(0.01, v) : 0)); for (let p = 0; p < 2; p++) { const o = m.slice(); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const i = z * w + x; if (m[i] || near[i] === SOLID.void || near[i] === never) continue; let q = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X >= 0 && Z >= 0 && X < w && Z < h) q = Math.max(q, m[Z * w + X]!); } o[i] = q; } m = o; } return m; };
   /** Abgrund: Die tiefe Fläche läuft drei Zellen unter angrenzende Füllungen, damit deren Hang sie schneidet und keine Zellkante stehen bleibt */
   const deepUnder = (fill: number) => { let m: Uint8Array = Uint8Array.from(near, (v) => (v === fill ? 1 : 0)); for (let p = 0; p < 3; p++) { const o = m.slice(); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const i = z * w + x; if (!m[i] && ((x > 0 && m[i - 1]) || (x < w - 1 && m[i + 1]) || (z > 0 && m[i - w]) || (z < h - 1 && m[i + w]))) o[i] = 1; } m = o; } return m; };
-  const surface = function* (fill: number, y: number, from: number, m: THREE.ShaderMaterial, order: number = ORDER.liquid, shore: Shore | null = null): Steps { const pad = fill === SOLID.void ? PAD_VOID : PAD, far = fill === SOLID.void ? 99 : 24, at = (x: number, z: number) => Math.min(h - 1, Math.max(0, z)) * w + Math.min(w - 1, Math.max(0, x)), mask = shore && spread(shore, fill === SOLID.water ? SOLID.lava : SOLID.water), deep2 = shore ? null : deepUnder(fill), under = (x: number, z: number) => !!deep2![at(x, z)], rim = (x: number, z: number) => !mask![at(x, z)] || !mask![at(x - 1, z)] || !mask![at(x, z - 1)] || !mask![at(x - 1, z - 1)];
+  const surface = function* (fill: number, y: number, from: number, m: THREE.ShaderMaterial, order: number = ORDER.liquid, shore: Shore | null = null): Steps { const pad = fill === SOLID.void ? PAD_VOID : c.map.sea ? PAD_SEA : PAD, far = fill === SOLID.void || c.map.sea /* das Boot fährt überall hin */ ? 1e9 : 24, at = (x: number, z: number) => Math.min(h - 1, Math.max(0, z)) * w + Math.min(w - 1, Math.max(0, x)), mask = shore && spread(shore, fill === SOLID.water ? SOLID.lava : SOLID.water), deep2 = shore ? null : deepUnder(fill), under = (x: number, z: number) => !!deep2![at(x, z)], rim = (x: number, z: number) => !mask![at(x, z)] || !mask![at(x - 1, z)] || !mask![at(x, z - 1)] || !mask![at(x - 1, z - 1)];
     const tiles: Tile[] = []; for (let tz = -pad; tz < h + pad; tz += T) for (let tx = -pad; tx < w + pad; tx += T) {
       const pos: number[] = [], as: number[] = [], idx: number[] = [], seen = new Map<number, number>(); const v = (x: number, z: number) => { const k = (z + pad) * (w + pad * 2 + 1) + x + pad; let i = seen.get(k); if (i === undefined) { seen.set(k, (i = as.length / 2)); if (shore) { const e = Math.max(mask![at(x, z)]!, mask![at(x - 1, z)]!, mask![at(x, z - 1)]!, mask![at(x - 1, z - 1)]!); pos.push(x, rim(x, z) ? Math.min(y, c.field.heightAt(x, z) - 0.3) : y, z); as.push(Math.min(shore.at(x, z), Math.max(c.field.sdAt(x, z), -0.6)), e); } else { pos.push(x, y, z); as.push(c.field.sdAt(x, z), 0); } } return i; };
-      for (let z = tz; z < Math.min(h + pad, tz + T); z++) for (let x = tx; x < Math.min(w + pad, tx + T); x++) { const i = at(x, z); if (shore ? !mask![i] : !under(x, z)) continue; if (sd[i]! < from || sd[i]! > far) continue; const a = v(x, z), b = v(x + 1, z), d = v(x + 1, z + 1), e = v(x, z + 1); idx.push(a, e, b, b, e, d); }
+      const open = c.map.sea && shore ? new Set<number>() : null; if (open) for (let z = tz; z + BLOCK <= Math.min(h + pad, tz + T); z += BLOCK) for (let x = tx; x + BLOCK <= Math.min(w + pad, tx + T); x += BLOCK) { let calm = true; for (let dz = 0; dz < BLOCK && calm; dz++) for (let dx = 0; dx < BLOCK; dx++) { const i = at(x + dx, z + dz); if (!mask![i] || sd[i]! < OPEN) { calm = false; break; } } if (!calm) continue; /* weit draußen genügt ein großes Feld */ const a = v(x, z), b = v(x + BLOCK, z), d = v(x + BLOCK, z + BLOCK), e = v(x, z + BLOCK); idx.push(a, e, b, b, e, d); for (let dz = 0; dz < BLOCK; dz++) for (let dx = 0; dx < BLOCK; dx++) open.add((z + dz - tz) * T + x + dx - tx); }
+      for (let z = tz; z < Math.min(h + pad, tz + T); z++) for (let x = tx; x < Math.min(w + pad, tx + T); x++) { const i = at(x, z); if (open?.has((z - tz) * T + x - tx)) continue; if (shore ? !mask![i] : !under(x, z)) continue; if (sd[i]! < from || sd[i]! > far) continue; const a = v(x, z), b = v(x + 1, z), d = v(x + 1, z + 1), e = v(x, z + 1); idx.push(a, e, b, b, e, d); }
       if (idx.length) tiles.push({ attrs: { position: new THREE.Float32BufferAttribute(pos, 3), aSd: new THREE.Float32BufferAttribute(as, 2) }, index: idx, split: 2 }); yield;
     }
     const s = (yield* TileSheet.joining(tiles, m))?.sheet; if (s) { s.mesh.renderOrder = order; sheets.push(s); c.root.add(s.mesh); }
@@ -143,12 +165,13 @@ export function* liquidSteps(c: EnvCtx): Steps<EnvModule> {
   const has = new Set<number>(); for (let i = 0; i < near.length; i++) if (c.map.solid[i] && sd[i]! < 14) has.add(near[i]!);
   const base = { uDeep: C(deep), uShallow: C(shallow), uGlow: C(c.theme.glow) };
   yield; const sun = { value: 0 }, shore = has.has(SOLID.water) ? shoreOf(c) : null; if (shore) yield* surface(SOLID.water, WATER_Y, -0.6, mat(WATER, { ...base, uSunRef: { value: SUN_REF }, uSunOn: sun }), ORDER.liquid, shore);
+  const tide = c.map.sea ? tideSheet(c, mat(WATER, { ...base, uSunRef: { value: SUN_REF }, uSunOn: { value: 0 } }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })) : null; yield;
   if (has.has(SOLID.lava)) yield* surface(SOLID.lava, -0.2, -0.6, mat(LAVA, { ...base, uDeep: C(CRUST) }), ORDER.liquid, shoreOf(c, SOLID.lava));
-  if (has.has(SOLID.void)) { const violet = { uDeep: C(c.theme.fogDeep), uShallow: C(c.theme.id === 'sanctum' || c.theme.id === 'woods' ? '#8aa4b0' : c.theme.id === 'frostcrown' ? '#8ea6c8' : '#9a8cc0'), uGlow: C(c.theme.glow), /* Gold von unten gehört dem Abgrund; anderswo bleibt die Tiefe violett */ uGoldK: { value: c.theme.id === 'citadel' ? 1 : 0.18 } }; yield* surface(SOLID.void, -7.5, 0, mat(VOID, { ...violet, uLayer: { value: 0 } })); if (!low) yield* surface(SOLID.void, -5, 1.5, mat(VOID, { ...violet, uLayer: { value: 1 } }, { transparent: true, depthWrite: false }), 2); }
+  if (has.has(SOLID.void)) { const violet = { uDeep: C(c.theme.fogDeep), uShallow: C(c.theme.id === 'sanctum' || c.theme.id === 'woods' ? '#8aa4b0' : c.theme.id === 'frostcrown' || c.theme.id === 'skychain' ? '#8ea6c8' : '#9a8cc0'), uGlow: C(c.theme.glow), /* Gold von unten gehört dem Abgrund; anderswo bleibt die Tiefe violett */ uGoldK: { value: c.theme.id === 'citadel' ? 1 : 0.18 } }; yield* surface(SOLID.void, -7.5, 0, mat(VOID, { ...violet, uLayer: { value: 0 } })); if (!low) yield* surface(SOLID.void, -5, 1.5, mat(VOID, { ...violet, uLayer: { value: 1 } }, { transparent: true, depthWrite: false }), 2); }
   let first = true;
   return {
     /** Die Sonne erscheint nur, wenn ihre Scheibe selbst auf offenem Wasser läge; sonst blieben lose Strahlen am Ufer stehen. */
-    update(dt, _f, _s, cam) { for (const s of sheets) s.look(cam); if (!shore) return; const t = (cam.position.y - WATER_Y) / SUN_REF.y, x = cam.position.x + SUN_REF.x * t, z = cam.position.z + SUN_REF.z * t, r = t * 0.076; let k = 0; for (let i = 0; i < 12; i++) { const a = i * 2.4, d = Math.sqrt((i + 0.5) / 12) * r, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (shore.at(X, Z) > 0.7 && (shore.isWet(X, Z))) k++; } const on = Math.min(1, Math.max(0, (k / 12 - 0.55) / 0.2)); sun.value = first ? on : damp(sun.value, on, 3, dt); first = false; },
-    dispose() { for (const s of sheets) { c.root.remove(s.mesh); s.dispose(); } for (const m of mats) m.dispose(); },
+    update(dt, _f, _s, cam) { for (const s of sheets) s.look(cam); tide?.update(dt, _s); if (!shore) return; const t = (cam.position.y - WATER_Y) / SUN_REF.y, x = cam.position.x + SUN_REF.x * t, z = cam.position.z + SUN_REF.z * t, r = t * 0.076; let k = 0; for (let i = 0; i < 12; i++) { const a = i * 2.4, d = Math.sqrt((i + 0.5) / 12) * r, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (shore.at(X, Z) > 0.7 && (shore.isWet(X, Z))) k++; } const on = c.map.sea ? 0 /* die Sonne ist wieder frei, im Nebel spiegelt sich keine schwarze */ : Math.min(1, Math.max(0, (k / 12 - 0.55) / 0.2)); sun.value = first ? on : damp(sun.value, on, 3, dt); first = false; },
+    dispose() { tide?.dispose(); for (const s of sheets) { c.root.remove(s.mesh); s.dispose(); } for (const m of mats) m.dispose(); },
   };
 }

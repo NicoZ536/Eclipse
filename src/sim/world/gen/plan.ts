@@ -16,7 +16,7 @@ export interface Plan { w: number; h: number; rooms: GenRoom[]; links: GenLink[]
 const FIXED: Record<Exclude<Slot, 'side'>, RoomType> = { start: 'start', fight: 'combat', key: 'elite', camp: 'camp', secret: 'secret', boss: 'boss' };
 
 export function makePlan(layout: Layout, rng: Rng, style: 'organic' | 'ortho' | 'straight'): Plan {
-  const mx = rng.chance(0.5), mz = rng.chance(0.5), swap = rng.chance(0.5), w = swap ? layout.h : layout.w, h = swap ? layout.w : layout.h;
+  const mx = rng.chance(0.5) && !layout.fixed && !layout.east, mz = rng.chance(0.5) && !layout.fixed, swap = rng.chance(0.5) && !layout.east, w = swap ? layout.h : layout.w, h = swap ? layout.w : layout.h;
   const keys = Object.keys(layout.nodes), byKey: Record<string, GenRoom> = {};
   // Jeder Lauf: Schatz, Ereignis, Händler; dann Schrein und Rätsel, darüber hinaus Zugaben.
   const sides: RoomType[] = ['treasure', 'event', 'merchant', ...rng.shuffle(['shrine', 'puzzle'] as RoomType[]), ...rng.shuffle(['event', 'treasure'] as RoomType[])];

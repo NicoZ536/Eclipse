@@ -9,7 +9,7 @@ export interface Paint {
   /** Grundfarbe */ c: string; /** dunkle Farbe unten/in Mulden */ lo?: string; /** Farbe nach oben gerichteter Flächen (Moos, Asche, Schnee) */ top?: string; /** 0..1 Deckung von top */ topAmt?: number;
   /** Helligkeitsstreuung je Fläche */ vary?: number; /** Kantenaufhellung */ edge?: number; /** Höhenbereich des Verlaufs lo→c */ y0?: number; y1?: number;
   surf?: number; /** Selbstleuchten 0..1 (Farbe = c) */ glow?: number; /** Leuchten nur in Rissen/Mulden */ glowC?: string; /** Windbewegung in Metern, wächst mit der Höhe */ sway?: number; gloss?: number;
-  smooth?: boolean; /** Bedeutungsfarbe (Banner, Glas, Seltenes): bleibt kräftig statt zu verblassen */ vivid?: boolean; /** AO aus (Blattwerk) */ noAo?: boolean; /** Leuchtflackern */ flicker?: boolean; /** Bewegung im Vertexschritt, siehe core/move.ts */ move?: Move;
+  smooth?: boolean; /** Bedeutungsfarbe (Banner, Glas, Seltenes): bleibt kräftig statt zu verblassen */ vivid?: boolean; /** auch Auflage und Tiefton kräftig */ rich?: boolean; /** AO aus (Blattwerk) */ noAo?: boolean; /** Leuchtflackern */ flicker?: boolean; /** Bewegung im Vertexschritt, siehe core/move.ts */ move?: Move;
 }
 const tmp = new THREE.Color();
 const hsl = { h: 0, s: 0, l: 0 };
@@ -35,7 +35,7 @@ export class Geo {
     // Krümmung: Nachbarn unter der Tangentialebene = konvexe Kante
     for (let i = 0; i < f.length; i++) { const a = f[i]!, b = f[i % 3 === 2 ? i - 2 : i + 1]!, dx = v[b * 3]! - v[a * 3]!, dy = v[b * 3 + 1]! - v[a * 3 + 1]!, dz = v[b * 3 + 2]! - v[a * 3 + 2]!, l = Math.hypot(dx, dy, dz) || 1; cur[a]! -= (dx * vn[a * 3]! + dy * vn[a * 3 + 1]! + dz * vn[a * 3 + 2]!) / l; cnt[a]!++; }
     let lo = Infinity, hi = -Infinity; for (let i = 1; i < v.length; i += 3) { lo = Math.min(lo, v[i]!); hi = Math.max(hi, v[i]!); } lo = k.y0 ?? lo; hi = k.y1 ?? hi;
-    const glows = (k.glow ?? 0) > 0.5, C = glows ? R(k.c) : L(k.c, k.vivid), D = glows ? C : C.map((x, i) => x * 0.55 + (k.lo ? L(k.lo)[i]! : x * 0.7) * 0.45) as RGB, U = k.top ? L(k.top) : null, G = k.glowC ? R(k.glowC) : null, vary = k.vary ?? 0.14, mv = k.move ?? this.motion, edge = k.edge ?? 0.35, s = this.seed + this.pos.length;
+    const glows = (k.glow ?? 0) > 0.5, C = glows ? R(k.c) : L(k.c, k.vivid), D = glows ? C : C.map((x, i) => x * 0.55 + (k.lo ? L(k.lo, k.rich)[i]! : x * 0.7) * 0.45) as RGB, U = k.top ? L(k.top, k.rich) : null, G = k.glowC ? R(k.glowC) : null, vary = k.vary ?? 0.14, mv = k.move ?? this.motion, edge = k.edge ?? 0.35, s = this.seed + this.pos.length;
     // Tiefe des Verlaufs: je dunkler `lo` gegenüber `c`, desto dichter die Schraffur unten
     const deep = Math.min(0.62, Math.max(0.12, k.lo ? (lumOf(k.c) - lumOf(k.lo)) * 1.1 : 0.3)), base = 0.78 + Math.min(0.3, lumOf(k.c) * 0.5);
     const put = (vi: number, n: Float32Array, ni: number, face: number, u: number, w: number) => {

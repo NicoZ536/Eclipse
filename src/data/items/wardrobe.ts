@@ -1,4 +1,4 @@
-/** Rüstungsfamilien der Erweiterung: zweiunddreißig zu je fünf Teilen. Tragen darf sie jeder, das Gewicht bleibt eine Entscheidung. */
+/** Rüstungsfamilien der Erweiterung: siebenunddreißig zu je fünf Teilen. Tragen darf sie jeder, das Gewicht bleibt eine Entscheidung. */
 import type { ClassId } from '../../contracts/ids';
 import type { Gender, ItemBase } from './bases';
 import { homePalette } from './arsenal';
@@ -13,7 +13,7 @@ const KIND: Record<Weight, string> = { heavy: 'Schwere Rüstung', light: 'Leicht
 /** Größe des Platzes, wie beim ersten Bestand */
 const PART: Record<SuitPart, number> = { helm: 1, chest: 1.6, gloves: 0.8, legs: 1.3, boots: 0.8 };
 
-const f = (id: string, weight: Weight, from: Source, look: Pick<Suit, 'crest' | 'shoulder' | 'chest' | 'mark' | 'glove' | 'leg' | 'boot' | 'back' | 'flair'>, mix: Mix, names: Family['names'], o: Partial<Pick<Family, 'favors' | 'pal' | 'tint'>> = {}): Family => ({ id, weight, from, mix, names, ...look, ...o });
+export const family = (id: string, weight: Weight, from: Source, look: Pick<Suit, 'crest' | 'shoulder' | 'chest' | 'mark' | 'glove' | 'leg' | 'boot' | 'back' | 'flair'>, mix: Mix, names: Family['names'], o: Partial<Pick<Family, 'favors' | 'pal' | 'tint'>> = {}): Family => ({ id, weight, from, mix, names, ...look, ...o }), f = family;
 export const FAMILIES: readonly Family[] = [
   // ---------------------------------------------------------------- Verlorene Wälder
   f('bark', 'heavy', 'woods', { crest: 'thornring', shoulder: 'bark', chest: 'plates', mark: 'tree', glove: 'bark', leg: 'tassets', boot: 'roots', flair: 'sprig' }, { maxHp: 0.6, hpRegen: 0.7 }, [['Borkenhelm', 'm'], ['Wurzelharnisch', 'm'], ['Rindenfäuste', 'p'], ['Stammschienen', 'p'], ['Wurzelstiefel', 'p']], { favors: 'guardian' }),
@@ -56,6 +56,14 @@ export const FAMILIES: readonly Family[] = [
   // ---------------------------------------------------------------- Frostkrone
   f('rimeguard', 'heavy', 'frostcrown', { crest: 'icecrown', shoulder: 'snowcap', chest: 'plates', mark: 'flake', glove: 'icicles', leg: 'tassets', boot: 'rimed', flair: 'icicles' }, { maxHp: 0.6, elem_ice: 0.3 } as Mix, [['Zackenhelm', 'm'], ['Zinnenpanzer', 'm'], ['Reiffäuste', 'p'], ['Firnschienen', 'p'], ['Wintersilberstiefel', 'p']], { favors: 'guardian' }),
   f('iceweave', 'cloth', 'frostcrown', { crest: 'loomveil', shoulder: 'icefall', chest: 'threads', mark: 'flake', glove: 'mittens', leg: 'icefall', boot: 'felt', flair: 'bell', back: 'loom' }, { elem_ice: 0.4, maxEnergy: 0.5 } as Mix, [['Eisschleier', 'm'], ['Eisgewebe', 'n'], ['Pelzfäustlinge', 'p'], ['Schneerock', 'm'], ['Filzstiefel', 'p']]),
+  // ---------------------------------------------------------------- Wüste am Leuchtturm
+  f('dunes', 'light', 'lightsands', { crest: 'strawhat', shoulder: 'shawl', chest: 'crossed', mark: 'sun', glove: 'wraps', leg: 'windings', boot: 'sand', back: 'jug', flair: 'buckle' }, { moveSpeed: 0.2, elem_fire: 0.3, vitality: 0.4 } as Mix, [['Strohhut', 'm'], ['Leinenhemd', 'n'], ['Leinenbinden', 'p'], ['Beinwickel', 'p'], ['Sandstiefel', 'p']], { favors: 'shade' }),
+  // ---------------------------------------------------------------- Nebelmeer
+  f('hull', 'heavy', 'mistsea', { crest: 'prow', shoulder: 'barrel', chest: 'planks', mark: 'anchor', glove: 'ropes', leg: 'planks', boot: 'seaboots', flair: 'rope', back: 'anchor' }, { maxHp: 0.6, energyRegen: 0.4 }, [['Bughelm', 'm'], ['Plankenpanzer', 'm'], ['Tauwerkfäuste', 'p'], ['Plankenschienen', 'p'], ['Seestiefel', 'p']], { favors: 'guardian' }),
+  f('sailcloth', 'cloth', 'mistsea', { crest: 'souwester', shoulder: 'furled', chest: 'laced', mark: 'beacon', glove: 'netcuffs', leg: 'sails', boot: 'deck', flair: 'floats', back: 'mast' }, { maxEnergy: 0.5, moveSpeed: 0.2 }, [['Südwester', 'm'], ['Segelmantel', 'm'], ['Netzstulpen', 'p'], ['Segelrock', 'm'], ['Bootsschuhe', 'p']]),
+  // ---------------------------------------------------------------- Land im Morgen
+  f('shutter', 'heavy', 'morningland', { crest: 'weathercock', shoulder: 'louvers', chest: 'shutters', mark: 'heart', glove: 'slats', leg: 'boards', boot: 'clogs', flair: 'pegs', back: 'sheaf' }, { hpRegen: 0.5, armor: 0.4 }, [['Wetterhahnhelm', 'm'], ['Ladenpanzer', 'm'], ['Lattenfäuste', 'p'], ['Bretterschienen', 'p'], ['Holzschuhe', 'p']], { favors: 'guardian' }),
+  f('livery', 'light', 'morningland', { crest: 'wig', shoulder: 'epaulets', chest: 'livery', mark: 'candle', glove: 'lace', leg: 'breeches', boot: 'buckled', flair: 'lace' }, { cdr: 0.4, moveSpeed: 0.2 }, [['Dienerperücke', 'f'], ['Livree', 'f'], ['Weiße Handschuhe', 'p'], ['Kniehosen', 'p'], ['Schnallenschuhe', 'p']], { favors: 'shade' }),
 ];
 export const suitOf = (u: Family): Suit => ({ ...u, pal: u.pal ?? homePalette(u.from) });
 /** Alle fünf Teile einer Familie als Grundformen */

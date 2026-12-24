@@ -9,9 +9,11 @@ import { calm, dropForAll, giveXp, healOrb, openChest, runEffect, type RunEffect
 import { pendingDialogs } from './dialogs';
 import { easeRunEffects } from './effects';
 import { eventDef } from './events/registry';
+import { visited } from './hub';
 import { openGate } from './puzzles';
 import { QUEST_USE } from './quests/use';
 import { hasNews, openTalk, openVision, readLore } from './talk';
+import './beam';
 import './cold';
 import './doors';
 import './puzzles';
@@ -29,6 +31,7 @@ for (const k of ['merchant', 'cursed_shrine', 'lost_soul', 'blood_altar', 'event
 /** Reesa steht dicht am Portal. Schickt der Wegweiser zu ihr, erwischt man leicht das Portal: Dann spricht sie zuerst, einmal je Besuch. */
 on('building', { use(w, i, by) {
   if (i.data.building === 'portal' && !isGroup(w) && !w.mem.gateTalk && hasNews(w, by.id, 'veyra')) { w.mem.gateTalk = true; openTalk(w, by.id, 'veyra'); return; }
+  if (w.state.run.phase === 'hub') visited(w, by, i.data.building);
   w.emit({ type: 'panel', playerId: by.id, panel: i.data.building });
 } });
 on('npc', { use(w, i, by) { openTalk(w, by.id, i.data.npc, i); } });
@@ -53,7 +56,7 @@ on('campfire', {
   use(w, i, by) {
     if (i.data.hub) return openVision(w, by.id);
     i.state = 2; raiseFallen(w, i); // Rast: einmal je Lauf
-    for (const h of w.heroes) { if (h.dead) continue; if (h.downed) reviveActor(w, h, by.id, 0.6); w.heal(null, h, h.stats.maxHp * 0.7); if (h.kind !== 'player') continue; h.energy = h.stats.maxEnergy; h.stamina = h.stats.maxStamina; const max = h.setup?.potions ?? 3; if (h.potions < max) h.potions = Math.min(max, h.potions + 2); const eased = easeRunEffects(w, h, ['w_weary', 'w_brittle']); w.toast(h.id, eased ? 'Du hast dich ausgeruht: Leben, Energie und Tränke sind aufgefüllt, Nachteile wirken nur noch halb so stark.' : 'Du hast dich ausgeruht: Leben, Energie und Tränke sind aufgefüllt.', 'good'); }
+    for (const h of w.heroes) { if (h.dead) continue; if (h.downed) reviveActor(w, h, by.id, 0.6); w.heal(null, h, h.stats.maxHp * 0.7); if (h.kind !== 'player') continue; h.energy = h.stats.maxEnergy; h.stamina = h.stats.maxStamina; const max = h.setup?.potions ?? 3; if (h.potions < max && !i.data.dry) h.potions = Math.min(max, h.potions + 2); const eased = easeRunEffects(w, h, ['w_weary', 'w_brittle']); w.toast(h.id, eased ? 'Du hast dich ausgeruht: Leben, Energie und Tränke sind aufgefüllt, Nachteile wirken nur noch halb so stark.' : 'Du hast dich ausgeruht: Leben, Energie und Tränke sind aufgefüllt.', 'good'); }
     w.emit({ type: 'fx', fx: 'rest', x: i.x, z: i.z, r: 5, element: 'fire' });
   },
 });

@@ -1,5 +1,6 @@
 /** Vereiste Türen: was hinter jeder liegt. Regel und Kampf stehen in sim/world/doors, Raum und Szene in sim/world/gen/annex. */
 import type { DoorId, MiniBossId, RegionId } from '../../contracts/ids';
+import type { Tone } from '../../contracts/sim';
 
 /** Schalter der Etappe: Türen, Gespräche und Aufgaben erscheinen zusammen oder gar nicht. */
 export { DOORS_READY } from '../stages';
@@ -20,5 +21,10 @@ export const DOORS: Record<DoorId, DoorDef> = {
   boathouse: { id: 'boathouse', warden: 'boat_warden', region: 'sanctum', name: 'Das Bootshaus', text: 'Die Fischer wollten mit ihren Familien fliehen. Karhaz’ Leute haben die Boote zerschlagen und sie eingesperrt.', rule: 'Der Boden ist Eis. Schwere Schläge brechen Löcher hinein, auch unter dem Wärter.', sleepers: ['Peer, der Fischer', 'Lone, seine Frau'] },
   chainforge: { id: 'chainforge', warden: 'forge_warden', region: 'ashlands', name: 'Die Kettenschmiede', text: 'Hier wurden Glieder für die Kette geschmiedet. Als die Schmiede aufhören wollten, hat man sie eingesperrt.', rule: 'Fallhämmer schlagen im Takt auf den Boden. Lockt die Wärterin darunter.', sleepers: ['Ragna, die Schmiedin', 'Jost, der Geselle'] },
   kiln: { id: 'kiln', warden: 'kiln_warden', region: 'ashlands', name: 'Die Köhlerhütte', text: 'Die Köhler haben Holzkohle für die Kette geliefert, bis nichts mehr für sie selbst übrig war. Dann hat man die Tür zugemacht.', rule: 'Rauch füllt den Raum und nimmt die Luft. Tretet die Blasebälge, dann zieht er ab.', sleepers: ['Bruna, die Köhlerin', 'Finn, ihr Enkel'] },
+};
+/** Was jemand aus der Gruppe sagt, wenn zum ersten Mal eine vereiste Tür zu sehen ist: vor der Frostkrone und mit Linns Laterne */
+export const DOOR_SIGHT: Record<'before' | 'lantern', { tone: Tone; text: string }> = {
+  before: { tone: 'surprised', text: 'Seht mal, eine zugefrorene Tür! Dahinter brennt Licht. Wer wohnt denn da drin?' },
+  lantern: { tone: 'surprised', text: 'Linns Laterne wird ganz warm! Halten wir sie an die vereiste Tür, dann taut das Eis.' },
 };
 export const doorsOf = (region: RegionId): DoorDef[] => Object.values(DOORS).filter((d) => d.region === region);

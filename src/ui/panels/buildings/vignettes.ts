@@ -140,6 +140,112 @@ function frostcrown() {
   return pl.strokes([[-92, 10, -34, 14, 0.2, 1.2], [36, 15, 92, 10, 1.2, 0.2], [-60, 17, -8, 18, 0.2, 0.9]]);
 }
 
+/** Die Kette hinauf: Glieder, so groß wie Häuser, steigen aus den Wolken; auf einem steht ein Amboss unter offenem Dach */
+function skychain() {
+  const pl = new Plate(), I = '#9a9bb0', H = '#d9d6cc', D = '#5d5c74', N = '#e4e2d8'; wash(pl, '#54527a55', 80, 26, -4, 47);
+  // Nachthimmel hinter den oberen Gliedern
+  for (const [x, y, r] of [[-46, -132, 2.4], [-24, -160, 1.7], [66, -112, 2], [-58, -96, 1.6], [16, -168, 1.5], [78, -146, 2.2]] as const) pl.line([[x - r, y], [x + r, y]], 0.9).line([[x, y - r * 1.4], [x, y + r * 1.4]], 0.9);
+  // ein Glied: hochkant als dünner Steg oder offen als Ring, gedreht um `a`
+  const turn = (pts: Pt[], x: number, y: number, a: number) => pts.map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)] as Pt), ring = (x: number, y: number, rx: number, ry: number, a: number, w: number) => {
+    const o = turn(oval(0, 0, rx, ry), x, y, a), loop = [...o, o[0]!]; pl.line(loop, w + 3).line(loop, w, I).line(turn(oval(-w * 0.12, -w * 0.2, rx, ry, 170, 300, 12), x, y, a), w * 0.24, H).line(turn(oval(w * 0.1, w * 0.18, rx, ry, 0, 110, 12), x, y, a), w * 0.3, D);
+  };
+  const bar = (x: number, y: number, l: number, a: number, w: number) => { const q = turn([[-l, 0], [l, 0]], x, y, a); pl.line(q, w + 3).line(q, w, I).line(turn([[-l, -w * 0.26], [l, -w * 0.26]], x, y, a), w * 0.22, H).line(turn([[-l, w * 0.28], [l, w * 0.28]], x, y, a), w * 0.26, D); };
+  ring(47, -148, 13, 8, -1.05, 5); bar(38, -128, 11, -1.1, 5.5); ring(27, -106, 17, 10.5, -1, 6.5); bar(12, -84, 14, -0.85, 7.5); ring(-14, -62, 25, 15, -0.55, 9); bar(-44, -36, 18, -0.75, 10.5); ring(-58, -10, 25, 15, -0.95, 11);
+  // Scholle mit Amboss, an der Kette aufgehängt
+  pl.line([[16, -84], [12, -40]], 2.4, pl.ink, 'stroke-dasharray="4 2.6"').line([[24, -96], [62, -40]], 2.4, pl.ink, 'stroke-dasharray="4 2.6"');
+  const rock: Pt[] = [[-6, -34], [14, -39], [48, -40], [76, -34], [66, -22], [54, -14], [44, 2], [34, -8], [22, -2], [12, -18]]; pl.shape(rock, D, 1.6).hatch(rock.map(([x, y]) => [Math.max(30, x), y] as Pt), { a: 98, s: 2.6, w0: 0.5, w1: 1.6 }); pl.shape([[-6, -34], [14, -39], [48, -40], [76, -34], [44, -29], [16, -29]], '#b7b6c2', 1.2);
+  for (const x of [14, 62]) pl.shape(slab(x - 2, x + 2, -34, 26), '#8a7a66', 1); pl.shape([[6, -58], [38, -76], [70, -58], [60, -56], [38, -68], [16, -56]], '#6b6480', 1.3);
+  pl.strokes(Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (1.02 + i * 0.12), l = i % 2 ? 12 : 16; return [38 + Math.cos(a) * 8, -47 + Math.sin(a) * 5, 38 + Math.cos(a) * l, -47 + Math.sin(a) * l, 1.4, 0.3] as const; }), AMBER); pl.shape([[25, -47], [31, -49], [50, -49], [50, -45], [43, -42], [44, -35], [32, -35], [34, -42], [28, -44]], pl.ink, 0).line([[31, -48.500], [50, -48.500]], 1.6, AMBER);
+  // Wolken, aus denen die Kette kommt
+  const puff = (x: number, y: number, k: number) => pl.shape(smooth(move([[-34, 6], [-32, -4], [-22, -7], [-16, -15], [-2, -16], [6, -9], [18, -12], [26, -4], [36, -2], [36, 6]], x, y, k)), N, 1.2).line(smooth(move([[-20, 1], [-12, -5], [-2, -3]], x, y, k)), 0.8).line(smooth(move([[10, 0], [18, -4], [26, 1]], x, y, k)), 0.8);
+  puff(-62, 4, 0.92); puff(56, 7, 0.7); puff(-6, 11, 1.02);
+  return pl.strokes([[-92, 19, -40, 21, 0.2, 1.1], [30, 21, 88, 18, 1.1, 0.2]]);
+}
+
+/** Nebelmeer: Pfahldorf, Glockenfels, Wrack und in der Mitte das gestrandete Flaggschiff im Nebel. Steht im Wasser, nicht an Land. */
+function mistsea() {
+  const pl = new Plate(), W = '#b39a72', R = '#8d929a', D = '#6f7884', C = '#d8cba6', M = '#c9cfcb'; wash(pl, '#3a5a6699', 114, 30, -8, 53);
+  const isle = (x: number, y: number, rx: number, ry: number, tint: string, seed: number) => { const p = smooth(oval(x, y, rx, ry, 0, 360, 9).map(([a, b], i) => [a + (noise(seed + i) - 0.5) * 6, b + (noise(seed * 2 + i) - 0.5) * 3] as Pt), true); pl.shape(p, tint, 1.3).hatch(p.map(([a, b]) => [a, Math.max(b, y)] as Pt), { a: 86, s: 2.6, w0: 0.4, w1: 1.2, seed }); };
+  // Flaggschiff „Morgenstern“: auf Grund gelaufen, Segel zerrissen
+  isle(6, -62, 46, 9, R, 3); const mast = (x: number, h: number, lean: number) => { pl.line([[x, -76], [x + lean, -76 - h]], 2.6).line([[x + lean * 0.5 - 13, -76 - h * 0.55 + 2], [x + lean * 0.5 + 13, -76 - h * 0.55 - 2]], 1.6).line([[x + lean * 0.8 - 9, -76 - h * 0.82 + 1], [x + lean * 0.8 + 9, -76 - h * 0.82 - 1]], 1.4); };
+  mast(-14, 62, -7); mast(8, 74, -8); mast(28, 54, -6);
+  for (const [x, y, w, h] of [[-19, -108, 22, 22], [2, -114, 25, 27], [24, -103, 20, 18]] as const) { const sail = smooth([[x - w / 2, y], [x + w / 2, y - 2], [x + w * 0.42, y + h * 0.6], [x + w * 0.16, y + h], [x, y + h * 0.72], [x - w * 0.2, y + h * 0.95], [x - w * 0.52, y + h * 0.55]], true); pl.shape(sail, C, 1.1).hatch(sail.map(([a, b]) => [Math.max(a, x + 2), b] as Pt), { a: 82, s: 2.4, w0: 0.3, w1: 0.9 }); }
+  const hull: Pt[] = smooth([[-36, -80], [-24, -76], [26, -76], [40, -90], [46, -89], [40, -64], [30, -56], [-24, -56], [-33, -64]], true); pl.shape(hull, W, 1.6).hatch(hull, { a: 4, s: 4.2, w0: 0.5, w1: 1 }).hatch(hull.map(([a, b]) => [Math.max(a, 8), b] as Pt), { a: 88, s: 2.3, w0: 0.6, w1: 1.4 }); for (const x of [-20, -8, 4, 16]) pl.shape(box(x, -71, 5, 4.500), pl.ink, 0);
+  pl.line([[2, -150], [2, -158]], 1.2).shape([[2, -158], [15, -155], [2, -151]], '#5c6a86', 0.9);
+  // Nebelbänke vor Runas Insel
+  for (const [x, y, w] of [[-34, -52, 74], [34, -50, 80], [-4, -58, 56]] as const) pl.shape(smooth([[x - w / 2, y], [x - w * 0.3, y - 6], [x - w * 0.08, y - 3], [x + w * 0.12, y - 8], [x + w * 0.34, y - 3], [x + w / 2, y], [x + w * 0.2, y + 4], [x - w * 0.22, y + 4]], true), M, 0.8);
+  // Heringsholm: Häuser auf Pfählen, eins hat Licht
+  isle(-66, -12, 38, 10, '#9aa078', 11); for (const [x, y, k, lit] of [[-90, -20, 0.8, 0], [-48, -22, 0.85, 0], [-69, -13, 1.05, 1]] as const) {
+    for (const dx of [-10, -3, 4, 11]) pl.line([[x + dx * k, y], [x + dx * k, y + 13 * k]], 1.6); pl.shape(box(x - 12 * k, y - 15 * k, 25 * k, 15 * k), W, 1.3).hatch(box(x + 2 * k, y - 15 * k, 11 * k, 15 * k), { a: 90, s: 2.2, w0: 0.6, w1: 1.1 }); const roof: Pt[] = [[x - 16 * k, y - 14 * k], [x - 8 * k, y - 28 * k], [x + 10 * k, y - 28 * k], [x + 17 * k, y - 14 * k]]; pl.shape(roof, '#77705f', 1.3).hatch(roof, { a: 74, s: 2.4, w0: 0.5, w1: 1.2 }); pl.shape(box(x - 6 * k, y - 11 * k, 5 * k, 5 * k), lit ? AMBER : pl.ink, 0.8); }
+  // Glockenriff: Felsnadeln und der Turm
+  const crag: Pt[] = [[40, -8], [48, -30], [55, -36], [60, -56], [74, -58], [82, -34], [90, -40], [97, -10], [86, 0], [54, 2]]; pl.shape(crag, R, 1.6).hatch([[70, -57], [74, -58], [82, -34], [90, -40], [97, -10], [86, 0], [66, 0]], { a: 70, s: 2.5, w0: 0.6, w1: 1.6 }).hatch(crag, { a: 104, s: 6, w0: 0.3, w1: 0.9, loose: 0.6 });
+  block(pl, [[60, -56], [61, -88], [75, -88], [76, -57]], '#b9b6a6', { dense: 2, seed: 5 }); pl.shape(box(61, -103, 14, 15), pl.ink, 1).shape(smooth([[65, -91], [66, -98], [68, -100], [70, -98], [71, -91]], true), CORONA, 0.9).shape([[57, -102], [68, -118], [79, -102]], D, 1.3).line([[61, -88], [61, -103]], 1.8).line([[75, -88], [75, -103]], 1.8);
+  // Wrackstrand: Spanten im Sand
+  isle(20, 8, 36, 8, C, 23); pl.line(smooth([[-8, 5], [14, 8], [46, 3]]), 3.2).line(smooth([[-8, 5], [14, 8], [46, 3]]), 1.6, W); for (let i = 0; i < 7; i++) { const x = -4 + i * 7.6, h = 15 + Math.sin((i / 6) * Math.PI) * 9; pl.line(smooth([[x, 6], [x - 5, 6 - h * 0.6], [x - 1, 6 - h]]), 3).line(smooth([[x, 6], [x - 5, 6 - h * 0.6], [x - 1, 6 - h]]), 1.4, W); }
+  // Signalfeuer und das kleine Boot davor
+  for (const [x, y, k] of [[-34, -16, 1], [48, -12, 0.8]] as const) { pl.line([[x - 6 * k, y + 5], [x + 5 * k, y - 1]], 2).line([[x + 6 * k, y + 5], [x - 5 * k, y - 1]], 2).shape(move(smooth([[-5, 1], [-6, -7], [-2, -12], [-1, -19], [3, -11], [6, -6], [4, 1]], true), x, y, k), EMBER, 1).shape(move(smooth([[-2, 1], [-2, -5], [1, -9], [3, -3], [2, 1]], true), x, y, k), '#ffd58a', 0); }
+  pl.shape(smooth([[-52, 17], [-43, 25], [-22, 25], [-12, 16], [-31, 19]], true), W, 1.4).line([[-40, 17], [-52, 28]], 1.4).line([[-24, 17], [-14, 28]], 1.4); for (const x of [-37, -28]) pl.shape(oval(x, 13, 2.6), pl.ink, 0).shape([[x - 3.5, 21], [x - 2.5, 15], [x + 2.5, 15], [x + 3.5, 21]], pl.ink, 0);
+  return ripples(pl, 0, 24, 170, 3, 4, 7);
+}
+
+/** Apfelbaum: runde Krone mit Licht von links und reifen Äpfeln */
+export function appleTree(pl: Plate, x: number, y: number, h: number, tint: string, seed = 1): Plate {
+  const r = h * 0.36, cy = y - h * 0.62, crown = smooth(oval(x, cy, r, r * 0.88, 0, 360, 9).map(([a, b], i) => [x + (a - x) * (0.88 + noise(seed + i) * 0.24), cy + (b - cy) * (0.88 + noise(seed + i * 3) * 0.22)] as Pt), true);
+  pl.line([[x, y], [x - h * 0.02, y - h * 0.34]], h * 0.085).shape(crown, tint, 1.1).hatch(crown.map(([a, b]) => [Math.max(a, x - r * 0.1), b] as Pt), { a: 58, s: Math.max(1.8, h * 0.06), w0: 0.4, w1: 1.1, seed });
+  for (const [a, b] of [[-0.5, -0.2], [0.1, 0.35], [-0.2, 0.45], [0.35, -0.3]] as const) pl.shape(oval(x + a * r, cy + b * r, h * 0.045), CORONA, 0.6); return pl;
+}
+/** Land im Morgen: Die Sonne geht hinter dem Sommerhaus auf, die Läden stehen offen, auf der Bleiche hängen noch Leintücher */
+function morningland() {
+  const pl = new Plate(), WALL = '#dccfa8', ROOF = '#94664f', SAGE = '#a5ac74', FIELD = '#cdb468', LINEN = '#efe6cd', GLASS = '#b9cbc4', BLUE = '#7f94a0'; wash(pl, '#8f8a4a55', 106, 28, -2, 47);
+  // Sonne über dem Hügelkamm
+  const rays: [number, number, number, number, number, number][] = []; for (let i = 0; i <= 22; i++) { const a = Math.PI * (1.03 + (i / 22) * 0.94), l = i % 2 ? 54 : 72 - noise(i) * 8; rays.push([34 + Math.cos(a) * 34, -68 + Math.sin(a) * 34, 34 + Math.cos(a) * l, -68 + Math.sin(a) * l, 3, 0.3]); }
+  pl.strokes(rays.map(([a, b, c, d, w, e]) => [a, b, c, d, w + 1.5, e + 0.4] as const)).strokes(rays, CORONA).shape(oval(34, -68, 28), CORONA, 1.5).shape(oval(34, -68, 21), '#ffd58a', 0);
+  const far = smooth([[-100, -34], [-82, -56], [-56, -66], [-28, -58], [0, -66], [30, -72], [58, -64], [80, -54], [100, -34]]); pl.shape([...far, [100, -4], [-100, -4]], '#b7b48a', 1.4).hatch([...far.filter(([x]) => x > 20), [100, -20], [20, -20]], { a: 50, s: 4, w0: 0.3, w1: 1, loose: 0.4 });
+  // Felder am Hang, zum Haus hin gefurcht
+  const slope: Pt[] = [...smooth([[-104, -8], [-88, -32], [-62, -42], [-40, -36]]), [-40, -4], [-104, 4]]; pl.shape(slope, FIELD, 1.3); for (let i = 0; i < 7; i++) pl.line(smooth([[-98 + i * 9, -1], [-88 + i * 7, -20], [-76 + i * 5, -37]]), 0.9);
+  const right: Pt[] = [[62, -4], ...smooth([[62, -30], [78, -38], [94, -28], [104, -6]]), [104, 4]]; pl.shape(right, SAGE, 1.3).hatch(right, { a: 20, s: 3.6, w0: 0.3, w1: 0.9, loose: 0.4 });
+  for (const [x, y, h, s] of [[-84, -24, 20, 3], [84, -24, 24, 5], [97, -12, 22, 7]] as const) appleTree(pl, x, y, h, SAGE, s);
+  // Sommerhaus: langer Bau mit Walmdach, Mittelgiebel und weit offenen Läden
+  block(pl, slab(-54, 30, 2, 42), WALL, { dense: 3, seed: 3 }); for (const x of [-34, 16]) pl.shape(box(x, -78, 6, 16), WALL, 1.1).shape(box(x - 1.5, -80, 9, 3), pl.ink, 0);
+  const roof: Pt[] = [[-62, -38], [-44, -67], [20, -67], [38, -38]]; pl.shape(roof, ROOF, 1.6).hatch([[-12, -67], [20, -67], [38, -38], [-12, -38]], { a: 74, s: 2.4, w0: 0.5, w1: 1.4 }).hatch(roof, { a: 0, s: 5, w0: 0.3, w1: 0.8, loose: 0.5 });
+  pl.shape([[-26, 2], [-26, -44], [-12, -62], [2, -44], [2, 2]], WALL, 1.5).hatch([[-12, -60], [2, -44], [2, 2], [-10, 2]], { a: 90, s: 2.8, w0: 0.4, w1: 1.1 }).line([[-29, -42], [-12, -64], [5, -42]], 2.6).shape(oval(-12, -46, 3.4), '#ffd58a', 1);
+  for (const [x, y] of [[-44, -29], [-34, -29], [12, -29], [22, -29], [-44, -11], [-34, -11], [12, -11], [22, -11], [-19, -30], [-5, -30]] as const) { pl.shape(box(x - 2.2, y, 4.4, 9), '#ffd58a', 0.9); for (const s of [-1, 1]) pl.shape([[x + s * 2.4, y - 0.4], [x + s * 4.7, y - 1.6], [x + s * 4.7, y + 10.4], [x + s * 2.4, y + 9.4]], BLUE, 0.7); }
+  pl.shape([...oval(-12, -10, 5, 6, 180, 360, 9), [-7, 2], [-17, 2]], pl.ink, 0).shape(slab(-21, -3, 5, 3), WALL, 1);
+  // Wintergarten aus Glas
+  const glass: Pt[] = [[30, 2], [30, -26], ...smooth([[30, -26], [36, -38], [47, -42], [58, -38], [64, -26]]), [64, 2]]; pl.shape(glass, GLASS, 1.6); for (const x of [38.5, 47, 55.5]) pl.line([[x, 2], [x, -26], [47 + (x - 47) * 0.5, -41]], 1); pl.line([[30, -26], [64, -26]], 1.4).line([[30, -12], [64, -12]], 0.8).shape([[33, -2], [33, -24], [37, -24], [37, -8]], '#ffd58a', 0).shape([[49, -28], [54, -28], [51, -38], [48.500, -39]], '#ffd58a', 0);
+  // Garten: Hecke, Weg und Bach
+  pl.shape(smooth([[-104, 6], [-70, 0], [-20, 4], [40, 2], [104, 5], [94, 20], [50, 26], [-10, 29], [-70, 25]], true), SAGE, 0).line(smooth([[-12, 5], [-10, 12], [-2, 18], [4, 27]]), 7).line(smooth([[-12, 5], [-10, 12], [-2, 18], [4, 27]]), 4.8, WALL);
+  for (const x of [-54, -44, -34, 12, 22, 32]) pl.shape(smooth([[x - 6, 8], [x - 5, 2], [x, 0], [x + 5, 2], [x + 6, 8]]), SAGE, 1).hatch([[x, 2], [x + 5, 2], [x + 6, 8], [x, 8]], { a: 60, s: 1.8, w0: 0.3, w1: 0.9 });
+  const brook = smooth([[104, 9], [82, 10], [70, 16], [52, 18], [38, 26]]); pl.line(brook, 6.4).line(brook, 4.2, '#7fa3a3');
+  // Bleiche: Leine mit Tüchern, eines liegt schon im Gras
+  for (const x of [-92, -58, -24]) pl.line([[x, 24], [x, -2]], 2); for (const x0 of [-92, -58]) pl.line(smooth([[x0, -1], [x0 + 17, 3], [x0 + 34, -1]]), 1);
+  for (const [x, w, h] of [[-87, 12, 17], [-73, 11, 15], [-53, 13, 18]] as const) { const c: Pt[] = [[x, 1], [x + w, 1.6], ...smooth([[x + w + 1, h * 0.6], [x + w - 1, h]]), [x + w * 0.6, h - 1.5], [x + w * 0.3, h + 0.5], [x - 0.5, h - 1]]; pl.shape(c, LINEN, 1.1).hatch(c, { a: 90, s: 3, w0: 0.2, w1: 0.8, loose: 0.4, seed: x }); }
+  pl.shape(smooth([[-38, 24], [-33, 18], [-25, 20], [-18, 18], [-12, 24], [-22, 27], [-32, 27]], true), LINEN, 1.1).line(smooth([[-32, 23], [-26, 22], [-19, 24]]), 0.7);
+  for (const [x, y, h, s] of [[72, 8, 30, 11], [92, 16, 34, 13]] as const) appleTree(pl, x, y, h, SAGE, s);
+  return pl.strokes([[-104, 27, -50, 31, 0.2, 1.2], [44, 30, 98, 25, 1.2, 0.2], [-14, 32, 36, 32, 0.2, 0.9]]);
+}
+
+/** Unterstadt: Schnitt durch die Erde. Oben die Trümmer von Valtheris, darunter Gewölbe mit Kerzen und die verschlossene Kellertür */
+function undercity() {
+  const pl = new Plate(), S = '#b08f72', E = '#7c5c44', V = '#c9a887', T = '#6b4c38'; wash(pl, '#4a302455', 84, 26, -4, 53);
+  // Erdblock mit abgetreppter Kante
+  const earth: Pt[] = [[-84, 8], [-86, -44], [-78, -74], [-60, -84], [-30, -80], [0, -85], [34, -80], [62, -84], [80, -72], [87, -42], [84, 8]]; pl.shape(earth, E, 1.7).hatch(earth, { a: 100, s: 4.6, w0: 0.4, w1: 1.3, loose: 0.5 }).hatch([[40, -82], [80, -72], [87, -42], [84, 8], [48, 8]], { a: 62, s: 2.8, w0: 0.6, w1: 1.6 });
+  // Stadtreste darüber
+  for (const [x, w, h, k] of [[-58, 16, 30, 3], [-34, 12, 18, 5], [40, 18, 36, 7], [64, 12, 20, 9]] as const) { block(pl, slab(x - w / 2, x + w / 2, -80, h), S, { dense: 2, seed: k }); pl.shape([[x - w / 2, -80 - h], [x - w / 4, -86 - h], [x, -78 - h], [x + w / 4, -84 - h], [x + w / 2, -80 - h]], S, 1.1); }
+  // Drei Gewölbe
+  const vault = (x: number, y: number, w: number, h: number) => { const v: Pt[] = [...oval(x, y - h + w / 2, w / 2, w / 2, 180, 360, 12), [x + w / 2, y], [x - w / 2, y]]; pl.shape(v.map(([a, b]) => [x + (a - x) * 1.16, y + (b - y) * 1.1 + 1] as Pt), V, 1.4).shape(v, pl.ink, 0); };
+  vault(-52, -8, 34, 44); vault(52, -8, 34, 44); vault(0, 4, 48, 66);
+  // Treppe von oben, links hinunter
+  for (let i = 0; i < 6; i++) pl.line([[-22 - i * 5, -72 + i * 6.4], [-27 - i * 5, -72 + i * 6.4], [-27 - i * 5, -65.6 + i * 6.4]], 1.5, V);
+  // Die Kellertür: Bohlen, Bänder, ein Schlüsselloch, durch das Licht fällt
+  const door: Pt[] = [...oval(0, -36, 16, 16, 180, 360, 12), [16, 4], [-16, 4]]; pl.shape(door, T, 1.5).hatch(door, { a: 90, s: 5.2, w0: 0.8, w1: 1.2 }); for (const y of [-34, -10]) pl.line([[-15, y], [15, y]], 2.6, '#b48c46'); const hole: Pt[] = [...oval(8, -20, 2.4), [9.6, -13], [6.4, -13]];
+  pl.strokes(Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return [8 + Math.cos(a) * 5, -18 + Math.sin(a) * 5, 8 + Math.cos(a) * 10, -18 + Math.sin(a) * 10, 1.3, 0.3] as const; }), AMBER).shape(hole, AMBER, 0.9);
+  // Kerzen in den Seitengewölben, davor je eine stille Gestalt
+  for (const [x, y] of [[-60, -12], [-50, -14], [44, -12], [55, -15], [61, -11]] as const) pl.line([[x, y], [x, y - 7]], 2.2, V).shape(smooth([[x - 1.6, y - 8], [x, y - 14], [x + 1.6, y - 8]], true), AMBER, 0.6);
+  for (const [x, k] of [[-43, 1], [49, -1]] as const) pl.shape(smooth([[x - 4, -8], [x - 3.4, -20], [x + k, -27], [x + 3.4, -20], [x + 4, -8]]), '#8d7a68', 1);
+  return pl.strokes([[-92, 12, -30, 15, 0.2, 1.2], [34, 15, 92, 12, 1.2, 0.2], [-26, 18, 26, 18, 0.2, 0.9]]);
+}
+
 /** Zuflucht: Hof mit Feuer, kleiner als die Regionen */
 function hub() {
   const pl = new Plate(), S = '#cbb88c'; wash(pl, '#a0703a55', 60, 20, -2, 31);
@@ -149,7 +255,22 @@ function hub() {
   pl.line(smooth([[-1, -34], [-7, -46], [2, -56], [-4, -68], [6, -80]]), 1.1).line(smooth([[4, -36], [0, -47], [8, -57], [3, -68]]), 0.8); return pl.strokes([[-60, 8, 0, 11, 0.2, 1.2], [0, 11, 60, 8, 1.2, 0.2]]);
 }
 
-const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown };
+/** Wüste am Leuchtturm: der Turm auf der Düne, sein Strahl nach rechts, davor ein halb verwehter Bogen */
+function lightsands() {
+  const pl = new Plate(), S = '#cdb88e', D = '#d8c08c', M = '#b98d3e'; wash(pl, '#3b4a6a55', 96, 28, -6, 53);
+  // Der Strahl liegt hinter allem
+  pl.shape([[0, -112], [104, -138], [104, -96]], CORONA, 0).strokes([[8, -112, 104, -132, 1.4, 0.3], [8, -111, 104, -117, 0.9, 0.2], [8, -110, 104, -102, 1.2, 0.3]]);
+  // ferne Düne, Turm mit Laternenhaus, nahe Düne
+  const far = smooth([[-104, 2], [-70, -16], [-38, -8], [0, -22], [40, -10], [76, -18], [104, 2]]); pl.shape([...far, [104, 8], [-104, 8]], '#b8a27a', 1.2);
+  block(pl, [[-13, -14], [-8, -96], [8, -96], [13, -14]], S, { dense: 2.2, seed: 7 }); for (const y of [-34, -56, -78]) pl.shape(box(-1.6, y - 5, 3.2, 7), pl.ink, 0);
+  pl.shape(slab(-12, 12, -96, 4), M, 1.2).shape(slab(-7, 7, -100, 17), CORONA, 1.3).line([[0, -100], [0, -117]], 1).shape([[-10, -117], [0, -130], [10, -117]], M, 1.3).line([[0, -130], [0, -138]], 1.4);
+  const near = smooth([[-108, 12], [-74, -6], [-40, 6], [-6, -8], [34, 8], [70, -4], [108, 12]]); pl.shape([...near, [90, 24], [0, 30], [-90, 24]], D, 1.5).hatch([...near.filter(([x]) => x > -6), [108, 14], [20, 22]], { a: 14, s: 3.2, w0: 0.3, w1: 1.1 });
+  // Windsteine werfen ihren Schatten vom Turm weg
+  for (const [x, y, h] of [[-62, 8, 30], [48, 10, 24], [78, 14, 34]] as const) { block(pl, [[x - 6, y], [x - 5, y - h * 0.8], [x + 1, y - h], [x + 6, y - h * 0.7], [x + 7, y]], S, { dense: 1.8, seed: x }); pl.strokes([[x, y + 1, x + Math.sign(x) * 26, y + 5, 3, 0.4]]); }
+  return ripples(pl, 0, 24, 120, 2, 4, 9);
+}
+
+const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown, lightsands, skychain, mistsea, morningland, undercity };
 const cache = new Map<RegionId, Plate>();
 /** Zeichnung einer Region; einmal berechnet, dann wiederverwendet. */
 export function vignette(id: RegionId): Plate { let p = cache.get(id); if (!p) cache.set(id, (p = DRAW[id]())); return p; }

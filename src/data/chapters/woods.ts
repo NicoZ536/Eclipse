@@ -51,7 +51,7 @@ export const woods: ChapterDef = {
   },
   pool: [
     {
-      id: 'woods_letters', kind: 'traces', name: 'Der verlorene Postsack', what: 'Briefe', sites: ['w_heimweg', 'w_moor'],
+      id: 'woods_letters', kind: 'traces', by: 'corvin', name: 'Der verlorene Postsack', what: 'Briefe', sites: ['w_heimweg', 'w_moor'],
       why: 'Ein Bote hat auf der Flucht drei Briefe an den Hof verloren. Einer ist für Corvin, und er fragt jeden Tag danach.',
       mark: { look: 'crate', prompt: 'Nach Briefen suchen', hold: 1.2 },
       goal: 'Sucht die verlorenen Briefe', found: ['Der erste Brief! Er ist an Brannoc.', 'Der zweite ist an Maera. Hinter euch knackt es!', 'Der dritte ist an Corvin. Jemand hat euch beobachtet!'],

@@ -5,7 +5,7 @@
 import type { Actor, Gate, LevelMap } from '../../contracts/sim';
 import type { World } from '../World';
 import { resolveAt } from '../movement';
-import { allBodies, bodiesNear, bodyDist, lintelsOf, type Body } from '../colliders';
+import { allBodies, bodiesNear, bodyDist, lintelsOf, looseKey, looseOf, type Body } from '../colliders';
 import { hypot } from '../../core/math';
 
 const INF = 65535;
@@ -55,7 +55,7 @@ export class Nav {
   private jamMid: Uint8Array;
   /** freieste Stelle der Zelle für mittlere Körper: 0 = Mitte, sonst Richtung DX/DZ[n - 1] */
   private spot: Uint8Array; private spotSlim: Uint8Array;
-  /** Tore, wie sie beim letzten Abgleich standen (1 = zu) */ private shut: number[] = []; private version = 0;
+  /** Tore, wie sie beim letzten Abgleich standen (1 = zu) */ private shut: number[] = []; /** ebenso die vergänglichen Körper */ private stood = ''; private version = 0;
   private fields: Field[] = []; /** Fächer der Ausbreitung; gezählt statt gekürzt, sonst gäben sie ihren Speicher bei jedem Feld wieder ab */ private buckets: number[][] = Array.from({ length: 16 }, () => []); private fill = new Int32Array(16);
   /** 1 = Zelle unter einem niedrigen Bogen: für große Körper zu */ private low: Uint8Array;
   private gates: Gate[] = []; /** Zwischenspeicher eines Flussfelds */ private pass: Uint8Array;
@@ -124,10 +124,11 @@ export class Nav {
   sync(w: World) {
     if (this.tick === w.state.tick) return;
     this.tick = w.state.tick; this.built = 0; this.gates = w.state.gates;
-    const { gates, shut } = this; let same = shut.length === gates.length; for (let i = 0; i < gates.length; i++) { const v = +gates[i]!.closed; if (shut[i] !== v) { same = false; shut[i] = v; } } shut.length = gates.length;
+    const { gates, shut } = this; let same = shut.length === gates.length; for (let i = 0; i < gates.length; i++) { const v = +gates[i]!.closed; if (shut[i] !== v) { same = false; shut[i] = v; } } shut.length = gates.length; const stood = looseKey(this.map); if (stood !== this.stood) { same = false; this.stood = stood; }
     if (this.version && same) return;
     this.version++;
     this.clear.set(this.base); this.wide.set(this.baseWide); this.slim.set(this.baseSlim); for (const g of w.state.gates) if (g.closed) this.addGate(g);
+    for (const b of looseOf(this.map)) for (const out of [this.clear, this.wide, this.slim]) this.carve(out, b.x, b.z, b.r + 2, (x, z) => bodyDist(b, x, z));
   }
   private addGate(g: Gate) {
     const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), half = g.len / 2;

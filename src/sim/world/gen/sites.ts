@@ -27,8 +27,8 @@ function cut(base: Layout, o: Cut): Layout {
   const links = base.links.split(' ').filter((l) => keep.includes(l[0]!) && keep.includes(l[2]!)).map((l) => (l[1] === '~' && (l[0] === o.start || l[2] === o.start) ? `${l[0]}-${l[2]}` : l)).join(' ');
   return { name: base.name, w: Math.ceil(w), h: Math.ceil(h), nodes, links, start: o.start, end: marks[marks.length - 1] ?? 'X' };
 }
-const from = (region: Site['region'], map: string) => LAYOUTS[region].find((l) => l.name === map)!;
-const site = (id: string, region: Site['region'], map: string, place: string, o: Cut): Site => ({ id, region, map, place, marks: o.marks?.split(' ') ?? [], end: o.end ?? o.start, layout: cut(from(region, map), o) });
+const from = (region: Exclude<Site['region'], 'mistsea'>, map: string) => LAYOUTS[region].find((l) => l.name === map)!;
+const site = (id: string, region: Exclude<Site['region'], 'mistsea'>, map: string, place: string, o: Cut): Site => ({ id, region, map, place, marks: o.marks?.split(' ') ?? [], end: o.end ?? o.start, layout: cut(from(region, map), o) });
 const road = (id: string, start: PlaceId, end: PlaceId, marks: PlaceId[]): Site => ({ id, region: 'woods', map: 'Alte Straße', place: 'Die alte Straße', marks, end, road: start });
 
 export const SITES: Site[] = [

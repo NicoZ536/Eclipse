@@ -54,6 +54,8 @@ export class CameraRig {
       if (mw > 0) { const x = mx / mw, z = mz / mw, d = Math.hypot(x, z), k = (Math.min(5.5, d * 0.5) * Math.min(1, mw)) / Math.max(d, 0.01); tx += x * k; tz += z * k; }
       // Läuft der Boss durch den Helden hindurch, schlägt die Zugrichtung um: nah am Helden wirkt der Regler darum nur anteilig
       if (boss) { this.frameBoss(boss, a, s.alpha, dt); const d = this.pos(boss, s.alpha, b).distanceTo(a); leap = b.distanceTo(this.foe) > 2.5; this.foe.copy(b); const w = 1 - smoothstep((d - 17) / 9), k = (Math.min(4, d * 0.32) * w + this.lift * 3.4 * Math.min(1, d / 5)) / Math.max(d, 0.01); tx += (b.x - a.x) * k; tz += (b.y - a.y) * k; wide = Math.max(wide, (0.2 + clamp((d - 8) / 16, 0, 1) * 0.14) * w) + this.lift * 0.54; } else this.lift = damp(this.lift, 0, 1.5, dt);
+      // Leuchtturm: Wer sich seinem Fuß nähert, sieht ihn aufragen; im Kampf gibt der Boss den Ausschnitt vor
+      const t = s.map?.tower; if (t) { const x = t.x - a.x, z = t.z - a.y, d = Math.hypot(x, z), k = (1 - smoothstep((d - 13) / 13)) * (boss ? 0.45 : 1); if (k > 0) { tx += (x / Math.max(d, 1)) * 5.5 * k; tz += (z / Math.max(d, 1)) * 5.5 * k; wide = Math.max(wide, 0.46 * k); } }
       this.look.x = damp(this.look.x, clamp(me.vx * sp, -1.6, 1.6), 2.4, dt); this.look.y = damp(this.look.y, clamp(me.vz * sp, -1.6, 1.6), 2.4, dt); this.hold(b.set(tx - a.x, tz - a.y), this.away(wide));
       // Der Zug gilt sofort, sonst schwänge das Bild nach jeder eigenen Rolle zurück. Nur was bei einem Ereignis springt (einer fällt oder stößt dazu, der Boss
       // erscheint, versetzt sich oder stirbt, die Sicht wechselt nach dem eigenen Tod), bleibt als Rest stehen und klingt aus
