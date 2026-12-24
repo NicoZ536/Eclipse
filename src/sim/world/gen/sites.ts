@@ -111,6 +111,16 @@ export const SITES: Site[] = [
   site('f_edda_1', 'frostcrown', 'Kehren', 'Der Schlittenhof', { keep: 'S A C H I J M N X', start: 'S' }),
   site('f_edda_2', 'frostcrown', 'Zwinger', 'Der Schlittenhof', { keep: 'S A C K F M G N X', start: 'S' }),
   site('f_edda_3', 'frostcrown', 'Talseite', 'Der Schlittenhof', { keep: 'S A H I J O N X', start: 'S' }),
+  site('u_weber', 'undercity', 'Kellerviertel', 'Unter der Weberstraße', { keep: 'S A B C D E F G H I', start: 'S', marks: 'D C H', end: 'A' }),
+  site('u_brunnen', 'undercity', 'Kellerviertel', 'Am Brunnenplatz', { keep: 'H M N X O G D J L K', start: 'H', marks: 'O J X', end: 'M', slots: { X: 'key' } }),
+  site('u_ring', 'undercity', 'Ringgang', 'Im vorderen Ringgang', { keep: 'S A B C D E F G H N O', start: 'S', marks: 'D H E', end: 'A' }),
+  site('u_rats', 'undercity', 'Ringgang', 'Unter dem Rathaus', { keep: 'I E O G N H J L K M X', start: 'I', marks: 'E H X', end: 'M', slots: { X: 'key' } }),
+  site('u_stollen', 'undercity', 'Alte Stollen', 'In den oberen Stollen', { keep: 'S A B C D F G H I J M', start: 'S', marks: 'C J F', end: 'A' }),
+  site('u_graeber', 'undercity', 'Alte Stollen', 'Am Gräberfriedhof', { keep: 'J M L K G F N O P X', start: 'J', marks: 'M F X', end: 'L', slots: { X: 'key' } }),
+  // Der Weg zu Osric
+  site('u_osric_1', 'undercity', 'Kellerviertel', 'Die große Kellertür', { keep: 'S A D J K L O G X', start: 'S' }),
+  site('u_osric_2', 'undercity', 'Ringgang', 'Die große Kellertür', { keep: 'S B E I M K O G X', start: 'S' }),
+  site('u_osric_3', 'undercity', 'Alte Stollen', 'Die große Kellertür', { keep: 'S A C D E F N O X', start: 'S' }),
 ];
 const byId = new Map(SITES.map((s) => [s.id, s]));
 export const siteOf = (id: string): Site | undefined => byId.get(id);

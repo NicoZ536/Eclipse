@@ -3,9 +3,10 @@ import type { RegionId } from '../../contracts/ids';
 import type { ChapterDef, QuestText } from './types';
 import { ashlands } from './ashlands';
 import { citadel } from './citadel';
-import { FROST_READY } from '../stages';
+import { FROST_READY, UNDERCITY_READY } from '../stages';
 import { frostcrown } from './frostcrown';
 import { sanctum } from './sanctum';
+import { undercity } from './undercity';
 import { valtheris } from './valtheris';
 import { woods } from './woods';
 
@@ -16,6 +17,7 @@ export const CHAPTERS: Partial<Record<RegionId, ChapterDef>> = {
   ashlands, citadel,
   // Nach dem Ende: jedes nur mit seiner Etappe
   ...(FROST_READY ? { frostcrown } : {}),
+  ...(UNDERCITY_READY ? { undercity } : {}),
 };
 /** Alle Aufträge eines Kapitels: Schritte, Boss, freie Aufträge, Rückwege in frühere Gebiete und der Wunsch */
 export const questsOf = (c: ChapterDef): QuestText[] => [...c.stages.map((s) => s.story), c.boss, ...c.pool, ...(c.back ?? []), ...(c.wish ? [c.wish.quest] : [])];

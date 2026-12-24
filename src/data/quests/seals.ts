@@ -20,7 +20,7 @@ export const SEAL_OF: Record<string, string> = {
   valtheris_seals: 'des # Torsiegels', valtheris_banners: 'des # Banners', valtheris_knights: 'der # Gruft',
   sanctum_bells: 'der # Glocke', sanctum_altars: 'des # Altars', sanctum_crystals: 'des # Kristalls',
   ash_links: 'des # Kettenglieds', ash_arsenal: 'des # Waffenständers', ash_vents: 'des # Schlots', ash_urns: 'der # Urne',
-  frost_pass: 'des # Schneewalls',
+  frost_pass: 'des # Schneewalls', cellar_crier: 'des # Aushangs', cellar_bats: 'der # Glocke',
   cit_anchors: 'des # Bolzens', cit_crystals: 'des # Kristalls', cit_poison: 'des # Giftkrugs', cit_altars: 'des # Altars',
 };
 const NTH = ['ersten', 'zweiten', 'dritten'];

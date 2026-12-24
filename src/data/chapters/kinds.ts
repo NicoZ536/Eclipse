@@ -16,6 +16,7 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   salvage: { name: 'Bergung', icon: 'chestbox', how: 'Tragt drei Lasten einzeln zum Karren und wehrt dort den letzten Angriff ab.', gift: 'region' },
   dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren. Wer bleibt, bekommt mehr Lohn und stärkere Gegner.', gift: 'find' },
   sled: { name: 'Schlittenzug', icon: 'cold', how: 'Zieht einen Schlitten mit Ofen durch den Schnee und schaufelt drei Wehen weg. Nur neben ihm ist es warm.', gift: 'gold' },
+  bell: { name: 'Der Glocke nach', icon: 'sp_soulbell', how: 'Führt blinde Leute mit einer Handglocke durch die Unterstadt. Sie folgen nur dem Klang, aber die Gegner hören ihn auch.', gift: 'region' },
   boss: { name: 'Bosskampf', icon: 'crown', how: 'Geht zum Boss des Gebiets und besiegt ihn.', gift: null },
 };
 /** Name der Art auf der Karte: Nicht jeder Auftrag dieser Art hat ein Feuer. */
@@ -27,6 +28,7 @@ export function howOf(kind: QuestKind, text: Partial<Pick<QuestText, 'goal' | 't
   if (kind === 'traces' && goal) return `${goal}. Es sind drei Stellen, und an der letzten wartet ein Hinterhalt.`;
   if (kind === 'seals' && goal) return `${goal}. Dafür besiegt ihr an drei Orten die Wächter, dann entkommt ihr zum Portal.`;
   if (kind === 'sled' && goal) return `${goal}. Nehmt das Seil und schaufelt drei Schneewehen weg. Warm ist es nur neben dem Ofen auf dem Schlitten.`;
+  if (kind === 'bell' && goal) return `${goal}. Wer die Handglocke trägt, läutet beim Laufen. Die Leute folgen dem Klang, aber die Gegner hören ihn auch. Holt drei Gruppen ab und bringt alle zum Portal.`;
   // Nicht überall wird ein Feuer gehalten: Am Tor der Zitadelle ist es ein Schloss, auf dem Marktplatz ein Portal.
   if (kind === 'hold' && goal && text?.keep && !text.keep.fire) return `${goal}. ${text.then ?? 'Haltet durch'}. Es kommen sechs Angriffe. Mit dem Vorrat daneben macht ihr ${text.keep.name.replace(/^D/, 'd')} wieder stark.`;
   return QUEST_KIND[kind].how;

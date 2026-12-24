@@ -201,6 +201,16 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub' | /** eigener Kartenbau, si
       },
       links: 'S-A S-B A-D B-E D-H E-I H-L I-M L-X M-X A~C C~D B~F F~E G~A G~B D~N N~G N~H E~O O~G O~I H~J J~L I~K K~M M?Q',
     },
+    {
+      // Nur für Aufträge: von oben her durch die Stollen, die die Leute selbst gegraben haben. Links der lange Weg an den Gräbern vorbei, rechts der kurze unter dem Rathaus
+      name: 'Alte Stollen', w: 214, h: 214, quest: true,
+      nodes: {
+        S: ['start', 30, 30, 10], A: ['fight', 74, 34, 12], B: ['side', 114, 22, 8.5], C: ['fight', 120, 60, 12], D: ['key', 168, 42, 13], E: ['side', 190, 82, 8.5], F: ['fight', 158, 98, 12], G: ['camp', 114, 104, 9],
+        H: ['fight', 66, 80, 12], I: ['side', 26, 78, 8.5], J: ['key', 36, 124, 13], K: ['side', 24, 166, 8.5], L: ['fight', 62, 170, 12], M: ['fight', 84, 130, 12], N: ['side', 152, 136, 8.5], O: ['fight', 186, 154, 12],
+        P: ['side', 102, 190, 8.5], X: ['boss', 138, 172, 17], Q: ['secret', 190, 194, 6.5],
+      },
+      links: 'S-A A-C C-D D-F F-O O-X A-H H-J J-L L-X A~B B~C C~G G~H G~M F~G S~I I~J M~J M~L D~E E~F F~N N~O K~J K~L L~P P~X O?Q',
+    },
   ],
   frostcrown: [
     {
