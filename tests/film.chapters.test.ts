@@ -5,7 +5,7 @@ import type { FilmApi, FilmCast, FilmEnd, FilmId, FilmPlay } from '../src/contra
 import type { RegionId } from '../src/contracts/ids';
 import { usePace } from '../src/data/pace';
 import { CHAPTERS } from '../src/data/chapters';
-import { SCRIPTS } from '../src/film/script';
+import { cutAt, SCRIPTS } from '../src/film/script';
 import { newProfile } from '../src/meta/profile';
 import { createSaveStore } from '../src/meta/save';
 import { buildSetup } from '../src/meta/setup';
@@ -65,6 +65,9 @@ describe('im Raum', () => {
 });
 describe('Drehbuch der Kapitelfilme', () => {
   const close = (['k_woods', 'k_valtheris', 'k_sanctum', 'k_ashlands'] as const).map((k) => SCRIPTS[k]);
-  it('hält die verabredeten Längen und braucht keine Stimme', () => { for (const s of close) { expect(s.dur).toBeGreaterThanOrEqual(15); expect(s.dur).toBeLessThanOrEqual(25); } expect(SCRIPTS.k_citadel.dur).toBeGreaterThanOrEqual(45); expect(SCRIPTS.k_citadel.dur).toBeLessThanOrEqual(70); for (const s of [...close, SCRIPTS.k_citadel]) expect(s.voice).toEqual([]); });
+  it('hält die verabredeten Längen', () => { for (const s of close) { expect(s.dur).toBeGreaterThanOrEqual(20); expect(s.dur).toBeLessThanOrEqual(28); } expect(SCRIPTS.k_citadel.dur).toBeGreaterThanOrEqual(45); expect(SCRIPTS.k_citadel.dur).toBeLessThanOrEqual(75); });
+  it('Reesa spricht jeden Satz selbst: keine Zeile ohne Stimme, keine über einen Ortswechsel oder den Haltepunkt hinaus', () => {
+    for (const s of [...close, SCRIPTS.k_citadel]) { expect(s.voice.length).toBeGreaterThanOrEqual(3); for (const c of s.captions) { expect(s.voice.some((v) => c.from < v.at + v.dur && c.to > v.at), c.text).toBe(true); expect(c.text).not.toMatch(/Reesa/); } for (const v of s.voice) { expect(cutAt(s, v.at).set, v.name).toBe(cutAt(s, v.at + v.dur).set); expect(v.at + v.dur, v.name).toBeLessThan(s.hold); } }
+  });
   it('jeder Satz steht so im Bauplan', async () => { const { readFileSync } = await import('node:fs'), plan = readFileSync(new URL('../docs/KAPITELFILME.md', import.meta.url), 'utf8').replace(/\s+/g, ' '); for (const s of [...close, SCRIPTS.k_citadel]) for (const c of s.captions) expect(plan, c.text).toContain(c.text); });
 });

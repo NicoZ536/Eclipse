@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FilmCast, FilmId, FilmTone } from '../src/contracts/film';
 import { createFilm } from '../src/app/film';
-import { FILM_FILES, plan } from '../src/audio/film';
+import { FILM_FILES, plan, voiceFile } from '../src/audio/film';
 import { MANIFEST } from '../src/audio/manifest';
 import { cameraAt, gameView, shakeAt } from '../src/film/camera';
 import { FilmClock, theDeck } from '../src/film/deck';
@@ -11,6 +11,8 @@ import { barsAt, barsFor } from '../src/film/frame';
 import { camOf, captionAt, cutAt, SCRIPTS, veilAt } from '../src/film/script';
 import { HOLD, SkipHold } from '../src/film/skip';
 import type { FilmScreen, FilmScreenOpts } from '../src/ui/film';
+import type { SettingsSave } from '../src/contracts/meta';
+import { defaultSettings } from '../src/meta/profile';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), both = Object.values(SCRIPTS), flat = (s: string) => s.replace(/\s+/g, ' ').trim();
 const cast: FilmCast = { hero: { classId: 'guardian', look: {} as never }, mate: null };
@@ -28,7 +30,7 @@ describe('Drehbuch', () => {
     for (const s of both) { let last = 0; for (const c of s.captions) { expect(c.from).toBeGreaterThanOrEqual(last); last = c.to; expect(c.text.length / (c.to - c.from), c.text).toBeLessThan(20); expect(captionAt(s, (c.from + c.to) / 2)).toBe(c.text); } for (const v of s.voice) for (const k of [0.1, 0.5, 0.95]) expect(captionAt(s, v.at + v.dur * k), v.name).not.toBe(''); for (let i = 1; i < s.voice.length; i++) expect(s.voice[i]!.at).toBeGreaterThan(s.voice[i - 1]!.at + s.voice[i - 1]!.dur); }
   });
   it('jede Aufnahme liegt bereit, jeder Klangname gibt es', () => {
-    for (const f of FILM_FILES) expect(statSync(`${root}public/audio/${f}`).size, f).toBeGreaterThan(8000); expect(FILM_FILES).toHaveLength(12);
+    expect(FILM_FILES).toHaveLength(36); expect(new Set(FILM_FILES).size).toBe(36); /* 56 kbit/s: Die Dateigröße verrät die Länge */ for (const s of both) for (const v of s.voice) expect(Math.abs(statSync(`${root}public/audio/${voiceFile(v.name)}`).size / 7000 - v.dur), v.name).toBeLessThan(0.2);
     for (const s of both) { for (const c of s.cues) expect(MANIFEST.sfx[c.snd], c.snd).toBeTruthy(); for (const m of s.score) expect(MANIFEST.music[m.track], m.track).toBeTruthy(); for (const b of s.beds) expect(MANIFEST.sfx[b.snd] ?? MANIFEST.ambience[b.snd.slice(4)], b.snd).toBeTruthy(); expect(plan(s).length).toBeGreaterThanOrEqual(s.voice.length + s.cues.length); }
   });
 });
@@ -52,12 +54,12 @@ describe('Überspringen', () => {
 
 describe('Ablauf', () => {
   beforeEach(() => { vi.useFakeTimers(); }); afterEach(() => { vi.useRealTimers(); theDeck.now = null; });
-  function set(o: { stage?: 'ready' | 'failed' | 'building'; tone?: Partial<FilmTone>; broken?: boolean } = {}) {
+  function set(o: { stage?: 'ready' | 'failed' | 'building'; tone?: Partial<FilmTone>; broken?: boolean; settings?: SettingsSave } = {}) {
     const calls: string[] = [], tone: FilmTone = { prepare: () => {}, ready: true, start: () => { calls.push('ton'); }, time: () => null, seek: () => {}, stop: () => { calls.push('ton aus'); }, ...o.tone }; let opts: FilmScreenOpts | null = null, open = false, t = 0;
     const screen: FilmScreen = { open: (x) => { opts = x; open = true; }, frame: () => {}, melt: () => { calls.push('Schlussbild'); }, close: () => { open = false; }, leave: () => { open = false; } };
-    const film = createFilm({ render: { setBackdrop: () => { if (o.broken) throw new Error('kein WebGL'); if (theDeck.now) theDeck.now.stage = o.stage ?? 'ready'; } }, audio: { film: () => tone, unlock() {} }, root: null as never, settings: () => null, screen, now: () => t * 1000 });
+    const film = createFilm({ render: { setBackdrop: () => { if (o.broken) throw new Error('kein WebGL'); if (theDeck.now) theDeck.now.stage = o.stage ?? 'ready'; } }, audio: { film: () => tone, unlock() {} }, root: null as never, settings: () => o.settings ?? null, screen, now: () => t * 1000 });
     /** `draw`: Es kommen Bilder; sonst nur der Wächter */ const run = async (s: number, draw = true) => { for (let i = 0; i < s * 20; i++) { t += 0.05; if (draw) theDeck.now?.onFrame(0.05); await vi.advanceTimersByTimeAsync(50); } };
-    return { film, run, calls, skip: () => opts!.onSkip(), get open() { return open; } };
+    return { film, run, calls, skip: () => opts!.onSkip(), get words() { return opts!.subtitles(); }, get open() { return open; } };
   }
   const go = (id: FilmId = 'laterne') => { const s = set(); let end = ''; const over = vi.fn(); void s.film.play(id, cast, { handover: over }).then((e) => { end = e; }); return { s, over, get end() { return end; } }; };
   it('läuft durch, übergibt einmal und räumt auf', async () => { const g = go(); expect(g.s.film.playing).toBe('laterne'); await g.s.run(SCRIPTS.laterne.dur + 1); expect(g.end).toBe('done'); expect(g.over).toHaveBeenCalledTimes(1); expect(g.s.film.playing).toBeNull(); expect(theDeck.now).toBeNull(); expect(g.s.open).toBe(false); expect(g.s.calls).toEqual(['ton', 'ton aus']); expect(vi.getTimerCount()).toBe(0); });
@@ -77,5 +79,10 @@ describe('Ablauf', () => {
   });
   it('bleiben die Bilder aus, geht es mit Ton und Text allein zu Ende', async () => { const g = go(); await g.s.run(1); await g.s.run(24, false); expect(g.end).toBe('done'); });
   it('lädt der Ton nicht, beginnt der Film trotzdem', async () => { const s = set({ tone: { ready: false } }); void s.film.play('laterne', cast); await s.run(5); expect(theDeck.now!.clock.t).toBeGreaterThan(1); s.film.stop(); });
+  it('Untertitel folgen der Einstellung; ist die Stimme nicht zu hören, stehen sie trotzdem da', () => {
+    const words = (over: Partial<SettingsSave>, tone: Partial<FilmTone> = {}) => { const s = set({ settings: { ...defaultSettings(), subtitles: false, ...over }, tone: { audible: true, ...tone } }); void s.film.play('k_woods', cast); const on = s.words; s.film.stop(); return on; };
+    expect(words({})).toBe(false); expect(words({ subtitles: true })).toBe(true); expect(words({ muted: true })).toBe(true); expect(words({ volume: { master: 1, music: 1, sfx: 1, voice: 0 } })).toBe(true); expect(words({ volume: { master: 0, music: 1, sfx: 1, voice: 1 } })).toBe(true); expect(words({}, { audible: false })).toBe(true);
+    expect(words({}, { audible: undefined, time: () => null })).toBe(true); expect(words({}, { audible: undefined, time: () => 3 })).toBe(false);
+  });
   it('ein zweiter Film beendet den ersten', async () => { const s = set(); const ends: string[] = []; void s.film.play('kette', cast).then((e) => ends.push(e)); await s.run(1); void s.film.play('laterne', cast).then((e) => ends.push(e)); await s.run(0.2); expect(ends).toEqual(['skipped']); expect(s.film.playing).toBe('laterne'); s.film.stop(); });
 });
