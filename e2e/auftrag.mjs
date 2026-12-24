@@ -1,6 +1,7 @@
 /**
  * Entwicklerwerkzeug: Bilder der Zielorte eines Auftrags im echten Spiel, je Schauplatz und Ziel eines.
- * node e2e/auftrag.mjs <ordner> ash_sled,ash_links [--mark 0] [--sites a_haus] [--size 1280x720] [--used (Ziel schon benutzt)] [--act (Bergen: am Karren; Halten: Verteidigung läuft; Dunkle Stunde: Riss wird geschlossen)] [--cls guardian]
+ * node e2e/auftrag.mjs <ordner> ash_sled,ash_links [--mark 0] [--sites a_haus] [--size 1280x720] [--used (Ziel schon benutzt)] [--act (Bergen: am Karren; Halten: Verteidigung läuft; Dunkle Stunde: Riss wird geschlossen)]  [--cls guardian] [--raeume (jeder Raum einmal, dazu die Wegmitten)]
+ * Aufträge aus Etappen: VITE_ETAPPEN=alle davor setzen.
  */
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
@@ -13,7 +14,7 @@ const errors = [];
 for (const id of a[1].split(',')) for (const site of opt('sites', questText(id).sites.join(',')).split(',')) {
   const t = questText(id), page = await browser.newPage({ viewport: { width, height } }); page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?kapitel`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 });
-  await page.evaluate(([region, quest, cls]) => { const app = window.__app; app.createCharacter('Test', cls); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; app.questOf = () => quest; app.startExpedition(region, 'wanderer'); }, [siteOf(site).region, { id, kind: t.kind, step: 'free', stage: 0, level: 1, site, ...(t.foe ? { foe: t.foe } : {}) }, opt('cls', 'guardian')]);
+  await page.evaluate(([region, quest, cls]) => { const app = window.__app; app.createCharacter('Test', cls); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', region]; for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart']) { app.profile.story.bosses[b] = 'wanderer'; app.profile.story.flags[`boss_${b}`] = 1; } app.questOf = () => quest; app.startExpedition(region, 'wanderer'); }, [siteOf(site).region, { id, kind: t.kind, step: 'free', stage: 0, level: 1, site, ...(t.foe ? { foe: t.foe } : {}) }, opt('cls', 'guardian')]);
   await page.waitForFunction(() => window.__app.session?.world?.state.run.quest && window.__app.screen === 'game', null, { timeout: 60000 });
   for (const n of only === 'keins' ? [] : only === '' ? [0, 1, 2] : only.split(',').map(Number)) {
     await page.evaluate(([n, used]) => {
@@ -21,6 +22,10 @@ for (const id of a[1].split(',')) for (const site of opt('sites', questText(id).
       for (const p of w.heroes) { const s = w.freeSpot(m.x + 0.6, m.z + 2.6, 0.5); p.x = p.px = s.x; p.z = p.pz = s.z; } if (used) { const i = w.state.interactables.find((o) => o.kind === 'quest' && o.data.n === n); if (i) i.state = 2; }
     }, [n, used]);
     await page.waitForTimeout(+opt('wait', '3') * 1000); await page.screenshot({ path: `${a[0]}/${id}-${site}-${n}${used ? '-benutzt' : ''}_${width}.png` });
+  }
+  if (a.includes('--raeume')) for (const k of await page.evaluate(() => { const w = window.__app.session.world; w.state.run.quest.complete = true; for (const p of w.heroes) { p.stats.maxHp = p.hp = 1e6; } for (const g of w.state.gates) g.closed = false; return w.map.rooms.map((r) => r.id); })) {
+    const name = await page.evaluate((k) => { const w = window.__app.session.world, r = w.map.rooms.find((q) => q.id === k); for (const q of w.map.rooms) (w.mem.spawned ??= {})[q.id] = true; for (const e of [...w.state.actors]) if (e.team === 'foes') w.removeActor(e.id); for (const p of w.heroes) { const s = w.freeSpot(r.x + 0.6, r.z + 1.6, 0.5); p.x = p.px = s.x; p.z = p.pz = s.z; } return r.name; }, k);
+    await page.waitForTimeout(+opt('wait', '3') * 1000); await page.screenshot({ path: `${a[0]}/${id}-raum${k}-${name.replace(/[^\p{L}]+/gu, '_')}_${width}.png` });
   }
   if (act) {
     const n = await page.evaluate((kind) => {

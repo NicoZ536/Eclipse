@@ -55,9 +55,15 @@ export const frostcrown: ChapterDef = {
       level: 28, name: 'Der letzte Anstieg',
       perk: { icon: 'potion', name: 'Reesas Suppe', text: 'Du nimmst in die Frostkrone einen Trank mehr mit.' },
       story: {
-        id: 'frost_sled', kind: 'sled', by: 'brannoc', name: 'Der Schlitten kommt an', what: 'Schneewehen', sites: ['f_tal', 'f_burg'],
+        id: 'frost_sled', kind: 'sled', by: 'brannoc', name: 'Der Schlitten kommt an', what: 'Schneewehen', sites: ['q_frost_sled'],
+        beats: ['falling', 'winch', 'duel'],
+        acts: [
+          { call: 'Über euch bricht der Schnee ab! Bleibt in Bewegung und lockt die Verlorenen darunter.', line: 'Weicht dem Schnee aus' },
+          { mode: 'gate', call: 'Das Falltor ist zu. Dreht die Kurbel, dann geht es auf!', line: 'Beschützt die Kurbel', done: 'Das Falltor ist oben. Der Schlitten passt gerade so durch.' },
+          { name: 'Der alte Kutschermeister', mode: 'charge', call: 'Der alte Kutschermeister! Er stürmt immer geradeaus. Lockt ihn gegen eine Wand!', done: 'Der Kutschermeister zieht den Hut. Der Weg gehört euch.' },
+        ],
         why: 'Edda wartet seit hundert Jahren auf einen Schlitten. Also bringt ihr einen: Linns kleinen, mit ihren Sachen und einem Ofen darauf.',
-        cart: { look: 'sled', to: 'Zieht den Schlitten zur Schneewehe' },
+        cart: { look: 'sled', to: 'Zieht den Schlitten zur Schneewehe', home: 'Zieht den Schlitten vor das Hoftor' },
         goal: 'Bringt Linns Schlitten hinauf', found: ['Die erste Wehe ist weg. Weiter oben singt jemand ganz leise.', 'Die zweite Wehe ist weg. Das ist ein Wiegenlied!', 'Der Weg zum Schlittenhof ist frei! Das Singen hat aufgehört.'],
         then: 'Beschützt den Schlitten', won: 'Linns Schlitten ist angekommen. Oben im Hof geht eine Laterne an.',
       },

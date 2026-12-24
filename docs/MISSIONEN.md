@@ -81,6 +81,17 @@ Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additi
 | V8 Nichts ineinander | `claude/eclipse-v8-freiraum` | `gen/{canvas,stage,populate,validate}.ts`, Prüfung über alle Karten |
 | V9 Prüfung | `claude/eclipse-v9-pruefung` | `tests/missions.*`, Bots, Spielzeit, Durchspielen als Neuling und zu zweit |
 
+### Frostkrone (Etappe 1)
+| Paket | Aufträge | Dateien |
+|---|---|---|
+| J | `frost_sled`, `frost_soup`, `frost_edda` | `regions/frostcrown_sled.ts`, `regions/frostcrown_kit.ts`, `data/quests/sled.ts`, `quests/moments/frostcrown.ts` |
+| V7 | `frost_flags`, `frost_pass`, `frost_gate`, `frost_things`, Rückwege `frost_resin` (Wälder), `frost_stones` (Aschelande) | `regions/frostcrown_story.ts`, `quests/moments/frostcrown_story.ts` |
+| V6 | `frost_heralds`, `frost_shovels`, `frost_ice`, `frost_bells`, `frost_giant`, `frost_dark`, Wunsch `frost_guestbook` | `regions/frostcrown_free.ts`, `quests/moments/frostcrown_free.ts` |
+
+- Grundriss in `gen/sections/frostcrown.ts` unter der passenden Überschrift, Räume unter derselben Kennung in der eigenen Datei (`FrostLook` aus `frostcrown_kit.ts`), im Auftrag `sites`, `beats`, `acts`. Vorlage: `frost_sled`.
+- Der Pass steigt nach hinten an, die Burg steht oben. Jeder Raum bekommt von selbst eine Feuerschale (`fires` ändert die Zahl): Zwischen zwei Schalen höchstens 45 m, sonst friert man unterwegs ein.
+- Alles davor mit `VITE_ETAPPEN=1`. Prüfen: `npx vitest run tests/missions.shape.test.ts tests/world.overlap`, Bogen `node e2e/missionen.mjs bogen.png --region frostcrown`, Bilder jedes Raums `node e2e/auftrag.mjs <ordner> <auftrag> --mark keins --raeume`.
+
 Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die eigenen Einträge ändern. Die Liste unten ergänzt jedes Gebiet nur in seinem Abschnitt.
 
 ## Aufträge und ihr eigener Höhepunkt
@@ -208,6 +219,8 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `cit_preacher`: Der Nachtprediger redet so lange, dass seine eigenen Zuhörer mitten im Kampf einschlafen.
 - `cit_prowler`: In seinem Versteck brennen Corvins gestohlene Laternen. In ihrem Licht findet der Schleicher keinen Schatten mehr.
 - `cit_lanterns`: Brennt eine Laterne, läuft das Licht von selbst den Gang entlang bis zum nächsten Ziel, eine Laterne nach der anderen.
+### Frostkrone (Etappe 1)
+- `frost_sled`: Auf dem letzten Stück legt sich der Sturm, und die Laternen am Weg gehen vor dem Schlitten eine nach der anderen von selbst an.
 
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:

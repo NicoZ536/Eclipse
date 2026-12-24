@@ -32,7 +32,7 @@ const map = (q: QuestSpec) => siteOf(q.site)!.map;
 describe('Kapitel Frostkrone', () => {
   it('hat fünf Abschnitte, 17 Läufe, 16 Aufträge und passt zwischen Zitadelle und Wüste', () => {
     expect(ch.stages).toHaveLength(5); expect(chapterRuns('frostcrown')).toBe(17); expect(all).toHaveLength(16); const l = [...ch.stages.map((s) => s.level), ch.bossLevel]; l.slice(1).forEach((x, i) => expect(x).toBeGreaterThanOrEqual(l[i]!)); expect(l[0]).toBe(CHAPTERS.citadel!.bossLevel); expect(l.at(-1)).toBeLessThan(LIGHT.level); expect(l).toContain(FROST.level);
-    for (const q of all) { expect(new Set(q.sites.map((s) => siteOf(s)!.map)).size, q.id).toBeGreaterThanOrEqual(2); for (const s of q.sites) expect(siteOf(s)!.region === 'frostcrown', `${q.id} ${s}`).toBe(!ch.back!.includes(q)); expect(q.why.length, q.id).toBeLessThanOrEqual(150); if (q.foe) expect(NAMED[q.foe]?.name, q.id).toBeTruthy(); }
+    for (const q of all) { expect(new Set(q.sites.map((s) => siteOf(s)!.map)).size, q.id).toBeGreaterThanOrEqual(siteOf(`q_${q.id}`) ? 1 : 2); for (const s of q.sites) expect(siteOf(s)!.region === 'frostcrown', `${q.id} ${s}`).toBe(!ch.back!.includes(q)); expect(q.why.length, q.id).toBeLessThanOrEqual(150); if (q.foe) expect(NAMED[q.foe]?.name, q.id).toBeTruthy(); }
     for (const k of ['id', 'name', 'why', 'won'] as const) expect(new Set(all.map((q) => q[k])).size, k).toBe(16); expect(new Set(all.map((q) => q.kind)).size, 'alle Arten kommen vor').toBe(10); for (const s of ch.stages) expect(s.perk!.text).toMatch(/Frostkrone/);
     const used = new Set(Object.entries(CHAPTERS).flatMap(([r, c]) => (r === 'frostcrown' ? [] : questsOf(c!).map((q) => q.kind)))); expect(used.has('sled'), 'den Schlitten gibt es nur hier').toBe(false);
   });

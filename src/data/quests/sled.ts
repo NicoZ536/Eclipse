@@ -1,16 +1,18 @@
 /**
  * Schlittenzug: Ein Schlitten mit einem kleinen Ofen muss an drei Schneewehen vorbei. Einer nimmt das Seil und geht voran; zuschlagen oder ausweichen lässt es
  * los. Warm ist es nur neben dem Ofen, und regelmäßig kommt eine Sturmbö, in der man abseits schnell auskühlt. Die Glut braucht Holz. Geht sie aus, steht der
- * Schlitten, bis jemand sie wieder anzündet. Verloren ist der Auftrag nur, wenn alle fallen.
+ * Schlitten, bis jemand sie wieder anzündet. Nach der dritten Wehe geht es ohne Sturm weiter bis in den letzten Raum, dort wird er verteidigt. Verloren ist der Auftrag nur, wenn alle fallen.
  */
-import type { Actor, Interactable } from '../../contracts/sim';
+import type { Actor, Interactable, MapRoom } from '../../contracts/sim';
 import { clamp, dist } from '../../core/math';
 import { Regions } from '../../sim/registry';
 import type { World } from '../../sim/World';
 import { aid } from '../../sim/party';
 import { giveXp, healOrb, startFight } from '../../sim/world/api';
 import { WARMTH, addCold, isWarm } from '../../sim/world/cold';
-import { addQuest, finishQuest, markDone, markRooms, markThing, questOf, tell, textOf } from '../../sim/world/quests';
+import { addQuest, endRoom, finishQuest, markDone, markRooms, markThing, questOf, tell, textOf } from '../../sim/world/quests';
+import { beatAt } from '../../sim/world/quests/beats';
+import { isSection, siteOf } from '../../sim/world/gen/sites';
 import { QUEST_USE } from '../../sim/world/quests/use';
 import { everyone, fx, stalk } from '../events/kit';
 import { breather, crew } from './crew';
@@ -26,6 +28,8 @@ const memo = (w: World): Sled => (w.mem.sled ??= { id: 0, glow: 1, wood: 2, by: 
 const sledOf = (w: World): Interactable => w.state.interactables.find((i) => i.id === memo(w).id)!;
 const stormy = (m: Sled) => m.wait <= 0;
 const ready = (w: World, a: Actor | null, m: Sled, s: Interactable) => !!a && w.isAlive(a) && !a.mem.absent && !(a.action && w.state.time > m.since + 0.3) && dist(a.x, a.z, s.x, s.z) < SNAP;
+/** Letzter Raum hinter der dritten Wehe; ältere Ausschnitte haben keinen, dort endet der Zug an der Wehe */
+const homeOf = (w: World) => { const q = questOf(w), site = siteOf(q.site), r = site && isSection(site) ? endRoom(w) : undefined; return r && r !== markRooms(w)[q.need - 1] ? r : undefined; };
 function letGo(w: World, m: Sled) { const a = w.actor(m.by); if (a) w.clearStatus(a, 'slow'); m.by = 0; m.trail = []; }
 
 addQuest('sled', {
@@ -34,6 +38,7 @@ addQuest('sled', {
     s.put('snow_drift', -2.6, -0.7, 0.5, { scale: 1.3 }); s.put('snow_drift', 2.6, -0.8, -0.4, { scale: 1.2 }); s.put('firewood', 3.4, 0.6, 0.3);
   },
   setup(w) {
+    const home = homeOf(w); if (home) w.mem.spawned[home.id] = true; // dort kämpft man um den Schlitten
     const m = memo(w), o = w.map.spawn, p = w.freeSpot(o.x + Math.sin(o.facing) * 3.2, o.z + Math.cos(o.facing) * 3.2, 0.8, o);
     m.id = w.addInteractable({ kind: 'quest', x: p.x, z: p.z, rot: o.facing, radius: 1, state: 0, prompt: '', hold: 0.3, roomId: -1, data: { n: -1, look: textOf(w)?.cart?.look ?? 'sled', sled: true, heat: 10, wood: m.wood } }).id;
     for (let n = 0; n < questOf(w).need; n++) { const i = markThing(w, n); if (i) i.roomId = -1; } // schaufeln darf man auch, während die anderen kämpfen
@@ -43,7 +48,7 @@ addQuest('sled', {
     if (m.started) m.glow = Math.max(0, m.glow - (dt / BURN) * (stormy(m) ? DRAFT : 1));
     if (m.glow < 0.3 && !m.low) { m.low = true; tell(w, m.wood ? 'Der Ofen wird kalt. Legt Holz nach!' : 'Der Ofen wird kalt. An der Schneewehe liegt neues Holz!', 'bad'); } else if (m.glow > LOW) m.low = false;
     if (m.glow <= 0 && s.data.heat) { fx(w, s, 'bowl_out', 'ice', 1.6); tell(w, 'Der Ofen ist aus. Zündet ihn wieder an!', 'bad'); }
-    pull(w, m, s, dt); hearth(w, m, s); if (m.started && !m.last) storm(w, m, s, dt); arrive(w, m, s);
+    pull(w, m, s, dt); hearth(w, m, s); if (m.started && !m.last && q.done < q.need) storm(w, m, s, dt); arrive(w, m, s);
     const heat = Math.ceil(m.glow * 10 - 1e-6), ask = m.last && m.glow > 0 ? '' : m.glow <= 0 ? 'Ofen anzünden' : m.glow < LOW && m.wood ? `Holz nachlegen (${m.wood})` : m.by || m.docked ? '' : 'Seil nehmen';
     if (s.data.heat !== heat) s.data.heat = heat; if (s.data.wood !== m.wood) s.data.wood = m.wood; if (s.data.pull !== m.by) s.data.pull = m.by; if (s.prompt !== ask) { s.prompt = ask; s.hold = m.glow <= 0 ? 1.6 : m.glow < LOW && m.wood ? 0.8 : 0.3; s.progress = 0; } q.carrier = m.by;
     for (let n = 0; n < q.need; n++) { const i = markThing(w, n); if (!i || q.marks[n]!.done) continue; const next = n === q.done, text = next && m.docked ? 'Schnee wegschaufeln' : ''; if (i.prompt !== text) i.prompt = text; if (!!i.data.call !== (next && !!m.by)) i.data.call = next && !!m.by; }
@@ -61,6 +66,7 @@ addQuest('sled', {
     if (m.last) return { text: textOf(w)?.then ?? 'Beschützt den Schlitten', at: s }; if (m.glow <= 0) return { text: 'Zündet den Ofen wieder an', at: s };
     if (stormy(m)) return { text: `Schneesturm! Bleibt beim Schlitten${glow}`, at: m.docked ? mark : s }; if (m.docked) return { text: `Schaufelt die Schneewehe weg ${n}${glow}`, at: mark };
     if (!m.by) return { text: `${textOf(w)?.goal ?? 'Bringt den Schlitten hinauf'}: Nehmt das Seil ${n}${glow}`, at: s };
+    if (q.done >= q.need) { const home = homeOf(w); return { text: `${textOf(w)?.cart?.home ?? 'Zieht den Schlitten ans Ziel'}${glow}`, ...(home && w.mem.here === home.id ? { at: home } : { rooms: home ? [home.id] : [] }) }; }
     const room = markRooms(w)[q.done], text = `${textOf(w)?.cart?.to ?? 'Zieht den Schlitten zur Schneewehe'} ${n}${glow}`; return room && w.mem.here === room.id ? { text, at: mark } : { text, rooms: room ? [room.id] : [] };
   },
 });
@@ -73,8 +79,7 @@ QUEST_USE.sled = {
       if (!m.by) { m.by = by.id; m.since = w.state.time; m.started = true; m.trail = [{ x: by.x, z: by.z }]; } return;
     }
     const last = q.done + 1 >= q.need; fx(w, i, 'snow_burst', 'ice', 2.6); healOrb(w, i.x, i.z, 0.25); m.wood = Math.min(STOCK, m.wood + 2); m.docked = m.fought = false; markDone(w, i.data.n, last ? {} : { boon: 'Der Weg ist frei' }); if (!last) return;
-    m.last = true; const r = markRooms(w)[i.data.n]!; w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.5 });
-    startFight(w, r.id, { kind: 'ambush', waves: [crew(w, r.depth, 0.85), crew(w, r.depth, 0.95, 1)], onWave: () => breather(w, r), onDone: () => { everyone(w, (p) => giveXp(w, p.id, 80)); finishQuest(w, i, r.id); } });
+    if (homeOf(w)) m.wait = LULL[0]; else stand(w, m, i, markRooms(w)[i.data.n]!);
   },
 };
 /** Der Wärmekreis wandert mit, solange der Ofen brennt; `warmth` macht ihn für die Regel der Kälte zum Feuer. */
@@ -94,9 +99,15 @@ function pull(w: World, m: Sled, s: Interactable, dt: number) {
 }
 /** An der nächsten Wehe angekommen: Der Schlitten steht, und wer dort lauert, greift an. */
 function arrive(w: World, m: Sled, s: Interactable) {
-  const q = questOf(w), k = q.marks[q.done], r = markRooms(w)[q.done]; if (!k || !r || m.last || m.docked || dist(s.x, s.z, k.x, k.z) > DOCK) return;
-  if (m.by) letGo(w, m); m.docked = true; if (m.fought) return; m.fought = true;
+  const q = questOf(w); if (q.done >= q.need) { const home = homeOf(w); if (home && !m.last && dist(s.x, s.z, home.x, home.z) < DOCK) { if (m.by) letGo(w, m); stand(w, m, s, home); } return; }
+  const k = q.marks[q.done], r = markRooms(w)[q.done]; if (!k || !r || m.last || m.docked || dist(s.x, s.z, k.x, k.z) > DOCK) return;
+  if (m.by) letGo(w, m); m.docked = true; if (m.fought || beatAt(w, q.done)) return; m.fought = true;
   startFight(w, r.id, { kind: 'ambush', waves: q.done + 1 >= q.need ? [crew(w, r.depth, 0.9)] : [crew(w, r.depth, 0.85), crew(w, r.depth, 0.8, q.done ? 1 : 0)], onWave: () => breather(w, r) });
+}
+/** Der letzte Angriff: zwei Wellen, dann ist der Auftrag geschafft. */
+function stand(w: World, m: Sled, at: Interactable, r: MapRoom) {
+  m.last = true; w.emit({ type: 'shake', x: at.x, z: at.z, power: 0.5 });
+  startFight(w, r.id, { kind: 'ambush', waves: [crew(w, r.depth, 0.85), crew(w, r.depth, 0.95, 1)], onWave: () => breather(w, r), onDone: () => { everyone(w, (p) => giveXp(w, p.id, 80)); finishQuest(w, at, r.id); } });
 }
 /** Sturmböen: erst die Warnung, dann neun Sekunden, in denen nur der Ofen hilft. Unterwegs kommen Verfolger mit dem Schnee. */
 function storm(w: World, m: Sled, s: Interactable, dt: number) {

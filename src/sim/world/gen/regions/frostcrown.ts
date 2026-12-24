@@ -8,6 +8,10 @@ import { calm } from './ashlands_scenes';
 import * as W from './ashlands_scenes2';
 import * as C from './frostcrown_scenes';
 import * as P from './frostcrown_scenes2';
+import { frost } from './frostcrown_kit';
+import { FREE } from './frostcrown_free';
+import { SLED } from './frostcrown_sled';
+import { STORY } from './frostcrown_story';
 import { focus, landmark, landmass, lining, lowFront, place, scatter, type Focus } from './shared';
 import type { RegionGen, RoomModule } from './types';
 
@@ -175,3 +179,5 @@ export const frostcrown: RegionGen = {
     P.hardy(c); C.clearBowls(c);
   },
 };
+// Je Auftrag ein eigenes Stück der Frostkrone (gen/sections/frostcrown)
+frostcrown.sections = Object.fromEntries(Object.entries({ ...SLED, ...STORY, ...FREE }).map(([id, l]) => [`q_${id}`, frost(l, frostcrown)]));
