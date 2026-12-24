@@ -24,7 +24,7 @@ export function playRun(o: { /** Auftrag statt freier Expedition */ quest?: Ques
   const began = new Map<number, number>(), fights: RunReport['fights'] = [], skip = new Set<number>(); let bossAt = 0, still = 0, lx = 0, lz = 0, stuck = '', downs = 0, boons = 0, deaths = 0, most = 0, cpu = 0, ticks = 0; const max = (o.maxMin ?? 25) * 3600;
   for (let i = 0; i < max && w.state.run.phase === 'active'; i++) {
     for (const f of fightsOf(w)) if (f.active && !began.has(f.roomId)) began.set(f.roomId, w.state.time);
-    if (w.map.sea) sail(w, heroes);
+    if (w.map.sea) sail(w, heroes); huntWay(w, heroes);
     for (const h of heroes) act(w, h, o.explore ?? true, !!o.full, !!o.back, skip, o.bot); if (isCold(w)) heroes.forEach((h, k) => hearth(w, h, heroes.slice(0, k), skip)); const c0 = process.cpuUsage(); w.step(); const c = process.cpuUsage(c0); cpu += c.user + c.system; ticks++; most = Math.max(most, w.state.run.enemiesLeft);
     const events = w.drain(); o.watch?.(w, p, events); const other = o.move?.(w, p); if (other) { ({ w, heroes } = other); p = heroes[0]!; began.clear(); continue; }
     for (const e of events) {
@@ -57,6 +57,11 @@ export function hearth(w: World, h: Actor, before: Actor[], skip: Set<number>) {
   if (goal.state === 0 && d <= 1.5) { inp.mx = inp.mz = 0; inp.buttons = BTN.interact; if ((h.mem.botLight = (h.mem.botLight ?? 0) + 1) > 600 && !boss) { h.mem.botLight = 0; skip.add(goal.id); } /* etwas anderes liegt näher und fängt die Taste ab */ return; }
   if (goal.state === 1 && d < 3.5) { if (!fight) inp.mx = inp.mz = 0; return; }
   const to = way(w, h, goal, true); if (!to) { skip.add(goal.id); return; } const a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a);
+}
+/** Jagd vom Brett: Bis das Glied geholt ist, geht der Bot ihren Orten nach statt dem Gebietsziel und liest Spuren im Vorbeigehen. Jeden Tick vor `act` rufen. */
+export function huntWay(w: World, heroes: Actor[]) {
+  const s = w.state.run.hunt; if (!s || s.step === 'done' || !s.goal) return; w.state.run.goal = { ...s.goal }; const track = InteractableHandlers.get('hunt_track');
+  for (const i of w.state.interactables) if (i.kind === 'hunt_track') for (const h of heroes) if (w.isAlive(h) && dist(i.x, i.z, h.x, h.z) < i.radius + 1 && track.canUse!(w, i, h)) track.use(w, i, h);
 }
 /** Ein Schritt des Laufbots, auch für den Dauerlauf im Browser (e2e/dauerlauf.mjs) */
 export function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
