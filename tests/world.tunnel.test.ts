@@ -11,7 +11,7 @@ import { runEffect } from '../src/sim/world/effects';
 import { eventDef } from '../src/sim/world/events/registry';
 import { usePace } from '../src/data/pace';
 import { setupFor, spec } from './helpers';
-import { serve } from './expeditions.rig';
+import { serve, settle } from './expeditions.rig';
 import { repairItem } from '../src/meta/saving/repair';
 import type { Handover } from '../src/contracts/social';
 import { giveHandover, readHandover, takeHandover } from '../src/sim/world/handover';
@@ -30,6 +30,9 @@ describe('Wohin ein Gang führt', () => {
   it('die Wahl beendet den Lauf als Sieg und nennt das nächste Gebiet; Unbekanntes wird abgelehnt', () => {
     const w = world('woods'), i = openTunnel(w, w.map.spawn.x + 3, w.map.spawn.z, 0)!, def = eventDef('tunnel')!; expect(i.kind).toBe('tunnel'); def.choose!(w, w.players[0]!.id, 'citadel', i); def.choose!(w, w.players[0]!.id, 'close', i); expect(w.state.run.phase).toBe('active');
     def.choose!(w, w.players[0]!.id, 'undercity', i); expect(w.state.run).toMatchObject({ phase: 'victory', onward: 'undercity' }); def.choose!(w, w.players[0]!.id, 'valtheris', i); expect(w.state.run.onward).toBe('undercity');
+  });
+  it('wählt einer den Gang, erfahren es die anderen', () => {
+    const w = world('woods', [ALL, ALL]), [a, b] = w.players, i = openTunnel(w, w.map.spawn.x + 3, w.map.spawn.z, 0)!; w.drain(); eventDef('tunnel')!.choose!(w, a!.id, 'valtheris', i); const said = w.drain().filter((e) => e.type === 'toast' && /durch den Gang/.test(e.text)); expect(said.map((e) => (e as { playerId: number }).playerId)).toEqual([b!.id]);
   });
   it('drüben sind die Gegner mindestens so stark wie hier und ein Level darüber', () => { const a = world('valtheris'), b = world('valtheris', [ALL], { tunnel: { from: 'woods' } }), c = world('woods', [ALL], { tunnel: { from: 'valtheris' } }); expect(b.mem.level).toBe(a.mem.level + 1); expect(c.mem.level).toBe(a.mem.level + 1); expect(c.state.run.through).toBe(true); expect(a.state.run.through).toBeUndefined(); });
 });
@@ -56,6 +59,10 @@ describe('in der gemeinsamen Mission', () => {
       if (block === 'voll') { const { hero } = s.backend; s.backend.hero = async (...x: Parameters<typeof hero>) => { const h = await hero.apply(s.backend, x); return typeof h === 'string' || x[0] !== l[1]!.account.id ? h : { ...h, gear: { ...h.gear, all: Array.from({ length: 500 }, (_, i) => `g${i}:x`) } }; }; } else if (block === 'Erneuerung') s.state.draining = true; else s.backend.map = async () => { throw new Error('kaputt'); };
       await s.run(8); expect(s.list.count, block).toBe(0); for (const p of l) { expect(p.last('stay'), block).toBeTruthy(); expect(p.all('booked'), block).toHaveLength(1); } expect(s.open, block).toBe(0);
     }
+  });
+  it('wer geht und wiederkommt, zählt nur Glocken, die seitdem läuteten', async () => {
+    const s = serve(), { l: [a], m, w } = await s.party('guardian'), b = await s.player('shade'), bells = () => b.profile.story.flags.n_bells ?? 0; w.state.run.bells = 5;
+    for (let i = 0; i < 2; i++) { m.join(b.who(), a!.account.id); await s.run(1); b.send({ t: 'leave' }); await settle(); } expect(bells()).toBe(0); m.join(b.who(), a!.account.id); await s.run(1); w.state.run.bells = 7; b.send({ t: 'leave' }); await settle(); expect(bells()).toBe(2);
   });
   it('nach einer Niederlage geht es immer heim', async () => { const s = serve(), { l, w } = await s.party('guardian', 'shade'); w.state.run.onward = 'valtheris'; w.endRun(false); await s.run(8); expect(s.list.count).toBe(0); expect(l[0]!.last('stay')).toBeUndefined(); });
 });

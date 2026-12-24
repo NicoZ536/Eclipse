@@ -51,4 +51,35 @@ Höchstwert in allen Browserläufen: 71 Aufrufe und 149 000 Dreiecke. Erlaubt si
 ## Offen
 - Eigene Klänge und Musik.
 - Bedienung und Bildrate auf einem echten Telefon.
-- Ein Spiel zu viert im Browser. Geprüft ist es nur in der Simulation.
+
+## Nachtrag: Zusammenspiel auf Fassung 40
+`main` (Fassung 40) ist eingemischt. Bilder: `etappe7-zusammen.jpg`. Prüfskript: `node e2e/unterstadt.koop.mjs [--vier] [--shots ordner]`, braucht den eingeschalteten Schalter.
+
+**Umgebaut:** Die Gänge hingen am alten Raum. Jetzt rechnet die Mission den ersten Lauf ab, und `MissionList.travel` stellt dieselben Leute ins zweite Gebiet. Wer gerade getrennt ist, reist mit. Geht es nicht weiter (volles Gepäck, Erneuerung, Fehler), schickt der Server `stay`, und alle sehen ihre Auswertung. Kommt jemand mitten hinein, ziehen Glocken, Filzsohlen und das zweite Gebiet mit um; der Server prüft beides.
+
+**Mit echten Browsern am echten Dienst gespielt**
+| Was | zu zweit | zu viert |
+|---|---|---|
+| Dazukommen mitten im Lauf, mit offenem Riegel und Auftrag vom Jagdbrett | ja | nicht geprüft |
+| Nur wer laut ist, wird gehört; Glocke eines Mitspielers | ja | Kampf zu viert, ohne Einzelprüfung |
+| Osric mit allen Phasen | ja, 3 Glocken | Phase 2 und 3, 4 Glocken |
+| Verbindung reißt im Bosskampf ab und kommt zurück | ja | nicht geprüft |
+| Einer hat die Etappe hinter sich, der andere steht am Anfang | ja | nicht geprüft |
+| Durch den Gang und beide Läufe verbucht | ja | ja |
+
+Der Auftrag nannte auch „Dunkelheit und Licht“. Diese Regel gibt es in der Unterstadt nicht, hier gilt die Stille; geprüft wurde deshalb sie. Die Helden waren in diesen Läufen unverwundbar, und das Skript hat Wege und Bosskämpfe abgekürzt.
+
+**Gefunden und behoben, je mit Test**
+- Wer kurz unverwundbar war, sah nicht, wie laut er ist, obwohl die Gegner ihn hörten.
+- Wer als Gast Osric besiegt hatte, ohne die Sonne befreit zu haben, hörte im Hof schon vom Sonnenaufgang.
+- Eine Absage des Servers konnte eintreffen, bevor die Abrechnung übernommen war, und ging verloren.
+- Wer eine Mission verließ und zurückkam, hätte dieselben Glocken doppelt gezählt.
+- Wählt einer den Gang, erfahren es die anderen jetzt.
+- Texte: das Ratsbuch, das letzte Brot, der verschüttete Gang, Gretas vierte Seite und die Frage am Gang waren unklar oder widersprachen der Geschichte. `GESCHICHTE.md` nennt die Unterstadt jetzt.
+
+## Vorschlag für die Patchnotes
+1. Neues Gebiet für alle, die die Geschichte beendet haben: die Unterstadt von Valtheris.
+2. Die Gegner dort sind blind, hören aber jeden Schritt. Schleicht oder lockt sie mit Glocken weg.
+3. Zwei neue Bosse, sechs neue Gegner und acht neue Ereignisse.
+4. 17 neue Funde, darunter drei Einzelstücke für alle, die gern leise oder sehr laut sind.
+5. Wer das Gebiet geschafft hat, kann nach einem Boss gleich ins nächste Gebiet weiterziehen.
