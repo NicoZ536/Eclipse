@@ -12,8 +12,8 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
         boat: { tone: 'neutral', text: 'Am Steg liegt ein Ruderboot. Auf drei Inseln stehen alte Signalfeuer. Brennen sie, wissen alle: Die Küste ist sicher. Wählt am Portal „Das Nebelmeer“ und zündet sie an.', options: [['Wir rudern hinaus.']] },
       }),
       talk('talk_veyra_sea_after', after, {
-        a: { tone: 'happy', text: 'Heute früh sind zwei Boote gekommen, mit elf Leuten! Ein alter Mann hat den Sand geküsst. Und Runa hat ihr Wort wirklich hundert Jahre lang gehalten?', options: [['Bis sie die Sonne gesehen hat.', 'key'], ['Sie hat uns einen Schlüssel gegeben.', 'key']] },
-        key: { tone: 'think', text: 'Zeigt mal her. Das ist das Wappen vom Rat von Valtheris! Der Schlüssel gehört zur Unterstadt, den großen Kellern unter den Häusern. Meine Mutter sagte immer, die seien leer.', options: [['Bist du dir da sicher?', 'below']] },
+        a: { tone: 'happy', text: 'Heute früh sind zwei Boote gekommen, mit elf Leuten! Ein alter Mann hat den Sand geküsst. Und Runa hat ihr Wort wirklich hundert Jahre lang gehalten?', options: [['Ja. Und sie hat uns diesen Schlüssel gegeben.', 'key']] },
+        key: { tone: 'think', text: 'Zeigt mal her. Das ist das Wappen vom Rat von Valtheris! Der Schlüssel gehört zur Unterstadt, den großen Kellern unter den Häusern. Meine Mutter hat immer gesagt, dass sie leer sind.', options: [['Bist du dir da sicher?', 'below']] },
         below: { tone: 'sad', text: 'Nein. Warum gibt man einen Schlüssel für leere Keller auf ein Schiff, das nie zurückkommt? Hebt ihn gut auf. Ich frage die Leute von den Inseln, was sie noch wissen.', options: [['Wir passen darauf auf.']] },
       }),
     ],
@@ -33,26 +33,26 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
     ],
     idle: [
       { ...rumor, tone: 'think', text: 'Meine Großeltern hießen Falk. Eine Schwester ist damals auf ein Schiff gestiegen. Falls ihr da draußen jemanden trefft, fragt bitte nach dem Namen.' },
-      { needs: ['talk_corvin_family'], tone: 'happy', text: 'Sonntags esse ich jetzt bei Frauke. Sie kocht furchtbar. Ich war noch nie so gern irgendwo zum Essen.' },
+      { needs: ['talk_corvin_family'], tone: 'happy', text: 'Sonntags esse ich jetzt bei Frauke. Sie kocht furchtbar, und trotzdem war ich noch nie so gern irgendwo zum Essen.' },
     ],
   },
   ysolde: {
     talks: [
       talk('talk_ysolde_sea', after, {
         a: { tone: 'happy', text: 'Neunzehn Schiffe, vier Inseln, und die Leute haben ihre eigenen Lieder! Ich habe schon drei Hefte voll geschrieben, und das war nur der erste Vormittag.', options: [['Was hast du herausgefunden?', 'key']] },
-        key: { tone: 'think', text: 'Etwas Merkwürdiges. In den Listen der Schiffe fehlen ganze Straßen von Valtheris. Hunderte Namen, die auf kein Schiff gestiegen sind. Niemand weiß, wo sie geblieben sind.', options: [['Wir haben einen Schlüssel zur Unterstadt.', 'names']] },
-        names: { tone: 'surprised', text: 'Zur Unterstadt? Dann schreibe ich die Namen lieber sorgfältig ab. Ich habe das Gefühl, dass wir sie noch brauchen.', options: [['Gute Idee, Ysolde.']] },
+        key: { tone: 'think', text: 'In den Listen der Schiffe fehlen ganze Straßen von Valtheris! Hunderte Leute sind nie auf ein Schiff gestiegen, und keiner weiß, wo sie geblieben sind.', options: [['Wir haben einen Schlüssel zur Unterstadt.', 'names']] },
+        names: { tone: 'surprised', text: 'Zur Unterstadt? Dann schreibe ich die Namen der Vermissten lieber sorgfältig ab. Ich habe das Gefühl, dass wir sie noch brauchen.', options: [['Gute Idee, Ysolde.']] },
       }),
     ],
     idle: [{ ...rumor, tone: 'happy', text: 'Mein Rat für das Nebelmeer: Achtet auf Ebbe und Flut! Bei Ebbe liegen Sandbänke und Schlick frei, und manche Gegner kommen dann nicht mehr weg.' }],
   },
-  brannoc: { talks: [], idle: [{ ...rumor, tone: 'neutral', text: 'Ein Boot verträgt keine Felsen. Rudert lieber den weiten Bogen, wenn die Planken schon knacken.' }, { ...after, tone: 'neutral', text: 'Frauke wollte Nägel. Dreihundert Stück. Ich habe ihr vierhundert gemacht, sie soll nicht noch mal fragen müssen.' }] },
+  brannoc: { talks: [], idle: [{ ...rumor, tone: 'neutral', text: 'Ein Boot verträgt keine Felsen. Rudert lieber den weiten Bogen, wenn die Planken schon knacken.' }, { ...after, tone: 'neutral', text: 'Frauke wollte dreihundert Nägel von mir. Ich habe ihr vierhundert gemacht, damit sie nicht noch mal fragen muss.' }] },
   maera: { talks: [], idle: [{ ...after, tone: 'happy', text: 'Letzte Nacht kam Runa vorbei. Sie hat gefragt, ob alle gut angekommen sind. Ich habe gezählt und Ja gesagt, da hat sie salutiert.' }] },
   talla: { talks: [], idle: [{ ...rumor, tone: 'happy', text: 'Rudern ist das beste Training! Zieht alle in dieselbe Richtung, dann fliegt das Boot. Zieht ihr durcheinander, dreht ihr euch im Kreis!' }] },
   guest_boathouse: {
-    talks: [talk('talk_peer_brother', { needs: ['talk_guest_boathouse', 'talk_frauke_falk'] }, {
-      a: { tone: 'surprised', text: 'Ihr wart bei den Inseln? Mein Bruder war auf einem der Boote. Falk, der Fischer. Hat dort jemand von ihm erzählt?', options: [['Frauke Falk kennt ihn bestimmt.', 'b']] },
-      b: { tone: 'happy', text: 'Hat sie. Er hat ihr das Netzeknüpfen beigebracht und ist alt geworden, mit elf Enkeln. Das waren gerade sehr viele gute Nachrichten für einen Tag.', options: [['Das freut uns, Peer.']] },
+    talks: [talk('talk_peer_brother', { needs: [B.captain, 'talk_guest_boathouse', 'talk_frauke_falk'] }, {
+      a: { tone: 'surprised', text: 'Ihr wart bei den Inseln? Mein Bruder ist damals mit einem der Boote weggekommen. Er war Fischer und hieß Falk, mit Vornamen. Hat dort jemand von ihm erzählt?', options: [['Frag Frauke, die kennt dort jeden.', 'b']] },
+      b: { tone: 'happy', text: 'Das habe ich gleich gemacht! Er hat ihr als Kind das Netzeknüpfen beigebracht. Er ist alt geworden und hatte elf Enkel. So viel Gutes habe ich lange nicht an einem Tag gehört.', options: [['Das freut uns, Peer.']] },
     })],
     idle: [],
   },
@@ -66,7 +66,7 @@ export const ISLANDERS: NpcDef[] = [
     id: 'frauke', name: 'Frauke', role: 'Bootsbauerin', bye: 'Bis bald, Frauke.',
     talks: [
       talk('talk_frauke_falk', { needs: ['isle_holm'] }, {
-        a: { tone: 'surprised', text: 'Ein Boot! Aus dem Nebel! Wer seid ihr, und warum ist es am Himmel so hell? Ich heiße Frauke Falk, ich baue hier die Boote. Also, ich würde, wenn ich dürfte.', options: [['Das Helle ist die Sonne. Es gibt wieder Tage.', 'sun'], ['Falk? So heißt auch ein Freund von uns.', 'falk']] },
+        a: { tone: 'surprised', text: 'Ein Boot! Aus dem Nebel! Wer seid ihr, und warum ist es am Himmel so hell? Ich heiße Frauke Falk und baue hier Boote, aber hinausfahren darf damit niemand.', options: [['Das Helle ist die Sonne. Es gibt wieder Tage.', 'sun'], ['Falk? So heißt auch ein Freund von uns.', 'falk']] },
         falk: { tone: 'think', text: 'Wirklich? Meine Großmutter Elske hatte einen Bruder an der Küste. Sie hat bis zuletzt von ihm erzählt. Sagt eurem Freund, dass ich ihn gern kennenlernen würde.', options: [['Das machen wir. Und das Helle ist die Sonne.', 'sun']] },
         sun: { tone: 'happy', text: 'Die Sonne! Dann ist die Küste sicher, und wir dürfen heim! Dafür sind die Signalfeuer da. Aber an jedem steht jemand, der schon lange tot ist und keinen hinauslässt.', options: [['Wer steht bei euch?', 'net']] },
         net: { tone: 'sad', text: 'Sönke, der Netzmeister. Seine Söhne sind ertrunken, und jetzt fängt er jeden mit dem Netz ein. Wartet auf die Ebbe: Dann liegt der Schlick frei, und er rennt sich darin fest.', options: [['Danke. Wir zünden das Feuer an.']] },
@@ -82,7 +82,7 @@ export const ISLANDERS: NpcDef[] = [
       { until: B.captain, tone: 'happy', text: 'Meine Großmutter hat gesagt, Boote sind wie Pferde: Man muss sie loben, dann laufen sie besser. Lobt eures ruhig ein bisschen!' },
       { until: B.captain, tone: 'sad', text: 'Harm hat mir vierzehn Boote zerlegt. Er entschuldigt sich jedes Mal dabei. Das macht es nicht besser.' },
       { ...after, tone: 'laugh', text: 'Corvin wollte mir ein Boot verkaufen. Es war mein eigenes, er hatte nur das Schild vertauscht. Der gehört eindeutig zur Familie.' },
-      { ...after, tone: 'neutral', text: 'Ein gutes Boot erkennt ihr am Klang. Klopft auf die Planken: Klingt es hohl, ist es dicht. Klingt es nass, schwimmt besser an Land.' },
+      { ...after, tone: 'neutral', text: 'Ein gutes Boot erkennt ihr am Klang. Klopft auf die Planken: Klingt es hohl, ist es dicht. Klingt es nass, dann schwimmt ihr besser an Land.' },
       { ...after, tone: 'think', text: 'Brannoc hat mir vierhundert Nägel gemacht. Bestellt hatte ich dreihundert. Ist das hier so üblich, oder mag er mich?' },
       { ...after, tone: 'happy', text: 'Meine Großmutter hat mir jeden Abend den Sonnenaufgang beschrieben. Sie hat das Gelb vergessen. Das Gelb ist ja das Beste!' },
     ],

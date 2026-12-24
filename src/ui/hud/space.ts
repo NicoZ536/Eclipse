@@ -99,16 +99,16 @@ export function aside(s: Pick<Space, 'discs'>, x0: number, y0: number, x1: numbe
 }
 
 /** Dauerhafte Teile der Anzeige, die Weltbeschriftungen verdrängen; die drei letzten sind Listen, deren Zeilen zählen. */
-const PARTS = '.vitals,.v-extra,.partner,.minimap,.hud-menu,.hud-ping,.objective,.sea-strip,.bossbar,.hint,.linkbar,.intro-band,.levelup,.downed,.wt,.wings,.medals,.disc,.dial-top>*,.hud-party,.feed,.titles', LISTS = ['hud-party', 'feed', 'titles'];
-/** Diese gelten nur, solange sie (oder ihre Hülle) `on` tragen */ const GATED = '.hud-ping,.bossbar,.hint,.linkbar,.levelup,.downed,.wt', TEXTS = '.zone,.intro-band,.downed,.levelup';
+const PARTS = '.vitals,.v-extra,.partner,.minimap,.hud-menu,.hud-ping,.objective,.sea-strip,.bossbar,.hint,.linkbar,.intro-band,.levelup,.downed,.wt,.wings,.medals,.disc,.dial-top>*,.hud-party,.feed,.titles,.soc-near,.soc-key,.soc-lines', LISTS = ['hud-party', 'feed', 'titles', 'soc-lines'];
+/** Diese gelten nur, solange sie (oder ihre Hülle) `on` tragen */ const GATED = '.hud-ping,.bossbar,.hint,.linkbar,.levelup,.downed,.wt,.soc-near,.soc-key', TEXTS = '.zone,.intro-band,.downed,.levelup';
 interface Part { el: Element; gate: Element | null; text: boolean; list: boolean }
-interface Known { hud: Element; touch: Element | null; probe: Element | null; parts: Part[]; pills: Part[]; /** Tastenfeld liegt im Baum vor der Anzeige */ first: boolean; keys: { el: Element; size: number }[]; rings: { el: Element; size: number }[] }
+interface Known { hud: Element; touch: Element | null; probe: Element | null; /** Meldungen am oberen Rand */ toasts: Element | null; parts: Part[]; pills: Part[]; /** Tastenfeld liegt im Baum vor der Anzeige */ first: boolean; keys: { el: Element; size: number }[]; rings: { el: Element; size: number }[] }
 /** Welche Elemente es sind, ändert sich nur mit einer neuen Anzeige oder Tastenebene; gesucht wird darum einmal, gemessen immer wieder. */
 const known = new WeakMap<Element, Known>();
 function lookup(root: HTMLElement): Known | null {
   const old = known.get(root); if (old && old.hud.isConnected && (old.touch ? old.touch.isConnected : !root.querySelector('.touch-layer'))) return old; const hud = root.querySelector('.hud'); if (!hud) return null;
   const touch = root.querySelector('.touch-layer'), part = (el: Element): Part => ({ el, gate: el.matches(GATED) ? el : el.matches('.intro-band') ? el.closest('.intro') : null, text: el.matches(TEXTS), list: LISTS.some((c) => el.classList.contains(c)) });
-  const k: Known = { hud, touch, probe: root.querySelector('.touch-probe'), parts: [...hud.querySelectorAll(PARTS)].map(part), pills: touch ? [...touch.querySelectorAll('.t-pill')].map((el) => ({ el, gate: el, text: false, list: false })) : [], first: !!touch && !!(touch.compareDocumentPosition(hud) & 4),
+  const k: Known = { hud, touch, probe: root.querySelector('.touch-probe'), toasts: root.querySelector('.toasts'), parts: [...hud.querySelectorAll(PARTS)].map(part), pills: touch ? [...touch.querySelectorAll('.t-pill')].map((el) => ({ el, gate: el, text: false, list: false })) : [], first: !!touch && !!(touch.compareDocumentPosition(hud) & 4),
     keys: touch ? [...touch.querySelectorAll('.t-btn')].map((el) => ({ el, size: el.matches('.t-ult') ? 1.2 : 1 })) : [], rings: touch ? [...touch.querySelectorAll('.t-stick-ring')].map((el) => ({ el, size: 1 })) : [] };
   known.set(root, k); return k;
 }
@@ -120,7 +120,7 @@ export function measureSpace(s: Space, root: HTMLElement, without = '') {
   const q = k.probe?.getBoundingClientRect(); if (q) { s.safe.l = Math.max(0, q.left); s.safe.t = Math.max(0, q.top); s.safe.r = Math.max(0, s.w - q.right); s.safe.b = Math.max(0, s.h - q.bottom); }
   const add = (el: Element, text: boolean) => { const r = el.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && el.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text }); };
   const all = (list: Part[]) => { for (const p of list) { if (p.gate && !p.gate.classList.contains('on')) continue; if (p.list) { for (const e of p.el.children) if (!e.matches('.zone.out')) add(e, e.matches(TEXTS)); } else add(p.el, p.text); } };
-  if (k.first) all(k.pills); all(k.parts); if (!k.first) all(k.pills);
+  if (k.first) all(k.pills); all(k.parts); if (!k.first) all(k.pills); if (k.toasts) for (const t of k.toasts.children) if (!t.matches('.out')) add(t, true);
   if (!root.classList.contains('touch') || k.hud.classList.contains('dead')) return; // Zuschauer haben weder Joystick noch Tasten
   for (const list of [k.keys, k.rings]) {
     const b: Rect = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
@@ -151,4 +151,12 @@ export function besideBody(s: Space, o: Spot, b: Body, w: number, h: number, las
     const c = Math.hypot(o.x - x, o.y - y) + [0, 26, 30, 60][i]! - (i === last ? 24 : 0); if (c < cost) { cost = c; best = i; bx = o.x; by = o.y; }
   }
   if (best >= 0) { o.x = bx; o.y = by; } return best;
+}
+
+/**
+ * Hält eine Beschriftung an ihrer Figur: `c` ist der Abstand zum Bezugspunkt (ax, ay). Nur dieser Abstand gleitet, wenn der Platz `o` ausweicht;
+ * Bewegung der Figur und der Kamera macht die Beschriftung sofort mit. Früher glitt der Ort selbst und hinkte allem nach.
+ */
+export function cling(c: Spot, o: Spot, ax: number, ay: number, k: number) {
+  const dx = o.x - ax, dy = o.y - ay; if (k >= 1 || Number.isNaN(c.x)) { c.x = dx; c.y = dy; } else { c.x += (dx - c.x) * k; c.y += (dy - c.y) * k; }
 }

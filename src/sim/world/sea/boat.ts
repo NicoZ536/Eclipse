@@ -52,9 +52,19 @@ export function ashore(w: World, b: Interactable, at: { x: number; z: number }) 
   b.state = 0; b.data = { ...b.data, crew: 0 }; const s = sail(w); s.vx = s.vz = 0; let k = 0;
   for (const h of w.heroes) { if (!h.statuses.some((q) => q.id === 'aboard')) continue; w.clearStatus(h, 'aboard'); const a = k++ * 1.6, p = w.freeSpot(at.x + (k > 1 ? Math.sin(a) * 1.2 : 0), at.z + (k > 1 ? Math.cos(a) * 1.2 : 0), h.radius); h.x = h.px = p.x; h.z = h.pz = p.z; h.vx = h.vz = h.kx = h.kz = 0; h.y = 0; }
 }
-function seat(w: World, b: Interactable) {
-  const c = Math.cos(b.rot), n = Math.sin(b.rot);
-  for (const h of w.heroes) { const q = h.statuses.find((o) => o.id === 'aboard'); if (!q) continue; const [r, f] = SEATS[(q.value ?? 0) % SEATS.length]!; h.x = b.x + c * r + n * f; h.z = b.z - n * r + c * f; h.facing = b.rot; h.vx = h.vz = h.kx = h.kz = 0; h.y = 0.35; }
+type Berth = Pick<Interactable, 'x' | 'z' | 'rot'>;
+/** Platz auf der Bank `q`, vom Boot aus */
+const bench = (b: Berth, q: number) => { const c = Math.cos(b.rot), n = Math.sin(b.rot), [r, f] = SEATS[q % SEATS.length]!; return { x: b.x + c * r + n * f, z: b.z - n * r + c * f }; };
+const berth = (a: Actor): number | undefined => { const q = a.statuses.find((o) => o.id === 'aboard'); return q && (q.value ?? 0); };
+function put(h: Actor, b: Berth, q: number) { const p = bench(b, q); h.x = p.x; h.z = p.z; h.facing = b.rot; h.vx = h.vz = h.kx = h.kz = 0; h.y = 0.35; }
+function seat(w: World, b: Interactable) { for (const h of w.heroes) { const q = berth(h); if (q !== undefined) put(h, b, q); } }
+/**
+ * Auf dem Gerät eines Mitspielers: Orte der Figuren kommen oft und werden geglättet, das Boot selbst nur in größeren Schritten. Darum folgt es hier der
+ * Figur `me`, deren geglätteter Ort `at` bekannt ist, und alle anderen sitzen darin. `smooth` sagt der Darstellung, dass nichts mehr zu glätten ist.
+ */
+export function rideAlong(actors: readonly Actor[], b: Interactable, me: Actor, at: { x: number; z: number; f: number }): boolean {
+  const mine = b.state === 1 ? berth(me) : undefined; if (mine === undefined) return false; const o = bench({ x: 0, z: 0, rot: at.f }, mine); b.x = at.x - o.x; b.z = at.z - o.z; b.rot = at.f; b.data = { ...b.data, smooth: true };
+  for (const h of actors) { const q = berth(h); if (q === undefined || h.dead) continue; put(h, b, q); h.px = h.x; h.pz = h.z; h.pf = h.facing; } return true;
 }
 
 /** Ein Stoß gegen das Boot (Fels, Strudel, auftauchender Rücken). Liefert true, wenn es kentert. */

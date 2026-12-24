@@ -15,7 +15,7 @@ export class RoomWorld {
   constructor(readonly session: number, spec: MapSpec, map?: LevelMap, /** versetzt das Senden der Räume gegeneinander */ private offset = 0) { if (spec.scene) throw new Error('Szenen gibt es nur allein im Browser'); this.world = new World(spec, map); }
   get state() { return this.world.state; }
   get over() { const p = this.state.run.phase; return p === 'victory' || p === 'failed'; }
-  add(setup: PlayerSetup): HostLink { const l = new HostLink(this.world, this.session, setup); this.links.push(l); return l; }
+  add(setup: PlayerSetup, o?: ConstructorParameters<typeof HostLink>[3]): HostLink { const l = new HostLink(this.world, this.session, setup, o); this.links.push(l); return l; }
   remove(l: HostLink) { l.dispose(); this.links = this.links.filter((x) => x !== l); }
   /** Einer allein bekommt seinen Begleiter, ab zweien ruht er. */
   companion(owner: HostLink | null, id: CompanionId) {

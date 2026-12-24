@@ -38,6 +38,11 @@ describe('Freie Belegung', () => {
     (deck as { enabled: boolean }).enabled = false; panel = 'pause'; expect(win.fire('keydown', { code: 'Tab' }).defaultPrevented).toBe(false); expect(deck.menu).not.toHaveBeenCalled();
     panel = 'inventory'; expect(win.fire('keydown', { code: 'Tab' }).defaultPrevented).toBe(true); expect(deck.menu).toHaveBeenCalledWith('inventory');
   });
+  it('Enter öffnet im Spiel den Chat, in einem Fenster gehört es dem gewählten Knopf', () => {
+    win.fire('keydown', { code: 'Enter' }); expect(deck.menu).toHaveBeenLastCalledWith('chat'); win.fire('keyup', { code: 'Enter' }); deck.menu.mockClear();
+    (deck as { enabled: boolean }).enabled = false; panel = 'inventory'; for (const code of ['Enter', 'NumpadEnter', 'Space']) expect(win.fire('keydown', { code }).defaultPrevented, code).toBe(false); expect(deck.menu).not.toHaveBeenCalled();
+    win.fire('keydown', { code: 'Escape' }); expect(deck.menu).toHaveBeenCalledWith('menu');
+  });
 });
 
 describe('Finger auf der Spielfläche', () => {

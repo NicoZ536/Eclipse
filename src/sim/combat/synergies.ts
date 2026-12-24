@@ -1,6 +1,8 @@
 import type { Actor, Zone } from '../../contracts/sim';
 import type { SynergyDef } from '../../contracts/defs';
+import type { StatusId } from '../../contracts/ids';
 import type { World } from '../World';
+import { statusGivers } from './status';
 import { Synergies } from '../registry';
 import { shapeHits } from './shapes';
 import { fv, mulEffects, runEffects } from './effects';
@@ -18,6 +20,10 @@ function prefer<T>(w: World, list: T[], by: number, srcOf: (v: T) => number, fit
   return own;
 }
 
+/** Wem ein Status für `by` zugerechnet wird: vorrangig einem Mitstreiter, der ihn mit aufgetragen hat, auch wenn `by` ihn danach selbst erneuert hat (gleiche Klassen tragen dieselben Status auf). */
+function mateOf(w: World, t: Actor, s: { id: StatusId; srcId: number }, by: number): number {
+  const last = rootId(w, s.srcId); if (last && last !== by) return last; return statusGivers(w, t, s.id).find((id) => id !== by && !!w.actor(id)) ?? last;
+}
 /** Umstehende werden von derselben Entladung erfasst und reagieren erst nach halber Sperrzeit selbst – sonst zündete ein Flächentreffer je Gegner, und jede Zündung träfe wieder alle. */
 const PACK = 5;
 function shareLock(w: World, t: Actor, d: SynergyDef) {
@@ -36,7 +42,7 @@ export function checkSynergies(w: World, src: Actor, t: Actor, s: DamageSpec, am
     if ((tr.heavy && !s.heavy) || (tr.element && !tr.element.includes(s.element)) || (tr.tags && !tr.tags.some((x) => s.tags?.includes(x) || (x === 'heavy' && s.heavy)))) continue;
     let withId = 0, zone: Zone | undefined;
     if (d.setup.status) {
-      const st = prefer(w, t.statuses, by, (x) => x.srcId, (x) => d.setup.status!.includes(x.id)); if (!st) continue; withId = rootId(w, st.srcId);
+      const st = prefer(w, t.statuses, by, (x) => mateOf(w, t, x, by), (x) => d.setup.status!.includes(x.id)); if (!st) continue; withId = mateOf(w, t, st, by);
     } else if (d.setup.zoneTag) {
       zone = prefer(w, w.state.zones, by, (z) => z.ownerId, (z) => z.team === 'heroes' && z.t >= z.arm && z.tags.includes(d.setup.zoneTag!) && (covers(z, t) || covers(z, src))); if (!zone) continue; withId = rootId(w, zone.ownerId);
     }

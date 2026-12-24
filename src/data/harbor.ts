@@ -10,7 +10,7 @@ export interface BoatStep { name: string; desc: string }
 /** drei Ausbauten, der Reihe nach; Flag `boat_1` bis `boat_3` */
 export const BOAT_STEPS: BoatStep[] = [
   { name: 'Neue Ruder', desc: 'Euer Boot fährt 10 % schneller.' },
-  { name: 'Doppelte Planken', desc: 'Stöße, Strudel und Rücken kosten euer Boot 30 % weniger Planken.' },
+  { name: 'Doppelte Planken', desc: 'Felsen, Strudel und Meerestiere beschädigen euer Boot 30 % weniger.' },
   { name: 'Größerer Laderaum', desc: 'Treibgut bringt euch die doppelte Menge.' },
 ];
 export const boatFlag = (n: number) => `boat_${n}`;

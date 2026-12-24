@@ -27,7 +27,7 @@ export function isleRows(m: LevelMap, run: Pick<RunState, 'sea' | 'bossDown'>, n
   const sea = run.sea; if (!m.sea || !sea) return []; const left = need - sea.lit.length;
   return ISLE_IDS.map((id) => {
     const l = m.sea!.landings.find((q) => q.isle === id)!, d = ISLES[id], mark: IsleMark = id === 'watch' ? (run.bossDown ? 'won' : left > 0 ? 'fog' : 'open') : sea.lit.includes(id) ? 'lit' : 'open';
-    const note = mark === 'won' ? 'Runa ist frei' : mark === 'fog' ? (left > 1 ? `im Nebel, noch ${left} Feuer` : 'im Nebel, noch ein Feuer') : mark === 'lit' ? 'Feuer brennt' : id === 'watch' ? 'Nebel ist fort' : 'Feuer ist aus';
+    const note = mark === 'won' ? 'Runa ist frei' : mark === 'fog' ? (left > 1 ? `im Nebel, ${left} Feuer fehlen` : 'im Nebel, ein Feuer fehlt') : mark === 'lit' ? 'Feuer brennt' : id === 'watch' ? 'Nebel ist weg' : 'Feuer ist aus';
     return { id, name: d.name, about: d.about, hint: d.hint, mark, note, x: l.x, z: l.z };
   });
 }
