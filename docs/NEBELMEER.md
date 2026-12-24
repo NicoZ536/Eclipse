@@ -64,5 +64,17 @@ Vier Orte, sieben Gegner, vier Bosse, zehn Ereignisse, achtzig Raumbausteine, ze
 - Nichts Sichtbares in `mem`. Laufdaten zusätzlich und freiwillig in `RunState.sea`.
 
 ## Stand
-- [ ] Schalter, Kennungen, Kartenbau · [ ] Boot und Gezeiten · [ ] Gegner · [ ] Bosse · [ ] Ereignisse, Aufträge, Ziele · [ ] Geschichte · [ ] Figuren
-- [ ] Umgebung · [ ] Seekarte und Anzeige · [ ] Hafen · [ ] Klänge (Stellvertreter) · [ ] Abnahme nach `INHALTE.md` Abschnitt 4, Bericht `befunde/etappe6.md`
+- [x] Schalter, Kennungen, Kartenbau · [x] Boot und Gezeiten · [x] Gegner · [x] Bosse · [x] Ereignisse, Aufträge, Ziele · [x] Geschichte · [x] Figuren
+- [x] Umgebung · [x] Seekarte und Anzeige · [x] Hafen · [x] Klänge (Stellvertreter, Liste in `INHALTE.md`, Abschnitt 6) · [x] Funde · [ ] Abnahme nach `INHALTE.md` Abschnitt 4, Bericht `befunde/etappe6.md`
+
+## Wo was liegt
+| Was | Datei |
+|---|---|
+| Kartenbau: vier Inseln, Anleger, Fahrrinnen, Sandbänke | `sim/world/gen/sea/` |
+| Boot, Gezeiten, Signalfeuer, Hafen | `sim/world/sea/` |
+| Gegner und Bosse | `data/enemies/mistsea.ts`, `data/bosses/{net_master,fog_ringer,wreck_bosun,fleet_captain}.ts`, Hirne in `sim/ai/` |
+| Seekarte, Gezeitenleiste | `ui/hud/seachart.ts`, `ui/hud/sea.ts`, Kartenfenster `ui/panels/map.ts` |
+| Hafen in der Zuflucht | `data/harbor.ts`, `meta/harbor.ts`, `ui/panels/harbor.ts` |
+| Klang | `audio/sea.ts` |
+| Browserlauf | `node e2e/gebiet.mjs <ordner> --region mistsea` (Steuermann in `e2e/solo/sail.mjs`) |
+| Ansichten | `node src/ui/dev/shots.mjs <ordner> seaPier,seaBoat,seaSoon,seaMap,seaMapLate pc,ip,hoch` |

@@ -4,7 +4,6 @@
  */
 import type { Actor, Interactable, MapRoom } from '../../../contracts/sim';
 import type { IsleId } from '../../../contracts/ids';
-import { ISLE_NAME } from '../../../data/sea';
 import { TAU, dist, hypot } from '../../../core/math';
 import { InteractableHandlers } from '../../registry';
 import type { World } from '../../World';
@@ -73,12 +72,13 @@ function mark(w: World) {
 }
 
 // ---------------------------------------------------------------- Signalfeuer
+const FIRE_AT: Record<IsleId, string> = { holm: 'auf Heringsholm', reef: 'am Glockenriff', wrecks: 'am Wrackstrand', watch: 'auf Runas Wacht' };
 /** Der Kampf um ein Feuer ist gewonnen: Es kann angezündet werden. */
 export function fireFree(w: World, r: MapRoom) { const i = w.state.interactables.find((o) => o.kind === 'signal_fire' && o.roomId === r.id); if (i) { i.state = 1; i.prompt = 'Signalfeuer anzünden'; } }
 function light(w: World, i: Interactable) {
   const sea = w.state.run.sea!, isle = i.data.isle as IsleId; if (i.state !== 1) return; i.state = 2; i.prompt = ''; sea.lit.push(isle); w.mem.keysLeft = Math.max(0, NEED - sea.lit.length); w.mem.level += 1; // die übrigen Inseln wissen jetzt, dass jemand kommt
   w.emit({ type: 'fx', fx: 'signal_lit', x: i.x, z: i.z, r: 8, element: 'fire' }); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.4 }); storyAll(w, `signal_${isle}`); healOrb(w, i.x, i.z + 2, 0.3);
-  const n = sea.lit.length; tell(w, n < NEED ? `Das Feuer auf ${ISLE_NAME[isle]} brennt. Noch eines, dann hebt sich der Nebel.` : n === NEED ? 'Zwei Feuer brennen, und der Nebel hebt sich. Jetzt könnt ihr zu Runas Wacht fahren!' : 'Alle drei Feuer brennen. Auf Runas Deck ist es jetzt heller.', 'epic');
+  const n = sea.lit.length; tell(w, n < NEED ? `Das Feuer ${FIRE_AT[isle]} brennt. Noch eines, dann hebt sich der Nebel.` : n === NEED ? 'Zwei Feuer brennen, und der Nebel hebt sich. Jetzt könnt ihr zu Runas Wacht fahren!' : 'Alle drei Feuer brennen. Auf Runas Deck ist es jetzt heller.', 'epic');
   for (const p of w.players) { giveXp(w, p.id, 90); offerBoons(w, p.id, { title: 'Das Signalfeuer brennt' }); } if (n === NEED) { const boss = w.map.rooms.find((r) => r.type === 'boss'); if (boss) setRoomGates(w, boss.id, false); } if (n === 3) spawnChest(w, i.roomId, i.x + 1.5, i.z + 2.5, 3);
 }
 InteractableHandlers.add('signal_fire', { canUse: (_w, i) => i.state === 1, use: (w, i) => light(w, i) });
