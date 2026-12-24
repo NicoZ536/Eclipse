@@ -13,7 +13,7 @@ import { fx } from '../../events/kit';
 import { breather, crew } from '../crew';
 
 /** Zeit zwischen zwei Fluten, Warnung davor, s */ const EVERY = 13, WARN = 3.4; /** Radius eines Podests */ const DRY = 2.3;
-/** Schaden als Anteil des höchsten Lebens: Helden, Gegner, Beute einer Jagd */ const HERO = 0.2, FOE = 0.32, PREY = 0.05;
+/** Schaden als Anteil des höchsten Lebens: Helden, Gegner, Beute einer Jagd */ const HERO = 0.16, FOE = 0.32, PREY = 0.05;
 
 addBeat('flood', {
   call: 'Das Wasser steigt gleich! Stellt euch auf die hellen Podeste.',

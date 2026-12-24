@@ -95,16 +95,18 @@ export const sanctumBack: QuestText[] = [
 export const ashlandsBack: QuestText[] = [
   {
     id: 'ash_corals', kind: 'traces', by: 'maera', name: 'Salbe gegen Brandwunden', what: 'Korallen', sites: ['q_ash_corals'], beats: ['nest', 'flood', 'clues'],
-    why: 'In den Aschelanden verbrennt man sich schnell. Maera macht aus Heilkorallen eine Salbe. Im Heiligtum wachsen noch drei davon.',
+    acts: [{ look: 'coral', line: 'Zerschlagt die Brutstellen zwischen den Korallen' }, { line: 'Haltet euch auf den Podesten trocken' }, { look: 'coral', line: 'Findet die Koralle, die sich kühl anfühlt' }],
+    why: 'In den Aschelanden verbrennt man sich schnell. Maera macht aus Heilkorallen eine Salbe. Im Korallengarten des Heiligtums wachsen noch drei davon.',
     mark: { look: 'coral', prompt: 'Koralle pflücken', hold: 1.4 },
-    goal: 'Pflückt die Heilkorallen', found: ['Die erste Koralle fühlt sich angenehm kühl an.', 'Zwei Korallen habt ihr. Im Wasser bewegt sich etwas!', 'Das ist die letzte Koralle. Aber die Ertrunkenen haben euch gesehen!'],
+    goal: 'Pflückt die Heilkorallen', found: ['Die erste Koralle fühlt sich angenehm kühl an.', 'Zwei Korallen habt ihr. Die beste wächst ganz hinten im Garten.', 'Das ist die echte Heilkoralle. Aber die Ertrunkenen haben euch gesehen!'],
     then: 'Besiegt die Ertrunkenen', won: 'Das wird viel Salbe. Maera packt euch einen großen Topf ein.',
   },
   {
     id: 'ash_netman', kind: 'hunt', by: 'talla', name: 'Der Netzfischer', what: 'Kämpfe', sites: ['q_ash_netman'], beats: ['falling', 'runner', 'lure'], foe: 'netman',
-    why: 'Ein toter Fischer zieht im Heiligtum Leute mit seinem Netz ins Wasser. Talla sagt: Fangt ihn, bevor er noch jemanden fängt!',
-    goal: 'Findet den Netzfischer', found: ['Er taucht unter! Folgt seiner nassen Spur.', 'Sein Netz ist zerrissen, und er flieht noch einmal!'],
-    won: 'Der Netzfischer ist besiegt. Das Ufer ist wieder sicher.',
+    acts: [{ line: 'Weicht den fallenden Netzen aus' }, { line: 'Holt ihn auf dem Fischmarkt ein' }, null],
+    why: 'Ein toter Fischer zieht im alten Pfahldorf Leute mit seinem Netz ins Wasser. Talla sagt: Fangt ihn, bevor er noch jemanden fängt!',
+    goal: 'Findet den Netzfischer', found: ['Er springt von Steg zu Steg! Folgt ihm.', 'Sein Netz ist zerrissen, und er flieht in sein Haus!'],
+    won: 'Der Netzfischer ist besiegt. Im Pfahldorf ist es wieder sicher.',
   },
   {
     id: 'ash_friends', kind: 'free', by: 'brannoc', name: 'Brannocs alte Freunde', what: 'Schmiede', sites: ['q_ash_friends'],
@@ -150,10 +152,11 @@ export const citadelBack: QuestText[] = [
   },
   {
     id: 'cit_divers', kind: 'free', by: 'talla', name: 'Drei Taucher', what: 'Taucher', sites: ['q_cit_divers'], beats: ['levers', 'winch', 'flood'],
-    why: 'Drei Taucher haben im Heiligtum nach Vorräten gesucht. Jetzt sitzen sie dort in Käfigen. Holt sie da raus, sie waren lange genug nass!',
+    acts: [{ look: 'pipes', line: 'Öffnet die Luftventile in der richtigen Reihenfolge', prompt: 'Ventil öffnen' }, { look: 'cage', line: 'Kurbelt den Käfig nach oben', prompt: 'Winde drehen' }, { line: 'Haltet euch auf den Podesten trocken' }],
+    why: 'Drei Taucher haben in der Tiefe unter dem Heiligtum nach Vorräten gesucht. Jetzt sitzen sie dort in Käfigen. Holt sie da raus, sie waren lange genug nass!',
     mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
-    goal: 'Befreit die Taucher', found: ['Der erste Taucher ist frei. Er bleibt bei euch.', 'Zwei sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
-    then: 'Bringt die Taucher zurück', won: 'Alle Taucher sind in Sicherheit und sitzen schon am Feuer.',
+    goal: 'Befreit die Taucher', found: ['Der erste Taucher ist frei. Er bleibt bei euch.', 'Zwei sind frei. Einer sitzt noch in der gefluteten Kammer.', 'Alle drei sind frei. Bringt sie zur großen Taucherglocke!'],
+    then: 'Bringt die Taucher zur großen Glocke', won: 'Die Taucherglocke fährt nach oben. Alle Taucher sind in Sicherheit!',
   },
   {
     id: 'cit_forest', kind: 'seals', by: 'veyra', name: 'Risse im Wald', what: 'Risse', sites: ['q_cit_forest'], beats: ['bridge', 'nest', 'duel'],

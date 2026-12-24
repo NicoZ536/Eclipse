@@ -39,11 +39,11 @@ const water: Place = {
 };
 
 // ---------------------------------------------------------------- Das gesunkene Schiff: vom Strand über die Planke ins Heck, quer durch den Rumpf und am Bug wieder hinaus
-const SHIP = { x: 60, z: 77 }, deck = (z0: number, z1: number, cz: number): Shape => (o) => { const f = hull(45, 14.5, Math.PI)(SHIP), lo = z0 + o.z - cz, hi = z1 + o.z - cz; return (x, z) => Math.max(f(x, z), lo - z, z - hi); };
-const cargo = (name: string, z0: number, z1: number, cz: number, mark: [number, number] | undefined, list: Bit[]) => hall(name, deck(z0, z1, cz), G.wood, { rough: 0, mark, dress: (x) => bits(x, list) });
+const HALFSHIP = 11.5, SHIP = { x: 60, z: 77 }, deck = (z0: number, z1: number, cz: number): Shape => (o) => { const f = hull(45, HALFSHIP, Math.PI)(SHIP), lo = z0 + o.z - cz, hi = z1 + o.z - cz; return (x, z) => Math.max(f(x, z), lo - z, z - hi); };
+const cargo = (name: string, z0: number, z1: number, cz: number, mark: [number, number] | undefined, list: Bit[]) => hall(name, deck(z0, z1, cz), G.wood, { rough: 0, mark, shape: (x) => { x.c.paint(sdBox(SHIP.x, SHIP.z, 2.2, 40), x.room, 60, G.dirt, 0.2); }, dress: (x) => { bits(x, list); hem(x, 1.1, 2.4, ['barrel', 'crate', null, 'driftwood', 'kelp', 'sacks'], { keep: 0.6 }); } });
 const beach = (name: string, form: Shape, mark: [number, number] | undefined, list: Bit[]) => hall(name, form, G.dirt, { rough: 1.3, mark, dress: (x) => { bits(x, list); hem(x, 1, 3.4, ['driftwood', 'reeds', 'shells', 'rock', 'reeds', 'kelp'], { keep: 0.7 }); } });
 const fishers: Place = {
-  green: 0.4, way: { main: G.wood, half: 3, rough: 0, halves: { 'B-C': 11, 'C-D': 11, 'S-A': 4.4 } },
+  green: 0.4, way: { main: G.wood, half: 3, rough: 0, halves: { 'B-C': 9, 'C-D': 9, 'S-A': 4.4 } },
   land(c) { fillAll(c, (x, z) => (Math.min(c.w - x, c.h - z) < 8 + c.noise(x, z, 15, 46) * 12 ? F.cliff : F.water)); },
   rooms: {
     S: beach('Strand der Fischer', oval(11, 9, 0.6), undefined, [['boat', -4, -5.4, 1.1], ['net_rack', 4.4, -6.2, -0.3], ['fish_rack', 7.4, -3, -0.5]]),
@@ -54,7 +54,7 @@ const fishers: Place = {
     E: beach('Riff vor dem Bug', oval(11, 8.6, 0.2), undefined, [['boat', 5.6, -3.4, 0.9], ['figurehead', -5, -5, 0, 1.4], ['lantern', 0.6, -6.4], ['buoy', 8.4, 2]]),
   },
   end(c) { // Spanten auf beiden Seiten, im hinteren Bild hoch, vorn abgebrochen
-    for (let i = 0; i < 12; i++) { const z = 113 - i * 6.6, a = (SHIP.z - z) / 45, w = 14.5 * Math.sqrt(Math.max(0, a > 0 ? 1 - a ** 2.2 : 1 - 0.28 * a * a)); if (w < 4) continue; for (const k of [-1, 1]) yonder(c, [['ship_rib', SHIP.x + k * (w + 0.9), z, (k < 0 ? 0 : Math.PI) - CAM, 1.25, { tall: true, variant: i % 3 }]]); }
+    for (let i = 0; i < 18; i++) { const z = 114 - i * 4.4, a = (SHIP.z - z) / 45, w = HALFSHIP * Math.sqrt(Math.max(0, a > 0 ? 1 - a ** 2.2 : 1 - 0.28 * a * a)); if (w < 4) continue; for (const k of [-1, 1]) yonder(c, [['ship_rib', SHIP.x + k * (w + 0.5), z, (k < 0 ? 0 : Math.PI) - CAM, 1.7, { tall: true, variant: i % 3 }], ['bridge_rail', SHIP.x + k * (w - 0.2), z - 2.2, HALF - CAM, 1.2]]); }
     yonder(c, [['figurehead', 60, 29, Math.PI - CAM, 2], ['driftwood', 84, 72, 0.6, 1.4], ['driftwood', 36, 60, 1.6, 1.4], ['buoy', 30, 92, 0, 1.3], ['sea_stack', 22, 34, 0, 1.4], ['sea_stack', 104, 40, 0, 1.2], ['barrel', 88, 90], ['mast', 26, 116, 0.4], ['sea_stack', 118, 66]]);
   },
 };
@@ -77,9 +77,9 @@ const pilgrims: Place = {
 };
 
 // ---------------------------------------------------------------- Die Bildergalerie: lange Gänge im rechten Winkel, an der hinteren Wand Bild neben Bild
-const gallery = (name: string, hw: number, hd: number, mark: [number, number] | undefined, list: Bit[]) => hall(name, rect(hw, hd), G.tile, { rough: 0, rim: { fill: F.wall, w: 2.6, gaps: 0, all: true }, mark, shape: (x) => { lay(x, minus(rect(hw, hd), rect(hw - 1.5, hd - 1.5)), G.stone, 0); }, dress: (x) => { line(x, -hw + 3, -hd + 0.9, hw - 3, -hd + 0.9, 4, ['chalk_wall', 'candles', 'chalk_wall', 'banner']); line(x, -hw + 0.9, -hd + 4, -hw + 0.9, hd - 3, 4.4, ['chalk_wall', 'candles'], { face: HALF }); bits(x, list); } });
+const gallery = (name: string, hw: number, hd: number, mark: [number, number] | undefined, list: Bit[]) => hall(name, rect(hw, hd), G.tile, { rough: 0, rim: { fill: F.wall, w: 2.6, gaps: 0, all: true }, mark, shape: (x) => { lay(x, rect(hw - 1.6, hd - 1.6), G.wood, 0); lay(x, rect(hw - 5, hd - 5), G.tile, 0); }, dress: (x) => { line(x, -hw + 3, -hd + 0.9, hw - 3, -hd + 1.1, 3.3, ['easel', 'chalk_wall', 'easel', 'candles'], { scale: 1.5 }); line(x, -hw + 0.9, -hd + 4, -hw + 0.9, hd - 3, 3.6, ['easel', 'chalk_wall', 'easel'], { face: HALF, scale: 1.5 }); bits(x, list); } });
 const painters: Place = {
-  green: 0, way: { main: G.tile, half: 5, rough: 0 },
+  green: 0, way: { main: G.wood, inner: G.tile, half: 5, rough: 0 },
   land(c) { fillAll(c, (x, z) => (Math.min(x, z, c.w - x, c.h - z) < 5 + c.noise(x, z, 8, 47) * 5 ? F.water : F.wall)); for (const [x, z, w, d] of [[53, 70, 16, 24], [106, 26, 9, 9], [60, 112, 24, 4]] as const) mass(c, sdBox(x, z, w, d), { x, z }, 40, F.ruin, 1); },
   rooms: {
     S: gallery('Eingang der Galerie', 9, 10, undefined, [['statue', 6, -6.6, 0, 1.2], ['lantern', -6.4, 4]]),
@@ -90,7 +90,7 @@ const painters: Place = {
     E: gallery('Ausgang der Galerie', 10, 11, undefined, [['statue_broken', -5, -7.4, 0.1, 1.3], ['brazier', 6.6, -7], ['brazier', -7.4, 5]]),
   },
   end(c, p) { // Bilder und Läufer auch in den Gängen
-    for (const [a, b] of [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'E'], ['S', 'A']] as const) { const way = between(c, linkOf(p, a, b)); for (let i = 1; i < way.length - 1; i += 3) { const u = way[i - 1]!, v = way[i + 1]!, rot = Math.atan2(v.x - u.x, v.z - u.z), nx = Math.cos(rot), nz = -Math.sin(rot), k = nx + nz < 0 ? 1 : -1; c.prop(i % 2 ? 'chalk_wall' : 'candles', way[i]!.x + nx * 4 * k, way[i]!.z + nz * 4 * k, { rot: Math.atan2(-nx * k, -nz * k) }); } }
+    for (const [a, b] of [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'E'], ['S', 'A']] as const) { const way = between(c, linkOf(p, a, b)); for (let i = 1; i < way.length - 1; i += 3) { const u = way[i - 1]!, v = way[i + 1]!, rot = Math.atan2(v.x - u.x, v.z - u.z), nx = Math.cos(rot), nz = -Math.sin(rot), k = nx + nz < 0 ? 1 : -1; c.prop(i % 2 ? 'easel' : 'chalk_wall', way[i]!.x + nx * 4 * k, way[i]!.z + nz * 4 * k, { rot: Math.atan2(-nx * k, -nz * k), scale: 1.45 }); } }
   },
 };
 

@@ -6,9 +6,9 @@ import { CAM, F, G, bits, fillAll, hall, hem, join, lay, mass, minus, oct, oval,
 const HALF = Math.PI / 2, FLAT = { collide: 0 } as const;
 
 // ---------------------------------------------------------------- Die Blaue Kluft: eine Schlucht wie ein Blitz, daneben gähnt der Riss, überall Kristalle
-const cleft = (name: string, form: Shape, mark: [number, number] | undefined, list: Bit[]) => hall(name, form, G.stone, { rough: 1.2, mark, shape: (x) => { lay(x, round(x.room.r * 0.7), G.ice, 1.8); }, dress: (x) => { bits(x, list); hem(x, 0.9, 3.4, ['rock', 'crystal_blue', 'rock_large', null, 'crystal_blue', 'rock'], { keep: 0.75, scale: 0.8, light: false }); } });
+const cleft = (name: string, form: Shape, mark: [number, number] | undefined, list: Bit[]) => hall(name, form, G.stone, { rough: 1.2, mark, shape: (x) => { lay(x, oval(x.room.r * 0.8, x.room.r * 0.42, 0.785), G.shallow, 1.6); }, dress: (x) => { bits(x, list); hem(x, 0.9, 3.4, ['rock', 'crystal_blue', 'rock_large', null, 'crystal_blue', 'rock'], { keep: 0.75, scale: 0.8, light: false }); } });
 const crystals: Place = {
-  green: 0, way: { main: G.stone, inner: G.ice, half: 3.6, rough: 1.2, edge: (s, _l, i, side, half) => { if ((i + side) % 3 === 0) s.put('crystal_blue', side * (half + 1), 0, 0, { inSolid: true, scale: 1.2 + (i % 2) * 0.8 }); } },
+  green: 0, way: { main: G.stone, inner: G.shallow, half: 3.6, rough: 1.2, edge: (s, _l, i, side, half) => { if ((i + side) % 3 === 0) s.put('crystal_blue', side * (half + 1), 0, 0, { inSolid: true, scale: 1.2 + (i % 2) * 0.8 }); } },
   land(c, p) { fillAll(c, () => F.cliff); for (const l of p.links) for (const q of l.pts) mass(c, sdCircle(q.x + 9, q.z - 9, 5), { x: q.x + 9, z: q.z - 9 }, 8, F.void, 1.6); },
   rooms: {
     S: cleft('Rand der Kluft', oval(11, 9, 0.7), undefined, [['weapon_rack', -5, -5.6, 0.2], ['lantern', 3, -7], ['crate', 6.4, -4.6, 0.4], ['sail_tent', -7.6, 0, 0.6, 0.9]]),
