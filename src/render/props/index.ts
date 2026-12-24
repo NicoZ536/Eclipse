@@ -8,14 +8,15 @@ import './nature';
 import './ruins';
 import './camp';
 import './magic';
-import './frost';
+import './homestead';
+import { season } from './frost';
 import './valley';
 import './morning';
+import './undercity';
 import './doors';
 import './doors2';
 import './desert';
 import './sea';
-import './homestead';
 import './buildings';
 
 /** Zusätzliche, nicht im Vertrag stehende Modelle (Randmauern, Klippen, Interaktionsobjekte …). */
@@ -26,7 +27,7 @@ export const findDef = (kind: string): PropDef | undefined => (PropDefs as Recor
 export function propGeometry(kind: string, variant: number, t: Theme): THREE.BufferGeometry {
   const d = findDef(kind); if (!d) throw new Error(`Unbekanntes Modell: ${kind}`);
   const v = ((variant % d.n) + d.n) % d.n, key = `${t.id}/${kind}/${v}`; let g = cache.get(key);
-  if (!g) { const geo = new Geo(hashString(kind) % 997), kit = new Kit(geo, t, hashString(kind) + v * 101, v); d.build(kit, v); g = geo.build(); cache.set(key, g); }
+  if (!g) { const geo = new Geo(hashString(kind) % 997), kit = new Kit(geo, t, hashString(kind) + v * 101, v); season.dry = t.id === 'undercity'; d.build(kit, v); season.dry = false; g = geo.build(); cache.set(key, g); }
   return g;
 }
 /** Nebenmodelle je Requisite: Schatten bzw. vereinfachte Fassung, nach Körnung zwischengespeichert */

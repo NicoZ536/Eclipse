@@ -13,6 +13,7 @@ import { earlyCarry } from './early';
 import { huntCarry } from './hunts';
 import { jobCarry } from './hunts/jobs';
 import { lightCarry } from './light';
+import { noiseCarry } from './noise';
 import { seaCarry } from './sea/handover';
 
 export type Raw = Record<string, unknown>;
@@ -25,7 +26,7 @@ export interface Carry {
   /** Browser: liest nur. null = hier gibt es nichts mitzunehmen */ give(w: World, a: Actor): Raw | null;
   /** Server: prüft und trägt ein. Räume, Dinge und Tore stehen schon, Beute und Ort der Figur folgen. Läuft auch ohne Angaben, dann mit `{}`. */ take(w: World, a: Actor, raw: Raw, time: number): void;
 }
-export const CARRIES: readonly Carry[] = [coldCarry, doorCarry, huntCarry, jobCarry, beamCarry, climbCarry, seaCarry, lightCarry, earlyCarry];
+export const CARRIES: readonly Carry[] = [coldCarry, doorCarry, huntCarry, jobCarry, beamCarry, climbCarry, seaCarry, noiseCarry, lightCarry, earlyCarry];
 
 export function giveStages(w: World, a: Actor): Raw { const out: Raw = {}; for (const c of CARRIES) { const v = c.give(w, a); if (v) out[c.id] = v; } return out; }
 export function takeStages(w: World, a: Actor, raw: Raw, time: number): void { for (const c of CARRIES) { const v = raw[c.id]; c.take(w, a, v && typeof v === 'object' ? (v as Raw) : {}, time); } }

@@ -38,11 +38,11 @@ describe('Reihenfolge und Freischaltung', () => {
     p.story.bosses[REGION_GATE.morningland as BossId] = 'wanderer'; expect(updateUnlocks(p, 40).join()).toContain('Das Land im Morgen'); expect(canEnter(p, 'morningland', 'wanderer')).toBe(true); expect(EXPEDITION_REGIONS.at(-1)).toBe('morningland');
   });
   it('Reesa bittet erst nach der Etappe davor darum und nennt Grund, Ziel und Weg; danach nicht mehr', () => {
-    const t = talkOf('veyra', 'talk_veyra_morningway'), all = Object.values(t.steps).map((s) => s.text).join(' '); expect(t.needs).toEqual([LAST]); expect(t.until).toBe(STEWARD); expect(all).toMatch(/Sonne zuerst auf/); expect(all).toMatch(/verhängt alles mit Tüchern/); expect(all).toContain('Wählt am Portal „Das Land im Morgen“');
+    const t = talkOf('veyra', 'talk_veyra_morningway'), all = Object.values(t.steps).map((s) => s.text).join(' '); expect(t.needs).toEqual([LAST, HEART]); expect(t.until).toBe(STEWARD); expect(all).toMatch(/Sonne zuerst auf/); expect(all).toMatch(/verhängt alles mit Tüchern/); expect(all).toContain('Wählt am Portal „Das Land im Morgen“');
     const ids = reesa.talks.map((x) => x.id), at = (id: string) => ids.indexOf(id); expect(at('talk_veyra_morningway')).toBeGreaterThan(at('talk_veyra_doors')); expect(at('talk_veyra_morning')).toBeGreaterThan(at('talk_veyra_morningway')); expect(at('talk_veyra_early')).toBeGreaterThan(at('talk_veyra_morning'));
   });
   it('wer alles dazwischen auslässt, hört den Weg trotzdem und bekommt nach dem Sieg jedes Gespräch', () => {
-    for (const id of ['veyra', 'ysolde', 'brannoc', 'maera', 'corvin', 'talla']) { const n = npcById(id)!; expect(n.idle.some((l) => l.needs?.join() === LAST && l.until === STEWARD && l.text.includes('Land im Morgen')), id).toBe(true); expect(n.talks.some((t) => t.needs?.join() === [HEART, STEWARD].join() && !t.later), id).toBe(true); }
+    for (const id of ['veyra', 'ysolde', 'brannoc', 'maera', 'corvin', 'talla']) { const n = npcById(id)!; expect(n.idle.some((l) => l.needs?.join() === [LAST, HEART].join() && l.until === STEWARD && l.text.includes('Land im Morgen')), id).toBe(true); expect(n.talks.some((t) => t.needs?.join() === [HEART, STEWARD].join() && !t.later), id).toBe(true); }
     expect(VISIONS.find((v) => v.id === 'vision_sunrise')!.needs).toEqual([HEART, STEWARD]);
   });
   it('„Am frühen Morgen“ erklärt sie erst beim nächsten Besuch, damit ihr Sonnenaufgang für sich steht', () => {

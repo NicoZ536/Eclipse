@@ -12,13 +12,13 @@ Gezählt aus dem Programm (Registry, Kartenbau), Stand dieser Datei. „Orte“ 
 | Gegnerarten | 14 | 7 | – | 8 | 7 | 2 | 7 | 6 | 6 | 57 | 4,1 |
 | Bosse, Zwischenbosse, benannte Gegner | 5 | 2 | 8 | 11 | 2 | 2 | 4 | 2 | 2 | 38 | 7,6 |
 | Ereignisse und Rätsel | 19 | 5 | 8 | 3 | 11 | 6 | 10 | 8 | 8 | 78 | 4,1 |
-| Raumbausteine | 110 | 29 | 8 | – | 45 | 22 | 80 | 64 | 64 | 422 | 3,8 |
+| Raumbausteine | 110 | 29 | 8 | – | 45 | 22 | 80 | 29 | 64 | 387 | 3,5 |
 | Aufgaben und Aufträge | 33 | 8 | 8 | 32 | 15 | 11 | 10 | 8 | 12 | 137 | 4,2 |
-| Bewohner der Zuflucht | 6 | – | 8 | – | 1 | – | 2 | 1 | 1 | 19 | 3,2 |
-| Spielweisen | 1 | – | 1 | 2 | – | 2 | 1 | – | – | 7 | 7 |
+| Bewohner der Zuflucht | 6 | – | 8 | – | 1 | – | 2 | – | 1 | 18 | 3,0 |
+| Spielweisen | 1 | – | 1 | 2 | – | 2 | 1 | 1 | – | 8 | 8 |
 
 Bewohner wachsen langsamer: Der Hof ist auf dem Telefon klein, und jeder soll etwas zu tun und zu erzählen haben. „Spielweisen“
-heute: die Expedition in vier Schwierigkeitsgraden. E1 bis E5 und E8 sind nachgezählt (E8: neun Ziele und drei Morgenaufgaben), E6 bis E7 sind Planung und werden je Etappe nachgezählt. E5 hat 22 statt der geplanten 46 Raumbausteine, weil derselbe Ring in jeder Runde neu bestückt wird. Die Jagden spielen in den vorhandenen Räumen; die dort geplanten Raumbausteine und drei Ereignisse liegen jetzt in E4 und E5, der zwölfte Hauptmann in E4.
+heute: die Expedition in vier Schwierigkeitsgraden. Alle acht Etappen sind nachgezählt; bei E3 bis E5 und E8 stecken in den Aufgaben auch Aufträge vom Brett, Tageslöhne und drei Morgenaufgaben. E5 hat 22 statt der geplanten 46 Raumbausteine, weil derselbe Ring in jeder Runde neu bestückt wird. E7 hat 29 statt der geplanten 64 Raumbausteine und keinen neuen Bewohner, dafür die Gänge als neue Spielweise. Die Jagden spielen in den vorhandenen Räumen; die dort geplanten Raumbausteine und drei Ereignisse liegen jetzt in E4 und E5, der zwölfte Hauptmann in E4.
 
 ## 2. Regeln für jede Etappe
 - **Vorher sichtbar:** auf der Reisekarte, als Tor im Gebiet oder als Gerücht eines Bewohners, immer mit der Bedingung in Klartext.
@@ -38,7 +38,10 @@ räumen nach dem Sieg auf: Kette, Geflüchtete, Eingeschlossene, die letzten Ver
 
 **Zeitpunkt:** Alle acht Etappen sind die Fortsetzung nach Kapitel 5. Tagsüber scheint wieder die Sonne, nachts zieht sich die Kette zusammen, und
 gereist wird nachts; darum passt der dunkle Himmel. Bewohner reden so, als hätten sie den ersten Morgen schon gesehen.
-**Schalter:** `src/data/stages.ts`, je Etappe einer. Aus heißt: Sie kommt im Spiel nicht vor (`tests/stages.off.test.ts`).
+**Schalter:** eine Zahl, `RELEASED` in `src/data/stages.ts`: Bis zu dieser Etappe ist alles offen, der Rest kommt im Spiel nicht vor.
+`tests/stages.positions.test.ts` geht alle neun Stellungen durch: keine Hinweise, Funde, Personen oder Texte von später, kein Tor ohne Lösung, kein Sprung im Level.
+**Kette der Tore und Level** (ohne Kapitel / mit Kapiteln): Zitadelle → E1 Frostkrone 22/27 → E2 Türen mit Linns Laterne → E3 Jagdbrett mit Jorid → elf Glieder → E4 Wüste 24/29
+→ Nesrin → E5 Kette 25/30 → Arnulf und Frauke → E6 Nebelmeer 26/31 → Runas Schlüssel → E7 Unterstadt 27/32 → der längste Gang führt nach Osten → E8 Land im Morgen 28/33.
 **Licht bedeutet überall dasselbe:** Es macht Verlorene schwach, weil sie sich darin erinnern, wer sie waren. Im Dunkeln vergessen sie es.
 
 ### E1 · Die Frostkrone (Gebiet nach Kapitel 5; mit Kapiteln Level 27, ohne 22)
@@ -82,8 +85,8 @@ gereist wird nachts; darum passt der dunkle Himmel. Bewohner reden so, als hätt
 - **Öffnet:** einen Handspiegel, mit dem man Licht auf Gegner lenkt. (Ersetzt die Sanduhr, für die es keinen Grund gab.)
 - **Führt weiter:** Nesrin sagt: Die Kette hängt oben an einem Haken. Solange er hält, wächst sie jede Nacht nach.
 
-### E5 · Die Kette hinauf (Endlosweg und tägliche Prüfung; nach dem Sieg)
-- **Warum:** Die Kette ist gerissen, aber ihre Reste ziehen sich nachts zusammen, und die Bosse kehren zurück. Das obere Ende hängt noch am Haken.
+### E5 · Die Kette hinauf (Endlosweg und tägliche Prüfung; nach Nesrin)
+- **Warum:** Die Kette ist gerissen, aber ihre Reste ziehen sich nachts zusammen, und die Bosse kehren zurück. Das obere Ende hängt noch am Nagel im Himmel.
 - **Warum jetzt:** Es wird jeden Morgen hell und jeden Abend wieder dunkel wie früher. Wer jede Nacht Glieder löst, hält die Tage lang.
 - **Wer kämpft:** zwei Schmiede aus Brannocs Familie, Vater und Tochter. Karhaz hat ihnen erzählt, dass ohne Kette die Sonne auf das Land fällt.
   Deshalb flicken sie jede Nacht. Sie wollen alle beschützen.
@@ -91,7 +94,7 @@ gereist wird nachts; darum passt der dunkle Himmel. Bewohner reden so, als hätt
 - **Neu:** Aufstieg ohne Ende mit Rastplätzen, täglich eine feste Karte für alle, Bestenliste der Gruppe. Keine Strafe für Fehltage.
 - **Führt weiter:** Von oben sieht man zum ersten Mal über den Nebel: Draußen auf dem Meer brennen Lichter.
 
-### E6 · Das Nebelmeer (Seefahrt, vier Inseln; nach dem Sieg)
+### E6 · Das Nebelmeer (Seefahrt, vier Inseln; nach Arnulf und Frauke)
 - **Warum:** Als es dunkel wurde, flohen Hunderte mit Schiffen. Ohne Sonne stieg Nebel auf, und keiner fand zurück. Ihre Nachkommen leben noch dort.
 - **Warum jetzt:** Seit die Sonne wieder scheint, reißt der Nebel auf. Auf den Inseln weiß niemand, dass es wieder Tage gibt.
 - **Wer kämpft:** Kapitänin Runa, die die Flotte anführte. Sie starb und wacht noch immer darüber, dass niemand an die Küste mit den Toten zurückfährt.
@@ -99,7 +102,7 @@ gereist wird nachts; darum passt der dunkle Himmel. Bewohner reden so, als hätt
 - **Regel Boot:** Die Gruppe rudert selbst und wählt Reihenfolge und Risiko. Ebbe und Flut öffnen Wege. **Öffnet:** den Hafen.
 - **Führt weiter:** Auf der letzten Insel liegt ein Schlüssel. Die Geflüchteten erzählen, dass man in Valtheris nicht alle mitgenommen hat.
 
-### E7 · Die Unterstadt von Valtheris (Gebiet; nach dem Sieg)
+### E7 · Die Unterstadt von Valtheris (Gebiet; nach Runa)
 - **Warum:** Als die Toten aufstanden, flohen viele in die Keller der Stadt. Der Rat schloss von außen ab, damit kein Verlorener herauskommt, und
   verschwieg es allen. Die Leute unten sind gestorben und wissen nicht, dass oben wieder Tag ist.
 - **Warum jetzt:** Mit dem Schlüssel von der Insel kann man endlich aufschließen.
@@ -109,7 +112,7 @@ gereist wird nachts; darum passt der dunkle Himmel. Bewohner reden so, als hätt
 - **Öffnet:** die Gänge, die sie gegraben haben: Expeditionen durch zwei Gebiete in einem Lauf.
 - **Führt weiter:** Der längste Gang führt nach Osten, dorthin, wo die Sonne zuerst aufgeht.
 
-### E8 · Das Land im Morgen (Gebiet; nach dem Sieg, bei Sonnenaufgang)
+### E8 · Das Land im Morgen (Gebiet; nach Osric, bei Sonnenaufgang)
 - **Warum:** Im Osten wird es jeden Tag zuerst hell. Im Sonnenlicht erinnern sich die Verlorenen, wer sie waren, legen sich hin und ruhen.
   Viele wandern deshalb hierher, und andere fliehen vor dem Licht, weil sie sich nicht erinnern wollen.
 - **Warum jetzt:** Reesa will noch einmal einen ganzen Sonnenaufgang sehen. Hier ist er am schönsten, und der Weg ist seit E7 offen.
@@ -137,15 +140,16 @@ Für alle, die ab E5 mitbauen. Hüter dieser Datei, von `src/data/stages.ts` und
 3. **Gleichzeitig:** Simulation · Karten · Umgebung · Figuren · Geschichte und Funde. Jeder hat eigene Dateien. Wer die Simulation baut, schreibt früh ein Effektblatt (Muster `JAGDBRETT-EFFEKTE.md`) mit endgültigen Namen; danach arbeiten Darstellung und Klang.
 4. **Zusammenführen**, Klänge zuordnen, Browserlauf hochkant und quer, nachbessern, Zahlen in Abschnitt 1 nachzählen, Schalter an.
 
-**Schalter:** je Etappe ein Eintrag in `ON` und eine Konstante `<NAME>_READY = <VORIGE>_READY && ON.<name>`, dazu ein Objekt mit Level, Preisen und Belohnungen. Kampfwerte wachsen von selbst mit dem Level des Gebiets. Beim Bauen steht der Schalter im eigenen Arbeitsverzeichnis auf `true`, gepusht wird er bis zur Abnahme mit `false`. Ausgeschaltet heißt: nirgends sichtbar, auch nicht als verschlossener Punkt. Das prüft je Etappe ein Test nach dem Muster `tests/stages.hunts.off.test.ts`.
+**Schalter:** je Etappe eine Konstante `<NAME>_READY = upTo(<Nummer>)`, dazu ein Objekt mit Level, Preisen und Belohnungen. Kampfwerte wachsen von selbst mit dem Level des Gebiets. Zum Ansehen: `VITE_ETAPPEN=alle npm run dev` oder eine Zahl von 0 bis 8; `RELEASED` ändert nur die Leitung bei der Freigabe. Tests laufen mit allen Etappen. Ausgeschaltet heißt: nirgends sichtbar, auch nicht als verschlossener Punkt. Das prüft je Etappe ein Test nach dem Muster `tests/stages.hunts.off.test.ts` und für jede Stellung `tests/stages.positions.test.ts` (eine Zeile in `STAGES`). Ein Hinweis auf die nächste Etappe hängt immer an deren Schalter.
 
 **Wo sich was anmeldet**
 | Was | Datei |
 |---|---|
 | Kennungen, Rohstoff, Böden, Requisiten | `contracts/ids.ts` |
-| Gebiet, Zugang, Gerücht auf der Karte | `data/regions.ts` (`REGION_GATE`, `rumor`), Lage in `ui/panels/buildings/realm.ts` (`annex` lässt am Rand Land wachsen, `BRANCH`), Zeichnung in `vignettes.ts` |
+| Gebiet, Zugang, Gerücht auf der Karte | `data/regions.ts` (`REGION_GATE`, `rumor`), Lage in `ui/panels/buildings/realm.ts` (je Ort ein Eintrag in `WIDE` und `TALL`: Rand, Kap oder Platz im Land; Angaben im Maß des Kernblatts, darum hängt keiner vom anderen ab; `BRANCH`), Zeichnung in `vignettes.ts` |
 | Regel des Ortes | eigene Datei in `sim/world` (Muster `cold.ts`), ein Aufruf in `sim/world/director.ts` |
 | Gegner und Bosse | `data/enemies` bzw. `data/bosses` und ihr Hirn in `sim/ai`; Zwischenboss über `mini` im Kartenbau |
+| Umzug auf den Server, wenn jemand dazukommt | ein `Carry` neben der Regel, angemeldet in `sim/world/carry.ts`; `tests/stages.carry.test.ts` meldet jeden vergessenen Merker |
 | Räume und Grundriss | `sim/world/gen/regions/<ort>.ts`, `gen/layouts.ts` |
 | Ereignisse, Dinge zum Benutzen | `data/events`, `sim/world/events`, `InteractableHandlers` |
 | Gespräche, Bosszeilen, Fundstücke, Ziele | `data/npcs`, `data/story`, `data/goals.ts`; Stil: `SCHREIBSTIL.md`, Inhalt: `GESCHICHTE.md` |
@@ -193,6 +197,23 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Flut, Eimer, Loch im Eis, Harpune · Fallhammer, Kettenglied · Blasebalg, Rauch, Husten | verwandte Bossklänge, teils noch stumm |
 | Laute der acht Wärter und acht Geretteten je Stimmung | vorhandene Bosse und Bewohner (`src/audio/standIns.ts`) |
 | Innenraum je Ort (Holz, Stein, Kacheln, Eisen) | Klangteppich des Gebiets |
+
+**E7 · Unterstadt** (Zuordnung: `src/audio/undercity.ts`)
+| Was | klingt vorerst wie |
+|---|---|
+| Musik `undercity` (Ruhe, Kampf): leise, gedämpfte Streicher, ferne Handglocken | Valtheris |
+| Musik `boss_councilman`: Hammerschläge als Puls, in Phase 3 viele Glocken zugleich · `boss_town_crier`: Marsch mit Handglocke | Gefallener Wächter |
+| `bed_undercity`, `sc_undercity_near/mid/far`: Tropfen, Klopfen in Rohren, ferne Schritte über der Decke, eine Glocke | Valtheris, Wald |
+| Bosslaute Osric und Wenzel (Auftritt, Phasen, Treffer, Fall): Osric ängstlich und müde, Wenzel laut und stolz, am Ende leise | Gefallener Wächter, Brannoc |
+| Glocke läuten, nachschwingen (`chime_ring`) | Klingenschlag des Wächters, höher |
+| Schrei der Horcherin (`shriek`) | Schmerzlaut der Zauberer, höher |
+| Eingraben, Wühlen, Hervorbrechen (`earth_mound`, `dirt_burst`), Erde werfen (`dirt_spray`) | Mauerbruch, Steinabbau |
+| Schallwelle, Schallringe (`sound_wave`, `sound_ring`) | Klingenschlag des Wächters |
+| Decke fällt (`rockfall`), Schloss schnappt zu (`lock_snap`), Hammer des Saals (`gavel_fall`) | Aufschlag, Fangeisen, schwere Landung |
+| Die Leute rennen durch den Saal (`crowd_run`, `crowd_grab`): viele Füße, Rufe | Ansturm des Hirsches, Hinterhalt |
+| Ketten auf, Tür zu (`chains_open`, `door_slam`) | Kettenbruch, schwere Landung |
+| Fledermaus: Flügelschlag, Piepen · Kellerbewohner: Tasten an der Wand, Flüstern | verwandte Gegner |
+| Durch den Gang steigen: Leiter, Kriechen | still, das nächste Gebiet lädt |
 
 **E3 · Jagdbrett** (Zuordnung: `src/audio/hunts.ts`, `src/audio/wardens.ts`)
 | Was | klingt vorerst wie |

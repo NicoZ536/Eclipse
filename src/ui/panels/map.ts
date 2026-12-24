@@ -8,6 +8,7 @@ import { clock } from '../core/format';
 import { memberOf, readParty, type Member } from '../core/party';
 import { frame, iconBtn } from '../core/widgets';
 import { engravedSvg, icon, iconSvg } from '../icons/icon';
+import { boardLines } from '../hud/boardlogic';
 import { markIn, questLine } from './chapters/run';
 import { fogOf } from '../hud/fog';
 import { ISLE_GLYPH, barNote, boatOf, drawChart, isleRows, pathOf, seaShapes, tideOf } from '../hud/seachart';
@@ -18,9 +19,9 @@ const ROOM: Partial<Record<RoomType, [glyph: string, label: string]>> = {
   start: ['door', 'Ankunft'], combat: ['daggers', 'Kampfplatz'], elite: ['skull', 'Elitegegner'], camp: ['campfire', 'Lager'], treasure: ['chestbox', 'Schatz'], shrine: ['sanctuary', 'Schrein'], merchant: ['market', 'Händler'], event: ['star', 'Ereignis'], puzzle: ['runefocus', 'Rätsel'], secret: ['lever', 'Versteck'], boss: ['crown', 'Boss'],
 };
 /** Einzelne Fundorte auf der Karte; alles andere bliebe Kleinkram. */
-const THING: Partial<Record<Interactable['kind'], [glyph: string, label: string]>> = { chest: ['chestbox', 'Truhe'], shrine: ['sanctuary', 'Schrein'],
+export const THING: Partial<Record<Interactable['kind'], [glyph: string, label: string]>> = { chest: ['chestbox', 'Truhe'], shrine: ['sanctuary', 'Schrein'],
   cursed_shrine: ['curse', 'Verfluchter Schrein'], merchant: ['market', 'Händler'], lost_soul: ['spirit', 'Verlorene Seele'], blood_altar: ['bleed', 'Blutaltar'], sealed_gate: ['lock', 'Siegel'], campfire: ['campfire', 'Lagerfeuer'],
-  lore: ['scroll', 'Aufzeichnung'], resource: ['shards', 'Rohstoff'], signal_fire: ['campfire', 'Signalfeuer'], flotsam: ['bag', 'Strandgut'], npc: ['person', 'Gefährte'], exit_portal: ['portal', 'Heimweg'], ice_door: ['ice', 'Vereiste Tür'] };
+  lore: ['scroll', 'Aufzeichnung'], resource: ['shards', 'Rohstoff'], signal_fire: ['campfire', 'Signalfeuer'], flotsam: ['bag', 'Strandgut'], npc: ['person', 'Gefährte'], exit_portal: ['portal', 'Heimweg'], ice_door: ['ice', 'Vereiste Tür'], hunt_track: ['boots', 'Spur'], hunt_find: ['bag', 'Fundstück'], crank: ['lever', 'Kurbel'] };
 const TAP = 9, MAX_ZOOM = 15, /** Millisekunden, die das Zeichnen je Bild höchstens beansprucht */ SLICE = 9;
 
 /** Gilt, bis das Spiel neu geladen wird: Wer einen Zettel wegklappt, findet ihn beim nächsten Öffnen so wieder. Ohne Wahl entscheidet der Platz. */
@@ -68,6 +69,7 @@ export function mapPanel(ui: Ui): View {
     pins.replaceChildren(...list.map((p) => p.el)); isleList.replaceChildren(...isles().map((r) => h('li', { class: r.mark, title: r.hint }, icon(ISLE_GLYPH[r.mark]), h('b', r.name), h('span', r.note)))); legend();
   };
   const me = h('div.mk.me', { html: '<svg viewBox="0 0 40 40"><path d="M20 3 33 35 20 27 7 35Z"/></svg>' }), goal = h('div.mk.goal', { html: `<i class="icon">${iconSvg('star')}</i>` }); live.append(goal, me);
+  /** Wohin die Jagd vom Brett führt */ const prey = h('div.mk.goal.prey', { html: `<i class="icon">${iconSvg('mark')}</i>` }), duties = h('ul.map-duties'); live.insertBefore(prey, goal);
   const ship = sea ? h('div.mk.ship', { html: '<svg viewBox="0 0 40 40"><path d="M20 1C31 13 30 28 27 37H13C10 28 9 13 20 1Z"/><path d="M12.500 17H27.500M12 26H28"/></svg>' }) : null; if (ship) live.prepend(ship);
   /** Mitspieler: Scheibe in ihrer Farbe mit Klassenzeichen, dieselben Farben wie in der Spielanzeige */
   const party: Member[] = [], mates: HTMLElement[] = [], group = () => readParty(s.state.actors, s.localId, app.social.party, party);
@@ -93,13 +95,15 @@ export function mapPanel(ui: Ui): View {
     }
     if (ship) { const b = boatOf(s.state.interactables), t = tideOf(run, s.state.time); setStyle(ship, 'display', b ? '' : 'none'); if (b) { const p = at(b.x, b.z), f = toView(Math.sin(b.rot), Math.cos(b.rot), sheet.yaw); put(ship, p.x, p.y, ` rotate(${Math.round((Math.atan2(f.x, -f.y) * 180) / Math.PI)}deg)`); } if (t) { setText(tideRow, `${t.text}, noch ${t.left} s: ${barNote(t.flood)}`); setClass(tideRow, 'flood', t.flood); } }
     setStyle(goal, 'display', run.goal ? '' : 'none'); if (run.goal) { const p = at(run.goal.x, run.goal.z); put(goal, p.x, p.y); if (a) setText(facts.goal, metres(Math.hypot(run.goal.x - a.x, run.goal.z - a.z))); }
+    const quarry = run.hunt?.goal; setStyle(prey, 'display', quarry ? '' : 'none'); if (quarry) { const p = at(quarry.x, quarry.z); put(prey, p.x, p.y); }
+    const lines = boardLines(run); setStyle(duties, 'display', lines.length ? '' : 'none'); const said = lines.map((x) => x.text).join('|'); if (duties.dataset.said !== said) { duties.dataset.said = said; duties.replaceChildren(...lines.map((x) => h('li', { class: x.tone }, x.text))); }
     setText(order, run.objective); setText(facts.time, clock(run.time)); setText(facts.secrets, String(run.secrets)); const rooms = map.rooms.filter((r) => r.type !== 'secret'); setText(facts.found, `${rooms.filter((r) => run.discovered.includes(r.id)).length} von ${rooms.length}`);
   };
 
   // ---- Ausschnitt
   /** Erster Blick: alles Bekannte, neben (hochkant unter) dem Auftragszettel */
   const fit = () => {
-    const wide = view.w > view.h * 1.15, left = wide ? task.offsetWidth + rem * 0.6 : 0, top = wide ? 0 : task.offsetHeight + rem * 0.4, foot = wide ? 0 : rem * 3.2, right = wide ? tools.offsetWidth + rem * 0.8 : 0, a = s.state.actors.find((q) => q.id === s.localId), b = sheet.revealed([...(a ? [a] : []), ...(run.goal ? [run.goal] : []), ...rumoured(map, run.discovered), /* auf See zählt der Überblick: alle Inseln */ ...(sea?.land ?? []).flatMap((l) => Array.from({ length: Math.ceil(l.length / 40) }, (_, i) => ({ x: l[i * 40]!, z: l[i * 40 + 1]! })))]);
+    const wide = view.w > view.h * 1.15, left = wide ? task.offsetWidth + rem * 0.6 : 0, top = wide ? 0 : task.offsetHeight + rem * 0.4, foot = wide ? 0 : rem * 3.2, right = wide ? tools.offsetWidth + rem * 0.8 : 0, a = s.state.actors.find((q) => q.id === s.localId), b = sheet.revealed([...(a ? [a] : []), ...(run.goal ? [run.goal] : []), ...(run.hunt?.goal ? [run.hunt.goal] : []), ...rumoured(map, run.discovered), /* auf See zählt der Überblick: alle Inseln */ ...(sea?.land ?? []).flatMap((l) => Array.from({ length: Math.ceil(l.length / 40) }, (_, i) => ({ x: l[i * 40]!, z: l[i * 40 + 1]! })))]);
     const f = mapFit(b, list.filter((p) => p.label && p.rank !== 2).map((p) => ({ u: p.u, v: p.v, w: rem * 2, h: rem * 2.2 })), view.w - left - right, view.h - top - foot, ui.phone ? 7 : 18, least(), ui.phone ? 7 : 9); view.k = f.k; const free = view.w / 2 - ((b.u1 - b.u0) * f.k) / 2; view.u = f.u - Math.max(0, Math.min((left - right) / 2, left - free)) / f.k; view.v = f.v - (top - foot) / 2 / f.k;
   };
   const least = () => { const b = sheet.bounds; return Math.min(3, view.w / (b.u1 - b.u0 + 20), view.h / (b.v1 - b.v0 + 20)); };
@@ -130,13 +134,13 @@ export function mapPanel(ui: Ui): View {
   const key = h('ul.map-key'); const legend = () => {
     const rows = new Map<string, HTMLElement>(), add = (g: string, t: string, cls = '') => { if (!rows.has(g)) rows.set(g, h('li', { class: cls }, icon(g), h('span', t))); };
     if (group().length > 1) for (const m of party) { add(m.glyph, m.name, 'ally'); rows.get(m.glyph)?.style.setProperty('--c', m.color); }
-    if (run.goal) add('star', 'Auftrag', 'goal'); if (sea) { add('anchor', 'Anleger'); add('campfire', 'Signalfeuer brennt'); add('lock', 'Dichter Nebel'); if (s.state.zones.some((z) => z.look === 'whirlpool' && fog.seen(z.x, z.z))) add('whirl', 'Strudel'); } if (!hub) for (const r of map.rooms) { if (!run.discovered.includes(r.id)) continue; const m = markIn(run, map, r.id); if (m) add(m.done ? 'check' : m.icon, m.done ? 'Erledigt' : m.label); else if (ROOM[r.type]) add(...ROOM[r.type]!); }
+    if (run.goal) add('star', 'Auftrag', 'goal'); if (run.hunt?.goal) add('mark', 'Eure Jagd', 'prey'); if (sea) { add('anchor', 'Anleger'); add('campfire', 'Signalfeuer brennt'); add('lock', 'Dichter Nebel'); if (s.state.zones.some((z) => z.look === 'whirlpool' && fog.seen(z.x, z.z))) add('whirl', 'Strudel'); } if (!hub) for (const r of map.rooms) { if (!run.discovered.includes(r.id)) continue; const m = markIn(run, map, r.id); if (m) add(m.done ? 'check' : m.icon, m.done ? 'Erledigt' : m.label); else if (ROOM[r.type]) add(...ROOM[r.type]!); }
     for (const i of s.state.interactables) { const d = THING[i.kind]; if (d && !i.data.exit && i.state !== 2 && fog.seen(i.x, i.z) && (i.kind !== 'npc' || hub)) add(...d); } key.replaceChildren(...rows.values());
   };
   const roomy = !ui.phone; if (!roomy) slips.key = null; /* auf dem Telefon deckt die Legende die Karte zu, sie bleibt deshalb nie von allein offen */ const open = (k: 'task' | 'key') => slips[k] ?? roomy, [quest, why] = questLine(run), folds = !!why || !hub;
   /** Auftrag: Ziel und Entfernung stehen immer da, Grund und Stand des Laufs auf Wunsch */
   const fold = h('button.map-fold', { type: 'button', 'data-fk': 'task', onclick: () => { ui.audio.ui('ui_map_slip'); slips.task = !open('task'); show(); } }, icon('arrow'));
-  const task = h('section.map-task', h('header', quest, folds ? fold : null), h('div.map-now', order, run.goal ? facts.goal : null),
+  const task = h('section.map-task', h('header', quest, folds ? fold : null), h('div.map-now', order, run.goal ? facts.goal : null), duties,
     folds ? h('div.map-rest', why, sea ? [tideRow, isleList] : null, hub ? null : h('dl.map-facts', [['clock', 'Unterwegs', facts.time], ['map', 'Entdeckt', facts.found], ['lever', 'Geheimnisse', facts.secrets], ['skull', 'Schwierigkeit', h('dd', DIFFICULTY_NAME[run.difficulty])]].map(([g, t, v]) => h('div', icon(g as string), h('dt', t), v as HTMLElement)))) : null);
   const signs = h('section.map-signs', h('h4', 'Legende'), h('div.scroll', { 'data-keep': 'map-key' }, key), h('p.map-help', ui.phone || ui.root.classList.contains('touch') ? 'Tippe auf die Karte, um einen Ort zu markieren.' : 'Ein Klick markiert einen Ort, das Mausrad vergrößert.'));
   const legendBtn = iconBtn(ui, 'scroll', 'Legende', () => { slips.key = !open('key'); show(); }, 'map-legend', 'ui_map_slip'), show = () => { setClass(task, 'folded', folds && !open('task')); fold.setAttribute('aria-expanded', String(open('task'))); fold.setAttribute('aria-label', open('task') ? 'Weniger zum Auftrag' : 'Mehr zum Auftrag'); setClass(signs, 'gone', !open('key')); legendBtn.setAttribute('aria-pressed', String(open('key'))); }; show();

@@ -33,7 +33,7 @@ Kein Lauf ging verloren. Für die Korrekturen habe ich neu gestartet und ab dem 
 
 Tests: `tests/chapters.guide.test.ts`, `tests/world.hub.test.ts`. Die Anordnung hochkant ist an Bildern geprüft (393x660 und 393x852), nicht mit einem Test.
 
-## Vorschläge, nicht umgesetzt
+## Vorschläge (inzwischen umgesetzt, siehe `anfaenger-vorschlaege.md`)
 1. **Der Weg zum Ausbau fehlt weiter.** Der Arkanist im Querformat hatte vor der vierten Etappe 5.648 Gold und 620 Essenz, ohne dass ihn etwas zur Schmiede schickte. Nur die Auswertung sagt klein „Schmiede Stufe 1: Du hast alles für den Ausbau“. Vorschlag: Nach dem ersten Auftrag, für den es reicht, einmalig „Baut bei Brannoc die Schmiede aus“ als Ziel in der Zuflucht.
 2. **Dreimal dieselben Käfige.** Wer immer den ersten Auftrag nimmt, spielt unter den ersten fünf dreimal eine Befreiung (Späher, Fuhrleute, Holzfäller), mit gleichem Ablauf und gleichen Überfällen. Vorschlag: Vor einem Hauptauftrag derselben Art die Befreiung nicht an erster Stelle anbieten.
 3. **Gleiche Wellen.** In Siegelaufträgen steht achtmal „Überlebt – Welle …“ statt des Auftrags. Vorschlag: den Ort dazusetzen, etwa „Wächter der ersten Wurzel, Welle 1 von 2“.

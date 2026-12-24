@@ -5,6 +5,7 @@ import { HUNT_FX, kettleBeat } from './hunts';
 import { LIGHT_FX } from './light';
 import { CHAIN_FX } from './chain';
 import { MORNING_FX } from './morning';
+import { UNDER_FX } from './undercity';
 import { WINTER_FX } from './winter';
 import { SEA_FX } from './sea';
 import { MATERIAL, familyOf, impactSound } from './hits';
@@ -20,7 +21,7 @@ export const FOE_FX: Record<string, [name: string, db: number, every: number, ra
   summon_circle: ['foe_summon', 0, 0.4], eclipse_beam: ['foe_beam', 0, 0.2], boulder: ['foe_heave', 0, 0.2], /* gegen die Wand gerannt */ wall_crash: ['wall_crash', -5, 0.3],
   // Segen, Legendäres und Sätze: kleine Entladungen am Ziel
   bursting_husk: ['ex_small', -5, 0.12, 1.2], prism_tear: ['imp_arcane', 5, 0.1], echo_blade: ['by_sharp', 3, 0.1], grave_choir: ['imp_soul', 4, 0.2], set_ash_voices: ['imp_fire', 6, 0.1], portal_pull: ['portal', -6, 0.5], companion_step: ['imp_soul', -10, 0.3],
-  ...WINTER_FX, ...HUNT_FX, ...LIGHT_FX, ...CHAIN_FX, ...SEA_FX, ...MORNING_FX,
+  ...WINTER_FX, ...HUNT_FX, ...LIGHT_FX, ...CHAIN_FX, ...SEA_FX, ...MORNING_FX, ...UNDER_FX,
 };
 /** Versetzt sich: Klang am neuen Ort */ const ARRIVE = new Set(['shadowstep', 'fold_step', 'mist_step', 'raven_step']), BLINK = [{ key: 'foe_blink', every: 0.12 }]; /** Ein Schleier schützt mehrere zugleich */ const SHUT = [{ key: 'shield:foe', every: 0.25 }]; /** Trommelschlag */ const BEAT = [{ key: 'kettle', every: 0.3 }]; /** Heilung unter Gegnern */ const MEND = [{ key: 'foe_heal', every: 0.4 }];
 /** Eine Elite gibt sich zu erkennen, m */ const MARK = 16; /** Ihr Fall liegt knapp über dem Todeslaut, s */ const HEAVY = 0.04;

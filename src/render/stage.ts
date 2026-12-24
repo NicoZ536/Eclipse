@@ -11,6 +11,7 @@ import type { WorldUniforms } from './core/world';
 import { speech, spoken } from './figures/anim/stir';
 import { BARE_FAR, FAR, createFigure, draftFigures, hasModel, hasNpc, isGuest, lookKey, prewarmFigures, releaseModels, type Figure } from './figures';
 import { thinSteps } from './figures/core/lod';
+import { Herd } from './figures/core/herd';
 import { shadowGeometry } from './figures/core/shadow';
 import { dropTables, finishSteps, type Steps } from './figures/core/tables';
 import { IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
@@ -32,7 +33,7 @@ export function viewActor(s: GameSession): Actor | undefined {
 /** Geister (Schattenbild, Seelenwächter, Spiegelbilder) zeichnen Tiefe, Körper und Umriss und kämen sonst ungekürzt: zu viert stehen bis zu neun davon im Bild */
 const slimmed = new WeakSet<FigureModel>();
 function* slimGhost(m: FigureModel): Steps { if (slimmed.has(m)) return; const g = yield* thinSteps(m.geometry, { body: 0.055, keep: 0.66, hull: m.height / 14, fine: new Set([m.rig.id('head')]) }); if (!slimmed.has(m)) { slimmed.add(m); m.geometry = g; } } // einmal je Modell
-type Rig = Figure & Partial<Pick<RiggedFigure, 'mesh' | 'model' | 'mat'>>;
+type Rig = Figure & Partial<Pick<RiggedFigure, 'mesh' | 'model' | 'mat' | 'shadow'>>;
 export function makeFigure(a: Actor, q: QualitySettings): Rig {
   const f: Rig = createFigure(a, q), m = f.model; if (q.tier === 'high' || !m?.ghost || slimmed.has(m)) return f;
   finishSteps(slimGhost(m)); f.dispose(); return createFigure(a, q);
@@ -55,8 +56,9 @@ function castOf(region: RegionId): string[] { const r = Regions.find(region); re
 /** Alle Figuren der Welt: anlegen, bewegen, entfernen, Trefferstopp der Darstellung und schrittweises Vorladen. */
 export class FigureStage {
   readonly figs = new Map<number, Figure>(); private stops = new Map<number, number>(); /** laufende Nummer des Bildes, siehe `Figure.seenAt` */ private frame = 1; private queue: Steps | null = null; private uploads: Uploads; private party = false; /** Gruppennetze, auf die schon jemand wartet */ private wanted = new Map<FigureModel, boolean>(); /** `queue` baut für später */ private spare = false; /** … und zwar für dieses Gebiet */ private ahead: RegionId | null = null; private urgent: Steps | null = null; private rank: Ranked[] = []; /** Einträge der Rangliste zum Wiederverwenden */ private ranked: Ranked[] = []; /** Aussehen, mit dem eine Heldenfigur gebaut wurde */ private looks = new Map<number, string>(); /** Mitspieler, für den Bewuchs und Nebel ebenfalls weichen */ private mateId = 0; /** Begleiter dieses Aufbaus sind bereit */ private mates = false; /** Figuren späterer Gebiete sind begonnen */ private drafted = false; /** schon vorgebaute spätere Gebiete */ private scouted = new Set<RegionId>();
+  /** Schatten gleicher Gegner in einem Aufruf */ private herd: Herd;
   /** Andere Spieler in der Zuflucht */ readonly guests: Guests; /** Welt des letzten Bildes */ private last: GameSession | null = null; /** `urgent` baut für Besucher: Darauf wartet niemand */ private easy = false;
-  constructor(private scene: THREE.Scene, private u: WorldUniforms, private q: () => QualitySettings, /** Ein Film läuft noch, während die Karte entsteht: Seine Figuren teilen sich die Modelle, darum geht so lange nichts von der Grafikkarte */ private filming: () => boolean = () => false) { this.uploads = new Uploads(scene); this.guests = new Guests(scene, q, { make: (a) => makeFigure(a, q()), coarse: (m) => { const g = groupMesh.get(m); if (!g && m.far) this.wanted.set(m, true); return g ?? m.far; }, drop: (m) => { groupMesh.get(m)?.dispose(); groupMesh.delete(m); this.wanted.delete(m); }, used: () => this.figs.values() }); }
+  constructor(private scene: THREE.Scene, private u: WorldUniforms, private q: () => QualitySettings, /** Ein Film läuft noch, während die Karte entsteht: Seine Figuren teilen sich die Modelle, darum geht so lange nichts von der Grafikkarte */ private filming: () => boolean = () => false) { const { figs } = this; this.herd = new Herd(function* () { for (const f of figs.values()) yield (f as Rig).shadow; }); this.uploads = new Uploads(scene); this.guests = new Guests(scene, q, { make: (a) => makeFigure(a, q()), coarse: (m) => { const g = groupMesh.get(m); if (!g && m.far) this.wanted.set(m, true); return g ?? m.far; }, drop: (m) => { groupMesh.get(m)?.dispose(); groupMesh.delete(m); this.wanted.delete(m); }, used: () => this.figs.values() }); }
   /** Der Wärter hinter der vereisten Tür ist vorbereitet oder in Arbeit */ private warden = false;
   /** Ereignisse, auf die jemand mit einer Geste antwortet */
   handle(e: SimEvent, s: GameSession) {
@@ -67,7 +69,7 @@ export class FigureStage {
     else if (e.type === 'bossDown' || (e.type === 'runEnd' && e.victory)) for (const a of s.state.actors) if (a.team === 'heroes' && !a.dead && !a.downed && a.kind !== 'summon') this.figs.get(a.id)?.emote?.('cheer', 1.3 + (a.id % 4) * 0.35);
   }
   hitstop(ids: number[], sec: number) { for (const i of ids) this.stops.set(i, Math.max(sec, this.stops.get(i) ?? 0)); }
-  clear() { this.guests.clear(); this.last = null; for (const f of this.figs.values()) { this.scene.remove(f.root); f.dispose(); } this.figs.clear(); this.ranked.length = this.rank.length = 0; this.stops.clear(); this.looks.clear(); this.mates = this.drafted = this.spare = this.warden = false; this.ahead = null; this.queue = null; this.uploads.clear(); }
+  clear() { this.herd.forget(); this.guests.clear(); this.last = null; for (const f of this.figs.values()) { this.scene.remove(f.root); f.dispose(); } this.figs.clear(); this.ranked.length = this.rank.length = 0; this.stops.clear(); this.looks.clear(); this.mates = this.drafted = this.spare = this.warden = false; this.ahead = null; this.queue = null; this.uploads.clear(); }
   /** Modelle, Schatten- und Gruppennetze in kleinen Schritten; fertige Netze gehen einzeln auf die Grafikkarte. */
   private *prepare(ids: string[], q: QualitySettings): Steps {
     const done: FigureModel[] = [];
@@ -108,6 +110,7 @@ export class FigureStage {
    */
   preload(region: RegionId): Figure[] { return finishSteps(this.preloading(region)); }
   *preloading(region: RegionId, early = false): Steps<Figure[]> {
+    this.scene.add(this.herd); // vor dem Vorwärmen, das seinen Schattenstoff übersetzt
     const r = Regions.find(region), ids = early ? [...castOf(region), ...EARLY_FOES.map((f) => f.id as string)] : castOf(region), q = this.q(); this.scouted.clear(); if (!this.filming()) releaseModels([...ids, 'lost_soul', 'training_dummy'], (m) => groupMesh.get(m));
     for (const _ of prewarmFigures(ids, q)) yield; this.queue = this.prepare(ids, q); const sample = (id: string, boss: boolean) => makeFigure({ ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, boss: boss ? { phase: 1 } : null } as unknown as Actor, q);
     const figs = [...new Set([...ids, 'lost_soul'])].map((id) => sample(id, id === r?.boss || id.startsWith('cap_') || (SEA_BOSS_IDS as readonly string[]).includes(id))); // der Geist hat eigene Programme

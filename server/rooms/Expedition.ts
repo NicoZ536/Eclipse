@@ -6,6 +6,7 @@ import { SOCIAL, type Tint } from '../../src/contracts/social';
 import type { HostLink } from '../../src/net/HostLink';
 import { sweep } from '../../src/sim/loot';
 import { isWin, joinClosed, unrest } from '../../src/sim/world/quiet';
+import { takeCarry, type Carry } from '../../src/sim/world/tunnel';
 import type { Door, Expedition, ExpeditionEnv, Line, MissionMsg, Traveler } from '../social/ports';
 import type { Hero } from './backend';
 import type { RoomWorld } from './RoomWorld';
@@ -13,11 +14,12 @@ import type { RoomWorld } from './RoomWorld';
 /** Ein Platz in der Welt. Er bleibt nach einem Verbindungsverlust noch `LIMITS.rejoinRun` Sekunden stehen. */
 interface Seat {
   account: { id: string; name: string }; hero: Hero; companion: CompanionId; slot: number; tint: Tint; /** null = getrennt */ line: Line | null; link: HostLink; /** Laufeintrag, auf den verbucht wird; wer geht und wiederkommt, bekommt einen neuen */ entry: string; /** Eintrag noch offen */ open: boolean;
-  /** seit wann getrennt (ms) */ lostAt: number; /** seit wann seine Figur unbetreten und damit geschützt steht (ms) */ outAt: number; /** zuletzt bemerkte Eingabe (Schritt) */ activeAt: number; /** was er tragen darf (Fingerabdrücke): Mitgebrachtes und hier Angelegtes */ gear: Set<string>; /** so viel war geschafft, als er kam: Das haben andere getan */ from: { cleared: number; secrets: number; climb?: number }; /** letzter Zwischenstand, falls die Welt später nichts mehr hergibt */ last: RunResult | null;
+  /** seit wann getrennt (ms) */ lostAt: number; /** seit wann seine Figur unbetreten und damit geschützt steht (ms) */ outAt: number; /** zuletzt bemerkte Eingabe (Schritt) */ activeAt: number; /** was er tragen darf (Fingerabdrücke): Mitgebrachtes und hier Angelegtes */ gear: Set<string>; /** so viel war geschafft, als er kam: Das haben andere getan */ from: { cleared: number; secrets: number; climb?: number; bells: number }; /** letzter Zwischenstand, falls die Welt später nichts mehr hergibt */ last: RunResult | null;
 }
 /** Wartet auf Ruhe. Der Laufeintrag entsteht, bevor er die Welt betritt: Was er findet, hat dann schon einen Platz. */
 interface Guest { who: Traveler; beside: string; entry: string; state: 'new' | 'opening' | 'ready'; /** nach einem Fehler der Datenbank nicht vorher wieder versuchen (ms) */ after: number }
-export interface MissionOptions { id: string; region: RegionId; difficulty: DifficultyId; seed: number; world: RoomWorld; offset?: number; /** steht schon in einer anderen Mission, oder es entsteht gerade eine mit ihm */ elsewhere?(accountId: string): boolean }
+/** Weiterreise durch einen Gang: wohin, und was jeder mitnimmt (sim/world/tunnel) */ export interface Onward { region: RegionId; from: RegionId; difficulty: DifficultyId; who: { who: Traveler; bag: Carry }[] }
+export interface MissionOptions { id: string; region: RegionId; difficulty: DifficultyId; seed: number; world: RoomWorld; offset?: number; /** steht schon in einer anderen Mission, oder es entsteht gerade eine mit ihm */ elsewhere?(accountId: string): boolean; /** Alle sind verbucht, es geht gleich weiter */ onward?(o: Onward): void }
 /** Sekunden zwischen Laufende und Abrechnung: Der Sieg klingt aus, Browser laden Offenes hoch */ const AFTER = 3, /** so lange darf jemand mit bestehender Verbindung die Mission nicht betreten; danach gilt er als fort */ ENTER = 90_000, CHECKPOINT = 30_000, /** kürzester Abstand der Zwischenstände, wenn etwas gefunden wurde */ FOUND = 5000, RETRY = 5000, /** Jedes Gehen kostet eine Buchung: Wer schon so oft hier war, wartet vor dem nächsten Mal (ms) */ VISITS = 5, AGAIN = 15_000;
 const LEFT: Record<'left' | 'timeout' | 'stopped' | 'crash', string> = { left: 'Du hast die Mission verlassen.', timeout: 'Du warst zu lange weg. Dein Platz ist vergeben, deine Funde sind gesichert.', stopped: 'Der Server wird angehalten. Deine Funde sind gesichert.', crash: 'Das Spiel ist abgestürzt. Was ihr gefunden habt, behaltet ihr.' };
 
@@ -44,7 +46,7 @@ export class Mission implements Expedition {
   /** Stellt jemanden in die Welt; sein Laufeintrag muss schon offen sein. `beside`: mitten in der Mission neben dieses Mitglied */
   place(who: Traveler, entry: string, link: HostLink): Seat {
     const now = this.env.now(), { account, hero, companion, slot, tint } = who, line = who.line?.t.open ? who.line : null, was = this.crew.get(account.id), id = link.player.id;
-    const seat: Seat = { account: { id: account.id, name: account.name }, hero, companion, slot, tint, line, link, entry, open: true, lostAt: now, outAt: now, activeAt: 0, gear: new Set(hero.gear.all), from: { cleared: 0, secrets: 0 }, last: null };
+    const seat: Seat = { account: { id: account.id, name: account.name }, hero, companion, slot, tint, line, link, entry, open: true, lostAt: now, outAt: now, activeAt: 0, gear: new Set(hero.gear.all), from: { cleared: 0, secrets: 0, bells: 0 }, last: null };
     this.seats.push(seat); this.crew.set(account.id, { slot, name: account.name || hero.setup.name, classId: hero.setup.classId, ...(tint ? { tint } : {}), ids: [...(was?.ids ?? []), id] }); return seat;
   }
   /** Nach dem Aufstellen aller: Begleiter für einen Einzelnen, dann bekommt jeder seine Welt gezeigt. */
@@ -83,7 +85,7 @@ export class Mission implements Expedition {
     const now = this.env.now();
     for (const { who, beside, entry } of list) {
       const again = this.guests.find((g) => g.who.account.id === who.account.id); if (again) this.drop(again); // Beim Umzug reiht ihn die Gruppe schon ein, während die Welt entsteht: Er darf nicht zweimal darin stehen.
-      const host = this.seatOf(beside), by = host?.line ? host : this.seats.find((s) => s.line) ?? host ?? this.seats[0]; const s = this.place(who, entry, this.world.add(who.hero.setup, { tint: who.tint, beside: by?.link.player.id ?? 0 })); const { run } = this.world.state; s.from = { cleared: run.cleared.length, secrets: run.secrets, ...(run.climb ? { climb: run.climb.height } : {}) }; this.show(s); this.notice(`${who.hero.setup.name} ist jetzt dabei.`, 'good', s);
+      const host = this.seatOf(beside), by = host?.line ? host : this.seats.find((s) => s.line) ?? host ?? this.seats[0]; const s = this.place(who, entry, this.world.add(who.hero.setup, { tint: who.tint, beside: by?.link.player.id ?? 0 })); const { run } = this.world.state; s.from = { cleared: run.cleared.length, secrets: run.secrets, ...(run.climb ? { climb: run.climb.height } : {}), bells: run.bells ?? 0 }; this.show(s); this.notice(`${who.hero.setup.name} ist jetzt dabei.`, 'good', s);
     }
     this.activeAt = now; this.save(); this.tell();
   }
@@ -161,16 +163,21 @@ export class Mission implements Expedition {
   }
   /** Ist der Boss gefallen oder der Auftrag erfüllt, hat gewonnen, wer jetzt geht, fortbleibt oder hinausfällt: Bis das Portal erscheint, konnte er gar nicht heimkehren. */ private outcome = <T extends 'failed' | 'lost'>(phase: T) => (isWin(this.world.state.run) ? ('victory' as const) : phase);
   /** Wer dazukam, bekommt nur gezählt, was seitdem geschah: Sonst brächte jedes Gehen und Wiederkommen dieselben Geheimnisse und eine weitere Reise. */
-  private result(s: Seat): RunResult { const r = s.link.result(), { run } = r; return { ...r, run: { ...run, secrets: Math.max(0, run.secrets - s.from.secrets), cleared: run.cleared.length > s.from.cleared || (run.climb && run.climb.height > (s.from.climb ?? 0)) ? run.cleared : [], ...(run.climb && s.from.climb ? { climb: { ...run.climb, height: run.climb.height - s.from.climb } } : {}) } }; }
+  private result(s: Seat): RunResult { const r = s.link.result(), { run } = r; return { ...r, run: { ...run, secrets: Math.max(0, run.secrets - s.from.secrets), ...(run.bells ? { bells: Math.max(0, run.bells - s.from.bells) } : null), cleared: run.cleared.length > s.from.cleared || (run.climb && run.climb.height > (s.from.climb ?? 0)) ? run.cleared : [], ...(run.climb && s.from.climb ? { climb: { ...run.climb, height: run.climb.height - s.from.climb } } : {}) } }; }
   /** Laufdaten für den Eintrag, mit dem eine übernommene Mission beginnt */ first(s: Seat): RunResult { return { ...s.link.result(), phase: 'lost' }; }
   /** Wer wie viel getan hat, für die Tafel „Eure Taten“. Die Zahlen bleiben in der Welt, auch wenn jemand geht. */
   private deeds(s: Seat): Pick<RunResult, 'party'> {
     const w = this.world; return this.crew.size < 2 ? {} : { party: [...this.crew].map(([account, { ids, ...who }]) => ({ ...who, damage: Math.round(ids.reduce((n, id) => n + w.world.lootOf(id).damage, 0)), revives: ids.reduce((n, id) => n + (w.revives.get(id) ?? 0), 0), own: account === s.account.id })) };
   }
   private async settle(force?: 'lost', why: 'crash' | 'stopped' | null = null) {
+    const { run, spec } = this.world.state, to = force || run.phase !== 'victory' ? undefined : run.onward, on: Onward | null = to && this.o.onward ? { region: to, from: spec.regionId, difficulty: this.difficulty, who: [] } : null, bags = new Map(on ? this.seats.map((s) => [s, takeCarry(this.world.world, s.link.player)]) : []);
     this.settling = true; this.dismissGuests(); this.tell();
-    await Promise.all(this.seats.map(async (s) => { const r = await this.book(s, this.share(s, force)); if (why) s.line?.send({ t: 'left', reason: 'stopped', message: LEFT[why] }); s.line?.send(r ? { t: 'booked', receipt: r } : { t: 'notice', text: 'Die Auswertung ist in deinem Konto gesichert.', tone: 'info' }); }));
-    this.finish();
+    await Promise.all(this.seats.map(async (s) => { const r = await this.book(s, this.share(s, force)); if (on && r) on.who.push({ who: await this.fresh(s, r.rev), bag: bags.get(s)! }); if (why) s.line?.send({ t: 'left', reason: 'stopped', message: LEFT[why] }); s.line?.send(r ? { t: 'booked', receipt: r } : { t: 'notice', text: 'Die Auswertung ist in deinem Konto gesichert.', tone: 'info' }); }));
+    if (on) on.who = on.who.filter(({ who }) => this.seatOf(who.account.id)).sort((a, b) => a.who.slot - b.who.slot); /* wer inzwischen ging, bleibt daheim */ this.finish(); if (on?.who.length) this.o.onward!(on);
+  }
+  /** Der Reisende mit dem Stand nach seiner Abrechnung */
+  private async fresh(s: Seat, rev: number): Promise<Traveler> {
+    const h = await this.env.backend.hero(s.account.id, s.hero.characterId, rev).catch(() => 'no_save' as const), { line } = s; return { account: line?.account ?? { ...s.account, session: '' }, hero: typeof h === 'string' ? s.hero : h, companion: s.companion, slot: s.slot, tint: s.tint, line };
   }
   private dismissGuests() { for (const g of [...this.guests]) this.drop(g); }
   /** Erst wenn alles geschrieben ist, gilt die Mission als beendet. */

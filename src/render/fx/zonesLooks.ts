@@ -19,10 +19,13 @@ export type LightForm = 'prism' | 'glare' | 'wreath' | 'stream' | 'hand' | /** T
 export type SeaForm = 'anchor' | 'barrels' | 'crew' | 'mast' | 'ball' | 'lure' | 'lamp' | 'pool' | 'back' | 'wake' | 'song';
 /** Land im Morgen: Tücher, Wachs, Fäden, Teppiche, siehe zonesMorningFoes.ts */
 export type DawnForm = 'shade' | 'cloth' | 'candles' | 'dust' | 'pool' | 'bell' | 'tone' | 'straw' | 'lane' | 'thread' | 'snap' | 'fall' | 'gust' | 'run' | 'drop' | 'carpet' | 'keys' | 'pull' | 'whip' | 'blind' | 'grief';
+/** Unterstadt, siehe zonesUnder.ts */
+export type UnderForm = 'soil' | 'rock' | 'latch' | 'gavel' | 'crowd';
 export interface ZoneLook {
   sun?: LightForm;
   sea?: SeaForm;
   dawn?: DawnForm; /** Mehrere Flächen nacheinander: Bis so viele Sekunden vor dem Einschlag nur Schraffur, erst dann füllt sie sich */ late?: number;
+  under?: UnderForm;
   hunt?: HuntForm; /** helle Plätze, siehe zonesMorning.ts */ morn?: MorningForm;
   door?: DoorForm; /** ohne Bodenbild: Der Körper zeigt schon alles */ hide?: boolean; /** ganzer Raum: Ankündigung nur als Schraffur, damit Boden und rettende Kreise lesbar bleiben */ wide?: boolean; /** gehört Gegnern, tut aber nicht weh: keine Ankündigung in Rot */ still?: boolean;
   frost?: FrostForm; /** keine Gefahr: ohne roten Saum, auch wenn sie Gegnern gehört */ calm?: boolean;
@@ -63,6 +66,8 @@ const NAMED: Record<string, ZoneLook> = {
   oil_splash: { ground: 'quake', pal: 'oil', sun: 'splat' }, oil_puddle: { ground: 'light', pal: 'oil', sun: 'puddle', calm: true, still: true, fade: 0.3 }, oil_fire: { ...FIRE, upN: 1.6, upSize: [1.15, 1.9], light: 18, sun: 'fire' }, wake_ring: { ground: 'quake', pal: 'sand', sun: 'wake' }, grave_crack: { ground: 'quake', pal: 'sand', sun: 'block' },
   jar_glow: { ground: 'light', pal: 'gold', sun: 'gauge', calm: true, still: true, fade: 0.25 }, jar_beam: { ground: 'light', pal: 'light', sun: 'stream', light: 22, fade: 0.25 }, light_drop: { ground: 'light', pal: 'light', sun: 'drop' }, jar_shard: { ground: 'light', pal: 'gold', sun: 'shard', calm: true, still: true, light: 5, fade: 0.4 }, shard_line: { ground: 'light', pal: 'light', sun: 'strand' },
   wreath_ray: { ground: 'light', pal: 'light', sun: 'wreath' }, disc_flash: { ground: 'light', pal: 'light', sun: 'disc' }, lens_spot: { ground: 'light', pal: 'light', sun: 'focus' }, hook_ring: { ground: 'quake', pal: 'sand', sun: 'swell' }, tower_sweep: { ground: 'light', pal: 'gold', sun: 'crank', calm: true, still: true, fade: 0.3 }, dawn_flash: { ground: 'plain', pal: 'light', sun: 'dawn', hide: true, wide: true, quiet: true }, hand_mirror: { ground: 'light', pal: 'light', sun: 'hand', calm: true, light: 14, fade: 0.25 },
+  // Unterstadt
+  earth_mound: { ground: 'quake', pal: 'physical', under: 'soil', hide: true, calm: true, still: true, fade: 0.35 }, rockfall: { ground: 'quake', pal: 'physical', under: 'rock' }, lock_snap: { ground: 'quake', pal: 'gold', under: 'latch' }, gavel_fall: { ground: 'quake', pal: 'physical', under: 'gavel' }, crowd_run: { ground: 'quake', pal: 'physical', under: 'crowd', fade: 0.7 },
   // Orte hinter vereisten Türen
   mill_floor: { ground: 'plain', pal: 'dust', door: 'floor', hide: true, calm: true, fade: 0.05 }, mill_turn: { ground: 'turn', pal: 'gold', door: 'turn', calm: true, fade: 0.3 }, millstone_drop: { ...QUAKE, quiet: true, solid: undefined }, millstone: { ground: 'plain', pal: 'dust', door: 'stone', hide: true, fade: 0.02 }, millstone_path: { ground: 'plain', pal: 'physical', quiet: true, hide: true, fade: 0.02 }, plank_burst: { ground: 'quake', pal: 'physical', door: 'plank' },
   trap: { ground: 'snare', pal: 'physical', door: 'trap' }, trap_shut: { ground: 'plain', pal: 'physical', door: 'shut', hide: true, calm: true, fade: 0.4 }, pounce_landing: { ground: 'quake', pal: 'physical', door: 'landing' },
