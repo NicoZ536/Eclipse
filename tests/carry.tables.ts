@@ -22,6 +22,7 @@ export const WORLD: Record<string, string> = {
   ...all('Höhepunkt eines Auftrags: Er schmückt nur und entscheidet nichts. Was vor dem Umzug geschah, geschieht nicht noch einmal (sim/world/quests/moments)', 'scene moment hush foretold snapped drip prayer shards shattered rock tilt lean bloom bell'),
   ...all('Kampf oder Boss: nur in Ruhe zieht jemand um', 'fights order bossCheckT bossDown bossKnown bossLock bossOrbs bossPhase intro introT introLine exit endingT firstWin ghostsFade snuffed rescueT squadKey squadOn wasGroup forsaken seal'),
   ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT huntAimT jobList jobSeen seaAim pierEarly tideTold doorLook'),
+  ...all('nur in der Zuflucht: Dort beginnt kein Umzug, und die Kater setzen sich beim Aufstellen neu hin', 'cats'),
   ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
   ...all('laufende Nummern und offene Gespräche beginnen neu', 'serial talkSerial dialogs dialogLines lines calls'),
   ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold'),
