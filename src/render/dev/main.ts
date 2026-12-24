@@ -19,9 +19,13 @@ import { createFxGallery } from './fxgallery';
 import { watchCost } from './cost';
 import { measureCover } from './cover';
 import { measureDetail } from './detail';
+import { worldView } from '../core/size';
+import { aimStages, PLANS, stagePlan } from '../geo/stages';
+import { figureView } from '../figures/core/stages';
 import { createStocker } from './stockplan';
 
 const p = new URLSearchParams(location.search), region = (p.get('region') ?? 'woods') as RegionId, real = p.has('real'), /** &quest=woods_fog: Abschnitt eines Auftrags */ quest = questText(p.get('quest') ?? '');
+/** &raster=0.05,0.1,40,20: Rasterweiten und Grenzen der Detailstufen erproben */ if (p.has('raster')) { const [mid, far, near, away] = p.get('raster')!.split(',').map(Number) as [number, number, number, number]; for (const t of Object.values(PLANS)) Object.assign(t, { mid, far, near, away }); }
 const spec = { regionId: region, seed: Number(p.get('seed') ?? 7), difficulty: 'wanderer' as const, buildings: { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 2, portal: 2 }, ...(quest ? { quest: { id: quest.id, kind: quest.kind, step: 'free' as const, stage: 0, level: 1, site: quest.sites[0]!, ...(quest.foe ? { foe: quest.foe } : {}) } } : {}) };
 const s = new LocalSession(spec, buildSetup(newProfile(), newCharacter('Test', 'guardian')), null), st: WorldState = s.world.state;
 const test = testMap(region); if (!real) { Object.assign(s.world.map, test); st.interactables = []; st.gates = []; st.actors = st.actors.filter((a) => a.id === s.localId); }
@@ -41,10 +45,14 @@ const map: LevelMap = s.world.map, r = createRenderer(document.getElementById('g
 const me = st.actors.find((a) => a.id === s.localId)!;
 const view: GameSession = { role: 'solo', state: st, map, localId: s.localId, alpha: 1, update() {}, drain: () => [], command() {}, dispose() {} };
 const go = (x: number, z: number) => { me.x = me.px = x; me.z = me.pz = z; };
+/** Form gröber, Listen fein */ let form = false; const env0 = (r as any).env, upd = env0?.update; if (upd) env0.update = (...a: any[]) => { upd.apply(env0, a); if (form) { worldView.full = false; aimStages((r as any).u.uStage.value, a[3], stagePlan((r as any).q.tier)); worldView.full = true; } };
 (window as any).__dev = {
   /** Kosten je Zeichner und späte Übersetzungen, siehe cost.ts: c = __dev.cost(); … c.take() */ cost: (timed = false) => { const c = watchCost(r, timed), f = r.frame.bind(r); r.frame = (a, b) => { f(a, b); c.frame(); }; return { ...c, stop() { c.stop(); r.frame = f; } }; },
   /** gerechnete und sichtbare Bildflächen je Effektnetz, siehe cover.ts */ cover: (repeat = 0) => measureCover(r, repeat),
   /** Zeichenlast je Gruppe samt sichtbarem Anteil, siehe detail.ts */ detail: (ids = true) => measureDetail(r, () => r.frame(view, 1 / 30), ids),
+  /** Vergleich der Detailstufen, siehe stufen.mjs: 'auto' = wie im Spiel, 'voll' = alles in voller Feinheit, 'listen' = Form wie im Spiel, aber überall die feinste Dreiecksliste (was bliebe beim Wechsel sichtbar?) */
+  stages(mode: 'auto' | 'voll' | 'listen', figures = true) { worldView.full = mode !== 'auto'; figureView.full = mode === 'voll' && figures; form = mode === 'listen'; },
+  /** zu den Katern hinab (nur Zuflucht mit &real) */ pet() { const k = st.interactables.find((i) => i.kind === 'cat' && i.data.cat)!; go(k.x - 0.6, k.z + 0.35); k.data = { ...k.data, pat: [me.id] }; for (let i = 0; i < 70; i++) r.frame(view, 1 / 30); },
   index: test.index, map, state: st, session: s, render: r, buildMs, go,
   /** Sprung zu Kartenpunkt oder Namen (Requisite, g_<boden>, s_<rand>; „tree_giant@2“ = 2 m dahinter) und n Bilder rechnen */
   look(at: string | [number, number], zoom = 1, yaw = 0, frames = 30, dt = 0.033) { const [name, back] = typeof at === 'string' ? at.split('@') : [at, 0]; if (typeof at === 'string') at = name as string; const q = typeof at === 'string' ? (/^r\d+$/.test(at) ? map.rooms.find((q) => q.id === +at.slice(1)) : at === 'boss' ? map.arena ?? undefined : test.index[at]) ?? { x: map.spawn.x, z: map.spawn.z } : { x: at[0], z: at[1] }, b = Number(back ?? 0) * Math.SQRT1_2; go(q.x - b, q.z - b); set.cameraZoom = zoom; set.cameraYaw = yaw; r.applySettings(set); me.vx = me.vz = 0; for (let i = 0; i < frames; i++) { r.frame(view, i ? dt : 0.5); } return r.perf; },

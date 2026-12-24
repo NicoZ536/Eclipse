@@ -5,6 +5,8 @@ import { Geo, SURF, type Paint } from '../geo/Geo';
 import { ico, Part } from '../geo/Part';
 import { frond, mixHex, shadeFrom } from '../props/foliage';
 import { HeldView } from '../core/heldView';
+import { worldView } from '../core/size';
+import { bladeStages, SLACK, stagePlan, type Blade } from '../geo/stages';
 import { ORDER, type EnvCtx, type EnvModule } from './types';
 import type { Theme } from './theme';
 
@@ -16,12 +18,13 @@ const KINDS = 6, CAP = [1700, 800, 220, 260, 420, 420], STRIDE = 18;
 /** Pflanzen einer Art in einer Kachel, fertig zum Kopieren: Matrizen und Tönung */
 interface Bed { n: number; m: Float32Array; tint: Float32Array }
 
+/** Halme je Büschelart: In der Ferne genügt ein Dreieck statt dreier */ const BLADES = new WeakMap<Geo, Blade[]>(); /** Halme sind schmal: Sie dürfen schon etwas näher gerade werden als eine Requisite */ const EASE = 1.3;
 /** Halmbüschel: breite, gestochene Halme als Fächer; jeder zweite dunkler, damit das Büschel wie gezeichnet wirkt. 3 Dreiecke je Halm. */
 function tuft(g: Geo, blades: number, h: number, spread: number, width: number, paint: Paint, seed: number) {
   for (let i = 0; i < blades; i++) {
     const p = new Part(), a = (i / blades) * 6.283 + rand2(i, seed, 1) * 0.9, l = h * (0.6 + rand2(i, seed, 2) * 0.45), out = spread * (0.45 + rand2(i, seed, 3) * 0.8), sx = Math.sin(a), cz = Math.cos(a), w = width * (0.8 + rand2(i, seed, 4) * 0.4), P = (d: number, y: number, s: number) => p.vert(sx * d + cz * s, y, cz * d - sx * s);
     const b = 0.03 + rand2(i, seed, 5) * 0.05, A = P(b, -0.03, -w), B = P(b, -0.03, w), C = P(b + out * 0.4, l * 0.62, -w * 0.72), D = P(b + out * 0.4, l * 0.62, w * 0.72), E = P(b + out, l * 0.97, 0); p.quad(A, B, D, C).tri(C, D, E);
-    const i0 = g.tone.length; g.add(p, paint); const k = i % 2 ? 0.4 : 1.12; shadeFrom(g, i0, () => k);
+    const i0 = g.tone.length; g.add(p, paint); const k = i % 2 ? 0.4 : 1.12; shadeFrom(g, i0, () => k); let l2 = BLADES.get(g); if (!l2) BLADES.set(g, (l2 = [])); l2.push({ first: i0, count: g.tone.length - i0 });
   }
 }
 /** Flachgedrückte Kiesel oder Splitter */
@@ -56,7 +59,7 @@ function models(t: Theme): THREE.BufferGeometry[] {
   else chips(G[K.litter]!, 4, 0.075, 0.24, { c: t.rock, lo: t.rockLo, edge: 0.6, surf: SURF.stone, vary: 0.1 }, 2);
   // Kissen: Moos auf Stein, Aschehäufchen, Kristallkruste
   chips(G[K.cushion]!, 4, 0.13, 0.2, dry ? { c: '#dab77a', lo: '#8a6250', vivid: true, smooth: true, surf: SURF.leaf, gloss: 0, vary: 0.05, edge: 0.15 } : ash ? { c: '#8a7a72', lo: '#4a3c36', smooth: true, surf: SURF.plain } : frost ? { c: t.moss, lo: '#7f91b8', smooth: true, surf: SURF.leaf, gloss: 0, vary: 0.05, edge: 0.1 } : { c: cit ? '#6a56a0' : mixHex(t.moss, t.leafB, 0.25), lo: gr[0], smooth: true, surf: SURF.leaf, gloss: 0, vary: 0.08 }, 6, 0.55);
-  return G.map((g, i) => { const b = g.build(false), n = b.attributes.normal as THREE.BufferAttribute; if (i !== K.cushion && i !== K.litter && !(i === K.sprig && (ash || cit)) && !(frost && i === K.bloom)) for (let j = 0; j < n.count; j++) { const x = n.getX(j) * 0.3, y = Math.abs(n.getY(j)) * 0.3 + 0.8, z = n.getZ(j) * 0.3, l = Math.hypot(x, y, z); n.setXYZ(j, x / l, y / l, z / l); } return b; });
+  return G.map((g, i) => { const b = g.build(false), n = b.attributes.normal as THREE.BufferAttribute; if (i !== K.cushion && i !== K.litter && !(i === K.sprig && (ash || cit)) && !(frost && i === K.bloom)) for (let j = 0; j < n.count; j++) { const x = n.getX(j) * 0.3, y = Math.abs(n.getY(j)) * 0.3 + 0.8, z = n.getZ(j) * 0.3, l = Math.hypot(x, y, z); n.setXYZ(j, x / l, y / l, z / l); } const blades = BLADES.get(g); if (blades) bladeStages(b, blades, EASE); return b; });
 }
 
 export function createGrass(ctx: EnvCtx): EnvModule {
@@ -112,24 +115,26 @@ export function createGrass(ctx: EnvCtx): EnvModule {
   /** Kacheln knapp außerhalb, je Bild wird eine davon vorgebaut: sonst entstünde beim Weitergehen eine ganze Reihe in einem Bild */ const next: [number, number][] = [];
   const bed = (x: number, z: number) => { const k = key(x, z); let d = tiles.get(k); if (!d) tiles.set(k, (d = build(x, z))); return d; };
   /** Platz einer Pflanze um ihren Fuß bei Maßstab 1, samt Wind und Ausweichen */ const size = geos.map((g) => { const p = g.attributes.position!; let r = 0; for (let i = 0; i < p.count; i++) r = Math.max(r, Math.hypot(p.getX(i), p.getY(i) * 1.15, p.getZ(i))); return r; }), WIND = 0.35;
-  const view = new HeldView(1), cnt = new Int32Array(KINDS);
+  const view = new HeldView(1), cnt = new Int32Array(KINDS); /** größte Pflanze der Auswahl: Bildpunkte je Meter geteilt durch den Blickwinkel der Kamera */ let big = 0, straight = false; const away = stagePlan(q.tier).away * EASE;
+  /** Halme der ganzen Auswahl strecken, sobald auch der nächste klein genug ist; 1 m Weg bis zur nächsten Auswahl ist mitgerechnet. Die Form ist dann schon gestreckt (geo/stages.ts). */
+  const bend = () => { const now = !worldView.full && worldView.zoom > 0 && big * worldView.zoom * 1.1 < away * (straight ? SLACK.out : SLACK.in); if (now === straight) return; straight = now; for (const m of mesh) { const s = m.geometry.userData.blades as [number, number] | undefined; if (s) m.geometry.setDrawRange(now ? s[0] : 0, now ? s[1] : s[0]); } };
   /** Pflanzen eines Beets übernehmen, die bis zur nächsten Auswahl im Bild auftauchen können; jenseits von R sind sie auf nichts geschrumpft */
   const pick = (b: Bed, k: number, c: number): number => {
     const { m, tint: t } = b, to = mesh[k]!.instanceMatrix.array, tone = tint[k]!.array, r = size[k]!;
     for (let i = 0; i < b.n && c < cap[k]!; i++) {
       const o = i * 16, x = m[o + 12]!, z = m[o + 14]!; if (view.nearest(x, z) > R || !view.sees(x, m[o + 13]!, z, r * Math.hypot(m[o]!, m[o + 1]!, m[o + 2]!) + WIND)) continue;
-      for (let e = 0, q = c * 16; e < 16; e++) to[q + e] = m[o + e]!; tone[c * 2] = t[i * 2]!; tone[c * 2 + 1] = t[i * 2 + 1]!; c++;
+      big = Math.max(big, Math.hypot(m[o]!, m[o + 1]!, m[o + 2]!) / worldView.depth(x, m[o + 13]! + 0.3, z)); for (let e = 0, q = c * 16; e < 16; e++) to[q + e] = m[o + e]!; tone[c * 2] = t[i * 2]!; tone[c * 2 + 1] = t[i * 2 + 1]!; c++;
     } return c;
   };
   return {
     update(_dt, f, _s, cam) {
-      if (!view.turn(cam, f)) { for (let q; (q = next.pop()); ) if (!tiles.has(key(q[0], q[1]))) { bed(q[0], q[1]); break; } return; } cnt.fill(0);
+      if (!view.turn(cam, f)) { bend(); for (let q; (q = next.pop()); ) if (!tiles.has(key(q[0], q[1]))) { bed(q[0], q[1]); break; } return; } cnt.fill(0); big = 0;
       const n = Math.ceil(R / TILE), cx = Math.floor(f.x / TILE), cz = Math.floor(f.z / TILE); next.length = 0; for (let z = cz - n - 1; z <= cz + n + 1; z++) for (let x = cx - n - 1; x <= cx + n + 1; x++) if (!tiles.has(key(x, z)) && Math.hypot((x + 0.5) * TILE - f.x, (z + 0.5) * TILE - f.z) < R + TILE) next.push([x, z]);
       for (let z = cz - n; z <= cz + n; z++) for (let x = cx - n; x <= cx + n; x++) {
         const wx = (x + 0.5) * TILE, wz = (z + 0.5) * TILE; if (Math.hypot(Math.max(0, Math.abs(wx - f.x) - TILE / 2), Math.max(0, Math.abs(wz - f.z) - TILE / 2)) > R + view.spare || !view.sees(wx, 0, wz, TILE * 0.71 + 3)) continue;
         const d = bed(x, z); for (let k = 0; k < KINDS; k++) cnt[k] = pick(d[k]!, k, cnt[k]!);
       }
-      for (let k = 0; k < KINDS; k++) { const m = mesh[k]!, c = cnt[k]!; m.count = c; m.visible = c > 0; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, c * 16); m.instanceMatrix.needsUpdate = true; tint[k]!.clearUpdateRanges(); tint[k]!.addUpdateRange(0, c * 2); tint[k]!.needsUpdate = true; }
+      for (let k = 0; k < KINDS; k++) { const m = mesh[k]!, c = cnt[k]!; m.count = c; m.visible = c > 0; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, c * 16); m.instanceMatrix.needsUpdate = true; tint[k]!.clearUpdateRanges(); tint[k]!.addUpdateRange(0, c * 2); tint[k]!.needsUpdate = true; } bend();
     },
     dispose() { for (const m of mesh) { ctx.root.remove(m); m.geometry.dispose(); m.dispose(); } tiles.clear(); },
   };

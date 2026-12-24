@@ -13,14 +13,14 @@ import { createView } from '../src/render/environment/objects/kinds';
 import { createMaterials } from '../src/render/environment/objects/materials';
 import { THEMES } from '../src/render/environment/theme';
 import type { EnvCtx } from '../src/render/environment/types';
-import { ExtraDefs, propCache, propGeometry } from '../src/render/props';
+import { ExtraDefs, propCache, propGeometry, propStages } from '../src/render/props';
 
 const REGIONS = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown'] as RegionId[];
 const ctxOf = (region: RegionId): EnvCtx => ({ u: createWorldUniforms(), q: { shadows: true }, theme: THEMES[region], field: { heightAt: () => 0 }, occluders: { track() {}, untrack() {} }, material: () => new THREE.MeshLambertMaterial() }) as unknown as EnvCtx;
 const thing = (kind: Interactable['kind'], data: Record<string, unknown>, state = 0): Interactable => ({ id: 1, kind, x: 0, z: 0, rot: 0, radius: 1, state, prompt: 'x', hold: 0, roomId: 0, progress: 0, data });
 /** Stellt ein Ding hin und lässt `sec` Sekunden vergehen; `change` greift nach der ersten */
 function show(region: RegionId, i: Interactable, sec = 1, change?: () => void) { const ctx = ctxOf(region), v = createView(ctx, createMaterials(ctx), i)!, cam = new THREE.PerspectiveCamera(); let t = 0; const run = (s: number) => { for (let k = 0; k < s * 30; k++) v.draw(i, 1 / 30, (t += 1 / 30), {} as GameSession, cam); }; run(1); change?.(); run(sec); v.root.updateMatrixWorld(true); return v; }
-const seen = (v: { root: THREE.Group }) => { const l: THREE.Mesh[] = []; v.root.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh) l.push(o as THREE.Mesh); }); return l; }, uses = (v: { root: THREE.Group }, kind: string, n: number, region: RegionId) => seen(v).some((m) => m.geometry === propGeometry(kind, n, THEMES[region]));
+const seen = (v: { root: THREE.Group }) => { const l: THREE.Mesh[] = []; v.root.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh) l.push(o as THREE.Mesh); }); return l; }, uses = (v: { root: THREE.Group }, kind: string, n: number, region: RegionId) => seen(v).some((m) => m.geometry === propStages(propGeometry(kind, n, THEMES[region])));
 
 describe('Modelle der Jagd', () => {
   it.each([['h_board', 1, 9000, 2.9], ['h_links', 12, 2500, 2.9], ['h_track', 22, 3600, 1.3], ['h_camp', 1, 5000, 2.2], ['h_camp_own', 11, 9000, 2.2], ['h_find', 5, 2600, 0.9]] as const)('%s: %i Fassungen heil, sparsam und auf dem Boden', (kind, n, most, high) => {

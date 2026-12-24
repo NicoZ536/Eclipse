@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import './lightChunks';
 import { MOVE_GLSL } from './move';
+import { STAGE_GLSL } from '../geo/stages';
 
 /** Höchstzahl gleichzeitiger Sichtfenster */
 export const SIGHT_MAX = 6;
@@ -14,7 +15,7 @@ const V4 = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
 export const motion = { value: 1 };
 export function createWorldUniforms() {
   return {
-    uTime: { value: 0 }, uMotion: motion, uHero: { value: new THREE.Vector3() }, uHero2: { value: new THREE.Vector3(1e4, 0, 1e4) }, uFocus: { value: new THREE.Vector3() },
+    uTime: { value: 0 }, uMotion: motion, /** Detailstufen, siehe geo/stages.ts; 0 = alles nah */ uStage: { value: new THREE.Vector4(0, 1, 1, 1) }, uHero: { value: new THREE.Vector3() }, uHero2: { value: new THREE.Vector3(1e4, 0, 1e4) }, uFocus: { value: new THREE.Vector3() },
     /** Sichtfenster, siehe sight.ts. A: Bildlage (Tangenten) und Kehrwerte der Halbachsen; B: Richtung zur Kamera am Boden, Ebene der Figur darauf, Öffnung 0..1 */
     uWinA: { value: Array.from({ length: SIGHT_MAX }, () => new THREE.Vector4()) }, uWinB: { value: Array.from({ length: SIGHT_MAX }, () => new THREE.Vector4()) },
     uLightMap: { value: null as THREE.Texture | null }, uMapInv: { value: new THREE.Vector2(1, 1) }, uDetail: { value: null as THREE.Texture | null }, /** Randabstand: (r-0.5)*16 m, positiv = Füllung */ uEdgeMap: { value: null as THREE.Texture | null },
@@ -126,8 +127,16 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
     // Lage und Normale der Schraffur hängen am ruhenden Ding. Am Gelände sind es Weltlage und -normale; das Druckraster braucht von der Normale nur y, darum trägt vEng.w dort bloß,
     // was die Bewegung (moveVert) an y verschoben hat. Bewegliche Teile und Sichtfenster lesen die ganze Normale.
     const whole = !!o.local || !!o.hole, eng = o.ground ? '' : whole ? 'varying vec3 vEng,vEngN;' : 'varying vec4 vEng;', engPos = o.ground ? 'vWPos' : whole ? 'vEng' : 'vEng.xyz', engNor = o.ground ? 'wGeo' : whole ? 'normalize(vEngN)' : 'vec3(wGeo.x,wGeo.y+vEng.w,wGeo.z)';
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'attribute vec4 aCol,aMat; attribute vec2 aUv; varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor; ${eng} uniform float uTime; uniform vec4 uMood; ${o.ground ? '' : MOVE_GLSL} ${o.ground || o.hole || o.firm ? '' : 'uniform vec3 uHero,uHero2,uFocus;'}\n${o.vhead ?? ''}`)
-      .replace('#include <project_vertex>', `vec4 wP=vec4(transformed,1.); vec3 wN=objectNormal; vec3 wA=vec3(0.);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'attribute vec4 aCol,aMat; attribute vec2 aUv; varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor; ${eng} uniform float uTime; uniform vec4 uMood; ${o.ground ? '' : MOVE_GLSL + STAGE_GLSL} ${o.ground || o.hole || o.firm ? '' : 'uniform vec3 uHero,uHero2,uFocus;'}\n${o.vhead ?? ''}`)
+      .replace('#include <project_vertex>', `${o.ground ? '' : `
+#ifdef USE_BATCHING
+ transformed=stagePos(transformed,modelMatrix*batchingMatrix);
+#elif defined(USE_INSTANCING)
+ transformed=stagePos(transformed,modelMatrix*instanceMatrix);
+#else
+ transformed=stagePos(transformed,modelMatrix);
+#endif`}
+ vec4 wP=vec4(transformed,1.); vec3 wN=objectNormal; vec3 wA=vec3(0.);
 #ifdef USE_BATCHING
  wP=batchingMatrix*wP; wN=mat3(batchingMatrix)*wN; wA=batchingMatrix[3].xyz;
 #endif

@@ -1,6 +1,6 @@
 /**
  * Zeichenlast je Gebiet und Blickstelle, siehe detail.ts: Aufrufe, Dinge, Dreiecke, dazu Anteile außerhalb, abgewandt, winzig und verdeckt.
- * node src/render/dev/zeichenlast.mjs [--regions woods,hub] [--geraet handy|pc] [--orte r1,boss] [--zoom 1] [--baum pfad] [--json datei] [--kurz]
+ * node src/render/dev/zeichenlast.mjs [--regions woods,hub] [--geraet handy|quer|pc] [--orte r1,boss] [--zoom 1] [--baum pfad] [--json datei] [--kurz]
  * --lauf: statt der Blickstellen 8 s Lauf durch die Räume; Rechenzeit der Umgebung je Bild und was dabei auf die Grafikkarte geht
  */
 import { chromium } from '@playwright/test';
@@ -9,7 +9,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { asPhone, VIEWS } from './geraet.mjs';
 const a = process.argv.slice(2), take = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a.splice(i, 2)[1]; }, flag = (n) => a.includes('--' + n);
 const root = take('baum', process.cwd()), regions = take('regions', 'hub,woods,valtheris,sanctum,ashlands,citadel').split(','), device = take('geraet', 'handy'), zoom = +take('zoom', '1'), json = take('json', ''), places = take('orte', ''), brief = flag('kurz'), walk = flag('lauf');
-const PHONE = device === 'handy', view = VIEWS[device];
+const PHONE = device !== 'pc', view = VIEWS[device];
 const cacheDir = `node_modules/.vite-dev-${process.pid}`, server = await createServer({ root, server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir, logLevel: 'error' }); await server.listen();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), all = {};
 for (const region of regions) {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Theme } from '../environment/theme';
 import { Geo } from '../geo/Geo';
 import { detailLod, shadowProxy } from '../geo/simplify';
+import { PLANS, stagedGeometry, stagePlan } from '../geo/stages';
 import { hashString } from '../../core/rng';
 import { Kit, PropDefs, type PropDef } from './kit';
 import './nature';
@@ -35,8 +36,10 @@ export function propGeometry(kind: string, variant: number, t: Theme): THREE.Buf
 /** Nebenmodelle je Requisite: Schatten bzw. vereinfachte Fassung, nach Körnung zwischengespeichert */
 export const propDerived = new WeakMap<THREE.BufferGeometry, Map<string, THREE.BufferGeometry>>(); const derived = propDerived;
 const derive = (g: THREE.BufferGeometry, key: string, make: () => THREE.BufferGeometry) => { let m = derived.get(g); if (!m) derived.set(g, (m = new Map())); let d = m.get(key); if (!d) m.set(key, (d = make())); return d; };
-/** ohne Details unter `cell` Metern */
-export const propLod = (g: THREE.BufferGeometry, cell: number) => derive(g, 'd' + cell, () => detailLod(g, cell));
+/** ohne Details unter `cell` Metern; `under` = mit nach unten zeigenden Flächen (Kamera nahe am Boden) */
+export const propLod = (g: THREE.BufferGeometry, cell: number, under = false) => derive(g, (under ? 'u' : 'd') + cell, () => detailLod(g, cell, undefined, under));
+/** mit allen Detailstufen, siehe geo/stages.ts */
+export const propStages = (g: THREE.BufferGeometry, tier?: keyof typeof PLANS) => { const p = stagePlan(tier); return derive(g, 'n' + p.mid, () => stagedGeometry(g, p)); };
 /** grobes Schattenmodell zu einer Requisite */
 export const propShadow = (g: THREE.BufferGeometry, coarse = 1) => derive(g, 's' + coarse, () => shadowProxy(g, coarse));
 /** Auch die Nebenmodelle: Sichtfenster zeichnen sie einzeln, ohne Freigabe hielte Three.js sie samt Rechenfeldern für immer */

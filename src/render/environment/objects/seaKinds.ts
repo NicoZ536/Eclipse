@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import type { InteractableKind, Interactable, LevelMap } from '../../../contracts/sim';
 import { clamp, damp, smoothstep } from '../../../core/math';
 import { WATER_Y } from '../liquids';
-import { propGeometry } from '../../props';
 import type { Heat, Rig, Spec } from './kinds';
 import './seaModels';
 
@@ -17,7 +16,7 @@ export const SEA_KINDS: Partial<Record<InteractableKind, (r: Rig, i: Interactabl
     const m = r.solid(), m2 = r.solid(); let lv = level(i); const hull = r.part('s_boat', lv, m), leak = r.part('s_leak', 0, m2), oars = PINS.map(([s, z]) => { const g = new THREE.Group(); g.position.set(s * 1.16, 0.98, z); g.rotation.order = 'YXZ'; r.root.add(g); const o = r.part('s_oar', lv ? 1 : 0, m, g); if (s < 0) o.rotation.y = Math.PI; return { g, s }; });
     const from = { x: i.x, z: i.z, a: i.rot }, to = { ...from }; let tick = -1, beat = 0, way = 0, tilt = 0, wet = 0;
     return { tint: GOLD, ring: 2.9, usable: (q) => q.state === 0 && q.prompt !== '', draw(q, dt, t, s) {
-      const now = level(q); if (now !== lv) { lv = now; hull.geometry = propGeometry('s_boat', lv, r.ctx.theme); for (const o of oars) (o.g.children[0] as THREE.Mesh).geometry = propGeometry('s_oar', 1, r.ctx.theme); }
+      const now = level(q); if (now !== lv) { lv = now; hull.geometry = r.model('s_boat', lv); for (const o of oars) (o.g.children[0] as THREE.Mesh).geometry = r.model('s_oar', 1); }
       const smooth = !!q.data?.smooth; if (s.state.tick !== tick || smooth) { const jump = Math.abs(q.x - to.x) + Math.abs(q.z - to.z) > 4; Object.assign(from, jump ? { x: q.x, z: q.z, a: q.rot } : to); to.x = q.x; to.z = q.z; to.a = q.rot; tick = s.state.tick; }
       const k = smooth ? 1 : clamp(s.alpha, 0, 1), turn = wrap(to.a - from.a), v = q.state === 1 ? Number(q.data?.v) || 0 : 0; way = damp(way, v, 4, dt); beat += dt * (0.6 + way * 0.62); tilt = damp(tilt, clamp(turn * 6, -0.12, 0.12), 3, dt);
       r.root.position.set(from.x + (to.x - from.x) * k, WATER_Y - 0.12 + Math.sin(t * 1.3) * 0.035, from.z + (to.z - from.z) * k); r.root.rotation.set(Math.sin(t * 0.9) * 0.014 - way * 0.004, from.a + turn * k, Math.sin(t * 1.1 + 1) * 0.02 + tilt, 'YXZ');

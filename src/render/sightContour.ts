@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MOVE_GLSL } from './core/move';
 import { SIGHT_GLSL, WIND_GLSL, type WorldUniforms } from './core/world';
+import { STAGE_GLSL, stageInfo, stageRange } from './geo/stages';
 import type { Shape } from './environment/occluders';
 import { primerGeometry } from './geo/primer';
 import { engraveUniforms } from './style/engraving';
@@ -14,8 +15,9 @@ const SLOTS = 8, /** Dreiecke, bis zu denen der Umriss viermal versetzt gezeichn
 const VERT = (line: boolean, turn = false) => /* glsl */`
 attribute vec4 aMat; attribute vec2 aUv; uniform float uTime,uOutlinePx; uniform vec4 uMood; uniform vec2 uResolution; varying vec3 vP,vT;
 ${MOVE_GLSL}
+${STAGE_GLSL}
 ${line ? SIGHT_GLSL : ''}
-void main(){ vec4 wP=modelMatrix*vec4(position,1.); vec3 wA=modelMatrix[3].xyz; if(aMat.y>0.){ ${WIND_GLSL} } if(aMove.x>0.&&aMove.x<.0412){ vec3 mN=vec3(0.,1.,0.); moveVert(wP.xyz,mN,wA,mat3(modelMatrix),aUv*32.); }
+void main(){ vec4 wP=modelMatrix*vec4(stagePos(position,modelMatrix),1.); vec3 wA=modelMatrix[3].xyz; if(aMat.y>0.){ ${WIND_GLSL} } if(aMove.x>0.&&aMove.x<.0412){ vec3 mN=vec3(0.,1.,0.); moveVert(wP.xyz,mN,wA,mat3(modelMatrix),aUv*32.); }
  vec4 v=viewMatrix*wP; vP=wP.xyz; vT=vec3(v.xy,-v.z); gl_Position=projectionMatrix*v; if(aMove.x>.0294&&aMove.x<.0412){ gl_Position=vec4(0.,0.,2.,1.); return; } /* Rauch und Funken ohne Umriss */
  ${line ? `vec2 n=(mat3(viewMatrix)*mat3(modelMatrix)*normal).xy,w=sightAt(vT.xy/vT.z,vP); if(w.y>0.){
   vec3 d=normalize(vP-cameraPosition); float r=1.,s=dot(vP.xz,sightB.xy)-sightB.z,t=min((s+r)/max(-dot(d.xz,sightB.xy),.05),(vP.y-.12)/max(-d.y,.05)); vec4 q=projectionMatrix*viewMatrix*vec4(vP+d*max(t,0.),1.); gl_Position.z=q.z/q.w*gl_Position.w;
@@ -41,13 +43,13 @@ export class SightContour {
   }
   constructor(scene: THREE.Scene, u: WorldUniforms) {
     const { none } = this;
-    const uniforms = { uTime: u.uTime, uMotion: u.uMotion, uMood: u.uMood, uWinA: u.uWinA, uWinB: u.uWinB, uInk: engraveUniforms.uInk, uOutlinePx: engraveUniforms.uOutlinePx, uResolution: engraveUniforms.uResolution }, base = { uniforms, side: THREE.DoubleSide, depthWrite: false, stencilWrite: true, stencilRef: 1, toneMapped: false };
+    const uniforms = { uTime: u.uTime, uStage: u.uStage, uMotion: u.uMotion, uMood: u.uMood, uWinA: u.uWinA, uWinB: u.uWinB, uInk: engraveUniforms.uInk, uOutlinePx: engraveUniforms.uOutlinePx, uResolution: engraveUniforms.uResolution }, base = { uniforms, side: THREE.DoubleSide, depthWrite: false, stencilWrite: true, stencilRef: 1, toneMapped: false };
     const mask = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(false), fragmentShader: MASK, depthTest: false, colorWrite: false, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
     const line = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(true), fragmentShader: LINE, stencilFunc: THREE.NotEqualStencilFunc });
     this.push = line; this.turn = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(true, true), fragmentShader: LINE, stencilFunc: THREE.NotEqualStencilFunc });
     const add = (m: THREE.Mesh, order: number) => { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; m.visible = false; m.renderOrder = order; scene.add(m);
       // Über den Zustand von Three.js, damit dessen Merker stimmen. Beim Vorwärmen gilt schon ein eigener Ausschnitt (ein Bildpunkt), der bleibt
-      m.onBeforeRender = (gl, _s, cam) => { const q = gl.getRenderTarget(); if (!q || q.scissorTest || !(cam as THREE.PerspectiveCamera).isPerspectiveCamera) return; gl.state.scissor(SightContour.frame(u, cam as THREE.PerspectiveCamera, q.width, q.height, Math.ceil(engraveUniforms.uOutlinePx.value * 2) + 2, RECT)); gl.state.setScissorTest(true); };
+      m.onBeforeRender = (gl, _s, cam) => { stageRange(m, true); const q = gl.getRenderTarget(); if (!q || q.scissorTest || !(cam as THREE.PerspectiveCamera).isPerspectiveCamera) return; gl.state.scissor(SightContour.frame(u, cam as THREE.PerspectiveCamera, q.width, q.height, Math.ceil(engraveUniforms.uOutlinePx.value * 2) + 2, RECT)); gl.state.setScissorTest(true); };
       m.onAfterRender = (gl) => { const q = gl.getRenderTarget(); if (!q || q.scissorTest) return; gl.state.setScissorTest(false); gl.state.scissor(WHOLE.copy(q.scissor)); }; };
     for (let i = 0; i < SLOTS; i++) { const a = new THREE.Mesh(none, mask), b = new THREE.InstancedMesh(none, line, 4); this.masks.push(a); this.lines.push(b); add(a, 1); add(b, 1.5); }
     const spare = new THREE.InstancedMesh(none, this.turn, 1); spare.visible = false; scene.add(spare); /* nie gezeigt: so kennt das Vorwärmen (warm.ts) auch die zweite Fassung der Linie */
@@ -56,6 +58,6 @@ export class SightContour {
   clear() { this.show([]); for (const m of this.masks) m.geometry = this.none; for (const m of this.lines) m.geometry = this.none; }
   /** Lage als Verweis: bewegte Netze rechnen ihre Matrix erst beim Zeichnen neu */
   show(shapes: readonly Shape[]) {
-    for (let i = 0; i < SLOTS; i++) { const s = shapes[i], a = this.masks[i]!, b = this.lines[i]!; a.visible = b.visible = !!s; if (!s) { a.matrixWorld = b.matrixWorld = this.home; continue; } a.matrixWorld = b.matrixWorld = s.matrix; a.geometry = b.geometry = s.geo; const slim = (s.geo.index?.count ?? 1e9) < SLIM * 3; b.material = slim ? this.turn : this.push; b.count = slim ? 4 : 1; }
+    for (let i = 0; i < SLOTS; i++) { const s = shapes[i], a = this.masks[i]!, b = this.lines[i]!; a.visible = b.visible = !!s; if (!s) { a.matrixWorld = b.matrixWorld = this.home; continue; } a.matrixWorld = b.matrixWorld = s.matrix; a.geometry = b.geometry = s.geo; const slim = (stageInfo(s.geo)?.count[1] ?? s.geo.index?.count ?? 1e9) < SLIM * 3; b.material = slim ? this.turn : this.push; b.count = slim ? 4 : 1; }
   }
 }
