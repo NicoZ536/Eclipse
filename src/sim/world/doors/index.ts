@@ -7,6 +7,7 @@ import type { Actor, Interactable, MapRoom } from '../../../contracts/sim';
 import { dist } from '../../../core/math';
 import { DOORS, DOOR_SIGHT } from '../../../data/doors';
 import { DOOR } from '../../../data/stages';
+import { raiseFallen, reviveActor } from '../../combat/downed';
 import { DialogHandlers, InteractableHandlers } from '../../registry';
 import type { World } from '../../World';
 import { giveXp, healOrb, offerBoons, spawnChest, storyAll, storyOf } from '../api';
@@ -69,7 +70,7 @@ function enter(w: World, i: Interactable) {
 const freed = (who: string[]) => { const names = who.map((s) => s.split(',')[0]).join(' und '); return who.length > 1 ? `${names} sind frei! Sie ziehen in die Zuflucht.` : `${names} ist frei! Du triffst ${names} in der Zuflucht.`; };
 function win(w: World, v: Visit) {
   if (v.won) return; v.won = true; for (const i of w.state.interactables) if (i.kind === 'ice_door' && i.data.exit && i.data.door === v.id) i.prompt = 'Hinausgehen'; RULES[v.id]?.calm?.(scene(w, v, 0)); const room = w.map.rooms.find((r) => r.id === v.roomId)!;
-  storyAll(w, `door_${v.id}`); storyAll(w, 'door_freed'); const run = w.state.run; (run.doors ??= []).push(v.id); if (downs(w) === v.downs) run.doorsClean = (run.doorsClean ?? 0) + 1; w.emit({ type: 'fx', fx: 'thaw', x: room.x, z: room.z, r: room.r, element: 'fire' }); spawnChest(w, room.id, room.x, room.z, 3); healOrb(w, room.x, room.z + 1.5, 0.4);
+  storyAll(w, `door_${v.id}`); storyAll(w, 'door_freed'); const run = w.state.run; (run.doors ??= []).push(v.id); if (downs(w) === v.downs) run.doorsClean = (run.doorsClean ?? 0) + 1; w.emit({ type: 'fx', fx: 'thaw', x: room.x, z: room.z, r: room.r, element: 'fire' }); spawnChest(w, room.id, room.x, room.z, 3); healOrb(w, room.x, room.z + 1.5, 0.4); raiseFallen(w, room); for (const p of w.players) if (p.downed && !p.dead) reviveActor(w, p, 0, 0.4);
   for (const p of w.players) { giveXp(w, p.id, DOOR.xp); w.toast(p.id, w.state.spec.door?.empty ? `${DOORS[v.id].name}: Der Wärter ist besiegt.` : freed(DOORS[v.id].sleepers), 'epic'); offerBoons(w, p.id, { title: 'Das Eis ist getaut' }); }
 }
 function leave(w: World, v: Visit) {

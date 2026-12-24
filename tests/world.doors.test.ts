@@ -44,6 +44,10 @@ describe('Hinein und wieder hinaus', () => {
   it('ohne Laterne bleibt sie zu und sagt, was fehlt', () => {
     const { w, ps, door, inside } = party(1, false); use(w, door, ps[0]!); const ev = w.drain(); expect(ev.some((e) => e.type === 'dialog')).toBe(false); expect(ev.some((e) => e.type === 'toast' && /keinem gewöhnlichen Feuer/.test(e.text))).toBe(true); expect(door.state).toBe(0); expect(inside()).toEqual([false]);
   });
+  it('der Sieg richtet Liegende auf und holt zu dritt auch Verblutete zurück', () => {
+    const { w, ps, inside, go } = party(3); go(); run(w, 3); const boss = w.state.actors.find((a) => a.boss)!; ps[1]!.dead = true; ps[1]!.hp = 0; w.clearStatus(ps[2]!, 'invulnerable'); w.damage(null, ps[2]!, { amount: 1e9, flat: true, element: 'physical' }); expect(ps[2]!.downed).toBe(true); ps[0]!.stats.maxHp = ps[0]!.hp = 1e7;
+    for (let k = 0; k < 5 && !boss.dead; k++) { w.clearStatus(boss, 'invulnerable'); w.damage(ps[0]!, boss, { amount: 1e9, flat: true, element: 'arcane' }); run(w, 3); } expect(boss.dead).toBe(true); run(w, 1); expect(ps.map((p) => w.isAlive(p))).toEqual([true, true, true]); expect(inside()).toEqual([true, true, true]);
+  });
   it.each([1, 2, 3, 4])('%i Spieler: gemeinsam hinein, erst nach dem Sieg hinaus, die Tür ist danach leer', (n) => {
     const keep = DOORS.mill.warden; DOORS.mill.warden = 'snow_warden';
     try {

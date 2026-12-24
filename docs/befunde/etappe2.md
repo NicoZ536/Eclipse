@@ -1,0 +1,93 @@
+# Etappe 2: Vereiste Türen, Abnahme
+
+Stand: Inhalte von J, Fassung 39 und Kapitel. Gespielt mit Kapiteln und den Schaltern der Etappen 1 und 2 (`?debug&kapitel`, `VITE_ETAPPEN=alle`). Ohne `VITE_ETAPPEN` ist im Spiel nur Etappe 1 an, wie bei R.
+
+**Zweig:** `claude/eclipse-i-leistung`, weil ich nur dorthin pushen darf. Einen Zweig `claude/eclipse-i-tueren` gibt es nicht.
+
+## Ergebnis
+| Punkt | Ergebnis |
+|---|---|
+| Durchspielen | alle acht Türen hoch, quer und am PC gespielt und angesehen, dazu zu zweit über den echten Dienst |
+| Bemerken | neu: Türen stehen schon in den Kapiteln, der Begleiter macht darauf aufmerksam |
+| Verstehen | neu: Laterne, Auftauen, Gerettete und Portal sagen, was zu tun ist und wen man rettet |
+| Fairness | 240 Kämpfe mit erspielten Helden, 1 bis 4 Spieler: alle gewonnen, niemand gefallen |
+| Leistung | im Rahmen der alten Gebiete, kein Aussetzer beim Eintreten mehr |
+| Schalter | aus: keine Tür auf Karten, in Gesprächen, Zielen, Archiv und Handbuch |
+
+## Was gefunden und behoben wurde
+1. **Wer die Kapitel spielt, sah nie eine Tür vor der Frostkrone.** Auftragskarten hatten keine. Jetzt steht auf jeder zweiten eine zum Ansehen, der übrige Aufbau der Karte bleibt gleich. Der Begleiter sagt: „Seht mal, eine zugefrorene Tür! Dahinter brennt Licht. Wer wohnt denn da drin?“ Ysolde und Maera haben im Hof je eine Vermutung.
+2. **Die Tür war Zufall, auch schon befreite kamen wieder.** Für alle acht hätte man lange suchen müssen. Jetzt kommt zuerst eine, hinter der noch jemand schläft. Das Portal nennt je Gebiet, welche noch zu sind, und die Karte zeigt gefundene Türen. Reesa sagt, in welchen Gebieten man suchen muss.
+3. **Das Auftauen war nicht zu sehen:** Nach dem Knopf stand man sofort drinnen. Jetzt schmilzt das Eis 1,8 s lang sichtbar. Der Knopf heißt „Mit Linns Laterne auftauen“, und der Begleiter sagt beim ersten Mal, dass die Laterne warm wird.
+4. **„Sie sind frei.“ sagte nicht, wer.** Jetzt: „Bertil und Svea sind frei! Sie ziehen in die Zuflucht.“ Wer den Ort später noch einmal besucht, findet dort keine Schlafenden mehr.
+5. **Corvin fragte nach Geretteten, bevor jemand gerettet war.** Er wartet jetzt auf die erste Befreiung.
+6. **Hochkant kam der Wärter außerhalb des Bildes herein** (Archiv, Badehaus, Köhlerhütte). Die Gruppe steht jetzt näher bei ihm.
+7. **Aussetzer beim Eintreten:** Die Figur des Wärters entstand am Stück, 108 ms auf diesem Rechner und auf einem Telefon ein Mehrfaches. Sie lädt jetzt beim Näherkommen, ebenso seine Klänge.
+8. **Tonfehler im Jägerhaus beim Mitspieler:** Schnappte eine Falle zu, während sie noch gespannt wurde, brach der Ton dieses Bildes mit einem Fehler ab. Ursache in `src/audio/zones.ts`, betraf jede Fläche, die ihr Aussehen wechselt.
+9. **Verblutete blieben nach dem Sieg liegen.** Ab drei Spielern holt sie der Sieg über den Wärter zurück, wie bei jedem Siegel und Boss; Liegende stehen immer auf.
+10. **Sigmar glitt nie aus dem Dunkel,** obwohl das sein Kennzeichen ist: Er stand immer zu nah. Die Schwelle ist gesenkt.
+11. **Wärter waren zu schwach** für erspielte Helden (25 bis 60 s, kaum Gefahr). Sie sind jetzt zwei Level über den Helden statt eins darunter.
+12. **„Atemnot“ stand ohne Schalter im Handbuch.** Behoben.
+
+## Kämpfe
+Laufbot, Helden Level 20 mit erspielter Ausrüstung im Tempo der Kapitel, Wärter Level 22, Grad Wanderer, je Ort 30 Kämpfe (allein 12, zu zweit, dritt und viert je 6).
+
+| Ort | Siege | Sekunden | Regel trifft den Wärter je Kampf |
+|---|---:|---:|---:|
+| Mühle | 30 von 30 | 28 bis 67 | 0,5 bis 3,0 |
+| Jägerhaus | 30 von 30 | 35 bis 73 | 1,3 bis 3,5 |
+| Archiv | 30 von 30 | 34 bis 62 | 1,7 bis 4,2 |
+| Glockenturm | 30 von 30 | 31 bis 68 | 2,0 bis 3,5 |
+| Badehaus | 30 von 30 | 32 bis 79 | 0,7 bis 3,3 |
+| Bootshaus | 30 von 30 | 29 bis 68 | 2,1 bis 4,0 |
+| Kettenschmiede | 30 von 30 | 30 bis 61 | 1,6 bis 3,7 |
+| Köhlerhütte | 30 von 30 | 27 bis 67 | 2,5 bis 3,5 |
+
+Mit mittelmäßiger Ausrüstung und Gebietslevel (`tests/ai.doors.*.test.ts`) dauert es 54 bis 121 s, auch dort gewinnt der Bot immer. Der Bot weicht zuverlässiger aus als ein Mensch. **Einzige Regel, die man befolgen muss:** Im Archiv ist Sigmar ohne Licht nicht zu treffen; wer keine Lampe anzündet, gewinnt zu zweit und zu dritt nie. Das steht vor dem Eintreten im Angebot, und die Lampe am Eingang brennt.
+
+@@KOOP@@
+
+## Leistung
+Mittlere Stufe, iPhone quer, höchster Wert je Abschnitt. „Gebiet“ sind sechs Räume derselben Karte.
+
+| Ort | Gebiet: Dreiecke / Aufrufe | vor der Tür | drinnen im Kampf | Aufgaben über 50 ms beim Eintreten |
+|---|---:|---:|---:|---|
+| Mühle | 138.000 / 47 | 126.000 / 49 | 72.000 / 49 | keine (vorher 108 und 51 ms) |
+| Jägerhaus | 127.000 / 44 | 101.000 / 39 | 86.000 / 42 | keine |
+| Archiv | 117.000 / 52 | 111.000 / 48 | 98.000 / 61 | keine |
+| Glockenturm | 109.000 / 49 | 113.000 / 46 | 76.000 / 37 | keine |
+| Badehaus | 85.000 / 43 | 99.000 / 53 | 71.000 / 42 | eine mit 51 ms |
+| Bootshaus | 86.000 / 42 | 85.000 / 37 | 75.000 / 40 | keine |
+| Kettenschmiede | 107.000 / 50 | 108.000 / 48 | 75.000 / 42 | keine |
+| Köhlerhütte | 86.000 / 46 | 69.000 / 38 | 84.000 / 50 | keine |
+
+Eine Karte mit Tür entsteht in rund 10 ms mehr (vorher 77 ms), im Helfer neben dem Spiel. Ein echtes Telefon ist nicht gemessen.
+
+## Fehlende Klänge
+Alles klingt mit vorhandenen Dateien in anderer Höhe (`src/audio/winter.ts`, `wardens.ts`). Eigene Aufnahmen fehlen für:
+- **Tür:** Eis taut und rutscht ab, Tür schwingt auf, Laterne wird warm.
+- **Mühle:** Mahlwerk als Schleife, Bremse, Mühlstein an der Kette, Aufschlag.
+- **Jägerhaus:** Falle spannen und zuschnappen, Schlinge.
+- **Archiv:** Lampe anzünden und löschen, Gleiten im Dunkel, heißes Wachs.
+- **Glockenturm:** Ankündigung und großer Glockenschlag, Klöppel.
+- **Badehaus:** Pumpe, steigendes und ablaufendes Wasser, Ausrutschen.
+- **Bootshaus:** knackendes Eis, Einbruch, Harpune und Leine, Netz.
+- **Kettenschmiede:** Fallhammer (hoch, fällt, trifft), Kettenpeitsche, Taktstock.
+- **Köhlerhütte:** Blasebalg, Rauch als Schleife, Husten, Glut.
+- **Wärter:** Laute für alle acht (Auftritt, Phase, Treffer, Fall), Musik für den Kampf.
+- **Gerettete:** Laute für acht Bewohner; Ragna, Henrike, Bruna und die anderen leihen sich heute Stimmen.
+
+## Prüfwerkzeuge
+- `e2e/tueren.mjs`: alle Türen über die echte Oberfläche, `--size 393x852`, `--maus` für den PC.
+- `e2e/tueren_koop.mjs`: alle Türen zu mehreren über den echten Dienst, mit Neuladen mitten im Kampf.
+- `tests/world.doors.test.ts`, `ai.doors.*.test.ts`, `stages.doors.off.test.ts`.
+
+## Offen
+- Nicht geprüft: echtes Telefon, Safari, Gamepad, Klang nach Gehör.
+- `src/data/npcs/frost.ts` ist um ein Wort geändert (Corvins Bedingung); R bearbeitet dieselbe Datei an anderen Stellen.
+
+## Vorschlag für die Patchnotes
+- Acht vereiste Türen in den alten Gebieten! Linns Laterne aus der Frostkrone taut sie auf.
+- Dahinter schlafen Menschen im Eis. Befreit sie, dann ziehen sie zu euch in die Zuflucht.
+- Jeder Ort hat eine eigene Regel: drehende Böden, Bärenfallen, Flut, Rauch und mehr.
+- Acht neue Zwischenbosse. Lockt sie in ihre eigene Falle, dann sind sie verwundbar!
+- Das Portal zeigt euch, welche Türen noch zu sind. Es geht allein und bis zu viert.
