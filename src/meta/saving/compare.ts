@@ -4,6 +4,7 @@ import type { SaveBrief } from '../../contracts/net';
 import { worldOf } from '../common';
 import { allWorlds } from '../worlds';
 import { checksum } from './envelope';
+import { KNOWN_42 } from './shelf';
 
 /**
  * Steht als `writer` in jeder Hülle zwischen Gerät und Server: für welches Konto sie gilt. Alle Fenster teilen sich die Anmeldung; meldet sich
@@ -24,9 +25,11 @@ export function briefOf(p: ProfileSave, o: { rev: number | null; savedAt: number
  */
 export function contentSum(raw: unknown): string {
   const p = raw as ProfileSave; if (!p || typeof p !== 'object') return ''; const { updatedAt: _u, settings: _s, activeCharacter: _a, openRun: _r, ...rest } = p;
-  const body: Record<string, unknown> = { ...rest }; if (p.worlds && typeof p.worlds === 'object') { const { resources, hub, story } = p; for (const k of ['resources', 'hub', 'story', 'world']) delete body[k]; body.worlds = { ...p.worlds, [worldOf(p)]: { resources, hub, story } }; }
+  const body: Record<string, unknown> = { ...rest, resources: stocked(p.resources) }; if (p.worlds && typeof p.worlds === 'object') { const { resources, hub, story } = p; for (const k of ['resources', 'hub', 'story', 'world']) delete body[k]; body.worlds = Object.fromEntries(Object.entries({ ...p.worlds, [worldOf(p)]: { resources, hub, story } }).map(([id, w]) => [id, w && typeof w === 'object' ? { ...w, resources: stocked(w.resources) } : w])); }
   return checksum(JSON.stringify(sorted({ ...body, characters: Array.isArray(p.characters) ? p.characters.map((c) => (c && typeof c === 'object' ? { ...c, playTime: 0, playedAt: undefined } : c)) : [] })));
 }
+/** Rohstoffe, die es erst nach Fassung 42 gibt, zählen erst, wenn man welche hat. Sonst wäre nach dem Update jeder Stand „geändert“, und wer an zwei Geräten spielt, müsste zwischen gleichen Ständen wählen. */
+const stocked = (r: unknown): unknown => (r && typeof r === 'object' ? Object.fromEntries(Object.entries(r).filter(([k, n]) => n || (KNOWN_42.resources as readonly string[]).includes(k))) : r);
 /** Feste Feldreihenfolge: Nach dem Prüfen durch `repairProfile` stehen Felder mitunter anders. Die Ablage für ältere Fassungen (shelf.ts) wiederholt nur, was schon dasteht, und zählt nicht. */
 function sorted(v: unknown): unknown { if (Array.isArray(v)) return v.map(sorted); if (!v || typeof v !== 'object') return v; const o: Record<string, unknown> = {}; for (const k of Object.keys(v).sort()) { const x = (v as Record<string, unknown>)[k]; if (x !== undefined && k !== 'later') o[k] = sorted(x); } return o; }
 /** Was nie rückwärts laufen sollte (docs/befunde/speicherabgleich.md, E): nur Warnzeichen, nie Grund zum Ablehnen. */

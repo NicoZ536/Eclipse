@@ -48,7 +48,7 @@ const fall = (b: Boss, x: number, z: number) => area(b.w, b.a, { x, z, shape: { 
 export const doorOf = (b: Pick<Boss, 'arena'>) => ({ x: b.arena.x - Math.SQRT1_2 * b.arena.r * 0.95, z: b.arena.z - Math.SQRT1_2 * b.arena.r * 0.95 });
 function crowd(b: Boss): boolean {
   const { w, a, m } = b; if (a.action?.id !== 'os_crowd') { m.crowd = false; return false; }
-  if (!m.crowd) { m.crowd = true; m.ran = false; bark(w, a, 'Bleibt hinter der Tür! Bleibt drin!', 0, 'councilman', 'angry'); for (const p of w.players) w.toast(p.id, 'Die Leute laufen gleich zur Glocke, die läutet.', 'info'); }
+  if (!m.crowd) { m.crowd = true; m.ran = false; bark(w, a, 'Bleibt hinter der Tür! Bleibt drin!', 0, 'councilman', 'angry'); for (const p of w.players) w.toast(p.id, 'Die Leute laufen gleich zu der Glocke, die läutet. Steht Osric dazwischen, rennen sie ihn um!', 'info'); }
   if (a.action.phase === 'windup' && every(b, 'crowdOrder', 0.5, 0)) giveOrder(w, { kind: 'hold', points: points(bells(w, a).filter((i) => i.state === 0), a).slice(0, 1), r: 1.7, dur: 0.6, by: a.id });
   if (a.action.phase !== 'active' || m.ran) return true; m.ran = true; clearOrder(w);
   const d = doorOf(b), bell = ringing(w, a).sort((p, q) => lineDist(d, p, a) - lineDist(d, q, a))[0], loud = [...players(w)].sort((p, q) => (q.mem.din ?? 0) - (p.mem.din ?? 0)), aims = bell ? [bell] : loud.slice(0, isGroup(w) ? 2 : 1);
@@ -61,7 +61,7 @@ function trample(b: Boss, w: World) { const { a, m } = b; if (a.boss?.transition
 
 // ---------------------------------------------------------------- Hinter Ketten
 function startShut(b: Boss) {
-  const { w, a, m } = b; clearOrder(w); sweep(w, a, 'arena'); toCenter(b, 'shadowstep'); force(b, 'os_shut', a); w.status(a, 'invulnerable', 18); m.shut = { need: needed(w), best: 0 }; m.ev_stone = b.now + 2.2; bark(w, a, 'Ich schließe zu! Hier kommt keiner mehr herein!', 0, 'councilman', 'hurt');
+  const { w, a, m } = b; clearOrder(w); sweep(w, a, 'arena'); toCenter(b, 'shadowstep'); force(b, 'os_shut', a); w.status(a, 'invulnerable', 18); m.shut = { need: needed(w), best: 0 }; m.ev_stone = b.now + 2.2; for (const p of w.players) w.toast(p.id, `Läutet ${['zwei', 'drei', 'vier'][m.shut.need - 2]} Glocken kurz nacheinander, dann gehen Osrics Ketten auf!`, 'info'); bark(w, a, 'Ich schließe zu! Hier kommt keiner mehr herein!', 0, 'councilman', 'hurt');
   for (const i of bells(w, a)) { i.state = 0; i.prompt = 'Glocke läuten'; }
 }
 function shut(b: Boss): boolean {

@@ -102,7 +102,7 @@ export interface SettingsSave {
  * Zwischenstand einer laufenden Expedition: alles, was `applyRunResult` liest. Er gehört genau zu dem Spielstand, in dem er liegt;
  * beim nächsten Laden wird er dort einmal abgerechnet und verschwindet. Nur für Läufe auf diesem Gerät; in Räumen rechnet der Spielserver ab.
  */
-export interface OpenRun extends Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown' | 'quest' | 'climb'> {
+export interface OpenRun extends Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown' | 'quest' | 'climb' | 'hunted'> {
   /** Lauf-ID */ id: string; characterId: string; savedAt: number; phase: 'active' | 'victory' | 'failed'; loot: RunPlayerLoot; /** Ticket, mit dem dieser Lauf an den Server überging; kennt der es, rechnet er ab */ handed?: string; /** Früherer Lauf mit `handed`, dessen Ausgang noch niemand erfragen konnte. Höchstens einer: Solange er offen ist, wird nichts Neues übergeben. */ earlier?: OpenRun;
 }
 
@@ -131,13 +131,14 @@ export interface RunSummary {
   kept: Partial<Record<ResourceId, number>>; lost: Partial<Record<ResourceId, number>>;
   itemsKept: ItemInstance[]; itemsLost: number;
   /** fertige Anzeigetexte: Regionen, Schwierigkeitsgrade, Erlernbares, Ziele (Aufstiege: levelsGained) */ unlocked: string[];
+  /** Heimgekehrt mit dem Kettenglied, der Boss des Gebiets blieb stehen */ hunted?: boolean;
   /** Lauf endete ohne eigenes Zutun (Verbindung zum Spielserver verloren): keine Niederlage */ disconnected?: boolean;
   /** wegen vollem Gepäck automatisch zerlegte Funde */ autoSalvaged?: number;
   /** schon in der Reise angelegte Funde; immer behalten, nicht in itemsKept */ itemsWorn?: ItemInstance[]; /** zurückgebliebene Funde; nur in Abrechnungen aus älteren Fassungen */ itemsGone?: ItemInstance[];
   /** zerlegte Funde und ihr Ertrag */ salvagedItems?: ItemInstance[]; salvageGain?: Partial<Record<ResourceId, number>>;
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
   /** Ergebnis des Auftrags; `next` nennt, was jetzt im Kapitel ansteht */ quest?: { id: string; complete: boolean; /** Etappe geschafft */ stageUp?: boolean; next: string };
-  /** Aufstieg auf der Kette: diese Höhe, die beste bisher (nach diesem Lauf), beim Tag auch dessen Höhe und Lohn */ climb?: { height: number; best: number; record: boolean; burdens: BurdenId[]; day?: string; top?: number; gift?: Partial<Record<ResourceId, number>> };
+  /** Aufstieg auf der Kette: diese Höhe, die beste bisher (nach diesem Lauf), beim Tag auch dessen Höhe und Lohn */ climb?: { height: number; /** so hoch waren die anderen, als er dazukam */ from?: number; best: number; record: boolean; burdens: BurdenId[]; day?: string; top?: number; gift?: Partial<Record<ResourceId, number>> };
   /** Mehrspielerlauf: alle Beteiligten nach Platz, auch man selbst */ party?: { slot: number; name: string; classId: ClassId; damage: number; revives: number; own: boolean; /** Farbsatz seiner Figur (data/tints.ts); fehlt = 0 */ tint?: number }[];
 }
 

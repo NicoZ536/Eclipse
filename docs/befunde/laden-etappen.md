@@ -67,7 +67,7 @@ Klang und Bild sind unverändert: keine Datei neu gepackt; Wald und Zitadelle vo
 
 Dazu: Der Start enthält weder Gegner noch Effekte oder Kulissen; im Grundspiel holt niemand eine Etappe; nach einem Update an Texten bleiben die unteren Schichten gültig. Der Test baut das Spiel dreimal auf einem Kern und braucht rund 25 s.
 
-**Knapp:** Der Helfer für Karten hat noch 13 kB Luft, Umgebung und Effekte 22, das Programm vor dem Titel 57. Wächst das Spiel weiter, meldet sich der Test bald. Das ist so gewollt: Dann gehört etwas ausgelagert und nicht die Grenze verschoben.
+**Knapp:** Der Helfer für Karten hat noch 13 kB Luft, Umgebung und Effekte 22, das Programm vor dem Titel 57. Wächst das Spiel weiter, meldet sich der Test bald. Das ist so gewollt: Dann gehört etwas ausgelagert und nicht die Grenze verschoben. Nachtrag: Mit dem Kapitel der Frostkrone riss der Kartenhelfer die Grenze. Beide Helfer kommen jetzt ohne das Aussehen der Ausrüstung aus und sind 52 und 44 kB kleiner, der Kartenhelfer hat ohne Etappen 352 kB.
 
 Nebenbei: Die Kartenerzeugung lag im Land im Morgen an ihrer Grenze von 150 ms und riss sie in der CI einmal. Sie braucht jetzt hier 55 statt 76 ms; 120 Karten sind vorher und nachher bitgleich.
 

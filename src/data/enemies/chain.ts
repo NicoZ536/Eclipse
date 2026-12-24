@@ -23,7 +23,7 @@ reg(Abilities,
   foe('mender_fix', 'Bolzen festdrehen', 2.6, 0.5, 3, { anim: 'channel', aim: 'point', telegraph: null, move: 0, active: FIX, recover: 0.4, tags: ['fix'],
     onActive: ({ w, a }) => { a.mem.fixHp = a.hp + a.shield; const b = w.state.interactables.find((i) => i.id === a.mem.bolt); if (b) b.data.fixing = true; },
     onTick: ({ w, a }) => { if (a.action && a.hp + a.shield < a.mem.fixHp - a.stats.maxHp * 0.06) { a.action.phase = 'recover'; a.action.t = a.action.windup + a.action.active; a.mem.fixHp = -1; } if (w.state.tick % 24 === 0) w.emit({ type: 'fx', fx: 'fix_spark', x: a.x + Math.sin(a.facing) * 0.9, z: a.z + Math.cos(a.facing) * 0.9, r: 0.6, element: 'fire' }); },
-    onEnd: ({ w, a }) => { const b = w.state.interactables.find((i) => i.id === a.mem.bolt); if (b) { delete b.data.fixing; if (b.state === 2 && a.mem.fixHp > 0 && !a.dead) setBolt(w, b, false); } a.mem.bolt = 0; } }),
+    onEnd: ({ w, a }) => { const b = w.state.interactables.find((i) => i.id === a.mem.bolt); if (b) { delete b.data.fixing; if (b.state === 2 && a.mem.fixHp > 0 && !a.dead) { setBolt(w, b, false); if (!w.mem.fixTold) { w.mem.fixTold = true; for (const p of w.players) w.toast(p.id, 'Ein Flickgeselle hat einen Bolzen wieder festgedreht. Besiegt die Gesellen zuerst!', 'bad'); } } } a.mem.bolt = 0; } }),
 );
 
 const e = (o: EnemyDef) => o;

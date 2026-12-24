@@ -15,6 +15,8 @@ import { marketOffers } from '../src/meta/actions';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { knownRegions, specialShown } from '../src/meta/aside';
 import { goalList } from '../src/meta/goals';
+import { nextSteps } from '../src/meta/next';
+import { learnables } from '../src/meta/progress';
 import { bestiary, loreGroups } from '../src/ui/panels/buildings/library';
 import { PLACES, realmSvg, WIDE } from '../src/ui/panels/buildings/realm';
 import { World } from '../src/sim/World';
@@ -45,6 +47,8 @@ describe('Mit genau Etappe 1', () => {
   it('Karte, Archiv, Handbuch und Ziele nennen die Frostkrone erst nach dem Herz der Eclipse oder wenn man als Gast dort war', () => {
     const p = newProfile(), c = newCharacter('Neu', 'guardian'); p.characters.push(c); p.activeCharacter = c.id; const seen = () => [knownRegions(p).includes('frostcrown'), specialShown(p, c, 'sp_lantern'), bestiary(p, true).some((b) => b.regions.includes('frostcrown')), loreGroups(p).some((g) => g.region === 'frostcrown'), goalList(p, c).some((g) => g.id === 'g_nurse')];
     expect(seen()).toEqual([false, false, false, false, false]); p.story.bosses.eclipse_heart = 'wanderer'; expect(seen()).toEqual([true, true, true, true, true]); p.story.bosses = { frost_nurse: 'wanderer' }; expect(seen()).toEqual([true, true, true, true, true]);
+    // auch der Ausblick nach einem Lauf, der sonst jedem ab Level 20 Edda nannte
+    c.level = 26; c.unlockedAbilities = learnables(c).map((l) => l.id).filter((id) => id !== 'sp_lantern'); p.story.bosses = {}; expect(JSON.stringify(nextSteps(p, c))).not.toMatch(/Laterne|Edda/); p.story.bosses = { eclipse_heart: 'wanderer' }; expect(JSON.stringify(nextSteps(p, c))).toMatch(/Laterne/);
     expect(realmSvg(WIDE, ['woods'], PLACES.filter((r) => r !== 'frostcrown')).length).toBeLessThan(realmSvg(WIDE, ['woods']).length);
   });
   it('Läden und Beute zeigen nichts aus späteren Etappen', () => {
