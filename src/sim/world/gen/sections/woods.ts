@@ -10,11 +10,11 @@ const at = (id: string, o: Omit<Section, 'fixed'>): Site => section('woods', id,
 export const WOODS: Site[] = [
   // ------------------------------------------------------------ Kapitel 1: Geschichte
   at('q_woods_fog', { place: 'Am Nebelgraben', w: 164, h: 158, start: 'S', marks: 'A B E', end: 'E', // Bogen am Waldrand, dann über die Schlucht
-    nodes: { S: ['start', 22, 134, 10], A: ['fight', 56, 120, 12], G: ['side', 34, 88, 8], F: ['fight', 90, 136, 11], B: ['fight', 98, 98, 12], D: ['fight', 136, 76, 11], C: ['camp', 143, 112, 8], E: ['key', 118, 38, 13] },
-    links: 'S-A A-F F-B B-D D-E A~G D~C' }),
+    nodes: { S: ['start', 22, 134, 10], A: ['fight', 56, 120, 12], G: ['side', 34, 88, 8], F: ['fight', 90, 136, 11], B: ['fight', 98, 98, 12], D: ['fight', 136, 76, 11], C: ['camp', 143, 112, 8], H: ['fight', 146, 40, 10], E: ['key', 112, 24, 13] },
+    links: 'S-A A-F F-B B-D D-H H-E A~G D~C' }),
   at('q_woods_cutters', { place: 'Im großen Kahlschlag', w: 162, h: 136, start: 'S', marks: 'B C E', end: 'F', // Hufeisen um den letzten Rest Wald
-    nodes: { S: ['start', 22, 30, 10], A: ['fight', 60, 38, 13], B: ['fight', 98, 28, 13], C: ['fight', 134, 56, 14], D: ['side', 144, 98, 8], G: ['camp', 100, 78, 8], E: ['key', 104, 108, 14], F: ['fight', 60, 104, 12] },
-    links: 'S-A A-B B-C C-E E-F C~D D~E C~G' }),
+    nodes: { S: ['start', 22, 30, 10], A: ['fight', 60, 38, 13], B: ['fight', 98, 28, 13], C: ['fight', 134, 56, 14], D: ['side', 144, 98, 8], G: ['camp', 100, 78, 8], E: ['key', 104, 108, 14], H: ['fight', 64, 112, 11], F: ['fight', 28, 92, 12] },
+    links: 'S-A A-B B-C C-E E-H H-F C~D D~E C~G' }),
   at('q_woods_hunter', { place: 'Im Rabenhorst', w: 156, h: 162, start: 'S', marks: 'B D E', end: 'E', // Blitz aus engen Gräben
     nodes: { S: ['start', 22, 22, 9], A: ['fight', 60, 28, 11], B: ['fight', 38, 66, 12], C: ['fight', 82, 74, 11], H: ['side', 118, 56, 8], D: ['fight', 58, 112, 12], G: ['camp', 24, 134, 8], F: ['fight', 84, 142, 10], E: ['key', 128, 126, 14] },
     links: 'S-A A-B B-C C-D D-F F-E C~H D~G' }),
@@ -32,8 +32,8 @@ export const WOODS: Site[] = [
     nodes: { S: ['start', 22, 24, 9], A: ['fight', 60, 24, 12], B: ['fight', 60, 66, 11], C: ['fight', 60, 104, 12], G: ['side', 24, 84, 8], D: ['fight', 104, 104, 12], E: ['fight', 104, 62, 10] },
     links: 'S-A A-B B-C C-D D-E B~G' }),
   at('q_woods_wagon', { place: 'An der Furt', w: 166, h: 136, start: 'S', marks: 'A B C', end: 'E',
-    nodes: { S: ['start', 22, 110, 9], A: ['fight', 34, 70, 12], B: ['fight', 80, 56, 12], F: ['side', 78, 96, 8], C: ['key', 124, 40, 13], E: ['fight', 140, 84, 12] },
-    links: 'S-A A-B B-C C-E B~F' }),
+    nodes: { S: ['start', 22, 110, 9], A: ['fight', 34, 70, 12], B: ['fight', 80, 56, 12], F: ['side', 78, 96, 8], C: ['key', 122, 36, 13], H: ['fight', 146, 68, 10], E: ['fight', 134, 106, 12] },
+    links: 'S-A A-B B-C C-H H-E B~F' }),
   at('q_woods_flour', { place: 'An der Mühle am Totenbach', w: 168, h: 126, start: 'S', marks: 'A B C', end: 'D',
     nodes: { S: ['start', 20, 28, 9], A: ['fight', 54, 42, 12], B: ['fight', 90, 72, 12], G: ['side', 58, 86, 8], C: ['fight', 122, 40, 13], D: ['fight', 144, 80, 13] },
     links: 'S-A A-B B-C C-D B~G' }),
@@ -44,8 +44,8 @@ export const WOODS: Site[] = [
     nodes: { S: ['start', 112, 130, 9], A: ['fight', 72, 126, 12], B: ['fight', 34, 106, 11], C: ['fight', 78, 84, 12], G: ['camp', 114, 74, 8], D: ['key', 52, 40, 15] },
     links: 'S-A A-B B-C C-D C~G' }),
   at('q_woods_roots', { place: 'An der kranken Quelle', w: 138, h: 170, start: 'S', marks: 'A C D', end: 'E',
-    nodes: { S: ['start', 46, 148, 9], A: ['key', 88, 132, 12], B: ['fight', 50, 108, 10], C: ['key', 88, 84, 12], G: ['side', 120, 58, 8], D: ['key', 50, 62, 12], E: ['fight', 80, 26, 11] },
-    links: 'S-A A-B B-C C-D D-E C~G' }),
+    nodes: { S: ['start', 46, 148, 9], A: ['key', 84, 134, 12], B: ['fight', 52, 112, 10], C: ['key', 86, 90, 12], G: ['side', 120, 70, 8], H: ['fight', 52, 70, 10], D: ['key', 86, 50, 12], E: ['fight', 54, 28, 11] },
+    links: 'S-A A-B B-C C-H H-D D-E C~G' }),
   at('q_woods_greymaw', { place: 'Auf den Winterweiden', w: 168, h: 156, start: 'S', marks: 'B C D', end: 'D',
     nodes: { S: ['start', 20, 46, 9], A: ['fight', 56, 32, 13], B: ['fight', 98, 42, 13], G: ['side', 140, 32, 8], C: ['fight', 92, 88, 14], F: ['camp', 52, 94, 8], E: ['fight', 100, 130, 11], D: ['key', 144, 110, 15] },
     links: 'S-A A-B B-C C-E E-D B~G C~F' }),
