@@ -45,6 +45,8 @@ async function person(i) {
 async function dress(x, region, save) {
   await x.p.goto('about:blank'); await wait(200); const url = `${g.url}api/save`, now = await fetch(url, { headers: x.head }), rev = now.ok ? now.headers.get('etag') : '"0"', body = seal(profile(region, save, x.name, x.cls), ++stamp, 'probe', Date.now()), put = await fetch(url, { method: 'PUT', headers: { ...x.head, 'content-type': 'text/plain', 'if-match': rev }, body }); assert.equal(put.status, 200, `${x.name}: ${await put.text()}`);
   await d.visit(x.p, '&kapitel'); await until(x.p, () => window.__app.social.status === 'online' && !!window.__app.character); await x.p.evaluate(() => { window.__app.updateSettings((q) => { q.quality = 'low'; }); if (window.__app.social.party) window.__app.social.leaveParty(); window.__sorry = []; window.__app.social.on('sorry', (e) => window.__sorry.push(e.code)); });
+  /** Die Leitung steht manchmal, bevor der Stand vom Server übernommen ist; kommt er nie, meldet es die Zeile danach */
+  await until(x.p, ([r, stage, free]) => { const c = window.__app.profile.story.chapters?.[r]; return c?.stage === stage && c.free === free; }, [region, save.stage, save.free]).catch(() => {});
   const got = await x.p.evaluate((r) => window.__app.profile.story.chapters?.[r], region); assert.deepEqual([got?.stage, got?.free], [save.stage, save.free], `${x.name}: Stand kam nicht an`); await until(x.p, () => !window.__app.social.party); await x.p.evaluate(() => window.__app.enterHub()); await inside(x.p, 'hub');
 }
 /** Einladung über den Link, wie über einen Messenger */
