@@ -3,7 +3,7 @@
  * Das Ziel liegt in der Mitte (0, 0), vorn (+z) wartet die Raummitte. Alles steht hinter und neben dem Ziel, der Platz davor bleibt frei.
  * Reine Zierde: Zahl, Lage und Wirkung der Ziele bleiben unberührt. Was keinen Platz findet, entfällt von selbst.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { PropKind } from '../../../contracts/ids';
 import { GROUND as G } from '../gen/canvas';
 import type { Stage } from '../gen/stage';
@@ -185,7 +185,7 @@ const VIGNETTES: Record<string, Vignette> = {
   cit_iron: set([G.ash, 2.8], [['rubble', -1.8, -0.8, 0, 0.9], ['chain_pillar', 2.3, -1.4, -0.4, 0.75], ['rubble', 1.6, 0.6, 2, 0.7], ['bones', -1.4, 0.9]]),
   /** Zifferblatt am Boden: zwölf Steine, der Obelisk ist der Zeiger */
   cit_clocks: (s) => {
-    s.paint(2.9, G.tile, 0.2); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, big = i % 3 === 0, r = 2.5; s.put(big ? 'pillar_broken' : 'rock', Math.sin(a) * r, Math.cos(a) * r, a, { scale: big ? 0.5 : 0.45, collide: 0 }); }
+    s.paint(2.9, G.tile, 0.2); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, big = i % 3 === 0, r = 2.5; s.put(big ? 'pillar_broken' : 'rock', exact.sin(a) * r, exact.cos(a) * r, a, { scale: big ? 0.5 : 0.45, collide: 0 }); }
     s.put('candles', 0.95, -1.4, 0, { light: false }); s.put('candles', 0.55, -0.85); s.put('statue_broken', 0, -3.6, 0, { scale: 0.9 });
   },
   cit_heralds: set([G.stone, 3], [['banner', -2.3, -1.2, 0.2], ['banner_torn', 2.3, -1.3, -0.2], ['crate', 3, -0.3, 0.5], ['bones', -1.9, 0.7]]),

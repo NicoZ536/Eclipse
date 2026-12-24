@@ -2,11 +2,11 @@
  * Feste Punkte der acht Orte in Metern um die Raummitte (x rechts, z nach vorn). Regel und Einrichtung lesen dieselbe Tabelle,
  * damit die Strohmatte dort liegt, wo sie schützt. Der Ausgang liegt immer vorn (0, r − 1,6).
  */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import type { DoorId } from '../../contracts/ids';
 export interface Spot { x: number; z: number }
 /** n Punkte auf einem Kreis; `from` = Winkel des ersten, 0 zeigt nach vorn */
-const ring = (n: number, r: number, from = 0): Spot[] => Array.from({ length: n }, (_, i) => { const a = from + (i / n) * Math.PI * 2; return { x: Math.round(Math.sin(a) * r * 100) / 100, z: Math.round(Math.cos(a) * r * 100) / 100 }; });
+const ring = (n: number, r: number, from = 0): Spot[] => Array.from({ length: n }, (_, i) => { const a = from + (i / n) * Math.PI * 2; return { x: Math.round(exact.sin(a) * r * 100) / 100, z: Math.round(exact.cos(a) * r * 100) / 100 }; });
 
 export const SPOTS: Record<DoorId, Record<string, Spot[]>> = {
   /** Hebel der Bremse */ mill: { levers: [{ x: -11.6, z: 1.5 }, { x: 11.6, z: 1.5 }] },

@@ -1,5 +1,5 @@
 /** Land im Morgen: Kapelle, Webhaus, Haus und Garten von Karhaz, der Wintergarten, dazu die Szenen am Weg und der Boden. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist, wrapAngle } from '../../../../core/math';
 import { eventDef } from '../../events/registry';
@@ -54,7 +54,7 @@ export const bandstand = (s: Stage) => { s.paint(3.6, G.tile, 0.4, 0, -1.2); s.r
 /** Torbogen genau über einem Weg, kurz hinter dem Raumrand und quer zur Fahrbahn. Vorn im Bild entfällt er. */
 export function arch(x: RoomCtx, l: GenLink, scale: number, out = 1.2): Stage | null {
   const r = x.room, pts = l.a === r ? l.pts : [...l.pts].reverse(), i = pts.findIndex((q) => dist(q.x, q.z, r.x, r.z) > r.r + out); if (i < 1 || i + 1 >= pts.length) return null;
-  const q = pts[i]!, a = pts[i - 1]!, b = pts[i + 1]!, s = x.mid(Math.atan2(a.x - b.x, a.z - b.z)), at = { x: q.x - r.x, z: q.z - r.z }, sin = Math.sin(s.rot), cos = Math.cos(s.rot), t = s.sub(at.x * cos - at.z * sin, at.x * sin + at.z * cos);
+  const q = pts[i]!, a = pts[i - 1]!, b = pts[i + 1]!, s = x.mid(exact.atan2(a.x - b.x, a.z - b.z)), at = { x: q.x - r.x, z: q.z - r.z }, sin = exact.sin(s.rot), cos = exact.cos(s.rot), t = s.sub(at.x * cos - at.z * sin, at.x * sin + at.z * cos);
   t.put('sun_gate', 0, 0, 0, { onLane: true, inSolid: true, scale }); return t;
 }
 /** Gartentor: offenes Tor mit zwei Pfeilern über dem Ausgang, der zum Sommerhaus führt */
@@ -79,12 +79,12 @@ export function hallFloor(x: RoomCtx, rot: number) {
 }
 /** Glaswände rundum, dahinter das Sommerhaus. Vorn im Bild stehen nur Beete, damit man alles sieht. */
 export function hallDress(x: RoomCtx) {
-  const { c, room } = x, r = room.r, lights = c.interactables.filter((i) => isCover(i) && i.roomId === room.id), rot = Math.atan2(lights[0]!.x - room.x, lights[0]!.z - room.z), n = 36;
+  const { c, room } = x, r = room.r, lights = c.interactables.filter((i) => isCover(i) && i.roomId === room.id), rot = exact.atan2(lights[0]!.x - room.x, lights[0]!.z - room.z), n = 36;
   for (let i = 0; i < n; i++) { const a = rot + (i / n) * TAU; const window = i % 9 === 0; if (near(x, a, window ? 0.1 : 0.25)) continue; x.at(a, r + 0.25).put('greenhouse_wall', 0, 0, 0, { inSolid: true, ...(window ? { tall: true, onLane: true } : {}) }); }
   for (const l of x.plan.links) if (l.a === room || l.b === room) arch(x, l, 1.4, 1.8);
   // Das Haus schließt hinten an den Wintergarten an
   for (const k of [-0.5, 0, 0.5]) { const a = BACK + k; if (!near(x, a, 0.42)) x.at(a, r + 5.2).put('farmhouse', 0, 0, 0, { inSolid: true, scale: k ? 1.05 : 1.25 }); }
-  const open = (a: number, g: number) => !near(x, a, 0.34) && lights.every((i) => Math.abs(wrapAngle(Math.atan2(i.x - room.x, i.z - room.z) - a)) > (i.kind === 'sun_shutter' ? g : 0.1));
+  const open = (a: number, g: number) => !near(x, a, 0.34) && lights.every((i) => Math.abs(wrapAngle(exact.atan2(i.x - room.x, i.z - room.z) - a)) > (i.kind === 'sun_shutter' ? g : 0.1));
   // Linns Platz: Hier wird am Ende ihre Laterne abgestellt
   const seat = Array.from({ length: 40 }, (_, i) => BACK + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU) / 40).find((a) => open(a, 0.24)) ?? BACK + 0.6; eventDef('morning_lantern')?.place(x.at(seat, r - 1.7), x);
   let k = 0; x.rim(40, r - 0.9, (s, _i, a) => { if (!open(a, 0.17) || Math.abs(wrapAngle(a - seat)) < 0.22) return; row(s, ['flower_bed', 'urn', 'flower_bed', 'garden_bench', 'flower_bed', 'urn'], k++, 0.85); }, 0.3);

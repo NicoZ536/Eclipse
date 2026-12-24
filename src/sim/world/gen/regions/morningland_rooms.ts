@@ -1,5 +1,5 @@
 /** Land im Morgen: neun Räume, in denen das Gelände selbst den Kampf bestimmt – Engstelle, Insel, Irrgarten, Haus in der Mitte, Speicherkammern, Kreuzgang. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { TAU, dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle } from '../canvas';
 import { Stage, type RoomCtx } from '../stage';
@@ -48,7 +48,7 @@ function granary(x: RoomCtx) {
   }
   panes(x, y, 2); cloths(x, 2);
 }
-const granaryDress = (x: RoomCtx) => { for (const p of stores.get(x.room) ?? []) { const a = Math.atan2(p.x - x.room.x, p.z - x.room.z), s = new Stage(x.c, x.rng, p.x, p.z, a + Math.PI, x.room.id); s.put('flour_sacks', -3, 0, -1.57, { scale: 0.8, variant: x.rng.int(0, 1) }); s.put('barrel', 2.9, -0.5); } rim(x, ['flour_sacks', 'crate', null, 'barrel'], 14, 0.85); };
+const granaryDress = (x: RoomCtx) => { for (const p of stores.get(x.room) ?? []) { const a = exact.atan2(p.x - x.room.x, p.z - x.room.z), s = new Stage(x.c, x.rng, p.x, p.z, a + Math.PI, x.room.id); s.put('flour_sacks', -3, 0, -1.57, { scale: 0.8, variant: x.rng.int(0, 1) }); s.put('barrel', 2.9, -0.5); } rim(x, ['flour_sacks', 'crate', null, 'barrel'], 14, 0.85); };
 
 // ------------------------------------------------------------ Taubenhaus
 /** Das Haus steht mitten im Hof und hat Läden nach zwei Seiten: Das Licht fällt von innen nach außen, gekämpft wird rundherum. */
@@ -77,7 +77,7 @@ function island(x: RoomCtx) {
   let rot = 0, most = -1; for (let i = 0; i < 40; i++) { const t = (i / 40) * (TAU / 3), gap = Math.min(...x.exits.flatMap((e) => [0, 1, 2].map((k) => Math.abs(wrapAngle(e - t - (k * TAU) / 3))))); if (gap > most + 0.001) { most = gap; rot = t; } } for (let k = 0; k < 3; k++) { const a = rot + (k * TAU) / 3; hang(c, around(r, a, 5), r.id, a + Math.PI); }
 }
 function islandDress(x: RoomCtx) {
-  const { c, room: r } = x; for (const l of own(x)) { const i = l.pts.findIndex((q) => Math.abs(dist(q.x, q.z, r.x, r.z) - r.r * 0.72) < 1.1), q = l.pts[i], a = l.pts[i - 1], b = l.pts[i + 1]; if (!q || !a || !b) continue; const s = new Stage(c, x.rng, q.x, q.z, Math.atan2(b.x - a.x, b.z - a.z), r.id); for (const k of [-1, 1]) s.put('bridge_rail', k * 2.3, 0, Math.PI / 2, { inSolid: true }); }
+  const { c, room: r } = x; for (const l of own(x)) { const i = l.pts.findIndex((q) => Math.abs(dist(q.x, q.z, r.x, r.z) - r.r * 0.72) < 1.1), q = l.pts[i], a = l.pts[i - 1], b = l.pts[i + 1]; if (!q || !a || !b) continue; const s = new Stage(c, x.rng, q.x, q.z, exact.atan2(b.x - a.x, b.z - a.z), r.id); for (const k of [-1, 1]) s.put('bridge_rail', k * 2.3, 0, Math.PI / 2, { inSolid: true }); }
   x.rim(22, r.r * 0.72, (s, i) => { if (i % 3) s.put('reeds', 0, 0.9, 0, { inSolid: true }); }, 0.34); x.rim(11, r.r * 0.44, (s, i) => s.put(i % 2 ? 'flower_bed' : 'urn', 0, 0, 0, { scale: 0.7 }), 0.4); rim(x, ['garden_bench', 'flower_bed', 'lantern', 'bush'], 13, 0.9, 0.9);
 }
 

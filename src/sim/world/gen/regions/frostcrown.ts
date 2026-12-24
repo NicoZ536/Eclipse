@@ -1,5 +1,5 @@
 /** Die Frostkrone: eine verschneite Burg am Pass, in der seit hundert Jahren auf einen Schlitten gewartet wird. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, sdEllipse, type MapCanvas } from '../canvas';
 import type { GenLink } from '../plan';
@@ -92,7 +92,7 @@ const keys: RoomModule[] = [
   {
     // Der Brunnen gefror mitten im Strahl, in derselben Nacht wie der Schlitten.
     name: 'Brunnenhof der Königinnen', core: 3, shape: (x) => { C.court(x, G.stone, 0.5); x.mid().paint(5.8, G.ice, 0.6); C.bowls(x, 2); },
-    dress: (x) => { x.mid(C.FRONT).put('frozen_fountain', 0, 0, 0, { tall: true }); place(x, 3.8, C.kings, P.iceGarden, C.kings); x.rim(9, x.room.r * 0.8, (s, i, a) => { if (Math.cos(a - BACK) > -0.2) s.put(i % 2 ? 'ice_spire' : 'statue', 0, 0, 0, { scale: 1.2 }); }); lining(x, 17, 0.5, (s, i) => C.row(s, ['snow_drift', 'banner', null, 'snow_drift'], i)); },
+    dress: (x) => { x.mid(C.FRONT).put('frozen_fountain', 0, 0, 0, { tall: true }); place(x, 3.8, C.kings, P.iceGarden, C.kings); x.rim(9, x.room.r * 0.8, (s, i, a) => { if (exact.cos(a - BACK) > -0.2) s.put(i % 2 ? 'ice_spire' : 'statue', 0, 0, 0, { scale: 1.2 }); }); lining(x, 17, 0.5, (s, i) => C.row(s, ['snow_drift', 'banner', null, 'snow_drift'], i)); },
   },
 ];
 

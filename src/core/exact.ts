@@ -58,10 +58,7 @@ export function atan2(y: number, x: number): number {
 }
 
 /**
- * Ersatz für `Math` in Dateien, die an der Karte bauen: `import { exact as Math } from '…/core/exact'`. Es fehlt mit Absicht alles, was je Browser anders rundet; wer es braucht, bekommt einen Fehler vom Übersetzer.
- * Wurzel und Runden schreibt die Norm auf das Bit genau vor.
+ * Für Dateien, die an der Karte bauen: `exact.sin` statt `Math.sin`. Runden, Wurzel, `min` und `max` bleiben bei `Math`, die schreibt die Norm auf das Bit genau vor.
+ * `exp`, `pow`, `log`, `tan` und `x ** 3` rundet jeder Browser anders: im Kartenbau nicht verwenden (tests/core.exact.test.ts).
  */
-export const exact = {
-  PI: Math.PI, SQRT1_2: Math.SQRT1_2, abs: Math.abs, ceil: Math.ceil, floor: Math.floor, imul: Math.imul, max: Math.max, min: Math.min, round: Math.round, sign: Math.sign, sqrt: Math.sqrt, trunc: Math.trunc,
-  sin, cos, atan2, hypot,
-};
+export const exact = { sin, cos, atan2, hypot };

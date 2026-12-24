@@ -1,5 +1,5 @@
 /** Was erst im Lauf dazukommt (Lohntruhe, Portal, Gang, Jagdbrett …), steht wie auf der fertigen Karte frei: in keinem Baum, keiner Mauer, keinem anderen Ding. */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import type { Interactable, InteractableKind, LevelMap } from '../../contracts/sim';
 import { isFree } from '../movement';
 import type { World } from '../World';
@@ -18,7 +18,7 @@ export function roomFor<T extends Pick<Interactable, 'kind' | 'x' | 'z' | 'rot' 
   const { all, firm } = propsOf(w.map), reach = s.shape.reach * s.scale, near = w.state.interactables.filter((o) => Math.abs(o.x - i.x) < reach + 13 && Math.abs(o.z - i.z) < reach + 13 && !(o.kind === 'breakable' && o.state)).map(thingSpot).filter((o): o is Spot => !!o), foot = Math.min(0.9, i.radius), home = w.room(i.x, i.z);
   const free = (taken: Taken) => !taken.hit(s) && !near.some((o) => jammed(s, o)); if (free(all)) return i;
   for (const taken of [all, firm]) for (let d = 0.4; d <= 12; d += 0.4) for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * Math.PI * 2 + d; s.x = i.x + Math.sin(a) * d; s.z = i.z + Math.cos(a) * d;
+    const a = (k / 16) * Math.PI * 2 + d; s.x = i.x + exact.sin(a) * d; s.z = i.z + exact.cos(a) * d;
     if ((d <= 6 || (home >= 0 && w.room(s.x, s.z) === home)) && isFree(w, s.x, s.z, foot) && w.map.solid[Math.floor(s.z) * w.map.w + Math.floor(s.x)] === 0 && free(taken)) return { ...i, x: s.x, z: s.z };
   }
   return i;

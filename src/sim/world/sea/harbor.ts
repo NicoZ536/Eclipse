@@ -1,5 +1,5 @@
 /** Swantje und Onno: erst auf Heringsholm, nach dem Sieg über Runa im Hafen der Zuflucht. Dazu, was der Hafen im Lauf bewirkt: Ausbau des Boots und Mahlzeit. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import { boatLevel, harborOpen, mealOf } from '../../../data/harbor';
 import { npcById } from '../../../data/npcs';
 import { SEA_READY } from '../../../data/stages';
@@ -22,8 +22,8 @@ export function openHarbor(w: World) {
 }
 /** Nebelmeer: Wer Runa noch nicht besiegt hat, trifft die beiden am Steg von Heringsholm. */
 export function seatIslanders(w: World) {
-  if (!w.players.some((p) => !storyOf(w, p.id).has('boss_fleet_captain'))) return; const l = w.map.sea!.landings.find((q) => q.isle === 'holm')!, r = w.map.rooms.reduce((m, q) => (Math.hypot(q.x - l.x, q.z - l.z) < Math.hypot(m.x - l.x, m.z - l.z) ? q : m)), a = angleTo(l.x, l.z, r.x, r.z);
-  seat(w, 'swantje', r.x + Math.sin(a + 1.9) * 3, r.z + Math.cos(a + 1.9) * 3, l.x, l.z); seat(w, 'onno', r.x + Math.sin(a - 1.7) * 3.2, r.z + Math.cos(a - 1.7) * 3.2, l.x, l.z);
+  if (!w.players.some((p) => !storyOf(w, p.id).has('boss_fleet_captain'))) return; const l = w.map.sea!.landings.find((q) => q.isle === 'holm')!, r = w.map.rooms.reduce((m, q) => (exact.hypot(q.x - l.x, q.z - l.z) < exact.hypot(m.x - l.x, m.z - l.z) ? q : m)), a = angleTo(l.x, l.z, r.x, r.z);
+  seat(w, 'swantje', r.x + exact.sin(a + 1.9) * 3, r.z + exact.cos(a + 1.9) * 3, l.x, l.z); seat(w, 'onno', r.x + exact.sin(a - 1.7) * 3.2, r.z + exact.cos(a - 1.7) * 3.2, l.x, l.z);
 }
 /** Einmal je Spieler zu Beginn einer Expedition; auch für den, der später dazukommt. */
 export function serveMeals(w: World) {

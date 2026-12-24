@@ -2,7 +2,7 @@
  * Gefangene befreien: drei bewachte Käfige hintereinander. Wer frei ist, bleibt bei den Helden, wirft mit Steinen nach ihren Gegnern und geht mit nach vorn zum Ausgang.
  * Unterwegs wollen Schattlinge die Gefangenen zurück, und im letzten Raum stellen sich ihnen die Kerkerwachen in den Weg.
  */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import type { Interactable } from '../../contracts/sim';
 import { angleTo, dist } from '../../core/math';
 import { bolt } from '../../sim/combat/kit';
@@ -52,7 +52,7 @@ addQuest('free', {
 QUEST_USE.free = {
   use(w, i) {
     fx(w, i, 'chain_break', 'physical', 3); markDone(w, i.data.n, { boon: 'Dank des Befreiten' });
-    const who = w.state.interactables.find((o) => o.kind === 'npc' && o.data.caged && o.data.n === i.data.n); if (who) { delete who.data.caged; who.data.freed = true; who.data.place = followers(w).length; const p = w.freeSpot(i.x + Math.sin(i.rot) * 1.8, i.z + Math.cos(i.rot) * 1.8, 0.5); who.x = p.x; who.z = p.z; }
+    const who = w.state.interactables.find((o) => o.kind === 'npc' && o.data.caged && o.data.n === i.data.n); if (who) { delete who.data.caged; who.data.freed = true; who.data.place = followers(w).length; const p = w.freeSpot(i.x + exact.sin(i.rot) * 1.8, i.z + exact.cos(i.rot) * 1.8, 0.5); who.x = p.x; who.z = p.z; }
   },
 };
 /** Auf halbem Weg zum Ausgang, sofern er weit genug weg ist */
@@ -70,7 +70,7 @@ function help(w: World, m: Freed) {
   const lead = w.actor(m.lead); if (!lead || !w.isAlive(lead)) return; const now = w.state.time;
   followers(w).forEach((i, k) => {
     if (now < (m.next[i.id] ?? 0)) return; m.next[i.id] = now + PAUSE + k * 0.3; const t = w.nearest(i.x, i.z, THROW, (a) => a.team === 'foes' && !a.dead && !!a.mem.alert && lineClear(w, i.x, i.z, a.x, a.z, 0.2)); if (!t) return;
-    const dir = angleTo(i.x, i.z, t.x, t.z); i.rot = dir; bolt(w, lead, { look: 'boulder', element: 'physical', amount: HURT, dir, speed: 13, range: THROW + 2, radius: 0.3, x: i.x + Math.sin(dir) * 0.5, z: i.z + Math.cos(dir) * 0.5, secondary: true });
+    const dir = angleTo(i.x, i.z, t.x, t.z); i.rot = dir; bolt(w, lead, { look: 'boulder', element: 'physical', amount: HURT, dir, speed: 13, range: THROW + 2, radius: 0.3, x: i.x + exact.sin(dir) * 0.5, z: i.z + exact.cos(dir) * 0.5, secondary: true });
   });
 }
 /** Im Gänsemarsch auf der Spur der Helden: So laufen sie nie durch Wände. */
@@ -80,6 +80,6 @@ function follow(w: World, m: Freed, dt: number) {
   list.forEach((i, k) => {
     const t = m.trail[Math.max(0, m.trail.length - 1 - (k + 1) * GAP)]!, d = dist(i.x, i.z, t.x, t.z); if (d < 0.35) return;
     if (d > 26) { i.x = t.x; i.z = t.z; return; } // Portalsprung der Helden
-    const v = Math.min(d, SPEED * (d > 6 ? 1.6 : 1) * dt); i.rot = Math.atan2(t.x - i.x, t.z - i.z); i.x += Math.sin(i.rot) * v; i.z += Math.cos(i.rot) * v;
+    const v = Math.min(d, SPEED * (d > 6 ? 1.6 : 1) * dt); i.rot = exact.atan2(t.x - i.x, t.z - i.z); i.x += exact.sin(i.rot) * v; i.z += exact.cos(i.rot) * v;
   });
 }

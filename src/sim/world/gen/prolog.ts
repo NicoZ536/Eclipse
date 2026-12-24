@@ -3,7 +3,7 @@
  * Gerechnet wird in Straßenmaßen: `u` = Meter nach oben im Bild, `v` = Meter nach rechts. So bleibt im Hochformat stets sichtbar, was kommt.
  * Lageplan: prolog_sites, Ausstattung: prolog_dress. Ablauf der Mission: world/prolog.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { LevelMap, MapRoom, MapSpec } from '../../../contracts/sim';
 import { Rng } from '../../../core/rng';
 import { BACK, GROUND as G, MapCanvas, SOLID, sdCircle, sdEllipse, type Pt } from './canvas';
@@ -39,18 +39,18 @@ export function generateRoad(spec: MapSpec, site: Site): LevelMap {
   });
   c.stages = rooms; land(c); things(c, true);
   const marks = site.marks.map((m) => rooms[placeId(m as Parameters<typeof placeId>[0])]!), locks = new Set<number>(); QuestKinds.get(quest.kind).plan?.(marks.map((r) => ({ ...r, slot: 'fight', core: 0, get lock() { return locks.has(r.id); }, set lock(v: boolean) { if (v) locks.add(r.id); else locks.delete(r.id); } })));
-  marks.forEach((r, n) => { const p = beside(c, r); placeMark(quest, new Stage(c, c.rng, p.x, p.z, Math.atan2(r.x - p.x, r.z - p.z), r.id), n); });
+  marks.forEach((r, n) => { const p = beside(c, r); placeMark(quest, new Stage(c, c.rng, p.x, p.z, exact.atan2(r.x - p.x, r.z - p.z), r.id), n); });
   dress(c); nature(c); openView(c); settle(c); sink(c);
   const s = rooms[start]!, next = rooms[s.links[0]!]!; seal(c, s); c.tone('#ffb35c', '#44e6cf');
   for (const id of locks) { rooms[id]!.tags.push('lock'); for (const b of ROOM_BARS[PLACES[id]!.id] ?? []) c.gates.push({ ...bar(c, { ...BARS.find((o) => o.id === b)!, closed: false, look: 'thorns' }), roomId: id }); } makeRoom(c, c); makeWay(c, unstick(c, s));
-  return { regionId: 'woods', seed: spec.seed, w: SIZE, h: SIZE, solid: c.solid, fill: c.fill, ground: c.ground, rooms, props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates, spawn: { x: s.x, z: s.z, facing: Math.atan2(next.x - s.x, next.z - s.z) }, arena: null };
+  return { regionId: 'woods', seed: spec.seed, w: SIZE, h: SIZE, solid: c.solid, fill: c.fill, ground: c.ground, rooms, props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates, spawn: { x: s.x, z: s.z, facing: exact.atan2(next.x - s.x, next.z - s.z) }, arena: null };
 }
 /** Sperren, die einen Ort an beiden Enden schließen */
 const ROOM_BARS: Partial<Record<string, Bar['id'][]>> = { hollow: ['gorge', 'hollow'], yard: ['yardIn', 'yardOut'], block: ['blockIn'] };
 /** Zahl der Orte zwischen `from` und jedem anderen */
 function steps(from: number): number[] { const d = PLACES.map(() => Infinity), open = [from]; d[from] = 0; for (const a of open) for (const [p, q] of LINKS) { const b = p === a ? q : q === a ? p : -1; if (b >= 0 && d[b] === Infinity) { d[b] = d[a]! + 1; open.push(b); } } return d; }
 /** Freier Platz neben der Fahrbahn */
-function beside(c: MapCanvas, r: MapRoom): Pt { for (const k of [0.62, 0.72, 0.5, 0.8, 0.35]) for (let i = 0; i < 16; i++) { const a = BACK + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.39, x = r.x + Math.sin(a) * r.r * k, z = r.z + Math.cos(a) * r.r * k; if (c.clear(x, z, 1.2)) return { x, z }; } return { x: r.x, z: r.z }; }
+function beside(c: MapCanvas, r: MapRoom): Pt { for (const k of [0.62, 0.72, 0.5, 0.8, 0.35]) for (let i = 0; i < 16; i++) { const a = BACK + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.39, x = r.x + exact.sin(a) * r.r * k, z = r.z + exact.cos(a) * r.r * k; if (c.clear(x, z, 1.2)) return { x, z }; } return { x: r.x, z: r.z }; }
 
 // ---------------------------------------------------------------- Gelände
 const line = (pts: readonly (readonly [number, number])[]): Pt[] => pts.map(([u, v]) => at(u, v));
@@ -59,7 +59,7 @@ function land(c: MapCanvas) {
   const blob = (u: number, v: number, ru: number, rv: number, fill: number, rough: number) => { const p = at(u, v); c.tint(sdEllipse(p.x, p.z, rv, ru, Math.PI / 4), p, Math.max(ru, rv) + 4, fill, rough); };
   blob(56, -5, 17, 19, SOLID.cliff, 2.4); // Die Hohlgasse schneidet durch einen Felsrücken
   blob(167, -9, 14, 13, SOLID.ruin, 2); // Tempelbezirk um den Schrein
-  for (let v = -150; v <= 150; v += 2.5) { const p = at(RIVER.u + Math.sin(v * 0.06) * 3, v); if (c.inside(p.x, p.z, 3)) c.tint(sdCircle(p.x, p.z, RIVER.half), p, RIVER.half + 3, SOLID.water, 1.6); } // der Totenbach quer durch das Bild
+  for (let v = -150; v <= 150; v += 2.5) { const p = at(RIVER.u + exact.sin(v * 0.06) * 3, v); if (c.inside(p.x, p.z, 3)) c.tint(sdCircle(p.x, p.z, RIVER.half), p, RIVER.half + 3, SOLID.water, 1.6); } // der Totenbach quer durch das Bild
   for (const [id, p] of PLACES.entries()) { if (p.id === 'bridge') continue; const q = at(p.u, p.v); c.carve(sdEllipse(q.x, q.z, p.r * (p.wide ?? 1), p.r, Math.PI / 4), q, p.r * 1.4 + 4, G.grass, p.rough ?? 1.6, id + 1); }
   const shore = at(SHORE.u, SHORE.v); c.carve(sdCircle(shore.x, shore.z, SHORE.r), shore, SHORE.r + 3, G.grass, 0.8);
   for (const part of ROAD) c.carvePath(line(part.pts), part.half, part.ground ?? G.grass, part.rough ?? 1.1);
@@ -81,7 +81,7 @@ function things(c: MapCanvas, quest = false) {
 function bars(c: MapCanvas) { for (const b of BARS) c.gates.push(bar(c, b)); }
 function bar(c: MapCanvas, b: Bar): LevelMap['gates'][number] {
   const p = at(b.u, b.v), rot = Math.PI / 4 + (b.turn ?? 0); if (b.len) return { ...p, rot, len: b.len, closed: b.closed, look: b.look };
-  const ux = Math.cos(rot), uz = -Math.sin(rot), scan = (s: number) => { let d = 0; while (d < 14 && c.open(p.x + ux * d * s, p.z + uz * d * s)) d += 0.25; return d; }, l1 = scan(1), l2 = scan(-1);
+  const ux = exact.cos(rot), uz = -exact.sin(rot), scan = (s: number) => { let d = 0; while (d < 14 && c.open(p.x + ux * d * s, p.z + uz * d * s)) d += 0.25; return d; }, l1 = scan(1), l2 = scan(-1);
   return { x: p.x + (ux * (l1 - l2)) / 2, z: p.z + (uz * (l1 - l2)) / 2, rot, len: l1 + l2 + 1.4, closed: b.closed, look: b.look };
 }
 /** Schließt Geländetaschen, die vom Start aus niemand erreicht. */

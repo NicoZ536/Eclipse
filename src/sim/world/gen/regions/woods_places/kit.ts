@@ -2,7 +2,7 @@
  * Werkzeug für die Auftragsorte der Wälder: Jeder Auftrag hat ein eigenes Umland, eigene Raumformen, Wege und Räume.
  * Alle Koordinaten sind die des Abschnitts (gen/sections/woods), denn Abschnitte werden weder gespiegelt noch gedreht.
  */
-import { exact as Math } from '../../../../../core/exact';
+import { exact } from '../../../../../core/exact';
 import type { PropKind } from '../../../../../contracts/ids';
 import { dist, hypot, wrapAngle } from '../../../../../core/math';
 import { BACK, COLLIDE, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../../canvas';
@@ -85,8 +85,8 @@ export function spanCourses(c: MapCanvas, p: Plan, cuts: Cut[]) {
   }
 }
 type Lay = (c: MapCanvas, run: Pt[]) => void;
-const turn = (a: Pt, b: Pt) => Math.atan2(b.x - a.x, b.z - a.z);
-const beside = (q: Pt, h: number, d: number): Pt => ({ x: q.x + Math.cos(h) * d, z: q.z - Math.sin(h) * d });
+const turn = (a: Pt, b: Pt) => exact.atan2(b.x - a.x, b.z - a.z);
+const beside = (q: Pt, h: number, d: number): Pt => ({ x: q.x + exact.cos(h) * d, z: q.z - exact.sin(h) * d });
 /** Punkte im Abstand `step` auf einem Übergang samt Laufrichtung */
 function along(run: Pt[], step: number): (Pt & { h: number })[] { const out: (Pt & { h: number })[] = []; let last: Pt | null = null; run.forEach((q, i) => { if (last && dist(q.x, q.z, last.x, last.z) < step) return; last = q; out.push({ ...q, h: turn(run[Math.max(0, i - 1)]!, run[Math.min(run.length - 1, i + 1)]!) }); }); return out; }
 const SPAN: Record<Span, Lay> = {

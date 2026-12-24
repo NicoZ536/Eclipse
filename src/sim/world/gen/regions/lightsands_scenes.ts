@@ -1,5 +1,5 @@
 /** Wüste am Leuchtturm: Turm, Windsteine, Kurbeln, Raumformen und Dünen. Vorn (+z) liegt immer die Raummitte. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist, hypot, wrapAngle } from '../../../../core/math';
 import { bodiesOf, bodyDist } from '../../../colliders';
@@ -12,7 +12,7 @@ import { FRONT, around, beyond, mouths } from './frostcrown_scenes';
 const G = GROUND;
 export { FRONT, around };
 /** So weit hinter der Arenamitte steht der Turm, von ihrem Rand gerechnet */ const TOWER = 6;
-export const towerOf = (p: Plan): Pt => { const { x, z, r } = p.boss, d = r + TOWER; return { x: Math.max(4, x + Math.sin(BACK) * d), z: Math.max(4, z + Math.cos(BACK) * d) }; };
+export const towerOf = (p: Plan): Pt => { const { x, z, r } = p.boss, d = r + TOWER; return { x: Math.max(4, x + exact.sin(BACK) * d), z: Math.max(4, z + exact.cos(BACK) * d) }; };
 const apart = (a: number, b: number) => Math.abs(wrapAngle(a - b));
 /** Achse der beiden Ausgänge, die sich am ehesten gegenüberliegen */
 export const axis = (x: RoomCtx) => { let best = x.exits[0]!, most = -1; for (const a of x.exits) for (const b of x.exits) { const d = apart(a, b); if (d > most) { most = d; best = a; } } return best; };
@@ -21,7 +21,7 @@ export const axis = (x: RoomCtx) => { let best = x.exits[0]!, most = -1; for (co
 
 const isStone = (p: { kind: PropKind }) => p.kind === 'wind_stone';
 /** Anteil des Schattens, der auf begehbaren Boden fällt */
-export function shadeUse(open: (x: number, z: number) => boolean, t: Pt, s: Pt): number { const a = Math.atan2(s.x - t.x, s.z - t.z); let n = 0; for (let d = 1.5; d < SHADE_LEN; d += 1) if (open(s.x + Math.sin(a) * d, s.z + Math.cos(a) * d)) n++; return n / 8; }
+export function shadeUse(open: (x: number, z: number) => boolean, t: Pt, s: Pt): number { const a = exact.atan2(s.x - t.x, s.z - t.z); let n = 0; for (let d = 1.5; d < SHADE_LEN; d += 1) if (open(s.x + exact.sin(a) * d, s.z + exact.cos(a) * d)) n++; return n / 8; }
 /** Windsteine an die besten Stellen: neben den Wegen, auf der Turmseite, damit ihr Schatten in den Raum fällt, und mit Abstand zueinander. `share` = Mindestabstand von der Mitte. */
 export function stones(x: RoomCtx, n: number, share = 0.44) {
   const { c, room: r, plan } = x, t = towerOf(plan), ways = mouths(x), at: Pt[] = [];
@@ -35,7 +35,7 @@ export function stones(x: RoomCtx, n: number, share = 0.44) {
     if (!best || !c.prop('wind_stone', best.x, best.z, { tall: true, inSolid: slack < 0, scale: x.rng.range(0.96, 1.18) })) break; at.push(best);
   }
 }
-const inShade = (c: MapCanvas, t: Pt, p: Pt) => c.props.some((s) => { if (!isStone(s)) return false; const a = Math.atan2(s.x - t.x, s.z - t.z), dx = p.x - s.x, dz = p.z - s.z, al = dx * Math.sin(a) + dz * Math.cos(a); return al > 1.6 && al < SHADE_LEN && Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < 0.9; });
+const inShade = (c: MapCanvas, t: Pt, p: Pt) => c.props.some((s) => { if (!isStone(s)) return false; const a = exact.atan2(s.x - t.x, s.z - t.z), dx = p.x - s.x, dz = p.z - s.z, al = dx * exact.sin(a) + dz * exact.cos(a); return al > 1.6 && al < SHADE_LEN && Math.abs(dx * exact.cos(a) - dz * exact.sin(a)) < 0.9; });
 /** verdeckt ein Windstein den Punkt vor der Kamera? */
 const masked = (c: MapCanvas, p: Pt) => c.props.some((s) => { if (!isStone(s)) return false; const dx = s.x - p.x, dz = s.z - p.z, al = (dx + dz) * 0.7071; return al > -0.5 && al < 5 && Math.abs(dx - dz) * 0.7071 < s.collide + 0.7; });
 /** Kurbel am Rand, gern im Schatten eines Steins: Wer dreht, holt das Licht in die Raummitte. */
@@ -43,7 +43,7 @@ export function crank(x: RoomCtx) {
   const { c, room: r, plan } = x, t = towerOf(plan), ways = mouths(x); let best: Pt & { a: number } | null = null, top = -Infinity;
   for (let i = 0; i < 48; i++) for (const e of [2.4, 3.3, 4.3, 5.4]) {
     const a = (i / 48) * TAU, d = r.r - e, p = around(r, a, d); if (d < r.r * 0.4 + 1 || !c.clear(p.x, p.z, 1.35, { lane: true }) || c.lane[c.idx(p.x, p.z)] === 2 || masked(c, p)) continue;
-    const way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z) - q.h)); if (way < 0.7) continue; const s = Math.cos(a - FRONT) * 0.5 + Math.min(way, 4) * 0.12 + (inShade(c, t, p) ? 1.1 : 0) - Math.abs(e - 3.3) * 0.12; if (s > top) { top = s; best = { ...p, a }; }
+    const way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z) - q.h)); if (way < 0.7) continue; const s = exact.cos(a - FRONT) * 0.5 + Math.min(way, 4) * 0.12 + (inShade(c, t, p) ? 1.1 : 0) - Math.abs(e - 3.3) * 0.12; if (s > top) { top = s; best = { ...p, a }; }
   }
   const p = best ?? { ...around(r, FRONT, r.r * 0.6), a: FRONT }; c.thing('crank', p.x, p.z, { rot: p.a + Math.PI, prompt: CRANK_PROMPT, hold: 1, radius: 0.8, roomId: r.id }); c.keep(sdCircle(p.x, p.z, 1.9), p, 3, 2);
 }
@@ -73,8 +73,8 @@ export function clearView(c: MapCanvas) {
 
 /** Vom Wind geformter Umriss: ein Kreis mit zwei Wellen, gestreckt in Richtung `rot` */
 export function windblown(x: RoomCtx, long = 1.08, rot = x.rng.range(0, TAU), wave = 0.1): Sdf {
-  const { r, x: cx, z: cz } = x.room, p = x.rng.range(0, TAU), q = x.rng.range(0, TAU), s = Math.sin(rot), k = Math.cos(rot);
-  return (px, pz) => { const dx = px - cx, dz = pz - cz, u = (dx * k - dz * s) * long, v = (dx * s + dz * k) / long, a = Math.atan2(u, v); return hypot(u, v) - r * (1 + wave * Math.sin(a * 2 + p) + wave * 0.75 * Math.sin(a * 3 + q)); };
+  const { r, x: cx, z: cz } = x.room, p = x.rng.range(0, TAU), q = x.rng.range(0, TAU), s = exact.sin(rot), k = exact.cos(rot);
+  return (px, pz) => { const dx = px - cx, dz = pz - cz, u = (dx * k - dz * s) * long, v = (dx * s + dz * k) / long, a = exact.atan2(u, v); return hypot(u, v) - r * (1 + wave * exact.sin(a * 2 + p) + wave * 0.75 * exact.sin(a * 3 + q)); };
 }
 /** Gibt dem Raum eine neue Form; ringsum steht `fill`, die Zugänge bleiben breit. */
 export function form(x: RoomCtx, sd: Sdf, ground: number, fill: number = SOLID.forest, rough = 0, reach = 4) {
@@ -118,12 +118,12 @@ export const row = (s: Stage, kinds: readonly (PropKind | null)[], i: number, sc
 
 /** Dünenzüge quer zum Wind: lange weiche Rücken, dazwischen Täler mit versandeten Resten */
 export function ridges(c: MapCanvas) {
-  const s = Math.sin(WIND), k = Math.cos(WIND);
+  const s = exact.sin(WIND), k = exact.cos(WIND);
   for (let i = 0; i < c.fill.length; i++) { if (!c.solid[i] || c.fill[i] !== SOLID.forest) continue; const x = i % c.w, z = (i / c.w) | 0, u = x * k - z * s, v = x * s + z * k; if (c.noise(u + 400, v * 0.36 + 400, 9, 44) > 0.6) c.fill[i] = SOLID.ruin; }
 }
 /** Drei alte Lichtrinnen: Mauern, die schnurgerade auf den Turm zulaufen. Wege und Räume sparen sie aus. */
 export function channels(c: MapCanvas, p: Plan) {
-  const t = towerOf(p), mid = Math.atan2(p.w / 2 - t.x, p.h / 2 - t.z);
+  const t = towerOf(p), mid = exact.atan2(p.w / 2 - t.x, p.h / 2 - t.z);
   for (const o of [-0.52, 0.02, 0.5]) {
     const a = mid + o + c.rng.range(-0.1, 0.1), far = c.rng.range(120, 190);
     for (let d = 38; d < far; d += 1.5) { const q = around(t, a, d); if (!c.inside(q.x, q.z, 5)) break; if (c.noise(q.x, q.z, 11, 57) > 0.6 || p.rooms.some((r) => dist(q.x, q.z, r.x, r.z) < r.r + 5) || p.links.some((l) => l.pts.some((e) => Math.abs(e.x - q.x) + Math.abs(e.z - q.z) < 7))) continue; for (const k of [-2.2, 2.2]) { const e = around(q, a + Math.PI / 2, k); c.tint(sdBox(e.x, e.z, 0.9, 1.2, a), e, 3, SOLID.wall); } }
@@ -132,14 +132,14 @@ export function channels(c: MapCanvas, p: Plan) {
 /** Hinter der Arena öffnet sich das Land: Der Turm steht frei auf flachem Sand, links und rechts Fels. */
 export function headland(c: MapCanvas, p: Plan) {
   const b = p.boss, t = towerOf(p); c.tint(sdCircle(b.x, b.z, b.r + 26), b, b.r + 32, SOLID.cliff, 3); c.tint(sdCircle(t.x, t.z, 9), t, 12, SOLID.ruin, 1); c.tint(sdCircle(b.x, b.z, b.r + 3.2), b, b.r + 5, SOLID.wall);
-  c.tint((px, pz) => { const a = apart(Math.atan2(px - b.x, pz - b.z), BACK) - 0.34; return Math.max(a * b.r, hypot(px - b.x, pz - b.z) - b.r - 9); }, b, b.r + 10, SOLID.ruin);
+  c.tint((px, pz) => { const a = apart(exact.atan2(px - b.x, pz - b.z), BACK) - 0.34; return Math.max(a * b.r, hypot(px - b.x, pz - b.z) - b.r - 9); }, b, b.r + 10, SOLID.ruin);
 }
 /** Buchten neben langen Wegen; `bays` merkt sie sich, `dressBays` stellt sie zum Schluss voll. */
 const bays = new WeakMap<MapCanvas, (Pt & { r: number; rot: number })[]>();
 export function wayBays(c: MapCanvas, p: Plan, most = 8) {
   const out: (Pt & { r: number; rot: number })[] = [], list: GenLink[] = c.rng.shuffle(p.links.filter((l) => l.kind !== 'secret' && l.trail.length > 7));
   for (const l of [...list, ...list]) {
-    if (out.length >= most) break; const i = c.rng.int(2, l.trail.length - 3), q = l.trail[i]!, a = l.trail[i - 1]!, b = l.trail[i + 1]!, h = Math.atan2(b.x - a.x, b.z - a.z), side = c.rng.chance(0.5) ? 1 : -1, r = c.rng.range(3.4, 4.8), at = around(q, h + (side * Math.PI) / 2, r + 2.2);
+    if (out.length >= most) break; const i = c.rng.int(2, l.trail.length - 3), q = l.trail[i]!, a = l.trail[i - 1]!, b = l.trail[i + 1]!, h = exact.atan2(b.x - a.x, b.z - a.z), side = c.rng.chance(0.5) ? 1 : -1, r = c.rng.range(3.4, 4.8), at = around(q, h + (side * Math.PI) / 2, r + 2.2);
     if (!c.inside(at.x, at.z, r + 5) || p.rooms.some((o) => dist(o.x, o.z, at.x, at.z) < o.r + r + (o === p.boss ? 10 : 5)) || p.links.some((o) => o !== l && o.pts.some((e) => dist(e.x, e.z, at.x, at.z) < r + 6)) || out.some((o) => dist(o.x, o.z, at.x, at.z) < 16)) continue;
     c.carve(sdEllipse(at.x, at.z, r, r * 1.25, h), at, r + 5, G.sand, 1); out.push({ ...at, r, rot: h - (side * Math.PI) / 2 });
   }
@@ -150,7 +150,7 @@ export const bayList = (c: MapCanvas) => bays.get(c) ?? [];
 export function wayStone(c: MapCanvas, p: Plan, l: GenLink) {
   const t = towerOf(p), run = l.pts.filter((q) => dist(q.x, q.z, l.a.x, l.a.z) > l.a.r + 5.5 && dist(q.x, q.z, l.b.x, l.b.z) > l.b.r + 5.5); if (run.length < 3) return;
   for (const at of run.length > 16 ? [0.28, 0.74] : [0.5]) for (const o of [0, 1, -1, 2, -2]) {
-    const i = Math.round((run.length - 1) * at) + o, q = run[i], a = run[i - 1] ?? q, b = run[i + 1] ?? q; if (!q || a === b) continue; const h = Math.atan2(b!.x - a!.x, b!.z - a!.z), side = Math.sin(h + Math.PI / 2) * (t.x - q.x) + Math.cos(h + Math.PI / 2) * (t.z - q.z) > 0 ? 1 : -1, s = around(q, h + (side * Math.PI) / 2, 3), use = shadeUse((x, z) => c.open(x, z), t, s);
+    const i = Math.round((run.length - 1) * at) + o, q = run[i], a = run[i - 1] ?? q, b = run[i + 1] ?? q; if (!q || a === b) continue; const h = exact.atan2(b!.x - a!.x, b!.z - a!.z), side = exact.sin(h + Math.PI / 2) * (t.x - q.x) + exact.cos(h + Math.PI / 2) * (t.z - q.z) > 0 ? 1 : -1, s = around(q, h + (side * Math.PI) / 2, 3), use = shadeUse((x, z) => c.open(x, z), t, s);
     if (use >= 0.4 && c.prop('wind_stone', s.x, s.z, { inSolid: true, tall: true, scale: c.rng.range(0.94, 1.08) })) break;
   }
 }
@@ -169,7 +169,7 @@ export function sandblown(c: MapCanvas, p: Plan) {
   const soft = new Set<number>([G.grass, G.moss, G.ash, G.ember, G.shallow, G.snow, G.ice]), hard = new Set<number>([G.slab, G.stone, G.tile, G.path, G.dirt]);
   for (let i = 0; i < c.ground.length; i++) {
     if (c.solid[i]) continue; const g = c.ground[i]!, x = i % c.w, z = (i / c.w) | 0; if (soft.has(g)) { c.ground[i] = G.sand; continue; } if (!hard.has(g)) continue; const r = c.owner[i] ? p.rooms[c.owner[i]! - 1]! : null;
-    const u = x * Math.cos(WIND) - z * Math.sin(WIND), v = x * Math.sin(WIND) + z * Math.cos(WIND), n = c.noise(u + 400, v * 0.42 + 400, 3.4, 52) * 0.8 + c.noise(x, z, 1.8, 53) * 0.2;
+    const u = x * exact.cos(WIND) - z * exact.sin(WIND), v = x * exact.sin(WIND) + z * exact.cos(WIND), n = c.noise(u + 400, v * 0.42 + 400, 3.4, 52) * 0.8 + c.noise(x, z, 1.8, 53) * 0.2;
     if (n > (r ? (r.slot === 'secret' ? 0.92 : r === p.boss ? 1.02 : 1.06) - (dist(x + 0.5, z + 0.5, r.x, r.z) / r.r) * 0.42 : 0.56)) c.ground[i] = G.sand;
   }
 }

@@ -1,5 +1,5 @@
 /** Versunkenes Heiligtum, freie Aufträge: Perlengrotte, trockene Zisterne, gesunkenes Schiff, Pilgersteg, Bildergalerie, Unterkirche. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { sdBox, sdCircle } from '../canvas';
 import type { Stage } from '../stage';
 import { CAM, F, G, between, bits, fillAll, hall, hem, hull, join, lay, line, linkOf, mass, minus, moat, oct, oval, rect, round, wreath, yonder, type Bit, type Place, type Shape } from './sanctum_own';
@@ -28,7 +28,7 @@ const pearls: Place = {
 const tank = (name: string, r: number, mark: [number, number] | undefined, list: Bit[], floor: number = G.stone) => hall(name, round(r), floor, { rough: 0.2, rim: { fill: F.wall, w: 2.6, gaps: 0, all: true }, mark, shape: (x) => { lay(x, round(r * 0.8), G.dirt, 1.6); lay(x, round(r * 0.42), G.tile, 0.3); }, dress: (x) => { bits(x, list); hem(x, 0.9, 4.6, ['pipes', 'urn', null, 'pillar_broken', 'bones', 'urn'], { keep: 0.7 }); } });
 const water: Place = {
   green: 0.1, way: { main: G.dirt, inner: G.stone, half: 4, rough: 0.2, edge: (s, _l, i, side, half) => { if (i % 2) s.put(i % 4 === 1 ? 'candles' : 'urn', side * (half - 0.5), 0); } },
-  land(c) { fillAll(c, (x, z) => { const d = Math.hypot(x - 64, z - 62), a = Math.atan2(z - 62, x - 64) / (Math.PI * 2), t = (((d / 15 + a) % 1) + 1) % 1; return d > 58 + c.noise(x, z, 9, 45) * 5 ? F.water : t < 0.22 ? F.wall : t < 0.3 ? F.ruin : F.wall; }); },
+  land(c) { fillAll(c, (x, z) => { const d = exact.hypot(x - 64, z - 62), a = exact.atan2(z - 62, x - 64) / (Math.PI * 2), t = (((d / 15 + a) % 1) + 1) % 1; return d > 58 + c.noise(x, z, 9, 45) * 5 ? F.water : t < 0.22 ? F.wall : t < 0.3 ? F.ruin : F.wall; }); },
   rooms: {
     S: tank('Einstieg der Zisterne', 10, undefined, [['stairs', -3, -6.6, 0, 1, { collide: 1 }], ['lantern', 3.4, -7], ['bridge_rail', 6.6, -3, 1]]),
     A: tank('Oberer Ring', 10, undefined, [['pipes', 0, -7.6, 0, 1.2], ['barrel', 6, -4]]),
@@ -91,7 +91,7 @@ const painters: Place = {
     E: gallery('Ausgang der Galerie', 10, 11, undefined, [['statue_broken', -5, -7.4, 0.1, 1.3], ['brazier', 6.6, -7], ['brazier', -7.4, 5]]),
   },
   end(c, p) { // Bilder und Läufer auch in den Gängen
-    for (const [a, b] of [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'E'], ['S', 'A']] as const) { const way = between(c, linkOf(p, a, b)); for (let i = 1; i < way.length - 1; i += 3) { const u = way[i - 1]!, v = way[i + 1]!, rot = Math.atan2(v.x - u.x, v.z - u.z), nx = Math.cos(rot), nz = -Math.sin(rot), k = nx + nz < 0 ? 1 : -1; c.prop(i % 2 ? 'easel' : 'chalk_wall', way[i]!.x + nx * 4 * k, way[i]!.z + nz * 4 * k, { rot: Math.atan2(-nx * k, -nz * k), scale: 1.45 }); } }
+    for (const [a, b] of [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'E'], ['S', 'A']] as const) { const way = between(c, linkOf(p, a, b)); for (let i = 1; i < way.length - 1; i += 3) { const u = way[i - 1]!, v = way[i + 1]!, rot = exact.atan2(v.x - u.x, v.z - u.z), nx = exact.cos(rot), nz = -exact.sin(rot), k = nx + nz < 0 ? 1 : -1; c.prop(i % 2 ? 'easel' : 'chalk_wall', way[i]!.x + nx * 4 * k, way[i]!.z + nz * 4 * k, { rot: exact.atan2(-nx * k, -nz * k), scale: 1.45 }); } }
   },
 };
 

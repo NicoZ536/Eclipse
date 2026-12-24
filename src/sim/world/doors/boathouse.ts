@@ -2,7 +2,7 @@
  * Bootshaus: Der Boden ist Eis. Schwere Schläge des Wärters brechen Löcher hinein. Helden, die hineingeraten, verlieren Leben und stehen
  * am Rand wieder auf; der Wärter selbst steckt vier Sekunden fest.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Actor, MapRoom, Zone } from '../../../contracts/sim';
 import type { World } from '../../World';
 import { angleTo, dist } from '../../../core/math';
@@ -27,7 +27,7 @@ export function crack(w: World, a: Actor, x: number, z: number): boolean {
 export function rimOf(w: World, room: MapRoom, h: Zone, a: Actor): { x: number; z: number } {
   const from = dist(h.x, h.z, a.x, a.z) > 0.05 ? angleTo(h.x, h.z, a.x, a.z) : a.facing + Math.PI, others = holes(w).filter((o) => o !== h);
   for (const d of [HOLE + a.radius + 0.35, HOLE + a.radius + 1.2]) for (let k = 0; k < 24; k++) {
-    const an = from + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12), x = h.x + Math.sin(an) * d, z = h.z + Math.cos(an) * d;
+    const an = from + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12), x = h.x + exact.sin(an) * d, z = h.z + exact.cos(an) * d;
     if (dist(x, z, room.x, room.z) < room.r - a.radius && isFree(w, x, z, a.radius) && isInside(w, room.id, { x, z }) && !others.some((o) => dist(o.x, o.z, x, z) < HOLE + a.radius)) return { x, z };
   }
   return spotInside(w, room.id, room, a.radius);

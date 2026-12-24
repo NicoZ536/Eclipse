@@ -1,5 +1,5 @@
 /** Land im Morgen: Szenen auf Feld, Wiese und im Dorf. Hier haben Menschen gelebt, und die Verlorenen kommen zurück. Vorn (+z) liegt immer die Raummitte. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, hypot } from '../../../../core/math';
 import { BACK, GROUND } from '../canvas';
@@ -85,6 +85,6 @@ export const names = (s: Stage) => { s.paint(3.6, G.moss, 1, 0, -1.4); for (let 
 // ------------------------------------------------------------ Reesas Hügel
 /** Eine Bank, ein Stein und der Blick nach Osten. Vor hundert Jahren hat hier ein Kind den letzten Sonnenaufgang gesehen. */
 export function lookout(x: RoomCtx) {
-  const free = Array.from({ length: 9 }, (_, i) => Math.PI / 2 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU) / 18).find((a) => x.exits.every((e) => Math.abs(Math.atan2(Math.sin(e - a), Math.cos(e - a))) > 0.45)) ?? BACK, s = x.at(free, wall(x, free) - 2.6);
+  const free = Array.from({ length: 9 }, (_, i) => Math.PI / 2 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU) / 18).find((a) => x.exits.every((e) => Math.abs(exact.atan2(exact.sin(e - a), exact.cos(e - a))) > 0.45)) ?? BACK, s = x.at(free, wall(x, free) - 2.6);
   s.paint(3, G.stone, 0.8); s.put('garden_bench', 0, 0.4, Math.PI, { tall: true }); s.put('rune_stone', -2.2, -0.4, 0.4, { light: false }); s.put('lantern', 1.8, 0); s.put('flower_bed', 2.9, 0.8, 0.5, { scale: 0.8 }); s.put('flower_bed', -3.2, 0.9, -0.5, { scale: 0.8 });
 }

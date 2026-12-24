@@ -1,5 +1,5 @@
 /** Die Aschelande: Lavaströme fließen vom Krater durch Terrassen, Schmiederuinen und die Reste der Sonnenkette. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { TAU, dist } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, sdEllipse } from '../canvas';
 import * as S from '../scenes';
@@ -15,9 +15,9 @@ import type { RegionGen, RoomModule } from './types';
 
 const G = GROUND;
 /** Richtung fort vom Krater, vom Raum aus gesehen */
-const away = (x: RoomCtx) => Math.atan2(x.room.x - x.plan.boss.x, x.room.z - x.plan.boss.z);
+const away = (x: RoomCtx) => exact.atan2(x.room.x - x.plan.boss.x, x.room.z - x.plan.boss.z);
 /** Liegt die letzte freie Richtung nicht hinten im Bild? */
-const inFront = (x: RoomCtx) => Math.cos(x.spots[x.spots.length - 1]! - BACK) < 0.4;
+const inFront = (x: RoomCtx) => exact.cos(x.spots[x.spots.length - 1]! - BACK) < 0.4;
 /** Lavaspalten in die vordersten freien Richtungen: Dort bleibt die Bühne offen, hinten ist Platz für den Blickfang. */
 const cracks = (n: number, tilt = 0.25) => (x: RoomCtx) => { for (let i = 0; i < n && x.spots.length > 1 && (!i || inFront(x)); i++) A.fissure(x, x.spots.pop()!, i % 2 ? -tilt : tilt); };
 /** Gusskanal in der vordersten freien Richtung */
@@ -36,7 +36,7 @@ const fights: RoomModule[] = [
     name: 'Gebein des Himmelswals',
     dress: (x) => {
       // Ein einziger Leib vom Schädel bis zum Schwanz; die Knochensucher haben erst angefangen
-      A.whale(x); x.mid().litter(['bones'], 5, 6); x.spots.filter((q) => Math.cos(q - BACK) < 0.55).slice(0, 2).forEach((a, i) => (i ? S.deadCamp : A.digSite)(x.at(a, x.room.r * 0.74))); A.lining(x, 9, 1.2, (s, i) => F.broken(s, ['rock', null, 'bones'], i));
+      A.whale(x); x.mid().litter(['bones'], 5, 6); x.spots.filter((q) => exact.cos(q - BACK) < 0.55).slice(0, 2).forEach((a, i) => (i ? S.deadCamp : A.digSite)(x.at(a, x.room.r * 0.74))); A.lining(x, 9, 1.2, (s, i) => F.broken(s, ['rock', null, 'bones'], i));
     },
   },
   {
@@ -134,12 +134,12 @@ export const ashlands: RegionGen = {
   room(c, r, x) {
     if (r.slot === 'boss') {
       c.tint(sdCircle(r.x, r.z, r.r + 9), r, r.r + 13, SOLID.lava, 2); F.keep(x); c.carve(sdCircle(r.x, r.z, r.r), r, r.r + 1, G.ash, 0, r.id + 1);
-      for (const a of A.niches(x)) { const p = { x: r.x + Math.sin(a) * (r.r + 0.6), z: r.z + Math.cos(a) * (r.r + 0.6) }; c.carve(sdCircle(p.x, p.z, 3.9), p, 5, G.stone, 0, r.id + 1); }
+      for (const a of A.niches(x)) { const p = { x: r.x + exact.sin(a) * (r.r + 0.6), z: r.z + exact.cos(a) * (r.r + 0.6) }; c.carve(sdCircle(p.x, p.z, 3.9), p, 5, G.stone, 0, r.id + 1); }
       return;
     }
     c.carve(sdEllipse(r.x, r.z, r.r * 1.05, r.r * c.rng.range(0.92, 1), c.rng.range(0, 3)), r, r.r + 4, G.ash, r.r > 9 ? 1.8 : 1.1, r.id + 1);
     // angeschnittene Nebenterrasse, damit Räume nicht gestanzt wirken
-    if (r.slot === 'fight') { const a = c.rng.range(0, TAU), p = { x: r.x + Math.sin(a) * r.r * 0.6, z: r.z + Math.cos(a) * r.r * 0.6 }; c.carve(sdCircle(p.x, p.z, r.r * 0.55), p, r.r, G.ash, 1.3, r.id + 1); }
+    if (r.slot === 'fight') { const a = c.rng.range(0, TAU), p = { x: r.x + exact.sin(a) * r.r * 0.6, z: r.z + exact.cos(a) * r.r * 0.6 }; c.carve(sdCircle(p.x, p.z, r.r * 0.55), p, r.r, G.ash, 1.3, r.id + 1); }
   },
   link(c, l) {
     // Über Lava wird der Weg zur schmalen Landbrücke aus Basalt

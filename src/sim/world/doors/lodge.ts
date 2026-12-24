@@ -2,7 +2,7 @@
  * Jägerhaus: gespannte Bärenfallen am Boden. Wer hineintritt, sitzt fest, Ulf länger und verwundbar. Schwere Schläge lösen Fallen aus,
  * eine Rolle trägt darüber hinweg. Ulf und der Begleiter kennen sie und gehen im Laufen darum herum; im Sprung sieht Ulf nicht, wo er landet.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Actor, Zone } from '../../../contracts/sim';
 import { angleTo, dist } from '../../../core/math';
 import { spotsOf } from '../../../data/doors/layout';
@@ -36,8 +36,8 @@ function struck(w: World, z: Zone): boolean {
 }
 /** Drückt jemanden sanft um die Falle herum. true, solange er sie berührt */
 function around(w: World, a: Actor, z: Zone, wide: number, dt: number): boolean {
-  const d = dist(a.x, a.z, z.x, z.z); if (d >= wide) return false; const an = d > 0.05 ? angleTo(z.x, z.z, a.x, a.z) : 0, go = Math.atan2(a.vx, a.vz), side = Math.sin(go - an) >= 0 ? 1 : -1, out = Math.min(wide - d, 4 * dt), by = (a.mem.trapSide = d < wide - 0.4 ? a.mem.trapSide ?? side : side) * (Math.hypot(a.vx, a.vz) > 0.5 ? 2.4 * dt : 0);
-  const p = resolveCircle(w.map, w.state.gates, a.x + Math.sin(an) * out + Math.cos(an) * by, a.z + Math.cos(an) * out - Math.sin(an) * by, a.radius); a.x = p.x; a.z = p.z; return true;
+  const d = dist(a.x, a.z, z.x, z.z); if (d >= wide) return false; const an = d > 0.05 ? angleTo(z.x, z.z, a.x, a.z) : 0, go = exact.atan2(a.vx, a.vz), side = exact.sin(go - an) >= 0 ? 1 : -1, out = Math.min(wide - d, 4 * dt), by = (a.mem.trapSide = d < wide - 0.4 ? a.mem.trapSide ?? side : side) * (exact.hypot(a.vx, a.vz) > 0.5 ? 2.4 * dt : 0);
+  const p = resolveCircle(w.map, w.state.gates, a.x + exact.sin(an) * out + exact.cos(an) * by, a.z + exact.cos(an) * out - exact.sin(an) * by, a.radius); a.x = p.x; a.z = p.z; return true;
 }
 
 rule('lodge', {

@@ -1,5 +1,5 @@
 /** Das Versunkene Heiligtum: Raumformen, Wasserflächen, Wege und Rand der überfluteten Tempelanlage. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, clamp, dist, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND as G, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';
@@ -21,10 +21,10 @@ export function outline(r: GenRoom, grow = 0): Sdf {
 export function plaza(l: GenLink): (Pt & { r: number; rot: number }) | null {
   const i = l.pts.length >> 1, m = l.pts[i], a = l.pts[i - 1], b = l.pts[i + 1], r = l.kind === 'main' ? 4.4 : 3.8; if (!m || !a || !b || l.kind === 'secret') return null;
   if (dist(m.x, m.z, l.a.x, l.a.z) < l.a.r + r + 5.5 || dist(m.x, m.z, l.b.x, l.b.z) < l.b.r + r + 5.5) return null;
-  return { x: m.x, z: m.z, r, rot: Math.atan2(b.x - a.x, b.z - a.z) };
+  return { x: m.x, z: m.z, r, rot: exact.atan2(b.x - a.x, b.z - a.z) };
 }
 /** 1 = Richtung liegt hinten im Bild, -1 = ganz vorn. */
-export const depthOf = (a: number) => Math.cos(a - BACK);
+export const depthOf = (a: number) => exact.cos(a - BACK);
 /** Welche Seite der Bühne (rechts 1, links -1) liegt weiter hinten im Bild? */
 export const rear = (s: Stage): 1 | -1 => { const p = s.w(1, 0); return p.x + p.z < s.x + s.z ? 1 : -1; };
 
@@ -41,7 +41,7 @@ const soil = (x: RoomCtx, f: Sdf, ground: number, rough = 0) => x.c.each(f, x.ro
 export function flood(x: RoomCtx, ground: number) { soil(x, outline(x.room, 1), ground); }
 /** Böschung: angeschwemmter Saum, zur Seite `ang` breit, gegenüber fast verschwunden. */
 export function bank(x: RoomCtx, ang: number, width: number, ground: number, rest = 0.2) {
-  const r = x.room, f = outline(r); soil(x, (px, pz) => -f(px, pz) - width * (rest + (1 - rest) * Math.max(0, Math.cos(Math.atan2(px - r.x, pz - r.z) - ang))), ground, 1.3);
+  const r = x.room, f = outline(r); soil(x, (px, pz) => -f(px, pz) - width * (rest + (1 - rest) * Math.max(0, exact.cos(exact.atan2(px - r.x, pz - r.z) - ang))), ground, 1.3);
 }
 /** Gepflasterte Wege von Ausgang zu Ausgang; Hauptwege aus Platten, Nebenwege aus Bruchstein. `hub` = Platz in der Mitte. */
 export function ways(x: RoomCtx, hub = 0) {
@@ -51,7 +51,7 @@ export function ways(x: RoomCtx, hub = 0) {
 }
 /** Große, ruhige Fläche seitlich der Mitte: Becken, Schlickbank oder Hof. */
 export function pool(x: RoomCtx, ang: number, d: number, rx: number, rz: number, ground: number, rough = 1) {
-  const p = { x: x.room.x + Math.sin(ang) * d, z: x.room.z + Math.cos(ang) * d }; x.c.paint(sdEllipse(p.x, p.z, rx, rz, ang), p, Math.max(rx, rz) + 3, ground, rough);
+  const p = { x: x.room.x + exact.sin(ang) * d, z: x.room.z + exact.cos(ang) * d }; x.c.paint(sdEllipse(p.x, p.z, rx, rz, ang), p, Math.max(rx, rz) + 3, ground, rough);
 }
 /** Eingelassenes Becken mit steinerner Kante, ausgerichtet an der Bühne. */
 export function basin(s: Stage, hw: number, hd: number, lx = 0, lz = 0) {
@@ -60,7 +60,7 @@ export function basin(s: Stage, hw: number, hd: number, lx = 0, lz = 0) {
 }
 /** Abgesackte Ecke: Das Meer greift in den Raum, Wege bleiben breit genug. */
 export function bite(x: RoomCtx, ang: number, rad: number, fill: number = SOLID.water, d = x.room.r * 1.02) {
-  const { c, room: r } = x, p = { x: r.x + Math.sin(ang) * d, z: r.z + Math.cos(ang) * d };
+  const { c, room: r } = x, p = { x: r.x + exact.sin(ang) * d, z: r.z + exact.cos(ang) * d };
   for (const l of x.plan.links) if (l.a === r || l.b === r) for (const q of l.pts) rad = Math.min(rad, dist(q.x, q.z, p.x, p.z) - 4);
   if (rad > 1.4) { c.block(sdCircle(p.x, p.z, rad), p, rad + 2, fill, 0.8); c.paint(sdCircle(p.x, p.z, rad + 1.6), p, rad + 4, G.shallow, 0.8); }
 }
@@ -70,18 +70,18 @@ export const chasm = (x: RoomCtx, r: number, fill: number) => x.c.block(sdCircle
 export function corona(x: RoomCtx, disc: number, rays: number, len: number, ground: number) {
   const { x: cx, z: cz } = x.room, list = Array.from({ length: rays }, (_, i) => ({ a: ((i + x.rng.range(-0.14, 0.14)) / rays) * TAU, l: len * (i % 2 ? x.rng.range(0.42, 0.6) : x.rng.range(0.82, 1.05)) }));
   x.c.paint((px, pz) => {
-    const q = hypot(px - cx, pz - cz), a = Math.atan2(px - cx, pz - cz), d = q - disc; if (d < 1.3) return d < 0 ? 1 : -1;
-    for (const s of list) if (d < s.l && Math.abs(Math.sin(a - s.a)) * q < 1.7 * (1 - d / s.l) + 0.3 && Math.cos(a - s.a) > 0) return -1;
+    const q = hypot(px - cx, pz - cz), a = exact.atan2(px - cx, pz - cz), d = q - disc; if (d < 1.3) return d < 0 ? 1 : -1;
+    for (const s of list) if (d < s.l && Math.abs(exact.sin(a - s.a)) * q < 1.7 * (1 - d / s.l) + 0.3 && exact.cos(a - s.a) > 0) return -1;
     return 1;
   }, x.room, disc + len + 2, ground);
 }
 /** Ein großer Reif im Boden, an zwei Stellen vom Wasser verschluckt. */
 export function wheel(x: RoomCtx, r: number, half: number, ground: number) {
-  const { x: cx, z: cz } = x.room, gone = x.rng.range(0, TAU); x.c.paint((px, pz) => { const a = Math.atan2(px - cx, pz - cz) - gone; return Math.cos(a) > 0.93 || Math.cos(a - 2.5) > 0.97 ? 1 : Math.abs(hypot(px - cx, pz - cz) - r) - half; }, x.room, r + half + 1, ground, 0.35);
+  const { x: cx, z: cz } = x.room, gone = x.rng.range(0, TAU); x.c.paint((px, pz) => { const a = exact.atan2(px - cx, pz - cz) - gone; return exact.cos(a) > 0.93 || exact.cos(a - 2.5) > 0.97 ? 1 : Math.abs(hypot(px - cx, pz - cz) - r) - half; }, x.room, r + half + 1, ground, 0.35);
 }
 /** Halbrunde Wandnische hinter dem Raum, nur wenn dort nichts anderes liegt. */
 export function apse(x: RoomCtx, ang: number, rad = 3.4) {
-  const { c, room: r } = x, p = { x: r.x + Math.sin(ang) * (r.r + 0.6), z: r.z + Math.cos(ang) * (r.r + 0.6) };
+  const { c, room: r } = x, p = { x: r.x + exact.sin(ang) * (r.r + 0.6), z: r.z + exact.cos(ang) * (r.r + 0.6) };
   let free = c.inside(p.x, p.z, rad + 4); c.each(sdCircle(p.x, p.z, rad + 3), p, rad + 4, 0, (i) => { if (!c.solid[i] && c.owner[i] !== r.id + 1) free = false; }); if (!free) return;
   c.tint(sdCircle(p.x, p.z, rad + 2), p, rad + 3, SOLID.wall); c.carve(sdCircle(p.x, p.z, rad), p, rad + 1, G.stone, 0, r.id + 1); c.paint(sdCircle(p.x, p.z, rad - 1), p, rad, G.shallow);
 }
@@ -102,23 +102,23 @@ export function fringe(x: RoomCtx, n: number, margin: number, fn: (s: Stage, i: 
   }
 }
 /** Achse einer Statuenallee: der Zugang, neben dem beide Reihen am wenigsten andere Wege kreuzen. */
-export const axis = (x: RoomCtx) => { const cross = (e: number) => x.exits.filter((o) => Math.abs(Math.sin(wrapAngle(o - e))) > 0.3).length; return x.exits.reduce((a, b) => (cross(b) < cross(a) ? b : a)); };
+export const axis = (x: RoomCtx) => { const cross = (e: number) => x.exits.filter((o) => Math.abs(exact.sin(wrapAngle(o - e))) > 0.3).length; return x.exits.reduce((a, b) => (cross(b) < cross(a) ? b : a)); };
 /** Torbögen über den Stegen kurz vor dem Raum, hinter dem Kampftor; vorn im Bild bleiben sie weg. So weit gespannt, dass auch ein Koloss hindurchpasst. */
 export const portals = (x: RoomCtx) => {
   const r = x.room; for (const l of x.plan.links) {
     if ((l.a !== r && l.b !== r) || l.kind === 'secret') continue; const pts = l.a === r ? l.pts : [...l.pts].reverse(), far = (p?: Pt) => (p ? dist(p.x, p.z, r.x, r.z) : 0), i = pts.findIndex((p) => far(p) > r.r + 4.2), p = pts[i], q = pts[i + 1], o = l.a === r ? l.b : l.a;
     if (!p || !q || dist(p.x, p.z, o.x, o.z) < o.r + 3 || p.x + p.z > r.x + r.z + r.r * 0.3) continue;
-    x.c.prop(x.rng.chance(0.7) ? 'arch' : 'arch_broken', p.x, p.z, { rot: Math.atan2(p.x - q.x, p.z - q.z), scale: l.kind === 'main' ? 1.5 : 1.4, onLane: true, inSolid: true });
+    x.c.prop(x.rng.chance(0.7) ? 'arch' : 'arch_broken', p.x, p.z, { rot: exact.atan2(p.x - q.x, p.z - q.z), scale: l.kind === 'main' ? 1.5 : 1.4, onLane: true, inSolid: true });
   }
 };
 
 /** Liegt rundum nur Wasser oder Fels, fern von Räumen und Stegen? */
-const wild = (c: MapCanvas, x: number, z: number, r: number) => { if (!c.inside(x, z, r + 2)) return false; for (let a = 0; a < 8; a++) for (const d of [0, r]) if (!c.solid[c.idx(x + Math.sin(a * 0.785) * d, z + Math.cos(a * 0.785) * d)]) return false; return true; };
+const wild = (c: MapCanvas, x: number, z: number, r: number) => { if (!c.inside(x, z, r + 2)) return false; for (let a = 0; a < 8; a++) for (const d of [0, r]) if (!c.solid[c.idx(x + exact.sin(a * 0.785) * d, z + exact.cos(a * 0.785) * d)]) return false; return true; };
 /** Requisite im offenen Wasser, nur wo sie nichts versperrt. */
 export function adrift(s: Stage, kind: PropKind, lx: number, lz: number, r: number, rot = 0, scale = 1) { const p = s.w(lx, lz); return wild(s.c, p.x, p.z, r) ? s.put(kind, lx, lz, rot, { inSolid: true, scale }) : null; }
 /** Säulen, die draußen im Wasser weiterlaufen, bis der Dunst sie nimmt */
 export function drownedGrove(x: RoomCtx, n: number, far: number) {
-  const { c, room: r } = x; c.each((px, pz) => { const a = Math.atan2(px - r.x, pz - r.z); return depthOf(a) < -0.3 ? 1 : hypot(px - r.x, pz - r.z) - r.r - far; }, r, r.r + far + 1, 0, (i) => { if (c.solid[i]) c.fill[i] = SOLID.water; });
+  const { c, room: r } = x; c.each((px, pz) => { const a = exact.atan2(px - r.x, pz - r.z); return depthOf(a) < -0.3 ? 1 : hypot(px - r.x, pz - r.z) - r.r - far; }, r, r.r + far + 1, 0, (i) => { if (c.solid[i]) c.fill[i] = SOLID.water; });
   for (let i = 0; i < n; i++) { const a = BACK + x.rng.range(-1.7, 1.7); adrift(x.at(a, r.r + x.rng.range(2, far)), x.rng.chance(0.7) ? 'pillar' : 'pillar_broken', 0, 0, 1.5, x.rng.range(0, TAU), x.rng.range(0.95, 1.35)); }
 }
 /** Überflutetes Kirchenschiff hinter dem Raum: Bögen stehen im Wasser und führen den Blick aus dem Bild. */
@@ -135,7 +135,7 @@ export function enclose(x: RoomCtx) {
   const { c, room: r } = x, near = x.plan.links.flatMap((l) => l.pts.filter((q) => dist(q.x, q.z, r.x, r.z) < r.r + 16));
   const boss = r.slot === 'boss', walled = boss || r.slot === 'key' || r.slot === 'secret' || r.slot === 'start', reef = !walled && r.id % 3 === 1, f = outline(r), reach = r.r * 1.2 + 10, lee = r.id * 0.7 % 1 - 0.5;
   c.each((px, pz) => f(px, pz) - 10, r, reach, 0, (i, px, pz) => {
-    if (!c.solid[i]) return; const b = Math.cos(Math.atan2(px - r.x, pz - r.z) - BACK - lee * 0.8), n = c.noise(px, pz, 6, 17), d = f(px, pz) - (boss ? 5.2 : 0);
+    if (!c.solid[i]) return; const b = exact.cos(exact.atan2(px - r.x, pz - r.z) - BACK - lee * 0.8), n = c.noise(px, pz, 6, 17), d = f(px, pz) - (boss ? 5.2 : 0);
     if (reef) { if (d < 1.4 + 9 * b * (0.45 + n) && near.every((q) => dist(q.x, q.z, px, pz) > 6.5)) c.fill[i] = SOLID.cliff; return; }
     const w = (boss ? 3 : 2.7) + (c.noise(px, pz, 9, 18) - 0.5) * 1.4; if (d < 0 || d > w || b < -0.42 + n * 0.55 || (!walled && r.id % 3 === 2 && n > 0.5)) return;
     c.fill[i] = n > 0.66 ? SOLID.ruin : c.noise(px, pz, 5, 19) > 0.8 ? SOLID.water : SOLID.wall;

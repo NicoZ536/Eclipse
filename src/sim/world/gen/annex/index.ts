@@ -2,7 +2,7 @@
  * Orte hinter vereisten Türen. Der Ort liegt als eigener Streifen unter der fertigen Karte: Die Karte selbst bleibt Zelle für Zelle, wie sie war
  * (Breite unverändert, neue Zeilen am Ende), und kein Weg führt hinüber. Hinein und hinaus kommt man nur durch die Tür (sim/world/doors).
  */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { DoorId } from '../../../../contracts/ids';
 import type { Interactable, LevelMap, MapRoom } from '../../../../contracts/sim';
 import { TAU, angleDiff, hypot } from '../../../../core/math';
@@ -52,14 +52,14 @@ function doorSpot(map: LevelMap, rng: Rng): { x: number; z: number; rot: number;
   const closed = map.gates.filter((g) => g.closed), mask = walkMask(map, 0.6, closed), seen = flood(mask, map.w, map.spawn.x, map.spawn.z), solid = (x: number, z: number) => x < 3 || z < 3 || x >= map.w - 3 || z >= map.h - 3 || map.solid[Math.floor(z) * map.w + Math.floor(x)] === 1;
   const rooms = rng.shuffle(map.rooms.filter((r) => ['combat', 'shrine', 'path', 'camp'].includes(r.type) && !r.tags.includes('lock') && r.depth > 0.15 && r.depth < 0.9)); let best: { x: number; z: number; rot: number; room: MapRoom } | null = null, top = -Infinity; const taken = takenOf(map);
   for (const [n, room] of rooms.entries()) for (let k = 0; k < 32; k++) {
-    const a = (k / 32) * TAU, dx = Math.sin(a), dz = Math.cos(a); let d = room.r * 0.6; while (d < room.r + 4 && !solid(room.x + dx * d, room.z + dz * d)) d += 0.25; if (d >= room.r + 4) continue;
+    const a = (k / 32) * TAU, dx = exact.sin(a), dz = exact.cos(a); let d = room.r * 0.6; while (d < room.r + 4 && !solid(room.x + dx * d, room.z + dz * d)) d += 0.25; if (d >= room.r + 4) continue;
     // Drei Meter Tiefe und drei Meter Breite geschlossenes Gelände, sonst stünde die Tür frei im Raum
     if (![0.6, 1.6, 3].every((q) => [-1.3, 0, 1.3].every((s) => solid(room.x + dx * (d + q) + dz * s, room.z + dz * (d + q) - dx * s)))) continue;
     const x = room.x + dx * (d - 0.5), z = room.z + dz * (d - 0.5), fx = x - dx * 1.4, fz = z - dz * 1.4; if (!reached(seen, map.w, fx, fz, 0.4)) continue;
     if (map.props.some((p) => hypot(p.x - x, p.z - z) < 6 && bodiesOf(p).some((b) => bodyDist(b, fx, fz) < 1.5)) || map.interactables.some((i) => hypot(i.x - x, i.z - z) < 3.4) || map.gates.some((g) => hypot(g.x - x, g.z - z) < g.len / 2 + 2.5)) continue;
     // Die Kamera blickt immer entlang (-x, -z): Nichts Hohes darf zwischen ihr und der Tür stehen
     if (map.props.some((p) => { if (!isTall(p.kind)) return false; const px = p.x - x, pz = p.z - z, along = (px + pz) * 0.7071; return along > 0.4 && along < 7 && Math.abs(px - pz) * 0.7071 < 2.6 * (p.scale ?? 1); })) continue;
-    const score = Math.cos(angleDiff(a, BACK)) * 4 - n * 0.7 - /* lieber dort, wo dafür nichts weichen muss */ (taken.hit(thingSpot({ kind: 'ice_door', data: {}, x, z, rot: a + Math.PI })!) ? 2 : 0); if (score > top) { top = score; best = { x, z, rot: a + Math.PI, room }; }
+    const score = exact.cos(angleDiff(a, BACK)) * 4 - n * 0.7 - /* lieber dort, wo dafür nichts weichen muss */ (taken.hit(thingSpot({ kind: 'ice_door', data: {}, x, z, rot: a + Math.PI })!) ? 2 : 0); if (score > top) { top = score; best = { x, z, rot: a + Math.PI, room }; }
   }
   return best;
 }

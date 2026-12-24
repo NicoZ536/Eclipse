@@ -1,5 +1,5 @@
 /** Geländeformen, Bachlauf und Szenen der Verlorenen Wälder. Vorn (+z) liegt immer die Raummitte. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { TAU, dist, wrapAngle, hypot } from '../../../../core/math';
 import type { PropKind } from '../../../../contracts/ids';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';
@@ -11,13 +11,13 @@ const G = GROUND;
 type Mark = Parameters<typeof mark>[4];
 const landmark = (s: Stage, kind: PropKind, lz: number, size: number, o: Mark = {}) => mark(s, kind, lz, size, { ground: G.grass, ...o });
 /** Wie weit hinten im Bild eine Szene liegt: 1 = oberer Rand, 0 = Seite, -1 = vorn */
-export const depthOf = (s: Stage) => -Math.cos(s.rot - BACK);
+export const depthOf = (s: Stage) => -exact.cos(s.rot - BACK);
 /** Letzte gesetzte Requisite; die Rückgabe von `landmark` sagt nur, ob sie steht. */
 const last = (s: Stage) => s.c.props[s.c.props.length - 1]!;
 /** Gerippe mit Geweihschädel: Der Leib liegt in der Böschung, nur der Schädel ragt in die Lichtung und ist fest. */
 export const beast = (s: Stage, lz: number, scale: number) => {
   if (!landmark(s, 'giant_ribs', lz, 2.6, { scale, ground: G.moss })) return; const q = last(s); if (q.kind !== 'giant_ribs') return; q.variant = 1; const d = 3.3 * q.scale;
-  s.c.prop('bones', q.x + Math.sin(q.rot) * d, q.z + Math.cos(q.rot) * d, { rot: q.rot, scale: 0.8, collide: 1.15 * q.scale });
+  s.c.prop('bones', q.x + exact.sin(q.rot) * d, q.z + exact.cos(q.rot) * d, { rot: q.rot, scale: 0.8, collide: 1.15 * q.scale });
 };
 export const sdRing = (at: Pt, r: number, half: number): Sdf => (x, z) => Math.abs(hypot(x - at.x, z - at.z) - r) - half;
 
@@ -65,7 +65,7 @@ export function crossings(c: MapCanvas, p: Plan, water: Uint8Array) {
   const rails: Pt[] = [];
   for (const l of p.links) for (let i = 1; i < l.pts.length - 1; i++) {
     const q = l.pts[i]!, a = l.pts[i - 1]!, b = l.pts[i + 1]!; if (c.owner[c.idx(q.x, q.z)] || ![a, q, b].some((o) => water[c.idx(o.x, o.z)])) continue;
-    const s = new Stage(c, c.rng, q.x, q.z, Math.atan2(b.x - a.x, b.z - a.z));
+    const s = new Stage(c, c.rng, q.x, q.z, exact.atan2(b.x - a.x, b.z - a.z));
     if (l.kind === 'main') { c.paint(sdBox(q.x, q.z, 2.4, 1.4, s.rot), q, 4, G.wood); if (rails.some((o) => dist(o.x, o.z, q.x, q.z) < 3)) continue; /* ein Geländer ist 3,2 m lang */ rails.push(q); for (const k of [-1, 1]) { s.put('bridge_rail', k * 2.5, 0, 1.57, { inSolid: true }); if (!water[c.idx(q.x, q.z)]) s.put('lantern', k * 2.9, 0); } }
     else if (i % 2) for (const k of [-1, 1]) { s.put('rock', k * 2.9, 0.4, 0, { scale: 0.7, inSolid: true, collide: 0 }); s.put('reeds', k * 3.6, -0.5, 0, { inSolid: true }); }
   }
@@ -79,7 +79,7 @@ export function deepWood(c: MapCanvas, p: Plan) {
     switch ((n + off) % 4) {
       case 0: // Moorauge mit ertrunkenen Bäumen und einer Insel
         blob(sdEllipse(q.x, q.z, r, r * 0.7, s.rot), SOLID.water, 2.2); blob(sdCircle(q.x, q.z, r * 0.24), SOLID.forest, 0.8); s.put('tree_giant', 0, 0, 0, far);
-        for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.2, d = r * (0.42 + (i % 3) * 0.1); s.put(i % 3 ? 'tree_dead' : 'reeds', Math.sin(a) * d, Math.cos(a) * d * 0.6, a, { ...far, scale: 1.2 }); } break;
+        for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.2, d = r * (0.42 + (i % 3) * 0.1); s.put(i % 3 ? 'tree_dead' : 'reeds', exact.sin(a) * d, exact.cos(a) * d * 0.6, a, { ...far, scale: 1.2 }); } break;
       case 1: // Felsnase mit dem Rest eines Wachturms
         blob(sdEllipse(q.x, q.z, r * 0.95, r * 0.6, s.rot), SOLID.cliff, 2.6); s.put('tower_ruin', 0, 0, 0, far); s.put('wall_ruin', -4, 0.6, 0.2, far); s.put('wall_ruin', 4, 0.4, -0.2, far); s.put('brazier', 0, 3.2, 0, { ...far, light: '#b06bff' }); break;
       case 2: // Kahlschlag um ein versunkenes Kloster
@@ -119,7 +119,7 @@ export function antlerSeal(x: RoomCtx) {
     for (const [i, u, v] of [[1, 4.4, 10], [2, 12.8, 7.6]] as const) if (k > 0 || i !== 2) c.paintPath([beam[i]!, s.w(k * u, v)], 0.75, G.dirt, 0.2);
   }
   // Vorn antworten kurze, ungleiche Strahlen dem Geweih: die Sonne trägt hier Hörner
-  for (const [a, len] of [[-1.05, 8.4], [-0.62, 10.6], [-0.2, 8.8], [0.3, 11.4], [1.12, 9.2]] as const) { const u = BACK + Math.PI + a, at = (d: number): Pt => ({ x: x.room.x + Math.sin(u) * d, z: x.room.z + Math.cos(u) * d }); c.paintPath([at(4.4), at((len + 5) / 2)], 1.1, G.stone); c.paintPath([at((len + 5) / 2), at(len)], 0.6, G.stone); }
+  for (const [a, len] of [[-1.05, 8.4], [-0.62, 10.6], [-0.2, 8.8], [0.3, 11.4], [1.12, 9.2]] as const) { const u = BACK + Math.PI + a, at = (d: number): Pt => ({ x: x.room.x + exact.sin(u) * d, z: x.room.z + exact.cos(u) * d }); c.paintPath([at(4.4), at((len + 5) / 2)], 1.1, G.stone); c.paintPath([at((len + 5) / 2), at(len)], 0.6, G.stone); }
   c.paint(sdCircle(x.room.x, x.room.z, 5), x.room, 7, G.stone, 0.5); c.paint(sdCircle(x.room.x, x.room.z, 4), x.room, 6, G.ash, 0.3);
 }
 
@@ -137,13 +137,13 @@ export const elderTree = (s: Stage) => { s.paint(4, G.moss, 1.2, 0, 1.4); s.pain
 export const fallenGiant = (s: Stage) => {
   // Mitten durchgebrochen: Die Splitter beider Hälften zeigen zueinander. Der Stamm liegt quer vor der Wand, links der Wurzelteller.
   // Die Ranken halten nur den Platz an den Stammenden frei, anstoßen kann man an ihnen nicht.
-  s.paint(3.4, G.dirt, 1.2, -3.4, 0.4); const trunk = (x: number, z: number, rot: number, scale: number) => { s.put('log', x, z, rot, { scale, variant: 1, inSolid: true, collide: 0.8 }); for (const k of [-1.3, 1.3]) s.put('vines', x + k * scale, z - Math.sin(rot) * Math.sign(Math.cos(rot)) * k * scale, rot, { scale: 0.7, inSolid: true, collide: 0.62 * scale }); };
+  s.paint(3.4, G.dirt, 1.2, -3.4, 0.4); const trunk = (x: number, z: number, rot: number, scale: number) => { s.put('log', x, z, rot, { scale, variant: 1, inSolid: true, collide: 0.8 }); for (const k of [-1.3, 1.3]) s.put('vines', x + k * scale, z - exact.sin(rot) * Math.sign(exact.cos(rot)) * k * scale, rot, { scale: 0.7, inSolid: true, collide: 0.62 * scale }); };
   trunk(-2.6, -0.5, 0.06, 1.75); trunk(3.6, -0.1, Math.PI - 0.12, 1.35);
   s.put('roots', -5.7, -0.4, 0, { scale: 1.7, inSolid: true }); s.put('roots', -5.3, 0.9, 1.2, { scale: 1.2 }); s.put('rock', -6.1, 0.8, 0, { inSolid: true }); s.put('mushroom_glow', -1.6, 1.1); s.put('mushroom_glow', 2.4, 1.2, 0, { light: false }); s.put('fern', 0.5, 0.9); s.put('fern', -3.6, 1.4); s.put('stump', 5.9, 1.1, 0, { scale: 0.8 });
 };
 /** Stämme in Reih und Glied; die Karren kamen nie zurück */
 export const timberYard = (s: Stage) => { s.paint(4, G.dirt, 1); for (let r = 0; r < 4; r++) s.put('log', -1.6 + s.rng.range(-0.2, 0.2), -3 + r * 1.02, 0, { variant: 1, collide: 0.48 }); s.put('log', -1.2, 1.5, 0.35, { variant: 0, scale: 0.9 }); landmark(s, 'cart', 0, 1.1, { lx: 2.9, rot: 0.5, ground: G.dirt }); s.put('weapon_rack', -4.3, -0.6, 1.2); s.put('lantern', 1.3, 0.4); };
-export const stumps = (s: Stage) => { s.paint(3.6, G.dirt, 1.4); for (let i = 0; i < 8; i++) { const a = i * 2.4, d = 1 + Math.sqrt(i) * 1.15; s.put('stump', Math.sin(a) * d * 1.3, -0.9 + Math.cos(a) * d * 0.8, a, { scale: s.rng.range(0.6, 0.95) }); } s.put('log', 3.6, 0.8, 0.5); s.put('fern', -0.6, 1.2); };
+export const stumps = (s: Stage) => { s.paint(3.6, G.dirt, 1.4); for (let i = 0; i < 8; i++) { const a = i * 2.4, d = 1 + Math.sqrt(i) * 1.15; s.put('stump', exact.sin(a) * d * 1.3, -0.9 + exact.cos(a) * d * 0.8, a, { scale: s.rng.range(0.6, 0.95) }); } s.put('log', 3.6, 0.8, 0.5); s.put('fern', -0.6, 1.2); };
 /** Palisade, hinter der sich die letzte Linie hielt */
 export const palisade = (s: Stage) => { s.paint(3.6, G.dirt, 1.4, 0, -1); for (const i of [-1, 0, 1]) s.put('fence', i * 3.25, 1 - Math.abs(i) * 0.5, i * 0.3); s.put('banner_torn', -2.6, -0.8); s.put('banner_torn', 2.6, -0.8); s.put('weapon_rack', 0, -1.4); s.put('skull_pile', -1.4, -0.4); s.put('bones', 1.3, -0.3); s.put('bones', 0.6, 2.4); s.put('bones', -1.1, 2.8); };
 /** Die letzte Linie sammelte sich um einen Helden aus Stein, der schon damals keinen Namen mehr hatte */
@@ -176,7 +176,7 @@ export const GLADES: ((s: Stage) => void)[] = [
 /** Freie Stelle neben der Wegmitte, an der eine Ausweitung keine fremden Räume oder Wege anschneidet. */
 export function gladeSpot(p: Plan, l: GenLink, side: number): (Pt & { ang: number }) | null {
   const out = l.pts.filter((q) => dist(q.x, q.z, l.a.x, l.a.z) > l.a.r + 7 && dist(q.x, q.z, l.b.x, l.b.z) > l.b.r + 7); if (!out.length) return null;
-  const m = l.pts.indexOf(out[out.length >> 1]!), q = l.pts[m]!, a = l.pts[m - 1]!, b = l.pts[m + 1]!, h = Math.atan2(b.x - a.x, b.z - a.z) + side * 1.571, d = l.width / 2 + 2.6, g = { x: q.x + Math.sin(h) * d, z: q.z + Math.cos(h) * d, ang: h + Math.PI };
+  const m = l.pts.indexOf(out[out.length >> 1]!), q = l.pts[m]!, a = l.pts[m - 1]!, b = l.pts[m + 1]!, h = exact.atan2(b.x - a.x, b.z - a.z) + side * 1.571, d = l.width / 2 + 2.6, g = { x: q.x + exact.sin(h) * d, z: q.z + exact.cos(h) * d, ang: h + Math.PI };
   if (g.x < 10 || g.z < 10 || g.x > p.w - 10 || g.z > p.h - 10 || p.rooms.some((r) => dist(r.x, r.z, g.x, g.z) < r.r + 10) || p.links.some((o) => o !== l && o.pts.some((e) => dist(e.x, e.z, g.x, g.z) < 9.5))) return null;
   return g;
 }

@@ -1,5 +1,5 @@
 /** Festung und Boden der Aschelande: Mauerzüge im Umland, Hallenmauern, Schwarze Sonne, Straßen und Aschewehen. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
@@ -19,9 +19,9 @@ const spots = new WeakMap<MapCanvas, (Pt & { rot: number })[]>();
 export function curtain(c: MapCanvas, p: Plan) {
   const b = p.boss, out: (Pt & { rot: number })[] = [], ways = p.links.flatMap((l) => l.pts.map((q, i) => { const a = l.pts[i - 1] ?? q, e = l.pts[i + 1] ?? q, h = hypot(e.x - a.x, e.z - a.z) || 1; return { x: q.x, z: q.z, ux: (e.x - a.x) / h, uz: (e.z - a.z) / h }; }));
   for (const [dist0, n] of [[b.r + 21, 9], [b.r + 50, 14]] as const) {
-    const off = c.rng.range(0, TAU), v = Array.from({ length: n }, (_, i) => { const a = off + ((i + c.rng.range(-0.2, 0.2)) / n) * TAU, d = dist0 * c.rng.range(0.9, 1.12); return { x: b.x + Math.sin(a) * d, z: b.z + Math.cos(a) * d }; });
+    const off = c.rng.range(0, TAU), v = Array.from({ length: n }, (_, i) => { const a = off + ((i + c.rng.range(-0.2, 0.2)) / n) * TAU, d = dist0 * c.rng.range(0.9, 1.12); return { x: b.x + exact.sin(a) * d, z: b.z + exact.cos(a) * d }; });
     for (let i = 0; i < n; i++) {
-      const a = v[i]!, e = v[(i + 1) % n]!, len = dist(a.x, a.z, e.x, e.z), ux = (e.x - a.x) / len, uz = (e.z - a.z) / len, rot = Math.atan2(ux, uz); if (c.rng.chance(0.18)) continue;
+      const a = v[i]!, e = v[(i + 1) % n]!, len = dist(a.x, a.z, e.x, e.z), ux = (e.x - a.x) / len, uz = (e.z - a.z) / len, rot = exact.atan2(ux, uz); if (c.rng.chance(0.18)) continue;
       const free = (q: Pt) => c.inside(q.x, q.z, 4) && !p.rooms.some((r) => before(r, q, 6)) && !ways.some((w) => Math.abs(w.x - q.x) + Math.abs(w.z - q.z) < 8 && Math.abs(w.ux * ux + w.uz * uz) > 0.6);
       for (let t = 0; t < len; t += 1.5) { const q = { x: a.x + ux * t, z: a.z + uz * t }; if (free(q) && c.noise(q.x, q.z, 9, 53) < 0.64) c.tint(sdBox(q.x, q.z, 1.8, 1.2, rot), q, 3, SOLID.wall); }
       if (free(a) && !ways.some((w) => dist(w.x, w.z, a.x, a.z) < 9 && a.x - w.x + a.z - w.z > 2)) { c.tint(sdCircle(a.x, a.z, 3.4), a, 5, SOLID.wall, 0.3); out.push({ ...a, rot }); }
@@ -31,12 +31,12 @@ export function curtain(c: MapCanvas, p: Plan) {
 }
 /** Turmstümpfe, soweit sie von begehbarem Boden aus zu sehen sind */
 export function towers(c: MapCanvas) {
-  for (const q of spots.get(c) ?? []) if (Array.from({ length: 12 }, (_, k) => k * (TAU / 12)).some((a) => c.open(q.x + Math.sin(a) * 11, q.z + Math.cos(a) * 11))) c.prop('tower_ruin', q.x, q.z, { rot: q.rot, inSolid: true, scale: c.rng.range(0.9, 1.15) });
+  for (const q of spots.get(c) ?? []) if (Array.from({ length: 12 }, (_, k) => k * (TAU / 12)).some((a) => c.open(q.x + exact.sin(a) * 11, q.z + exact.cos(a) * 11))) c.prop('tower_ruin', q.x, q.z, { rot: q.rot, inSolid: true, scale: c.rng.range(0.9, 1.15) });
 }
 /** Feste des Aschefürsten: hinter der Arena steht die letzte Mauer in der Lava. */
 export function keep(x: RoomCtx) {
   const { c, room: r } = x, mid = r.r + 6.4;
-  c.tint((px, pz) => { const a = Math.abs(wrapAngle(Math.atan2(px - r.x, pz - r.z) - BACK)); return Math.max(Math.abs(hypot(px - r.x, pz - r.z) - mid) - 1.8, (a - 1.05) * mid); }, r, r.r + 10, SOLID.wall, 0.4);
+  c.tint((px, pz) => { const a = Math.abs(wrapAngle(exact.atan2(px - r.x, pz - r.z) - BACK)); return Math.max(Math.abs(hypot(px - r.x, pz - r.z) - mid) - 1.8, (a - 1.05) * mid); }, r, r.r + 10, SOLID.wall, 0.4);
 }
 export function keepTowers(x: RoomCtx) {
   for (const [k, scale] of [[-1.02, 1.2], [0.12, 1], [0.94, 1.05]] as const) { const a = BACK + k; if (x.exits.every((e) => Math.abs(wrapAngle(e - a)) > 0.32)) x.at(a, x.room.r + 6.4).put('tower_ruin', 0, 0, 0, { inSolid: true, scale }); }
@@ -59,7 +59,7 @@ export function masonry(x: RoomCtx, half: number, rot = x.exits[0]!) {
   const r = x.room.r;
   for (let k = 0; k < 8; k++) {
     const slant = k % 2 === 1, a = rot + (k * TAU) / 8, d = slant ? (2 * half - r * 0.36) * 0.7071 : half, w = slant ? 1.95 : r * 0.44, n = slant ? 1 : Math.max(1, Math.round(w / 1.95)), step = (2 * w) / n, s = x.at(a, d + 0.2);
-    for (let i = 0; i < n; i++) { const lx = -w + step * i, q = s.w(lx + step / 2, 0), at = Math.atan2(q.x - x.room.x, q.z - x.room.z); if (x.exits.every((e) => Math.abs(wrapAngle(e - at)) > 0.4)) wallRow(s, lx, lx + step, 0, 0.14, true); }
+    for (let i = 0; i < n; i++) { const lx = -w + step * i, q = s.w(lx + step / 2, 0), at = exact.atan2(q.x - x.room.x, q.z - x.room.z); if (x.exits.every((e) => Math.abs(wrapAngle(e - at)) > 0.4)) wallRow(s, lx, lx + step, 0, 0.14, true); }
   }
 }
 /** Wehrgang: ein Stück der alten Mauer mit Feuerkorb und leeren Waffenständern */
@@ -86,7 +86,7 @@ export function blackSun(x: RoomCtx, disc: number, reach: number, n: number, dar
   c.each(sdCircle(r.x, r.z, reach + 1), r, reach + 2, 0, (i, px, pz) => {
     if (c.solid[i]) return; const d = hypot(px - r.x, pz - r.z); if (d < disc) { c.ground[i] = dark; return; }
     if (c.noise(px, pz, 3, 51) > 0.86) return; if (d < (n ? disc + 1.8 : reach)) { c.ground[i] = G.tile; return; }
-    if (!n) return; const a = wrapAngle(Math.atan2(px - r.x, pz - r.z) - off), k = Math.round(a / step), t = (d - disc - 1.8) / rays[((k % n) + n) % n]!;
+    if (!n) return; const a = wrapAngle(exact.atan2(px - r.x, pz - r.z) - off), k = Math.round(a / step), t = (d - disc - 1.8) / rays[((k % n) + n) % n]!;
     if (t < 1 && Math.abs(a - k * step) * d < Math.max(0.6, (1 - t * t) * w0)) c.ground[i] = G.tile;
   });
 }

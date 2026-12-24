@@ -1,5 +1,5 @@
 /** Rast, Wache und Irrlichter: Ereignisse, die Zeit statt Klingen verlangen. */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import { GROUND } from '../../contracts/ids';
 import type { Interactable } from '../../contracts/sim';
 import type { World } from '../../sim/World';
@@ -78,7 +78,7 @@ const someOf = (need: number) => Math.ceil(need / 2);
 interface Chase { t?: number; x?: number; z?: number }
 function leap(w: World, i: Interactable, from: { x: number; z: number }) {
   const r = roomById(w, i.roomId)!, m = memo<Chase>(w, i); let best = { x: r.x, z: r.z }, bd = -1;
-  for (let k = 0; k < 14; k++) { const a = w.rng.range(0, TAU), d = r.r * w.rng.range(0.15, 0.72), p = w.freeSpot(r.x + Math.sin(a) * d, r.z + Math.cos(a) * d, 0.5); if (solidAt(w.map, p.x, p.z) || dist(p.x, p.z, r.x, r.z) > r.r * 0.8) continue; const far = Math.min(8, dist(p.x, p.z, from.x, from.z)) + w.rng.range(0, 2); if (far > bd) { bd = far; best = p; } }
+  for (let k = 0; k < 14; k++) { const a = w.rng.range(0, TAU), d = r.r * w.rng.range(0.15, 0.72), p = w.freeSpot(r.x + exact.sin(a) * d, r.z + exact.cos(a) * d, 0.5); if (solidAt(w.map, p.x, p.z) || dist(p.x, p.z, r.x, r.z) > r.r * 0.8) continue; const far = Math.min(8, dist(p.x, p.z, from.x, from.z)) + w.rng.range(0, 2); if (far > bd) { bd = far; best = p; } }
   m.x = best.x; m.z = best.z;
 }
 function endChase(w: World, i: Interactable) {

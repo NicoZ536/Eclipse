@@ -2,7 +2,7 @@
  * Vereiste Türen: Linns Laterne taut sie auf, dahinter liegt ein Ort mit eigener Regel und einem Wärter.
  * Die ganze Gruppe geht gemeinsam hinein und erst nach dem Sieg wieder hinaus; die Schlafenden dort sind dann frei.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import { DOOR_IDS, type DoorId } from '../../../contracts/ids';
 import type { Actor, Interactable, MapRoom } from '../../../contracts/sim';
 import { dist } from '../../../core/math';
@@ -78,7 +78,7 @@ function win(w: World, v: Visit) {
 }
 function leave(w: World, v: Visit) {
   const door = w.state.interactables.find((i) => i.id === v.door); if (!door) return; door.state = 2; w.mem.level = v.outside;
-  const at = { x: door.x + Math.sin(door.rot) * 1.8, z: door.z + Math.cos(door.rot) * 1.8 }; w.mem.door = null;
+  const at = { x: door.x + exact.sin(door.rot) * 1.8, z: door.z + exact.cos(door.rot) * 1.8 }; w.mem.door = null;
   w.heroes.filter((h) => !h.dead).forEach((h) => { const p = w.freeSpot(at.x, at.z, h.radius); moveTo(w, h, p, 'portal_pull'); });
 }
 

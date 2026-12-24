@@ -1,5 +1,5 @@
 /** Räume der Geschichte in der Zitadelle: Torhof, Bibliothek, Kettenbrücken, Nordturm, Ankerplattform und der Weg zum Herzen. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { G, SOLID, at, box, hall, join, mass, ngon, oval, plant, star, type Drawn, type Hall } from './citadel_halls';
 import { seal } from './citadel_scenes';
 
@@ -49,7 +49,7 @@ const diary: Drawn = {
     A: hall('Saal der Hohen Regale', 15, 13, { ground: G.wood, mark: [0, -9.6, 0], floor(h) { h.rug(G.tile, 15, 2.2); h.rug(G.moss, 1.8, 12, 0, -3); }, dress(h) { stacks(h, [-6.4], -13, -3.6); stacks(h, [-6.4], 3.6, 13.6); stacks(h, [-11.8], -13.4, -3.4); stacks(h, [-11.8], 3.4, 13.6); for (const x of [-9.6, 9.6]) { h.put('book_pile', x, 7); h.put('table', x * 0.7, 9.4, 0.2); } h.put('candles', -3, -10.8); h.put('candles', 3, -10.8, 0, DARK); h.put('statue', -13, 6.6, 1.3); } }),
     B: hall('Saal der Leeren Bücher', 13, 13, { ground: G.tile, mark: [-9, 0.2 - 6, Math.PI / 4], floor(h) { h.rug(G.wood, 11, 11); h.rug(G.moss, 7, 7, 0, 0, 0, 3); }, dress(h) { h.row('n', 'archive_shelf', 3, 1); h.row('e', 'archive_shelf', 3, 1, TALL); h.put('lectern', 5.4, -5.4, -0.7); h.put('easel', 8.8, -7.6, -0.8); h.put('book_pile', -9.6, 6.6); h.put('book_pile', -8.4, 8.4, 1); h.put('book_pile', 7.4, 8.6, 2); h.put('candles', 6.8, -4.4); h.put('table', -7.4, 9.8, 0.4); } }),
     // Rund, mit einem Sonnenmosaik unter der Kuppel; hier liegt das Dienstbuch
-    D: hall('Der Kuppelsaal', 15, 15, { ground: G.tile, core: 0, form: () => ngon(12, 15), mark: [-8.6, -6.4, Math.PI / 4], floor(h) { h.hoop(G.wood, 11.6, 1.5); h.disc(G.moss, 6.4); h.hoop(G.stone, 5, 0.4); for (let i = 0; i < 12; i++) h.rug(G.stone, 0.35, 0.35, Math.sin(i * 0.5236) * 3.4, Math.cos(i * 0.5236) * 3.4); h.light(0, 0, '#ffd58a', 20, 14, 4); }, dress(h) { h.ring((i) => (i % 3 === 2 ? 'pillar' : 'bookshelf'), 28, 13.1, { off: 0.1 }); h.put('statue', -11, 2.6, 1.4); h.put('candles', -10.8, -8, 0); h.put('candles', -7.2, -9.4, 0, DARK); } }),
+    D: hall('Der Kuppelsaal', 15, 15, { ground: G.tile, core: 0, form: () => ngon(12, 15), mark: [-8.6, -6.4, Math.PI / 4], floor(h) { h.hoop(G.wood, 11.6, 1.5); h.disc(G.moss, 6.4); h.hoop(G.stone, 5, 0.4); for (let i = 0; i < 12; i++) h.rug(G.stone, 0.35, 0.35, exact.sin(i * 0.5236) * 3.4, exact.cos(i * 0.5236) * 3.4); h.light(0, 0, '#ffd58a', 20, 14, 4); }, dress(h) { h.ring((i) => (i % 3 === 2 ? 'pillar' : 'bookshelf'), 28, 13.1, { off: 0.1 }); h.put('statue', -11, 2.6, 1.4); h.put('candles', -10.8, -8, 0); h.put('candles', -7.2, -9.4, 0, DARK); } }),
     E: hall('Turmtreppe der Hüter', 9, 9, { ground: G.stone, floor(h) { h.disc(G.tile, 4); }, dress(h) { h.put('stairs', -5.2, -5.6, Math.PI / 4, { scale: 1.2, collide: 1.3 }); h.put('statue', 4.8, -6.2, -0.4); h.put('archive_shelf', -7.8, 2.4, Math.PI / 2); h.put('lantern', -2.2, -7); h.put('urn', 6.6, 4.6); } }),
   },
 };
@@ -64,8 +64,8 @@ const master: Drawn = {
   look: {
     land: SOLID.void, half: 2.5, way: G.stone, trail: G.tile, rail: 0.95, hem: G.ash,
     // In der Mitte des Bogens hängt eine gefangene kleine Sonne, von jeder Plattform aus zu sehen
-    scape(c, p) { mass(c, oval(13, 13), SUN, 17, SOLID.cliff, 1); for (const r of p.rooms) { const a = Math.atan2(r.x - SUN.x, r.z - SUN.z); for (const d of [21, 28]) { const q = { x: SUN.x + Math.sin(a) * d, z: SUN.z + Math.cos(a) * d }; mass(c, oval(2.6, 2.6), q, 4, SOLID.cliff, 0.6); } } },
-    props(c, p) { plant(c, 'eclipse_shard', SUN.x, SUN.z, 0, { scale: 3.4, light: '#ffd58a' }); for (const r of p.rooms) { const a = Math.atan2(r.x - SUN.x, r.z - SUN.z); for (const d of [10.5, 21, 28]) plant(c, 'chain_pillar', SUN.x + Math.sin(a) * d, SUN.z + Math.cos(a) * d, a, { scale: 1.2 }); } c.light(SUN.x, SUN.z, '#ffd58a', 34, 26, 4, 0.08); },
+    scape(c, p) { mass(c, oval(13, 13), SUN, 17, SOLID.cliff, 1); for (const r of p.rooms) { const a = exact.atan2(r.x - SUN.x, r.z - SUN.z); for (const d of [21, 28]) { const q = { x: SUN.x + exact.sin(a) * d, z: SUN.z + exact.cos(a) * d }; mass(c, oval(2.6, 2.6), q, 4, SOLID.cliff, 0.6); } } },
+    props(c, p) { plant(c, 'eclipse_shard', SUN.x, SUN.z, 0, { scale: 3.4, light: '#ffd58a' }); for (const r of p.rooms) { const a = exact.atan2(r.x - SUN.x, r.z - SUN.z); for (const d of [10.5, 21, 28]) plant(c, 'chain_pillar', SUN.x + exact.sin(a) * d, SUN.z + exact.cos(a) * d, a, { scale: 1.2 }); } c.light(SUN.x, SUN.z, '#ffd58a', 34, 26, 4, 0.08); },
   },
   rooms: {
     S: raft('Der erste Kettensteg', 9, (h) => { h.put('mooring', -4.6, -5.6, 0.6, { scale: 1.3 }); h.put('chain_link', 4, -5.8, 1.2, { scale: 0.9 }); h.put('lantern', -6.6, 0.6); }),

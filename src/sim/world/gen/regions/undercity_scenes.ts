@@ -1,5 +1,5 @@
 /** Unterstadt: Glocken, leise Wege und die Szenen der Keller. Vorn (+z) liegt immer die Raummitte. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, clamp, dist, wrapAngle } from '../../../../core/math';
 import { bodiesOf, bodyDist } from '../../../colliders';
@@ -9,7 +9,7 @@ import type { RoomCtx, Stage } from '../stage';
 import { landmark, lining, place, wall } from './shared';
 
 const G = GROUND, FRONT = BACK + Math.PI;
-export const around = (r: Pt, a: number, d: number): Pt => ({ x: r.x + Math.sin(a) * d, z: r.z + Math.cos(a) * d });
+export const around = (r: Pt, a: number, d: number): Pt => ({ x: r.x + exact.sin(a) * d, z: r.z + exact.cos(a) * d });
 const apart = (a: number, b: number) => Math.abs(wrapAngle(a - b));
 const mouths = (x: RoomCtx) => x.plan.links.filter((l) => l.a === x.room || l.b === x.room).flatMap((l) => l.pts.filter((q) => dist(q.x, q.z, x.room.x, x.room.z) < x.room.r + 9));
 
@@ -23,7 +23,7 @@ export function chimes(x: RoomCtx, n: number) {
     let best = null as (Pt & { a: number }) | null, top = -Infinity;
     for (let i = 0; i < 40; i++) for (const f of [0.58, 0.68, 0.76]) {
       const a = (i / 40) * TAU, d = Math.max(least, r.r * f), p = around(r, a, d), way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z))); if (way < 2.6 || !c.clear(p.x, p.z, 1.4, { lane: true })) continue;
-      const s = Math.cos(a - FRONT) * (k ? 0.2 : 1) + Math.min(way, 6) * 0.12 + (k ? Math.min(...set.map((o) => apart(o, a))) * 1.6 : 0); if (s > top) { top = s; best = { ...p, a }; }
+      const s = exact.cos(a - FRONT) * (k ? 0.2 : 1) + Math.min(way, 6) * 0.12 + (k ? Math.min(...set.map((o) => apart(o, a))) * 1.6 : 0); if (s > top) { top = s; best = { ...p, a }; }
     }
     if (best) { set.push(best.a); hang(c, best, r.id); }
   }
@@ -102,7 +102,7 @@ export const audience = (s: Stage) => { for (const z of [-2.4, -1]) for (const x
 /** Hinten die große Kellertür, davor Osrics Pult */
 export function doorHall(x: RoomCtx) {
   const { room: r } = x, s = x.at(BACK, r.r - 0.4); s.put('cellar_door', 0, -0.6, 0, { inSolid: true, scale: 1.7, onLane: true }); for (const k of [-1, 1]) { s.put('pillar', k * 4.4, 0.6, 0, { scale: 1.2, inSolid: true }); s.put('torch', k * 3.1, 1); s.put('candle_wall', k * 6.6, 0.4, -k * 0.2, { inSolid: true, variant: k > 0 ? 1 : 0 }); }
-  lining(x, 22, 0.2, (t, i) => { if (Math.hypot(t.x - s.x, t.z - s.z) < 6) return; row(t, ['pillar', 'chalk_wall', 'banner_torn', null, 'pillar_broken', 'candle_wall'], i); }, 0.34);
+  lining(x, 22, 0.2, (t, i) => { if (exact.hypot(t.x - s.x, t.z - s.z) < 6) return; row(t, ['pillar', 'chalk_wall', 'banner_torn', null, 'pillar_broken', 'candle_wall'], i); }, 0.34);
 }
 /** Kammer der Kinder: niedrige Betten, Spielzeug, ein gemaltes Fenster aus Kreide */
 export function nursery(x: RoomCtx) { const a = x.spot() ?? BACK, s = x.at(a, wall(x, a) - 1.2); s.put('chalk_wall', 0, 0, 0, { variant: 2, inSolid: true }); s.put('child_bed', -2, 0.9, 0.1); s.put('child_bed', 2, 0.9, -0.1); s.put('candles', 0, 1.2); x.mid().litter(['urn'], 2, 2.4, 0, 0, { scale: 0.6 }); }
@@ -120,7 +120,7 @@ export function wayChime(c: MapCanvas, l: GenLink) {
   const run = l.pts.filter((q) => !c.owner[c.idx(q.x, q.z)]), far = (r: GenRoom) => c.interactables.every((i) => !isChime(i) || dist(i.x, i.z, r.x, r.z) > 26); if (l.kind === 'secret' || run.length < 7 || (!far(l.a) && !far(l.b))) return;
   const mid = run.length >> 1;
   for (let k = 0; k < 5; k++) for (const side of [-1, 1]) {
-    const i = clamp(mid + k - 2, 2, run.length - 3), q = run[i]!, a = run[i - 1]!, b = run[i + 1]!, h = Math.atan2(b.x - a.x, b.z - a.z), p = around(q, h + (side * Math.PI) / 2, 3.5); if (c.interactables.some((o) => dist(o.x, o.z, p.x, p.z) < 5) || Math.min(...l.pts.map((o) => dist(o.x, o.z, p.x, p.z))) < 3) continue;
+    const i = clamp(mid + k - 2, 2, run.length - 3), q = run[i]!, a = run[i - 1]!, b = run[i + 1]!, h = exact.atan2(b.x - a.x, b.z - a.z), p = around(q, h + (side * Math.PI) / 2, 3.5); if (c.interactables.some((o) => dist(o.x, o.z, p.x, p.z) < 5) || Math.min(...l.pts.map((o) => dist(o.x, o.z, p.x, p.z))) < 3) continue;
     let ok = c.inside(p.x, p.z, 6); c.each(sdCircle(p.x, p.z, 4), p, 5, 0, (j) => { if (c.owner[j]) ok = false; }); if (!ok) continue;
     c.each(sdCircle(p.x, p.z, 2.3), p, 4, 0, (j) => { if (c.solid[j]) { c.solid[j] = 0; c.fill[j] = SOLID.none; } c.ground[j] = G.stone; }); hang(c, p, -1); return;
   }

@@ -1,5 +1,5 @@
 /** Valtheris: Ruinenstadt mit Königsstraßen, Gassen, Gericht, Knochenfeld und einem Riss, der bis zum Thron reicht. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { TAU, dist } from '../../../../core/math';
 import { COLLIDE, GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
@@ -29,7 +29,7 @@ const fights: RoomModule[] = [
     dress: (x) => {
       const h = new Court(x), r = Math.min(h.hw, h.hd); x.mid(x.rng.range(-0.3, 0.3)).put('obelisk', 0, 0, 0, { scale: 1.2, variant: 2 }); x.mid().ring('candles', 3, 1.8, { from: 0.4, collide: 0 });
       // Der Halbkreis der Ritter ist nur hinten vollzählig
-      for (let i = 0; i < 10; i++) { const a = (i + 0.5) * (TAU / 10), back = Math.cos(a - Math.PI * 1.25); if (x.exits.some((e) => Math.cos(e - a) > 0.93) || (back < 0.2 && i % 2)) continue; const s = x.at(a, r - 2.1); s.put(i % 4 === 1 ? 'statue_broken' : 'statue', 0, 0, 0, { scale: back > 0.8 ? 1.35 : 1.1 }); if (back > 0) s.put(i % 2 ? 'brazier' : 'urn', 1.6, 0.2); else s.put('rubble', -1.5, -0.2, 0, { scale: 0.7 }); }
+      for (let i = 0; i < 10; i++) { const a = (i + 0.5) * (TAU / 10), back = exact.cos(a - Math.PI * 1.25); if (x.exits.some((e) => exact.cos(e - a) > 0.93) || (back < 0.2 && i % 2)) continue; const s = x.at(a, r - 2.1); s.put(i % 4 === 1 ? 'statue_broken' : 'statue', 0, 0, 0, { scale: back > 0.8 ? 1.35 : 1.1 }); if (back > 0) s.put(i % 2 ? 'brazier' : 'urn', 1.6, 0.2); else s.put('rubble', -1.5, -0.2, 0, { scale: 0.7 }); }
     },
   },
   {
@@ -66,7 +66,7 @@ const fights: RoomModule[] = [
     name: 'Acker der Gebeine', shape: (x) => { grown(G.dirt, G.ash, 5)(x); x.at(Math.PI * 1.25, 6).paint(5, G.ash, 2); },
     dress: (x) => { const h = new Court(x); h.corners(W.colossus, W.boneHeap, V.openedGrave, W.boneDrift); h.run(2.6, 1, 1.5, (s, i) => { if (s.rng.chance(0.75)) s.put(i % 4 === 0 ? 'skull_pile' : i % 4 === 2 ? 'gravestone' : 'bones', s.rng.range(-0.6, 0.6), s.rng.range(0, 0.8), s.rng.range(-0.5, 0.5), { scale: s.rng.range(0.8, 1.3) }); });
       // zur Mitte hin nur noch flaches Gebein und einzelne Grabsteine
-      x.rim(11, x.room.r * 0.66, (s, i, a) => { if (Math.cos(a - Math.PI * 1.25) > 0.75) return; /* dort liegt der Schädel */ if (i % 4 === 1) s.put('gravestone', 0, 0.8, s.rng.range(-0.4, 0.4)); else s.litter(['bones', 'bones', 'skull_pile'], 2, 1.4, 0, 0, { collide: 0 }); });
+      x.rim(11, x.room.r * 0.66, (s, i, a) => { if (exact.cos(a - Math.PI * 1.25) > 0.75) return; /* dort liegt der Schädel */ if (i % 4 === 1) s.put('gravestone', 0, 0.8, s.rng.range(-0.4, 0.4)); else s.litter(['bones', 'bones', 'skull_pile'], 2, 1.4, 0, 0, { collide: 0 }); });
     },
   },
   {
@@ -84,7 +84,7 @@ const fights: RoomModule[] = [
     dress: (x) => {
       const h = new Court(x); x.mid(-2.3).put('statue_broken', 0, 0, 0, { inSolid: true, scale: 1.3 }); for (let i = 0; i < 5; i++) x.at(i * 1.26 + 0.3, 2.6).put('reeds', 0, 0, 0, { inSolid: true, collide: 0 });
       // vom Säulenring steht nur noch der hintere Bogen
-      for (let i = 0; i < 12; i++) { const a = (i + 0.5) * (TAU / 12), back = Math.cos(a - Math.PI * 1.25); if (back > -0.1) x.at(a, 8.2).put(i % 5 === 2 ? 'pillar_broken' : 'pillar', 0, 0, 0, { scale: 1.1 }); else if (i % 3 === 0) x.at(a, 8.2).put('pillar_broken', 0, 0); }
+      for (let i = 0; i < 12; i++) { const a = (i + 0.5) * (TAU / 12), back = exact.cos(a - Math.PI * 1.25); if (back > -0.1) x.at(a, 8.2).put(i % 5 === 2 ? 'pillar_broken' : 'pillar', 0, 0, 0, { scale: 1.1 }); else if (i % 3 === 0) x.at(a, 8.2).put('pillar_broken', 0, 0); }
       h.corners(V.fountain, V.orchard, V.orchard, W.debris); hang(h, 5, 8.5, ['torch', 'vines']);
     },
   },
@@ -128,7 +128,7 @@ const keys: RoomModule[] = [
     shape: (x) => { const h = new Court(x); h.octagon(); grown(G.dirt, G.moss, 4, 7.4)(x); W.plaza(x, 8, G.stone); W.blackSun(x, 2.4, 7.8, 8, 0.2); },
     dress: (x) => {
       const h = new Court(x), r = Math.min(h.hw, h.hd), back = x.at(Math.PI * 1.25, r - 2.3); W.starPillar(back);
-      for (let i = 0; i < 9; i++) { const a = i * (TAU / 9) + 0.3; if (Math.cos(a - Math.PI * 1.25) < 0.75 && i % 4 !== 3) x.at(a, 9.4).put(i % 3 ? 'rune_stone' : 'pillar_broken', 0, 0, 0, { scale: 0.9 + (i % 3) * 0.15 }); }
+      for (let i = 0; i < 9; i++) { const a = i * (TAU / 9) + 0.3; if (exact.cos(a - Math.PI * 1.25) < 0.75 && i % 4 !== 3) x.at(a, 9.4).put(i % 3 ? 'rune_stone' : 'pillar_broken', 0, 0, 0, { scale: 0.9 + (i % 3) * 0.15 }); }
       for (const m of [-1, 1]) { const s = x.at(Math.PI * 1.25 + m * QUARTER, r - 1.7); s.put('table', 0, 0.9, m * 0.1); s.put('bookshelf', -1.9, 0); if (m > 0) s.put('bookshelf', 1.9, 0, 0.2); else s.put('statue_broken', 2, 0.1); s.put('candles', 0.3, -0.4); }
     },
   },
@@ -154,9 +154,9 @@ const boss: RoomModule = {
   dress: (x) => {
     const r = x.room.r, t = x.at(THRONE, r + 1.7); t.put('statue_giant', 0, 0, 0, { scale: 1.15 }) ?? x.at(THRONE, r - 0.8).put('statue_giant', 0, 0, 0, { inSolid: true });
     for (const m of [-1, 1]) { t.put('banner', m * 3.5, -0.3, 0, { scale: 1.5 }); t.put('brazier', m * 3.6, 2.7, 0, { scale: 1.3 }); } t.put('stairs', 0, 4.5, 0, { scale: 0.9 });
-    const gap = (a: number, c: number) => x.exits.every((e) => Math.cos(e - a) < c), dark = x.rng.pick([0, 1]);
+    const gap = (a: number, c: number) => x.exits.every((e) => exact.cos(e - a) < c), dark = x.rng.pick([0, 1]);
     // Kettenpfeiler halten, was unter dem Hof liegt; zwei sind schon gerissen
-    for (let i = 0; i < 8; i++) { const a = (i + 0.5) * (TAU / 8); if (Math.cos(a - THRONE) > 0.95 || !gap(a, 0.94)) continue; const s = x.at(a, r - 1.1); s.put(i % 4 === dark ? 'rubble' : 'chain_pillar', 0, 0, x.rng.range(-0.15, 0.15), { scale: 1.2 }); s.put('banner_torn', i % 2 ? 1.9 : -1.9, -0.2, 0, { scale: 1.2 }); }
+    for (let i = 0; i < 8; i++) { const a = (i + 0.5) * (TAU / 8); if (exact.cos(a - THRONE) > 0.95 || !gap(a, 0.94)) continue; const s = x.at(a, r - 1.1); s.put(i % 4 === dark ? 'rubble' : 'chain_pillar', 0, 0, x.rng.range(-0.15, 0.15), { scale: 1.2 }); s.put('banner_torn', i % 2 ? 1.9 : -1.9, -0.2, 0, { scale: 1.2 }); }
     // Hofstaat: neben dem Thron noch aufrecht, nach vorn hin gefallen
     for (const m of [-1, 1]) for (const [da, k] of [[0.42, 0], [0.66, 1], [1.12, 2], [1.35, 3], [2.0, 4], [2.75, 5]] as const) {
       const a = THRONE + m * da; if (!gap(a, 0.94) || (m > 0 && k === 4)) continue; const s = x.at(a, r - 1.9 + (k % 2) * 0.3);
@@ -167,7 +167,7 @@ const boss: RoomModule = {
 };
 /** Seite des Stadttors: hinten im Bild und massiv, sonst gegenüber dem Ausgang. */
 function gateSide(x: RoomCtx) {
-  const { c, room: r } = x, sees = (k: number) => Math.max(...x.exits.map((e) => Math.cos(e - k * QUARTER))), firm = (k: number) => { const p = x.at(k * QUARTER, r.r + 3); let ok = true; c.each(sdBox(p.x, p.z, 6, 3, k * QUARTER), p, 8, 0, (i) => { if (!c.solid[i]) ok = false; }); return ok; };
+  const { c, room: r } = x, sees = (k: number) => Math.max(...x.exits.map((e) => exact.cos(e - k * QUARTER))), firm = (k: number) => { const p = x.at(k * QUARTER, r.r + 3); let ok = true; c.each(sdBox(p.x, p.z, 6, 3, k * QUARTER), p, 8, 0, (i) => { if (!c.solid[i]) ok = false; }); return ok; };
   return REAR.filter((k) => sees(k) < 0.5 && firm(k)).sort((a, b) => sees(a) - sees(b))[0] ?? [0, 1, 2, 3].sort((a, b) => sees(a) - sees(b))[0]!;
 }
 const start: RoomModule = {
@@ -226,7 +226,7 @@ function courses(a: GenRoom, b: GenRoom, half: number): Pt[][] {
 }
 /** Lage der Siegelkammern: gleiche Suche wie in populate.ts (dort schon vor dem Gelände festgelegt), damit keine Straße sie anschneidet. */
 function vaultSpots(p: Plan): Pt[] {
-  return p.rooms.filter((r) => r.tags.includes('seal')).map((r) => { const a = vaultAngle(p, r); return a === null ? r : { x: r.x + Math.sin(a) * (r.r + 5.5), z: r.z + Math.cos(a) * (r.r + 5.5) }; });
+  return p.rooms.filter((r) => r.tags.includes('seal')).map((r) => { const a = vaultAngle(p, r); return a === null ? r : { x: r.x + exact.sin(a) * (r.r + 5.5), z: r.z + exact.cos(a) * (r.r + 5.5) }; });
 }
 /** Kosten eines Verlaufs im bisherigen Netz; ab HARD stört er ein Tor, einen Hof oder eine Kammer. */
 const HARD = 30;
@@ -288,7 +288,7 @@ function facades(c: MapCanvas) {
     const i = z * c.w + x; if (c.solid[i]) continue;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const j = (z + dz) * c.w + x + dx, f = c.fill[j]!; if (!c.solid[j]) continue;
-      const lane = !c.owner[i], front = dx + dz > 0, px = x + 0.5 + dx * 0.35, pz = z + 0.5 + dz * 0.35, rot = Math.atan2(-dx, -dz), q = c.rng.next(), size = c.rng.range(0.6, 0.9);
+      const lane = !c.owner[i], front = dx + dz > 0, px = x + 0.5 + dx * 0.35, pz = z + 0.5 + dz * 0.35, rot = exact.atan2(-dx, -dz), q = c.rng.next(), size = c.rng.range(0.6, 0.9);
       if (f === SOLID.forest) { if (q < 0.1) c.prop(front ? c.rng.pick(['bush', 'stump', 'roots']) : c.rng.pick(['tree_dead', 'tree_twisted', 'tree_pine', 'bush']), px, pz, { inSolid: true, scale: size + 0.1 }); }
       else if (f === SOLID.void) { if (q < 0.05) c.prop(c.rng.pick(['rubble', 'rock', 'rubble']), px, pz, { inSolid: true, scale: size }); }
       else if (f === SOLID.water) { if (q < 0.08) c.prop('reeds', x + 0.5 + dx, z + 0.5 + dz, { inSolid: true, scale: size + 0.2 }); }

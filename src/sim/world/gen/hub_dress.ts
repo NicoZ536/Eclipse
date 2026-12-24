@@ -1,5 +1,5 @@
 /** Heimatbasis: Ausstattung der Orte je Ausbaustufe. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { BuildingId, PropKind } from '../../../contracts/ids';
 import { Rng, hash2 } from '../../../core/rng';
 import { CAMP, HALL, LINDEN, NOOKS, PLAZA_R, Q, SAND, SEED, SHORE, SITES, at, mouth, type Site, type XZ } from './hub_sites';
@@ -92,13 +92,13 @@ export function furnish(c: MapCanvas, level: (b: BuildingId) => number, plaza: n
   SITES.forEach((s, i) => { if (s.id !== 'portal') wayside(c, s, level(s.id), new Rng(hash2(SEED, 40 + i))); });
 }
 function dressPlaza(s: Stage, l: number) {
-  for (const [a, b, kind, deg, r, rot = 0, scale = 1] of PLAZA) if (l >= a && l <= b) { const w = (deg * Math.PI) / 180; s.put(kind, Math.sin(w) * r, Math.cos(w) * r, w + Math.PI + rot, { scale, onLane: r < 6 }); }
+  for (const [a, b, kind, deg, r, rot = 0, scale = 1] of PLAZA) if (l >= a && l <= b) { const w = (deg * Math.PI) / 180; s.put(kind, exact.sin(w) * r, exact.cos(w) * r, w + Math.PI + rot, { scale, onLane: r < 6 }); }
   // Reste der alten Hofmauer stehen nur noch hinten, mit Lücken
   for (const [deg, i] of [[180.5, 0], [195.5, 2]] as const) {
-    const w = (deg * Math.PI) / 180, R = PLAZA_R + 3.1, whole = l > 0 || i > 0; s.put(whole ? 'wall_ruin' : 'rubble', Math.sin(w) * R, Math.cos(w) * R, w, { scale: whole ? 1 : 0.8, variant: i, inSolid: true });
+    const w = (deg * Math.PI) / 180, R = PLAZA_R + 3.1, whole = l > 0 || i > 0; s.put(whole ? 'wall_ruin' : 'rubble', exact.sin(w) * R, exact.cos(w) * R, w, { scale: whole ? 1 : 0.8, variant: i, inSolid: true });
   }
   // Laternen und Banner an den Mündungen der hinteren und seitlichen Wege
-  for (const w of SITES) { if (w.id === 'portal' || w.id === 'training') continue; const a = mouth(w); for (const d of [-0.25, 0.25]) { if (w.id === 'archive' && d < 0) continue; /* dort steht die Säule des Portalwegs */ const x = Math.sin(a + d) * 10.1, z = Math.cos(a + d) * 10.1; if (l > 2 || (l === 2 && d > 0)) s.put('banner', x, z, a + Math.PI); else if (!l && d > 0) s.put('banner_torn', x, z, a + 2.8); } }
+  for (const w of SITES) { if (w.id === 'portal' || w.id === 'training') continue; const a = mouth(w); for (const d of [-0.25, 0.25]) { if (w.id === 'archive' && d < 0) continue; /* dort steht die Säule des Portalwegs */ const x = exact.sin(a + d) * 10.1, z = exact.cos(a + d) * 10.1; if (l > 2 || (l === 2 && d > 0)) s.put('banner', x, z, a + Math.PI); else if (!l && d > 0) s.put('banner_torn', x, z, a + 2.8); } }
 }
 
 /** Lokal: Portal im Ursprung, Feuer bei z = 19.5. Die Säulen stehen weit auseinander, sonst verdeckt jede die nächste und Reesa. */
@@ -137,7 +137,7 @@ function dressNooks(scene: (salt: number, p: XZ, rot?: number) => Stage, l: numb
 function wayside(c: MapCanvas, s: Site, l: number, rng: Rng) {
   const holy = s.id === 'sanctuary', step = holy ? 2 : 4;
   for (let i = 9, n = 0; i < s.way.length - 3; i += step, n++) {
-    const p = s.way[i]!, q = s.way[i + 1]!, a = Math.atan2(q.x - p.x, q.z - p.z), t = new Scene(c, rng, p.x, p.z, a);
+    const p = s.way[i]!, q = s.way[i + 1]!, a = exact.atan2(q.x - p.x, q.z - p.z), t = new Scene(c, rng, p.x, p.z, a);
     for (const k of [-1, 1]) {
       const near = n % 2 === (k > 0 ? 0 : 1);
       if (holy) { if (l > 1 || (l === 1 ? near : n % 3 === 0 && near)) t.put('candles', k * 2.3, 0, 0, near ? {} : { light: false }); if (l === 3 && near) t.put('lantern', k * 3, 0.9, -k * 1.57); }

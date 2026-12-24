@@ -1,5 +1,5 @@
 /** Höhepunkte der Zitadelle: zu jedem Auftrag einer. Eine Zeile je Auftrag steht in docs/MISSIONEN.md. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { StatusApply } from '../../../contracts/defs';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, MapRoom, Shape, Zone } from '../../../contracts/sim';
@@ -77,7 +77,7 @@ addMoment('cit_tower', {
 addMoment('cit_anchors', {
   mark(w, n) { const g = goal(w, n); fx(w, 'chain_break', g.x, g.z, 4, 'physical'); if (n === 2) tell(w, 'Der Anker reißt sich los! Bleibt nicht stehen!', 'bad'); },
   tick(w, dt, m) {
-    const q = questOf(w); if (q.done < q.need || !every(m, 'fall', dt, 1.3, 0.6)) return; const p = up(w)[0]; if (!p) return; const e = endRoom(w), a = Math.atan2(p.x - e.x, p.z - e.z), d = w.rng.range(5, 9), x = p.x + Math.sin(a) * d + w.rng.range(-2.5, 2.5), z = p.z + Math.cos(a) * d + w.rng.range(-2.5, 2.5);
+    const q = questOf(w); if (q.done < q.need || !every(m, 'fall', dt, 1.3, 0.6)) return; const p = up(w)[0]; if (!p) return; const e = endRoom(w), a = exact.atan2(p.x - e.x, p.z - e.z), d = w.rng.range(5, 9), x = p.x + exact.sin(a) * d + w.rng.range(-2.5, 2.5), z = p.z + exact.cos(a) * d + w.rng.range(-2.5, 2.5);
     if (!solidAt(w.map, x, z)) aid(w, { x, z, shape: { k: 'circle', r: 2.8 }, look: 'anchor_fall', element: 'physical', arm: 0.8, hit: 4.5, push: 2 }); shake(w, x, z, 0.35);
   },
 });
@@ -130,7 +130,7 @@ addMoment('cit_beacon', {
 addMoment('cit_dark', {
   tick(w, dt, m) {
     const r = mid(w, 2); if (questOf(w).marks[2]!.done || !fightIn(w, r.id)) { if (m.lights) { w.state.zones = w.state.zones.filter((z) => !(m.lights as number[]).includes(z.id)); m.lights = undefined; } return; }
-    w.state.mood.eclipse = 1; if (!m.lights) { tell(w, 'Das letzte Licht geht aus! Kämpft bei den Kerzen, dort seid ihr stärker.', 'bad'); m.lights = [0, 1, 2].map((i) => { const a = (i / 3) * TAU + 0.5, p = w.freeSpot(r.x + Math.sin(a) * 6.4, r.z + Math.cos(a) * 6.4, 0.6, r); return w.spawnZone({ look: 'lone_light', element: 'spirit', team: 'heroes', ownerId: 0, x: p.x, z: p.z, shape: { k: 'circle', r: 3 }, life: 1e5 }).id; }); }
+    w.state.mood.eclipse = 1; if (!m.lights) { tell(w, 'Das letzte Licht geht aus! Kämpft bei den Kerzen, dort seid ihr stärker.', 'bad'); m.lights = [0, 1, 2].map((i) => { const a = (i / 3) * TAU + 0.5, p = w.freeSpot(r.x + exact.sin(a) * 6.4, r.z + exact.cos(a) * 6.4, 0.6, r); return w.spawnZone({ look: 'lone_light', element: 'spirit', team: 'heroes', ownerId: 0, x: p.x, z: p.z, shape: { k: 'circle', r: 3 }, life: 1e5 }).id; }); }
     if (!every(m, 'beat', dt, 0.5)) return; for (const id of m.lights as number[]) { const z = w.state.zones.find((o) => o.id === id); if (z) for (const p of up(w)) if (dist(p.x, p.z, z.x, z.z) < 3.2) { w.status(p, 'empower', 1); w.status(p, 'fortify', 1); w.heal(null, p, p.stats.maxHp * 0.012); } }
   },
 });
@@ -138,7 +138,7 @@ addMoment('cit_dark', {
 addMoment('cit_crystals', {
   mark(w, n) {
     const g = goal(w, n), near = w.map.props.filter((p) => /^crystal_/.test(p.kind) && p.scale > 0.8 && dist(p.x, p.z, g.x, g.z) < 20); let at: { x: number; z: number } = g; tell(w, n ? 'Wieder springt das Licht durch den Raum!' : 'Das verschluckte Licht schießt heraus und springt von Kristall zu Kristall!', 'good');
-    for (let i = 0; i < 4 + n * 2 && near.length; i++) { near.sort((a, b) => dist(b.x, b.z, at.x, at.z) - dist(a.x, a.z, at.x, at.z)); const to = near.splice(i % 2 ? near.length - 1 : 0, 1)[0]!; aid(w, { x: at.x, z: at.z, rot: Math.atan2(to.x - at.x, to.z - at.z), shape: { k: 'rect', l: dist(to.x, to.z, at.x, at.z), w: 1.6 }, look: 'prism_ray', element: 'arcane', arm: 0.25 + i * 0.18, hit: 2.4, status: [{ id: 'dazzled', dur: 4 }] }); at = to; }
+    for (let i = 0; i < 4 + n * 2 && near.length; i++) { near.sort((a, b) => dist(b.x, b.z, at.x, at.z) - dist(a.x, a.z, at.x, at.z)); const to = near.splice(i % 2 ? near.length - 1 : 0, 1)[0]!; aid(w, { x: at.x, z: at.z, rot: exact.atan2(to.x - at.x, to.z - at.z), shape: { k: 'rect', l: dist(to.x, to.z, at.x, at.z), w: 1.6 }, look: 'prism_ray', element: 'arcane', arm: 0.25 + i * 0.18, hit: 2.4, status: [{ id: 'dazzled', dur: 4 }] }); at = to; }
   },
 });
 /** Ist der letzte Krug zerschlagen, kocht der große Kessel über. Das Gift läuft hinter den Helden her und trifft ihre Verfolger. */
@@ -161,7 +161,7 @@ addMoment('cit_prowler', {
   tick(w, dt, m) {
     waylay(w, m, 'Dachgarten', 'Der Schleicher schickt euch Schattlinge entgegen!');
     const a = boss(w), r = mid(w, 2); if (!a || !inRoom(r, a)) return;
-    if (once(m, 'lit')) { tell(w, 'Corvins Laternen brennen noch! Lockt den Schleicher in ihr Licht.', 'good'); m.at = [0, 1, 2].map((i) => { const t = (i / 3) * TAU + 0.9, p = w.freeSpot(r.x + Math.sin(t) * 7, r.z + Math.cos(t) * 7, 0.6, r); w.spawnZone({ look: 'lamp_light', element: 'fire', team: 'heroes', ownerId: 0, x: p.x, z: p.z, shape: { k: 'circle', r: 3.2 }, life: 1e5 }); return p; }); }
+    if (once(m, 'lit')) { tell(w, 'Corvins Laternen brennen noch! Lockt den Schleicher in ihr Licht.', 'good'); m.at = [0, 1, 2].map((i) => { const t = (i / 3) * TAU + 0.9, p = w.freeSpot(r.x + exact.sin(t) * 7, r.z + exact.cos(t) * 7, 0.6, r); w.spawnZone({ look: 'lamp_light', element: 'fire', team: 'heroes', ownerId: 0, x: p.x, z: p.z, shape: { k: 'circle', r: 3.2 }, life: 1e5 }); return p; }); }
     if (every(m, 'beat', dt, 0.4) && (m.at as { x: number; z: number }[]).some((p) => dist(p.x, p.z, a.x, a.z) < 3.4)) { w.clearStatus(a, 'invisible'); w.status(a, 'vulnerable', 1.2); w.status(a, 'dazzled', 1.2); }
   },
 });

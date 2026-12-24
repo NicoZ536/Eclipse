@@ -2,7 +2,7 @@
  * Schläfer: Die Wächter liegen um das Ziel und schlafen. Wer langsam geht oder die Deckung hebt, kommt vorbei. Laufen, Rollen und Schläge füllen ihr Ohr;
  * ein Schritt zu viel ist noch kein Kampf. Wacht einer auf, wachen alle auf.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { EnemyId } from '../../../contracts/ids';
 import type { Actor } from '../../../contracts/sim';
 import { TAU, dist, hypot } from '../../../core/math';
@@ -29,7 +29,7 @@ addBeat('sleepers', {
   start(w, b) {
     if (b.quarry) { const a = w.actor(b.quarry); b.mem.ids = [b.quarry]; if (a) { lull(a); a.mem.sleepHp = a.hp; } return; }
     const t = targetOf(w, b) ?? b.room, list = crew(w, b.room.depth, 0.95).concat(crew(w, b.room.depth, 0.45)), ids: number[] = [], base = w.rng.range(0, TAU);
-    list.forEach((s, k) => { const an = base + (k / list.length) * TAU, d = 3 + (k % 3) * 1.7, x = t.x + Math.sin(an) * d, z = t.z + Math.cos(an) * d, a = w.spawnEnemy((b.opts.foe as EnemyId) ?? s.id, x, z, { level: w.mem.level, elite: s.elite, roomId: b.room.id }); lull(a); ids.push(a.id); });
+    list.forEach((s, k) => { const an = base + (k / list.length) * TAU, d = 3 + (k % 3) * 1.7, x = t.x + exact.sin(an) * d, z = t.z + exact.cos(an) * d, a = w.spawnEnemy((b.opts.foe as EnemyId) ?? s.id, x, z, { level: w.mem.level, elite: s.elite, roomId: b.room.id }); lull(a); ids.push(a.id); });
     b.mem.ids = ids;
   },
   update(w, b, dt) {

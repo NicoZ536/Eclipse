@@ -2,7 +2,7 @@
  * Die zwölf Stellen der alten Straße. Jeder Schritt wartet auf seinen Auslöser, meldet Fertigstellung und lässt sich zurücksetzen.
  * Die Lage lehrt: Kein Schritt verlangt eine bestimmte Taste, jede Klasse kommt auch auf ihre eigene Weise durch.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Interactable } from '../../../contracts/sim';
 import { CHIEF, GOALS } from '../../../data/prolog/lines';
 import { angleTo, dist } from '../../../core/math';
@@ -26,7 +26,7 @@ const thing = (c: Ctx, event: string): Interactable | undefined => c.w.state.int
 const used = (c: Ctx, event: string) => thing(c, event)?.state === 2;
 /** Gefährte geht an einen Platz und schaut sich nach dem Spieler um. */
 function post(c: Ctx, u: number, v: number, look = true) {
-  const { mate, w, p } = c; if (!mate || !w.isAlive(mate)) return; const q = at(u, v); order(mate, q.x, q.z); if (look && dist(mate.x, mate.z, q.x, q.z) < 0.6) { const a = angleTo(mate.x, mate.z, p.x, p.z), d = Math.atan2(Math.sin(a - mate.facing), Math.cos(a - mate.facing)); mate.facing += d * Math.min(1, c.dt * 6); }
+  const { mate, w, p } = c; if (!mate || !w.isAlive(mate)) return; const q = at(u, v); order(mate, q.x, q.z); if (look && dist(mate.x, mate.z, q.x, q.z) < 0.6) { const a = angleTo(mate.x, mate.z, p.x, p.z), d = exact.atan2(exact.sin(a - mate.facing), exact.cos(a - mate.facing)); mate.facing += d * Math.min(1, c.dt * 6); }
 }
 const start = (c: Ctx) => { if (c.f.on < 0) { c.f.on = 0; return true; } return false; };
 const near = (c: Ctx): Lesson | null => (nearestInteractable(c.w.state.interactables, c.p.x, c.p.z) ? 'interact' : null);
@@ -41,7 +41,7 @@ export const STEPS: Step[] = [
     tick(c) {
       const { f, u } = c; if (f.t > TITLE) { say(c, 'road'); if (u > 11) say(c, 'road2'); }
       const way = [[7.5, 0.2], [15.5, 3], [22.8, 5.8]] as const, k = (f.s.k ??= 0) as number, [a, b] = way[k]!; if (f.t > 1.1) post(c, a, b); else if (c.mate && !f.s.resumed) order(c.mate, c.mate.x, c.mate.z); // steht erst wie im letzten Filmbild, geht dann voraus, bleibt stehen, wartet
-      if (c.mate && k < 2 && Math.hypot(a - u, b - c.v) < 5.5) f.s.k = k + 1; return u > 20.5;
+      if (c.mate && k < 2 && exact.hypot(a - u, b - c.v) < 5.5) f.s.k = k + 1; return u > 20.5;
     },
     need: (c) => (c.u < 3 ? 'move' : null),
   },
@@ -164,7 +164,7 @@ export const STEPS: Step[] = [
     tick(c) {
       const { w, f, p, mate, dt } = c; if (f.s.end !== undefined) return ending(c); if (f.t < 2.6) return false; if (start(c)) { say(c, 'many'); w.state.mood.arena = 1; }
       const n = alive(c).length, cap = Math.min(16, 9 + f.on / 5);
-      if ((f.s.next = (f.s.next ?? 0) - dt) <= 0 && n < cap) for (let k = 0; k < 2; k++) { f.s.next = 0.35; const an = w.rng.range(0, Math.PI * 2), r = w.rng.range(5.5, 9.5), q = at(236, 1), a = spawn(c, 'horde', 0, 0), s = w.freeSpot(q.x + Math.sin(an) * r, q.z + Math.cos(an) * r, a.radius); a.x = a.px = s.x; a.z = a.pz = s.z; a.mem.homeX = s.x; a.mem.homeZ = s.z; a.stats.power *= 1 + f.on / 20; a.mem.freeSlots = f.on > 20; }
+      if ((f.s.next = (f.s.next ?? 0) - dt) <= 0 && n < cap) for (let k = 0; k < 2; k++) { f.s.next = 0.35; const an = w.rng.range(0, Math.PI * 2), r = w.rng.range(5.5, 9.5), q = at(236, 1), a = spawn(c, 'horde', 0, 0), s = w.freeSpot(q.x + exact.sin(an) * r, q.z + exact.cos(an) * r, a.radius); a.x = a.px = s.x; a.z = a.pz = s.z; a.mem.homeX = s.x; a.mem.homeZ = s.z; a.stats.power *= 1 + f.on / 20; a.mem.freeSlots = f.on > 20; }
       if (mate && !mate.downed && f.on > 34) { knockDown(w, mate); say(c, 'manyDown', 0.2); } if (mate?.downed) mate.bleedout = 45;
       if (f.on > 65 && (f.s.drain = (f.s.drain ?? 0) - dt) <= 0) { f.s.drain = 0.7; w.damage(null, p, { amount: p.stats.maxHp * (0.05 + (f.on - 65) * 0.004), flat: true, element: 'shadow', unblockable: true, secondary: true }); }
       if (f.on > 105 && !p.downed) knockDown(w, p); if (p.downed) f.s.end = 0; return false;

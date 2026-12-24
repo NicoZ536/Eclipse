@@ -1,5 +1,5 @@
 /** Ereignisse der Wüste am Leuchtturm, Teil 1: Jedes spielt mit dem Turmlicht, mit seinem Schatten oder mit der Hitze. Teil 2 in ./light2. */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import { GROUND } from '../../contracts/ids';
 import type { Actor, Interactable, Zone } from '../../contracts/sim';
 import { TAU, dist, wrapAngle } from '../../core/math';
@@ -16,11 +16,11 @@ import { banish, blessing, centerpiece, depthOf, everyone, finish, foesLeft, fx,
 export const IN: ['lightsands'] = ['lightsands'];
 
 // ---------------------------------------------------------------- Handwerkszeug beider Teile
-/** Richtung der Ereignisbühne, von der Raummitte aus */ export const toward = (s: Stage, x: RoomCtx) => Math.atan2(s.x - x.room.x, s.z - x.room.z);
+/** Richtung der Ereignisbühne, von der Raummitte aus */ export const toward = (s: Stage, x: RoomCtx) => exact.atan2(s.x - x.room.x, s.z - x.room.z);
 /** Liegt zwischen diesem Punkt und dem Turm keine Wand so nah, dass sie ihn beschattet? */
-function open(x: RoomCtx, q: { x: number; z: number }): boolean { const t = towerOf(x.plan), a = Math.atan2(t.x - q.x, t.z - q.z); for (let k = 0; k <= WALL_SHADE + 1; k += 0.5) if (!x.c.open(q.x + Math.sin(a) * k, q.z + Math.cos(a) * k)) return false; return true; }
+function open(x: RoomCtx, q: { x: number; z: number }): boolean { const t = towerOf(x.plan), a = exact.atan2(t.x - q.x, t.z - q.z); for (let k = 0; k <= WALL_SHADE + 1; k += 0.5) if (!x.c.open(q.x + exact.sin(a) * k, q.z + exact.cos(a) * k)) return false; return true; }
 /** Steht `q` vom Turm aus hinter diesem Brocken? */
-function behind(x: RoomCtx, q: { x: number; z: number }, b: { x: number; z: number; r: number }): boolean { const t = towerOf(x.plan), a = Math.atan2(b.x - t.x, b.z - t.z), dx = q.x - b.x, dz = q.z - b.z; return dx * Math.sin(a) + dz * Math.cos(a) > -b.r && Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < b.r + 0.8; }
+function behind(x: RoomCtx, q: { x: number; z: number }, b: { x: number; z: number; r: number }): boolean { const t = towerOf(x.plan), a = exact.atan2(b.x - t.x, b.z - t.z), dx = q.x - b.x, dz = q.z - b.z; return dx * exact.sin(a) + dz * exact.cos(a) > -b.r && Math.abs(dx * exact.cos(a) - dz * exact.sin(a)) < b.r + 0.8; }
 /** Bühne in Richtung `ang`, auf die das Turmlicht sicher fällt: die nächste passende Stelle, notfalls die Raummitte. */
 export function sunAt(x: RoomCtx, ang: number, d = 3.4, stone?: { x: number; z: number; r: number }): Stage {
   if (stone) { for (const k of [1, 1.6, 2.2, 0.5]) for (const off of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.2, -2.2, 3.1]) { const q = x.at(ang + off, d * k); if (!behind(x, q, stone) && open(x, q) && x.c.clear(q.x, q.z, 1.2, { lane: true })) return q; } }
@@ -53,7 +53,7 @@ function relay(w: World, i: Interactable, l: Interactable[], show: boolean): num
   let r = l[0] ? bounce(w, l[0]) : null, n = 0;
   for (let k = 0; r && k < l.length; k++) {
     const to = l[k + 1] ?? i, hit = strikes(r, to.x, to.z, 0.6, 0.5), far = hit ? dist(r.x, r.z, to.x, to.z) : 5;
-    if (show) w.emit({ type: 'fx', fx: 'light_lane', x: r.x, z: r.z, r: hit ? 0.5 : 0.3, element: 'fire', x2: r.x + Math.sin(r.dir) * far, z2: r.z + Math.cos(r.dir) * far });
+    if (show) w.emit({ type: 'fx', fx: 'light_lane', x: r.x, z: r.z, r: hit ? 0.5 : 0.3, element: 'fire', x2: r.x + exact.sin(r.dir) * far, z2: r.z + exact.cos(r.dir) * far });
     if (!hit) break; n++; r = { x: to.x, z: to.z, dir: to.rot };
   }
   return n;
@@ -63,7 +63,7 @@ function preview(w: World, i: Interactable, l: Interactable[], m: Chain, dt: num
   const old = m.rots, aim = (m.aim ??= l.map(() => 0)); m.rots = l.map((q) => q.rot); if (!old) return;
   l.forEach((q, k) => {
     const to = l[k + 1] ?? i, hit = strikes({ x: q.x, z: q.z, dir: q.rot }, to.x, to.z, 0.6, 0.5), turned = old[k] !== q.rot; if (turned) { aim[k] = AIM; if (hit) fx(w, to, 'rune_on', 'fire', 1.2); } if (!(aim[k]! > 0)) return; aim[k]! -= dt; if (!show && !turned) return;
-    const far = hit ? dist(q.x, q.z, to.x, to.z) : 5; w.emit({ type: 'fx', fx: 'light_lane', x: q.x, z: q.z, r: hit ? 0.5 : 0.3, element: 'fire', x2: q.x + Math.sin(q.rot) * far, z2: q.z + Math.cos(q.rot) * far });
+    const far = hit ? dist(q.x, q.z, to.x, to.z) : 5; w.emit({ type: 'fx', fx: 'light_lane', x: q.x, z: q.z, r: hit ? 0.5 : 0.3, element: 'fire', x2: q.x + exact.sin(q.rot) * far, z2: q.z + exact.cos(q.rot) * far });
   });
 }
 const mirrorDeals = ({ w, i }: Ctx): Deal[] => fresh([
@@ -77,7 +77,7 @@ addEvent({
   keep: { /* die Spiegel stehen drüben wieder wie am Anfang */ },
   place(s, x) {
     s.paint(2.6, GROUND.slab, 0.5); centerpiece(s, 'altar'); s.thing('event', 0, 0, { prompt: 'Die Gruft untersuchen', hold: 0.4, radius: 1.1, data: { event: 'light_mirrors' } }); s.put('brass_lamp', -1.7, -0.6, 0, { light: false }); s.put('brass_lamp', 1.7, -0.6, 0, { light: false });
-    const a = toward(s, x), at = [sunAt(x, a + 2.1, 3.3), x.at(a - 2.1, 3.3), x.at(a + 0.95, 3.3)]; at.forEach((q, k) => { const to = at[k + 1] ?? s, right = Math.atan2(to.x - q.x, to.z - q.z), off = s.rng.int(2, 6); x.c.thing('stand_mirror', q.x, q.z, { rot: wrapAngle(right - off * MIRROR_STEP), prompt: `${NTH[k]} Spiegel drehen`, hold: 0.3, radius: 0.8, roomId: x.room.id, data: { of: 'light_mirrors', k } }); });
+    const a = toward(s, x), at = [sunAt(x, a + 2.1, 3.3), x.at(a - 2.1, 3.3), x.at(a + 0.95, 3.3)]; at.forEach((q, k) => { const to = at[k + 1] ?? s, right = exact.atan2(to.x - q.x, to.z - q.z), off = s.rng.int(2, 6); x.c.thing('stand_mirror', q.x, q.z, { rot: wrapAngle(right - off * MIRROR_STEP), prompt: `${NTH[k]} Spiegel drehen`, hold: 0.3, radius: 0.8, roomId: x.room.id, data: { of: 'light_mirrors', k } }); });
     lever(s, 2.7, 0.9, at[0]!);
   },
   canUse: (_w, i) => i.state === 0,
@@ -113,7 +113,7 @@ addEvent({
     if (m.lit <= m.at + 1 && near(w, next, 1.9).length) { m.lit = m.at + 2; m.lights.push(lampLight(w, next, SAFE)); fx(w, next, 'bowl_lit', 'fire', 2); const n = w.players.length; m.foes = foesLeft(w, m.foes); m.foes.push(...stalk(w, next, 'sand_jackal', Math.min(4, m.at < 0 ? Math.ceil(n / 2) : 1 + Math.ceil(n / 2)), 7, i.roomId)); }
     const home = m.at < 0 ? null : route[m.at]!, safe = [home, m.lit > m.at + 1 ? next : null].some((q) => q && dist(q.x, q.z, i.x, i.z) < SAFE), foe = foesLeft(w, m.foes).some((id) => { const f = w.actor(id)!; return dist(f.x, f.z, i.x, i.z) < 2.4; });
     if (foe && !safe) { if ((m.fear += dt) > NERVE) { m.fear = 0; m.lit = m.at + 1; putOut(m.lights[m.at + 1]); m.lights.length = m.at + 1; const q = home ?? next; if (home) { i.x = q.x; i.z = q.z; } tell(w, 'Er hat Angst bekommen und ist umgekehrt. Vertreibt die Schakale und zündet die Lampe noch einmal an!', 'bad'); } return; } m.fear = Math.max(0, m.fear - dt);
-    i.progress = Math.min(0.99, Math.max(0.01, (m.at + 1) / LEGS)); if (m.lit <= m.at + 1) return; const d = dist(i.x, i.z, next.x, next.z); if (d > 0.9) { const v = PACE * dt; i.x += ((next.x - i.x) / d) * v; i.z += ((next.z - i.z) / d) * v; i.rot = Math.atan2(next.x - i.x, next.z - i.z); return; }
+    i.progress = Math.min(0.99, Math.max(0.01, (m.at + 1) / LEGS)); if (m.lit <= m.at + 1) return; const d = dist(i.x, i.z, next.x, next.z); if (d > 0.9) { const v = PACE * dt; i.x += ((next.x - i.x) / d) * v; i.z += ((next.z - i.z) / d) * v; i.rot = exact.atan2(next.x - i.x, next.z - i.z); return; }
     if (++m.at < LEGS - 1) { tell(w, `Noch ${LEGS - 1 - m.at === 1 ? 'eine Lampe' : `${LEGS - 1 - m.at} Lampen`}!`); return; }
     i.state = 2; i.progress = 0; fx(w, i, 'soul_release', 'spirit', 4); storyAll(w, 'event_light_caravan'); healOrb(w, i.x, i.z, 0.2); everyone(w, (p) => { giveXp(w, p.id, 60); w.toast(p.id, 'Der Karawanenführer sagt: „Von hier sehe ich den Turm. Wir sind da!“', 'epic'); blessing(w, p, { title: 'Dank der Karawane' }); });
   },

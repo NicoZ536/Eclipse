@@ -1,5 +1,5 @@
 /** Werkzeug der ersten Mission: Zustand, Orte in Straßenmaßen, Gegner, Zurufe und Sperren. Die Schritte stehen in steps.ts. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Actor, PrologState } from '../../../contracts/sim';
 import type { World } from '../../World';
 import type { TalkLine } from '../../../data/story/types';
@@ -40,7 +40,7 @@ export function spawn(c: Ctx, id: FoeId, u: number, v: number, o: { calm?: boole
   const { w, f } = c, d = FOES[id], q = at(u, v), k = ease(f.tries[f.s.id] ?? 0), a = w.spawnEnemy(d.def, q.x, q.z, { level: 1, look: o.calm ? 'none' : 'emerge' });
   a.name = d.name; a.scale *= d.scale ?? 1; a.radius *= Math.sqrt(d.scale ?? 1); a.stats.maxHp = Math.round(d.hp * k * (o.k ?? 1)); a.hp = a.stats.maxHp; a.stats.power = d.power * (0.5 + k / 2);
   if (d.poise) a.maxPoise = a.poise = d.poise; if (d.speed) a.stats.moveSpeed = d.speed; if (d.brain) a.mem.brain = d.brain; a.mem.alert = !o.calm; a.mem.homeX = a.x; a.mem.homeZ = a.z; a.mem.prolog = id;
-  a.facing = a.pf = Math.atan2(c.p.x - a.x, c.p.z - a.z); f.foes.push(a.id); return a;
+  a.facing = a.pf = exact.atan2(c.p.x - a.x, c.p.z - a.z); f.foes.push(a.id); return a;
 }
 export const alive = (c: Ctx): Actor[] => c.f.foes.map((id) => c.w.actor(id)).filter((a): a is Actor => !!a && !a.dead);
 export const wake = (c: Ctx) => { for (const a of alive(c)) a.mem.alert = true; };
@@ -52,7 +52,7 @@ export function clearFoes(c: Ctx) {
 /** Niemand läuft einem versprengten Gegner hinterher: Nach langer Stille kommen Ferne näher. */
 export function fetchStrays(c: Ctx, still = true) {
   const { w, f, p, dt } = c, list = alive(c); if (!list.length) { f.quiet = 0; return; } const sum = list.reduce((n, a) => n + a.hp, 0) + p.hp; f.quiet = Math.abs(sum - f.hpSum) > 0.01 ? 0 : f.quiet + dt; f.hpSum = sum;
-  if (!still || f.quiet < 14) return; f.quiet = 6; for (const a of list) if (dist(a.x, a.z, p.x, p.z) > 5) { const an = Math.atan2(a.x - p.x, a.z - p.z), q = w.freeSpot(p.x + Math.sin(an) * 4.5, p.z + Math.cos(an) * 4.5, a.radius, p); moveTo(w, a, q, 'portal_pull'); a.mem.alert = true; }
+  if (!still || f.quiet < 14) return; f.quiet = 6; for (const a of list) if (dist(a.x, a.z, p.x, p.z) > 5) { const an = exact.atan2(a.x - p.x, a.z - p.z), q = w.freeSpot(p.x + exact.sin(an) * 4.5, p.z + exact.cos(an) * 4.5, a.radius, p); moveTo(w, a, q, 'portal_pull'); a.mem.alert = true; }
 }
 
 // ---------------------------------------------------------------- Worte

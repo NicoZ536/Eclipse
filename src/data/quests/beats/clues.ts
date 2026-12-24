@@ -1,7 +1,7 @@
 /**
  * Hinweise: Mehrere gleiche Dinge, nur eines ist echt. Zum echten führt eine Spur am Boden, das sieht man sofort. Ein falsches zerfällt, und Gegner kommen.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Interactable } from '../../../contracts/sim';
 import { TAU } from '../../../core/math';
 import { beatThing, spots, trail } from '../../../sim/world/quests/beatmap';
@@ -19,7 +19,7 @@ addBeat('clues', {
     const s = p.s, gate = p.entry, side = s.rng.chance(0.5) ? 1 : -1, mid = { x: (gate.x + s.x) / 2 + (s.z - gate.z) * 0.18 * side, z: (gate.z + s.z) / 2 - (s.x - gate.x) * 0.18 * side }; trail(p, [gate, mid, s.w(0, 1.5)], 'steps');
   },
   start(w, b) {
-    if (b.quarry) { const a = w.actor(b.quarry); if (!a) return; b.mem.ids = [1, 2].map((k) => { const an = a.facing + (k * TAU) / 3, p = w.freeSpot(a.x + Math.sin(an) * 4, a.z + Math.cos(an) * 4, a.radius), o = spawnNamed(w, a.mem.named, p.x, p.z, b.room.id, { share: 0.06 }); o.stats.power *= 0.4; o.mem.alert = true; return o.id; }); say(w, 'Trugbilder! Nur einer ist echt, die anderen vergehen schnell.', 'bad'); return; }
+    if (b.quarry) { const a = w.actor(b.quarry); if (!a) return; b.mem.ids = [1, 2].map((k) => { const an = a.facing + (k * TAU) / 3, p = w.freeSpot(a.x + exact.sin(an) * 4, a.z + exact.cos(an) * 4, a.radius), o = spawnNamed(w, a.mem.named, p.x, p.z, b.room.id, { share: 0.06 }); o.stats.power *= 0.4; o.mem.alert = true; return o.id; }); say(w, 'Trugbilder! Nur einer ist echt, die anderen vergehen schnell.', 'bad'); return; }
     battle(w, b, troops(w, b, 0.8, 0.75), { kind: 'guard' });
     for (const i of thingsOf(w, b, 'decoy')) if (b.step & (1 << i.data.k)) i.state = 2; // nach dem Umzug: Zerfallenes bleibt zerfallen
   },

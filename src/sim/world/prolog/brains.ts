@@ -1,5 +1,5 @@
 /** Hirne der Gegner, die auf der alten Straße je eine Sache zeigen. Gewählt über `mem.brain`. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import { Brains } from '../../registry';
 import { approach, begin, orbit, ready, requestSlot, use, type Ctx } from '../../ai/tactics';
 
@@ -30,4 +30,4 @@ brain('prolog_chief', (c) => {
   if (c.gap < 2.6 && use(c, 'pl_sweep', [0.9, 1.5])) return; close(c, 1.1);
 });
 // Zum Schluss: Das Licht kommt, und alle bleiben stehen.
-Brains.add('prolog_still', (_w, a) => { a.intent.face = Math.atan2(-1, -1); });
+Brains.add('prolog_still', (_w, a) => { a.intent.face = exact.atan2(-1, -1); });

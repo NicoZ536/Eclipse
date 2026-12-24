@@ -1,5 +1,5 @@
 /** Frostkrone: Szenen am Pass – Reisende, Holzplatz, Eis – und die drei großen Räume (Auffahrt, Kinderzimmer, Schlittenhof). */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, type MapCanvas } from '../canvas';
@@ -15,7 +15,7 @@ const near = (x: RoomCtx, a: number, gap: number) => x.exits.some((e) => Math.ab
 // ------------------------------------------------------------ Reisende
 /** Reisezug: Wer es nicht mehr bis zur Burg geschafft hat, steht noch in der Reihe und blickt zum Tor. */
 export const procession = (x: RoomCtx) => {
-  const b = x.plan.boss, to = Math.atan2(b.x - x.room.x, b.z - x.room.z);
+  const b = x.plan.boss, to = exact.atan2(b.x - x.room.x, b.z - x.room.z);
   field(x, to, 2.7, 2.6, 0.58, 0.4, (s, lx, lz, i) => { if (s.rng.chance(0.38)) return; const k = s.rng.weighted<PropKind>([{ w: 9, v: 'frozen_traveler' }, { w: 3, v: 'snow_drift' }, { w: 1.4, v: 'crate' }, { w: 1, v: 'lantern' }]); s.put(k, lx, lz, s.rng.range(-0.22, 0.22), { scale: k === 'frozen_traveler' ? s.rng.range(0.9, 1.08) : 0.9, variant: i & 3 }); });
 };
 /** Liegen gebliebener Wagen, die Familie hat sich dahinter zusammengedrängt */
@@ -88,10 +88,10 @@ export function yardDress(x: RoomCtx) {
   const { c, room } = x, r = room.r, back = yardAxis(x), f = x.at(back, r + 1.3); if (!f.put('frozen_fountain', 0, 0, 0, { scale: 1.25, tall: true })) x.at(back, r - 0.4).put('frozen_fountain', 0, 0, 0, { inSolid: true, onLane: true, tall: true }); for (const k of [-1, 1]) f.put('ice_spire', k * 3.4, 0.6, k * 0.3, { scale: 1.5 });
   // Der leere Schlitten steht vorgefahren am Rand, Decke und Laterne daneben
   const free = Array.from({ length: 30 }, (_, i) => FRONT + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU) / 30).filter((a) => !near(x, a, 0.42)), bowl = (a: number) => Math.min(...c.interactables.filter((i) => i.data.arena).map((i) => { const p = around(room, a, r - 2); return dist(i.x, i.z, p.x, p.z); }));
-  const seat = [...free].filter((a) => Math.abs(wrapAngle(a - back)) > 0.8).sort((a, b) => bowl(b) - bowl(a) + (Math.cos(b - BACK) - Math.cos(a - BACK)) * 2)[0] ?? FRONT, s = x.at(seat, r - 2.1);
+  const seat = [...free].filter((a) => Math.abs(wrapAngle(a - back)) > 0.8).sort((a, b) => bowl(b) - bowl(a) + (exact.cos(b - BACK) - exact.cos(a - BACK)) * 2)[0] ?? FRONT, s = x.at(seat, r - 2.1);
   s.put('sledge', 0, 0, 1.35, { scale: 1.3, tall: true }); s.put('lantern', 2.5, -0.4, 0, { tall: true }); s.put('firewood', -2.8, -0.5, 0.2);
   // Gesinde und Wachen haben sich zum Empfang aufgestellt
-  x.rim(30, r - 0.6, (t, i, a) => { if (Math.abs(wrapAngle(a - seat)) < 0.28 || Math.abs(wrapAngle(a - back)) < 0.42) return; const hind = Math.cos(a - BACK) > 0.1; row(t, hind ? ['banner', 'frozen_traveler', 'pillar', 'frozen_traveler'] : ['snow_drift', 'frozen_traveler', null, 'snow_drift', 'urn'], i, 1); }, 0.36);
+  x.rim(30, r - 0.6, (t, i, a) => { if (Math.abs(wrapAngle(a - seat)) < 0.28 || Math.abs(wrapAngle(a - back)) < 0.42) return; const hind = exact.cos(a - BACK) > 0.1; row(t, hind ? ['banner', 'frozen_traveler', 'pillar', 'frozen_traveler'] : ['snow_drift', 'frozen_traveler', null, 'snow_drift', 'urn'], i, 1); }, 0.36);
 }
 
 // ------------------------------------------------------------ Boden
@@ -115,7 +115,7 @@ export function snowfall(c: MapCanvas, p: Plan) {
 export function tarns(c: MapCanvas, p: Plan, carve: (at: { x: number; z: number }, r: number) => boolean, most = 5) {
   const list: GenLink[] = c.rng.shuffle(p.links.filter((l) => l.kind !== 'secret' && l.trail.length > 8)); let n = 0;
   for (const l of list) {
-    if (n >= most) return; const i = l.trail.length >> 1, q = l.trail[i]!, a = l.trail[i - 1]!, b = l.trail[i + 1]!, h = Math.atan2(b.x - a.x, b.z - a.z), side = c.rng.chance(0.5) ? 1 : -1, r = c.rng.range(3.2, 4.4), at = around(q, h + (side * Math.PI) / 2, r + 2);
+    if (n >= most) return; const i = l.trail.length >> 1, q = l.trail[i]!, a = l.trail[i - 1]!, b = l.trail[i + 1]!, h = exact.atan2(b.x - a.x, b.z - a.z), side = c.rng.chance(0.5) ? 1 : -1, r = c.rng.range(3.2, 4.4), at = around(q, h + (side * Math.PI) / 2, r + 2);
     if (p.rooms.some((o) => dist(o.x, o.z, at.x, at.z) < o.r + r + 6) || p.links.some((o) => o !== l && o.pts.some((e) => dist(e.x, e.z, at.x, at.z) < r + 6)) || c.fill[c.idx(at.x, at.z)] === SOLID.void) continue; if (carve(at, r)) n++;
   }
 }

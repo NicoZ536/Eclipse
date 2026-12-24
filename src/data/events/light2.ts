@@ -1,5 +1,5 @@
 /** Ereignisse der Wüste am Leuchtturm, Teil 2: Hohlweg, Standbild, Kasimirs Vorräte, Kettenrest und Nesrins Steg. */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import { GROUND, type EnemyId } from '../../contracts/ids';
 import type { Actor, Interactable } from '../../contracts/sim';
 import { TAU, dist } from '../../core/math';
@@ -13,7 +13,7 @@ import { IN, fresh, lampLight, lever, middle, near, sunny, tell, toward, towerLi
 import { bleed, blessing, centerpiece, depthOf, everyone, finish, fx, memo, offer, scaled, settle, spent, stalk, type Ctx, type Deal } from './kit';
 
 /** Lenkt den Strahl neben das Ereignis, damit es dort `hold` Sekunden dunkel bleibt */
-function lookAway(w: World, at: { x: number; z: number }, side: number, hold: number) { const b = w.state.run.beam; if (!b) return; const a = Math.atan2(at.x - b.x, at.z - b.z) + side * 0.6; aimBeam(w, b.x + Math.sin(a) * 40, b.z + Math.cos(a) * 40, { hold }); }
+function lookAway(w: World, at: { x: number; z: number }, side: number, hold: number) { const b = w.state.run.beam; if (!b) return; const a = exact.atan2(at.x - b.x, at.z - b.z) + side * 0.6; aimBeam(w, b.x + exact.sin(a) * 40, b.z + exact.cos(a) * 40, { hold }); }
 
 // ---------------------------------------------------------------- Der Hohlweg: Ölkrüge durch den Strahl tragen
 const GRAB = 1.2, SPILL = 0.08, WATCH = { rest: 4.2, hold: 2.2 };
@@ -22,7 +22,7 @@ interface Gorge { jars?: Jar[]; next?: number; side?: number; told?: boolean }
 const jarsNeeded = (n: number) => Math.min(4, 1 + n);
 const gorgeDeals = ({ w, i }: Ctx): Deal[] => fresh([
   { id: 'carry', label: 'Das Öl zur Lampe tragen', tone: 'fire', desc: `Bringt ${jarsNeeded(w.players.length)} Ölkrüge vom anderen Ende hierher. Trifft euch das Turmlicht, brennt der Krug. Schlagen und Ausweichen zerbricht ihn. Wartet hinter den hohen Steinen. Lohn: ein Segen für jeden.`, run: () => {
-    i.state = 1; i.prompt = ''; const from = i.data.from as [number, number], jars = Array.from({ length: jarsNeeded(w.players.length) }, (_, k): Jar => { const a = (k / 4) * TAU, x = from[0] + Math.sin(a) * 0.8, z = from[1] + Math.cos(a) * 0.8; return { id: w.addInteractable({ kind: 'breakable', x, z, rot: a, radius: 0.4, state: 0, prompt: '', hold: 0, roomId: i.roomId, data: { look: 'urn', of: 'light_gorge' } }).id, x, z }; });
+    i.state = 1; i.prompt = ''; const from = i.data.from as [number, number], jars = Array.from({ length: jarsNeeded(w.players.length) }, (_, k): Jar => { const a = (k / 4) * TAU, x = from[0] + exact.sin(a) * 0.8, z = from[1] + exact.cos(a) * 0.8; return { id: w.addInteractable({ kind: 'breakable', x, z, rot: a, radius: 0.4, state: 0, prompt: '', hold: 0, roomId: i.roomId, data: { look: 'urn', of: 'light_gorge' } }).id, x, z }; });
     Object.assign(memo<Gorge>(w, i), { jars, next: WATCH.rest, side: 1, told: false }); tell(w, 'Geht zu den Krügen, dann nehmt ihr je einen mit.');
   } },
   { id: 'glass', label: 'Das Glas der Lampe mitnehmen', desc: `Jeder von euch erhält ${scaled(w, 5)} Sonnenglas. Die Lampe bleibt für immer aus.`, run: () => { i.state = 2; i.prompt = ''; dropForAll(w, 'sunglass', 5, i.x, i.z); storyAll(w, 'event_light_gorge'); tell(w, 'Ihr habt das Glas ausgebaut. Der Hohlweg bleibt dunkel.', 'info'); } },
@@ -45,7 +45,7 @@ addEvent({
       if (o.state === 2) { lose(j); tell(w, 'Der Krug ist zerbrochen. Holt einen neuen!', 'bad'); continue; }
       if (j.by === undefined) { const by = near(w, o, GRAB).find((a) => !held(a)); if (by) { j.by = by.id; w.toast(by.id, 'Du trägst einen Krug. Bring ihn zur großen Lampe!', 'info'); } continue; }
       const a = w.actor(j.by); if (!w.isAlive(a) || a.away || a.mem.absent) { o.state = 2; lose(j); continue; }
-      o.x = a.x - Math.sin(a.facing) * 0.7; o.z = a.z - Math.cos(a.facing) * 0.7; w.status(a, 'slow', 0.25);
+      o.x = a.x - exact.sin(a.facing) * 0.7; o.z = a.z - exact.cos(a.facing) * 0.7; w.status(a, 'slow', 0.25);
       if (isLit(w, a.x, a.z, 'heroes')) { o.state = 2; lose(j); fx(w, a, 'oil_flare', 'fire', 2); bleed(w, a, SPILL); w.toast(a.id, 'Das Öl hat im Turmlicht gebrannt! Holt einen neuen Krug und wartet im Schatten.', 'bad'); continue; }
       if (dist(a.x, a.z, i.x, i.z) < 2.4) { j.done = true; j.by = undefined; o.state = 2; o.x = i.x; o.z = i.z; fx(w, i, 'bowl_lit', 'fire', 1.6); const left = m.jars.filter((q) => !q.done).length; if (left) tell(w, left === 1 ? 'Noch ein Krug!' : `Noch ${left} Krüge!`, 'good'); }
     }

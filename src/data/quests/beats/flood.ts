@@ -2,7 +2,7 @@
  * Flut (Versunkenes Heiligtum): Alle paar Sekunden steigt das Wasser im ganzen Raum. Trocken bleibt man nur auf den hellen Podesten; Gegner, die unten stehen, reißt es mit.
  * So entscheidet nicht nur das Zuschlagen, sondern wer wo steht. Bei der Jagd stellt der Ablauf keine Wellen, nur das Wasser.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import { dist } from '../../../core/math';
 import type { World } from '../../../sim/World';
 import { giveOrder, clearOrder } from '../../../sim/ai/orders';
@@ -40,7 +40,7 @@ function rise(w: World, b: Beat) {
 function flood(w: World, b: Beat) {
   const dry = thingsOf(w, b, 'dry'), r = b.room, up = (a: { x: number; z: number }) => dry.some((i) => dist(i.x, i.z, a.x, a.z) <= DRY + 0.3); fx(w, r, 'flood_burst', 'ice', r.r); w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.8 });
   for (const a of w.query(r.x, r.z, r.r + 3)) {
-    if (a.dead || a.downed || up(a) || (a.kind !== 'player' && a.kind !== 'companion' && a.team !== 'foes')) continue; const out = Math.atan2(a.x - r.x, a.z - r.z), k = a.team === 'foes' ? (a.id === b.quarry || a.boss ? PREY : FOE) : HERO;
+    if (a.dead || a.downed || up(a) || (a.kind !== 'player' && a.kind !== 'companion' && a.team !== 'foes')) continue; const out = exact.atan2(a.x - r.x, a.z - r.z), k = a.team === 'foes' ? (a.id === b.quarry || a.boss ? PREY : FOE) : HERO;
     w.damage(null, a, { amount: a.stats.maxHp * k, flat: true, element: 'ice', canCrit: false, secondary: true, status: [{ id: 'wet', dur: 6 }] }); if (!a.dead) w.push(a, out, a.id === b.quarry ? 0.6 : 2);
   }
 }

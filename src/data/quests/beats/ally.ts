@@ -2,7 +2,7 @@
  * Verbündeter: Jemand kämpft dort schon gegen eine Übermacht. Kommt ihr rechtzeitig, kämpft er bis zum Ende des Auftrags mit. Fällt er, helft ihr ihm nach dem Kampf auf;
  * scheitern kann daran nichts.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { World } from '../../../sim/World';
 import { Summons, reg } from '../../../sim/registry';
 import { addBeat, endBeat, targetOf, type Beat } from '../../../sim/world/quests/beats';
@@ -30,7 +30,7 @@ addBeat('ally', {
   },
   /** Er bleibt bis zum Ende dabei. Stürzt er später, ist er nach dem Kampf wieder da. */
   after(w, b, dt) {
-    if (!b.mem.id || w.state.run.quest?.complete || tend(w, b, dt)) return; b.mem.wait = (b.mem.wait ?? 12) - dt; if (b.mem.wait > 0) return; const p = w.players.find((o) => w.isAlive(o)); if (!p || w.nearest(p.x, p.z, 14, (o) => o.team === 'foes' && !!o.mem.alert)) return; b.mem.wait = undefined; const at = w.freeSpot(p.x - Math.sin(p.facing) * 2, p.z - Math.cos(p.facing) * 2, 0.5, p); call(w, b, at.x, at.z, 0.6);
+    if (!b.mem.id || w.state.run.quest?.complete || tend(w, b, dt)) return; b.mem.wait = (b.mem.wait ?? 12) - dt; if (b.mem.wait > 0) return; const p = w.players.find((o) => w.isAlive(o)); if (!p || w.nearest(p.x, p.z, 14, (o) => o.team === 'foes' && !!o.mem.alert)) return; b.mem.wait = undefined; const at = w.freeSpot(p.x - exact.sin(p.facing) * 2, p.z - exact.cos(p.facing) * 2, 0.5, p); call(w, b, at.x, at.z, 0.6);
   },
   resume(w, b) { if (b.phase === 'done') { const p = w.players[0]; if (p) { const at = w.freeSpot(p.x + 1.5, p.z, 0.5, p); call(w, b, at.x, at.z); } } },
   aim: (_w, b) => (b.quarry ? null : { text: b.opts.line ?? `Helft: ${nameOf(b)}`, at: b.mem.at ?? b.room }),

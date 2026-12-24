@@ -1,5 +1,5 @@
 /** Feste Körper der Requisiten: Kreise und Kapseln am Boden, abgeleitet aus dem gezeichneten Modell (data/colliders). */
-import { exact as Math } from '../core/exact';
+import { exact } from '../core/exact';
 import type { Interactable, LevelMap, PropPlacement } from '../contracts/sim';
 import { COLLIDERS } from '../data/colliders';
 
@@ -10,7 +10,7 @@ export interface Body { x: number; z: number; dx: number; dz: number; /** 1 / L�
 export function bodiesOf(p: PropPlacement): Body[] {
   if (p.collide <= 0 || p.soft) return []; const forms = COLLIDERS[p.kind], cover = p.collide >= 0.35;
   if (!forms) return [{ x: p.x, z: p.z, dx: 0, dz: 0, q: 0, r: p.collide, cover, prop: p }];
-  const s = Math.sin(p.rot) * p.scale, c = Math.cos(p.rot) * p.scale, n = forms.length;
+  const s = exact.sin(p.rot) * p.scale, c = exact.cos(p.rot) * p.scale, n = forms.length;
   return forms[(((p.body ?? p.variant) % n) + n) % n]!.map((f) => {
     const dx = f.length > 3 ? (f[3]! - f[0]!) * c + (f[4]! - f[1]!) * s : 0, dz = f.length > 3 ? (f[4]! - f[1]!) * c - (f[3]! - f[0]!) * s : 0, l = dx * dx + dz * dz;
     return { x: p.x + f[0]! * c + f[1]! * s, z: p.z + f[1]! * c - f[0]! * s, dx, dz, q: l > 0 ? 1 / l : 0, r: f[2]! * p.scale, cover, prop: p };
@@ -23,7 +23,7 @@ const HEADROOM: Partial<Record<PropPlacement['kind'], number>> = { arch: 1.38, a
 /** Sperre unter dem Scheitel, die nur Riesen aufhält */
 function lintelOf(p: PropPlacement): Body | null {
   const min = HEADROOM[p.kind]; if (!min || p.collide <= 0 || p.soft || p.scale >= min) return null;
-  const half = 1.3 * p.scale, dx = Math.cos(p.rot) * half * 2, dz = -Math.sin(p.rot) * half * 2; return { x: p.x - dx / 2, z: p.z - dz / 2, dx, dz, q: 1 / (dx * dx + dz * dz), r: 0.3 * p.scale, cover: false, prop: p };
+  const half = 1.3 * p.scale, dx = exact.cos(p.rot) * half * 2, dz = -exact.sin(p.rot) * half * 2; return { x: p.x - dx / 2, z: p.z - dz / 2, dx, dz, q: 1 / (dx * dx + dz * dz), r: 0.3 * p.scale, cover: false, prop: p };
 }
 /** Lage des nächsten Punkts auf der Achse, 0..1 */
 export const bodyAt = (b: Body, x: number, z: number) => { const t = ((x - b.x) * b.dx + (z - b.z) * b.dz) * b.q; return t < 0 ? 0 : t > 1 ? 1 : t; };

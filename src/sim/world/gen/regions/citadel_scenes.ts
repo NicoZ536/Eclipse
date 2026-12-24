@@ -2,7 +2,7 @@
  * Werkzeug der Zitadelle: gebrochene Schollen, Wege aus bleichem Palaststein, Risse und Paare.
  * Bodensprache: Stein und Platten sind gebaut (Weg, Platz), Erde und Kruste sind die nackte Scholle, Verderbnis ist ein Riss.
  */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, clamp, dist, lerp, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
@@ -11,7 +11,7 @@ import { Stage, type RoomCtx } from '../stage';
 import { wall } from './shared';
 
 const G = GROUND;
-export const polar = (o: Pt, ang: number, d: number): Pt => ({ x: o.x + Math.sin(ang) * d, z: o.z + Math.cos(ang) * d });
+export const polar = (o: Pt, ang: number, d: number): Pt => ({ x: o.x + exact.sin(ang) * d, z: o.z + exact.cos(ang) * d });
 
 // ------------------------------------------------------------ Formen
 /** Beliebiges Vieleck, gerade scharfe Kanten. */
@@ -28,7 +28,7 @@ export const sdPoly = (v: Pt[]): Sdf => {
 };
 /** Mandelform eines Auges: halbe Länge a, halbe Höhe b, Spitzen auf der lokalen x-Achse. */
 export const lens = (at: Pt, a: number, b: number, rot: number): Sdf => {
-  const R = (a * a + b * b) / (2 * b), off = R - b, c = Math.cos(rot), s = Math.sin(rot);
+  const R = (a * a + b * b) / (2 * b), off = R - b, c = exact.cos(rot), s = exact.sin(rot);
   return (x, z) => { const dx = x - at.x, dz = z - at.z, u = dx * c - dz * s, v = dx * s + dz * c; return Math.max(hypot(u, v - off), hypot(u, v + off)) - R; };
 };
 /** Bruchstück: Vieleck mit ungleich langen Kanten, Eckabstand zwischen lo und hi. */
@@ -67,12 +67,12 @@ export function plaza(x: RoomCtx, rad: number, lx = 0, lz = 0) {
   const p = { x: x.room.x + lx, z: x.room.z + lz }; tone(x, crag(x.c, p, rad * 0.9, rad * 1.16), G.stone, 0.9); tone(x, crag(x.c, p, rad * 0.66, rad * 0.82), G.tile, 0.5);
 }
 /** Bogenstück eines großen Bodenzeichens, mit Lücken */
-export const arc = (at: Pt, rad: number, half: number, gaps: (t: number) => boolean): Sdf => (x, z) => (gaps(Math.atan2(x - at.x, z - at.z)) ? 9 : Math.abs(hypot(x - at.x, z - at.z) - rad) - half);
+export const arc = (at: Pt, rad: number, half: number, gaps: (t: number) => boolean): Sdf => (x, z) => (gaps(exact.atan2(x - at.x, z - at.z)) ? 9 : Math.abs(hypot(x - at.x, z - at.z) - rad) - half);
 /** Schwarze Sonne als Bodensiegel: dunkle Scheibe, ungleich lange Strahlen aus bleichem Stein. */
 export function seal(x: RoomCtx, disc: number, reach: number, n: number) {
   const { c, room: r } = x, len = Array.from({ length: n }, (_, i) => (c.rng.chance(0.14) ? 0.5 : i % 2 ? 0.76 : 1) * c.rng.range(0.9, 1)), off = c.rng.range(0, TAU);
   tone(x, sdCircle(r.x, r.z, reach + 0.6), G.dirt, 0.6);
-  tone(x, (px, pz) => { const t = (wrapAngle(Math.atan2(px - r.x, pz - r.z) - off) / TAU + 1) * n, k = Math.round(t), f = Math.abs(t - k) * 2; return hypot(px - r.x, pz - r.z) - lerp(lerp(disc, reach, len[k % n]!), disc + 0.4, Math.min(1, f * 1.2)); }, G.tile);
+  tone(x, (px, pz) => { const t = (wrapAngle(exact.atan2(px - r.x, pz - r.z) - off) / TAU + 1) * n, k = Math.round(t), f = Math.abs(t - k) * 2; return hypot(px - r.x, pz - r.z) - lerp(lerp(disc, reach, len[k % n]!), disc + 0.4, Math.min(1, f * 1.2)); }, G.tile);
   tone(x, sdCircle(r.x, r.z, disc), G.corrupted);
 }
 /** Riss im Boden: gezackte Linie von Abstand d0 nach d1 */
@@ -92,9 +92,9 @@ export function splits(x: RoomCtx, n: number, depth = 3.2, avoid: number[] = [])
 }
 /** Rückwand hinter dem Raum: Mauerrest mit Lücken, nur auf der Bildrückseite. */
 export function apse(x: RoomCtx, half: number, thick: number, fill: number = SOLID.wall) {
-  const { c, room: r } = x, t = rearmost(x, 0.5) + c.rng.range(-0.12, 0.12); if (Math.cos(t - BACK) < 0.25) return;
+  const { c, room: r } = x, t = rearmost(x, 0.5) + c.rng.range(-0.12, 0.12); if (exact.cos(t - BACK) < 0.25) return;
   c.each(sdCircle(r.x, r.z, r.r * 1.25 + thick), r, r.r * 1.3 + thick + 1, 0, (i, px, pz) => {
-    const a = Math.abs(wrapAngle(Math.atan2(px - r.x, pz - r.z) - t)) / half; if (a >= 1 || !c.solid[i]) return;
+    const a = Math.abs(wrapAngle(exact.atan2(px - r.x, pz - r.z) - t)) / half; if (a >= 1 || !c.solid[i]) return;
     if (hypot(px - r.x, pz - r.z) < r.r * 1.1 + thick * Math.sqrt(1 - a * a) * clamp((0.8 - c.noise(px, pz, 5, 51)) * 3, -0.6, 1.25)) c.fill[i] = fill;
   });
 }
@@ -109,7 +109,7 @@ export function gap(p: Plan, x: number, z: number, skip?: GenRoom): number {
 }
 /** Sichtbare Zugänge (Geheimgänge verraten sich nicht). */
 export function mouths(x: RoomCtx): number[] {
-  const r = x.room; return x.plan.links.filter((l) => l.kind !== 'secret' && (l.a === r || l.b === r)).map((l) => { const pts = l.a === r ? l.pts : [...l.pts].reverse(), q = pts.find((o) => dist(o.x, o.z, r.x, r.z) >= r.r * 0.9) ?? pts[pts.length - 1]!; return Math.atan2(q.x - r.x, q.z - r.z); });
+  const r = x.room; return x.plan.links.filter((l) => l.kind !== 'secret' && (l.a === r || l.b === r)).map((l) => { const pts = l.a === r ? l.pts : [...l.pts].reverse(), q = pts.find((o) => dist(o.x, o.z, r.x, r.z) >= r.r * 0.9) ?? pts[pts.length - 1]!; return exact.atan2(q.x - r.x, q.z - r.z); });
 }
 /** Länge der Augenwinkel der Arena in Raumradien */
 export const EYE = 1.48;
@@ -119,7 +119,7 @@ export function eyeAxis(p: Plan): number {
   for (let i = 0; i < 18; i++) {
     const a = (i / 18) * Math.PI; let s = Infinity;
     for (const k of [0, Math.PI]) { const q = polar(b, a + k, d); s = Math.min(s, gap(p, q.x, q.z, b), q.x - 3, q.z - 3, p.w - 3 - q.x, p.h - 3 - q.z); }
-    s = Math.min(s, 6) + Math.abs(Math.sin(a - BACK)) * 2.5; if (s > bs) { bs = s; best = a; }
+    s = Math.min(s, 6) + Math.abs(exact.sin(a - BACK)) * 2.5; if (s > bs) { bs = s; best = a; }
   }
   return best;
 }
@@ -146,7 +146,7 @@ const TURN = 0.5;
 /** Szenen auf freie Richtungen verteilen, `margin` Meter vor der echten Kante; vorn bleibt die Bühne offen. Seitliche Szenen drehen sich halb zum Betrachter. */
 export function stand(x: RoomCtx, margin: number, ...list: ((s: Stage) => void)[]) {
   let n = 0; for (const f of list) for (let a = x.spot(); ; a = x.spot()) {
-    if (a === undefined || (n && Math.cos(a - BACK) < -0.55)) return; const d = Math.min(wall(x, a - 0.2), wall(x, a), wall(x, a + 0.2)) - margin; if (d < x.room.r * 0.5) continue;
+    if (a === undefined || (n && exact.cos(a - BACK) < -0.55)) return; const d = Math.min(wall(x, a - 0.2), wall(x, a), wall(x, a + 0.2)) - margin; if (d < x.room.r * 0.5) continue;
     const s = x.at(a, d); f(new Stage(s.c, s.rng, s.x, s.z, s.rot + clamp(wrapAngle(BACK + Math.PI - s.rot), -TURN, TURN), s.roomId)); n++; break;
   }
 }
@@ -171,7 +171,7 @@ export const druse = (s: Stage, k = 1.3) => {
 };
 /** Schmückt den Rand: Kristalle hinten, Bruch in Häufchen ringsum, die Mitte bleibt leer. */
 export function fringe(x: RoomCtx, druses = 1, litter = 5, kinds: PropKind[] = ['rubble', 'rock', 'rubble', 'obsidian']) {
-  for (const a of free(x, druses + 2, 0.42, 0.9).slice(0, druses + 2)) if (druses > 0 && Math.cos(a - BACK) > 0.1) { const s = x.at(a + x.rng.range(-0.15, 0.15), wall(x, a) - 1); if (x.c.clear(s.x, s.z, 0.8) && !x.c.props.some((p) => (p.kind === 'rift' || p.kind === 'eclipse_shard') && dist(p.x, p.z, s.x, s.z) < 4)) { druse(s, x.rng.range(1, 1.5)); druses--; } }
+  for (const a of free(x, druses + 2, 0.42, 0.9).slice(0, druses + 2)) if (druses > 0 && exact.cos(a - BACK) > 0.1) { const s = x.at(a + x.rng.range(-0.15, 0.15), wall(x, a) - 1); if (x.c.clear(s.x, s.z, 0.8) && !x.c.props.some((p) => (p.kind === 'rift' || p.kind === 'eclipse_shard') && dist(p.x, p.z, s.x, s.z) < 4)) { druse(s, x.rng.range(1, 1.5)); druses--; } }
   for (let i = 0; i < litter; i++) { const a = x.rng.range(0, TAU); if (x.exits.some((e) => Math.abs(wrapAngle(e - a)) < 0.4)) continue; const s = x.at(a, wall(x, a) - 0.9); s.put(x.rng.pick(kinds), 0, 0, x.rng.range(0, 6), { scale: x.rng.range(0.6, 1) }); s.litter(['rubble', 'bones'], 2, 1.3, 0, 0.4, { collide: 0, scale: x.rng.range(0.4, 0.8) }); }
 }
 /** Vertäuung: ein Kettenpfeiler am Rand, der zweite auf einer Nachbarscholle dahinter */

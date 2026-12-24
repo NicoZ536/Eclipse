@@ -1,5 +1,5 @@
 /** Höhepunkte der Aufträge in den Aschelanden. Die Liste steht in docs/MISSIONEN.md. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Element, PropKind } from '../../../contracts/ids';
 import type { Actor, Interactable } from '../../../contracts/sim';
 import { dist } from '../../../core/math';
@@ -64,7 +64,7 @@ addClimax('ash_signal', { update(w, dt, _t, m) {
   const h = w.mem.hold as { wave: number; won: boolean } | undefined, l = laneOf(w); if (!l || !h || h.wave < 5) return;
   const kin = (m.kin ??= [0, 1, 2, 3].map((k) => { const p = along(l, l.length - 46 - k * 1.6); return w.addInteractable({ kind: 'npc', x: p.x, z: p.z, rot: 0, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc: 'woodcutter', n: k } }).id; })) as number[];
   once(m, 'seen', () => say(w, 'Da unten kommen Leute den Hang herauf! Haltet noch ein bisschen durch.', 'good')); m.s = Math.min(h.won ? l.length - 5 : l.length - 17, (m.s ?? l.length - 46) + dt * (h.won ? 4 : 1.2));
-  kin.forEach((id, k) => { const i = w.state.interactables.find((o) => o.id === id); if (!i) return; const p = along(l, m.s - k * 1.6), n = along(l, m.s - k * 1.6 + 0.6); i.rot = Math.atan2(n.x - p.x, n.z - p.z) || i.rot; i.x = p.x; i.z = p.z; if (h.won && m.s >= l.length - 5) i.state = 1; });
+  kin.forEach((id, k) => { const i = w.state.interactables.find((o) => o.id === id); if (!i) return; const p = along(l, m.s - k * 1.6), n = along(l, m.s - k * 1.6 + 0.6); i.rot = exact.atan2(n.x - p.x, n.z - p.z) || i.rot; i.x = p.x; i.z = p.z; if (h.won && m.s >= l.length - 5) i.state = 1; });
 } });
 addClimax('ash_pay', { mark(w, n) { if (n === 3) say(w, 'Die Lore hat die Sperre durchbrochen. Der Weg zur Endstation ist frei!', 'good'); } });
 addClimax('ash_glaziers', { update: lit('glass_orbs', 5, { gap: 10 }) });
