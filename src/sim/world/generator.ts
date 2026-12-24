@@ -21,7 +21,7 @@ import { withDoor } from './gen/annex';
 import { generateSea } from './gen/sea';
 import { DOORS_READY } from '../../data/doors';
 import { questText } from '../../data/chapters';
-import { beatWays } from './quests/beatmap';
+import { beatWays, questTrails } from './quests/beatmap';
 import { openView, placeMark, planQuest, questSite } from './quests/map';
 
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
@@ -88,7 +88,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   }
   sprinkle(c, plan, ctx, region);
   g.finish(c, plan); if (site) openView(c);
-  finalize(c, plan, g.gate, g.base); if (site) beatWays(spec.quest!, region, c, plan, marks, plan.byKey[site.end] ?? plan.start); c.tone(...g.glow);
+  finalize(c, plan, g.gate, g.base); if (site) questTrails(spec.quest!, c, plan, marks); if (site) beatWays(spec.quest!, region, c, plan, marks, plan.byKey[site.end] ?? plan.start); c.tone(...g.glow);
 
   const s = plan.start, b = plan.boss, first = plan.rooms[s.links[0]!]!;
   return {
