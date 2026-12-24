@@ -1,3 +1,4 @@
+import { EXPEDITION_REGIONS } from '../src/contracts/ids';
 import { describe, expect, it, vi } from 'vitest';
 // core/tip meldet sich beim Laden am Fenster an; hier wird nur reine Logik geprüft.
 vi.hoisted(() => { (globalThis as { addEventListener?: unknown }).addEventListener ??= () => {}; });
@@ -30,7 +31,7 @@ describe('Hauptmenü', () => {
 });
 describe('Spielstände in Worten', () => {
   const p = newProfile(), [a, b, c] = [newCharacter('Mira', 'guardian'), newCharacter('Tor', 'shade'), newCharacter('Nyx', 'arcanist')]; p.characters.push(a, b); p.activeCharacter = a.id; p.story.bosses = { hollow_stag: 'wanderer', fallen_guardian: 'veteran' }; startWorld(p, c); activate(p, c.id);
-  it('nennt den Fortschritt je Spielstand', () => { expect([a, b, c].map((x) => storyLine(p, x))).toEqual(['2\u00a0von\u00a06\u00a0Bossen', '2\u00a0von\u00a06\u00a0Bossen', 'Am Anfang']); });
+  it('nennt den Fortschritt je Spielstand', () => { expect([a, b, c].map((x) => storyLine(p, x))).toEqual([`2\u00a0von\u00a0${EXPEDITION_REGIONS.length}\u00a0Bossen`, `2\u00a0von\u00a0${EXPEDITION_REGIONS.length}\u00a0Bossen`, 'Am Anfang']); });
   it('sagt, wann zuletzt gespielt wurde, und behauptet nichts über ältere Stände', () => { expect(lastPlayed(c, 9e5)).toBe('noch nie'); expect(lastPlayed({ ...a, playTime: 50 }, 9e5)).toBeNull(); expect(lastPlayed({ ...a, playedAt: 6e5 }, 9e5)).toBe('vor 5\u00a0Minuten'); });
   it('warnt beim Löschen genau vor dem, was verloren geht', () => {
     expect(shareLine(p, a)).toContain('mit Tor.'); expect(shareLine(p, c)).toBeNull(); expect(deleteText(p, a)).toMatch(/Zuflucht, Vorräte und Geschichte bleiben, weil Tor sie auch nutzt\./); expect(deleteText(p, c)).toMatch(/Dieser Spielstand wird endgültig gelöscht: Nyx .*dazu Zuflucht, Vorräte und Geschichte\. Deine anderen Spielstände bleiben\.$/);

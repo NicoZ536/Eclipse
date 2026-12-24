@@ -43,6 +43,6 @@ const heard = (...fx: string[]) => [...new Set(fx.map((f) => MORNING_FX[f]?.[0] 
 /** Licht und Tücher klingen überall im Gebiet */ const LIGHT = ['cloth_torn', 'shutter_open', 'cover_closed', 'laid_to_rest', 'shade_falling', 'daylight_pool'];
 /** Eigenheiten einzelner Gegner: was über Zeichen, Schlag und Laut hinaus bereitliegt */
 export const MORNING_OWN: Record<string, string[]> = {
-  veil_walker: heard(...LIGHT, 'cloth_slam', 'veil_torn', 'el_shield_pop'), shutter_guard: heard('shutter_slam', 'shutter_lowered', 'guard_hit'), night_moth: heard('moth_flutter', 'moth_dust'), candle_snuffer: heard('wax_pool', 'shade_falling'), bell_footman: heard('bell_ring'), scarecrow: heard('scarecrow_wakes', 'straw_slam'),
+  veil_walker: heard(...LIGHT, 'cloth_slam', 'veil_torn', 'el_shield_pop', 'foe_shield_on'), shutter_guard: heard('shutter_slam', 'shutter_lowered', 'guard_hit'), night_moth: heard('moth_flutter', 'moth_dust'), candle_snuffer: heard('wax_pool', 'shade_falling'), bell_footman: heard('bell_ring'), scarecrow: heard('scarecrow_wakes', 'straw_slam'),
 };
 export const STEWARD_EXTRA = heard(...LIGHT, 'candle_slam', 'keys_thrown', 'steward_kneels', 'grief_burst', 'wax_drop', 'carpet_run', 'curtain_pull', 'curtain_snap', 'blind_swing', 'bell_ring'), WEAVER_EXTRA = heard(...LIGHT, 'cloth_flap', 'weave_frays', 'thread_lane', 'floor_thread', 'falling_cloth', 'cloth_gust', 'foe_heave', 'sp_throw');

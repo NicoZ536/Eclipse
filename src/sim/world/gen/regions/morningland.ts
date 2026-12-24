@@ -163,6 +163,8 @@ export const morningland: RegionGen = {
     const { c } = s, m = memo.get(c)!; if (!m.lit.has(l)) { m.lit.add(l); const n = wayCloth(c, l); if (n) T.NOOKS[m.nook++ % T.NOOKS.length]!(n); }
     if (m.water[c.idx(s.x, s.z)]) return;
     if (l.kind === 'secret') { if (side > 0 === (i % 2 === 0)) s.put('straw_mat', side * (half + 0.1), 0, 0, { scale: 0.6 }); return; }
+    // vor Sonnenaufgang haben die Diener an jedem Weg Laternen stehen lassen
+    if (i % 5 === 1 && side > 0) s.put('lantern', side * (half + 0.35), 0.6);
     m.ways.get(l)?.dress(s, i, side, side * (half + 0.1));
   },
   finish(c, p) {
