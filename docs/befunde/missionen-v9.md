@@ -173,7 +173,7 @@ Zwei Läufe je Auftrag, vier Klassen im Wechsel. „Mensch“ ist umgerechnet (`
 Gespielt hat der Laufbot über die echte Oberfläche (Portal, Gespräche, Segen, Ergebnis), Bilder und Texte sind angesehen.
 - **iPhone hoch (393×852):** Kapitel 1 ganz, vom ersten Auftrag bis Graumaul und zum Hirsch.
 - **iPhone quer (852×393):** Heiligtum, Etappe 4 ganz bis „Elins Hefte“. **PC (1280×720, Maus):** Zitadelle, letzte Etappe bis „Die Anker der Kette“. Beide nach 25 Minuten beendet, der Boss dieser Kapitel ist im Browser also nicht gespielt.
-- **Zu zweit und zu viert am echten Spielserver** (`e2e/kapitel-gemeinsam.mjs`): mitten im Lauf dazukommen, verlassen, zu viert mit Verbindungsabbruch; auf `woods_flour`, `woods_cutters`, `valtheris_wall`, `sanctum_visit` und `ash_links`.
+- **Zu zweit und zu viert am echten Spielserver** (`e2e/kapitel-gemeinsam.mjs`): mitten im Lauf dazukommen, verlassen, zu viert mit Verbindungsabbruch; auf `woods_flour`, `woods_cutters`, `valtheris_wall`, `sanctum_visit`, `ash_links` und `cit_gate`: 14 von 14 Fällen bestanden. Dazu `e2e/miteinander.mjs` mit vier Browsern (hoch, quer, zwei PC): keine Befunde.
 - Keine Seitenfehler. Verloren gingen nur Läufe mit Startausrüstung auf Level 13 und 23, das ist in diesem Werkzeug so vorgesehen.
 - Klein und offen: Die Meldung „Portal auf …“ liegt auf der Reisekarte kurz über der Beschriftung „Verschlossen“.
 
@@ -184,6 +184,7 @@ Gespielt hat der Laufbot über die echte Oberfläche (Portal, Gespräche, Segen,
 - Rückwege in frühere Gebiete kommen je Kapitel nur einmal.
 - `woods_herbs`, `ash_dark` und `cit_heralds` neu gezeichnet, `valtheris_honey` mit eigener Folge: Sie glichen anderen Aufträgen.
 - Effekte in Höhepunkten, die es nicht gab.
+- Der Prüfbot schlich an Schläfern vorbei, während ihn wache Gegner minutenlang angriffen (`sanctum_shell` bis zu 14 Minuten). Jetzt wehrt er sich nach zehn Sekunden. Die Zeiten oben entstanden davor, einzelne Aufträge mit Schläfern sind also eher etwas kürzer.
 
 ## Offen
 - **Kein Mensch gemessen.** Alle Zeiten sind umgerechnete Bot-Minuten.
