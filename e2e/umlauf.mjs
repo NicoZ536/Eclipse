@@ -9,6 +9,7 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { rmSync, writeFileSync } from 'node:fs';
 import { probe } from './solo/zaehler.mjs';
+import { abbild, unterschied } from './solo/abbild.mjs';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, root = opt('baum', process.cwd()), LAEUFE = +opt('laeufe', '0'), SEK = +opt('sek', '60'), TEMPO = +opt('tempo', '3'), MAL = +opt('mal', '6'), target = opt('json', ''), SHADER = a.includes('--shader'), only = opt('teile', LAEUFE || a.includes('--shader') ? '-' : 'alle').split(',').filter(Boolean), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const cacheDir = `node_modules/.vite-umlauf-${process.pid}`, server = await createServer({ root, configFile: false, server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir, logLevel: 'error' }); await server.listen();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-gpu-compositing', '--js-flags=--expose-gc'] });
@@ -59,7 +60,7 @@ const result = { teile: {}, laeufe: [], errors };
 try {
   await ev(() => window.__app.enterHub()); await hub(); await wait(2500);
   for (const [name, fn] of Object.entries(PARTS)) {
-    if (!only.length || !(only.includes('alle') || only.some((o) => name.startsWith(o)))) continue; const n = name === 'auftrag' ? Math.max(3, MAL >> 1) : MAL; for (let i = 0; i < 3; i++) await fn(); await rest(3); const s = [await count()]; for (let k = 0; k < 2; k++) { for (let i = 0; i < n; i++) await fn(); await rest(3); s.push(await count()); }
+    if (!only.length || !(only.includes('alle') || only.some((o) => name.startsWith(o)))) continue; const n = name === 'auftrag' ? Math.max(3, MAL >> 1) : MAL; for (let i = 0; i < 3; i++) await fn(); await rest(3); const s = [await count()], pic = a.includes('--abbild') ? await abbild(cdp) : null; for (let k = 0; k < 2; k++) { for (let i = 0; i < n; i++) await fn(); await rest(3); s.push(await count()); } if (pic) unterschied(pic, await abbild(cdp));
     const grow = KEYS.map((k) => [k, (s[1][k] - s[0][k]) / n, (s[2][k] - s[1][k]) / n]).filter(([k, x, y]) => Math.min(x, y) * n > (slackOf[k] ?? 0)); result.teile[name] = { s, grow }; console.log(`${name.padEnd(20)} ${grow.length ? grow.map(([k, x, y]) => `${k} +${x.toFixed(1)}/+${y.toFixed(1)}`).join(' · ') : 'nichts'}`);
     if (s[0].lose) for (const [k, v] of Object.entries(s[2].lose).map(([k, v]) => [k, v - (s[0].lose[k] ?? 0)]).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).slice(0, 25)) console.log(`      lose +${v} ${k}`);
     if (grow.some(([k]) => k === 'geometrien')) { const m = new Map(); for (const [l, d] of [[s[1].netze, -1], [s[2].netze, 1]]) for (const [, who] of l) m.set(who, (m.get(who) ?? 0) + d); for (const [who, c] of [...m].filter(([, c]) => c > 0).sort((x, y) => y[1] - x[1]).slice(0, 14)) console.log(`      ${c}× ${who}`); }

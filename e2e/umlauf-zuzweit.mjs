@@ -1,11 +1,12 @@
 /**
  * Bleibt zu zweit etwas liegen? Astra bleibt im Spiel, Boreas kommt und geht: Besuch in der Zuflucht, Einladung mitten in die Mission, Verlassen, abgerissene Leitung, Neuladen, gemeinsames Ende.
- * Nach jedem Umlauf zählt Astras Browser wie in umlauf.mjs. node e2e/umlauf-zuzweit.mjs [--mal 9] [--fertig]
+ * Nach jedem Umlauf zählt Astras Browser wie in umlauf.mjs. node e2e/umlauf-zuzweit.mjs [--mal 9] [--fertig] [--abbild 5: vergleicht den Speicher nach dieser Runde mit dem nach der letzten]
  */
 import { spawnSync } from 'node:child_process';
 import { PASSWORD, buildAll, devices, game, launch, steps, until, wait } from './spielserver.mjs';
 import { probe } from './solo/zaehler.mjs';
-const args = process.argv.slice(2), N = args.includes('--mal') ? +args[args.indexOf('--mal') + 1] : 9, s = steps(1800, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])); await buildAll(args.includes('--fertig')); const g = await game('/'); await g.start(); const browser = await launch(), d = devices(browser, g, '/', null); let code = 0;
+import { abbild, unterschied } from './solo/abbild.mjs';
+const args = process.argv.slice(2), N = args.includes('--mal') ? +args[args.indexOf('--mal') + 1] : 9, s = steps(1800, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])); await buildAll(args.includes('--fertig')); const g = await game('/'); await g.start(); const browser = await launch(), d = devices(browser, g, '/', null); const PIC = args.includes('--abbild') ? +args[args.indexOf('--abbild') + 1] : -1; let code = 0, pic = null;
 const mk = async (name, cls) => { const p = await d.device(name, '', { width: 480, height: 270 }), r = await p.evaluate(([n, w]) => window.__app.account.register(n, w), [name, PASSWORD]); if (!r.ok) throw new Error(r.message); await p.evaluate(([n, k]) => window.__app.createCharacter(n, k), [name, cls]); await until(p, () => window.__app.social.status === 'online'); return p; };
 const hub = (p) => p.evaluate(() => { if (window.__app.screen !== 'game' || window.__app.session?.state.run.phase !== 'hub') window.__app.enterHub(); }), atHub = (p) => until(p, () => window.__app.screen === 'game' && window.__app.session?.state.run.phase === 'hub' && !window.__app.curtain?.up), sees = (p, n) => until(p, (k) => window.__app.social.visitors.length === k, n), many = (p, n) => until(p, (k) => window.__app.screen === 'game' && !window.__app.curtain?.up && window.__app.session?.state.run.phase === 'active' && window.__app.session.state.actors.filter((x) => x.kind === 'player' && !x.dead).length === k, n);
 try {
@@ -21,7 +22,7 @@ try {
     await many(A, 2); await many(B, 2); for (let i = 0; i < 3; i++) { await g.act({ do: 'horde', count: 10 }).catch(() => {}); await wait(3000); }
     if (k % 3 === 1) { await B.evaluate(() => window.__app.line.t.ws.close()); await wait(2500); await until(B, () => window.__app.social.status === 'online'); } if (k % 3 === 2) { await d.visit(B); await until(B, () => window.__app.social.status === 'online'); await drive(B); await many(B, 2); }
     if (k % 2) { await B.evaluate(() => window.__app.abandonRun()); await many(A, 1); await wait(1500); } await g.act({ do: 'end', victory: true }); await until(A, () => window.__app.screen === 'result'); await wait(1500);
-    await B.evaluate(() => { window.__app.social.leaveParty(); window.__app.quitToTitle(); }); await A.evaluate(() => { window.__app.social.leaveParty(); window.__app.returnToHub(); }); await atHub(A); await sees(A, 0); await wait(4000); const c = await count(); rows.push(c); s.ok(`${k}: ${Object.entries(c).map(([x, v]) => `${x} ${v}`).join(' · ')}`);
+    await B.evaluate(() => { window.__app.social.leaveParty(); window.__app.quitToTitle(); }); await A.evaluate(() => { window.__app.social.leaveParty(); window.__app.returnToHub(); }); await atHub(A); await sees(A, 0); await wait(4000); const c = await count(); rows.push(c); if (k === PIC) pic = await abbild(cdp); if (pic && k === N) unterschied(pic, await abbild(cdp)); s.ok(`${k}: ${Object.entries(c).map(([x, v]) => `${x} ${v}`).join(' · ')}`);
   }
   const n = rows.length, mid = rows.slice(Math.floor(n / 3), Math.floor((2 * n) / 3)), end = rows.slice(Math.floor((2 * n) / 3)); console.log('\nWÄCHST:'); for (const x of Object.keys(rows[0])) if (Math.min(...end.map((r) => r[x])) > Math.max(...mid.map((r) => r[x])) + ({ speicherKB: 300, felderKB: 300, dom: 5, warten: 2 }[x] ?? 0)) console.log(`  ${x}: ${rows.map((r) => r[x]).join(' ')}`);
   if (d.errors.length) { console.log('Fehler', d.errors); code = 1; }
