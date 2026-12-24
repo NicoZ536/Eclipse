@@ -10,7 +10,9 @@ import { markRooms, markThing, questOf } from '../src/sim/world/quests';
 import { beatThing, spots } from '../src/sim/world/quests/beatmap';
 import { addBeat, beatAt, endBeat, targetOf } from '../src/sim/world/quests/beats';
 import { run, setupFor, spec } from './helpers';
-import { kindSpec } from './quests.kinds';
+import { generateLevel } from '../src/sim/world/generator';
+import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
+import { PLACES, kindSpec } from './quests.kinds';
 
 /** Kleinster denkbarer Ablauf: ein Schalter, danach ist das Ziel frei */
 addBeat('probe', {
@@ -31,6 +33,13 @@ describe('Abläufe in jeder Auftragsart', () => {
   });
   it('unbekannt, `guard` oder die letzte Stelle beim Halten: Die Auftragsart macht es selbst', () => { expect([0, 1, 2].map((n) => beatAt(start('traces', ['guard', 'gibtsnicht']).w, n))).toEqual([null, null, null]); expect(beatAt(start('hold', ['probe', 'probe', 'probe']).w, 2)).toBeNull(); });
   it('in früheren Versuchen erledigte Ziele brauchen keinen Ablauf mehr', () => { const w = new World({ ...spec('woods', 101), quest: kindSpec('traces', 'woods', 'w_hoefe', { beats: ['probe', 'probe', 'probe'], have: 1 }) }); expect([0, 1].map((n) => beatAt(w, n)!.phase)).toEqual(['done', 'wait']); });
+});
+
+describe('Fußspuren', () => {
+  it.each(PLACES)('%s: führen lückenlos vom Start zu jedem Ziel, nur über begehbaren Boden', (region, site) => { for (const seed of [1, 2, 3]) {
+    const m = generateLevel({ ...spec(region, seed), quest: kindSpec('traces', region, site, { id: 'woods_fog' }) }), seen = flood(walkMask(m, 0.5), m.w, m.spawn.x, m.spawn.z); let at: { x: number; z: number } = m.spawn;
+    for (const n of [0, 1, 2]) { const parts = m.interactables.filter((i) => i.data.role === 'path' && i.data.after === n - 1), goal = m.interactables.find((i) => i.kind === 'quest' && i.data.n === n)!; expect(parts.length, `${seed} ${n}`).toBeGreaterThan(0); for (const p of parts) for (let k = 0; k < p.data.pts.length; k += 2) { const q = { x: p.data.pts[k], z: p.data.pts[k + 1] }; expect(Math.hypot(q.x - at.x, q.z - at.z), `${seed} ${n}`).toBeLessThan(k || p !== parts[0] ? 4 : 6.5); expect(reached(seen, m.w, q.x, q.z, 0.8)).toBe(true); at = q; } expect(Math.hypot(at.x - goal.x, at.z - goal.z)).toBeLessThan(6.5); }
+  } });
 });
 
 describe('Umzug', () => {
