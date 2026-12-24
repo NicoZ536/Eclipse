@@ -32,7 +32,7 @@ addQuest('escort', {
   place(s, mark, n) { putMark(s, { look: 'rune_stone', ...mark, prompt: '' }, n).data.goal = true; s.put('candles', -1.6, 0.6); },
   setup(w) { const m = memo(w); m.leg = 0; },
   update(w, dt) {
-    const q = questOf(w), m = memo(w), l = look(w); if (q.complete || !w.players.length) return;
+    laneOf(w); const q = questOf(w), m = memo(w), l = look(w); if (q.complete || !w.players.length) return;
     if (!m.id) { const s = w.map.spawn, p = w.freeSpot(s.x + Math.sin(s.facing) * 2.4, s.z + Math.cos(s.facing) * 2.4, 0.5, s), a = raiseWard(w, m, l, p.x, p.z); a.mem.walk = walk; }
     while (q.marks[m.leg]?.done) m.leg++;
     const a = tendWard(w, m, l); if (!a) return; if (!a.mem.walk) a.mem.walk = walk; if (a.hp < a.stats.maxHp * 0.45) call(w, m, a, 'Helft mir!');
@@ -75,8 +75,9 @@ function stopAt(w: World, m: Escort, a: Actor, t: { x: number; z: number }) {
 /** Weg von Raum zu Raum, das letzte Stück bis zum Ziel. Kommt er nicht vom Fleck, schließt er zu den Helden auf. */
 function walk(w: World, a: Actor) {
   const m = memo(w), q = questOf(w); if (m.task >= 0 || q.complete) return; const now = w.state.tick / 60, near = w.players.filter((p) => w.isAlive(p) && !p.mem.absent).sort((x, y) => dist(x.x, x.z, a.x, a.z) - dist(y.x, y.z, a.x, a.z))[0];
+  const gap = near ? dist(near.x, near.z, a.x, a.z) : Infinity; m.ahead = gap > 5 && gap < 60 && frontOf(w, a) > 3;
   const foe = w.nearest(a.x, a.z, FEAR, (e) => e.team === 'foes' && !e.dead && !!e.mem.alert); if (foe) { a.intent.face = Math.atan2(foe.x - a.x, foe.z - a.z); if (near && dist(near.x, near.z, a.x, a.z) > 4 && dist(foe.x, foe.z, a.x, a.z) < 5) walkTo(w, a, near.x, near.z, 1, near.id); return; }
-  const gap = near ? dist(near.x, near.z, a.x, a.z) : Infinity; m.ahead = gap > 5 && gap < 60 && frontOf(w, a) > 3; let pace = 1;
+  let pace = 1;
   if (near && m.ahead) { pace = HURRY; if (gap > 26) { const p = w.freeSpot(near.x - Math.sin(near.facing) * 3, near.z - Math.cos(near.facing) * 3, 0.5, near); a.x = a.px = p.x; a.z = a.pz = p.z; a.mem.navUntil = 0; const here = w.room(p.x, p.z); if (here >= 0) m.here = here; } } // außer Sicht holt er die Helden ein, sie müssen nie umkehren
   if (!near || (!m.ahead && gap > NEAR)) { if ((m.alone += 1 / 60) > 5) { m.alone = 0; call(w, m, a, 'Wartet auf mich!', 9, 'surprised'); } return; } m.alone = 0;
   const room = markRooms(w)[m.leg] ?? endRoom(w), here = w.room(a.x, a.z); if (here >= 0) m.here = here; const mark = q.marks[m.leg], inside = inRoom(room, a, 2), hop = inside ? null : nextRoom(w, m.here, [room.id]), t = !hop || hop.id === room.id ? (mark && m.leg < q.need ? mark : room) : hop;
