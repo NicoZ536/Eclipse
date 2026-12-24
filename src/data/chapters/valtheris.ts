@@ -11,7 +11,7 @@ export const valtheris: ChapterDef = {
       story: {
         id: 'valtheris_camp', kind: 'traces', by: 'veyra', name: 'Ein Lager in der Stadt', what: 'Feuerschalen', sites: ['q_valtheris_camp'],
         beats: ['sleepers', 'nest', 'ally'],
-        acts: [{ look: 'brazier', line: 'Schleicht zur ersten Feuerschale', call: 'Die Verlorenen schlafen neben ihren Wagen. Geht langsam, dann wachen sie nicht auf.' }, { look: 'coffin', count: 3, line: 'Zerschlagt die Särge auf der Zollwiese', call: 'Aus drei Särgen steigen immer neue Verlorene!', done: 'Hier kommt keiner mehr heraus.' }, { npc: 'woodcutter', name: 'Der Kundschafter', line: 'Helft dem Kundschafter am Stadttor', call: 'Am Stadttor kämpft einer von uns. Haltet durch, wir kommen!', done: 'Der Kundschafter lebt und kämpft mit euch weiter.' }],
+        acts: [{ call: 'Die Verlorenen schlafen neben ihren Wagen. Geht langsam, sonst wachen sie auf!', line: 'Schleicht zur ersten Feuerschale' }, { look: 'coffin', count: 3, line: 'Zerschlagt die leuchtenden Kerne in den Särgen', call: 'Aus drei Särgen steigen immer neue Verlorene. Zerschlagt die leuchtenden Kerne!', done: 'Hier kommt keiner mehr heraus.' }, { npc: 'woodcutter', name: 'Der Kundschafter', line: 'Helft dem Kundschafter am Stadttor', call: 'Am Stadttor kämpft ein Kundschafter aus dem Hof ganz allein. Helft ihm!', done: 'Der Kundschafter: „Endlich! Ich halte mit euch durch, bis es hell ist.“' }],
         why: 'Kaum kommt ihr aus dem Portal, fallen Verlorene über euch her. Vor der Glut aus Reesas Feuer haben sie Angst. Zündet damit drei Feuerschalen an!',
         mark: { look: 'brazier', prompt: 'Feuerschale anzünden', hold: 1.4, lit: true },
         goal: 'Zündet die Feuerschalen an', found: ['Die erste Feuerschale brennt. Von hier an ist die Straße hell.', 'Die zweite brennt. Jetzt fehlt nur noch die Schale am Stadttor!', 'Alle drei brennen. Die Verlorenen stürmen noch einmal das Lager!'],
@@ -23,7 +23,7 @@ export const valtheris: ChapterDef = {
       story: {
         id: 'valtheris_chronicle', kind: 'salvage', by: 'ysolde', name: 'Die Stadtchronik', what: 'Truhen', sites: ['q_valtheris_chronicle'],
         beats: ['clues', 'sleepers', 'winch'],
-        acts: [{ look: 'book_pile', count: 3, line: 'Sucht den Stapel mit dem Stadtwappen', call: 'Drei Bücherstapel, aber nur einer verdeckt die Truhe. Seht genau hin!', prompt: 'Stapel wegräumen' }, { foe: 'cursed_knight', line: 'Schleicht durch den Lesesaal', call: 'Zwischen den Regalen schlafen tote Ritter. Weckt sie nicht!' }, { look: 'gearwork', line: 'Kurbelt den Bücheraufzug hoch', call: 'Die letzte Truhe hängt unten im Schacht. Dreht an der Kurbel!', prompt: 'Kurbel drehen', done: 'Der Aufzug ist oben. Nehmt die Truhe!' }],
+        acts: [{ prompt: 'Truhe prüfen', line: 'Folgt den Schleifspuren zur echten Truhe', call: 'Hier stehen mehrere Truhen. Schleifspuren am Boden führen zu der schweren mit der Chronik!' }, { line: 'Schleicht durch den Lesesaal', call: 'Im Lesesaal schlafen Verlorene zwischen den Regalen. Geht langsam, wie es sich hier gehört!' }, { line: 'Kurbelt den Bücheraufzug hoch', call: 'Die letzte Truhe steckt unten im Bücheraufzug. Dreht die Kurbel und haltet die Gegner fern!', done: 'Der Aufzug ist oben. Nehmt die Truhe!' }],
         why: 'Niemand im Hof kennt den Weg zum Königstor. In der Stadtchronik ist ein Stadtplan, sagt Ysolde. Ihre drei Truhen stehen in den Archivgassen.',
         mark: { look: 'crate', prompt: 'Truhe hochheben', hold: 0.8 },
         goal: 'Ladet die Truhen auf den Karren', found: ['Die erste Truhe ist auf dem Karren. Obenauf liegt ein Stadtplan!', 'Die zweite Truhe ist auf dem Karren. Die letzte ist im Magazin.', 'Die Chronik ist vollständig. Aber jetzt greifen Verlorene den Karren an!'],
@@ -35,7 +35,7 @@ export const valtheris: ChapterDef = {
       story: {
         id: 'valtheris_wall', kind: 'hunt', by: 'ysolde', name: 'Die Mauerhauptfrau', what: 'Kämpfe', sites: ['q_valtheris_wall'], foe: 'wall_captain',
         beats: ['falling', 'levers', 'duel'],
-        acts: [{ line: 'Weicht den Salven aus', call: 'Sie ruft „Salve!“, und vom ganzen Wehrgang fliegen Pfeile. Bleibt in Bewegung!' }, { look: 'gearwork', count: 2, line: 'Schaltet die Pfeilgeschütze ab', call: 'Am Eckturm schießen zwei alte Geschütze. Legt ihre Hebel um!', prompt: 'Geschütz abschalten', done: 'Die Geschütze stehen still.' }, { line: 'Besiegt die Mauerhauptfrau', call: 'Weiter kann sie nicht zurück. Hier stellt sie sich!' }],
+        acts: [{ line: 'Weicht den Steinen aus', call: 'Ihre Schützen werfen Steine von den Zinnen. Bleibt in Bewegung!' }, { look: 'chain_pillar', count: 3, prompt: 'Zugkette lösen', call: 'An den alten Zugketten hängen Steinlasten. Lockt die Hauptfrau darunter und löst sie aus!' }, { mode: 'fury', call: 'Weiter kann sie nicht zurück! Vor ihrem Rundschlag holt sie lange aus. Weicht dann aus und schlagt zu.' }],
         why: 'Der Weg zum Marktplatz führt an der Stadtmauer entlang. Dort schießen tote Schützen auf jeden, weil ihre Hauptfrau es ihnen noch immer befiehlt.',
         goal: 'Findet die Mauerhauptfrau', found: ['Sie zieht sich über den Wehrgang zurück! Folgt ihr zum Eckturm.', 'Sie ist schwer verletzt und flieht durch die Bresche zur Bastion!'],
         won: 'Die Mauerhauptfrau ist besiegt. Der Weg zum Marktplatz ist frei.',
@@ -46,7 +46,7 @@ export const valtheris: ChapterDef = {
       story: {
         id: 'valtheris_market', kind: 'hold', by: 'veyra', name: 'Ein Portal am Marktplatz', what: 'Kristalle', sites: ['q_valtheris_market'],
         beats: ['clues', 'winch', 'guard'],
-        acts: [{ look: 'crystal_blue', count: 3, line: 'Findet den Kristall, der leuchtet und summt', call: 'Der Glasbläser hat Kristalle nachgemacht. Nur einer ist echt!', prompt: 'Kristall prüfen' }, { look: 'gearwork', line: 'Kurbelt den Kristall aus dem Tresor', call: 'Der Goldschmied hat seinen Kristall im Boden versenkt. Dreht an der Winde!', prompt: 'Winde drehen', done: 'Der Tresor ist oben. Holt den Kristall!' }, null],
+        acts: [{ prompt: 'Kristall prüfen', line: 'Folgt der Spur zum echten Kristall', call: 'Der Glasbläser hat Kristalle nachgemacht. Seine Fußspur führt zu dem echten!' }, { line: 'Kurbelt den Kristall aus dem Keller', call: 'Der Goldschmied hat seinen Kristall im Boden versenkt. Dreht die Kurbel!', done: 'Der Kristall ist oben. Brecht ihn heraus!' }, null],
         why: 'Vom Lager bis zum Königstor ist es zu weit. Am Marktplatz steht ein alter Portalstein. Mit zwei Kristallen kann Reesa dort ein Portal öffnen.',
         mark: { look: 'crystal_blue', prompt: 'Kristall herausbrechen', hold: 1.2 },
         keep: {
@@ -63,7 +63,7 @@ export const valtheris: ChapterDef = {
       story: {
         id: 'valtheris_seals', kind: 'seals', by: 'ysolde', name: 'Die Torsiegel', what: 'Torsiegel', sites: ['q_valtheris_seals'],
         beats: ['levers', 'falling', 'duel'],
-        acts: [{ look: 'chain_pillar', count: 3, line: 'Löst die Ketten der Stadtwache der Reihe nach', call: 'Drei Ketten halten das erste Siegel. Löst sie in der Reihenfolge, in der sie leuchten!', prompt: 'Kette lösen' }, { line: 'Haltet durch, bis die Fahnenmasten gefallen sind', call: 'Die Stadtwache lässt den Hof einstürzen, damit niemand ans Siegel kommt!' }, { foe: 'cursed_knight', name: 'Der Schwurritter', line: 'Besiegt den Schwurritter', call: 'Dieses Siegel hat der Wächter selbst gesetzt. Sein treuester Ritter bewacht es noch.' }],
+        acts: [{ count: 3, line: 'Löst die leuchtende Kette', call: 'Drei Ketten halten das erste Siegel. Löst immer die, die gerade leuchtet!', prompt: 'Kette lösen' }, { line: 'Haltet durch, bis die Masten gefallen sind', call: 'Die Stadtwache lässt die Fahnenmasten fallen, damit niemand ans Siegel kommt!' }, { foe: 'cursed_knight', name: 'Der Schwurritter', mode: 'guard', line: 'Besiegt den Schwurritter', call: 'Der Schwurritter bewacht das Siegel des Wächters. Wartet, bis der Schein um ihn erlischt!' }],
         why: 'Drei Siegel halten das Königstor zu. Zwei sind von der Stadtwache, das dritte hat der Wächter selbst gesetzt, als er schon tot war.',
         mark: { look: 'altar', prompt: '' },
         goal: 'Brecht die Torsiegel', found: ['Ein Torsiegel ist gebrochen. Geht die Königsstraße weiter hinauf!', 'Zwei sind gebrochen. Das letzte hat der Wächter gesetzt.', 'Alle Siegel sind gebrochen! Die ganze Stadt hat es gehört. Lauft zum Königstor!'],
@@ -80,7 +80,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_ore', kind: 'traces', by: 'brannoc', name: 'Erz für Brannoc', what: 'Kisten', sites: ['q_valtheris_ore'],
       beats: ['lure', 'falling', 'winch'],
-      acts: [{ look: 'barrel', count: 3, line: 'Lockt die Verlorenen zu den Pulverfässern', call: 'Hier liegen noch Pulverfässer der Steinmetze. Lockt die Verlorenen dorthin!' }, { line: 'Weicht den Felsen aus', call: 'Der Überhang bricht! Achtet auf die Schatten am Boden.' }, { look: 'drop_hammer', line: 'Hebt die Kiste mit dem Kran', call: 'Die letzte Kiste liegt unten in der Grube. Der alte Kran geht noch!', prompt: 'Kran drehen', done: 'Die Kiste hängt am Haken und ist oben!' }],
+      acts: [{ look: 'barrel', count: 4, line: 'Lockt die Verlorenen zu den Pulverfässern', call: 'Hier stehen noch Pulverfässer der Steinmetze. Lockt die Verlorenen dicht heran!' }, { line: 'Weicht den Felsen aus und greift zu', call: 'Der Überhang bricht! Achtet auf die Kreise am Boden.' }, { line: 'Hebt die Kiste mit dem Kran', call: 'Die letzte Kiste liegt unten in der Grube. Der alte Kran geht noch!', done: 'Die Kiste ist oben. Brecht sie auf!' }],
       why: 'Brannoc hat kein Valtherit mehr. Ohne dieses Erz kann er keine Rüstung flicken. Im alten Steinbruch stehen noch drei Kisten davon.',
       mark: { look: 'crate', prompt: 'Kiste aufbrechen', hold: 1.2 },
       goal: 'Holt das Valtherit', found: ['Die erste Kiste ist voll Erz. Der Weg führt weiter hinunter.', 'Die zweite auch. Unten am Kran steht die letzte!', 'Das ist die letzte Kiste. Aber jetzt seid ihr umzingelt!'],
@@ -89,7 +89,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_names', kind: 'traces', by: 'maera', name: 'Drei vergessene Namen', what: 'Grabsteine', sites: ['q_valtheris_names'],
       beats: ['sleepers', 'clues', 'duel'],
-      acts: [{ line: 'Geht leise zum Grab des Bäckers', call: 'Zwischen den Gräbern schlafen Verlorene. Geht langsam!' }, { look: 'gravestone', count: 3, line: 'Findet das Grab der Lehrerin', call: 'Drei Steine sehen gleich aus. Auf dem richtigen liegt ein Buch.', prompt: 'Grabstein ansehen' }, { foe: 'cursed_knight', name: 'Der Nachtwächter', line: 'Besiegt den Nachtwächter', call: 'Der dritte Tote ist selbst aufgestanden. Er dreht noch immer seine Runde!', done: 'Er liegt wieder still. Lest seinen Namen!' }],
+      acts: [{ line: 'Schleicht zum Grab des Bäckers', call: 'Zwischen den Gräbern schlafen Verlorene. Geht langsam!' }, { prompt: 'Grabstein ansehen', line: 'Folgt der Spur zum Grab der Lehrerin', call: 'Welches Grab gehört der Lehrerin? Eine kleine Fußspur führt hin. Ihre Schüler waren oft hier.' }, { foe: 'cursed_knight', name: 'Der Nachtwächter', mode: 'charge', line: 'Besiegt den Nachtwächter', call: 'Der dritte Tote ist aufgestanden und dreht seine Runde! Er stürmt geradeaus. Lockt ihn gegen eine Wand.', done: 'Er liegt wieder still. Lest seinen Namen!' }],
       why: 'Bei Maera sind drei Seelen aus Valtheris, die ihren Namen vergessen haben. Ohne Namen kann sie nicht für sie beten. Lest ihn auf ihren Grabsteinen!',
       mark: { look: 'gravestone', prompt: 'Namen lesen', hold: 1.2 },
       goal: 'Lest die Namen auf den Gräbern', found: ['Auf dem ersten Grab steht: Kuno, Bäcker.', 'Auf dem zweiten steht: Hilda, Lehrerin. Einer fehlt noch.', 'Auf dem dritten steht: Emmerich, Nachtwächter. Und da kommt seine Wache!'],
@@ -98,7 +98,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_brothers', kind: 'free', by: 'talla', name: 'Drei Brüder und ein Esel', what: 'Brüder', sites: ['q_valtheris_brothers'],
       beats: ['winch', 'ally', 'bridge'],
-      acts: [{ look: 'gearwork', line: 'Holt den Käfig aus dem Kanal', call: 'Der Käfig hängt halb im Wasser. Dreht an der Winde, bevor er sinkt!', prompt: 'Winde drehen', done: 'Der Käfig ist oben!' }, { npc: 'woodcutter', name: 'Der zweite Bruder', line: 'Helft dem zweiten Bruder', call: 'Der zweite Bruder wehrt sich durch die Gitterstäbe. Schnell, zu ihm!' }, { line: 'Haltet die Verlorenen von der Zugbrücke fern', call: 'Die Zugbrücke ist oben, und von beiden Seiten kommen Verlorene!', done: 'Die Zugbrücke fällt. Der Weg ist frei!' }],
+      acts: [{ line: 'Holt den Käfig aus dem Kanal', call: 'Der Käfig hängt halb im Wasser. Dreht die Kurbel, bevor er sinkt!', done: 'Der Käfig ist oben. Brecht ihn auf!' }, { npc: 'woodcutter', name: 'Der Fährmann vom Kanal', line: 'Helft dem Fährmann', call: 'Ein Fährmann verteidigt den Käfig ganz allein mit dem Ruder. Helft ihm!', done: 'Der Fährmann: „Ich komme mit. Der Esel fehlt mir auch.“' }, { mode: 'bridge', line: 'Löst das Seil der Zugbrücke', call: 'Die Zugbrücke zum anderen Ufer ist oben. Löst das Seil!' }],
       why: 'Drei Brüder wollten durch Valtheris zu uns ziehen, aber nur ihr Esel ist angekommen. Talla glaubt, dass sie im Brückenviertel gefangen sind.',
       mark: CAGE,
       goal: 'Befreit die drei Brüder', found: ['Der erste Bruder ist frei. Er fragt nach dem Esel.', 'Zwei sind frei. Der dritte sitzt auf der Insel am Zugwerk.', 'Alle drei sind frei. Geht mit ihnen über die Zugbrücke!'],
@@ -107,7 +107,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_masons', kind: 'free', by: 'veyra', name: 'Steine für die Hofmauer', what: 'Maurer', sites: ['q_valtheris_masons'],
       beats: ['falling', 'levers', 'bridge'],
-      acts: [{ line: 'Bleibt nicht unter dem Gerüst stehen', call: 'Das Gerüst im Querhaus bricht zusammen!' }, { look: 'candle_wall', count: 3, line: 'Zündet die Kerzen in der richtigen Reihenfolge an', call: 'Der Käfig hängt an drei Kerzenschlössern. Merkt euch, welche zuerst flackert!', prompt: 'Kerzen anzünden' }, { line: 'Schützt die Maurer, bis die Wand fällt', call: 'Die Tür ist verschüttet. Die Maurer schlagen einfach ein Loch in die Wand!', done: 'Die Wand ist offen. Hinaus!' }],
+      acts: [{ line: 'Weicht dem Gerüst aus und öffnet den Käfig', call: 'Das alte Gerüst im Querhaus bricht zusammen. Bleibt nicht stehen!' }, { look: 'candle_wall', count: 3, line: 'Zündet die leuchtende Kerzenwand an', call: 'Drei Kerzenwände öffnen das Gitter. Zündet immer die an, die gerade leuchtet!', prompt: 'Kerzen anzünden' }, { mode: 'wall', line: 'Lockert die Wand, wie es die Maurer sagen', call: 'Die Tür ist verschüttet. Die Maurer zeigen euch die Stelle, an der die Wand nachgibt!' }],
       why: 'Reesa hat drei Maurer in die alte Kathedrale geschickt, denn unsere Hofmauer braucht neue Steine. Verlorene haben sie eingesperrt.',
       mark: CAGE,
       goal: 'Befreit die Maurer', found: ['Der erste Maurer ist frei. Er schimpft über das schlechte Gerüst.', 'Zwei sind frei. Der dritte ist in der Halle unter den Türmen.', 'Alle drei sind frei. Geht mit ihnen zur Bauhütte!'],
@@ -116,7 +116,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_rifts', kind: 'dark', by: 'veyra', name: 'Risse im Boden', what: 'Risse', sites: ['q_valtheris_rifts'],
       beats: ['nest', 'falling', 'duel'],
-      acts: [{ look: 'crystal_violet', count: 3, line: 'Zerschlagt die Kristalle am Riss', call: 'Drei Kristalle halten den Riss offen. Aus jedem kriechen Schattlinge!' }, { line: 'Weicht den Trümmern aus', call: 'Der Riss zieht die Häuser in die Tiefe. Passt auf, was herunterkommt!' }, { foe: 'soul_eater', name: 'Der Schatten aus der Tiefe', line: 'Besiegt den Schatten aus der Tiefe', call: 'Aus dem Loch steigt etwas herauf!' }],
+      acts: [{ look: 'crystal_violet', count: 3, line: 'Zerschlagt die leuchtenden Kerne', call: 'Aus drei Kristallen kriechen Schattlinge. Zerschlagt ihre Kerne!' }, { line: 'Weicht den Trümmern aus', call: 'Der Riss reißt die Häuser herunter. Achtet auf die Kreise am Boden!' }, { foe: 'soul_eater', name: 'Der Schatten aus der Tiefe', mode: 'fury', line: 'Besiegt den Schatten aus der Tiefe', call: 'Aus dem Loch steigt ein Schatten! Vor seinem Rundschlag holt er aus. Weicht dann zurück.' }],
       why: 'Unter Valtheris ist ein ganzes Viertel eingestürzt. Aus drei Rissen am Rand kommen Schattlinge bis zu uns. Schließt sie, aber es wird schnell dunkler!',
       mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
       goal: 'Schließt die Risse', found: ['Ein Riss ist zu. Geht am Loch entlang zum nächsten.', 'Zwei Risse sind zu. Einer ist noch offen.', 'Alle drei Risse sind zu!'],
@@ -125,7 +125,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_banners', kind: 'seals', by: 'talla', name: 'Karhaz’ Banner', what: 'Banner', sites: ['q_valtheris_banners'],
       beats: ['ally', 'nest', 'runner'],
-      acts: [{ npc: 'lost_soul', name: 'Der alte Fahnenträger', line: 'Helft dem alten Fahnenträger', call: 'Ein Geist der Stadtwache kämpft allein gegen das ganze Zeltlager!', done: 'Er kämpft an eurer Seite weiter.' }, { look: 'tent', count: 3, line: 'Reißt die drei Zelte ein', call: 'Aus den Zelten kommen immer neue Soldaten!' }, { foe: 'cursed_knight', name: 'Der Bannerträger', line: 'Holt den Bannerträger ein', call: 'Der Bannerträger nimmt das letzte Banner und rennt! Hinterher!', done: 'Ihr habt ihn. Das Banner fällt!' }],
+      acts: [{ npc: 'woodcutter', name: 'Der alte Fahnenträger', line: 'Helft dem alten Fahnenträger', call: 'Der Fahnenträger von Valtheris greift allein das ganze Zeltlager an. Helft ihm!', done: 'Der alte Fahnenträger: „Diese Banner hängen hier schon viel zu lange.“' }, { look: 'tent', count: 3, line: 'Zerschlagt die leuchtenden Kerne in den Zelten', call: 'Aus den Zelten kommen immer neue Soldaten. Zerschlagt die Kerne darin!' }, { foe: 'cursed_knight', name: 'Der Bannerträger', line: 'Holt den Bannerträger ein', call: 'Der Bannerträger nimmt das letzte Banner und rennt! Hinterher!' }],
       why: 'Als Fürst Karhaz die Stadt angriff, stellten seine Soldaten vor der Mauer drei Banner auf. Dort sammeln sich die Toten bis heute. Reißt sie herunter!',
       mark: { look: 'banner_torn', prompt: '' },
       goal: 'Reißt die Banner herunter', found: ['Ein Banner liegt am Boden. Das nächste steht bei den Rammböcken.', 'Zwei liegen am Boden. Das letzte steht auf dem Feldherrnhügel.', 'Alle Banner sind unten! Jetzt kommt sein ganzes Heer. Lauft zur Bresche!'],
@@ -134,7 +134,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_jailer', kind: 'hunt', by: 'talla', name: 'Der Kerkermeister', what: 'Kämpfe', sites: ['q_valtheris_jailer'], foe: 'jailer',
       beats: ['levers', 'ally', 'duel'],
-      acts: [{ look: 'chain_pillar', count: 3, line: 'Öffnet die Zellen der Reihe nach', call: 'Er hat die Zellen abgeschlossen. Zieht an den Ketten, dann gehen sie auf!', prompt: 'An der Kette ziehen', done: 'Die Zellen sind offen. Die Gefangenen laufen los!' }, { npc: 'woodcutter', name: 'Der Ausbrecher', line: 'Helft dem Ausbrecher', call: 'Ein Gefangener geht mit bloßen Fäusten auf die Wärter los!' }, { line: 'Besiegt den Kerkermeister', call: 'Aus dem Kerkerturm kommt er nicht mehr heraus.' }],
+      acts: [{ look: 'cage', count: 3, prompt: 'Käfig fallen lassen', call: 'Über dem Hof hängen seine eigenen Käfige. Lockt ihn darunter und löst sie aus!' }, { npc: 'woodcutter', name: 'Der Ausbrecher', call: 'Ein Gefangener ist ausgebrochen und geht auf seinen Wärter los. Helft ihm!', done: 'Der Ausbrecher: „Den Schlüssel hole ich mir. Los, weiter!“' }, { mode: 'charge', call: 'Aus dem Kerkerturm kommt er nicht heraus. Er stürmt geradeaus. Lockt ihn gegen die Wand!' }],
       why: 'Ein toter Kerkermeister sperrt jeden ein, den er in Valtheris erwischt. Talla hat genug davon, ständig Leute aus Käfigen zu holen.',
       goal: 'Findet den Kerkermeister', found: ['Er läuft davon! Folgt ihm durch den Zellengang.', 'Er blutet und schließt sich im Kerkerturm ein!'],
       won: 'Der Kerkermeister ist besiegt. Er sperrt niemanden mehr ein.',
@@ -142,7 +142,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_glutton', kind: 'hunt', by: 'maera', name: 'Der Nimmersatt', what: 'Kämpfe', sites: ['q_valtheris_glutton'], foe: 'glutton',
       beats: ['sleepers', 'nest', 'duel'],
-      acts: [{ line: 'Schleicht am ersten Brunnen vorbei', call: 'Er schläft neben dem Brunnen, so voll ist sein Bauch. Kommt leise näher!' }, { look: 'urn', count: 3, line: 'Zerschlagt die Seelenkrüge', call: 'Er hat Seelen in Krüge gestopft, als Vorrat. Zerschlagt sie!', done: 'Die Seelen sind frei. Der Nimmersatt schreit vor Wut!' }, { line: 'Besiegt den Nimmersatt', call: 'An der Quelle will er alle Seelen auf einmal fressen!' }],
+      acts: [{ call: 'Er schläft neben dem Brunnen, so voll ist sein Bauch. Schleicht heran und schlagt zuerst zu!' }, { look: 'urn', count: 3, call: 'Er hat Seelen in Krüge gestopft. Solange ihre Kerne leuchten, trefft ihr ihn kaum. Zerschlagt sie!' }, { mode: 'fury', call: 'An der Quelle will er alle Seelen auf einmal fressen! Holt er weit aus, dann geht zurück.' }],
       why: 'Seit drei Nächten kommt bei Maera keine Seele aus Valtheris mehr an. Ein Seelenfresser verschlingt sie unterwegs. Haltet ihn auf!',
       goal: 'Findet den Nimmersatt', found: ['Er wacht auf und flieht mit vollem Bauch! Folgt den Kerzen.', 'Er wird schwächer und flieht zur Quelle!'],
       won: 'Der Nimmersatt ist besiegt. Alle Seelen aus seinem Bauch sind frei.',
@@ -150,7 +150,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_knights', kind: 'seals', by: 'maera', name: 'Ritter ohne Schlaf', what: 'Grüfte', sites: ['q_valtheris_knights'],
       beats: ['sleepers', 'duel', 'levers'],
-      acts: [{ foe: 'cursed_knight', line: 'Geht leise zum ersten Sarg', call: 'Die Wachen der Gruft schlafen im Stehen. Weckt sie nicht!' }, { foe: 'cursed_knight', name: 'Der zweite Ritter', line: 'Besiegt den zweiten Ritter', call: 'Der zweite Ritter ist schon aufgestanden!', done: 'Er legt sich zurück in seinen Sarg.' }, { look: 'coffin', count: 3, line: 'Schließt die drei Sargdeckel der Reihe nach', call: 'Ein Sarg ist echt, zwei halten ihn offen. Achtet darauf, welcher zuerst knarrt!', prompt: 'Deckel zuschieben' }],
+      acts: [{ foe: 'cursed_knight', line: 'Schleicht zum ersten Sarg', call: 'Die Wachen der Gruft schlafen im Stehen. Geht langsam!' }, { foe: 'cursed_knight', name: 'Der zweite Ritter', mode: 'guard', line: 'Besiegt den zweiten Ritter', call: 'Der zweite Ritter ist schon aufgestanden! Wartet, bis der Schein um ihn erlischt.', done: 'Er legt sich zurück in seinen Sarg.' }, { look: 'coffin', count: 3, line: 'Schiebt den leuchtenden Deckel zu', call: 'Drei offene Särge halten ihn wach. Schiebt immer den Deckel zu, der gerade leuchtet!', prompt: 'Deckel zuschieben' }],
       why: 'Drei tote Ritter stehen jede Nacht auf und wecken alle Toten in der Nähe. Brecht die Siegel an ihren Särgen, dann kann Maera sie zur Ruhe bringen.',
       mark: { look: 'coffin', prompt: '' },
       goal: 'Brecht die Siegel an den Särgen', found: ['Der erste Ritter hat Ruhe. Zwei fehlen noch.', 'Zwei Ritter haben Ruhe. Der letzte liegt in der Halle der drei Särge.', 'Alle drei haben Ruhe! Aber die geweckten Toten kommen. Lauft nach draußen!'],
@@ -159,7 +159,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_traders', kind: 'free', by: 'corvin', name: 'Corvins Kundschaft', what: 'Händler', sites: ['q_valtheris_traders'],
       beats: ['clues', 'runner', 'lure'],
-      acts: [{ look: 'cage', count: 3, line: 'Findet den Käfig, in dem jemand ruft', call: 'Drei Käfige sind mit Tuch verhängt. Nur aus einem hört man jemanden!', prompt: 'Tuch wegziehen' }, { foe: 'lost', name: 'Der Schlüsseldieb', line: 'Holt den Schlüsseldieb ein', call: 'Einer der Wächter rennt mit dem Käfigschlüssel weg!', done: 'Ihr habt den Schlüssel.' }, { look: 'bath_tub', count: 3, line: 'Lockt die Wachen zu den Farbbottichen', call: 'Die Bottiche stehen auf wackligen Beinen. Lockt die Wachen darunter!' }],
+      acts: [{ prompt: 'Käfig ansehen', line: 'Folgt den bunten Fußspuren zum Händler', call: 'Drei Käfige, aber nur in einem sitzt der Händler. Bunte Fußspuren führen zu ihm!' }, { foe: 'lost', name: 'Der Schlüsseldieb', line: 'Holt den Schlüsseldieb ein', call: 'Einer der Wächter rennt mit dem Käfigschlüssel davon!', done: 'Ihr habt den Schlüssel.' }, { look: 'bath_tub', count: 4, line: 'Lockt die Wachen zu den Farbbottichen', call: 'Die Farbbottiche stehen wacklig. Lockt die Wachen dicht heran, dann kippen sie um!' }],
       why: 'Drei Händler wollten zu Corvin und sind in der Färbergasse verschwunden. Es geht ihm nur ums Geschäft, sagt er. Er fragt aber jede Stunde nach.',
       mark: CAGE,
       goal: 'Befreit die Händler', found: ['Der erste Händler ist frei. Er hat blaue Hände.', 'Zwei sind frei. Der letzte ist im Zunfthof der Färber.', 'Alle drei sind frei. Bringt sie zum Karawanentor!'],
@@ -168,7 +168,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_giant', kind: 'hunt', by: 'veyra', name: 'Der Koloss', what: 'Kämpfe', sites: ['q_valtheris_giant'], foe: 'stonefoot',
       beats: ['bridge', 'lure', 'duel'],
-      acts: [{ line: 'Bleibt am Leben, bis die Mauer bricht', call: 'Der Koloss ist gleich hinter der Hauswand. Sie wackelt schon!', done: 'Er ist mitten durch die Häuser gelaufen. Hinterher!' }, { look: 'pillar', count: 3, line: 'Lockt den Koloss unter die Säulen', call: 'Das Rathaus steht nur noch auf ein paar Säulen. Lockt ihn darunter!' }, { line: 'Besiegt den Koloss', call: 'Zwischen den Türmen kommt er nicht mehr weiter.' }],
+      acts: [{ mode: 'wall', call: 'Der Koloss bricht mitten durch die Hauswand! Der Weg nach vorn ist offen.' }, { look: 'pillar', count: 4, call: 'Das Rathaus steht nur noch auf ein paar Säulen. Lockt den Koloss dicht heran!' }, { mode: 'fury', call: 'Zwischen den Türmen steckt er fest. Hebt er beide Arme, dann lauft weg!' }],
       why: 'Ein Koloss aus Stein stampft durch die Stadt und tritt ein Haus nach dem anderen ein. Wenn das so weitergeht, kommt bald niemand mehr durch.',
       goal: 'Findet den Koloss', found: ['Er stampft davon! Folgt der Schneise durch die Häuser.', 'Er bröckelt schon und stampft noch einmal davon!'],
       won: 'Der Koloss ist zerbrochen. Aus ihm bauen wir ein Stück Hofmauer.',
@@ -176,7 +176,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_tools', kind: 'escort', by: 'brannoc', name: 'Brannoc sucht Werkzeug', what: 'Werkstätten', sites: ['q_valtheris_tools'],
       beats: ['lure', 'nest', 'duel'],
-      acts: [{ look: 'barrel', count: 3, line: 'Lockt die Verlorenen zu den Ölfässern', call: 'Brannoc zeigt auf die Ölfässer. Lockt die Verlorenen dorthin!' }, { look: 'charcoal_kiln', count: 3, line: 'Zerschlagt die drei Kohlenmeiler', call: 'In den alten Meilern nisten Schattlinge. Zerschlagt sie!' }, { foe: 'cursed_knight', name: 'Der Altgeselle', line: 'Besiegt den Altgesellen', call: 'Hier hat einmal Brannocs Altgeselle gearbeitet. Er erkennt ihn nicht mehr.', done: 'Brannoc nimmt seinen Hammer und sagt lange nichts.' }],
+      acts: [{ look: 'barrel', count: 4, line: 'Lockt die Verlorenen zu den Ölfässern', call: 'Brannoc: „Ölfässer. Lockt sie dorthin.“' }, { look: 'charcoal_kiln', count: 3, line: 'Zerschlagt die Kerne in den Meilern', call: 'In den alten Kohlenmeilern nisten Schattlinge. Zerschlagt die leuchtenden Kerne!' }, { foe: 'cursed_knight', name: 'Der Altgeselle', mode: 'fury', line: 'Besiegt den Altgesellen', call: 'Brannoc: „Das ist mein alter Geselle. Er holt weit aus, das hat er immer getan.“', done: 'Brannoc nimmt den Hammer seines Gesellen und sagt lange nichts.' }],
       why: 'In der Schmiedegasse von Valtheris gab es die besten Schmiede im Land. Brannoc will dort Werkzeug holen. Er kämpft nicht, passt also auf ihn auf.',
       mark: { look: 'weapon_rack', prompt: '', npc: 'brannoc' },
       talk: ['Hier hat mein Meister gelernt. Und dessen Meister auch.', 'Hört ihr das? Früher war es in dieser Gasse nie so still.', 'Gleich kommt der Hof der Schwertfeger. Da wollte ich als Junge hin.', 'Das reicht. Ich will wieder an mein eigenes Feuer.'],
@@ -186,7 +186,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_beacon', kind: 'hold', by: 'talla', name: 'Ein Licht für Verirrte', what: 'Holzstapel', sites: ['q_valtheris_beacon'],
       beats: ['runner', 'ally', 'guard'],
-      acts: [{ foe: 'lost', name: 'Der Holzdieb', line: 'Holt den Holzdieb ein', call: 'Ein Verlorener schleppt euer Brennholz davon!', done: 'Er lässt das Holz fallen.' }, { npc: 'woodcutter', name: 'Der Glöckner', line: 'Helft dem Glöckner', call: 'Der Glöckner hält sein Haus allein gegen die Verlorenen!', done: 'Der Glöckner kommt mit auf den Hügel.' }, null],
+      acts: [{ foe: 'lost', name: 'Der Holzdieb', line: 'Holt den Holzdieb ein', call: 'Ein Verlorener schleppt euer Brennholz davon!' }, { npc: 'woodcutter', name: 'Der Glöckner', line: 'Helft dem Glöckner', call: 'Der Glöckner verteidigt sein Haus ganz allein. Helft ihm!', done: 'Der Glöckner: „Ein Feuer auf meinem Hügel? Da komme ich mit.“' }, null],
       why: 'Mehrere Familien haben sich im Dunkeln in Valtheris verlaufen. Ein großes Feuer auf dem Glockenhügel zeigt ihnen den Weg. Haltet es am Brennen!',
       mark: { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 },
       goal: 'Holt Brennholz', found: ['Der erste Stapel. Weiter oben beim Glöckner liegt noch einer.', 'Das reicht für ein großes Feuer. Los, zündet es auf dem Hügel an!', 'Das Feuer brennt!'],
@@ -195,7 +195,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_shields', kind: 'salvage', by: 'talla', name: 'Schilde für den Sandplatz', what: 'Kisten', sites: ['q_valtheris_shields'],
       beats: ['levers', 'lure', 'duel'],
-      acts: [{ look: 'weapon_rack', count: 3, line: 'Zieht die Schilde in der richtigen Reihenfolge herunter', call: 'Die Kiste steht hinter einem Gitter. Drei Schilde an der Wand sind Hebel!', prompt: 'Schild herunterziehen' }, { look: 'barrel', count: 3, line: 'Lockt die Wachen zu den Ölfässern', call: 'Die Rüstkammer ist voller Lampenöl. Das hilft euch!' }, { foe: 'cursed_knight', name: 'Der Zeugmeister', line: 'Besiegt den Zeugmeister', call: 'Der tote Zeugmeister gibt nichts heraus ohne Unterschrift.', done: 'Er lässt die letzte Kiste los.' }],
+      acts: [{ look: 'weapon_rack', count: 3, line: 'Zieht am leuchtenden Waffenständer', call: 'Ein Gitter sperrt die Kiste ab. Drei Waffenständer sind Hebel. Zieht immer am leuchtenden!', prompt: 'Daran ziehen' }, { look: 'barrel', count: 4, line: 'Lockt die Wachen zu den Ölfässern', call: 'Die Rüstkammer steht voller Lampenöl. Lockt die Wachen dicht an die Fässer!' }, { foe: 'cursed_knight', name: 'Der Zeugmeister', mode: 'guard', line: 'Besiegt den Zeugmeister', call: 'Der tote Zeugmeister gibt nichts ohne Unterschrift heraus. Wartet, bis sein Schein erlischt!', done: 'Er lässt die letzte Kiste los.' }],
       why: 'Tallas Übungsschilde sind zerschlagen, und morgen will sie mit den Leuten im Hof üben. Im Zeughaus der Stadtwache stehen drei Kisten voll.',
       mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
       goal: 'Ladet die Kisten auf den Karren', found: ['Die erste Kiste ist auf dem Karren. Die Schilde sind wie neu!', 'Zwei Kisten sind auf dem Karren. Die letzte bewacht der Zeugmeister.', 'Alle Kisten sind verladen. Jetzt greifen sie den Karren an!'],
@@ -206,7 +206,7 @@ export const valtheris: ChapterDef = {
   wish: { from: 1, quest: {
     id: 'valtheris_corvin', kind: 'traces', by: 'corvin', name: 'Corvins Kasse', what: 'Kisten', sites: ['q_valtheris_corvin'],
     beats: ['clues', 'runner', 'lure'],
-    acts: [{ look: 'crate', count: 3, line: 'Findet die Kiste mit Corvins Zeichen', call: 'Hier liegen viele Kisten. Corvins Zeichen ist ein lachender Geldbeutel.', prompt: 'Kiste ansehen' }, { foe: 'shadow_hunter', name: 'Der Sockendieb', line: 'Holt den Dieb ein', call: 'Jemand rennt mit der zweiten Kiste davon!', done: 'Er lässt die Kiste fallen.' }, { look: 'barrel', count: 3, line: 'Lockt die Räuber zu ihren eigenen Fässern', call: 'Das ist ihr Lager. Und sie sitzen auf Pulverfässern!' }],
+    acts: [{ prompt: 'Kiste ansehen', line: 'Folgt der Spur zu Corvins Kiste', call: 'Hier liegen viele Kisten. Zu der von Corvin führt eine Fußspur am Boden!' }, { foe: 'shadow_hunter', name: 'Der Sockendieb', line: 'Holt den Sockendieb ein', call: 'Jemand rennt mit der zweiten Kiste davon!', done: 'Er lässt die Kiste fallen.' }, { look: 'barrel', count: 4, line: 'Lockt die Räuber zu ihren Pulverfässern', call: 'Das ist ihr Lager, und es steht voller Pulverfässer. Lockt die Räuber dicht heran!' }],
     why: 'Verlorene haben vor drei Jahren an der Zollstraße Corvins Wagen überfallen. Drei Kisten liegen noch dort, und in einer ist angeblich viel Gold.',
     mark: { look: 'crate', prompt: 'Corvins Kiste öffnen', hold: 1.2 },
     goal: 'Sucht Corvins Kisten', found: ['In der ersten Kiste sind nur Löffel.', 'In der zweiten sind Socken. Dafür ist der Dieb so gerannt?', 'In der dritten liegt ein altes Kochbuch. Passt auf, Überfall!'],

@@ -7,6 +7,7 @@ import type { World } from '../../sim/World';
 import { giveXp, healOrb, spawnChest, startFight } from '../../sim/world/api';
 import { roomById } from '../../sim/world/encounters';
 import { addQuest, finishQuest, gift, markDone, openExit, questOf, seekAim, tell, textOf } from '../../sim/world/quests';
+import { beatAt } from '../../sim/world/quests/beats';
 import { putMark } from '../../sim/world/quests/map';
 import { QUEST_USE } from '../../sim/world/quests/use';
 import { aid } from '../../sim/party';
@@ -37,7 +38,7 @@ addQuest('dark', {
 QUEST_USE.dark = {
   use(w, i) {
     const m = memo(w), q = questOf(w), n = i.data.n as number, r = roomById(w, i.roomId)!, d = danger(w), k = (0.72 + d * 0.035) * (w.players.length > 1 ? 0.88 : 0.95); i.state = 1; i.prompt = ''; m.busy = true; fx(w, i, 'eclipse_burst', 'shadow', 5); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.6 });
-    startFight(w, r.id, { kind: 'ambush', waves: [crew(w, r.depth, k), crew(w, r.depth, k, d > 3 ? 1 : 0), ...(d > 2 ? [crew(w, r.depth, k * 0.9, 1)] : [])], onWave: () => healOrb(w, r.x, r.z, 0.2), onDone: () => {
+    startFight(w, r.id, { kind: 'ambush', waves: [...(beatAt(w, n) ? [] /* der Weg zum Riss war schon ein Kampf */ : [crew(w, r.depth, k)]), crew(w, r.depth, k, d > 3 ? 1 : 0), ...(d > 2 ? [crew(w, r.depth, k * 0.9, 1)] : [])], onWave: () => healOrb(w, r.x, r.z, 0.2), onDone: () => {
       m.busy = false; m.shut = true; m.pack = 15; const last = q.done + 1 >= q.need, now = danger(w); fx(w, i, 'seal_break', 'arcane', 6); healOrb(w, r.x, r.z, 0.35); everyone(w, (p) => giveXp(w, p.id, 25 + 15 * now));
       if (last) { banish(w, m.ids, 'shadow'); markDone(w, n, { quiet: true }); q.complete = false; finishQuest(w, i, r.id); return; }
       spawnChest(w, r.id, i.x - 2.4, i.z + 1.2, now > 4 ? 3 : 2); markDone(w, n, { boon: 'Der Riss ist zu' }); openExit(w, i.x + 2.6, i.z + 1.2, r.id); if (!q.complete) { q.complete = true; for (const e of w.state.interactables) if (e.kind === 'exit_portal') e.prompt = 'Heimkehren'; gift(w, i); /* der Lohn von der Auftragskarte; wer alle schließt, bekommt ihn noch einmal */ tell(w, 'Das reicht für heute. Kehrt heim, oder bleibt und holt mehr!', 'good'); }
