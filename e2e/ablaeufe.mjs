@@ -7,7 +7,7 @@ import { createServer } from 'vite';
 import { mkdirSync } from 'node:fs';
 /** Ablauf → Gebiet, Stelle des Bildes: `b` = Ablauf am gerade besuchten Ziel */
 const CASES = {
-  sleepers: ['valtheris', 'b.t > 3 && !b.mem.awake && b.mem.ids?.some((i) => d(w.actor(i) ?? { x: 0, z: 0 }) < 3.2)'], runner: ['valtheris', 'b.t > 4 && b.mem.id && d(w.actor(b.mem.id) ?? { x: 0, z: 0 }) < 5'], winch: ['ashlands', 'b.mem.p > 0.3 && d(crank()) < 2.6'], clues: ['ashlands', 'w.state.interactables.some((i) => i.data.role === "trail" && i.data.beat === b.n && d(i) < 5) && b.t > 0.5'],
+  sleepers: ['valtheris', 'b.t > 3 && !b.mem.awake && b.mem.ids?.some((i) => d(w.actor(i) ?? { x: 0, z: 0 }) < 3.2)'], runner: ['valtheris', 'b.t > 4 && b.mem.id && d(w.actor(b.mem.id) ?? { x: 0, z: 0 }) < 5'], winch: ['ashlands', '!b.mem.on && crank() && d(crank()) < 3'], clues: ['ashlands', 'w.state.interactables.some((i) => i.data.role === "trail" && i.data.beat === b.n && d(i) < 5) && b.t > 0.5'],
   levers: ['citadel', 'b.step === 1 && d(b.room) < 9'], falling: ['ashlands', 'b.t > 7 && w.state.zones.some((z) => z.tags.includes("beat") && z.t > 0.8 && z.t < 1)'], nest: ['woods', 'b.t > 9 && w.state.actors.some((o) => o.defId === "beat_core" && !o.dead && d(o) < 5)'], ally: ['valtheris', 'b.t > 5 && b.mem.id && d(w.actor(b.mem.id) ?? { x: 0, z: 0 }) < 5'],
   duel: ['citadel', 'b.mem.go && b.t > 8'], lure: ['valtheris', 'b.t > 3 && w.state.zones.some((z) => z.look === "fire_burst" && z.t > 0.6)'], bridge: ['sanctum', 'b.mem.at !== undefined && way()', true], bridge2: ['ashlands', 'b.mem.at !== undefined && way()', true], bridge3: ['sanctum', 'b.mem.fell && way()', true],
 };
