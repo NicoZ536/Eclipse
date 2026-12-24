@@ -10,6 +10,7 @@ export interface MomentMem { /** Ziele, die beim ersten Blick schon erledigt war
 export interface MomentDef {
   /** Ziel `n` ist gerade erledigt worden */ mark?(w: World, n: number, m: MomentMem): void;
   /** jeden Takt, solange der Auftrag läuft */ tick?(w: World, dt: number, m: MomentMem): void;
+  /** jeden Takt bis zur Heimkehr, auch nach dem Erfolg */ always?(w: World, dt: number, m: MomentMem): void;
   /** einmal, sobald der Auftrag erfüllt ist */ won?(w: World, m: MomentMem): void;
 }
 export const Moments = new Registry<MomentDef>('Höhepunkt');
@@ -29,5 +30,5 @@ export function updateMoments(w: World, dt: number) {
   const d = Moments.find(q.id); if (!d) return;
   const m: MomentMem = (w.mem.moment ??= { seen: q.marks.map((k) => k.done), t: 0, over: q.complete }); m.t += dt;
   q.marks.forEach((k, n) => { if (k.done && !m.seen[n]) { m.seen[n] = true; d.mark?.(w, n, m); } });
-  if (m.over) return; if (q.complete) { m.over = true; d.won?.(w, m); return; } d.tick?.(w, dt, m);
+  d.always?.(w, dt, m); if (m.over) return; if (q.complete) { m.over = true; d.won?.(w, m); return; } d.tick?.(w, dt, m);
 }

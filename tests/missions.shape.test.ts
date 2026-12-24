@@ -31,7 +31,7 @@ describe('Eigener Abschnitt je Auftrag', () => {
   if (own.length) it.each(own.map((m) => [m.id, m] as const))('%s', (_id, m) => {
     const bad = flaws(m, highlights); if (routeOf(m.own!)) for (let seed = 1; seed <= 3; seed++) {
       const map = generateLevel(specOf(m, seed * 7919)), seen = flood(walkMask(map, 0.55), map.w, map.spawn.x, map.spawn.z);
-      for (const i of map.interactables) if (!i.data.trail /* Fußspuren sind nur gemalt */ && !reached(seen, map.w, i.x, i.z, i.radius + 1.2)) bad.push(`Regel 2: ${i.kind} nicht erreichbar (Startwert ${seed})`); for (const r of map.rooms) if (!reached(seen, map.w, r.x, r.z, 6)) bad.push(`Regel 2: Raum ${r.name} nicht erreichbar (Startwert ${seed})`);
+      for (const i of map.interactables) if (!i.data?.trail /* nur ein Bild am Boden */ && !reached(seen, map.w, i.x, i.z, i.radius + 1.2)) bad.push(`Regel 2: ${i.kind} nicht erreichbar (Startwert ${seed})`); for (const r of map.rooms) if (!reached(seen, map.w, r.x, r.z, 6)) bad.push(`Regel 2: Raum ${r.name} nicht erreichbar (Startwert ${seed})`);
       bad.push(...mapFlaws(m, map).map((b) => `${b} (Startwert ${seed})`));
     }
     if (bad.length) throw new Error(`${m.id}:\n${bad.join('\n')}`); // expect kürzt lange Listen

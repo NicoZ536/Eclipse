@@ -42,6 +42,9 @@ Alle 117 Aufträge liefen auf Ausschnitten von drei Grundrissen je Gebiet, und j
 | `lure` | Fässer, Fallen oder Abhänge: Gegner hineinlocken lohnt sich mehr als Zuschlagen |
 | `bridge` | Etwas öffnet den Weg nach vorn: Brücke fällt, Mauer bricht, Floß legt ab |
 
+| `swarm` | Wälder: Bienenkörbe umstoßen, der Schwarm jagt von Gegner zu Gegner |
+| `spores` | Wälder: Schlafpilze platzen, wenn jemand hineinläuft, und schläfern Gegner ein |
+
 Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additiv).
 
 ## Auftragsarten
@@ -82,33 +85,33 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 
 ## Aufträge und ihr eigener Höhepunkt
 ### Wälder
-- `woods_fog`: Ein Riesenbaum stürzt über den Nebelgraben und wird zur Brücke.
-- `woods_cutters`: Der letzte Holzfäller hängt im Käfig am Holzkran.
-- `woods_hunter`: Die Fallen des Rabenjägers fangen ihn selbst.
-- `woods_thorns`: Die Dornenhecke verdorrt und öffnet einen geraden Fluchtweg nach draußen.
-- `woods_stag`: Der Weg teilt sich wie ein Geweih, beide Stangen führen auf die Lichtung.
-- `woods_letters`: Ein Dieb rennt mit Corvins Brief durch das Bachbett davon.
-- `woods_herbs`: Maera pflückt gähnend zwischen schlafenden Verlorenen.
-- `woods_wagon`: Der befreite Fuhrmann macht die Brücke über den zweiten Flussarm wieder ganz.
-- `woods_flour`: In der Scheune brennt Mehlstaub mit einer Stichflamme ab, wenn man Gegner hineinlockt.
-- `woods_scouts`: Signalfeuer auf dem Grenzwall in der richtigen Reihenfolge entzünden.
-- `woods_graves`: Drei Grabhügel brechen auf, während das Feuer brennt.
-- `woods_roots`: Das hochgekurbelte Wehr spült die letzte Wurzel weg.
-- `woods_greymaw`: Graumähne bricht durch die Scheunenwand, und durch das Loch geht es weiter.
-- `woods_piper`: Drei Nebelfrauen singen im Moor, nur eine ist echt.
-- `valtheris_carpenters`: Ein Käfig schwebt am Floßkran über dem See.
-- `valtheris_honey`: Umgestoßene Bienenkörbe jagen die Verlorenen durch den Obsthof.
-- `valtheris_ambush`: Verlorene rollen Felsen auf die Straße, die auch sie selbst treffen.
-- `valtheris_post`: Die Postkutsche hängt über der Klamm und wird hochgekurbelt.
-- `valtheris_poacher`: Auf leisen Sohlen durch die Höhle der schlafenden Hunde.
-- `sanctum_resin`: Der Weg endet im Inneren eines hohlen Riesenbaums.
-- `sanctum_mushrooms`: Schlafpilze betäuben jeden, der hineintritt.
-- `ash_colliers`: Die Meiler in der richtigen Reihenfolge öffnen, dann regnet es Glut.
-- `cit_forest`: Wo ein Riss zugeht, steigt ein Stück Wald aus dem Abgrund auf.
+- `woods_fog`: Ein Riesenbaum stürzt über den Nebelgraben und wird zur Brücke. Leuchten alle drei Steine, werfen sie die Verlorenen zurück.
+- `woods_cutters`: Der letzte Käfig hängt am Holzkran, und am Sägeplatz lassen die Holzfäller einen ganzen Holzstapel losrollen.
+- `woods_hunter`: Der Rabenjäger tritt in seine eigene Falle.
+- `woods_thorns`: Die sterbende Hecke öffnet einen geraden Fluchtweg und greift nach den Verfolgern.
+- `woods_stag`: Der Weg teilt sich wie ein Geweih: links schützt der Wald, rechts macht er stark.
+- `woods_letters`: Der Biberdamm bricht, und die Welle spült die Verfolger aus dem Bachbett.
+- `woods_herbs`: Maera wirft Schlafkraut in die Luft, und alle Gegner gähnen mit ihr.
+- `woods_wagon`: Die Zollbrücke kracht über den Fluss, und das Maultier galoppiert mitten durch die Gegner.
+- `woods_flour`: Mehlstaub brennt mit Stichflammen ab, und ein platzender Sack macht die Angreifer blind.
+- `woods_scouts`: Auf die Signalfeuer antwortet der Nachbarturm mit einem Pfeilregen.
+- `woods_graves`: Während das Feuer brennt, brechen nacheinander drei Grabhügel auf.
+- `woods_roots`: Das hochgekurbelte Wehr legt die letzte Wurzel frei, und sein Wasser reißt die Verfolger mit.
+- `woods_greymaw`: Graumähne bricht durch die Scheunenwand, und am Ende rennt eine Schafherde sie um.
+- `woods_piper`: Drei Nebelfrauen singen, nur eine ist echt; verstummt sie, wachen ihre Schlafwandler auf und helfen.
+- `valtheris_carpenters`: Ein Käfig schwebt am Kran über dem Ufer, und die Zimmerleute nageln im letzten Kampf eine Barrikade.
+- `valtheris_honey`: Umgestoßene Bienenkörbe: Der Schwarm jagt von Gegner zu Gegner.
+- `valtheris_ambush`: Die neuen Leute kommen den Helden mit Fackeln entgegen.
+- `valtheris_post`: Die Postkutsche wird aus der Klamm gekurbelt, und Hunderte Briefe wirbeln durch die Luft.
+- `valtheris_poacher`: Der Wilderer schläft in seiner Höhle, und am Ende beißen ihn seine eigenen Hunde.
+- `sanctum_resin`: Im Inneren eines hohlen Riesenbaums tropft Harz herab, und die Gegner kleben fest.
+- `sanctum_mushrooms`: Schlafpilze schläfern jeden Gegner ein, der hineinläuft.
+- `ash_colliers`: Die Köhler reißen den letzten Meiler auf, und die Glut fegt über den Platz.
+- `cit_forest`: Wo ein Riss zugeht, steigt ein Stück Wald aus der Tiefe auf.
 ### Valtheris
 - `valtheris_camp`: Ein Kundschafter hält allein das Stadttor, bis die dritte Feuerschale brennt.
 - `valtheris_chronicle`: Der letzte Band kommt mit dem alten Bücheraufzug aus dem Schacht.
-- `valtheris_wall`: Salven fegen über den schmalen Wehrgang, unten gähnt der Abgrund.
+- `valtheris_wall`: Steine hageln auf den schmalen Wehrgang, unten gähnt der Abgrund.
 - `valtheris_market`: Mitten auf dem runden Marktplatz geht das zweite Portal auf.
 - `valtheris_seals`: Das dritte Torsiegel bewacht der treueste Schwurritter des Wächters.
 - `valtheris_guardian`: Über die gebrochene Königsbrücke von Insel zu Insel bis in den Thronhof.
@@ -118,47 +121,47 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 - `valtheris_masons`: Die befreiten Maurer schlagen ein Loch in die Wand der Kathedrale.
 - `valtheris_rifts`: Aus dem Loch, in dem ein Viertel verschwand, steigt ein Schatten herauf.
 - `valtheris_banners`: Der Bannerträger rennt mit dem letzten Banner über das Belagerungsfeld.
-- `valtheris_jailer`: Die Zellen gehen auf, und die Gefangenen wenden sich gegen ihren Wärter.
+- `valtheris_jailer`: Seine eigenen Käfige fallen auf ihn, und ein Ausbrecher kämpft mit euch.
 - `valtheris_glutton`: Seelenkrüge zerspringen, der Vorrat des Nimmersatts fliegt davon.
-- `valtheris_knights`: Drei Sargdeckel schließen nur in der richtigen Reihenfolge.
-- `valtheris_traders`: Wacklige Farbbottiche kippen auf die Wachen.
+- `valtheris_knights`: Drei offene Särge halten den letzten Ritter wach, bis alle Deckel zu sind.
+- `valtheris_traders`: Eine Fußspur verrät den Händler, und Farbbottiche kippen auf die Wachen.
 - `valtheris_giant`: Der Koloss bricht mitten durch die Häuserwand.
 - `valtheris_tools`: Brannoc steht seinem toten Altgesellen gegenüber.
 - `valtheris_beacon`: Der Glöckner kommt mit auf den Hügel und kämpft am großen Feuer.
 - `valtheris_shields`: Der tote Zeugmeister gibt ohne Unterschrift nichts heraus.
 - `valtheris_corvin`: Ein Dieb flieht mit einer Kiste voller Socken.
-- `sanctum_gravedigger`: Der Totengräber liegt selbst in einem von drei offenen Särgen.
+- `sanctum_gravedigger`: Aus drei Särgen steigen drei Totengräber, aber nur einer ist echt.
 - `sanctum_books`: Das Dach des runden Lesesaals kommt herunter.
 - `sanctum_market`: Der letzte Altar rutscht brennend ins Hafenbecken.
 - `ash_friends`: Statuen stürzen von den Gartenstufen herab.
 - `ash_runes`: Drei rote Steine über dem Abgrund, nur einer ist echt.
 - `cit_crest`: Ein toter Hauptmann bittet im Ballsaal zum Duell.
 ### Versunkenes Heiligtum
-Eigene Abläufe: `flood` (Flut im Takt, trocken bleibt man auf den Podesten), `whirl` (Strudel zieht alles zur Mitte).
-- `sanctum_sluices`: Das große Tor bricht, und das Wasser reißt die Ertrunkenen mit.
-- `sanctum_brother`: Joren singt Maeras Schlaflied, und die Ertrunkenen legen sich hin.
-- `sanctum_priest`: Die Wachen steigen von ihren Sockeln und mischen sich ein.
-- `sanctum_notebooks`: Elins Seele liest vor, und die Angreifer hören zu.
-- `sanctum_bells`: Die große Glocke im See antwortet und wirft alle Verfolger um.
-- `sanctum_oracle`: Das Orakel sagt jede Gruppe an, bevor sie kommt, und behält immer recht.
-- `sanctum_pearls`: Eine Riesenmuschel holt Luft und klappt zu.
-- `sanctum_water`: Der Krug tropft, und die Verfolger rutschen auf den Pfützen aus.
-- `sanctum_fishers`: Der leere Käfig reißt sich los und fegt über das Deck.
-- `sanctum_pilgrims`: Im Gebetskreis der Pilger kann euch niemand etwas tun.
-- `sanctum_painters`: Ein gezeichneter Ritter steigt aus der Wand und kämpft mit.
-- `sanctum_altars`: Alle Särge der Unterkirche gehen gleichzeitig auf.
-- `sanctum_crystals`: Ein Kristall nach dem anderen fliegt hinter euch in die Luft.
-- `sanctum_ferryman`: Der letzte Kampf findet auf einem kippenden Floß statt.
-- `sanctum_liar`: Seine Zuhörer glauben ihm nicht mehr und wechseln die Seite.
-- `sanctum_shell`: Der Muschelriese rollt durch seine eigenen Leute.
-- `sanctum_visit`: Ysolde liest die Inschrift vor, und die Runen im Wasser treffen die Gegner.
-- `sanctum_boat`: Corvins Boot rammt den Steg und wirft die Angreifer ins Wasser.
-- `sanctum_copper`: Der letzte Dachbalken fällt auf die Angreifer.
-- `sanctum_blackwater`: Aus dem Becken steigen eure eigenen Schatten.
-- `sanctum_talla`: Jonna, Pell und Oda stehen noch einmal auf und kämpfen an eurer Seite.
-- `ash_corals`: Die Heilkorallen blühen auf und schließen eure Wunden.
-- `ash_netman`: Der Netzfischer verfängt sich im eigenen Netz.
-- `cit_divers`: Die Kammer läuft voll, sicher ist es nur unter der Taucherglocke.
+Eigene Abläufe: `flood` (die Flut steigt im Takt, trocken bleibt man nur auf den hellen Podesten, Gegner reißt es mit) und `whirl` (Strudel in der Raummitte, in den man Gegner stößt). Höhepunkte: `src/data/quests/moments/sanctum.ts`.
+- `sanctum_sluices` Schleusentreppe: Das große Tor bricht, und die Welle reißt die letzten Ertrunkenen mit.
+- `sanctum_brother` Große Treppe: Joren singt das Schlaflied, und die Ertrunkenen legen sich hin.
+- `sanctum_priest` Säulensaal: Die steinernen Wachen steigen von ihren Sockeln.
+- `sanctum_notebooks` Kreuzgang: Elins Seele liest aus ihrem Heft vor, und die Angreifer bleiben stehen und hören zu.
+- `sanctum_bells` Glockenturm im See: Die große Glocke antwortet und wirft alle Verfolger um.
+- `sanctum_oracle` Allee der Stimmen: Das Orakel sagt jede Gruppe an, bevor sie auftaucht, und es stimmt.
+- `sanctum_pearls` Perlengrotte: Die Riesenmuschel holt Luft, zieht die Gegner an und klappt zu.
+- `sanctum_water` Trockene Zisterne: Der letzte Krug tropft; die Verlorenen folgen den Pfützen und rutschen aus.
+- `sanctum_fishers` Gesunkenes Schiff: Der leere Käfig reißt sich am Ladebaum los und fegt über das Deck.
+- `sanctum_pilgrims` Pilgersteg: Die Pilger beten zusammen, und ihr Lichtkreis schützt euch.
+- `sanctum_painters` Bildergalerie: Ein Zeichner malt einen Ritter an die Wand, der heraussteigt und für euch kämpft.
+- `sanctum_altars` Unterkirche: Alle Särge gehen gleichzeitig auf.
+- `sanctum_crystals` Blaue Kluft: Der letzte Kristall splittert und reißt hinter euch einen nach dem anderen mit.
+- `sanctum_ferryman` Fährkai: Der letzte Kampf auf dem Floß mitten im Strom, das zu beiden Seiten kippt.
+- `sanctum_liar` Kanzel des Lügners: Seine Zuhörer glauben ihm nicht mehr und helfen euch.
+- `sanctum_shell` Muschelbank: Der Riese zieht sich in seine Muscheln zurück und rollt durch seine eigenen Leute.
+- `sanctum_visit` Gezeitenrad: Ysolde liest laut vor, und die Runen treffen eure Gegner.
+- `sanctum_boat` Landzunge: Corvins Boot taucht aus dem Dunkeln auf, rammt den Steg und wirft die Angreifer um.
+- `sanctum_copper` Eingestürztes Dach: Der letzte Dachbalken fällt auf die Angreifer.
+- `sanctum_blackwater` Schwarzes Becken: Aus dem Wasser steigt für jeden Helden sein eigener Schatten.
+- `sanctum_talla` Letzte Barrikade: Jonna, Pell und Oda stehen auf und kämpfen mit.
+- `ash_corals` Korallengarten: Die Heilkorallen blühen auf und schließen eure Wunden.
+- `ash_netman` Pfahldorf: Der Netzfischer verfängt sich im eigenen Netz.
+- `cit_divers` Taucherglocken: Die Kammer läuft voll; nur unter der großen Glocke bleibt es trocken.
 ### Aschelande
 Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem Gleis), `quench` (Glühendes erst abschrecken, dann zerschlagen).
 - `ash_couriers`: Das große Zolltor geht vor euch auf, sobald der dritte Bote frei ist.
@@ -166,11 +169,11 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `ash_smith`: Der Kettenschmied taucht seine Waffe in die Große Esse und kämpft mit glühendem Hammer.
 - `ash_links`: Die Kette reißt und wird Glied für Glied dunkel, während ihr über den Abgrund lauft.
 - `ash_fires`: Mit jedem Feuer erlischt ein Drittel des Rings um den Krater.
-- `ash_karhaz`: Drei Tore am Damm erzählen, wie Karhaz die Sonne ankettete.
+- `ash_karhaz`: Bilder an drei Toren erzählen, wie Karhaz die Sonne ankettete.
 - `ash_wells`: Das Wasser schießt aus dem letzten Brunnen und füllt die alte Straßenrinne.
-- `ash_glass`: Die große Glaswand zerspringt und begräbt die Verfolger.
-- `ash_signal`: Laternen kommen den Hang herauf: die Familie, voran der Hund.
-- `ash_pay`: Eine volle Erzlore rollt das Gleis hinunter und durchbricht die Sperre.
+- `ash_glass`: Die große Glaswand zerspringt und trifft die letzte Welle.
+- `ash_signal`: Während der letzten Wellen kommt die Familie den Hang herauf.
+- `ash_pay`: Eine volle Erzlore rollt über das Gleis und durchbricht die Sperre.
 - `ash_glaziers`: Der Kuppelofen geht auf, und alle Glaskugeln im Dorf leuchten.
 - `ash_siblings`: Rauch aus dem alten Schornstein zeigt den Geschwistern den Heimweg.
 - `ash_blessing`: Nach dem dritten Gebet gehen am ganzen Berg die Kerzen an.
@@ -179,9 +182,9 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `ash_vents`: Der letzte Schlot stürzt über die Schlucht und wird zur Brücke.
 - `ash_urns`: Die befreiten Seelen fliegen als Lichter voraus und zeigen den Ausgang.
 - `ash_tusk`: Rostzahn rennt eine Mauer ein und öffnet damit selbst den Weg zu seinem Bau.
-- `ash_caller`: Drei Rufer stehen im Rauch, nur einer wirft einen Schatten.
+- `ash_caller`: Drei Rufer stehen im Rauch, zwei davon platzen beim ersten Treffer.
 - `ash_giant`: Der Riese zerbricht, und aus ihm fällt das Erz.
-- `ash_hammer`: Der Hammer steckt im Amboss des Urgroßvaters und klingt beim Herausziehen.
+- `ash_hammer`: Der gefundene Hammer klingt auf dem Amboss, und alle Gegner taumeln.
 - `cit_beast`: Der letzte Kampf findet im Schädel des Urtiers statt.
 - `cit_coal`: Der Kohleturm kippt seine Ladung auf die Angreifer.
 ### Zitadelle

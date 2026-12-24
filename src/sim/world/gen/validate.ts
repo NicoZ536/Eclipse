@@ -111,7 +111,7 @@ export function unstick(c: MapCanvas, start: { x: number; z: number }): MapCanva
 export function makeWay(c: Parameters<typeof makeRoom>[0] & Parameters<typeof makeRoom>[1], list: readonly { x: number; z: number }[]) { if (list.length) makeRoom(c, c, { around: list }); }
 
 /** Die Requisite IST das Ziel oder Ereignis, und ein Laden braucht sein Haus: Beides bleibt stehen */
-const shownOn = (c: MapCanvas) => (q: { x: number; z: number; kind?: string }) => c.interactables.some((i) => (i.kind === 'event' || i.kind === 'quest') && hypot(i.x - q.x, i.z - q.z) < 0.3) || (q.kind === 'farmhouse' && c.interactables.some((i) => i.kind === 'sun_shutter' && hypot(i.x - q.x, i.z - q.z) < 4));
+const shownOn = (c: MapCanvas) => (q: { x: number; z: number; kind?: string }) => c.interactables.some((i) => (i.kind === 'event' || i.kind === 'quest' || i.kind === 'beat') && hypot(i.x - q.x, i.z - q.z) < 0.3) || (q.kind === 'farmhouse' && c.interactables.some((i) => i.kind === 'sun_shutter' && hypot(i.x - q.x, i.z - q.z) < 4));
 
 /** Füllt abgeschnittene Taschen, setzt Raumtore und entfernt Hindernisse, die etwas Wichtiges versperren. */
 export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number) {
