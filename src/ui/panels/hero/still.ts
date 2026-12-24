@@ -7,7 +7,7 @@ import type { Ui } from '../../core/ctx';
 import { h } from '../../core/dom';
 import { heroFigure, heroStage, ownCloak, ownTint } from './figure';
 
-/** Größe in Bildpunkten: reicht für 240 Punkte Höhe bei dreifacher Dichte */ const W = 480, H = 768;
+/** Größe in Bildpunkten: reicht für 256 Punkte Höhe bei dreifacher Dichte, breit genug für eine ausladende Waffe */ const W = 640, H = 768;
 /** So viele Aussehen bleiben liegen: genug, um beim Vergleichen hin und her zu wechseln */ const KEEP = 4;
 const made = new Map<string, HTMLCanvasElement>(), asked = new Set<string>(); let shown = '', lame = false;
 /** Woran ein Bild hängt: am ganzen Aussehen. Kommt dort etwas hinzu, zählt es hier von selbst mit. */

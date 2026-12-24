@@ -60,3 +60,10 @@
 .phone.land .st-smithy .bl-act{gap:.4rem}.phone.land .st-smithy .bl-act .btn{padding-inline:.8rem;font-size:.95rem;gap:.35rem;min-width:0}
 /* Fünf Reiter und der Vorrat teilen sich die Kopfzeile */
 .phone.land .st-smithy .tabs{gap:0}.phone.land .st-smithy .tab{padding-inline:.5rem;gap:.35rem}.phone.land .st-smithy .tab .icon{width:.95rem;height:.95rem}
+/* Quer mit großer Schrift gehört die knappe Höhe den Eigenschaften: Das Feuerbild weicht, die Kosten stehen in einer Zeile, der Wurf rückt neben die Spanne */
+@container blatt (max-height:18rem){.phone.land .fo-title h3{font-size:.95rem;white-space:normal}.phone.land .fo-title p{font-size:max(12px,.86rem)}.phone.land .at-scrap .fo-title p{white-space:normal}.phone.land .st-smithy.at-rework .st-head{height:auto}.phone.land .at-rework .fo-stage{height:auto}.phone.land .at-rework .fo-view{display:none}.phone.land .at-rework .fo-title{border-bottom:0}
+.phone.land .st-smithy.at-rework .bl-act{flex-wrap:wrap;gap:.25rem;padding-top:.3rem}.phone.land .at-rework .bl-act-info{flex:1 0 100%}.phone.land .at-rework .bl-cost{flex-wrap:nowrap;gap:1.1rem}.phone.land .at-rework .bl-cost small{display:none}.phone.land .st-smithy.at-rework .bl-act .btn{width:100%}
+.phone.land .fo-line{position:relative;padding-inline:.5rem!important}.phone.land .fo-line b{font-size:max(12px,.88rem)}.phone.land .fo-line small{font-size:max(12px,.8rem)}.phone.land .fo-line .roll{position:absolute;right:.6rem;bottom:.75rem}}
+/* Dasselbe am Tablet: Reicht die Höhe nicht für Feuer und Eigenschaften, bleiben die Eigenschaften */
+#ui:not(.phone) .st-smithy .st-sheet{container:blatt/size}#ui:not(.phone) .fo-title p{white-space:normal}
+@container blatt (max-height:27rem){#ui:not(.phone) .st-smithy.at-rework .st-head{flex:none;min-height:0}#ui:not(.phone) .at-rework .fo-stage{height:auto}#ui:not(.phone) .at-rework .fo-view{display:none}#ui:not(.phone) .at-rework .fo-title{border-bottom:0}}
