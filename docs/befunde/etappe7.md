@@ -28,8 +28,8 @@ Arbeitsblatt mit Geschichte, Zahlen und Regeln: `docs/UNTERSTADT.md`. Bilder: `e
 | Ganzes Gebiet im Browser, quer 852 × 393 | Reisekarte bis Sieg und Heimkehr, keine Fehler |
 | Jeder Bossangriff und der Gang einzeln, beide Formate | Bilder angesehen, keine Fehler |
 | Alter Spielstand | lädt unverändert (`tests/meta.undercity.save.test.ts`) |
-| Testsuite, Schalter aus | 5228 bestanden, 5 von sich aus übersprungen |
-| Testsuite, Schalter an | 5251 bestanden, 5 von sich aus übersprungen |
+| Testsuite, Schalter aus | 5548 bestanden, 5 von sich aus übersprungen (Stand mit Fassung 40) |
+| Testsuite, Schalter an | 5572 bestanden, 5 von sich aus übersprungen (Stand mit Fassung 40) |
 
 In den Browserläufen hält das Prüfskript die Figur (Level 28) unverwundbar und beendet zähe Kämpfe selbst. Sie belegen, dass alles bis zum Ende läuft. Die Schwierigkeit belegen nur die Simulationen.
 
