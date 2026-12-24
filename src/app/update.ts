@@ -16,8 +16,13 @@ export interface UpdateEnv {
   reload(): void; now(): number; wait(ms: number): Promise<void>; store: Pick<Storage, 'getItem' | 'setItem'> | null;
 }
 const TRIED = 'eclipse.update.tried', EVERY = 5 * 60e3, SOON = 30e3, /** so lange steht der Ladehinweis mindestens */ GRACE = 1500;
-/** Programm- und Gestaltungsdateien einer Startseite in fester Reihenfolge */
-export const filesOf = (html: string) => [...new Set([...html.matchAll(/<(?:script|link)\b[^>]*?(?:src|href)="([^"]*assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]!))].sort();
+const named = (html: string, tags: RegExp) => [...new Set([...html.matchAll(tags)].map((m) => m[1]!))].sort();
+/**
+ * Programm und Gestaltung einer Startseite in fester Reihenfolge, daraus entsteht die Kennung. Der Name des Programms hängt an allen Teilen, die es nennt.
+ * Verweise auf solche Teile (`modulepreload`) zählen nicht: Der Browser trägt beim Nachladen selbst welche in die Seite ein, die Kennung der laufenden Fassung wäre sonst nie dieselbe, und die Seite lüde sich neu.
+ */
+export const filesOf = (html: string) => named(html, /<(?:script|link)\b(?![^>]*\bmodulepreload\b)[^>]*?(?:src|href)="([^"]*assets\/[^"]+\.(?:js|css))"/g);
+/** Alles, was die Startseite gleich lädt: vor dem Neuladen schon holen */ export const loadsOf = (html: string) => named(html, /<(?:script|link)\b[^>]*?(?:src|href)="([^"]*assets\/[^"]+\.(?:js|css))"/g);
 /** Kennung unabhängig davon, ob die Pfade absolut oder relativ sind */
 export const versionOf = (files: string[]) => files.map((f) => f.slice(f.lastIndexOf('/') + 1)).sort().join('+');
 
@@ -34,7 +39,7 @@ export class Updater {
   private async check() {
     this.checkedAt = this.env.now(); const html = await this.env.page(); if (!html) return; const files = filesOf(html), v = versionOf(files);
     // Hat das Neuladen diese Fassung schon einmal nicht gebracht (Zwischenspeicher), nicht in einer Schleife weiterladen.
-    if (!v || v === this.env.current || v === this.next || this.read(TRIED) === v) return; this.next = v; this.files = files; this.loaded = false; this.retryAt = 0;
+    if (!v || v === this.env.current || v === this.next || this.read(TRIED) === v) return; this.next = v; this.files = loadsOf(html); this.loaded = false; this.retryAt = 0;
   }
   private async apply() {
     if (!this.host.inMenu()) return this.sign('available'); if (this.env.now() < this.retryAt) return;

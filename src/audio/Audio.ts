@@ -28,6 +28,7 @@ import { DEATH, Score } from './score';
 import { Sensing } from './senses';
 import { dbToGain } from './space';
 import { Under } from './under';
+import { prepareAddresses } from './address';
 import { Utter, peopleFor, personOf } from './utter';
 import { WorldPart } from './world';
 import { FORGE, UI_NEXT, UI_SOUND, uiRate } from './worldCues';
@@ -147,7 +148,7 @@ class AudioEngine implements AudioApi {
     const rest = !!scene && this.rests; if (rest && !this.rested) for (const p of this.parts) p.rest?.(this.desk); this.rested = rest;
     if (scene) for (const p of this.parts) if (!rest || !p.rest) p.update?.(scene, this.desk);
     this.mixer.duck.hold('window', playing && this.dim === 'window'); this.mixer.duck.hold('pause', playing && this.dim === 'pause');
-    this.loops.update(danger >= 0.35 || !!boss, hold); this.player.catchUp(); if (s) this.player.follow(s.actors); this.fetch(scene, hold, dt); this.background(g, screen, me, boss, danger, hold, dt); this.mixer.duck.hold('utter', this.utter.active); this.utter.pump(hold || (!!s && s.spec.regionId !== 'hub' && this.preload.missing > 0)); // erst der erste Kampf
+    this.loops.update(danger >= 0.35 || !!boss, hold); this.player.catchUp(); if (s) this.player.follow(s.actors); this.fetch(scene, hold, dt); this.background(g, screen, me, boss, danger, hold, dt); this.mixer.duck.hold('utter', this.utter.active); this.mixer.crowd(hold && !boss ? this.player.density : 0, dt); this.utter.pump(hold || (!!s && s.spec.regionId !== 'hub' && this.preload.missing > 0)); // erst der erste Kampf
   }
   /** Raumklasse und Hall. Gerechnet und eingesetzt wird nur bei einer neuen Karte, im Kampf nie. */
   private surroundings(g: GameSession, dt: number, hold: boolean) {
@@ -169,7 +170,7 @@ class AudioEngine implements AudioApi {
     if (key !== this.lot) {
       this.lot = key; const p = s ? planFor(s, this.parts.map((x) => x.wants?.(s) ?? []), this.aim, this.speaker) : { names: START, later: [], first: [] };
       if (s) this.bank.want(p.names, p.later); /* Ergebnis und Titel behalten, was da ist */ this.preload.want(key, () => p.names, () => p.later, () => p.first);
-      if (s) this.utter.want(peopleFor(s.g.state.spec.regionId, s.g.state.actors.filter((x) => x.kind === 'companion').map((x): string => x.defId).concat(questText(s.g.state.run.quest?.id ?? '')?.mark?.npc ?? []), Regions.find(s.g.state.spec.regionId)?.boss ?? null));
+      if (s) this.utter.want(peopleFor(s.g.state.spec.regionId, s.g.state.actors.filter((x) => x.kind === 'companion').map((x): string => x.defId).concat(questText(s.g.state.run.quest?.id ?? '')?.mark?.npc ?? []), Regions.find(s.g.state.spec.regionId)?.boss ?? null, s.g.reach));
     }
     if (this.ctx!.state === 'running') this.preload.pump(dt, held);
   }
@@ -195,4 +196,4 @@ class AudioEngine implements AudioApi {
     if (a.cut) this.player.stop('accent', Math.max(YIELD, a.at - now)); const when = Math.max(0, a.at - now); this.play({ name: a.name, bus: 'score', prio: PRIO.key, id: 'accent', when, limits: [], fallback: a.kind === 'aufstieg' ? 'ui_talent' : undefined }); this.mixer.duck.trigger('accent', this.bank.duration(a.name) ?? 2, when);
   }
 }
-export const createAudio = (yaw?: () => number): AudioApi & { bytes(): Record<string, number> } => new AudioEngine(yaw);
+export const createAudio = (yaw?: () => number): AudioApi & { bytes(): Record<string, number> } => { prepareAddresses(); return new AudioEngine(yaw); };

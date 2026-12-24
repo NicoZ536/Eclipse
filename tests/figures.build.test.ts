@@ -1,4 +1,5 @@
 /** Modellbau in Schritten: gleiches Ergebnis wie am Stück, jederzeit abkürzbar, Vorbau und Hochladen verteilt über die Bilder. */
+import './packs.all';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { GameSession } from '../src/contracts/app';

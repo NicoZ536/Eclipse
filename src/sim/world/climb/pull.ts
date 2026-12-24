@@ -6,6 +6,7 @@ import { InteractableHandlers } from '../../registry';
 
 /** Umkreis, in dem ein Ring hält; die Darstellung zeichnet denselben Kreis */ export const HOLD = 2.6;
 /** Ankündigung in s */ export const WARN = 2.2;
+/** Der erste Zug eines Aufstiegs kündigt sich länger an: Wer die Regel noch nicht kennt, muss sie lesen und einen Ring finden */ export const FIRST_WARN = 5;
 /** So weit rutscht man (m) und so viel seines maximalen Lebens verliert man */ export const SLIDE = 6, LOSS = 0.06;
 /** Abstand der Züge, mit und ohne straffe Kette */ export const EVERY = 15, TAUT = 10;
 

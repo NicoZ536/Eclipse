@@ -1,4 +1,5 @@
 /** Wucht der Effekte: gezeichnete Körper je Element, Auslösung der Bodenflächen, sichtbare Schwungbögen, Schlagtiming der Helden. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../src/sim/content';

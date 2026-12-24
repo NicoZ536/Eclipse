@@ -1,4 +1,5 @@
 /** Jedes neue Spiel ist ein eigener Spielstand. Alte Stände bleiben, wie sie sind. */
+import { KNOWN_42 } from '../src/meta/saving/shelf';
 import { describe, expect, it } from 'vitest';
 import { hero, item, loot, runState } from './meta.helpers';
 import { CLASS_IDS } from '../src/contracts/ids';
@@ -15,6 +16,8 @@ import { repairProfile } from '../src/meta/saving/repair';
 import { buildSetup } from '../src/meta/setup';
 import { activate, removeCharacter, sharers, startWorld } from '../src/meta/worlds';
 import { heroOf } from '../server/rooms/hero';
+import { usePace } from '../src/data/pace';
+usePace(false); // prüft die bisherige Stellung, auch wenn CHAPTERS_LIVE an ist
 
 /** Stand der früheren Fassung: `n` Charaktere teilen sich alles */
 function old(n: number): ProfileSave {
@@ -25,7 +28,7 @@ const json = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T, load = (p: Prof
 /** Kennung, wie sie die Fassung vor den Welten bildete; sie liegt in den Merkzetteln aller Geräte */
 function formerSum(p: ProfileSave): string {
   const sorted = (v: any): any => { if (Array.isArray(v)) return v.map(sorted); if (!v || typeof v !== 'object') return v; const o: any = {}; for (const k of Object.keys(v).sort()) if (v[k] !== undefined) o[k] = sorted(v[k]); return o; };
-  const { updatedAt: _u, settings: _s, activeCharacter: _a, openRun: _r, ...rest } = p; return checksum(JSON.stringify(sorted({ ...rest, characters: p.characters.map((c) => ({ ...c, playTime: 0 })) })));
+  const { updatedAt: _u, settings: _s, activeCharacter: _a, openRun: _r, ...rest } = p; return checksum(JSON.stringify(sorted({ ...rest, resources: Object.fromEntries(Object.entries(p.resources).filter(([r]) => (KNOWN_42.resources as readonly string[]).includes(r))) /* mehr Rohstoffe gab es damals nicht */, characters: p.characters.map((c) => ({ ...c, playTime: 0 })) })));
 }
 const run = (p: ProfileSave): OpenRun => ({ id: 'lauf', characterId: p.characters[0]!.id, savedAt: 1, phase: 'active', regionId: 'woods', difficulty: 'wanderer', seed: 1, time: 60, cleared: [1], secrets: 0, loot: loot({ xp: 50, resources: { gold: 100 } }) });
 /** Neues Spiel im selben Konto */

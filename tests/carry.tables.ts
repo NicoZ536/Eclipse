@@ -16,13 +16,13 @@ export const RUN: Record<keyof RunState, string> = {
 /** `w.mem` */
 export const WORLD: Record<string, string> = {
   ...all('trägt handover.ts', 'lastKind pity talkTurn loreRead runes events storyBefore keysLeft level arrived spawned'),
-  ...all('entsteht aus dem Spielstand der Figur', 'story reward synPower'),
-  ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage lastTrace helped markRooms namedElite keepGate'),
-  ...all('Kampf oder Boss: nur in Ruhe zieht jemand um', 'fights order bossCheckT bossDown bossLock bossPhase intro introT introLine exit endingT firstWin ghostsFade snuffed rescueT squadKey squadOn wasGroup forsaken seal'),
+  ...all('entsteht aus dem Spielstand der Figur', 'story reward xpRate synPower'),
+  ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage sled lastTrace helped markRooms namedElite keepGate'),
+  ...all('Kampf oder Boss: nur in Ruhe zieht jemand um', 'fights order bossCheckT bossDown bossLock bossOrbs bossPhase intro introT introLine exit endingT firstWin ghostsFade snuffed rescueT squadKey squadOn wasGroup forsaken seal'),
   ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT huntAimT jobList jobSeen seaAim pierEarly tideTold doorLook'),
   ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
   ...all('laufende Nummern und offene Gespräche beginnen neu', 'serial talkSerial dialogs dialogLines lines calls'),
-  ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold'),
+  ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT'), ...all('ein Hinweis erscheint nach dem Umzug höchstens noch einmal', 'tides backTold fixTold'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold'),
   ...all('nur in der Zuflucht oder der ersten Mission', 'hub wake gateTalk prolog'),
 };
 
@@ -31,6 +31,7 @@ export const ACTOR: Record<string, string> = {
   ...all('trägt handover.ts', 'runFx fed'), ...all('folgt aus runFx', 'runSetup'),
   ...all('Takt unter zwei Sekunden', 'frostT sunT treadT outT calmHp interactHeld interactLock lastHp insight din dinAt'),
   ...all('nur Gegner und Begleiter', 'odd alert awakened resting fell brain broken den freeSlots homeX homeZ life named order partyDmg partyHp place risen steady stoke trapSide wary target ear hunch lure lastX lastZ'),
+  ...all('nach dem Umzug kommt die Warnung höchstens einmal früher', 'burnTold'),
   ...all('nur Zonen', 'hit'), ...all('nur die erste Mission', 'prolog'),
 };
 

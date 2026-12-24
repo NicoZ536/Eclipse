@@ -1,6 +1,8 @@
 import type { ClassId, DifficultyId, RegionId, ResourceId } from '../../contracts/ids';
 import { RARITY_COLOR, RARITY_NAME, RESOURCE_IDS, RESOURCE_NAME } from '../../contracts/ids';
 import type { ItemInstance, RunSummary } from '../../contracts/meta';
+import { chapterOf } from '../../data/chapters';
+import { chapterView } from '../../meta/chapters';
 import { GOALS } from '../../data/goals';
 import { Classes, Regions } from '../../sim/registry';
 import { pace } from '../../data/pace';
@@ -21,7 +23,7 @@ import { tintOf } from '../../data/tints';
 import { names } from '../core/party';
 import { worldNames } from '../core/room';
 import { ascentLine } from '../panels/chapters/ascent';
-import { chapterCard, questHeading, questTitle, questWord } from '../panels/chapters/run';
+import { chapterCard, movesOn, questHeading, questTitle, questWord } from '../panels/chapters/run';
 import { eclipseEmblem } from './title';
 
 /** Freischaltungen ohne das, was der Bildschirm bereits groß zeigt (Level, Ziele, zerlegte Funde). */
@@ -79,7 +81,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
   const rises = r.levelsGained > 1 ? `${r.levelsGained} Aufstiege` : 'Ein Aufstieg';
   const level = c ? later(h('div.result-level', { class: r.levelsGained ? 'up' : '' }, h('b', r.levelsGained > 1 ? `Level ${c.level} erreicht, ${rises}` : r.levelsGained ? `Level ${c.level} erreicht` : `Level ${c.level}`), c.level < MAX_LEVEL ? [bar(c.xp / xpForLevel(c.level)), h('small', `noch ${num(xpForLevel(c.level) - c.xp)} Erfahrung`)] : null))
     : r.levelsGained ? later(h('div.result-level.up', h('b', rises))) : null;
-  const chapter = c && r.quest ? chapterCard(app.profile, r.regionId) : null;
+  const chapter = c && r.quest ? chapterCard(app.profile, chapterOf(r.quest.id) ?? r.regionId) : null;
   /** Ohne Taten nennt die Welt wenigstens die Namen; zu zweit weiß man es. */
   const s = app.session, crew = !deeds.length && s && !app.moreReceipts ? worldNames(s, app.social.party) : [];
   const deed = (d: Deed) => { const v = counted(d.damage); return later(h('tr', { class: d.own ? 'own' : '', style: `--c:${d.color}` }, h('th', { scope: 'row' }, h('span', engraved(d.classId), h('b', d.name), h('span.sr', `, ${Classes.find(d.classId)?.name ?? ''}${d.own ? ', du' : ''}`))), h('td', v.b), h('td.tnum', num(d.revives))), v.count); };
@@ -95,7 +97,8 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
         r.itemsLost ? later(h('p.bad', r.itemsGone?.length ? `Verloren: ${names_(r.itemsGone)}.` : `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} unterwegs zurück.`)) : null,
         r.autoSalvaged ? later(h('p.dim', `Gepäck übervoll, zerlegt: ${r.salvagedItems?.length ? names_(r.salvagedItems) : `${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund' : 'Funde'}`}.${r.salvageGain ? ` Dafür erhältst du ${costText(r.salvageGain)}.` : ''}`)) : null)),
     next.length ? h('section.result-news', h('h3', 'Als Nächstes'), h('ul', next.map((s) => later(h('li', engraved(s.icon), h('div', h('b', s.title), h('small', s.text))))))) : null);
-  return { head: headOf(r.quest ? questHeading(r.quest, ending) : HEADING[ending], r.regionId, r.quest ? questTitle(r.quest.id) : r.climb?.day ? 'Kette des Tages' : r.difficulty, r.climb ? h('p.result-word', ascentLine(r.climb)) : null, crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'won' && questWord(r.quest) ? h('p.result-word', questWord(r.quest)) : null, ending === 'cut' ? h('p.result-word', 'Du behältst alles, was du gefunden hast.') : null), body, look: ending, stages, risky };
+  const title = r.quest ? questHeading(r.quest, ending) : r.hunted ? 'Die Jagd ist geschafft!' : HEADING[ending], word = questWord(r.quest); /* beim Boss steht der Satz schon in der Überschrift */
+  return { head: headOf(title, r.regionId, r.quest ? questTitle(r.quest.id) : r.climb?.day ? 'Kette des Tages' : r.difficulty, r.climb ? h('p.result-word', ascentLine(r.climb)) : null, crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'won' && word && word !== title ? h('p.result-word', word) : null, ending === 'cut' ? h('p.result-word', 'Du behältst alles, was du gefunden hast.') : null), body, look: ending, stages, risky };
 }
 
 /**
@@ -117,7 +120,7 @@ export function resultScreen(ui: Ui): View {
     shown = app.summary; booking = shown ? null : bookingOf(app.session?.role === 'client', (performance.now() - since) / 1000);
     sheet = shown ? summarySheet(ui, shown) : pendingSheet(ui, booking!); warned ||= sheet.risky; clockAt = 0; done = false; born = performance.now();
     for (const k of ['won', 'lost', 'cut', 'done']) el.classList.toggle(k, k === sheet.look); box.replaceChildren(); append(box, [h('header.result-head', sheet.head), sheet.body, h('footer.actions', status, home)]); foot();
-    if (shown) ui.audio.ui(shown.levelsGained > 0 ? 'levelup' : shown.victory ? 'success' : 'open'); if (app.settings.reducedMotion || !sheet.stages.length) finish();
+    if (shown) ui.audio.ui(shown.levelsGained > 0 ? 'levelup' : shown.victory ? 'success' : 'open'); if (movesOn(shown?.quest, !!shown && chapterView(app.profile, shown.regionId)?.done)) ui.audio.ui('ui_chapter'); if (app.settings.reducedMotion || !sheet.stages.length) finish();
   };
 
   const show = (s: Stage) => { s.el.classList.add('rs-shown'); };

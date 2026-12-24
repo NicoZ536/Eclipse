@@ -26,7 +26,7 @@ export function playRun(o: { /** vereiste Tür dieser Karte, siehe MapSpec */ do
   const began = new Map<number, number>(), fights: RunReport['fights'] = [], skip = new Set<number>(); let bossAt = 0, still = 0, lx = 0, lz = 0, stuck = '', downs = 0, boons = 0, deaths = 0, most = 0, cpu = 0, ticks = 0; const max = (o.maxMin ?? 25) * 3600;
   for (let i = 0; i < max && w.state.run.phase === 'active'; i++) {
     for (const f of fightsOf(w)) if (f.active && !began.has(f.roomId)) began.set(f.roomId, w.state.time);
-    if (w.map.sea) sail(w, heroes);
+    if (w.map.sea) sail(w, heroes); huntWay(w, heroes);
     for (const h of heroes) act(w, h, o.explore ?? true, !!o.full, !!o.back, skip, o.bot); if (isCold(w)) heroes.forEach((h, k) => hearth(w, h, heroes.slice(0, k), skip)); const c0 = process.cpuUsage(); w.step(); const c = process.cpuUsage(c0); cpu += c.user + c.system; ticks++; most = Math.max(most, w.state.run.enemiesLeft);
     const events = w.drain(); o.watch?.(w, p, events); const other = o.move?.(w, p); if (other) { ({ w, heroes } = other); p = heroes[0]!; began.clear(); continue; }
     for (const e of events) {
@@ -73,6 +73,11 @@ function underRule(w: World, h: Actor): boolean {
   const free = w.players.filter((p) => w.isAlive(p) && !p.mem.absent); let mine: (typeof l)[number] | undefined; for (const i of [...l]) { if (!free.length) break; const p = free.reduce((q, o) => (dist(o.x, o.z, i.x, i.z) < dist(q.x, q.z, i.x, i.z) ? o : q)); if (p === h) { mine = i; break; } if (!shut) break; free.splice(free.indexOf(p), 1); }
   if (!mine || inp.buttons & BTN.dodge) return false; const d = dist(mine.x, mine.z, h.x, h.z); if (d <= 1.5) { stop(); inp.buttons = BTN.interact; return true; } const to = way(w, h, mine, false) ?? mine, a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a); inp.buttons = 0; return true;
 }
+/** Jagd vom Brett: Bis das Glied geholt ist, geht der Bot ihren Orten nach statt dem Gebietsziel und liest Spuren im Vorbeigehen. Jeden Tick vor `act` rufen. */
+export function huntWay(w: World, heroes: Actor[]) {
+  const s = w.state.run.hunt; if (!s || s.step === 'done' || !s.goal) return; w.state.run.goal = { ...s.goal }; const track = InteractableHandlers.get('hunt_track');
+  for (const i of w.state.interactables) if (i.kind === 'hunt_track') for (const h of heroes) if (w.isAlive(h) && dist(i.x, i.z, h.x, h.z) < i.radius + 1 && track.canUse!(w, i, h)) track.use(w, i, h);
+}
 /** Ein Schritt des Laufbots, auch für den Dauerlauf im Browser (e2e/dauerlauf.mjs) */
 export function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
   const foe = w.nearest(h.x, h.z, 16, (a) => a.team === 'foes' && !!a.mem.alert && !!navOf(w).waypoint(h.x, h.z, a.x, a.z, h.radius)), partner = w.heroes.find((o) => o.kind === 'player' && o !== h && o.downed && !o.dead); drive(w, h, { ...bot, seed: h.id }); if (bot?.rules && (underRule(w, h) || useRule(w, h))) return; const run = w.mem.chase !== undefined && !w.state.run.quest?.complete; if ((foe && !run) || h.downed || partner) return;
@@ -95,6 +100,8 @@ export function act(w: World, h: Actor, explore: boolean, full: boolean, back: b
   // Ein Wegpunkt gilt, bis er erreicht ist: Auf der Scheitellinie zweier gleich langer Wege pendelt der Bot sonst.
   const key = `${t.x},${t.z}`, old = h.mem.botWp as { key: string; x: number; z: number; until: number } | undefined, wp = old && old.key === key && w.state.tick < old.until && dist(h.x, h.z, old.x, old.z) > 0.4 ? old : way(w, h, t, !thing) ?? (thing?.kind === 'quest' ? way(w, h, t, true) : null) /* Die nächste freie Stelle kann eine umstellte Nische hinter dem Ziel sein */; if (!wp) { if (near && near.kind !== 'quest' && near.kind !== 'chain_bolt') skip.add(near.id); const push = angleTo(h.x, h.z, t.x, t.z); inp.mx = Math.sin(push); inp.mz = Math.cos(push); return; } // ohne Weg drückt er wie ein Mensch Richtung Ziel
   if (wp !== old) h.mem.botWp = { key, x: wp.x, z: wp.z, until: w.state.tick + 50 };
+  // Aus einer Nische neben dem Weg kennt das Raster keinen Ausgang: Wer fünf Sekunden lang nicht von der Stelle kommt, läuft kurz in eine andere Richtung.
+  const spot = h.mem.botSpot as { x: number; z: number; t: number } | undefined; if (!spot || dist(h.x, h.z, spot.x, spot.z) > 1.5) h.mem.botSpot = { x: h.x, z: h.z, t: w.state.tick }; else if (w.state.tick - spot.t > 300) { const k = Math.floor((w.state.tick - spot.t) / 60) * 2.4; inp.mx = Math.sin(k); inp.mz = Math.cos(k); return; }
   if (Math.hypot(h.x - h.px, h.z - h.pz) < 0.02) h.mem.botJam = (h.mem.botJam ?? 0) + 1; else if (h.mem.botJam > 0 && h.mem.botJam < 20) h.mem.botJam = 0; if (h.mem.botJam > 60) h.mem.botJam = 0;
   const a = angleTo(h.x, h.z, wp.x, wp.z) + (h.mem.botJam >= 20 ? (Math.floor(w.state.tick / 90) % 2 ? 1.3 : -1.3) : 0); if (h.mem.botJam >= 20) h.mem.botJam++; inp.mx = Math.sin(a); inp.mz = Math.cos(a); inp.aimX = wp.x; inp.aimZ = wp.z;
 }

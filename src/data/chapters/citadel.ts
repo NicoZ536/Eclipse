@@ -2,6 +2,7 @@
  * Kapitel 5: Die Zitadelle der Eclipse. Erst durch das Tor, dann herausfinden, wo die Kette hängt und wer den Schlüssel hat, dann die Winden im
  * Nordturm anhalten, damit die Kette locker wird. Erst danach fallen die Anker, und nur noch das Herz der Eclipse hält die Sonne fest.
  */
+import { citadelBack } from './back';
 import type { ChapterDef } from './types';
 
 export const citadel: ChapterDef = {
@@ -158,6 +159,7 @@ export const citadel: ChapterDef = {
       won: 'Der Schleicher ist besiegt. Corvin schaut trotzdem noch einmal nach.',
     },
   ],
+  back: citadelBack,
   wish: {
     from: 1,
     quest: {

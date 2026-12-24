@@ -39,7 +39,7 @@ Material überall: Leinen (Papierweiß `#efe6d2`, Schatten Taubenblau), Wachs (f
 |---|---|---|
 | `wing_dust` | Kreis 1,5 m, `arm` 0,6 s, dann 2,4 s | Angriff: blasser Flügelstaub sinkt herab und glitzert, schadet alle 0,6 s |
 | `wax_pool` | Kreis 2,1 m, `arm` 0,95 s, dann 3,5 s | Angriff: Wachslache, zäh, erstarrt am Ende vom Rand her, schadet und bremst |
-| `bell_circle` | Kreis 9 m, folgt dem Diener, 3 s, `mark` | So weit hört man ihn: dünner Messingring, der mit jedem `bell_ring` zittert. Endet bei Störung |
+| `bell_circle` | Kreis 9 m, folgt dem Diener, 3 s, `mark` | So weit hört man ihn: dünner Messingring, der mit jedem `house_bell` zittert. Endet bei Störung |
 | `bell_tone` | Kreis 1,9 m, `arm` 0,9 s | Angriff: Ton staucht sich zusammen und zerspringt, feine Messingringe |
 | `straw_drop` | Kreis 1,6 m, `arm` 0,85 / 1,05 s | Angriff: Strohbündel fällt herab, Halme spritzen |
 
@@ -80,7 +80,7 @@ Material überall: Leinen (Papierweiß `#efe6d2`, Schatten Taubenblau), Wachs (f
 | `shutter_slam` | r 4,2, `dir` | Laden schlägt flach auf (Fläche 4,2 × 2,2 m), Splitter, 0,5 s |
 | `shutter_lowered` | am Ladenträger, r 1,2, `dir` | Laden sinkt, goldener Lichtsaum am Rand, 0,5 s |
 | `moth_flutter` | am Falter, r 1 | Er schreckt aus dem Licht auf, Staub stiebt, 0,5 s |
-| `bell_ring` | am Glockendiener, r 9, alle 0,75 s | Klingeln schlagen, feiner Messingring läuft nach außen, 0,6 s |
+| `house_bell` | am Glockendiener, r 9, alle 0,75 s | Klingeln schlagen, feiner Messingring läuft nach außen, 0,6 s |
 | `scarecrow_wakes` | an der Vogelscheuche, r 2,1 | Pfahl knarrt, Stroh rieselt, Krähe fliegt auf, 1 s |
 | `straw_slam` | r 2,9, `dir` | beide Arme schlagen auf, Erde und Stroh, 0,6 s |
 | `cloth_flap` | an Mechthild, r 4,4 | Tuch schlägt auf, Windstoß in Stofffarbe, 0,5 s |

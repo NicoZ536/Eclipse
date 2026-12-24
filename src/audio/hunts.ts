@@ -2,6 +2,7 @@
  * Klänge des Jagdbretts (Hauptleute und Soldaten), bis eigene Aufnahmen da sind: alles aus vorhandenen Dateien, je mit passender Höhe.
  * Klangliste: docs/INHALTE.md, Abschnitt 6.
  */
+import { KETTLE, ownName } from './stages';
 import type { CaptainId } from '../contracts/ids';
 import type { Sign } from './danger';
 /** Name, dB, Mindestabstand in s, Rate */ type Fx = [name: string, db: number, every: number, rate?: number];
@@ -33,7 +34,7 @@ export const HUNT_FX: Record<string, Fx> = {
   fur_on: ['cloak_land', 4, 0.4, 0.8], fur_off: ['ge_strap', 5, 0.3, 0.8], fur_puff: ['mt_cloth', 3, 0.15, 0.8], quarter_shiver: ['do_gasp', -2, 0.8, 0.7], ladle_slam: ['slam', -2, 0.2, 1.2], belly_flop: ['slam', 3, 0.3, 0.7], stores_toss: ['sp_throw', 0, 0.12, 0.7],
 };
 /** Der Takt des Trommlers: Schlag 1 bis 3 gleich, der vierte tief und laut. Name, dB, Rate */
-export const kettleBeat = (nth: number): [name: string, db: number, rate: number] => (nth >= 4 ? ['so_drum', 5, 0.68] : ['so_drum', 1, 0.94 + nth * 0.05]);
+export const kettleBeat = (nth: number): [name: string, db: number, rate: number] => (nth >= 4 ? [KETTLE[1], 0, 1] : [KETTLE[0], 0, 0.94 + nth * 0.05]);
 /** Beim Legen der Fläche: Name, Mindestabstand, dB, Rate */
 export const HUNT_LAID: Record<string, [name: string, every: number, db: number, rate?: number]> = { field_dressing: ['ge_strap', 0.4, 0, 1.1], stakes: ['harvest_wood', 0.3, -2, 0.9], reload_crank: ['lever', 0.8, -3, 1.3] };
 /** Zeichen der Fähigkeiten */
@@ -59,7 +60,7 @@ export const HUNT_CUES: Record<string, [say: string, hit: string]> = {
   ha_lunge: ['fg_draw', 'swing_light'], ha_bow: ['fg_draw', 'swing_big'], ha_shards: ['fg_draw', ''], ha_split: ['fg_draw', ''], ha_feint: ['fg_draw', 'swing_light'], ha_swap: ['fg_draw', ''],
   ot_keys: ['at_breath', 'mb_chain_hit'], ot_ladle: ['at_breath', ''], ot_belly: ['at_breath', 'at_leap_up'], ot_stores: ['at_breath', 'sp_throw'], ot_tumble: ['at_breath', 'hs_skid'], ot_dress: ['', 'cloak_land'],
 };
-const heard = (...fx: string[]) => [...new Set(fx.map((f) => HUNT_FX[f]?.[0] ?? HUNT_LAID[f]?.[0] ?? f))];
+const heard = (...fx: string[]) => [...new Set(fx.map((f) => ownName(f) ?? HUNT_FX[f]?.[0] ?? HUNT_LAID[f]?.[0] ?? f))];
 /** Was zu jedem Hauptmann vor dem Kampf bereitliegen soll */
 export const CAPTAIN_EXTRA: Record<CaptainId, string[]> = {
   cap_houndmaster: heard('leash_crack', 'hound_whistle', 'hound_mourn', 'co_trap_snap'), cap_banner: heard('banner_plant', 'banner_sweep', 'banner_fall', 'banner_back', 'at_land'),

@@ -21,7 +21,7 @@ export function fromView(x: number, y: number, yaw: number): { x: number; z: num
 }
 
 /** Schlusstafel am Ende eines Laufs */
-export const finaleLines = (victory: boolean, last: boolean, boss: string) => (victory ? { title: last ? 'Die Sonne ist frei!' : 'Geschafft!', text: `${boss ? `${asSubject(boss)} ist besiegt. ` : ''}Jetzt geht es nach Hause.` } : { title: 'Nicht geschafft', text: 'Das Feuer holt euch zurück in die Letzte Glut.' });
+export const finaleLines = (victory: boolean, last: boolean, boss: string, hunted = false) => (victory && hunted ? { title: 'Die Jagd ist geschafft!', text: 'Ihr habt das Kettenglied. Jetzt geht es nach Hause.' } : victory ? { title: last ? 'Die Sonne ist frei!' : 'Geschafft!', text: `${boss ? `${asSubject(boss)} ist besiegt. ` : ''}Jetzt geht es nach Hause.` } : { title: 'Nicht geschafft', text: 'Das Feuer holt euch zurück in die Letzte Glut.' });
 /** Weist die Zielmarke gerade den Weg? In der Zuflucht steht sie auch im Bild über dem Ziel, bis man davorsteht; unterwegs nur als Pfeil am Rand. Im Kampf schweigt sie. */
 export const goalMark = (run: Pick<RunState, 'phase' | 'goal'>, eye: { x: number; z: number }, calm: boolean): 'spot' | 'edge' | null => {
   const g = run.goal, hub = run.phase === 'hub'; if (!g || !calm || (!hub && run.phase !== 'active') || Math.hypot(g.x - eye.x, g.z - eye.z) <= (hub ? 3 : 9)) return null; return hub ? 'spot' : 'edge';
@@ -201,3 +201,7 @@ export function mapFit(b: { u0: number; v0: number; u1: number; v1: number }, la
     if (k <= min || (r - l <= w - pad * 2 && d - t <= h - pad * 2)) return { u: (l + r) / 2 / k, v: (t + d) / 2 / k, k: Math.max(min, k) };
   }
 }
+
+const PHASE_LINE = ['Der Kampf wird härter', 'Jetzt gibt es kein Halten mehr'];
+/** Satz zum Phasenwechsel. Ein Hauptmann im Lager flieht dabei: Dann sagt die Meldung der Jagd, was los ist, und härter wird erst einmal nichts. */
+export const phaseLine = (phase: number, run: Pick<RunState, 'hunt'>, boss = ''): string | null => (run.hunt?.step === 'camp' && run.hunt.id === boss ? null : PHASE_LINE[Math.min(PHASE_LINE.length - 1, Math.max(0, phase - 2))]!);

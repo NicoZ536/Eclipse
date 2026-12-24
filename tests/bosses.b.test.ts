@@ -1,4 +1,5 @@
 /** Aschefürst und Herz der Eclipse: jede Aktion hat eigene Bewegung und eigenes Effektrezept, der Schlag sitzt im aktiven Fenster. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../src/sim/content';

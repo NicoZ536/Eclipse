@@ -43,7 +43,7 @@ const helped = (w: World) => !!w.state.spec.quest || errand(w);
 export function aid(w: World): number {
   const n = Math.max(1, Math.min(4, w.players.length)); if (n < 2 || !helped(w)) return 1; return (1 - (errand(w) ? EASE_ERRAND : EASE)[n - 1]! * lateness(w)) * alike(w);
 }
-const lateness = (w: World) => (w.mem.level >= 16 && errand(w) ? 1 : Math.min(1, Regions.get(w.state.spec.regionId).level / 16));
+/** Rückwege führen in frühe Gebiete, spielen aber auf dem Level der laufenden Etappe */ const lateness = (w: World) => (errand(w) && w.mem.level >= 16 ? 1 : Math.min(1, Math.max(Regions.get(w.state.spec.regionId).level, w.state.spec.quest?.level ?? 0) / 16));
 /** Anteil des Nachlasses, den wiederholte Klassen ausmachen. Um ihn steigt die Erfahrung je Gegner: Wer dieselbe Klasse spielt, steigt nicht langsamer auf. */
 export function alike(w: World): number { const ps = w.players; return ps.length < 2 || !helped(w) ? 1 : 1 - (1 - new Set(ps.map((p) => p.defId)).size / ps.length) * (errand(w) ? ALIKE_ERRAND : ALIKE) * (0.4 + 0.6 * lateness(w)); }
 /** Ab drei Spielern gelten eigene Regeln für Zielwahl, Rückkehr und Wartende; zu zweit bleibt alles, wie es war. */

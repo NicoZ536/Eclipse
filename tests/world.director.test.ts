@@ -26,7 +26,7 @@ describe('Ablauf eines Laufs', () => {
     const { w, p } = world({ region, seed: 5 }); p.stats.maxHp = p.hp = 1e9; const veil = () => w.state.gates.filter((g) => g.roomId === room(w, (r) => r.type === 'boss').id); const ev: SimEvent[] = [];
     expect(w.state.run.goal).not.toBeNull(); expect(veil().every((g) => g.closed)).toBe(true);
     for (const key of w.map.rooms.filter((r) => r.tags.includes('key'))) {
-      put(p, key.x, key.z); ev.push(...run(w, 0.4)); const f = fightsOf(w).find((q) => q.roomId === key.id)!; expect(f.locked).toBe(true); expect(w.state.gates.filter((g) => g.roomId === key.id).every((g) => g.closed)).toBe(true); expect(w.state.run.objective).toContain('Welle');
+      put(p, key.x, key.z); ev.push(...run(w, 0.4)); const f = fightsOf(w).find((q) => q.roomId === key.id)!; expect(f.locked).toBe(true); expect(w.state.gates.filter((g) => g.roomId === key.id).every((g) => g.closed)).toBe(true); expect(w.state.run.objective).toContain(w.map.sea ? 'Signalfeuer' : 'Welle');
       for (let k = 0; k < 6 && !f.done; k++) { p.hp = 1e9; slay(w); ev.push(...run(w, 0.3)); } expect(f.done).toBe(true); expect(w.state.run.cleared).toContain(key.id); expect(w.state.gates.filter((g) => g.roomId === key.id).some((g) => g.closed)).toBe(false);
       expect(w.state.interactables.some((i) => i.kind === 'chest' && i.roomId === key.id)).toBe(true);
     }

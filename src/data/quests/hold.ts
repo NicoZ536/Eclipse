@@ -63,7 +63,7 @@ QUEST_USE.hold = {
   use(w, i) {
     const m = memo(w), q = questOf(w); if (i.data.help) { helpUp(w, m, look(w), i); spark(w, i, 3); return; }
     if (i.data.pile) { const a = w.actor(m.id); if (!a || a.dead || m.wood < 1) return; m.wood--; mend(w, a, LOG); spark(w, a, 3); if (m.wood < 1) i.state = 2; return; }
-    if (i.data.n < 2) { i.prompt = ''; markDone(w, i.data.n, { boon: keepOf(w).fire ? 'Warm für den Weg' : 'Lohn der Suche' }); healOrb(w, i.x, i.z, 0.2); return; }
+    if (i.data.n < 2) { i.prompt = ''; markDone(w, i.data.n, { boon: keepOf(w).fire ? 'Warm für den Weg' : 'Gut verstaut' }); healOrb(w, i.x, i.z, 0.2); return; }
     i.state = 2; m.lit = true; spark(w, i, 5); m.wood = STOCK; raiseWard(w, m, look(w), i.x, i.z); const r = roomById(w, i.roomId)!, p = w.freeSpot(i.x + 2.4, i.z + 1.8, 0.7); m.ways = entries(w, r);
     m.pile = w.addInteractable({ kind: 'quest', x: p.x, z: p.z, rot: 0.4, radius: 1, state: 0, prompt: `${keepOf(w).feed} (${m.wood})`, hold: 0.8, roomId: -1, data: { n: -1, look: keepOf(w).stock, pile: true } }).id; next(w, m, 1);
     const waves = Array.from({ length: WAVES }, (_, k) => crew(w, r.depth, (0.74 + k * 0.045) * (w.players.length > 1 ? 0.88 : 1), k === 3 || k === 5 ? 1 : 0));

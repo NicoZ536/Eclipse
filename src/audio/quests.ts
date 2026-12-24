@@ -22,14 +22,14 @@ export const SITES: Record<Site, Voice> = {
 /** Getragene Last knarrt je Schritt, s; so schnell muss er dafür gehen */ const CREAK = 0.62, WALK = 1;
 /** Verliert der Schützling so viel auf einmal, stöhnt er; höchstens so oft, s */ const PAIN = 0.035, ACHE = 3.5; /** Aufatmen nach getaner Arbeit, s */ const RELIEF = 0.7;
 /** Hörweiten, m */ const SITE = 30, RIFT = 20, HUM = 14;
-const FLAT: never[] = [];
+const FLAT: never[] = []; /** So lange lässt der Fortschritt dem Klang der Tat den Vortritt, s */ const STEP = 0.35;
 /** Finsternis nimmt zu: jede Stufe tiefer */ const DUSK = (d: number): Step => ['eclipse_shift', Math.min(6, 2 + d * 0.6), 1.06 - 0.03 * d];
 
 export const siteOf = (q: Pick<QuestState, 'id' | 'kind'>): Site | null => { if (q.kind !== 'hold') return null; const k = questText(q.id)?.keep; return !k || k.fire ? 'fire' : k.short === 'Portal' ? 'portal' : 'lock'; };
 /** Klänge eines Auftrags, damit sie beim ersten Mal bereitliegen */
 export function questSounds(q: Pick<QuestState, 'id' | 'kind'> | undefined): string[] {
   if (!q) return []; const site = siteOf(q), v = site && SITES[site], l = v ? [...v.rise, ...v.feed, ...v.fall, v.warn, ...(v.wave ?? []), ...WOOD, ...Object.values(TAKE).flat()].map((s) => s[0]).concat(v.loop[0]) : [];
-  if (q.kind === 'salvage') l.push('qu_lift', 'qu_drop', 'qu_load', 'ge_strap'); if (q.kind === 'dark') l.push('qu_rift_tear', 'rift_close', 'em_rift', 'eclipse_shift', 'portal_build'); if (q.kind === 'escort') l.push('qu_fall'); return [...new Set(l)];
+  if (q.kind === 'salvage') l.push('qu_lift', 'qu_drop', 'qu_load', 'ge_strap'); if (q.kind === 'sled') l.push('qu_lift', 'ge_strap', 'fr_storm', 'fr_bowl_on', 'fr_bowl_off', 'fr_snowfall', 'zl_fire'); if (q.kind === 'dark') l.push('qu_rift_tear', 'rift_close', 'em_rift', 'eclipse_shift', 'portal_build'); if (q.kind === 'traces') l.push('qu_trace'); if (q.kind === 'hunt') l.push('foe_blink'); if (q.kind !== 'boss') l.push('qu_step'); if (q.kind === 'escort') l.push('qu_fall'); return [...new Set(l)];
 }
 interface Thing extends Point { use: 'feed' | 'help' | 'rise' | 'take' | 'lift' | 'cart' | 'rift' | ''; look: string }
 
@@ -51,7 +51,7 @@ export class Quests {
     if (e.type !== 'fx') return false;
     switch (e.fx) {
       /* abgesetzt, nicht zerbrochen */ case 'break_crate': if (q.kind !== 'salvage' || e.r !== 1) return false; this.say([['qu_drop']], e, desk); return true;
-      case 'cleanse': if (!this.near(e, 'cart')) return false; this.say([['qu_load']], e, desk); return true;
+      case 'cleanse': /* hingekniet und gelesen, kein Lagerfeuer */ if (q.kind === 'traces') { this.say([['qu_trace']], e, desk); return true; } if (!this.near(e, 'cart')) return false; this.say([['qu_load']], e, desk); return true;
       case 'eclipse_burst': if (!this.near(e, 'rift')) return false; this.say([['qu_rift_tear']], e, desk, { prio: PRIO.key, far: true }); return true;
       case 'seal_break': { if (q.kind === 'dark' && this.near(e, 'rift') && e.element === 'arcane') { this.say([['rift_close', 3]], e, desk, { far: true }); return true; } /* Entzünden und Nachlegen klingen schon als solche */ return q.kind === 'hold' && e.element === 'arcane'; }
       /* aufgeholfen */ case 'shrine_bless': if ((q.kind !== 'escort' && q.kind !== 'hold') || e.r !== 2) return false; if (q.kind === 'escort') this.say([['revive', -2]], e, desk); return true;
@@ -62,11 +62,11 @@ export class Quests {
   private learn(l: readonly Interactable[], q: QuestState) {
     this.things.clear(); for (const i of l) {
       if (i.kind !== 'quest') continue; const d = i.data ?? {}, look = String(d.look ?? '');
-      this.things.set(i.id, { x: i.x, z: i.z, look, use: d.help ? 'help' : d.pile ? 'feed' : d.lift ? 'lift' : look === 'cart' && d.n === -1 ? 'cart' : q.kind === 'dark' ? 'rift' : q.kind === 'hold' ? (d.n === 2 ? 'rise' : 'take') : '' });
+      this.things.set(i.id, { x: i.x, z: i.z, look, use: d.help ? 'help' : d.pile ? 'feed' : d.lift || d.sled ? 'lift' : look === 'cart' && d.n === -1 ? 'cart' : q.kind === 'dark' ? 'rift' : q.kind === 'hold' ? (d.n === 2 ? 'rise' : 'take') : '' });
     }
   }
   update(s: Scene, desk: Desk) {
-    const { state } = s.g, q = state.run?.quest; if (!q) return; const { interactables: l = [], actors } = state, now = s.now ?? 0, first = this.first; this.learn(l, q); this.first = false; const over = q.complete && q.kind !== 'dark';
+    const { state } = s.g, q = state.run?.quest; if (!q) return; const { interactables: l = [], actors } = state, now = s.now ?? 0, first = this.first; this.learn(l, q); this.first = false; const over = q.complete && q.kind !== 'dark'; /* Ein Teil ist geschafft: derselbe Ton in jeder Auftragsart, mit jedem Teil höher. Den letzten feiert die Musik. */ if (!first && q.kind !== 'boss' && q.done > this.done && !q.complete) desk.play({ name: 'qu_step', bus: 'world', prio: PRIO.own, when: STEP, rate: 0.94 + 0.3 * Math.min(1, q.done / Math.max(1, q.need)), limits: FLAT });
     this.guard(q, actors, l, first, over, now, desk); this.load(q, actors, s, now, desk); if (s.me) this.hum(q, l, s.me, desk);
     if (first) { this.danger = q.danger ?? 0; this.done = q.done; this.over = q.complete; return; }
     if ((q.danger ?? 0) > this.danger) { const [name, db, rate] = DUSK(q.danger!); desk.play({ name, bus: 'world', prio: PRIO.key, db, rate, limits: FLAT }); } this.danger = q.danger ?? 0;

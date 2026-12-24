@@ -26,6 +26,7 @@ import { BOSS_KEY, KEY, pulseOf } from './music';
 import { questSounds } from './quests';
 import { STEP_SOUNDS, treadsOf } from './steps';
 import { ARENA } from './worldCues';
+import { stageSounds, stageSteps } from './stages';
 
 /** In jedem Kampf gebraucht; lädt nach der ersten Geste im Hintergrund. Alles andere kommt bei Bedarf. */
 export const CORE = [
@@ -56,7 +57,7 @@ const packOf = (id: BossId, heroes: number): string[] => { const r = SEALERS[id]
 /** Gefahrenzeichen und Material eines Gegners */
 const signsFor = (defId: string): string[] => [...(Enemies.find(defId)?.abilities ?? []).flatMap((a) => { const d = Abilities.find(a), s = d && signOf(d); return s ? [s] : []; }), ...(MATERIAL[defId] ? [MATERIAL[defId]] : [])];
 const voicesOf = (defId: string): string[] => {
-  const f = Enemies.find(defId)?.family as string | undefined, strike = strikeOf(defId), being = BEING[defId]; return [...signsFor(defId), ...(being ? [`fw_${being}`] : []), ...(strike ? [strike] : []), ...(f && FAMILIES.includes(f) && !Enemies.find(defId)?.midboss ? [`en_${f}_hurt`, `en_${f}_death`] : []), ...(OWN[defId] ?? [])];
+  const f = Enemies.find(defId)?.family as string | undefined, strike = strikeOf(defId), being = BEING[defId]; return [...signsFor(defId), ...(being ? [`fw_${being}`] : []), ...(strike ? [strike] : []), ...(f && FAMILIES.includes(f) && !Enemies.find(defId)?.midboss ? [`en_${f}_hurt`, `en_${f}_death`] : []), ...(OWN[defId] ?? []), ...stageSounds(defId)];
 };
 /** Gegner eines Gebiets: Zeichen, Material, Wesen beim Ausholen, Schlag, Schmerz und Tod */
 export const foeSounds = (id: RegionId): string[] => [...new Set([...(Regions.find(id)?.enemies ?? []).flatMap((e) => voicesOf(e.id)), ...(id === 'skychain' ? CHAIN_RULE : [])])];
@@ -66,13 +67,13 @@ export const fewSounds = (id: RegionId): string[] => foeSounds(id).filter((n) =>
 export const midsOf = (actors: readonly Actor[]): MidbossId[] => [...new Set(actors.flatMap((a) => (a.midboss ? [a.midboss.id] : [])))];
 export const midbossSounds = (id: MidbossId): string[] => [...new Set([...voicesOf(id), ...midbossCues(id, Enemies.find(id)?.abilities ?? []), ...treadsOf(id)])];
 /** Böden, Tore und Truhen eines Gebiets. Alle Böden: Fast jede Karte enthält fast alle, die Arena oft einen eigenen; zusammen 1,1 MiB. */
-export const placeSounds = (id: RegionId): string[] => [...STEP_SOUNDS, ...(id === 'hub' ? HUB : [...new Set([GATES[id], ...ALL_GATES])].flatMap((g) => [`gate_${g}_close`, `gate_${g}_open`]).concat('chest', 'seal_break'))];
+export const placeSounds = (id: RegionId): string[] => [...STEP_SOUNDS, ...stageSteps(), ...stageSounds(id), ...(id === 'hub' ? HUB : [...new Set([GATES[id], ...ALL_GATES])].flatMap((g) => [`gate_${g}_close`, `gate_${g}_open`]).concat('chest', 'seal_break'))];
 export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...foeSounds(id), ...(id === 'mistsea' ? SEA_SOUNDS : [])];
 /** Alle Klänge eines Pakets, etwa `fam:lost` oder `klasse:shade`; Schleifen und Gestreamtes nur auf Wunsch */
 export const packSounds = (pack: string, all = false): string[] => Object.keys(SOUNDS).filter((n) => SOUNDS[n]!.pack === pack && (all || SOUNDS[n]!.load === 'now'));
 export function bossSounds(id: BossId, heroes = 1): string[] {
   const cues = (Enemies.find(id)?.abilities ?? []).flatMap((a) => [...(BOSS_CUES[a] ?? []), ...(BOSS_HOW[a]?.more ?? []).map((m) => m.name)]).filter(Boolean);
-  return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...bodySounds(id), ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], ...packOf(id, heroes).flatMap(voicesOf), ARENA[id]])];
+  return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...bodySounds(id), ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], ...packOf(id, heroes).flatMap(voicesOf), ...stageSounds(id), ARENA[id]])];
 }
 /** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt, die eines Wärters vor seiner vereisten Tür. */
 /** Auf der Kette steht der nächste Schmied fest, sobald nur noch ein Glied davor liegt */
@@ -100,7 +101,8 @@ export function kitSounds(a: Actor, mate = false): string[] {
 /** Ordnet Wünsche: erst was im Kampf zu hören ist, dann Schleifen, zuletzt Fund und Oberfläche. */
 export const urgent = (names: string[]): string[] => { const rank = (n: string) => (LATE.test(n) && !START.includes(n) ? 2 : SOUNDS[n]?.loop ? 1 : 0), by: string[][] = [[], [], []]; for (const n of names) by[rank(n)]!.push(n); return by.flat(); };
 /** Was die nächste Karte brauchen wird und schon undekodiert im Vorrat liegt: in der Heimatbasis Gegner samt Schritten, Tore und Böden aller Gebiete. */
-export const nextSounds = (id: RegionId): string[] => (id === 'hub' ? [...new Set(EXPEDITION_REGIONS.flatMap((r) => [...regionSounds(r), ...(Regions.find(r)?.enemies ?? []).flatMap((e) => treadsOf(e.id))]))] : []);
+/** `reach`: Gebiete, in die es gehen kann. Ein verschlossenes lädt nichts vor. */
+export const nextSounds = (id: RegionId, reach: readonly RegionId[] = EXPEDITION_REGIONS): string[] => (id === 'hub' ? [...new Set(reach.flatMap((r) => [...regionSounds(r), ...(Regions.find(r)?.enemies ?? []).flatMap((e) => treadsOf(e.id))]))] : []);
 
 /**
  * Was der erste Kampf eines Gebiets (oder der Boss) hören lässt: eigene Waffe und Fähigkeiten, Gefahr, Stimmen und Material der Gegner, Böden.
@@ -121,7 +123,7 @@ export function share(names: readonly string[], id: RegionId, boss: boolean): { 
 /** Ladeplan einer Lage: `names` dekodiert, `later` nur im Vorrat, `first` vor allem anderen. In der Basis zuerst ihre eigenen Klänge; sobald das Ziel (`aim`) feststeht und draußen zuerst der erste Kampf. */
 export function planFor(s: Scene, wants: string[][], aim: RegionId | null, speaker: boolean): { names: string[]; later: string[]; first: string[] } {
   const id = s.g.state.spec.regionId, boss = bossAhead(s), rest = scoreSounds(id, boss, !!s.boss?.boss, s.g.state.run.quest?.kind === 'dark'), first = id !== 'hub' ? firstFight(s.me, id, boss, speaker, s.boss ? headsOf(s) : 1) : aim ? firstFight(s.me, aim, null, speaker) : [];
-  /* Was der Auftrag selbst erklingen lässt, kommt oft mitten im Kampf */ const must = new Set(questSounds(s.g.state.run.quest)), { ready, stock: spare } = share(id === 'hub' ? [...START, ...[...wants].reverse().flat(), ...rest] : urgent([...START, ...wants.flat(), ...rest]), id, !!s.boss?.boss); const stock = spare.filter((n) => !must.has(n)); return { names: [...new Set([...ready, ...spare.filter((n) => must.has(n)), ...first])], later: [...stock, ...(boss ? ELITE : []), ...(boss && !s.boss ? packOf(boss, headsOf(s)).flatMap(voicesOf) : []), ...nextSounds(id)], first };
+  /* Was der Auftrag selbst erklingen lässt, kommt oft mitten im Kampf */ const must = new Set(questSounds(s.g.state.run.quest)), { ready, stock: spare } = share(id === 'hub' ? [...START, ...[...wants].reverse().flat(), ...rest] : urgent([...START, ...wants.flat(), ...rest]), id, !!s.boss?.boss); const stock = spare.filter((n) => !must.has(n)); return { names: [...new Set([...ready, ...spare.filter((n) => must.has(n)), ...first])], later: [...stock, ...(boss ? ELITE : []), ...(boss && !s.boss ? packOf(boss, headsOf(s)).flatMap(voicesOf) : []), ...nextSounds(id, s.g.reach)], first };
 }
 
 /** Takt des Nachladens im Kampf in s: je Takt höchstens eine Datei dekodieren */ const BEAT = 0.05; /** … was der Kampf noch nicht braucht, nur so oft */ const TRICKLE = 0.4; /** Abrufe zugleich, solange der erste Kampf noch fehlt */ const RUSH = 10; /** So oft in s wird nach Gescheitertem gesehen */ const AGAIN = 0.5;

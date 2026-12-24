@@ -236,7 +236,7 @@ export interface MapSpec { regionId: RegionId; seed: number; difficulty: Difficu
 // ---------------------------------------------------------------- Aufträge
 
 /** Auftragsarten, jede mit eigenem Ziel und eigenem Ende: Spuren suchen, Gefangene befreien, Siegel brechen, Jagd, Geleit, Feuer halten, Bergen, Dunkle Stunde, Boss */
-export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss';
+export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled';
 /** Ein Auftrag, wie er aufbricht. Klein und JSON-fähig; Texte stehen unter `id` in data/chapters. */
 export interface QuestSpec {
   /** z. B. `woods.fog` */ id: string; kind: QuestKind;
@@ -247,6 +247,8 @@ export interface QuestSpec {
   /** benannter Gegner (sim/world/quests/named) */ foe?: string;
   /** Teile, die in früheren Versuchen schon erledigt wurden */ have?: number;
   /** nach zwei Niederlagen: ein Segen und ein Trank mehr */ help?: boolean;
+  /** Der ganze Grundriss statt des Ausschnitts: Schritte der Geschichte und Bosse */ long?: boolean;
+  /** Kapitel, für das er zählt, wenn er in einem früheren Gebiet spielt */ chapter?: RegionId;
 }
 /** Stand des Auftrags im Lauf. Die Oberfläche liest daraus Zähler und Marken, die Abrechnung das Ergebnis. */
 export interface QuestState extends QuestSpec {

@@ -1,4 +1,5 @@
 /** Baut alle Filme ohne Grafikkarte und spielt sie Bild für Bild: keine kaputten Haltungen, haftende Füße, sauberes Aufräumen. */
+import './packs.all';
 import * as THREE from 'three';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { FilmId } from '../src/contracts/film';
@@ -6,7 +7,10 @@ import { previewCast } from '../src/app/filmPreview';
 import { makeDeck } from '../src/film/deck';
 import { cutAt, SCRIPTS } from '../src/film/script';
 import { B } from '../src/render/figures/core/rig';
-import { FilmKeeper, FilmScene } from '../src/render/film/film';
+import { FilmKeeper, FilmScene, filmSets } from '../src/render/film/film';
+import { cachedModels } from '../src/render/figures';
+import { knownShadow } from '../src/render/figures/core/shadow';
+import { clearPropCache } from '../src/render/props';
 import type { Puppet } from '../src/render/film/puppet';
 import { qualityFor } from '../src/render/quality';
 
@@ -18,6 +22,7 @@ afterAll(() => { for (const s of scenes.values()) s.dispose(); });
 function roll(id: FilmId, from: number, to: number, each: (p: Puppet[], t: number, s: FilmScene) => void, fps = 30) {
   const s = built(id), k = makeDeck(id, previewCast('guardian')); k.rolling = true; k.clock.seek(from); for (; k.clock.t < to; k.clock.step(1 / fps, null)) { if (k.clock.t >= k.script.hold && k.lift === Infinity) k.lift = k.clock.t; s.show(k, 1 / fps, 393 / 852); const set = (s as unknown as Inside).sets.get(cutAt(k.script, k.clock.t).set)!; each(set.cast, k.clock.t, s); }
 }
+await filmSets.whole(); // im Spiel kommen die Kulissen, sobald ein Film ansteht
 describe('Schauplätze', () => {
   for (const id of Object.keys(SCRIPTS) as FilmId[]) it(`${id}: jede Haltung, jeder Stoff und die Kamera bleiben in jedem Bild gültig`, () => {
     let shown = 0; roll(id, 0, SCRIPTS[id].dur, (cast, t, s) => { for (const p of cast) { if (!p.root.visible) continue; shown++; const { S, model } = p.fig; for (let i = 0; i < S.n; i++) { const v = S.p[i]!; if (!(Math.abs(v.x) + Math.abs(v.y) + Math.abs(v.z) < 12)) throw new Error(`${model.key} ${model.rig.names[i]} bei ${t.toFixed(2)}: ${v.toArray()}`); } } expect(s.camera.matrix.elements.every(Number.isFinite)).toBe(true); }); expect(shown).toBeGreaterThan(300);
@@ -31,6 +36,10 @@ describe('Schauplätze', () => {
 describe('Vorbau', () => {
   it('derselbe Film wird nur einmal gebaut, nach dem Abspielen neu', () => {
     const k = new FilmKeeper(), none = (() => { throw new Error(); }) as never, a = k.take('laterne', previewCast('shade'), deps, none); expect(k.take('laterne', previewCast('shade'), deps, none)).toBe(a); const b = k.take('laterne', previewCast('arcanist'), deps, none); expect(b).not.toBe(a); expect(a.gone).toBe(true); b.dispose(); expect(k.take('laterne', previewCast('arcanist'), deps, none)).not.toBe(b); k.drop();
+  });
+  it('nimmt auch Figuren mit, die nur im Film vorkommen: Netz, Fernnetz und Schatten', () => {
+    // Was der Vorrat der Figuren und der Requisiten kennt, gehört nicht dem Film. Beides geht hier zuletzt, dann darf nichts übrig sein
+    for (const id of ['kette', 'k_citadel', 'k_woods'] as FilmId[]) { const s = new FilmScene(id, previewCast('guardian'), deps); s.finish(); const open = new Map<THREE.BufferGeometry, string>(); s.scene.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined; if (g && !open.has(g)) { open.set(g, `${o.type} n${g.attributes.position?.count}`); g.addEventListener('dispose', () => open.delete(g)); } }); const all = open.size; s.dispose(); clearPropCache(); for (const c of cachedModels()) for (const g of [c.geometry, c.far, c.solid, knownShadow(c.solid ?? c.geometry)]) if (g) open.delete(g); expect(all, id).toBeGreaterThan(10); expect([...open.values()], id).toEqual([]); }
   });
   it('gibt alle Netze und Texturen der Bühne wieder frei', () => {
     const s = new FilmScene('laterne', previewCast('soulcaller'), deps); s.finish(); const open = new Set<THREE.BufferGeometry>(); s.scene.traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh) { open.add(m.geometry); m.geometry.addEventListener('dispose', () => open.delete(m.geometry)); } }); const all = open.size; s.dispose(); expect(all).toBeGreaterThan(3); expect(open.size).toBeLessThan(all); expect(s.gone).toBe(true);

@@ -82,7 +82,7 @@ for (const sz of sizes.split(',')) {
   for (const name of names) {
     const t0 = Date.now(); try {
       await STATES[name](p); await p.mouse.move(2, 2).catch(() => {}); await p.waitForTimeout(500); await p.screenshot({ path: `${dir}/${name}-${sz}.png` });
-      if (env.PRUEFEN) { const f = await p.evaluate(audit); if (f.length) { bad++; console.log(`${name} ${sz}\n   ${f.slice(0, 14).join('\n   ')}`); } }
+      if (env.PRUEFEN) { const f = await p.evaluate(audit); if (f.length) { bad++; console.log(`${name} ${sz}\n   ${f.slice(0, 60).join('\n   ')}`); } }
     } catch (e) { bad++; console.log(name, sz, 'GESCHEITERT', String(e.message).split('\n').slice(0, 3).join(' ')); await p.screenshot({ path: `${dir}/${name}-${sz}-fehler.png` }).catch(() => {}); }
     if (p.errors.length) { bad++; console.log(name, sz, 'FEHLER', p.errors.splice(0).slice(0, 3).join(' | ')); }
     for (let i = 0; i < 8 && (await p.locator('.window,.ask').count()); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(120); } console.log(`${name}-${sz} ${((Date.now() - t0) / 1000).toFixed(1)} s`);

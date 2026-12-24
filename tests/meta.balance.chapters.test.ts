@@ -8,7 +8,7 @@ import { type RunLog, beaten, career, edge, table } from './meta.sim';
 
 usePace(true); // die neue Stellung, siehe CHAPTERS_LIVE
 
-/** Seit dem langsameren Tempo (docs/FORTSCHRITT.md) dauert der Weg mehr als doppelt so lange: 90 statt 40 Expeditionen, die Grenzen sind mitgezogen. */
+/** Seit dem langsameren Tempo (docs/FORTSCHRITT.md) dauert der Weg mehr als doppelt so lange: 90 statt 40 Expeditionen, die Grenzen sind mitgezogen. Der Aufstieg danach darf etwas leichter sein: Mit der gleichmäßigen Kurve kommt man höher gelevelt dort an. */
 const RUNS = 90, cache = new Map<ClassId, ReturnType<typeof career>[]>();
 const careers = (cls: ClassId) => { let r = cache.get(cls); if (!r) cache.set(cls, (r = [1, 2].map((seed) => career({ cls, seed, runs: RUNS, story: true })))); return r; };
 const avg = (l: RunLog[], f: (x: RunLog) => number) => l.reduce((s, x) => s + f(x), 0) / Math.max(1, l.length);
@@ -20,7 +20,7 @@ describe.each(CLASS_IDS)('Spielverlauf %s', (cls) => {
   });
   it('schließt die Geschichte ab und öffnet alle Grade', () => { for (const { p } of careers(cls)) { expect(beaten(p)).toBe(5); expect(p.story.unlockedDifficulties).toHaveLength(4); expect(p.story.unlockedRegions).toHaveLength(STORY_REGIONS.length + Object.values(REGION_GATE).filter((g) => g === 'eclipse_heart').length) /* dazu die Nebengebiete nach dem Herz der Eclipse */; } });
   it('bleibt gefordert: weder erdrückend noch belanglos', () => { // Je Gebiet gibt es jetzt mehrere Expeditionen: Der Maßstab gilt für die erste, Wiederholungen dürfen leichter sein.
-    for (const { log } of careers(cls)) { const again = log.filter((l) => l.difficulty === 'wanderer'), story = again.filter((l, i) => again.findIndex((x) => x.region === l.region) === i), climb = log.filter((l) => l.difficulty !== 'wanderer' && l.level < 30); expect(avg(story, (l) => l.damage)).toBeGreaterThan(0.9); expect(avg(story, (l) => l.damage)).toBeLessThan(1.6); expect(Math.max(...again.map((l) => l.damage))).toBeLessThan(2.6); expect(avg(climb, (l) => l.damage)).toBeGreaterThan(0.65); expect(avg(climb, (l) => l.damage)).toBeLessThan(1.35); }
+    for (const { log } of careers(cls)) { const again = log.filter((l) => l.difficulty === 'wanderer'), story = again.filter((l, i) => again.findIndex((x) => x.region === l.region) === i), climb = log.filter((l) => l.difficulty !== 'wanderer' && l.level < 30); expect(avg(story, (l) => l.damage)).toBeGreaterThan(0.9); expect(avg(story, (l) => l.damage)).toBeLessThan(1.6); expect(Math.max(...again.map((l) => l.damage))).toBeLessThan(2.6); expect(avg(climb, (l) => l.damage)).toBeGreaterThan(0.65); expect(avg(climb, (l) => l.damage)).toBeLessThan(1.45); }
   });
   it('macht im Endspiel weiter stärker, ohne auszuufern', () => { for (const { p, c, log } of careers(cls)) { const e = edge(p, c, 'citadel', 'eclipse'), then = log.find((l) => l.level >= 30 && l.region === 'citadel' && l.difficulty === 'eclipse')!; expect(e.damage).toBeGreaterThan(Math.min(then.damage * 1.1, 1.3)); expect(e.damage).toBeLessThan(2.6); expect(e.toughness).toBeGreaterThan(0.8); expect(e.toughness).toBeLessThan(2.8); } });
   it('streckt den Ausbau der Basis und lässt immer etwas zu kaufen', () => { for (const { log } of careers(cls)) { expect(log[1]!.buildings).toBeLessThanOrEqual(4); expect(log[7]!.buildings).toBeGreaterThanOrEqual(6); expect(log.find((l) => l.buildings === 18)?.n ?? 99).toBeGreaterThan(30); expect(log.at(-1)!.buildings).toBeGreaterThanOrEqual(16); } });

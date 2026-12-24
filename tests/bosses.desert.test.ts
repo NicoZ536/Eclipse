@@ -1,4 +1,5 @@
 /** Wüste am Leuchtturm: Jede Fläche, jedes Geschoss, jedes Ereignis des Effektblatts wird gezeichnet, passt zur Trefferfläche und räumt auf; was nur anzeigt, trägt kein Rot. Dazu Auftritt, Phasen und Ende von Kasimir und Nesrin. */
+import './packs.all';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';

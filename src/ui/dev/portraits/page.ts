@@ -2,6 +2,7 @@
  * Läuft in einer leeren Hilfsseite und zeichnet eine Figur des Spiels freigestellt: gleiches Licht und gleicher Stich wie in der Figurenvorschau, durchsichtiger Grund.
  * Aufruf nur über `src/ui/dev/portraits.mjs`.
  */
+import '../../../render/dev/all';
 import * as THREE from 'three';
 import type { Actor, FigureLook } from '../../../contracts/sim';
 import { IDLE_ACTOR } from '../../../render/figures/figure';

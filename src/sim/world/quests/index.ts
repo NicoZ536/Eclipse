@@ -49,13 +49,14 @@ export function markDone(w: World, n: number, o: { boon?: string; /** Der Abschl
 /** Freier Platz fürs Portal, zu dem der nächste Held ohne großen Umweg kommt: Sonst stünde es sichtbar, aber zugestellt hinter Tischen und Steinen. */
 function exitSpot(w: World, x: number, z: number): { x: number; z: number } {
   const from = w.players.filter((p) => w.isAlive(p) && !p.mem.absent && dist(p.x, p.z, x, z) < 18).sort((a, b) => dist(a.x, a.z, x, z) - dist(b.x, b.z, x, z))[0], n = navOf(w);
-  const easy = (px: number, pz: number) => isFree(w, px, pz, 1.4) && n.pathLength(px, pz, from!.x, from!.z, from!.radius) <= dist(px, pz, from!.x, from!.z) * 1.35 + 1.5;
-  if (from) for (let d = 0; d < 12; d += 0.7) for (let i = 0; i < (d ? 12 : 1); i++) { const a = (i / 12) * Math.PI * 2 + d, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d; if (easy(px, pz)) return { x: px, z: pz }; }
-  return w.freeSpot(x, z, 1.4);
+  // breiter Grund, den alle erreichen, und kein Umweg für den Helden
+  const easy = (q: { x: number; z: number }) => isFree(w, q.x, q.z, 1.4) && n.pathLength(q.x, q.z, from!.x, from!.z, from!.radius) <= dist(q.x, q.z, from!.x, from!.z) * 1.35 + 1.5 && openGround(w, q, 1.1) === q;
+  if (from) for (let d = 0; d < 12; d += 0.7) for (let i = 0; i < (d ? 12 : 1); i++) { const a = (i / 12) * Math.PI * 2 + d, q = { x: x + Math.sin(a) * d, z: z + Math.cos(a) * d }; if (easy(q)) return q; }
+  return openGround(w, w.freeSpot(x, z, 1.4), 1.1);
 }
 /** Portal nach Hause. Der Auftrag ist damit noch nicht erfüllt. */
 export function openExit(w: World, x: number, z: number, roomId: number): Interactable {
-  const p = openGround(w, exitSpot(w, x, z), 1.1); return w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId, data: {} });
+  const p = exitSpot(w, x, z); return w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId, data: {} });
 }
 /** Auftrag erfüllt: Lohn, Gestürzte stehen auf, Portal (falls noch keines offen ist). */
 export function finishQuest(w: World, at: { x: number; z: number }, roomId: number) {

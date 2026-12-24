@@ -12,12 +12,10 @@ interface P { x: number; z: number }
 /** vom Start aus erreichbare Halbmeterzellen (Tore offen gedacht); einmal je Karte berechnet */
 export interface Terrain { /** Hindernisse ohne Tore */ mask: Uint8Array; reach: Uint8Array; /** dasselbe mit Luft um den Körper: Hier kommt sicher jeder durch */ wide: Uint8Array }
 const maps = new WeakMap<LevelMap, Terrain>();
+/** Von der Ankunft aus erreichbar, dazu Orte ohne Weg dorthin: hinter vereisten Türen und auf den Inseln */
+const walkable = (map: LevelMap, mask: Uint8Array): Uint8Array => { const reach = flood(mask, map.w, map.spawn.x, map.spawn.z); for (const r of map.rooms) if (r.tags.includes('annex') || (map.sea && !reached(reach, map.w, r.x, r.z, r.r * 0.5))) flood(mask, map.w, r.x, r.z).forEach((v, i) => { if (v) reach[i] = v; }); return reach; };
 /** Rechnet die Begehbarkeit (rund 80 ms); mit `adoptTerrain` läuft das vor dem ersten Schritt oder in einem Helfer statt mitten im ersten Bild. */
-export const prepareTerrain = (map: LevelMap): Terrain => { const mask = walkMask(map, 0.45); return { mask, reach: spread(map, mask), wide: spread(map, walkMask(map, 0.6)) }; };
-/** vom Start aus und in jeden Bereich, in den kein offener Weg führt: hinter vereisten Türen, auf Inseln */
-function spread(map: LevelMap, mask: Uint8Array): Uint8Array {
-  const area = flood(mask, map.w, map.spawn.x, map.spawn.z); for (const r of map.rooms) if (r.tags.includes('annex') || (map.sea && !reached(area, map.w, r.x, r.z, r.r * 0.5))) flood(mask, map.w, r.x, r.z).forEach((v, i) => { if (v) area[i] = v; }); return area;
-}
+export const prepareTerrain = (map: LevelMap): Terrain => { const mask = walkMask(map, 0.45); return { mask, reach: walkable(map, mask), wide: walkable(map, walkMask(map, 0.6)) }; };
 export const adoptTerrain = (map: LevelMap, t: Terrain) => { maps.set(map, t); };
 function terrain(w: World): Terrain { let m = maps.get(w.map); if (!m) maps.set(w.map, (m = prepareTerrain(w.map))); return m; }
 const reachable = (w: World) => terrain(w).reach;

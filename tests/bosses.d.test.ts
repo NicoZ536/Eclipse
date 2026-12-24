@@ -1,4 +1,5 @@
 /** Die acht Türwärter und ihre Orte: jede Fähigkeit zeichnet beim Ausholen und beim Auslösen, Abbruch streicht die Folgen, jede Fläche trägt ihren Körper, harmlose Flächen tragen kein Rot. */
+import './packs.all';
 import { THAW } from '../src/sim/world/doors';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';

@@ -50,7 +50,7 @@ const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   },
   corvin: {
     talk: talk('talk_corvin_frost', after, {
-      a: { tone: 'happy', text: 'Ihr wart in der Frostkrone, der Winterburg von Karhaz? Sagt mir bitte, dass ihr das Tafelsilber mitgebracht habt!', options: [['Nein, nur eine Laterne.', 'lamp'], ['Der Tisch war noch für Linn gedeckt.', 'table']] },
+      a: { tone: 'happy', text: 'Ihr wart bis ganz oben in der Winterburg von Karhaz. Sagt mir bitte, dass ihr das Tafelsilber mitgebracht habt!', options: [['Nein, nur eine Laterne.', 'lamp'], ['Der Tisch war noch für Linn gedeckt.', 'table']] },
       lamp: { tone: 'think', text: 'Eine Kinderlaterne? Die kaufe ich nicht. So etwas behält man, und ich sage das wirklich nicht oft.', options: [['Wir behalten sie.']] },
       table: { tone: 'sad', text: 'Dann lasst ihn so. Ich verkaufe fast alles, aber keinen Teller, der für ein Kind gedeckt war.', options: [['Wir haben ihn stehen lassen.']] },
     }),
@@ -58,7 +58,7 @@ const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   },
   talla: {
     talk: talk('talk_talla_frost', after, {
-      a: { tone: 'surprised', text: 'Ihr habt gegen einen Mann mit einer Schneeschaufel gekämpft? Das muss ich hören! Wie habt ihr Halvar besiegt?', options: [['Er ist gegen eine Wand gerannt.', 'wall'], ['Er wollte nur den Weg räumen.', 'road']] },
+      a: { tone: 'surprised', text: 'Jetzt erzählt endlich in Ruhe! Ihr habt gegen einen Mann mit einer Schneeschaufel gekämpft. Wie habt ihr Halvar besiegt?', options: [['Er ist gegen eine Wand gerannt.', 'wall'], ['Er wollte nur den Weg räumen.', 'road']] },
       wall: { tone: 'laugh', text: 'Großartig! Wer so schwer rennt, kann nicht bremsen. Springt zur Seite und schlagt zu, solange er wackelt. Das üben wir morgen, mit Besen!', options: [['Der Hof wird sauber wie nie.']] },
       road: { tone: 'sad', text: 'Hundert Jahre lang, jeden Tag? Und keiner hat ihm gesagt, dass er Pause machen darf! Ihr macht jetzt auch eine, das ist ein Befehl.', options: [['Zu Befehl, Talla.']] },
     }),
@@ -68,8 +68,8 @@ const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
 /** Sobald man die Laterne hat, erzählen drei Bewohner von den vereisten Türen; nach der ersten hat Corvin etwas zu fragen. */
 const DOORS_TALK: Record<string, TalkDef> = {
   veyra: talk('talk_veyra_doors', { needs: [B.nurse, 'talk_veyra_frost'] }, {
-    a: { tone: 'think', text: 'Mit eurer Laterne könnt ihr noch mehr tun. In den alten Gebieten gibt es Türen, die seit jenem Winter zugefroren sind. Dahinter brennt Licht.', options: [['Wer wohnt dort?', 'who']] },
-    who: { tone: 'sad', text: 'Menschen, die Karhaz nicht helfen wollten. Er hat ihnen das Brennholz genommen und sie eingesperrt. Sie schlafen im Eis, aber sie leben noch!', options: [['Wie bekommen wir die Türen auf?', 'how']] },
+    a: { tone: 'think', text: 'Mit eurer Laterne könnt ihr noch mehr tun. In den alten Gebieten gibt es Türen, die seit hundert Jahren zugefroren sind. Dahinter brennt Licht.', options: [['Wer wohnt dort?', 'who']] },
+    who: { tone: 'sad', text: 'Menschen, die Karhaz nicht helfen wollten. Er hat ihnen das Brennholz genommen und sie eingesperrt. Bei Maera war nie eine Seele von dort, also leben sie noch!', options: [['Wie bekommen wir die Türen auf?', 'how']] },
     how: { tone: 'happy', text: 'Mit Linns Laterne, denn nur Feuer aus jener Zeit taut dieses Eis. Achtet unterwegs auf vereiste Türen am Rand der Wege. Wen ihr befreit, der darf bei uns wohnen.', options: [['Wir halten die Augen offen.']] },
   }),
   ysolde: talk('talk_ysolde_doors', { needs: [B.nurse, 'talk_ysolde_frost'] }, {

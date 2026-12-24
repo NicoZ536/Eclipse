@@ -8,6 +8,7 @@ import { SEA_HIT, SEA_LAID, SEA_LOOP } from './sea';
 import type { Actor, Zone } from '../contracts/sim';
 import { shapeHits } from '../sim/combat/shapes';
 import { PRIO, type Desk, type LoopCue, type Point, type Prio, type Scene } from './desk';
+import { STAGE_LAID, STAGE_ZONE, ownZones } from './stages';
 
 /** Einschlag: Klang in dem Augenblick, in dem eine Zone scharf wird. `every`: gleiche Zonen zusammen höchstens so oft (Wellen, Reihen, Ringe) */
 interface Impact { name: string; db?: number; rate?: number; prio?: Prio; every: number; /** Beiklang */ plus?: string; /** Kette rasch folgender Zonen: dB und Ratenschritt je weiterem Glied */ run?: [db: number, rate: number]; /** Der Mindestabstand gilt je Richtung */ lane?: boolean; /** Lange Reihe: rückt auch aus der Nähe nicht auf, damit sie keine Ansage verdrängt */ soft?: boolean }
@@ -44,7 +45,7 @@ export const ZONE_SOUND: Record<string, Impact> = {
 /** Schleife je Zone, solange sie wirkt. Wände in Bewegung (`WALL_LOOP`) klingen schon kurz vorher. */
 export const ZONE_LOOP: Record<string, string> = {
   ...LIGHT_LOOP,
-  fire_pool: 'zl_fire', ember_pool: 'zl_fire', linn_lantern: 'zl_fire', coast_fire: 'zl_fire', burning_ground: 'zl_fire', flame_circle: 'zl_fire', fire_trail: 'zl_fire', lava_fissure: 'zl_fire', hot_chain: 'zl_fire', hunting_fissure: 'zl_fire', echo_embers: 'zl_fire', wrath_aura: 'zl_fire',
+  fire_pool: 'zl_fire', ember_pool: 'zl_fire', linn_lantern: 'zl_fire', sled_stove: 'zl_fire', coast_fire: 'zl_fire', burning_ground: 'zl_fire', flame_circle: 'zl_fire', fire_trail: 'zl_fire', lava_fissure: 'zl_fire', hot_chain: 'zl_fire', hunting_fissure: 'zl_fire', echo_embers: 'zl_fire', wrath_aura: 'zl_fire',
   poison_pool: 'zl_poison', venom_wake: 'zl_poison', plague_pool: 'zl_poison', blizzard: 'zl_frost', ice_ground: 'zl_frost', frost_field: 'zl_frost', frost_trail: 'zl_frost', smoke_fill: 'zl_dark', cold_spring: 'zl_frost',
   shadow_pool: 'zl_dark', smoke: 'zl_dark', shade_mist: 'zl_dark', judgement_mark: 'zl_dark', eclipse_void: 'zl_dark', fold_scar: 'zl_dark', wandering_void: 'zl_dark', void_rift: 'zl_dark',
   bulwark: 'zl_ward', warding_banner: 'zl_ward', soul_well: 'zl_ward', safe_bubble: 'zl_ward', protect_field: 'zl_ward', void_beam: 'zl_beam', gaze_beam: 'zl_beam', tidal_wave: 'do_wave_loop', lava_flood: 'zl_roll', echo_flood: 'do_wave_loop',
@@ -140,3 +141,5 @@ interface Ring { key: string; id: string; zone: number; foe: boolean; gap: numbe
 const FLAT: never[] = [], /** Mit seinem Herrn endet auch, was nachklänge. */ gone = (a: Actor | undefined) => !a || a.dead;
 const nearer = (a: Ring, b: Ring) => a.rank - b.rank;
 /** Größe zählt beim Vorrang wie bis zu 1,5 m Nähe */ const reach = (z: Zone) => Math.min(1.5, (z.shape.k === 'rect' ? Math.max(z.shape.l, z.shape.w) : z.shape.r) * 0.2);
+// Etappen: eigene Klänge statt der Leihgaben (stages.ts)
+ownZones(ZONE_SOUND, STAGE_ZONE); ownZones(LAID, STAGE_LAID);

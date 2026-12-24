@@ -3,8 +3,9 @@
 Baut neue Klänge allein aus Aufnahmen, die schon im Spiel sind: schneiden, umkehren, umstimmen, filtern, schichten, falten.
     python3 tools/audio/ableiten.py [--nur teil-des-namens]        braucht ffmpeg, numpy, scipy
 Rezepte stehen in ableitungen.json: Klang -> Liste der Fassungen, je Fassung
-    schichten: [Datei ohne Endung, {ab: Einsatz s, von/bis: Ausschnitt s, rate, um: rückwärts, db, hp, tp: Filter in Hz, ein, aus: Blenden s, hall: eigener Anteil an der Faltung in dB}]
+    schichten: [Datei ohne Endung oder @Stimme (synthese.py: gerechnete Glocken, Hörner, Pfeifen, Wind, Tropfen, Vögel …), {ab: Einsatz s, von/bis: Ausschnitt s, rate, um: rückwärts, db, hp, tp: Filter in Hz, ein, aus: Blenden s, hall: eigener Anteil an der Faltung in dB}]
     hall: [Nachhall s, Anteil dB, Hochpass Hz, Tiefpass Hz]   Faltung mit einer gerechneten Antwort; kurz gewählt, den Raum gibt das Spiel dazu
+    bett: true   Klangteppich eines Gebiets: 64 s stereo nach ambience/, jede Seite eigen gewürfelt, Enden überblendet
     laenge, aus: Länge und Ausblenden in s · druck: sanfte Sättigung 0..1 · schleife: Länge der Schleife in s (Enden überlappen, Punkte 0,05 s innen)
 Jede Schicht wird vor dem Mischen auf gleiche Lautheit gebracht; `db` ist also ihr wirkliches Verhältnis. Das Ergebnis liegt bei −16 LUFS in 100 ms, Spitze höchstens −1,5 dBTP.
 Danach: messen.py, dann node tools/audiomanifest.mjs.
@@ -14,6 +15,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.signal import butter, fftconvolve, resample_poly, sosfiltfilt
 from messen import AUDIO, HERE, SR, decode, loudest, peak
+from synthese import VOICES
 
 SFX = os.path.join(AUDIO, 'sfx')
 LISTS = {}
@@ -22,7 +24,10 @@ for n in ('bestand', 'kampf', 'gegner', 'welt', 'zwischengegner', 'abgeleitet'):
 cache = {}
 
 
-def source(name):
+def source(name, side=None):
+    if name.startswith('bed_'):
+        if name not in cache: cache[name] = decode(os.path.join(AUDIO, 'ambience', name + '.mp3'))
+        x = cache[name]; return x[(side or 0) % len(x)], 0, None
     if name not in cache:
         x = decode(os.path.join(SFX, name + '.mp3')).mean(0)
         start = int(np.argmax(np.abs(x) > 0.004))
@@ -40,8 +45,8 @@ def filtered(x, hz, kind):
     return sosfiltfilt(butter(2, min(hz, SR * 0.45), kind, fs=SR, output='sos'), x, padlen=min(len(x) - 1, 300))
 
 
-def layer(name, o, need):
-    x, start, loop = source(name)
+def layer(name, o, need, side=None):
+    x, start, loop = (VOICES[name[1:]]({'dauer': need + 0.5, **o, 'saat': o.get('saat', 1) + 1000 * (side or 0)}), 0, None) if name[0] == '@' else source(name, side)
     rate = o.get('rate', 1)
     if loop:  # Dauerklang: so oft aneinander, wie es gebraucht wird
         a, b = int(loop[0] * SR), int(loop[1] * SR)
@@ -90,15 +95,32 @@ def build(r, seed, rate):
     return dry * 10 ** (-max(0, over) / 20)
 
 
+BED, SEAM = 64, 4
+
+
+def bed(name, r):
+    """Zwei Seiten zu 64 s; die letzten Sekunden laufen unter den Anfang, damit die Schleife keine Naht hat"""
+    sides = []
+    for side in (0, 1):
+        y = np.zeros((BED + SEAM) * SR)
+        for n, o in r['schichten']: x = layer(n, {'ein': 0.01, **o}, BED + SEAM, side); x = np.tile(x, int(np.ceil(len(y) / len(x))))[:len(y)]; y += x
+        if 'hall' in r: y = y + fftconvolve(y, answer(r['hall'][0], r['hall'][2], r['hall'][3], side + 5))[:len(y)] * 10 ** (r['hall'][1] / 20)
+        k = np.sin(np.linspace(0, np.pi / 2, SEAM * SR)); out = y[:BED * SR].copy(); out[:SEAM * SR] = y[:SEAM * SR] * k + y[BED * SR:] * k[::-1]; sides.append(filtered(out, 45, 'high'))
+    z = np.array(sides); z *= 10 ** (-22 / 20) / np.sqrt((z ** 2).mean()); z *= min(1, 10 ** (-2 / 20) / np.abs(z).max()); path = os.path.join(AUDIO, 'ambience', name + '.mp3')
+    subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-c:a', 'libmp3lame', '-b:a', '96k', path], input=z.T.astype(np.float32).tobytes(), check=True); return f'{name}  Teppich'
+
+
 def make(job):
-    name, i, r = job; y = build(r, sum(map(ord, name)) + i, LISTS.get(name, {}).get('rate', SR)); path = os.path.join(SFX, f'{name}_{i + 1}.mp3')
+    name, i, r = job
+    if r.get('bett'): return bed(name, r)
+    y = build(r, sum(map(ord, name)) + i, LISTS.get(name, {}).get('rate', SR)); path = os.path.join(SFX, f'{name}_{i + 1}.mp3')
     subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-c:a', 'libmp3lame', '-b:a', '72k', path], input=y.astype(np.float32).tobytes(), check=True)
     z = decode(path); s = np.abs(np.fft.rfft(z[0])) ** 2; f = np.fft.rfftfreq(z.shape[1], 1 / SR); return f'{name}_{i + 1:<3} {z.shape[1] / SR:5.2f} s  {loudest(z):6.1f} LUFS  {peak(z):5.1f} dBTP  Schwerpunkt {(s * f).sum() / s.sum():5.0f} Hz  unter 350 Hz {100 * s[f < 350].sum() / s.sum():3.0f} %'
 
 
 def main():
     only = sys.argv[sys.argv.index('--nur') + 1] if '--nur' in sys.argv else ''; book = json.load(open(os.path.join(HERE, 'ableitungen.json')))
-    jobs = [(n, i, r) for n, takes in book.items() if only in n for i, r in enumerate(takes)]; late = [j for j in jobs if any(l[0].rsplit('_', 1)[0] in book for l in j[2]['schichten'])]  # wer auf Abgeleitetem aufbaut, kommt danach
+    jobs = [(n, i, r) for n, takes in book.items() if only in n for i, r in enumerate(takes)]; late = [j for j in jobs if any(l[0][0] != '@' and l[0].rsplit('_', 1)[0] in book for l in j[2]['schichten'])]  # wer auf Abgeleitetem aufbaut, kommt danach
     with ProcessPoolExecutor() as pool:
         for part in ([j for j in jobs if j not in late], late):
             for line in pool.map(make, part): print(line)

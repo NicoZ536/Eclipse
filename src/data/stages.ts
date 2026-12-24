@@ -32,6 +32,7 @@ export const UNDERCITY_READY: boolean = upTo(7);
 /** Das Land im Morgen: der letzte Ort */
 export const MORNING_READY: boolean = upTo(8);
 
+/** Irgendeine Etappe ist frei */ export const STAGES_READY: boolean = FROST_READY;
 /**
  * Nach Kapitel 5 wächst ein Held kaum noch über das Level, aber stark über Ausrüstung, Schmiede und Heiligtum. Das Level der Gebiete allein hält damit nicht Schritt:
  * Gemessen war jede Etappe ab der vierten leichter als die erste. Darum sind Gegner dort zäher (`hp`) und schlagen härter zu (`power`), und Erfahrung und Vorräte wachsen mit (`reward`).
@@ -42,6 +43,16 @@ export const GRIT: Partial<Record<RegionId, Grit>> = {
   frostcrown: { hp: 1.4, power: 1.35, reward: 1.1, prize: 0.35 }, lightsands: { hp: 2.6, power: 2.4, reward: 1.2, prize: 0.5 }, skychain: { hp: 2.5, power: 2, reward: 1.2, prize: 0.25 },
   mistsea: { hp: 2.5, power: 2.7, reward: 1.3, prize: 0.5 }, undercity: { hp: 2.5, power: 2.9, reward: 1.35, prize: 0.5 }, morningland: { hp: 2.4, power: 2.6, reward: 1.4, prize: 0.6 },
 };
+/**
+ * Kapitel nach dem Ende (docs/befunde/kapitel-frostkrone.md): fünfzehn Läufe statt zwei. Damit Level 30 trotzdem erst in den letzten Etappen kommt, bringt jeder Auftrag nur `xp` der üblichen Erfahrung; das gilt auch für seine Rückwege in alte Gebiete.
+ * `hp` ersetzt dort den Zuschlag auf das Leben, den Aufträge der Kapitel 1 bis 5 haben (pace, `foeHp`): In diesen Gebieten steckt die Zähigkeit schon in `GRIT`.
+ */
+export const QUEST_GRIT: Partial<Record<RegionId, { xp: number; hp: number }>> = { frostcrown: { xp: 0.13, hp: 1.2 } };
+/**
+ * Freie Expeditionen, Türen und Jagden: so viel der üblichen Erfahrung bekommt, wer das Herz der Eclipse schon besiegt hat, in alten (`old`) und in neuen Gebieten (`fresh`).
+ * Seit die Kapitel länger sind, kommt ein Held mit Level 27 statt 23 dort an; gemessen stand er sonst schon nach den Türen auf Level 30. Ohne Etappen bleibt alles beim Alten.
+ */
+export const LATE_XP = { old: 0.1, fresh: 0.2 };
 /** Wärter und Hauptleute stehen in alten Gebieten, sind aber für Helden nach der Frostkrone gemacht: Auf keinem Grad halten sie weniger aus als so viel. Ab Albtraum ist der Grad selbst härter. */
 export const GUARD_FLOOR = { hp: 1.5, power: 1.5 };
 /** Nach einer Niederlage in einem dieser Gebiete bleibt bis zum nächsten Sieg dort nur dieser Teil der zusätzlichen Härte. Meta setzt den Merker, er wird nie gespeichert. */
@@ -84,7 +95,7 @@ export const DOOR = {
 
 /** E3 · Das Jagdbrett */
 export const HUNT = {
-  /** Level unter dem Mittel der Helden, nie unter dem Gebiet */ below: 1,
+  /** Level über dem Mittel der Helden, nie unter dem Gebiet */ above: 0, /** Mehr Leben als im Kampfblatt: Sonst fällt ein Hauptmann gegen erspielte Helden, bevor man seine Gewohnheit sieht. Höheres Level statt mehr Leben überfordert Helden mit schwacher Ausrüstung */ tough: 1.6,
   /** So viel Leben verliert ein Hauptmann vorab je gelesener Spur: Man weiß, wie er kämpft */ insight: 0.06,
   xp: 150, /** Glieder, ab denen Jorid weitere Hauptleute zeichnet und schwerere Aufträge aushängen */ tiers: [0, 3, 6],
   /** Lohn fürs erste Mal; jede Wiederholung bringt `again` davon */ link: { gold: 600, essence: 60, shards: 6 } as Price, again: 0.5,

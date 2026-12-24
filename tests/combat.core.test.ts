@@ -12,6 +12,8 @@ import { chargesOf } from '../src/sim/combat/charges';
 import { Abilities, Classes, Statuses, Synergies } from '../src/sim/registry';
 import { arena, buddy, cast, dealt, foe, has, input, run } from './combat.kit';
 import { budget, cpuMs } from './helpers';
+import { usePace } from '../src/data/pace';
+usePace(false); // prüft die bisherige Stellung, auch wenn CHAPTERS_LIVE an ist
 
 describe('Schadensformel', () => {
   it('rechnet Kraft, Rüstung, Elementbonus und Widerstand ein', () => {
