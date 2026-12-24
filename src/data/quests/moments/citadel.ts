@@ -13,14 +13,14 @@ import { endRoom, markRooms, questOf, tell } from '../../../sim/world/quests';
 import { laneOf } from '../../../sim/world/quests/lane';
 import { addMoment, type MomentMem } from '../../../sim/world/quests/moments';
 
-const up = (w: World): Actor[] => w.players.filter((p) => w.isAlive(p) && !p.mem.absent);
-const foes = (w: World, x: number, z: number, r: number): Actor[] => w.query(x, z, r, (a) => a.team === 'foes' && !a.dead);
-const boss = (w: World): Actor | null => { const a = w.actor(w.state.run.bossId ?? 0); return a && !a.dead ? a : null; };
+export const up = (w: World): Actor[] => w.players.filter((p) => w.isAlive(p) && !p.mem.absent);
+export const foes = (w: World, x: number, z: number, r: number): Actor[] => w.query(x, z, r, (a) => a.team === 'foes' && !a.dead);
+export const boss = (w: World): Actor | null => { const a = w.actor(w.state.run.bossId ?? 0); return a && !a.dead ? a : null; };
 /** Steht ein Held im letzten Raum? */
-const atEnd = (w: World) => up(w).some((p) => inRoom(endRoom(w), p, -1));
-interface Blow { x: number; z: number; shape: Shape; look: string; element?: Element; arm?: number; rot?: number; /** Schaden als Vielfaches der Kraft */ hit?: number; life?: number; every?: number; status?: StatusApply[]; push?: number }
+export const atEnd = (w: World) => up(w).some((p) => inRoom(endRoom(w), p, -1));
+export interface Blow { x: number; z: number; shape: Shape; look: string; element?: Element; arm?: number; rot?: number; /** Schaden als Vielfaches der Kraft */ hit?: number; life?: number; every?: number; status?: StatusApply[]; push?: number }
 /** Hilft den Helden: trifft nur Gegner, die Kraft kommt vom ersten Helden. */
-function aid(w: World, o: Blow): Zone | null {
+export function aid(w: World, o: Blow): Zone | null {
   const p = up(w)[0]; if (!p) return null; const spec = o.hit || o.status ? { amount: o.hit ?? 0.01, element: o.element ?? 'fire', heavy: (o.hit ?? 0) > 1, knockback: o.push, status: o.status, canCrit: false, secondary: true } : undefined;
   return w.spawnZone({ look: o.look, element: o.element ?? 'fire', team: 'heroes', ownerId: p.id, x: o.x, z: o.z, rot: o.rot ?? 0, shape: o.shape, arm: o.arm ?? 0, life: o.life ?? 0.35, mem: { ...(spec ? { spec } : {}), ...(o.every ? { every: o.every } : {}) } });
 }
@@ -29,15 +29,15 @@ function crash(w: World, o: Blow & { hit: number }) {
   aid(w, o); w.spawnZone({ look: o.look, element: o.element ?? 'physical', team: 'foes', ownerId: 0, x: o.x, z: o.z, rot: o.rot ?? 0, shape: o.shape, arm: o.arm ?? 1, life: 0.35, mem: { onArm(v: World, z: Zone) { for (const p of up(v)) if (z.shape.k === 'circle' && dist(p.x, p.z, z.x, z.z) < z.shape.r + p.radius) v.damage(null, p, { amount: p.stats.maxHp * 0.16, flat: true, element: z.element, x: z.x, z: z.z, unblockable: true, secondary: true, canCrit: false }); } } });
 }
 /** Lichtfleck, in dem Verbündete sich erholen */
-const glow = (w: World, x: number, z: number, r: number, life: number, look = 'sun_patch', heal = 0.02) => { const p = up(w)[0]; if (p) w.spawnZone({ look, element: 'spirit', team: 'heroes', ownerId: p.id, x, z, shape: { k: 'circle', r }, life, mem: { allies: (v: World, _z: Zone, a: Actor, dt: number) => { if (heal && a.hp < a.stats.maxHp) v.heal(null, a, a.stats.maxHp * heal * dt); } } }); };
-const ringOut = (w: World, x: number, z: number, look: string, element: Element, n: number, step: number, gap: number, o: Partial<Blow> = {}) => { for (let i = 0; i < n; i++) aid(w, { x, z, shape: { k: 'ring', inner: i * step, r: (i + 1) * step }, look, element, arm: 0.35 + i * gap, ...o }); };
-const shake = (w: World, x: number, z: number, power = 0.6) => w.emit({ type: 'shake', x, z, power });
-const fx = (w: World, fx: string, x: number, z: number, r: number, element: Element) => w.emit({ type: 'fx', fx, x, z, r, element });
+export const glow = (w: World, x: number, z: number, r: number, life: number, look = 'sun_patch', heal = 0.02) => { const p = up(w)[0]; if (p) w.spawnZone({ look, element: 'spirit', team: 'heroes', ownerId: p.id, x, z, shape: { k: 'circle', r }, life, mem: { allies: (v: World, _z: Zone, a: Actor, dt: number) => { if (heal && a.hp < a.stats.maxHp) v.heal(null, a, a.stats.maxHp * heal * dt); } } }); };
+export const ringOut = (w: World, x: number, z: number, look: string, element: Element, n: number, step: number, gap: number, o: Partial<Blow> = {}) => { for (let i = 0; i < n; i++) aid(w, { x, z, shape: { k: 'ring', inner: i * step, r: (i + 1) * step }, look, element, arm: 0.35 + i * gap, ...o }); };
+export const shake = (w: World, x: number, z: number, power = 0.6) => w.emit({ type: 'shake', x, z, power });
+export const fx = (w: World, fx: string, x: number, z: number, r: number, element: Element) => w.emit({ type: 'fx', fx, x, z, r, element });
 /** wahr, sooft ein Zeitraum voll ist; der erste kommt nach `first` */
-const every = (m: MomentMem, key: string, dt: number, gap: number, first = gap): boolean => { m[key] ??= first; if ((m[key] -= dt) > 0) return false; m[key] = gap; return true; };
-const once = (m: MomentMem, key: string): boolean => !m[key] && (m[key] = true);
-const goal = (w: World, n: number) => questOf(w).marks[n]!;
-const mid = (w: World, n: number): MapRoom => markRooms(w)[n]!;
+export const every = (m: MomentMem, key: string, dt: number, gap: number, first = gap): boolean => { m[key] ??= first; if ((m[key] -= dt) > 0) return false; m[key] = gap; return true; };
+export const once = (m: MomentMem, key: string): boolean => !m[key] && (m[key] = true);
+export const goal = (w: World, n: number) => questOf(w).marks[n]!;
+export const mid = (w: World, n: number): MapRoom => markRooms(w)[n]!;
 
 /** Wer eine ruhige Station verlässt, wird unterwegs einmal angefallen: So liegen nie mehr als vierzig Meter ohne Ereignis dazwischen. */
 function waylay(w: World, m: MomentMem, room: string, text: string) {

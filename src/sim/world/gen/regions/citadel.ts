@@ -9,6 +9,8 @@ import * as S from './citadel_scenes2';
 import { flood, type Drawn } from './citadel_halls';
 import { FREE_1 } from './citadel_free';
 import { FREE_2 } from './citadel_free2';
+import { FREE_3 } from './citadel_free3';
+import { FREE_4 } from './citadel_free4';
 import { STORY } from './citadel_story';
 import { focus, gateway, lowFront, scatter, wall } from './shared';
 import type { RegionGen, RoomModule } from './types';
@@ -179,7 +181,7 @@ function plan(p: Plan, c: MapCanvas) {
 }
 
 /** Gezeichnete Abschnitte der Aufträge: eigenes Umland, eigene Wege, jeder Raum von Hand eingerichtet */
-const DRAWN: Record<string, Drawn> = { ...STORY, ...FREE_1, ...FREE_2 };
+const DRAWN: Record<string, Drawn> = { ...STORY, ...FREE_1, ...FREE_2, ...FREE_3, ...FREE_4 };
 const drawn = new WeakMap<MapCanvas, Drawn>();
 const keyOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
 

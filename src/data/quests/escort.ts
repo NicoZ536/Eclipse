@@ -25,7 +25,7 @@ interface Escort extends Ward { /** Ziel, zu dem er geht */ leg: number; /** lau
 const memo = (w: World): Escort => (w.mem.escort ??= { id: 0, help: 0, spare: SPARE, share: 1, leg: 0, task: -1, fought: false, alone: 0, said: -99, lost: false, ambush: 0, spoke: -1, out: 0, ahead: false, jam: 0, shun: { at: '', list: [] }, here: w.map.rooms.find((r) => r.type === 'start')!.id });
 const npcOf = (w: World) => textOf(w)?.mark?.npc ?? 'woodcutter';
 const NAME: Record<string, string> = { woodcutter: 'Der Holzfäller', maera: 'Maera', ysolde: 'Ysolde', brannoc: 'Brannoc', corvin: 'Corvin', talla: 'Talla', veyra: 'Reesa', merchant: 'Der Händler', lost_soul: 'Die Seele' };
-const look = (w: World) => { const n = NAME[npcOf(w)] ?? 'Euer Schützling'; return { def: 'ward_guest' as const, name: n, npc: npcOf(w), hp: 3, prompt: 'Aufhelfen', fell: `${n} ist gestürzt. Helft auf!`, lost: `${n} ist zu oft gestürzt. Der Auftrag ist gescheitert.` }; };
+const look = (w: World) => { const n = textOf(w)?.mark?.name ?? NAME[npcOf(w)] ?? 'Euer Schützling'; return { def: 'ward_guest' as const, name: n, npc: npcOf(w), hp: 3, prompt: 'Aufhelfen', fell: `${n} ist gestürzt. Helft auf!`, lost: `${n} ist zu oft gestürzt. Der Auftrag ist gescheitert.` }; };
 /** kurzer Ruf, höchstens alle paar Sekunden */
 function call(w: World, m: Escort, a: Actor, text: string, gap = 9, tone: Tone = 'hurt') { if (w.state.time - m.said < gap) return; m.said = w.state.time; w.emit({ type: 'bark', actorId: a.id, text, voice: npcOf(w), tone }); }
 
