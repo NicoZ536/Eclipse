@@ -1,6 +1,5 @@
 /** Wüste eingeschaltet: Der Weg hängt an elf Kettengliedern und Jorids letztem Gespräch. */
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), LIGHT_READY: true }));
+import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
 import { GOALS } from '../src/data/goals';

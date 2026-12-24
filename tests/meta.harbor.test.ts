@@ -1,6 +1,5 @@
 /** Hafen: Boot ausbauen, Mahlzeit bestellen, alte Spielstände. Im Lauf wirkt beides, danach ist aufgegessen. */
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), SEA_READY: true }));
+import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import { BOAT_STEPS, MEALS } from '../src/data/harbor';
 import { harborView, orderMeal, upgradeBoat } from '../src/meta/harbor';

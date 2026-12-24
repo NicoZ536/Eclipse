@@ -1,6 +1,5 @@
 /** Der Aufstieg von Anfang bis Heimkehr mit einem Bot: allein mit Begleiter und zu zweit bis zu viert. Niemand bleibt hängen. */
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), CHAIN_READY: true }));
+import { describe, expect, it } from 'vitest';
 import type { ClassId } from '../src/contracts/ids';
 import { climb } from './climb.bot';
 

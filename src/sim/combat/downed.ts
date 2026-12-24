@@ -23,7 +23,7 @@ export function reviveActor(w: World, a: Actor, byId: number, frac = 0.4) {
   a.downed = false; a.revive = 0; a.hp = a.stats.maxHp * Math.min(1, frac + fv(w.actor(byId), 'revive_hp') / 100); a.poise = a.maxPoise; a.stamina = Math.max(a.stamina, a.stats.maxStamina * 0.5);
   playAnim(a, 'revive', 0.8); w.status(a, 'invulnerable', 1.5); w.emit({ type: 'revived', actorId: a.id, byId });
 }
-/** In der Gruppe kehrt zurück, wer verblutet ist, sobald ein Siegel fällt, der Boss liegt oder das Feuer brennt. Zu zweit bleibt er bis zum Laufende liegen, außer die beiden sind der Rest einer Gruppe. */
+/** In der Gruppe kehrt zurück, wer verblutet ist, sobald ein Siegel fällt, der Boss oder ein Wärter liegt oder das Feuer brennt. Zu zweit bleibt er bis zum Laufende liegen, außer die beiden sind der Rest einer Gruppe. */
 export function raiseFallen(w: World, at: { x: number; z: number }, frac = 0.4) {
   if (!isGroup(w) && !w.mem.wasGroup) return; const up = w.heroes.filter((h) => w.isAlive(h)); if (!up.length) return;
   w.players.filter((p) => p.dead).forEach((a, k) => {

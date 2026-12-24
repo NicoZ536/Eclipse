@@ -225,8 +225,10 @@ export interface SeaMap {
   /** Zellen der Sandbänke, 1 = Bank */ bar: Uint8Array;
 }
 
+/** `empty`: Alle Schlafenden dort sind schon gerettet */
+export interface DoorSpec { id: DoorId; empty?: true }
 /** Genügt, um die Karte auf jedem Gerät identisch zu erzeugen. Wird statt der Karte übertragen. */
-export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat. Nur Bild, wie life */ dawn?: true; /** Die Kette hinauf: Kette des Tages, Startwert und Lasten folgen aus dem Datum */ climb?: { day: string }; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec; /** nur Zuflucht und nur Bild: Zahl der abgeschlossenen Kapitel (0–5) des Betrachters. Körper und Objekte hängen nie davon ab, jedes Gerät darf seinen eigenen Stand einsetzen */ life?: number }
+export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat. Nur Bild, wie life */ dawn?: true; /** Die Kette hinauf: Kette des Tages, Startwert und Lasten folgen aus dem Datum */ climb?: { day: string }; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec; /** Vereiste Tür dieser Karte (src/meta/doors.ts). Fehlt sie, entscheidet der Startwert; auf Auftragskarten gibt es ohne sie keine */ door?: DoorSpec; /** nur Zuflucht und nur Bild: Zahl der abgeschlossenen Kapitel (0–5) des Betrachters. Körper und Objekte hängen nie davon ab, jedes Gerät darf seinen eigenen Stand einsetzen */ life?: number }
 
 // ---------------------------------------------------------------- Aufträge
 
@@ -268,7 +270,7 @@ export interface RunState {
   loot: Record<number, RunPlayerLoot>;
   /** Segen je Spieler (nur für diesen Lauf) */ boons: Record<number, BoonRef[]>;
   bossId: number;
-  /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
+  /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean; /** Der Boss fiel für jemanden in der Gruppe zum ersten Mal. Steht im gemeinsamen Lauf, damit alle denselben Film sehen */ firstWin?: boolean;
   /** Frostkrone: von den Helden entzündete Feuer; ist jemand ganz erfroren (Stufe 5)? */ fires?: number; frozen?: boolean;
   /** Vereiste Türen: in diesem Lauf befreite Orte, davon ohne Sturz, und wie oft ein Wärter in seine eigene Regel geriet */ doors?: DoorId[]; doorsClean?: number; tricked?: number;
   /** Jagd dieses Laufs, siehe HuntState */ hunt?: HuntState; /** gelesene Spuren */ tracks?: number; /** Jagd beendet: ein Kettenglied mehr */ hunted?: boolean; /** Aufträge dieses Laufs, je Regel höchstens einer */ jobs?: JobState[];

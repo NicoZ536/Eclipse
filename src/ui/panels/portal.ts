@@ -2,6 +2,7 @@
 import { DIFFICULTY_IDS, REGION_RESOURCE, RESOURCE_NAME, type DifficultyId, type RegionId } from '../../contracts/ids';
 import { LEG } from '../../data/chain';
 import { climbOf } from '../../meta/climb';
+import { doorsAt } from '../../meta/doors';
 import { BAG_FULL, BAG_LIMIT, INVENTORY_CAP, canEnter, entryHint, waitingHere } from '../../meta/actions';
 import { Enemies, Regions } from '../../sim/registry';
 import { DIFFICULTY } from '../../sim/world/director';
@@ -81,13 +82,15 @@ export function portalPanel(ui: Ui, arg?: string): View {
       why ? h('p.rm-why', icon('lock'), why) : group.length && !gone && !(ui.phone && group.length > 1) ? h('p.rm-why.calm', icon('duo'), travelText(group)) : null,
       btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(region, diff, quest()); ui.audio.ui(res.ok ? 'ui_embark' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal öffnet sich nicht.', 'bad'); }, { tone: gone ? undefined : 'primary', icon: 'portal', disabled: !!why, fk: 'go', sound: false }));
   };
+  /** Welche vereisten Türen des Gebiets noch zu sind, sobald Linns Laterne sie auftaut */
+  const iceDoors = (r: Goal): Child => { const l = (doorsAt(app.profile.story.flags, r) ?? []).filter((d) => !d.open); return l.length ? h('p.rm-why.calm', icon('ice'), `${l.length > 1 ? 'Noch vereiste Türen' : 'Noch eine vereiste Tür'}: ${l.map((d) => d.name).join(', ')}`) : null; };
   const land = (r: Goal): Sheet => {
     const p = app.profile, own = app.character!.level, d = Regions.get(r), v = chapter(), about = [bossCard(r), h('p', d.desc), foes(r)];
     /** Solange nur Wanderer offen ist, gibt es im Kapitel nichts zu wählen */ const choice = !v || DIFFICULTY_IDS.some((g) => g !== 'wanderer' && canEnter(p, r, g)) ? grades(r) : null;
     if (v) return { key: 'quest-' + r, step: step(r), head: sheetHead(null, d.name, stageLine(v), stageDots(v)), brief: [leadCard(v), questList(v, own, wanted[r], (id) => { ui.audio.ui('ui_map_slip'); wanted[r] = id; aim(); view.pick(r); })], more: [choice, about], foot: foot() };
     if (r === 'skychain') { const a = ascent(), free = a === 'free'; if (!free) diff = 'wanderer'; const j = judge(own, d.level + DIFFICULTY[diff].level); return { key: `chain-${a}`, step: step(r), head: sheetHead(null, d.name, `Empfohlen: Level ${d.level + DIFFICULTY[diff].level}, ${j.text}`), brief: [ascentCards(p, a, Date.now(), (x) => { ui.audio.ui('ui_map_slip'); wanted.skychain = x; if (x !== 'free') diff = 'wanderer'; aim(); view.pick(r); }), free ? grades(r) : null], more: [h('p', d.desc), smithCards(p), foes(r)], foot: foot() }; }
     const level = d.level + DIFFICULTY[diff].level, j = judge(own, level), res = REGION_RESOURCE[r];
-    return { key: 'land-' + r, step: step(r), head: sheetHead(null, d.name, d.subtitle), brief: [h('ul.rm-facts', fact('empower', `Empfohlen: Level ${level}`, h('b', { class: 'j-' + j.tone }, j.text)), fact(res, 'Rohstoff', h('b', RESOURCE_NAME[res]), 'res-' + res)), choice], more: about, foot: foot() };
+    return { key: 'land-' + r, step: step(r), head: sheetHead(null, d.name, d.subtitle), brief: [h('ul.rm-facts', fact('empower', `Empfohlen: Level ${level}`, h('b', { class: 'j-' + j.tone }, j.text)), fact(res, 'Rohstoff', h('b', RESOURCE_NAME[res]), 'res-' + res)), iceDoors(r), choice], more: about, foot: foot() };
   };
 
   const view: StageView = stationView(ui, 'portal', [{ id: 'map', label: 'Reisekarte', icon: 'map', eager: true, first: () => region, draw: () => ({ list: map() }), sheet: (id) => (!id ? null : isOpen(region) ? land(region) : shut(region)) }], { start: arg, back: () => plateImg('gate', gateBack, 'gate') });

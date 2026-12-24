@@ -2,8 +2,8 @@ import type { BuildingId, Element, ResourceId } from '../../contracts/ids';
 import { BUILDING_IDS, ELEMENTS, EXPEDITION_REGIONS, RARITIES, RARITY_COLOR, RARITY_NAME, REGION_RESOURCE, RESOURCE_IDS, RESOURCE_NAME } from '../../contracts/ids';
 import type { ActionId } from '../../contracts/meta';
 import type { SynergyDef } from '../../contracts/defs';
+import { FROST_READY, LIGHT_READY, SEA_READY } from '../../data/stages';
 import { GAMEPAD_HELP } from '../../input/Input';
-import { LIGHT_READY } from '../../data/stages';
 import { buildingInfo, keepShare } from '../../meta/actions';
 import { BLEEDOUT } from '../../sim/combat/downed';
 import { Regions, Statuses, Synergies } from '../../sim/registry';
@@ -78,7 +78,7 @@ function elementsPage(): Page {
     part('Synergien', all.length ? grid(all.map((s) => entry(s.icon || s.id, s.name, [synergyRecipe(s), s.desc], { element: s.element, coin: true, aside: s.coop ? h('small', ' braucht zwei Helden') : null }))) : h('p.dim', 'Belege einen Gegner mit einem Zustand und triff ihn dann mit einem anderen Element. Beides können auch Mitspieler und Begleiter übernehmen.')));
 }
 function statusPage(): Page {
-  const all = Statuses.all().filter((s) => LIGHT_READY || (s.id !== 'heat' && s.id !== 'dazzled')), list = (good: boolean) => h('div.guide-grid.tight', all.filter((s) => s.good === good).map((s) => entry(s.icon || s.id, s.name, s.desc, { element: s.element, coin: true, aside: s.maxStacks > 1 ? h('small', ` bis ${s.maxStacks}-fach`) : null })));
+  const all = Statuses.all().filter((s) => (LIGHT_READY || (s.id !== 'heat' && s.id !== 'dazzled')) && (FROST_READY || (s.id !== 'cold' && s.id !== 'warm')) && (SEA_READY || s.id !== 'aboard')), list = (good: boolean) => h('div.guide-grid.tight', all.filter((s) => s.good === good).map((s) => entry(s.icon || s.id, s.name, s.desc, { element: s.element, coin: true, aside: s.maxStacks > 1 ? h('small', ` bis ${s.maxStacks}-fach`) : null })));
   return page('status', 'Zustände', 'Du siehst sie als kleine Zeichen über Gegnern und neben deiner Lebensleiste.', part('Nachteile', list(false)), part('Vorteile', list(true)));
 }
 

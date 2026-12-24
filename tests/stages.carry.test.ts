@@ -41,7 +41,7 @@ describe('Umzug der Etappen', () => {
   });
   it('eine geöffnete Tür bleibt offen; drinnen und auf der Verfolgung kommt niemand dazu', () => {
     let seed = 1, w!: World, a!: ReturnType<typeof begin>['a']; for (; seed < 40; seed++) { ({ w, a } = begin('woods', {}, seed)); if (w.state.interactables.some((i) => i.kind === 'ice_door' && !i.data.exit)) break; }
-    const door = w.state.interactables.find((i) => i.kind === 'ice_door' && !i.data.exit)!; door.state = 2; w.state.run.doors = [door.data.door]; w.state.run.doorsClean = 1; w.state.run.tricked = 3; const { n } = move(w, a.id), d = n.state.interactables.find((i) => i.kind === 'ice_door' && !i.data.exit)!;
+    const door = w.state.interactables.find((i) => i.kind === 'ice_door' && !i.data.exit)!; door.state = 2; w.state.run.discovered = w.map.rooms.map((r) => r.id); w.state.run.doors = [door.data.door]; w.state.run.doorsClean = 1; w.state.run.tricked = 3; const { n } = move(w, a.id), d = n.state.interactables.find((i) => i.kind === 'ice_door' && !i.data.exit)!;
     expect(d.state).toBe(2); expect(n.state.run).toMatchObject({ doors: [door.data.door], doorsClean: 1, tricked: 3 }); expect(quiet(n)).toBe(true); n.mem.door = {}; expect(unrest(n)).toBe('locked'); n.mem.door = null; n.state.run.hunt = { id: hunted.id, step: 'chase', read: 2, goal: null }; expect(unrest(n)).toBe('boss');
   });
   it('Wüste: Strahl, Spiegel, angeschlagene Steine, Hitze und Kurbeln', () => {

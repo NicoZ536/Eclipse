@@ -2,6 +2,7 @@ import { createHash, randomInt, randomUUID } from 'node:crypto';
 import type { DifficultyId, RegionId } from '../../src/contracts/ids';
 import type { MapSpec } from '../../src/contracts/sim';
 import type { Handover } from '../../src/contracts/social';
+import { doorFor } from '../../src/meta/doors';
 import { BAG_FULL } from '../../src/meta/inventory';
 import { repairItem } from '../../src/meta/saving/repair';
 import { asksDay, dayOf, daySeed } from '../../src/data/chain';
@@ -41,7 +42,7 @@ export class MissionList implements Expeditions {
     const full = who.find((t) => t.hero.gear.all.length - t.hero.gear.worn.length >= BAG_FULL); if (full) return Promise.resolve(`${full.hero.setup.name} muss erst Platz im Gepäck schaffen.`);
     return this.build(who, async () => {
       const day = asksDay(region, quest) ? dayOf(Date.now()) : null; if (day) difficulty = 'wanderer'; const open = this.quests(leader, region, difficulty), task = open.find((q) => q.id === quest) ?? open[0]; // es zählt das Kapitel dessen, der aufbricht
-      const id = randomUUID(), spec: MapSpec = { regionId: region, seed: day ? daySeed(day) : randomInt(2 ** 31 - 1), difficulty, buildings: { ...base.buildings }, ...(task ? { quest: task } : {}), ...(day ? { climb: { day } } : {}) }; let opened = false;
+      const id = randomUUID(), seed = day ? daySeed(day) : randomInt(2 ** 31 - 1), spec: MapSpec = { regionId: region, seed, difficulty, buildings: { ...base.buildings }, ...(task ? { quest: task } : {}), ...(day ? { climb: { day } } : {}), ...doorFor([leader, ...others].map((t) => t.hero.setup.story ?? []), region, seed, !!task) }; let opened = false;
       try {
         const w = await this.world(spec); if (this.env.draining) return SORRY.draining; // kündigt sich inzwischen die Erneuerung an, unterbleibt der Aufbruch
         await this.env.backend.openRun({ runId: id, region, difficulty, seed: spec.seed, startedAt: Date.now(), players: who.map((t) => ({ accountId: t.account.id, characterId: t.hero.characterId })) }); opened = true;
@@ -57,7 +58,7 @@ export class MissionList implements Expeditions {
         const { regionId: region, seed, difficulty } = h.spec; if (!hero.base.regions.includes(region) || !hero.base.difficulties.includes(difficulty)) return SORRY.moved;
         const task = h.spec.quest ? this.quests({ hero }, region, difficulty).find((q) => q.id === h.spec.quest) : undefined; if (h.spec.quest && !task) return SORRY.moved;
         const { day } = h.spec; if (day && (seed !== daySeed(day) || difficulty !== 'wanderer' || Math.abs(Date.now() - Date.parse(day)) > 2 * 86_400_000)) return SORRY.moved; // sonst stünde ein leichterer Weg in der Bestenliste
-        const spec: MapSpec = { regionId: region, seed, difficulty, buildings: { ...hero.base.buildings }, ...(task ? { quest: task } : {}), ...(day ? { climb: { day } } : {}) }, w = await this.world(spec), me: Traveler = { ...owner, hero }, link = w.add(hero.setup, { tint: owner.tint }); if (this.env.draining) return SORRY.draining;
+        const spec: MapSpec = { regionId: region, seed, difficulty, buildings: { ...hero.base.buildings }, ...(task ? { quest: task } : {}), ...(day ? { climb: { day } } : {}), ...(h.spec.door ? { door: h.spec.door } : {}) }, w = await this.world(spec), me: Traveler = { ...owner, hero }, link = w.add(hero.setup, { tint: owner.tint }); if (this.env.draining) return SORRY.draining;
         takeHandover(w.world, link.player, h, { repair: repairItem, known: new Set(hero.gear.all.map((g) => g.slice(0, g.lastIndexOf(':')))) });
         const m = this.mission(id, spec, w), seat = m.place(me, id, link), here = others.filter((t) => t.line?.t.open);
         const players = [me, ...here].map((t) => ({ accountId: t.account.id, characterId: t.hero.characterId }));

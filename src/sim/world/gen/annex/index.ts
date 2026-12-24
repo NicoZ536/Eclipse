@@ -18,9 +18,11 @@ import { PLACES } from './places';
 export const annexOf = (map: LevelMap): MapRoom | undefined => map.rooms.find((r) => r.tags.includes('annex'));
 
 /** Hängt an eine fertige Karte eine Tür und den Ort dahinter. Findet sich kein guter Platz für die Tür, bleibt die Karte, wie sie ist. */
-export function withDoor(map: LevelMap, want?: DoorId): LevelMap {
+export function withDoor(map: LevelMap, want?: DoorId, o: { /** Alle dort sind schon gerettet */ empty?: boolean; /** nur die Tür: Auf Auftragskarten sieht man sie, aber es geht nicht hinein */ shut?: boolean } = {}): LevelMap {
   const list = doorsOf(map.regionId), rng = new Rng(hash2(map.seed, 0x7d00)); if (!want && !list.length) return map;
   const id = want ?? rng.pick(list).id, at = doorSpot(map, rng); if (!at) return map;
+  const door: Omit<Interactable, 'id' | 'progress'> = { kind: 'ice_door', x: at.x, z: at.z, rot: at.rot, radius: 1.3, state: 0, prompt: 'Vereiste Tür ansehen', hold: 0.8, roomId: at.room.id, data: { door: id } };
+  if (o.shut) return { ...map, interactables: [...map.interactables, { ...door, data: { door: id, shut: true } }] };
   const p = PLACES[id], room: GenRoom = { id: map.rooms.length, type: 'secret', slot: 'fight', x: Math.round(map.w / 2), z: STRIP / 2, r: p.r, name: DOORS[id].name, links: [], depth: at.room.depth, tags: ['annex', `door:${id}`], core: 0, lock: false };
   const c = new MapCanvas(map.w, STRIP, rng.fork(1), p.base, p.ground); c.stages = [room];
   // Die Tür liegt vorn im Bild; dorthin zeigt auch der einzige Ausgang des Raums.
@@ -34,11 +36,10 @@ export function withDoor(map: LevelMap, want?: DoorId): LevelMap {
   finalize(c, plan, 'portcullis', p.base);
 
   const dz = map.h, grow = (a: Uint8Array, b: Uint8Array) => { const n = new Uint8Array(a.length + b.length); n.set(a); n.set(b, a.length); return n; }, down = <T extends { z: number }>(o: T): T => ({ ...o, z: o.z + dz });
-  const door: Omit<Interactable, 'id' | 'progress'> = { kind: 'ice_door', x: at.x, z: at.z, rot: at.rot, radius: 1.3, state: 0, prompt: 'Vereiste Tür ansehen', hold: 0.8, roomId: at.room.id, data: { door: id } };
   return {
     ...map, h: map.h + STRIP, solid: grow(map.solid, c.solid), fill: grow(map.fill, c.fill), ground: grow(map.ground, c.ground),
     rooms: [...map.rooms, { id: room.id, type: room.type, x: room.x, z: room.z + dz, r: room.r, name: room.name, links: [], depth: room.depth, tags: room.tags }],
-    props: [...map.props, ...c.props.map(down)], lights: [...map.lights, ...c.lights.map(down)], interactables: [...map.interactables, door, ...c.interactables.map(down)], gates: map.gates,
+    props: [...map.props, ...c.props.filter((q) => !o.empty || q.kind !== 'frozen_traveler').map(down)], lights: [...map.lights, ...c.lights.map(down)], interactables: [...map.interactables, door, ...c.interactables.map(down)], gates: map.gates,
   };
 }
 

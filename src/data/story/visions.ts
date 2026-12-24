@@ -2,6 +2,7 @@
 import { doneFlag } from '../chapters/flags';
 import { BOSS_FLAG as B, talk, type TalkDef, type TalkLine } from './types';
 import { FROST_VISION } from './frost';
+import { FROST_READY, LIGHT_READY, CHAIN_READY, SEA_READY } from '../stages';
 import { LIGHT_VISION } from './light';
 import { CHAIN_VISION } from './chain';
 import { SEA_VISION } from './sea';
@@ -21,10 +22,10 @@ export const VISIONS: TalkDef[] = [
   }),
   talk('vision_warning', { needs: [B.oracle], title: 'Die Warnung' }, {
     a: { text: 'Im Feuer seht ihr das Orakel, als sie noch lebte. Sie steht auf einem Marktplatz und ruft: „Karhaz will die Sonne anketten!“ Die Leute lachen.', options: [['Hat ihr niemand geglaubt?', 'flood']] },
-    flood: { text: 'Niemand. Ein Jahr später war die Sonne weg. Dann ließ Karhaz den Damm öffnen, das Heiligtum lief voll Wasser, und das Orakel ertrank.', options: [['Aufstehen.']] },
+    flood: { text: 'Niemand. Wenige Monate später war die Sonne weg. Dann ließ Karhaz den Damm öffnen, das Heiligtum lief voll Wasser, und das Orakel ertrank.', options: [['Aufstehen.']] },
   }),
   talk('vision_winter', { needs: [B.tyrant], title: 'Karhaz und Linn' }, {
-    a: { text: 'Im Feuer seht ihr einen verschneiten Hof. Männer haben einen Schlitten vom Pass heruntergebracht. Daneben kniet Fürst Karhaz und hält seine Tochter Linn im Arm. Sie ist erfroren.', options: [['Und dann hat er die Sonne angekettet?', 'chain']] },
+    a: { text: 'Im Feuer seht ihr einen verschneiten Hof. Männer haben ein Kind vom Pass heruntergetragen. Fürst Karhaz kniet im Schnee und hält seine Tochter Linn im Arm. Sie ist erfroren.', options: [['Und dann hat er die Sonne angekettet?', 'chain']] },
     chain: { text: 'Ja. Er ließ eine riesige Kette schmieden und zog die Sonne zu sich heran. Dabei brachen fünf Splitter ab. Einer davon liegt hier im Feuer.', options: [['Aufstehen.']] },
   }),
   talk('vision_keepers', { needs: [B.tyrant], title: 'Die Sonnenhüter' }, {
@@ -36,14 +37,14 @@ export const VISIONS: TalkDef[] = [
     keepers: { text: 'Er zeigt euch die beiden Sonnenhüter. Sie haben gehört, wie die Anker gefallen sind. Die Schwester lächelt, und der Bruder drückt ihre Hand.', options: [['Aufstehen.']] },
   }),
   talk('vision_morning', { needs: [B.heart], title: 'Der erste Morgen' }, {
-    a: { text: 'Das Feuer brennt ruhig, und im Osten wird es hell. Alle aus dem Hof stehen an der Mauer und sehen zu, wie die Sonne aufgeht. Keiner sagt etwas. Nur oben auf dem Pass liegt noch Schnee.', options: [['Brauchen wir das Feuer noch?', 'fire']] },
+    a: { text: 'Das Feuer brennt ruhig, und im Osten wird es hell. Alle aus dem Hof stehen an der Mauer und sehen zu, wie die Sonne aufgeht. Keiner sagt etwas.' + (FROST_READY ? ' Nur oben am Pass schneit es weiter.' : ''), options: [['Brauchen wir das Feuer noch?', 'fire']] },
     fire: { text: 'Ja, für die Nächte. Solange die Kette nachts zurückkommt, holt euch der Splitter im Feuer weiter hierher, wenn ihr fallt.', options: [['Aufstehen.']] },
   }),
   talk('vision_feast', { needs: [B.heart, doneFlag('cit_tower')], title: 'Corvins Fest' }, {
     a: { text: 'Am Abend feiert der ganze Hof. Auf der Wiese stehen lange Tische mit Suppe, Kuchen und Tallas hartem Brot. Corvin läuft herum und verlangt von niemandem Geld.', options: [['Und was machen die anderen?', 'all']] },
     all: { text: 'Brannoc tanzt. Ysolde schreibt alles mit. Maera ist am Tisch eingeschlafen. Und Reesa schaut immer wieder nach Osten, ob die Sonne morgen auch wirklich wiederkommt.', options: [['Aufstehen.']] },
   }),
-  FROST_VISION, LIGHT_VISION, CHAIN_VISION, SEA_VISION,
+  ...(FROST_READY ? [FROST_VISION] : []), ...(LIGHT_READY ? [LIGHT_VISION] : []), ...(CHAIN_READY ? [CHAIN_VISION] : []), ...(SEA_READY ? [SEA_VISION] : []),
 ];
 /** Ruheszenen, wenn das Feuer nichts Neues zeigt */
 export const REST: TalkLine[] = [

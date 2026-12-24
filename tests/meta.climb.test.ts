@@ -1,6 +1,5 @@
 /** Die Kette hinauf im Spielstand: Bestmarke, Tageslohn, Verluste, alte und beschädigte Stände. */
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), CHAIN_READY: true }));
+import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import type { ClimbState, RunState } from '../src/contracts/sim';
 import { CHAIN } from '../src/data/chain';

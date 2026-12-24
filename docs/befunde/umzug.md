@@ -1,7 +1,7 @@
 # Umzug einer allein begonnenen Mission auf den Server, alle Etappen
 
 Anlass: Kommt jemand in eine allein begonnene Mission dazu, baut der Server die Welt aus dem Startwert neu und trägt den geprüften Fortschritt ein. Jede Etappe bringt eigenen Zustand mit, und jede hatte ihn bisher für sich gelöst oder vergessen.
-Stand: `claude/eclipse-q-stationen` mit eingemischtem `claude/eclipse-j-inhalte` (6dba3633, Etappen 1 bis 6). Alle Etappen bleiben aus.
+Stand: `claude/eclipse-q-stationen` mit eingemischtem `claude/eclipse-j-inhalte` (f283ece6, Etappen 1 bis 6). Alle Etappen bleiben aus.
 
 ## Was je Etappe verloren ging
 | Etappe | Ging verloren oder wurde falsch | Jetzt |
@@ -24,5 +24,5 @@ Stand: `claude/eclipse-q-stationen` mit eingemischtem `claude/eclipse-j-inhalte`
 ## Für J beim Einmischen von E7 und E8
 - `carry.ts` von M und H nicht zeilenweise vereinen, sondern je einen `Carry` anlegen: E7 mit `run: ['bells']`, `mem: ['wellFed']`, `hero: ['softSoles']`; E8 mit `run: ['opened', 'rested', 'sun', 'bright', 'early']` und `things` für `sun_cloth` und `sun_shutter` (ruft `setCover`).
 - `giveCold` und `takeCold` von H und I sind in `coldCarry` aufgegangen, `giveHunt` und `takeHunt` von H in `huntCarry`.
-- `spec.tunnel` (E7), `spec.early` (E8) und `spec.door` (I) bleiben im Kopf der Übergabe (`readHandover`), wie `spec.day`.
+- `spec.tunnel` (E7) und `spec.early` (E8) kommen in den Kopf der Übergabe (`readHandover`), wie `spec.day` und `spec.door`.
 - Die Typprüfung nennt danach jedes Feld, das in `tests/carry.tables.ts` fehlt.

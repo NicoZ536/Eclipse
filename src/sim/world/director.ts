@@ -144,7 +144,7 @@ function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {
   const def = Enemies.get(e.defId).boss!, room = bossRoom(w), x = room?.x ?? e.x, z = room?.z ?? e.z, s = w.state;
   const body = w.actor(e.actorId), won = `boss_${def.id}`; w.mem.lines = []; if (body) say(w, body, 'death', 2.8);
   // Wer den Splitter zum ersten Mal gewinnt, hört, wie es weitergeht; spätere Siege klingen anders.
-  w.mem.firstWin = !w.players.length || w.players.some((p) => !storyOf(w, p.id).has(won)); const text = REGION_TEXT[s.spec.regionId]!, mate = mateOf(w);
+  w.mem.firstWin = !w.players.length || w.players.some((p) => !storyOf(w, p.id).has(won)); const text = REGION_TEXT[s.spec.regionId]!, mate = mateOf(w); if (w.mem.firstWin) s.run.firstWin = true;
   const said = mate && COMPANION_LINES[mate.defId as CompanionId], words = said && (def.id === 'fleet_captain' ? said.sea : said.won[s.spec.regionId] ?? (STORY_BOSSES.includes(def.id) && def.id !== 'eclipse_heart' ? said.shard : null)); if (w.mem.firstWin && words) w.mem.lines.push({ t: 10, actorId: mate!.id, ...words });
   w.emit({ type: 'bossDown', bossId: def.id }); storyAll(w, won); s.mood.arena = 0;
   for (const a of [...s.actors]) if (a.team === 'foes' && !a.dead && a.mem.roomId !== undefined && room && inRoom(room, a, 4)) w.damage(null, a, { amount: 1e9, flat: true, element: 'arcane', secondary: true });

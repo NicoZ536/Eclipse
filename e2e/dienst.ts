@@ -11,12 +11,16 @@ import type { World } from '../src/sim/World';
 import { startService } from '../server/service';
 import { Rng } from '../src/core/rng';
 import { generateItem } from '../src/data/items';
+import { reviveActor } from '../src/sim/combat/downed';
+import { setLamp } from '../src/sim/world/doors/archive';
 import { offerBoons } from '../src/sim/world/api';
 import { inlineHelper, threadHelper } from '../server/worker/helper';
 import { usePace } from '../src/data/pace';
+import { act as act_, hearth } from '../tests/world.bot';
+import { isCold } from '../src/sim/world/cold';
 import { paths } from '../server/worker/jobs';
 
-interface Wish { do: 'state' | 'calm' | 'boon' | 'foe' | 'fell' | 'gather' | 'end' | 'horde' | 'find' | 'hubs' | 'sea' | 'hop' | 'strike' | 'guard'; at?: { x: number; z: number }; share?: number; count?: number; name?: string; victory?: boolean; seed?: number; item?: Partial<Parameters<typeof generateItem>[1]> }
+interface Wish { do: 'state' | 'calm' | 'boon' | 'foe' | 'fell' | 'gather' | 'end' | 'horde' | 'find' | 'hubs' | 'sea' | 'hop' | 'strike' | 'guard' | 'auto' | 'edda' | 'door' | 'sturdy' | 'weaken'; at?: { x: number; z: number }; share?: number; count?: number; name?: string; victory?: boolean; seed?: number; item?: Partial<Parameters<typeof generateItem>[1]> }
 const config = readConfig(), at = paths(config.home); let rooms!: Rooms; /** Kapitel an, zusammen mit `?debug&kapitel` im Browser; der Helferfaden kennt den Schalter nicht, darum rechnet er dann hier */ const chapters = !!process.env.E2E_KAPITEL; if (chapters) usePace(true);
 const helper = chapters ? inlineHelper({ db: at.db, backups: at.backups, backupDays: config.backupDays }) : await threadHelper(pathToFileURL(process.env.ECLIPSE_WORKER!), { db: at.db, backups: at.backups, backupDays: config.backupDays }, (e) => { console.error('Helfer', e); process.exit(1); });
 const service = await startService({ config, helper, log: fileLog(at.log), createRooms: async (d) => { const r = await openRooms(d); rooms = r.rooms; return r; } });
@@ -39,8 +43,16 @@ function act(x: Wish) {
   if (x.do === 'strike') { const by = p ?? w.players[0]!; for (const e of w.state.actors.filter((a) => a.kind === 'enemy' && !a.dead && a.team === 'foes')) w.damage(by, e, { amount: e.stats.maxHp * (x.share ?? 1), flat: true, element: 'physical' }); }
   if (x.do === 'guard') for (const a of w.players) w.status(a, 'invulnerable', x.count ?? 600);
   if (x.do === 'sea') { const b = w.state.interactables.find((i) => i.kind === 'boat'), r = w.state.run; return { sea: r.sea, objective: r.objective, goal: r.goal, boss: r.bossId, bossDown: r.bossDown, phase: r.phase, sail: b?.state === 1, boat: b && { x: b.x, z: b.z, ...b.data }, landings: w.map.sea?.landings, foes: w.state.actors.filter((a) => a.kind === 'enemy' && !a.dead).map((a) => [a.defId, Math.round(a.hp)]), crew: w.players.map((a) => ({ name: a.name, x: a.x, z: a.z, seat: a.statuses.find((q) => q.id === 'aboard')?.value ?? null, away: !!a.mem.absent, potions: a.potions })) }; }
+  // Der Laufbot führt alle Helden: So wird eine Mission über das echte Netz wirklich zu Ende gespielt
+  if (x.do === 'auto') { const step = w.step.bind(w), skip = new Set<number>(); let n = 0; w.step = () => { if (w.state.run.phase === 'active') { const l = w.players.filter((a) => !a.mem.absent); for (const a of l) act_(w, a, true, false, false, skip); if (isCold(w)) l.forEach((a, k) => hearth(w, a, l.slice(0, k), skip)); if (n++ % 30 === 0) for (const a of l) a.hp = Math.max(a.hp, a.stats.maxHp * 0.4); } step(); }; }
+  // Gleich vor den Boss: alle Siegel gebrochen
+  if (x.do === 'edda') { for (const r of w.map.rooms) if (r.type !== 'boss') { w.mem.spawned[r.id] = true; if (!w.state.run.cleared.includes(r.id)) w.state.run.cleared.push(r.id); } w.mem.keysLeft = 0; for (const e of w.state.actors.filter((a) => a.kind === 'enemy')) w.removeActor(e.id); for (const g of w.state.gates) g.closed = false; const b = w.map.rooms.find((r) => r.type === 'boss')!; for (const a of w.players) { const f = w.freeSpot(b.x, b.z + b.r * 0.6, a.radius); a.x = a.px = f.x; a.z = a.pz = f.z; } }
+  // Vereiste Türen: Gruppe vor die Tür (nach dem Sieg vor den Ausgang), Helden halten durch, Wärter fällt bald
+  if (x.do === 'door') { const v = w.mem.door, i = w.state.interactables.find((q) => q.kind === 'ice_door' && !!q.data.exit === !!v); w.mem.spawned = Object.fromEntries(w.map.rooms.map((q) => [q.id, true])); if (i && (!v || v.won)) for (const a of w.heroes) { const f = w.freeSpot(i.x + Math.sin(i.rot) * 1.5, i.z + Math.cos(i.rot) * 1.5, a.radius); a.x = a.px = f.x; a.z = a.pz = f.z; } }
+  if (x.do === 'sturdy') for (const a of w.heroes) if (a.stats.maxHp < 20000) a.stats.maxHp = a.hp = 20000; else if (!a.downed) a.hp = Math.max(a.hp, a.stats.maxHp * 0.7); else if (!a.dead) reviveActor(w, a, 0, 0.7);
+  if (x.do === 'weaken') for (const a of w.state.actors) if (a.boss && !a.dead) { a.hp = Math.min(a.hp, a.stats.maxHp * 0.03); /* Im Archiv ist er nur im Licht zu treffen */ if (w.mem.door?.id === 'archive') for (const i of w.state.interactables) if (i.data.lamp && i.state === 0) setLamp(w, i, true); }
   if (x.do === 'end') w.endRun(!!x.victory);
-  return { id, ...rooms.stats, phase: w.state.run.phase, region: w.state.spec.regionId, actors: w.state.actors.map((a) => ({ id: a.id, kind: a.kind, name: a.name, x: a.x, z: a.z, hp: a.hp, max: a.stats.maxHp, downed: a.downed, dead: a.dead })) };
+  const run = w.state.run; return { id, ...rooms.stats, door: w.mem.door ? { id: w.mem.door.id, won: w.mem.door.won } : null, doors: run.doors ?? [], tricked: run.tricked ?? 0, zones: w.state.zones.map((z) => z.look), ice: w.state.interactables.filter((i) => i.kind === 'ice_door' && !i.data.exit).map((i) => i.state), run: { objective: run.objective, cleared: run.cleared, fires: run.fires, frozen: run.frozen, firstWin: run.firstWin, bossDown: run.bossDown, time: run.time }, bowls: w.state.interactables.filter((i) => i.kind === 'firebowl').map((i) => i.state), cold: Object.fromEntries(w.players.map((a) => [a.name, a.mem.cold ?? 0])), phase: w.state.run.phase, region: w.state.spec.regionId, actors: w.state.actors.map((a) => ({ id: a.id, kind: a.kind, name: a.name, x: a.x, z: a.z, hp: a.hp, max: a.stats.maxHp, downed: a.downed, dead: a.dead })) };
 }
 process.on('message', (m: { id: number; wish: Wish }) => process.send?.({ id: m.id, answer: act(m.wish) }));
 const end = () => void service.stop().finally(() => process.exit(0)); process.on('SIGTERM', end); process.on('disconnect', end);

@@ -1,6 +1,5 @@
 /** Nebelmeer zu zweit über das Netz: Der Mitspieler sitzt mit im Boot, seine Vorhersage hält still, Gezeiten und Boot kommen an. */
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), SEA_READY: true }));
+import { describe, expect, it } from 'vitest';
 import { InteractableHandlers } from '../src/sim/registry';
 import { dist } from '../src/core/math';
 import { seaObjective } from '../src/sim/world/sea';

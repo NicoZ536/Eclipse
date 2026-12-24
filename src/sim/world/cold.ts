@@ -9,13 +9,13 @@ import { InteractableHandlers } from '../registry';
 import type { Carry } from './carry';
 import { upTo, whole } from './events/keep';
 
+/** So viel schneller friert, wer seinen Mantel verschenkt hat */ export const FAST = 1.5;
 /** Radius der Wärme um jedes Feuer; die Darstellung zeichnet denselben Kreis */ export const WARMTH = 5;
 /** Punkte je Sekunde: eine Stufe sind 20 */ const FREEZE = 1.8, THAW = 34;
 /** So lange hält die Wärme nach dem Feuer vor */ export const WARM = 22;
 /** Stufe, ab der die Ausdauer langsamer kommt, ab der man langsamer geht, ab der man erfriert */ export const STAGE = { tired: 3, stiff: 4, frozen: 5 } as const;
 /** Verlust je Sekunde in der letzten Stufe; unter diesem Anteil hört er auf, denn Kälte allein tötet nicht */ const LOSS = 0.012, FLOOR = 0.35;
 
-/** So viel schneller friert, wer seinen Mantel verschenkt hat */ export const FAST = 1.5;
 export const isCold = (w: World) => w.state.spec.regionId === 'frostcrown';
 export const bowls = (w: World): Interactable[] => w.state.interactables.filter((i) => i.kind === 'firebowl');
 /** Zündet oder löscht eine Schale. */
@@ -59,6 +59,7 @@ export function updateCold(w: World, dt: number) {
   // Am Feuer schmilzt jeder Eispanzer.
   if (w.state.tick % 6 === 0) for (const a of w.state.actors) if (a.team === 'foes' && a.mem.iced && a.shield > 0 && isWarm(w, a.x, a.z)) a.shield = Math.max(0, a.shield - a.stats.maxHp * 0.12 * dt * 6);
 }
+
 InteractableHandlers.add('firebowl', { canUse: (_w, i) => i.state === 0, use(w, i) { setBowl(w, i, true); w.state.run.fires = (w.state.run.fires ?? 0) + 1; } });
 /** Umzug der Mission: Kälte, Feuerzähler und der Friede mit dem Rudel. Eine Schale anzuzünden dauert, und den Leithund gibt es nur, wo sein Ereignis vorbei ist. */
 export const coldCarry: Carry = {

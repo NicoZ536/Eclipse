@@ -44,8 +44,8 @@ gereist wird nachts; darum passt der dunkle Himmel. Bewohner reden so, als hätt
 ### E1 · Die Frostkrone (Gebiet nach Kapitel 5; mit Kapiteln Level 27, ohne 22)
 - **Warum es den Ort gibt:** Es ist Karhaz' Winterburg. Als bei ihm das Brennholz ausging, schickte er seine kranke Tochter Linn dorthin. Auf dem
   Pass davor ist sie erfroren, deshalb hat er die Sonne angekettet.
-- **Warum jetzt:** Die Sonne scheint wieder, und überall taut es, nur am Pass nicht. Jeden Morgen liegt der Schnee ein Stück näher an der Zuflucht. Reesa bittet die
-  Helden, oben nachzusehen, und zum ersten Mal ist der Schnee auf dem Weg weich genug, um hinaufzukommen.
+- **Warum jetzt:** Die Sonne scheint wieder, und überall wird es warm, nur am Pass nicht. Jeden Morgen liegt der Schnee ein Stück näher an der Zuflucht. Reesa bittet die
+  Helden, oben nachzusehen, und der Schnee ist endlich so weich, dass man durchkommt.
 - **Wer kämpft:** Edda, Linns Amme. Sie war nur Holz holen, als das Kind erfror, und nimmt nun jedem das Feuer weg, damit Linn es warm hat.
   Zwischenboss Halvar, der Kutscher, räumt noch immer den Pass für Linns Schlitten.
 - **Danach:** Edda hört auf zu warten und schenkt den Helden Linns Laterne. Reesa erfährt, wie Linn starb; Brannocs Familie hat die Laterne gebaut.

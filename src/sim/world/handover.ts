@@ -3,10 +3,11 @@
  * eine neu aus dem Startwert erzeugte Welt ein. Dem Browser wird nichts geglaubt, was sich ableiten lässt: Tore, Schlüssel, Siegel und Aufschriften folgen
  * aus geräumten Räumen und verbrauchten Dingen. Beutemengen und Segen sind nach Zeit und Räumen gedeckelt.
  */
-import { DIFFICULTY_IDS, EXPEDITION_REGIONS, RESOURCE_IDS } from '../../contracts/ids';
+import { DIFFICULTY_IDS, DOOR_IDS, EXPEDITION_REGIONS, type DoorId, RESOURCE_IDS } from '../../contracts/ids';
 import type { ItemInstance } from '../../contracts/meta';
-import type { Actor, Interactable, RunPlayerLoot } from '../../contracts/sim';
+import type { Actor, DoorSpec, Interactable, RunPlayerLoot } from '../../contracts/sim';
 import type { Handover } from '../../contracts/social';
+import { DOORS, DOORS_READY } from '../../data/doors';
 import { Rng, hash2 } from '../../core/rng';
 import { dist } from '../../core/math';
 import type { World } from '../World';
@@ -57,7 +58,7 @@ export function giveHandover(w: World, playerId: number): HandoverWorld {
   for (const p of s.pickups) if (!p.ownerId || p.ownerId === a.id) { if (p.kind === 'item' && p.item) loot.items.push(structuredClone(p.item)); else if (p.kind === 'resource' && p.resource) loot.resources[p.resource] = (loot.resources[p.resource] ?? 0) + p.amount; else if (p.kind === 'potion') potions += p.amount; }
   const before = (w.mem.storyBefore as Record<number, Set<string>> | undefined)?.[a.id], turns: Record<string, number> = {}; for (const [k, v] of Object.entries((w.mem.talkTurn ?? {}) as Record<string, number>)) if (k.startsWith(`${a.id}:`)) turns[k.slice(k.indexOf(':') + 1)] = v;
   return {
-    spec: { regionId: s.spec.regionId, seed: s.spec.seed, difficulty: s.spec.difficulty, ...(s.spec.quest ? { quest: s.spec.quest.id } : null), ...(s.spec.climb?.day ? { day: s.spec.climb.day } : null) }, loot,
+    spec: { regionId: s.spec.regionId, seed: s.spec.seed, difficulty: s.spec.difficulty, ...(s.spec.quest ? { quest: s.spec.quest.id } : null), ...(s.spec.climb?.day ? { day: s.spec.climb.day } : null), ...(s.spec.door ? { door: s.spec.door } : null) }, loot,
     run: { time: run.time, discovered: [...run.discovered], cleared: [...new Set([...run.cleared, ...spent])], secrets: run.secrets, bossDown: run.bossDown, boons: (run.boons[a.id] ?? []).map((b) => ({ id: b.id, rank: b.rank })), ...(run.quest ? { quest: giveQuest(w) } : null) },
     hero: { x: round(a.x), z: round(a.z), f: round(a.facing), hp: a.hp, energy: a.energy, ult: a.ult, potions },
     world: { things, gates: s.gates.map((g) => g.closed), mem: {
@@ -72,11 +73,12 @@ type Raw = Record<string, any>;
 const obj = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {}), list = (v: unknown, max: number): any[] => (Array.isArray(v) ? v.slice(0, max) : []);
 const amount = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0);
 const text = (v: unknown, max = 64): v is string => typeof v === 'string' && v.length > 0 && v.length <= max && /^[\w:.-]+$/.test(v);
+const takeDoor = (s: Raw): { door?: DoorSpec } => { const id = obj(s.door).id as DoorId; return DOORS_READY && DOOR_IDS.includes(id) && DOORS[id].region === s.regionId ? { door: { id, ...(obj(s.door).empty === true ? { empty: true } : null) } } : {}; };
 /** Kopf der Übergabe: Ohne ihn lässt sich nicht einmal eine Karte erzeugen. null = keine Übergabe. */
 export function readHandover(raw: unknown): Handover | null {
   const h = obj(raw), s = obj(h.spec), r = obj(h.run); if (h.v !== 1 || !text(h.ticket) || !text(h.characterId) || !text(h.openRun) || !Number.isSafeInteger(h.rev) || h.rev < 0) return null;
   if (!EXPEDITION_REGIONS.includes(s.regionId) || !DIFFICULTY_IDS.includes(s.difficulty) || !Number.isInteger(s.seed) || s.seed < 0 || s.seed >= 2 ** 32) return null;
-  return { v: 1, ticket: h.ticket, characterId: h.characterId, rev: h.rev, openRun: h.openRun, spec: { regionId: s.regionId, seed: s.seed, difficulty: s.difficulty, ...(text(s.quest) ? { quest: s.quest } : null), ...(s.regionId === 'skychain' && isDay(s.day) ? { day: s.day } : null) }, run: r as Handover['run'], loot: obj(h.loot) as Handover['loot'], hero: obj(h.hero) as Handover['hero'], world: obj(h.world) as Handover['world'] };
+  return { v: 1, ticket: h.ticket, characterId: h.characterId, rev: h.rev, openRun: h.openRun, spec: { regionId: s.regionId, seed: s.seed, difficulty: s.difficulty, ...(text(s.quest) ? { quest: s.quest } : null), ...(s.regionId === 'skychain' && isDay(s.day) ? { day: s.day } : null), ...takeDoor(s) }, run: r as Handover['run'], loot: obj(h.loot) as Handover['loot'], hero: obj(h.hero) as Handover['hero'], world: obj(h.world) as Handover['world'] };
 }
 /** Räume, die von `start` aus durch lauter besuchte Räume zu erreichen sind; Geheimräume zählen über ihren Nachbarn. */
 function walked(w: World, raw: unknown, cleared: unknown): Set<number> {

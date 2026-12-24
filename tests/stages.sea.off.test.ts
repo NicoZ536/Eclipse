@@ -1,6 +1,6 @@
 /** Nebelmeer noch nicht freigeschaltet: Nirgends ist etwas davon zu sehen, auch nicht, wenn der Spielstand es schon kennt. */
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), SEA_READY: false }));
+vi.hoisted(() => { import.meta.env.VITE_ETAPPEN = '5'; }); // Etappen 1 bis 5 an, der Rest aus
 import '../src/sim/content';
 import { BOSS_IDS, CLASS_IDS, EXPEDITION_REGIONS } from '../src/contracts/ids';
 import { Rng } from '../src/core/rng';

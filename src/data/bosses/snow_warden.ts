@@ -37,7 +37,7 @@ reg(Abilities,
   } }),
 );
 const charge = chargeTick({ dmg: 1.3, width: 1.7, knockback: 3, stunOnWall: 3 });
-reg(Enemies, bossDef('snow_warden', 'Halvar, der Schneeräumer', 'Hält den Pass frei', 'Seit hundert Jahren räumt er die Straße für einen Schlitten, der längst angekommen sein müsste.', 'Der Weg ist frei. Er hat sich auf die Schaufel gestützt und schaut ins Tal.', {
+reg(Enemies, bossDef('snow_warden', 'Halvar, der Schneeräumer', 'Hält den Pass frei', 'Seit hundert Jahren räumt er die Straße für Linns Schlitten. Dass der nie angekommen ist, hat er vergessen.', 'Der Weg ist frei. Er hat sich auf die Schaufel gestützt und schaut ins Tal.', {
   hp: 6300, power: 23, armor: 30, speed: 2.8, radius: 1.15, scale: 1.9, poise: 420, xp: 230, resist: { ice: 0.5, fire: -0.2 }, abilities: ['hv_sweep', 'hv_push', 'hv_plow', 'hv_slam', 'hv_load', 'hv_avalanche'],
 }));
 Enemies.get('snow_warden').boss!.phases = [0.5];

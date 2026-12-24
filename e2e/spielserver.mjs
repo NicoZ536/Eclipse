@@ -51,7 +51,7 @@ export function devices(browser, g, base, shots) {
   const device = async (name, q = '', viewport = { width: 320, height: 180 }) => {
     // Die Drosselung zählt je Anschluss; der Dienst glaubt der Angabe, weil sie wie vom Webserver auf demselben Rechner kommt.
     const { touch, ...size } = viewport, c = await browser.newContext({ viewport: size, hasTouch: !!touch, isMobile: !!touch, extraHTTPHeaders: { 'x-forwarded-for': `10.0.0.${++n}` } }), p = await c.newPage(); pages.set(name, p); if (!shots) await p.addInitScript(blind);
-    p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`)); p.on('console', (m) => { if (m.type() === 'error' && /Content Security|Refused/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
+    p.on('pageerror', (e) => errors.push(`${name}: ${e.message}${process.env.SPUR ? '\n' + e.stack : ''}`)); p.on('console', (m) => { if (m.type() === 'error' && /Content Security|Refused/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
     for (const type of ['request', 'websocket']) p.on(type, (r) => { const u = new URL(r.url()); if (/^(http|ws)/.test(u.protocol) && !u.pathname.startsWith(base)) outside.push(u.pathname); });
     await visit(p, q); await until(p, () => window.__app.account.state.status !== 'checking'); await p.evaluate(() => window.__app.updateSettings((s) => { s.quality = 'low'; })); return p;
   };

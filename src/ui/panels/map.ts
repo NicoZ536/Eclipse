@@ -20,7 +20,7 @@ const ROOM: Partial<Record<RoomType, [glyph: string, label: string]>> = {
 /** Einzelne Fundorte auf der Karte; alles andere bliebe Kleinkram. */
 const THING: Partial<Record<Interactable['kind'], [glyph: string, label: string]>> = { chest: ['chestbox', 'Truhe'], shrine: ['sanctuary', 'Schrein'],
   cursed_shrine: ['curse', 'Verfluchter Schrein'], merchant: ['market', 'Händler'], lost_soul: ['spirit', 'Verlorene Seele'], blood_altar: ['bleed', 'Blutaltar'], sealed_gate: ['lock', 'Siegel'], campfire: ['campfire', 'Lagerfeuer'],
-  lore: ['scroll', 'Aufzeichnung'], resource: ['shards', 'Rohstoff'], signal_fire: ['campfire', 'Signalfeuer'], flotsam: ['bag', 'Strandgut'], npc: ['person', 'Gefährte'], exit_portal: ['portal', 'Heimweg'] };
+  lore: ['scroll', 'Aufzeichnung'], resource: ['shards', 'Rohstoff'], signal_fire: ['campfire', 'Signalfeuer'], flotsam: ['bag', 'Strandgut'], npc: ['person', 'Gefährte'], exit_portal: ['portal', 'Heimweg'], ice_door: ['ice', 'Vereiste Tür'] };
 const TAP = 9, MAX_ZOOM = 15, /** Millisekunden, die das Zeichnen je Bild höchstens beansprucht */ SLICE = 9;
 
 /** Gilt, bis das Spiel neu geladen wird: Wer einen Zettel wegklappt, findet ihn beim nächsten Öffnen so wieder. Ohne Wahl entscheidet der Platz. */
@@ -63,7 +63,7 @@ export function mapPanel(ui: Ui): View {
     for (const r of isles()) list.push(pin(r.x, r.z, `isle ${r.mark}`, ISLE_GLYPH[r.mark], r.name, 6, true)); if (sea) for (const z of s.state.zones) if (z.look === 'whirlpool' && fog.seen(z.x, z.z)) list.push(pin(z.x, z.z, 'thing whirl', 'whirl', '', 2));
     for (const i of s.state.interactables) {
       if (i.state === 2 || !fog.seen(i.x, i.z)) continue; if (i.kind === 'building') { const b = i.data.building as keyof typeof BUILDING_NAME; list.push(pin(i.x, i.z, 'house', b, BUILDING_NAME[b] ?? '', 6, true)); continue; }
-      const d = THING[i.kind]; if (!d || (i.kind === 'npc' && !hub)) continue; const r = map.rooms.find((q) => q.id === i.roomId); if (r && ROOM[r.type]?.[0] === d[0] && Math.hypot(r.x - i.x, r.z - i.z) < 5) continue; list.push(pin(i.x, i.z, `thing ${i.kind}`, d[0], i.kind === 'exit_portal' ? d[1] : '', 2));
+      const d = THING[i.kind]; if (!d || (i.kind === 'npc' && !hub) || i.data.exit) continue; const r = map.rooms.find((q) => q.id === i.roomId); if (r && ROOM[r.type]?.[0] === d[0] && Math.hypot(r.x - i.x, r.z - i.z) < 5) continue; list.push(pin(i.x, i.z, `thing ${i.kind}`, d[0], i.kind === 'exit_portal' ? d[1] : '', 2));
     }
     pins.replaceChildren(...list.map((p) => p.el)); isleList.replaceChildren(...isles().map((r) => h('li', { class: r.mark, title: r.hint }, icon(ISLE_GLYPH[r.mark]), h('b', r.name), h('span', r.note)))); legend();
   };
@@ -131,7 +131,7 @@ export function mapPanel(ui: Ui): View {
     const rows = new Map<string, HTMLElement>(), add = (g: string, t: string, cls = '') => { if (!rows.has(g)) rows.set(g, h('li', { class: cls }, icon(g), h('span', t))); };
     if (group().length > 1) for (const m of party) { add(m.glyph, m.name, 'ally'); rows.get(m.glyph)?.style.setProperty('--c', m.color); }
     if (run.goal) add('star', 'Auftrag', 'goal'); if (sea) { add('anchor', 'Anleger'); add('campfire', 'Signalfeuer brennt'); add('lock', 'Dichter Nebel'); if (s.state.zones.some((z) => z.look === 'whirlpool' && fog.seen(z.x, z.z))) add('whirl', 'Strudel'); } if (!hub) for (const r of map.rooms) { if (!run.discovered.includes(r.id)) continue; const m = markIn(run, map, r.id); if (m) add(m.done ? 'check' : m.icon, m.done ? 'Erledigt' : m.label); else if (ROOM[r.type]) add(...ROOM[r.type]!); }
-    for (const i of s.state.interactables) { const d = THING[i.kind]; if (d && i.state !== 2 && fog.seen(i.x, i.z) && (i.kind !== 'npc' || hub)) add(...d); } key.replaceChildren(...rows.values());
+    for (const i of s.state.interactables) { const d = THING[i.kind]; if (d && !i.data.exit && i.state !== 2 && fog.seen(i.x, i.z) && (i.kind !== 'npc' || hub)) add(...d); } key.replaceChildren(...rows.values());
   };
   const roomy = !ui.phone; if (!roomy) slips.key = null; /* auf dem Telefon deckt die Legende die Karte zu, sie bleibt deshalb nie von allein offen */ const open = (k: 'task' | 'key') => slips[k] ?? roomy, [quest, why] = questLine(run), folds = !!why || !hub;
   /** Auftrag: Ziel und Entfernung stehen immer da, Grund und Stand des Laufs auf Wunsch */

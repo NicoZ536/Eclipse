@@ -38,3 +38,21 @@ Bausteine: siehe `gen/regions/types.ts`; `mini` ist der Siegelraum von Halvar. F
 auf langen Hauptwegen je eine, Bossarena genau 4 bei 0,62 r im Kreuz mit `data: { arena: true }`.
 `thing('firebowl', …, { prompt: 'Feuer entzünden', hold: 1, radius: 0.9, state: 0 })`.
 Neue Böden: `GROUND.snow` (Fläche), `GROUND.ice` (gefrorene Teiche, Bossarena). Neue Requisiten: `ice_spire`, `snow_drift`, `sledge`, `frozen_traveler`, `frozen_fountain`, `firewood`.
+
+## Filme
+Drehbuch und Kamera: `src/film/frost.ts` · Schauplatz: `src/render/film/sets/pass.ts` · wann: `src/app/chapterFilm.ts`. Technik und Regeln wie in `docs/KAPITELFILME.md`; keine Stimme, nur vorhandene Klänge.
+
+**Auftakt `f_open` (24 s)** folgt auf Reesas Bitte (`talk_veyra_frostway`) und führt zurück in die Zuflucht. Er gehört dem, der das Gespräch geführt hat; im Raum spielen die anderen weiter.
+| Bild | Text |
+|---|---|
+| Alle an der Mauer, der Blick geht zum weißen Pass | „Überall im Land wird es warm.“ „Nur oben am Pass schneit es weiter.“ |
+| Die Gruppe steigt durch den Sturm zur Burg hinauf | „Dort steht die Frostkrone.“ „Sie ist die Winterburg von Karhaz.“ |
+| Der leere Schlitten, daneben erlischt das letzte Feuer | „Jemand löscht dort jedes Feuer.“ |
+| Edda dreht sich um, die große Laterne in der Hand | „Es ist Edda, Linns Amme.“ „Sie glaubt, dass Linn noch immer friert.“ |
+
+**Abschluss `f_close` (23 s)** kommt nach dem Ergebnis, wenn Edda für jemanden in der Gruppe zum ersten Mal gefallen ist (`run.firstWin`); alle sehen ihn.
+| Bild | Text |
+|---|---|
+| Edda senkt den Kopf, ein Funke wandert in Linns Laterne | „Edda muss kein Feuer mehr holen.“ „Sie schenkt euch die Laterne, die einmal Linn gehört hat.“ |
+| Feuer um Feuer geht an, die Fenster leuchten, der Himmel wird hell | „In der Frostkrone brennt wieder Licht.“ „Der Schneesturm hört auf, zum ersten Mal seit hundert Jahren.“ |
+| Vor der Hofmauer schmelzen die Schneefelder | „Auch vor eurer Mauer schmilzt der letzte Schnee.“ „Der Winter, in dem Linn erfroren ist, ist endlich vorbei.“ |
