@@ -26,7 +26,7 @@ export const lists = () => ({ /** Zwischengegner haben eigene Bilder in public/g
 function figureOf(id: string) {
   if (id.startsWith('npc_')) { const f = createNpcFigure(id.slice(4), q); for (let t = 0; t < 1; t += 1 / 60) f.tick?.(1 / 60); return f; }
   const own = id.startsWith('hero_') ? HERO[id.slice(5)] : undefined, mate = !!own || id.startsWith('c_'), boss = !!Enemies.find(id)?.boss, look = own ? { weapon: own[0], armorTier: 3, weaponTier: 2, tint: own[1] } : mate ? { weapon: WEAPON[id] ?? 'none', armorTier: 2, weaponTier: 2, tint: '#888' } : null;
-  const a = { ...IDLE_ACTOR, kind: mate ? 'player' : 'enemy', team: mate ? 'heroes' : 'foes', defId: own ? id.slice(5) : id, look, hp: 100, stats: { maxHp: 100 }, scale: 1, statuses: [], elite: [], shield: 0, boss: boss ? { id, phase: 1, phases: 3, transition: 0 } : null, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 } } as unknown as Actor;
+  const a = { ...IDLE_ACTOR, kind: mate ? 'player' : 'enemy', team: mate ? 'heroes' : 'foes', defId: own ? id.slice(5) : id, look, hp: 100, stats: { maxHp: 100 }, scale: 1, statuses: [], elite: [], shield: id === 'veil_walker' ? 30 : 0 /* mit Leintuch */, boss: boss ? { id, phase: 1, phases: 3, transition: 0 } : null, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 } } as unknown as Actor;
   const f = createFigure(a, q); for (let t = 0; t < 1; t += 1 / 60) { a.anim.t += 1 / 60; f.update(a, 1 / 60, null); } return f;
 }
 /** Zeilen und Spalten mit Farbe */
