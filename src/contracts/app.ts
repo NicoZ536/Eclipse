@@ -2,7 +2,7 @@
 import type { ClassId, DifficultyId, EquipSlot, RegionId, CompanionId, WeaponType } from './ids';
 import type { FilmCast, FilmId, FilmTone } from './film';
 import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave, StorageState } from './meta';
-import type { ApiErrorCode, DeviceInfo, SaveBrief, SaveVersion } from './net';
+import type { ApiErrorCode, DeviceInfo, LadderRow, SaveBrief, SaveVersion } from './net';
 import type { SocialApi, Tint } from './social';
 import type { Actor, DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, Tone, WorldState } from './sim';
 
@@ -57,6 +57,7 @@ export interface AccountApi {
   /** Offene Entscheidung treffen. `later` gibt es nur bei adopt und transfer: Es gilt der Kontostand, der andere bleibt auf dem Gerät. */ choose(pick: 'local' | 'server' | 'later'): Promise<AccountResult>;
   /** Übernahme des Gaststands dieses Geräts erneut anbieten; false = es gibt keinen */ offerLocal(): boolean;
   syncNow(): Promise<AccountResult>;
+  /** Bestenliste der Kette des Tages; null = gerade nicht zu haben. Fehlt in Prüfumgebungen */ ladder?(day: string): Promise<LadderRow[] | null>;
   /** Ältere Fassungen auf dem Server */ versions(): Promise<AccountResult<{ versions: SaveVersion[] }>>;
   restoreVersion(rev: number): Promise<AccountResult>;
 }

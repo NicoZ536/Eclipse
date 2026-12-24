@@ -3,6 +3,7 @@
  * eine neu aus dem Startwert erzeugte Welt ein. Dem Browser wird nichts geglaubt, was sich ableiten lässt: Tore, Schlüssel, Siegel und Aufschriften folgen
  * aus geräumten Räumen und verbrauchten Dingen. Beutemengen und Segen sind nach Zeit und Räumen gedeckelt.
  */
+import { restChest } from './climb';
 import { DIFFICULTY_IDS, DOOR_IDS, EXPEDITION_REGIONS, type DoorId, RESOURCE_IDS } from '../../contracts/ids';
 import type { ItemInstance } from '../../contracts/meta';
 import type { Actor, DoorSpec, Interactable, RunPlayerLoot } from '../../contracts/sim';
@@ -143,7 +144,7 @@ export function takeHandover(w: World, a: Actor, h: Handover, o: TakeDeps): void
   for (const i of s.interactables) if (i.kind === 'chest' && i.data.sealed) i.state = 0;
   const keys = w.map.rooms.filter((r) => r.tags.includes('key')); w.mem.keysLeft = keys.filter((r) => !run.cleared.includes(r.id)).length; if (keys.length && w.mem.keysLeft <= 0) { const b = w.map.rooms.find((r) => r.type === 'boss'); if (b) setRoomGates(w, b.id, false); }
   // Truhen aus Kämpfen: höchstens eine je geräumtem Raum, nie die eines Bosses
-  const had = new Set<number>(); for (const c of chests) { const r = roomById(w, c.room); if (!r || had.has(r.id) || !run.cleared.includes(r.id) || !onMap(w, c) || dist(c.x, c.z, r.x, r.z) > r.r + 2 || c.chest < 1 || c.chest > 3) continue; had.add(r.id); const p = isFree(w, c.x, c.z, 0.3) ? c : w.freeSpot(c.x, c.z, 0.8, r); w.addInteractable({ kind: 'chest', x: p.x, z: p.z, rot: 0, radius: 0.8, state: c.s === 2 ? 2 : 0, prompt: 'Truhe öffnen', hold: 0.6, roomId: r.id, data: { tier: c.chest } }); }
+  const had = new Set<number>(); for (const c of chests) { const r = roomById(w, c.room); if (!r || had.has(r.id) || !(run.cleared.includes(r.id) || restChest(w, r.id, c.chest)) || !onMap(w, c) || dist(c.x, c.z, r.x, r.z) > r.r + 2 || c.chest < 1 || (c.chest > 3 && !restChest(w, r.id, c.chest))) continue; had.add(r.id); const p = isFree(w, c.x, c.z, 0.3) ? c : w.freeSpot(c.x, c.z, 0.8, r); w.addInteractable({ kind: 'chest', x: p.x, z: p.z, rot: 0, radius: 0.8, state: c.s === 2 ? 2 : 0, prompt: 'Truhe öffnen', hold: 0.6, roomId: r.id, data: { tier: c.chest } }); }
   // ---- Merker der Regie
   w.mem.lastKind = oneOf(KINDS)(mem.lastKind); const [ecl, dan] = list(mem.mood, 2); s.mood.eclipse = amount(ecl, 1); s.mood.danger = amount(dan, 1);
   const pity = int(0, 200)(mem.pity); if (pity !== undefined) (w.mem.pity ??= {})[a.id] = pity; for (const [k, v] of Object.entries(obj(mem.turns)).slice(0, 60)) if (text(k) && int(0, 1e6)(v) !== undefined) (w.mem.talkTurn ??= {})[`${a.id}:${k}`] = v;

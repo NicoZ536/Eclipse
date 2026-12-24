@@ -1,8 +1,8 @@
 /** Archivbestand: Aufzeichnungen einsammeln, Worte für Synergien, Bestiarium. Ohne DOM. */
 import { DOORS, DOORS_READY } from '../../../data/doors';
 import { CAPTAINS, boardOpen, captainsOf } from '../../../data/hunts/captains';
-import { HUNTS_READY } from '../../../data/stages';
-import { CAPTAIN_IDS, ELEMENTS, EXPEDITION_REGIONS, SOLDIER_IDS, type CaptainId, type Element, type RegionId } from '../../../contracts/ids';
+import { CHAIN_READY, HUNTS_READY } from '../../../data/stages';
+import { CAPTAIN_IDS, ELEMENTS, EXPEDITION_REGIONS, SMITH_IDS, SOLDIER_IDS, type CaptainId, type Element, type RegionId } from '../../../contracts/ids';
 import type { EnemyDef, SynergyDef } from '../../../contracts/defs';
 import type { ProfileSave } from '../../../contracts/meta';
 import { CHAPTERS_LIVE } from '../../../data/pace';
@@ -80,7 +80,7 @@ const livesIn = (r: RegionId, id: string): boolean => { const d = Regions.find(r
  * Zwischengegner treten nur in Kapiteln auf: Solange die ruhen (`live`), stehen sie weder in der Liste noch in der Zählung.
  */
 /** Zwischenbosse ohne eigenes Gebiet in den Daten: Wärter wohnen hinter ihrer Tür */
-const homeOf = (id: string): RegionId | undefined => (DOORS_READY ? Object.values(DOORS) : []).find((d) => d.warden === id)?.region ?? (HUNTS_READY ? CAPTAIN_IDS.find((c) => c === id) && CAPTAINS[id as CaptainId].region : undefined);
+const homeOf = (id: string): RegionId | undefined => (DOORS_READY ? Object.values(DOORS) : []).find((d) => d.warden === id)?.region ?? (HUNTS_READY ? CAPTAIN_IDS.find((c) => c === id) && CAPTAINS[id as CaptainId].region : undefined) ?? (CHAIN_READY && (SMITH_IDS as string[]).includes(id) ? 'skychain' : undefined);
 /** Soldaten stehen nur in den Lagern der Hauptleute */ const inCamp = (r: RegionId, id: string) => HUNTS_READY && captainsOf(r).some((c) => c.camp.includes(id as never) || c.hide.includes(id as never)), hired = (id: string) => (SOLDIER_IDS as readonly string[]).includes(id);
 export function bestiary(p: ProfileSave, live: boolean = CHAPTERS_LIVE): Beast[] {
   const order: Rank[] = ['common', 'mid', 'boss'], tales = new Map(midbossCodex(p.story.flags).map((t) => [t.id as string, t]));

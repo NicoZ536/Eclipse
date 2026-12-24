@@ -1,3 +1,5 @@
+import { LADDER_STEP } from './ladder';
+
 /**
  * Schritt n hebt das Schema von n auf n + 1. Nur anhängen, nie ändern. Ein Schritt darf nur ergänzen (Tabellen, Spalten mit Vorgabe, Verzeichnisse),
  * damit die vorige Fassung des Dienstes nach einem Zurückrollen weiterarbeitet. Wird später etwas entfernt, steigt zugleich `min_reader` auf die
@@ -43,4 +45,6 @@ export const MIGRATIONS: string[] = [
    CREATE INDEX reports_account ON reports(account_id);
    CREATE INDEX reports_reporter ON reports(reporter_id, created_at);
    CREATE TABLE mutes (account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, until INTEGER NOT NULL, created_at INTEGER NOT NULL) STRICT;`,
+  // 3: Bestenliste der Kette des Tages
+  LADDER_STEP,
 ];
