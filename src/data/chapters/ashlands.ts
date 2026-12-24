@@ -12,7 +12,7 @@ export const ashlands: ChapterDef = {
       level: 16, name: 'Das alte Zolltor',
       story: {
         id: 'ash_couriers', kind: 'free', by: 'veyra', name: 'Die Boten in der Asche', what: 'Boten', sites: ['q_ash_couriers'], beats: ['sleepers', 'ally', 'winch'],
-        acts: [{ line: 'Schleicht an den schlafenden Wachen vorbei' }, { npc: 'woodcutter', name: 'Ein Bote', line: 'Helft dem Boten im Kranhof' }, { look: 'cage', line: 'Kurbelt den Käfig am Zolltor herunter' }],
+        acts: [{ line: 'Schleicht an den schlafenden Wachen vorbei' }, { npc: 'woodcutter', name: 'Ein Bote', line: 'Helft dem Boten im Kranhof' }, { mode: 'gate', line: 'Kurbelt das große Zolltor auf' }],
         why: 'Die Asche hat alle Wege begraben. Drei Boten von Reesa kennen noch einen, der zu Karhaz führt. Verlorene halten sie am alten Zolltor gefangen.',
         mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
         goal: 'Befreit Reesas Boten', found: ['Der erste Bote ist frei. Er kommt mit euch.', 'Der zweite Bote ist frei. Der dritte sitzt im Käfig am großen Tor.', 'Alle drei sind frei! Bringt sie durch das Zolltor.'],
@@ -144,7 +144,7 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_vents', kind: 'seals', by: 'maera', name: 'Die Ascheschlote', what: 'Schlote', sites: ['q_ash_vents'], beats: ['falling', 'lure', 'bridge'],
-      acts: [{ line: 'Weicht den Brocken aus dem Schlot aus' }, { line: 'Lockt die Gegner an die Fässer' }, { line: 'Bringt den Schlot zum Umfallen' }],
+      acts: [{ line: 'Weicht den Brocken aus dem Schlot aus' }, { line: 'Lockt die Gegner an die Fässer' }, { mode: 'bridge', prompt: 'Halteketten lösen', done: 'Der Schlot liegt quer über der Schlucht!' }],
       why: 'Drei Schlote blasen so viel Asche in die Luft, dass sie bis in den Hof weht. Maera muss davon husten und kann nicht schlafen.',
       mark: { look: 'chimney', prompt: '' },
       goal: 'Bringt die Schlote zum Einsturz', found: ['Der erste Schlot ist eingestürzt. Zwei fehlen noch.', 'Zwei sind eingestürzt. Einer steht noch an der Schlucht.', 'Der letzte Schlot liegt quer über der Schlucht! Lauft hinüber!'],
@@ -160,7 +160,7 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_tusk', kind: 'hunt', by: 'corvin', name: 'Rostzahn', what: 'Kämpfe', sites: ['q_ash_tusk'], beats: ['falling', 'bridge', 'lure'], foe: 'rusttusk',
-      acts: [{ line: 'Weicht den Steinen aus, die er losrennt' }, { line: 'Stellt euch vor die Mauer und springt zur Seite' }, { look: 'barrel', line: 'Lockt Rostzahn an die Fässer' }],
+      acts: [{ line: 'Weicht den Steinen aus, die er losrennt' }, { mode: 'wall' }, { look: 'barrel', line: 'Lockt Rostzahn an die Fässer' }],
       why: 'Eine riesige Bestie rennt in der Knochenschlucht jeden Karren um. Zwei davon gehörten Corvin. Er nennt sie Rostzahn und ist sauer.',
       goal: 'Findet Rostzahn', found: ['Rostzahn läuft tiefer in die Schlucht! Folgt ihm.', 'Er ist durch die Mauer gerannt und flieht in seinen Bau!'],
       won: 'Rostzahn ist besiegt. Die Karren können wieder fahren.',

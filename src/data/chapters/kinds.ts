@@ -7,10 +7,10 @@ import type { QuestKeep, QuestText } from './types';
 export type QuestGift = 'gold' | 'essence' | 'region' | 'find';
 export interface QuestKindText { name: string; icon: string; /** Was zu tun ist und wie es endet */ how: string; gift: QuestGift | null }
 export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
-  traces: { name: 'Spurensuche', icon: 'eye', how: 'Findet drei Stellen und übersteht den Hinterhalt an der letzten.', gift: 'essence' },
+  traces: { name: 'Spurensuche', icon: 'eye', how: 'Folgt der Spur am Boden zu drei Stellen und übersteht den Hinterhalt an der letzten.', gift: 'essence' },
   free: { name: 'Befreiung', icon: 'unlock', how: 'Öffnet drei bewachte Käfige. Die Befreiten helfen euch und gehen mit bis zum Ausgang.', gift: 'gold' },
-  seals: { name: 'Siegel brechen', icon: 'void_rift', how: 'Gewinnt drei Kämpfe hinter verschlossenen Toren und entkommt den Verfolgern.', gift: 'region' },
-  hunt: { name: 'Jagd', icon: 'markprey', how: 'Stellt einen starken Gegner, der zweimal vor euch flieht.', gift: 'find' },
+  seals: { name: 'Siegel brechen', icon: 'void_rift', how: 'Brecht drei Siegel, jedes ist anders geschützt. Danach entkommt ihr den Verfolgern nach vorn.', gift: 'region' },
+  hunt: { name: 'Jagd', icon: 'markprey', how: 'Stellt einen starken Gegner. Er flieht zweimal, dann folgt ihr seiner Spur.', gift: 'find' },
   escort: { name: 'Geleit', icon: 'duo', how: 'Euer Schützling geht voraus zu drei Orten. Beschützt ihn dort und bringt ihn dann zum Ausgang.', gift: 'gold' },
   hold: { name: 'Feuer halten', icon: 'fire', how: 'Holt Brennholz. Danach verteidigt ihr das Feuer gegen sechs Angriffe und legt Holz nach, wenn es klein wird.', gift: 'essence' },
   salvage: { name: 'Bergung', icon: 'chestbox', how: 'Der Wagen fährt mit. Ladet unterwegs drei Lasten auf und verteidigt ihn am Ende.', gift: 'region' },
@@ -23,8 +23,8 @@ export const kindName = (kind: QuestKind, keep?: QuestKeep): string => (kind ===
 export function howOf(kind: QuestKind, text: Partial<Pick<QuestText, 'goal' | 'then' | 'keep'>> | undefined): string {
   const goal = text?.goal;
   if (kind === 'escort' && goal) return `${goal}. Euer Schützling geht voraus. Beschützt ihn an drei Orten und bringt ihn dann zum Ausgang.`;
-  if (kind === 'traces' && goal) return `${goal}. Es sind drei Stellen, und an der letzten wartet ein Hinterhalt.`;
-  if (kind === 'seals' && goal) return `${goal}. Dafür besiegt ihr an drei Orten die Wächter, dann entkommt ihr zum Portal.`;
+  if (kind === 'traces' && goal) return `${goal}. Folgt der Spur zu drei Stellen, an der letzten wartet ein Hinterhalt.`;
+  if (kind === 'seals' && goal) return `${goal}. Jeder der drei Orte ist anders geschützt. Danach entkommt ihr nach vorn zum Portal.`;
   // Nicht überall wird ein Feuer gehalten: Am Tor der Zitadelle ist es ein Schloss, auf dem Marktplatz ein Portal.
   if (kind === 'hold' && goal && text?.keep && !text.keep.fire) return `${goal}. ${text.then ?? 'Haltet durch'}. Es kommen sechs Angriffe. Mit dem Vorrat daneben macht ihr ${text.keep.name.replace(/^D/, 'd')} wieder stark.`;
   return QUEST_KIND[kind].how;
