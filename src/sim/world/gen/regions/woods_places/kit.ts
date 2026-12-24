@@ -4,9 +4,10 @@
  */
 import type { PropKind } from '../../../../../contracts/ids';
 import { dist, hypot } from '../../../../../core/math';
-import { GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../../canvas';
+import { COLLIDE, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../../plan';
 import type { RoomCtx, Stage } from '../../stage';
+import { landmark, lining, place } from '../shared';
 import type { RoomModule } from '../types';
 import type { Track } from '../woods_scenes';
 
@@ -17,7 +18,7 @@ export type Form =
   | { k: 'oval'; w: number; d: number; rot?: number; rough?: number }
   /** mehrere Kreise [rechts, unten, Radius] */ | { k: 'blobs'; of: [number, number, number][]; rough?: number };
 /** Wasserlauf oder Kluft: Wege darüber werden schmale Übergänge. */
-export interface Course { fill: number; pts: Spot[]; /** halbe Breite */ half: number; /** Woraus der Übergang besteht */ span: Span; /** Rauheit des Ufers */ rough?: number }
+export interface Course { fill: number; pts: Spot[]; /** halbe Breite; ab 100 ist das ganze Umland gemeint, und seine Inseln bleiben stehen */ half: number; /** Woraus der Übergang besteht */ span: Span; /** Rauheit des Ufers */ rough?: number }
 export type Span = 'plank' | 'ford' | 'trunk' | 'earth';
 export interface Place {
   /** Füllung zwischen den Räumen */ fill?: number; /** Boden, der beim Öffnen entsteht */ soil?: number;
@@ -29,6 +30,8 @@ export interface Place {
   forms?: Record<string, Form>; rooms: Record<string, RoomModule>;
   /** Wegrand statt der üblichen Begleiter */ side?(s: Stage, l: GenLink, i: number, side: number, half: number): void;
   /** Bewuchs am Rand: Arten und Dichte, sonst wie überall im Wald */ rim?: { kinds: PropKind[]; chance: number; step?: number; scale?: [number, number] };
+  /** Festes zwischen Mitte und Rand der Räume: Stümpfe im Kahlschlag, Obstbäume; `gap` = Abstand in m */ strew?: { kinds: PropKind[]; gap: number; chance: number; scale?: [number, number]; /** in Reih und Glied statt gewachsen */ rows?: boolean };
+  /** Flecken im Boden: [Bodenart, Größe, Schwelle] */ mottle?: [ground: number, size: number, threshold: number][];
   /** Streu auf dem Boden */ litter?: { kinds: PropKind[]; chance: number; step?: number };
   /** Blickfang für Räume ohne Hohes */ sight?: { kind: PropKind; size: number; scale: number };
   finish?(c: MapCanvas, p: Plan): void;
@@ -67,7 +70,7 @@ export function patch(c: MapCanvas, fill: number, x: number, z: number, r: numbe
 export interface Cut { course: Course; mask: Uint8Array }
 /** Schneidet Bäche und Klüfte ins Umland und merkt sich ihre Zellen. */
 export function cutCourses(c: MapCanvas, list: Course[]): Cut[] {
-  return list.map((course) => { const mask = new Uint8Array(c.w * c.h), m = middle(course.pts); c.each(sdLine(course.pts, course.half), m, m.reach + course.half + 5, course.rough ?? 1.4, (i) => { mask[i] = 1; if (c.solid[i]) c.fill[i] = course.fill; }); return { course, mask }; });
+  return list.map((course) => { const mask = new Uint8Array(c.w * c.h), m = middle(course.pts); c.each(sdLine(course.pts, course.half), m, m.reach + course.half + 5, course.rough ?? 1.4, (i) => { mask[i] = 1; if (c.solid[i] && course.half < 100) c.fill[i] = course.fill; }); return { course, mask }; });
 }
 /** Wo Wege eine Kluft oder einen Bach queren, bleibt nur ein schmaler Übergang stehen. */
 export function spanCourses(c: MapCanvas, p: Plan, cuts: Cut[]) {
@@ -75,7 +78,7 @@ export function spanCourses(c: MapCanvas, p: Plan, cuts: Cut[]) {
     const wide = course.span === 'earth' ? 3 : course.span === 'ford' ? 3.4 : 2.7, wet = p.links.flatMap((l) => l.pts.filter((q) => mask[c.idx(q.x, q.z)] && !c.owner[c.idx(q.x, q.z)])), seen = new Uint8Array(c.solid.length);
     for (const q of wet) for (let z = Math.floor(q.z) - 7; z <= q.z + 7; z++) for (let x = Math.floor(q.x) - 7; x <= q.x + 7; x++) {
       if (!c.inside(x, z)) continue; const i = z * c.w + x; if (seen[i] || !mask[i] || c.solid[i] || c.owner[i]) continue; seen[i] = 1;
-      if (!wet.some((o) => dist(o.x, o.z, x + 0.5, z + 0.5) <= wide)) { c.solid[i] = 1; c.fill[i] = course.fill; } else c.ground[i] = course.span === 'ford' ? GROUND.shallow : course.span === 'earth' ? GROUND.dirt : GROUND.wood;
+      if (!wet.some((o) => dist(o.x, o.z, x + 0.5, z + 0.5) <= wide)) { c.solid[i] = 1; c.fill[i] = course.fill; } else c.ground[i] = course.span === 'ford' ? GROUND.shallow : course.span === 'earth' ? GROUND.dirt : course.span === 'trunk' ? GROUND.moss : GROUND.wood;
     }
     for (const l of p.links) { const run = l.pts.filter((q) => mask[c.idx(q.x, q.z)] && !c.owner[c.idx(q.x, q.z)]); if (run.length > 1) SPAN[course.span](c, run); }
   }
@@ -92,8 +95,40 @@ const SPAN: Record<Span, Lay> = {
   /** Zwei Stämme liegen nebeneinander, dazwischen trägt die Rinde; am Anfang der Wurzelteller */
   trunk: (c, run) => {
     const q = along(run, 4.2), a = run[0]!, b = run[run.length - 1]!, h = turn(a, b);
-    for (const o of q) for (const k of [-1, 1]) { const e = beside(o, h, k * 2.75); c.prop('log', e.x, e.z, { rot: h + 1.57, scale: 1.7, variant: 1, inSolid: true, onLane: true, collide: 0 }); }
+    for (const o of q) for (const k of [-1, 1]) { const e = beside(o, h, k * 2.75); c.prop('log', e.x, e.z, { rot: h + 1.57, scale: 2.1, variant: 1, inSolid: true, onLane: true, collide: 0 }); }
     for (const k of [-1, 1]) { const e = beside(a, h, k * 3.6); c.prop('roots', e.x, e.z, { rot: h + k, scale: 2, inSolid: true, collide: 0 }); const f = beside(b, h, k * 3.4); c.prop('vines', f.x, f.z, { rot: h + k, scale: 1.2, inSolid: true, collide: 0 }); }
   },
   earth: (c, run) => { along(run, 3).forEach((q, i) => { for (const k of [-1, 1]) { const e = beside(q, q.h, k * 3.2); c.prop(i % 2 ? 'rock' : 'roots', e.x, e.z, { rot: q.h, inSolid: true, collide: 0, scale: 0.8 }); } }); },
 };
+
+// ------------------------------------------------------------ Szenen als Listen
+
+/** [Art, rechts, vorn, Drehung, Größe, Spielart]; ein „!“ vor der Art höhlt für Großes eine Nische in die Wand, „~“ steht im Gelände dahinter */
+export type Item = [kind: PropKind | `!${PropKind}` | `~${PropKind}`, x: number, z: number, rot?: number, scale?: number, variant?: number];
+export type Scene = (s: Stage) => void;
+export const scene = (floor: [ground: number, r: number] | null, items: Item[]): Scene => (s) => {
+  if (floor) s.paint(floor[1], floor[0], 1.2);
+  for (const [k, x, z, rot = 0, scale = 1, variant] of items) {
+    if (k[0] === '!') { const kind = k.slice(1) as PropKind; landmark(s, kind, z, COLLIDE[kind] ?? 1, { lx: x, rot, scale, ground: floor?.[0] ?? GROUND.grass }); }
+    else s.put((k[0] === '~' ? k.slice(1) : k) as PropKind, x, z, rot, { scale, ...(k[0] === '~' ? { inSolid: true } : {}), ...(variant === undefined ? {} : { variant }) });
+  }
+};
+/** Szenen an die Wand, dazu eine Reihe am Rand; `null` lässt eine Stelle frei */
+export const lay = (margin: number, scenes: Scene[], line?: [n: number, margin: number, kinds: (PropKind | null)[], scale?: number]) => (x: RoomCtx) => {
+  place(x, margin, ...scenes); if (line) lining(x, line[0], line[1], (s, i) => { const k = line[2][i % line[2].length]; if (k) s.put(k, 0, 0, 0, { scale: line[3] ?? 1 }); });
+};
+/** Bodenfleck in der Raummitte */
+export const floor = (ground: number, r: number, rough = 2) => (x: RoomCtx) => x.mid().paint(r, ground, rough);
+/** Fernes im Umland: steht außerhalb jeder begehbaren Stelle und wird nie im Weg sein */
+export function far(c: MapCanvas, items: [kind: PropKind, x: number, z: number, rot?: number, scale?: number][]) { for (const [k, x, z, rot = 0, scale = 1] of items) if (c.solid[c.idx(x, z)]) c.prop(k, x, z, { rot, scale, inSolid: true, light: false }); }
+/** Stellt Festes zwischen Raummitte und Rand auf. Laufwege und Zielplätze bleiben von selbst frei. */
+export function strew(c: MapCanvas, p: Plan, o: NonNullable<Place['strew']>) {
+  const [lo, hi] = o.scale ?? [0.8, 1.15];
+  for (const r of p.rooms) {
+    if (r.slot !== 'fight' && r.slot !== 'key') continue; const n = Math.ceil((r.r * 1.3) / o.gap);
+    for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+      const jig = o.rows ? 0.12 : 0.38, x = r.x + (i + c.rng.range(-jig, jig)) * o.gap, z = r.z + (j + c.rng.range(-jig, jig)) * o.gap, hit = c.rng.chance(o.chance), kind = c.rng.pick(o.kinds), scale = c.rng.range(lo, hi);
+      if (!hit || !c.open(x, z) || c.owner[c.idx(x, z)] !== r.id + 1 || dist(x, z, r.x, r.z) < r.r * 0.46) continue; const body = (COLLIDE[kind] ?? 0) * scale; if (body && !c.clear(x, z, body + 1)) continue; c.prop(kind, x, z, { scale });
+    }
+  }
+}

@@ -9,7 +9,7 @@ import type { RegionGen, RoomModule } from './types';
 import * as W from './woods_scenes';
 import * as T from './woods_scenes2';
 import { PLACES } from './woods_places';
-import { chart, cutCourses, outline, spanCourses, type Cut, type Place } from './woods_places/kit';
+import { chart, cutCourses, outline, spanCourses, strew, type Cut, type Place } from './woods_places/kit';
 
 const G = GROUND;
 /** Was `land` und `link` festlegen und spätere Schritte brauchen */
@@ -202,8 +202,10 @@ export const woods: RegionGen = {
 /** Abschluss an einem Auftragsort: dieselben Schritte wie im freien Wald, aber mit dem Bewuchs, der dorthin gehört */
 function finishPlace(c: MapCanvas, p: Plan, o: Place, tracks: Map<GenLink, W.Track>) {
   const calm = (x: number, z: number) => p.rooms.every((r) => (x - r.x) ** 2 + (z - r.z) ** 2 > (r.r * (r.slot === 'boss' ? 0.68 : 0.5)) ** 2), soil = o.soil ?? G.grass;
-  if (soil === G.grass) { c.speckle(G.grass, G.moss, 9, 0.62, 21); c.speckle(G.grass, G.dirt, 6, 0.8, 22); } T.paving(c, p, tracks);
+  if (soil === G.grass) { c.speckle(G.grass, G.moss, 9, 0.62, 21); c.speckle(G.grass, G.dirt, 6, 0.8, 22); }
+  (o.mottle ?? (soil === G.dirt ? [[G.grass, 7, 0.6], [G.moss, 5, 0.72]] as const : [])).forEach(([g, size, t], i) => c.speckle(soil, g, size, t, 71 + i)); T.paving(c, p, tracks);
   focus(c, p, soil, () => o.sight ?? { kind: 'tree_twisted', size: 0.55, scale: 1.8 });
+  if (o.strew) strew(c, p, o.strew);
   const rim = o.rim ?? { kinds: ['tree_pine', 'tree_dead', 'tree_pine', 'tree_twisted', 'bush'] as const, chance: 0.36 };
   edge(c, rim.step ?? 3, rim.chance, [...rim.kinds], { fill: [SOLID.forest, SOLID.ruin], scale: rim.scale ?? [0.85, 1.3] }); edge(c, 3, 0.35, ['rock', 'rock_large', 'rock'], { fill: [SOLID.cliff] }); edge(c, 2.4, 0.4, ['reeds'], { fill: [SOLID.water] });
   const litter = o.litter ?? { kinds: ['fern', 'fern', 'bush', 'fern'] as const, chance: 0.34 }; scatter(c, litter.step ?? 2.4, litter.chance, 8, 23, [...litter.kinds], (g, x, z) => (g === soil || g === G.moss || g === G.grass) && calm(x, z));
