@@ -37,4 +37,8 @@ describe('Licht und Schatten', () => {
     use(b); w.state.run.time = 700; rule(1); expect(w.state.run.sun).toBe(1); setCover(w, a, false); rule(1); expect(w.state.run.sun).toBe(1); expect(isLit(w, 40, 40)).toBe(false); expect(a.state).toBe(0); expect(a.prompt).toBe('Tuch herunterreißen');
   });
   it('ist im Netz sichtbar: heller Platz und Zustände stehen im Zustand der Welt', () => { const { w, p, add, rule, use } = stage(); use(add('sun_cloth', p.x, p.z)); rule(0.2); const s = JSON.parse(JSON.stringify(w.state)); expect(s.zones.some((z: { tags: string[] }) => z.tags.includes('daylight'))).toBe(true); expect(covers(w)).toHaveLength(1); });
+  it('wer im Licht an einem Schlag fällt, zählt einmal als zur Ruhe gelegt; im Dunkeln nicht', () => {
+    const { w, p, add, foe, rule, use } = stage(), slay = (e: Actor) => w.damage(p, e, { amount: 1e9, flat: true, element: 'physical' }); use(add('sun_cloth', 40, 40)); const a = foe(40, 40), b = foe(41, 40), dark = foe(56, 40), elite = foe(39, 40, { elite: ['swift'] });
+    rule(0.2); for (const e of [a, b, dark, elite]) { e.shield = 0; slay(e); } rule(0.2); expect([a, b, dark, elite].every((e) => e.dead)).toBe(true); expect(w.state.run.rested).toBe(2);
+  });
 });

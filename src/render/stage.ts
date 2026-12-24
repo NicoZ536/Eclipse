@@ -16,6 +16,7 @@ import { IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
 import { Uploads } from './warm';
+import { EARLY_FOES } from '../sim/world/early';
 
 /** Beim Zuschauen gewählter Mitspieler, null = von selbst. Eine Seite zeigt ein Bild; Kamera, Sichtfenster und Figuren müssen dieselbe Wahl sehen. */
 let watched: number | null = null;
@@ -100,8 +101,8 @@ export class FigureStage {
    * eine davon mit allen Zusatzhüllen (Flammen, Schild, Eis). Fern- und Schattennetze laden danach einzeln hoch, Gruppennetze entstehen in kleinen Schritten. Begleiter baut `sync` im Raum; allein wechseln sie nur in der Zuflucht, dort lädt die Welt ohnehin neu.
    */
   preload(region: RegionId): Figure[] { return finishSteps(this.preloading(region)); }
-  *preloading(region: RegionId): Steps<Figure[]> {
-    const r = Regions.find(region), ids = castOf(region), q = this.q(); this.scouted.clear(); if (!this.filming()) releaseModels([...ids, 'lost_soul', 'training_dummy'], (m) => groupMesh.get(m));
+  *preloading(region: RegionId, early = false): Steps<Figure[]> {
+    const r = Regions.find(region), ids = early ? [...castOf(region), ...EARLY_FOES.map((f) => f.id as string)] : castOf(region), q = this.q(); this.scouted.clear(); if (!this.filming()) releaseModels([...ids, 'lost_soul', 'training_dummy'], (m) => groupMesh.get(m));
     for (const _ of prewarmFigures(ids, q)) yield; this.queue = this.prepare(ids, q); const sample = (id: string, boss: boolean) => makeFigure({ ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, boss: boss ? { phase: 1 } : null } as unknown as Actor, q);
     const figs = [...new Set([...ids, 'lost_soul'])].map((id) => sample(id, id === r?.boss || id.startsWith('cap_'))); // der Geist hat eigene Programme
     figs[0]?.tick(0.05, { shield: 1, statuses: [{ id: 'burn' }, { id: 'freeze' }] as Actor['statuses'] }); for (const f of figs.slice(1)) f.tick(0.05); return figs;
@@ -132,7 +133,7 @@ export class FigureStage {
    */
   private guests(s: GameSession, first: boolean) {
     const q = this.q(); let ids: string[] | null = null; const want = (id: unknown) => { if (typeof id === 'string' && isGuest(id) && !hasNpc(id, q)) (ids ??= []).push('npc_' + id); };
-    for (const i of s.state.interactables ?? []) if (i.kind === 'npc') want(i.data.npc); if (first && s.map?.regionId === 'hub') for (const a of s.state.actors) for (const f of a.setup?.story ?? []) if (f.startsWith('door_')) want('guest_' + f.slice(5));
+    for (const i of s.state.interactables ?? []) if (i.kind === 'npc') want(i.data.npc); if (first && s.map?.regionId === 'hub') for (const a of s.state.actors) for (const f of a.setup?.story ?? []) { if (f.startsWith('door_')) want('guest_' + f.slice(5)); if (f === 'boss_house_steward') want('guest_shepherd'); }
     if (!ids) return; if (first) for (const _ of prewarmFigures(new Set<string>(ids), q)); else this.urgent ??= this.prepare(ids, q);
   }
   sync(s: GameSession, dt: number) {

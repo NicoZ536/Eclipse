@@ -3,6 +3,7 @@ import type { AbilityDef } from '../contracts/defs';
 import { shapeHits } from '../sim/combat/shapes';
 import { Abilities, Enemies } from '../sim/registry';
 import { PRIO, type Desk, type Scene } from './desk';
+import { MORNING_BEING, MORNING_CUES, MORNING_SIGNS } from './morning';
 import { HUNT_CALM, HUNT_CUES, HUNT_SIGNS } from './hunts';
 import { distanceGain } from './space';
 
@@ -23,7 +24,7 @@ export const GEFAHR: Record<string, Sign | null> = {
     dg_charge: 'to_charge bw_slide bo_rush sg_drive kw_haul hv_plow tb_charge ef_dash hs_bound hs_charge hs_mistrun hs_stampede fg_shadowrush eh_echo_stag rh_rush',
     dg_fuse: 'ef_detonate', dg_pull: 'gu_chain ul_snare wt_sap wt_flare se_drain se_burst do_undertow cs_hook', dg_beam: 'ea_beam do_gaze eh_beams', dg_call: 'to_toll bw_pump ih_howl we_shell we_snuff ed_gather ed_hounds mw_call as_rally tp_mend tp_veil hs_call at_call wc_call hp_guard cs_mend',
   }),
-  ...table(HUNT_SIGNS), ...Object.fromEntries(HUNT_CALM.map((id) => [id, null])),
+  ...table(HUNT_SIGNS), ...table(MORNING_SIGNS), ...Object.fromEntries(HUNT_CALM.map((id) => [id, null])),
   ul_back: null, sm_glide: null, ea_blink: null, sh_shadowstep: null, hs_vanish: null, fg_fade: null, fg_judgement: null, do_fade: null, do_mirrors: null, do_drown: null, at_forge: null, ed_lullaby: null, sn_dive: null, eh_dusk: null, eh_sealed: null, rh_flock: null,
 };
 /** Zeichen einer Fähigkeit; Unbekanntes warnt nach Blockbarkeit */
@@ -37,12 +38,13 @@ export const goOf = (d: AbilityDef): 'dg_red_go' | 'dg_blade_go' | null => {
 
 /** Wesen hinter dem Angriff: leise unter dem Zeichen */
 export const BEING: Record<string, string> = {
+  ...MORNING_BEING,
   sol_pike: 'knight', sol_shield: 'knight', sol_crossbow: 'knight', sol_drum: 'knight', sol_medic: 'knight', sol_hook: 'knight', sol_sapper: 'giant', war_hound: 'beast',
   rime_walker: 'lost', crown_archer: 'knight', frost_weaver: 'caster', warmth_thief: 'lost', glacier: 'giant', ice_hound: 'beast', snow_lurker: 'beast', lost: 'lost', ruin_archer: 'lost', drowned: 'drowned', cursed_knight: 'knight', mist_witch: 'caster', tide_priest: 'caster', ash_shaman: 'caster', eclipse_acolyte: 'caster', colossus: 'giant', thorn_beast: 'beast', ember_fiend: 'ember', shadow_hunter: 'shade', soul_eater: 'shade', shadeling: 'shade',
 };
 /** Boss: Ansage beim Ausholen, Schlag beim Wirken. Leer = das übernimmt eine Zone, ein fx oder bossClock.ts. */
 export const BOSS_CUES: Record<string, [say: string, hit: string]> = {
-  ...HUNT_CUES,
+  ...HUNT_CUES, ...MORNING_CUES,
   bw_ladle: ['do_breath', 'swing_big'], bw_smash: ['do_breath', 'slam'], bw_bucket: ['do_breath', 'flood_burst'], bw_glaze: ['do_breath', 'swing_big'], bw_slide: ['do_breath', 'ab_hs_charge'], bw_pump: ['do_breath', 'flood_burst'],
   bo_jab: ['fg_draw', 'swing_big'], bo_swing: ['fg_draw', 'swing_big'], bo_harpoon: ['fg_draw', ''], bo_stomp: ['fg_draw', 'slam'], bo_rush: ['fg_draw', 'ab_hs_charge'], bo_net: ['fg_draw', 'swing_big'],
   sg_lash: ['at_lift', 'swing_big'], sg_whirl: ['at_lift', 'swing_big'], sg_crack: ['at_lift', 'slam'], sg_drive: ['at_lift', 'ab_hs_charge'], sg_beat: ['at_lift', ''], sg_links: ['at_lift', 'at_blow'],

@@ -1,5 +1,6 @@
 /** Portal: Die Reisekarte füllt das Fenster, das Blatt daneben (hochkant darunter) nennt das gewählte Gebiet, seine Aufträge und den Aufbruch. */
 import { DIFFICULTY_IDS, REGION_RESOURCE, RESOURCE_NAME, type DifficultyId, type RegionId } from '../../contracts/ids';
+import { EARLY, earlyOpen } from '../../meta/early';
 import { BAG_FULL, BAG_LIMIT, INVENTORY_CAP, canEnter, entryHint, waitingHere } from '../../meta/actions';
 import { Enemies, Regions } from '../../sim/registry';
 import { DIFFICULTY } from '../../sim/world/director';
@@ -25,7 +26,8 @@ export function portalPanel(ui: Ui, arg?: string): View {
   const { app } = ui, wanted: Partial<Record<RegionId, string>> = {}, trail = h('div.rm-over'); /** wo die Reise weitergeht */ const ahead = startRegion(app.profile) as Goal;
   let region: Goal = ahead, diff: DifficultyId = 'wanderer', sheet: RealmLayout = WIDE;
   /** Kapitel, dessen Aufträge gerade zur Wahl stehen: auf Wanderer und nur für den, der das Ziel wählt */
-  const chapter = () => (diff === 'wanderer' && !isGuest(ui) ? openChapter(app.profile, region) : null), quest = () => { const v = chapter(); return v ? chosen(v, wanted[region]).spec.id : undefined; };
+  const chapter = () => (diff === 'wanderer' && !isGuest(ui) ? openChapter(app.profile, region) : null), quest = () => { const v = chapter(); return v ? chosen(v, wanted[region]).spec.id : early(region) ? EARLY : undefined; };
+  /** Morgen statt Nacht: erst nach Albrecht, in Gebieten der Haupthandlung */ const mornings = new Set<RegionId>(), early = (r: RegionId) => mornings.has(r) && !isGuest(ui) && earlyOpen(app.profile, r);
   /** Schon beim Wählen lädt der erste Kampf dieses Gebiets */
   const aim = () => { if (!isGuest(ui) && canEnter(app.profile, region, diff)) app.aim?.(region, quest()); };
   const isOpen = (r: RegionId) => app.profile.story.unlockedRegions.includes(r), bossOf = (r: RegionId) => Regions.find(r)?.boss ?? null, beatenOn = (r: RegionId) => { const b = bossOf(r); return b ? app.profile.story.bosses[b] : undefined; };
@@ -56,6 +58,8 @@ export function portalPanel(ui: Ui, arg?: string): View {
       return h('button', { type: 'button', role: 'radio', 'aria-checked': String(d === diff), 'data-fk': 'df-' + d, class: ok ? '' : 'shut', 'aria-label': DIFFICULTY_NAME[d] + (ok ? (done ? ', hier bestanden' : '') : `, verschlossen: ${entryHint(p, r, d)}`), onclick: () => { ui.click(); diff = d; view.pick(r); } }, ok ? (done ? icon('crown') : null) : icon('lock'), h('span', DIFFICULTY_NAME[d]));
     })), h('p.rm-effect', h('b', DIFFICULTY_TEXT[diff]), ' ', h('span', difficultyNotes(DIFFICULTY[diff]).join(', '))));
   };
+  const daytime = (r: Goal): Child => !earlyOpen(app.profile, r) || isGuest(ui) || (diff === 'wanderer' && openChapter(app.profile, r)) ? null : h('div.rm-diff', h('div.rm-grades', { role: 'radiogroup', 'aria-label': 'Tageszeit' }, ([[false, 'In der Nacht'], [true, 'Am frühen Morgen']] as const).map(([day, label]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(day === early(r)), 'data-fk': day ? 'day-early' : 'day-night', onclick: () => { ui.click(); if (day) mornings.add(r); else mornings.delete(r); aim(); view.pick(r); } }, h('span', label)))),
+    early(r) ? h('p.rm-effect', h('b', 'Reißt Tücher herunter, dann bleibt es dort hell.'), ' ', h('span', 'Gegner aus dem Tal, so stark wie ihr, und eine Morgenaufgabe.')) : null);
   const foes = (r: Goal): Child => h('ul.rm-foes', { 'aria-label': 'Gegner in diesem Gebiet' }, Regions.get(r).enemies.map((e) => { const d = Enemies.find(e.id); return d ? h('li', portrait(e.id, '', true) ?? icon('skull'), h('span', d.name)) : null; }));
   const bossCard = (r: Goal): Child => {
     const id = bossOf(r), won = beatenOn(r), src = id ? portraitUrl(id) : undefined; if (!id) return null;
@@ -79,7 +83,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
     /** Solange nur Wanderer offen ist, gibt es im Kapitel nichts zu wählen */ const choice = !v || DIFFICULTY_IDS.some((g) => g !== 'wanderer' && canEnter(p, r, g)) ? grades(r) : null;
     if (v) return { key: 'quest-' + r, step: step(r), head: sheetHead(null, d.name, stageLine(v), stageDots(v)), brief: [leadCard(v), questList(v, own, wanted[r], (id) => { ui.audio.ui('ui_map_slip'); wanted[r] = id; aim(); view.pick(r); })], more: [choice, about], foot: foot() };
     const level = d.level + DIFFICULTY[diff].level, j = judge(own, level), res = REGION_RESOURCE[r];
-    return { key: 'land-' + r, step: step(r), head: sheetHead(null, d.name, d.subtitle), brief: [h('ul.rm-facts', fact('empower', `Empfohlen: Level ${level}`, h('b', { class: 'j-' + j.tone }, j.text)), fact(res, 'Rohstoff', h('b', RESOURCE_NAME[res]), 'res-' + res)), choice], more: about, foot: foot() };
+    return { key: 'land-' + r, step: step(r), head: sheetHead(null, d.name, d.subtitle), brief: [h('ul.rm-facts', fact('empower', `Empfohlen: Level ${level}`, h('b', { class: 'j-' + j.tone }, j.text)), fact(res, 'Rohstoff', h('b', RESOURCE_NAME[res]), 'res-' + res)), daytime(r), choice], more: about, foot: foot() };
   };
 
   const view: StageView = stationView(ui, 'portal', [{ id: 'map', label: 'Reisekarte', icon: 'map', eager: true, first: () => region, draw: () => ({ list: map() }), sheet: (id) => (!id ? null : isOpen(region) ? land(region) : shut(region)) }], { start: arg, back: () => plateImg('gate', gateBack, 'gate') });

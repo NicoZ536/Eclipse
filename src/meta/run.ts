@@ -8,6 +8,7 @@ import { REGION_GATE } from '../data/regions';
 import { SPECIALS } from '../data/specials';
 import { CHAPTERS } from '../data/chapters';
 import { pace } from '../data/pace';
+import { earlyFlag } from '../data/stages';
 import type { Source } from '../data/items/sources';
 import { sanctuaryPerk } from '../data/sanctuary';
 import { dropLevel } from '../sim/loot';
@@ -110,7 +111,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   const { scrap, gain } = stow(p, c, rescued.sort(byValue)), itemsKept = rescued.filter((i) => !scrap.includes(i)); if (scrap.length) unlocked.push(`Gepäck voll: ${scrap.length === 1 ? '1 Fund' : `${scrap.length} Funde`} zerlegt`);
 
   // Zähler und Pechschutz
-  if (legendary) count(p, 'legendary', legendary); if (mythic) count(p, 'mythic', mythic); if (run.secrets) count(p, 'secrets', run.secrets); if (run.fires) count(p, 'fires', run.fires); if (run.doorsClean) count(p, 'doors_clean', run.doorsClean); if (run.tricked) count(p, 'tricked', run.tricked); if (run.tracks) count(p, 'tracks', run.tracks); if (run.hunted && level(run.difficulty) >= 1) count(p, 'hunts_hard'); if (run.doors?.length && level(run.difficulty) >= 1) count(p, 'doors_hard', run.doors.length);
+  if (legendary) count(p, 'legendary', legendary); if (mythic) count(p, 'mythic', mythic); if (run.secrets) count(p, 'secrets', run.secrets); if (run.fires) count(p, 'fires', run.fires); if (run.doorsClean) count(p, 'doors_clean', run.doorsClean); if (run.tricked) count(p, 'tricked', run.tricked); if (run.tracks) count(p, 'tracks', run.tracks); if (run.rested) count(p, 'rested', run.rested); if (run.opened) count(p, 'opened', run.opened); if (run.bright && run.regionId === 'morningland') count(p, 'bright'); if (run.early?.complete) { count(p, 'early'); p.story.flags[earlyFlag(run.regionId)] = 1; } if (run.hunted && level(run.difficulty) >= 1) count(p, 'hunts_hard'); if (run.doors?.length && level(run.difficulty) >= 1) count(p, 'doors_hard', run.doors.length);
   const lastLegend = loot.items.map((i) => rank(i.rarity) >= rank('legendary')).lastIndexOf(true);
   c.pity = lastLegend >= 0 ? loot.items.length - 1 - lastLegend : (c.pity ?? 0) + loot.items.length; c.stats.kills += loot.kills;
   /** Sofort abgebrochene Läufe zählen nicht: weder als Rückkehr oder Scheitern noch für neue Händlerware. */

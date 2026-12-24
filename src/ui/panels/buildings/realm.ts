@@ -1,8 +1,8 @@
 /** Reisekarte: Meer, Land, Gebiete und Wege. Zwei Anordnungen (quer/hoch), Gebiete als gesetzte Vignetten auf eigenem Boden. */
 import type { RegionId } from '../../../contracts/ids';
-import { FROST_READY } from '../../../data/stages';
+import { FROST_READY, MORNING_READY } from '../../../data/stages';
 import { crossings, hill, INK, noise, oval, pathOf, pine, Plate, ripples, smooth, type Pt } from './engrave';
-import { vignette } from './vignettes';
+import { appleTree, vignette } from './vignettes';
 
 interface Place { x: number; y: number; k: number }
 type Core = Omit<RealmLayout, 'places'> & { places: Partial<Record<RegionId, Place>> };
@@ -36,24 +36,28 @@ const TALL_CORE: Core = {
 };
 /** Neues Land am Rand für ein Nebengebiet: Alles andere rückt um `dx`/`dy`, das Blatt wächst um `dw`/`dh`, zwischen den genannten Küstenpunkten entsteht ein Kap (Ortsangaben schon im neuen Blatt). Ausgeschaltet bleibt das Blatt, wie es ist. */
 type Spot = [number, number, number];
-interface Annex { on: boolean; dx?: number; dy?: number; dw?: number; dh?: number; after: number; until: number; cape: Pt[]; at: Place; via: Pt[]; land: [number, number, number, number]; hills: Spot[]; trees: Spot[]; compass?: Pt; isles?: Spot[] }
+interface Annex { on: boolean; dx?: number; dy?: number; dw?: number; dh?: number; after: number; until: number; cape: Pt[]; at: Place; via: Pt[]; land: [number, number, number, number]; hills: Spot[]; trees: Spot[]; compass?: Pt; ship?: Pt; isles?: Spot[] }
 function annex(l: Core, r: RegionId, n: Annex): Core {
   if (!n.on) return { ...l, places: { ...l.places, [r]: { x: 0, y: 0, k: 1 } } }; const { dx = 0, dy = 0, dw = 0, dh = 0 } = n;
   const pt = ([x, y]: Pt): Pt => [x + dx, y + dy], tri = ([x, y, q]: Spot): Spot => [x + dx, y + dy, q], each = <T, R>(o: Partial<Record<RegionId, T>>, f: (t: T) => R) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v as T)])) as Record<RegionId, R>;
-  return { ...l, w: l.w + dw, h: l.h + dh, coast: [...l.coast.slice(0, n.after).map(pt), ...n.cape, ...l.coast.slice(n.until).map(pt)], places: { ...each<Place, Place>(l.places, (p) => ({ ...p, x: p.x + dx, y: p.y + dy })), [r]: n.at }, via: { ...each<Pt[], Pt[]>(l.via, (v) => v.map(pt)), [r]: n.via },
-    lands: { ...each<[number, number, number, number], [number, number, number, number]>(l.lands, ([x, y, a, b]) => [x + dx, y + dy, a, b]), [r]: n.land }, hills: [...l.hills.map(tri), ...n.hills], trees: [...l.trees.map(tri), ...n.trees], compass: n.compass ?? pt(l.compass), ship: pt(l.ship), river: l.river.map(pt), isles: [...l.isles.map(tri), ...(n.isles ?? [])], sun: tri(l.sun) };
+  const coast = [...l.coast.slice(0, n.after).map(pt), ...n.cape, ...l.coast.slice(n.until).map(pt)], /* Inseln, die jetzt im neuen Land lägen, entfallen */ atSea = ([x, y]: Spot) => crossings(coast, y).filter((c) => c < x).length % 2 === 0;
+  return { ...l, w: l.w + dw, h: l.h + dh, coast, places: { ...each<Place, Place>(l.places, (p) => ({ ...p, x: p.x + dx, y: p.y + dy })), [r]: n.at }, via: { ...each<Pt[], Pt[]>(l.via, (v) => v.map(pt)), [r]: n.via },
+    lands: { ...each<[number, number, number, number], [number, number, number, number]>(l.lands, ([x, y, a, b]) => [x + dx, y + dy, a, b]), [r]: n.land }, hills: [...l.hills.map(tri), ...n.hills], trees: [...l.trees.map(tri), ...n.trees], compass: n.compass ?? pt(l.compass), ship: n.ship ?? pt(l.ship), river: l.river.map(pt), isles: [...l.isles.map(tri).filter(atSea), ...(n.isles ?? [])], sun: tri(l.sun) };
 }
 /** Frostkrone im Norden. Weitere Nebengebiete: annex(…) außen herum legen */
-export const WIDE = annex(WIDE_CORE, 'frostcrown', { on: FROST_READY, dy: 134, dh: 134, after: 7, until: 10, cape: [[584, 150], [600, 70], [690, 30], [800, 34], [882, 84], [930, 150]], at: { x: 736, y: 152, k: 0.8 }, via: [[934, 262], [900, 166]], land: [738, 124, 124, 84], hills: [[628, 134, 30], [650, 144, 38]], trees: [[846, 112, 20], [862, 122, 24], [600, 206, 20]] }) as RealmLayout;
-export const TALL = annex(TALL_CORE, 'frostcrown', { on: FROST_READY, dy: 130, dh: 130, after: 9, until: 11, cape: [[212, 200], [206, 96], [270, 40], [380, 28], [470, 60], [540, 132]], at: { x: 338, y: 160, k: 0.84 }, via: [[540, 300], [506, 196]], land: [340, 130, 122, 88], hills: [[236, 176, 26], [254, 186, 32]], trees: [[452, 122, 20], [466, 132, 24]] }) as RealmLayout;
+const WIDE_NORTH = annex(WIDE_CORE, 'frostcrown', { on: FROST_READY, dy: 134, dh: 134, after: 7, until: 10, cape: [[584, 150], [600, 70], [690, 30], [800, 34], [882, 84], [930, 150]], at: { x: 736, y: 152, k: 0.8 }, via: [[934, 262], [900, 166]], land: [738, 124, 124, 84], hills: [[628, 134, 30], [650, 144, 38]], trees: [[846, 112, 20], [862, 122, 24], [600, 206, 20]] });
+const TALL_NORTH = annex(TALL_CORE, 'frostcrown', { on: FROST_READY, dy: 130, dh: 130, after: 9, until: 11, cape: [[212, 200], [206, 96], [270, 40], [380, 28], [470, 60], [540, 132]], at: { x: 338, y: 160, k: 0.84 }, via: [[540, 300], [506, 196]], land: [340, 130, 122, 88], hills: [[236, 176, 26], [254, 186, 32]], trees: [[452, 122, 20], [466, 132, 24]] });
+/** Land im Morgen: quer am rechten Rand, hochkant oben rechts, weil das Blatt auf dem Telefon nur in der Höhe wachsen kann */
+export const WIDE = annex(WIDE_NORTH, 'morningland', { on: MORNING_READY, dw: 234, after: 14, until: 16, cape: [[1000, 262], [1086, 226], [1172, 246], [1212, 344], [1200, 470], [1140, 548], [1040, 560], [984, 520]], at: { x: 1096, y: 424, k: 0.92 }, via: [[958, 388], [984, 424]], land: [1100, 402, 104, 122], hills: [[1032, 272, 24], [1056, 284, 30]], trees: [[1168, 292, 20], [1182, 304, 24], [1004, 498, 20]], isles: [[1168, 620, 18], [1140, 640, 10], [1060, 120, 14]] }) as RealmLayout;
+export const TALL = annex(TALL_NORTH, 'morningland', { on: MORNING_READY, dy: 176, dw: 40, dh: 176, after: 13, until: 16, cape: [[398, 176], [392, 84], [440, 34], [528, 24], [604, 62], [626, 170], [618, 280], [592, 402]], at: { x: 500, y: 166, k: 0.86 }, via: [[584, 464], [600, 318], [596, 218]], land: [504, 138, 108, 92], hills: [], trees: [[598, 128, 18], [606, 140, 22]], ship: [122, 224], isles: [[96, 96, 22], [140, 74, 11], [268, 60, 13]] }) as RealmLayout;
 /** gealtertes Land im nächtlichen Meer; die Fläche hinter der Karte nimmt dieselbe Farbe an (`.rm-view`) */
 export const LAND = '#c4b48b', SEA = '#2b4050';
 const SHOAL = ['#33505e', '#40636e', '#557d82'], PALE = '#d9caa0', GOLD = '#f0bd5a';
 /** Boden der Gebiete, außen und innen */
-const SOIL: Partial<Record<RegionId, [string, string]>> = { woods: ['#aeab76', '#929a68'], valtheris: ['#bba99a', '#ab99a0'], sanctum: ['#a3b297', '#7fa8a0'], ashlands: ['#b99470', '#a57760'], citadel: ['#aa99a0', '#9584a6'], frostcrown: ['#b4bcc0', '#ccd5da'] };
+const SOIL: Partial<Record<RegionId, [string, string]>> = { woods: ['#aeab76', '#929a68'], valtheris: ['#bba99a', '#ab99a0'], sanctum: ['#a3b297', '#7fa8a0'], ashlands: ['#b99470', '#a57760'], citadel: ['#aa99a0', '#9584a6'], frostcrown: ['#b4bcc0', '#ccd5da'], morningland: ['#c2b77c', '#d8c588'] };
 export const ROUTE: RegionId[] = ['hub', 'woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 /** Nebengebiete: Der Weg dorthin zweigt vom genannten Ort ab */
-export const BRANCH: Partial<Record<RegionId, RegionId>> = FROST_READY ? { frostcrown: 'citadel' } : {};
+export const BRANCH: Partial<Record<RegionId, RegionId>> = { ...(FROST_READY ? { frostcrown: 'citadel' as const } : {}), ...(MORNING_READY ? { morningland: 'citadel' as const } : {}) };
 /** alles, was auf der Karte steht; Nebengebiete zuletzt */
 export const PLACES: RegionId[] = [...ROUTE, ...(Object.keys(BRANCH) as RegionId[])];
 /** Ort davor */
@@ -105,6 +109,10 @@ function litter(pl: Plate, r: RegionId, [x, y, rx, ry]: [number, number, number,
     else if (r === 'sanctum') pl.line(smooth([p(-13, 0), p(-7, -3), p(-1, 0), p(5, -3), p(12, 0)]), 1.3, '#2f666b').line(smooth([p(-7, 5), p(-2, 3), p(4, 5)]), 1, '#2f666b');
     else if (r === 'ashlands') { if (i % 2) pl.line([p(-12, 1), p(-4, -3), p(1, 2), p(9, -2)], 3).line([p(-12, 1), p(-4, -3), p(1, 2), p(9, -2)], 1.4, '#e8691c'); else pl.shape([p(-5, 4), p(-2, -9), p(1, -3), p(4, -12), p(6, 4)], '#5f575c', 1); }
     else if (r === 'frostcrown') { if (i % 3) pl.shape([p(-4, 4), p(-3, -7), p(0, -13), p(3, -5), p(4, 4)], '#dce8ee', 1).line([p(0, -13), p(1, 3)], 0.6); else pine(pl, px, py + 6, 16 + s * 7, '#8f9ca0', i + 3); }
+    else if (r === 'morningland') { // Felder, Obstbäume, Strohhaufen
+      if (i % 3 === 0) { const f = [p(-13, 4), p(-7, -6), p(13, -6), p(9, 4)]; pl.shape(f, i % 2 ? '#dcbc62' : '#b3b56e', 1); for (const u of [-7, -1, 5]) pl.line([p(u - 1, 3.4), p(u + 3.5, -5.4)], 0.8); }
+      else if (i % 3 === 1) appleTree(pl, px, py + 6, 18 + s * 6, '#9aa565', i + 3); else pl.shape(smooth([p(-7, 4), p(-6, -4), p(0, -10), p(6, -4), p(7, 4)]), '#dfc06a', 1).line([p(-1, -7), p(-3, 3)], 0.7).line([p(2, -6), p(4, 3)], 0.7);
+    }
     else pl.shape([p(-3, 4), p(-4, -6), p(0, -14), p(3, -5), p(3, 4)], '#b9a4d6', 1).line([p(0, -14), p(0, 3)], 0.8);
   }
 }

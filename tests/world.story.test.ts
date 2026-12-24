@@ -139,7 +139,7 @@ describe('Feuer, Fundstücke und Ende', () => {
   it('zeigt Visionen der Reihe nach und danach Ruheszenen', () => {
     const { w, p } = hub(); w.drain(); expect(hasNews(w, p.id, 'fire')).toBe(true); openVision(w, p.id); expect(flagsIn(play(w, p.id, first).events)).toEqual(['vision_rescue']); expect(hasNews(w, p.id, 'fire')).toBe(false);
     openVision(w, p.id); const r = play(w, p.id, first); expect(r.seen.length).toBe(1); expect(flagsIn(r.events)).toEqual([]);
-    for (const b of BOSS_FLAGS) { story(w, p.id, b); w.drain(); expect(hasNews(w, p.id, 'fire'), b).toBe(true); for (let i = 0; i < 2; i++) { openVision(w, p.id); play(w, p.id, first); } expect(hasNews(w, p.id, 'fire'), b).toBe(false); }
+    for (const b of BOSS_FLAGS.filter((f) => EXPEDITION_REGIONS.some((r) => f === `boss_${Regions.get(r).boss}`) /* Bosse ausgeschalteter Etappen trifft niemand */)) { story(w, p.id, b); w.drain(); expect(hasNews(w, p.id, 'fire'), b).toBe(true); for (let i = 0; i < 2; i++) { openVision(w, p.id); play(w, p.id, first); } expect(hasNews(w, p.id, 'fire'), b).toBe(false); }
   });
   it('gibt Fundstücke in Reihenfolge aus und wiederholt danach Bekanntes', () => {
     for (const region of ['hub', ...EXPEDITION_REGIONS] as RegionId[]) {

@@ -15,7 +15,7 @@ export interface Hero {
   characterId: string; /** Fassung, aus der gerechnet wurde */ rev: number; setup: PlayerSetup;
   /** Fingerabdrücke seiner Gegenstände: getragene und alle. In einer Expedition darf er nur tragen, was er mitbrachte oder dort fand. */ gear: { worn: string[]; all: string[] };
   /** Funde offener Läufe, die laut Laufeintrag schon angelegt sind; fehlt, wenn nicht nachgesehen wurde */ claims?: string[];
-  /** gilt, solange dieser Spieler den Raum leitet */ base: { buildings: Record<BuildingId, number>; /** Darf er dorthin aufbrechen? */ regions: RegionId[]; difficulties: DifficultyId[]; /** offene Aufträge je Gebiet mit Kapitel; fehlt in Räumen aus älteren Fassungen */ quests?: Partial<Record<RegionId, QuestSpec[]>> };
+  /** gilt, solange dieser Spieler den Raum leitet */ base: { buildings: Record<BuildingId, number>; /** Darf er dorthin aufbrechen? */ regions: RegionId[]; difficulties: DifficultyId[]; /** alte Gebiete, die er am frühen Morgen betreten darf */ early?: RegionId[]; /** offene Aufträge je Gebiet mit Kapitel; fehlt in Räumen aus älteren Fassungen */ quests?: Partial<Record<RegionId, QuestSpec[]>> };
 }
 export interface RunStart { runId: string; region: RegionId; difficulty: DifficultyId; seed: number; startedAt: number; players: { accountId: string; characterId: string }[] }
 /** angelegt, mit dem neuen Stand · stale: Der gespeicherte Stand hat eine andere Fassung · error: geht nicht, Text für den Spieler */

@@ -7,6 +7,7 @@ import type { EffectDef } from '../../contracts/defs';
 import type { World } from '../World';
 import { EliteMods, Enemies } from '../registry';
 import { LIGHT_EFFECT, isMorning } from '../world/light';
+import { VEIL_EFFECT } from './morningKit';
 
 const resist: EffectDef = { id: 'ai_resist', incoming: ({ a, element }) => 1 - (Enemies.find(a.defId)?.resist?.[element] ?? 0) };
 /** Nur direkte Treffer: Bodenflächen und Fernwirkungen lösen Elite-Haken nicht aus. */
@@ -19,5 +20,5 @@ const bossGuard: EffectDef = { id: 'ai_boss', incoming: ({ a }) => a.mem.taken ?
 
 export function attachPassives(w: World, a: Actor) {
   const l: { def: EffectDef; value: number }[] = []; if (Enemies.find(a.defId)?.resist) l.push({ def: resist, value: 1 });
-  if (a.defId === 'soul_eater') l.push({ def: leech, value: 1 }); if (w.state.spec.regionId === 'frostcrown') l.push({ def: iced, value: 1 }); if (isMorning(w)) l.push({ def: LIGHT_EFFECT, value: 1 }); if (a.elite.length) l.push({ def: elite, value: 1 }); if (a.boss || a.midboss) l.push({ def: bossGuard, value: 1 }); a.mem.fx = l;
+  if (a.defId === 'soul_eater') l.push({ def: leech, value: 1 }); if (w.state.spec.regionId === 'frostcrown') l.push({ def: iced, value: 1 }); if (isMorning(w)) l.push({ def: LIGHT_EFFECT, value: 1 }); if (a.defId === 'veil_walker') l.push({ def: VEIL_EFFECT, value: 1 }); if (a.elite.length) l.push({ def: elite, value: 1 }); if (a.boss || a.midboss) l.push({ def: bossGuard, value: 1 }); a.mem.fx = l;
 }
