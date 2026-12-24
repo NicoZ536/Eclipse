@@ -3,7 +3,7 @@ import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { BUILDING_IDS } from '../src/contracts/ids';
-import type { LevelMap } from '../src/contracts/sim';
+import type { Interactable, LevelMap } from '../src/contracts/sim';
 import { createNpcFigure } from '../src/render/figures';
 import { PEOPLE } from '../src/render/figures/anim/people';
 import { TRADES } from '../src/render/figures/anim/trades';
@@ -13,7 +13,9 @@ import { propGeometry } from '../src/render/props';
 import { qualityFor } from '../src/render/quality';
 import { OF_WHO } from '../src/audio/gestures';
 import { allBodies, bodiesOf, bodyDist } from '../src/sim/colliders';
+import { resolveCircle } from '../src/sim/movement';
 import { ANVIL } from '../src/sim/world/gen/hub_sites';
+import { nearestInteractable } from '../src/sim/world/interactables';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 import { generateLevel } from '../src/sim/world/generator';
 import { spec } from './helpers';
@@ -33,6 +35,14 @@ describe('Brannocs Amboss in der Zuflucht', () => {
     for (const p of m.props) if (p !== a && !p.hidden && !p.kind.startsWith('b_')) expect(Math.hypot(p.x - a.x, p.z - a.z), p.kind).toBeGreaterThan(0.8);
     const seen = flood(walkMask(m, 0.45), m.w, m.spawn.x, m.spawn.z), door = m.interactables.find((i) => i.data.building === 'smithy')!; for (const i of [smith(m), door]) expect(reached(seen, m.w, i.x, i.z, 0.6), i.prompt).toBe(true);
     for (let k = 0; k < 12; k++) { const w = (k / 12) * Math.PI * 2; expect(reached(seen, m.w, a.x + Math.sin(w) * 1.25, a.z + Math.cos(w) * 1.25, 0.4), `rundherum ${k}`).toBe(true); }
+  });
+
+  it.each(MAPS)('%s: Wer geradewegs auf Brannoc zugeht, steht vor ihm und spricht ihn an, nicht die Schmiede', (_n, m) => {
+    const b = smith(m), free = (x: number, z: number) => !resolveCircle(m, [], x, z, 0.48).hit; // aus allen Richtungen des Feuers und des Wegs, bis zum ersten Hindernis
+    for (let deg = -50; deg <= 50; deg += 10) {
+      const way = Math.atan2(m.spawn.x - b.x, m.spawn.z - b.z) + (deg * Math.PI) / 180, on = (d: number) => [b.x + Math.sin(way) * d, b.z + Math.cos(way) * d] as const; let d = 3; if (!free(...on(d))) continue;
+      while (d > 0.9 && free(...on(d - 0.05))) d -= 0.05; const at = on(d); expect(d, `${deg}°: bis vor ihn`).toBeLessThan(1.6); expect(nearestInteractable(m.interactables as Interactable[], ...at)?.data.npc, `${deg}°`).toBe('brannoc');
+    }
   });
 
   /** Tiefpunkte der Hammerbahn über dem Amboss, im Raum des Schmieds: [Sekunde, x, y, z, Neigung der Bahn] */
