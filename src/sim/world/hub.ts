@@ -1,7 +1,7 @@
 /** Laufzeit der Heimatbasis: Trainingspuppen und Neuigkeiten der Bewohner. */
 import { CAPTAIN_IDS, DOOR_IDS, EXPEDITION_REGIONS, type BuildingId, type RegionId, SMITH_IDS } from '../../contracts/ids';
 import { CHAIN_READY, HUNTS_READY } from '../../data/stages';
-import { npcById } from '../../data/npcs';
+import { npcById } from '../../data/npcs/book';
 import { CAPTAINS, boardOpen, linksOf } from '../../data/hunts/captains';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
