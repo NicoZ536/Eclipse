@@ -112,8 +112,6 @@ export function makeWay(c: Parameters<typeof makeRoom>[0] & Parameters<typeof ma
 
 /** Die Requisite IST das Ziel oder Ereignis, und ein Laden braucht sein Haus: Beides bleibt stehen */
 const shownOn = (c: MapCanvas) => (q: { x: number; z: number; kind?: string }) => c.interactables.some((i) => (i.kind === 'event' || i.kind === 'quest') && hypot(i.x - q.x, i.z - q.z) < 0.3) || (q.kind === 'farmhouse' && c.interactables.some((i) => i.kind === 'sun_shutter' && hypot(i.x - q.x, i.z - q.z) < 4));
-/** Rückt alles auseinander, was ineinandersteckt. Aufzurufen, sobald alle Szenen stehen, vor den Regeln der Region und vor `finalize`. */
-export const spread = (c: MapCanvas) => makeRoom(c, c,);
 
 /** Füllt abgeschnittene Taschen, setzt Raumtore und entfernt Hindernisse, die etwas Wichtiges versperren. */
 export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number) {
@@ -140,7 +138,7 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
     const out = p.rooms.find((o) => o !== r && o.slot !== 'secret' && reached(seen, c.w, o.x, o.z, 1));
     if (gates.every((g) => g) && !out) c.gates.push(...all); else { r.lock = false; r.tags.push('leaky'); }
   }
-  const shown = shownOn(c); makeRoom(c, c); // jetzt stehen auch die Tore, und die Region hat letzte Hand angelegt
+  const shown = shownOn(c), { moved } = makeRoom(c, c); // Jetzt stehen auch die Tore, und die Region hat letzte Hand angelegt: Was ineinandersteckt, rückt auseinander
   // Alle Räume und Objekte müssen erreichbar sein: einmal mit offenen Toren, einmal ohne den Umweg durch Boss- und Geheimtore; notfalls weichen Hindernisse.
   const goal = (i: { x: number; z: number; radius: number }) => ({ x: i.x, z: i.z, d: i.radius + 0.9 }), room = (r: GenRoom) => ({ x: r.x, z: r.z, d: r.core + 3 }), early = new Set(['rune_plate', 'secret_wall', 'sealed_gate']);
   const passes = [{ gates: [] as MapCanvas['gates'], goals: [...p.rooms.map(room), ...c.interactables.map(goal)] }, { gates: c.gates.filter((g) => g.closed), goals: [...p.rooms.filter((r) => r.slot !== 'boss' && r.slot !== 'secret').map(room), ...c.interactables.filter((i) => early.has(i.kind)).map(goal)] }];
@@ -148,6 +146,8 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
   c.removeProps((q) => !shown(q) && bodiesOf(q).some((b) => bodyDist(b, p.start.x, p.start.z) < 5.6));
   for (const { gates, goals } of passes) for (let t = 0; t < 8; t++) {
     const mask = walkMask(c, 0.6, gates), seen = flood(mask, c.w, p.start.x, p.start.z), bad = goals.filter((g) => !reached(seen, c.w, g.x, g.z, g.d)); if (!bad.length) break;
+    // Versperrt etwas den Weg, das gerade erst gerückt ist, entfällt es vor allem anderen
+    if (moved.size) { const before = c.props.length; c.removeProps((q) => moved.has(q) && q.collide > 0 && bad.some((g) => hypot(q.x - g.x, q.z - g.z) < 9)); moved.clear(); if (c.props.length < before) { t--; continue; } }
     // Zuerst nur, was wirklich wie ein Riegel zwischen erreichtem und abgeschnittenem Gelände steht
     if (t < 4) { let cut = 0; const lost: Uint8Array[] = []; for (const g of bad) if (!lost.some((m) => reached(m, c.w, g.x, g.z, 1))) { const m = flood(mask, c.w, g.x, g.z); if (!m.some((v, i) => v && seen[i])) lost.push(m); }
       const side = (m: Uint8Array, q: PropPlacement) => bodiesOf(q).some((b) => [0, 0.5, 1].some((u) => reached(m, c.w, b.x + b.dx * u, b.z + b.dz * u, b.r + 1.4))); if (lost.length) c.removeProps((q) => { const hit = q.collide > 0 && !shown(q) && side(seen, q) && lost.some((m) => side(m, q)); if (hit) cut++; return hit; }); if (cut) continue; }
