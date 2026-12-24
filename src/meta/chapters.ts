@@ -66,7 +66,8 @@ function freeOffers(p: World, c: ChapterDef, s: ChapterSave, count: number, extr
     const cost = (t: QuestText) => (t.kind === lastKind ? 3000 : 0) + (t.kind === next ? (soon ? 2100 : 1000) : 0) + (t === wish ? 0 : often(t) * 130) + (kinds.has(t.kind) ? 60 : 0) + (mapOf(pickSite(t, s, maps)) === mapOf(last?.site) ? 2400 : 0) + (maps.has(mapOf(pickSite(t, s, maps)) ?? '') ? 20 : 0) + (t !== wish && age(t) ? 200 + age(t) * 3 + (same(t) ? 300 : 0) : 0) + turn(t) - (t === wish ? 150 : 0); // der Wunsch steht vorn, sobald keine Regel dagegen spricht, auch nach einem gescheiterten Versuch: Der Bewohner bittet weiter darum
     const t = left.reduce((a, b) => (cost(b) < cost(a) ? b : a)), site = pickSite(t, s, maps); if (t !== wish && same(t) && out.length >= count - 1) break; left.splice(left.indexOf(t), 1); kinds.add(t.kind); maps.add(mapOf(site) ?? ''); out.push(offer(p, c, s, t, 'free', site, extra));
   }
-  return out.sort((a, b) => Number(age(texts.get(a.spec.id)!) > 0) - Number(age(texts.get(b.spec.id)!) > 0)); // Neues steht vorn
+  // Neues steht vorn; was dieselbe Art hat wie der Hauptauftrag gleich danach, steht hinten
+  const rank = (o: QuestOffer) => (o.spec.kind === next ? 2 : 0) + Number(age(texts.get(o.spec.id)!) > 0); return out.sort((a, b) => rank(a) - rank(b));
 }
 /** Stand eines Kapitels für Portal, Reisekarte und Gespräche; `null`, wenn das Gebiet keines hat. */
 export function chapterView(p: World, region: RegionId): ChapterView | null {
