@@ -7,6 +7,8 @@ import { pace } from '../data/pace';
 export interface FilmDue { id: FilmId; cast: FilmCast }
 /** Filme, die auf ein Gespräch in der Zuflucht folgen: Merker des Gesprächs → Film. Sie gehören dem, der es geführt hat. */
 export const TALK_FILM: Readonly<Record<string, FilmId>> = { talk_veyra_frostway: 'f_open' };
+/** Film zu einem offenen Gespräch; dessen Kennung ist der Merker mit laufender Nummer */
+export const talkFilm = (dialogId: string): FilmId | undefined => TALK_FILM[dialogId.replace(/_\d+$/, '')];
 /** Die Gruppe dieser Welt nach Platz, allein mit dem Begleiter */
 export function partyOf(s: GameSession): FilmCast | null {
   const heroes = s.state.actors.filter((a) => a.kind === 'player' && a.look).sort((a, b) => a.id - b.id); if (!heroes.length) return null;

@@ -14,6 +14,7 @@ import { repairProfile } from '../src/meta/saving/repair';
 import { sourcesOf } from '../src/sim/loot';
 import { World } from '../src/sim/World';
 import { generateLevel } from '../src/sim/world/generator';
+import { judge } from '../src/ui/panels/buildings/travel';
 import { bestiary, loreGroups } from '../src/ui/panels/buildings/library';
 
 const HINT = /vereiste(n|r)? Tür|Jagdbrett|Hauptleute|Kettenglied|\bJorid\b/i, STORY: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
@@ -37,3 +38,4 @@ describe('Alte Stände', () => {
   }));
   it('wer noch davor steht, sieht den Pass verschlossen', () => { usePace(true); const p = repairProfile(old(STORY.slice(0, 4))).profile; expect(canEnter(p, 'frostcrown', 'wanderer')).toBe(false); expect(exchangeable(p, 'wintersilver')).toBe(false); usePace(false); });
 });
+it('die Reisekarte schreckt nach Kapitel 5 niemanden ab: mit Level 20 gewagt, mit 13 tödlich', () => { withPace(true, () => { expect(judge(20, 27).text).toBe('gewagt'); expect(judge(13, 27).text).toBe('tödlich'); }); withPace(false, () => { expect(judge(18, 22).text).toBe('gewagt'); expect(judge(17, 22).text).toBe('tödlich'); }); });

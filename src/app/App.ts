@@ -26,7 +26,7 @@ import type { RoomSave } from './roomSave';
 import { Prolog, isProlog, type PrologHost } from './prolog';
 import type { FilmApi } from '../contracts/film';
 import { theDeck } from '../film/deck';
-import { TALK_FILM, filmDue, partyOf, type FilmDue } from './chapterFilm';
+import { TALK_FILM, talkFilm, filmDue, partyOf, type FilmDue } from './chapterFilm';
 import { pageBuild } from './update';
 
 /** Sekunden zwischen zwei Zwischenständen eines Laufs, falls nichts Wichtiges geschieht: So viel kostet ein Absturz im Vordergrund höchstens. */
@@ -468,7 +468,7 @@ export class App implements AppApi {
   private onSim(e: SimEvent, s: GameSession) {
     this.render.handle(e, s); this.audio.handle(e, s); this.emit('sim', e);
     if ('playerId' in e && e.playerId !== s.localId) return;
-    if (e.type === 'dialog') this.talking = true; else if (e.type === 'dialogClose') this.talking = false; else if (e.type === 'story' && s.state.run.phase === 'hub' && TALK_FILM[e.flag] && this.prolog) { const cast = partyOf(s); if (cast) { this.told = { id: TALK_FILM[e.flag]!, cast }; this.prolog.ahead(this.told.id, cast); } }
+    if (e.type === 'dialog') { this.talking = true; const id = talkFilm(e.dialog.id), cast = id && this.prolog && partyOf(s); if (id && cast) this.prolog!.ahead(id, cast); /* baut vor, während man noch liest */ } else if (e.type === 'dialogClose') this.talking = false; else if (e.type === 'story' && s.state.run.phase === 'hub' && TALK_FILM[e.flag] && this.prolog) { const cast = partyOf(s); if (cast) { this.told = { id: TALK_FILM[e.flag]!, cast }; this.prolog.ahead(this.told.id, cast); } }
     if (e.type === 'dialog') this.emit('dialog', e.dialog); else if (e.type === 'panel') this.emit('panel', e.panel); else if (e.type === 'toast') this.emit('toast', e); else if (e.type === 'scene') this.rerun(e.scene);
     // Aus gemeinsamen Expeditionen verbucht der Server die Geschichte, aus der Zuflucht der Browser.
     else if (e.type === 'story' && (s instanceof LocalSession || s.state.run.phase === 'hub')) this.story(e.flag);

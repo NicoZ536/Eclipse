@@ -11,7 +11,7 @@ import { createSaveStore } from '../src/meta/save';
 import { buildSetup } from '../src/meta/setup';
 import { emptyInput } from '../src/sim/World';
 import { ClientSession } from '../src/net/ClientSession';
-import { filmDue } from '../src/app/chapterFilm';
+import { filmDue, talkFilm } from '../src/app/chapterFilm';
 import { npcById } from '../src/data/npcs';
 import { updateUnlocks } from '../src/meta/run';
 import { openTalk } from '../src/sim/world/talk';
@@ -84,4 +84,7 @@ describe('Drehbuch der Kapitelfilme', () => {
   it('hält die verabredeten Längen und braucht keine Stimme', () => { for (const s of close) { expect(s.dur).toBeGreaterThanOrEqual(15); expect(s.dur).toBeLessThanOrEqual(25); } expect(SCRIPTS.k_citadel.dur).toBeGreaterThanOrEqual(45); expect(SCRIPTS.k_citadel.dur).toBeLessThanOrEqual(70); for (const s of [...close, SCRIPTS.k_citadel]) expect(s.voice).toEqual([]); });
   it('Auftakt und Abschluss der Frostkrone ebenso', async () => { const { readFileSync } = await import('node:fs'), plan = readFileSync(new URL('../docs/FROSTKRONE.md', import.meta.url), 'utf8').replace(/\s+/g, ' '); for (const s of [SCRIPTS.f_open, SCRIPTS.f_close]) { expect(s.dur).toBeGreaterThanOrEqual(15); expect(s.dur).toBeLessThanOrEqual(25); expect(s.voice).toEqual([]); for (const c of s.captions) expect(plan, c.text).toContain(c.text); } });
   it('jeder Satz steht so im Bauplan', async () => { const { readFileSync } = await import('node:fs'), plan = readFileSync(new URL('../docs/KAPITELFILME.md', import.meta.url), 'utf8').replace(/\s+/g, ' '); for (const s of [...close, SCRIPTS.k_citadel]) for (const c of s.captions) expect(plan, c.text).toContain(c.text); });
+});
+it('der Auftakt baut vor, sobald Reesas Bitte offen ist, und bei keinem anderen Gespräch', () => {
+  expect(talkFilm('talk_veyra_frostway_7')).toBe('f_open'); expect(npcById('veyra')!.talks.some((t) => t.id === 'talk_veyra_frostway')).toBe(true); for (const id of ['talk_veyra_after_heart_7', 'idle_veyra_2', 'rest_1']) expect(talkFilm(id)).toBeUndefined();
 });

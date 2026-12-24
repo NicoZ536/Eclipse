@@ -42,7 +42,7 @@ function hearth(w: World, h: Actor, before: Actor[], skip: Set<number>) {
   // Aufwärmen, bis nichts mehr übrig ist; mitten im Kampf erst, wenn die Kälte wirklich stört
   else if (h.mem.botWarm || stageOf(h) >= (fight ? 4 : 2)) { goal = near(all, fight ? 14 : 26); h.mem.botWarm = !!goal && (h.mem.cold ?? 0) > 0; if (!h.mem.botWarm) goal = undefined; }
   if (!goal || (inp.buttons & BTN.dodge)) return; h.mem.botBowl = goal.id; const d = dist(goal.x, goal.z, h.x, h.z);
-  if (goal.state === 0 && d <= 1.5) { inp.mx = inp.mz = 0; inp.buttons = BTN.interact; return; }
+  if (goal.state === 0 && d <= 1.5) { inp.mx = inp.mz = 0; inp.buttons = BTN.interact; if ((h.mem.botLight = (h.mem.botLight ?? 0) + 1) > 600 && !boss) { h.mem.botLight = 0; skip.add(goal.id); } /* etwas anderes liegt näher und fängt die Taste ab */ return; }
   if (goal.state === 1 && d < 3.5) { if (!fight) inp.mx = inp.mz = 0; return; }
   const to = way(w, h, goal, true); if (!to) { skip.add(goal.id); return; } const a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a);
 }
