@@ -2,7 +2,7 @@
  * Stellschrauben der nachgelieferten Etappen (docs/INHALTE.md): Level, Preise und Belohnungen an einer Stelle,
  * damit sie sich verschieben lassen, wenn sich die Länge des Hauptspiels ändert. Gegnerwerte wachsen von selbst mit dem Level des Gebiets.
  */
-import type { ResourceId } from '../contracts/ids';
+import type { RegionId, ResourceId } from '../contracts/ids';
 import { pace } from './pace';
 type Price = Partial<Record<ResourceId, number>>;
 
@@ -62,3 +62,6 @@ export const MORNING = {
     bright: { gold: 900, essence: 90, shards: 8 }, lore: { essence: 250, shards: 18 }, events: { gold: 1200, shards: 14 }, early: { gold: 800, essence: 80 }, earlyAll: { essence: 400, shards: 35 },
   } satisfies Record<string, Price>,
 };
+/** Gebiete, die man „Am frühen Morgen“ bereisen kann, und der Merker im Spielstand, sobald dort eine Morgenaufgabe geschafft ist */
+export const EARLY_REGIONS: readonly RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
+export const earlyFlag = (r: RegionId) => `early_${r}`;

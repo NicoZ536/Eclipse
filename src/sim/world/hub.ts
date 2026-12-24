@@ -36,11 +36,13 @@ function pointTheWay(w: World) {
 
 /** Plätze der Geretteten, Versatz zum Feuer: in Sichtweite, aber nie auf den Wegen. Reihenfolge wie DOOR_IDS. */
 const GUEST_SPOTS = [[6.6, -5.2], [-8.6, 3.4], [-17.2, -6.4], [3.4, 11.6], [-7.2, 9.6], [6.2, 22.4], [14.2, -16.2], [10.6, 3.6]] as const;
+/** Wer aus eigenem Antrieb herzieht, sobald einer der Spieler das Nötige erlebt hat. Fehlt die Figur in den Daten, ist ihre Etappe aus. */
+const NEWCOMERS = [['guest_shepherd', 'boss_house_steward', [-13.4, 13.6]]] as const;
 /** Wen einer der Spieler befreit hat, der wohnt jetzt hier. */
 function seatGuests(w: World) {
-  const c = w.map.rooms[0]!; DOOR_IDS.forEach((d, k) => {
-    const id = `guest_${d}`; if (w.state.interactables.some((i) => i.data.npc === id) || !w.players.some((p) => storyOf(w, p.id).has(`door_${d}`))) return;
-    const at = GUEST_SPOTS[k]!, p = w.freeSpot(c.x + at[0], c.z + at[1], 0.6); w.addInteractable({ kind: 'npc', x: p.x, z: p.z, rot: angleTo(p.x, p.z, c.x, c.z), radius: 0.7, state: 0, prompt: `Mit ${npcById(id)!.name} sprechen`, hold: 0, roomId: w.room(p.x, p.z), data: { npc: id } });
+  const c = w.map.rooms[0]!; [...DOOR_IDS.map((d, k) => [`guest_${d}`, `door_${d}`, GUEST_SPOTS[k]!] as const), ...NEWCOMERS].forEach(([id, flag, at]) => {
+    if (w.state.interactables.some((i) => i.data.npc === id) || !npcById(id) || !w.players.some((p) => storyOf(w, p.id).has(flag))) return;
+    const p = w.freeSpot(c.x + at[0], c.z + at[1], 0.6); w.addInteractable({ kind: 'npc', x: p.x, z: p.z, rot: angleTo(p.x, p.z, c.x, c.z), radius: 0.7, state: 0, prompt: `Mit ${npcById(id)!.name} sprechen`, hold: 0, roomId: w.room(p.x, p.z), data: { npc: id } });
   });
 }
 /** Jagdbrett neben der Schmiede. `links` = eingeschmolzene Glieder, höchster Stand der Anwesenden. */

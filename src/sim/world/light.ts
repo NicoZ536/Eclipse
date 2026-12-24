@@ -53,7 +53,8 @@ function layToRest(w: World, a: Actor) {
 export function updateLight(w: World, dt: number) {
   const run = w.state.run; run.sun ??= 0;
   if (w.state.tick % 30 === 0) {
-    const all = covers(w), open = all.filter((i) => i.state === 1).length, want = Math.min(1, 0.5 * Math.min(1, run.time / CLIMB) + 0.5 * (all.length ? open / all.length : 0)); // die Sonne sinkt nie wieder
+    const all = covers(w), open = all.filter((i) => i.state === 1).length, field = all.filter((i) => !i.data.arena); if (!run.bright && field.length && field.every((i) => i.state === 1)) run.bright = true;
+    const want = Math.min(1, 0.5 * Math.min(1, run.time / CLIMB) + 0.5 * (all.length ? open / all.length : 0)); // die Sonne sinkt nie wieder
     if (want > run.sun + 0.01 || (want === 1 && run.sun < 1)) { run.sun = Math.round(want * 100) / 100; for (const z of w.state.zones) if (isDay(z)) { const i = all.find((o) => o.id === z.mem.cover); if (i) z.shape = shapeOf(i, run.sun); } }
   }
   for (const h of w.heroes) { if (!w.isAlive(h)) continue; const lit = isLit(w, h.x, h.z); hold(w, h, lit ? 'daylit' : null); if (lit && h.hp < h.stats.maxHp) h.hp = Math.min(h.stats.maxHp, h.hp + h.stats.maxHp * HEAL * dt); }

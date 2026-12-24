@@ -257,7 +257,7 @@ export interface RunState {
   /** Segen je Spieler (nur für diesen Lauf) */ boons: Record<number, BoonRef[]>;
   bossId: number;
   /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
-  /** Land im Morgen: Stand der Sonne 0..1, geöffnete Plätze, zur Ruhe gelegte Verlorene */ sun?: number; opened?: number; rested?: number; /** Morgenaufgabe in einem alten Gebiet */ early?: { task: 'rest' | 'open' | 'race'; need: number; done: number; complete: boolean };
+  /** Land im Morgen: Stand der Sonne 0..1, geöffnete Plätze, zur Ruhe gelegte Verlorene */ sun?: number; opened?: number; rested?: number; /** In diesem Lauf standen einmal alle Tücher und Läden offen, die Arena des Bosses nicht mitgezählt */ bright?: boolean; /** Morgenaufgabe in einem alten Gebiet */ early?: { task: 'rest' | 'open' | 'race'; need: number; done: number; complete: boolean };
   /** Frostkrone: von den Helden entzündete Feuer; ist jemand ganz erfroren (Stufe 5)? */ fires?: number; frozen?: boolean;
   /** Vereiste Türen: in diesem Lauf befreite Orte, davon ohne Sturz, und wie oft ein Wärter in seine eigene Regel geriet */ doors?: DoorId[]; doorsClean?: number; tricked?: number;
   /** Jagd dieses Laufs, siehe HuntState */ hunt?: HuntState; /** gelesene Spuren */ tracks?: number; /** Jagd beendet: ein Kettenglied mehr */ hunted?: boolean; /** Aufträge dieses Laufs, je Regel höchstens einer */ jobs?: JobState[];
