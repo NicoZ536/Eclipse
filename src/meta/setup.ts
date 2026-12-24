@@ -86,8 +86,8 @@ export function lookOf(c: CharacterSave): FigureLook {
   return { weapon, armorTier: tierOf(c.equipment.chest), weaponTier: tierOf(w), tint: c.tint, ...(gear ? { gear } : {}) };
 }
 
-/** Berechnet aus dem Spielstand alles, was die Simulation braucht. Reihenfolge: Klasse → Ausrüstung → Attribute → Heiligtum → Grenzen. */
-export function buildSetup(profile: ProfileSave, c: CharacterSave): PlayerSetup {
+/** Berechnet aus dem Spielstand alles, was die Simulation braucht. Reihenfolge: Klasse → Ausrüstung → Attribute → Heiligtum → Grenzen. `bare`: nur Werte und Wirkungen, ohne Geschichte und Bedarf; beim Vergleichen vieler Stücke kostet das sonst die meiste Zeit. */
+export function buildSetup(profile: ProfileSave, c: CharacterSave, bare = false): PlayerSetup {
   const p = worldFor(profile, c); // auch wer gerade nicht der aktive ist, bringt seine eigene Welt mit
   const cls = Classes.get(c.classId), s = structuredClone(cls.base), n = c.level - 1;
   s.maxHp += (cls.perLevel.maxHp ?? 0) * n; s.maxEnergy += (cls.perLevel.maxEnergy ?? 0) * n; s.power += (cls.perLevel.power ?? 0) * n; s.armor += (cls.perLevel.armor ?? 0) * n;
@@ -103,7 +103,7 @@ export function buildSetup(profile: ProfileSave, c: CharacterSave): PlayerSetup 
     name: c.name, classId: c.classId, level: c.level, weapon, stats: s, abilities: [...c.loadout.abilities], ultimate: c.loadout.ultimate, effects: collectEffects(c),
     potions: BASE_POTIONS + sanctuaryPerk(p.hub.sanctuary, 'potions'), special: special && Abilities.find(special) ? special : null,
     look: lookOf(c),
-    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, ...(pace().chapters ? { wants: wantsOf(c) } : {}), story: storyFlags(p, c, topLevel(housemates(profile, c))), ...(HUNTS_READY && p.story.board ? { board: boardPick(p.story.board) } : {}),
+    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, ...(pace().chapters && !bare ? { wants: wantsOf(c) } : {}), story: bare ? [] : storyFlags(p, c, topLevel(housemates(profile, c))), ...(HUNTS_READY && p.story.board ? { board: boardPick(p.story.board) } : {}),
   };
 }
 /** Werte wie im Lauf: Setup plus reine Zahlen-Effekte (Talente, Sets, Legendäre). */

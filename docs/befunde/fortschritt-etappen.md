@@ -102,6 +102,8 @@ Es gibt genug Gründe. Dünn ist nur die Strecke von Etappe 4 bis 6: Dort kommt 
 - `tests/stages.prize.test.ts`: erster Sieg je Klasse, Truhe am Ziel, Härte, Erleichterung, Mindesthärte.
 - **Angepasste Kampftests:** Bosstests der Etappen spielten mit mittelmäßig ausgerüsteten Helden, wie sie dort niemand mehr ist. Ihre Helden sind jetzt um denselben Faktor stärker wie die Gegner; die Grenzen für Dauer und Siege sind unverändert (`earned` in `tests/ai.bot.ts`).
 
+**Nebenbei schneller:** Der Vergleich eines Fundes mit dem Angelegten rechnete jedes Mal auch die Geschichte und die Aufträge mit. Ohne das ist er bei gleichem Ergebnis rund dreimal so schnell, gemessen an 50 simulierten Läufen (12,7 auf 3,9 s).
+
 ## Spielstände
 `saveVersion` bleibt. Neu ist nur ein Zähler für den ersten Sieg über beide Schmiede (`n_chain_first`), den ältere Stände nicht brauchen. Vorhandene Stücke ändern sich nicht.
 

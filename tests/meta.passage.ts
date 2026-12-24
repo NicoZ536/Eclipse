@@ -76,11 +76,11 @@ const EFFECT = { legendary: 5, mythic: 8, set4: 8 };
 type Gear = CharacterSave['equipment'];
 /** Stärke mit dieser Ausrüstung in Prozentpunkten: Schaden, sieben Zehntel Zähigkeit, besondere Wirkungen */
 function might(p: ProfileSave, c: CharacterSave, gear: Gear, base: { damage: number; toughness: number }): number {
-  const r = rating(finalStats(buildSetup(p, { ...c, equipment: gear })), c.level, c.classId), items = Object.values(gear).filter((i) => !!i), sets = new Map<string, number>(), once = new Set<string>(); let extra = 0;
+  const r = rating(finalStats(buildSetup(p, { ...c, equipment: gear }, true)), c.level, c.classId), items = Object.values(gear).filter((i) => !!i), sets = new Map<string, number>(), once = new Set<string>(); let extra = 0;
   for (const i of items) { if (i.setId) sets.set(i.setId, (sets.get(i.setId) ?? 0) + 1); if (i.legendary && !once.has(i.legendary.id)) { once.add(i.legendary.id); extra += i.rarity === 'mythic' ? EFFECT.mythic : EFFECT.legendary; } } for (const n of sets.values()) if (n >= 4) extra += EFFECT.set4;
   return (r.damage / base.damage - 1) * 100 + (r.toughness / base.toughness - 1) * 70 + extra;
 }
-const ratingOf = (p: ProfileSave, c: CharacterSave) => rating(finalStats(buildSetup(p, c)), c.level, c.classId);
+const ratingOf = (p: ProfileSave, c: CharacterSave) => rating(finalStats(buildSetup(p, c, true)), c.level, c.classId);
 /** Letzte Prüfung vor dem Aufbruch: `manage` zählt jede geänderte Wirkung als Gewinn, auch eine verlorene. Hier entscheidet der Nutzen samt Wirkung, bei gleicher Schmiedestufe. */
 function dress(p: ProfileSave, c: CharacterSave) {
   for (let i = 0; i < 12; i++) {
