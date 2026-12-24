@@ -77,6 +77,33 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 ## Aufträge und ihr eigener Höhepunkt
 ### Wälder
 ### Valtheris
+- `valtheris_camp`: Ein Kundschafter hält allein das Stadttor, bis die dritte Feuerschale brennt.
+- `valtheris_chronicle`: Der letzte Band kommt mit dem alten Bücheraufzug aus dem Schacht.
+- `valtheris_wall`: Salven fegen über den schmalen Wehrgang, unten gähnt der Abgrund.
+- `valtheris_market`: Mitten auf dem runden Marktplatz geht das zweite Portal auf.
+- `valtheris_seals`: Das dritte Torsiegel bewacht der treueste Schwurritter des Wächters.
+- `valtheris_guardian`: Über die gebrochene Königsbrücke von Insel zu Insel bis in den Thronhof.
+- `valtheris_ore`: Der alte Kran hebt die letzte Kiste aus der Grube.
+- `valtheris_names`: Emmerich, der Nachtwächter, dreht als Toter noch seine Runde.
+- `valtheris_brothers`: Die Zugbrücke fällt, während von beiden Ufern Verlorene kommen.
+- `valtheris_masons`: Die befreiten Maurer schlagen ein Loch in die Wand der Kathedrale.
+- `valtheris_rifts`: Aus dem Loch, in dem ein Viertel verschwand, steigt ein Schatten herauf.
+- `valtheris_banners`: Der Bannerträger rennt mit dem letzten Banner über das Belagerungsfeld.
+- `valtheris_jailer`: Die Zellen gehen auf, und die Gefangenen wenden sich gegen ihren Wärter.
+- `valtheris_glutton`: Seelenkrüge zerspringen, der Vorrat des Nimmersatts fliegt davon.
+- `valtheris_knights`: Drei Sargdeckel schließen nur in der richtigen Reihenfolge.
+- `valtheris_traders`: Wacklige Farbbottiche kippen auf die Wachen.
+- `valtheris_giant`: Der Koloss bricht mitten durch die Häuserwand.
+- `valtheris_tools`: Brannoc steht seinem toten Altgesellen gegenüber.
+- `valtheris_beacon`: Der Glöckner kommt mit auf den Hügel und kämpft am großen Feuer.
+- `valtheris_shields`: Der tote Zeugmeister gibt ohne Unterschrift nichts heraus.
+- `valtheris_corvin`: Ein Dieb flieht mit einer Kiste voller Socken.
+- `sanctum_gravedigger`: Der Totengräber liegt selbst in einem von drei offenen Särgen.
+- `sanctum_books`: Das Dach des runden Lesesaals kommt herunter.
+- `sanctum_market`: Der letzte Altar rutscht brennend ins Hafenbecken.
+- `ash_friends`: Statuen stürzen von den Gartenstufen herab.
+- `ash_runes`: Drei rote Steine über dem Abgrund, nur einer ist echt.
+- `cit_crest`: Ein toter Hauptmann bittet im Ballsaal zum Duell.
 ### Versunkenes Heiligtum
 ### Aschelande
 ### Zitadelle

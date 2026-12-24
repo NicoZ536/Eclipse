@@ -100,16 +100,16 @@ export const LOOKS_C: Record<string, Look> = {
   },
   // Lehm, offene Gruben und schiefe Holzzeichen; hier liegt, wer keinen Stein bekam
   q_sanctum_gravedigger: {
-    way: 'pfad', half: 3.8, masonry: 0, road: [G.dirt, G.field], accent: 'tree_dead',
+    way: 'pfad', half: 3.8, masonry: 0, road: [G.dirt, G.ash], accent: 'tree_dead',
     land: (d) => d.all(F.cliff).patches(F.forest, 20, 0.55, 81).disc(74, 60, 12, F.void, 2).disc(124, 104, 18, F.water, 2),
     side: (s, i, side, half) => { if (i % 2 === 0) s.put('gravestone', side * (half - 0.4), 0, -side * quarter + 0.3, { scale: 0.8 }); else if (i % 4 === 1) s.put('dug_earth', side * (half - 0.8), 0, 0, { scale: 0.8 }); },
     rooms: {
-      S: { name: 'Leichenkarrenweg', foot: round(10.5, 1.4), floor: { base: G.dirt, rim: G.field }, props: 'cart -7 -6 40; row coffin 1 -8.6 4 -8.6 2 80; tree_dead -8.6 1; lantern 7 -6; dug_earth 7 5' },
-      A: { name: 'Frische Gruben', foot: round(14, 1.8), floor: { base: G.field, rim: G.dirt, depth: 4 }, props: 'row dug_earth -10 -7 -3 -11 3 30; row coffin -7.6 -5.6 -1 -8.6 2 30; row gravestone 3 -12 9 -9 3 -20; row gravestone -13 0 -12 6 3 85; tree_dead 12 -5; dug_earth -8 9 20; bones 6 9; lantern 10 -7' },
+      S: { name: 'Leichenkarrenweg', foot: round(10.5, 1.4), floor: { base: G.dirt, rim: G.ash }, props: 'cart -7 -6 40; row coffin 1 -8.6 4 -8.6 2 80; tree_dead -8.6 1; lantern 7 -6; dug_earth 7 5' },
+      A: { name: 'Frische Gruben', foot: round(14, 1.8), floor: { base: G.dirt, rim: G.ash, depth: 4 }, props: 'row dug_earth -10 -7 -3 -11 3 30; row coffin -7.6 -5.6 -1 -8.6 2 30; row gravestone 3 -12 9 -9 3 -20; row gravestone -13 0 -12 6 3 85; tree_dead 12 -5; dug_earth -8 9 20; bones 6 9; lantern 10 -7' },
       B: { name: 'Hütte des Totengräbers', foot: round(11.5, 1.2), floor: { base: G.dirt, rim: G.moss }, props: '!smoke_hut -7.4 -7.4 45 1.1; row coffin -1 -9.8 4 -9.6 3 85; woodpile 8.6 -5 -40; dug_earth -10 2 80; barrel -9.4 -2; candles 6 -7.6' },
       C: { name: 'Pestgrube', foot: round(13, 1.6), floor: { base: G.ash, rim: G.dirt, depth: 4 }, props: 'row skull_pile -9 -8 -2 -11.6 4 0 1.2; !giant_ribs 5 -11 -20 0.9; row bones -11 -2 -11 5 4; dug_earth 10.6 -4 -60; cart 9 6 -50; candles -6 -8' },
-      D: { name: 'Kreuzweg der Namenlosen', foot: round(11.5, 1.4), floor: { base: G.field, rim: G.grass }, props: 'row gravestone -8 -7 6 -9 6 0 0.9; row gravestone -10 -2 -9 5 3 80 0.9; statue_broken 9 -4 -60; stump 7 7; dug_earth -5 8' },
-      E: { name: 'Das offene Gräberfeld', foot: round(16, 1.6), floor: { base: G.field, rim: G.dirt, depth: 4, plaza: [6, G.dirt] }, props: '!tree_giant -12 -10.6 0 1; row dug_earth -5 -12 7 -12.4 3 5 1.1; row coffin -4 -9 6 -9.4 3 85; row dug_earth -13.6 -2 -12 6 2 80 1.1; row gravestone 10 -9.6 14 -2 4 -60; lantern -8 -7; lantern 12 2; row gravestone -7 13 5 13 4 180 0.9; bones 9 9; skull_pile -9 9' },
+      D: { name: 'Kreuzweg der Namenlosen', foot: round(11.5, 1.4), floor: { base: G.grass, rim: G.dirt }, props: 'row gravestone -8 -7 6 -9 6 0 0.9; row gravestone -10 -2 -9 5 3 80 0.9; statue_broken 9 -4 -60; stump 7 7; dug_earth -5 8' },
+      E: { name: 'Das offene Gräberfeld', foot: round(16, 1.6), floor: { base: G.dirt, rim: G.ash, depth: 4, plaza: [6, G.dirt] }, props: '!tree_giant -12 -10.6 0 1; row dug_earth -5 -12 7 -12.4 3 5 1.1; row coffin -4 -9 6 -9.4 3 85; row dug_earth -13.6 -2 -12 6 2 80 1.1; row gravestone 10 -9.6 14 -2 4 -60; lantern -8 -7; lantern 12 2; row gravestone -7 13 5 13 4 180 0.9; bones 9 9; skull_pile -9 9' },
     },
   },
   // Spitzwinkliges Viertel mit undichten Dächern: Regenpfützen, runde Säle, Türme voller Bücher

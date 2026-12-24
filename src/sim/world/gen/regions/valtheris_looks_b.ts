@@ -79,15 +79,15 @@ export const LOOKS_B: Record<string, Look> = {
   },
   // Offenes Feld mit Gräben, Zelten und Belagerungsgerät, das niemand abgebaut hat
   q_valtheris_banners: {
-    way: 'gerade', half: 4, masonry: 0, road: [G.dirt, G.field], accent: 'banner_torn',
+    way: 'gerade', half: 4, masonry: 0, road: [G.dirt, G.ash], accent: 'banner_torn',
     land: (d) => d.all(F.cliff).rect(0, 0, 162, 16, F.wall).patches(F.forest, 24, 0.66, 91).disc(118, 96, 16, F.water, 2),
     side: (s, i, side, half) => { if (i % 2) s.put('fence', side * (half - 0.4), 0, quarter); else s.put((['prop_beam', 'skull_pile', 'barrel', 'banner_torn'] as const)[(i / 2) % 4]!, side * (half - 0.7), 0, -side * quarter, { scale: 0.85 }); },
     rooms: {
-      S: { name: 'Äußerer Graben', foot: round(10.5, 1.2), floor: { base: G.dirt, rim: G.field }, props: 'row fence -8 -7 0 -9 3 15; row fence 3 -9 8 -7 2 -20; cart -8 2 60; skull_pile 7.6 5; barrel -8.4 -3' },
-      A: { name: 'Zeltstadt der Eroberer', foot: round(15, 1.6), floor: { base: G.field, rim: G.dirt, depth: 4 }, props: 'row tent -11 -7 -3 -12.4 3 40; tent 5 -12 -10; tent 12 -4 -80 0.9; row weapon_rack 8 -10 10.6 -7.6 2 -45; cart -13 1 80; row barrel -12.6 5 -11 8 3; log -5 8 20; log 5 9 -20; bones 9 8; campfire 4 -6' },
+      S: { name: 'Äußerer Graben', foot: round(10.5, 1.2), floor: { base: G.dirt, rim: G.ash }, props: 'row fence -8 -7 0 -9 3 15; row fence 3 -9 8 -7 2 -20; cart -8 2 60; skull_pile 7.6 5; barrel -8.4 -3' },
+      A: { name: 'Zeltstadt der Eroberer', foot: round(15, 1.6), floor: { base: G.dirt, rim: G.ash, depth: 4 }, props: 'row tent -11 -7 -3 -12.4 3 40; tent 5 -12 -10; tent 12 -4 -80 0.9; row weapon_rack 8 -10 10.6 -7.6 2 -45; cart -13 1 80; row barrel -12.6 5 -11 8 3; log -5 8 20; log 5 9 -20; bones 9 8; campfire 4 -6' },
       B: { name: 'Quergraben', foot: box(12, 7, 2, 1.2), floor: { base: G.dirt, rim: G.stone }, props: 'row prop_beam -9 -6 9 -6 4; row crate -10.4 0 -10.4 3 2; weapon_rack 10.4 -2 -90; bones -4 5; skull_pile 6 5; barrel 10 3' },
-      C: { name: 'Stellung der Rammböcke', foot: round(14, 1.6), floor: { base: G.dirt, rim: G.field, depth: 4 }, props: '!drop_hammer -9.6 -9 45 1.3; row log -3 -12 6 -11 3 80 1.1; cart -12.4 -1 90; cart 11 -5 -50; row blocks -11 6 -8 9 2 45; chain_pillar -5.6 -9; skull_pile 10 5; crate 8 -8.6' },
-      D: { name: 'Karhaz’ Feldherrnhügel', foot: round(15, 1.2), floor: { base: G.field, rim: G.dirt, plaza: [7, G.dirt] }, props: '!sail_tent -8.6 -11.4 30 1.3; row banner_torn -13 -4 -13 5 3 90 1.4; row banner_torn 1 -13.4 10 -10.4 3 -15 1.4; table 7 -9 -30; candles 5.4 -9.6; brazier -4 -9; brazier 11.6 -5; row weapon_rack 13 0 13 4 2 -90; skull_pile -9 9; bones 6 10' },
+      C: { name: 'Stellung der Rammböcke', foot: round(14, 1.6), floor: { base: G.dirt, rim: G.ash, depth: 4 }, props: '!drop_hammer -9.6 -9 45 1.3; row log -3 -12 6 -11 3 80 1.1; cart -12.4 -1 90; cart 11 -5 -50; row blocks -11 6 -8 9 2 45; chain_pillar -5.6 -9; skull_pile 10 5; crate 8 -8.6' },
+      D: { name: 'Karhaz’ Feldherrnhügel', foot: round(15, 1.2), floor: { base: G.dirt, rim: G.ash, plaza: [7, G.dirt] }, props: '!sail_tent -8.6 -11.4 30 1.3; row banner_torn -13 -4 -13 5 3 90 1.4; row banner_torn 1 -13.4 10 -10.4 3 -15 1.4; table 7 -9 -30; candles 5.4 -9.6; brazier -4 -9; brazier 11.6 -5; row weapon_rack 13 0 13 4 2 -90; skull_pile -9 9; bones 6 10' },
       E: { name: 'Bresche in der Mauer', foot: box(11, 11, 4, 1.2), floor: { base: G.stone, rim: G.dirt }, props: '!tower_ruin -8 -10.6 30; wall_ruin 2 -10 0; rubble 6.6 -8 0 1.3; rubble -9.6 -3 0 1.2; rubble 9 2; cart -8.6 6 40; banner 8.8 -5 -60' },
     },
   },
