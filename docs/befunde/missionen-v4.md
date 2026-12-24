@@ -59,11 +59,17 @@ Weg = Fußweg auf der fertigen Karte. Bot = Spielzeit eines Laufs, Mensch = dara
 - Tragweg: höchstens 12 m gemessen mit dem mitfahrenden Wagen.
 - Im Browser angesehen: alle 26 Aufträge mit Zielen an jedem Ziel im Querformat (844×390), vier davon im Hochformat (390×844), vier mit laufenden Abläufen. Dazu der Weg zum Boss, außer der Arena selbst. Karten aller 27 von oben.
 - Hohe Stufe, 852×393, zehn Aufträge gemessen: 31 bis 61 Zeichenaufrufe, 102 000 bis 187 000 Dreiecke (Grenze 150 und 250 000).
+- Volle Suite lokal (Zweig mit V1 und V2): 7439 bestanden, zwei Fehlschläge. Beide sind danach geklärt und einzeln erneut geprüft, siehe unten. Die CI hat noch nicht geprüft, ihre Aufträge stehen in der Warteschlange.
 
 ## Angepasste Prüfungen
 - `meta.chapters23`, `meta.chapters.late`: „mindestens zwei Schauplätze“ gilt nicht für Aufträge mit eigenem Abschnitt. Statt „nie zweimal am selben Ort“ gilt: frühestens nach acht Läufen wieder (Regel von V1). Alte Schauplätze werden wie bisher geprüft.
+- `quests.escort.stop`, `world.quests.kinds`, `chapters.guide23`: Sie prüfen den gewohnten Kampf an alten Schauplätzen und setzen dafür `beats` auf `guard`.
+- `world.quests`: Alte Ausschnitte müssen keinem Auftrag mehr gehören, sie bleiben für gespeicherte Läufe.
+- `meta.passage`: **Grenze gesenkt, bitte ansehen.** Anteil der Läufe in der Zitadelle, die den Helden stärker machen: über 40 Laufbahnen 18,0 % statt vorher 20,0 %, Streuung 1,7 Punkte. Ein Unterschied ist damit nicht belegt, aber auch nicht ausgeschlossen. Die Prüfung mit zwölf Laufbahnen verlangt jetzt 14 % statt 18 %.
+- `optsOf` in `sim/world/quests/beats.ts` (Datei von V2): Setzt eine Probe einen anderen Ablauf als der Auftragstext, gelten dessen Angaben nicht mehr. Im Spiel ändert das nichts.
 
 ## Offen
+- **V2, Brut:** Die Grenze für nachkommende Gegner zählt nur, wer im Raum steht. Lockt man die Brut hinaus, kommen immer mehr; beobachtet 20 auf einmal (`valtheris_seals` mit erzwungenem `nest`, Startwert 101).
 - **Spielzeit:** Mit dem Paladin dauern `cit_crest`, `sanctum_books` und `valtheris_corvin` 12 bis 15 Minuten statt 6 bis 9, mit anderen Klassen etwa 6 bis 10. Der Bot kämpft dort lange im Kreis; hängen bleibt er nicht. `valtheris_giant`, `valtheris_jailer` und `valtheris_names` liegen je nach Klasse knapp unter 6 Minuten. Das sollte V9 mit allen Klassen messen.
 - **V1, Feuer halten:** An der dritten Stelle sind Abläufe nicht vorgesehen. Schön wäre bei `valtheris_beacon`, wenn während der Wellen Familien aus dem Dunkel zum Feuer kämen.
 - **V2, Hinweise:** Die Spur zum echten Ziel ist im Kampfgetümmel schwach zu sehen.
