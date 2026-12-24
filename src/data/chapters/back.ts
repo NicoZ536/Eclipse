@@ -95,7 +95,7 @@ export const sanctumBack: QuestText[] = [
 export const ashlandsBack: QuestText[] = [
   {
     id: 'ash_corals', kind: 'traces', by: 'maera', name: 'Salbe gegen Brandwunden', what: 'Korallen', sites: ['q_ash_corals'], beats: ['nest', 'flood', 'clues'],
-    acts: [{ look: 'coral', line: 'Zerschlagt die Brutstellen zwischen den Korallen' }, { line: 'Haltet euch auf den Podesten trocken' }, { look: 'coral', line: 'Findet die Koralle, die sich kühl anfühlt' }],
+    acts: [{ look: 'coral', count: 2, line: 'Zerschlagt die Brutstellen zwischen den Korallen' }, { line: 'Haltet euch auf den Podesten trocken' }, { look: 'coral', line: 'Findet die Koralle, die sich kühl anfühlt' }],
     why: 'In den Aschelanden verbrennt man sich schnell. Maera macht aus Heilkorallen eine Salbe. Im Korallengarten des Heiligtums wachsen noch drei davon.',
     mark: { look: 'coral', prompt: 'Koralle pflücken', hold: 1.4 },
     goal: 'Pflückt die Heilkorallen', found: ['Die erste Koralle fühlt sich angenehm kühl an.', 'Zwei Korallen habt ihr. Die beste wächst ganz hinten im Garten.', 'Das ist die echte Heilkoralle. Aber die Ertrunkenen haben euch gesehen!'],
