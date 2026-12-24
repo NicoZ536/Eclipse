@@ -64,9 +64,13 @@ export function figureModel(id: string, look: FigureLook | null, detail = 1): Fi
 /**
  * Gegner, Bosse und Beschwörungen anderer Gebiete von der Grafikkarte nehmen; gerechnet bleiben sie und gehen beim nächsten Besuch zur Ladezeit wieder hinüber. Sonst sammelten sich dort nach und nach
  * die Netze aller Gebiete. Nur zwischen zwei Karten aufrufen, wenn keine Figur mehr steht. `more`: weitere Netze eines Modells.
+ * Gerechnet bleiben die Figuren der letzten `KEPT` Gebiete, so viele wie es Hauptgebiete gibt; ältere entstehen beim nächsten Besuch zur Ladezeit neu. Ohne Grenze wuchs der Arbeitsspeicher mit jedem Gebiet um gut 20 MB.
  */
+export const KEPT = 5;
+/** Figur → das wievielte Gebiet sie zuletzt brauchte */ const last = new Map<string, number>(); let turn = 0;
 export function releaseModels(keep: Iterable<string>, more: (m: FigureModel) => THREE.BufferGeometry | undefined) {
-  const stay = new Set(keep); for (const [k, m] of cache) { const id = k.slice(0, k.indexOf('|')); if (stay.has(id) || id in HERO_MODELS || id.startsWith('npc_') || id.startsWith('c_')) continue; for (const g of [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry), more(m)]) g?.dispose(); }
+  const stay = new Set(keep); if (stay.size > 3) turn++; /* die Zuflucht zählt nicht als Gebiet */ for (const id of stay) last.set(id, turn);
+  for (const [k, m] of cache) { const id = k.slice(0, k.indexOf('|')); if (stay.has(id) || id in HERO_MODELS || id.startsWith('npc_') || id.startsWith('c_')) continue; for (const g of [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry), more(m)]) g?.dispose(); const at = last.get(id); if (at === undefined) last.set(id, turn); /* vorausgebaut, noch nie gebraucht */ else if (turn - at >= KEPT) { cache.delete(k); last.delete(id); } }
 }
 /** Aufwand je Stufe; genau 1 heißt Menüvorschau: volles Netz ohne Vereinfachung. Über 0,85 zeichnet Sculpt auch die Nahstufe (Nieten, Nähte, Lider). */
 const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.65 : q.tier === 'medium' ? 0.78 : 0.95) : q.tier === 'low' ? 0.5 : q.tier === 'medium' ? 0.65 : 0.9);

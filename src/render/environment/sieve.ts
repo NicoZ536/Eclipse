@@ -8,14 +8,16 @@ const PV = new THREE.Matrix4(), M = new THREE.Matrix4(), FR = new THREE.Frustum(
  * Schattenstapel (`cast`) prüfen zusätzlich, ob der Schatten des Dings überhaupt ins Bild fällt.
  */
 export class Sieve {
-  /** in Reichweite, einzeln gezeichnet (offenes Sichtfenster), gerade sichtbar */ private near: Uint8Array; private out: Uint8Array; private seen: Uint8Array; private balls: Float64Array; private last = new Float64Array(32); private cast: CastFrustum | null; private stale = true; /** was überhaupt in Frage kommt: nur dies wird bei neuer Kameralage geprüft */ private live: number[] = [];
+  /** in Reichweite, einzeln gezeichnet (offenes Sichtfenster), gerade sichtbar */ private near: Uint8Array; private out: Uint8Array; private seen: Uint8Array; private balls: Float64Array; private last = new Float64Array(32); private cast: CastFrustum | null; private stale = true; private shifted = false; /** was überhaupt in Frage kommt: nur dies wird bei neuer Kameralage geprüft */ private live: number[] = [];
   constructor(readonly mesh: THREE.BatchedMesh, readonly cap: number, cast = false) {
     this.cast = cast ? new CastFrustum() : null; this.near = new Uint8Array(cap); this.out = new Uint8Array(cap); this.seen = new Uint8Array(cap); this.balls = new Float64Array(cap * 4); mesh.userData.sieve = this; mesh.sortObjects = mesh.perObjectFrustumCulled = mesh.frustumCulled = false;
     mesh.onBeforeRender = (gl, scene, cam, geo, mat, group) => { this.look(cam); draw.onBeforeRender.call(mesh, gl, scene, cam, geo, mat, group); };
     mesh.onBeforeShadow = (gl, scene, cam, light, geo, mat, group) => { this.look(light, cam); draw.onBeforeShadow.call(mesh, gl, scene, cam, light, geo, mat, group); };
   }
   /** Ding mit fertiger Lage aufnehmen, zunächst außer Reichweite */
-  add(id: number, geometry: number) { this.mesh.getMatrixAt(id, M); this.mesh.getBoundingSphereAt(geometry, SP)!.applyMatrix4(M); const b = this.balls, o = id * 4; b[o] = SP.center.x; b[o + 1] = SP.center.y; b[o + 2] = SP.center.z; b[o + 3] = SP.radius; this.mesh.setVisibleAt(id, false); }
+  add(id: number, geometry: number) { this.move(id, geometry); this.mesh.setVisibleAt(id, false); this.seen[id] = 0; }
+  /** Lage oder Modell eines Dings hat sich geändert */
+  move(id: number, geometry: number) { this.mesh.getMatrixAt(id, M); this.mesh.getBoundingSphereAt(geometry, SP)!.applyMatrix4(M); const b = this.balls, o = id * 4; b[o] = SP.center.x; b[o + 1] = SP.center.y; b[o + 2] = SP.center.z; b[o + 3] = SP.radius; this.shifted = true; }
   reach(id: number, on: boolean) { this.near[id] = on ? 1 : 0; this.stale = true; }
   lift(id: number, out: boolean) { this.out[id] = out ? 1 : 0; this.stale = true; }
   /** Anzeige wieder auf den eigenen Stand bringen, nachdem jemand von außen daran drehte (Vorwärmen). Sonst hielte das Sieb etwas für gezeichnet, das längst aus ist, und es bliebe unsichtbar, bis es einmal aus dem Bild war. */
@@ -24,7 +26,7 @@ export class Sieve {
   private moved(cam: THREE.Camera, at: number): boolean { const m = PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, { last } = this; let moved = false; for (let i = 0; i < 16; i++) if (last[at + i] !== m[i]) { last[at + i] = m[i]!; moved = true; } return moved; }
   /** Sichtbarkeit für diese Kamera nachführen; true, wenn sich die Liste änderte. Im Schattendurchgang ist `cam` die Lampe und `view` der Blick des Spielers */
   look(cam: THREE.Camera, view?: THREE.Camera): boolean {
-    const { near, out, seen, balls, mesh, live } = this, cast = view && this.cast, turned = !!cast && this.moved(view, 16); if (!this.moved(cam, 0) && !turned && !this.stale) return false;
+    const { near, out, seen, balls, mesh, live } = this, cast = view && this.cast, turned = !!cast && this.moved(view, 16); if (!this.moved(cam, 0) && !turned && !this.stale && !this.shifted) return false; this.shifted = false;
     const planes = (cast || FR).setFromProjectionMatrix(PV, cam.coordinateSystem, cam.reversedDepth).planes; if (cast) cast.aim(view, LIGHT.setFromMatrixColumn(cam.matrixWorld, 2).negate()); let changed = false;
     if (this.stale) { this.stale = false; live.length = 0; for (let i = 0; i < this.cap; i++) if (near[i] && !out[i]) live.push(i); else if (seen[i]) { seen[i] = 0; mesh.setVisibleAt(i, false); changed = true; } }
     for (const i of live) {

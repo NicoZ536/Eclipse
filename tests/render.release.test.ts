@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { THEMES } from '../src/render/environment/theme';
 import { createWorldUniforms } from '../src/render/core/world';
-import { figureModel, releaseModels } from '../src/render/figures';
+import { figureModel, KEPT, releaseModels } from '../src/render/figures';
 import { clearPropCache, propGeometry, propLod, propShadow } from '../src/render/props';
 import { SightContour } from '../src/render/sightContour';
 import { Uploads } from '../src/render/warm';
@@ -17,6 +17,10 @@ describe('Freigabe beim Kartenwechsel', () => {
   it('gibt die Netze fremder Gegner frei, behält die eigenen und die der Helden', () => {
     const wolf = figureModel('thorn_beast', null, 0.65), lost = figureModel('lost', null, 0.65), hero = figureModel('shade', null, 0.78), extra = new THREE.BufferGeometry(), gone = [wolf.geometry, wolf.far!, wolf.solid!, extra].map(freed), stay = [lost.geometry, lost.far!, hero.geometry].map(freed);
     releaseModels(['lost'], (m) => (m === wolf ? extra : undefined)); expect(gone.map((f) => f.n)).toEqual([1, 1, 1, 1]); expect(stay.map((f) => f.n)).toEqual([0, 0, 0]); expect(figureModel('thorn_beast', null, 0.65)).toBe(wolf); // gerechnet bleibt es
+  });
+  it('behält gerechnete Gegner der letzten Gebiete, ältere entstehen neu', () => {
+    const wolf = figureModel('thorn_beast', null, 0.65), cast = (n: number) => Array.from({ length: 5 }, (_, i) => `g${n}_${i}`), none = () => undefined; releaseModels(['thorn_beast', ...cast(0)], none);
+    for (let n = 1; n < KEPT; n++) { releaseModels(cast(n), none); releaseModels(['training_dummy'], none); expect(figureModel('thorn_beast', null, 0.65), `Gebiet ${n}`).toBe(wolf); } releaseModels(cast(KEPT), none); expect(figureModel('thorn_beast', null, 0.65)).not.toBe(wolf);
   });
   it('lässt die Modelle der Sichtfenster los', () => {
     const scene = new THREE.Scene(), c = new SightContour(scene, createWorldUniforms()), geo = new THREE.BoxGeometry(), uses = () => scene.children.filter((o) => (o as THREE.Mesh).geometry === geo).length;
