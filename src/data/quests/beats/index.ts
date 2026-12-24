@@ -16,3 +16,6 @@ import './flood';
 import './whirl';
 // Wälder
 import './woods';
+// Aschelande
+import './ore_cart';
+import './quench';

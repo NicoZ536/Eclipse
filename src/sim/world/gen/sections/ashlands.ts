@@ -21,7 +21,7 @@ export const ASHLANDS: Site[] = [
     nodes: { S: ['start', 18, 26, 10], A: ['key', 48, 46, 12], B: ['fight', 76, 28, 11], C: ['key', 104, 54, 12.5], D: ['fight', 100, 90, 11], E: ['key', 134, 104, 12.5], X: ['fight', 158, 74, 12] } }),
   /** Sichel um den Lavasee */
   at('ash_fires', { place: 'Auf dem Feuerring am Krater', w: 170, h: 134, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E',
-    nodes: { S: ['start', 20, 116, 10], A: ['key', 24, 74, 13], B: ['fight', 48, 40, 11], C: ['key', 88, 26, 13], D: ['fight', 126, 42, 11], E: ['key', 146, 80, 14] } }),
+    nodes: { S: ['start', 20, 116, 10], A: ['key', 24, 74, 13], B: ['fight', 48, 40, 11], C: ['key', 88, 26, 13], D: ['camp', 126, 42, 11], E: ['key', 146, 80, 14] } }),
   /** Gerader Damm über den Lavasee auf den Krater zu */
   at('ash_karhaz', { place: 'Auf dem Damm zum Krater', w: 172, h: 164, start: 'S', marks: '', end: 'X', links: 'S-A A-B B-C C-X A~K',
     nodes: { S: ['start', 152, 146, 10], A: ['fight', 126, 124, 12], K: ['camp', 126, 88, 8.5], B: ['fight', 98, 104, 12], C: ['fight', 74, 78, 12], X: ['boss', 42, 42, 17] } }),
@@ -49,7 +49,7 @@ export const ASHLANDS: Site[] = [
     nodes: { S: ['start', 104, 148, 10], A: ['key', 66, 136, 14], B: ['fight', 26, 122, 11], C: ['key', 58, 92, 14], D: ['key', 96, 62, 14], X: ['fight', 62, 32, 13] } }),
   /** Enger Ring um den Schlund */
   at('ash_dark', { place: 'Rund um den Ascheschlund', w: 160, h: 112, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E E-S',
-    nodes: { S: ['start', 78, 92, 10], A: ['key', 32, 82, 12], B: ['fight', 44, 42, 11], C: ['key', 88, 24, 12], D: ['fight', 130, 40, 11], E: ['key', 122, 82, 12] } }),
+    nodes: { S: ['start', 78, 92, 10], A: ['key', 32, 82, 12], B: ['camp', 44, 42, 11], C: ['key', 88, 24, 12], D: ['fight', 130, 40, 11], E: ['key', 122, 82, 12] } }),
   /** Kasernenhöfe im U */
   at('ash_arsenal', { place: 'In Karhaz’ Kaserne', w: 152, h: 128, start: 'S', marks: 'A C D', end: 'X', links: 'S-A A-B B-C C-D D-X B~K',
     nodes: { S: ['start', 22, 18, 10], A: ['key', 24, 54, 13], B: ['fight', 36, 96, 15], K: ['side', 72, 72, 8.5], C: ['key', 78, 104, 13], D: ['key', 118, 98, 14], X: ['fight', 122, 58, 12] } }),
@@ -64,13 +64,13 @@ export const ASHLANDS: Site[] = [
     nodes: { S: ['start', 18, 44, 10], A: ['key', 52, 72, 15], B: ['fight', 84, 38, 12], C: ['key', 118, 66, 15], D: ['key', 150, 32, 15] } }),
   /** Inseln im Glutfluss */
   at('ash_caller', { place: 'Auf den Glutinseln', w: 160, h: 126, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E',
-    nodes: { S: ['start', 20, 22, 9], A: ['key', 28, 62, 11], B: ['fight', 54, 92, 9], C: ['key', 88, 70, 12], D: ['fight', 106, 36, 9], E: ['key', 140, 50, 13] } }),
+    nodes: { S: ['start', 20, 22, 9], A: ['key', 28, 62, 11], B: ['fight', 54, 92, 9], C: ['key', 88, 70, 12], D: ['camp', 106, 36, 9], E: ['key', 140, 50, 13] } }),
   /** Eckige Schnecke in die Grube */
   at('ash_giant', { place: 'Im alten Erztagebau', w: 142, h: 142, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E',
-    nodes: { S: ['start', 20, 76, 10], A: ['key', 24, 32, 13], B: ['fight', 66, 24, 11], C: ['key', 110, 32, 13], D: ['fight', 114, 74, 11], E: ['key', 72, 80, 16] } }),
+    nodes: { S: ['start', 20, 76, 10], A: ['key', 24, 32, 13], B: ['fight', 66, 24, 11], C: ['key', 110, 32, 13], D: ['camp', 114, 74, 11], E: ['key', 72, 80, 16] } }),
   /** Rechtwinklige Gasse zwischen den Werkhöfen */
   at('ash_hammer', { place: 'In der Gasse der Meister', w: 128, h: 156, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E',
-    nodes: { S: ['start', 24, 136, 9], A: ['key', 66, 136, 12], B: ['fight', 102, 122, 9.5], C: ['key', 100, 82, 12], D: ['fight', 60, 80, 9.5], E: ['key', 58, 38, 13] } }),
+    nodes: { S: ['start', 24, 136, 9], A: ['key', 66, 136, 12], B: ['fight', 102, 122, 9.5], C: ['key', 100, 82, 12], D: ['camp', 60, 80, 9.5], E: ['key', 58, 38, 13] } }),
   // ------------------------------------------------------------ Kapitel 5, zurück in die Aschelande
   /** Gerades Rückgrat mit Schädel */
   at('cit_beast', { place: 'Im Gerippe des Urtiers', w: 176, h: 88, start: 'S', marks: 'A B D', end: 'D', links: 'S-A A-B B-C C-D',
