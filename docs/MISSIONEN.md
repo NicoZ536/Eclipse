@@ -69,8 +69,8 @@ Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additi
 | V5 Heiligtum | `claude/eclipse-v5-heiligtum` | wie V3 für das Versunkene Heiligtum |
 | V6 Aschelande | `claude/eclipse-v6-aschelande` | wie V3 für die Aschelande |
 | V7 Zitadelle | `claude/eclipse-v7-zitadelle` | wie V3 für die Zitadelle |
-| K Nichts ineinander | `claude/eclipse-k-animationen` | `gen/{canvas,stage,populate,validate}.ts`, Prüfung über alle Karten |
-| S Prüfung | `claude/eclipse-s-kapitel45` | `tests/missions.*`, Bots, Spielzeit, Durchspielen als Neuling und zu zweit |
+| V8 Nichts ineinander | `claude/eclipse-v8-freiraum` | `gen/{canvas,stage,populate,validate}.ts`, Prüfung über alle Karten |
+| V9 Prüfung | `claude/eclipse-v9-pruefung` | `tests/missions.*`, Bots, Spielzeit, Durchspielen als Neuling und zu zweit |
 
 Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die eigenen Einträge ändern. Die Liste unten ergänzt jedes Gebiet nur in seinem Abschnitt.
 
