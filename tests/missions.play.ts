@@ -2,7 +2,7 @@
  * Spielzeit je Auftrag: Der Bot spielt jeden mit der Übung eines durchschnittlichen Spielers und rechnet auf Menschenzeit um (tests/human.ts).
  * `SEEDS=1,2 PART=1/4 OUT=teil1.json npx vite-node tests/missions.play.ts`; `REGION=woods` (Ort), `QUEST=ash_sled`, `OWN=1` nur mit eigenem Abschnitt.
  * `KIT=stand` spielt mit der Ausrüstung aus `stand-<klasse>-<kapitel>.json` (tests/quests.career.ts mit `SAVE=stand-<klasse>`), sonst mit Grundausrüstung; `CLS=guardian,shade` wählt die Klassen dazu.
- * `SUM=teil1.json,teil2.json MD=tabelle.md` fasst zusammen. Leer: längste Strecke ohne Gegner, Fund oder Fortschritt; Last: längster Tragweg einer Last.
+ * `SUM=teil1.json,teil2.json MD=tabelle.md` fasst zusammen. Leer: längste gelaufene Strecke ohne Gegner, Fund, Ereignis oder Fortschritt, samt Umwegen des Bots; Last: längster Tragweg einer Last.
  */
 import './helpers';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -32,7 +32,7 @@ function play() {
     const s = specOf(m, seed * 101), cls = classes[(k + seed) % classes.length]!, load = new Map<number, number>(); let walk = 0, idle = 0, empty = 0, carry = 0, x = NaN, z = NaN, done = 0;
     const r = playRun({ region: m.site.region, seed: s.seed, cls, companion: cls === 'guardian' ? 'c_healer' : 'c_guardian', level: m.level + 3 /* wie in den gemessenen Laufbahnen, siehe chapters.play.ts */, boost: Number(env.BOOST ?? 1), ...(env.KIT ? { setups: [kit(cls, m.chapter, m.level + 1)] } : {}), bot: NORMAL, maxMin: 25, quest: s.quest, watch: (w, me, events) => {
       const step = Number.isNaN(x) ? 0 : Math.hypot(me.x - x, me.z - z), q = w.state.run.quest!; x = me.x; z = me.z; if (step > 3) { idle = 0; return; } walk += step; idle += step;
-      if (q.done !== done || events.some((e) => e.type === 'hit' || e.type === 'boon' || e.type === 'pickup' || (e.type === 'room' && e.what === 'cleared')) || w.nearest(me.x, me.z, 18, (a) => a.team === 'foes' && !!a.mem.alert)) { done = q.done; empty = Math.max(empty, idle); idle = 0; }
+      if (q.done !== done || events.some((e) => e.type === 'hit' || e.type === 'boon' || e.type === 'pickup' || e.type === 'interact' || e.type === 'toast' /* Rast, Fundstück, Schalter, Meldung eines Ablaufs */ || (e.type === 'room' && e.what === 'cleared')) || w.nearest(me.x, me.z, 18, (a) => a.team === 'foes' && !!a.mem.alert)) { done = q.done; empty = Math.max(empty, idle); idle = 0; }
       const held = q.carrier === me.id ? w.state.interactables.find((i) => i.kind === 'quest' && i.data.by === me.id) : undefined; if (held) { const d = (load.get(held.id) ?? 0) + step; load.set(held.id, d); carry = Math.max(carry, d); }
     } }), h = humanMinutes(r);
     const row: Row = { id: m.id, region: m.site.region, kind: m.text.kind, rank: m.rank, own: !!m.own, seed, cls, phase: r.phase, bot: r.minutes, human: +h.min.toFixed(1), walk: Math.round(walk), empty: Math.round(Math.max(empty, idle)), carry: Math.round(carry), downs: r.downs, stuck: r.stuck };
