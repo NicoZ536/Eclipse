@@ -1,6 +1,6 @@
 /** Valtheris, freie Aufträge, zweiter Teil, und die Rückwege späterer Kapitel. */
 import { GROUND as G, SOLID as F } from '../canvas';
-import { box, cross, niches, round, type Look } from './valtheris_draw';
+import { box, cross, niches, round, stand, type Look } from './valtheris_draw';
 
 const quarter = Math.PI / 2;
 export const LOOKS_C: Record<string, Look> = {
@@ -22,13 +22,13 @@ export const LOOKS_C: Record<string, Look> = {
   q_valtheris_traders: {
     way: 'pfad', half: 3.8, masonry: 2, road: [G.path, G.wood], accent: 'cloth_line',
     land: (d) => d.all(F.ruin).ring(5).band([[0, 72], [60, 62], [96, 66], [112, 60]], 8, F.water, 1),
-    side: (s, i, side, half) => { if (i % 3 === 0) s.put('cloth_line', side * (half - 0.8), 0, quarter); else s.put(i % 3 === 1 ? 'bath_tub' : 'barrel', side * (half - 0.8), 0, -side * quarter, { scale: 0.85 }); },
+    side: (s, i, side, half) => { if (i % 3 === 0) stand(s, 'cloth_line', side * (half - 0.8), 0, quarter); else stand(s, i % 3 === 1 ? 'bath_tub' : 'barrel', side * (half - 0.8), 0, -side * quarter, { scale: 0.85 }); },
     rooms: {
-      S: { name: 'Tuchtor', foot: box(10, 9, 3), floor: { base: G.stone, rim: G.dirt, built: true }, props: '!gatehouse -3 -10.4 0 0.9; cloth_line 5 -7.6 0; bath_tub -8 2 90; barrel -8.2 5; sacks 8 -4' },
-      A: { name: 'Blaue Becken', foot: box(12, 10, 2), floor: { base: G.wood, rim: G.shallow, built: true, depth: 5 }, props: 'row bath_tub -9 -8 7 -8 5 0 1.1; row cloth_line -10.4 -2 -10.4 5 2 90; barrel 10.4 -6; crystal_blue 10.6 -8.6 0 0.6; crate 10.4 4; sacks -9 8' },
+      S: { name: 'Tuchtor', foot: box(10, 9, 3), floor: { base: G.stone, rim: G.dirt, built: true }, props: '!gatehouse -3 -10.4 0 0.9; cloth_line 5 -7.6 0; bath_tub:0 -8 2 90; barrel -8.2 5; sacks 8 -4' },
+      A: { name: 'Blaue Becken', foot: box(12, 10, 2), floor: { base: G.wood, rim: G.shallow, built: true, depth: 5 }, props: 'row bath_tub:1 -9 -8 7 -8 5 0 1.1; row cloth_line -10.4 -2 -10.4 5 2 90; barrel 10.4 -6; crate 10.4 4; sacks -9 8' },
       B: { name: 'Trockenplatz', foot: box(12, 11, 4), floor: { base: G.dirt, rim: G.grass }, props: 'row cloth_line -8 -8.6 6 -8.6 3 0 1.1; row cloth_line -8 -5.4 -2 -5.4 2 0 1.1; loom 9.6 -6 -60; barrel -10.8 0; sacks -10.6 4; row fence 11 -2 11 6 3 90' },
-      C: { name: 'Violette Becken', foot: box(13, 11, 2), floor: { base: G.wood, rim: G.corrupted, built: true, depth: 5 }, props: '!house_ruin -8 -12.4 0; !smoke_hut 3 -11.6 0; row bath_tub 8 -9 11.6 -9 2; row bath_tub -11.4 -4 -11.4 6 4 90 1.1; cloth_line 7 -6 10; crystal_violet 11.6 -5 0 0.6; barrel 11.6 3' },
-      D: { name: 'Zunfthof der Färber', foot: round(13.5), floor: { base: G.wood, rim: G.stone, built: true, plaza: [6, G.stone] }, props: '!house_ruin -9 -10.6 40 1.1; row bath_tub -12 -3 -11 5 3 90 1.2; row barrel 0 -12 8 -9.6 5; loom 11 -5 -70; row cloth_line 9 7 5 10 2 -40; banner -4 -11.8; crate 12 1' },
+      C: { name: 'Violette Becken', foot: box(13, 11, 2), floor: { base: G.wood, rim: G.corrupted, built: true, depth: 5 }, props: '!house_ruin -8 -12.4 0; !smoke_hut 3 -11.6 0; row bath_tub:2 8 -9 11.6 -9 2; row bath_tub:2 -11.4 -4 -11.4 6 4 90 1.1; cloth_line 7 -6 10; barrel 11.6 3' },
+      D: { name: 'Zunfthof der Färber', foot: round(13.5), floor: { base: G.wood, rim: G.stone, built: true, plaza: [6, G.stone] }, props: '!house_ruin -9 -10.6 40 1.1; row bath_tub:3 -12 -3 -11 5 3 90 1.2; row barrel 0 -12 8 -9.6 5; loom 11 -5 -70; row cloth_line 9 7 5 10 2 -40; banner -4 -11.8; crate 12 1' },
       E: { name: 'Karawanentor', foot: box(11, 10, 3), floor: { base: G.dirt, rim: G.moss }, props: '!gatehouse 0 -11.4 0; cart -8 -5 50; cart -8.6 4 100; row sacks 5 -8 8.6 -5 2; crate 9 0; haystack 8.6 5' },
     },
   },
@@ -39,7 +39,7 @@ export const LOOKS_C: Record<string, Look> = {
     side: (s, i, side, half) => { s.put((['rubble', 'wall_ruin', 'rubble', 'log'] as const)[i % 4]!, side * (half - 1), 0, i, { scale: 1.1 }); },
     rooms: {
       S: { name: 'Eingedrücktes Stadttor', foot: box(10, 10, 2, 1), floor: { base: G.dirt, rim: G.stone }, props: '!gatehouse -5 -11 0; rubble 2 -8.6 0 1.4; rubble 6 -7.6 0 1.2; rubble -8 -2 0 1.3; cart -7.6 5 70; bones 8 4' },
-      A: { name: 'Zertretene Häuser', foot: box(14, 13, 5, 1.8), floor: { base: G.dirt, rim: G.stone, depth: 5 }, props: '!house_ruin -9 -12.6 0; wall_ruin -2 -11 10; rubble 3 -11 0 1.6; rubble -12 -4 0 1.5; rubble -11 2 0 1.3; row table -8 7 -5 9 2 40; bath_tub 11 -5 60; rubble 10 -9 0 1.4; urn 11.6 1; bones 6 10' },
+      A: { name: 'Zertretene Häuser', foot: box(14, 13, 5, 1.8), floor: { base: G.dirt, rim: G.stone, depth: 5 }, props: '!house_ruin -9 -12.6 0; wall_ruin -2 -11 10; rubble 3 -11 0 1.6; rubble -12 -4 0 1.5; rubble -11 2 0 1.3; row table -8 7 -5 9 2 40; bath_tub:0 11 -5 60; rubble 10 -9 0 1.4; urn 11.6 1; bones 6 10' },
       B: { name: 'Fußabdruck', foot: round(12, 1.6), floor: { base: G.dirt, rim: G.moss, plaza: [6, G.shallow] }, props: 'row rubble -9 -5 -3 -10 4 0 1.2; log 5 -9 60 1.1; pillar_broken 9 -5; cart -10 2 85; rubble 8 6 0 1.2' },
       C: { name: 'Halbes Rathaus', foot: box(13, 13, 3, 1.4), floor: { base: G.tile, rim: G.dirt, built: true, depth: 6 }, props: '!statue_giant -9.6 -10 45 0.9; row pillar -3 -11.6 9 -11.6 4 0 1.3; row pillar_broken -11.6 -3 -11.6 6 3; rubble 8 -7 0 1.4; banner_torn 11.4 -4 -90; table -8 8 30; rubble 9 8 0 1.2' },
       E: { name: 'Platz der eingestürzten Türme', foot: round(16, 1.4), floor: { base: G.stone, rim: G.dirt, depth: 5, plaza: [7, G.dirt] }, props: '!tower_ruin -11.6 -10.4 45 1.4; !tower_ruin 4 -15 0 1.2; !bell_tower 14 -7 -60 0.9; row rubble -5 -13 0 -14 2 0 1.6; row rubble -14.4 -3 -14 5 3 0 1.5; rubble 12 4 0 1.4; blocks 9 -11 30; cart -8 11 20; bones 7 12' },
@@ -49,7 +49,7 @@ export const LOOKS_C: Record<string, Look> = {
   q_valtheris_tools: {
     way: 'pfad', half: 3.6, masonry: 2, road: [G.ash, G.stone], accent: 'forge_ruin',
     land: (d) => d.all(F.ruin).ring(5).band([[34, 20], [30, 66], [42, 108]], 8, F.water, 1),
-    side: (s, i, side, half) => { s.put((['charcoal_kiln', 'barrel', 'cold_forge', 'crate', 'torch'] as const)[i % 5]!, side * (half - (i % 5 === 0 || i % 5 === 2 ? 0.2 : 0.6)), 0, -side * quarter, { scale: 0.75, inSolid: true }); },
+    side: (s, i, side, half) => { stand(s, (['charcoal_kiln', 'barrel', 'cold_forge', 'crate', 'torch'] as const)[i % 5]!, side * (half - (i % 5 === 0 || i % 5 === 2 ? 0.2 : 0.6)), 0, -side * quarter, { scale: 0.75, inSolid: true }); },
     rooms: {
       S: { name: 'Die große Esse', foot: round(11.5), floor: { base: G.stone, rim: G.ash, built: true, plaza: [5, G.ash] }, props: '!forge_ruin -7.6 -8 45 1.1; bellows -9.6 -2 80; row blocks 3 -9.6 6 -8.4 2; charcoal_kiln 9 -4 -60 0.8; barrel -9 4; crate -8 6' },
       A: { name: 'Werkstatt der Zangenmacher', foot: box(12, 11), floor: { base: G.stone, rim: G.ash, built: true }, props: '!cold_forge -9 -9 45 1.1; bellows -10.4 -4 90; row weapon_rack -4 -10 4 -10 3; table 8 -8.4 -20; barrel 10.6 -5; crate 10.6 -2 20; row chain_link -10 3 -9 7 2 30; brazier 6 -9.6' },
@@ -89,7 +89,7 @@ export const LOOKS_C: Record<string, Look> = {
   q_valtheris_corvin: {
     way: 'pfad', half: 5, masonry: 0, road: [G.path, G.dirt], accent: 'cart',
     land: (d) => d.all(F.forest).rect(0, 0, 172, 16, F.wall).band([[0, 72], [60, 66], [104, 64], [122, 98]], 9, F.water, 1.5),
-    side: (s, i, side, half) => { if (i % 4 === 1) s.put('cart', side * (half - 1), 0, 0.5 + i, { scale: 0.8 }); else if (i % 4 === 3) s.put(side > 0 ? 'mooring' : 'gravestone', side * (half - 0.6), 0); },
+    side: (s, i, side, half) => { if (i % 4 === 1) stand(s, 'cart', side * (half - 1), 0, 0.5 + i, { scale: 0.8 }); else if (i % 4 === 3) stand(s, side > 0 ? 'mooring' : 'gravestone', side * (half - 0.6), 0); },
     rooms: {
       S: { name: 'Alter Schlagbaum', foot: box(10, 9, 4, 0.8), floor: { base: G.dirt, rim: G.grass }, props: '!house_ruin -5 -10 0 0.9; row fence 2 -7.6 7 -7.6 2; barrel 8.6 -4; cart -7 5 70; lantern -8.6 -2' },
       A: { name: 'Überfallener Wagenzug', foot: box(13, 10, 5, 1), floor: { base: G.dirt, rim: G.grass }, props: 'cart -9 -6 30; cart -2 -8.6 100; cart 7 -7.6 -20; row crate 10 -4 11 0 2; barrel -11 0; sacks -5 -7; bones 5 7; skull_pile -8 7; banner_torn 3 -9' },
@@ -117,7 +117,7 @@ export const LOOKS_C: Record<string, Look> = {
     way: 'gasse', half: 3, road: [G.stone, G.shallow],
     land: (d) => d.all(F.ruin).ring(5).rect(40, 60, 62, 122, F.water, 2),
     rooms: {
-      S: { name: 'Regennasser Hof', foot: box(10, 10, 4), floor: { base: G.stone, rim: G.shallow, built: true }, props: '!house_ruin -4 -11 0; statue -8.4 -4 80; bath_tub 6 -8 0 0.8; urn 8.6 -4; book_pile -8 3; lantern 7 7' },
+      S: { name: 'Regennasser Hof', foot: box(10, 10, 4), floor: { base: G.stone, rim: G.shallow, built: true }, props: '!house_ruin -4 -11 0; statue -8.4 -4 80; bath_tub:0 6 -8 0 0.8; urn 8.6 -4; book_pile -8 3; lantern 7 7' },
       A: { name: 'Haus der Sprachen', foot: box(11, 12), floor: { base: G.wood, rim: G.shallow, built: true, depth: 3 }, props: 'row !bookshelf -9 -11 8.6 -11 8; row bookshelf -10 -5 -10 6 5 90; table 6 -7 -20; table 7.6 -2.6 80; candles 5 -8.6; book_pile 9 4; lectern -5 -7 30; urn 9.8 8' },
       B: { name: 'Turmstube der Rechner', foot: round(11.5), floor: { base: G.wood, rim: G.stone, built: true }, props: '!monolith -7.6 -7.6 45 1.2; row drafting_table 1 -9.6 6 -8 2 -15; book_pile -10 0; rune_stone 9.4 -3; candles 4 -7.6; row archive_shelf -9.6 3 -7 7 2 60' },
       C: { name: 'Runder Lesesaal', foot: round(17), floor: { base: G.tile, rim: G.wood, built: true, depth: 4, plaza: [7, G.shallow] }, props: '!statue_giant -11.4 -11 45 0.9; row !bookshelf -5 -15.4 6 -15 6 0; row !bookshelf -15.4 -5 -15 6 6 90; row archive_shelf 10 -12 14 -7 4 -45; row table -9 3 -7 9 2 70; row table 4 -11 9 -8 2 -30; candles 6 -10; rubble 5 11 0 1.2; rubble 11 6 0 1.3; pillar_broken 13 1; book_pile -12 9; row pillar -7 -10 -10 -7 2 0 1.2' },
@@ -128,7 +128,7 @@ export const LOOKS_C: Record<string, Look> = {
   q_sanctum_market: {
     way: 'gerade', half: 4, road: [G.stone, G.wood], accent: 'ship_rib',
     land: (d) => d.all(F.ruin).ring(5).rect(44, 40, 152, 88, F.water, 2).disc(74, 64, 26, F.water, 2),
-    side: (s, i, side, half) => { s.put((['mooring', 'crate', 'net_rack', 'barrel', 'lantern'] as const)[(i + (side > 0 ? 2 : 0)) % 5]!, side * (half - 0.7), 0, -side * quarter, { scale: 0.9 }); },
+    side: (s, i, side, half) => { stand(s, (['mooring', 'crate', 'net_rack', 'barrel', 'lantern'] as const)[(i + (side > 0 ? 2 : 0)) % 5]!, side * (half - 0.7), 0, -side * quarter, { scale: 0.9 }); },
     rooms: {
       S: { name: 'Lagerhaus am Kai', foot: box(10, 9), floor: { base: G.wood, rim: G.stone, built: true }, props: 'row crate -7 -7.4 -2 -7.4 4; row sacks 2 -7.4 7 -7.4 3; barrel 8.6 -4; anchor -8 2 60; lantern 8 5' },
       A: { name: 'Werft', foot: box(13, 11, 2), floor: { base: G.wood, rim: G.dirt, built: true }, props: '!ship_stern -8 -9.6 30 0.9; row ship_rib 1 -9.6 8 -9.6 4; boat 10 -5 20; woodpile -11.4 1 90; barrel -11 4; row mooring -8 10 8 10 3; prop_beam 11.6 2 90' },
@@ -144,9 +144,9 @@ export const LOOKS_C: Record<string, Look> = {
     land: (d) => d.all(F.forest).rect(5, 98, 80, 105, F.wall).rect(66, 82, 84, 105, F.wall).rect(5, 56, 40, 62, F.wall).rect(62, 56, 121, 63, F.wall).rect(5, 34, 78, 37, F.wall).rect(106, 5, 126, 142, F.void, 1.5),
     side: (s, i, side, half) => { s.put((['bush', 'statue', 'flower_bed', 'urn'] as const)[i % 4]!, side * (half - 0.7), 0, -side * quarter, { scale: 0.9 }); },
     rooms: {
-      S: { name: 'Gärtnerhof', foot: box(10, 9, 3), floor: { base: G.dirt, rim: G.grass }, props: '!house_ruin -5 -10 0 0.9; bath_tub 4 -7.4; row flower_bed -8.4 1 -8.4 5 2 90; sacks 8 -5; cart 7 5 -40' },
+      S: { name: 'Gärtnerhof', foot: box(10, 9, 3), floor: { base: G.dirt, rim: G.grass }, props: '!house_ruin -5 -10 0 0.9; bath_tub:0 4 -7.4; row flower_bed -8.4 1 -8.4 5 2 90; sacks 8 -5; cart 7 5 -40' },
       A: { name: 'Stufe der Rosen', foot: box(17, 9, 2), floor: { base: G.grass, rim: G.moss }, props: 'row flower_bed -14 -7.4 14 -7.4 6; row bush -12 -5.4 12 -5.4 5 0 0.8; statue -15.4 0 90 1.1; sundial 9 -4.6; garden_bench -9 7.4 180; urn 15.6 5' },
-      B: { name: 'Zerbrochenes Gewächshaus', foot: box(12, 11, 2), floor: { base: G.dirt, rim: G.moss }, props: 'row !greenhouse_wall -9 -10 5 -10 4; row greenhouse_wall -11 -5 -11 5 3 90; row flower_bed -5 -7 3 -7 3; apple_tree 9 -8; bath_tub 10 -3 80; urn -8 8; rubble 10 5' },
+      B: { name: 'Zerbrochenes Gewächshaus', foot: box(12, 11, 2), floor: { base: G.dirt, rim: G.moss }, props: 'row !greenhouse_wall -9 -10 5 -10 4; row greenhouse_wall -11 -5 -11 5 3 90; row flower_bed -5 -7 3 -7 3; apple_tree 9 -8; bath_tub:0 10 -3 80; urn -8 8; rubble 10 5' },
       C: { name: 'Stufe der Obstbäume', foot: box(16, 10, 3), floor: { base: G.grass, rim: G.dirt }, props: 'row apple_tree -13 -7 12 -7 5; swing -5 -7.6 0; row beehive -14.4 -2 -14.4 3 3 90; haystack 14 -3; garden_bench 8 8 180; crate -12 7' },
       D: { name: 'Stufe der Wasserspiele', foot: box(16, 10, 2), floor: { base: G.tile, rim: G.shallow, built: true, depth: 4 }, props: 'row !statue -12 -9 12 -9 4 0 1.1; well -6 -6.8 0 1.1; well 6 -6.8 0 1.1; row pillar -14.6 -4 -14.6 6 3; row urn 14.6 -4 14.6 4 3; bush -9 8; bush 9 8' },
       E: { name: 'Belvedere', foot: niches(14), floor: { base: G.tile, rim: G.grass, built: true }, props: '!statue_giant 0 -14 0 0.9; row pillar -10 -9.4 10 -9.4 2 0 1.3; row pillar -14.6 -3 -14.6 3 2 0 1.2; garden_bench 14 0 -90; flower_bed -5 -10; flower_bed 5 -10; brazier -8 8' },

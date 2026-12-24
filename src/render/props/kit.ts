@@ -11,7 +11,7 @@ import { capMarks, leafCap, shadeFrom } from './foliage';
 const WINTER = new Set(['#e8eef5']), FROZEN = new Set(['#dcecf6', '#96bdd8', '#4c7199', '#a9cbe0']);
 /** Werkzeugkasten eines Modellbauers: Geometrie, Farbwelt, Zufall. */
 export class Kit {
-  r: Rng; constructor(public g: Geo, public t: Theme, seed: number, public v: number) { this.r = new Rng(seed); }
+  r: Rng; /** Winterrequisit ohne Eis und Zapfen (Spielarten ab THAWED) */ thaw = false; constructor(public g: Geo, public t: Theme, seed: number, public v: number) { this.r = new Rng(seed); }
   // ---- Anstriche
   stone(o: Partial<Paint> = {}): Paint { return { c: this.t.stone, lo: this.t.stoneLo, top: this.t.moss, topAmt: this.t.mossAmt * 0.75, vary: 0.2, edge: 0.55, surf: SURF.stone, ...o }; }
   rock(o: Partial<Paint> = {}): Paint { return { c: this.t.rock, lo: this.t.rockLo, top: this.t.moss, topAmt: this.t.mossAmt, vary: 0.16, edge: 0.5, surf: SURF.stone, ...o }; }
@@ -24,7 +24,7 @@ export class Kit {
   bone(o: Partial<Paint> = {}): Paint { return { c: this.t.bone, lo: '#4a4132', vary: 0.12, edge: 0.4, surf: SURF.stone, ...o }; }
   // ---- Bausteine
   rnd(a: number, b: number) { return this.r.range(a, b); }
-  add(p: Part, k: Paint): this { if (this.t.id === 'lightsands' && WINTER.has(k.c)) return this.add(p, { ...k, c: '#dab77a', lo: '#8a6250' }); /* aus Schnee wird Sand */ if (this.t.id === 'lightsands' && FROZEN.has(k.c)) return this; if (this.t.id === 'lightsands' && k.top && WINTER.has(k.top)) k = { ...k, top: '#dab77a' }; this.g.add(p, this.t.id === 'lightsands' && k.vivid !== false ? { ...k, vivid: true, rich: true } : k); return this; }
+  add(p: Part, k: Paint): this { if (this.thaw && FROZEN.has(k.c)) return this; if (this.t.id === 'lightsands' && WINTER.has(k.c)) return this.add(p, { ...k, c: '#dab77a', lo: '#8a6250' }); /* aus Schnee wird Sand */ if (this.t.id === 'lightsands' && FROZEN.has(k.c)) return this; if (this.t.id === 'lightsands' && k.top && WINTER.has(k.top)) k = { ...k, top: '#dab77a' }; this.g.add(p, this.t.id === 'lightsands' && k.vivid !== false ? { ...k, vivid: true, rich: true } : k); return this; }
   /** alles, was fn anfügt, bewegt sich nach m (Teile mit eigener Bewegung behalten sie) */
   moving(m: Move, fn: () => void) { const o = this.g.motion; this.g.motion = m; fn(); this.g.motion = o; return this; }
   /** Funken (oder langsame Sporen) als kleine Rauten: steigen von (x, y, z) bis h auf, streuen um r und erlöschen. Zwei Dreiecke je Stück, eigener Lebenslauf auf der Grafikkarte. */
