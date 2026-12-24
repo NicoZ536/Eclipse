@@ -6,7 +6,7 @@ import { damp, dist2, hypot } from '../../core/math';
 import { Enemies, Regions } from '../registry';
 import { rollDrops } from '../loot';
 import { raiseFallen, reviveActor } from '../combat/downed';
-import { alike, leadPlayer, partyOf, partyXp, isGroup } from '../party';
+import { alike, bossLights, eased, leadPlayer, partyOf, partyXp, isGroup } from '../party';
 import { updateDialogs } from './dialogs';
 import { keepRunEffects } from './effects';
 import { compose, fightIn, gatherHeroes, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget } from './encounters';
@@ -99,9 +99,11 @@ function triggerRooms(w: World) {
     const kind = locked ? 'arena' : ambush ? 'ambush' : 'guard', first = w.state.run.cleared.length === 0, waves = [compose(w, waveBudget(w, r.depth, first ? 0.75 : 1), r.depth, !first && r.depth > 0.4 && w.rng.chance(0.4) ? 1 : 0)];
     if (!first || locked) waves.push(compose(w, waveBudget(w, r.depth, 0.8), r.depth)); if (locked) waves.push(compose(w, waveBudget(w, r.depth, 0.7), r.depth, r.depth > 0.5 ? 1 : 0));
     w.mem.lastKind = kind; if (ambush) { w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.4 }); for (const p of w.players) w.toast(p.id, 'Hinterhalt!', 'bad'); }
-    startFight(w, r.id, { kind, waves, lock: locked, onDone: () => { if (locked) for (const p of w.players) offerBoons(w, p.id, { title: 'Lohn des Kampfes' }); healOrb(w, r.x, r.z, 0.15); } });
+    startFight(w, r.id, { kind, waves, lock: locked, ...breath(w, r), onDone: () => { if (locked) for (const p of w.players) offerBoons(w, p.id, { title: 'Lohn des Kampfes' }); healOrb(w, r.x, r.z, 0.15); } });
   }
 }
+/** Zwischen zwei Wellen ein Seelenlicht für Gruppen, wo es Ausgleich gibt; Aufträge regeln das selbst */
+const breath = (w: World, r: MapRoom) => (w.players.length > 1 && !w.state.spec.quest && eased(w) ? { onWave: () => healOrb(w, r.x, r.z, 0.25) } : {});
 const near = (w: World, r: MapRoom, pad: number) => w.players.some((p) => inRoom(r, p, pad));
 /** Fester Zufallswert je Raum, unabhängig vom Spielverlauf */
 const hash = (w: World, id: number) => ((w.state.spec.seed * 31 + id * 7919) % 997) / 997;
@@ -111,7 +113,7 @@ function keyFight(w: World, r: MapRoom) {
   const mini = r.tags.find((t) => t.startsWith('mini:'))?.slice(5) as MiniBossId | undefined;
   const waves = mini ? [compose(w, waveBudget(w, r.depth, 0.7), r.depth), [{ id: mini }]] : [compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 1.15), r.depth, partyOf(w).keyElites)];
   startFight(w, r.id, {
-    kind: 'key', lock: true, waves,
+    kind: 'key', lock: true, waves, ...breath(w, r),
     onDone: () => {
       if (isSea(w)) { fireFree(w, r); spawnChest(w, r.id, r.x, r.z + 2.5, mini ? 3 : 2); healOrb(w, r.x, r.z, 0.3); raiseFallen(w, r); updateObjective(w); return; }
       w.mem.keysLeft--; spawnChest(w, r.id, r.x, r.z + 2.5, mini ? 3 : 2); healOrb(w, r.x, r.z, 0.3); raiseFallen(w, r); const t = REGION_TEXT[w.state.spec.regionId]!;
@@ -135,8 +137,13 @@ function openExit(w: World, dt: number) {
   w.mem.exit = undefined; const p = openGround(w, w.freeSpot(e.x, e.z, 1), 1);
   w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: e.roomId, data: {} }); openTunnel(w, e.x + 1.5, e.z + 3.6, e.roomId); updateObjective(w);
 }
+/** Bosskampf in Sechsteln seines Lebens */ const STEPS = 6;
+/** Gruppen ohne Heilung finden nach jedem Sechstel Seelenlichter in der Arena. */
+function lights(w: World, b: Actor) {
+  const n = bossLights(w), step = Math.floor((1 - b.hp / b.stats.maxHp) * STEPS); if (!n || step <= (w.mem.bossOrbs ?? 0)) return; w.mem.bossOrbs = step; const a = w.map.arena ?? b; for (let k = 0; k < n; k++) healOrb(w, a.x + (n > 1 ? k * 6 - 3 : 0), a.z, 0.3);
+}
 function updateBoss(w: World, dt: number) {
-  const b = w.actor(w.state.run.bossId); if (!b?.boss || b.dead) return;
+  const b = w.actor(w.state.run.bossId); if (!b?.boss || b.dead) return; lights(w, b);
   // Das Hirn inszeniert Auftritt und Kampfrufe; bleibt der Auftritt aus, übernimmt die Regie. Die Geschichte antwortet versetzt.
   if ((w.mem.bossCheckT = (w.mem.bossCheckT ?? 0) - dt) <= 0) { w.mem.bossCheckT = 0.5; if (w.mem.bossLock !== undefined) gatherHeroes(w, w.mem.bossLock, 0.5); }
   w.mem.introT += dt; if (!w.mem.intro && w.mem.introT > 0.25) { w.mem.intro = true; w.emit({ type: 'bossIntro', actorId: b.id, bossId: b.boss.id }); }

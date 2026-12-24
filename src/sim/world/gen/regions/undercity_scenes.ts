@@ -98,9 +98,11 @@ export function descent(x: RoomCtx) {
 /** Wenzels Treppe: ein Podest mit Anschlagbrett, davor Bänke für die Zuhörer */
 export const podium = (s: Stage) => { slab(s, 3.4, 2, G.wood, -1.8); landmark(s, 'stairs', -2.8, 1.4, { ground: G.stone }); s.put('banner', -2.5, -2.3, 0.1); s.put('banner', 2.5, -2.3, -0.1); s.put('torch', -3.5, -1); s.put('torch', 3.5, -1); };
 export const audience = (s: Stage) => { for (const z of [-2.4, -1]) for (const x of [-1.6, 1.6]) s.put('log', x, z, 0, { scale: 0.75, variant: 0 }); s.put('sacks', 3.4, -1.8, 0.4, { scale: 0.8 }); };
-/** Hinten die große Kellertür, davor Osrics Pult */
+/** Hinten die große Kellertür, davor Osrics Pult. Wo sie steht, liest auch sein Kampf aus der Karte (sim/ai/bosses/councilman). */
 export function doorHall(x: RoomCtx) {
-  const { room: r } = x, s = x.at(BACK, r.r - 0.4); s.put('cellar_door', 0, -0.6, 0, { inSolid: true, scale: 1.7, onLane: true }); for (const k of [-1, 1]) { s.put('pillar', k * 4.4, 0.6, 0, { scale: 1.2, inSolid: true }); s.put('torch', k * 3.1, 1); s.put('candle_wall', k * 6.6, 0.4, -k * 0.2, { inSolid: true, variant: k > 0 ? 1 : 0 }); }
+  const { room: r } = x, ways = mouths(x), free = (a: number) => { const p = around(r, a, r.r + 0.2); return ways.every((q) => dist(q.x, q.z, p.x, p.z) > 5.6); };
+  // Führt hinten ein Weg herein, rückt die Tür so weit wie nötig zur Seite: Sie stünde sonst mitten im Durchgang.
+  const turns = Array.from({ length: 24 }, (_, i) => BACK + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.08), s = x.at(turns.find(free) ?? BACK, r.r - 0.4); s.put('cellar_door', 0, -0.6, 0, { inSolid: true, scale: 1.7, onLane: true }); for (const k of [-1, 1]) { s.put('pillar', k * 4.4, 0.6, 0, { scale: 1.2, inSolid: true }); s.put('torch', k * 3.1, 1); s.put('candle_wall', k * 6.6, 0.4, -k * 0.2, { inSolid: true, variant: k > 0 ? 1 : 0 }); }
   lining(x, 22, 0.2, (t, i) => { if (Math.hypot(t.x - s.x, t.z - s.z) < 6) return; row(t, ['pillar', 'chalk_wall', 'banner_torn', null, 'pillar_broken', 'candle_wall'], i); }, 0.34);
 }
 /** Kammer der Kinder: niedrige Betten, Spielzeug, ein gemaltes Fenster aus Kreide */

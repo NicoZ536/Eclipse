@@ -58,9 +58,17 @@ export function hearth(w: World, h: Actor, before: Actor[], skip: Set<number>) {
   if (goal.state === 1 && d < 3.5) { if (!fight) inp.mx = inp.mz = 0; return; }
   const to = way(w, h, goal, true); if (!to) { skip.add(goal.id); return; } const a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a);
 }
+/** Unterstadt: Lauscht ein Boss, bleibt der Bot stehen. Sollen Glocken klingen, läutet jeder die ihm nächste freie. */
+function underRule(w: World, h: Actor): boolean {
+  if (!w.isAlive(h)) return false; const b = w.state.actors.find((a) => !a.dead && (a.defId === 'councilman' || a.defId === 'town_crier')); if (!b) return false; const inp = w.inputs.get(h.id)!, c = b.action, stop = () => { inp.mx = inp.mz = inp.buttons = 0; };
+  if (c && (c.id === 'os_hush' || c.id === 'wz_proclaim') && (c.phase === 'active' || (c.phase === 'windup' && c.t > c.windup - 0.5))) { stop(); return true; }
+  const shut = !!b.mem.shut, all = w.state.interactables.filter((i) => i.kind === 'chime' && dist(i.x, i.z, b.x, b.z) < 20), l = all.filter((i) => i.state === 0); if (!l.length || !(shut || (c?.id === 'os_crowd' && c.phase === 'windup' && !all.some((i) => i.state === 1)))) return false;
+  const free = w.players.filter((p) => w.isAlive(p) && !p.mem.absent); let mine: (typeof l)[number] | undefined; for (const i of [...l]) { if (!free.length) break; const p = free.reduce((q, o) => (dist(o.x, o.z, i.x, i.z) < dist(q.x, q.z, i.x, i.z) ? o : q)); if (p === h) { mine = i; break; } if (!shut) break; free.splice(free.indexOf(p), 1); }
+  if (!mine || inp.buttons & BTN.dodge) return false; const d = dist(mine.x, mine.z, h.x, h.z); if (d <= 1.5) { stop(); inp.buttons = BTN.interact; return true; } const to = way(w, h, mine, false) ?? mine, a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a); inp.buttons = 0; return true;
+}
 /** Ein Schritt des Laufbots, auch für den Dauerlauf im Browser (e2e/dauerlauf.mjs) */
 export function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
-  const foe = w.nearest(h.x, h.z, 16, (a) => a.team === 'foes' && !!a.mem.alert && !!navOf(w).waypoint(h.x, h.z, a.x, a.z, h.radius)), partner = w.heroes.find((o) => o.kind === 'player' && o !== h && o.downed && !o.dead); drive(w, h, { ...bot, seed: h.id }); const run = w.mem.chase !== undefined && !w.state.run.quest?.complete; if ((foe && !run) || h.downed || partner) return;
+  const foe = w.nearest(h.x, h.z, 16, (a) => a.team === 'foes' && !!a.mem.alert && !!navOf(w).waypoint(h.x, h.z, a.x, a.z, h.radius)), partner = w.heroes.find((o) => o.kind === 'player' && o !== h && o.downed && !o.dead); drive(w, h, { ...bot, seed: h.id }); if (bot?.rules && underRule(w, h)) return; const run = w.mem.chase !== undefined && !w.state.run.quest?.complete; if ((foe && !run) || h.downed || partner) return;
   const inp = w.inputs.get(h.id)!; inp.buttons = 0; inp.mx = inp.mz = 0;
   const quest = w.state.run.quest, up = w.state.run.climb, won = up ? !w.mem.botClimbs && up.rest && up.height > 0 : quest ? quest.complete && (quest.kind !== 'dark' || !!bot?.home || quest.done >= quest.need) : w.state.run.bossDown, things = explore && !run ? w.state.interactables.filter((i) => i.state === 0 && !!i.prompt && !skip.has(i.id) && ['chest', 'resource', 'shrine', 'campfire', 'exit_portal', 'quest', 'chain_bolt', 'sun_cloth', 'sun_shutter'].includes(i.kind) && (!i.kind.startsWith('sun_') || !i.data.arena) && (i.kind !== 'quest' || calm(w, i.roomId)) && (i.id === h.mem.botThing || dist(i.x, i.z, h.x, h.z) < 22) && (i.kind !== 'exit_portal' || w.state.run.phase !== 'active')) : [];
   // Ein einmal gewähltes Objekt bleibt Ziel, sonst pendelt der Bot zwischen zweien

@@ -14,7 +14,7 @@ import { gearCurve } from '../src/sim/ai';
 import { angleTo, dist } from '../src/core/math';
 import { spec } from './helpers';
 
-export interface BotOpts { /** Dunkle Stunde: nach dem ersten Riss heim */ home?: boolean; /** Reaktionszeit in s */ react?: number; /** Anteil erkannter Gefahren */ alert?: number; /** hält Bossmechaniken ein */ orders?: boolean; seed?: number; /** Anteil der Zeit, in der er zögert, statt anzugreifen (für menschliches Tempo) */ slack?: number; /** spielt überlegt: löst sich angeschlagen oder umringt vom Gegner, nutzt Nebeltritt dafür und greift von hinten an */ guile?: boolean }
+export interface BotOpts { /** Dunkle Stunde: nach dem ersten Riss heim */ home?: boolean; /** Reaktionszeit in s */ react?: number; /** Anteil erkannter Gefahren */ alert?: number; /** hält Bossmechaniken ein */ orders?: boolean; seed?: number; /** Anteil der Zeit, in der er zögert, statt anzugreifen (für menschliches Tempo) */ slack?: number; /** spielt überlegt: löst sich angeschlagen oder umringt vom Gegner, nutzt Nebeltritt dafür und greift von hinten an */ guile?: boolean; /** kennt in der Unterstadt die Regel der Bosse: steht still, wenn einer lauscht, und läutet Glocken (world.bot) */ rules?: boolean }
 interface Brain { /** weicht bis dahin zurück, frühestens wieder ab */ backOff?: number; nextOff?: number; sawAt?: number; skip?: boolean; src?: number; last: number; hist: number }
 const brains = new WeakMap<World, Map<number, Brain>>();
 /** kleiner eigener Zufall, damit der Bot die Simulation nicht verschiebt */

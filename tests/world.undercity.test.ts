@@ -13,7 +13,7 @@ import { UNDER_EVENTS } from '../src/data/events/under';
 import { NPCS } from '../src/data/npcs';
 import { VISIONS } from '../src/data/story/visions';
 import { eventDef } from '../src/sim/world/events/registry';
-import { setupFor } from './helpers';
+import { blockedRoads, setupFor } from './helpers';
 
 const spec = (seed: number): MapSpec => ({ regionId: 'undercity', seed, difficulty: 'wanderer', buildings: { smithy: 1, archive: 1, sanctuary: 1, market: 1, training: 1, portal: 1 } });
 const maps = Array.from({ length: 60 }, (_, i) => generateLevel(spec(i < 30 ? i + 1 : i * 7919 + 3))), each = (fn: (m: LevelMap, name: string) => void) => { for (const m of maps) fn(m, `Startwert ${m.seed}`); };
@@ -26,6 +26,9 @@ describe('Karte der Unterstadt', () => {
   });
   it('in jedem Kampfraum hängt eine Glocke, hinter Toren zwei, vor der Kellertür vier', () => {
     each((m, name) => { for (const r of m.rooms) { const n = bells(m).filter((i) => i.roomId === r.id).length; if (r.type === 'combat') expect(n, `${name} ${r.name}`).toBeGreaterThanOrEqual(1); if (r.type === 'elite') expect(n, `${name} ${r.name}`).toBeGreaterThanOrEqual(2); if (r.type === 'boss') expect(n, name).toBe(4); } });
+  });
+  it('die große Kellertür steht im Bossraum, aber nie in einem Durchgang', () => {
+    for (const seed of [1074, 1342, 3, 40, 777]) { const m = generateLevel(spec(seed)), o = m.arena!; expect(blockedRoads(m), `${seed}`).toEqual([]); expect(m.props.some((p) => p.kind === 'cellar_door' && Math.abs(Math.hypot(p.x - o.x, p.z - o.z) - o.r) < 3), `${seed}`).toBe(true); }
   });
   it('Glocken stehen frei und nie dicht beieinander', () => { each((m, name) => { const l = bells(m); for (const [k, a] of l.entries()) for (const b of l.slice(k + 1)) expect(gap(a, b), `${name} ${a.x.toFixed(1)},${a.z.toFixed(1)}`).toBeGreaterThan(3.5); }); });
   it('durch jeden Kampfraum führt weicher Boden, und lauter Stein ist auch da', () => {

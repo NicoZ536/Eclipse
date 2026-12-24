@@ -44,8 +44,10 @@ function hush(b: Boss): boolean {
 const fall = (b: Boss, x: number, z: number) => area(b.w, b.a, { x, z, shape: { k: 'circle', r: 2 }, look: 'gavel_fall', element: 'physical', arm: 0.55, dmg: 1.25, heavy: true, knockback: 0.8 });
 
 // ---------------------------------------------------------------- Die Leute an der Tür
-/** Die Tür liegt am hinteren Rand des Saals */
-export const doorOf = (b: Pick<Boss, 'arena'>) => ({ x: b.arena.x - Math.SQRT1_2 * b.arena.r * 0.95, z: b.arena.z - Math.SQRT1_2 * b.arena.r * 0.95 });
+/** Die Kellertür der Karte; ohne sie (Testarena) der hintere Rand des Saals */
+export function doorOf(b: Pick<Boss, 'arena'> & { w: World }): { x: number; z: number } {
+  const { arena: o } = b, door = b.w.map.props.find((p) => p.kind === 'cellar_door' && Math.abs(dist(p.x, p.z, o.x, o.z) - o.r) < 3), a = door ? Math.atan2(door.x - o.x, door.z - o.z) : -0.75 * Math.PI; return { x: o.x + Math.sin(a) * o.r * 0.95, z: o.z + Math.cos(a) * o.r * 0.95 };
+}
 function crowd(b: Boss): boolean {
   const { w, a, m } = b; if (a.action?.id !== 'os_crowd') { m.crowd = false; return false; }
   if (!m.crowd) { m.crowd = true; m.ran = false; bark(w, a, 'Bleibt hinter der Tür! Bleibt drin!', 0, 'councilman', 'angry'); for (const p of w.players) w.toast(p.id, 'Die Leute laufen gleich zur Glocke, die läutet.', 'info'); }
