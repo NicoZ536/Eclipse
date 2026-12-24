@@ -15,6 +15,7 @@ import { bowls, isCold, stageOf } from '../src/sim/world/cold';
 import { drive, hero, type BotOpts } from './ai.bot';
 import { InteractableHandlers } from '../src/sim/registry';
 import { isleOf } from '../src/sim/world/gen/sea';
+import { siteOf } from '../src/sim/world/gen/sites';
 import { spec } from './helpers';
 import { sailTo } from './sea.bot';
 
@@ -42,6 +43,10 @@ function sail(w: World, heroes: Actor[]) {
   const boat = w.state.interactables.find((i) => i.kind === 'boat')!, sea = w.state.run.sea!, L = w.map.sea!.landings, use = (kind: 'boat' | 'landing' | 'signal_fire', i: { id: number }) => { const o = w.state.interactables.find((q) => q.id === i.id)!, h = InteractableHandlers.get(kind), by = heroes.find((q) => !q.dead && !q.downed) ?? heroes[0]!; if (h.canUse!(w, o, by)) h.use(w, o, by); };
   for (const f of w.state.interactables) if (f.kind === 'signal_fire' && f.state === 1 && heroes.some((h) => dist(h.x, h.z, f.x, f.z) < 3)) use('signal_fire', f);
   const g = w.state.run.goal; if (boat.state === 0 && g && dist(g.x, g.z, boat.x, boat.z) < 0.2 && heroes.every((h) => h.dead || dist(h.x, h.z, boat.x, boat.z) < 9)) use('boat', boat);
+  if (boat.state === 1 && w.state.run.quest?.kind === 'pilot') { // Lotsenfahrt: erst treibende Boote, dann die Inseln, zuletzt der Hafen
+    const q = w.state.run.quest, S = siteOf(q.site)!, all = w.state.interactables.filter((i) => i.kind === 'convoy'), loose = all.find((i) => !i.data.on && (i.data.adrift || q.marks[i.data.n]!.done)); if (loose) { sailTo(w, { x: loose.x, z: loose.z }, undefined, 40); return; }
+    const isle = S.marks.find((_, n) => !q.marks[n]!.done) ?? S.port!, n = L.findIndex((l) => l.isle === isle); if (sailTo(w, n) >= 0 && (q.done < q.need || all.every((i) => i.data.on))) { for (let i = 0; i < 12; i++) w.step(); use('landing', w.state.interactables.find((i) => i.kind === 'landing' && i.data.n === n)!); } return;
+  }
   if (boat.state !== 1) return; const goal = w.state.run.goal, open = L.map((l, n) => ({ l, n })).filter(({ l }) => (sea.lit.length >= 2 ? l.isle === 'watch' : l.isle !== 'watch' && l.isle !== 'pier' && !sea.lit.includes(l.isle))).sort((a, b) => dist(a.l.bx, a.l.bz, goal?.x ?? boat.x, goal?.z ?? boat.z) - dist(b.l.bx, b.l.bz, goal?.x ?? boat.x, goal?.z ?? boat.z))[0]; if (!open) return;
   if (sailTo(w, open.n) >= 0) { for (let i = 0; i < 12; i++) w.step(); const l = w.state.interactables.find((i) => i.kind === 'landing' && i.data.n === open.n)!; use('landing', l); }
 }

@@ -10,7 +10,7 @@ import { byKin } from './wardens';
 export const LOOT_SOUND: Record<Rarity, string> = { common: 'item', uncommon: 'item', rare: 'item_rare', epic: 'item_epic', legendary: 'legendary', mythic: 'item_mythic' };
 /** null = still, weil Bild, Effekt oder Dialog schon einen Klang mitbringt */
 export const USE_SOUND: Record<InteractableKind, string | null> = {
-  harbor: null, boat: 'lever', landing: null, signal_fire: 'campfire_rest', flotsam: null,
+  harbor: null, boat: 'lever', landing: null, signal_fire: 'campfire_rest', flotsam: null, convoy: null,
   chest: 'chest', exit_portal: 'portal', lever: 'lever', lore: 'lore_read', sealed_gate: 'lore_read',
   shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, firebowl: null, crank: 'lever', stand_mirror: null, wind_stone: null, sun_cloth: null, sun_shutter: null, chime: null, tunnel: null, ice_door: null, quest: null, hunt_board: null, hunt_track: 'lore_read', hunt_camp: null, hunt_find: 'item', hold_ring: null, chain_bolt: 'lever',
 };

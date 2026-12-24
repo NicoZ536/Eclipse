@@ -14,10 +14,14 @@ import { isleOf } from '../gen/sea';
 import { aboard, ashore, board, boatOf, float, knock, row } from './boat';
 import { courseLength, courseTo } from './course';
 import { fitOut, seatIslanders } from './harbor';
+import { updateSeaPerks } from './perks';
 import { current, startTide, updateTide } from './tide';
 
 export { aboard } from './boat';
 export const isSea = (w: World) => !!w.map.sea;
+/** Eine Insel zu Fuß (Aufträge an Land): Ebbe und Flut wechseln auch hier, ein Boot gibt es nicht */ export const isIsle = (w: World) => w.state.spec.regionId === 'mistsea' && !w.map.sea;
+export function initIsle(w: World) { startTide(w); }
+export function updateIsle(w: World, dt: number) { updateTide(w, dt); updateSeaPerks(w, dt); }
 /** Feuer, die Runas Wacht öffnen */ export const NEED = 2;
 /** An jedem Anleger wird geflickt: so viele Planken */ const PATCH = 30;
 /** So nah muss das Boot am Liegeplatz sein */ const REACH = 6.5;
@@ -31,7 +35,7 @@ const sealed = (w: World, isle: string) => isle === 'watch' && w.state.run.sea!.
 const tell = (w: World, text: string, tone: 'info' | 'good' | 'bad' | 'epic' = 'info') => { for (const p of w.players) w.toast(p.id, text, tone); };
 
 export function initSea(w: World) {
-  startTide(w); w.mem.keysLeft = NEED; w.mem.lastPort = 0; const rng = w.rng, L = w.map.sea!.landings;
+  startTide(w); presetFires(w); w.mem.keysLeft = NEED; w.mem.lastPort = 0; const rng = w.rng, L = w.map.sea!.landings;
   // Strudel liegen mitten auf den kürzesten Strecken, nie vor einem Anleger
   const spots: { x: number; z: number }[] = []; for (let i = 0; i < 60 && spots.length < 3; i++) {
     const a = rng.pick(L), b = rng.pick(L); if (a === b) continue; const t = rng.range(0.35, 0.65), x = a.bx + (b.bx - a.bx) * t + rng.range(-6, 6), z = a.bz + (b.bz - a.bz) * t + rng.range(-6, 6); if (float(w.map, false, x, z, 5).hit || L.some((l) => dist(l.bx, l.bz, x, z) < 24) || spots.some((s) => dist(s.x, s.z, x, z) < 34)) continue; spots.push({ x, z });
@@ -39,6 +43,8 @@ export function initSea(w: World) {
   for (const s of spots) w.spawnZone({ look: 'whirlpool', element: 'physical', team: 'foes', ownerId: 0, x: s.x, z: s.z, shape: { k: 'circle', r: POOL.r }, life: 1e5, tags: ['mark'] });
 }
 
+/** Im Auftrag zum Boss brennen alle drei Feuer schon: Dafür haben die Abschnitte davor gesorgt. */
+export function presetFires(w: World) { if (w.state.spec.quest?.kind !== 'boss') return; w.state.run.sea!.lit = ['holm', 'reef', 'wrecks']; for (const i of w.state.interactables) if (i.kind === 'signal_fire') { i.state = 2; i.prompt = ''; } }
 function lostAtSea(w: World, b: Interactable) {
   const n = w.mem.lastPort as number, l = w.map.sea!.landings[n]!; w.state.run.sea!.sunk++; w.emit({ type: 'fx', fx: 'boat_sinks', x: b.x, z: b.z, r: 3, element: 'physical' });
   b.x = l.bx; b.z = l.bz; b.rot = l.rot; b.data = { ...b.data, hull: 60, at: n }; b.prompt = 'Alle ins Boot'; ashore(w, b, l);
@@ -47,7 +53,7 @@ function lostAtSea(w: World, b: Interactable) {
 const WHERE: Record<IsleId | 'pier', string> = { pier: 'am Steg an der Küste', holm: 'am Steg von Heringsholm', reef: 'am Anleger vom Glockenriff', wrecks: 'am Wrackstrand', watch: 'vor Runas Wacht' };
 
 export function updateSea(w: World, dt: number) {
-  const sea = w.state.run.sea, b = boatOf(w); if (!sea || !b) return; updateTide(w, dt); if ((w.mem.crewT = (w.mem.crewT ?? 0) - dt) <= 0) { w.mem.crewT = 1; seatIslanders(w); fitOut(w); } if (b.state !== 1) { mark(w); return; }
+  const sea = w.state.run.sea, b = boatOf(w); if (!sea || !b) return; updateTide(w, dt); updateSeaPerks(w, dt); if ((w.mem.crewT = (w.mem.crewT ?? 0) - dt) <= 0) { w.mem.crewT = 1; seatIslanders(w); fitOut(w); } if (b.state !== 1) { mark(w); return; }
   // Wer unterwegs dazukommt, sitzt sofort mit im Boot
   for (const h of w.heroes) if (!h.dead && !aboard(h)) { const taken = new Set(w.heroes.flatMap((o) => o.statuses.filter((s) => s.id === 'aboard').map((s) => s.value ?? 0))); let n = 0; while (taken.has(n)) n++; w.status(h, 'aboard', 1e5, { value: n }); b.data = { ...b.data, crew: (b.data.crew as number) + 1 }; }
   const drift = current(w, b.x, b.z); let sunk = false;
@@ -87,7 +93,7 @@ function light(w: World, i: Interactable) {
 }
 InteractableHandlers.add('signal_fire', { canUse: (_w, i) => i.state === 1, use: (w, i) => light(w, i) });
 InteractableHandlers.add('boat', {
-  canUse: (_w, i) => i.state === 0,
+  /* festgemacht: Im Hafen wird gekämpft, danach geht es durch das Portal heim */ canUse: (_w, i) => i.state === 0 && !i.data.tied,
   use(w, i, by) {
     const lying = w.heroes.some((h) => h.downed && !h.dead), busy = fightsOf(w).some((f) => f.locked && f.active && !f.done) || !!w.nearest(i.x, i.z, 14, (a) => a.team === 'foes' && !a.dead && !!a.mem.alert); // wer von weit weg nur zusieht, hält niemanden auf if (lying || busy) { w.toast(by.id, lying ? 'Richtet zuerst alle auf.' : 'Nicht mitten im Kampf.', 'bad'); return; }
     board(w, i); storyAll(w, 'sea_sailed'); if (!w.mem.rowTold) { w.mem.rowTold = true; tell(w, w.players.length > 1 ? 'Rudert mit der Bewegung. Zieht ihr alle in dieselbe Richtung, fahrt ihr schneller.' : 'Rudere mit der Bewegung. Pass auf Felsen und Strudel auf.', 'info'); }
@@ -96,7 +102,7 @@ InteractableHandlers.add('boat', {
 InteractableHandlers.add('landing', {
   canUse: (w) => boatOf(w)?.state === 1,
   use(w, i, by: Actor) {
-    const b = boatOf(w); if (!b || near(w, b) !== i) return; if (sealed(w, i.data.isle)) { w.toast(by.id, `Der Nebel ist zu dicht zum Anlegen. Zündet zuerst ${NEED - w.state.run.sea!.lit.length > 1 ? 'zwei Signalfeuer' : 'noch ein Signalfeuer'} an.`, 'info'); return; }
+    const b = boatOf(w); if (!b || near(w, b) !== i) return; if (sealed(w, i.data.isle)) { w.toast(by.id, w.state.run.quest ? 'Vor Runas Wacht ist der Nebel zu dicht. Bringt zuerst die Boote in den Hafen.' : `Der Nebel ist zu dicht zum Anlegen. Zündet zuerst ${NEED - w.state.run.sea!.lit.length > 1 ? 'zwei Signalfeuer' : 'noch ein Signalfeuer'} an.`, 'info'); return; }
     const n = i.data.n as number, l = w.map.sea!.landings[n]!; b.x = l.bx; b.z = l.bz; b.rot = l.rot; b.data = { ...b.data, at: n, hull: Math.min(100, (b.data.hull as number) + PATCH) }; b.prompt = 'Alle ins Boot'; w.mem.lastPort = n; ashore(w, b, l); w.emit({ type: 'fx', fx: 'boat_lands', x: l.bx, z: l.bz, r: 3, element: 'physical' }); storyAll(w, `isle_${i.data.isle}`);
   },
 });

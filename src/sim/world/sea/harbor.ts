@@ -6,6 +6,7 @@ import { angleTo } from '../../../core/math';
 import { InteractableHandlers } from '../../registry';
 import type { World } from '../../World';
 import { runEffect, storyOf } from '../api';
+import { keelOf } from './perks';
 
 /** Plätze am Alten Steg, Versatz zur Mitte des Hofs */ const PIER = { harbor: [0.4, 27.4], swantje: [2.4, 23.4], onno: [-2.2, 22.2] } as const;
 function seat(w: World, id: string, x: number, z: number, toX: number, toZ: number) {
@@ -33,7 +34,7 @@ export function serveMeals(w: World) {
 }
 /** Ausbau des Boots: Es gilt der beste Stand der Mitreisenden. */
 export function fitOut(w: World) {
-  const n = Math.max(0, ...w.players.map((p) => { const s = storyOf(w, p.id); return boatLevel((f) => s.has(f)); })); w.mem.seaSwift = n > 0 ? 1.1 : 1; w.mem.seaTough = n > 1 ? 0.7 : 1; w.mem.seaHold = n > 2 ? 2 : 1;
+  const n = Math.max(0, ...w.players.map((p) => { const s = storyOf(w, p.id); return boatLevel((f) => s.has(f)); })); const keel = keelOf(w); w.mem.seaSwift = (n > 0 ? 1.1 : 1) * keel.swift; w.mem.seaTough = (n > 1 ? 0.7 : 1) * keel.tough; w.mem.seaHold = n > 2 ? 2 : 1;
   const b = w.state.interactables.find((i) => i.kind === 'boat'); if (b && b.data.level !== n) b.data = { ...b.data, level: n };
 }
 InteractableHandlers.add('harbor', { use(w, _i, by) { w.emit({ type: 'panel', playerId: by.id, panel: 'harbor' }); } });

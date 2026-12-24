@@ -2,15 +2,17 @@
  * Schauplätze der Aufträge: Ausschnitte aus den Grundrissen mit eigenem Start und Ziel, dazu die alte Straße.
  * `map` nennt den Grundriss; die Kapitel achten darauf, dass er sich nicht mehrmals hintereinander wiederholt (meta/chapters).
  */
-import type { RegionId } from '../../../contracts/ids';
+import type { IsleId, RegionId } from '../../../contracts/ids';
+import { SEA_READY } from '../../../data/stages';
 import { LAYOUTS, type Layout, type Slot } from './layouts';
 import type { PlaceId } from './prolog_sites';
+import { LANDS, type LandId } from './sea/ground';
 
 export interface Site {
   id: string; region: Exclude<RegionId, 'hub'>; map: string; /** Ortsangabe auf der Auftragskarte */ place: string;
   /** Räume der Ziele in der Reihenfolge des Wegs, mindestens drei; beim Boss leer */ marks: string[];
   /** wohin am Ende geflohen wird (Siegel) */ end: string;
-  /** Ausschnitt eines Grundrisses … */ layout?: Layout; /** der ganze Grundriss mit eigenen Zielen, für lange Aufträge (`QuestSpec.long`) */ long?: Pick<Site, 'marks' | 'end' | 'layout'>; /** … oder die alte Straße, betreten an diesem Ort */ road?: PlaceId;
+  /** Ausschnitt eines Grundrisses … */ layout?: Layout; /** der ganze Grundriss mit eigenen Zielen, für lange Aufträge (`QuestSpec.long`) */ long?: Pick<Site, 'marks' | 'end' | 'layout'>; /** … oder die alte Straße, betreten an diesem Ort */ road?: PlaceId; /** eine Insel des Nebelmeers, zu Fuß */ isle?: LandId; /** das ganze Nebelmeer mit dem Boot: wohin am Ende alle gebracht werden; die Ziele in `marks` sind Inseln */ port?: IsleId | 'pier';
 }
 interface Cut { keep: string; start: string; end?: string; marks?: string; /** andere Rolle als im Grundriss */ slots?: Record<string, Slot> }
 const RADIUS: Partial<Record<Slot, number>> = { start: 10, fight: 12, key: 13, camp: 8.5, side: 8.5 };
@@ -38,6 +40,10 @@ function whole(base: Layout, boss: boolean): Pick<Site, 'marks' | 'end' | 'layou
 const from = (region: Exclude<Site['region'], 'mistsea'>, map: string) => LAYOUTS[region].find((l) => l.name === map)!;
 const site = (id: string, region: Exclude<Site['region'], 'mistsea'>, map: string, place: string, o: Cut): Site => ({ id, region, map, place, marks: o.marks?.split(' ') ?? [], end: o.end ?? o.start, layout: cut(from(region, map), o), long: whole(from(region, map), !o.marks) });
 const road = (id: string, start: PlaceId, end: PlaceId, marks: PlaceId[]): Site => ({ id, region: 'woods', map: 'Alte Straße', place: 'Die alte Straße', marks, end, road: start });
+
+/** Eine Insel des Nebelmeers: Der ganze Grundriss gehört dem Auftrag */
+const land = (id: string, isle: LandId, n: 0 | 1, place: string, o: { start?: string; marks: string; end?: string }): Site => { const l = LANDS[isle][n]; return { id, region: 'mistsea', map: l.name, place, marks: o.marks.split(' '), end: o.end ?? 'S', layout: l, isle }; };
+const sea = (id: string, map: string, place: string, port: IsleId | 'pier', marks: string): Site => ({ id, region: 'mistsea', map, place, marks: marks ? marks.split(' ') : [], end: port, port });
 
 export const SITES: Site[] = [
   site('w_hoefe', 'woods', 'Mäander', 'Bei den verlassenen Höfen', { keep: 'S A B C D E F G K L Q', start: 'S', marks: 'E F K', end: 'A' }),
@@ -100,6 +106,15 @@ export const SITES: Site[] = [
   site('z_herz_1', 'citadel', 'Doppelhelix', 'Das Herz der Zitadelle', { keep: 'S A C D E H I M N X', start: 'S' }),
   site('z_herz_2', 'citadel', 'Das Auge', 'Das Herz der Zitadelle', { keep: 'S A C D N G J I L X', start: 'S' }),
   site('z_herz_3', 'citadel', 'Nordturm', 'Das Herz der Zitadelle', { keep: 'S C I J K L M D H N X', start: 'S' }),
+  // ---- Etappe 6: das Nebelmeer. Auf See geht es mit dem Boot, auf den Inseln zu Fuß.
+  ...(SEA_READY ? [
+    sea('m_lotsen', 'Nebelmeer, Ostseite', 'Draußen im Nebel', 'holm', 'reef wrecks'),
+    sea('m_heimfahrt', 'Nebelmeer, Westseite', 'Zwischen den Inseln', 'pier', 'holm reef'),
+    sea('m_runa', 'Nebelmeer', 'Runas Wacht', 'watch', ''),
+    land('m_holm_nord', 'holm', 0, 'Auf der Nordseite von Heringsholm', { marks: 'C F K' }), land('m_holm_schilf', 'holm', 1, 'In der Schilfbucht von Heringsholm', { marks: 'C F K' }),
+    land('m_riff_ring', 'reef', 0, 'Am Klippenring des Glockenriffs', { marks: 'C F K' }), land('m_riff_voegel', 'reef', 1, 'An den Vogelfelsen des Glockenriffs', { marks: 'D E K' }),
+    land('m_wrack_kiele', 'wrecks', 0, 'An der Kielreihe am Wrackstrand', { marks: 'C G K' }), land('m_wrack_anker', 'wrecks', 1, 'In der Ankerbucht am Wrackstrand', { marks: 'C E K' }),
+  ] : []),
 ];
 const byId = new Map(SITES.map((s) => [s.id, s]));
 export const siteOf = (id: string): Site | undefined => byId.get(id);

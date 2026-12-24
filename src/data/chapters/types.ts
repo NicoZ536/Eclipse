@@ -22,16 +22,17 @@ export interface QuestText {
   /** Titel auf der Auftragskarte */ name: string;
   /** Grund in einem Satz: warum das getan werden muss */ why: string;
   /** wer darum bittet: Kennung eines Bewohners (data/npcs) */ by?: string;
+  /** freier Auftrag erst ab dieser Etappe (ab 0): Vorher gäbe er keinen Sinn */ from?: number;
   /** Namen der Ziele für den Zähler */ what: string;
   /** Kartenausschnitte (sim/world/gen/sites), zwischen denen gewechselt wird */ sites: string[];
   /** Raumbausteine der Zielräume der Reihe nach (gen/regions), damit der Ort zum Auftrag passt; '' oder fehlend = gewürfelt */ rooms?: string[];
-  mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `salvage`: wohin die Lasten kommen, sonst ein Karren */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string }; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
+  mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `salvage`: wohin die Lasten kommen, sonst ein Karren */ /** nur `seals` und `salvage`: `foe` steht im letzten Kampf */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string }; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
   /** Ziel im Lauf, solange Teile fehlen */ goal: string;
   /** Meldung nach jedem Teil; fehlt eine, gilt die letzte */ found: string[];
   /** Ziel nach dem letzten Teil, falls noch etwas zu tun ist */ then?: string;
   /** Meldung, wenn der Auftrag erfüllt ist */ won: string;
 }
-export interface StageDef { /** Gebietslevel der Etappe */ level: number; /** Name des Wegstücks auf der Reisekarte */ name: string; story: QuestText }
+export interface StageDef { /** Gebietslevel der Etappe */ level: number; /** Name des Wegstücks auf der Reisekarte */ name: string; story: QuestText; /** Belohnung mit Nutzen: gilt nur in diesem Gebiet und nur für den, der den Schritt geschafft hat (Merker `done_<schritt>`) */ perk?: { name: string; text: string; icon: string } }
 export interface ChapterDef {
   region: Exclude<RegionId, 'hub'>; stages: StageDef[]; boss: QuestText; bossLevel: number;
   /** freie Aufträge; jede Etappe bietet drei davon an */ pool: QuestText[];

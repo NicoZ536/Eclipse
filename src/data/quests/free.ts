@@ -14,7 +14,8 @@ import { inRoom } from '../../sim/world/encounters';
 import { GROUND } from '../../sim/world/gen/canvas';
 import { everyone, fx, stalk } from '../events/kit';
 
-interface Freed { /** Weg der Helden, dem die Befreiten folgen */ trail: { x: number; z: number }[]; lead: number; ambush: number; /** Strecke zum Portal beim Aufbruch */ far: number }
+/** Wer im Gänsemarsch folgt, braucht nur das */ export interface Walkers { trail: { x: number; z: number }[]; lead: number }
+interface Freed extends Walkers { /** Weg der Helden, dem die Befreiten folgen */ trail: { x: number; z: number }[]; lead: number; ambush: number; /** Strecke zum Portal beim Aufbruch */ far: number }
 const memo = (w: World): Freed => (w.mem.freed ??= { trail: [], lead: 0, ambush: 0, far: 0 });
 const followers = (w: World): Interactable[] => w.state.interactables.filter((i) => i.kind === 'npc' && i.data.freed);
 const SPEED = 7.4, GAP = 3;
@@ -54,7 +55,7 @@ QUEST_USE.free = {
   },
 };
 /** Im Gänsemarsch auf der Spur der Helden: So laufen sie nie durch Wände. */
-function follow(w: World, m: Freed, dt: number) {
+export function follow(w: World, m: Walkers, dt: number) {
   const list = followers(w); if (!list.length) return; let lead = w.actor(m.lead); if (!w.isAlive(lead) || lead.mem.absent) { lead = w.players.find((p) => w.isAlive(p) && !p.mem.absent); if (!lead) return; m.lead = lead.id; }
   const last = m.trail[m.trail.length - 1]; if (!last || dist(last.x, last.z, lead.x, lead.z) > 0.5) { m.trail.push({ x: lead.x, z: lead.z }); if (m.trail.length > 60) m.trail.shift(); }
   list.forEach((i, k) => {

@@ -3,7 +3,7 @@
  * Dazwischen liegen Fahrrinnen fürs Boot und Sandbänke, die nur bei Ebbe trocken sind. Regeln: sim/world/sea.
  */
 import { ISLE_IDS, SEA_BOSS_IDS, type IsleId } from '../../../../contracts/ids';
-import type { Interactable, LevelMap, MapRoom, MapSpec, SeaMap } from '../../../../contracts/sim';
+import type { Interactable, LevelMap, MapRoom, MapSpec, QuestSpec, SeaMap } from '../../../../contracts/sim';
 import { TAU, dist, hypot } from '../../../../core/math';
 import { Rng, hash2 } from '../../../../core/rng';
 import { GROUND, MapCanvas, SOLID, sdCircle, sdEllipse, type Pt } from '../canvas';
@@ -16,6 +16,7 @@ import { RoomCtx } from '../stage';
 import { finalize } from '../validate';
 import { AT, BARS, ISLES, SEA_H, SEA_W } from './layout';
 import { ISLE, PIER } from './isles';
+import { placeMark, questSite } from '../../quests/map';
 
 const GLOW: [string, string] = ['#ffb45a', '#7fe0c8'];
 /** Abstand des Boots vom Anleger und Platz, den es dort braucht */ const BERTH = 3.6, ROOM = 4.4;
@@ -24,11 +25,13 @@ export const isleOf = (r: Pick<MapRoom, 'tags'>): IsleId | null => (r.tags.find(
 interface Sheet { c: MapCanvas; plan: Plan; dx: number; dz: number; landing: { x: number; z: number; a: number } }
 
 /** Ein Blatt mit einer Insel; `flip` spiegelt sie zusammen mit der Karte */
-function island(id: IsleId, rng: Rng, order: number, taken: string[]): Sheet {
+function island(id: IsleId, rng: Rng, order: number, taken: string[], quest?: QuestSpec): Sheet {
   const isle = ISLE[id], at = AT[id], plan = makePlan(rng.pick(ISLES[id]), rng, 'organic'), c = new MapCanvas(plan.w, plan.h, rng.fork(7), SOLID.water, isle.ground); c.stages = plan.rooms;
   let k = 0; const mix = [...isle.mix.slice(0, 2), ...rng.shuffle(isle.mix.slice(2))];
   for (const r of plan.rooms) { r.tags.push(`isle:${id}`); if (r.slot === 'side') r.type = mix[k++ % mix.length]!; r.depth = r.slot === 'boss' ? 1 : Math.min(0.9, 0.18 + order * 0.16 + r.depth * 0.4); if (r.slot === 'fight') r.lock = r.depth > 0.35 && rng.chance(0.3); }
-  const key = plan.rooms.find((r) => r.slot === 'key'); if (key) key.tags.push(`mini:${SEA_BOSS_IDS[ISLE_IDS.indexOf(id)]!}`);
+  const key = plan.rooms.find((r) => r.slot === 'key'); if (key && !quest) key.tags.push(`mini:${SEA_BOSS_IDS[ISLE_IDS.indexOf(id)]!}`);
+  // Im Auftrag sind die drei Wachen nicht hier: Ihr Platz ist ein gewöhnlicher Raum oder das Ziel
+  const mark = quest && key ? questSite(quest).marks.indexOf(id) : -1; if (key && quest) { key.type = 'combat'; key.lock = false; if (mark >= 0) key.tags.push(`mark:${mark}`); }
   const sides = planSides(c, plan, 'mistsea', taken); taken.push(...[...sides.values()].flatMap((s) => (s.event && s.event.room === 'event' ? [s.event.id] : []))); for (const s of sides.values()) delete s.vault; for (const r of plan.rooms) if (r.type === 'puzzle') { sides.set(r.id, { puzzle: 'runes' }); r.tags = [...r.tags.filter((t) => t !== 'seal' && t !== 'runes'), 'runes']; }
   const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)]));
 
@@ -52,6 +55,7 @@ function island(id: IsleId, rng: Rng, order: number, taken: string[]): Sheet {
   for (const r of plan.rooms) populate(ctx.get(r.id)!, sides.get(r.id), 'mistsea');
   // Das Signalfeuer steht hinten im Bild und so weit am Rand, dass der Kampf davor Platz hat
   if (key) { const x = ctx.get(key.id)!, a = x.spot() ?? 0; x.at(a, key.r - 3).thing('signal_fire', 0, 0, { radius: 1.4, hold: 1.2, data: { isle: id } }); }
+  if (key && mark >= 0) { const x = ctx.get(key.id)!, a = x.spot() ?? 0; placeMark(quest!, x.at(a, key.r - 5), mark); }
   for (const r of plan.rooms) mods.get(r.id)!.dress(ctx.get(r.id)!);
   for (const l of plan.links) for (let i = 4; i < l.pts.length - 4; i += 4) {
     const p = l.pts[i]!, a = l.pts[i - 1]!, b = l.pts[i + 1]!; if (c.owner[c.idx(p.x, p.z)]) continue; const t = Math.atan2(b.x - a.x, b.z - a.z);
@@ -90,14 +94,14 @@ export function generateSea(spec: MapSpec): LevelMap {
   const put = (id: IsleId | 'pier', s: Sheet) => {
     const { c, plan, dx, dz } = s, ids = map.rooms.length, gates = map.gates.length, move = <T extends Pt>(o: T): T => ({ ...o, x: o.x + dx, z: o.z + dz });
     for (let z = 1; z < c.h - 1; z++) for (let x = 1; x < c.w - 1; x++) { const i = z * c.w + x, j = (z + dz) * W + x + dx; if (c.solid[i] && c.fill[i] === SOLID.water) continue; map.solid[j] = c.solid[i]!; map.fill[j] = c.fill[i]!; map.ground[j] = c.ground[i]!; }
-    for (const r of plan.rooms) map.rooms.push({ id: r.id + ids, type: r.type, x: r.x + dx, z: r.z + dz, r: r.r, name: r.name, links: r.links.map((l) => l + ids), depth: r.depth, tags: [...r.tags, ...(r.lock ? ['lock'] : []), ...(r.slot === 'key' ? ['key'] : [])] });
+    for (const r of plan.rooms) map.rooms.push({ id: r.id + ids, type: r.type, x: r.x + dx, z: r.z + dz, r: r.r, name: r.name, links: r.links.map((l) => l + ids), depth: r.depth, tags: [...r.tags, ...(r.lock ? ['lock'] : []), ...(r.slot === 'key' && r.type === 'elite' ? ['key'] : [])] });
     map.props.push(...c.props.map(move)); map.lights.push(...c.lights.map(move)); map.gates.push(...c.gates.map((g) => ({ ...move(g), roomId: g.roomId === undefined ? undefined : g.roomId + ids })));
     map.interactables.push(...c.interactables.map((i): Omit<Interactable, 'id' | 'progress'> => ({ ...move(i), roomId: i.roomId < 0 ? -1 : i.roomId + ids, data: { ...i.data, ...(i.data.gate === undefined ? {} : { gate: i.data.gate + gates }) } })));
     const { x, z, a } = s.landing, l = { isle: id, x: x + dx, z: z + dz, bx: x + dx + Math.sin(a) * BERTH, bz: z + dz + Math.cos(a) * BERTH, rot: a + Math.PI / 2 }; sea.landings.push(l); jetty(map, l, map.rooms[ids]!);
     for (let k = 0; k < 8 && !afloat(map, l.bx, l.bz); k++) { l.bx += Math.sin(a) * 0.4; l.bz += Math.cos(a) * 0.4; }
     map.interactables.push({ kind: 'landing', x: l.x, z: l.z, rot: a, radius: 1.2, state: 0, prompt: '', hold: 0, roomId: ids + plan.start.id, data: { isle: id, n: sea.landings.length - 1 } });
   };
-  const taken: string[] = []; put('pier', pier(rng)); for (const id of ISLE_IDS) put(id, island(id, rng.fork(ISLE_IDS.indexOf(id) + 11), id === 'watch' ? 3 : order.indexOf(id), taken));
+  const taken: string[] = []; put('pier', pier(rng)); for (const id of ISLE_IDS) put(id, island(id, rng.fork(ISLE_IDS.indexOf(id) + 11), id === 'watch' ? 3 : order.indexOf(id), taken, spec.quest));
 
   for (const b of BARS) bar(map, sea, b.from, b.to);
   reefs(map, sea, rng);

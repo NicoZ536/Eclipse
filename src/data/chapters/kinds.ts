@@ -15,6 +15,7 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   hold: { name: 'Feuer halten', icon: 'fire', how: 'Holt Brennholz. Danach verteidigt ihr das Feuer gegen sechs Angriffe und legt Holz nach, wenn es klein wird.', gift: 'essence' },
   salvage: { name: 'Bergung', icon: 'chestbox', how: 'Tragt drei Lasten einzeln zum Karren und wehrt dort den letzten Angriff ab.', gift: 'region' },
   dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren. Wer bleibt, bekommt mehr Lohn und stärkere Gegner.', gift: 'find' },
+  pilot: { name: 'Lotsenfahrt', icon: 'anchor', how: 'Findet drei Boote und nehmt sie ans Seil. Rudert sie in den Hafen und wehrt dort den letzten Angriff ab. Stoßt ihr unterwegs an, reißt das letzte Seil.', gift: 'gold' },
   boss: { name: 'Bosskampf', icon: 'crown', how: 'Geht zum Boss des Gebiets und besiegt ihn.', gift: null },
 };
 /** Name der Art auf der Karte: Nicht jeder Auftrag dieser Art hat ein Feuer. */

@@ -55,7 +55,7 @@ const offer = (p: World, c: ChapterDef, s: ChapterSave, t: QuestText, step: Ques
 function freeOffers(p: World, c: ChapterDef, s: ChapterSave, count: number, extra: boolean): QuestOffer[] {
   const wish = wishOf(c, s), back = c.back ?? [], texts = new Map(questsOf(c).map((q) => [q.id, q])), last = s.log.at(-1), lastKind = last && texts.get(last.id)?.kind, next = stepOf(c, s.stage).kind, /** Der Hauptauftrag kommt gleich danach */ soon = extra || s.free >= needOf(c, s.stage) - 1;
   /** So oft kam diese Art in den letzten Läufen dran: Dreimal Käfige in fünf Läufen sind zu viel, auch wenn etwas dazwischenlag */ const recent = s.log.slice(-RECENT).map((l) => texts.get(l.id)?.kind), often = (t: QuestText) => recent.filter((k) => k === t.kind).length;
-  const age = (t: QuestText) => s.log.map((l) => l.id).lastIndexOf(t.id) + 1, out: QuestOffer[] = [], kinds = new Set<string>(), maps = new Set<string>(), left = [...(wish ? [wish] : []), ...c.pool];
+  const age = (t: QuestText) => s.log.map((l) => l.id).lastIndexOf(t.id) + 1, out: QuestOffer[] = [], kinds = new Set<string>(), maps = new Set<string>(), left = [...(wish ? [wish] : []), ...c.pool.filter((t) => (t.from ?? 0) <= s.stage)];
   // Reihenfolge im Vorrat dreht sich mit der Zahl der erfüllten Aufträge: So kommt auch bei gleichem Alter jeder einmal dran.
   const turn = (t: QuestText) => (((back.includes(t) ? back.indexOf(t) : c.pool.indexOf(t)) * 3 + s.n * 5) % c.pool.length) / 100;
   /** genau so schon gespielt */ const same = (t: QuestText) => { const site = pickSite(t, s, maps); return s.log.some((l) => l.id === t.id && l.site === site); };

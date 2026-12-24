@@ -17,12 +17,12 @@ export const RUN: Record<keyof RunState, string> = {
 export const WORLD: Record<string, string> = {
   ...all('trägt handover.ts', 'lastKind pity talkTurn loreRead runes events storyBefore keysLeft level arrived spawned'),
   ...all('entsteht aus dem Spielstand der Figur', 'story reward synPower'),
-  ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage lastTrace helped markRooms namedElite keepGate'),
+  ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage pilot lastTrace helped markRooms namedElite keepGate'),
   ...all('Kampf oder Boss: nur in Ruhe zieht jemand um', 'fights order bossCheckT bossDown bossLock bossOrbs bossPhase intro introT introLine exit endingT firstWin ghostsFade snuffed rescueT squadKey squadOn wasGroup forsaken seal'),
   ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT huntAimT jobList jobSeen seaAim pierEarly tideTold doorLook'),
   ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
   ...all('laufende Nummern und offene Gespräche beginnen neu', 'serial talkSerial dialogs dialogLines lines calls'),
-  ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold'),
+  ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT backTold'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold fixTold'),
   ...all('nur in der Zuflucht oder der ersten Mission', 'hub wake gateTalk prolog'),
 };
 
@@ -42,7 +42,7 @@ export const HERO = new RegExp(`^(${[
 
 /** Dinge: Der Typ verlangt jede Art. `simple` = steht in `SIMPLE` (handover.ts), `carry` = `things` eines Eintrags, `event` = Merker stehen neben dem Ereignis (`keep`), sonst der Grund. */
 export const THINGS: Record<InteractableKind, string> = {
-  chest: 'simple', shrine: 'simple', campfire: 'simple', resource: 'simple', breakable: 'simple', secret_wall: 'simple', sealed_gate: 'simple', lore: 'simple', lever: 'simple', chain_bolt: 'simple', flotsam: 'simple',
+  chest: 'simple', shrine: 'simple', campfire: 'simple', resource: 'simple', breakable: 'simple', secret_wall: 'simple', sealed_gate: 'simple', lore: 'simple', lever: 'simple', chain_bolt: 'simple', flotsam: 'simple', convoy: 'stellt resumeQuest wieder her',
   firebowl: 'carry', crank: 'carry', stand_mirror: 'carry', wind_stone: 'carry', ice_door: 'carry', boat: 'carry', landing: 'carry', signal_fire: 'carry', sun_cloth: 'carry', sun_shutter: 'carry', chime: 'carry', tunnel: 'erst nach dem Boss',
   event: 'event', cursed_shrine: 'event', merchant: 'event', lost_soul: 'event', blood_altar: 'event',
   rune_plate: 'folgt aus Hebel oder Siegel', quest: 'stellt resumeQuest wieder her', hold_ring: 'nur mitten in einem Kettenglied, dort zieht niemand um', exit_portal: 'erst nach dem Boss', npc: 'setzt die Regie wieder hin',

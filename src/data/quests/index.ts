@@ -8,3 +8,4 @@ import './escort';
 import './hold';
 import './salvage';
 import './dark';
+import './pilot';

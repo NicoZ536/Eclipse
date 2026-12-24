@@ -152,3 +152,21 @@ export const citadelBack: QuestText[] = [
     then: 'Besiegt die Nachtwache', won: 'Drei schöne Bilder. Jetzt fehlt dem Buch nur noch das Ende.',
   },
 ];
+
+/** Etappe 6: Was die Inseln für die Heimfahrt brauchen, liegt in älteren Gebieten */
+export const mistseaBack: QuestText[] = [
+  {
+    id: 'sea_sailmakers', kind: 'free', by: 'swantje', from: 1, name: 'Stoff für neue Segel', what: 'Segelmacher', sites: ['v_gassen', 'v_garten', 'v_mauer'],
+    why: 'Für die Heimfahrt fehlen Segel. Drei Segelmacher haben in Valtheris nach Stoff gesucht, und jetzt sitzen sie dort in Käfigen.',
+    mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
+    goal: 'Befreit die Segelmacher', found: ['Der erste Segelmacher ist frei. Er bleibt bei euch.', 'Zwei sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
+    then: 'Bringt die Segelmacher zurück', won: 'Alle sind in Sicherheit, und den Stoff haben sie auch. Er hat Blümchen.',
+  },
+  {
+    id: 'sea_charts', kind: 'traces', by: 'ysolde', from: 1, name: 'Wohin das Wasser fließt', what: 'Seekarten', sites: ['s_kanal', 's_becken', 's_ufer'],
+    why: 'Die Priester im Heiligtum haben früher jede Strömung aufgeschrieben. Mit ihren drei Karten kommen alle Boote ruhiger an die Küste.',
+    mark: { look: 'lectern', prompt: 'Seekarte einstecken', hold: 1.4 },
+    goal: 'Holt die Seekarten', found: ['Die erste Karte ist nur am Rand nass.', 'Auf der zweiten hat jemand einen Wal gemalt. Hinter euch platscht es!', 'Das war die letzte Karte. Und jetzt kommen Verlorene!'],
+    then: 'Besiegt die Verlorenen', won: 'Alle drei Karten sind gerettet. Ysolde will den Wal behalten.',
+  },
+];

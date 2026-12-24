@@ -3,9 +3,9 @@
  * jederzeit kämpfen; danach hebt man sie wieder auf. Ist alles verladen, kommt der letzte Angriff auf den Karren.
  */
 import type { Actor, Interactable } from '../../contracts/sim';
-import type { PropKind } from '../../contracts/ids';
+import type { EnemyId, PropKind } from '../../contracts/ids';
 import { dist } from '../../core/math';
-import { Regions } from '../../sim/registry';
+import { Enemies, Regions } from '../../sim/registry';
 import type { World } from '../../sim/World';
 import { giveXp, healOrb, startFight } from '../../sim/world/api';
 import { addQuest, endRoom, finishQuest, markDone, markRooms, markThing, questOf, tell, textOf } from '../../sim/world/quests';
@@ -18,7 +18,7 @@ import { everyone, fx, stalk } from '../events/kit';
 interface Salvage { cart: { x: number; z: number } | null; /** Zeit bis zum nächsten Rudel */ pack: number; hunters: number[]; told: boolean; last: boolean }
 /** Wohin die Lasten kommen: ein Karren oder das, was der Auftragstext nennt */
 const cartOf = (w: World) => textOf(w)?.cart ?? { look: 'cart' as const, to: 'Zum Karren damit' };
-/** Höhe der Ladefläche */ const BED: Partial<Record<PropKind, number>> = { cart: 1.02, sled: 0.44 }; /** Drehung des Karrens */ const TURN = 0.6;
+/** Höhe der Ladefläche */ const BED: Partial<Record<PropKind, number>> = { cart: 1.02, sled: 0.44, boat: 0.5 }; /** Drehung des Karrens */ const TURN = 0.6;
 /** Die verladene Last liegt sichtbar auf: So sieht man, wie viele noch fehlen. */
 function stow(w: World, i: Interactable, n: number, cart: { x: number; z: number }) { const at = (n - 1) * 0.62; i.x = cart.x + Math.sin(TURN) * at; i.z = cart.z + Math.cos(TURN) * at; i.rot = TURN; i.data.y = BED[cartOf(w).look] ?? 0.5; i.state = 2; i.prompt = ''; }
 const memo = (w: World): Salvage => (w.mem.salvage ??= { cart: null, pack: 5, hunters: [], told: false, last: false });
@@ -39,7 +39,7 @@ addQuest('salvage', {
       who = a; i.x = a.x - Math.sin(a.facing) * 0.55; i.z = a.z - Math.cos(a.facing) * 0.55; i.rot = a.facing; k.x = i.x; k.z = i.z; w.status(a, 'slow', 0.3);
       if (dist(a.x, a.z, cart.x, cart.z) < LOAD) {
         w.clearStatus(a, 'slow'); i.data.by = 0; stow(w, i, n, cart); const last = q.done + 1 >= q.need; markDone(w, n, last ? {} : { boon: 'Sicher verladen' }); healOrb(w, cart.x, cart.z, 0.25); fx(w, cart, 'cleanse', 'spirit', 3);
-        if (last) { m.last = true; w.emit({ type: 'shake', x: cart.x, z: cart.z, power: 0.5 }); startFight(w, end.id, { kind: 'ambush', waves: [crew(w, 0.6, 0.85), crew(w, 0.7, 0.9, 1)], onWave: () => breather(w, end), onDone: () => { everyone(w, (p) => giveXp(w, p.id, 80)); finishQuest(w, end, end.id); } }); q.carrier = 0; return; }
+        if (last) { m.last = true; w.emit({ type: 'shake', x: cart.x, z: cart.z, power: 0.5 }); startFight(w, end.id, { kind: 'ambush', waves: [crew(w, 0.6, 0.85), Enemies.find(q.foe as EnemyId) ? [{ id: q.foe as EnemyId }] : crew(w, 0.7, 0.9, 1)], onWave: () => breather(w, end), onDone: () => { everyone(w, (p) => giveXp(w, p.id, 80)); finishQuest(w, end, end.id); } }); q.carrier = 0; return; }
       }
     }
     // Wer schon trägt, kann nichts aufheben: Ohne freie Hände in der Gruppe laden die übrigen Lasten nicht dazu ein.

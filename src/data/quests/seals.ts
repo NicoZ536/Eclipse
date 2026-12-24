@@ -4,7 +4,8 @@
  */
 import { giveXp, healOrb, startFight } from '../../sim/world/api';
 import { inRoom } from '../../sim/world/encounters';
-import { Regions } from '../../sim/registry';
+import type { EnemyId } from '../../contracts/ids';
+import { Enemies, Regions } from '../../sim/registry';
 import { aid, partyOf } from '../../sim/party';
 import { addQuest, endRoom, finishQuest, markDone, markRooms, markThing, openExit, questOf, seekAim, textOf } from '../../sim/world/quests';
 import { breather, crew } from './crew';
@@ -19,6 +20,7 @@ export const SEAL_OF: Record<string, string> = {
   valtheris_seals: 'des # Torsiegels', valtheris_banners: 'des # Banners', valtheris_knights: 'der # Gruft',
   sanctum_bells: 'der # Glocke', sanctum_altars: 'des # Altars', sanctum_crystals: 'des # Kristalls',
   ash_links: 'des # Kettenglieds', ash_arsenal: 'des # Waffenständers', ash_vents: 'des # Schlots', ash_urns: 'der # Urne',
+  sea_bells: 'der # Glocke', sea_lures: 'der # Laterne',
   cit_anchors: 'des # Bolzens', cit_crystals: 'des # Kristalls', cit_poison: 'des # Giftkrugs', cit_altars: 'des # Altars',
 };
 const NTH = ['ersten', 'zweiten', 'dritten'];
@@ -31,7 +33,7 @@ addQuest('seals', {
     const q = questOf(w); if (q.complete) return;
     markRooms(w).forEach((r, n) => {
       if (w.mem.spawned[r.id] || q.marks[n]!.done || !w.players.some((p) => w.isAlive(p) && inRoom(r, p, -2))) return;
-      const k = w.players.length > 3 ? 0.85 : 1 /* zu viert drängen sich in den verschlossenen Räumen zu viele */, waves = [crew(w, r.depth, 0.9 * k), crew(w, r.depth, 0.95 * k), ...(q.done ? [crew(w, r.depth, 0.8 * k, aid(w) < 0.9 ? 1 : partyOf(w).keyElites)] : [])];
+      const chief = q.done === 2 && Enemies.find(q.foe as EnemyId) ? [{ id: q.foe as EnemyId }] : null, k = w.players.length > 3 ? 0.85 : 1 /* zu viert drängen sich in den verschlossenen Räumen zu viele */, waves = [crew(w, r.depth, 0.9 * k), ...(chief ? [chief] : [crew(w, r.depth, 0.95 * k)]), ...(q.done && !chief ? [crew(w, r.depth, 0.8 * k, aid(w) < 0.9 ? 1 : partyOf(w).keyElites)] : [])];
       startFight(w, r.id, { kind: 'key', lock: true, waves, onWave: () => breather(w, r), onDone: () => {
         const at = markThing(w, n) ?? r, last = q.done + 1 >= q.need; fx(w, at, 'seal_break', 'arcane', 6); w.emit({ type: 'shake', x: at.x, z: at.z, power: 0.7 }); healOrb(w, r.x, r.z, last ? 0.5 : 0.3);
         markDone(w, n, last ? {} : { boon: 'Lohn des Kampfes' }); if (last) { const e = endRoom(w); openExit(w, e.x, e.z, e.id); w.mem.chase = 2.5; }
