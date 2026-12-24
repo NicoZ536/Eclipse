@@ -1,30 +1,35 @@
 /**
- * Was die nachgelieferten Etappen beim Umzug einer Mission mitnehmen (./handover): Jagd, Aufträge, Hitze, Höhe des Aufstiegs, Boot und Signalfeuer.
- * Eine begonnene Jagd geht an denselben Orten weiter, eine beendete bleibt beendet. Hinter einer Tür und auf der Verfolgung zieht niemand um (./quiet).
+ * Was Etappen und Sonderregeln beim Umzug einer Mission mitnehmen (./handover). Jede Regel meldet sich hier mit einem Eintrag an, der neben ihr steht,
+ * und nennt die Merker, für die er geradesteht. Was sich ableitet oder drüben neu beginnen darf, steht mit Grund in tests/carry.tables.ts.
+ * tests/stages.carry.test.ts zieht je Gebiet einen halb gespielten Lauf um und scheitert an jedem Merker, der in keiner der beiden Listen steht.
  */
-import type { Actor } from '../../contracts/sim';
+import type { Actor, Interactable, InteractableKind, RunState } from '../../contracts/sim';
 import type { World } from '../World';
-import { giveHeat, takeHeat } from './beam';
-import { giveClimb, takeClimb } from './climb';
-import { chosenHunt, giveHunt, takeHunt } from './hunts';
-import { giveJobs, takeJobs } from './hunts/jobs';
-import { giveSea, takeSea } from './sea';
+import { beamCarry } from './beam';
+import { climbCarry } from './climb';
+import { coldCarry } from './cold';
+import { doorCarry } from './doors';
+import { earlyCarry } from './early';
+import { huntCarry } from './hunts';
+import { jobCarry } from './hunts/jobs';
+import { lightCarry } from './light';
+import { seaCarry } from './sea/handover';
 
-type Raw = Record<string, unknown>;
-const obj = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {}), count = (v: unknown, max: number) => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? Math.min(max, v) : 0);
+export type Raw = Record<string, unknown>;
+export interface Carry {
+  /** Name im übertragenen Stand */ id: string;
+  /** Felder in `run`, in `w.mem` und im `mem` der Figur, für die dieser Eintrag sorgt */ run?: readonly (keyof RunState)[]; mem?: readonly string[]; hero?: readonly string[];
+  /** Dinge mit mehr Zuständen als unbenutzt und verbraucht. Gerufen für jedes abweichende Ding an einem erreichten Ort, `raw` ist ungeprüft. */
+  things?: Partial<Record<InteractableKind, (w: World, i: Interactable, raw: Raw, owner: Actor) => void>>;
+  /** Weitere Felder solcher Dinge, die über die Leitung müssen (Zustand und Ort gehen immer mit) */ more?: Partial<Record<InteractableKind, (i: Interactable, was: Pick<Interactable, 'rot' | 'data'>) => Raw | null>>;
+  /** Browser: liest nur. null = hier gibt es nichts mitzunehmen */ give(w: World, a: Actor): Raw | null;
+  /** Server: prüft und trägt ein. Räume, Dinge und Tore stehen schon, Beute und Ort der Figur folgen. Läuft auch ohne Angaben, dann mit `{}`. */ take(w: World, a: Actor, raw: Raw, time: number): void;
+}
+export const CARRIES: readonly Carry[] = [coldCarry, doorCarry, huntCarry, jobCarry, beamCarry, climbCarry, seaCarry, lightCarry, earlyCarry];
 
-export function giveStages(w: World, a: Actor): Raw | undefined {
-  const r = w.state.run, out: Raw = {
-    ...(r.tracks ? { tracks: r.tracks } : null), ...(r.hunted ? { hunted: true } : null), ...(giveHunt(w) ? { hunt: giveHunt(w) } : null),
-    ...(r.jobs?.length ? { jobs: giveJobs(w) } : null), ...(r.beam ? { heat: giveHeat(w, a) } : null), ...(r.climb ? { climb: giveClimb(w) } : null), ...(r.sea ? { sea: giveSea(w) } : null),
-  };
-  return Object.keys(out).length ? out : undefined;
-}
-/** Der Browser ist nicht vertrauenswürdig: Eine Jagd zählt nur, wenn sie am Brett hing. */
-export function takeStages(w: World, a: Actor, raw: Raw, time: number): void {
-  const r = w.state.run;
-  const id = chosenHunt(w), tracks = id ? count(raw.tracks, 2) : 0; if (tracks) r.tracks = tracks;
-  if (id && raw.hunted === true && time > 60) { r.hunted = true; r.tracks ??= 2; r.hunt = { id, step: 'done', read: 2, goal: null }; }
-  if (id && !r.hunted) takeHunt(w, raw.hunt);
-  takeJobs(w, raw.jobs); if (r.beam) takeHeat(w, a, obj(raw.heat), time); if (r.climb) takeClimb(w, obj(raw.climb), time); if (r.sea) takeSea(w, obj(raw.sea), time);
-}
+export function giveStages(w: World, a: Actor): Raw { const out: Raw = {}; for (const c of CARRIES) { const v = c.give(w, a); if (v) out[c.id] = v; } return out; }
+export function takeStages(w: World, a: Actor, raw: Raw, time: number): void { for (const c of CARRIES) { const v = raw[c.id]; c.take(w, a, v && typeof v === 'object' ? (v as Raw) : {}, time); } }
+/** Zusätzliche Felder eines Dings; null, wenn es keine besonderen hat oder nichts abweicht */
+export function moreOf(i: Interactable, was: Pick<Interactable, 'rot' | 'data'>): Raw | null { for (const c of CARRIES) { const f = c.more?.[i.kind]; if (f) return f(i, was); } return null; }
+/** Richtet ein besonderes Ding ein. false = gewöhnliches Ding, um das sich ./handover selbst kümmert */
+export function takeThing(w: World, i: Interactable, raw: Raw, owner: Actor): boolean { for (const c of CARRIES) { const f = c.things?.[i.kind]; if (f) { f(w, i, raw, owner); return true; } } return false; }

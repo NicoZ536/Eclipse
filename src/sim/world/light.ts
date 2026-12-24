@@ -6,6 +6,7 @@
 import type { EffectDef } from '../../contracts/defs';
 import type { Actor, Interactable, Zone } from '../../contracts/sim';
 import type { World } from '../World';
+import type { Carry } from './carry';
 import { dist2 } from '../../core/math';
 import { shapeHits } from '../combat/shapes';
 import { kill } from '../combat/damage';
@@ -54,12 +55,14 @@ function layToRest(w: World, a: Actor) {
   let by: Actor | null = null, bd = Infinity; for (const p of w.players) { const d = dist2(p.x, p.z, a.x, a.z); if (w.isAlive(p) && d < bd) { bd = d; by = p; } }
   rests(w, a); kill(w, a, by);
 }
+/** Helle Plätze wachsen mit dem Stand der Sonne */
+function spread(w: World) { for (const z of w.state.zones) if (isDay(z)) { const i = w.state.interactables.find((o) => o.id === z.mem.cover); if (i) z.shape = shapeOf(i, w.state.run.sun ?? 0); } }
 export function updateLight(w: World, dt: number) {
   const run = w.state.run; run.sun ??= 0;
   if (w.state.tick % 30 === 0) {
     const all = covers(w), open = all.filter((i) => i.state === 1).length, field = all.filter((i) => !i.data.arena); if (!run.bright && field.length && field.every((i) => i.state === 1)) run.bright = true;
     const want = Math.min(1, 0.5 * Math.min(1, run.time / CLIMB) + 0.5 * (all.length ? open / all.length : 0)); // die Sonne sinkt nie wieder
-    if (want > run.sun + 0.01 || (want === 1 && run.sun < 1)) { run.sun = Math.round(want * 100) / 100; for (const z of w.state.zones) if (isDay(z)) { const i = all.find((o) => o.id === z.mem.cover); if (i) z.shape = shapeOf(i, run.sun); } }
+    if (want > run.sun + 0.01 || (want === 1 && run.sun < 1)) { run.sun = Math.round(want * 100) / 100; spread(w); }
   }
   for (const h of w.heroes) { if (!w.isAlive(h)) continue; const lit = isLit(w, h.x, h.z); hold(w, h, lit ? 'daylit' : null); if (lit && h.hp < h.stats.maxHp) h.hp = Math.min(h.stats.maxHp, h.hp + h.stats.maxHp * HEAL * dt); }
   if (w.state.tick % 6) return;
@@ -79,3 +82,17 @@ export const LIGHT_EFFECT: EffectDef = {
 };
 const open = { canUse: (_w: World, i: Interactable) => i.state === 0, use(w: World, i: Interactable) { setCover(w, i, true); w.state.run.opened = (w.state.run.opened ?? 0) + 1; if (!w.mem.lightTold) { w.mem.lightTold = true; for (const p of w.players) w.toast(p.id, 'Hier bleibt es hell. Im Licht heilt ihr, und die Verlorenen werden schwach.', 'info'); } } };
 InteractableHandlers.add('sun_cloth', open); InteractableHandlers.add('sun_shutter', open);
+
+function reopen(w: World, i: Interactable, raw: Record<string, unknown>) { if (raw.s === 1) setCover(w, i, true); }
+/** Umzug: Offene Plätze sind an ihrem Ort geprüft; die Sonne steht höchstens so hoch, wie die Zeit und alle Plätze zusammen hergeben. */
+export const lightCarry: Carry = {
+  id: 'morning', run: ['sun', 'bright', 'opened', 'rested'], mem: ['lit', 'lightTold', 'dimRooms'],
+  things: { sun_cloth: reopen, sun_shutter: reopen },
+  give: (w) => { const r = w.state.run; return isMorning(w) ? { sun: r.sun ?? 0, bright: !!r.bright, opened: r.opened ?? 0, rested: r.rested ?? 0, told: !!w.mem.lightTold } : null; },
+  take(w, _a, raw, time) {
+    if (!isMorning(w)) return; const r = w.state.run, n = (v: unknown, max: number) => (typeof v === 'number' && v > 0 ? Math.min(max, v) : 0), field = covers(w).filter((i) => !i.data.arena), open = covers(w).filter((i) => i.state === 1).length;
+    r.sun = n(raw.sun, 0.5 * Math.min(1, time / CLIMB) + 0.5); spread(w); if (raw.told === true) w.mem.lightTold = true;
+    const opened = Math.max(open, Math.floor(n(raw.opened, open + time / 20))); /* zugehängte zählen beim nächsten Öffnen noch einmal */ if (opened) r.opened = opened; const rested = Math.floor(n(raw.rested, 5 + time)); /* nie mehr als besiegt, siehe ./handover */ if (rested) r.rested = rested;
+    if (raw.bright === true && field.length && opened >= field.length) r.bright = true;
+  },
+};

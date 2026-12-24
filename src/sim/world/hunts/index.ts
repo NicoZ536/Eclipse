@@ -5,12 +5,15 @@
 import type { CaptainId, SoldierId } from '../../../contracts/ids';
 import type { Actor, HuntState, MapRoom } from '../../../contracts/sim';
 import { angleTo, dist } from '../../../core/math';
+import { hash2 } from '../../../core/rng';
 import { CAPTAINS, linkFlag, linksOf, type CaptainDef } from '../../../data/hunts/captains';
 import { HUNT, HUNTS_READY } from '../../../data/stages';
 import { attachPassives } from '../../ai/passives';
 import { partyOf } from '../../party';
 import { InteractableHandlers } from '../../registry';
 import type { World } from '../../World';
+import type { Carry } from '../carry';
+import { whole } from '../events/keep';
 import { dropResource, giveXp, healOrb, offerBoons, spawnChest, story, storyOf } from '../api';
 import { fightIn, fightsOf, inRoom, roomById, startFight, type Fight } from '../encounters';
 import { spotInside } from '../rescue';
@@ -34,12 +37,12 @@ const spare = (r: MapRoom) => (r.type === 'path' || r.type === 'treasure' || r.t
 // ------------------------------------------------------------ Umzug einer Mission auf den Server (world/handover)
 interface Before { trail: number[]; camp: number; hide: number; read: number[] }
 /** Eine begonnene Jagd: wo Spuren, Lager und Versteck liegen und welche Spuren gelesen sind. Auf der Verfolgung zieht niemand um (world/quiet). */
-export function giveHunt(w: World): Before | undefined {
+function giveHunt(w: World): Before | undefined {
   const h = huntOf(w), s = stateOf(w); if (!h || !s || (s.step !== 'tracks' && s.step !== 'camp')) return undefined;
   return { trail: [...h.trail], camp: h.camp, hide: h.hide, read: w.state.interactables.filter((i) => i.kind === 'hunt_track' && i.state !== 0).map((i) => i.data.k as number) };
 }
 /** Der Browser ist nicht vertrauenswürdig: Es gelten nur Räume, die eine Jagd auch sonst belegen dürfte. `begin` stellt sie dann dort wieder auf. */
-export function takeHunt(w: World, raw: unknown): void {
+function takeHunt(w: World, raw: unknown): void {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, id = (v: unknown) => (Number.isInteger(v) ? (v as number) : -1), l = (v: unknown) => (Array.isArray(v) ? v.slice(0, 2).map(id) : []);
   const place = (n: number) => { const r = roomById(w, n); return !!r && (free(r) || spare(r)); }, camp = id(o.camp), hide = id(o.hide), trail = l(o.trail), read = [...new Set(l(o.read))].filter((k) => k === 0 || k === 1);
   if (camp === hide || !place(camp) || !place(hide) || trail.length !== 2 || trail.some((n) => !roomById(w, n))) return; w.mem.huntBefore = { trail, camp, hide, read } satisfies Before;
@@ -60,7 +63,7 @@ function setUp(w: World, def: CaptainDef, b: Before) {
   const id = def.id as CaptainId, camp = roomById(w, b.camp)!, hide = roomById(w, b.hide)!, seen = w.mem.spawned as Record<number, boolean>;
   seen[camp.id] = seen[hide.id] = true; // hier stehen seine Leute, keine Wache des Gebiets
   const h: Hunt = (w.mem.hunt = { def, trail: b.trail, camp: camp.id, hide: hide.id, fight: null, captain: 0, gone: 0, keep: null });
-  h.trail.forEach((roomId, k) => { const r = roomById(w, roomId)!, a = w.rng.range(0, Math.PI * 2), p = spotInside(w, roomId, { x: r.x + Math.sin(a) * r.r * 0.5, z: r.z + Math.cos(a) * r.r * 0.5 }, 0.7, 1.5); w.addInteractable({ kind: 'hunt_track', x: p.x, z: p.z, rot: angleTo(p.x, p.z, camp.x, camp.z), radius: 0.9, state: 0, prompt: 'Spur lesen', hold: 0.6, roomId, data: { captain: id, k } }); });
+  h.trail.forEach((roomId, k) => { const r = roomById(w, roomId)!, a = (hash2(w.state.spec.seed, 0x7ac0 + roomId) / 2 ** 32) * Math.PI * 2 /* nach einem Umzug an derselben Stelle */, p = spotInside(w, roomId, { x: r.x + Math.sin(a) * r.r * 0.5, z: r.z + Math.cos(a) * r.r * 0.5 }, 0.7, 1.5); w.addInteractable({ kind: 'hunt_track', x: p.x, z: p.z, rot: angleTo(p.x, p.z, camp.x, camp.z), radius: 0.9, state: 0, prompt: 'Spur lesen', hold: 0.6, roomId, data: { captain: id, k } }); });
   const edge = angleTo(camp.x, camp.z, camp.x + (camp.x - w.map.spawn.x), camp.z + (camp.z - w.map.spawn.z)), c = spotInside(w, camp.id, { x: camp.x + Math.sin(edge) * (camp.r - 3), z: camp.z + Math.cos(edge) * (camp.r - 3) }, 1.6, 1);
   w.addInteractable({ kind: 'hunt_camp', x: c.x, z: c.z, rot: angleTo(c.x, c.z, camp.x, camp.z), radius: 1.6, state: 0, prompt: '', hold: 0, roomId: camp.id, data: { captain: id } });
   w.state.run.hunt = { id, step: 'tracks', read: 0, goal: null }; aim(w, h); for (const p of w.players) w.toast(p.id, `Jagd: ${def.name}. Sucht die Spuren.`, 'info');
@@ -132,3 +135,12 @@ export function updateHunts(w: World, dt: number) {
   if (s.step === 'chase' && !busy && !fightIn(w, h.hide) && !h.captain && inside(h.hide)) stage(w, h, h.hide, true);
   if ((w.mem.huntAimT = (w.mem.huntAimT ?? 0) - dt) <= 0) { w.mem.huntAimT = 0.5; aim(w, h); }
 }
+/** Umzug der Mission: Eine begonnene Jagd geht an denselben Orten weiter, eine beendete bleibt beendet. Sie zählt nur, wenn sie am Brett hing. */
+export const huntCarry: Carry = {
+  id: 'hunt', run: ['hunt', 'tracks', 'hunted'], mem: ['hunt', 'huntBefore', 'huntReady', 'soldiers'],
+  give: (w) => { const r = w.state.run; return r.hunt || r.tracks || r.hunted ? { tracks: r.tracks ?? 0, done: !!r.hunted, at: giveHunt(w) } : null; },
+  take(w, _a, raw, time) {
+    const r = w.state.run, id = chosenHunt(w); if (!id) return; const tracks = whole(raw.tracks, 2); if (tracks) r.tracks = tracks;
+    if (raw.done === true && time > 60) { r.hunted = true; r.tracks ??= 2; r.hunt = { id, step: 'done', read: 2, goal: null }; } else takeHunt(w, raw.at);
+  },
+};

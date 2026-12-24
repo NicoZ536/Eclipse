@@ -23,6 +23,6 @@ it('beim Umzug auf den Server bleiben offene Plätze hell, Morgen und Gezählte 
   const w = new World({ ...spec('woods', 7), early: true }), a = w.addPlayer(setupFor('guardian', { level: 28 })); for (let i = 0; i < 30; i++) w.step(); w.state.run.discovered = w.map.rooms.map((r) => r.id); const c = covers(w)[0]!, far = covers(w)[1]!; setCover(w, c, true); w.state.run.rested = 3; w.lootOf(a.id).kills = 5;
   const move = (change: (h: Handover) => void = () => {}) => { const raw = JSON.parse(JSON.stringify({ v: 1, ticket: 't', characterId: 'c', rev: 1, openRun: 'r', ...giveHandover(w, a.id) })) as Handover; change(raw); const h = readHandover(raw)!, n = new World({ ...spec('woods', 7), early: true }, w.map), b = n.addPlayer(structuredClone(a.setup!)); takeHandover(n, b, h, { repair: repairItem, known: new Set() }); return { h, n }; };
   const { h, n } = move(); expect(h.spec.early).toBe(true); expect(isLit(n, c.x, c.z)).toBe(true); expect(isLit(n, far.x, far.z)).toBe(false); expect(n.state.run).toMatchObject({ opened: 1, rested: 3 }); for (let i = 0; i < 30; i++) n.step(); expect(n.state.run.early).toMatchObject({ task: w.state.run.early!.task, need: w.state.run.early!.need });
-  expect(move((x) => { x.run.rested = 9999; }).n.state.run.rested).toBeLessThanOrEqual(5);
+  expect(move((x) => { (x.world.mem as any).stages.morning.rested = 9999; }).n.state.run.rested).toBeLessThanOrEqual(5);
 });
 it('die Gruppe liest, wohin es geht', () => { expect(placeText('woods', 'wanderer', 'early')).toBe('Die Verlorenen Wälder, am frühen Morgen'); });

@@ -15,18 +15,16 @@ import type { World } from '../World';
 import { recomputeStats } from '../combat/effects';
 import { areaLevel } from '../loot';
 import { isFree } from '../movement';
-import { giveStages, takeStages } from './carry';
-import { giveCold, isCold, takeCold } from './cold';
-import { covers, isCover, isMorning, setCover } from './light';
 import { Boons } from '../registry';
 import { rewardScale, storyOf } from './api';
 import { isDay } from '../../data/chain';
-import { isleOf } from './gen/sea';
+import { giveStages, moreOf, takeStages, takeThing } from './carry';
 import { fightsOf, roomById, setRoomGates } from './encounters';
 import { type RunEffectId, runEffect } from './effects';
 import { eventDef } from './events/registry';
 import { flag, int, num, oneOf, order, sift } from './events/keep';
 import { giveQuest, resumeQuest } from './quests';
+import { seaDoors, seated } from './sea/handover';
 
 export type HandoverWorld = Pick<Handover, 'spec' | 'run' | 'loot' | 'hero' | 'world'>;
 /** Ein Ding, das vom Kartenstand abweicht: Nummer in der Karte, Zustand, Ort (nur Bewegliches) und Felder, die sein Ereignis freigibt */
@@ -39,7 +37,8 @@ export interface TakeDeps { repair(raw: unknown): ItemInstance | null; known: Re
 const FX_MAX: Record<RunEffectId, number> = { w_might: 0.8, w_swift: 0.5, w_ward: 0.8, w_soul: 0.6, w_vigor: 0.6, w_focus: 0.4, w_haste: 0.4, w_frail: 0.7, w_brittle: 1, w_weary: 0.7, w_dull: 0.6 };
 /** Einmal je Lauf Verbrauchtes und lange Sperren (Zeitpunkte) an der Figur */
 const USED = { bEmber: flag }, LOCKS = ['g_lastStandT', 'lgWatch'];
-const KINDS = ['guard', 'ambush', 'arena'], /** Dinge, die nur unbenutzt oder verbraucht sein können */ SIMPLE = ['chest', 'shrine', 'campfire', 'resource', 'breakable', 'secret_wall', 'sealed_gate', 'lore', 'lever', 'chain_bolt', 'flotsam'];
+const KINDS = ['guard', 'ambush', 'arena'];
+/** Dinge, die nur unbenutzt oder verbraucht sein können */ export const SIMPLE: readonly string[] = ['chest', 'shrine', 'campfire', 'resource', 'breakable', 'secret_wall', 'sealed_gate', 'lore', 'lever', 'chain_bolt', 'flotsam'];
 const round = (v: number) => Math.round(v * 100) / 100;
 const eventsOf = (w: World) => (w.mem.events ??= {}) as Record<string, Record<string, any>>;
 
@@ -51,21 +50,20 @@ export function giveHandover(w: World, playerId: number): HandoverWorld {
   const spent = fightsOf(w).filter((f) => !f.done && !f.lock && !f.waiting.length && f.wave >= f.waves.length && f.ids.filter((id) => w.isAlive(w.actor(id))).length <= 3).map((f) => f.roomId);
   s.interactables.forEach((i, n) => {
     const was = from[n]; if (!was) { if (i.kind === 'chest') things.push({ chest: i.data.tier ?? 1, s: i.state, x: round(i.x), z: round(i.z), room: i.roomId }); return; }
-    const k = eventDef(i.data.event)?.keep, all = sift(eventsOf(w)[`${i.id}:0`], k?.all), own = sift(eventsOf(w)[`${i.id}:${a.id}`], k?.own), d = sift(i.data, k?.data), moved = dist(i.x, i.z, was.x, was.z) > 0.05;
+    const k = eventDef(i.data.event)?.keep, all = sift(eventsOf(w)[`${i.id}:0`], k?.all), own = sift(eventsOf(w)[`${i.id}:${a.id}`], k?.own), d = sift(i.data, k?.data), more = moreOf(i, was), moved = dist(i.x, i.z, was.x, was.z) > 0.05;
     if (all || own) events[n] = { all, own }; if (w.mem.loreRead?.[i.id]?.includes(a.id)) lore.push(n);
     if (i.kind === 'lever' && !i.data.event) { const r = w.mem.runes?.[i.data.group]; if (r) runes[i.data.group] = { order: r.order, fails: r.fails }; }
-    if (i.state !== was.state || moved || d) things.push({ n, s: i.state, ...(moved ? { x: round(i.x), z: round(i.z) } : null), ...(d ? { d } : null) });
+    if (i.state !== was.state || moved || d || more) things.push({ n, s: i.state, ...more, ...(moved ? { x: round(i.x), z: round(i.z) } : null), ...(d ? { d } : null) });
   });
   const l = w.lootOf(a.id), loot: RunPlayerLoot = structuredClone(l); let potions = a.potions; // auch was noch auf dem Boden liegt, kommt mit
   for (const p of s.pickups) if (!p.ownerId || p.ownerId === a.id) { if (p.kind === 'item' && p.item) loot.items.push(structuredClone(p.item)); else if (p.kind === 'resource' && p.resource) loot.resources[p.resource] = (loot.resources[p.resource] ?? 0) + p.amount; else if (p.kind === 'potion') potions += p.amount; }
   const before = (w.mem.storyBefore as Record<number, Set<string>> | undefined)?.[a.id], turns: Record<string, number> = {}; for (const [k, v] of Object.entries((w.mem.talkTurn ?? {}) as Record<string, number>)) if (k.startsWith(`${a.id}:`)) turns[k.slice(k.indexOf(':') + 1)] = v;
   return {
     spec: { regionId: s.spec.regionId, seed: s.spec.seed, difficulty: s.spec.difficulty, ...(s.spec.quest ? { quest: s.spec.quest.id } : null), ...(s.spec.climb?.day ? { day: s.spec.climb.day } : null), ...(s.spec.door ? { door: s.spec.door } : null), ...(s.spec.early ? { early: true as const } : null) }, loot,
-    run: { time: run.time, discovered: [...run.discovered], cleared: [...new Set([...run.cleared, ...spent])], secrets: run.secrets, bossDown: run.bossDown, ...(isMorning(w) ? { opened: run.opened, rested: run.rested } : null), boons: (run.boons[a.id] ?? []).map((b) => ({ id: b.id, rank: b.rank })), ...(run.quest ? { quest: giveQuest(w) } : null) },
+    run: { time: run.time, discovered: [...run.discovered], cleared: [...new Set([...run.cleared, ...spent])], secrets: run.secrets, bossDown: run.bossDown, boons: (run.boons[a.id] ?? []).map((b) => ({ id: b.id, rank: b.rank })), ...(run.quest ? { quest: giveQuest(w) } : null) },
     hero: { x: round(a.x), z: round(a.z), f: round(a.facing), hp: a.hp, energy: a.energy, ult: a.ult, potions },
     world: { things, gates: s.gates.map((g) => g.closed), mem: {
       lastKind: w.mem.lastKind, pity: w.mem.pity?.[a.id], turns, lore, runes, events, mood: [round(s.mood.eclipse), round(s.mood.danger)], story: before ? [...storyOf(w, a.id)].filter((f) => !before.has(f)) : [], stages: giveStages(w, a),
-      ...(isCold(w) ? { cold: giveCold(w, a) } : null), ...(run.doors ? { doors: { clean: run.doorsClean ?? 0, tricked: run.tricked ?? 0 } } : null),
       fx: ((a.mem.runFx ?? []) as { id: string; value: number }[]).map((e) => ({ id: e.id, value: e.value })), used: sift(a.mem, USED), locks: Object.fromEntries(LOCKS.map((k) => [k, a.mem[k]]).filter(([, v]) => typeof v === 'number' && v > s.time)),
     } },
   };
@@ -84,10 +82,8 @@ export function readHandover(raw: unknown): Handover | null {
   return { v: 1, ticket: h.ticket, characterId: h.characterId, rev: h.rev, openRun: h.openRun, spec: { regionId: s.regionId, seed: s.seed, difficulty: s.difficulty, ...(text(s.quest) ? { quest: s.quest } : null), ...(s.regionId === 'skychain' && isDay(s.day) ? { day: s.day } : null), ...takeDoor(s), ...(s.early === true ? { early: true as const } : null) }, run: r as Handover['run'], loot: obj(h.loot) as Handover['loot'], hero: obj(h.hero) as Handover['hero'], world: obj(h.world) as Handover['world'] };
 }
 /** Räume, die von `start` aus durch lauter besuchte Räume zu erreichen sind; Geheimräume zählen über ihren Nachbarn. */
-function walked(w: World, raw: unknown): Set<number> {
-  const claim = new Set(list(raw, 200)), start = w.map.rooms.find((r) => r.type === 'start')!, seen = new Set([start.id]), open = [start.id];
-  // Auf jede Insel führt das Boot, nur Runas Wacht liegt im Nebel, bis zwei Feuer brennen
-  if (w.map.sea) { const fires = w.map.rooms.filter((r) => r.tags.includes('key') && claim.has(r.id)).length; for (const r of w.map.rooms) if (claim.has(r.id) && !seen.has(r.id) && r.type !== 'boss' && r.type !== 'secret' && (isleOf(r) !== 'watch' || fires > 1)) { seen.add(r.id); open.push(r.id); } }
+function walked(w: World, raw: unknown, cleared: unknown): Set<number> {
+  const claim = new Set(list(raw, 200)), start = w.map.rooms.find((r) => r.type === 'start')!, seen = new Set([start.id, ...seaDoors(w, list(cleared, 200)).filter((id) => claim.has(id)) /* auf die Inseln führt das Boot */]), open = [...seen];
   for (let k = 0; k < open.length; k++) for (const n of w.map.rooms) if (!seen.has(n.id) && claim.has(n.id) && (n.links.includes(open[k]!) || roomById(w, open[k]!)!.links.includes(n.id))) { seen.add(n.id); open.push(n.id); }
   return seen;
 }
@@ -116,7 +112,7 @@ export function takeHandover(w: World, a: Actor, h: Handover, o: TakeDeps): void
   // Beide Uhren gehen im Alleinlauf gleich; damit gelten Fristen (Schwüre, Sperren) unverändert weiter. Der Zufall darf nicht noch einmal von vorn beginnen.
   s.time = run.time = time; w.rng = new Rng(hash2(s.spec.seed, 0x51ab ^ Math.round(time * 60))); w.mem.arrived = true;
   // Wachen laufen heraus: Ein Raum kann vom Nachbarn aus geräumt sein, ohne dass ihn jemand betrat.
-  const seen = walked(w, raw.discovered), cleared = new Set(list(raw.cleared, 200).filter((id) => { const r = roomById(w, id); return !!r && r.type !== 'boss' && (seen.has(id) || r.links.some((n) => seen.has(n))); })), quick = Math.floor(3 + time / 4);
+  const seen = walked(w, raw.discovered, raw.cleared), cleared = new Set(list(raw.cleared, 200).filter((id) => { const r = roomById(w, id); return !!r && r.type !== 'boss' && (seen.has(id) || r.links.some((n) => seen.has(n))); })), quick = Math.floor(3 + time / 4);
   run.discovered = [...seen]; run.cleared = [...cleared].slice(0, quick) as number[]; for (const id of run.cleared) w.mem.spawned[id] = true;
   // ---- Dinge
   const group = (g: unknown, kind: Interactable['kind']) => s.interactables.filter((i) => i.kind === kind && i.data.group === g), used = new Map<number, Thing>(), chests: Chest[] = [];
@@ -125,10 +121,8 @@ export function takeHandover(w: World, a: Actor, h: Handover, o: TakeDeps): void
   s.interactables.forEach((i, n) => {
     const def = eventDef(i.data.event), k = def?.keep, t = used.get(n), e = obj(events[n]), all = sift(e.all, k?.all) ?? {}, own = sift(e.own, k?.own); if (!t && !Object.keys(all).length && !own) return;
     Object.assign(i.data, sift(t?.d, k?.data)); if (Object.keys(all).length) memos[`${i.id}:0`] = all; if (own) memos[`${i.id}:${a.id}`] = own; if (!t) return;
-    if (i.kind === 'firebowl') { if (t.s === 1 && reached(w, seen, i.x, i.z)) { i.state = 1; i.prompt = ''; } return; } // brennt weiter
-    if (i.kind === 'ice_door') { if (t.s === 2 && !i.data.exit && !i.data.shut && reached(w, seen, i.x, i.z)) { const m = obj(mem.doors); i.state = 2; i.prompt = ''; run.doors = [i.data.door]; if (m.clean === 1) run.doorsClean = 1; const n = int(0, 60)(m.tricked) as number | undefined; if (n) run.tricked = n; } return; } // schon befreit
-    if (isCover(i)) { if (t.s === 1 && reached(w, seen, i.x, i.z)) setCover(w, i, true); return; }
-    if (!def) { if (t.s === 2 && SIMPLE.includes(i.kind)) i.state = 2; return; } if (t.s === 2) { i.state = 2; return; }
+    if (!def && reached(w, seen, i.x, i.z) && takeThing(w, i, t as unknown as Raw, a)) return;
+    if (!def) { if (t.s === 2 && SIMPLE.includes(i.kind)) i.state = 2; return; } if (t.s === 2) { i.state = 2; if (k?.secret) run.secrets++; return; }
     if (t.s !== 1 || !k?.live) return; if (onMap(w, t) && isFree(w, t.x, t.z, 0.2) && reached(w, seen, t.x, t.z)) { i.x = t.x; i.z = t.z; }
     i.state = 1; memos[`${i.id}:0`] = all; if (!k.live(w, i, all, a)) { i.state = 0; i.x = w.map.interactables[n]!.x; i.z = w.map.interactables[n]!.z; delete i.data.round; }
   });
@@ -143,8 +137,9 @@ export function takeHandover(w: World, a: Actor, h: Handover, o: TakeDeps): void
   }
   for (const i of s.interactables) if (i.kind === 'chest' && i.data.sealed) i.state = 0;
   const keys = w.map.rooms.filter((r) => r.tags.includes('key')); w.mem.keysLeft = keys.filter((r) => !run.cleared.includes(r.id)).length; if (keys.length && w.mem.keysLeft <= 0) { const b = w.map.rooms.find((r) => r.type === 'boss'); if (b) setRoomGates(w, b.id, false); }
-  // Truhen aus Kämpfen: höchstens eine je geräumtem Raum, nie die eines Bosses
-  const had = new Set<number>(); for (const c of chests) { const r = roomById(w, c.room); if (!r || had.has(r.id) || !(run.cleared.includes(r.id) || restChest(w, r.id, c.chest)) || !onMap(w, c) || dist(c.x, c.z, r.x, r.z) > r.r + 2 || c.chest < 1 || (c.chest > 3 && !restChest(w, r.id, c.chest))) continue; had.add(r.id); const p = isFree(w, c.x, c.z, 0.3) ? c : w.freeSpot(c.x, c.z, 0.8, r); w.addInteractable({ kind: 'chest', x: p.x, z: p.z, rot: 0, radius: 0.8, state: c.s === 2 ? 2 : 0, prompt: 'Truhe öffnen', hold: 0.6, roomId: r.id, data: { tier: c.chest } }); }
+  takeStages(w, a, obj(mem.stages), time);
+  // Truhen aus Kämpfen: höchstens eine je geräumtem Raum, nie die eines Bosses; neben dem dritten Signalfeuer steht noch eine
+  const had = new Set<number>(), extra = new Set<number>(run.sea && run.sea.lit.length > 2 ? keys.map((r) => r.id) : []); for (const c of chests) { const r = roomById(w, c.room); if (!r || (had.has(r.id) && !extra.delete(r.id)) || !(run.cleared.includes(r.id) || restChest(w, r.id, c.chest)) || !onMap(w, c) || dist(c.x, c.z, r.x, r.z) > r.r + 2 || c.chest < 1 || (c.chest > 3 && !restChest(w, r.id, c.chest))) continue; had.add(r.id); const p = isFree(w, c.x, c.z, 0.3) ? c : w.freeSpot(c.x, c.z, 0.8, r); w.addInteractable({ kind: 'chest', x: p.x, z: p.z, rot: 0, radius: 0.8, state: c.s === 2 ? 2 : 0, prompt: 'Truhe öffnen', hold: 0.6, roomId: r.id, data: { tier: c.chest } }); }
   // ---- Merker der Regie
   w.mem.lastKind = oneOf(KINDS)(mem.lastKind); const [ecl, dan] = list(mem.mood, 2); s.mood.eclipse = amount(ecl, 1); s.mood.danger = amount(dan, 1);
   const pity = int(0, 200)(mem.pity); if (pity !== undefined) (w.mem.pity ??= {})[a.id] = pity; for (const [k, v] of Object.entries(obj(mem.turns)).slice(0, 60)) if (text(k) && int(0, 1e6)(v) !== undefined) (w.mem.talkTurn ??= {})[`${a.id}:${k}`] = v;
@@ -154,13 +149,10 @@ export function takeHandover(w: World, a: Actor, h: Handover, o: TakeDeps): void
   let left = caps.boons; const boons = new Map<string, number>(); for (const b of list(raw.boons, 100)) { const d = Boons.find(String(b?.id)); if (!d || boons.has(d.id) || (d.classId && d.classId !== a.setup?.classId) || !Number.isInteger(b.rank) || b.rank < 1) continue; const rank = Math.min(b.rank, d.maxRank, left); if (rank > 0) { boons.set(d.id, rank); left -= rank; } }
   run.boons[a.id] = [...boons].map(([id, rank]) => ({ id, rank })); recomputeStats(w, a);
   const sum: Partial<Record<RunEffectId, number>> = {}; for (const e of list(mem.fx, 60)) { const id = e?.id as RunEffectId; if (!Object.hasOwn(FX_MAX, String(id)) || typeof e.value !== 'number' || !(e.value > 0)) continue; const v = Math.min(e.value, FX_MAX[id] - (sum[id] ?? 0)); if (v > 1e-9) { sum[id] = (sum[id] ?? 0) + v; runEffect(w, a, id, v); } }
-  Object.assign(a.mem, sift(mem.used, USED)); const locks = obj(mem.locks); for (const k of LOCKS) if (num(0, time + 600)(locks[k]) !== undefined) a.mem[k] = locks[k];
+  a.mem.fed = true; /* gegessen wurde beim Aufbruch, die Wirkung steckt in `fx` */ Object.assign(a.mem, sift(mem.used, USED)); const locks = obj(mem.locks); for (const k of LOCKS) if (num(0, time + 600)(locks[k]) !== undefined) a.mem[k] = locks[k];
   const p = h.hero as Raw, there = onMap(w, p) && isFree(w, p.x, p.z, a.radius) && reached(w, seen, p.x, p.z), room = w.map.rooms.find((r) => r.type === 'start')!, at = there ? p : w.freeSpot(room.x, room.z, a.radius);
-  a.x = a.px = at.x; a.z = a.pz = at.z; if (num(-10, 10)(p.f) !== undefined) a.facing = a.pf = p.f; a.hp = Math.max(1, amount(p.hp, a.stats.maxHp)); a.energy = amount(p.energy, a.stats.maxEnergy); a.ult = amount(p.ult, 100); a.potions = Math.round(amount(p.potions, (a.setup?.potions ?? 3) + caps.potions));
-  takeStages(w, a, obj(mem.stages), time);
-  if (isCold(w)) takeCold(w, a, obj(mem.cold), time);
+  if (!seated(w, a)) { a.x = a.px = at.x; a.z = a.pz = at.z; } if (num(-10, 10)(p.f) !== undefined) a.facing = a.pf = p.f; a.hp = Math.max(1, amount(p.hp, a.stats.maxHp)); a.energy = amount(p.energy, a.stats.maxEnergy); a.ult = amount(p.ult, 100); a.potions = Math.round(amount(p.potions, (a.setup?.potions ?? 3) + caps.potions));
   if (run.quest) { const q = obj(raw.quest); resumeQuest(w, a, list(q.done, 9), int(0, 999)(q.note) as number | undefined, (id) => seen.has(id), list(q.moved, 9).filter((o) => Number.isInteger(o?.n) && onMap(w, o) && isFree(w, o.x, o.z, 0.2) && reached(w, seen, o.x, o.z)).map((o) => ({ n: o.n, x: o.x, z: o.z }))); }
-  // Licht: Offene Plätze sind geprüft, die Sonne steht höchstens so hoch, wie Zeit und Plätze hergeben; geruht haben höchstens so viele, wie gefallen sein können.
-  if (isMorning(w)) { run.opened = covers(w).filter((i) => i.state === 1).length; run.rested = Math.round(amount(raw.rested, Math.min(caps.kills, run.loot[a.id]!.kills))); }
+  if (run.rested) run.rested = Math.min(run.rested, run.loot[a.id]!.kills);
   w.mem.goalT = 0;
 }

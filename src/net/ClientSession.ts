@@ -7,6 +7,7 @@ import { World } from '../sim/World';
 import { dodgeOf, playAnim, setAction } from '../sim/combat/actions';
 import { Abilities } from '../sim/registry';
 import { clamp, lerp, lerpAngle, hypot } from '../core/math';
+import { rideAlong } from '../sim/world/sea/boat';
 import type { Transport } from './transport';
 import type { RoomClientMsg } from '../contracts/net';
 import { Writer, encodeInputs, type HostMsg } from './protocol';
@@ -90,7 +91,7 @@ export class ClientSession implements GameSession {
     this.syncCooldowns(); this.interpolate(); tickDerived(s, dt, this.localId); this.syncPrediction();
     this.acc = Math.min(this.acc + dt, 0.12);
     while (this.acc >= TICK) { this.acc -= TICK; this.predict(input); }
-    this.alpha = this.acc / TICK; const k = Math.exp(-12 * dt); this.offX *= k; this.offZ *= k; this.publish();
+    this.alpha = this.acc / TICK; const k = Math.exp(-12 * dt); this.offX *= k; this.offZ *= k; this.publish(); this.ride();
   }
   private predict(input: PlayerInput) {
     const m = this.me, go = clamp(1 - (this.silence - FADE) / 0.2, 0, 1), i = { ...input, mx: input.mx * go, mz: input.mz * go, seq: ++this.seq }; this.pred.inputs.set(m.id, i); const before = m.action, cds = { ...m.cooldowns };
@@ -172,6 +173,11 @@ export class ClientSession implements GameSession {
     const p = l[0]!, n = l[1] ?? p, k = n === p ? 0 : clamp((s.time - p.time) / (n.time - p.time), 0, 1.25); s.run.time = lerp(p.runTime, n.runTime, k); s.run.endT = s.run.phase === 'victory' || s.run.phase === 'failed' ? n.endT : 0;
     for (const a of s.actors) { if (a.id === this.localId) { const q = l[l.length - 1]!.actors.get(a.id); if (q) applyBars(a, q); continue; } const x = p.actors.get(a.id), y = n.actors.get(a.id); if (x || y) applyFast(a, x ?? y!, y ?? x!, k, lerpAngle); }
     for (const o of s.projectiles) { const y = n.projectiles.get(o.id) ?? p.projectiles.get(o.id); if (!y) continue; const d = (s.time - (n.projectiles.has(o.id) ? n.time : p.time)) * y.speed; o.x = o.px = y.x + Math.sin(y.dir) * d; o.z = o.pz = y.z + Math.cos(y.dir) * d; o.dir = y.dir; o.speed = y.speed; o.y = y.y; o.mem.hidden = false; }
+  }
+  /** Im Boot gibt es nichts vorherzusagen: Alle sitzen darin, und es folgt den geglätteten Schnappschüssen. */
+  private ride() {
+    const s = this.state, b = s.run.sea && s.interactables.find((i) => i.kind === 'boat'), a = this.self(), l = this.snaps, x = l[0]?.actors.get(this.localId), y = l[1]?.actors.get(this.localId) ?? x; if (!b || !a || !x || !y) return;
+    const k = l[1] ? clamp((s.time - l[0]!.time) / (l[1].time - l[0]!.time), 0, 1.25) : 0, m = hypot(y.x - x.x, y.z - x.z) > 4 ? (k < 0.5 ? 0 : 1) : k, at = { x: lerp(x.x, y.x, m), z: lerp(x.z, y.z, m), f: lerpAngle(x.f, y.f, m) }; if (rideAlong(s.actors, b, a, at)) this.snapTo(a.x, a.z, a.facing);
   }
   /** Schreibt die Vorhersage in den sichtbaren Zustand. */
   private publish() {

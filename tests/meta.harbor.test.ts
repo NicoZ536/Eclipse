@@ -29,7 +29,10 @@ describe('Hafen', () => {
     applyRunResult(p, c, runState(), loot(), true); expect(harborView(p).meal).toBeNull();
   });
   it('im Lauf fährt das ausgebaute Boot', () => { const r = rich(); for (let i = 0; i < 3; i++) upgradeBoat()(r.p, r.c); expect(embark(r).boat.data.level).toBe(3); expect(embark(rich()).boat.data.level ?? 0).toBe(0); });
-  it('jede Mahlzeit wirkt beim Helden', () => { const bare = JSON.stringify(embark(rich()).a.stats); for (const m of MEALS) { const r = rich(); orderMeal(m.id)(r.p, r.c); const { a, w } = embark(r); expect(JSON.stringify(a.stats) !== bare || a.statuses.length > 0 || a.potions !== embark(rich()).a.potions || !!w.mem.seaTough, m.id).toBe(true); } });
+  it('jede Mahlzeit wirkt beim Helden, auch in alten Gebieten, und nur einmal', () => {
+    for (const region of ['mistsea', 'woods'] as const) { const go = (meal?: string) => { const r = rich(); if (meal) expect(orderMeal(meal)(r.p, r.c).ok).toBe(true); const s = spec(region, 7), w = new World(s, generateLevel(s)), a = w.addPlayer(buildSetup(r.p, r.c)); run(w, 3); return a; }, bare = go();
+      expect(go('soup').stats.maxHp / bare.stats.maxHp, region).toBeCloseTo(1.08, 2); expect(go('herring').stats.power / bare.stats.power, region).toBeCloseTo(1.06, 2); expect(go('bread').potions, region).toBe(bare.potions + 2); }
+  });
 });
 describe('Spielstände', () => {
   it('ein alter Stand ohne Nebelmeer lädt unverändert und kennt null Bernstein', () => {

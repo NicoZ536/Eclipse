@@ -49,7 +49,7 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
     hurt: { tone: 'surprised', text: 'Du hast kaum noch Leben! Dafür trägst du doch Tränke bei dir!' },
     shard: { tone: 'triumph', text: 'Der Splitter gehört uns! Bringen wir ihn zu Reesa, sie weiß, wohin wir als Nächstes müssen.' },
     won: { frostcrown: { tone: 'think', text: 'In Linns Laterne brennt hundert Jahre altes Feuer! Die müssen wir Ysolde im Archiv zeigen.' }, lightsands: { tone: 'think', text: 'Echtes Sonnenlicht, hundert Jahre alt! Den Funken muss Reesa sehen. Ysolde natürlich auch.' }, morningland: { tone: 'think', text: 'Albrecht hat zugegeben, was er getan hat. Darum kann er jetzt in der Sonne sitzen. Erzählen wir Reesa davon.' } },
-    sea: { tone: 'think', text: UNDERCITY_READY ? 'Ein Schlüssel mit dem Wappen von Valtheris! Ich weiß auch schon, wen ich danach frage.' : 'Hundert Jahre lang hat sie ein Versprechen gehalten. Das muss unbedingt jemand aufschreiben.' },
+    sea: { tone: 'think', text: UNDERCITY_READY ? 'Ein Schlüssel mit dem Wappen von Valtheris! Danach frage ich Reesa, sobald wir zurück sind.' : 'Hundert Jahre lang hat sie ein Versprechen gehalten. Das muss unbedingt jemand aufschreiben.' },
   },
   c_hunter: {
     arrival: {
