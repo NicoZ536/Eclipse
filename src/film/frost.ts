@@ -11,7 +11,7 @@ import type { Script } from './script';
 const OPEN: Script = {
   id: 'f_open', cuts: cutList([['s8', 1, 'court', 6.2], ['p1', 2, 'pass', 6.2], ['p2', 3, 'pass', 4.8], ['p3', 4, 'pass', 6]]), dur: 23.7, hold: 22, handover: 23.2, bars: 0.4, soft: 1.1, voice: [],
   captions: [
-    { from: 0.9, to: 3.5, text: 'Überall im Land taut der Schnee.' }, { from: 3.55, to: 6, text: 'Nur oben am Pass schneit es weiter.' },
+    { from: 0.9, to: 3.5, text: 'Überall im Land wird es warm.' }, { from: 3.55, to: 6, text: 'Nur oben am Pass schneit es weiter.' },
     { from: 6.9, to: 9.6, text: 'Dort steht die Frostkrone.' }, { from: 9.65, to: 12.2, text: 'Sie ist die Winterburg von Karhaz.' },
     { from: 13, to: 16.9, text: 'Jemand löscht dort jedes Feuer.' }, { from: 17.8, to: 20.1, text: 'Es ist Edda, Linns Amme.' }, { from: 20.15, to: 22.9, text: 'Sie glaubt, dass Linn noch immer friert.' },
   ],

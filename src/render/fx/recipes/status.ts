@@ -1,3 +1,4 @@
+import { hearing } from './under';
 import type { StatusId } from '../../../contracts/ids';
 import type { GameSession } from '../../../contracts/app';
 import type { Actor } from '../../../contracts/sim';
@@ -5,6 +6,7 @@ import { hasStatus } from '../../figures/status';
 import { ELEM, MATTER, TINT } from '../palette';
 import { breath, DEEP, ICE, ICE_LO, powder, vapour } from './frost';
 import { SPR } from '../types';
+import { heatAura, sunlit } from './light';
 import { chips, dust, motes, scatter, ward } from './elements';
 import { chest, rnd, tall, TAU, type Stage } from './util';
 
@@ -54,7 +56,7 @@ export function onStatus(st: Stage, a: Actor, id: StatusId, on: boolean) {
   START[id]?.(st, a, y, s);
 }
 /** Zeichen über dem Kopf nach Wichtigkeit */
-const SIGN: Partial<Record<StatusId, number>> = { stun: 9, mark: 8, silence: 7, vulnerable: 6, breathless: 5.5, curse: 5, weaken: 4, chill: 3, slow: 2, wet: 1 };
+const SIGN: Partial<Record<StatusId, number>> = { stun: 9, mark: 8, silence: 7, vulnerable: 6, breathless: 5.5, dazzled: 5.2, curse: 5, weaken: 4, chill: 3, slow: 2, wet: 1 };
 /** Dauerhafte Status: seltene, versetzte Aufflackerer je Akteur statt Dauerregen */
 export function createStatusAura(st: Stage) {
   let acc = 0, beat = 0; const k = st.k, f = k.ctx.u.uFocus.value;
@@ -71,6 +73,7 @@ export function createStatusAura(st: Stage) {
         const n = Math.min(5, stacks); if (due(a, [40, 32, 25, 15, 11][n - 1]!, 0)) breath(st, a, n > 3 ? 1.5 : 1); if (due(a, n > 3 ? 9 : 16, 5)) for (let i = 0; i < Math.ceil(n / 2); i++) { const q = rnd(0, TAU), d = rnd(0.35, 0.5 + 0.09 * n) * s; k.decal({ sprite: SPR.star, x: x + Math.sin(q) * d, z: z + Math.cos(q) * d, r: rnd(0.16, 0.24 + 0.03 * n), color: '#7fa6da', life: 1.8, alpha: 0.75, from: 0.4 }); }
         if (n < 4) break; if (due(a, 14 - n, 2)) { const q = rnd(0, TAU); k.rise({ shape: 'crystal', n: 2, x: x + Math.sin(q) * 0.55 * s, z: z + Math.cos(q) * 0.55 * s, r: 0.16, lean: [0.1, 0.4], time: 0.25, life: [1, 1.5], size: [0.2, 0.34 + 0.06 * (n - 4)], width: 0.24, color: ICE, lo: ICE_LO }); } if (due(a, 8, 6)) { k.debris({ shape: 'crystal', n: 1, x, y: y * 1.3, z, r: R, rim: true, speed: 0.4, up: [0, 0.5], gravity: 7, life: 0.7, size: [0.05, 0.09], color: ICE, lo: ICE_LO }); if (n > 4) powder(k, x, z, 0.4, 1, 0.45, { speed: 0.5 }); } break; }
       case 'warm': if (due(a, 7, 3)) k.decal({ sprite: SPR.glow, x, z, r: 1.15 * s, color: '#ffa63c', life: 1.5, alpha: 0.34, from: 0.9 }); if (due(a, 13, 1)) k.emit({ keep: true, sprite: SPR.streak, n: 1, x, y: 0.2, z, r: R * 1.3, rim: true, up: [0.6, 1.2], life: [0.6, 0.9], size: [0.07, 0.12], stretch: 1.1, color: '#ffd36a', color2: '#ff8a2a', hdr: 1.9 }); break;
+      case 'loud': if (st.local(a.id) && beat % 4 === 0) hearing(st, a, stacks); break;
       case 'breathless': if (due(a, 6, 2)) { const m = st.socket(a, 'head'); k.emit({ keep: true, sprite: SPR.smoke, n: 2, x: m.x + Math.sin(a.facing) * 0.25, y: m.y, z: m.z + Math.cos(a.facing) * 0.25, r: 0.08, dir: a.facing, spread: 0.5, speed: [0.3, 1], up: [0.2, 0.7], drag: 1.6, life: [0.4, 0.7], size: [0.16, 0.3], grow: 1.9, color: '#6a6472', color2: '#262230', alpha: 0.9 }); } break; // Husten
       case 'freeze': if (due(a, 5, 0)) k.emit({ keep: true, sprite: SPR.star, n: 1, x, y: y * rnd(0.5, 1.5), z, r: R, life: 0.3, size: 0.55, grow: 0.4, color: '#e8faff', hdr: 2.3 }); break;
       case 'shock': if (due(a, 3, 2)) { const g = rnd(0, 6.28), h = g + rnd(1.5, 3), q = R * 1.3; k.beam(x + Math.sin(g) * q, y * rnd(0.4, 1.5), z + Math.cos(g) * q, x + Math.sin(h) * q, y * rnd(0.4, 1.5), z + Math.cos(h) * q, ELEM.lightning.main, 0.065, 0.16, 0.35); } break;
@@ -102,18 +105,19 @@ export function createStatusAura(st: Stage) {
     if (top === 'breathless') { const pu = (t * 1.1) % 1; put(SPR.splat, x, y + 0.42, z, 1.05 * s, TINT.ink, 1, 0, 0.75); put(SPR.smoke, x, y + 0.42, z, (0.92 - 0.2 * pu) * s, '#b9b2c2', 1, 0.3); put(SPR.streak, x, y + 0.42, z, 0.85 * s, '#ff9a5a', 1.5, 0.785); return; } // durchgestrichene Wolke: keine Luft
     if (top === 'curse') { put(SPR.splat, x, y + 0.12 + bob, z, 0.62 * s, TINT.ink, 1, 0, 0.85); put(SPR.flame, x, y + 0.16 + bob, z, (0.5 + 0.05 * Math.sin(t * 9)) * s, '#b45cff', 1.7); return; } // dunkle Flamme
     if (top === 'weaken') { put(SPR.shard, x - 0.08 * s, y + 0.2 + bob, z + 0.08 * s, 0.34 * s, '#b9b2d4', 1.1, 0.5); put(SPR.shard, x + 0.1 * s, y - 0.02 - bob, z - 0.1 * s, 0.3 * s, '#7a6aa0', 1.1, 2.3); return; } // zerbrochene Klinge
+    if (top === 'dazzled') { const pu = 0.9 + 0.14 * Math.sin(t * 8); put(SPR.star, x, y + 0.2 + bob, z, 0.62 * s * pu, '#ffe9b0', 1.8, t * 0.6); put(SPR.star, x, y + 0.2 + bob, z, 0.34 * s, '#ffffff', 2, -t * 0.9); return; } // blendender Stern
     if (top === 'vulnerable') { put(SPR.shard, x - 0.12 * s, y + bob, z, 0.36 * s, '#ffd070', 1.3, 0.35); put(SPR.shard, x + 0.13 * s, y - 0.06 + bob, z, 0.32 * s, '#ffd070', 1.3, -0.5); }
   };
-  /** Ab Stufe 4 ein feiner, atmender Eisrand am Bild des eigenen Helden, über die vorhandene Randtönung; kurze Blitze gehen vor */
-  const frostEdge = (s: GameSession) => { const me = st.actor(s.localId); if (!me || me.dead || st.time < st.flashed) return; let n = 0; for (let i = 0; i < me.statuses.length; i++) if (me.statuses[i]!.id === 'cold') n = me.statuses[i]!.stacks; if (n > 3) k.ctx.flash('#8fc8ff', (n > 4 ? 0.34 : 0.19) * (0.82 + 0.18 * Math.sin(st.time * 1.7)), 0.12); };
+  /** Ab Stufe 4 ein feiner, atmender Eisrand (bei Hitze ein heller Lichtrand) am Bild des eigenen Helden, über die vorhandene Randtönung; kurze Blitze gehen vor */
+  const frostEdge = (s: GameSession) => { const me = st.actor(s.localId); if (!me || me.dead || st.time < st.flashed) return; let n = 0, hot = 0; for (let i = 0; i < me.statuses.length; i++) if (me.statuses[i]!.id === 'cold') n = me.statuses[i]!.stacks; else if (me.statuses[i]!.id === 'heat') hot = me.statuses[i]!.stacks; if (hot > 3) k.ctx.flash('#ffd890', (hot > 4 ? 0.32 : 0.16) * (0.85 + 0.15 * Math.sin(st.time * 3)), 0.12); if (n > 3) k.ctx.flash('#8fc8ff', (n > 4 ? 0.34 : 0.19) * (0.82 + 0.18 * Math.sin(st.time * 1.7)), 0.12); };
   return {
     update(dt: number, s: GameSession) {
-      const actors = s.state.actors; let step = false; frostEdge(s); acc += dt; if (acc >= 0.1) { acc = Math.min(acc - 0.1, 0.1); beat = (beat + 1) % 5040; step = true; }
+      const actors = s.state.actors; let step = false; frostEdge(s); sunlit(st, s, f.x, f.z); acc += dt; if (acc >= 0.1) { acc = Math.min(acc - 0.1, 0.1); beat = (beat + 1) % 5040; step = true; }
       for (const a of actors) {
         if (a.dead || !a.statuses.length || Math.abs(a.x - f.x) > 24 || Math.abs(a.z - f.z) > 24) continue;
         sign(a, s.alpha); for (const q of a.statuses) {
           if (q.id === 'soulbind' && q.linkId && (a.id < q.linkId || !bound(st.actor(q.linkId)))) { const b = st.actor(q.linkId); if (b && !b.dead) { k.link(a.x, chest(a), a.z, b.x, chest(b), b.z, ELEM.spirit.main, 0.1, (a.id % 10) / 10); if (step && due(a, 4, 0)) { const t = Math.random(); k.emit({ sprite: SPR.glow, n: 1, x: a.x + (b.x - a.x) * t, y: 1.1, z: a.z + (b.z - a.z) * t, up: [0.4, 0.9], life: 0.5, size: 0.2, grow: 0.3, color: ELEM.spirit.main, hdr: 2.2 }); } } }
-          if (step) aura(a, q.id, q.stacks);
+          if (step) q.id === 'heat' ? heatAura(st, a, q.stacks, beat) : aura(a, q.id, q.stacks);
         }
       }
     },

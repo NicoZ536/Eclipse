@@ -1,4 +1,5 @@
 /** Begegnungen: Zusammenstellung nach Rollen und Budget, Wellen, Hinterhalte, Arenasperre. */
+import { withEarlyFoes } from './early';
 import { SOLDIER_IDS, type EliteModId, type EnemyId } from '../../contracts/ids';
 import type { Actor, MapRoom } from '../../contracts/sim';
 import type { EnemyDef } from '../../contracts/defs';
@@ -6,6 +7,7 @@ import type { World } from '../World';
 import { dist } from '../../core/math';
 import { solidAt } from '../movement';
 import { isInside, moveTo, spotInside } from './rescue';
+import { isStill } from './noise';
 import { EliteMods, Enemies, Regions } from '../registry';
 import { foeRoom, isGroup, leadPlayer, livingFoes, partyOf, partyScale } from '../party';
 
@@ -53,7 +55,7 @@ function marching(w: World, budget: number, depth: number): boolean {
 const SURPLUS = 6;
 export function compose(w: World, budget: number, depth: number, eliteCount = 0): Spawn[] {
   eliteCount += w.mem.extraElites ?? 0; // Auftrag vom Jagdbrett
-  const squad = marching(w, budget, depth), pool = (squad ? SOLDIER_IDS.map((id) => ({ id: id as EnemyId, w: 1 })) : Regions.get(w.state.spec.regionId).enemies).map((e) => ({ w: e.w, v: Enemies.get(e.id) })), byRole = (r: Role) => pool.filter((e) => e.v.role === r);
+  const squad = marching(w, budget, depth), pool = (squad ? SOLDIER_IDS.map((id) => ({ id: id as EnemyId, w: 1 })) : w.state.spec.early ? withEarlyFoes(Regions.get(w.state.spec.regionId).enemies) : Regions.get(w.state.spec.regionId).enemies).map((e) => ({ w: e.w, v: Enemies.get(e.id) })), byRole = (r: Role) => pool.filter((e) => e.v.role === r);
   const fits = (squad ? SQUADS : RECIPES).filter((r) => depth >= r.min && byRole(r.lead[0]!).some((e) => e.v.cost <= budget * 0.6)), recipe = fits.length ? w.rng.weighted(fits.map((v) => ({ w: v.w, v }))) : null;
   const out: Spawn[] = [], most = partyOf(w).maxWave; let left = budget;
   const buy = (role: Role | null) => {
@@ -162,7 +164,7 @@ export function updateFights(w: World, dt: number) {
   const all = [...fightsOf(w)]; if (all.some((f) => f.waiting.length)) for (const on of [true, false]) for (const f of all) if (!f.done && f.active === on) admit(w, f);
   for (const f of all) {
     if (f.done) continue; const room = roomById(w, f.roomId)!, alive = living(w, f); f.t += dt;
-    if (!f.active && (alive.some((a) => a.mem.alert || a.hp < a.stats.maxHp) || w.players.some((p) => inRoom(room, p, -2)))) { f.active = true; for (const a of alive) a.mem.alert = true; }
+    if (!f.active && (alive.some((a) => a.mem.alert || a.hp < a.stats.maxHp) || (!isStill(w) && w.players.some((p) => inRoom(room, p, -2))))) { f.active = true; for (const a of alive) a.mem.alert = true; }
     if (f.lock && f.active && !f.locked && w.players.some((p) => w.isAlive(p) && inRoom(room, p, -2.5))) { f.locked = true; lockRoom(w, f.roomId); for (const a of alive) if (!isInside(w, room.id, a)) callIn(w, room, a); }
     if (!f.active) continue;
     // Hinter verschlossenen Toren zählt nur, wer drinnen ist: Ausgesperrte kommen herein, Gegner wie Helden.

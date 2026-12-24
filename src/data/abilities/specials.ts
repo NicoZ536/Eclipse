@@ -4,10 +4,18 @@ import type { Actor, Zone } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { Abilities, reg } from '../../sim/registry';
 import { inside } from '../../sim/combat/zones';
+import { stagger } from '../../sim/combat/damage';
+import { dazzle } from '../../sim/world/beam';
 import { alliesNear, burst, callSpirit, field, grantShield } from '../../sim/combat/kit';
 import type { AbilityPart } from './build';
 import { ability, st } from './build';
 
+/** Lichtbahn des Handspiegels: Länge, Breite, Dauer */ export const MIRROR = { l: 12, w: 2, life: 4 } as const;
+/** Die Bahn geht dahin, wohin der Träger blickt. Gewöhnliche Gegner blendet jedes Licht von selbst (sim/world/beam), Große erst dieses; Verlorene bis Eliten taumeln einmal. */
+function shine(w: World, z: Zone) {
+  const a = w.actor(z.ownerId); if (!w.isAlive(a)) { z.mem.done = true; return; } const f = Math.round(a.facing * 50) / 50; if (z.rot !== f) z.rot = f;
+  for (const e of inside(w, z, false)) { if (e.boss || e.midboss) { if (!w.has(e, 'invulnerable')) dazzle(w, e, 0.5); continue; } if (z.mem.hit[e.id]) continue; z.mem.hit[e.id] = true; w.emit({ type: 'fx', fx: 'mirror_strike', x: e.x, z: e.z, r: 1, element: 'fire', dir: z.rot }); stagger(w, e); }
+}
 const special = (p: AbilityPart) => ability({ slot: 'special', energy: 0, windup: 0.2, active: 0.08, recover: 0.2, anim: 'throw', aim: 'point', range: 9, move: 0.4, ...p });
 
 /** Bodenwirkung ohne Schaden: legt alle 0,5 s Status auf Gegner in der Zone. */
@@ -51,5 +59,10 @@ reg(Abilities,
   special({ id: 'sp_lantern', name: 'Linns Laterne', desc: 'Stellt am Zielpunkt 12 s lang eine Laterne auf. Du und Verbündete im Umkreis von 5 m erhaltet pro Sekunde 1,5 % Leben und verursacht 12 % mehr Schaden. Unterkühlung, Nässe und Verlangsamung enden. In der Frostkrone wärmt sie wie eine Feuerschale.', element: 'fire', cooldown: 28, range: 6, anim: 'interact', tags: ['protect'],
     onActive: ({ w, a, aimX, aimZ }) => {
       field(w, a, { look: 'linn_lantern', element: 'fire', x: aimX, z: aimZ, r: 5, arm: 0.3, life: 12, every: 0.5, tags: ['warmth'], allies: (w2, z, t) => { if (z.mem.lit?.[t.id] > z.t) return; (z.mem.lit ??= {})[t.id] = z.t + 0.5; w2.heal(a, t, t.stats.maxHp * 0.0075); w2.status(t, 'warm', 1, { src: a }); for (const id of ['chill', 'wet', 'slow'] as const) w2.clearStatus(t, id); } });
+    } }),
+  special({ id: 'sp_mirror', name: 'Handspiegel', desc: 'Wirft 4 s lang ein Licht nach vorn, 12 m weit und 2 m breit. Gegner darin sind geblendet: Sie erleiden 30 % mehr Schaden und bewegen sich 25 % langsamer. Alle außer Bossen und Zwischengegnern taumeln dabei einmal. Das Licht folgt deinem Blick.', element: 'fire', cooldown: 24, aim: 'direction', range: 12, anim: 'castUp', tags: ['light'],
+    onActive: ({ w, a, aim }) => {
+      w.emit({ type: 'fx', fx: 'mirror_raise', x: a.x, z: a.z, r: 1, element: 'fire', dir: aim });
+      w.spawnZone({ look: 'hand_mirror', element: 'fire', team: a.team, ownerId: a.id, followId: a.id, x: a.x, z: a.z, rot: aim, shape: { k: 'rect', l: MIRROR.l, w: MIRROR.w }, life: MIRROR.life, tags: ['light'], mem: { hit: {}, onTick: shine } });
     } }),
 );

@@ -8,13 +8,15 @@ import { beam, loft, mix, timber } from './stonework';
 /** Requisiten der Frostkrone. Schnee und Eis bringen ihre Farben mit, damit sie in jedem Gebiet dieselben bleiben. Eis und Schnee stehen still. */
 export const SNOW = '#e8eef5', SNOW_LO = '#8f9fc2';
 const TAU = Math.PI * 2;
-export const snow = (o: Partial<Paint> = {}): Paint => ({ c: SNOW, lo: SNOW_LO, vary: 0.04, edge: 0.14, surf: SURF.leaf, smooth: true, noAo: true, gloss: 0, ...o });
+/** Dieselben Dinge stehen auch in den Kellern der Unterstadt: Dort liegt Staub statt Schnee, und nichts ist vereist. Setzt propGeometry vor jedem Bau. */
+export const season = { dry: false };
+export const snow = (o: Partial<Paint> = {}): Paint => ({ c: season.dry ? '#a48c70' : SNOW, lo: season.dry ? '#5e4a3c' : SNOW_LO, vary: 0.04, edge: 0.14, surf: SURF.leaf, smooth: true, noAo: true, gloss: 0, ...o });
 /** geschliffenes Eis in drei Tönen: fahles Licht im Inneren hält die Flächen frei von dichter Schraffur, ein Schimmer wandert über die Kanten */
 export const ICE = gem('#dcecf6', '#96bdd8', '#4c7199', 0.66);
 /** gewachsenes, rundes Eis */
 export const ice = (o: Partial<Paint> = {}): Paint => ({ ...ICE[1], c: '#a9cbe0', lo: '#6b93b6', smooth: true, noAo: true, edge: 0.6, ...o });
 /** verschneiter Anstrich: alles, was nach oben zeigt, trägt Schnee */
-export const snowy = (p: Paint, amt = 0.92): Paint => ({ ...p, top: SNOW, topAmt: amt });
+export const snowy = (p: Paint, amt = 0.92): Paint => (season.dry ? p : { ...p, top: SNOW, topAmt: amt });
 const pol = (a: number, r: number, y: number): V3 => [Math.sin(a) * r, y, Math.cos(a) * r];
 
 /** Schneehaufen mit weichem Umriss; `lee` schiebt den Kamm zur windabgewandten Seite (+x), `bow` krümmt ihn zur Sichel */
@@ -37,7 +39,7 @@ export function frostRim(R: number, r: number, a: number, b: number, seed: numbe
 /** Eiszapfen, der von (x, y, z) herabhängt */
 function icicle(p: Part, x: number, y: number, z: number, l: number, r: number) { const n = 4, b = p.v.length / 3; for (let i = 0; i < n; i++) p.vert(...([x + Math.sin((i / n) * TAU) * r, y, z + Math.cos((i / n) * TAU) * r] as V3)); const t = p.vert(x, y - l, z); for (let i = 0; i < n; i++) p.tri(b + ((i + 1) % n), b + i, t); }
 /** Reihe von Zapfen entlang einer Kante, ungleich lang */
-export function icicles(k: Kit, a: V3, b: V3, n: number, l: number, r = 0.028) { const p = new Part(); for (let i = 0; i < n; i++) { const t = (i + k.rnd(0.2, 0.8)) / n; icicle(p, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, l * k.rnd(0.35, 1.1), r * k.rnd(0.8, 1.3)); } k.add(p, { ...ICE[0], move: undefined }); }
+export function icicles(k: Kit, a: V3, b: V3, n: number, l: number, r = 0.028) { if (season.dry) return; const p = new Part(); for (let i = 0; i < n; i++) { const t = (i + k.rnd(0.2, 0.8)) / n; icicle(p, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, l * k.rnd(0.35, 1.1), r * k.rnd(0.8, 1.3)); } k.add(p, { ...ICE[0], move: undefined }); }
 
 // ---- Eisnadel: vom Wind geschliffene Spitzen auf verwehtem Fuß
 def('ice_spire', 4, (k, v) => {

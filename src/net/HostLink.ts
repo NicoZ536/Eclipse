@@ -1,4 +1,5 @@
 import type { Actor, PlayerInput, PlayerSetup, SimEvent } from '../contracts/sim';
+import { morningBrief } from './morning';
 import type { World } from '../sim/World';
 import type { Transport } from './transport';
 import { decodeInputs, type HostMsg } from './protocol';
@@ -56,7 +57,7 @@ export class HostLink {
   private get over() { const p = this.world.state.run.phase; return p === 'victory' || p === 'failed'; }
   /** Laufdaten des Spielers, jederzeit; die Phase ist nur nach Laufende endgültig. */
   result() {
-    const r = this.world.state.run, run = { regionId: r.regionId, difficulty: r.difficulty, seed: r.seed, time: r.time, cleared: [...r.cleared], secrets: r.secrets, bossDown: r.bossDown, ...(r.fires ? { fires: r.fires } : {}), ...(r.doors ? { doors: [...r.doors], doorsClean: r.doorsClean, tricked: r.tricked } : {}), ...(r.frozen ? { frozen: true } : {}), ...(r.quest ? { quest: structuredClone(r.quest) } : {}), ...(r.tracks ? { tracks: r.tracks } : {}), ...(r.hunted ? { hunted: true } : {}) };
+    const r = this.world.state.run, run = { regionId: r.regionId, difficulty: r.difficulty, seed: r.seed, time: r.time, cleared: [...r.cleared], secrets: r.secrets, bossDown: r.bossDown, ...(r.fires ? { fires: r.fires } : {}), ...(r.doors ? { doors: [...r.doors], doorsClean: r.doorsClean, tricked: r.tricked } : {}), ...(r.frozen ? { frozen: true } : {}), ...(r.bells ? { bells: r.bells } : {}), ...(r.heard ? { heard: true } : {}), ...(r.through ? { through: true } : {}), ...(r.quest ? { quest: structuredClone(r.quest) } : {}), ...(r.tracks ? { tracks: r.tracks } : {}), ...(r.hunted ? { hunted: true } : {}), ...(r.cranks ? { cranks: r.cranks } : {}), ...(r.scorched ? { scorched: true } : {}), ...(r.climb ? { climb: structuredClone(r.climb) } : {}), ...(r.sea ? { sea: { ...r.sea, lit: [...r.sea.lit] } } : {}), ...morningBrief(r) };
     return { phase: r.phase === 'victory' ? 'victory' as const : 'failed' as const, run, loot: structuredClone(this.world.lootOf(this.player.id)), story: [...this.stories] };
   }
   /** Abschluss des Laufs für den Spieler; null, solange der Lauf nicht beendet ist. */

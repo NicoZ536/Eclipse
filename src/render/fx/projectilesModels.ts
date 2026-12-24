@@ -6,8 +6,11 @@ import { arrowGeo } from './zonesModels';
 import { frostShots } from './frostModels';
 import { doorShots } from './doorModels';
 import { huntShots } from './huntModels';
+import { lightShots } from './lightModels';
+import { morningFoeShots } from './morningFoeModels';
+import { underShots } from './underModels';
 
-export const SHOT = { arrow: 0, heavy: 1, thorn: 2, bone: 3, ice: 4, dagger: 5, boulder: 6, lance: 7, meteor: 8, bolt: 9, needle: 10, snowball: 11, /** Wärter, siehe doorModels.ts */ harpoon: 12, wheel: 13, trap: 14, soot: 15, glob: 16, net: 17, coal: 18, clapper: 19, /** Jagd, siehe huntModels.ts */ heavybolt: 20, hook: 21, bolas: 22, board: 23, mallet: 24, syringe: 25, watchbolt: 26, mirror: 27, barrel: 28, cuff: 29, vial: 30, flask: 31, pennant: 32, crate: 33, cheese: 34, sausage: 35, anchor: 36, bandage: 37 } as const;
+export const SHOT = { arrow: 0, heavy: 1, thorn: 2, bone: 3, ice: 4, dagger: 5, boulder: 6, lance: 7, meteor: 8, bolt: 9, needle: 10, snowball: 11, /** Wärter, siehe doorModels.ts */ harpoon: 12, wheel: 13, trap: 14, soot: 15, glob: 16, net: 17, coal: 18, clapper: 19, /** Jagd, siehe huntModels.ts */ heavybolt: 20, hook: 21, bolas: 22, board: 23, mallet: 24, syringe: 25, watchbolt: 26, mirror: 27, barrel: 28, cuff: 29, vial: 30, flask: 31, pennant: 32, crate: 33, cheese: 34, sausage: 35, anchor: 36, bandage: 37, /** Wüste, siehe lightModels.ts */ linkhook: 38, disc: 39, jug: 40, blob: 41, /** Land im Morgen, siehe morningFoeModels.ts */ crow: 42, crowmid: 43, crowup: 44, shuttle: 45, housekey: 46, keyring: 47, veil: 48, /** Unterstadt */ bowl: 49, decree: 50 } as const;
 export function shotGeometries(): THREE.BufferGeometry[] {
   const iron: Paint = { c: '#c9d2e0', lo: '#2a2d36', vary: 0.1, edge: 0.9, surf: SURF.metal, gloss: 0.7 }, wood: Paint = { c: '#96714c', lo: '#3a2818', surf: SURF.wood }, feather: Paint = { c: '#efe6d2', lo: '#8a7f6c', vary: 0.2 }, bone: Paint = { c: '#e9dfc6', lo: '#6a5f48', edge: 0.5 };
   const front = (g: Geo, z: number) => { for (let i = 2; i < g.pos.length; i += 3) g.pos[i]! += z; return g; };
@@ -21,5 +24,5 @@ export function shotGeometries(): THREE.BufferGeometry[] {
   const la = new Geo(9), wk: Paint = { c: '#9fdcf2', lo: '#2d7ba8', vivid: true, vary: 0.2, edge: 0.6, gloss: 1, glow: 0.4 }; la.add(lathe([[0.004, -0.7], [0.05, -0.35], [0.13, 0.05], [0.11, 0.3], [0.004, 0.72]], 8, 0, false).twist(2.2).rotX(Math.PI / 2), wk); for (const s of [0, Math.PI]) { const path: [number, number, number][] = []; for (let i = 0; i <= 12; i++) { const t = i / 12, a = s + t * 9; path.push([Math.sin(a) * (0.2 - 0.12 * t), Math.cos(a) * (0.2 - 0.12 * t), -0.6 + t * 1.1]); } la.add(tube(path, [0.012, 0.026, 0.03, 0.03, 0.028, 0.026, 0.024, 0.022, 0.02, 0.016, 0.014, 0.01, 0.005], 5), { c: '#eafcff', glow: 0.9 }); }
   // Fallender Stern: schroffer, verkohlter Brocken mit glühenden Bruchstellen
   const me = new Geo(10); me.add(rock(0.6, 0.66, 0.6, 11, 1, 7), { c: '#6a4a40', lo: '#1c1216', vary: 0.25, edge: 0.9, surf: SURF.stone }); me.add(rock(0.3, 0.3, 0.28, 4, 1, 5).move(-0.4, 0.16, 0.12), { c: '#5a4038', lo: '#1c1216', vary: 0.2, edge: 0.9, surf: SURF.stone }); for (let i = 0; i < 4; i++) { const a = i * 1.7; me.add(tube([[Math.sin(a) * 0.5, -0.38, Math.cos(a) * 0.5], [Math.sin(a + 0.25) * 0.64, -0.05, Math.cos(a + 0.25) * 0.64], [Math.sin(a - 0.1) * 0.52, 0.34, Math.cos(a - 0.1) * 0.52]], [0.02, 0.06, 0.012], 4), { c: '#ff8a1e', glow: 1 }); }
-  return [arrow, heavy, thorn, bn, ice, dag, bo, la, me, ...frostShots(), ...doorShots(), ...huntShots()].map((g) => g.build(false));
+  return [arrow, heavy, thorn, bn, ice, dag, bo, la, me, ...frostShots(), ...doorShots(), ...huntShots(), ...lightShots(), ...morningFoeShots(), ...underShots()].map((g) => g.build(false));
 }

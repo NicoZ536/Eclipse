@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
+import { UNDERCITY_READY } from '../src/data/stages';
 import { describe, expect, it } from 'vitest';
 import { listener, stirsFor } from '../src/render/figures/anim/stir';
 import { OF_STYLE, OF_WHO, beatsOf, gestureCues } from '../src/audio/gestures';
@@ -14,6 +15,7 @@ import type { QuestKind } from '../src/contracts/sim';
 import { markThing } from '../src/sim/world/quests';
 import { start } from './quests.suite';
 import { wearSound } from '../src/ui/core/gearSound';
+/** Einzelstücke der Unterstadt: Es gibt sie erst mit der Etappe (Wirkung selbst: combat.finds.under) */ const LATER = ['lg_felt_soles', 'lg_crier_hat', 'lg_key_ring'];
 
 /** Keine stummen Stellen: Was in der Simulation geschehen kann, klingt oder steht mit Grund als still vermerkt (tools/audio/abgleich.mjs). */
 const root = new URL('../', import.meta.url).pathname, read = (...dirs: string[]) => Object.fromEntries(dirs.flatMap((d) => readdirSync(root + d, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts')).map((f) => [`${d}/${f}`, readFileSync(`${root}${d}/${f}`, 'utf8')])));
@@ -65,7 +67,7 @@ describe('Neue Zeichen im Kampf', () => {
 });
 
 describe('Talente und Fundstücke', () => {
-  it('jede genannte Wirkung gibt es, jeder Klang samt Ersatz auch', () => { for (const [fx, g] of Object.entries(GIFTS)) { for (const id of g.of) if (id && !id.startsWith('c_') && id !== 'set_last_oath') expect(Effects.find(id), `${fx}: ${id}`).toBeTruthy(); for (const n of [g.instead, ...g.coats.map((c) => c.name)]) expect(known(n), `${fx}: ${n}`).toBe(true); } });
+  it('jede genannte Wirkung gibt es, jeder Klang samt Ersatz auch', () => { for (const [fx, g] of Object.entries(GIFTS)) { for (const id of g.of) if (id && !id.startsWith('c_') && id !== 'set_last_oath' && (UNDERCITY_READY || !LATER.includes(id))) expect(Effects.find(id), `${fx}: ${id}`).toBeTruthy(); for (const n of [g.instead, ...g.coats.map((c) => c.name)]) expect(known(n), `${fx}: ${n}`).toBe(true); } });
   it('geladen wird nur, was die Figur trägt und ihr Begleiter kann', () => {
     const me: any = { kind: 'player', setup: { effects: [{ id: 'lg_void_heart', value: 1 }] } }; expect(giftSounds(me, [])).toEqual(['wk_pull_loop', 'ar_rift_shut']); expect(giftSounds(undefined, [{ kind: 'companion', defId: 'c_hunter' } as any])).toEqual(expect.arrayContaining(['co_mark', 'co_trap_set', 'co_trap_snap'])); expect(giftSounds(undefined, [])).toEqual([]);
   });

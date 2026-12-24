@@ -26,7 +26,7 @@ const SHAPE: Record<TalentDef['kind'], [string, string]> = {
 };
 const shape = (k: TalentDef['kind']) => { const [a, b] = SHAPE[k], e = h('i.t-shape'); e.innerHTML = `<svg viewBox="-1 -1 62 62"><path class="s-fill" d="${a}"/><path class="s-line" d="${a}"/><path class="s-fine" d="${b}"/></svg>`; return e; };
 
-let lastSpec = 0; /** Für den ersten Punkt: was hier zu tun ist */ const NEXT = 'Wähle einen leuchtenden Stern, um ihn zu lernen.';
+let lastSpec = 0;
 export function talentsTab(ui: Ui, again: () => void): HeroPage {
   const { app } = ui; let sel: string | null = null;
   const hero = () => app.character!;
@@ -72,10 +72,10 @@ export function talentsTab(ui: Ui, again: () => void): HeroPage {
         t.requires.length ? h('p.dim.small', 'Baut auf: ', t.requires.map((r) => Talents.find(r)?.name ?? r).join(', ')) : null),
       h('footer.detail-foot', why && s.state !== 'maxed' ? h('p.why', icon('lock'), why) : null, learn)];
   };
-  const next = (t: SpecTree) => { const n = toNextRow(hero(), t); return h('p.sky-next', n ? ['Nächste Reihe: noch ', h('b', n)] : 'Alle Reihen offen'); };
+  const next = (t: SpecTree) => { const c = hero(), n = toNextRow(c, t); return h('p.sky-next', c.talentPoints && !Object.keys(c.talents).length ? 'Wähle einen leuchtenden Stern' /* der allererste Punkt */ : n ? ['Nächste Reihe: noch ', h('b', n)] : 'Alle Reihen offen'); };
   const legend = (trees: SpecTree[], only: SpecTree | null): Child => {
     const kinds = [...new Set(trees.flatMap((t) => t.talents.map((x) => x.kind)))];
-    return h('div.detail-empty.scroll', { 'data-keep': 'legend' }, hero().talentPoints ? h('p.t-next', NEXT) : null, only ? [h('h3', only.spec.name), h('p', only.spec.desc), next(only)] : [h('h3', 'Drei Sternbilder'), h('p', 'Jeder Punkt entzündet einen Stern. Du kannst alle drei Sternbilder mischen.')],
+    return h('div.detail-empty.scroll', { 'data-keep': 'legend' }, only ? [h('h3', only.spec.name), h('p', only.spec.desc), next(only)] : [h('h3', 'Drei Sternbilder'), h('p', 'Jeder Punkt entzündet einen Stern. Du kannst alle drei Sternbilder mischen.')],
       h('ul.t-legend', kinds.map((k) => h('li', h('span.talent.still.s-available', { class: 'k-' + k }, shape(k)), h('span', h('b', KIND_NAME[k]), h('small', KIND_HINT[k]))))), h('p.dim.small', 'Die Zahl am Rand zeigt, wie viele Punkte du davor im selben Bild brauchst.'));
   };
 
@@ -84,7 +84,7 @@ export function talentsTab(ui: Ui, again: () => void): HeroPage {
     const one = ui.phone, flat = one && !ui.portrait; lastSpec = Math.min(lastSpec, trees.length - 1); const picked = trees.flatMap((t) => t.talents).find((t) => t.id === sel), shown = one ? [trees[lastSpec]!] : trees, any = Object.keys(c.talents).length > 0;
     const pts = points(c.talentPoints, 'Punkt', 'Punkte'), clear = one ? iconBtn(ui, 'refresh', 'Talente zurücksetzen', () => void reset(), 'reset') : btn(ui, 'Zurücksetzen', () => void reset(), { tone: 'quiet', icon: 'refresh', disabled: !any, fk: 't-reset' }); if (one) (clear as HTMLButtonElement).disabled = !any;
     return [
-      h('div.sky-col', h('div.sky-bar', one ? h('div.groups.specbar', { role: 'radiogroup', 'aria-label': 'Spezialisierung' }, trees.map((t, i) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(i === lastSpec), 'data-fk': 'spec-' + i, onclick: () => { ui.click(); lastSpec = i; sel = null; again(); } }, icon(t.spec.icon || t.spec.id), h('span', t.spec.name), h('small', spentIn(c, t))))) : pts, one ? [pts, ui.portrait && c.talentPoints && !any ? h('small.t-next', NEXT) : next(shown[0]!)] : null, clear),
+      h('div.sky-col', h('div.sky-bar', one ? h('div.groups.specbar', { role: 'radiogroup', 'aria-label': 'Spezialisierung' }, trees.map((t, i) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(i === lastSpec), 'data-fk': 'spec-' + i, onclick: () => { ui.click(); lastSpec = i; sel = null; again(); } }, icon(t.spec.icon || t.spec.id), h('span', t.spec.name), h('small', spentIn(c, t))))) : pts, one ? [pts, next(shown[0]!)] : null, clear),
         h('div.skies.scroll.xy', { 'data-keep': 'sky-' + (one ? lastSpec : 'all') }, shown.map((t) => h('section.sky', one ? null : heading(t), chart(t, flat))))),
       h('aside.ab-detail', { class: picked ? 'open' : '' }, picked ? detail(picked) : legend(trees, one ? shown[0]! : null)),
     ];

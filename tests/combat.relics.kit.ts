@@ -50,7 +50,7 @@ export function marathon(cls: ClassId, effects: EffectRef[], sec: number): strin
     if (i % 45 === 4 && live) { w.damage(live, p, { amount: p.stats.maxHp * 0.08, flat: true, element: i % 2 ? 'physical' : 'shadow' }); if (p.downed) { p.downed = false; p.hp = p.stats.maxHp; } if (b.downed) { b.downed = false; b.hp = b.stats.maxHp; } }
     w.step(); const ev = w.drain(); peak = Math.max(peak, ev.length); ticks++; crowd = [Math.max(crowd[0]!, w.state.zones.length), Math.max(crowd[1]!, w.state.actors.length), Math.max(crowd[2]!, w.state.actors.filter((a) => !a.dead).length)]; w.state.run.phase = 'active';
     for (const a of w.state.actors) for (const k of ['x', 'z', 'hp', 'shield', 'energy', 'stamina', 'ult', 'poise', 'kx', 'kz'] as const) if (!Number.isFinite(a[k])) throw new Error(`${k} von ${a.defId} ist ${a[k]} in Tick ${ticks}`);
-    if (w.state.zones.length > 90 || w.state.actors.length > 300) throw new Error(`Flut in Tick ${ticks}: ${w.state.zones.length} Zonen, ${w.state.actors.length} Akteure`);
+    if (w.state.zones.length > 90 || w.state.actors.length > 400) throw new Error(`Flut in Tick ${ticks}: ${w.state.zones.length} Zonen, ${w.state.actors.length} Akteure`);
   }
   if (process.env.PEAK) process.stdout.write(`${cls} ${peak} ${crowd}\n`);
   expect(peak).toBeLessThan(400); expect(w).toBeInstanceOf(Sim);

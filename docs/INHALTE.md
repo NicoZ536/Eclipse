@@ -10,15 +10,15 @@ Gezählt aus dem Programm (Registry, Kartenbau), Stand dieser Datei. „Orte“ 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Orte | 5 | 1 | 8 | – | 1 | 1 | 4 | 1 | 1 | 22 | 4,4 |
 | Gegnerarten | 14 | 7 | – | 8 | 7 | 2 | 7 | 6 | 6 | 57 | 4,1 |
-| Bosse, Zwischenbosse, benannte Gegner | 5 | 2 | 8 | 11 | 3 | 2 | 4 | 2 | 2 | 39 | 7,8 |
+| Bosse, Zwischenbosse, benannte Gegner | 5 | 2 | 8 | 11 | 2 | 2 | 4 | 2 | 2 | 38 | 7,6 |
 | Ereignisse und Rätsel | 19 | 5 | 8 | 3 | 11 | 6 | 10 | 8 | 8 | 78 | 4,1 |
-| Raumbausteine | 110 | 29 | 8 | – | 42 | 46 | 80 | 64 | 64 | 443 | 4,0 |
-| Aufgaben und Aufträge | 33 | 8 | 8 | 32 | 12 | 14 | 10 | 8 | 10 | 135 | 4,1 |
-| Bewohner der Zuflucht | 6 | – | 8 | – | 1 | – | 2 | 1 | 1 | 19 | 3,2 |
-| Spielweisen | 1 | – | 1 | 2 | – | 2 | 1 | – | – | 7 | 7 |
+| Raumbausteine | 110 | 29 | 8 | – | 45 | 22 | 80 | 29 | 64 | 387 | 3,15 |
+| Aufgaben und Aufträge | 33 | 8 | 8 | 32 | 15 | 11 | 10 | 8 | 12 | 137 | 4,2 |
+| Bewohner der Zuflucht | 6 | – | 8 | – | 1 | – | 2 | – | 1 | 18 | 3,0 |
+| Spielweisen | 1 | – | 1 | 2 | – | 2 | 1 | 1 | – | 8 | 8 |
 
 Bewohner wachsen langsamer: Der Hof ist auf dem Telefon klein, und jeder soll etwas zu tun und zu erzählen haben. „Spielweisen“
-heute: die Expedition in vier Schwierigkeitsgraden. E1 bis E3 sind nachgezählt, ab E4 sind die Zahlen Planung und werden je Etappe nachgezählt. Die Jagden spielen in den vorhandenen Räumen; die dort geplanten Raumbausteine und drei Ereignisse liegen jetzt in E4 und E5, der zwölfte Hauptmann in E4.
+heute: die Expedition in vier Schwierigkeitsgraden. E1 bis E5 und E8 und E7 sind nachgezählt (E8: neun Ziele und drei Morgenaufgaben), E6 bis E7 sind sind Planung und werden je Etappe nachgezählt. E5 hat 22 statt der geplanten 46 Raumbausteine, weil derselbe Ring in jeder Runde neu bestückt wird. Die Jagden spielen in den vorhandenen Räumen; die dort geplanten Raumbausteine und drei Ereignisse liegen jetzt in E4 und E5, der zwölfte Hauptmann in E4.
 
 ## 2. Regeln für jede Etappe
 - **Vorher sichtbar:** auf der Reisekarte, als Tor im Gebiet oder als Gerücht eines Bewohners, immer mit der Bedingung in Klartext.
@@ -44,8 +44,8 @@ gereist wird nachts; darum passt der dunkle Himmel. Bewohner reden so, als hätt
 ### E1 · Die Frostkrone (Gebiet nach Kapitel 5; mit Kapiteln Level 27, ohne 22)
 - **Warum es den Ort gibt:** Es ist Karhaz' Winterburg. Als bei ihm das Brennholz ausging, schickte er seine kranke Tochter Linn dorthin. Auf dem
   Pass davor ist sie erfroren, deshalb hat er die Sonne angekettet.
-- **Warum jetzt:** Die Sonne scheint wieder, und überall taut es, nur am Pass nicht. Jeden Morgen liegt der Schnee ein Stück näher an der Zuflucht. Reesa bittet die
-  Helden, oben nachzusehen, und zum ersten Mal ist der Schnee auf dem Weg weich genug, um hinaufzukommen.
+- **Warum jetzt:** Die Sonne scheint wieder, und überall wird es warm, nur am Pass nicht. Jeden Morgen liegt der Schnee ein Stück näher an der Zuflucht. Reesa bittet die
+  Helden, oben nachzusehen, und der Schnee ist endlich so weich, dass man durchkommt.
 - **Wer kämpft:** Edda, Linns Amme. Sie war nur Holz holen, als das Kind erfror, und nimmt nun jedem das Feuer weg, damit Linn es warm hat.
   Zwischenboss Halvar, der Kutscher, räumt noch immer den Pass für Linns Schlitten.
 - **Danach:** Edda hört auf zu warten und schenkt den Helden Linns Laterne. Reesa erfährt, wie Linn starb; Brannocs Familie hat die Laterne gebaut.
@@ -129,7 +129,7 @@ Spielstand geladen. Fehlende Klänge stehen am Ende dieser Datei.
 ## 5. So baut man eine Etappe
 Für alle, die ab E5 mitbauen. Hüter dieser Datei, von `src/data/stages.ts` und der gemeinsamen Bausteine ist Sitzung J (baut E4); Änderungen daran bitte klein und nur ergänzend.
 
-**Aufteilung:** E4 Wüste (J) · E5 Kette hinauf (N) · E6 Nebelmeer (Q) · E7 Unterstadt (M) · E8 noch offen.
+**Aufteilung:** E4 Wüste (J) · E5 Kette hinauf (N) · E6 Nebelmeer (Q) · E7 Unterstadt (M) · E8 Land im Morgen (H, gebaut, Schalter aus; Arbeitsblatt `MORGENLAND.md`, Bericht `befunde/etappe8.md`).
 
 **Reihenfolge, die sich bewährt hat**
 1. **Arbeitsblatt** `docs/<ORT>.md` (Muster `FROSTKRONE.md`, `TUEREN.md`, `JAGDBRETT.md`): Geschichte in fünf Sätzen, eine Regel mit Zahlen, Gegnertabelle, Bosse mit Regelprobe, Räume, Ereignisse, Freischaltung, Lohn. Erst danach verteilen.
@@ -194,6 +194,23 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Laute der acht Wärter und acht Geretteten je Stimmung | vorhandene Bosse und Bewohner (`src/audio/standIns.ts`) |
 | Innenraum je Ort (Holz, Stein, Kacheln, Eisen) | Klangteppich des Gebiets |
 
+**E7 · Unterstadt** (Zuordnung: `src/audio/undercity.ts`)
+| Was | klingt vorerst wie |
+|---|---|
+| Musik `undercity` (Ruhe, Kampf): leise, gedämpfte Streicher, ferne Handglocken | Valtheris |
+| Musik `boss_councilman`: Hammerschläge als Puls, in Phase 3 viele Glocken zugleich · `boss_town_crier`: Marsch mit Handglocke | Gefallener Wächter |
+| `bed_undercity`, `sc_undercity_near/mid/far`: Tropfen, Klopfen in Rohren, ferne Schritte über der Decke, eine Glocke | Valtheris, Wald |
+| Bosslaute Osric und Wenzel (Auftritt, Phasen, Treffer, Fall): Osric ängstlich und müde, Wenzel laut und stolz, am Ende leise | Gefallener Wächter, Brannoc |
+| Glocke läuten, nachschwingen (`chime_ring`) | Klingenschlag des Wächters, höher |
+| Schrei der Horcherin (`shriek`) | Schmerzlaut der Zauberer, höher |
+| Eingraben, Wühlen, Hervorbrechen (`earth_mound`, `dirt_burst`), Erde werfen (`dirt_spray`) | Mauerbruch, Steinabbau |
+| Schallwelle, Schallringe (`sound_wave`, `sound_ring`) | Klingenschlag des Wächters |
+| Decke fällt (`rockfall`), Schloss schnappt zu (`lock_snap`), Hammer des Saals (`gavel_fall`) | Aufschlag, Fangeisen, schwere Landung |
+| Die Leute rennen durch den Saal (`crowd_run`, `crowd_grab`): viele Füße, Rufe | Ansturm des Hirsches, Hinterhalt |
+| Ketten auf, Tür zu (`chains_open`, `door_slam`) | Kettenbruch, schwere Landung |
+| Fledermaus: Flügelschlag, Piepen · Kellerbewohner: Tasten an der Wand, Flüstern | verwandte Gegner |
+| Durch den Gang steigen: Leiter, Kriechen | still, das nächste Gebiet lädt |
+
 **E3 · Jagdbrett** (Zuordnung: `src/audio/hunts.ts`, `src/audio/wardens.ts`)
 | Was | klingt vorerst wie |
 |---|---|
@@ -204,3 +221,55 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Armbrust spannen, schwerer Schuss, Schanzkorb | Hebel, Bogen, Bruchstein |
 | Pelze an und aus, Schlüsselbund, Bauchplatscher | Umhang, Kette, Aufschlag |
 | Laute der elf Hauptleute und acht Soldaten je Stimmung | vorhandene Bosse, Bewohner und Ritter |
+
+**E4 · Wüste am Leuchtturm** (Zuordnung: `src/audio/light.ts`, `src/audio/standIns.ts`)
+| Was | klingt vorerst wie |
+|---|---|
+| Musik `lightsands` (Ruhe, Kampf), Nesrin, Kasimir | Valtheris, Orakel, Gefallener Wächter |
+| Klangteppich: Wind über Dünen, ferne Lampenketten, das Brummen der Linse | vorhandene Gebiete |
+| Der Strahl zieht vorbei, Hitze steigt, Schatten kühlt | verwandte Zustände |
+| Kurbel und Standspiegel drehen, Lichtbahn trifft einen Spiegel | Hebel, arkaner Strahl |
+| Glaskäfer bricht das Licht, Öllache entzündet sich, Gruftwächter erwacht | Glas, Feuer, Stein |
+| Kasimirs Glasgefäß füllt sich und platzt | Spiegel des Orakels |
+| Brannocs Glocke im Hof bei der Heimkehr | vorhandener Glockenschlag |
+| Laute von Nesrin, Kasimir, Tarik und den sieben Gegnern je Stimmung | vorhandene Bosse und Bewohner |
+
+**E5 · Die Kette hinauf** (Zuordnung: `src/audio/chain.ts`, `src/audio/standIns.ts`)
+| Was | klingt vorerst wie |
+|---|---|
+| Kette zieht an: Rasseln (2,2 s Ankündigung, lauter werdend), dann der Ruck durch alle Glieder | Kettentreffer und Kettenbruch des Zwischengegners |
+| Glied gelöst: großer, heller Ton mit Nachhall; das wichtigste Zeichen des Aufstiegs | Kettenbruch, tiefer |
+| Bolzen lösen und wieder festdrehen · Schweißen · glühende Niete fliegt | Hebel, Schmiede, Dampf, Wurf |
+| Platte glüht auf und kühlt ab | Dampfzischen |
+| Hammer auf Amboss (Frauke hell und schnell, Arnulf tief und langsam) · Hammerwurf · der Schmied wird umgerissen | Aufschlag des Aschentyrannen, schwerer Fall |
+| Kettenwurm: rollen, spannen, schnellen | verwandte Gegner |
+| Laute von Frauke und Arnulf je Stimmung (streng, müde, erleichtert) | vorhandene Bosse |
+| Musik `skychain` (Ruhe, Kampf: Hammertakt über weiten Streichern), Themen der beiden Schmiede | Zitadelle, Kettenmeister |
+| Ort: Wind in großer Höhe, Ketten knarren, ferne Hämmer | Zitadelle |
+| Pausenglocke, Winde, Schleifstein an den Rastplätzen | Bolzen, Funken |
+
+**E6 · Nebelmeer** (Zuordnung: `src/audio/sea.ts`, `src/audio/standIns.ts`)
+| Was | klingt vorerst wie |
+|---|---|
+| Musik `mistsea` (Ruhe, Kampf) · Musik je Boss (Sönke, Gesche, Harm, Runa) | Heiligtum · Bosse der Haupthandlung |
+| `bed_mistsea`, `sc_mistsea_near/mid/far` (Dünung, Möwen, Takelage, fernes Nebelhorn) | Heiligtum, Wald |
+| Horn vor Ebbe und Flut (zwei Tonlagen), Wasser steigt und fällt | Rabenruf, tief gespielt |
+| Riemenschlag, Ablegen, Anlegen, Planken brechen, Kentern, geborgenes Treibgut | Schritt im Wasser, Fass, Wandschlag, Flutstoß, Perlenabbau |
+| Strudel und Rücken unter dem Boot | Sogschleife, Gurgeln, Flutwelle des Orakels |
+| Signalfeuer lodert auf | Lagerfeuer |
+| Nebelglocke (Schlag, Ausholen, großer Schlag, Echo im Fels), Lied der Sängerin | Klingenring des Wächters, Sogschleife |
+| Anker werfen, stecken und reißen · Köder und Schnapphaken · Möwenschrei · Krabbenpanzer · Aal bricht aus dem Schlick | Kette, Aufprall · Falle · Raben, hoch · Block, tief · Flutstoß |
+| Bootsrumpf angespült und zerschlagen, Mast fällt, Splitter, Breitseite, das Deck kippt | Flutstoß, Fass, Wandschlag, kleine Explosion, Bröckeln |
+| Laute der vier Bosse, der sieben Gegner, von Swantje und Onno je Stimmung | vorhandene Bosse, Bewohner und Ertrunkene |
+
+**E8 · Das Land im Morgen** (Zuordnung: `src/audio/morning.ts`, `src/audio/standIns.ts`)
+| Was | klingt vorerst wie |
+|---|---|
+| Musik `morningland` (Ruhe, Kampf): leise vor Sonnenaufgang, wird mit der Sonne heller und voller | Verlorene Wälder |
+| Musik `boss_house_steward`: steifer Tanz, der je Phase zerfällt · Musik `boss_cloth_weaver`: Takt eines Webstuhls | Gefallener Wächter · Orakel |
+| `bed_morningland`, `sc_morningland_near/mid/far`: Vögel am Morgen, Bienen, Wind im Korn, Wäsche im Wind, ferner Hahn | Verlorene Wälder |
+| Tuch reißt herunter · Laden springt auf · heller Platz wird zugehängt | Riemen · Hebel · Umhang |
+| Licht fällt auf den Boden (kurz, warm) · wer im Licht heilt | Lichtpunkt · Lagerfeuer, sehr leise |
+| Verlorener legt sich hin und schläft ein (Seufzer) | befreite Seele, leise |
+| Schritte auf Acker und Stoppeln | Erde |
+| Laute von Albrecht, Mechthild, Wendel und dem Schaf je Stimmung | vorhandene Bosse und Bewohner |

@@ -20,7 +20,7 @@ describe('Wegweiser in der Zuflucht', () => {
 });
 describe('Auftragstext am Portal', () => {
   it('sagt bei Spuren und Siegeln, worum es geht', () => { for (const c of Object.values(CHAPTERS)) for (const q of [...c!.stages.map((s) => s.story), ...c!.pool]) if (q.kind === 'traces' || q.kind === 'seals') expect(howOf(q.kind, questText(q.id)!.goal)).toContain(q.goal); });
-  it('nennt bei der Bergung den Karren und in der Dunklen Stunde die Risse', () => { expect(howOf('salvage', 'x')).toMatch(/Karren/); expect(howOf('dark', 'x')).toMatch(/Risse/); });
+  it('nennt bei der Bergung den Karren und in der Dunklen Stunde die Risse', () => { expect(howOf('salvage', 'x')).toMatch(/Karren/); expect(howOf('dark', 'x')).toMatch(/Riss/); });
 });
 it('lässt jede Meldung der Aufträge so lange stehen, dass man sie lesen kann', () => {
   for (const c of Object.values(CHAPTERS)) for (const q of [...c!.stages.map((s) => s.story), ...c!.pool, c!.boss]) for (const t of [...q.found, q.won]) expect(toastMs(t) / 1000, t).toBeGreaterThanOrEqual(Math.min(6, t.length / 17)); expect(toastMs('Gespeichert')).toBe(2500);

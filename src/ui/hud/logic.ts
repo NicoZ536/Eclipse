@@ -1,4 +1,5 @@
 /** Reine Rechenregeln der Spielanzeige – ohne DOM, damit sie testbar bleiben. */
+import { asSubject } from '../core/format';
 import type { SessionRole } from '../../contracts/app';
 import type { SocialStatus } from '../../contracts/social';
 import type { ActionId, CharacterSave } from '../../contracts/meta';
@@ -20,7 +21,7 @@ export function fromView(x: number, y: number, yaw: number): { x: number; z: num
 }
 
 /** Schlusstafel am Ende eines Laufs */
-export const finaleLines = (victory: boolean, last: boolean, boss: string) => (victory ? { title: last ? 'Die Sonne ist frei!' : 'Geschafft!', text: `${boss ? `${boss} ist besiegt. ` : ''}Jetzt geht es nach Hause.` } : { title: 'Nicht geschafft', text: 'Das Feuer holt euch zurück in die Letzte Glut.' });
+export const finaleLines = (victory: boolean, last: boolean, boss: string) => (victory ? { title: last ? 'Die Sonne ist frei!' : 'Geschafft!', text: `${boss ? `${asSubject(boss)} ist besiegt. ` : ''}Jetzt geht es nach Hause.` } : { title: 'Nicht geschafft', text: 'Das Feuer holt euch zurück in die Letzte Glut.' });
 /** Weist die Zielmarke gerade den Weg? In der Zuflucht steht sie auch im Bild über dem Ziel, bis man davorsteht; unterwegs nur als Pfeil am Rand. Im Kampf schweigt sie. */
 export const goalMark = (run: Pick<RunState, 'phase' | 'goal'>, eye: { x: number; z: number }, calm: boolean): 'spot' | 'edge' | null => {
   const g = run.goal, hub = run.phase === 'hub'; if (!g || !calm || (!hub && run.phase !== 'active') || Math.hypot(g.x - eye.x, g.z - eye.z) <= (hub ? 3 : 9)) return null; return hub ? 'spot' : 'edge';
@@ -163,9 +164,10 @@ export function stateNote(s: MemberState, a: Pick<Actor, 'revive' | 'bleedout'> 
 // ---------------------------------------------------------------- Boss
 /** Siegel wollen gehalten werden. Lichter (Kennung `light`) tragen ebenfalls `progress`, meinen damit aber ihre Helligkeit. */
 /** Der Mühlboden zählt nicht: Sein Fortschritt ist die Drehzahl. */
-export const isSeal = (z: Zone) => z.progress !== undefined && z.team === 'heroes' && z.look !== 'mill_floor' && z.look !== 'gabion' && !z.tags.includes('light');
+export const isSeal = (z: Zone) => z.progress !== undefined && z.team === 'heroes' && z.look !== 'mill_floor' && z.look !== 'gabion' && !z.tags.includes('light') && !z.tags.includes('mark');
 /** Zeile unter der Bossleiste, solange die Finsternis nur in Lichtkreisen erträglich ist. */
-export const lightLine = (zones: readonly Zone[]) => { let any = false; for (const z of zones) if (z.tags.includes('light')) { if (z.look === 'shared_light') return 'Bleibt zusammen im Licht'; any = true; } return any ? 'Bleibt im Licht' : ''; };
+/** Rettendes Licht der Zitadelle; das Licht der Wüste brennt */ const HAVEN = /^(lone|fallen|shared)_light$/;
+export const lightLine = (zones: readonly Zone[]) => { let any = false; for (const z of zones) if (HAVEN.test(z.look)) { if (z.look === 'shared_light') return 'Bleibt zusammen im Licht'; any = true; } return any ? 'Bleibt im Licht' : ''; };
 export const unseen = (a: Pick<Actor, 'statuses'>) => a.statuses.some((s) => s.id === 'invisible');
 
 // ---------------------------------------------------------------- Karte

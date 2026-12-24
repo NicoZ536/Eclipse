@@ -237,8 +237,10 @@ SQLite, eine Datei, `journal_mode=WAL`, `synchronous=FULL`, `foreign_keys=ON`, `
 | `messages` | `id` PK, `a` →, `b` →, `from_id`, `text`, `sent_at` – nur unter Freunden, je Paar die letzten 100, höchstens 30 Tage |
 | `reports` | `id` PK, `reporter_id` →, `account_id` →, `reason`, `lines` JSON, `created_at` – 30 Tage |
 | `mutes` | `account_id` → PK, `until`, `created_at` |
+| `climbs` | `run_id` PK, `day`, `height`, `seconds`, `at` – Bestenliste der Kette des Tages, 30 Tage |
+| `climbers` | (`run_id` →, `account_id` →) PK, `height` – wer dabei war |
 
-Die letzten fünf brachte Schema 2. Umgebung und Gruppe werden nicht gespeichert. Aufgeräumt wird täglich vor der Sicherung.
+`friendships` bis `mutes` brachte Schema 2, `climbs` und `climbers` Schema 3. In die Bestenliste kommen nur Läufe, die der Dienst vom Aufbruch an selbst gerechnet hat (`server/worker/ladder.ts`); `GET ladder?day=` gibt davon nur Spielnamen, Höhe und Zeit heraus. Umgebung und Gruppe werden nicht gespeichert. Aufgeräumt wird täglich vor der Sicherung.
 
 Alle Verweise löschen mit (`ON DELETE CASCADE`): Ein gelöschtes Konto hinterlässt nichts außer den Sicherungen, die nach Ablauf ihrer Frist verschwinden. Netzadressen stehen nie in der Datenbank, Namen und Nachrichten nie im Protokoll.
 

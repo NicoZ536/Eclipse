@@ -5,7 +5,8 @@ import { SURF } from '../../geo/Geo';
 import type { RegionId } from '../../../contracts/ids';
 import { SOLID } from '../../../contracts/ids';
 import { fbm2, noise3 } from '../../core/noise';
-import { Spacing, type BorderKit } from './common';
+import { contours, Spacing, type BorderKit } from './common';
+import { buildDesert } from './desert';
 import { mixHex, pineSkirt, pineTier, shadeFrom } from '../../props/foliage';
 import { barkPaint, crown, leafLow } from '../../props/natureTrees';
 import { snowHeap, snowPaint, snowSkirt } from './shapes';
@@ -41,7 +42,7 @@ ExtraDefs.bt_bare = { n: 4, tall: true, build(k, v) {
 } };
 /** Gestrüppwall: schließt die Lücke zwischen erster Baumreihe und Weg */
 ExtraDefs.bt_thicket = { n: 4, build(k, v) {
-  if (k.t.id === 'frostcrown') { // kahles Gestrüpp, vom Schnee niedergedrückt
+  if (k.t.id === 'frostcrown' || k.t.id === 'lightsands') { // kahles Gestrüpp, vom Schnee niedergedrückt
     for (let i = 0; i < 7; i++) { const a = i * 0.95 + v, l = k.rnd(0.7, 1.25), sx = Math.sin(a), cz = Math.cos(a) * 0.7; k.add(tube([[sx * 0.12, -0.1, cz * 0.12], [sx * l * 0.4, l * 0.62, cz * l * 0.4], [sx * l * 0.95, l * k.rnd(0.35, 0.8), cz * l * 0.95]], [0.05, 0.036, 0.01], 4, 0.2, i), k.bark({ topAmt: 1 })); }
     snowHeap(k, 0, 0, 0.72, 0.4, v + 5); snowHeap(k, v % 2 ? 0.55 : -0.5, 0.1, 0.42, 0.66, v + 9); return;
   }
@@ -66,13 +67,20 @@ const MIX: Record<RegionId, Mix> = {
   hub: { front: w({ tree_pine: 3, tree_twisted: 1.6, bt_broad: 2.4, bt_pine: 1 }), back: w({ bt_pine: 3, bt_broad: 4 }), low: w({ bush: 4, fern: 3, rock: 1, bt_thicket: 4, stump: 0.7, log: 0.4 }), under: 0.9, gap: 1.85 },
   valtheris: { front: w({ tree_dead: 4, tree_twisted: 0.5, bt_bare: 2 }), back: w({ bt_bare: 6, bt_broad: 1.6 }), low: w({ bush: 1, roots: 2, rock: 2.4, bt_thicket: 3, stump: 1, rubble: 0.7 }), under: 0.65, gap: 2 },
   sanctum: { front: w({ tree_twisted: 2, tree_dead: 1, bt_broad: 2.5 }), back: w({ bt_broad: 5, bt_bare: 1.4 }), low: w({ fern: 4, bush: 2, roots: 2, rock: 1.6, bt_thicket: 3, mushroom_glow: 0.7, vines: 0.8 }), under: 0.9, gap: 1.9 },
+  mistsea: { front: w({ tree_twisted: 2, tree_dead: 1, bt_broad: 2.5 }), back: w({ bt_broad: 5, bt_bare: 1.4 }), low: w({ fern: 4, bush: 2, roots: 2, rock: 1.6, bt_thicket: 3, mushroom_glow: 0.7, vines: 0.8 }), under: 0.9, gap: 1.9 },
   ashlands: { front: w({ charred_tree: 5, tree_dead: 1.5 }), back: w({ bt_bare: 1 }), low: w({ rock: 3, roots: 1.6, bt_thicket: 2, stump: 1.2, obsidian: 0.6 }), under: 0.6, gap: 2.1 },
   citadel: { front: w({ tree_dead: 3, tree_twisted: 0.8, bt_bare: 2 }), back: w({ bt_bare: 5, bt_broad: 1.5 }), low: w({ rock: 2.5, roots: 2, bt_thicket: 3, crystal_violet: 0.35 }), under: 0.65, gap: 2 },
+  skychain: { front: w({ tree_dead: 3, tree_twisted: 0.8, bt_bare: 2 }), back: w({ bt_bare: 5, bt_broad: 1.5 }), low: w({ rock: 2.5, roots: 2, bt_thicket: 3, crystal_violet: 0.35 }), under: 0.65, gap: 2 },
+  morningland: { front: w({ apple_tree: 0.7, bm_orchard: 3.4, bt_broad: 1.4 }), back: w({ bm_orchard: 3, bt_broad: 3.4, bm_poplar: 1.2 }), low: w({ bush: 3, bm_hedge: 1.6, bt_thicket: 2.4, rock: 0.5, wheat: 0.6 }), under: 0.7, gap: 1.9 },
+  // unter der Stadt wächst nichts: nur Wurzeln und Geröll
+  undercity: { front: w({ rock: 3, stump: 1 }), back: w({ rock: 1 }), low: w({ rock: 3, roots: 2 }), under: 0.2, gap: 2.2 },
   frostcrown: { front: w({ tree_pine: 1.6, bt_pine: 4, tree_dead: 0.8, bt_bare: 0.6 }), back: w({ bt_pine: 7, bt_bare: 0.8 }), low: w({ bt_drift: 4, rock: 2, bt_thicket: 2.4, stump: 0.7, log: 0.3 }), under: 0.8, gap: 1.85 },
+  /* baut desert.ts */ lightsands: { front: w({ tree_dead: 2 }), back: w({ bd_needle: 1 }), low: w({ rock: 3, bt_drift: 2 }), under: 0.4, gap: 2.4 },
 };
 
 /** Gestaffelter Wald: Erdwall und Unterholz am Rand, erste Baumreihe ab 1,4 m, dahinter dichter und höher. */
 export function buildForest(b: BorderKit) {
+  if (b.c.theme.id === 'lightsands') return buildDesert(b, contours(b.c, 0.08), SOLID.forest, true);
   const { c, r } = b, F = SOLID.forest, m = MIX[c.theme.id], q = c.q.detail, trees = new Spacing(3), low = new Spacing(2);
   // Waldsaum: Büschel in Gruppen, damit die Kante atmet
   b.scatter(b.cells(F, 0.1, 1.6), low, () => 0.72, (0.25 + 0.6 * q) * m.under, (x, z) => { const g = fbm2(x * 0.16, z * 0.16, 2, 31); if (g > 0.05) b.place('bt_bank', x, z, { rot: b.facing(x, z) + r.range(-0.25, 0.25), scale: r.range(0.75, 1.1) }); else if (g > -0.28 || r.chance(0.3)) b.place(r.weighted(m.low), x, z, { scale: r.range(0.8, 1.2) }); else return false; return true; }, 0.4);

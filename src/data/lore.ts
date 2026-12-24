@@ -1,6 +1,12 @@
 /** Fundstücke. Je Gebiet schreibt eine Person, und die Seiten erzählen der Reihe nach eine kleine Geschichte. Reihenfolge = Lesereihenfolge. */
 import type { RegionId } from '../contracts/ids';
 import { FROST_LORE } from './story/frost';
+import { LIGHT_LORE } from './story/light';
+import { CHAIN_LORE } from './story/chain';
+import { SEA_LORE } from './story/sea';
+import { SEA_READY } from './stages';
+import { MORNING_LORE } from './story/morning';
+import { UNDER_LORE } from './story/under';
 export interface LoreDef { id: string; region: RegionId; title: string; text: string }
 /** Seiten eines Schreibers: Kennung, Überschrift, Text */
 const pages = (region: RegionId, list: [id: string, title: string, text: string][]): LoreDef[] => list.map(([id, title, text]) => ({ id, region, title, text }));
@@ -65,7 +71,14 @@ export const LORE: LoreDef[] = [
     ['keepers_7', 'Dienstbuch der Sonnenhüter, letzte Seite', 'Wer auch immer das liest: Zerschlagt die Kette! Habt keine Angst, uns wehzutun. Wir möchten nur noch einmal sehen, wie die Sonne aufgeht.\n\nBeide'],
   ]),
   // Die Frostkrone: Halvar, der Kutscher, über Linns letzte Fahrt
-  ...FROST_LORE,
+  ...FROST_LORE, ...LIGHT_LORE,
+  ...CHAIN_LORE,
+  // Das Nebelmeer: Elske Falk über die neunzehn Schiffe
+  ...(SEA_READY ? SEA_LORE : []),
+  // Das Land im Morgen: Albrecht, der Haushofmeister, über den letzten Sommer mit Linn und die Abfahrt
+  ...MORNING_LORE,
+  // Die Unterstadt: Greta, die Bäckerin, über das Leben hinter der Kellertür
+  ...UNDER_LORE,
 ];
 const byId = new Map(LORE.map((l) => [l.id, l]));
 export const loreById = (id: string): LoreDef | undefined => byId.get(id);

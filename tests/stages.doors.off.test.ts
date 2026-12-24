@@ -1,6 +1,6 @@
 /** Nur die Frostkrone ist an: Von den vereisten Türen ist nichts zu sehen, weder auf Karten noch in Gesprächen, am Portal oder in den Zielen. */
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), FROST_READY: true, DOORS_READY: false, HUNTS_READY: false }));
+vi.hoisted(() => { import.meta.env.VITE_ETAPPEN = '1'; }); // Etappe 1 an, der Rest aus
 import '../src/sim/content';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
 import { GOALS } from '../src/data/goals';

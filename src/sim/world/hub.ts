@@ -1,15 +1,19 @@
 /** Laufzeit der Heimatbasis: Trainingspuppen und Neuigkeiten der Bewohner. */
-import { DOOR_IDS, EXPEDITION_REGIONS, type BuildingId, type RegionId } from '../../contracts/ids';
+import { DOOR_IDS, EXPEDITION_REGIONS, type BuildingId, type RegionId, SMITH_IDS } from '../../contracts/ids';
+import { CHAIN_READY } from '../../data/stages';
 import { npcById } from '../../data/npcs';
 import { boardOpen, linksOf } from '../../data/hunts/captains';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
-import { angleTo, clamp } from '../../core/math';
+import { angleTo, clamp, hypot } from '../../core/math';
 import { Regions } from '../registry';
 import { REGION_FROM } from '../../data/pace';
-import { LEARN, buildFlag, sawFlag, toldFlag, waitFlag } from '../../data/story/types';
+import { REGION_GATE } from '../../data/regions';
+import { LIGHT_READY, MORNING_READY } from '../../data/stages';
+import { BELL_FLAG, BOSS_FLAG, LEARN, buildFlag, sawFlag, toldFlag, waitFlag } from '../../data/story/types';
 import { CHAPTERS, dueFlag } from '../../data/chapters';
 import { story, storyOf } from './api';
+import { openHarbor } from './sea/harbor';
 import { pendingDialogs } from './dialogs';
 import { hasNews, openTalk } from './talk';
 
@@ -18,7 +22,7 @@ const DUMMY_SPOTS = [[0, 4.2], [-4, 3.2], [4, 3.2], [-6.4, 0.6], [6.4, 0.6]] as 
 const NEWS_EVERY = 0.5;
 /** s nach der Ankunft, bis Reesa nach der ersten Mission das Wort nimmt */ const WAKE = 1.8;
 /** s, die ein Ausbauziel dastehen muss, bis es als gesagt gilt */ const TOLD = 4;
-interface HubMem { t: number; /** Ausbau, auf den dieser Besuch hinweist; höchstens einer, nach dem Betreten des Gebäudes erledigt */ build?: { id: BuildingId; t: number; done?: boolean }; wake?: number; /** Akteur-IDs, Index = Platz */ dummies: number[] }
+interface HubMem { t: number; /** Ausbau, auf den dieser Besuch hinweist; höchstens einer, nach dem Betreten des Gebäudes erledigt */ build?: { id: BuildingId; t: number; done?: boolean }; wake?: number; /** s bis zum nächsten Läuten, sobald die Glocke hängt */ ring?: number; /** Akteur-IDs, Index = Platz */ dummies: number[] }
 
 export function initHub(w: World) {
   w.state.run.discovered = w.map.rooms.map((r) => r.id); // die eigene Heimat ist bekannt
@@ -45,6 +49,8 @@ export function visited(w: World, by: Actor, building: BuildingId) {
 }
 /** Im Archiv gibt es etwas zu lernen, das dieser Held dort noch nicht gesehen hat */
 const canLearn = (w: World, p: Actor) => { const known = storyOf(w, p.id); return !!p.setup?.story?.some((f) => f.startsWith(LEARN) && !known.has(sawFlag(f.slice(LEARN.length)))); };
+/** Nebengebiete, deren Bedingung in der Geschichte noch fehlt, sind kein Ziel. */
+const openWay = (w: World, r: RegionId): boolean => { const g = REGION_GATE[r]; return !g || typeof g === 'string' || w.players.some((p) => g.flags.every((f) => storyOf(w, p.id).has(f))); };
 /** In einem laufenden Kapitel nennt das Ziel den Auftrag, denn am Portal stehen mehrere. Zu mehreren wählt nur, wer eingeladen hat. */
 function questLine(w: World, region: RegionId): string | null {
   const c = CHAPTERS[region], p = w.players[0]!, known = storyOf(w, p.id); if (!c || w.players.length > 1 || !known.has(`chapter_${region}`)) return null;
@@ -55,20 +61,23 @@ function pointTheWay(w: World) {
   if (!w.players.length) { w.state.run.objective = ''; w.state.run.goal = null; return; } // noch niemand da: Der Weg hängt davon ab, wer kommt
   const run = w.state.run, ask = w.players.some((p) => hasNews(w, p.id, 'veyra')), fresh = w.players.every((p) => storyOf(w, p.id).has('prolog_done') && !storyOf(w, p.id).has('boss_hollow_stag')), next1 = !ask && fresh ? FIRST.find(([id]) => w.players.some((p) => hasNews(w, p.id, id))) : undefined, who = ask ? 'veyra' : next1?.[0], build = who ? undefined : buildGoal(w);
   const to = w.state.interactables.find((i) => (who ? i.kind === 'npc' && i.data.npc === who : i.kind === 'building' && i.data.building === (build?.[0] ?? 'portal')));
-  const next = EXPEDITION_REGIONS.map((id) => Regions.get(id)).find((r) => w.players.some((p) => !storyOf(w, p.id).has(`boss_${r.boss}`)));
+  const next = EXPEDITION_REGIONS.filter((id) => openWay(w, id)).map((id) => Regions.get(id)).find((r) => r.boss && w.players.some((p) => !storyOf(w, p.id).has(`boss_${r.boss}`))), climb = !next && CHAIN_READY && w.players.some((p) => SMITH_IDS.some((b) => !storyOf(w, p.id).has(`boss_${b}`)));
   const early = next && w.players.some((p) => storyOf(w, p.id).has(waitFlag(next.id)));
-  run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : build ? build[1] : early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${next.name.replace(/^D/, 'd')}` : next ? questLine(w, next.id) ?? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : 'Geht durch das Portal und besiegt die Bosse noch einmal';
+  run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : build ? build[1] : early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${next.name.replace(/^D/, 'd')}` : next ? questLine(w, next.id) ?? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : climb ? 'Geht durch das Portal und steigt die Kette hinauf' : 'Geht durch das Portal und besiegt die Bosse noch einmal';
   if (!to) run.goal = null; else if (run.goal?.x !== to.x || run.goal.z !== to.z) run.goal = { x: to.x, z: to.z };
 }
 
 /** Plätze der Geretteten, Versatz zum Feuer: in Sichtweite, aber nie auf den Wegen. Reihenfolge wie DOOR_IDS. */
-const GUEST_SPOTS = [[6.6, -5.2], [-8.6, 3.4], [-17.2, -6.4], [3.4, 11.6], [-7.2, 9.6], [6.2, 22.4], [14.2, -16.2], [10.6, 3.6]] as const;
+const GUEST_SPOTS = [[5.6, -4], [-8.6, 0.4], [-15, -1.8], [4, 8.4], [-3.4, 8.4], [5.2, 20.2], [7, -16], [9.6, 4]] as const;
+/** Tarik, der Lampenmacher, nach dem Sieg über Nesrin */ const TARIK_SPOT = [8.8, 8.4] as const;
+/** Schäferin aus dem Land im Morgen */ const SHEPHERD_SPOT = [-13.4, 13.6] as const;
 /** Wen einer der Spieler befreit hat, der wohnt jetzt hier. */
 function seatGuests(w: World) {
-  const c = w.map.rooms[0]!; DOOR_IDS.forEach((d, k) => {
-    const id = `guest_${d}`; if (w.state.interactables.some((i) => i.data.npc === id) || !w.players.some((p) => storyOf(w, p.id).has(`door_${d}`))) return;
-    const at = GUEST_SPOTS[k]!, p = w.freeSpot(c.x + at[0], c.z + at[1], 0.6); w.addInteractable({ kind: 'npc', x: p.x, z: p.z, rot: angleTo(p.x, p.z, c.x, c.z), radius: 0.7, state: 0, prompt: `Mit ${npcById(id)!.name} sprechen`, hold: 0, roomId: w.room(p.x, p.z), data: { npc: id } });
-  });
+  DOOR_IDS.forEach((d, k) => seat(w, `guest_${d}`, [`door_${d}`], GUEST_SPOTS[k]!)); if (LIGHT_READY) seat(w, 'tarik', [BOSS_FLAG.keeper], TARIK_SPOT); if (MORNING_READY) seat(w, 'guest_shepherd', [BOSS_FLAG.heart, BOSS_FLAG.steward], SHEPHERD_SPOT);
+}
+function seat(w: World, id: string, flags: readonly string[], at: readonly [number, number]) {
+  if (w.state.interactables.some((i) => i.data.npc === id) || !w.players.some((p) => flags.every((f) => storyOf(w, p.id).has(f)))) return;
+  const c = w.map.rooms[0]!, p = w.freeSpot(c.x + at[0], c.z + at[1], 0.6); w.addInteractable({ kind: 'npc', x: p.x, z: p.z, rot: angleTo(p.x, p.z, c.x, c.z), radius: 0.7, state: 0, prompt: `Mit ${npcById(id)!.name} sprechen`, hold: 0, roomId: w.room(p.x, p.z), data: { npc: id } });
 }
 /** Jagdbrett neben der Schmiede. `links` = eingeschmolzene Glieder, höchster Stand der Anwesenden. */
 const BOARD_AT = [3.2, -18.2] as const;
@@ -77,10 +86,20 @@ function hangBoard(w: World) {
   if (old) { if (old.data.links !== links) old.data = { ...old.data, links }; return; }
   const c = w.map.rooms[0]!, p = w.freeSpot(c.x + BOARD_AT[0], c.z + BOARD_AT[1], 1); w.addInteractable({ kind: 'hunt_board', x: p.x, z: p.z, rot: angleTo(p.x, p.z, c.x, c.z), radius: 1.1, state: 0, prompt: 'Jagdbrett ansehen', hold: 0, roomId: w.room(p.x, p.z), data: { links } });
 }
+/** Die Glocke aus den Kettengliedern steht am Rand des Platzes. Sie läutet, wenn jemand heimkommt, und danach alle paar Minuten. */
+const BELL_AT = [7.6, 12.4] as const, BELL_R = 1.5, FIRST_RING = 4, NEXT_RING = 240;
+function tendBell(w: World, m: HubMem, dt: number) {
+  const b = w.state.interactables.find((i) => i.data.bell); if (!b) return; m.ring = (m.ring ?? FIRST_RING) - dt; if (m.ring <= 0) { m.ring = NEXT_RING; w.emit({ type: 'fx', fx: 'home_bell', x: b.x, z: b.z, r: 5, element: 'physical' }); }
+  for (const h of w.heroes) { const d = hypot(h.x - b.x, h.z - b.z), deep = BELL_R - d; if (deep > 0) w.push(h, d > 0.05 ? angleTo(b.x, b.z, h.x, h.z) : 0, Math.min(6, 2 + deep * 8) * dt); }
+}
+function hangBell(w: World) {
+  if (!LIGHT_READY || w.state.interactables.some((i) => i.data.bell) || !w.players.some((p) => storyOf(w, p.id).has(BELL_FLAG))) return;
+  const c = w.map.rooms[0]!, p = w.freeSpot(c.x + BELL_AT[0], c.z + BELL_AT[1], BELL_R); w.addInteractable({ kind: 'quest', x: p.x, z: p.z, rot: angleTo(p.x, p.z, c.x, c.z), radius: BELL_R, state: 2, prompt: '', hold: 0, roomId: w.room(p.x, p.z), data: { look: 'bell_frame', bell: true, scale: 0.9 } });
+}
 export function updateHub(w: World, dt: number) {
   const m = w.mem.hub as HubMem;
-  tendDummies(w, m, dt); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
-  if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY; seatGuests(w); hangBoard(w);
+  tendDummies(w, m, dt); tendBell(w, m, dt); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
+  if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY; seatGuests(w); hangBoard(w); hangBell(w); openHarbor(w);
   for (const i of w.state.interactables) {
     const topic = i.kind === 'npc' ? (i.data.npc as string) : i.kind === 'campfire' ? 'fire' : null, learn = i.kind === 'building' && i.data.building === 'archive'; if (!topic && !learn) continue;
     const news = w.players.filter((p) => (learn ? canLearn(w, p) : hasNews(w, p.id, topic!))).map((p) => p.id), old = i.data.news as number[] | undefined; if (!old || old.join() !== news.join()) i.data.news = news; // Kennungen derer, für die es etwas Neues gibt

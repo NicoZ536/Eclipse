@@ -32,7 +32,7 @@ export class MenuButtons implements HudPart {
 
 /** Was vom Jagdbrett gerade läuft: je eine kurze Zeile unter dem Ziel. */
 export class BoardLines implements HudPart {
-  readonly el = h('div.board-lines', { role: 'status' }); private rows = [0, 1, 2].map(() => { const e = h('span.bo'); this.el.append(e); return e; });
+  readonly el = h('div.board-lines', { role: 'status' }); private rows = [0, 1, 2, 3].map(() => { const e = h('span.bo'); this.el.append(e); return e; });
   slow(f: HudFrame) { const l = boardLines(f.s.state.run); this.rows.forEach((e, i) => { const x = l[i]; setStyle(e, 'display', x ? '' : 'none'); if (!x) return; setText(e, x.text); setFlag(e, 'done', x.tone === 'done'); setFlag(e, 'lost', x.tone === 'failed'); }); setFlag(this.el, 'none', !l.length); }
 }
 /** Auftrag des Laufs mit Richtung und Entfernung. */
