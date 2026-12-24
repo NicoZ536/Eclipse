@@ -7,28 +7,36 @@ Stand: Inhalte von J, Fassung 39 und Kapitelfilme zusammengeführt. Kapitel an (
 ## Ergebnis
 | Punkt | Ergebnis |
 |---|---|
-| Durchspielen | hoch und quer bis zum Zwischenboss Halvar gespielt und angesehen; der Rest bis Edda und zur Heimkehr läuft noch |
+| Durchspielen | hoch und quer vollständig über die Touch-Oberfläche, von Reesas Bitte bis zu allen Gesprächen daheim, ohne Programmfehler (Kämpfe verkürzt, Held unverwundbar) |
 | Texte | überarbeitet, kein Widerspruch mehr zum Ende und zu Linns Geschichte |
 | Filme | Auftakt 24 s nach Reesas Bitte, Abschluss 23 s nach dem ersten Sieg über Edda |
-| Einstieg nach Kapitel 5 | fair: 39 von 40 Läufen mit Level 20 gewonnen |
+| Einstieg nach Kapitel 5 | fair, auf Wanderer eher leicht: 32 von 32 Läufen gewonnen, je 5 bis 9 Minuten |
 | Schalter | aus: keine Spur in 1.330 Textzeilen aller Fenster und Gespräche; nur Etappe 1: keine Tür, keine Jagd |
 | Alte Stände | laden; wer das Herz der Eclipse besiegt hat, kann sofort aufbrechen |
 
-Bilder: `frostkrone-auftakt-hoch.jpg`, `frostkrone-abschluss-quer.jpg`.
+Bilder: `frostkrone-auftakt-hoch.jpg`, `frostkrone-abschluss-quer.jpg`, `frostkrone-lauf.jpg`.
 
 ## Was dabei gefunden und behoben wurde
-1. **Die Reisekarte nannte die Frostkrone „tödlich“.** Wer nur die Kapitelaufträge spielt, hat nach Kapitel 5 Level 20, das Gebiet hat Level 27. Die Einschätzung verglich allein diese Zahlen. Mit Kapiteln heißt es jetzt bis acht Level darunter „gewagt“, erst darunter „tödlich“. Das gilt auch für die anderen Gebiete, dort war es genauso irreführend.
+1. **Die Reisekarte nannte die Frostkrone „tödlich“.** Wer nur die Kapitelaufträge spielt, hat nach Kapitel 5 Level 20 bis 23, das Gebiet hat Level 27. Die Einschätzung verglich allein diese Zahlen. Mit Kapiteln heißt es jetzt bis acht Level darunter „gewagt“, erst darunter „tödlich“. Das gilt auch für die anderen Gebiete, dort war es genauso irreführend.
 2. **Wintersilber war ohne Schalter zu sehen,** als Vorrat im Handbuch („Aus: undefined“) und als Tauschware im Heiligtum, ebenso die Zustände „Kälte“ und „Aufgewärmt“. Behoben.
 3. **Türen und Jagdbrett wären mit erschienen,** weil alle drei Schalter an waren. Jetzt ist nur Etappe 1 an.
 4. **Reesas Bitte war schwer zu verstehen** („lebt noch als Tote“)**.** Jetzt in drei Schritten: Oben schneit es weiter. Dort holt Edda noch immer jedes Feuer. Zündet die Feuer an und helft ihr.
 5. **Widersprüche:** Halvars Tagebuch weiß von Linns Tod, der Tote hat ihn vergessen (jetzt ausgesprochen). Maera erzählt Edda, dass Linn seit dem Ende wieder bei ihrem Vater ist. Die Kreideschrift stammt aus einem früheren Winter, denn Linn kam nie an.
 6. **Der Auftakt lud erst nach dem Gespräch.** Er baut jetzt vor, während man noch liest.
 
+7. **Nach Eddas Fall jubelten die Begleiter „Wir haben den Splitter!“,** den es dort nicht gibt. Alle vier haben jetzt eigene Sätze.
+8. **Der Sieg über Edda zählte in der Zuflucht als sechstes Kapitel.** Es bleibt bei fünf.
+9. **Zwei Tests aus Etappe 2 und 3 schwankten zufällig:** Das Netz des Fischers Peer zitterte wirklich (Figur beruhigt, bitte K sagen). Der Trommlertest verglich acht Figuren mit zufälligem Takt; er verfolgt jetzt eine, die Grenze ist dieselbe.
+
 ## Schwierigkeit und Dauer
 Laufbot mit echter Beute, ganze Karte, Grad Wanderer, `e2e/schwierigkeit.mjs … --stand k20 --gruppe 1,2,3,4`. Der Bot sucht jetzt Feuerschalen auf und zündet sie gegen Eddas Lied an; ohne das waren die Werte zu schlecht.
 
 | Helden | Level | Siege | Minuten bis zum Sieg |
 |---|---:|---:|---:|
+| 1 mit Begleiter | 23 | 8 von 8 | 6 bis 9 |
+| 2 | 23 | 8 von 8 | 6 bis 8 |
+| 3 | 23 | 8 von 8 | 5 bis 7 |
+| 4 | 23 | 8 von 8 | 6 bis 7 |
 | 1 mit Begleiter | 20 | 16 von 16 | 7 bis 12 |
 | 2 | 20 | 8 von 8 | 9 bis 11 |
 | 3 | 20 | 8 von 8 | 7 bis 10 |
@@ -38,10 +46,10 @@ Laufbot mit echter Beute, ganze Karte, Grad Wanderer, `e2e/schwierigkeit.mjs …
 | 1 mit Begleiter | 13 | 2 von 8 | 11 bis 17 |
 | 2 | 13 | 2 von 8 | 14 |
 
-Level 20 ist gerechnet: alle 87 Aufträge der fünf Kapitel, Erfahrung aus gespielten Stichproben, keine Niederlagen und keine Nebenwege. Die Beute stammt aus dem Modell der freien Expeditionen; wer nur Aufträge spielt, ist vermutlich etwas schwächer ausgerüstet, dafür steht die Zeile mit Level 17. Menschen brauchen länger als der Bot. An den Werten der Gegner habe ich deshalb nichts geändert.
+Level 23 ist der genaueste Einstieg (`--stand nach5`): Helden, die im Modell `tests/meta.passage.ts` alle Kapitelaufträge gespielt haben, mit der Beute daraus. Die Zeilen mit 20, 17 und 13 zeigen, wie viel Luft nach unten bleibt. Menschen brauchen länger und machen mehr Fehler als der Bot. An den Werten der Gegner habe ich nichts geändert; wer mehr will, wählt Veteran oder Albtraum (nicht gemessen).
 
 ## Filme
-Drehbuch und Bilder: `docs/FROSTKRONE.md`, Abschnitt Filme. Höchstens 183.000 Dreiecke und 81 Aufrufe, auch zu viert (Anfangsfilm: 204.000 und 116). Den Auftakt sieht, wer mit Reesa spricht; den Abschluss sehen alle. Überspringen geht wie bei den Kapitelfilmen.
+Drehbuch und Bilder: `docs/FROSTKRONE.md`, Abschnitt Filme. Höchstens 183.000 Dreiecke und 81 Aufrufe in den Filmen, auch zu viert (Anfangsfilm: 204.000 und 116). Den Auftakt sieht, wer mit Reesa spricht; den Abschluss sehen alle. Überspringen geht wie bei den Kapitelfilmen.
 
 ## Prüfwerkzeuge
 - `e2e/frostkrone.mjs`: spielt alles über die Touch-Oberfläche, von Reesas Bitte bis zu ihrem Dank.
