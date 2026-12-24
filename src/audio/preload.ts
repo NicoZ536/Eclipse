@@ -1,5 +1,6 @@
 import { CAPTAIN_EXTRA } from './hunts';
 import { WARDEN_EXTRA } from './winter';
+import { SEA_EXTRA, SEA_OWN, SEA_SOUNDS } from './sea';
 import './standIns';
 import { midbossCues } from './midbosses';
 import type { BossId, MidbossId, RegionId } from '../contracts/ids';
@@ -38,13 +39,13 @@ export const RARE = ['legendary', 'item_mythic', 'item_epic', 'item_rare', 'shri
 /** Kampftore je Gebiet, */ const GATES: Record<RegionId, string> = { hub: '', woods: 'thorns', valtheris: 'portcullis', sanctum: 'veil', ashlands: 'fire', citadel: 'veil', frostcrown: 'portcullis', mistsea: 'veil' };
 /** … dazu überall: Bossräume schließt der Schleier (gen/validate.ts), Nebenkammern ein Fallgitter (gen/populate.ts). */ const ALL_GATES = ['veil', 'portcullis'];
 /** Was ein Boss außer seinem Paket braucht */
-const EXTRA: Record<BossId, string[]> = { hollow_stag: [], fallen_guardian: ['eclipse_blast'], drowned_oracle: ['flood_burst', 'foe_shield_on'], ash_tyrant: ['meteor_impact', 'zl_roll'], eclipse_heart: ['fg_slab', 'do_wave_loop', 'ab_hs_charge', 'ab_fg_wave', 'boss_drowned_oracle_tide', 'boss_ash_tyrant_hammer', 'fg_seal_on', 'fg_seal_done'], frost_nurse: ['fg_seal_on', 'fg_seal_done', 'flood_burst', 'ab_hs_charge', 'hs_call2', 'fg_slab', 'at_land', 'at_spark'], snow_warden: ['ab_hs_charge', 'at_land', 'fg_slab'], ...WARDEN_EXTRA, ...CAPTAIN_EXTRA, net_master: ['do_whip', 'fg_slab'], fog_ringer: ['fg_ring', 'flood_burst'], wreck_bosun: ['fg_slab', 'at_land'], fleet_captain: ['fg_ring', 'flood_burst', 'fg_slab', 'fg_seal_on', 'fg_seal_done'] };
+const EXTRA: Record<BossId, string[]> = { hollow_stag: [], fallen_guardian: ['eclipse_blast'], drowned_oracle: ['flood_burst', 'foe_shield_on'], ash_tyrant: ['meteor_impact', 'zl_roll'], eclipse_heart: ['fg_slab', 'do_wave_loop', 'ab_hs_charge', 'ab_fg_wave', 'boss_drowned_oracle_tide', 'boss_ash_tyrant_hammer', 'fg_seal_on', 'fg_seal_done'], frost_nurse: ['fg_seal_on', 'fg_seal_done', 'flood_burst', 'ab_hs_charge', 'hs_call2', 'fg_slab', 'at_land', 'at_spark'], snow_warden: ['ab_hs_charge', 'at_land', 'fg_slab'], ...WARDEN_EXTRA, ...CAPTAIN_EXTRA, ...SEA_EXTRA };
 /** Begleiter des Bosses, deren Laute bleiben, wenn die Gegner des Gebiets weichen */ const PACK: Partial<Record<BossId, string[]>> = { hollow_stag: ['thorn_beast'], ash_tyrant: ['ember_fiend'], frost_nurse: ['ice_hound'] };
 /** Bosse mit Siegelritual: Ab drei Helden schicken sie Störer (sim/ai/bosses/seals.ts). */ const SEALERS: Partial<Record<BossId, RegionId>> = { fallen_guardian: 'valtheris', eclipse_heart: 'citadel' };
 const packOf = (id: BossId, heroes: number): string[] => { const r = SEALERS[id], d = heroes > 2 && r ? disturber(r) : null; return [...(PACK[id] ?? []), ...(d ? [d] : [])]; };
 /** Helden samt Begleiter. Am Tor liegen die Laute der Störer nur im Vorrat: Sie kommen frühestens nach Sekunden. */ export const headsOf = (s: Scene): number => { let n = 0; for (const a of s.g.state.actors) if (a.team === 'heroes' && (a.kind === 'player' || a.kind === 'companion')) n++; return n; };
 
-/** Eigenheiten einzelner Gegner: Geschosse, Sprünge, Heilung */ const OWN: Record<string, string[]> = { ruin_archer: ['pj_bow', 'arrow_rain'], crown_archer: ['pj_bow'], warmth_thief: ['foe_heal'], frost_weaver: ['foe_shield_on', 'steam_hiss'], rime_walker: ['foe_shield_on'], snow_lurker: ['wall_crumble', 'foe_blink'], glacier: ['wall_crumble'], sol_shield: ['guard_hit'], sol_crossbow: ['pj_bow', 'lever'], sol_drum: ['so_drum'], sol_medic: ['revive', 'foe_heal', 'ge_strap'], sol_hook: ['mb_hook_throw'], sol_sapper: ['harvest_wood'], shadow_hunter: ['foe_blink'], mist_witch: ['foe_blink'], eclipse_acolyte: ['foe_blink', 'foe_beam'], tide_priest: ['foe_heal', 'flood_burst', 'foe_shield_on'], soul_eater: ['foe_heal'], colossus: ['foe_heave'] };
+/** Eigenheiten einzelner Gegner: Geschosse, Sprünge, Heilung */ const OWN: Record<string, string[]> = { ...SEA_OWN, ruin_archer: ['pj_bow', 'arrow_rain'], crown_archer: ['pj_bow'], warmth_thief: ['foe_heal'], frost_weaver: ['foe_shield_on', 'steam_hiss'], rime_walker: ['foe_shield_on'], snow_lurker: ['wall_crumble', 'foe_blink'], glacier: ['wall_crumble'], sol_shield: ['guard_hit'], sol_crossbow: ['pj_bow', 'lever'], sol_drum: ['so_drum'], sol_medic: ['revive', 'foe_heal', 'ge_strap'], sol_hook: ['mb_hook_throw'], sol_sapper: ['harvest_wood'], shadow_hunter: ['foe_blink'], mist_witch: ['foe_blink'], eclipse_acolyte: ['foe_blink', 'foe_beam'], tide_priest: ['foe_heal', 'flood_burst', 'foe_shield_on'], soul_eater: ['foe_heal'], colossus: ['foe_heave'] };
 /** Eliten gibt es überall, nur nicht beim Boss: Auftritt, Fall und was ihre Zeichen auslösen. Sie liegen nur im Vorrat, auch beim Boss, damit sie danach nicht erneut laden. */ export const ELITE = ['elite_mark', 'elite_death', 'pool_poison', 'foe_heal', 'ambush_hit', 'foe_shield_on', 'foe_summon'];
 /** Gefahrenzeichen und Material eines Gegners */
 const signsFor = (defId: string): string[] => [...(Enemies.find(defId)?.abilities ?? []).flatMap((a) => { const d = Abilities.find(a), s = d && signOf(d); return s ? [s] : []; }), ...(MATERIAL[defId] ? [MATERIAL[defId]] : [])];
@@ -60,7 +61,7 @@ export const midsOf = (actors: readonly Actor[]): MidbossId[] => [...new Set(act
 export const midbossSounds = (id: MidbossId): string[] => [...new Set([...voicesOf(id), ...midbossCues(id, Enemies.find(id)?.abilities ?? []), ...treadsOf(id)])];
 /** Böden, Tore und Truhen eines Gebiets. Alle Böden: Fast jede Karte enthält fast alle, die Arena oft einen eigenen; zusammen 1,1 MiB. */
 export const placeSounds = (id: RegionId): string[] => [...STEP_SOUNDS, ...(id === 'hub' ? HUB : [...new Set([GATES[id], ...ALL_GATES])].flatMap((g) => [`gate_${g}_close`, `gate_${g}_open`]).concat('chest', 'seal_break'))];
-export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...foeSounds(id)];
+export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...foeSounds(id), ...(id === 'mistsea' ? SEA_SOUNDS : [])];
 /** Alle Klänge eines Pakets, etwa `fam:lost` oder `klasse:shade`; Schleifen und Gestreamtes nur auf Wunsch */
 export const packSounds = (pack: string, all = false): string[] => Object.keys(SOUNDS).filter((n) => SOUNDS[n]!.pack === pack && (all || SOUNDS[n]!.load === 'now'));
 export function bossSounds(id: BossId, heroes = 1): string[] {

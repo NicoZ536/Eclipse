@@ -76,6 +76,6 @@ export const RINGER_MOVES: MoveSet = {
     { u: 0.88, two: 0, hip: [0.02, -0.12, 0], hipR: [0.06, -0.1, 0.03], spine: [0.18, 0, 0], chest: [0.12, 0, 0], head: [-0.36, 0.05, 0], R: [-0.4, -0.66, 0.42], dR: [-0.3, -0.7, 0.64], L: [0.4, -0.3, 0.5] } ]) },
 };
 /** Handglocke in der Linken: 0 am Gürtel, 1 in der Hand */
-export const handBell = (clip: string, u: number) => (['castUp', 'summon', 'roar', 'shout', 'cast', 'throw'].includes(clip) ? bell(u, 0.24, 0.4, 2.3, 2.6) : 0);
+export const handBell = (clip: string, act: string, u: number) => (act === 'phase' ? 0 : act === 'intro' ? bell(u, 0.3, 0.4, 0.64, 0.74) : ['castUp', 'summon', 'roar', 'shout', 'cast', 'throw'].includes(clip) ? bell(u, 0.24, 0.4, 2.3, 2.6) : 0);
 /** Ausschlag der Handglocke (rad): dreimal beim Läuten, einmal beim Fächer */
-export const pealed = (clip: string, u: number, t: number) => (clip === 'cast' || clip === 'throw' ? 0.9 * bell(u, 0.96, 1.06, 1.2, 1.7) * Math.cos(t * 19) : clip ? 0.85 * bell(u, 0.8, 1.0, 1.9, 2.3) * Math.sin(t * 15) : 0);
+export const pealed = (clip: string, act: string, u: number, t: number) => (act === 'intro' ? 0.7 * bell(u, 0.42, 0.46, 0.54, 0.62) * Math.sin(t * 15) : clip === 'cast' || clip === 'throw' ? 0.9 * bell(u, 0.96, 1.06, 1.2, 1.7) * Math.cos(t * 19) : clip ? 0.85 * bell(u, 0.8, 1.0, 1.9, 2.3) * Math.sin(t * 15) : 0);

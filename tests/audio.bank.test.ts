@@ -61,6 +61,6 @@ describe('Durchläufe', () => {
 describe('Tore', () => {
   it.each(EXPEDITION_REGIONS)('%s: jedes Tor der Karte liegt vor dem ersten Schritt bereit', (region) => {
     const looks = new Set<string>(); for (let seed = 1; seed <= 6; seed++) for (const g of (level(region, seed) as unknown as { gates: { look: string }[] }).gates) looks.add(g.look); expect(looks.size).toBeGreaterThan(1); expect(looks).toContain('veil'); expect(Regions.get(region).boss).toBeTruthy();
-    for (const l of looks) if (l !== 'hidden') for (const w of ['close', 'open']) expect(placeSounds(region), l).toContain(`gate_${l}_${w}`);
+    for (const l of looks) if (l !== 'hidden' && l !== 'tide' /* Wasser, davor ruft das Horn */) for (const w of ['close', 'open']) expect(placeSounds(region), l).toContain(`gate_${l}_${w}`);
   });
 });

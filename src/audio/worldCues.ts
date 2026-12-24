@@ -57,7 +57,7 @@ export const uiRate = (value: number) => 0.8 + 0.4 * Math.min(1, Math.max(0, val
 /** Klangteppich je Bossarena; er ersetzt den Weltgrund des Gebiets. */
 export const ARENA: Record<BossId, string> = { hollow_stag: 'arena_hs', fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', eclipse_heart: 'arena_eh', frost_nurse: 'arena_do', snow_warden: 'arena_fg', ...byKin((k) => ({ fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', hollow_stag: 'arena_hs' })[k]) };
 /** Geheimwände bröckeln, das meldet ihr eigener Effekt. */
-export const gateSound = (g: Pick<Gate, 'look'>, closed: boolean) => (g.look === 'hidden' ? null : g.look === 'trunk' || g.look === 'cross' ? (closed ? 'gate_thorns_close' : 'gate_thorns_open') /* Holz und Geäst */ : `gate_${g.look}_${closed ? 'close' : 'open'}`);
+export const gateSound = (g: Pick<Gate, 'look'>, closed: boolean) => (g.look === 'hidden' || g.look === 'tide' /* das Horn hat es angekündigt */ ? null : g.look === 'trunk' || g.look === 'cross' ? (closed ? 'gate_thorns_close' : 'gate_thorns_open') /* Holz und Geäst */ : `gate_${g.look}_${closed ? 'close' : 'open'}`);
 
 /** So meldet die Regie einen Hinterhalt (sim/world/director.ts), kurz bevor der erste auftaucht. */ export const AMBUSH = 'Hinterhalt!';
 export function worldCues(e: SimEvent, g: GameSession, play: (c: Cue) => void) {
