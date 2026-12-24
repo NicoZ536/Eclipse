@@ -4,7 +4,7 @@ import type { ClassId } from '../../contracts/ids';
 import type { World } from '../World';
 import { Boons, Effects } from '../registry';
 import { refreshCharges } from './charges';
-import { boundStats } from '../intake';
+import { boundStats } from '../bounds';
 
 type Active = { def: EffectDef; value: number };
 /** Grundhaltung (Haltungswert) je Klasse. */
