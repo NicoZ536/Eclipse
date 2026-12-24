@@ -20,8 +20,6 @@ import { midbossReward } from './midboss';
 import { openGround, updateRescue } from './rescue';
 import { updateOrders } from './orders';
 import { arrivalLine, sceneAfter, tellsAfter } from './talk';
-import { DIFFICULTY } from './difficulty';
-import { nextRoom } from './way';
 import { calls } from './calls';
 import { updateQuiet } from './quiet';
 import { initProlog, updateProlog } from './prolog';
@@ -39,7 +37,10 @@ import { aboard, fireFree, initIsle, initSea, isIsle, isSea, updateIsle, seaObje
 const isMini = (id: string) => MINI_BOSS_IDS.includes(id as MiniBossId);
 import { QuestKinds, initQuest, questAim, questOver, updateQuest } from './quests';
 
-export { DIFFICULTY };
+export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: number; level: number; reward: number }> = {
+  wanderer: { name: 'Wanderer', hp: 1, dmg: 1, level: 0, reward: 1 }, veteran: { name: 'Veteran', hp: 1.5, dmg: 1.35, level: 6, reward: 1.5 },
+  nightmare: { name: 'Albtraum', hp: 2.3, dmg: 1.8, level: 14, reward: 2.2 }, eclipse: { name: 'Eclipse', hp: 3.4, dmg: 2.4, level: 24, reward: 3.2 },
+};
 /** Ist jemand aus der Gruppe hier zuletzt gescheitert? */
 const eased = (w: World): boolean => !!GRIT[w.state.spec.regionId] && w.players.some((p) => p.setup?.story?.includes(easeFlag(w.state.spec.regionId)));
 export function scaleEnemy(w: World, a: Actor) {
@@ -181,6 +182,16 @@ function readEvents(w: World) {
 }
 
 // ---------------------------------------------------------------- Ziel und Wegweiser
+/** Nächster Raum auf dem kürzesten Weg von `from` zu einem der Ziele. */
+export function nextRoom(w: World, from: number, targets: number[]): MapRoom | null {
+  const rooms = w.map.rooms, prev = new Map<number, number>(), d = new Map<number, number>([[from, 0]]), open = new Set([from]);
+  while (open.size) {
+    let cur = -1, best = Infinity; for (const o of open) if (d.get(o)! < best) { best = d.get(o)!; cur = o; } open.delete(cur); const a = roomById(w, cur)!;
+    if (targets.includes(cur)) { while (prev.has(cur) && prev.get(cur) !== from) cur = prev.get(cur)!; return roomById(w, cur)!; }
+    for (const n of a.links) { const b = rooms.find((r) => r.id === n)!; if (b.type === 'secret') continue; const v = best + hypot(a.x - b.x, a.z - b.z) + (b.type === 'boss' && !targets.includes(n) ? 500 : 0); if (v < (d.get(n) ?? Infinity)) { d.set(n, v); prev.set(n, cur); open.add(n); } }
+  }
+  return null;
+}
 /** Wer der Gruppe den Weg weist: der nächste Lebende zum Ziel. Ein Getrennter steht still und führt nur, wenn sonst keiner steht. */
 function guide(w: World, aim: MapRoom[]): Actor | undefined {
   const here = w.players.filter((p) => w.isAlive(p) && !p.mem.absent); if (!here.length) return leadPlayer(w, aim); const far = (p: Actor) => Math.min(Infinity, ...aim.map((r) => dist2(p.x, p.z, r.x, r.z))); return here.reduce((b, p) => (far(p) < far(b) ? p : b));
@@ -214,4 +225,4 @@ function updateMood(w: World, dt: number) {
   if (bossUp || isClimb(w)) return; // während des Bosskampfs führt sein Hirn die Finsternis
   const here = roomById(w, w.mem.here ?? 0); m.eclipse = damp(m.eclipse, w.mem.bossDown ? 0 : (REGION_TEXT[w.state.spec.regionId]?.gloom ?? 0.2) * (0.35 + 0.65 * (here?.depth ?? 0)), 0.25, dt);
 }
-export { fightIn, nextRoom };
+export { fightIn };
