@@ -13,6 +13,7 @@ export const NAMED: Record<string, Named> = {
   // Ziele freier Jagden
   greymaw: { name: 'Graumähne', stand: 'thorn_beast', hp: 2.8, scale: 1.25 }, fogwife: { name: 'Die Nebelfrau', stand: 'mist_witch', hp: 3.4, scale: 1.15 },
   jailer: { name: 'Der Kerkermeister', stand: 'cursed_knight', hp: 2.1, scale: 1.15 }, glutton: { name: 'Der Nimmersatt', stand: 'soul_eater', hp: 2.1, scale: 1.25 }, stonefoot: { name: 'Der Koloss von Valtheris', stand: 'colossus', hp: 0.8, power: 0.9 },
+  stage_star: { name: 'Der Hofschauspieler', stand: 'cursed_knight', hp: 2.1, power: 0.9, scale: 1.12 },
   ferryman: { name: 'Der Fährmann', stand: 'drowned', hp: 4.2, scale: 1.2 }, liar: { name: 'Der falsche Priester', stand: 'tide_priest', hp: 4, scale: 1.15 }, shellback: { name: 'Der Muschelriese', stand: 'colossus', hp: 0.8, power: 0.9 },
   temple_cook: { name: 'Der Tempelkoch', stand: 'drowned', hp: 3.7, scale: 1.28 },
   // Rückwege in frühere Gebiete (data/chapters/back)
