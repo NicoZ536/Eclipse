@@ -17,6 +17,7 @@ import { BodyDynamics } from './anim/body';
 import { ChainSim, type Capsule } from './anim/chains';
 import { bakeMove, fan, getClip, stancePose, variants } from './anim/clips';
 import { CARRY, RELAXED } from './anim/gestures';
+import { Folk } from './anim/folk';
 import { SIGNATURE } from './anim/people';
 import { bulkOf } from './anim/bulk';
 import { HURT, actsOf, listener, speech, stirsFor, type Act, type Stirs } from './anim/stir';
@@ -84,7 +85,7 @@ export class RiggedFigure implements Figure {
     probe(!!m.ghost, m.geometry, this.skel, this.root, bound);
     // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
     const always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; u.uCoronaK.value = (q as { outline?: string }).outline === 'depth' ? 0 : 1; // Kontur und Goldkante kommen dann aus dem Kantenpass
-    this.mesh.onBeforeRender = (_r, _s, cam) => { this.drawn = this.frame; const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); if (m.far) seeFrom(cam); const g = this.mesh.geometry; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = () => this.mesh.geometry.setDrawRange(0, Infinity);
+    this.mesh.onBeforeRender = (_r, _s, cam) => { this.drawn = this.frame; this.shown = true; const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); if (m.far) seeFrom(cam); const g = this.mesh.geometry; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = () => this.mesh.geometry.setDrawRange(0, Infinity);
     this.gait = { ...GAIT, ...m.gait, ...gaitOf(m.key) }; this.body = new BodyDynamics(bodyOf(m.key)); this.legW.set(1); this.upW.set(1); this.restW.set(1); this.stillW.set(1); this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...(m.key.startsWith('film_') ? { tuck: true } : { bulk: bulkOf(m) }), ...m.opts }; this.LL = this.quad ? m.quad!.spec.back[0] + m.quad!.spec.back[1] + m.quad!.spec.back[2] : rig.body.legU + rig.body.legL;
     this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.A.set(this.stance); this.B.set(this.stance); const over = (k: Parameters<typeof poseOf>[0] | undefined) => { if (!k || this.quad || m.moves || m.stance?.R) return null; const p = poseOf(k, this.stance); for (let i = 0; i < C.N; i++) p[i]! -= this.stance[i]!; return p; }; this.carry = over(CARRY[m.style]); this.wound = over(HURT[m.style]); this.stirs = stirsFor(m); this.folk = m.key.startsWith('npc_'); this.ease = over(RELAXED[m.style]); if (this.quad) { const L = this.LL, r = rig.pos, at = [Q4.FL, Q4.FR, Q4.BL, Q4.BR]; this.feet = new Feet(QUAD_FEET, at.map((b) => r[b * 3]! / L), at.map((b, i) => (r[b * 3 + 2]! + (i < 2 ? 0.02 : 0.02 * L)) / L), false); } else if (!this.opts.hover) { const o = this.opts, L = this.LL, r = rig.pos; this.feet = new Feet([C.fR, C.fL], [r[B.footR * 3]! / L - o.wide, r[B.footL * 3]! / L + o.wide], [r[B.footR * 3 + 2]! / L, r[B.footL * 3 + 2]! / L], true); this.feet.ball = (r[B.toeR * 3 + 2]! - r[B.footR * 3 + 2]!) / L; this.feet.hub = clamp(0.75 / L, 1, 1.9); } this.chains = new ChainSim(this.S, rig.chains, m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1; this.status = new StatusVisuals(this);
   }
@@ -101,6 +102,8 @@ export class RiggedFigure implements Figure {
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = cos(ry), sn = sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
     applyRoot(S, this.P, this.LL, S.n); if (!this.quad) clearFloor(S, this.P, this.LL / 0.89); if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail, a.dead || a.downed ? this.opts.bulk?.wide : 0); this.root.updateWorldMatrix(true, false); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
   }
+  /** 0..1: weiches Erscheinen und Verschwinden, gesetzt von der Bühne */ presence = 1; /** wurde seit dem letzten Zurücksetzen gezeichnet */ shown = true;
+  /** Nach einer Pause außerhalb des Bildes: Der Weg seither war kein Schritt. */ rest() { this.last.x = NaN; this.acc = 0; }
   /** Zusatzknochen ohne eigene Kette, dazu jene, an denen ein solcher hängt */ private stiff: number[];
   private stage: Stage = 1;
   /** Netz nach der Größe im Bild; ehe das erste Bild steht, nach dem Abstand */
@@ -186,9 +189,9 @@ export class RiggedFigure implements Figure {
     const blow = !!c && c.phased && this.u > 0.9 && this.u < 2, away = name === 'dodge' && !!c && this.u > 0.7 && speed > 2.2 && off(P[C.root + 1]!) + off(P[C.root + 2]!) < 0.5, legs = clamp01(this.legW.step(!c || away ? 1 : c.fullBody || (blow && !c.run) ? 0 : clamp01((speed - 0.7) / 1.1), away ? 40 : 26, 1, dt)), up = clamp01(this.upW.step(!c ? 1 : c.fullBody ? 0 : c.loop ? 0.45 : 0.25, 16, 1, dt)), whole = !!c?.fullBody;
     if (away && !this.away && this.feet && !this.quad) this.loco.enter(this.feet, hx, hz); this.away = away; // wer noch in Fahrt ist, kommt aus der Rolle ins Laufen, statt auf stehenden Füßen auszugleiten
     if (this.quad) this.gait4.apply(P, this.model.quad!, this.feet!, this.LL, speed, lx, lz, hx, hz, dt, up, legs);
-    else if (this.feet) { this.loco.hurt = this.body.tired * 0.5; const I = this.pace; I.LL = this.LL; I.v = speed; I.lx = lx; I.lz = lz; I.hx = hx; I.hz = hz; I.wx = W.x; I.wz = W.z; I.dt = dt; I.upper = up; I.legs = legs; this.loco.walk(P, this.gait, this.feet, I); }
+    else if (this.feet) { this.loco.hurt = this.body.tired * 0.5; const I = this.pace; I.LL = this.LL; I.v = speed; I.lx = lx; I.lz = lz; I.hx = hx; I.hz = hz; I.wx = W.x; I.wz = W.z; I.dt = dt; I.upper = up; I.legs = legs; this.loco.walk(P, this.role ? this.role.stride(this.gait) : this.gait, this.feet, I); }
     else { const k = clamp01(speed / 4) * (c ? 0.4 : 1); P[C.hipR]! += 0.34 * k * lz; P[C.hipR + 2]! -= 0.3 * k * lx; P[C.head]! -= 0.28 * k * lz; P[C.hip + 1]! += sin(this.time * 1.7) * 0.035 + sin(this.time * 0.9 + 1) * 0.02; P[C.fR + 2]! -= 0.25 * k; P[C.fL + 2]! -= 0.32 * k; }
-    const still = clamp01(this.stillW.step(1 - clamp01(speed / 2), 15, 1, dt)), rest = clamp01(this.restW.step(c ? 0 : 1, 13, 1, dt)); this.mood(a, dt, s); if (rest > 0) this.settle(P, rest, still); this.stir(P, dt, rest, still, !!c, a); B0.breathe(P, dt, rest, still, this.root.scale.x, a.dead);
+    const still = clamp01(this.stillW.step(1 - clamp01(speed / 2), 15, 1, dt)), rest = clamp01(this.restW.step(c ? 0 : 1, 13, 1, dt)); this.mood(a, dt, s); if (rest > 0) this.settle(P, rest, still); this.act(P, dt, rest, still, speed, a, s); this.stir(P, dt, rest, still, !!c, a); B0.breathe(P, dt, rest, still, this.root.scale.x, a.dead);
     this.aim(a, dt, P, !!c, s); const free = 1 - 0.72 * clamp01(this.wholeW.step(whole ? 1 : 0, 22, 1, dt)); B0.apply(P, dt, free, free); if (this.quad) { const b = clamp(B0.lead, -1.2, 1.2); P[C.spine + 1]! -= b * 0.24; P[C.chest + 1]! -= b * 0.2; } // Vierbeiner biegen sich in die Wendung
     if (this.feet) {
       const L = this.LL, F = this.feet, loose = a.dead || this.high > 0 || off(P[C.root]!) * 0.4 + off(P[C.root + 1]!) + off(P[C.root + 2]!) > 0.35, gy = P[C.root]!, dy = gy - this.pivot, cy = gy ? Math.cos(gy) : 1, sy = gy ? Math.sin(gy) : 0; F.spin = dt > 0 ? (dy / dt) * 0.25 : 0; this.pivot = gy; F.mx = (this.mx * cy - this.mz * sy) / L; F.mz = (this.mx * sy + this.mz * cy) / L; F.turn = this.turn + (Math.abs(dy) < 1 ? dy : 0); F.lag = B0.lag; F.gait = this.quad ? this.gait4.legs : this.loco.legs; F.slack = c && !c.loop ? 0.2 : still > 0.98 ? 0.09 : 0.14; F.bx = clamp(-B0.fx * 0.03, -0.2, 0.2); F.bz = clamp(-B0.fz * 0.03, -0.2, 0.26); F.step(P, dt, loose, this.clipName === 'dodge');
@@ -200,6 +203,11 @@ export class RiggedFigure implements Figure {
   private mood(a: Actor, dt: number, s: GameSession | null) {
     if (a.action && a.action.id !== 'interact') this.fought = this.time; const foe = a.team === 'foes', heat = this.time - this.fought < 3.5 || (foe ? !!a.intent?.targetId : (s?.state.mood.danger ?? 0) > 0.05), max = a.stats?.maxHp ?? 0; this.calm = !!s && !foe;
     this.body.mood(heat ? 1 : 0, max > 0 && !a.boss && !a.dead ? clamp01((0.32 - a.hp / max) * 6) : 0, dt);
+  }
+  /** Schützling, Befreiter oder Träger: Haltung nach der Lage (folk.ts) */ private role: Folk | null = null;
+  private act(P: Pose, dt: number, rest: number, still: number, speed: number, a: Actor, s: GameSession | null) {
+    if (this.quad || !this.feet) return; if (!this.role) { if (!Folk.wants(a, s, nameOf(this.model.key))) return; this.role = new Folk(this.stance, this.model.style, nameOf(this.model.key), (k, d) => this.emote(k, d)); }
+    this.role.apply(P, dt, rest, still, speed, a, s); if (!this.role.busy && !Folk.wants(a, s, nameOf(this.model.key))) this.role = null;
   }
   private fought = -9; /** Clipebene steht in der Haltung, nichts zu tun */ private resting = false; private calm = false; private gesture: Clip | null = null; private gestT = 0; private gestW = new Spring(); private gestAt = this.time + 5 + Math.random() * 6; private lastGesture: Move | null = null; private carry: Pose | null; private ease: Pose | null; private G = newPose();
   /** Ohne laufenden Clip: Waffe im Lauf tragen, in Ruhe senken, ab und zu eine Geste */
@@ -221,7 +229,7 @@ export class RiggedFigure implements Figure {
   }
   /** Gesten zwischen den Handlungen: auftragen, was läuft, und auswählen, was als Nächstes kommt */
   private stir(P: Pose, dt: number, rest: number, still: number, busy: boolean, a: Actor) {
-    const B0 = this.body, gone = a.dead || a.downed, quiet = !busy && !gone && still > 0.97 && B0.alert < 0.15 && B0.tired < 0.2, fight = !busy && !gone && B0.alert > 0.6, W = this.wish, talks = this.folk && !gone && this.near < 3.8 && performance.now() < speech.until;
+    const B0 = this.body, gone = a.dead || a.downed, posed = !!this.role && this.role.w > 0.05, quiet = !posed && !busy && !gone && still > 0.97 && B0.alert < 0.15 && B0.tired < 0.2, fight = !posed && !busy && !gone && B0.alert > 0.6, W = this.wish, talks = this.folk && !gone && this.near < 3.8 && performance.now() < speech.until;
     if (!quiet) this.gestAt = Math.max(this.gestAt, this.time + 3.5); if (!fight) this.stirAt = Math.max(this.stirAt, this.time + (a.boss ? 0.25 : 0.7));
     const start = (m: Move | undefined, kind: RiggedFigure['kind']) => { if (!m) return; this.lastGesture = m; this.kind = kind; this.gesture = bakeMove(m, this.stance, this.quad); this.gestT = 0; if (listener.tell) this.announce(m, kind); };
     const from = (l: readonly Move[]) => { const n = l.length; let m = l[Math.floor(Math.random() * n)]; if (m && m === this.lastGesture) m = l[(l.indexOf(m) + 1) % n]; return m; };
@@ -262,7 +270,7 @@ export class RiggedFigure implements Figure {
     this.flash = Math.max(0, this.flash - dt * 17); u.uFlash.value.set(1, 0.93, 0.86, this.flash * (a.boss ? 0.075 : 0.75)); this.phase = (a.boss ?? a.midboss)?.phase ?? 1;
     this.spawnT = Math.min(1, this.spawnT + dt / 0.8); const dieT = m.key === 'training_dummy' ? 0 : clamp01((a.deadT - (m.decay?.[0] ?? (a.boss ? 3 : 0.95))) / (m.decay?.[1] ?? (a.boss ? 3.2 : 1.35))); u.uDissolve.value = a.dead && a.kind !== 'player' ? Math.max(dieT, 0.0001) : this.spawnT < 1 ? 1 - this.spawnT : 0;
     // Helden im Schleier bleiben schemenhaft sichtbar, Gegner verschwinden ganz samt Schatten, Umriss und Hüllen
-    const inv = hasStatus(a, 'invisible'), foe = a.team === 'foes', gone = inv && foe; const show = gone ? 0 : inv ? 0.32 : 1; if (this.hidden !== show) { this.hidden = damp(this.hidden, show, foe ? 16 : 9, dt); if (Math.abs(this.hidden - show) < 1e-3) this.hidden = show; } const veil = this.model.veil && a.action && !a.dead ? this.model.veil(a.action.id, this.u) : 1; u.uFade.value = this.hidden * veil > 0.985 ? 1 : this.hidden * veil; const seen = this.hidden * veil > 0.03; this.mesh.visible = seen; if (this.shadow) this.shadow.visible = this.hidden > 0.5 || !foe;
+    const inv = hasStatus(a, 'invisible'), foe = a.team === 'foes', gone = inv && foe; const show = gone ? 0 : inv ? 0.32 : 1; if (this.hidden !== show) { this.hidden = damp(this.hidden, show, foe ? 16 : 9, dt); if (Math.abs(this.hidden - show) < 1e-3) this.hidden = show; } const veil = this.model.veil && a.action && !a.dead ? this.model.veil(a.action.id, this.u) : 1; const fade = this.hidden * veil * this.presence; u.uFade.value = fade > 0.985 ? 1 : fade; const seen = fade > 0.03; this.mesh.visible = seen; if (this.shadow) this.shadow.visible = (this.hidden > 0.5 || !foe) && this.presence > 0.4;
     if (this.pre) this.pre.visible = seen && u.uDissolve.value === 0 && u.uFade.value >= 1; this.mat.cut(u.uDissolve.value > 0 || u.uFade.value < 1); this.status.update(a, dt, this.time, gone);
   }
   boneWorld(i: number, out: THREE.Vector3, x = 0, y = 0, z = 0) { const S = this.S; if (x || y || z) out.set(x, y, z).multiplyScalar(S.s[i]!).applyQuaternion(S.q[i]!).add(S.p[i]!); else out.copy(S.p[i]!); return out.applyMatrix4(this.root.matrixWorld); }

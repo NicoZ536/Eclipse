@@ -27,8 +27,35 @@ Mit den Fundstücken, Sets, Zwischengegnern und Aufträgen kamen 44 Einträge oh
 - **Wasserstoß eines Fundstücks** im Kampf gegen einen Boss wurde als dessen Schlag verschluckt. Beide werden jetzt getrennt.
 - **Gesten:** Alle Zuordnungen der Begleiter und Bewohner sind an den neuen Listen (`people.ts`) neu vergeben, jede auf den Augenblick der Berührung. Rabenjäger und Holzfäller teilen den Stil der Zauberer und bekamen deren Glyphe; das ist behoben.
 
+### Nachtrag: Fassung 38, Aufträge, Schmiede und Karten
+**Der Abgleich war hier blind.** Er meldete nach dem Einmischen keine einzige Lücke, denn die neuen Aufträge bewegen sich über Zustände (Schützling, Träger, Gefahr) statt über Effekte. Er spielt jetzt je Auftragsart ihre Augenblicke durch, je Ort des Haltens und je Name der Oberfläche einen. Eine neue Auftragsart ohne solche Augenblicke steht als „ohne Klang“ da und lässt den Test durchfallen. Dazu laufen fünf Aufträge in der echten Simulation, während die Klangregie zuhört.
+
+| Neu | Was man hört |
+|---|---|
+| Feuer halten | Holz nehmen, Entzünden, Scheit und Aufflammen, Prasseln so laut wie das Feuer groß ist, Zischen unter 30 %, Verlöschen, Funken bei jedem Schlag darauf |
+| Portal am Marktplatz | Kristall brechen und einsetzen, Aufbau, Summen nach Leben, Warnton, Zufallen |
+| Letztes Schloss | Splitter rastet ein, das große Tor geht mit jeder Welle ein Stück weiter auf, Warnton, Herausfallen |
+| Bergen | Last heben, Gurte knarren im Schritt, absetzen, auf den Karren laden. Vorher klang jedes Absetzen, als zerbräche die Kiste, und das Verladen wie ein Lagerfeuer |
+| Dunkle Stunde | Riss summt, reißt auf, summt lauter, solange gekämpft wird, schließt sich; jede Gefahrenstufe meldet sich, jede tiefer. Das Aufreißen war vorher stumm |
+| Geleit | Schritte, Sturz, Ruf aus seiner Richtung bis jemand hilft, Aufhelfen, Schmerz bei harten Treffern, Aufatmen an jedem Ort |
+| Kampfzeichen | Block und Schild eines Partners klingen nach Block und Schild statt nach Treffer; schwerer Block schiebt die Füße; ausgewichen wirbelt die Luft; große Heilung voller als ein Tropfen; Aufstieg klingt beim Helden, auch beim Partner |
+| Schmiede | Der Schlag fällt auf den Hammer im Bild (0,2 s), danach sagt ein eigener Ton, dass es gelungen ist; je Kerbe eine Spur höher, die zehnte festlich, neue Stücke nach Seltenheit; Stücke klirren in den Tiegel und wieder heraus |
+| Reisekarte und Karte | Ziel wählen, Auftrag wählen, näher und ferner, Zettel und Legende |
+
+**Musik der Aufträge** (nur Vorhandenes, neu geschaltet): Geleit hält das Bett 4 dB leiser und ohne lange Pausen; steht es schlecht um den Schützling, bleibt Spannung. Beim Halten lässt der Kampf zwischen den Wellen nicht los, ab der vierten kommt das Blech. In der Dunklen Stunde spielt beim Erkunden kein Stück, nur der Grundton, der sonst vor dem Bosstor liegt. Wer eine Last trägt, hört Spannung. Jeder erfüllte Auftrag bekommt einen Schlussakkord.
+
+**Dabei gefunden:** Bei der Jagd auf benannte Gegner lief überall die Musik des Gefallenen Wächters, rund 3,5 dB zu laut und mit Akzenten in einer anderen Tonart, und die Laute der übrigen Gegner wurden entladen. Jetzt spielt die Kampfmusik des Gebiets mit Blech.
+
+**Am Spielcode geändert:** nur die Stimmung dreier Zurufe im Geleit (`data/quests/escort.ts`, Feld `tone`). „Danke. Weiter!“ klang bis dahin nach Schmerz.
+
+**Speicher:** Der Posten der Oberfläche ist in der Basis fast voll. Damit die neuen Klänge darin liegen bleiben, werden sie mit 24 kHz dekodiert, `ui_enhance` mit 32 statt 48 und `ui_craft` mit 24 statt 32 kHz.
+
+**Geprüft:** Messstand ganz grün (Spitze ≤ −3,2 dBTP, −17,5 bis −18,8 LUFS, Musik −2,5 bis +2,5 dB gegen Eigenes und Gefahr, 1170 Fassungen ohne Ausreißer, 54,4 MB im teuersten Fall). Die Warnung vor dem Verlöschen ging im ersten Lauf unter (−6 dB) und liegt jetzt 2 dB darüber. Im Browser: Schmiede, Reisekarte, Karte und das Portal am Marktplatz (`node e2e/audio.neu.mjs schmiede auftrag`).
+
+**Grenzen:** Der Holzfäller hat keine aufgenommenen Laute und bleibt als Schützling stumm, er kommt derzeit in keinem Geleit vor. Beim Koop-Gast sind die neuen Klänge am übertragenen Zustand gelesen, aber nicht in einem echten Raum geprüft.
+
 ## 2. Geschlossene Lücken
-58 Klänge in 61 Dateien, zusammen unter 0,5 MB, allein aus Aufnahmen im Repository gebaut (`tools/audio/ableiten.py`, Rezepte in `ableitungen.json`). Nichts wurde neu erzeugt oder zugekauft.
+73 Klänge in 81 Dateien, zusammen unter 0,6 MB, allein aus Aufnahmen im Repository gebaut (`tools/audio/ableiten.py`, Rezepte in `ableitungen.json`). Nichts wurde neu erzeugt oder zugekauft.
 
 - **Bosse:** Lücke in der Flut (Zeichen und Dauer), Spiegelbilder, Sog und steigendes Wasser, Schweben des Herzens, verlöschendes Schutzlicht, Ende von Blick und Strahl, Dornenboden.
 - **Gegner:** Schild schließt sich, Rufer, Strahl der Akolythen, Felswurf, Anprall an der Wand.
@@ -77,6 +104,9 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | Gepäck | echter Lederrucksack: Schnalle, Klappe, Griff hinein; je zwei Fassungen auf und zu | 0,5 s |
 | Anlegen | Schwert in die Scheide, Plattenteil mit Riemen, Stoffmantel, Ring über einen Handschuh; je drei Fassungen | 0,5 s |
 | Gesten | Klinge zieht langsam über Stein, Knöchel an Holzschild, Dolch dreht sich im Handschuh, Feder auf grobem Papier; je drei Fassungen | 0,3–1 s |
+| Feuer im Auftrag | Reisig fängt an und schlägt hoch; ein Scheit fällt in die Glut; ein großes Feuer sinkt in sich zusammen und zischt aus; je zwei Fassungen, trocken | 1–2 s |
+| Karren und Lasten | schwere Kiste auf den Rücken, auf den Boden, auf Holzbohlen mit nachgebender Achse; Lederriemen unter Last im Gehen | 0,5–1 s |
+| Großes Tor | Steinflügel mahlt ein Stück weiter und schlägt an, Ketten laufen mit | 2 s |
 | Aufladung eines Angriffs | Stahl unter Spannung, kurzer Zug nach oben ohne Ausklang; je Klasse eigenes Material (Eisen, Seide, Glas, Atem) | 0,3 s |
 
 ## 7. Liste
@@ -101,7 +131,7 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `blood_rite` | data/events/trials | `blood_rite` |
 | `borrowed_hour` | data/effects/relics | `wk_clock` |
 | `boulder` | data/enemies/abilities | `foe_heave` |
-| `break_crate` | sim/world/prolog/steps | `break_object` |
+| `break_crate` | sim/world/prolog/steps, data/quests/salvage | `break_object` |
 | `bulwark` | data/abilities/guardian | `gu_dome` `ab_bulwark` |
 | `burning_death` | data/effects/arcanist | `wk_ember_leap` |
 | `bursting_husk` | data/effects/boons, data/effects/traits | `ex_small` |
@@ -111,7 +141,7 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `challenge` | data/abilities/guardian | `gu_challenge` |
 | `charge_ready` | data/effects/procs, data/effects/relics2 … | `wk_ready` |
 | `chest_open` | sim/world/api, sim/world/prolog/things | `chest_burst` |
-| `cleanse` | data/events/journeys | `campfire_rest` |
+| `cleanse` | data/events/journeys, data/quests/salvage | `campfire_rest` |
 | `clockwork` | data/effects/relics | `wk_clock` |
 | `companion_step` | sim/ai/companions | `imp_soul` |
 | `curse_bind` | data/events/bargains | `curse_bind` |
@@ -128,7 +158,7 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `echo_blade` | data/effects/legendaries, data/effects/traits | `by_sharp` |
 | `echo_rest` | data/events/regional | `campfire_rest` |
 | `eclipse_beam` | data/enemies/abilities | `foe_beam` |
-| `eclipse_burst` | data/bosses/fallen_guardian | still: Trefferbild eines Bossangriffs; dessen Schlag klingt im selben Augenblick (BOSS_CUES) |
+| `eclipse_burst` | data/bosses/fallen_guardian, data/quests/dark | still: Trefferbild eines Bossangriffs; dessen Schlag klingt im selben Augenblick (BOSS_CUES) |
 | `eclipse_dusk` | data/bosses/eclipse_heart | still: Trefferbild eines Bossangriffs; dessen Schlag klingt im selben Augenblick (BOSS_CUES) |
 | `eclipse_eye` | data/effects/legendaries | `wk_eye` |
 | `eclipse_gather` | data/abilities/arcanist | still: gehört zur Ansage des Ultimates (cs_shade_ult, ar_nova_in) |
@@ -159,7 +189,7 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `heart_fold` | sim/ai/bosses/eclipse_heart, data/bosses/eclipse_heart | `eh_fold_in` |
 | `hollow_star` | data/effects/relics | `ar_rift_shut` `ar_star_hit` |
 | `hunger` | data/effects/legendaries | `wk_hunger` |
-| `ignition` | data/effects/arcanist | `imp_fire` |
+| `ignition` | data/effects/arcanist, data/quests/hold | `imp_fire` |
 | `iron_answer` | data/effects/boons | `wk_quake` `hit_metal` |
 | `iron_charge` | data/abilities/guardian | `gu_charge` |
 | `king_shockwave` | data/effects/legendaries | `wk_quake` |
@@ -626,7 +656,7 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `eh_echo_tyrant` | eclipse_heart | `dg_red` `eh_echo` `dg_red_go` |
 | `eh_dusk` | eclipse_heart | `eh_dusk_w` `ab_eh_dusk` |
 | `eh_beams` | eclipse_heart | `dg_beam` `eh_draw` `dg_red_go` `ab_eh_beams` |
-| `eh_sealed` | eclipse_heart | `eh_seal_start` `wx_gust` `eh_sealed_loop` |
+| `eh_sealed` | eclipse_heart | `eh_seal_start` `eh_sealed_loop` |
 | `hp_lances` | high_priest | `mb_priest_attack` `dg_magic` `dg_blade_go` `do_tear` |
 | `hp_staff` | high_priest | `mb_priest_attack` `dg_blade` `dg_blade_go` `do_whip` |
 | `hp_basins` | high_priest | `mb_priest_attack` `do_gurgle` |
@@ -878,6 +908,120 @@ Abgeleitetes bleibt an seine Quellen gebunden. Hier lohnt sich eine eigene Aufna
 | `Held: Ultimate bereit` |  | `ult_ready` |
 | `Held: am Boden` |  | `down_self` `down_loop` |
 | `Held: Schild gewonnen` |  | `sh_gain` |
+
+### Auftrag
+
+41 Einträge: 41 klingen, 0 bewusst still, 0 ohne Klang.
+
+| Name | Herkunft | Zu hören |
+|---|---|---|
+| `boss: Auftrag erfüllt` | Boss | `seal_break` |
+| `traces: Spur gefunden` | Spuren | `campfire_rest` |
+| `traces: Licht entzündet` | Spuren | `shrine` |
+| `free: Käfig auf` | Befreien | `chain_break` |
+| `seals: Siegel bricht` | Siegel | `seal_break` |
+| `hunt: Gejagter entkommt` | Jagd | `foe_blink` |
+| `escort: Schützling stürzt und ruft` | Geleit | `qu_fall` `down_ally` |
+| `escort: Schützling steht wieder auf` | Geleit | `revive` |
+| `escort: Schützling in Not` | Geleit | `maera: hurt` |
+| `escort: Schützling erleichtert` | Geleit | `maera: happy` |
+| `escort: Schützling geht mit` | Geleit | `foot_dirt` |
+| `hold: mitnehmen` | hold | `qu_log` `harvest_wood` |
+| `hold: entzünden, öffnen` | hold | `qu_fire_up` `em_fire` |
+| `hold: steht` | hold | `em_fire` |
+| `hold: nachlegen` | hold | `qu_log` `qu_fire_up` |
+| `hold: droht auszugehen` | hold | `qu_fire_up` `steam_hiss` |
+| `hold: unter Schlägen` | hold | `imp_fire` |
+| `hold: fällt aus` | hold | `qu_fire_out` |
+| `hold: mitnehmen` | valtheris_market | `harvest_pearl` |
+| `hold: entzünden, öffnen` | valtheris_market | `portal_build` `em_portal` |
+| `hold: steht` | valtheris_market | `em_portal` |
+| `hold: nachlegen` | valtheris_market | `qu_crystal_in` |
+| `hold: droht auszugehen` | valtheris_market | `portal_build` `rune_fail` |
+| `hold: unter Schlägen` | valtheris_market | `hit_metal` |
+| `hold: fällt aus` | valtheris_market | `qu_portal_out` |
+| `hold: mitnehmen` | cit_gate | `qu_crystal_in` |
+| `hold: entzünden, öffnen` | cit_gate | `qu_crystal_in` `qu_lock_turn` `em_obelisk` |
+| `hold: steht` | cit_gate | `em_obelisk` |
+| `hold: nachlegen` | cit_gate | `qu_crystal_in` `qu_fire_up` |
+| `hold: droht auszugehen` | cit_gate | `qu_crystal_in` `qu_lock_turn` `rune_fail` |
+| `hold: unter Schlägen` | cit_gate | `hit_metal` |
+| `hold: Tor geht ein Stück auf` | cit_gate | `qu_lock_turn` |
+| `hold: fällt aus` | cit_gate | `rune_fail` `gate_portcullis_close` |
+| `salvage: Last heben` | Bergen | `qu_lift` |
+| `salvage: Last absetzen` | Bergen | `qu_drop` |
+| `salvage: Last auf dem Karren` | Bergen | `qu_load` |
+| `salvage: Last tragen` | Bergen | `ge_strap` |
+| `dark: Riss summt` | Dunkle Stunde | `em_rift` |
+| `dark: Riss reißt auf` | Dunkle Stunde | `qu_rift_tear` |
+| `dark: Riss schließt sich` | Dunkle Stunde | `rift_close` |
+| `dark: Gefahr steigt` | Dunkle Stunde | `eclipse_shift` |
+
+### Oberfläche
+
+59 Einträge: 59 klingen, 0 bewusst still, 0 ohne Klang.
+
+| Name | Herkunft | Zu hören |
+|---|---|---|
+| `click` |  | `ui_tap` |
+| `hover` |  | `hover` |
+| `open` |  | `ui_panel_open` |
+| `close` |  | `ui_panel_close` |
+| `equip` |  | `equip` |
+| `error` |  | `ui_deny` |
+| `success` |  | `ui_confirm` |
+| `levelup` |  | `ui_talent` |
+| `forge` |  | `forge` |
+| `trade` |  | `trade` |
+| `ui_tab` |  | `ui_tab` |
+| `ui_toggle_on` |  | `ui_toggle_on` |
+| `ui_toggle_off` |  | `ui_toggle_off` |
+| `ui_slide` |  | `ui_slide` |
+| `ui_map_open` |  | `ui_map_open` |
+| `ui_map_close` |  | `ui_map_close` |
+| `ui_open_smithy` |  | `ui_open_smithy` |
+| `ui_open_archive` |  | `ui_open_archive` |
+| `ui_open_sanctuary` |  | `ui_open_sanctuary` |
+| `ui_open_market` |  | `ui_open_market` |
+| `ui_open_training` |  | `ui_open_training` |
+| `ui_open_portal` |  | `ui_open_portal` |
+| `ui_attribute` |  | `ui_attribute` |
+| `ui_ability_learn` |  | `ui_ability_learn` |
+| `ui_vow` |  | `ui_vow` |
+| `ui_enhance` |  | `ui_enhance` `ui_temper` |
+| `ui_reforge` |  | `ui_reforge` `ui_temper` |
+| `ui_craft` |  | `ui_craft` `ui_temper` |
+| `ui_salvage` |  | `ui_salvage` |
+| `ui_coin_pay` |  | `ui_coin_pay` |
+| `ui_potion_slot` |  | `ui_potion_slot` |
+| `ui_dialog_next` |  | `ui_dialog_next` |
+| `ui_join` |  | `ui_join` |
+| `ui_leave` |  | `ui_leave` |
+| `ui_ready` |  | `ui_ready` |
+| `ui_embark` |  | `ui_embark` |
+| `ui_bag_open` |  | `ui_bag_open` |
+| `ui_bag_close` |  | `ui_bag_close` |
+| `ui_pick` |  | `ui_pick` |
+| `ui_wear_blade` |  | `ui_wear_blade` |
+| `ui_wear_shaft` |  | `ui_wear_shaft` |
+| `ui_wear_plate` |  | `ui_wear_plate` |
+| `ui_wear_soft` |  | `ui_wear_soft` |
+| `ui_wear_trinket` |  | `ui_wear_trinket` |
+| `ui_wear_all` |  | `ui_wear_all` |
+| `ui_unwear` |  | `ui_unwear` |
+| `ui_lock` |  | `ui_lock` |
+| `ui_unlock` |  | `ui_unlock` |
+| `build_up` |  | `build_up` |
+| `ui_forge_full` |  | `ui_enhance` `ui_temper_full` |
+| `ui_forge_rare` |  | `ui_craft` `ui_temper` `item_rare` |
+| `ui_forge_epic` |  | `ui_craft` `ui_temper` `item_epic` |
+| `ui_forge_legend` |  | `ui_craft` `ui_temper` `legendary` |
+| `ui_forge_melt` |  | `ui_salvage` `steam_hiss` |
+| `ui_pot_in` |  | `ui_pot_in` |
+| `ui_pot_out` |  | `ui_pot_out` |
+| `ui_map_zoom` |  | `ui_map_zoom` |
+| `ui_map_slip` |  | `ui_map_slip` |
+| `ui_travel` |  | `ui_travel` |
 
 ### Film
 

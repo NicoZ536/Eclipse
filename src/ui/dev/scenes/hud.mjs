@@ -1,4 +1,4 @@
-import { need, party, play, sim } from './util.mjs';
+import { mate, need, party, play, sim } from './util.mjs';
 
 /** Echter Segen-Satz: von jedem Rang etwas. */
 const BOONS = [['b_ember_touch', 2], ['b_frost_trail', 1], ['b_moon_ward', 3], ['b_black_sun', 1], ['b_storm_tally', 1]];
@@ -48,7 +48,8 @@ const meet = async (p, v, region, south, sec) => {
 /** Verbindung vortäuschen: Rolle, Partner und Status */
 const coop = (p, status, connected = true, ping = 48) => sim(p, (w, me, [st, ok, ms]) => {
   const a = window.__app, s = a.session, c = w.state.actors.find((x) => x.kind === 'companion'); Object.assign(c, { kind: 'player', defId: 'shade', name: 'Nyx' }); Object.defineProperty(s, 'role', { configurable: true, value: 'client' });
-  Object.defineProperty(a, 'lobby', { configurable: true, get: () => ({ status: st, role: 'client', code: '', link: '', error: null, ping: ms, players: [{ name: 'Nyx', classId: 'shade', level: 6, ready: true, host: true, local: false, connected: ok }] }) }); me.setup = null; a.emit('lobby');
+  const m = (id, name, classId, slot, online) => ({ id, name, hero: { name, classId, level: 6 }, slot, tint: 0, online, where: 'run', region: 'woods', inRun: true, joining: false });
+  me.setup = null; window.__social.set({ status: st, ping: ms, party: { id: 'g1', you: 'me', lead: 'me', run: null, invited: [], members: [m('me', 'Falk', 'guardian', 0, true), m('p1', 'Nyx', 'shade', 1, ok)] } });
 }, [status, connected, ping]);
 
 const scenes = {
@@ -84,8 +85,8 @@ const scenes = {
   /** Zuflucht: neben einem echten Bewohner stehen */
   hudNpc: async (p) => { await play(p, 'hub'); await sim(p, (w, me) => { const n = w.state.interactables.find((i) => i.kind === 'npc') ?? w.state.interactables[0], q = w.freeSpot(n.x + 1.2, n.z + 0.6, 0.5); me.x = me.px = q.x; me.z = me.pz = q.z; }); await p.waitForTimeout(5400); },
   /** Mitspieler statt Begleiter, eigene Ausrüstung fehlt im Zustand */
-  hudCoop: async (p) => { await fight(p); await quiet(p); await coop(p, 'connected'); await sim(p, (w, me) => { w.command(me.id, { cmd: 'ping', x: me.x + 2, z: me.z + 1 }); w.state.actors.find((a) => a.name === 'Nyx').x = me.x - 30; }); await p.waitForTimeout(5200); },
-  hudLost: async (p) => { await fight(p); await quiet(p); await coop(p, 'reconnecting', false); await p.waitForTimeout(5200); },
+  hudCoop: async (p) => { await fight(p); await quiet(p); await coop(p, 'online'); await sim(p, (w, me) => { w.command(me.id, { cmd: 'ping', x: me.x + 2, z: me.z + 1 }); w.state.actors.find((a) => a.name === 'Nyx').x = me.x - 30; }); await p.waitForTimeout(5200); },
+  hudLost: async (p) => { await fight(p); await quiet(p); await coop(p, 'offline', false); await p.waitForTimeout(5200); },
   hudDown: async (p) => { await fight(p); await quiet(p); await sim(p, (w, me) => { me.downed = true; me.hp = 0; me.bleedout = 31; me.shield = 0; me.statuses = []; const c = w.state.actors.find((a) => a.kind === 'companion'); c.x = c.px = me.x + 1.6; }); await p.waitForTimeout(700); },
   /** Aktionsanzeige, Zielmarke und Zielfläche: Ziel und Zielen kommen sonst von der Eingabe */
   hudAim: async (p) => { await fight(p, 'woods', 'arcanist'); await p.evaluate(async () => {
@@ -112,6 +113,12 @@ const scenes = {
     for (const [dx, dz] of [[0, -3], [2, -3], [-2, -4], [4, -1], [-4, -2], [0, -6]]) { await run(p, 5); await sim(p, (w, me, [x, z]) => { const c = w.state.actors.find((a) => a.kind === 'companion'); c.x = c.px = me.x + x; c.z = c.pz = me.z + z; w.emit({ type: 'bark', actorId: c.id, text: 'Hier haben Ritter gewohnt. Rechnet hinter jeder Ecke mit einem, der noch kämpft.' }); }, [dx, dz]); await run(p, 0.3); await sim(p, (w) => { const r = w.map.rooms.find((q) => q.type === 'combat'); w.emit({ type: 'room', what: 'enter', roomId: r.id }); });
       for (let i = 0; i < 14; i++) { await run(p, 0.07); const r = await p.evaluate(() => { const z = document.querySelector('.zone:not(.out)'), b = [...document.querySelectorAll('.bark')].find((e) => e.style.display !== 'none' && +(e.style.opacity || 1) > 0.2); if (!z || !b) return null; const g = document.createRange(); g.selectNodeContents(z); const p = g.getBoundingClientRect(), q = b.getBoundingClientRect(); return p.left < q.right - 2 && p.right > q.left + 2 && p.top < q.bottom - 2 && p.bottom > q.top + 2; }); if (r !== null) seen++; if (r) hits.push(`${dx}/${dz} Bild ${i + 1}`); } }
     need(seen > 10 && hits.every((h) => +h.split(' ').at(-1) < 4), `Ortsname und Ruf getrennt (${seen} Bilder) ${hits.join(', ')}`); },
+  /** Ein Auftrag über zwei Zeilen lässt Funde und Hinweis frei */
+  hudLongGoal: async (p) => { await p.evaluate((l) => window.__app.updateSettings((s) => { s.seenHints = l; }), ALL.filter((x) => x !== 'map')); await play(p); await sim(p, (w) => { w.state.actors = w.state.actors.filter((a) => a.team !== 'foes'); w.state.run.discovered = [0, 1, 2, 3]; const step = w.step.bind(w); w.step = () => { step(); w.state.run.objective = 'Beschützt das Schloss, bis das Tor offen ist · Welle 3 von 6 · Schloss 95 %'; }; }); await p.waitForFunction(() => document.querySelector('.hint.on'), null, { timeout: 30000 }); await spoils(p); await p.waitForTimeout(500);
+    const l = await p.evaluate(() => { const o = document.querySelector('.objective').getBoundingClientRect(); return [...document.querySelectorAll('.fd,.hint.on')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.top < o.bottom - 1 && r.bottom > o.top + 1 && r.left < o.right - 1 && r.right > o.left + 1; }).map((e) => e.className); }); need(!l.length, `Funde und Hinweis unter dem Auftrag ${l.join(', ')}`); },
+  /** Die Meldung zum Auftrag und die Wahl des Segens kommen im selben Augenblick: Die Meldung deckt die Überschrift nicht zu */
+  hudGiftToast: async (p) => { await play(p); await quiet(p); await sim(p, (w, me) => { w.state.actors = w.state.actors.filter((a) => a.team !== 'foes'); w.toast(me.id, 'Zwei Feuerschalen brennen. Das Licht hat Verlorene angelockt!', 'good'); }); await p.evaluate(async () => { const { offerBoons } = await import('/src/sim/world/api.ts'), s = window.__app.session; offerBoons(s.world, s.localId, { extra: 1 }); }); await p.locator('.gift').first().waitFor(); await p.waitForTimeout(400);
+    const l = await p.evaluate(() => { const t = document.querySelector('.toast')?.getBoundingClientRect(); return t ? [...document.querySelectorAll('.layer-modal h2,.layer-modal h2 ~ p,.gift h3,.gift p')].filter((e) => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(); return r.width && r.left < t.right - 2 && r.right > t.left + 2 && r.top < t.bottom - 2 && r.bottom > t.top + 2; }).map((e) => e.textContent.slice(0, 20)) : ['keine Meldung']; }); need(!l.length, `Meldung liegt frei ${l.join(', ')}`); },
   /** Karte in der Expedition: einige Räume entdeckt, Partner und Ziel sichtbar */
   map: async (p, _v, region = 'woods') => { await play(p, region); await sim(p, (w, me) => {
     w.step = () => {}; const r = w.state.run, by = [...w.map.rooms].sort((a, b) => a.depth - b.depth), seen = by.slice(0, Math.ceil(by.length * 0.55)); r.discovered = seen.map((x) => x.id); r.cleared = seen.slice(1, 5).map((x) => x.id); r.time = 412; r.secrets = 1;
@@ -229,11 +236,11 @@ Object.assign(scenes, {
     if (!v.touch) { await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(300); need(await who() === a, 'Umschalt+Tab geht zurück'); await sim(p, (w, me) => { me.dead = me.downed = false; me.hp = 200; }); await p.waitForTimeout(500); await p.keyboard.press('Tab'); await p.waitForTimeout(500); need(await p.locator('[data-panel=inventory]').count() === 1, 'lebend öffnet Tab wieder das Inventar'); await p.keyboard.press('Tab'); await dieMe(p); await p.waitForTimeout(600); }
   },
   /** Die Zeilen in allen Zuständen: Schild und volle Ultimate, wird aufgerichtet, getrennt mit Restzeit (die gibt es nur für einen miterlebten Abbruch) */
-  hudRows: async (p, v) => { const m = await crowd(p, 4, { states: ['ok', 'fallen', 'ok'], names: LONG, role: 'client', lobby: { phase: 'run' } }); await sim(p, (w, me, l) => { const a = w.actor(l[0]), b = w.actor(l[1]); a.shield = a.stats.maxHp * 0.3; a.hp = a.stats.maxHp * 0.6; a.ult = 100; b.revive = 0.4; }, m.map((x) => x.id)); await p.waitForTimeout(4600); await p.evaluate(() => { window.__app.lobby.players.at(-1).connected = false; window.__app.emit('lobby'); }); await p.waitForTimeout(600); need(/noch etwa 3\s?min/.test(await p.locator('.hud-party').innerText()), 'Restzeit des Getrennten'); await rowsLow(p, v); if (v.touch) await clear(p, 'Zeilen'); },
-  /** Einer in der Welt, einer wartet noch in der Zuflucht (inWorld false) */
-  hudAway: async (p) => { await crowd(p, 2, { states: ['ok'], role: 'client' }); await p.evaluate(() => { const l = window.__app.lobby; l.phase = 'run'; l.players.push({ name: 'Elowen', classId: 'arcanist', level: 5, ready: true, host: false, local: false, connected: true, slot: 2, inWorld: false }); }); await p.waitForTimeout(5200); need(await p.locator('.hp-row:visible').count() === 2 && !(await p.locator('.partner').isVisible()), 'zwei Zeilen statt großer Tafel'); need(/Elowen\s+Wartet am Feuer/.test(await p.locator('.hud-party').innerText()), 'Elowen wartet am Feuer'); },
+  hudRows: async (p, v) => { const m = await crowd(p, 4, { states: ['ok', 'fallen', 'ok'], names: LONG }); await sim(p, (w, me, l) => { const a = w.actor(l[0]), b = w.actor(l[1]); a.shield = a.stats.maxHp * 0.3; a.hp = a.stats.maxHp * 0.6; a.ult = 100; b.revive = 0.4; }, m.map((x) => x.id)); await p.waitForTimeout(4600); await mate(p, m.at(-1).name, { online: false }); await p.waitForTimeout(600); need(/noch etwa 3\s?min/.test(await p.locator('.hud-party').innerText()), 'Restzeit des Getrennten'); await rowsLow(p, v); if (v.touch) await clear(p, 'Zeilen'); },
+  /** Einer in der Welt, einer ist noch in der Zuflucht */
+  hudAway: async (p) => { await crowd(p, 2, { states: ['ok'] }); await mate(p, 'Elowen', {}); await p.waitForTimeout(5200); need(await p.locator('.hp-row:visible').count() === 2 && !(await p.locator('.partner').isVisible()), 'zwei Zeilen statt großer Tafel'); need(/Elowen\s+In der Zuflucht/.test(await p.locator('.hud-party').innerText()), 'Elowen ist in der Zuflucht'); },
   /** Ein dritter Platz ist getrennt und hat keine Figur: Die Tafel des Verbundenen bleibt unberührt */
-  hudThirdLost: async (p) => { await crowd(p, 2, { states: ['ok'] }); await p.evaluate(() => window.__app.lobby.players.push({ name: 'Elowen', classId: 'arcanist', level: 5, ready: true, host: false, local: false, connected: false, slot: 2 })); await p.waitForTimeout(5200); need(!/Getrennt/.test(await p.locator('.partner').innerText()), 'Nyx gilt nicht als getrennt'); need(/Elowen/.test(await p.locator('.linkbar').innerText()), 'die Leiste nennt Elowen'); },
+  hudThirdLost: async (p) => { await crowd(p, 2, { states: ['ok'] }); await mate(p, 'Elowen', { online: false, inRun: true }); await p.waitForTimeout(5200); need(!/Getrennt/.test(await p.locator('.partner').innerText()), 'Nyx gilt nicht als getrennt'); need(/Elowen/.test(await p.locator('.linkbar').innerText()), 'die Leiste nennt Elowen'); },
   /** Ich liege, lange Namen: drei könnten helfen, dann hilft einer von zweien, die daneben stehen: kein Name */
   hudLieLong: async (p) => { await crowd(p, 4, { states: ['ok', 'ok', 'ok'], names: LONG, at: [[-1.2, 0.6], [1.2, 0.8], [5, -3]] }); await lieMe(p); await p.waitForTimeout(5200); await clear(p, 'Am Boden'); await lieMe(p, 0.45); await p.waitForTimeout(700); await clear(p, 'wird aufgerichtet'); need(await p.locator('.dn-text p').textContent() === 'Du wirst aufgerichtet', 'kein Name ohne Gewissheit'); },
   /** Zu zweit, gespiegelt und nicht: die große Tafel des einen Gefährten */
@@ -241,7 +248,7 @@ Object.assign(scenes, {
   hudLieOne: async (p) => { await crowd(p, 4, { states: ['ok', 'dead', 'lost'], names: LONG }); await lieMe(p); await p.waitForTimeout(5200); await clear(p, 'ein Helfer'); },
   /** Volle Lage zu viert: Boss oder Auftrag, drei Funde, Zustände. Jede Lage wird vermessen, auch gespiegelt. */
   hudPartyFit: async (p, v) => {
-    await crowd(p, 4, { names: LONG, lobby: { phase: 'run' } }); await p.waitForTimeout(5000); const turnTo = (m) => p.evaluate((x) => window.__app.updateSettings((s) => { s.touch.mirrored = x; }), m);
+    await crowd(p, 4, { names: LONG }); await p.waitForTimeout(5000); const turnTo = (m) => p.evaluate((x) => window.__app.updateSettings((s) => { s.touch.mirrored = x; }), m);
     for (const m of [true, false]) { await turnTo(m); await p.waitForTimeout(600); await spoils(p); await p.waitForTimeout(500); await clear(p, `Auftrag${m ? ', gespiegelt' : ''}`); await rowsLow(p, v); }
     await boss(p, 2); await p.waitForTimeout(3200); for (const m of [true, false]) { await turnTo(m); await p.waitForTimeout(600); await spoils(p); await p.waitForTimeout(500); await clear(p, `Boss${m ? ', gespiegelt' : ''}`); }
   },
@@ -281,8 +288,6 @@ Object.assign(scenes, {
     await set(0); await run(p, 0.3); await set(0.2); await run(p, 0.3); need(/Wird aufgerichtet/.test(await row()), 'steigend: wird aufgerichtet'); await set(0.12); await run(p, 0.3); need(/Am Boden, noch 19/.test(await row()) && !(await p.locator('.downmark.helped').count()), 'sinkend: am Boden mit Restzeit');
     await lieMe(p, 0); await run(p, 0.3); await set(0.2); await run(p, 0.3); need(await p.locator('.downed.helped').count() === 1, 'ich werde aufgerichtet'); await set(0.12); await run(p, 0.3); need(!(await p.locator('.downed.helped').count()) && !/richtet dich|aufgerichtet/.test(await p.locator('.downed').innerText()), 'losgelassen: ' + (await p.locator('.downed p').textContent()));
   },
-  /** Die Raumleitung wechselt, während alle unterwegs sind */
-  hudLeader: async (p) => { await crowd(p, 4, { states: ['ok', 'ok', 'ok'], role: 'client', lobby: { phase: 'run' } }); await p.waitForTimeout(4800); need(!(await p.locator('.toast').count()), 'der erste Stand ist kein Wechsel'); await p.evaluate(() => { const l = window.__app.lobby; for (const x of l.players) x.host = x.local; l.role = 'host'; window.__app.emit('lobby'); }); await p.waitForTimeout(400); need((await p.locator('.toast').allInnerTexts()).join() === 'Du leitest jetzt den Raum.', 'der Wechsel wird gesagt'); },
   /** Große Schrift, drei Gefährten rundum: Kein Pfeil samt Spitze liegt auf Laufzeit, Menü oder Tasten */
   hudArrowTips: async (p) => {
     await fight(p); await quiet(p); await calmField(p); await p.waitForTimeout(4800); await freeze(p); const ids = await crowd4(p, ['ok', 'fallen', 'ok']); let hidden = 0, fallen = 0; const bad = [];

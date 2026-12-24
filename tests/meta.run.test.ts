@@ -7,7 +7,8 @@ import { SETS } from '../src/data/legendaries';
 import * as A from '../src/meta/actions';
 import { buildSetup, collectEffects } from '../src/meta/setup';
 import { newCharacter, newProfile } from '../src/meta/profile';
-import { updateUnlocks } from '../src/meta/run';
+import { openRunRule, releaseRun, updateUnlocks } from '../src/meta/run';
+import { repairProfile } from '../src/meta/saving/repair';
 
 const silent = () => { const h = hero({ level: 5 }); h.p.story.goals = GOALS.map((g) => g.id); return h; };
 const bag = (...r: Rarity[]) => r.map((rarity) => item({ rarity, itemLevel: 8 }));
@@ -67,4 +68,12 @@ describe('Setup für die Simulation', () => {
   it('ist für jede Klasse vollständig, endlich und innerhalb der Grenzen', () => { for (const cls of CLASS_IDS) { const { p, c } = hero({ cls, level: 30, hub: 3 }); for (const s of ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'legs', 'boots', 'amulet'] as const) { c.equipment[s] = item({ slot: s, classId: cls, rarity: 'mythic', itemLevel: 50, ...(s === 'helm' || s === 'chest' ? { rarity: 'legendary' as const } : {}) }); c.equipment[s]!.upgrade = 10; } c.attributes.dexterity = 900; const s = buildSetup(p, c); expect(JSON.stringify(s.stats)).not.toMatch(/null|NaN/); expect(s.stats.critChance).toBeLessThanOrEqual(0.75); expect(s.stats.attackSpeed).toBeLessThanOrEqual(1.8); expect(s.stats.resist).toBeLessThanOrEqual(0.6); expect(s.look.weaponTier).toBe(5); expect(s.weapon).toBe(c.equipment.weapon!.weapon); } });
   it('zählt doppelte Legendäre einmal mit dem höheren Wert', () => { const c = newCharacter('x', 'shade'); /* ohne Prägungen, hier geht es nur um die Wirkung */ const a = { ...item({ legendary: 'lg_blood_moon' }), traits: [] }, b = { ...item({ legendary: 'lg_blood_moon' }), traits: [] }; a.legendary!.value = 33; b.legendary!.value = 39; c.equipment.ring1 = a; c.equipment.ring2 = b; expect(collectEffects(c)).toEqual([{ id: 'lg_blood_moon', value: 39 }]); });
   it('übergibt Geschichts-Flags ohne Zählwerke', () => { const { p, c } = hero(); p.story.flags = { boss_hollow_stag: 1, n_secrets: 4 }; expect(buildSetup(p, c).story).toEqual(['boss_hollow_stag']); });
+});
+
+describe('Offener Lauf beim Laden', () => {
+  const open = (more = {}) => { const { p, c } = hero(); p.openRun = { id: 'r1', characterId: c.id, regionId: 'woods', difficulty: 'wanderer', phase: 'active', time: 60, cleared: [1], secrets: 0, loot: loot(), ...more } as never; return p; };
+  it('rechnet der Browser ab, solange er ihn nie übergab', () => { expect(openRunRule(hero().p, null)).toBe('none'); expect(openRunRule(open(), null)).toBe('book'); });
+  it('entscheidet nach einer Übergabe der Server; ohne Auskunft bleibt er liegen', () => { const p = open({ handed: 't1' }); expect(openRunRule(p, null)).toBe('ask'); expect(openRunRule(p, { known: false })).toBe('book'); expect(openRunRule(p, { known: true })).toBe('server'); releaseRun(p); expect([p.openRun, p.lastRun]).toEqual([undefined, 'r1']); expect(openRunRule(p, null)).toBe('none'); });
+  it('zählt nie zweimal, auch wenn ein älterer Stand ihn wiederbringt', () => { const p = open({ handed: 't1' }); p.lastRun = 'r1'; expect(openRunRule(p, { known: false })).toBe('server'); });
+  it('übersteht das Laden mit seinem Vermerk', () => { expect(repairProfile(structuredClone(open({ handed: 't1' }))).profile.openRun).toMatchObject({ id: 'r1', handed: 't1' }); expect(repairProfile(structuredClone(open({ handed: 7 }))).profile.openRun).not.toHaveProperty('handed'); });
 });

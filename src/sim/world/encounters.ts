@@ -103,6 +103,13 @@ export function shrinkFights(w: World, from: number, to: number) {
   };
   for (const f of fightsOf(w)) { if (f.done) continue; f.waiting = trim(f.waiting, (q) => !!q.s.elite?.length); for (let i = f.wave; i < f.waves.length; i++) f.waves[i] = trim(f.waves[i]!, (s) => !!s.elite?.length); }
 }
+/** Jemand kam dazu: Kommende Wellen begonnener Kämpfe wachsen auf das, was die größere Gruppe erwartet hätte. Eliten kommen erst mit neuen Kämpfen dazu. */
+export function growFights(w: World, from: number, to: number) {
+  const b = partyScale(to), k = b.waveBudget / partyScale(from).waveBudget; if (k <= 1) return;
+  for (const f of fightsOf(w)) for (let i = f.wave; !f.done && i < f.waves.length; i++) {
+    const l = f.waves[i]!, plain = l.filter((s) => !s.elite?.length && Enemies.get(s.id).role !== 'bruiser'), n = Math.min(b.maxWave, Math.round(l.length * k)); if (plain.length) f.waves[i] = [...l, ...Array.from({ length: Math.max(0, n - l.length) }, () => ({ id: w.rng.pick(plain).id }))];
+  }
+}
 /** Setzt einen Gegner in den Raum, mit Abstand zu den Helden. */
 function callIn(w: World, r: MapRoom, a: Actor) {
   const an = w.rng.range(0, Math.PI * 2), d = r.r * w.rng.range(0.1, 0.6), p = spotInside(w, r.id, { x: r.x + Math.sin(an) * d, z: r.z + Math.cos(an) * d }, a.radius, 5);

@@ -72,7 +72,7 @@ function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: Boss
 function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: BossId, on: DifficultyId): { bonus: Cost; item: ItemInstance } | null {
   const before = p.story.bosses[boss], d = level(on); if (before !== undefined && level(before) >= d) return null;
   p.story.bosses[boss] = on; const area = Regions.get(run.regionId).level + DIFFICULTY[on].level;
-  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= pace().bossLegend || (run.quest?.step === 'boss' && pace().quest.bossLegend) ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source, boss], ...(pace().chapters ? { begun: wantsOf(c).pieces } : {}) });
+  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= pace().bossLegend || (run.quest?.step === 'boss' && pace().quest.bossLegend) ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source, boss], ...(pace().chapters ? { begun: wantsOf(c).pieces, ...(run.quest ? { fit: wantsOf(c).traits, plain: wantsOf(c).plain } : {}) } : {}) });
   return { bonus: { shards: 4 + d * 6, essence: 30 + d * 40 }, item };
 }
 /** Packt Funde ein, auch über die Grenze des Gepäcks hinaus. Erst ab BAG_LIMIT wird Gewöhnliches und Ungewöhnliches zerlegt, das Geringste zuerst. */
@@ -127,4 +127,16 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
     victory, regionId: run.regionId, difficulty: run.difficulty, time: run.time, kills: loot.kills, damage: loot.damage, secrets: run.secrets, xpGained, levelsGained: xp.levels, kept, lost, itemsKept, itemsLost: 0, unlocked,
     autoSalvaged: scrap.length, goals: goals.map((g) => g.id), ...(worn.length ? { itemsWorn: structuredClone(worn) } : {}), ...(scrap.length ? { salvagedItems: scrap, salvageGain: gain } : {}), ...(lostHost ? { disconnected: true } : {}), ...(quest ? { quest } : {}),
   };
+}
+
+// ---------------------------------------------------------------- Umzug auf den Server
+/** Der offene Lauf gehört jetzt dem Server oder ist abgerechnet: Er steht nicht mehr im Stand und kann nie wieder gebucht werden. Server und Browser rufen dasselbe. */
+export function releaseRun(p: ProfileSave): void { if (!p.openRun) return; p.lastRun = p.openRun.id; delete p.openRun; }
+/**
+ * Beim Laden liegt ein offener Lauf im Stand: Was gilt? `answer` ist die Auskunft von `GET expedition`, null = der Server war nicht zu erreichen.
+ *  - none: kein offener Lauf · book: der Browser rechnet ab wie immer · server: Der Server hat ihn übernommen, `releaseRun` rufen und dessen Abrechnung abwarten
+ *  - ask: Er wurde übergeben, aber niemand weiß, ob das ankam. Liegen lassen und später fragen; bis dahin nichts buchen und nichts Neues beginnen, das ihn überschriebe.
+ */
+export function openRunRule(p: ProfileSave, answer: { known: boolean } | null): 'none' | 'book' | 'server' | 'ask' {
+  const r = p.openRun; if (!r) return 'none'; if (p.lastRun === r.id) return 'server'; if (!r.handed) return 'book'; return answer ? (answer.known ? 'server' : 'book') : 'ask';
 }

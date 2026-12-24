@@ -1,3 +1,4 @@
+import type { UiSound } from '../../contracts/app';
 import type { Ui } from './ctx';
 import { h, type Child } from './dom';
 import { icon } from '../icons/icon';
@@ -9,8 +10,8 @@ export function btn(ui: Ui, label: Child, onclick: (e: MouseEvent) => void, o: B
     onclick: (e: MouseEvent) => { if (o.sound !== false) ui.click(); onclick(e); },
   }, o.icon ? icon(o.icon) : null, label ? h('span', label) : null);
 }
-export const iconBtn = (ui: Ui, name: string, title: string, onclick: () => void, cls = '') =>
-  h<HTMLButtonElement>('button.icon-btn', { type: 'button', title, 'aria-label': title, class: cls, onclick: () => { ui.click(); onclick(); } }, icon(name));
+export const iconBtn = (ui: Ui, name: string, title: string, onclick: () => void, cls = '', sound?: UiSound) =>
+  h<HTMLButtonElement>('button.icon-btn', { type: 'button', title, 'aria-label': title, class: cls, onclick: () => { if (sound) ui.audio.ui(sound); else ui.click(); onclick(); } }, icon(name));
 
 export function toggle(ui: Ui, value: boolean, set: (v: boolean) => void, label: string) {
   const b = h<HTMLButtonElement>('button.toggle', { type: 'button', role: 'switch', 'aria-checked': String(value), 'aria-label': label, 'data-fk': 'tg-' + label, onclick: () => { value = !value; ui.audio.ui(value ? 'ui_toggle_on' : 'ui_toggle_off'); b.setAttribute('aria-checked', String(value)); set(value); } }, h('i'));

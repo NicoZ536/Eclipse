@@ -6,6 +6,7 @@ import { TAU, dist } from '../../core/math';
 import { solidAt } from '../../sim/movement';
 import { clearRunEffects, dropForAll, giveXp, roomById, runEffect, startFight, story, storyAll } from '../../sim/world/api';
 import { easeRunEffects } from '../../sim/world/effects';
+import { flag, int, num } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import { isGroup } from '../../sim/party';
 import { banish, blessing, centerpiece, everyone, finish, fx, lacks, memo, offer, payRes, price, scaled, settle, spent, stalk, type Ctx, type Deal } from './kit';
@@ -22,6 +23,7 @@ const caravanDeals = ({ w }: Ctx): Deal[] => {
   ];
 };
 addEvent({
+  keep: { own: { done: flag } },
   id: 'caravan_rest', name: 'Rast der Karawane', room: 'event', weight: 2.5, regions: ['woods', 'valtheris', 'ashlands'],
   place(s) { s.paint(3.4, GROUND.dirt, 1); centerpiece(s, 'campfire'); s.thing('event', 0, 0, { prompt: 'Am Lager rasten', radius: 0.9, data: { event: 'caravan_rest' } }); s.put('cart', -2.6, -1.4, 0.6); s.put('tent', 2.6, -1.9, -0.5); s.put('log', 1.9, 0.8, 1.2); s.put('crate', -1.2, -2.3, 0.3); s.put('barrel', 0.2, -2.6); s.put('lantern', -1.7, 0.9); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Für mehr hast du hier keine Zeit.')) offer(c, { text: 'Hier hat eine Karawane gerastet. Der Kessel ist noch warm, und an einer Büchse hängt ein Zettel: „Bedient euch und legt etwas Gold hinein.“ Jeder von euch kann hier eine Sache tun.', deals: caravanDeals(c), decline: 'Weiterziehen' }); },
@@ -34,7 +36,7 @@ const VIGIL = 14, GLOW = 4.2, TRIES = 2, BURN = 12;
 const PROWL = [0.3, 0.6];
 const WHISPERS = ['Eine Stimme aus den Gräbern sagt: „Danke, dass ihr bei uns bleibt.“', 'Greift die Schattlinge nicht an! Weicht ihnen nur aus.', 'Eine Stimme sagt: „Gleich habt ihr es geschafft.“'];
 const PEACEFUL = ['dodge', 'hit', 'stagger', 'interact', 'spawn'];
-interface Vigil { t?: number; said?: number; /** Warten auf alle */ wait?: number; foes?: number[]; sent?: number; /** abgebrochene Wachen, bleibt über Versuche erhalten */ broken?: number; /** in der Gruppe: wer am Feuer stand, als die Wache begann */ who?: number[] }
+interface Vigil { t?: number; said?: number; /** Warten auf alle */ wait?: number; foes?: number[]; sent?: number; /** abgebrochene Wachen, bleibt über Versuche erhalten */ broken?: number; /** wer am Feuer stand, als die Wache begann */ who?: number[] }
 const fireDeals = ({ w, a, i }: Ctx): Deal[] => [
   { id: 'vigil', label: 'Wache halten', tone: 'fire', desc: `Bleibt ${VIGIL} Sekunden lang alle im Feuerschein und greift nicht an. Wenn Schattlinge kommen, weicht nur aus. Lohn: ein Segen für jeden. Danach oder beim ${TRIES}. Abbruch erlischt das Feuer.`, block: () => (i.state === 0 ? null : 'die Wache läuft schon'), run: () => { i.state = 1; i.prompt = ''; Object.assign(memo<Vigil>(w, i), { t: 0, said: 0, wait: 0, foes: [], sent: 0, who: undefined }); for (const p of w.players) w.toast(p.id, 'Kommt alle ans Feuer und greift nicht an.', 'info'); } },
   { id: 'burden', label: 'Nachteile verbrennen', desc: `Preis: ${scaled(w, BURN)} Seelenessenz, nur einmal. Alle Nachteile, die du in diesem Lauf auf dich genommen hast, verschwinden.`, block: (c) => (memo(w, i, a.id).burned ? 'das geht nur einmal' : c.a.mem.runFx?.some((e: { id: string }) => LOADS.includes(e.id as never)) ? lacks.essence(scaled(w, BURN))(c) : 'du hast gerade keine solchen Nachteile'), run: () => { memo(w, i, a.id).burned = true; payRes(w, a, 'essence', scaled(w, BURN)); clearRunEffects(w, a, [...LOADS]); fx(w, i, 'cleanse', 'fire'); w.toast(a.id, 'Deine Nachteile sind verbrannt.', 'good'); } },
@@ -47,17 +49,18 @@ function breakVigil(w: World, i: Interactable, begun: boolean) {
 }
 const LOADS = ['w_frail', 'w_brittle', 'w_weary', 'w_dull'] as const;
 addEvent({
+  keep: { all: { broken: int(0, TRIES), t: num(0, VIGIL), said: int(0, 9), sent: int(0, 9), wait: num(0, 60) }, own: { burned: flag }, live(_w, i, m, owner) { i.prompt = ''; m.foes = []; m.t ??= 0; m.said ??= 0; m.sent ??= 0; m.wait ??= 0; if (m.t > 0) m.who = [owner.id]; return true; } },
   id: 'memorial_fire', name: 'Das Gedenkfeuer', room: 'event', weight: 2.5,
   place(s) { s.paint(3, GROUND.stone, 0.7); centerpiece(s, 'brazier', 0, { scale: 1.3 }); s.thing('event', 0, 0, { prompt: 'Ans Gedenkfeuer treten', hold: 0.4, radius: 0.8, data: { event: 'memorial_fire' } }); for (const k of [-2, -1, 1, 2]) s.put('gravestone', k * 1.15, -2 + Math.abs(k) * 0.25, k * -0.12); s.put('candles', -1.5, 0.5); s.put('candles', 1.5, 0.5); },
   canUse: (_w, i) => i.state === 0,
   use(w, i, a) { const c = { w, a, i }; offer(c, { text: 'Um dieses Feuer liegen Menschen begraben, die gegen Karhaz gekämpft haben. Wenn ihr eine Weile bei ihnen Wache haltet, bedanken sie sich mit einem Segen.', deals: fireDeals(c), decline: 'Weitergehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, fireDeals); },
   tick(w, i, dt) {
-    if (i.state !== 1) return; const m = memo<Vigil>(w, i) as Required<Vigil>, up = w.players.filter((p) => w.isAlive(p) && !(isGroup(w) && (p.mem.absent || (m.who && !m.who.includes(p.id))))), inside = up.filter((p) => dist(p.x, p.z, i.x, i.z) < GLOW);
+    if (i.state !== 1) return; const m = memo<Vigil>(w, i) as Required<Vigil>, up = w.players.filter((p) => w.isAlive(p) && !(m.who && !m.who.includes(p.id)) && !(isGroup(w) && p.mem.absent)), inside = up.filter((p) => dist(p.x, p.z, i.x, i.z) < GLOW);
     const armed = up.some((p) => p.action && !PEACEFUL.includes(p.action.id)), begun = m.t > 0, all = inside.length === up.length; if (!begun) m.wait += dt;
     if (!up.length || (begun ? armed || !all : m.wait > 20)) return breakVigil(w, i, begun);
     if (!all || armed) return; // noch nicht alle da und still
-    if (!begun && isGroup(w)) m.who = up.map((p) => p.id); // wer erst später zurückkehrt, bricht die Wache nicht
+    if (!begun) m.who = (isGroup(w) ? up : w.players).map((p) => p.id); // wer erst später zurückkehrt oder dazukommt, bricht die Wache nicht
     m.t += dt; i.progress = Math.min(0.99, m.t / VIGIL);
     if (m.sent < PROWL.length && m.t > PROWL[m.sent]! * VIGIL) { m.sent++; m.foes.push(...stalk(w, i, 'shadeling', 1, 6.5, i.roomId)); }
     if (m.said < WHISPERS.length && m.t > ((m.said + 1) * VIGIL) / 4) { for (const p of w.players) w.toast(p.id, WHISPERS[m.said]!, 'info'); m.said++; }

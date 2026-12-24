@@ -65,7 +65,7 @@ export function mapPanel(ui: Ui): View {
   };
   const me = h('div.mk.me', { html: '<svg viewBox="0 0 40 40"><path d="M20 3 33 35 20 27 7 35Z"/></svg>' }), goal = h('div.mk.goal', { html: `<i class="icon">${iconSvg('star')}</i>` }); live.append(goal, me);
   /** Mitspieler: Scheibe in ihrer Farbe mit Klassenzeichen, dieselben Farben wie in der Spielanzeige */
-  const party: Member[] = [], mates: HTMLElement[] = [], group = () => readParty(s.state.actors, s.localId, app.lobby, party);
+  const party: Member[] = [], mates: HTMLElement[] = [], group = () => readParty(s.state.actors, s.localId, app.social.party, party);
   const flags: { el: HTMLElement; u: number; v: number; by: number }[] = [], put = (el: HTMLElement, u: number, v: number, extra = '') => setStyle(el, 'transform', `translate3d(${(view.w / 2 + (u - view.u) * view.k).toFixed(1)}px,${(view.h / 2 + (v - view.v) * view.k).toFixed(1)}px,0)${extra}`);
   /** Jeder hat eine Marke; zu mehreren steht das Zeichen des Absenders dabei. */
   const flag = (x: number, z: number, by: number) => { const p = at(x, z), from = memberOf(group(), by), f = { el: h('div.mk.flag', { style: `--c:${from?.color ?? (by === s.localId ? '#ffd58a' : '#44e6cf')}`, html: iconSvg('ping') }, from && party.length > 1 ? h('i.icon.mk-by', { html: iconSvg(from.glyph) }) : null), u: p.x, v: p.y, by }, old = flags.findIndex((o) => o.by === by); if (old >= 0) flags.splice(old, 1)[0]!.el.remove(); flags.push(f); live.append(f.el); put(f.el, f.u, f.v); };
@@ -123,19 +123,19 @@ export function mapPanel(ui: Ui): View {
   // ---- Zettel
   const key = h('ul.map-key'); const legend = () => {
     const rows = new Map<string, HTMLElement>(), add = (g: string, t: string, cls = '') => { if (!rows.has(g)) rows.set(g, h('li', { class: cls }, icon(g), h('span', t))); };
-    if (group().length > 1) for (const m of party) { add(m.glyph, m.actor.name, 'ally'); rows.get(m.glyph)?.style.setProperty('--c', m.color); }
+    if (group().length > 1) for (const m of party) { add(m.glyph, m.name, 'ally'); rows.get(m.glyph)?.style.setProperty('--c', m.color); }
     if (run.goal) add('star', 'Auftrag', 'goal'); if (!hub) for (const r of map.rooms) { if (!run.discovered.includes(r.id)) continue; const m = markIn(run, map, r.id); if (m) add(m.done ? 'check' : m.icon, m.done ? 'Erledigt' : m.label); else if (ROOM[r.type]) add(...ROOM[r.type]!); }
     for (const i of s.state.interactables) { const d = THING[i.kind]; if (d && i.state !== 2 && fog.seen(i.x, i.z) && (i.kind !== 'npc' || hub)) add(...d); } key.replaceChildren(...rows.values());
   };
   const roomy = !ui.phone; if (!roomy) slips.key = null; /* auf dem Telefon deckt die Legende die Karte zu, sie bleibt deshalb nie von allein offen */ const open = (k: 'task' | 'key') => slips[k] ?? roomy, [quest, why] = questLine(run), folds = !!why || !hub;
   /** Auftrag: Ziel und Entfernung stehen immer da, Grund und Stand des Laufs auf Wunsch */
-  const fold = h('button.map-fold', { type: 'button', 'data-fk': 'task', onclick: () => { ui.click(); slips.task = !open('task'); show(); } }, icon('arrow'));
+  const fold = h('button.map-fold', { type: 'button', 'data-fk': 'task', onclick: () => { ui.audio.ui('ui_map_slip'); slips.task = !open('task'); show(); } }, icon('arrow'));
   const task = h('section.map-task', h('header', quest, folds ? fold : null), h('div.map-now', order, run.goal ? facts.goal : null),
     folds ? h('div.map-rest', why, hub ? null : h('dl.map-facts', [['clock', 'Unterwegs', facts.time], ['map', 'Entdeckt', facts.found], ['lever', 'Geheimnisse', facts.secrets], ['skull', 'Schwierigkeit', h('dd', DIFFICULTY_NAME[run.difficulty])]].map(([g, t, v]) => h('div', icon(g as string), h('dt', t), v as HTMLElement)))) : null);
   const signs = h('section.map-signs', h('h4', 'Legende'), h('div.scroll', { 'data-keep': 'map-key' }, key), h('p.map-help', ui.phone || ui.root.classList.contains('touch') ? 'Tippe auf die Karte, um einen Ort zu markieren.' : 'Ein Klick markiert einen Ort, das Mausrad vergrößert.'));
-  const legendBtn = iconBtn(ui, 'scroll', 'Legende', () => { slips.key = !open('key'); show(); }, 'map-legend'), show = () => { setClass(task, 'folded', folds && !open('task')); fold.setAttribute('aria-expanded', String(open('task'))); fold.setAttribute('aria-label', open('task') ? 'Weniger zum Auftrag' : 'Mehr zum Auftrag'); setClass(signs, 'gone', !open('key')); legendBtn.setAttribute('aria-pressed', String(open('key'))); }; show();
+  const legendBtn = iconBtn(ui, 'scroll', 'Legende', () => { slips.key = !open('key'); show(); }, 'map-legend', 'ui_map_slip'), show = () => { setClass(task, 'folded', folds && !open('task')); fold.setAttribute('aria-expanded', String(open('task'))); fold.setAttribute('aria-label', open('task') ? 'Weniger zum Auftrag' : 'Mehr zum Auftrag'); setClass(signs, 'gone', !open('key')); legendBtn.setAttribute('aria-pressed', String(open('key'))); }; show();
   const toGoal = () => { if (!run.goal) return; const p = at(run.goal.x, run.goal.z); view.u = p.x; view.v = p.y; view.k = Math.max(view.k, 6); touched(); };
-  const tools = h('div.map-tools', iconBtn(ui, 'plus', 'Vergrößern', () => zoom(1.45)), iconBtn(ui, 'minus', 'Verkleinern', () => zoom(1 / 1.45)), iconBtn(ui, 'target', 'Zu mir', home), run.goal ? iconBtn(ui, 'star', 'Zum Auftrag', toGoal) : null, legendBtn);
+  const tools = h('div.map-tools', iconBtn(ui, 'plus', 'Vergrößern', () => zoom(1.45), '', 'ui_map_zoom'), iconBtn(ui, 'minus', 'Verkleinern', () => zoom(1 / 1.45), '', 'ui_map_zoom'), iconBtn(ui, 'target', 'Zu mir', home, '', 'ui_map_zoom'), run.goal ? iconBtn(ui, 'star', 'Zum Auftrag', toGoal, '', 'ui_map_zoom') : null, legendBtn);
   const el = frame(ui, { title: region?.name ?? 'Karte', icon: 'map', cls: 'map-window' }, h('div.map-field', h('div.map-paper.sheet.paper', host), task, signs, tools));
   const north = toView(0, -1, sheet.yaw); rose.style.transform = `rotate(${Math.round((Math.atan2(north.x, -north.y) * 180) / Math.PI)}deg)`;
   const off = app.on('sim', (e: SimEvent) => { if (e.type === 'ping' && e.playerId !== s.localId) flag(e.x, e.z, e.playerId); }); build(); stateKey = state();

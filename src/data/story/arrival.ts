@@ -17,7 +17,7 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
     { needs: [B.stag], tone: 'neutral', text: 'Der Nebel ist wieder da. Dann ist der Hirsch auch zurück.' },
   ],
   valtheris: [
-    { tone: 'think', text: 'Alles hier ist verlassen. Die Straßen führen zum Königstor, dort steht der Wächter.' },
+    { tone: 'think', text: 'Alles hier ist verlassen. Irgendwo in dieser Stadt ist das Königstor, und davor steht der Wächter.' },
     { needs: [B.guardian], tone: 'neutral', text: 'Der Wächter steht wieder am Königstor. Lösen wir ihn noch einmal ab.' },
   ],
   sanctum: [

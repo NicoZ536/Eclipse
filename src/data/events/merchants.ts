@@ -1,5 +1,6 @@
 /** Händler: der Wanderhändler tauscht gegen fast alles, der Stand ohne Händler verlässt sich auf Ehrlichkeit. */
 import { compose, runEffect, startFight, story, waveBudget } from '../../sim/world/api';
+import { flag, some } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import { GROUND } from '../../contracts/ids';
 import type { Tone } from '../../contracts/sim';
@@ -31,6 +32,7 @@ const wares = (c: Ctx): Deal[] => {
 const showWares = (c: Ctx) => offer(c, { kind: 'merchant', speaker: 'Wanderhändler', who: 'merchant', ...PATTER[Math.min(PATTER.length - 1, purse(c).sold.length)]!, deals: wares(c), decline: 'Den Handel beenden' });
 
 addEvent({
+  keep: { own: { met: flag, stock: some(GOODS.map((g) => g.id), 4), sold: some(GOODS.map((g) => g.id), 4) } },
   id: 'faceless_merchant', name: 'Der Wanderhändler', room: 'merchant', weight: 3,
   place(s) {
     s.paint(2.8, GROUND.stone, 0.8); s.thing('merchant', 0, 0, { prompt: 'Mit dem Händler sprechen', radius: 0.9, data: { event: 'faceless_merchant' } });
@@ -64,6 +66,7 @@ const stall = (c: Ctx): Deal[] => {
 };
 const showStall = (c: Ctx) => offer(c, { kind: 'merchant', text: 'Auf dem Tisch liegen drei Waren, aber der Händler ist nicht da. Auf einem Zettel steht: „Bitte legt das Gold in die Schale. Wer alles drei kauft, bekommt einen Segen dazu.“', deals: stall(c), decline: 'Alles liegen lassen' });
 addEvent({
+  keep: { own: { bought: some(shelf().map((g) => g.id)), done: flag } },
   id: 'honest_stall', name: 'Der Stand ohne Händler', room: 'merchant', weight: 2,
   place(s) {
     s.paint(2.8, GROUND.dirt, 0.8); centerpiece(s, 'table'); s.thing('event', 0, 0, { prompt: 'Waren ansehen', radius: 0.9, data: { event: 'honest_stall' } });

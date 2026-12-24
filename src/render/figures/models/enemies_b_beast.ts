@@ -5,6 +5,7 @@ import { Sculpt, curve, type Paint, type Ring, type Skin } from '../core/sculpt'
 import type { FigureModel } from '../model';
 import { bone, cloth, glow, leather } from '../parts/body';
 import { bump, DARK, lerp, PI, rift } from './enemies_b_bits';
+import { crestOf, THORN_MOVES } from './enemies_b_moves';
 
 const Q: QuadSpec = {
   hipH: 0.76, shH: 0.98, len: 0.9, hipW: 0.17, shW: 0.23, front: [0.36, 0.34, 0.24], back: [0.33, 0.27, 0.18],
@@ -37,7 +38,8 @@ export function thornBeast(detail: number): FigureModel {
     key: 'thorn_beast', geometry: s.finish({ aoReach: 0.35 }), rig, style: 'claw', height: 1.3, bound: 1.7, size: 1.04, tip: [0, -0.06, 0.4], quad: { spec: Q, gallop: 1, heavy: 0.7 }, dissolve: '#7d9a4a',
     stance: { hip: [0, -0.07, 0], chest: [0.14, 0, 0], head: [0.1, 0, 0], fR: [-0.03, 0, 0.07], fL: [0.03, 0, -0.06], dR: [-0.03, 0, -0.1], dL: [0.03, 0, 0.06] },
     // Kamm stellt sich bei der Dornensalve auf und zittert leise im Stand
-    extra: (c) => { const on = c.clip === 'shout' || c.clip === 'roar' ? Math.sin(Math.min(1, c.u / 1.1) * PI * 0.5) * (c.u > 2 ? 3 - c.u : 1) : 0; c.S.s[xc]! *= 1 + 0.3 * on + 0.012 * Math.sin(c.t * 1.9); },
+    moves: THORN_MOVES,
+    extra: (c) => { c.S.s[xc]! *= 1 + crestOf(c.clip, c.u, c.t) + 0.012 * Math.sin(c.t * 1.9); },
   };
 }
 /** Wurzelstränge laufen von der Brust um die Rippen zum Becken; in den Lücken glimmt Harz. */

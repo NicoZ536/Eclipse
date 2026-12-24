@@ -5,6 +5,7 @@ import type { FigureModel } from '../model';
 import { arm, bone, cloth, fist, glow, leather, metal, torso } from '../parts/body';
 import { skirtChains } from '../parts/gear';
 import { about, DARK, PI, boneRod, bump, lerp, links, ribbon, robePanel, sleeve } from './enemies_b_bits';
+import { SHAMAN_MOVES } from './enemies_b_moves';
 
 type Pal = Record<'robe' | 'rag' | 'ragD' | 'ochre' | 'pelt' | 'peltD' | 'b' | 'bd' | 'ember' | 'iron' | 'lth' | 'crown', Paint>;
 
@@ -28,6 +29,7 @@ export function ashShaman(detail: number): FigureModel {
   return {
     key: 'ash_shaman', geometry: s.finish(), rig, style: 'staff', height: 1.8, size: 0.95, bound: 1.8, dissolve: '#ff7a24', tip: [0, 0, tip], opts: { wide: 0.03 }, gait: { swing: 0.4, swingR: 0, sway: 0.8, limp: 0.35, bob: 0.9, stride: 0.85 },
     stance: { hip: [0, -0.09, -0.02], hipR: [0.12, -0.1, 0], spine: [0.34, 0.03, 0.05], chest: [0.26, 0.05, 0.05], head: [-0.62, 0, -0.12], R: [-0.62, -0.3, 0.44], dR: [-0.24, 0.8, -0.5], L: [0.3, -0.58, 0.54] },
+    moves: SHAMAN_MOVES,
   };
 }
 /** Aschenfell: zwei Zottellagen, Buckel nach hinten, einzelne lange Strähnen; Lumpen am Rücken. */

@@ -96,12 +96,15 @@ function repairSettings(raw: unknown): SettingsSave {
   const d = defaultSettings(), s = merge(d, raw) as SettingsSave; for (const k in s.volume) { const v = k as keyof SettingsSave['volume']; s.volume[v] = num(s.volume[v], 0, 1, d.volume[v] ?? 0.8); }
   // Blocken lag bis Satz 1 auf C, der schwere Angriff auf der rechten Maustaste. Nur wer beides nie geändert hat, bekommt den Tausch; die zwei Hinweise dazu erscheinen dann noch einmal.
   if (obj(raw).keySet === undefined && s.keys.guard === 'KeyC' && s.keys.heavy === 'Mouse2') { s.keys.guard = 'Mouse2'; s.keys.heavy = 'KeyC'; if (Array.isArray(s.seenHints)) s.seenHints = s.seenHints.filter((x) => x !== 'block' && x !== 'heavy'); }
+  // Später dazugekommene Aktionen nehmen nur eine freie Taste, nie eine selbst belegte
+  const known = obj(obj(raw).keys), spare = ['KeyB', 'KeyN', 'KeyU', 'KeyI', 'KeyP', 'KeyL', 'KeyJ', 'KeyH', 'KeyY', 'KeyZ'];
+  for (const a of ['friends', 'chat', 'quickchat'] as const) { const used = (c: string) => Object.entries(s.keys).some(([k, v]) => k !== a && v === c); if (known[a] === undefined && used(s.keys[a])) s.keys[a] = spare.find((c) => !used(c)) ?? s.keys[a]; }
   s.quality = oneOf(s.quality, ['auto', 'low', 'medium', 'high'], 'auto'); s.targetMode = oneOf(s.targetMode, ['smart', 'nearest', 'facing', 'weakest', 'manual'], 'smart'); s.companion = oneOf(s.companion, COMPANION_IDS, d.companion);
   s.shake = num(s.shake, 0, 2, 1); s.cameraZoom = num(s.cameraZoom, 0.3, 3, 1); s.touch.scale = num(s.touch.scale, 0.5, 2, 1); s.touch.opacity = num(s.touch.opacity, 0.1, 1, d.touch.opacity);
   // Freiwillige Felder: gültig begrenzen, Ungültiges entfernen (dann greift der Standard der Oberfläche)
   const optional = <T extends object, K extends keyof T>(o: T, k: K, fix: (v: unknown) => T[K] | undefined) => { if (o[k] === undefined) return; const v = fix(o[k]); if (v === undefined) delete o[k]; else o[k] = v; };
   const limit = (lo: number, hi: number) => (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : undefined), flag = (v: unknown) => (typeof v === 'boolean' ? v : undefined);
-  optional(s, 'uiScale', limit(0.6, 1.8)); optional(s, 'notesSeen', limit(0, 1e6)); optional(s, 'frameRate', (v) => (v === 'auto' || v === '60' ? v : undefined)); optional(s, 'audioOutput', (v) => (v === 'speaker' || v === 'headphones' ? v : undefined)); optional(s, 'soundDensity', (v) => (v === 'full' || v === 'calm' ? v : undefined)); optional(s, 'seenHints', (v) => (Array.isArray(v) ? strings(v) : undefined)); for (const k of ['highContrast', 'toggleGuard', 'toggleSprint', 'hints'] as const) optional(s, k, flag);
+  optional(s, 'uiScale', limit(0.6, 1.8)); optional(s, 'notesSeen', limit(0, 1e6)); optional(s, 'frameRate', (v) => (v === 'auto' || v === '60' ? v : undefined)); optional(s, 'audioOutput', (v) => (v === 'speaker' || v === 'headphones' ? v : undefined)); optional(s, 'soundDensity', (v) => (v === 'full' || v === 'calm' ? v : undefined)); optional(s, 'seenHints', (v) => (Array.isArray(v) ? strings(v) : undefined)); for (const k of ['highContrast', 'toggleGuard', 'toggleSprint', 'hints', 'showOthers', 'chat'] as const) optional(s, k, flag);
   optional(s.touch, 'offsetX', limit(-400, 400)); optional(s.touch, 'offsetY', limit(-400, 400)); optional(s.touch, 'attackHold', (v) => (v === 'heavy' || v === 'repeat' ? v : undefined)); return s;
 }
 
@@ -111,7 +114,7 @@ function repairQuest(raw: unknown): OpenRun['quest'] {
   return { id: raw.id, kind: t.kind, step: oneOf(raw.step, ['free', 'story', 'boss'], 'free'), stage: int(raw.stage, 0, 9, 0), level: int(raw.level, 1, 60, 1), site: raw.site, need, done: int(raw.done, 0, need, 0), complete: raw.complete === true, marks: [], what: t.what };
 }
 /** Zwischenstand einer unterbrochenen Expedition; Beute wird wie Gepäck geprüft. null = nicht abrechenbar */
-function repairOpenRun(raw: unknown): OpenRun | null {
+function repairOpenRun(raw: unknown, inner = false): OpenRun | null {
   if (!isObj(raw) || !isObj(raw.loot) || typeof raw.id !== 'string' || !raw.id || typeof raw.characterId !== 'string' || !EXPEDITION_REGIONS.includes(raw.regionId) || !DIFFICULTY_IDS.includes(raw.difficulty)) return null;
   const l = raw.loot, big = 1e9, resources: OpenRun['loot']['resources'] = {}; for (const r of RESOURCE_IDS) { const v = num(obj(l.resources)[r], 0, RESOURCE_CAP, 0); if (v) resources[r] = v; }
   const out: OpenRun = {
@@ -119,7 +122,8 @@ function repairOpenRun(raw: unknown): OpenRun | null {
     time: num(raw.time, 0, 1e7, 0), cleared: [...new Set(list(raw.cleared).filter((x): x is number => Number.isInteger(x)))].slice(0, 100), secrets: int(raw.secrets, 0, 100, 0),
     loot: { xp: num(l.xp, 0, big, 0), resources, items: list(l.items).slice(0, 1000).map(repairItem).filter((i) => i !== null), kills: int(l.kills, 0, big, 0), damage: num(l.damage, 0, 1e15, 0), healing: num(l.healing, 0, 1e15, 0), downs: int(l.downs, 0, big, 0) },
   };
-  const claimed = strings(l.claimed); if (claimed.length) out.loot.claimed = claimed.slice(0, 1000); if (raw.bossDown === true) out.bossDown = true; const quest = repairQuest(raw.quest); if (quest) out.quest = quest; return out;
+  const claimed = strings(l.claimed); if (claimed.length) out.loot.claimed = claimed.slice(0, 1000); if (raw.bossDown === true) out.bossDown = true; const quest = repairQuest(raw.quest); if (quest) out.quest = quest; if (typeof raw.handed === 'string' && raw.handed && raw.handed.length <= 64) out.handed = raw.handed;
+  const earlier = inner ? null : repairOpenRun(raw.earlier, true); if (earlier?.handed) out.earlier = earlier; return out;
 }
 
 /** Wirft, wenn die Daten nicht einmal entfernt nach einem Spielstand aussehen. */

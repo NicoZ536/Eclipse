@@ -10,10 +10,10 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   free: { name: 'Befreiung', icon: 'unlock', how: 'Öffnet drei bewachte Käfige und bringt alle zurück zum Portal.', gift: 'gold' },
   seals: { name: 'Siegel brechen', icon: 'void_rift', how: 'Gewinnt drei Kämpfe hinter verschlossenen Toren und entkommt den Verfolgern.', gift: 'region' },
   hunt: { name: 'Jagd', icon: 'markprey', how: 'Stellt einen starken Gegner, der zweimal vor euch flieht.', gift: 'find' },
-  escort: { name: 'Geleit', icon: 'duo', how: 'Bringt jemanden sicher ans Ziel.', gift: 'gold' },
-  hold: { name: 'Feuer halten', icon: 'fire', how: 'Haltet das Feuer, bis der letzte Angriff vorbei ist.', gift: 'essence' },
-  salvage: { name: 'Bergung', icon: 'chestbox', how: 'Tragt drei Lasten einzeln zum Karren und wehrt dort den letzten Angriff ab.', gift: 'region' },
-  dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren, für alle drei gibt es mehr Lohn.', gift: 'find' },
+  escort: { name: 'Geleit', icon: 'duo', how: 'Begleitet jemanden an drei Orte und bringt ihn heil zurück zum Portal.', gift: 'gold' },
+  hold: { name: 'Verteidigung', icon: 'fire', how: 'Holt Vorrat von zwei Stellen und verteidigt dann einen Ort gegen sechs Wellen.', gift: 'essence' },
+  salvage: { name: 'Bergung', icon: 'chestbox', how: 'Tragt drei schwere Lasten zum Karren und verteidigt ihn danach.', gift: 'region' },
+  dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt mindestens einen Riss. Wer bleibt, bekommt mehr, aber es wird immer gefährlicher.', gift: 'find' },
   boss: { name: 'Bosskampf', icon: 'crown', how: 'Geht zum Boss des Gebiets und besiegt ihn.', gift: null },
 };
 /** Ablauf dieses Auftrags. Spuren und Siegel nennen ihr Ziel: Sonst wüsste niemand, wonach er suchen soll, und schlüge vergeblich auf eine Wurzel ein. */

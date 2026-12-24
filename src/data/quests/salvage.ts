@@ -41,6 +41,9 @@ addQuest('salvage', {
     if (!m.told) { m.told = true; tell(w, 'Verfolger! Schlagt zu, dann legt ihr die Last ab.', 'bad'); }
     const pool = Regions.get(w.state.spec.regionId).enemies.slice(0, 2); if (m.hunters.length < HUNTERS + w.players.length) m.hunters.push(...stalk(w, who, w.rng.chance(0.45) ? 'shadeling' : w.rng.weighted(pool.map((e) => ({ w: e.w, v: e.id }))), 1 + Math.ceil(w.players.length / 2) + (q.done > 1 ? 1 : 0), 10));
   },
+  /** Der Angriff auf den Karren: bis zum Ende kommt niemand mehr dazu */ finale: (w) => memo(w).last,
+  moved: (w) => loads(w).flatMap((i) => (i.state !== 2 && (i.roomId === -1 || i.state === 1) ? [{ n: i.data.n as number, x: Math.round(i.x * 100) / 100, z: Math.round(i.z * 100) / 100 }] : [])),
+  resume(w, _hero, _note, moved) { for (const o of moved) { const i = markThing(w, o.n), k = questOf(w).marks[o.n]; if (!i || !k) continue; i.x = k.x = o.x; i.z = k.z = o.z; i.roomId = -1; i.radius = 1.5; } },
   aim(w) {
     const q = questOf(w), m = memo(w), end = endRoom(w), goal = textOf(w)?.goal ?? 'Bergt die Lasten', n = `(${q.done}/${q.need})`; if (m.last) return { text: textOf(w)?.then ?? 'Verteidigt den Karren', at: m.cart };
     if (q.carrier) return w.mem.here === end.id ? { text: `Zum Karren damit ${n}`, at: m.cart } : { text: `Zum Karren damit ${n}`, rooms: [end.id] };
