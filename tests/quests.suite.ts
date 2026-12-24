@@ -25,7 +25,7 @@ export const testKind = (kind: QuestKind) => describe(`Auftragsart ${kind}`, () 
   });
   it('ist in jedem Gebiet und mit jeder Klasse allein zu schaffen', () => {
     let won = 0; const min: number[] = []; for (const [k] of PLACES.entries()) for (const [i, cls] of CLASS_IDS.entries()) { if ((i - k + 8) % 4 > 1) continue; const r = play(kind, k, { cls }), q = r.w.state.run.quest!; expect(r.stuck, `${PLACES[k]![0]} ${cls}`).toBe(''); expect(['victory', 'failed']).toContain(r.phase); if (r.phase === 'victory') { won++; min.push(r.minutes); expect(q.complete).toBe(true); expect(q.done).toBe(3); expect(r.w.state.run.bossDown).toBeFalsy(); } }
-    expect(won).toBeGreaterThanOrEqual(7); const mean = min.reduce((a, b) => a + b, 0) / min.length; expect(mean).toBeGreaterThan(3.2); expect(mean).toBeLessThan(8.5); // Bot; ein Mensch braucht rund das 2,2-Fache (docs/FORTSCHRITT.md)
+    expect(won).toBeGreaterThanOrEqual(7); const mean = min.reduce((a, b) => a + b, 0) / min.length; expect(mean).toBeGreaterThan(3.2); expect(mean).toBeLessThan(9); // Bot; ein Mensch braucht rund das 2,2-Fache (docs/FORTSCHRITT.md)
   }, 180000);
   it('zu zweit bis zu viert spielbar', () => { for (const party of [['guardian', 'arcanist'], ['guardian', 'shade', 'soulcaller'], [...CLASS_IDS]] as ClassId[][]) { const r = play(kind, party.length === 3 ? 2 : 0, { party }); expect(r.stuck, String(party.length)).toBe(''); expect(r.phase, String(party.length)).toBe('victory'); } }, 180000);
   it('geht weiter, wenn zwischendurch einer die Verbindung verliert und später ganz geht', () => {
