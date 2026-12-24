@@ -52,6 +52,15 @@ describe.each(CASES)('Kapitel %s', (region, talks, idle) => {
     for (let i = 0; i < 40 && !chapterView(p, region)!.done; i++) { const v = chapterView(p, region)!; if (v.stage < ch.wish!.from) expect(v.offers.some((o) => o.wish)).toBe(false); else if (!p.story.chapters![region]!.wish) expect(mine(p)).toContain(`open_${id}`); const o = v.offers.find((q) => q.wish) ?? v.offers[0]!; if (o.wish) seen++; book(p, c, o.spec); if (seen) { expect(mine(p)).toContain(`done_${id}`); expect(mine(p)).not.toContain(`open_${id}`); } }
     expect(seen).toBe(1); const back = repairProfile(structuredClone(p)).profile; expect(back.story.chapters![region]!.wish).toBe(true); expect(mine(back)).toContain(`done_${id}`);
   });
+  it('bietet den Wunsch auch nach einem gescheiterten Versuch bald wieder an', () => {
+    const { p, c } = hero(); let failed = false, wait = 0;
+    for (let i = 0; i < 40 && !chapterView(p, region)!.done; i++) {
+      const v = chapterView(p, region)!, w = v.offers.find((q) => q.wish);
+      if (!failed) { if (w) { book(p, c, w.spec, false); failed = true; } else book(p, c, v.offers[0]!.spec); continue; }
+      if (w) break; wait++; book(p, c, v.offers.find((o) => !o.extra)!.spec);
+    }
+    expect(failed).toBe(true); expect(wait).toBeLessThanOrEqual(3);
+  });
   it('zu jedem Schritt spricht jemand: vorher, warum, danach, was sich geändert hat', () => {
     const { p, c } = hero(), all = Object.values(talks).flat(), flags = () => new Set([...questFlags(p), ...before.map((r) => `boss_${Regions.get(r).boss!}`), ...(p.story.bosses[boss] ? [`boss_${boss}`] : []), 'talk_brannoc_confession', 'talk_veyra_after_oracle', 'talk_veyra_after_tyrant', /* beim nächsten Besuch nach dem Ende */ ...(p.story.bosses.eclipse_heart ? ['veyra', 'brannoc', 'ysolde', 'maera', 'corvin', 'talla'].map((n) => `talk_${n}_after_heart`) : [])]), open = () => all.filter((t) => gateOpen(t, flags(), flags())).map((t) => t.id), met = new Set<string>();
     let last = open(); expect(last.length, 'Einstieg').toBeGreaterThan(0); for (const t of last) met.add(t);

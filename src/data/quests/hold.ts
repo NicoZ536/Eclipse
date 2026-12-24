@@ -19,7 +19,7 @@ const WAVES = 6, /** So lange dauert die letzte Welle höchstens, s */ LAST = 80
 interface Hold extends Ward { lit: boolean; /** Scheite */ wood: number; pile: number; wave: number; /** Richtungen dieser Welle */ from: { x: number; z: number }[]; /** Pfeil zeigt dorthin bis */ until: number; ways: { x: number; z: number }[]; won: boolean; /** Zone, die die Flammen zeichnet */ glow: number; /** Zeit in der letzten Welle */ last: number; /** schon gesagt, dass man nachlegen muss */ told?: boolean }
 const memo = (w: World): Hold => (w.mem.hold ??= { id: 0, help: 0, spare: SPARE, share: 1, lit: false, wood: 1, pile: 0, wave: 0, from: [], until: 0, ways: [], won: false, glow: 0, last: 0 });
 const FIRE: QuestKeep = {
-  look: 'brazier', fire: true, stock: 'log', name: 'Das Feuer', short: 'Feuer', bring: 'Bringt das Holz zur Feuerstelle', start: 'Entzündet das Feuer', prompt: 'Feuer entzünden', seen: 'Sie haben das Feuer gesehen. Folgt dem Pfeil, von dort kommen sie!',
+  look: 'brazier', fire: true, stock: 'log', name: 'Das Feuer', short: 'Feuer', bring: 'Bringt das Holz zur Feuerstelle', start: 'Entzündet das Feuer', prompt: 'Feuer entzünden', seen: 'Das Feuer lockt Verlorene an. Folgt dem Pfeil, von dort kommen sie!',
   feed: 'Holz nachlegen', fell: 'Das Feuer ist aus. Entzündet es wieder!', again: 'Entzündet das Feuer wieder', retry: 'Feuer wieder entzünden', lost: 'Das Feuer ist endgültig erloschen. Der Auftrag ist gescheitert.', boon: 'Das Feuer gibt euch Kraft',
 };
 /** Was hier gehalten wird: das Feuer oder das, was der Auftragstext nennt */

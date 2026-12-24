@@ -22,7 +22,7 @@ import { MATE_COLORS } from '../../data/mates';
 import { tintOf } from '../../data/tints';
 import { names } from '../core/party';
 import { worldNames } from '../core/room';
-import { chapterCard, movesOn, questHeading, questTitle } from '../panels/chapters/run';
+import { chapterCard, movesOn, questHeading, questTitle, questWord } from '../panels/chapters/run';
 import { eclipseEmblem } from './title';
 
 /** Freischaltungen ohne das, was der Bildschirm bereits groß zeigt (Level, Ziele, zerlegte Funde). */
@@ -96,7 +96,8 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
         r.itemsLost ? later(h('p.bad', r.itemsGone?.length ? `Verloren: ${names_(r.itemsGone)}.` : `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} unterwegs zurück.`)) : null,
         r.autoSalvaged ? later(h('p.dim', `Gepäck übervoll, zerlegt: ${r.salvagedItems?.length ? names_(r.salvagedItems) : `${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund' : 'Funde'}`}.${r.salvageGain ? ` Dafür erhältst du ${costText(r.salvageGain)}.` : ''}`)) : null)),
     next.length ? h('section.result-news', h('h3', 'Als Nächstes'), h('ul', next.map((s) => later(h('li', engraved(s.icon), h('div', h('b', s.title), h('small', s.text))))))) : null);
-  return { head: headOf(r.quest ? questHeading(r.quest, ending) : HEADING[ending], r.regionId, r.quest ? questTitle(r.quest.id) : r.difficulty, crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'cut' ? h('p.result-word', 'Du behältst alles, was du gefunden hast.') : null), body, look: ending, stages, risky };
+  const title = r.quest ? questHeading(r.quest, ending) : HEADING[ending], word = questWord(r.quest); /* beim Boss steht der Satz schon in der Überschrift */
+  return { head: headOf(title, r.regionId, r.quest ? questTitle(r.quest.id) : r.difficulty, crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'won' && word && word !== title ? h('p.result-word', word) : null, ending === 'cut' ? h('p.result-word', 'Du behältst alles, was du gefunden hast.') : null), body, look: ending, stages, risky };
 }
 
 /**
