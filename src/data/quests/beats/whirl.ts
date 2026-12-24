@@ -18,7 +18,7 @@ addBeat('whirl', {
   place(p) { const at = p.room; p.s.c.paint(sdCircle(at.x, at.z, 4.6), at, 7, GROUND.shallow, 0.8); },
   start(w, b) {
     b.mem.next = 3; b.mem.tick = 0; if (b.quarry) return; const r = b.room;
-    startFight(w, r.id, { kind: 'ambush', waves: [crew(w, r.depth, 0.95), crew(w, r.depth, 1), crew(w, r.depth, 0.75, 1)], onWave: () => breather(w, r), onDone: () => endBeat(w, b) });
+    startFight(w, r.id, { kind: 'ambush', waves: [crew(w, r.depth, 0.9), crew(w, r.depth, 0.85, 1)], onWave: () => breather(w, r), onDone: () => endBeat(w, b) });
   },
   update(w, b, dt) {
     const m = b.mem, r = b.room; if ((m.next -= dt) <= 0) { m.next = ON + OFF; m.on = ON; const R = wide(b); w.spawnZone({ look: 'undertow', element: 'ice', team: 'foes', ownerId: 0, x: r.x, z: r.z, shape: { k: 'circle', r: R }, arm: 0, life: ON, tags: ['global', 'whirl'], mem: { whirl: b.n } }); fx(w, r, 'water_burst', 'ice', 4); }
