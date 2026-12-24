@@ -24,7 +24,8 @@ describe('Geleit', () => {
     const guest = w.state.actors.find((a) => a.id === w.mem.escort.id)!;
     for (const d of [8, 10.5, 11.3, 11.9, 14]) {
       w.mem.escort.lost = false; p.x = p.px = guest.x + d; p.z = p.pz = guest.z; run(w, 0.5); p.x = p.px = guest.x + d; p.z = p.pz = guest.z; w.mem.escort.lost = false; run(w, 1 / 60); // eingependelt, dann genau der Abstand
-      const x = guest.x, z = guest.z, g = w.state.run.goal!, toGuest = Math.hypot(g.x - x, g.z - z) < 1.5, far = Math.hypot(p.x - x, p.z - z); expect(toGuest || far <= 11, `${d} m: Er wartet, der Pfeil zeigt zu ${g.x.toFixed(0)}/${g.z.toFixed(0)}`).toBe(true);
+      const x = guest.x, z = guest.z, g = w.state.run.goal!, toGuest = Math.hypot(g.x - x, g.z - z) < 1.5, far = Math.hypot(p.x - x, p.z - z); if (w.mem.escort.ahead) { run(w, 1.5); expect(Math.hypot(guest.x - x, guest.z - z), `${d} m: Der Held ist schon weiter vorn, dann holt er auf, statt zu warten`).toBeGreaterThan(2); continue; }
+      expect(toGuest || far <= 11, `${d} m: Er wartet, der Pfeil zeigt zu ${g.x.toFixed(0)}/${g.z.toFixed(0)}`).toBe(true);
     }
   });
 });
