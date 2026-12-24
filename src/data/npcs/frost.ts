@@ -8,7 +8,7 @@ const after = { needs: [B.heart, B.nurse] }, rumor = { needs: [B.heart], until: 
 const WAY = talk('talk_veyra_frostway', { needs: [B.heart, 'talk_veyra_after_heart'], until: B.nurse }, {
   a: { tone: 'think', text: 'Seit die Sonne wieder scheint, taut es überall. Nur oben am Pass schneit es weiter, und jeden Morgen liegt der Schnee ein Stück näher bei uns.', options: [['Woran liegt das?', 'edda']] },
   edda: { tone: 'sad', text: 'Dort oben steht die Frostkrone, die Winterburg von Karhaz. Auf dem Weg dorthin ist seine Tochter Linn erfroren. Ihre Amme Edda sollte auf sie aufpassen. Edda ist längst tot, aber sie holt noch immer jedes Feuer für Linn.', options: [['Und darum wird es dort nicht warm?', 'help']] },
-  help: { tone: 'neutral', text: 'Genau. Zündet die Feuer dort oben wieder an und helft Edda, damit sie aufhören kann. Zum ersten Mal ist der Schnee auf dem Weg weich genug. Wählt am Portal „Die Frostkrone“.', options: [['Wir sehen nach ihr.']] },
+  help: { tone: 'neutral', text: 'Genau. Zündet die Feuer dort oben wieder an und helft Edda, damit sie aufhören kann. Der Schnee ist endlich so weich, dass man durchkommt. Wählt am Portal „Die Frostkrone“.', options: [['Wir sehen nach ihr.']] },
 });
 const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   veyra: {
@@ -29,7 +29,7 @@ const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
       linn: { tone: 'sad', text: 'Ja. Erst haben sie ihm diese Laterne gebaut und nach Linns Tod die Kette für die Sonne. Auf die Laterne bin ich stolz.', options: [['Das kannst du auch sein.', 'fix']] },
       fix: { tone: 'neutral', text: 'Sie ist gut gebaut, die hält noch hundert Jahre. Lernt im Archiv, wie man sie aufstellt. Dann legt ihr sie auf den Platz für Werkzeuge.', options: [['Danke, Brannoc.']] },
     }),
-    idle: [{ ...rumor, tone: 'neutral', text: 'Auf dem Pass zur Frostkrone wird es kalt. Zündet jede Feuerschale an, die ihr findet. Wer friert, schlägt schlecht zu.' }],
+    idle: [{ ...rumor, tone: 'neutral', text: 'Auf dem Pass zur Frostkrone wird es kalt. Zündet jede Feuerschale an, die ihr findet. Wer sich aufwärmt, schlägt härter zu.' }],
   },
   ysolde: {
     talk: talk('talk_ysolde_frost', after, {

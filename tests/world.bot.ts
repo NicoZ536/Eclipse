@@ -34,7 +34,7 @@ export function playRun(o: { /** Auftrag statt freier Expedition */ quest?: Ques
   const l = w.lootOf(p.id), r = w.state.run; return { region: o.region, phase: r.phase, minutes: +(r.time / 60).toFixed(1), bossAt: +(bossAt / 60).toFixed(1), kills: l.kills, downs, rooms: `${r.discovered.length}/${w.map.rooms.length}`, xp: l.xp, items: l.items.length, boons, fights, stuck, deaths, most, xps: heroes.map((h) => w.lootOf(h.id).xp), tick: cpu / 1000 / ticks, w };
 }
 /** Frostkrone: Wie ein Mensch geht er zum Aufwärmen an die nächste Feuerschale und zündet im Bosskampf die Schalen an, die das Wiegenlied oder den Sturm brechen. */
-function hearth(w: World, h: Actor, before: Actor[], skip: Set<number>) {
+export function hearth(w: World, h: Actor, before: Actor[], skip: Set<number>) {
   h.mem.botBowl = 0; if (!w.isAlive(h)) return; const inp = w.inputs.get(h.id)!, all = bowls(w).filter((i) => !skip.has(i.id)), boss = w.state.actors.find((a) => a.team === 'foes' && !a.dead && !!a.boss && !!a.mem.alert), near = (l: typeof all, r: number) => l.map((i) => ({ i, d: dist(i.x, i.z, h.x, h.z) })).filter((q) => q.d < r).sort((p, q) => p.d - q.d)[0]?.i;
   const dark = all.filter((i) => i.state === 0), song = !!boss?.mem.song, storm = !!boss?.mem.storm, fight = !!w.nearest(h.x, h.z, 12, (a) => a.team === 'foes' && !!a.mem.alert); let goal: (typeof all)[number] | undefined;
   if (song) goal = near(dark.filter((i) => !before.some((o) => o.mem.botBowl === i.id)), 40) ?? near(dark, 40);

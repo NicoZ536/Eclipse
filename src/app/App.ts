@@ -35,7 +35,7 @@ import type { RoomSave } from './roomSave';
 import { Prolog, isProlog, type PrologHost } from './prolog';
 import type { FilmApi } from '../contracts/film';
 import { theDeck } from '../film/deck';
-import { TALK_FILM, talkFilm, filmDue, partyOf, type FilmDue } from './chapterFilm';
+import { TALK_FILM, talkFilm, filmDue, filmFits, partyOf, type FilmDue } from './chapterFilm';
 import { pageBuild } from './update';
 
 /** Sekunden zwischen zwei Zwischenständen eines Laufs, falls nichts Wichtiges geschieht: So viel kostet ein Absturz im Vordergrund höchstens. */
@@ -242,7 +242,7 @@ export class App implements AppApi {
   /** Film, der auf das laufende Gespräch folgt */ private tale: FilmDue | null = null; /** Ein Gespräch ist offen */ private talking = false;
   /** Film, der vor der Heimkehr noch aussteht: Das Kapitel ist mit diesem Lauf zu Ende. */ private closing: FilmDue | null = null;
   /** Baut ihn schon hinter dem Ergebnis vor. */
-  private announceFilm(s: GameSession) { this.closing = this.prolog && filmDue(s); if (this.closing) this.prolog!.ahead(this.closing.id, this.closing.cast); }
+  private announceFilm(s: GameSession) { const f = this.prolog && filmDue(s); this.closing = f && filmFits(f.id, this.profile.story) ? f : null; if (this.closing) this.prolog!.ahead(this.closing.id, this.closing.cast); }
   private enterWorld(view: LoadView, make: () => GameSession, room = false, spec?: MapSpec) {
     const due = view.place === 'hub' && !view.why ? this.closing : null; this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); // ein Aufbruch der Gruppe geht vor
     if (due && spec) return void this.prolog!.closing(due.id, due.cast, spec, make);

@@ -14,9 +14,11 @@ import { generateItem } from '../src/data/items';
 import { offerBoons } from '../src/sim/world/api';
 import { inlineHelper, threadHelper } from '../server/worker/helper';
 import { usePace } from '../src/data/pace';
+import { act as act_, hearth } from '../tests/world.bot';
+import { isCold } from '../src/sim/world/cold';
 import { paths } from '../server/worker/jobs';
 
-interface Wish { do: 'state' | 'calm' | 'boon' | 'foe' | 'fell' | 'gather' | 'end' | 'horde' | 'find' | 'hubs'; count?: number; name?: string; victory?: boolean; seed?: number; item?: Partial<Parameters<typeof generateItem>[1]> }
+interface Wish { do: 'state' | 'calm' | 'boon' | 'foe' | 'fell' | 'gather' | 'end' | 'horde' | 'find' | 'hubs' | 'auto' | 'edda'; count?: number; name?: string; victory?: boolean; seed?: number; item?: Partial<Parameters<typeof generateItem>[1]> }
 const config = readConfig(), at = paths(config.home); let rooms!: Rooms; /** Kapitel an, zusammen mit `?debug&kapitel` im Browser; der Helferfaden kennt den Schalter nicht, darum rechnet er dann hier */ const chapters = !!process.env.E2E_KAPITEL; if (chapters) usePace(true);
 const helper = chapters ? inlineHelper({ db: at.db, backups: at.backups, backupDays: config.backupDays }) : await threadHelper(pathToFileURL(process.env.ECLIPSE_WORKER!), { db: at.db, backups: at.backups, backupDays: config.backupDays }, (e) => { console.error('Helfer', e); process.exit(1); });
 const service = await startService({ config, helper, log: fileLog(at.log), createRooms: async (d) => { const r = await openRooms(d); rooms = r.rooms; return r; } });
@@ -34,8 +36,12 @@ function act(x: Wish) {
   if (x.do === 'horde') { const kinds = ['lost', 'thorn_beast', 'shadow_hunter', 'mist_witch'] as const, foes = w.state.actors.filter((a) => a.kind === 'enemy' && !a.dead); for (const a of w.players) { a.hp = a.stats.maxHp; w.status(a, 'invulnerable', 5); } for (let i = foes.length; i < (x.count ?? 22); i++) { const h = w.players[i % w.players.length]!, e = w.spawnEnemy(kinds[i % kinds.length]!, h.x + Math.sin(i * 2.4) * 6, h.z + Math.cos(i * 2.4) * 6, { level: 6 }); e.stats.maxHp *= 20; e.hp *= 20; e.mem.alert = true; } }
   // Fund in die Beute, wie aufgehoben; `item` darf Angaben zu generateItem enthalten
   if (x.do === 'find' && p) { const it = generateItem(new Rng(x.seed ?? 1), { itemLevel: 12, classId: p.setup!.classId, ...x.item }); w.lootOf(p.id).items.push(it); return { item: it }; }
+  // Der Laufbot führt alle Helden: So wird eine Mission über das echte Netz wirklich zu Ende gespielt
+  if (x.do === 'auto') { const step = w.step.bind(w), skip = new Set<number>(); let n = 0; w.step = () => { if (w.state.run.phase === 'active') { const l = w.players.filter((a) => !a.mem.absent); for (const a of l) act_(w, a, true, false, false, skip); if (isCold(w)) l.forEach((a, k) => hearth(w, a, l.slice(0, k), skip)); if (n++ % 30 === 0) for (const a of l) a.hp = Math.max(a.hp, a.stats.maxHp * 0.4); } step(); }; }
+  // Gleich vor den Boss: alle Siegel gebrochen
+  if (x.do === 'edda') { for (const r of w.map.rooms) if (r.type !== 'boss') { w.mem.spawned[r.id] = true; if (!w.state.run.cleared.includes(r.id)) w.state.run.cleared.push(r.id); } w.mem.keysLeft = 0; for (const e of w.state.actors.filter((a) => a.kind === 'enemy')) w.removeActor(e.id); for (const g of w.state.gates) g.closed = false; const b = w.map.rooms.find((r) => r.type === 'boss')!; for (const a of w.players) { const f = w.freeSpot(b.x, b.z + b.r * 0.6, a.radius); a.x = a.px = f.x; a.z = a.pz = f.z; } }
   if (x.do === 'end') w.endRun(!!x.victory);
-  return { id, ...rooms.stats, phase: w.state.run.phase, region: w.state.spec.regionId, actors: w.state.actors.map((a) => ({ id: a.id, kind: a.kind, name: a.name, x: a.x, z: a.z, hp: a.hp, max: a.stats.maxHp, downed: a.downed, dead: a.dead })) };
+  const run = w.state.run; return { id, ...rooms.stats, run: { objective: run.objective, cleared: run.cleared, fires: run.fires, frozen: run.frozen, firstWin: run.firstWin, bossDown: run.bossDown, time: run.time }, bowls: w.state.interactables.filter((i) => i.kind === 'firebowl').map((i) => i.state), cold: Object.fromEntries(w.players.map((a) => [a.name, a.mem.cold ?? 0])), phase: w.state.run.phase, region: w.state.spec.regionId, actors: w.state.actors.map((a) => ({ id: a.id, kind: a.kind, name: a.name, x: a.x, z: a.z, hp: a.hp, max: a.stats.maxHp, downed: a.downed, dead: a.dead })) };
 }
 process.on('message', (m: { id: number; wish: Wish }) => process.send?.({ id: m.id, answer: act(m.wish) }));
 const end = () => void service.stop().finally(() => process.exit(0)); process.on('SIGTERM', end); process.on('disconnect', end);

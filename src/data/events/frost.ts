@@ -32,7 +32,7 @@ addEvent({
 // ---------------------------------------------------------------- Im Eis: Das Feuer muss brennen, bis der Mann frei ist
 const MELT = 24;
 interface Thaw { heat?: number; wave?: number; foes?: number[] }
-const thawDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'thaw', label: 'Das Feuer bewachen', tone: 'fire', desc: `Haltet die Schale ${MELT} Sekunden lang am Brennen. Gegner kommen und wollen sie löschen; geht sie aus, zündet sie wieder an. Dafür: ein Segen, ${scaled(w, 60)} Erfahrung und 1 Trank für jeden.`, block: () => (i.state === 0 ? null : 'das Eis taut schon'), run: () => {
+const thawDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'thaw', label: 'Das Feuer bewachen', tone: 'fire', desc: `Haltet die Schale ${MELT} Sekunden lang am Brennen. Gegner kommen und wollen sie löschen. Geht sie aus, zündet sie wieder an. Dafür: ein Segen, ${scaled(w, 60)} Erfahrung und 1 Trank für jeden.`, block: () => (i.state === 0 ? null : 'das Eis taut schon'), run: () => {
   i.state = 1; i.prompt = ''; Object.assign(memo<Thaw>(w, i), { heat: 0, wave: 0, foes: [] }); for (const b of own(w, i)) setBowl(w, b, true); for (const p of w.players) w.toast(p.id, 'Lasst das Feuer nicht ausgehen!', 'info');
 } }];
 addEvent({
@@ -77,7 +77,7 @@ const houndDeals = ({ w, i }: Ctx): Deal[] => [
 addEvent({
   id: 'frost_hound', name: 'Der alte Leithund', room: 'event', weight: 4, regions: IN, keep: {},
   place(s) { s.paint(2.6, GROUND.snow, 0.8); centerpiece(s, 'sledge', 0.5); s.thing('event', 0, 0, { prompt: 'Sich dem Hund nähern', hold: 0.6, radius: 1.4, data: { event: 'frost_hound' } }); s.put('bones', 1.9, 0.8); s.put('snow_drift', -2.3, -0.8); s.put('lantern', 2, -1.4); s.put('firewood', -1.6, -2.1); },
-  use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: 'Unter dem Schlitten liegt ein alter Schlittenhund. Er war der Anführer des Rudels, das trägt noch seine Schelle. Er knurrt nicht, er hat Hunger.', deals: houndDeals(c), decline: 'Ihn schlafen lassen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: 'Unter dem Schlitten liegt ein alter Schlittenhund. Er war einmal der Anführer des Rudels und trägt noch seine Schelle. Er knurrt nicht, er hat nur Hunger.', deals: houndDeals(c), decline: 'Ihn schlafen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, houndDeals); },
 });
 

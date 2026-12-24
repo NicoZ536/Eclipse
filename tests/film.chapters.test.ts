@@ -11,7 +11,7 @@ import { createSaveStore } from '../src/meta/save';
 import { buildSetup } from '../src/meta/setup';
 import { emptyInput } from '../src/sim/World';
 import { ClientSession } from '../src/net/ClientSession';
-import { filmDue, talkFilm } from '../src/app/chapterFilm';
+import { filmDue, filmFits, talkFilm } from '../src/app/chapterFilm';
 import { npcById } from '../src/data/npcs';
 import { updateUnlocks } from '../src/meta/run';
 import { openTalk } from '../src/sim/world/talk';
@@ -88,3 +88,4 @@ describe('Drehbuch der Kapitelfilme', () => {
 it('der Auftakt baut vor, sobald Reesas Bitte offen ist, und bei keinem anderen Gespräch', () => {
   expect(talkFilm('talk_veyra_frostway_7')).toBe('f_open'); expect(npcById('veyra')!.talks.some((t) => t.id === 'talk_veyra_frostway')).toBe(true); for (const id of ['talk_veyra_after_heart_7', 'idle_veyra_2', 'rest_1']) expect(talkFilm(id)).toBeUndefined();
 });
+it('wer vor dem Ende als Gast in der Frostkrone war, sieht den Morgen danach noch nicht', () => { const p = newProfile(); expect(filmFits('f_close', p.story)).toBe(false); expect(filmFits('k_woods', p.story)).toBe(true); p.story.bosses.eclipse_heart = 'wanderer'; expect(filmFits('f_close', p.story)).toBe(true); });

@@ -70,8 +70,9 @@ Es klingen vorerst vorhandene Dateien (`src/audio/standIns.ts`). Eigene Aufnahme
 - Auf echten Handys nicht geprüft, nur im Browser mit Softwaregrafik; Ladezeit und Bildrate sind deshalb nicht belegt.
 
 ## Vorschlag für die Patchnotes
-- Neues Gebiet nach Kapitel 5: die Frostkrone, Karhaz’ Winterburg oben am Pass.
-- Sprecht mit Reesa am Portal, sie bittet euch um Hilfe. Zwei neue Filme erzählen, warum.
-- Lauft von Feuer zu Feuer! Wer friert, wird schwächer. Wer sich aufwärmt, schlägt härter zu.
-- Zwei neue Bosse: Halvar, der Schneeräumer, und Edda, die alle Feuer für Linn holt.
-- Neue Ausrüstung aus Eis und Pelz, dazu Linns Laterne als Werkzeug für den Kampf.
+Ohne die Geschichte zu verraten, je höchstens 95 Zeichen:
+- Neues Gebiet nach dem Ende der Geschichte: die Frostkrone, eine Burg hoch oben im Schnee.
+- Dort ist es eiskalt: Lauft von Feuer zu Feuer. Wer sich aufwärmt, schlägt härter zu.
+- Zwei neue Bosse, sieben neue Gegner und fünf neue Ereignisse warten auf euch.
+- Neu: Waffen und Rüstungen aus Eis und Pelz, dazu ein Werkzeug, das Wärme spendet.
+- Reesa am Portal erzählt euch, was dort oben los ist. Freunde können jederzeit dazukommen.
