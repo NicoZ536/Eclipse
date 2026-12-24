@@ -1,9 +1,10 @@
-/** Nebenhände der Erweiterung: achtzehn je Klasse, dazu je zwei aus der Frostkrone. */
+/** Nebenhände der Erweiterung: achtzehn je Klasse, dazu je zwei aus der Frostkrone und dem Land im Morgen. */
 import type { ClassId } from '../../contracts/ids';
 import type { ItemBase } from './bases';
 import { homePalette } from './arsenal';
 import { banner, bell, device, hooks, knives, lantern, mantle, mask, orb, reliquary, shield, talisman, tome, urn, vials, wardstone, warhorn } from './looks/offhands';
 import { crampons, hornDrip, musicBox, peltMantle, sledgeLamp, sledgeShield, sleighBells, snowGlobe } from './looks/winter';
+import { cornDolly, deskBell, ghostSheet, herbalBook, honeyJar, mothMask, sheetBanner, trayShield } from './looks/morning';
 import type { ItemLook, Palette, PaletteId, Solid } from './looks/solids';
 import { SIDE_COST, base, weigh, worthOf, type Named } from './make';
 
@@ -55,5 +56,18 @@ export const SIDEARMS: ItemBase[] = [
   ]),
   ...side('soulcaller', [
     [LANTERN, 'lamp_sledge', 'Schlittenlaterne', 'f', 'frostcrown', { healPower: 0.9, elem_ice: 0.5 }, sledgeLamp, { tint: { glow: '#ffc46a' } }], [BELL, 'bell_sleigh', 'Schlittengeläut', 'n', 'frostcrown', { elem_spirit: 0.8, moveSpeed: 0.35 }, sleighBells],
+  ]),
+  // ---------------------------------------------------------------- Land im Morgen
+  ...side('guardian', [
+    [SHIELD, 'shield_tray', 'Silbertablett', 'n', 'house_steward', { armor: 1.2, critChance: 0.6 }, trayShield], [BANNER, 'banner_sheet', 'Bettlaken', 'n', 'morningland', { power: 0.8, moveSpeed: 0.3, maxHp: 0.5 }, sheetBanner],
+  ]),
+  ...side('shade', [
+    [CLOAK, 'shroud_sheet', 'Leintuch', 'n', 'morningland', { armor: 0.8, maxHp: 0.5, elem_shadow: 0.4 }, ghostSheet], [MASK, 'mask_moth', 'Faltermaske', 'f', 'morningland', { critDamage: 0.8, moveSpeed: 0.4 }, mothMask],
+  ]),
+  ...side('arcanist', [
+    [TOME, 'codex_herbal', 'Herbarium', 'n', 'morningland', { power: 0.8, hpRegen: 0.5, maxEnergy: 0.4 }, herbalBook], [ORB, 'orb_honey', 'Honigglas', 'n', 'morningland', { maxEnergy: 0.7, hpRegen: 0.6, resist: 0.4 }, honeyJar, { tint: { glow: '#f7b040' } }],
+  ]),
+  ...side('soulcaller', [
+    [CHARM, 'fetish_corn', 'Kornpuppe', 'f', 'morningland', { power: 0.8, hpRegen: 0.5, energyRegen: 0.4 }, cornDolly], [BELL, 'bell_desk', 'Tischglocke', 'f', 'house_steward', { elem_spirit: 0.7, energyRegen: 0.8 }, deskBell],
   ]),
 ];

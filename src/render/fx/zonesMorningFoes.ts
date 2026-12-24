@@ -78,7 +78,7 @@ export class DawnZones {
   private enter(z: { x: number; z: number; rot: number }, L: number) { const c = this.arena; if (!c) return 0.6; const side = (c.x - z.x) * cos(z.rot) - (c.z - z.z) * sin(z.rot), h = c.r * c.r - side * side; return h <= 0 ? 0.6 : Math.min(L * 0.35, Math.max(0.6, L / 2 - Math.sqrt(h) + 0.4)); }
   /** Faden zwischen zwei Spulen: `g` = gespannt 0..1 von beiden Enden her, `drop` = fällt herab, `a` = Alter */
   private span(z: { x: number; z: number; rot: number; shape: Shape }, y: number, g: number, drop: number, a: number, id: number) {
-    const { put, time } = this, L = len(z.shape), n = Math.max(1, Math.ceil(L / PIECE)), peg = outBack(g * 4) * (1 - drop); if (peg > 0.02) for (const e of [0.15, L - 0.15]) { const p = at(z, z.rot, 0, e); put(S.spool, p.x, y - 0.6 * drop, p.z, id, 0.12, 0, 1.05 * peg, 1.05 * peg); }
+    const { put, time } = this, L = len(z.shape), n = Math.max(1, Math.ceil(L / PIECE)), peg = outBack(g * 4) * (1 - drop); if (peg > 0.02) for (const e of [0.15, L - 0.15]) { const p = at(z, z.rot, 0, e); put(S.bobbin, p.x, y - 0.6 * drop, p.z, id, 0.12, 0, 1.05 * peg, 1.05 * peg); }
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, e = Math.min(t, 1 - t) * 2; if (e > g + 0.02) continue; const o = (i / n) * L, m = at(z, z.rot, 0, t * L), slack = this.lit(m.x, m.z), q = at(z, z.rot, slack ? 0 : 0.02 * sin(time * 40 + i * 1.7) * (0.4 + Math.exp(-a * 5) * 3), o); put(slack ? S.slack : S.thread, q.x, y + (slack ? 0.36 : 0.5 + 0.012 * sin(time * 47 + i)) * (1 - drop * drop), q.z, z.rot, 0, 0, 1, slack ? 0.72 : 1); }
   }
 

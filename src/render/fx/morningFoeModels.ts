@@ -64,7 +64,7 @@ const spool = () => build(119, (g) => { g.add(lathe([[0.06, -0.25], [0.07, 0.1],
 const keys = () => build(120, (g) => { const q: V3[] = []; for (let i = 0; i <= 14; i++) { const a = (i / 14) * TAU; q.push([sin(a) * 0.32, 0.08, cos(a) * 0.32]); } g.add(tube(q, [0.045], 5), steel); for (let i = 0; i < 6; i++) g.add(key(0.95, true).rotZ(0.4 * (i % 3) - 0.4).rotX(-0.12 - 0.1 * (i % 2)).move(0, 0.1, 0.72).rotY((i / 6) * TAU + 0.2 * (i % 2)), i % 3 === 1 ? steel : brass); }, false);
 
 /** angehängt an die Körper der Zonen, Reihenfolge wie in ZONE_SOLID */
-export const morningSolids = (): THREE.BufferGeometry[] => [
+export const morningFoeSolids = (): THREE.BufferGeometry[] => [
   /* sail */ build(100, sail),
   /* spread: rundes Tuch am Boden, Halbmesser 1, Falten laufen zum Rand */ build(101, (g) => { const f = (a: number, r: number): [number, number] => [0.05 + 0.14 * (1 - r) * (0.6 + 0.4 * sin(a * 3 + 1)) + 0.075 * r * Math.abs(sin(a * 6.5 + 0.8 * sin(a * 2))) - 0.03 * r * r, 1 + 0.07 * sin(a * 5 + 1) * r]; g.add(disc(30, 5, f), shaded); const q: V3[] = []; for (let i = 0; i <= 30; i++) { const a = (i / 30) * TAU, [y, k] = f(a, 1); q.push([sin(a) * k, y + 0.01, cos(a) * k]); } g.add(ribbon(q, 0.02), { ...hem, c: '#6f6890' }); }),
   /* pall: Tuch vor einem Laden, 4 m quer, 2,4 m nach +z */ build(102, (g) => { const at = (u: number, v: number): V3 => { const x = (u * 2 - 1) * 1.96; return [x + 0.06 * sin(v * 9), 0.05 + 0.12 * Math.abs(sin(u * 14 + 0.7 * sin(v * 5))) + 0.16 * (1 - v) ** 3, v * 2.36 + 0.07 * sin(u * 13)]; }; g.add(sheet(18, 5, at), shaded); const q: V3[] = []; for (let i = 0; i <= 18; i++) q.push(at(i / 18, 1)); g.add(ribbon(q, 0.03), { ...hem, c: '#6f6890' }); }),
@@ -80,7 +80,7 @@ function crow(lift: number) {
   });
 }
 /** Drei Flügelstellungen der Krähe, Weberschiffchen, Hausschlüssel, Schlüsselbund, abgerissenes Tuch; Flug nach +z */
-export function morningShots(): Geo[] {
+export function morningFoeShots(): Geo[] {
   return [crow(-0.5), crow(0.1), crow(0.7),
     geo(131, (g) => { // armlang: Holzleib mit offenem Bauch, darin die Spule, Metallspitzen
       for (const s of [-1, 1]) g.add(tube([[0, 0, -0.62], [s * 0.15, 0.01, -0.3], [s * 0.19, 0.01, 0], [s * 0.15, 0.01, 0.3], [0, 0, 0.62]], [0.05, 0.075, 0.08, 0.075, 0.05], 6), wood); g.add(box(0.3, 0.05, 0.8, 0.02).move(0, -0.1, 0), { ...wood, c: '#8a6442' }); g.add(lathe([[0.03, -0.26], [0.1, -0.18], [0.11, 0], [0.1, 0.18], [0.03, 0.26]], 8, 0.08, false).rotX(H), linen); for (const s of [-1, 1]) g.add(lathe([[0.085, 0], [0.07, 0.1], [0.003, 0.4]], 6, 0, false).rotX(s * H).move(0, 0, s * 0.56), steel); g.add(tube([[0.05, 0.08, 0.1], [0.22, 0.1, -0.12], [0.1, 0.05, -0.5]], [0.014], 3), linen); }),

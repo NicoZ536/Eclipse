@@ -14,6 +14,7 @@ import { drawFrost, fireFrost, isFrost, preFrost, streamFrost } from './zonesFro
 import { DoorZones, isDoor, type DoorVis, type DrawFloor } from './zonesDoors';
 import { HuntZones, isHunt } from './zonesHunts';
 import { isDawn, DawnZones } from './zonesMorningFoes';
+import { drawMorning, inView, streamMorning } from './zonesMorning';
 import { BRIAR, BRIAR_CAP, briarEach, drawZoneForm, tideEnds } from './zonesForms';
 import { actorOf } from './pool';
 import { reportDanger } from './telegraphs';
@@ -63,6 +64,7 @@ export function createZones(kit: FxKit): FxModule {
   }
   /** sparsamer Dauerstrom, etwa jede Zehntelsekunde ein Stoß */
   function stream(v: Vis) {
+    if (v.look.morn) return streamMorning(kit, v);
     if (isDoor(v.look)) { doors.stream(v, v.look.door, Math.max(0, v.progress)); if (v.look.door !== 'coals') return; }
     if (isHunt(v.look)) { hunts.stream(v, v.look.hunt); return; }
     if (isDawn(v.look)) { dawns.stream(v, v.look.dawn); return; }
@@ -94,7 +96,7 @@ export function createZones(kit: FxKit): FxModule {
     else if (l.ground === 'wave' && s.k === 'rect' && l.pal === 'water') { const mid = (s.offset ?? 0) + s.l * 0.45; upright(FORM.wave, v.x + sn * mid, v.y - 0.1, v.z + cs * mid, s.w, 2.1 * Math.min(1, v.age * 5) * env, v.x * cs - v.z * sn, Math.min(1, env * 2), pal, 3, v.rot); }
   }
   function draw(v: Vis, dt: number) {
-    const l = v.look, dying = v.out >= 0, total = v.burst ? BURST : 0, env = v.burst ? Math.max(0, 1 - Math.max(0, v.age - 0.12) / (total - 0.12)) : dying ? Math.max(0, 1 - v.out / (l.fade ?? FADE)) : 1, pal = palIndex(l.pal), sn = Math.sin(v.rot), cs = Math.cos(v.rot);
+    if (v.look.morn && ctx.u?.uFocus && !inView(v, ctx.u.uFocus.value)) return; const l = v.look, dying = v.out >= 0, total = v.burst ? BURST : 0, env = v.burst ? Math.max(0, 1 - Math.max(0, v.age - 0.12) / (total - 0.12)) : dying ? Math.max(0, 1 - v.out / (l.fade ?? FADE)) : 1, pal = palIndex(l.pal), sn = Math.sin(v.rot), cs = Math.cos(v.rot);
     const o = l.hide || (l.quiet && v.burst) ? -1 : ground.push(); if (o >= 0) { G[o] = v.x; G[o + 1] = v.y + 0.04; G[o + 2] = v.z; G[o + 3] = v.rot; writeShape(G, o + 4, v.shape); G[o + 8] = env; G[o + 9] = v.burst ? Math.min(1, v.age / BURST) : -1; G[o + 10] = v.foe && l.ground !== 'seal' && !l.calm ? 1 : 0; G[o + 11] = Math.max(0, v.progress); G[o + 12] = GROUND_STYLE[l.ground]; G[o + 13] = pal; G[o + 14] = v.seed; G[o + 15] = v.age; }
     if (o >= 0 && l.door) { G[o + 1] = G[o + 1]! + doors.lift(v, l.door); G[o + 11] = doors.level(v, l.door, v.left); }
     if (o >= 0 && l.hunt) hunts.paint(v, l.hunt, G, o);
@@ -113,6 +115,7 @@ export function createZones(kit: FxKit): FxModule {
         solids.put(kind, x, v.y - 0.04 + hop, z, b.rot, Math.cos(b.rot - v.rot) * 0.3 * far + (hop ? b.tilt * 2 : 0), b.tilt * 0.5, b.s * base * (1.1 - 0.35 * far * (ice ? -0.4 : 1)), tint, b.s * base * k * (1.15 - 0.3 * far)); }
     }
     if (l.door) doors.draw(v, l.door, env, pal, Math.max(0, v.progress));
+    if (l.morn) drawMorning(v, l.morn, env, pal, upright);
     if (l.hunt) hunts.draw(v, l.hunt, env, pal);
     if (l.dawn) dawns.draw(v, l.dawn, env);
     if (l.frost) drawFrost(v, l.frost, env, pal, time.value, upright, put);
@@ -134,8 +137,8 @@ export function createZones(kit: FxKit): FxModule {
         if (v.look.hunt) v.foe = harms(z); /* die Pfahlreihe steht nach dem Aufbrechen nur noch im Weg */ if (v.look.door === 'hole') v.foe = !z.tags.includes('taken'); /* steckt Hakon darin, droht dort nichts mehr */ v.seen = tick; v.left = Math.min(1, Math.max(0, (z.arm + z.life - z.t) / Math.max(0.1, z.life))); v.shape = v.look.door === 'fume' ? doors.smooth(v, z.shape) : z.shape; const m = motion.at(z, s.state.tick, s.alpha); v.rot = m.rot; if (z.progress !== undefined) v.progress = z.progress; const f = z.followId ? actorOf(s.state.actors, z.followId) : undefined;
         const nx = f ? lerp(f.px, f.x, s.alpha) : m.x, nz = f ? lerp(f.pz, f.z, s.alpha) : m.z; if (f || nx !== v.x || nz !== v.z) v.y = ctx.heightAt(nx, nz); /* wandernde Flächen folgen dem Gelände, sonst versinken sie */ if (v.look.frost === 'mound') v.rot = v.head = Math.hypot(nx - v.x, nz - v.z) > 0.004 ? lerpAngle(v.head, Math.atan2(nx - v.x, nz - v.z), Math.min(1, dt * 9)) : v.head; /* der Hügel zeigt, wohin er kriecht */ v.x = nx; v.z = nz;
       }
-      // Finsternis zuunterst, dann Dauerflächen, Einschläge zuletzt (liegen oben)
-      for (let pass = 0; pass < 3; pass++) for (const v of live.values()) { if (pass !== (v.burst ? 2 : v.look.ground === 'dusk' ? 0 : 1)) continue; v.age += dt; if (v.seen !== tick) v.out = v.out < 0 ? 0 : v.out + dt; if (v.burst ? v.age >= BURST : v.out >= (v.look.fade ?? FADE)) { if (v.seen !== tick) { live.delete(v.id); continue; } if (v.burst) continue; } draw(v, dt); }
+      // Finsternis und Tageslicht zuunterst, dann Dauerflächen, Einschläge zuletzt (liegen oben)
+      for (let pass = 0; pass < 3; pass++) for (const v of live.values()) { if (pass !== (v.burst ? 2 : v.look.ground === 'dusk' || v.look.morn ? 0 : 1)) continue; v.age += dt; if (v.seen !== tick) v.out = v.out < 0 ? 0 : v.out + dt; if (v.burst ? v.age >= BURST : v.out >= (v.look.fade ?? FADE)) { if (v.seen !== tick) { live.delete(v.id); continue; } if (v.burst) continue; } draw(v, dt); }
       solids.mesh.receiveShadow = doors.floor; solids.limit = solids.cap; if (s) kit.forms?.spare(s.state.actors, s.state.zones); kit.forms?.update(dt, upright, put); ground.end(); ups.end(); domes.end(); solids.end(); briars.end();
     },
     reset() { doors.reset(); motion.clear(); live.clear(); kit.forms?.clear(); for (const m of [ground, ups, domes, solids, briars]) { m.begin(); m.end(); } },

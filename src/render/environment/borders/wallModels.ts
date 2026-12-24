@@ -3,6 +3,8 @@ import { ExtraDefs } from '../../props';
 import { SURF, type Paint } from '../../geo/Geo';
 import { box, ico, lathe, type Part, plate, rock, tube, type V3 } from '../../geo/Part';
 import { noise2 } from '../../core/noise';
+import { finish } from '../../props/morning';
+import { dovecote, fieldKerb, fieldPost, fieldWall, framing, hayloft, plastered } from './morning';
 import { hang, boulder, icicles, shade, snowCap, snowHeap, spike } from './shapes';
 
 /** Bogenrahmen vor einer Nische: Gewände und Spitz- oder Rundbogen */
@@ -44,6 +46,7 @@ const ivy = (k: Kit, x: number, y: number, z: number, n: number) => { for (let i
 /** Mauerabschnitt, 2 m breit, Front +Z. v: 0/1 geschlossen, 2/3 Nische/Fenster, 4 Schmuck, 5 angebrochen, 6 eingestürzt */
 type Seg = (k: Kit, v: number) => void;
 const S: Record<string, Seg> = {
+  /** Feldmauer mit Spalierobst */ morningland: fieldWall,
   /** Trockenmauer, überwuchert */
   woods(k, v) {
     const H = [1.9, 2.1, 1.8, 2, 2.2, 1.5, 0.8][v]!; k.masonry(2.06, H, 0.72, k.stone({ topAmt: 0.4 }), { bh: 0.47, bw: 0.84, jitter: 0.07, top: v > 4 ? cut(H, v) : undefined }); core(k, 1.9, v > 4 ? H * 0.45 : H * 0.92, 0.5);
@@ -98,6 +101,7 @@ const S: Record<string, Seg> = {
 };
 /** niedrige Brüstung für den kameranahen Rand. v: 0 geschlossen, 1 Deckplatte fehlt, 2 halb eingestürzt */
 function parapet(k: Kit, v: number) {
+  if (k.t.id === 'morningland') return fieldKerb(k, v);
   if (k.t.id === 'hub') { S.hub!(k, 6); for (const [y, r] of [[0.95, 0.1], [0.62, 0.075]] as const) k.add(tube([[-1.05, y, 0.05], [0, y + 0.03, 0.08], [1.05, y - 0.02, 0.05]], [r], 6, 0.1, 3), k.wood()); return; }
   const st = (d: number) => k.stone({ c: shade(k.t.stone, d), topAmt: 0.35 }); const side = v === 2 ? (k.r.chance(0.5) ? 1 : -1) : 0; ashlar(k, 2.04, 0.78, 0.66, -0.05, st(0.06), { row: 0.4, top: side ? (x) => (x * side > 0.1 ? 0.4 : 9) : undefined });
   if (side) { k.block(0.8, 0.17, 0.84, -side * 0.62, 0.72, 0.02, st(0.16), { bevel: 0.06, rough: 0.04, ry: 0.06 }); k.block(0.62, 0.3, 0.5, side * 0.45, 0.32, 0.03, st(0.05), { bevel: 0.07, rough: 0.05, ry: 0.5, rz: side * -0.12 }); k.block(0.7, 0.17, 0.6, side * 0.5, -0.03, 0.72, st(0.14), { bevel: 0.06, rough: 0.04, ry: 0.7, rx: 0.18 }); } else coping(k, 2.06, 0.72, 0.17, 0.88, st(0.16), { miss: v ? 0.9 : 0, tang: k.t.id === 'sanctum' ? 1 : 0 });
@@ -109,6 +113,7 @@ ExtraDefs.bw_seg = { n: 10, tall: true, build(k, v) { if (v > 6) parapet(k, v - 
 /** Pfeiler an Ecken und zwischen den Feldern */
 ExtraDefs.bw_post = { n: 3, tall: true, build(k, v) {
   const t = k.t.id, st = (d = 0, o = {}) => k.stone({ c: shade(k.t.stone, d), ...o });
+  if (t === 'morningland') return fieldPost(k, v);
   if (t === 'hub') { k.add(tube([[0, -0.1, 0], [0.02, 1.5, 0], [0, 2.9, 0]], [0.27, 0.24, 0.22], 9, 0.12, v), k.wood()); k.add(lathe([[0.3, 0], [0.3, 0.12], [0.04, 0.42]], 7).move(0, 2.85, 0), k.wood({ c: shade(k.t.wood, -0.15) })); for (const y of [0.9, 2.3]) k.add(lathe([[0.26, 0], [0.3, 0.05], [0.26, 0.12]], 9).move(0, y, 0), k.metal()); if (v === 1) { k.add(tube([[0, 2.45, 0.2], [0, 2.6, 0.5], [0, 2.5, 0.68]], [0.045, 0.04, 0.035], 5), k.metal()); k.add(lathe([[0.05, 0], [0.13, 0.05], [0.12, 0.3], [0.03, 0.42]], 6).move(0, 2.06, 0.68), k.glow(k.t.warm, 0.95)); } return; }
   if (t === 'sanctum') { k.block(0.95, 0.4, 0.95, 0, -0.05, 0, st(0.05), { bevel: 0.08 }); const h = v === 2 ? 1.6 : 2.7; k.add(lathe([[0.36, 0.35], [0.4, 0.45], [0.3, 0.6], [0.27, h - 0.4], [0.3, h - 0.3]], 12, 0.12).rough(0.02, 3, v), st(0.12, { topAmt: 0.3 })); if (v < 2) { k.add(lathe([[0.3, h - 0.32], [0.42, h - 0.1], [0.5, h], [0.5, h + 0.14], [0.2, h + 0.2]], 10, 0.14), st(0.15)); k.add(lathe([[0.02, 0], [0.26, 0.1], [0.3, 0.3], [0.12, 0.55], [0.01, 0.68]], 7, 0.2).move(0, h + 0.15, 0), st(0)); } return; }
   if (t === 'ashlands') { const h = 3.1; for (let i = 0; i < 4; i++) k.block(1.25 - i * 0.16, 0.76, 1.25 - i * 0.16, 0, i * 0.74 - 0.05, 0, st(i % 2 ? -0.1 : 0.06, { topAmt: 0.35 }), { bevel: 0.1, rough: 0.04, ry: k.rnd(-0.05, 0.05) }); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.78; k.add(spike(0.13, 0.9, 4, 0.25, i).rotY(-a).move(Math.sin(a + 1.571) * 0.3, h - 0.15, Math.cos(a + 1.571) * 0.3), k.metal({ c: '#6a5c56' })); } if (v === 1) { k.add(lathe([[0.1, 0], [0.34, 0.12], [0.4, 0.3], [0.3, 0.3]], 8).move(0, h - 0.15, 0), k.metal()); k.flame(0, h + 0.1, 0, 0.42, '#ff6a20'); k.flame(0.14, h + 0.08, 0.05, 0.28, '#ff9a3a'); } return; }
@@ -139,8 +144,9 @@ ExtraDefs.bw_back = { n: 4, tall: true, build(k, v) {
       for (const s of [1, -1]) for (const x of [-1.05, 1.05]) { const g = k.g.pos.length; snowCap(k, 2.12, len * 0.98, 0, 0, 0, { h: 0.26, over: 0.12 }); const sn = Math.sin(a), cs = Math.cos(a), P = k.g.pos, N = k.g.nor; for (let i = g; i < P.length; i += 3) { const X = P[i]!, y = P[i + 1]! + 0.06, z = P[i + 2]! + len / 2; P[i] = (X + x) * s; P[i + 1] = y * cs - z * sn + h + rise - 0.08; P[i + 2] = (y * sn + z * cs) * s; const nx = N[i]!, ny = N[i + 1]!, nz = N[i + 2]!; N[i] = nx * s; N[i + 1] = ny * cs - nz * sn; N[i + 2] = (ny * sn + nz * cs) * s; } }
       snowCap(k, w + 0.2, 0.5, 0, h + rise - 0.02, 0, { h: 0.16 }); icicles(k, -1.9, 1.9, h - 0.05, d / 2 + 0.3, 12, 0.6); }
     return; }
+  if (t === 'morningland' && v === 3) return dovecote(k);
   // Giebelhaus mit eingesunkenem Ziegeldach
-  const w = 3.4 + (v % 2) * 0.8, d = 2.8, h = t === 'hub' ? 1.8 : 2.1, rise = t === 'valtheris' ? 1.9 : 1.4, wall = t === 'hub' ? k.wood({ c: shade(k.t.wood, -0.1) }) : st(0); k.block(w, h + 0.4, d, 0, -0.4, 0, wall, { bevel: 0.06, segs: 3, rough: 0.03 });
-  for (const s of [1, -1]) k.add(plate([[-d / 2, 0], [d / 2, 0], [0, rise * 0.95]], 0.2, 0.03).rotY(1.571).move(s * (w / 2 - 0.12), h, 0), wall); tiledRoof(k, w + 0.3, d + 0.6, rise, h - 0.05, v === 3 ? 0.42 : 0.28);
-  if (v < 2) k.block(0.6, 1.9, 0.6, w * 0.28, h + 0.1, -0.5, st(0.08), { bevel: 0.05, rough: 0.03 }); if (v > 1) k.debris(6, 2, st(), 0.2, 0.5);
+  const w = 3.4 + (v % 2) * 0.8, d = 2.8, home = t === 'morningland', h = t === 'hub' ? 1.8 : 2.1, rise = t === 'valtheris' || home ? 1.9 : 1.4, wall = t === 'hub' ? k.wood({ c: shade(k.t.wood, -0.1) }) : home ? plastered(k) : st(0); k.block(w, h + 0.4, d, 0, -0.4, 0, wall, { bevel: 0.06, segs: 3, rough: 0.03 });
+  for (const s of [1, -1]) k.add(plate([[-d / 2, 0], [d / 2, 0], [0, rise * 0.95]], 0.2, 0.03).rotY(1.571).move(s * (w / 2 - 0.12), h, 0), wall); tiledRoof(k, w + 0.3, d + 0.6, rise, h - 0.05, home ? 0 : v === 3 ? 0.42 : 0.28, 0, 0, home ? '#9a8078' : undefined); if (home) { framing(k, w, h, d); if (v === 2) hayloft(k, h + 0.35, d / 2 + 0.05); finish(k, 1.4); }
+  if (v < 2) k.block(0.6, 1.9, 0.6, w * 0.28, h + 0.1, -0.5, st(0.08), { bevel: 0.05, rough: 0.03 }); if (v > 1 && !home) k.debris(6, 2, st(), 0.2, 0.5);
 } };
