@@ -49,6 +49,11 @@ export class Space {
   }
   /** Liegt das Feld (Mitte unten bei x, y) in einer festen Zone? */
   blocked(x: number, y: number, w: number, h: number): boolean { return this.push(x - w / 2, y - h, x + w / 2, y, false, false); }
+  /** Was liegt unter einer Sprechblase? 0 = nichts, 1 = eine Figur oder Marke, 2 = Leisten, Tasten oder eine andere Blase. Streifen am Rand zählt nicht. */
+  clash(x: number, y: number, w: number, h: number, held: readonly Rect[]): 0 | 1 | 2 {
+    const x0 = x - w / 2 + 4, x1 = x + w / 2 - 4, y0 = y - h + 4, y1 = y - 4; for (const r of held) if (x0 < r.x0 + r.x1 / 2 && x1 > r.x0 - r.x1 / 2 && y0 < r.y0 && y1 > r.y0 - r.y1) return 2;
+    return this.push(x0, y0, x1, y1, false) ? 2 : this.push(x0, y0, x1, y1, true) ? 1 : 0;
+  }
   /** Liegt der Kreis auf einer Taste oder dem Joystick? */
   onDisc(x: number, y: number, r: number): boolean { for (const d of this.discs) if (Math.hypot(d.x - x, d.y - y) < d.r + r) return true; return false; /* hundertfach je Bild: ohne Funktionsobjekt */ }
   /** Liegt der Bildpunkt im Bild? Außerhalb gilt der Randpfeil. */
@@ -177,4 +182,24 @@ export function besideBody(s: Space, o: Spot, b: Body, w: number, h: number, las
  */
 export function cling(c: Spot, o: Spot, ax: number, ay: number, k: number) {
   const dx = o.x - ax, dy = o.y - ay; if (k >= 1 || Number.isNaN(c.x)) { c.x = dx; c.y = dy; } else { c.x += (dx - c.x) * k; c.y += (dy - c.y) * k; }
+}
+
+/** Platz einer Sprechblase über viele Bilder: `x`, `y` = Abstand zum Kopf, gleitet zu `tx`, `ty`. `side` siehe `besideBody`. */
+export interface Perch extends Spot { side: number; tx: number; ty: number; /** wie sehr der Platz schon stört, ab 1 zieht die Blase um */ worn: number; /** Deckkraft */ seen: number }
+export const newPerch = (): Perch => ({ x: NaN, y: 0, side: -1, tx: 0, ty: 0, worn: 0, seen: 0 });
+const between = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+/**
+ * Hält eine Sprechblase ruhig an ihrer Figur. Sie sucht sich einmal einen Platz und behält ihn; läuft kurz jemand darunter durch, bleibt sie stehen.
+ * Erst wenn sie länger Leisten, Tasten oder andere Blasen (0,45 s) oder eine Figur (1,2 s) verdeckt, gleitet sie an einen besseren. Früher galt in jedem Bild
+ * der gerade beste Platz: Beim Gehen sprang sie dadurch ständig von einer Seite auf die andere. `o` = Ort im Bild, `held` = Blasen dieses Bildes (Mitte unten, Breite, Höhe).
+ */
+export function perch(s: Space, o: Spot, p: Perch, b: Body, w: number, h: number, dt: number, held: readonly Rect[]): boolean {
+  const { safe, pad } = s, l = pad + safe.l, r = s.w - pad - safe.r, ax = between(b.x, l, r), ay = between(b.y - b.h, pad, s.h - pad); // außerhalb des Bildes zählt der Rand
+  const put = (dx: number, dy: number) => { o.x = between(ax + dx, l + w / 2, r - w / 2); o.y = between(ay + dy, pad + h, s.h - pad); };
+  let hit: 0 | 1 | 2 = 2; if (p.side >= 0) { put(p.tx, p.ty); hit = s.clash(o.x, o.y, w, h, held); p.worn = hit ? p.worn + dt / (hit === 2 ? 0.45 : 1.2) : Math.max(0, p.worn - dt * 2); }
+  if (p.side < 0 || p.worn >= 1) {
+    const at = { x: ax, y: ay + b.h, w: b.w, h: b.h }; let side = p.side < 0 ? -1 : besideBody(s, o, at, w + 24, h + 16, p.side); if (side >= 0) o.y -= 8; /* mit Luft ringsum, damit sie nicht gleich wieder weichen muss */ else side = besideBody(s, o, at, w, h, p.side);
+    if (side >= 0) { p.side = side; p.tx = o.x - ax; p.ty = o.y - ay; p.worn = 0; if (p.seen <= 0) { p.x = p.tx; p.y = p.ty; } } else if (hit === 1) p.worn = 0; /* nirgends besser */ else p.side = -1;
+  }
+  const k = 1 - Math.exp(-dt * 7); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.seen = between(p.seen + (p.side >= 0 ? dt : -dt) * 8, 0, 1); put(p.x, p.y); return p.side >= 0;
 }

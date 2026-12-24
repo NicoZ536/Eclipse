@@ -6,7 +6,7 @@ import { setupFor, spec } from './helpers';
 import type { Member } from '../src/ui/core/party';
 import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseLine, phaseNotches, projectXp, finaleLines, goalMark, newsAt, rumoured, scripted, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
 import { Projector } from '../src/ui/hud/project';
-import { Space, aside, besideBody, labelAbove, titleFits, underBars, cling, pastKey } from '../src/ui/hud/space';
+import { Space, aside, besideBody, labelAbove, titleFits, underBars, cling, newPerch, pastKey, perch } from '../src/ui/hud/space';
 import { asSubject } from '../src/ui/core/format';
 import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
 import { TEXT as HINT_TEXT } from '../src/ui/hud/hinttext';
@@ -88,6 +88,33 @@ describe('HUD: Platzordnung', () => {
     s.rects.push({ x0: 280, y0: 0, x1: 620, y1: 50 }); s.begin(); s.claim(giant.x, giant.y, giant.w, giant.h); const side = besideBody(s, o, giant, 180, 45, -1); expect(side).toBeGreaterThan(0);
     const clear = o.x + 90 <= giant.x - 50 || o.x - 90 >= giant.x + 50 || o.y <= giant.y - 110 || o.y - 45 >= giant.y; expect(clear).toBe(true); expect(besideBody(s, { ...o }, giant, 180, 45, side)).toBe(side);
     s.rects.push({ x0: -10, y0: -10, x1: 900, y1: 400 }); expect(besideBody(s, o, small, 180, 40, -1)).toBe(-1);
+  });
+  describe('Sprechblase der Begleiter', () => {
+    const phone = () => { const s = new Space(); s.w = 393; s.h = 760; s.rects.push({ x0: 0, y0: 0, x1: 210, y1: 44 }, { x0: 300, y0: 0, x1: 393, y1: 145 }, { x0: 120, y0: 148, x1: 393, y1: 178 }); s.discs.push({ x: 72, y: 670, r: 56 }, { x: 320, y: 665, r: 46 }, { x: 218, y: 680, r: 30 }, { x: 228, y: 620, r: 30 }, { x: 174, y: 585, r: 30 }); return s; };
+    /** Läuft `sec` Sekunden und zählt Ortswechsel gegenüber der Figur und den größten Ruck je Bild */
+    const walk = (fps: number, sec: number, path: (t: number) => { x: number; y: number }) => {
+      const s = phone(), p = newPerch(), o = { x: 0, y: 0 }; let moves = 0, jerk = 0, tx = NaN, ty = NaN, ox = NaN, oy = NaN, bx = 0, by = 0, shown = 0;
+      for (let i = 0; i < sec * fps; i++) {
+        const q = path(i / fps), b = { x: q.x, y: q.y, w: 36, h: 58 }; s.begin(); s.claim(196, 420, 38, 62); s.claim(b.x, b.y, b.w, b.h); if (perch(s, o, p, b, 170, 44, 1 / fps, [])) shown++;
+        if (i) { jerk = Math.max(jerk, Math.hypot(o.x - ox, o.y - oy) - Math.hypot(b.x - bx, b.y - by)); if (Math.hypot(p.tx - tx, p.ty - ty) > 6) moves++; } tx = p.tx; ty = p.ty; ox = o.x; oy = o.y; bx = b.x; by = b.y;
+      }
+      return { moves, jerk: jerk * fps, shown: shown / (sec * fps) };
+    };
+    it('bleibt ruhig, wenn der Begleiter um den Helden läuft', () => {
+      for (const fps of [30, 60, 120]) for (const speed of [1.5, 3, 5]) { const r = walk(fps, 6, (t) => ({ x: 196 + Math.sin(t * speed) * 85, y: 430 + Math.cos(t * speed) * 70 })); expect(r.moves, `${fps} Bilder, Tempo ${speed}`).toBeLessThanOrEqual(2); expect(r.jerk).toBeLessThan(1400); expect(r.shown).toBe(1); }
+    });
+    it('geht mit der Figur mit und zittert nicht bei kleinen Schritten', () => {
+      const r = walk(60, 6, (t) => ({ x: 196 + Math.sin(t * 9) * 22, y: 360 + Math.cos(t * 7) * 16 })); expect(r.moves).toBe(0); expect(r.jerk).toBeLessThan(2);
+    });
+    it('gleitet weg, wenn sie dauerhaft Anzeigen verdeckt, und bleibt am Rand im Bild', () => {
+      const s = phone(), p = newPerch(), o = { x: 0, y: 0 }, b = { x: 250, y: 330, w: 36, h: 58 }; for (let i = 0; i < 120; i++) { s.begin(); perch(s, o, p, b, 170, 44, 1 / 60, []); } expect(o).toEqual({ x: 250, y: 265 });
+      b.y = 250; for (let i = 0; i < 20; i++) { s.begin(); perch(s, o, p, b, 170, 44, 1 / 60, []); } expect(o.y).toBeCloseTo(185, 0); for (let i = 0; i < 100; i++) { s.begin(); perch(s, o, p, b, 170, 44, 1 / 60, []); } expect(s.clash(o.x, o.y, 170, 44, [])).toBe(0);
+      b.x = 900; for (let i = 0; i < 120; i++) { s.begin(); perch(s, o, p, b, 170, 44, 1 / 60, []); } expect(o.x + 85).toBeLessThanOrEqual(387); expect(s.clash(o.x, o.y, 170, 44, [])).toBe(0);
+    });
+    it('verschwindet weich, wenn nirgends Platz ist, und liegt nie auf einer anderen Blase', () => {
+      const s = phone(), p = newPerch(), o = { x: 0, y: 0 }, b = { x: 196, y: 360, w: 36, h: 58 }, other = { x0: 196, y0: 295, x1: 170, y1: 44 }; s.begin(); expect(perch(s, o, p, b, 170, 44, 1 / 60, [])).toBe(true); s.begin(); s.claim(other.x0, other.y0, other.x1, other.y1);
+      for (let i = 0; i < 100; i++) perch(s, o, p, b, 170, 44, 1 / 60, [other]); expect(s.clash(o.x, o.y, 170, 44, [other])).toBe(0); s.rects.push({ x0: -10, y0: -10, x1: 403, y1: 770 }); for (let i = 0; i < 60; i++) perch(s, o, p, b, 170, 44, 1 / 60, []); expect(p.seen).toBe(0);
+    });
   });
   it('Bossworte finden im Hochformat unter den Leisten Platz, wenn neben dem Boss keiner ist', () => {
     const s = new Space(), o = { x: 0, y: 0 }; s.w = 393; s.h = 660; s.rects.push({ x0: 0, y0: 0, x1: 393, y1: 172 }); s.discs.push({ x: 330, y: 400, r: 30 });
