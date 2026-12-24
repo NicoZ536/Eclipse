@@ -2,6 +2,7 @@
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import type { Config } from './config';
+import type { Route } from './http';
 import type { Log } from './log';
 import type { Login } from './worker/accounts';
 import type { Helper } from './worker/jobs';
@@ -9,7 +10,7 @@ import type { Helper } from './worker/jobs';
 export type { Login } from './worker/accounts';
 export type { RunShare, RunStart } from './worker/booking';
 
-/** Was der Raumteil erhält. Aus `helper` nutzt er `hero`, `run…`, `rooms…` und `map`. */
+/** Was der Raumteil erhält. */
 export interface RoomDeps { config: Config; log: Log; /** Kennung des ausgelieferten Baus */ build: string; helper: Helper }
 /** Was der Raumteil liefert. */
 export interface RoomPort {
@@ -17,7 +18,8 @@ export interface RoomPort {
   upgrade(req: IncomingMessage, socket: Duplex, head: Buffer, who: Login, ip: string): void;
   /** Diese Sitzungen gelten nicht mehr: ihre Verbindungen trennen */ sessionsEnded(sessionIds: number[]): void;
   status(): { open: number; max: number; players: number; /** laufende Expeditionen */ runs: number };
-  /** Erneuerung ankündigen oder zurücknehmen: keine neuen Räume und Aufbrüche */ drain(v: boolean): void;
+  /** weitere Wege unter `api/`, etwa die Übergabe einer Mission */ routes?: [string, Route][]; /** Konto gelöscht: aus Listen, Gruppen und der Zuflucht nehmen */ accountGone?(accountId: number): void; /** Schreibverbot geändert (ms, 0 = aufgehoben) */ mute?(accountId: number, until: number): void;
+  /** Erneuerung ankündigen oder zurücknehmen: keine neuen gemeinsamen Missionen */ drain(v: boolean): void;
   /** Alles anhalten: Läufe verbuchen, Räume für die nächste Fassung ablegen, Verbindungen schließen. Kommt auch bei Fehlern zurück. */ stop(): Promise<void>;
 }
 export type CreateRooms = (d: RoomDeps) => Promise<RoomPort> | RoomPort;

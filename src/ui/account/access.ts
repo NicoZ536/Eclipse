@@ -1,4 +1,4 @@
-/** Zugang auf dem Titel und Weg ins gemeinsame Spiel: erst das Konto, dann der Wanderer, dann der Raum. */
+/** Zugang auf dem Titel und Weg ins gemeinsame Spiel: erst das Konto, dann geht es an derselben Stelle weiter. */
 import type { Ui } from '../core/ctx';
 import { h, redraw } from '../core/dom';
 import { loadRing } from '../core/ring';
@@ -30,11 +30,8 @@ export async function stayGuest(ui: Ui): Promise<void> {
   const r = await account.playAsGuest(); if (r.ok) return ui.toast('Du spielst jetzt ohne Konto.'); ui.audio.ui('error'); ui.toast(r.message, 'bad');
 }
 
-/** Räume und Einladungen stehen offen (Konto da, nichts zu entscheiden) */
-export const roomsOpen = (ui: Ui) => roomGate(ui.app.account.state) === 'open';
-
 let walking = false;
-/** Führt `then` aus, sobald Räume offenstehen; dazwischen anmelden und über offene Stände entscheiden. Die Einladung bleibt in `app.invite` liegen. */
+/** Führt `then` aus, sobald ein Konto da ist und nichts mehr zu entscheiden bleibt; dazwischen anmelden und über offene Stände entscheiden. Die Einladung bleibt in `app.invite` liegen. */
 export async function together(ui: Ui, then: () => void): Promise<void> {
   const { app } = ui; if (walking) return; walking = true;
   try {
@@ -46,10 +43,6 @@ export async function together(ui: Ui, then: () => void): Promise<void> {
       else if (!await desk(ui).decide()) return;
     }
   } finally { walking = false; }
-}
-/** Auffangnetz für alle übrigen Wege in die Lobby (Pause, Rückkehr): ohne Konto erst zurück zum Titel und anmelden. Ohne Spielserver gilt noch der alte Weg. */
-export function guardLobby(ui: Ui) {
-  const { app } = ui; app.on('screen', (s) => { if (s === 'lobby') queueMicrotask(() => { const g = roomGate(app.account.state); if (app.screen !== 'lobby' || app.lobby.role || g === 'open' || g === 'closed') return; app.go('title'); void together(ui, () => app.go('lobby')); }); });
 }
 /** Wartet das Ende der Prüfung ab; false, wenn der Spieler inzwischen woanders ist oder es zu lange dauert. */
 const settled = (ui: Ui, ms = 12_000) => new Promise<boolean>((res) => {

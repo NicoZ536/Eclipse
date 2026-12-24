@@ -65,7 +65,7 @@ export function mapPanel(ui: Ui): View {
   };
   const me = h('div.mk.me', { html: '<svg viewBox="0 0 40 40"><path d="M20 3 33 35 20 27 7 35Z"/></svg>' }), goal = h('div.mk.goal', { html: `<i class="icon">${iconSvg('star')}</i>` }); live.append(goal, me);
   /** Mitspieler: Scheibe in ihrer Farbe mit Klassenzeichen, dieselben Farben wie in der Spielanzeige */
-  const party: Member[] = [], mates: HTMLElement[] = [], group = () => readParty(s.state.actors, s.localId, app.lobby, party);
+  const party: Member[] = [], mates: HTMLElement[] = [], group = () => readParty(s.state.actors, s.localId, app.social.party, party);
   const flags: { el: HTMLElement; u: number; v: number; by: number }[] = [], put = (el: HTMLElement, u: number, v: number, extra = '') => setStyle(el, 'transform', `translate3d(${(view.w / 2 + (u - view.u) * view.k).toFixed(1)}px,${(view.h / 2 + (v - view.v) * view.k).toFixed(1)}px,0)${extra}`);
   /** Jeder hat eine Marke; zu mehreren steht das Zeichen des Absenders dabei. */
   const flag = (x: number, z: number, by: number) => { const p = at(x, z), from = memberOf(group(), by), f = { el: h('div.mk.flag', { style: `--c:${from?.color ?? (by === s.localId ? '#ffd58a' : '#44e6cf')}`, html: iconSvg('ping') }, from && party.length > 1 ? h('i.icon.mk-by', { html: iconSvg(from.glyph) }) : null), u: p.x, v: p.y, by }, old = flags.findIndex((o) => o.by === by); if (old >= 0) flags.splice(old, 1)[0]!.el.remove(); flags.push(f); live.append(f.el); put(f.el, f.u, f.v); };
@@ -123,7 +123,7 @@ export function mapPanel(ui: Ui): View {
   // ---- Zettel
   const key = h('ul.map-key'); const legend = () => {
     const rows = new Map<string, HTMLElement>(), add = (g: string, t: string, cls = '') => { if (!rows.has(g)) rows.set(g, h('li', { class: cls }, icon(g), h('span', t))); };
-    if (group().length > 1) for (const m of party) { add(m.glyph, m.actor.name, 'ally'); rows.get(m.glyph)?.style.setProperty('--c', m.color); }
+    if (group().length > 1) for (const m of party) { add(m.glyph, m.name, 'ally'); rows.get(m.glyph)?.style.setProperty('--c', m.color); }
     if (run.goal) add('star', 'Auftrag', 'goal'); if (!hub) for (const r of map.rooms) { if (!run.discovered.includes(r.id)) continue; const m = markIn(run, map, r.id); if (m) add(m.done ? 'check' : m.icon, m.done ? 'Erledigt' : m.label); else if (ROOM[r.type]) add(...ROOM[r.type]!); }
     for (const i of s.state.interactables) { const d = THING[i.kind]; if (d && !i.data.exit && i.state !== 2 && fog.seen(i.x, i.z) && (i.kind !== 'npc' || hub)) add(...d); } key.replaceChildren(...rows.values());
   };

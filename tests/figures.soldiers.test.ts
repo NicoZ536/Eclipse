@@ -14,10 +14,10 @@ import { testModels } from './figures.helper';
 
 const MEN = SOLDIER_IDS.filter((id) => id !== 'war_hound') as SoldierId[], V = () => new THREE.Vector3();
 /** Spielt eine Fähigkeit mit ihren wirklichen Zeiten bis `t` Sekunden nach dem Auslösen; `then` läuft weiter in Ruhe */
-function play(id: SoldierId, act: string, t: number, then = 0) {
+function play(id: SoldierId, act: string, t: number, then = 0, /** sieht jedes Bild, Zeit ab dem Auslösen */ watch?: (f: ReturnType<typeof createFigure>, t: number) => void) {
   const d = Abilities.get(act), dt = 1 / 60, L = d.windup + d.active + d.recover, a = { ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, stats: { maxHp: 100 }, hp: 100, anim: { clip: 'idle', t: 0, dur: 0, seq: 1 } } as unknown as Actor, f = createFigure(a, qualityFor('high'));
   for (let i = 0; i < 40; i++) f.update(a, dt, null); a.anim = { clip: d.anim as AnimClip, t: 0, dur: L, seq: 2 }; a.action = { id: act, phase: 'windup', t: 0, windup: d.windup, active: d.active, recover: d.recover, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } as unknown as Actor['action'];
-  for (let k = 0; k < Math.round((d.windup + t) / dt); k++) { a.anim.t += dt; a.action!.t += dt; f.update(a, dt, null); } if (then) { a.action = null; a.anim = { clip: 'idle', t: 0, dur: 0, seq: 3 }; for (let k = 0; k < then / dt; k++) f.update(a, dt, null); } return f;
+  for (let k = 0; k < Math.round((d.windup + t) / dt); k++) { a.anim.t += dt; a.action!.t += dt; f.update(a, dt, null); watch?.(f, a.action!.t - d.windup); } if (then) { a.action = null; a.anim = { clip: 'idle', t: 0, dur: 0, seq: 3 }; for (let k = 0; k < then / dt; k++) f.update(a, dt, null); } return f;
 }
 const tip = (f: ReturnType<typeof createFigure>) => f.socket('weaponTip', V()), scaleOf = (f: ReturnType<typeof createFigure>, id: SoldierId, bone: string) => (f as unknown as { S: { s: Float32Array } }).S.s[figureModel(id, null, 1).rig.id(bone)]!;
 
@@ -35,7 +35,8 @@ describe('Soldaten', () => {
   });
   it('hat die Hand leer, solange der Haken fliegt, und streckt die Kette im Hieb', () => { expect(scaleOf(play('sol_hook', 'hook_throw', 0.15), 'sol_hook', 'wpnR')).toBeLessThan(0.1); expect(scaleOf(play('sol_hook', 'hook_throw', 0.2, 0.6), 'sol_hook', 'wpnR')).toBe(1); expect(scaleOf(play('sol_hook', 'hook_lash', 0.02), 'sol_hook', 'x_hieb')).toBeGreaterThan(0.6); expect(scaleOf(play('sol_hook', 'hook_lash', -0.4), 'sol_hook', 'x_hieb')).toBeLessThan(0.1); });
   it('trommelt im Antreiben mit beiden Händen und kniet beim Aufrichten', () => {
-    for (const hand of ['handR', 'handL']) { const y = [0.5, 0.58, 0.66, 0.74, 0.82, 0.9, 0.98, 1.06].map((t) => play('sol_drum', 'drum_march', t).bone!(hand, V())!.y); expect(Math.max(...y) - Math.min(...y), hand).toBeGreaterThan(0.08); }
+    // Eine Figur Bild für Bild: Der Wirbel beginnt je Figur an anderer Stelle, Einzelbilder verschiedener Figuren verfehlen den Schlag manchmal
+    const beat: number[][] = []; play('sol_drum', 'drum_march', 1.06, 0, (f, t) => { if (t >= 0.5) beat.push(['handR', 'handL'].map((hand) => f.bone!(hand, V())!.y)); }); for (const [k, hand] of ['handR', 'handL'].entries()) { const y = beat.map((r) => r[k]!); expect(Math.max(...y) - Math.min(...y), hand).toBeGreaterThan(0.08); }
     const f = play('sol_medic', 'medic_raise', 1.5); expect(f.bone!('hips', V())!.y).toBeLessThan(0.65); expect(f.bone!('handR', V())!.y).toBeLessThan(0.6);
   });
 });

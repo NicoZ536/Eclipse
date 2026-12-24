@@ -1,6 +1,7 @@
 /** Entscheidungshilfen der Reisekarte. Reine Funktionen. */
 import { EXPEDITION_REGIONS, type RegionId } from '../../../contracts/ids';
 import type { ProfileSave } from '../../../contracts/meta';
+import { pace } from '../../../data/pace';
 import { Regions } from '../../../sim/registry';
 import { num1 } from '../../core/format';
 
@@ -10,9 +11,9 @@ export function twoLines(name: string): string[] {
   for (let i = 1; i < w.length; i++) { const l = [w.slice(0, i).join(' '), w.slice(i).join(' ')], m = Math.max(l[0]!.length, l[1]!.length); if (m < len) { len = m; best = l; } } return best;
 }
 
-/** Einschätzung des eigenen Levels gegen das empfohlene */
+/** Einschätzung des eigenen Levels gegen das empfohlene. Mit Kapiteln steigen Helden langsamer als die Gebiete, tragen dafür bessere Beute: Gemessen gewinnen sie noch acht Level darunter meist (docs/befunde/etappe1.md). */
 export function judge(own: number, need: number): { text: string; tone: 'easy' | 'fair' | 'hard' | 'deadly' } {
-  const d = own - need; return d >= 4 ? { text: 'ein Spaziergang', tone: 'easy' } : d >= -1 ? { text: 'auf Augenhöhe', tone: 'fair' } : d >= -4 ? { text: 'gewagt', tone: 'hard' } : { text: 'tödlich', tone: 'deadly' };
+  const d = own - need; return d >= 4 ? { text: 'ein Spaziergang', tone: 'easy' } : d >= -1 ? { text: 'auf Augenhöhe', tone: 'fair' } : d >= (pace().chapters ? -8 : -4) ? { text: 'gewagt', tone: 'hard' } : { text: 'tödlich', tone: 'deadly' };
 }
 /** Auswirkungen eines Schwierigkeitsgrads in Worten */
 export function difficultyNotes(d: { hp: number; dmg: number; level: number; reward: number }): string[] {

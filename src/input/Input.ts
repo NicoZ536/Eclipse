@@ -1,4 +1,4 @@
-import type { GameSession, InputApi, RenderApi } from '../contracts/app';
+import type { GameSession, InputApi, RenderApi, UiAction } from '../contracts/app';
 import type { SettingsSave } from '../contracts/meta';
 import { BTN, type Actor, type PlayerInput } from '../contracts/sim';
 import { toWorld, type Deck, type Device, type MenuAction } from './deck';
@@ -18,7 +18,7 @@ export { GAMEPAD_HELP } from './gamepad';
 class GameInput implements InputApi, Deck {
   settings: SettingsSave | null = null; enabled = false; device: Device; touch: boolean;
   aiming: InputApi['aiming'] = null;
-  private subs: ((a: MenuAction) => void)[] = []; private latch = new ButtonLatch(); private keys: KeyMouse; private pad: PadReader; private touchUi: TouchControls; private tracker = new TargetTracker();
+  private subs: ((a: UiAction, down?: boolean) => void)[] = []; private latch = new ButtonLatch(); private keys: KeyMouse; private pad: PadReader; private touchUi: TouchControls; private tracker = new TargetTracker();
   private guardOn = false; private sprintOn = false; private still = 0; private seq = 0; private last = 0; private prevBits = 0; private pings: ([number, number] | null)[] = []; private session: GameSession | null = null;
   private memory: { point: AimPoint; ability: string; until: number } | null = null; private polling = 0; private reported: Kit | null = null; private kit: Kit | null = null;
 
@@ -35,7 +35,7 @@ class GameInput implements InputApi, Deck {
   private fingers = 0;
 
   // ---- InputApi
-  onAction(fn: (a: MenuAction) => void) { this.subs.push(fn); }
+  onAction(fn: (a: UiAction, down?: boolean) => void) { this.subs.push(fn); }
   applySettings(s: SettingsSave) { this.settings = s; this.touchUi.applySettings(s); if (!s.toggleGuard) this.setToggle('guard', false); if (!s.toggleSprint) this.setToggle('sprint', false); }
   captureKey(fn: Capture | null) { this.keys.captureKey(fn); }
   /** Belegung des Mitspielers melden, solange dem übertragenen Akteur `setup` fehlt; eine vorhandene `setup` geht immer vor. */
@@ -52,8 +52,10 @@ class GameInput implements InputApi, Deck {
   // ---- Deck: Meldungen der Geräte
   used(d: Device) { if (d === 'touch') this.touch = true; if (d === this.device) return; this.device = d; if (d !== 'touch') this.touchUi.releaseAll(); }
   menu(a: MenuAction) { if (!this.keys.capturing) for (const f of this.subs) f(a); }
+  /** Schnellchat-Taste liegt unten. Beim Verwerfen meldet sich nichts: Das Rad schließt dann selbst, ohne zu senden. */ private choosing = false;
+  quick(down: boolean) { if (down === this.choosing || (down && !this.enabled)) return; this.choosing = down; for (const f of this.subs) f('quickchat', down); }
   button(bit: number, source: string, down: boolean) {
-    if (!down) return this.latch.release(bit, source); if (!this.enabled) return;
+    if (!down) return this.latch.release(bit, source); if (!this.enabled) return; if (bit === BTN.interact) for (const f of this.subs) f('interact', true);
     if (bit === BTN.guard && this.settings?.toggleGuard) return this.setToggle('guard', !this.guardOn);
     if (bit === BTN.sprint && this.settings?.toggleSprint) return this.setToggle('sprint', !this.sprintOn);
     this.latch.press(bit, source);
@@ -65,7 +67,7 @@ class GameInput implements InputApi, Deck {
     if (what === 'guard') this.guardOn = on; else { this.sprintOn = on; this.still = 0; } const bit = what === 'guard' ? BTN.guard : BTN.sprint; if (on) this.latch.press(bit, 'toggle'); else this.latch.release(bit, 'toggle');
   }
   /** Nichts bleibt gehalten: Menü, Fensterwechsel, neue Sitzung. `thumb`: Ein aufliegender Joystick-Daumen lenkt danach weiter. */
-  private dropAll(thumb = false) { this.setToggle('guard', false); this.setToggle('sprint', false); this.keys.pause(); this.pad.mute(currentPad()); if (thumb) this.touchUi.suspend(); else this.touchUi.releaseAll(); this.latch.clear(); this.tracker.key(false, 0); this.aiming = null; this.memory = null; this.pings.length = 0; }
+  private dropAll(thumb = false) { this.setToggle('guard', false); this.setToggle('sprint', false); this.keys.pause(); this.pad.mute(currentPad()); if (thumb) this.touchUi.suspend(); else this.touchUi.releaseAll(); this.latch.clear(); this.choosing = false; this.tracker.key(false, 0); this.aiming = null; this.memory = null; this.pings.length = 0; }
   /** Solange ein Menü offen ist, ruht `sample`; Start, Karte und Inventar des Gamepads sollen trotzdem reagieren. */
   private pollWhileDisabled() {
     if (this.polling || this.enabled || !currentPad()) return;

@@ -20,7 +20,7 @@ beforeEach(() => {
   hidden = full = false; disk.clear(); reload.mockClear(); for (const k in events) delete events[k]; const on = (t: string, f: () => void) => void (events[t] ??= []).push(f);
   vi.stubGlobal('window', globalThis); vi.stubGlobal('location', { search: '', origin: 'x', pathname: '/', reload }); vi.stubGlobal('history', { replaceState: vi.fn() }); vi.stubGlobal('addEventListener', on); vi.stubGlobal('document', { addEventListener: on, querySelectorAll: () => [], get hidden() { return hidden; } });
 });
-const apps: any[] = []; afterEach(() => { for (const a of apps.splice(0)) a.coop.leave(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+const apps: any[] = []; afterEach(() => { for (const a of apps.splice(0)) a.line.stop(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const { usePace } = await import('../src/data/pace');
 const { App } = await import('../src/app/App');
 const quiet = () => vi.spyOn(console, 'error').mockImplementation(() => {}), settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
@@ -117,7 +117,7 @@ describe('Speicherfehler und Bildverlust', () => {
 describe('Fenster für Störungen', () => {
   const s = { lost: false, conflict: false, saveError: null, recovered: null };
   it('zeigt das Dringendste zuerst und im Duo ohne Bild kein Fenster', () => { const all = { ...s, lost: true, conflict: true, recovered: {} as any }; expect(systemWindow(all, true)).toBe('conflict'); expect(systemWindow({ ...all, conflict: false }, true)).toBe('lost'); expect(systemWindow({ ...all, conflict: false }, false)).toBe('recovered'); expect(systemWindow({ ...s, lost: true }, false)).toBeNull(); expect(systemWindow(s, true)).toBeNull(); });
-  it('sagt vor dem Neuladen ehrlich, was es kostet', () => { expect(reloadText(true, 'solo')).toContain('zählt als aufgegeben'); expect(reloadText(true, 'room')).toContain('von selbst zu den anderen zurück'); expect(reloadText(false, 'solo')).toBe('Dein Fortschritt ist gesichert.'); });
+  it('sagt vor dem Neuladen ehrlich, was es kostet', () => { expect(reloadText(true, 'solo')).toContain('zählt als aufgegeben'); expect(reloadText(true, 'group')).toContain('von selbst zu den anderen zurück'); expect(reloadText(false, 'solo')).toBe('Dein Fortschritt ist gesichert.'); });
   it('nennt Geborgenes und Verlorenes in Klartext', () => {
     const t = recoveredText({ hero: 'Astra', summary: { victory: false, regionId: 'woods', difficulty: 'wanderer', time: 1, kills: 4, damage: 0, secrets: 0, xpGained: 1900, levelsGained: 1, kept: { gold: 1325 }, lost: { gold: 10 }, itemsKept: ['A', 'B', 'C', 'D', 'E'].map((name) => ({ ...item({}), name })), itemsLost: 1, unlocked: ['Level 2 erreicht', 'Neue Region: Valtheris'] } });
     expect(t.title).toBe('Expedition unterbrochen'); expect(t.intro).toContain('Astra'); expect(t.gains).toEqual(['1.900 Erfahrung, ein Aufstieg', '1.325 Gold', '5 Funde: A, B, C und 2 weitere', 'Neue Region: Valtheris']); expect(t.lost).toBe('10 Gold und ein Fund');

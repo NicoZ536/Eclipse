@@ -3,12 +3,14 @@
 SELBST=$(readlink -f "${BASH_SOURCE[0]}"); . "$(dirname "$SELBST")/gemeinsam.sh"; JA=0
 nutzer_pruefen; ORDNER=${ECLIPSE_ORDNER:-$(cd "$(dirname "$SELBST")/../../.." && pwd -P)}; ORDNER=$(ordner_pruefen "$ORDNER"); eigen; cd "$ORDNER"
 hilfe() { cat <<'H'
-eclipse status                      Fassung, Räume, Speicher, letzte Sicherung, wirksame Grenzen
+eclipse status                      Fassung, Spieler, Speicher, letzte Sicherung, wirksame Grenzen
 eclipse aktualisieren <Paket>       prüft, sichert, wartet auf das Ende laufender Expeditionen, schaltet um; bei Misserfolg von selbst zurück
 eclipse zurueck                     zur vorigen Fassung, alle Daten bleiben
 eclipse sichern                     Sicherung jetzt
 eclipse wiederherstellen <Datei>    Datenbank durch eine Sicherung ersetzen (alles danach Gespielte geht verloren)
 eclipse code <Name>                 neuer Wiederherstellungscode für ein Konto
+eclipse meldungen                   was Spieler gemeldet haben (30 Tage)
+eclipse stumm <Name> <Stunden>      Konto darf so lange nichts schreiben; 0 hebt es auf
 eclipse einstellen                  einstellungen.env übernehmen (startet neu)
 eclipse anhalten | starten | neustart
 eclipse protokoll [-f]
@@ -55,6 +57,8 @@ case "$BEFEHL" in
     frage "$n in der Sicherung. Alles danach Gespielte geht verloren. Einsetzen?" || { rm -f lauf/ersatz.db; ende 'Nichts verändert.'; }; ruhe; dienst stop "$EINHEIT"; alt="daten/vor-wiederherstellung-$(date +%Y%m%d-%H%M%S).db"
     mkdir -p -m 700 daten; for e in '' -wal -shm; do [ ! -e "daten/spiel.db$e" ] || mv "daten/spiel.db$e" "$alt$e"; done; mv lauf/ersatz.db daten/spiel.db; dienst reset-failed "$EINHEIT" 2>/dev/null || true; dienst start "$EINHEIT"; erreichbar "$f" 30 || ende 'Der Dienst antwortet nicht: eclipse protokoll'; sagen 'Eingesetzt.'; [ ! -e "$alt" ] || sagen "Die bisherige Datenbank liegt in $ORDNER/$alt" ;;
   code) [ $# -eq 1 ] || ende 'Aufruf: eclipse code <Name>'; werkzeug "$(fassung aktuell)" code "$1" ;;
+  meldungen) werkzeug "$(fassung aktuell)" meldungen ;;
+  stumm) [ $# -eq 2 ] || ende 'Aufruf: eclipse stumm <Name> <Stunden>'; werkzeug "$(fassung aktuell)" stumm "$1" "$2" ;;
   einstellen) allein; f=$(fassung aktuell); ruhe; unit_schreiben "$f"; webserver_schreiben "$f"; dienst reset-failed "$EINHEIT" 2>/dev/null || true; dienst restart "$EINHEIT"; erreichbar "$f" 30 || ende 'Der Dienst antwortet nicht: eclipse protokoll'; sagen 'Übernommen.' ;;
   anhalten) allein; ruhe; dienst stop "$EINHEIT"; sagen 'Angehalten. Nach einem Neustart des Rechners läuft er wieder; dauerhaft aus: eclipse entfernen.' ;;
   starten) dienst reset-failed "$EINHEIT" 2>/dev/null || true; dienst start "$EINHEIT"; erreichbar "$(fassung aktuell)" 30 || ende 'Der Dienst antwortet nicht: eclipse protokoll'; sagen 'Läuft.' ;;

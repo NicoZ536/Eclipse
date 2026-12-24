@@ -8,6 +8,6 @@ export const SPECIALS: readonly SpecialDef[] = [
   { id: 'sp_ward', name: 'Schutzamulett', desc: 'Gibt allen Helden im Umkreis von 7 m 6 s lang einen Schild in Höhe von 20 % des maximalen Lebens.', icon: 'sp_ward', level: 8, cost: { gold: 450, essence: 60, valtherite: 15 } },
   { id: 'sp_frostflask', name: 'Frostphiole', desc: 'Durchnässt und unterkühlt Gegner am Ziel. Danach liegt dort 4 s lang glattes Eis.', icon: 'sp_frostflask', level: 11, cost: { gold: 700, essence: 90, tidepearl: 15 } },
   { id: 'sp_soulbell', name: 'Seelenglocke', desc: 'Verursacht bei nahen Gegnern schweren Haltungsschaden, heilt euch um 8 % und ruft für 8 s eine Verlorene Seele.', icon: 'sp_soulbell', level: 15, cost: { gold: 1100, essence: 140, emberglass: 18 } },
-  ...(FROST_READY ? [{ id: 'sp_lantern', name: 'Linns Laterne', desc: 'Stellt 12 s lang ein Feuer auf. Im Umkreis von 5 m wird es warm: Ihr heilt langsam, macht 12 % mehr Schaden, und Kälte und Verlangsamung enden.', icon: 'sp_lantern', ...FROST.lantern, needs: 'frost_nurse' as const }] : []),
+  ...(FROST_READY ? [{ id: 'sp_lantern', name: 'Linns Laterne', desc: 'Stellt 12 s lang ein Feuer auf. Im Umkreis von 5 m wird es warm: Ihr bekommt langsam Leben zurück und verursacht 12 % mehr Schaden. Kälte und Verlangsamung enden.', icon: 'sp_lantern', ...FROST.lantern, needs: 'frost_nurse' as const }] : []),
 ];
 export const findSpecial = (id: string | null | undefined): SpecialDef | undefined => SPECIALS.find((s) => s.id === id);

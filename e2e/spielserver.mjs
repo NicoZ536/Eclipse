@@ -14,9 +14,9 @@ export async function buildAll(ready) {
   await build({ configFile: false, publicDir: false, logLevel: 'error', build: { ssr: 'e2e/dienst.ts', target: 'node22', outDir: 'dist-e2e', emptyOutDir: true, rollupOptions: { output: { entryFileNames: 'dienst.mjs' } } } });
 }
 /** Dienst auf einem freien Port; der Ordner überdauert Neustarts. */
-export async function game(base = '/') {
+export async function game(base = '/', more = {}) {
   const top = mkdtempSync(join(tmpdir(), 'eclipse-e2e-')), port = await new Promise((r) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); }), origin = `http://localhost:${port}`; let child = null, n = 0; const open = new Map();
-  const env = { PATH: process.env.PATH, ECLIPSE_HOME: join(top, 'heim'), ECLIPSE_PORT: String(port), ECLIPSE_BASE: base, ECLIPSE_ORIGIN: origin, ECLIPSE_WEB: resolve('dist'), ECLIPSE_OLD_WEB: '', ECLIPSE_WORKER: resolve('dist-server/worker.mjs') };
+  const env = { PATH: process.env.PATH, ECLIPSE_HOME: join(top, 'heim'), ECLIPSE_PORT: String(port), ECLIPSE_BASE: base, ECLIPSE_ORIGIN: origin, ECLIPSE_WEB: resolve('dist'), ECLIPSE_OLD_WEB: '', ECLIPSE_WORKER: resolve('dist-server/worker.mjs'), ...more };
   const g = {
     origin, url: origin + base, home: env.ECLIPSE_HOME,
     /** `real`: genau die Datei, die ausgeliefert wird; dann ohne Eingriffe */
@@ -34,7 +34,7 @@ export async function game(base = '/') {
 export const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
 
 // Geprüft wird das Netz, nicht das Bild: Nur jedes sechste Bild zeichnen, sonst läuft die Simulation auf langsamen CI-Rechnern weit unter Echtzeit (dt ist auf 0,1 s begrenzt).
-export const thin = (p) => p.evaluate(() => { const a = window.__app; window.__said = []; a.on('toast', (t) => window.__said.push(t.text)); const r = a.render, draw = r.frame.bind(r); let n = 0, owed = 0; r.frame = (s, dt) => { owed += dt; if (n++ % 6 === 0) { draw(s, Math.min(owed, 0.5)); owed = 0; } }; }); // ausgelassene Bilder zählen mit, sonst liefe ein Film sechsmal zu langsam
+export const thin = (p) => p.evaluate(() => { const a = window.__app; window.__said = []; a.on('toast', (t) => window.__said.push(t.text)); const r = a.render, draw = r.frame.bind(r); let n = 0, owed = 0; r.frame = (s, dt) => { owed += dt; if (n++ % 6 === 0 || window.__alle) { draw(s, Math.min(owed, 0.5)); owed = 0; } }; }); // ausgelassene Bilder zählen mit, sonst liefe ein Film sechsmal zu langsam
 /** Vier Seiten mit Softwarezeichnung überfordern kleine Rechner schon beim Laden. Ohne Bilder entfallen darum die Zeichenaufrufe selbst; alles andere läuft unverändert. */
 const blind = () => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; };
 /** Eigene Abfrage: `waitForFunction` braucht eval, und das verbietet die Seite. Während des Neuladens schlägt eine Abfrage fehl. */
@@ -44,11 +44,11 @@ export const soon = async (what, f, ms = 150_000) => { for (const end = Date.now
 /** Browserseiten eines Laufs. Jede ist ein eigenes Gerät mit eigenem Anschluss; Fehler und Zugriffe außerhalb des Unterpfads werden gesammelt. */
 export function devices(browser, g, base, shots) {
   const pages = new Map(), errors = [], outside = []; let n = 0;
-  const visit = async (p, q = '') => { await p.goto(`${g.url}?debug${q}`); await until(p, () => !!window.__app && window.__app.screen !== 'loading'); await thin(p); };
+  const visit = async (p, q = '') => { await p.goto(`${g.url}?debug${q}`, { timeout: 120_000 }); await until(p, () => !!window.__app && window.__app.screen !== 'loading'); await thin(p); };
   const reload = async (p) => { await p.reload(); await until(p, () => !!window.__app && window.__app.screen !== 'loading'); await thin(p); };
   const device = async (name, q = '', viewport = { width: 320, height: 180 }) => {
     // Die Drosselung zählt je Anschluss; der Dienst glaubt der Angabe, weil sie wie vom Webserver auf demselben Rechner kommt.
-    const c = await browser.newContext({ viewport, extraHTTPHeaders: { 'x-forwarded-for': `10.0.0.${++n}` } }), p = await c.newPage(); pages.set(name, p); if (!shots) await p.addInitScript(blind);
+    const { touch, ...size } = viewport, c = await browser.newContext({ viewport: size, hasTouch: !!touch, isMobile: !!touch, extraHTTPHeaders: { 'x-forwarded-for': `10.0.0.${++n}` } }), p = await c.newPage(); pages.set(name, p); if (!shots) await p.addInitScript(blind);
     p.on('pageerror', (e) => errors.push(`${name}: ${e.message}${process.env.SPUR ? '\n' + e.stack : ''}`)); p.on('console', (m) => { if (m.type() === 'error' && /Content Security|Refused/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
     for (const type of ['request', 'websocket']) p.on(type, (r) => { const u = new URL(r.url()); if (/^(http|ws)/.test(u.protocol) && !u.pathname.startsWith(base)) outside.push(u.pathname); });
     await visit(p, q); await until(p, () => window.__app.account.state.status !== 'checking'); await p.evaluate(() => window.__app.updateSettings((s) => { s.quality = 'low'; })); return p;
@@ -57,9 +57,20 @@ export function devices(browser, g, base, shots) {
   /** Zustand aller Seiten, damit ein Fehlschlag ohne Wiederholung erklärbar ist */
   const report = async () => { for (const [name, p] of pages) console.error(name, await Promise.race([wait(8000).then(() => 'antwortet nicht'), p.evaluate(async () => {
     const a = window.__app; if (!a) return location.href; const st = a.session?.state; let n = 0; const t0 = performance.now(); while (performance.now() - t0 < 1500) { await new Promise((r) => requestAnimationFrame(r)); n++; }
-    return JSON.stringify({ screen: a.screen, meldungen: window.__said, konto: a.account.state, lobby: { ...a.lobby, players: a.lobby.players.map((q) => [q.name, q.classId, q.ready, q.connected, q.inWorld]) }, bilder: n, phase: st?.run.phase, region: st?.spec.regionId, actors: st?.actors.filter((q) => q.kind !== 'enemy').map((q) => [q.name, +q.x.toFixed(1), +q.z.toFixed(1), Math.round(q.hp), q.downed]) });
+    return JSON.stringify({ screen: a.screen, meldungen: window.__said, konto: a.account.state, leitung: a.social.status, instanz: a.social.instance, besucher: a.social.visitors.length, gruppe: a.social.party?.members.map((q) => [q.name, q.hero?.classId, q.tint, q.where, q.inRun, q.joining]) ?? null, lauf: a.social.party?.run ?? null, wartet: a.social.waiting, rolle: a.session?.role, bilder: n, phase: st?.run.phase, region: st?.spec.regionId, actors: st?.actors.filter((q) => q.kind !== 'enemy').map((q) => [q.name, +q.x.toFixed(1), +q.z.toFixed(1), Math.round(q.hp), q.downed]) });
   }).catch(String)])); console.error('Dienst', JSON.stringify(await g.act({ do: 'state' }).catch(String)).slice(0, 1500), '\n', g.log()); };
   return { device, visit, reload, close, report, errors, outside, pages };
+}
+/** Steht in einer Welt dieses Gebiets, mit `n` Helden */ export const inside = (p, region, n = 1) => until(p, ([r, k]) => window.__app.screen === 'game' && !window.__app.curtain?.up && window.__app.session?.state.spec.regionId === r && window.__app.session.state.actors.filter((a) => a.kind === 'player').length === k, [region, n]);
+/** Alle in die Zuflucht und über den Einladungslink des Ersten in eine Gruppe */
+export async function together(l) {
+  const [lead, ...others] = l; for (const p of l) await until(p, () => window.__app.social.status === 'online' && !!window.__app.character); for (const p of l) await p.evaluate(() => window.__app.enterHub()); for (const p of l) await inside(p, 'hub'); const code = new URL(await lead.evaluate(() => window.__app.social.inviteLink())).searchParams.get('mit');
+  for (const p of others) await p.evaluate((c) => window.__app.social.useLink(c), code); for (const p of l) await until(p, (k) => window.__app.social.party?.members.length === k, l.length); return code;
+}
+/** Aufbruch der ganzen Gruppe: Der Erste wählt das Ziel, die anderen sagen zu. */
+export async function depart(l, region = 'woods') {
+  const [lead, ...others] = l; for (const p of l) await until(p, (k) => window.__app.social.status === 'online' && window.__app.social.party?.members.filter((m) => m.online && m.where === 'hub').length === k, l.length); const r = await lead.evaluate((x) => window.__app.startExpedition(x, 'wanderer'), region); if (!r.ok) throw new Error(r.message);
+  for (const p of others) { await until(p, () => !!window.__app.social.embark); await p.evaluate(() => window.__app.social.answerEmbark(true)); } for (const p of l) await inside(p, region, l.length); await until(lead, () => window.__app.social.party.members.every((m) => m.inRun));
 }
 /** Der Spieler tut in jedem Bild, was `window.__act` sagt. */
 export const steer = (p) => p.evaluate(() => { const s = window.__app.session, o = s.update.bind(s); let n = 0; s.update = (dt, i) => { window.__act?.(i, s, n++); o(dt, i); }; });

@@ -120,6 +120,8 @@ reg(Abilities,
       if (!p) { w.status(a, 'empower', 5, { src: a }); w.emit({ type: 'fx', fx: 'oath_alone', x: a.x, z: a.z, r: 1.6, element: 'spirit' }); return; }
       // Ein Schwur je Wächter: Der neue löst den alten.
       for (const h of w.heroes) if (h !== p && h.mem.g_oath?.by === a.id) { h.mem.g_oath = undefined; w.state.zones = w.state.zones.filter((z) => !(z.look === 'oath_ring' && z.ownerId === a.id)); }
+      // Zwei Wächter, ein Schützling: Der neue Schwur gilt, der Ring des alten erlischt.
+      const old = p.mem.g_oath?.until > w.state.time ? p.mem.g_oath.by : 0; if (old) w.state.zones = w.state.zones.filter((z) => !(z.look === 'oath_ring' && z.ownerId === old && z.followId === p.id));
       p.mem.g_oath = { until: w.state.time + 8, by: a.id, share: 0.4 }; lend(w, p, OATH);
       for (const h of [a, p]) w.status(h, 'regen', 8, { src: a, value: h.stats.maxHp * 0.0075 });
       w.emit({ type: 'fx', fx: 'oath_link', x: a.x, z: a.z, x2: p.x, z2: p.z, r: 1, element: 'spirit' });

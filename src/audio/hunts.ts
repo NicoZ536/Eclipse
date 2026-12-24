@@ -1,6 +1,6 @@
 /**
  * Klänge des Jagdbretts (Hauptleute und Soldaten), bis eigene Aufnahmen da sind: alles aus vorhandenen Dateien, je mit passender Höhe.
- * Klangliste: docs/INHALTE.md, Abschnitt 5.
+ * Klangliste: docs/INHALTE.md, Abschnitt 6.
  */
 import type { CaptainId } from '../contracts/ids';
 import type { Sign } from './danger';

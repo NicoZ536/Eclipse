@@ -126,7 +126,48 @@ Typprüfung und ganze Testsuite, Kartenbau über viele Startwerte (alles erreich
 kompletter Durchlauf im Browser hochkant und quer mit gesichteten Bildern, Dreiecke und Zeichenaufrufe gegen ein vorhandenes Gebiet, alter
 Spielstand geladen. Fehlende Klänge stehen am Ende dieser Datei.
 
-## 5. Offene Klänge
+## 5. So baut man eine Etappe
+Für alle, die ab E5 mitbauen. Hüter dieser Datei, von `src/data/stages.ts` und der gemeinsamen Bausteine ist Sitzung J (baut E4); Änderungen daran bitte klein und nur ergänzend.
+
+**Aufteilung:** E4 Wüste (J) · E5 Kette hinauf (N) · E6 Nebelmeer (Q) · E7 Unterstadt (M) · E8 noch offen.
+
+**Reihenfolge, die sich bewährt hat**
+1. **Arbeitsblatt** `docs/<ORT>.md` (Muster `FROSTKRONE.md`, `TUEREN.md`, `JAGDBRETT.md`): Geschichte in fünf Sätzen, eine Regel mit Zahlen, Gegnertabelle, Bosse mit Regelprobe, Räume, Ereignisse, Freischaltung, Lohn. Erst danach verteilen.
+2. **Gerüst**, das übersetzt und durchläuft: Kennungen, Schalter, Platzhalter in allen Pflichttabellen, die Kernregel mit Tests. `tsc` nennt jede fehlende Tabelle, denn sie sind als `Record<RegionId | BossId | …>` getippt. Muster: `git show c8783ee7` (Gebiet), `git show 6a1468fd` (Spielweise ohne neues Gebiet).
+3. **Gleichzeitig:** Simulation · Karten · Umgebung · Figuren · Geschichte und Funde. Jeder hat eigene Dateien. Wer die Simulation baut, schreibt früh ein Effektblatt (Muster `JAGDBRETT-EFFEKTE.md`) mit endgültigen Namen; danach arbeiten Darstellung und Klang.
+4. **Zusammenführen**, Klänge zuordnen, Browserlauf hochkant und quer, nachbessern, Zahlen in Abschnitt 1 nachzählen, Schalter an.
+
+**Schalter:** je Etappe ein Eintrag in `ON` und eine Konstante `<NAME>_READY = <VORIGE>_READY && ON.<name>`, dazu ein Objekt mit Level, Preisen und Belohnungen. Kampfwerte wachsen von selbst mit dem Level des Gebiets. Beim Bauen steht der Schalter im eigenen Arbeitsverzeichnis auf `true`, gepusht wird er bis zur Abnahme mit `false`. Ausgeschaltet heißt: nirgends sichtbar, auch nicht als verschlossener Punkt. Das prüft je Etappe ein Test nach dem Muster `tests/stages.hunts.off.test.ts`.
+
+**Wo sich was anmeldet**
+| Was | Datei |
+|---|---|
+| Kennungen, Rohstoff, Böden, Requisiten | `contracts/ids.ts` |
+| Gebiet, Zugang, Gerücht auf der Karte | `data/regions.ts` (`REGION_GATE`, `rumor`), Lage in `ui/panels/buildings/realm.ts` (`annex` lässt am Rand Land wachsen, `BRANCH`), Zeichnung in `vignettes.ts` |
+| Regel des Ortes | eigene Datei in `sim/world` (Muster `cold.ts`), ein Aufruf in `sim/world/director.ts` |
+| Gegner und Bosse | `data/enemies` bzw. `data/bosses` und ihr Hirn in `sim/ai`; Zwischenboss über `mini` im Kartenbau |
+| Räume und Grundriss | `sim/world/gen/regions/<ort>.ts`, `gen/layouts.ts` |
+| Ereignisse, Dinge zum Benutzen | `data/events`, `sim/world/events`, `InteractableHandlers` |
+| Gespräche, Bosszeilen, Fundstücke, Ziele | `data/npcs`, `data/story`, `data/goals.ts`; Stil: `SCHREIBSTIL.md`, Inhalt: `GESCHICHTE.md` |
+| Flächen, Geschosse, Effekte | `render/fx/zonesLooks.ts`, `projectiles.ts`, `recipes/named.ts`, je mit eigener Datei je Etappe |
+| Figuren, Bildnisse | `render/figures/models`, `anim/gaits.ts`, `anim/stir.ts`; danach `node src/ui/dev/portraits.mjs <ids>` |
+| Klang | eigene Datei wie `audio/winter.ts` oder `audio/hunts.ts` (Effekte, Flächen, Zeichen, Vorrat); `tests/audio.coverage` nennt alles Stumme |
+| Funde | `docs/BEUTE.md`, Muster `git show 21947ce3`; Stärke messen mit `tests/loot.trial.bench.ts` |
+
+**Fallstricke, in die wir getreten sind**
+- `actor.mem` wird nicht übertragen. Was man sehen soll, gehört in Status, Zone, `boss.phase` oder `state.run`. Neue Felder in `run` brauchen `net/HostLink.ts`, `net/protocol.ts` und `server/rooms/service.ts` (nach `tracks` suchen).
+- Flächen der Helden mit `progress` hält die Anzeige für Siegel (`isSeal` in `ui/hud/logic.ts`). Flächen ohne Gefahr tragen das Schlagwort `mark`, dann bleiben sie ohne Rot.
+- Requisiten und Licht, die erst im Lauf erscheinen, beim Laden als Muster bauen (`huntSamples`, `later` in `environment/interactables.ts`), sonst ruckelt es beim ersten Anblick. Gegner aus eigenen Trupps in `castOf` (`render/stage.ts`) aufnehmen.
+- Wer Werte eines Gegners selbst setzt, setzt auch `mem.awakened`, sonst rechnet das Erwachen sie ein zweites Mal hoch.
+- Dunkle Dinge auf dunklen Flächen verschwinden: Was man treffen oder benutzen soll, im Spielmaßstab ansehen, nicht nur auf der Prüfseite.
+- Karten der Aufträge (`spec.quest`) und die erste Mission bleiben frei von Nachgeliefertem. Tests, die Gebiete zählen, unterscheiden `STORY_REGIONS` und `EXPEDITION_REGIONS`.
+- Pronomen in Meldungen: Hauptleute und Wärter sind Frauen und Männer. „Sucht die Spuren“ statt „seine Spuren“.
+- Im Browserlauf nie eine feste Zeit halten oder warten, sondern bis der Zustand da ist; der Rechner ist oft ausgelastet. Während ein Lauf läuft, in dessen Verzeichnis nichts ändern.
+- Alte Spielstände laden: neue Felder im Spielstand freiwillig halten und in `meta/saving/repair.ts` prüfen.
+
+**Abnahme:** Abschnitt 4. Werkzeuge: `e2e/gebiet.mjs` (ganzer Lauf durch ein Gebiet), `e2e/tueren.mjs`, `e2e/jagd.mjs` (einzelne Kämpfe), `e2e/map.mjs` (Karten als Bild), `src/ui/dev/panels.mjs` (Fenster), `figures.html` (Figuren). Bosse mit 1 bis 4 Spielern prüfen Bots aus `tests/ai.bot.ts`.
+
+## 6. Offene Klänge
 Bis eigene Aufnahmen da sind, klingen vorhandene Dateien (`src/audio/standIns.ts`); eine eigene Datei gleichen Namens geht automatisch vor.
 
 **E1 · Frostkrone**
