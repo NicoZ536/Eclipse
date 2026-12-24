@@ -2,7 +2,7 @@
 
 Frage: Bleibt das Spiel auf dem iPhone 15 Pro auch in den neuen Gebieten flüssig, ohne schlechter auszusehen?
 
-**Ergebnis:** Bei den Zeichenaufrufen liegen fast alle neuen Gebiete jetzt unter dem teuersten Hauptgebiet, vorher lagen fünf von sechs darüber. Frostkrone, Lichtsand und Morgenland zeichnen im Gedränge noch bis zu 13 % mehr Dreiecke. Der Arbeitsspeicher wächst nicht mehr mit jedem besuchten Gebiet. Im Bild ist kein Unterschied zu erkennen.
+**Ergebnis nach der zweiten Runde:** Beim Boss zu viert liegen Frostkrone, Lichtsand und Morgenland bei den Dreiecken unter dem teuersten Hauptgebiet, ebenso in Ruhe. Im Gedränge zu viert liegen einzelne Bilder noch 1 bis 4 % darüber, das Mittel klar darunter. Allein sind es in Frostkrone und Morgenland bis zu 10 %, beim Boss der Frostkrone 17 %. Der Arbeitsspeicher wächst nicht mehr mit jedem besuchten Gebiet.
 **Nicht geprüft:** ein echtes iPhone. Gezählt wurde Arbeit, keine Bildrate.
 
 ## So wurde gemessen
@@ -13,7 +13,31 @@ Frage: Bleibt das Spiel auf dem iPhone 15 Pro auch in den neuen Gebieten flüssi
 - Angegeben ist der Höchstwert über alle Bilder.
 - **Grenze** ist der höchste Wert eines der fünf Hauptgebiete vor der Änderung.
 
-## Zeichenaufrufe (vorher → nachher)
+## Zweite Runde: Dreiecke
+Stand mit den neuen Auftragsdingen, gleiche Messung, Höchstwert in Tausend, in Klammern das Mittel. Die Grenze ist dieselbe wie unten.
+
+| Gebiet | ruhig | davon Schatten | Kampf allein | Kampf zu viert | Boss allein | Boss zu viert |
+|---|---|---|---|---|---|---|
+| **Grenze** | **91** | **30** | **167** | **191** | **125** | **160** |
+| Frostkrone | 84 | 29 | **183** (162) | **198** (175) | **146** (119) | 157 (142) |
+| Lichtsand | 73 | 20 | 167 (138) | **193** (160) | 99 (94) | 125 (117) |
+| Morgenland | 76 | 22 | **184** (135) | **196** (159) | **126** (108) | 143 (134) |
+| Himmelskette | 65 | 17 | 126 (79) | 158 (105) | 79 (70) | 113 (103) |
+| Nebelmeer | 61 | 14 | 145 (125) | 164 (143) | 85 (76) | 103 (98) |
+| Unterstadt | 70 | 21 | 136 (115) | 158 (138) | 79 (71) | 107 (101) |
+| Hauptgebiete | 58 bis 82 | 13 bis 24 | 153 bis 165 | 164 bis 187 | 89 bis 113 | 107 bis 147 |
+
+Fett: noch über der Grenze. Zeichenaufrufe zu viert: Frostkrone 98, Lichtsand 108, Morgenland 107 (Grenze 100); Boss zu viert 84, 67 und 87 (Grenze 76). Netze auf der Grafikkarte: Frostkrone 66 MB, sonst 38 bis 63 MB.
+
+**Was dafür geändert wurde**
+1. **Verdeckte Flächen** (`geo/hidden.ts`, `props/maskData.ts`): Die Kamera dreht sich nie. Was von oben nie zu sehen ist, etwa Stöße zwischen Mauersteinen, wird nicht mehr gezeichnet. Die Liste rechnet `node src/render/dev/verdeckt.mjs --seeds 1,2` in 15 bis 25 Minuten. Fehlt ein Modell darin, wird es ganz gezeichnet.
+2. **Große Gegner** (Vogelscheuche, Grabwächter, Gletscher) standen dauernd im vollen Netz da. Jetzt genügt ihnen das Spielnetz.
+3. **Schlanke Schatten** für Eisspitzen, Zapfen, Wurfbrocken und Feuerschalen: gleicher Umriss, 30 bis 60 % weniger Dreiecke. Bis zu 99 Eisspitzen stehen gleichzeitig.
+4. **Kontur im Sichtfenster:** Rückseiten geschlossener Körper entfallen, denn vor ihnen liegt immer eine Vorderseite.
+
+**Bildvergleich:** Punkte 1 und 2: 64 und 90 Bilderpaare, je 99,9 % der Bildpunkte weichen um höchstens 1 von 255 ab. Punkte 3 und 4: 48 Paare aus Frostkrone, Lichtsand und Morgenland. Der erste Durchgang zeigte einen Fehler, der Schatten der Feuerschale verdunkelte ihr Inneres; er ist behoben und die vier betroffenen Szenen sind neu verglichen. In Lichtsand und Morgenland ist danach alles gleich. Im Kampf der Frostkrone weichen einzelne Punkte an den Spitzen der Eiszacken ab (0,09 % der Fläche), am Bild nicht zu erkennen.
+
+## Erste Runde: Zeichenaufrufe (vorher → nachher)
 | Gebiet | ruhig | Kampf allein | Kampf zu viert | Boss allein | Boss zu viert |
 |---|---|---|---|---|---|
 | **Grenze** | **65** | **97** | **100** | **67** | **76** |
@@ -31,7 +55,7 @@ Frage: Bleibt das Spiel auf dem iPhone 15 Pro auch in den neuen Gebieten flüssi
 
 Fett: noch über der Grenze. Im Mittel des Kampfes zu viert liegen die neuen Gebiete bei 65 bis 86 Aufrufen, die Hauptgebiete vorher bei 76 bis 82.
 
-## Dreiecke in Tausend (vorher → nachher)
+## Erste Runde: Dreiecke in Tausend (vorher → nachher)
 | Gebiet | ruhig | davon Schatten | Kampf allein | Kampf zu viert | Boss allein | Boss zu viert |
 |---|---|---|---|---|---|---|
 | **Grenze** | **91** | **30** | **167** | **191** | **125** | **160** |
@@ -97,12 +121,13 @@ Die Tabellen stammen vom Stand vor dem Einmischen von Fassung 42. Danach wurden 
 - Der alte Stand bekam für den Vergleich eine Zeile dazu: Er kannte die Lage bewegter Tücher erst ein Bild später und öffnete ein Fenster darum versetzt.
 
 ## Was offen bleibt
-- **Frostkrone, Lichtsand, Morgenland im Gedränge:** 8 bis 13 % mehr Dreiecke und bis zu neun Aufrufe mehr als das teuerste Hauptgebiet. Das sind Figuren mit durchscheinenden Teilen und die Linien der Sichtfenster vor Tüchern und Ruinen. Weiter senken ließe es sich nur sichtbar.
+- **Frostkrone, Lichtsand, Morgenland:** Was noch über der Grenze liegt, steht in der Tabelle der zweiten Runde. Es sind die Schatten der Figuren, die Effekte und die Linien der Sichtfenster vor Tüchern und Säulen. Die Frostamme selbst ist mit 16 Tausend Dreiecken so schwer wie die Bosse der Hauptgebiete. Weiter senken ließe es sich nach meinem Stand nur sichtbar, etwa mit weniger Eisspitzen.
 - **Archiv:** sieben Aufrufe über der Grenze beim Wärter, wegen der einzeln brennenden Lampen.
 - **Verworfen:** gröbere Modelle für Gegenstände (10 % weniger Dreiecke, aber sichtbare Abweichung) und grobe Schatten für sie (dünne Äste verschwinden im Schatten).
 - **Echtes Gerät:** Ein Lauf auf dem iPhone 15 Pro steht aus, am ehesten Morgenland und Frostkrone zu viert.
 
 ## Tests
-- `tests/render.kosten.test.ts`: je Grenze ein Test (Aufrufe, Dreiecke, Schatten, Speicher der Netze, Lichter). Neue Gebiete dürfen bei Aufrufen, Speicher und Lichtern nicht über den Hauptgebieten liegen, bei Dreiecken höchstens 10 %, bei Schattendreiecken höchstens 40 % darüber (ein Raum der Frostkrone). Gezählt wird dort nur die Umgebung in Ruhe, ohne Figuren.
+- `tests/render.kosten.test.ts`: je Grenze ein Test (Aufrufe, Dreiecke, Schatten, Speicher der Netze, Lichter). Neue Gebiete dürfen bei Aufrufen, Speicher und Lichtern nicht über den Hauptgebieten liegen, bei Dreiecken ebenfalls nicht, bei Schattendreiecken höchstens 30 % darüber (ein Raum der Frostkrone). Gezählt wird dort nur die Umgebung in Ruhe, ohne Figuren.
 - `tests/render.stock.test.ts`: Stapel und beschnittene Kontur zeichnen dasselbe wie vorher, Plätze werden zurückgegeben.
 - `tests/render.release.test.ts`: Zuletzt gebrauchte Figuren bleiben, ältere gehen.
+- `tests/render.schlank.test.ts`: Schlanke Schatten und Konturen ohne Rückseiten zeigen denselben Umriss wie das volle Modell.
