@@ -10,8 +10,8 @@ export const sanctum: ChapterDef = {
       level: 12, name: 'Die Schleusen',
       story: {
         id: 'sanctum_sluices', kind: 'traces', by: 'brannoc', name: 'Die alten Schleusen', what: 'Schleusen', sites: ['q_sanctum_sluices'], beats: ['winch', 'flood', 'bridge'],
-        acts: [{ look: 'gearwork', line: 'Dreht die Kurbel der ersten Schleuse', prompt: 'Kurbel drehen' }, { line: 'Besiegt die Ertrunkenen und achtet auf das Wasser', done: 'Die Kammer ist leer gelaufen. Öffnet die Schleuse!' }, { line: 'Brecht den Weg zum großen Tor frei' }],
-        why: 'Die Treppe hinunter ins Heiligtum steht unter Wasser. Drei Schleusen lassen es ablaufen, und sie liegen übereinander am Hang. Seit hundert Jahren hat sie niemand geöffnet.',
+        acts: [{ look: 'gearwork', line: 'Dreht die Kurbel der ersten Schleuse', prompt: 'Kurbel drehen' }, { line: 'Besiegt die Ertrunkenen und achtet auf das Wasser', done: 'Die Kammer ist leer gelaufen. Öffnet die Schleuse!' }, { mode: 'wall', line: 'Haltet durch, bis das große Tor nachgibt', prompt: 'Riegel lösen' }],
+        why: 'Die Treppe ins Heiligtum steht unter Wasser. Drei Schleusen oben am Hang lassen es ablaufen. Sie sind seit hundert Jahren zu.',
         mark: { look: 'chain_pillar', prompt: 'Schleuse öffnen', hold: 1.6, lit: true },
         goal: 'Öffnet die Schleusen', found: ['Die erste Schleuse ist offen. Das Wasser sinkt ein wenig.', 'Die zweite ist offen. Weiter oben wartet das große Tor.', 'Das große Tor ist offen. Jetzt wehren sich die Ertrunkenen!'],
         then: 'Besiegt die Ertrunkenen', won: 'Das Wasser läuft ab. Die Treppe nach unten ist frei!',
@@ -23,7 +23,7 @@ export const sanctum: ChapterDef = {
         id: 'sanctum_brother', kind: 'escort', by: 'maera', name: 'Der rote Schal', what: 'Spuren', sites: ['q_sanctum_brother'], beats: ['clues', 'sleepers', 'guard'],
         acts: [{ look: 'lantern', line: 'Findet den echten roten Faden' }, { foe: 'drowned', line: 'Geht leise an den Schlafenden vorbei' }, null],
         talk: ['Er ist diese Treppe hinuntergegangen. Bleibt dicht bei mir.', 'Dort unten schlafen viele Ertrunkene. Geht bitte langsam.', 'Ich höre ihn singen. Er sitzt gleich da vorn!'],
-        why: 'Maeras Bruder Joren ist vor elf Jahren gestorben und sitzt irgendwo auf der großen Treppe. Die Seele eines Soldaten hat ihn gesehen und führt euch hinunter.',
+        why: 'Maeras toter Bruder Joren sitzt irgendwo auf der großen Treppe. Die Seele eines Soldaten hat ihn gesehen und führt euch zu ihm hinunter.',
         mark: { look: 'lantern', prompt: '', npc: 'lost_soul' },
         goal: 'Folgt der Seele die Treppe hinunter', found: ['Dieser rote Wollfaden ist echt. Joren war hier!', 'Noch ein roter Faden, und er ist trocken. Joren muss nah sein!', 'Da sitzt Joren, unten an der Treppe, mit seinem roten Schal!'],
         then: 'Beschützt die Seele und Joren', won: 'Joren sitzt unten an der Treppe und tut niemandem etwas. Sagt es Maera!',
@@ -33,7 +33,7 @@ export const sanctum: ChapterDef = {
       level: 14, name: 'Die Tempelwache',
       story: {
         id: 'sanctum_priest', kind: 'hunt', by: 'maera', name: 'Der Oberpriester', what: 'Kämpfe', sites: ['q_sanctum_priest'], beats: ['lure', 'levers', 'duel'], foe: 'high_priest',
-        acts: [{ look: 'brazier', line: 'Lockt ihn an die Feuerschalen' }, { line: 'Öffnet das Gitter der Tempelwache' }, null],
+        acts: [{ look: 'brazier', line: 'Lockt ihn an die Feuerschalen' }, { mode: 'gate', line: 'Öffnet das Gitter der Tempelwache' }, null],
         why: 'Unten an der Treppe steht der tote Oberpriester mit seiner Tempelwache. Er schämt sich, weil er das Orakel ausgelacht hat, und lässt niemanden zu ihr.',
         goal: 'Findet den Oberpriester', found: ['Er zieht sich tiefer in den Säulensaal zurück! Folgt ihm.', 'Er ist schwer verletzt und flieht zu seinem Thron!'],
         won: 'Der Oberpriester ist besiegt. Die Tempelwache lässt euch durch.',
@@ -55,7 +55,7 @@ export const sanctum: ChapterDef = {
       story: {
         id: 'sanctum_bells', kind: 'seals', by: 'ysolde', name: 'Die drei Glocken', what: 'Glocken', sites: ['q_sanctum_bells'], beats: ['levers', 'nest', 'falling'],
         acts: [{ look: 'bell_rope', line: 'Zieht die Glockenseile in der richtigen Reihenfolge', prompt: 'Am Seil ziehen' }, { look: 'coral', line: 'Zerschlagt die Brutstellen an der Glocke' }, { line: 'Weicht den Steinen aus und haltet durch', call: 'Der Glockenstuhl bricht! Achtet auf die Flächen am Boden.' }],
-        why: 'Früher läuteten drei Glocken, wenn das Orakel Besuch empfing, und ihr Tor ging auf. So steht es in Elins Heften. Läutet sie noch einmal, eine Insel nach der anderen!',
+        why: 'Früher läuteten drei Glocken, und das Tor des Orakels ging auf. So steht es in Elins Heften. Läutet sie noch einmal, Insel für Insel!',
         mark: { look: 'arch', prompt: '' },
         goal: 'Läutet die Glocken', found: ['Die helle Glocke läutet. Zwei fehlen noch.', 'Die raue Glocke läutet. Eine fehlt noch.', 'Alle drei läuten! Das hören auch die Ertrunkenen. Lauft weiter zum Portal!'],
         then: 'Lauft zum Portal', won: 'Das Tor des Orakels ist offen. Sie weiß jetzt, dass ihr kommt.',
@@ -64,14 +64,14 @@ export const sanctum: ChapterDef = {
   ],
   boss: {
     id: 'sanctum_oracle', kind: 'boss', by: 'veyra', name: 'Das Ertrunkene Orakel', what: 'Boss', sites: ['q_sanctum_oracle'],
-    why: 'Das Orakel hat den dritten Splitter der Sonne. Sie gibt allen die Schuld an ihrem Tod, weil niemand auf sie gehört hat. Am Ende der Allee steht ihr Tor offen.',
+    why: 'Das Orakel hat den dritten Splitter der Sonne. Sie gibt allen die Schuld an ihrem Tod. Am Ende der Allee steht ihr Tor offen.',
     goal: 'Geht zum Ertrunkenen Orakel', found: [], won: '',
   },
   pool: [
     {
       id: 'sanctum_pearls', kind: 'traces', by: 'corvin', name: 'Verkauft ist verkauft', what: 'Perlen', sites: ['q_sanctum_pearls'], beats: ['clues', 'runner', 'whirl'],
       acts: [{ look: 'giant_clam', line: 'Findet die Muschel mit der echten Perle' }, { line: 'Holt den Dieb mit der Perle ein' }, { line: 'Stoßt die Gegner in den Strudel' }],
-      why: 'Corvin hat einer Kundin drei Gezeitenperlen verkauft, die er noch gar nicht hat. Morgen holt sie sie ab. In der Perlengrotte liegen noch welche. Holt ihr sie ihm?',
+      why: 'Corvin hat einer Kundin drei Gezeitenperlen verkauft, die er noch gar nicht hat. In der Perlengrotte liegen welche. Holt ihr sie ihm?',
       mark: { look: 'giant_clam', prompt: 'Perle herausnehmen', hold: 1.4 },
       goal: 'Holt die Gezeitenperlen', found: ['Die erste Perle! Sie ist so groß wie ein Ei.', 'Die zweite Perle habt ihr zurück. Weiter hinten zieht etwas am Wasser!', 'Die dritte Perle! Und jetzt taucht auf, was sie bewacht hat!'],
       then: 'Besiegt die Ertrunkenen', won: 'Drei Perlen. Corvin schuldet euch etwas, und das weiß er auch.',
@@ -79,7 +79,7 @@ export const sanctum: ChapterDef = {
     {
       id: 'sanctum_water', kind: 'traces', by: 'maera', name: 'Wasser für die Toten', what: 'Krüge', sites: ['q_sanctum_water'], beats: ['sleepers', 'falling', 'guard'],
       acts: [{ foe: 'drowned', line: 'Schleicht an den Schlafenden vorbei zum Krug' }, { line: 'Weicht den Steinen aus und holt den Krug', call: 'Die Decke der Zisterne bröckelt! Achtet auf die Flächen am Boden.' }, null],
-      why: 'Für ihre Gebete braucht Maera Wasser aus dem Heiligtum. Den letzten Krug hat sie im Halbschlaf zu Tee gekocht. In der alten Zisterne stehen noch drei volle Krüge.',
+      why: 'Für ihre Gebete braucht Maera Wasser aus dem Heiligtum. Den letzten Krug hat sie zu Tee gekocht. In der alten Zisterne stehen noch drei.',
       mark: { look: 'urn', prompt: 'Krug mitnehmen', hold: 1.2 },
       goal: 'Holt die Wasserkrüge', found: ['Der erste Krug ist voll und dicht.', 'Der zweite Krug hat zum Glück keinen Stein abbekommen.', 'Der dritte Krug! Er tropft, und das lockt Verlorene an!'],
       then: 'Besiegt die Verlorenen', won: 'Drei Krüge, kaum etwas verschüttet. Schreibt Maera besser „Kein Tee“ darauf.',
@@ -87,7 +87,7 @@ export const sanctum: ChapterDef = {
     {
       id: 'sanctum_fishers', kind: 'free', by: 'talla', name: 'Das leere Boot', what: 'Fischer', sites: ['q_sanctum_fishers'], beats: ['lure', 'winch', 'ally'],
       acts: [{ look: 'barrel', line: 'Lockt die Ertrunkenen an die Fässer' }, { look: 'cage', line: 'Kurbelt den Käfig aus dem Laderaum hoch', prompt: 'Ladekran drehen' }, { npc: 'woodcutter', name: 'Der dritte Fischer', line: 'Helft dem Fischer am Bug' }],
-      why: 'Am Ufer ist ein leeres Fischerboot angetrieben. Ertrunkene haben die drei Fischer in ein gesunkenes Schiff verschleppt, und zu Hause warten ihre Kinder.',
+      why: 'Ein leeres Fischerboot ist angetrieben. Ertrunkene haben die drei Fischer in ein gesunkenes Schiff verschleppt, und ihre Kinder warten.',
       mark: CAGE,
       goal: 'Befreit die Fischer', found: ['Der erste Fischer ist frei. Er kommt mit euch aufs Schiff.', 'Der zweite Fischer ist frei. Der dritte wehrt sich vorn am Bug!', 'Alle drei sind frei. Bringt sie über den Bug zum Boot!'],
       then: 'Bringt die Fischer zum Boot vor dem Bug', won: 'Die Fischer sind in Sicherheit. Heute Abend gibt es Fisch!',
@@ -95,15 +95,15 @@ export const sanctum: ChapterDef = {
     {
       id: 'sanctum_pilgrims', kind: 'free', by: 'maera', name: 'Sie wollten nur beten', what: 'Pilger', sites: ['q_sanctum_pilgrims'], beats: ['sleepers', 'flood', 'runner'],
       acts: [{ foe: 'drowned', line: 'Schleicht zum Käfig, die Wächter schlafen' }, { line: 'Haltet euch auf den Podesten trocken' }, { line: 'Holt den Wärter mit dem Käfigschlüssel ein' }],
-      why: 'Drei Pilger wollten auf dem alten Pilgersteg für ihre Toten beten. Maera hat ihnen davon abgeraten, aber sie sind trotzdem gegangen. Jetzt sitzen sie in Käfigen.',
+      why: 'Drei Pilger wollten auf dem alten Pilgersteg für ihre Toten beten. Maera hat ihnen abgeraten. Jetzt sitzen sie dort in Käfigen.',
       mark: CAGE,
       goal: 'Befreit die Pilger', found: ['Der erste Pilger ist frei. Er entschuldigt sich.', 'Zwei sind frei und nass bis auf die Knochen. Einer fehlt noch.', 'Alle drei sind frei. Geht mit ihnen ans Ende des Stegs!'],
       then: 'Bringt die Pilger ans Ende des Stegs', won: 'Die Pilger sind in Sicherheit. Beten können sie auch bei Maera.',
     },
     {
       id: 'sanctum_painters', kind: 'free', by: 'ysolde', name: 'Ysoldes Zeichner', what: 'Zeichner', sites: ['q_sanctum_painters'], beats: ['clues', 'duel', 'levers'],
-      acts: [{ look: 'easel', line: 'Findet das Bild, an dem die Farbe noch nass ist' }, { foe: 'cursed_knight', name: 'Der gemalte Ritter', line: 'Besiegt den gemalten Ritter', call: 'Ein gemalter Ritter steigt aus seinem Bild!' }, { line: 'Legt die Schalter im Saal der Letzten Sonne um' }],
-      why: 'Drei Zeichner wollten für Ysoldes Buch die Bilder in der Galerie des Heiligtums abmalen. Keiner von ihnen ist zurück, und Ysolde macht sich große Vorwürfe.',
+      acts: [{ look: 'easel', line: 'Findet das Bild, an dem die Farbe noch nass ist' }, { foe: 'cursed_knight', name: 'Der gemalte Ritter', mode: 'guard', line: 'Besiegt den gemalten Ritter', call: 'Ein gemalter Ritter steigt aus seinem Bild!' }, { mode: 'gate', line: 'Legt die Schalter im Saal der Letzten Sonne um' }],
+      why: 'Drei Zeichner wollten für Ysoldes Buch die Bilder in der alten Galerie abmalen. Keiner ist zurück, und Ysolde macht sich große Vorwürfe.',
       mark: CAGE,
       goal: 'Befreit die Zeichner', found: ['Der erste Zeichner ist frei. Sein Papier ist leider nass.', 'Zwei sind frei. Dem Ritter wollten sie nur kurz die Nase zeichnen.', 'Alle drei sind frei. Bringt sie zum Ausgang der Galerie!'],
       then: 'Bringt die Zeichner zum Ausgang der Galerie', won: 'Die Zeichner sind in Sicherheit. Eine Zeichnung ist sogar trocken geblieben.',
@@ -118,7 +118,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_crystals', kind: 'seals', by: 'brannoc', name: 'Eiskalte Kristalle', what: 'Kristalle', sites: ['q_sanctum_crystals'], beats: ['falling', 'lure', 'duel'],
-      acts: [{ line: 'Weicht den Zapfen aus', call: 'Von oben fallen Zapfen! Achtet auf die Flächen am Boden.' }, { look: 'crystal_blue', line: 'Lockt die Gegner an die kleinen Kristalle' }, { foe: 'cursed_knight', name: 'Der Gefrorene', line: 'Besiegt den Gefrorenen' }],
+      acts: [{ line: 'Weicht den Zapfen aus', call: 'Von oben fallen Zapfen! Achtet auf die Flächen am Boden.' }, { look: 'crystal_blue', line: 'Lockt die Gegner an die kleinen Kristalle' }, { foe: 'cursed_knight', name: 'Der Gefrorene', mode: 'charge', line: 'Besiegt den Gefrorenen' }],
       why: 'In der Blauen Kluft machen drei Kristalle das Wasser eiskalt. Davon wird Metall spröde, sagt Brannoc, und dann brechen eure Waffen. Zerschlagt sie!',
       mark: { look: 'crystal_blue', prompt: '' },
       goal: 'Zerschlagt die Kristalle', found: ['Ein Kristall ist zersprungen. Zwei fehlen noch.', 'Zwei sind zersprungen. Der größte steht im Herz der Kluft.', 'Der letzte Kristall zerspringt! Lauft weiter zum Ausstieg!'],
@@ -126,7 +126,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_ferryman', kind: 'hunt', by: 'talla', name: 'Der Fährmann', what: 'Kämpfe', sites: ['q_sanctum_ferryman'], beats: ['lure', 'bridge', 'flood'], foe: 'ferryman',
-      acts: [{ look: 'barrel', line: 'Lockt ihn an die Ölfässer' }, { line: 'Lasst die Planke zum Floß herunter' }, null],
+      acts: [{ look: 'barrel', line: 'Lockt ihn an die Ölfässer' }, { mode: 'bridge', line: 'Lasst die Planke zum Floß herunter' }, null],
       why: 'Ein ertrunkener Fährmann bietet Reisenden an, sie überzusetzen. In der Mitte des Stroms versenkt er dann sein Boot. Talla will, dass das aufhört.',
       goal: 'Findet den Fährmann', found: ['Er flieht den Kai entlang! Folgt der nassen Spur.', 'Er ist verletzt und springt auf sein Floß! Hinterher!'],
       won: 'Der Fährmann ist besiegt. Sein Floß fährt nie wieder.',
@@ -141,7 +141,7 @@ export const sanctum: ChapterDef = {
     {
       id: 'sanctum_shell', kind: 'hunt', by: 'veyra', name: 'Der Muschelriese', what: 'Kämpfe', sites: ['q_sanctum_shell'], beats: ['sleepers', 'falling', 'whirl'], foe: 'shellback',
       acts: [{ foe: 'drowned' }, { line: 'Weicht den fallenden Muscheln aus' }, null],
-      why: 'Ein Koloss voller Muscheln schläft mitten auf der Muschelbank und versperrt mit seinem Bauch den Weg. Weckt ihn auf, dann muss er wenigstens aufstehen.',
+      why: 'Ein Koloss voller Muscheln schläft auf der Muschelbank und versperrt mit seinem Bauch den Weg. Weckt ihn auf, damit er aufsteht!',
       goal: 'Findet den Muschelriesen', found: ['Er sucht sich einen anderen Schlafplatz! Folgt ihm über die Bank.', 'Er bröckelt schon und stapft in die Rinne am Riff!'],
       won: 'Der Muschelriese ist besiegt, und der Weg ist wieder breit genug.',
     },
@@ -149,7 +149,7 @@ export const sanctum: ChapterDef = {
       id: 'sanctum_visit', kind: 'escort', by: 'ysolde', name: 'Ysoldes großer Ausflug', what: 'Inschriften', sites: ['q_sanctum_visit'], beats: ['levers', 'sleepers', 'falling'],
       acts: [{ look: 'rune_stone', line: 'Dreht die Runensteine in der Reihenfolge der Gezeiten' }, { foe: 'drowned', line: 'Bringt Ysolde leise an den Schlafenden vorbei' }, { line: 'Beschützt Ysolde vor den Wassersäulen' }],
       talk: ['Wusstet ihr, dass dieses Rad früher die Gezeiten gezählt hat?', 'Ich bin leise. Ich bin so leise. Seht euch diese Runen an!', 'Die letzte Inschrift! Zwanzig Jahre habe ich darauf gewartet!', 'Nur noch ein Satz. Na gut, ich komme ja schon!'],
-      why: 'Seit zwanzig Jahren will Ysolde die drei Inschriften am Gezeitenrad lesen. Sie kann weder schwimmen noch kämpfen. Bringt sie hin und heil wieder hinaus!',
+      why: 'Seit zwanzig Jahren will Ysolde die drei Inschriften am Gezeitenrad lesen. Sie kann weder schwimmen noch kämpfen. Bringt sie hin!',
       mark: { look: 'rune_stone', prompt: '', npc: 'ysolde' },
       goal: 'Bringt Ysolde zu den Inschriften', found: ['Ysolde hat die erste Inschrift abgeschrieben. Sie redet ohne Pause.', 'Auch die Inschrift an der Nabe ist abgeschrieben. Eine fehlt noch.', 'Alle drei sind abgeschrieben. Ysolde möchte trotzdem noch bleiben. Nein!'],
       then: 'Bringt Ysolde zum Portal am Ende des Rads', won: 'Ysolde ist wieder zu Hause und schreibt schon. Trocken geblieben ist sie auch.',
@@ -157,7 +157,7 @@ export const sanctum: ChapterDef = {
     {
       id: 'sanctum_boat', kind: 'hold', by: 'corvin', name: 'Corvins Lieferung', what: 'Holzstapel', sites: ['q_sanctum_boat'], beats: ['runner', 'nest', 'guard'],
       acts: [{ line: 'Holt den Dieb mit dem Brennholz ein' }, { look: 'kelp', line: 'Zerschlagt die Nester am Wrack' }, null],
-      why: 'Ein Boot bringt Ware für Corvin und findet im Dunkeln das Ufer nicht. Ein großes Feuer auf der Landzunge hilft ihm. Was geliefert wird, will Corvin nicht sagen.',
+      why: 'Ein Boot bringt Ware für Corvin und findet im Dunkeln das Ufer nicht. Macht ihm auf der Landzunge ein Feuer! Was es bringt, verrät er nicht.',
       mark: { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 },
       goal: 'Holt Brennholz', found: ['Das Brennholz ist wieder da und halbwegs trocken. Einen Stapel braucht ihr noch.', 'Das reicht. Zündet an der Spitze das Feuer an!', 'Das Feuer brennt!'],
       then: 'Haltet das Feuer am Brennen', won: 'Das Boot ist da. Geladen hat es drei Säcke Zwiebeln.',
@@ -172,8 +172,8 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_blackwater', kind: 'dark', by: 'veyra', name: 'Schwarzes Wasser', what: 'Risse', sites: ['q_sanctum_blackwater'], beats: ['nest', 'guard', 'duel'],
-      acts: [{ look: 'crystal_violet', line: 'Zerschlagt die Brutstellen am Riss' }, null, { foe: 'shadow_hunter', name: 'Der Wächter des Risses', line: 'Besiegt den Wächter des Risses' }],
-      why: 'Aus drei Rissen am Schwarzen Becken läuft Finsternis ins Wasser, und die Fische werden schwarz. Schließt so viele, wie ihr schafft. Es wird dort schnell dunkler!',
+      acts: [{ look: 'crystal_violet', line: 'Zerschlagt die Brutstellen am Riss' }, null, { foe: 'shadow_hunter', name: 'Der Wächter des Risses', mode: 'fury', line: 'Besiegt den Wächter des Risses' }],
+      why: 'Aus drei Rissen am Schwarzen Becken läuft Finsternis ins Wasser. Schließt so viele, wie ihr schafft. Es wird dort schnell dunkler!',
       mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
       goal: 'Schließt die Risse', found: ['Ein Riss ist zu. Zwei sind noch offen.', 'Zwei Risse sind zu. Einer ist noch offen.', 'Alle drei Risse sind zu!'],
       then: 'Schließt weitere Risse oder kehrt heim', won: 'Das Wasser wird wieder klar. Die Fische brauchen noch etwas länger.',
@@ -182,8 +182,8 @@ export const sanctum: ChapterDef = {
   back: sanctumBack,
   wish: { from: 1, quest: {
     id: 'sanctum_talla', kind: 'traces', by: 'talla', name: 'Tallas alte Schüler', what: 'Waffen', sites: ['q_sanctum_talla'], beats: ['duel', 'lure', 'ally'],
-    acts: [{ foe: 'cursed_knight', name: 'Jonnas letzter Gegner', line: 'Besiegt den Ritter, gegen den Jonna gekämpft hat' }, { look: 'barrel', line: 'Lockt die Gegner an Pells Fässer' }, { npc: 'talla', name: 'Odas Seele', line: 'Helft Odas Seele an der letzten Barrikade' }],
-    why: 'Drei frühere Schüler von Talla haben im Heiligtum drei Barrikaden gehalten und sind dort gestorben. Ihre Waffen will Talla im Hof aufhängen, damit keiner sie vergisst.',
+    acts: [{ foe: 'cursed_knight', name: 'Jonnas letzter Gegner', mode: 'fury', line: 'Besiegt den Ritter, gegen den Jonna gekämpft hat' }, { look: 'barrel', line: 'Lockt die Gegner an Pells Fässer' }, { npc: 'talla', name: 'Odas Seele', line: 'Helft Odas Seele an der letzten Barrikade' }],
+    why: 'Drei frühere Schüler von Talla sind im Heiligtum an drei Barrikaden gestorben. Holt ihre Waffen! Talla will sie im Hof aufhängen.',
     mark: { look: 'weapon_rack', prompt: 'Waffe mitnehmen', hold: 1.4 },
     goal: 'Sucht die Waffen der Schüler', found: ['Das Schwert von Jonna. Es ist noch immer scharf.', 'Der Bogen von Pell. Seine Fässer haben ihm gute Dienste geleistet.', 'Die Axt von Oda. Und da kommen die, gegen die sie gekämpft hat!'],
     then: 'Besiegt die Ertrunkenen', won: 'Jonna, Pell und Oda. Bringt ihre Waffen zu Talla.',
