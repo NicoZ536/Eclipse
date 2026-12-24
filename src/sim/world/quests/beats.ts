@@ -64,7 +64,7 @@ export const beatOver = (w: World, n: number): boolean => { const b = beatAt(w, 
 /** Gehört dieser Raum einem Ablauf? Dann setzt die Regie dort niemanden hin. */
 export const beatRoom = (w: World, roomId: number): Beat | undefined => memo(w).find((b) => b?.room.id === roomId) ?? undefined;
 /** Der laufende Ablauf, in dessen Raum gerade jemand steht */
-export const beatHere = (w: World): Beat | undefined => memo(w).find((b): b is Beat => b?.phase === 'run' && (w.mem.here === b.room.id || w.players.some((p) => inRoom(b.room, p, 1))));
+export const beatHere = (w: World): Beat | undefined => memo(w).find((b): b is Beat => b?.phase === 'run' && (w.mem.here === b.room.id || w.players.some((p) => inRoom(b.room, p, Math.max(1, defOf(b).near ?? 0)))));
 
 // ------------------------------------------------------------ Lauf
 const questOf = (w: World): QuestState => w.state.run.quest!;
