@@ -1,6 +1,7 @@
 import type { LevelMap, MapSpec, PlayerSetup, SimEvent } from '../../src/contracts/sim';
 import type { CompanionId } from '../../src/contracts/ids';
 import { World } from '../../src/sim/World';
+import '../../src/sim/world/generator'; // Karten baut der Server selbst
 import { HostLink, personal } from '../../src/net/HostLink';
 import { SNAP_EVERY, Writer } from '../../src/net/protocol';
 import { WorldDiff, encodeSnapshot, fullPatch } from '../../src/net/replicate';

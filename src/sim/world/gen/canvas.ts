@@ -24,7 +24,7 @@ export const sdBox = (cx: number, cz: number, hw: number, hd: number, rot = 0, c
 };
 
 /** Spielart ab hier: dieselbe Requisite ohne Schnee und Eis (Einrichtung der Orte hinter vereisten Türen). Teilbar durch 2 bis 6, damit Körper und Modell zusammenbleiben. */
-export const THAWED = 60;
+export const THAWED = 1020;
 /** Requisiten, die von Haus aus Schnee oder Eis tragen */
 export const ICED = new Set<string>(['millstone', 'gearwork', 'pelt_rack', 'hearth', 'archive_shelf', 'lectern', 'book_pile', 'bell_frame', 'bath_stove', 'pipes', 'bath_tub', 'boat_wreck', 'net_rack', 'mooring', 'chain_link', 'drop_hammer', 'cold_forge', 'charcoal_kiln', 'bellows']);
 /** Kollisionsradius (bei scale 1) und Platzbedarf der Requisiten. */

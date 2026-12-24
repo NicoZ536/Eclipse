@@ -19,7 +19,7 @@ export type PropsQuality = Pick<QualitySettings, 'tier' | 'shadows' | 'detail'>;
 /** `built` nach jedem fertigen Modell samt seinen Fassungen */
 export function buildPropsOf(map: LevelMap, q: PropsQuality, built: () => void = () => {}) {
   const theme = themeOf(map), high = q.tier === 'high', cell = high ? 0 : q.tier === 'medium' ? 0.09 : 0.11, done = new Set<THREE.BufferGeometry>();
-  const add = (p: Pick<Placed, 'kind' | 'variant'>) => { const d = findDef(p.kind); if (!d) return; const g = propGeometry(p.kind, p.variant, theme); if (done.has(g)) return; done.add(g); const l = propLod(g, cell); if (d.tall) gridOf(l); planOf(g); if (q.shadows) propShadow(g, high ? 1 : 2); built(); };
+  const add = (p: Pick<Placed, 'kind' | 'variant'>) => { const d = findDef(p.kind); if (!d) return; const g = propGeometry(p.kind, p.variant, theme); if (done.has(g)) return; done.add(g); const l = propLod(g, cell); if (d.tall) gridOf(l); planOf(g); /* auch Weiches: Der Kartenrand misst daran, ob er Platz hat */ if (q.shadows) propShadow(g, high ? 1 : 2); built(); };
   const ctx = { root: new THREE.Group(), map, field: buildField(map), theme, q, u: createWorldUniforms(), occluders: new Occluders(), place: add, probe: add, light() {}, material: () => new THREE.MeshLambertMaterial() } as unknown as EnvCtx;
   for (const p of map.props) add(p); createBorders(ctx);
   if (map.tower) { propGeometry('i_tower_lens', 0, theme); built(); }

@@ -11,7 +11,7 @@ import './magic';
 import './ashworks';
 import './homestead';
 import { DYES, season } from './frost';
-import { THAWED } from '../../sim/world/gen/canvas';
+import { ICED, THAWED } from '../../sim/world/gen/canvas';
 import './valley';
 import './morning';
 import './undercity';
@@ -28,7 +28,7 @@ export const findDef = (kind: string): PropDef | undefined => (PropDefs as Recor
 /** Modellgeometrie je Region, Art und Variante; wird über Kartenwechsel hinweg behalten. */
 export function propGeometry(kind: string, variant: number, t: Theme): THREE.BufferGeometry {
   const d = findDef(kind); if (!d) throw new Error(`Unbekanntes Modell: ${kind}`);
-  const v = ((variant % d.n) + d.n) % d.n, thaw = variant >= THAWED, dye = thaw ? Math.floor((variant - THAWED) / d.n) % DYES.length : -1, key = `${t.id}/${kind}/${v}${thaw ? `t${dye}` : ''}`; let g = cache.get(key);
+  const v = ((variant % d.n) + d.n) % d.n, thaw = variant >= THAWED && ICED.has(kind) /* Randgelände zählt seine Spielarten beliebig hoch */, dye = thaw ? Math.floor((variant - THAWED) / d.n) % DYES.length : -1, key = `${t.id}/${kind}/${v}${thaw ? `t${dye}` : ''}`; let g = cache.get(key);
   if (!g) { const geo = new Geo(hashString(kind) % 997), kit = new Kit(geo, t, hashString(kind) + v * 101, v); kit.thaw = thaw; season.dry = thaw || t.id === 'undercity'; season.dye = thaw ? DYES[dye]! : null; d.build(kit, v); season.dry = false; season.dye = null; g = geo.build(); cache.set(key, g); }
   return g;
 }

@@ -11,7 +11,7 @@ import { Classes, Companions, DialogHandlers, Enemies, Summons } from './registr
 import { ActorGrid } from './spatial';
 import { bodiesNear, bodyDist, syncLoose } from './colliders';
 import { moveActors, isFree, pathClear, solidAt } from './movement';
-import { generateLevel } from './world/generator';
+import { makeLevel } from './world/maker';
 import { roomFor } from './world/placing';
 import { updateDirector, initDirector, scaleEnemy } from './world/director';
 import { rescaleParty } from './world/leave';
@@ -59,7 +59,7 @@ export class World {
 
   /** `map`: bereits erzeugte Karte wiederverwenden (Client-Vorhersage). */
   constructor(spec: MapSpec, map?: LevelMap) {
-    this.map = map ?? generateLevel(spec);
+    this.map = map ?? makeLevel(spec);
     this.rng = new Rng(hash2(spec.seed, 0x51ab));
     this.state = {
       tick: 0, time: 0, spec, actors: [], projectiles: [], zones: [], pickups: [],
