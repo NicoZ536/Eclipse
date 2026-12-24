@@ -110,7 +110,8 @@ function burden(w: World) {
   const open = BURDENS.filter((b) => !c.burdens.includes(b.id)), p = presentPlayers(w)[0]; if (!open.length || !p) return; const two = new Rng(hash2(w.state.spec.seed, 0xb4d + m.rests)).shuffle([...open]).slice(0, 2);
   m.asking = true; const pct = Math.round(CHAIN.burden * 100), options: DialogOption[] = [...two.map((b) => ({ id: b.id, label: b.name, desc: `${b.text} Dafür bekommt ihr ${pct} % mehr Gold, Vorräte und Erfahrung.`, tone: 'bad' as const })), { id: 'none', label: 'Keine neue Last', tone: 'neutral' as const }];
   showDialog(w, p.id, { id: `burden_${m.rests}`, kind: 'choice', title: 'Der nächste Abschnitt', text: `${c.smiths === 1 ? 'Am nächsten Amboss steht Arnulf, der zweite Schmied. ' : ''}Neben euch öffnet sich das Portal: Ihr könnt heimkehren und alles behalten. Wollt ihr weiter, dann ladet euch eine Last auf, wenn ihr mögt. Sie macht den Weg bis zum Ende schwerer und bringt mehr Lohn.`, options }, 'burden', { rest: m.rests }, true);
-  for (const o of w.players) if (o !== p) w.toast(o.id, `${p.name} entscheidet, wie es weitergeht.`, 'info');
+  // Die anderen wählen nicht, sollen aber mitreden können: Sie lesen dieselben Lasten
+  for (const o of w.players) if (o !== p) { w.toast(o.id, `${p.name} entscheidet, wie es weitergeht.`, 'info'); for (const b of two) w.toast(o.id, `Zur Wahl: ${b.name}. ${b.text}`, 'info'); }
 }
 DialogHandlers.add('burden', (w, _pid, option, data) => { const m = mem(w); if (!m?.asking || data.rest !== m.rests) return; m.asking = false; if (BURDENS.some((b) => b.id === option)) take(w, option as BurdenId); });
 /** Die Wahl ist getroffen: Der Weg nach vorn geht auf. */

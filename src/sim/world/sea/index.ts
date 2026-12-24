@@ -8,7 +8,7 @@ import { TAU, dist, hypot } from '../../../core/math';
 import { InteractableHandlers } from '../../registry';
 import type { World } from '../../World';
 import { bank } from '../../loot';
-import { giveXp, healOrb, offerBoons, rewardScale, spawnChest, storyAll } from '../api';
+import { giveXp, healOrb, offerBoons, rewardScale, spawnChest, storyAll, storyOf } from '../api';
 import { fightsOf, setRoomGates } from '../encounters';
 import { isleOf } from '../gen/sea';
 import { aboard, ashore, board, boatOf, float, knock, row } from './boat';
@@ -39,7 +39,14 @@ export function initSea(w: World) {
   for (const s of spots) w.spawnZone({ look: 'whirlpool', element: 'physical', team: 'foes', ownerId: 0, x: s.x, z: s.z, shape: { k: 'circle', r: POOL.r }, life: 1e5, tags: ['mark'] });
 }
 
+/** Beim ersten Mal kommt davon, wer Runa noch nicht kennt: Das Boot bleibt schwer beschädigt liegen, wo es ist. */
+function spared(w: World, b: Interactable): boolean {
+  if (w.mem.seaSpared || w.players.some((p) => storyOf(w, p.id).has('boss_fleet_captain'))) return false;
+  w.mem.seaSpared = true; b.data = { ...b.data, hull: 35 }; w.emit({ type: 'fx', fx: 'boat_hit', x: b.x, z: b.z, r: 3, element: 'physical' });
+  tell(w, 'Das war knapp! Das Boot wäre fast gekentert. Beim nächsten Mal spült es euch zurück an Land.', 'bad'); return true;
+}
 function lostAtSea(w: World, b: Interactable) {
+  if (spared(w, b)) return;
   const n = w.mem.lastPort as number, l = w.map.sea!.landings[n]!; w.state.run.sea!.sunk++; w.emit({ type: 'fx', fx: 'boat_sinks', x: b.x, z: b.z, r: 3, element: 'physical' });
   b.x = l.bx; b.z = l.bz; b.rot = l.rot; b.data = { ...b.data, hull: 60, at: n }; b.prompt = 'Alle ins Boot'; ashore(w, b, l);
   for (const h of w.heroes) if (w.isAlive(h)) h.hp = Math.max(1, h.hp - h.stats.maxHp * 0.25); tell(w, `Das Boot ist gekentert. Ihr seid zurück ${WHERE[l.isle]}, und das Boot ist notdürftig geflickt.`, 'bad');

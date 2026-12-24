@@ -55,10 +55,10 @@ Tests: `tests/anfaenger.etappe56.test.ts`. Nur an Bildern geprüft ist die golde
 | 460 Bürger, 400 kamen heraus | jetzt umgesetzt, passt zu Miras Wachbuch und Etappe 7 |
 | Runas Schlüssel führt in die Unterstadt | gelöst, siehe auch Punkt 5 oben |
 
-## Vorschläge, nicht umgesetzt
-1. **Wer auf der Kette dazukommt,** bekommt nur die Glieder angerechnet, bei denen er dabei war. Auf seiner Abrechnung steht 3, auf der des anderen 5, beide standen aber auf derselben Höhe. Das ist gerecht, wirkt aber wie ein Fehler. Ein Satz wie „Ab dem dritten Glied dabei“ würde reichen.
-2. **Kentern** kostet ein Viertel des Lebens und den Weg seit dem letzten Anleger. Für die erste Fahrt ist das hart. Beim ersten Mal könnte das Boot nur beschädigt liegen bleiben.
-3. **Rastplatz zu zweit:** Wer nicht wählt, sieht nur, dass der andere entscheidet, aber nicht, welche Lasten zur Wahl stehen.
+## Vorschläge, danach umgesetzt
+1. **Wer auf der Kette dazukommt,** liest auf der Abrechnung jetzt „ab dem 3. Glied dabei“. Vorher sah der Unterschied zur Höhe der anderen wie ein Fehler aus.
+2. **Das erste Kentern ist mild:** Solange niemand aus der Gruppe Runa besiegt hat, bleibt das Boot beim ersten Mal nur schwer beschädigt liegen, ohne Schaden für die Helden. Danach gilt die normale Regel.
+3. **Rastplatz zu zweit:** Wer nicht wählt, liest dieselben zwei Lasten mit ihrer Wirkung und kann mitreden.
 
 ## Nicht geprüft
 - Echte Geräte, Ton, ein Mensch ohne Vorwissen.
