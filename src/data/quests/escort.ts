@@ -65,7 +65,7 @@ QUEST_USE.escort = { canUse: (_w, i) => !!i.data.help, use(w, i) { const m = mem
 const at = (t: { x: number; z: number }) => `${t.x},${t.z}`;
 /** Nächster freier Fleck am Ziel, zu dem auch ein Weg führt: Zwischen Requisiten gibt es freie, aber umstellte Stellen. */
 function stopAt(w: World, m: Escort, a: Actor, t: { x: number; z: number }) {
-  if (m.stop?.of === at(t)) return m.stop; const n = navOf(w), ok = (x: number, z: number) => isFree(w, x, z, 0.5) && n.pathLength(x, z, a.x, a.z, a.radius) < Infinity, p = { x: t.x, z: t.z };
+  if (m.stop?.of === at(t)) return m.stop; const n = navOf(w), ok = (x: number, z: number) => isFree(w, x, z, 0.5) && n.reachable(x, z, a.x, a.z, a.radius), p = { x: t.x, z: t.z };
   if (ok(t.x, t.z)) return (m.stop = { of: at(t), ...p });
   for (let d = 0.7; d < 9; d += 0.7) for (let i = 0; i < 12; i++) { const an = (i / 12) * Math.PI * 2 + d, x = t.x + Math.sin(an) * d, z = t.z + Math.cos(an) * d; if (ok(x, z)) return (m.stop = { of: at(t), x, z }); }
   return { of: '', ...p };
