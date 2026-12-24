@@ -27,14 +27,24 @@ export function initJobs(w: World) {
     if (!same) jobsOf(w).push({ def: d, s: { id: d.id, have: 0, need: need(d), state: 'open', by: [p.id], ...(d.rule === 'swift' ? { left: d.n } : {}) }, m: {} });
     else { same.s.by.push(p.id); if (d.tier > same.def.tier) { same.def = d; same.s.id = d.id; same.s.need = need(d); if (d.rule === 'swift') same.s.left = d.n; } }
   }
-  if (!jobsOf(w).length) return; w.state.run.jobs = jobsOf(w).map((j) => j.s);
-  impose(w); for (const j of jobsOf(w)) { for (const p of w.players) w.toast(p.id, `Auftrag: ${j.def.title}`, 'info'); if (j.def.rule === 'gather' || j.def.rule === 'pages') scatter(w, j); }
+  if (!jobsOf(w).length) return; resume(w); w.state.run.jobs = jobsOf(w).map((j) => j.s);
+  impose(w); for (const j of jobsOf(w)) { for (const p of w.players) w.toast(p.id, `Auftrag: ${j.def.title}`, 'info'); if (j.s.state === 'open' && (j.def.rule === 'gather' || j.def.rule === 'pages')) scatter(w, j); }
+}
+/** Umzug der Mission (../carry): Stand je Regel abgeben und drüben wieder eintragen, sobald die Aufträge dort stehen */
+export const giveJobs = (w: World) => jobsOf(w).map((j) => ({ rule: j.def.rule, have: j.s.have, failed: j.s.state === 'failed', ...(j.s.left !== undefined ? { left: Math.round(j.s.left) } : null) }));
+export function takeJobs(w: World, raw: unknown) { if (Array.isArray(raw)) w.mem.jobsBefore = raw.slice(0, 8); }
+function resume(w: World) {
+  for (const r of (w.mem.jobsBefore ?? []) as unknown[]) {
+    const o = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>, j = jobsOf(w).find((x) => x.def.rule === o.rule); if (!j) continue;
+    if (Number.isInteger(o.have)) j.s.have = Math.min(j.s.need, Math.max(0, o.have as number)); if (o.failed === true) j.s.state = 'failed'; if (j.s.left !== undefined && Number.isFinite(o.left)) j.s.left = Math.min(3600, Math.max(0, o.left as number));
+  }
+  w.mem.jobsBefore = undefined;
 }
 const need = (d: JobDef) => (d.rule === 'dry' || d.rule === 'swift' ? 1 : d.rule === 'standing' ? d.n + 1 : d.n);
 
 /** Fundstücke liegen in Räumen am Weg, Seiten in Nebenräumen, wo sonst nur Neugierige hinkommen. */
 function scatter(w: World, j: Job) {
-  const ok = w.map.rooms.filter((r) => r.type !== 'start' && r.type !== 'boss' && r.type !== 'elite' && r.type !== 'secret' && !r.tags.includes('annex')), side = ok.filter((r) => r.type !== 'combat' && r.type !== 'path' && r.links.length < 3), pages = j.def.rule === 'pages', n = pages ? j.def.n : GATHER;
+  const ok = w.map.rooms.filter((r) => r.type !== 'start' && r.type !== 'boss' && r.type !== 'elite' && r.type !== 'secret' && !r.tags.includes('annex')), side = ok.filter((r) => r.type !== 'combat' && r.type !== 'path' && r.links.length < 3), pages = j.def.rule === 'pages', n = Math.max(0, (pages ? j.def.n : GATHER) - /* vor einem Umzug schon gefunden */ j.s.have);
   const pool = w.rng.shuffle(pages && side.length ? [...side] : [...ok]); if (pages && pool.length < n) pool.push(...w.rng.shuffle(ok.filter((r) => !pool.includes(r)))); if (!pool.length) return;
   for (let k = 0; k < n; k++) { const r = pool[k % pool.length]!, a = w.rng.range(0, Math.PI * 2), p = spotInside(w, r.id, { x: r.x + Math.sin(a) * r.r * 0.6, z: r.z + Math.cos(a) * r.r * 0.6 }, 0.5, 1.5); w.addInteractable({ kind: 'hunt_find', x: p.x, z: p.z, rot: a, radius: 0.8, state: 0, prompt: pages ? 'Seite aufheben' : 'Einsammeln', hold: 0.4, roomId: r.id, data: { rule: j.def.rule, job: j.def.id, k } }); }
 }

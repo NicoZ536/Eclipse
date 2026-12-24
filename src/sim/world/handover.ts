@@ -13,6 +13,8 @@ import type { World } from '../World';
 import { recomputeStats } from '../combat/effects';
 import { areaLevel } from '../loot';
 import { isFree } from '../movement';
+import { giveStages, takeStages } from './carry';
+import { giveCold, isCold, takeCold } from './cold';
 import { covers, isCover, isMorning, setCover } from './light';
 import { Boons } from '../registry';
 import { rewardScale, storyOf } from './api';
@@ -58,7 +60,8 @@ export function giveHandover(w: World, playerId: number): HandoverWorld {
     run: { time: run.time, discovered: [...run.discovered], cleared: [...new Set([...run.cleared, ...spent])], secrets: run.secrets, bossDown: run.bossDown, ...(isMorning(w) ? { opened: run.opened, rested: run.rested } : null), boons: (run.boons[a.id] ?? []).map((b) => ({ id: b.id, rank: b.rank })), ...(run.quest ? { quest: giveQuest(w) } : null) },
     hero: { x: round(a.x), z: round(a.z), f: round(a.facing), hp: a.hp, energy: a.energy, ult: a.ult, potions },
     world: { things, gates: s.gates.map((g) => g.closed), mem: {
-      lastKind: w.mem.lastKind, pity: w.mem.pity?.[a.id], turns, lore, runes, events, mood: [round(s.mood.eclipse), round(s.mood.danger)], story: before ? [...storyOf(w, a.id)].filter((f) => !before.has(f)) : [],
+      lastKind: w.mem.lastKind, pity: w.mem.pity?.[a.id], turns, lore, runes, events, mood: [round(s.mood.eclipse), round(s.mood.danger)], story: before ? [...storyOf(w, a.id)].filter((f) => !before.has(f)) : [], stages: giveStages(w, a),
+      ...(isCold(w) ? { cold: giveCold(w, a) } : null),
       fx: ((a.mem.runFx ?? []) as { id: string; value: number }[]).map((e) => ({ id: e.id, value: e.value })), used: sift(a.mem, USED), locks: Object.fromEntries(LOCKS.map((k) => [k, a.mem[k]]).filter(([, v]) => typeof v === 'number' && v > s.time)),
     } },
   };
@@ -115,6 +118,7 @@ export function takeHandover(w: World, a: Actor, h: Handover, o: TakeDeps): void
   s.interactables.forEach((i, n) => {
     const def = eventDef(i.data.event), k = def?.keep, t = used.get(n), e = obj(events[n]), all = sift(e.all, k?.all) ?? {}, own = sift(e.own, k?.own); if (!t && !Object.keys(all).length && !own) return;
     Object.assign(i.data, sift(t?.d, k?.data)); if (Object.keys(all).length) memos[`${i.id}:0`] = all; if (own) memos[`${i.id}:${a.id}`] = own; if (!t) return;
+    if (i.kind === 'firebowl') { if (t.s === 1 && reached(w, seen, i.x, i.z)) { i.state = 1; i.prompt = ''; } return; } // brennt weiter
     if (isCover(i)) { if (t.s === 1 && reached(w, seen, i.x, i.z)) setCover(w, i, true); return; }
     if (!def) { if (t.s === 2 && SIMPLE.includes(i.kind)) i.state = 2; return; } if (t.s === 2) { i.state = 2; return; }
     if (t.s !== 1 || !k?.live) return; if (onMap(w, t) && isFree(w, t.x, t.z, 0.2) && reached(w, seen, t.x, t.z)) { i.x = t.x; i.z = t.z; }
@@ -146,6 +150,8 @@ export function takeHandover(w: World, a: Actor, h: Handover, o: TakeDeps): void
   const p = h.hero as Raw, there = onMap(w, p) && isFree(w, p.x, p.z, a.radius) && reached(w, seen, p.x, p.z), room = w.map.rooms.find((r) => r.type === 'start')!, at = there ? p : w.freeSpot(room.x, room.z, a.radius);
   a.x = a.px = at.x; a.z = a.pz = at.z; if (num(-10, 10)(p.f) !== undefined) a.facing = a.pf = p.f; a.hp = Math.max(1, amount(p.hp, a.stats.maxHp)); a.energy = amount(p.energy, a.stats.maxEnergy); a.ult = amount(p.ult, 100); a.potions = Math.round(amount(p.potions, (a.setup?.potions ?? 3) + caps.potions));
   if (run.quest) { const q = obj(raw.quest); resumeQuest(w, a, list(q.done, 9), int(0, 999)(q.note) as number | undefined, (id) => seen.has(id), list(q.moved, 9).filter((o) => Number.isInteger(o?.n) && onMap(w, o) && isFree(w, o.x, o.z, 0.2) && reached(w, seen, o.x, o.z)).map((o) => ({ n: o.n, x: o.x, z: o.z }))); }
+  if (isCold(w)) takeCold(w, a, obj(mem.cold), time);
+  takeStages(w, a, obj(mem.stages), time);
   // Licht: Offene Plätze sind geprüft, die Sonne steht höchstens so hoch, wie Zeit und Plätze hergeben; geruht haben höchstens so viele, wie gefallen sein können.
   if (isMorning(w)) { run.opened = covers(w).filter((i) => i.state === 1).length; run.rested = Math.round(amount(raw.rested, Math.min(caps.kills, run.loot[a.id]!.kills))); }
   w.mem.goalT = 0;

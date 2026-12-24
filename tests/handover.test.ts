@@ -11,6 +11,7 @@ import { allEvents, eventDef } from '../src/sim/world/events/registry';
 import { generateLevel } from '../src/sim/world/generator';
 import { startRunes, tickRunes, tickSeal } from '../src/sim/world/puzzles';
 import { giveHandover, lootCaps, readHandover, takeHandover, type HandoverWorld } from '../src/sim/world/handover';
+import { FAST, addCold, bowls, stageOf } from '../src/sim/world/cold';
 import { quiet } from '../src/sim/world/quiet';
 import { hero } from './ai.bot';
 import { playRun } from './world.bot';
@@ -54,6 +55,13 @@ describe('Ereignisse und Rätsel', () => {
     // Die erste Mission spielt jeder allein, sie zieht nie um (tests/prolog.app.test.ts); ihre Dinge kommen in keiner anderen Karte vor.
     expect(bare.filter(alone)).toEqual(['prolog_cache', 'prolog_chest', 'prolog_fire', 'prolog_lever', 'prolog_shrine', 'prolog_well']); for (const region of EXPEDITION_REGIONS) for (let seed = 1; seed < 6; seed++) expect(new World(spec(region, seed)).state.interactables.some((i) => alone(String(i.data.event ?? '')))).toBe(false);
   });
+  it('Frostkrone: Feuer brennen weiter, Kälte, Feuerzähler und der Friede mit dem Rudel gehen mit', () => {
+    const { w, a, i } = withEvent('frost_hound'), lit = bowls(w).slice(0, 2); expect(lit).toHaveLength(2); for (const b of lit) InteractableHandlers.get('firebowl').use!(w, b, a); a.potions = 2; ask(w, a, i); choose(w, a, i, 'feed'); addCold(w, a, 47); a.mem.coldRate = FAST; w.state.run.frozen = true;
+    const { n, b } = swap(w, a); expect(bowls(n).map((o) => [o.state, o.prompt])).toEqual(bowls(w).map((o) => [o.state, o.prompt])); expect(stageOf(b)).toBe(stageOf(a)); expect(b.mem.coldRate).toBe(FAST); expect(n.state.run.fires).toBe(2); expect(n.state.run.frozen).toBe(true); expect(n.mem.houndFriend).toBe(true); expect(same(n, i).state).toBe(2);
+    // Erfundenes zählt nicht: kein Friede ohne den Leithund, keine tausend Feuer
+    const h = readHandover(wrap(giveHandover(w, a.id)))! as any; h.world.mem.cold = { cold: 1e9, warm: -4, fires: 1e6, hounds: true }; h.world.things = h.world.things.filter((t: any) => w.state.interactables[t.n]?.data.event !== 'frost_hound'); const f = new World({ ...w.state.spec }, w.map), c = f.addPlayer(structuredClone(a.setup!)); takeHandover(f, c, h, deps); expect(f.mem.houndFriend).toBeFalsy(); expect(f.state.run.fires).toBeLessThan(200); expect(stageOf(c)).toBe(5);
+  });
+  it('Im Eis: Das Feuer taut den Mann drüben weiter auf', () => { const { w, a, i } = withEvent('frost_prisoner'); ask(w, a, i); choose(w, a, i, 'thaw'); for (let k = 0; k < 300; k++) { eventDef('frost_prisoner')!.tick!(w, i, 1 / 60); } const heat = own(w, i, a, 0)!.heat; expect(heat).toBeCloseTo(5, 1); const { n } = swap(w, a), j = same(n, i); expect(j.state).toBe(1); expect(j.prompt).toBe(''); expect(own(n, j, a, 0)!.heat).toBeCloseTo(heat); eventDef('frost_prisoner')!.tick!(n, j, 1); expect(own(n, j, a, 0)!.heat).toBeGreaterThan(heat); });
   it('Schwurstein: Schwur, Zählstand und Frist gehen mit; der Lohn kommt genau einmal', () => {
     const { w, a, i } = withEvent('oathstone'); w.state.run.cleared = w.state.run.cleared.slice(0, 1); ask(w, a, i); choose(w, a, i, 'haste'); expect(own(w, i, a)).toMatchObject({ oath: 'haste' }); const { n, b } = swap(w, a), j = same(n, i); expect(own(n, j, b)).toEqual(own(w, i, a)); expect(j.state).toBe(0);
     ask(n, b, j); expect(n.drain().some((e) => e.type === 'dialog')).toBe(false); n.state.time = own(n, j, b).until + 1; eventDef('oathstone')!.tick!(n, j, 0.1); expect(b.mem.runFx).toEqual([{ id: 'w_brittle', value: 0.08 }]); expect(j.state).toBe(2);
