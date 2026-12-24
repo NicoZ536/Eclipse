@@ -31,7 +31,7 @@ export class Barks implements HudPart {
     for (const c of this.list) {
       if (c.t <= 0) continue; c.t -= f.dt; const a = f.byId.get(c.id); if (c.t <= 0 || !a || (a.dead && !a.midboss)) { c.t = 0; setStyle(c.el, 'display', 'none'); continue; }
       const b = body(a), big = !!(a.boss ?? a.midboss); if (a.team === 'foes' && !big) b.h += 24; // über dem Namensschild
-      let shown = !c.bar && perch(space, o, c.at, b, c.w, c.h, f.dt, spots), x = o.x, y = o.y, seen = c.at.seen; const keep = big || (!!f.s.state.run.prolog && a.team !== 'foes');
+      let shown = !c.bar && perch(space, o, c.at, b, c.w, c.h, f.dt, spots), x = o.x, y = o.y, seen = c.at.seen * c.at.thin; const keep = big || (!!f.s.state.run.prolog && a.team !== 'foes');
       if (!shown && keep) { // Worte eines Bosses gehen nie verloren, die des Gefährten in der ersten Mission auch nicht: Er steht oft außerhalb des Bildes. Einmal unter den Leisten, bleiben sie dort ruhig stehen
         this.dock(c, big); // ohne Tafel und Namen, damit Boss und Warnflächen durchscheinen
         if (underBars(space, o, c.w, c.h, spots)) { shown = true; seen = 1; c.bar ??= { x: NaN, y: 0 }; cling(c.bar, o, 0, 0, Number.isNaN(c.bar.x) ? 1 : 1 - Math.exp(-f.dt * 7)); x = c.bar.x; y = c.bar.y; } else c.bar = null;

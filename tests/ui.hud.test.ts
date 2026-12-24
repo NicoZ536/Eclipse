@@ -121,6 +121,18 @@ describe('HUD: Platzordnung', () => {
       step(60); expect(p.seen).toBe(1); b.y = 60; expect(step(120).over / 60).toBeLessThan(0.4); // der Begleiter läuft oben aus dem Bild
       b.y = 330; step(120); expect(p.seen).toBe(1); b.y = 60; const brief = step(6); b.y = 330; expect(Math.min(brief.low, step(30).low)).toBe(1);
     });
+    it('scheint durch, solange der eigene Held dahinter steht, ohne dafür zu springen', () => {
+      const s = phone(), p = newPerch(), o = { x: 0, y: 0 }, b = { x: 196, y: 400, w: 36, h: 58 }, hero = { x: 196, y: 330, w: 38, h: 62 }; let last = 1, jump = 0;
+      const step = (n: number, near: boolean) => { for (let i = 0; i < n; i++) { s.begin(); s.own = near ? hero : null; if (near) s.claim(hero.x, hero.y, hero.w, hero.h); perch(s, o, p, b, 170, 44, 1 / 60, []); jump = Math.max(jump, Math.abs(p.thin - last)); last = p.thin; } };
+      step(30, false); expect(p.thin).toBe(1); const at = { ...o }; step(20, true); expect(o).toEqual(at); expect(p.thin).toBeLessThan(0.35); expect(p.seen).toBe(1); expect(jump).toBeLessThan(0.15);
+      step(120, true); expect(s.clash(o.x, o.y, 170, 44, [])).toBe(0); expect(p.thin).toBeGreaterThan(0.95); // ist am neuen Platz wieder voll lesbar
+    });
+    it('findet auch Platz, wenn der Begleiter dicht vor dem Helden steht', () => {
+      for (const [w, h] of [[120, 30], [170, 44], [210, 62], [230, 62]] as const) for (const dx of [-40, 0, 40]) for (const dy of [-90, -50, -20, 30, 50, 60, 70, 80, 90, 110]) {
+        const s = phone(), p = newPerch(), o = { x: 0, y: 0 }, b = { x: 196 + dx, y: 400 + dy, w: 45, h: 70 }; for (let i = 0; i < 90; i++) { s.begin(); s.claim(196, 400, 45, 70); s.claim(b.x, b.y, b.w, b.h); perch(s, o, p, b, w, h, 1 / 60, []); }
+        const at = `${w}x${h} bei ${dx}, ${dy}`; expect(p.seen, at).toBe(1); expect(s.clash(o.x, o.y, w, h, []), at).toBe(0); expect(Math.hypot(o.x - b.x, o.y - (b.y - b.h)), at).toBeLessThan(230);
+      }
+    });
     it('verschwindet weich, wenn nirgends Platz ist, und liegt nie auf einer anderen Blase', () => {
       const s = phone(), p = newPerch(), o = { x: 0, y: 0 }, b = { x: 196, y: 360, w: 36, h: 58 }, other = { x0: 196, y0: 295, x1: 170, y1: 44 }; s.begin(); expect(perch(s, o, p, b, 170, 44, 1 / 60, [])).toBe(true); s.begin(); s.claim(other.x0, other.y0, other.x1, other.y1);
       for (let i = 0; i < 100; i++) perch(s, o, p, b, 170, 44, 1 / 60, [other]); expect(s.clash(o.x, o.y, 170, 44, [other])).toBe(0); s.rects.push({ x0: -10, y0: -10, x1: 403, y1: 770 }); for (let i = 0; i < 60; i++) perch(s, o, p, b, 170, 44, 1 / 60, []); expect(p.seen).toBe(0);

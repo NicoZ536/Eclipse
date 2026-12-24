@@ -24,6 +24,7 @@ export class Space {
   begin() { this.n = this.m = this.fn = 0; }
   /** Zahl der vergebenen Felder; Zurücksetzen gibt später vergebene wieder frei */ get used() { return this.n; } set used(n: number) { this.n = n; }
   hold(x: number, y: number, w: number, h: number) { const r = (this.firm[this.fn] ??= { x0: 0, y0: 0, x1: 0, y1: 0 }); this.fn++; r.x0 = x - w / 2; r.x1 = x + w / 2; r.y0 = y - h; r.y1 = y; }
+  /** Der eigene Held in diesem Bild: Sprechblasen über ihm werden durchscheinend */ own: Body | null = null;
   claim(x: number, y: number, w: number, h: number) { const r = (this.taken[this.n] ??= { x0: 0, y0: 0, x1: 0, y1: 0 }); this.n++; r.x0 = x - w / 2; r.x1 = x + w / 2; r.y0 = y - h; r.y1 = y; }
   /** Weg (px, py), um ein Feld aus dem ersten überlappenden Hindernis zu schieben; false = frei */
   private push(x0: number, y0: number, x1: number, y1: number, soft: boolean, text = true): boolean {
@@ -173,6 +174,10 @@ export function besideBody(s: Space, o: Spot, b: Body, w: number, h: number, las
     const x = i === 1 ? b.x + in_ * aside : i === 2 ? b.x - in_ * aside : b.x, y = i === 0 ? top - 7 : i === 3 ? b.y + h + 8 : Math.max(top + h, Math.min(b.y, top + h + 6)); o.x = x; o.y = y; if (!s.fit(o, w, h, 1e4, true)) continue;
     const c = Math.hypot(o.x - x, o.y - y) + [0, 26, 30, 60][i]! - (i === last ? 24 : 0); if (c < cost) { cost = c; best = i; bx = o.x; by = o.y; }
   }
+  // Stehen zwei Figuren dicht hintereinander, schiebt sie `fit` nur zwischen beiden hin und her: dann stufenweise darüber, zuletzt darunter suchen
+  for (let d = 8; best < 0 && d <= 200; d += 8) for (const side of [0, in_, -in_]) for (const i of [0, 3]) {
+    const x = b.x + side * aside * 0.5, y = i ? b.y + h + 8 + d : top - 7 - d; if (best >= 0 || x - w / 2 < s.pad + s.safe.l || x + w / 2 > s.w - s.pad - s.safe.r || y - h < s.pad || y > s.h - s.pad || s.clash(x, y, w + 8, h + 8, [])) continue; best = i; bx = x; by = y;
+  }
   if (best >= 0) { o.x = bx; o.y = by; } return best;
 }
 
@@ -185,8 +190,8 @@ export function cling(c: Spot, o: Spot, ax: number, ay: number, k: number) {
 }
 
 /** Platz einer Sprechblase über viele Bilder: `x`, `y` = Abstand zum Kopf, gleitet zu `tx`, `ty`. `side` siehe `besideBody`. */
-export interface Perch extends Spot { side: number; tx: number; ty: number; /** wie sehr der Platz schon stört, ab 1 zieht die Blase um */ worn: number; /** Deckkraft */ seen: number }
-export const newPerch = (): Perch => ({ x: NaN, y: 0, side: -1, tx: 0, ty: 0, worn: 0, seen: 0 });
+export interface Perch extends Spot { side: number; tx: number; ty: number; /** wie sehr der Platz schon stört, ab 1 zieht die Blase um */ worn: number; /** Deckkraft */ seen: number; /** 1 = deckt voll, weniger = der eigene Held steht dahinter und scheint durch */ thin: number }
+export const newPerch = (): Perch => ({ x: NaN, y: 0, side: -1, tx: 0, ty: 0, worn: 0, seen: 0, thin: 1 });
 const between = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /**
  * Hält eine Sprechblase ruhig an ihrer Figur. Sie sucht sich einmal einen Platz und behält ihn; läuft kurz jemand darunter durch, bleibt sie stehen.
@@ -206,5 +211,6 @@ export function perch(s: Space, o: Spot, p: Perch, b: Body, w: number, h: number
     const at = { x: ax, y: ay + b.h, w: b.w, h: b.h }; let side = p.side < 0 ? -1 : besideBody(s, o, at, w + 24, h + 16, p.side); if (side >= 0) o.y -= 8; /* mit Luft ringsum, damit sie nicht gleich wieder weichen muss */ else side = besideBody(s, o, at, w, h, p.side);
     if (side >= 0) { p.side = side; p.tx = o.x - ax; p.ty = o.y - ay; p.worn = slip = 0; edge = p.ty; if (p.seen <= 0) { p.x = p.tx; p.y = p.ty; } } else if (hit === 1) p.worn = 0; /* nirgends besser */ else p.side = -1;
   }
-  const k = 1 - Math.exp(-dt * (slip ? 14 : 7)); p.x += (p.tx - p.x) * k; if (slip && (p.y - edge) * slip < 0) p.y = edge; p.y += ((slip ? edge + slip : p.ty) - p.y) * k; p.seen = between(p.seen + (p.side >= 0 && !(hit === 2 && p.worn > 0.35) ? dt : -dt) * 8, 0, 1); put(p.x, p.y); return p.side >= 0;
+  const k = 1 - Math.exp(-dt * (slip ? 14 : 7)); p.x += (p.tx - p.x) * k; if (slip && (p.y - edge) * slip < 0) p.y = edge; p.y += ((slip ? edge + slip : p.ty) - p.y) * k; p.seen = between(p.seen + (p.side >= 0 && !(hit === 2 && p.worn > 0.35) ? dt : -dt) * 8, 0, 1); put(p.x, p.y);
+  const m = s.own, over = !!m && Math.abs(o.x - m.x) < (w + m.w) / 2 - 4 && o.y > m.y - m.h + 4 && o.y - h < m.y - 4; p.thin += ((over ? 0.28 : 1) - p.thin) * (1 - Math.exp(-dt * 12)); return p.side >= 0;
 }
