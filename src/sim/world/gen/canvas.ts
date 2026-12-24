@@ -34,6 +34,7 @@ export const COLLIDE: Partial<Record<PropKind, number>> = {
   ice_spire: 0.6, snow_drift: 0.8, sledge: 1.1, frozen_traveler: 0.45, frozen_fountain: 2.2, firewood: 0.8, child_bed: 0.9,
   millstone: 1.3, gearwork: 1, flour_sacks: 0.9, pelt_rack: 0.9, hearth: 1.2, archive_shelf: 0.8, lectern: 0.5, book_pile: 0.7, bell_frame: 1.6, bell_rope: 0.6, bath_stove: 1.1, pipes: 0.8, bath_tub: 0.95,
   boat_wreck: 1.4, net_rack: 0.9, mooring: 0.4, chain_link: 1, drop_hammer: 1.5, cold_forge: 1.3, charcoal_kiln: 1.7, bellows: 0.8,
+  cellar_door: 1.7, prop_beam: 0.9, bunk: 0.95, candle_wall: 0.8, chalk_wall: 0.9, dug_earth: 0.8,
   b_smithy: 3.4, b_archive: 3.6, b_sanctuary: 3.6, b_market: 3, b_portal: 2.2,
 };
 
@@ -47,6 +48,7 @@ const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
   crystal_blue: { y: 1, color: '#58b8ff', intensity: 10, range: 8, flicker: 0.05 }, crystal_violet: { y: 1, color: '#b06bff', intensity: 10, range: 8, flicker: 0.05 },
   eclipse_shard: { y: 1.4, color: '#c04bff', intensity: 13, range: 9, flicker: 0.12 }, rift: { y: 1.4, color: '#a53cff', intensity: 16, range: 10, flicker: 0.25 },
   lava_vent: { y: 0.6, color: '#ff5a1e', intensity: 14, range: 9, flicker: 0.25 }, forge_ruin: { y: 1.4, color: '#ff6a22', intensity: 20, range: 12, flicker: 0.25 },
+  candle_wall: { y: 1.3, color: '#ffbf70', intensity: 9, range: 7, flicker: 0.2 },
   ice_spire: { y: 1.2, color: '#8fd8ff', intensity: 8, range: 7, flicker: 0.04 }, frozen_fountain: { y: 1.6, color: '#8fd8ff', intensity: 14, range: 11, flicker: 0.04 },
 };
 
@@ -57,6 +59,7 @@ const LOW: Partial<Record<PropKind, PropKind | null>> = {
   tree_dead: 'stump', tree_pine: 'bush', tree_twisted: 'roots', tree_giant: 'roots', charred_tree: 'log', pillar: 'pillar_broken', statue: 'statue_broken', statue_giant: 'rubble', obelisk: 'rune_stone', monolith: 'rune_stone',
   house_ruin: 'rubble', tower_ruin: 'rubble', gatehouse: 'rubble', forge_ruin: 'obsidian', chain_pillar: 'rubble', giant_ribs: 'bones', bookshelf: 'crate', banner: null, banner_torn: null, arch: null, arch_broken: 'rubble',
   ice_spire: 'snow_drift', frozen_fountain: 'snow_drift', child_bed: 'crate',
+  cellar_door: 'rubble', bunk: 'crate', candle_wall: 'candles', chalk_wall: 'rubble', prop_beam: 'rubble',
   gearwork: 'flour_sacks', pelt_rack: 'crate', hearth: 'firewood', archive_shelf: 'book_pile', bell_frame: 'crate', bell_rope: null, bath_stove: 'bath_tub', pipes: 'bath_tub', net_rack: 'mooring', drop_hammer: 'crate', cold_forge: 'crate', charcoal_kiln: 'firewood',
 };
 

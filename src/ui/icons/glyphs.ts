@@ -85,7 +85,11 @@ export const GLYPHS: Record<string, string> = {
   emberglass: p('M24 3l13 15-5 27H16l-5-27ZM24 13c1 6 6 9 6 15a6 6 0 0 1-12 0c0-4 3-6 3-10 2 1 2.500 2 2.500 4 1-2 1-5 .500-9Z'),
   voidcore: p(o(24, 24, 11) + o(24, 24, 6)) + l('M24 4a20 20 0 0 1 20 20M24 44A20 20 0 0 1 4 24', 3) + s(o(39, 9, 3) + o(9, 39, 3)),
   wintersilver: l('M24 43V5M24 15l-6-6M24 15l6-6M24 25 12 15M24 25l12-10M24 35 11 25M24 35l13-10', 2.8) + p('M24 1l3.500 5L24 11l-3.500-5Z') + s('M5 44l5-9 6 3 3 6ZM43 44l-5-9-6 3-3 6Z'),
+  /** gesprungene Glocke */
+  bellbrass: p('M21 3h6v5c7 2 10 8 10 15v8l5 7H28l3-7-5-6 4-7-5-8-1 8 3 7-4 6 3 7H6l5-7v-8c0-7 3-13 10-15Z') + s(o(24, 42, 4)),
   // ---- Status
+  /** Man wird gehört: Ohr, davor Schallbögen */
+  loud: p('M16 6c9 0 15 6 15 14 0 7-5 9-7 13-2 5-4 9-9 9-6 0-9-4-9-9h5c0 3 1 5 4 5 4 0 4-4 6-8 2-3 6-5 6-10 0-6-4-10-11-10-6 0-9 4-9 10H2C2 11 8 6 16 6ZM16 14c4 0 6 3 6 6 0 4-3 5-5 8l-4-3c2-2 5-3 5-5 0-1-1-2-2-2-2 0-3 1-3 3H9c0-4 3-7 7-7Z') + ls('M36 14c3 5 3 11 0 16M41 9c5 8 5 18 0 26', 3),
   /** Kälte: Eiszapfen unter einer Kante, darunter ein Stern */
   cold: p('M4 5h40v7l-3 13-4-11-4 21-4.500-19L25 27l-3.500-11-4.500 23-5-23-3 13-5-17Z') + at(24.5, 26, 0.42, spin(6, l('M24 24V6M18 12l6 6 6-6', 4))),
   /** aufgewärmt: brennende Feuerschale */

@@ -61,6 +61,19 @@ add('r_wintersilver_x', 1, (k) => {
   k.sparks(3, 0, 0.9, 0, { r: 0.5, h: 0.9, c: '#dff3ff', slow: true });
 });
 
+// ---- Glockenmessing: zerschlagene alte Glocke, halb in der Erde
+const BRASS: Paint = { c: '#e0b050', lo: '#6a4a20', surf: SURF.metal, vivid: true, gloss: 0.85, vary: 0.12, edge: 1, move: { kind: 'shine', a: 0.6, d: 0.55, ph: (x, y, z) => y * 0.5 + (x + z) * 0.25 } };
+add('r_bellbrass', 1, (k) => {
+  const soil = k.rock({ c: '#7e5c44', lo: '#3c2820', topAmt: 0 }); for (let i = 0; i < 8; i++) { const s = 0.27 * k.rnd(0.8, 1.2); k.add(rock(s * 1.2, s * 0.8, s, i + 41, 1).move(...pol(i * 0.785 + k.rnd(-0.15, 0.15), 0.62 * k.rnd(0.9, 1.12), 0.02)), i % 3 ? soil : k.rock({ topAmt: 0 })); } k.add(rock(0.6, 0.26, 0.54, 4, 1).move(0, 0.02, 0), soil);
+  k.add(tube([[0.42, 0.1, 0.3], [0.5, 0.34, 0.34], [0.46, 0.5, 0.2]], [0.035, 0.03, 0.028], 5), k.metal({ c: '#6e6660' })); // Klöppelhaken
+});
+add('r_bellbrass_x', 1, (k) => {
+  const wall = (x: number, y: number, z: number): V3 => { const c = Math.cos(0.62), s = Math.sin(0.62); return [x * c - y * s - 0.04, x * s + y * c + 0.44, z]; }; // die Glocke liegt schräg, ein Stück ist herausgebrochen
+  for (const [r0, o] of [[1, 0], [0.9, 1]] as const) { const p = new Part(), prof: [number, number][] = [[0.46, -0.36], [0.44, -0.24], [0.34, -0.02], [0.29, 0.22], [0.2, 0.4], [0.04, 0.46]], n = 12; for (const [r, y] of prof) for (let i = 0; i <= n; i++) { const a = 0.55 + (i / n) * 5.2, j = y < -0.2 ? 0.05 * Math.abs(Math.sin(i * 2.7)) : 0; p.vert(...wall(Math.sin(a) * r * r0, y + j, Math.cos(a) * r * r0)); } for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; o ? p.quad(a, a + n + 1, a + n + 2, a + 1) : p.quad(a, a + 1, a + n + 2, a + n + 1); } k.add(p.autoUV(), o ? { ...BRASS, c: '#8a6430', lo: '#3c2814' } : BRASS); }
+  for (let i = 0; i < 4; i++) k.add(plate([[-0.12, -0.1], [0.13, -0.07], [0.09, 0.14], [-0.06, 0.12]], 0.045, 0.012).rotX(-1.1 + i * 0.3).rotY(i * 1.7).move(...pol(i * 1.5 + 0.3, 0.42, 0.2)), BRASS);
+  k.sparks(2, 0, 0.8, 0, { r: 0.45, h: 0.7, c: '#ffe0a0', slow: true });
+});
+
 // ---- Zerbrechliches: ganz / zerschlagen
 const URN: [number, number][] = [[0.17, 0], [0.2, 0.05], [0.33, 0.28], [0.36, 0.46], [0.28, 0.64], [0.15, 0.74], [0.15, 0.82], [0.22, 0.88], [0.19, 0.89], [0.12, 0.82]];
 add('i_break', 3, (k, v) => {

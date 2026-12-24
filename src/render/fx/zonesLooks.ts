@@ -12,7 +12,10 @@ export type FrostForm = 'icicle' | 'spires' | 'thread' | 'floe' | 'slide' | 'dum
 export type DoorForm = 'floor' | 'turn' | 'stone' | 'plank' | 'trap' | 'shut' | 'landing' | 'wax' | 'snuff' | 'soot' | 'peal' | 'weight' | 'flood' | 'slick' | 'plinth' | 'wavelet' | 'hole' | 'sunk' | 'net' | 'hammer' | /** kleiner Hammer eines Fundstücks */ 'tap' | 'links' | 'fume' | 'trail' | 'coals' | 'lamp';
 /** Jagd: Hauptleute und Soldaten, siehe zonesHunts.ts */
 export type HuntForm = 'march' | 'dressing' | 'stakes' | 'paws' | 'sun' | 'lash' | 'pennant' | 'vault' | 'cobble' | 'count' | 'wave' | 'roll' | 'tread' | 'wet' | 'bow' | 'ether' | 'glow' | 'barrel' | 'cracker' | 'fuse' | 'charge' | 'chain' | 'peg' | 'whip' | 'rust' | 'gabion' | 'line' | 'rack' | 'crank' | 'caltrops' | 'shade' | 'shards' | 'cane' | 'ambush' | 'fur' | 'belly' | 'snow' | 'stores';
+/** Unterstadt, siehe zonesUnder.ts */
+export type UnderForm = 'soil' | 'rock' | 'latch' | 'gavel' | 'crowd';
 export interface ZoneLook {
+  under?: UnderForm;
   hunt?: HuntForm;
   door?: DoorForm; /** ohne Bodenbild: Der Körper zeigt schon alles */ hide?: boolean; /** ganzer Raum: Ankündigung nur als Schraffur, damit Boden und rettende Kreise lesbar bleiben */ wide?: boolean; /** gehört Gegnern, tut aber nicht weh: keine Ankündigung in Rot */ still?: boolean;
   frost?: FrostForm; /** keine Gefahr: ohne roten Saum, auch wenn sie Gegnern gehört */ calm?: boolean;
@@ -48,6 +51,8 @@ const NAMED: Record<string, ZoneLook> = {
   // Frostkrone
   icicle: { ...ICY, frost: 'icicle', light: 7 }, ice_spikes: { ...ICY, frost: 'spires' }, frost_thread: { ...ICY, frost: 'thread', light: 5 }, ice_crack: { ...ICY, frost: 'floe' }, roof_slide: { ...DRIFT, frost: 'slide' }, snow_load: { ...DRIFT, frost: 'dump' }, snow_heap: { ...DRIFT, frost: 'heap', calm: true, fade: 1 }, snow_mound: { ...DRIFT, frost: 'mound', calm: true, fade: 0.35 },
   sledge_run: { ...DRIFT, frost: 'sledge' }, lantern_ring: { ...FIRE, up: undefined, light: 26, frost: 'blaze' }, linn_lantern: { ground: 'hearth', pal: 'gold', calm: true, light: 15, fade: 0.7, frost: 'lantern' },
+  // Unterstadt
+  sound_ring: { ground: 'wave', pal: 'gold', door: 'peal' }, earth_mound: { ground: 'quake', pal: 'physical', under: 'soil', hide: true, calm: true, still: true, fade: 0.35 }, rockfall: { ground: 'quake', pal: 'physical', under: 'rock' }, lock_snap: { ground: 'quake', pal: 'gold', under: 'latch' }, gavel_fall: { ground: 'quake', pal: 'physical', under: 'gavel' }, crowd_run: { ground: 'quake', pal: 'physical', under: 'crowd', fade: 0.7 },
   // Orte hinter vereisten Türen
   mill_floor: { ground: 'plain', pal: 'dust', door: 'floor', hide: true, calm: true, fade: 0.05 }, mill_turn: { ground: 'turn', pal: 'gold', door: 'turn', calm: true, fade: 0.3 }, millstone_drop: { ...QUAKE, quiet: true, solid: undefined }, millstone: { ground: 'plain', pal: 'dust', door: 'stone', hide: true, fade: 0.02 }, millstone_path: { ground: 'plain', pal: 'physical', quiet: true, hide: true, fade: 0.02 }, plank_burst: { ground: 'quake', pal: 'physical', door: 'plank' },
   trap: { ground: 'snare', pal: 'physical', door: 'trap' }, trap_shut: { ground: 'plain', pal: 'physical', door: 'shut', hide: true, calm: true, fade: 0.4 }, pounce_landing: { ground: 'quake', pal: 'physical', door: 'landing' },
