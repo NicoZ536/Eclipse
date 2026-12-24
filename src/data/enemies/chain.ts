@@ -20,7 +20,7 @@ reg(Abilities,
   foe('mender_weld', 'Panzerblech anschweißen', 8, 0.9, 7, { anim: 'castUp', element: 'fire', telegraph: null, move: 0, recover: 0.6, tags: ['buff'], onActive: ({ w, a, target }) => { if (!w.isAlive(target) || target.team !== a.team) return; beam(w, 'weld_beam', a, target, 'fire'); addShield(w, target, target.stats.maxHp * (target.elite.length || target.boss ? 0.08 : 0.25)); } }),
   foe('mender_wrench', 'Schraubenschlüssel', 1.9, 0.5, 2.2, { anim: 'sweep', recover: 0.5, hits: [cone(2.3, 1.7, 0.9, { knockback: 1.4 })] }),
   // Kniet am Bolzen. Jeder kräftige Treffer bringt ihn davon ab (sim/ai/chain).
-  foe('mender_fix', 'Bolzen festdrehen', 2.6, 0.4, 3, { anim: 'channel', aim: 'point', telegraph: null, move: 0, active: FIX, recover: 0.4, tags: ['fix'],
+  foe('mender_fix', 'Bolzen festdrehen', 2.6, 0.5, 3, { anim: 'channel', aim: 'point', telegraph: null, move: 0, active: FIX, recover: 0.4, tags: ['fix'],
     onActive: ({ w, a }) => { a.mem.fixHp = a.hp + a.shield; const b = w.state.interactables.find((i) => i.id === a.mem.bolt); if (b) b.data.fixing = true; },
     onTick: ({ w, a }) => { if (a.action && a.hp + a.shield < a.mem.fixHp - a.stats.maxHp * 0.06) { a.action.phase = 'recover'; a.action.t = a.action.windup + a.action.active; a.mem.fixHp = -1; } if (w.state.tick % 24 === 0) w.emit({ type: 'fx', fx: 'fix_spark', x: a.x + Math.sin(a.facing) * 0.9, z: a.z + Math.cos(a.facing) * 0.9, r: 0.6, element: 'fire' }); },
     onEnd: ({ w, a }) => { const b = w.state.interactables.find((i) => i.id === a.mem.bolt); if (b) { delete b.data.fixing; if (b.state === 2 && a.mem.fixHp > 0 && !a.dead) setBolt(w, b, false); } a.mem.bolt = 0; } }),

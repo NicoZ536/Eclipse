@@ -54,7 +54,7 @@ export function updateDirector(w: World, dt: number) {
   if (s.run.phase === 'hub') { updateHub(w, dt); updateScenes(w, dt); return; }
   for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
   if (w.map.scene === 'prolog') { if (s.run.phase === 'active') { keepRunEffects(w); updateProlog(w, dt); updateRescue(w, dt); } s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0); updateOrders(w, dt); updateMood(w, dt); return; } // die erste Mission führt sich selbst
-  if (s.run.phase === 'active') { keepRunEffects(w); if (isCold(w)) updateCold(w, dt); if (isClimb(w)) updateClimb(w, dt); else triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateHunts(w, dt); updateRescue(w, dt); updateBoss(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
+  if (s.run.phase === 'active') { keepRunEffects(w); if (isCold(w)) updateCold(w, dt); if (w.mem.climb) updateClimb(w, dt); else triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateHunts(w, dt); updateRescue(w, dt); updateBoss(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
   s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0);
   updateOrders(w, dt); updateMood(w, dt); updateScenes(w, dt);
 }
@@ -174,7 +174,7 @@ function guide(w: World, aim: MapRoom[]): Actor | undefined {
   const here = w.players.filter((p) => w.isAlive(p) && !p.mem.absent); if (!here.length) return leadPlayer(w, aim); const far = (p: Actor) => Math.min(Infinity, ...aim.map((r) => dist2(p.x, p.z, r.x, r.z))); return here.reduce((b, p) => (far(p) < far(b) ? p : b));
 }
 function updateObjective(w: World) {
-  if (isClimb(w)) { if (w.state.run.phase === 'active') climbObjective(w); return; }
+  if (w.mem.climb) { if (w.state.run.phase === 'active') climbObjective(w); return; }
   const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active' || doorObjective(w)) return; const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = keys.filter((r) => !run.cleared.includes(r.id));
   const quest = run.quest && run.quest.kind !== 'boss' ? questAim(w) : null;
   const aim = quest ? w.map.rooms.filter((r) => quest.rooms?.includes(r.id)) : w.mem.bossDown || run.bossId ? [] : open.length ? open : boss ? [boss] : [];

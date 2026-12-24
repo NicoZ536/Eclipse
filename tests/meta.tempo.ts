@@ -72,7 +72,7 @@ export function tempo(o: TempoOpts): Career {
   for (let n = 1; n <= o.runs && !o.until?.(out); n++) {
     const beatenOn = (r: RegionId) => DIFFICULTY_IDS.indexOf(p.story.bosses[Regions.get(r).boss!] ?? ('' as DifficultyId));
     // Zielwahl: das nächste unbezwungene Gebiet, sobald es vertretbar scheint; die Geschichte zuerst, dann die Grade
-    const open = DIFFICULTY_IDS.flatMap((d) => EXPEDITION_REGIONS.filter((r) => A.canEnter(p, r, d)).map((r) => ({ r: r as Exclude<RegionId, 'hub'>, d, w: odds(p, c, r, d, o.skill), fresh: beatenOn(r) < DIFFICULTY_IDS.indexOf(d) })));
+    const open = DIFFICULTY_IDS.flatMap((d) => EXPEDITION_REGIONS.filter((r) => A.canEnter(p, r, d)).map((r) => ({ r: r as Exclude<RegionId, 'hub'>, d, w: odds(p, c, r, d, o.skill), fresh: /* die Kette hat keinen Boss und ist nie „noch offen“ */ !!Regions.get(r).boss && beatenOn(r) < DIFFICULTY_IDS.indexOf(d) })));
     const story = (x: { d: DifficultyId; fresh: boolean }) => Number(x.d === 'wanderer' && x.fresh), good = open.filter((x) => x.w >= (x.d === 'wanderer' || p.story.bosses.eclipse_heart ? 0.5 : 0.75)).sort((a, b) => story(b) - story(a) || Number(b.fresh) - Number(a.fresh) || (a.fresh ? 1 : -1) * (areaOf(a.r, a.d) - areaOf(b.r, b.d))), go = good[0] ?? open.sort((a, b) => b.w - a.w)[0]!, e = edge(p, c, go.r, go.d), from = c.level;
     let win: boolean, loot: RunPlayerLoot, minutes: number, part: number;
     if (o.real) {

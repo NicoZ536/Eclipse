@@ -58,7 +58,7 @@ const fights: RoomModule[] = [
   platform('Kettenknoten', (x) => { link(x, 0.24, 1); }, (x) => { const s = x.mid(along(x)); s.put('chain_link', 0, 0, 0, { scale: 1.5, tall: true, onLane: true }); s.put('chain_pillar', -1.8, 1.4, 0.4, { onLane: true, tall: true }); s.put('chain_pillar', 1.8, -1.4, 0.4, { onLane: true, tall: true }); place(x, 2.6, spares, watch); rim(x, 12, [null, 'lantern', null]); }, { core: 2.8 }),
   platform('Die Zugwinde', (x) => link(x, 0.3, 0.96), (x) => { place(x, 3, winch, winch, fireplace); rim(x, 14, ['chain_pillar', null, null, 'barrel']); }),
   platform('Windkanzel', (x) => { const r = x.room, a = BACK, p = polar(r, a, r.r * 0.7); link(x, 0.2, 0.86); lay(x, crag(x.c, p, 6, 7.4), G.stone, 0.2); }, (x) => { place(x, 2.6, watch, graves); rim(x, 14, ['banner', null, null, 'banner_torn', null]); }),
-  platform('Wald aus Haken', (x) => link(x, 0.28, 0.98), (x) => { place(x, 2.6, spares); rim(x, 18, ['chain_pillar', null, 'chain_pillar', null, null], 0.95); }),
+  platform('Wald aus Eisen', (x) => link(x, 0.28, 0.98), (x) => { place(x, 2.6, spares); rim(x, 18, ['chain_pillar', null, 'chain_pillar', null, null], 0.95); }),
   platform('Amboss der Lehrlinge', (x) => link(x, 0.24, 0.98), (x) => { place(x, 3, fireplace, press, tools); rim(x, 12, ['barrel', null, null]); }),
   // Wer hier fiel, bekam wenigstens einen Stein.
   platform('Gräber der Gesellen', (x) => { link(x); x.mid().paint(4.4, G.path, 1); }, (x) => { place(x, 2.8, graves, graves, watch); rim(x, 12, ['urn', null, 'candles', null]); }),
@@ -89,7 +89,7 @@ export const skychain: RegionGen = {
     for (let i = 2; i < l.pts.length - 2; i += 2) { const p = l.pts[i]!, q = l.pts[i + 1]!; c.paint(sdBox(p.x, p.z, 2.6, 0.45, Math.atan2(q.x - p.x, q.z - p.z)), p, 4, G.path); }
   },
   start: { name: 'Am Fuß der Kette', shape: hearthplace, dress: (x) => { const s = x.mid(BACK); s.put('campfire', 0, 0, 0, { onLane: true }); s.thing('campfire', 0, 0, { prompt: 'Am Feuer rasten', hold: 1, radius: 1.2, data: { prop: true } }); leftover(x); place(x, 2.6, bunks, spares); rim(x, 10, ['lantern', null, null]); } },
-  camp: { name: 'Rast am großen Haken', shape: hearthplace, dress: (x) => { leftover(x); place(x, 2.6, bunks, tools); rim(x, 10, ['lantern', null, 'crate', null]); } },
+  camp: { name: 'Rast am großen Nagel', shape: hearthplace, dress: (x) => { leftover(x); place(x, 2.6, bunks, tools); rim(x, 10, ['lantern', null, 'crate', null]); } },
   boss: { name: 'Unbenutzt', dress: () => {} }, secret: { name: 'Unbenutzt', dress: () => {} },
   wayside(s, l, i, side) { if (i % 2) return; const c = s.c, q = s.w(side * 3.6, 0); if (c.inside(q.x, q.z) && !c.open(q.x, q.z)) s.put('bridge_rail', side * 3, 0, Math.PI / 2, { inSolid: true }); if (i % 6 === 2 && side > 0) c.light(s.x, s.z, '#ffc45a', 9, 9, 1, 0.06); void l; },
   finish(c, p) {

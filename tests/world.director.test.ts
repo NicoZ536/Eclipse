@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { input, run, setupFor, world } from './helpers';
+import { BOSSED, input, run, setupFor, world } from './helpers';
 import { BTN } from '../src/contracts/sim';
 import type { Actor, Interactable, SimEvent } from '../src/contracts/sim';
 import { EXPEDITION_REGIONS, MINI_BOSS_IDS, type MiniBossId } from '../src/contracts/ids';
@@ -22,7 +22,7 @@ const solve = (w: World, d: SimEvent[]) => { for (const e of d) if (e.type === '
 const settleAll = (w: World, first: SimEvent[] = []) => { let ev = first; const seen: SimEvent[] = []; for (let k = 0; k < 80; k++) { solve(w, ev); ev = [...w.drain(), ...run(w, 0.05)]; seen.push(...ev); if (!ev.some((e) => e.type === 'dialog')) break; } return seen; };
 
 describe('Ablauf eines Laufs', () => {
-  it.each(EXPEDITION_REGIONS)('%s: Siegel -> Bosstor -> Boss -> Truhe und Portal -> Sieg', (region) => {
+  it.each(BOSSED)('%s: Siegel -> Bosstor -> Boss -> Truhe und Portal -> Sieg', (region) => {
     const { w, p } = world({ region, seed: 5 }); p.stats.maxHp = p.hp = 1e9; const veil = () => w.state.gates.filter((g) => g.roomId === room(w, (r) => r.type === 'boss').id); const ev: SimEvent[] = [];
     expect(w.state.run.goal).not.toBeNull(); expect(veil().every((g) => g.closed)).toBe(true);
     for (const key of w.map.rooms.filter((r) => r.tags.includes('key'))) {
@@ -40,7 +40,7 @@ describe('Ablauf eines Laufs', () => {
     hold(w, p, portal, 1.5); if (region === 'citadel') expect(w.state.run.phase).toBe('active'); settleAll(w, [...ev, ...run(w, 7)]);
     if (region === 'citadel') expect(w.mem.story[p.id].has('story_ending_sunrise')).toBe(true); expect(w.state.run.bossDown).toBe(true); if (w.state.run.phase === 'active') hold(w, p, portal, 1.5); expect(w.state.run.phase).toBe('victory');
   });
-  it('führt vom Start Raum für Raum zu jedem Ziel, nie durch Geheimgänge', () => { for (const region of EXPEDITION_REGIONS) for (let seed = 1; seed < 8; seed++) { const { w } = world({ region, seed }); const boss = room(w, (r) => r.type === 'boss'); let at = room(w, (r) => r.type === 'start').id, n = 0; while (at !== boss.id && n++ < 20) { const r = nextRoom(w, at, [boss.id])!; expect(r.type).not.toBe('secret'); expect(w.map.rooms.find((q) => q.id === at)!.links).toContain(r.id); at = r.id; } expect(at).toBe(boss.id); } }, 30000);
+  it('führt vom Start Raum für Raum zu jedem Ziel, nie durch Geheimgänge', () => { for (const region of BOSSED) for (let seed = 1; seed < 8; seed++) { const { w } = world({ region, seed }); const boss = room(w, (r) => r.type === 'boss'); let at = room(w, (r) => r.type === 'start').id, n = 0; while (at !== boss.id && n++ < 20) { const r = nextRoom(w, at, [boss.id])!; expect(r.type).not.toBe('secret'); expect(w.map.rooms.find((q) => q.id === at)!.links).toContain(r.id); at = r.id; } expect(at).toBe(boss.id); } }, 30000);
   it('achtet abgeschaltete Räume (Tests anderer Pakete)', () => { const { w, p } = world({ empty: true }); for (const r of w.map.rooms.filter((q) => q.type === 'combat')) { put(p, r.x, r.z); run(w, 0.1); } expect(w.state.actors.some((a) => a.team === 'foes')).toBe(false); });
   it('vergibt Erfahrung genau einmal, auch wenn Ereignisse liegen bleiben', () => { const { w, p } = world({ empty: true }); const e = w.spawnEnemy('lost', p.x + 4, p.z); w.damage(p, e, { amount: 1e6, flat: true, element: 'physical' }); for (let i = 0; i < 20; i++) w.step(); const xp = w.lootOf(p.id).xp; expect(xp).toBe(Math.round(Enemies.get('lost').xp)); });
 });

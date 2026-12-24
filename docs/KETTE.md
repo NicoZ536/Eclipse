@@ -10,7 +10,7 @@ Schalter: `ON.chain` in `src/data/stages.ts`, bis zur Abnahme aus. Alles gilt al
 4. Brannocs Urgroßvater hat damals aufgehört („So etwas schmiede ich nie wieder“), die beiden sind geblieben.
 5. Habt ihr beide besiegt, schickt Brannoc ihnen das Zeichen der Familie; sie glauben euch, dass die Sonne von allein oben bleibt, und die Kette wächst danach nur noch schwach nach.
 
-**Warum es danach weitergeht:** Der Haken hält, also wächst jede Nacht etwas nach. Wer hinaufsteigt, löst Glieder, damit der nächste Tag lang wird.
+**Warum es danach weitergeht:** Der Nagel am Himmel hält, also wächst jede Nacht etwas nach. Wer hinaufsteigt, löst Glieder, damit der nächste Tag lang wird.
 Arnulf und Frauke stehen auch später noch an ihren Ambossen: Nachts zwingt die Kette sie zur Arbeit, tagsüber sind sie frei. Das sagen sie selbst.
 
 ## Ablauf für den Spieler
@@ -62,6 +62,17 @@ Lohn einmal je Tag für 5 und 10 Glieder. Wer einen Tag auslässt, verliert nich
 | `chain_father` | Arnulf | Boss, Amboss B | schwer: Ringschläge mit Lücke, Kettenkreis, reißt die Kette an sich |
 Dazu Karhaz’ Soldaten und die Verlorenen der Zitadelle. Ab 20 Gliedern arbeiten Vater und Tochter an jedem Amboss zusammen (der andere mit halbem Leben).
 **Regelprobe:** Zieht ein Schmied die Kette an und alle Helden im Raum halten sich fest, reißt es ihn um: 4 s lang 30 % mehr Schaden.
+
+## Fundstücke an den Rastplätzen
+An jedem Rastplatz steht etwas, das die Schmiede dort gelassen haben. Je Karte sind es zwei verschiedene; mit jeder Runde stehen sie wieder bereit (`data/events/chain.ts`).
+| id | Name | Angebot |
+|---|---|---|
+| `chain_book` | Das Wetterbuch | Lichter auf dem Meer (Erfahrung, führt zu E6) oder Arbeitsplan: Aufgaben der nächsten vier Glieder und 1 Trank |
+| `chain_basket` | Der Korb am Seil | Gold gegen 2 Tränke oder 1 Trank gegen einen Segen |
+| `chain_whet` | Der große Schleifstein | Gold gegen +5 % Schaden oder +16 % Rüstung |
+| `chain_stew` | Eintopf für die Schicht | volle Heilung und +5 % Höchstleben oder 1 Trank |
+| `chain_bell` | Die Pausenglocke | 1 Trank: fünf Glieder lang zieht die Kette nur halb so oft, für alle |
+| `chain_winch` | Die Lastwinde | eine Last abstellen oder eine mehr gegen einen Segen für jeden; am festen Tag gesperrt |
 
 ## Steigerung
 Gebietslevel 28 mit Kapiteln, 23 ohne. Je zwei Glieder steigt das Level der Gegner um eins, höchstens um acht; daran hängt auch die Beute. Ab dem zwölften Glied haben Gegner je Glied 7 % mehr Leben und verursachen 4,5 % mehr Schaden. Am Rastplatz liegt eine Truhe, ab 10 Gliedern Stufe 3, ab 20 Stufe 4.

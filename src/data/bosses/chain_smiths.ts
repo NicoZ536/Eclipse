@@ -24,7 +24,7 @@ function lanes(w: World, a: Actor, n: number, turn: number) {
 
 reg(Abilities,
   // ---------------------------------------------------------------- Frauke
-  heavy('wk_swing', 'Hammerschwung', 3, 0.7, 1.8, { anim: 'sweep', turn: 2.8, recover: 0.45, hits: [{ at: 0.04, shape: { k: 'cone', r: 3.6, arc: 2.3 }, damage: 0.95, heavy: true, knockback: 1.6 }] }),
+  heavy('wk_swing', 'Hammerschwung', 3, 0.8, 1.8, { anim: 'sweep', turn: 2.8, recover: 0.45, hits: [{ at: 0.04, shape: { k: 'cone', r: 3.6, arc: 2.3 }, damage: 0.95, heavy: true, knockback: 1.6 }] }),
   heavy('wk_strike', 'Auf den Amboss', 3.4, 0.85, 3, { element: 'fire', turn: 2.2, recover: 0.6, hits: [{ at: 0, shape: { k: 'circle', r: 2.1, offset: 2.1 }, damage: 1.35, heavy: true, knockback: 1, fx: 'anvil_strike' }] }),
   heavy('wk_throw', 'Hämmer werfen', 16, 0.8, 5, { anim: 'throw', turn: 2.6, recover: 0.6, telegraph: { k: 'cone', r: 13, arc: 0.75 }, onActive: ({ w, a, aim }) => fan(w, a, (a.boss?.phase ?? 1) > 1 ? 5 : 3, (a.boss?.phase ?? 1) > 1 ? 0.95 : 0.6, { look: 'smith_hammer', element: 'physical', dir: aim, speed: 15, dmg: 0.95, radius: 0.42, life: 1, heavy: true, knockback: 1.2 }) }),
   heavy('wk_dash', 'Über die Glieder', 10, 0.8, 6, { anim: 'dash', turn: 2.2, active: 0.6, lunge: 9.4, recover: 0.6, telegraph: { k: 'rect', l: 10.6, w: 2.2 }, tags: ['charge', 'heavy'], onTick: chargeTick({ dmg: 1.15, width: 1.2, knockback: 2.2, stunOnWall: 2 }), onEnd: halt }),

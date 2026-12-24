@@ -1,5 +1,6 @@
 import { CAPTAIN_EXTRA } from './hunts';
-import { SMITH_EXTRA } from './chain';
+import { CHAIN_RULE, SMITH_EXTRA } from './chain';
+import { LEG, smithAt } from '../data/chain';
 import { WARDEN_EXTRA } from './winter';
 import './standIns';
 import { midbossCues } from './midbosses';
@@ -53,7 +54,7 @@ const voicesOf = (defId: string): string[] => {
   const f = Enemies.find(defId)?.family as string | undefined, strike = strikeOf(defId), being = BEING[defId]; return [...signsFor(defId), ...(being ? [`fw_${being}`] : []), ...(strike ? [strike] : []), ...(f && FAMILIES.includes(f) && !Enemies.find(defId)?.midboss ? [`en_${f}_hurt`, `en_${f}_death`] : []), ...(OWN[defId] ?? [])];
 };
 /** Gegner eines Gebiets: Zeichen, Material, Wesen beim Ausholen, Schlag, Schmerz und Tod */
-export const foeSounds = (id: RegionId): string[] => [...new Set((Regions.find(id)?.enemies ?? []).flatMap((e) => voicesOf(e.id)))];
+export const foeSounds = (id: RegionId): string[] => [...new Set([...(Regions.find(id)?.enemies ?? []).flatMap((e) => voicesOf(e.id)), ...(id === 'skychain' ? CHAIN_RULE : [])])];
 /** Vor dem Bosstor macht das Gebiet Platz: Angriffe bleiben, Schmerz schweigt, der Tod klingt allgemein. */
 export const fewSounds = (id: RegionId): string[] => foeSounds(id).filter((n) => !/^en_.*_(hurt|death)$/.test(n));
 /** Zwischengegner dieser Lage, auch gefallene, bis sie verklungen sind; ihre Klänge kommen erst, wenn einer aufgestellt ist. */
@@ -69,7 +70,9 @@ export function bossSounds(id: BossId, heroes = 1): string[] {
   return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...bodySounds(id), ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], ...packOf(id, heroes).flatMap(voicesOf), ARENA[id]])];
 }
 /** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt. */
-export const bossAhead = (s: Scene): BossId | null => s.boss?.boss?.id ?? (open(s.g) && !s.g.state.run.bossDown ? Regions.find(s.g.state.spec.regionId)?.boss ?? null : null);
+/** Auf der Kette steht der nächste Schmied fest, sobald nur noch ein Glied davor liegt */
+const smithAhead = (g: GameSession): BossId | null => { const h = g.state.run.climb?.height; return h !== undefined && h % LEG >= LEG - 2 ? smithAt(Math.floor(h / LEG)) : null; };
+export const bossAhead = (s: Scene): BossId | null => s.boss?.boss?.id ?? smithAhead(s.g) ?? (open(s.g) && !s.g.state.run.bossDown ? Regions.find(s.g.state.spec.regionId)?.boss ?? null : null);
 const open = (g: GameSession) => { const keys = g.map?.rooms.filter((r) => r.tags.includes('key')) ?? []; return keys.length > 0 && keys.every((r) => g.state.run.cleared.includes(r.id)); };
 /** Akzente, die mitten in einem Bosskampf kommen können */ const ALWAYS = ['gefallen', 'aufgerichtet', 'aufstieg', 'segen'];
 /** … und im übrigen Lauf */ const RUN = ['geraeumt', 'welle', 'elite', 'hinterhalt'], SEALS = ['siegel', 'letztes_siegel'];

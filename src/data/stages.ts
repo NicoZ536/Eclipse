@@ -10,7 +10,7 @@ type Price = Partial<Record<ResourceId, number>>;
  * Schalter: je Etappe einer, sie bauen aufeinander auf. Aus heißt: Die Etappe kommt im Spiel nicht vor, auch nicht als verschlossener Ort.
  * Alles hier geschieht nach dem Sieg über das Herz der Eclipse, also nach Kapitel 5.
  */
-const ON = { frost: true, doors: true, hunts: true, /** E5; E4 (Wüste) schiebt sich davor, sobald es sie gibt */ chain: true };
+const ON = { frost: true, doors: true, hunts: true, /** E5; E4 (Wüste) schiebt sich davor, sobald es sie gibt */ chain: false };
 export const FROST_READY: boolean = ON.frost;
 export const DOORS_READY: boolean = ON.frost && ON.doors;
 /** Jorid zeichnet die Hauptleute erst, wenn sie aus ihrem Jagdhaus befreit ist */

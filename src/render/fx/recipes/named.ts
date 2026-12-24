@@ -8,7 +8,7 @@ import { bossFx } from './bossesA';
 import { FROST_FX, clods, cracks, drift, floes, glint, powder, splinters } from './frost';
 import { DOOR_FX, MEHL, RUSS, STAUB, cloud, drops, peal, shreds, sparks as ironSparks, stain, surge, HOLZ } from './doors';
 import { HUNT_FX, huntFx } from './hunts';
-import { chainFx } from './chain';
+import { CHAIN_FX, chainFx } from './chain';
 import { ELEM, MATTER, TINT } from '../palette';
 import { SPR, type FxKit } from '../types';
 import { ground, sprinkle } from './casts';
@@ -267,7 +267,7 @@ export function eclipse(st: Stage, x: number, z: number, r: number, p: number) {
 }
 
 /** Hat dieser Effektname ein eigenes Rezept? (Prüfung in Tests) */
-export const hasRecipe = (id: string) => id in NAMED || id in MID_FX || id.startsWith('impact_') || id.startsWith('break_') || (id.startsWith('syn_') && id.slice(4) in SYNERGY);
+export const hasRecipe = (id: string) => id in NAMED || id in CHAIN_FX || id in MID_FX || id.startsWith('impact_') || id.startsWith('break_') || (id.startsWith('syn_') && id.slice(4) in SYNERGY);
 export function onFx(st: Stage, e: FxEv) {
   const c = ELEM[e.element] ?? ELEM.arcane, id = e.fx; if (bossFx(st, e) || huntFx(st, e) || chainFx(st, e)) return; if (id.startsWith('impact_')) return impact(st, e, id.slice(7)); const own = NAMED[id] ?? MID_FX[id]; if (own) return own(st, e, c);
   if (id.startsWith('syn_')) { const syn = SYNERGY[id.slice(4)]; if (syn) return syn(st, e.x, e.z, e.r); }

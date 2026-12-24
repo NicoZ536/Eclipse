@@ -8,12 +8,12 @@ const CHAIN: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
     talks: [
       talk('talk_veyra_chain', { needs: [B.heart, 'talk_veyra_after_heart'], until: both, later: 'talk_veyra_after_heart' }, {
         a: { tone: 'think', text: 'Habt ihr heute Nacht nach oben gesehen? Die Kette der Sonne ist gerissen, aber jede Nacht wächst sie wieder ein Stück nach.', options: [['Warum wächst sie nach?', 'hook']] },
-        hook: { tone: 'neutral', text: 'Weil ihr oberes Ende noch am Himmel hängt, an einem großen Haken. Und weil dort oben jemand sitzt und flickt. Ich höre nachts die Hämmer.', options: [['Was können wir tun?', 'climb']] },
+        hook: { tone: 'neutral', text: 'Weil ihr oberes Ende noch am Himmel hängt, an einem großen Nagel. Und weil dort oben jemand sitzt und flickt. Ich höre nachts die Hämmer.', options: [['Was können wir tun?', 'climb']] },
         climb: { tone: 'happy', text: 'Hinaufsteigen und Glieder lösen! Jedes gelöste Glied macht den nächsten Tag ein bisschen länger. Wählt am Portal „Die Kette hinauf“. An jedem Rastplatz könnt ihr wieder heimkehren.', options: [['Dann steigen wir hinauf.']] },
       }),
       talk('talk_veyra_chain_after', { needs: both }, {
         a: { tone: 'happy', text: 'Letzte Nacht habe ich kaum noch Hämmer gehört! Arnulf und Frauke haben euch also geglaubt, dass die Sonne von allein oben bleibt?', options: [['Ja. Karhaz hat sie angelogen.', 'free']] },
-        free: { tone: 'think', text: 'Dann ist es bald vorbei. Ganz aufhören können die beiden erst, wenn der Haken nachgibt. Bis dahin wächst jede Nacht noch ein kleines Stück.', options: [['Das lösen wir auch noch.', 'sea']] },
+        free: { tone: 'think', text: 'Dann ist es bald vorbei. Ganz aufhören können die beiden erst, wenn der Nagel nachgibt. Bis dahin wächst jede Nacht noch ein kleines Stück.', options: [['Das lösen wir auch noch.', 'sea']] },
         sea: { tone: 'surprised', text: 'Seht euch oben einmal um, wenn es klar ist. Einer von Brannocs Vorfahren hat gerufen, draußen auf dem Meer brennen Lichter. Dort wohnt doch gar keiner!', options: [['Wir halten die Augen offen.']] },
       }),
     ],
@@ -33,7 +33,7 @@ const CHAIN: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
         a: { tone: 'surprised', text: 'Ihr habt mit ihnen gesprochen. Wie waren sie?', options: [['Müde. Sie wollten alle beschützen.', 'sign'], ['Frauke lässt dich grüßen.', 'greet']] },
         greet: { tone: 'happy', text: 'Mich? Sie kennt mich doch gar nicht. Trotzdem schön. Dann habe ich wohl so etwas wie eine Tante.', options: [['Was machst du jetzt?', 'sign']] },
         sign: { tone: 'think', text: 'Ich habe ihnen unser Zeichen hinaufgeschickt, das von der Tür. Und einen Zettel: „Ihr dürft aufhören.“ Heute lag eine Zange vor meiner Schmiede, frisch geschliffen.', options: [['Sie haben dir geantwortet.', 'glad']] },
-        glad: { tone: 'happy', text: 'Sieht so aus. Nachts zwingt sie die Kette noch. Aber tagsüber sitzen sie jetzt oben auf dem Haken und lassen die Beine baumeln. Sagt Reesa.', options: [['Das haben sie sich verdient.']] },
+        glad: { tone: 'happy', text: 'Sieht so aus. Nachts zwingt sie die Kette noch. Aber tagsüber sitzen sie jetzt oben auf dem Nagel und lassen die Beine baumeln. Sagt Reesa.', options: [['Das haben sie sich verdient.']] },
       }),
     ],
     idle: [

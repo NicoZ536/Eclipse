@@ -22,6 +22,7 @@ type Sources = Record<string, string>;
 
 /** Bewusst still, mit Grund. Alles andere muss klingen. */
 export const QUIET: Record<string, string> = Object.fromEntries(([
+  ['Zug der Kette: Rasseln und Ruck klingen als Effekt (chain_rattle, chain_yank); der Ring leuchtet nur', ['Fläche:chain_pull', 'Gegenstand der Welt:hold_ring']],
   ['Trefferbild eines Angriffs; dessen Zeichen klingt im selben Augenblick (KITS)', ['Effekt:arcane_beam', 'Effekt:cursed_chapter', 'Effekt:rune_ring', 'Effekt:soul_wave', 'Effekt:pass_through', 'Effekt:lament_round', 'Effekt:shield_crush']],
   ['gehört zur Ansage des Ultimates (cs_shade_ult, ar_nova_in)', ['Effekt:dance_gather', 'Effekt:eclipse_gather']],
   ['der Schritt klingt beim Wirken (sh_step)', ['Effekt:execution_dash']],

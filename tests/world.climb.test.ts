@@ -41,6 +41,10 @@ describe('Die Kette hinauf: Karte', () => {
       for (const o of rings) { let free = 0, all = 0; for (let z = -HOLD; z <= HOLD; z += 0.5) for (let x = -HOLD; x <= HOLD; x += 0.5) if (Math.hypot(x, z) < HOLD - 0.3) { all++; free += +!mask[Math.floor((o.z + z) * 2) * m.w * 2 + Math.floor((o.x + x) * 2)]!; } expect(free / all, `${n} Ring in ${r.name}`).toBeGreaterThan(0.5); }
     }
   }));
+  it('Tore machen jeden Platz dicht, und jeder Platz hat welche', () => each((m, n) => {
+    for (const r of m.rooms) { const g = m.gates.filter((q) => q.roomId === r.id); if (kindAt(r.id) === 'rest') continue; expect(r.tags, `${n} ${r.name}`).not.toContain('leaky'); expect(g.length, `${n} ${r.name}`).toBe(2); const seen = flood(walkMask(m, 0.3, g), m.w, r.x, r.z); for (const o of m.rooms) if (o.id !== r.id) expect(reached(seen, m.w, o.x, o.z, 1.5), `${n} ${r.name} -> ${o.name}`).toBe(false); }
+  }));
+  it('hat am Start Platz, Licht und nicht zu viele Requisiten', () => each((m, n) => { const mask = walkMask(m, 0.5); let free = 0; for (let k = 0; k < 24; k++) free += +!mask[Math.floor((m.spawn.z + Math.cos(k / 3.82) * 3.4) * 2) * m.w * 2 + Math.floor((m.spawn.x + Math.sin(k / 3.82) * 3.4) * 2)]!; expect(free, n).toBe(24); expect(m.rooms.every((r) => r.name.length > 3)).toBe(true); expect(new Set(m.rooms.map((r) => r.name)).size, n).toBe(m.rooms.length); expect(m.lights.length, n).toBeGreaterThan(20); expect(m.props.length, n).toBeGreaterThan(150); expect(m.props.length, n).toBeLessThan(1400); }));
   it('ist deterministisch', () => { for (const s of [1, 5, 77]) expect(pack(generateLevel(spec('skychain', s)))).toBe(pack(generateLevel(spec('skychain', s)))); });
 });
 
