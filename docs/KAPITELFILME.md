@@ -7,7 +7,7 @@ Boss besiegt → Ergebnis → „Zurück ans Feuer“ → Film → Zuflucht. Der
 
 - **Wann:** nach dem Auftrag, der ein Kapitel abschließt (`quest.step === 'boss'`, erfüllt). Diesen Auftrag gibt es je Kapitel nur einmal, darum braucht es keinen eigenen Merker. Freie Expeditionen und spätere Siege zeigen nichts.
 - **Schalter:** nur mit Kapiteln (`CHAPTERS_LIVE`, `?debug&kapitel`).
-- **Koop:** Film und Darsteller ergeben sich aus dem gemeinsamen Lauf (`src/app/chapterFilm.ts`), darum sehen alle dasselbe, auch wer das Kapitel schon kannte. Jeder kann für sich überspringen. Bricht die Gruppe wieder auf oder verschwindet der Raum, endet der Film sofort.
+- **Koop:** Film und Darsteller ergeben sich aus dem gemeinsamen Lauf (`src/app/chapterFilm.ts`), darum sehen alle dasselbe, auch wer das Kapitel schon kannte. Jeder kann für sich überspringen. Bricht die Gruppe währenddessen wieder auf, endet der Film sofort. Wer den Boss mit einem Freund besiegt, bevor er selbst so weit war, hat das Kapitel damit abgeschlossen; Gespräche über Aufträge, die er nicht gespielt hat, bleiben aus.
 - **Ton:** Reesa erzählt selbst, mit derselben Stimme wie im Anfangsfilm (Ich-Form, zu den Helden „ihr“), dazu vorhandene Musik und Geräusche, die ihr weichen. Untertitel folgen der Einstellung. Ist die Stimme nicht zu hören (stumm, Lautstärke null, Ton vom Browser gesperrt, Aufnahme nicht geladen), stehen sie immer da; das gilt für alle Filme.
 - **Laden:** Die Aufnahmen eines Films kommen erst, wenn er ansteht, also nach dem Sieg über den Boss hinter dem Ergebnis: je Kapitelende rund 100 kB, für den Schlussfilm 258 kB.
 - **Was Reesa weiß:** Dass Karhaz lebt, erzählt ihr die Gruppe erst nach dem Film im Hof. In `k_sanctum` befürchtet sie es darum nur.
@@ -37,4 +37,4 @@ Aufbau immer gleich: Reesa gibt den Splitter ins Feuer · die Splitter finden si
 ## Dateien und Prüfen
 `src/film/chapters.ts` (Drehbuch) · `public/audio/film/k_*.mp3` (Stimme; Wortlaut mit Regie in `tools/audio/film.json`) · `src/film/shotsChapters.ts` (Kamera) · `src/render/film/sets/court.ts` (Hof) · Ergänzungen in `hill.ts`, `field.ts`, `heaven.ts` · `src/app/chapterFilm.ts` (wann, wer) · `tests/film.chapters.test.ts`
 
-Standbilder: `node e2e/film.mjs ziel.png --film k_woods --t 3,8,12,20` · Abspielen: `?debug&film=k_woods` · Bilder: `docs/befunde/kapitelfilm-*.jpg`
+Standbilder: `node e2e/film.mjs ziel.png --film k_woods --t 3,8,12,20` · Abspielen: `?debug&film=k_woods` · Zu zweit, mit verschiedenem Kapitelstand: `node e2e/kapitelende.mjs` · Bilder: `docs/befunde/kapitelfilm-*.jpg`

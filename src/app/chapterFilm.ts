@@ -1,4 +1,4 @@
-/** Welcher Film nach einem Lauf folgt und wer darin vorkommt. Beides steht im gemeinsamen Lauf, darum sehen in einem Raum alle dasselbe. */
+/** Welcher Film nach einem Lauf folgt und wer darin vorkommt. Beides steht im gemeinsamen Lauf, darum sehen in einer Mission alle dasselbe. */
 import type { GameSession } from '../contracts/app';
 import { chapterFilm, type FilmCast, type FilmId } from '../contracts/film';
 import type { ClassId } from '../contracts/ids';
