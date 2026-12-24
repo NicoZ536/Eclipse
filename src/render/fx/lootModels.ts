@@ -7,7 +7,7 @@ import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../geo/Part';
 import { frostFern } from '../props/frost';
 import { prism } from './zonesModels';
 
-export const LOOT = { sword: 0, axe: 1, dagger: 2, staff: 3, book: 4, shield: 5, helm: 6, chest: 7, gauntlet: 8, boot: 9, amulet: 10, ring: 11, gold: 12, essence: 13, shards: 14, moonwood: 15, valtherite: 16, tidepearl: 17, emberglass: 18, voidcore: 19, potion: 20, ember: 21, horn: 22, vials: 23, cloak: 24, ward: 25, lantern: 26, charm: 27, legs: 28, wintersilver: 29, seaamber: 30, dawnamber: 31 } as const;
+export const LOOT = { sword: 0, axe: 1, dagger: 2, staff: 3, book: 4, shield: 5, helm: 6, chest: 7, gauntlet: 8, boot: 9, amulet: 10, ring: 11, gold: 12, essence: 13, shards: 14, moonwood: 15, valtherite: 16, tidepearl: 17, emberglass: 18, voidcore: 19, potion: 20, ember: 21, horn: 22, vials: 23, cloak: 24, ward: 25, lantern: 26, charm: 27, legs: 28, wintersilver: 29, seaamber: 30, dawnamber: 31, bellbrass: 32 } as const;
 export type LootModel = keyof typeof LOOT;
 const WEAPON: Record<WeaponType, LootModel> = { sword_shield: 'sword', hammer: 'axe', greatsword: 'sword', daggers: 'dagger', shortsword: 'sword', shadowblades: 'dagger', staff: 'staff', runefocus: 'amulet', crystal: 'staff', soulstaff: 'staff', totem: 'staff', cursedbook: 'book' };
 /** Nebenhände: je Art ein eigenes Stück am Boden */
@@ -92,5 +92,7 @@ export function lootGeometries(): THREE.BufferGeometry[] {
   mk((g) => { // Morgenbernstein: Harztropfen mit schiefen Schliffflächen, darin steht eine aufgehende Sonne
     const amber: Paint = { c: '#f0a83a', lo: '#8a4c14', vivid: true, vary: 0.2, edge: 1, gloss: 1, glow: 0.35 }; g.add(lathe([[0.004, -0.5], [0.22, -0.4], [0.38, -0.12], [0.4, 0.12], [0.24, 0.42], [0.004, 0.52]], 7, 0.06, false).twist(0.5).scale(1, 1, 0.62), amber); g.add(rock(0.17, 0.2, 0.14, 5, 1, 5).move(0.36, -0.34, 0.04), amber);
     for (const s of [1, -1]) { const sun: [number, number][] = [[-0.17, -0.08], [0.17, -0.08]]; for (let i = 1; i < 7; i++) { const a = (i / 7) * Math.PI; sun.push([Math.cos(a) * 0.17, -0.08 + Math.sin(a) * 0.17]); } g.add(plate(sun, 0.05, 0.01).move(0, 0, s * 0.24), gem); for (let i = 0; i < 5; i++) { const a = 0.35 + i * 0.61; g.add(tube([[Math.cos(a) * 0.21, -0.07 + Math.sin(a) * 0.21, s * 0.24], [Math.cos(a) * 0.31, -0.07 + Math.sin(a) * 0.31, s * 0.2]], [0.022, 0.012], 4), gem); } g.add(box(0.5, 0.03, 0.04, 0.005).move(0, -0.14, s * 0.24), gem); } });
+  mk((g) => { // Glockenmessing: kleine zersprungene Glocke
+    g.add(lathe([[0.36, -0.34], [0.37, -0.28], [0.26, -0.1], [0.21, 0.12], [0.12, 0.27], [0.001, 0.31]], 12), brass); g.add(lathe([[0.375, -0.31], [0.4, -0.27], [0.365, -0.23]], 12, 0, false), brass); g.add(plate([[0, -0.3], [0.05, -0.1], [-0.02, 0.02], [0.03, 0.14], [-0.05, 0.0], [0.0, -0.1], [-0.05, -0.3]], 0.03, 0.004).move(0.02, 0, 0.27), { c: '#3c2814', lo: '#1c120a' }); g.add(ico(0.075, 1).move(0, -0.4, 0), steel); g.add(torus(0.075, 0.022, 10, 5).move(0, 0.37, 0), dark); });
   return out;
 }

@@ -1,4 +1,5 @@
 /** Kolorierte Motive der Beute: vollständig, im Feld, in fester Bauweise und auf 60 Bildpunkten unverwechselbar. Nächste Paare ausgeben: `NEAR=1 npx vitest run tests/ui.wares.test.ts` */
+import { UNDERCITY_READY } from '../src/data/stages';
 import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import { ITEM_BASES } from '../src/data/items';
@@ -10,8 +11,8 @@ import { apart, raster, shapeApart } from './ui.wares.kit';
 const goods = ITEM_BASES.filter((b) => b.look), handmade = goods.filter((b) => b.unique), mythic = MYTHIC_BASES;
 describe('Motive', () => {
   it('jede neue Grundform hat eines, Einzelstücke und Set-Teile eine eigene Handarbeit', () => {
-    expect(goods.length).toBe(623); for (const b of goods) { const s = wareArt(b.id, mythic.has(b.id))!; expect(s, b.id).toMatch(/^<path/); expect(s, b.id).not.toMatch(/NaN|undefined|Infinity|url\(| id=/); }
-    expect(handmade.map((b) => b.id).sort()).toEqual(Object.keys(STUDIES).sort()); for (const [id, s] of Object.entries(STUDIES)) expect((s.under?.().length ?? 0) + (s.over?.().length ?? 0), id).toBeGreaterThan(0);
+    expect(goods.length).toBe(640); for (const b of goods) { const s = wareArt(b.id, mythic.has(b.id))!; expect(s, b.id).toMatch(/^<path/); expect(s, b.id).not.toMatch(/NaN|undefined|Infinity|url\(| id=/); }
+    /* Bilder der Unterstadt liegen bereit, die Stücke gibt es erst mit der Etappe */ expect([...handmade.map((b) => b.id), ...(UNDERCITY_READY ? [] : ['u_felt_soles', 'u_crier_hat', 'u_key_ring'])].sort()).toEqual(Object.keys(STUDIES).sort()); for (const [id, s] of Object.entries(STUDIES)) expect((s.under?.().length ?? 0) + (s.over?.().length ?? 0), id).toBeGreaterThan(0);
     expect(wareArt('w_hammer_1')).toBeUndefined(); expect(wareArt('gibt es nicht')).toBeUndefined();
   });
   it('ergänzen die Zeichnungen des Gepäcks lückenlos: jede Grundform hat genau ein Bild', () => { for (const b of ITEM_BASES) { expect([!!wareSvg(b.id), !!wareArt(b.id)], b.id).toEqual([!b.look, !!b.look]); expect(motif(b.id), b.id).toMatch(/^<svg xmlns/); } });

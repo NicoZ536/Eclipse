@@ -51,7 +51,7 @@ simple('chain_stew', 'Eintopf für die Schicht', 'An den Topf treten', 'Auf dem 
 simple('chain_bell', 'Die Pausenglocke', 'Am Glockenseil stehen', 'Läutet diese Glocke, machen die Leute an den Winden Pause. Die Schmiede arbeiten trotzdem weiter, sie haben seit hundert Jahren keine Pause gemacht.', 'Nicht läuten', 'Die Leute an den Winden machen schon Pause.', ({ w, i }) => [
   { id: 'ring', label: 'Zur Pause läuten', tone: 'good', desc: `Preis: 1 Trank. Dafür für alle: Auf den nächsten ${LULL} Gliedern zieht die Kette nur halb so oft an. An den Ambossen hilft das nicht.`, block: lacks.potion, run: ({ a }) => { a.potions--; if (w.mem.climb) w.mem.climb.lull = (w.state.run.climb?.height ?? 0) + LULL; fx(w, i, 'bolt_loose', 'fire', 6); both(w, i, 'Die Glocke läutet zur Pause. Die Winden stehen still.'); } },
   { id: 'polish', label: 'Die Glocke putzen', tone: 'neutral', desc: `Du allein: ${scaled(w, 40)} Erfahrung. Auf der Glocke steht der Name von Brannocs Urgroßvater.`, run: (c) => { giveXp(w, c.a.id, 40); own(c, 'Auf der Glocke steht: „Gegossen von eurem Bruder. Macht auch mal Pause.“'); } },
-], (s) => { centerpiece(s, 'bell_frame'); s.put('straw_mat', -1.9, 0.4); s.put('straw_mat', 1.9, 0.3, 0.4); }, 2);
+], (s) => { centerpiece(s, 'bell_frame'); s.put('fur_rug', -1.9, 0.4); s.put('fur_rug', 1.9, 0.3, 0.4); }, 2);
 
 // ---------------------------------------------------------------- Die Lastwinde
 const same = ({ w }: Ctx) => (w.state.run.climb?.day ? 'heute tragen alle dieselben Lasten' : null);

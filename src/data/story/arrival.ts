@@ -37,6 +37,11 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
     { tone: 'happy', text: 'Hier im Osten wird es jeden Tag zuerst hell. Aber jemand hat überall Tücher aufgehängt und die Läden zugemacht. Lasst uns alles öffnen!' },
     { needs: [B.steward], tone: 'happy', text: 'Über Nacht hat die Kette Albrecht geweckt, und jetzt hängen wieder überall Tücher. Reißen wir sie noch einmal herunter!' },
   ],
+  undercity: [
+    { tone: 'think', text: 'Hier unten ist es stockdunkel und ganz still. Geht leise! Wer hier lebt, sieht nichts, aber er hört alles.' },
+    { needs: [B.osric], tone: 'neutral', text: 'Die Tür steht offen, und von oben kommt frische Luft herein. Ein paar haben den Ausgang noch nicht gefunden.' },
+    { needs: [B.osric], tone: 'happy', text: 'An der Kellertreppe brennen jetzt Kerzen. Ysolde hat sie aufgestellt, damit jeder den Weg findet.' },
+  ],
   frostcrown: [
     { tone: 'sad', text: 'Auf diesem Pass ist Linn erfroren, die Tochter von Karhaz. Bleibt nah an den Feuerschalen, sonst wird uns eiskalt!' },
     { needs: [B.nurse], tone: 'neutral', text: 'Es hat wieder geschneit. Halvar, der Schneeräumer, ist bestimmt schon bei der Arbeit.' },

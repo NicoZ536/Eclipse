@@ -6,6 +6,7 @@ import { foe } from './abilities';
 import './frostcrown';
 import './chain';
 import './morningland';
+import './undercity';
 import './soldiers';
 import './mistsea';
 

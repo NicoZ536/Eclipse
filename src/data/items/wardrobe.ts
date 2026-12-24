@@ -13,7 +13,7 @@ const KIND: Record<Weight, string> = { heavy: 'Schwere Rüstung', light: 'Leicht
 /** Größe des Platzes, wie beim ersten Bestand */
 const PART: Record<SuitPart, number> = { helm: 1, chest: 1.6, gloves: 0.8, legs: 1.3, boots: 0.8 };
 
-const f = (id: string, weight: Weight, from: Source, look: Pick<Suit, 'crest' | 'shoulder' | 'chest' | 'mark' | 'glove' | 'leg' | 'boot' | 'back' | 'flair'>, mix: Mix, names: Family['names'], o: Partial<Pick<Family, 'favors' | 'pal' | 'tint'>> = {}): Family => ({ id, weight, from, mix, names, ...look, ...o });
+export const family = (id: string, weight: Weight, from: Source, look: Pick<Suit, 'crest' | 'shoulder' | 'chest' | 'mark' | 'glove' | 'leg' | 'boot' | 'back' | 'flair'>, mix: Mix, names: Family['names'], o: Partial<Pick<Family, 'favors' | 'pal' | 'tint'>> = {}): Family => ({ id, weight, from, mix, names, ...look, ...o }), f = family;
 export const FAMILIES: readonly Family[] = [
   // ---------------------------------------------------------------- Verlorene Wälder
   f('bark', 'heavy', 'woods', { crest: 'thornring', shoulder: 'bark', chest: 'plates', mark: 'tree', glove: 'bark', leg: 'tassets', boot: 'roots', flair: 'sprig' }, { maxHp: 0.6, hpRegen: 0.7 }, [['Borkenhelm', 'm'], ['Wurzelharnisch', 'm'], ['Rindenfäuste', 'p'], ['Stammschienen', 'p'], ['Wurzelstiefel', 'p']], { favors: 'guardian' }),

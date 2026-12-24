@@ -33,7 +33,7 @@ export const TWO = { two: 1 } as const, hit = { strike: true, fullBody: true, ga
 /** Waffenrichtungen stehen in den Bewegungen so, wie man sie sieht (−Y = Boden); die Pose rechnet im Brustsystem, darum wird die Beugung herausgedreht */
 export const seen = (keys: Key[]): Key[] => { const bow = { hipR: 0, spine: 0, chest: 0 }; return keys.map((k) => { for (const n of ['hipR', 'spine', 'chest'] as const) if (k[n]) bow[n] = k[n]![0]; const p = bow.hipR + bow.spine + bow.chest, c = Math.cos(p), s = Math.sin(p), t = ([x, y, z]: V3): V3 => [x, y * c + z * s, z * c - y * s]; return { ...k, ...(k.dR ? { dR: t(k.dR) } : {}), ...(k.dL ? { dL: t(k.dL) } : {}) }; }); };
 /** Nachzittern des Leibs nach einem harten Aufprall */
-export const jar = (amp: number, from = 1.06) => (p: Pose, _t: number, u: number) => { if (u < from || u > from + 1) return; const k = amp * Math.exp(-(u - from) * 5); p[C.chest]! += Math.sin(u * 60) * k; p[C.head]! += Math.sin(u * 66 + 1) * k; p[C.R + 1]! += Math.sin(u * 71) * k * 0.6; };
+export const jar = (amp: number, from = 1.06) => (p: Pose, _t: number, u: number) => { if (u < from || u > from + 1) return; const k = amp * Math.exp(-(u - from) * 5) * Math.min(1, (u - from) * 30); /* setzt weich ein, sonst springt der Kopf */ p[C.chest]! += Math.sin(u * 60) * k; p[C.head]! += Math.sin(u * 66 + 1) * k; p[C.R + 1]! += Math.sin(u * 71) * k * 0.6; };
 /** schwerer Atem im Halt */
 export const pant = (p: Pose, t: number, k: number, f = 3.1) => { const b = Math.sin(t * f); p[C.chest]! += 0.07 * b * k; p[C.spine]! += 0.025 * b * k; p[C.head]! += 0.05 * Math.sin(t * f - 0.8) * k; p[C.L + 1]! += 0.03 * b * k; };
 /** Zittern des Leibs zwischen zwei Clipzeiten */

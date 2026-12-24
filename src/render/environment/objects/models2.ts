@@ -67,6 +67,19 @@ const SUNGLASS = gem('#fff0bc', '#f2b64c', '#a8692c', 1.05), sunTube = (k: Kit, 
 add('r_sunglass', 1, (k) => { heap(k, 0, 0, 0.98, 0.3, 0.9, 5, { sides: 14, lee: 0.05 }); for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.3; k.add(rock(0.2 * k.rnd(0.7, 1.2), 0.13, 0.17, i + 31, 1).move(...pol(a, 0.72 * k.rnd(0.9, 1.1), 0.02)), k.rock({ c: '#b39468', topAmt: 0.6 })); } for (let i = 0; i < 6; i++) { const a = i * 1.05; k.add(tube([pol(a, 0.2, 0.27), pol(a + 0.2, 0.46, 0.2), pol(a + 0.1, 0.72, 0.09)], [0.05, 0.035, 0.012], 4, 0.3, i), { c: '#d99a40', lo: '#8a5a2c', vivid: true, noAo: true, glow: 0.3 }); } });
 add('r_sunglass_x', 1, (k) => { sunTube(k, [[0, 0.1, 0], [0.05, 0.55, 0.02], [-0.03, 1.0, 0], [0.04, 1.45, 0.03]], 0.17, 1, 0); sunTube(k, [[0.03, 0.6, 0.02], [0.26, 0.9, 0.06], [0.34, 1.22, 0.02]], 0.11, 2, 1); sunTube(k, [[0, 0.42, 0], [-0.24, 0.66, 0.12], [-0.3, 1.0, 0.16]], 0.12, 3, 1); sunTube(k, [[0.24, 0.1, 0.2], [0.33, 0.42, 0.26], [0.3, 0.74, 0.32]], 0.12, 4, 0); sunTube(k, [[-0.26, 0.1, -0.12], [-0.38, 0.46, -0.16], [-0.34, 0.8, -0.24]], 0.12, 5, 2); sunTube(k, [[0.3, 0.52, 0.27], [0.46, 0.68, 0.36]], 0.07, 6, 2); sunTube(k, [[-0.28, 0.86, 0.14], [-0.42, 1.02, 0.24]], 0.07, 7, 0); for (const [x, y, z, r] of [[0.04, 1.47, 0.03, 0.085], [0.34, 1.24, 0.02, 0.06], [-0.3, 1.02, 0.16, 0.065], [0.3, 0.76, 0.32, 0.07]] as const) k.add(lathe([[r * 0.6, -0.02], [r, 0.03], [r * 0.8, 0.05], [r * 0.5, 0.01]], 7, 0, true).move(x, y, z), k.glow('#ffe9a8', 0.9)); k.sparks(3, 0, 0.9, 0, { r: 0.4, h: 0.9, c: '#ffe2a0', slow: true }); });
 
+// ---- Glockenmessing: zerschlagene alte Glocke, halb in der Erde
+const BRASS: Paint = { c: '#e0b050', lo: '#6a4a20', surf: SURF.metal, vivid: true, gloss: 0.85, vary: 0.12, edge: 1, move: { kind: 'shine', a: 0.6, d: 0.55, ph: (x, y, z) => y * 0.5 + (x + z) * 0.25 } };
+add('r_bellbrass', 1, (k) => {
+  const soil = k.rock({ c: '#7e5c44', lo: '#3c2820', topAmt: 0 }); for (let i = 0; i < 8; i++) { const s = 0.27 * k.rnd(0.8, 1.2); k.add(rock(s * 1.2, s * 0.8, s, i + 41, 1).move(...pol(i * 0.785 + k.rnd(-0.15, 0.15), 0.62 * k.rnd(0.9, 1.12), 0.02)), i % 3 ? soil : k.rock({ topAmt: 0 })); } k.add(rock(0.6, 0.26, 0.54, 4, 1).move(0, 0.02, 0), soil);
+  k.add(tube([[0.42, 0.1, 0.3], [0.5, 0.34, 0.34], [0.46, 0.5, 0.2]], [0.035, 0.03, 0.028], 5), k.metal({ c: '#6e6660' })); // Klöppelhaken
+});
+add('r_bellbrass_x', 1, (k) => {
+  const wall = (x: number, y: number, z: number): V3 => { const c = Math.cos(0.62), s = Math.sin(0.62); return [x * c - y * s - 0.04, x * s + y * c + 0.44, z]; }; // die Glocke liegt schräg, ein Stück ist herausgebrochen
+  for (const [r0, o] of [[1, 0], [0.9, 1]] as const) { const p = new Part(), prof: [number, number][] = [[0.46, -0.36], [0.44, -0.24], [0.34, -0.02], [0.29, 0.22], [0.2, 0.4], [0.04, 0.46]], n = 12; for (const [r, y] of prof) for (let i = 0; i <= n; i++) { const a = 0.55 + (i / n) * 5.2, j = y < -0.2 ? 0.05 * Math.abs(Math.sin(i * 2.7)) : 0; p.vert(...wall(Math.sin(a) * r * r0, y + j, Math.cos(a) * r * r0)); } for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; o ? p.quad(a, a + n + 1, a + n + 2, a + 1) : p.quad(a, a + 1, a + n + 2, a + n + 1); } k.add(p.autoUV(), o ? { ...BRASS, c: '#8a6430', lo: '#3c2814' } : BRASS); }
+  for (let i = 0; i < 4; i++) k.add(plate([[-0.12, -0.1], [0.13, -0.07], [0.09, 0.14], [-0.06, 0.12]], 0.045, 0.012).rotX(-1.1 + i * 0.3).rotY(i * 1.7).move(...pol(i * 1.5 + 0.3, 0.42, 0.2)), BRASS);
+  k.sparks(2, 0, 0.8, 0, { r: 0.45, h: 0.7, c: '#ffe0a0', slow: true });
+});
+
 // ---- Zerbrechliches: ganz / zerschlagen
 const URN: [number, number][] = [[0.17, 0], [0.2, 0.05], [0.33, 0.28], [0.36, 0.46], [0.28, 0.64], [0.15, 0.74], [0.15, 0.82], [0.22, 0.88], [0.19, 0.89], [0.12, 0.82]];
 add('i_break', 3, (k, v) => {

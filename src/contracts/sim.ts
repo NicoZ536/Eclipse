@@ -174,6 +174,8 @@ export type InteractableKind =
   /** Standspiegel: `rot` = Richtung, in die er das Licht wirft; Halten dreht ihn weiter */ | 'stand_mirror'
   /** Zerbrechlicher Windstein (Bossarena): state 0 = heil, 2 = zerbrochen; data.r = Radius, data.hits = Treffer bisher */ | 'wind_stone'
   /** Land im Morgen: Tuch und Fensterladen, state 0 = verdeckt, 1 = offen und hell */ | 'sun_cloth' | 'sun_shutter'
+  /** Glocke der Unterstadt: state 0 = still, 1 = läutet, 2 = klingt aus */ | 'chime'
+  /** Eingang eines Gangs neben dem Rückkehrportal */ | 'tunnel'
   /** Vereiste Tür: state 0 = zugefroren, 1 = aufgetaut, 2 = leer; data.door = Ort, data.exit = Rückweg von innen */ | 'ice_door'
   /** Jagdbrett im Hof · Spur eines Hauptmanns: data.captain, data.k (0, 1), state 2 = gelesen · sein Lager: data.captain, state 2 = verlassen · Fund eines Auftrags: data.rule, data.k */ | 'hunt_board' | 'hunt_track' | 'hunt_camp' | 'hunt_find'
   /** Die Kette hinauf. Haltering: state 1 = die Kette zieht gleich an · Bolzen: state 0 = fest, 2 = gelöst; data.fixing = ein Flickgeselle dreht ihn fest */ | 'hold_ring' | 'chain_bolt'
@@ -229,7 +231,7 @@ export interface SeaMap {
 /** `empty`: Alle Schlafenden dort sind schon gerettet */
 export interface DoorSpec { id: DoorId; empty?: true }
 /** Genügt, um die Karte auf jedem Gerät identisch zu erzeugen. Wird statt der Karte übertragen. */
-export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat. Nur Bild, wie life */ dawn?: true; /** Die Kette hinauf: Kette des Tages, Startwert und Lasten folgen aus dem Datum */ climb?: { day: string }; /** Altes Gebiet am frühen Morgen: Tücher, Gegner aus dem Tal und eine Morgenaufgabe (sim/world/light, early) */ early?: true; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec; /** Vereiste Tür dieser Karte (src/meta/doors.ts). Fehlt sie, entscheidet der Startwert; auf Auftragskarten gibt es ohne sie keine */ door?: DoorSpec; /** nur Zuflucht und nur Bild: Zahl der abgeschlossenen Kapitel (0–5) des Betrachters. Körper und Objekte hängen nie davon ab, jedes Gerät darf seinen eigenen Stand einsetzen */ life?: number }
+export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat. Nur Bild, wie life */ dawn?: true; /** Die Kette hinauf: Kette des Tages, Startwert und Lasten folgen aus dem Datum */ climb?: { day: string }; /** Altes Gebiet am frühen Morgen: Tücher, Gegner aus dem Tal und eine Morgenaufgabe (sim/world/light, early) */ early?: true; /** zweites Gebiet eines Laufs: aus welchem man durch den Gang kam */ tunnel?: { from: RegionId }; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec; /** Vereiste Tür dieser Karte (src/meta/doors.ts). Fehlt sie, entscheidet der Startwert; auf Auftragskarten gibt es ohne sie keine */ door?: DoorSpec; /** nur Zuflucht und nur Bild: Zahl der abgeschlossenen Kapitel (0–5) des Betrachters. Körper und Objekte hängen nie davon ab, jedes Gerät darf seinen eigenen Stand einsetzen */ life?: number }
 
 // ---------------------------------------------------------------- Aufträge
 
@@ -274,6 +276,8 @@ export interface RunState {
   /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean; /** Der Boss fiel für jemanden in der Gruppe zum ersten Mal. Steht im gemeinsamen Lauf, damit alle denselben Film sehen */ firstWin?: boolean;
   /** Land im Morgen: Stand der Sonne 0..1, geöffnete Plätze, zur Ruhe gelegte Verlorene */ sun?: number; opened?: number; rested?: number; /** In diesem Lauf standen einmal alle Tücher und Läden offen, die Arena des Bosses nicht mitgezählt */ bright?: boolean; /** Morgenaufgabe in einem alten Gebiet */ early?: { task: 'rest' | 'open' | 'race'; need: number; done: number; complete: boolean };
   /** Frostkrone: von den Helden entzündete Feuer; ist jemand ganz erfroren (Stufe 5)? */ fires?: number; frozen?: boolean;
+  /** Unterstadt: von den Helden geläutete Glocken; hat Osric jemanden gehört, als er lauschte? */ bells?: number; heard?: boolean;
+  /** Gänge: Es geht gleich in diesem Gebiet weiter · dieser Lauf begann in einem Gang */ onward?: RegionId; through?: boolean;
   /** Vereiste Türen: in diesem Lauf befreite Orte, davon ohne Sturz, und wie oft ein Wärter in seine eigene Regel geriet */ doors?: DoorId[]; doorsClean?: number; tricked?: number;
   /** Jagd dieses Laufs, siehe HuntState */ hunt?: HuntState; /** gelesene Spuren */ tracks?: number; /** Jagd beendet: ein Kettenglied mehr */ hunted?: boolean; /** Aufträge dieses Laufs, je Regel höchstens einer */ jobs?: JobState[];
   /** Strahl des Leuchtturms, siehe BeamState; fehlt, wo keiner steht */ beam?: BeamState;

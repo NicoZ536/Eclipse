@@ -10,7 +10,6 @@ import { MORNING } from '../../data/stages';
 import { bodiesOf, bodyDist } from '../colliders';
 import type { World } from '../World';
 import type { Carry } from './carry';
-import { whole } from './events/keep';
 import { dropResource } from './api';
 import { flood, walkMask } from './gen/validate';
 import { covers } from './light';
@@ -59,12 +58,6 @@ export function updateEarly(w: World) {
   if (t.complete && !was) for (const p of w.players) w.toast(p.id, 'Morgenaufgabe geschafft! Jetzt noch der Boss.', 'good');
   if (run.bossDown) { w.mem.earlyPaid = true; if (t.complete) pay(w, t); }
 }
-/** Umzug der Mission: Die Aufgabe folgt aus dem Startwert, mitgenommen wird ihr Stand. */
-export const earlyCarry: Carry = {
-  id: 'early', run: ['early'], mem: ['early', 'earlyLevel', 'earlyLate'],
-  give: (w) => (w.state.run.early ? { done: w.state.run.early.done } : null),
-  take(w, _a, raw, time) { if (!w.state.spec.early) return; if (!w.mem.early) begin(w); const t = w.state.run.early!; if (t.task === 'race') w.mem.earlyLate = time > RACE; else { t.done = whole(raw.done, t.need); t.complete = t.done >= t.need; } },
-};
 function pay(w: World, _t: Task) { for (const p of w.players) { for (const [res, n] of Object.entries(MORNING.early)) dropResource(w, p.id, res as 'gold', n, p.x, p.z); w.toast(p.id, 'Morgenaufgabe erfüllt', 'epic'); } }
 /** Zeile für die Anzeige */
 export function earlyLine(run: Pick<RunState, 'early' | 'time'>): { text: string; tone: 'open' | 'done' | 'failed' } | null {
@@ -72,3 +65,10 @@ export function earlyLine(run: Pick<RunState, 'early' | 'time'>): { text: string
   const text = t.task === 'rest' ? `Zur Ruhe gelegt: ${t.done} von ${t.need}` : t.task === 'open' ? `Tücher herunter: ${t.done} von ${t.need}` : late ? 'Die Sonne ist schon aufgegangen' : t.complete ? 'Vor der Sonne beim Boss' : `Vor der Sonne beim Boss: ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
   return { text, tone: t.complete ? 'done' : late ? 'failed' : 'open' };
 }
+
+/** Umzug: Die Aufgabe folgt aus dem Startwert, ihr Stand aus dem, was geöffnet und zur Ruhe gelegt wurde (lightCarry kommt davor). */
+export const earlyCarry: Carry = {
+  id: 'early', run: ['early'], mem: ['early', 'earlyLevel', 'earlyLate', 'earlyPaid'],
+  give: (w) => (w.state.run.early ? { done: w.state.run.early.done } : null),
+  take(w, _a, raw) { if (!w.state.spec.early) return; if (!w.mem.early) begin(w); const r = w.state.run, t = r.early!, most = t.task === 'rest' ? r.rested ?? 0 : t.task === 'open' ? r.opened ?? 0 : 0; t.done = Math.min(t.need, most, Number.isInteger(raw.done) && (raw.done as number) > 0 ? (raw.done as number) : 0); t.complete = t.done >= t.need; },
+};

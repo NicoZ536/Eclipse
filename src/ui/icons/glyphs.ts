@@ -95,11 +95,15 @@ export const GLYPHS: Record<string, string> = {
   sunglass: p('M20 4 36 15 40 31 25 45 10 35 8 18ZM20 10 13 19l1 12 10 8 10-10-3-11Z') + p('M23 17l3 6 6 2-6 3-3 6-3-6-6-3 6-2Z') + s('M2 8l6 4-2 2ZM46 8l-6 4 2 2ZM44 42l-5-5 3-1Z'),
   /** Morgenbernstein: geschliffener Stein, darin eine aufgehende Sonne */
   dawnamber: p('M24 2 39 10 45 26 34 45H14L3 26 9 10ZM13 31a11 11 0 0 1 22 0ZM22.600 9h2.800v8h-2.800ZM11.500 16l2-1.800 5.200 5.400-2 1.900ZM36.500 16l-2-1.800-5.200 5.400 2 1.900ZM12 34.500h24v2.400H12Z') + s('M13 31a11 11 0 0 1 22 0Z'),
+  /** gesprungene Glocke */
+  bellbrass: p('M21 3h6v5c7 2 10 8 10 15v8l5 7H28l3-7-5-6 4-7-5-8-1 8 3 7-4 6 3 7H6l5-7v-8c0-7 3-13 10-15Z') + s(o(24, 42, 4)),
   // ---- Status
   /** Hitze: Sonnenscheibe über flimmernder Luft */
   heat: p(o(24, 17, 8)) + l('M24 1v5M8 6l4 4M40 6l-4 4M4 20h6M38 20h6', 3) + l('M7 33c4-4 7-4 11 0s8 4 12 0 7-4 11 0M7 42c4-4 7-4 11 0s8 4 12 0 7-4 11 0', 3.4),
   /** geblendet: Auge, von Strahlen durchkreuzt */
   dazzled: p('M3 27C10 15 38 15 45 27 38 39 10 39 3 27ZM24 19a8 8 0 1 0 .1 0Z') + p('M24 22l1.500 3.500L29 27l-3.500 1.500L24 32l-1.500-3.500L19 27l3.500-1.500Z') + l('M24 3v7M10 7l4 6M38 7l-4 6', 3),
+  /** Man wird gehört: Ohr, davor Schallbögen */
+  loud: p('M16 6c9 0 15 6 15 14 0 7-5 9-7 13-2 5-4 9-9 9-6 0-9-4-9-9h5c0 3 1 5 4 5 4 0 4-4 6-8 2-3 6-5 6-10 0-6-4-10-11-10-6 0-9 4-9 10H2C2 11 8 6 16 6ZM16 14c4 0 6 3 6 6 0 4-3 5-5 8l-4-3c2-2 5-3 5-5 0-1-1-2-2-2-2 0-3 1-3 3H9c0-4 3-7 7-7Z') + ls('M36 14c3 5 3 11 0 16M41 9c5 8 5 18 0 26', 3),
   /** Kälte: Eiszapfen unter einer Kante, darunter ein Stern */
   cold: p('M4 5h40v7l-3 13-4-11-4 21-4.500-19L25 27l-3.500-11-4.500 23-5-23-3 13-5-17Z') + at(24.5, 26, 0.42, spin(6, l('M24 24V6M18 12l6 6 6-6', 4))),
   /** aufgewärmt: brennende Feuerschale */

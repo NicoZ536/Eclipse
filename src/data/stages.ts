@@ -102,6 +102,16 @@ export const CHAIN = {
   } satisfies Record<string, Price>,
 };
 
+/** E7 · Die Unterstadt von Valtheris */
+export const UNDER = {
+  /** Ein Level über dem Nebelmeer */ get level() { return SEA.level + 1; },
+  /** Gegner im zweiten Gebiet eines Gangs: so viele Level über dem ersten */ tunnelStep: 1,
+  goals: {
+    osric: { gold: 1500, essence: 150, shards: 12 }, osricDark: { essence: 600, shards: 50 }, crier: { gold: 700, essence: 70, shards: 5 }, quiet: { gold: 1000, essence: 110 },
+    bells: { gold: 1100, essence: 100 }, lore: { essence: 260, shards: 18 }, events: { gold: 1200, shards: 14 }, tunnel: { gold: 1600, essence: 160, shards: 15 },
+  } satisfies Record<string, Price>,
+};
+
 /** E8 · Das Land im Morgen */
 export const MORNING = {
   /** Der letzte Ort: zwei Level über dem Nebelmeer, dazwischen liegt die Unterstadt */ get level() { return SEA.level + 2; },

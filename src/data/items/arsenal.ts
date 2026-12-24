@@ -14,7 +14,7 @@ import { base, weaponStats, worthOf, type Named } from './make';
 type Look = Omit<ItemLook, 'pal'> & { pal?: PaletteId };
 type Row = [...Named, () => Look];
 /** Stoffe folgen dem Fundort */
-const HOME: Record<string, PaletteId> = { woods: 'woods', hollow_stag: 'woods', valtheris: 'valtheris', fallen_guardian: 'valtheris', sanctum: 'sanctum', drowned_oracle: 'sanctum', ashlands: 'ashlands', ash_tyrant: 'ashlands', citadel: 'citadel', eclipse_heart: 'citadel', smithy: 'forge', smithy2: 'forge', frostcrown: 'frost', frost_nurse: 'frost', doors: 'frost', lightsands: 'sands', light_keeper: 'sands', mistsea: 'sea', fleet_captain: 'sea', morningland: 'morning', house_steward: 'morning' };
+const HOME: Record<string, PaletteId> = { woods: 'woods', hollow_stag: 'woods', valtheris: 'valtheris', fallen_guardian: 'valtheris', sanctum: 'sanctum', drowned_oracle: 'sanctum', ashlands: 'ashlands', ash_tyrant: 'ashlands', citadel: 'citadel', eclipse_heart: 'citadel', smithy: 'forge', smithy2: 'forge', frostcrown: 'frost', frost_nurse: 'frost', doors: 'frost', lightsands: 'sands', light_keeper: 'sands', mistsea: 'sea', fleet_captain: 'sea', morningland: 'morning', house_steward: 'morning', undercity: 'forge', councilman: 'forge' };
 export const homePalette = (from: string): PaletteId => HOME[from] ?? 'road';
 const arm = (classId: ClassId, weapon: WeaponType, kind: string, rows: Row[]): ItemBase[] => rows.map(([id, name, g, from, mix, look]) => base('weapon', kind, [`w_${weapon}_${id}`, name, g, from], weaponStats(mix, worthOf(from)), () => ({ pal: homePalette(from), ...look() }), { classId, weapon }));
 const blades = (o: BladeSpec, side?: Solid[], tint?: Partial<Palette>): Look => ({ main: sword(o), ...(side ? { side } : {}), ...(tint ? { tint } : {}) });
@@ -147,7 +147,7 @@ export const ARSENAL: ItemBase[] = [
   ...arm('guardian', 'hammer', 'Zweihandhammer', [['grainflail', 'Dreschflegel', 'm', 'morningland', { power: 1.12, attackSpeed: 0.5 }, () => ({ main: grainFlail(), squeeze: 0.36 })]]),
   ...arm('guardian', 'greatsword', 'Großschwert', [['warscythe', 'Kriegssense', 'f', 'morningland', { power: 1.06, critChance: 0.4, hpRegen: 0.4 }, () => ({ main: warScythe() })]]),
   ...arm('shade', 'daggers', 'Zwei Dolche', [['clothespegs', 'Klammerdolche', 'p', 'morningland', { power: 0.97, critChance: 0.5, attackSpeed: 0.3 }, () => duo(pegDagger(0.42), pegDagger(0.35))]]),
-  ...arm('shade', 'shortsword', 'Kurzschwert', [['cellarkey', 'Kellerschlüssel', 'm', 'house_steward', { power: 1.06, cdr: 0.6 }, () => ({ main: cellarKey() })]]),
+  ...arm('shade', 'shortsword', 'Kurzschwert', [['cellarkey', 'Speicherschlüssel', 'm', 'house_steward', { power: 1.06, cdr: 0.6 }, () => ({ main: cellarKey() })]]),
   ...arm('shade', 'shadowblades', 'Schattenklingen', [['hedgeshears', 'Heckenschere', 'f', 'morningland', { power: 1.02, elem_shadow: 0.3, elem_physical: 0.4 }, () => duo(shearHalf(), shearHalf().map(mirror))]]),
   ...arm('arcanist', 'staff', 'Magischer Stab', [['candelabra', 'Sechsarmiger Leuchter', 'm', 'house_steward', { power: 1.04, elem_fire: 0.4, elem_shadow: 0.3 }, () => ({ main: candleStaff(), squeeze: 0.62 })]]),
   ...arm('arcanist', 'runefocus', 'Runenfokus', [['sundial', 'Sonnenuhrfokus', 'm', 'house_steward', { power: 0.96, cdr: 0.4, elem_fire: 0.3, energyRegen: 0.3 }, () => { const f = sundialFocus(); return { main: f.core, side: f.orbit, item: [...f.core, ...f.orbit] }; }]]),
