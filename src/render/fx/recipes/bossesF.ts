@@ -4,11 +4,12 @@
  */
 import type { GameSession } from '../../../contracts/app';
 import type { Actor, SimEvent } from '../../../contracts/sim';
+import { Abilities } from '../../../sim/registry';
 import type { BossShapes } from '../bossShapes';
 import { SPR } from '../types';
 import { alive, arrive, crash, molt, reel, type Self } from './bossScenes';
 import { bits, cloud, drops, EISEN, fire, flakes, GRUS, HOLZ, peal, SCHNEE, shreds, sparks, STAUB, STEIN, surge, upheave } from './doors';
-import { fwd, GOLD, tip, type CastFx, type Cx } from './bossCraft';
+import { closing, fwd, GOLD, tip, type CastFx, type Cx } from './bossCraft';
 import { CAST_A, OWN_SLAM, PUTZ, SAMT } from './etappenA';
 import { CAST_B } from './etappenB';
 import { breath, glint } from './frost';
@@ -80,7 +81,7 @@ export function createBossesF(st: Stage, f: BossShapes) {
   };
   /** Was am Ende von ihm bleibt */
   const farewell: Record<string, (x: number, z: number) => void> = {
-    town_crier: (x, z) => { peal(k, x, 1, z, 5, 2); st.repeat(10, 0.2, (i) => flakes(k, x + sin(i * 2.4) * 2.6, z + cos(i * 2.4) * 2.6, 1, 0.34, PAPIER, { y: 4, speed: 0.8, up: 0 })); }, councilman: (x, z) => { k.forms.solid({ kind: 'gavel', x: x + 1.3, z: z + 0.6, y: 0.1, yaw: 0.9, s: 1.4, life: 3.2, rise: 0.12 }); k.forms.solid({ kind: 'keys', x: x - 1.1, z: z + 0.9, y: 0.1, yaw: 2, s: 1.6, life: 3.2, rise: 0.12 }); flakes(k, x, z, 20, 0.32, PAPIER, { y: 2, speed: 4, up: 7 }); },
+    town_crier: (x, z) => { peal(k, x, 1, z, 5, 2); st.repeat(10, 0.2, (i) => flakes(k, x + sin(i * 2.4) * 2.6, z + cos(i * 2.4) * 2.6, 1, 0.34, PAPIER, { y: 4, speed: 0.8, up: 0 })); }, councilman: (x, z) => { k.forms.solid({ kind: 'gavel', x: x + 1.3, z: z + 0.6, y: 0.1, yaw: 0.9, tilt: 1.35, s: 0.5, life: 3.2, rise: 0.12 }); k.forms.solid({ kind: 'keys', x: x - 1.1, z: z + 0.9, y: 0.1, yaw: 2, tilt: 1.3, s: 0.7, life: 3.2, rise: 0.12 }); flakes(k, x, z, 20, 0.32, PAPIER, { y: 2, speed: 4, up: 7 }); },
     net_master: (x, z) => { splash(k, x, z, 20, 1.2, 1); around({ x, z }, 5, 1.8, (px, pz, q) => k.forms.solid({ kind: 'weight', x: px, z: pz, yaw: q, s: 0.5, life: 3, rise: 0.1 })); flakes(k, x, z, 12, 0.22, TANG, { up: 6 }); }, fog_ringer: (x, z) => { for (let i = 0; i < 3; i++) st.later(0.4 + i * 0.8, () => peal(k, x, 2, z, 6 + i * 3, 2, '#ffe2a8')); st.repeat(9, 0.12, (i) => cloud(k, x + sin(i * 2.4) * 2, z + cos(i * 2.4) * 2, 2, 1.3, NEBEL, { dir: i * 2.4, speed: 5, life: 1 })); },
     wreck_bosun: (x, z) => { upheave(st, 'plank', x, z, 1.6, 8, 1, 2.2); shreds(k, x, z, 16, 0.44, HOLZ, { y: 1, up: 7 }); splash(k, x, z, 14, 1.1, 1); }, fleet_captain: (x, z) => { st.repeat(14, 0.12, (i) => cloud(k, x + sin(i * 2.4) * (1 + i * 0.3), z + cos(i * 2.4) * (1 + i * 0.3), 2, 1.5, NEBEL, { dir: i * 2.4, speed: 6, life: 1.1 })); st.later(1, () => { k.pillar(x, z, 9, 1, '#ffe6b0', 1.5, 1.4); }); },
     chain_daughter: (x, z) => { sparks(k, x, 1.4, z, 24, 7, { up: 7, spread: 3.14 }); around({ x, z }, 5, 1.3, (px, pz, q) => k.forms.solid({ kind: 'chainbit', x: px, z: pz, y: 0.08, yaw: q * 1.4, s: 1.4, life: 3.2, rise: 0.1 })); }, chain_father: (x, z) => { sparks(k, x, 1.6, z, 30, 8, { up: 8, spread: 3.14 }); around({ x, z }, 6, 1.6, (px, pz, q) => k.forms.solid({ kind: 'link', x: px, z: pz, y: 0.2, yaw: q, tilt: 1.3, s: 0.42, life: 3.2, rise: 0.12 })); },
@@ -116,7 +117,7 @@ export function createBossesF(st: Stage, f: BossShapes) {
       st.s = s;
       switch (e.type) {
         case 'status': return e.on && e.status === 'invulnerable' && mine(st.actor(e.actorId)); // heller Umriss genügt
-        case 'cast': { const r = CAST_F[e.ability]; if (!r) return false; const a = st.actor(e.actorId); if (!a || (a.defId !== 'twin_image' && !mine(a))) return false; if (e.phase === 'windup') r.windup(cx(a), a.action?.windup ?? 0.9); else r.active(cx(a), a.action?.active ?? 0.2); return true; }
+        case 'cast': { const r = CAST_F[e.ability]; if (!r) return false; const a = st.actor(e.actorId); if (!a || (a.defId !== 'twin_image' && !mine(a))) return false; const c = cx(a), w = a.action?.windup ?? 0.9; if (e.phase === 'windup') { r.windup(c, w); /* Kündigt keine Fläche den Angriff an, sagen es wenigstens Ringe um ihn */ if (!c.rung && w >= 0.6 && Abilities.find(e.ability)?.telegraph === null) closing(c, w, 4.6, (SELF[a.defId] ?? SELF.cap_twins!).light, 2); } else r.active(c, a.action?.active ?? 0.2); return true; }
         case 'fx': {
           if (e.fx === 'slam') { const a = slammer(e); if (!a) return false; OWN_SLAM[a.action!.id]!(cx(a), e.x, e.z, e.r); return true; }
           if (e.fx === 'wall_crash') { const a = st.s?.state.actors.find((q) => mine(q) && !q.dead && Math.hypot(q.x - e.x, q.z - e.z) < q.radius + 1); if (!a) return false; crash(st, e, SELF[a.defId]!); return true; }

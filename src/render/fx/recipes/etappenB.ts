@@ -21,7 +21,7 @@ const POWDER: Record<string, CastFx> = {
   ap_poke: { windup: (c, w) => { lit(c, w); brace(c, w * 0.35, PULVER); flash(c, w, '#ffd36a'); }, active: (c, t) => { poke(4.4, 1.5, '#ffc070', soot)(c, t); const p = fwd(c.a, c.aim, 4.2); fire(c.k, p.x, 1.2, p.z, 7, 0.9, { speed: 2 }); sparks(c.k, p.x, 1.2, p.z, 14, 8, { dir: c.aim }); } },
   ap_barrel: { windup: (c, w) => { brace(c, w * 0.3, STAUB); lit(c, w); }, active: (c) => { hurl(c, STAUB, 1.6); c.k.ctx.shake(c.a.x, c.a.z, 0.1); } },
   ap_crackers: { windup: (c, w) => { lit(c, w, 3); flash(c, w, '#ffd36a'); }, active: (c) => { hurl(c, PULVER, 1.8); sparks(c.k, c.a.x, 1.8, c.a.z, 16, 8, { dir: c.aim, spread: 0.9 }); } },
-  ap_fuse: { windup: (c, w) => { lit(c, w, 3); closing(c, w, 5, '#ffcf8a'); }, active: (c) => { sparks(c.k, c.a.x, 0.3, c.a.z, 14, 6); cloud(c.k, c.a.x, c.a.z, 5, 0.8, PULVER, { speed: 3 }); } },
+  ap_fuse: { windup: (c, w) => { lit(c, w, 3); closing(c, w, 5, '#ffcf8a'); }, active: (c) => { sparks(c.k, c.a.x, 0.3, c.a.z, 14, 6); cloud(c.k, c.a.x, c.a.z, 5, 0.8, PULVER, { speed: 3 }); hurl(c, PULVER, 1); } },
   ap_hop: { windup: (c, w) => { lit(c, w, 4); for (const u of [0.3, 0.6, 0.85]) brace(c, w * u, PULVER, 4); }, active: hop(PULVER, 'soot') },
   ap_roll: { windup: (c, w) => { scrape(STAUB, 4)(c, w); lit(c, w); }, active: (c) => { const p = fwd(c.a, c.aim, 1.4); cloud(c.k, p.x, p.z, 8, 0.9, STAUB, { dir: c.aim, speed: 5 }); surge(c.st, p.x, p.z, 0.6, 4, 0.8, 3, 'dust', 0.35, c.aim, 1.6); c.k.ctx.kick(c.aim, 0.16); } },
 };
@@ -60,7 +60,7 @@ const TWINS: Record<string, CastFx> = {
   ha_bow: { windup: (c, w) => { gleam(c, w); brace(c, w * 0.3, STAUB); flash(c, w); }, active: sweep(4.4, 2.4, 'physical', 'dust', glass, '#6f7fb4') },
   ha_shards: { windup: (c, w) => { swirl(c, w, 2.2, (b, x, z, q) => { splinters(c.k, x, tall(b) * 0.7, z, 1, 2, 1.4, { dir: q, size: 0.2 }); }); flash(c, w, '#e8f0ff'); }, active: (c, t) => c.st.beats(c.on, c.t, c.t + t, 0.3, (b) => { const p = tip(c.st, b); glint(c.k, p.x, p.y, p.z, 1.1, '#f0f5ff'); shatter(c.k, p.x, p.z, 4, 4, p.y); c.k.ctx.kick(b.action?.aim ?? c.aim, 0.06); }) },
   ha_split: { windup: (c, w) => { closing(c, w, 6, '#dfe9fb'); gleam(c, w, 0.07); }, active: (c) => { shatter(c.k, c.a.x, c.a.z, 14, 6, 1.4); cloud(c.k, c.a.x, c.a.z, 6, 0.9, GLAS, { speed: 4 }); } },
-  ha_swap: { windup: (c, w) => { gleam(c, w, 0.07); closing(c, w, 4, '#dfe9fb', 2); }, active: (c) => shatter(c.k, c.a.x, c.a.z, 8, 4, 1.3) },
+  ha_swap: { windup: (c, w) => { gleam(c, w, 0.07); closing(c, w, 4, '#dfe9fb', 2); }, active: (c) => { shatter(c.k, c.a.x, c.a.z, 8, 4, 1.3); cloud(c.k, c.a.x, c.a.z, 4, 0.8, GLAS, { speed: 3 }); } },
 };
 // ------------------------------------------------------------ Ottmar
 const furry: Stuff = both(strew('flakes', PELZ, 0.18, SCHNEE), (c, x, z, q, i) => { if (i % 3 === 0) bits(c.k, x, z, 1, 0.14, KAESE, { dir: q, speed: 5 }); });
@@ -125,7 +125,7 @@ const glug = (c: Cx, w: number, tone: Tone, n = 1) => beats(c, w, 0.05, 0.95, 0.
 const SURGEON: Record<string, CastFx> = {
   vt_scalpel: { windup: (c, w) => { clink(c, w, 0.2, 0.7, 0.16, 1); brace(c, w * 0.4, STAUB, 3); flash(c, w); }, active: flurry(3.1, 1.5, [0.08, 0.38], 'physical', lint, '#9a8a6a') }, vt_saw: { windup: (c, w) => { clink(c, w, 0.1, 0.9, 0.07, 3); for (const u of [0.35, 0.7]) brace(c, w * u, STAUB); flash(c, w); }, active: (c) => { cloud(c.k, c.a.x, c.a.z, 5, 0.8, STAUB, { dir: c.aim + Math.PI, speed: 4 }); when(c, 0.22, (b) => { const aim = b.action?.aim ?? c.aim; poke(4, 1.9, '#e6e9f2', lint)({ ...c, a: b, aim }, 0); for (let i = 0; i < 4; i++) { const p = fwd(b, aim, 1.2 + i * 0.8); sparks(c.k, p.x, 0.4, p.z, 4, 6, { dir: aim }); } }); } },
   vt_syringe: { windup: (c, w) => { glug(c, w, SAFT); flash(c, w, '#d8ff9a'); }, active: (c) => { hurl(c, SAFT, 1.6); drops(c.k, c.a.x, c.a.z, 8, 0.16, { y: 1.6, dir: c.aim, speed: 8, up: 2 }, SAFT); } }, vt_ether: { windup: (c, w) => { glug(c, w, ['#f0e8f6', '#8a78a4'], 2); closing(c, w, 5, '#e0d4ec'); }, active: (c) => { cloud(c.k, c.a.x, c.a.z, 10, 1.1, ['#f0e8f6', '#8a78a4'], { speed: 4 }); splinters(c.k, c.a.x, 0.6, c.a.z, 8, 4, 4, { size: 0.14 }); } },
-  vt_flasks: { windup: (c, w) => { glug(c, w, SAFT, 2); closing(c, w, 6, '#d8ff9a'); }, active: (c) => { hurl(c, SAFT, 1.8); glint(c.k, c.a.x, 1.8, c.a.z, 1.4, '#eaffc4'); } }, vt_step: { windup: (c, w) => brace(c, w * 0.4, STAUB, 6), active: hop(STAUB, 'dust') },
+  vt_flasks: { windup: (c, w) => { glug(c, w, SAFT, 2); closing(c, w, 6, '#d8ff9a'); }, active: (c) => { hurl(c, SAFT, 1.8); glint(c.k, c.a.x, 1.8, c.a.z, 1.4, '#eaffc4'); } }, vt_step: { windup: (c, w) => { brace(c, w * 0.2, STAUB, 4); brace(c, w * 0.6, STAUB, 6); }, active: hop(STAUB, 'dust') },
 };
 
 export const CAST_B: Record<string, CastFx> = { ...POWDER, ...CHAINER, ...WATCHER, ...TWINS, ...QUARTER, ...HOUND, ...DRUM, ...FERRY, ...BANNER, ...SHIELD, ...SURGEON };
