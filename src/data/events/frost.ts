@@ -1,5 +1,5 @@
 /** Ereignisse der Frostkrone. Jedes spielt mit Feuer, Kälte oder dem Warten auf den Schlitten. */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import { GROUND } from '../../contracts/ids';
 import type { Interactable } from '../../contracts/sim';
 import { TAU, dist } from '../../core/math';
@@ -58,7 +58,7 @@ addEvent({
   keep: { secret: true, live: () => true },
   place(s, x) {
     s.paint(2.4, GROUND.tile, 0.4); centerpiece(s, 'sledge', 1.2); s.thing('event', 0, 0, { prompt: 'Die Kreideschrift lesen', hold: 0.4, radius: 1.3, data: { event: 'frost_lanterns' } });
-    const m = x.mid(), off = Math.atan2(s.x - m.x, s.z - m.z); for (let k = 0; k < 4; k++) { const a = off + Math.PI / 4 + (k / 4) * TAU, q = m.sub(0, 0); q.thing('firebowl', Math.sin(a - q.rot) * x.room.r * 0.55, Math.cos(a - q.rot) * x.room.r * 0.55, { prompt: 'Feuer entzünden', hold: 0.7, radius: 0.9, data: { of: 'frost_lanterns' } }); }
+    const m = x.mid(), off = exact.atan2(s.x - m.x, s.z - m.z); for (let k = 0; k < 4; k++) { const a = off + Math.PI / 4 + (k / 4) * TAU, q = m.sub(0, 0); q.thing('firebowl', exact.sin(a - q.rot) * x.room.r * 0.55, exact.cos(a - q.rot) * x.room.r * 0.55, { prompt: 'Feuer entzünden', hold: 0.7, radius: 0.9, data: { of: 'frost_lanterns' } }); }
   },
   use(w, i, a) { const c = { w, a, i }; if (i.state === 2) return; offer(c, { text: 'Das hat Linn in einem früheren Winter mit Kreide geschrieben: „Wenn alle vier Feuer brennen, klingelt der Schlitten.“ Zündet alle vier Schalen an. Beeilt euch, der Wind bläst sie wieder aus.', deals: [], decline: 'Verstanden' }); if (i.state === 0) i.state = 1; },
   tick(w, i, dt) {

@@ -1,5 +1,5 @@
 /** Zeichenfläche des Kartengenerators: Zellen carven, Boden malen, Requisiten mit Rücksicht auf Wege platzieren. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import { GROUND, SOLID } from '../../../contracts/ids';
 import type { PropKind } from '../../../contracts/ids';
 import type { Gate, Interactable, InteractableKind, LightPlacement, PropPlacement } from '../../../contracts/sim';
@@ -12,12 +12,12 @@ export interface Pt { x: number; z: number }
 
 export const sdCircle = (cx: number, cz: number, r: number): Sdf => (x, z) => hypot(x - cx, z - cz) - r;
 export const sdEllipse = (cx: number, cz: number, rx: number, rz: number, rot = 0): Sdf => {
-  const c = Math.cos(rot), s = Math.sin(rot), m = Math.min(rx, rz);
+  const c = exact.cos(rot), s = exact.sin(rot), m = Math.min(rx, rz);
   return (x, z) => { const dx = x - cx, dz = z - cz; return (hypot((dx * c - dz * s) / rx, (dx * s + dz * c) / rz) - 1) * m; };
 };
 /** Gedrehtes Rechteck mit halben Maßen; `cut` schrägt die Ecken ab. */
 export const sdBox = (cx: number, cz: number, hw: number, hd: number, rot = 0, cut = 0): Sdf => {
-  const c = Math.cos(rot), s = Math.sin(rot);
+  const c = exact.cos(rot), s = exact.sin(rot);
   return (x, z) => {
     const dx = x - cx, dz = z - cz, ax = Math.abs(dx * c - dz * s), az = Math.abs(dx * s + dz * c);
     return Math.max(ax - hw, az - hd, cut ? (ax + az - (hw + hd - cut)) * 0.7071 : -Infinity);
@@ -64,7 +64,7 @@ const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
 };
 
 /** Richtung zum oberen Bildrand. Die Kamera blickt immer entlang (-x, -z); vorn im Bild liegt (+x, +z). */
-export const BACK = Math.atan2(-1, -1);
+export const BACK = exact.atan2(-1, -1);
 /** Hohes vorn im Raum würde die Bühne verdecken: Dort steht stattdessen die niedrige Fassung (null = nichts). */
 const LOW: Partial<Record<PropKind, PropKind | null>> = {
   tree_dead: 'stump', tree_pine: 'bush', tree_twisted: 'roots', tree_giant: 'roots', charred_tree: 'log', pillar: 'pillar_broken', statue: 'statue_broken', statue_giant: 'rubble', obelisk: 'rune_stone', monolith: 'rune_stone',
@@ -94,7 +94,7 @@ export class MapCanvas {
   constructor(readonly w: number, readonly h: number, readonly rng: Rng, base: number, ground: number) {
     const n = w * h;
     this.solid = new Uint8Array(n).fill(1); this.fill = new Uint8Array(n).fill(base); this.ground = new Uint8Array(n).fill(ground);
-    this.lane = new Uint8Array(n); this.owner = new Uint8Array(n); this.roughCache = new Float32Array(n).fill(-10); this.nseed = rng.int(1, 2 ** 30);
+    this.lane = new Uint8Array(n); this.owner = new Uint8Array(n); this.roughCache = new Float32Array(n).fill(-10); this.nseed = rng.int(1, 1 << 30);
   }
 
   // ------------------------------------------------------------ Rauschen

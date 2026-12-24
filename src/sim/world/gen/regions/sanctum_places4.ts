@@ -1,5 +1,5 @@
 /** Versunkenes Heiligtum: eingestürztes Tempeldach, Schwarzes Becken, letzte Barrikade, Korallengarten, Pfahldorf, Taucherglocken. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { sdBox, sdCircle } from '../canvas';
 import type { RoomCtx } from '../stage';
 import { F, G, bits, fillAll, hall, hem, join, lay, mass, minus, moat, oct, oval, rect, round, row, wreath, yonder, type Bit, type Place, type Shape } from './sanctum_own';
@@ -28,7 +28,7 @@ const POOL = { x: 68, z: 66 };
 const shore = (name: string, r: number, mark: [number, number] | undefined, list: Bit[]) => hall(name, round(r), G.stone, { rough: 0.8, mark, shape: (x) => { lay(x, round(r * 0.8), G.corrupted, 2.2); lay(x, round(r * 0.36), G.stone, 0.6); }, dress: (x) => { bits(x, list); hem(x, 0.9, 3.8, ['crystal_violet', 'skull_pile', 'rune_stone', null, 'bones'], { keep: 0.7, light: false }); } });
 const blackwater: Place = {
   green: 0, way: { main: G.stone, inner: G.corrupted, half: 3.8, rough: 0.7, edge: (s, _l, i, side, half) => { if (i % 2) s.put(i % 4 === 1 ? 'chain_pillar' : 'crystal_violet', side * (half + 0.8), 0, 0, { inSolid: true, scale: 0.9, light: i % 4 === 3 && side > 0 ? '#a53cff' : false }); } },
-  land(c) { fillAll(c, (x, z) => { const d = Math.hypot(x - POOL.x, z - POOL.z) + (c.noise(x, z, 8, 54) - 0.5) * 6; return d < 34 ? F.void : c.noise(x, z, 14, 55) > 0.52 ? F.cliff : F.ruin; }); },
+  land(c) { fillAll(c, (x, z) => { const d = exact.hypot(x - POOL.x, z - POOL.z) + (c.noise(x, z, 8, 54) - 0.5) * 6; return d < 34 ? F.void : c.noise(x, z, 14, 55) > 0.52 ? F.cliff : F.ruin; }); },
   rooms: {
     S: shore('Portal am Schwarzen Becken', 10, undefined, [['lantern', -4, -6.6], ['lantern', 4, -6.8], ['brazier', 6.8, 3]]),
     A: shore('Riss der Brut', 11.5, [-4.4, -5.6], [['monolith', 4.6, -7.8, 0, 1.3], ['chain_pillar', -8.6, -1]]),
@@ -42,7 +42,7 @@ const blackwater: Place = {
 
 // ---------------------------------------------------------------- Die letzte Barrikade: ein breites Feld, das nach hinten enger wird; quer davor stehen drei Sperren
 const barricade = (x: RoomCtx, off: number, half: number, rot: number) => { // zwei Hälften mit Durchgang in der Mitte
-  const s = Math.sin(rot), c = Math.cos(rot); for (const k of [-1, 1]) for (let d = 3; d <= half; d += 2.7) { const kind = (['cart', 'fence', 'crate', 'fence', 'log'] as const)[Math.round(d) % 5]!; x.c.prop(kind, x.room.x + s * off + c * d * k, x.room.z + c * off - s * d * k, { rot: rot + x.rng.range(-0.3, 0.3), scale: 1.05, ...(kind === 'log' ? { variant: 0 } : {}) }); }
+  const s = exact.sin(rot), c = exact.cos(rot); for (const k of [-1, 1]) for (let d = 3; d <= half; d += 2.7) { const kind = (['cart', 'fence', 'crate', 'fence', 'log'] as const)[Math.round(d) % 5]!; x.c.prop(kind, x.room.x + s * off + c * d * k, x.room.z + c * off - s * d * k, { rot: rot + x.rng.range(-0.3, 0.3), scale: 1.05, ...(kind === 'log' ? { variant: 0 } : {}) }); }
 };
 const field = (name: string, form: Shape, mark: [number, number], list: Bit[], wall: [number, number, number]) => hall(name, form, G.dirt, { rough: 1.4, rim: { fill: F.ruin, w: 2.6, gaps: 0.2 }, mark, shape: (x) => lay(x, round(x.room.r * 0.6), G.stone, 2.4), dress: (x) => { bits(x, list); barricade(x, ...wall); hem(x, 1, 4, ['bones', 'banner_torn', 'rubble', 'weapon_rack', null, 'skull_pile'], { keep: 0.6 }); } });
 const talla: Place = {
@@ -58,7 +58,7 @@ const talla: Place = {
 };
 
 // ---------------------------------------------------------------- Der Korallengarten: Beete und Teiche wie Knospen an einem Ast, eingefasst von Korallenhecken
-const bed = (name: string, r: number, mark: [number, number] | undefined, list: Bit[], petals: number) => hall(name, join(round(r * 0.8), ...Array.from({ length: petals }, (_, i) => { const a = (i / petals) * Math.PI * 2 + r; return round(r * 0.46, Math.sin(a) * r * 0.62, Math.cos(a) * r * 0.62); })), G.moss, { rough: 0.6, mark, shape: (x) => { lay(x, minus(round(r * 0.62), round(r * 0.36)), G.shallow, 0.4); lay(x, round(r * 0.36), G.tile, 0.3); }, dress: (x) => { bits(x, list); hem(x, 0.8, 1.9, ['coral', 'coral', 'kelp', 'coral', 'flower_bed', 'coral'], { keep: 0.85 }); } });
+const bed = (name: string, r: number, mark: [number, number] | undefined, list: Bit[], petals: number) => hall(name, join(round(r * 0.8), ...Array.from({ length: petals }, (_, i) => { const a = (i / petals) * Math.PI * 2 + r; return round(r * 0.46, exact.sin(a) * r * 0.62, exact.cos(a) * r * 0.62); })), G.moss, { rough: 0.6, mark, shape: (x) => { lay(x, minus(round(r * 0.62), round(r * 0.36)), G.shallow, 0.4); lay(x, round(r * 0.36), G.tile, 0.3); }, dress: (x) => { bits(x, list); hem(x, 0.8, 1.9, ['coral', 'coral', 'kelp', 'coral', 'flower_bed', 'coral'], { keep: 0.85 }); } });
 const corals: Place = {
   green: 0.5, way: { main: G.stone, side: G.moss, half: 3.2, rough: 0.5, edge: (s, _l, i, side, half) => { s.put(i % 3 ? 'coral' : 'kelp', side * (half + 0.5), 0, 0, { inSolid: true, collide: 0, scale: 1 + (i % 2) * 0.4 }); } },
   land(c, p) { fillAll(c, () => F.water); for (const [x, z, r] of [[118, 34, 9], [28, 84, 9], [58, 26, 12], [112, 112, 11], [30, 26, 10], [76, 92, 8]] as const) mass(c, sdCircle(x, z, r), { x, z }, r + 5, F.cliff, 2.4); moat(c, p, 3, F.water); },

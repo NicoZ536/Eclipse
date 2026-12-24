@@ -1,5 +1,5 @@
 /** Gemeinsames Handwerkszeug der Ereignisse: Angebote mit Preis und Prüfung, Merker je Spieler, Kosten, Requisiten. */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import type { Element, EnemyId, PropKind, ResourceId } from '../../contracts/ids';
 import type { Actor, DialogOption, DialogSpec, Interactable, Tone } from '../../contracts/sim';
 import { TAU, dist } from '../../core/math';
@@ -112,8 +112,8 @@ export function stalk(w: World, a: { x: number; z: number }, id: EnemyId, n: num
   const ids: number[] = [], base = w.rng.range(0, TAU); n = Math.min(n, foeRoom(w));
   for (let k = 0; k < n; k++) {
     let at = { x: a.x, z: a.z }, best = 0;
-    for (let t = 0; t < 10; t++) { const ang = base + (k / n) * TAU + t * 0.63, r = d - t * 0.25, x = a.x + Math.sin(ang) * r, z = a.z + Math.cos(ang) * r; if (lineClear(w, a.x, a.z, x, z, 0.5)) { at = { x, z }; best = r; break; } }
-    if (!best) at = { x: a.x + Math.sin(base + k) * 2.5, z: a.z + Math.cos(base + k) * 2.5 };
+    for (let t = 0; t < 10; t++) { const ang = base + (k / n) * TAU + t * 0.63, r = d - t * 0.25, x = a.x + exact.sin(ang) * r, z = a.z + exact.cos(ang) * r; if (lineClear(w, a.x, a.z, x, z, 0.5)) { at = { x, z }; best = r; break; } }
+    if (!best) at = { x: a.x + exact.sin(base + k) * 2.5, z: a.z + exact.cos(base + k) * 2.5 };
     const e = w.spawnEnemy(id, at.x, at.z, { level: w.mem.level, look: 'emerge', roomId }); e.mem.alert = true; ids.push(e.id);
   }
   return ids;

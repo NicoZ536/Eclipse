@@ -1,5 +1,5 @@
 /** Valtheris: Bauplan-Helfer für rechtwinklige Höfe und die Szenen der Ruinenstadt. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { GROUND, SOLID, sdBox, type Sdf } from '../canvas';
 import type { GenRoom } from '../plan';
@@ -38,7 +38,7 @@ export class Court {
   solid(k: number, t: number, half = 1) { return !this.doors.some((d) => d.k === k && Math.abs(d.t - t) < half + 0.9); }
   /** Bühne vor Wand k: `t` Meter seitlich, `inset` Meter davor, Blick in den Hof. */
   wall(k: number, t: number, inset: number): Stage {
-    const { c, rng, room: r } = this.x, a = k * QUARTER, d = (k % 2 ? this.hw : this.hd) - inset, m = new Stage(c, rng, r.x + Math.sin(a) * d, r.z + Math.cos(a) * d, a + Math.PI, r.id);
+    const { c, rng, room: r } = this.x, a = k * QUARTER, d = (k % 2 ? this.hw : this.hd) - inset, m = new Stage(c, rng, r.x + exact.sin(a) * d, r.z + exact.cos(a) * d, a + Math.PI, r.id);
     return t ? m.sub(t, 0) : m;
   }
   /** Bühne an Hofkoordinaten (Mitte = 0,0). */

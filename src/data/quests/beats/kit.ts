@@ -1,5 +1,5 @@
 /** Handwerkszeug der Abläufe: Wellen, Meldungen, Fallen und die beiden kleinen Gehirne für Schlafende und Dinge. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, Interactable } from '../../../contracts/sim';
 import { dist } from '../../../core/math';
@@ -54,4 +54,4 @@ Brains.add('beat_sleep', (_w, a) => { a.mem.alert = false; a.mem.alarmAt = 0; a.
 /** Steht fest: Brutkern */
 Brains.add('beat_core', (_w, a) => { a.mem.alert = true; a.intent.mx = a.intent.mz = 0; });
 /** Steht wartend da und behält den Nächsten im Blick */
-Brains.add('beat_wait', (w, a) => { a.intent.mx = a.intent.mz = 0; const h = w.nearest(a.x, a.z, 16, (o) => o.kind === 'player'); a.intent.face = h ? Math.atan2(h.x - a.x, h.z - a.z) : null; });
+Brains.add('beat_wait', (w, a) => { a.intent.mx = a.intent.mz = 0; const h = w.nearest(a.x, a.z, 16, (o) => o.kind === 'player'); a.intent.face = h ? exact.atan2(h.x - a.x, h.z - a.z) : null; });

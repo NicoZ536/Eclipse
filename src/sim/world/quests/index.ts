@@ -1,5 +1,5 @@
 /** Ablauf eines Auftrags: Ziele zählen, Ende auslösen, Wegweiser. Was zu tun ist, sagt die Auftragsart (data/quests). */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Actor, Interactable, MapRoom, QuestState } from '../../../contracts/sim';
 import { questText } from '../../../data/chapters';
 import { giftAmount, giftResource, QUEST_KIND } from '../../../data/chapters/kinds';
@@ -56,7 +56,7 @@ function exitSpot(w: World, x: number, z: number): { x: number; z: number } {
   // Neben dem Wagen schöbe er jeden vom Portal weg, und das Heimkehren bräche immer wieder ab
   const cart = w.state.interactables.find((i) => i.kind === 'quest' && i.data.goal), roomy = (q: { x: number; z: number }) => !cart || dist(cart.x, cart.z, q.x, q.z) > 5;
   const easy = (q: { x: number; z: number }) => roomy(q) && isFree(w, q.x, q.z, 1.4) && n.pathLength(q.x, q.z, from!.x, from!.z, from!.radius) <= dist(q.x, q.z, from!.x, from!.z) * 1.35 + 1.5 && openGround(w, q, 1.1) === q;
-  if (from) for (let d = 0; d < 12; d += 0.7) for (let i = 0; i < (d ? 12 : 1); i++) { const a = (i / 12) * Math.PI * 2 + d, q = { x: x + Math.sin(a) * d, z: z + Math.cos(a) * d }; if (easy(q)) return q; }
+  if (from) for (let d = 0; d < 12; d += 0.7) for (let i = 0; i < (d ? 12 : 1); i++) { const a = (i / 12) * Math.PI * 2 + d, q = { x: x + exact.sin(a) * d, z: z + exact.cos(a) * d }; if (easy(q)) return q; }
   return openGround(w, w.freeSpot(x, z, 1.4), 1.1);
 }
 /** Portal nach Hause. Der Auftrag ist damit noch nicht erfüllt. */

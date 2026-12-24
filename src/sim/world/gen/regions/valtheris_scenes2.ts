@@ -1,5 +1,5 @@
 /** Valtheris: Hofböden, Straßenzüge, Bodensiegel und die großen Formen (Apsis, Häuserzeilen, Gerippe, Glockenturm). */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { TAU, lerp, hypot } from '../../../../core/math';
 import { GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import type { GenLink } from '../plan';
@@ -17,7 +17,7 @@ export const bends = (pts: Pt[]): Pt[] => pts.filter((q, i) => { const p = pts[i
 /** Zellen eines rechtwinkligen Straßenzugs mit scharfen Ecken. */
 export function street(c: MapCanvas, line: Pt[], half: number, fn: (i: number) => void) {
   for (let k = 1; k < line.length; k++) { const a = line[k - 1]!, b = line[k]!, m = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
-    if (Math.abs(a.x - b.x) > 0.01 && Math.abs(a.z - b.z) > 0.01) { const len = hypot(a.x - b.x, a.z - b.z) / 2 + half * 0.6; c.each(sdBox(m.x, m.z, half, len, Math.atan2(b.x - a.x, b.z - a.z)), m, len + half + 1, 0, fn); continue; } // schräg, nur in Auftragsabschnitten
+    if (Math.abs(a.x - b.x) > 0.01 && Math.abs(a.z - b.z) > 0.01) { const len = hypot(a.x - b.x, a.z - b.z) / 2 + half * 0.6; c.each(sdBox(m.x, m.z, half, len, exact.atan2(b.x - a.x, b.z - a.z)), m, len + half + 1, 0, fn); continue; } // schräg, nur in Auftragsabschnitten
     const hw = Math.abs(a.x - b.x) / 2 + half, hd = Math.abs(a.z - b.z) / 2 + half; c.each(sdBox(m.x, m.z, hw, hd), m, Math.max(hw, hd) + 1, 0, fn); }
 }
 /** Rauschen an einer Zelle */
@@ -52,7 +52,7 @@ export function blackSun(x: RoomCtx, disc: number, reach: number, rays: number, 
   c.each(sdCircle(r.x, r.z, reach + 1), r, reach + 2, 0, (i, px, pz) => {
     if (c.solid[i] || c.owner[i] !== r.id + 1) return; const dx = px - r.x, dz = pz - r.z, d = hypot(dx, dz);
     if (d < disc) { c.ground[i] = G.corrupted; return; } if (d < rim) { c.ground[i] = G.tile; return; }
-    const a = (Math.atan2(dx, dz) - turn + TAU * 2) / step, k = Math.round(a), l = len[k % rays]!; if (d < l && Math.abs(a - k) * step * d < lerp(1, 0.45, (d - rim) / (l - rim))) c.ground[i] = G.tile;
+    const a = (exact.atan2(dx, dz) - turn + TAU * 2) / step, k = Math.round(a), l = len[k % rays]!; if (d < l && Math.abs(a - k) * step * d < lerp(1, 0.45, (d - rim) / (l - rim))) c.ground[i] = G.tile;
   });
 }
 
@@ -72,7 +72,7 @@ export function apse(x: RoomCtx, half: number, depth: number, ground: number) {
 export function collapse(c: MapCanvas, r: { id: number; x: number; z: number }, hw: number, hd: number, front: number) {
   const bite = (px: number, pz: number, size: number, fill: number) => c.each(sdCircle(px, pz, size), { x: px, z: pz }, size + 2, 1, (i) => { if (c.owner[i] === r.id + 1) { c.solid[i] = 1; c.fill[i] = fill; } });
   bite(r.x + hw, r.z + hd, c.rng.range(3, 4.6), front);
-  for (const k of [0, 1, 2, 3]) if (c.rng.chance(0.55)) { const side = k % 2, a = k * QUARTER, t = (c.rng.chance(0.5) ? 1 : -1) * (side ? hd : hw) * c.rng.range(0.5, 0.95), d = (side ? hw : hd) + 0.6; bite(r.x + Math.sin(a) * d + (side ? 0 : t), r.z + Math.cos(a) * d + (side ? t : 0), c.rng.range(1.5, 2.4), k < 2 ? front : SOLID.ruin); }
+  for (const k of [0, 1, 2, 3]) if (c.rng.chance(0.55)) { const side = k % 2, a = k * QUARTER, t = (c.rng.chance(0.5) ? 1 : -1) * (side ? hd : hw) * c.rng.range(0.5, 0.95), d = (side ? hw : hd) + 0.6; bite(r.x + exact.sin(a) * d + (side ? 0 : t), r.z + exact.cos(a) * d + (side ? t : 0), c.rng.range(1.5, 2.4), k < 2 ? front : SOLID.ruin); }
 }
 /** Häuserzeile an Wand `k`: Fassaden stehen in der Mauerflucht und blicken in den Hof. */
 export function facadeRow(h: Court, k: number, from: number, to: number, front?: (s: Stage, i: number) => void) {

@@ -1,5 +1,5 @@
 /** Bausatz für die Abschnitte der Aschelande: Jeder Auftrag beschreibt hier Umland, Wege, Raumformen und Räume selbst (docs/MISSIONEN.md). */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { dist, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
@@ -29,11 +29,11 @@ export interface Look {
 const signOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
 const near = (x: RoomCtx) => x.plan.links.filter((l) => l.kind === 'main' && (l.a === x.room || l.b === x.room)).map((l) => (l.a === x.room ? l.b : l.a)).sort((a, b) => a.depth - b.depth);
 /** Richtung des Wegs durch den Raum: vom Raum davor zum Raum danach */
-export function fwd(x: RoomCtx): number { const l = near(x), r = x.room, a = l[0], b = l[l.length - 1]; if (!a || !b) return 0; if (l.length > 1) return Math.atan2(b.x - a.x, b.z - a.z); return r.depth < a.depth ? Math.atan2(a.x - r.x, a.z - r.z) : Math.atan2(r.x - a.x, r.z - a.z); }
+export function fwd(x: RoomCtx): number { const l = near(x), r = x.room, a = l[0], b = l[l.length - 1]; if (!a || !b) return 0; if (l.length > 1) return exact.atan2(b.x - a.x, b.z - a.z); return r.depth < a.depth ? exact.atan2(a.x - r.x, a.z - r.z) : exact.atan2(r.x - a.x, r.z - a.z); }
 /** Ausgang nach vorn */
-export function out(x: RoomCtx): number { const l = near(x), b = l[l.length - 1]; if (!b || b.depth < x.room.depth) return fwd(x); const a = Math.atan2(b.x - x.room.x, b.z - x.room.z); return x.exits.reduce((p, q) => (Math.abs(wrapAngle(q - a)) < Math.abs(wrapAngle(p - a)) ? q : p)); }
+export function out(x: RoomCtx): number { const l = near(x), b = l[l.length - 1]; if (!b || b.depth < x.room.depth) return fwd(x); const a = exact.atan2(b.x - x.room.x, b.z - x.room.z); return x.exits.reduce((p, q) => (Math.abs(wrapAngle(q - a)) < Math.abs(wrapAngle(p - a)) ? q : p)); }
 /** Liegt in dieser Richtung schon das Ziel des Auftrags? */
-const taken = (x: RoomCtx, a: number) => x.c.interactables.some((i) => (i.kind === 'quest' || i.kind === 'chest' || i.kind === 'event' || i.kind === 'merchant') && i.roomId === x.room.id && dist(i.x, i.z, x.room.x, x.room.z) > 2 && Math.abs(wrapAngle(Math.atan2(i.x - x.room.x, i.z - x.room.z) - a)) < 0.42);
+const taken = (x: RoomCtx, a: number) => x.c.interactables.some((i) => (i.kind === 'quest' || i.kind === 'chest' || i.kind === 'event' || i.kind === 'merchant') && i.roomId === x.room.id && dist(i.x, i.z, x.room.x, x.room.z) > 2 && Math.abs(wrapAngle(exact.atan2(i.x - x.room.x, i.z - x.room.z) - a)) < 0.42);
 
 // ------------------------------------------------------------ Raumformen
 /** Unregelmäßige Fläche */
@@ -78,7 +78,7 @@ export function posts(x: RoomCtx, d: number, gap: number, fn: (s: Stage, side: n
 /** Torbogen über dem Weg nach vorn */
 export const arch = (x: RoomCtx, d: number, scale = 1.5, kind: PropKind = 'arch') => { const s = x.at(out(x), d); s.put(kind, 0, 0, 0, { onLane: true, scale }); };
 /** Gleis entlang eines Linienzugs, alle vier Meter ein Stück */
-export function rails(c: MapCanvas, pts: Pt[], old = 0.12) { const q = sample(pts, 4); for (let i = 0; i + 1 < q.length; i++) { const a = q[i]!, b = q[i + 1]!; c.prop('rail_track', (a.x + b.x) / 2, (a.z + b.z) / 2, { rot: Math.atan2(b.x - a.x, b.z - a.z), scale: dist(a.x, a.z, b.x, b.z) / 4, variant: c.rng.chance(old) ? 1 : 0, collide: 0 }); } }
+export function rails(c: MapCanvas, pts: Pt[], old = 0.12) { const q = sample(pts, 4); for (let i = 0; i + 1 < q.length; i++) { const a = q[i]!, b = q[i + 1]!; c.prop('rail_track', (a.x + b.x) / 2, (a.z + b.z) / 2, { rot: exact.atan2(b.x - a.x, b.z - a.z), scale: dist(a.x, a.z, b.x, b.z) / 4, variant: c.rng.chance(old) ? 1 : 0, collide: 0 }); } }
 export const room = (name: string, dress: (x: RoomCtx) => void, o: Partial<RoomModule> = {}): RoomModule => ({ name, dress, ...o });
 
 // ------------------------------------------------------------ Zusammenbau

@@ -2,7 +2,7 @@
  * Die Kette hinauf: Aufstieg ohne Ende auf einem Rundweg mit zwei Rastplätzen (docs/KETTE.md).
  * Räume zählen im Kreis (Raum-ID = Platz im Ring). Offen ist nur der Weg nach vorn; am Rastplatz wird die Hälfte hinter der Gruppe neu bestückt.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Actor, BurdenId, DialogOption, MapRoom } from '../../../contracts/sim';
 import type { World } from '../../World';
 import type { Carry } from '../carry';
@@ -79,7 +79,7 @@ function forgeWaves(w: World, crowd: number, chiefs: number): Spawn[][] {
 function pulling(w: World, r: MapRoom) {
   const m = mem(w), c = w.state.run.climb!;
   if (c.pull) { if (w.state.time < c.pull.at) return; const held = yank(w); w.mem.pulled = { t: w.state.time, held }; return; }
-  if (m.fought || w.state.time < m.pullAt) return; const sides = r.links.map((id) => Math.atan2(w.map.rooms[id]!.x - r.x, w.map.rooms[id]!.z - r.z)), n = (m.heat.pulls = (m.heat.pulls ?? 0) + 1);
+  if (m.fought || w.state.time < m.pullAt) return; const sides = r.links.map((id) => exact.atan2(w.map.rooms[id]!.x - r.x, w.map.rooms[id]!.z - r.z)), n = (m.heat.pulls = (m.heat.pulls ?? 0) + 1);
   warn(w, r, sides[n % sides.length]!, w.mem.pullTold ? WARN : FIRST_WARN); m.pullAt = w.state.time + (has(w, 'taut') ? TAUT : EVERY) * (c.height < (m.lull ?? 0) ? 2 : 1);
   if (!w.mem.pullTold) { w.mem.pullTold = true; for (const p of w.players) w.toast(p.id, 'Die Kette zieht gleich an! Stell dich in den Kreis um einen Haltering.', 'bad'); }
 }

@@ -2,7 +2,7 @@
  * „Die alte Straße“: Ablauf der ersten Mission. Eine Folge von Stellen (steps.ts) mit Auslöser, Fortschritt und Rückfall.
  * Niemand verliert hier: Wer fällt, steht am letzten sicheren Platz wieder auf, und die Gegner dieser Stelle sind schwächer.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Actor } from '../../../contracts/sim';
 import type { World } from '../../World';
 import { Abilities } from '../../registry';
@@ -30,7 +30,7 @@ export function resumeProlog(w: World, rest: number, weapon = true) {
   if (i > STEPS.findIndex((s) => s.id === 'inn') && weapon && !storyOf(w, c.p.id).has(DONE)) dropWeapon(w, c.p, c.p.x, c.p.z); aim(w, f);
 }
 function place(c: Ctx, [u, v]: [number, number]) {
-  const { w, p, mate } = c, q = at(u, v), a = w.freeSpot(q.x, q.z, p.radius); for (const [h, s] of [[p, a], [mate, mate && w.freeSpot(q.x + 1.3, q.z - 0.4, mate.radius, { ...p, ...a } as Actor)]] as const) if (h && s) { h.x = h.px = s.x; h.z = h.pz = s.z; h.vx = h.vz = h.kx = h.kz = 0; h.facing = h.pf = Math.atan2(-1, -1); h.action = null; h.mem.order = undefined; h.mem.target = 0; }
+  const { w, p, mate } = c, q = at(u, v), a = w.freeSpot(q.x, q.z, p.radius); for (const [h, s] of [[p, a], [mate, mate && w.freeSpot(q.x + 1.3, q.z - 0.4, mate.radius, { ...p, ...a } as Actor)]] as const) if (h && s) { h.x = h.px = s.x; h.z = h.pz = s.z; h.vx = h.vz = h.kx = h.kz = 0; h.facing = h.pf = exact.atan2(-1, -1); h.action = null; h.mem.order = undefined; h.mem.target = 0; }
 }
 /** Der Gefährte beginnt dort, wo ihn das letzte Bild des Films zeigt. */
 function beside(w: World, p: Actor, m: Actor) { const s = w.freeSpot(p.x + 1.4, p.z, m.radius, p); m.x = m.px = s.x; m.z = m.pz = s.z; m.facing = m.pf = p.facing; m.vx = m.vz = 0; }
@@ -82,5 +82,5 @@ function listen(c: Ctx) {
     else if (e.type === 'dodge' && e.actorId === p.id) did(c, 'dodge'); else if (e.type === 'interact' && e.actorId === p.id) did(c, 'interact'); else if (e.type === 'revived' && e.byId === p.id) did(c, 'revive');
     else if (e.type === 'hit' && e.dstId === p.id && !e.dot && !e.blocked) f.s.struck = true; else if (e.type === 'hit' && e.srcId === p.id && e.heavy && e.blocked) f.s.heavy = true;
   }
-  if (p.guarding) { if (!f.s.guard) { f.s.guard = true; did(c, 'block'); } } else f.s.guard = false; if (p.potions < f.potions) did(c, 'potion'); f.potions = p.potions; if (Math.hypot(p.vx, p.vz) > 1 && !p.downed) { if (c.u > 3) f.did.move ??= 1; if (f.need === 'move') { f.idle = 0; f.shown = 0; view(w).hint = null; } } // wer steht, bekommt den Weg erst nach längerer Ruhe erklärt
+  if (p.guarding) { if (!f.s.guard) { f.s.guard = true; did(c, 'block'); } } else f.s.guard = false; if (p.potions < f.potions) did(c, 'potion'); f.potions = p.potions; if (exact.hypot(p.vx, p.vz) > 1 && !p.downed) { if (c.u > 3) f.did.move ??= 1; if (f.need === 'move') { f.idle = 0; f.shown = 0; view(w).hint = null; } } // wer steht, bekommt den Weg erst nach längerer Ruhe erklärt
 }

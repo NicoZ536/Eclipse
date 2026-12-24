@@ -1,5 +1,5 @@
 /** Die Kette hinauf: riesige Glieder über dem Abgrund. Jeder Platz ist ein Glied, dazwischen spannt sich ein Steg aus Kettenplatten. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { allEvents, eventDef } from '../../events/registry';
 import { TAU, dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, type Sdf } from '../canvas';
@@ -10,7 +10,7 @@ import type { RegionGen, RoomModule } from './types';
 
 const G = GROUND;
 /** Richtung des Wegs durch diesen Platz: Die langen Seiten des Glieds liegen in Zugrichtung. */
-const along = (x: RoomCtx) => { const [a = 0, b = a + Math.PI] = x.exits; return Math.atan2(Math.sin(a) - Math.sin(b), Math.cos(a) - Math.cos(b)); };
+const along = (x: RoomCtx) => { const [a = 0, b = a + Math.PI] = x.exits; return exact.atan2(exact.sin(a) - exact.sin(b), exact.cos(a) - exact.cos(b)); };
 /** Länglicher Umriss mit runden Enden */
 const oval = (x: RoomCtx, half: number, wide: number): Sdf => { const r = x.room, a = along(x), p = polar(r, a, half), q = polar(r, a + Math.PI, half); return both(sdBox(r.x, r.z, wide, half, a), sdCircle(p.x, p.z, wide), sdCircle(q.x, q.z, wide)); };
 /** Geschmiedetes Glied: heller Rand aus Eisen, dunklere Fläche, eine Naht quer darüber */
@@ -87,7 +87,7 @@ export const skychain: RegionGen = {
   link(c, l) {
     c.carvePath(l.pts, 2.9, G.stone, 0.1); c.paintPath(l.pts, 1.9, G.tile);
     // Kettenplatten: quer liegende Fugen im gleichen Abstand
-    for (let i = 2; i < l.pts.length - 2; i += 2) { const p = l.pts[i]!, q = l.pts[i + 1]!; c.paint(sdBox(p.x, p.z, 2.6, 0.45, Math.atan2(q.x - p.x, q.z - p.z)), p, 4, G.path); }
+    for (let i = 2; i < l.pts.length - 2; i += 2) { const p = l.pts[i]!, q = l.pts[i + 1]!; c.paint(sdBox(p.x, p.z, 2.6, 0.45, exact.atan2(q.x - p.x, q.z - p.z)), p, 4, G.path); }
   },
   start: { name: 'Am Fuß der Kette', shape: hearthplace, dress: (x) => { const s = x.mid(BACK); s.put('campfire', 0, 0, 0, { onLane: true }); s.thing('campfire', 0, 0, { prompt: 'Am Feuer rasten', hold: 1, radius: 1.2, data: { prop: true } }); leftover(x); place(x, 2.6, bunks, spares); rim(x, 10, ['lantern', null, null]); } },
   camp: { name: 'Rast am großen Nagel', shape: hearthplace, dress: (x) => { leftover(x); place(x, 2.6, bunks, tools); rim(x, 10, ['lantern', null, 'crate', null]); } },
@@ -95,7 +95,7 @@ export const skychain: RegionGen = {
   wayside(s, l, i, side) { if (i % 2) return; const c = s.c, q = s.w(side * 3.6, 0); if (c.inside(q.x, q.z) && !c.open(q.x, q.z)) s.put('bridge_rail', side * 3, 0, Math.PI / 2, { inSolid: true }); if (i % 6 === 2 && side > 0) c.light(s.x, s.z, '#ffc45a', 9, 9, 1, 0.06); void l; },
   finish(c, p) {
     // Neben den Stegen hängen lose Glieder, damit die Kette auch zwischen den Plätzen zu sehen ist
-    for (const l of p.links) { const m = l.pts[Math.floor(l.pts.length / 2)]!, n = l.pts[Math.floor(l.pts.length / 2) + 1]!, a = Math.atan2(n.x - m.x, n.z - m.z); for (const k of [-1, 1]) { const q = polar(m, a + (k * Math.PI) / 2, 4.6); if (!c.open(q.x, q.z)) new Stage(c, c.rng, q.x, q.z, a).put('chain_link', 0, 0, 0, { inSolid: true, tall: true, scale: 1.25, collide: 0 }); } }
+    for (const l of p.links) { const m = l.pts[Math.floor(l.pts.length / 2)]!, n = l.pts[Math.floor(l.pts.length / 2) + 1]!, a = exact.atan2(n.x - m.x, n.z - m.z); for (const k of [-1, 1]) { const q = polar(m, a + (k * Math.PI) / 2, 4.6); if (!c.open(q.x, q.z)) new Stage(c, c.rng, q.x, q.z, a).put('chain_link', 0, 0, 0, { inSolid: true, tall: true, scale: 1.25, collide: 0 }); } }
     for (const r of p.rooms) if (r.slot === 'key') { const s = new Stage(c, c.rng, r.x, r.z, BACK, r.id); pair(s, 'chain_pillar', 4.4, r.r * 0.86, 0, { scale: 1.2 }); }
   },
 };

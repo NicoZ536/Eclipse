@@ -2,7 +2,7 @@
  * Dieb: Ein Gegner schnappt sich, was ihr braucht, und rennt damit im Raum davon. Alle paar Sekunden sieht er sich um und bleibt kurz stehen, jeder Treffer bremst ihn.
  * Holt ihr ihn nicht rechtzeitig ein, bläst er Alarm und bekommt Verstärkung. Bei Bergungen trägt er die Last selbst und lässt sie fallen, wo er stirbt.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { EnemyId } from '../../../contracts/ids';
 import type { Actor } from '../../../contracts/sim';
 import { dist } from '../../../core/math';
@@ -17,10 +17,10 @@ import { battle, running, rouse, say, troops } from './kit';
 /** So lange habt ihr Zeit, s */ const LIMIT = 38, /** alle … s ein Blick zurück, so lange, s */ LOOK = 4.2, PAUSE = 1.3;
 Brains.add('beat_runner', (w, a) => {
   const m = a.mem, r = m.course as { x: number; z: number; r: number }, now = w.state.time; m.alert = m.alarmed = true; if (a.action || !r) return; m.lookAt ??= now + LOOK;
-  if (now > m.lookAt) { if (now > m.lookAt + PAUSE) m.lookAt = now + LOOK; const h = w.nearest(a.x, a.z, 20, (o) => o.team !== a.team); a.intent.face = h ? Math.atan2(h.x - a.x, h.z - a.z) : null; return; }
+  if (now > m.lookAt) { if (now > m.lookAt + PAUSE) m.lookAt = now + LOOK; const h = w.nearest(a.x, a.z, 20, (o) => o.team !== a.team); a.intent.face = h ? exact.atan2(h.x - a.x, h.z - a.z) : null; return; }
   const h = w.nearest(a.x, a.z, 7, (o) => o.kind === 'player'), to = m.to as { x: number; z: number } | undefined;
   if (!to || dist(a.x, a.z, to.x, to.z) < 1.2 || now > m.toEnd) { // immer weiter im Kreis, weg vom nächsten Helden
-    const at = Math.atan2(a.x - r.x, a.z - r.z), turn = h ? (Math.sin(Math.atan2(h.x - r.x, h.z - r.z) - at) > 0 ? -1 : 1) : (m.dir ?? 1); m.dir = turn; const p = w.freeSpot(r.x + Math.sin(at + turn * 0.9) * r.r * 0.66, r.z + Math.cos(at + turn * 0.9) * r.r * 0.66, a.radius); m.to = p; m.toEnd = now + 2.4;
+    const at = exact.atan2(a.x - r.x, a.z - r.z), turn = h ? (exact.sin(exact.atan2(h.x - r.x, h.z - r.z) - at) > 0 ? -1 : 1) : (m.dir ?? 1); m.dir = turn; const p = w.freeSpot(r.x + exact.sin(at + turn * 0.9) * r.r * 0.66, r.z + exact.cos(at + turn * 0.9) * r.r * 0.66, a.radius); m.to = p; m.toEnd = now + 2.4;
   }
   if (!walkTo(w, a, m.to.x, m.to.z, w.has(a, 'slow') ? 0.85 : 1)) m.toEnd = 0;
 });
@@ -40,7 +40,7 @@ addBeat('runner', {
   update(w, b) {
     if (b.quarry) return; const a = thief(w, b), t = targetOf(w, b);
     if (!a) { if (b.mem.id && !b.mem.back) { b.mem.back = true; dropLoot(w, b); const body = w.actor(b.mem.id), at = body ?? b.mem.at ?? b.room; if (t && portable(w)) { const p = w.freeSpot(at.x, at.z, 0.6); t.x = p.x; t.z = p.z; t.roomId = -1; t.radius = 1.5; delete t.data.held; } healOrb(w, at.x, at.z, 0.2); say(w, b.mem.called ? 'Ihr habt es zurück!' : 'Erwischt! Er kam nicht weit.', 'good'); fx(w, at, 'soul_release', 'spirit', 2); } if (!running(w, b)) endBeat(w, b); return; }
-    const loot = lootOf(w, b); if (loot) { loot.x = a.x - Math.sin(a.facing) * 0.3; loot.z = a.z - Math.cos(a.facing) * 0.3; } b.mem.at = { x: a.x, z: a.z }; if (t && portable(w)) { t.data.held = true; t.x = a.x - Math.sin(a.facing) * 0.6; t.z = a.z - Math.cos(a.facing) * 0.6; }
+    const loot = lootOf(w, b); if (loot) { loot.x = a.x - exact.sin(a.facing) * 0.3; loot.z = a.z - exact.cos(a.facing) * 0.3; } b.mem.at = { x: a.x, z: a.z }; if (t && portable(w)) { t.data.held = true; t.x = a.x - exact.sin(a.facing) * 0.6; t.z = a.z - exact.cos(a.facing) * 0.6; }
     if (a.hp < b.mem.hp - 1) { b.mem.hp = a.hp; w.status(a, 'slow', 0.9); }
     if (!b.mem.called && b.t > LIMIT) { b.mem.called = true; a.mem.brain = undefined; fx(w, a, 'howl', 'physical', 4); say(w, `${a.name} ruft Verstärkung!`, 'bad'); battle(w, b, troops(w, b, 0.8, 0.6))?.ids.push(a.id); }
   },

@@ -2,7 +2,7 @@
  * Kurbel: Sie hebt Tor, Käfig oder Last. Einmal angestoßen läuft sie von allein, solange kein Gegner an ihr steht; wer selbst dreht, macht sie schneller und lässt sich nicht
  * aufhalten. Ein Teil der Angreifer rennt darum nicht zu den Helden, sondern zur Kurbel. `mode: 'gate'` öffnet zusätzlich den Weg nach vorn, `mode: 'lower'` lässt das Ziel von oben herab.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Actor } from '../../../contracts/sim';
 import { clamp, dist } from '../../../core/math';
 import { walkTo } from '../../../sim/ai/nav';
@@ -17,7 +17,7 @@ import { battle, placeSnares, running, say, tendSnares, troops, useSnare } from 
 /** Läuft zur Kurbel und klemmt sie fest, bis ihn jemand schlägt */
 Brains.add('beat_jammer', (w, a) => {
   const m = a.mem, c = m.crank as { x: number; z: number }; m.alert = m.alarmed = true; m.jamHp ??= a.hp; if (!c || a.hp < m.jamHp - a.stats.maxHp * 0.08 || w.has(a, 'taunt')) { m.brain = undefined; return; }
-  if (dist(a.x, a.z, c.x, c.z) > 1.7 + a.radius) walkTo(w, a, c.x, c.z, 1); else a.intent.face = Math.atan2(c.x - a.x, c.z - a.z);
+  if (dist(a.x, a.z, c.x, c.z) > 1.7 + a.radius) walkTo(w, a, c.x, c.z, 1); else a.intent.face = exact.atan2(c.x - a.x, c.z - a.z);
 });
 const crankOf = (w: World, b: Beat) => thingsOf(w, b, 'crank')[0];
 const hoist = (w: World, b: Beat) => { const t = targetOf(w, b); if (!t || b.quarry || b.opts.mode === 'gate') return; const y = Math.round((1 - (b.mem.p ?? 0)) * (b.opts.mode === 'lower' ? 26 : -17)) / 10; if (y) t.data.high = y; else delete t.data.high; };
@@ -39,7 +39,7 @@ addBeat('winch', {
     if (i.data.role === 'snare') { useSnare(w, b, i); return; } fx(w, i, 'crank_turn', 'physical', 1.6); if (b.mem.on) return; b.mem.on = true;
     battle(w, b, troops(w, b, 0.75, 0.75), { onSpawn: (_w, a: Actor, k) => { if (k % 3 !== 0 || a.elite.length) return; a.mem.brain = 'beat_jammer'; a.mem.crank = { x: i.x, z: i.z }; } });
   },
-  help: (w, b, a) => { const i = crankOf(w, b); return !b.quarry && b.mem.on && !b.mem.up && i && a.hp > a.stats.maxHp * 0.4 && !b.mem.handOf?.(w) && !w.players.some((p) => dist(p.x, p.z, i.x, i.z) < REACH + 1) ? { x: i.x + Math.sin(i.rot) * 1.9, z: i.z + Math.cos(i.rot) * 1.9 } : null; },
+  help: (w, b, a) => { const i = crankOf(w, b); return !b.quarry && b.mem.on && !b.mem.up && i && a.hp > a.stats.maxHp * 0.4 && !b.mem.handOf?.(w) && !w.players.some((p) => dist(p.x, p.z, i.x, i.z) < REACH + 1) ? { x: i.x + exact.sin(i.rot) * 1.9, z: i.z + exact.cos(i.rot) * 1.9 } : null; },
   aim(w, b) { if (b.quarry) return null; const i = crankOf(w, b); return b.mem.up ? { text: 'Besiegt die Übrigen', at: b.room } : { text: b.mem.on ? `${b.mem.stuck ? 'Macht die Kurbel frei' : b.opts.line ?? 'Beschützt die Kurbel'} · ${Math.round((b.mem.p ?? 0) * 100)} %` : 'Dreht die Kurbel', at: i }; },
   end(w, b) { b.mem.p = 1; hoist(w, b); },
 });

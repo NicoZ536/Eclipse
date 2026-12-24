@@ -2,7 +2,7 @@
  * Werkzeug für die gezeichneten Abschnitte der Zitadelle (gen/sections/citadel.ts).
  * Hier liegt alles auf den Achsen der Karte: links (-x) und oben (-z) sind im Bild die Rückwände, rechts und unten steht man vor der Kamera.
  */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import type { PropPlacement } from '../../../../contracts/sim';
 import { TAU, hypot, wrapAngle } from '../../../../core/math';
@@ -42,7 +42,7 @@ export class Hall {
   /** Stellt etwas auf. Ist der Platz belegt, weil dort ein Weg oder ein Fund liegt, rückt es bis zu zwei Meter zur Seite. */
   put(kind: PropKind, lx: number, lz: number, rot = 0, o: PropOpts = {}, fixed = false) {
     const first = this.fit(kind, lx, lz, rot, o); if (first || fixed) return first;
-    const away = Math.atan2(lx, lz); for (const d of [0.7, 1.4, 2.1]) for (const t of [0, 0.9, -0.9, 1.8, -1.8, 2.7, -2.7, Math.PI]) { const p = this.fit(kind, lx + Math.sin(away + t) * d, lz + Math.cos(away + t) * d, rot, o); if (p) return p; }
+    const away = exact.atan2(lx, lz); for (const d of [0.7, 1.4, 2.1]) for (const t of [0, 0.9, -0.9, 1.8, -1.8, 2.7, -2.7, Math.PI]) { const p = this.fit(kind, lx + exact.sin(away + t) * d, lz + exact.cos(away + t) * d, rot, o); if (p) return p; }
     return null;
   }
   /** Setzt es nur, wenn auch die wirklichen Körper der Modelle nicht ineinander stecken: Der runde Platzbedarf ist bei langen Dingen zu klein. */
@@ -58,7 +58,7 @@ export class Hall {
   }
   /** Ring gleicher Dinge um einen Punkt, alle blicken zur Mitte */
   ring(kind: PropKind | ((i: number) => PropKind | null), n: number, r: number, o: PropOpts & { lx?: number; lz?: number; off?: number; face?: number } = {}) {
-    for (let i = 0; i < n; i++) { const a = (o.off ?? 0) + (i / n) * TAU, k = typeof kind === 'function' ? kind(i) : kind; if (k) this.put(k, (o.lx ?? 0) + Math.sin(a) * r, (o.lz ?? 0) + Math.cos(a) * r, a + (o.face ?? Math.PI), { variant: i % 3, ...o }, true); }
+    for (let i = 0; i < n; i++) { const a = (o.off ?? 0) + (i / n) * TAU, k = typeof kind === 'function' ? kind(i) : kind; if (k) this.put(k, (o.lx ?? 0) + exact.sin(a) * r, (o.lz ?? 0) + exact.cos(a) * r, a + (o.face ?? Math.PI), { variant: i % 3, ...o }, true); }
   }
   /** Boden einer Form in eigenen Koordinaten umfärben */
   rug(ground: number, w: number, d: number, lx = 0, lz = 0, rough = 0, cut = 0) { tone(this.x, sdBox(this.x.room.x + lx, this.x.room.z + lz, w, d, 0, cut), ground, rough); }
@@ -91,15 +91,15 @@ export function hall(name: string, w: number, d: number, o: Spec): RoomModule {
 // ------------------------------------------------------------ Formen, alle um den Nullpunkt
 export const oval = (rx: number, rz: number): Sdf => (x, z) => (hypot(x / rx, z / rz) - 1) * Math.min(rx, rz);
 /** Regelmäßiges Vieleck, `off` dreht es */
-export const ngon = (n: number, r: number, off = 0): Sdf => (x, z) => { const a = Math.atan2(x, z) - off, k = Math.PI / n, t = Math.abs(wrapAngle(a - Math.round(a / (2 * k)) * 2 * k)); return hypot(x, z) * Math.cos(t) - r * Math.cos(k); };
+export const ngon = (n: number, r: number, off = 0): Sdf => (x, z) => { const a = exact.atan2(x, z) - off, k = Math.PI / n, t = Math.abs(wrapAngle(a - Math.round(a / (2 * k)) * 2 * k)); return hypot(x, z) * exact.cos(t) - r * exact.cos(k); };
 /** Stern mit `n` Zacken */
-export const star = (n: number, r: number, inner: number, off = 0): Sdf => (x, z) => { const k = TAU / n, a = wrapAngle(Math.atan2(x, z) - off), t = Math.abs(a - Math.round(a / k) * k) / (k / 2); return (hypot(x, z) - (r + (inner - r) * Math.min(1, t * 1.15))) * 0.8; };
+export const star = (n: number, r: number, inner: number, off = 0): Sdf => (x, z) => { const k = TAU / n, a = wrapAngle(exact.atan2(x, z) - off), t = Math.abs(a - Math.round(a / k) * k) / (k / 2); return (hypot(x, z) - (r + (inner - r) * Math.min(1, t * 1.15))) * 0.8; };
 /** Bogenstück um den Punkt (fx, fz): Abstand `rad`, halbe Breite `half`, halber Winkel `span` */
-export const crescent = (fx: number, fz: number, half: number, span: number): Sdf => { const rad = hypot(fx, fz), mid = Math.atan2(-fx, -fz); return (x, z) => { const d = hypot(x - fx, z - fz), a = Math.abs(wrapAngle(Math.atan2(x - fx, z - fz) - mid)); return Math.max(Math.abs(d - rad) - half, (a - span) * rad); }; };
+export const crescent = (fx: number, fz: number, half: number, span: number): Sdf => { const rad = hypot(fx, fz), mid = exact.atan2(-fx, -fz); return (x, z) => { const d = hypot(x - fx, z - fz), a = Math.abs(wrapAngle(exact.atan2(x - fx, z - fz) - mid)); return Math.max(Math.abs(d - rad) - half, (a - span) * rad); }; };
 export const box = (w: number, d: number, lx = 0, lz = 0, rot = 0, cut = 0): Sdf => sdBox(lx, lz, w, d, rot, cut);
 export const join = (...l: Sdf[]): Sdf => (x, z) => { let d = Infinity; for (const f of l) d = Math.min(d, f(x, z)); return d; };
 export const minus = (a: Sdf, b: Sdf): Sdf => (x, z) => Math.max(a(x, z), -b(x, z));
-export const at = (f: Sdf, lx: number, lz: number, rot = 0): Sdf => { const c = Math.cos(rot), s = Math.sin(rot); return (x, z) => { const dx = x - lx, dz = z - lz; return f(dx * c - dz * s, dx * s + dz * c); }; };
+export const at = (f: Sdf, lx: number, lz: number, rot = 0): Sdf => { const c = exact.cos(rot), s = exact.sin(rot); return (x, z) => { const dx = x - lx, dz = z - lz; return f(dx * c - dz * s, dx * s + dz * c); }; };
 
 // ------------------------------------------------------------ Umland
 export const flood = (c: MapCanvas, fill: number) => { for (let i = 0; i < c.fill.length; i++) if (c.solid[i]) c.fill[i] = fill; };

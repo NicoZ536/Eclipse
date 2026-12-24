@@ -1,5 +1,5 @@
 /** Nachweis der Begehbarkeit und Tore, die Räume wirklich abschließen. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Gate, PropPlacement } from '../../../contracts/sim';
 import { OPENWORK, SOLID, type MapCanvas } from './canvas';
 import { COLLIDERS } from '../../../data/colliders';
@@ -28,7 +28,7 @@ function stamp(b: Uint8Array, m: { w: number; h: number }, cx: number, cz: numbe
 }
 /** Trägt geschlossene Tore in eine fertige Maske ein (verändert sie). So muss für ein Tor nicht die ganze Karte neu gerechnet werden. */
 export function stampGates(b: Uint8Array, m: { w: number; h: number }, r: number, gates: Pick<Gate, 'x' | 'z' | 'rot' | 'len'>[]): Uint8Array {
-  for (const g of gates) { const ux = Math.cos(g.rot), uz = -Math.sin(g.rot); stamp(b, m, g.x, g.z, g.len / 2 + 1, (x, z) => { const dx = x - g.x, dz = z - g.z, a = dx * ux + dz * uz; return Math.abs(a) <= g.len / 2 + r && Math.abs(dx * uz - dz * ux) < 0.3 + r; }); }
+  for (const g of gates) { const ux = exact.cos(g.rot), uz = -exact.sin(g.rot); stamp(b, m, g.x, g.z, g.len / 2 + 1, (x, z) => { const dx = x - g.x, dz = z - g.z, a = dx * ux + dz * uz; return Math.abs(a) <= g.len / 2 + r && Math.abs(dx * uz - dz * ux) < 0.3 + r; }); }
   return b;
 }
 export function flood(mask: Uint8Array, W: number, x: number, z: number): Uint8Array {
@@ -52,9 +52,9 @@ export function gateOn(c: MapCanvas, l: GenLink, room: GenRoom, look: Gate['look
   let best: Omit<Gate, 'id'> | null = null;
   for (let k = 1; k <= 3; k++) {
     const p = pts[last + k], q = pts[last + k + 1] ?? pts[last + k], o = pts[last + k - 1]; if (!p || !q || !o) break;
-    const base = Math.atan2(q.x - o.x, q.z - o.z);
+    const base = exact.atan2(q.x - o.x, q.z - o.z);
     for (const t of [0, 0.25, -0.25]) {
-      const rot = base + t, ux = Math.cos(rot), uz = -Math.sin(rot), scan = (s: number) => { let d = 0; while (d < 14 && c.open(p.x + ux * d * s, p.z + uz * d * s)) d += 0.25; return d; };
+      const rot = base + t, ux = exact.cos(rot), uz = -exact.sin(rot), scan = (s: number) => { let d = 0; while (d < 14 && c.open(p.x + ux * d * s, p.z + uz * d * s)) d += 0.25; return d; };
       const l1 = scan(1), l2 = scan(-1), len = l1 + l2 + 1.6; if (len > 20) continue;
       if (!best || len < best.len - 0.8) best = { x: p.x + (ux * (l1 - l2)) / 2, z: p.z + (uz * (l1 - l2)) / 2, rot, len, closed, look, roomId: room.id };
     }
@@ -103,7 +103,7 @@ export function unstick(c: MapCanvas, start: { x: number; z: number }): MapCanva
     const free = (x: number, z: number, air: number) => !wall(x, z, r + air + 0.1) && near.every((b) => bodyDist(b, x, z) >= r + air) && c.gates.every((g) => hypot(g.x - x, g.z - z) > g.len / 2 + 1)
       && c.interactables.every((o) => o === i || hypot(o.x - x, o.z - z) >= Math.min(hypot(o.x - i.x, o.z - i.z), o.kind === 'breakable' ? r + 0.55 : o.radius + r + 0.4)) && reached((seen ??= flood(walkMask(c, 0.6), c.w, start.x, start.z)), c.w, x, z, 0.6);
     // Die nächste freie Stelle; bei gleichem Abstand die, vor der nichts Hohes steht
-    let best: { x: number; z: number } | null = null; for (const air of [0.2, 0.05]) for (let d = 0.25; d <= 3 && !best; d += 0.25) for (let k = 0; k < 24; k++) { const a = Math.PI / 4 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12), x = i.x + Math.sin(a) * d, z = i.z + Math.cos(a) * d; if (!free(x, z, air)) continue; if (!c.hidden(x, z)) { best = { x, z }; break; } best ??= { x, z }; }
+    let best: { x: number; z: number } | null = null; for (const air of [0.2, 0.05]) for (let d = 0.25; d <= 3 && !best; d += 0.25) for (let k = 0; k < 24; k++) { const a = Math.PI / 4 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12), x = i.x + exact.sin(a) * d, z = i.z + exact.cos(a) * d; if (!free(x, z, air)) continue; if (!c.hidden(x, z)) { best = { x, z }; break; } best ??= { x, z }; }
     if (best) { i.x = best.x; i.z = best.z; moved.push(i); }
   }
   return moved;
@@ -135,7 +135,7 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
     if (!r.lock) continue;
     const gates = p.links.filter((l) => (l.a === r || l.b === r) && l.kind !== 'secret').map((l) => gateOn(c, l, r, r.slot === 'boss' ? 'veil' : look, r.slot === 'boss')), fixed = c.gates.filter((g) => g.closed);
     // Teilen sich zwei Wege eine Öffnung, genügt ein Tor.
-    const all = gates.filter((g): g is Omit<Gate, 'id'> => !!g).sort((a, b) => b.len - a.len).filter((g, i, l) => !l.slice(0, i).some((o) => hypot(o.x - g.x, o.z - g.z) < 1.6 && Math.abs(Math.sin(o.rot - g.rot)) < 0.35)), seen = flood(stampGates(ground.slice(), c, 0.3, [...fixed.filter((g) => g.roomId !== r.id), ...all]), c.w, r.x, r.z);
+    const all = gates.filter((g): g is Omit<Gate, 'id'> => !!g).sort((a, b) => b.len - a.len).filter((g, i, l) => !l.slice(0, i).some((o) => hypot(o.x - g.x, o.z - g.z) < 1.6 && Math.abs(exact.sin(o.rot - g.rot)) < 0.35)), seen = flood(stampGates(ground.slice(), c, 0.3, [...fixed.filter((g) => g.roomId !== r.id), ...all]), c.w, r.x, r.z);
     const out = p.rooms.find((o) => o !== r && o.slot !== 'secret' && reached(seen, c.w, o.x, o.z, 1));
     if (gates.every((g) => g) && !out) c.gates.push(...all); else { r.lock = false; r.tags.push('leaky'); }
   }

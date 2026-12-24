@@ -5,7 +5,7 @@
  * Jeder Betrachter sieht seinen eigenen Stand. Darum gilt für alles hier: nur Bild, nie ein Körper. Bodenständiges steht auf Plätzen, die auf jeder Stufe
  * belegt sind (`LOTS`, `SWAPS`) oder die niemand betritt; über Wegen hängen nur Leinen. tests/world.hub.life.test.ts prüft das.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { PropKind } from '../../../contracts/ids';
 import type { LevelMap, LightPlacement, PropPlacement } from '../../../contracts/sim';
 import { TAU } from '../../../core/math';
@@ -50,7 +50,7 @@ const FOLK: readonly (readonly [Life, Life, string, XZ, number?])[] = [
   [5, 5, 'woodcutter_minstrel_sit', [11.4, 8.3], 0.2], [5, 5, 'woodcutter_minstrel2_sit', [15.5, 7.9], -0.1], [5, 5, 'woodcutter_sit', [11.6, 11.9], Math.PI], [5, 5, 'woodcutter1_sit', [15.8, 11.9], Math.PI],
 ];
 /** Rundlauf der Kinder am Rand des Platzes */
-const RUN = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * TAU, r = 7.35 + Math.sin(a * 2) * 0.3; return at(Math.sin(a) * r, Math.cos(a) * r); });
+const RUN = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * TAU, r = 7.35 + exact.sin(a * 2) * 0.3; return at(exact.sin(a) * r, exact.cos(a) * r); });
 
 const prop = (kind: PropKind, x: number, z: number, rot: number, scale = 1, variant = 0): PropPlacement => ({ kind, x, z, rot, scale, variant, collide: 0 });
 /** Körper der Bauplätze, auf jeder Stufe gleich */
@@ -59,28 +59,28 @@ export const lotBodies = (): PropPlacement[] => LOTS.map((l) => { const p = at(.
 /** Feste Stücke, an deren Stelle später etwas anderes oder jemand steht: Ihr Körper bleibt genau dort */
 export const stands = () => SWAPS.map((s) => at(...s[2]));
 /** Plätze, die irgendwann jemand oder etwas einnimmt: Dort steht auf keiner Stufe ein fester Körper */
-export const seats = (): { x: number; z: number; r: number }[] => [...LOTS.map((l) => ({ ...at(...l.pos), r: l.r })), ...FOLK.filter(([, , model, pos]) => !model.endsWith('_sit') && !SWAPS.some((s) => !s[4] && Math.hypot(s[2][0] - pos[0], s[2][1] - pos[1]) < 1) && !LOTS.some((l) => Math.hypot(l.pos[0] - pos[0], l.pos[1] - pos[1]) < 1.6)).map((f) => ({ ...at(...f[3]), r: 0.35 }))];
+export const seats = (): { x: number; z: number; r: number }[] => [...LOTS.map((l) => ({ ...at(...l.pos), r: l.r })), ...FOLK.filter(([, , model, pos]) => !model.endsWith('_sit') && !SWAPS.some((s) => !s[4] && exact.hypot(s[2][0] - pos[0], s[2][1] - pos[1]) < 1) && !LOTS.some((l) => exact.hypot(l.pos[0] - pos[0], l.pos[1] - pos[1]) < 1.6)).map((f) => ({ ...at(...f[3]), r: 0.35 }))];
 
 export function enliven(m: LevelMap, life: number) {
   m.life = life; const lights: LightPlacement[] = [], lamp = (x: number, z: number, y: number, k = 1) => lights.push({ x, z, y, color: '#ffb45e', intensity: 9 * k, range: 8 * Math.sqrt(k), flicker: 0.08 });
   // Wo ein Bauplatz, eine Leine oder ein Mensch steht, weicht der Bewuchs
   const clear = [...LOTS.map((l) => ({ ...at(...l.pos), r: l.r + 0.3 })), ...FOLK.filter((f) => life >= f[0]).map((f) => ({ ...at(...f[3]), r: 0.7 }))];
-  m.props = m.props.filter((p) => !/^(fern|bush|vines)$/.test(p.kind) || !clear.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.r + 0.3 * p.scale));
+  m.props = m.props.filter((p) => !/^(fern|bush|vines)$/.test(p.kind) || !clear.some((c) => exact.hypot(c.x - p.x, c.z - p.z) < c.r + 0.3 * p.scale));
   for (const l of LOTS) {
     const o = at(...l.pos), stage = Math.max(...Object.keys(l.view).map(Number).filter((n) => n <= life)) as 0 | Life;
     for (const [kind, x, z, rot = 0, scale = 1, variant = 0] of l.view[stage]!) { m.props.push(prop(kind, o.x + x, o.z + z, rot, scale, variant)); if (kind === 'candles' || kind === 'feast') lamp(o.x + x, o.z + z, 1, 0.6); }
   }
   for (const [from, to, pos, was, now, rot = 0, scale = 1] of SWAPS) {
-    if (life < from || life > to) continue; const o = at(...pos), off = (p: PropPlacement) => Math.hypot(p.x - o.x, p.z - o.z);
+    if (life < from || life > to) continue; const o = at(...pos), off = (p: PropPlacement) => exact.hypot(p.x - o.x, p.z - o.z);
     if (!now) m.props = m.props.filter((p) => !(p.soft && !p.hidden && off(p) < 0.8)); // wo jemand steht, liegt auch auf den ärmeren Stufen nichts
     const i = m.props.findIndex((p) => p.kind === was && !p.hidden && off(p) < 0.6); if (i < 0) continue;
     const old = m.props[i]!; if (!old.soft && old.collide > 0) m.props[i] = { ...old, hidden: true, variant: old.body ?? old.variant }; else m.props.splice(i, 1); if (now) m.props.push(prop(now, old.x, old.z, rot, scale)); if (now === 'feast') lamp(old.x, old.z, 1.2, 0.7);
   }
   for (const [from, kind, pos, rot] of LINES) if (life >= from) { const o = at(...pos); m.props.push(prop(kind, o.x, o.z, rot)); if (kind === 'lamp_line') lamp(o.x, o.z, 2.7, 1.3); }
   for (const [from, kind, pos, rot, scale] of AFAR) if (life >= from) { const o = at(...pos); m.props.push(prop(kind, o.x, o.z, rot, scale)); }
-  const folk: NonNullable<LevelMap['folk']> = FOLK.filter(([a, b]) => life >= a && life <= b).map(([, , model, pos, rot]) => { const o = at(...pos), turn = rot ?? Math.atan2(F.x - o.x, F.z - o.z), edge = model.endsWith('_sit') ? 0.36 : 0; /* Wer sitzt, sitzt auf der Kante */ return { model, x: o.x + Math.sin(turn) * edge, z: o.z + Math.cos(turn) * edge, rot: turn }; });
+  const folk: NonNullable<LevelMap['folk']> = FOLK.filter(([a, b]) => life >= a && life <= b).map(([, , model, pos, rot]) => { const o = at(...pos), turn = rot ?? exact.atan2(F.x - o.x, F.z - o.z), edge = model.endsWith('_sit') ? 0.36 : 0; /* Wer sitzt, sitzt auf der Kante */ return { model, x: o.x + exact.sin(turn) * edge, z: o.z + exact.cos(turn) * edge, rot: turn }; });
   if (life >= 2) for (const [i, model] of ['kid', 'kid1'].entries()) folk.push({ model, ...RUN[0]!, rot: 0, path: RUN, lag: i * 1.7 });
   m.lights.push(...lights); if (folk.length) m.folk = folk;
 }
 /** Nur für Tests: Pfosten der Leinen */
-export const linePosts = (life: number) => LINES.filter(([from]) => life >= from).flatMap(([, kind, pos, rot]) => { const o = at(...pos), h = kind === 'laundry' ? 2.1 : 3.4; return [-1, 1].map((s) => ({ kind, x: o.x + Math.cos(rot) * h * s, z: o.z - Math.sin(rot) * h * s })); });
+export const linePosts = (life: number) => LINES.filter(([from]) => life >= from).flatMap(([, kind, pos, rot]) => { const o = at(...pos), h = kind === 'laundry' ? 2.1 : 3.4; return [-1, 1].map((s) => ({ kind, x: o.x + exact.cos(rot) * h * s, z: o.z - exact.sin(rot) * h * s })); });

@@ -1,5 +1,5 @@
 /** Zehn Ereignisse der vier Inseln. Einige hängen an Ebbe und Flut, alle an den Leuten, die hier gestrandet sind. */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import { GROUND } from '../../contracts/ids';
 import type { World } from '../../sim/World';
 import { dropForAll, giveXp, healOrb, pay, runEffect, spawnChest, storyAll } from '../../sim/world/api';
@@ -36,7 +36,7 @@ addEvent({
   use(w, i, a) { const c = { w, a, i }; if (i.state === 0) offer(c, { text: 'Ein Netz hängt halb im Wasser, und es zappelt darin. Es ist so schwer, dass die Fischer es liegen gelassen haben.', deals: netDeals(c), decline: 'Es liegen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, netDeals); },
   tick(w, i, dt) {
-    if (i.state !== 1) return; const m = memo<Haul>(w, i) as Required<Haul>, near = w.heroes.filter((h) => w.isAlive(h) && Math.hypot(h.x - i.x, h.z - i.z) < 5).length; m.foes = foesLeft(w, m.foes);
+    if (i.state !== 1) return; const m = memo<Haul>(w, i) as Required<Haul>, near = w.heroes.filter((h) => w.isAlive(h) && exact.hypot(h.x - i.x, h.z - i.z) < 5).length; m.foes = foesLeft(w, m.foes);
     m.t = near ? m.t + dt * (1 + 0.25 * (near - 1)) : Math.max(0, m.t - dt * 0.5); i.progress = Math.min(1, m.t / PULL);
     if (m.wave < 3 && m.t >= [1, 6, 12][m.wave]!) { m.foes.push(...stalk(w, i, m.wave === 1 ? 'shell_crab' : 'creek_eel', m.wave === 1 ? 1 : Math.min(3, w.players.length), 6, i.roomId)); m.wave++; }
     if (m.t < PULL) return; i.state = 2; storyAll(w, 'event_sea_net'); fx(w, i, 'salvage', 'physical', 3); dropForAll(w, 'seaamber', 8, i.x, i.z); everyone(w, (p) => { p.potions++; }); say(w, 'Geschafft! Zwischen den Fischen liegen Bernstein und ein paar Tränke. (+1 Trank)', 'epic');

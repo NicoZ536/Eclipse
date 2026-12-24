@@ -2,7 +2,7 @@
  * Kartengenerator. `generateLevel` ist deterministisch: gleiche MapSpec -> gleiche Karte auf jedem Gerät.
  * Ablauf: Grundriss (gen/layouts) -> Raumplan und Wege (gen/plan) -> Gelände und Szenen je Region (gen/regions) -> Objekte (gen/populate) -> Nachweis (gen/validate).
  */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import type { RegionId } from '../../contracts/ids';
 import type { LevelMap, MapSpec } from '../../contracts/sim';
 import { Rng, hash2 } from '../../core/rng';
@@ -89,7 +89,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   for (const r of plan.rooms) mods.get(r.id)!.dress(ctx.get(r.id)!);
   for (const l of plan.links) for (let i = 3, n = 0; i < l.pts.length - 3; i += 3, n++) {
     const p = l.pts[i]!, a = l.pts[i - 1]!, b = l.pts[i + 1]!; if (c.owner[c.idx(p.x, p.z)]) continue;
-    const s = new Stage(c, c.rng, p.x, p.z, Math.atan2(b.x - a.x, b.z - a.z)); for (const side of [-1, 1]) g.wayside(s, l, n, side, l.width / 2);
+    const s = new Stage(c, c.rng, p.x, p.z, exact.atan2(b.x - a.x, b.z - a.z)); for (const side of [-1, 1]) g.wayside(s, l, n, side, l.width / 2);
   }
   sprinkle(c, plan, ctx, region);
   g.finish(c, plan); if (site) openView(c);
@@ -100,7 +100,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
     regionId: region, seed: spec.seed, w: plan.w, h: plan.h, solid: c.solid, fill: c.fill, ground: c.ground,
     rooms: plan.rooms.map((r) => ({ id: r.id, type: r.type, x: r.x, z: r.z, r: r.r, name: r.name, links: r.links, depth: r.depth, tags: [...r.tags, ...(r.lock ? ['lock'] : []), ...(r.slot === 'key' && r.type === 'elite' ? ['key'] : [])] })),
     props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates,
-    spawn: { x: s.x, z: s.z, facing: Math.atan2(first.x - s.x, first.z - s.z) }, arena: b.slot === 'boss' ? { x: b.x, z: b.z, r: b.r } : null, ...(g.tower ? { tower: g.tower(plan) } : {}),
+    spawn: { x: s.x, z: s.z, facing: exact.atan2(first.x - s.x, first.z - s.z) }, arena: b.slot === 'boss' ? { x: b.x, z: b.z, r: b.r } : null, ...(g.tower ? { tower: g.tower(plan) } : {}),
   };
 }
 setMaker(generateLevel);

@@ -1,5 +1,5 @@
 /** Höhepunkte der Wälder: zu jedem Auftrag einer, den es nur dort gibt. Eine Zeile je Auftrag steht in docs/MISSIONEN.md. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { StatusApply } from '../../../contracts/defs';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, MapRoom, Zone } from '../../../contracts/sim';
@@ -32,7 +32,7 @@ function rings(w: World, at: At, look: string, element: Element, o: { n?: number
 }
 /** Etwas läuft oder rollt quer durch den Raum und nimmt Gegner mit */
 function sweep(w: World, r: At & { r: number }, dir: number, look: string, element: Element, k: number, speed = 9, wide = 0.8) {
-  const sx = Math.sin(dir), sz = Math.cos(dir), seen = new Set<number>();
+  const sx = exact.sin(dir), sz = exact.cos(dir), seen = new Set<number>();
   w.spawnZone({ look, element, team: 'heroes', ownerId: 0, x: r.x - sx * (r.r + 2), z: r.z - sz * (r.r + 2), rot: dir, shape: { k: 'rect', l: 2.4, w: r.r * 2 * wide }, arm: 0.8, life: (2 * r.r + 4) / speed, mem: { onTick: (v: World, z: Zone, dt: number) => {
     z.x += sx * speed * dt; z.z += sz * speed * dt; for (const a of foes(v, r, r.r + 4)) { const on = (a.x - z.x) * sx + (a.z - z.z) * sz, off = Math.abs((a.x - z.x) * sz - (a.z - z.z) * sx); if (seen.has(a.id) || on < -1.4 || on > 1.8 || off > r.r * wide) continue; seen.add(a.id); hurt(v, a, k, element); if (!a.dead) v.push(a, dir, a.boss || a.midboss ? 1 : 4); }
   } } });
@@ -40,7 +40,7 @@ function sweep(w: World, r: At & { r: number }, dir: number, look: string, eleme
 /** Lichtfleck, in dem sich Verbündete erholen */
 const glow = (w: World, at: At, r: number, life: number, look: string, heal: number) => { const p = up(w)[0]; if (p) w.spawnZone({ look, element: 'spirit', team: 'heroes', ownerId: p.id, x: at.x, z: at.z, shape: { k: 'circle', r }, life, mem: { allies: (v: World, _z: Zone, a: Actor, dt: number) => { if (heal && a.hp < a.stats.maxHp) v.heal(null, a, a.stats.maxHp * heal * dt); } } }); };
 /** Punkt hinter den Helden, auf dem Weg, den sie gerade verlassen haben */
-function behind(w: World, near: number, farther: number): At | null { const p = up(w)[0]; if (!p) return null; const e = endRoom(w), a = Math.atan2(p.x - e.x, p.z - e.z) + w.rng.range(-0.4, 0.4), d = w.rng.range(near, farther), q = { x: p.x + Math.sin(a) * d, z: p.z + Math.cos(a) * d }; return solidAt(w.map, q.x, q.z) ? null : q; }
+function behind(w: World, near: number, farther: number): At | null { const p = up(w)[0]; if (!p) return null; const e = endRoom(w), a = exact.atan2(p.x - e.x, p.z - e.z) + w.rng.range(-0.4, 0.4), d = w.rng.range(near, farther), q = { x: p.x + exact.sin(a) * d, z: p.z + exact.cos(a) * d }; return solidAt(w.map, q.x, q.z) ? null : q; }
 /** Fläche hinter den Helden, die nur Verfolger trifft */
 const trap = (w: World, q: At, look: string, element: Element, r: number, hit: number, status: StatusApply[]) => { const p = up(w)[0]; if (p) w.spawnZone({ look, element, team: 'heroes', ownerId: p.id, x: q.x, z: q.z, shape: { k: 'circle', r }, arm: 0.5, life: 0.6, mem: { spec: { amount: hit, element, status, canCrit: false, secondary: true } } }); };
 
@@ -78,7 +78,7 @@ addMoment('woods_flour', { tick(w, _dt, m) { const r = endRoom(w), cart = w.mem.
 addMoment('woods_scouts', { tick(w, dt, m) { const r = endRoom(w), q = questOf(w); if (q.done < q.need || !fightIn(w, r.id) || !every(m, 'bow', dt, 5, 2)) return; if (once(m, 'told')) tell(w, 'Jemand hat die Signalfeuer gesehen! Vom Nachbarturm fliegen Pfeile auf eure Gegner.', 'good'); for (const a of foes(w, r, r.r + 3).slice(0, 3)) trap(w, a, 'arrow_rain', 'physical', 2.2, 1.8, [{ id: 'slow', dur: 1.5 }]); } });
 /** Mit jeder zweiten Welle bricht ein Grabhügel auf. */
 addMoment('woods_graves', { tick(w, _dt, m) {
-  const h = w.mem.hold as { lit?: boolean; wave?: number } | undefined, r = last(w); if (!h?.lit || !h.wave || h.wave % 2 || m.hill === h.wave) return; m.hill = h.wave; const n = h.wave / 2, a = Math.PI * 1.25 + (n - 2) * 0.9, p = w.freeSpot(r.x + Math.sin(a) * r.r * 0.6, r.z + Math.cos(a) * r.r * 0.6, 0.6), f = fightIn(w, r.id);
+  const h = w.mem.hold as { lit?: boolean; wave?: number } | undefined, r = last(w); if (!h?.lit || !h.wave || h.wave % 2 || m.hill === h.wave) return; m.hill = h.wave; const n = h.wave / 2, a = Math.PI * 1.25 + (n - 2) * 0.9, p = w.freeSpot(r.x + exact.sin(a) * r.r * 0.6, r.z + exact.cos(a) * r.r * 0.6, 0.6), f = fightIn(w, r.id);
   tell(w, n === 1 ? 'Der erste Grabhügel bricht auf!' : n === 2 ? 'Der zweite Grabhügel bricht auf!' : 'Der letzte Grabhügel bricht auf. Danach ist Ruhe!', 'bad'); shake(w, p, 0.8); fx(w, p, 'wall_crumble', 'physical', 4); for (let i = 0; i < 2; i++) { const s = w.freeSpot(p.x + i, p.z + i, 0.4), e = w.spawnEnemy('shadeling', s.x, s.z, { level: w.mem.level, look: 'emerge', roomId: r.id }); e.mem.alert = true; f?.ids.push(e.id); }
 } });
 /** Das Wasser aus dem Wehr läuft den Helden nach und reißt die Verfolger mit. */
@@ -86,7 +86,7 @@ addMoment('woods_roots', { tick(w, dt, m) { if (w.mem.chase === undefined || que
 /** Das Getöse schreckt eine Schafherde auf, und sie rennt über die letzte Weide. */
 addMoment('woods_greymaw', { tick(w, _dt, m) { const a = cornered(w, 0.2); if (!a || !once(m, 'herd')) return; const r = last(w); tell(w, 'Eine ganze Schafherde rennt über die Weide und Graumähne einfach um!', 'good'); shake(w, r, 0.8); sweep(w, r, Math.PI / 2, 'crowd_run', 'physical', 0.5, 9, 0.9); w.status(a, 'stun', 3); w.status(a, 'vulnerable', 5); } });
 /** Ihr Lied verliert die Kraft: Wen sie ins Moor gelockt hat, der wacht auf und hilft. */
-addMoment('woods_piper', { tick(w, _dt, m) { const a = cornered(w, 0.2), lead = up(w)[0]; if (!a || !lead || !once(m, 'wake')) return; const r = last(w); tell(w, 'Ihr Lied verstummt! Die Schlafwandler wachen auf und helfen euch.', 'good'); for (let i = 0; i < 3; i++) { const an = (i / 3) * TAU, p = w.freeSpot(r.x + Math.sin(an) * r.r * 0.6, r.z + Math.cos(an) * r.r * 0.6, 0.5), s = w.spawnSummon('spirit_guard', lead, p.x, p.z, 16); s.name = 'Schlafwandler'; s.npc = 'woodcutter'; fx(w, p, 'soul_rise', 'spirit', 1.6); } } });
+addMoment('woods_piper', { tick(w, _dt, m) { const a = cornered(w, 0.2), lead = up(w)[0]; if (!a || !lead || !once(m, 'wake')) return; const r = last(w); tell(w, 'Ihr Lied verstummt! Die Schlafwandler wachen auf und helfen euch.', 'good'); for (let i = 0; i < 3; i++) { const an = (i / 3) * TAU, p = w.freeSpot(r.x + exact.sin(an) * r.r * 0.6, r.z + exact.cos(an) * r.r * 0.6, 0.5), s = w.spawnSummon('spirit_guard', lead, p.x, p.z, 16); s.name = 'Schlafwandler'; s.npc = 'woodcutter'; fx(w, p, 'soul_rise', 'spirit', 1.6); } } });
 
 // ------------------------------------------------------------ Rückwege
 /** Die Zimmerleute nageln vor dem Bootshaus eine Barrikade zusammen. Dahinter seid ihr besser geschützt. */

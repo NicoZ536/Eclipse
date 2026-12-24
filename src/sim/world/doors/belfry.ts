@@ -2,7 +2,7 @@
  * Glockenturm: Die Glocke schlägt alle 14 s, 2,5 s vorher angekündigt. Der Ton geht durch den Steinboden: Wer nicht auf einer Strohmatte steht,
  * erstarrt. Torge sucht sich eine freie Matte; wer seine besetzt oder ihn beschäftigt, lässt ihn draußen stehen.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Zone } from '../../../contracts/sim';
 import { dist } from '../../../core/math';
 import { spotsOf } from '../../../data/doors/layout';
@@ -29,7 +29,7 @@ function toll(w: World, x: number, z: number, r: number) {
   for (const a of w.state.actors) if (a.team === 'foes' && a.boss && !a.dead && !w.has(a, 'invulnerable') && !onMat(w, a)) { w.damage(null, a, { amount: a.stats.maxHp * SHOCK, flat: true, element: 'physical', heavy: true, secondary: true }); expose(w, a, DAZED); w.status(a, 'vulnerable', DAZED); }
 }
 rule('belfry', {
-  enter({ w, room, m }) { for (const p of spotsOf('belfry', 'mats', room)) w.spawnZone({ look: 'straw_mat', element: 'physical', team: 'heroes', ownerId: 0, x: p.x, z: p.z, rot: Math.atan2(p.x - room.x, p.z - room.z), shape: { k: 'circle', r: MAT_R }, life: 1e5, tags: ['mark'] }); m.left = EVERY[0]; },
+  enter({ w, room, m }) { for (const p of spotsOf('belfry', 'mats', room)) w.spawnZone({ look: 'straw_mat', element: 'physical', team: 'heroes', ownerId: 0, x: p.x, z: p.z, rot: exact.atan2(p.x - room.x, p.z - room.z), shape: { k: 'circle', r: MAT_R }, life: 1e5, tags: ['mark'] }); m.left = EVERY[0]; },
   tick({ w, room, m, dt, warden }) {
     if (!warden) return; const was = m.left; m.left -= dt;
     if (m.left <= WARN && !m.told) { m.told = true; w.spawnZone({ look: 'bell_toll', element: 'physical', team: 'foes', ownerId: 0, x: room.x, z: room.z, shape: { k: 'circle', r: room.r }, arm: Math.max(0.8, m.left), life: 0.4, tags: ['global', 'mark'] }); }

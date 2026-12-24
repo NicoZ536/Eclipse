@@ -1,5 +1,5 @@
 /** Abläufe beim Kartenbau: Dinge im Zielraum und das Tor auf dem Weg nach vorn. Der Lauf selbst steht in ./beats. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { PropKind } from '../../../contracts/ids';
 import type { QuestSpec } from '../../../contracts/sim';
 import { TAU, dist } from '../../../core/math';
@@ -14,7 +14,7 @@ import { QuestBeats, beatId, optsOf, type BeatPlan } from './beats';
 export function placeBeat(q: QuestSpec, region: string, s: Stage, n: number) {
   const id = beatId(q, n), room = s.c.stages.find((r) => (r as GenRoom).id === s.roomId) as GenRoom | undefined; if (!id || !room) return;
   // Hereingekommen wird aus dem Nachbarraum, der dem Start am nächsten liegt
-  const from = room.links.map((l) => (s.c.stages as GenRoom[]).find((r) => r.id === l)).filter((r): r is GenRoom => !!r && r.type !== 'secret').sort((a, b) => a.depth - b.depth)[0], way = from ? Math.atan2(from.x - room.x, from.z - room.z) : s.rot, entry = { x: room.x + Math.sin(way) * room.r * 0.86, z: room.z + Math.cos(way) * room.r * 0.86 };
+  const from = room.links.map((l) => (s.c.stages as GenRoom[]).find((r) => r.id === l)).filter((r): r is GenRoom => !!r && r.type !== 'secret').sort((a, b) => a.depth - b.depth)[0], way = from ? exact.atan2(from.x - room.x, from.z - room.z) : s.rot, entry = { x: room.x + exact.sin(way) * room.r * 0.86, z: room.z + exact.cos(way) * room.r * 0.86 };
   QuestBeats.get(id).place?.({ entry, id, n, opts: optsOf(q, n), looks: looksOf(region), room, s, hunt: q.kind === 'hunt' });
 }
 /** Ding des Ablaufs. `body` setzt einen festen Körper unter das Bild; ohne ihn läuft man hindurch. */
@@ -29,9 +29,9 @@ export function spots(p: BeatPlan, n: number, o: { /** Abstand zur Raummitte als
   for (const loose of [0, 1, 2]) for (let i = 0; i < 30 && out.length < n; i++) { // erst neben den Laufwegen, dann überall, zuletzt enger beieinander
     const a = base + (out.length / n) * TAU + (Math.ceil(i / 2) * (i % 2 ? 1 : -1) * TAU) / 30, k = 1 - loose * 0.25;
     for (const f of [(from + to) / 2, to, from]) {
-      const x = p.room.x + Math.sin(a) * p.room.r * f, z = p.room.z + Math.cos(a) * p.room.r * f; if (!c.clear(x, z, clear * k, { lane: loose > 0 })) continue;
+      const x = p.room.x + exact.sin(a) * p.room.r * f, z = p.room.z + exact.cos(a) * p.room.r * f; if (!c.clear(x, z, clear * k, { lane: loose > 0 })) continue;
       if (dist(x, z, p.s.x, p.s.z) < mark * k || out.some((q) => dist(q.x, q.z, x, z) < gap * k) || c.interactables.some((q) => dist(q.x, q.z, x, z) < q.radius + clear * k)) continue;
-      out.push({ x, z, rot: Math.atan2(p.room.x - x, p.room.z - z) }); c.keep(sdCircle(x, z, clear), { x, z }, clear + 2, 2); break;
+      out.push({ x, z, rot: exact.atan2(p.room.x - x, p.room.z - z) }); c.keep(sdCircle(x, z, clear), { x, z }, clear + 2, 2); break;
     }
   }
   return out;

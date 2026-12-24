@@ -2,7 +2,7 @@
  * Feuer halten: erst an zwei Stellen Brennholz holen, dann am letzten Ort ein Feuer entzünden und gegen sechs Wellen verteidigen. Sie kommen aus wechselnden
  * Richtungen, und jeder zweite Angreifer geht auf das Feuer los. Nachlegen macht es wieder groß, der Vorrat ist knapp.
  */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import type { QuestKeep } from '../chapters';
 import type { Actor, MapRoom } from '../../contracts/sim';
 import { solidAt } from '../../sim/movement';
@@ -84,8 +84,8 @@ function flames(w: World, m: Hold, a: Actor | null) {
 }
 /** Stellen am Raumrand in Richtung der Nachbarräume; bei Sackgassen dazu freie Stellen gegenüber */
 function entries(w: World, r: MapRoom): { x: number; z: number }[] {
-  const out: { x: number; z: number; a: number }[] = [], add = (a: number) => { if (out.some((o) => Math.abs(Math.atan2(Math.sin(o.a - a), Math.cos(o.a - a))) < 0.8)) return; for (let d = r.r * 0.92; d > r.r * 0.5; d -= 0.5) { const x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d; if (!solidAt(w.map, x, z)) { out.push({ x, z, a }); return; } } };
-  for (const id of r.links) { const o = roomById(w, id); if (o && o.type !== 'secret') add(Math.atan2(o.x - r.x, o.z - r.z)); } const base = out[0]?.a ?? 0; for (const k of [Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 4]) if (out.length < 4) add(base + k); return out;
+  const out: { x: number; z: number; a: number }[] = [], add = (a: number) => { if (out.some((o) => Math.abs(exact.atan2(exact.sin(o.a - a), exact.cos(o.a - a))) < 0.8)) return; for (let d = r.r * 0.92; d > r.r * 0.5; d -= 0.5) { const x = r.x + exact.sin(a) * d, z = r.z + exact.cos(a) * d; if (!solidAt(w.map, x, z)) { out.push({ x, z, a }); return; } } };
+  for (const id of r.links) { const o = roomById(w, id); if (o && o.type !== 'secret') add(exact.atan2(o.x - r.x, o.z - r.z)); } const base = out[0]?.a ?? 0; for (const k of [Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 4]) if (out.length < 4) add(base + k); return out;
 }
 /** Nächste Welle: andere Richtung als eben, ab der vierten von zwei Seiten */
 function next(w: World, m: Hold, k: number) {

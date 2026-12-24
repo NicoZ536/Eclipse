@@ -2,7 +2,7 @@
  * Jagd: ein benannter Gegner. Er wartet am ersten Ziel, flieht bei zwei Dritteln und bei einem Drittel seines Lebens zum nächsten und stellt sich
  * im letzten Raum hinter verschlossenen Toren. Danach liegt dort seine Beute.
  */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { compose, giveXp, healOrb, startFight, waveBudget } from '../../sim/world/api';
@@ -41,7 +41,7 @@ function appear(w: World, m: Hunt, roomId: number, last: boolean) {
   const r = markRooms(w)[m.at]!, id = questOf(w).foe ?? 'greymaw', /** Zwischengegner mit eigenen Daten kämpfen im letzten Raum allein (45 bis 90 s, tests/ai.midboss.test.ts); eine einspringende Elite braucht ihr Gefolge */ own = !!Enemies.find(id as EnemyId)?.midboss;
   const k = last ? 0.9 : own ? 0.3 : 0.55, waves = own && last ? [[]] : [compose(w, waveBudget(w, r.depth, k), r.depth)]; if (last && !own) waves.push(compose(w, waveBudget(w, r.depth, 0.7), r.depth));
   const f = startFight(w, roomId, { kind: last ? 'arena' : 'ambush', lock: last, waves, onDone: () => { if (last) win(w, roomId); } });
-  const a = spawnNamed(w, id, r.x, r.z, roomId, { share: m.share }), p = w.players.find((o) => w.isAlive(o)); a.mem.alert = true; if (p) a.facing = a.pf = Math.atan2(p.x - a.x, p.z - a.z);
+  const a = spawnNamed(w, id, r.x, r.z, roomId, { share: m.share }), p = w.players.find((o) => w.isAlive(o)); a.mem.alert = true; if (p) a.facing = a.pf = exact.atan2(p.x - a.x, p.z - a.z);
   m.id = w.state.run.bossId = a.id; if (last) f.ids.push(a.id); const ground = beatAt(w, m.at); if (ground) startBeat(w, ground, a.id); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.5 });
 }
 function flee(w: World, m: Hunt, a: Actor) {

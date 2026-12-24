@@ -1,5 +1,5 @@
 /** Regel des Orts: Die Kette zieht an. Wer an einem Haltering steht, bleibt stehen; alle anderen rutschen, auch die Gegner. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Actor, Interactable, MapRoom } from '../../../contracts/sim';
 import type { World } from '../../World';
 import { dist } from '../../../core/math';
@@ -16,7 +16,7 @@ export const holds = (w: World, a: { x: number; z: number }, roomId: number) => 
 /** Kündigt einen Zug an. false: Es zieht schon einer. */
 export function warn(w: World, room: MapRoom, dir: number, sec = WARN): boolean {
   const c = w.state.run.climb!; if (c.pull) return false; c.pull = { dir, at: w.state.time + sec }; w.mem.pullRoom = room.id; for (const r of ringsOf(w, room.id)) r.state = 1;
-  const l = room.r * 2.2; w.spawnZone({ look: 'chain_pull', element: 'physical', team: 'foes', ownerId: 0, x: room.x - (Math.sin(dir) * l) / 2, z: room.z - (Math.cos(dir) * l) / 2, rot: dir, shape: { k: 'rect', l, w: l }, arm: sec, life: 0.35, tags: ['mark', 'pull'] });
+  const l = room.r * 2.2; w.spawnZone({ look: 'chain_pull', element: 'physical', team: 'foes', ownerId: 0, x: room.x - (exact.sin(dir) * l) / 2, z: room.z - (exact.cos(dir) * l) / 2, rot: dir, shape: { k: 'rect', l, w: l }, arm: sec, life: 0.35, tags: ['mark', 'pull'] });
   w.emit({ type: 'fx', fx: 'chain_rattle', x: room.x, z: room.z, r: room.r, element: 'physical', dir }); return true;
 }
 /** Bricht einen angekündigten Zug ab, etwa weil der Kampf vorbei ist. */

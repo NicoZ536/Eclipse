@@ -1,5 +1,5 @@
 /** Brut: Drei Brutstellen rufen immer neue Gegner. Zerschlagt ihre leuchtenden Kerne, dann ist Ruhe. Bei der Jagd schützen zwei Kerne die Beute. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { EnemyId } from '../../../contracts/ids';
 import type { World } from '../../../sim/World';
 import { Enemies, reg } from '../../../sim/registry';
@@ -26,9 +26,9 @@ addBeat('nest', {
     if (!l.length) { banish(w, b.mem.brood, 'shadow'); if (!b.quarry) endBeat(w, b); return; }
     for (const c of l) {
       if (b.t < (b.mem[`c${c.k}`] ?? 0)) continue; b.mem[`c${c.k}`] = b.t + CALL; const brood = (b.mem.brood as number[]).filter((id) => { const o = w.actor(id); return !!o && !o.dead; }).length; /* auch wer den Helden aus dem Raum gefolgt ist: Sonst käme beim Zurückweichen endlos Nachschub */ if (Math.max(brood, foesHere(w, b).length - l.length) >= MOST + w.players.length || foeRoom(w) < 1) continue; const a = w.actor(c.id)!, n = w.players.length > 2 ? 3 : 2; fx(w, a, 'summon_circle', 'shadow', 1.6);
-      for (let k = 0; k < n; k++) { const an = Math.atan2(b.room.x - a.x, b.room.z - a.z) + (k - (n - 1) / 2) * 0.8, e = w.spawnEnemy((b.opts.foe as EnemyId) ?? b.looks.brood, a.x + Math.sin(an) * 2, a.z + Math.cos(an) * 2, { level: w.mem.level, look: 'emerge', roomId: b.room.id }); e.mem.alert = true; b.mem.brood.push(e.id); }
+      for (let k = 0; k < n; k++) { const an = exact.atan2(b.room.x - a.x, b.room.z - a.z) + (k - (n - 1) / 2) * 0.8, e = w.spawnEnemy((b.opts.foe as EnemyId) ?? b.looks.brood, a.x + exact.sin(an) * 2, a.z + exact.cos(an) * 2, { level: w.mem.level, look: 'emerge', roomId: b.room.id }); e.mem.alert = true; b.mem.brood.push(e.id); }
     }
   },
-  aim(w, b) { if (b.quarry) return null; const l = cores(w, b), p = w.players.find((o) => w.isAlive(o)) ?? b.room, at = l.map((c) => w.actor(c.id)!).sort((x, y) => Math.hypot(x.x - p.x, x.z - p.z) - Math.hypot(y.x - p.x, y.z - p.z))[0]; return { text: `${b.opts.line ?? 'Zerschlagt die Brutkerne'} (${(b.mem.all ?? 3) - l.length}/${b.mem.all ?? 3})`, at: at ?? b.room }; },
+  aim(w, b) { if (b.quarry) return null; const l = cores(w, b), p = w.players.find((o) => w.isAlive(o)) ?? b.room, at = l.map((c) => w.actor(c.id)!).sort((x, y) => exact.hypot(x.x - p.x, x.z - p.z) - exact.hypot(y.x - p.x, y.z - p.z))[0]; return { text: `${b.opts.line ?? 'Zerschlagt die Brutkerne'} (${(b.mem.all ?? 3) - l.length}/${b.mem.all ?? 3})`, at: at ?? b.room }; },
   end(w, b) { for (const c of cores(w, b)) w.removeActor(c.id); banish(w, b.mem.brood ?? [], 'shadow'); },
 });

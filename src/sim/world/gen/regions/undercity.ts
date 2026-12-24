@@ -1,5 +1,5 @@
 /** Die Unterstadt von Valtheris: Keller, in die sechzig Leute flohen, und die Gänge, die sie gruben, um wieder hinauszukommen. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { dist } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, type MapCanvas } from '../canvas';
 import type { GenLink } from '../plan';
@@ -47,7 +47,7 @@ const fights: RoomModule[] = [
   {
     // Zuerst war das Wasser knapp, dann kam es von selbst.
     name: 'Die Zisterne', core: 3.4, shape: (x) => { U.cellar(x, G.stone); x.mid().paint(5.4, G.shallow, 0.8); x.c.block(sdCircle(x.room.x, x.room.z, 3.1), x.room, 5, SOLID.water, 0.3); rule(x); },
-    dress: (x) => { for (let i = 0; i < 8; i++) { const a = (i + 0.5) * (Math.PI / 4), back = Math.cos(a - BACK); if (back > -0.2) x.at(a, 7.4).put(i % 3 ? 'pillar' : 'pillar_broken', 0, 0, 0, { scale: 1.1 }); } place(x, 3.6, U.cistern, U.larder); lining(x, 16, 0.4, (s, i) => U.row(s, ['barrel', 'pillar', 'urn', null], i)); },
+    dress: (x) => { for (let i = 0; i < 8; i++) { const a = (i + 0.5) * (Math.PI / 4), back = exact.cos(a - BACK); if (back > -0.2) x.at(a, 7.4).put(i % 3 ? 'pillar' : 'pillar_broken', 0, 0, 0, { scale: 1.1 }); } place(x, 3.6, U.cistern, U.larder); lining(x, 16, 0.4, (s, i) => U.row(s, ['barrel', 'pillar', 'urn', null], i)); },
   },
   {
     name: 'Gasse unter der Weberstraße', shape: (x) => { U.cellar(x, G.stone); rule(x, G.dirt); },

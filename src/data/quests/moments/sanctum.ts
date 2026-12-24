@@ -1,5 +1,5 @@
 /** Höhepunkte des Versunkenen Heiligtums: je Auftrag ein Moment, den es nur dort gibt. Rahmen: sim/world/quests/moments. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Actor } from '../../../contracts/sim';
 import type { Element } from '../../../contracts/ids';
 import { TAU, angleTo, dist } from '../../../core/math';
@@ -25,13 +25,13 @@ const hurt = (w: World, a: Actor, k: number, element: Element) => { w.damage(nul
 const burst = (w: World, at: At, r: number, k: number, name: string, element: Element) => { fx(w, at, name, element, r); w.emit({ type: 'shake', x: at.x, z: at.z, power: 0.7 }); for (const a of foes(w, at, r)) hurt(w, a, k, element); };
 /** Eine Welle läuft in Richtung `dir` durch den Raum und nimmt Gegner mit */
 function surge(w: World, r: At & { r: number }, dir: number, k: number) {
-  const v = 9, fxd = Math.sin(dir), fz = Math.cos(dir), seen: number[] = [];
+  const v = 9, fxd = exact.sin(dir), fz = exact.cos(dir), seen: number[] = [];
   w.spawnZone({ look: 'tidal_wave', element: 'ice', team: 'heroes', ownerId: 0, x: r.x - fxd * (r.r + 3), z: r.z - fz * (r.r + 3), rot: dir, shape: { k: 'rect', l: 2.4, w: r.r * 2 }, arm: 0.8, life: (2 * r.r + 6) / v, tags: ['tide'], mem: { onTick: (w2: World, z: At, dt: number) => {
     z.x += fxd * v * dt; z.z += fz * v * dt; for (const a of foes(w2, r, r.r + 4)) { const along = (a.x - z.x) * fxd + (a.z - z.z) * fz; if (seen.includes(a.id) || along < -1.5 || along > 1.8) continue; seen.push(a.id); hurt(w2, a, k, 'ice'); if (!a.dead) w2.push(a, dir, plain(w2, a) ? 5 : 1); }
   } } });
 }
 /** Verbündete Seelen für den Rest des Kampfs */
-function allies(w: World, at: At, names: string[], sec: number, npc?: string) { const lead = w.players.find((p) => w.isAlive(p)) ?? w.players[0]!; for (const [i, name] of names.entries()) { const a = (i / names.length) * TAU, p = w.freeSpot(at.x + Math.sin(a) * 2.4, at.z + Math.cos(a) * 2.4, 0.5), s = w.spawnSummon('spirit_guard', lead, p.x, p.z, sec); s.name = name; if (npc) s.npc = npc; fx(w, p, 'soul_rise', 'spirit', 1.6); } }
+function allies(w: World, at: At, names: string[], sec: number, npc?: string) { const lead = w.players.find((p) => w.isAlive(p)) ?? w.players[0]!; for (const [i, name] of names.entries()) { const a = (i / names.length) * TAU, p = w.freeSpot(at.x + exact.sin(a) * 2.4, at.z + exact.cos(a) * 2.4, 0.5), s = w.spawnSummon('spirit_guard', lead, p.x, p.z, sec); s.name = name; if (npc) s.npc = npc; fx(w, p, 'soul_rise', 'spirit', 1.6); } }
 const lighten = (w: World, at: At, r: number, frac: number) => { for (const p of w.heroes) if (w.isAlive(p) && dist(p.x, p.z, at.x, at.z) < r) w.heal(null, p, p.stats.maxHp * frac); };
 
 // ---------------------------------------------------------------- Geschichte
@@ -72,7 +72,7 @@ add('sanctum_crystals', { when: (w) => w.mem.chase !== undefined, for: 16, run(w
     let best = -1, bd = 22; w.map.props.forEach((o, i) => { if (o.kind !== 'crystal_blue' || done.includes(i) || dist(o.x, o.z, e.x, e.z) < own) return; const d = dist(o.x, o.z, p.x, p.z); if (d < bd) { bd = d; best = i; } }); if (best < 0) return; done.push(best); burst(w, w.map.props[best]!, 5, 0.6, 'ice_break', 'ice');
   } });
 add('sanctum_ferryman', { when: (w) => { const m = w.mem.hunt; return !!prey(w) && m?.at === markRooms(w).length - 1; }, for: 1e9, run(w) { tell(w, 'Das Floß treibt mitten im Strom und schaukelt. Haltet euch von der tiefen Seite fern!', 'bad'); w.mem.rock = 6; w.mem.tilt = 0; }, // das Deck kippt abwechselnd zu beiden Seiten
-  tick(w, _t, dt) { const r = last(w); if (!prey(w)) return; if (w.mem.tilt > 0) { w.mem.tilt -= dt; for (const a of w.query(r.x, r.z, r.r + 4, (o) => !o.dead && o.stats.moveSpeed > 0)) w.push(a, w.mem.lean, (a.team === 'foes' ? 2.6 : 1.7) * dt); return; } if ((w.mem.rock -= dt) > 0) return; w.mem.rock = 7; w.mem.tilt = 1.6; w.mem.lean = (w.mem.lean ?? 0) + Math.PI; w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.6 }); fx(w, { x: r.x + Math.sin(w.mem.lean) * r.r, z: r.z + Math.cos(w.mem.lean) * r.r }, 'water_burst', 'ice', 5); } });
+  tick(w, _t, dt) { const r = last(w); if (!prey(w)) return; if (w.mem.tilt > 0) { w.mem.tilt -= dt; for (const a of w.query(r.x, r.z, r.r + 4, (o) => !o.dead && o.stats.moveSpeed > 0)) w.push(a, w.mem.lean, (a.team === 'foes' ? 2.6 : 1.7) * dt); return; } if ((w.mem.rock -= dt) > 0) return; w.mem.rock = 7; w.mem.tilt = 1.6; w.mem.lean = (w.mem.lean ?? 0) + Math.PI; w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.6 }); fx(w, { x: r.x + exact.sin(w.mem.lean) * r.r, z: r.z + exact.cos(w.mem.lean) * r.r }, 'water_burst', 'ice', 5); } });
 add('sanctum_liar', { when: cornered(0.22), run(w) { const r = last(w); tell(w, 'Seine Zuhörer haben genug gehört. Sie glauben ihm nicht mehr und helfen euch!', 'good'); banish(w, foes(w, r, r.r + 5).filter((a) => plain(w, a)).map((a) => a.id), 'spirit'); allies(w, r, ['Enttäuschter Zuhörer', 'Enttäuschte Zuhörerin', 'Enttäuschter Zuhörer'], 30, 'lost_soul'); } });
 add('sanctum_shell', { when: cornered(0.24), run(w) { const r = last(w), a = prey(w)!; tell(w, 'Der Muschelriese zieht sich in seine Muscheln zurück und rollt los, mitten durch seine eigenen Leute!', 'bad'); surge(w, r, angleTo(a.x, a.z, r.x, r.z), 0.9); w.status(a, 'vulnerable', 10); w.status(a, 'stun', 3); w.emit({ type: 'shake', x: r.x, z: r.z, power: 1 }); } });
 add('sanctum_visit', { when: (w) => lastWave(w, last(w).id) || (beatAt(w, 2)?.phase === 'run' && beatAt(w, 2)!.t > 8), for: 9, run(w) { tell(w, 'Ysolde liest die Inschrift laut vor, und die Runen im Wasser fangen an zu leuchten. Sie treffen eure Gegner!', 'good'); w.mem.runes = 0; },

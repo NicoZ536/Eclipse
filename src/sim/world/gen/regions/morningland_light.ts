@@ -1,5 +1,5 @@
 /** Land im Morgen: Raumformen und alles, was sich öffnen lässt – Tücher auf der Fläche, Läden an Wänden und Häusern. Licht fällt in Blickrichtung (`rot`). */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { TAU, clamp, dist, wrapAngle } from '../../../../core/math';
 import type { PropPlacement } from '../../../../contracts/sim';
 import { bodiesOf, bodyDist } from '../../../colliders';
@@ -13,9 +13,9 @@ export const CLOTH = { prompt: 'Tuch herunterreißen', hold: 0.8, radius: 0.9, s
 /** So weit vor dem Laden steht, wer ihn öffnet */ const STEP = 1.25;
 export const isCover = (i: { kind: string }) => i.kind === 'sun_cloth' || i.kind === 'sun_shutter';
 const apart = (a: number, b: number) => Math.abs(wrapAngle(a - b));
-/** Höchstens so weit vorn im Bild, dass eine Wand die Bühne nicht verdeckt */ const behind = (a: number) => Math.cos(a - BACK) > -0.3;
+/** Höchstens so weit vorn im Bild, dass eine Wand die Bühne nicht verdeckt */ const behind = (a: number) => exact.cos(a - BACK) > -0.3;
 /** Mitte der hellen Fläche, für den Abstand der Plätze untereinander */
-const glow = (i: { kind: string; x: number; z: number; rot: number }): Pt => (i.kind === 'sun_cloth' ? i : { x: i.x + Math.sin(i.rot) * 6, z: i.z + Math.cos(i.rot) * 6 });
+const glow = (i: { kind: string; x: number; z: number; rot: number }): Pt => (i.kind === 'sun_cloth' ? i : { x: i.x + exact.sin(i.rot) * 6, z: i.z + exact.cos(i.rot) * 6 });
 
 // ------------------------------------------------------------ Dinge
 export function hang(c: MapCanvas, p: Pt, roomId: number, rot: number, data = {}) { const i = c.thing('sun_cloth', p.x, p.z, { ...CLOTH, rot, roomId, data }); c.keep(sdCircle(p.x, p.z, 2.1), p, 3); return i; }
@@ -43,7 +43,7 @@ export function cloths(x: RoomCtx, n: number) {
     for (const [slack, room] of [[2.7, 1.5], [2.2, 1.25]] as const) {
       for (let i = 0; i < 48; i++) for (const f of [0.54, 0.62, 0.7]) {
         const a = (i / 48) * TAU, p = around(r, a, Math.max(least, r.r * f)), way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z))); if (way < slack || !c.clear(p.x, p.z, room, { lane: true }) || c.interactables.some((o) => dist(o.x, o.z, p.x, p.z) < 4.2)) continue;
-        const s = Math.min(way, 5) * 0.12 + Math.cos(a - BACK) * 0.25 + (lit.length ? Math.min(...lit.map((q) => dist(q.x, q.z, p.x, p.z))) * 0.55 : 0) - Math.abs(f - 0.62) * 2; if (s > top) { top = s; best = p; turn = a + Math.PI; }
+        const s = Math.min(way, 5) * 0.12 + exact.cos(a - BACK) * 0.25 + (lit.length ? Math.min(...lit.map((q) => dist(q.x, q.z, p.x, p.z))) * 0.55 : 0) - Math.abs(f - 0.62) * 2; if (s > top) { top = s; best = p; turn = a + Math.PI; }
       }
       if (best) break;
     }
@@ -56,16 +56,16 @@ export function panes(x: RoomCtx, y: Yard, n: number) {
   for (let k = 0; k < n; k++) {
     let best: Pt | null = null, top = -Infinity, turn = 0; const lit = c.interactables.filter((i) => isCover(i) && i.roomId === r.id);
     for (let side = 0; side < 4; side++) {
-      const a = y.rot + (side * TAU) / 4; if (!behind(a)) continue; const s = new Stage(c, x.rng, r.x + Math.sin(a) * y.half, r.z + Math.cos(a) * y.half, a + Math.PI, r.id);
+      const a = y.rot + (side * TAU) / 4; if (!behind(a)) continue; const s = new Stage(c, x.rng, r.x + exact.sin(a) * y.half, r.z + exact.cos(a) * y.half, a + Math.PI, r.id);
       for (let lx = -y.half * 0.6; lx <= y.half * 0.6; lx += 0.75) {
         // Bis an die Mauer heran: Dahinter muss wirklich eine stehen
         for (const lz of [-0.1, 0.35, 0.8]) {
           const p = s.w(lx, lz), wallAt = (o: number) => { const b = s.w(lx + o, lz - 1.3), i = c.idx(b.x, b.z); return !!c.solid[i] && c.fill[i] === y.fill; }; if (!c.open(p.x, p.z) || ![-1.4, 0, 1.4].every(wallAt) || !free(c, p, s.rot)) continue; if (ways.some((q) => dist(q.x, q.z, p.x, p.z) < 3.1) || lit.some((o) => dist(o.x, o.z, p.x, p.z) < 3)) break; if ([1.8, 2.8, 3.8, 4.8, 6].some((d) => { const q = around(p, s.rot, d); return !c.open(q.x, q.z); })) break;
-          const v = Math.cos(a - BACK) * 0.8 - Math.abs(lx) * 0.05 + (lit.length ? Math.min(...lit.map((o) => Math.min(dist(o.x, o.z, p.x, p.z), dist(glow(o).x, glow(o).z, glow({ kind: 'sun_shutter', ...p, rot: s.rot }).x, glow({ kind: 'sun_shutter', ...p, rot: s.rot }).z)))) * 0.5 : 0); if (v > top) { top = v; best = p; turn = s.rot; } break;
+          const v = exact.cos(a - BACK) * 0.8 - Math.abs(lx) * 0.05 + (lit.length ? Math.min(...lit.map((o) => Math.min(dist(o.x, o.z, p.x, p.z), dist(glow(o).x, glow(o).z, glow({ kind: 'sun_shutter', ...p, rot: s.rot }).x, glow({ kind: 'sun_shutter', ...p, rot: s.rot }).z)))) * 0.5 : 0); if (v > top) { top = v; best = p; turn = s.rot; } break;
         }
       }
     }
-    if (best) { const q: Pt = best; pane(c, q, r.id, turn); set++; const a = Math.atan2(q.x - r.x, q.z - r.z), rest = x.spots.filter((v) => apart(v, a) > 0.5); if (rest.length) x.spots = rest; } // dort höhlt keine Szene die Mauer aus
+    if (best) { const q: Pt = best; pane(c, q, r.id, turn); set++; const a = exact.atan2(q.x - r.x, q.z - r.z), rest = x.spots.filter((v) => apart(v, a) > 0.5); if (rest.length) x.spots = rest; } // dort höhlt keine Szene die Mauer aus
   }
   if (set < n) cloths(x, n - set);
 }
@@ -107,9 +107,9 @@ export function wayCloth(c: MapCanvas, l: GenLink, long = 22): Stage | null {
   const run = l.pts.filter((q) => !c.owner[c.idx(q.x, q.z)]), len = run.reduce((n, q, i) => (i ? n + dist(q.x, q.z, run[i - 1]!.x, run[i - 1]!.z) : 0), 0); if (l.kind === 'secret' || len < long || run.length < 7) return null;
   const mid = run.length >> 1; let best: (Pt & { h: number }) | null = null, top = -Infinity;
   for (let k = -5; k <= 5; k++) for (const side of [-1, 1]) for (const wide of [l.width / 2 + 1.2, l.width / 2 + 2]) {
-    const i = clamp(mid + k, 2, run.length - 3), q = run[i]!, a = run[i - 1]!, b = run[i + 1]!, h = Math.atan2(b.x - a.x, b.z - a.z), out = h + (side * Math.PI) / 2, p = around(q, out, wide); if (Math.min(...l.pts.map((o) => dist(o.x, o.z, p.x, p.z))) < 3.2 || c.interactables.some((o) => dist(o.x, o.z, p.x, p.z) < 6)) continue;
+    const i = clamp(mid + k, 2, run.length - 3), q = run[i]!, a = run[i - 1]!, b = run[i + 1]!, h = exact.atan2(b.x - a.x, b.z - a.z), out = h + (side * Math.PI) / 2, p = around(q, out, wide); if (Math.min(...l.pts.map((o) => dist(o.x, o.z, p.x, p.z))) < 3.2 || c.interactables.some((o) => dist(o.x, o.z, p.x, p.z) < 6)) continue;
     let ok = c.inside(p.x, p.z, 7); c.each(sdCircle(p.x, p.z, 4.6), p, 6, 0, (j) => { if (c.owner[j] || (c.solid[j] && (c.fill[j] === SOLID.water || c.fill[j] === SOLID.wall))) ok = false; }); if (!ok) continue;
-    const s = -Math.abs(k) * 0.3 + Math.cos(out - BACK) * 1.2; if (s > top) { top = s; best = { ...p, h: out + Math.PI }; }
+    const s = -Math.abs(k) * 0.3 + exact.cos(out - BACK) * 1.2; if (s > top) { top = s; best = { ...p, h: out + Math.PI }; }
   }
   if (!best) return null; const { x, z, h } = best; c.each(sdCircle(x, z, 3.4), best, 5, 0.6, (i) => { if (c.solid[i]) { c.solid[i] = 0; c.fill[i] = SOLID.none; c.ground[i] = G.grass; } }); hang(c, best, -1, h); return new Stage(c, c.rng, x, z, h);
 }

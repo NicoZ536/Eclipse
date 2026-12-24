@@ -1,5 +1,5 @@
 /** Versunkenes Heiligtum, freie Aufträge: Blaue Kluft, Fährkai, Kanzel des Lügners, Muschelbank, Gezeitenrad, Landzunge. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { TAU } from '../../../../core/math';
 import { sdCircle, sdEllipse } from '../canvas';
 import { CAM, F, G, bits, fillAll, hall, hem, join, lay, mass, minus, oct, oval, rect, round, row, wreath, yonder, type Bit, type Place, type Shape } from './sanctum_own';
@@ -27,7 +27,7 @@ const crystals: Place = {
 const quay = (name: string, form: Shape, mark: [number, number] | undefined, list: Bit[]) => hall(name, form, G.wood, { rough: 0, mark, dress: (x) => { bits(x, list); hem(x, 0.7, 4.4, ['barrel', 'mooring', null, 'lantern', 'crate'], { keep: 0.6 }); } });
 const ferryman: Place = {
   green: 0.35, way: { main: G.wood, half: 5, side: G.moss, rough: 0, halves: { 'C-D': 2.6 } },
-  land(c, p) { const way = p.links.filter((l) => l.kind === 'main' && l.b !== p.byKey.D).flatMap((l) => l.pts); fillAll(c, (x, z) => { let d = Infinity, side = 0; for (let i = 0; i < way.length; i += 3) { const q = way[i]!, e = Math.hypot(q.x - x, q.z - z); if (e < d) { d = e; side = x - q.x + (z - q.z); } } return x > 108 || side > 0 ? F.water : d < 10 ? F.ruin : c.noise(x, z, 14, 49) > 0.45 ? F.forest : F.ruin; }); },
+  land(c, p) { const way = p.links.filter((l) => l.kind === 'main' && l.b !== p.byKey.D).flatMap((l) => l.pts); fillAll(c, (x, z) => { let d = Infinity, side = 0; for (let i = 0; i < way.length; i += 3) { const q = way[i]!, e = exact.hypot(q.x - x, q.z - z); if (e < d) { d = e; side = x - q.x + (z - q.z); } } return x > 108 || side > 0 ? F.water : d < 10 ? F.ruin : c.noise(x, z, 14, 49) > 0.45 ? F.forest : F.ruin; }); },
   rooms: {
     S: quay('Stufen zum Fährkai', oct(10), undefined, [['arch', -5.4, -5.4, 0, 1.3], ['mooring', 7, 3], ['net_rack', -7.4, 1, 0.7]]),
     A: quay('Fassplatz', rect(14, 10.6, 0.5), [-2, -7], [['stilt_hut', -10, -7.6, 0.3, 0.9, { inSolid: true }], ['barrel', 5, -8], ['barrel', 6.4, -7.4], ['barrel', 5.8, -9.2], ['fish_rack', 9.4, -5, -0.4], ['cart', -9.4, 3, 0.7]]),
@@ -40,11 +40,11 @@ const ferryman: Place = {
 };
 
 // ---------------------------------------------------------------- Die Kanzel des Lügners: ein Halbrund aus Bänken, danach die Gruft, in der er sich versteckt
-const pews = (r0: number, rows: number): Bit[] => { const out: Bit[] = []; for (let k = 0; k < rows; k++) { const r = r0 + k * 2.6, n = Math.round(r * 0.9); for (let i = 0; i <= n; i++) { const a = CAM - 1.15 + (2.3 * i) / n; if (Math.abs(a - CAM) < 0.18) continue; out.push(['garden_bench', Math.sin(a) * r, Math.cos(a) * r, a - CAM + Math.PI, 0.95]); } } return out; };
+const pews = (r0: number, rows: number): Bit[] => { const out: Bit[] = []; for (let k = 0; k < rows; k++) { const r = r0 + k * 2.6, n = Math.round(r * 0.9); for (let i = 0; i <= n; i++) { const a = CAM - 1.15 + (2.3 * i) / n; if (Math.abs(a - CAM) < 0.18) continue; out.push(['garden_bench', exact.sin(a) * r, exact.cos(a) * r, a - CAM + Math.PI, 0.95]); } } return out; };
 const vault = (name: string, form: Shape, mark: [number, number] | undefined, list: Bit[]) => hall(name, form, G.stone, { rough: 0.2, rim: { fill: F.wall, w: 2.8, gaps: 0.05, all: true }, mark, shape: (x) => lay(x, round(x.room.r * 0.5), G.tile, 0.4), dress: (x) => { bits(x, list); hem(x, 1, 4.6, ['pillar_broken', 'candles', 'urn', 'vines', null], { keep: 0.65 }); } });
 const liar: Place = {
   green: 0.3, way: { main: G.stone, inner: G.tile, half: 3.8, side: G.moss, rough: 0.3 },
-  land(c) { fillAll(c, (x, z) => { const d = Math.hypot(x - 80, z - 106); return d < 27 && x + z > 170 ? F.ruin : x > 70 && z > 60 ? F.water : F.wall; }); mass(c, sdEllipse(104, 74, 22, 9, 0.4), { x: 104, z: 74 }, 30, F.water, 2); },
+  land(c) { fillAll(c, (x, z) => { const d = exact.hypot(x - 80, z - 106); return d < 27 && x + z > 170 ? F.ruin : x > 70 && z > 60 ? F.water : F.wall; }); mass(c, sdEllipse(104, 74, 22, 9, 0.4), { x: 104, z: 74 }, 30, F.water, 2); },
   rooms: {
     S: vault('Pforte der Gläubigen', oct(10), undefined, [['banner', -4, -7.4], ['banner', 4, -7.4], ['lantern', 7.6, -3]]),
     A: hall('Kanzel über den Bänken', round(16.5), G.stone, { rough: 0.2, rim: { fill: F.wall, w: 2, gaps: 0.3 }, mark: [-3.4, -8.4], shape: (x) => { for (const r of [15, 12.4, 9.8]) lay(x, minus(round(r), round(r - 1.1)), G.moss, 0); lay(x, round(6.6), G.tile, 0.2); },
@@ -87,8 +87,8 @@ const visit: Place = {
     G: hall('Stunde der Stille', round(8.5), G.stone, { rough: 0.1, shape: (x) => lay(x, minus(round(8.5), round(7.4)), G.tile, 0), dress: (x) => { bits(x, [['statue', -3, -5.6, 0, 1.3]]); wreath(x, 7, 9, ['rune_stone', 'urn']); } }),
   },
   end(c) { // der Reif selbst, vom Wasser überspült
-    for (let i = 0; i < 44; i++) { const a = (i / 44) * TAU, r = 46, x = WHEEL.x + Math.sin(a) * r, z = WHEEL.z + Math.cos(a) * r; if (!c.solid[c.idx(x, z)]) continue; yonder(c, [[i % 4 === 0 ? 'pillar' : i % 4 === 2 ? 'pillar_broken' : 'rune_stone', x, z, 0, i % 4 ? 1.1 : 1.4]]); }
-    for (const a of [0.8, 2.4, 3.9, 5.5]) for (let r = 18; r < 44; r += 6) yonder(c, [['pillar_broken', WHEEL.x + Math.sin(a) * r, WHEEL.z + Math.cos(a) * r, 0, 1]]);
+    for (let i = 0; i < 44; i++) { const a = (i / 44) * TAU, r = 46, x = WHEEL.x + exact.sin(a) * r, z = WHEEL.z + exact.cos(a) * r; if (!c.solid[c.idx(x, z)]) continue; yonder(c, [[i % 4 === 0 ? 'pillar' : i % 4 === 2 ? 'pillar_broken' : 'rune_stone', x, z, 0, i % 4 ? 1.1 : 1.4]]); }
+    for (const a of [0.8, 2.4, 3.9, 5.5]) for (let r = 18; r < 44; r += 6) yonder(c, [['pillar_broken', WHEEL.x + exact.sin(a) * r, WHEEL.z + exact.cos(a) * r, 0, 1]]);
   },
 };
 

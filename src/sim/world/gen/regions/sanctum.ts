@@ -1,5 +1,5 @@
 /** Das Versunkene Heiligtum: stille Wasserflächen zwischen gepflasterten Stegen, Könige und Rippenbögen am Rand, dahinter die ertrunkene Stadt. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { dist, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle } from '../canvas';
 import { Stage } from '../stage';
@@ -65,7 +65,7 @@ const fights: RoomModule[] = [
     name: 'Allee der Kopflosen Heiligen',
     shape: (x) => { T.flood(x, G.moss); T.bank(x, T.free(x, FRONT), 3.6, G.shallow, 0.3); const s = x.mid(T.axis(x)), r = x.room.r; x.c.paint(sdBox(s.x, s.z, 2.9, r - 0.5, s.rot), s, r + 3, G.stone, 0.8); T.ways(x); },
     dress: (x) => {
-      const s = x.mid(T.axis(x)), far = x.room.r * 0.4; for (let i = -4; i <= 4; i++) for (const k of [-1, 1]) { const lz = i * 3.3 + k * 0.4, q = s.w(k * 4.4, lz); if (hypot(4.4, lz) < far + 1 || Math.abs(lz) > x.room.r - 1.5 || (i * 2 + k) % 5 === 1) continue; const back = T.depthOf(Math.atan2(q.x - x.room.x, q.z - x.room.z)) > -0.15; if (x.c.isFront(q.x, q.z)) { if (i % 2) s.put('rubble', k * 4.6, lz, 0, { scale: 0.7 }); continue; } s.put(back && i % 3 ? 'statue' : 'statue_broken', k * 4.4, lz, -k * 1.57); if (i % 2 && k > 0) s.put('candles', k * 3.4, lz + 0.8); }
+      const s = x.mid(T.axis(x)), far = x.room.r * 0.4; for (let i = -4; i <= 4; i++) for (const k of [-1, 1]) { const lz = i * 3.3 + k * 0.4, q = s.w(k * 4.4, lz); if (hypot(4.4, lz) < far + 1 || Math.abs(lz) > x.room.r - 1.5 || (i * 2 + k) % 5 === 1) continue; const back = T.depthOf(exact.atan2(q.x - x.room.x, q.z - x.room.z)) > -0.15; if (x.c.isFront(q.x, q.z)) { if (i % 2) s.put('rubble', k * 4.6, lz, 0, { scale: 0.7 }); continue; } s.put(back && i % 3 ? 'statue' : 'statue_broken', k * 4.4, lz, -k * 1.57); if (i % 2 && k > 0) s.put('candles', k * 3.4, lz + 0.8); }
       place(x, 2.4, D.king(1.05), D.fallenKing); T.fringe(x, 9, 1.4, (p, i, b) => { p.put(b > -0.1 && i % 3 ? 'statue' : 'statue_broken', 0, 0, 0, { scale: 1.1 }); if (i % 2) p.put('vines', 0.9, 0.5); if (i % 4 === 0) p.put('candles', -0.9, 0.7); }, { keep: 0.8, gap: 0.34, from: -0.3 });
     },
   },
@@ -93,7 +93,7 @@ const keys: RoomModule[] = [
 const ruinedRim = (x: Parameters<RoomModule['dress']>[0], n = 8) => T.fringe(x, n, 1.1, (s, i, b) => { s.put(b > 0 && i % 2 ? 'pillar' : i % 3 ? 'pillar_broken' : 'urn', 0, 0); if (i % 2) s.put('vines', 0.9, 0.4); }, { keep: 0.72 });
 
 /** Joren sitzt auf einem angeschwemmten Balken, dem Betrachter zugewandt, damit man Gesicht und Schal sieht */
-const joren = (s: Stage, lx: number, lz: number) => { const a = FRONT - s.rot; s.put('log', lx - Math.sin(a) * 0.26, lz - Math.cos(a) * 0.26, a, { scale: 0.7, variant: 0, collide: 0, onLane: true }); s.thing('npc', lx, lz, { rot: FRONT, radius: 0.5, data: { npc: 'joren' } }); };
+const joren = (s: Stage, lx: number, lz: number) => { const a = FRONT - s.rot; s.put('log', lx - exact.sin(a) * 0.26, lz - exact.cos(a) * 0.26, a, { scale: 0.7, variant: 0, collide: 0, onLane: true }); s.thing('npc', lx, lz, { rot: FRONT, radius: 0.5, data: { npc: 'joren' } }); };
 /** Schauplätze der Kapitelschritte */
 const extra: RoomModule[] = [
   {

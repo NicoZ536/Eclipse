@@ -1,5 +1,5 @@
 /** Aufgaben auf den Kettengliedern: Bolzen lösen, glühende Platten, Nachtwache. Ohne Aufgabe ist es ein gewöhnlicher Kampf. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Interactable, MapRoom } from '../../../contracts/sim';
 import type { World } from '../../World';
 import { Rng, hash2 } from '../../../core/rng';
@@ -42,6 +42,6 @@ InteractableHandlers.add('chain_bolt', { canUse: (_w, i) => i.state === 0 && !!i
 /** Lässt reihum Platten aufglühen; ein Drittel des Platzes bleibt immer kühl. */
 export function updateHeat(w: World, room: MapRoom, m: Record<string, number>) {
   if (w.state.time < (m.heatAt ??= w.state.time + 2.5)) return; m.heatAt = w.state.time + ROUND; const k = (m.heatN = (m.heatN ?? 0) + 1), level = w.mem.level as number;
-  for (let i = 0; i < 4; i++) { const a = k * 1.1 + (i / 4) * Math.PI * 2, d = room.r * (i % 2 ? 0.36 : 0.66); w.spawnZone({ look: 'glow_plate', element: 'fire', team: 'foes', ownerId: 0, x: room.x + Math.sin(a) * d, z: room.z + Math.cos(a) * d, shape: { k: 'circle', r: PLATE }, arm: RISE, life: GLOW, tags: ['aoe', 'heat'], mem: { every: 0.6, spec: { amount: 9 * (1 + (level - 1) * 0.12), flat: true, element: 'fire', unblockable: true, tags: ['aoe', 'zone'] } } }); }
+  for (let i = 0; i < 4; i++) { const a = k * 1.1 + (i / 4) * Math.PI * 2, d = room.r * (i % 2 ? 0.36 : 0.66); w.spawnZone({ look: 'glow_plate', element: 'fire', team: 'foes', ownerId: 0, x: room.x + exact.sin(a) * d, z: room.z + exact.cos(a) * d, shape: { k: 'circle', r: PLATE }, arm: RISE, life: GLOW, tags: ['aoe', 'heat'], mem: { every: 0.6, spec: { amount: 9 * (1 + (level - 1) * 0.12), flat: true, element: 'fire', unblockable: true, tags: ['aoe', 'zone'] } } }); }
 }
 export const coolDown = (w: World) => { w.state.zones = w.state.zones.filter((z) => !z.tags.includes('heat')); };

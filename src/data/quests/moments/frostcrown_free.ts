@@ -1,5 +1,5 @@
 /** Höhepunkte der freien Aufträge und des Wunsches in der Frostkrone. Eine Zeile je Auftrag steht in docs/MISSIONEN.md. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Element } from '../../../contracts/ids';
 import type { Actor } from '../../../contracts/sim';
 import { TAU, dist } from '../../../core/math';
@@ -32,17 +32,17 @@ addMoment('frost_shovels', { always(w, dt, m) {
   const h = w.mem.hold as { wave: number; lit: boolean } | undefined, l = laneOf(w); if (!h?.lit || !l) return; const team = (m.team ??= []) as { id: number; s: number; k: number; home: boolean }[], fire = markRooms(w)[2]!;
   if (team.length < Math.min(5, h.wave - 1)) { const s = l.length - 34, p = along(l, s); team.push({ id: w.addInteractable({ kind: 'npc', x: p.x, z: p.z, rot: 0, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc: 'woodcutter', n: team.length } }).id, s, k: team.length, home: false }); }
   for (const t of team) {
-    const i = thing(w, t.id); if (!i || t.home) continue; const an = -2.4 + t.k * 0.42, seat = { x: fire.x + Math.sin(an) * 4.4, z: fire.z + Math.cos(an) * 4.4 }, close = t.s >= l.length - fire.r, n = close ? seat : along(l, (t.s += dt * 3.4)), d = dist(i.x, i.z, n.x, n.z); if (d > 0.05) i.rot = Math.atan2(n.x - i.x, n.z - i.z);
+    const i = thing(w, t.id); if (!i || t.home) continue; const an = -2.4 + t.k * 0.42, seat = { x: fire.x + exact.sin(an) * 4.4, z: fire.z + exact.cos(an) * 4.4 }, close = t.s >= l.length - fire.r, n = close ? seat : along(l, (t.s += dt * 3.4)), d = dist(i.x, i.z, n.x, n.z); if (d > 0.05) i.rot = exact.atan2(n.x - i.x, n.z - i.z);
     const step = close ? Math.min(1, (dt * 3.4) / Math.max(0.01, d)) : 1; i.x += (n.x - i.x) * step; i.z += (n.z - i.z) * step; if (!close || d > 0.2) continue;
-    t.home = true; i.rot = Math.atan2(fire.x - i.x, fire.z - i.z); fx(w, i, 'bowl_lit', 'fire', 1.6); say(w, NAMES[t.k]!);
+    t.home = true; i.rot = exact.atan2(fire.x - i.x, fire.z - i.z); fx(w, i, 'bowl_lit', 'fire', 1.6); say(w, NAMES[t.k]!);
   }
 } });
 
 /** Kegeln im Brunnenhof: Eine leere Kiste rutscht über das blanke Eis und räumt die Burgwache ab. */
 addMoment('frost_ice', { tick(w, dt, m) {
   const q = questOf(w), r = endRoom(w); if (q.done < q.need) return;
-  if (!m.id) { if (!busy(w, r, 3)) return; const f = foes(w, r, r.r), c = f.reduce((a, e) => ({ x: a.x + e.x / f.length, z: a.z + e.z / f.length }), { x: 0, z: 0 }), a = Math.atan2(c.x - r.x, c.z - r.z); m.dir = a; m.at = -r.r * 0.8; m.got = []; m.id = w.addInteractable({ kind: 'beat', x: r.x + Math.sin(a) * m.at, z: r.z + Math.cos(a) * m.at, rot: a, radius: 0.4, state: 1, prompt: '', hold: 0, roomId: -1, data: { look: 'crate', scale: 1.4 } }).id; say(w, 'Eine Kiste rutscht über das Eis. Achtung, Burgwache!'); return; }
-  const i = thing(w, m.id); if (!i) return; m.at += dt * 11; i.x = r.x + Math.sin(m.dir) * m.at; i.z = r.z + Math.cos(m.dir) * m.at; i.rot += dt * 7;
+  if (!m.id) { if (!busy(w, r, 3)) return; const f = foes(w, r, r.r), c = f.reduce((a, e) => ({ x: a.x + e.x / f.length, z: a.z + e.z / f.length }), { x: 0, z: 0 }), a = exact.atan2(c.x - r.x, c.z - r.z); m.dir = a; m.at = -r.r * 0.8; m.got = []; m.id = w.addInteractable({ kind: 'beat', x: r.x + exact.sin(a) * m.at, z: r.z + exact.cos(a) * m.at, rot: a, radius: 0.4, state: 1, prompt: '', hold: 0, roomId: -1, data: { look: 'crate', scale: 1.4 } }).id; say(w, 'Eine Kiste rutscht über das Eis. Achtung, Burgwache!'); return; }
+  const i = thing(w, m.id); if (!i) return; m.at += dt * 11; i.x = r.x + exact.sin(m.dir) * m.at; i.z = r.z + exact.cos(m.dir) * m.at; i.rot += dt * 7;
   for (const e of foes(w, i, 2.6)) if (!m.got.includes(e.id)) { m.got.push(e.id); crush(w, e, 0.5, 'physical', 0.05); w.status(e, 'stun', e.elite.length ? 1 : 2); fx(w, e, 'wall_crash', 'physical', 1.8); shake(w, e, 0.4); }
   if (m.at < r.r * 0.85) return; w.state.interactables = w.state.interactables.filter((o) => o !== i); m.id = -1; fx(w, i, 'ice_break', 'ice', 4); if (m.got.length > 2) say(w, `${m.got.length} auf einen Streich!`);
 } });
@@ -51,7 +51,7 @@ addMoment('frost_ice', { tick(w, dt, m) {
 addMoment('frost_bells', { tick(w, dt, m) {
   const r = markRooms(w)[2]!; if (questOf(w).done < 3) return; if (m.run === undefined) { if (busy(w, r, 2)) { m.run = 0; m.next = 0; say(w, 'Linns alte Schlittenhunde haben die Schellen gehört. Sie helfen euch!', 'epic'); fx(w, r, 'howl', 'spirit', 8); } return; }
   if (m.run > 8) return; m.run += dt; if (m.run < m.next) return; m.next += 0.35; const a = m.run * 1.7;
-  for (let k = 0; k < 4; k++) { const an = a - k * 0.3, d = r.r * 0.62, p = { x: r.x + Math.sin(an) * d, z: r.z + Math.cos(an) * d }; fx(w, p, 'soul_release', 'spirit', 1.4); if (k === 0) { hit(w, p, 3, 0.16, 'spirit'); for (const e of foes(w, p, 3)) w.status(e, 'slow', 2); } }
+  for (let k = 0; k < 4; k++) { const an = a - k * 0.3, d = r.r * 0.62, p = { x: r.x + exact.sin(an) * d, z: r.z + exact.cos(an) * d }; fx(w, p, 'soul_release', 'spirit', 1.4); if (k === 0) { hit(w, p, 3, 0.16, 'spirit'); for (const e of foes(w, p, 3)) w.status(e, 'slow', 2); } }
 } });
 
 /** In seiner Höhle wirft er Schneebälle, so groß wie Kühe. Der größte rollt zu ihm zurück. */
@@ -75,6 +75,6 @@ addMoment('frost_dark', {
 const GUESTS = ['„Graf Ulrich. Blieb drei Tage und aß vier Gänse.“', '„Tante Hedwig. Brachte neun Katzen mit.“', '„Der Glöckner von Valtheris. Hat geschnarcht wie ein Bär.“', '„Und hier, der letzte Eintrag: ein Platz für Linn, mit warmer Milch.“'];
 addMoment('frost_guestbook', { always(w, _dt, m) {
   const l = laneOf(w), q = questOf(w); if (!l || q.done < q.need) return; const from = l.stops[3] ?? 0, p = w.players.find((o) => w.isAlive(o) && !o.mem.absent); if (!p) return; const n = (m.read ??= 0) as number; if (n >= GUESTS.length || m.t < (m.next ?? 0)) return;
-  const at = Math.min(l.length - 2, from + 4 + n * ((l.length - from) * 0.2)); if (nearestOn(l, p, from, l.length) < at - 7) return; m.read = n + 1; m.next = m.t + 2.6; const a = along(l, at), b = along(l, at + 1), h = Math.atan2(b.x - a.x, b.z - a.z) + ((n % 2 ? 1 : -1) * TAU) / 4, s = w.freeSpot(a.x + Math.sin(h) * 2.6, a.z + Math.cos(h) * 2.6, 0.5, a);
+  const at = Math.min(l.length - 2, from + 4 + n * ((l.length - from) * 0.2)); if (nearestOn(l, p, from, l.length) < at - 7) return; m.read = n + 1; m.next = m.t + 2.6; const a = along(l, at), b = along(l, at + 1), h = exact.atan2(b.x - a.x, b.z - a.z) + ((n % 2 ? 1 : -1) * TAU) / 4, s = w.freeSpot(a.x + exact.sin(h) * 2.6, a.z + exact.cos(h) * 2.6, 0.5, a);
   w.addInteractable({ kind: 'beat', x: s.x, z: s.z, rot: h + Math.PI, radius: 0.4, state: 1, prompt: '', hold: 0, roomId: -1, data: { look: 'frozen_traveler', goal: true, ...(n === 3 ? { scale: 0.7 } : null) } }); fx(w, s, 'soul_release', 'spirit', 3); for (const e of foes(w, s, 8)) w.status(e, 'freeze', e.elite.length ? 1 : 2.5); say(w, `Ysolde liest: ${GUESTS[n]}`, 'info');
 } });

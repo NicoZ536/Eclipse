@@ -2,7 +2,7 @@
  * Mühle: Der Boden dreht sich und trägt alle mit, Helden wie Wärter und alles, was `floor` als Schlagwort trägt (Gunnars Stein).
  * Er wird schneller und wechselt die Richtung mit Ankündigung. Ein Hebel bremst ihn sechs Sekunden lang; der Ruck wirft Gunnar aus dem Tritt.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Actor, Interactable } from '../../../contracts/sim';
 import { clamp, dist } from '../../../core/math';
 import { spotsOf } from '../../../data/doors/layout';
@@ -24,7 +24,7 @@ export const braked = (w: World): boolean => (note(w)?.brake ?? 0) > w.state.tim
 const levers = (w: World) => w.state.interactables.filter((i) => i.kind === 'lever' && i.data.door === 'mill');
 
 /** Dreht einen Punkt mit dem Boden um die Mitte. */
-function turned(s: Scene, x: number, z: number, by: number) { const dx = x - s.room.x, dz = z - s.room.z, c = Math.cos(by), n = Math.sin(by); return { x: s.room.x + dx * c + dz * n, z: s.room.z + dz * c - dx * n }; }
+function turned(s: Scene, x: number, z: number, by: number) { const dx = x - s.room.x, dz = z - s.room.z, c = exact.cos(by), n = exact.sin(by); return { x: s.room.x + dx * c + dz * n, z: s.room.z + dz * c - dx * n }; }
 function carry(s: Scene, by: number) {
   const { w, room } = s;
   for (const a of w.state.actors) { if (a.dead || a.y > 0.4 || dist(a.x, a.z, room.x, room.z) > DISC) continue; const p = turned(s, a.x, a.z, by), q = resolveCircle(w.map, w.state.gates, p.x, p.z, a.radius); a.x = q.x; a.z = q.z; }
@@ -34,7 +34,7 @@ function carry(s: Scene, by: number) {
 function jolt(w: World) {
   const m = note(w)!, d = w.mem.door, room = w.map.rooms.find((r) => r.id === d.roomId)!, dir = Math.sign(m.spin) || 1, hard = clamp(Math.abs(m.spin) / FAST, 0, 1.4); w.emit({ type: 'fx', fx: 'mill_brake', x: room.x, z: room.z, r: DISC, element: 'physical' }); w.emit({ type: 'shake', x: room.x, z: room.z, power: 0.6 });
   for (const a of w.state.actors) { if (a.dead || a.y > 0.4 || dist(a.x, a.z, room.x, room.z) > DISC + (a.boss ? 1.5 : 0)) continue;
-    if (a.boss) { if (hard > 0.4 && !w.has(a, 'invulnerable') && a.action?.id !== 'stagger') { w.damage(null, a, { amount: a.stats.maxHp * FALL, flat: true, element: 'physical', heavy: true, secondary: true }); expose(w, a, JOLT); w.status(a, 'vulnerable', JOLT); } } else w.push(a, Math.atan2(a.x - room.x, a.z - room.z) + (dir * Math.PI) / 2, hard); }
+    if (a.boss) { if (hard > 0.4 && !w.has(a, 'invulnerable') && a.action?.id !== 'stagger') { w.damage(null, a, { amount: a.stats.maxHp * FALL, flat: true, element: 'physical', heavy: true, secondary: true }); expose(w, a, JOLT); w.status(a, 'vulnerable', JOLT); } } else w.push(a, exact.atan2(a.x - room.x, a.z - room.z) + (dir * Math.PI) / 2, hard); }
 }
 
 rule('mill', {

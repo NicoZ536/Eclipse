@@ -1,5 +1,5 @@
 /** Geländeformen und Szenen der Aschelande. Vorn (+z) liegt immer die Raummitte. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';
@@ -8,7 +8,7 @@ import { Stage, type RoomCtx } from '../stage';
 import { landmark } from './shared';
 
 const G = GROUND;
-const around = (r: GenRoom, ang: number, d: number): Pt => ({ x: r.x + Math.sin(ang) * d, z: r.z + Math.cos(ang) * d });
+const around = (r: GenRoom, ang: number, d: number): Pt => ({ x: r.x + exact.sin(ang) * d, z: r.z + exact.cos(ang) * d });
 const sdRing = (at: Pt, r: number, half: number): Sdf => (x, z) => Math.abs(hypot(x - at.x, z - at.z) - r) - half;
 
 // ------------------------------------------------------------ Umland
@@ -19,15 +19,15 @@ export function lavaStream(c: MapCanvas, p: Plan, ang: number, half: number) {
   for (let n = 0; n < 60; n++) {
     let best = h, cost = Infinity;
     for (const t of [-0.45, -0.22, 0, 0.22, 0.45]) {
-      const a = h + t; let s = Math.abs(t) * 1.5 + c.noise(x + Math.sin(a) * 9, z + Math.cos(a) * 9, 16, 41) * 7;
+      const a = h + t; let s = Math.abs(t) * 1.5 + c.noise(x + exact.sin(a) * 9, z + exact.cos(a) * 9, 16, 41) * 7;
       for (const ahead of [6, 13]) {
-        const q = { x: x + Math.sin(a) * ahead, z: z + Math.cos(a) * ahead };
+        const q = { x: x + exact.sin(a) * ahead, z: z + exact.cos(a) * ahead };
         for (const r of p.rooms) { const gap = dist(q.x, q.z, r.x, r.z) - r.r - half - 1; if (gap < 3) s += (3 - gap) * 2.2; }
         for (const l of p.links) for (let i = 0; i < l.pts.length; i += 2) { const o = l.pts[i]!; if ((q.x - o.x) ** 2 + (q.z - o.z) ** 2 < near2) s += 0.8; }
       }
       if (s < cost) { cost = s; best = a; }
     }
-    h = best; x += Math.sin(h) * step; z += Math.cos(h) * step;
+    h = best; x += exact.sin(h) * step; z += exact.cos(h) * step;
     if (!c.inside(x, z, -4)) return;
     const r = half * (0.8 + c.noise(x, z, 14, 42) * 0.6); c.tint(sdCircle(x, z, r), { x, z }, r + 2, SOLID.lava, 0.8);
   }
@@ -40,7 +40,7 @@ export function basin(c: MapCanvas, at: Pt, r: number, fill: number) {
 
 /** Grundmauern einer Schmiedestadt: zusammenhängende Bauquartiere im gemeinsamen Raster. */
 export function foundations(c: MapCanvas, at: Pt, r: number, rot: number) {
-  const cell = 6.5, n = Math.ceil((r * 1.2) / cell), sin = Math.sin(rot), cos = Math.cos(rot);
+  const cell = 6.5, n = Math.ceil((r * 1.2) / cell), sin = exact.sin(rot), cos = exact.cos(rot);
   for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
     const x = at.x + (i * cos + j * sin) * cell, z = at.z + (j * cos - i * sin) * cell;
     if (dist(x, z, at.x, at.z) < r * (0.7 + c.noise(x, z, 14, 46) * 0.5)) c.tint(sdBox(x, z, cell / 2 + 0.3, cell / 2 + 0.3, rot), { x, z }, cell, SOLID.ruin);
@@ -86,7 +86,7 @@ export function lavaRelics(c: MapCanvas) {
   for (let z = 6; z < c.h - 6; z += 5) for (let x = 6; x < c.w - 6; x += 5) {
     const px = x + c.rng.range(0, 5), pz = z + c.rng.range(0, 5);
     const lava = (dx: number, dz: number) => { const i = c.idx(px + dx, pz + dz); return !!c.solid[i] && c.fill[i] === SOLID.lava; };
-    const shore = [0, 1, 2, 3, 4, 5, 6, 7].some((k) => c.open(px + Math.sin(k * 0.785) * 8, pz + Math.cos(k * 0.785) * 8));
+    const shore = [0, 1, 2, 3, 4, 5, 6, 7].some((k) => c.open(px + exact.sin(k * 0.785) * 8, pz + exact.cos(k * 0.785) * 8));
     if (!shore || !lava(0, 0) || !lava(2, 0) || !lava(-2, 0) || !lava(0, 2) || !lava(0, -2) || !c.rng.chance(0.55)) continue;
     const drawn = c.rng.pick<PropKind>(['obsidian', 'obsidian', 'obsidian', 'rock', 'giant_ribs', 'chain_pillar']);
     // Höchstens drei Gerippe je Raum, sonst verlieren sie ihre Wirkung
@@ -122,7 +122,7 @@ export function channel(x: RoomCtx, ang: number, from: number, half = 1.1) {
 
 /** Lavasichel am Raumrand zwischen den Ausgängen. */
 export function crescent(x: RoomCtx, ang: number, span: number) {
-  const r = x.room, ring = sdRing(r, r.r, 2.2), arc: Sdf = (px, pz) => Math.max(ring(px, pz), (Math.abs(wrapAngle(Math.atan2(px - r.x, pz - r.z) - ang)) - span) * r.r * 0.8);
+  const r = x.room, ring = sdRing(r, r.r, 2.2), arc: Sdf = (px, pz) => Math.max(ring(px, pz), (Math.abs(wrapAngle(exact.atan2(px - r.x, pz - r.z) - ang)) - span) * r.r * 0.8);
   x.c.tint(sdRing(r, r.r + 3, 3.5), r, r.r + 9, SOLID.lava, 1); x.c.block(arc, r, r.r + 4, SOLID.lava, 0.4);
 }
 
@@ -139,7 +139,7 @@ const slab = (s: Stage, hw: number, hd: number, ground: number, lz = 0) => { con
 
 /** Reihe von Kettenpfählen der Sonnenkette zwischen zwei lokalen Punkten */
 export function chain(s: Stage, from: [number, number], to: [number, number], n: number, scale = 1, inSolid = false) {
-  const dx = to[0] - from[0], dz = to[1] - from[1], rot = Math.atan2(dx, dz);
+  const dx = to[0] - from[0], dz = to[1] - from[1], rot = exact.atan2(dx, dz);
   for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : 0; s.put('chain_pillar', from[0] + dx * t, from[1] + dz * t, rot, { scale, inSolid }); }
 }
 /** Schmiede, verlassen mitten in der Schicht: Esse, Amboss, Löschfass, fertige Klingen */
@@ -189,7 +189,7 @@ export const vents = (s: Stage) => {
 };
 /** Obsidianfächer: im Aufspritzen erstarrte Glut */
 export const obsidianFan = (s: Stage) => {
-  s.paint(3.4, G.dirt, 1.4, 0, -1.4); for (let i = -3; i <= 3; i++) { const a = i * 0.42; s.put('obsidian', Math.sin(a) * 3.4, -3.2 + Math.cos(a) * 2.4, a, { scale: 1.45 - Math.abs(i) * 0.2 }); }
+  s.paint(3.4, G.dirt, 1.4, 0, -1.4); for (let i = -3; i <= 3; i++) { const a = i * 0.42; s.put('obsidian', exact.sin(a) * 3.4, -3.2 + exact.cos(a) * 2.4, a, { scale: 1.45 - Math.abs(i) * 0.2 }); }
   s.put('obsidian', 0, -2.6, 0, { scale: 1.6 }); s.put('bones', 0.9, 0.9);
 };
 /** Ankerstelle der Sonnenkette mit Gebetsresten */
@@ -228,13 +228,13 @@ export function carcass(s: Stage, lz: number, scale: number, lx = 0, variant = 1
   if (!landmark(s, 'giant_ribs', lz, 1, { rot: side * 1.57, scale, lx })) return false;
   const rib = c.props[n]!; if (rib.kind !== 'giant_ribs') return false; rib.variant = variant;
   // Schädel und Rippenenden halten Helden auf Abstand
-  for (const [t, r] of variant ? [[3.3, 1.1], [1.6, 0.7], [-1.7, 0.7]] : [[2, 0.7], [-2, 0.7]]) { const d = t! * rib.scale; c.prop('bones', rib.x + Math.sin(rib.rot) * d, rib.z + Math.cos(rib.rot) * d, { collide: r! * rib.scale * 0.8, inSolid: true, scale: 0.8 }); }
+  for (const [t, r] of variant ? [[3.3, 1.1], [1.6, 0.7], [-1.7, 0.7]] : [[2, 0.7], [-2, 0.7]]) { const d = t! * rib.scale; c.prop('bones', rib.x + exact.sin(rib.rot) * d, rib.z + exact.cos(rib.rot) * d, { collide: r! * rib.scale * 0.8, inSolid: true, scale: 0.8 }); }
   return true;
 }
 /** Nichts wächst durch ein Gerippe: räumt Bäume und Felsen, die der Randbewuchs zwischen die Rippen setzt. */
 export function clearRibs(c: MapCanvas) {
   const ribs = c.props.filter((p) => p.kind === 'giant_ribs'), wild = new Set<PropKind>(['charred_tree', 'log', 'rock', 'rock_large', 'obsidian']);
-  c.removeProps((p) => wild.has(p.kind) && ribs.some((q) => { const dx = p.x - q.x, dz = p.z - q.z, s = Math.sin(q.rot), k = Math.cos(q.rot), along = (dx * s + dz * k) / q.scale; return Math.abs(dx * k - dz * s) < 2.7 * q.scale && along > -3.6 && along < (q.variant % 2 ? 5 : 3.6); }));
+  c.removeProps((p) => wild.has(p.kind) && ribs.some((q) => { const dx = p.x - q.x, dz = p.z - q.z, s = exact.sin(q.rot), k = exact.cos(q.rot), along = (dx * s + dz * k) / q.scale; return Math.abs(dx * k - dz * s) < 2.7 * q.scale && along > -3.6 && along < (q.variant % 2 ? 5 : 3.6); }));
 }
 /** Der Himmelswal: Schädel, Brustkorb und Schwanz liegen als ein Leib quer hinten im Raum. */
 export function whale(x: RoomCtx) {

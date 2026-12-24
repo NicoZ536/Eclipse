@@ -2,7 +2,7 @@
  * Alte Gebiete am frühen Morgen (`spec.early`): Über die fertige Karte kommen Tücher, unter die Gegner mischen sich welche aus dem Tal,
  * und der Lauf hat eine Morgenaufgabe. Licht und Sonne regelt ./light. Abgerechnet wird, wenn der Boss des Gebiets fällt.
  */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import type { EnemyId } from '../../contracts/ids';
 import type { Interactable, LevelMap, MapRoom, RunState } from '../../contracts/sim';
 import { TAU, hypot } from '../../core/math';
@@ -29,14 +29,14 @@ export function withCloths(map: LevelMap): LevelMap {
   const spot = (r: MapRoom, taken: { x: number; z: number }[]): { x: number; z: number } | null => {
     const turn = rng.range(0, TAU);
     for (const k of [0.62, 0.5, 0.74, 0.38]) for (let i = 0; i < 24; i++) {
-      const a = turn + (i / 24) * TAU, x = r.x + Math.sin(a) * r.r * k, z = r.z + Math.cos(a) * r.r * k; if (!free(x, z) || taken.some((t) => hypot(t.x - x, t.z - z) < 7)) continue;
-      if (map.interactables.some((o) => hypot(o.x - x, o.z - z) < 2.6) || map.gates.some((g) => hypot(g.x - x, g.z - z) < g.len / 2 + 2) || map.props.some((p) => hypot(p.x - x, p.z - z) < 5 && bodiesOf(p).some((b) => bodyDist(b, x, z) < 1.3)) || stuff.hit(thingSpot({ kind: 'sun_cloth', data: {}, x, z, rot: Math.atan2(r.x - x, r.z - z) })!)) continue; return { x, z };
+      const a = turn + (i / 24) * TAU, x = r.x + exact.sin(a) * r.r * k, z = r.z + exact.cos(a) * r.r * k; if (!free(x, z) || taken.some((t) => hypot(t.x - x, t.z - z) < 7)) continue;
+      if (map.interactables.some((o) => hypot(o.x - x, o.z - z) < 2.6) || map.gates.some((g) => hypot(g.x - x, g.z - z) < g.len / 2 + 2) || map.props.some((p) => hypot(p.x - x, p.z - z) < 5 && bodiesOf(p).some((b) => bodyDist(b, x, z) < 1.3)) || stuff.hit(thingSpot({ kind: 'sun_cloth', data: {}, x, z, rot: exact.atan2(r.x - x, r.z - z) })!)) continue; return { x, z };
     }
     return null;
   };
   for (const r of map.rooms) {
     const n = PER_ROOM[r.type as keyof typeof PER_ROOM]; if (!n || r.tags.includes('annex')) continue; const taken: { x: number; z: number }[] = [];
-    for (let k = 0; k < n; k++) { const at = spot(r, taken); if (!at) break; taken.push(at); out.push({ kind: 'sun_cloth', x: at.x, z: at.z, rot: Math.atan2(r.x - at.x, r.z - at.z), radius: 0.9, state: 0, prompt: 'Tuch herunterreißen', hold: 0.8, roomId: r.id, data: {} }); }
+    for (let k = 0; k < n; k++) { const at = spot(r, taken); if (!at) break; taken.push(at); out.push({ kind: 'sun_cloth', x: at.x, z: at.z, rot: exact.atan2(r.x - at.x, r.z - at.z), radius: 0.9, state: 0, prompt: 'Tuch herunterreißen', hold: 0.8, roomId: r.id, data: {} }); }
   }
   return { ...map, interactables: [...map.interactables, ...out] };
 }

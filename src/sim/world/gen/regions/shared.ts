@@ -1,4 +1,4 @@
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, type MapCanvas, sdCircle, type Pt } from '../canvas';
@@ -44,7 +44,7 @@ export function wilds(p: Plan, count: number): (Pt & { room: number })[] {
 
 // ------------------------------------------------------------ Platzierung am echten Raumrand
 
-const around = (r: GenRoom, a: number, d: number) => ({ x: r.x + Math.sin(a) * d, z: r.z + Math.cos(a) * d });
+const around = (r: GenRoom, a: number, d: number) => ({ x: r.x + exact.sin(a) * d, z: r.z + exact.cos(a) * d });
 /** Entfernung von der Raummitte bis zur Wand in Richtung `ang`. */
 export function wall(x: RoomCtx, ang: number): number { const r = x.room; let d = r.r * 0.55; while (d < r.r * 1.35) { const q = around(r, ang, d + 0.5); if (!x.c.open(q.x, q.z)) break; d += 0.5; } return d; }
 /** Szenen auf freie Richtungen verteilen, `margin` Meter vor der Wand. */

@@ -3,7 +3,7 @@
  * Wie weit ein Held zu hören ist, hängt davon ab, was er tut und worauf er läuft. Sichtbar und übers Netz ist nur die Stufe als Zustand `loud`.
  * Gegner merken sich in `mem.ear`, wann sie wen zuletzt gehört haben; `mem.hunch` ist die Stelle, die sie absuchen, `mem.lure` eine läutende Glocke.
  */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import { GROUND } from '../../contracts/ids';
 import type { Actor, Interactable } from '../../contracts/sim';
 import type { World } from '../World';
@@ -67,12 +67,12 @@ export function ringChime(w: World, i: Interactable): boolean {
 export function lured(w: World, a: Actor): boolean {
   const l = a.mem.lure as { x: number; z: number; until: number; hp: number } | undefined; if (!l) return false;
   if (w.state.time > l.until || a.hp < l.hp - a.stats.maxHp * 0.04) { a.mem.lure = undefined; a.mem.target = 0; return false; }
-  const d = dist(a.x, a.z, l.x, l.z); if (d > a.radius + 1.8) walkTo(w, a, l.x, l.z, 1); else a.intent.face = Math.atan2(l.x - a.x, l.z - a.z) + Math.sin(w.state.time * 5 + a.id) * 0.6; return true;
+  const d = dist(a.x, a.z, l.x, l.z); if (d > a.radius + 1.8) walkTo(w, a, l.x, l.z, 1); else a.intent.face = exact.atan2(l.x - a.x, l.z - a.z) + exact.sin(w.state.time * 5 + a.id) * 0.6; return true;
 }
 /** Geht zum Geräusch und tastet dort eine Weile. false = nichts gehört, der Gegner darf umherstreifen. */
 export function grope(w: World, a: Actor): boolean {
   const h = a.mem.hunch as { x: number; z: number; t: number } | undefined; if (!h) return false; if (w.state.time - h.t > 5) { a.mem.hunch = undefined; return false; }
-  if (dist(a.x, a.z, h.x, h.z) > 0.8) walkTo(w, a, h.x, h.z, 0.62); else a.intent.face = a.facing + Math.sin(w.state.time * 2.4 + a.id) * 0.9; return true;
+  if (dist(a.x, a.z, h.x, h.z) > 0.8) walkTo(w, a, h.x, h.z, 0.62); else a.intent.face = a.facing + exact.sin(w.state.time * 2.4 + a.id) * 0.9; return true;
 }
 
 /** Beim ersten Mal sagt das Spiel, wie man leise ist: noch bevor der Gegner angreift. */

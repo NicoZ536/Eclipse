@@ -1,5 +1,5 @@
 /** Der Tempel unter dem Wald: überwachsene Reste, durchgehende Pflasterwege und Lichtmaß. Vorn (+z) liegt immer die Raummitte. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { TAU, clamp, dist, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import type { PropKind } from '../../../../contracts/ids';
@@ -15,10 +15,10 @@ const shaft = (s: Stage, x: number, z: number, whole = 0.4) => { const q = s.rng
 // ------------------------------------------------------------ Umgebung
 
 /** Freie Richtungen hinten und seitlich; vorn würde Hohes die Lichtung verdecken. */
-export const high = (x: RoomCtx) => { const l = x.spots.filter((a) => Math.cos(a - BACK) > -0.3); return l.length ? l : x.spots.slice(0, 1); };
+export const high = (x: RoomCtx) => { const l = x.spots.filter((a) => exact.cos(a - BACK) > -0.3); return l.length ? l : x.spots.slice(0, 1); };
 /** Tempelbezirk hinter der Lichtung: Statt Wald stehen dort überwachsene Mauern, Säulen und Bögen. */
 export function precinct(x: RoomCtx, ang: number, half = 0.7, depth = 6) {
-  const r = x.room; x.c.tint((px, pz) => Math.max(hypot(px - r.x, pz - r.z) - r.r - depth, (Math.abs(wrapAngle(Math.atan2(px - r.x, pz - r.z) - ang)) - half) * r.r), r, r.r + depth + 2, SOLID.ruin, 1.5);
+  const r = x.room; x.c.tint((px, pz) => Math.max(hypot(px - r.x, pz - r.z) - r.r - depth, (Math.abs(wrapAngle(exact.atan2(px - r.x, pz - r.z) - ang)) - half) * r.r), r, r.r + depth + 2, SOLID.ruin, 1.5);
 }
 /** Entlang eines Tempelwegs tritt immer wieder Mauerwerk aus dem Wald. */
 export function flankRuins(c: MapCanvas, l: GenLink) { for (const q of l.trail) if (c.noise(q.x, q.z, 13, 51) > 0.5) c.tint(sdCircle(q.x, q.z, l.width / 2 + 4.5), q, l.width / 2 + 7, SOLID.ruin, 1.6); }
@@ -95,9 +95,9 @@ export function paving(c: MapCanvas, p: Plan, tracks: Map<GenLink, Track>) {
   }
   for (const r of p.rooms) {
     const h = hubOf(r), main = p.links.filter((l) => l.kind !== 'secret' && (l.a === r || l.b === r)); if (!h || r.slot === 'boss' || main.length < 2) continue;
-    const at = main.map((l) => { const q = (l.a === r ? l.pts : [...l.pts].reverse()).find((o) => dist(o.x, o.z, r.x, r.z) >= h)!; return Math.atan2(q.x - r.x, q.z - r.z); }).sort((u, v) => u - v);
+    const at = main.map((l) => { const q = (l.a === r ? l.pts : [...l.pts].reverse()).find((o) => dist(o.x, o.z, r.x, r.z) >= h)!; return exact.atan2(q.x - r.x, q.z - r.z); }).sort((u, v) => u - v);
     const gaps = at.map((u, i) => (i + 1 < at.length ? at[i + 1]! : at[0]! + TAU) - u), skip = gaps.indexOf(Math.max(...gaps));
-    at.forEach((u, i) => { if (i === skip) return; const n = Math.max(2, Math.ceil(gaps[i]! * 3)), arc: Pt[] = []; for (let k = 0; k <= n; k++) { const v = u + (gaps[i]! * k) / n; arc.push({ x: r.x + Math.sin(v) * h, z: r.z + Math.cos(v) * h }); } c.paintPath(arc, 1.1, G.path, 0.5); });
+    at.forEach((u, i) => { if (i === skip) return; const n = Math.max(2, Math.ceil(gaps[i]! * 3)), arc: Pt[] = []; for (let k = 0; k <= n; k++) { const v = u + (gaps[i]! * k) / n; arc.push({ x: r.x + exact.sin(v) * h, z: r.z + exact.cos(v) * h }); } c.paintPath(arc, 1.1, G.path, 0.5); });
   }
   for (let i = 0; i < before.length; i++) if (c.ground[i] !== before[i]) { const x = i % c.w, z = (i / c.w) | 0; if (!free(before[i]!)) c.ground[i] = before[i]!; else if (c.noise(x, z, 3.6, 61) > 0.76) c.ground[i] = G.moss; }
 }

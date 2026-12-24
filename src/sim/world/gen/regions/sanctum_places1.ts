@@ -1,5 +1,5 @@
 /** Versunkenes Heiligtum, Geschichte: Schleusentreppe, große Treppe, Säulensaal, Kreuzgang, Glockenturm im See, Allee der Stimmen. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { sdBox, sdCircle, sdEllipse } from '../canvas';
 import type { RoomCtx, Stage } from '../stage';
 import type { RoomModule } from './types';
@@ -55,7 +55,7 @@ const brother: Place = {
   },
   end(c, p) {
     for (const [a, b] of [['S', 'A'], ['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'E'], ['E', 'F']] as const) {
-      const way = between(c, linkOf(p, a, b)); steps(c, way, 5, G.stone, G.tile, 1.3); if (way.length < 3) continue; const u = way[0]!, v = way[way.length - 1]!, rot = Math.atan2(v.x - u.x, v.z - u.z), nx = Math.cos(rot), nz = -Math.sin(rot), back = nx + nz < 0 ? 1 : -1;
+      const way = between(c, linkOf(p, a, b)); steps(c, way, 5, G.stone, G.tile, 1.3); if (way.length < 3) continue; const u = way[0]!, v = way[way.length - 1]!, rot = exact.atan2(v.x - u.x, v.z - u.z), nx = exact.cos(rot), nz = -exact.sin(rot), back = nx + nz < 0 ? 1 : -1;
       // hinten Geländer mit Laternen, vorn nur niedrige Brocken
       row(c, { x: u.x + nx * 4.7 * back, z: u.z + nz * 4.7 * back }, { x: v.x + nx * 4.7 * back, z: v.z + nz * 4.7 * back }, 3.4, ['pillar_broken', 'lantern', 'pillar', 'candles'], { inSolid: true });
       row(c, { x: u.x - nx * 4.8 * back, z: u.z - nz * 4.8 * back }, { x: v.x - nx * 4.8 * back, z: v.z - nz * 4.8 * back }, 3.4, ['bridge_rail'], { inSolid: true, face: rot + HALF });
@@ -105,7 +105,7 @@ const notebooks: Place = {
     // Der Baum im Garten, dahinter der Teich
     yonder(c, [['tree_giant', 76, 96, 0, 1.25], ['statue', 62, 84, 0.2, 1.3], ['well', 92, 88, 0, 1.2], ['apple_tree', 58, 104], ['apple_tree', 96, 108], ['bush', 70, 86], ['bush', 84, 104]]);
     // Bogenreihe zum Hof hin
-    for (const [a, b] of [['S', 'A'], ['A', 'B'], ['D', 'E'], ['E', 'F'], ['B', 'C'], ['C', 'D']] as const) { const l = linkOf(p, a, b), way = between(c, l); if (way.length < 2) continue; const u = way[0]!, v = way[way.length - 1]!, rot = Math.atan2(v.x - u.x, v.z - u.z), nx = Math.cos(rot), nz = -Math.sin(rot); for (const k of [-1, 1]) { const m = { x: (u.x + v.x) / 2 + nx * 6 * k, z: (u.z + v.z) / 2 + nz * 6 * k }, inner = Math.hypot(m.x - 76, m.z - 92) < Math.hypot((u.x + v.x) / 2 - 76, (u.z + v.z) / 2 - 92); row(c, { x: u.x + nx * 4.1 * k, z: u.z + nz * 4.1 * k }, { x: v.x + nx * 4.1 * k, z: v.z + nz * 4.1 * k }, inner ? 3 : 6, inner ? ['pillar'] : ['lantern', 'urn'], { inSolid: true, scale: inner ? 0.95 : 1 }); } }
+    for (const [a, b] of [['S', 'A'], ['A', 'B'], ['D', 'E'], ['E', 'F'], ['B', 'C'], ['C', 'D']] as const) { const l = linkOf(p, a, b), way = between(c, l); if (way.length < 2) continue; const u = way[0]!, v = way[way.length - 1]!, rot = exact.atan2(v.x - u.x, v.z - u.z), nx = exact.cos(rot), nz = -exact.sin(rot); for (const k of [-1, 1]) { const m = { x: (u.x + v.x) / 2 + nx * 6 * k, z: (u.z + v.z) / 2 + nz * 6 * k }, inner = exact.hypot(m.x - 76, m.z - 92) < exact.hypot((u.x + v.x) / 2 - 76, (u.z + v.z) / 2 - 92); row(c, { x: u.x + nx * 4.1 * k, z: u.z + nz * 4.1 * k }, { x: v.x + nx * 4.1 * k, z: v.z + nz * 4.1 * k }, inner ? 3 : 6, inner ? ['pillar'] : ['lantern', 'urn'], { inSolid: true, scale: inner ? 0.95 : 1 }); } }
   },
 };
 
@@ -126,7 +126,7 @@ const bells: Place = {
   end(c) {
     yonder(c, [['bell_tower', 83, 117, 0, 1.75], ['rock_large', 76, 117, 0, 1.1], ['rock_large', 89, 112, 1, 1], ['coral', 88, 125, 0, 1.6, { collide: 0 }], ['coral', 76, 124, 0, 1.3, { collide: 0 }], ['bell_tower', 118, 40, 0.3, 1.2]]);
     // Reste alter Brücken zum Turm
-    for (const a of [0.2, 1.1, 2.0]) for (let i = 0; i < 4; i++) { const d = 14 + i * 8; yonder(c, [[i % 2 ? 'pillar_broken' : 'pillar', 74 + Math.cos(a) * d, 74 + Math.sin(a) * d, 0, 1.2]]); }
+    for (const a of [0.2, 1.1, 2.0]) for (let i = 0; i < 4; i++) { const d = 14 + i * 8; yonder(c, [[i % 2 ? 'pillar_broken' : 'pillar', 74 + exact.cos(a) * d, 74 + exact.sin(a) * d, 0, 1.2]]); }
     for (const [x, z, s] of [[30, 40, 1.2], [44, 22, 1], [20, 62, 0.9]] as const) yonder(c, [['arch', x, z, 0.2, 1.5 * s], ['sea_stack', x + 9, z + 5, 0, s]]);
   },
 };

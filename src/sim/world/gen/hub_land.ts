@@ -1,5 +1,5 @@
 /** Heimatbasis: Gelände, Laufwege, Bewuchs und Bodenbelag. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { BuildingId } from '../../../contracts/ids';
 import { clamp, hypot } from '../../../core/math';
 import { GROUND as G, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from './canvas';
@@ -95,7 +95,7 @@ function roundPlaza(c: MapCanvas, l: number, worn: (sd: Sdf, o: Pt, reach: numbe
   const all = sdCircle(F.x, F.z, PLAZA_R); c.each(all, F, PLAZA_R + 1, 0, (i, _x, _z, d) => { if (!c.solid[i]) c.ground[i] = d > -1.5 ? G.tile : G.stone; }); worn(all, F, PLAZA_R + 1, l, G.moss, 2.2);
   const n = 9, len = [8, 6.4, 7.4, 6, 8, 6.8, 7.7, 6.2, 7.2];
   c.each(sdCircle(F.x, F.z, 8), F, 10, 0, (i, x, z) => {
-    const r = hypot(x - F.x, z - F.z), u = ((Math.atan2(x - F.x, z - F.z) / (Math.PI * 2) + 1) % 1) * n, k = Math.floor(u), side = Math.abs(u - k - 0.5) * 2 * ((r * Math.PI) / n);
+    const r = hypot(x - F.x, z - F.z), u = ((exact.atan2(x - F.x, z - F.z) / (Math.PI * 2) + 1) % 1) * n, k = Math.floor(u), side = Math.abs(u - k - 0.5) * 2 * ((r * Math.PI) / n);
     if (r < 4 || (r < len[k]! && side < 1.4 * (1 - (r - 4) / (len[k]! - 4)) + 0.35)) c.ground[i] = G.dirt; if (r < 2.7) c.ground[i] = G.ash;
   });
 }

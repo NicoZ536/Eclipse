@@ -1,5 +1,5 @@
 /** Wüste am Leuchtturm: Szenen der Leute, die am Licht gewohnt haben – Reisende, Lampenmacher, Schreiber, Tote – und Kasimirs Lager. Vorn (+z) liegt die Raummitte. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist } from '../../../../core/math';
 import { BACK, GROUND, type MapCanvas } from '../canvas';
@@ -91,7 +91,7 @@ export function arcade(x: RoomCtx, rot: number, off: number, step = 3.3, kinds: 
 export function lampRing(x: RoomCtx, n: number, d: number, lit = 2) { x.rim(n, d, (s, i) => { s.put('plinth', 0, 0, 0, { collide: 0 }); s.put('brass_lamp', 0, 0, 0, { scale: 1.1, ...(i % lit ? DARK : {}) }); }, 0.34); }
 /** Gräberfeld: Reihen über den ganzen Raum, jeder Stein sieht zum Turm */
 export function cemetery(x: RoomCtx) {
-  const { c, plan, room: r } = x, t = towerOf(plan), s = x.mid(Math.atan2(t.x - r.x, t.z - r.z)); for (let i = -4; i <= 4; i++) for (let k = -3; k <= 3; k++) { const lx = i * 2.3 + (k & 1) * 1.1, lz = k * 3, d = Math.hypot(lx, lz); if (d < r.r * 0.48 || d > r.r - 1.6 || !s.rng.chance(0.72)) continue; const q = s.w(lx, lz); if (c.clear(q.x, q.z, 0.9)) s.put(s.rng.chance(0.12) ? 'coffin' : 'gravestone', lx, lz, s.rng.range(-0.1, 0.1)); }
+  const { c, plan, room: r } = x, t = towerOf(plan), s = x.mid(exact.atan2(t.x - r.x, t.z - r.z)); for (let i = -4; i <= 4; i++) for (let k = -3; k <= 3; k++) { const lx = i * 2.3 + (k & 1) * 1.1, lz = k * 3, d = exact.hypot(lx, lz); if (d < r.r * 0.48 || d > r.r - 1.6 || !s.rng.chance(0.72)) continue; const q = s.w(lx, lz); if (c.clear(q.x, q.z, 0.9)) s.put(s.rng.chance(0.12) ? 'coffin' : 'gravestone', lx, lz, s.rng.range(-0.1, 0.1)); }
 }
 /** Start: das eigene Zelt im Rücken, zwei Lampen weisen auf die Straße */
 export function threshold(x: RoomCtx) {
@@ -100,13 +100,13 @@ export function threshold(x: RoomCtx) {
 }
 /** Schlafkammer eines Lampenmachers, zugemauert, als der Sand kam: An der Wand brennt seit hundert Jahren ein Docht */
 export function chamber(x: RoomCtx) {
-  const r = x.room.r, free = Array.from({ length: 14 }, (_, i) => BACK + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU) / 14).filter((a) => x.exits.every((e) => Math.cos(e - a) < 0.8) && Math.cos(a - x.spots[0]!) < 0.7), put = (i: number, d: number, fn: Scene) => { const a = free[i]; if (a !== undefined) fn(x.at(a, Math.min(wall(x, a) - d, r))); };
+  const r = x.room.r, free = Array.from({ length: 14 }, (_, i) => BACK + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU) / 14).filter((a) => x.exits.every((e) => exact.cos(e - a) < 0.8) && exact.cos(a - x.spots[0]!) < 0.7), put = (i: number, d: number, fn: Scene) => { const a = free[i]; if (a !== undefined) fn(x.at(a, Math.min(wall(x, a) - d, r))); };
   put(0, 0.9, (s) => { s.put('table', 0, 0, 0, { scale: 0.8 }); s.put('brass_lamp', 1.2, 0.1, 0, { tall: true }); }); put(2, 0.9, (s) => s.put('straw_mat', 0, 0.2, 0.2)); put(3, 0.6, (s) => { s.put('brass_lamp', 0, 0, 0, { tall: true }); s.put('urn', 0.8, 0.1); }); put(5, 0.7, (s) => s.put('archive_shelf', 0, 0, 0, { scale: 0.8, tall: true })); put(7, 0.8, (s) => { s.put('urn', 0, 0); s.put('urn', 0.7, 0.2, 0, { scale: 0.7 }); });
 }
 /** Am Turm: Lampen und Spiegel am Rand, hinten stehen die Säulen des alten Vorhofs bis an den Turmfuß */
 export function forecourt(x: RoomCtx) {
   const { c, room: r } = x, taken = (q: { x: number; z: number }) => c.interactables.some((i) => i.kind === 'stand_mirror' && dist(i.x, i.z, q.x, q.z) < 2.6);
-  x.rim(28, r.r - 0.6, (s, i, a) => { if (taken(s)) return; const hind = Math.cos(a - BACK); row(s, hind > 0.93 ? ['brass_lamp', null, null] : hind > 0.1 ? ['pillar', 'brass_lamp', 'pillar_broken', 'urn', 'blind_mirror'] : ['rubble', 'urn', null, 'pillar_broken', 'brass_lamp'], i); }, 0.34);
+  x.rim(28, r.r - 0.6, (s, i, a) => { if (taken(s)) return; const hind = exact.cos(a - BACK); row(s, hind > 0.93 ? ['brass_lamp', null, null] : hind > 0.1 ? ['pillar', 'brass_lamp', 'pillar_broken', 'urn', 'blind_mirror'] : ['rubble', 'urn', null, 'pillar_broken', 'brass_lamp'], i); }, 0.34);
 }
 /** Mulde neben der Straße: Rest eines Lagers, Gerippe, Stein oder toter Baum */
 export function dressBays(c: MapCanvas, stage: (x: number, z: number, rot: number) => Stage) {

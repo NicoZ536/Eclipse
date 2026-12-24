@@ -1,5 +1,5 @@
 /** Die verlorene Seele: heimbringen oder verbrauchen. Das Grab liegt in einem ruhigen Raum und wird mit der Karte gesetzt. */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import type { Actor, Interactable } from '../../contracts/sim';
 import { GROUND } from '../../contracts/ids';
 import { TAU, clamp, dist } from '../../core/math';
@@ -37,7 +37,7 @@ const choices = ({ w, i }: Ctx): Deal[] => {
 function placeGrave(s: Stage, x: RoomCtx) {
   // Start oder Rast: beide sind immer ruhig. Gewählt wird, was einen lohnenden Weg ergibt.
   const far = distances(x.plan.rooms, x.room.id), rooms = x.plan.rooms.filter((r) => r.slot === 'start' || r.slot === 'camp').sort((a, b) => Math.abs(far[a.id]! - 60) - Math.abs(far[b.id]! - 60));
-  const at = (lane: boolean) => { for (const r of rooms) for (const d of [1.7, 2.4, 3.2, 4]) for (let k = 0, o = s.rng.range(0, TAU); k < 16; k++) { const a = o + (k / 16) * TAU, px = r.x + Math.sin(a) * (r.r - d), pz = r.z + Math.cos(a) * (r.r - d); if (s.c.clear(px, pz, 0.8, { lane })) return new Stage(s.c, s.rng, px, pz, a + Math.PI, r.id); } return null; };
+  const at = (lane: boolean) => { for (const r of rooms) for (const d of [1.7, 2.4, 3.2, 4]) for (let k = 0, o = s.rng.range(0, TAU); k < 16; k++) { const a = o + (k / 16) * TAU, px = r.x + exact.sin(a) * (r.r - d), pz = r.z + exact.cos(a) * (r.r - d); if (s.c.clear(px, pz, 0.8, { lane })) return new Stage(s.c, s.rng, px, pz, a + Math.PI, r.id); } return null; };
   const g = at(false) ?? at(true) ?? new Stage(s.c, s.rng, rooms[0]!.x, rooms[0]!.z + 2.5, 0, rooms[0]!.id);
   g.paint(1.5, GROUND.dirt, 0.8); g.put('gravestone', 0, 0, 0, { onLane: true }); g.put('candles', 0.8, 0.5); g.thing('event', 0, 0, { radius: 0.6, data: { event: ID, grave: true } });
 }
@@ -48,7 +48,7 @@ function walk(w: World, i: Interactable, dt: number) {
   const leads = (p: Actor | undefined): p is Actor => w.isAlive(p) && !(isGroup(w) && p.mem.absent); // wer die Verbindung verlor, geht nirgendwohin
   let lead = w.actor(i.data.follow); if (!leads(lead)) { lead = w.players.find(leads); if (!lead) return; i.data.follow = lead.id; }
   const home = dist(i.x, i.z, g.x, g.z), near = dist(lead.x, lead.z, g.x, g.z) < 5, to = near ? g : lead, d = dist(i.x, i.z, to.x, to.z), stop = near ? 0.2 : 1.7;
-  if (d > stop) { const v = Math.min(d - stop, clamp(d * 1.6, 1.5, 11) * dt); i.x += ((to.x - i.x) / d) * v; i.z += ((to.z - i.z) / d) * v; i.rot = Math.atan2(to.x - i.x, to.z - i.z); }
+  if (d > stop) { const v = Math.min(d - stop, clamp(d * 1.6, 1.5, 11) * dt); i.x += ((to.x - i.x) / d) * v; i.z += ((to.z - i.z) / d) * v; i.rot = exact.atan2(to.x - i.x, to.z - i.z); }
   if ((m.ping = (m.ping ?? 0) - dt) <= 0) { m.ping = 9; w.emit({ type: 'ping', playerId: lead.id, x: g.x, z: g.z }); }
   if (m.ambush! < 2 && home < m.d0! * (m.ambush ? 0.35 : 0.7) && home > 6) { m.ambush!++; m.foes!.push(...stalk(w, lead, 'shadeling', Math.min(6, 2 + w.players.length))); w.toast(lead.id, 'Schattlinge greifen an! Sie wollen die Seele!', 'bad'); }
   if (home > 0.8) return;

@@ -1,5 +1,5 @@
 /** Umrisse der gezeichneten Modelle für den Kartenbau: Raster von 20 cm mit sechs Höhenstufen (data/outlines, erzeugt aus den Modellen). */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Interactable, PropPlacement } from '../../../contracts/sim';
 import { hypot } from '../../../core/math';
 import { FINE, OUTLINES, THINGS, type Outline } from '../../../data/outlines';
@@ -65,7 +65,7 @@ function lift(scale: number): Uint8Array {
 export function shared(a: Spot, b: Spot): number {
   const dx = a.x - b.x, dz = a.z - b.z, r = a.shape.reach * a.scale + b.shape.reach * b.scale; if (dx * dx + dz * dz > r * r) return 0;
   if (a.shape.bits.length > b.shape.bits.length) return shared(b, a);
-  const S = a.shape, T = b.shape, up = lift(a.scale), over = lift(b.scale), ca = Math.cos(a.rot) * a.scale, sa = Math.sin(a.rot) * a.scale, cb = Math.cos(b.rot) / (b.scale * SIZE), sb = Math.sin(b.rot) / (b.scale * SIZE), high = crowns(a.kind, b.kind) ? 7 : 63; let n = 0;
+  const S = a.shape, T = b.shape, up = lift(a.scale), over = lift(b.scale), ca = exact.cos(a.rot) * a.scale, sa = exact.sin(a.rot) * a.scale, cb = exact.cos(b.rot) / (b.scale * SIZE), sb = exact.sin(b.rot) / (b.scale * SIZE), high = crowns(a.kind, b.kind) ? 7 : 63; let n = 0;
   for (let i = 0; i < S.bits.length; i++) { const lx = S.xs[i]!, lz = S.zs[i]!, x = dx + lx * ca + lz * sa, z = dz + lz * ca - lx * sa, u = Math.floor(x * cb - z * sb) - T.x0, v = Math.floor(x * sb + z * cb) - T.z0; if (u >= 0 && v >= 0 && u < T.w && v < T.h && up[S.bits[i]!]! & over[T.grid[v * T.w + u]!]! & high) n++; }
   return n * (SIZE * a.scale) ** 2;
 }
@@ -81,7 +81,7 @@ function wide(s: Spot, base: number, sag: boolean): Uint8Array {
 export function close(a: Spot, b: Spot): number {
   const dx = a.x - b.x, dz = a.z - b.z, r = a.shape.reach * a.scale + b.shape.reach * b.scale + SIZE; if (dx * dx + dz * dz > r * r) return 0; if (a.shape.bits.length > b.shape.bits.length) return close(b, a);
   /* Auf einer Böschung steht mal das eine, mal das andere tiefer */ if (a.sag && b.sag) return Math.max(close({ ...a, sag: false }, b), close(a, { ...b, sag: false }));
-  const S = a.shape, T = b.shape, base = Math.max(a.y ?? 0, b.y ?? 0), up = wide(a, base, !!a.sag), over = wide(b, base, !!b.sag), ca = Math.cos(a.rot) * a.scale, sa = Math.sin(a.rot) * a.scale, cb = Math.cos(b.rot) / (b.scale * SIZE), sb = Math.sin(b.rot) / (b.scale * SIZE), high = crowns(a.kind, b.kind) ? 7 : 127; let n = 0;
+  const S = a.shape, T = b.shape, base = Math.max(a.y ?? 0, b.y ?? 0), up = wide(a, base, !!a.sag), over = wide(b, base, !!b.sag), ca = exact.cos(a.rot) * a.scale, sa = exact.sin(a.rot) * a.scale, cb = exact.cos(b.rot) / (b.scale * SIZE), sb = exact.sin(b.rot) / (b.scale * SIZE), high = crowns(a.kind, b.kind) ? 7 : 127; let n = 0;
   for (let i = 0; i < S.bits.length; i++) { const lx = S.xs[i]!, lz = S.zs[i]!, x = dx + lx * ca + lz * sa, z = dz + lz * ca - lx * sa, m = up[S.bits[i]!]! & high; for (const [ox, oz] of CORNERS) { const u = Math.floor((x + ox) * cb - (z + oz) * sb) - T.x0, v = Math.floor((x + ox) * sb + (z + oz) * cb) - T.z0; if (u >= 0 && v >= 0 && u < T.w && v < T.h && m & over[T.grid[v * T.w + u]!]!) n++; } }
   return (n / 4) * (SIZE * a.scale) ** 2;
 }

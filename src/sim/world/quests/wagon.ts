@@ -2,7 +2,7 @@
  * Der Wagen eines Auftrags: Er rollt auf dem Hauptweg nach vorn, von Halt zu Halt, gezogen von einem Zugtier. Er richtet sich nach den Helden, nicht umgekehrt:
  * Laufen sie voraus, trabt er hinterher und überholt sie; ist niemand in Sicht, holt er schnell auf. Vor verschlossenen Toren wartet er.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { PropKind } from '../../../contracts/ids';
 import type { Interactable } from '../../../contracts/sim';
 import { clamp, dist, turnTowards } from '../../../core/math';
@@ -19,9 +19,9 @@ export interface Wagon { /** Kennungen von Wagen und Zugtier */ cart: number; pu
 export const poleOf = (look: PropKind) => POLE[look] ?? POLE_CART;
 /** Stellt Wagen und Zugtier an den Anfang des Wegs. */
 export function placeWagon(w: World, look: PropKind, npc: string): Wagon {
-  const at = w.map.spawn, f = at.facing, x = at.x + Math.sin(f) * 5, z = at.z + Math.cos(f) * 5;
+  const at = w.map.spawn, f = at.facing, x = at.x + exact.sin(f) * 5, z = at.z + exact.cos(f) * 5;
   const cart = w.addInteractable({ kind: 'quest', x, z, rot: f, radius: 1, state: 1, prompt: '', hold: 0, roomId: -1, data: { n: -1, look, goal: true, haul: 0.95, pole: poleOf(look), roll: 0 } });
-  const pull = w.addInteractable({ kind: 'npc', x: x + Math.sin(f) * poleOf(look), z: z + Math.cos(f) * poleOf(look), rot: f, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc, n: 0, pull: true } });
+  const pull = w.addInteractable({ kind: 'npc', x: x + exact.sin(f) * poleOf(look), z: z + exact.cos(f) * poleOf(look), rot: f, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc, n: 0, pull: true } });
   w.mem.haul = haulOf([cart]); return { cart: cart.id, pull: pull.id, s: 5, v: 0, rest: 0 };
 }
 export const thingOf = (w: World, id: number): Interactable | undefined => w.state.interactables.find((i) => i.id === id);
@@ -34,7 +34,7 @@ export function haltFor(l: Lane, at: Pt): number {
 export const lastHalt = (l: Lane, look: PropKind) => Math.max(0, l.length - poleOf(look) - 1);
 /** Ein Tor quer vor dem Zugtier, das gerade zu ist */
 function barred(w: World, from: Pt, to: Pt): boolean {
-  for (const g of w.state.gates) { if (!g.closed) continue; const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), side = (p: Pt) => (p.x - g.x) * uz - (p.z - g.z) * ux, a = side(from), b = side(to); if (a * b > 0) continue; const t = a / (a - b || 1), x = from.x + (to.x - from.x) * t - g.x, z = from.z + (to.z - from.z) * t - g.z; if (Math.abs(x * ux + z * uz) < g.len / 2 + 0.5) return true; } return false;
+  for (const g of w.state.gates) { if (!g.closed) continue; const ux = exact.cos(g.rot), uz = -exact.sin(g.rot), side = (p: Pt) => (p.x - g.x) * uz - (p.z - g.z) * ux, a = side(from), b = side(to); if (a * b > 0) continue; const t = a / (a - b || 1), x = from.x + (to.x - from.x) * t - g.x, z = from.z + (to.z - from.z) * t - g.z; if (Math.abs(x * ux + z * uz) < g.len / 2 + 0.5) return true; } return false;
 }
 /** Ein Takt Fahrt zum Halt `goal`; true, sobald er dort steht. */
 export function rollWagon(w: World, m: Wagon, l: Lane, goal: number, dt: number): boolean {
@@ -51,9 +51,9 @@ export function rollWagon(w: World, m: Wagon, l: Lane, goal: number, dt: number)
 /** Das Zugtier geht voraus, der Wagen läuft auf seiner Spur hinterher. */
 function steer(w: World, m: Wagon, l: Lane, cart: Interactable, pull: Interactable, dir: number, pole: number, dt: number) {
   const at = along(l, m.s), front = along(l, m.s + dir * pole);
-  const face = Math.atan2(front.x - at.x, front.z - at.z), turn = m.v > 0 ? 3 : 0; if (turn) cart.rot = r3(turnTowards(cart.rot, face, turn * dt)); cart.x = r2(at.x); cart.z = r2(at.z);
-  const px = at.x + Math.sin(cart.rot) * pole, pz = at.z + Math.cos(cart.rot) * pole; if (turn) pull.rot = r3(turnTowards(pull.rot, face, turn * 1.5 * dt)); pull.x = r2(px); pull.z = r2(pz); w.mem.haul = haulOf([cart]);
+  const face = exact.atan2(front.x - at.x, front.z - at.z), turn = m.v > 0 ? 3 : 0; if (turn) cart.rot = r3(turnTowards(cart.rot, face, turn * dt)); cart.x = r2(at.x); cart.z = r2(at.z);
+  const px = at.x + exact.sin(cart.rot) * pole, pz = at.z + exact.cos(cart.rot) * pole; if (turn) pull.rot = r3(turnTowards(pull.rot, face, turn * 1.5 * dt)); pull.x = r2(px); pull.z = r2(pz); w.mem.haul = haulOf([cart]);
 }
 /** gerundet: Was über die Leitung geht, ändert sich nur, wenn man es sieht */ const r2 = (v: number) => Math.round(v * 100) / 100, r3 = (v: number) => Math.round(v * 1000) / 1000;
 /** Setzt ihn ohne Fahrt an eine Stelle (Umzug). */
-export function setWagon(w: World, m: Wagon, l: Lane, s: number) { m.s = clamp(s, 0, l.length); m.v = 0; const cart = thingOf(w, m.cart), pull = thingOf(w, m.pull); if (!cart || !pull) return; const pole = poleOf(cart.data.look as PropKind), a = along(l, m.s), b = m.s + 1 < l.length ? along(l, m.s + 1) : a, c = b === a ? along(l, m.s - 1) : a; cart.rot = pull.rot = r3(Math.atan2(b.x - c.x, b.z - c.z)); steer(w, m, l, cart, pull, 1, pole, 0); }
+export function setWagon(w: World, m: Wagon, l: Lane, s: number) { m.s = clamp(s, 0, l.length); m.v = 0; const cart = thingOf(w, m.cart), pull = thingOf(w, m.pull); if (!cart || !pull) return; const pole = poleOf(cart.data.look as PropKind), a = along(l, m.s), b = m.s + 1 < l.length ? along(l, m.s + 1) : a, c = b === a ? along(l, m.s - 1) : a; cart.rot = pull.rot = r3(exact.atan2(b.x - c.x, b.z - c.z)); steer(w, m, l, cart, pull, 1, pole, 0); }

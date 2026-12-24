@@ -2,7 +2,7 @@
  * Valtheris: Zeichenschicht der Auftragsabschnitte. Ein `Look` beschreibt Umland, Wege und jeden Raum eines Abschnitts von Hand.
  * Abschnitte sind nie gedreht oder gespiegelt (sections/valtheris), darum gelten alle Maße so, wie sie gezeichnet sind: links oben ist hinten im Bild.
  */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { GROUND, ICED, SOLID, THAWED, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
@@ -28,7 +28,7 @@ export class Land {
   rect(x0: number, z0: number, x1: number, z1: number, fill: number, rough = 0) { return this.shape(sdBox((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2), fill, rough); }
   disc(x: number, z: number, r: number, fill: number, rough = 1.5) { return this.shape(sdCircle(x, z, r), fill, rough); }
   /** Band entlang eines Linienzugs: Kanal, Graben, Mauer */
-  band(pts: [number, number][], half: number, fill: number, rough = 0) { for (let k = 1; k < pts.length; k++) { const [ax, az] = pts[k - 1]!, [bx, bz] = pts[k]!, len = Math.hypot(bx - ax, bz - az); this.shape(sdBox((ax + bx) / 2, (az + bz) / 2, half, len / 2 + half * 0.8, Math.atan2(bx - ax, bz - az)), fill, rough); } return this; }
+  band(pts: [number, number][], half: number, fill: number, rough = 0) { for (let k = 1; k < pts.length; k++) { const [ax, az] = pts[k - 1]!, [bx, bz] = pts[k]!, len = exact.hypot(bx - ax, bz - az); this.shape(sdBox((ax + bx) / 2, (az + bz) / 2, half, len / 2 + half * 0.8, exact.atan2(bx - ax, bz - az)), fill, rough); } return this; }
   /** Flecken aus Rauschen: verwilderte Gärten, Schutt */
   patches(fill: number, size: number, threshold: number, salt: number) { const { c } = this; for (let i = 0; i < c.fill.length; i++) if (c.noise(i % c.w, (i / c.w) | 0, size, salt) > threshold) c.fill[i] = fill; return this; }
   /** Stadtmauer rundum */
@@ -79,7 +79,7 @@ export function moduleOf(look: Look, key: string, known: (name: string) => RoomM
   };
 }
 const HALF = { side: 3, secret: 2 } as const;
-const near = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.z - b.z);
+const near = (a: Pt, b: Pt) => exact.hypot(a.x - b.x, a.z - b.z);
 /** Umland zeichnen und die Wege festlegen */
 export function layLook(c: MapCanvas, p: Plan, look: Look) {
   look.land(new Land(c, p)); const key = (r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
@@ -87,7 +87,7 @@ export function layLook(c: MapCanvas, p: Plan, look: Look) {
     const { a, b } = l, via = look.via?.[`${key(a)}-${key(b)}`] ?? look.via?.[`${key(a)}~${key(b)}`], dx = b.x - a.x, dz = b.z - a.z; let line: Pt[];
     if (via) line = [a, ...via.map(([x, z]) => ({ x, z })), b];
     else if ((look.way ?? 'gasse') === 'gasse' && Math.abs(dx) > 3 && Math.abs(dz) > 3) { const wide = Math.abs(dx) > Math.abs(dz), m = wide ? Math.round((a.x + b.x) / 2) : Math.round((a.z + b.z) / 2); line = wide ? [a, { x: m, z: a.z }, { x: m, z: b.z }, b] : [a, { x: a.x, z: m }, { x: b.x, z: m }, b]; }
-    else if (look.way === 'pfad') { const bow = (l.a.id % 2 ? 1 : -1) * 0.13; line = [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => ({ x: a.x + dx * t - dz * bow * Math.sin(Math.PI * t), z: a.z + dz * t + dx * bow * Math.sin(Math.PI * t) })); }
+    else if (look.way === 'pfad') { const bow = (l.a.id % 2 ? 1 : -1) * 0.13; line = [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => ({ x: a.x + dx * t - dz * bow * exact.sin(Math.PI * t), z: a.z + dz * t + dx * bow * exact.sin(Math.PI * t) })); }
     else line = [a, b];
     l.width = (l.kind === 'main' ? look.half ?? 4 : HALF[l.kind]) * 2; l.pts = sample(line.map((q) => ({ x: q.x, z: q.z })), 2);
     l.trail = l.pts.filter((q) => near(q, a) > look.rooms[key(a)]!.foot.reach && near(q, b) > look.rooms[key(b)]!.foot.reach);

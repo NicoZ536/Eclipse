@@ -1,5 +1,5 @@
 /** Räume der freien Aufträge, erster Teil: Gewächshäuser, gerissene Kette, Uhrwerkhalle, Kerkertreppe, Festsaal, Außenbastionen, Kreuzgang. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { TAU } from '../../../../core/math';
 import { G, SOLID, at, box, hall, join, mass, minus, ngon, oval, plant, roomOf, type Drawn, type Hall } from './citadel_halls';
 import { tone } from './citadel_scenes';
@@ -13,7 +13,7 @@ const glass = (name: string, w: number, d: number, beds: (h: Hall) => void, o: {
   dress(h) { h.row('n', 'greenhouse_wall', 3.4, 0.8); h.row('w', 'greenhouse_wall', 3.4, 0.8); beds(h); },
 });
 /** Eine Reihe Bewuchs auf einem Beet, links und rechts vom Mittelweg */
-const bed = (h: Hall, kind: Parameters<Hall['put']>[0], z: number, step: number, o: { scale?: number; from?: number } = {}) => { for (const k of [-1, 1]) for (let x = o.from ?? 3.4; x < h.w - 2; x += step) if (!h.x.c.interactables.some((i) => Math.hypot(i.x - h.x.room.x - k * x, i.z - h.x.room.z - z) < i.radius + 1.4) /* an Brutstellen und Lasten ist das Beet zertrampelt */) h.put(kind, k * x, z, h.x.rng.range(-0.2, 0.2), { ...FLAT, variant: Math.round(x) % 3, scale: (o.scale ?? 1) * h.x.rng.range(0.85, 1.1) }, true); };
+const bed = (h: Hall, kind: Parameters<Hall['put']>[0], z: number, step: number, o: { scale?: number; from?: number } = {}) => { for (const k of [-1, 1]) for (let x = o.from ?? 3.4; x < h.w - 2; x += step) if (!h.x.c.interactables.some((i) => exact.hypot(i.x - h.x.room.x - k * x, i.z - h.x.room.z - z) < i.radius + 1.4) /* an Brutstellen und Lasten ist das Beet zertrampelt */) h.put(kind, k * x, z, h.x.rng.range(-0.2, 0.2), { ...FLAT, variant: Math.round(x) % 3, scale: (o.scale ?? 1) * h.x.rng.range(0.85, 1.1) }, true); };
 const seeds: Drawn = {
   look: { land: SOLID.forest, half: 2.6, way: G.dirt, trail: G.wood, wayside(s, _l, i, side, half) { s.put(i % 2 ? 'fern' : 'fence', side * (half - 0.2), 0, Math.PI / 2, i % 2 ? {} : { scale: 0.8 }); } },
   rooms: {
@@ -29,7 +29,7 @@ const seeds: Drawn = {
 // ------------------------------------------------------------ Eisen aus der Kette
 /** Ein Kettenglied von oben: Oval mit Loch, der Länge nach im Zug der Kette */
 const ring = (name: string, len: number, wide: number, dress: (h: Hall) => void, mark?: [number, number, number?], gap?: number) => hall(name, len, len, {
-  ground: G.ash, core: gap === undefined ? 4.4 : 3.2, ...(mark ? { mark } : {}), form: () => { const f = at(oval(len, wide), 0, 0, -Math.PI / 4); return gap === undefined ? f : minus(f, at(box(3.2, 5), Math.sin(gap) * len * 0.9, Math.cos(gap) * len * 0.9, gap)); },
+  ground: G.ash, core: gap === undefined ? 4.4 : 3.2, ...(mark ? { mark } : {}), form: () => { const f = at(oval(len, wide), 0, 0, -Math.PI / 4); return gap === undefined ? f : minus(f, at(box(3.2, 5), exact.sin(gap) * len * 0.9, exact.cos(gap) * len * 0.9, gap)); },
   floor(h) { tone(h.x, (x, z) => Math.abs(at(oval(len, wide), h.x.room.x, h.x.room.z, -Math.PI / 4)(x, z) + 2.6) - 0.8, G.stone); h.pit(SOLID.void, at(gap === undefined ? oval(4.3, 3.6) : oval(2.9, 2.5), 0, 0, -Math.PI / 4), 8); h.light(0, 0, '#ffd58a', 18, 11, 0.4); }, dress,
 });
 const iron: Drawn = {
@@ -53,16 +53,16 @@ const DIAL = { x: 74, z: 74 };
 /** Uhrenboden: Ring aus Platten, zwölf Marken, zwei Zeiger auf zwölf nach fünf */
 const face = (h: Hall, r: number, lx = 0, lz = 0) => {
   h.disc(G.corrupted, r, lx, lz); h.hoop(G.tile, r, 0.7, lx, lz); h.disc(G.tile, 1.2, lx, lz); const o = h.x.room, cx = o.x + lx, cz = o.z + lz;
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, d = r - 2.2; tone(h.x, box(i % 3 ? 0.55 : 0.95, i % 3 ? 0.8 : 1.5, cx + Math.sin(a) * d, cz - Math.cos(a) * d, -a), G.tile); }
-  for (const [deg, len, wide] of [[72, 0.74, 0.65], [156, 0.48, 1]] as const) { const a = (deg / 180) * Math.PI, d = (r * len) / 2; tone(h.x, box(wide, d, cx + Math.sin(a) * d, cz - Math.cos(a) * d, -a), G.tile); }
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, d = r - 2.2; tone(h.x, box(i % 3 ? 0.55 : 0.95, i % 3 ? 0.8 : 1.5, cx + exact.sin(a) * d, cz - exact.cos(a) * d, -a), G.tile); }
+  for (const [deg, len, wide] of [[72, 0.74, 0.65], [156, 0.48, 1]] as const) { const a = (deg / 180) * Math.PI, d = (r * len) / 2; tone(h.x, box(wide, d, cx + exact.sin(a) * d, cz - exact.cos(a) * d, -a), G.tile); }
 };
 const works = (name: string, w: number, dress: (h: Hall) => void, floor: (h: Hall) => void, mark?: [number, number, number?]) => hall(name, w, w, { ground: G.stone, form: () => ngon(12, w), floor, dress, ...(mark ? { mark } : {}) });
 const clocks: Drawn = {
   look: {
     land: SOLID.void, half: 2.8, way: G.tile, trail: G.stone, rail: 0.8, hem: G.stone,
     // Der Rest des Zifferblatts: zwölf Stundensteine rund um die Halle
-    scape(c) { for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, q = { x: DIAL.x + Math.sin(a) * 66, z: DIAL.z - Math.cos(a) * 64 }; mass(c, box(2.6, i % 3 ? 3 : 5, 0, 0, -a), q, 7, SOLID.cliff, 0.3); } mass(c, minus(oval(27, 27), oval(24, 24)), DIAL, 30, SOLID.ruin, 0.6); },
-    props(c) { for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; plant(c, i % 3 ? 'monolith' : 'obelisk', DIAL.x + Math.sin(a) * 65, DIAL.z - Math.cos(a) * 63, Math.PI / 4, { scale: i % 3 ? 1.1 : 1.6 }); } },
+    scape(c) { for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, q = { x: DIAL.x + exact.sin(a) * 66, z: DIAL.z - exact.cos(a) * 64 }; mass(c, box(2.6, i % 3 ? 3 : 5, 0, 0, -a), q, 7, SOLID.cliff, 0.3); } mass(c, minus(oval(27, 27), oval(24, 24)), DIAL, 30, SOLID.ruin, 0.6); },
+    props(c) { for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; plant(c, i % 3 ? 'monolith' : 'obelisk', DIAL.x + exact.sin(a) * 65, DIAL.z - exact.cos(a) * 63, Math.PI / 4, { scale: i % 3 ? 1.1 : 1.6 }); } },
   },
   rooms: {
     S: works('Zwölf Uhr', 9.5, (h) => { h.put('obelisk', 0, -7, 0, { scale: 1.1 }); h.put('sundial', -5.6, -4); h.put('lantern', 5.4, -5); }, (h) => h.hoop(G.tile, 6, 0.5)),
@@ -109,7 +109,7 @@ const band: Drawn = {
 /** Fünfeckige Bastion; die Spitze zeigt vom Weg weg in den Abgrund */
 const bastion = (name: string, r: number, tip: number, dress: (h: Hall) => void, o: { mark?: [number, number, number?]; floor?(h: Hall): void } = {}) => hall(name, r, r, {
   ground: G.stone, form: () => join(ngon(5, r * 1.12, tip), oval(r * 0.8, r * 0.8)), ...(o.mark ? { mark: o.mark } : {}), floor(h) { tone(h.x, (x, z) => ngon(5, r * 0.78, tip)(x - h.x.room.x, z - h.x.room.z), G.wood); o.floor?.(h); },
-  dress(h) { for (const k of [-1, 1]) { const a = tip + k * 0.63; h.put('wall_ruin', Math.sin(a) * r * 0.86, Math.cos(a) * r * 0.86, a, { scale: 0.9 }); } h.put('banner', Math.sin(tip) * r * 0.86, Math.cos(tip) * r * 0.86, tip + Math.PI); dress(h); },
+  dress(h) { for (const k of [-1, 1]) { const a = tip + k * 0.63; h.put('wall_ruin', exact.sin(a) * r * 0.86, exact.cos(a) * r * 0.86, a, { scale: 0.9 }); } h.put('banner', exact.sin(tip) * r * 0.86, exact.cos(tip) * r * 0.86, tip + Math.PI); dress(h); },
 });
 const beacon: Drawn = {
   look: {

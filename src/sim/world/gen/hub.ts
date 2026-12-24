@@ -5,7 +5,7 @@
  * Woran man stößt, ist auf allen Stufen gleich: hub_body. Was mit den Kapiteln einzieht: hub_life.
  * Lageplan: hub_sites, Gelände und Boden: hub_land, Ausstattung: hub_dress.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { BuildingId } from '../../../contracts/ids';
 import type { LevelMap, MapRoom, MapSpec } from '../../../contracts/sim';
 import { TAU, clamp } from '../../../core/math';
@@ -21,12 +21,12 @@ import { F, H, NOOKS, Q, SEED, SITES, W, anvilSpot, at, entry, gaze, host, type 
 
 export function generateHub(spec: MapSpec): LevelMap {
   const day = !!spec.dawn, life = day ? 5 : clamp(Math.floor(spec.life ?? 0), 0, 4), m = build((b) => clamp(Math.floor(spec.buildings[b] ?? 0), 0, 3), spec.seed, day);
-  if (!BODIES) { const top = build(() => 3, 0, true); BODIES = bodiesOfHub(build(() => 0, 0, false).props, build(() => 3, 0, false).props, top.props, (bodies) => { makeRoom({ ...top, stages: PLAZA }, { ...top, props: bodies, lights: [] }, { handmade: 2, blocks: seats(), keep: (p) => p.kind === 'brazier' || p.kind === 'pillar' /* Feuer und Säulen des Portalwegs stehen so, dass kein Schaft ein Feuer verdeckt */ || stands().some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.6) }); }); }
+  if (!BODIES) { const top = build(() => 3, 0, true); BODIES = bodiesOfHub(build(() => 0, 0, false).props, build(() => 3, 0, false).props, top.props, (bodies) => { makeRoom({ ...top, stages: PLAZA }, { ...top, props: bodies, lights: [] }, { handmade: 2, blocks: seats(), keep: (p) => p.kind === 'brazier' || p.kind === 'pillar' /* Feuer und Säulen des Portalwegs stehen so, dass kein Schaft ein Feuer verdeckt */ || stands().some((q) => exact.hypot(q.x - p.x, q.z - p.z) < 0.6) }); }); }
   m.props = [...embody(m.props, BODIES), ...lotBodies()];
   enliven(m, life); if (day) m.dawn = true;
   // Die Körper stehen für alle gleich; nur Bilder dieser Stufe rücken, bis nichts mehr ineinandersteckt
   const guests = (m.folk ?? []).filter((f) => !f.path && !f.model.endsWith('_sit')).map((f) => ({ kind: 'npc' as const, x: f.x, z: f.z, rot: f.rot, radius: 0.4, state: 0, prompt: '', hold: 0, roomId: -1, data: {} })), yard = { props: m.props, interactables: [...m.interactables, ...guests], lights: m.lights, gates: [] };
-  const under = m.props.filter((p) => p.hidden), covers = (p: { kind: string; x: number; z: number }) => !SLIM.test(p.kind) && under.some((h) => Math.hypot(p.x - h.x, p.z - h.z) < h.collide + 0.3);
+  const under = m.props.filter((p) => p.hidden), covers = (p: { kind: string; x: number; z: number }) => !SLIM.test(p.kind) && under.some((h) => exact.hypot(p.x - h.x, p.z - h.z) < h.collide + 0.3);
   makeRoom({ ...m, stages: PLAZA }, yard, { handmade: 2.5, pinned: covers, keep: (p) => p.collide > 0 && !p.soft }); m.props = yard.props; m.lights = yard.lights; return m;
 }
 /** Die Mitte des Platzes und die Runde der Kinder bleiben frei */ const PLAZA = [{ ...F, r: 11.8 }];
@@ -49,7 +49,7 @@ function place(c: MapCanvas, level: (b: BuildingId) => number) {
   SITES.forEach((s, i) => {
     const b = at(...s.pos), e = entry(s), h = host(s), l = level(s.id), roomId = i + 1;
     if (!c.prop(s.kind, b.x, b.z, { rot: s.rot, variant: l, onLane: true })) throw new Error(`Heimatbasis: kein Platz für ${s.id}`);
-    c.light(b.x + Math.sin(s.rot) * 1.6, b.z + Math.cos(s.rot) * 1.6, s.glow, (s.id === 'portal' ? 16 : 5) + l * 6, (s.id === 'portal' ? 12 : 7) + l * 2, 2.4, 0.08);
+    c.light(b.x + exact.sin(s.rot) * 1.6, b.z + exact.cos(s.rot) * 1.6, s.glow, (s.id === 'portal' ? 16 : 5) + l * 6, (s.id === 'portal' ? 12 : 7) + l * 2, 2.4, 0.08);
     c.thing('building', e.x, e.z, { rot: s.rot, radius: 1.6, prompt: `${s.name} betreten`, roomId, data: { building: s.id, level: l } });
     // Der Schmied arbeitet auf jeder Stufe am eigenen Amboss; der in der Werkstatt steht zu weit weg und liegt anfangs um
     if (s.id === 'smithy') { const p = anvilSpot(s); if (!c.prop('anvil', p.x, p.z, { rot: p.rot, variant: l, onLane: true })) throw new Error('Heimatbasis: kein Platz für den Amboss'); }

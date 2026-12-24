@@ -1,5 +1,5 @@
 /** Heimatbasis: Lageplan. Alle Koordinaten sind Versatz zum Feuer in Metern; (-x, -z) liegt hinten im Bild, (+x, +z) vorn. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { BuildingId, PropKind } from '../../../contracts/ids';
 import { clamp, hypot } from '../../../core/math';
 import type { Pt } from './canvas';
@@ -54,13 +54,13 @@ export const LINDEN: XZ = [6.5, -4];
 /** Hof der Halle, Sandfläche, Weiher, Zeltwiese und Uferwiese vor dem Platz */
 export const HALL: XZ = [-23, -1.5], SAND: XZ = [18, 20.5], POND: XZ = [-14.7, 9.9], CAMP: XZ = [18.6, 6], SHORE: XZ = [1.5, 14.6];
 
-export const entry = (s: Site): Pt => at(s.pos[0] + Math.sin(s.rot) * s.front, s.pos[1] + Math.cos(s.rot) * s.front);
+export const entry = (s: Site): Pt => at(s.pos[0] + exact.sin(s.rot) * s.front, s.pos[1] + exact.cos(s.rot) * s.front);
 export const host = (s: Site): Pt => at(s.pos[0] + s.host[0], s.pos[1] + s.host[1]);
 /** Brannoc steht seitlich zum Weg: Sonst läuft man gegen seinen Amboss, statt ihn anzusprechen. */ const SMITH_TURN = 1.7;
 /** Wohin der Bewohner blickt: zum Vorplatz, wo der Weg ankommt */
-export const gaze = (s: Site) => { const h = host(s), q = at(s.pos[0] + Math.sin(s.rot) * (s.front + 3), s.pos[1] + Math.cos(s.rot) * (s.front + 3)); return Math.atan2(q.x - h.x, q.z - h.z) + (s.id === 'smithy' ? SMITH_TURN : 0); };
+export const gaze = (s: Site) => { const h = host(s), q = at(s.pos[0] + exact.sin(s.rot) * (s.front + 3), s.pos[1] + exact.cos(s.rot) * (s.front + 3)); return exact.atan2(q.x - h.x, q.z - h.z) + (s.id === 'smithy' ? SMITH_TURN : 0); };
 /** Brannocs Amboss, vom Schmied aus gesehen: links, vorn, Drehung. Dort trifft sein Hammer auf (figures/anim/trades.ts), tests/world.hub.anvil.test.ts hält beides zusammen. */
 export const ANVIL = { left: 0.32, ahead: 1.12, turn: -1.05 };
-export const anvilSpot = (s: Site): Pt & { rot: number } => { const h = host(s), a = gaze(s), sn = Math.sin(a), cs = Math.cos(a); return { x: h.x + cs * ANVIL.left + sn * ANVIL.ahead, z: h.z - sn * ANVIL.left + cs * ANVIL.ahead, rot: a + ANVIL.turn }; };
+export const anvilSpot = (s: Site): Pt & { rot: number } => { const h = host(s), a = gaze(s), sn = exact.sin(a), cs = exact.cos(a); return { x: h.x + cs * ANVIL.left + sn * ANVIL.ahead, z: h.z - sn * ANVIL.left + cs * ANVIL.ahead, rot: a + ANVIL.turn }; };
 /** Richtung, in der ein Weg den Platz verlässt */
-export const mouth = (s: Site) => { const p = s.way.find((q) => hypot(q.x - F.x, q.z - F.z) > PLAZA_R) ?? s.way[s.way.length - 1]!; return Math.atan2(p.x - F.x, p.z - F.z); };
+export const mouth = (s: Site) => { const p = s.way.find((q) => hypot(q.x - F.x, q.z - F.z) > PLAZA_R) ?? s.way[s.way.length - 1]!; return exact.atan2(p.x - F.x, p.z - F.z); };

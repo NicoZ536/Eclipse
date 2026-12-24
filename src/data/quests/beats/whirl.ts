@@ -2,7 +2,7 @@
  * Strudel (Versunkenes Heiligtum): In der Raummitte zieht das Wasser alles an, dann ruht es wieder. Wer in der Mitte landet, nimmt Schaden: Helden wenig, Gegner viel.
  * Es lohnt sich also, am Rand zu stehen und Gegner hineinzustoßen.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import { angleTo, dist } from '../../../core/math';
 import type { World } from '../../../sim/World';
 import { startFight } from '../../../sim/world/api';
@@ -31,6 +31,6 @@ addBeat('whirl', {
     }
   },
   aim: (_w, b) => (b.quarry ? null : { text: b.opts.line ?? 'Stoßt die Gegner in den Strudel', at: b.room }),
-  /** Der Begleiter hält sich am Rand */ help(w, b, a) { if (!(b.mem.on > 0)) return null; const r = b.room, d = dist(a.x, a.z, r.x, r.z); if (d > EYE + 2) return null; const t = angleTo(r.x, r.z, a.x, a.z), q = w.freeSpot(r.x + Math.sin(t) * wide(b), r.z + Math.cos(t) * wide(b), 0.6); return { x: q.x, z: q.z }; },
+  /** Der Begleiter hält sich am Rand */ help(w, b, a) { if (!(b.mem.on > 0)) return null; const r = b.room, d = dist(a.x, a.z, r.x, r.z); if (d > EYE + 2) return null; const t = angleTo(r.x, r.z, a.x, a.z), q = w.freeSpot(r.x + exact.sin(t) * wide(b), r.z + exact.cos(t) * wide(b), 0.6); return { x: q.x, z: q.z }; },
   end(w, b) { w.state.zones = w.state.zones.filter((z) => z.mem.whirl !== b.n); },
 });

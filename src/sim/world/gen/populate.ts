@@ -1,5 +1,5 @@
 /** Verteilt Interaktionsobjekte auf Räume: Truhen, Schreine, Rätsel, Ereignisse, Rohstoffe, Fundstücke, Zerbrechliches. */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import { REGION_RESOURCE } from '../../../contracts/ids';
 import type { MapSpec, RoomType } from '../../../contracts/sim';
 import { TAU, hypot } from '../../../core/math';
@@ -30,7 +30,7 @@ export function planSides(c: MapCanvas, p: Plan, region: Region, /** schon ander
 export function vaultAngle(p: Plan, r: GenRoom): number | null {
   let best: number | null = null, bs = 1.5;
   for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * TAU, x = r.x + Math.sin(a) * (r.r + 5.5), z = r.z + Math.cos(a) * (r.r + 5.5); if (x < 9 || z < 9 || x > p.w - 9 || z > p.h - 9) continue;
+    const a = (i / 24) * TAU, x = r.x + exact.sin(a) * (r.r + 5.5), z = r.z + exact.cos(a) * (r.r + 5.5); if (x < 9 || z < 9 || x > p.w - 9 || z > p.h - 9) continue;
     let s = Infinity; for (const o of p.rooms) if (o !== r) s = Math.min(s, hypot(o.x - x, o.z - z) - o.r - 6);
     for (const l of p.links) for (const q of l.pts) s = Math.min(s, hypot(q.x - x, q.z - z) - l.width / 2 - 5.5);
     if (s > bs) { bs = s; best = a; }
@@ -38,7 +38,7 @@ export function vaultAngle(p: Plan, r: GenRoom): number | null {
   return best;
 }
 export function carveVault(c: MapCanvas, r: GenRoom, ang: number, ground: number) {
-  const at = (d: number) => ({ x: r.x + Math.sin(ang) * d, z: r.z + Math.cos(ang) * d }), v = at(r.r + 5.5), m = at(r.r + 1);
+  const at = (d: number) => ({ x: r.x + exact.sin(ang) * d, z: r.z + exact.cos(ang) * d }), v = at(r.r + 5.5), m = at(r.r + 1);
   c.carve(sdCircle(v.x, v.z, 3.9), v, 6, ground); c.carve(sdBox(m.x, m.z, 2, 4, ang), m, 7, ground); c.keep(sdBox(m.x, m.z, 1.8, 4.5, ang), m, 8);
 }
 
@@ -58,7 +58,7 @@ export function populate(x: RoomCtx, side: Side | undefined, region: Region, /**
 
 /** Zerbrechliches in Grüppchen. */
 export function pots(s: Stage, n: number, look = s.rng.pick(['urn', 'crate', 'barrel'])) {
-  for (let i = 0; i < n; i++) { const a = s.rng.range(0, TAU), d = s.rng.range(1.7, 2.7), p = s.w(Math.sin(a) * d, Math.cos(a) * d), busy = s.c.interactables.some((o) => hypot(o.x - p.x, o.z - p.z) < (o.kind === 'breakable' ? 0.7 : o.radius + 0.9)); if (!busy && s.c.clear(p.x, p.z, 0.4)) s.c.interactables.push({ kind: 'breakable', x: p.x, z: p.z, rot: s.rng.range(0, TAU), radius: 0.4, state: 0, prompt: '', hold: 0, roomId: s.roomId, data: { look } }); }
+  for (let i = 0; i < n; i++) { const a = s.rng.range(0, TAU), d = s.rng.range(1.7, 2.7), p = s.w(exact.sin(a) * d, exact.cos(a) * d), busy = s.c.interactables.some((o) => hypot(o.x - p.x, o.z - p.z) < (o.kind === 'breakable' ? 0.7 : o.radius + 0.9)); if (!busy && s.c.clear(p.x, p.z, 0.4)) s.c.interactables.push({ kind: 'breakable', x: p.x, z: p.z, rot: s.rng.range(0, TAU), radius: 0.4, state: 0, prompt: '', hold: 0, roomId: s.roomId, data: { look } }); }
 }
 
 /** Zwei Druckplatten müssen gleichzeitig gehalten werden; dahinter liegt eine Kammer. */

@@ -1,5 +1,5 @@
 /** Die Wüste am Leuchtturm: Zelte, Brunnen, Gräber und Spiegel, alles zum Turm gewandt. Sein Licht macht die Räume heiß, Windsteine machen sie erträglich. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { dist } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, sdEllipse, type MapCanvas } from '../canvas';
 import { Stage, type RoomCtx } from '../stage';
@@ -146,7 +146,7 @@ export const lightsands: RegionGen = {
     const wide = l.width / 2 + 0.5; if (l.kind === 'secret') { c.carvePath(l.pts, wide, G.sand, 0.8); return; }
     c.carvePath(l.pts, 2.9, G.sand, 1.5);
     for (let i = 2, side = c.rng.chance(0.5) ? 1 : -1; i < l.trail.length - 2; i += c.rng.int(3, 5), side = -side) {
-      const q = l.trail[i]!, a = l.trail[i - 1]!, b = l.trail[i + 1]!, h = Math.atan2(b.x - a.x, b.z - a.z), o = L.around(q, h + (side * Math.PI) / 2, c.rng.range(0.9, 2.2)); if (c.owner[c.idx(q.x, q.z)]) continue;
+      const q = l.trail[i]!, a = l.trail[i - 1]!, b = l.trail[i + 1]!, h = exact.atan2(b.x - a.x, b.z - a.z), o = L.around(q, h + (side * Math.PI) / 2, c.rng.range(0.9, 2.2)); if (c.owner[c.idx(q.x, q.z)]) continue;
       c.carve(sdEllipse(o.x, o.z, wide - 0.2, wide + c.rng.range(0.6, 2.6), h), o, wide + 5, G.sand, 1.3);
     }
     c.carvePath(l.pts, 2.5, G.sand); c.keepPath(l.pts.filter((q) => dist(q.x, q.z, l.a.x, l.a.z) > l.a.r * 0.75 && dist(q.x, q.z, l.b.x, l.b.z) > l.b.r * 0.75), l.kind === 'main' ? 1.8 : 1.6);

@@ -2,7 +2,7 @@
  * Jagd auf einen Hauptmann: zwei Spuren lesen, das Lager stürmen, dem Fliehenden ins Versteck folgen, das Kettenglied nehmen.
  * Die Karte bleibt, wie sie ist: Spuren und Lager belegen vorhandene Räume. Gejagt wird, wen der erste Spieler mit passender Wahl am Brett hängen hat.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { CaptainId, SoldierId } from '../../../contracts/ids';
 import type { Actor, HuntState, MapRoom } from '../../../contracts/sim';
 import { angleTo, dist } from '../../../core/math';
@@ -74,8 +74,8 @@ function setUp(w: World, def: CaptainDef, b: Before) {
   const id = def.id as CaptainId, camp = roomById(w, b.camp)!, hide = roomById(w, b.hide)!, seen = w.mem.spawned as Record<number, boolean>;
   seen[camp.id] = seen[hide.id] = true; // hier stehen seine Leute, keine Wache des Gebiets
   const h: Hunt = (w.mem.hunt = { def, trail: b.trail, camp: camp.id, hide: hide.id, fight: null, captain: 0, gone: 0, tip: null, told: false, keep: null });
-  h.trail.forEach((roomId, k) => { const r = roomById(w, roomId)!, a = (hash2(w.state.spec.seed, 0x7ac0 + roomId) / 2 ** 32) * Math.PI * 2 /* nach einem Umzug an derselben Stelle */, p = spotInside(w, roomId, { x: r.x + Math.sin(a) * r.r * 0.5, z: r.z + Math.cos(a) * r.r * 0.5 }, 0.7, 1.5); w.addInteractable({ kind: 'hunt_track', x: p.x, z: p.z, rot: angleTo(p.x, p.z, camp.x, camp.z), radius: 0.9, state: 0, prompt: 'Spur lesen', hold: 0.6, roomId, data: { captain: id, k } }); });
-  const edge = angleTo(camp.x, camp.z, camp.x + (camp.x - w.map.spawn.x), camp.z + (camp.z - w.map.spawn.z)), c = spotInside(w, camp.id, { x: camp.x + Math.sin(edge) * (camp.r - 3), z: camp.z + Math.cos(edge) * (camp.r - 3) }, 1.6, 1);
+  h.trail.forEach((roomId, k) => { const r = roomById(w, roomId)!, a = (hash2(w.state.spec.seed, 0x7ac0 + roomId) / 2 ** 32) * Math.PI * 2 /* nach einem Umzug an derselben Stelle */, p = spotInside(w, roomId, { x: r.x + exact.sin(a) * r.r * 0.5, z: r.z + exact.cos(a) * r.r * 0.5 }, 0.7, 1.5); w.addInteractable({ kind: 'hunt_track', x: p.x, z: p.z, rot: angleTo(p.x, p.z, camp.x, camp.z), radius: 0.9, state: 0, prompt: 'Spur lesen', hold: 0.6, roomId, data: { captain: id, k } }); });
+  const edge = angleTo(camp.x, camp.z, camp.x + (camp.x - w.map.spawn.x), camp.z + (camp.z - w.map.spawn.z)), c = spotInside(w, camp.id, { x: camp.x + exact.sin(edge) * (camp.r - 3), z: camp.z + exact.cos(edge) * (camp.r - 3) }, 1.6, 1);
   w.addInteractable({ kind: 'hunt_camp', x: c.x, z: c.z, rot: angleTo(c.x, c.z, camp.x, camp.z), radius: 1.6, state: 0, prompt: '', hold: 0, roomId: camp.id, data: { captain: id } });
   w.state.run.hunt = { id, step: 'tracks', read: 0, goal: null }; aim(w, h); for (const p of w.players) w.toast(p.id, `Jagd: ${def.name}. Sucht die Spuren.`, 'info');
 }

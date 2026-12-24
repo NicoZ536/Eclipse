@@ -1,5 +1,5 @@
 /** Die Verlorenen Wälder: gewachsene Lichtungen am Totenbach, vergessene Höfe und Grabhügel, alles auf dem Weg zum Hirsch. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';
@@ -128,7 +128,7 @@ export const woods: RegionGen = {
     const rot = c.rng.range(0, 3), k = c.rng.range(0.9, 1);
     c.carve(sdEllipse(r.x, r.z, r.r * 1.06, r.r * k, rot), r, r.r + 5, soil, r.r > 9 ? 2.6 : 1.4, r.id + 1);
     // Ausbuchtung: lässt Lichtungen gewachsen statt gestanzt wirken
-    if (r.slot === 'fight' || r.slot === 'key') { const a = c.rng.range(0, 6.28), p = { x: r.x + Math.sin(a) * r.r * 0.65, z: r.z + Math.cos(a) * r.r * 0.65 }; c.carve(sdCircle(p.x, p.z, r.r * 0.52), p, r.r, soil, 1.6, r.id + 1); }
+    if (r.slot === 'fight' || r.slot === 'key') { const a = c.rng.range(0, 6.28), p = { x: r.x + exact.sin(a) * r.r * 0.65, z: r.z + exact.cos(a) * r.r * 0.65 }; c.carve(sdCircle(p.x, p.z, r.r * 0.52), p, r.r, soil, 1.6, r.id + 1); }
   },
   link(c, l) {
     const m = memo.get(c)!, { plan: p } = m, main = l.kind === 'main', o = m.place, soil = o?.soil ?? G.grass, track: W.Track = o ? trackOf(o, p, l) : l.kind === 'secret' ? 'moss' : c.rng.pick(main ? ['cart', 'temple', 'procession', 'hollow'] : ['moss', 'moss', 'hollow', 'temple']); m.track.set(l, track);

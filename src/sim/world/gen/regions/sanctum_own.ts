@@ -2,7 +2,7 @@
  * Bausatz für die handgezeichneten Abschnitte des Versunkenen Heiligtums (docs/MISSIONEN.md). Jeder Abschnitt ist ein `Place`: Umland, Wege und je Raum
  * ein eigener Umriss samt Einrichtung. Alle Maße in Metern, Räume von ihrer Mitte aus, nicht gedreht; hinten im Bild liegt -x/-z, Blick zur Kamera = `CAM`.
  */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { dist, hypot } from '../../../../core/math';
 import { BACK, GROUND as G, ICED, SOLID, THAWED, sdBox, sdCircle, sdEllipse, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
@@ -19,7 +19,7 @@ export const oval = (rx: number, rz: number, rot = 0, dx = 0, dz = 0): Shape => 
 export const join = (...l: Shape[]): Shape => (o) => { const f = l.map((s) => s(o)); return (x, z) => { let d = Infinity; for (const g of f) d = Math.min(d, g(x, z)); return d; }; };
 export const minus = (a: Shape, b: Shape): Shape => (o) => { const f = a(o), g = b(o); return (x, z) => Math.max(f(x, z), -g(x, z)); };
 /** Schiffsrumpf: vorn spitz, hinten breit; `rot` zeigt zum Bug */
-export const hull = (len: number, half: number, rot: number): Shape => (o) => { const s = Math.sin(rot), c = Math.cos(rot); return (x, z) => { const dx = x - o.x, dz = z - o.z, a = (dx * s + dz * c) / len, w = Math.abs(dx * c - dz * s), bow = a > 0 ? 1 - a ** 2.2 : 1 - 0.28 * a * a; return Math.max(w - half * Math.sqrt(Math.max(0, bow)), (Math.abs(a) - 1) * len); }; };
+export const hull = (len: number, half: number, rot: number): Shape => (o) => { const s = exact.sin(rot), c = exact.cos(rot); return (x, z) => { const dx = x - o.x, dz = z - o.z, a = (dx * s + dz * c) / len, w = Math.abs(dx * c - dz * s), bow = a > 0 ? 1 - a ** 2.2 : 1 - 0.28 * a * a; return Math.max(w - half * Math.sqrt(Math.max(0, bow)), (Math.abs(a) - 1) * len); }; };
 
 export interface Rim { fill: number; w: number; /** Lücken 0..1 */ gaps?: number; /** auch vorn im Bild geschlossen */ all?: true }
 export interface Look { form: Shape; floor: number; rim?: Rim; /** Unruhe der Kante */ rough?: number }
@@ -37,7 +37,7 @@ export function settleIn(c: MapCanvas, p: Plan, place: Place) { PLACES.set(c, pl
 export function carveRoom(c: MapCanvas, r: GenRoom, l: Look) {
   const f = l.form(r), reach = r.r * 1.7 + 8;
   if (l.rim) { const { fill, w, gaps = 0.25, all } = l.rim; c.each((x, z) => f(x, z) - w, r, reach, 0, (i, x, z, d) => {
-    if (!c.solid[i] || d + w < -0.5) return; const b = Math.cos(Math.atan2(x - r.x, z - r.z) - BACK), n = c.noise(x, z, 5, 17);
+    if (!c.solid[i] || d + w < -0.5) return; const b = exact.cos(exact.atan2(x - r.x, z - r.z) - BACK), n = c.noise(x, z, 5, 17);
     if (n < gaps * 0.9 || (!all && b < -0.5 + n * 0.4) || d + (c.noise(x, z, 7, 18) - 0.5) * 1.6 > 0) return; c.fill[i] = fill;
   }); }
   c.carve(f, r, reach, l.floor, l.rough ?? 0.4, r.id + 1);
@@ -61,7 +61,7 @@ export function moat(c: MapCanvas, p: Plan, d: number, fill: number) { for (cons
 export const thaw = (c: MapCanvas) => { for (const p of c.props) if (ICED.has(p.kind) && p.variant < THAWED) p.variant = THAWED + (p.kind === 'gearwork' ? 0 : p.variant); /* das vereiste Mühlrad gehört nicht hierher */ };
 /** Stufen quer über den Weg: abwechselnd zwei Beläge, je `step` Meter tief */
 export function steps(c: MapCanvas, pts: Pt[], half: number, a: number, b: number, step = 1.5) {
-  let run = 0; for (let i = 1; i < pts.length; i++) { const p = pts[i - 1]!, q = pts[i]!, l = dist(p.x, p.z, q.x, q.z), rot = Math.atan2(q.x - p.x, q.z - p.z); for (let d = 0; d < l; d += 0.5) { const m = { x: p.x + ((q.x - p.x) * d) / l, z: p.z + ((q.z - p.z) * d) / l }, g = Math.floor((run + d) / step) % 2 ? a : b; c.each(sdBox(m.x, m.z, half, 0.5, rot), m, half + 1, 0, (k) => { if (!c.solid[k] && !c.owner[k]) c.ground[k] = g; }); } run += l; }
+  let run = 0; for (let i = 1; i < pts.length; i++) { const p = pts[i - 1]!, q = pts[i]!, l = dist(p.x, p.z, q.x, q.z), rot = exact.atan2(q.x - p.x, q.z - p.z); for (let d = 0; d < l; d += 0.5) { const m = { x: p.x + ((q.x - p.x) * d) / l, z: p.z + ((q.z - p.z) * d) / l }, g = Math.floor((run + d) / step) % 2 ? a : b; c.each(sdBox(m.x, m.z, half, 0.5, rot), m, half + 1, 0, (k) => { if (!c.solid[k] && !c.owner[k]) c.ground[k] = g; }); } run += l; }
 }
 /** Punkte einer Verbindung zwischen zwei Räumen */
 export const linkOf = (p: Plan, a: string, b: string): GenLink => p.links.find((l) => (l.a === p.byKey[a] && l.b === p.byKey[b]) || (l.a === p.byKey[b] && l.b === p.byKey[a]))!;
@@ -81,13 +81,13 @@ export function row(c: MapCanvas, a: Pt, b: Pt, every: number, kinds: (PropKind 
 export const line = (x: RoomCtx, ax: number, az: number, bx: number, bz: number, every: number, kinds: (PropKind | null)[], o: PropOpts & { face?: number } = {}) => row(x.c, { x: x.room.x + ax, z: x.room.z + az }, { x: x.room.x + bx, z: x.room.z + bz }, every, kinds, o);
 /** Kranz um die Raummitte; Ausgänge bleiben offen */
 export function wreath(x: RoomCtx, r: number, n: number, kinds: (PropKind | null)[], o: PropOpts & { off?: number; gap?: number; inward?: true } = {}) {
-  for (let i = 0; i < n; i++) { const a = (o.off ?? 0) + (i / n) * Math.PI * 2, k = kinds[i % kinds.length]; if (!k || x.exits.some((e) => Math.cos(e - a) > Math.cos(o.gap ?? 0.35))) continue; x.c.prop(k, x.room.x + Math.sin(a) * r, x.room.z + Math.cos(a) * r, { rot: o.inward ? a + Math.PI : CAM, ...o }); }
+  for (let i = 0; i < n; i++) { const a = (o.off ?? 0) + (i / n) * Math.PI * 2, k = kinds[i % kinds.length]; if (!k || x.exits.some((e) => exact.cos(e - a) > exact.cos(o.gap ?? 0.35))) continue; x.c.prop(k, x.room.x + exact.sin(a) * r, x.room.z + exact.cos(a) * r, { rot: o.inward ? a + Math.PI : CAM, ...o }); }
 }
 /** Rand entlang des eigenen Umrisses: `margin` Meter innen, etwa alle `every` Meter etwas aus `kinds` */
 export function hem(x: RoomCtx, margin: number, every: number, kinds: (PropKind | null)[], o: PropOpts & { keep?: number; back?: true } = {}) {
   const f = LOOKS.get(x.room)!.form(x.room), { room: r, c, rng } = x; let i = rng.int(0, 5), last: Pt | null = null;
-  for (let a = 0; a < Math.PI * 2; a += 0.03) { let d = 1; while (d < r.r * 1.8 && f(r.x + Math.sin(a) * (d + 0.4), r.z + Math.cos(a) * (d + 0.4)) < -margin) d += 0.4;
-    const p = { x: r.x + Math.sin(a) * d, z: r.z + Math.cos(a) * d }; if (last && dist(p.x, p.z, last.x, last.z) < every) continue; last = p; const k = kinds[i++ % kinds.length], back = Math.cos(a - BACK);
+  for (let a = 0; a < Math.PI * 2; a += 0.03) { let d = 1; while (d < r.r * 1.8 && f(r.x + exact.sin(a) * (d + 0.4), r.z + exact.cos(a) * (d + 0.4)) < -margin) d += 0.4;
+    const p = { x: r.x + exact.sin(a) * d, z: r.z + exact.cos(a) * d }; if (last && dist(p.x, p.z, last.x, last.z) < every) continue; last = p; const k = kinds[i++ % kinds.length], back = exact.cos(a - BACK);
     if (!k || (o.back && back < -0.1) || !rng.chance(o.keep ?? 0.85)) continue; c.prop(k, p.x + rng.range(-0.3, 0.3), p.z + rng.range(-0.3, 0.3), { ...o, rot: o.rot ?? CAM + rng.range(-0.3, 0.3), scale: (o.scale ?? 1) * rng.range(0.9, 1.12) }); }
 }
 /** Raum mit Umriss, Boden und Einrichtung */

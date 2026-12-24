@@ -3,7 +3,7 @@
  * los. Warm ist es nur neben dem Ofen, und regelmäßig kommt eine Sturmbö, in der man abseits schnell auskühlt. Die Glut braucht Holz. Geht sie aus, steht der
  * Schlitten, bis jemand sie wieder anzündet. Nach der dritten Wehe geht es ohne Sturm weiter bis in den letzten Raum, dort wird er verteidigt. Verloren ist der Auftrag nur, wenn alle fallen.
  */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import type { Actor, Interactable, MapRoom } from '../../contracts/sim';
 import { clamp, dist } from '../../core/math';
 import { Regions } from '../../sim/registry';
@@ -40,7 +40,7 @@ addQuest('sled', {
   },
   setup(w) {
     const home = homeOf(w); if (home) w.mem.spawned[home.id] = true; // dort kämpft man um den Schlitten
-    const m = memo(w), o = w.map.spawn, p = w.freeSpot(o.x + Math.sin(o.facing) * 3.2, o.z + Math.cos(o.facing) * 3.2, 0.8, o);
+    const m = memo(w), o = w.map.spawn, p = w.freeSpot(o.x + exact.sin(o.facing) * 3.2, o.z + exact.cos(o.facing) * 3.2, 0.8, o);
     m.id = w.addInteractable({ kind: 'quest', x: p.x, z: p.z, rot: o.facing, radius: 1, state: 0, prompt: '', hold: 0.3, roomId: -1, data: { n: -1, look: textOf(w)?.cart?.look ?? 'sled', sled: true, heat: 10, wood: m.wood } }).id;
     for (let n = 0; n < questOf(w).need; n++) { const i = markThing(w, n); if (i) i.roomId = -1; } // schaufeln darf man auch, während die anderen kämpfen
   },
@@ -98,7 +98,7 @@ function pull(w: World, m: Sled, s: Interactable, dt: number) {
   const t = m.trail, end = t.at(-1); if (!end || dist(end.x, end.z, a.x, a.z) > 0.25) t.push({ x: a.x, z: a.z });
   let slack = -ROPE, x = s.x, z = s.z; for (const p of t) { slack += dist(x, z, p.x, p.z); x = p.x; z = p.z; } if (slack <= 0) return;
   while (slack > 0 && t.length) { const p = t[0]!, d = dist(s.x, s.z, p.x, p.z); if (d <= slack) { s.x = p.x; s.z = p.z; slack -= d; t.shift(); continue; } s.x += ((p.x - s.x) / d) * slack; s.z += ((p.z - s.z) / d) * slack; slack = 0; }
-  const want = Math.atan2(a.x - s.x, a.z - s.z), off = Math.atan2(Math.sin(want - s.rot), Math.cos(want - s.rot)); s.rot += off * Math.min(1, dt * 7);
+  const want = exact.atan2(a.x - s.x, a.z - s.z), off = exact.atan2(exact.sin(want - s.rot), exact.cos(want - s.rot)); s.rot += off * Math.min(1, dt * 7);
 }
 /** An der nächsten Wehe angekommen: Der Schlitten steht, und wer dort lauert, greift an. */
 function arrive(w: World, m: Sled, s: Interactable) {

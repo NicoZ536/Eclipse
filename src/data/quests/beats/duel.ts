@@ -2,7 +2,7 @@
  * Duell: ein benannter Gegner mit einer Eigenheit. Er wartet in der Mitte, die Eigenheit steht in der Meldung und ist an ihm zu sehen, bevor der erste Schlag fällt.
  * `mode`: 'guard' = hält sechs Sekunden die Deckung, dann ist er offen · 'fury' = kündigt einen Rundschlag an und ist danach erschöpft · 'charge' = stürmt geradeaus, prallt er an, ist er betäubt.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { EnemyId } from '../../../contracts/ids';
 import type { Actor } from '../../../contracts/sim';
 import { dist } from '../../../core/math';
@@ -25,12 +25,12 @@ function habit(w: World, b: Beat, a: Actor, dt: number) {
   const m = b.mem, k = quirk(b); if (w.has(a, 'stun')) { m.zone = void removeZone(w, m.zone); return; }
   if (k === 'guard') { m.clock = (m.clock ?? 0) + dt; const on = m.clock % 10.5 < 6; if (on) { w.status(a, 'fortify', 0.3); a.stats.armor = m.armor * 3; if (!m.zone) m.zone = w.spawnZone({ look: 'bulwark', element: 'arcane', team: 'foes', ownerId: a.id, followId: a.id, x: a.x, z: a.z, shape: { k: 'circle', r: a.radius + 0.9 }, life: 1e6, tags: ['beat'] }).id; } else { a.stats.armor = m.armor; if (m.zone) { m.zone = void removeZone(w, m.zone); w.status(a, 'vulnerable', 4.4); fx(w, a, 'shield_break', 'arcane', 1.6); } } return; }
   if (m.dash) { // unterwegs: jeder wird einmal getroffen, Wände halten ihn auf
-    const d = m.dash, v = 15 * dt, x = a.x + Math.sin(d.dir) * v, z = a.z + Math.cos(d.dir) * v; a.action = null; w.status(a, 'root', 0.1); for (const h of w.query(a.x, a.z, a.radius + 0.7, (o) => o.team === 'heroes')) if (!d.hit.includes(h.id) && h.action?.id !== 'dodge') { d.hit.push(h.id); w.damage(a, h, { amount: 1.7, element: 'physical', heavy: true, knockback: 1.5 }); }
+    const d = m.dash, v = 15 * dt, x = a.x + exact.sin(d.dir) * v, z = a.z + exact.cos(d.dir) * v; a.action = null; w.status(a, 'root', 0.1); for (const h of w.query(a.x, a.z, a.radius + 0.7, (o) => o.team === 'heroes')) if (!d.hit.includes(h.id) && h.action?.id !== 'dodge') { d.hit.push(h.id); w.damage(a, h, { amount: 1.7, element: 'physical', heavy: true, knockback: 1.5 }); }
     d.left -= v; if (!isFree(w, x, z, a.radius * 0.8)) { m.dash = undefined; tire(w, a, 3.2); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.6 }); fx(w, a, 'wall_crash', 'physical', 2.5); say(w, 'Er ist gegen die Wand geprallt. Jetzt!', 'good'); return; } a.x = x; a.z = z; if (d.left <= 0) m.dash = undefined; return;
   }
   if ((m.next ??= 4) > b.t || a.action || w.has(a, 'freeze')) return; const h = hero(w, a); if (!h || (k === 'fury' && dist(h.x, h.z, a.x, a.z) > 7)) return; m.next = b.t + (k === 'fury' ? 10 : 9);
   if (k === 'fury') { w.status(a, 'root', 1.5); m.busy = b.t + 1.5; w.spawnZone({ look: 'quake', element: 'physical', team: 'foes', ownerId: a.id, x: a.x, z: a.z, shape: { k: 'circle', r: 4.6 }, arm: 1.4, life: 0.25, tags: ['beat', 'heavy'], mem: { spec: { amount: 2, element: 'physical', heavy: true, knockback: 1.2 }, onArm: () => { if (!a.dead) tire(w, a, 2.6); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.5 }); } } }); return; }
-  const dir = Math.atan2(h.x - a.x, h.z - a.z), len = 13; a.facing = dir; w.status(a, 'root', 1.2); w.spawnZone({ look: 'march_step', element: 'physical', team: 'foes', ownerId: a.id, x: a.x, z: a.z, rot: dir, shape: { k: 'rect', l: len, w: a.radius * 2 + 0.8 }, arm: 1.1, life: 0.1, tags: ['beat', 'heavy'], mem: { onArm: () => { if (!a.dead && !w.has(a, 'stun')) m.dash = { dir, left: len, hit: [] }; } } });
+  const dir = exact.atan2(h.x - a.x, h.z - a.z), len = 13; a.facing = dir; w.status(a, 'root', 1.2); w.spawnZone({ look: 'march_step', element: 'physical', team: 'foes', ownerId: a.id, x: a.x, z: a.z, rot: dir, shape: { k: 'rect', l: len, w: a.radius * 2 + 0.8 }, arm: 1.1, life: 0.1, tags: ['beat', 'heavy'], mem: { onArm: () => { if (!a.dead && !w.has(a, 'stun')) m.dash = { dir, left: len, hit: [] }; } } });
 }
 const champion = (w: World, b: Beat): Actor | undefined => { const a = w.actor(b.quarry || b.mem.id); return a && !a.dead ? a : undefined; };
 addBeat('duel', {

@@ -2,7 +2,7 @@
  * Einrichtung der acht Orte. Hinten im Bild (von links über oben nach rechts: -0,8 … -2,36 … 2,36) steht Hohes an der Wand, vorn Niedriges.
  * Bodenstücke (Matten, Podeste, Schlagfelder) liegen genau auf SPOTS; alles Feste hält davon und von der Mitte Abstand.
  */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import { GROUND as G, type DoorId, type PropKind } from '../../../../contracts/ids';
 import { TAU, hypot, wrapAngle } from '../../../../core/math';
 import { DOORS } from '../../../../data/doors';
@@ -17,14 +17,14 @@ const at = (x: RoomCtx, a: number, m: number): Stage => x.at(a, wall(x, a) - m);
 const set = (x: RoomCtx, kind: PropKind, a: number, m: number, rot = 0, o: PropOpts = {}) => { for (const k of [1, 0.9]) for (const d of [0, 0.25, 0.5, -0.25, 0.8, 1.1]) { const p = at(x, a, m + d).put(kind, 0, 0, rot, { ...o, scale: (o.scale ?? 1) * k }); if (p) return p; } return null; };
 /** Füllt den Rand mit Kleinem, wo nach den großen Stücken noch Platz ist: Räume enden voll, nicht leer */
 const fill = (x: RoomCtx, step: number, list: [PropKind, number, number?][]) => {
-  let n = 0; for (let a = x.rng.range(0, step); a < TAU; a += step * x.rng.range(0.8, 1.25)) { const e = Math.abs(wrapAngle(a)); if (e < 0.24) continue; const [kind, v, k = 1] = list[n % list.length]!, d = wall(x, a), q = { x: x.room.x + Math.sin(a) * (d - 1), z: x.room.z + Math.cos(a) * (d - 1) }; if (x.c.interactables.some((i) => hypot(i.x - q.x, i.z - q.z) < 2) || !x.c.clear(q.x, q.z, 1.05)) continue; if (set(x, kind, a, 0.95, x.rng.range(-0.35, 0.35), { variant: v, scale: k * x.rng.range(0.92, 1.08), tall: true })) n++; }
+  let n = 0; for (let a = x.rng.range(0, step); a < TAU; a += step * x.rng.range(0.8, 1.25)) { const e = Math.abs(wrapAngle(a)); if (e < 0.24) continue; const [kind, v, k = 1] = list[n % list.length]!, d = wall(x, a), q = { x: x.room.x + exact.sin(a) * (d - 1), z: x.room.z + exact.cos(a) * (d - 1) }; if (x.c.interactables.some((i) => hypot(i.x - q.x, i.z - q.z) < 2) || !x.c.clear(q.x, q.z, 1.05)) continue; if (set(x, kind, a, 0.95, x.rng.range(-0.35, 0.35), { variant: v, scale: k * x.rng.range(0.92, 1.08), tall: true })) n++; }
 };
 /** Flach an die Wand: darf hinten hineinragen */
 const hang = (x: RoomCtx, kind: PropKind, a: number, o: PropOpts & { m?: number } = {}) => at(x, a, o.m ?? 0.35).put(kind, 0, 0, 0, { inSolid: true, ...o });
 /** Bodenstück ohne Körper */
 const lay = (s: Stage, kind: PropKind, lx: number, lz: number, rot = 0, o: PropOpts = {}) => s.put(kind, lx, lz, rot, { collide: 0, onLane: true, tall: true, ...o });
 /** Schlafende stehen gut sichtbar am Rand, jeder mit etwas kühlem Licht */
-const sleepers = (x: RoomCtx, id: DoorId, spots: [a: number, m: number, variant: number][]) => DOORS[id].sleepers.forEach((_, i) => { const [a, m, variant] = spots[i]!, s = at(x, a, m), p = s.put('frozen_traveler', 0, 0, 0, { variant, scale: 1.08, tall: true }); if (p) x.c.light(p.x + Math.sin(a) * -0.8, p.z + Math.cos(a) * -0.8, '#a9d4f4', 9, 5.5, 1.4, 0.03); });
+const sleepers = (x: RoomCtx, id: DoorId, spots: [a: number, m: number, variant: number][]) => DOORS[id].sleepers.forEach((_, i) => { const [a, m, variant] = spots[i]!, s = at(x, a, m), p = s.put('frozen_traveler', 0, 0, 0, { variant, scale: 1.08, tall: true }); if (p) x.c.light(p.x + exact.sin(a) * -0.8, p.z + exact.cos(a) * -0.8, '#a9d4f4', 9, 5.5, 1.4, 0.03); });
 /** Laterne, die Karhaz' Leute hängen ließen: das einzige warme Licht */
 const lamp = (x: RoomCtx, a: number, m = 1) => set(x, 'lantern', a, m, 0, { tall: true });
 /** Punkte der Regel frei halten */
@@ -79,12 +79,12 @@ export const DRESS: Record<DoorId, (x: RoomCtx) => void> = {
     paint(x, (a, b) => 11.7 - Math.sqrt((a - x.room.x) ** 2 + (b - x.room.z) ** 2), G.wood); hold(x, 'boathouse', 'posts', 1);
     set(x, 'boat_wreck', -2.36, 2.1, 1.45, { variant: 2, scale: 1.12 }); set(x, 'boat_wreck', -1.72, 2, 1.75, { variant: 0, scale: 1.05 }); hang(x, 'net_rack', -2.06, { variant: 0, m: 0.6 }); hang(x, 'net_rack', -2.78, { variant: 0, m: 0.6 }); set(x, 'boat_wreck', 3.08, 1.9, 1.4, { variant: 1, scale: 1.05 });
     hang(x, 'net_rack', 2.66, { variant: 0, m: 0.6 }); set(x, 'net_rack', 2.36, 1.5, 0, { variant: 1 }); set(x, 'net_rack', -1.26, 1.3, 0, { variant: 1 }); set(x, 'barrel', 2.12, 1); lamp(x, -2.56, 0.9); lamp(x, -1.5, 0.9); lamp(x, 2.5, 0.9); sleepers(x, 'boathouse', [[-1.02, 1.5, 0], [-0.84, 1.6, 2]]);
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + 0.24; if (Math.abs(Math.sin(a / 2)) > 0.2) x.at(a, 11.9).put('mooring', 0, 0, 0, { variant: i, tall: true }); } set(x, 'boat_wreck', 0.82, 1.6, 1.5, { variant: 1, scale: 0.9, tall: true }); set(x, 'crate', 0.45, 1, 0.2); set(x, 'net_rack', 1.3, 1.3, 0, { variant: 1, tall: true }); set(x, 'barrel', -0.5, 1.1);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + 0.24; if (Math.abs(exact.sin(a / 2)) > 0.2) x.at(a, 11.9).put('mooring', 0, 0, 0, { variant: i, tall: true }); } set(x, 'boat_wreck', 0.82, 1.6, 1.5, { variant: 1, scale: 0.9, tall: true }); set(x, 'crate', 0.45, 1, 0.2); set(x, 'net_rack', 1.3, 1.3, 0, { variant: 1, tall: true }); set(x, 'barrel', -0.5, 1.1);
     fill(x, 0.17, [['net_rack', 1], ['barrel', 0], ['crate', 0], ['barrel', 2], ['mooring', 1]]);
   },
   /** Fallhammer und kalte Esse hinten, Schlagfelder mit Schienen, Kettenglieder größer als ein Mensch */
   chainforge(x) {
-    paint(x, ring(x, 12.6, 1.5), G.ash, 0.8); const m = x.mid(); hold(x, 'chainforge', 'hammers', 2.3); for (const [i, q] of spotsOf('chainforge', 'hammers', x.room).entries()) lay(m, 'hammer_pad', q.x - x.room.x, q.z - x.room.z, Math.atan2(q.x - x.room.x, q.z - x.room.z), { variant: i });
+    paint(x, ring(x, 12.6, 1.5), G.ash, 0.8); const m = x.mid(); hold(x, 'chainforge', 'hammers', 2.3); for (const [i, q] of spotsOf('chainforge', 'hammers', x.room).entries()) lay(m, 'hammer_pad', q.x - x.room.x, q.z - x.room.z, exact.atan2(q.x - x.room.x, q.z - x.room.z), { variant: i });
     const h = at(x, -2.36, 1.7); h.put('drop_hammer', 0, 0, 0, { variant: 0, scale: 1.08 }); h.put('chain_link', 3.2, -0.2, -0.2, { variant: 0 }); h.put('chain_link', -3.2, -0.2, 0.2, { variant: 2 }); hang(x, 'cold_forge', -1.74, { variant: 0, m: 1.05, scale: 1.1 }); set(x, 'bellows', -1.44, 1.5, 0.3); hang(x, 'cold_forge', 3.1, { variant: 0, m: 1.05, scale: 1.1 }); set(x, 'drop_hammer', 2.8, 1.3, -0.3, { variant: 1, scale: 1.15 });
     set(x, 'chain_link', 2.5, 1.8, 0.1, { variant: 1 }); set(x, 'cold_forge', 2.16, 1.4, 0, { variant: 1 }); set(x, 'drop_hammer', -1.22, 1.3, 0.3, { variant: 1, scale: 1.1 }); lamp(x, -1.98, 1); lamp(x, -1.32, 1); lamp(x, 2.98, 2.6); sleepers(x, 'chainforge', [[-1.0, 1.6, 1], [-0.84, 1.9, 0]]);
     set(x, 'chain_link', 0.8, 1.7, 0, { variant: 1, tall: true }); set(x, 'crate', 0.42, 1.1, 0.2); set(x, 'cold_forge', 1.2, 1.4, 0, { variant: 1, tall: true }); set(x, 'chain_link', -0.5, 1.2, 0.2, { variant: 2, scale: 0.85, tall: true });

@@ -2,7 +2,7 @@
  * Erzlore (Aschelande): Zwei volle Loren stehen auf ihren Gleisen quer durch den Raum. Wer eine anstößt, schickt sie hinüber; sie überrollt jeden Gegner auf dem
  * Gleis und bleibt auf der anderen Seite stehen, von wo man sie zurückschicken kann. Mindestens eine Lore muss rollen: Sie reißt die Sperre auf.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { Interactable } from '../../../contracts/sim';
 import { TAU, dist, hypot } from '../../../core/math';
 import type { World } from '../../../sim/World';
@@ -19,10 +19,10 @@ interface Roll { id: number; s: number; dir: 1 | -1; hit: number[] }
 
 /** Freie Gerade durch den Raum, weg von Ziel und schon gelegten Gleisen */
 function track(p: BeatPlan, used: number[], side: number): Track | null {
-  const { c, rng } = p.s, r = p.room, base = rng.range(0, TAU), nx = (a: number) => Math.cos(a) * side, nz = (a: number) => -Math.sin(a) * side;
+  const { c, rng } = p.s, r = p.room, base = rng.range(0, TAU), nx = (a: number) => exact.cos(a) * side, nz = (a: number) => -exact.sin(a) * side;
   for (const far of [0.72, 0.62, 0.52]) for (let i = 0; i < 24; i++) {
-    const a = base + (i / 24) * TAU; if (used.some((u) => Math.abs(Math.sin(u - a)) > 0.3)) continue; // die zweite läuft neben der ersten her
-    const at = (d: number) => ({ x: r.x + Math.sin(a) * d + nx(a), z: r.z + Math.cos(a) * d + nz(a) }), n = 10; let free = true;
+    const a = base + (i / 24) * TAU; if (used.some((u) => Math.abs(exact.sin(u - a)) > 0.3)) continue; // die zweite läuft neben der ersten her
+    const at = (d: number) => ({ x: r.x + exact.sin(a) * d + nx(a), z: r.z + exact.cos(a) * d + nz(a) }), n = 10; let free = true;
     for (let k = 0; free && k <= n; k++) { const q = at(r.r * far * (1 - (2 * k) / n)); free = c.clear(q.x, q.z, k === 0 || k === n ? 1.3 : 1, { lane: true }) && dist(q.x, q.z, p.s.x, p.s.z) > 2.8; }
     if (!free) continue; used.push(a); const u = at(r.r * far), v = at(-r.r * far); return { ax: u.x, az: u.z, bx: v.x, bz: v.z };
   }
@@ -35,7 +35,7 @@ addBeat('ore_cart', {
   way: 'portcullis',
   place(p) {
     const used: number[] = []; for (let k = 0; k < (p.opts.count ?? 2); k++) {
-      const t = track(p, used, k ? -2.6 : 2.6) ?? track(p, [], 0); if (!t) continue; const len = hypot(t.bx - t.ax, t.bz - t.az), rot = Math.atan2(t.bx - t.ax, t.bz - t.az), n = Math.max(1, Math.round(len / 4));
+      const t = track(p, used, k ? -2.6 : 2.6) ?? track(p, [], 0); if (!t) continue; const len = hypot(t.bx - t.ax, t.bz - t.az), rot = exact.atan2(t.bx - t.ax, t.bz - t.az), n = Math.max(1, Math.round(len / 4));
       for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; p.s.c.prop('rail_track', t.ax + (t.bx - t.ax) * u, t.az + (t.bz - t.az) * u, { rot, scale: len / n / 4, variant: 0, collide: 0 }); }
       beatThing(p, 'cart', { x: t.ax, z: t.az, rot }, { look: p.opts.look ?? 'ore_cart', k, prompt: p.opts.prompt ?? PROMPT, hold: 0.7, radius: 1.5, data: { track: t, goal: true } }); if (used.length <= k) break;
     }

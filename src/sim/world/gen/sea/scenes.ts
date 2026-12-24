@@ -1,5 +1,5 @@
 /** Szenen der Inseln: Fischerdorf, Riff, Strandgut und das gestrandete Flaggschiff. Vorn (0, +z) liegt die Raummitte. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { GROUND as G, sdBox, sdCircle } from '../canvas';
 import { place, lining } from '../regions/shared';
@@ -53,6 +53,6 @@ interface Look { ground?: number; /** Fläche in der Mitte: Halbmesser */ floor?
 /** Raumbaustein aus einer Reihe von Szenen, von hinten im Bild nach vorn verteilt */
 export const mod = (name: string, scenes: Scene[], o: Look): RoomModule => ({
   name, ...(o.core ? { core: o.core } : {}),
-  shape: (x) => { if (o.floor) x.mid().paint(o.floor, o.ground ?? G.dirt, 1.4); if (o.pool) { const a = x.spots[x.spots.length - 1]!, r = x.room, q = { x: r.x + Math.sin(a) * r.r * 0.66, z: r.z + Math.cos(a) * r.r * 0.66 }; x.c.paint(sdCircle(q.x, q.z, o.pool), q, o.pool + 3, G.shallow, 1); } },
+  shape: (x) => { if (o.floor) x.mid().paint(o.floor, o.ground ?? G.dirt, 1.4); if (o.pool) { const a = x.spots[x.spots.length - 1]!, r = x.room, q = { x: r.x + exact.sin(a) * r.r * 0.66, z: r.z + exact.cos(a) * r.r * 0.66 }; x.c.paint(sdCircle(q.x, q.z, o.pool), q, o.pool + 3, G.shallow, 1); } },
   dress: (x) => { o.mid?.(x); place(x, o.margin ?? 3.4, ...scenes); lining(x, o.n ?? 14, 0.5, row(o.rim)); },
 });

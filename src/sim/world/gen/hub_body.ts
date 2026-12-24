@@ -3,7 +3,7 @@
  * an genau dieselben Körper: an die des vollen Ausbaus bei Tageslicht. Bilder, die nicht dazugehören, sind durchlässig (`soft`); Körper ohne eigenes Bild an gleicher Stelle
  * liegen verborgen (`hidden`) unter dem, was dort auf dieser Stufe steht.
  */
-import { exact as Math } from '../../../core/exact';
+import { exact } from '../../../core/exact';
 import type { PropKind } from '../../../contracts/ids';
 import type { PropPlacement } from '../../../contracts/sim';
 
@@ -34,7 +34,7 @@ const POOR: Partial<Record<PropKind, readonly Poor[]>> = {
 const LATE: Partial<Record<PropKind, readonly Poor[]>> = { table: [['log', 0, -0.42, 0.03, 0.72, 0], ['log', 0, 0.42, -0.04, 0.72, 0]], gravestone: [['rock', 0, 0, 0.3, 0.8, 0]], weapon_rack: [['log', 0, 0, 0.08, 0.8, 0]] };
 const DECOR = /^(fern|bush|vines|candles|bones|lantern|torch|banner|banner_torn|urn|mushroom_glow|reeds)$/;
 /** Fackel statt Feuerschale: Das dünne Stück ist dort schon das Bild des Körpers */ const STAND_IN = /^(torch|lantern)$/;
-const near = (a: PropPlacement, b: PropPlacement) => Math.hypot(a.x - b.x, a.z - b.z);
+const near = (a: PropPlacement, b: PropPlacement) => exact.hypot(a.x - b.x, a.z - b.z);
 const soft = (p: PropPlacement): PropPlacement => ({ ...p, soft: true, scale: p.kind === 'rubble' ? p.scale * 0.62 : p.scale }); // Schutt, über den man steigen kann, liegt flach
 /** Gleicht die Requisiten einer Stufe mit den gemeinsamen Körpern ab. */
 export function embody(props: readonly PropPlacement[], { bodies, late }: Shared): PropPlacement[] {
@@ -42,7 +42,7 @@ export function embody(props: readonly PropPlacement[], { bodies, late }: Shared
   for (const p of props) { const b = p.collide > 0 ? open.get(form(p)) : undefined; if (!b) { (p.collide > 0 ? loose : out).push(p); continue; } open.delete(form(p)); out.push({ ...p, x: b.x, z: b.z, ...(b.variant === p.variant ? {} : { body: b.variant }) }); }
   const gaps = [...open], kept = loose.filter((p) => DECOR.test(p.kind) || p.kind.startsWith('b_') || !gaps.some(([, b]) => near(p, b) < 0.8 + b.collide)); // Loses Gerümpel weicht dem, was dort für alle liegt
   for (const [name, b] of gaps) {
-    out.push({ ...b, hidden: true });  const s = Math.sin(b.rot) * b.scale, c = Math.cos(b.rot) * b.scale;
+    out.push({ ...b, hidden: true });  const s = exact.sin(b.rot) * b.scale, c = exact.cos(b.rot) * b.scale;
     if (kept.some((p) => STAND_IN.test(p.kind) && near(p, b) < 0.45)) continue;
     for (const [kind, x, z, rot, scale, variant] of (late.has(name) ? LATE[b.kind] : POOR[b.kind]) ?? [[b.kind, 0, 0, 0, 1, b.variant] as Poor]) out.push({ kind, x: b.x + x * c + z * s, z: b.z + z * c - x * s, rot: b.rot + rot, scale: b.scale * scale, variant, collide: b.collide, soft: true });
   }

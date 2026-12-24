@@ -2,7 +2,7 @@
  * Geleit: Jemand aus dem Hof muss drei Orte aufsuchen und danach weiter zum Ausgang. Er geht voraus und erzählt unterwegs, wartet auf Nachzügler und holt auf, wenn die Helden schneller sind.
  * An jedem Ort hat er etwas zu tun, und genau dann greifen Gegner an. Auf dem letzten Weg lauert noch ein Rudel.
  */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import type { Actor, Tone } from '../../contracts/sim';
 import { dist } from '../../core/math';
 import { navOf, walkTo } from '../../sim/ai/nav';
@@ -34,7 +34,7 @@ addQuest('escort', {
   setup(w) { const m = memo(w); m.leg = 0; },
   update(w, dt) {
     laneOf(w); const q = questOf(w), m = memo(w), l = look(w); if (q.complete || !w.players.length) return;
-    if (!m.id) { const s = w.map.spawn, p = w.freeSpot(s.x + Math.sin(s.facing) * 2.4, s.z + Math.cos(s.facing) * 2.4, 0.5, s), a = raiseWard(w, m, l, p.x, p.z); a.mem.walk = walk; }
+    if (!m.id) { const s = w.map.spawn, p = w.freeSpot(s.x + exact.sin(s.facing) * 2.4, s.z + exact.cos(s.facing) * 2.4, 0.5, s), a = raiseWard(w, m, l, p.x, p.z); a.mem.walk = walk; }
     while (q.marks[m.leg]?.done) m.leg++;
     const a = tendWard(w, m, l); if (!a) return; if (!a.mem.walk) a.mem.walk = walk; if (a.hp < a.stats.maxHp * 0.45) call(w, m, a, 'Helft mir!');
     const rooms = markRooms(w), r = rooms[m.leg], end = endRoom(w);
@@ -53,7 +53,7 @@ addQuest('escort', {
   // Umzug: Er schließt zu dem Helden auf, der die Mission mitbringt. Merker = Reserve · Überfall auf dem letzten Stück · Leben in Zehnteln
   note(w) { const m = memo(w), a = wardOf(w, m); return m.spare + 3 * m.ambush + 6 * (a ? Math.max(1, Math.round((a.hp / a.stats.maxHp) * 10)) : 5); },
   resume(w, hero, note) {
-    const m = memo(w), p = w.freeSpot(hero.x + Math.sin(hero.facing) * 1.6, hero.z + Math.cos(hero.facing) * 1.6, 0.5, hero); m.spare = Math.min(SPARE, note % 3); m.ambush = Math.floor(note / 3) % 2; const here = w.room(hero.x, hero.z); if (here >= 0) m.here = here;
+    const m = memo(w), p = w.freeSpot(hero.x + exact.sin(hero.facing) * 1.6, hero.z + exact.cos(hero.facing) * 1.6, 0.5, hero); m.spare = Math.min(SPARE, note % 3); m.ambush = Math.floor(note / 3) % 2; const here = w.room(hero.x, hero.z); if (here >= 0) m.here = here;
     raiseWard(w, m, look(w), p.x, p.z, Math.min(1, Math.max(1, Math.floor(note / 6)) / 10)).mem.walk = walk;
   },
   aim(w) {
@@ -70,16 +70,16 @@ const at = (t: { x: number; z: number }) => `${t.x},${t.z}`;
 function stopAt(w: World, m: Escort, a: Actor, t: { x: number; z: number }) {
   if (m.stop?.of === at(t)) return m.stop; const n = navOf(w), ok = (x: number, z: number) => isFree(w, x, z, 0.5) && !(m.shun.at === at(t) && m.shun.list.some((o) => dist(o.x, o.z, x, z) < 1.2)) && n.pathLength(x, z, a.x, a.z, a.radius) < Infinity && n.pathLength(a.x, a.z, x, z, a.radius) < Infinity /* erst die billige Probe; sie rückt den Startpunkt aus Nischen heraus, darum zählt die wirkliche Laufrichtung */, p = { x: t.x, z: t.z };
   if (ok(t.x, t.z)) return (m.stop = { of: at(t), ...p });
-  for (let d = 0.7; d < 9; d += 0.7) for (let i = 0; i < 12; i++) { const an = (i / 12) * Math.PI * 2 + d, x = t.x + Math.sin(an) * d, z = t.z + Math.cos(an) * d; if (ok(x, z)) return (m.stop = { of: at(t), x, z }); }
+  for (let d = 0.7; d < 9; d += 0.7) for (let i = 0; i < 12; i++) { const an = (i / 12) * Math.PI * 2 + d, x = t.x + exact.sin(an) * d, z = t.z + exact.cos(an) * d; if (ok(x, z)) return (m.stop = { of: at(t), x, z }); }
   return { of: '', ...p };
 }
 /** Weg von Raum zu Raum, das letzte Stück bis zum Ziel. Kommt er nicht vom Fleck, schließt er zu den Helden auf. */
 function walk(w: World, a: Actor) {
   const m = memo(w), q = questOf(w); if (m.task >= 0 || q.complete) return; const now = w.state.tick / 60, near = w.players.filter((p) => w.isAlive(p) && !p.mem.absent).sort((x, y) => dist(x.x, x.z, a.x, a.z) - dist(y.x, y.z, a.x, a.z))[0];
   const gap = near ? dist(near.x, near.z, a.x, a.z) : Infinity; m.ahead = gap > 5 && gap < 60 && frontOf(w, a) > 3;
-  const foe = w.nearest(a.x, a.z, FEAR, (e) => e.team === 'foes' && !e.dead && !!e.mem.alert); if (foe) { a.intent.face = Math.atan2(foe.x - a.x, foe.z - a.z); if (near && dist(near.x, near.z, a.x, a.z) > 4 && dist(foe.x, foe.z, a.x, a.z) < 5) walkTo(w, a, near.x, near.z, 1, near.id); return; }
+  const foe = w.nearest(a.x, a.z, FEAR, (e) => e.team === 'foes' && !e.dead && !!e.mem.alert); if (foe) { a.intent.face = exact.atan2(foe.x - a.x, foe.z - a.z); if (near && dist(near.x, near.z, a.x, a.z) > 4 && dist(foe.x, foe.z, a.x, a.z) < 5) walkTo(w, a, near.x, near.z, 1, near.id); return; }
   let pace = 1;
-  if (near && m.ahead) { pace = HURRY; if (gap > 26) { const p = w.freeSpot(near.x - Math.sin(near.facing) * 3, near.z - Math.cos(near.facing) * 3, 0.5, near); a.x = a.px = p.x; a.z = a.pz = p.z; a.mem.navUntil = 0; const here = w.room(p.x, p.z); if (here >= 0) m.here = here; } } // außer Sicht holt er die Helden ein, sie müssen nie umkehren
+  if (near && m.ahead) { pace = HURRY; if (gap > 26) { const p = w.freeSpot(near.x - exact.sin(near.facing) * 3, near.z - exact.cos(near.facing) * 3, 0.5, near); a.x = a.px = p.x; a.z = a.pz = p.z; a.mem.navUntil = 0; const here = w.room(p.x, p.z); if (here >= 0) m.here = here; } } // außer Sicht holt er die Helden ein, sie müssen nie umkehren
   if (!near || (!m.ahead && gap > NEAR)) { if ((m.alone += 1 / 60) > 5) { m.alone = 0; call(w, m, a, 'Wartet auf mich!', 9, 'surprised'); } return; } m.alone = 0;
   const room = markRooms(w)[m.leg] ?? endRoom(w), here = w.room(a.x, a.z); if (here >= 0) m.here = here; const mark = q.marks[m.leg], inside = inRoom(room, a, 2), hop = inside ? null : nextRoom(w, m.here, [room.id]), t = !hop || hop.id === room.id ? (mark && m.leg < q.need ? mark : room) : hop;
   const stop = stopAt(w, m, a, t); if (dist(a.x, a.z, stop.x, stop.z) < 1.4) { if (hop && hop.id !== room.id) m.here = hop.id; else return; }

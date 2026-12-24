@@ -1,5 +1,5 @@
 /** Frostkrone: Geländeformen, Feuerschalen und die Räume der Burg. Vorn (+z) liegt immer die Raummitte. */
-import { exact as Math } from '../../../../core/exact';
+import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, clamp, dist, hypot, wrapAngle } from '../../../../core/math';
 import { bodiesOf, bodyDist } from '../../../colliders';
@@ -10,7 +10,7 @@ import { landmark } from './shared';
 
 const G = GROUND, COLD = { light: false } as const;
 export const FRONT = BACK + Math.PI;
-export const around = (r: Pt, a: number, d: number): Pt => ({ x: r.x + Math.sin(a) * d, z: r.z + Math.cos(a) * d });
+export const around = (r: Pt, a: number, d: number): Pt => ({ x: r.x + exact.sin(a) * d, z: r.z + exact.cos(a) * d });
 const apart = (a: number, b: number) => Math.abs(wrapAngle(a - b));
 /** Verbindungen eines Raums mit der Breite, die frei bleiben muss */
 export const mouths = (x: RoomCtx) => x.plan.links.filter((l) => l.a === x.room || l.b === x.room).flatMap((l) => l.pts.filter((q) => dist(q.x, q.z, x.room.x, x.room.z) < x.room.r + 9).map((q) => ({ ...q, h: Math.max(2.3, l.width / 2 - 0.2) })));
@@ -27,12 +27,12 @@ export function gorge(c: MapCanvas, p: Plan) {
   let best = { x: 0, z: 0, a: 0 }, low = Infinity;
   for (let k = 0; k < 60; k++) {
     const a = c.rng.range(0, Math.PI), o = around({ x: p.w / 2, z: p.h / 2 }, a + Math.PI / 2, c.rng.range(-0.38, 0.38) * p.w); let cost = 0;
-    const off = (q: Pt) => Math.abs((q.x - o.x) * Math.cos(a) - (q.z - o.z) * Math.sin(a));
+    const off = (q: Pt) => Math.abs((q.x - o.x) * exact.cos(a) - (q.z - o.z) * exact.sin(a));
     for (const r of p.rooms) cost += Math.max(0, r.r + 8 - off(r)) * 1.5;
     for (const l of p.links) for (const q of l.trail) if (off(q) < 6) cost += 0.5;
     if (cost < low) { low = cost; best = { ...o, a }; }
   }
-  const s = Math.sin(best.a), k = Math.cos(best.a);
+  const s = exact.sin(best.a), k = exact.cos(best.a);
   for (let i = 0; i < c.fill.length; i++) {
     const x = i % c.w, z = (i / c.w) | 0, v = (x - best.x) * k - (z - best.z) * s; if (Math.abs(v) > 12) continue;
     if (Math.abs(v + (c.noise(x, z, 24, 43) - 0.5) * 8) < 2.6 + c.noise(x, z, 15, 42) * 4) c.fill[i] = SOLID.void;
@@ -84,7 +84,7 @@ export function bowls(x: RoomCtx, n: number, state = 0) {
     let best = null as (Pt & { a: number }) | null, top = -Infinity;
     for (let i = 0; i < 40; i++) for (const f of [0.6, 0.68, 0.76]) {
       const a = (i / 40) * TAU, d = Math.max(least, r.r * f), p = around(r, a, d), way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z))); if (way < 2.7 || !c.clear(p.x, p.z, 1.5, { lane: true })) continue;
-      const s = Math.cos(a - FRONT) * (k ? 0.2 : 1) + Math.min(way, 6) * 0.12 - Math.abs(f - 0.68) + (k ? Math.min(...set.map((o) => apart(o, a))) * 1.2 : 0); if (s > top) { top = s; best = { ...p, a }; }
+      const s = exact.cos(a - FRONT) * (k ? 0.2 : 1) + Math.min(way, 6) * 0.12 - Math.abs(f - 0.68) + (k ? Math.min(...set.map((o) => apart(o, a))) * 1.2 : 0); if (s > top) { top = s; best = { ...p, a }; }
     }
     if (best) { set.push(best.a); lightBowl(c, best, r.id, state); }
   }
@@ -101,7 +101,7 @@ export function wayBowl(c: MapCanvas, l: GenLink) {
   if (l.kind === 'secret' || run.length < 5 || (l.kind === 'side' && !far(l.a) && !far(l.b)) || end(l.a) + end(l.b) + run.length * 2 < 40) return;
   const mid = run.length >> 1; let best: Pt | null = null, top = -Infinity;
   for (let k = -5; k <= 5; k++) for (const side of [-1, 1]) for (const wide of [3.3, 3.9]) {
-    const i = clamp(mid + k, 2, run.length - 3), q = run[i]!, a = run[i - 1]!, b = run[i + 1]!, h = Math.atan2(b.x - a.x, b.z - a.z), p = around(q, h + (side * Math.PI) / 2, wide), near = Math.min(...l.pts.map((o) => dist(o.x, o.z, p.x, p.z))); if (near < 3 || c.interactables.some((o) => dist(o.x, o.z, p.x, p.z) < 5)) continue;
+    const i = clamp(mid + k, 2, run.length - 3), q = run[i]!, a = run[i - 1]!, b = run[i + 1]!, h = exact.atan2(b.x - a.x, b.z - a.z), p = around(q, h + (side * Math.PI) / 2, wide), near = Math.min(...l.pts.map((o) => dist(o.x, o.z, p.x, p.z))); if (near < 3 || c.interactables.some((o) => dist(o.x, o.z, p.x, p.z) < 5)) continue;
     let ok = c.inside(p.x, p.z, 6); c.each(sdCircle(p.x, p.z, 4), p, 5, 0, (j) => { if (c.owner[j] || (c.solid[j] && c.fill[j] === SOLID.void)) ok = false; }); if (!ok) continue;
     const s = -Math.abs(k) * 0.3 - (p.x + p.z > q.x + q.z ? 1 : 0); if (s > top) { top = s; best = p; }
   }

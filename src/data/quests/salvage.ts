@@ -2,7 +2,7 @@
  * Bergen: Ein Wagen fährt auf dem Hauptweg mit und hält dort, wo die nächste Last liegt. Wer trägt, geht langsamer und zieht Verfolger an. Zuschlagen oder Ausweichen legt
  * die Last ab, so kann jeder jederzeit kämpfen; danach hebt man sie wieder auf. Zwischen zwei Halten wird der Wagen überfallen, im letzten Raum verteidigt man ihn.
  */
-import { exact as Math } from '../../core/exact';
+import { exact } from '../../core/exact';
 import type { Actor, Interactable } from '../../contracts/sim';
 import type { PropKind } from '../../contracts/ids';
 import { clamp, dist } from '../../core/math';
@@ -34,8 +34,8 @@ const look = (w: World) => { const c = cartOf(w); return { def: 'ward_site' as c
 const loads = (w: World): Interactable[] => questOf(w).marks.flatMap((_, n) => markThing(w, n) ?? []);
 const carried = (w: World, a: Actor) => loads(w).find((i) => i.state === 1 && i.data.by === a.id);
 /** Verladenes liegt sichtbar auf und fährt mit: So sieht man, wie viele noch fehlen. */
-function stow(w: World, i: Interactable, cart: Interactable) { const at = ((i.data.n as number) - 1) * 0.62; i.x = cart.x + Math.sin(cart.rot) * at; i.z = cart.z + Math.cos(cart.rot) * at; i.rot = cart.rot; i.data.y = BED[cartOf(w).look] ?? 0.5; i.data.on = cart.id; i.data.at = at; i.state = 2; i.prompt = ''; }
-function drop(w: World, i: Interactable, a: Actor | undefined) { const p = a ? w.freeSpot(a.x - Math.sin(a.facing) * 0.9, a.z - Math.cos(a.facing) * 0.9, 0.5, a) : i; i.x = p.x; i.z = p.z; i.state = 0; i.prompt = i.data.lift; i.data.by = 0; i.roomId = -1; i.radius = 1.5; fx(w, i, 'break_crate', 'physical', 1); if (a) w.clearStatus(a, 'slow'); }
+function stow(w: World, i: Interactable, cart: Interactable) { const at = ((i.data.n as number) - 1) * 0.62; i.x = cart.x + exact.sin(cart.rot) * at; i.z = cart.z + exact.cos(cart.rot) * at; i.rot = cart.rot; i.data.y = BED[cartOf(w).look] ?? 0.5; i.data.on = cart.id; i.data.at = at; i.state = 2; i.prompt = ''; }
+function drop(w: World, i: Interactable, a: Actor | undefined) { const p = a ? w.freeSpot(a.x - exact.sin(a.facing) * 0.9, a.z - exact.cos(a.facing) * 0.9, 0.5, a) : i; i.x = p.x; i.z = p.z; i.state = 0; i.prompt = i.data.lift; i.data.by = 0; i.roomId = -1; i.radius = 1.5; fx(w, i, 'break_crate', 'physical', 1); if (a) w.clearStatus(a, 'slow'); }
 /** Halt für Last `n`. Er bleibt, solange sie in Tragweite liegt; trägt ein Gegner sie fort, wandert er mit. */
 function haltOf(w: World, m: Salvage, l: Lane, i: Interactable): number {
   const n = i.data.n as number, cap = lastHalt(l, cartOf(w).look), old = m.halts[n]; if (old !== undefined && (i.state === 1 || reach(l, old, i) <= FAR - 3)) return old; return (m.halts[n] = Math.min(cap, haltFor(l, i)));
@@ -64,7 +64,7 @@ addQuest('salvage', {
     for (const i of loads(w)) {
       const n = i.data.n as number, k = q.marks[n]!; if (k.done) continue; if (i.state !== 1) { k.x = i.x; k.z = i.z; continue; }
       const a = w.actor(i.data.by); if (!a || !w.isAlive(a) || a.mem.absent || (a.action && w.state.time > i.data.since + 0.3)) { drop(w, i, a ?? undefined); continue; }
-      who = a; i.x = a.x - Math.sin(a.facing) * 0.55; i.z = a.z - Math.cos(a.facing) * 0.55; i.rot = a.facing; k.x = i.x; k.z = i.z; w.status(a, 'slow', 0.3);
+      who = a; i.x = a.x - exact.sin(a.facing) * 0.55; i.z = a.z - exact.cos(a.facing) * 0.55; i.rot = a.facing; k.x = i.x; k.z = i.z; w.status(a, 'slow', 0.3);
       if (dist(a.x, a.z, cart.x, cart.z) < LOAD) {
         w.clearStatus(a, 'slow'); i.data.by = 0; who = null; markDone(w, n, { boon: 'Sicher verladen' }); stow(w, i, cart); healOrb(w, a.x, a.z, 0.25); fx(w, cart, 'cleanse', 'spirit', 3); m.wagon.rest = REST; m.from = m.wagon.s; if (q.done >= q.need) w.emit({ type: 'shake', x: cart.x, z: cart.z, power: 0.4 });
       }
