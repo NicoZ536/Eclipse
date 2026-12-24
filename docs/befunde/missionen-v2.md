@@ -24,7 +24,7 @@ Zweig `claude/eclipse-v2-ablaeufe`, Vertrag: `docs/MISSIONEN.md`.
 ![quer](missionen-v2-quer.jpg)
 ![hoch](missionen-v2-hoch.jpg)
 
-Quer: Schläfer, Kurbel, Hinweise, Beschuss, Brut, Locken, Zugbrücke, Mauer. Hoch: Duell, Verbündeter, Schalter, Dieb, Kurbel (dort schon im Restkampf, die Kurbel selbst ist verdeckt).
+Quer: Schläfer, Kurbel, Hinweise, Beschuss, Brut, Locken, Zugbrücke, Mauer. Hoch: Duell, Verbündeter, Schalter, Dieb, Kurbel im Restkampf.
 
 ## Geänderte Erwartungen
 - `chapters.guide*`: kein Rückweg mehr beim Geleit, Wagen statt Karren (Texte von V1, Regel 2 des Vertrags).
@@ -37,5 +37,4 @@ Quer: Schläfer, Kurbel, Hinweise, Beschuss, Brut, Locken, Zugbrücke, Mauer. Ho
 - Auf der alten Straße (`w_strasse`, `w_heimweg`) gibt es weder Fußspuren noch Sperren, dort fehlt der Raumplan. Sie entfällt mit den Abschnitten der Wälder.
 - Der „enge Rundweg“ der Dunklen Stunde ist Sache des Grundrisses, also der Gebiete.
 - Der Dieb läuft im Zielraum im Kreis statt voraus, damit niemand zum Ziel zurücklaufen muss (Regel 2).
-- Kurbel nur im Spiel mitgelaufen und auf Funktion geprüft, ein freies Bild von ihr fehlt.
 - Die Meldung an die Lead-Session per `send_message` wurde abgelehnt („untrusted device“); dieser Bericht ersetzt sie.
