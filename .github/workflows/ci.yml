@@ -3,6 +3,8 @@ on:
   push: { branches: ['claude/**'] }
   pull_request:
 permissions: { contents: read }
+# Ein neuer Push macht den Lauf des vorigen überflüssig
+concurrency: { group: 'ci-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   check:
     runs-on: ubuntu-latest

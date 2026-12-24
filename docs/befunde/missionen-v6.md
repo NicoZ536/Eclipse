@@ -71,11 +71,12 @@ Alle 23 Aufträge spielen auf ihrem eigenen Abschnitt.
 Die Zahlen sind klein und sagen nur, dass nichts deutlich schwerer geworden ist. In fünf Aufträgen (giant, caller, dark, hammer, fires) ist dafür ein Kampfraum zum Rastplatz geworden.
 
 ## 4. Offen
-- **Spielzeit:** Der Bot braucht 3 bis 8 Minuten. Ob Menschen auf die vereinbarten 6 bis 12 Minuten kommen, ist nicht gemessen.
+- **Spielzeit:** Mit Menschen nicht gemessen. V9 hat alle 23 Aufträge mit dem Bot je zweimal gespielt und umgerechnet: 6,0 bis 13,2 Minuten, 44 von 46 Läufen gewonnen (Tabelle in `missionen-v9.md`). In den Einzelläufen über dem Ziel: signal, dark, urns, pay, blessing, glass, hammer. Darunter: smith, karhaz, caller.
 - **Zu mehreren:** Zu zweit hat der Bot acht Aufträge gespielt (couriers, pay, links, fires, vents, giant, signal, urns) und alle gewonnen. Zu dritt und zu viert ist nichts gelaufen.
 - **Umzug:** Von einem Höhepunkt zieht nichts mit; er beginnt auf dem Server neu. Ausgang und Lohn hängen nicht davon ab.
-- **V8:** Eine frühere Fassung ist über V9 enthalten. Die neueste steht mit dem Generator in Konflikt und ist hier noch nicht eingemischt; die Karten dieses Pakets sind gegen sie nicht geprüft. Bewusste Überschneidungen: Loren auf Gleisen, sich kreuzende Gleise in ash_pay.
-- **Rot im gemeinsamen Stand:** `render.ahead.test.ts` (auch auf V5 und V7 rot, auf der ersten Fassung dieses Pakets grün) und die Größengrenzen in `laden.test.ts`, zu denen alle Pakete beitragen, dieses mit 13 Requisiten und drei Geländedateien.
+- **Bewusste Überschneidungen:** Loren auf Gleisen, sich kreuzende Gleise in ash_pay.
+
+**Gemeinsamer Stand:** V9 enthält jetzt alle Pakete samt der neuesten Fassung von V8 und ist hier eingemischt. Alle Testdateien, die im letzten Lauf der CI rot waren (darunter `render.ahead`, `laden`, `stages.carry`, `world.colliders`), sind auf diesem Stand lokal grün.
 
 ## 5. Änderungen außerhalb des eigenen Gebiets
 - `generator.ts`, `regions/types.ts`: Ein Gebiet kann je Abschnitt eine eigene Fassung mitbringen (`sections`).

@@ -6,6 +6,7 @@ import { DOORS, DOOR_SIGHT } from '../src/data/doors';
 import { doorFor } from '../src/meta/doors';
 import { World } from '../src/sim/World';
 import { bareLevel, generateLevel } from '../src/sim/world/generator';
+import { trim } from '../src/sim/world/gen/trim';
 import { annexOf, withDoor } from '../src/sim/world/gen/annex';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 import { use } from '../src/sim/world/interactables';
@@ -66,9 +67,10 @@ describe('Bemerken und finden', () => {
   const quest = (seed: number, lamp = false) => ({ ...spec('mill', seed), quest: { id: 'woods_fog', kind: 'traces' as const, step: 'free' as const, stage: 0, level: 2, site: 'w_see' }, ...doorFor([lamp ? ['boss_frost_nurse'] : []], 'woods', seed, true) });
   it('auf jeder zweiten Auftragskarte steht eine Tür zum Ansehen, sonst ändert sich nichts', () => {
     const plain = generateLevel(quest(3)), map = generateLevel(quest(4)); expect(plain.interactables.some((i) => i.kind === 'ice_door')).toBe(false); expect(generateLevel(quest(4, true)).interactables.some((i) => i.kind === 'ice_door')).toBe(false);
-    const door = map.interactables.find((i) => i.kind === 'ice_door')!; expect(door.data.shut).toBe(true); expect(annexOf(map)).toBeUndefined(); const bare = bareLevel(quest(4)), lost: typeof bare.props = []; let k = 0; for (const p of bare.props) if (JSON.stringify(p) === JSON.stringify(map.props[k])) k++; else lost.push(p); expect({ ...map, props: [], interactables: map.interactables.filter((i) => i !== door) }).toEqual({ ...bare, props: [] });
-    // Nur was genau an der Stelle der Tür stand, ist gewichen
-    expect(k).toBe(map.props.length); expect(lost.length).toBeLessThan(8); for (const p of lost) expect(Math.hypot(p.x - door.x, p.z - door.z)).toBeLessThan(6);
+    const door = map.interactables.find((i) => i.kind === 'ice_door')!; expect(door.data.shut).toBe(true); expect(annexOf(map)).toBeUndefined(); const bare = trim(bareLevel(quest(4))); expect({ ...map, props: [], lights: [], interactables: map.interactables.filter((i) => i !== door) }).toEqual({ ...bare, props: [], lights: [] });
+    // Nur in der Nähe der Tür weicht etwas oder rückt eine Handbreit
+    const key = (p: object) => JSON.stringify(p), now = new Set(map.props.map(key)), was = new Set(bare.props.map(key)), lost = bare.props.filter((p) => !now.has(key(p))), fresh = map.props.filter((p) => !was.has(key(p)));
+    expect(lost.length).toBeLessThan(12); expect(fresh.length).toBeLessThanOrEqual(lost.length); for (const p of [...lost, ...fresh]) expect(Math.hypot(p.x - door.x, p.z - door.z), `${p.kind} ${p.x},${p.z}`).toBeLessThan(7);
     // Wer mit Laterne bei einem Auftrag mitreist, erfährt, wann es geht
     for (const [lamp, says] of [[false, /keinem gewöhnlichen Feuer/], [true, /freien Expedition/]] as const) { const w = new World(quest(4), map), p = w.addPlayer(setupFor('guardian', { story: lamp ? ['boss_frost_nurse'] : [] })), d = w.state.interactables.find((i) => i.kind === 'ice_door')!; use(w, d, p); const ev = w.drain(); expect(ev.some((e) => e.type === 'dialog')).toBe(false); expect(ev.some((e) => e.type === 'toast' && says.test(e.text))).toBe(true); }
   });

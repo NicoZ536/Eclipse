@@ -52,6 +52,7 @@ describe('HUD: Wegweisung', () => {
     expect(pastKey(left, 844, 16, 256, 110, 170)).toBe(0); expect(pastKey(left, 844, 16, 256, 174, 230)).toBe(50); expect(pastKey(left, 844, 16, 256, 236, 290)).toBe(0); expect(pastKey(right, 844, 588, 828, 174, 230)).toBe(50); expect(pastKey(null, 844, 16, 256, 174, 230)).toBe(0);
   });
   it('Schlusstafel sagt, was geschehen ist und wohin es geht', () => { expect(finaleLines(true, false, 'Der Hohle Hirsch')).toEqual({ title: 'Geschafft!', text: 'Der Hohle Hirsch ist besiegt. Jetzt geht es nach Hause.' }); expect(finaleLines(true, true, 'Das Herz der Eclipse').title).toBe('Die Sonne ist frei!'); expect(finaleLines(false, false, '').text).toContain('Letzte Glut'); });
+  it('Ein gewöhnlicher Auftrag endet nicht mit dem Sieg über den Boss, auch nicht in der Zitadelle', () => { const l = { title: 'Auftrag erfüllt!', text: 'Jetzt geht es nach Hause.' }; expect(finaleLines(true, false, '', false, true)).toEqual(l); expect(finaleLines(true, true, '', false, true)).toEqual(l); expect(finaleLines(true, true, '').title).toBe('Geschafft!'); });
 });
 
 describe('HUD: Platzordnung', () => {
