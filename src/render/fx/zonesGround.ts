@@ -1,13 +1,14 @@
 /** Bodenbild der Zonen: je Stil eine gestochene Zeichnung aus Linienzügen über flächiger Tönung, dazu Rand und Einschlagkranz. */
 import { AREA_GLSL } from './zonesGl';
 import { HUNT_GROUND } from './zonesHuntsGround';
+import { MORN_EDGE, MORN_GROUND } from './zonesMorningGround';
 
 /** Zeichenstil am Boden (iEx.x) */
 export const GROUND_STYLE = { fire: 0, frost: 1, poison: 2, shadow: 3, vortex: 4, rune: 5, storm: 6, soul: 7, ward: 8, heal: 9, smoke: 10, quake: 11, seal: 12, void: 13, water: 14, wave: 15, rain: 16, snare: 17, plain: 18, sky: 19, dusk: 20, lamp: 21, lead: 22, snow: 23, hearth: 24, /** Orte hinter vereisten Türen */ turn: 25, gloom: 26, flood: 27, hole: 28, net: 29, fume: 30, /** Jagd, siehe zonesHuntsGround.ts */ hunt: 31 } as const;
 export type GroundStyle = keyof typeof GROUND_STYLE;
 
 /** Rand der Bodenbilder: Nur Einschläge reißen weiter auf. Eigenes Feuer lässt die Mitte frei. */
-export const GROUND_EDGE = 'if(iSt.y<0.){ m=.3; if(iEx.x<.5&&iSt.z<.5&&k==0) h=r*.75+.02; }';
+export const GROUND_EDGE = 'if(iSt.y<0.){ m=.3; if(iEx.x<.5&&iSt.z<.5&&k==0) h=r*.75+.02; ' + MORN_EDGE + ' }';
 /** iSt: Deckung 0..1, Einschlagalter 0..1 (-1 = Dauerfläche), feindlich, Fortschritt · iEx: Stil, Farbe, Zufall, Alter in s */
 /** Stile, deren Zeichnung den Winkel um die Mitte braucht */ const POLAR = (['frost', 'poison', 'shadow', 'vortex', 'rune', 'storm', 'soul', 'heal', 'quake', 'seal', 'water', 'snare', 'dusk'] as const).reduce((m, k) => m | (1 << GROUND_STYLE[k]), 0);
 export const GROUND_FRAG = AREA_GLSL + /* glsl */`
@@ -148,7 +149,7 @@ void sFume(){
  for(int k=0;k<2;k++){ float s=k==0?2.9:2.1; vec2 q=vP/s+vec2(T*.035,-T*.05)*(k==1?-.8:1.)+float(k)*3.7,id=floor(q); float h=h2(id); vec2 f=(fract(q)-.5)*s; if(h<.25) continue; float d=9.,sh=9.; vec2 r=vec2(sin(h*6.+T*.1),cos(h*6.+T*.1)); for(int j=0;j<5;j++){ if(j>0) r=mat2(.3086718,-.9511686,.9511686,.3086718)*r; vec2 o=j==0?vec2(0.):r*vec2(1.,.72)*s*.2; float b=s*(j==0?.2:.11+.07*h1(h*9.+float(j)))*(.6+.4*h); d=min(d,length(f-o)-b); sh=min(sh,length(f-o-vec2(-.07,-.05)*s)-b*.92); }
   float w=inside(max(d,e+.25))*mix(.3,1.,thin); lay(vec3(.13,.115,.15),w*.75); lay(vec3(.27,.245,.28),inside(sh)*w*.7); lay(uInk,engLines(f.x*.7+f.y*.6,.3)*inside(-sh)*w*.6); lay(uInk,ln(max(d,e+.25),.026)*mix(.3,.85,thin)); }
  lay(uInk,ln(e,.04)*step(.35,nz(vP*.4+3.))); }
-${HUNT_GROUND}// Einschlag: ein Bild greller Aufriss mit gezackter Kante, eine gebrochene Front läuft zum Rand, danach bleibt nur der Boden, wie ihn der Stoff hinterlässt
+${HUNT_GROUND.replace('void sHunt(){', () => `${MORN_GROUND}void sHunt(){`)}// Einschlag: ein Bild greller Aufriss mit gezackter Kante, eine gebrochene Front läuft zum Rand, danach bleibt nur der Boden, wie ihn der Stoff hinterlässt
 void burst(float b,int s){ float f=1.-b,q=areaQ(vP),n=nz(vP*.3+vEx.z),m=nz(vP*.75+vEx.z*3.); float H=areaH();
  bool wet=s==14,hot=s==0,dark=s==3||s==4||s==13||s==15,cold=s==1||s==23; float torn=D_+.04+(n-.42)*.7*min(1.,H);
  if(hot){ lay(vec3(.05,.03,.035),inside(torn)*.78*min(1.,f*2.)); lay(cM*1.1,iso(n*4.4,.03+.05*f)*inside(torn+.15)*f); }

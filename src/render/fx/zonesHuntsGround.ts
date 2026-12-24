@@ -45,7 +45,7 @@ void hFur(float v){ // v = Art + Rest·0,99 + 4·Pelze: weiß und glatt, dick un
  float ly=floor(v/4.),k=floor(v-ly*4.),p=min(1.,fract(v)/.99),c=hClock(C),n=k<.5?64.:k<1.5?30.:k<2.5?44.:26.,q=c*n+(k>.5&&k<1.5?.35*sin(rr*9.):.12*sin(rr*5.)),h=h1(mod(floor(q),n)+k*7.),on=step((floor(q)+.5)/n,p),a0=R*.7,a1=R*(k<.5?.93:k<1.5?.84+.2*h:.95)-(1.-on)*R*.13,y=(rr-a0)/(a1-a0),s=abs(fract(q)-.5)/n*TAU*rr,w=(.5/n*TAU*R)*(k<1.5&&k>.5?1.15:.95)*(1.-smoothstep(.45,1.,y)); vec3 f=k<.5?vec3(1.,.98,.92):k<1.5?vec3(.42,.27,.17):k<2.5?vec3(.36,.38,.62):vec3(.62,.8,.95),lo=f*.45; float in_=step(0.,y)*step(y,1.);
  if(k>2.5){ lay(uInk,ln(rr-R*.82,.05)*.6); lay(f*.5,ln(rr-R*.82,.025)); lay(mix(f,vec3(1.2),.4),ln(s,.05)*step(abs(rr-R*.82-.03*sin(T*31.)),.13)*on); return; }
  lay(uInk,inside(max(s-w-.03,max(-(rr-a0)-.05,rr-a1-.05)))*.9); lay(mix(lo,f,on),inside(s-w)*in_); lay(lo*.8,ln(s,.014)*in_*(k<.5?.35:.8)); if(k>1.5) lay(vec3(1.25,1.15,.7),runes(pol(C),rr,R*.8,.13,12.,0.,5.)*step(c,p)); for(int j=0;j<3;j++) if(float(j)<ly-.5) { lay(uInk,ln(rr-R*.6+.11*float(j),.04)*.7); lay(vec3(1.1,1.,.8),ln(rr-R*.6+.11*float(j),.016)); } }
-void sHunt(){ int m=int(floor(vEx.z+.001)); float v=vSt.w;
+void sHunt(){ int m=int(floor(vEx.z+.001)); float v=vSt.w; if(m>13){ sMorn(m,v); return; } // Land im Morgen, siehe zonesMorningGround.ts
  if(m<7){ if(m<3){ if(m==0) hMarch(v); else if(m==1) hLinen(v); else hSun(v); } else if(m==3) hCount(v); else if(m==4) hFront(v); else if(m==5) hGap(v); else hWet(v); }
  else if(m<11){ if(m==7) hRing(v); else if(m==8) hFuse(v); else if(m==9) hShade(v); else hPaws(v); } else if(m==11) hRack(v); else if(m==12) hCrank(v); else hFur(v); }
 `;
