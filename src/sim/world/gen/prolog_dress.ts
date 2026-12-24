@@ -22,7 +22,7 @@ function road(p: Put) {
 }
 function cart(p: Put) {
   // Engstelle: links der Karren, rechts Fels, dazwischen die Kisten
-  const n = p(28.2, 0.3); n.put('cart', -0.2, 0, 1.25, { variant: 1, onLane: true, inSolid: true, tall: true }); n.put('rock', 6.5, 0.2, 0, { onLane: true, inSolid: true, scale: 1.1 }); n.put('barrel', -1.5, 1.6, 0.4); n.put('bones', 1.2, 2.4); n.put('rubble', 6, -1.4, 0, { inSolid: true });
+  const n = p(28.2, 0.3); n.put('cart', -1, 0, 1.25, { variant: 1, onLane: true, inSolid: true, tall: true }); n.put('rock', 6.5, 0.2, 0, { onLane: true, inSolid: true, scale: 1.1 }); n.put('barrel', -1.5, 1.6, 0.4); n.put('bones', 1.2, 2.4); n.put('rubble', 6, -1.4, 0, { inSolid: true });
   p(31.8, 7.6).put('lantern', 0, 0, -0.4); // das Licht hinter dem Karren
   const d = p(37, -3.4); d.paint(2.4, G.moss, 0.8); d.put('reeds', -1, 0.4); d.put('reeds', 0.6, -0.8); d.put('roots', -1.6, -0.8); const w = p(43, 9.6, -0.5); w.put('crate', 0, 0, 0.3); w.put('crate', 1.1, -0.3, 0.9); w.put('barrel', -1, -0.2); w.put('bones', 0.3, 1.3); p(41, -3.6).put('tree_dead', 0, 0, 0.4);
 }
@@ -51,7 +51,7 @@ function inn(c: MapCanvas, p: Put) {
 }
 function yard(c: MapCanvas, p: Put) {
   const m = p(148, 1); m.paint(7.6, G.dirt, 1.8); m.paint(2.4, G.stone, 1); for (const [u, v, r] of [[142, -9.6, 1.2], [145.4, -10.4, 1.5], [142, 11, -1.2], [145.6, 12, -1.45], [150, 12, -1.7], [154.6, 9.6, -2.2], [155.6, -6.6, 0.4]] as const) p(u, v).put('fence', 0, 0, r, { inSolid: true });
-  const h = p(155.6, 7.2, -0.5); h.put('tent', 0, 0, 0.1); h.put('barrel', 2.3, 0.6); h.put('crate', -2, 0.8, 0.4); p(152.4, 8.8).put('weapon_rack', 0, 0, -0.9); p(155, -3.8).put('brazier', 0, 0, 0, { light: '#ffb35c' }); p(140.6, 6.6).put('skull_pile', 0, 0); p(140.8, -6).put('bones', 0, 0); p(147, 8.4).put('bones', 0, 0); p(153.6, -9.6).put('cart', 0, 0, 0.9); c.light(at(149, 1).x, at(149, 1).z, '#ffb35c', 6, 13, 4, 0.05);
+  const h = p(155.6, 7.2, -0.5); h.put('tent', 0, 0, 0.1); h.put('barrel', -3.1, 1.2); h.put('crate', -2, 0.8, 0.4); p(152.4, 8.8).put('weapon_rack', 0, 0, -0.9); p(155, -3.8).put('brazier', 0, 0, 0, { light: '#ffb35c' }); p(140.6, 6.6).put('skull_pile', 0, 0); p(140.8, -6).put('bones', 0, 0); p(147, 8.4).put('bones', 0, 0); p(153.6, -9.6).put('cart', 0, 0, 0.9); c.light(at(149, 1).x, at(149, 1).z, '#ffb35c', 6, 13, 4, 0.05);
 }
 function shrine(c: MapCanvas, p: Put) {
   const m = p(168, -6); m.paint(5.4, G.moss, 1.6); m.paint(3.4, G.stone, 0.9); const s = p(171.6, -8.4); s.paint(2.6, G.tile, 0.6); s.put('arch_broken', 0, -2.8, 0, { inSolid: true, scale: 1.2, tall: true }); s.put('candles', -1.7, 0.9, 0, { onLane: true }); s.put('candles', 1.6, 1.1, 0, { onLane: true });
@@ -73,7 +73,7 @@ function block(c: MapCanvas, p: Put) {
   for (const k of [-1, 1]) { p(243, 1 + k * 5.4).put('brazier', 0, 0, 0, { onLane: true, light: '#ffb35c' }); p(238, 1 + k * 11.6).put('cage', 0, 0, -k * 0.9); p(232, 1 + k * 11.8).put('skull_pile', 0, 0); p(228, 1 + k * 9.8).put('torch', 0, 0); } p(241, -9.2).put('weapon_rack', 0, 0, 0.6); p(241, 11).put('barrel', 0, 0); p(240, 11.6).put('barrel', 0, 0); p(233, -9).put('bones', 0, 0); p(239.4, 8.4).put('bones', 0, 0); c.light(at(237, 1).x, at(237, 1).z, '#ffb35c', 8, 16, 5, 0.06);
 }
 function cache(c: MapCanvas, p: Put) {
-  const m = p(210, -17.5); m.paint(3.4, G.moss, 1.2); const s = p(213, -16.4, -0.2); s.put('tent', 0, -0.4, 0.2, { inSolid: true, tall: true }); p(212, -22).put('tree_twisted', 0, 0, 0, { inSolid: true, scale: 1.4 }); p(208, -14.8).put('stump', 0, 0, 0, { scale: 0.8 }); p(206.8, -20.4).put('mushroom_glow', 0, 0); p(213.6, -20.8).put('mushroom_glow', 0, 0); p(210.6, -21.8).put('candles', 0, 0, 0, { light: '#ffb35c' }); p(207.4, -18.6).put('bones', 0, 0); c.light(m.x, m.z, '#44e6cf', 7, 9, 2, 0.05);
+  const m = p(210, -17.5); m.paint(3.4, G.moss, 1.2); const s = p(213, -16.4, -0.2); s.put('tent', 0, -0.4, 0.2, { inSolid: true, tall: true }); p(213, -23.6).put('tree_twisted', 0, 0, 0, { inSolid: true, scale: 1.4 }); p(208, -14.8).put('stump', 0, 0, 0, { scale: 0.8 }); p(206.8, -20.4).put('mushroom_glow', 0, 0); p(213.6, -20.8).put('mushroom_glow', 0, 0); p(210.6, -21.8).put('candles', 0, 0, 0, { light: '#ffb35c' }); p(207.4, -18.6).put('bones', 0, 0); c.light(m.x, m.z, '#44e6cf', 7, 9, 2, 0.05);
 }
 
 /** Bewuchs sammelt sich an den Rändern; die Mitte jedes Ortes bleibt ruhig. */

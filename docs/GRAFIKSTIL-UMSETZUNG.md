@@ -99,6 +99,7 @@ Bausteine in `src/render/figures/parts`; neue Modelle setzen daraus zusammen, wa
 - Seitlich stehende Ziele drehen sich halb zur Kamera, damit Bücher und Altäre nicht von der Kante zu sehen sind.
 
 ## Zuflucht im Lauf der Geschichte
+- Vor Brannoc steht auf jeder Ausbaustufe derselbe Amboss (`anvil`, Platz: `ANVIL` in `src/sim/world/gen/hub_sites.ts`); seine Schläge sind darauf eingemessen (`tests/world.hub.anvil.test.ts`).
 - Nach jedem Kapitel zieht ein, wen und was es gebracht hat (`src/sim/world/gen/hub_life.ts`): Leute, Vorräte, Werkplätze, Leinen. Bogen: `docs/befunde/zuflucht-kapitel.jpg`.
 - Bis zum Herz der Eclipse bleibt es Abend mit der schwarzen Sonne im See. Danach gilt `DAY` (`environment/theme.ts`, `MapSpec.dawn`): Tageslicht, grüne Wiesen, helle Sonne im Wasser, dazu Festtafel, Garten und Jorens Grab (`hub_dress.ts`, `furnishDay`). Die Baustoffe bleiben dieselben.
 - **Jeder sieht seinen eigenen Stand, alle laufen über denselben Hof.** Körper und Objekte sind in jedem Ausbau und nach jedem Kapitel gleich (`hub_body.ts`). Neues steht nur dort, wo ohnehin niemand laufen kann. Wo später Festes hinkommt, liegt vorher gleich großes Gerümpel. Geprüft in `tests/world.hub.life.test.ts` und `tests/world.colliders.test.ts`.
