@@ -16,7 +16,7 @@ Geprüft am 23. und 24.12.2026 mit eingeschalteten Kapiteln (`?debug&kapitel`) a
 | Aschelande | 9 | 21 | 5 von 16 | 1 von 16 | 1 von 16 |
 | Zitadelle | 11 bis 12 | 26 | 6 von 16 | 3 von 16 | 1 von 16 |
 
-- **Ausweg heute:** Veteran in den schon besiegten Gebieten. Das Portal weist nicht darauf hin; es markiert das zu schwere Gebiet mit „Als Nächstes“.
+- **Ausweg heute:** freie Expeditionen in den schon besiegten Gebieten, um Level nachzuholen. Das Portal weist nicht darauf hin; es markiert das zu schwere Gebiet mit „Als Nächstes“.
 
 - **Vorschlag:** Nur Gebiete mit besiegtem Boss gelten als abgeschlossen. Ein offenes Gebiet ohne Sieg beginnt bei der Etappe, deren Level zum Helden passt, mindestens bei Etappe 1. Das Gebiet bleibt dabei offen, niemand verliert etwas. Nicht selbst geändert: „Offenes behält den Weg zum Boss“ ist im Code und im Test ausdrücklich so festgelegt (`tests/meta.chapters.test.ts`, „alte Stände“), das ist eine Entscheidung der Leitung.
 
