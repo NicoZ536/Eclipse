@@ -1,6 +1,6 @@
-# Frostkrone für Fassung 46: Missionsumbau
+# Frostkrone für Fassung 47: Missionsumbau
 
-Zweig `claude/eclipse-j-inhalte`, Grundlage Fassung 45. Zwischenstand: Die vier Schritte der Geschichte vor dem Schlitten und die beiden Aufträge in Wäldern und Aschelanden (V7) fehlen noch und laufen bis dahin auf den alten Ausschnitten.
+Zweig `claude/eclipse-j-inhalte`, Grundlage Fassung 46 (1cf10a1a). Alle 473 Karten sind im Browser und im Dienst gleich (`e2e/karten-gleich.mjs`). Zwischenstand: Die vier Schritte der Geschichte vor dem Schlitten und die beiden Aufträge in Wäldern und Aschelanden (V7) fehlen noch und laufen bis dahin auf den alten Ausschnitten.
 
 ## Fertig
 | Teil | von |
@@ -30,7 +30,7 @@ Edda war mit gefundener Ausrüstung nach 5 bis 6 Minuten vorbei. Sie hat jetzt 2
 
 ## Gefunden und behoben
 - **Der Schneesturm hörte nicht mehr auf.** Begann der Ablauf im nächsten Raum mitten im Sturm, blieb der Sturm stehen und die Auftragszeile hieß für immer „Bleibt beim Schlitten“. Jetzt legt er sich, sobald ein Ablauf beginnt (`src/data/quests/sled.ts`, eigener Test).
-- **Der Koop-Lauf der CI fiel auf mehreren Zweigen zufällig durch** („erster Teil allein“, auch bei V9). Ging ein Segensfenster in einem Tick auf, den die laufende Sitzung selbst rechnete, sah der Prüfbot es nie und lief bis zum Sieg durch. Er liest das offene Fenster jetzt aus dem Zustand (`e2e/lotse.ts`). Am Spiel lag es nicht. Der zweite Aussetzer auf dem Sammelzweig (a6b3d28e, „Aufbruch: gleicher Stand auf allen Geräten“) ist ein anderer und nicht untersucht.
+- **Der Koop-Lauf der CI fiel auf mehreren Zweigen zufällig durch** („erster Teil allein“, auch bei V9). Ging ein Segensfenster in einem Tick auf, den die laufende Sitzung selbst rechnete, sah der Prüfbot es nie und lief bis zum Sieg durch. Er liest das offene Fenster jetzt aus dem Zustand (`e2e/lotse.ts`). Am Spiel lag es nicht. Der zweite Aussetzer auf dem Sammelzweig (a6b3d28e, „Aufbruch: gleicher Stand auf allen Geräten“) kam von verschieden gerundeten Winkeln und ist seit 1cf10a1a behoben.
 
 ## Offen
 - V7 einmischen, die beiden Ausnahmen in `tests/missions.shape.test.ts` und `tests/meta.sections.test.ts` entfernen, diese Aufträge messen.
