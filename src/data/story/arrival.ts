@@ -37,4 +37,8 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
     { needs: [B.nurse], tone: 'neutral', text: 'Es hat wieder geschneit. Halvar, der Schneeräumer, ist bestimmt schon bei der Arbeit.' },
     { needs: [B.nurse], tone: 'happy', text: 'An der Burgmauer tropfen die Eiszapfen. Tagsüber scheint hier jetzt manchmal die Sonne.' },
   ],
+  skychain: [
+    { tone: 'surprised', text: 'So hoch oben war noch keiner von uns. Wenn die Kette rasselt, stellen wir uns an einen Haltering!' },
+    { needs: ['boss_chain_father', 'boss_chain_daughter'], tone: 'happy', text: 'Heute Nacht sind nur ein paar Glieder nachgewachsen. Die lösen wir auch noch!' },
+  ],
 };

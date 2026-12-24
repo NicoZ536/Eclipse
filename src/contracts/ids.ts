@@ -1,5 +1,5 @@
 /** Zentrale ID-Listen. Alle Pakete (Sim, Render, UI, Netz, Audio) beziehen sich ausschließlich auf diese Namen. */
-import { FROST_READY } from '../data/stages';
+import { CHAIN_READY, FROST_READY } from '../data/stages';
 
 export type ClassId = 'guardian' | 'shade' | 'arcanist' | 'soulcaller';
 export const CLASS_IDS: ClassId[] = ['guardian', 'shade', 'arcanist', 'soulcaller'];
@@ -24,9 +24,10 @@ export const CLASS_WEAPONS: Record<ClassId, WeaponType[]> = {
 };
 
 export type RegionId = 'hub' | 'woods' | 'valtheris' | 'sanctum' | 'ashlands' | 'citadel'
-  /** Nebengebiet: hängt über REGION_GATE an einem Boss, nicht an der Reihenfolge der Haupthandlung */ | 'frostcrown';
+  /** Nebengebiet: hängt über REGION_GATE an einem Boss, nicht an der Reihenfolge der Haupthandlung */ | 'frostcrown'
+  /** Die Kette hinauf: Aufstieg ohne Ende (sim/world/climb) */ | 'skychain';
 /** Alle Gebiete, die es im Spiel gerade gibt; Nebengebiete nur, wenn ihre Etappe eingeschaltet ist (data/stages) */
-export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...(FROST_READY ? ['frostcrown' as const] : [])];
+export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...(FROST_READY ? ['frostcrown' as const] : []), ...(CHAIN_READY ? ['skychain' as const] : [])];
 /** Gebiete der Haupthandlung: Jedes öffnet sich mit dem Boss des vorigen. */
 export const STORY_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 
@@ -51,6 +52,9 @@ export type EnemyId =
   | 'glacier'          // Eisriese, rollt Schneekugeln
   // Karhaz' Soldaten
   | SoldierId
+  // Die Kette hinauf
+  | 'link_crawler'     // Kettenwurm: schnellt in gerader Bahn vor
+  | 'link_mender'      // Flickgeselle: dreht Bolzen fest, schweißt Schilde an
   // Zerschlagbares der Hauptleute: Gerlinds Fahne, Veits Flaschen
   | 'war_banner' | 'tonic_flask'
   // Bosse
@@ -61,7 +65,10 @@ export type EnemyId =
   | 'training_dummy';
 export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart' | 'frost_nurse'
   /** Zwischenbosse: stehen in Siegelräumen, zählen nicht als Boss des Gebiets */ | MiniBossId;
-export type MiniBossId = 'snow_warden' | WardenId | CaptainId;
+export type MiniBossId = 'snow_warden' | WardenId | CaptainId | SmithId;
+/** Arnulf und Frauke, die Schmiede oben an der Kette */
+export type SmithId = 'chain_father' | 'chain_daughter';
+export const SMITH_IDS: SmithId[] = ['chain_daughter', 'chain_father'];
 /** Karhaz' Hauptleute auf dem Jagdbrett, Reihenfolge der Gebiete (data/hunts) */
 export type CaptainId = 'cap_houndmaster' | 'cap_banner' | 'cap_shield' | 'cap_drummer' | 'cap_ferryman' | 'cap_surgeon' | 'cap_powder' | 'cap_chainer' | 'cap_watcher' | 'cap_twins' | 'cap_quarter';
 export const CAPTAIN_IDS: CaptainId[] = ['cap_houndmaster', 'cap_banner', 'cap_shield', 'cap_drummer', 'cap_ferryman', 'cap_surgeon', 'cap_powder', 'cap_chainer', 'cap_watcher', 'cap_twins', 'cap_quarter'];
@@ -80,7 +87,7 @@ export const DOOR_IDS: DoorId[] = ['mill', 'lodge', 'archive', 'belfry', 'bath',
 export const BOSS_IDS: Exclude<BossId, MiniBossId>[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse'];
 /** Bosse der Haupthandlung */
 export const STORY_BOSSES: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
-export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden', ...WARDEN_IDS, ...CAPTAIN_IDS];
+export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden', ...WARDEN_IDS, ...CAPTAIN_IDS, ...SMITH_IDS];
 
 /** Zwischengegner: einer je Gebiet, in der Mitte seines Kapitels. Stärker als eine Elite, schwächer als der Boss. */
 export type MidbossId = 'raven_hunter' | 'wall_captain' | 'high_priest' | 'chain_smith' | 'chain_master';
@@ -123,7 +130,7 @@ export const RESOURCE_NAME: Record<ResourceId, string> = {
   valtherite: 'Valtherit', tidepearl: 'Gezeitenperle', emberglass: 'Glutglas', voidcore: 'Leerenkern', wintersilver: 'Wintersilber',
 };
 export const REGION_RESOURCE: Record<Exclude<RegionId, 'hub'>, ResourceId> = {
-  woods: 'moonwood', valtheris: 'valtherite', sanctum: 'tidepearl', ashlands: 'emberglass', citadel: 'voidcore', frostcrown: 'wintersilver',
+  woods: 'moonwood', valtheris: 'valtherite', sanctum: 'tidepearl', ashlands: 'emberglass', citadel: 'voidcore', frostcrown: 'wintersilver', skychain: 'voidcore',
 };
 
 export type BuildingId = 'smithy' | 'archive' | 'sanctuary' | 'market' | 'training' | 'portal';

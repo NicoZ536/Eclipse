@@ -172,6 +172,7 @@ export type InteractableKind =
   /** Feuerschale der Frostkrone: state 0 = kalt, 1 = brennt */ | 'firebowl'
   /** Vereiste Tür: state 0 = zugefroren, 1 = aufgetaut, 2 = leer; data.door = Ort, data.exit = Rückweg von innen */ | 'ice_door'
   /** Jagdbrett im Hof · Spur eines Hauptmanns: data.captain, data.k (0, 1), state 2 = gelesen · sein Lager: data.captain, state 2 = verlassen · Fund eines Auftrags: data.rule, data.k */ | 'hunt_board' | 'hunt_track' | 'hunt_camp' | 'hunt_find'
+  /** Die Kette hinauf. Haltering: state 1 = die Kette zieht gleich an · Bolzen: state 0 = fest, 2 = gelöst; data.fixing = ein Flickgeselle dreht ihn fest */ | 'hold_ring' | 'chain_bolt'
   /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event'
   /** Ziel eines Auftrags. `data`: { look: PropKind, lit?: leuchtet nach der Benutzung, npc?: Figur darin oder statt der Requisite, open?: Requisite weicht nach der Benutzung } */ | 'quest';
 
@@ -213,7 +214,7 @@ export interface LevelMap {
 }
 
 /** Genügt, um die Karte auf jedem Gerät identisch zu erzeugen. Wird statt der Karte übertragen. */
-export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat. Nur Bild, wie life */ dawn?: true; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec; /** nur Zuflucht und nur Bild: Zahl der abgeschlossenen Kapitel (0–5) des Betrachters. Körper und Objekte hängen nie davon ab, jedes Gerät darf seinen eigenen Stand einsetzen */ life?: number }
+export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat. Nur Bild, wie life */ dawn?: true; /** Die Kette hinauf: Kette des Tages, Startwert und Lasten folgen aus dem Datum */ climb?: { day: string }; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec; /** nur Zuflucht und nur Bild: Zahl der abgeschlossenen Kapitel (0–5) des Betrachters. Körper und Objekte hängen nie davon ab, jedes Gerät darf seinen eigenen Stand einsetzen */ life?: number }
 
 // ---------------------------------------------------------------- Aufträge
 
@@ -259,9 +260,18 @@ export interface RunState {
   /** Frostkrone: von den Helden entzündete Feuer; ist jemand ganz erfroren (Stufe 5)? */ fires?: number; frozen?: boolean;
   /** Vereiste Türen: in diesem Lauf befreite Orte, davon ohne Sturz, und wie oft ein Wärter in seine eigene Regel geriet */ doors?: DoorId[]; doorsClean?: number; tricked?: number;
   /** Jagd dieses Laufs, siehe HuntState */ hunt?: HuntState; /** gelesene Spuren */ tracks?: number; /** Jagd beendet: ein Kettenglied mehr */ hunted?: boolean; /** Aufträge dieses Laufs, je Regel höchstens einer */ jobs?: JobState[];
+  /** Die Kette hinauf, siehe ClimbState */ climb?: ClimbState;
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
   /** nur auf der Karte `prolog` */ prolog?: PrologState;
   /** nur bei Aufträgen */ quest?: QuestState;
+}
+/** Wie schwer sich die Gruppe den Aufstieg gemacht hat (data/chain) */
+export type BurdenId = 'taut' | 'crowd' | 'chiefs' | 'thirst' | 'heavy' | 'sharp';
+export interface ClimbState {
+  /** gelöste Glieder */ height: number; /** Kette des Tages, `2026-12-24` in Weltzeit */ day?: string; burdens: BurdenId[];
+  /** steht die Gruppe am Rastplatz? */ rest: boolean;
+  /** Die Kette zieht an: Richtung des Zugs und Weltzeit des Rucks; fehlt, solange sie ruht */ pull?: { dir: number; at: number };
+  /** besiegte Schmiede in diesem Aufstieg */ smiths: number;
 }
 /** Stand der Jagd: Spuren lesen, Lager stürmen, dem Fliehenden folgen, fertig. `goal` = nächster Ort dafür, null = keiner */
 export interface HuntState { id: CaptainId; step: 'tracks' | 'camp' | 'chase' | 'done'; /** gelesene Spuren */ read: number; goal: { x: number; z: number } | null }

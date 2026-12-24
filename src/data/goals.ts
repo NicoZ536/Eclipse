@@ -1,10 +1,10 @@
 /** Ziele und Erfolge. Fortschritt wird aus dem Spielstand berechnet, Belohnungen verbucht meta/goals. */
 import { pace } from './pace';
 import type { BossId, ResourceId } from '../contracts/ids';
-import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, STORY_BOSSES } from '../contracts/ids';
+import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, SMITH_IDS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import { JOBS, jobFlag } from './hunts/jobs';
-import { DOOR, DOORS_READY, FROST, FROST_READY, HUNT, HUNTS_READY } from './stages';
+import { CHAIN, CHAIN_READY, DOOR, DOORS_READY, FROST, FROST_READY, HUNT, HUNTS_READY } from './stages';
 import { housemates } from '../meta/common';
 export type GoalCategory = 'journey' | 'combat' | 'collection' | 'hub';
 export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reise', combat: 'Kampf', collection: 'Sammlung', hub: 'Zuflucht' };
@@ -73,6 +73,7 @@ function frostGoals() { return [
   g('g_frostevents', 'collection', 'eye', 'Gäste im Winter', 'Erlebe alle fünf Ereignisse der Frostkrone.', 5, FROST.goals.events, (p) => ['table', 'prisoner', 'lanterns', 'hound', 'coat'].filter((k) => p.story.flags[`event_frost_${k}`]).length),
   g('g_lantern', 'hub', 'sp_lantern', 'Ein Feuer zum Mitnehmen', 'Lerne im Archiv, Linns Laterne zu benutzen.', 1, FROST.goals.lantern, (p) => best(p, (c) => (c.unlockedAbilities.includes('sp_lantern') ? 1 : 0))),
   ...(HUNTS_READY ? huntGoals() : []),
+  ...(CHAIN_READY ? chainGoals() : []),
 ]; }
 /** Jagdbrett */
 const flags = (p: ProfileSave, pre: string) => Object.keys(p.story.flags).filter((f) => f.startsWith(pre)).length;
@@ -85,6 +86,17 @@ function huntGoals() { return [
   g('g_job', 'hub', 'scroll', 'Gern geschehen', 'Erfülle fünf verschiedene Aufträge vom Jagdbrett.', 5, HUNT.goals.jobs, (p) => JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).length),
   g('g_jobs', 'hub', 'scroll', 'Auf euch ist Verlass', 'Erfülle fünfzehn verschiedene Aufträge vom Jagdbrett.', 15, HUNT.goals.jobsMany, (p) => JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).length),
   g('g_rules', 'hub', 'scroll', 'Alles schon gemacht', 'Erfülle Aufträge mit allen acht verschiedenen Regeln.', 8, HUNT.goals.rules, (p) => new Set(JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).map((d) => d.rule)).size),
+]; }
+/** Die Kette hinauf */
+function chainGoals() { const high = (p: ProfileSave) => p.story.climb?.best ?? 0; return [
+  g('g_chain', 'journey', 'mark', 'Der erste Rastplatz', 'Löse in einem Aufstieg fünf Glieder der Kette.', 5, CHAIN.goals.first, high),
+  g('g_chain_ten', 'journey', 'mark', 'Über den Wolken', 'Löse in einem Aufstieg zehn Glieder der Kette.', 10, CHAIN.goals.ten, high),
+  g('g_chain_twenty', 'journey', 'mark', 'Da oben wird es kalt', 'Löse in einem Aufstieg zwanzig Glieder der Kette.', 20, CHAIN.goals.twenty, high),
+  g('g_chain_thirty', 'journey', 'mark', 'Fast am Himmel', 'Löse in einem Aufstieg dreißig Glieder der Kette.', 30, CHAIN.goals.thirty, high),
+  g('g_smiths', 'combat', 'boss', 'Familie ist Familie', 'Besiege Frauke und Arnulf, die beiden Schmiede der Kette.', 2, CHAIN.goals.smiths, (p) => SMITH_IDS.filter((b) => p.story.flags[`boss_${b}`]).length),
+  g('g_chain_days', 'collection', 'clock', 'Jeden Tag ein Stück', 'Löse an sieben verschiedenen Tagen fünf Glieder der Kette des Tages. Es müssen keine Tage hintereinander sein.', 7, CHAIN.goals.days, (p) => n(p, 'chain_days')),
+  g('g_burdens', 'combat', 'shield', 'Schwer beladen', 'Kehre mit drei Lasten zugleich von der Kette heim.', 3, CHAIN.goals.burdens, (p) => p.story.climb?.load ?? 0),
+  g('g_links', 'collection', 'mark', 'Glied für Glied', 'Löse insgesamt 150 Glieder der Kette.', 150, CHAIN.goals.links, (p) => n(p, 'links')),
 ]; }
 /** Vereiste Türen */
 function doorGoals() { return [

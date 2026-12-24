@@ -5,13 +5,13 @@ Schalter: `ON.chain` in `src/data/stages.ts`, bis zur Abnahme aus. Alles gilt al
 
 ## Die Geschichte in fünf Sätzen
 1. Die Kette ist gerissen, aber jede Nacht wächst sie ein Stück nach, weil ihr oberes Ende noch am Himmel hängt.
-2. Oben arbeiten zwei Schmiede: Arnulf, der Bruder von Brannocs Urgroßvater, und seine Tochter Wiebke.
+2. Oben arbeiten zwei Schmiede: Arnulf, der Bruder von Brannocs Urgroßvater, und seine Tochter Frauke.
 3. Karhaz hat ihnen erzählt, dass die Sonne auf das Land fällt, wenn die Kette reißt. Darum flicken sie seit hundert Jahren, und sie halten euch für Leute, die alle umbringen wollen.
 4. Brannocs Urgroßvater hat damals aufgehört („So etwas schmiede ich nie wieder“), die beiden sind geblieben.
 5. Habt ihr beide besiegt, schickt Brannoc ihnen das Zeichen der Familie; sie glauben euch, dass die Sonne von allein oben bleibt, und die Kette wächst danach nur noch schwach nach.
 
 **Warum es danach weitergeht:** Der Haken hält, also wächst jede Nacht etwas nach. Wer hinaufsteigt, löst Glieder, damit der nächste Tag lang wird.
-Arnulf und Wiebke stehen auch später noch an ihren Ambossen: Nachts zwingt die Kette sie zur Arbeit, tagsüber sind sie frei. Das sagen sie selbst.
+Arnulf und Frauke stehen auch später noch an ihren Ambossen: Nachts zwingt die Kette sie zur Arbeit, tagsüber sind sie frei. Das sagen sie selbst.
 
 ## Ablauf für den Spieler
 1. **Freischaltung:** Sieg über das Herz der Eclipse (`REGION_GATE`). Reesa erzählt, dass es abends wieder dunkel wird, und Brannoc, wer oben sitzt.
@@ -58,13 +58,13 @@ Lohn einmal je Tag für 5 und 10 Glieder. Wer einen Tag auslässt, verliert nich
 |---|---|---|---|
 | `link_crawler` | Kettenwurm | skirmisher | lose Glieder, die sich zusammengezogen haben; rollt sich ein und schnellt in gerader Bahn vor, danach liegt er kurz offen |
 | `link_mender` | Flickgeselle | support | dreht gelöste Bolzen fest, schweißt anderen einen Schild an, wirft glühende Nieten |
-| `chain_daughter` | Wiebke | Boss, Amboss A | schnell: Hammerwürfe, glühende Kettenbahnen, zieht die Kette an und nutzt den Rutsch |
+| `chain_daughter` | Frauke | Boss, Amboss A | schnell: Hammerwürfe, glühende Kettenbahnen, zieht die Kette an und nutzt den Rutsch |
 | `chain_father` | Arnulf | Boss, Amboss B | schwer: Ringschläge mit Lücke, Kettenkreis, reißt die Kette an sich |
 Dazu Karhaz’ Soldaten und die Verlorenen der Zitadelle. Ab 20 Gliedern arbeiten Vater und Tochter an jedem Amboss zusammen (der andere mit halbem Leben).
 **Regelprobe:** Zieht ein Schmied die Kette an und alle Helden im Raum halten sich fest, reißt es ihn um: 4 s lang 30 % mehr Schaden.
 
 ## Steigerung
-Gebietslevel 28 mit Kapiteln, 23 ohne. Je zwei Glieder steigt das Level der Gegner um eins. Beute steigt mit dem Level mit. Am Rastplatz liegt eine Truhe, ab 10 Gliedern Stufe 3, ab 20 Stufe 4.
+Gebietslevel 28 mit Kapiteln, 23 ohne. Je zwei Glieder steigt das Level der Gegner um eins, höchstens um acht; daran hängt auch die Beute. Ab dem zwölften Glied haben Gegner je Glied 7 % mehr Leben und verursachen 4,5 % mehr Schaden. Am Rastplatz liegt eine Truhe, ab 10 Gliedern Stufe 3, ab 20 Stufe 4.
 
 ## Bestenliste
 Zuerst der eigene Stand: beste Höhe und beste Höhe des Tages, gespeichert je Welt. Die Liste über den Server ist ein eigener Schritt, siehe `befunde/etappe5.md`.

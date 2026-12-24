@@ -8,6 +8,7 @@ import { holdOutside } from './tactics';
 import './companions';
 import './frost';
 import './soldiers';
+import './chain';
 import './summons';
 import './bosses';
 import './midbosses';

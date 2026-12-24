@@ -2,6 +2,7 @@
 import { doneFlag } from '../chapters/flags';
 import { BOSS_FLAG as B, talk, type TalkDef, type TalkLine } from './types';
 import { FROST_VISION } from './frost';
+import { CHAIN_VISION } from './chain';
 export const VISION_TITLE = 'Am Feuer';
 export const VISIONS: TalkDef[] = [
   talk('vision_rescue', { title: 'Der Überfall' }, {
@@ -41,6 +42,7 @@ export const VISIONS: TalkDef[] = [
     all: { text: 'Brannoc tanzt. Ysolde schreibt alles mit. Maera ist am Tisch eingeschlafen. Und Reesa schaut immer wieder nach Osten, ob die Sonne morgen auch wirklich wiederkommt.', options: [['Aufstehen.']] },
   }),
   FROST_VISION,
+  CHAIN_VISION,
 ];
 /** Ruheszenen, wenn das Feuer nichts Neues zeigt */
 export const REST: TalkLine[] = [

@@ -1,6 +1,6 @@
 /** Türen offen, Jagdbrett noch nicht freigeschaltet: Von der Jagd ist nirgends etwas zu sehen. */
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), HUNTS_READY: false }));
+vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), HUNTS_READY: false, CHAIN_READY: false }));
 import '../src/sim/content';
 import { CAPTAINS, boardOpen } from '../src/data/hunts/captains';
 import { GOALS } from '../src/data/goals';

@@ -1,3 +1,4 @@
+import { DAILY, dayOf, daySeed } from '../../src/data/chain';
 import { randomInt, randomUUID } from 'node:crypto';
 import type { ClassId, CompanionId, DifficultyId, EquipSlot, RegionId } from '../../src/contracts/ids';
 import { LIMITS, type LeaveReason, type RoomErrorCode, type RoomPhase, type RoomServerMsg, type RoomState, type RunReceipt, type RunResult } from '../../src/contracts/net';
@@ -137,7 +138,7 @@ export class Room {
     const late = this.env.now() - this.worldAt < GATHER && this.online.find((s) => s.link && !s.link.entered); if (late) return { code: 'not_ready', message: `${late.hero.setup.name} ist noch nicht am Feuer.` };
     const full = this.online.find((s) => s.link && s.hero.gear.all.length - s.hero.gear.worn.length >= BAG_FULL); if (full) return { code: 'not_ready', message: `${full.hero.setup.name} muss erst Platz im Gepäck schaffen.` };
     const open = difficulty === 'wanderer' ? seat.hero.base.quests?.[region] ?? [] : []; // es zählt das Kapitel der Leitung
-    this.touch(); this.aimAt(seat, region); void this.toRun(region, difficulty, open.find((q) => q.id === quest) ?? open[0]); return null;
+    this.touch(); this.aimAt(seat, region); void this.toRun(region, difficulty, open.find((q) => q.id === quest) ?? open[0], region === 'skychain' && quest === DAILY ? dayOf(Date.now()) : undefined); return null;
   }
   /** Gewähltes Ziel der Leitung, solange die Zuflucht steht */ private aim: RegionId | null = null;
   aimAt(seat: Seat, region: RegionId) { if (seat.slot !== this.leader || this.phase !== 'hub' || this.aim === region || !seat.hero.base.regions.includes(region)) return; this.aim = region; for (const s of this.seats) if (s !== seat && s.link) s.conn?.send({ t: 'aim', region }); }
@@ -195,9 +196,10 @@ export class Room {
     for (const [s, p] of at) if (s.link) { const a = s.link.player, f = w.world.freeSpot(p.x, p.z, a.radius); a.x = a.px = f.x; a.z = a.pz = f.z; a.facing = a.pf = p.facing; }
     for (const s of this.seats) if (s.link && s.conn) this.show(s);
   }
-  private toRun(region: RegionId, difficulty: DifficultyId, quest?: QuestSpec) { this.starting++; return this.safely('Aufbruch', this.beginRun(region, difficulty, quest).finally(() => { this.starting--; })); }
-  private async beginRun(region: RegionId, difficulty: DifficultyId, quest?: QuestSpec) {
-    const id = randomUUID(), spec = this.spec(region, randomInt(2 ** 31 - 1), difficulty, quest); let who: Seat[] = [], off = false; const undo = () => void Promise.allSettled(who.map((s) => this.env.backend.cancelRun(id, s.account.id)));
+  /** `day`: Kette des Tages. Tag, Startwert und Lasten bestimmt der Server, nie der Browser. */
+  private toRun(region: RegionId, difficulty: DifficultyId, quest?: QuestSpec, day?: string) { this.starting++; return this.safely('Aufbruch', this.beginRun(region, day ? 'wanderer' : difficulty, quest, day).finally(() => { this.starting--; })); }
+  private async beginRun(region: RegionId, difficulty: DifficultyId, quest?: QuestSpec, day?: string) {
+    const id = randomUUID(), spec: MapSpec = { ...this.spec(region, day ? daySeed(day) : randomInt(2 ** 31 - 1), difficulty, quest), ...(day ? { climb: { day } } : {}) }; let who: Seat[] = [], off = false; const undo = () => void Promise.allSettled(who.map((s) => this.env.backend.cancelRun(id, s.account.id)));
     // Kündigt sich inzwischen die Erneuerung an, unterbleibt der Aufbruch; ist der Eintrag schon angelegt, wartet sie auf ihn.
     const w = await this.make(spec, async () => { if ((off = this.env.draining)) return; who = this.seats.filter((s) => s.link); await this.env.backend.openRun({ runId: id, region, difficulty, seed: spec.seed, startedAt: Date.now(), players: who.map((s) => ({ accountId: s.account.id, characterId: s.hero.characterId })) }); });
     if (off) this.notice('Der Server startet gleich neu. Neue Expeditionen sind erst danach möglich.'); if (!w || off) { this.admitAll(); return undo(); }

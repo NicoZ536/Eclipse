@@ -69,7 +69,7 @@ export const plainError = (t: string | null) => (t && TECHNICAL.test(t) ? 'Keine
 export const plainNote = (t: string | null | undefined) => (t && TECHNICAL.test(t) ? 'Gerade keine Verbindung zu den anderen. Das Spiel versucht es von selbst weiter.' : t ?? null);
 
 /** „Die anderen sind …“: Ortsnamen gebeugt (Namen in src/data/regions.ts) */
-export const WHERE: Record<RegionId, string> = { hub: 'in der Zuflucht', woods: 'in den Verlorenen Wäldern', valtheris: 'in den Ruinen von Valtheris', sanctum: 'im Versunkenen Heiligtum', ashlands: 'in den Aschelanden', citadel: 'in der Zitadelle der Eclipse', frostcrown: 'in der Frostkrone' };
+export const WHERE: Record<RegionId, string> = { hub: 'in der Zuflucht', woods: 'in den Verlorenen Wäldern', valtheris: 'in den Ruinen von Valtheris', sanctum: 'im Versunkenen Heiligtum', ashlands: 'in den Aschelanden', citadel: 'in der Zitadelle der Eclipse', frostcrown: 'in der Frostkrone', skychain: 'auf der Kette der Sonne' };
 
 /** Zeilen unter dem Raum: wer fehlt und wie es weitergeht. */
 export function roomHints(l: Room): string[] {

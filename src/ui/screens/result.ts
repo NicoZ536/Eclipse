@@ -19,6 +19,7 @@ import { itemTip } from '../panels/itemview';
 import { KEEP, markTip, saveCopy, storageOf, tipSeen } from '../panels/settings/keep';
 import { ALLY_COLORS, names } from '../core/party';
 import { leaderName, roomCrew, worldNames } from '../core/room';
+import { ascentLine } from '../panels/chapters/ascent';
 import { chapterCard, questHeading, questTitle } from '../panels/chapters/run';
 import { leaveText } from '../panels/pause';
 import { eclipseEmblem } from './title';
@@ -79,7 +80,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
   const find = (it: ItemInstance) => { const cell = h('button.cell', { type: 'button', style: `--r:${RARITY_COLOR[it.rarity]}`, 'aria-label': `${it.name}, ${RARITY_NAME[it.rarity]}` }, icon(itemIcon(it)), rarityMark(it.rarity)); attachTip(ui, cell, () => itemTip(ui, it)); return later(cell); };
   /** Wer dabei war: aus der Abrechnung mit Taten, dort steht auch der eigene Schaden. */ const deeds = deedsOf(r.party);
   const pile = (list: ItemInstance[], cls = '') => h('div.slot-grid', { class: cls }, list.map(find)), names_ = (l: ItemInstance[] | undefined) => someOf((l ?? []).map((i) => i.name), 3), worn = r.itemsWorn ?? [], found = r.itemsKept.length + worn.length;
-  const facts = h('div.result-facts', fact('Zeit', r.time, clock), fact('Besiegt', r.kills), deeds.length ? null : fact('Schaden', r.damage), r.secrets ? fact('Geheimnisse', r.secrets) : null, fact('Erfahrung', r.xpGained, (v) => '+' + num(v)));
+  const facts = h('div.result-facts', r.climb ? fact(r.climb.height === 1 ? 'Glied' : 'Glieder', r.climb.height) : null, fact('Zeit', r.time, clock), fact('Besiegt', r.kills), deeds.length ? null : fact('Schaden', r.damage), r.secrets ? fact('Geheimnisse', r.secrets) : null, fact('Erfahrung', r.xpGained, (v) => '+' + num(v)));
   const rises = r.levelsGained > 1 ? `${r.levelsGained} Aufstiege` : 'Ein Aufstieg';
   const level = c ? later(h('div.result-level', { class: r.levelsGained ? 'up' : '' }, h('b', r.levelsGained > 1 ? `Level ${c.level} erreicht, ${rises}` : r.levelsGained ? `Level ${c.level} erreicht` : `Level ${c.level}`), c.level < MAX_LEVEL ? [bar(c.xp / xpForLevel(c.level)), h('small', `noch ${num(xpForLevel(c.level) - c.xp)} Erfahrung`)] : null))
     : r.levelsGained ? later(h('div.result-level.up', h('b', rises))) : null;
@@ -99,7 +100,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
         r.itemsLost ? later(h('p.bad', r.itemsGone?.length ? `Verloren: ${names_(r.itemsGone)}.` : `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} unterwegs zurück.`)) : null,
         r.autoSalvaged ? later(h('p.dim', `Gepäck übervoll, zerlegt: ${r.salvagedItems?.length ? names_(r.salvagedItems) : `${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund' : 'Funde'}`}.${r.salvageGain ? ` Dafür erhältst du ${costText(r.salvageGain)}.` : ''}`)) : null)),
     next.length ? h('section.result-news', h('h3', 'Als Nächstes'), h('ul', next.map((s) => later(h('li', engraved(s.icon), h('div', h('b', s.title), h('small', s.text))))))) : null);
-  return { head: headOf(r.quest ? questHeading(r.quest, ending) : HEADING[ending], r.regionId, r.quest ? questTitle(r.quest.id) : r.difficulty, crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'cut' ? h('p.result-word', 'Du behältst alles, was du gefunden hast.') : null), body, look: ending, stages, risky };
+  return { head: headOf(r.quest ? questHeading(r.quest, ending) : HEADING[ending], r.regionId, r.quest ? questTitle(r.quest.id) : r.climb?.day ? 'Kette des Tages' : r.difficulty, r.climb ? h('p.result-word', ascentLine(r.climb)) : null, crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'cut' ? h('p.result-word', 'Du behältst alles, was du gefunden hast.') : null), body, look: ending, stages, risky };
 }
 
 /**

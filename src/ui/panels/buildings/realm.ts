@@ -1,6 +1,6 @@
 /** Reisekarte: Meer, Land, Gebiete und Wege. Zwei Anordnungen (quer/hoch), Gebiete als gesetzte Vignetten auf eigenem Boden. */
 import type { RegionId } from '../../../contracts/ids';
-import { FROST_READY } from '../../../data/stages';
+import { CHAIN_READY, FROST_READY } from '../../../data/stages';
 import { crossings, hill, INK, noise, oval, pathOf, pine, Plate, ripples, smooth, type Pt } from './engrave';
 import { vignette } from './vignettes';
 
@@ -44,16 +44,19 @@ function annex(l: Core, r: RegionId, n: Annex): Core {
     lands: { ...each<[number, number, number, number], [number, number, number, number]>(l.lands, ([x, y, a, b]) => [x + dx, y + dy, a, b]), [r]: n.land }, hills: [...l.hills.map(tri), ...n.hills], trees: [...l.trees.map(tri), ...n.trees], compass: n.compass ?? pt(l.compass), ship: pt(l.ship), river: l.river.map(pt), isles: [...l.isles.map(tri), ...(n.isles ?? [])], sun: tri(l.sun) };
 }
 /** Frostkrone im Norden. Weitere Nebengebiete: annex(…) außen herum legen */
-export const WIDE = annex(WIDE_CORE, 'frostcrown', { on: FROST_READY, dy: 134, dh: 134, after: 7, until: 10, cape: [[584, 150], [600, 70], [690, 30], [800, 34], [882, 84], [930, 150]], at: { x: 736, y: 152, k: 0.8 }, via: [[934, 262], [900, 166]], land: [738, 124, 124, 84], hills: [[628, 134, 30], [650, 144, 38]], trees: [[846, 112, 20], [862, 122, 24], [600, 206, 20]] }) as RealmLayout;
-export const TALL = annex(TALL_CORE, 'frostcrown', { on: FROST_READY, dy: 130, dh: 130, after: 9, until: 11, cape: [[212, 200], [206, 96], [270, 40], [380, 28], [470, 60], [540, 132]], at: { x: 338, y: 160, k: 0.84 }, via: [[540, 300], [506, 196]], land: [340, 130, 122, 88], hills: [[236, 176, 26], [254, 186, 32]], trees: [[452, 122, 20], [466, 132, 24]] }) as RealmLayout;
+const WIDE_FROST = annex(WIDE_CORE, 'frostcrown', { on: FROST_READY, dy: 134, dh: 134, after: 7, until: 10, cape: [[584, 150], [600, 70], [690, 30], [800, 34], [882, 84], [930, 150]], at: { x: 736, y: 152, k: 0.8 }, via: [[934, 262], [900, 166]], land: [738, 124, 124, 84], hills: [[628, 134, 30], [650, 144, 38]], trees: [[846, 112, 20], [862, 122, 24], [600, 206, 20]] });
+const TALL_FROST = annex(TALL_CORE, 'frostcrown', { on: FROST_READY, dy: 130, dh: 130, after: 9, until: 11, cape: [[212, 200], [206, 96], [270, 40], [380, 28], [470, 60], [540, 132]], at: { x: 338, y: 160, k: 0.84 }, via: [[540, 300], [506, 196]], land: [340, 130, 122, 88], hills: [[236, 176, 26], [254, 186, 32]], trees: [[452, 122, 20], [466, 132, 24]] });
+/** Die Kette hinauf: quer im Osten neben der Zitadelle, hochkant ganz oben */
+export const WIDE = annex(WIDE_FROST, 'skychain', { on: CHAIN_READY, dw: 150, after: 14, until: 15, cape: [[1002, 196], [1086, 200], [1126, 274], [1108, 372], [1034, 404]], at: { x: 1040, y: 356, k: 0.82 }, via: [[938, 372]], land: [1040, 322, 92, 92], hills: [[1078, 392, 22]], trees: [] }) as RealmLayout;
+export const TALL = annex(TALL_FROST, 'skychain', { on: CHAIN_READY, dy: 130, dh: 130, after: 14, until: 16, cape: [[424, 190], [418, 88], [470, 30], [556, 36], [588, 130], [580, 260]], at: { x: 500, y: 172, k: 0.78 }, via: [[566, 400], [574, 260]], land: [502, 142, 88, 92], hills: [], trees: [] }) as RealmLayout;
 /** gealtertes Land im nächtlichen Meer; die Fläche hinter der Karte nimmt dieselbe Farbe an (`.rm-view`) */
 export const LAND = '#c4b48b', SEA = '#2b4050';
 const SHOAL = ['#33505e', '#40636e', '#557d82'], PALE = '#d9caa0', GOLD = '#f0bd5a';
 /** Boden der Gebiete, außen und innen */
-const SOIL: Partial<Record<RegionId, [string, string]>> = { woods: ['#aeab76', '#929a68'], valtheris: ['#bba99a', '#ab99a0'], sanctum: ['#a3b297', '#7fa8a0'], ashlands: ['#b99470', '#a57760'], citadel: ['#aa99a0', '#9584a6'], frostcrown: ['#b4bcc0', '#ccd5da'] };
+const SOIL: Partial<Record<RegionId, [string, string]>> = { woods: ['#aeab76', '#929a68'], valtheris: ['#bba99a', '#ab99a0'], sanctum: ['#a3b297', '#7fa8a0'], ashlands: ['#b99470', '#a57760'], citadel: ['#aa99a0', '#9584a6'], frostcrown: ['#b4bcc0', '#ccd5da'], skychain: ['#a4a6b8', '#b9bac8'] };
 export const ROUTE: RegionId[] = ['hub', 'woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 /** Nebengebiete: Der Weg dorthin zweigt vom genannten Ort ab */
-export const BRANCH: Partial<Record<RegionId, RegionId>> = FROST_READY ? { frostcrown: 'citadel' } : {};
+export const BRANCH: Partial<Record<RegionId, RegionId>> = { ...(FROST_READY ? { frostcrown: 'citadel' as const } : {}), ...(CHAIN_READY ? { skychain: 'citadel' as const } : {}) };
 /** alles, was auf der Karte steht; Nebengebiete zuletzt */
 export const PLACES: RegionId[] = [...ROUTE, ...(Object.keys(BRANCH) as RegionId[])];
 /** Ort davor */
@@ -105,6 +108,7 @@ function litter(pl: Plate, r: RegionId, [x, y, rx, ry]: [number, number, number,
     else if (r === 'sanctum') pl.line(smooth([p(-13, 0), p(-7, -3), p(-1, 0), p(5, -3), p(12, 0)]), 1.3, '#2f666b').line(smooth([p(-7, 5), p(-2, 3), p(4, 5)]), 1, '#2f666b');
     else if (r === 'ashlands') { if (i % 2) pl.line([p(-12, 1), p(-4, -3), p(1, 2), p(9, -2)], 3).line([p(-12, 1), p(-4, -3), p(1, 2), p(9, -2)], 1.4, '#e8691c'); else pl.shape([p(-5, 4), p(-2, -9), p(1, -3), p(4, -12), p(6, 4)], '#5f575c', 1); }
     else if (r === 'frostcrown') { if (i % 3) pl.shape([p(-4, 4), p(-3, -7), p(0, -13), p(3, -5), p(4, 4)], '#dce8ee', 1).line([p(0, -13), p(1, 3)], 0.6); else pine(pl, px, py + 6, 16 + s * 7, '#8f9ca0', i + 3); }
+    else if (r === 'skychain') { if (i % 2) pl.line(oval(px, py, 5 * s, 3.4 * s), 2.2).line(oval(px, py, 5 * s, 3.4 * s), 0.9, '#c49a4c'); else pl.line(smooth([p(-10, 2), p(-3, -3), p(4, 1), p(11, -2)]), 1.6, '#e4e2d8'); }
     else pl.shape([p(-3, 4), p(-4, -6), p(0, -14), p(3, -5), p(3, 4)], '#b9a4d6', 1).line([p(0, -14), p(0, 3)], 0.8);
   }
 }

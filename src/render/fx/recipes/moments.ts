@@ -3,6 +3,7 @@ import type { Element } from '../../../contracts/ids';
 import type { Actor, SimEvent } from '../../../contracts/sim';
 import { Boons, Enemies } from '../../../sim/registry';
 import { RARITY_COLOR } from '../../../contracts/ids';
+import { smithPhase } from './chain';
 import { bossDown, bossIntro, bossPhase, bossStagger } from './bossesA';
 import { ELEM, MATTER, TINT } from '../palette';
 import { SPR } from '../types';
@@ -71,7 +72,7 @@ export function onSpawn(st: Stage, a: Actor, look: Ev<'spawn'>['look']) {
 
 export function onBossIntro(st: Stage, a: Actor) { if (bossIntro(st, a)) return; eclipse(st, a.x, a.z, 11, 1.1); st.later(0.5, () => { const b = st.actor(a.id) ?? a; shout(st, b); }); }
 function shout(st: Stage, a: Actor) { const k = st.k; k.decal({ sprite: SPR.ring, x: a.x, z: a.z, r: 9, color: '#ffc27a', life: 0.6, hdr: 1.5, from: 0.2 }); dust(k, a.x, a.z, 3, 18, 1.2); k.emit({ sprite: SPR.ash, n: 24, x: a.x, y: 1, z: a.z, r: 2, rim: true, speed: [4, 9], up: [0.5, 2.5], drag: 2, life: [0.5, 0.8], size: [0.5, 0.9], color: '#2a0d4c', color2: TINT.ink }); k.ctx.shake(a.x, a.z, 0.5); }
-export function onBossPhase(st: Stage, a: Actor, phase: number) { if (bossPhase(st, a, phase)) return; eclipse(st, a.x, a.z, 12 + phase, 1 + phase * 0.12); const k = st.k, n = 6 + phase * 2; for (let i = 0; i < n; i++) { const an = (i / n) * TAU + 0.3, q = rnd(4, 8), x = a.x + Math.sin(an) * q, z = a.z + Math.cos(an) * q; st.later(0.15 + i * 0.05, () => { k.decal({ sprite: SPR.cracks, x, z, r: rnd(1.2, 2), color: TINT.eclipse, life: 1.6, alpha: 0.85, hdr: 1.8, from: 1 }); k.rise({ shape: 'spike', n: 4, x, z, r: 0.7, lean: [0.1, 0.5], time: 0.08, life: [0.8, 1.2], size: [0.8, 1.7], width: 0.2, color: i % 2 ? '#c98a5a' : '#7a4ab8', lo: '#1c0c30' }); chips(k, x, z, 1, 5, 6); }); } }
+export function onBossPhase(st: Stage, a: Actor, phase: number) { if (bossPhase(st, a, phase) || smithPhase(st, a)) return; eclipse(st, a.x, a.z, 12 + phase, 1 + phase * 0.12); const k = st.k, n = 6 + phase * 2; for (let i = 0; i < n; i++) { const an = (i / n) * TAU + 0.3, q = rnd(4, 8), x = a.x + Math.sin(an) * q, z = a.z + Math.cos(an) * q; st.later(0.15 + i * 0.05, () => { k.decal({ sprite: SPR.cracks, x, z, r: rnd(1.2, 2), color: TINT.eclipse, life: 1.6, alpha: 0.85, hdr: 1.8, from: 1 }); k.rise({ shape: 'spike', n: 4, x, z, r: 0.7, lean: [0.1, 0.5], time: 0.08, life: [0.8, 1.2], size: [0.8, 1.7], width: 0.2, color: i % 2 ? '#c98a5a' : '#7a4ab8', lo: '#1c0c30' }); chips(k, x, z, 1, 5, 6); }); } }
 /** Bosstod: Licht bricht heraus, schwarze Sonne zerspringt */
 export function onBossDown(st: Stage, x: number, z: number, s: number, def = '') {
   if (bossDown(st, def, x, z, s)) return;
