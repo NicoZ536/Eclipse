@@ -1,6 +1,6 @@
 # Kapitel Das Land im Morgen (Etappe 8)
 
-Stand: im Bau auf `claude/eclipse-r-kapitel23`. Form, Dateien und Regeln: `kapitel-frostkrone.md`, Teil 1. Es ist das letzte Kapitel und der Schluss des Spiels.
+Stand: gebaut, gemessen und geprüft auf `claude/eclipse-r-kapitel23`, nur mit Etappe 8 sichtbar. Form, Dateien und Regeln: `kapitel-frostkrone.md`, Teil 1. Es ist das letzte Kapitel und der Schluss des Spiels.
 
 ## Die Geschichte in fünf Sätzen
 1. Seit die Sonne wieder scheint, wandern jede Nacht Verlorene nach Osten, denn im ersten Licht des Tages erinnern sie sich, wer sie waren, und finden Ruhe.
@@ -30,7 +30,7 @@ Stand: im Bau auf `claude/eclipse-r-kapitel23`. Form, Dateien und Regeln: `kapit
 | Wer läutet da die ganze Nacht? | Brannoc | Siegel brechen | – |
 | Die Namen auf den Steinen | Ysolde | Spurensuche | Ysoldes dritter Band |
 | Wunsch: Maera schläft aus | Maera | Geleit | Maeras Wunsch |
-| Rückweg Aschelande: Das Glas für Linns Zimmer | Brannoc | Bergung | Nesrins Spiegel, der drei Tage zu spät kam |
+| Rückweg Aschelande: Das Glas für Linns Zimmer | Brannoc | Bergung | der Spiegel für Linns Zimmer, der drei Tage zu spät kam |
 | Rückweg Wälder: Rosen für den Garten | Talla | Spurensuche | – |
 
 ## Die neue Auftragsart: Morgenzug (`dawn`)
@@ -43,5 +43,53 @@ Stand: im Bau auf `claude/eclipse-r-kapitel23`. Form, Dateien und Regeln: `kapit
 - **Umzug:** Ort des Trägers, wer schon mitgeht und ob das Tuch über der Laterne hängt, gehen mit, wenn jemand dazukommt.
 
 ## Der Schluss
-- **Film `m_close`** nach dem ersten Sieg über Albrecht, ohne neue Sprachaufnahme: erst der Garten mit Linns Laterne, dann der Hügel mit Reesa und allen anderen, dann der Sonnenaufgang.
-- **Danach im Hof** hat jeder ein Abschlussgespräch, das seinen Faden zu Ende bringt.
+- **Nach Albrecht** führt Reesas Bitte ans Feuer. Das Bild „Reesas Sonnenaufgang“ geht mit euch bis auf den Hügel und endet, wo der Film beginnt.
+- **Film `m_close`**, rund 85 Sekunden, nur Untertitel, keine neue Sprachaufnahme: der Garten mit Linns Laterne und Albrecht zwischen Halvar und Edda, dann der Hügel mit allen aus der Zuflucht (je ein Satz: Brannoc, Corvin, Ysolde und die anderen), dann Reesa und der ganze Sonnenaufgang. Er zeigt die eigene Figur und die ganze Gruppe.
+- **Danach** folgt am Feuer Linns Bild als letztes.
+- **Im Hof** hat jeder ein Abschlussgespräch, das seinen Faden beendet: Reesa, Brannoc, Ysolde, Maera, Corvin, Talla, dazu die Gäste Jorid, Tarik, Swantje, Onno und Wendel.
+
+## Gemessen
+Je ein Held jeder Klasse, der alle Kapitel und Etappen davor gespielt hat, mit dem Laufbot (`e2e/etappenkurve.mjs`). „Dauer“ wie bisher: Botminuten mal 1,5 und 4 Minuten Zuflucht je Lauf.
+
+| | Land im Morgen | zum Vergleich: Frostkrone |
+|---|---|---|
+| Läufe ohne Niederlagen | 17 | 17 |
+| Dauer | 3,8 Stunden (3,5 bis 4,0) | 3,2 Stunden |
+| verlorenes Leben je Minute | 0,82 | 0,67 |
+| Bosskampf | 107 bis 163 s | 72 bis 115 s |
+| verloren | 4 von 71 Läufen | 3 von 139 |
+
+- **Erfahrung:** Die Helden kommen mit Level 30 an. Der Abschnitt bringt mit `xp` 0,13 rund drei Viertel eines Balkens der Nachglut. Kommt die längere Kurve aus dem Zweig von P, muss der Wert mit den anderen Gebieten angehoben werden.
+- **Zu hart beim ersten Messen:** 14 von 82 Läufen gingen verloren, vor allem die Vogelscheuche (4) und Maeras Geleit (3). Darum:
+  - Die Vogelscheuche schlägt drei Zehntel schwächer zu und hält etwas weniger aus.
+  - Schützlinge haben dort mehr Leben (`QUEST_GRIT.ward` 1,7), denn sie tragen keine Ausrüstung.
+  - In Aufträgen des Gebiets schlagen Gegner 15 % schwächer zu (`QUEST_GRIT.power` 0,85). Freie Expeditionen bleiben, wie sie waren.
+- **Tipp für die anderen Gebiete:** `ward` und `power` gibt es jetzt je Gebiet. Wo Geleit oder „Halten“ oft scheitert, reicht eine Zahl.
+
+## Geprüft
+- **Allein:** alle 37 Kombinationen aus Auftrag und Schauplatz vom Bot bis zum Sieg gespielt, 3 bis 8 Minuten je Lauf.
+- **Zusammen, über den echten Dienst mit echten Browsern:** Morgenzug (Schritt und freier Auftrag): jemand kommt mitten hinein, lädt neu und kehrt zurück; der Gastgeber geht, der andere bringt es zu Ende. Zu viert mit abgerissener Leitung: Linns Laterne. @ALBRECHT@ Aufruf: `VITE_ETAPPEN=alle node e2e/kapitel-gemeinsam.mjs --nur morning_lantern,morning_albrecht`.
+- **Schluss im Spiel:** Bild am Feuer, Film und Rückkehr in den Hof, hochkant und quer.
+- **Alte Stände:** Neu ist nur ein Eintrag in `story.chapters`. Wer Albrecht schon besiegt hat, ist mit dem Kapitel fertig, behält freie Expeditionen und hat die Belohnungen. Die `saveVersion` bleibt gleich.
+- **Ausgeschaltet:** kein Auftrag, kein Gespräch, keine Belohnung, kein Film (`tests/stages.morning.off.test.ts`).
+- **Tests neu:** `tests/stages.morningchapter.test.ts`, `tests/world.quests.dawn.test.ts`.
+- **Bilder:** alle fünf Schritte, der freie Morgenzug, der Boss und der Film, hochkant und quer (`node e2e/auftragsarten.mjs <ordner> --nur morning_lantern,…`).
+- **Bei der Bildprüfung geändert:** „Geht ins Licht“ war mehrdeutig, sobald daneben Tageslicht lag. Jetzt steht dort „Brannoc wartet: Geht zur Laterne“.
+
+![Zu viert, Morgenzug, Tuch über der Laterne, Mechthild, Albrecht, Schlussfilm; darunter hochkant](kapitel-morgenland.jpg)
+
+## Annahmen
+- **Linns Laterne:** Brannoc trägt das Original. Der Nachbau, den die Helden in den vereisten Türen benutzen, bleibt bei ihnen.
+- **Halvar und Edda** gehen mit, auch wenn jemand die Gebiete dazwischen noch nicht gespielt hat: Etappe 8 verlangt sie ohnehin.
+- **Der Boss** bringt kein eigenes Stück zum Abschnitt, sondern den Schluss.
+- **`frostcrown` bis `undercity`:** Texte gegen die Gesamtgeschichte geprüft, Befunde je Gebiet in `geschichte-gesamt.md`, Abschnitt 5.
+
+## Offen
+- Kein Mensch hat das Kapitel am Stück gespielt. Dauer und Härte sind Botwerte.
+- Beim Zusammenführen: Die Zweige der anderen Gebiete ändern dieselbe Zeile `QUEST_GRIT`. Alle Einträge behalten.
+
+## Vorschlag für die Patchnotes (erst mit Etappe 8)
+- Das Land im Morgen ist jetzt ein ganzes Kapitel: fünf Abschnitte, 16 Aufträge und am Ende Albrecht.
+- Neue Auftragsart: Geht mit Linns Laterne durch das dunkle Tal und holt Verlorene ab.
+- Für jeden Abschnitt bekommt ihr etwas, das dort hilft, von Tallas Sonnenhut bis zu Brannocs Laterne.
+- Ein neuer Schluss: Die ganze Zuflucht sieht zusammen die Sonne aufgehen.

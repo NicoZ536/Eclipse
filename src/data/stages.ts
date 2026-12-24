@@ -48,7 +48,7 @@ export const GRIT: Partial<Record<RegionId, Grit>> = {
  * Kapitel nach dem Ende (docs/befunde/kapitel-frostkrone.md): fünfzehn Läufe statt zwei. Damit Level 30 trotzdem erst in den letzten Etappen kommt, bringt jeder Auftrag nur `xp` der üblichen Erfahrung; das gilt auch für seine Rückwege in alte Gebiete.
  * `hp` ersetzt dort den Zuschlag auf das Leben, den Aufträge der Kapitel 1 bis 5 haben (pace, `foeHp`): In diesen Gebieten steckt die Zähigkeit schon in `GRIT`.
  */
-export const QUEST_GRIT: Partial<Record<RegionId, { xp: number; hp: number; /** Leben von Schützlingen: Sie tragen keine Ausrüstung, die Gegner schlagen dort aber viel härter zu */ ward?: number }>> = { frostcrown: { xp: 0.13, hp: 1.2 }, morningland: { xp: 0.13, hp: 1.1, ward: 1.7 } };
+export const QUEST_GRIT: Partial<Record<RegionId, { xp: number; hp: number; /** Leben von Schützlingen: Sie tragen keine Ausrüstung, die Gegner schlagen dort aber viel härter zu */ ward?: number; /** Schaden der Gegner in Aufträgen: Siebzehn Läufe am Stück ertragen weniger Härte als zwei */ power?: number }>> = { frostcrown: { xp: 0.13, hp: 1.2 }, morningland: { xp: 0.13, hp: 1.1, ward: 1.7, power: 0.85 } };
 /**
  * Freie Expeditionen, Türen und Jagden: so viel der üblichen Erfahrung bekommt, wer das Herz der Eclipse schon besiegt hat, in alten (`old`) und in neuen Gebieten (`fresh`).
  * Seit die Kapitel länger sind, kommt ein Held mit Level 27 statt 23 dort an; gemessen stand er sonst schon nach den Türen auf Level 30. Ohne Etappen bleibt alles beim Alten.
