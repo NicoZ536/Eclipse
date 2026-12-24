@@ -1,6 +1,6 @@
 /**
  * Anmeldung des Kartenbaus. Er wiegt mit allen Gebieten und Aufträgen über 200 kB; im Browser rechnet ihn der Helfer (app/charts.worker), der Titel lädt ihn darum nicht mit.
- * Wer Karten im selben Faden braucht (Spielserver, Helfer, Tests, Werkzeuge), bindet `./generator` ein; der Browser holt ihn nur, wenn der Helfer ausfällt (app/charts, `mapMaker`).
+ * Spielserver und Helfer binden `./generator` ein, beim Entwickeln und in Tests tut es tools/bau.ts (`makerAtHand`); die gebaute Seite holt ihn nur, wenn der Helfer ausfällt (app/charts, `mapMaker`).
  */
 import type { LevelMap, MapSpec } from '../../contracts/sim';
 
