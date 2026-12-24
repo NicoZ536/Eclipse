@@ -96,11 +96,11 @@ InteractableHandlers.add('hunt_board', { use(w, i, by) { w.emit({ type: 'panel',
 const squad = (w: World, l: SoldierId[]) => l.slice(0, Math.min(l.length, 1 + Math.max(1, w.players.length)));
 function stage(w: World, h: Hunt, roomId: number, last: boolean) {
   const old = w.mem.level as number; w.mem.level = Math.max(old, Math.round(w.players.reduce((n, p) => n + p.level, 0) / Math.max(1, w.players.length)) - HUNT.below);
-  h.fight = startFight(w, roomId, {
+  w.mem.huntSpawn = true; h.fight = startFight(w, roomId, {
     kind: 'arena', lock: true, waves: [[{ id: h.def.id }, ...squad(w, last ? h.def.hide : h.def.camp).map((id) => ({ id }))]],
     onSpawn: (w2, a) => { if (a.defId !== h.def.id) return; h.captain = a.id; const s = stateOf(w2)!; if (!last) { a.hp = Math.round(a.stats.maxHp * (1 - HUNT.insight * s.read)); a.mem.insight = s.read; } else settle(w2, h, a); },
     /* fällt er schon im Lager auf einen Schlag, ist die Jagd ebenso gewonnen */ onDone: (w2) => { if (last || stateOf(w2)!.step === 'camp') win(w2, h, roomId); },
-  }); w.mem.huntLevel = w.mem.level; w.mem.level = old;
+  }); w.mem.huntLevel = w.mem.level; w.mem.level = old; w.mem.huntSpawn = false;
 }
 /** Im Versteck ist er derselbe wie im Lager: gleiche Wunden, zweite Kampfphase, kein zweiter Auftritt. */
 function settle(w: World, h: Hunt, a: Actor) {

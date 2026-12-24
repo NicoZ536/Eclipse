@@ -34,7 +34,7 @@ addQuest('seals', {
       const k = w.players.length > 3 ? 0.85 : 1 /* zu viert drängen sich in den verschlossenen Räumen zu viele */, waves = [crew(w, r.depth, 0.9 * k), crew(w, r.depth, 0.95 * k), ...(q.done ? [crew(w, r.depth, 0.8 * k, aid(w) < 0.9 ? 1 : partyOf(w).keyElites)] : [])];
       startFight(w, r.id, { kind: 'key', lock: true, waves, onWave: () => breather(w, r), onDone: () => {
         const at = markThing(w, n) ?? r, last = q.done + 1 >= q.need; fx(w, at, 'seal_break', 'arcane', 6); w.emit({ type: 'shake', x: at.x, z: at.z, power: 0.7 }); healOrb(w, r.x, r.z, last ? 0.5 : 0.3);
-        markDone(w, n, last ? {} : { boon: 'Das Siegel bricht' }); if (last) { const e = endRoom(w); openExit(w, e.x, e.z, e.id); w.mem.chase = 2.5; }
+        markDone(w, n, last ? {} : { boon: 'Lohn des Kampfes' }); if (last) { const e = endRoom(w); openExit(w, e.x, e.z, e.id); w.mem.chase = 2.5; }
       } });
     });
     if (w.mem.chase === undefined) return; const end = endRoom(w), hero = w.players.find((p) => w.isAlive(p) && inRoom(end, p, -2));

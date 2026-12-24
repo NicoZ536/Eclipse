@@ -117,7 +117,7 @@ export const ashlands: ChapterDef = {
       id: 'ash_dark', kind: 'dark', by: 'talla', name: 'Die dunkle Stunde', what: 'Risse', sites: ['a_gassen', 'a_rand', 'a_erzweg'],
       why: 'In den Aschelanden sind drei Risse offen. Mit jeder Minute kommen stärkere Gegner heraus. Talla rät: Schließt einen und geht, bevor es zu viel wird.',
       mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
-      goal: 'Schließt einen Riss', found: ['Der erste Riss ist zu. Damit ist der Auftrag erfüllt.', 'Der zweite Riss ist zu. Talla wäre jetzt schon gegangen!', 'Alle drei Risse sind zu!'],
+      goal: 'Schließt einen Riss', found: ['Der erste Riss ist zu. Zwei sind noch offen.', 'Der zweite Riss ist zu. Talla wäre jetzt schon gegangen!', 'Alle drei Risse sind zu!'],
       then: 'Kehrt heim oder schließt weitere Risse', won: 'Alle Risse sind zu. Das erzählt Talla heute jedem im Hof!',
     },
     {

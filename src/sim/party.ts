@@ -37,18 +37,18 @@ export const partyOf = (w: World): PartyScale => partyScale(w.players.length);
 /** Nachlass zu zweit, zu dritt, zu viert ab Gebietslevel 16, davor anteilig: Ein einzelner Held hat einen Begleiter, der heilt, eine Gruppe nicht. Gemessen mit tests/quests.groups.ts und tests/stages.groups.ts. */
 const EASE = [0, 0.36, 0.28, 0.14]; /** In den Etappen brauchen auch vier mehr Luft. */ const EASE_STAGES = [0, 0.36, 0.28, 0.24]; /** Weiterer Nachlass, wenn sich Klassen wiederholen: Dann fehlen Schutz, Heilung oder Reichweite. */ const ALIKE = 0.46;
 /** Wo Gruppen Ausgleich bekommen: in Aufträgen, in den Gebieten der Etappen und am frühen Morgen. Die übrigen freien Expeditionen kennen keinen. */
-export const eased = (w: World): boolean => { const s = w.state.spec; return !!s.quest || !!s.early || !STORY_REGIONS.includes(s.regionId); };
+export const helped = (w: World): boolean => { const s = w.state.spec; return !!s.quest || !!s.early || !STORY_REGIONS.includes(s.regionId); };
 /** Faktor auf die Truppenstärke der Kämpfe */
 export function aid(w: World): number {
-  const n = Math.max(1, Math.min(4, w.players.length)); if (n < 2 || !eased(w)) return 1; return (1 - (w.state.spec.quest ? EASE : EASE_STAGES)[n - 1]! * lateness(w)) * alike(w);
+  const n = Math.max(1, Math.min(4, w.players.length)); if (n < 2 || !helped(w)) return 1; return (1 - (w.state.spec.quest ? EASE : EASE_STAGES)[n - 1]! * lateness(w)) * alike(w);
 }
 const lateness = (w: World) => Math.min(1, (w.state.spec.early ? 99 : Regions.get(w.state.spec.regionId).level) / 16);
 const classes = (w: World) => new Set(w.players.map((p) => p.defId)).size;
 /** Anteil des Nachlasses, den wiederholte Klassen ausmachen. Um ihn steigt die Erfahrung je Gegner: Wer dieselbe Klasse spielt, steigt nicht langsamer auf. */
-export function alike(w: World): number { const n = w.players.length; return n < 2 || !eased(w) ? 1 : 1 - (1 - classes(w) / n) * ALIKE * (0.4 + 0.6 * lateness(w)); }
+export function alike(w: World): number { const n = w.players.length; return n < 2 || !helped(w) ? 1 : 1 - (1 - classes(w) / n) * ALIKE * (0.4 + 0.6 * lateness(w)); }
 /** Seelenlichter nach jedem Sechstel vom Leben eines Bosses. In den Etappen treffen Bosse härter als in den Kapiteln, dort fehlt auch gemischten Gruppen die Heilung des Begleiters. */
 export function bossLights(w: World): number {
-  const n = w.players.length; if (n < 2 || !eased(w)) return 0; if (classes(w) < n) return 2; return w.state.spec.quest ? 0 : 1;
+  const n = w.players.length; if (n < 2 || !helped(w)) return 0; if (classes(w) < n) return 2; return w.state.spec.quest ? 0 : 1;
 }
 /** Ab drei Spielern gelten eigene Regeln für Zielwahl, Rückkehr und Wartende; zu zweit bleibt alles, wie es war. */
 export const isGroup = (w: World) => w.players.length > 2;
