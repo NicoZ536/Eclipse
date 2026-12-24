@@ -34,7 +34,7 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
     { needs: [B.heart], tone: 'threat', text: 'Die Kette hat die Sonne wieder gepackt. Reißen wir sie noch einmal auf!' },
   ],
   frostcrown: [
-    { tone: 'sad', text: 'Auf diesem Pass ist Linn erfroren, die Tochter von Karhaz. Ohne Feuer hält das hier keiner lange aus.' },
+    { tone: 'sad', text: 'Auf diesem Pass ist Linn erfroren, die Tochter von Karhaz. Bleibt nah an den Feuerschalen, sonst wird uns eiskalt!' },
     { needs: [B.nurse], tone: 'neutral', text: 'Es hat wieder geschneit. Halvar, der Schneeräumer, ist bestimmt schon bei der Arbeit.' },
     { needs: [B.nurse], tone: 'happy', text: 'An der Burgmauer tropfen die Eiszapfen. Tagsüber scheint hier jetzt manchmal die Sonne.' },
   ],

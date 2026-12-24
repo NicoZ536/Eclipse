@@ -1,6 +1,5 @@
 /** Nebelmeer: Karte über viele Startwerte, Bootsfahrt, Ebbe und Flut, Signalfeuer, Ende. */
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), SEA_READY: true })); // geprüft wird das Gebiet, auch solange sein Schalter aus ist
+import { describe, expect, it } from 'vitest';
 import { playRun } from './world.bot';
 import '../src/sim/content';
 import type { ClassId } from '../src/contracts/ids';

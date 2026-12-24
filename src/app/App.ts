@@ -36,6 +36,7 @@ import type { RoomSave } from './roomSave';
 import { Prolog, isProlog, type PrologHost } from './prolog';
 import type { FilmApi } from '../contracts/film';
 import { theDeck } from '../film/deck';
+import { TALK_FILM, talkFilm, filmDue, filmFits, partyOf, type FilmDue } from './chapterFilm';
 import { pageBuild } from './update';
 
 /** Sekunden zwischen zwei Zwischenständen eines Laufs, falls nichts Wichtiges geschieht: So viel kostet ein Absturz im Vordergrund höchstens. */
@@ -157,7 +158,7 @@ export class App implements AppApi {
     if (!this.props.busy) this.props.build({ spec: own ?? this.specOf(r, 'wanderer', r === 'hub' ? HUB_SEED : charts.seed(r)), q: { tier, shadows: tier !== 'low', detail: detail ?? 0.55 } }, () => { this.scoutIn ||= 0.1; });
   }
   // ---- Sitzungen
-  private setSession(s: null) { this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }
+  private setSession(s: null) { this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }
   /** Baut die Welt auf und wechselt erst dann hinein: Bis dahin gilt für alle anderen Teile die bisherige. */
   private *build(make: () => GameSession, spec?: MapSpec): LoadSteps { if (spec) yield* this.charted(spec); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.enter(s, sent); }
   /** Fehlt die Karte noch, rechnet sie der Helfer zu Ende, statt dass der Hauptfaden dafür stillsteht. */
@@ -190,7 +191,7 @@ export class App implements AppApi {
       spec: (seed) => ({ ...app.specOf('woods', 'wanderer', seed), scene: 'prolog' }), hubSpec: () => app.specOf('hub', 'wanderer', HUB_SEED), home: () => new LocalSession(app.specOf('hub', 'wanderer', HUB_SEED), buildSetup(app.profile, app.character!), app.settings.companion),
       clear: () => !app.loader.busy && app.leaveWorld(), turn: (s) => app.turn(s), failed: (e) => app.loadFailed(e, false), changed: () => { app.touch(); app.save(); }, offer: () => { if (!app.ls.get('prologOffer')?.size) return false; app.emit('prologOffer', undefined); return true; }, enterHub: () => app.enterHub(), prepareSounds: () => app.audio.prepare?.('woods'),
       stage: (view, make, quiet, spec) => new Promise((ok, no) => {
-        app.dropNext(); app.waiting = false; const steps = function* (this: App): LoadSteps { yield* this.charted(spec); if (quiet) yield* this.furnished(spec); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); ok(() => this.enter(s, sent, quiet)); }.bind(app); if (quiet) app.loader.run(view, steps, no, true); else app.load(view, steps, no);
+        app.dropNext(); app.waiting = false; const steps = function* (this: App): LoadSteps { if (spec) yield* this.charted(spec); if (quiet) yield* this.furnished(spec ?? this.specOf('hub', 'wanderer', HUB_SEED)); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); ok(() => this.enter(s, sent, quiet)); }.bind(app); if (quiet) app.loader.run(view, steps, no, true); else app.load(view, steps, no);
       }),
     };
   }
@@ -240,7 +241,15 @@ export class App implements AppApi {
     const day = this.daily(regionId) ? dayOf(Date.now()) : null, spec: MapSpec = day ? { ...this.specOf(regionId, 'wanderer', daySeed(day)), climb: { day } } : this.specOf(regionId, difficulty, regionId === 'hub' ? HUB_SEED : charts.seed(regionId), regionId === 'hub' ? null : this.questOf(regionId, difficulty));
     this.enterWorld({ place: regionId, why }, () => { const s = new LocalSession(spec, buildSetup(this.profile, c), this.settings.companion); moved?.(s); return s; }, false, spec);
   }
-  private enterWorld(view: LoadView, make: () => GameSession, room = false, spec?: MapSpec) { this.dropNext(); this.waiting = false; this.load(view, () => this.build(make, spec), (e) => this.loadFailed(e, room)); }
+  /** Film, der auf das laufende Gespräch folgt */ private tale: FilmDue | null = null; /** Ein Gespräch ist offen */ private talking = false;
+  /** Film, der vor der Heimkehr noch aussteht: Das Kapitel ist mit diesem Lauf zu Ende. */ private closing: FilmDue | null = null;
+  /** Baut ihn schon hinter dem Ergebnis vor. */
+  private announceFilm(s: GameSession) { const f = this.prolog && filmDue(s); this.closing = f && filmFits(f.id, this.profile.story) ? f : null; if (this.closing) this.prolog!.ahead(this.closing.id, this.closing.cast); }
+  private enterWorld(view: LoadView, make: () => GameSession, room = false, spec?: MapSpec) {
+    const due = view.place === 'hub' && !view.why ? this.closing : null; this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); // ein Aufbruch der Gruppe geht vor
+    if (due && spec) return void this.prolog!.closing(due.id, due.cast, spec, make);
+    this.dropNext(); this.waiting = false; this.load(view, () => this.build(make, spec), (e) => this.loadFailed(e, room));
+  }
   private enterRoom(s: ClientSession) { this.dropHand(); if (this.session && this.session !== s) this.settle(this.session); if (this.nextWorld === s) this.nextWorld = null; this.enterWorld({ place: s.map.regionId }, () => s, true); }
   private dropNext() { this.nextWorld?.dispose(); this.nextWorld = null; }
   returnToHub() { if (this.loader.busy) return; if (this.nextWorld) return this.enterRoom(this.nextWorld); this.enterHub(); }
@@ -377,7 +386,7 @@ export class App implements AppApi {
     if (this.receipts.has(r.runId)) return; this.receipts.add(r.runId); for (let i = 0; this.handing && i < 60; i++) await new Promise((ok) => setTimeout(ok, 50));
     /** Die eigene Mission, schon beim Umzug abgerechnet: Ihre Welt kommt nicht mehr. */ const s = this.session, ended = s instanceof LocalSession && !this.isSettled(s) && this.takenAs.get(s) === r.runId; if (ended) this.dropHand();
     const world = ended || (s instanceof ClientSession && (here || this.isSettled(s))), show = this.awaiting ? this.awaiting.show : !this.loader.busy && (world || this.screen !== 'game');
-    if (world && s) { this.settled.add(s); this.awaiting ??= { left: 10, show }; } // eine Welt, die währenddessen eintrifft, wartet in nextWorld
+    if (world && s) { this.settled.add(s); if (show) this.announceFilm(s); this.awaiting ??= { left: 10, show }; } // eine Welt, die währenddessen eintrifft, wartet in nextWorld
     await this.adoptBooked(r); this.awaiting = null; void this.account.seenRuns([r.runId]);
     if (!show) { if (this.nextWorld) this.enterRoom(this.nextWorld); else if (!world && this.screen === 'game') this.emit('toast', { text: 'Eine gemeinsame Mission ist verbucht. Deine Funde liegen im Gepäck.', tone: 'good' }); return; } this.summary = r.summary; this.setPaused(false); this.waiting = false; this.go('result');
   }
@@ -575,6 +584,7 @@ export class App implements AppApi {
     if (s && this.screen === 'game') {
       if (!this.held && !((this.paused || this.system.lost || this.system.conflict) && this.alone) && !this.arrives(s) && !(this.alone && this.loader.veiled)) { const c = this.character; if (c) { c.playTime += dt; c.playedAt = Date.now(); } s.update(dt, this.input.sample(s, this.render)); }
       for (const e of s.drain()) this.onSim(e, s);
+      if (this.tale && !this.talking) { const f = this.tale; this.tale = null; this.prolog?.interlude(f.id, f.cast); }
       const r = s.state.run; if (isProlog(s)) this.prolog?.follow(dt); else if (r.phase === 'victory' || r.phase === 'failed') { this.endT += dt; if (s instanceof LocalSession) { if (this.endT > 3) this.finishRun(s); } else if (s instanceof ClientSession && !this.isSettled(s)) { if (this.pushIn > 0) void this.syncRoom(); this.settleUp(true); } }
     }
     this.roomTime(dt); this.watchRun(); if (!this.loader.busy || (this.loader.quiet && this.screen === 'film' && this.prolog?.filming)) { this.render.frame(this.session, dt); this.loader.drawn(this.whole); } // beim Aufbau stünde ein halbes Bild da
@@ -587,6 +597,7 @@ export class App implements AppApi {
   private onSim(e: SimEvent, s: GameSession) {
     this.render.handle(e, s); this.audio.handle(e, s); this.emit('sim', e);
     if ('playerId' in e && e.playerId !== s.localId) return;
+    if (e.type === 'dialog') { this.talking = true; const id = talkFilm(e.dialog.id), cast = id && this.prolog && partyOf(s); if (id && cast) this.prolog!.ahead(id, cast); /* baut vor, während man noch liest */ } else if (e.type === 'dialogClose') this.talking = false; else if (e.type === 'story' && s.state.run.phase === 'hub' && TALK_FILM[e.flag] && this.prolog) { const cast = partyOf(s); if (cast) { this.tale = { id: TALK_FILM[e.flag]!, cast }; this.prolog.ahead(this.tale.id, cast); } }
     if (e.type === 'dialog') this.emit('dialog', e.dialog); else if (e.type === 'panel') this.emit('panel', e.panel); else if (e.type === 'toast') this.emit('toast', e); else if (e.type === 'scene') this.rerun(e.scene);
     // Aus gemeinsamen Expeditionen verbucht der Server die Geschichte, aus der Zuflucht der Browser.
     else if (e.type === 'story' && s instanceof LocalSession) this.story(e.flag);
@@ -606,7 +617,7 @@ export class App implements AppApi {
     if (unsure) { this.settled.add(s); this.dropHand(); this.doubt = unsure; this.doubtIn = 0; this.dirty = true; this.save(); return false; } // Vielleicht hat ihn der Server: erst fragen, dann verbuchen, sonst zählte er doppelt
     this.settled.add(s); this.profile.lastRun = s.runId; const r = s.state.run; if (r.phase === 'active' && isWin(r)) sweep(s.world, s.localId); this.summary = applyRunResult(this.profile, this.character, r, this.lootOf(s), isWin(r)); this.touch(); this.save(); return true;
   }
-  private finishRun(s: GameSession) { if (this.settle(s)) this.go('result'); else if (!this.awaiting) this.settleUp(true, this.doubt ? 8 : 15); /* der Server hat den Lauf und verbucht ihn, oder das muss sich erst zeigen */ }
+  private finishRun(s: GameSession) { if (this.settle(s)) { this.announceFilm(s); this.go('result'); } else if (!this.awaiting) this.settleUp(true, this.doubt ? 8 : 15); /* der Server hat den Lauf und verbucht ihn, oder das muss sich erst zeigen */ }
 }
 
 const RELOADED = 'rogue-duo-eclipse:neu-geladen';

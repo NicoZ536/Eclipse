@@ -11,6 +11,7 @@ import { distances } from '../src/sim/world/gen/plan';
 import { calm } from '../src/sim/world/api';
 import { fightsOf } from '../src/sim/world/encounters';
 import { angleTo, dist } from '../src/core/math';
+import { bowls, isCold, stageOf } from '../src/sim/world/cold';
 import { drive, hero, type BotOpts } from './ai.bot';
 import { InteractableHandlers } from '../src/sim/registry';
 import { isleOf } from '../src/sim/world/gen/sea';
@@ -24,7 +25,7 @@ export function playRun(o: { /** Auftrag statt freier Expedition */ quest?: Ques
   for (let i = 0; i < max && w.state.run.phase === 'active'; i++) {
     for (const f of fightsOf(w)) if (f.active && !began.has(f.roomId)) began.set(f.roomId, w.state.time);
     if (w.map.sea) sail(w, heroes);
-    for (const h of heroes) act(w, h, o.explore ?? true, !!o.full, !!o.back, skip, o.bot); const c0 = process.cpuUsage(); w.step(); const c = process.cpuUsage(c0); cpu += c.user + c.system; ticks++; most = Math.max(most, w.state.run.enemiesLeft);
+    for (const h of heroes) act(w, h, o.explore ?? true, !!o.full, !!o.back, skip, o.bot); if (isCold(w)) heroes.forEach((h, k) => hearth(w, h, heroes.slice(0, k), skip)); const c0 = process.cpuUsage(); w.step(); const c = process.cpuUsage(c0); cpu += c.user + c.system; ticks++; most = Math.max(most, w.state.run.enemiesLeft);
     const events = w.drain(); o.watch?.(w, p, events); const other = o.move?.(w, p); if (other) { ({ w, heroes } = other); p = heroes[0]!; began.clear(); continue; }
     for (const e of events) {
       if (e.type === 'room' && e.what === 'cleared') { const r = w.map.rooms.find((x) => x.id === e.roomId)!; fights.push({ room: r.name, kind: r.type, sec: Math.round(w.state.time - (began.get(r.id) ?? w.state.time)) }); }
@@ -43,6 +44,19 @@ function sail(w: World, heroes: Actor[]) {
   const g = w.state.run.goal; if (boat.state === 0 && g && dist(g.x, g.z, boat.x, boat.z) < 0.2 && heroes.every((h) => h.dead || dist(h.x, h.z, boat.x, boat.z) < 9)) use('boat', boat);
   if (boat.state !== 1) return; const goal = w.state.run.goal, open = L.map((l, n) => ({ l, n })).filter(({ l }) => (sea.lit.length >= 2 ? l.isle === 'watch' : l.isle !== 'watch' && l.isle !== 'pier' && !sea.lit.includes(l.isle))).sort((a, b) => dist(a.l.bx, a.l.bz, goal?.x ?? boat.x, goal?.z ?? boat.z) - dist(b.l.bx, b.l.bz, goal?.x ?? boat.x, goal?.z ?? boat.z))[0]; if (!open) return;
   if (sailTo(w, open.n) >= 0) { for (let i = 0; i < 12; i++) w.step(); const l = w.state.interactables.find((i) => i.kind === 'landing' && i.data.n === open.n)!; use('landing', l); }
+}
+/** Frostkrone: Wie ein Mensch geht er zum Aufwärmen an die nächste Feuerschale und zündet im Bosskampf die Schalen an, die das Wiegenlied oder den Sturm brechen. */
+export function hearth(w: World, h: Actor, before: Actor[], skip: Set<number>) {
+  h.mem.botBowl = 0; if (!w.isAlive(h)) return; const inp = w.inputs.get(h.id)!, all = bowls(w).filter((i) => !skip.has(i.id)), boss = w.state.actors.find((a) => a.team === 'foes' && !a.dead && !!a.boss && !!a.mem.alert), near = (l: typeof all, r: number) => l.map((i) => ({ i, d: dist(i.x, i.z, h.x, h.z) })).filter((q) => q.d < r).sort((p, q) => p.d - q.d)[0]?.i;
+  const dark = all.filter((i) => i.state === 0), song = !!boss?.mem.song, storm = !!boss?.mem.storm, fight = !!w.nearest(h.x, h.z, 12, (a) => a.team === 'foes' && !!a.mem.alert); let goal: (typeof all)[number] | undefined;
+  if (song) goal = near(dark.filter((i) => !before.some((o) => o.mem.botBowl === i.id)), 40) ?? near(dark, 40);
+  else if (boss && ((storm && !all.some((i) => i.state === 1 && dist(i.x, i.z, boss.x, boss.z) < 30)) || (!boss.action && !before.length && all.every((i) => i.state === 0 || dist(i.x, i.z, boss.x, boss.z) > 30)))) goal = near(dark, 30);
+  // Aufwärmen, bis nichts mehr übrig ist; mitten im Kampf erst, wenn die Kälte wirklich stört
+  else if (h.mem.botWarm || stageOf(h) >= (fight ? 4 : 2)) { goal = near(all, fight ? 14 : 26); h.mem.botWarm = !!goal && (h.mem.cold ?? 0) > 0; if (!h.mem.botWarm) goal = undefined; }
+  if (!goal || (inp.buttons & BTN.dodge)) return; h.mem.botBowl = goal.id; const d = dist(goal.x, goal.z, h.x, h.z);
+  if (goal.state === 0 && d <= 1.5) { inp.mx = inp.mz = 0; inp.buttons = BTN.interact; if ((h.mem.botLight = (h.mem.botLight ?? 0) + 1) > 600 && !boss) { h.mem.botLight = 0; skip.add(goal.id); } /* etwas anderes liegt näher und fängt die Taste ab */ return; }
+  if (goal.state === 1 && d < 3.5) { if (!fight) inp.mx = inp.mz = 0; return; }
+  const to = way(w, h, goal, true); if (!to) { skip.add(goal.id); return; } const a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a);
 }
 /** Ein Schritt des Laufbots, auch für den Dauerlauf im Browser (e2e/dauerlauf.mjs) */
 export function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {

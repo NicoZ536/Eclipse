@@ -1,6 +1,5 @@
 /** Erweiterte Beute: Jedes Stück ist vollständig, einmalig und fair, und der alte Bestand bleibt, wie er war. */
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), SEA_READY: true })); // Fundorte kommender Etappen gehören zum Bestand
+import { describe, expect, it } from 'vitest';
 import { hero } from './meta.helpers';
 import { world } from './helpers';
 import { CLASS_IDS, CLASS_WEAPONS, DOOR_IDS, EXPEDITION_REGIONS, RARITIES, type ClassId } from '../src/contracts/ids';

@@ -20,7 +20,7 @@ export interface PrologHost {
   readonly profile: ProfileSave; readonly character: CharacterSave | null; readonly session: GameSession | null; readonly screen: ScreenId; /** In einer gemeinsamen Mission gilt nur deren Welt */ readonly roomed: boolean;
   spec(seed: number): MapSpec; hubSpec(): MapSpec; /** Zuflucht für den aktiven Wanderer */ home(): LocalSession;
   /** Räumt die bisherige Welt und Reste einer gemeinsamen Mission ab. false = gerade nicht möglich */ clear(): boolean;
-  /** Baut eine Welt auf und liefert den Schritt hinein. `quiet`: ohne Ladebild, ein Film deckt den Aufbau */ stage(view: LoadView, make: () => LocalSession, quiet: boolean, spec: MapSpec): Promise<() => void>;
+  /** Baut eine Welt auf und liefert den Schritt hinein. `quiet`: ohne Ladebild, ein Film deckt den Aufbau */ stage(view: LoadView, make: () => GameSession, quiet: boolean, spec: MapSpec): Promise<() => void>;
   turn(s: ScreenId): void; failed(e: unknown): void; /** Spielstand geändert: melden und sichern */ changed(): void; /** Fragt, ob jetzt gespielt werden soll. false = niemand kann fragen */ offer(): boolean; enterHub(): void; prepareSounds(): void;
 }
 /** Die Karte ist von Hand gebaut, der Startwert streut nur das Beiwerk. */ const SEED = 11;
@@ -63,12 +63,18 @@ export class Prolog implements PrologApi {
       const s = new LocalSession(h.spec(SEED), buildSetup(h.profile, c), mateOf(c)); if (rest > 0) resumeProlog(s.world, rest, !ownsFound(c)); return s;
     });
   }
+  /** Ein Film mitten in der Zuflucht; danach geht es dort weiter, wo man war. */
+  interlude(id: FilmId, cast: FilmCast) { if (!this.film.playing) void this.show(id, cast); }
+  /** Diesen Film schon vorbauen */
+  ahead(id: FilmId, cast: FilmCast) { this.film.prepare(id, cast); }
+  /** Ende eines Kapitels: erst der Film, dahinter baut sich die Zuflucht auf. Jeder kehrt in seine eigene zurück. */
+  closing(id: FilmId, cast: FilmCast, spec: MapSpec, make: () => GameSession) { return this.cross(id, { place: 'hub' }, spec, make, cast); }
   /** Von hier in eine neue Welt, mit Film dazwischen oder ohne. */
-  private async cross(id: FilmId | null, view: LoadView, spec: MapSpec, make: () => LocalSession) {
+  private async cross(id: FilmId | null, view: LoadView, spec: MapSpec, make: () => GameSession, cast = this.cast) {
     const { h, film } = this, nr = ++this.nr; let ready!: (f: () => void) => void, broken!: (e: unknown) => void, enter: (() => void) | null = null, inside = false; this.going = true;
     const next = new Promise<() => void>((a, b) => { ready = a; broken = b; }); next.then((f) => { enter = f; }, () => {});
     const over = () => { if (inside || nr !== this.nr || !enter) return; inside = true; this.going = false; if (id === 'kette') this.seen(); enter(); };
-    const end = id ? film.play(id, this.cast, { next, handover: over }) : null, quiet = !!id && !!film.playing;
+    const end = id ? film.play(id, cast, { next, handover: over }) : null, quiet = !!id && !!film.playing;
     if (quiet) { h.turn('film'); await this.charted(spec, nr); if (nr !== this.nr) return; } h.stage(view, make, quiet, spec).then(ready, broken);
     await end; if (nr !== this.nr || inside) return; // übersprungen oder nicht zeigbar: sobald die Welt steht, geht es ohne Übergabe hinein
     try { await next; over(); } catch (e) { if (nr === this.nr) { this.nr++; this.going = false; film.stop(); h.failed(e); } }
@@ -94,8 +100,8 @@ export class Prolog implements PrologApi {
   skip() { if (!this.active) return; this.ending = this.h.session; this.dusk = -1; this.book(); void this.wake(null); }
 
   /** Den Anfangsfilm noch einmal ansehen; danach geht es dort weiter, wo man war. */
-  watch() { if (this.canWatch) void this.show(); }
-  private async show() { const { h, film } = this, nr = ++this.nr, from = h.screen, end = film.play('kette', this.cast); if (film.playing) h.turn('film'); await end; if (nr === this.nr && h.screen === 'film') h.turn(from); }
+  watch() { if (this.canWatch) void this.show('kette', this.cast); }
+  private async show(id: FilmId, cast: FilmCast) { const { h, film } = this, nr = ++this.nr, from = h.screen, end = film.play(id, cast); if (film.playing) h.turn('film'); await end; if (nr === this.nr && h.screen === 'film') h.turn(from); }
 
   /** Es kommt anders (Einladung, Titel, anderer Spielstand): Der Film endet sofort, der Rest des Ablaufs verfällt. */
   stop() { this.nr++; this.going = false; if (this.film.playing) this.film.stop(); }
