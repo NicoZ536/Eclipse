@@ -39,10 +39,11 @@ export const MORNING_READY: boolean = upTo(8);
  */
 export interface Grit { hp: number; power: number; reward: number; /** Aussicht, dass der gezielte Fund am Ziel ein Einzelstück oder Set-Teil ist; sonst ist er episch. Jeder Grad bringt ein Fünftel mehr */ prize: number }
 export const GRIT: Partial<Record<RegionId | 'undercity', Grit>> = {
-  frostcrown: { hp: 1.1, power: 1.05, reward: 1.1, prize: 0.35 }, lightsands: { hp: 2.4, power: 2, reward: 1.5, prize: 0.5 }, skychain: { hp: 2.3, power: 1.92, reward: 1.5, prize: 0.25 }, mistsea: { hp: 2.3, power: 2.3, reward: 1.6, prize: 0.5 }, undercity: { hp: 2.3, power: 2.3, reward: 1.65, prize: 0.5 }, morningland: { hp: 2.3, power: 2.4, reward: 1.7, prize: 0.6 },
+  frostcrown: { hp: 1.1, power: 1.05, reward: 1.1, prize: 0.35 }, lightsands: { hp: 2.6, power: 2, reward: 1.2, prize: 0.5 }, skychain: { hp: 2.5, power: 1.92, reward: 1.2, prize: 0.25 },
+  mistsea: { hp: 2.5, power: 2.3, reward: 1.3, prize: 0.5 }, undercity: { hp: 2.5, power: 2.5, reward: 1.35, prize: 0.5 }, morningland: { hp: 2.5, power: 2.7, reward: 1.4, prize: 0.6 },
 };
 /** Der erste Sieg über den Boss einer Etappe: so viel vom Erfahrungsbalken des Helden kommt dazu */
-export const STAGE_FIRST_XP = 0.3;
+export const STAGE_FIRST_XP = 0.12;
 
 /** E1 · Die Frostkrone */
 export const FROST = {

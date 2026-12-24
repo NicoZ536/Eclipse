@@ -38,7 +38,7 @@ describe.each([0, 1, 2, 3, 4, 5, 6, 7, 8])('Etappen bis %i eingeschaltet', (stag
     const p = copy(base), r = g.after.sketch({ p, seed: 3 }), c = r.c; heroes.set(stage, copy(p)); if (!stage) { expect(r.log).toEqual([]); expect(g.next.onward(p, c)).toBeNull(); return; }
     let level = base.characters[0]!.level;
     for (const [i, s] of r.log.entries()) { const coming = r.log[i + 1];
-      expect(s.might, `Etappe ${s.stage}: nicht schwächer, auch wenn eine besondere Wirkung reine Zahlen ersetzt`).toBeGreaterThan(0.9); expect(s.progress, `Etappe ${s.stage}: Level`).toBeGreaterThan(s.level < 30 ? 0.25 : 0); expect(s.to).toBeGreaterThanOrEqual(level); level = s.to; expect(s.to - s.level, 'überspringt nichts').toBeLessThanOrEqual(3);
+      expect(s.might, `Etappe ${s.stage}: nicht schwächer, auch wenn eine besondere Wirkung reine Zahlen ersetzt`).toBeGreaterThan(0.9); expect(s.progress, `Etappe ${s.stage}: Level`).toBeGreaterThan(s.level < 30 ? 0.15 : 0); expect(s.to).toBeGreaterThanOrEqual(level); level = s.to; expect(s.to - s.level, 'überspringt nichts').toBeLessThanOrEqual(3);
       if (s.region && s.region !== 'skychain') expect(s.own, `Etappe ${s.stage}: ein Stück, das es nur dort gibt`).toBeGreaterThan(0);
       // Vorfreude: solange noch eine Etappe eingeschaltet ist, führt der nächste Schritt dorthin; danach verrät nichts eine fehlende
       const said = s.next ? `${s.next.title} ${s.next.text}` : ''; if (coming) expect(said, `nach Etappe ${s.stage}`).toMatch(coming.word); else for (const x of g.after.WORDS.slice(stage + 1)) expect(said).not.toMatch(x);
