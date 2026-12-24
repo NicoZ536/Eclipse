@@ -16,7 +16,7 @@ export const labelAbove = (dx: number, dy: number) => dy > 0.25 * Math.hypot(dx,
 /** Seitlicher Versatz beim Suchen in Halbmessern der Marke */ const SIDES = [[0, 2.3, -2.3], [4.4, -4.4]], FAR_SIDES = [[0], [2.3, -2.3, 4.4, -4.4]];
 export class Space {
   /** Eine feste Tafel kam dazu oder verschwand: vor dem nächsten Bild neu messen */ stale = false;
-  w = 1; h = 1; pad = 6; /** gesperrte Ränder (Kerbe, Home-Balken) */ readonly safe = { l: 0, r: 0, t: 0, b: 0 }; readonly rects: Rect[] = []; readonly discs: Disc[] = []; readonly thumbs: Rect[] = [];
+  w = 1; h = 1; pad = 6; /** gesperrte Ränder (Kerbe, Home-Balken) */ readonly safe = { l: 0, r: 0, t: 0, b: 0 }; readonly rects: Rect[] = []; readonly discs: Disc[] = []; readonly thumbs: Rect[] = []; /** Taste zum Ansprechen, solange sie steht */ talk: Rect | null = null;
   /** in diesem Bild bereits vergebene Felder */ private taken: Rect[] = []; private n = 0; private px = 0; private py = 0;
   /** Der zuletzt gesetzte Randpfeil fand keinen freien Platz */ cramped = false;
   /** in diesem Bild gesetzte Randpfeile */ private marks: Spot[] = []; private m = 0;
@@ -98,17 +98,22 @@ export function aside(s: Pick<Space, 'discs'>, x0: number, y0: number, x1: numbe
   const hit = (dx: number) => s.discs.some((d) => Math.hypot(Math.max(x0 + dx, Math.min(x1 + dx, d.x)) - d.x, Math.max(y0, Math.min(y1, d.y)) - d.y) < d.r); for (let i = 0; i <= 25; i++) if (!hit(i * step)) return i * step; return 0;
 }
 
+/** Wie weit eine Zeile von ihrem Rand der Spalte (x0 bis x1) einrücken muss, damit sie neben der Taste steht statt darunter; 0 = sie liegt auf anderer Höhe. */
+export function pastKey(key: Rect | null, w: number, x0: number, x1: number, y0: number, y1: number): number {
+  if (!key || y1 <= key.y0 || y0 >= key.y1) return 0; return Math.max(0, Math.ceil(key.x0 + key.x1 < w ? key.x1 + 2 - x0 : x1 - key.x0 + 2));
+}
+
 /** Dauerhafte Teile der Anzeige, die Weltbeschriftungen verdrängen; die drei letzten sind Listen, deren Zeilen zählen. */
-const PARTS = '.vitals,.v-extra,.partner,.minimap,.hud-menu,.hud-ping,.objective,.bossbar,.hint,.linkbar,.intro-band,.levelup,.downed,.wt,.wings,.medals,.disc,.dial-top>*,.hud-party,.feed,.titles', LISTS = ['hud-party', 'feed', 'titles'];
-/** Diese gelten nur, solange sie (oder ihre Hülle) `on` tragen */ const GATED = '.hud-ping,.bossbar,.hint,.linkbar,.levelup,.downed,.wt', TEXTS = '.zone,.intro-band,.downed,.levelup';
+const PARTS = '.vitals,.v-extra,.partner,.minimap,.hud-menu,.hud-ping,.objective,.sea-strip,.bossbar,.hint,.linkbar,.intro-band,.levelup,.downed,.wt,.wings,.medals,.disc,.dial-top>*,.hud-party,.feed,.titles,.soc-near,.soc-key,.soc-lines', LISTS = ['hud-party', 'feed', 'titles', 'soc-lines'];
+/** Diese gelten nur, solange sie (oder ihre Hülle) `on` tragen */ const GATED = '.hud-ping,.bossbar,.hint,.linkbar,.levelup,.downed,.wt,.soc-near,.soc-key', TEXTS = '.zone,.intro-band,.downed,.levelup';
 interface Part { el: Element; gate: Element | null; text: boolean; list: boolean }
-interface Known { hud: Element; touch: Element | null; probe: Element | null; parts: Part[]; pills: Part[]; /** Tastenfeld liegt im Baum vor der Anzeige */ first: boolean; keys: { el: Element; size: number }[]; rings: { el: Element; size: number }[] }
+interface Known { hud: Element; touch: Element | null; probe: Element | null; /** Meldungen am oberen Rand */ toasts: Element | null; parts: Part[]; pills: Part[]; /** Tastenfeld liegt im Baum vor der Anzeige */ first: boolean; keys: { el: Element; size: number }[]; rings: { el: Element; size: number }[] }
 /** Welche Elemente es sind, ändert sich nur mit einer neuen Anzeige oder Tastenebene; gesucht wird darum einmal, gemessen immer wieder. */
 const known = new WeakMap<Element, Known>();
 function lookup(root: HTMLElement): Known | null {
   const old = known.get(root); if (old && old.hud.isConnected && (old.touch ? old.touch.isConnected : !root.querySelector('.touch-layer'))) return old; const hud = root.querySelector('.hud'); if (!hud) return null;
   const touch = root.querySelector('.touch-layer'), part = (el: Element): Part => ({ el, gate: el.matches(GATED) ? el : el.matches('.intro-band') ? el.closest('.intro') : null, text: el.matches(TEXTS), list: LISTS.some((c) => el.classList.contains(c)) });
-  const k: Known = { hud, touch, probe: root.querySelector('.touch-probe'), parts: [...hud.querySelectorAll(PARTS)].map(part), pills: touch ? [...touch.querySelectorAll('.t-pill')].map((el) => ({ el, gate: el, text: false, list: false })) : [], first: !!touch && !!(touch.compareDocumentPosition(hud) & 4),
+  const k: Known = { hud, touch, probe: root.querySelector('.touch-probe'), toasts: root.querySelector('.toasts'), parts: [...hud.querySelectorAll(PARTS)].map(part), pills: touch ? [...touch.querySelectorAll('.t-pill')].map((el) => ({ el, gate: el, text: false, list: false })) : [], first: !!touch && !!(touch.compareDocumentPosition(hud) & 4),
     keys: touch ? [...touch.querySelectorAll('.t-btn')].map((el) => ({ el, size: el.matches('.t-ult') ? 1.2 : 1 })) : [], rings: touch ? [...touch.querySelectorAll('.t-stick-ring')].map((el) => ({ el, size: 1 })) : [] };
   known.set(root, k); return k;
 }
@@ -116,11 +121,11 @@ function lookup(root: HTMLElement): Known | null {
 export const pillShown = (root: HTMLElement) => !!known.get(root)?.pills.some((p) => p.el.classList.contains('on'));
 /** Liest die belegten Zonen aus der Oberfläche; einige Male je Sekunde genügt. Am besten, bevor das Bild etwas schreibt: Dann muss der Browser dafür nicht umbrechen. */
 export function measureSpace(s: Space, root: HTMLElement, without = '') {
-  s.stale = false; s.w = innerWidth; s.h = viewH(); s.rects.length = s.discs.length = s.thumbs.length = 0; const k = lookup(root); if (!k) return;
+  s.stale = false; s.w = innerWidth; s.h = viewH(); s.rects.length = s.discs.length = s.thumbs.length = 0; s.talk = null; const k = lookup(root); if (!k) return;
   const q = k.probe?.getBoundingClientRect(); if (q) { s.safe.l = Math.max(0, q.left); s.safe.t = Math.max(0, q.top); s.safe.r = Math.max(0, s.w - q.right); s.safe.b = Math.max(0, s.h - q.bottom); }
   const add = (el: Element, text: boolean) => { const r = el.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && el.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text }); };
-  const all = (list: Part[]) => { for (const p of list) { if (p.gate && !p.gate.classList.contains('on')) continue; if (p.list) { for (const e of p.el.children) if (!e.matches('.zone.out')) add(e, e.matches(TEXTS)); } else add(p.el, p.text); } };
-  if (k.first) all(k.pills); all(k.parts); if (!k.first) all(k.pills);
+  const all = (list: Part[]) => { for (const p of list) { if (p.gate && !p.gate.classList.contains('on')) continue; if (p.list) { for (const e of p.el.children) if (!e.matches('.zone.out')) add(e, e.matches(TEXTS)); } else { const n = s.rects.length; add(p.el, p.text); if (s.rects.length > n && p.el.classList.contains('soc-key')) s.talk = s.rects[n]!; } } };
+  if (k.first) all(k.pills); all(k.parts); if (!k.first) all(k.pills); if (k.toasts) for (const t of k.toasts.children) if (!t.matches('.out')) add(t, true);
   if (!root.classList.contains('touch') || k.hud.classList.contains('dead')) return; // Zuschauer haben weder Joystick noch Tasten
   for (const list of [k.keys, k.rings]) {
     const b: Rect = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
@@ -151,4 +156,12 @@ export function besideBody(s: Space, o: Spot, b: Body, w: number, h: number, las
     const c = Math.hypot(o.x - x, o.y - y) + [0, 26, 30, 60][i]! - (i === last ? 24 : 0); if (c < cost) { cost = c; best = i; bx = o.x; by = o.y; }
   }
   if (best >= 0) { o.x = bx; o.y = by; } return best;
+}
+
+/**
+ * Hält eine Beschriftung an ihrer Figur: `c` ist der Abstand zum Bezugspunkt (ax, ay). Nur dieser Abstand gleitet, wenn der Platz `o` ausweicht;
+ * Bewegung der Figur und der Kamera macht die Beschriftung sofort mit. Früher glitt der Ort selbst und hinkte allem nach.
+ */
+export function cling(c: Spot, o: Spot, ax: number, ay: number, k: number) {
+  const dx = o.x - ax, dy = o.y - ay; if (k >= 1 || Number.isNaN(c.x)) { c.x = dx; c.y = dy; } else { c.x += (dx - c.x) * k; c.y += (dy - c.y) * k; }
 }

@@ -4,8 +4,9 @@ import type { Actor, Interactable, Zone } from '../../contracts/sim';
 import { TAU, dist, wrapAngle } from '../../core/math';
 import type { World } from '../../sim/World';
 import { dropForAll, giveXp, healOrb, runEffect, spawnChest, startFight, storyAll } from '../../sim/world/api';
-import { CRANK_PROMPT, MIRROR_STEP, WALL_SHADE, bounce, coolDown, inBeam, isLit, isShaded, strikes } from '../../sim/world/beam';
+import { COOLER, CRANK_PROMPT, MIRROR_STEP, WALL_SHADE, bounce, coolDown, inBeam, isLit, isShaded, strikes } from '../../sim/world/beam';
 import { roomById } from '../../sim/world/encounters';
+import { flag, some } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import { towerOf } from '../../sim/world/gen/regions/lightsands_scenes';
 import type { RoomCtx, Stage } from '../../sim/world/gen/stage';
@@ -35,7 +36,6 @@ export const middle = (w: World, i: Interactable) => roomById(w, i.roomId) ?? i;
 export const lacksGlass = (n: number) => ({ w, a }: Ctx) => { const have = w.lootOf(a.id).resources.sunglass ?? 0; return have < n ? `du hast nur ${have} Sonnenglas` : null; };
 /** Gemeinsame Aufgaben beginnen nur einmal, auch wenn ein Mitspieler sein Angebot noch offen hat. */
 export const fresh = (l: Deal[]): Deal[] => l.map((d) => ({ ...d, block: (c) => (c.i.state === 0 ? d.block?.(c) ?? null : 'das läuft schon') }));
-/** So viel langsamer steigt die Hitze, wenn etwas dagegen hilft */ const COOLER = 0.6;
 const cooler = (a: Actor) => { a.mem.heatRate = Math.min(a.mem.heatRate ?? 1, COOLER); };
 
 // ---------------------------------------------------------------- Spiegelreihe: drei Spiegel tragen das Licht bis zur Gruft
@@ -59,6 +59,7 @@ const mirrorDeals = ({ w, i }: Ctx): Deal[] => fresh([
 ]);
 addEvent({
   id: 'light_mirrors', name: 'Die Spiegelreihe', room: 'event', weight: 2 * 9, regions: IN,
+  keep: { /* die Spiegel stehen drüben wieder wie am Anfang */ },
   place(s, x) {
     s.paint(2.6, GROUND.slab, 0.5); centerpiece(s, 'altar'); s.thing('event', 0, 0, { prompt: 'Die Gruft untersuchen', hold: 0.4, radius: 1.1, data: { event: 'light_mirrors' } }); s.put('brass_lamp', -1.7, -0.6, 0, { light: false }); s.put('brass_lamp', 1.7, -0.6, 0, { light: false });
     const a = toward(s, x), at = [sunAt(x, a + 2.1, 3.3), x.at(a - 2.1, 3.3), x.at(a + 0.95, 3.3)]; at.forEach((q, k) => { const to = at[k + 1] ?? s, right = Math.atan2(to.x - q.x, to.z - q.z), off = s.rng.int(2, 6); x.c.thing('stand_mirror', q.x, q.z, { rot: wrapAngle(right - off * MIRROR_STEP), prompt: 'Spiegel drehen', hold: 0.3, radius: 0.8, roomId: x.room.id, data: { of: 'light_mirrors', k } }); });
@@ -84,6 +85,7 @@ const caravanDeals = ({ w, i }: Ctx): Deal[] => fresh([
 ]);
 addEvent({
   id: 'light_caravan', name: 'Die Karawane im Dunkeln', room: 'event', weight: 2 * 9, regions: IN,
+  keep: { /* er wartet wieder an der ersten Lampe */ },
   place(s, x) {
     s.paint(2.4, GROUND.dirt, 0.8); const a = toward(s, x), route: number[][] = []; for (let k = 0; k < LEGS; k++) { const q = x.at(a + 1.25 + k * 1.25, x.room.r * 0.58); if (!q.put('brass_lamp', 0, 0, 0, { light: false, onLane: true })) q.put('brass_lamp', 0, 0, 0, { light: false, collide: 0 }); route.push([q.x, q.z]); }
     s.thing('lost_soul', 0, 0, { prompt: 'Den Karawanenführer ansprechen', hold: 0.3, radius: 0.8, data: { event: 'light_caravan', route } }); s.put('cart', -2.2, -1, 0.5); s.put('crate', 1.7, -1, 0.3); s.put('bones', 2.3, 0.4);
@@ -110,6 +112,7 @@ const wellDeals = ({ w, i }: Ctx): Deal[] => fresh([
 ]);
 addEvent({
   id: 'light_well', name: 'Der Brunnen', room: 'event', weight: 2 * 9, regions: IN,
+  keep: { /* getrunken oder nicht; was hilft, steht in beam.ts */ },
   place(s) { s.paint(3, GROUND.slab, 0.7); centerpiece(s, 'well'); s.thing('event', 0, 0, { prompt: 'In den Brunnen sehen', hold: 0.5, radius: 1.2, data: { event: 'light_well' } }); s.put('bones', -1.9, 0.6); s.put('urn', 1.7, -0.7); s.put('urn', 2.1, -0.2); s.put('dune_tent', -2.8, -1.3, 0.5); },
   canUse: (_w, i) => i.state === 0,
   use(w, i, a) { const c = { w, a, i }; offer(c, { text: 'Hier haben die Reisenden auf dem Weg zum Leuchtturm getrunken, und unten steht noch Wasser. Rund um den Brunnen liegen Menschen, die verdurstet sind. Als Verlorene haben sie immer noch Durst.', deals: wellDeals(c), decline: 'Nicht trinken' }); },
@@ -131,6 +134,7 @@ const studyDeals = ({ w, i }: Ctx): Deal[] => {
 };
 addEvent({
   id: 'light_study', name: 'Die Schreibstube', room: 'event', weight: 2 * 9, regions: IN,
+  keep: { all: { read: flag } },
   place(s, x) { const m = sunny(s, x); m.paint(2.6, GROUND.slab, 0.5); centerpiece(m, 'drafting_table'); m.thing('event', 0, 0, { prompt: 'Die Pläne ansehen', hold: 0.4, radius: 1, data: { event: 'light_study', turn: s.rng.int(0, 2) } }); lever(s, -2.6, 0.2, m); s.put('bookshelf', 1.2, -1.4); s.put('book_pile', 2.6, -0.5); s.put('candles', -1, -1.2); },
   canUse: (_w, i) => i.state === 0,
   use(w, i, a) { const c = { w, a, i }, read = !!memo<Read>(w, i).read; offer(c, { text: read ? 'Im Turmlicht könnt ihr alles lesen. Vor hundert Jahren hat Nesrin, die Lichtwärterin, dem Fürsten Karhaz einen Plan geschenkt, damit seine Tochter Linn nicht mehr friert. Welcher war es?' : 'Hier liegen drei Baupläne, und auf allen steht der Name Karhaz. Die Tinte ist so blass, dass man sie nur im Turmlicht lesen kann. Dreht das Licht mit der Kurbel auf den Tisch.', deals: studyDeals(c), decline: 'Weggehen' }); },
@@ -148,6 +152,7 @@ const mothDeals = ({ w, i }: Ctx): Deal[] => fresh([
 ]);
 addEvent({
   id: 'light_moths', name: 'Mottenlicht', room: 'event', weight: 2 * 9, regions: IN,
+  keep: { /* die Laterne wird neu angezündet */ },
   place(s, x) { const m = sunny(s, x, 3); m.paint(2.4, GROUND.slab, 0.6); centerpiece(m, 'brass_lamp', 0, { scale: 1.5, light: false }); m.thing('event', 0, 0, { prompt: 'Die Laterne ansehen', hold: 0.5, radius: 0.9, data: { event: 'light_moths' } }); lever(s, 2.6, 0.2, m); s.put('barrel', -1.4, -0.8); s.put('barrel', -2.1, -0.3); s.put('bones', 0.6, -1.2); },
   canUse: (w, i) => i.state === 0 || (i.state === 1 && (memo<Moths>(w, i).oil ?? 0) < 0.95),
   use(w, i, a) {
@@ -180,6 +185,7 @@ const lampDeals = ({ w, a, i }: Ctx): Deal[] => {
 const showLamps = (c: Ctx) => { const back = c.w.players.some((p) => (p.setup?.story ?? []).includes('talk_tarik')); offer(c, { kind: 'merchant', speaker: 'Tarik', who: 'tarik', tone: 'happy', text: back ? '„Ihr seid es! Tagsüber wohne ich jetzt bei euch im Hof, nachts hole ich mein Werkzeug. Was darf ich euch schleifen? Dreht mir gern das Turmlicht auf den Tisch, dann wird es besser.“' : '„Ich bin Tarik, der Lampenmacher. Ich lebe noch, also steckt bitte die Waffen weg! Für Sonnenglas schleife ich euch, was ihr braucht. Mit Turmlicht auf dem Tisch wird es noch besser.“', deals: lampDeals(c), decline: 'Nichts tauschen' }); };
 addEvent({
   id: 'light_lampers', name: 'Das Zelt des Lampenmachers', room: 'event', weight: 2 * 9, regions: IN,
+  keep: { own: { had: some(['sell', 'scarf', 'lens', 'grind']) } },
   place(s, x) { const m = sunny(s, x, 3.2); m.paint(2.8, GROUND.slab, 0.6); m.thing('merchant', 0, 0, { prompt: 'Mit dem Lampenmacher reden', radius: 0.9, data: { event: 'light_lampers', npc: 'tarik' } }); lever(s, -2.7, 0.3, m); s.put('dune_tent', 1.6, -0.8); s.put('brass_lamp', -0.6, -0.4); s.put('crate', -1.3, -1.2); },
   use(w, i, a) { showLamps({ w, a, i }); },
   choose(w, pid, option, i) { const a = w.actor(pid); if (settle(w, pid, option, i, lampDeals) && a && option !== 'grind') showLamps({ w, a, i }); },

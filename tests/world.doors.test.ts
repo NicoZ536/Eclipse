@@ -1,9 +1,11 @@
+import { THAW } from '../src/sim/world/doors';
 import { describe, expect, it } from 'vitest';
 import { DOOR_IDS, type DoorId } from '../src/contracts/ids';
 import type { LevelMap } from '../src/contracts/sim';
-import { DOORS } from '../src/data/doors';
+import { DOORS, DOOR_SIGHT } from '../src/data/doors';
+import { doorFor } from '../src/meta/doors';
 import { World } from '../src/sim/World';
-import { bareLevel } from '../src/sim/world/generator';
+import { bareLevel, generateLevel } from '../src/sim/world/generator';
 import { annexOf, withDoor } from '../src/sim/world/gen/annex';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 import { use } from '../src/sim/world/interactables';
@@ -36,11 +38,15 @@ describe('Hinein und wieder hinaus', () => {
     const map = withDoor(bareLevel(spec('mill', 3)), 'mill'), w = new World(spec('mill', 3), map); w.mem.spawned = Object.fromEntries(map.rooms.map((r) => [r.id, true]));
     const ps = Array.from({ length: n }, (_, k) => w.addPlayer(setupFor(k % 2 ? 'arcanist' : 'guardian', { story: lantern ? ['boss_frost_nurse'] : [] }))), door = w.state.interactables.find((i) => i.kind === 'ice_door' && !i.data.exit)!, exit = w.state.interactables.find((i) => i.data.exit)!, room = annexOf(map)!;
     for (const p of ps) { const q = w.freeSpot(door.x + Math.sin(door.rot) * 1.6, door.z + Math.cos(door.rot) * 1.6, p.radius); p.x = p.px = q.x; p.z = p.pz = q.z; } w.drain();
-    const inside = () => ps.map((p) => Math.hypot(p.x - room.x, p.z - room.z) < room.r), go = () => { use(w, door, ps[0]!); const d = w.drain().find((e) => e.type === 'dialog'); if (d?.type === 'dialog') w.command(ps[0]!.id, { cmd: 'dialog', dialogId: d.dialog.id, option: 'enter' }); return d; };
+    const inside = () => ps.map((p) => Math.hypot(p.x - room.x, p.z - room.z) < room.r), go = () => { use(w, door, ps[0]!); const d = w.drain().find((e) => e.type === 'dialog'); if (d?.type === 'dialog') w.command(ps[0]!.id, { cmd: 'dialog', dialogId: d.dialog.id, option: 'enter' }); for (let k = 0; k < THAW * 60 + 5 && !w.mem.door; k++) w.step(); return d; };
     return { w, ps, door, exit, room, inside, go };
   };
   it('ohne Laterne bleibt sie zu und sagt, was fehlt', () => {
-    const { w, ps, door, inside } = party(1, false); use(w, door, ps[0]!); const ev = w.drain(); expect(ev.some((e) => e.type === 'dialog')).toBe(false); expect(ev.some((e) => e.type === 'toast' && /Feuer/.test(e.text))).toBe(true); expect(door.state).toBe(0); expect(inside()).toEqual([false]);
+    const { w, ps, door, inside } = party(1, false); use(w, door, ps[0]!); const ev = w.drain(); expect(ev.some((e) => e.type === 'dialog')).toBe(false); expect(ev.some((e) => e.type === 'toast' && /keinem gewöhnlichen Feuer/.test(e.text))).toBe(true); expect(door.state).toBe(0); expect(inside()).toEqual([false]);
+  });
+  it('der Sieg richtet Liegende auf und holt zu dritt auch Verblutete zurück', () => {
+    const { w, ps, inside, go } = party(3); go(); run(w, 3); const boss = w.state.actors.find((a) => a.boss)!; ps[1]!.dead = true; ps[1]!.hp = 0; w.clearStatus(ps[2]!, 'invulnerable'); w.damage(null, ps[2]!, { amount: 1e9, flat: true, element: 'physical' }); expect(ps[2]!.downed).toBe(true); ps[0]!.stats.maxHp = ps[0]!.hp = 1e7;
+    for (let k = 0; k < 5 && !boss.dead; k++) { w.clearStatus(boss, 'invulnerable'); w.damage(ps[0]!, boss, { amount: 1e9, flat: true, element: 'arcane' }); run(w, 3); } expect(boss.dead).toBe(true); run(w, 1); expect(ps.map((p) => w.isAlive(p))).toEqual([true, true, true]); expect(inside()).toEqual([true, true, true]);
   });
   it.each([1, 2, 3, 4])('%i Spieler: gemeinsam hinein, erst nach dem Sieg hinaus, die Tür ist danach leer', (n) => {
     const keep = DOORS.mill.warden; DOORS.mill.warden = 'snow_warden';
@@ -53,5 +59,24 @@ describe('Hinein und wieder hinaus', () => {
       expect(w.state.interactables.some((i) => i.kind === 'chest' && i.roomId === room.id)).toBe(true); expect(w.state.run.objective).toBe('Geht wieder hinaus'); expect(exit.prompt).toBe('Hinausgehen'); expect(w.state.run.bossDown ?? false).toBe(false);
       use(w, exit, ps[0]!); expect(inside()).toEqual(ps.map(() => false)); expect(door.state).toBe(2); run(w, 1); expect(inside()).toEqual(ps.map(() => false)); expect(ps.every((p) => Math.hypot(p.x - door.x, p.z - door.z) < 6)).toBe(true);
     } finally { DOORS.mill.warden = keep; }
+  });
+});
+
+describe('Bemerken und finden', () => {
+  const quest = (seed: number, lamp = false) => ({ ...spec('mill', seed), quest: { id: 'woods_fog', kind: 'traces' as const, step: 'free' as const, stage: 0, level: 2, site: 'w_see' }, ...doorFor([lamp ? ['boss_frost_nurse'] : []], 'woods', seed, true) });
+  it('auf jeder zweiten Auftragskarte steht eine Tür zum Ansehen, sonst ändert sich nichts', () => {
+    const plain = generateLevel(quest(3)), map = generateLevel(quest(4)); expect(plain.interactables.some((i) => i.kind === 'ice_door')).toBe(false); expect(generateLevel(quest(4, true)).interactables.some((i) => i.kind === 'ice_door')).toBe(false);
+    const door = map.interactables.find((i) => i.kind === 'ice_door')!; expect(door.data.shut).toBe(true); expect(annexOf(map)).toBeUndefined(); expect({ ...map, interactables: map.interactables.filter((i) => i !== door) }).toEqual(bareLevel(quest(4)));
+    // Wer mit Laterne bei einem Auftrag mitreist, erfährt, wann es geht
+    for (const [lamp, says] of [[false, /keinem gewöhnlichen Feuer/], [true, /freien Expedition/]] as const) { const w = new World(quest(4), map), p = w.addPlayer(setupFor('guardian', { story: lamp ? ['boss_frost_nurse'] : [] })), d = w.state.interactables.find((i) => i.kind === 'ice_door')!; use(w, d, p); const ev = w.drain(); expect(ev.some((e) => e.type === 'dialog')).toBe(false); expect(ev.some((e) => e.type === 'toast' && says.test(e.text))).toBe(true); }
+  });
+  it('zuerst kommt die Tür, hinter der noch jemand schläft; danach bleibt der Ort leer', () => {
+    for (let s = 1; s < 30; s++) { expect(doorFor([['door_mill']], 'woods', s).door).toEqual({ id: 'lodge' }); expect(doorFor([['door_mill', 'door_lodge'], ['door_lodge']], 'woods', s).door).toEqual({ id: 'mill' }); expect(doorFor([['door_mill', 'door_lodge']], 'woods', s).door!.empty).toBe(true); }
+    expect(new Set(Array.from({ length: 20 }, (_, s) => doorFor([[]], 'woods', s).door!.id)).size).toBe(2); expect(doorFor([[]], 'citadel', 1)).toEqual({});
+    const at = (empty?: true) => generateLevel({ ...spec('mill', 5), door: { id: 'mill', ...(empty ? { empty } : {}) } }).props.filter((p) => p.kind === 'frozen_traveler').length; expect(at()).toBeGreaterThan(0); expect(at(true)).toBe(0);
+  });
+  it('jemand macht einmal darauf aufmerksam: ohne Laterne und noch einmal mit ihr', () => {
+    const map = withDoor(bareLevel(spec('mill', 3)), 'mill'), say = (story: string[]) => { const w = new World(spec('mill', 3), map); w.mem.spawned = Object.fromEntries(map.rooms.map((r) => [r.id, true])); const p = w.addPlayer(setupFor('guardian', { story })), d = w.state.interactables.find((i) => i.kind === 'ice_door' && !i.data.exit)!, q = w.freeSpot(d.x + Math.sin(d.rot) * 3, d.z + Math.cos(d.rot) * 3, p.radius); p.x = p.px = q.x; p.z = p.pz = q.z; const out: string[] = []; for (let k = 0; k < 8; k++) out.push(...run(w, 0.5).flatMap((e) => (e.type === 'bark' ? [e.text] : []))); return out.filter((t) => Object.values(DOOR_SIGHT).some((l) => l.text === t)); };
+    expect(say([])).toEqual([DOOR_SIGHT.before.text]); expect(say(['door_near'])).toEqual([]); expect(say(['door_near', 'boss_frost_nurse'])).toEqual([DOOR_SIGHT.lantern.text]); expect(say(['door_warm', 'boss_frost_nurse'])).toEqual([]);
   });
 });

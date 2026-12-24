@@ -11,7 +11,7 @@ Sonnenlicht mit Spiegeln einfängt. Er hat damit die Sonne angekettet. Im Turm b
 will es holen und daraus mit seinem Glied eine neue Kette beginnen. Deshalb hält Nesrin jeden für einen Dieb, auch die Helden.
 - **Warum jetzt:** Kasimir ist der letzte Hauptmann (nach elf Gliedern vom Jagdbrett). Und nur Nesrin weiß, wie die Kette am Himmel festgemacht ist.
 - **Danach:** Nesrin glaubt den Helden, erzählt die Wahrheit, schenkt Reesa einen Funken Tageslicht und schleift den Helden einen **Handspiegel**.
-- **Führt weiter (E5):** Die Kette hängt oben an einem Haken. Solange er hält, wächst sie jede Nacht nach. (Erst zeigen, wenn E5 freigeschaltet ist.)
+- **Führt weiter (E5):** Die Kette hängt oben an einem großen Nagel. Solange er hält, wächst sie jede Nacht nach. (Erst zeigen, wenn E5 freigeschaltet ist.)
 Man sieht überall: Hier haben Leute am Licht gewohnt (Zelte und Brunnen, die alle zum Turm zeigen, blinde Spiegel, Grüfte mit Lampen, eine Schreibstube voller Bauzeichnungen).
 
 ## Regel: das Leuchtfeuer

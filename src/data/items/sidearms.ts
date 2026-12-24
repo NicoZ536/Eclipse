@@ -1,10 +1,12 @@
-/** Nebenhände der Erweiterung: achtzehn je Klasse, dazu je zwei aus der Frostkrone und eine aus der Wüste. */
+/** Nebenhände der Erweiterung: achtzehn je Klasse, dazu je zwei aus der Frostkrone und eine aus der Wüste und eine vom Nebelmeer und dem Land im Morgen. */
 import type { ClassId } from '../../contracts/ids';
 import type { ItemBase } from './bases';
 import { homePalette } from './arsenal';
 import { banner, bell, device, hooks, knives, lantern, mantle, mask, orb, reliquary, shield, talisman, tome, urn, vials, wardstone, warhorn } from './looks/offhands';
 import { caravanFlag, oilJugs, sextant, towerLamp } from './looks/desert';
 import { crampons, hornDrip, musicBox, peltMantle, sledgeLamp, sledgeShield, sleighBells, snowGlobe } from './looks/winter';
+import { messageBottle, netMantle, portholeShield, spyglass } from './looks/sea';
+import { cornDolly, deskBell, ghostSheet, herbalBook, honeyJar, mothMask, sheetBanner, trayShield } from './looks/morning';
 import type { ItemLook, Palette, PaletteId, Solid } from './looks/solids';
 import { SIDE_COST, base, weigh, worthOf, type Named } from './make';
 
@@ -62,4 +64,22 @@ export const SIDEARMS: ItemBase[] = [
   ...side('shade', [[VIALS, 'poison_oil', 'Ölkrüge', 'p', 'lightsands', { elem_fire: 0.9, critDamage: 0.6 }, oilJugs]]),
   ...side('arcanist', [[DEVICE, 'device_sextant', 'Winkelmesser', 'm', 'light_keeper', { critChance: 0.8, cdr: 0.6 }, sextant]]),
   ...side('soulcaller', [[LANTERN, 'lamp_tower', 'Kleiner Leuchtturm', 'm', 'light_keeper', { healPower: 0.8, elem_fire: 0.4, critChance: 0.3 }, towerLamp]]),
+  // ---------------------------------------------------------------- Nebelmeer
+  ...side('guardian', [[SHIELD, 'shield_porthole', 'Bullaugenschild', 'm', 'mistsea', { armor: 1.2, energyRegen: 0.6 }, portholeShield]]),
+  ...side('shade', [[CLOAK, 'shroud_net', 'Netzumhang', 'm', 'mistsea', { armor: 0.9, energyRegen: 0.6, critChance: 0.3 }, netMantle]]),
+  ...side('arcanist', [[DEVICE, 'device_spyglass', 'Runas Fernrohr', 'n', 'fleet_captain', { critChance: 0.9, energyRegen: 0.7 }, spyglass]]),
+  ...side('soulcaller', [[CHARM, 'fetish_bottle', 'Flaschenpost', 'f', 'mistsea', { healPower: 0.8, moveSpeed: 0.4 }, messageBottle]]),
+  // ---------------------------------------------------------------- Land im Morgen
+  ...side('guardian', [
+    [SHIELD, 'shield_tray', 'Silbertablett', 'n', 'house_steward', { armor: 1.2, critChance: 0.6 }, trayShield], [BANNER, 'banner_sheet', 'Bettlaken', 'n', 'morningland', { power: 0.8, moveSpeed: 0.3, maxHp: 0.5 }, sheetBanner],
+  ]),
+  ...side('shade', [
+    [CLOAK, 'shroud_sheet', 'Leintuch', 'n', 'morningland', { armor: 0.8, maxHp: 0.5, elem_shadow: 0.4 }, ghostSheet], [MASK, 'mask_moth', 'Faltermaske', 'f', 'morningland', { critDamage: 0.8, moveSpeed: 0.4 }, mothMask],
+  ]),
+  ...side('arcanist', [
+    [TOME, 'codex_herbal', 'Herbarium', 'n', 'morningland', { power: 0.8, hpRegen: 0.5, maxEnergy: 0.4 }, herbalBook], [ORB, 'orb_honey', 'Honigglas', 'n', 'morningland', { maxEnergy: 0.7, hpRegen: 0.6, resist: 0.4 }, honeyJar, { tint: { glow: '#f7b040' } }],
+  ]),
+  ...side('soulcaller', [
+    [CHARM, 'fetish_corn', 'Kornpuppe', 'f', 'morningland', { power: 0.8, hpRegen: 0.5, energyRegen: 0.4 }, cornDolly], [BELL, 'bell_desk', 'Tischglocke', 'f', 'house_steward', { elem_spirit: 0.7, energyRegen: 0.8 }, deskBell],
+  ]),
 ];

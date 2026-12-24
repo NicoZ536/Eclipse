@@ -37,7 +37,7 @@ describe('Ladebild', () => {
     const { s, veil, seen } = await open(); void s.raise({ place: 'woods' }); await vi.advanceTimersByTimeAsync(480); s.lower(); const done = await after(s.raise({ place: 'title' })); expect(await done()).toBe(true); await vi.advanceTimersByTimeAsync(3000); expect([s.up, veil.hidden, seen]).toEqual([true, false, [true]]);
     s.lower(); await vi.advanceTimersByTimeAsync(20); void s.raise({ place: 'hub' }); await vi.advanceTimersByTimeAsync(3000); expect([s.up, veil.hidden, veil.classList.contains('load-out')]).toEqual([true, false, false]);
   });
-  it('nennt jedes Ziel beim Namen', async () => { const { loadText } = await import('../src/ui/loading'); for (const place of ['hub', ...EXPEDITION_REGIONS, 'title', 'lobby', 'select', 'create'] as const) { const t = loadText({ place }); expect(t.name.length, place).toBeGreaterThan(3); expect(t.line).toMatch(/ …$/); } expect(loadText({ place: 'hub', why: 'build' }).name).toBe(''); });
+  it('nennt jedes Ziel beim Namen', async () => { const { loadText } = await import('../src/ui/loading'); for (const place of ['hub', ...EXPEDITION_REGIONS, 'title', 'select', 'create'] as const) { const t = loadText({ place }); expect(t.name.length, place).toBeGreaterThan(3); expect(t.line).toMatch(/ …$/); } expect(loadText({ place: 'hub', why: 'build' }).name).toBe(''); });
 });
 
 describe('Bewegung beim Laden', () => {

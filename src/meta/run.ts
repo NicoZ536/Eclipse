@@ -1,4 +1,5 @@
 /** Abrechnung eines Laufs und Freischaltungen von Regionen und Schwierigkeitsgraden. Gilt solo und im Koop gleich. */
+import { clearMeal } from './harbor';
 import type { BossId, MiniBossId, DifficultyId, RegionId, ResourceId } from '../contracts/ids';
 import { DIFFICULTY_IDS, EXPEDITION_REGIONS, RESOURCE_IDS, STORY_REGIONS } from '../contracts/ids';
 import type { CharacterSave, ItemInstance, ProfileSave, RunSummary } from '../contracts/meta';
@@ -8,6 +9,7 @@ import { REGION_GATE } from '../data/regions';
 import { SPECIALS } from '../data/specials';
 import { CHAPTERS } from '../data/chapters';
 import { pace } from '../data/pace';
+import { earlyFlag } from '../data/stages';
 import type { Source } from '../data/items/sources';
 import { sanctuaryPerk } from '../data/sanctuary';
 import { dropLevel } from '../sim/loot';
@@ -15,6 +17,7 @@ import { DIFFICULTY } from '../sim/world/director';
 import { Regions } from '../sim/registry';
 import { COUNTER, type Cost, addCost, count, counter, grant, housemates, metaRng, newId } from './common';
 import { bookQuest, chapterView } from './chapters';
+import { bookClimb } from './climb';
 import { settleGoals } from './goals';
 import { restockMarket } from './hub';
 import { BAG_LIMIT, salvageValue } from './inventory';
@@ -61,8 +64,9 @@ export function updateUnlocks(p: Pick<ProfileSave, 'story'>, top: number): strin
 /** Geräumte Räume, ab denen eine Niederlage als „kurz vor dem Ziel“ gilt */
 const FULL_PROGRESS_ROOMS = 9;
 /** Anteil der Vorräte, der nach einer Niederlage bleibt: 35 % + Fortschritt + Ausbau, höchstens 90 %. Gegenstände bleiben immer alle: Sonst lohnte es sich, vor jedem Boss jeden Fund einmal kurz anzulegen. */
-export function keepShare(p: ProfileSave, run: Pick<RunState, 'cleared'>): number {
-  return Math.min(0.9, 0.35 + 0.3 * Math.min(1, run.cleared.length / FULL_PROGRESS_ROOMS) + p.hub.buildings.portal * 0.07 + sanctuaryPerk(p.hub.sanctuary, 'keep'));
+export function keepShare(p: ProfileSave, run: Pick<RunState, 'cleared' | 'climb'>): number {
+  const rooms = Math.max(run.cleared.length, run.climb?.height ?? 0); // auf der Kette kommen dieselben Räume wieder
+  return Math.min(0.9, 0.35 + 0.3 * Math.min(1, rooms / FULL_PROGRESS_ROOMS) + p.hub.buildings.portal * 0.07 + sanctuaryPerk(p.hub.sanctuary, 'keep'));
 }
 const VICTORY_BONUS = 0.15, VICTORY_XP = 0.1;
 const byValue = (a: ItemInstance, b: ItemInstance) => rank(b.rarity) - rank(a.rarity) || b.itemLevel - a.itemLevel;
@@ -107,19 +111,20 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
     if (first) { Object.assign(kept, addCost(kept, first.bonus)); rescued.push(first.item); unlocked.push(`Erster Sieg auf ${DIFFICULTY_NAME[fell.on]}: besondere Beute`); }
     if (!pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); // im neuen Tempo erst nach der Erfahrung, sie zählt dort mit
   }
+  const climb = bookClimb(p, run, victory); if (climb) { Object.assign(kept, addCost(kept, climb.gift)); if (climb.climb.record) unlocked.push(`Neue Bestmarke: ${climb.climb.height} ${climb.climb.height === 1 ? 'Glied' : 'Glieder'}`); if (climb.climb.gift) unlocked.push('Kette des Tages: Tageslohn erhalten'); }
   grant(p, kept);
   const own = [...worn, ...rescued], legendary = own.filter((i) => rank(i.rarity) >= rank('legendary')).length, mythic = own.filter((i) => i.rarity === 'mythic').length;
   const { scrap, gain } = stow(p, c, rescued.sort(byValue)), itemsKept = rescued.filter((i) => !scrap.includes(i)); if (scrap.length) unlocked.push(`Gepäck voll: ${scrap.length === 1 ? '1 Fund' : `${scrap.length} Funde`} zerlegt`);
 
   // Zähler und Pechschutz
-  if (legendary) count(p, 'legendary', legendary); if (mythic) count(p, 'mythic', mythic); if (run.secrets) count(p, 'secrets', run.secrets); if (run.fires) count(p, 'fires', run.fires); if (run.doorsClean) count(p, 'doors_clean', run.doorsClean); if (run.tricked) count(p, 'tricked', run.tricked); if (run.tracks) count(p, 'tracks', run.tracks); if (run.cranks) count(p, 'cranks', run.cranks); if (run.hunted && level(run.difficulty) >= 1) count(p, 'hunts_hard'); if (run.doors?.length && level(run.difficulty) >= 1) count(p, 'doors_hard', run.doors.length);
+  if (legendary) count(p, 'legendary', legendary); if (mythic) count(p, 'mythic', mythic); if (run.secrets) count(p, 'secrets', run.secrets); if (run.fires) count(p, 'fires', run.fires); if (run.bells) count(p, 'bells', run.bells); if (run.doorsClean) count(p, 'doors_clean', run.doorsClean); if (run.tricked) count(p, 'tricked', run.tricked); if (run.tracks) count(p, 'tracks', run.tracks); if (run.cranks) count(p, 'cranks', run.cranks); if (run.sea?.lit.length) count(p, 'signals', run.sea.lit.length); if (run.sea?.salvage) count(p, 'salvage', run.sea.salvage); if (run.rested) count(p, 'rested', run.rested); if (run.opened) count(p, 'opened', run.opened); if (run.bright && run.regionId === 'morningland') count(p, 'bright'); if (run.early?.complete) { count(p, 'early'); p.story.flags[earlyFlag(run.regionId)] = 1; } if (run.hunted && level(run.difficulty) >= 1) count(p, 'hunts_hard'); if (run.doors?.length && level(run.difficulty) >= 1) count(p, 'doors_hard', run.doors.length);
   const lastLegend = loot.items.map((i) => rank(i.rarity) >= rank('legendary')).lastIndexOf(true);
   c.pity = lastLegend >= 0 ? loot.items.length - 1 - lastLegend : (c.pity ?? 0) + loot.items.length; c.stats.kills += loot.kills;
   /** Sofort abgebrochene Läufe zählen nicht: weder als Rückkehr oder Scheitern noch für neue Händlerware. */
   const real = victory || run.cleared.length > 0 || loot.xp > 0;
-  if (real) c.stats.runs++;
+  if (real) { c.stats.runs++; clearMeal(p); }
   if (victory) {
-    c.stats.victories++; if (run.time < 600 && (!run.quest || run.quest.step === 'boss')) count(p, 'swift'); if (run.regionId === 'frostcrown' && !run.frozen) count(p, 'unfrozen'); if (run.regionId === 'lightsands' && !run.scorched) count(p, 'cool'); if (!loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
+    c.stats.victories++; if (run.time < 600 && !run.climb && (!run.quest || run.quest.step === 'boss')) count(p, 'swift'); if (run.regionId === 'frostcrown' && !run.frozen) count(p, 'unfrozen'); if (run.regionId === 'lightsands' && !run.scorched) count(p, 'cool'); if (run.sea && !run.sea.sunk) count(p, 'sea_dry'); if (run.sea && run.sea.lit.length > 2) count(p, 'signals_all'); if (run.regionId === 'undercity' && !run.heard) count(p, 'quiet_run'); if (run.through && run.bossDown) count(p, 'tunnels'); if (!loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
   } else if (real && !lostHost) { c.stats.deaths++; count(p, failedKey); }
 
   const quest = real ? bookQuest(p, run, { lost: !victory && !lostHost, before: closed }) : null;
@@ -130,6 +135,18 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   const goals = settleGoals(p, c); for (const g of goals) unlocked.push(`Ziel erreicht: ${g.name}`);
   return {
     victory, regionId: run.regionId, difficulty: run.difficulty, time: run.time, kills: loot.kills, damage: loot.damage, secrets: run.secrets, xpGained, levelsGained: xp.levels, kept, lost, itemsKept, itemsLost: 0, unlocked,
-    autoSalvaged: scrap.length, goals: goals.map((g) => g.id), ...(worn.length ? { itemsWorn: structuredClone(worn) } : {}), ...(scrap.length ? { salvagedItems: scrap, salvageGain: gain } : {}), ...(lostHost ? { disconnected: true } : {}), ...(quest ? { quest } : {}),
+    autoSalvaged: scrap.length, goals: goals.map((g) => g.id), ...(worn.length ? { itemsWorn: structuredClone(worn) } : {}), ...(scrap.length ? { salvagedItems: scrap, salvageGain: gain } : {}), ...(lostHost ? { disconnected: true } : {}), ...(quest ? { quest } : {}), ...(climb ? { climb: climb.climb } : {}),
   };
+}
+
+// ---------------------------------------------------------------- Umzug auf den Server
+/** Der offene Lauf gehört jetzt dem Server oder ist abgerechnet: Er steht nicht mehr im Stand und kann nie wieder gebucht werden. Server und Browser rufen dasselbe. */
+export function releaseRun(p: ProfileSave): void { if (!p.openRun) return; p.lastRun = p.openRun.id; delete p.openRun; }
+/**
+ * Beim Laden liegt ein offener Lauf im Stand: Was gilt? `answer` ist die Auskunft von `GET expedition`, null = der Server war nicht zu erreichen.
+ *  - none: kein offener Lauf · book: der Browser rechnet ab wie immer · server: Der Server hat ihn übernommen, `releaseRun` rufen und dessen Abrechnung abwarten
+ *  - ask: Er wurde übergeben, aber niemand weiß, ob das ankam. Liegen lassen und später fragen; bis dahin nichts buchen und nichts Neues beginnen, das ihn überschriebe.
+ */
+export function openRunRule(p: ProfileSave, answer: { known: boolean } | null): 'none' | 'book' | 'server' | 'ask' {
+  const r = p.openRun; if (!r) return 'none'; if (p.lastRun === r.id) return 'server'; if (!r.handed) return 'book'; return answer ? (answer.known ? 'server' : 'book') : 'ask';
 }

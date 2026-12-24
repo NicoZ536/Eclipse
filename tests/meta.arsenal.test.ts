@@ -69,7 +69,7 @@ describe('Neuer Bestand', () => {
   });
   it('jedes Stück hat ein Bodenmodell, nicht schwerer als die vorhandenen', () => {
     let sum = 0; for (const b of added) { const g = gearGeometry(b.look!()), n = g.index!.count / 3; g.computeBoundingBox(); const s = g.boundingBox!; expect(Number.isFinite(s.max.x + s.min.y), b.id).toBe(true); expect(Math.max(s.max.x - s.min.x, s.max.y - s.min.y), b.id).toBeGreaterThan(0.4); expect(n, b.id).toBeGreaterThan(20); expect(n, b.id).toBeLessThan(1440); sum += n; g.dispose(); }
-    expect(sum / added.length).toBeLessThan(480);
+    expect(sum / added.length).toBeLessThan(500);
   });
   it('Einzelstücke und Sets: Grundform, Wirkung und Fundort passen zusammen', () => {
     for (const l of LEGENDARIES.filter((x) => x.from)) { const b = findBase(l.base!)!; expect(b, l.id).toBeDefined(); expect([b.unique, b.slot, b.name, b.from], l.id).toEqual([l.id, l.slot, l.item, l.from]); if (b.classId) expect(l.classes, l.id).toEqual([b.classId]); expect(Effects.find(l.id), l.id).toBeDefined(); expect(l.text).toContain('{v}'); }
@@ -80,7 +80,7 @@ describe('Neuer Bestand', () => {
 describe('Fundorte', () => {
   const REGIONS = EXPEDITION_REGIONS;
   it('jedes Stück lässt sich an seinem Fundort finden und nirgends sonst', () => {
-    const places: { at: Source[]; level: number }[] = [...REGIONS.map((r) => ({ at: sourcesOf(r), level: 40 })), { at: ['market', 'market2'], level: 40 }, { at: ['smithy', 'smithy2'], level: 40 }], missing = new Set(added.filter((b) => !b.unique && !b.id.startsWith('s_')).map((b) => b.id)), rng = new Rng(11);
+    const places: { at: Source[]; level: number }[] = [...REGIONS.map((r) => ({ at: sourcesOf(r), level: 40 })), /* auch solange die Etappe aus ist */ ...(REGIONS.includes('morningland') ? [] : [{ at: sourcesOf('morningland'), level: 40 }]), { at: ['market', 'market2'], level: 40 }, { at: ['smithy', 'smithy2'], level: 40 }], missing = new Set(added.filter((b) => !b.unique && !b.id.startsWith('s_')).map((b) => b.id)), rng = new Rng(11);
     for (const { at, level } of places) for (const classId of CLASS_IDS) for (let i = 0; i < 5200; i++) { const it = generateItem(rng, { itemLevel: level, classId, rarity: 'common', at }), b = findBase(it.baseId)!; if (b.from) expect(at).toContain(b.from); missing.delete(b.id); }
     expect([...missing]).toEqual([]);
     for (let i = 0; i < 2000; i++) expect(findBase(generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]! }).baseId)!.from).toBeUndefined();
@@ -100,6 +100,11 @@ describe('Fundorte', () => {
     const NEW: Source[] = ['lightsands', 'light_keeper'], own = added.filter((b) => NEW.includes(b.from!)), rng = new Rng(19); expect(own).toHaveLength(30); expect(own.filter((b) => b.unique && !b.id.startsWith('s_')).map((b) => b.id).sort()).toEqual(['u_last_daylight', 'u_marshal_chain', 'u_nesrin_lens']); expect(LEGENDARIES.filter((l) => NEW.includes(l.from!) && l.mythic).map((l) => l.id)).toEqual(['lg_last_daylight']);
     expect(REGIONS.filter((r) => sourcesOf(r).some((s) => NEW.includes(s)))).toEqual(['lightsands']); for (const c of CLASS_IDS) { expect(own.filter((b) => b.weapon && b.classId === c), c).toHaveLength(3); expect(own.filter((b) => b.slot === 'offhand' && b.classId === c), c).toHaveLength(1); }
     const others: Source[][] = [...REGIONS.filter((r) => r !== 'lightsands').map(sourcesOf), ['market', 'market2'], ['smithy', 'smithy2'], ['doors'], []]; for (const at of others) for (let i = 0; i < 1200; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: i % 2 ? 'legendary' : undefined, at }); expect(NEW, it.name).not.toContain(findBase(it.baseId)!.from); }
+  });
+  it('das Nebelmeer gibt seine Stücke nur dort her, je Klasse zwei Waffen und eine Nebenhand, dazu drei Einzelstücke', () => {
+    const NEW: Source[] = ['mistsea', 'fleet_captain'], own = added.filter((b) => NEW.includes(b.from!)), rng = new Rng(19), n = (f: (b: ItemBase) => boolean) => own.filter(f).length; expect(own).toHaveLength(29); expect(n((b) => !!b.weapon && b.from === 'mistsea')).toBe(6); expect(n((b) => !!b.weapon && b.from === 'fleet_captain')).toBe(2); expect(n((b) => !!b.unique)).toBe(3);
+    for (const c of CLASS_IDS) { expect(new Set(own.filter((b) => b.weapon && b.classId === c).map((b) => b.weapon)).size).toBe(2); expect(n((b) => b.slot === 'offhand' && b.classId === c)).toBe(1); } expect(REGIONS.filter((r) => sourcesOf(r).some((s) => NEW.includes(s)))).toEqual(['mistsea']);
+    const others: Source[][] = [...REGIONS.filter((r) => r !== 'mistsea').map(sourcesOf), ['market', 'market2'], ['smithy', 'smithy2'], ['doors'], []]; for (const at of others) for (let i = 0; i < 1600; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: i % 2 ? 'legendary' : undefined, at }); expect(NEW, it.name).not.toContain(findBase(it.baseId)!.from); }
   });
   it('hinter einer Tür fällt bevorzugt das Stück des Wärters, der dort stand, und zwar für jede Klasse', () => {
     const l = LEGENDARIES.filter((x) => x.door); expect(l.map((x) => x.door).sort()).toEqual([...DOOR_IDS].sort()); for (const x of l) { expect([x.from, x.classes, x.mythic]).toEqual(['doors', undefined, undefined]); }

@@ -15,8 +15,9 @@ import { SolidBatch } from '../src/render/fx/zonesGl';
 import { briarGeometry, ZONE_SOLID, zoneGeometries } from '../src/render/fx/zonesModels';
 import { createWorldUniforms } from '../src/render/core/world';
 import { qualityFor } from '../src/render/quality';
-import { MATE_COLORS, mateIndex } from '../src/render/fx/rings';
-import { ALLY_COLORS, readParty } from '../src/ui/core/party';
+import { mateIndex } from '../src/render/fx/rings';
+import { MATE_COLORS } from '../src/data/mates';
+import { readParty } from '../src/ui/core/party';
 import { ZoneMotion } from '../src/render/fx/zoneMotion';
 import { hasRecipe, shapeOf } from '../src/render/fx/recipes/named';
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = `${d}/${f}`; return statSync(p).isDirectory() ? files(p) : p.endsWith('.ts') ? [p] : []; });
@@ -45,7 +46,7 @@ describe('Effektnamen', () => {
 /** Objektliteral um eine Fundstelle */
 function literal(t: string, i: number) { let a = i, b = i, d = 0; while (a > 0) { a--; if (t[a] === '}') d++; else if (t[a] === '{' && d-- === 0) break; } d = 0; while (b < t.length) { if (t[b] === '{') d++; else if (t[b] === '}' && d-- === 0) break; b++; } return t.slice(a, b); }
 /** Namen, die keine Zonen/Geschosse sind: Auftrittsarten, Tore, zerbrechliche Dinge, Waffen der Figuren */
-const OTHER = new Set(['trunk', 'cross', 'hidden', 'crate', 'barrel', 'none', 'summon', 'emerge', 'portal', 'thorns', 'portcullis', 'veil', 'fire', 'sword_shield', 'staff', 'soulstaff', 'bow', 'look', 'brazier', 'cart', 'log', 'rune_stone', /* Wegmarken der Geschichte */ 'bell_frame', 'urn']);
+const OTHER = new Set(['trunk', 'cross', 'hidden', 'crate', 'barrel', 'none', 'summon', 'emerge', 'portal', 'thorns', 'portcullis', 'veil', 'fire', 'sword_shield', 'staff', 'soulstaff', 'bow', 'look', 'brazier', 'cart', 'log', 'rune_stone', /* Wegmarken der Geschichte */ 'bell_frame', 'urn', 'tide', /* Bedingung in light.ts, kein Aussehen */ 'sun_cloth']);
 describe('Darstellungsnamen', () => {
   it('jede Zone und jedes Geschoss hat eine eigene Zuordnung', () => {
     const zones = new Set<string>(), shots = new Set<string>(), either = new Set<string>();
@@ -108,11 +109,14 @@ describe('Überlagerte Schutzkuppeln', () => {
 });
 describe('Platzfarben', () => {
   it('Bodenringe tragen dieselben Farben wie die Gruppenanzeige, der eigene Held zählt nicht mit', () => {
-    expect([...MATE_COLORS]).toEqual([...ALLY_COLORS]); const l = [4, 9, 2, 7].map((id) => ({ id, kind: 'player' })).concat([{ id: 1, kind: 'enemy' }]) as never as Actor[], at = (own: number, id: number) => mateIndex(l, own, l.find((a) => a.id === id)!); expect([2, 7, 9].map((id) => at(4, id))).toEqual([0, 1, 2]); expect(at(2, 4)).toBe(0);
+    for (const f of ['src/render/fx/rings.ts', 'src/ui/core/party.ts']) { const text = readFileSync(f, 'utf8'); expect(text, f).toMatch(/import \{[^}]*MATE_COLORS[^}]*\} from '[./]*data\/mates'/); expect(text, `${f}: keine eigene Liste`).not.toMatch(/MATE_COLORS\s*[:=]/); } const l = [4, 9, 2, 7].map((id) => ({ id, kind: 'player' })).concat([{ id: 1, kind: 'enemy' }]) as never as Actor[], at = (own: number, id: number) => mateIndex(l, own, l.find((a) => a.id === id)!); expect([2, 7, 9].map((id) => at(4, id))).toEqual([0, 1, 2]); expect(at(2, 4)).toBe(0);
   });
-  it('und denselben Platz im Raum, auch wenn ein Rückkehrer die höchste Akteur-ID trägt', () => {
-    const cls = ['guardian', 'arcanist', 'shade', 'soulcaller'] as const, l = ([[30, 0], [32, 2], [33, 3], [37, 1]] as const).map(([id, k]) => ({ id, kind: 'player', defId: cls[k] })) as never as Actor[], all = cls.map((classId, slot) => ({ classId, slot }));
-    for (const own of l) { const players = all.map((p) => ({ ...p, local: p.classId === own.defId })) as never as LobbyPlayer[], party = readParty(l, own.id, { players }); for (const m of party) expect(MATE_COLORS[mateIndex(l, own.id, m.actor, players)], `${own.defId} sieht ${m.actor.defId}`).toBe(m.color); }
+  it('und denselben Platz in der Gruppe, auch wenn ein Rückkehrer die höchste Akteur-ID trägt', () => {
+    const cls = ['guardian', 'arcanist', 'shade', 'soulcaller'] as const, l = ([[30, 0], [32, 2], [33, 3], [37, 1]] as const).map(([id, k]) => ({ id, kind: 'player', defId: cls[k] })) as never as Actor[], all = cls.map((classId, slot) => ({ classId, slot })), crew = (mine: string) => ({ id: 'A', you: mine, members: cls.map((classId, slot) => ({ id: classId, name: classId, hero: { name: classId, classId, level: 1 }, slot, tint: 0, online: true })) }) as never as Parameters<typeof readParty>[2];
+    for (const own of l) { const players = all.map((p) => ({ ...p, local: p.classId === own.defId })) as never as LobbyPlayer[], party = readParty(l, own.id, crew(own.defId)); for (const m of party) expect(MATE_COLORS[mateIndex(l, own.id, m.actor, players)], `${own.defId} sieht ${m.actor.defId}`).toBe(m.color); }
     const players = all.map((p) => ({ ...p, local: !p.slot })) as never as LobbyPlayer[]; expect([37, 32, 33].map((id) => mateIndex(l, 30, l.find((a) => a.id === id)!, players))).toEqual([0, 1, 2]);
+    // Fehlt einer in der Welt, behalten die anderen ihre Farbe; die gleiche Klasse zweimal trennt der Farbsatz
+    const some = l.filter((x) => x.id !== 37), party = readParty(some, 30, crew('guardian')); expect(some.slice(1).map((m) => mateIndex(some, 30, m, players))).toEqual([1, 2]); expect(party.map((m) => m.color)).toEqual([MATE_COLORS[1], MATE_COLORS[2]]);
+    const two = [{ id: 5, kind: 'player', defId: 'shade', tint: 1 }, { id: 6, kind: 'player', defId: 'shade' }, { id: 7, kind: 'player', defId: 'shade', tint: 2 }] as never as Actor[], same = [[1, 0], [0, 1], [2, 2]].map(([slot, tint]) => ({ classId: 'shade', slot, tint, local: tint === 2 })) as never as LobbyPlayer[]; expect([5, 6].map((id) => mateIndex(two, 7, two.find((a) => a.id === id)!, same))).toEqual([0, 1]);
   });
 });

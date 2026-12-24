@@ -19,14 +19,16 @@ export function lightLane(w: World, a: Actor, x: number, z: number, dir: number,
   for (const t of foesNear(w, a, x, z, l + 1, (b) => shapeHits({ k: 'rect', l, w: width }, x, z, dir, b.x, b.z, b.radius) && !wallBetween(w, x, z, b.x, b.z))) { w.damage(a, t, { amount, element: 'fire', secondary: true, poise: 15 }); blind(w, t, sec); }
 }
 
-const BIND = { r: 7, sec: 5, every: 6 }, LENS = { wait: 1, l: 9, w: 1.8, every: 5, sec: 2 }, DAY = { r: 7, turn: TAU / 5, half: 0.7, sec: 1 };
+const BIND = { r: 7, sec: 5, every: 6, /** Vielfaches der Angriffskraft gegen einen einzelnen Gegner */ lone: 1.6 }, LENS = { wait: 1, l: 9, w: 1.8, every: 5, sec: 2 }, DAY = { r: 7, turn: TAU / 5, half: 0.7, sec: 1 };
 interface Pair { a: number; b: number; until: number }
 const pairOf = (w: World, a: Actor): [Actor, Actor] | null => { const p = a.mem.lgPair as Pair | null | undefined; if (!p) return null; const x = w.actor(p.a), y = w.actor(p.b); if (p.until > now(w) && w.isAlive(x) && w.isAlive(y)) return [x, y]; a.mem.lgPair = null; return null; };
 effect(
   { id: 'lg_marshal_chain', // der übertragene Schaden ist Folgeschaden und springt nicht zurück
     onHit: ({ w, a, value, target, heavy, amount }) => {
       const p = pairOf(w, a), other = p && (p[0] === target ? p[1] : p[1] === target ? p[0] : null); if (other) w.damage(a, other, { amount: (amount * value) / 100, flat: true, element: 'physical', secondary: true, poise: 4 });
-      if (!heavy || p || !w.isAlive(target)) return; const next = foesNear(w, a, target.x, target.z, BIND.r, (b) => b !== target).sort((x, y) => dist2(x.x, x.z, target.x, target.z) - dist2(y.x, y.z, target.x, target.z) || x.id - y.id)[0]; if (!next || !gate(w, a, 'lgPairT', BIND.every)) return;
+      if (!heavy || p || !w.isAlive(target)) return; const next = foesNear(w, a, target.x, target.z, BIND.r, (b) => b !== target).sort((x, y) => dist2(x.x, x.z, target.x, target.z) - dist2(y.x, y.z, target.x, target.z) || x.id - y.id)[0]; if (!gate(w, a, 'lgPairT', BIND.every)) return;
+      // Allein: Die Kette schlägt um ihn selbst
+      if (!next) { w.emit({ type: 'fx', fx: 'chain_bind', x: a.x, z: a.z, r: 1, element: 'physical', x2: target.x, z2: target.z }); w.damage(a, target, { amount: BIND.lone, element: 'physical', secondary: true, poise: 8 }); return; }
       a.mem.lgPair = { a: target.id, b: next.id, until: now(w) + BIND.sec } satisfies Pair; w.emit({ type: 'fx', fx: 'chain_bind', x: target.x, z: target.z, r: 1, element: 'physical', x2: next.x, z2: next.z });
     },
     onTick: ({ w, a }) => { const p = pairOf(w, a); if (p && gate(w, a, 'lgPairFx', 0.5)) w.emit({ type: 'fx', fx: 'chain_taut', x: p[0].x, z: p[0].z, r: 0.6, element: 'physical', x2: p[1].x, z2: p[1].z }); } },

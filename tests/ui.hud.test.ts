@@ -6,13 +6,13 @@ import { setupFor, spec } from './helpers';
 import type { Member } from '../src/ui/core/party';
 import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseNotches, projectXp, finaleLines, goalMark, newsAt, rumoured, scripted, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
 import { Projector } from '../src/ui/hud/project';
-import { Space, aside, besideBody, labelAbove, titleFits, underBars } from '../src/ui/hud/space';
+import { Space, aside, besideBody, labelAbove, titleFits, underBars, cling, pastKey } from '../src/ui/hud/space';
+import { asSubject } from '../src/ui/core/format';
 import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
 import { TEXT as HINT_TEXT } from '../src/ui/hud/hinttext';
 import { traceContours, walkField } from '../src/ui/hud/contour';
 import { Fog } from '../src/ui/hud/fog';
 import { nextWatched } from '../src/ui/hud/watch';
-import { followRoom } from '../src/ui/hud/link';
 import { absence } from '../src/ui/core/party';
 import type { LobbyPlayer } from '../src/contracts/app';
 import type { Ui } from '../src/ui/core/ctx';
@@ -45,6 +45,11 @@ describe('HUD: Wegweisung', () => {
   it('Neuigkeiten: erst nach Reesa, nur die eigenen, nicht direkt davor', () => {
     const at = (npc: string, news: number[]) => ({ x: 10, z: 0, data: { npc, news } }), m = at('maera', [1]), quiet = [m, at('veyra', [])];
     expect(newsAt(m, quiet, { x: 0, z: 0 }, 1)).toBe(true); expect(newsAt(m, quiet, { x: 0, z: 0 }, 2)).toBe(false); expect(newsAt(m, quiet, { x: 9, z: 0 }, 1)).toBe(false); expect(newsAt(m, [m, at('veyra', [1])], { x: 0, z: 0 }, 1)).toBe(false); expect(newsAt(m, [m, at('veyra', [2])], { x: 0, z: 0 }, 1)).toBe(true); expect(newsAt(m, [m, { ...at('talla', [1]), x: 5, z: 5 }] as never, { x: 0, z: 0 }, 1, { x: 5, z: 5 })).toBe(false); expect(newsAt(m, [m, { ...at('talla', [1]), x: 5, z: 5 }] as never, { x: 0, z: 0 }, 1, { x: 6, z: 5 })).toBe(true); expect(newsAt({ x: 1, z: 1, data: {} }, quiet, { x: 0, z: 0 }, 1)).toBe(false);
+  });
+  it('Ein Beiname steht im Satz zwischen zwei Kommas', () => { expect(asSubject('Karhaz')).toBe('Karhaz'); expect(finaleLines(true, false, 'Albrecht, der Haushofmeister').text).toBe('Albrecht, der Haushofmeister, ist besiegt. Jetzt geht es nach Hause.'); });
+  it('Funde auf Höhe der Taste zum Ansprechen rücken daneben, links wie rechts, die anderen bleiben am Rand', () => {
+    const left = { x0: 8, y0: 178, x1: 64, y1: 234 }, right = { x0: 780, y0: 178, x1: 836, y1: 234 };
+    expect(pastKey(left, 844, 16, 256, 110, 170)).toBe(0); expect(pastKey(left, 844, 16, 256, 174, 230)).toBe(50); expect(pastKey(left, 844, 16, 256, 236, 290)).toBe(0); expect(pastKey(right, 844, 588, 828, 174, 230)).toBe(50); expect(pastKey(null, 844, 16, 256, 174, 230)).toBe(0);
   });
   it('Schlusstafel sagt, was geschehen ist und wohin es geht', () => { expect(finaleLines(true, false, 'Der Hohle Hirsch')).toEqual({ title: 'Geschafft!', text: 'Der Hohle Hirsch ist besiegt. Jetzt geht es nach Hause.' }); expect(finaleLines(true, true, 'Das Herz der Eclipse').title).toBe('Die Sonne ist frei!'); expect(finaleLines(false, false, '').text).toContain('Letzte Glut'); });
 });
@@ -114,22 +119,10 @@ describe('HUD: Kamera', () => {
 });
 
 describe('HUD: Verbindung', () => {
-  const me = { name: 'Torvald', classId: 'guardian' as const, level: 3, ready: true, host: false, local: true, connected: true }, mate = { ...me, name: 'Nyx', host: true, local: false };
   const OWN = 'Das Spiel verbindet dich von selbst wieder. Dein Platz bleibt frei.';
-  it('schweigt allein und bei stehender Verbindung', () => {
-    expect(linkNote('solo', { status: 'offline', players: [] })).toBe(null); expect(linkNote('client', { status: 'connected', players: [me, mate] })).toBe(null); expect(linkNote('host', { status: 'failed', players: [] })).toBeTruthy();
-  });
-  it('spricht im Raum des Spielservers von der eigenen Verbindung, auch bei der Raumleitung', () => {
-    expect(linkNote('client', { status: 'reconnecting', players: [me, mate] })).toBe(OWN); expect(linkNote('client', { status: 'reconnecting', players: [{ ...me, host: true }, { ...mate, host: false }] })).toBe(OWN);
-  });
-  it('meint bei der Direktverbindung den anderen und bleibt ohne Namen grammatisch', () => {
-    expect(linkNote('host', { status: 'reconnecting', players: [me, mate] })).toBe('Nyx ist gerade getrennt. Der Platz bleibt frei.'); expect(linkNote('host', { status: 'reconnecting', players: [me] }, 'Astra')).toContain('Astra ist gerade getrennt'); expect(linkNote('host', { status: 'reconnecting', players: [me] })).toBe('Die Verbindung wird wiederhergestellt\u00a0…');
-  });
-  it('nennt zu mehreren genau die Fehlenden, mit Restzeit nur, wenn sie bekannt ist', () => {
-    const e = { ...mate, name: 'Elowen', connected: false }, m = { ...mate, name: 'Morwen', connected: false };
-    expect(linkNote('host', { status: 'connected', players: [me, mate, e] })).toBe('Warte auf Elowen\u00a0…'); expect(linkNote('client', { status: 'connected', players: [me, mate, e, m] }, '', 130)).toBe('Warte auf Elowen und Morwen, noch etwa 2\u00a0min');
-    expect(linkNote('host', { status: 'reconnecting', players: [me, mate, e, m] })).toBe('Elowen und Morwen sind gerade getrennt. Die Plätze bleiben frei.');
-  });
+  it('schweigt allein und bei stehender Verbindung', () => { for (const s of ['offline', 'connecting', 'online', 'guest'] as const) expect(linkNote('solo', s, ['Nyx'])).toBe(null); expect(linkNote('client', 'online')).toBe(null); });
+  it('spricht zuerst von der eigenen Verbindung, auch wenn andere fehlen', () => { expect(linkNote('client', 'offline', ['Nyx'])).toBe(OWN); expect(linkNote('client', 'connecting')).toBe(OWN); expect(linkNote('client', 'guest')).toBe('Die Verbindung ist abgebrochen'); });
+  it('nennt zu mehreren genau die Fehlenden, mit Restzeit nur, wenn sie bekannt ist', () => { expect(linkNote('client', 'online', ['Elowen'])).toBe('Warte auf Elowen\u00a0…'); expect(linkNote('client', 'online', ['Elowen', 'Morwen'], 130)).toBe('Warte auf Elowen und Morwen, noch etwa 2\u00a0min'); });
 });
 
 describe('HUD: Ring eines Gefallenen', () => {
@@ -152,29 +145,8 @@ describe('HUD: Randpfeil', () => {
   });
 });
 
-describe('HUD: Raum', () => {
-  const p = (name: string, classId: string, slot: number | undefined, o: Partial<LobbyPlayer> = {}) => ({ name, classId, slot, level: 1, ready: true, host: false, local: false, connected: true, ...o }) as LobbyPlayer;
-  const room = (players: LobbyPlayer[], code = 'A') => {
-    const said: string[] = [], on: (() => void)[] = [], app = { screen: 'game', lobby: { status: 'connected', role: 'client', code, phase: 'run', players }, on: (_: string, fn: () => void) => { on.push(fn); return () => {}; } }, ui = { app, toast: (t: string) => said.push(t) } as unknown as Ui;
-    followRoom(ui); return { ui, app, said, on, tell: (l: Partial<typeof app.lobby>) => { app.lobby = { ...app.lobby, ...l }; for (const f of on) f(); } };
-  };
-  const me = p('Torvald', 'guardian', 1, { local: true }), nyx = p('Nyx', 'shade', 0, { host: true }), elowen = p('Elowen', 'arcanist', 2);
-  it('meldet den Wechsel der Raumleitung einmal, auch über einen Weltwechsel hinweg', () => {
-    const r = room([me, nyx, elowen]); r.tell({}); expect(r.said).toEqual([]); followRoom(r.ui); expect(r.on).toHaveLength(1);
-    const next = [me, { ...nyx, host: false }, { ...elowen, host: true }]; r.tell({ players: next }); r.tell({ players: next }); expect(r.said).toEqual(['Elowen leitet jetzt den Raum.']); r.tell({ role: 'host', players: [{ ...me, host: true }, elowen] }); expect(r.said.at(-1)).toBe('Du leitest jetzt den Raum.');
-  });
-  it('schweigt in der Lobby, in einem anderen Raum und ohne feste Plätze', () => {
-    const r = room([me, nyx]), turn = [{ ...me, host: true }, { ...nyx, host: false }]; r.app.screen = 'lobby'; r.tell({ players: turn }); r.app.screen = 'game'; r.tell({ players: turn }); r.tell({ code: 'B', players: [me, nyx] }); expect(r.said).toEqual([]);
-    const d = room([p('Torvald', 'guardian', undefined, { local: true }), p('Nyx', 'shade', undefined, { host: true })]); d.tell({ players: [p('Torvald', 'guardian', undefined, { local: true, host: true })] }); expect(d.said).toEqual([]);
-  });
-  it('misst einen Abbruch auch, während Lobby oder Abrechnung offen ist', () => {
-    const r = room([me, nyx], 'C'); r.app.screen = 'result'; r.tell({ players: [me, { ...nyx, connected: false }] }); expect(absence.left({ phase: 'run' }, 'shade', performance.now() / 1000 + 150)).toBeCloseTo(30, 0);
-    const late = room([me, { ...nyx, connected: false }], 'D'); expect(late.said).toEqual([]); expect(absence.left({ phase: 'run' }, 'shade', performance.now() / 1000)).toBe(0);
-  });
-});
-
 describe('HUD: Gruppe', () => {
-  const m = (name: string, o: Partial<Actor> = {}, x: Partial<Member> = {}): Member => ({ actor: { name, x: 0, z: 0, downed: false, dead: false, revive: 0, bleedout: 45, action: null, ...o } as Actor, glyph: 'shade', color: '#fff', human: true, connected: true, ...x });
+  const m = (name: string, o: Partial<Actor> = {}, x: Partial<Member> = {}): Member => ({ name, actor: { name, x: 0, z: 0, downed: false, dead: false, revive: 0, bleedout: 45, action: null, ...o } as Actor, glyph: 'shade', color: '#fff', human: true, connected: true, ...x });
   const me = { x: 0, z: 0 }, asks = (l: Member[]) => helpLine(l, me, false), helped = (l: Member[]) => helpLine(l, me, true);
   it('sagt am Boden, wer helfen könnte', () => {
     expect(asks([m('Aldric', {}, { human: false })])).toBe('Aldric kämpft sich zu dir durch'); expect(asks([m('Nyx')])).toBe('Nyx kann dich aufrichten');
@@ -201,7 +173,7 @@ describe('HUD: Gruppe', () => {
   it('kürzt lange Aufzählungen zur Zahl', () => { expect(shortNames(['Nyx', 'Elowen', 'Morwen'])).toBe('Nyx, Elowen und Morwen'); expect(shortNames(['Schattenwanderer', 'Morgendämmerung'])).toBe('Zwei Gefährten'); expect(shortNames(['Schattenwanderer von weit her'])).toBe('Schattenwanderer von weit her'); });
   it('Gruppenzeile meldet nur, was abweicht', () => {
     const note = (x: Member, left = 0, helped = false) => stateNote(memberState(x, helped), x.actor, left); expect(note(m('Nyx'))).toBe(''); expect(note(m('Nyx', { downed: true, bleedout: 18.2 }))).toBe('Am Boden, noch 19\u00a0s'); expect(note(m('Nyx', { downed: true, revive: 0.45 }), 0, true)).toBe('Wird aufgerichtet, 45\u00a0%'); expect(note(m('Nyx', { downed: true, revive: 0.45, bleedout: 12 }))).toBe('Am Boden, noch 12\u00a0s'); expect(note(m('Nyx', { downed: true, dead: true }))).toBe('Gefallen');
-    expect(note(m('Nyx', {}, { connected: false }))).toBe('Getrennt'); expect(note(m('Nyx', {}, { connected: false }), 171)).toBe('Getrennt, noch etwa 3\u00a0min'); expect(note(m('Nyx', {}, { connected: false }), 34)).toBe('Getrennt, noch etwa 40\u00a0s'); expect(stateNote('away', null)).toBe('Wartet am Feuer'); expect(stateNote('down', { revive: 0, bleedout: 45 }, 0, false)).toBe('Am Boden'); // erste Mission: ohne Frist
+    expect(note(m('Nyx', {}, { connected: false }))).toBe('Getrennt'); expect(note(m('Nyx', {}, { connected: false }), 171)).toBe('Getrennt, noch etwa 3\u00a0min'); expect(note(m('Nyx', {}, { connected: false }), 34)).toBe('Getrennt, noch etwa 40\u00a0s'); expect(stateNote('away', null, 0, 'In der Zuflucht')).toBe('In der Zuflucht'); expect(stateNote('away', null)).toBe('Nicht hier'); expect(stateNote('down', { revive: 0, bleedout: 45 }, 0, undefined, false)).toBe('Am Boden'); // erste Mission: ohne Frist
   });
 });
 
@@ -327,5 +299,13 @@ describe('HUD: Hinweise in Worten', () => {
     const now = { side: 'links', thing: 'Hebel', hold: true, near: false, who: '', shield: false };
     for (const [id, [say]] of Object.entries(HINT_TEXT)) for (const who of ['', 'Nyx']) { const line = say((a) => `[${a}]`, '[WASD]', { ...now, who }).join(''); expect(line, id).not.toMatch(/halte \[\w+\]$/i); }
     expect(HINT_TEXT.revive[0]((a) => `[${a}]`, '', now).join('')).toBe('Dein Gefährte liegt am Boden. Geh hin und halte [interact] gedrückt');
+  });
+});
+
+describe('Beschriftung an einer Figur', () => {
+  it('macht jede Bewegung sofort mit, nur das Ausweichen gleitet', () => {
+    const c = { x: NaN, y: NaN }; let ax = 100, ay = 200; cling(c, { x: ax, y: ay }, ax, ay, 1);
+    for (let i = 0; i < 30; i++) { ax += 9; ay -= 4; cling(c, { x: ax, y: ay }, ax, ay, 0.2); expect(ax + c.x).toBeCloseTo(ax, 6); expect(ay + c.y).toBeCloseTo(ay, 6); }
+    cling(c, { x: ax + 40, y: ay }, ax, ay, 0.2); expect(c.x).toBeCloseTo(8, 6); for (let i = 0; i < 60; i++) cling(c, { x: ax + 40, y: ay }, ax, ay, 0.2); expect(c.x).toBeCloseTo(40, 2);
   });
 });

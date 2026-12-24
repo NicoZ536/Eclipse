@@ -2,8 +2,8 @@ import type { BuildingId, Element, ResourceId } from '../../contracts/ids';
 import { BUILDING_IDS, ELEMENTS, EXPEDITION_REGIONS, RARITIES, RARITY_COLOR, RARITY_NAME, REGION_RESOURCE, RESOURCE_IDS, RESOURCE_NAME } from '../../contracts/ids';
 import type { ActionId } from '../../contracts/meta';
 import type { SynergyDef } from '../../contracts/defs';
+import { FROST_READY, LIGHT_READY, SEA_READY } from '../../data/stages';
 import { GAMEPAD_HELP } from '../../input/Input';
-import { LIGHT_READY } from '../../data/stages';
 import { buildingInfo, keepShare } from '../../meta/actions';
 import { BLEEDOUT } from '../../sim/combat/downed';
 import { Regions, Statuses, Synergies } from '../../sim/registry';
@@ -78,7 +78,7 @@ function elementsPage(): Page {
     part('Synergien', all.length ? grid(all.map((s) => entry(s.icon || s.id, s.name, [synergyRecipe(s), s.desc], { element: s.element, coin: true, aside: s.coop ? h('small', ' braucht zwei Helden') : null }))) : h('p.dim', 'Belege einen Gegner mit einem Zustand und triff ihn dann mit einem anderen Element. Beides können auch Mitspieler und Begleiter übernehmen.')));
 }
 function statusPage(): Page {
-  const all = Statuses.all().filter((s) => LIGHT_READY || (s.id !== 'heat' && s.id !== 'dazzled')), list = (good: boolean) => h('div.guide-grid.tight', all.filter((s) => s.good === good).map((s) => entry(s.icon || s.id, s.name, s.desc, { element: s.element, coin: true, aside: s.maxStacks > 1 ? h('small', ` bis ${s.maxStacks}-fach`) : null })));
+  const all = Statuses.all().filter((s) => (LIGHT_READY || (s.id !== 'heat' && s.id !== 'dazzled')) && (FROST_READY || (s.id !== 'cold' && s.id !== 'warm')) && (SEA_READY || s.id !== 'aboard')), list = (good: boolean) => h('div.guide-grid.tight', all.filter((s) => s.good === good).map((s) => entry(s.icon || s.id, s.name, s.desc, { element: s.element, coin: true, aside: s.maxStacks > 1 ? h('small', ` bis ${s.maxStacks}-fach`) : null })));
   return page('status', 'Zustände', 'Du siehst sie als kleine Zeichen über Gegnern und neben deiner Lebensleiste.', part('Nachteile', list(false)), part('Vorteile', list(true)));
 }
 
@@ -97,7 +97,9 @@ function returnPage(ui: Ui): Page {
   return page('return', 'Fallen und Zurückkehren', 'Wenn du stirbst, wachst du am Feuer wieder auf. Der Splitter der Sonne darin holt dich zurück.', grid(
     entry('soulbind', 'Am Boden', nbsp(`Wenn du am Boden liegst, kann dich ein Mitspieler oder dein Begleiter aufrichten. Dafür bleiben ${BLEEDOUT} Sekunden. Solange jemand hilft, läuft die Zeit nicht weiter.`)), entry('skull', 'Niederlage', 'Wenn niemand mehr helfen kann, endet die Expedition. Erfahrung und Freischaltungen behältst du immer.'),
     entry('bag', 'Was du rettest', `Derzeit zwischen ${pct(0)} und ${pct(99)} der Vorräte, je nachdem, wie weit du kommst. Deine Funde behältst du alle.`), entry('trophy', 'Sieg', 'Du behältst alles und bekommst einen Aufschlag. Der erste Sieg über einen Boss bringt besondere Beute. Auf dem höchsten Level sammelst du mit Erfahrung Nachglut, und jede volle Leiste bringt dir Vorräte.')),
-  part('Gemeinsam', h('p', 'Bis zu vier Spieler können zusammen losziehen, jede Klasse gibt es nur einmal. Je mehr ihr seid, desto zäher und zahlreicher werden die Gegner. Beute, Level und Geschichte behält jeder für sich. Ziel und Schwierigkeit wählt die Raumleitung. Solange ihr zusammen spielt, läuft die Welt auch während der Rast weiter. Bricht eine Verbindung ab, bleibt der Platz eine Weile frei.')));
+  part('Gemeinsam', grid(entry('duo', 'Freunde einladen', 'Öffne im Spiel „Freunde“ und tippe auf „Einladen“. Wer noch kein Freund ist, bekommt einen Link von dir. Bis zu vier Spieler gehören zu einer Gruppe, gleiche Klassen sind erlaubt.'), entry('portal', 'Aufbrechen', 'Wer am Portal aufbricht, wählt Ziel und Schwierigkeit. Die anderen werden gefragt, ob sie mitkommen.'),
+    entry('flag', 'Später dazukommen', 'Auch mitten in einer Mission. Es geht hinein, sobald keine Gegner mehr in Sicht sind. Nach dem Sieg über den Boss kommt niemand mehr dazu.'), entry('skull', 'Stärkere Gegner', 'Je mehr ihr seid, desto zäher und zahlreicher werden sie. Beute, Level und Geschichte behält jeder für sich.'),
+    entry('campfire', 'In der Zuflucht', 'Dort begegnest du anderen Spielern. Geh zu jemandem hin, dann kannst du ihn einladen, als Freund hinzufügen oder ihm schreiben. Jeder sieht dabei seine eigene Zuflucht.'), entry('clock', 'Pausen und Abbrüche', 'Solange ihr zusammen spielt, läuft die Welt auch während der Rast weiter. Bricht eine Verbindung ab, bleibt der Platz eine Weile frei.'))));
 }
 
 /** „Wegweiser“: kurzes, bebildertes Nachschlagewerk. Inhalte stammen aus den Registries, soweit es dort etwas gibt. */

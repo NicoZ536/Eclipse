@@ -1,10 +1,12 @@
 /** Reine Rechenregeln der Spielanzeige – ohne DOM, damit sie testbar bleiben. */
-import type { LobbyState, SessionRole } from '../../contracts/app';
+import { asSubject } from '../core/format';
+import type { SessionRole } from '../../contracts/app';
+import type { SocialStatus } from '../../contracts/social';
 import type { ActionId, CharacterSave } from '../../contracts/meta';
 import type { Actor, Interactable, LevelMap, MapRoom, RunState, Shape, SimEvent, Zone } from '../../contracts/sim';
 import { clamp, clamp01 } from '../../core/math';
 import { REVIVE_RANGE } from '../../sim/combat/downed';
-import { mates, names, roughly, type Member } from '../core/party';
+import { names, roughly, type Member } from '../core/party';
 
 // ---------------------------------------------------------------- Richtungen
 /** Weltvektor → Bildschirmvektor (rechts, unten) bei Kameragier `yaw`; oben auf der Karte = oben im Bild. */
@@ -19,7 +21,7 @@ export function fromView(x: number, y: number, yaw: number): { x: number; z: num
 }
 
 /** Schlusstafel am Ende eines Laufs */
-export const finaleLines = (victory: boolean, last: boolean, boss: string) => (victory ? { title: last ? 'Die Sonne ist frei!' : 'Geschafft!', text: `${boss ? `${boss} ist besiegt. ` : ''}Jetzt geht es nach Hause.` } : { title: 'Nicht geschafft', text: 'Das Feuer holt euch zurück in die Letzte Glut.' });
+export const finaleLines = (victory: boolean, last: boolean, boss: string) => (victory ? { title: last ? 'Die Sonne ist frei!' : 'Geschafft!', text: `${boss ? `${asSubject(boss)} ist besiegt. ` : ''}Jetzt geht es nach Hause.` } : { title: 'Nicht geschafft', text: 'Das Feuer holt euch zurück in die Letzte Glut.' });
 /** Weist die Zielmarke gerade den Weg? In der Zuflucht steht sie auch im Bild über dem Ziel, bis man davorsteht; unterwegs nur als Pfeil am Rand. Im Kampf schweigt sie. */
 export const goalMark = (run: Pick<RunState, 'phase' | 'goal'>, eye: { x: number; z: number }, calm: boolean): 'spot' | 'edge' | null => {
   const g = run.goal, hub = run.phase === 'hub'; if (!g || !calm || (!hub && run.phase !== 'active') || Math.hypot(g.x - eye.x, g.z - eye.z) <= (hub ? 3 : 9)) return null; return hub ? 'spot' : 'edge';
@@ -111,15 +113,11 @@ export const feedMerges = (last: FeedEntry | undefined, key: string, now: number
 
 // ---------------------------------------------------------------- Verbindung
 /**
- * Verbindungshinweis oder null, solange alles steht. In Räumen des Spielservers ist jede Sitzung `client`: Bricht die Verbindung, ist es die eigene.
- * Nur wer die Welt noch selbst rechnet (`host`, Direktverbindung), meint mit `reconnecting` den anderen. Wer führt, spielt hier keine Rolle.
- * `known`: Name aus der Welt, falls der Raum den Mitspieler gerade nicht nennt; `left`: längste Restzeit der Fehlenden in Sekunden, 0 = unbekannt.
+ * Verbindungshinweis oder null, solange alles steht. Allein rechnet der Browser, dort stört eine fehlende Leitung nicht. In der gemeinsamen Mission
+ * geht die eigene Verbindung vor; `gone`: Getrennte, die sonst nirgends stehen, `left`: ihre längste Restzeit in Sekunden, 0 = unbekannt.
  */
-export function linkNote(session: SessionRole, l: Pick<LobbyState, 'status' | 'players'>, known = '', left = 0): string | null {
-  if (session === 'solo') return null; if (l.status === 'failed' || l.status === 'offline') return 'Die Verbindung ist abgebrochen';
-  const all = mates(l), gone = all.filter((p) => !p.connected).map((p) => p.name);
-  if (session === 'client' && (l.status === 'reconnecting' || l.status === 'connecting' || l.status === 'opening')) return 'Das Spiel verbindet dich von selbst wieder. Dein Platz bleibt frei.';
-  if (l.status === 'reconnecting') { const one = all.length > 1 ? '' : all[0]?.name ?? known, who = gone.length ? gone : one ? [one] : []; return who.length ? `${names(who)} ${who.length > 1 ? 'sind' : 'ist'} gerade getrennt. ${who.length > 1 ? 'Die Plätze bleiben' : 'Der Platz bleibt'} frei.` : 'Die Verbindung wird wiederhergestellt\u00a0…'; }
+export function linkNote(role: SessionRole, status: SocialStatus, gone: readonly string[] = [], left = 0): string | null {
+  if (role !== 'client') return null; if (status === 'guest') return 'Die Verbindung ist abgebrochen'; if (status !== 'online') return 'Das Spiel verbindet dich von selbst wieder. Dein Platz bleibt frei.';
   return gone.length ? `Warte auf ${names(gone)}${left > 0 ? `, noch etwa ${roughly(left)}` : '\u00a0…'}` : null;
 }
 
@@ -143,24 +141,24 @@ export function helperOf(party: readonly Member[], me: Pick<Actor, 'x' | 'z'>): 
 /** Zeile unter „Am Boden“: Wer hilft gerade (`helped`), wer könnte es? */
 export function helpLine(party: readonly Member[], me: Pick<Actor, 'x' | 'z'>, helped: boolean): string {
   const up = party.filter((m) => m.connected && !m.actor.dead && !m.actor.downed);
-  if (helped) { const by = helperOf(party, me); return by ? `${by.actor.name} richtet dich auf` : 'Du wirst aufgerichtet'; }
-  if (!up.length) return 'Niemand kann dich mehr aufrichten'; if (!up[0]!.human) return `${up[0]!.actor.name} kämpft sich zu dir durch`;
-  return `${shortNames(up.map((m) => m.actor.name))} ${up.length > 1 ? 'können' : 'kann'} dich aufrichten`;
+  if (helped) { const by = helperOf(party, me); return by ? `${by.name} richtet dich auf` : 'Du wirst aufgerichtet'; }
+  if (!up.length) return 'Niemand kann dich mehr aufrichten'; if (!up[0]!.human) return `${up[0]!.name} kämpft sich zu dir durch`;
+  return `${shortNames(up.map((m) => m.name))} ${up.length > 1 ? 'können' : 'kann'} dich aufrichten`;
 }
 /** Wer steht noch, während ich zuschaue? `eye` = wen ich sehe. */
 export function fightLine(party: readonly Member[], eye: number): string {
   const up = party.filter((m) => m.human && m.connected && !m.actor.dead && !m.actor.downed), low = party.filter((m) => m.human && m.connected && !m.actor.dead && m.actor.downed);
   // Nur Getrennte stehen noch: Die Welt wartet kurz auf sie (FORSAKEN in sim/combat/downed.ts)
-  if (!up.length && !low.length) { const gone = party.filter((m) => m.human && !m.connected && !m.actor.dead).map((m) => m.actor.name); return gone.length ? `${shortNames(gone)} ${gone.length > 1 ? 'sind' : 'ist'} getrennt. Kehrt ${gone.length > 1 ? 'niemand' : `${gone[0]} nicht`} gleich zurück, endet die Expedition.` : ''; }
-  if (!up.length) return ''; if (up.length > 1) return `${shortNames(up.map((m) => m.actor.name), 34)} kämpfen weiter`;
-  const one = up[0]!.actor; return low.length ? `${one.name} kämpft weiter, ${shortNames(low.map((m) => m.actor.name))} ${low.length > 1 ? 'liegen' : 'liegt'} am Boden` : one.id === eye ? 'Sonst steht keiner mehr' : `${one.name} kämpft weiter`;
+  if (!up.length && !low.length) { const gone = party.filter((m) => m.human && !m.connected && !m.actor.dead).map((m) => m.name); return gone.length ? `${shortNames(gone)} ${gone.length > 1 ? 'sind' : 'ist'} getrennt. Kehrt ${gone.length > 1 ? 'niemand' : `${gone[0]} nicht`} gleich zurück, endet die Expedition.` : ''; }
+  if (!up.length) return ''; if (up.length > 1) return `${shortNames(up.map((m) => m.name), 34)} kämpfen weiter`;
+  const { actor: one, name } = up[0]!; return low.length ? `${name} kämpft weiter, ${shortNames(low.map((m) => m.name))} ${low.length > 1 ? 'liegen' : 'liegt'} am Boden` : one.id === eye ? 'Sonst steht keiner mehr' : `${name} kämpft weiter`;
 }
 export type MemberState = '' | 'down' | 'helped' | 'dead' | 'lost' | 'away';
 /** Was eine Gruppenzeile statt des Lebensbalkens sagt; '' = nichts zu melden. `helped`: jemand richtet ihn gerade auf. */
 export const memberState = (m: Pick<Member, 'connected' | 'actor'>, helped: boolean): MemberState => (m.actor.dead ? 'dead' : !m.connected ? 'lost' : m.actor.downed ? (helped ? 'helped' : 'down') : '');
 /** `left`: Restzeit eines Getrennten, 0 = unbekannt */
-export function stateNote(s: MemberState, a: Pick<Actor, 'revive' | 'bleedout'> | null, left = 0, /** false: In der ersten Mission verrinnt am Boden keine Zeit */ timed = true): string {
-  switch (s) { case 'dead': return 'Gefallen'; case 'lost': return left > 0 ? `Getrennt, noch etwa ${roughly(left)}` : 'Getrennt'; case 'away': return 'Wartet am Feuer'; case 'helped': return `Wird aufgerichtet, ${Math.round(a!.revive * 100)}\u00a0%`; case 'down': return !timed ? 'Am Boden' : `Am Boden, noch ${Math.max(0, Math.ceil(a!.bleedout))}\u00a0s`; default: return ''; }
+export function stateNote(s: MemberState, a: Pick<Actor, 'revive' | 'bleedout'> | null, left = 0, /** wo jemand ohne Figur in dieser Welt ist */ place = 'Nicht hier', /** false: In der ersten Mission verrinnt am Boden keine Zeit */ timed = true): string {
+  switch (s) { case 'dead': return 'Gefallen'; case 'lost': return left > 0 ? `Getrennt, noch etwa ${roughly(left)}` : 'Getrennt'; case 'away': return place; case 'helped': return `Wird aufgerichtet, ${Math.round(a!.revive * 100)}\u00a0%`; case 'down': return !timed ? 'Am Boden' : `Am Boden, noch ${Math.max(0, Math.ceil(a!.bleedout))}\u00a0s`; default: return ''; }
 }
 
 // ---------------------------------------------------------------- Boss
@@ -190,7 +188,7 @@ export function rumoured(map: Pick<LevelMap, 'rooms'>, discovered: number[]): Ma
 /** Kurzzeichen der Gamepad-Belegung aus `src/input/gamepad.ts` (Xbox-Beschriftung). */
 export const PAD_LABEL: Record<ActionId, string> = {
   up: 'L', down: 'L', left: 'L', right: 'L', attack: 'X', heavy: 'Y', guard: 'LT', dodge: 'A', sprint: 'RT', ability1: 'LB X', ability2: 'LB Y', ability3: 'LB A', ability4: 'LB B', ultimate: 'RB', interact: 'B', potion: '↑', special: '→',
-  inventory: 'Zurück', character: '', map: 'R3', menu: 'Start', lockTarget: '←', ping: '↓',
+  inventory: 'Zurück', character: '', map: 'R3', menu: 'Start', lockTarget: '←', ping: '↓', friends: 'LB ↑', chat: '', quickchat: 'LB ↓',
 };
 
 /** Ausschnitt, der die Fläche samt Beschriftungen zeigt. `labels`: Ort in Metern, Breite und Höhe (unter wie über dem Punkt) in Pixeln. */

@@ -1,7 +1,7 @@
 /** Zuordnung fremder Inhalts-IDs zu vorhandenen Zeichnungen. */
 export const ALIASES: Record<string, string> = {
   ring1: 'ring', ring2: 'ring', inventory: 'bag', npc: 'silence', building: 'door', chest_loot: 'chestbox', merchant: 'market', lost_soul: 'spirit', blood_altar: 'bleed',
-  shrine: 'sanctuary', cursed_shrine: 'curse', sealed_gate: 'lock', rune_plate: 'runefocus', lore: 'scroll', resource: 'shards', exit_portal: 'portal', secret_wall: 'eye', breakable: 'salvage',
+  shrine: 'sanctuary', cursed_shrine: 'curse', sealed_gate: 'lock', rune_plate: 'runefocus', lore: 'scroll', resource: 'shards', exit_portal: 'portal', secret_wall: 'eye', breakable: 'salvage', boat: 'oar', landing: 'anchor', harbor: 'anchor', signal_fire: 'campfire',
   strength: 'hammer', dexterity: 'dodge', intelligence: 'arcanist', vitality: 'heart', c_guardian: 'guardian', c_arcanist: 'arcanist', c_hunter: 'bow', c_healer: 'soulcaller',
   boss: 'crown', level: 'hammerup', time: 'clock', revive: 'life_return', legendary: 'star', mythic: 'eclipse', set: 'chest', armor: 'chest', secret: 'eye', forge: 'smithy',
 };

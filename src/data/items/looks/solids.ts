@@ -81,6 +81,8 @@ export const PALETTES = {
   /** Zitadelle der Eclipse */ citadel: pal('#b9b2c8', '#463c5e', '#e0c078', '#362c4a', '#5a4d66', '#e8e2ec', '#5e4a86', '#a59fb4', '#d28cff', '#fbf6ff'),
   /** Frostkrone: Wintersilber, Pelz, blaues Tuch; `stone` ist Eis, `edge` Schnee */ frost: pal('#a3b4c6', '#3b4a63', '#d3dae2', '#4d4652', '#75604f', '#ece4d4', '#4f6f96', '#8fbad6', '#a6ecff', '#f4fbff'),
   /** Wüste am Leuchtturm: Messing, Leinen, türkises Tuch; `stone` ist Sonnenglas, `wood` Sandstein und gebleichtes Holz, `edge` Spiegelglanz */ sands: pal('#b5ac96', '#4a495c', '#cc9b46', '#5c4536', '#c4a473', '#efe3c8', '#3f8c88', '#a6e0d2', '#ffd27a', '#fff6da'),
+  /** Nebelmeer: salziges Eisen, Teerholz, Messing, Tau, Segeltuch, Tang, Bernsteinglut */ sea: pal('#8f9d98', '#32403f', '#c79c50', '#a88f64', '#4f3c30', '#ebe1cb', '#c9ba94', '#5d7663', '#ffb44e', '#f4f4e8'),
+  /** Land im Morgen: Zinn, dunkles Holz, Weizengold, Leinen, Salbei; `stone` ist Pfirsich, `edge` Papierweiß */ morning: pal('#aaa79a', '#46382f', '#d8b45c', '#5f4b3e', '#8d6c4b', '#efe5cf', '#8a9e7d', '#e6b08a', '#ffd98a', '#fffaf0'),
 } satisfies Record<string, Palette>;
 export type PaletteId = keyof typeof PALETTES;
 

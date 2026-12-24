@@ -4,7 +4,8 @@
  */
 import type { ClassId, EquipSlot, Rarity } from '../../contracts/ids';
 import { BOSS_IDS, BUILDING_IDS, CLASS_IDS, CLASS_WEAPONS, COMPANION_IDS, DIFFICULTY_IDS, EQUIP_SLOTS, EXPEDITION_REGIONS, RARITIES, RESOURCE_IDS } from '../../contracts/ids';
-import type { CharacterSave, ItemInstance, OpenRun, ProfileSave, SettingsSave, WorldSave } from '../../contracts/meta';
+import { BURDENS, CHAIN, isDay } from '../../data/chain';
+import type { CharacterSave, ClimbSave, ItemInstance, OpenRun, ProfileSave, SettingsSave, WorldSave } from '../../contracts/meta';
 import { ATTRIBUTE_IDS, SAVE_VERSION } from '../../contracts/meta';
 import { isAffixStat, statUnit } from '../../data/affixes';
 import { ITEM_SLOT_TYPES, LEGENDARY_ROLL, MAX_ITEM_LEVEL, MAX_UPGRADE, SLOT_NAME, findBase } from '../../data/items';
@@ -97,12 +98,15 @@ function repairSettings(raw: unknown): SettingsSave {
   const d = defaultSettings(), s = merge(d, raw) as SettingsSave; for (const k in s.volume) { const v = k as keyof SettingsSave['volume']; s.volume[v] = num(s.volume[v], 0, 1, d.volume[v] ?? 0.8); }
   // Blocken lag bis Satz 1 auf C, der schwere Angriff auf der rechten Maustaste. Nur wer beides nie geändert hat, bekommt den Tausch; die zwei Hinweise dazu erscheinen dann noch einmal.
   if (obj(raw).keySet === undefined && s.keys.guard === 'KeyC' && s.keys.heavy === 'Mouse2') { s.keys.guard = 'Mouse2'; s.keys.heavy = 'KeyC'; if (Array.isArray(s.seenHints)) s.seenHints = s.seenHints.filter((x) => x !== 'block' && x !== 'heavy'); }
+  // Später dazugekommene Aktionen nehmen nur eine freie Taste, nie eine selbst belegte
+  const known = obj(obj(raw).keys), spare = ['KeyB', 'KeyN', 'KeyU', 'KeyI', 'KeyP', 'KeyL', 'KeyJ', 'KeyH', 'KeyY', 'KeyZ'];
+  for (const a of ['friends', 'chat', 'quickchat'] as const) { const used = (c: string) => Object.entries(s.keys).some(([k, v]) => k !== a && v === c); if (known[a] === undefined && used(s.keys[a])) s.keys[a] = spare.find((c) => !used(c)) ?? s.keys[a]; }
   s.quality = oneOf(s.quality, ['auto', 'low', 'medium', 'high'], 'auto'); s.targetMode = oneOf(s.targetMode, ['smart', 'nearest', 'facing', 'weakest', 'manual'], 'smart'); s.companion = oneOf(s.companion, COMPANION_IDS, d.companion);
   s.shake = num(s.shake, 0, 2, 1); s.cameraZoom = num(s.cameraZoom, 0.3, 3, 1); s.touch.scale = num(s.touch.scale, 0.5, 2, 1); s.touch.opacity = num(s.touch.opacity, 0.1, 1, d.touch.opacity);
   // Freiwillige Felder: gültig begrenzen, Ungültiges entfernen (dann greift der Standard der Oberfläche)
   const optional = <T extends object, K extends keyof T>(o: T, k: K, fix: (v: unknown) => T[K] | undefined) => { if (o[k] === undefined) return; const v = fix(o[k]); if (v === undefined) delete o[k]; else o[k] = v; };
   const limit = (lo: number, hi: number) => (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : undefined), flag = (v: unknown) => (typeof v === 'boolean' ? v : undefined);
-  optional(s, 'uiScale', limit(0.6, 1.8)); optional(s, 'notesSeen', limit(0, 1e6)); optional(s, 'frameRate', (v) => (v === 'auto' || v === '60' ? v : undefined)); optional(s, 'audioOutput', (v) => (v === 'speaker' || v === 'headphones' ? v : undefined)); optional(s, 'soundDensity', (v) => (v === 'full' || v === 'calm' ? v : undefined)); optional(s, 'seenHints', (v) => (Array.isArray(v) ? strings(v) : undefined)); for (const k of ['highContrast', 'toggleGuard', 'toggleSprint', 'hints'] as const) optional(s, k, flag);
+  optional(s, 'uiScale', limit(0.6, 1.8)); optional(s, 'notesSeen', limit(0, 1e6)); optional(s, 'frameRate', (v) => (v === 'auto' || v === '60' ? v : undefined)); optional(s, 'audioOutput', (v) => (v === 'speaker' || v === 'headphones' ? v : undefined)); optional(s, 'soundDensity', (v) => (v === 'full' || v === 'calm' ? v : undefined)); optional(s, 'seenHints', (v) => (Array.isArray(v) ? strings(v) : undefined)); for (const k of ['highContrast', 'toggleGuard', 'toggleSprint', 'hints', 'showOthers', 'chat'] as const) optional(s, k, flag);
   optional(s.touch, 'offsetX', limit(-400, 400)); optional(s.touch, 'offsetY', limit(-400, 400)); optional(s.touch, 'attackHold', (v) => (v === 'heavy' || v === 'repeat' ? v : undefined)); return s;
 }
 
@@ -111,8 +115,12 @@ function repairQuest(raw: unknown): OpenRun['quest'] {
   if (!isObj(raw) || typeof raw.id !== 'string' || !questText(raw.id) || typeof raw.site !== 'string') return undefined; const t = questText(raw.id)!, need = int(raw.need, 1, 9, 1);
   return { id: raw.id, kind: t.kind, step: oneOf(raw.step, ['free', 'story', 'boss'], 'free'), stage: int(raw.stage, 0, 9, 0), level: int(raw.level, 1, 60, 1), site: raw.site, need, done: int(raw.done, 0, need, 0), complete: raw.complete === true, marks: [], what: t.what };
 }
+/** Aufstieg in einem unterbrochenen Lauf */
+function repairAscent(raw: unknown): OpenRun['climb'] { return isObj(raw) ? { height: int(raw.height, 0, 999, 0), ...(isDay(raw.day) ? { day: raw.day } : {}), burdens: BURDENS.map((b) => b.id).filter((b) => list(raw.burdens).includes(b)), rest: raw.rest === true, smiths: int(raw.smiths, 0, 999, 0) } : undefined; }
+/** Bestmarken der Kette */
+function repairClimb(raw: Record<string, unknown>): ClimbSave { const top = int(raw.top, 0, 999, 0), load = int(raw.load, 0, BURDENS.length, 0); return { best: int(raw.best, 0, 999, 0), ...(isDay(raw.day) ? { day: raw.day, top, paid: int(raw.paid, 0, CHAIN.daily.length, 0) } : {}), ...(load ? { load } : {}) }; }
 /** Zwischenstand einer unterbrochenen Expedition; Beute wird wie Gepäck geprüft. null = nicht abrechenbar */
-function repairOpenRun(raw: unknown): OpenRun | null {
+function repairOpenRun(raw: unknown, inner = false): OpenRun | null {
   if (!isObj(raw) || !isObj(raw.loot) || typeof raw.id !== 'string' || !raw.id || typeof raw.characterId !== 'string' || !EXPEDITION_REGIONS.includes(raw.regionId) || !DIFFICULTY_IDS.includes(raw.difficulty)) return null;
   const l = raw.loot, big = 1e9, resources: OpenRun['loot']['resources'] = {}; for (const r of RESOURCE_IDS) { const v = num(obj(l.resources)[r], 0, RESOURCE_CAP, 0); if (v) resources[r] = v; }
   const out: OpenRun = {
@@ -120,7 +128,8 @@ function repairOpenRun(raw: unknown): OpenRun | null {
     time: num(raw.time, 0, 1e7, 0), cleared: [...new Set(list(raw.cleared).filter((x): x is number => Number.isInteger(x)))].slice(0, 100), secrets: int(raw.secrets, 0, 100, 0),
     loot: { xp: num(l.xp, 0, big, 0), resources, items: list(l.items).slice(0, 1000).map(repairItem).filter((i) => i !== null), kills: int(l.kills, 0, big, 0), damage: num(l.damage, 0, 1e15, 0), healing: num(l.healing, 0, 1e15, 0), downs: int(l.downs, 0, big, 0) },
   };
-  const claimed = strings(l.claimed); if (claimed.length) out.loot.claimed = claimed.slice(0, 1000); if (raw.bossDown === true) out.bossDown = true; const quest = repairQuest(raw.quest); if (quest) out.quest = quest; return out;
+  const claimed = strings(l.claimed); if (claimed.length) out.loot.claimed = claimed.slice(0, 1000); if (raw.bossDown === true) out.bossDown = true; const quest = repairQuest(raw.quest); if (quest) out.quest = quest; if (typeof raw.handed === 'string' && raw.handed && raw.handed.length <= 64) out.handed = raw.handed;
+  const earlier = inner ? null : repairOpenRun(raw.earlier, true); if (earlier?.handed) out.earlier = earlier; const climb = repairAscent(raw.climb); if (climb && out.regionId === 'skychain') out.climb = climb; return out;
 }
 
 /** Wirft, wenn die Daten nicht einmal entfernt nach einem Spielstand aussehen. */
@@ -136,7 +145,7 @@ function repairWorld(raw: Raw, ids: ReadonlySet<string>): WorldSave {
     resources: Object.fromEntries(RESOURCE_IDS.map((r) => [r, int(obj(raw.resources)[r], 0, RESOURCE_CAP, 0)])) as ProfileSave['resources'],
     hub: { ...hub, buildings: Object.fromEntries(BUILDING_IDS.map((b) => [b, int(obj(hub.buildings)[b], 0, 3, 0)])) as ProfileSave['hub']['buildings'], sanctuary,
       market: { ...market, seed: int(market.seed, 1, 2 ** 32, 1), items: offers(market.items), ...(isObj(market.others) ? { others: Object.fromEntries(Object.entries(market.others).filter(([k]) => ids.has(k)).map(([k, v]) => [k, offers(v)])) } : {}) } },
-    story: { ...story, flags, lore: strings(story.lore), bosses, unlockedRegions: EXPEDITION_REGIONS.filter((r) => r === 'woods' || list(story.unlockedRegions).includes(r)), unlockedDifficulties: DIFFICULTY_IDS.filter((x) => x === 'wanderer' || list(story.unlockedDifficulties).includes(x)), goals: strings(story.goals), ...(pace().chapters ? { chapters: repairChapters(story.chapters) } : {}), ...(isObj(story.board) ? { board: boardPick(story.board) } : {}) },
+    story: { ...story, flags, lore: strings(story.lore), bosses, unlockedRegions: EXPEDITION_REGIONS.filter((r) => r === 'woods' || list(story.unlockedRegions).includes(r)), unlockedDifficulties: DIFFICULTY_IDS.filter((x) => x === 'wanderer' || list(story.unlockedDifficulties).includes(x)), goals: strings(story.goals), ...(pace().chapters ? { chapters: repairChapters(story.chapters) } : {}), ...(isObj(story.board) ? { board: boardPick(story.board) } : {}), ...(story.climb === undefined ? {} : { climb: isObj(story.climb) ? repairClimb(story.climb) : { best: 0 } }) },
   };
 }
 export function repairProfile(raw: unknown): Repaired {

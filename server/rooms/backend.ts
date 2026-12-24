@@ -3,6 +3,7 @@
  * Alle Aufrufe sind Aufträge mit Antwort; keiner darf den Hauptfaden länger als einen Wimpernschlag aufhalten.
  */
 import type { BuildingId, CompanionId, DifficultyId, EquipSlot, RegionId } from '../../src/contracts/ids';
+import { EARLY } from '../../src/meta/early';
 import type { ItemInstance } from '../../src/contracts/meta';
 import type { RunReceipt, RunResult } from '../../src/contracts/net';
 import type { NavBase } from '../../src/sim/ai/nav';
@@ -15,13 +16,11 @@ export interface Hero {
   characterId: string; /** Fassung, aus der gerechnet wurde */ rev: number; setup: PlayerSetup;
   /** Fingerabdrücke seiner Gegenstände: getragene und alle. In einer Expedition darf er nur tragen, was er mitbrachte oder dort fand. */ gear: { worn: string[]; all: string[] };
   /** Funde offener Läufe, die laut Laufeintrag schon angelegt sind; fehlt, wenn nicht nachgesehen wurde */ claims?: string[];
-  /** gilt, solange dieser Spieler den Raum leitet */ base: { buildings: Record<BuildingId, number>; /** Darf er dorthin aufbrechen? */ regions: RegionId[]; difficulties: DifficultyId[]; /** offene Aufträge je Gebiet mit Kapitel; fehlt in Räumen aus älteren Fassungen */ quests?: Partial<Record<RegionId, QuestSpec[]>> };
+  /** gilt, solange dieser Spieler den Raum leitet */ base: { buildings: Record<BuildingId, number>; /** Darf er dorthin aufbrechen? */ regions: RegionId[]; difficulties: DifficultyId[]; /** alte Gebiete, die er am frühen Morgen betreten darf */ early?: RegionId[]; /** offene Aufträge je Gebiet mit Kapitel; fehlt in Räumen aus älteren Fassungen */ quests?: Partial<Record<RegionId, QuestSpec[]>> };
 }
 export interface RunStart { runId: string; region: RegionId; difficulty: DifficultyId; seed: number; startedAt: number; players: { accountId: string; characterId: string }[] }
 /** angelegt, mit dem neuen Stand · stale: Der gespeicherte Stand hat eine andere Fassung · error: geht nicht, Text für den Spieler */
 export type Worn = { hero: Hero } | { stale: true } | { error: string };
-/** Raum über einen Neustart des Dienstes hinweg */
-export interface RoomRecord { code: string; leader: number; seats: { slot: number; account: { id: string; name: string }; characterId: string; companion: CompanionId; joinedAt: number }[]; /** von der Leitung gewiesene Konten */ barred?: string[] }
 /** Karte, dazu Wegenetz und Begehbarkeit fertig gerechnet: Ohne sie baut der erste Schritt der Welt beides im Hauptfaden (je 50 bis 100 ms), und alle Räume warten. */
 export interface PreparedMap { map: LevelMap; nav?: NavBase; land?: Terrain }
 
@@ -30,6 +29,9 @@ export interface RoomBackend {
   hero(accountId: string, characterId: string, rev?: number): Promise<Hero | 'no_save' | 'no_character'>;
   /** Karte erzeugen, möglichst außerhalb des Hauptfadens (75 bis 350 ms) */ map(spec: MapSpec): Promise<PreparedMap>;
   /** Lauf mit offenem Eintrag je Spieler anlegen; erst danach beginnt er */ openRun(run: RunStart): Promise<void>;
+  /** Wie `openRun`, für eine allein begonnene Mission: Die bisherige Beute wird in derselben Transaktion erster Zwischenstand. Wirft, wenn `openRun` laut Stand schon abgerechnet oder schon einmal übergeben ist. */
+  adoptRun(run: RunStart, from: { accountId: string; openRun: string; result: RunResult }): Promise<{ /** jetzige Fassung des Stands */ rev: number }>;
+  /** Gehört dieser Lauf dem Server, offen oder abgerechnet? */ knownRun(runId: string, accountId: string): Promise<boolean>;
   /** Dieser Spieler ging, bevor der Lauf begann: Eintrag ohne Abrechnung entfernen */ cancelRun(runId: string, accountId: string): Promise<void>;
   /** Zwischenstand gegen Absturz: Wird beim nächsten Start als „getrennt“ verbucht, falls der Lauf offen blieb. */ checkpoint(runId: string, results: { accountId: string; result: RunResult }[]): Promise<void>;
   /** Legt einen Fund des offenen Laufs an, in einer Transaktion mit dem Vermerk, dass er vergeben ist. Dass es ihn gibt, hat der Raum geprüft. `result`: Laufdaten als Zwischenstand. */
@@ -37,3 +39,7 @@ export interface RoomBackend {
   /** Verbucht einen Spieler in einer Transaktion. Ein zweiter Aufruf liefert dieselbe Quittung. null: Geht gerade nicht, der Eintrag bleibt offen. */
   bookRun(runId: string, accountId: string, result: RunResult): Promise<RunReceipt | null>;
 }
+/** Aufträge, die für diesen Charakter dort anstehen; höhere Grade sind freie Expeditionen */
+/** Er will dorthin am frühen Morgen und darf es auch */
+export const atDawn = (hero: Hero | null | undefined, region: RegionId, quest?: string): boolean => quest === EARLY && !!hero?.base.early?.includes(region);
+export const tasks = (hero: Hero | null | undefined, region: RegionId, difficulty: DifficultyId): QuestSpec[] => (difficulty === 'wanderer' ? hero?.base.quests?.[region] ?? [] : []);

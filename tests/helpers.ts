@@ -2,9 +2,11 @@ import '../src/sim/content';
 import { World } from '../src/sim/World';
 import type { LevelMap, MapRoom, PlayerSetup, PlayerInput, MapSpec } from '../src/contracts/sim';
 import { walkMask } from '../src/sim/world/gen/validate';
-import type { ClassId, RegionId } from '../src/contracts/ids';
+import { EXPEDITION_REGIONS, type ClassId, type RegionId } from '../src/contracts/ids';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { buildSetup } from '../src/meta/setup';
+/** Gebiete mit einem Boss am Ende. Die Kette hinauf hat keinen; ihre Regeln prüfen die Tests world.climb.* */
+export const BOSSED: RegionId[] = EXPEDITION_REGIONS.filter((r) => r !== 'skychain');
 export const spec = (regionId: RegionId = 'woods', seed = 42): MapSpec => ({ regionId, seed, difficulty: 'wanderer', buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 } });
 export const setupFor = (c: ClassId = 'guardian', o: Partial<PlayerSetup> = {}): PlayerSetup => ({ ...buildSetup(newProfile(), newCharacter('Test', c)), ...o });
 export function world(o: { cls?: ClassId; region?: RegionId; seed?: number; setup?: Partial<PlayerSetup>; empty?: boolean } = {}) {

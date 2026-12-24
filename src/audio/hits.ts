@@ -1,6 +1,8 @@
+import { MORNING_MATERIAL } from './morning';
 import type { Element } from '../contracts/ids';
 import type { Actor, SimEvent } from '../contracts/sim';
 import { Enemies } from '../sim/registry';
+import { SEA_MATERIAL } from './sea';
 import { PRIO, type Cue, type Desk, type Point, type Scene } from './desk';
 
 /**
@@ -24,8 +26,11 @@ export const weaponOf = (a: Actor | undefined) => a?.setup?.weapon ?? a?.look?.w
 export const touchOf = (a: Actor | undefined) => TOUCH[weaponOf(a) ?? ''] ?? (weaponOf(a) ? 'tx_blade' : BY_CLASS[a?.defId ?? ''] ?? 'tx_blade');
 export const MATERIAL: Record<string, string> = {
   dune_walker: 'mt_cloth', sand_jackal: 'mt_hide', glass_beetle: 'mt_glass', mirror_bearer: 'mt_plate', lamp_moth: 'mt_cloth', oil_carrier: 'mt_cloth', tomb_guard: 'mt_rock', light_keeper: 'mt_cloth', chain_marshal: 'mt_plate',
+  ...SEA_MATERIAL,
+  ...MORNING_MATERIAL,
+  cellar_dweller: 'mt_cloth', wall_listener: 'mt_cloth', tunnel_digger: 'mt_hide', bell_bearer: 'mt_cloth', cave_bat: 'mt_hide', beam_carrier: 'mt_hide', councilman: 'mt_cloth', town_crier: 'mt_cloth',
   rime_walker: 'mt_glass', crown_archer: 'mt_plate', frost_weaver: 'mt_glass', warmth_thief: 'mt_cloth', glacier: 'mt_rock', ice_hound: 'mt_hide', snow_lurker: 'mt_hide', frost_nurse: 'mt_cloth', snow_warden: 'mt_plate', mill_warden: 'mt_plate', lodge_warden: 'mt_hide', archive_warden: 'mt_cloth', belfry_warden: 'mt_plate', bath_warden: 'mt_cloth', boat_warden: 'mt_cloth', forge_warden: 'mt_plate', kiln_warden: 'mt_cloth',
-  sol_pike: 'mt_plate', sol_shield: 'mt_plate', sol_crossbow: 'mt_cloth', sol_drum: 'mt_cloth', sol_medic: 'mt_cloth', sol_hook: 'mt_plate', sol_sapper: 'mt_plate', war_hound: 'mt_hide',
+  link_crawler: 'mt_plate', link_mender: 'mt_cloth', sol_pike: 'mt_plate', sol_shield: 'mt_plate', sol_crossbow: 'mt_cloth', sol_drum: 'mt_cloth', sol_medic: 'mt_cloth', sol_hook: 'mt_plate', sol_sapper: 'mt_plate', war_hound: 'mt_hide',
   cap_houndmaster: 'mt_hide', cap_banner: 'mt_plate', cap_shield: 'mt_plate', cap_drummer: 'mt_cloth', cap_ferryman: 'mt_cloth', cap_surgeon: 'mt_cloth', cap_powder: 'mt_cloth', cap_chainer: 'mt_plate', cap_watcher: 'mt_plate', cap_twins: 'mt_cloth', cap_quarter: 'mt_hide',
   lost: 'mt_bone', ruin_archer: 'mt_bone', drowned: 'mt_wet', cursed_knight: 'mt_plate', fallen_guardian: 'mt_plate', mist_witch: 'mt_cloth', tide_priest: 'mt_cloth', ash_shaman: 'mt_cloth', eclipse_acolyte: 'mt_cloth', colossus: 'mt_rock',
   thorn_beast: 'mt_hide', hollow_stag: 'mt_hide', ember_fiend: 'mt_ember', ash_tyrant: 'mt_ember', shadow_hunter: 'mt_shade', soul_eater: 'mt_shade', shadeling: 'mt_shade', eclipse_heart: 'mt_shade', drowned_oracle: 'mt_glass', mirror_image: 'mt_glass', training_dummy: 'mt_straw',

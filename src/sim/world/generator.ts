@@ -16,20 +16,23 @@ import { REGION_GENS } from './gen/regions';
 import type { RoomModule } from './gen/regions/types';
 import { RoomCtx, Stage } from './gen/stage';
 import { finalize } from './gen/validate';
+import { withCloths } from './early';
 import { withDoor } from './gen/annex';
+import { generateSea } from './gen/sea';
 import { DOORS_READY } from '../../data/doors';
 import { questText } from '../../data/chapters';
 import { openView, placeMark, planQuest, questSite } from './quests/map';
 
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
-export const generateLevel = (spec: MapSpec): LevelMap => { const map = bareLevel(spec); return DOORS_READY && !spec.scene && !spec.quest && spec.regionId !== 'hub' ? withDoor(map) : map; };
+export const generateLevel = (spec: MapSpec): LevelMap => { const map = spec.early ? withCloths(bareLevel(spec)) : bareLevel(spec); if (spec.early) map.early = true; return DOORS_READY && !spec.scene && spec.regionId !== 'hub' && spec.regionId !== 'mistsea' && (spec.door || !spec.quest) ? withDoor(map, spec.door?.id, { empty: spec.door?.empty, shut: !!spec.quest }) : map; };
 /** Dieselbe Karte ohne vereiste Tür */
 export function bareLevel(spec: MapSpec): LevelMap {
   if (spec.scene === 'prolog') return generateProlog(spec);
   if (spec.regionId === 'hub') return generateHub(spec);
+  if (spec.regionId === 'mistsea') return generateSea(spec);
   if (spec.quest && questSite(spec.quest).road) return generateRoad(spec, questSite(spec.quest));
   // Lässt sich ein Boss- oder Siegelraum nicht abschließen, wird der Entwurf verworfen und derselbe Startwert neu gezogen.
-  let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId, attempt); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite' || r.tags.includes('key')))) break; }
+  let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId as Exclude<RegionId, 'hub' | 'mistsea'>, attempt); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite' || r.tags.includes('key')))) break; }
   return map;
 }
 /** Fester, freier Platz für das Ziel eines Auftrags; hinten im Bild zuerst */
@@ -46,7 +49,7 @@ function placeOf(x: RoomCtx): Stage {
   for (let i = 0; i < 32; i++) { const s = x.at(i * 2.4, Math.max(r.core + 2.6, r.r * (0.7 - i * 0.015))); if (c.clear(s.x, s.z, 1.5, { lane: true })) return s; }
   return first ?? x.at(0, r.core + 3);
 }
-function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number): LevelMap {
+function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, attempt: number): LevelMap {
   const g = REGION_GENS[region], rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
   const site = spec.quest && questSite(spec.quest), plan = makePlan(site?.layout ?? rng.pick(LAYOUTS[region].filter((l) => !l.quest)), rng, g.route), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
   c.stages = plan.rooms; const sides = planSides(c, plan, region);
@@ -59,10 +62,10 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number)
   for (const [id, s] of sides) if (s.vault) carveVault(c, plan.rooms[id]!, s.vault.ang, g.ground);
 
   // Raumbausteine ziehen, ohne Wiederholung innerhalb eines Laufs
-  const deck = (l: RoomModule[]) => { let d: RoomModule[] = []; return () => { if (!d.length) d = rng.shuffle([...l]); return d.pop()!; }; }, themed = marks.map((_, n) => { const name = questText(spec.quest!.id)?.rooms?.[n]; return name ? [...g.fights, ...g.keys, ...g.extra ?? []].find((m) => m.name === name) : undefined; }), free = (l: RoomModule[]) => l.filter((m) => !themed.includes(m)), fight = deck(free(g.fights)), key = deck(free(g.keys)), side = new Map(Object.entries(g.sides).map(([k, l]) => [k, deck(l!.filter((m) => !m.home))]));
+  const deck = (l: RoomModule[]) => { let d: RoomModule[] = []; return (at = 0) => { if (!d.length) d = rng.shuffle([...l]); let i = d.length - 1; while (i > 0 && !fits(d[i]!, at)) i--; return d.splice(fits(d[i]!, at) ? i : d.length - 1, 1)[0]!; }; }, fits = (m: RoomModule, at: number) => !m.zone || (at >= m.zone[0] && at <= m.zone[1]), themed = marks.map((_, n) => { const name = questText(spec.quest!.id)?.rooms?.[n]; return name ? [...g.fights, ...g.keys, ...g.extra ?? []].find((m) => m.name === name) : undefined; }), free = (l: RoomModule[]) => l.filter((m) => !themed.includes(m)), fight = deck(free(g.fights)), key = deck(free(g.keys)), side = new Map(Object.entries(g.sides).map(([k, l]) => [k, deck(l!.filter((m) => !m.home))]));
   // Manche Ereignisse haben einen eigenen Raum; die übrigen Räume ihrer Art kommen aus dem Stapel
   const homes = Object.values(g.sides).flatMap((l) => l!.filter((m) => m.home)), homeOf = (r: GenRoom) => { const id = sides.get(r.id)?.event?.id; return id ? homes.find((m) => m.home === id) : undefined; };
-  const pick = (r: GenRoom): RoomModule => r.slot === 'fight' ? fight() : r.slot === 'key' ? key() : r.slot === 'side' ? homeOf(r) ?? side.get(r.type)!() : g[r.slot];
+  const pick = (r: GenRoom): RoomModule => r.slot === 'fight' ? fight(r.depth) : r.slot === 'key' ? key(r.depth) : r.slot === 'side' ? homeOf(r) ?? side.get(r.type)!(r.depth) : g[r.slot];
   const den = g.mini ? plan.rooms.filter((r) => r.slot === 'key').reduce((a, b) => (b.depth > a.depth ? b : a)) : null; if (den) den.tags.push(`mini:${g.mini!.boss}`);
   const mods = new Map(plan.rooms.map((r) => { const m = r === den ? g.mini! : themed[marks.indexOf(r)] ?? pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
 

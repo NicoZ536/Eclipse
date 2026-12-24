@@ -3,10 +3,12 @@ import type { ProfileSave } from '../contracts/meta';
 import type { AccountInfo, RunReceipt, SaveBrief } from '../contracts/net';
 import { StaleSaveError, type SaveStore } from '../meta/save';
 import { briefOf, contentSum, meantFor, ownerMark } from '../meta/saving/compare';
+import { saveFormat, stampFormat } from '../meta/saving/format';
 import { activate } from '../meta/worlds';
 import { carryGear } from '../meta/saving/gear';
 import { NewerSaveError, checksum, importText, open, seal, wrap } from '../meta/saving/envelope';
 import { ApiFault, type ApiClient, OFFLINE } from '../net/api';
+import type { Handover } from '../contracts/social';
 import type { RoomSave } from './roomSave';
 
 /** Konto ohne Spielserver: Entwicklung und Tests. Alles Lokale funktioniert, jede Kontoaktion wird freundlich abgelehnt. */
@@ -66,7 +68,7 @@ export class Account implements AccountApi, RoomSave {
   /** steigt mit jedem An- und Abmelden: Antworten von davor gelten nicht mehr */ private turn = 0; /** Kennzeichen der Datenbank laut letzter Auskunft */ private line = ''; /** Ablage eines erloschenen Kontos, in der der Gaststand wohnt, solange er sich am eigenen Ort nicht schreiben lässt */ private left: string | null = null;
   /** letztes Schreiben aufs Gerät */ private saving: Promise<void> = Promise.resolve(); /** ein anderes Fenster hat den neueren Stand: nichts übertragen */ private stale = false; /** läuft gerade: den Stand eines gelöschten Kontos umziehen */ private erasing: Promise<void> | null = null;
   constructor(private d: AccountDeps) { const who = this.readJson<{ id: string; name: string }>(WHO); this.owner = typeof who?.id === 'string' && ID.test(who.id) ? who.id : null; this.s.name = this.owner ? String(who!.name) : null; const left = this.read(LEFT); this.left = left && ID.test(left) ? left : null; this.store_ = d.stores(this.owner ?? this.left); }
-  get state(): AccountState { return this.s; }
+  get state(): AccountState { return this.s; } get id() { return this.owner; }
   /** Fassung, auf der der Stand dieses Geräts beruht */ get rev() { return this.note.base; }
   /** Räume brauchen ein Konto und einen unstrittigen Stand */ get roomReady(): boolean { return this.s.status === 'active' && this.settled && !this.stale && !this.s.choice && this.s.sync !== 'blocked'; }
 
@@ -207,7 +209,7 @@ export class Account implements AccountApi, RoomSave {
   private async send(reason: 'client' | 'adopt' | 'resolve', leaving = false, again = false): Promise<Fail | null> {
     this.halt(); if (!leaving) await this.saving; let s = this.latest; if (leaving && s && s.sum === this.packed?.sum) s = this.packed; if (!this.canSend) return this.s.choice ? CONFLICT : this.s.sync === 'blocked' ? { ok: false, code: 'save_invalid', message: 'Der Server nimmt diesen Stand nicht an.' } : { ok: false, code: 'offline', message: OFFLINE }; if (!s || !this.open(s)) { this.set({ sync: 'saved' }); return null; }
     this.set({ sync: 'sending' }); this.lastSend = Date.now(); const why = this.replaced && reason === 'client' ? 'adopt' : reason;
-    this.sending(s.sum); const doubt = this.note.erased; try { const { rev } = await this.d.api.store(this.note.base, why, s.text, leaving); this.replaced = false; if (doubt) this.lives(); this.confirmed(rev, s); return null; }
+    this.sending(s.sum); const doubt = this.note.erased && !this.deleting; try { const { rev } = await this.d.api.store(this.note.base, why, s.text, leaving); this.replaced = false; if (doubt) this.lives(); this.confirmed(rev, s); return null; }
     catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { try { await this.meet(e.server ?? null); } catch (e2) { return this.trouble(e2); } if (this.s.choice) return CONFLICT; return !again && this.canSend && this.open(this.latest) ? this.send(reason, leaving, true) : null; } return this.trouble(e); }
   }
   private sending(sum: string) { this.note.sent = [...(this.note.sent ?? []).filter((x) => x !== sum), sum].slice(-SENT_MAX); this.writeNote(); }
@@ -235,6 +237,9 @@ export class Account implements AccountApi, RoomSave {
     try { await this.exclusive(async () => { const now = rev ?? (await this.d.api.call('GET account')).saveRev; if (this.note.base >= now && this.trusted) return; await this.meet(null, true); }); } catch (e) { return this.trouble(e); } return this.s.choice ? CONFLICT : { ok: true };
   }
   async check(): Promise<'ok' | 'unauthorized' | 'offline'> { try { const a = await this.whoami(); return !this.owner || a.id === this.owner ? 'ok' : 'unauthorized'; } catch (e) { return e instanceof ApiFault && e.code === 'unauthorized' ? 'unauthorized' : 'offline'; } }
+  /** Ohne Rückfrage, wer angemeldet ist: Das Ticket gilt nur für das Konto, dem der Server es gab. */
+  async handOver(h: Handover): Promise<AccountResult<{ runId: string }>> { try { return { ok: true, ...(await this.d.api.call('POST expedition', h)) }; } catch (e) { const f = failed(e); return f.code === 'internal' && !(e instanceof ApiFault) ? { ...f, code: 'offline' } : f; } }
+  async knows(ticket: string, run: string): Promise<boolean | null> { try { return (await this.d.api.call('GET expedition', { ticket, run })).known; } catch (e) { return e instanceof ApiFault && e.code === 'not_found' ? false : null; } }
   async unseenRuns(): Promise<RunReceipt[]> { try { return await this.mine(() => this.d.api.call('GET runs/unseen')); } catch { return []; } }
   /** Quittieren. Kommt es nicht an (der Server startet gerade neu), folgen noch ein paar Versuche: sonst erschiene dasselbe Ergebnis beim nächsten Start wieder. */
   async seenRuns(runIds: string[], tries = 4): Promise<void> {
@@ -277,7 +282,7 @@ export class Account implements AccountApi, RoomSave {
   async deleteAccount(password: string): Promise<AccountResult> {
     const id = this.owner; if (!id || !this.host) return { ok: false, code: 'unauthorized', message: 'Du bist nicht angemeldet.' }; await this.host.flush();
     // Ging die Antwort auf einen früheren Versuch verloren, war er erfolgreich: Die Anmeldung gilt danach nicht mehr. Der Vermerk übersteht auch das Neuladen.
-    try { await this.mine(() => { this.note.erased = true; this.writeNote(); return this.d.api.call('POST delete-account', { password }); }); }
+    try { await this.mine(() => { this.note.erased = true; this.writeNote(); this.deleting++; return this.d.api.call('POST delete-account', { password }).finally(() => { this.deleting--; }); }); }
     catch (e) { const { code } = failed(e); if (code !== 'unauthorized' || !this.note.erased) { if (code !== 'offline') this.lives(); return this.asked(e); } }
     if (this.owner === id) await this.erase(id); return { ok: true };
   }
@@ -290,7 +295,8 @@ export class Account implements AccountApi, RoomSave {
   /** Der Server hat nach dem Löschversuch noch für dieses Konto geantwortet: Es besteht. */
   private lives() { if (!this.note.erased) return; this.note.erased = undefined; if (!this.stale) this.writeNote(); }
   /** Wer ist angemeldet? Eine Antwort auf eine Frage von vor dem Löschversuch sagt über ihn nichts. */
-  private async whoami(): Promise<AccountInfo> { const doubt = this.note.erased, a = await this.d.api.call('GET account'); if (doubt && a.id === this.owner) this.lives(); return a; }
+  /** Das Löschen ist unterwegs: Was jetzt noch für das Konto antwortet, kann davor beantwortet worden sein. */ private deleting = 0;
+  private async whoami(): Promise<AccountInfo> { const doubt = this.note.erased && !this.deleting, a = await this.d.api.call('GET account'); if (doubt && a.id === this.owner) this.lives(); return a; }
   /** Die Anmeldung gilt nicht mehr. Fehlt noch die Antwort auf das Löschen, ist damit klar: Es gelang. */
   private async lapsed() {
     this.set({ status: 'expired', sync: 'offline' }); const id = this.owner; if (!id || !this.note.erased) return;
@@ -302,6 +308,7 @@ export class Account implements AccountApi, RoomSave {
   private async mine<T>(work: () => Promise<T>): Promise<T> { if (this.owner && (await this.whoami()).id !== this.owner) throw FOREIGN(); return work(); }
   private asked(e: unknown): Fail { const f = failed(e); if (f.code === 'unauthorized') void this.lapsed(); return f; }
   async devices() { try { return { ok: true as const, devices: await this.mine(() => this.d.api.call('GET devices')) }; } catch (e) { return this.asked(e); } }
+  /** Bestenliste der Kette des Tages; null = gerade nicht zu haben */ async ladder(day: string) { try { return await this.mine(() => this.d.api.call('GET ladder', { day })); } catch { return null; } }
   async versions() { try { return { ok: true as const, versions: await this.mine(() => this.d.api.call('GET saves')) }; } catch (e) { return this.asked(e); } }
   async restoreVersion(rev: number): Promise<AccountResult> {
     this.host?.leave?.(); if (this.host && !this.host.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst dein laufendes Spiel.' }; const r = await this.syncNow(); if (!r.ok) return r; // der jetzige Stand liegt danach als Fassung im Konto
@@ -326,7 +333,7 @@ export class Account implements AccountApi, RoomSave {
   async choose(pick: 'local' | 'server' | 'later'): Promise<AccountResult> {
     const c: SaveChoice | null = this.s.choice, h = this.host; if (!c || !h) return { ok: false, code: 'not_found', message: 'Es gibt nichts zu entscheiden.' }; if (!h.idle && c.kind !== 'conflict') return { ok: false, code: 'invalid_request', message: 'Beende zuerst dein laufendes Spiel.' };
     if (c.kind === 'conflict') { if (pick === 'later') return CONFLICT; await h.flush(); try { return (await this.exclusive(() => this.decide(pick))) ?? { ok: true }; } catch (e) { return this.asked(e); } }
-    let again = false; const text = c.kind === 'transfer' ? this.moved! : seal(this.guest!, 1, 'gast', this.guest!.updatedAt);
+    let again = false; const text = c.kind === 'transfer' ? this.moved! : seal(stampFormat(this.guest!), 1, 'gast', this.guest!.updatedAt);
     try {
       if (pick === 'local') {
         const p = importText(text).profile; p.settings = structuredClone(h.profile.settings);
@@ -362,6 +369,6 @@ export class Account implements AccountApi, RoomSave {
 /** Zum Übertragen: ohne laufende Expedition, die rechnet nur das Gerät ab, auf dem sie begann */
 /** Hält den Inhalt sofort fest, denn das Profil ändert sich weiter; die Hülle entsteht erst, wenn sie gebraucht wird (beim Speichern im Kampf meist gar nicht). */
 const snap = ({ openRun: _, updatedAt, ...rest }: ProfileSave, sum: string, owner: string | null): Snap => {
-  const body = JSON.stringify(rest); let text = '';
-  return { sum, full: checksum(body), get text() { return text ||= wrap(`${body.slice(0, -1)},"updatedAt":${JSON.stringify(updatedAt)}}`, rest.version, 1, owner ? ownerMark(owner) : 'gast', updatedAt).text; } };
+  const version = saveFormat(rest), body = JSON.stringify({ ...rest, version }); let text = '';
+  return { sum, full: checksum(body), get text() { return text ||= wrap(`${body.slice(0, -1)},"updatedAt":${JSON.stringify(updatedAt)}}`, version, 1, owner ? ownerMark(owner) : 'gast', updatedAt).text; } };
 };

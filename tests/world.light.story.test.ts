@@ -1,10 +1,10 @@
 /** Geschichte der Wüste am Leuchtturm: Weg dorthin, zwölftes Kettenglied und Glocke, Nesrins Wahrheit, Tarik im Hof, drei Aufträge. */
 import { describe, expect, it } from 'vitest';
 import type { Actor, DialogSpec, SimEvent } from '../src/contracts/sim';
-import { CLIMB_READY, LIGHT } from '../src/data/stages';
+import { LIGHT } from '../src/data/stages';
 import { JOBS } from '../src/data/hunts/jobs';
 import { NPCS } from '../src/data/npcs';
-import { HOOK_TALK, LIGHT_TALKS, TARIK } from '../src/data/npcs/light';
+import { LIGHT_TALKS, TARIK } from '../src/data/npcs/light';
 import { LIGHT_CALLS, LIGHT_LORE, LIGHT_TRUTH, LIGHT_VISION } from '../src/data/story/light';
 import { ARRIVAL } from '../src/data/story/arrival';
 import { BOSS_LINES } from '../src/data/story/bossLines';
@@ -39,7 +39,6 @@ describe('Gespräche', () => {
     const none = hub([...LIGHT.gate]); run(none.w, 1.2); expect(npc(none.w, 'tarik')).toBeUndefined();
     const { w, p } = hub([...LIGHT.gate, KEEPER, BELL_FLAG]); run(w, 1.2); const t = npc(w, 'tarik')!; expect(t).toBeDefined(); expect(hasNews(w, p.id, 'tarik')).toBe(true); for (const o of w.state.interactables) if (o !== t) expect(Math.hypot(o.x - t.x, o.z - t.z), `${o.kind} ${o.data.npc ?? ''}`).toBeGreaterThan(2); expect(talkThrough(w, p.id, 'tarik')[0]).toContain('Ich bin Tarik, der Lampenmacher');
   });
-  it('der Hinweis auf die nächste Etappe ist nirgends angehängt', () => { expect(CLIMB_READY).toBe(false); expect(NPCS.some((n) => n.talks.some((t) => t.id === HOOK_TALK.id))).toBe(false); });
 });
 
 describe('Nach den Siegen', () => {
@@ -55,12 +54,12 @@ describe('Nach den Siegen', () => {
 });
 
 describe('Texte', () => {
-  const talks: TalkDef[] = [...Object.values(LIGHT_TALKS).flatMap((m) => m.talks), ...TARIK.talks, LIGHT_TRUTH, HOOK_TALK];
+  const talks: TalkDef[] = [...Object.values(LIGHT_TALKS).flatMap((m) => m.talks), ...TARIK.talks, LIGHT_TRUTH];
   const spoken = [...talks.flatMap((t) => Object.values(t.steps).flatMap((s) => [s.text, ...(s.alt ?? []).map((a) => a[1])])), ...Object.values(LIGHT_TALKS).flatMap((m) => m.idle.map((l) => l.text)), ...TARIK.idle.map((l) => l.text), ...LIGHT_LORE.map((l) => l.text), ...JSON.stringify([LIGHT_CALLS, LIGHT_VISION, ARRIVAL.lightsands, BOSS_LINES.light_keeper, BOSS_LINES.chain_marshal]).matchAll(/"text":"([^"]+)"/g)].map((x) => (typeof x === 'string' ? x : x[1]!));
-  it('Umfang: zwölf Gespräche, zehn Schriftstücke, jeder Begleiter sagt etwas zum Sieg', () => { expect(talks).toHaveLength(14); expect(LIGHT_LORE).toHaveLength(10); for (const c of Object.values(COMPANION_LINES)) expect(c.won.lightsands?.text).toBeTruthy(); });
+  it('Umfang: zwölf Gespräche, zehn Schriftstücke, jeder Begleiter sagt etwas zum Sieg', () => { expect(talks).toHaveLength(13); expect(LIGHT_LORE).toHaveLength(10); for (const c of Object.values(COMPANION_LINES)) expect(c.won.lightsands?.text).toBeTruthy(); });
   it('kurz, ohne Wiederholung und ohne Vorgriff auf die nächste Etappe', () => {
     expect(new Set(spoken).size).toBe(spoken.length); for (const t of spoken) { expect(t.length, t).toBeLessThanOrEqual(420); expect(t.split(/\s+/).length, t).toBeLessThanOrEqual(50); expect(t).not.toMatch(/"|\.\.\./); }
-    for (const t of talks) if (t !== HOOK_TALK) for (const s of Object.values(t.steps)) { expect(s.text.length, s.text).toBeLessThanOrEqual(240); expect(s.text).not.toMatch(/\bHaken\b/i); for (const o of s.options) if (/\?$/.test(o[0])) expect(o[1] && o[1] !== 'close', `${t.id}: ${o[0]}`).toBeTruthy(); }
+    for (const t of talks) for (const s of Object.values(t.steps)) { expect(s.text.length, s.text).toBeLessThanOrEqual(240); expect(s.text).not.toMatch(/\bHaken\b/i); for (const o of s.options) if (/\?$/.test(o[0])) expect(o[1] && o[1] !== 'close', `${t.id}: ${o[0]}`).toBeTruthy(); }
   });
 });
 

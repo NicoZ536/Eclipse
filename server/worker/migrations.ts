@@ -1,3 +1,5 @@
+import { LADDER_STEP } from './ladder';
+
 /**
  * Schritt n hebt das Schema von n auf n + 1. Nur anhängen, nie ändern. Ein Schritt darf nur ergänzen (Tabellen, Spalten mit Vorgabe, Verzeichnisse),
  * damit die vorige Fassung des Dienstes nach einem Zurückrollen weiterarbeitet. Wird später etwas entfernt, steigt zugleich `min_reader` auf die
@@ -23,4 +25,26 @@ export const MIGRATIONS: string[] = [
      payload TEXT, summary TEXT, rev INTEGER, seen INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (run_id, account_id)) STRICT;
    CREATE INDEX run_results_account ON run_results(account_id, state, seen);
    CREATE TABLE rooms (code TEXT PRIMARY KEY, data TEXT NOT NULL, until INTEGER NOT NULL) STRICT;`,
+  // 2: Zusammenspiel. Ein Paar steht immer als (a, b) mit a < b, damit es jede Freundschaft nur einmal gibt.
+  `CREATE TABLE friendships (
+     a INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, b INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+     asked_by INTEGER, since INTEGER NOT NULL, read_a INTEGER NOT NULL DEFAULT 0, read_b INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (a, b), CHECK (a < b)) STRICT;
+   CREATE INDEX friendships_b ON friendships(b);
+   CREATE TABLE blocks (
+     account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, other_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, created_at INTEGER NOT NULL, PRIMARY KEY (account_id, other_id)) STRICT;
+   CREATE INDEX blocks_other ON blocks(other_id);
+   CREATE TABLE messages (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, b INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+     from_id INTEGER NOT NULL, text TEXT NOT NULL, sent_at INTEGER NOT NULL) STRICT;
+   CREATE INDEX messages_pair ON messages(a, b, id);
+   CREATE INDEX messages_b ON messages(b);
+   CREATE INDEX messages_time ON messages(sent_at);
+   CREATE TABLE reports (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, reporter_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+     reason TEXT NOT NULL, lines TEXT NOT NULL, created_at INTEGER NOT NULL) STRICT;
+   CREATE INDEX reports_account ON reports(account_id);
+   CREATE INDEX reports_reporter ON reports(reporter_id, created_at);
+   CREATE TABLE mutes (account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, until INTEGER NOT NULL, created_at INTEGER NOT NULL) STRICT;`,
+  // 3: Bestenliste der Kette des Tages
+  LADDER_STEP,
 ];

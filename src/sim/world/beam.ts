@@ -9,6 +9,8 @@ import type { World } from '../World';
 import { TAU, angleDiff, hypot, wrapAngle } from '../../core/math';
 import { hash2 } from '../../core/rng';
 import { InteractableHandlers } from '../registry';
+import type { Carry } from './carry';
+import { num, upTo, whole } from './events/keep';
 import { shapeHits } from '../combat/shapes';
 
 /** Halbe Breite des Strahls am Boden, `d` Meter vor dem Turm (längs der Achse gemessen); die Darstellung zeichnet denselben Streifen */ export const beamHalf = (d: number): number => 3 + 0.04 * d;
@@ -134,6 +136,7 @@ export const heatOf = (a: Actor): number => (a.mem.sun as number | undefined) ??
 export const heatStageOf = (a: Actor): number => Math.floor(heatOf(a) / 20 + 1e-6);
 /** Verändert die Hitze um `by` Punkte (100 = Stufe 5): Gegner erhitzen, Wasser kühlt. Begleiter führen sie mit, damit sie wie Spieler Schatten suchen, leiden aber nicht. */
 export function addHeat(w: World, a: Actor, by: number) { if (a.team !== 'heroes' || !w.isAlive(a) || (by < 0 && !a.mem.sun)) return; a.mem.sun = Math.max(0, Math.min(100, heatOf(a) + by)); if (a.kind === 'player') show(w, a); }
+/** So viel langsamer steigt die Hitze, wenn etwas dagegen hilft (Brunnen, Kopftuch) */ export const COOLER = 0.6;
 /** Kühlt sofort ganz ab (Brunnen). */
 export const coolDown = (w: World, a: Actor) => addHeat(w, a, -100);
 /** Der Zustand trägt die Stufe; seine Zeit steht still wie bei der Kälte. */
@@ -192,3 +195,25 @@ export const strikes = (r: { x: number; z: number; dir: number }, x: number, z: 
 export function chipStone(w: World, i: Interactable): boolean {
   if (i.state === 2) return false; i.data.hits = (i.data.hits ?? 0) + 1; const broken = i.data.hits >= (i.data.max ?? 3); if (broken) i.state = 2; w.emit({ type: 'fx', fx: broken ? 'stone_break' : 'stone_crack', x: i.x, z: i.z, r: i.data.r ?? i.radius, element: 'physical' }); return broken;
 }
+
+// ---------------------------------------------------------------- Umzug der Mission
+const round = (v: number) => Math.round(v * 1000) / 1000;
+/** Wo der Strahl steht und wohin er schwenkt, Spiegel, angeschlagene Steine und die Hitze der Figur */
+export const beamCarry: Carry = {
+  id: 'light', run: ['beam', 'cranks', 'scorched'], mem: ['beam', 'sunny'], hero: ['sun', 'heatRate', 'sunTold', 'crankTold'],
+  things: {
+    crank: () => {}, /* folgt aus dem Strahl */ stand_mirror: (_w, i, raw) => { const r = num(-7, 7)(raw.rot) as number | undefined; if (r !== undefined) i.rot = r; if (raw.s === 2) i.state = 2; },
+    wind_stone: (_w, i, raw) => { const max = (i.data.max as number) ?? 3, n = whole(raw.hits, max); if (n) i.data.hits = n; if (raw.s === 2 && n >= max) i.state = 2; },
+  },
+  more: { stand_mirror: (i, was) => (i.rot !== was.rot ? { rot: round(i.rot) } : null), wind_stone: (i) => (i.data.hits ? { hits: i.data.hits } : null) },
+  give(w, a) {
+    const b = w.state.run.beam, c = ctl(w); if (!b) return null;
+    return { a: round(b.a), back: c.turn < 0, held: round(b.held), wait: round(c.wait), ...(c.aim !== null ? { aim: round(c.aim), hold: round(c.hold) } : null), sun: Math.round(heatOf(a)), cool: (a.mem.heatRate ?? 1) < 1, told: !!a.mem.sunTold, crank: !!a.mem.crankTold, cranks: w.state.run.cranks ?? 0, scorched: !!w.state.run.scorched };
+  },
+  take(w, a, raw, time) {
+    const b = w.state.run.beam, c = ctl(w), run = w.state.run; if (!b) return; const angle = num(-7, 7), at = angle(raw.a) as number | undefined, aim = angle(raw.aim) as number | undefined;
+    if (at !== undefined) { b.a = wrapAngle(at); c.turn = Math.abs(c.turn) * (raw.back === true ? -1 : 1); b.held = upTo(raw.held, CRANK_HOLD); c.wait = upTo(raw.wait, CRANK_PAUSE); if (aim !== undefined) { c.aim = wrapAngle(aim); c.hold = upTo(raw.hold, CRANK_HOLD); } b.w = b.held > 0 ? 0 : course(c, b.a); }
+    a.mem.sun = upTo(raw.sun, 100); show(w, a); if (raw.cool === true) a.mem.heatRate = COOLER; if (raw.told === true) a.mem.sunTold = true; if (raw.crank === true) a.mem.crankTold = true;
+    const cranks = whole(raw.cranks, 5 + Math.floor(time / 2)); if (cranks) run.cranks = cranks; if (raw.scorched === true) run.scorched = true;
+  },
+};

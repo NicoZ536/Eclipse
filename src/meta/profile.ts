@@ -10,11 +10,11 @@ import { newId } from './common';
 
 export const defaultSettings = (): SettingsSave => ({
   quality: 'auto', showFps: false, volume: { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, ambience: 0.7 }, muted: false,
-  keys: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', attack: 'Mouse0', heavy: 'KeyC', guard: 'Mouse2', dodge: 'Space', sprint: 'ShiftLeft', ability1: 'KeyQ', ability2: 'KeyE', ability3: 'KeyR', ability4: 'KeyF', ultimate: 'KeyV', interact: 'KeyG', potion: 'Digit1', special: 'Digit2', inventory: 'Tab', character: 'KeyK', map: 'KeyM', menu: 'Escape', lockTarget: 'KeyT', ping: 'Mouse1' },
+  keys: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', attack: 'Mouse0', heavy: 'KeyC', guard: 'Mouse2', dodge: 'Space', sprint: 'ShiftLeft', ability1: 'KeyQ', ability2: 'KeyE', ability3: 'KeyR', ability4: 'KeyF', ultimate: 'KeyV', interact: 'KeyG', potion: 'Digit1', special: 'Digit2', inventory: 'Tab', character: 'KeyK', map: 'KeyM', menu: 'Escape', lockTarget: 'KeyT', ping: 'Mouse1', friends: 'KeyO', chat: 'Enter', quickchat: 'KeyX' },
   keySet: 1, targetMode: 'smart', autoAim: true, shake: 1, damageNumbers: true, cameraZoom: 1, cameraYaw: 0, touch: { scale: 1, opacity: 0.85, mirrored: false, floatingStick: true }, reducedMotion: false, companion: 'c_guardian', signalingUrl: '',
 });
 export const newWorld = (): WorldSave => ({
-  resources: { gold: 0, essence: 0, shards: 0, moonwood: 0, valtherite: 0, tidepearl: 0, emberglass: 0, voidcore: 0, wintersilver: 0, sunglass: 0 },
+  resources: { gold: 0, essence: 0, shards: 0, moonwood: 0, valtherite: 0, tidepearl: 0, emberglass: 0, voidcore: 0, wintersilver: 0, sunglass: 0, seaamber: 0, dawnamber: 0, bellbrass: 0 },
   hub: { buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 }, sanctuary: {}, market: { seed: 1, items: [] } },
   story: { flags: {}, lore: [], bosses: {}, unlockedRegions: ['woods'], unlockedDifficulties: ['wanderer'], goals: [], ...(pace().chapters ? { chapters: {} } : {}) },
 });

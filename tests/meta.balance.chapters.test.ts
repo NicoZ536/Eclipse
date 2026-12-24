@@ -1,6 +1,7 @@
 /** Balance über simulierte Spielverläufe im neuen Tempo (`CHAPTERS_LIVE`); die bisherige Stellung prüft meta.balance.test.ts. Mit `BALANCE=1` erscheint der vollständige Verlauf je Klasse in der Ausgabe. */
+import { REGION_GATE } from '../src/data/regions';
 import { afterAll, describe, expect, it } from 'vitest';
-import { STORY_REGIONS, CLASS_IDS, type ClassId } from '../src/contracts/ids';
+import { CLASS_IDS, STORY_REGIONS, type ClassId } from '../src/contracts/ids';
 import { usePace } from '../src/data/pace';
 import * as A from '../src/meta/actions';
 import { type RunLog, beaten, career, edge, table } from './meta.sim';
@@ -17,7 +18,7 @@ describe.each(CLASS_IDS)('Spielverlauf %s', (cls) => {
   it('erreicht Level 30 in angemessener Zeit und ohne Sprünge', () => {
     for (const { log } of careers(cls)) { const at = log.find((l) => l.level >= 30)?.n ?? 99; expect(at).toBeGreaterThanOrEqual(40); expect(at).toBeLessThanOrEqual(75); expect(log[0]!.summary.levelsGained).toBeGreaterThanOrEqual(1); expect(Math.max(...log.map((l) => l.summary.levelsGained))).toBeLessThanOrEqual(2); for (const l of log.filter((x) => x.win && x.level < 26)) expect(l.summary.xpGained / A.xpForLevel(l.level), `Expedition ${l.n}`).toBeGreaterThan(0.25); }
   });
-  it('schließt die Geschichte ab und öffnet alle Grade', () => { for (const { p } of careers(cls)) { expect(beaten(p)).toBe(5); expect(p.story.unlockedDifficulties).toHaveLength(4); expect(p.story.unlockedRegions).toHaveLength(STORY_REGIONS.length + 1) /* dazu die Frostkrone */; } });
+  it('schließt die Geschichte ab und öffnet alle Grade', () => { for (const { p } of careers(cls)) { expect(beaten(p)).toBe(5); expect(p.story.unlockedDifficulties).toHaveLength(4); expect(p.story.unlockedRegions).toHaveLength(STORY_REGIONS.length + Object.values(REGION_GATE).filter((g) => g === 'eclipse_heart').length) /* dazu die Nebengebiete nach dem Herz der Eclipse */; } });
   it('bleibt gefordert: weder erdrückend noch belanglos', () => { // Je Gebiet gibt es jetzt mehrere Expeditionen: Der Maßstab gilt für die erste, Wiederholungen dürfen leichter sein.
     for (const { log } of careers(cls)) { const again = log.filter((l) => l.difficulty === 'wanderer'), story = again.filter((l, i) => again.findIndex((x) => x.region === l.region) === i), climb = log.filter((l) => l.difficulty !== 'wanderer' && l.level < 30); expect(avg(story, (l) => l.damage)).toBeGreaterThan(0.9); expect(avg(story, (l) => l.damage)).toBeLessThan(1.6); expect(Math.max(...again.map((l) => l.damage))).toBeLessThan(2.6); expect(avg(climb, (l) => l.damage)).toBeGreaterThan(0.65); expect(avg(climb, (l) => l.damage)).toBeLessThan(1.35); }
   });

@@ -1,4 +1,5 @@
 import type { Actor, PlayerInput, PlayerSetup, SimEvent } from '../contracts/sim';
+import { morningBrief } from './morning';
 import type { World } from '../sim/World';
 import type { Transport } from './transport';
 import { decodeInputs, type HostMsg } from './protocol';
@@ -24,7 +25,8 @@ export class HostLink {
   /** Der Spieler hat die Welt betreten; bis dahin ist seine Figur geschützt */ get entered() { return this.inWorld; }
   set entered(v: boolean) { const now = v && !this.inWorld; this.inWorld = v; if (now) this.welcome(); }
   /** letzte Eingabe, die eine Absicht erkennen lässt (Schritt der Welt) */ activeAt = 0;
-  constructor(readonly world: World, readonly session: number, setup: PlayerSetup) { this.player = world.addPlayer(setup); this.own = new OwnDiff(this.player.id); }
+  /** `beside`: Er kommt mitten in der Mission dazu und erscheint neben dieser Figur, geschützt, bis er da ist. */
+  constructor(readonly world: World, readonly session: number, setup: PlayerSetup, o: { tint?: 0 | 1 | 2 | 3; beside?: number } = {}) { this.player = o.beside === undefined ? world.addPlayer(setup, o.tint) : world.join(setup, o.beside, o.tint); if (o.beside !== undefined) this.player.mem.absent = this.player.away = true; this.own = new OwnDiff(this.player.id); }
   attach(t: Transport) { this.transport = t; this.consumed = 0; this.first = this.fresh = true; this.own.reset(); this.ev = []; this.queue = []; this.inWorld = false; this.lastEnd = ''; }
   detach() { this.transport = null; this.queue = []; this.inWorld = false; }
   get connected() { return !!this.transport?.open; }
@@ -55,7 +57,7 @@ export class HostLink {
   private get over() { const p = this.world.state.run.phase; return p === 'victory' || p === 'failed'; }
   /** Laufdaten des Spielers, jederzeit; die Phase ist nur nach Laufende endgültig. */
   result() {
-    const r = this.world.state.run, run = { regionId: r.regionId, difficulty: r.difficulty, seed: r.seed, time: r.time, cleared: [...r.cleared], secrets: r.secrets, bossDown: r.bossDown, ...(r.fires ? { fires: r.fires } : {}), ...(r.doors ? { doors: [...r.doors], doorsClean: r.doorsClean, tricked: r.tricked } : {}), ...(r.frozen ? { frozen: true } : {}), ...(r.quest ? { quest: structuredClone(r.quest) } : {}), ...(r.tracks ? { tracks: r.tracks } : {}), ...(r.hunted ? { hunted: true } : {}), ...(r.cranks ? { cranks: r.cranks } : {}), ...(r.scorched ? { scorched: true } : {}) };
+    const r = this.world.state.run, run = { regionId: r.regionId, difficulty: r.difficulty, seed: r.seed, time: r.time, cleared: [...r.cleared], secrets: r.secrets, bossDown: r.bossDown, ...(r.fires ? { fires: r.fires } : {}), ...(r.doors ? { doors: [...r.doors], doorsClean: r.doorsClean, tricked: r.tricked } : {}), ...(r.frozen ? { frozen: true } : {}), ...(r.bells ? { bells: r.bells } : {}), ...(r.heard ? { heard: true } : {}), ...(r.through ? { through: true } : {}), ...(r.quest ? { quest: structuredClone(r.quest) } : {}), ...(r.tracks ? { tracks: r.tracks } : {}), ...(r.hunted ? { hunted: true } : {}), ...(r.cranks ? { cranks: r.cranks } : {}), ...(r.scorched ? { scorched: true } : {}), ...(r.climb ? { climb: structuredClone(r.climb) } : {}), ...(r.sea ? { sea: { ...r.sea, lit: [...r.sea.lit] } } : {}), ...morningBrief(r) };
     return { phase: r.phase === 'victory' ? 'victory' as const : 'failed' as const, run, loot: structuredClone(this.world.lootOf(this.player.id)), story: [...this.stories] };
   }
   /** Abschluss des Laufs für den Spieler; null, solange der Lauf nicht beendet ist. */

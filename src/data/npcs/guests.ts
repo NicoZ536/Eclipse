@@ -1,5 +1,6 @@
 /** Menschen, die hinter vereisten Türen schliefen und jetzt im Hof wohnen. Jeder erzählt einmal seine Geschichte und hat danach Alltagszeilen. */
 import type { DoorId } from '../../contracts/ids';
+import { HUNTS_READY } from '../stages';
 import { talk, type NpcDef } from '../story/types';
 
 type Say = NonNullable<NpcDef['talks'][number]['steps'][string]['tone']>;
@@ -14,7 +15,7 @@ export const GUESTS: NpcDef[] = [
     ['sad', 'Weil ich Karhaz mein Mahlwerk nicht geben wollte. Er brauchte überall Eisen für seine Kette. Aus unserem hätte man ein halbes Glied machen können.'], 'Jetzt seid ihr frei.', ['laugh', 'Ich backe wieder! Das Mehl ist hundert Jahre alt, aber sagt das bitte nicht Corvin, der verkauft es schon.'],
       ['happy', 'Svea hilft mir beim Backen. Sie isst den Teig, bevor er im Ofen ist, aber sonst ist sie eine große Hilfe.'], ['neutral', 'Wenn sich der Boden dreht, lauft gegen die Richtung! Das habe ich in der Mühle jeden Tag gemacht.'], ['think', 'Nachts träume ich noch vom Mahlwerk. Dann wache ich auf, und nichts dreht sich. Das ist schön.']),
   guest('lodge', 'Jorid', 'Jägerin', ['neutral', 'Ich bin Jorid. Danke, dass ihr mich herausgeholt habt. Ich habe damals etwas gesehen, das niemand sehen sollte.'], 'Was hast du gesehen?',
-    ['angry', 'Die zwölf Hauptleute von Karhaz. Sie haben die Kette zur Sonne hinaufgezogen, und jeder hat ein Glied davon behalten. Ich kenne alle zwölf Gesichter.'], 'Das ist gut zu wissen.', ['think', 'Ich zeichne die zwölf Hauptleute auf, einen nach dem anderen. Die Nasen sind schwierig.'],
+    ['angry', !HUNTS_READY ? 'Wie die Soldaten von Karhaz die Kette zur Sonne hinaufgezogen haben. Ich stand am Waldrand und habe alles gesehen. Deshalb haben sie mich eingesperrt.' : 'Die zwölf Hauptleute von Karhaz. Sie haben die Kette zur Sonne hinaufgezogen, und jeder hat ein Glied davon behalten. Ich kenne alle zwölf Gesichter.'], 'Das ist gut zu wissen.', ['think', !HUNTS_READY ? 'Ich zeichne alles auf, was ich damals im Wald gesehen habe. Die Bäume sind leicht. Die Nasen sind schwierig.' : 'Ich zeichne die zwölf Hauptleute auf, einen nach dem anderen. Die Nasen sind schwierig.'],
       ['neutral', 'Bärenfallen erkennt ihr an den Zähnen im Schnee. Lockt den Gegner darüber, dann erledigt sie eure Arbeit.'], ['sad', 'Ich hatte früher einen Hund. Der ist damals weggelaufen, als die Soldaten kamen. Kluges Tier.'], ['happy', 'Talla will, dass ich ihren Schülern das Schleichen beibringe. Sie selbst wird das nie lernen, sie ist zu laut.']),
   guest('archive', 'Henrike', 'Schreiberin', ['surprised', 'Ist wirklich noch Tinte da? Ysolde hat mir ein ganzes Fass gezeigt! Ich bin Henrike, ich habe das Archiv von Valtheris geführt.'], 'Was habt ihr dort versteckt?',
     ['threat', 'Den Auftrag für die Kette, mit der Unterschrift von Karhaz. Er wollte, dass später niemand weiß, wer es war. Aber jetzt weiß es jeder.'], 'Gut, dass ihr ihn behalten habt.', ['happy', 'Ysolde und ich sortieren das Archiv neu. Nach Größe, nach Farbe, wir streiten noch.'],

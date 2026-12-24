@@ -1,23 +1,23 @@
 # Spielserver
 
-Ein einziger Node-Dienst liefert die Spielseite, die Konto-Schnittstelle und den Mehrspieler unter einem Ursprung und einem Port aus. In Mehrspielerräumen rechnet er die Simulation aus `src/sim` verbindlich; alle Spieler sind Gäste. Solo rechnet weiter im Browser.
+Ein einziger Node-Dienst liefert die Spielseite, die Konto-Schnittstelle und den Mehrspieler unter einem Ursprung und einem Port aus. Spielen mehrere zusammen, rechnet er die Mission aus `src/sim` verbindlich; alle Spieler sind Gäste. Allein rechnet weiter der Browser, auch die Zuflucht. Ablauf des Zusammenspiels: `docs/ZUSAMMENSPIEL.md`.
 
-Dieses Dokument legt Aufbau, Verträge, Spielregeln für 1 bis 4 Spieler und Betrieb fest. Typen: `src/contracts/net.ts` (Leitung), `src/contracts/app.ts` (`AccountApi`, `LobbyState`), `src/sim/party.ts` (Skalierung). Wo Text und Typ sich widersprechen, gilt der Typ.
+Dieses Dokument legt Aufbau, Verträge, Spielregeln für 1 bis 4 Spieler und Betrieb fest. Typen: `src/contracts/net.ts` (Leitung), `src/contracts/app.ts` (`AccountApi`), `src/contracts/social.ts` (`SocialApi`), `src/sim/party.ts` (Skalierung). Wo Text und Typ sich widersprechen, gilt der Typ.
 
 **Stand:** Alles hier Beschriebene ist gebaut und zusammengeführt, bis auf die in Abschnitt 5 als offen genannten Teile der Oberfläche. Noch nicht geschehen: Einrichten auf dem Zielrechner und Prüfung auf echten Geräten (6.3).
 
-Inhalt: 1 Dienst und Räume · 2 Konten und Spielstände · 3 Ein bis vier Spieler · 4 Betrieb · 5 Oberfläche · 6 Umbau
+Inhalt: 1 Dienst, Leitung und Missionen · 2 Konten und Spielstände · 3 Ein bis vier Spieler · 4 Betrieb · 5 Oberfläche · 6 Umbau
 
 ---
 
-## 1. Dienst und Räume
+## 1. Dienst, Leitung und Missionen
 
 ### 1.1 Aufbau
 
 | Teil | Läuft in | Aufgabe |
 |---|---|---|
-| Netz und Räume | Hauptfaden | HTTP, WebSocket, Raumverwaltung, Simulation aller Räume, Senden |
-| Helfer | ein `worker_thread` | SQLite, Prüfen und Verbuchen von Spielständen, Kartenerzeugung, Sicherung |
+| Netz und Missionen | Hauptfaden | HTTP, WebSocket, Freunde, Gruppen, Zuflucht, Chat, Simulation aller Missionen, Senden |
+| Helfer | ein `worker_thread` | SQLite (auch Freunde und Nachrichten), Prüfen und Verbuchen von Spielständen, Kartenerzeugung, Sicherung |
 | scrypt | Threadpool von Node | Passwörter, höchstens **eine** Berechnung gleichzeitig, Warteschlange 20 |
 
 Die Trennung folgt den Messwerten: Ein Simulationsschritt kostet Zehntel einer Millisekunde, eine Karte 75 bis 350 ms und ein synchroner Datenbankzugriff im ungünstigen Fall eine Plattenumdrehung. Beides darf den Takt nicht anhalten. Umgekehrt lohnt ein eigener Prozess je Raum nicht; er kostete je 60 MB Grundlast und brächte bei dieser Last nichts.
@@ -33,10 +33,11 @@ server/
   route.ts static.ts Unterpfad und Umleitungen, Spielseite mit Zwischenspeicherregeln
   api/               account.ts, save.ts
   auth/              names.ts, password.ts (scrypt, Codes), throttle.ts
-  ports.ts           Grenze zum Raumteil: RoomDeps, RoomPort
+  ports.ts           Grenze zu Leitung und Missionen: RoomDeps, RoomPort
   socket.ts          WebSocket-Verbindungen und Lebenszeichen
-  rooms/             index.ts (Anschluss an den Dienst), Rooms.ts, Room.ts, RoomWorld.ts, clock.ts, hero.ts; backend.ts nennt, was Räume brauchen, service.ts erfüllt es über den Helfer
-  worker/            main.ts (Faden), helper.ts, jobs.ts, db.ts, migrations.ts, accounts.ts, saves.ts, booking.ts, backup.ts
+  rooms/             index.ts (Anschluss an den Dienst, setzt den Missionsteil ein), Rooms.ts (Leitung je Spieler: Grenzen, Stille, Takt, Verteilung), Expeditions.ts (alle Missionen: Aufbruch, Übernahme), Expedition.ts (eine Mission: Plätze, Beitritt, Trennung, Abrechnung), RoomWorld.ts, clock.ts, hero.ts; backend.ts nennt, was Missionen brauchen, service.ts erfüllt es über den Helfer
+  social/            Society.ts (wer ist da, wer kennt wen), Parties.ts (Gruppe, Links, Aufbruch, Tickets), Hubs.ts (Zuflucht-Instanzen), Chat.ts, words.ts (Säubern, Wortfilter), Person.ts, limits.ts; ports.ts ist die Grenze zur Mission
+  worker/            main.ts (Faden), helper.ts, jobs.ts, db.ts, migrations.ts, accounts.ts, saves.ts, booking.ts, social.ts, backup.ts
   admin.ts           örtlicher Steuersockel · steuerung.ts: Werkzeug dahinter · selbsttest.ts: Probe vor dem Umschalten
   deploy/            Skripte, Unit, Webserver-Vorlagen, Paketbau (Abschnitt 4)
 ```
@@ -62,7 +63,9 @@ Gemessen mit Bots auf der echten Simulation samt Netzseite (damals `Replicator` 
 - Die Simulation ist billig, **das Senden bestimmt die Kosten**: Es wächst mit Empfängern mal Figuren, weil jeder Empfänger seinen eigenen Vergleich rechnet. Falls nötig, halbiert ein gemeinsamer Zwischenspeicher der unveränderten Figuren je Takt diesen Anteil. Zum Start braucht es das nicht.
 - 99 % der Schritte blieben unter 6 ms bei 16,7 ms Budget; einzelne Ausreißer bis 28 ms stammen aus Speicherbereinigung und Fremdlast und werden aufgeholt.
 - Speicher: 1,4 MB je Welt, 60 MB Grundlast. Das fertige Paket mit mitgeliefertem Node und den Startregeln belegt leer 122 MB, mit vier Räumen und 16 Verbindungen in der Expedition 162 MB. Speicher begrenzt die Raumzahl nicht.
+- **Alles zugleich** (eigener Prozess mit Heapgrenze und Helferfaden wie im Betrieb, Gegner von der Prüfung gesetzt, echte Leitungen ohne TLS, 3 Minuten): 40 Wanderer in den Zufluchten und zwei volle Missionen mit je 22 Gegnern belegen höchstens 161 MiB von 576. Ein Schritt beider Missionen dauert im Mittel 1,3 ms, 99 % bleiben unter 16 ms, einzelne erreichen 44 ms (Rechner nebenbei stark belastet); 60 Schritte je Sekunde gehalten, nichts verfallen.
 - Karte erzeugen: Zuflucht 11–80 ms, Expedition 75–350 ms. Eine fertige Karte übersteht `structuredClone` (1 ms), `new World(spec, map)` kostet damit 0,1 ms. Auch das Wegenetz (50–70 ms) rechnet der Helfer und schickt es mit; sonst hielte der erste Schritt einer Expedition alle anderen Räume an.
+- **Zuflucht:** 64 Spieler in vier vollen Instanzen, jeder mit 10 Ortsmeldungen je Sekunde: unter 1 % eines Kerns, 3,1 kB/s je Spieler, längster Takt unter 10 ms (`tests/social.load.test.ts`, ohne Socket-Arbeit). Eine ruhende Leitung belegt rund 10 kB, darum dürfen 500 zugleich stehen.
 - Nicht enthalten: Betriebssystem und Socket-Arbeit, Eingaben (30 Pakete je Sekunde und Spieler), Verschlüsselung im Webserver davor.
 
 **Ableitung.** Schwerster gemessener Raum 3,8 % eines Kerns, Aufschlag ein Drittel für das nicht Gemessene ergibt 5 %. Ein halb so schneller Rechner macht daraus 10 %. Bei höchstens 80 % eines Kerns für Räume sind das **8 Räume, also 32 Spieler**, rund 1,4 MB/s im schlimmsten und 0,45 MB/s im üblichen Fall.
@@ -92,23 +95,32 @@ Eingestellt sind ab Werk **100 % und 4 Räume**, unabhängig vom Rechner: Er tr�
 
 `src/sim` und `src/data` enthalten weder DOM noch `Date` noch `Math.random`.
 
-### 1.4 Raum
+### 1.4 Leitung, Gruppe, Zuflucht
 
-- **Code:** sechs Zeichen aus `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, kryptografisch gewürfelt. Link: `<Spielseite>?koop=CODE`.
-- **Plätze:** vier, nummeriert 0–3. Ein Platz gehört einem Konto, nicht einer Verbindung. Er bestimmt Farbe und Reihenfolge und ändert sich nicht.
-- **Klasse:** Der Server vergibt sie beim Beitritt nach dem **gespeicherten** Charakter. Ist sie belegt, antwortet er `refuse class_taken` mit den belegten Klassen; der Spieler wählt einen anderen Charakter. Auch ein getrennter Spieler behält Platz und Klasse bis zum Ablauf seiner Frist.
-- **Raumleitung:** wer den Raum öffnet. Sie öffnet das Portal, bricht ab und kann Spieler entfernen (nicht im Lauf). Geht sie oder ist sie in Zuflucht oder Expedition länger als 20 s getrennt (`LIMITS.leaderAway`), übernimmt der Anwesende, der am längsten im Raum ist; während einer Expedition nur jemand, der mitspielt. Gibt es keinen, wartet die Leitung auf den ersten Rückkehrer: Wer nur am Feuer wartet, soll einem Getrennten nicht die Expedition abbrechen. In der Lobby behält sie die Leitung, solange ihr Platz gilt: Sie verschickt oft gerade den Link, und sind alle Anwesenden bereit, geht es ohne sie weiter. Der Platz der bisherigen Leitung bleibt frei; kehrt sie zurück, ist sie einfache Teilnehmerin.
-- **Gewiesene** kommen in denselben Raum nicht wieder hinein (`barred`), auch nicht nach einer Erneuerung. Andere Räume stehen ihnen offen.
-- **Räume je Anschluss:** höchstens zwei (`ECLIPSE_ROOMS_PER_ADDRESS`), und nie so viele, dass keiner für andere bliebe. Beitreten ist davon nicht betroffen.
-- **Von der Leitung stammen** Ausbau der Zuflucht, freigeschaltete Gebiete und Grade. Alles andere gehört jedem selbst. Wechselt die Leitung, gilt ihr Ausbau ab der nächsten Welt.
+**Leitung.** Jeder Angemeldete hält eine WebSocket-Verbindung, vom Titelbild an. Sie trägt alles: Freunde, Gruppe, Zuflucht, Chat, Mission.
 
-| Phase | Bedeutung | Übergang |
-|---|---|---|
-| `lobby` | Plätze sichtbar, keine Welt | geht von selbst weiter, sobald alle Anwesenden bereit sind (ab zweien); die Leitung kann mit `hub` allein vorgehen |
-| `hub` | gemeinsame Zuflucht | wer beitritt und bereit ist, kommt sofort dazu; Leitung sendet `start` |
-| `run` | Expedition | endet mit Sieg, Niederlage, Abbruch; nach dem Ergebnis baut der Server die Zuflucht auf, jeder kommt mit „Weiter“ hinein |
+**Gruppe.** Bis vier Spieler, eine je Konto. Der Platz (0–3) gehört dem Konto, nicht der Verbindung.
+- **Einladen** darf jedes Mitglied: Freunde überall, Fremde nur in derselben Zuflucht oder Mission. Die Einladung gilt 60 s, die Gruppe entsteht mit der ersten Zusage. Wer beim Annehmen in einer anderen Gruppe ist, verlässt sie.
+- **Link:** `<Spielseite>?mit=CODE`, sechs Zeichen aus `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, kryptografisch gewürfelt, eine Stunde gültig. Ist der Absender gerade fort (er sitzt im Messenger), kommt die Gruppe bei seiner Rückkehr von selbst zustande.
+- **Farbsatz:** der kleinste, den in der Gruppe niemand mit derselben Klasse trägt. Während einer Mission bleibt er.
+- **Leitung der Gruppe:** wer sie begann, danach der Dienstälteste, der da ist. Sie darf entfernen, außer während der gemeinsamen Mission. Entfernte kommen über Links und fremde Einladungen nicht zurück, nur wenn die Gruppenleitung sie selbst einlädt.
+- **Aufbruch:** `embark` fragt alle Anwesenden 20 s lang. Die Frage nennt mit `quest` den Auftrag, den die Mission haben wird (sonst das erste Angebot des Aufbrechenden); ebenso `run.quest` im Gruppenstand. Kommt niemand mit, ist der Server ausgelastet oder erneuert er sich, antwortet er `embark.gone` mit `alone`: Der Spieler spielt allein im Browser.
+- **Dazukommen:** `join` reiht in die Mission ein. Spielt jemand noch allein, bekommt er ein Ticket (`handover`); es gehört seinem Konto und gilt einmal. Scheitert die Übergabe oder dauert sie über 60 s, kommt nach kurzer Pause ein neues.
+- **Missionen je Anschluss:** höchstens zwei (`ECLIPSE_ROOMS_PER_ADDRESS`), und nie so viele, dass keine für andere bliebe.
 
-Im Mehrspieler gibt es keine Pause. Ein offenes Menü lässt die Figur stehen; das sagt die Oberfläche.
+**Zuflucht.** Instanzen zu 16 Spielern. Gewählt wird nach Gruppe, dann Freunden, dann der vollsten mit Platz; die erste besteht immer, weitere verschwinden, sobald sie leer sind. Verworfen werden Orte außerhalb der Karte und solche, die schneller wären als 8 m und 14 m/s. Bewegungen gehen je Instanz gebündelt hinaus, höchstens alle 100 ms und nur, wenn sich jemand bewegt; wartet beim Empfänger mehr als 64 KB, entfällt sein Anteil.
+
+**Blockieren** gilt am Konto und in beide Richtungen und ist für den Blockierten nicht zu erkennen: Anfragen und Einladungen nimmt der Dienst an wie immer, stellt sie aber nicht zu; Wartezeiten zählen unabhängig vom Ausgang; Meldungen lauten gleich. Freundschaft und Verlauf enden wie bei einer Trennung. In einer gemeinsamen Gruppe bleiben beide, denn eine Ablehnung verriete die Blockierung; dort und in der Mission erreicht den anderen weder Text noch Schnellnachricht, Einladung oder Anfrage.
+
+**Was niemand erfährt:** wer online ist (nur Freunde und wer in derselben Instanz steht), wer ihn blockiert, ob es eine Kennung gibt. Dass ein Kontoname vergeben ist, verrät die Anfrage per Name ebenso wie die Registrierung; nach acht unbekannten Namen geht nur noch einer je fünf Minuten.
+
+**Chat.** 200 Zeichen; Umkehr-, Steuer- und unsichtbare Zeichen fallen weg; Beschimpfungen werden zu Sternchen (`social/words.ts`). Fünf Nachrichten sofort, dann eine je 2 s; Wiederholungen und mehr als zwei Links je Minute werden verworfen. Eine Meldung enthält nur Zeilen, die der Meldende selbst lesen konnte. Sie liegen dafür 30 Minuten im Speicher, auch die letzten zehn aus einem Verlauf, den Blockieren oder Trennen gerade beendete; zu sehen bekommt den kein Spieler mehr.
+
+**Mission.** `Expeditions` legt die Welt an, `Mission` führt sie. Klassen dürfen mehrfach vorkommen; niemand leitet.
+- **Tür:** `open` = wer kommt, steht sofort darin · `quiet` = wartet auf Ruhe · `full` · `closed` = der Boss ist gefallen. Ruhe bestimmt `unrest` (`src/sim/world/quiet.ts`), im Browser und hier gleich; steht gerade niemand Verbundenes in der Welt, wartet der Beitritt.
+- **Einlass:** Der Laufeintrag entsteht, sobald Ruhe ist, erst danach die Figur. Alle Wartenden kommen im selben Augenblick, sonst hielte die Segenswahl des Ersten den Zweiten auf. Wer wartet, spielt in der Zuflucht weiter und kommt mit dem Stand, den er beim Einlass hat.
+- **Laufeinträge:** Wer dazukommt, bekommt einen eigenen Eintrag (`<Mission>.<Nummer>`). Geheimnisse und Räume zählen ihm erst ab dann; Gehen und Wiederkommen bringt also nichts doppelt.
+- **Übernahme:** `POST expedition` bringt den Alleinlauf (`Handover`, höchstens 256 KB, auch gepackt, zehnmal je Minute). Reihenfolge: Ticket, Stand des Besitzers, Karte aus dem Startwert, geprüfter Fortschritt (`takeHandover`), zuletzt die Buchung (2.5). Bis dahin hinterlässt ein Abbruch nichts, und das Spiel im Browser läuft weiter.
 
 ### 1.5 Nachrichten
 
@@ -117,11 +129,14 @@ WebSocket unter `api/raum`. Text = geordnet, Binär = Eingaben (hinauf) und Schn
 | Browser → Server | Wann | Prüfung |
 |---|---|---|
 | `hello {v, build}` | erste Nachricht, binnen 5 s | andere Fassung → `refuse outdated`, Seite lädt neu |
-| `open`, `join {code}` mit `characterId`, `companion` | Lobby | Charakter muss im gespeicherten Stand liegen; Klasse frei; 20 Beitritte je Minute und Konto |
+| `presence {where, characterId, companion, …}` | Ort gewechselt: Titelbild, Zuflucht, allein in einer Mission | Charakter muss im gespeicherten Stand liegen. Ein genannter Auftrag (`quest`) gilt nur, wenn er dort ansteht. `rev` nennt den dazu hochgeladenen Stand; ist er neuer als der bekannte, wird er gelesen (sonst gälte nach einer allein gespielten Mission noch der alte Fortschritt). Zehnmal sofort, dann alle 2 s. Während einer gemeinsamen Mission gilt sie erst danach |
+| `move {x, z, f}` | Zuflucht, nur bei Bewegung | eigener Eimer: 12 je Sekunde, 30 auf einmal; Überzähliges entfällt |
+| `friend`, `invite`, `invite.answer`, `invite.link`, `invite.use`, `party.leave`, `party.remove` | Freunde und Gruppe | 1.4; je Art gedrosselt |
+| `embark {region, difficulty, quest?}`, `embark.answer`, `join {v}` | Aufbruch und Dazukommen | Gebiet, Grad und Auftrag nach dem Stand des Aufbrechenden |
+| `chat`, `quick`, `chat.read`, `chat.history`, `report` | Chat | 1.4 |
 | `hero {characterId, companion, rev}` | nach jedem Hochladen, das den Charakter ändert | Server rechnet `buildSetup` aus Fassung `rev`; Charakterwechsel nur außerhalb des Laufs, auch nicht mehr während des Aufbruchs. Fünfmal sofort, dann alle 2 s; es zählt die neueste Nachricht |
-| `ready {v}` | Lobby | |
 | `wear {uid, slot?, rev}` | Fund der laufenden Reise anlegen | nur eigene Funde dieses Laufs, noch nicht vergeben; Klasse und Platz passen; `rev` ist der neueste Stand. Achtmal sofort, dann einmal je Sekunde |
-| `hub`, `start {region, difficulty}`, `abandon`, `kick {slot}` | Leitung | sonst `not_leader`; `start` prüft `canEnter` am Stand der Leitung |
+| `abandon` | Mission abbrechen | allein endet sie als Niederlage; in der Gruppe geht nur der Absender, die anderen spielen weiter |
 | `entered {session}` | Karte ist gebaut | bis dahin ist die Figur geschützt |
 | `cmd` (`dialog`, `ping`) | Welt | `setup` und `abandon` werden auf diesem Weg nie angenommen |
 | `ping {at}`, `leave` | jede Sekunde; beim Gehen | |
@@ -130,22 +145,24 @@ WebSocket unter `api/raum`. Text = geordnet, Binär = Eingaben (hinauf) und Schn
 | Server → Browser | Inhalt |
 |---|---|
 | `welcome` | Bau, Kontokennung, ob eine Erneuerung ansteht |
-| `room` | ganzer Raumzustand bei jeder Änderung |
+| `social`, `party` | Freundesliste (gebündelt, höchstens einmal je Sekunde) und Gruppe bei jeder Änderung |
+| `invited`, `invite.gone`, `invite.link`, `embark`, `embark.gone`, `handover`, `handover.cancel` | Einladungen, Fragen, Tickets (1.4) |
+| `hub`, `hub.in`, `hub.out`, `hub.move` | alle in der Instanz; einer kommt, ändert sich, geht; Bewegungen gebündelt |
+| `chat`, `chat.history`, `sorry` | Zeile, Verlauf, abgelehnter Wunsch mit Code und Text |
 | `refuse`, `left`, `notice`, `draining` | Ablehnung mit Code und Text; Ende des Platzes; Hinweis; Erneuerung angekündigt |
 | `start`, `tick`, `end`, `pong` | wie bisher |
-| `aim { region }` | Die Leitung hat am Portal ein Ziel gewählt oder bricht auf: Der Browser lädt schon die Klänge des ersten Kampfs. Ohne Folgen für das Spiel |
 | `worn {uid, ok, rev, stale, message}` | Antwort auf `wear`: neue Fassung des Spielstands oder Ablehnung; `stale` = erst abgleichen |
 | `booked {receipt}` | Lauf ist verbucht: Abrechnung und neue Fassung des Spielstands |
 | Binär | Schnappschuss, 20-mal je Sekunde |
 
-Grenzen: Text 8 KB, Eingabepaket 1 KB, 30 Textnachrichten je Sekunde (`LIMITS`). Wer sie überschreitet, wird getrennt und darf zurückkehren. Unbekannte Nachrichten werden verworfen. Eingabepakete über der Grenze entfallen; mehr als 300 davon auf einmal gelten als Flut, dann ist das Konto 30 s gesperrt. Je Konto stehen höchstens zwei Verbindungen offen, die sich noch nicht gemeldet haben, je Anschluss 40, insgesamt 200. Löst eine Nachricht einen Fehler aus, endet nur ihre Verbindung; scheitert ein Raum, endet nur dieser, und es zählt der letzte Zwischenstand. `permessage-deflate` bleibt aus (Speicher und Rechenzeit je Verbindung).
+Grenzen: Text 8 KB, Eingabepaket 1 KB, 30 Textnachrichten je Sekunde (`LIMITS`). Wer sie überschreitet, wird getrennt und darf zurückkehren. Unbekannte Nachrichten werden verworfen. Eingabepakete über der Grenze entfallen; mehr als 300 davon auf einmal gelten als Flut, dann ist das Konto 30 s gesperrt. Je Konto stehen höchstens zwei Verbindungen offen, die sich noch nicht gemeldet haben, je Anschluss 40, insgesamt 500. Löst eine Nachricht einen Fehler aus, endet nur ihre Verbindung; scheitert eine Mission, endet nur diese, und es zählt der letzte Zwischenstand. `permessage-deflate` bleibt aus (Speicher und Rechenzeit je Verbindung).
 
-**Anmeldung der Verbindung:** Sitzungscookie und `Origin` werden beim Aufbau geprüft, vor `101`. Je Konto gibt es eine Raumverbindung; eine zweite übernimmt den Platz, die erste erhält `left replaced`. Abmelden, Passwortwechsel und Löschen trennen offene Verbindungen des betroffenen Geräts.
+**Anmeldung der Verbindung:** Sitzungscookie und `Origin` werden beim Aufbau geprüft, vor `101`. Je Konto gibt es eine Leitung; eine zweite übernimmt alles, die erste erhält `left replaced`. Abmelden, Passwortwechsel und Löschen trennen offene Verbindungen des betroffenen Geräts.
 
 ### 1.6 Takt
 
-- Ein Zeitgeber für alle Räume, 60 Hz, gemessen an `performance.now()`. Je Weckruf rechnet ein Raum höchstens drei Schritte nach. Rückstand über 100 ms verfällt: Das Spiel läuft dann für alle im Raum gleich langsamer, statt zu springen.
-- Schnappschüsse und Zustandsänderungen alle drei Schritte (`SNAP_EVERY`), je Raum um einen Schritt versetzt, damit sich das Senden verteilt.
+- Ein Zeitgeber für alle Missionen, 60 Hz, gemessen an `performance.now()`. Je Weckruf rechnet eine Mission höchstens drei Schritte nach. Rückstand über 100 ms verfällt: Das Spiel läuft dann für alle darin gleich langsamer, statt zu springen.
+- Schnappschüsse und Zustandsänderungen alle drei Schritte (`SNAP_EVERY`), je Mission um einen Schritt versetzt, damit sich das Senden verteilt.
 - `TCP_NODELAY` ist gesetzt.
 
 ### 1.7 Vorhersage und Ausgleich
@@ -155,48 +172,46 @@ Unverändert aus `ClientSession`, nun für jeden Mitspieler: Die eigene Figur wi
 - `command({cmd:'setup'})` ändert nur noch die Vorhersage; an den Server geht `hero`.
 - WebSocket läuft über TCP. Ein verlorenes Paket hält alles Folgende auf. Darum verwirft der Server Schnappschüsse, solange beim Empfänger mehr als 64 KB warten: Nach einem Funkloch kommt der neueste Stand, kein Film der Vergangenheit. Die geordneten Nachrichten bleiben vollständig.
 
-Gegenüber der Direktverbindung entfällt der Heimvorteil des Hosts; auch die Raumleitung spielt mit Vorhersage.
+Gegenüber der Direktverbindung entfällt der Heimvorteil des Hosts; alle spielen mit Vorhersage. Beim Umzug aus dem Alleinlauf bekommt `ClientSession` die Karte, die schon steht (letztes Argument); `ready` sagt, ab wann sie etwas zu zeigen hat.
 
 ### 1.8 Überlast
 
 | Zeichen | Reaktion |
 |---|---|
-| Hauptfaden über 30 s zu mehr als 70 % beschäftigt | keine neuen Räume (`server_full`), Expeditionen laufen und starten weiter |
+| Hauptfaden über 30 s zu mehr als 70 % beschäftigt | keine neuen gemeinsamen Missionen, laufende gehen weiter; allein spielen geht immer |
 | mehr als 85 % | Schnappschüsse 20 → 15 → 10 je Sekunde, bis die Last unter 60 % fällt |
-| `ECLIPSE_MAX_ROOMS` erreicht | `server_full`, sofern kein verlassener oder vergessener Raum weicht (1.9) |
+| `ECLIPSE_MAX_ROOMS` erreicht | ebenso |
 | viele Spielstände zugleich | je Konto zwei, insgesamt 40 in Arbeit, davon vier zugleich geprüft und gepackt; darüber `busy`. Der Browser versucht es von selbst wieder |
 | Empfänger nimmt 10 s nichts ab oder mehr als 1 MB warten | Verbindung trennen, Platz bleibt |
 | Warteschlange der Passwortprüfung voll | `busy` mit `retryAfter` |
 
-Ein laufender Raum wird nie wegen Last beendet. Kontozugriff und Solo sind davon unberührt.
+Eine laufende Mission wird nie wegen Last beendet. Kontozugriff und Solo sind davon unberührt.
 
 ### 1.9 Trennung, Wiederkehr, Verlassen
 
 | Fall | Verhalten |
 |---|---|
-| Verbindung weg | Figur bleibt stehen, ist geschützt und zählt für Mechaniken nicht (`mem.absent`). Frist: 180 s im Lauf, 120 s sonst. Der Browser verbindet sich von selbst neu, auch nach Neuladen der Seite; das Konto genügt, um den Platz wiederzufinden. |
-| Verbindung steht, aber es kommt nichts | In einer Welt gilt der Spieler nach 8 s als fort. In der Lobby zählt auch die Antwort des Browsers auf das Lebenszeichen des Dienstes (alle 20 s): Verdeckte Reiter bleiben am Platz, erst nach 45 s ohne sie gilt er als fort. |
-| Expedition nie betreten | Nach 90 s beginnt trotz bestehender Verbindung die Frist von 180 s. |
+| Verbindung weg | Figur bleibt stehen, ist geschützt und zählt für Mechaniken nicht (`mem.absent`). Frist: 180 s in Mission und Gruppe, 15 s in der Zuflucht. Der Browser verbindet sich von selbst neu, auch nach Neuladen der Seite; das Konto genügt, um den Platz wiederzufinden. |
+| Verbindung steht, aber es kommt nichts | In einer Welt gilt der Spieler nach 8 s als fort. Sonst zählt auch die Antwort des Browsers auf das Lebenszeichen des Dienstes (alle 20 s): Verdeckte Reiter bleiben am Platz, erst nach 45 s ohne sie gilt er als fort. |
+| Mission nie betreten | Nach 90 s beginnt trotz bestehender Verbindung die Frist von 180 s. |
 | Rückkehr | voller Zustand, dieselbe Figur. Verpasste Geschichten und geschlossene Gespräche werden nachgereicht. |
 | Frist abgelaufen im Lauf | Platz frei, Figur verschwindet. Abrechnung „getrennt“: Alles Gefundene bleibt, kein Siegbonus, keine Niederlage. |
 | Selbst gegangen im Lauf | zählt wie ein Abbruch: Anteil nach `keepShare`. |
 | Alle getrennt | Die Welt steht still. Nach 180 s endet der Lauf für alle als „getrennt“. |
-| Unterwegs nur noch Getrennte, im Raum wartet jemand | Nach 45 s enden ihre Plätze wie bei abgelaufener Frist, und der Raum geht weiter. Gezählt wird ab dem Augenblick, in dem jemand wartet und niemand mehr spielt. |
+| Jemand will dazu, aber unterwegs sind nur Getrennte | Er wartet in seiner Zuflucht, bis einer zurück ist oder deren Fristen die Mission beenden. |
 | Alle Verbundenen verblutet, nur Getrennte stehen noch | Nach 15 s endet der Lauf als Niederlage; die Tafel „Gefallen“ kündigt es an. |
-| Alle getrennt, keine Expedition | Der Raum wartet 30 Minuten: Wer den Link verschickt, sitzt oft lange im Messenger. Die Fristen der Übrigen ruhen so lange. |
-| Alle Räume belegt | Eine Lobby oder Zuflucht, in der seit 10 Minuten nichts geschah, weicht einem neuen Raum, ebenso eine, deren Leute alle seit über 120 s fort sind. Eine Expedition weicht nie. |
-| Der Browser erreicht den Server nicht | In einer Expedition sucht er 210 s, in Lobby und Zuflucht 30 Minuten, so lange, wie der Raum wartet. Zeit, in der die Seite angehalten war, zählt nicht. Gibt er auf, bleibt der Code gemerkt. |
 | 20 Minuten keine Eingabe von irgendwem (andere Nachrichten zählen nicht) | wie „alle getrennt“ |
 | Lauf endet, während jemand getrennt ist | Der Server verbucht für ihn mit; die Abrechnung wartet im Konto (`runs/unseen`). |
-| Letzter verlässt den Raum | Raum wird geschlossen, Code verfällt |
+| Letzter verlässt die Mission | Sie ist zu Ende; die Gruppe bleibt. |
+| Vorletzter verlässt die Gruppe | Die Gruppe endet. |
 
 ### 1.10 Anhalten und Erneuern
 
-1. **Leerlaufen.** Der Dienst kündigt die Erneuerung an (`draining`). Laufende Expeditionen spielen zu Ende, ein Aufbruch, dessen Karte noch entsteht, unterbleibt, neue Expeditionen und Räume sind gesperrt, Zuflucht, Konto und Solo gehen weiter.
-2. Sobald kein Lauf mehr offen ist, schreibt der Dienst die Räume (Code, Leitung, Konten, Plätze) in die Datenbank und beendet sich.
-3. Die neue Fassung stellt diese Räume für fünf Minuten wieder her. Browser verbinden sich neu und finden ihren Platz; wer in der gemeinsamen Welt stand, meldet sich von selbst bereit, sodass alle wieder in der Zuflucht zusammenkommen. Hat sich die Seite geändert, lädt sie sich vorher neu.
+1. **Leerlaufen.** Der Dienst kündigt die Erneuerung an (`draining`). Laufende Expeditionen spielen zu Ende, ein Aufbruch, dessen Karte noch entsteht, unterbleibt, neue gemeinsame Missionen sind gesperrt, alles andere geht weiter.
+2. Sobald kein Lauf mehr offen ist, schreibt der Dienst Gruppen (Leitung, Konten, Plätze, Farbsätze, Entfernte) und offene Einladungslinks in die Datenbank und beendet sich.
+3. Die neue Fassung stellt sie für fünf Minuten wieder her. Browser verbinden sich neu und finden ihre Gruppe; in die Zuflucht kehrt jeder von selbst zurück. Offene Einladungen und Fragen verfallen. Hat sich die Seite geändert, lädt sie sich vorher neu. Die vorige Fassung übergeht diese Einträge nach einem Zurückrollen, ihre Räume beginnen dann leer.
 
-Die Wartezeit ist begrenzt, weil verlassene und untätige Läufe von selbst enden (1.9). Bei einem erzwungenen Ende (`SIGTERM`, etwa Neustart des Rechners) endet jeder Lauf als „getrennt“ mit allen Funden und wird binnen 20 s verbucht. Gegen Absturz und Stromausfall sichert der Dienst Beute und Laufdaten alle 30 s und nach jedem geräumten Raum; beim nächsten Start werden solche Läufe als „getrennt“ verbucht. Auch die Räume selbst legt er bei jeder Änderung binnen 2 s ab: Nach einem Absturz stehen sie wieder, solange die Ablage nicht älter als 30 Minuten ist. Fehlt der Raum danach trotzdem, sagt das Spiel, dass der Server neu beginnen musste, und nicht, der Spieler sei zu lange fort gewesen.
+Die Wartezeit ist begrenzt, weil verlassene und untätige Läufe von selbst enden (1.9). Bei einem erzwungenen Ende (`SIGTERM`, etwa Neustart des Rechners) endet jeder Lauf als „getrennt“ mit allen Funden und wird binnen 20 s verbucht. Gegen Absturz und Stromausfall sichert der Dienst Beute und Laufdaten alle 30 s und nach jedem geräumten Raum; beim nächsten Start werden solche Läufe als „getrennt“ verbucht. Auch Gruppen und Links legt er bei jeder Änderung binnen 2 s ab: Nach einem Absturz stehen sie wieder, solange die Ablage nicht älter als 30 Minuten ist.
 
 Die Sperre neuer Expeditionen gilt nur 60 s und muss erneuert werden. Bricht das Skript ab, das sie gesetzt hat, endet sie von selbst.
 
@@ -215,10 +230,19 @@ SQLite, eine Datei, `journal_mode=WAL`, `synchronous=FULL`, `foreign_keys=ON`, `
 | `sessions` | `id` PK, `token_hash` eindeutig (SHA-256), `account_id` →, `device`, `created_at`, `last_seen_at`, `expires_at` |
 | `saves` | (`account_id` →, `rev`) PK, `envelope` BLOB (Hülle bytegenau, gzip), `bytes`, `format`, `source`, `device`, `brief` JSON, `issues` JSON, `saved_at`, `keep_until`, `keep_for` (Grund) |
 | `runs` | `id` PK, `region`, `difficulty`, `seed`, `party`, `started_at`, `ended_at`, `outcome` |
-| `run_results` | (`run_id` →, `account_id` →) PK, `character_id`, `state` (`open`, `booked`), `payload` JSON, `summary` JSON, `rev`, `seen` |
-| `rooms` | `code` PK, `data` JSON, `until` – offene Räume, für Erneuerung und Absturz (1.10) |
+| `run_results` | (`run_id` →, `account_id` →) PK, `character_id`, `state` (`open`, `booked`), `payload` JSON, `summary` JSON, `rev`, `seen`. Gesehene Abrechnungen verschwinden nach 30 Tagen, ungesehene gelten nach 90 als gesehen; von übernommenen Missionen bleibt dann der leere Eintrag gegen doppeltes Abrechnen |
+| `rooms` | `code` PK, `data` JSON, `until` – Gruppen und Einladungslinks, für Erneuerung und Absturz (1.10) |
+| `friendships` | (`a` →, `b` →) PK mit `a < b`, `asked_by` (leer = befreundet), `since`, `read_a`, `read_b` (letzte gelesene Nachricht). Unbeantwortete Anfragen verfallen nach 14 Tagen; hat jemand schon 50, weicht die älteste |
+| `blocks` | (`account_id` →, `other_id` →) PK, `created_at` |
+| `messages` | `id` PK, `a` →, `b` →, `from_id`, `text`, `sent_at` – nur unter Freunden, je Paar die letzten 100, höchstens 30 Tage |
+| `reports` | `id` PK, `reporter_id` →, `account_id` →, `reason`, `lines` JSON, `created_at` – 30 Tage |
+| `mutes` | `account_id` → PK, `until`, `created_at` |
+| `climbs` | `run_id` PK, `day`, `height`, `seconds`, `at` – Bestenliste der Kette des Tages, 30 Tage |
+| `climbers` | (`run_id` →, `account_id` →) PK, `height` – wer dabei war |
 
-Alle Verweise löschen mit (`ON DELETE CASCADE`): Ein gelöschtes Konto hinterlässt nichts außer den Sicherungen, die nach Ablauf ihrer Frist verschwinden. Netzadressen stehen nie in der Datenbank.
+`friendships` bis `mutes` brachte Schema 2, `climbs` und `climbers` Schema 3. In die Bestenliste kommen nur Läufe, die der Dienst vom Aufbruch an selbst gerechnet hat (`server/worker/ladder.ts`); `GET ladder?day=` gibt davon nur Spielnamen, Höhe und Zeit heraus. Umgebung und Gruppe werden nicht gespeichert. Aufgeräumt wird täglich vor der Sicherung.
+
+Alle Verweise löschen mit (`ON DELETE CASCADE`): Ein gelöschtes Konto hinterlässt nichts außer den Sicherungen, die nach Ablauf ihrer Frist verschwinden. Netzadressen stehen nie in der Datenbank, Namen und Nachrichten nie im Protokoll.
 
 **Migrationen** sind nummeriert, laufen beim Start in je einer Transaktion und werden nur angehängt (`PRAGMA user_version`). Sie dürfen nur ergänzen. Entfernt wird frühestens eine Fassung später; dann steigt `min_reader`. So kann die vorige Fassung mit dem neuen Schema weiterarbeiten.
 
@@ -245,6 +269,8 @@ JSON unter `api/`, relativ zur Spielseite. Fehler: passender HTTP-Status und `{e
 | `GET saves` | – | `SaveVersion[]` | 401 |
 | `POST saves/restore` | `rev`, `base` | `{rev}` | 404, 409 |
 | `GET runs/unseen`, `POST runs/seen` | –; `runIds` | `RunReceipt[]`; 204 | 401 |
+| `POST expedition` | `Handover`, auch gepackt | `{runId}`; `start` folgt über die Leitung | 400 unlesbar, 409 Ticket verbraucht oder Umzug gescheitert (Browser spielt weiter), 413, 429, 503 |
+| `GET expedition?ticket=…&run=…` | `run` = `OpenRun.id` | `{known, runId?}` | 401, 429 |
 
 `401` ohne gültige Sitzung heißt immer `unauthorized`. `internal` (500) nennt keine Einzelheiten, das Protokoll führt sie mit einer Vorgangsnummer.
 
@@ -281,7 +307,7 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 **Schreiben.**
 
 1. Immer zuerst lokal, wie bisher.
-2. Hochladen frühestens 20 s nach dem letzten Mal; sofort nach Anlegen oder Löschen eines Charakters, nach einer Solo-Abrechnung, vor dem Abmelden, vor dem Betreten eines Raums und bei jeder Änderung des Charakters im Raum (dort gebündelt auf 1 s).
+2. Hochladen frühestens 20 s nach dem letzten Mal; sofort nach Anlegen oder Löschen eines Charakters, nach einer Solo-Abrechnung, vor dem Abmelden, vor dem Betreten der Zuflucht und bei jeder Änderung des Charakters, solange eine Gruppe besteht (dort gebündelt auf 1 s).
 3. Höchstens ein Vorgang gleichzeitig; wartet schon einer, ersetzt ihn der neueste.
 4. Beim Verdecken der Seite gzip und `keepalive`. Sechs volle Charaktere sind 197 bis 296 KB, gepackt um 20 KB, und passen damit unter die Grenze von 64 KB. Gelingt es nicht, holt es der nächste Start nach.
 5. Der Server vergleicht `If-Match` mit `accounts.save_rev` und schreibt `save_rev + 1`, beides in einer Transaktion.
@@ -317,21 +343,24 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 
 ### 2.5 Abrechnung von Mehrspielerläufen
 
-1. Beim Aufbruch entsteht eine Laufkennung mit einem offenen Eintrag je Spieler, der den Charakter festhält. Dieser Charakter kann bis zur Abrechnung nicht gelöscht werden (`character_in_run`).
+1. Beim Aufbruch entsteht eine Laufkennung mit einem offenen Eintrag je Spieler, der den Charakter festhält; wer später dazukommt, bekommt einen eigenen Lauf mit einem Eintrag. Dieser Charakter kann bis zur Abrechnung nicht gelöscht werden (`character_in_run`).
 2. Endet der Lauf, lädt jeder Browser Offenes hoch. Drei Sekunden später, wenn das Ergebnis erscheint, bucht der Server.
 3. In **einer** Transaktion: aktuellen Stand lesen, `restoreRaw`, Geschichten und Funde eintragen, `applyRunResult`, neue Fassung mit Quelle `run`, Eintrag auf `booked` mit Zusammenfassung. Ein zweiter Versuch findet `booked` und liefert dieselbe Zusammenfassung.
 4. `booked` geht an den Browser. Er übernimmt die Fassung, bevor er wieder speichert, und zeigt die Zusammenfassung des Servers. Er rechnet selbst nicht ab.
 5. Lädt der Browser danach noch einen Stand mit alter Basis hoch, ist das ein gewöhnlicher Konflikt. War darin nichts Eigenes offen, löst er sich still.
 6. Scheitert die Buchung (etwa `save_newer` nach einem Rückrollen), bleibt der Eintrag mit dem vollen Endstand offen. Nachgeholt wird er beim nächsten `GET account` dieses Kontos oder beim Start des Dienstes.
 
-**Umziehen im Lauf.** Ein Fund lässt sich schon auf der Reise anlegen. Der Browser lädt erst Offenes hoch und schickt `wear`. Der Raum kennt die Funde (`world.lootOf`), nicht der Browser. Der Speicherprozess legt in **einer** Transaktion den Fund an, schreibt die neue Fassung und vermerkt die Kennung im offenen Laufeintrag (`claimed`). Die Abrechnung überspringt vermerkte Stücke; ein Stück, das der Charakter schon besitzt, gilt ebenfalls als vermerkt. So geht bei Absturz, Trennung oder Neustart nichts verloren, und nichts entsteht doppelt. Bleibt die Antwort aus, holt der Browser den Stand vom Server, bevor er wieder etwas ändert; trifft die Zusage danach doch noch ein (`RoomHooks.wornLate`), gilt sie.
-Welche Funde angelegt sind, weiß allein der Laufeintrag, nicht der Raum. Löst eine Wahl, ein Import oder eine zurückgeholte Fassung den Stand ab und fehlt darin ein angelegter Fund, streicht `Saves.release` den Vermerk: Der Fund liegt wieder lose in der Beute und wird verbucht. `Hero.claims` sagt es dem Raum. Verkauftes und Zerlegtes kommt nicht wieder.
+**Übernommene Alleinläufe.** Die Laufkennung folgt aus Konto und `OpenRun.id` (`adoptedId`). `Booking.adopt` legt in **einer** Transaktion den Eintrag an und die mitgebrachte Beute als ersten Zwischenstand ab; steht der offene Lauf im gespeicherten Stand, nimmt sie ihn dort heraus. Gibt es die Kennung schon oder nennt der Stand sie als abgerechnet (`lastRun`), schlägt sie fehl. Dieselbe Mission lässt sich also nicht zweimal übergeben, auch nicht mit einem neuen Ticket oder nach der Abrechnung.
+Der Browser vermerkt vor dem Senden `handed` am offenen Lauf und löscht ihn mit `releaseRun`, sobald die Zusage da ist. Findet er ihn nach einem Absturz noch, fragt er `GET expedition?ticket=…&run=<OpenRun.id>` und entscheidet mit `openRunRule` (`src/meta/run.ts`): abrechnen, dem Server überlassen oder, solange niemand antwortet, liegen lassen. Eine Übernahme, die gerade läuft, wartet die Auskunft ab. Geht nur die Antwort auf `POST` verloren, liefert ein zweiter Versuch dieselbe Laufkennung.
+
+**Umziehen im Lauf.** Ein Fund lässt sich schon auf der Reise anlegen. Der Browser lädt erst Offenes hoch und schickt `wear`. Die Mission kennt die Funde (`world.lootOf`), nicht der Browser. Der Speicherprozess legt in **einer** Transaktion den Fund an, schreibt die neue Fassung und vermerkt die Kennung im offenen Laufeintrag (`claimed`). Die Abrechnung überspringt vermerkte Stücke; ein Stück, das der Charakter schon besitzt, gilt ebenfalls als vermerkt. So geht bei Absturz, Trennung oder Neustart nichts verloren, und nichts entsteht doppelt. Bleibt die Antwort aus, holt der Browser den Stand vom Server, bevor er wieder etwas ändert; trifft die Zusage danach doch noch ein (`RoomHooks.wornLate`), gilt sie.
+Welche Funde angelegt sind, weiß allein der Laufeintrag, nicht die Mission. Löst eine Wahl, ein Import oder eine zurückgeholte Fassung den Stand ab und fehlt darin ein angelegter Fund, streicht `Saves.release` den Vermerk: Der Fund liegt wieder lose in der Beute und wird verbucht. `Hero.claims` sagt es der Mission. Verkauftes und Zerlegtes kommt nicht wieder.
 **Verlassen.** Der Browser meldet sich erst ab, wenn sein letztes Hochladen angekommen ist, auch ein schon laufendes (höchstens 8 s, so lange bleibt der Platz besetzt). Überschneiden sich Hochladen und Buchung trotzdem und wurde hier nur umgerüstet, überträgt `carryGear` (`src/meta/saving/gear.ts`) die Griffe auf den verbuchten Stand; gefragt wird nur, wenn hier mehr geschah. Ausgangspunkt ist die Fassung `base` vom Server; hat er sie schon ausgedünnt, fragt das Spiel.
-Meldet ein Browser über `hero` einen Helden mit Funden, die der Server ihm nicht zugesagt hat, weist der Raum ihn ab.
+Meldet ein Browser über `hero` einen Helden mit Funden, die der Server ihm nicht zugesagt hat, weist die Mission ihn ab.
 
 **Niederlage.** Alle Funde bleiben, angelegt oder nicht; `keepShare` gilt nur für Vorräte. Ist das Gepäck übervoll (`BAG_LIMIT`, 180), werden nur gewöhnliche und ungewöhnliche Funde zerlegt; die Abrechnung nennt sie und den Ertrag. Ab 300 Stücken (`BAG_FULL`) bricht niemand auf, bis aufgeräumt ist, sonst wüchse der Stand über `LIMITS.saveBytes`.
 
-In der Zuflucht eines Raums handelt, schmiedet und lernt der Browser wie im Solo; `MetaAction` sind Funktionen und lassen sich nicht verschicken. Der Server sieht das Ergebnis als neue Fassung.
+In der Zuflucht handelt, schmiedet und lernt der Browser selbst; `MetaAction` sind Funktionen und lassen sich nicht verschicken. Der Server sieht das Ergebnis als neue Fassung.
 
 ### 2.6 Prüfung eines Spielstands
 
@@ -354,13 +383,15 @@ Der Server legt die Hülle bytegenau ab. Migriert und bereinigt wird nur im Spei
 
 | Kann er | Kann er nicht |
 |---|---|
-| Solo-Fortschritt, Gegenstände und Ressourcen in den Grenzen von `repairProfile` | Werte außerhalb dieser Grenzen in einen Raum bringen |
-| Ergebnisse des Handelns in der Zuflucht, auch im Raum | Beute, Erfahrung, Sieg oder Schaden eines Mehrspielerlaufs; Funde anlegen, die er nicht gemacht hat |
+| Solo-Fortschritt, Gegenstände und Ressourcen in den Grenzen von `repairProfile` | Werte außerhalb dieser Grenzen in eine Mission bringen |
+| Ergebnisse des Handelns in der Zuflucht | Beute, Erfahrung, Sieg oder Schaden eines Mehrspielerlaufs; Funde anlegen, die er nicht gemacht hat |
 | Eingaben automatisieren | schneller laufen, durch Wände gehen, Abklingzeiten umgehen, unverwundbar sein |
-| Karte und verborgene Orte vorab kennen (der Seed ist bekannt, der Browser baut die Karte selbst) | fremde Spielstände, Sitzungen oder Räume ohne Code sehen |
-| Verbindung im verlorenen Kampf kappen und so den Fund retten, ohne Sieg | denselben Lauf zweimal abrechnen, eine belegte Klasse spielen |
+| Karte und verborgene Orte vorab kennen (der Seed ist bekannt, der Browser baut die Karte selbst) | fremde Spielstände, Sitzungen, Missionen oder Gespräche sehen |
+| Beute eines Alleinlaufs vor der Übergabe erfinden, soweit Zeit und geräumte Räume sie hergeben (`lootCaps`; echte Läufe nutzen höchstens drei Viertel davon) | unerreichbare Räume, fremde Kennungen, zu gute Gegenstände oder einen gefallenen Boss übergeben; ihn zweimal verbuchen |
+| Verbindung im verlorenen Kampf kappen und so den Fund retten, ohne Sieg | denselben Lauf zweimal abrechnen |
+| Seinen Ort in der Zuflucht im Rahmen des Tempolimits | andere dort bewegen oder behindern, erfahren, wer ihn blockiert |
 
-Folge: Räume sind für Leute gedacht, die einander einen Code geben. Ranglisten, Handel zwischen Spielern oder offene Raumlisten setzten voraus, dass auch Solo und Handel auf dem Server laufen. Sie sind nicht vorgesehen.
+Folge: Ranglisten und Handel zwischen Spielern setzten voraus, dass auch Solo und Handel auf dem Server laufen. Sie sind nicht vorgesehen.
 
 ### 2.8 Abgleich mit `befunde/speicherabgleich.md`
 
@@ -429,13 +460,14 @@ Einzige Quelle: `PARTY` in `src/sim/party.ts`. Keine andere Datei vergleicht `pl
 
 | Fall | Regel |
 |---|---|
-| Beitritt während eines Laufs | wartet im Raum, kommt in der nächsten Zuflucht dazu. Er sieht, in welchem Gebiet die anderen sind. |
+| Beitritt während eines Laufs | sobald Ruhe ist (1.4), neben dem Einladenden an einer freien, erreichbaren Stelle, volles Leben, geschützt, bis seine Karte steht, danach noch 3 s. Er wählt für je zwei Segen des Einladenden einen, höchstens drei. Der Begleiter geht. |
+| n steigt | gilt sofort: Kommende Wellen, Obergrenze und Beute je Kopf nach neuem n. Lebende gewöhnliche Gegner, dann nur entfernte, werden umgerechnet und behalten ihren Lebens**anteil**. |
+| Gleiche Klasse mehrfach | Figuren unterscheiden sich im Farbsatz (`Actor.tint`). Synergien zünden zwischen zwei Helden, gleich welcher Klasse; wer einen Zustand auffrischt, verdeckt den Beitrag des anderen nicht. Je Ziel gilt weiter eine Pause für alle, von mehreren Bannern das stärkste, ein neuer Schwur ersetzt den alten, Beschworene zählen als ihr Rufer. |
 | Rückkehr binnen Frist | gleiche Figur, n unverändert |
 | Platz endgültig frei | n sinkt. Kommende Wellen und Gegner nach neuem n; lebende gewöhnliche Gegner behalten ihr Leben. Ein kämpfender Boss behält seinen Lebens**anteil**, sein Höchstleben sinkt auf den Wert für das neue n. Offene Siegel und Sammelaufgaben passen sich im selben Schritt an. |
 | Es bleibt einer | sein KI-Begleiter stößt dazu (gewählt in seinem Stand), Werte für 1 |
 | Aus drei oder vier werden zwei | Wer verblutet ist, kehrt weiter am nächsten Siegel zurück wie in der großen Gruppe. Nur wer von Anfang an zu zweit ist, bleibt liegen |
 | Alle Verbundenen sind verblutet, es steht nur noch ein Getrennter | Niederlage nach 15 s (`FORSAKEN`), nicht erst mit dessen Frist |
-| n steigt | nie im Lauf |
 
 ### 3.3 Alle Stellen mit fester Zweizahl
 
@@ -599,7 +631,7 @@ Verzeichnisse 0700, Dateien 0600. Der Ordner gehört außerhalb dessen, was der 
 | `ECLIPSE_ORIGIN` | – | Pflicht: erlaubte Ursprünge mit `https://`, durch Komma getrennt |
 | `ECLIPSE_REGISTRATION` | `open` | `closed` lässt nur bestehende Konten zu |
 | `ECLIPSE_NEW_ACCOUNTS_PER_DAY` | 100 | neue Konten in 24 Stunden, über alle Anschlüsse |
-| `ECLIPSE_MAX_ROOMS` | 4 | gleichzeitige Räume. Bewusst klein; nach Messung am Ziel (1.2) erhöhen |
+| `ECLIPSE_MAX_ROOMS` | 4 | gleichzeitige gemeinsame Missionen. Bewusst klein; nach Messung am Ziel (1.2) erhöhen |
 | `ECLIPSE_ROOMS_PER_ADDRESS` | 2 | davon höchstens von einem Anschluss (1.4) |
 | `ECLIPSE_MAX_STORAGE_MB` | 2048 | Datenbank und Sicherungen zusammen; darüber wird gespart (4.8) |
 | `ECLIPSE_BACKUP_DAYS` | 14 | Tagessicherungen |
@@ -639,10 +671,12 @@ Der Dienst spricht nur HTTP auf `127.0.0.1`; HTTPS macht der vorhandene Webserve
 
 | Befehl | Wirkung |
 |---|---|
-| `status` | Fassung, Räume, Spieler, Speicher, wirksame Grenzen, letzte Sicherung |
+| `status` | Fassung, Spieler, gemeinsame Missionen, Speicher, wirksame Grenzen, letzte Sicherung |
 | `aktualisieren <paket>`, `zurueck` | 4.7 |
 | `sichern`, `wiederherstellen <datei>` | 4.8 |
 | `code <name>` | neuer Wiederherstellungscode für ein Konto; beendet dessen Sitzungen nicht |
+| `meldungen` | was Spieler gemeldet haben: wer, wen, warum, höchstens zehn Zeilen (30 Tage) |
+| `stumm <name> <stunden>` | Das Konto darf so lange nichts schreiben, Schnellnachrichten gehen weiter; `0` hebt es auf. Wirkt sofort |
 | `einstellen` | `einstellungen.env` übernehmen, Vorlagen für den Webserver neu schreiben |
 | `anhalten`, `starten`, `neustart` | mit Warten auf laufende Expeditionen |
 | `protokoll [-f]` | letzte Zeilen von Dienst und Unit |
@@ -709,12 +743,13 @@ npm run dev                                       # reicht /api an den Dienst we
 | `APACHE_ROOT=… npx vitest run tests/server.webserver.test.ts` | Vorlagen gegen ein echtes Apache; ohne eines übersprungen |
 | CI „Serverpaket“ (`.github/workflows/serverpaket.yml`) | Bau auf macOS und Linux mit gleicher Inhaltssumme; der macOS-Bau auf einem frischen Linux mit echtem systemd und Apache: einrichten, Grenzen, Abschirmung, aktualisieren, zurückrollen, sichern, 503, entfernen |
 | `tests/app.account.test.ts` | Konto und Abgleich im Browserteil gegen den echten Dienst, jeder Fall aus 2.4 |
-| `tests/server.socket.test.ts` | Räume im echten Dienst über WebSocket: Anmeldung, Abrechnung im Konto, Abmelden, Anhalten und Neustart |
-| `tests/rooms.test.ts`, `rooms.rescue.test.ts`, `app.test.ts` | Räume mit gestellter Uhr, ganze Apps darin; Konten nachgebildet (`tests/rooms.memory.ts`) |
+| `tests/server.mission.test.ts` | echter Dienst über WebSocket: Einladung, Aufbruch, Umzug eines Alleinlaufs, Funde anlegen, Abrechnung im Konto, Abmelden, Anhalten und Neustart |
+| `tests/expeditions.test.ts`, `expeditions.line.test.ts` | Mission mit gestellter Uhr, allein und hinter der echten Leitung; Konten nachgebildet (`tests/rooms.memory.ts`) oder Datenbank im Speicher |
+| `tests/handover.test.ts`, `join.world.test.ts`, `net.join.test.ts` | Umzug und Beitritt in Simulation und Übertragung, samt gefälschten Übergaben |
 | `node e2e/konto.mjs` | fertiger Build im Browser unter `/Eclipse/`, samt Selbstaktualisierung |
 | `node e2e/account/auslieferung.mjs` | jede Datei, Zwischenspeicher, Packung, Teilabrufe, Inhaltsregel, Installation, geladene Mengen, Musik, neue Fassung im laufenden Spiel; am Dienst, an `vite preview` und an einem schlichten Dateiserver |
 | `node e2e/account.mjs [Bilderordner] [Teile]` | Konto mit dem Finger auf dem Telefon: Formulare, zwei Geräte, Störungen, Verlustpfade, Seite ohne Server (gut 3 Minuten) |
-| `node e2e/coop.mjs [--base /Eclipse/]` | vier Browser in einem Raum des echten Dienstes |
+| `node e2e/coop.mjs [--base /Eclipse/]` | Zuflucht, Freunde, Chat, Einladung, Dazukommen mitten in der Mission, je eine Buchung; bis zu fünf Browser am echten Dienst |
 | `node e2e/gesamt.mjs` | Konto anlegen, solo spielen, zweites Gerät, gemeinsamer Lauf, Belohnung im Konto, Neustart |
 
 Die beiden letzten starten den Dienst über `e2e/dienst.ts`: derselbe Aufbau, dazu Eingriffe in die Welt, die nur der Elternprozess auslösen kann. Diese Datei gehört nicht zum Paket.
@@ -723,7 +758,7 @@ Die beiden letzten starten den Dienst über `e2e/dienst.ts`: derselbe Aufbau, da
 
 ## 5. Aufgaben für die Oberfläche
 
-Grundlage: `AppApi.account` (`AccountApi`), `LobbyState`, `AppEvents.account`. Bis der Dienst steht, liefert `noAccount()` den Status `unavailable`; damit lässt sich alles gegen nachgestellte Zustände bauen. Optik nach `GRAFIKSTIL.md`, Texte duzen, düster, knapp. Fehlertexte kommen fertig in `message`.
+Grundlage: `AppApi.account` (`AccountApi`), `AppEvents.account`. Bis der Dienst steht, liefert `noAccount()` den Status `unavailable`; damit lässt sich alles gegen nachgestellte Zustände bauen. Optik nach `GRAFIKSTIL.md`, Texte duzen, düster, knapp. Fehlertexte kommen fertig in `message`.
 
 ### 5.1 Titel und Zugang
 
@@ -735,7 +770,7 @@ Grundlage: `AppApi.account` (`AccountApi`), `LobbyState`, `AppEvents.account`. B
 | `active` | Name und Abgleichzeichen, führt zum Konto |
 | `expired` | „Deine Anmeldung ist abgelaufen. Dein Spielstand liegt auf diesem Gerät.“ mit „Anmelden“ |
 
-„Gemeinsam“ ohne Konto führt zum Anmelden und danach dorthin zurück, eine Einladung (`app.invite`) bleibt dabei erhalten. Erst Konto, dann Charakter, dann Raum.
+„Gemeinsam“ ohne Konto führt zum Anmelden und danach dorthin zurück, eine Einladung (`app.invite`) bleibt dabei erhalten. Erst Konto, dann Charakter, dann Gruppe.
 
 ### 5.2 Anmelden und Registrieren
 
@@ -782,17 +817,15 @@ Ein Blatt für alle drei Arten von `account.state.choice`. Öffnet sich, sobald 
 
 Zwei gleich große Karten (schmal untereinander) aus `SaveBrief`: Gerät, Zeit, Charaktere mit Klassenzeichen und Level, Spielzeit, Gebiete. Keine Vorauswahl, keine Empfehlung nach Zeit. Schließen eines Konflikts ist erlaubt, der Hinweis bleibt und Räume sind gesperrt. Ist `server` leer, entfällt die zweite Karte.
 
-### 5.6 Lobby
+### 5.6 Gemeinsam spielen
 
-- **Auswahl:** „Eigener Raum“ und „Raum beitreten“ wie bisher.
-- **Raum:** vier Plätze nach `slot`, zwei mal zwei auf dem Telefon, sonst nebeneinander. Je Platz: Klassenzeichen in Platzfarbe, Name des Charakters, Kontoname klein, Level, Zustand (bereit, wartet, getrennt, unterwegs). Krone an der Leitung (`host`). Freier Platz: „Frei. Hier ist Platz für vier.“
-- **Klassen:** Zeile mit den vier Klassen, belegte gedämpft. Bei `needClass` öffnet sich die Auswahl der eigenen Charaktere; belegte Klassen gesperrt mit Namen des Besitzers, dazu „Neuen Wanderer wecken“. Weiter über `app.coopHero(id)`.
-- **Leitung:** Sind alle Verbundenen bereit, geht es von selbst ans Feuer; „Ans Feuer“ (`enterHub`) braucht nur, wer allein vorgeht oder nach einer Unterbrechung weiter will. Entfernen über ein Menü am Platz mit Rückfrage (`kickPlayer`). Übrige sehen „Warte auf {Name}“. Wechselt die Leitung: kurzer Hinweis „{Name} führt jetzt.“
-- **`phase: 'run'`:** „Die anderen sind in {Gebiet}. Du kommst dazu, sobald sie zurück sind.“
-- **`draining`:** Band „Der Server startet gleich neu. Neue Expeditionen sind erst danach möglich.“; Aufbruch am Portal gesperrt.
-- `status`: `opening` und `connecting` nur kurz; `failed` mit „Erneut versuchen“; `reconnecting` „Das Spiel verbindet dich von selbst wieder. Dein Platz bleibt frei.“
-- **Achtung Rollen:** `session.role` ist in Räumen für **alle** `client`. Wer führt, sagt nur `lobby.role === 'host'`. Zu ändern: `ui/panels/portal.ts` (`guest`), `ui/screens/result.ts`, `ui/panels/pause.ts`, `ui/panels/training.ts` (`inCoop`), `ui/hud/logic.ts` (`linkNote`). „Host“ und „Gastgeber“ heißen in Texten „Raumleitung“ oder tragen den Namen.
-- Pause im Raum: „Die Welt läuft weiter.“ statt Pausenbild.
+Lobby, Raumcode, Bereitmelden, Raumleitung und Klassensperre gibt es nicht mehr; Ablauf und Oberfläche stehen in `docs/ZUSAMMENSPIEL.md`, die Daten in `SocialApi`. Aus Sicht der Mission gilt:
+
+- **Warten:** `PartyState.run.door` sagt, worauf gewartet wird; `quiet` heißt „sobald keine Gegner mehr in Sicht sind“. Wer wartet (`joining`), bleibt in seiner Zuflucht und kann dort alles tun.
+- **Umzug:** Nach `handover` auf `quiet(world)` warten, Welt anhalten, Stand sichern, `handed` setzen, `giveHandover` senden. Bei Erfolg `releaseRun`; `start` kommt über die Leitung. Die alte Sitzung bleibt im Bild, bis `ClientSession.ready`. Bei jedem Fehler `handed` wieder löschen und weiterspielen.
+- **`session.role`** ist in Missionen für alle `client`. Niemand führt: Abbrechen heißt in der Gruppe „Mission verlassen“.
+- **`draining`:** Band „Der Server startet gleich neu“; allein aufbrechen geht weiter.
+- Pause in der Mission: „Die Welt läuft weiter.“ statt Pausenbild.
 
 ### 5.7 HUD für vier
 
@@ -814,7 +847,7 @@ Zwei gleich große Karten (schmal untereinander) aus `SaveBrief`: Gerät, Zeit, 
 
 ### 5.9 Abnahme
 
-Tastatur und Bildschirmleser durch jedes Formular; Telefon hoch und quer mit offener Tastatur; jede Kontoaktion einmal mit `offline`, `too_many_requests` und Erfolg; Lobby mit 1 bis 4 Plätzen, belegter Klasse und Leitungswechsel.
+Tastatur und Bildschirmleser durch jedes Formular; Telefon hoch und quer mit offener Tastatur; jede Kontoaktion einmal mit `offline`, `too_many_requests` und Erfolg; Gruppe mit 1 bis 4 Spielern, auch viermal dieselbe Klasse, Beitritt mitten in der Mission.
 
 ---
 

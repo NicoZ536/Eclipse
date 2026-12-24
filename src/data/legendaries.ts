@@ -119,6 +119,14 @@ export const SETS: readonly SetDef[] = [
       { count: 4, effect: { id: 'set_lampwrights_4', value: 220 }, text: 'Im Kampf blitzen alle 8 s deine Spiegel auf und werfen eine Lichtbahn auf den nächsten Gegner, 10 m lang und 3 m breit. Gegner darin erleiden 220 % Feuerschaden und sind 2 s lang geblendet.' },
     ],
   },
+  {
+    id: 'summer_garden', name: 'Der Sommergarten', lore: 'Jeden Sommer hat Linn hier Äpfel gepflückt. Die Leiter steht noch am Baum.', from: 'house_steward',
+    pieces: [{ slot: 'helm', name: 'Blütenkranz aus dem Garten', base: 's_summer_garden_helm' }, { slot: 'chest', name: 'Schürze aus dem Garten', base: 's_summer_garden_chest' }, { slot: 'gloves', name: 'Handschuhe aus dem Garten', base: 's_summer_garden_gloves' }, { slot: 'amulet', name: 'Apfel aus dem Garten', base: 's_summer_garden_amulet' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_summer_garden_2', value: 8 }, text: '+8 % maximales Leben und +8 % Rüstung.' },
+      { count: 4, effect: { id: 'set_summer_garden_4', value: 20 }, text: 'Im Kampf fällt alle 10 s ein Apfel ein paar Schritte neben dir ins Gras und bleibt 8 s liegen. Hebst du ihn auf, wirst du um 6 % deines maximalen Lebens geheilt und verursachst 7 s lang 20 % mehr Schaden.' },
+    ],
+  },
 ];
 /** Effekte, die nur für bestimmte Klassen Sinn ergeben, erscheinen nur bei ihnen als Zufallsfund. */
 export const LEGENDARY_CLASSES: Readonly<Record<string, readonly ClassId[]>> = { lg_plague_thread: ['shade'], lg_soul_anchor: ['soulcaller'], lg_ember_oath: ['arcanist'], ...Object.fromEntries(LEGENDARIES.flatMap((l) => (l.classes ? [[l.id, l.classes]] : []))) };

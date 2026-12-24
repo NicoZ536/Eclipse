@@ -38,7 +38,7 @@ const TABLES: Record<LootRank | 'chest1' | 'chest2' | 'chest3' | 'chest4', Table
 export const sourcesOf = (region: RegionId): Source[] => (region === 'hub' ? [] : [region, 'chest', ...(Regions.find(region)?.boss ? [Regions.get(region).boss!] : [])]);
 const spotsOf = (w: World, kind: LootRank | 'chest', bossChest = false): Source[] => { const r = w.state.spec.regionId, boss = Regions.find(r)?.boss; if (r === 'hub') return []; if (w.mem.door) return ['doors', r]; return [r, ...(kind === 'chest' ? ['chest' as const] : []), ...(boss && (kind === 'boss' || bossChest) ? [boss] : [])]; };
 /** Gegnerlevel des laufenden Gebiets. */
-export const areaLevel = (w: World): number => (w.mem.door || w.mem.huntLevel ? ((w.mem.huntLevel ?? w.mem.level) as number) : (w.state.spec.quest?.level ?? Regions.find(w.state.spec.regionId)?.level ?? 1) + DIFFICULTY[w.state.spec.difficulty].level);
+export const areaLevel = (w: World): number => (w.mem.door || w.mem.huntLevel || w.mem.earlyLevel ? ((w.mem.huntLevel ?? w.mem.level) as number) : (w.state.spec.quest?.level ?? Regions.find(w.state.spec.regionId)?.level ?? 1) + DIFFICULTY[w.state.spec.difficulty].level);
 export const regionResource = (w: World): ResourceId | null => { const r = w.state.spec.regionId; return r === 'hub' ? null : REGION_RESOURCE[r]; };
 /** Gegenstandslevel: folgt dem Gegner, bleibt aber für den Träger nutzbar (Koop mit stärkerem Host). Höchstlevel ohne Deckel. */
 export const dropLevel = (enemyLevel: number, playerLevel: number): number => (playerLevel >= 30 ? enemyLevel : Math.min(enemyLevel, playerLevel + 4));
@@ -87,6 +87,10 @@ function collect(w: World, a: Actor, p: Pickup) {
   else if (p.kind === 'item' && p.item) l.items.push(p.item); else if (p.resource) l.resources[p.resource] = (l.resources[p.resource] ?? 0) + p.amount;
   w.emit({ type: 'pickup', playerId: a.id, kind: p.kind, item: p.item, resource: p.resource, amount: p.amount });
 }
+/** Gleich in die Tasche statt auf den Boden, etwa im Boot: Auf dem Wasser käme niemand mehr daran. */
+export function bank(w: World, playerId: number, resource: ResourceId, amount: number) { const a = w.actor(playerId); if (a && amount > 0) collect(w, a, { kind: 'resource', resource, amount } as Pickup); }
+/** Wer nach dem Sieg geht, bevor die Reise endet, bekommt trotzdem, was noch für ihn auf dem Boden liegt. */
+export function sweep(w: World, id: number) { const a = w.actor(id); if (a) w.state.pickups = w.state.pickups.filter((p) => p.ownerId !== id || (p.kind !== 'item' && p.kind !== 'resource') || (collect(w, a, p), false)); }
 /** Aufsammeln im Vorbeigehen. Nach einem Sieg geht Liegengebliebenes automatisch an seinen Besitzer. Was einem Gegangenen gehörte, sieht und nimmt niemand mehr: Es verschwindet. */
 export function updatePickups(w: World, dt: number) {
   const list = w.state.pickups; if (!list.length) return; const won = w.state.run.phase === 'victory', players = w.players; let keep = 0;

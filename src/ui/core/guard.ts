@@ -5,7 +5,7 @@
  * 2. Nach einer ausgeführten Spielstand-Aktion (`settle`) ruht die Stelle, an der getippt wurde: Ein Doppeltipp träfe sonst, was nach
  *    dem Neuzeichnen dort liegt. Der Rest der Oberfläche bleibt frei. Ausgenommen ist `data-rapid` (z. B. Attributpunkte).
  *    Dasselbe gilt, wenn ein Tipp Bildschirm, Fenster oder Blatt wechselt (`cover`): Unter dem Kreuz liegt im Spiel die Karte.
- * 3. Wechselt die Ansicht, während ein Finger aufliegt (der Raum bricht auf, ein Hinweis kommt), gilt das Abheben nicht der neuen: Chrome löst
+ * 3. Wechselt die Ansicht, während ein Finger aufliegt (die Gruppe bricht auf, ein Hinweis kommt), gilt das Abheben nicht der neuen: Chrome löst
  *    den Klick dort aus, wo der Finger abhebt; Safari verwirft ihn von selbst.
  * 4. Gehaltenes Enter oder Leertaste löst einen Knopf nur einmal aus.
  */

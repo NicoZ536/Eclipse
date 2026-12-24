@@ -5,10 +5,11 @@ import { h, setFlag, setStyle, setText } from '../core/dom';
 import { bestNews, news, newsKey } from '../core/finds';
 import { icon } from '../icons/icon';
 import { keyFor, type HudFrame, type HudPart } from './frame';
+import { socialBadge } from '../social/logic';
 import { metres, toView } from './logic';
 import { pointer } from './svg';
 
-const BUTTONS = [['inventory', 'bag', 'Gepäck'], ['character', 'character', 'Charakter'], ['map', 'map', 'Karte'], ['menu', 'menu', 'Menü']] as const;
+const BUTTONS = [['inventory', 'bag', 'Gepäck'], ['character', 'character', 'Charakter'], ['map', 'map', 'Karte'], ['friends', 'duo', 'Freunde'], ['menu', 'menu', 'Menü']] as const;
 export class MenuButtons implements HudPart {
   readonly el = h('nav.hud-menu', { 'aria-label': 'Menüs' }); private badge = new Map<string, HTMLElement>(); private keys = new Map<string, HTMLElement>();
   constructor(private ui: Ui) {
@@ -20,17 +21,18 @@ export class MenuButtons implements HudPart {
   }
   private known = '';
   /** Funde kommen ohne Änderung am Spielstand hinzu: Die Zahl an der Tasche zieht hier nach. */
-  slow() { if (newsKey(this.ui.app) !== this.known) this.refresh(); }
+  slow() { if (this.key() !== this.known) this.refresh(); }
+  private key() { return `${newsKey(this.ui.app)}|${socialBadge(this.ui.app.social)}`; }
   refresh() {
     const c = this.ui.app.character, set = (id: string, n: number) => { const b = this.badge.get(id)!; setText(b, n > 99 ? '99' : String(n)); setStyle(b, 'display', n ? '' : 'none'); };
-    const bag = news(this.ui.app); this.known = newsKey(this.ui.app); set('inventory', bag.count); setFlag(this.badge.get('inventory')!, 'up', bag.up); set('character', c ? c.attributePoints + c.talentPoints : 0); set('map', 0); set('menu', 0);
+    const bag = news(this.ui.app); this.known = this.key(); set('inventory', bag.count); setFlag(this.badge.get('inventory')!, 'up', bag.up); set('character', c ? c.attributePoints + c.talentPoints : 0); set('map', 0); const calls = socialBadge(this.ui.app.social); set('friends', calls); this.el.querySelector('[data-id=friends]')!.setAttribute('aria-label', calls ? `Freunde, ${calls} neu` : 'Freunde'); set('menu', 0);
     for (const [id] of BUTTONS) { const k = this.keys.get(id)!; setText(k, keyFor(this.ui, id)); setFlag(k, 'tab-key', this.ui.app.settings.keys[id] === 'Tab'); }
   }
 }
 
 /** Was vom Jagdbrett gerade läuft: je eine kurze Zeile unter dem Ziel. */
 export class BoardLines implements HudPart {
-  readonly el = h('div.board-lines', { role: 'status' }); private rows = [0, 1, 2].map(() => { const e = h('span.bo'); this.el.append(e); return e; });
+  readonly el = h('div.board-lines', { role: 'status' }); private rows = [0, 1, 2, 3].map(() => { const e = h('span.bo'); this.el.append(e); return e; });
   slow(f: HudFrame) { const l = boardLines(f.s.state.run); this.rows.forEach((e, i) => { const x = l[i]; setStyle(e, 'display', x ? '' : 'none'); if (!x) return; setText(e, x.text); setFlag(e, 'done', x.tone === 'done'); setFlag(e, 'lost', x.tone === 'failed'); }); setFlag(this.el, 'none', !l.length); }
 }
 /** Auftrag des Laufs mit Richtung und Entfernung. */
