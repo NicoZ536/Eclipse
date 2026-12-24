@@ -50,3 +50,8 @@ export function soundSums(dir = 'public/audio'): Plugin {
     },
   };
 }
+/**
+ * Nur in Tests: Wer eine Welt baut, hat den Kartenbau dabei; im Browser kommt er aus dem Helfer (sim/world/maker). Er hängt an `World.ts` statt an einer Vorbereitungsdatei,
+ * denn die liefe, bevor ein Test seine Etappen ausschalten kann.
+ */
+export const mapsInTests = (): Plugin => ({ name: 'maps-in-tests', enforce: 'pre', transform: (code, id) => (process.env.VITEST && id.split('?')[0]!.endsWith('/src/sim/World.ts') ? { code: `${code}\nimport './world/generator';\n`, map: null } : undefined) });

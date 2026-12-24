@@ -62,7 +62,7 @@ const VIGNETTES: Record<string, Vignette> = {
   valtheris_jailer: set([G.dirt, 3], [['cage', -1.7, -0.8, 0.3], ['cage', 1.7, -0.9, -0.3], ['chain_pillar', 0, -1.9], ['bones', -0.5, 0.4], ['bones', 1, 0.7, 2], ['table', 3.4, 0.2, -0.8, 0.9]], ['torch', 0, -0.6]),
   valtheris_glutton: set([G.corrupted, 3], [['urn', -1.3, -0.3], ['urn', 1.4, -0.4, 1], ['gravestone', -2.1, -1.2, 0.3], ['gravestone', 2.1, -1.3, -0.35], ['skull_pile', 0, -1.1], ['bones', -0.6, 0.6], ['bones', 0.9, 0.7, 1.3], ['rubble', 2.9, -0.1, 0, 0.7]], ['candles', 0.4, -0.2]),
   valtheris_knights: set([G.stone, 2.9], [['coffin', -2.5, -0.9, 0.15], ['coffin', 2.5, -1, -0.15], ['weapon_rack', 1.4, -2], ['banner_torn', -1.4, -2], ['bones', 1.3, 0.9]]),
-  valtheris_traders: set([G.dirt, 3], [['cart', -3, -1.3, 0.7], ['crate', 2.4, -1.3, 0.2], ['crate', 3.1, -0.6, 0.8, 0.9], ['barrel', -2, 0.5], ['urn', 2.2, 0.2]]),
+  valtheris_traders: set([G.dirt, 3], [['cart', 3.2, -1.4, -0.7], ['crate', -2.4, -1.3, 0.2], ['crate', -3, -0.4, 0.8, 0.9], ['barrel', 2, 0.9], ['urn', 2.2, 0.2]]),
   /** Ein Tritt, ein Haus */
   valtheris_giant: set([G.dirt, 3.4], [['rubble', -1.5, -0.8, 0, 1.2], ['rubble', 1.6, -0.6, 1, 1.1], ['pillar_broken', 0.3, -1.6, 0.5, 1.1], ['rubble', -2.9, 0.2, 2, 0.9], ['cart', 2.9, 0.9, 1.6, 0.8], ['rock', -0.5, 0.6, 0, 0.8]]),
   valtheris_corvin: set([G.dirt, 2.6], [['cart', -2.7, -1.1, 1, 0.95], ['barrel', 1.8, -1], ['bones', 1.4, 0.8], ['skull_pile', 2.4, -0.2, 0, 0.7], ['crate', 1.2, -1.9, 0.5, 0.8]]),
