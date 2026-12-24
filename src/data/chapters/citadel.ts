@@ -53,7 +53,7 @@ export const citadel: ChapterDef = {
           { call: 'Er hat die Brücke hochgezogen!', done: 'Die Brücke ist wieder unten. Hinterher!' },
           { foe: 'chain_master', call: 'Weiter kann er nicht fliehen. Hier ist die Kette der Sonne festgemacht!' },
         ], foe: 'chain_master',
-        why: 'Der Kettenmeister hat den Schlüssel zum Nordturm. Er gibt ihn nicht her, denn er glaubt, dass die freie Sonne alles verbrennt. Er wohnt bei den Kettenbrücken.',
+        why: 'Der Kettenmeister hat den Schlüssel zum Nordturm. Er gibt ihn nicht her, denn er glaubt, dass die freie Sonne alles verbrennt.',
         goal: 'Findet den Kettenmeister', found: ['Er zieht sich an einer Kette davon! Folgt ihm.', 'Er ist schwer verletzt und flieht noch einmal!'],
         won: 'Der Kettenmeister ist besiegt. Ihr habt den Schlüssel zum Nordturm!',
       },
