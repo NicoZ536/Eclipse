@@ -1,7 +1,7 @@
 /** Truhe, Brunnen, Hebel, Schrein, Feuer und Versteck der ersten Mission. `regions: []` hält sie aus gewürfelten Karten heraus. */
 import type { Actor, Interactable } from '../../../contracts/sim';
 import type { World } from '../../World';
-import { foundWeapon } from '../../../data/prolog/reward';
+import { smith } from '../../loot';
 import { dropResource, offerBoons } from '../api';
 import { addEvent } from '../events/registry';
 import { reviveActor } from '../../combat/downed';
@@ -13,7 +13,7 @@ export function restore(w: World, potions = true) {
   for (const h of w.heroes) { if (h.dead) continue; if (h.downed) reviveActor(w, h, 0, 1); w.heal(null, h, h.stats.maxHp); h.energy = h.stats.maxEnergy; h.stamina = h.stats.maxStamina; if (potions && h.kind === 'player') h.potions = Math.max(h.potions, h.setup?.potions ?? 3); }
 }
 /** Legt die gefundene Waffe vor die Truhe. */
-export function dropWeapon(w: World, by: Actor, x: number, z: number) { const p = w.freeSpot(x, z, 0.3, by); w.spawnPickup({ kind: 'item', item: foundWeapon(by.setup!.classId), ownerId: by.id, amount: 1, x: p.x, z: p.z }); }
+export function dropWeapon(w: World, by: Actor, x: number, z: number) { const p = w.freeSpot(x, z, 0.3, by); w.spawnPickup({ kind: 'item', item: smith().foundWeapon(by.setup!.classId), ownerId: by.id, amount: 1, x: p.x, z: p.z }); }
 
 thing('prolog_chest', 'Truhe', (w, i, by) => {
   i.state = 2; w.emit({ type: 'fx', fx: 'chest_open', x: i.x, z: i.z, r: 1.8, element: 'arcane' }); const f = flowOf(w);

@@ -5,7 +5,8 @@ import type { DifficultyId, Rarity, ResourceId } from '../contracts/ids';
 import { DIFFICULTY_IDS, REGION_RESOURCE } from '../contracts/ids';
 import type { ItemSlotType } from '../contracts/meta';
 import { dist } from '../core/math';
-import { generateItem, rank } from '../data/items';
+import type { generateItem, rank } from '../data/items';
+import type { foundWeapon } from '../data/prolog/reward';
 import { pace } from '../data/pace';
 import { GRIT } from '../data/stages';
 import type { Source } from '../data/items/sources';
@@ -15,6 +16,13 @@ import { fv } from './combat/effects';
 import { usedElements } from './elements';
 import { partyOf } from './party';
 import { Regions } from './registry';
+
+/**
+ * Die Schmiede der Fundstücke meldet sich an (./content). Fest eingebunden zöge sie alle Gegenstände samt Bildern in den Helfer, der nur Karten baut (app/charts.worker).
+ */
+interface Forge { generateItem: typeof generateItem; rank: typeof rank; /** Waffe der ersten Mission */ foundWeapon: typeof foundWeapon }
+let forge: Forge | null = null; export const useForge = (f: Forge) => { forge = f; };
+export const smith = (): Forge => { if (!forge) throw new Error('Gegenstände fehlen: Vor dem ersten Lauf muss sim/content geladen sein.'); return forge; };
 
 export type LootRank = 'normal' | 'elite' | 'boss';
 /** Fundglück je Schwierigkeitsgrad: bessere Seltenheiten statt bloß mehr Gegenstände. */
@@ -53,7 +61,7 @@ function pityOf(w: World): { soft: number; hard: number } { if (!w.state.spec.qu
 export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; level?: number; at?: Source[]; slot?: ItemSlotType; /** gezielt für diesen Helden */ fit?: boolean } = {}) {
   const setup = p.setup!, pity = (w.mem.pity ??= {}) as Record<number, number>, n = (pity[p.id] ??= setup.pity ?? 0), itemLevel = dropLevel(o.level ?? areaLevel(w), p.level);
   const luck = (o.luck ?? 0) + (setup.luck ?? 0) + DIFFICULTY_LUCK[w.state.spec.difficulty] + Math.max(0, n - pityOf(w).soft) / 20;
-  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= pityOf(w).hard && itemLevel >= pace().pity.from ? 'legendary' : o.min, prefer: setup.weapon, elements: usedElements(setup), begun: setup.wants?.pieces, ...(w.state.spec.quest ? { plain: setup.wants?.plain } : {}), ...(o.slot ? { slot: o.slot } : {}), ...(o.fit && setup.wants ? { fit: setup.wants.traits ?? [] } : {}), at: o.at ?? spotsOf(w, 'normal'), ...(w.mem.door ? { door: w.mem.door.id } : {}) });
+  const { generateItem, rank } = smith(), it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= pityOf(w).hard && itemLevel >= pace().pity.from ? 'legendary' : o.min, prefer: setup.weapon, elements: usedElements(setup), begun: setup.wants?.pieces, ...(w.state.spec.quest ? { plain: setup.wants?.plain } : {}), ...(o.slot ? { slot: o.slot } : {}), ...(o.fit && setup.wants ? { fit: setup.wants.traits ?? [] } : {}), at: o.at ?? spotsOf(w, 'normal'), ...(w.mem.door ? { door: w.mem.door.id } : {}) });
   pity[p.id] = rank(it.rarity) >= rank('legendary') ? 0 : n + 1; return it;
 }
 /** Ab diesem Gebietslevel ist der Fund am Ziel eines Auftrags mindestens episch: Sonst fände man ab Kapitel 2 kaum noch Besseres (docs/BEUTE.md) */
