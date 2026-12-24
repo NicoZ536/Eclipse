@@ -8,7 +8,7 @@ import { GROUND_EDGE, GROUND_FRAG, GROUND_STYLE } from './zonesGround';
 import { TINT } from './palette';
 import { createRelease, hasColumn, releaseOf, spot } from './zonesRelease';
 import { namedLook, zoneLook, type ZoneLook } from './zonesLooks';
-import { briarGeometry, ZONE_SOLID, zoneGeometries } from './zonesModels';
+import { briarGeometry, ZONE_SOLID, zoneGeometries, zoneShades } from './zonesModels';
 import { DOME_FRAG, DOME_VERT, domeGeometry, FORM, hullGeometry, UPRIGHT, UPRIGHT_FRAG, UPRIGHT_VERT } from './zonesUpright';
 import { drawFrost, fireFrost, isFrost, preFrost, streamFrost } from './zonesFrost';
 import { DoorZones, isDoor, type DoorVis, type DrawFloor } from './zonesDoors';
@@ -48,7 +48,7 @@ const areaOf = (s: Shape) => (s.k === 'rect' ? s.l * s.w : s.k === 'cone' ? (s.a
 export function createZones(kit: FxKit): FxModule {
   const { ctx } = kit, time = { value: 0 }, u = zoneUniforms(ctx, time), sc = ctx.scene, dense = 0.45 + 0.55 * ctx.q.particles;
   const ground = new InstMesh(sc, bandGeometry(AREA_N), drawMaterial(u, areaVert(GROUND_EDGE), GROUND_FRAG), 72, ['iPos', 'iShp', 'iSt', 'iEx'], 2), G = ground.data, ups = new InstMesh(sc, hullGeometry(), drawMaterial(u, UPRIGHT_VERT, UPRIGHT_FRAG), 260, ['iPos', 'iSz', 'iEx'], 7), U = ups.data;
-  const domes = new InstMesh(sc, domeGeometry(), drawMaterial(u, DOME_VERT, DOME_FRAG, { side: THREE.FrontSide }), 10, ['iPos', 'iSt'], 8), O = domes.data, solids = new SolidBatch(ctx, zoneGeometries(), 180), briars = new SolidBatch(ctx, [briarGeometry()], BRIAR_CAP, false);
+  const domes = new InstMesh(sc, domeGeometry(), drawMaterial(u, DOME_VERT, DOME_FRAG, { side: THREE.FrontSide }), 10, ['iPos', 'iSt'], 8), O = domes.data, solids = new SolidBatch(ctx, zoneGeometries(), 180, true, zoneShades()), briars = new SolidBatch(ctx, [briarGeometry()], BRIAR_CAP, false);
   const live = new Map<number, Vis>(), release = createRelease(kit), eye = new THREE.Vector3(); let tick = 0;
   const put = (kind: number, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, sy: number) => solids.put(kind, x, y, z, ry, rx, rz, s, white, sy);
 

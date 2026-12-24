@@ -140,13 +140,21 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0
 /** Gestochene Modelle in einem Stapel (ein Drawcall). Leuchtende Teile nehmen die je Instanz gesetzte Farbe an. */
 export class SolidBatch {
   readonly mesh: THREE.BatchedMesh; /** bis hierher darf gerade gefüllt werden: hält Plätze für wichtigere Körper frei */ limit: number; /** in diesem Bild abgewiesene Körper */ dropped = 0; private n = 0; private shown = 0; private kind: Int16Array; private tints: Float32Array; private mat: THREE.Material;
-  constructor(private ctx: FxCtx, geos: THREE.BufferGeometry[], readonly cap: number, shadow = true) {
-    this.limit = cap; let nv = 0, ni = 0; for (const g of geos) { nv += g.attributes.position!.count; ni += g.index!.count; }
+  /** `shades`: schlankere Körper für den Schattendurchgang, je Nummer in `geos` */
+  constructor(private ctx: FxCtx, geos: THREE.BufferGeometry[], readonly cap: number, shadow = true, shades?: Map<number, THREE.BufferGeometry>) {
+    shadow &&= ctx.q.shadows; const extra = shadow && shades ? [...shades] : []; this.limit = cap; let nv = 0, ni = 0; for (const g of [...geos, ...extra.map((e) => e[1])]) { nv += g.attributes.position!.count; ni += g.index!.count; }
     this.mat = worldMaterial(ctx.u, ctx.lights.skip, { local: true, side: THREE.DoubleSide, key: 'fxTint', vhead: 'varying vec3 vTint;', vertex: 'vTint=vec3(1.);\n#ifdef USE_BATCHING_COLOR\n vTint=getBatchingColor(getIndirectIndex(gl_DrawID)).rgb;\n#endif\n', head: 'varying vec3 vTint;', fragColor: 'if(vSurf.x>.5){ alb=vCol*vTint; glowAdd=vCol*vTint*vSurf.x*1.15; }' });
-    const m = (this.mesh = new THREE.BatchedMesh(cap, nv, ni, this.mat)); m.sortObjects = false; m.perObjectFrustumCulled = false; m.frustumCulled = false; m.castShadow = shadow && ctx.q.shadows; m.customDepthMaterial = TINTED_DEPTH; m.matrixAutoUpdate = false; m.visible = false;
-    for (const g of geos) { m.addGeometry(g); g.dispose(); } for (let i = 0; i < cap; i++) { m.addInstance(0); m.setColorAt(i, WHITE); m.setVisibleAt(i, false); } this.rest(); this.kind = new Int16Array(cap); this.tints = new Float32Array(cap * 3).fill(1); ctx.scene.add(m);
+    const m = (this.mesh = new THREE.BatchedMesh(cap, nv, ni, this.mat)); m.sortObjects = false; m.perObjectFrustumCulled = false; m.frustumCulled = false; m.castShadow = shadow; m.customDepthMaterial = TINTED_DEPTH; m.matrixAutoUpdate = false; m.visible = false;
+    for (const g of geos) { m.addGeometry(g); g.dispose(); } if (extra.length) this.slim(new Map(extra.map(([kind, g]) => { const id = m.addGeometry(g); g.dispose(); return [kind, id]; }))); for (let i = 0; i < cap; i++) { m.addInstance(0); m.setColorAt(i, WHITE); m.setVisibleAt(i, false); } this.rest(); this.kind = new Int16Array(cap); this.tints = new Float32Array(cap * 3).fill(1); ctx.scene.add(m);
   }
   /** Leer bleibt der erste Eintrag mit Größe 0 stehen: So zeichnet das Vorwärmen (warm.ts) den unsichtbaren Stapel wirklich */ private rest() { this.mesh.setMatrixAt(0, NONE); this.mesh.setVisibleAt(0, true); }
+  /** Im Schattendurchgang zeigt jeder Eintrag auf die Dreiecke seines Schattenkörpers, im Bild wieder auf die eigenen. Lagen und Reihenfolge bleiben, es geht nichts zusätzlich hinüber. */
+  private slim(ids: Map<number, number>) {
+    const m = this.mesh, base = THREE.BatchedMesh.prototype, l = m as unknown as { _multiDrawStarts: Int32Array; _multiDrawCounts: Int32Array; _multiDrawCount: number; _indirectTexture: { image: { data: Uint32Array } } }, bytes = m.geometry.index!.array.BYTES_PER_ELEMENT, range = { vertexStart: 0, vertexCount: 0, reservedVertexCount: 0, indexStart: 0, indexCount: 0, reservedIndexCount: 0, start: 0, count: 0 };
+    const spans = new Map<number, [number, number]>(), span = (id: number) => { let s = spans.get(id); if (!s) { const r = m.getGeometryRangeAt(id, range as never) as typeof range; spans.set(id, (s = [r.start * bytes, r.count])); } return s; };
+    const aim = (dark: boolean) => { const ix = l._indirectTexture.image.data; for (let i = 0; i < l._multiDrawCount; i++) { const kind = m.getGeometryIdAt(ix[i]!), s = span((dark ? ids.get(kind) : undefined) ?? kind); l._multiDrawStarts[i] = s[0]; l._multiDrawCounts[i] = s[1]; } };
+    m.onBeforeRender = (...a) => { base.onBeforeRender.apply(m, a); aim(false); }; m.onBeforeShadow = (...a) => { base.onBeforeShadow.apply(m, a); aim(true); };
+  }
   private laying: (() => void)[] | null = null;
   /**
    * Für Stapel, die erst im laufenden Spiel entstehen: ein Feld je Bild auf die Grafikkarte; false, sobald alles dort ist. Sonst ginge der ganze Stapel mit

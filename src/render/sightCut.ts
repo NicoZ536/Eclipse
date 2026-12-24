@@ -1,16 +1,18 @@
 /**
  * Beschneidet ein Modell auf das, was seine Kontur in den offenen Sichtfenstern überhaupt berühren kann. Umriss und Linie verwerfen außerhalb jeden Bildpunkt,
- * rechneten aber bis zu fünfmal das ganze Modell. Die Dreiecke liegen dafür in räumlichen Häufchen, geprüft wird je Häufchen eine Kugel. Das Bild bleibt gleich.
+ * rechneten aber bis zu fünfmal das ganze Modell. Rückseiten dichter Körper entfallen ebenso, vor ihnen liegt immer eine Vorderseite. Die Dreiecke liegen dafür in räumlichen Häufchen, geprüft wird je Häufchen eine Kugel. Das Bild bleibt gleich.
  */
 import * as THREE from 'three';
+import { shellOf, upright } from './geo/hidden';
 import type { WorldUniforms } from './core/world';
 
 /** Dreiecke je Häufchen */ const PILE = 12, /** Zuschlag in Metern: Linienbreite, Beben der Kamera */ SLACK = 0.3;
 /** Mitte und Halbmesser je Häufchen, Nachgiebigkeit im Wind und größter Ausschlag der eigenen Bewegung (core/move.ts) */
-interface Piles { index: Uint32Array; balls: Float32Array; soft: Float32Array; sway: Float32Array; n: number }
-interface Cut { geo: THREE.BufferGeometry; index: THREE.BufferAttribute; on: Uint8Array; /** weg damit */ end: () => void }
+interface Piles { index: Uint32Array; balls: Float32Array; soft: Float32Array; sway: Float32Array; n: number; /** Flächennormale je Dreieck, nach außen; Länge 0 = zählt immer (offene Flächen, Weiches, Bewegtes) */ out: Float32Array }
+interface Cut { geo: THREE.BufferGeometry; index: THREE.BufferAttribute; on: Uint8Array; /** Auge im Raum des Modells, für das die Rückseiten bestimmt sind; null = alles bleibt */ eye: THREE.Vector3 | null; /** weg damit */ end: () => void }
 /** Rand um die Ellipse eines Fensters: Die Maske der Kontur verwirft unter -0,25, der gezackte Rand der Ausdünnung (sightKeep) reicht bis -0,4 */ const MASK = 0.25, THIN = 0.4;
-const V = new THREE.Vector3(), MV = new THREE.Matrix4();
+/** So weit (Meter) muss das Auge hinter der Ebene einer Fläche liegen, damit sie als Rückseite entfällt; wandert es um FRESH, wird neu gewählt */ const BEHIND = 0.9, FRESH = 0.5;
+const V = new THREE.Vector3(), INV = new THREE.Matrix4(), EYE = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), MV = new THREE.Matrix4();
 
 /** Rauch und Funken bekommen keinen Umriss, ihre Dreiecke entfallen ganz */ const airy = (k: number) => k > 0.0294 && k < 0.0412;
 /** So weit kann ein Punkt höchstens von seiner Ruhelage weg: Drehendes um den doppelten Achsabstand, sonst das Vierfache des Ausschlags */
@@ -27,7 +29,9 @@ export function pilesOf(g: THREE.BufferGeometry): Piles {
   for (let i = 0; i < n; i++) {
     const from = i * PILE * 3, to = Math.min(index.length, from + PILE * 3); box.makeEmpty(); for (let k = from; k < to; k++) { const v = index[k]!; box.expandByPoint(V.fromBufferAttribute(p, v)); if (mat) soft[i] = Math.max(soft[i]!, mat.getY(v)); if (mv) sway[i] = Math.max(sway[i]!, reachOf(mv, uv, v)); }
     box.getCenter(c); let r = 0; for (let k = from; k < to; k++) r = Math.max(r, V.fromBufferAttribute(p, index[k]!).distanceTo(c)); balls.set([c.x, c.y, c.z, r], i * 4);
-  } return { index, balls, soft, sway, n };
+  }
+  const shell = shellOf(g), out = new Float32Array(tris * 3); order.forEach((t, i) => { if (!shell[t] || [0, 1, 2].some((k) => { const v = index[i * 3 + k]!; return (mat && mat.getY(v) > 0) || (mv && mv.getX(v) > 0); })) return; V.fromBufferAttribute(p, index[i * 3]!); A.fromBufferAttribute(p, index[i * 3 + 1]!).sub(V); B.fromBufferAttribute(p, index[i * 3 + 2]!).sub(V); A.cross(B).normalize().multiplyScalar(shell[t]!).toArray(out, i * 3); });
+  return { index, balls, soft, sway, n, out };
 }
 
 export class SightCut {
@@ -37,7 +41,7 @@ export class SightCut {
   private make(g: THREE.BufferGeometry): Cut {
     const geo = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, a); geo.boundingSphere = g.boundingSphere; geo.boundingBox = g.boundingBox; const big = g.attributes.position!.count > 65535, index = new THREE.BufferAttribute(big ? new Uint32Array(g.index!.count) : new Uint16Array(g.index!.count), 1).setUsage(THREE.DynamicDrawUsage); geo.setIndex(index); geo.setDrawRange(0, 0);
     // Punkte gehören dem Modell: Hier geht nur die eigene Liste. Gibt das Modell seine Punkte frei, muss auch der Ausschnitt gehen, sonst zeigte er auf gelöschte Puffer
-    const end = () => { g.removeEventListener('dispose', end); for (const n of Object.keys(geo.attributes)) geo.deleteAttribute(n); geo.dispose(); const l = this.cuts.get(g); if (l) { l.splice(l.indexOf(cut), 1); if (!l.length) this.cuts.delete(g); } }, cut: Cut = { geo, index, on: new Uint8Array(this.piles.get(g)!.n), end }; g.addEventListener('dispose', end); return cut;
+    const end = () => { g.removeEventListener('dispose', end); for (const n of Object.keys(geo.attributes)) geo.deleteAttribute(n); geo.dispose(); const l = this.cuts.get(g); if (l) { l.splice(l.indexOf(cut), 1); if (!l.length) this.cuts.delete(g); } }, cut: Cut = { geo, index, on: new Uint8Array(this.piles.get(g)!.n), eye: null, end }; g.addEventListener('dispose', end); return cut;
   }
   /** Welche Häufchen reichen in ein Fenster? `each` bekommt Nummer und Antwort; true beendet die Suche */
   private scan(g: THREE.BufferGeometry, matrix: THREE.Matrix4, cam: THREE.Camera, rim: number, each: (i: number, on: boolean) => boolean | void) {
@@ -50,11 +54,17 @@ export class SightCut {
   }
   /** Wird das Ding in einem Fenster ausgedünnt? Wenn nicht, sieht es mit und ohne Fenstermaterial gleich aus */
   touches(g: THREE.BufferGeometry, matrix: THREE.Matrix4, cam: THREE.Camera): boolean { if (!g.index) return true; let hit = false; this.scan(g, matrix, cam, THIN, (_, on) => (hit = on)); return hit; }
-  /** Der Teil des Modells, der die Kontur berühren kann; null = nichts davon */
-  of(g: THREE.BufferGeometry, matrix: THREE.Matrix4, cam: THREE.Camera): THREE.BufferGeometry | null {
+  /** Der Teil des Modells, der die Kontur berühren kann; null = nichts davon. `backs`: auch ohne Rückseiten dichter Körper */
+  of(g: THREE.BufferGeometry, matrix: THREE.Matrix4, cam: THREE.Camera, backs = false): THREE.BufferGeometry | null {
     if (!g.index) return g; if (!this.piles.has(g)) this.piles.set(g, pilesOf(g)); let l = this.cuts.get(g); if (!l) this.cuts.set(g, (l = [])); const k = this.used.get(g) ?? 0; this.used.set(g, k + 1); const cut = (l[k] ??= this.make(g)); let changed = false, any = false;
     this.scan(g, matrix, cam, MASK, (i, hit) => { const on = hit ? 1 : 0; if (on) any = true; if (cut.on[i] !== on) { cut.on[i] = on; changed = true; } });
-    if (changed) { const { index: from, n: piles } = this.piles.get(g)!, to = cut.index.array; let n = 0; for (let i = 0; i < piles; i++) if (cut.on[i]) { const part = from.subarray(i * PILE * 3, Math.min(from.length, (i + 1) * PILE * 3)); to.set(part, n); n += part.length; } cut.geo.setDrawRange(0, n); cut.index.clearUpdateRanges(); cut.index.addUpdateRange(0, n); cut.index.needsUpdate = true; }
+    // Auf welcher Seite einer Fläche das Auge liegt, bleibt im Raum des Modells dasselbe, auch gestreckt. Gekippte Körper dürfen unten nicht offen sein, sie behalten alles
+    if (any) { if (!backs || !upright(matrix.elements)) { if (cut.eye) { cut.eye = null; changed = true; } } else { EYE.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(INV.copy(matrix).invert()); if (!cut.eye || EYE.distanceTo(cut.eye) * matrix.getMaxScaleOnAxis() > FRESH) { (cut.eye ??= new THREE.Vector3()).copy(EYE); changed = true; } } }
+    if (changed) {
+      const { index: from, n: piles, out } = this.piles.get(g)!, to = cut.index.array, { eye } = cut, p = g.attributes.position!, far = BEHIND / matrix.getMaxScaleOnAxis(); let n = 0;
+      for (let i = 0; i < piles; i++) if (cut.on[i]) for (let t = i * PILE, end = Math.min(from.length / 3, t + PILE); t < end; t++) { const o = t * 3, v = from[o]!; if (eye && out[o]! * (p.getX(v) - eye.x) + out[o + 1]! * (p.getY(v) - eye.y) + out[o + 2]! * (p.getZ(v) - eye.z) > far) continue; to[n++] = from[o]!; to[n++] = from[o + 1]!; to[n++] = from[o + 2]!; }
+      cut.geo.setDrawRange(0, n); cut.index.clearUpdateRanges(); cut.index.addUpdateRange(0, n); cut.index.needsUpdate = true;
+    }
     return any ? cut.geo : null;
   }
   /** Kugel im Kameraraum (vx, vy, Abstand d) und in der Welt: Reicht sie in ein Fenster samt Rand `rim`? Rechnung wie sightAt in core/world.ts */

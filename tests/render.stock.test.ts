@@ -53,7 +53,7 @@ describe('Stapel der Interaktionsobjekte', () => {
   });
   it('das Schattenmodell hat dieselben Flächen mit weniger Punkten', () => {
     const { ctx } = stage('frostcrown');
-    for (const [k, n] of [['i_firebowl', 0], ['i_chest', 2], ['i_shrine', 0]] as const) {
+    for (const [k, n] of [['i_blood', 0], ['i_chest', 2], ['i_shrine', 0]] as const) {
       const g = propGeometry(k, n, ctx.theme), t = propTwin(g, true), sum = (q: THREE.BufferGeometry) => { const T = new THREE.Triangle(); let a = 0; for (let i = 0; i < q.index!.count; i += 3) { T.setFromAttributeAndIndices(q.attributes.position as THREE.BufferAttribute, q.index!.getX(i), q.index!.getX(i + 1), q.index!.getX(i + 2)); a += T.getArea(); } return a; };
       expect(sum(t) / sum(g), k).toBeCloseTo(1, 5); expect(t.attributes.position!.count).toBeLessThan(g.attributes.position!.count); expect(Object.keys(t.attributes)).toEqual(['position']); expect(sum(propTwin(g)), 'aufrecht höchstens weniger').toBeLessThanOrEqual(sum(t) + 1e-6);
     }

@@ -2,7 +2,7 @@ import { rise, spread } from '../../core/move';
 import { RARITIES, RARITY_COLOR } from '../../../contracts/ids';
 import { SURF, type Paint } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../../geo/Part';
-import { ExtraDefs } from '../../props';
+import { ExtraDefs, SHADES } from '../../props';
 import { frostRim, icicles, mound, snow, snowy } from '../../props/frost';
 import type { Kit, PropDef } from '../../props/kit';
 import { applyCarving, arc, carving, coals, floe, gem, glassFacets, horn, rune, sagChain, shard, stroke, VIOLET_GEM } from '../../props/magicKit';
@@ -111,6 +111,13 @@ add('i_firebowl', 1, (k) => {
   for (const s of [-1, 1]) { const r: V3[] = []; for (let i = 0; i <= 8; i++) r.push([Math.sin(i * 0.785) * 0.09, Math.cos(i * 0.785) * 0.1, 0]); k.add(tube(r, [0.018], 4).rotY(1.571).move(0, 0.82, s * 0.535).rotY(0.9), m); }
   k.add(mound(0.5, 0.07, 0.44, 5), snow());
 });
+/** Schatten der Schale: Beine, Kelch, Schnee, Zackenkranz und Ringe ohne Kanten und Hohlraum */
+SHADES['i_firebowl'] = (k) => {
+  const c: Paint = { c: '#000000' }; for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.35; k.add(tube([pol(a, 0.66, 0.02), pol(a, 0.6, 0.1), pol(a, 0.36, 0.34), pol(a, 0.22, 0.52), pol(a, 0.34, 0.74), pol(a, 0.54, 0.94), pol(a, 0.68, 1.12), pol(a, 0.62, 1.22)], [0.06, 0.05, 0.045, 0.05, 0.045, 0.045, 0.036, 0.012], 5), c); k.add(mound(0.22, 0.13, 0.2, i + 2, { sides: 9 }).move(...pol(a, 0.72, 0)), c); }
+  k.add(lathe([[0.255, 0.48], [0.255, 0.56]], 12), c); k.add(lathe([[0.02, 0.59], [0.36, 0.7], [0.5, 0.86], [0.59, 1.0], [0.59, 1.045]], 16), c); k.add(mound(0.5, 0.07, 0.44, 5), c);
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283 + 0.09, spike = new Part(); spike.vert(-0.075, 0, 0); spike.vert(0.075, 0, 0); spike.vert(0, i % 2 ? 0.13 : 0.2, 0); spike.tri(0, 1, 2); k.add(spike.autoUV().rotX(0.22).move(0, 1.02, 0.575).rotY(a), c); }
+  for (const s of [-1, 1]) { const r: V3[] = []; for (let i = 0; i <= 6; i++) r.push([Math.sin(i * 1.0472) * 0.09, Math.cos(i * 1.0472) * 0.1, 0]); k.add(tube(r, [0.02], 3).rotY(1.571).move(0, 0.82, s * 0.535).rotY(0.9), c); }
+};
 add('i_firebowl_wood', 1, (k) => {
   k.add(lathe([[0.46, 0.86], [0.3, 0.93], [0.001, 0.96]], 11), k.glow('#f58a1c', 0.6, { flicker: true, move: spread(0.35, 0.9, 0, 0, 1.4) })); for (let i = 0; i < 7; i++) k.add(ico(0.085, 0).rough(0.025, 5, i).scale(1.2, 0.75, 1).rotY(i).move(...pol(i * 2.4, 0.4 * Math.sqrt((i + 0.6) / 7), 0.94)), { c: '#5a4a46', lo: '#1c1716', vary: 0.3, edge: 0.4 }); // Glut in Bernstein, nie rot
   const b = k.bark({ c: '#7d6858', lo: '#2c221e', topAmt: 0 }), e: Paint = { c: '#d2b88e', lo: '#94795a', surf: SURF.wood, vary: 0.12 };

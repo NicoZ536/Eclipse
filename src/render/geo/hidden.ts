@@ -11,7 +11,7 @@ export const upright = (e: ArrayLike<number>) => e[5]! > 0 && Math.abs(e[4]!) + 
 /** so viele Treffer machen ein Dreieck sichtbar */ const HITS = 4;
 /** Netz (ganz oder vereinfacht) → Fassung ohne Verdecktes, gefüllt von props/index.ts. Steht hier, damit die Sichtfenster nicht die Requisiten mitladen */ export const lean = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 /** diese Fassung, sonst das Netz selbst */ export const leanOf = (g: THREE.BufferGeometry): THREE.BufferGeometry => lean.get(g) ?? g;
-type Attr = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+type Vec = readonly [number, number, number]; type Attr = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 
 /**
  * 1 je Dreieck, das aus irgendeiner der Richtungen zu sehen ist. Es zählen Bildpunkte, an denen es vorn liegt, und Blicke, in denen seine Mitte frei ist; Winziges bleibt so erhalten. An gemeinsamen Kanten
@@ -43,10 +43,31 @@ export function printOf(g: THREE.BufferGeometry): string {
 const CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 /** sechs Dreiecke je Zeichen */
 export const encode = (seen: Uint8Array): string => { let s = ''; for (let i = 0; i < seen.length; i += 6) { let v = 0; for (let k = 0; k < 6; k++) v |= (seen[i + k] ?? 0) << k; s += CODE[v]; } return s; };
+const pick = (mask: string, t: number) => (CODE.indexOf(mask[(t / 6) | 0]!) >> (t % 6)) & 1;
+/** Netze, die aus einem anderen entstanden: Sie fragen ihr Vorbild, denn Kürzen reißt dichte Körper auf und Vergröbern verschweißt sie */ export const shellBy = new WeakMap<THREE.BufferGeometry, () => Int8Array>();
+/** Antwort von `g` für seine gekürzte Fassung */ export const shellPart = (g: THREE.BufferGeometry, mask: string) => Int8Array.from([...shellOf(g)].filter((_, t) => pick(mask, t)));
+/**
+ * 1 oder -1 je Dreieck eines dichten Körpers (-1: Umlauf nach innen gedreht), sonst 0. Dicht heißt: Jede Kante wird in beiden Richtungen gleich oft durchlaufen; fehlen dürfen nur Unterseiten, denn von oben kommt dort kein Blick hinein.
+ * Vor der Rückseite eines dichten Körpers liegt immer eine Vorderseite: Für seinen Umriss zählt sie nicht.
+ */
+export function shellOf(g: THREE.BufferGeometry): Int8Array {
+  const by = shellBy.get(g); if (by) return by();
+  const p = g.attributes.position!, ix = g.index!, n = ix.count / 3, out = new Int8Array(n), ids = new Map<string, number>(), at = new Uint32Array(p.count); for (let i = 0; i < p.count; i++) { const k = `${Math.round(p.getX(i) * 5e3)},${Math.round(p.getY(i) * 5e3)},${Math.round(p.getZ(i) * 5e3)}`; let v = ids.get(k); if (v === undefined) ids.set(k, (v = ids.size)); at[i] = v; }
+  const up = Int32Array.from({ length: ids.size }, (_, i) => i), root = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]!]!; return i; }, edges = new Map<number, [number, number]>(), N = ids.size, V = (t: number, k: number) => at[ix.getX(t * 3 + k)]!, flat = (t: number) => V(t, 0) === V(t, 1) || V(t, 1) === V(t, 2) || V(t, 0) === V(t, 2);
+  for (let t = 0; t < n; t++) { if (flat(t)) continue; for (let k = 0; k < 3; k++) { const i = V(t, k), j = V(t, (k + 1) % 3), key = Math.min(i, j) * N + Math.max(i, j), e = edges.get(key) ?? [0, 0]; e[i < j ? 0 : 1]++; edges.set(key, e); up[root(i)] = root(j); } }
+  const base = new Map<number, number>(), bad = new Set<number>(), size = new Map<number, number>(); for (let i = 0; i < p.count; i++) { const r = root(at[i]!); if (!base.has(r)) base.set(r, i); }
+  for (let t = 0; t < n; t++) {
+    if (flat(t)) continue; const r = root(V(t, 0)), q = [0, 1, 2].map((k) => ix.getX(t * 3 + k)); for (let k = 0; k < 3; k++) {
+      const i = V(t, k), j = V(t, (k + 1) % 3), e = edges.get(Math.min(i, j) * N + Math.max(i, j))!; if (e[0] === e[1]) continue; // offen nur dort, wo eine Unterseite fehlt: flache Kante, die Fläche steigt von ihr auf
+      const u = q[k]!, w = q[(k + 1) % 3]!, dy = Math.abs(p.getY(u) - p.getY(w)), wide = Math.hypot(p.getX(u) - p.getX(w), p.getZ(u) - p.getZ(w)); if (dy > wide * 0.8 || p.getY(q[(k + 2) % 3]!) < Math.min(p.getY(u), p.getY(w))) bad.add(r); }
+    const o = base.get(r)!, [A, B, C] = q.map((v) => [p.getX(v) - p.getX(o), p.getY(v) - p.getY(o), p.getZ(v) - p.getZ(o)] as const) as [Vec, Vec, Vec]; size.set(r, (size.get(r) ?? 0) + A[0] * (B[1] * C[2] - B[2] * C[1]) + A[1] * (B[2] * C[0] - B[0] * C[2]) + A[2] * (B[0] * C[1] - B[1] * C[0]));
+  }
+  for (let t = 0; t < n; t++) { const r = root(V(t, 0)), v = size.get(r) ?? 0; if (!bad.has(r) && Math.abs(v) > 1e-6) out[t] = v > 0 ? 1 : -1; } return out;
+}
 /** Netz nur mit den genannten Dreiecken und ohne Punkte, die keines mehr braucht */
 export function keepFaces(g: THREE.BufferGeometry, mask: string): THREE.BufferGeometry {
   const ix = g.index!, n = ix.count / 3, to = new Int32Array(g.attributes.position!.count).fill(-1), from: number[] = [], out: number[] = [];
-  for (let t = 0; t < n; t++) { if (!((CODE.indexOf(mask[(t / 6) | 0]!) >> (t % 6)) & 1)) continue; for (let k = 0; k < 3; k++) { const v = ix.getX(t * 3 + k); if (to[v]! < 0) to[v] = from.push(v) - 1; out.push(to[v]!); } }
+  for (let t = 0; t < n; t++) { if (!pick(mask, t)) continue; for (let k = 0; k < 3; k++) { const v = ix.getX(t * 3 + k); if (to[v]! < 0) to[v] = from.push(v) - 1; out.push(to[v]!); } }
   const o = new THREE.BufferGeometry(); for (const [name, at] of Object.entries(g.attributes)) { const A = at as THREE.BufferAttribute, k = A.itemSize, arr = new (A.array.constructor as new (l: number) => THREE.TypedArray)(from.length * k); from.forEach((v, i) => { for (let j = 0; j < k; j++) arr[i * k + j] = A.array[v * k + j]!; }); o.setAttribute(name, new THREE.BufferAttribute(arr, k, A.normalized)); }
-  o.setIndex(new THREE.BufferAttribute(from.length > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1)); o.boundingBox = g.boundingBox?.clone() ?? null; o.boundingSphere = g.boundingSphere?.clone() ?? null; if (!o.boundingBox) o.computeBoundingBox(); if (!o.boundingSphere) o.computeBoundingSphere(); return o;
+  o.setIndex(new THREE.BufferAttribute(from.length > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1)); o.boundingBox = g.boundingBox?.clone() ?? null; o.boundingSphere = g.boundingSphere?.clone() ?? null; if (!o.boundingBox) o.computeBoundingBox(); if (!o.boundingSphere) o.computeBoundingSphere(); shellBy.set(o, () => shellPart(g, mask)); return o;
 }

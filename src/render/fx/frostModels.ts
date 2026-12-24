@@ -2,6 +2,7 @@
 import type * as THREE from 'three';
 import { Geo, SURF, type Paint } from '../geo/Geo';
 import { box, lathe, plate, rock, tube, type Part, type V3 } from '../geo/Part';
+import { dropSlivers } from '../geo/simplify';
 import { mound, snow, snowy } from '../props/frost';
 
 /** Eis der Effekte ist satter als das der Landschaft, damit es sich vom hellen Schnee löst */
@@ -10,16 +11,21 @@ const iron: Paint = { c: '#7c8698', lo: '#2b3346', surf: SURF.metal, edge: 0.9 }
 /** Eisdorn in +y mit abgekanteter Spitze */
 const fang = (r: number, h: number, sides: number, lean = 0, dir = 0): Part => lathe([[r * 0.8, -0.1], [r, h * 0.1], [r * 0.7, h * 0.6], [0.004, h]], sides, 0, false).map((x, y, z) => { const t = Math.max(0, y) * lean; return [x + Math.sin(dir) * t, y, z + Math.cos(dir) * t]; });
 
+/** Schattenkörper: Umriss ab dem Boden, Spitze als ein Punkt, ohne Innenleben und Schneefuß */
+const fangShade = (r: number, h: number, sides: number, lean = 0, dir = 0): Part => lathe([[r * 0.98, 0], [r * 0.7, h * 0.6]], sides).map((x, y, z) => { const Y = Math.abs(x) + Math.abs(z) < 1e-6 ? h : y, t = Y * lean; return [x + Math.sin(dir) * t, Y, z + Math.cos(dir) * t]; });
 /** hängender Zapfen, Spitze unten bei y = 0, 2,4 m hoch: gerillter Schaft, abgebrochene Krone mit Schneerest */
 function icicle() {
   const g = new Geo(21); g.add(lathe([[0.004, 0], [0.07, 0.42], [0.11, 0.8], [0.19, 1.34], [0.24, 1.7], [0.36, 2.12], [0.3, 2.3], [0.001, 2.22]], 8, 0.16, false).twist(0.35), ICE);
   for (const [a, h, r] of [[0.5, 1.15, 0.09], [2.7, 0.9, 0.075], [4.4, 1.3, 0.1]] as const) g.add(lathe([[0.003, 0], [r, h * 0.7], [r * 1.25, h]], 5, 0, false).move(Math.sin(a) * 0.27, 2.2 - h, Math.cos(a) * 0.27), ICE);
   g.add(tube([[0.07, 0.6, 0.09], [0.1, 1.3, 0.16], [0.14, 1.9, 0.24]], [0.008, 0.02, 0.012], 4), CORE); g.add(mound(0.36, 0.2, 0.33, 4, { sides: 9 }).move(0, 2.2, 0), DRIFT()); return g.build();
 }
+export function icicleShade() { const g = new Geo(21); g.add(lathe([[0.004, 0], [0.105, 0.8], [0.22, 1.7], [0.33, 2.12], [0.28, 2.32]], 8), ICE); for (const [a, h, r] of [[0.5, 1.15, 0.09], [2.7, 0.9, 0.075], [4.4, 1.3, 0.1]] as const) g.add(lathe([[0.003, 0], [r, h * 0.7], [r * 1.25, h]], 5, 0, false).move(Math.sin(a) * 0.27, 2.2 - h, Math.cos(a) * 0.27), ICE); return dropSlivers(g.build()); }
 /** Eisscholle: kippt um die Kante bei z = 0 auf */
 function floe() { const g = new Geo(22); g.add(plate([[-0.5, 0], [0.42, 0.03], [0.6, 0.46], [0.24, 0.95], [-0.16, 0.84], [-0.58, 0.55]], 0.2, 0.05).rotX(Math.PI / 2).move(0, 0.05, 0), ICE); g.add(mound(0.4, 0.08, 0.34, 6, { sides: 8 }).move(0.02, 0.12, 0.42), DRIFT()); return g.build(); }
+const SPIRE = [[0.4, 1.1, 0.13, 0.42], [1.9, 0.8, 0.12, 0.6], [3.4, 1.2, 0.14, 0.36], [5, 0.72, 0.11, 0.7]] as const;
 /** Büschel aus klaren Eisnadeln, eine Hauptspitze, vier schräge */
-function spire() { const g = new Geo(23); g.add(fang(0.2, 1.7, 6, 0.06, 0.6), ICE); for (const [a, h, r, l] of [[0.4, 1.1, 0.13, 0.42], [1.9, 0.8, 0.12, 0.6], [3.4, 1.2, 0.14, 0.36], [5, 0.72, 0.11, 0.7]] as const) g.add(fang(r, h, 5, l, a).move(Math.sin(a) * 0.17, 0, Math.cos(a) * 0.17), ICE); g.add(tube([[0.1, 0.15, 0.13], [0.12, 1.25, 0.14]], [0.018, 0.006], 4), CORE); g.add(mound(0.42, 0.12, 0.4, 3, { sides: 10 }), DRIFT()); return g.build(); }
+function spire() { const g = new Geo(23); g.add(fang(0.2, 1.7, 6, 0.06, 0.6), ICE); for (const [a, h, r, l] of SPIRE) g.add(fang(r, h, 5, l, a).move(Math.sin(a) * 0.17, 0, Math.cos(a) * 0.17), ICE); g.add(tube([[0.1, 0.15, 0.13], [0.12, 1.25, 0.14]], [0.018, 0.006], 4), CORE); g.add(mound(0.42, 0.12, 0.4, 3, { sides: 10 }), DRIFT()); return g.build(); }
+export function spireShade() { const g = new Geo(23); g.add(fangShade(0.2, 1.7, 6, 0.06, 0.6), ICE); for (const [a, h, r, l] of SPIRE) g.add(fangShade(r, h, 5, l, a).move(Math.sin(a) * 0.17, 0, Math.cos(a) * 0.17), ICE); g.add(lathe([[0.42, 0], [0.26, 0.1]], 8), ICE); return g.build(); }
 /** wandernder Hügel: aufgeworfener Rücken mit Rissen, Schollen und Klumpen auf dem Kamm; läuft nach +z */
 function burrow() {
   const g = new Geo(24), gap: Paint = { c: '#56649c', lo: '#2c3560', vary: 0.1, edge: 0.2 }; g.add(mound(0.92, 0.72, 1.16, 7, { sides: 16 }), DRIFT()); g.add(mound(0.62, 0.36, 0.7, 2, { sides: 11 }).move(0.06, 0, -1.06), DRIFT());

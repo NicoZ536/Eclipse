@@ -17,6 +17,13 @@ export function shadowProxy(g: THREE.BufferGeometry, coarse = 1): THREE.BufferGe
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(new Float32Array(sum.map((v, i) => v / cnt[(i / 3) | 0]!)), 3)); o.setIndex(new THREE.BufferAttribute(N > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1)); o.computeBoundingBox(); o.computeBoundingSphere(); return o;
 }
 
+/** Ohne Splitter: Dreiecke, deren schmalste Höhe unter `width` Metern liegt (Kappen von Spitzen, die auf wenige Millimeter zulaufen). Kürzt nur die Liste, Punkte bleiben */
+export function dropSlivers(g: THREE.BufferGeometry, width = 0.005): THREE.BufferGeometry {
+  const p = g.attributes.position!, ix = g.index!, out: number[] = [], A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), mv = g.attributes.aMove;
+  for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); A.fromBufferAttribute(p, a); B.fromBufferAttribute(p, b).sub(A); C.fromBufferAttribute(p, c).sub(A); const long = Math.max(B.length(), C.length(), B.distanceTo(C)), high = B.cross(C).length() / Math.max(long, 1e-9); if (high >= width || (mv && mv.getX(a) > 0)) out.push(a, b, c); }
+  g.setIndex(new THREE.BufferAttribute(ix.array instanceof Uint32Array ? new Uint32Array(out) : new Uint16Array(out), 1)); return g;
+}
+
 /** Dasselbe Modell nur für die Tiefe: gleiche Lagen einmal, ohne Farben und Normalen. Der Schatten bleibt derselbe, der Durchgang rechnet weniger Punkte und braucht einen Bruchteil des Speichers. */
 export function shadowTwin(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const p = g.attributes.position!, known = new Map<string, number>(), at: number[] = [], rep = new Uint32Array(p.count), idx = g.index!, out: number[] = [];
@@ -28,9 +35,9 @@ export function shadowTwin(g: THREE.BufferGeometry): THREE.BufferGeometry {
 /**
  * Vereinfachtes Modell fürs Bild auf Mittel/Niedrig: fasst Punkte innerhalb weniger Zentimeter zusammen (dort ohnehin unter zwei Bildpunkten).
  * Außerdem entfallen nach unten zeigende Flächen massiver Stoffe: Die Kamera steht fest bei 55° und sieht sie nie (cell = 0: nur das).
- * Lage wird je Zelle gemittelt, damit nichts aufreißt; Normale, Farbe und Muster bleiben je Flächenrichtung getrennt, Facetten also hart.
+ * `from` bekommt je verbliebenem Dreieck die Nummer seines Vorbilds. Lage wird je Zelle gemittelt, damit nichts aufreißt; Normale, Farbe und Muster bleiben je Flächenrichtung getrennt, Facetten also hart.
  */
-export function detailLod(g: THREE.BufferGeometry, cell: number, rel = 0.08): THREE.BufferGeometry {
+export function detailLod(g: THREE.BufferGeometry, cell: number, rel = 0.08, from?: number[]): THREE.BufferGeometry {
   if (!g.boundingBox) g.computeBoundingBox(); const size = g.boundingBox!.getSize(new THREE.Vector3()), c = Math.max(1e-4, Math.min(cell, Math.max(size.x, size.y, size.z) * rel));
   const p = g.attributes.position!, nr = g.attributes.normal!, uv = g.attributes.aUv, n = p.count, posId = new Map<string, number>(), ids = new Uint32Array(n), sum: number[] = [], cnt: number[] = [], vert = new Map<string, number>(), rep = new Uint32Array(n), src: number[] = [];
   // Bewegte Punkte: Teilchen liegen alle auf einem Fleck und bleiben einzeln, Drehendes behält seinen genauen Abstand zur Achse
@@ -41,7 +48,7 @@ export function detailLod(g: THREE.BufferGeometry, cell: number, rel = 0.08): TH
     const vk = `${q}|${Math.round(nr.getX(i) * 2)},${Math.round(nr.getY(i) * 2)},${Math.round(nr.getZ(i) * 2)}|${K || ''}|${uv && !spins(K) ? `${Math.round(uv.getX(i) * 100)},${Math.round(uv.getY(i) * 100)}` : ''}`; let v = vert.get(vk); if (v === undefined) { vert.set(vk, (v = src.length)); src.push(i); } rep[i] = v;
   }
   const idx = g.index!, out: number[] = [], mat = g.attributes.aMat?.array, solid = (i: number) => { const s = mat ? mat[i * 4 + 2]! : 0; return nr.getY(i) < -0.8 && (s === 40 || s === 80 || s === 160); }; // Stein, Holz, Metall
-  for (let i = 0; i < idx.count; i += 3) { const a = idx.getX(i), b = idx.getX(i + 1), d = idx.getX(i + 2); if (loose(kind(a))) { out.push(rep[a]!, rep[b]!, rep[d]!); continue; } if (solid(a) && solid(b) && solid(d)) continue; if (ids[a] !== ids[b] && ids[b] !== ids[d] && ids[a] !== ids[d]) out.push(rep[a]!, rep[b]!, rep[d]!); }
+  for (let i = 0; i < idx.count; i += 3) { const a = idx.getX(i), b = idx.getX(i + 1), d = idx.getX(i + 2); if (loose(kind(a))) { out.push(rep[a]!, rep[b]!, rep[d]!); from?.push(i / 3); continue; } if (solid(a) && solid(b) && solid(d)) continue; if (ids[a] !== ids[b] && ids[b] !== ids[d] && ids[a] !== ids[d]) { out.push(rep[a]!, rep[b]!, rep[d]!); from?.push(i / 3); } }
   const o = new THREE.BufferGeometry(), m = src.length;
   for (const [name, at] of Object.entries(g.attributes)) { const A = at as THREE.BufferAttribute, k = A.itemSize, arr = new (A.array.constructor as new (l: number) => THREE.TypedArray)(m * k); for (let i = 0; i < m; i++) for (let j = 0; j < k; j++) arr[i * k + j] = A.array[src[i]! * k + j]!; o.setAttribute(name, new THREE.BufferAttribute(arr, k, A.normalized)); }
   const np = o.attributes.position!; for (let i = 0; i < m; i++) { const q = ids[src[i]!]!; np.setXYZ(i, sum[q * 3]! / cnt[q]!, sum[q * 3 + 1]! / cnt[q]!, sum[q * 3 + 2]! / cnt[q]!); }
