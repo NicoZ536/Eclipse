@@ -109,6 +109,12 @@ const FEINT: Key[] = [
   { u: 1.36, hip: [-0.02, -0.02, 0.3], hipR: [-0.1, 0.1, 0.05], chest: [-0.2, 0.3, 0.2], head: [-0.3, 0.3, 0.4], jaw: 0.05 }, { u: 1.62, hip: [0.02, -0.12, 0.24], chest: [0.24, -0.34, -0.22], head: [0, -0.24, -0.4] },
 ];
 
+/** Halvar schiebt: hebt die Schaufel, haut sie in den Schnee, dass es staubt, und stemmt sich erst dann mit der Schulter dahinter */
+const DIG_IN: Key[] = [
+  { u: 0.24, hip: [0, -0.02, -0.12], hipR: [-0.12, -0.12, 0], spine: [-0.14, -0.06, 0], chest: [-0.2, -0.08, 0], head: [0.04, 0.1, 0], R: [-0.26, 0.24, 0.6], dR: [0, 0.75, 0.66], fR: [-0.1, 0, -0.26, 0.2], fL: [0.1, 0.12, 0.14, -0.2] },
+  { u: 0.36, hip: [0, -0.36, 0.08], hipR: [0.32, 0, 0], spine: [0.32, 0, 0], chest: [0.22, 0, 0], head: [-0.44, 0, 0], fR: [-0.1, 0, -0.3, 0.4], fL: [0.1, 0, 0.26] },
+];
+
 export const FROST_LIFE: Record<string, Life> = {
   rime_walker: { wind: { slam: two(heft(1), chill(1)), attack1: two(swing(0.7), chill(0.7)) }, clips: { death: STATUE } },
   ice_hound: { tense: 0.4, wind: { attack1: lurk(1), leap: lurk(1.2), roar: (p, t, u) => { const w = bell(u, 0.12, 0.3, 0.5, 0.7); p[C.head + 2]! += 0.4 * Math.sin(t * 30) * w; p[C.chest + 2]! += 0.2 * Math.sin(t * 30 - 0.7) * w; p[C.spine + 2]! += 0.1 * Math.sin(t * 30 - 1.5) * w; const q = bell(u, 1.1, 1.3, 1.9, 2.2); p[C.head]! += 0.04 * Math.sin(t * 27) * q; } }, clips: { roar: { keys: HOWL }, attack1: { alts: [FEINT] } } },
@@ -117,7 +123,7 @@ export const FROST_LIFE: Record<string, Life> = {
   frost_weaver: { tense: 0.6, wind: { castUp: cast(0.8, 1.5), castGround: cast(0.7, 1), cast: swing(0.7), we_snuff: cast(1, 4) }, moves: { we_snuff: { k: SMOTHER, o: { strike: true, heft: 0.3, blend: 0.2 } }, we_needle: { from: 'cast', keys: NEEDLE, o: { strike: true, heft: 0.5 } } }, clips: { castUp: { o: { strike: true, heft: 0.3 } }, castGround: { o: { strike: true, heft: 0.4 } }, death: UNRAVEL } },
   warmth_thief: { tense: 0.6, wind: { attack1: draw(1), channel: inhale(0.9), roar: scrape(0.4) }, clips: { death: LAST_WARMTH } },
   glacier: { tense: 0.7, wind: { slam: heft(0.7), sweep: swing(0.7), throw: heft(0.6) } },
-  snow_warden: { wind: { sweep: swing(1), thrust: draw(1.1), dash: scrape(1.1), slam: heft(1.1), throw: swing(0.8), roar: inhale(1) }, stagger: reelAs('shake', 0.9), fall: 1.2 },
+  snow_warden: { wind: { sweep: swing(1), thrust: draw(1.1), dash: (p, t, u) => scrape(1.1)(p, t, u < 0.4 ? 0 : (u - 0.4) / 0.6), slam: heft(1.1), throw: swing(0.8), roar: inhale(1) }, clips: { dash: { keys: DIG_IN } }, stagger: reelAs('shake', 0.9), fall: 1.2 },
   // Edda bleibt sparsam: Sie wiegt sich in alles hinein, nur Sturm und Schlag kosten sie Kraft
   frost_nurse: { tense: 0.5, wind: { sweep: swing(0.6), slam: heft(0.7), castGround: cast(0.35, 1), throw: swing(0.6), castUp: cast(0.7, 3), roar: cast(0.8, 1.5), summon: inhale(0.9) }, stagger: reelAs('grope', 0.6, 0.9), fall: 0.5 },
 };

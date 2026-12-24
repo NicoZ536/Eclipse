@@ -14,7 +14,7 @@ const KNEEL: Key[] = [
 ];
 
 /** Marschtakt: tritt auf der Stelle, die Knie gehen hoch, die Schlägel holen mit aus */
-const march: Add = (p, t, u) => { const w = bell(u, 0.7, 1.05, 1.95, 2.2), a = t * 6.4, s = Math.sin(a), r = Math.max(0, s), l = Math.max(0, -s); p[C.fR + 1]! += 0.2 * r * w; p[C.fL + 1]! += 0.2 * l * w; p[C.fR + 2]! += 0.1 * r * w; p[C.fL + 2]! += 0.1 * l * w; p[C.hip]! += 0.04 * -s * w; p[C.hip + 1]! += 0.03 * Math.abs(s) * w; p[C.hipR + 2]! += 0.05 * s * w; p[C.chest + 2]! -= 0.07 * s * w; p[C.R + 1]! += 0.14 * l * w; p[C.L + 1]! += 0.14 * r * w; p[C.head]! += 0.06 * Math.cos(a * 2) * w; };
+const march: Add = (p, t, u) => { const w = bell(u, 0.7, 1.05, 1.95, 2.2), a = t * 6.4, s = Math.sin(a), r = Math.max(0, s), l = Math.max(0, -s); p[C.fR + 1]! += 0.34 * r * w; p[C.fL + 1]! += 0.34 * l * w; p[C.fR + 2]! += 0.1 * r * w; p[C.fL + 2]! += 0.1 * l * w; p[C.hip]! += 0.04 * -s * w; p[C.hip + 1]! += 0.03 * Math.abs(s) * w; p[C.hipR + 2]! += 0.05 * s * w; p[C.chest + 2]! -= 0.1 * s * w; p[C.R + 1]! += 0.22 * l * w; p[C.L + 1]! += 0.22 * r * w; p[C.head]! += 0.06 * Math.cos(a * 2) * w; };
 /** Verband anlegen: die Rolle fliegt in hohem Bogen, der ganze Arm folgt ihr */
 const SALVE: Key[] = [
   { u: 0.5, L: [0.6, -0.5, 0.1], hip: [0, -0.2, -0.05], hipR: [0.05, 0.24, 0], spine: [0.14, 0.1, 0], chest: [0.1, 0.16, 0] }, { u: 0.86, L: [0.66, -0.2, -0.56], dL: [0.2, 0, -1], hip: [0.02, -0.26, -0.16], hipR: [0, 0.5, 0], spine: [0.1, 0.24, 0], chest: [0.04, 0.4, 0], head: [-0.1, -0.7, 0], fR: [-0.04, 0.04, 0.02], fL: [0.05, 0, -0.18, 0.1] },

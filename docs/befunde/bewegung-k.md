@@ -66,3 +66,22 @@ Vorher standen alle und machten alle paar Sekunden eine kurze Geste. Jetzt hat j
 ## Kosten
 
 30 gleiche Figuren je Bild, bester Lauf von vier, vorher → nachher in ms: gemischt 0,388 → 0,388; Schattenläufer 0,441 → 0,445; Arkanist 1,098 → 1,120; Seelenrufer 0,705 → 0,707; Hirsch 0,395 → 0,397; Aschefürst 0,479 → 0,485; Herz 0,677 → 0,669. Das Tagwerk kostet unter 0,001 ms je Person. Gemessen am Rechner, nicht am Telefon.
+
+# Inhaltserweiterung, Etappen 1 bis 3
+
+Alle 36 neuen Figuren als Bildfolgen angesehen: sieben Gegner der Frostkrone, Halvar, Edda in drei Phasen, acht Türwärter, elf Hauptleute, acht Soldaten. Silhouetten, Auftritte und die meisten Schläge waren stark und bleiben. Schwach war das Halten: Wer ausholte, stand still, und wer taumelte, erstarrte nach einer halben Sekunde. (Ganz so starr, wie die ersten Bögen zeigten, war es nicht: Die Vorschau spielte beim Taumeln den falschen Clip. Das ist behoben, „vorher“ und „nachher“ hier sind beide richtig aufgenommen.)
+
+Die Bewegungen liegen als Schicht in `models/life_*.ts` über den Modellen; deren Dateien bleiben die ihrer Verfasser.
+
+- Ausholen: jeder nimmt anders Anlauf – heben, zielen, weben, scharren, pendeln, lauern, fechten, trommeln. Kurz vor der Berührung ist die Überlagerung null; Vorwarnzeiten und Treffer sind unverändert.
+- Taumeln der 21 großen Gegner: stemmen sich zwei- bis dreimal hoch und brechen ein, dabei schwindlig, tastend, wütend oder kopfschüttelnd, je nach Figur
+- Tod: der Leib federt bei jedem Aufschlag nach
+
+Eigens neu:
+
+- Frostkrone (`bewegung-k-frostkrone.jpg`): Zinnenwache kniet zum Bolzen, dreht den Fächer mit dem Oberkörper und schießt steil ins Vordach (vorher dreimal dieselbe Bewegung), stirbt auf die Waffe gestützt; Weberin wirft die Nadel mit ganzem Leib, schlägt das Feuer mit beiden Händen zu, ihr Tod ist ein gerissener Faden; Schneegänger erstarrt und kippt wie ein Brett; Wärmedieb rollt sich um den letzten Funken; Hund heult aufgerichtet und täuscht beim Beißen an; Halvar haut die Schaufel ein, ehe er schiebt
+- Türwärter (`bewegung-k-waerter.jpg`): Stein, Kette und Glockenklöppel pendeln nach dem Schwung aus
+- Hauptleute (`bewegung-k-hauptleute.jpg`): Zwillinge täuschen in der Finte wirklich an (vorher gleich dem Ausfall), der Turmwart schießt die Salve im Stehen und späht dem Schuss nach
+- Soldaten (`bewegung-k-soldaten.jpg`): Schütze kniet, Trommlerin marschiert auf der Stelle, Feldhelfer wirft den Verband in hohem Bogen
+
+Behobene Sprünge: Kopf beim Aufprall mehrerer Bosse, Müller im Taumeln, Haken beim Loslassen, Schlegel des Trommlers. Kosten für 30 gleiche Figuren je Bild, vorher → nachher in ms: gemischt 0,394 → 0,397; Zinnenwache 0,416 → 0,413; Weberin 0,431 → 0,436; Halvar 0,471 → 0,476; Edda 0,727 → 0,723; Schildträger 0,396 → 0,410; Turmwart 0,687 → 0,701; Feldhelfer 0,318 → 0,317. Gemessen am Rechner, nicht am Telefon.
