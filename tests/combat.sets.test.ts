@@ -1,4 +1,4 @@
-/** Jeder Bonus der acht Sets mit eigenem Fundort tut genau, was sein Text sagt. Messwerte: `BALANCE=1 npx vitest run tests/combat.sets.test.ts -t Rahmen` */
+/** Jeder Bonus der zehn Sets mit eigenem Fundort tut genau, was sein Text sagt. Messwerte: `BALANCE=1 npx vitest run tests/combat.sets.test.ts -t Rahmen` */
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../src/contracts/sim';
 import { CLASS_IDS, type ClassId } from '../src/contracts/ids';
@@ -56,9 +56,26 @@ const proofs: Record<string, () => void> = {
     for (const v of [...go(false, -5), ...go(true, -5)]) about(v, 10 * less, 0.02); for (const v of go(false, -7)) about(v, 10, 0.02);
     const ult = (x: string | null) => { const s = worn(x), t = foe(s.w, s.p, 2); s.w.status(t, 'freeze', 5, { src: s.p }); s.p.ult = 0; hit(s, t, { heavy: true, amount: 0.001 }); return s.p.ult; }; expect(ult(id) - ult(null)).toBeCloseTo(3, 1);
   },
+  set_sledge_ride_2: () => { expect(ratio('set_sledge_ride_2', (s) => s.p.stats.maxHp)).toBeCloseTo(1.08); const s = worn('set_sledge_ride_2'), n = worn(null); expect(s.p.stats.elem.ice - n.p.stats.elem.ice).toBeCloseTo(0.1); },
+  set_sledge_ride_4: () => {
+    const id = 'set_sledge_ride_4', s = worn(id), max = s.p.stats.maxHp; run(s.w, 1); expect(s.w.state.zones).toHaveLength(0); const t = foe(s.w, s.p, 5), f = () => factor(s, id, t, val(id)); s.p.hp = max * 0.5; run(s.w, 0.6); expect(s.w.state.zones.map((z) => [z.look, z.tags])).toEqual([['linn_lantern', ['warmth']]]); expect(f()).toBeCloseTo(1 + part(id)); run(s.w, 4.4); expect(s.p.hp / max).toBeCloseTo(0.55, 2);
+    s.p.x = s.p.px -= 4.5; const was = s.p.hp; expect(f()).toBe(1); run(s.w, 1.5); expect(s.p.hp).toBe(was); s.p.x = s.p.px += 4.5; expect(f()).toBeGreaterThan(1); run(s.w, 2.5); expect(s.w.state.zones).toHaveLength(0); expect(f()).toBe(1); run(s.w, 3.8); expect(s.w.state.zones).toHaveLength(1);
+  },
+  set_lampwrights_2: () => { const s = worn('set_lampwrights_2').p.setup!.stats, b = structuredClone(s); Effects.get('set_lampwrights_2').stats!(b, 6); expect(b.critChance - s.critChance).toBeCloseTo(0.06); expect(b.elem.fire - s.elem.fire).toBeCloseTo(0.1); },
+  set_lampwrights_4: () => {
+    const id = 'set_lampwrights_4', s = worn(id), calm = run(s.w, 1).filter((e) => e.type === 'fx' && e.fx === 'mirror_flash').length, t = foe(s.w, s.p, 4), row = foe(s.w, s.p, 9), side = foe(s.w, s.p, 6, 3), far = foe(s.w, s.p, 12); expect(calm).toBe(0); // ohne Kampf bleiben die Spiegel dunkel
+    for (const x of [t, row, side, far]) x.mem.alert = true; run(s.w, 0.5); for (const x of [t, row]) { about(power(s, x), part(id)); expect(has(x, 'dazzled')).toBe(true); } expect(power(s, side)).toBe(0); expect(power(s, far)).toBe(0);
+    const once = power(s, t); put(s, t, 4); run(s.w, 7.5); expect(power(s, t)).toBe(once); put(s, t, 4); run(s.w, 0.7); about(power(s, t), 2 * part(id));
+  },
+  set_summer_garden_2: () => { expect(ratio('set_summer_garden_2', (s) => s.p.stats.maxHp)).toBeCloseTo(1.08); const b = { maxHp: 100, armor: 100 } as ReturnType<typeof worn>['p']['stats']; Effects.get('set_summer_garden_2').stats!(b, val('set_summer_garden_2')); expect(b.armor).toBeCloseTo(108); },
+  set_summer_garden_4: () => {
+    const id = 'set_summer_garden_4', s = worn(id), max = s.p.stats.maxHp, t = foe(s.w, s.p, 5), f = () => factor(s, id, t, val(id)), apples = () => s.w.state.zones.filter((z) => z.look === 'windfall'); t.mem.alert = false; run(s.w, 1); expect(apples()).toHaveLength(0); t.mem.alert = true; s.p.hp = max * 0.5; run(s.w, 1); expect(apples()).toHaveLength(1); expect(f()).toBe(1);
+    const a = apples()[0]!, d = Math.hypot(a.x - s.p.x, a.z - s.p.z), home = { x: s.p.x, z: s.p.z }; expect(d).toBeGreaterThan(1.5); expect(d).toBeLessThan(5.5); s.p.x = s.p.px = a.x; s.p.z = s.p.pz = a.z; run(s.w, 0.1); expect(s.p.hp / max).toBeCloseTo(0.56, 2); expect(f()).toBeCloseTo(1 + part(id)); expect(apples()).toHaveLength(0); s.p.x = s.p.px = home.x; s.p.z = s.p.pz = home.z; run(s.w, 6.7); expect(f()).toBeGreaterThan(1); run(s.w, 0.4); expect(f()).toBe(1);
+    run(s.w, 2.6); expect(apples()).toHaveLength(1); run(s.w, 8.2); expect(apples()).toHaveLength(0); expect(s.p.hp / max).toBeCloseTo(0.56, 2);
+  },
 };
 
-it('deckt jeden Bonus ab', () => { expect(NEW).toHaveLength(8); expect(Object.keys(proofs).sort()).toEqual(BONUSES.map((b) => b.effect.id).sort()); for (const b of BONUSES) expect(Object.keys(Effects.get(b.effect.id)).length, b.effect.id).toBeGreaterThan(1); expect(Abilities.find(HEAVY)).toBeTruthy(); });
+it('deckt jeden Bonus ab', () => { expect(NEW).toHaveLength(11); expect(Object.keys(proofs).sort()).toEqual(BONUSES.map((b) => b.effect.id).sort()); for (const b of BONUSES) expect(Object.keys(Effects.get(b.effect.id)).length, b.effect.id).toBeGreaterThan(1); expect(Abilities.find(HEAVY)).toBeTruthy(); });
 describe('Wirkung in der Simulation', () => { for (const b of BONUSES) it(`${b.set} ${b.count} (${b.effect.id})`, () => proofs[b.effect.id]!()); });
 
 it('bleibt jedes volle Set im Rahmen', () => {

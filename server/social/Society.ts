@@ -1,7 +1,7 @@
 import { COMPANION_IDS, type CompanionId } from '../../src/contracts/ids';
 import { SOCIAL, type Friend, type PlayerCard, type ReportReason, type SocialClientMsg, type SocialErrorCode, type SocialState } from '../../src/contracts/social';
 import { nameKey } from '../auth/names';
-import { tasks, type Hero, type RoomAccount, type RoomBackend } from '../rooms/backend';
+import { atDawn, tasks, type Hero, type RoomAccount, type RoomBackend } from '../rooms/backend';
 import type { Helper } from '../worker/jobs';
 import type { OtherHero, Outcome } from '../worker/social';
 import { Chat } from './Chat';
@@ -73,7 +73,7 @@ export class Society implements ExpeditionEvents {
   }
   /** Wo er ist. Während einer Mission auf dem Server zählt allein diese; was er dann meldet, gilt danach. */
   place(p: Person, m: Presence) {
-    if (p.mission) { p.later = m.where === 'run' ? null : m; return; } const quest = m.where === 'run' && isRegion(m.region) && isDifficulty(m.difficulty) ? tasks(p.hero, m.region, m.difficulty).find((q) => q.id === m.quest)?.id : undefined, run = m.where === 'run' && isRegion(m.region) && isDifficulty(m.difficulty) ? { region: m.region, difficulty: m.difficulty, ...(quest ? { quest } : {}) } : null, where = m.where === 'hub' ? 'hub' : run ? 'run' : 'menu';
+    if (p.mission) { p.later = m.where === 'run' ? null : m; return; } const quest = m.where === 'run' && isRegion(m.region) && isDifficulty(m.difficulty) ? tasks(p.hero, m.region, m.difficulty).find((q) => q.id === m.quest)?.id ?? (atDawn(p.hero, m.region, m.quest) ? m.quest : undefined) : undefined, run = m.where === 'run' && isRegion(m.region) && isDifficulty(m.difficulty) ? { region: m.region, difficulty: m.difficulty, ...(quest ? { quest } : {}) } : null, where = m.where === 'hub' ? 'hub' : run ? 'run' : 'menu';
     if (where === 'hub' && !p.hero) return; const same = p.where === where && p.solo?.region === run?.region && p.solo?.difficulty === run?.difficulty && p.solo?.quest === run?.quest; p.where = where; p.solo = run ? (same && p.solo ? p.solo : { ...run, since: this.d.now() }) : null; if (where === 'hub') this.hubs.enter(p); else this.hubs.leave(p); if (!same) this.touched(p); this.parties.placed(p);
   }
 

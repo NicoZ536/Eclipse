@@ -57,3 +57,5 @@
 @container blatt (max-width:18rem){.phone.land .rm-facts li{display:block;font-size:max(12px,.92rem)}.phone.land .rm-facts li :is(small,b){display:block}.phone.land .rm-facts li+li{padding-left:.6rem}.phone.land .rm-facts .icon{display:none}}
 /* Tablet mit großer Schrift: Die Karte braucht die Höhe, sonst verdeckt ein Schild das Nachbargebiet */
 @container strip (max-width:42rem){#ui.port:not(.phone) .st-portal .st-picture{height:4.6rem}}
+
+.asc-top:empty{display:none}.asc-top h4{margin:0 0 .3rem}.asc-top ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--edge)}.asc-top li{display:grid;grid-template-columns:1.8rem minmax(0,1fr) auto;gap:.5rem;align-items:baseline;padding:.3rem 0;border-bottom:1px solid var(--edge);line-height:1.25}.asc-top li span{overflow-wrap:anywhere}.asc-top li small{color:var(--mist)}.asc-top li.own{color:var(--gold)}

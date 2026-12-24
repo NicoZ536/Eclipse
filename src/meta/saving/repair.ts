@@ -4,7 +4,8 @@
  */
 import type { ClassId, EquipSlot, Rarity } from '../../contracts/ids';
 import { BOSS_IDS, BUILDING_IDS, CLASS_IDS, CLASS_WEAPONS, COMPANION_IDS, DIFFICULTY_IDS, EQUIP_SLOTS, EXPEDITION_REGIONS, RARITIES, RESOURCE_IDS } from '../../contracts/ids';
-import type { CharacterSave, ItemInstance, OpenRun, ProfileSave, SettingsSave, WorldSave } from '../../contracts/meta';
+import { BURDENS, CHAIN, isDay } from '../../data/chain';
+import type { CharacterSave, ClimbSave, ItemInstance, OpenRun, ProfileSave, SettingsSave, WorldSave } from '../../contracts/meta';
 import { ATTRIBUTE_IDS, SAVE_VERSION } from '../../contracts/meta';
 import { isAffixStat, statUnit } from '../../data/affixes';
 import { ITEM_SLOT_TYPES, LEGENDARY_ROLL, MAX_ITEM_LEVEL, MAX_UPGRADE, SLOT_NAME, findBase } from '../../data/items';
@@ -22,6 +23,7 @@ import { questText } from '../../data/chapters';
 import { adoptChapters, repairChapters } from '../chapters';
 import { topLevel, updateUnlocks } from '../run';
 import { activate, allWorlds } from '../worlds';
+import { boardPick } from '../../data/hunts/jobs';
 
 export interface Repaired { profile: ProfileSave; /** verständliche Hinweise auf Korrekturen */ issues: string[] }
 type Raw = Record<string, any>;
@@ -113,6 +115,10 @@ function repairQuest(raw: unknown): OpenRun['quest'] {
   if (!isObj(raw) || typeof raw.id !== 'string' || !questText(raw.id) || typeof raw.site !== 'string') return undefined; const t = questText(raw.id)!, need = int(raw.need, 1, 9, 1);
   return { id: raw.id, kind: t.kind, step: oneOf(raw.step, ['free', 'story', 'boss'], 'free'), stage: int(raw.stage, 0, 9, 0), level: int(raw.level, 1, 60, 1), site: raw.site, need, done: int(raw.done, 0, need, 0), complete: raw.complete === true, marks: [], what: t.what };
 }
+/** Aufstieg in einem unterbrochenen Lauf */
+function repairAscent(raw: unknown): OpenRun['climb'] { return isObj(raw) ? { height: int(raw.height, 0, 999, 0), ...(isDay(raw.day) ? { day: raw.day } : {}), burdens: BURDENS.map((b) => b.id).filter((b) => list(raw.burdens).includes(b)), rest: raw.rest === true, smiths: int(raw.smiths, 0, 999, 0) } : undefined; }
+/** Bestmarken der Kette */
+function repairClimb(raw: Record<string, unknown>): ClimbSave { const top = int(raw.top, 0, 999, 0), load = int(raw.load, 0, BURDENS.length, 0); return { best: int(raw.best, 0, 999, 0), ...(isDay(raw.day) ? { day: raw.day, top, paid: int(raw.paid, 0, CHAIN.daily.length, 0) } : {}), ...(load ? { load } : {}) }; }
 /** Zwischenstand einer unterbrochenen Expedition; Beute wird wie Gepäck geprüft. null = nicht abrechenbar */
 function repairOpenRun(raw: unknown, inner = false): OpenRun | null {
   if (!isObj(raw) || !isObj(raw.loot) || typeof raw.id !== 'string' || !raw.id || typeof raw.characterId !== 'string' || !EXPEDITION_REGIONS.includes(raw.regionId) || !DIFFICULTY_IDS.includes(raw.difficulty)) return null;
@@ -123,7 +129,7 @@ function repairOpenRun(raw: unknown, inner = false): OpenRun | null {
     loot: { xp: num(l.xp, 0, big, 0), resources, items: list(l.items).slice(0, 1000).map(repairItem).filter((i) => i !== null), kills: int(l.kills, 0, big, 0), damage: num(l.damage, 0, 1e15, 0), healing: num(l.healing, 0, 1e15, 0), downs: int(l.downs, 0, big, 0) },
   };
   const claimed = strings(l.claimed); if (claimed.length) out.loot.claimed = claimed.slice(0, 1000); if (raw.bossDown === true) out.bossDown = true; const quest = repairQuest(raw.quest); if (quest) out.quest = quest; if (typeof raw.handed === 'string' && raw.handed && raw.handed.length <= 64) out.handed = raw.handed;
-  const earlier = inner ? null : repairOpenRun(raw.earlier, true); if (earlier?.handed) out.earlier = earlier; return out;
+  const earlier = inner ? null : repairOpenRun(raw.earlier, true); if (earlier?.handed) out.earlier = earlier; const climb = repairAscent(raw.climb); if (climb && out.regionId === 'skychain') out.climb = climb; return out;
 }
 
 /** Wirft, wenn die Daten nicht einmal entfernt nach einem Spielstand aussehen. */
@@ -139,7 +145,7 @@ function repairWorld(raw: Raw, ids: ReadonlySet<string>): WorldSave {
     resources: Object.fromEntries(RESOURCE_IDS.map((r) => [r, int(obj(raw.resources)[r], 0, RESOURCE_CAP, 0)])) as ProfileSave['resources'],
     hub: { ...hub, buildings: Object.fromEntries(BUILDING_IDS.map((b) => [b, int(obj(hub.buildings)[b], 0, 3, 0)])) as ProfileSave['hub']['buildings'], sanctuary,
       market: { ...market, seed: int(market.seed, 1, 2 ** 32, 1), items: offers(market.items), ...(isObj(market.others) ? { others: Object.fromEntries(Object.entries(market.others).filter(([k]) => ids.has(k)).map(([k, v]) => [k, offers(v)])) } : {}) } },
-    story: { ...story, flags, lore: strings(story.lore), bosses, unlockedRegions: EXPEDITION_REGIONS.filter((r) => r === 'woods' || list(story.unlockedRegions).includes(r)), unlockedDifficulties: DIFFICULTY_IDS.filter((x) => x === 'wanderer' || list(story.unlockedDifficulties).includes(x)), goals: strings(story.goals), ...(pace().chapters ? { chapters: repairChapters(story.chapters) } : {}) },
+    story: { ...story, flags, lore: strings(story.lore), bosses, unlockedRegions: EXPEDITION_REGIONS.filter((r) => r === 'woods' || list(story.unlockedRegions).includes(r)), unlockedDifficulties: DIFFICULTY_IDS.filter((x) => x === 'wanderer' || list(story.unlockedDifficulties).includes(x)), goals: strings(story.goals), ...(pace().chapters ? { chapters: repairChapters(story.chapters) } : {}), ...(isObj(story.board) ? { board: boardPick(story.board) } : {}), ...(story.climb === undefined ? {} : { climb: isObj(story.climb) ? repairClimb(story.climb) : { best: 0 } }) },
   };
 }
 export function repairProfile(raw: unknown): Repaired {

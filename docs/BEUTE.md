@@ -4,13 +4,15 @@
 
 | | vorher | jetzt |
 |---|---|---|
-| Waffen | 36 | 144, zwölf je Waffenart |
-| Nebenhände | 24 | 96, vierundzwanzig je Klasse |
-| Rüstung | 45 | 195, dreißig neue Familien zu fünf Teilen |
-| Schmuck | 18 | 78 |
-| Einzelstücke | 21 | 73, davon 9 mythisch |
-| Set-Teile | 12 | 44 in elf Sets |
-| **Zusammen** | **156** | **630** |
+| Waffen | 36 | 188, vierzehn oder vierzehnvierzehn je Waffenart |
+| Nebenhände | 24 | 116, neunundzwanzig je Klasse |
+| Rüstung | 45 | 230, siebenunddreißig neue Familien zu fünf Teilen |
+| Schmuck | 18 | 92 |
+| Einzelstücke | 21 | 87, davon 11 mythisch |
+| Set-Teile | 12 | 52 in dreizehn Sets |
+| **Zusammen** | **156** | **779** |
+
+Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen. Weitere 30 gehören zur Wüste am Leuchtturm (12 Waffen, 4 Nebenhände, 5 Rüstungsteile, 2 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile). 29 gehören zum Nebelmeer (8 Waffen, 4 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke). Weitere 41 in derselben Aufteilung gehören zum Land im Morgen; solange dessen Schalter aus ist, fallen sie nirgends (`tests/meta.morningloot.test.ts`).
 
 Jede Grundform gibt es von gewöhnlich bis episch. Legendäres und Mythisches ist immer ein Einzelstück oder Set-Teil.
 
@@ -80,3 +82,37 @@ Die Spalte „Fassung 38“ ist mit dem heutigen Modell neu gerechnet: Das früh
 - `src/sim` bleibt deterministisch. `look.gear` ist freiwillig; fehlt es, sieht die Figur aus wie bisher.
 - **Leistung:** Die Dreieckszahlen der Stufen gelten weiter. Bodenmodelle entstehen in Schritten von 2 ms, bis dahin liegt das Artmodell; Zeichen entstehen bei Bedarf. Der Arbeiter für die Landschaft lädt die Baupläne nicht.
 - Im freien Spiel bleiben Menge der Funde, Preise, Glück und Zahl der Prägungen, wie sie sind.
+
+**Winterfunde** (11 Einzelstücke, 1 Set, je Klasse gegen zwei Bosse mit je 8 Kämpfen und 4 Läufe): gegen Bosse zwischen −4 und +15 %, am stärksten Schürze mit Kelle und Klöppel, am schwächsten der Kerzenlöscher, der schützt statt schadet. Kein Ausreißer, nichts geändert. Die Läufe streuen bei so wenigen Durchgängen zu stark für eine Aussage je Stück.
+
+**Funde der Wüste** (je Klasse gegen zwei Bosse mit je 8 Kämpfen, mehr Schaden je Sekunde): Zunft der Lampenmacher (ganzes Set) +13 bis +18 %, Nesrins Linse +7 bis +17 %, Das letzte Tageslicht +7 bis +11 %, Kasimirs Kette −1 bis +11 % (gegen Gruppen mehr, dort trifft sie zwei). Gegen einen einzelnen Gegner schlägt die Kette ihn selbst, vorher brachte sie dort nichts.
+
+## Nebelmeer
+
+| Stück | Fundort | Wirkung | zwei Bosse, % | Auftrag, % |
+|---|---|---|---|---|
+| Sönkes Wurfnetz (Hände) | Gebiet | fängt alle 5 s ein Geschoss und wirft es auf den Schützen zurück | +2,8 (−0,2 bis +6,9) | −1,6 |
+| Küstenfeuer (Ring) | Gebiet | zwei Signalfeuer, dazwischen ein brennendes Band | +3,8 (+2,1 bis +5,5) | −1,7 |
+| Runas Segeltuchmantel (Brust, mythisch) | Runa | alle 10 s gibt die Flut einen Teil des verlorenen Lebens zurück und trifft ringsum | +6,8 (+1,1 bis +14,7) | +9,4 (0 bis +16) |
+
+Mehr Schaden je Sekunde, je Klasse gegen zwei Bosse mit je 8 Kämpfen und 4 Aufträge, mit und ohne die Wirkung; bei so wenigen Aufträgen streuen die Werte um mehrere Prozent. Der Mantel wirkt vor allem auf die Zähigkeit (+18 % im Messgefecht, mit 35 % waren es +23 %); darum gibt er nur 25 % zurück. Ist das Nebelmeer ausgeschaltet, fällt nichts davon (`tests/stages.sea.off.test.ts`).
+
+**Funde aus dem Land im Morgen** (3 Einzelstücke, 1 Set, gemessen wie die Winterfunde: zwei Bosse mit je 8 Kämpfen, 3 Läufe je Klasse), mehr Schaden gegen Bosse in Prozent: Mechthilds Schiffchen +5, Strohhut mit Loch −2 bis +7, Albrechts Schlüsselbund +2 bis +6 (Eddas Spieluhr im selben Lauf +4 bis +7), Der Sommergarten −1 bis +5. Der Bot läuft nicht eigens zum Apfel und achtet nicht auf den Faden, ein Mensch holt also mehr heraus. Der Sonnenfleck des Strohhuts trägt das Schlagwort `daylight` und zählt im Tal auch als Tageslicht.
+
+## Vereiste Türen
+
+Jeder Wärter hat ein legendäres Einzelstück für alle Klassen, dessen Wirkung an die Regel seines Ortes erinnert. Das Feld `door` in `legendaryIds.ts` nennt die Tür; `rollItem` reicht sie an `generateItem` weiter, solange die Gruppe drinnen ist. Ein legendärer Fund dort ist zu 60 % das Stück dieses Wärters (`WARDEN_SHARE`), beim Fall des Wärters ebenso wie in der Truhe danach. Wie oft Legendäres fällt, ändert sich nicht.
+
+| Tür | Stück | Erinnert an |
+|---|---|---|
+| Mühle | Mahlgang (Füße) | den Boden, der alle mitträgt |
+| Jägerhaus | Fangeisen (Hände) | die Bärenfallen |
+| Archiv | Kerzenlöscher (Kopf) | wer im Dunkeln steht, ist nicht zu treffen |
+| Glockenturm | Klöppel der Stadtglocke (Amulett) | die Glocke, die erstarren lässt |
+| Badehaus | Schürze mit Kelle (Beine) | das steigende Wasser |
+| Bootshaus | Harpunenspitze (Amulett) | die Leine des Harpuniers |
+| Kettenschmiede | Hammertakt (Ring) | die Fallhämmer im Takt |
+| Köhlerhütte | Rauchkessel (Brust) | den Rauch, in dem der Wärter stark ist |
+
+Frostkrone und Türen haben eigene Fundorte. Sind die Etappen ausgeschaltet (`data/stages.ts`), betritt niemand diese Orte, und die Stücke tauchen nirgends auf: Händler, Schmiede und alte Gebiete würfeln nur aus ihren eigenen Fundorten (`tests/meta.arsenal.test.ts`). Eigene Fallen und Hämmer tragen eigene Flächennamen (`set_trap`, `beat_hammer`), damit die Regeln der Räume sie nicht mitzählen.
+

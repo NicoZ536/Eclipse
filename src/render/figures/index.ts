@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
+import { Group } from 'three';
 import { GEAR_SLOTS, type Actor, type FigureLook } from '../../contracts/sim';
-import { BOSS_IDS, CLASS_IDS, MIDBOSS_IDS, type ClassId } from '../../contracts/ids';
+import { BOSS_IDS, CLASS_IDS, MIDBOSS_IDS, MINI_BOSS_IDS, type ClassId } from '../../contracts/ids';
 import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
 import { thinSteps } from './core/lod';
@@ -11,6 +12,7 @@ import { finishSteps, type Steps } from './core/tables';
 import type { Act } from './anim/stir';
 import { RiggedFigure } from './figure';
 import { HERO_MODELS, MODELS } from './models';
+import { twinImage } from './models/captains_b_twins';
 import type { FigureModel } from './model';
 
 export interface Figure {
@@ -35,7 +37,7 @@ export const BARE_FAR = BARE * 1.7;
 /** So viele Dreiecke hat der Körper eines Helden in der Spielansicht höchstens (Stufe Mittel), gleich was er trägt. Reicht das Raster nicht, wird es gröber. */
 const HERO_BODY: Partial<Record<string, number>> = { guardian: 8500, shade: 7650, arcanist: 7500, soulcaller: 7650 }, COARSER = [1, 1.18, 1.38, 1.6, 1.85];
 function* slim(m: FigureModel, id: string, detail: number, geared: boolean): Steps {
-  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : id === 'colossus' ? 'giant' : 'foe', fine = new Set(m.rig.names.flatMap((n, i) => (n === 'head' || (n.startsWith('x_') && m.rig.names[m.rig.parent[i]!] === 'head') ? [i] : []))), hull = m.height / (kind === 'foe' ? 18 : 24), full = m.geometry;
+  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : id === 'colossus' || id === 'tomb_guard' ? 'giant' : 'foe', fine = new Set(m.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' || (n.startsWith('x_') && m.rig.names[m.rig.parent[i]!] === 'head') ? [i] : []))), hull = m.height / (kind === 'foe' ? 18 : 24), full = m.geometry;
   const near = NEAR[kind].body * (high ? 0.75 : 1); m.limits = limitsFor(near, FAR[kind].body);
   const cap = geared ? (HERO_BODY[id] ?? Infinity) * (high ? 1.45 : 1) * 3 : Infinity;
   for (const k of COARSER) { m.geometry = yield* thinSteps(full, { ...NEAR[kind], body: near * k, hull, fine, bare: BARE, ...(k > 1 ? { drop: 0.0014 * k ** 4 } : {}) }); if ((m.geometry.userData.body as number) <= cap) break; }
@@ -45,6 +47,7 @@ const cache = new Map<string, FigureModel>();
 /** angefangene Modelle; wer eines davon braucht, führt es zu Ende */
 const building = new Map<string, Steps<FigureModel>>();
 function* build(k: string, id: string, look: FigureLook, detail: number): Steps<FigureModel> {
+  if (id === 'twin_image') { const m = twinImage(yield* figureModelSteps('cap_twins', look, detail)); cache.set(k, m); return m; } // Hannos Spiegelbilder teilen sich Netz und Schatten mit ihm
   const b = [HERO_MODELS[id], MODELS[id], MODELS['lost'], HERO_MODELS['guardian']].find(Boolean)!, m = b(look, detail);
   yield; yield* bakeSteps(m.geometry); if (detail < 1 && !m.ghost) yield* slim(m, id, detail, !!look.gear); cache.set(k, m); if (CLASS_IDS.includes(id as ClassId)) trimHeroes(); return m;
 }
@@ -71,21 +74,39 @@ const gearKey = (l: FigureLook): string => (l.gear ? GEAR_SLOTS.map((s) => l.gea
 /** Heldenmodelle im Zwischenspeicher: Bei jeder Kombination getragener Teile entsteht ein eigenes. Die ältesten weichen; wer eines davon noch trägt, behält es. */
 const HERO_CACHE = 16;
 function trimHeroes() { let n = 0; for (const k of cache.keys()) if (CLASS_IDS.includes(k.split('|', 1)[0] as ClassId)) n++; for (const k of cache.keys()) { if (n <= HERO_CACHE) return; if (CLASS_IDS.includes(k.split('|', 1)[0] as ClassId)) { cache.delete(k); n--; } } }
+/** Helden und Bosse; ein Spiegelbild muss seinem Vorbild gleichen */
+const chief = (a: Actor) => a.kind === 'player' || !!a.boss || !!a.midboss || a.defId === 'twin_image';
 /** Woran man eine Heldenfigur unterscheidet: Waffe, Stufe von Rüstung und Waffe, Farbe */
 export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.weapon}|${l.armorTier}|${l.weaponTier}|${l.tint}|${gearKey(l)}` : '');
 /** Schützlinge tragen die Gestalt eines Bewohners */ const figureId = (a: Actor): string => { const n = a.npc && `npc_${a.npc}`; return n && n in MODELS ? n : a.defId; };
 /** Steht das Modell dieser Figur schon bereit? Sonst kostet ihr Bau 50 bis 400 ms am Stück. */
-export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${figureId(a)}|${detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}`); };
+export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${figureId(a)}|${detailFor(q, chief(a))}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}`); };
 /** Gibt ein Heldenmodell wieder frei, das niemand mehr trägt. Es entsteht bei Bedarf neu. */
 export function forgetModel(m: FigureModel) { for (const [k, x] of cache) if (x === m) { cache.delete(k); for (const g of new Set([m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry)])) g?.dispose(); return; } }
 export function createFigure(a: Actor, q: QualitySettings): Figure {
-  const look = a.look ?? a.setup?.look ?? null, id = figureId(a); const m = figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
+  const look = a.look ?? a.setup?.look ?? null, id = figureId(a); const m = figureModel(id, look, detailFor(q, chief(a))); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
 }
 /** Vorschaufigur für Menüs. */
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }
 /** Figur eines NPC der Heimatbasis oder der Karte. Mit `tick(dt)` bewegen. */
 /** `detail`: gröberes Netz für Leute im Hintergrund */
-export function createNpcFigure(npcId: string, q: QualitySettings, detail = detailFor(q, true)): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(id in MODELS ? id : npcId, null, detail), q); }
+export function createNpcFigure(npcId: string, q: QualitySettings, detail = detailFor(q, true)): Figure { return isGuest(npcId) && !hasNpc(npcId, q) ? new Awaited(npcId, q) : npcNow(npcId, q, detail); }
+/** Gerettete stehen erst im Hof, wenn ihr Ort befreit ist: Ihr Kommen kann mitten ins Spiel fallen. */
+export const isGuest = (npcId: string) => npcId.startsWith('guest_') && 'npc_' + npcId in MODELS;
+/** Steht das Modell dieses Bewohners bereit? */
+export const hasNpc = (npcId: string, q: QualitySettings): boolean => cache.has(`npc_${npcId}|${detailFor(q, true)}`);
+/** Platzhalter ohne Bild für einen Geretteten, dessen Modell noch entsteht (Bühne, in Scheiben). Sobald es steht, erscheint die Figur; am Stück gebaut hielte sie das Bild an. Menüs (`tick`) warten nicht. */
+class Awaited implements Figure {
+  readonly root: THREE.Object3D = new Group(); private f: Figure | null = null;
+  constructor(private id: string, private q: QualitySettings) {}
+  private come(): Figure { const f = (this.f = npcNow(this.id, this.q)); this.root.add(f.root); return f; }
+  update(a: Actor, dt: number, s: GameSession | null) { const f = this.f ?? (hasNpc(this.id, this.q) ? this.come() : null); f?.update(a, dt, s); }
+  tick(dt: number, a?: Partial<Actor>) { (this.f ?? this.come()).tick(dt, a); }
+  socket(name: Parameters<Figure['socket']>[0], out: THREE.Vector3) { return this.f ? this.f.socket(name, out) : this.root.getWorldPosition(out); }
+  bone(name: string, out: THREE.Vector3) { return this.f?.bone?.(name, out) ?? null; }
+  dispose() { this.f?.dispose(); }
+}
+function npcNow(npcId: string, q: QualitySettings, detail = detailFor(q, true)): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(id in MODELS ? id : npcId, null, detail), q); }
 const stepsOf = (e: string | { id: string; look: FigureLook }, q: QualitySettings) => { const id = typeof e === 'string' ? e : e.id; return figureModelSteps(id, typeof e === 'string' ? null : e.look, detailFor(q, id.startsWith('npc_') || id in BOSS || CLASS_IDS.includes(id as ClassId))); };
 /** Nur den ersten Schritt jedes Modells gehen: Der Browser übersetzt dabei seinen Programmtext am Stück (einige ms), das gehört in die Ladezeit. */
 export function draftFigures(ids: Iterable<string>, q: QualitySettings) { for (const id of ids) stepsOf(id, q).next(); }
@@ -98,4 +119,6 @@ export function* prewarmFigures(ids: Iterable<string | { id: string; look: Figur
   }
 }
 /** Schaustücke: Bosse und Zwischengegner stehen groß im Bild */
-const BOSS: Record<string, true> = Object.fromEntries([...BOSS_IDS, ...MIDBOSS_IDS].map((id) => [id, true]));
+const BOSS: Record<string, true> = Object.fromEntries([...BOSS_IDS, ...MIDBOSS_IDS, ...MINI_BOSS_IDS].map((id) => [id, true]));
+for (const id of ['cap_powder', 'cap_chainer', 'cap_watcher', 'cap_twins', 'cap_quarter', 'twin_image']) BOSS[id] = true;
+for (const id of ['cap_houndmaster', 'cap_banner', 'cap_shield', 'cap_drummer', 'cap_ferryman', 'cap_surgeon']) BOSS[id] = true;

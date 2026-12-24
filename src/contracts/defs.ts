@@ -1,6 +1,6 @@
 /** Definitionen (statische Inhalte). Inhalte sind Daten plus kleine Verhaltensfunktionen und werden über sim/registry registriert. */
 import type { World } from '../sim/World';
-import type { AnimClip, BossId, ClassId, CompanionId, Element, EliteModId, EnemyId, MidbossId, RegionId, StatusId, SummonId, WeaponType } from './ids';
+import type { AnimClip, BossId, ClassId, CompanionId, Element, EliteModId, EnemyId, MiniBossId, MidbossId, RegionId, StatusId, SummonId, WeaponType } from './ids';
 import type { Actor, EffectRef, Projectile, Shape, StatBlock, Zone } from './sim';
 
 export interface AbilityCtx { w: World; a: Actor; def: AbilityDef; /** Zielrichtung */ aim: number; aimX: number; aimZ: number; target: Actor | null }
@@ -86,7 +86,7 @@ export interface EffectDef {
   /** Multiplikator auf ausgehenden Schaden */ outgoing?(c: EffectCtx & { target: Actor; element: Element; heavy: boolean; tags: string[] }): number;
   /** zusätzliche kritische Trefferchance gegen dieses Ziel (0.1 = +10 %) */ crit?(c: EffectCtx & { target: Actor; element: Element }): number;
   /** Multiplikator auf Synergieschaden */ synergy?(c: EffectCtx & { id: string }): number;
-  /** Multiplikator auf erlittenen Schaden */ incoming?(c: EffectCtx & { source: Actor | null; element: Element }): number;
+  /** Multiplikator auf erlittenen Schaden */ incoming?(c: EffectCtx & { source: Actor | null; element: Element; /** auslösende Fähigkeit; fehlt bei Folgeschaden */ ability?: string; heavy?: boolean; tags?: string[] }): number;
   /** Multiplikator auf eigene Heilung */ healing?(c: EffectCtx & { target: Actor }): number;
 }
 export interface EffectCtx { w: World; a: Actor; value: number }
@@ -127,10 +127,11 @@ export interface SummonDef { id: SummonId; name: string; brain: string; hp: numb
 export interface EliteModDef { id: EliteModId; name: string; desc: string; color: string; onSpawn?(w: World, a: Actor): void; onTick?(w: World, a: Actor, dt: number): void; onHit?(w: World, a: Actor, target: Actor, /** verlorenes Leben des Ziels */ amount: number): void; onDeath?(w: World, a: Actor): void }
 
 export interface RegionDef {
-  id: RegionId; name: string; subtitle: string; desc: string; level: number; boss: BossId | null; enemies: { id: EnemyId; w: number }[];
+  id: RegionId; name: string; subtitle: string; desc: string; level: number;
+  /** Nebengebiet: Was man schon weiß, solange der Weg noch zu ist. Es steht dann mit Namen auf der Karte. */ rumor?: string; /** Warum niemand hinkommt, solange es verschlossen ist; ein Satz unter der Karte */ blocked?: string; boss: Exclude<BossId, MiniBossId> | null; /** steht in einem Siegelraum */ mini?: MiniBossId; enemies: { id: EnemyId; w: number }[];
   /** Farbstimmung für Umgebung und UI */
   palette: { sky: string; fog: string; ambient: string; key: string; keyIntensity: number; accent: string; ground: string; fogNear: number; fogFar: number };
-  weather: 'none' | 'fog' | 'rain' | 'ash' | 'motes' | 'embers';
+  weather: 'none' | 'fog' | 'rain' | 'ash' | 'motes' | 'embers' | 'snow';
 }
 
 export type { Projectile };

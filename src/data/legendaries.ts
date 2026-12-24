@@ -103,6 +103,30 @@ export const SETS: readonly SetDef[] = [
       { count: 4, effect: { id: 'set_back_to_back_4', value: 14 }, text: 'Ist ein Gefährte im Umkreis von 6 m, erleidet ihr beide 14 % weniger Schaden, und deine Synergien laden deine ultimative Fähigkeit um 3 % auf.' },
     ],
   },
+  {
+    id: 'sledge_ride', name: 'Linns Schlittenfahrt', lore: 'Edda hat für die Fahrt alles eingepackt, nur nicht genug Holz.', from: 'frost_nurse',
+    pieces: [{ slot: 'helm', name: 'Mütze für die Fahrt', base: 's_sledge_ride_helm' }, { slot: 'chest', name: 'Mantel für die Fahrt', base: 's_sledge_ride_chest' }, { slot: 'legs', name: 'Decke für die Fahrt', base: 's_sledge_ride_legs' }, { slot: 'amulet', name: 'Schelle für die Fahrt', base: 's_sledge_ride_amulet' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_sledge_ride_2', value: 8 }, text: '+8 % maximales Leben und +10 % Frostschaden.' },
+      { count: 4, effect: { id: 'set_sledge_ride_4', value: 20 }, text: 'Im Kampf stellst du alle 12 s eine Laterne auf, die 8 s lang brennt. Im Umkreis von 4 m heilst du jede Sekunde 1 % deines maximalen Lebens und verursachst 20 % mehr Schaden.' },
+    ],
+  },
+  {
+    id: 'lampwrights', name: 'Die Zunft der Lampenmacher', lore: 'Nesrin hat jedem ihrer Schüler einen Spiegel geschenkt.', from: 'light_keeper',
+    pieces: [{ slot: 'helm', name: 'Spiegelkranz der Zunft', base: 's_lampwrights_helm' }, { slot: 'chest', name: 'Linsenmantel der Zunft', base: 's_lampwrights_chest' }, { slot: 'gloves', name: 'Schleifstulpen der Zunft', base: 's_lampwrights_gloves' }, { slot: 'ring', name: 'Gesellenring der Zunft', base: 's_lampwrights_ring' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_lampwrights_2', value: 6 }, text: '+6 % kritische Trefferchance und +10 % Feuerschaden.' },
+      { count: 4, effect: { id: 'set_lampwrights_4', value: 220 }, text: 'Im Kampf blitzen alle 8 s deine Spiegel auf und werfen eine Lichtbahn auf den nächsten Gegner, 10 m lang und 3 m breit. Gegner darin erleiden 220 % Feuerschaden und sind 2 s lang geblendet.' },
+    ],
+  },
+  {
+    id: 'summer_garden', name: 'Der Sommergarten', lore: 'Jeden Sommer hat Linn hier Äpfel gepflückt. Die Leiter steht noch am Baum.', from: 'house_steward',
+    pieces: [{ slot: 'helm', name: 'Blütenkranz aus dem Garten', base: 's_summer_garden_helm' }, { slot: 'chest', name: 'Schürze aus dem Garten', base: 's_summer_garden_chest' }, { slot: 'gloves', name: 'Handschuhe aus dem Garten', base: 's_summer_garden_gloves' }, { slot: 'amulet', name: 'Apfel aus dem Garten', base: 's_summer_garden_amulet' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_summer_garden_2', value: 8 }, text: '+8 % maximales Leben und +8 % Rüstung.' },
+      { count: 4, effect: { id: 'set_summer_garden_4', value: 20 }, text: 'Im Kampf fällt alle 10 s ein Apfel ein paar Schritte neben dir ins Gras und bleibt 8 s liegen. Hebst du ihn auf, wirst du um 6 % deines maximalen Lebens geheilt und verursachst 7 s lang 20 % mehr Schaden.' },
+    ],
+  },
 ];
 /** Effekte, die nur für bestimmte Klassen Sinn ergeben, erscheinen nur bei ihnen als Zufallsfund. */
 export const LEGENDARY_CLASSES: Readonly<Record<string, readonly ClassId[]>> = { lg_plague_thread: ['shade'], lg_soul_anchor: ['soulcaller'], lg_ember_oath: ['arcanist'], ...Object.fromEntries(LEGENDARIES.flatMap((l) => (l.classes ? [[l.id, l.classes]] : []))) };

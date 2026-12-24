@@ -1,3 +1,4 @@
+import './standIns';
 import type { ClassId } from '../contracts/ids';
 import { MANIFEST } from './manifest';
 import { infoOf } from './mix';

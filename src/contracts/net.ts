@@ -42,6 +42,8 @@ export interface DeviceInfo { id: string; label: string; createdAt: number; last
 export interface RunReceipt { runId: string; endedAt: number; characterId: string; /** Fassung, in der der Lauf verbucht ist */ rev: number; summary: RunSummary }
 
 /** Alle Endpunkte: Methode und Pfad → Eingabe und Antwort. `void` als Antwort bedeutet 204. */
+/** Eine Gruppe in der Bestenliste: Von den Spielern gehen nur die Namen hinaus */
+export interface LadderRow { place: number; names: string[]; height: number; seconds: number; /** Der Fragende war dabei */ own: boolean }
 export interface ApiRoutes {
   'GET status': { in: void; out: ServerInfo };
   'GET account': { in: void; out: AccountInfo };
@@ -60,6 +62,7 @@ export interface ApiRoutes {
   'GET saves': { in: void; out: SaveVersion[] };
   /** `account`: öffentliche Kennung des erwarteten Kontos; ein anderes Fenster kann sich inzwischen anders angemeldet haben */ 'POST saves/restore': { in: { rev: number; base: number; account?: string }; out: { rev: number } };
   'GET runs/unseen': { in: void; out: RunReceipt[] };
+  /** Bestenliste der Kette des Tages, `day` als 2026-12-24 */ 'GET ladder': { in: { day: string }; out: LadderRow[] };
   'POST runs/seen': { in: { runIds: string[] }; out: void };
   /** Übergabe einer allein begonnenen Mission, siehe docs/ZUSAMMENSPIEL.md */ 'POST expedition': { in: Handover; out: HandoverReply };
   /** Kennt der Server diese Übergabe? Dann gilt seine Abrechnung. Aufruf: `expedition?ticket=…&run=…` */ 'GET expedition': { in: { ticket: string; /** `OpenRun.id`: Danach sucht der Server, Tickets überleben keinen Neustart */ run: string }; out: { known: boolean; runId?: string } };

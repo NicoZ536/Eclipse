@@ -1,3 +1,4 @@
+import { toastMs } from './core/format';
 import { baseSteps } from './hud/minimap';
 import { viewH } from '../input/viewport';
 import { followNews } from './panels/news';
@@ -40,6 +41,7 @@ import './styles/buildings.css';
 import './styles/stations.css';
 import './styles/forge.css';
 import './styles/portal.css';
+import './styles/harbor.css';
 import './styles/hero.css';
 import './styles/chapters.css';
 import './styles/talk.css';
@@ -49,7 +51,7 @@ import './social/social.css';
 import './cursor/cursor.css';
 
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, result: resultScreen };
-/** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
+/** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', board: 'ui_open_archive', harbor: 'ui_open_archive', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
 /** … und schließt sich so */ const SHUTS: Partial<Record<PanelName, UiSound>> = { map: 'ui_map_close', inventory: 'ui_bag_close' };
 /** So lange nimmt eine frisch geöffnete Rückfrage keine Antwort an: Der Tastendruck, der sie öffnete, darf sie nicht beantworten. */ const ASK_GUARD_MS = 250;
 warmFonts();
@@ -214,8 +216,8 @@ class UiShell implements Ui {
     const shown = [...this.toastBox.children] as HTMLElement[]; if (shown.some((e) => e.dataset.t === text && !e.classList.contains('out')) || this.epics.includes(text)) return;
     if (tone === 'epic' && shown.some((e) => e.classList.contains('epic'))) { this.epics.push(text); return; }
     const el = h('div.toast', { class: tone, 'data-t': text }, text); this.toastBox.append(el); if (tone === 'epic' && text.startsWith('Ziel erreicht')) this.audio.ui('ui_goal'); while (this.toastBox.children.length > 3) this.toastBox.firstElementChild!.remove(); this.tally();
-    setTimeout(() => el.classList.add('out'), tone === 'epic' ? 2600 : 2400);
-    setTimeout(() => { el.remove(); this.tally(); const next = tone === 'epic' ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, tone === 'epic' ? 2850 : 2800);
+    const stay = toastMs(text); setTimeout(() => el.classList.add('out'), stay);
+    setTimeout(() => { el.remove(); this.tally(); const next = tone === 'epic' ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, stay + 300);
   }
   private epics: string[] = [];
   /** Titel und Hinweise weichen Meldungen; das Stylesheet liest ihre Zahl an der Wurzel ab. */

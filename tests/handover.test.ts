@@ -11,6 +11,7 @@ import { allEvents, eventDef } from '../src/sim/world/events/registry';
 import { generateLevel } from '../src/sim/world/generator';
 import { startRunes, tickRunes, tickSeal } from '../src/sim/world/puzzles';
 import { giveHandover, lootCaps, readHandover, takeHandover, type HandoverWorld } from '../src/sim/world/handover';
+import { FAST, addCold, bowls, stageOf } from '../src/sim/world/cold';
 import { quiet } from '../src/sim/world/quiet';
 import { hero } from './ai.bot';
 import { playRun } from './world.bot';
@@ -18,10 +19,10 @@ import { setupFor, spec, world } from './helpers';
 
 const wrap = (g: HandoverWorld): Handover => JSON.parse(JSON.stringify({ v: 1, ticket: 't', characterId: 'c', rev: 1, openRun: 'r', ...g })) as Handover;
 const deps = { repair: repairItem, known: new Set<string>() };
-/** Was für den weiteren Lauf zählt, ohne laufende Nummern neuer Dinge */
+/** Was für den weiteren Lauf zählt, ohne laufende Nummern neuer Dinge. Swantje und Onno setzt die Regie im ersten Schritt selbst (world/sea/harbor). */
 const digest = (w: World, a: Actor) => ({
   gates: w.state.gates.map((g) => g.closed), keys: w.mem.keysLeft, secrets: w.state.run.secrets, cleared: [...w.state.run.cleared].sort((x, y) => x - y), discovered: [...w.state.run.discovered].sort((x, y) => x - y), time: w.state.run.time,
-  things: w.state.interactables.map((i) => [i.kind, i.state === 1 ? 'läuft' : i.state, i.state === 2 ? '' : i.prompt, i.state === 2 ? 0 : i.hold, i.data.sealed ?? null, i.data.tier ?? null]), boons: w.state.run.boons[a.id], potions: a.potions, hp: Math.round((a.hp / a.stats.maxHp) * 100), max: a.stats.maxHp, power: Math.round(a.stats.power * 100), pity: w.mem.pity?.[a.id], lastKind: w.mem.lastKind,
+  things: w.state.interactables.filter((i) => i.kind !== 'npc' /* Inselbewohner kommen von selbst wieder */).map((i) => [i.kind, i.state === 1 ? 'läuft' : i.state, i.state === 2 ? '' : i.prompt, i.state === 2 ? 0 : i.hold, i.data.sealed ?? null, i.data.tier ?? null]), boons: w.state.run.boons[a.id], potions: a.potions, hp: Math.round((a.hp / a.stats.maxHp) * 100), max: a.stats.maxHp, power: Math.round(a.stats.power * 100), pity: w.mem.pity?.[a.id], lastKind: w.mem.lastKind,
 });
 /** Übergibt und baut drüben neu auf. */
 function swap(w: World, a: Actor) {
@@ -30,8 +31,8 @@ function swap(w: World, a: Actor) {
 
 describe('Übergabe im echten Lauf', () => {
   for (const [k, region] of EXPEDITION_REGIONS.entries()) it(`${region}: dreimal übergeben, zu Ende gespielt, nichts doppelt`, { timeout: 240_000 }, () => {
-    const at = [1, 3, 6]; let moves = 0, opened = 0, late = 0; const rate: Record<string, number> = {}, most = (id: string, v: number) => { rate[id] = Math.max(rate[id] ?? 0, +v.toFixed(2)); };
-    const r = playRun({ region, seed: 11 + k, boost: 2.2, maxMin: 30, full: true, watch: (w, _me, ev) => { opened += ev.filter((e) => e.type === 'fx' && e.fx === 'chest_open').length; const c = w.state.run.cleared.length, caps = lootCaps(w, w.state.run.time, c); for (const p of w.players) { const l = w.lootOf(p.id); most('xp', l.xp / caps.xp); most('gold', (l.resources.gold ?? 0) / caps.gold); most('items', l.items.length / caps.items); most('kills', l.kills / caps.kills); most('boons', (w.state.run.boons[p.id] ?? []).reduce((s, b) => s + b.rank, 0) / caps.boons); for (const [id, v] of Object.entries(l.resources)) if (id !== 'gold') most('other', v / caps.other); } }, move: (w, me) => {
+    const at = region === 'skychain' ? [1, 3, 4] /* am fünften Glied liegt der Rastplatz, dort kehrt der Bot heim */ : region === 'mistsea' ? [1, 2, 3] : [1, 3, 6]; let moves = 0, opened = 0, late = 0; const rate: Record<string, number> = {}, most = (id: string, v: number) => { rate[id] = Math.max(rate[id] ?? 0, +v.toFixed(2)); };
+    const r = playRun({ region, seed: 11 + k, boost: 2.2, maxMin: 30, full: region !== 'mistsea' /* der Rundgang des Bots kennt keine Inseln */, watch: (w, _me, ev) => { opened += ev.filter((e) => e.type === 'fx' && e.fx === 'chest_open').length; const c = w.state.run.cleared.length, caps = lootCaps(w, w.state.run.time, c); for (const p of w.players) { const l = w.lootOf(p.id); most('xp', l.xp / caps.xp); most('gold', (l.resources.gold ?? 0) / caps.gold); most('items', l.items.length / caps.items); most('kills', l.kills / caps.kills); most('boons', (w.state.run.boons[p.id] ?? []).reduce((s, b) => s + b.rank, 0) / caps.boons); for (const [id, v] of Object.entries(l.resources)) if (id !== 'gold') most('other', v / caps.other); } }, move: (w, me) => {
       if (moves >= at.length || w.state.run.cleared.length < at[moves]! || !quiet(w) || (late = (late + 1) % 90)) return null;
       moves++; const { n, b, h } = swap(w, me), was = { ...digest(w, me), cleared: [...h.run.cleared].sort((x, y) => x - y) }, now = digest(n, b), extra = w.state.pickups.length; expect(h.run.cleared).toEqual(expect.arrayContaining(w.state.run.cleared)); expect({ ...now, potions: 0 }).toEqual({ ...was, potions: 0 }); expect(n.lootOf(b.id).xp).toBe(w.lootOf(me.id).xp); expect(n.lootOf(b.id).items.length).toBeGreaterThanOrEqual(w.lootOf(me.id).items.length); if (!extra) expect(n.lootOf(b.id).resources).toEqual(w.lootOf(me.id).resources);
       if (moves < at.length) { n.addCompanion(b.id, 'c_healer', b.level); return { w: n, heroes: [b] }; }
@@ -39,7 +40,7 @@ describe('Übergabe im echten Lauf', () => {
     } });
     console.log(region, r.phase, r.minutes, 'moves', moves, 'xp', r.xp, 'items', r.items, JSON.stringify(rate), r.stuck);
     expect(moves).toBe(3); expect(r.phase).toBe('victory'); const w = r.w, chests = w.state.interactables.filter((i) => i.kind === 'chest'); expect(opened).toBeLessThanOrEqual(chests.filter((c) => c.state === 2).length + 2);
-    expect(new Set(w.state.run.cleared).size).toBe(w.state.run.cleared.length); expect(w.mem.keysLeft).toBe(0); expect(r.fights.filter((f) => f.kind === 'elite').length).toBe(w.map.rooms.filter((x) => x.type === 'elite').length); for (const p of w.players) { const u = w.lootOf(p.id).items.map((i) => i.uid); expect(new Set(u).size).toBe(u.length); } expect(Math.max(...Object.values(rate))).toBeLessThan(0.75);
+    expect(new Set(w.state.run.cleared).size).toBe(w.state.run.cleared.length); expect(w.mem.keysLeft).toBe(0); if (!w.state.run.climb && !w.state.run.sea) expect(r.fights.filter((f) => f.kind === 'elite').length).toBe(w.map.rooms.filter((x) => x.type === 'elite').length); for (const p of w.players) { const u = w.lootOf(p.id).items.map((i) => i.uid); expect(new Set(u).size).toBe(u.length); } expect(Math.max(...Object.values(rate))).toBeLessThan(0.75);
   });
 });
 
@@ -54,6 +55,19 @@ describe('Ereignisse und Rätsel', () => {
     // Die erste Mission spielt jeder allein, sie zieht nie um (tests/prolog.app.test.ts); ihre Dinge kommen in keiner anderen Karte vor.
     expect(bare.filter(alone)).toEqual(['prolog_cache', 'prolog_chest', 'prolog_fire', 'prolog_lever', 'prolog_shrine', 'prolog_well']); for (const region of EXPEDITION_REGIONS) for (let seed = 1; seed < 6; seed++) expect(new World(spec(region, seed)).state.interactables.some((i) => alone(String(i.data.event ?? '')))).toBe(false);
   });
+  it('vereiste Tür: dieselbe Karte, befreit bleibt befreit; drinnen und beim Auftauen zieht niemand um', () => {
+    const sp = { ...spec('woods', 5), door: { id: 'mill' as const } }, w = new World(sp, generateLevel(sp)), a = w.addPlayer(setupFor('guardian', { story: ['boss_frost_nurse'] })), door = w.state.interactables.find((i) => i.kind === 'ice_door' && !i.data.exit)!; for (const r of w.map.rooms) w.mem.spawned[r.id] = true; w.state.run.discovered = w.map.rooms.map((r) => r.id); a.x = a.px = door.x + Math.sin(door.rot) * 1.5; a.z = a.pz = door.z + Math.cos(door.rot) * 1.5;
+    expect(quiet(w)).toBe(true); expect(readHandover(wrap(giveHandover(w, a.id)))!.spec.door).toEqual({ id: 'mill' }); w.mem.thaw = { t: 1, i: door.id }; expect(quiet(w)).toBe(false); w.mem.thaw = undefined; w.mem.door = { id: 'mill' }; expect(quiet(w)).toBe(false); w.mem.door = null;
+    door.state = 2; door.prompt = ''; w.state.run.doors = ['mill']; w.state.run.doorsClean = 1; w.state.run.tricked = 3; const { n } = swap(w, a), there = n.state.interactables.find((i) => i.kind === 'ice_door' && !i.data.exit)!; expect([there.state, there.prompt]).toEqual([2, '']); expect(n.state.run).toMatchObject({ doors: ['mill'], doorsClean: 1, tricked: 3 });
+    const bad = wrap(giveHandover(w, a.id)); (bad.spec as { door: unknown }).door = { id: 'kiln' }; expect(readHandover(bad)!.spec.door, 'Tür eines anderen Gebiets').toBeUndefined();
+  });
+  it('Frostkrone: Feuer brennen weiter, Kälte, Feuerzähler und der Friede mit dem Rudel gehen mit', () => {
+    const { w, a, i } = withEvent('frost_hound'), lit = bowls(w).slice(0, 2); expect(lit).toHaveLength(2); for (const b of lit) InteractableHandlers.get('firebowl').use!(w, b, a); a.potions = 2; ask(w, a, i); choose(w, a, i, 'feed'); addCold(w, a, 47); a.mem.coldRate = FAST; w.state.run.frozen = true;
+    const { n, b } = swap(w, a); expect(bowls(n).map((o) => [o.state, o.prompt])).toEqual(bowls(w).map((o) => [o.state, o.prompt])); expect(stageOf(b)).toBe(stageOf(a)); expect(b.mem.coldRate).toBe(FAST); expect(n.state.run.fires).toBe(2); expect(n.state.run.frozen).toBe(true); expect(n.mem.houndFriend).toBe(true); expect(same(n, i).state).toBe(2);
+    // Erfundenes zählt nicht: kein Friede ohne den Leithund, keine tausend Feuer
+    const h = readHandover(wrap(giveHandover(w, a.id)))! as any; h.world.mem.stages.cold = { cold: 1e9, warm: -4, fires: 1e6, hounds: true }; h.world.things = h.world.things.filter((t: any) => w.state.interactables[t.n]?.data.event !== 'frost_hound'); const f = new World({ ...w.state.spec }, w.map), c = f.addPlayer(structuredClone(a.setup!)); takeHandover(f, c, h, deps); expect(f.mem.houndFriend).toBeFalsy(); expect(f.state.run.fires).toBeLessThan(200); expect(stageOf(c)).toBe(5);
+  });
+  it('Im Eis: Das Feuer taut den Mann drüben weiter auf', () => { const { w, a, i } = withEvent('frost_prisoner'); ask(w, a, i); choose(w, a, i, 'thaw'); for (let k = 0; k < 300; k++) { eventDef('frost_prisoner')!.tick!(w, i, 1 / 60); } const heat = own(w, i, a, 0)!.heat; expect(heat).toBeCloseTo(5, 1); const { n } = swap(w, a), j = same(n, i); expect(j.state).toBe(1); expect(j.prompt).toBe(''); expect(own(n, j, a, 0)!.heat).toBeCloseTo(heat); eventDef('frost_prisoner')!.tick!(n, j, 1); expect(own(n, j, a, 0)!.heat).toBeGreaterThan(heat); });
   it('Schwurstein: Schwur, Zählstand und Frist gehen mit; der Lohn kommt genau einmal', () => {
     const { w, a, i } = withEvent('oathstone'); w.state.run.cleared = w.state.run.cleared.slice(0, 1); ask(w, a, i); choose(w, a, i, 'haste'); expect(own(w, i, a)).toMatchObject({ oath: 'haste' }); const { n, b } = swap(w, a), j = same(n, i); expect(own(n, j, b)).toEqual(own(w, i, a)); expect(j.state).toBe(0);
     ask(n, b, j); expect(n.drain().some((e) => e.type === 'dialog')).toBe(false); n.state.time = own(n, j, b).until + 1; eventDef('oathstone')!.tick!(n, j, 0.1); expect(b.mem.runFx).toEqual([{ id: 'w_brittle', value: 0.08 }]); expect(j.state).toBe(2);

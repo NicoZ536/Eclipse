@@ -28,6 +28,8 @@ export function controlPlayers(w: World, _dt: number) {
     if (a.kind !== 'player') continue;
     const raw = w.inputs.get(a.id), inp = raw && takeInput(raw, a), i = a.intent; if (inp && inp !== raw) w.inputs.set(a.id, inp); i.cast = null; i.dodge = false;
     if (!inp || a.dead || a.downed) { i.mx = i.mz = 0; i.guard = i.sprint = false; a.mem.prev = inp?.buttons ?? 0; a.mem.buf = null; continue; }
+    // An Bord wird gerudert: Die Bewegung gehört dem Boot, Angriffe und Rollen ruhen (world/sea)
+    if (w.has(a, 'aboard')) { a.mem.row = { x: inp.mx, z: inp.mz }; i.mx = i.mz = 0; i.guard = i.sprint = false; a.mem.prev = inp.buttons; a.mem.buf = null; if (inp.buttons & BTN.potion & ~(a.mem.sip ?? 0)) drinkPotion(w, a); a.mem.sip = inp.buttons; continue; }
     const b = inp.buttons, down = b & ~(a.mem.prev ?? 0); a.mem.prev = b;
     const l = hypot(inp.mx, inp.mz), n = l > 1 ? 1 / l : 1;
     i.mx = inp.mx * n; i.mz = inp.mz * n; i.speed = 1; i.face = null; i.aimX = inp.aimX; i.aimZ = inp.aimZ; i.targetId = inp.targetId;
@@ -47,6 +49,7 @@ export function controlPlayers(w: World, _dt: number) {
 }
 
 function drinkPotion(w: World, a: Actor) {
+  if (w.mem.noPotions) { w.toast(a.id, 'In diesem Auftrag trinkt ihr keine Tränke.', 'info'); return; } /* siehe world/hunts/jobs */
   if (a.potions <= 0 || a.hp >= a.stats.maxHp || a.cooldowns.potion) { w.emit({ type: 'denied', playerId: a.id, reason: a.cooldowns.potion ? 'cooldown' : 'none' }); return; }
   a.potions--; a.cooldowns.potion = POTION_COOLDOWN; w.heal(a, a, a.stats.maxHp * 0.4 * (1 + fv(a, 'potion_power') / 100)); w.emit({ type: 'fx', fx: 'potion', x: a.x, z: a.z, r: 1, element: 'spirit' });
 }

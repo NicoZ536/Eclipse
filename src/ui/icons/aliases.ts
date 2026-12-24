@@ -1,7 +1,7 @@
 /** Zuordnung fremder Inhalts-IDs zu vorhandenen Zeichnungen. */
 export const ALIASES: Record<string, string> = {
   ring1: 'ring', ring2: 'ring', inventory: 'bag', npc: 'silence', building: 'door', chest_loot: 'chestbox', merchant: 'market', lost_soul: 'spirit', blood_altar: 'bleed',
-  shrine: 'sanctuary', cursed_shrine: 'curse', sealed_gate: 'lock', rune_plate: 'runefocus', lore: 'scroll', resource: 'shards', exit_portal: 'portal', secret_wall: 'eye', breakable: 'salvage',
+  shrine: 'sanctuary', cursed_shrine: 'curse', sealed_gate: 'lock', rune_plate: 'runefocus', lore: 'scroll', resource: 'shards', exit_portal: 'portal', secret_wall: 'eye', breakable: 'salvage', boat: 'oar', landing: 'anchor', harbor: 'anchor', signal_fire: 'campfire',
   strength: 'hammer', dexterity: 'dodge', intelligence: 'arcanist', vitality: 'heart', c_guardian: 'guardian', c_arcanist: 'arcanist', c_hunter: 'bow', c_healer: 'soulcaller',
   boss: 'crown', level: 'hammerup', time: 'clock', revive: 'life_return', legendary: 'star', mythic: 'eclipse', set: 'chest', armor: 'chest', secret: 'eye', forge: 'smithy',
 };
@@ -21,4 +21,5 @@ export const KEYWORDS: [string, string][] = [
   ['clone', 'duo'], ['partner', 'duo'], ['duo', 'duo'], ['twin', 'duo'], ['mirror', 'duo'], ['synergy', 'arcane_missiles'], ['smoke', 'sp_smoke'], ['mist', 'miststep'], ['stealth', 'invisible'], ['invis', 'invisible'], ['vanish', 'invisible'], ['cloak', 'invisible'], ['step', 'miststep'], ['dodge', 'dodge'], ['evade', 'dodge'], ['dash', 'dodge'], ['blink', 'haste'], ['speed', 'haste'], ['haste', 'haste'], ['swift', 'haste'], ['quick', 'haste'], ['move', 'boots'],
   ['rift', 'void_rift'], ['void', 'void_rift'], ['gravity', 'void_rift'], ['pull', 'void_rift'], ['eclipse', 'eclipse'], ['nova', 'eclipse_nova'], ['shadow', 'shadow'], ['dark', 'shadow'], ['night', 'shadow'], ['curse', 'curse'], ['hex', 'curse'], ['silence', 'silence'], ['bell', 'sp_soulbell'],
   ['missile', 'arcane_missiles'], ['orb', 'voidcore'], ['beam', 'arcane'], ['arcan', 'arcane'], ['rune', 'runefocus'], ['mana', 'essence'], ['energy', 'essence'], ['focus', 'runefocus'], ['crystal', 'crystal'], ['cooldown', 'clock'], ['time', 'clock'], ['ult', 'eclipse'], ['power', 'empower'], ['damage', 'empower'], ['strength', 'hammer'], ['stamina', 'dodge'], ['potion', 'potion'], ['gold', 'gold'], ['loot', 'chestbox'], ['luck', 'dice'], ['poise', 'stun'], ['stagger', 'stun'], ['stun', 'stun'], ['root', 'root'], ['nature', 'root'], ['strike', 'physical'], ['slash', 'physical'], ['sword', 'sword'], ['king', 'crown'], ['master', 'crown'],
+  ['lantern', 'sp_lantern'], ['warm', 'warm'], ['hearth', 'warm'], ['cold', 'cold'],
 ];

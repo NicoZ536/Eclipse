@@ -31,7 +31,7 @@ export const MIDBOSS_TALES: Record<MidbossId, MidbossTale> = {
     after: { who: 'ysolde', tone: 'sad', text: 'Ich schreibe in mein Buch, dass alle vierhundert Menschen dank ihr entkommen sind. Schade, dass sie es nie erfahren hat.' },
   },
   high_priest: {
-    tale: 'Er leitete das Heiligtum und hielt das Orakel für eine Schwindlerin. Als es warnte, dass Karhaz’ Soldaten in der Nacht den Damm öffnen, gingen alle anderen fort. Er blieb mit der Tempelwache sitzen, lachte und ertrank. Seitdem lässt er aus Scham niemanden mehr zum Orakel.',
+    tale: 'Er leitete das Heiligtum und hielt das Orakel für eine Schwindlerin. Als sie warnte, dass Karhaz’ Soldaten in der Nacht den Damm öffnen, gingen alle anderen fort. Er blieb mit der Tempelwache sitzen, lachte und ertrank. Seitdem lässt er aus Scham niemanden mehr zum Orakel.',
     tips: ['Lock ihn von seinen Taufbecken weg. Sie brechen weiter auf, als sie breit sind.', 'Zwischen den Flutringen ist Platz. Nach der Wendung kommen sie auch zurück.', 'Wasser leitet: Blitze tun ihm besonders weh.'], image: image('high_priest'),
     before: { who: 'maera', tone: 'think', text: 'Im Heiligtum steht der alte Oberpriester mit seiner Tempelwache im Weg. Er schämt sich, weil er das Orakel ausgelacht hat. Helft ihm, damit seine Seele zu mir findet.' },
     after: { who: 'maera', tone: 'happy', text: 'Seine Seele ist gerade angekommen. Er hat sich dreimal entschuldigt und schläft jetzt endlich.' },

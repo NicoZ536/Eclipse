@@ -1,11 +1,12 @@
 import type { MapSpec } from '../../src/contracts/sim';
 import type { RunReceipt, RunResult } from '../../src/contracts/net';
+import { morningBrief } from '../../src/net/morning';
 import { Fault } from '../fault';
 import type { RunShare } from '../ports';
 import type { Helper } from '../worker/jobs';
 import type { RoomBackend, RunStart } from './backend';
 
-const share = (r: RunResult): RunShare => ({ run: { time: r.run.time, cleared: r.run.cleared, secrets: r.run.secrets, bossDown: r.run.bossDown, ...(r.run.quest ? { quest: r.run.quest } : {}) }, loot: r.loot, story: r.story, party: r.party, outcome: r.phase === 'lost' ? 'disconnected' : r.phase });
+const share = (r: RunResult): RunShare => ({ run: { time: r.run.time, cleared: r.run.cleared, secrets: r.run.secrets, bossDown: r.run.bossDown, ...(r.run.fires ? { fires: r.run.fires } : {}), ...(r.run.doors ? { doors: r.run.doors, doorsClean: r.run.doorsClean, tricked: r.run.tricked } : {}), ...(r.run.frozen ? { frozen: true } : {}), ...(r.run.quest ? { quest: r.run.quest } : {}), ...(r.run.tracks ? { tracks: r.run.tracks } : {}), ...(r.run.hunted ? { hunted: true } : {}), ...(r.run.cranks ? { cranks: r.run.cranks } : {}), ...(r.run.scorched ? { scorched: true } : {}), ...(r.run.climb ? { climb: r.run.climb } : {}), ...(r.run.sea ? { sea: r.run.sea } : {}), ...morningBrief(r.run) }, loot: r.loot, story: r.story, party: r.party, outcome: r.phase === 'lost' ? 'disconnected' : r.phase });
 const start = (r: RunStart) => ({ id: r.runId, region: r.region, difficulty: r.difficulty, seed: r.seed, players: r.players.map((p) => ({ accountId: Number(p.accountId), characterId: p.characterId })) });
 const missing = (e: unknown) => e instanceof Fault && e.code === 'not_found';
 

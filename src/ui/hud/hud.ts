@@ -1,10 +1,11 @@
 /** Spielanzeige: setzt die Teile zusammen, füllt einmal je Bild das gemeinsame Bild-Objekt und verteilt Ereignisse. */
 import type { Actor, SimEvent } from '../../contracts/sim';
 import type { Ui, View } from '../core/ctx';
+import { posing } from '../../input/targeting';
 import { h, setClass, setFlag, setStyle, setText } from '../core/dom';
 import { awayMates, memberFor, readParty } from '../core/party';
 import { BossBar } from './boss';
-import { MenuButtons, Objective } from './corner';
+import { BoardLines, MenuButtons, Objective } from './corner';
 import { Dial } from './dial';
 import { Feed } from './feed';
 import { bodyBox, type HudFrame, type HudPart, type Kit } from './frame';
@@ -21,6 +22,7 @@ import { Plates } from './plates';
 import { Beacons, NewsMarks, Reticle, SealArrows } from './pointers';
 import { AimArea, DownMarks, Prompt } from './prompt';
 import { PartyRows, inRows } from './partyrows';
+import { SeaStrip } from './sea';
 import { SealMarks } from './seals';
 import { Sketch } from './sketch';
 import { Projector } from './project';
@@ -34,14 +36,14 @@ const NO_KIT: Kit = { abilities: [], ultimate: '', special: null }, SLOW = 0.1, 
 
 export function createHud(ui: Ui): View {
   const { app } = ui, session = app.session!, xp = new XpTally(app, session.localId);
-  const dial = new Dial(ui, xp), vitals = new Vitals(ui, xp), partner = new PartnerPanel(ui), rows = new PartyRows(ui), minimap = new Minimap(ui), menu = new MenuButtons(ui), objective = new Objective(ui);
+  const dial = new Dial(ui, xp), vitals = new Vitals(ui, xp), partner = new PartnerPanel(ui), rows = new PartyRows(ui), minimap = new Minimap(ui), menu = new MenuButtons(ui), objective = new Objective(ui), board = new BoardLines(), sea = new SeaStrip();
   const boss = new BossBar(ui), titles = new Titles(ui), link = new LinkBar(ui), ping = new PingMark(ui), watch = new Watch(ui), feed = new Feed(ui, ui.phone ? 3 : 6), levelUp = new LevelUp(ui, xp), barks = new Barks(ui), hints = new Hints(ui, () => ui.phone && barks.speaking), fps = h('div.fps.tnum');
   const intro = new BossIntro(), fate = new Fate(ui), space = new Space(), plates = new Plates(ui), seats = new Seats(), near = new NearButton(ui), said = new ChatLog(ui), talk = new TalkKey(ui);
   // Reihenfolge = Vorrang beim Platz: Aktion, Siegelpfeile, Rufe, Namen, Zahlen. Die Ebenen regelt das Stylesheet.
   const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, new SpeechBubbles(ui, seats), plates, new VisitorNames(ui, seats), new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui), new NewsMarks()];
-  const still: HudPart[] = [partner, rows, minimap, menu, objective, boss, link, ping, watch, titles, feed, intro, fate, levelUp, hints, near, said, talk], parts: HudPart[] = [...world, ...still];
+  const still: HudPart[] = [partner, rows, minimap, menu, objective, board, sea, boss, link, ping, watch, titles, feed, intro, fate, levelUp, hints, near, said, talk], parts: HudPart[] = [...world, ...still];
   /** Schwarzblende der ersten Mission */ const night = h('div.nightfall');
-  const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), h('div.hud-tc', boss.el, objective.el, link.el), dial.el, hints.el, titles.el, levelUp.el, watch.el, said.el, near.el, talk.el, night, fps);
+  const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), h('div.hud-tc', boss.el, objective.el, board.el, sea.el, link.el), dial.el, hints.el, titles.el, levelUp.el, watch.el, said.el, near.el, talk.el, night, fps);
 
   const f = { s: session, me: null as unknown as Actor, eye: null as unknown as Actor, kit: NO_KIT, party: [], away: [], mends: new ReviveTrack(), boss: null, veiled: false, light: '', dt: 0, now: 0, byId: new Map(), seals: [], space, cam: new Projector(), touch: false, calm: true, busy: false, stage: true } as HudFrame;
   let slowT = SLOW, spaceT = 0, owed = STEADY, fresh = false, greeted = false, settled = false;
@@ -53,7 +55,7 @@ export function createHud(ui: Ui): View {
     const crew = app.social.party; readParty(st.actors, me.id, crew, f.party); f.away = awayMates(crew, f.party); f.eye = watch.eye(st.actors, me);
     for (const a of st.actors) if ((a.boss || a.id === st.run.bossId) && a.team === 'foes' && (!f.boss || a.id === st.run.bossId)) f.boss = a;
     if (!f.boss) for (const a of st.actors) if (a.midboss && a.team === 'foes' && (!f.boss || f.boss.dead)) f.boss = a; // Zwischengegner nur, solange kein Boss da ist
-    f.veiled = !!f.boss && unseen(f.boss); return true;
+    f.veiled = !!f.boss && unseen(f.boss); f.posed = posing(st.actors); return true;
   };
   const look = (x: number, y: number, z: number) => ui.render.worldToScreen(x, y, z);
   /** Landkarte nebenbei vorzeichnen, damit ihr Fenster sofort aufgeht. Fehlt noch etwas, zeichnet das Fenster den Rest selbst nach. */
@@ -87,10 +89,10 @@ export function createHud(ui: Ui): View {
       f.cam.read(look, f.eye.x, f.eye.z, space.w, space.h); space.begin(); const hero = bodyBox(f, f.eye); space.claim(hero.x, hero.y, hero.w, hero.h); // der Held in der Bildmitte bleibt frei
       for (const p of world) p.frame?.(f); const step = f.dt; if ((owed += step) >= STEADY) { f.dt = owed; owed = 0; active().frame?.(f); for (const p of still) p.frame?.(f); f.dt = step; } sketch.step(step, f.calm); setFlag(document.body, 'caught', !f.touch && !!ui.input.targetId); // Zeiger zeigt, dass der nächste Hieb ein Ziel hat
       const { phase } = session.state.run, over = phase === 'victory' || phase === 'failed', dead = f.me.dead && f.eye !== f.me; if (dead !== el.classList.contains('dead')) space.stale = true;
-      setFlag(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setFlag(el, 'over', over); setFlag(ui.root, 'hud-over', over); setFlag(el, 'cinema', intro.playing); setFlag(el, 'fallen', f.me.downed && !f.me.dead); setFlag(el, 'dead', dead); setFlag(ui.root, 'hud-dead', dead); setFlag(el, 'turning', watch.turning);
+      setFlag(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setFlag(el, 'over', over); setFlag(ui.root, 'hud-over', over); setFlag(el, 'cinema', intro.playing); setFlag(el, 'fallen', f.me.downed && !f.me.dead); setFlag(el, 'dead', dead); setFlag(ui.root, 'hud-dead', dead); setFlag(ui.root, 'aboard', f.me.statuses.some((q) => q.id === 'aboard')); setFlag(el, 'turning', watch.turning);
       // Was sonst `:has()` im Stylesheet herausfinden müsste, bei jeder Änderung irgendwo darunter
       setFlag(el, 'naming', titles.naming); setFlag(el, 'titled', titles.showing); setFlag(el, 'rising', levelUp.playing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root)); setFlag(el, 'meeting', near.el.classList.contains('on'));
     },
-    dispose() { setFlag(document.body, 'caught', false); setFlag(ui.root, 'hud-dead', false); setFlag(ui.root, 'hud-over', false); for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
+    dispose() { setFlag(document.body, 'caught', false); setFlag(ui.root, 'hud-dead', false); setFlag(ui.root, 'aboard', false); setFlag(ui.root, 'hud-over', false); for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
   };
 }

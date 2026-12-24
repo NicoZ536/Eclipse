@@ -11,7 +11,7 @@ export const STAGE_FX: Record<string, Own> = {
   clapper_slam: ['bell_knock'], mill_brake: ['mill_grind', 0, 1.2], hound_whistle: ['hu_whistle'], reload_start: ['hu_crank'], drum_beat: ['hu_kettle', 0, 1.15], drum_wave: ['hu_kettle_low', 0, 1.1], kettle_boom: ['hu_kettle_low', -5],
   mirror_ping: ['li_ping'], mirror_catch: ['li_ping', 0, 0.84], light_lane: ['li_ping', -5, 0.8], tower_turn: ['li_turn'], lens_open: ['li_turn', 2, 0.85], crank_turn: ['li_crank'], mirror_turn: ['li_crank', -1, 1.15],
   home_bell: ['bell_tower', -8, 1.2], chain_rattle: ['ch_rattle'], chain_yank: ['ch_yank'], link_break: ['ch_free'], bolt_loose: ['ch_bolt'], bolt_tight: ['ch_bolt', -4, 0.9], fix_spark: ['ch_anvil_hi'],
-  anvil_strike: ['ch_anvil_lo'], ebb_horn: ['sea_horn_ebb'], flood_horn: ['sea_horn_flood'], bell_ring: ['sea_bell'], bell_swing: ['sea_bell', -8, 1.2], bell_toll: ['sea_bell_low'], gull_cry: ['sea_gull'],
+  anvil_strike: ['ch_anvil_lo'], ebb_horn: ['sea_horn_ebb'], flood_horn: ['sea_horn_flood'], bell_ring: ['sea_bell'], house_bell: ['mo_bell'], bell_swing: ['sea_bell', -8, 1.2], bell_toll: ['sea_bell_low'], gull_cry: ['sea_gull'],
   hull_break: ['sea_hull', 0, 0.9], boat_hit: ['sea_hull', 6], boat_lands: ['sea_hull', -7, 1.15], signal_lit: ['sea_fire'], chime_ring: ['un_chime'], dirt_burst: ['un_dig'], door_slam: ['un_door'],
   cloth_torn: ['mo_tear'], veil_torn: ['mo_tear', 1, 1.1], shutter_open: ['mo_shutter'], shutter_slam: ['mo_shutter', 0, 0.85], keys_thrown: ['hu_keys'],
 };
@@ -43,6 +43,7 @@ const NEEDS: Record<string, string> = {
 export const stageSounds = (id: string): string[] => NEEDS[id]?.split(' ') ?? [];
 /** Alle, die jemandem mitgegeben werden */ export const STAGE_NEEDED = new Set([...Object.values(STAGE_STEP), ...Object.values(NEEDS).flatMap((l) => l.split(' '))]);
 
+/** Eigener Klang zu einem Effekt oder einer Fläche, für die Ladelisten der Etappen */ export const ownName = (k: string): string | undefined => (STAGE_FX[k] ?? STAGE_ZONE[k] ?? STAGE_LAID[k])?.[0];
 /** Setzt die eigenen Klänge in eine Tabelle aus Tupeln [Klang, dB, X, Rate]; X bleibt, wie die Etappe es bestimmt. */
 export function ownFx<T extends [string, number, unknown?, number?]>(table: Record<string, T>, own: Record<string, Own> = STAGE_FX) { for (const [k, [name, db = 0, rate = 1]] of Object.entries(own)) { const t = table[k]; if (t) { t[0] = name; t[1] = db; t[3] = rate; } } }
 export function ownZones(table: Record<string, { name: string; db?: number; rate?: number }>, own: Record<string, Own>) { for (const [k, [name, db = 0, rate = 1]] of Object.entries(own)) if (table[k]) table[k] = { ...table[k], name, db, rate }; }

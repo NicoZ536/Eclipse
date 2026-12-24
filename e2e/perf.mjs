@@ -35,7 +35,7 @@ function probe() {
 }
 /** Spielstand eines langen Spielers: drei Charaktere mit vollem Gepäck */
 function veteran() {
-  const app = window.__app; for (const [n, c] of [['Torvald', 'guardian'], ['Elowen', 'arcanist'], ['Nyxa', 'shade']]) app.createCharacter(n, c); const p = app.profile; p.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
+  const app = window.__app; for (const [n, c] of [['Torvald', 'guardian'], ['Elowen', 'arcanist'], ['Nyxa', 'shade']]) app.createCharacter(n, c); const p = app.profile; p.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown'];
   for (const c of p.characters) { c.level = 16; for (let i = 0; i < 90; i++) c.inventory.push({ id: `${c.id}-${i}`, base: 'g_plate', slot: ['weapon', 'chest', 'ring'][i % 3], name: `Beinernes Erbstück der Dämmerung ${i}`, rarity: 'rare', itemLevel: 14, icon: 'ring', affixes: [{ id: 'crit', stat: 'critChance', value: 0.034 }, { id: 'hp', stat: 'maxHp', value: 41 }, { id: 'power', stat: 'power', value: 7.2 }, { id: 'cdr', stat: 'cdr', value: 0.05 }], upgrade: 2, value: 140, locked: false }); }
   p.activeCharacter = p.characters[0].id;
 }
