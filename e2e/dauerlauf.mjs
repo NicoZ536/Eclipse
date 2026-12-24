@@ -33,7 +33,7 @@ async function arm({ tempo, q, horde }) {
     return { ...v, seq: i.seq }; };
   timed(app.input, 'sample', 'bot'); S.n = 0; const frame = app.frame.bind(app); const one = (dt) => { S.n++; S.cur = {}; open = 0; const t = performance.now(), dr = S.draws, up = S.uploads, kb = S.kb; frame(dt); const ms = performance.now() - t - (S.cur.bot ?? 0), f = { t, end: t + performance.now() - t, ms, draws: S.draws - dr, uploads: S.uploads - up, kb: S.kb - kb, parts: S.cur }; S.frames.push(f); if (ms > 20) S.long.push({ ms: Math.round(ms), at: app.screen + ' ' + (app.session?.state.run.phase ?? '') + ' ' + (app.session?.state.spec.regionId ?? ''), n: S.n, parts: Object.fromEntries(Object.entries(S.cur).filter(([, v]) => v > 3).map(([k, v]) => [k, Math.round(v)])) }); };
   app.frame = (dt) => { for (let i = 0; i < tempo; i++) one(dt); };
-  setInterval(() => { document.querySelector('.dialog-veil .gift, .dialog-veil .talk-row:not(.off), .dialog-veil button:not([disabled])')?.click(); }, 400);
+  setInterval(() => { document.querySelector('.dialog-veil .gift, .dialog-veil .talk-row:not(.off), .dialog-veil button:not([disabled]):not([aria-disabled="true"])')?.click(); }, 400);
   const canvas = app.render.gl.domElement; canvas.style.visibility = 'hidden'; S.raf = 0; const count = () => { S.raf++; requestAnimationFrame(count); }; count();
 }
 /** Alles, was an der App hängt und wachsen kann: Länge jeder Liste, Map und Menge nach ihrem Weg */
