@@ -14,14 +14,15 @@ import { openView, placeMark } from '../quests/map';
 import { QuestKinds } from '../quests/registry';
 import { landmass } from './regions/shared';
 import { BLESSINGS } from './populate';
-import { settle, sink, unstick } from './validate';
+import { makeRoom } from './room';
+import { makeWay, settle, sink, unstick } from './validate';
 
 const SEED = 0x51a7;
 export function generateProlog(spec: MapSpec): LevelMap {
   const c = new MapCanvas(SIZE, SIZE, new Rng(SEED), SOLID.forest, G.grass), rooms = PLACES.map((p, id): MapRoom => ({ id, type: p.type, ...at(p.u, p.v), r: p.r, name: p.name, links: LINKS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])), depth: id / PLACES.length, tags: [p.id] }));
   c.stages = rooms;
   land(c); things(c); dress(c); nature(c); settle(c); sink(c);
-  const spawn = at(START.u, START.v); seal(c, spawn); bars(c); unstick(c, spawn); c.tone('#ffb35c', '#44e6cf');
+  const spawn = at(START.u, START.v); seal(c, spawn); bars(c); makeRoom(c, c); makeWay(c, unstick(c, spawn)); c.tone('#ffb35c', '#44e6cf');
   return { regionId: 'woods', scene: 'prolog', seed: spec.seed, w: SIZE, h: SIZE, solid: c.solid, fill: c.fill, ground: c.ground, rooms, props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates, spawn: { ...spawn, facing: BACK }, arena: null };
 }
 
@@ -40,7 +41,7 @@ export function generateRoad(spec: MapSpec, site: Site): LevelMap {
   marks.forEach((r, n) => { const p = beside(c, r); placeMark(quest, new Stage(c, c.rng, p.x, p.z, Math.atan2(r.x - p.x, r.z - p.z), r.id), n); });
   dress(c); nature(c); openView(c); settle(c); sink(c);
   const s = rooms[start]!, next = rooms[s.links[0]!]!; seal(c, s); c.tone('#ffb35c', '#44e6cf');
-  for (const id of locks) { rooms[id]!.tags.push('lock'); for (const b of ROOM_BARS[PLACES[id]!.id] ?? []) c.gates.push({ ...bar(c, { ...BARS.find((o) => o.id === b)!, closed: false, look: 'thorns' }), roomId: id }); } unstick(c, s);
+  for (const id of locks) { rooms[id]!.tags.push('lock'); for (const b of ROOM_BARS[PLACES[id]!.id] ?? []) c.gates.push({ ...bar(c, { ...BARS.find((o) => o.id === b)!, closed: false, look: 'thorns' }), roomId: id }); } makeRoom(c, c); makeWay(c, unstick(c, s));
   return { regionId: 'woods', seed: spec.seed, w: SIZE, h: SIZE, solid: c.solid, fill: c.fill, ground: c.ground, rooms, props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates, spawn: { x: s.x, z: s.z, facing: Math.atan2(next.x - s.x, next.z - s.z) }, arena: null };
 }
 /** Sperren, die einen Ort an beiden Enden schließen */
