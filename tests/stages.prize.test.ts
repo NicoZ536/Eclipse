@@ -21,11 +21,11 @@ const from = (i: ItemInstance) => (i.setId ? SETS.find((s) => s.id === i.setId)?
 describe('Erster Sieg', () => {
   it.each(BOSSED)('%s: ein Einzelstück oder Set-Teil, das es nur dort gibt, für jede Klasse, und Erfahrung dazu; beim zweiten Mal nicht mehr', (region) => {
     const boss = Regions.get(region).boss!; for (const cls of CLASS_IDS) {
-      const { p, c } = hero({ level: 29, cls }), go = () => A.applyRunResult(p, c, runState({ region, difficulty: 'wanderer', cleared: 9, time: 900 }), loot(), true), a = go(), it = a.itemsKept.filter((i) => i.rarity === 'legendary');
+      const { p, c } = hero({ level: 29, cls }); p.story.unlockedRegions.push(region); const go = () => A.applyRunResult(p, c, runState({ region, difficulty: 'wanderer', cleared: 9, time: 900 }), loot(), true), a = go(), it = a.itemsKept.filter((i) => i.rarity === 'legendary');
       expect(it).toHaveLength(1); expect([region, boss]).toContain(from(it[0]!)); expect(it[0]!.itemLevel).toBeLessThanOrEqual(Math.max(29, Regions.get(region).level) + 1); expect(a.xpGained).toBe(Math.round(xpForLevel(29) * STAGE_FIRST_XP)); const b = go(); expect(b.itemsKept).toEqual([]); expect(b.xpGained).toBe(0);
     }
   });
-  it('die Bosse der Kapitel geben auf freier Expedition dasselbe wie bisher', () => { const { p, c } = hero({ level: 21 }), a = A.applyRunResult(p, c, runState({ region: 'citadel', difficulty: 'wanderer', cleared: 9, time: 900 }), loot(), true); expect(a.itemsKept.map((i) => i.rarity)).toEqual(['epic']); expect(a.xpGained).toBe(0); });
+  it('die Bosse der Kapitel geben auf freier Expedition dasselbe wie bisher', () => { const { p, c } = hero({ level: 21 }); p.story.unlockedRegions.push('citadel'); const a = A.applyRunResult(p, c, runState({ region: 'citadel', difficulty: 'wanderer', cleared: 9, time: 900 }), loot(), true); expect(a.itemsKept.map((i) => i.rarity)).toEqual(['epic']); expect(a.xpGained).toBe(0); });
   it('die Kette zählt mit dem ersten Sieg über beide Schmiede, genau einmal und auch nach einer Niederlage', () => {
     const { p, c } = hero({ level: 29 }), climb = { height: 7, burdens: [], rest: false, smiths: 1 } as never, go = (win: boolean) => A.applyRunResult(p, c, { ...runState({ region: 'skychain', difficulty: 'wanderer', cleared: 7, time: 400 }), climb }, loot(), win);
     p.story.flags[`boss_${SMITH_IDS[0]}`] = 1; expect(go(true).itemsKept).toEqual([]); p.story.flags[`boss_${SMITH_IDS[1]}`] = 1; const a = go(false); expect(a.itemsKept.map((i) => i.rarity)).toEqual(['legendary']); expect(a.xpGained).toBeGreaterThan(0); expect(go(true).itemsKept).toEqual([]);
