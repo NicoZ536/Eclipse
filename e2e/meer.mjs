@@ -25,8 +25,9 @@ const pull = (p, on) => p.evaluate((x) => { window.__act = x ? (i, q) => { const
 /** Aktion halten, bis `done` beim Dienst gilt */
 const hold = async (p, what, done) => { await p.evaluate(() => { window.__act = (i) => { i.buttons |= 512; }; }); try { await soon(what, async () => done(await sea()), 60_000); } finally { await p.evaluate(() => { window.__act = null; }); } };
 const spot = async (kind, find = () => true) => { const l = await A.evaluate((k) => window.__app.session.state.interactables.filter((i) => i.kind === k).map((i) => ({ x: i.x, z: i.z, state: i.state, data: i.data })), kind); return l.find(find); };
+const nameOf = (p) => (p === A ? 'Astra' : 'Boreas');
 /** Alle ans Boot, einer stößt ab */
-const push = async (p) => { const q = await sea(), l = q.landings[q.boat.at]; await act({ do: 'strike' }); await act({ do: 'hop', at: { x: l.x + (l.bx - l.x) * 0.3, z: l.z + (l.bz - l.z) * 0.3 } }); await wait(700); await hold(p, 'Boot legt ab', (x) => x.sail); };
+const push = async (p) => { const q = await sea(), l = q.landings[q.boat.at]; await act({ do: 'strike' }); await act({ do: 'hop', name: nameOf(p), at: { x: l.x + (l.bx - l.x) * 0.3, z: l.z + (l.bz - l.z) * 0.3 } }); await wait(700); await hold(p, 'Boot legt ab', (x) => x.sail); };
 /** Zum nächsten Anleger rudern und an Land gehen; liefert die Insel */
 const land = async (crew, by = crew[0]) => {
   for (const p of crew) await pull(p, true); let isle = null; await soon('Boot erreicht einen Anleger', async () => { const q = await sea(); if (!q.sail) return true; const l = q.landings.find((o) => o.isle !== 'pier' && !q.sea.lit.includes(o.isle) && (q.sea.lit.length >= 2) === (o.isle === 'watch') && Math.hypot(o.bx - q.boat.x, o.bz - q.boat.z) < 3.6); isle = l?.isle ?? null; return !!l; }, 600_000);
@@ -39,7 +40,7 @@ const sail = async (crew) => { for (let n = 0; n < 4; n++) { if (!(await sea()).
 /** Insel gewinnen und das Feuer anzünden */
 const fire = async (isle, by, look) => {
   const f = await spot('signal_fire', (i) => i.data.isle === isle), n = (await sea()).sea.lit.length; await act({ do: 'guard', count: 900 }); await act({ do: 'hop', at: f }); if (look) { await wait(4000); await both(`insel-${isle}`); }
-  await soon(`Feuer ${isle} frei`, async () => { await act({ do: 'strike', share: 0.25 }); await wait(400); return (await spot('signal_fire', (i) => i.data.isle === isle)).state === 1; }, 240_000); await act({ do: 'hop', at: { x: f.x + 1, z: f.z + 1 } }); await wait(600); await hold(by, `Feuer ${isle} brennt`, (q) => q.sea.lit.length > n);
+  await soon(`Feuer ${isle} frei`, async () => { await act({ do: 'strike', share: 0.25 }); await wait(400); return (await spot('signal_fire', (i) => i.data.isle === isle)).state === 1; }, 240_000); await act({ do: 'hop', name: nameOf(by), at: { x: f.x + 1, z: f.z + 1 } }); await wait(600); await hold(by, `Feuer ${isle} brennt`, (q) => q.sea.lit.length > n);
   for (const p of (await sea()).crew.filter((c) => !c.away).map((c) => d.pages.get(c.name))) await until(p, (i) => window.__app.session.state.run.sea.lit.includes(i), isle);
 };
 let code = 0, A, B;

@@ -9,7 +9,7 @@ import { ISLE_IDS, SEA_BOSS_IDS, SOLID } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
 import { generateLevel } from '../src/sim/world/generator';
 import { isleOf } from '../src/sim/world/gen/sea';
-import { EBB, FLOOD, WARN } from '../src/sim/world/sea/tide';
+import { EBB, FLOOD, WARN, updateTide } from '../src/sim/world/sea/tide';
 import { rollDrops } from '../src/sim/loot';
 import { boatOf, float, waterOf } from '../src/sim/world/sea/boat';
 import { courseLength, courseTo } from '../src/sim/world/sea/course';
@@ -100,5 +100,11 @@ describe('Beute am Wasser', () => {
   });
   it('was ein Gegner im Wasser fallen lässt, liegt an Land', () => {
     const w = build(42); tame(w); const l = w.map.sea!.landings[1]!; for (let i = 0; i < 40; i++) rollDrops(w, 'creek_eel', l.bx, l.bz, 'elite'); expect(w.state.pickups.length).toBeGreaterThan(10); for (const p of w.state.pickups) expect(w.map.solid[Math.floor(p.z) * w.map.w + Math.floor(p.x)], `${p.x},${p.z}`).toBe(0);
+  });
+});
+describe('Hinweise zu Ebbe und Flut', () => {
+  it('stören keinen Bosskampf', () => {
+    const said = (boss: number) => { const w = build(42); tame(w); run(w, 0.2); w.drain(); w.state.run.bossId = boss; w.state.run.sea!.turn = w.state.time + 5; updateTide(w, 1 / 60); return w.drain().filter((e) => e.type === 'toast').length; };
+    expect(said(0)).toBe(1); expect(said(999)).toBe(0);
   });
 });

@@ -16,14 +16,15 @@ Arbeitsblatt: `docs/NEBELMEER.md`. Bilder aus den Läufen: `etappe6-quer.jpg`, `
 | Prüfung | Ergebnis |
 |---|---|
 | Typprüfung | ohne Fehler |
-| Ganze Testsuite, Schalter aus | 5331 bestanden, 5 übersprungen, keine Ausfälle |
-| Ganze Testsuite, Schalter an | 5350 bestanden, 6 übersprungen, keine Ausfälle |
+| Ganze Testsuite, Schalter aus | 5647 bestanden, 5 übersprungen, keine Ausfälle |
+| Ganze Testsuite, Schalter an | 5667 bestanden, 6 übersprungen, keine Ausfälle |
 | Kartenbau | 60 Startwerte: jeder Raum erreichbar, Siegelräume dicht (bei zweien gibt es nur eine statt zwei Sandbänke). In den Tests über je 24 bis 32 Startwerte zusätzlich jedes Objekt, jeder Weg mit echter Kollision und jeder Anleger übers Wasser |
 | Bosse zu eins bis vier | `tests/ai.boss.sea.test.ts`, von Bots in jeder Größe besiegt, mit einzelnen Niederlagen |
 | Ganze Läufe zu eins bis vier (Simulation) | rudern, zwei Feuer, Runa, Portal: alle vier gewonnen |
 | Browserlauf quer (852×393, Wächter) | Sieg, keine Seitenfehler, alle Bilder angesehen |
 | Browserlauf hochkant (393×852, Arkanist) | Sieg, keine Seitenfehler, alle Bilder angesehen |
 | Alter Spielstand | lädt unverändert, Bernstein beginnt bei null; Fortschritt übersteht Sichern und Laden |
+| Zwei Browser über den Spieldienst | `e2e/meer.mjs`, Sieg, siehe Nachtrag |
 | Netz | zu zweit im Boot: Mitspieler bleibt auf seiner Bank, Boot und Gezeiten stimmen überein |
 | Schalter aus | nirgends sichtbar, auch nicht mit einem Stand, der das Nebelmeer schon kennt (`tests/stages.sea.off.test.ts`) |
 
@@ -49,7 +50,19 @@ Arbeitsblatt: `docs/NEBELMEER.md`. Bilder aus den Läufen: `etappe6-quer.jpg`, `
 `origin/main` (Fassung 40, 7b8228f) ist eingemischt, Etappe 4 nicht. Danach mit zwei echten Browsern über den Spieldienst gespielt: `node e2e/meer.mjs --shots ordner`. Die Prüfung baut sich ihre eigene Fassung mit eingeschalteter Etappe (`dist-e2e-sea/`); der Schalter im Quelltext bleibt aus.
 
 
+| Geprüft mit Handy quer (Wächter) und Handy hochkant (Schattenklinge) | Ergebnis |
+|---|---|
+| Einer hat Runa schon besiegt, der andere nicht | Vorher sieht nur der eine den Hafen, danach beide. Der Lohn für den ersten Sieg kommt nur beim Neuen an |
+| Dazukommen, während der andere schon rudert | gleicher Ort, gleicher Kurs, gleiche Gezeiten, eigener Sitz |
+| Auf See getrennt, dann neu geladen | Das Boot fährt weiter, der Getrennte bleibt sitzen und kehrt auf seinen Platz zurück |
+| Einer legt an, während der andere getrennt ist | Beide stehen an Land, der Zurückgekehrte neben dem Boot |
+| Zwei Signalfeuer, Runas Wacht, Runa, Portal | Sieg, bei beiden genau einmal verbucht, keine Seitenfehler |
+
+Bilder: `etappe6-zu-zweit.jpg`. Zu den Inselkämpfen und zu Runa hat die Prüfung die Figuren gesetzt und den Schaden abgekürzt; gerudert, angelegt, eingestiegen und angezündet wurde mit echten Eingaben. Das Nebelmeer hat keine Aufträge am Portal wie die ersten fünf Gebiete; geprüft sind darum seine Ziele im Lauf (Feuer, Wacht, Runa).
+
 Dabei gefunden und an der Ursache behoben, je mit Test:
+- **Mitfahrer lagen neben dem Boot im Wasser**, wenn das Gerät langsam lief. Beim Mitspieler sprang das Boot in Stufen, die Figuren glitten. Jetzt folgt das Boot denselben geglätteten Orten, und alle sitzen fest darin (`rideAlong` in `boat.ts`, `tests/net.sea.test.ts`).
+- Die Ansage „Geht von den Sandbänken herunter“ kam auch mitten im Kampf gegen Runa (`tests/world.sea.test.ts`).
 - **Dazukommen verlor die Fahrt.** Zieht eine allein begonnene Mission auf den Server um, kannte der Umzug weder Boot, Feuer noch Gezeiten: Alles begann wieder am Steg. Jetzt geht alles mit, geprüft gegen Erfundenes (`src/sim/world/sea/handover.ts`, `tests/handover.sea.test.ts`). Auch die Merker der zehn Ereignisse ziehen mit.
 - **Onnos Mahlzeiten wirkten nie.** Der Aufruf stand im Zweig der ersten Mission. Der alte Test war zu lasch und hat es nicht gemerkt; er misst jetzt die Werte (`tests/meta.harbor.test.ts`). Nach einem Umzug wirkt die Mahlzeit nicht doppelt.
 - **Der Wegweiser folgte einem getrennten Mitspieler**, wenn dieser als Erster in der Gruppe stand (`tests/net.sea.test.ts`).
