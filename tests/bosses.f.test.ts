@@ -1,8 +1,19 @@
 /** Die neunzehn Etappenbosse und die übrigen neuen Gegner: Jeder Angriff zeichnet beim Ausholen und beim Auslösen, Abbruch streicht die Folgen, der Aufwand bleibt begrenzt. */
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import '../src/sim/content';
 import type { Actor, SimEvent } from '../src/contracts/sim';
+import { newCharacter, newProfile } from '../src/meta/profile';
+import { buildSetup } from '../src/meta/setup';
+import { createWorldUniforms } from '../src/render/core/world';
+import { createFx } from '../src/render/fx';
 import { Forms } from '../src/render/fx/forms';
+import { SolidBatch } from '../src/render/fx/zonesGl';
+import { qualityFor } from '../src/render/quality';
+import { tryCast } from '../src/sim/combat/actions';
+import { World } from '../src/sim/World';
+import { bareLevel } from '../src/sim/world/generator';
+import { spec } from './helpers';
 import { BOSSES_F, CAST_F, createBossesF } from '../src/render/fx/recipes/bossesF';
 import { BOSSES_D, CAST_D } from '../src/render/fx/recipes/bossesD';
 import { OWN_SLAM } from '../src/render/fx/recipes/etappenA';
@@ -48,4 +59,14 @@ describe('Übrige Gegner der Etappen', () => {
     for (const def of Object.keys(FOE_MATTER)) for (const id of own(def)) { const d = Abilities.get(id); if (hasGesture(id)) continue; for (const phase of ['windup', 'active'] as const) { if (phase === 'windup' && d.windup < 0.4) continue; const a = actor(def, id, { boss: null, scale: 1 }), r = rig([a]); r.st.time = 1000 * Math.random(); if (phase === 'active') release(a); foeCast(r.st, a, d, phase); r.step(phase === 'windup' ? d.windup : 0.7); expect(r.count(), `${id} ${phase}`).toBeGreaterThan(0); expect(r.bits(), id).toBeLessThan(26); } }
   });
   it('ein ganzes Rudel zeichnet höchstens vier Angriffe zugleich', () => { const list = Array.from({ length: 16 }, () => actor('war_hound', 'hound_snap', { boss: null, scale: 1 })), r = rig(list), d = Abilities.get('hound_snap'); r.st.time = 5e5; let one = 0; for (const [i, a] of list.entries()) { a.id = i + 1; release(a); foeCast(r.st, a, d, 'active'); r.st.update(0); if (!i) one = r.count(); } expect(one).toBeGreaterThan(0); expect(r.count()).toBeLessThanOrEqual(one * 4); });
+});
+
+describe('Alle Angriffe in der echten Welt mit allen Effektmodulen', () => {
+  it('jede Lage ist eine Zahl, kein Körper geht verloren', () => {
+    const w = new World(spec('woods', 3), bareLevel(spec('woods', 3))), room = w.map.rooms[0]!, c = newCharacter('Bot', 'guardian'); c.level = 20; const h = w.addPlayer(buildSetup(newProfile(), c)); h.stats.maxHp = 1e7; w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true]));
+    const tex = { texture: new THREE.Texture() }, noop = () => {}, fx = createFx({ scene: new THREE.Scene(), u: createWorldUniforms(), q: qualityFor('medium'), tex: { sprites: tex, detail: tex }, heightAt: () => 0, figure: () => undefined, shake: noop, kick: noop, flash: noop, shock: noop, hitstop: noop, lights: { hold: noop, flash: noop, skip: 0 } } as never), s = { state: w.state, map: w.map, localId: h.id, alpha: 1 } as never, cam = new THREE.PerspectiveCamera(), P = SolidBatch.prototype, { put, end } = P; let bad = 0, lost = 0; const seen = new Set<string>();
+    P.put = function (...a) { for (let i = 0; i < 8; i++) if (typeof a[i] === 'number' && !Number.isFinite(a[i] as number)) bad++; put.apply(this, a); }; P.end = function () { lost += this.dropped; end.call(this); };
+    try { for (const boss of BOSSES_F) { const b = w.spawnEnemy(boss as never, room.x, room.z, { level: 10, roomId: -1 }); b.stats.maxHp = b.hp = 1e7; for (const id of own(boss)) { b.action = null; b.cooldowns = {}; b.energy = 999; h.x = h.px = b.x + 3; h.z = h.pz = b.z; h.hp = 1e7; tryCast(w, b, id, h.x, h.z, h.id); for (let i = 0; i < 80; i++) { h.hp = 1e7; w.step(); for (const e of w.drain()) { if (e.type === 'cast' && e.actorId === b.id) seen.add(e.ability); fx.handle(e, s); } if (i % 2) fx.update(1 / 30, s, cam); } } w.state.actors = w.state.actors.filter((q) => q.kind === 'player'); w.state.zones = []; w.state.projectiles = []; } } finally { P.put = put; P.end = end; fx.dispose(); }
+    expect(bad).toBe(0); expect(lost).toBe(0); expect(all.filter(([, id]) => seen.has(id)).length).toBeGreaterThan(all.length * 0.9);
+  });
 });
