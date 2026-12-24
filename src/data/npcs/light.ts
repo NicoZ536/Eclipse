@@ -64,7 +64,7 @@ const LIGHT: Record<string, More> = {
     talks: [
       talk('talk_ysolde_light', before, {
         a: { tone: 'happy', text: 'Ihr geht in die Wüste am Leuchtturm! Dort wohnt Nesrin, die Lichtwärterin. Sie hat Karhaz gezeigt, wie man Sonnenlicht mit Spiegeln einfängt.', options: [['Dann ist sie schuld an der Kette?', 'guilt'], ['Worauf müssen wir achten?', 'how']] },
-        guilt: { tone: 'think', text: 'Nein! Karhaz hat ihr nur geschrieben, dass seine Tochter Linn friert und ein warmes Zimmer braucht. Von einer Kette hat er ihr nichts gesagt. Ich habe den Brief hier.', options: [['Und worauf müssen wir achten?', 'how']] },
+        guilt: { tone: 'think', text: 'Nein! Karhaz hat ihr nur geschrieben, dass seine Tochter Linn friert und ein warmes Zimmer braucht. Von einer Kette stand da nichts. In seinem alten Haus lag eine Abschrift des Briefs.', options: [['Und worauf müssen wir achten?', 'how']] },
         how: { tone: 'neutral', text: 'Auf den Strahl vom Turm! Er macht euch heiß, aber die Verlorenen sehen darin nichts mehr. Stellt euch hinter hohe Steine und dreht ihn mit den Kurbeln auf eure Gegner!', options: [['Und wenn Nesrin gegen uns kämpft?', 'boss']] },
         boss: { tone: 'think', text: 'An ihrem Turm stehen drei Spiegel. Dreht zwei davon so, dass der große Strahl auf sie fällt! Dann sieht sie ein paar Sekunden lang nichts, und ihr könnt zuschlagen.', options: [['Das merken wir uns.']] },
       }),
@@ -90,7 +90,7 @@ const LIGHT: Record<string, More> = {
   corvin: {
     talks: [talk('talk_corvin_light', after, {
       a: { tone: 'happy', text: 'Ihr wart in der Wüste am Leuchtturm! Dort gibt es Sonnenglas, das klarste Glas der Welt. Ich kenne vier Leute, die dafür jeden Preis zahlen.', options: [['Wir brauchen es leider selbst.', 'need'], ['Tarik, der Lampenmacher, zieht zu uns.', 'tarik']] },
-      need: { tone: 'laugh', text: 'Natürlich. Alle brauchen immer alles selbst! Dann verkaufe ich eben Kopftücher gegen die Hitze. Ich habe dreißig bestellt, als es hier noch geschneit hat.', options: [['Viel Erfolg damit, Corvin.']] },
+      need: { tone: 'laugh', text: 'Natürlich. Alle brauchen immer alles selbst! Dann verkaufe ich eben Kopftücher gegen die Hitze. Ich habe dreißig bestellt, als es hier noch dunkel und kalt war.', options: [['Viel Erfolg damit, Corvin.']] },
       tarik: { tone: 'surprised', text: 'Ein Handwerker, direkt neben meinem Stand? Er macht die Lampen, und ich verkaufe sie. Das wird das beste Geschäft meines Lebens! Er weiß nur noch nichts davon.', options: [['Frag ihn lieber vorher.']] },
     })],
     idle: [{ ...before, tone: 'happy', text: 'In der Wüste am Leuchtturm gibt es Sonnenglas. Bringt mir welches mit! Und nehmt Wasser mit. Das bekommt ihr bei mir umsonst, aber erzählt es nicht weiter.' }],

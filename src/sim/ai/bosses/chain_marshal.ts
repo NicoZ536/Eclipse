@@ -9,11 +9,12 @@ import { JAR } from '../../../data/bosses/chain_marshal';
 import { onLit } from '../../world/beam';
 import { area } from '../kit';
 import { rayLen } from '../light/kit';
-import { endZone, falter, home, zonesOf } from './captain';
+import { counsel, endZone, falter, home, zonesOf } from './captain';
 import { arenaPoint, defineBoss, type Boss } from './core';
 
 /** So viele Sekunden Turmlicht füllen das Gefäß, so lange dauert das Leeren von selbst, so lange ist es nach dem Platzen leer */
 export const FILL = 2.6, DRAIN = 8, DRY = 16; /** Fenster nach dem Platzen, Anteil am Leben */ export const POPPED = 5, POP_LOSS = 0.06;
+/** s nach seinem Auftritt, bis der Rat zur Kurbel kommt */ const TIP = 6;
 const full = (a: Actor) => (a.boss?.phase ?? 1) === 1;
 
 onLit('chain_marshal', (w, a, s) => {
@@ -49,6 +50,6 @@ defineBoss({
   ],
   onPhase(b) { shatter(b.w, b.a, b); },
   tick(b) {
-    const { a, m, now } = b; gauge(b); steer(b); if (m.gotHim) { if (!a.action && !m.queue.length && now - m.gotHim < 1.5) m.queue = ['ka_chain']; if (now - m.gotHim > 1.5 || m.queue.length) m.gotHim = 0; } return home(b);
+    const { w, a, m, now } = b; if (!m.tipped && m.introAt && now > m.introAt + TIP) { m.tipped = true; if (full(a) && !m.dry) counsel(w, 'links_12', 'Dreht mit der Kurbel das Turmlicht auf Kasimir! Zu viel Licht hält sein Glas nicht aus.'); } gauge(b); steer(b); if (m.gotHim) { if (!a.action && !m.queue.length && now - m.gotHim < 1.5) m.queue = ['ka_chain']; if (now - m.gotHim > 1.5 || m.queue.length) m.gotHim = 0; } return home(b);
   },
 });

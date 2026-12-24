@@ -44,7 +44,7 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
       talk('talk_ysolde_sea', after, {
         a: { tone: 'happy', text: 'Neunzehn Schiffe, vier Inseln, und die Leute haben ihre eigenen Lieder! Ich habe schon drei Hefte voll geschrieben, und das war nur der erste Vormittag.', options: UNDERCITY_READY ? [['Was hast du herausgefunden?', 'key']] : [['Lass uns die Lieder hören!']] },
         ...(UNDERCITY_READY ? {
-        key: { tone: 'think', text: 'In den Listen der Schiffe fehlen ganze Straßen von Valtheris! Hunderte Leute sind nie auf ein Schiff gestiegen, und keiner weiß, wo sie geblieben sind.', options: [['Wir haben einen Schlüssel zur Unterstadt.', 'names']] },
+        key: { tone: 'think', text: 'In Valtheris haben vierhundertsechzig Bürger gelebt, und nur vierhundert sind herausgekommen. Sechzig stehen auf keiner Liste, und keiner weiß, wo sie geblieben sind.', options: [['Wir haben einen Schlüssel zur Unterstadt.', 'names']] },
         names: { tone: 'surprised', text: 'Zur Unterstadt? Dann schreibe ich die Namen der Vermissten lieber sorgfältig ab. Ich habe das Gefühl, dass wir sie noch brauchen.', options: [['Gute Idee, Ysolde.']] },
         } : {}),
       }),
@@ -56,7 +56,7 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   talla: { talks: [], idle: [{ ...rumor, tone: 'happy', text: 'Rudern ist das beste Training! Zieht alle in dieselbe Richtung, dann fliegt das Boot. Zieht ihr durcheinander, dreht ihr euch im Kreis!' }] },
   guest_boathouse: {
     talks: [talk('talk_peer_brother', { needs: [B.captain, 'talk_guest_boathouse', 'talk_swantje_falk'] }, {
-      a: { tone: 'surprised', text: 'Ihr wart bei den Inseln? Mein Bruder ist damals mit einem der Boote weggekommen. Er war Fischer und hieß Falk, mit Vornamen. Hat dort jemand von ihm erzählt?', options: [['Frag Swantje, die kennt dort jeden.', 'b']] },
+      a: { tone: 'surprised', text: 'Ihr wart bei den Inseln? Mein Bruder ist damals mit einem der Boote weggekommen. Er war Fischer und hieß Enno. Hat dort jemand von ihm erzählt?', options: [['Frag Swantje, die kennt dort jeden.', 'b']] },
       b: { tone: 'happy', text: 'Das habe ich gleich gemacht! Er hat ihr als Kind das Netzeknüpfen beigebracht. Er ist alt geworden und hatte elf Enkel. So viel Gutes habe ich lange nicht an einem Tag gehört.', options: [['Das freut uns, Peer.']] },
     })],
     idle: [],

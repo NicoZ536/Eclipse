@@ -1,4 +1,5 @@
 /** Dinge der Jagd: jedes Modell heil und in seiner Größe, Zustände sichtbar, alles für die Ladezeit angemeldet. */
+import './packs.all';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CAPTAIN_IDS, type RegionId } from '../src/contracts/ids';

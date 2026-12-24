@@ -4,7 +4,6 @@ import { emberFiend } from './enemies_b_fiend';
 import { ruinArcher } from './enemies_b_archer';
 import { thornBeast } from './enemies_b_beast';
 import { ashShaman } from './enemies_b_ash';
-import { trainingDummy } from './enemies_b_dummy';
 import { eclipseAcolyte } from './enemies_b_eclipse';
 import { drowned } from './enemies_b_drowned';
 import { tidePriest } from './enemies_b_tide';
@@ -17,5 +16,4 @@ export const ENEMIES_B: Record<string, Builder> = {
   ember_fiend: (_look, detail) => emberFiend(detail),
   ash_shaman: (_look, detail) => ashShaman(detail),
   eclipse_acolyte: (_look, detail) => eclipseAcolyte(detail),
-  training_dummy: (_look, detail) => trainingDummy(detail),
 };

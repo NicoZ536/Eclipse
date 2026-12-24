@@ -1,4 +1,5 @@
 /** Klang der Kette hinauf: vorerst vorhandene Dateien (Liste in docs/INHALTE.md, Abschnitt 6). Aufbau wie hunts.ts. */
+import { ownName } from './stages';
 import type { SmithId } from '../contracts/ids';
 import type { Sign } from './danger';
 /** Effekte: Name, dB, Mindestabstand in s, Rate */
@@ -14,6 +15,6 @@ export const CHAIN_CUES: Record<string, [say: string, hit: string]> = {
   wk_swing: ['do_gasp', 'swing_big'], wk_strike: ['do_gasp', ''], wk_throw: ['do_gasp', 'foe_heave'], wk_dash: ['do_gasp', 'ab_hs_charge'], wk_lanes: ['do_gasp', ''], wk_tug: ['do_gasp', ''],
   ar_slam: ['at_lift', ''], ar_sweep: ['at_lift', 'swing_big'], ar_rings: ['at_lift', ''], ar_whirl: ['at_lift', 'mb_chain_hit'], ar_ingots: ['at_lift', 'foe_heave'], ar_tug: ['at_breath', ''],
 };
-const heard = (...fx: string[]) => [...new Set(fx.map((f) => CHAIN_FX[f]?.[0] ?? CHAIN_LAID[f]?.[0] ?? f))];
+const heard = (...fx: string[]) => [...new Set(fx.map((f) => ownName(f) ?? CHAIN_FX[f]?.[0] ?? CHAIN_LAID[f]?.[0] ?? f))];
 export const SMITH_EXTRA: Record<SmithId, string[]> = { chain_daughter: heard('chain_rattle', 'chain_yank', 'hot_chain', 'anvil_strike', 'smith_fall', 'ab_hs_charge'), chain_father: heard('chain_rattle', 'chain_yank', 'glow_plate', 'anvil_strike', 'smith_fall') };
-/** Klänge der Regel und der Aufgaben: gehören zu jedem Kampf auf der Kette */ export const CHAIN_RULE: string[] = heard('chain_rattle', 'chain_yank', 'link_break', 'bolt_loose', 'bolt_tight', 'fix_spark', 'rivet_arc', 'weld_beam', 'glow_plate');
+/** Klänge der Regel und der Aufgaben: gehören zu jedem Kampf auf der Kette */ export const CHAIN_RULE: string[] = heard('chain_rattle', 'chain_yank', 'link_break', 'bolt_loose', 'bolt_tight', 'fix_spark', 'rivet_arc', 'weld_beam', 'glow_plate', /* Ketten der Gegner */ 'mb_chain_hit');

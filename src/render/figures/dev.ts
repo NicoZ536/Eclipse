@@ -6,6 +6,7 @@
  * Eigene Bewegungen: @<Fähigkeit> statt eines Clips, z. B. &id=chain_smith&sheet=@intro,@cs_hammer,@stagger,death
  * Ausrüstung: &gear=helm:a_helm_bark,… · nebeneinander: &kits=klasse;waffe;stufe;platz:kennung,…|…
  */
+import '../dev/all';
 import * as THREE from 'three';
 import { installShadowOnly } from '../core/shadowOnly';
 import '../../data/items'; // meldet die Baupläne an

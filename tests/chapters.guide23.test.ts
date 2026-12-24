@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { QuestKind, QuestSpec, SimEvent } from '../src/contracts/sim';
 import type { ClassId, RegionId } from '../src/contracts/ids';
 import { questText } from '../src/data/chapters';
-import { howOf, kindName } from '../src/data/chapters/kinds';
+import { howOf, kindName, signOf } from '../src/data/chapters/kinds';
 import { SPARE } from '../src/data/quests/ward';
 import { solidAt } from '../src/sim/movement';
 import { navOf } from '../src/sim/ai/nav';

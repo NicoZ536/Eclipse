@@ -21,7 +21,7 @@ const FACE: FaceOpt = { tone: '#dbb49a', deep: '#86605a', warm: '#cf8c78', iris:
 /** Degenspitze */ const TIP = 1.24; /** Scherben im Kranz */ const N = 7;
 
 /** Spiegelbild: dasselbe Modell samt Netz und Bewegungen, aber ohne Schatten; die Phase liest es bei seinem Vorbild ab */
-export const twinImage = (m: FigureModel): FigureModel => ({ ...m, key: 'twin_image', shadeless: true, sense: (a, w) => w.state.actors.find((o) => o.id === a.ownerId)?.boss?.phase ?? 1 });
+
 export function capTwins(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.51, legL: 0.52, ankle: 0.09, foot: 0.19, hipW: 0.105, spine: 0.17, chest: 0.21, shW: 0.21, shH: 0.205, neckH: 0.255, neck: 0.1, armU: 0.33, armL: 0.33, head: 0.265 })); rig.pos[3 * 3 + 2] = -0.01; rig.pos[4 * 3 + 2] = 0.02;
   const H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), h = rig.body.head, Y = (t: number) => H + (sh - H) * t, HC: V3 = [0, hd[1] + h * 0.5, hd[2]];

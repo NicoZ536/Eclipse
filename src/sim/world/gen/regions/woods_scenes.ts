@@ -55,11 +55,11 @@ export function necks(c: MapCanvas, p: Plan) {
 }
 /** Wege über den Bach: Hauptwege auf Bohlenbrücken, Nebenwege durch eine Furt. */
 export function crossings(c: MapCanvas, p: Plan, water: Uint8Array) {
-  const wet = p.links.flatMap((l) => l.pts.filter((q) => water[c.idx(q.x, q.z)] && !c.owner[c.idx(q.x, q.z)]).map((q) => ({ q, l })));
+  const wet = p.links.flatMap((l) => l.pts.filter((q) => water[c.idx(q.x, q.z)] && !c.owner[c.idx(q.x, q.z)]).map((q) => ({ q, l }))), seen = new Uint8Array(c.solid.length); // Benachbarte Wegpunkte teilen sich fast alle Zellen
   for (const { q } of wet) for (let z = Math.floor(q.z) - 7; z <= q.z + 7; z++) for (let x = Math.floor(q.x) - 7; x <= q.x + 7; x++) {
-    if (!c.inside(x, z)) continue; const i = z * c.w + x; if (!water[i] || c.solid[i] || c.owner[i]) continue;
-    let d = Infinity; for (const l of p.links) for (const o of l.pts) d = Math.min(d, dist(o.x, o.z, x + 0.5, z + 0.5) - (l.kind === 'main' ? 2.9 : 3.3)); // Uferböschung: Der Übergang bleibt schmaler als der Weg
-    if (d > 0) { c.solid[i] = 1; c.fill[i] = SOLID.water; } else c.ground[i] = G.shallow;
+    if (!c.inside(x, z)) continue; const i = z * c.w + x; if (seen[i] || !water[i] || c.solid[i] || c.owner[i]) continue; seen[i] = 1;
+    const near = p.links.some((l) => { const reach = l.kind === 'main' ? 2.9 : 3.3; return l.pts.some((o) => dist(o.x, o.z, x + 0.5, z + 0.5) - reach <= 0); }); // Uferböschung: Der Übergang bleibt schmaler als der Weg
+    if (!near) { c.solid[i] = 1; c.fill[i] = SOLID.water; } else c.ground[i] = G.shallow;
   }
   const rails: Pt[] = [];
   for (const l of p.links) for (let i = 1; i < l.pts.length - 1; i++) {

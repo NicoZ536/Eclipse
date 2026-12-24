@@ -1,3 +1,4 @@
+import { ownFx } from './stages';
 import type { GameSession, UiSound } from '../contracts/app';
 import type { BossId, Rarity, RegionId } from '../contracts/ids';
 import type { Gate, InteractableKind, SimEvent } from '../contracts/sim';
@@ -88,3 +89,5 @@ export function worldCues(e: SimEvent, g: GameSession, play: (c: Cue) => void) {
     case 'denied': if (e.playerId === me && !/^(cooldown|stamina|energy)$/.test(e.reason)) /* dort meldet sich der Held selbst (self.ts) */ cue('ui_deny', 'ui', N); break;
   }
 }
+// Etappen: eigene Klänge statt der Leihgaben (stages.ts)
+ownFx(WORLD_FX);

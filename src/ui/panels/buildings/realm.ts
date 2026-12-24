@@ -68,7 +68,7 @@ function sheet(core: Core, all: [RegionId, Annex][]): RealmLayout {
 export const WIDE = sheet(WIDE_CORE, [
   ['frostcrown', { on: FROST_READY, pad: [0, 134, 0, 0], cut: [7, 10], cape: [[584, 16], [600, -64], [690, -104], [800, -100], [882, -50], [930, 16]], at: { x: 736, y: 18, k: 0.8 }, via: [[934, 128], [900, 32]], land: [738, -10, 124, 84], hills: [[628, 0, 30], [650, 10, 38]], trees: [[846, -22, 20], [862, -12, 24], [600, 72, 20]] }],
   /* unter der Stadt, mitten im Land */ ['undercity', { on: UNDERCITY_READY, pad: [0, 0, 0, 0], room: { from: 500, by: 76 }, at: { x: 561, y: 558, k: 0.55 }, via: [[520, 458], [492, 526]], land: [561, 538, 84, 42] }],
-  ['lightsands', { on: LIGHT_READY, pad: [200, 0, 0, 0], cut: [23, 23], cape: [[68, 582], [-50, 596], [-156, 556], [-170, 446], [-90, 386], [-4, 418]], at: { x: -62, y: 550, k: 0.84 }, via: [[112, 530], [50, 566]], land: [-62, 516, 112, 72], compass: [-134, 306], isles: [[-170, 196, 12]] }],
+  ['lightsands', { on: LIGHT_READY, pad: [200, 0, 0, 48], cut: [23, 23], cape: [[68, 582], [-50, 596], [-156, 556], [-170, 446], [-90, 386], [-4, 418]], at: { x: -62, y: 550, k: 0.84 }, via: [[112, 530], [50, 566]], land: [-62, 516, 112, 72], compass: [-134, 306], isles: [[-170, 196, 12]] }],
   ['skychain', { on: CHAIN_READY, pad: [0, 0, 150, 0], cut: [11, 12], cape: [[1002, 62], [1086, 66], [1126, 140], [1108, 238], [1034, 270]], at: { x: 1040, y: 222, k: 0.82 }, via: [[938, 238]], land: [1040, 188, 92, 92], hills: [[1078, 258, 22]] }],
   /* eigenes Wasser vor der Küste, die Küste bleibt */ ['mistsea', { on: SEA_READY, pad: [236, 0, 0, 0], at: { x: -98, y: 270, k: 0.9 }, via: [[36, 452], [10, 330]], isles: [[-196, 90, 11], [-150, 62, 15], [-206, 330, 12]], compass: [-170, 170] }],
   ['morningland', { on: MORNING_READY, pad: [0, 0, 224, 0], cut: [12, 13], cape: [[1012, 318], [1096, 298], [1172, 336], [1198, 430], [1166, 520], [1080, 548], [992, 500]], at: { x: 1096, y: 474, k: 0.88 }, via: [[936, 306], [996, 396]], land: [1098, 444, 98, 98], hills: [[1044, 350, 22], [1064, 360, 28]], trees: [[1166, 370, 20], [1178, 382, 24]], isles: [[1170, 590, 14], [1140, 606, 9]] }],
@@ -79,7 +79,7 @@ export const TALL = sheet(TALL_CORE, [
   ['undercity', { on: UNDERCITY_READY, pad: [0, 0, 0, 0], room: { from: 660, by: 124 }, at: { x: 158, y: 755, k: 0.62 }, via: [[76, 634], [70, 708]], land: [158, 732, 96, 50] }],
   ['lightsands', { on: LIGHT_READY, pad: [0, 0, 0, 170], cut: [18, 20], cape: [[548, 860], [530, 980], [420, 1026], [300, 1010], [246, 930]], at: { x: 400, y: 974, k: 0.86 }, via: [[190, 870], [276, 960]], land: [402, 934, 122, 84], compass: [84, 980] }],
   ['skychain', { on: CHAIN_READY, pad: [0, 260, 0, 0], cut: [11, 12], trim: 1, cape: [[424, -70], [418, -172], [470, -230], [556, -224], [588, -130], [580, 0]], at: { x: 500, y: -88, k: 0.78 }, via: [[566, 140], [574, 0]], land: [502, -118, 88, 92] }],
-  ['mistsea', { on: SEA_READY, pad: [0, 0, 0, 210], at: { x: 150, y: 1040, k: 0.95 }, via: [[96, 870], [110, 950]], isles: [[50, 1088, 13], [274, 1090, 10], [560, 1066, 12]], compass: [540, 1078] }],
+  ['mistsea', { on: SEA_READY, pad: [0, 0, 0, 228], at: { x: 150, y: 1040, k: 0.95 }, via: [[96, 870], [110, 950]], isles: [[50, 1088, 13], [274, 1090, 10], [560, 1066, 12]], compass: [540, 1078] }],
   ['morningland', { on: MORNING_READY, pad: [0, 384, 0, 0], at: { x: 268, y: -212, k: 0.84 }, via: [[278, 186], [232, 60], [236, -84]], land: [268, -244, 108, 88], trees: [[166, -292, 18], [176, -282, 22]], isles: [[70, -210, 14], [96, -240, 9]] }],
 ]);
 /** gealtertes Land im nächtlichen Meer; die Fläche hinter der Karte nimmt dieselbe Farbe an (`.rm-view`) */
@@ -166,15 +166,15 @@ const grounds = new Map<RealmLayout, string>();
 const uncoloured = (svg: string) => svg.replace(/#[0-9a-f]{6}([0-9a-f]{2})?/g, (c) => (c === INK ? c : c.length > 7 ? 'none' : LAND));
 
 /** Das Blatt: Land, Gebiete und Straßen. Offene Gebiete sind ausgemalt, verschlossene bleiben eine blasse Zeichnung hinter Wolken. */
-export function realmSvg(l: RealmLayout, open: readonly RegionId[]): string {
+export function realmSvg(l: RealmLayout, open: readonly RegionId[], /** was überhaupt eingezeichnet ist */ places: readonly RegionId[] = PLACES): string {
   let bg = grounds.get(l); if (bg === undefined) grounds.set(l, (bg = ground(l)));
   const pl = new Plate(), known = (r: RegionId) => r === 'hub' || open.includes(r), clip = pathOf(ragged(l.coast, 9));
   pl.raw(`<clipPath id="rm-land"><path d="${clip}"/></clipPath><g clip-path="url(#rm-land)">`);
-  for (const r of PLACES) { const a = l.lands[r], c = SOIL[r]; if (!a || !c || !known(r)) continue; const [x, y, rx, ry] = a; for (const k of [0, 1] as const) pl.shape(ragged(oval(x, y, rx * (1 - k * 0.2), ry * (1 - k * 0.2), 0, 360, 11), 7, x + k), c[k], 0); }
+  for (const r of places) { const a = l.lands[r], c = SOIL[r]; if (!a || !c || !known(r)) continue; const [x, y, rx, ry] = a; for (const k of [0, 1] as const) pl.shape(ragged(oval(x, y, rx * (1 - k * 0.2), ry * (1 - k * 0.2), 0, 360, 11), 7, x + k), c[k], 0); }
   pl.raw('</g>'); for (const [i, [x, y, h]] of [...l.hills].sort((a, b) => a[1] - b[1]).entries()) hill(pl, x, y, h, i + 3); for (const [i, [x, y, h]] of l.trees.entries()) pine(pl, x, y, h, '#96986c', i + 5);
-  for (const r of PLACES) if (l.lands[r] && known(r)) litter(pl, r, l.lands[r]!);
-  for (const r of PLACES.slice(1)) { const d = pathOf(legPoints(l, r), false), on = known(r); pl.raw(`<path d="${d}" fill="none" stroke="${LAND}" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${pl.ink}" stroke-width="${on ? 2.6 : 1.8}" stroke-dasharray="${on ? '9 6' : '2 8'}" stroke-linecap="round" opacity="${on ? 0.9 : 0.6}"/>`); }
-  for (const r of [...PLACES].sort((a, b) => l.places[a].y - l.places[b].y)) {
+  for (const r of places) if (l.lands[r] && known(r)) litter(pl, r, l.lands[r]!);
+  for (const r of places.slice(1)) { const d = pathOf(legPoints(l, r), false), on = known(r); pl.raw(`<path d="${d}" fill="none" stroke="${LAND}" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${pl.ink}" stroke-width="${on ? 2.6 : 1.8}" stroke-dasharray="${on ? '9 6' : '2 8'}" stroke-linecap="round" opacity="${on ? 0.9 : 0.6}"/>`); }
+  for (const r of [...places].sort((a, b) => l.places[a].y - l.places[b].y)) {
     const p = l.places[r]; if (known(r)) { pl.put(vignette(r), p.x, p.y, p.k); continue; }
     pl.raw(`<g opacity=".46" transform="translate(${p.x} ${p.y}) scale(${p.k})">${uncoloured(vignette(r).svg)}</g>`); for (const [dx, dy, w] of [[-62, -58, 78], [58, -74, 88], [-8, -14, 112], [78, -18, 62], [-88, -16, 60]] as const) cloud(pl, p.x + dx * p.k, p.y + dy * p.k, w * p.k, p.x + dx);
   }

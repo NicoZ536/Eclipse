@@ -13,6 +13,7 @@ import { startDodge } from '../src/sim/combat/actions';
 import { shapeHits } from '../src/sim/combat/shapes';
 import { Enemies } from '../src/sim/registry';
 import { MIRROR_STEP, aimBeam, addHeat, heatOf, heatStageOf, inBeam, isLit, isShaded, setBeam, swayBeam } from '../src/sim/world/beam';
+import { storyOf } from '../src/sim/world/api';
 import { arenaWorld, drive, hero } from './ai.bot';
 import { input, run } from './helpers';
 
@@ -65,6 +66,12 @@ describe.each(['chain_marshal', 'light_keeper'] as Kind[])('%s', (id) => {
   it('gleicher Startwert, gleicher Verlauf', () => { const go = () => { const f = battle(id, 2, 9, { max: 70 }); return JSON.stringify([f.w.state.actors.map((a) => [a.defId, a.x, a.z, a.hp]), f.w.state.run.beam, f.w.state.zones.map((z) => [z.look, z.x, z.z, z.rot])]); }; expect(go()).toBe(go()); });
 });
 
+describe('Rat im Kampf', () => {
+  const told = (id: Kind, phase: number, sec: number, story: string[], text: RegExp) => { const { w, b, team } = enter(id, 1, 3); tough(w.heroes); team[0]!.setup!.story = story; storyOf(w, team[0]!.id); for (const f of story) storyOf(w, team[0]!.id).add(f); let n = 0; const count = (ev: SimEvent[]) => { n += ev.filter((e) => e.type === 'toast' && text.test(e.text)).length; }; if (phase > 1) toPhase(w, b, phase); else b.stats.maxHp = b.hp = 1e8; each(w, sec, count); return n; };
+  it('beim ersten Mal nennt eine Meldung die Kurbel und die Spiegel, je einmal; wer schon gewonnen hat, bekommt sie nicht', () => {
+    expect(told('chain_marshal', 1, 25, [], /Kurbel/)).toBe(1); expect(told('chain_marshal', 1, 25, ['links_12'], /Kurbel/)).toBe(0); expect(told('light_keeper', 2, 25, [], /zwei Spiegel/)).toBe(1); expect(told('light_keeper', 2, 25, ['boss_light_keeper'], /zwei Spiegel/)).toBe(0);
+  });
+});
 describe('Kasimir und das Turmlicht', () => {
   const scene = (phase = 1) => { const s = enter('chain_marshal', 1, 2); tough(s.w.heroes); setBeam(s.w, { x: 40, z: -30, a: Math.PI, w: 0 }); toPhase(s.w, s.b, phase); return s; };
   it('die Kurbel füllt das Gefäß, bis es platzt: 5 s verwundbar, danach eine Weile kein Licht', () => {

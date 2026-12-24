@@ -1,4 +1,5 @@
 /** Hauptleute, Soldaten und Jagdgerüst: jede Fläche, jedes Geschoss, jedes Ereignis wird gezeichnet, passt zur Trefferfläche, räumt auf; was nur anzeigt, trägt kein Rot. */
+import './packs.all';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';

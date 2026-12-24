@@ -1,4 +1,5 @@
 /** Gezeichnet wird, was zu sehen ist: Die Auswahl darf nie etwas auslassen, das im Bild steht, und muss ruhig bleiben, solange sich der Blick kaum ändert. */
+import './packs.all';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
