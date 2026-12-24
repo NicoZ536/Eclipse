@@ -49,10 +49,16 @@ Weg = Fußweg auf der fertigen Karte. Mensch = Spielzeit eines durchschnittliche
 **Ähnlichkeit.** Alle 24 Umrisse wurden paarweise verglichen: kein Paar überdeckt sich mehr als 0,52 (Grenze der Prüfung 0,6). Holz über Wasser gibt es dreimal, jeweils anders: schmale Stege mit weiter Sicht (Pilger), eng stehende Hütten (Pfahldorf), breiter Kai mit festem Land auf einer Seite (Fähre). Gleiche Art im Kapitel hat nie dieselbe Folge der Abläufe.
 
 ## Geprüft
-@@PRUEF@@
+- **Regeln am Grundriss** (`tests/missions.shape.test.ts`): alle 24 ohne Mangel, auch im Kartenbogen (`e2e/missionen.mjs`) keine rote Umrandung.
+- **Abläufe und Höhepunkte** (`tests/missions.sanctum.test.ts`): Flut, Strudel, Pfeil bei getragener Last, vollständige Angaben aller 24 Aufträge, vier ganze Durchläufe.
+- **Nichts steckt ineinander:** alle 24 Karten mit zwei Startwerten am gezeichneten Modell gemessen, 0 Treffer.
+- **Im Browser gesehen:** alle 24 Karten von oben und beim Spielen quer (852×393), dazu Stichproben hoch (393×852) und klein (640×360).
+- **Leistung** (Stufe „low“): 14 bis 27 Zeichenaufrufe, 27 bis 75 Tsd. Dreiecke je Bild.
+- **Volle Suite, lokal:** 7423 Prüfungen grün, 8 übersprungen (nur auf Anforderung).
+- **Bot:** alle 24 Aufträge bis zum Portal gespielt, jeder Höhepunkt ist gekommen.
 
 ## Offen
-- **Spielzeit.** Alle Aufträge der Geschichte liegen im Ziel, nur `sanctum_notebooks` dauert mit 15 Minuten zu lang. Von den 18 freien liegen acht im Ziel, zehn darüber, am weitesten `ash_corals` (15,1), `sanctum_water` (13,3), `ash_netman` (12,5) und `sanctum_blackwater` (12,4). Das liegt vor allem am Hüter: Mit ihm läuft der Bot ein Vielfaches des Wegs und braucht zwei- bis viermal so lange wie mit einem Fernkämpfer.
+- **Spielzeit.** Alle Aufträge der Geschichte liegen im Ziel, nur `sanctum_notebooks` dauert mit 15 Minuten zu lang. Von den 18 freien liegen sieben im Ziel, elf darüber, am weitesten `ash_corals` (15,1), `sanctum_water` (13,3), `ash_netman` (12,5) und `sanctum_blackwater` (12,4). Das liegt vor allem am Hüter: Mit ihm läuft der Bot ein Vielfaches des Wegs und braucht zwei- bis viermal so lange wie mit einem Fernkämpfer.
 - **Siege.** 47 von 48 Bot-Läufen gewonnen, verloren ging einer bei `sanctum_water`.
 - **Leerlauf.** Die Regelprüfung am Grundriss ist grün. Gemessen läuft der Bot trotzdem in den meisten Aufträgen 50 bis 90 m ohne Gegner, Fund oder Fortschritt, bei `sanctum_brother` 100 m, bei `sanctum_water` 111 m und bei `sanctum_altars` 126 m.
 - **Mit Menschen und auf einem echten iPhone** wurde nichts gespielt.
