@@ -16,6 +16,7 @@ chunk.skinning_pars_vertex = chunk.skinning_pars_vertex.replace(READ, (_, rest: 
 
 const boneTexture = (data: Float32Array<ArrayBuffer>, w: number, h: number) => { const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
 const data = new Float32Array(LINE * ROWS), shared = boneTexture(data, LINE / 4, ROWS), used = new Uint8Array(BLOCKS);
+/** die gemeinsame Textur und die Stelle der Matrix, an der der erste Knochen steht */ export const SHARED_BONES = shared, BONE_SLOT = OFFSET;
 /** je Zeile die geänderten Blöcke lo..hi (hi = 0: keine) und die Meldung an Three.js */
 const lo = new Uint8Array(ROWS), hi = new Uint8Array(ROWS), ranges = Array.from({ length: ROWS }, () => ({ start: 0, count: 0 })); let dirty = false;
 /** Blöcke at..at+n einer Zeile haben sich geändert */

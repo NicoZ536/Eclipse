@@ -219,12 +219,13 @@ export class ChainSim {
     for (let j = 3; j <= end; j += 3) { const o = DEEP[j]!; x[j] = FLAT[j]! + dx * o; x[j + 1] = FLAT[j + 1]! + dy * o; x[j + 2] = FLAT[j + 2]! + dz * o; }
   }
   /** Umhang und langes Haar liegen auf der Robe: Jedes Glied der Bahnen darunter ist ein flacher Wulst */
-  private cover(s: Sim) { const { scale } = this; for (const o of this.under) { const { r: y, n } = o, d = s.d, q = o.d; if (d[0]! * q[0]! + d[1]! * q[1]! + d[2]! * q[2]! < 0.2) continue; for (let j = 0; j < n * 3; j += 3) this.bump(s.r, s.n * 3, d, y[j]!, y[j + 1]!, y[j + 2]!, y[j + 3]! - y[j]!, y[j + 4]! - y[j + 1]!, y[j + 5]! - y[j + 2]!, LAYER * scale, 4); } }
+  private cover(s: Sim) { const { scale } = this; for (const o of this.under) { const { r: y, n } = o, d = s.d, q = o.d; if (d[0]! * q[0]! + d[1]! * q[1]! + d[2]! * q[2]! < 0.2) continue; for (let j = 0; j < n * 3; j += 3) this.bump(s.r, s.n * 3, d, y, j, LAYER * scale, 4); } }
   /**
    * Punkte über eine Kapsel (Anfang a, Achse b) nach außen heben. Von außen gesehen ist sie ein sanfter Hügel, seitlich breiter als hoch; gemessen wird quer zur Außenrichtung zum nächsten Achsenpunkt.
    * Alles läuft am Rand auf null aus, auch der Weg eines Punkts, der hinter der Achse liegt: Ein Rand, an dem der Schub einsetzt, ließe den Stoff springen.
    */
-  private bump(x: Float64Array, end: number, d: Float64Array, ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number, wide: number) {
+  private bump(x: Float64Array, end: number, d: Float64Array, y: Float64Array, at: number, r: number, wide: number) {
+    const ax = y[at]!, ay = y[at + 1]!, az = y[at + 2]!, bx = y[at + 3]! - ax, by = y[at + 4]! - ay, bz = y[at + 5]! - az;
     const dx = d[0]!, dy = d[1]!, dz = d[2]!, bo = bx * dx + by * dy + bz * dz, ex = bx - dx * bo, ey = by - dy * bo, ez = bz - dz * bo, r2 = r * r, ie = 1 / (ex * ex + ey * ey + ez * ez + r2 * 0.04), iw = 1 / wide, ir = 1 / r2, clear = r + (bo > 0 ? bo : 0);
     for (let j = 3; j <= end; j += 3) {
       const px = x[j]! - ax, py = x[j + 1]! - ay, pz = x[j + 2]! - az, po = px * dx + py * dy + pz * dz; if (po >= clear) continue; // liegt schon weiter außen, als die Kapsel je reicht

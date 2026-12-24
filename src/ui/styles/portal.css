@@ -39,8 +39,8 @@
 .rm-why,.rm-lock{display:flex;gap:.45rem;align-items:center;color:var(--blood);line-height:1.2}.rm-why.calm{color:var(--partner)}.rm-lock{font-weight:700}
 .rm-band{display:flex;gap:.45rem;align-items:center;padding:.3rem .2rem;border:solid var(--line);border-width:1px 0;color:var(--moon);line-height:1.2}.rm-band .icon{color:var(--line)}
 
-/* Kurz gehalten, solange das Blatt nicht ganz offen ist: Alle Aufträge sollen ohne Rollen dastehen */
-.phone .rq-lead div span,.phone.port .st-portal:not(.st-full) .rq-why{display:none}.phone.land .rm-spot[aria-pressed=true] em{display:none}.phone.land .st-portal .st-title h3{font-size:1.08rem}
+/* Kurz gehalten, solange das Blatt nicht ganz offen ist: Alle Aufträge sollen ohne Rollen dastehen. Der Grund bleibt immer stehen, auf kurzen Schirmen weicht dafür der Ablauf */
+.phone .rq-lead div span{display:none}.phone.land .rm-spot[aria-pressed=true] em{display:none}.phone.land .st-portal .st-title h3{font-size:1.08rem}
 /* Telefon: Die Karte reicht bis an die Fensterränder. Hochkant lässt sie sich unter dem Blatt verschieben, quer steht das Blatt daneben. */
 .phone .st-portal[data-tab=map] .st-scene{display:none}.phone .rm-name{font-size:max(12px,min(.92rem,var(--fit)*.034))}.phone.land .rm-name{font-size:max(12px,min(.92rem,var(--fit)*.024))}.phone .rm-tag small{font-size:max(12px,.84rem)}.phone .rm-home{font-size:12px}.phone .rm-tag{padding:.1rem .4rem .16rem}.phone .rm-grades button{flex:1 1 0;flex-direction:column;gap:.12rem;min-width:0;min-height:44px;padding:.15rem .1rem;font-size:min(.95rem,6.2cqw)}.phone .rm-grades .icon{width:.72rem;height:.72rem}
 .phone.land .rm-shards{transform:translate(-62%,.2rem)}
@@ -54,6 +54,8 @@
 .phone.land .rm-view{padding-left:var(--sl);padding-bottom:var(--sb)}.phone.land .st-portal:not(.st-open) .rm-view{padding-right:var(--sr)}.phone.land .st-portal[data-tab=map] .st-sheet{grid-area:1/2;padding:.3rem 0 0 .8rem}
 #ui.port:not(.phone) .st-portal .window-body{grid-template:minmax(0,46fr) minmax(0,54fr) auto/minmax(0,1fr)}#ui.port:not(.phone) .st-portal .st-main{grid-area:1/1;border:1px solid var(--edge-hi);padding:0}#ui.port:not(.phone) .st-portal .st-sheet{grid-area:2/1;border:0;padding:.7rem 0 0}#ui.port:not(.phone) .st-portal .st-scene{grid-area:3/1}
 @media (max-width:1040px){#ui.port:not(.phone) .st-portal .st-scene{flex-wrap:wrap;gap:.6rem 1.1rem}#ui.port:not(.phone) .st-portal .st-say{flex:1 1 12rem}#ui.port:not(.phone) .st-portal .bl-works{flex:1 1 100%;padding:0;border:0}}
-@media (max-height:620px){.phone.port .st-portal .st-sheet{max-height:70%}.phone.port .st-portal:not(.st-full) .rq-how{display:none}}
+@media (max-height:880px){.phone.port .st-portal .st-sheet{max-height:69%}}
+@media (max-height:720px){.phone.port .st-portal .st-sheet{max-height:75%}.phone.port .st-portal:not(.st-full) .rq-how{display:none}}
+@media (max-height:620px){.phone.port .st-portal .st-sheet{max-height:80%}.phone.port .st-portal:not(.st-full) .st-title .rm-stages{display:none}}
 
 .asc-top:empty{display:none}.asc-top h4{margin:0 0 .3rem}.asc-top ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--edge)}.asc-top li{display:grid;grid-template-columns:1.8rem minmax(0,1fr) auto;gap:.5rem;align-items:baseline;padding:.3rem 0;border-bottom:1px solid var(--edge);line-height:1.25}.asc-top li span{overflow-wrap:anywhere}.asc-top li small{color:var(--mist)}.asc-top li.own{color:var(--gold)}
