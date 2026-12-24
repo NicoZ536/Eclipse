@@ -2,7 +2,8 @@
 import { DOORS_READY, FROST_READY } from '../stages';
 import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
-const after = { needs: [B.nurse] }, rumor = { needs: [B.heart], until: B.nurse };
+/** Wer Edda als Gast besiegt, bevor er selbst am Herz der Eclipse war, hört davon erst danach: Die Gespräche setzen das Ende voraus. */
+const after = { needs: [B.heart, B.nurse] }, rumor = { needs: [B.heart], until: B.nurse };
 /** Überall taut es, nur am Pass nicht: Reesa bittet die Helden, sobald sie den ersten Morgen gefeiert haben. */
 const WAY = talk('talk_veyra_frostway', { needs: [B.heart, 'talk_veyra_after_heart'], until: B.nurse }, {
   a: { tone: 'think', text: 'Seit die Sonne wieder scheint, taut es überall. Nur oben am Pass schneit es weiter, und jeden Morgen liegt der Schnee ein Stück näher bei uns.', options: [['Woran liegt das?', 'edda']] },

@@ -5,6 +5,7 @@
 import type { ProfileSave } from '../contracts/meta';
 import { LIMITS } from '../contracts/net';
 import { importText, seal } from '../meta/saving/envelope';
+import { stampFormat } from '../meta/saving/format';
 import { gunzip, gzip } from '../net/api';
 
 const KEY = '#umzug=', /** längere Adressen lehnen manche Browser und Messenger ab; dann bleibt der Export als Datei oder Text */ MAX = 60_000;
@@ -13,7 +14,7 @@ export const MOVED_TO: string = (import.meta.env?.VITE_MOVED_TO as string | unde
 
 /** Adresse, die den Stand mitnimmt; null = zu groß oder der Browser kann nicht packen */
 export async function moveLink(p: ProfileSave, target: string): Promise<string | null> {
-  const b = await gzip(seal(p, 0, 'umzug', Date.now())); if (!b) return null; let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  const b = await gzip(seal(stampFormat(p), 0, 'umzug', Date.now())); if (!b) return null; let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
   const code = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return code.length > MAX ? null : target.replace(/#.*$/, '') + KEY + code;
 }
 /** Mitgebrachter Stand als Text, geprüft wie jeder Import. null = nichts dabei; wirft mit verständlicher Meldung, wenn er unbrauchbar ist. */

@@ -91,6 +91,6 @@ effect(
     }
   } },
   { id: 'c_verdict', onTick: ({ w, a }: EffectCtx) => { for (const t of w.state.actors) if (t.team === 'foes' && !t.dead && t.statuses.length > 1 && cursed(w, t)) {
-    const m = attach(w, t, verdict, a.id); if (!fv(w.actor(m.value), 'c_verdict')) m.value = a.id; // erster Rufer hat die Partie verlassen
+    const m = attach(w, t, verdict, a.id); if (fv(w.actor(m.value), 'c_verdict') < fv(a, 'c_verdict')) m.value = a.id; // von mehreren Rufern zählt der stärkste, auch wenn der erste ging
   } } },
 );

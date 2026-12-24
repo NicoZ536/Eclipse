@@ -17,6 +17,7 @@ if (a[0] === '--tabelle') {
   process.exit(0);
 }
 const [part, parts] = opt('teil', '1/1').split('/').map(Number), out = a[0]; writeFileSync(out, '');
+process.env.VITE_ETAPPEN ??= '1'; // Etappe 1 ist im Spiel noch abgeschaltet
 const v = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, logLevel: 'error', optimizeDeps: { noDiscovery: true } }), load = (p) => v.ssrLoadModule(p), [{ tempo }, { playRun }, { passage }, { edge }, { buildSetup }, { usePace }, { Regions, Enemies }] = await Promise.all(['/tests/meta.tempo.ts', '/tests/world.bot.ts', '/tests/meta.passage.ts', '/tests/meta.sim.ts', '/src/meta/setup.ts', '/src/data/pace.ts', '/src/sim/registry.ts'].map(load));
 let n = 0; const CLS = ['guardian', 'arcanist', 'shade', 'soulcaller'], grown = new Map();
 for (const gruppe of opt('gruppe', '1').split(',').map(Number)) for (const stand of opt('stand', 'ankunft,level,kapitel').split(',')) for (const region of opt('gebiete', 'ashlands,citadel').split(',')) for (const cls of opt('klassen', 'guardian,arcanist,shade,soulcaller').split(',')) for (let h = 1; h <= +opt('helden', 6); h++) {

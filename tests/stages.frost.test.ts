@@ -9,7 +9,8 @@ import { HUB_NPCS } from '../src/data/npcs';
 import { usePace, withPace } from '../src/data/pace';
 import { exchangeable } from '../src/meta/hub';
 import { newCharacter, newProfile } from '../src/meta/profile';
-import { canEnter } from '../src/meta/run';
+import { gateOpen } from '../src/data/story/types';
+import { canEnter, updateUnlocks } from '../src/meta/run';
 import { repairProfile } from '../src/meta/saving/repair';
 import { sourcesOf } from '../src/sim/loot';
 import { World } from '../src/sim/World';
@@ -39,3 +40,7 @@ describe('Alte Stände', () => {
   it('wer noch davor steht, sieht den Pass verschlossen', () => { usePace(true); const p = repairProfile(old(STORY.slice(0, 4))).profile; expect(canEnter(p, 'frostcrown', 'wanderer')).toBe(false); expect(exchangeable(p, 'wintersilver')).toBe(false); usePace(false); });
 });
 it('die Reisekarte schreckt nach Kapitel 5 niemanden ab: mit Level 20 gewagt, mit 13 tödlich', () => { withPace(true, () => { expect(judge(20, 27).text).toBe('gewagt'); expect(judge(13, 27).text).toBe('tödlich'); }); withPace(false, () => { expect(judge(18, 22).text).toBe('gewagt'); expect(judge(17, 22).text).toBe('tödlich'); }); });
+it('wer Edda als Gast vor dem Ende besiegt, hört die Gespräche darüber erst nach dem Herz der Eclipse', () => {
+  const all = HUB_NPCS.flatMap((n) => n.talks).filter((t) => /_frost$/.test(t.id)), early = new Set(['boss_hollow_stag', 'boss_frost_nurse']); expect(all).toHaveLength(6); for (const t of all) { expect(gateOpen(t, early, early), t.id).toBe(false); expect(gateOpen(t, new Set([...early, 'boss_eclipse_heart']), early), t.id).toBe(true); }
+  const p = newProfile(); p.story.bosses.frost_nurse = 'wanderer'; updateUnlocks(p, 30); expect(p.story.unlockedRegions).not.toContain('frostcrown');
+});

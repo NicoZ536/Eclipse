@@ -70,14 +70,14 @@ describe('Frostkrone', () => {
 describe('im Raum', () => {
   /** Ein gemeinsamer Lauf zu viert, wie ihn der Server allen gleich schickt */
   const shared = async (a: any) => { const s = await boss(a, 'valtheris'), w = s.world; for (const cls of ['shade', 'arcanist', 'soulcaller'] as const) { const c = structuredClone(a.character); c.classId = cls; c.equipment = {}; w.addPlayer(buildSetup(a.profile, c)); } return s; };
-  const world = (a: any) => new ClientSession(2, a.specOf('hub', 'wanderer', 7), 1, buildSetup(a.profile, a.character), null);
+  const world = (a: any) => new ClientSession(2, a.specOf('woods', 'wanderer', 7), 1, buildSetup(a.profile, a.character), null);
   it('alle sehen denselben Film mit derselben Gruppe in derselben Reihenfolge', async () => {
     const a = app(new Reel()), s = await shared(a), one = filmDue(s)!, two = filmDue({ ...s, state: { ...s.state, actors: [...s.state.actors].reverse() }, localId: 3 } as never)!; expect(one).toEqual(two); expect([one.cast.hero.classId, one.cast.mate!.defId, ...one.cast.more!.map((m) => m.classId)]).toEqual(['guardian', 'shade', 'arcanist', 'soulcaller']);
   });
-  it('der Film führt in die gemeinsame Zuflucht; bricht die Gruppe schon wieder auf, endet er sofort', async () => {
-    const reel = new Reel(), a = app(reel); await shared(a); const hub = world(a); a.enterRoom(hub); await calm(); expect(reel.seen).toEqual(['k_valtheris']); expect(a.screen).toBe('film'); await reel.how.next; const next = world(a); a.enterRoom(next); await calm(); expect(reel.playing).toBeNull(); expect(a.session).toBe(next); expect(a.screen).toBe('game'); expect(reel.seen).toHaveLength(1);
+  it('der Film führt jeden in die eigene Zuflucht; bricht die Gruppe schon wieder auf, endet er sofort', async () => {
+    const reel = new Reel(), a = app(reel); await shared(a); a.enterHub(); await calm(); expect(reel.seen).toEqual(['k_valtheris']); expect(a.screen).toBe('film'); await reel.how.next; const next = world(a); a.enterRoom(next); await calm(); expect(reel.playing).toBeNull(); expect(a.session).toBe(next); expect(a.screen).toBe('game'); expect(reel.seen).toHaveLength(1);
   });
-  it('verschwindet der Raum während des Films, endet auch der Film', async () => { const reel = new Reel(), a = app(reel); await shared(a); a.enterRoom(world(a)); await calm(); a.session = world(a); a.roomGone('stopped', 'weg', false); await calm(); expect(reel.playing).toBeNull(); expect(a.screen).toBe('title'); expect(a.session).toBeNull(); });
+  it('verschwindet der Raum während des Films, endet auch der Film', async () => { const reel = new Reel(), a = app(reel); await shared(a); a.enterHub(); await calm(); expect(reel.playing).not.toBeNull(); a.session = world(a); a.roomGone('stopped', 'weg', false); await calm(); expect(reel.playing).toBeNull(); expect(a.screen).toBe('title'); expect(a.session).toBeNull(); });
 });
 describe('Drehbuch der Kapitelfilme', () => {
   const close = (['k_woods', 'k_valtheris', 'k_sanctum', 'k_ashlands'] as const).map((k) => SCRIPTS[k]);

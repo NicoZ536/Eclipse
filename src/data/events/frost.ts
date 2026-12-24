@@ -4,8 +4,9 @@ import type { Interactable } from '../../contracts/sim';
 import { TAU, dist } from '../../core/math';
 import type { World } from '../../sim/World';
 import { compose, dropForAll, giveXp, healOrb, runEffect, spawnChest, startFight, storyAll, waveBudget } from '../../sim/world/api';
-import { WARMTH, addCold, setBowl, warmUp } from '../../sim/world/cold';
+import { FAST, WARMTH, addCold, setBowl, warmUp } from '../../sim/world/cold';
 import { roomById } from '../../sim/world/encounters';
+import { flag, int, num } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import type { Stage } from '../../sim/world/gen/stage';
 import { blessing, centerpiece, depthOf, everyone, finish, foesLeft, fx, lacks, memo, offer, scaled, settle, spent, stalk, type Ctx, type Deal } from './kit';
@@ -22,7 +23,7 @@ const tableDeals = ({ w, i }: Ctx): Deal[] => [
   { id: 'silver', label: 'Das Silber einstecken', tone: 'bad', desc: `Jeder von euch: ${scaled(w, 9)} Wintersilber. Zwei Zinnenwachen haben etwas dagegen.`, run: () => { i.state = 2; dropForAll(w, 'wintersilver', 9, i.x, i.z); stalk(w, i, 'crown_archer', 2, 7, i.roomId); storyAll(w, 'event_frost_table'); for (const p of w.players) w.toast(p.id, '„Finger weg! Das ist für den Schlitten!“', 'bad'); } },
 ];
 addEvent({
-  id: 'frost_table', name: 'Der gedeckte Tisch', room: 'event', weight: 5, regions: IN,
+  id: 'frost_table', name: 'Der gedeckte Tisch', room: 'event', weight: 5, regions: IN, keep: { own: { done: flag } },
   place(s) { s.paint(3, GROUND.tile, 0.5); centerpiece(s, 'table'); s.thing('event', 0, 0, { prompt: 'An den Tisch treten', hold: 0.5, radius: 1.1, data: { event: 'frost_table' } }); s.put('candles', -1.6, 0.2); s.put('candles', 1.6, 0.2); s.put('firewood', -2.6, -1.5); s.put('statue', 0, -2.4); s.put('snow_drift', 2.4, -1.4); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast schon gegessen.')) offer(c, { text: 'Vor hundert Jahren wurde dieser Tisch für Linn gedeckt, die Tochter von Karhaz. Sie ist nie angekommen. Suppe, Milchbrot und Bratäpfel stehen noch da, alles ist gefroren.', deals: tableDeals(c), decline: 'Nichts anfassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, tableDeals); },
@@ -36,6 +37,7 @@ const thawDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'thaw', label: 'Das Feuer be
 } }];
 addEvent({
   id: 'frost_prisoner', name: 'Im Eis', room: 'event', weight: 5, regions: IN,
+  keep: { all: { heat: num(0, MELT), wave: int(0, 3) }, live(_w, i, m) { i.prompt = ''; m.heat ??= 0; m.wave ??= 0; m.foes = []; return true; } },
   place(s) { s.paint(2.8, GROUND.ice, 0.6); centerpiece(s, 'frozen_traveler', 0, { scale: 1.1 }); s.thing('event', 0, 0, { prompt: 'Den Mann im Eis ansehen', hold: 0.5, radius: 1, data: { event: 'frost_prisoner' } }); bowl(s, 'frost_prisoner', 0, 2.6); s.put('ice_spire', -2.3, -1.2); s.put('ice_spire', 2.2, -1.6, 0.5, { scale: 0.8 }); s.put('crate', -1.8, 0.9, 0.3); },
   use(w, i, a) { const c = { w, a, i }; if (i.state === 0) offer(c, { text: 'Im Eis steckt ein Wanderer, und er lebt noch: Seine Augen bewegen sich. Wenn das Feuer neben ihm lange genug brennt, taut er auf.', deals: thawDeals(c), decline: 'Ihn stehen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, thawDeals); },
@@ -51,7 +53,7 @@ addEvent({
 // ---------------------------------------------------------------- Linns Laternen: alle vier müssen zugleich brennen, und der Wind bläst sie aus
 const BURN = [15, 12, 11, 10];
 addEvent({
-  id: 'frost_lanterns', name: 'Linns Laternen', room: 'event', weight: 5, regions: IN,
+  id: 'frost_lanterns', name: 'Linns Laternen', room: 'event', weight: 5, regions: IN, keep: { live: () => true },
   place(s, x) {
     s.paint(2.4, GROUND.tile, 0.4); centerpiece(s, 'sledge', 1.2); s.thing('event', 0, 0, { prompt: 'Die Kreideschrift lesen', hold: 0.4, radius: 1.3, data: { event: 'frost_lanterns' } });
     const m = x.mid(), off = Math.atan2(s.x - m.x, s.z - m.z); for (let k = 0; k < 4; k++) { const a = off + Math.PI / 4 + (k / 4) * TAU, q = m.sub(0, 0); q.thing('firebowl', Math.sin(a - q.rot) * x.room.r * 0.55, Math.cos(a - q.rot) * x.room.r * 0.55, { prompt: 'Feuer entzünden', hold: 0.7, radius: 0.9, data: { of: 'frost_lanterns' } }); }
@@ -73,7 +75,7 @@ const houndDeals = ({ w, i }: Ctx): Deal[] => [
   { id: 'bell', label: 'Ihm die Schelle abnehmen', tone: 'bad', desc: 'Jeder von euch: +6 % kritische Trefferchance bis Laufende. Sein Rudel nimmt euch das übel.', run: () => { i.state = 2; everyone(w, (p) => runEffect(w, p, 'w_focus', 0.06)); stalk(w, i, 'ice_hound', Math.min(6, 2 + w.players.length), 7, i.roomId); storyAll(w, 'event_frost_hound'); for (const p of w.players) w.toast(p.id, 'Die Schelle klingt hell. Und dann knurrt es hinter euch.', 'bad'); } },
 ];
 addEvent({
-  id: 'frost_hound', name: 'Der alte Leithund', room: 'event', weight: 4, regions: IN,
+  id: 'frost_hound', name: 'Der alte Leithund', room: 'event', weight: 4, regions: IN, keep: {},
   place(s) { s.paint(2.6, GROUND.snow, 0.8); centerpiece(s, 'sledge', 0.5); s.thing('event', 0, 0, { prompt: 'Sich dem Hund nähern', hold: 0.6, radius: 1.4, data: { event: 'frost_hound' } }); s.put('bones', 1.9, 0.8); s.put('snow_drift', -2.3, -0.8); s.put('lantern', 2, -1.4); s.put('firewood', -1.6, -2.1); },
   use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: 'Unter dem Schlitten liegt ein alter Schlittenhund. Er war der Anführer des Rudels, das trägt noch seine Schelle. Er knurrt nicht, er hat Hunger.', deals: houndDeals(c), decline: 'Ihn schlafen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, houndDeals); },
@@ -81,11 +83,11 @@ addEvent({
 
 // ---------------------------------------------------------------- Der Mann ohne Mantel
 const coatDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'coat', label: 'Ihm deinen Mantel geben', tone: 'ice', desc: 'Du allein: Bis Laufende steigt deine Kälte anderthalbmal so schnell. Dafür: ein Segen mit einem Rang mehr.', run: (c) => { finish(c); c.a.mem.coldRate = 1.5; storyAll(w, 'event_frost_coat'); blessing(w, c.a, { extra: 1, title: 'Ein warmer Rücken' }); } },
+  { id: 'coat', label: 'Ihm deinen Mantel geben', tone: 'ice', desc: 'Du allein: Bis Laufende steigt deine Kälte anderthalbmal so schnell. Dafür: ein Segen mit einem Rang mehr.', run: (c) => { finish(c); c.a.mem.coldRate = FAST; storyAll(w, 'event_frost_coat'); blessing(w, c.a, { extra: 1, title: 'Ein warmer Rücken' }); } },
   { id: 'fire', label: 'Dich mit ihm ans Feuer setzen', tone: 'fire', desc: `Geht nur, wenn die Schale neben ihm brennt. Alle werden zu 40 % geheilt, jeder erhält ${scaled(w, 5)} Wintersilber. Danach geht er.`, block: () => (own(w, i).some((b) => b.state === 1) ? null : 'das Feuer ist aus'), run: () => { i.state = 2; for (const h of w.heroes) if (w.isAlive(h)) w.heal(null, h, h.stats.maxHp * 0.4); dropForAll(w, 'wintersilver', 5, i.x, i.z); storyAll(w, 'event_frost_coat'); fx(w, i, 'soul_release', 'spirit', 3); for (const p of w.players) w.toast(p.id, '„So warm war mir seit hundert Jahren nicht.“', 'epic'); } },
 ];
 addEvent({
-  id: 'frost_coat', name: 'Der Mann ohne Mantel', room: 'event', weight: 4, regions: IN,
+  id: 'frost_coat', name: 'Der Mann ohne Mantel', room: 'event', weight: 4, regions: IN, keep: { own: { done: flag } },
   place(s) { s.paint(2.8, GROUND.stone, 0.6); s.thing('lost_soul', 0, 0, { prompt: 'Den Frierenden ansprechen', hold: 0.4, radius: 0.9, data: { event: 'frost_coat' } }); bowl(s, 'frost_coat', 1.9, 0.9); s.put('firewood', -1.9, -0.7); s.put('log', -1.5, 1, 1.4); s.put('snow_drift', 0.8, -2.2); },
   use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast ihm schon deinen Mantel gegeben.')) offer(c, { speaker: 'Frierender Mann', tone: 'sad', text: '„Ich habe meinen Mantel einem kranken Kind gegeben, das hier im Schlitten vorbeigefahren ist. Jetzt friere ich seit hundert Jahren. Habt ihr etwas Warmes für mich?“', deals: coatDeals(c), decline: 'Weitergehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, coatDeals); },
