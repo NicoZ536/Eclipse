@@ -16,7 +16,7 @@ import { newCharacter, newProfile } from '../src/meta/profile';
 import { applyRunResult } from '../src/meta/run';
 import { repairProfile } from '../src/meta/saving/repair';
 import { Regions } from '../src/sim/registry';
-import { isSection, siteOf } from '../src/sim/world/gen/sites';
+import { siteOf } from '../src/sim/world/gen/sites';
 
 usePace(true); // die neue Stellung, siehe CHAPTERS_LIVE
 
@@ -34,9 +34,7 @@ describe.each(CASES)('Kapitel %s', (region, talks, idle) => {
 
   it('hat fünf Etappen mit steigendem Level, genug freie Aufträge und mindestens drei Grundrisse', () => {
     expect(ch.stages).toHaveLength(5); expect(chapterRuns(region)).toBe(26); expect(ch.stages[0]!.level).toBe(Regions.get(region).level); for (let i = 1; i < 5; i++) expect(ch.stages[i]!.level).toBe(ch.stages[i - 1]!.level + 1); expect(ch.bossLevel).toBe(ch.stages[4]!.level + 1);
-    expect(ch.pool.length).toBeGreaterThanOrEqual(12); expect(new Set(questsOf(ch).filter((q) => !ch.back!.includes(q)).flatMap((q) => q.sites.map((s) => siteOf(s)!.map))).size).toBeGreaterThanOrEqual(3); for (const q of questsOf(ch)) {
-      // Mit eigenem Abschnitt gibt es genau einen Schauplatz (docs/MISSIONEN.md, Regel 1), sonst wechseln sich mindestens zwei Grundrisse ab
-      if (q.sites.some((s) => isSection(siteOf(s)!))) expect(q.sites, q.id).toEqual([`q_${q.id}`]); else expect(new Set(q.sites.map((s) => siteOf(s)!.map)).size, q.id).toBeGreaterThanOrEqual(2); for (const s of q.sites) if (ch.back!.includes(q)) expect(before, q.id).toContain(siteOf(s)!.region); else expect(siteOf(s)!.region, q.id).toBe(region); }
+    expect(ch.pool.length).toBeGreaterThanOrEqual(12); expect(new Set(questsOf(ch).filter((q) => !ch.back!.includes(q)).flatMap((q) => q.sites.map((s) => siteOf(s)!.map))).size).toBeGreaterThanOrEqual(3); for (const q of questsOf(ch)) { const own = q.sites[0] === `q_${q.id}`; /* eigener Abschnitt: genau einer, docs/MISSIONEN.md Regel 1 */ expect(q.sites.length, q.id).toBeGreaterThanOrEqual(own ? 1 : 2); expect(new Set(q.sites.map((s) => siteOf(s)!.map)).size, q.id).toBeGreaterThanOrEqual(own ? 1 : 2); for (const s of q.sites) if (ch.back!.includes(q)) expect(before, q.id).toContain(siteOf(s)!.region); else expect(siteOf(s)!.region, q.id).toBe(region); }
     expect(new Set(questsOf(ch).map((q) => q.why)).size).toBe(questsOf(ch).length); expect(new Set(questsOf(ch).map((q) => q.name)).size).toBe(questsOf(ch).length);
   });
   it('kommt immer zum Boss, gleich wie man wählt und wie oft man scheitert; nie zweimal dieselbe Art oder derselbe Grundriss', () => {

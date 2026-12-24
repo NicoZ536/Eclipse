@@ -26,8 +26,8 @@ describe('Auftragstext am Portal', () => {
   it('spricht nur dann von einem Feuer, wenn eines gehalten wird', () => {
     for (const c of Object.values(CHAPTERS)) for (const q of [...c!.stages.map((s) => s.story), ...c!.pool]) if (q.kind === 'hold') { const said = `${signOf(q.kind, q).name} ${howOf(q.kind, q)}`; if (q.keep && !q.keep.fire) { expect(said, q.id).not.toMatch(/Feuer/); expect(said).toContain(q.then); } else expect(said, q.id).toMatch(/Feuer/); }
   });
-  it('sagt beim Geleit, wohin es geht und dass man zurückmuss', () => { for (const c of Object.values(CHAPTERS)) for (const q of [...c!.stages.map((s) => s.story), ...c!.pool]) if (q.kind === 'escort') { expect(howOf(q.kind, q)).toContain(q.goal); expect(howOf(q.kind, q)).toMatch(/drei Orten.*zurück zum Portal/); } });
-  it('nennt bei der Bergung den Karren und in der Dunklen Stunde die Risse', () => { expect(howOf('salvage', { goal: 'x' })).toMatch(/Karren/); expect(howOf('dark', { goal: 'x' })).toMatch(/Risse/); });
+  it('sagt beim Geleit, wohin es geht und dass der Ausgang vorn liegt', () => { for (const c of Object.values(CHAPTERS)) for (const q of [...c!.stages.map((s) => s.story), ...c!.pool]) if (q.kind === 'escort') { expect(howOf(q.kind, q)).toContain(q.goal); expect(howOf(q.kind, q)).toMatch(/drei Orten.*zum Ausgang/); } });
+  it('nennt bei der Bergung den Wagen und in der Dunklen Stunde die Risse', () => { expect(howOf('salvage', { goal: 'x' })).toMatch(/Wagen/); expect(howOf('dark', { goal: 'x' })).toMatch(/Risse/); });
 });
 it('lässt jede Meldung der Aufträge so lange stehen, dass man sie lesen kann', () => {
   for (const c of Object.values(CHAPTERS)) for (const q of [...c!.stages.map((s) => s.story), ...c!.pool, c!.boss]) for (const t of [...q.found, q.won]) expect(toastMs(t) / 1000, t).toBeGreaterThanOrEqual(Math.min(6, t.length / 17)); expect(toastMs('Gespeichert')).toBe(2500);

@@ -51,9 +51,9 @@ const iron: Drawn = {
 const DIAL = { x: 74, z: 74 };
 /** Uhrenboden: Ring aus Platten, zwölf Marken, zwei Zeiger auf zwölf nach fünf */
 const face = (h: Hall, r: number, lx = 0, lz = 0) => {
-  h.disc(G.tile, r, lx, lz); h.hoop(G.stone, r, 0.5, lx, lz); const o = h.x.room, cx = o.x + lx, cz = o.z + lz;
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, d = r - 1.6; tone(h.x, box(i % 3 ? 0.4 : 0.6, i % 3 ? 0.7 : 1.2, cx + Math.sin(a) * d, cz - Math.cos(a) * d, -a), G.ash); }
-  for (const [deg, len, wide] of [[72, 0.8, 0.5], [156, 0.52, 0.75]] as const) { const a = (deg / 180) * Math.PI, d = (r * len) / 2; tone(h.x, box(wide, d, cx + Math.sin(a) * d, cz - Math.cos(a) * d, -a), G.corrupted); }
+  h.disc(G.corrupted, r, lx, lz); h.hoop(G.tile, r, 0.7, lx, lz); h.disc(G.tile, 1.2, lx, lz); const o = h.x.room, cx = o.x + lx, cz = o.z + lz;
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, d = r - 2.2; tone(h.x, box(i % 3 ? 0.55 : 0.95, i % 3 ? 0.8 : 1.5, cx + Math.sin(a) * d, cz - Math.cos(a) * d, -a), G.tile); }
+  for (const [deg, len, wide] of [[72, 0.74, 0.65], [156, 0.48, 1]] as const) { const a = (deg / 180) * Math.PI, d = (r * len) / 2; tone(h.x, box(wide, d, cx + Math.sin(a) * d, cz - Math.cos(a) * d, -a), G.tile); }
 };
 const works = (name: string, w: number, dress: (h: Hall) => void, floor: (h: Hall) => void, mark?: [number, number, number?]) => hall(name, w, w, { ground: G.stone, form: () => ngon(12, w), floor, dress, ...(mark ? { mark } : {}) });
 const clocks: Drawn = {
@@ -107,7 +107,7 @@ const band: Drawn = {
 // ------------------------------------------------------------ Ein Zeichen für das Tal
 /** Fünfeckige Bastion; die Spitze zeigt vom Weg weg in den Abgrund */
 const bastion = (name: string, r: number, tip: number, dress: (h: Hall) => void, o: { mark?: [number, number, number?]; floor?(h: Hall): void } = {}) => hall(name, r, r, {
-  ground: G.stone, form: () => join(ngon(5, r * 1.12, tip), oval(r * 0.8, r * 0.8)), ...(o.mark ? { mark: o.mark } : {}), floor(h) { h.disc(G.tile, r * 0.55); h.hoop(G.stone, r * 0.4, 0.4); o.floor?.(h); },
+  ground: G.stone, form: () => join(ngon(5, r * 1.12, tip), oval(r * 0.8, r * 0.8)), ...(o.mark ? { mark: o.mark } : {}), floor(h) { tone(h.x, (x, z) => ngon(5, r * 0.78, tip)(x - h.x.room.x, z - h.x.room.z), G.wood); o.floor?.(h); },
   dress(h) { for (const k of [-1, 1]) { const a = tip + k * 0.63; h.put('wall_ruin', Math.sin(a) * r * 0.86, Math.cos(a) * r * 0.86, a, { scale: 0.9 }); } h.put('banner', Math.sin(tip) * r * 0.86, Math.cos(tip) * r * 0.86, tip + Math.PI); dress(h); },
 });
 const beacon: Drawn = {
@@ -123,13 +123,13 @@ const beacon: Drawn = {
     A: bastion('Holzbastion', 14, 0, (h) => { h.put('woodpile', -8.6, -6, 0.8); h.put('woodpile', -10.4, -2.4, 1.2); h.put('firewood', 5.8, -8.4, -0.3); h.put('stump', 8.2, 2); h.put('tent', -7.6, 5, 2.2, { scale: 0.8 }); }, { mark: [-0.4, -8, 0] }),
     B: bastion('Schützenbastion', 13, Math.PI, (h) => { h.put('weapon_rack', -8.4, -3.8, 1); h.put('weapon_rack', 8.2, -4, -1); h.put('crate', -4.6, -7.4, 0.3); h.put('barrel', 4.8, -7.4); h.put('blocks', 7, 6.6); }),
     C: bastion('Bastion der alten Schleuder', 14, 0, (h) => { h.put('mast', -5.6, -8, 0.5, { scale: 0.9 }); h.put('blocks', -10, -3, 1.1); h.put('blocks', 9.4, -4.4, 0.4); h.put('firewood', 6.6, -7.8); h.put('chain_link', -8.8, 4.4, 0.9); h.put('rock_large', 6.6, 7, 0, { scale: 0.7 }); }, { mark: [1.4, -8.2, 0] }),
-    X: bastion('Der Signalturm', 17, Math.PI, (h) => { h.put('tower_ruin', -10, -7, 0.8, { scale: 0.95 }); h.put('statue_giant', 9.8, -7.6, -0.8, { scale: 0.75 }); h.ring((i) => (i % 2 ? 'pillar_broken' : null), 10, 8.4, { scale: 0.8, lz: -1 }); h.put('firewood', -9.4, 4.6, 1.2); h.put('log', 9.6, 4.4, 0.5); h.put('banner', -4, -13); h.put('banner', 4, -13); }, { mark: [0, -1.6, 0], floor(h) { h.hoop(G.ash, 4.2, 0.7, 0, -1.6); } }),
+    X: bastion('Der Signalturm', 17, Math.PI, (h) => { h.put('tower_ruin', -10, -7, 0.8, { scale: 0.95 }); h.put('statue_giant', 9.8, -7.6, -0.8, { scale: 0.75 }); h.ring((i) => (i % 2 ? 'pillar_broken' : null), 10, 8.4, { scale: 0.8, lz: -1 }); h.put('firewood', -9.4, 4.6, 1.2); h.put('log', 9.6, 4.4, 0.5); h.put('banner', -4, -13); h.put('banner', 4, -13); }, { mark: [0, -1.6, 0], floor(h) { h.disc(G.stone, 6.4, 0, -1.6); h.hoop(G.ash, 4.2, 0.7, 0, -1.6); } }),
   },
 };
 
 // ------------------------------------------------------------ Die dunkelste Stunde
 /** Eckraum des Kreuzgangs: Säulen auf den beiden Seiten zum Garten */
-const cloister = (name: string, w: number, d: number, dress: (h: Hall) => void, mark?: [number, number, number?]) => hall(name, w, d, { ground: G.tile, ...(mark ? { mark } : {}), floor(h) { h.rug(G.stone, w - 3, d - 3); if (mark) h.disc(G.corrupted, 4.4, mark[0], mark[1], 1.4); }, dress });
+const cloister = (name: string, w: number, d: number, dress: (h: Hall) => void, mark?: [number, number, number?]) => hall(name, w, d, { ground: G.tile, ...(mark ? { mark } : {}), floor(h) { h.rug(G.moss, w - 3, d - 3); h.rug(G.tile, w - 3, 1.1); h.rug(G.tile, 1.1, d - 3); if (mark) h.disc(G.corrupted, 5.6, mark[0], mark[1], 1.6); }, dress });
 const dark: Drawn = {
   look: {
     land: SOLID.wall, half: 3.4, way: G.tile, trail: G.stone,
