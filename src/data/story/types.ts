@@ -34,6 +34,8 @@ export const BOSS_FLAG = {
 
 /** Der Boss davor ist besiegt, für dieses Gebiet fehlt aber noch Level. Wird nie gespeichert, `buildSetup` leitet das Flag aus dem Spielstand ab. */
 export const waitFlag = (r: RegionId) => `wait_${r}`;
+/** Hinweise der Zuflucht: Der erste Ausbau ist bezahlbar, im Archiv gibt es Neues zu lernen. Beides leitet `meta/hints.ts` ab; gespeichert wird nur, dass man es gesehen hat. */
+export const buildFlag = (b: string) => `can_build_${b}`, toldFlag = (b: string) => `told_build_${b}`, LEARN = 'learn_', learnFlag = (key: string) => LEARN + key, sawFlag = (key: string) => `saw_${key}`;
 
 /** Der erste Schritt ist der Einstieg. */
 export function talk(id: string, gate: TalkGate & { title?: string }, steps: Record<string, TalkStep>): TalkDef {
