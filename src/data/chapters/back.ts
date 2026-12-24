@@ -67,7 +67,7 @@ export const sanctumBack: QuestText[] = [
   {
     id: 'sanctum_gravedigger', kind: 'hunt', by: 'maera', name: 'Der Totengräber', what: 'Kämpfe', sites: ['q_sanctum_gravedigger'], foe: 'gravedigger',
     beats: ['clues', 'nest', 'duel'],
-    acts: [{ look: 'coffin', count: 3, line: 'Findet den Sarg, in dem er sich versteckt', call: 'Er liegt in einem von drei offenen Särgen. In seinem steckt ein Spaten!', prompt: 'Sarg öffnen' }, { look: 'coffin', count: 3, line: 'Schlagt die offenen Särge zu', call: 'In der Pestgrube hat er drei Särge aufgemacht. Schlagt sie zu, bevor alle herauskommen!' }, { line: 'Besiegt den Totengräber', call: 'Sein eigenes Grab hat er schon ausgehoben.' }],
+    acts: [{ call: 'Aus drei Särgen steigen drei Totengräber! Nur einer ist echt, die anderen vergehen schnell.' }, { look: 'coffin', count: 3, call: 'Die offenen Särge der Pestgrube schützen ihn. Zerschlagt die leuchtenden Kerne!' }, { mode: 'fury', call: 'Sein eigenes Grab hat er schon ausgehoben. Holt er mit dem Spaten aus, dann geht zurück!' }],
     why: 'Auf dem Armenfriedhof von Valtheris macht ein toter Totengräber jede Nacht die Gräber auf. So finden die Seelen nie Ruhe, sagt Maera.',
     goal: 'Findet den Totengräber', found: ['Er wirft euch Erde ins Gesicht und flieht! Folgt seiner Spur.', 'Er stützt sich auf den Spaten und flieht noch einmal!'],
     won: 'Der Totengräber ist besiegt. Jetzt bleiben die Gräber zu.',
@@ -75,7 +75,7 @@ export const sanctumBack: QuestText[] = [
   {
     id: 'sanctum_books', kind: 'traces', by: 'ysolde', name: 'Drei Bücher über Wasser', what: 'Regale', sites: ['q_sanctum_books'],
     beats: ['sleepers', 'falling', 'runner'],
-    acts: [{ line: 'Seid leise im Haus der Sprachen', call: 'Hier schläft jemand zwischen den Büchern. Psst!' }, { line: 'Weicht den Dachbalken aus', call: 'Der Regen hat das Dach aufgeweicht. Der Lesesaal stürzt ein!' }, { foe: 'lost', name: 'Der Leser', line: 'Holt den Leser ein', call: 'Ein Verlorener liest gerade euer Buch. Jetzt rennt er damit weg!', done: 'Er gibt das Buch her. Ein Eselsohr hat es trotzdem.' }],
+    acts: [{ line: 'Seid leise im Haus der Sprachen', call: 'Zwischen den Büchern schlafen Verlorene. Geht langsam!' }, { line: 'Weicht den Balken aus und sucht das Buch', call: 'Der Regen hat das Dach aufgeweicht. Der Lesesaal stürzt ein!' }, { foe: 'lost', name: 'Der Bücherwurm', line: 'Holt den Bücherwurm ein', call: 'Ein Verlorener liest gerade euer Buch. Jetzt rennt er damit weg!', done: 'Er gibt das Buch her. Ein Eselsohr hat es trotzdem.' }],
     why: 'Ysolde sucht drei Bücher über das Heiligtum. Sie stehen noch im Gelehrtenviertel von Valtheris, und dort regnet es durch das Dach. Beeilt euch!',
     mark: { look: 'bookshelf', prompt: 'Buch suchen', hold: 1.4 },
     goal: 'Findet die Bücher', found: ['Das erste Buch ist nur ein bisschen nass.', 'Das zweite Buch habt ihr. Der Lesesaal hatte einmal ein Dach.', 'Das dritte Buch ist trocken! Aber die Verlorenen haben euch entdeckt.'],
@@ -84,7 +84,7 @@ export const sanctumBack: QuestText[] = [
   {
     id: 'sanctum_market', kind: 'seals', by: 'veyra', name: 'Gefahr am Marktplatz', what: 'Altäre', sites: ['q_sanctum_market'],
     beats: ['nest', 'falling', 'lure'],
-    acts: [{ look: 'boat_wreck', count: 3, line: 'Zerschlagt die drei Bootswracks', call: 'In den Wracks sitzen Tote, und der Altar ruft immer neue!' }, { line: 'Weicht den Masten und Balken aus', call: 'Der Altar reißt die Dächer des Fischmarkts herunter!' }, { look: 'barrel', count: 3, line: 'Lockt die Toten zu den Tranfässern', call: 'Auf der Bootsrampe steht alles voller Tranfässer. Die brennen gut!', done: 'Der Altar rutscht brennend ins Hafenbecken.' }],
+    acts: [{ look: 'coffin', count: 3, line: 'Zerschlagt die leuchtenden Kerne in den Särgen', call: 'In der Werft lässt der Altar immer neue Tote aus drei Särgen steigen!' }, { line: 'Haltet durch, bis alles herunter ist', call: 'Der Altar reißt die Dächer des Fischmarkts herunter. Achtet auf die Kreise am Boden!' }, { look: 'barrel', count: 4, line: 'Lockt die Toten zu den Tranfässern', call: 'Auf der Bootsrampe stehen Tranfässer, und die brennen gut. Lockt die Toten dicht heran!', done: 'Der Altar rutscht brennend ins Hafenbecken.' }],
     why: 'An drei Altären am alten Hafenbecken rufen Verlorene immer mehr Tote herbei. Bald sind es zu viele für unser Portal am Marktplatz.',
     mark: { look: 'altar', prompt: '' },
     goal: 'Zerstört die Altäre', found: ['Der erste Altar ist zerstört. Geht am Kai entlang weiter.', 'Zwei sind zerstört. Der letzte steht auf der Bootsrampe.', 'Alle Altäre sind zerstört! Die Toten sind wütend. Lauft zum Hafentor!'],
@@ -111,7 +111,7 @@ export const ashlandsBack: QuestText[] = [
   {
     id: 'ash_friends', kind: 'free', by: 'brannoc', name: 'Brannocs alte Freunde', what: 'Schmiede', sites: ['q_ash_friends'],
     beats: ['ally', 'winch', 'falling'],
-    acts: [{ npc: 'woodcutter', name: 'Der erste Schmied', line: 'Helft dem ersten Schmied', call: 'Der erste Schmied haut mit einer Zange um sich. Helft ihm!' }, { look: 'gearwork', line: 'Zieht den Käfig aus dem Brunnen', call: 'Sie haben den Käfig in den Gartenbrunnen gehängt. Dreht an der Winde!', prompt: 'Winde drehen' }, { line: 'Weicht den Statuen aus', call: 'Von der oberen Stufe kippen sie Statuen herunter!' }],
+    acts: [{ npc: 'brannoc', name: 'Ein vierter Schmied', line: 'Helft dem vierten Schmied', call: 'Ein vierter Schmied ist entkommen und haut mit der Zange um sich. Helft ihm!', done: 'Der Schmied: „Brannoc hat gesagt, ihr kommt. Holen wir die anderen!“' }, { line: 'Zieht den Käfig aus dem Brunnen', call: 'Sie haben den Käfig in den Gartenbrunnen gehängt. Dreht die Kurbel!', done: 'Der Käfig ist oben. Brecht ihn auf!' }, { line: 'Weicht den Statuen aus und öffnet den Käfig', call: 'Von der oberen Stufe kippen sie Statuen herunter! Bleibt in Bewegung.' }],
     why: 'Drei Schmiede wollen Brannoc helfen, die Kette zu zerstören. In den Terrassengärten von Valtheris haben Verlorene sie gefangen.',
     mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
     goal: 'Befreit die Schmiede', found: ['Der erste Schmied ist frei. Die Zange behält er.', 'Zwei sind frei. Der dritte ist bei den Wasserspielen.', 'Alle drei sind frei. Geht mit ihnen hinauf zum Belvedere!'],
@@ -120,7 +120,7 @@ export const ashlandsBack: QuestText[] = [
   {
     id: 'ash_runes', kind: 'seals', by: 'ysolde', name: 'Die roten Steine', what: 'Runensteine', sites: ['q_ash_runes'],
     beats: ['levers', 'clues', 'nest'],
-    acts: [{ look: 'rune_stone', count: 3, line: 'Löscht die Sternzeichen der Reihe nach', call: 'Drei Sternzeichen schützen den Stein. Löscht sie in der Reihenfolge, in der sie aufleuchten!', prompt: 'Zeichen löschen' }, { look: 'rune_stone', count: 3, line: 'Findet den Stein, der rot atmet', call: 'Drei Steine leuchten, aber nur einer ist echt. Die anderen wecken Tote!', prompt: 'Stein zerbrechen' }, { look: 'crystal_violet', count: 3, line: 'Zerschlagt die Kristalle um den Stein', call: 'Der letzte Stein ruft durch drei Kristalle immer neue Tote!' }],
+    acts: [{ look: 'rune_stone', count: 3, line: 'Löscht das leuchtende Sternzeichen', call: 'Drei Sternzeichen schützen den Stein. Löscht immer das, das gerade leuchtet!', prompt: 'Zeichen löschen' }, { prompt: 'Stein zerbrechen', line: 'Folgt der Spur zum echten Stein', call: 'Nur einer der Steine ist echt. Die Fußspur der alten Sternkundler führt zu ihm!' }, { look: 'crystal_violet', count: 3, line: 'Zerschlagt die leuchtenden Kerne', call: 'Der letzte Stein ruft durch drei Kristalle immer neue Tote. Zerschlagt ihre Kerne!' }],
     why: 'An der Sternwarte von Valtheris leuchten nachts drei Runensteine, und danach stehen dort mehr Tote auf. Ysolde sagt: Man kann sie zerbrechen!',
     mark: { look: 'rune_stone', prompt: '' },
     goal: 'Zerbrecht die Runensteine', found: ['Der erste Stein ist zerbrochen. Geht über den Steg zum nächsten.', 'Zwei sind zerbrochen. Der letzte steht auf der Nadel des Raben.', 'Alle Steine sind zerbrochen! Der Lärm hat alle geweckt. Lauft zur Sternwarte!'],
@@ -171,7 +171,7 @@ export const citadelBack: QuestText[] = [
   {
     id: 'cit_crest', kind: 'traces', by: 'ysolde', name: 'Bilder für Ysoldes Buch', what: 'Banner', sites: ['q_cit_crest'],
     beats: ['levers', 'duel', 'runner'],
-    acts: [{ look: 'chain_pillar', count: 3, line: 'Lasst das Banner an den Ketten herunter', call: 'Das Banner hängt hoch oben. Drei Ketten halten es!', prompt: 'Kette lösen' }, { foe: 'cursed_knight', name: 'Der Hauptmann der Nachtwache', line: 'Besiegt den Hauptmann der Nachtwache', call: 'Mitten im Ballsaal verbeugt sich ein toter Hauptmann. Er will ein Duell!', done: 'Er verbeugt sich noch einmal und zerfällt.' }, { foe: 'shadow_hunter', name: 'Der Lakai', line: 'Holt den Lakaien ein', call: 'Ein Lakai will das letzte Banner in Sicherheit bringen!', done: 'Er legt euch das Banner vor die Füße.' }],
+    acts: [{ count: 3, line: 'Löst die leuchtende Kette', call: 'Das Banner hängt an drei Ketten. Löst immer die, die gerade leuchtet!', prompt: 'Kette lösen' }, { foe: 'cursed_knight', name: 'Der Hauptmann der Nachtwache', mode: 'guard', line: 'Besiegt den Hauptmann der Nachtwache', call: 'Ein toter Hauptmann verbeugt sich: Er will ein Duell. Wartet, bis der Schein um ihn erlischt!', done: 'Er verbeugt sich noch einmal und zerfällt.' }, { foe: 'shadow_hunter', name: 'Der Lakai', line: 'Holt den Lakaien ein', call: 'Ein Lakai will das letzte Banner in Sicherheit bringen. Hinterher!', done: 'Er legt euch das Banner vor die Füße.' }],
     why: 'Ysoldes Buch ist fast fertig, aber es hat noch keine Bilder. Im Königspalast von Valtheris hängen drei Banner mit dem alten Wappen der Stadt.',
     mark: { look: 'banner_torn', prompt: 'Banner abnehmen', hold: 1.2 },
     goal: 'Holt die Banner', found: ['Auf dem ersten Banner ist eine Sonne mit Krone.', 'Das zweite Banner habt ihr. Ab jetzt sucht euch die ganze Nachtwache!', 'Das dritte Banner ist heil! Aber die Wache lässt euch nicht gehen.'],
