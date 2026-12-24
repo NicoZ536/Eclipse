@@ -177,7 +177,7 @@ function updateObjective(w: World) {
   const fight = fightsOf(w).find((f) => f.locked && !f.done);
   if (quest && !fight) { run.objective = quest.text; run.goal = quest.at ? { x: quest.at.x, z: quest.at.z } : aim.length ? point(aim.map((r) => r.id)) : null; }
   else if (w.mem.bossDown) { const portal = w.state.interactables.find((i) => i.kind === 'exit_portal'); run.objective = w.mem.firstWin === false ? t.again.leave : t.leave; run.goal = portal ? { x: portal.x, z: portal.z } : null; }
-  else if (run.bossId && !quest) { const b = w.actor(run.bossId); run.objective = `Besiege: ${b?.name ?? 'den Boss des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
+  else if (run.bossId && !quest) { const b = w.actor(run.bossId); run.objective = `Bezwingt: ${b?.name ?? 'den Boss des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
   else if (fight) { const r = roomById(w, fight.roomId)!; run.objective = fight.waves.length > 1 ? `Überlebt – Welle ${fight.wave} von ${fight.waves.length}` : 'Besiegt alle Gegner'; if (quest && run.quest!.what && run.quest!.need > 1) run.objective += ` · ${run.quest!.what} ${run.quest!.done}/${run.quest!.need}`; run.goal = { x: r.x, z: r.z }; }
   else if (open.length) { run.objective = `${t.seals} (${keys.length - open.length}/${keys.length})`; run.goal = point(open.map((r) => r.id)); }
   else { run.objective = t.toBoss; run.goal = boss ? point([boss.id]) : null; }
