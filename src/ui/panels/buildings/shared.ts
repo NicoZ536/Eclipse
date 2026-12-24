@@ -38,9 +38,6 @@ export function actBar(ui: Ui, o: ActOpts): HTMLElement {
   const lack = lackText(ui.app.profile, o.cost ?? null), why = o.block ?? lack;
   return h('footer.bl-act', h('div.bl-act-info', o.cost && !o.block ? costLine(ui, o.cost) : null, why ? h('p.bl-why', icon(o.block ? 'lock' : 'warn'), nbsp(why)) : o.note ? h('p.bl-note', o.note) : null), btn(ui, o.label, o.run, { tone: o.danger ? 'danger' : 'primary', icon: o.icon, disabled: !!why || o.settled, fk: o.fk ?? 'act', sound: false }));
 }
-/** Zweigeteilt: Auswahl links (hochkant oben), Einzelheiten rechts (unten). */
-export const split = (list: Child, detail: Child, cls = '') => h('div.bl-split', { class: cls }, h('div.bl-list', list), h('div.bl-detail', detail));
-export const detail = (key: string, body: Child, foot?: Child): Child => [h('div.bl-page.scroll', { 'data-keep': key }, body), foot];
 /** Leere Einzelansicht mit der Stimme des Hüters */
 export const hush = (id: BuildingId, text: string, sub?: string) => h('div.bl-hush', h('span.bl-cameo', { html: cameo(id) }), h('p', `„${text}“`), sub ? h('small', sub) : null);
 export const pips = (n: number, max: number, cls = '') => h('span.bl-pips', { class: cls, 'aria-label': `${n} von ${max}` }, Array.from({ length: max }, (_, i) => h('i', { class: i < n ? 'on' : '' })));

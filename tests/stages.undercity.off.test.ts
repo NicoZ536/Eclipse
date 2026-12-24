@@ -1,6 +1,6 @@
 /** Unterstadt noch nicht freigeschaltet: Von Gebiet, Bossen, Funden und Gängen ist nirgends etwas zu sehen. */
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), UNDERCITY_READY: false }));
+vi.hoisted(() => { import.meta.env.VITE_ETAPPEN = '6'; }); // Etappen 1 bis 6 an, der Rest aus
 import '../src/sim/content';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
 import { GOALS } from '../src/data/goals';
