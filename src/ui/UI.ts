@@ -1,3 +1,4 @@
+import { toastMs } from './core/format';
 import { baseSteps } from './hud/minimap';
 import { viewH } from '../input/viewport';
 import { followNews } from './panels/news';
@@ -107,6 +108,7 @@ class UiShell implements Ui {
     if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
     this.rebuilt = false; this.guard.cover();
     this.screen?.dispose?.(); this.screen = null; this.clear();
+    if (s === 'result') this.wipeToasts();
     const make = SCREENS[s]; this.screen = make ? make(this) : null; if (this.screen) this.screen.el.dataset.screen = s; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
     this.mountHud(); this.syncInput(); if (this.screen) this.startFocus(this.screen);
   }
@@ -214,9 +216,11 @@ class UiShell implements Ui {
     const shown = [...this.toastBox.children] as HTMLElement[]; if (shown.some((e) => e.dataset.t === text && !e.classList.contains('out')) || this.epics.includes(text)) return;
     if (tone === 'epic' && shown.some((e) => e.classList.contains('epic'))) { this.epics.push(text); return; }
     const el = h('div.toast', { class: tone, 'data-t': text }, text); this.toastBox.append(el); while (this.toastBox.children.length > 3) this.toastBox.firstElementChild!.remove(); this.tally();
-    setTimeout(() => el.classList.add('out'), tone === 'epic' ? 2600 : 2400);
-    setTimeout(() => { el.remove(); this.tally(); const next = tone === 'epic' ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, tone === 'epic' ? 2850 : 2800);
+    const stay = toastMs(text); setTimeout(() => el.classList.add('out'), stay);
+    setTimeout(() => { el.remove(); this.tally(); const next = tone === 'epic' ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, stay + 300);
   }
+  /** Die Auswertung beginnt ohne Reste aus dem Lauf: Eine lange Meldung läge sonst auf „Auftrag erfüllt!“. */
+  private wipeToasts() { this.epics.length = 0; this.toastBox.replaceChildren(); this.tally(); }
   private epics: string[] = [];
   /** Titel und Hinweise weichen Meldungen; das Stylesheet liest ihre Zahl an der Wurzel ab. */
   private tally() { const n = this.toastBox.childElementCount; this.root.classList.toggle('toasts-1', n > 0); this.root.classList.toggle('toasts-2', n > 1); }
