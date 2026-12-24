@@ -113,7 +113,7 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
   const passes = [{ gates: [] as MapCanvas['gates'], goals: [...p.rooms.map(room), ...c.interactables.map(goal)] }, { gates: c.gates.filter((g) => g.closed), goals: [...p.rooms.filter((r) => r.slot !== 'boss' && r.slot !== 'secret').map(room), ...c.interactables.filter((i) => early.has(i.kind)).map(goal)] }];
   // Lange Modelle ragen über ihren Platzbedarf hinaus: nie in den Startplatz
   c.removeProps((q) => bodiesOf(q).some((b) => bodyDist(b, p.start.x, p.start.z) < 5.6));
-  const shown = (q: { x: number; z: number }) => c.interactables.some((i) => (i.kind === 'event' || i.kind === 'quest') && hypot(i.x - q.x, i.z - q.z) < 0.3); // die Requisite IST das Ereignis
+  const shown = (q: { x: number; z: number; kind?: string }) => c.interactables.some((i) => (i.kind === 'event' || i.kind === 'quest') && hypot(i.x - q.x, i.z - q.z) < 0.3) || (q.kind === 'farmhouse' && c.interactables.some((i) => i.kind === 'sun_shutter' && hypot(i.x - q.x, i.z - q.z) < 4)); // die Requisite IST das Ereignis, und ein Laden braucht sein Haus
   for (const { gates, goals } of passes) for (let t = 0; t < 8; t++) {
     const mask = walkMask(c, 0.6, gates), seen = flood(mask, c.w, p.start.x, p.start.z), bad = goals.filter((g) => !reached(seen, c.w, g.x, g.z, g.d)); if (!bad.length) break;
     // Zuerst nur, was wirklich wie ein Riegel zwischen erreichtem und abgeschnittenem Gelände steht

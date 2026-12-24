@@ -224,4 +224,5 @@ describe('Handlung', () => {
 it('nennt in der leeren Zuflucht keinen Auftrag, mit der Ankunft sofort den richtigen', () => {
   const w = new World(spec('hub')); expect(w.state.run.objective).toBe('');
   w.addPlayer(setupFor('guardian', { story: [] })); w.step(); expect(w.state.run.objective).toBe('Sprecht mit Reesa am Portal');
+  it('nach dem Boss eines Nebengebiets spricht niemand von einem Splitter', () => { for (const [id, l] of Object.entries(COMPANION_LINES)) for (const r of ['frostcrown', 'morningland'] as const) { expect(l.won[r]?.text, `${id} ${r}`).toBeTruthy(); expect(l.won[r]!.text).not.toMatch(/Splitter/); } });
 });
