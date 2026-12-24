@@ -10,7 +10,7 @@ const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   veyra: {
     talks: [
       talk('talk_veyra_morningway', { needs: [LAST, B.heart], until: B.steward }, {
-        a: { tone: 'think', text: 'Ich sitze jeden Morgen hier auf meinem Stuhl und warte auf die Sonne. Aber wenn sie über die Hofmauer kommt, steht sie schon hoch am Himmel. Den Anfang verpasse ich jedes Mal.', alt: [['links_11', 'Alle Hauptleute auf Jorids Brett sind besiegt! Jetzt habe ich selbst eine Bitte. Ich warte hier jeden Morgen auf die Sonne, aber wenn sie über die Hofmauer kommt, habe ich den Anfang schon verpasst.', 'happy']], options: [['Wo sieht man ihn denn?', 'east']] },
+        a: { tone: 'think', text: 'Ich sitze jeden Morgen hier auf meinem Stuhl und warte auf die Sonne. Aber wenn sie über die Hofmauer kommt, steht sie schon hoch am Himmel. Den Anfang verpasse ich jedes Mal.', options: [['Wo sieht man ihn denn?', 'east']] },
         east: { tone: 'happy', text: 'Ganz im Osten, im Land im Morgen. Dort geht die Sonne zuerst auf, und von den Hügeln sieht man alles, vom ersten hellen Streifen an. So wie damals, als ich sieben war. Das möchte ich noch einmal erleben.', options: [['Warum gehst du nicht hin?', 'cloth']] },
         cloth: { tone: 'sad', text: 'Weil es dort dunkel gemacht wird. Viele Verlorene wandern in dieses Tal, denn im Sonnenlicht erinnern sie sich, wer sie waren, und schlafen ein. Aber jemand verhängt alles mit Tüchern, und nun finden sie keine Ruhe.', options: [['Dann machen wir es wieder hell.', 'go']] },
         go: { tone: 'neutral', text: 'Danke! Reißt die Tücher herunter, öffnet die Läden und findet heraus, wer das tut. Die Gegner dort sind stark, also rüstet euch gut. Wählt am Portal „Das Land im Morgen“, und wenn es hell ist, komme ich nach.', options: [['Du bekommst deinen Sonnenaufgang.']] },
@@ -19,7 +19,7 @@ const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
         a: { tone: 'happy', text: 'Ich war im Land im Morgen, oben auf dem Hügel über dem Sommerhaus. Ich habe den ganzen Sonnenaufgang gesehen, von Anfang an!', options: [['Wie war es?', 'how'], ['Hast du Albrecht getroffen?', 'steward']] },
         steward: { tone: 'sad', text: 'Ja, er saß im Garten auf einer Bank. Er hat mir von der kleinen Linn erzählt und von dem Schneesturm, in den er ihren Schlitten geschickt hat. Danach haben wir zusammen zugesehen, wie es hell wird.', options: [['Und wie war der Sonnenaufgang?', 'how']] },
         how: { tone: 'think', text: 'Ganz still. Erst war da ein grauer Streifen, der wurde rosa und dann golden. Und dann kam sie über die Hügel, so langsam, dass ich vergessen habe zu atmen.', options: [['So wie früher?', 'wish']] },
-        wish: { tone: 'happy', text: 'Ja, genau so. Hundert Jahre lang habe ich mir das gewünscht, und ihr habt es mir geschenkt. Setzt euch zu mir. Heute müssen wir nirgendwohin.', options: [['Wir bleiben gern sitzen.']] },
+        wish: { tone: 'happy', text: 'Ja, genau so. Hundert Jahre lang habe ich mir das gewünscht, und ihr habt es mir geschenkt. Morgen früh gehe ich wieder hin, und diesmal kommt ihr mit! Setzt euch bis dahin ans Feuer.', options: [['Wir kommen gern mit.']] },
       }),
       talk('talk_veyra_early', { ...after, later: 'talk_veyra_morning' }, {
         a: { tone: 'neutral', text: 'Seit ich im Osten war, stehe ich noch früher auf. Und ich habe etwas entdeckt: Ich kann euch jetzt auch in die alten Gebiete schicken, bevor dort die Sonne aufgeht.', options: [['Was ist dort dann anders?', 'rule']] },

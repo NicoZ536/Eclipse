@@ -20,7 +20,7 @@ import { veyra } from './veyra';
 import { lostSoul, merchant } from './wayside';
 import { ysolde } from './ysolde';
 /** Bewohner der Heimatbasis */
-export const HUB_NPCS: NpcDef[] = [veyra, brannoc, ysolde, maera, corvin, talla].map(withFrost).map(withDoors).map(withChapters).map(withHunts).map(withLight).map(withChain).map(withSea).map(withMorning).map(withUnder);
+export const HUB_NPCS: NpcDef[] = [veyra, brannoc, ysolde, maera, corvin, talla].map(withFrost).map(withDoors).map(withChapters).map(withHunts).map(withLight).map(withChain).map(withSea).map(withUnder).map(withMorning); // in der Reihenfolge der Etappen: Das Ältere wird zuerst erzählt
 export const NPCS: NpcDef[] = [...HUB_NPCS, ...GUESTS.map(withHunts).map(withLight).map(withSea), ...(LIGHT_READY ? [TARIK] : []), ...(SEA_READY ? ISLANDERS : []), ...SHEPHERD, merchant, lostSoul];
 const byId = new Map(NPCS.map((n) => [n.id, n]));
 export const npcById = (id: string): NpcDef | undefined => byId.get(id);

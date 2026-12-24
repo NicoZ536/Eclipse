@@ -43,7 +43,7 @@ describe('Reihenfolge und Freischaltung', () => {
   });
   it('wer alles dazwischen auslässt, hört den Weg trotzdem und bekommt nach dem Sieg jedes Gespräch', () => {
     for (const id of ['veyra', 'ysolde', 'brannoc', 'maera', 'corvin', 'talla']) { const n = npcById(id)!; expect(n.idle.some((l) => l.needs?.join() === [LAST, HEART].join() && l.until === STEWARD && l.text.includes('Land im Morgen')), id).toBe(true); expect(n.talks.some((t) => t.needs?.join() === [HEART, STEWARD].join() && !t.later), id).toBe(true); }
-    expect(VISIONS.find((v) => v.id === 'vision_sunrise')!.needs).toEqual([HEART, STEWARD]);
+    expect(VISIONS.find((v) => v.id === 'vision_sunrise')!.needs).toEqual([HEART, STEWARD, 'talk_veyra_morning']); // Erst erzählt Reesa von ihrem Sonnenaufgang, dann nimmt sie alle mit
   });
   it('„Am frühen Morgen“ erklärt sie erst beim nächsten Besuch, damit ihr Sonnenaufgang für sich steht', () => {
     const said = reesa.talks.filter((t) => t.id !== 'talk_veyra_early').map((t) => t.id), first = world({ region: 'hub', empty: true, setup: { story: [HEART, STEWARD, ...said.filter((x) => x !== 'talk_veyra_morning')] } }), { w, p } = first; expect(hasNews(w, p.id, 'veyra')).toBe(true); storyOf(w, p.id).add('talk_veyra_morning'); expect(hasNews(w, p.id, 'veyra')).toBe(false);

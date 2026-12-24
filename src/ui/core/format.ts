@@ -27,7 +27,7 @@ export const WEAPON_NAME: Record<WeaponType, string> = {
 };
 export const DIFFICULTY_NAME: Record<DifficultyId, string> = { wanderer: 'Wanderer', veteran: 'Veteran', nightmare: 'Albtraum', eclipse: 'Eclipse' };
 export const DIFFICULTY_TEXT: Record<DifficultyId, string> = {
-  wanderer: 'Genau richtig für den Anfang.', veteran: 'Gegner sind zäher und schlagen härter zu.', nightmare: 'Fehler sind teuer, dafür ist die Beute besser.', eclipse: 'Die härtesten Gegner und die beste Beute.',
+  wanderer: 'Genau richtig für den ersten Besuch.', veteran: 'Gegner sind zäher und schlagen härter zu.', nightmare: 'Fehler sind teuer, dafür ist die Beute besser.', eclipse: 'Die härtesten Gegner und die beste Beute.',
 };
 const BASE_STAT: Record<string, string> = {
   strength: 'Stärke', dexterity: 'Geschicklichkeit', intelligence: 'Intelligenz', vitality: 'Vitalität', critChance: 'Kritische Trefferchance', critDamage: 'Kritischer Schaden', attackSpeed: 'Angriffstempo',

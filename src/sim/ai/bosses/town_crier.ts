@@ -13,6 +13,7 @@ import { defineBoss, every, expose, type Boss } from './core';
 const silent = (w: World) => activeHeroes(w).filter((h) => h.kind === 'player').every((h) => (h.mem.din ?? 0) <= DIN.sneak + 0.1);
 function proclaim(b: Boss): boolean {
   const { w, a, m } = b; if (a.action?.id !== 'wz_proclaim' || a.action.phase !== 'active') { m.hush = 0; return false; }
+  if (!m.told) { m.told = true; for (const p of w.players) w.toast(p.id, 'Wenzel ruft die Blinden herbei. Bleibt still stehen, dann hören sie nur ihn und fallen über ihn her!', 'info'); }
   const crowd = w.state.actors.filter((f) => !f.dead && f.ownerId === a.id && isBlind(w, f));
   if (!crowd.length && every(b, 'fill', 3, 0)) callMinions(w, a, 'cellar_dweller', 2, 2, 4);
   if (every(b, 'yell', 1.5, 0)) ringWave(w, a, { look: 'sound_ring', element: 'spirit', arm: 0.6, dmg: 0.6, radii: [3, 7.5], width: 1.3, delay: 0.5 });
