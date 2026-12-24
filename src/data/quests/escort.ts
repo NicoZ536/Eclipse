@@ -2,6 +2,7 @@
  * Geleit: Jemand aus dem Hof muss drei Orte aufsuchen und danach zum Portal. Er geht mit, solange ein Held in seiner Nähe ist, wartet bei Gefahr und ruft um Hilfe.
  * An jedem Ort hat er etwas zu tun, und genau dann greifen Gegner an. Auf dem letzten Weg lauert noch ein Rudel.
  */
+import { exact as Math } from '../../core/exact';
 import type { Actor, Tone } from '../../contracts/sim';
 import { dist } from '../../core/math';
 import { navOf, walkTo } from '../../sim/ai/nav';

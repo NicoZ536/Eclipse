@@ -1,4 +1,5 @@
 /** Die Wüste am Leuchtturm: Zelte, Brunnen, Gräber und Spiegel, alles zum Turm gewandt. Sein Licht macht die Räume heiß, Windsteine machen sie erträglich. */
+import { exact as Math } from '../../../../core/exact';
 import { dist } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, sdEllipse, type MapCanvas } from '../canvas';
 import { Stage, type RoomCtx } from '../stage';

@@ -1,4 +1,5 @@
 /** Valtheris: Ruinenstadt mit Königsstraßen, Gassen, Gericht, Knochenfeld und einem Riss, der bis zum Thron reicht. */
+import { exact as Math } from '../../../../core/exact';
 import { TAU, dist } from '../../../../core/math';
 import { GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';

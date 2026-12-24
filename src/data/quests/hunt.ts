@@ -3,6 +3,7 @@
  * im letzten Raum hinter verschlossenen Toren. Danach liegt dort seine Beute.
  * Ein Hauptmann mit eigenem Lager (`boss` in seinen Daten) läuft nicht davon: Dann kommen zuerst zwei Wachposten seiner Leute, und er kämpft allein im letzten Raum.
  */
+import { exact as Math } from '../../core/exact';
 import type { Actor, MapRoom } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { compose, giveXp, healOrb, startFight, waveBudget } from '../../sim/world/api';

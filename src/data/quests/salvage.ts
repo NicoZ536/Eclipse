@@ -2,6 +2,7 @@
  * Bergen: drei schwere Lasten zum Karren bringen. Wer trägt, geht langsamer und zieht Verfolger an. Zuschlagen oder Ausweichen legt die Last ab, so kann jeder
  * jederzeit kämpfen; danach hebt man sie wieder auf. Ist alles verladen, kommt der letzte Angriff auf den Karren.
  */
+import { exact as Math } from '../../core/exact';
 import type { Actor, Interactable } from '../../contracts/sim';
 import type { PropKind } from '../../contracts/ids';
 import { dist } from '../../core/math';

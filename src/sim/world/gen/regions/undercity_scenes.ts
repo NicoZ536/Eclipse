@@ -1,4 +1,5 @@
 /** Unterstadt: Glocken, leise Wege und die Szenen der Keller. Vorn (+z) liegt immer die Raummitte. */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, clamp, dist, wrapAngle } from '../../../../core/math';
 import { bodiesOf, bodyDist } from '../../../colliders';

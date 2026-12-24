@@ -2,6 +2,7 @@
  * Gefangene befreien: drei bewachte Käfige, danach der Rückweg. Wer frei ist, läuft den Helden nach und wartet am Portal auf den Abschied.
  * Unterwegs greifen zweimal Schattlinge an. Der Auftrag endet dort, wo er begann.
  */
+import { exact as Math } from '../../core/exact';
 import type { Interactable } from '../../contracts/sim';
 import { dist } from '../../core/math';
 import type { World } from '../../sim/World';

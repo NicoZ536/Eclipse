@@ -35,13 +35,14 @@ const service = await startService({ config, helper, log: fileLog(at.log), creat
  * Lotse: spielt alle verbundenen Helden im Zeitraffer bis `until`. So dauert ein Auftrag Sekunden, und was die Browser sehen, kommt trotzdem über die echte Leitung.
  * Die Helden fallen dabei nicht, und Gegner halten weniger aus: Geprüft wird das Zusammenspiel, nicht die Schwierigkeit (die misst tests/quests.groups.ts).
  */
+/** Gebiete nach dem Ende: Die Probehelden tragen dort Anfängerausrüstung */ const late = (w: World): boolean => ['frostcrown', 'lightsands'].includes(w.state.spec.regionId);
 interface Pilot { on: boolean; speed: number; done(): boolean }
 const pilots = new WeakMap<World, Pilot>();
 function pilot(w: World): Pilot {
   const have = pilots.get(w); if (have) return have; const p: Pilot = { on: false, speed: 1, done: () => true }, skip = new Set<number>(), step = w.step.bind(w), room = [...(rooms.expeditions as unknown as { list: Set<{ world: RoomWorld }> }).list].find((m) => m.world.world === w)!.world, tick = room.step.bind(room); pilots.set(w, p);
   w.step = () => {
-    for (const h of w.players) if (w.state.run.phase === 'active') { if (h.downed) reviveActor(w, h, h.id, 1); h.hp = h.stats.maxHp; if (p.on && !h.mem.absent) drivePlayer(w, h, true, false, false, skip); }
-    for (const e of w.state.actors) if (e.team === 'foes' && !e.mem.thinned) { e.mem.thinned = true; e.stats.maxHp *= 0.35; e.hp *= 0.35; } step();
+    for (const h of w.players) if (w.state.run.phase === 'active') { if (h.downed) reviveActor(w, h, h.id, 1); h.hp = h.stats.maxHp; if (late(w)) w.status(h, 'invulnerable', 0.3); if (p.on && !h.mem.absent) drivePlayer(w, h, true, false, false, skip); }
+    for (const e of w.state.actors) if (e.team === 'foes' && !e.mem.thinned) { e.mem.thinned = true; const k = late(w) ? 0.05 : 0.35; e.stats.maxHp *= k; e.hp *= k; } step();
     if (p.on) for (const d of Object.values((w.mem.dialogs ?? {}) as Record<string, { playerId: number; dialog: { id: string; kind?: string; options: { id: string }[] } }>)) w.command(d.playerId, { cmd: 'dialog', dialogId: d.dialog.id, option: d.dialog.kind === 'boon' ? d.dialog.options[0]!.id : 'close' });
   };
   room.step = () => { for (let i = 0; i < (p.on ? p.speed : 1); i++) { if (p.on && p.done()) p.on = false; tick(); if (!p.on) return; } }; return p;

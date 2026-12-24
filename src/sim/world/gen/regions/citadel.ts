@@ -1,4 +1,5 @@
 /** Die Zitadelle der Eclipse: Schollen eines zerbrochenen Palasts über der Leere. Alles hier gibt es zweimal, nie zweimal gleich. */
+import { exact as Math } from '../../../../core/exact';
 import { TAU, dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';

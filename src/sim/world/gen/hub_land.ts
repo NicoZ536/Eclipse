@@ -1,4 +1,5 @@
 /** Heimatbasis: Gelände, Laufwege, Bewuchs und Bodenbelag. */
+import { exact as Math } from '../../../core/exact';
 import type { BuildingId } from '../../../contracts/ids';
 import { clamp, hypot } from '../../../core/math';
 import { GROUND as G, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from './canvas';

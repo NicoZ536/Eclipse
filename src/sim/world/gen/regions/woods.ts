@@ -1,4 +1,5 @@
 /** Die Verlorenen Wälder: gewachsene Lichtungen am Totenbach, vergessene Höfe und Grabhügel, alles auf dem Weg zum Hirsch. */
+import { exact as Math } from '../../../../core/exact';
 import { wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt } from '../canvas';
 import type { GenLink, Plan } from '../plan';

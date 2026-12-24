@@ -1,4 +1,5 @@
 /** Nachweis der Begehbarkeit und Tore, die Räume wirklich abschließen. */
+import { exact as Math } from '../../../core/exact';
 import type { Gate, PropPlacement } from '../../../contracts/sim';
 import { OPENWORK, SOLID, type MapCanvas } from './canvas';
 import { bodiesOf, bodyDist } from '../../colliders';

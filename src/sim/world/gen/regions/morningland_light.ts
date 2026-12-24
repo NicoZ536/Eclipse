@@ -1,4 +1,5 @@
 /** Land im Morgen: Raumformen und alles, was sich öffnen lässt – Tücher auf der Fläche, Läden an Wänden und Häusern. Licht fällt in Blickrichtung (`rot`). */
+import { exact as Math } from '../../../../core/exact';
 import { TAU, clamp, dist, wrapAngle } from '../../../../core/math';
 import type { PropPlacement } from '../../../../contracts/sim';
 import { bodiesOf, bodyDist } from '../../../colliders';

@@ -3,6 +3,7 @@
  * an genau dieselben Körper: an die des vollen Ausbaus bei Tageslicht. Bilder, die nicht dazugehören, sind durchlässig (`soft`); Körper ohne eigenes Bild an gleicher Stelle
  * liegen verborgen (`hidden`) unter dem, was dort auf dieser Stufe steht.
  */
+import { exact as Math } from '../../../core/exact';
 import type { PropKind } from '../../../contracts/ids';
 import type { PropPlacement } from '../../../contracts/sim';
 

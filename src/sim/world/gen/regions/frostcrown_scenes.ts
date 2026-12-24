@@ -1,4 +1,5 @@
 /** Frostkrone: Geländeformen, Feuerschalen und die Räume der Burg. Vorn (+z) liegt immer die Raummitte. */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, clamp, dist, hypot, wrapAngle } from '../../../../core/math';
 import { bodiesOf, bodyDist } from '../../../colliders';

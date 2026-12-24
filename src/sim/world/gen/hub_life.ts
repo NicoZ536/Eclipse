@@ -5,6 +5,7 @@
  * Jeder Betrachter sieht seinen eigenen Stand. Darum gilt für alles hier: nur Bild, nie ein Körper. Bodenständiges steht auf Plätzen, die auf jeder Stufe
  * belegt sind (`LOTS`, `SWAPS`) oder die niemand betritt; über Wegen hängen nur Leinen. tests/world.hub.life.test.ts prüft das.
  */
+import { exact as Math } from '../../../core/exact';
 import type { PropKind } from '../../../contracts/ids';
 import type { LevelMap, LightPlacement, PropPlacement } from '../../../contracts/sim';
 import { TAU } from '../../../core/math';

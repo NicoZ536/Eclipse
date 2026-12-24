@@ -1,4 +1,5 @@
 /** Der Tempel unter dem Wald: überwachsene Reste, durchgehende Pflasterwege und Lichtmaß. Vorn (+z) liegt immer die Raummitte. */
+import { exact as Math } from '../../../../core/exact';
 import { TAU, clamp, dist, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import type { PropKind } from '../../../../contracts/ids';

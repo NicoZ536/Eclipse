@@ -1,4 +1,5 @@
 /** Zehn Ereignisse der vier Inseln. Einige hängen an Ebbe und Flut, alle an den Leuten, die hier gestrandet sind. */
+import { exact as Math } from '../../core/exact';
 import { GROUND } from '../../contracts/ids';
 import type { World } from '../../sim/World';
 import { dropForAll, giveXp, healOrb, pay, runEffect, spawnChest, storyAll } from '../../sim/world/api';

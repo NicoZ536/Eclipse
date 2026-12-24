@@ -1,4 +1,5 @@
 /** Heimatbasis: Lageplan. Alle Koordinaten sind Versatz zum Feuer in Metern; (-x, -z) liegt hinten im Bild, (+x, +z) vorn. */
+import { exact as Math } from '../../../core/exact';
 import type { BuildingId, PropKind } from '../../../contracts/ids';
 import { clamp, hypot } from '../../../core/math';
 import type { Pt } from './canvas';

@@ -1,4 +1,5 @@
 /** Valtheris: Bauplan-Helfer für rechtwinklige Höfe und die Szenen der Ruinenstadt. */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { GROUND, SOLID, sdBox, type Sdf } from '../canvas';
 import type { GenRoom } from '../plan';

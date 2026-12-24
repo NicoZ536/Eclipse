@@ -1,4 +1,5 @@
 /** Feste Körper der Requisiten: Kreise und Kapseln am Boden, abgeleitet aus dem gezeichneten Modell (data/colliders). */
+import { exact as Math } from '../core/exact';
 import type { Interactable, LevelMap, PropPlacement } from '../contracts/sim';
 import { COLLIDERS } from '../data/colliders';
 

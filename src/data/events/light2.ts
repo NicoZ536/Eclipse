@@ -1,4 +1,5 @@
 /** Ereignisse der Wüste am Leuchtturm, Teil 2: Hohlweg, Standbild, Kasimirs Vorräte, Kettenrest und Nesrins Steg. */
+import { exact as Math } from '../../core/exact';
 import { GROUND, type EnemyId } from '../../contracts/ids';
 import type { Actor, Interactable } from '../../contracts/sim';
 import { TAU, dist } from '../../core/math';

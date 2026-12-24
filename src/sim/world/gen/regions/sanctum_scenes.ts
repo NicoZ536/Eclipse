@@ -1,4 +1,5 @@
 /** Das Versunkene Heiligtum: Raumformen, Wasserflächen, Wege und Rand der überfluteten Tempelanlage. */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, clamp, dist, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND as G, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';

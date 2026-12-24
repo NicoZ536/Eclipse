@@ -3,6 +3,7 @@
  * Gerechnet wird in Straßenmaßen: `u` = Meter nach oben im Bild, `v` = Meter nach rechts. So bleibt im Hochformat stets sichtbar, was kommt.
  * Lageplan: prolog_sites, Ausstattung: prolog_dress. Ablauf der Mission: world/prolog.
  */
+import { exact as Math } from '../../../core/exact';
 import type { LevelMap, MapRoom, MapSpec } from '../../../contracts/sim';
 import { Rng } from '../../../core/rng';
 import { BACK, GROUND as G, MapCanvas, SOLID, sdCircle, sdEllipse, type Pt } from './canvas';

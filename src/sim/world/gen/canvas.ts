@@ -1,4 +1,5 @@
 /** Zeichenfläche des Kartengenerators: Zellen carven, Boden malen, Requisiten mit Rücksicht auf Wege platzieren. */
+import { exact as Math } from '../../../core/exact';
 import { GROUND, SOLID } from '../../../contracts/ids';
 import type { PropKind } from '../../../contracts/ids';
 import type { Gate, Interactable, InteractableKind, LightPlacement, PropPlacement } from '../../../contracts/sim';

@@ -1,4 +1,5 @@
 /** Land im Morgen: Kapelle, Webhaus, Haus und Garten von Karhaz, der Wintergarten, dazu die Szenen am Weg und der Boden. */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist, wrapAngle } from '../../../../core/math';
 import { eventDef } from '../../events/registry';

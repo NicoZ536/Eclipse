@@ -1,4 +1,5 @@
 /** Wüste am Leuchtturm: Turm, Windsteine, Kurbeln, Raumformen und Dünen. Vorn (+z) liegt immer die Raummitte. */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist, hypot, wrapAngle } from '../../../../core/math';
 import { bodiesOf, bodyDist } from '../../../colliders';

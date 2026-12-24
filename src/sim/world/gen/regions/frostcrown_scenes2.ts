@@ -1,4 +1,5 @@
 /** Frostkrone: Szenen am Pass – Reisende, Holzplatz, Eis – und die drei großen Räume (Auffahrt, Kinderzimmer, Schlittenhof). */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, type MapCanvas } from '../canvas';

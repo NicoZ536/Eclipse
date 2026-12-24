@@ -3,6 +3,7 @@
  * los. Warm ist es nur neben dem Ofen, und regelmäßig kommt eine Sturmbö, in der man abseits schnell auskühlt. Die Glut braucht Holz. Geht sie aus, steht der
  * Schlitten, bis jemand sie wieder anzündet. Verloren ist der Auftrag nur, wenn alle fallen.
  */
+import { exact as Math } from '../../core/exact';
 import type { Actor, Interactable } from '../../contracts/sim';
 import { clamp, dist } from '../../core/math';
 import { Regions } from '../../sim/registry';

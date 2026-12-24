@@ -2,6 +2,7 @@
  * Licht fangen, nur in der Wüste am Leuchtturm: An drei Orten steht ein großer Spiegel. Er füllt sich, solange das Turmlicht auf ihn fällt und kein Gegner davor steht.
  * Der Strahl kommt von allein vorbei, mit der Kurbel holt man ihn her. Ist der Spiegel voll, blitzt er auf: Wer noch da ist, vergeht, und der Platz bleibt hell.
  */
+import { exact as Math } from '../../core/exact';
 import type { Actor, Interactable, MapRoom } from '../../contracts/sim';
 import { dist } from '../../core/math';
 import { Regions } from '../../sim/registry';
