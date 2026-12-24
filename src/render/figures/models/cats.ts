@@ -1,0 +1,127 @@
+/**
+ * Kuschel und Gizmo, die zwei Kater der Zuflucht. Gleiches Gerüst, zwei Leiber: Kuschel groß, schlank und langbeinig mit glattem, kurzem Fell, spitzen Ohren und Eckzähnchen über der Lippe;
+ * Gizmo kleiner, aber massig und flauschig, mit Halskrause, buschigem Schwanz und rosa Nase. Körperform: cats_form.ts, Kopf: cats_head.ts, Fellzeichnung: cats_coat.ts, Haltung und Bewegung: cats_pose.ts.
+ * Maße in wirklichen Metern, `size` bringt sie auf Spielgröße.
+ */
+import { HERO, Rig, type V3 } from '../core/rig';
+import { Sculpt, curve, noise3, type Paint, type Skin } from '../core/sculpt';
+import type { FigureModel } from '../model';
+import { CAT, catFrame } from './cats_pose';
+import { bone, drawSkin, egg, join, skinOf, weld, type Field } from './cats_form';
+import { catHead } from './cats_head';
+import { GIZMO, KUSCHEL, type CatCoat, type Coat } from './cats_coat';
+
+export interface CatBuild {
+  key: string; coat: CatCoat; /** Fell oben, weißes Fell, Ohrinneres, Nase */ fur: string; white: string; ear: string; nose: string;
+  /** Rumpfteile [Mitte y, Mitte z, halbe Breite, Höhe, Länge, Neigung]: Brustkorb, Vorderbrust, Lende, Becken, Bauch */ trunk: readonly (readonly [number, number, number, number, number, number?])[];
+  /** Halsdicke, Beine, Schenkel, Pfoten, Schwanz, Kopfgröße */ neck: number; leg: number; thigh: number; paw: number; tail: number; head: number; /** Kopfform in Kopfmaß: halbe Breite, Höhe von Nase und Scheitel, Backen (Größe, Höhe über der Nase), wie weit die Schnauze vorsteht und wie breit sie ist */ skull: { W: number; nose: number; crown: number; jowl: number; cheek: number; snout: number; broad: number; /** Stirn von der Seite: Höhe und wie weit sie vorsteht */ brow: number; front: number }; /** Ohr in der Tiefe: innere Ecke, äußere Ecke, Spitze */ earZ: [number, number, number]; /** Augen in Kopfmaß, siehe CAT.eye */ eye: Partial<typeof CAT.eye>; /** Ohr in Kopfmaß: innere Ecke x y, äußere Ecke x y, Spitze x y */ ear3: readonly [number, number, number, number, number, number];
+  /** Unterwolle: Höhe der Zotteln in m, 0 = glatt */ fluff: number; fangs: boolean; /** Farbe der Maullinie, des Nasenrückens */ lip: string; bridge: string | null; iris: string; rim: string; /** Pupille: halbe Breite */ pupil: number; size: number; /** wie stark die Form im Fell hell und dunkel absetzt */ relief: number; /** Farbe der Ballen */ sole: string;
+}
+const BUILD: Record<'kuschel' | 'gizmo', CatBuild> = {
+  kuschel: { key: 'npc_cat_kuschel', coat: KUSCHEL, fur: '#35323f', white: '#efe9dd', ear: '#6d5757', nose: '#4a434e', trunk: [[0.197, 0.05, 0.048, 0.058, 0.082], [0.196, 0.106, 0.041, 0.05, 0.046], [0.209, -0.03, 0.042, 0.045, 0.085], [0.202, -0.1, 0.0505, 0.0475, 0.057, 0.42], [0.19, -0.01, 0.036, 0.042, 0.075]],
+    neck: 1, leg: 1, thigh: 1, paw: 1, tail: 0.95, head: 1.16, skull: { W: 0.044, nose: -0.0122, crown: 0.041, jowl: 1.06, cheek: 0.0065, snout: 0.0105, broad: 1.14, brow: 0.0175, front: 0.0475 }, earZ: [0.006, -0.022, 0.004], eye: { x: 0.0203, y: 0.0085, a: 0.0088, b: 0.0081, r: 0.01, z: 0.031 }, ear3: [0.0145, 0.039, 0.0425, 0.0215, 0.049, 0.0735], fluff: 0, fangs: true, lip: '#68606c', bridge: null, iris: '#bccf6c', rim: '#17131c', pupil: 0.0034, size: 2.25, relief: 0.85, sole: '#4c4046' },
+  gizmo: { key: 'npc_cat_gizmo', coat: GIZMO, fur: '#575058', white: '#f3ede2', ear: '#a58d86', nose: '#dd8f8a', trunk: [[0.193, 0.042, 0.075, 0.078, 0.094], [0.195, 0.108, 0.064, 0.066, 0.056], [0.2, -0.035, 0.079, 0.072, 0.092], [0.196, -0.099, 0.076, 0.066, 0.066, 0.35], [0.17, -0.02, 0.06, 0.064, 0.094]],
+    neck: 1.55, leg: 1.34, thigh: 1.4, paw: 1.18, tail: 1.75, head: 1.3, skull: { W: 0.0505, nose: -0.0185, crown: 0.0445, jowl: 1.12, cheek: 0.0055, snout: 0.0065, broad: 1.04, brow: 0.0205, front: 0.0485 }, earZ: [0.006, -0.022, 0.004], eye: { x: 0.0203, y: 0.005, a: 0.0092, b: 0.0074, r: 0.0104, z: 0.031 }, ear3: [0.0215, 0.0405, 0.0485, 0.0215, 0.055, 0.0655], fluff: 0.0045, fangs: false, lip: '#4a3336', bridge: '#f0d8cc', iris: '#93b95e', rim: '#3a3038', pupil: 0.0039, size: 1.94, relief: 0.4, sole: '#dba39a' },
+};
+const TAU = Math.PI * 2, lerp = (a: number, b: number, t: number) => a + (b - a) * t, clamp01 = (x: number) => Math.min(1, Math.max(0, x)), smooth = (x: number) => { const t = clamp01(x); return t * t * (3 - 2 * t); };
+export const shade = (c: string, f: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
+
+/** Mischfarben zwischen Fell und Weiß in Stufen, dazu Helligkeit nach der Form (−1 abgewandt … 1 dem Licht zu): Nur so liest man die Kopfform auch im schwarzen Fell */
+export type Tone = (w: number, light?: number) => Paint;
+function tones(dark: string, white: string, relief: number): Tone {
+  const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), a = hex(dark), b = hex(white), N = 8, L = 5, list: Paint[] = [];
+  for (let l = -L; l <= L; l++) for (let i = 0; i <= N; i++) { const q = l / L, f = 1 + relief * (q > 0 ? q : q * 0.6), g = 1 + 0.12 * Math.min(0, q); list.push({ c: '#' + a.map((v, k) => Math.min(255, Math.round(lerp(v * f, b[k]! * g, i / N))).toString(16).padStart(2, '0')).join(''), raw: true, stipple: true, noise: 0.12 }); }
+  return (w, light = 0) => list[(Math.round(Math.min(1, Math.max(-1, light)) * L) + L) * (N + 1) + Math.round(clamp01(w) * N)]!;
+}
+/** Helligkeit einer Fläche nach ihrer Neigung; `f` ist das Abstandsfeld */
+export function lit(f: Field, x: number, y: number, z: number, e: number): number { const a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e), n = Math.hypot(a, b, c) || 1; return ((b * 0.66 + c * 0.62) / n - 0.42) * 1.9; }
+export type Fn = (u: number, v: number) => V3;
+interface SurfOpt { nu: number; nv: number; paint: (p: V3, u: number, v: number) => Paint; skin: Skin; from: V3; line?: boolean; noOcc?: boolean; hatch?: number; crease?: number }
+/** Fläche, deren Farbe sich von Punkt zu Punkt ändert */
+export function surf(s: Sculpt, fn: Fn, o: SurfOpt) {
+  s.later(() => {
+    const part = s.begin({ skin: o.skin, crease: o.crease ?? 75, ...(o.line !== undefined ? { line: o.line } : {}), ...(o.noOcc ? { noOcc: true } : {}) }), { nu, nv } = o, e = 0.03, P = fn(0.5, 0.5), A = fn(0.5 + e, 0.5), B = fn(0.5, 0.5 + e), a = A.map((v, i) => v - P[i]!), b = B.map((v, i) => v - P[i]!), d = P.map((v, i) => v - o.from[i]!);
+    const out = (a[1]! * b[2]! - a[2]! * b[1]!) * d[0]! + (a[2]! * b[0]! - a[0]! * b[2]!) * d[1]! + (a[0]! * b[1]! - a[1]! * b[0]!) * d[2]! > 0, rows: number[][] = [];
+    for (let j = 0; j <= nv; j++) { const row: number[] = []; for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = fn(u, v); row.push(s.vert(p, o.paint(p, u, v), o.skin, u, v, 1, [u * 0.3, v * 0.3, o.hatch ?? 0.1])); } rows.push(row); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const A = rows[j]![i]!, B = rows[j]![i + 1]!, C = rows[j + 1]![i + 1]!, D = rows[j + 1]![i]!; if (out) s.quad(A, B, C, D); else s.quad(A, D, C, B); }
+    s.end(part);
+  });
+}
+
+
+/** Ein Teil des Leibs: Abstandsfeld, Knochen mit Gewichten und seine Fellzeichnung */
+interface Piece { f: Field; bones: (x: number, y: number, z: number) => (string | number)[]; coat: Coat; /** wie scharf er sich gegen die Nachbarn absetzt, m */ soft: number }
+/** Übergang entlang einer Achse: Knochen der Reihe nach, `at` sind die Mitten der Übergänge */
+const ramp = (names: readonly string[], at: readonly number[], w: number) => (t: number): (string | number)[] => { const out: (string | number)[] = []; let left = 1; for (let i = 0; i < names.length; i++) { const k = i < at.length ? smooth((t - at[i]!) / w + 0.5) : 0; out.push(names[i]!, left * (1 - k)); left *= k; } return out; };
+
+function cat(b: CatBuild, detail: number): FigureModel {
+  const rig = new Rig({ ...HERO, hipH: 0.235, legU: 0.1, legL: 0.1 }, 'quad'), C = CAT;
+  rig.bone('hips', null, C.hips); rig.bone('spine', 'hips', C.spine); rig.bone('chest', 'spine', C.chest); rig.bone('neck', 'chest', C.neck); rig.bone('neck2', 'neck', C.neck2); rig.bone('head', 'neck2', C.head); rig.bone('jaw', 'head', C.jaw);
+  for (const [nm, front, m] of [['frontL', 1, 1], ['frontR', 1, -1], ['backL', 0, 1], ['backR', 0, -1]] as const) { const L = front ? C.front : C.back; rig.bone(nm + 'U', front ? 'chest' : 'hips', [m * L.root[0], L.root[1], L.root[2]]); rig.bone(nm + 'M', nm + 'U', [m * L.mid[0], L.mid[1], L.mid[2]]); rig.bone(nm + 'F', nm + 'M', [m * L.ankle[0], L.ankle[1], L.ankle[2]]); }
+  rig.bone('x_loin', 'hips', C.loin);
+  for (const [S, m] of [['L', 1], ['R', -1]] as const) { rig.bone('x_blade' + S, 'chest', [m * C.blade[0], C.blade[1], C.blade[2]]); rig.bone('x_toe' + S, 'back' + S + 'F', [m * C.back.ball[0], C.back.ball[1], C.back.ball[2]]); rig.bone('x_hand' + S, 'front' + S + 'F', [m * C.front.ball[0], C.front.ball[1], C.front.ball[2]]); }
+  for (let i = 0; i < C.tail.n; i++) rig.bone('x_tail' + i, i ? 'x_tail' + (i - 1) : 'hips', [0, C.tail.y, C.tail.z - i * C.tail.len]);
+  const s = new Sculpt(rig, detail), fine = detail > 0.85, d = (n: number, min = 6) => Math.max(min, Math.round(n * (fine ? 1 : 0.62))), mix = tones(b.fur, b.white, b.relief), plain = mix(0), coat = b.coat, flat = (c: string, o: Partial<Paint> = {}): Paint => ({ c, raw: true, noise: 0.04, ...o }), INK = flat('#1b1420', { ao: false });
+  const head = catHead(rig, s, b, mix, d, fine);
+
+  // ---------------------------------------------------------------- Leib: eine Haut über Rumpf, Hals, Schultern, Schenkeln und Beinen
+  const F = C.front, B = C.back, g = b.leg, th = b.thigh, blade = Math.max(...b.trunk.map((t) => t[2])) - 0.048;
+  const spine = ramp(['hips', 'x_loin', 'spine', 'chest'], [-0.078, -0.018, 0.045], 0.062), nape = ramp(['chest', 'neck', 'neck2', 'head'], [0.18, 0.5, 0.82], 0.34), N0: V3 = [0, 0.21, 0.096], N1: V3 = [0, 0.257, 0.143], N = b.neck;
+  const trunk = b.trunk.map(([y, z, rx, ry, rz, tilt]) => egg([0, y, z], [rx, ry, rz], tilt)), body: Field = (x, y, z) => { let q = trunk[0]!(x, y, z); for (let i = 1; i < trunk.length; i++) q = join(q, trunk[i]!(x, y, z), 0.045); return q; };
+  const pieces: Piece[] = [
+    { f: body, bones: (_x, _y, z) => spine(z), coat: coat.body, soft: 0.009 },
+    { f: bone(N0, N1, 0.048 * lerp(1, N, 0.8), 0.0445 * lerp(1, N, 0.55)), bones: (_x, y, z) => nape(((y - N0[1]) * 0.06 + (z - N0[2]) * 0.06) / 0.0059), coat: coat.body, soft: 0.008 },
+  ];
+  // Widerrist und Schulterblätter: beim Gehen schieben sie sich unter dem Fell
+  const limb = (m: 1 | -1): Piece[] => {
+    const S = m > 0 ? 'L' : 'R', X = (f: Field): Field => (x, y, z) => f(x * m, y, z), only = (n: string) => () => [n, 1], P = (a: V3, dx = 0): V3 => [a[0] + dx, a[1], a[2]], w = blade * 0.75;
+    return [
+      { f: X(egg([0.029 + w, 0.212, 0.095], [0.0175, 0.047, 0.031], -0.55)), bones: only('x_blade' + S), coat: coat.body, soft: 0.007 },
+      { f: X(weld(egg([0.034 + w * 0.8, 0.172, 0.118], [0.0205 * g, 0.034, 0.027 * g], 0.5), bone(P(F.root, w * 0.6), P(F.mid, w * 0.25), 0.021 * g, 0.0165 * g), 0.02)), bones: only('front' + S + 'U'), coat: coat.front, soft: 0.01 },
+      { f: X(weld(bone(P(F.mid, w * 0.25), F.ankle, 0.0168 * g, 0.0108 * g), egg([F.mid[0] + w * 0.2, F.mid[1] - 0.018, F.mid[2] + 0.002], [0.0145 * g, 0.028, 0.0175 * g]), 0.015)), bones: only('front' + S + 'M'), coat: coat.front, soft: 0.005 },
+      { f: X(bone(F.ankle, [F.ball[0], F.ball[1] + 0.004, F.ball[2] - 0.004], 0.0112 * g, 0.0112 * g)), bones: only('front' + S + 'F'), coat: coat.front, soft: 0.005 },
+      { f: X(weld(egg([0.034 + w * 0.85, 0.168, -0.09], [0.0245 * th, 0.044 * lerp(1, th, 0.6), 0.041 * lerp(1, th, 0.7)], 0.45), bone([lerp(B.root[0], B.mid[0], 0.35) + w * 0.65, lerp(B.root[1], B.mid[1], 0.35), lerp(B.root[2], B.mid[2], 0.35)], P(B.mid, w * 0.6), 0.029 * lerp(1, th, 0.6), 0.0215 * lerp(1, th, 0.7)), 0.02)), bones: only('back' + S + 'U'), coat: coat.back, soft: 0.01 },
+      { f: X(weld(bone(P(B.mid, w * 0.6), B.ankle, 0.0205 * g, 0.0098 * g), bone(P(B.mid, w * 0.6), [B.ankle[0], B.ankle[1] + 0.012, B.ankle[2] - 0.001], 0.012 * g, 0.0085 * g), 0.012)), bones: only('back' + S + 'M'), coat: coat.back, soft: 0.005 },
+      { f: X(bone([B.ankle[0], B.ankle[1], B.ankle[2] - 0.002], B.ball, 0.0104 * g, 0.0112 * g)), bones: only('back' + S + 'F'), coat: coat.back, soft: 0.005 },
+    ];
+  }, left = limb(1), right = limb(-1); pieces.push(...left);
+  const wool = b.fluff ? (x: number, y: number, z: number) => { const low = clamp01((0.075 - y) / 0.03), a = noise3(x * 70 + 5, y * 34, z * 34) - 0.5, c = noise3(x * 150 + 9, y * 62, z * 62) - 0.5; return (a * 1.5 + c * 0.9) * b.fluff * (1 - low); } : null;
+  // Das Fell legt sich über die Fugen: große Teile gehen breit ineinander über, Gelenke eng
+  const K = [0.02, 0.032, 0.026, 0.032, 0.012, 0.012, 0.03, 0.014, 0.012], whole: Field = (x, y, z) => { const a = Math.abs(x); let q = pieces[0]!.f(a, y, z); for (let i = 1; i < 9; i++) q = join(q, pieces[i]!.f(a, y, z), K[i]!); return wool ? q - wool(x, y, z) : q; };
+  const near = (x: number, y: number, z: number, side: Piece[]): number[] => { const l = [pieces[0]!, pieces[1]!, ...side].map((p) => p.f(x, y, z)), m = Math.min(...l); return l.map((v, i) => Math.exp((m - v) / (i < 2 ? pieces[i]!.soft : side[i - 2]!.soft))); };
+  const hide: Skin = (x, y, z) => { const side = x < 0 ? right : left, e = near(x, y, z, side), sum = new Map<string, number>(); for (let i = 0; i < e.length; i++) if (e[i]! > 0.03) { const p = i < 2 ? pieces[i]! : side[i - 2]!, l = p.bones(x, y, z); for (let k = 0; k < l.length; k += 2) if ((l[k + 1] as number) > 0.01) sum.set(l[k] as string, (sum.get(l[k] as string) ?? 0) + e[i]! * (l[k + 1] as number)); } return [...sum].flat(); };
+  const dye = (x: number, y: number, z: number) => { const side = x < 0 ? right : left, e = near(x, y, z, side); let a = 0, n = 0; for (let i = 0; i < e.length; i++) if (e[i]! > 0.03) { a += e[i]! * (i < 2 ? pieces[i]! : side[i - 2]!).coat(x, y, z); n += e[i]!; } return a / n; };
+  const net = (f: Field, lo: V3, hi: V3, h: number, skin: Skin, hue: (x: number, y: number, z: number) => number, line = true, split = fine ? 2 : 1) => s.later(function* () {
+    const m = yield* skinOf(f, lo, hi, h), part = s.begin({ skin, crease: 120, line }); yield* drawSkin(m, (p) => s.vert(p, mix(hue(p[0], p[1], p[2]), lit(f, p[0], p[1], p[2], 0.004) * 0.7), skin, 0, 0, 1, [p[2] - p[1] * 0.35, p[1] * 0.9 + p[0] * 0.8, 0.1]), (p) => hue(p[0], p[1], p[2]), (a, c, e, f2) => s.quad(a, c, e, f2), split); s.end(part);
+  } as () => Generator<void, void, void>);
+  net(whole, [-0.118, 0.004, -0.19], [0.118, 0.33, 0.215], fine ? 0.0072 : 0.0112, hide, dye);
+
+  // ---------------------------------------------------------------- Pfoten: Ballen, vier Zehen und die Fessel, die im Bein verschwindet
+  for (const m of [1, -1] as const) for (const [nm, L, hue] of [['front', F, coat.front], ['back', B, coat.back]] as const) {
+    const S = m > 0 ? 'L' : 'R', o: V3 = [m * L.ball[0], 0, L.ball[2]], k = b.paw * (nm === 'front' ? 1.04 : 0.96), up: V3 = nm === 'front' ? [0, 0.036, -0.0085] : [0, 0.03, -0.0125], pad = egg([0, 0.0125, 0.001], [0.0142, 0.0122, 0.018]), toes = [[-0.0103, 0.0115, 0.0058], [-0.0037, 0.0158, 0.0064], [0.0037, 0.0158, 0.0064], [0.0103, 0.0115, 0.0058]].map(([x, z, r]) => egg([x!, 0.0085, z!], [r!, 0.0084, 0.0088])), shin = bone([0, 0.014, -0.001], up, 0.0113, 0.0104 * g / b.paw);
+    const f: Field = (x, y, z) => { const a = x / k, c = y / k, e = z / k; let q = join(pad(a, c, e), shin(a, c, e), 0.008); for (const t of toes) q = join(q, t(a, c, e), 0.0032); return Math.max(q, 0.0006 - c) * k; }, skin: Skin = (_x, y) => { const e = smooth((y - 0.011) / 0.012); return [(nm === 'front' ? 'x_hand' : 'x_toe') + S, 1 - e, nm + S + 'F', e]; };
+    net((x, y, z) => f(x - o[0], y, z - o[2]), [o[0] - 0.021 * k, -0.0085, o[2] - 0.027 * k], [o[0] + 0.021 * k, 0.047 * k, o[2] + 0.029 * k], fine ? 0.0031 : 0.0046, skin, hue);
+    { const sole = flat(b.sole, { ao: false }), dab = (x: number, z: number, rx: number, rz: number) => surf(s, (u, v) => { const q = u * TAU, r = Math.sin(v * Math.PI / 2); return [o[0] + (x + Math.sin(q) * r * rx) * k, (0.0004 - 0.0009 * Math.cos(v * Math.PI / 2)) * k, o[2] + (z + Math.cos(q) * r * rz) * k]; }, { nu: fine ? 9 : 7, nv: 2, paint: () => sole, skin, from: [o[0] + x * k, 0.01, o[2] + z * k], line: false, noOcc: true });
+      dab(0, -0.002, 0.0072, 0.0062); for (const t of [[-0.0098, 0.0105], [-0.0036, 0.0152], [0.0036, 0.0152], [0.0098, 0.0105]] as const) dab(t[0], t[1], 0.0026, 0.0034); } // Ballen, zu sehen im Liegen
+    if (fine) for (const e of [-0.007, 0, 0.007]) s.tube([[o[0] + e * k * 0.92, 0.0168 * k, o[2] + 0.0135 * k], [o[0] + e * k, 0.0125 * k, o[2] + (0.0222 - Math.abs(e) * 0.32) * k], [o[0] + e * k * 1.02, 0.0045 * k, o[2] + (0.0232 - Math.abs(e) * 0.32) * k]], 0.00095, INK, { skin, seg: 4, steps: 5, noOcc: true, line: false });
+  }
+
+  // ---------------------------------------------------------------- Schwanz
+  { const T = C.tail, L = T.n * T.len, names = Array.from({ length: T.n }, (_, i) => 'x_tail' + i), skin: Skin = (_x, _y, z) => { const f = Math.max(0, (T.z - z) / T.len - 0.5), i = Math.min(T.n - 1, Math.floor(f)), q = smooth(Math.min(1, f - i)), j = Math.min(T.n - 1, i + 1), root = clamp01((z - T.z + 0.004) / 0.016); return ['hips', root, names[i]!, (1 - q) * (1 - root), names[j]!, q * (1 - root)]; };
+    surf(s, (u, v) => { const a = u * TAU, r = (0.0112 * b.tail * (b.fluff ? 0.74 + 0.4 * Math.sin(Math.min(1, v * 1.02) * 2.5) : 1.08 - 0.3 * v) * Math.min(1, Math.sqrt(Math.max(0, (1 - v) * 11))) + 0.0003) * (b.fluff ? 1 + 0.16 * (noise3(Math.sin(a) * 3 + 7, Math.cos(a) * 3, v * 26) - 0.5) * 2 : 1); return [Math.sin(a) * r, T.y + Math.cos(a) * r, T.z + 0.028 - v * (L + 0.028)]; }, { nu: d(14), nv: d(36), paint: () => plain, skin, from: [0, T.y, T.z - L / 2] }); }
+  if (b.fluff) ruff(s, mix, coat, b, head.h, head.inv);
+  return {
+    key: b.key, geometry: s.finish({ aoReach: 0.06, ao: 0.7, ground: 0 }), rig, style: 'claw', height: 0.46, bound: 0.55, size: b.size, tip: [0, 0, 0.05], wind: 0, opts: { tuck: false },
+    quad: { spec: { hipH: 0.235, shH: 0.235, len: 0.26, hipW: 0.036, shW: 0.034, front: [F.u, F.m, F.f], back: [B.u, B.m, B.f], neck: [0, 0.05, 0.05], headOff: [0, 0, 0] }, gallop: 0, heavy: 0 }, extra: catFrame({ full: blade, heavy: b.fluff ? 1 : 0 }),
+  };
+}
+
+/** Halskrause und Backenbart: flache Haarbüschel, die den Umriss auflösen */
+function ruff(s: Sculpt, mix: Tone, coat: CatCoat, b: CatBuild, h: (x: number, y: number, z: number) => V3, inv: (p: V3) => V3) {
+  const lock = (a: V3, to: V3, r: number, skin: Skin, white: number) => s.horn([a, curve([a, [(a[0] + to[0]) / 2, (a[1] + to[1]) / 2 + 0.004, (a[2] + to[2]) / 2 + 0.003], to], 0.5), to], r, mix(white), { skin, seg: 5, steps: 3, flat: 0.45, crease: 70 });
+  const rnd = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }, NK: Skin = (_x, y) => { const t = clamp01((y - 0.2) / 0.09); return ['chest', 1 - t * 0.8, 'neck', t * 0.8]; };
+  for (let i = 0; i < 26; i++) { const a = (rnd(i + 1) - 0.5) * 2.1, y = 0.18 + 0.075 * rnd(i + 40), l = 0.02 + 0.014 * rnd(i + 80), w = lerp(0.05, 0.062, rnd(i + 7)), z = 0.163 - Math.abs(0.215 - y) * 0.25, p: V3 = [Math.sin(a) * w, y, z + (Math.cos(a) - 1) * 0.055 - 0.004], q: V3 = [p[0] * 1.06, y - l, p[2] + 0.009]; lock(p, q, 0.0075, NK, coat.body(p[0], y, 0.22)); }
+}
+/** Bauplan nach Kennung; `detail` 1 = Nahansicht */
+export const kuschel = (detail: number) => cat(BUILD.kuschel, detail);
+export const gizmo = (detail: number) => cat(BUILD.gizmo, detail);

@@ -14,7 +14,7 @@ export interface FigureUniforms {
   /** rgb + Stärke */ uFlash: THREE.IUniform<THREE.Vector4>; uWash: THREE.IUniform<THREE.Vector4>;
   uGlow: THREE.IUniform<number>; uTime: THREE.IUniform<number>;
   /** 0 = heil, 1 = aufgelöst */ uDissolve: THREE.IUniform<number>; uDissolveCol: THREE.IUniform<THREE.Color>;
-  /** Deckkraft (Rasterblende) */ uFade: THREE.IUniform<number>; uIce: THREE.IUniform<number>; uSpirit: THREE.IUniform<THREE.Color>; uCorona: THREE.IUniform<THREE.Color>; /** 0, wenn die Nachbearbeitung die Goldkante zeichnet */ uCoronaK: THREE.IUniform<number>;
+  /** zusätzliches Licht von vorn, für Figuren, deren Zeichnung auch im Schatten zu lesen sein muss */ uLamp: THREE.IUniform<number>; /** Deckkraft (Rasterblende) */ uFade: THREE.IUniform<number>; uIce: THREE.IUniform<number>; uSpirit: THREE.IUniform<THREE.Color>; uCorona: THREE.IUniform<THREE.Color>; /** 0, wenn die Nachbearbeitung die Goldkante zeichnet */ uCoronaK: THREE.IUniform<number>;
 }
 export interface FigureMaterial { material: THREE.MeshLambertMaterial; u: FigureUniforms;
   /**
@@ -31,7 +31,7 @@ export const HULL = -9;
 const VERT_HEAD = /* glsl */ `attribute vec4 aMat; varying vec4 vMatl; varying vec3 vRest; varying float vHull; varying float vSmall; varying float vStip; uniform float uLineW, uFigOutline, uCoronaK; uniform vec4 uLine; uniform vec2 uFigRes;\n#include <common>`;
 const FRAG_HEAD = /* glsl */ `
 varying vec4 vMatl; varying vec3 vRest; varying float vHull;
-uniform float uCoronaK; uniform vec3 uTint, uDissolveCol, uSpirit, uCorona; uniform float uGlow, uTime, uDissolve, uFade, uIce; uniform vec4 uFlash, uWash, uLine, uDye[3], uDyeTo[3];
+uniform float uCoronaK; uniform vec3 uTint, uDissolveCol, uSpirit, uCorona; uniform float uGlow, uTime, uDissolve, uFade, uIce, uLamp; uniform vec4 uFlash, uWash, uLine, uDye[3], uDyeTo[3];
 // Farbsatz: Nur Töne der gewählten Familie wechseln, Haut, Knochen, Stahl und Leuchtendes bleiben; der Tonwert wandert mit
 vec3 dyed(vec3 now, vec3 c, vec4 d, vec4 to, float on) { vec2 q = vec2(c.r - c.g, .5 * (c.r + c.g) - c.b); float l = dot(c, vec3(.3, .6, .1)), s = length(q); return mix(now, to.rgb * min(l * d.w, .82), on * smoothstep(to.w, to.w * 1.25 + .06, s / max(l, .01)) * smoothstep(d.z - .1, d.z, dot(q, d.xy) / max(s, 1e-4))); }
 float fh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
@@ -93,7 +93,7 @@ float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1.
       float form = vMatl.y * 1.4 * mix(1., .62 + 1.0 * band, vMatl.x * (.75 - .45 * vSmall));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .76), vMatl.x * smoothstep(.40, .44, ry) * smoothstep(.80, .76, ry) * (.5 - .3 * vSmall)); // klein im Bild: ruhige Fläche statt Flecken
       // Zwei Lichtstufen mit klarer Kante, dazwischen ein schmaler Halbton; Schatten als violettblaue Lasur
-      vec3 light0 = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(alb0, vec3(.02)); float lt = (dot(light0, vec3(.3, .59, .11)) + .2 + .1 * dot(fN, upV)) * form, aw = fwidth(lt) * .8 + .008;
+      vec3 light0 = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(alb0, vec3(.02)); float lt = (dot(light0, vec3(.3, .59, .11)) + .2 + .1 * dot(fN, upV) + uLamp * (.55 + .45 * dot(fN, fV))) * form, aw = fwidth(lt) * .8 + .008;
       float sHalf = smoothstep(.36 - aw, .36 + aw, lt), sLit = smoothstep(.60 - aw, .60 + aw, lt), sDeep = smoothstep(.17 - aw, .17 + aw, lt);
       float stepped = mix(mix(.20, .42, sDeep), mix(.68, .98, sLit), sHalf);
       stepped = mix(stepped, mix(mix(.40, .62, sDeep), mix(.90, 1.16, sLit), sHalf), vSmall); // klein im Bild: Die Kamera sieht fast nur Schattenseiten und die Kontur frisst den Rand, also hellere Flächen, gleiche Stufen
@@ -116,7 +116,7 @@ const texts = new Map<string, { vertexShader: string; fragmentShader: string }>(
 export function createFigureMaterial(ghost = false): FigureMaterial {
   const u: FigureUniforms = {
     uTint: { value: new THREE.Color('#5a3fa0') }, uDye: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uDyeTo: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uLine: { value: new THREE.Vector4(0, 0, 0, 0) }, uLineW: { value: 1 }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uWash: { value: new THREE.Vector4(0, 0, 0, 0) },
-    uGlow: { value: 1 }, uTime: { value: 0 }, uDissolve: { value: 0 }, uDissolveCol: { value: new THREE.Color('#b06bff') }, uFade: { value: 1 }, uIce: { value: 0 }, uSpirit: { value: new THREE.Color('#44e6cf') }, uCorona: figureCorona, uCoronaK: { value: 1 },
+    uGlow: { value: 1 }, uTime: { value: 0 }, uDissolve: { value: 0 }, uDissolveCol: { value: new THREE.Color('#b06bff') }, uFade: { value: 1 }, uLamp: { value: 0 }, uIce: { value: 0 }, uSpirit: { value: new THREE.Color('#44e6cf') }, uCorona: figureCorona, uCoronaK: { value: 1 },
   };
   const material = engravedMaterial(ghost ? { transparent: true, depthWrite: true } : {}, { space: 'object', dirAttribute: true }), base = material.onBeforeCompile;
   let cut = false; const key = () => (ghost ? 'fig-ghost' : 'fig') + (cut ? '-cut' : '');

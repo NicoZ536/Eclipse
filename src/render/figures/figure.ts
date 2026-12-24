@@ -36,6 +36,7 @@ import type { ExtraCtx, FigureModel } from './model';
 import type { Figure } from './index';
 import type { Steps } from './core/tables';
 import { shadowOnly } from '../core/shadowOnly';
+import { clearOf } from '../closeup';
 
 /** Abstand einer Drehung von der aufrechten Lage; ein ganzer Überschlag zählt nicht */ const off = (x: number) => { let a = Math.abs(x); if (a <= Math.PI) return a; a %= TAU; return Math.min(a, TAU - a); };
 /** Kanäle, die feet.ts selbst stetig hält: Lage und Drehung beider Füße */ const FEET = [C.fR, C.fR + 2, C.fR + 4, C.fL, C.fL + 2, C.fL + 4], FEET4 = QUAD_FEET.flatMap((c) => [c, c + 2]);
@@ -43,7 +44,7 @@ import { shadowOnly } from '../core/shadowOnly';
 /** gemeinsames Material der Schattennetze (beidseitig, da Rückseiten entfallen) */
 const SHADOW_MAT = shadowOnly(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })), /** eigenes Tiefenmaterial: Teilten Figuren, Stapel und Netze eines, suchte Three.js bei jedem Wechsel das Programm neu */ SHADOW_DEPTH = new THREE.MeshDepthMaterial();
 /** Richtung zur Kamera aus dem letzten Bild (Weltraum) */
-const camDir = new THREE.Vector3(0, 0.82, 0.57);
+const camDir = new THREE.Vector3(0, 0.82, 0.57), sling = new THREE.Vector3(), slope = new THREE.Vector3(), slingQ = new THREE.Quaternion(), FWD = new THREE.Vector3(0, 0, 1), BACK = new THREE.Vector3(0, 0.12, -1).normalize();
 const TAU = Math.PI * 2;
 const BIPED_CAPS = (rig: Rig): Capsule[] => { const b = rig.body, k = b.shW / 0.205; return [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }, { a: B.legL, b: B.shinL, r: 0.1 }, { a: B.legR, b: B.shinR, r: 0.1 }, { a: B.shinL, b: B.footL, r: 0.065 }, { a: B.shinR, b: B.footR, r: 0.065 }]; };
 
@@ -100,6 +101,7 @@ export class RiggedFigure implements Figure {
     this.motion(a, dt); this.animate(a, dt, s); const S = this.S, m = this.model;
     if (this.quad) solveQuad(S, this.P, m.quad!); else { S.dt = dt; if (this.feet) settleHips(S, this.P, m.rig.body, this.opts, this.sag, dt); solveBiped(S, this.P, m.rig.body, this.opts); }
     for (const i of this.stiff) S.follow(i); // Zusatzknochen starr; Ketten setzen ihre Knochen danach selbst
+    if (this.feet && !this.quad) this.shoulder(S, dt);
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = cos(ry), sn = sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
     applyRoot(S, this.P, this.LL, S.n); if (!this.quad) clearFloor(S, this.P, this.LL / 0.89); if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail, a.dead || a.downed ? this.opts.bulk?.wide : 0); this.root.updateWorldMatrix(true, false); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
   }
@@ -221,8 +223,17 @@ export class RiggedFigure implements Figure {
   private eased = 0; /** Haltung eines Verletzten */ private wound: Pose | null = null; private stirs: Stirs;
   /** laufende Geste: Ruhe, Gefecht, Handlung (trinken, anlegen …) oder Gespräch */ private kind: 'calm' | 'alert' | 'act' | 'talk' = 'calm'; private stirAt = 0; private wish: { m: Move; at: number; act: Act } | null = null;
   /** Handlung außerhalb des Kampfs, in `delay` Sekunden; verfällt, wenn die Figur bis dahin nicht dazu kommt */
+  soften(lamp: number, hatch: number) { this.mat.u.uLamp.value = lamp; const e = this.mat.material.userData.engrave as { uEngHatch?: THREE.IUniform<number> } | undefined; if (e?.uEngHatch) e.uEngHatch.value = hatch; }
   emote(act: Act, delay = 0) { if (this.quad || !this.feet) return; const l = actsOf(nameOf(this.model.key), this.model.style, act); this.wish = { m: l[Math.floor(Math.random() * l.length)]!, at: this.time + delay, act }; }
   /** letzte Handlung */ private doing: Act | undefined;
+  /** Zum Streicheln wandern Waffe und Schild auf den Rücken: Beide Hände sind frei */ private slung = new Spring();
+  private shoulder(S: BoneState, dt: number) {
+    const pets = !!this.gesture && this.kind === 'act' && this.doing === 'pet' && this.gestT < this.gesture.dur - 0.35, w = clamp01(this.slung.step(pets ? 1 : 0, 9, 1, dt)); if (w < 0.004) return;
+    const p = S.p[B.chest]!, q = S.q[B.chest]!, k = w * w * (3 - 2 * w), style = this.model.style; for (const [i, side] of [[B.wpnR, -1], [B.wpnL, 1]] as const) {
+      const board = i === B.wpnL && style === 'shield'; S.p[i]!.lerp(sling.set(board ? 0 : side * 0.16, board ? 0 : 0.2, board ? -0.36 : -0.27).applyQuaternion(q).add(p), k);
+      S.q[i]!.slerp(slingQ.setFromUnitVectors(FWD, board ? BACK : slope.set(-side * 0.5, -0.86, -0.06).normalize()).premultiply(q), k);
+    }
+  }
   /** Meldet die begonnene Geste, damit man sie an der Figur hört */
   private announce(m: Move, kind: RiggedFigure['kind']) {
     const at = this.root.matrixWorld.elements, i = kind === 'act' ? 0 : this.stirs[kind].indexOf(m), shared = kind === 'act' ? 0 : this.stirs.shared[kind], own = i >= shared;
@@ -238,7 +249,7 @@ export class RiggedFigure implements Figure {
     if (W && this.time >= W.at) { if (this.time > W.at + 3 || gone) this.wish = null; else if (!busy && (!this.gesture || this.kind !== 'act')) { if (this.gesture) this.gestW.set(0); this.doing = W.act; this.start(W.m, 'act'); this.wish = null; } }
     else if (talks && this.kind !== 'talk' && this.gesture) this.kind = 'talk'; // was gerade läuft, geht im Gespräch auf
     else if (!this.gesture) { if (talks) { if (this.time > this.talkAt) this.start(this.from(this.stirs.talk), 'talk'); } else if (quiet && this.time > this.gestAt) this.start(this.from(this.stirs.calm), 'calm'); else if (fight && this.time > this.stirAt) this.start(this.from(this.stirs.alert), 'alert'); }
-    const G = this.gesture; if (!G) return; const kind = this.kind, on = !busy && !gone && (kind === 'calm' ? quiet : kind === 'alert' ? fight : kind === 'talk' ? still > 0.9 : true); this.gestT += dt; const w = this.gestW.step(on ? 1 : 0, on ? 9 : 14, 1, dt), over = this.gestT >= G.dur;
+    const G = this.gesture; if (!G) return; const kind = this.kind, on = !busy && !gone && (kind === 'calm' ? quiet : kind === 'alert' ? fight : kind === 'talk' ? still > 0.9 : /* wer beim Streicheln losläuft, steht auf */ this.doing !== 'pet' || this.gestT < 1.4 || still > 0.4); this.gestT += dt; const w = this.gestW.step(on ? 1 : 0, on ? 9 : 14, 1, dt), over = this.gestT >= G.dur;
     if (over || (!on && w < 0.01)) { this.gesture = null; this.gestW.set(0); this.gestAt = this.time + (this.folk ? 2.5 : 6) + Math.random() * (this.folk ? 5 : 8); this.stirAt = this.time + (a.boss ? 0.7 : a.kind === 'player' ? 3 : 1.4) + Math.random() * (a.boss ? 1.6 : 3.2); this.talkAt = this.time + 0.15 + Math.random() * 0.7; return; }
     sampleClip(G, this.gestT / G.dur, this.G); const st = this.stance, k = w * rest * (kind === 'calm' ? 1 - this.eased * 0.5 : 1), legs = k * still; for (let i = 0; i < C.N; i++) P[i]! += (this.G[i]! - st[i]!) * (i < C.spine || (i >= C.fR && i < C.two) || (i >= C.root && i < C.jaw) ? legs : k); // im Gehen nur der Oberkörper
   }
@@ -272,7 +283,7 @@ export class RiggedFigure implements Figure {
     this.flash = Math.max(0, this.flash - dt * 17); u.uFlash.value.set(1, 0.93, 0.86, this.flash * (a.boss ? 0.075 : 0.75)); this.phase = (a.boss ?? a.midboss)?.phase ?? 1;
     this.spawnT = Math.min(1, this.spawnT + dt / 0.8); const dieT = m.key === 'training_dummy' ? 0 : clamp01((a.deadT - (m.decay?.[0] ?? (a.boss ? 3 : 0.95))) / (m.decay?.[1] ?? (a.boss ? 3.2 : 1.35))); u.uDissolve.value = a.dead && a.kind !== 'player' ? Math.max(dieT, 0.0001) : this.spawnT < 1 ? 1 - this.spawnT : 0;
     // Helden im Schleier bleiben schemenhaft sichtbar, Gegner verschwinden ganz samt Schatten, Umriss und Hüllen
-    const inv = hasStatus(a, 'invisible'), foe = a.team === 'foes', gone = inv && foe; const show = gone ? 0 : inv ? 0.32 : 1; if (this.hidden !== show) { this.hidden = damp(this.hidden, show, foe ? 16 : 9, dt); if (Math.abs(this.hidden - show) < 1e-3) this.hidden = show; } const veil = this.model.veil && a.action && !a.dead ? this.model.veil(a.action.id, this.u) : 1; const fade = this.hidden * veil * this.presence; u.uFade.value = fade > 0.985 ? 1 : fade; const seen = fade > 0.03; this.mesh.visible = seen; if (this.shadow) this.shadow.visible = (this.hidden > 0.5 || !foe) && this.presence > 0.4;
+    const inv = hasStatus(a, 'invisible'), foe = a.team === 'foes', gone = inv && foe; const show = gone ? 0 : inv ? 0.32 : 1; if (this.hidden !== show) { this.hidden = damp(this.hidden, show, foe ? 16 : 9, dt); if (Math.abs(this.hidden - show) < 1e-3) this.hidden = show; } const veil = this.model.veil && a.action && !a.dead ? this.model.veil(a.action.id, this.u) : 1; const there = this.presence * clearOf(a), fade = this.hidden * veil * there; u.uFade.value = fade > 0.985 ? 1 : fade; const seen = fade > 0.03; this.mesh.visible = seen; if (this.shadow) this.shadow.visible = (this.hidden > 0.5 || !foe) && there > 0.4;
     if (this.pre) this.pre.visible = seen && u.uDissolve.value === 0 && u.uFade.value >= 1; this.mat.cut(u.uDissolve.value > 0 || u.uFade.value < 1); this.status.update(a, dt, this.time, gone);
   }
   boneWorld(i: number, out: THREE.Vector3, x = 0, y = 0, z = 0) { const S = this.S; if (x || y || z) out.set(x, y, z).multiplyScalar(S.s[i]!).applyQuaternion(S.q[i]!).add(S.p[i]!); else out.copy(S.p[i]!); return out.applyMatrix4(this.root.matrixWorld); }

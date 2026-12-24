@@ -10,6 +10,8 @@ export const PACKS = {
   /* Grundspiel: kommt, sobald der Titel steht */
   foes: { ids: 'shadow_hunter cursed_knight mist_witch soul_eater colossus shadeling thorn_beast ruin_archer drowned tide_priest ember_fiend ash_shaman eclipse_acolyte', load: () => import('./models/pack_foes') },
   lords: { ids: 'hollow_stag drowned_oracle fallen_guardian ash_tyrant eclipse_heart mirror_image raven_hunter wall_captain high_priest chain_smith chain_master', load: () => import('./models/pack_lords') },
+  /* Zuflucht */
+  cats: { ids: 'npc_cat_kuschel npc_cat_gizmo', load: () => import('./models/pack_cats') },
   /* Etappen */
   frost: { ids: 'rime_walker ice_hound snow_lurker crown_archer frost_weaver warmth_thief snow_warden glacier frost_nurse', load: () => import('./models/pack_frost') },
   doors: { ids: 'mill_warden lodge_warden archive_warden belfry_warden bath_warden boat_warden forge_warden kiln_warden', load: () => import('./models/pack_doors') },

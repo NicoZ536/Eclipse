@@ -99,6 +99,7 @@ export function onInteract(st: Stage, kind: Ev<'interact'>['kind'], x: number, z
     case 'shrine': k.decal({ sprite: SPR.rune, x, z, r: 2.6, color: TINT.moon, life: 1.6, hdr: 2, from: 0.5 }); k.pillar(x, z, 6, 1, TINT.moon, 1.1, 2); motes(k, x, z, 1.6, 18, TINT.moon); break;
     case 'cursed_shrine': case 'blood_altar': nova(st, 'shadow', x, z, 3.4, 1, true); k.decal({ sprite: SPR.rune, x, z, r: 2.6, color: TINT.eclipse, life: 0.6, hdr: 1.6, from: 0.5 }); break;
     case 'campfire': embers(k, x, z, 0.8, 18); k.emit({ sprite: SPR.flame, n: 7, x, y: 0.5, z, r: 0.35, up: [1, 2], life: [0.5, 0.9], size: [0.9, 1.5], grow: 0.6, color: ELEM.fire.main, color2: ELEM.fire.dark, hdr: 2.1 }); break;
+    case 'cat': st.later(0.7, () => k.emit({ sprite: SPR.glow, n: 5, x, y: 0.55, z, r: 0.3, up: [0.35, 0.6], life: [1, 1.7], size: [0.07, 0.12], color: '#ffd98a', hdr: 1.5 })); break;
     case 'breakable': dust(k, x, z, 0.5, 5, 0.55); chips(k, x, z, 0.8, 9, 4.5, '#8a6a4a'); break;
     case 'secret_wall': dust(k, x, z, 1.2, 14, 1); chips(k, x, z, 1.4, 14, 5); k.ctx.shake(x, z, 0.3); break;
     case 'lore': case 'lost_soul': motes(k, x, z, 0.7, 12, '#a8f0e0'); break; case 'resource': chips(k, x, z, 0.7, 7, 4, '#a8c8e8'); motes(k, x, z, 0.5, 7, '#cfe4ff'); break;
