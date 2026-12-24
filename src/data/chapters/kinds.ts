@@ -12,10 +12,12 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   hunt: { name: 'Jagd', icon: 'markprey', how: 'Stellt einen starken Gegner, der zweimal vor euch flieht.', gift: 'find' },
   escort: { name: 'Geleit', icon: 'duo', how: 'Begleitet jemanden an drei Orte und bringt ihn heil zurück zum Portal.', gift: 'gold' },
   hold: { name: 'Verteidigung', icon: 'fire', how: 'Holt Vorrat von zwei Stellen und verteidigt dann einen Ort gegen sechs Wellen.', gift: 'essence' },
-  salvage: { name: 'Bergung', icon: 'chestbox', how: 'Tragt drei schwere Lasten zum Karren und verteidigt ihn danach.', gift: 'region' },
-  dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt mindestens einen Riss. Wer bleibt, bekommt mehr, aber es wird immer gefährlicher.', gift: 'find' },
+  salvage: { name: 'Bergung', icon: 'chestbox', how: 'Tragt drei Lasten einzeln zum Karren und wehrt dort den letzten Angriff ab.', gift: 'region' },
+  dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren, für alle drei gibt es mehr Lohn.', gift: 'find' },
   boss: { name: 'Bosskampf', icon: 'crown', how: 'Geht zum Boss des Gebiets und besiegt ihn.', gift: null },
 };
+/** Ablauf dieses Auftrags. Bei Spuren mit seinem Ziel, sonst wüsste niemand, wonach er suchen soll. */
+export const howOf = (kind: QuestKind, goal: string | undefined): string => (kind === 'traces' && goal ? `${goal}. Es sind drei Stellen, und an der letzten wartet ein Hinterhalt.` : QUEST_KIND[kind].how);
 /** Menge auf dem Gebietslevel `level`, etwa ein Viertel dessen, was ein Lauf sonst einbringt */
 export const giftAmount = (g: Exclude<QuestGift, 'find'>, level: number): number => Math.round(g === 'gold' ? 45 + 15 * level : g === 'essence' ? 7 + 2 * level : 4 + 0.6 * level);
 export const giftResource = (g: Exclude<QuestGift, 'find'>, r: RegionId): ResourceId => (g !== 'region' ? g : r === 'hub' ? 'gold' : REGION_RESOURCE[r]);

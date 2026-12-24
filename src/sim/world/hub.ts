@@ -1,11 +1,12 @@
 /** Laufzeit der Heimatbasis: Trainingspuppen und Neuigkeiten der Bewohner. */
-import { EXPEDITION_REGIONS } from '../../contracts/ids';
+import { EXPEDITION_REGIONS, type RegionId } from '../../contracts/ids';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { angleTo, clamp } from '../../core/math';
 import { Regions } from '../registry';
 import { REGION_FROM } from '../../data/pace';
 import { waitFlag } from '../../data/story/types';
+import { CHAPTERS, dueFlag } from '../../data/chapters';
 import { storyOf } from './api';
 import { hasNews, openTalk } from './talk';
 
@@ -21,6 +22,11 @@ export function initHub(w: World) {
 }
 /** Die ersten Wege nach dem Aufwachen: Jeder zeigt nebenbei, wofür der Ort da ist. */
 const FIRST = [['talla', 'Geht zu Talla, ihr seid stärker geworden'], ['brannoc', 'Bringt eure Funde zu Brannoc in die Schmiede']] as const;
+/** In einem laufenden Kapitel nennt das Ziel den Auftrag, denn am Portal stehen mehrere. Zu mehreren wählt nur, wer eingeladen hat. */
+function questLine(w: World, region: RegionId): string | null {
+  const c = CHAPTERS[region], p = w.players[0]!, known = storyOf(w, p.id); if (!c || w.players.length > 1 || !known.has(`chapter_${region}`)) return null;
+  const due = [...c.stages.map((s) => s.story), c.boss].find((q) => known.has(dueFlag(q.id))); return due ? `Wählt am Portal „${due.name}“` : 'Wählt am Portal einen Auftrag aus';
+}
 /** Erst zu Reesa, solange sie etwas Neues zu sagen hat; danach durch das Portal ins nächste Gebiet. */
 function pointTheWay(w: World) {
   if (!w.players.length) { w.state.run.objective = ''; w.state.run.goal = null; return; } // noch niemand da: Der Weg hängt davon ab, wer kommt
@@ -28,7 +34,7 @@ function pointTheWay(w: World) {
   const to = w.state.interactables.find((i) => (who ? i.kind === 'npc' && i.data.npc === who : i.kind === 'building' && i.data.building === 'portal'));
   const next = EXPEDITION_REGIONS.map((id) => Regions.get(id)).find((r) => w.players.some((p) => !storyOf(w, p.id).has(`boss_${r.boss}`)));
   const early = next && w.players.some((p) => storyOf(w, p.id).has(waitFlag(next.id)));
-  run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${next.name.replace(/^D/, 'd')}` : next ? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : 'Geht durch das Portal und besiegt die Bosse noch einmal';
+  run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${next.name.replace(/^D/, 'd')}` : next ? questLine(w, next.id) ?? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : 'Geht durch das Portal und besiegt die Bosse noch einmal';
   if (!to) run.goal = null; else if (run.goal?.x !== to.x || run.goal.z !== to.z) run.goal = { x: to.x, z: to.z };
 }
 
