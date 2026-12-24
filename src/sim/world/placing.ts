@@ -5,8 +5,8 @@ import type { World } from '../World';
 import { jammed, thingSpot, type Spot } from './gen/outline';
 import { takenOf, type Taken } from './gen/room';
 
-/** Dinge, an deren genauem Platz keine Regel hängt */
-const ROOMY: ReadonlySet<InteractableKind> = new Set<InteractableKind>(['chest', 'exit_portal', 'tunnel', 'hunt_board', 'hunt_find', 'harbor']);
+/** Dinge, an deren genauem Platz keine Regel hängt. Funde der Jagd gehören nicht dazu: Sie müssen nach einem Umzug auf den Server an derselben Stelle liegen, gleich was sonst schon benutzt ist */
+const ROOMY: ReadonlySet<InteractableKind> = new Set<InteractableKind>(['chest', 'exit_portal', 'tunnel', 'hunt_board', 'harbor']);
 /** Umrisse der Requisiten, einmal je Karte; die Objekte wechseln im Lauf und kommen aus dem Zustand */
 const props = new WeakMap<LevelMap, Taken>();
 const propsOf = (m: LevelMap): Taken => { let t = props.get(m); if (!t) props.set(m, (t = takenOf({ props: m.props, interactables: [], gates: [], lights: [] }))); return t; };
