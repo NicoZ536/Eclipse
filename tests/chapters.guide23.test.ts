@@ -44,7 +44,7 @@ describe('Texte', () => {
     const q = questText('valtheris_market')!, how = howOf(q.kind, q); expect(signOf(q.kind, q).name).toBe('Portal verteidigen'); expect(how).toMatch(/Holt die Kristalle/); expect(how).toMatch(/das Portal/); expect(how).not.toMatch(/Feuer/);
     const f = questText('valtheris_beacon')!; expect(signOf(f.kind, f).name).toBe('Feuer halten'); expect(howOf(f.kind, f)).toMatch(/legt Holz nach/);
   });
-  it('erklärt beim Geleit die drei Orte, wer vorausgeht und wo es endet', () => { const how = howOf('escort', undefined); expect(how).toMatch(/drei Orten/); expect(how).toMatch(/geht voraus/); expect(how).toMatch(/zum Ausgang/); });
+  it('erklärt beim Geleit die drei Orte, dass er vorausgeht, und den Ausgang vorn', () => { const how = howOf('escort', undefined); expect(how).toMatch(/drei Orten/); expect(how).toMatch(/geht voraus/); expect(how).toMatch(/zum Ausgang/); });
 });
 
 describe('Regeln, bevor sie wehtun', () => {
