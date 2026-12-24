@@ -68,7 +68,7 @@ Je ein Held jeder Klasse, der alle Kapitel und Etappen davor gespielt hat, mit d
 
 ## Geprüft
 - **Allein:** alle 37 Kombinationen aus Auftrag und Schauplatz vom Bot bis zum Sieg gespielt, 3 bis 8 Minuten je Lauf.
-- **Zusammen, über den echten Dienst mit echten Browsern:** Morgenzug (Schritt und freier Auftrag): jemand kommt mitten hinein, lädt neu und kehrt zurück; der Gastgeber geht, der andere bringt es zu Ende. Zu viert mit abgerissener Leitung: Linns Laterne. @ALBRECHT@ Aufruf: `VITE_ETAPPEN=alle node e2e/kapitel-gemeinsam.mjs --nur morning_lantern,morning_albrecht`.
+- **Zusammen, über den echten Dienst mit echten Browsern:** Morgenzug (Schritt und freier Auftrag): jemand kommt mitten hinein, lädt neu und kehrt zurück; der Gastgeber geht, der andere bringt es zu Ende. Zu viert mit abgerissener Leitung: Linns Laterne. Albrecht: dazukommen, Gastgeber geht, zu viert mit abgerissener Leitung. Aufruf: `VITE_ETAPPEN=alle node e2e/kapitel-gemeinsam.mjs --nur morning_lantern,morning_albrecht`.
 - **Schluss im Spiel:** Bild am Feuer, Film und Rückkehr in den Hof, hochkant und quer.
 - **Alte Stände:** Neu ist nur ein Eintrag in `story.chapters`. Wer Albrecht schon besiegt hat, ist mit dem Kapitel fertig, behält freie Expeditionen und hat die Belohnungen. Die `saveVersion` bleibt gleich.
 - **Ausgeschaltet:** kein Auftrag, kein Gespräch, keine Belohnung, kein Film (`tests/stages.morning.off.test.ts`).
