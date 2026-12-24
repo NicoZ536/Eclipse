@@ -21,7 +21,7 @@ const burst = (p) => sim(p, (w, me) => {
   if (t) w.emit({ type: 'synergy', id: 'toxic_blast', name: 'Toxische Explosion', x: me.x + 1, z: me.z - 1, byId: me.id, withId: 1 });
   const c = w.state.actors.find((a) => a.kind === 'companion'); if (c) w.emit({ type: 'bark', actorId: c.id, text: 'Du blutest! Hinter mich, und trink einen Trank!' });
   w.emit({ type: 'reward', playerId: me.id, xp: 26 }); w.emit({ type: 'pickup', playerId: me.id, kind: 'resource', resource: 'gold', amount: 40 });
-  w.emit({ type: 'pickup', playerId: me.id, kind: 'item', amount: 1, item: { name: 'Eidbrecher des Winters', slot: 'weapon', weapon: 'hammer', rarity: 'legendary' } });
+  w.emit({ type: 'pickup', playerId: me.id, kind: 'item', amount: 1, item: { name: 'Eidbrecher des Winters', slot: 'weapon', weapon: 'hammer', rarity: 'legendary', base: [], affixes: [], upgrade: 0 } });
 });
 const boss = (p, phase = 1, id = 'hollow_stag') => sim(p, (w, me, [ph, bid]) => { const b = w.spawnEnemy(bid, me.x + 5, me.z - 1, { level: 5 }); b.px = b.x; b.pz = b.z; b.hp = b.stats.maxHp * (ph > 1 ? 0.58 : 0.97); b.poise = b.maxPoise * 0.6; b.boss.phase = ph; b.statuses = [{ id: 'burn', t: 3, dur: 5, stacks: 2, srcId: 0, value: 1 }]; w.state.run.bossId = b.id; w.state.run.objective = `Besiege: ${b.name}`; w.emit({ type: ph > 1 ? 'bossPhase' : 'bossIntro', actorId: b.id, bossId: bid, phase: ph }); }, [phase, id]);
 /** Bild anhalten, sobald n weitere Bilder gezeichnet sind (Software-GL ist zu langsam für kurze Effekte). */

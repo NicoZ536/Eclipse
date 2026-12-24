@@ -26,7 +26,7 @@ import { SeaStrip } from './sea';
 import { SealMarks } from './seals';
 import { Sketch } from './sketch';
 import { Projector } from './project';
-import { Space, measureSpace, pillShown } from './space';
+import { Space, measureSpace, pillShown, slotFor } from './space';
 import { PartnerPanel, Vitals } from './vitals';
 import { Watch } from './watch';
 import { XpTally } from './xp';
@@ -37,13 +37,14 @@ const NO_KIT: Kit = { abilities: [], ultimate: '', special: null }, SLOW = 0.1, 
 export function createHud(ui: Ui): View {
   const { app } = ui, session = app.session!, xp = new XpTally(app, session.localId);
   const dial = new Dial(ui, xp), vitals = new Vitals(ui, xp), partner = new PartnerPanel(ui), rows = new PartyRows(ui), minimap = new Minimap(ui), menu = new MenuButtons(ui), objective = new Objective(ui), board = new BoardLines(), sea = new SeaStrip();
-  const boss = new BossBar(ui), titles = new Titles(ui), link = new LinkBar(ui), ping = new PingMark(ui), watch = new Watch(ui), feed = new Feed(ui, ui.phone ? 3 : 6), levelUp = new LevelUp(ui, xp), barks = new Barks(ui), hints = new Hints(ui, () => ui.phone && barks.speaking), fps = h('div.fps.tnum');
+  const boss = new BossBar(ui), titles = new Titles(ui), link = new LinkBar(ui), ping = new PingMark(ui), watch = new Watch(ui), feed = new Feed(ui, ui.phone ? 3 : 5), levelUp = new LevelUp(ui, xp, titles), barks = new Barks(ui), hints = new Hints(ui, () => ui.phone && barks.speaking), fps = h('div.fps.tnum');
   const intro = new BossIntro(), fate = new Fate(ui), space = new Space(), plates = new Plates(ui), seats = new Seats(), near = new NearButton(ui), said = new ChatLog(ui), talk = new TalkKey(ui);
   // Reihenfolge = Vorrang beim Platz: Aktion, Siegelpfeile, Rufe, Namen, Zahlen. Die Ebenen regelt das Stylesheet.
   const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, new SpeechBubbles(ui, seats), plates, new VisitorNames(ui, seats), new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui), new NewsMarks()];
   const still: HudPart[] = [partner, rows, minimap, menu, objective, board, sea, boss, link, ping, watch, titles, feed, intro, fate, levelUp, hints, near, said, talk], parts: HudPart[] = [...world, ...still];
   /** Schwarzblende der ersten Mission */ const night = h('div.nightfall');
-  const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), h('div.hud-tc', boss.el, objective.el, board.el, sea.el, link.el), dial.el, hints.el, titles.el, levelUp.el, watch.el, said.el, near.el, talk.el, night, fps);
+  const top = h('div.hud-tc', boss.el, objective.el, board.el, sea.el, link.el);
+  const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), top, dial.el, hints.el, titles.el, watch.el, said.el, near.el, talk.el, night, fps);
 
   const f = { s: session, me: null as unknown as Actor, eye: null as unknown as Actor, kit: NO_KIT, party: [], away: [], mends: new ReviveTrack(), boss: null, veiled: false, light: '', dt: 0, now: 0, byId: new Map(), seals: [], space, cam: new Projector(), touch: false, calm: true, busy: false, stage: true } as HudFrame;
   let slowT = SLOW, spaceT = 0, owed = STEADY, fresh = false, greeted = false, settled = false;
@@ -69,7 +70,13 @@ export function createHud(ui: Ui): View {
 
   const calm = () => { for (const a of session.state.actors) if (a.team === 'foes' && !a.dead && a.defId !== 'training_dummy' && Math.hypot(a.x - f.eye.x, a.z - f.eye.z) < CALM) return false; return true; };
   /** Zu Beginn eines Bildes, ehe etwas geschrieben ist: Da steht der Umbruch des letzten Bildes noch, und Messen kostet fast nichts. */
-  const survey = () => { measureSpace(space, ui.root); active().measured?.(f); for (const p of parts) p.measured?.(f); };
+  /** Der feste Platz der Ansagen folgt aus dem, was darüber und daneben steht. Meldungen aus Fenstern stehen an derselben Stelle. */
+  const slot = () => {
+    const rem = parseFloat(document.documentElement.style.fontSize) || 16, r = top.getBoundingClientRect(), s = slotFor(space, Math.max(r.bottom + 6, ui.phone ? space.safe.t + 48 : rem * 6.4), ui.phone && ui.portrait ? rem * 3.6 : ui.phone ? 84 : rem * 5, ui.phone ? 0 : rem * 20), key = `${s.x}|${s.y}|${s.w}`; if (key === placed) return; placed = key;
+    for (const [k, v] of [['--say-x', s.x], ['--say-y', s.y], ['--say-w', s.w]] as const) ui.root.style.setProperty(k, `${v}px`);
+  };
+  let placed = '';
+  const survey = () => { measureSpace(space, ui.root); slot(); active().measured?.(f); for (const p of parts) p.measured?.(f); };
   const slow = () => {
     f.calm = calm(); setFlag(el, 'calm', f.calm); setFlag(el, 'hub', session.state.run.phase === 'hub'); setFlag(el, 'crowd', inRows(f)); const show = app.settings.showFps, p = ui.render.perf; setStyle(fps, 'display', show ? '' : 'none');
     if (show) setText(fps, `${Math.round(p.fps)} B/s · ${p.frameMs.toFixed(1)} ms · ${p.drawCalls} Aufrufe · ${Math.round(p.triangles / 1000)}k`);
@@ -85,13 +92,13 @@ export function createHud(ui: Ui): View {
       if (!greeted) { greeted = true; refresh(); if (!titles.region(f)) barks.mute(6, f.now); const ph = session.state.run.phase; if (ph === 'victory' || ph === 'failed') fate.finish(ph === 'victory', f); }
       if (space.stale) survey();
       if ((slowT += dt) >= SLOW) { slowT = 0; slow(); }
-      f.stage = titles.big || intro.playing; setFlag(el, 'titled', f.stage);
+      titles.quiet = intro.playing; f.stage = titles.big || intro.playing;
       f.cam.read(look, f.eye.x, f.eye.z, space.w, space.h); space.begin(); const hero = bodyBox(f, f.eye); space.claim(hero.x, hero.y, hero.w, hero.h); // der Held in der Bildmitte bleibt frei
       for (const p of world) p.frame?.(f); const step = f.dt; if ((owed += step) >= STEADY) { f.dt = owed; owed = 0; active().frame?.(f); for (const p of still) p.frame?.(f); f.dt = step; } sketch.step(step, f.calm); setFlag(document.body, 'caught', !f.touch && !!ui.input.targetId); // Zeiger zeigt, dass der nächste Hieb ein Ziel hat
       const { phase } = session.state.run, over = phase === 'victory' || phase === 'failed', dead = f.me.dead && f.eye !== f.me; if (dead !== el.classList.contains('dead')) space.stale = true;
       setFlag(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setFlag(el, 'over', over); setFlag(ui.root, 'hud-over', over); setFlag(el, 'cinema', intro.playing); setFlag(el, 'fallen', f.me.downed && !f.me.dead); setFlag(el, 'dead', dead); setFlag(ui.root, 'hud-dead', dead); setFlag(ui.root, 'aboard', f.me.statuses.some((q) => q.id === 'aboard')); setFlag(el, 'turning', watch.turning);
       // Was sonst `:has()` im Stylesheet herausfinden müsste, bei jeder Änderung irgendwo darunter
-      setFlag(el, 'naming', titles.naming); setFlag(el, 'titled', titles.showing); setFlag(el, 'rising', levelUp.playing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root)); setFlag(el, 'meeting', near.el.classList.contains('on'));
+      setFlag(el, 'naming', titles.naming); setFlag(el, 'titled', f.stage); setFlag(el, 'saying', titles.showing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root)); setFlag(el, 'meeting', near.el.classList.contains('on'));
     },
     dispose() { setFlag(document.body, 'caught', false); setFlag(ui.root, 'hud-dead', false); setFlag(ui.root, 'aboard', false); setFlag(ui.root, 'hud-over', false); for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
   };

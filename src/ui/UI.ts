@@ -19,7 +19,9 @@ import { titleScreen } from './screens/title';
 import { selectScreen } from './screens/select';
 import { createScreen } from './screens/create';
 import { resultScreen } from './screens/result';
+import { Herald, quickSec, readSec, WAIT } from './hud/herald';
 import { createHud } from './hud/hud';
+import type { Say } from './hud/moments';
 import { createPanel } from './panels';
 import { dialogView } from './panels/dialog';
 import type { DialogSpec } from '../contracts/sim';
@@ -118,7 +120,7 @@ class UiShell implements Ui {
   /** Je Welt genau eine Anzeige: Beim Weltwechsel melden sich Sitzung und Bildschirm nacheinander. */
   private mountHud() {
     const s = this.app.screen === 'game' ? this.app.session : null; if (s && this.hud && this.hudFor === s) return;
-    this.hud?.dispose?.(); this.hudFor = s; this.hud = s ? createHud(this) : null;
+    this.hud?.dispose?.(); this.hudFor = s; this.hud = s ? createHud(this) : null; if (!s) for (const n of this.says.clear()) if (n.text && !n.world) this.toast(n.text, n.tone as Tone);
     this.hudLayer.replaceChildren(...(this.hud ? [this.hud.el] : [])); this.warm();
   }
   /** Wer mit wem spielt: Portal, Karte und Übungsplatz hängen daran. Besucher und Laufzeit ändern sich ständig und zählen hier nicht. */ private groupSeen = '';
@@ -215,16 +217,22 @@ class UiShell implements Ui {
   /** Meldungen: höchstens drei zugleich, besondere (`epic`) nacheinander, damit sie kein Fenster zudecken. */
   toast(text: string, tone: Tone = 'info', /** aus der laufenden Welt, nicht von der App */ world = false) {
     const shown = [...this.toastBox.children] as HTMLElement[]; if (shown.some((e) => e.dataset.t === text && !e.classList.contains('out')) || this.epics.includes(text)) return;
+    if (this.hud && this.app.screen === 'game' && (!this.root.classList.contains('busy') || this.root.classList.contains('chatting'))) return this.announce(text, tone, world);
     if (tone === 'epic' && shown.some((e) => e.classList.contains('epic'))) { this.epics.push(text); return; }
     const el = h('div.toast', { class: tone, 'data-t': text, ...(world ? { 'data-world': '1' } : {}) }, text); this.toastBox.append(el); if (tone === 'epic' && text.startsWith('Ziel erreicht')) this.audio.ui('ui_goal'); while (this.toastBox.children.length > 3) this.toastBox.firstElementChild!.remove(); this.tally();
     const stay = toastMs(text); setTimeout(() => el.classList.add('out'), stay);
     setTimeout(() => { el.remove(); this.tally(); const next = tone === 'epic' ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, stay + 300);
   }
+  /** Alles, was im Spiel kurz angesagt wird, in einer Schlange (hud/herald.ts); sie überdauert den Umbau der Anzeige. */ readonly says = new Herald<Say>();
+  private announce(text: string, tone: Tone, world: boolean) {
+    const fight = (this.app.session?.state.mood.danger ?? 0) > 0.3, rank = tone === 'bad' || tone === 'epic' ? 2 : 1;
+    this.says.push({ key: `say ${text}`, rank, hold: readSec(text, fight), least: quickSec(text), wait: WAIT[rank], text, tone, world, make: () => h('div.zone.toast', { class: tone, 'data-t': text }, h('p', text)), cue: tone === 'epic' && text.startsWith('Ziel erreicht') ? () => this.audio.ui('ui_goal') : undefined });
+  }
   /** Die Auswertung beginnt ohne Reste aus dem Lauf: Eine lange Meldung läge sonst auf „Auftrag erfüllt!“. */
-  private wipeToasts() { this.epics.length = 0; this.toastBox.replaceChildren(); this.tally(); }
+  private wipeToasts() { this.says.clear(); this.epics.length = 0; this.toastBox.replaceChildren(); this.tally(); }
   private epics: string[] = [];
   /** Das Ergebnis löst die Meldungen des Laufs ab; was die App selbst meldet, etwa zum Speichern, bleibt stehen. */
-  private endRun() { this.epics = []; for (const e of this.toastBox.querySelectorAll('[data-world]')) e.remove(); this.tally(); }
+  private endRun() { this.says.clear((n) => !!n.world); this.epics = []; for (const e of this.toastBox.querySelectorAll('[data-world]')) e.remove(); this.tally(); }
   /** Titel und Hinweise weichen Meldungen; das Stylesheet liest ihre Zahl an der Wurzel ab. */
   private tally() { const n = this.toastBox.childElementCount; this.root.classList.toggle('toasts-1', n > 0); this.root.classList.toggle('toasts-2', n > 1); }
   /** Rückfrage. Bei Endgültigem liegt der Fokus auf „Abbrechen“; der letzte Knopf bestätigt. */
