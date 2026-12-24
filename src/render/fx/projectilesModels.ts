@@ -6,9 +6,9 @@ import { arrowGeo } from './zonesModels';
 import { frostShots } from './frostModels';
 import { doorShots } from './doorModels';
 import { huntShots } from './huntModels';
-import { morningShots } from './morningModels';
+import { morningShots } from './morningFoeModels';
 
-export const SHOT = { arrow: 0, heavy: 1, thorn: 2, bone: 3, ice: 4, dagger: 5, boulder: 6, lance: 7, meteor: 8, bolt: 9, needle: 10, snowball: 11, /** Wärter, siehe doorModels.ts */ harpoon: 12, wheel: 13, trap: 14, soot: 15, glob: 16, net: 17, coal: 18, clapper: 19, /** Jagd, siehe huntModels.ts */ heavybolt: 20, hook: 21, bolas: 22, board: 23, mallet: 24, syringe: 25, watchbolt: 26, mirror: 27, barrel: 28, cuff: 29, vial: 30, flask: 31, pennant: 32, crate: 33, cheese: 34, sausage: 35, anchor: 36, bandage: 37, /** Land im Morgen, siehe morningModels.ts */ crow: 38, crowmid: 39, crowup: 40, shuttle: 41, housekey: 42, keyring: 43, veil: 44 } as const;
+export const SHOT = { arrow: 0, heavy: 1, thorn: 2, bone: 3, ice: 4, dagger: 5, boulder: 6, lance: 7, meteor: 8, bolt: 9, needle: 10, snowball: 11, /** Wärter, siehe doorModels.ts */ harpoon: 12, wheel: 13, trap: 14, soot: 15, glob: 16, net: 17, coal: 18, clapper: 19, /** Jagd, siehe huntModels.ts */ heavybolt: 20, hook: 21, bolas: 22, board: 23, mallet: 24, syringe: 25, watchbolt: 26, mirror: 27, barrel: 28, cuff: 29, vial: 30, flask: 31, pennant: 32, crate: 33, cheese: 34, sausage: 35, anchor: 36, bandage: 37, /** Land im Morgen, siehe morningFoeModels.ts */ crow: 38, crowmid: 39, crowup: 40, shuttle: 41, housekey: 42, keyring: 43, veil: 44 } as const;
 export function shotGeometries(): THREE.BufferGeometry[] {
   const iron: Paint = { c: '#c9d2e0', lo: '#2a2d36', vary: 0.1, edge: 0.9, surf: SURF.metal, gloss: 0.7 }, wood: Paint = { c: '#96714c', lo: '#3a2818', surf: SURF.wood }, feather: Paint = { c: '#efe6d2', lo: '#8a7f6c', vary: 0.2 }, bone: Paint = { c: '#e9dfc6', lo: '#6a5f48', edge: 0.5 };
   const front = (g: Geo, z: number) => { for (let i = 2; i < g.pos.length; i += 3) g.pos[i]! += z; return g; };

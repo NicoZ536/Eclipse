@@ -1,10 +1,10 @@
 /**
- * Ereignisse im Land im Morgen: abgerissene und übergeworfene Tücher, Läden, Falterstaub, Glocken, Stroh, Fäden, Wachs und Schlüssel, und wer sich im Licht zur Ruhe legt.
- * Würfe fliegen in projectiles.ts, Flächen zeichnet zonesMorning.ts. Rot trägt hier nichts: Die Trefferfläche steht am Boden. Tageslicht ist Papierweiß mit Gold.
+ * Ereignisse im Land im Morgen: Tücher, Läden, Falterstaub, Glocken, Stroh, Fäden, Wachs und Schlüssel. Tücher und Läden der Umgebung selbst: morning.ts.
+ * Würfe fliegen in projectiles.ts, Flächen zeichnet zonesMorningFoes.ts. Rot trägt hier nichts: Die Trefferfläche steht am Boden. Tageslicht ist Papierweiß mit Gold.
  */
 import type { Actor, SimEvent, Zone } from '../../../contracts/sim';
 import { SPR, type FxKit } from '../types';
-import { BRASS, EARTH, FEATHER, LINEN, LOFT, OLD, PLUM, SORROW, STRAW, WAXY, type Tone } from '../zonesMorning';
+import { BRASS, EARTH, FEATHER, LINEN, LOFT, OLD, PLUM, SORROW, STRAW, WAXY, type Tone } from '../zonesMorningFoes';
 import { bits, cloud, drops, flakes, peal, rift, shreds, sparks, stain, surge, upheave } from './doors';
 import { glint } from './frost';
 import { chest, rnd, TAU, tall, type Stage } from './util';
@@ -19,8 +19,6 @@ const who = (st: Stage, x: number, z: number, d = 1.6): Actor | undefined => { l
 const lint = (k: FxKit, x: number, z: number, n: number, c: Tone, o: { y?: number; r?: number; dir?: number; spread?: number; speed?: number; up?: number; size?: number; delay?: number; life?: number } = {}) => { const v = o.speed ?? 2, u = o.up ?? 2, s = o.size ?? 0.26, l = o.life ?? 1; k.emit({ sprite: SPR.leaf, n, x, y: o.y ?? 0.8, z, r: o.r ?? 0.4, dir: o.dir, spread: o.spread ?? 0.7, delay: o.delay, speed: [v * 0.3, v], up: [u * 0.2, u], gravity: 2.6, drag: 1.3, life: [l * 0.6, l * 1.1], size: [s * 0.5, s], color: c[0], color2: c[1], spin: 3 }); };
 /** Staub im Sonnenlicht: goldene Körnchen, die schweben */
 const motes = (k: FxKit, x: number, z: number, r: number, n: number, y = 1.4, up = 0.5, life = 1.6) => k.emit({ sprite: SPR.glow, n, x, y, z, r, speed: [0, 0.25], up: [-0.1, up], delay: [0, 0.35], life: [life * 0.6, life * 1.1], size: [0.07, 0.16], color: DAY, color2: GOLD, hdr: 1.8 });
-/** Schräge Strahlen: Die Sonne steht links oben im Bild, das Licht fällt nach rechts unten */
-const shafts = (k: FxKit, x: number, z: number, r: number, n: number, life: number, h = 5) => { for (let i = 0; i < n; i++) { const o = (i / Math.max(1, n - 1) - 0.5) * 2 * r, px = x + o * 0.707, pz = z - o * 0.707; k.beam(px - 1.6, h, pz - 0.4, px, 0.1, pz, i % 2 ? GOLD : DAY, 0.09 + 0.05 * (i % 3), life * (0.7 + 0.3 * ((i * 3) % 4) / 3), 0); } };
 /** Tuchbahnen schlagen im Kreis oder im Bogen auf und kippen nach außen */
 const panels = (st: Stage, kind: 'billow' | 'curtain' | 'drape', x: number, z: number, r: number, n: number, s: number, life: number, dir?: number, arc = TAU) => { for (let i = 0; i < n; i++) { const q = dir === undefined ? (i / n) * TAU + 0.2 : dir + ((i + 0.5) / n - 0.5) * arc; st.k.forms.solid({ kind, x: x + sin(q) * r, z: z + cos(q) * r, yaw: q + rnd(-0.12, 0.12), from: -0.4, tilt: rnd(0.75, 1.15), s: s * rnd(0.9, 1.1), life: life * rnd(0.85, 1.05), delay: i * 0.006, rise: 0.09 }); } };
 /** schwarzes Wachs spritzt und bleibt als Fleck */
@@ -33,37 +31,11 @@ const hit = (st: Stage, e: FxEv, size: number, color: string) => { const k = st.
 // ------------------------------------------------------------ Zur Ruhe
 /** Letzte Stellen, an denen sich jemand hingelegt hat: Der Tod dort bleibt still. x, z, Zeit im Wechsel */
 const beds = new Float64Array(24).fill(-99); let bed = 0;
+const lieDown = (st: Stage, x: number, z: number) => { beds[bed] = x; beds[bed + 1] = z; beds[bed + 2] = st.time; bed = (bed + 3) % beds.length; };
 export const atRest = (st: Stage, x: number, z: number): boolean => { for (let i = 0; i < beds.length; i += 3) if (st.time - beds[i + 2]! >= 0 && st.time - beds[i + 2]! < 0.4 && Math.abs(beds[i]! - x) + Math.abs(beds[i + 1]! - z) < 0.6) return true; return false; };
 
 // ------------------------------------------------------------ Benannte Ereignisse
-export const MORN_FX: Record<string, Draw> = {
-  // --- Lichtregel
-  /** Der Stoff reißt oben ab und fällt (projectiles.ts), das Licht bricht herein: schräge Strahlen, Goldstaub, heller Boden */
-  cloth_torn(st, e) {
-    const k = st.k; flakes(k, e.x, e.z, 7, 0.2, LINEN, { y: 2.8, speed: 2.4, up: 1.6, r: 0.9 }); lint(k, e.x, e.z, 12, LINEN, { y: 2.7, r: 1, speed: 1.8, up: 1.2 });
-    st.later(0.14, () => { shafts(k, e.x, e.z, e.r * 0.8, 9, 0.85); k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r: e.r * 1.7, color: DAY, life: 0.8, hdr: 1.6, from: 0.15, form: 0 }); k.decal({ sprite: SPR.soft, x: e.x, z: e.z, r: e.r * 1.5, color: DAY, life: 0.9, hdr: 1.1, alpha: 0.6, from: 0.3 }); motes(k, e.x, e.z, e.r, 26, 1.6, 0.6, 1.9); st.light(e.x, 3, e.z, '#ffe6b0', 44, 12, 1); });
-    st.later(0.82, () => { cloud(k, e.x - 1.2, e.z - 1.2, 7, 0.7, LOFT, { r: 0.9, speed: 2.2, up: 0.5 }); lint(k, e.x - 1.2, e.z - 1.2, 5, LINEN, { y: 0.3, r: 0.8, up: 1 }); });
-  },
-  /** Beide Flügel schlagen auf, der Staub im Raum wird im Lichtstreifen sichtbar */
-  shutter_open(st, e) {
-    const k = st.k, i = st.s?.state.interactables?.find((q) => q.kind === 'sun_shutter' && Math.abs(q.x - e.x) + Math.abs(q.z - e.z) < 0.6), d = i?.rot ?? e.dir ?? Math.PI / 4, sx = sin(d), sz = cos(d);
-    for (const s of [-1, 1]) { const x = e.x + sz * s * 1.7 + sx * 0.3, z = e.z - sx * s * 1.7 + sz * 0.3; shreds(k, x, z, 4, 0.2, OLD, { y: 1.6, dir: d + s * 0.9, speed: 3 }); cloud(k, x, z, 4, 0.65, LOFT, { y: 1.4, dir: d + s * 0.7, speed: 3, up: 0.6 }); k.emit({ sprite: SPR.star, n: 1, x, y: 1.7, z, life: 0.15, size: 0.9, grow: 0.5, spin: 0, color: DAY, hdr: 1.9 }); k.slash(e.x + sz * s * 0.9, 1.7, e.z - sx * s * 0.9, d + s * 0.8, 1.1, 1.5, '#d8c8a8', 0.2, { side: s, tilt: 0, width: 0.2, hdr: 1.1 }); }
-    for (let n = 0; n < 6; n++) { const o = (n / 5 - 0.5) * 3.4, x = e.x + sz * o, z = e.z - sx * o; k.beam(x + sx * 0.3, 3.2, z + sz * 0.3, x + sx * (4 + n % 3), 0.1, z + sz * (4 + n % 3), n % 2 ? GOLD : DAY, 0.12, 0.75, 0); }
-    k.lance(e.x + sx * 0.4, 0.3, e.z + sz * 0.4, d, 9, 1.2, DAY, 0.4, 1.3); for (let n = 0; n < 5; n++) { const t = 1.4 + n * 1.9; motes(k, e.x + sx * t, e.z + sz * t, 1.6, 7, 1.4, 0.45, 2); } st.light(e.x + sx * 3, 2.4, e.z + sz * 3, '#ffe6b0', 40, 11, 0.9);
-  },
-  /** Das Tuch fliegt herüber (projectiles.ts); wo es landet, schluckt es das Licht */
-  cover_closed(st, e) {
-    const k = st.k; if (e.x2 !== undefined && e.z2 !== undefined) { const a = who(st, e.x2, e.z2, 2), d = Math.atan2(e.x - e.x2, e.z - e.z2), y = a ? chest(a) : 1.6; lint(k, e.x2 + sin(d), e.z2 + cos(d), 6, PLUM, { y, dir: d, spread: 0.3, speed: 6, up: 1.4 }); k.lance(e.x2 + sin(d) * 0.8, y, e.z2 + cos(d) * 0.8, d, Math.max(1, Math.hypot(e.x - e.x2, e.z - e.z2) - 1.4), 0.16, '#8a6a92', 0.3, 1); }
-    st.later(0.32, () => { k.emit({ sprite: SPR.glow, n: 12, x: e.x, y: 0.5, z: e.z, r: e.r * 1.6, rim: true, speed: [-4.5, -3], up: [0, 0.4], life: 0.34, size: [0.12, 0.24], color: GOLD, color2: '#6a4414', hdr: 1.6 }); k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r: e.r * 1.5, color: '#8a5a96', life: 0.45, from: 1.5, form: 0 }); cloud(k, e.x, e.z, 8, 0.8, ['#6a4a76', PLUM[1]], { r: e.r * 0.8, speed: 2.4, up: 0.5 }); lint(k, e.x, e.z, 5, LINEN, { y: 0.4, r: e.r * 0.7, up: 1.2 }); });
-  },
-  /** Er legt sich ins Licht und schläft ein: ein Lager aus warmem Schein, Körnchen steigen langsam. Nichts knallt. */
-  laid_to_rest(st, e) {
-    const k = st.k; beds[bed] = e.x; beds[bed + 1] = e.z; beds[bed + 2] = st.time; bed = (bed + 3) % beds.length;
-    k.decal({ sprite: SPR.soft, x: e.x, z: e.z, r: e.r * 1.5, color: '#ffe9bc', life: 2.6, alpha: 0.6, hdr: 1.05, from: 0.55 }); k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r: e.r, color: GOLD, life: 1.9, hdr: 1.25, from: 0.7, form: 0 }); st.light(e.x, 1.6, e.z, '#ffe2a8', 13, 6, 2);
-    for (let i = 0; i < 4; i++) st.later(i * 0.34, () => { k.emit({ sprite: SPR.glow, n: 4, x: e.x, y: 0.35, z: e.z, r: 0.7, speed: [0, 0.12], up: [0.35, 0.8], life: [1.2, 1.9], size: [0.09, 0.19], grow: 0.4, color: DAY, color2: GOLD, hdr: 1.6 }); });
-    k.emit({ sprite: SPR.leaf, n: 6, x: e.x, y: 2.4, z: e.z, r: 1.1, speed: [0.05, 0.3], up: [-0.7, -0.45], delay: [0.1, 0.8], life: [1.6, 2.3], size: [0.13, 0.22], color: '#fff4dc', color2: '#e8b98a', spin: 1.1 }); // Apfelblüten
-    k.emit({ sprite: SPR.soul, n: 1, x: e.x, y: 0.7, z: e.z, delay: 0.7, up: 0.55, life: 1.9, size: 0.62, grow: 1.15, rot: 0, color: '#ffe6b0', color2: '#c98a4a', hdr: 1.15, alpha: 0.75, keep: true });
-  },
+export const DAWN_FX: Record<string, Draw> = {
   // --- Gegner
   cloth_slam(st, e) { const k = st.k, r = e.r; k.forms.solid({ kind: 'spread', x: e.x, z: e.z, yaw: e.dir ?? 0, s: r * 0.96, sy: r * 1.7, life: 0.55, rise: 0.07 }); cloud(k, e.x, e.z, 11, 0.8, LOFT, { r: r * 0.85, speed: 3.6, up: 0.6 }); lint(k, e.x, e.z, 8, LINEN, { y: 0.3, r: r * 0.7, up: 2 }); k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r, color: '#e8dcc0', life: 0.3, from: 0.4, form: 0 }); k.ctx.shake(e.x, e.z, 0.14); },
   veil_torn(st, e) { const k = st.k, a = who(st, e.x, e.z), y = a ? tall(a) : 1.9, d = e.dir ?? 0; flakes(k, e.x, e.z, 7, 0.2, LINEN, { y: y * 0.8, dir: d, speed: 4, up: 3 }); lint(k, e.x, e.z, 14, LINEN, { y: y * 0.75, dir: d, spread: 1, speed: 4, up: 2.4 }); for (const q of [-0.5, 0.1, 0.6]) k.beam(e.x - sin(d) * 0.3, y * (0.55 + q * 0.4), e.z - cos(d) * 0.3, e.x + sin(d + q) * 1.7, y * 0.7, e.z + cos(d + q) * 1.7, LINEN[0], 0.06, 0.22, 0.1); bare(st, e.x, e.z, y * 0.92); k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r: e.r, color: DAY, life: 0.4, hdr: 1.3, from: 0.5, form: 0 }); },
@@ -108,7 +80,7 @@ export const MORN_FX: Record<string, Draw> = {
   grief_burst(st, e) { const k = st.k, r = e.r; for (let i = 0; i < 2; i++) st.later(i * 0.07, () => { const n = 10; for (let j = 0; j < n; j++) { const q = (j / n) * TAU + i * 0.3; k.forms.add({ kind: 'crest', x: e.x + sin(q) * r * (0.4 + i * 0.25), z: e.z + cos(q) * r * (0.4 + i * 0.25), w: r * 0.8, spread: 1.4, h: 1.7 - i * 0.5, yaw: q, pal: 'sorrow', life: 0.5, rise: 0.08, vx: sin(q) * r, vz: cos(q) * r }); } }); cloud(k, e.x, e.z, 16, 1.2, SORROW, { r: r * 0.4, speed: r * 1.8, up: 1.8 }); k.emit({ sprite: SPR.star, n: 20, x: e.x, y: 1, z: e.z, r: 0.8, speed: [r * 0.6, r * 1.6], up: [0.6, 3.4], drag: 1.6, gravity: 2, life: [0.5, 0.95], size: [0.16, 0.36], color: '#f0f6ff', color2: '#6f86b8', hdr: 1.6, spin: 2 }); k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r, color: '#cfe0ff', life: 0.45, hdr: 1.4, from: 0.25, form: 0 }); k.decal({ sprite: SPR.splat, x: e.x, z: e.z, r: r * 0.95, color: '#7d8cbe', life: 1.6, alpha: 0.5, from: 0.5 }); st.light(e.x, 1.6, e.z, '#cfe0ff', 26, r + 5, 0.35); k.ctx.shock(e.x, e.z, 0.5); },
 };
 /** Vor den übrigen Namen gefragt: `impact_…` fiele sonst auf das Element zurück */
-export const mornFx = (st: Stage, e: FxEv): boolean => { const own = MORN_FX[e.fx]; if (!own) return false; own(st, e); return true; };
+export const dawnFx = (st: Stage, e: FxEv): boolean => { if (e.fx === 'laid_to_rest') lieDown(st, e.x, e.z); const own = DAWN_FX[e.fx]; if (!own) return false; own(st, e); return true; };
 
 // ------------------------------------------------------------ Gesten der Gegner, wo die allgemeine Darstellung nicht genügt
 type Do = (st: Stage, a: Actor) => void;
@@ -141,4 +113,4 @@ const CASTS: Record<string, { windup?: Do; active?: Do }> = {
   al_grief: { windup: along(0.12, (st, b, i, u) => { const q = i * 2.1, r = 4.2 - 2 * u; st.k.emit({ sprite: SPR.smoke, n: 2, x: b.x + sin(q) * r, y: 0.3, z: b.z + cos(q) * r, r: 0.4, dir: q + 2.3, spread: 0.2, speed: [2, 4], up: [0.1, 0.6], drag: 1, life: [0.4, 0.65], size: [0.4, 0.75], grow: 1.4, color: SORROW[0], color2: SORROW[1], alpha: 0.8 }); }) },
 };
 /** ergänzt die allgemeine Darstellung um Stoff, Wachs und Stroh; true = sie entfällt */
-export function mornCast(st: Stage, a: Actor, id: string, phase: 'windup' | 'active'): boolean { const f = CASTS[id]?.[phase]; if (!f) return false; f(st, a); return false; }
+export function dawnCast(st: Stage, a: Actor, id: string, phase: 'windup' | 'active'): boolean { const f = CASTS[id]?.[phase]; if (!f) return false; f(st, a); return false; }

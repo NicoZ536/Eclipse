@@ -2,10 +2,10 @@
  * Bodenbilder im Land im Morgen. Sie teilen sich den Stil `hunt` und schließen an dessen Nummern an (zonesHuntsGround.ts): Der ganzzahlige Teil des Zufallswerts wählt
  * das Bild, der Fortschritt steht in vSt.w. Rot liegt nur auf Dauerflächen, die wehtun (Falterstaub, Wachslache); Tücher, Fäden, Klangkreis und Vorhang tragen Pflaume, Leinen und Messing.
  */
-export const MORN_ART = { shade: 14, pall: 15, dim: 16, dust: 17, wax: 18, bell: 19, strip: 20, line: 21, snap: 22, carpet: 23, pull: 24, grief: 25, tone: 26 } as const;
-export type MornArt = keyof typeof MORN_ART;
-/** Große dünne Ringe: Nur der Saum wird gezeichnet, siehe areaVert */ export const MORN_EDGE = `if(iEx.x>30.5&&int(floor(iEx.z+.001))==${MORN_ART.bell}) h=.8;`;
-export const MORN_GROUND = /* glsl */`
+export const DAWN_ART = { shade: 14, pall: 15, dim: 16, dust: 17, wax: 18, bell: 19, strip: 20, line: 21, snap: 22, carpet: 23, pull: 24, grief: 25, tone: 26 } as const;
+export type DawnArt = keyof typeof DAWN_ART;
+/** Große dünne Ringe: Nur der Saum wird gezeichnet, siehe areaVert */ export const DAWN_EDGE = `if(iEx.x>30.5&&int(floor(iEx.z+.001))==${DAWN_ART.bell}) h=.8;`;
+export const DAWN_GROUND = /* glsl */`
 const vec3 nCloth=vec3(.8,.73,.6),nPlum=vec3(.1,.04,.115),nDeep=vec3(.026,.01,.034),nGold=vec3(1.05,.66,.2);
 void nRed(float k){ lay(vec3(.6,.017,.004),inside(D_)*.16*k); lay(vec3(1.,.028,.007),engLines((vP.x+vP.y)*.707,.16)*inside(D_)*.6*k); }
 void nShade(float v){ // v = Fortschritt: der Stoffschatten schließt sich von außen nach innen, sein Saum flattert
@@ -40,5 +40,5 @@ void nGrief(float v){ // Schneestaub, der flach über den Boden jagt
  float a=pol(C),n=nz(vec2(a*7.,rr*.18)+vec2(T*.05,fract(vEx.z))),in_=inside(D_),g=max(0.,1.-vEx.w*1.4); lay(cD*.75,in_*.5); lay(cM,engLines(rr*1.5+n*2.4,.42*g)*in_*.9); lay(cK,iso(rr*1.5+n*2.4,.09*g)*in_*step(.3,n)); vec2 q=C/.5+vec2(sin(a*TAU),cos(a*TAU))*-T*.6,id=floor(q),f=(fract(q)-.5)*.5; float h=h2(id),l=length(f),st=abs(fract(pol(f)*6.)-.5)/6.*TAU*l; lay(cK*1.25,ln(st,.014)*step(l,.13)*step(.6,h)*in_); }
 void nTone(float v){ // zersprungene Klangringe laufen auseinander
  float a=pol(C),g=max(0.,1.-vEx.w*1.5),x=rr*2.3-vEx.w*3.,k=floor(x),on=step(.3,fract(a*(5.+mod(k,4.))+h1(k)*3.+vEx.w*.3)),in_=inside(D_); lay(nDeep,in_*.4*g); lay(uInk,iso(x,.17*g)*on*in_*.7); lay(nGold*1.5,iso(x,.08*g)*on*in_); lay(nGold,ln(spoke(a,rr,14.,h1(3.)),.016)*step(R*.72,rr)*in_*g); }
-void sMorn(int m,float v){ if(m<20){ if(m<17){ if(m==14) nShade(v); else if(m==15) nPall(v); else nDim(v); } else if(m==17) nDust(v); else if(m==18) nWax(v); else nBell(v); } else if(m<23){ if(m==20) nStrip(v); else if(m==21) nLine(v); else nSnap(v); } else if(m==23) nCarpet(v); else if(m==24) nPull(v); else if(m==25) nGrief(v); else nTone(v); }
+void sDawn(int m,float v){ if(m<20){ if(m<17){ if(m==14) nShade(v); else if(m==15) nPall(v); else nDim(v); } else if(m==17) nDust(v); else if(m==18) nWax(v); else nBell(v); } else if(m<23){ if(m==20) nStrip(v); else if(m==21) nLine(v); else nSnap(v); } else if(m==23) nCarpet(v); else if(m==24) nPull(v); else if(m==25) nGrief(v); else nTone(v); }
 `;

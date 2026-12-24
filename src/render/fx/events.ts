@@ -8,7 +8,7 @@ import { updateCharges } from './recipes/charge';
 import { onHeal, onHit, onMiss, onParry } from './recipes/hits';
 import { onBoon, onBossDown, onBossIntro, onBossPhase, onCleared, onDeath, onDodge, onDowned, onGate, onInteract, onLevel, onPickup, onPing, onReward, onRevived, onSpawn, onStagger, onStep } from './recipes/moments';
 import { onMidboss } from './recipes/midbosses';
-import { atRest } from './recipes/morning';
+import { atRest } from './recipes/morningFoes';
 import { onFx } from './recipes/named';
 import { createStatusAura, hidden, onStatus } from './recipes/status';
 import { Steps } from './recipes/steps';

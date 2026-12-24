@@ -8,7 +8,7 @@ import { bossFx } from './bossesA';
 import { FROST_FX, clods, cracks, drift, floes, glint, powder, splinters } from './frost';
 import { DOOR_FX, MEHL, RUSS, STAUB, cloud, drops, peal, shreds, sparks as ironSparks, stain, surge, HOLZ } from './doors';
 import { HUNT_FX, huntFx } from './hunts';
-import { MORN_FX, mornFx } from './morning';
+import { DAWN_FX, dawnFx } from './morningFoes';
 import { ELEM, MATTER, TINT } from '../palette';
 import { SPR, type FxKit } from '../types';
 import { ground, sprinkle } from './casts';
@@ -214,7 +214,7 @@ const NAMED: Record<string, Draw> = {
   heart_collapse(st, e, c) { drawIn(st, e.x, e.z, Math.min(9, e.r), c.main, 0.1); st.later(0.34, () => eclipse(st, e.x, e.z, e.r, 1)); },
 };
 for (const id in FROST_FX) { const draw = FROST_FX[id]!; NAMED[id] = (st, e) => draw(st, e, shapeOf); }
-Object.assign(NAMED, DOOR_FX, HUNT_FX, MORN_FX);
+Object.assign(NAMED, DOOR_FX, HUNT_FX, DAWN_FX);
 /** Einzelstücke und Sets der Beute (data/effects/relics, relics2, sets): Zeichen am Helden kurz und klein, Entladungen in voller Trefferfläche */
 Object.assign(NAMED, {
   // Bereit, geladen, umgeschlagen
@@ -269,7 +269,7 @@ export function eclipse(st: Stage, x: number, z: number, r: number, p: number) {
 /** Hat dieser Effektname ein eigenes Rezept? (Prüfung in Tests) */
 export const hasRecipe = (id: string) => id in NAMED || id in MID_FX || id.startsWith('impact_') || id.startsWith('break_') || (id.startsWith('syn_') && id.slice(4) in SYNERGY);
 export function onFx(st: Stage, e: FxEv) {
-  const c = ELEM[e.element] ?? ELEM.arcane, id = e.fx; if (bossFx(st, e) || huntFx(st, e) || mornFx(st, e)) return; if (id.startsWith('impact_')) return impact(st, e, id.slice(7)); const own = NAMED[id] ?? MID_FX[id]; if (own) return own(st, e, c);
+  const c = ELEM[e.element] ?? ELEM.arcane, id = e.fx; if (bossFx(st, e) || huntFx(st, e) || dawnFx(st, e)) return; if (id.startsWith('impact_')) return impact(st, e, id.slice(7)); const own = NAMED[id] ?? MID_FX[id]; if (own) return own(st, e, c);
   if (id.startsWith('syn_')) { const syn = SYNERGY[id.slice(4)]; if (syn) return syn(st, e.x, e.z, e.r); }
   if (id.startsWith('break_')) { dust(st.k, e.x, e.z, 0.5, 5, 0.55); chips(st.k, e.x, e.z, 0.8, 9, 4.5, '#8a6a4a'); return; }
   // Unbekannter Name: neutral in Element und wahrer Form, ohne Deutung des Wortes

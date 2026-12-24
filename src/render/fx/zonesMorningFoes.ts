@@ -9,8 +9,8 @@ import { SPR, type FxKit } from './types';
 import { palIndex } from './zonesGl';
 import type { DrawFloor } from './zonesDoors';
 import type { HuntVis } from './zonesHunts';
-import { MORN_ART, type MornArt } from './zonesMorningGround';
-import type { MornForm, ZoneLook } from './zonesLooks';
+import { DAWN_ART, type DawnArt } from './zonesMorningFoesGround';
+import type { DawnForm, ZoneLook } from './zonesLooks';
 import { ZONE_SOLID as S } from './zonesModels';
 import { FORM, UPRIGHT } from './zonesUpright';
 
@@ -29,10 +29,10 @@ const rad = (s: Shape) => (s.k === 'rect' ? s.w / 2 : s.r), len = (s: Shape) => 
 const FURL = 0.34, RUG = 0.55;
 
 /** Bodenbild je Körper; ohne Eintrag zeigt die Fläche ein vorhandenes Bild */
-const ART: Partial<Record<MornForm, MornArt>> = { shade: 'shade', cloth: 'pall', candles: 'dim', dust: 'dust', pool: 'wax', bell: 'bell', tone: 'tone', lane: 'strip', thread: 'line', snap: 'snap', fall: 'pall', carpet: 'carpet', pull: 'pull', grief: 'grief' };
-export const isMorn = (l: ZoneLook): l is ZoneLook & { morn: MornForm } => l.morn !== undefined;
+const ART: Partial<Record<DawnForm, DawnArt>> = { shade: 'shade', cloth: 'pall', candles: 'dim', dust: 'dust', pool: 'wax', bell: 'bell', tone: 'tone', lane: 'strip', thread: 'line', snap: 'snap', fall: 'pall', carpet: 'carpet', pull: 'pull', grief: 'grief' };
+export const isDawn = (l: ZoneLook): l is ZoneLook & { dawn: DawnForm } => l.dawn !== undefined;
 
-export class MornZones {
+export class DawnZones {
   private dt = 0; private time = 0; /** helle Plätze dieses Bildes: Dort hängen gespannte Fäden schlaff */ private day: Zone[] = []; private arena: { x: number; z: number; r: number } | null = null;
   constructor(private kit: FxKit, private up: DrawForm, private put: DrawSolid, private ground: DrawFloor) {}
   frame(dt: number, s: GameSession | null) { this.dt = dt; this.time = (this.time + dt) % 3600; this.day.length = 0; this.arena = s?.map?.arena ?? null; if (s) for (const z of s.state.zones) if (z.look === 'daylight_pool' || z.look === 'daylight_beam') this.day.push(z); }
@@ -51,7 +51,7 @@ export class MornZones {
 
   // ------------------------------------------------------------ Ankündigung
   /** Vor dem Scharfwerden: Der rote Grund zeigt die Trefferfläche, hier steht nur, was fällt, heranrollt oder sich spannt. */
-  pre(z: Zone, kind: MornForm, gy: number) {
+  pre(z: Zone, kind: DawnForm, gy: number) {
     const left = z.arm - z.t, k = z.t / z.arm, s = z.shape, id = z.id % 97, r = rad(s), { put, time } = this;
     switch (kind) {
       case 'dust': if (this.rate(46)) { const q = Math.random() * TAU, d = r * Math.sqrt(Math.random()) * 0.9; this.kit.emit({ sprite: SPR.ash, n: 1, x: z.x + sin(q) * d, y: 2.6, z: z.z + cos(q) * d, up: [-3.4, -2.2], speed: [0, 0.4], life: [0.5, 0.8], size: [0.1, 0.22], color: '#f4ead0', color2: '#a89c84', hdr: 1.2, spin: 2 }); } return;
@@ -73,7 +73,7 @@ export class MornZones {
       case 'grief': case 'gust': if (s.k === 'ring' && this.rate(22)) { const q = Math.random() * TAU, R = (s.r + s.inner) / 2; if (kind === 'grief') this.puff(z.x + sin(q) * R, z.z + cos(q) * R, 1, 0.3, 0.45, SORROW, 1, 0.8, q + H, 0.7); else this.lint(z.x + sin(q) * R, z.z + cos(q) * R, 1, 0.3, LINEN, 1.6, 0.8, 0.2, q); } return;
     }
   }
-  private art(k: MornArt, x: number, y: number, z: number, rot: number, s: Shape, pal: Parameters<DrawFloor>[6], a: number, level: number) { this.ground(x, y, z, rot, s, 'hunt', pal, a, level, false, MORN_ART[k] + 0.5); }
+  private art(k: DawnArt, x: number, y: number, z: number, rot: number, s: Shape, pal: Parameters<DrawFloor>[6], a: number, level: number) { this.ground(x, y, z, rot, s, 'hunt', pal, a, level, false, DAWN_ART[k] + 0.5); }
   /** So weit hinter dem Anfang der Bahn beginnt die runde Arena; die Rolle liegt an ihrem Rand, nicht in der Wand */
   private enter(z: { x: number; z: number; rot: number }, L: number) { const c = this.arena; if (!c) return 0.6; const side = (c.x - z.x) * cos(z.rot) - (c.z - z.z) * sin(z.rot), h = c.r * c.r - side * side; return h <= 0 ? 0.6 : Math.min(L * 0.35, Math.max(0.6, L / 2 - Math.sqrt(h) + 0.4)); }
   /** Faden zwischen zwei Spulen: `g` = gespannt 0..1 von beiden Enden her, `drop` = fällt herab, `a` = Alter */
@@ -86,7 +86,7 @@ export class MornZones {
   private lash(t: number, u: number, sd: number) { return 1.9 * sin(u * Math.PI) * (0.55 + 0.45 * sin(t * 19 + sd * 3 - u * 7)) * Math.min(1, Math.min(t, 1 - t) * 12); }
   private sway(t: number, u: number, a: number) { return 0.4 * sin(t * 23 + a * 16) * (1 - u) * Math.min(1, Math.min(t, 1 - t) * 12); }
   // ------------------------------------------------------------ Auslösen
-  fire(v: HuntVis, kind: MornForm) {
+  fire(v: HuntVis, kind: DawnForm) {
     const s = v.shape, { x, z, rot } = v, r = rad(s), { kit } = this;
     switch (kind) {
       case 'cloth': if (v.age < 0.12) { const m = s.k === 'rect' ? at(v, rot, 0, off(s) + s.l / 2) : at(v, rot, 0, 0); kit.emit({ sprite: SPR.smoke, n: 7, x: m.x, y: 0.25, z: m.z, r: s.k === 'rect' ? 1.6 : r, rim: true, speed: [0.8, 2.4], up: [0.2, 0.8], drag: 3, delay: [THROWN, THROWN + 0.05], life: [0.4, 0.7], size: [0.4, 0.75], grow: 1.5, color: LOFT[0], color2: PLUM[1], alpha: 0.8 }); } break;
@@ -110,7 +110,7 @@ export class MornZones {
 
   // ------------------------------------------------------------ Dauer
   /** Je Zehntelsekunde ein Stoß */
-  stream(v: HuntVis, kind: MornForm) {
+  stream(v: HuntVis, kind: DawnForm) {
     const { kit } = this, s = v.shape, r = rad(s), q = Math.random() * TAU, d = r * Math.sqrt(Math.random()) * 0.92;
     switch (kind) {
       case 'shade': this.puff(v.x + sin(q) * r * 0.95, v.z + cos(q) * r * 0.95, 1, 0.1, 0.45, ['#6a4a76', '#1c0c24'], 1.6, 0.5, q + Math.PI, 0.7); return;
@@ -121,12 +121,12 @@ export class MornZones {
     }
   }
   /** Fortschritt und Art des Bodenbilds in den Eintrag schreiben (Plätze wie in zonesGround.ts: 8 Deckung, 11 Fortschritt, 14 Zufall) */
-  paint(v: HuntVis, kind: MornForm, G: Float32Array, o: number) {
-    const a = ART[kind]; if (!a) return; G[o + 14] = MORN_ART[a] + 0.02 + 0.96 * frac(v.seed); if (kind === 'cloth') G[o + 8] = G[o + 8]! * clamp1((v.age - THROWN + 0.08) * 8);
+  paint(v: HuntVis, kind: DawnForm, G: Float32Array, o: number) {
+    const a = ART[kind]; if (!a) return; G[o + 14] = DAWN_ART[a] + 0.02 + 0.96 * frac(v.seed); if (kind === 'cloth') G[o + 8] = G[o + 8]! * clamp1((v.age - THROWN + 0.08) * 8);
     G[o + 11] = kind === 'shade' ? 1 - v.left : kind === 'candles' ? clamp1(v.progress) : kind === 'bell' ? (v.age % RING_GAP) / RING_GAP : kind === 'lane' || kind === 'carpet' ? 1 : v.left;
   }
   /** `env` = Ausklang 1..0 */
-  draw(v: HuntVis, kind: MornForm, env: number) {
+  draw(v: HuntVis, kind: DawnForm, env: number) {
     const s = v.shape, a = v.age, r = rad(s), rot = v.rot, { put, up, time } = this, sink = Math.min(1, env * 2.6), sd = v.seed, dying = v.out >= 0;
     switch (kind) {
       case 'shade': { // Stoffzungen kriechen vom Rand zur Mitte; wird er gestört, schnellen sie zurück

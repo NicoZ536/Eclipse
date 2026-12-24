@@ -8,10 +8,10 @@ import type { Actor, Shape, SimEvent, Zone } from '../src/contracts/sim';
 import { createWorldUniforms } from '../src/render/core/world';
 import { createEventFx } from '../src/render/fx/events';
 import { Forms } from '../src/render/fx/forms';
-import { morningShots, morningSolids } from '../src/render/fx/morningModels';
+import { morningShots, morningSolids } from '../src/render/fx/morningFoeModels';
 import { createProjectiles, hasShotLook } from '../src/render/fx/projectiles';
 import { SHOT, shotGeometries } from '../src/render/fx/projectilesModels';
-import { MORN_FX } from '../src/render/fx/recipes/morning';
+import { DAWN_FX } from '../src/render/fx/recipes/morningFoes';
 import { createTelegraphs } from '../src/render/fx/telegraphs';
 import type { FxKit } from '../src/render/fx/types';
 import { createZones } from '../src/render/fx/zones';
@@ -20,11 +20,11 @@ import { GROUND_FRAG } from '../src/render/fx/zonesGround';
 import { HUNT_ART } from '../src/render/fx/zonesHuntsGround';
 import { hasZoneLook, namedLook } from '../src/render/fx/zonesLooks';
 import { ZONE_SOLID, zoneGeometries } from '../src/render/fx/zonesModels';
-import { MORN_ART } from '../src/render/fx/zonesMorningGround';
+import { DAWN_ART } from '../src/render/fx/zonesMorningFoesGround';
 import { qualityFor } from '../src/render/quality';
 
 const doc = readFileSync('docs/MORGENLAND-EFFEKTE.md', 'utf8'), part = (from: string, to?: string) => { const a = doc.indexOf(from); expect(a).toBeGreaterThan(0); return doc.slice(a, to ? doc.indexOf(to, a) : undefined); }, names = (t: string) => [...t.matchAll(/^\| `([a-z_]+)` \|/gm)].map((m) => m[1]!);
-const ZONES = names(part('## Zonen', '## Geschosse')), SHOTS = names(part('## Geschosse', '## fx')), FX = [...names(part('## fx')), 'cloth_torn', 'shutter_open', 'cover_closed', 'laid_to_rest'];
+const ZONES = names(part('## Zonen', '## Geschosse')), SHOTS = names(part('## Geschosse', '## fx')), FX = names(part('## fx'));
 /** Form, Vorlauf und Dauer laut Blatt */
 const C = (r: number): Shape => ({ k: 'circle', r }), R = (l: number, w: number, offset = 0): Shape => ({ k: 'rect', l, w, offset });
 const AS: Record<string, [Shape, arm: number, life: number]> = {
@@ -43,10 +43,10 @@ function stage() {
 const tris = (g: THREE.BufferGeometry) => g.index!.count / 3;
 
 describe('Namen des Blattes', () => {
-  it('liest das Blatt', () => { expect(ZONES.length).toBe(21); expect(SHOTS.length).toBe(4); expect(FX.length).toBe(18); expect(Object.keys(AS).sort()).toEqual([...ZONES].sort()); });
+  it('liest das Blatt', () => { expect(ZONES.length).toBe(21); expect(SHOTS.length).toBe(4); expect(FX.length).toBe(14); expect(Object.keys(AS).sort()).toEqual([...ZONES].sort()); });
   it('jede Zone, jedes Geschoss samt Einschlag und jeder Effekt ist eigens gezeichnet', () => {
-    expect(ZONES.filter((n) => !hasZoneLook(n) || !namedLook(n)?.morn)).toEqual([]); expect(new Set(ZONES.map((n) => namedLook(n)!.morn)).size, 'keine zwei Zonen gleich').toBe(ZONES.length);
-    expect(SHOTS.filter((n) => !hasShotLook(n) || !MORN_FX[`impact_${n}`])).toEqual([]); expect(FX.filter((n) => !MORN_FX[n])).toEqual([]);
+    expect(ZONES.filter((n) => !hasZoneLook(n) || !namedLook(n)?.dawn)).toEqual([]); expect(new Set(ZONES.map((n) => namedLook(n)!.dawn)).size, 'keine zwei Zonen gleich').toBe(ZONES.length);
+    expect(SHOTS.filter((n) => !hasShotLook(n) || !DAWN_FX[`impact_${n}`])).toEqual([]); expect(FX.filter((n) => !DAWN_FX[n])).toEqual([]);
   });
   it('Rot tragen nur Angriffe: was nur anzeigt, bleibt ohne Warnfläche', () => {
     for (const n of ZONES) expect(!!namedLook(n)!.still && !!namedLook(n)!.calm, n).toBe(MARKS.includes(n)); const t = stage(), m = createTelegraphs(t.kit), mesh = t.scene.children[0] as THREE.Mesh, seen = (l: string) => { t.s.state.zones = [zone(5, l)]; t.s.state.zones[0]!.t = 0.1; m.update!(0.016, t.s, t.cam); const n = (mesh.geometry as THREE.InstancedBufferGeometry).instanceCount; m.reset!(); return n; };
@@ -62,7 +62,7 @@ describe('Körper', () => {
     const own = morningSolids(), all = zoneGeometries(), shots = shotGeometries(); expect(Object.values(ZONE_SOLID)).toEqual(all.map((_, i) => i)); expect(Object.values(SHOT)).toEqual(shots.map((_, i) => i)); expect(ZONE_SOLID.sail).toBe(all.length - own.length); expect(SHOT.crow).toBe(shots.length - morningShots().length);
     own.forEach((g, i) => { const p = g.getAttribute('position'), name = Object.keys(ZONE_SOLID)[ZONE_SOLID.sail + i]!; for (let k = 0; k < p.count; k++) if (!Number.isFinite(p.getX(k) + p.getY(k) + p.getZ(k))) throw new Error(name); expect(tris(g), name).toBeGreaterThan(20); expect(tris(g), name).toBeLessThan(760); }); for (const g of morningShots()) expect(g.tris).toBeLessThan(1000);
   });
-  it('Bodenbilder schließen lückenlos an die der Jagd an und kommen alle im Shader vor', () => { const n = Object.keys(HUNT_ART).length; expect(Object.values(MORN_ART)).toEqual(Object.values(MORN_ART).map((_, i) => n + i)); const body = GROUND_FRAG.slice(GROUND_FRAG.indexOf('void sMorn')), used = Object.keys(MORN_ART).filter((k) => body.includes(`n${k[0]!.toUpperCase()}${k.slice(1)}(v)`)); expect(used).toEqual(Object.keys(MORN_ART)); });
+  it('Bodenbilder schließen lückenlos an die der Jagd an und kommen alle im Shader vor', () => { const n = Object.keys(HUNT_ART).length; expect(Object.values(DAWN_ART)).toEqual(Object.values(DAWN_ART).map((_, i) => n + i)); const body = GROUND_FRAG.slice(GROUND_FRAG.indexOf('void sDawn')), used = Object.keys(DAWN_ART).filter((k) => body.includes(`n${k[0]!.toUpperCase()}${k.slice(1)}(v)`)); expect(used).toEqual(Object.keys(DAWN_ART)); });
   it('der Schweif der Geschosse kennt höchstens 32 Farbreihen', () => { for (const p of ['linen', 'plum', 'wax', 'straw', 'brass', 'sorrow'] as const) { expect(palIndex(p)).toBeGreaterThan(8); expect(palIndex(p)).toBeLessThan(32); } });
 });
 describe('Ablauf', () => {
@@ -70,7 +70,7 @@ describe('Ablauf', () => {
     for (const look of ZONES) {
       const t = stage(), m = createZones(t.kit), z = zone(7, look), end = z.life > 1e5 ? 3 : z.arm + z.life; let most = 0, drawn = 0; const P = SolidBatch.prototype, put = P.put, over = P.end; P.put = function (...a) { drawn++; put.apply(this, a); }; P.end = function () { most = Math.max(most, this.count); expect(this.dropped, look).toBe(0); over.call(this); };
       try { for (let i = 0; i < (end + 2) * 60; i++) { z.t += 1 / 60; t.s.state.tick++; t.s.state.zones = z.t <= end ? [z] : []; m.update!(1 / 60, t.s, t.cam); if (i === Math.floor((end + 1.7) * 60)) drawn = -1e6; } } finally { P.put = put; P.end = over; }
-      expect(drawn, `${look} räumt nicht auf`).toBe(-1e6); expect(most, `${look}: Körper`).toBeLessThan(45); if (!['dust', 'grief'].includes(namedLook(look)!.morn!)) expect(most, look).toBeGreaterThan(0); expect(t.count.emit / Math.max(1, end), `${look}: Teilchen je Sekunde`).toBeLessThan(90); expect(t.count.debris, look).toBeLessThan(60);
+      expect(drawn, `${look} räumt nicht auf`).toBe(-1e6); expect(most, `${look}: Körper`).toBeLessThan(45); if (!['dust', 'grief'].includes(namedLook(look)!.dawn!)) expect(most, look).toBeGreaterThan(0); expect(t.count.emit / Math.max(1, end), `${look}: Teilchen je Sekunde`).toBeLessThan(90); expect(t.count.debris, look).toBeLessThan(60);
     }
   });
   it('der schlimmste Augenblick beider Bosse passt in den Vorrat', () => {
@@ -83,7 +83,7 @@ describe('Ablauf', () => {
   });
   it('je heller der Raum, desto weniger Kerzen brennen', () => { const lit = (progress: number) => { const t = stage(), m = createZones(t.kit), z = zone(7, 'black_candles'); z.progress = progress; t.s.state.zones = [z]; for (let i = 0; i < 30; i++) { z.t += 1 / 60; m.update!(1 / 60, t.s, t.cam); } const ups = t.scene.children.filter((o) => (o as THREE.Mesh).geometry?.attributes.iSz)[0] as THREE.Mesh; return (ups.geometry as THREE.InstancedBufferGeometry).instanceCount; }; expect([1, 0.75, 0.5, 0.125, 0].map(lit)).toEqual([6, 5, 3, 1, 0]); });
   it('jeder Effekt zeigt etwas und sprengt den Vorrat nicht', () => {
-    for (const fx of [...FX, ...SHOTS.map((s) => `impact_${s}`)]) { const t = stage(), m = createEventFx(t.kit); m.update!(0.016, t.s, t.cam); m.handle!({ type: 'fx', fx, x: 0, z: 0, r: fx === 'steward_kneels' || fx === 'bell_ring' ? 9 : 3, element: 'physical', dir: 0.4, ...(fx === 'cover_closed' || fx === 'keys_thrown' ? { x2: 6, z2: 3 } : {}) } as SimEvent, t.s); for (let i = 0; i < 120; i++) m.update!(1 / 60, t.s, t.cam); const all = t.count.emit + t.count.debris; expect(all, fx).toBeGreaterThan(4); expect(t.count.emit, fx).toBeLessThan(130); expect(t.count.debris, fx).toBeLessThan(75); expect(t.count.decal, fx).toBeLessThan(20); expect(t.kit.forms.count, fx).toBeLessThan(30); }
+    for (const fx of [...FX, ...SHOTS.map((s) => `impact_${s}`)]) { const t = stage(), m = createEventFx(t.kit); m.update!(0.016, t.s, t.cam); m.handle!({ type: 'fx', fx, x: 0, z: 0, r: fx === 'steward_kneels' || fx === 'bell_ring' ? 9 : 3, element: 'physical', dir: 0.4, ...(fx === 'keys_thrown' ? { x2: 6, z2: 3 } : {}) } as SimEvent, t.s); for (let i = 0; i < 120; i++) m.update!(1 / 60, t.s, t.cam); const all = t.count.emit + t.count.debris; expect(all, fx).toBeGreaterThan(4); expect(t.count.emit, fx).toBeLessThan(130); expect(t.count.debris, fx).toBeLessThan(75); expect(t.count.decal, fx).toBeLessThan(20); expect(t.kit.forms.count, fx).toBeLessThan(30); }
   });
   it('wer sich im Licht hinlegt, zerfällt nicht: der Tod dort bleibt still, daneben nicht', () => {
     const run = (x: number, rest: boolean) => { const t = stage(), m = createEventFx(t.kit); for (let i = 0; i < 200; i++) m.update!(0.016, t.s, t.cam); if (rest) m.handle!({ type: 'fx', fx: 'laid_to_rest', x: 0, z: 0, r: 1.6, element: 'spirit' } as SimEvent, t.s); const n = t.count.emit; m.handle!({ type: 'death', actorId: 4, killerId: 9, defId: 'veil_walker', x, z: 0, boss: false, elite: false } as unknown as SimEvent, t.s); return t.count.emit - n; };
