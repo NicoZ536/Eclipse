@@ -9,12 +9,14 @@ import { beam, loft, mix, timber } from './stonework';
 export const SNOW = '#e8eef5', SNOW_LO = '#8f9fc2';
 const TAU = Math.PI * 2;
 /** Dieselben Dinge stehen auch in den Kellern der Unterstadt: Dort liegt Staub statt Schnee, und nichts ist vereist. Setzt propGeometry vor jedem Bau. */
-export const season = { dry: false };
+export const season: { dry: boolean; /** Wasser statt Eis in dieser Farbe; dann fehlen auch Eissplitter (Spielarten ab THAWED) */ dye: string | null } = { dry: false, dye: null };
+/** Wasser, Indigo, Purpur, Ocker: gedämpft wie alle Stoffe in Valtheris */
+export const DYES = ['#7f98a0', '#3f5488', '#6b4a86', '#a8823e'];
 export const snow = (o: Partial<Paint> = {}): Paint => ({ c: season.dry ? '#a48c70' : SNOW, lo: season.dry ? '#5e4a3c' : SNOW_LO, vary: 0.04, edge: 0.14, surf: SURF.leaf, smooth: true, noAo: true, gloss: 0, ...o });
 /** geschliffenes Eis in drei Tönen: fahles Licht im Inneren hält die Flächen frei von dichter Schraffur, ein Schimmer wandert über die Kanten */
 export const ICE = gem('#dcecf6', '#96bdd8', '#4c7199', 0.66);
 /** gewachsenes, rundes Eis */
-export const ice = (o: Partial<Paint> = {}): Paint => ({ ...ICE[1], c: '#a9cbe0', lo: '#6b93b6', smooth: true, noAo: true, edge: 0.6, ...o });
+export const ice = (o: Partial<Paint> = {}): Paint => season.dye ? { c: season.dye, lo: '#2c2840', surf: SURF.leaf, smooth: true, noAo: true, edge: 0.3 } : ({ ...ICE[1], c: '#a9cbe0', lo: '#6b93b6', smooth: true, noAo: true, edge: 0.6, ...o });
 /** verschneiter Anstrich: alles, was nach oben zeigt, trägt Schnee */
 export const snowy = (p: Paint, amt = 0.92): Paint => (season.dry ? p : { ...p, top: SNOW, topAmt: amt });
 const pol = (a: number, r: number, y: number): V3 => [Math.sin(a) * r, y, Math.cos(a) * r];

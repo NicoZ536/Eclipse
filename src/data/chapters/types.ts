@@ -18,7 +18,9 @@ export interface QuestKeep {
   /** Titel des Segens nach der vierten Welle */ boon: string;
 }
 /** Was an einem Ziel geschieht (docs/MISSIONEN.md). Ohne Eintrag gilt der gewohnte Ablauf der Auftragsart. */
-export type BeatId = 'guard' | 'sleepers' | 'runner' | 'winch' | 'clues' | 'levers' | 'falling' | 'nest' | 'ally' | 'duel' | 'lure' | 'bridge' | /** Aschelande: volle Lore anstoßen, sie überrollt alles auf dem Gleis */ 'ore_cart' | /** Aschelande: Glühendes erst abschrecken, dann zerschlagen */ 'quench';
+export type BeatId = 'guard' | 'sleepers' | 'runner' | 'winch' | 'clues' | 'levers' | 'falling' | 'nest' | 'ally' | 'duel' | 'lure' | 'bridge'
+  /** Versunkenes Heiligtum: Flut im Takt, trocken bleibt man nur auf den Podesten · Strudel zieht alles zur Mitte */ | 'flood' | 'whirl'
+  /** Aschelande: volle Lore anstoßen, sie überrollt alles auf dem Gleis · Glühendes erst abschrecken, dann zerschlagen */ | 'ore_cart' | 'quench';
 /** Aussehen und Worte eines Ablaufs an einem Ziel. Alles ist freiwillig: Ohne Angaben gelten die Vorgaben des Gebiets (data/quests/beats/looks.ts). */
 export interface BeatOpts {
   /** Ding, um das es geht: Nest, Hebel, Kurbel, falsches Ziel, Falle */ look?: PropKind; /** wie viele davon */ count?: number;
@@ -35,7 +37,7 @@ export interface QuestText {
   /** Kartenausschnitte (sim/world/gen/sites), zwischen denen gewechselt wird */ sites: string[];
   /** Raumbausteine der Zielräume der Reihe nach (gen/regions), damit der Ort zum Auftrag passt; '' oder fehlend = gewürfelt */ rooms?: string[];
   /** Ablauf an jedem Ziel der Reihe nach, mindestens zwei verschiedene */ beats?: BeatId[]; /** Angaben zu diesen Abläufen, gleiche Reihenfolge */ acts?: (BeatOpts | null)[];
-  mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `salvage`: wohin die Lasten kommen, sonst ein Karren */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string; /** wer zieht (Figur, siehe figures/models), sonst ein Maultier */ pull?: string }; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
+  mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `salvage`: wohin die Lasten kommen, sonst ein Karren */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string; /** wer zieht (Figur, siehe figures/models), sonst ein Maultier */ pull?: string }; /** nur `escort`: ein Satz je Wegstück, den der Schützling im Gehen sagt */ talk?: string[]; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
   /** Ziel im Lauf, solange Teile fehlen */ goal: string;
   /** Meldung nach jedem Teil; fehlt eine, gilt die letzte */ found: string[];
   /** Ziel nach dem letzten Teil, falls noch etwas zu tun ist */ then?: string;

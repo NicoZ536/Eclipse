@@ -1,6 +1,6 @@
 /**
  * Bilder der Umgebungs-Testszene ohne Echtzeit (jedes Bild wird gerechnet, nicht abgewartet):
- * node src/render/dev/shot.mjs <zielordner> [--region woods] [--real] [--party] [--door mill] [--seed 7] [--q low|medium|high] [--size 1280x720] [--dpr 2] [--eval "js nach dem Laden"] <ansicht>...
+ * node src/render/dev/shot.mjs <zielordner> [--region woods] [--real] [--quest woods_fog (mit --real: Abschnitt des Auftrags)] [--party] [--door mill] [--seed 7] [--q low|medium|high] [--size 1280x720] [--dpr 2] [--eval "js nach dem Laden"] <ansicht>...
  * Ansicht: name[:zoom[:yaw[:bilder]]] mit name = PropKind | g_<bodenart> | s_<randfüllung> | r<raum-id> und boss (mit --real) | "x,z"; name@2 = Held 2 m dahinter. Beispiel: tree_pine:0.7 s_cliff:1:0.8 g_path
  * --walk x0,z0,x1,z1,bilder: Held läuft die Strecke mit 5,5 m/s, danach je Bild eine Aufnahme (Bildfolge walk-00.png …)
  * --party: vier Helden, je Klasse einer; Kampf zu viert messen: --real --party --q medium --eval "__dev.partyLoad('crowd', { sec: 60 })" (auch 'boss')

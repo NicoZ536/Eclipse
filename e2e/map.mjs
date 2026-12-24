@@ -1,6 +1,6 @@
 /**
  * Entwicklerwerkzeug: zeichnet generierte Karten als PNG zur Beurteilung der Grundrisse.
- * node e2e/map.mjs <ziel.png> [--region woods] [--seeds 1,2,3] [--scale 5] [--cols 2] [--level 0..3 (Gebäudestufe der Basis)] [--crop x,z,breite,höhe] [--quest ash_sled,ash_smith (eigener Abschnitt je Auftrag) | --quest ash_sled --sites a_haus,a_rand (Auftrag je Schauplatz)]
+ * node e2e/map.mjs <ziel.png> [--region woods] [--seeds 1,2,3] [--scale 5] [--cols 2] [--level 0..3 (Gebäudestufe der Basis)] [--crop x,z,breite,höhe] [--quest ash_sled --sites a_haus,a_rand (Auftrag je Schauplatz statt freier Karte)] [--quests ash_sled,ash_links (mehrere Aufträge auf einem Blatt)]
  */
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
@@ -9,10 +9,11 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false }
 await server.ssrLoadModule('/src/sim/content.ts');
 const { generateLevel } = await server.ssrLoadModule('/src/sim/world/generator.ts');
 const lvl = +opt('level', '1'), region = opt('region', 'woods'), maps = [];
-const { questText } = await server.ssrLoadModule('/src/data/chapters/index.ts'), { siteOf } = await server.ssrLoadModule('/src/sim/world/gen/sites.ts'), texts = opt('quest', '').split(',').map((q) => questText(q)).filter(Boolean), own = (t) => (siteOf(`q_${t.id}`) ? [`q_${t.id}`] : t.sites);
-for (const [text, site] of texts.length ? texts.flatMap((t) => (opt('sites', '') ? opt('sites').split(',') : own(t)).map((s) => [t, s])) : [[null, null]]) for (const seed of opt('seeds', '1').split(',').map(Number)) {
+const { questText } = await server.ssrLoadModule('/src/data/chapters/index.ts'), list = opt('quests', opt('quest', '')).split(',').map((id) => questText(id)).filter(Boolean);
+const jobs = list.length ? list.flatMap((text) => (list.length > 1 ? text.sites : opt('sites', text.sites.join(',')).split(',')).map((site) => ({ text, site }))) : [{}];
+for (const { text, site } of jobs) for (const seed of opt('seeds', '1').split(',').map(Number)) {
   const t = performance.now(), m = generateLevel({ regionId: region, seed, difficulty: 'wanderer', buildings: { smithy: lvl, archive: lvl, sanctuary: lvl, market: lvl, training: lvl, portal: lvl }, ...(site ? { quest: { id: text.id, kind: text.kind, step: 'free', stage: 0, level: 1, site } } : {}) });
-  console.log(`${region} ${seed}: ${m.w}x${m.h}, ${m.rooms.length} Räume, ${m.props.length} Requisiten, ${m.lights.length} Lichter, ${m.interactables.length} Objekte, ${m.gates.length} Tore, ${(performance.now() - t).toFixed(0)} ms`, m.rooms.filter((r) => r.tags.includes('leaky')).map((r) => 'UNDICHT ' + r.name).join(' '));
+  console.log(`${text?.id ?? region} ${seed}: ${m.w}x${m.h}, ${m.rooms.length} Räume, ${m.props.length} Requisiten, ${m.lights.length} Lichter, ${m.interactables.length} Objekte, ${m.gates.length} Tore, ${(performance.now() - t).toFixed(0)} ms`, m.rooms.filter((r) => r.tags.includes('leaky')).map((r) => 'UNDICHT ' + r.name).join(' '));
   maps.push({ ...m, solid: [...m.solid], fill: [...m.fill], ground: [...m.ground] });
 }
 await server.close();

@@ -76,7 +76,57 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 
 ## Aufträge und ihr eigener Höhepunkt
 ### Wälder
+- `woods_fog`: Ein Riesenbaum stürzt über den Nebelgraben und wird zur Brücke.
+- `woods_cutters`: Der letzte Holzfäller hängt im Käfig am Holzkran.
+- `woods_hunter`: Die Fallen des Rabenjägers fangen ihn selbst.
+- `woods_thorns`: Die Dornenhecke verdorrt und öffnet einen geraden Fluchtweg nach draußen.
+- `woods_stag`: Der Weg teilt sich wie ein Geweih, beide Stangen führen auf die Lichtung.
+- `woods_letters`: Ein Dieb rennt mit Corvins Brief durch das Bachbett davon.
+- `woods_herbs`: Maera pflückt gähnend zwischen schlafenden Verlorenen.
+- `woods_wagon`: Der befreite Fuhrmann macht die Brücke über den zweiten Flussarm wieder ganz.
+- `woods_flour`: In der Scheune brennt Mehlstaub mit einer Stichflamme ab, wenn man Gegner hineinlockt.
+- `woods_scouts`: Signalfeuer auf dem Grenzwall in der richtigen Reihenfolge entzünden.
+- `woods_graves`: Drei Grabhügel brechen auf, während das Feuer brennt.
+- `woods_roots`: Das hochgekurbelte Wehr spült die letzte Wurzel weg.
+- `woods_greymaw`: Graumähne bricht durch die Scheunenwand, und durch das Loch geht es weiter.
+- `woods_piper`: Drei Nebelfrauen singen im Moor, nur eine ist echt.
+- `valtheris_carpenters`: Ein Käfig schwebt am Floßkran über dem See.
+- `valtheris_honey`: Umgestoßene Bienenkörbe jagen die Verlorenen durch den Obsthof.
+- `valtheris_ambush`: Verlorene rollen Felsen auf die Straße, die auch sie selbst treffen.
+- `valtheris_post`: Die Postkutsche hängt über der Klamm und wird hochgekurbelt.
+- `valtheris_poacher`: Auf leisen Sohlen durch die Höhle der schlafenden Hunde.
+- `sanctum_resin`: Der Weg endet im Inneren eines hohlen Riesenbaums.
+- `sanctum_mushrooms`: Schlafpilze betäuben jeden, der hineintritt.
+- `ash_colliers`: Die Meiler in der richtigen Reihenfolge öffnen, dann regnet es Glut.
+- `cit_forest`: Wo ein Riss zugeht, steigt ein Stück Wald aus dem Abgrund auf.
 ### Valtheris
+- `valtheris_camp`: Ein Kundschafter hält allein das Stadttor, bis die dritte Feuerschale brennt.
+- `valtheris_chronicle`: Der letzte Band kommt mit dem alten Bücheraufzug aus dem Schacht.
+- `valtheris_wall`: Salven fegen über den schmalen Wehrgang, unten gähnt der Abgrund.
+- `valtheris_market`: Mitten auf dem runden Marktplatz geht das zweite Portal auf.
+- `valtheris_seals`: Das dritte Torsiegel bewacht der treueste Schwurritter des Wächters.
+- `valtheris_guardian`: Über die gebrochene Königsbrücke von Insel zu Insel bis in den Thronhof.
+- `valtheris_ore`: Der alte Kran hebt die letzte Kiste aus der Grube.
+- `valtheris_names`: Emmerich, der Nachtwächter, dreht als Toter noch seine Runde.
+- `valtheris_brothers`: Die Zugbrücke fällt, während von beiden Ufern Verlorene kommen.
+- `valtheris_masons`: Die befreiten Maurer schlagen ein Loch in die Wand der Kathedrale.
+- `valtheris_rifts`: Aus dem Loch, in dem ein Viertel verschwand, steigt ein Schatten herauf.
+- `valtheris_banners`: Der Bannerträger rennt mit dem letzten Banner über das Belagerungsfeld.
+- `valtheris_jailer`: Die Zellen gehen auf, und die Gefangenen wenden sich gegen ihren Wärter.
+- `valtheris_glutton`: Seelenkrüge zerspringen, der Vorrat des Nimmersatts fliegt davon.
+- `valtheris_knights`: Drei Sargdeckel schließen nur in der richtigen Reihenfolge.
+- `valtheris_traders`: Wacklige Farbbottiche kippen auf die Wachen.
+- `valtheris_giant`: Der Koloss bricht mitten durch die Häuserwand.
+- `valtheris_tools`: Brannoc steht seinem toten Altgesellen gegenüber.
+- `valtheris_beacon`: Der Glöckner kommt mit auf den Hügel und kämpft am großen Feuer.
+- `valtheris_shields`: Der tote Zeugmeister gibt ohne Unterschrift nichts heraus.
+- `valtheris_corvin`: Ein Dieb flieht mit einer Kiste voller Socken.
+- `sanctum_gravedigger`: Der Totengräber liegt selbst in einem von drei offenen Särgen.
+- `sanctum_books`: Das Dach des runden Lesesaals kommt herunter.
+- `sanctum_market`: Der letzte Altar rutscht brennend ins Hafenbecken.
+- `ash_friends`: Statuen stürzen von den Gartenstufen herab.
+- `ash_runes`: Drei rote Steine über dem Abgrund, nur einer ist echt.
+- `cit_crest`: Ein toter Hauptmann bittet im Ballsaal zum Duell.
 ### Versunkenes Heiligtum
 ### Aschelande
 Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem Gleis), `quench` (Glühendes erst abschrecken, dann zerschlagen).

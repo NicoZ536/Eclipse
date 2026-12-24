@@ -5,7 +5,7 @@
 import type { RegionId } from '../../../contracts/ids';
 
 export type Slot = 'start' | 'fight' | 'key' | 'side' | 'camp' | 'secret' | 'boss';
-export interface Layout { name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string; /** nur Ausschnitte (sites): Räume für Anfang und Ende, sonst S und X */ start?: string; end?: string; /** nicht spiegeln: Der Bossraum muss hinten im Bild bleiben (kleines x, kleines z) */ fixed?: true; /** nur für Aufträge: Freie Expeditionen behalten ihre Karten */ quest?: true; /** Start bleibt im Westen, das Ziel im Osten: Karte wird nur in Nord-Süd-Richtung gespiegelt */ east?: true }
+export interface Layout { name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string; /** nur Ausschnitte (sites): Räume für Anfang und Ende, sonst S und X */ start?: string; end?: string; /** nicht spiegeln: Der Bossraum muss hinten im Bild bleiben (kleines x, kleines z) */ fixed?: true; /** nur für Aufträge: Freie Expeditionen behalten ihre Karten */ quest?: true; /** gezeichneter Verlauf einer Verbindung ('A-B', Zwischenpunkte von A nach B); ohne Angabe sucht der Generator einen */ via?: Record<string, [number, number][]>; /** Start bleibt im Westen, das Ziel im Osten: Karte wird nur in Nord-Süd-Richtung gespiegelt */ east?: true }
 
 export const LAYOUTS: Record<Exclude<RegionId, 'hub' | /** eigener Kartenbau, siehe gen/sea */ 'mistsea'>, Layout[]> = {
   woods: [
