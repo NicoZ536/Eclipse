@@ -19,6 +19,7 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
 };
 /** Name der Art auf der Karte: Nicht jeder Auftrag dieser Art hat ein Feuer. */
 export const kindName = (kind: QuestKind, keep?: QuestKeep): string => (kind === 'hold' && keep ? `${keep.short} verteidigen` : QUEST_KIND[kind].name);
+const COUNT: Record<number, string> = { 3: 'drei', 4: 'vier', 5: 'fünf', 6: 'sechs' };
 /** Ablauf dieses Auftrags. Spuren und Siegel nennen ihr Ziel: Sonst wüsste niemand, wonach er suchen soll, und schlüge vergeblich auf eine Wurzel ein. */
 export function howOf(kind: QuestKind, text: Partial<Pick<QuestText, 'goal' | 'then' | 'keep'>> | undefined): string {
   const goal = text?.goal;
@@ -26,7 +27,8 @@ export function howOf(kind: QuestKind, text: Partial<Pick<QuestText, 'goal' | 't
   if (kind === 'traces' && goal) return `${goal}. Folgt der Spur zu drei Stellen, an der letzten wartet ein Hinterhalt.`;
   if (kind === 'seals' && goal) return `${goal}. Jeder der drei Orte ist anders geschützt. Danach entkommt ihr nach vorn zum Portal.`;
   // Nicht überall wird ein Feuer gehalten: Am Tor der Zitadelle ist es ein Schloss, auf dem Marktplatz ein Portal.
-  if (kind === 'hold' && goal && text?.keep && !text.keep.fire) return `${goal}. ${text.then ?? 'Haltet durch'}. Es kommen sechs Angriffe. Mit dem Vorrat daneben macht ihr ${text.keep.name.replace(/^D/, 'd')} wieder stark.`;
+  if (kind === 'hold' && goal && text?.keep && !text.keep.fire) return `${goal}. ${text.then ?? 'Haltet durch'}. Es kommen ${COUNT[text.keep.waves ?? 6]} Angriffe. Mit dem Vorrat daneben macht ihr ${text.keep.name.replace(/^D/, 'd')} wieder stark.`;
+  if (kind === 'hold' && goal && text?.keep) return `${goal}. ${text.then ?? 'Haltet durch'}. Es kommen ${COUNT[text.keep.waves ?? 6]} Angriffe. Legt Holz nach, wenn das Feuer klein wird.`;
   return QUEST_KIND[kind].how;
 }
 /** Name und Zeichen auf der Auftragskarte */

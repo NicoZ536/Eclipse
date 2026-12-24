@@ -229,6 +229,13 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `cit_preacher`: Der Nachtprediger redet so lange, dass seine eigenen Zuhörer mitten im Kampf einschlafen.
 - `cit_prowler`: In seinem Versteck brennen Corvins gestohlene Laternen. In ihrem Licht findet der Schleicher keinen Schatten mehr.
 - `cit_lanterns`: Brennt eine Laterne, läuft das Licht von selbst den Gang entlang bis zum nächsten Ziel, eine Laterne nach der anderen.
+- `cit_blankets`: Nasse Laken fallen von der Wäscheleine auf die Angreifer, und darunter sehen sie nichts mehr.
+- `cit_bread`: Mit jeder Welle ist ein Blech Brot fertig. Die Angreifer bleiben stehen und schnuppern.
+- `cit_treasure`: Wird es eng, wirft Corvin mit vollen Händen Gold, und die Verlorenen bücken sich danach.
+- `cit_bride`: Gehen Braut und Bräutigam nebeneinander, blüht der Irrgarten auf und wirft ihre Verfolger zurück.
+- `cit_telescope`: Sieben Sterne leuchten im Boden der Kuppel auf und verbinden sich zum Großen Wagen, der die Angreifer verbrennt.
+- `cit_novices`: Die drei Novizen stoßen einen Eisblock an, der quer über die Laderampe durch die Gegner rutscht.
+- `cit_puppets`: Die falsche Talla reißt sich von ihren Fäden los und verprügelt den Puppenspieler.
 
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:

@@ -249,6 +249,18 @@ const VIGNETTES: Record<string, Vignette> = {
   },
   /** Der Riss hat Boden und Wächterstatue zerbrochen */
   cit_dark: (s) => { s.paint(3.1, G.corrupted, 1.2, 0, -0.2); arc(s, 'rubble', 4, 2.4, { scale: 0.75 }); s.put('statue_broken', 0, -3, 0, { scale: 0.85 }); s.put('crystal_violet', 2.4, 0.3, 1, { scale: 0.5, light: false }); s.put('bones', 1.3, 1.1); },
+  /** Zusammengelegtes Bettzeug, daneben die Truhe, aus der es kommt */
+  cit_blankets: set([G.wood, 2.6], [['crate', 2.1, -1, 0.3], ['sacks', -2.2, -0.9, 0.5, 0.9], ['candles', 0.2, -1.9]]),
+  /** Zutaten; am dritten Ort steht der Ofen allein, daneben der Brottisch */
+  cit_bread: (s, n) => { s.paint(2.6, n === 2 ? G.ash : G.dirt, 0.7, 0, -0.3); if (n === 2) { s.put('table', -3.6, -0.6, 0.3); s.put('barrel', 3.4, -0.8); return; } s.put('urn', -1.7, -0.9); s.put('crate', 2.1, -1.1, 0.3, { scale: 0.9 }); s.put('barrel', -2.4, 0.1, 0, { scale: 0.9 }); },
+  /** Offene Kassen links und rechts vom Zähltisch */
+  cit_treasure: set([G.path, 2.7], [['crate', 2.5, -0.9, -0.3], ['urn', -1.8, -0.7], ['urn', -2.4, 0], ['book_pile', 0.2, -1.9, 0, 0.8]], ['candles', 2, 0.6]),
+  /** Bank im Blumenkranz */
+  cit_bride: (s) => { s.paint(2.6, G.moss, 0.8, 0, -0.3); for (const k of [-1, 1]) s.put('urn', k * 2.1, -0.6, 0); s.put('bush', -2.6, 0.5, 0, { scale: 0.8 }); s.put('bush', 2.7, 0.4, 1, { scale: 0.8 }); },
+  cit_telescope: set([G.tile, 2.6], [['book_pile', -2, -0.8, 0.3, 0.9], ['brass_lamp', 2, -0.9]]),
+  /** Hier hat der Puppenspieler gearbeitet: Webstuhl für die Fäden, Spiegel, abgelegte Köpfe */
+  cit_puppets: set([G.corrupted, 2.6], [['blind_mirror', -2.4, -1.1, 0.4, 0.9], ['cloth_line', 2.5, -1.4, -0.3, 0.8], ['crate', 0.2, -2, 0.2, 0.9], ['skull_pile', 1.5, 0.5, 0, 0.7]]),
+  cit_novices: (s) => { s.paint(2.9, G.shallow, 0.9, 0, -0.3); s.put('ice_spire', -2.5, -1, 0, { scale: 0.9, light: false }); s.put('ice_spire', 2.6, -1.3, 1, { scale: 0.7, light: false }); s.put('straw_mat', 1.8, 1, 0.3); },
 };
 export const hasVignette = (id: string) => id in VIGNETTES;
 /** Setzt die Szene von Ziel `n` und hält den Platz davor frei. */
