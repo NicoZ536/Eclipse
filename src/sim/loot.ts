@@ -2,11 +2,12 @@
 import type { World } from './World';
 import type { Actor, Pickup } from '../contracts/sim';
 import type { DifficultyId, Rarity, ResourceId } from '../contracts/ids';
-import { REGION_RESOURCE } from '../contracts/ids';
+import { DIFFICULTY_IDS, REGION_RESOURCE } from '../contracts/ids';
 import type { ItemSlotType } from '../contracts/meta';
 import { dist } from '../core/math';
 import { generateItem, rank } from '../data/items';
 import { pace } from '../data/pace';
+import { GRIT } from '../data/stages';
 import type { Source } from '../data/items/sources';
 import type { RegionId } from '../contracts/ids';
 import { DIFFICULTY } from './world/director';
@@ -64,7 +65,8 @@ function rollTable(w: World, p: Actor, t: Table, x: number, z: number, level: nu
   const growth = reward ** 0.6, wealth = 1 + (level - 1) * 0.05, matter = 1 + (level - 1) * 0.03, fine = reward ** 0.4, more = 1 + fv(p, 'find_matter') / 100;
   res('gold', t.gold, t.goldChance, wealth * growth * (1 + (p.setup.goldFind ?? 0) + fv(p, 'find_gold') / 100)); res('essence', t.essence, t.essenceChance, matter * growth * more);
   res('shards', t.shards, t.shardChance, fine); if (regional) res(regional, t.regional, t.regionalChance, fine * more);
-  for (const [i, chance] of t.items.entries()) if (rng.chance(chance * find)) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level, at, ...(aim ? { fit: true } : {}), ...(aim && !i ? { slot: aim, min: level >= AIM_LEGEND && w.state.spec.quest?.step === 'story' ? 'legendary' : level >= AIM_EPIC ? 'epic' : t.min } : {}) }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
+  const grit = aim && !w.state.spec.quest ? GRIT[w.state.spec.regionId] : undefined, prize = !!grit && rng.chance(grit.prize + DIFFICULTY_IDS.indexOf(w.state.spec.difficulty) * 0.2);
+  for (const [i, chance] of t.items.entries()) if (rng.chance(chance * find)) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level, at, ...(aim ? { fit: true } : {}), ...(aim && !i ? { slot: aim, min: prize || (level >= AIM_LEGEND && w.state.spec.quest?.step === 'story') ? 'legendary' : level >= AIM_EPIC ? 'epic' : t.min } : {}) }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
   if (rng.chance(p.hp < p.stats.maxHp * 0.4 ? t.health * 2 * find : t.health * find)) put(w, p, x, z, spread, { kind: 'health', amount: 0.12 });
   if (rng.chance(t.potion * find)) put(w, p, x, z, spread, { kind: 'potion', amount: 1 });
 }
@@ -76,9 +78,9 @@ export function rollDrops(w: World, enemyId: string, x: number, z: number, r: Lo
     else rollTable(w, p, TABLES[r], x, z, level, at, find);
   }
 }
-/** Truheninhalt für einen Spieler. Stufe 1 = am Weg, 2 = Abzweig/Ereignis, 3 = Geheimnis oder Ziel eines Auftrags, 4 = Bosstruhe. In Aufträgen passt der erste Fund einer prächtigen Truhe zum Helden und an seinen schwächsten Platz; am Ende einer Etappe liegt darin auch schon Beute des Bosses. */
+/** Truheninhalt für einen Spieler. Stufe 1 = am Weg, 2 = Abzweig/Ereignis, 3 = Geheimnis oder Ziel eines Auftrags, 4 = Bosstruhe. In Aufträgen und in der Bosstruhe der Etappen nach Kapitel 5 passt der erste Fund einer prächtigen Truhe zum Helden und an seinen schwächsten Platz; am Ende einer Etappe liegt darin auch schon Beute des Bosses. */
 export function rollChest(w: World, playerId: number, tier: number, x: number, z: number) {
-  const p = w.actor(playerId); if (p?.kind === 'player') rollTable(w, p, TABLES[`chest${Math.min(4, Math.max(1, Math.round(tier) || 1)) as 1 | 2 | 3 | 4}`], x, z, areaLevel(w), spotsOf(w, 'chest', tier >= 4 || (tier === 3 && w.state.spec.quest?.step === 'story')), 1, tier === 3 && w.state.spec.quest ? p.setup?.wants?.slot : null);
+  const p = w.actor(playerId); if (p?.kind === 'player') rollTable(w, p, TABLES[`chest${Math.min(4, Math.max(1, Math.round(tier) || 1)) as 1 | 2 | 3 | 4}`], x, z, areaLevel(w), spotsOf(w, 'chest', tier >= 4 || (tier === 3 && w.state.spec.quest?.step === 'story')), 1, (tier === 3 && w.state.spec.quest) || (tier >= (w.state.run.climb ? 3 : 4) && GRIT[w.state.spec.regionId]) ? p.setup?.wants?.slot : null);
 }
 const REACH = 0.9, MAGNET = 3.2, SETTLE = 0.45;
 function collect(w: World, a: Actor, p: Pickup) {

@@ -46,6 +46,7 @@ export interface GenerateOpts {
   /** gezielter Fund: nur passende Eigenschaften, und bevorzugt diese Prägungen */ fit?: readonly string[];
   /** dieser Waffentyp erscheint bevorzugt */ prefer?: WeaponType; /** Elemente, die der Held einsetzt: Elementwerte richten sich danach */ elements?: readonly Element[];
   /** Fundorte, die hier zutreffen (Gebiet, Boss, Truhe …). Ohne Angabe gibt es nur, was überall fällt. */ at?: readonly Source[];
+  /** Legendäres nur von diesen Fundorten: ein Einzelstück oder Set-Teil, das es sonst nirgends gibt */ own?: boolean;
   /** hinter dieser Tür: Legendäres ist meist das Stück ihres Wärters */ door?: DoorId;
 }
 
@@ -94,17 +95,24 @@ export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
   const itemLevel = Math.max(1, Math.min(MAX_ITEM_LEVEL, Math.round(o.itemLevel)));
   const spec = o.legendary ? LEGENDARIES.find((l) => l.id === o.legendary) : undefined, wantSet = o.set ? SETS.find((s) => s.id === o.set) : undefined;
   if (o.legendary && !spec) throw new Error(`Legendärer Gegenstand unbekannt: ${o.legendary}`);
-  const rarity: Rarity = spec ? (spec.mythic ? 'mythic' : 'legendary') : wantSet ? 'legendary' : o.rarity ?? rollRarity(rng, { itemLevel, luck: o.luck, min: o.min, max: o.max });
+  let rarity: Rarity = spec ? (spec.mythic ? 'mythic' : 'legendary') : wantSet ? 'legendary' : o.rarity ?? rollRarity(rng, { itemLevel, luck: o.luck, min: o.min, max: o.max });
   let slot: ItemSlotType = spec?.slot ?? o.slot ?? (o.weapon ? 'weapon' : wantSet ? rng.pick(wantSet.pieces).slot : rng.weighted(SLOT_WEIGHT));
 
   let unique: LegendarySpec | undefined = spec, set: SetDef | undefined = wantSet?.pieces.some((p) => p.slot === slot) ? wantSet : undefined;
   const keep = o.door && !unique && !set && rarity === 'legendary' ? LEGENDARIES.find((l) => l.door === o.door && pull(l.from, o.at) > 0 && (!o.slot || l.slot === o.slot) && !o.weapon && (l.classes?.includes(o.classId) ?? true) && (findBase(l.base!)?.minLevel ?? 1) <= itemLevel) : undefined;
   if (keep && rng.chance(WARDEN_SHARE)) { unique = keep; slot = keep.slot; }
+  if (o.own && !unique && !set && rarity === 'legendary') {
+    const mine = (from: Source | undefined) => !!from && pull(from, o.at) > 0, open = (s: ItemSlotType) => (o.plain?.includes(s) ? 3 : 1), local: { v: { slot: ItemSlotType; l?: LegendarySpec; s?: SetDef }; w: number }[] = [
+      ...LEGENDARIES.filter((l) => !l.mythic && mine(l.from) && (LEGENDARY_CLASSES[l.id]?.includes(o.classId) ?? true) && (l.base ? findBase(l.base)?.minLevel ?? 1 : 1) <= itemLevel).map((l) => ({ v: { slot: l.slot, l }, w: 2 * open(l.slot) })),
+      ...SETS.filter((s) => mine(s.from)).flatMap((s) => s.pieces.map((q) => ({ v: { slot: q.slot, s }, w: open(q.slot) * (o.begun?.includes(`${s.id}:${q.slot}`) ? 2 : 1) })))];
+    if (local.length) { const got = rng.weighted(local); slot = got.slot; unique = got.l; set = got.s; }
+  }
   if (!unique && !set && rank(rarity) >= rank('legendary')) {
     if (o.plain?.length && !o.slot && !o.weapon && rng.chance(PLAIN_SHARE)) slot = rng.weighted(SLOT_WEIGHT.filter((x) => o.plain!.includes(x.v)));
-    const mythic = rarity === 'mythic', here = (from: Source | undefined, base: string | undefined) => pull(from, o.at) * (base && (findBase(base)?.minLevel ?? 1) > itemLevel ? 0 : 1);
+    let mythic = rarity === 'mythic'; const here = (from: Source | undefined, base: string | undefined) => pull(from, o.at) * (base && (findBase(base)?.minLevel ?? 1) > itemLevel ? 0 : 1);
     const specs = (s?: ItemSlotType) => LEGENDARIES.filter((l) => !!l.mythic === mythic && (!s || l.slot === s) && (LEGENDARY_CLASSES[l.id]?.includes(o.classId) ?? true) && here(l.from, l.base) > 0 && (!o.weapon || !l.base || (findBase(l.base)?.weapon ?? o.weapon) === o.weapon));
     let options = specs(slot);
+    if (mythic && !options.length && o.slot) { mythic = false; rarity = 'legendary'; options = specs(slot); } // kein mythisches Stück für diesen Platz: lieber eines mit Wirkung als keines
     if (!options.length && !o.slot) { options = specs(); slot = rng.pick(options).slot; options = specs(slot); }
     const sets = mythic ? [] : SETS.filter((s) => here(s.from, undefined) > 0 && s.pieces.some((p) => p.slot === slot));
     const begun = (s: SetDef) => !!o.begun?.includes(`${s.id}:${slot}`);

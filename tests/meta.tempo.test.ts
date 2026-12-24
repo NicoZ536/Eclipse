@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { hero, loot, runState } from './meta.helpers';
 import { CLASSES, MILESTONES, logTable, tempo, when, type Career } from './meta.tempo';
-import { BUILDING_IDS, EXPEDITION_REGIONS, STORY_REGIONS } from '../src/contracts/ids';
+import { BUILDING_IDS, CAPTAIN_IDS, DOOR_IDS, EXPEDITION_REGIONS, SMITH_IDS, STORY_REGIONS } from '../src/contracts/ids';
 import { CURVES, DIFFICULTY_FROM, REGION_FROM, pace, usePace, xpForLevel } from '../src/data/pace';
+import { EARLY_REGIONS, earlyFlag } from '../src/data/stages';
 import { Regions } from '../src/sim/registry';
 import { restoreRaw } from '../src/meta/saving/envelope';
 import * as A from '../src/meta/actions';
@@ -66,7 +67,7 @@ describe('Freischaltungen', () => {
   it('nennt nach jeder Expedition die nächsten Schritte', () => {
     const { p, c } = hero(); expect(A.nextSteps(p, c).map((s) => s.kind)).toEqual(['region', 'ability', 'building']); beat(p, c, 'woods'); expect(A.nextSteps(p, c)[0]).toMatchObject({ kind: 'region', text: 'Öffnet sich ab Level 4.' });
     for (const r in p.resources) p.resources[r as 'gold'] = 1e6; expect(A.nextSteps(p, c)[2]!.text).toBe('Du hast alles für den Ausbau.'); p.resources.gold = 0; expect(A.nextSteps(p, c)[2]!.text).toMatch(/^Es fehlt noch: .*Gold/);
-    const top = hero({ level: 30 }); for (const b of BUILDING_IDS) top.p.hub.buildings[b] = 3; for (const r of EXPEDITION_REGIONS) top.p.story.bosses[Regions.get(r).boss!] = 'eclipse'; top.p.story.unlockedRegions = [...EXPEDITION_REGIONS]; top.p.story.climb = { best: 5 }; top.p.story.unlockedDifficulties = ['wanderer', 'veteran', 'nightmare', 'eclipse']; top.c.unlockedAbilities = A.learnables(top.c).map((l) => l.id); expect(A.nextSteps(top.p, top.c)).toEqual([]);
+    const top = hero({ level: 30 }); for (const b of BUILDING_IDS) top.p.hub.buildings[b] = 3; for (const r of EXPEDITION_REGIONS) top.p.story.bosses[Regions.get(r).boss!] = 'eclipse'; top.p.story.unlockedRegions = [...EXPEDITION_REGIONS]; top.p.story.climb = { best: 10 }; /* Etappen: Türen, Jagdbrett, Schmiede und Morgenaufgaben sind auch erledigt */ for (const f of ['talk_guest_lodge', 'talk_jorid_done', ...DOOR_IDS.map((d) => `door_${d}`), ...CAPTAIN_IDS.map((i) => `hunt_${i}`), ...SMITH_IDS.map((s) => `boss_${s}`), ...EARLY_REGIONS.map(earlyFlag)]) top.p.story.flags[f] = 1; top.p.story.unlockedDifficulties = ['wanderer', 'veteran', 'nightmare', 'eclipse']; top.c.unlockedAbilities = A.learnables(top.c).map((l) => l.id); expect(A.nextSteps(top.p, top.c)).toEqual([]);
     expect(A.nextSteps(newProfile(), top.c)[0]!.kind).toBe('region');
   });
 });

@@ -32,6 +32,18 @@ export const UNDERCITY_READY: boolean = upTo(7);
 /** Das Land im Morgen: der letzte Ort */
 export const MORNING_READY: boolean = upTo(8);
 
+/**
+ * Nach Kapitel 5 wächst ein Held kaum noch über das Level, aber stark über Ausrüstung, Schmiede und Heiligtum. Das Level der Gebiete allein hält damit nicht Schritt:
+ * Gemessen war jede Etappe ab der vierten leichter als die erste. Darum sind Gegner dort zäher (`hp`) und schlagen härter zu (`power`), und Erfahrung und Vorräte wachsen mit (`reward`).
+ * Gegenstände bekommen davon keine höheren Zahlen, ältere Einzelstücke und Sets bleiben brauchbar. Zahlen: docs/befunde/fortschritt-etappen.md.
+ */
+export interface Grit { hp: number; power: number; reward: number; /** Aussicht, dass der gezielte Fund am Ziel ein Einzelstück oder Set-Teil ist; sonst ist er episch. Jeder Grad bringt ein Fünftel mehr */ prize: number }
+export const GRIT: Partial<Record<RegionId | 'undercity', Grit>> = {
+  frostcrown: { hp: 1.1, power: 1.05, reward: 1.1, prize: 0.35 }, lightsands: { hp: 2.4, power: 2, reward: 1.5, prize: 0.5 }, skychain: { hp: 2.3, power: 1.92, reward: 1.5, prize: 0.25 }, mistsea: { hp: 2.3, power: 2.3, reward: 1.6, prize: 0.5 }, undercity: { hp: 2.3, power: 2.3, reward: 1.65, prize: 0.5 }, morningland: { hp: 2.3, power: 2.4, reward: 1.7, prize: 0.6 },
+};
+/** Der erste Sieg über den Boss einer Etappe: so viel vom Erfahrungsbalken des Helden kommt dazu */
+export const STAGE_FIRST_XP = 0.3;
+
 /** E1 · Die Frostkrone */
 export const FROST = {
   /** Mit Kapiteln endet die Zitadelle auf Level 26, ohne liegt sie auf 21. Die Winterburg folgt danach. */ get level() { return pace().chapters ? 27 : 22; },
