@@ -78,8 +78,8 @@ export const valtheris: ChapterDef = {
       id: 'valtheris_names', kind: 'traces', by: 'maera', name: 'Drei vergessene Namen', what: 'Grabsteine', sites: ['v_tor', 'v_west', 'v_oben'], rooms: ['', 'Die Gräberterrasse'],
       why: 'Bei Maera sind drei Seelen aus Valtheris, die ihren Namen vergessen haben. Ohne Namen kann sie nicht für sie beten. Lest ihn auf ihren Grabsteinen!',
       mark: { look: 'gravestone', prompt: 'Namen lesen', hold: 1.2 },
-      goal: 'Lest die Namen auf den Gräbern', found: ['Auf dem ersten Grab steht: Hanno, Bäcker.', 'Auf dem zweiten steht: Grete, Lehrerin. Hinter euch stöhnt es!', 'Auf dem dritten steht: Veit, Nachtwächter. Und da kommt die Nachtwache!'],
-      then: 'Besiegt die Nachtwache', won: 'Hanno, Grete und Veit. Jetzt kann Maera für sie beten.',
+      goal: 'Lest die Namen auf den Gräbern', found: ['Auf dem ersten Grab steht: Kuno, Bäcker.', 'Auf dem zweiten steht: Hilda, Lehrerin. Hinter euch stöhnt es!', 'Auf dem dritten steht: Emmerich, Nachtwächter. Und da kommt die Nachtwache!'],
+      then: 'Besiegt die Nachtwache', won: 'Kuno, Hilda und Emmerich. Jetzt kann Maera für sie beten.',
     },
     {
       id: 'valtheris_brothers', kind: 'free', by: 'talla', name: 'Drei Brüder und ein Esel', what: 'Brüder', sites: ['v_terrasse', 'v_turm', 'v_gassen'],

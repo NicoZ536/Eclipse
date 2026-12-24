@@ -17,7 +17,7 @@ export const VISIONS: TalkDef[] = [
   }),
   talk('vision_warning', { needs: [B.oracle], title: 'Die Warnung' }, {
     a: { text: 'Im Feuer seht ihr das Orakel, als sie noch lebte. Sie steht auf einem Marktplatz und ruft: „Karhaz will die Sonne anketten!“ Die Leute lachen.', options: [['Hat ihr niemand geglaubt?', 'flood']] },
-    flood: { text: 'Niemand. Ein Jahr später war die Sonne weg. Dann ließ Karhaz den Damm öffnen, das Heiligtum lief voll Wasser, und das Orakel ertrank.', options: [['Aufstehen.']] },
+    flood: { text: 'Niemand. Wenige Monate später war die Sonne weg. Dann ließ Karhaz den Damm öffnen, das Heiligtum lief voll Wasser, und das Orakel ertrank.', options: [['Aufstehen.']] },
   }),
   talk('vision_winter', { needs: [B.tyrant], title: 'Karhaz und Linn' }, {
     a: { text: 'Im Feuer seht ihr einen verschneiten Hof. Männer haben einen Schlitten vom Pass heruntergebracht. Daneben kniet Fürst Karhaz und hält seine Tochter Linn im Arm. Sie ist erfroren.', options: [['Und dann hat er die Sonne angekettet?', 'chain']] },
@@ -32,7 +32,7 @@ export const VISIONS: TalkDef[] = [
     keepers: { text: 'Er zeigt euch die beiden Sonnenhüter. Sie haben gehört, wie die Anker gefallen sind. Die Schwester lächelt, und der Bruder drückt ihre Hand.', options: [['Aufstehen.']] },
   }),
   talk('vision_morning', { needs: [B.heart], title: 'Der erste Morgen' }, {
-    a: { text: 'Das Feuer brennt ruhig, und im Osten wird es hell. Alle aus dem Hof stehen an der Mauer und sehen zu, wie die Sonne aufgeht. Keiner sagt etwas. Nur oben auf dem Pass liegt noch Schnee.', options: [['Brauchen wir das Feuer noch?', 'fire']] },
+    a: { text: 'Das Feuer brennt ruhig, und im Osten wird es hell. Alle aus dem Hof stehen an der Mauer und sehen zu, wie die Sonne aufgeht. Keiner sagt etwas.', options: [['Brauchen wir das Feuer noch?', 'fire']] },
     fire: { text: 'Ja, für die Nächte. Solange die Kette nachts zurückkommt, holt euch der Splitter im Feuer weiter hierher, wenn ihr fallt.', options: [['Aufstehen.']] },
   }),
   talk('vision_feast', { needs: [B.heart, doneFlag('cit_tower')], title: 'Corvins Fest' }, {
