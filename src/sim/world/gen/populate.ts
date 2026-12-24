@@ -73,7 +73,7 @@ function sealPuzzle(x: RoomCtx, ang: number) {
 function runePuzzle(x: RoomCtx) {
   const { room: r } = x, group = `runes${r.id}`, n = r.depth > 0.5 ? 5 : 4, s = x.at(x.spot()!, r.r - 2.4);
   s.thing('lever', -2, 0, { prompt: 'Reihenfolge der Runen ansehen', hold: 0.4, data: { group, runes: n } }); s.thing('chest', 0.6, -0.4, { data: { tier: 2, sealed: group } }); s.paint(2.6, GROUND.stone, 0.4);
-  const off = x.rng.range(0, 1); for (let i = 0; i < n; i++) { const a = off + (i / n) * TAU; x.at(a, 3.6).thing('rune_plate', 0, 0, { radius: 0.9, data: { group, rune: i } }); }
+  const off = x.rng.range(0, 1); for (let i = 0; i < n; i++) { const a = off + (i / n) * TAU; x.at(a, Math.min(3.6, r.r - 4.7)).thing('rune_plate', 0, 0, { radius: 0.9, data: { group, rune: i } }); }
 }
 
 /** Belohnungen abseits des Weges: Rohstoffe, Fundstücke, Zerbrechliches. */

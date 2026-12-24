@@ -12,7 +12,7 @@ const glass = (name: string, w: number, d: number, beds: (h: Hall) => void, o: {
   dress(h) { h.row('n', 'greenhouse_wall', 3.4, 0.8); h.row('w', 'greenhouse_wall', 3.4, 0.8); beds(h); },
 });
 /** Eine Reihe Bewuchs auf einem Beet, links und rechts vom Mittelweg */
-const bed = (h: Hall, kind: Parameters<Hall['put']>[0], z: number, step: number, o: { scale?: number; from?: number } = {}) => { for (const k of [-1, 1]) for (let x = o.from ?? 3.4; x < h.w - 2; x += step) h.put(kind, k * x, z, h.x.rng.range(-0.2, 0.2), { ...FLAT, variant: Math.round(x) % 3, scale: (o.scale ?? 1) * h.x.rng.range(0.85, 1.1) }, true); };
+const bed = (h: Hall, kind: Parameters<Hall['put']>[0], z: number, step: number, o: { scale?: number; from?: number } = {}) => { for (const k of [-1, 1]) for (let x = o.from ?? 3.4; x < h.w - 2; x += step) if (!h.x.c.interactables.some((i) => Math.hypot(i.x - h.x.room.x - k * x, i.z - h.x.room.z - z) < i.radius + 1.4) /* an Brutstellen und Lasten ist das Beet zertrampelt */) h.put(kind, k * x, z, h.x.rng.range(-0.2, 0.2), { ...FLAT, variant: Math.round(x) % 3, scale: (o.scale ?? 1) * h.x.rng.range(0.85, 1.1) }, true); };
 const seeds: Drawn = {
   look: { land: SOLID.forest, half: 2.6, way: G.dirt, trail: G.wood, wayside(s, _l, i, side, half) { s.put(i % 2 ? 'fern' : 'fence', side * (half - 0.2), 0, Math.PI / 2, i % 2 ? {} : { scale: 0.8 }); } },
   rooms: {

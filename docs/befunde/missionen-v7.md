@@ -41,7 +41,7 @@ Weg = Start über alle Ziele bis zum Ende im Grundriss. Umland = was zwischen de
 
 ## Geprüft
 - `tests/missions.shape.test.ts` (V9): alle zwanzig ohne Mangel.
-- `tests/missions.citadel.test.ts` (neu): Räume einmalig, gleiche Karte bei gleichem Startwert, nichts steckt ineinander, alle Höhepunkte laufen durch.
+- `tests/missions.citadel.test.ts` (neu): Räume einmalig, gleiche Karte bei gleichem Startwert, nichts steckt ineinander (V8s Messung am gezeichneten Modell), alle Höhepunkte laufen durch.
 - Im Browser angesehen (`e2e/abschnitt.mjs`): alle Räume von 18 Aufträgen, bei `cit_prowler` und `cit_lanterns` je drei bis vier Räume. Danach bekamen einige Räume kräftigere Böden; davon sind die wichtigsten noch einmal angesehen. Stichproben im Hochformat 390 × 844 und quer 844 × 390. 26 bis 63 Zeichenaufrufe und 38.000 bis 113.000 Dreiecke in 132 Bildern (Grenze 150 und 250.000), Stufe Mittel, ohne Grafikkarte und meist ohne Kampf.
 - Der Bot hat jeden Auftrag mit zwei Startwerten allein mit Begleiter gespielt, auf Menschenzeit umgerechnet:
 

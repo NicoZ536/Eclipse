@@ -14,6 +14,7 @@ export interface EnvCtx {
   /** Gruppe der Karte; alles hier hinein */ root: THREE.Group; map: LevelMap; field: Field; theme: Theme; q: QualitySettings; u: WorldUniforms; tex: BakedTextures; /** hohe Dinge, vor deren verdeckten Figuren sich Sichtfenster öffnen */ occluders: Occluders;
   /** gemeinsames Material holen (nach Optionen zwischengespeichert, nicht selbst freigeben) */ material(o?: WorldMatOpts): THREE.MeshLambertMaterial;
   /** Modell für die Stapel anmelden – nur während des Aufbaus */ place(p: Placed): void;
+  /** Modell, das der Aufbau zum Vergleichen gebaut hat, ohne es aufzustellen */ probe?(p: Placed): void;
   /** statisches Licht in die Lichtkarte legen – nur während des Aufbaus */ light(l: LightPlacement): void;
 }
 /**
