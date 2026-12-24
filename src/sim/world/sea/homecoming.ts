@@ -12,7 +12,7 @@ import { storyOf } from '../api';
 import { SEA_PERK } from './perks';
 
 /** Versatz zur Mitte des Hofs: Standplatz der Helden auf dem Steg, dann je Boot Weg und Liegeplatz */
-const STAND = [0, 25.6] as const, COURSE = [[[-31, 40], [-16, 37.5], [-6.2, 32.2]], [[-40, 41.5], [-22, 40], [-1, 37.6], [6.2, 32]]] as const;
+const STAND = [0, 26.8] as const, COURSE = [[[-31, 40], [-16, 37.5], [-6.2, 32.2]], [[-40, 41.5], [-22, 40], [-1, 37.6], [6.2, 32]]] as const;
 /** Tempo in m/s, so weit vor dem Ende laufen sie aus; Pause vor dem ersten Wort, s; länger wartet niemand */ const SPEED = 4.2, GLIDE = 7, HUSH = 1.2, MOST = 26;
 interface Home { t: number; /** Zeit seit dem Anlegen */ in: number; ids: number[]; leg: number[]; done: boolean }
 /** Hat jemand das Kapitel zu Ende gespielt und die Heimkehr noch nicht gesehen? Wer Runa in einer freien Expedition besiegt hat, kennt ihr Ende schon. */

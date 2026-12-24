@@ -4,6 +4,7 @@
  *   gast   B bricht mit A auf und verlässt die Mission nach dem ersten Teil; A bringt sie allein zu Ende. Beide stehen am selben Schritt.
  *   vier   Zu viert mit vier verschiedenen Kapitelständen vom Aufbruch bis zur Abrechnung, einem reißt unterwegs die Leitung.
  * Die Helden spielt ein Lotse im Dienst (e2e/dienst.ts) im Zeitraffer; Konten, Stände, Leitung, Anzeige und Abrechnung sind echt.
+ * `--etappe 6` baut mit eingeschalteten Etappen (eigener Ordner), dann gibt es auch deren Kapitel: --etappe 6 --nur sea_pilot,sea_runa
  * node e2e/kapitel-gemeinsam.mjs [--fertig: vorhandenen Bau benutzen] [--bereit: auch den Dienst nicht neu bauen, für mehrere zugleich] [--nur ash_sled,woods_stag] [--fall spaet,gast,vier] [--teil 1/2] [--shots ordner]
  */
 import { spawnSync } from 'node:child_process';
@@ -16,11 +17,12 @@ import { PASSWORD, buildAll, devices, game, inside, launch, soon, steps, until, 
 const ALL = ['woods_fog', 'woods_cutters', 'valtheris_seals', 'ash_smith', 'sanctum_brother', 'valtheris_market', 'ash_sled', 'ash_dark', 'woods_stag', 'valtheris_guardian', 'sanctum_oracle', 'ash_karhaz', 'cit_heart'];
 const args = process.argv.slice(2), arg = (n, or) => (args.includes(n) ? args[args.indexOf(n) + 1] : or), shots = arg('--shots', null), only = arg('--nur', ALL.join(',')).split(','), falls = arg('--fall', 'spaet,gast,vier').split(','), [part, parts] = arg('--teil', '1/1').split('/').map(Number);
 const s = steps(5400, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])), ok = s.ok; // nur eigene Kindprozesse
+const stage = Number(arg('--etappe', 0)) || undefined; if (stage) process.env.VITE_ETAPPEN = String(stage); // vor dem ersten Laden
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, logLevel: 'error', appType: 'custom' }), load = (p) => vite.ssrLoadModule(p); await load('/src/sim/content.ts'); (await load('/src/data/pace.ts')).usePace(true);
 const [{ importText }, { newProfile, newCharacter }, { gainXp, xpForLevel }, { seal }, { CHAPTERS, questText }, { chapterView }, { giftAmount, giftResource, QUEST_KIND }, { Regions }] = await Promise.all(['/src/meta/saving/envelope.ts', '/src/meta/profile.ts', '/src/meta/progress.ts', '/src/meta/saving/envelope.ts', '/src/data/chapters/index.ts', '/src/meta/chapters.ts', '/src/data/chapters/kinds.ts', '/src/sim/registry.ts'].map(load));
 const PACE = (await load('/src/data/pace.ts')).pace();
-if (!args.includes('--bereit')) await buildAll(args.includes('--fertig')); await build({ configFile: false, publicDir: false, logLevel: 'error', build: { lib: { entry: 'e2e/lotse.ts', formats: ['iife'], name: 'Lotse', fileName: () => `lotse${process.pid}.js` }, outDir: `dist-e2e/lotse${process.pid}`, emptyOutDir: true } }); const pilotCode = readFileSync(`dist-e2e/lotse${process.pid}/lotse${process.pid}.js`, 'utf8');
-const base = '/', g = await game(base, { E2E_KAPITEL: '1' }); await g.start(); const { act } = g, browser = await launch(), d = devices(browser, g, base, shots), ORDER = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'], findings = [];
+if (!args.includes('--bereit')) await buildAll(args.includes('--fertig'), stage); await build({ configFile: false, publicDir: false, logLevel: 'error', build: { lib: { entry: 'e2e/lotse.ts', formats: ['iife'], name: 'Lotse', fileName: () => `lotse${process.pid}.js` }, outDir: `dist-e2e/lotse${process.pid}`, emptyOutDir: true } }); const pilotCode = readFileSync(`dist-e2e/lotse${process.pid}/lotse${process.pid}.js`, 'utf8');
+const base = '/', g = await game(base, { E2E_KAPITEL: '1', ...(stage ? { VITE_ETAPPEN: String(stage) } : {}) }, stage); await g.start(); const { act } = g, browser = await launch(), d = devices(browser, g, base, shots), ORDER = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...['frostcrown', 'mistsea'].filter((r) => CHAPTERS[r])], findings = [];
 
 // ------------------------------------------------------------ Stände
 const regionOf = (id) => ORDER.find((r) => { const c = CHAPTERS[r]; return c.stages.some((t) => t.story.id === id) || c.boss.id === id || c.pool.some((t) => t.id === id) || c.wish?.quest.id === id; });

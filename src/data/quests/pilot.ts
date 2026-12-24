@@ -86,7 +86,7 @@ addQuest('pilot', {
     // Alle sind da: festmachen, und dann wollen die Ertrunkenen sie zurück
     m.last = true; b.prompt = ''; b.data = { ...b.data, tied: true }; const spots: { x: number; z: number }[] = [{ x: b.x, z: b.z }]; for (const i of boats(w)) { const p = mooring(w, port, spots); spots.push(p); i.x = p.x; i.z = p.z; i.rot = b.rot; i.state = 2; i.data = { ...i.data, on: false }; }
     const r = roomAt(w, port); w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.5 }); tell(w, textOf(w)?.found.at(-1), 'bad');
-    startFight(w, r.id, { kind: 'ambush', waves: [crew(w, 0.6, 0.85), crew(w, 0.7, 0.95, 1)], /* Der Raum ist größer als der Steg: Sie kommen zu den Helden */ onSpawn: (_w, e) => { e.mem.alert = true; }, onWave: () => breather(w, r), onDone: () => { everyone(w, (p) => giveXp(w, p.id, 90)); finishQuest(w, r, r.id); } });
+    startFight(w, r.id, { kind: 'ambush', waves: [crew(w, 0.6, 0.75), crew(w, 0.7, 0.8, 1)], /* Der Raum ist größer als der Steg: Sie kommen zu den Helden */ onSpawn: (_w, e) => { e.mem.alert = true; }, onWave: () => breather(w, r), onDone: () => { everyone(w, (p) => giveXp(w, p.id, 90)); finishQuest(w, r, r.id); } });
   },
   /** Der Kampf im Hafen */ finale: (w) => memo(w).last,
   // Umzug: Bit je Boot, das schon einmal am Seil hing. Wer frei ist, dessen Boot liegt sonst wieder an seiner Insel.

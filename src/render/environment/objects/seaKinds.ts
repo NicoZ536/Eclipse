@@ -56,4 +56,4 @@ export const SEA_KINDS: Partial<Record<InteractableKind, (r: Rig, i: Interactabl
 };
 
 /** Muster für die Ladezeit: Welches Boot die Gruppe besitzt, weiß die Karte noch nicht. */
-export const seaSamples = (map: LevelMap): Pick<Interactable, 'kind' | 'data'>[] => (map.sea ? [1, 2, 3].map((level) => ({ kind: 'boat' as const, data: { hull: 100, crew: 0, at: 0, level } })) : []);
+export const seaSamples = (map: LevelMap): Pick<Interactable, 'kind' | 'data'>[] => (map.sea ? [1, 2, 3].map((level) => ({ kind: 'boat' as const, data: { hull: 100, crew: 0, at: 0, level } })).concat(map.interactables.some((i) => i.kind === 'quest') ? /* Lotsenfahrt */ [0, 1, 2].map((n) => ({ kind: 'convoy' as never, data: { n, crew: true } as never })) : []) : []);

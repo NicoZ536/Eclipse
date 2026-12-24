@@ -8,11 +8,12 @@ import { progressRing } from './svg';
 /** Dauer von Ebbe und Flut, s (sim/world/sea/tide.ts) */ const SPAN = 50;
 export class SeaStrip implements HudPart {
   readonly el: HTMLElement; private ring = h('i.st-ring', { html: progressRing() }); private arrow = h('i.icon.st-arrow'); private name = h('b'); private left = h('span.tnum');
-  private fires = [0, 1, 2].map(() => h('i.icon.st-fire', { html: iconSvg('campfire') })); private hull = h('i'); private boat = h('span.st-boat', { title: 'Zustand des Boots' }, h('i.icon', { html: iconSvg('oar') }), h('span.st-bar', this.hull)); private known = '';
-  constructor() { this.el = h('div.sea-strip', { role: 'status' }, h('span.st-tide', h('span.st-dial', this.ring, this.arrow), h('span.st-t', this.name, this.left)), h('span.st-fires', { title: 'Signalfeuer' }, this.fires), this.boat); setStyle(this.el, 'display', 'none'); }
+  private fires = [0, 1, 2].map(() => h('i.icon.st-fire', { html: iconSvg('campfire') })); private lights = h('span.st-fires', { title: 'Signalfeuer' }, this.fires); private hull = h('i'); private boat = h('span.st-boat', { title: 'Zustand des Boots' }, h('i.icon', { html: iconSvg('oar') }), h('span.st-bar', this.hull)); private known = '';
+  constructor() { this.el = h('div.sea-strip', { role: 'status' }, h('span.st-tide', h('span.st-dial', this.ring, this.arrow), h('span.st-t', this.name, this.left)), this.lights, this.boat); setStyle(this.el, 'display', 'none'); }
   slow(f: HudFrame) {
     const { state } = f.s, t = tideOf(state.run, state.time); setStyle(this.el, 'display', t ? '' : 'none'); if (!t) return;
     setText(this.name, t.text); setText(this.left, `noch ${t.left} s`); setVar(this.ring, '--f', String(Math.min(1, t.left / SPAN))); setHtml(this.arrow, iconSvg(t.flood ? 'flood' : 'ebb')); setFlag(this.el, 'flood', t.flood); setFlag(this.el, 'soon', t.soon);
+    /* Auf der Lotsenfahrt zündet niemand ein Feuer an, auf einer Insel zu Fuß gehört es zum Auftrag */ setStyle(this.lights, 'display', f.s.map.sea && state.run.quest?.kind !== 'pilot' ? '' : 'none');
     const lit = isleRows(f.s.map, state.run).filter((r) => r.id !== 'watch'), key = lit.map((r) => r.mark).join(); if (key !== this.known) { this.known = key; lit.forEach((r, i) => { setFlag(this.fires[i]!, 'lit', r.mark === 'lit'); this.fires[i]!.setAttribute('aria-label', `${r.name}: ${r.note}`); }); }
     const b = boatOf(state.interactables), hull = b ? Math.round(Number(b.data.hull) || 0) : 100, on = !!b && (b.state === 1 || hull < 100); setStyle(this.boat, 'display', on ? '' : 'none'); if (on) { setStyle(this.hull, 'width', `${hull}%`); setFlag(this.boat, 'low', hull <= 35); this.boat.setAttribute('aria-label', `Boot ${hull} Prozent`); }
   }
