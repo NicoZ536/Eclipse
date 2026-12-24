@@ -2,7 +2,7 @@
 import type { DialogSpec } from '../src/contracts/sim';
 import type { World } from '../src/sim/World';
 import { quiet } from '../src/sim/world/quiet';
-import { act } from '../tests/world.bot';
+import { act, hearth } from '../tests/world.bot';
 
 /** Beantwortet das offene Fenster. Aus dem Zustand gelesen, nicht aus den Ereignissen: Geht es in einem Tick auf, den die laufende Sitzung zwischendurch rechnet, holt sie das Ereignis ab. Dann bliebe es offen, nie kehrte Ruhe ein, und der Bot liefe bis zum Sieg durch. */
 function answer(w: World, id: number) {
@@ -12,10 +12,10 @@ function answer(w: World, id: number) {
 
 /** Spielt bis `parts` Ziele erledigt sind (Boss: bis so viele Räume geräumt sind) und ringsum Ruhe herrscht. */
 async function solo(w: World, id: number, parts: number): Promise<boolean> {
-  const me = w.actor(id)!, skip = new Set<number>(), { run } = w.state, done = () => (run.quest!.kind === 'boss' ? run.cleared.length : run.quest!.done) >= parts && quiet(w);
+  const me = w.actor(id)!, skip = new Set<number>(), bowls = new Set<number>(), { run } = w.state, done = () => (run.quest!.kind === 'boss' ? run.cleared.length : run.quest!.done) >= parts && quiet(w);
   for (let n = 0; n < 60_000 && run.phase === 'active' && !done(); n++) {
     me.hp = me.stats.maxHp; for (const e of w.state.actors) if (e.team === 'foes' && !e.mem.thinned) { e.mem.thinned = true; e.stats.maxHp *= 0.35; e.hp *= 0.35; }
-    act(w, me, true, false, false, skip); w.step(); w.drain(); answer(w, id);
+    act(w, me, true, false, false, skip); hearth(w, me, [], bowls); w.step(); w.drain(); answer(w, id);
     if (n % 300 === 0) await new Promise((r) => setTimeout(r));
   }
   w.inputs.set(id, { seq: 0, mx: 0, mz: 0, aimX: me.x, aimZ: me.z, buttons: 0, targetId: 0 }); return done();
