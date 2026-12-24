@@ -9,7 +9,7 @@ import type { QuestSpec, RunState } from '../contracts/sim';
 import { ADOPTED, CHAPTERS, adoptedFlag, doneFlag, dueFlag, openFlag, questsOf, type ChapterDef, type QuestText } from '../data/chapters';
 import { CHAPTER_QUESTS, QUEST_MERCY, pace } from '../data/pace';
 import { Regions } from '../sim/registry';
-import { siteOf } from '../sim/world/gen/sites';
+import { isSection, siteOf } from '../sim/world/gen/sites';
 
 export interface QuestOffer { spec: QuestSpec; /** Gebiet, in dem er spielt: meist das des Kapitels, sonst ein früheres */ region: RegionId; name: string; why: string; /** Schauplatz */ place: string; /** wer darum bittet (data/npcs) */ by?: string; /** freiwillig: bringt Lohn, aber die Etappe nicht voran */ extra: boolean; /** der Wunsch eines Bewohners */ wish?: true }
 export interface ChapterView {
@@ -39,9 +39,11 @@ export function keepNear(p: World, top: number) { for (const s of Object.values(
 /** Läufe von Beginn des Kapitels bis zum Boss, ohne Niederlagen */
 export const chapterRuns = (r: RegionId): number => { const c = CHAPTERS[r]; return c ? c.stages.reduce((n, _, i) => n + needOf(c, i) + 1, 1) : 0; };
 
-/** Anderer Grundriss als zuletzt, dann der am längsten nicht gespielte Schauplatz */
+/** Eigener Abschnitt des Auftrags (docs/MISSIONEN.md), sobald er gezeichnet ist */
+const ownSite = (t: Pick<QuestText, 'id'>): string | undefined => { const s = siteOf(`q_${t.id}`); return s && isSection(s) ? s.id : undefined; };
+/** Sein eigener Abschnitt; ohne ihn ein älterer Ausschnitt: anderer Grundriss als zuletzt, dann der am längsten nicht gespielte */
 function pickSite(t: QuestText, s: ChapterSave, taken: Set<string> = new Set()): string {
-  const last = mapOf(s.log.at(-1)?.site), age = (id: string) => s.log.map((l) => l.site).lastIndexOf(id), cost = (id: string) => (mapOf(id) === last ? 100 : 0) + (taken.has(mapOf(id) ?? '') ? 20 : 0) + age(id) + 1;
+  const own = ownSite(t); if (own) return own; const last = mapOf(s.log.at(-1)?.site), age = (id: string) => s.log.map((l) => l.site).lastIndexOf(id), cost = (id: string) => (mapOf(id) === last ? 100 : 0) + (taken.has(mapOf(id) ?? '') ? 20 : 0) + age(id) + 1;
   return t.sites.reduce((a, b) => (cost(b) < cost(a) ? b : a));
 }
 const regionOf = (site: string, c: ChapterDef): RegionId => siteOf(site)?.region ?? c.region;
@@ -50,7 +52,7 @@ function spec(p: World, c: ChapterDef, s: ChapterSave, t: QuestText, step: Quest
   return { id: t.id, kind: t.kind, step, stage: s.stage, level: Math.max(1, level - (help ? 1 : 0)), site, ...(t.foe ? { foe: t.foe } : {}), ...(step === 'story' && s.have ? { have: s.have } : {}), ...(help ? { help: true } : {}), ...(step !== 'free' && siteOf(site)?.long && !(c.region === 'woods' && !s.stage) ? { long: true } : {}), ...(regionOf(site, c) !== c.region ? { chapter: c.region } : {}) }; // der allererste Auftrag bleibt kurz
 }
 const offer = (p: World, c: ChapterDef, s: ChapterSave, t: QuestText, step: QuestSpec['step'], site: string, extra = false): QuestOffer => ({ spec: spec(p, c, s, t, step, site), region: regionOf(site, c), name: t.name, why: t.why, place: siteOf(site)?.place ?? '', ...(t.by ? { by: t.by } : {}), extra, ...(t === c.wish?.quest ? { wish: true as const } : {}) });
-/** So viele Läufe zählen für die Abwechslung */ const RECENT = 4;
+/** So viele Läufe zählen für die Abwechslung */ const RECENT = 4; /** Nach so vielen Läufen darf ein Auftrag mit eigenem Abschnitt wiederkommen: Er hat nur diesen einen Ort */ const AGAIN = 8;
 /** Freie Aufträge, der letzte davon in einem früheren Gebiet, sofern es im Kapitel weitergeht: nie die Art von eben, nie die des anstehenden Schritts, möglichst verschiedene Arten und Grundrisse nebeneinander. Vorn steht, was zuletzt selten war */
 function freeOffers(p: World, c: ChapterDef, s: ChapterSave, count: number, extra: boolean): QuestOffer[] {
   const wish = wishOf(c, s), back = c.back ?? [], texts = new Map(questsOf(c).map((q) => [q.id, q])), last = s.log.at(-1), lastKind = last && texts.get(last.id)?.kind, next = stepOf(c, s.stage).kind, /** Der Hauptauftrag kommt gleich danach */ soon = extra || s.free >= needOf(c, s.stage) - 1;
@@ -58,7 +60,7 @@ function freeOffers(p: World, c: ChapterDef, s: ChapterSave, count: number, extr
   const age = (t: QuestText) => s.log.map((l) => l.id).lastIndexOf(t.id) + 1, out: QuestOffer[] = [], kinds = new Set<string>(), maps = new Set<string>(), left = [...(wish ? [wish] : []), ...c.pool];
   // Reihenfolge im Vorrat dreht sich mit der Zahl der erfüllten Aufträge: So kommt auch bei gleichem Alter jeder einmal dran.
   const turn = (t: QuestText) => (((back.includes(t) ? back.indexOf(t) : c.pool.indexOf(t)) * 3 + s.n * 5) % c.pool.length) / 100;
-  /** genau so schon gespielt */ const same = (t: QuestText) => { const site = pickSite(t, s, maps); return s.log.some((l) => l.id === t.id && l.site === site); };
+  /** genau so schon gespielt */ const same = (t: QuestText) => { const site = pickSite(t, s, maps); return (ownSite(t) ? s.log.slice(-AGAIN) : s.log).some((l) => l.id === t.id && (l.site === site || !!ownSite(t))); };
   while (out.length < count && left.length) {
     const trips = !extra && out.length === count - 1 ? back.filter((t) => !same(t) && t.kind !== lastKind && !(soon && t.kind === next)) : []; if (trips.length) left.splice(0, left.length, ...trips); // passt dort nichts, bleibt es bei diesem Gebiet
     const cost = (t: QuestText) => (t.kind === lastKind ? 3000 : 0) + (t.kind === next ? (soon ? 2100 : 1000) : 0) + (t === wish ? 0 : often(t) * 130) + (kinds.has(t.kind) ? 60 : 0) + (mapOf(pickSite(t, s, maps)) === mapOf(last?.site) ? 2400 : 0) + (maps.has(mapOf(pickSite(t, s, maps)) ?? '') ? 20 : 0) + (t !== wish && age(t) ? 200 + age(t) * 3 + (same(t) ? 300 : 0) : 0) + turn(t) - (t === wish ? 150 : 0); // der Wunsch steht vorn, sobald keine Regel dagegen spricht, auch nach einem gescheiterten Versuch: Der Bewohner bittet weiter darum
