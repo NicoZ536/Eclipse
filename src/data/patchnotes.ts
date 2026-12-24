@@ -5,6 +5,13 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 45, date: '2026-12-24', lines: [
+    'Alle 117 Aufträge sind neu gestaltet: kurze Wege, und unterwegs passiert immer etwas.',
+    'Jeder Auftrag hat seine eigene Karte, einen anderen Abschnitt des Gebiets.',
+    'Bei Bergungen fährt der Karren mit: Kisten tragt ihr nur noch ein paar Schritte.',
+    'Bäume, Felsen, Mauern und Kisten stecken nicht mehr ineinander.',
+    'Ein angefangener Lauf wird beim Update abgerechnet, eure Funde behaltet ihr.',
+  ] },
   { nr: 44, date: '2026-12-24', lines: [
     'Springt ein Gegner, bleibt die rote Fläche am Boden liegen: genau dort trifft er.',
     'Sprechblasen der Begleiter stehen ruhig und springen beim Laufen nicht mehr hin und her.',
