@@ -220,6 +220,7 @@ export interface LevelMap {
   /** nur Zuflucht: Leute, die mit den Kapiteln einziehen. Reines Bild: kein Akteur, kein Objekt, kein Hindernis. `path` = Rundlauf statt festem Platz */ folk?: { model: string; x: number; z: number; rot: number; path?: { x: number; z: number }[]; lag?: number }[];
   /** Mittelpunkt/Radius der Bossarena */ arena: { x: number; z: number; r: number } | null;
   /** nur Nebelmeer */ sea?: SeaMap;
+  /** Auftrag, für den die Karte gebaut ist. Nur fürs Bild: Danach richtet sich das Aussehen seiner Dinge (render/environment/objects/questKinds) */ quest?: string;
 }
 /** Was das Meer außer Inseln hat. Räume einer Insel tragen das Schlagwort `isle:<id>`. */
 export interface SeaMap {

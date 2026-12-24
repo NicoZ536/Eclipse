@@ -8,6 +8,7 @@ import type { QualitySettings } from '../quality';
 import { thinSteps } from './core/lod';
 import { bakeSteps } from './core/sculpt';
 import { knownShadow, shadowSteps } from './core/shadow';
+import { Enemies } from '../../sim/registry';
 import { limitsFor } from './core/stages';
 import { finishSteps, waitFor, type Steps } from './core/tables';
 import type { Act } from './anim/stir';
@@ -32,6 +33,9 @@ const DEFAULT_LOOK: FigureLook = { weapon: 'none', armorTier: 1, weaponTier: 1, 
 /** Rasterweiten und Flächenanteile je Figurenart in Modellmetern; Bosse stehen etwa doppelt so groß da, gewöhnliche Gegner sind im Spielbild nur 60–90 Bildpunkte hoch. */
 const NEAR = { hero: { body: 0.04, keep: 0.68, drop: 0.0014, swell: 0.006 }, mate: { body: 0.046, keep: 0.7, drop: 0.0015 }, ally: { body: 0.06, keep: 0.64 }, foe: { body: 0.104, keep: 0.5, drop: 0.003, swell: 0.016 }, giant: { body: 0.063, keep: 0.36, drop: 0.006, swell: 0.008 }, boss: { body: 0.045, keep: 0.6, swell: 0.007 } };
 export const FAR = { hero: { body: 0.096, keep: 0.5, drop: 0.007, swell: 0.012 }, mate: { body: 0.095, keep: 0.54, drop: 0.006 }, ally: { body: 0.095, keep: 0.52, drop: 0.006 }, foe: { body: 0.155, keep: 0.36, drop: 0.014, swell: 0.018 }, giant: { body: 0.085, keep: 0.4, drop: 0.008, swell: 0.009 }, boss: { body: 0.077, keep: 0.52, drop: 0.007, swell: 0.008 } };
+/** Ab diesem Maßstab bekommt ein gewöhnlicher Gegner das Raster der Riesen */ const GIANT = 1.5;
+/** Weiteste Rasterzelle für einen Gegner dieses Maßstabs: Auch als Elite (ein Fünftel größer) und vorn im Bild soll das Spielnetz genügen, sonst stünde er ständig im vollen Netz da */
+export const cellFor = (scale: number) => 0.105 / scale;
 const BARE = 0.05;
 /** dasselbe für die Ferne und die Netze der Gruppe */
 export const BARE_FAR = BARE * 1.7;
@@ -39,8 +43,8 @@ export const BARE_FAR = BARE * 1.7;
 /** So viele Dreiecke hat der Körper eines Helden in der Spielansicht höchstens (Stufe Mittel), gleich was er trägt. Reicht das Raster nicht, wird es gröber. */
 const HERO_BODY: Partial<Record<string, number>> = { guardian: 8500, shade: 7650, arcanist: 7500, soulcaller: 7650 }, COARSER = [1, 1.18, 1.38, 1.6, 1.85];
 function* slim(m: FigureModel, id: string, detail: number, geared: boolean): Steps {
-  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : id === 'colossus' || id === 'tomb_guard' ? 'giant' : 'foe', fine = new Set(m.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' || (n.startsWith('x_') && m.rig.names[m.rig.parent[i]!] === 'head') ? [i] : []))), hull = m.height / (kind === 'foe' ? 18 : 24), full = m.geometry;
-  const near = NEAR[kind].body * (high ? 0.75 : 1); m.limits = limitsFor(near, FAR[kind].body);
+  const high = detail > 0.85, scale = Enemies.find(id)?.scale ?? 1, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : scale >= GIANT ? 'giant' : 'foe', fine = new Set(m.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' || (n.startsWith('x_') && m.rig.names[m.rig.parent[i]!] === 'head') ? [i] : []))), hull = m.height / (kind === 'foe' ? 18 : 24), full = m.geometry;
+  const near = (kind === 'foe' || kind === 'giant' ? Math.min(NEAR[kind].body, cellFor(scale)) : NEAR[kind].body) * (high ? 0.75 : 1); m.limits = limitsFor(near, FAR[kind].body);
   const cap = geared ? (HERO_BODY[id] ?? Infinity) * (high ? 1.45 : 1) * 3 : Infinity;
   for (const k of COARSER) { m.geometry = yield* thinSteps(full, { ...NEAR[kind], body: near * k, hull, fine, bare: BARE, ...(k > 1 ? { drop: 0.0014 * k ** 4 } : {}) }); if ((m.geometry.userData.body as number) <= cap) break; }
   m.far = yield* thinSteps(full, { ...FAR[kind], hull: hull * 1.6, fine, bare: BARE_FAR, ...(geared ? { body: FAR[kind].body * 1.15, drop: 0.009 } : {}) }); m.solid = full; full.userData.unseen = true;

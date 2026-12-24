@@ -64,7 +64,7 @@ export class Geo {
   private bakeAO() {
     const smoky = this.smoky();
     const P = this.pos, n = P.length / 3; if (!n) return; let x0 = 1e9, y0 = 0, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
-    for (let i = 0; i < P.length; i += 3) { if (smoky && Math.round(this.mov[(i / 3) * 4]! * 255) === MOVE.smoke) continue; x0 = Math.min(x0, P[i]!); x1 = Math.max(x1, P[i]!); y0 = Math.min(y0, P[i + 1]!); y1 = Math.max(y1, P[i + 1]!); z0 = Math.min(z0, P[i + 2]!); z1 = Math.max(z1, P[i + 2]!); }
+    for (let i = 0; i < P.length; i += 3) { if (smoky && Math.round(this.mov[(i / 3) * 4]! * 255) === MOVE.smoke) continue; x0 = Math.min(x0, P[i]!); x1 = Math.max(x1, P[i]!); y0 = Math.min(y0, P[i + 1]!); y1 = Math.max(y1, P[i + 1]!); z0 = Math.min(z0, P[i + 2]!); z1 = Math.max(z1, P[i + 2]!); } if (x1 < x0) return; /* nur Rauch */
     const vs = Math.max(0.06, Math.max(x1 - x0, y1 - y0, z1 - z0) / 30), gx = Math.ceil((x1 - x0) / vs) + 1, gy = Math.ceil((y1 - y0) / vs) + 1, gz = Math.ceil((z1 - z0) / vs) + 1, G = new Uint8Array(gx * gy * gz);
     for (let i = 0; i < this.idx.length; i += 3) {
       if (this.noAo[this.idx[i]!]) continue; const a = this.idx[i]! * 3, b = this.idx[i + 1]! * 3, c = this.idx[i + 2]! * 3, e = Math.max(Math.hypot(P[b]! - P[a]!, P[b + 1]! - P[a + 1]!, P[b + 2]! - P[a + 2]!), Math.hypot(P[c]! - P[a]!, P[c + 1]! - P[a + 1]!, P[c + 2]! - P[a + 2]!)), m = Math.min(24, Math.ceil(e / vs) + 1);

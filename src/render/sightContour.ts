@@ -3,6 +3,8 @@ import { MOVE_GLSL } from './core/move';
 import { SIGHT_GLSL, WIND_GLSL, type WorldUniforms } from './core/world';
 import type { Shape } from './environment/occluders';
 import { primerGeometry } from './geo/primer';
+import { upright } from './geo/hidden';
+import { leanOf } from './props';
 import { SightCut } from './sightCut';
 import { engraveUniforms } from './style/engraving';
 
@@ -57,6 +59,6 @@ export class SightContour {
   clear() { this.show([]); this.cut.clear(); for (const m of this.masks) m.geometry = this.none; for (const m of this.lines) m.geometry = this.none; }
   /** Lage als Verweis: bewegte Netze rechnen ihre Matrix erst beim Zeichnen neu. Mit Kamera nur, was in ein Fenster reicht */
   show(shapes: readonly Shape[], cam?: THREE.Camera) {
-    this.cut.begin(); for (let i = 0; i < SLOTS; i++) { const s = shapes[i], a = this.masks[i]!, b = this.lines[i]!; let geo: THREE.BufferGeometry | null = null; if (s) { (s as Shape & { mesh?: THREE.Mesh }).mesh?.updateWorldMatrix(true, false); geo = cam ? this.cut.of(s.geo, s.matrix, cam) : s.geo; } a.visible = b.visible = !!geo; if (!s || !geo) { a.matrixWorld = b.matrixWorld = this.home; continue; } a.matrixWorld = b.matrixWorld = s.matrix; a.geometry = b.geometry = geo; const slim = (s.geo.index?.count ?? 1e9) < SLIM * 3; b.material = slim ? this.turn : this.push; b.count = slim ? 4 : 1; }
+    this.cut.begin(); for (let i = 0; i < SLOTS; i++) { const s = shapes[i], a = this.masks[i]!, b = this.lines[i]!; let geo: THREE.BufferGeometry | null = null; if (s) { (s as Shape & { mesh?: THREE.Mesh }).mesh?.updateWorldMatrix(true, false); const own = upright(s.matrix.elements) ? leanOf(s.geo) : s.geo; geo = cam ? this.cut.of(own, s.matrix, cam) : own; } a.visible = b.visible = !!geo; if (!s || !geo) { a.matrixWorld = b.matrixWorld = this.home; continue; } a.matrixWorld = b.matrixWorld = s.matrix; a.geometry = b.geometry = geo; /* gewählt wird nach dem ganzen Modell, sonst wechselte die Strichart */ const slim = (s.geo.index?.count ?? 1e9) < SLIM * 3; b.material = slim ? this.turn : this.push; b.count = slim ? 4 : 1; }
   }
 }

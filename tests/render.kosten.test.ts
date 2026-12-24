@@ -18,6 +18,7 @@ import { generateLevel } from '../src/sim/world/generator';
 
 const MAIN: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'], FRESH: RegionId[] = ['frostcrown', 'lightsands', 'skychain', 'mistsea', 'undercity', 'morningland'];
 interface Cost { calls: number; tris: number; shadowTris: number; mb: number; lights: number }
+/** Teuerstes Hauptgebiet, bevor die neuen Gebiete dazukamen: Sinken die Hauptgebiete, wird die Grenze nicht enger */ const BEFORE: Partial<Cost> = { tris: 67354, shadowTris: 18275 };
 const triangles = (g: THREE.BufferGeometry) => Math.min(g.index?.count ?? g.attributes.position!.count, g.drawRange.count) / 3;
 /** Spielkamera im Hochformat des Telefons */
 const look = (x: number, z: number) => { const d = 31.5, c = new THREE.PerspectiveCamera(35, 0.46, 1, 160), k = Math.cos(0.96) * d * Math.SQRT1_2; c.position.set(x + k, Math.sin(0.96) * d, z + k); c.lookAt(x, 0.7, z); c.updateMatrixWorld(); return c; };
@@ -40,14 +41,14 @@ function measure(regionId: RegionId): Cost {
 }
 
 describe('Kosten der neuen Gebiete', () => {
-  const all = new Map<RegionId, Cost>(), top = (k: keyof Cost) => Math.max(...MAIN.map((r) => all.get(r)![k]));
+  const all = new Map<RegionId, Cost>(), top = (k: keyof Cost) => Math.max(BEFORE[k] ?? 0, ...MAIN.map((r) => all.get(r)![k]));
   beforeAll(() => { for (const r of [...MAIN, ...FRESH]) { all.set(r, measure(r)); propCache.clear(); } }, 600000);
   afterAll(() => all.clear());
   const under = (k: keyof Cost, room: number) => { for (const r of FRESH) expect(all.get(r)![k], `${r}: ${k} ${JSON.stringify(Object.fromEntries([...all].map(([n, c]) => [n, Math.round(c[k])])))}`).toBeLessThanOrEqual(top(k) * room); };
   it('Zeichenaufrufe', () => under('calls', 1));
-  // Ein Raum der Frostkrone (Turm- und Schmiedenruine zwischen Tannen) liegt darüber, die übrigen darunter: Einsparen ließe sich dort nur noch sichtbar
-  it('Dreiecke', () => under('tris', 1.1));
-  it('Dreiecke im Schatten', () => under('shadowTris', 1.4));
+  it('Dreiecke', () => under('tris', 1));
+  // Ein Raum der Frostkrone (Turm- und Schmiedenruine zwischen Tannen) liegt darüber, die übrigen darunter oder gleichauf
+  it('Dreiecke im Schatten', () => under('shadowTris', 1.3));
   it('Speicher der Netze', () => under('mb', 1));
   it('Lichter auf der Karte', () => under('lights', 1));
 });

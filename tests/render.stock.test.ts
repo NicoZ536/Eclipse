@@ -13,7 +13,8 @@ import { Stock } from '../src/render/environment/objects/stock';
 import { Occluders } from '../src/render/environment/occluders';
 import { themeOf } from '../src/render/environment/theme';
 import type { EnvCtx } from '../src/render/environment/types';
-import { propGeometry, propTwin } from '../src/render/props';
+import { EYES, encode, keepFaces, seenFaces, upright } from '../src/render/geo/hidden';
+import { propGeometry, propSeen, propTwin } from '../src/render/props';
 import { SightCut } from '../src/render/sightCut';
 import { generateLevel } from '../src/sim/world/generator';
 
@@ -53,9 +54,23 @@ describe('Stapel der Interaktionsobjekte', () => {
   it('das Schattenmodell hat dieselben Flächen mit weniger Punkten', () => {
     const { ctx } = stage('frostcrown');
     for (const [k, n] of [['i_firebowl', 0], ['i_chest', 2], ['i_shrine', 0]] as const) {
-      const g = propGeometry(k, n, ctx.theme), t = propTwin(g), sum = (q: THREE.BufferGeometry) => { const T = new THREE.Triangle(); let a = 0; for (let i = 0; i < q.index!.count; i += 3) { T.setFromAttributeAndIndices(q.attributes.position as THREE.BufferAttribute, q.index!.getX(i), q.index!.getX(i + 1), q.index!.getX(i + 2)); a += T.getArea(); } return a; };
-      expect(sum(t) / sum(g), k).toBeCloseTo(1, 5); expect(t.attributes.position!.count).toBeLessThan(g.attributes.position!.count); expect(Object.keys(t.attributes)).toEqual(['position']);
+      const g = propGeometry(k, n, ctx.theme), t = propTwin(g, true), sum = (q: THREE.BufferGeometry) => { const T = new THREE.Triangle(); let a = 0; for (let i = 0; i < q.index!.count; i += 3) { T.setFromAttributeAndIndices(q.attributes.position as THREE.BufferAttribute, q.index!.getX(i), q.index!.getX(i + 1), q.index!.getX(i + 2)); a += T.getArea(); } return a; };
+      expect(sum(t) / sum(g), k).toBeCloseTo(1, 5); expect(t.attributes.position!.count).toBeLessThan(g.attributes.position!.count); expect(Object.keys(t.attributes)).toEqual(['position']); expect(sum(propTwin(g)), 'aufrecht höchstens weniger').toBeLessThanOrEqual(sum(t) + 1e-6);
     }
+  });
+});
+
+describe('Verdeckte Flächen', () => {
+  /** zwei Kisten übereinander, dazwischen ein Brett, das von oben niemand sieht */
+  const pile = () => { const parts = [new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.BoxGeometry(1, 1, 1).translate(0, 1.5, 0), new THREE.BoxGeometry(0.4, 0.4, 0.4).translate(0, 1, 0)], pos: number[] = [], ix: number[] = []; for (const p of parts) { const o = pos.length / 3; pos.push(...(p.attributes.position!.array as Float32Array)); ix.push(...Array.from(p.index!.array, (v) => v + o)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(ix); return g; };
+  it('erkennt das Innere und lässt alles stehen, was von irgendwo oben zu sehen ist', () => {
+    const g = pile(), seen = seenFaces(g, EYES, 12, 128); expect(seen.slice(24)).toEqual(new Uint8Array(12)); for (const [box, y] of [[0, 'Seiten'], [12, 'Seiten']] as const) { for (const t of [0, 1, 2, 3, 8, 9, 10, 11]) expect(seen[box + t], `${y} ${box + t}`).toBe(1); } expect([seen[16], seen[17]]).toEqual([1, 1]); expect([seen[6], seen[7]], 'Boden').toEqual([0, 0]);
+    const k = keepFaces(g, encode(seen)); expect(k.index!.count / 3).toBe(seen.reduce((a, b) => a + b, 0)); expect(k.attributes.position!.count).toBeLessThan(g.attributes.position!.count); expect(k.boundingBox!.max.y).toBeCloseTo(2);
+  });
+  it('was sich im Shader bewegt, bleibt ganz und verdeckt nichts', () => { const g = pile(), n = g.attributes.position!.count, mat = new Float32Array(n * 4); for (let i = 0; i < 48; i++) mat[i * 4 + 1] = 0.5; g.setAttribute('aMat', new THREE.BufferAttribute(mat, 4)); const seen = seenFaces(g, EYES, 8, 96); expect(seen.slice(0, 24).every((v) => v === 1)).toBe(true); expect([seen[28], seen[29]], 'das Brett liegt frei').toEqual([1, 1]); });
+  it('die Liste passt zu den Modellen: Die meisten Einträge der Frostkrone greifen, und gekippt zählt sie nicht', () => {
+    const { ctx } = stage('frostcrown'), hits = (['i_secret', 'i_chest', 'i_firebowl', 'i_blood', 'i_stall'] as const).filter((k) => { const g = propGeometry(k, k === 'i_secret' ? 1 : 0, ctx.theme), s = propSeen(g); return s !== g && s.index!.count < g.index!.count; }); expect(hits.length, `nach geänderten Modellen: node src/render/dev/verdeckt.mjs (${hits})`).toBeGreaterThanOrEqual(3);
+    expect(upright(new THREE.Matrix4().makeRotationY(2).elements)).toBe(true); expect(upright(new THREE.Matrix4().makeRotationX(0.4).elements)).toBe(false); expect(upright(new THREE.Matrix4().makeScale(1.4, 0.7, 1.4).elements)).toBe(true);
   });
 });
 
