@@ -13,16 +13,22 @@ export function stagesFixed(want = process.env.VITE_ETAPPEN ?? ''): Plugin {
     name: 'etappen-fest', apply: 'build', enforce: 'pre',
     transform(code, id) {
       if (!/\/src\/data\/stages\.ts$/.test(id)) return null; const released = Number(/const RELEASED: number = (\d+)/.exec(code)?.[1] ?? NaN); if (Number.isNaN(released)) throw new Error('data/stages.ts: RELEASED nicht gefunden');
-      const open = (n: number) => released >= n || want === 'alle' || Number(want) >= n; let found = 0; const out = code.replace(/(_READY): boolean = upTo\((\d)\);/g, (_m, tail: string, n: string) => { found++; return `${tail} = ${open(+n)};`; }); if (found !== 8) throw new Error(`data/stages.ts: ${found} statt 8 Schalter`); return { code: out, map: null };
+      const open = (n: number) => (want ? want === 'alle' || Number(want) >= n : released >= n); let found = 0; const out = code.replace(/(_READY): boolean = upTo\((\d)\);/g, (_m, tail: string, n: string) => { found++; return `${tail} = ${open(+n)};`; }); if (found !== 8) throw new Error(`data/stages.ts: ${found} statt 8 Schalter`); return { code: out, map: null };
     },
   };
 }
 
-/** Die Helfer bauen Karten und Requisiten, sie reden mit niemandem: Die Gespräche der Kapitel bleiben dort weg. Mit jedem Kapitel wüchsen sie sonst mit. */
-export function speechless(): Plugin {
+/**
+ * Die Helfer für Karten und Requisiten würfeln Gegenstände nur aus, sie zeichnen keine. Das Aussehen der Ausrüstung (`data/items/looks`, rund ein Achtel des Kartenhelfers) wird dort durch leere Bausteine ersetzt:
+ * Jeder Aufruf, jedes Feld und jede Aufzählung ergibt wieder nichts. `tests/laden.test.ts` vergleicht die Karten des gebauten Helfers mit denen des vollständigen Spiels.
+ */
+export function workerPlain(): Plugin {
   return {
-    name: 'helfer-ohne-gespraeche', apply: 'build', enforce: 'pre',
-    transform(code, id) { if (!/\/src\/data\/story\/chapters\/index\.ts$/.test(id)) return null; if (!code.includes('export const withChapters')) throw new Error('story/chapters: withChapters nicht gefunden'); return { code: 'export const withChapters = (n) => n;', map: null }; },
+    name: 'helfer-ohne-aussehen', apply: 'build', enforce: 'pre',
+    transform(code, id) {
+      if (!/\/src\/data\/items\/looks\/\w+\.ts$/.test(id)) return null; const names = [...code.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => m[1]); if (/^export (?!const |function |interface |type )/m.test(code)) throw new Error(`${id}: unbekannte Form von export`);
+      return { code: `const none = new Proxy(() => {}, { apply: () => none, get: (_t, k) => (k === Symbol.iterator ? function* () {} : k === Symbol.toPrimitive ? () => 0 : none) });\nexport { ${names.map((n) => `none as ${n}`).join(', ')} };`, map: null };
+    },
   };
 }
 

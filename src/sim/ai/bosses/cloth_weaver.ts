@@ -16,6 +16,7 @@ defineBoss({
   tick(b) {
     const { w, a, m } = b, lit = w.has(a, 'sunstruck'); m.steady0 ??= m.steady ?? 1; m.steady = m.steady0 * (lit ? LIT_POISE : 1);
     if (lit && !m.wasLit && b.now > (m.frayAt ?? 0)) { m.frayAt = b.now + 5; w.emit({ type: 'fx', fx: 'weave_frays', x: a.x, z: a.z, r: 2.4, element: 'fire' }); } m.wasLit = lit;
+    if (!m.told && b.now - m.introAt > 2.5) { m.told = true; for (const p of w.players) w.toast(p.id, 'Lockt Mechthild ins Licht! Dort gerät sie doppelt so schnell ins Taumeln.', 'info'); }
     helpOpen(b, 6);
   },
 });

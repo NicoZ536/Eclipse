@@ -74,6 +74,8 @@ export function grope(w: World, a: Actor): boolean {
   if (dist(a.x, a.z, h.x, h.z) > 0.8) walkTo(w, a, h.x, h.z, 0.62); else a.intent.face = a.facing + Math.sin(w.state.time * 2.4 + a.id) * 0.9; return true;
 }
 
+/** Beim ersten Mal sagt das Spiel, wie man leise ist: noch bevor der Gegner angreift. */
+function warn(w: World) { if (w.mem.noiseTold) return; w.mem.noiseTold = true; for (const p of w.players) w.toast(p.id, 'Jemand hat euch gehört! Auf Erde und Moos oder mit gehobener Deckung seid ihr leise.', 'info'); }
 export function updateNoise(w: World, dt: number) {
   const now = w.state.time; let foes: Actor[] | null = null;
   for (const a of w.state.actors) {
@@ -85,7 +87,7 @@ export function updateNoise(w: World, dt: number) {
     foes ??= w.state.actors.filter((f) => !f.dead && isBlind(w, f));
     for (const f of foes) {
       const reach = f.defId === 'wall_listener' ? r * 1.5 : f.defId === 'cave_bat' ? r * 1.25 : r; if (dist(f.x, f.z, a.x, a.z) > reach + f.radius) continue; (f.mem.ear ??= {})[a.id] = now;
-      if (f.mem.alert) { f.mem.lastX = a.x; f.mem.lastZ = a.z; } else { const old = f.mem.hunch; f.mem.hunch = { x: a.x, z: a.z, t: now, from: old ? old.from ?? old.t : now }; }
+      if (f.mem.alert) { f.mem.lastX = a.x; f.mem.lastZ = a.z; } else { if (a.kind === 'player') warn(w); const old = f.mem.hunch; f.mem.hunch = { x: a.x, z: a.z, t: now, from: old ? old.from ?? old.t : now }; }
     }
   }
   for (const i of w.state.interactables) if (i.kind === 'chime' && i.state > 0 && (i.data.t = (i.data.t as number) - dt) <= 0) {
@@ -95,10 +97,10 @@ export function updateNoise(w: World, dt: number) {
 InteractableHandlers.add('chime', { canUse: (_w, i) => i.state === 0, use(w, i) { ringChime(w, i); } });
 /** Umzug: Glocken höchstens so viele, wie die Zeit hergibt; Filzsohlen nur, wenn das Ereignis sie hergab oder man durch einen Gang kam. */
 export const noiseCarry: Carry = {
-  id: 'noise', run: ['bells', 'heard'], hero: ['softSoles'], things: { chime: () => { /* klingt drüben aus */ } },
-  give: (w, a) => { const r = w.state.run; return r.bells || r.heard || a.mem.softSoles ? { ...(r.bells ? { bells: r.bells } : null), ...(r.heard ? { heard: true } : null), ...(a.mem.softSoles ? { soles: true } : null) } : null; },
+  id: 'noise', run: ['bells', 'heard'], mem: ['noiseTold'], hero: ['softSoles'], things: { chime: () => { /* klingt drüben aus */ } },
+  give: (w, a) => { const r = w.state.run; return r.bells || r.heard || a.mem.softSoles || w.mem.noiseTold ? { ...(w.mem.noiseTold ? { told: true } : null), ...(r.bells ? { bells: r.bells } : null), ...(r.heard ? { heard: true } : null), ...(a.mem.softSoles ? { soles: true } : null) } : null; },
   take(w, a, raw, time) {
-    const r = w.state.run; if (isStill(w)) { const n = Number.isInteger(raw.bells) ? Math.min(raw.bells as number, 3 + Math.floor(time / 3)) : 0; if (n > 0) r.bells = n; if (raw.heard === true) r.heard = true; }
+    const r = w.state.run; if (isStill(w)) { if (raw.told === true) w.mem.noiseTold = true; const n = Number.isInteger(raw.bells) ? Math.min(raw.bells as number, 3 + Math.floor(time / 3)) : 0; if (n > 0) r.bells = n; if (raw.heard === true) r.heard = true; }
     if (raw.soles === true && (w.state.spec.tunnel || w.state.interactables.some((i) => i.data.event === 'under_socks' && (w.mem.events as Record<string, unknown> | undefined)?.[`${i.id}:${a.id}`]))) a.mem.softSoles = 0.5;
   },
 };

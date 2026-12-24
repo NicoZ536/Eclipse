@@ -19,7 +19,7 @@ import { everyone, fx, stalk } from '../events/kit';
 interface Salvage { cart: { x: number; z: number } | null; /** Zeit bis zum nächsten Rudel */ pack: number; hunters: number[]; told: boolean; last: boolean }
 /** Wohin die Lasten kommen: ein Karren oder das, was der Auftragstext nennt */
 const cartOf = (w: World) => textOf(w)?.cart ?? { look: 'cart' as const, to: 'Zum Karren damit' };
-/** Höhe der Ladefläche */ const BED: Partial<Record<PropKind, number>> = { cart: 1.02, sled: 0.44 }; /** Drehung des Karrens */ const TURN = 0.6;
+/** Höhe der Ladefläche */ const BED: Partial<Record<PropKind, number>> = { cart: 1.02, sled: 0.44, sledge: 0.72 }; /** Drehung des Karrens */ const TURN = 0.6;
 /** Die verladene Last liegt sichtbar auf: So sieht man, wie viele noch fehlen. */
 function stow(w: World, i: Interactable, n: number, cart: { x: number; z: number }) { const at = (n - 1) * 0.62; i.x = cart.x + Math.sin(TURN) * at; i.z = cart.z + Math.cos(TURN) * at; i.rot = TURN; i.data.y = BED[cartOf(w).look] ?? 0.5; i.state = 2; i.prompt = ''; }
 const memo = (w: World): Salvage => (w.mem.salvage ??= { cart: null, pack: 5, hunters: [], told: false, last: false });

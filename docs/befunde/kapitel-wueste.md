@@ -1,6 +1,6 @@
 # Kapitel Wüste am Leuchtturm (Etappe 4)
 
-Zweig `claude/eclipse-p-klang`. Form nach `kapitel-frostkrone.md` (Teil 1). Eingemischt sind `claude/eclipse-j-inhalte` (Fassung 42, Erfahrungskurve 3) mit Ls Korrekturen zu Etappe 4 und das Kapitel Frostkrone von `claude/eclipse-h-beute`.
+Zweig `claude/eclipse-p-klang`. Form nach `kapitel-frostkrone.md` (Teil 1). Eingemischt ist `claude/eclipse-j-inhalte` (Fassung 43) mit Ls Korrekturen zu Etappe 4 und Hs Kapitel Frostkrone.
 
 Statt zwei Läufen sind es jetzt 15 bis zu Nesrin, geschätzt gut drei Stunden. 16 Aufträge, neun Arten, eine davon neu.
 
@@ -64,7 +64,7 @@ Gemessen mit dem Laufbot, je Auftrag und Ort ein Startwert, Helden ein Level üb
 | Seelenrufer | 31 von 42 | 5,9 min |
 
 - **Dauer:** 15 Läufe zu 5,5 Botminuten mal 1,5 plus 4 Minuten Zuflucht ergeben rund 3,1 Stunden. Das ist eine Schätzung, kein Mensch hat das Kapitel durchgespielt.
-- **Erfahrung (`QUEST_GRIT` in `src/data/stages.ts`):** Hs Werte entstanden vor Erfahrungskurve 3. Zusammen bremsten beide doppelt, und der Kurventest war rot (die Türen brachten nur noch 0,09 Level). Jetzt: Frostkrone 0,3 statt 0,13, Wüste 0,5, `LATE_XP` auf 1. Der Kurventest ist damit wieder grün. **H sollte das kennen, wenn dort weitergearbeitet wird.**
+- **Erfahrung (`QUEST_GRIT` in `src/data/stages.ts`):** Die Wüste bekommt 0,05 der üblichen Erfahrung je Auftrag, die Frostkrone behält Hs 0,13. Mit 0,13 in der Wüste stand ein Held schon nach Etappe 4 auf Level 30; so ist er frühestens in der sechsten Etappe dort, wie es der Kurventest verlangt. Funde und Rohstoffe bleiben ganz.
 - **Härte:** Zuschlag 1,2 auf das Leben wie in der Frostkrone.
 
 ## Geprüft

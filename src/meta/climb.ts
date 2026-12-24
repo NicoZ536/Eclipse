@@ -18,5 +18,5 @@ export function bookClimb(p: ProfileSave, run: Pick<RunState, 'climb'>, victory:
     if (s.day !== c.day) { s.day = c.day; s.top = 0; s.paid = 0; } s.top = Math.max(s.top ?? 0, c.height); const from = s.paid ?? 0, to = CHAIN.daily.filter((d) => s.top! >= d.at).length;
     for (const d of CHAIN.daily.slice(from, to)) gift = addCost(gift, d.gift); if (to > from) { if (!from) count(p, 'chain_days'); s.paid = to; }
   }
-  return { climb: { height: c.height, best: s.best, record, burdens: [...c.burdens], ...(c.day ? { day: c.day, top: s.day === c.day ? s.top! : c.height } : {}), ...(Object.keys(gift).length ? { gift } : {}) }, gift };
+  return { climb: { height: c.height, ...(c.from ? { from: c.from } : {}), best: s.best, record, burdens: [...c.burdens], ...(c.day ? { day: c.day, top: s.day === c.day ? s.top! : c.height } : {}), ...(Object.keys(gift).length ? { gift } : {}) }, gift };
 }

@@ -2,7 +2,6 @@
  * Tempo des Fortschritts: alle Stellschrauben, die bestimmen, wie lange der Weg von Level 1 bis zum Vollausbau dauert (docs/FORTSCHRITT.md).
  * Nachmessen: `TEMPO=1 npx vitest run tests/meta.tempo.test.ts`. Zwei Stellungen, ein Schalter: `CHAPTERS_LIVE`.
  */
-import { STAGES_READY } from './stages';
 import type { DifficultyId, RegionId } from '../contracts/ids';
 
 /**
@@ -39,7 +38,7 @@ const BEFORE: Pace = {
 export const REGION_FROM: Partial<Record<RegionId, number>> = { valtheris: 4, sanctum: 6, ashlands: 9, citadel: 12 };
 export const DIFFICULTY_FROM: Partial<Record<DifficultyId, number>> = { nightmare: 16, eclipse: 27 };
 const CHAPTERS_PACE: Pace = {
-  chapters: true, /** sobald Etappen folgen, reichen die letzten drei Level über sie alle */ get curve() { return STAGES_READY ? 3 : 2; }, regionFrom: REGION_FROM, difficultyFrom: DIFFICULTY_FROM, building: { gold: [1.8, 2, 2.2], goods: [1, 2, 3] }, sanctuary: { first: 1.8, growth: 1.15 }, forge: { cost: 2, late: 0.2 }, craft: { essence: 0.6, shards: 2.5 }, commission: { smithy: 2, gold: 700, goods: 540, shards: 20, stale: 3 },
+  chapters: true, curve: 2, regionFrom: REGION_FROM, difficultyFrom: DIFFICULTY_FROM, building: { gold: [1.8, 2, 2.2], goods: [1, 2, 3] }, sanctuary: { first: 1.8, growth: 1.15 }, forge: { cost: 2, late: 0.2 }, craft: { essence: 0.6, shards: 2.5 }, commission: { smithy: 2, gold: 700, goods: 540, shards: 20, stale: 3 },
   rarity: { epic: { weight: 22, minLevel: 3 }, legendary: { weight: 3, minLevel: 10 }, mythic: { weight: 0.2, minLevel: 24 } }, pity: { soft: 50, hard: 100, from: 10 }, bossLegend: 2, quest: { pity: { soft: 30, hard: 60 }, bossLegend: true, stretch: { sanctum: 1.6, ashlands: 2, citadel: 0.8 }, foeHp: 1.5, foes: 1.2, items: 0.6 },
   prolog: { gold: 360, essence: 24 }, partyXp: [1, 0.85, 0.68, 0.55], shade: { lifesteal: 0.04, hp: 20, note: ', jeder Treffer heilt ein wenig' }, beamLock: 0.2,
 };
@@ -59,7 +58,6 @@ const ten = (n: number) => Math.round(n / 10) * 10;
 export const CURVES: Record<number, { level(l: number): number; afterglow: number }> = {
   1: { level: (l) => ten(230 * l * (1 + (l / 19) ** 3)), afterglow: 34060 },
   2: { level: (l) => ten(480 * l ** 1.32), afterglow: 50000 },
-  /* bis zum Ende der Kapitel (Level 26) wie 2 */ 3: { level: (l) => { const over = Math.max(0, l - 26); return ten(480 * (l - over) ** 1.32 + 145000 * over + 2500 * over ** 2); }, afterglow: 50000 },
 };
 /** Zuschlag eines Auftrags auf diesem Gebietslevel; ohne Auftrag 1. In Gruppen gelten nur drei Zehntel: Zahl und Leben der Gegner steigen dort schon durch `PARTY` (sim/party), und der Begleiter, der heilt, fehlt. */
 export const questScale = (k: 'foeHp' | 'foes', quest?: { level: number }, players = 1): number => (quest ? 1 + ((current.quest[k] - 1) * (players > 1 ? 0.3 : 1)) * Math.min(1.6, (quest.level - 1) / 10) : 1);

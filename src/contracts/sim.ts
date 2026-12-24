@@ -300,6 +300,7 @@ export interface ClimbState {
   /** steht die Gruppe am Rastplatz? */ rest: boolean;
   /** Die Kette zieht an: Richtung des Zugs und Weltzeit des Rucks; fehlt, solange sie ruht */ pull?: { dir: number; at: number };
   /** besiegte Schmiede in diesem Aufstieg */ smiths: number;
+  /** nur in der Abrechnung: So hoch war die Gruppe schon, als dieser Spieler dazukam. `height` zählt dann ab dort */ from?: number;
 }
 /** Fahrt über das Nebelmeer. `turn` = Zeitpunkt (time) des nächsten Gezeitenwechsels */
 export interface SeaState { flood: boolean; turn: number; /** entzündete Signalfeuer */ lit: IsleId[]; /** gekentert, geborgenes Strandgut */ sunk: number; salvage: number }

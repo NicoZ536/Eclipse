@@ -4,7 +4,8 @@
  *   gast   B bricht mit A auf und verlässt die Mission nach dem ersten Teil; A bringt sie allein zu Ende. Beide stehen am selben Schritt.
  *   vier   Zu viert mit vier verschiedenen Kapitelständen vom Aufbruch bis zur Abrechnung, einem reißt unterwegs die Leitung.
  * Die Helden spielt ein Lotse im Dienst (e2e/dienst.ts) im Zeitraffer; Konten, Stände, Leitung, Anzeige und Abrechnung sind echt.
- * node e2e/kapitel-gemeinsam.mjs [--fertig: vorhandenen Bau benutzen] [--bereit: auch den Dienst nicht neu bauen, für mehrere zugleich] [--nur ash_sled,woods_stag] [--fall spaet,gast,vier] [--teil 1/2] [--shots ordner] [--etappen: auch Frostkrone und Wüste, mit eigenem Bau in dist-e2e-alle]
+ * Kapitel nach dem Ende: `--etappen` (eigener Bau in dist-e2e-alle) oder `VITE_ETAPPEN=1 node e2e/kapitel-gemeinsam.mjs --nur frost_sled,frost_edda`.
+ * node e2e/kapitel-gemeinsam.mjs [--fertig: vorhandenen Bau benutzen] [--bereit: auch den Dienst nicht neu bauen, für mehrere zugleich] [--nur ash_sled,woods_stag] [--fall spaet,gast,vier] [--teil 1/2] [--shots ordner] [--etappen]
  */
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -21,7 +22,7 @@ const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws
 const [{ importText }, { newProfile, newCharacter }, { gainXp, xpForLevel }, { seal }, { CHAPTERS, questText }, { chapterView }, { giftAmount, giftResource, QUEST_KIND }, { Regions }] = await Promise.all(['/src/meta/saving/envelope.ts', '/src/meta/profile.ts', '/src/meta/progress.ts', '/src/meta/saving/envelope.ts', '/src/data/chapters/index.ts', '/src/meta/chapters.ts', '/src/data/chapters/kinds.ts', '/src/sim/registry.ts'].map(load));
 const PACE = (await load('/src/data/pace.ts')).pace();
 if (!args.includes('--bereit')) await buildAll(args.includes('--fertig'), stage); await build({ configFile: false, publicDir: false, logLevel: 'error', build: { lib: { entry: 'e2e/lotse.ts', formats: ['iife'], name: 'Lotse', fileName: () => `lotse${process.pid}.js` }, outDir: `dist-e2e/lotse${process.pid}`, emptyOutDir: true } }); const pilotCode = readFileSync(`dist-e2e/lotse${process.pid}/lotse${process.pid}.js`, 'utf8');
-const base = '/', g = await game(base, { E2E_KAPITEL: '1' }, stage); await g.start(); const { act } = g, browser = await launch(), d = devices(browser, g, base, shots), ORDER = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...(stage ? ['frostcrown', 'lightsands'] : [])], findings = [];
+const base = '/', g = await game(base, { E2E_KAPITEL: '1' }, stage); await g.start(); const { act } = g, browser = await launch(), d = devices(browser, g, base, shots), ORDER = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', /* nur mit Etappen */ 'frostcrown', 'lightsands'].filter((r) => CHAPTERS[r]), findings = [];
 
 // ------------------------------------------------------------ Stände
 const regionOf = (id) => ORDER.find((r) => { const c = CHAPTERS[r]; return c.stages.some((t) => t.story.id === id) || c.boss.id === id || c.pool.some((t) => t.id === id) || c.wish?.quest.id === id; });

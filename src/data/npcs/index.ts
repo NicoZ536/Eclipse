@@ -3,6 +3,7 @@ import { LIGHT_READY } from '../stages';
 import { withChapters } from '../story/chapters';
 import type { NpcDef } from '../story/types';
 import { SEA_READY } from '../stages';
+import { enterFolk } from './book';
 import { brannoc } from './brannoc';
 import { corvin } from './corvin';
 import { withDoors } from './doors';
@@ -20,7 +21,7 @@ import { veyra } from './veyra';
 import { lostSoul, merchant } from './wayside';
 import { ysolde } from './ysolde';
 /** Bewohner der Heimatbasis */
-export const HUB_NPCS: NpcDef[] = [veyra, brannoc, ysolde, maera, corvin, talla].map(withFrost).map(withDoors).map(withChapters).map(withHunts).map(withLight).map(withChain).map(withSea).map(withMorning).map(withUnder);
+export const HUB_NPCS: NpcDef[] = [veyra, brannoc, ysolde, maera, corvin, talla].map(withFrost).map(withDoors).map(withChapters).map(withHunts).map(withLight).map(withChain).map(withSea).map(withUnder).map(withMorning); // in der Reihenfolge der Etappen: Das Ältere wird zuerst erzählt
 export const NPCS: NpcDef[] = [...HUB_NPCS, ...GUESTS.map(withChapters).map(withHunts).map(withLight).map(withSea), ...(LIGHT_READY ? [TARIK] : []), ...(SEA_READY ? ISLANDERS : []), ...SHEPHERD, merchant, lostSoul];
-const byId = new Map(NPCS.map((n) => [n.id, n]));
-export const npcById = (id: string): NpcDef | undefined => byId.get(id);
+enterFolk(NPCS);
+export { npcById } from './book';

@@ -16,11 +16,12 @@ import { ENEMIES, EXPEDITION_REGIONS } from './laden.lists';
 import { Late } from '../src/core/late';
 import { STORY_REGIONS, type RegionId } from '../src/contracts/ids';
 import type { GameSession } from '../src/contracts/app';
+import type { LevelMap, MapSpec } from '../src/contracts/sim';
 import { beyondTunnel, castOf } from '../src/render/stage';
 import { filesOf, loadsOf } from '../src/app/update';
 import { MODELS } from '../src/render/figures/models';
 import { PACKS, hasFigure, packOf, type FigurePack } from '../src/render/figures/packs';
-import { layers, soundSum, soundSums, stagesFixed, speechless } from '../tools/bau';
+import { layers, soundSum, soundSums, stagesFixed, workerPlain } from '../tools/bau';
 
 const KB = 1000, br = (b: Buffer) => brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_SIZE_HINT]: b.length } }).length;
 
@@ -66,19 +67,27 @@ describe('Zwischenspeicher', () => {
 describe('Grenzen', { timeout: 180_000 }, () => {
   interface Chunk { code: string; imports: string[]; dynamic: string[]; mods: string[] }
   const bundle = async (stages: string, touch?: (id: string, code: string) => string | null) => {
-    const out = new Map<string, Chunk>(), work = new Map<string, number>(); let html = '', css = 0;
+    const out = new Map<string, Chunk>(), work = new Map<string, number>(); let charts = '', html = '', css = 0;
     const edit = touch ? [{ name: 'aenderung', enforce: 'pre' as const, transform: (code: string, id: string) => { const c = touch(id, code); return c === null ? null : { code: c, map: null }; } }] : [];
-    const made = await build({ configFile: false, base: './', logLevel: 'silent', publicDir: false, build: { target: 'es2022', write: false, rolldownOptions: { output: { codeSplitting: { groups: layers } } } }, worker: { format: 'es', plugins: () => [stagesFixed(stages), speechless()] }, plugins: [stagesFixed(stages), soundSums(), ...edit] });
+    const made = await build({ configFile: false, base: './', logLevel: 'silent', publicDir: false, build: { target: 'es2022', write: false, rolldownOptions: { output: { codeSplitting: { groups: layers } } } }, worker: { format: 'es', plugins: () => [stagesFixed(stages), workerPlain()] }, plugins: [stagesFixed(stages), soundSums(), ...edit] });
     for (const c of (Array.isArray(made) ? made[0]! : (made as { output: unknown[] })).output as ({ type: string; fileName: string; code: string; source: string; imports: string[]; dynamicImports: string[]; modules: object })[]) {
-      const f = c.fileName; if (c.type === 'chunk') out.set(f, { code: c.code, imports: c.imports, dynamic: c.dynamicImports, mods: Object.keys(c.modules) }); else if (f.endsWith('.css')) css += br(Buffer.from(c.source)); else if (/worker/.test(f)) work.set(f.replace(/^assets\/|-[\w-]{8}\.js$/g, ''), br(Buffer.from(c.source))); else if (f === 'index.html') html = String(c.source);
+      const f = c.fileName; if (c.type === 'chunk') out.set(f, { code: c.code, imports: c.imports, dynamic: c.dynamicImports, mods: Object.keys(c.modules) }); else if (f.endsWith('.css')) css += br(Buffer.from(c.source)); else if (/worker/.test(f)) work.set(f.replace(/^assets\/|-[\w-]{8}\.js$/g, ''), br(Buffer.from(c.source))), charts = /charts/.test(f) ? String(c.source) : charts; else if (f === 'index.html') html = String(c.source);
     }
-    const start = loadsOf(html).filter((f) => f.endsWith('.js')).map((f) => f.replace('./', '')); return { out, work, css, html, start, size: (f: string) => br(Buffer.from(out.get(f)!.code)), named: (n: string) => [...out.keys()].find((f) => f.startsWith(`assets/${n}-`))! };
+    const start = loadsOf(html).filter((f) => f.endsWith('.js')).map((f) => f.replace('./', '')); return { out, work, charts, css, html, start, size: (f: string) => br(Buffer.from(out.get(f)!.code)), named: (n: string) => [...out.keys()].find((f) => f.startsWith(`assets/${n}-`))! };
   };
   type Bundle = Awaited<ReturnType<typeof bundle>>; let off: Bundle, on: Bundle;
   beforeAll(async () => { off = await bundle(''); on = await bundle('alle'); }, 180_000);
   const first = (b: Bundle) => b.start.reduce((n, f) => n + b.size(f), 0);
   it('der Titel lädt nie mehr als Fassung 41 (1523 kB), gleich wie viele Etappen es gibt', () => { expect(first(off) / KB).toBeLessThan(1500); expect(first(on) / KB).toBeLessThan(1500); expect((first(on) - first(off)) / KB, 'eingeschaltete Etappen').toBeLessThan(40); expect(on.css / KB).toBeLessThan(75); });
   it('Helfer: Karten und Requisiten', () => { for (const b of [off, on]) { expect(b.work.get('charts.worker')! / KB).toBeLessThan(400); expect(b.work.get('props.worker')! / KB).toBeLessThan(700); } });
+  it('der gebaute Kartenhelfer baut ohne das Aussehen der Ausrüstung dieselben Karten wie das vollständige Spiel', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'helfer-')), file = join(dir, 'karten.mjs'); let got: { map: LevelMap } | null = null; const port = { onmessage: null as ((e: { data: MapSpec }) => void) | null, postMessage: (m: { map: LevelMap }) => { got = m; } };
+    const text = (m: LevelMap) => JSON.stringify([m.rooms, m.interactables, m.props, m.gates]), buildings = { smithy: 1, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 }; writeFileSync(file, on.charts); vi.stubGlobal('self', port);
+    try {
+      await import(/* @vite-ignore */ file); await import('../src/sim/content'); const { generateLevel } = await import('../src/sim/world/generator');
+      for (const regionId of ['hub', ...EXPEDITION_REGIONS] as RegionId[]) for (const seed of [3, 8, 27]) { const s: MapSpec = { regionId, seed, difficulty: 'wanderer', buildings }; got = null; port.onmessage!({ data: structuredClone(s) }); expect(text(got!.map) === text(generateLevel(s)), `${regionId} ${seed}`).toBe(true); }
+    } finally { vi.unstubAllGlobals(); rmSync(dir, { recursive: true, force: true }); }
+  }, 120_000);
   it('der Start enthält weder Gegner noch Effekte, Kulissen oder Requisiten', () => { const mods = on.start.flatMap((f) => on.out.get(f)!.mods); expect(mods.length).toBeGreaterThan(300); expect(mods.filter((m) => /figures\/models\/(pack_|boss|captains|soldiers|wardens|guests_[a-d]|life_|enemies_[c-e]|midboss)|render\/fx\/|render\/film\/sets\/|props\/(ruins|camp|frost|sea|morning|desert)/.test(m))).toEqual([]); });
   it('je Etappe höchstens 80 kB Figuren, Welt höchstens 380 kB', () => { for (const p of Object.keys(PACKS)) expect(on.size(on.named(`pack_${p}`)) / KB, p).toBeLessThan(85); expect(on.size(on.named('worldParts')) / KB).toBeLessThan(380); });
   it('nach einem Update an Regeln oder Texten bleiben Bibliothek, Figurenbau und alle Figurenpakete gültig', async () => {

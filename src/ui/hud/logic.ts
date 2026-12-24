@@ -21,7 +21,12 @@ export function fromView(x: number, y: number, yaw: number): { x: number; z: num
 }
 
 /** Schlusstafel am Ende eines Laufs */
-export const finaleLines = (victory: boolean, last: boolean, boss: string, hunted = false) => (victory && hunted ? { title: 'Die Jagd ist geschafft!', text: 'Ihr habt das Kettenglied. Jetzt geht es nach Hause.' } : victory ? { title: last ? 'Die Sonne ist frei!' : 'Geschafft!', text: `${boss ? `${asSubject(boss)} ist besiegt. ` : ''}Jetzt geht es nach Hause.` } : { title: 'Nicht geschafft', text: 'Das Feuer holt euch zurück in die Letzte Glut.' });
+/** `boss`: Name des Bosses, wenn er in diesem Lauf gefallen ist, sonst leer; `quest`: ein Auftrag, der nicht der Bosskampf ist */
+export function finaleLines(victory: boolean, last: boolean, boss: string, hunted = false, quest = false): { title: string; text: string } {
+  const home = 'Jetzt geht es nach Hause.'; if (!victory) return { title: 'Nicht geschafft', text: 'Das Feuer holt euch zurück in die Letzte Glut.' };
+  if (hunted) return { title: 'Die Jagd ist geschafft!', text: `Ihr habt das Kettenglied. ${home}` }; if (quest) return { title: 'Auftrag erfüllt!', text: home };
+  return { title: last && boss ? 'Die Sonne ist frei!' : 'Geschafft!', text: `${boss ? `${asSubject(boss)} ist besiegt. ` : ''}${home}` };
+}
 /** Weist die Zielmarke gerade den Weg? In der Zuflucht steht sie auch im Bild über dem Ziel, bis man davorsteht; unterwegs nur als Pfeil am Rand. Im Kampf schweigt sie. */
 export const goalMark = (run: Pick<RunState, 'phase' | 'goal'>, eye: { x: number; z: number }, calm: boolean): 'spot' | 'edge' | null => {
   const g = run.goal, hub = run.phase === 'hub'; if (!g || !calm || (!hub && run.phase !== 'active') || Math.hypot(g.x - eye.x, g.z - eye.z) <= (hub ? 3 : 9)) return null; return hub ? 'spot' : 'edge';

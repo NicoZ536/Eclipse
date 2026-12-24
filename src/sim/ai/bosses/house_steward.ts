@@ -38,6 +38,7 @@ defineBoss({
     if (lit === 1 && now >= (m.kneelAt ?? 0) && !m.mustClose) {
       m.kneelAt = now + KNEEL + (b.phase > 2 ? AGAIN : 1); m.mustClose = b.phase < 3; clearOrder(w); w.emit({ type: 'fx', fx: 'steward_kneels', x: a.x, z: a.z, r: 9, element: 'fire' }); expose(w, a, KNEEL, b.phase > 2 ? 'So hell … Ich sehe den Schlitten vor mir.' : 'Es ist überall hell … Ich will das nicht sehen!'); m.next = now + KNEEL + 0.6; return true;
     }
+    if (!m.told && now - m.introAt > 2.5) { m.told = true; for (const p of w.players) w.toast(p.id, 'Reißt die Tücher herunter und öffnet die Läden: Je heller es ist, desto schwächer wird Albrecht!', 'info'); }
     if (m.exposed > now) return; helpOpen(b, 5);
     if (!m.mustClose || a.action || a.intent.cast) return; if (lit < 0.5) { m.mustClose = false; return; } force(b, 'al_curfew', a); return true;
   },
