@@ -35,11 +35,13 @@ Arbeitsblatt: `../MORGENLAND.md`. Effekte: `../MORGENLAND-EFFEKTE.md`.
 - **Paketgröße:** alle Skripte zusammen gepackt 3.826 statt 3.580 KB (+246 KB).
 - **Spielstände:** Die vorhandenen Lade- und Reparaturtests sind mit Schalter aus und an grün; neue Felder sind freiwillig.
 
-Die Browserläufe und Messungen stammen vom Stand vor dem Einmischen von Fassung 40; danach liefen Typprüfung und Tests.
+Die Läufe der Tabelle stammen vom Stand vor dem Einmischen von Fassung 40. Auf dem gemischten Stand lief noch einmal ein ganzer Lauf hochkant durch das Land im Morgen: keine Fehler, Spitze 77 Aufrufe und 129.000 Dreiecke.
 
 ## Nebenbei behoben
 - Begleiter sagten auch nach der Frostkrone „Wir haben den Splitter“. Nebengebiete haben jetzt eigene Sätze.
 - Die Zuflucht zählte den Boss der Frostkrone als Kapitel mit (Folge der Zusammenführung).
+
+- Der Stofftest (`tests/figures.clothbody.test.ts`) schwankte: Bewohner begannen manchmal mitten in der gemessenen Ruhe zu arbeiten. Der Zufall steht jetzt über die ganze Messung still, die Grenzwerte sind gleich.
 
 ## Offen
 - **Eigene Klänge** fehlen, vorhandene Dateien springen ein. Liste: `../INHALTE.md`, Abschnitt 6, E8.
@@ -49,7 +51,7 @@ Die Browserläufe und Messungen stammen vom Stand vor dem Einmischen von Fassung
   (helle Plätze, Gezählte und Morgenaufgabe ziehen mit um).
 - **Umzug bei Kälte, vereisten Türen und Jagden** (E1 bis E3): Die Ereignisse der Frostkrone sagen jetzt, was sie behalten. Brennende Schalen, begonnene Türen und Jagden sind für den Umzug nicht geprüft.
 - **E4 (Wüste)** auf `claude/eclipse-j-inhalte` ist nicht eingemischt: Rund 100 gemeinsame Tabellen bekommen auf beiden Seiten neue Zeilen. Das betrifft alle parallelen Etappen und sollte in einem Zug geschehen.
-- **`tests/app.real.test.ts`**, „scheitert das Aufstellen beim Server …“, ist auf diesem Rechner rot, genauso auf der Basis `claude/kind-ptolemy-tos089` allein.
+- **`tests/app.real.test.ts`**, „scheitert das Aufstellen beim Server …“, ist auf diesem Rechner rot, genauso auf der Basis `claude/kind-ptolemy-tos089` allein; in der CI ist er grün.
 - Wendel hat wie die acht Geretteten kein eigenes Bildnis.
 
 ## Einschalten
