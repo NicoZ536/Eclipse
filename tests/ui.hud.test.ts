@@ -93,19 +93,19 @@ describe('HUD: Platzordnung', () => {
     const phone = () => { const s = new Space(); s.w = 393; s.h = 760; s.rects.push({ x0: 0, y0: 0, x1: 210, y1: 44 }, { x0: 300, y0: 0, x1: 393, y1: 145 }, { x0: 120, y0: 148, x1: 393, y1: 178 }); s.discs.push({ x: 72, y: 670, r: 56 }, { x: 320, y: 665, r: 46 }, { x: 218, y: 680, r: 30 }, { x: 228, y: 620, r: 30 }, { x: 174, y: 585, r: 30 }); return s; };
     /** Läuft `sec` Sekunden und zählt Ortswechsel gegenüber der Figur und den größten Ruck je Bild */
     const walk = (fps: number, sec: number, path: (t: number) => { x: number; y: number }, s = phone()) => {
-      const p = newPerch(), o = { x: 0, y: 0 }; let moves = 0, jerk = 0, tx = NaN, ty = NaN, ox = NaN, oy = NaN, bx = 0, by = 0, shown = 0;
+      const p = newPerch(), o = { x: 0, y: 0 }; let moves = 0, jerk = 0, tx = NaN, ty = NaN, ox = NaN, oy = NaN, bx = 0, by = 0, shown = 0, blinks = 0, was = 1;
       for (let i = 0; i < sec * fps; i++) {
-        const q = path(i / fps), b = { x: q.x, y: q.y, w: 36, h: 58 }; s.begin(); s.claim(196, 420, 38, 62); s.claim(b.x, b.y, b.w, b.h); if (perch(s, o, p, b, 170, 44, 1 / fps, [])) shown++;
+        const q = path(i / fps), b = { x: q.x, y: q.y, w: 36, h: 58 }; s.begin(); s.claim(196, 420, 38, 62); s.claim(b.x, b.y, b.w, b.h); if (perch(s, o, p, b, 170, 44, 1 / fps, [])) shown++; if (i > fps && p.seen < 0.5 && was >= 0.5) blinks++; was = p.seen;
         if (i) { jerk = Math.max(jerk, Math.hypot(o.x - ox, o.y - oy) - Math.hypot(b.x - bx, b.y - by)); if (Math.hypot(p.tx - tx, p.ty - ty) > 6) moves++; } tx = p.tx; ty = p.ty; ox = o.x; oy = o.y; bx = b.x; by = b.y;
       }
-      return { moves, jerk: jerk * fps, shown: shown / (sec * fps) };
+      return { moves, jerk: jerk * fps, shown: shown / (sec * fps), blinks };
     };
     it('bleibt ruhig, wenn der Begleiter um den Helden läuft', () => {
-      for (const fps of [30, 60, 120]) for (const speed of [1.5, 3, 5]) { const r = walk(fps, 6, (t) => ({ x: 196 + Math.sin(t * speed) * 85, y: 430 + Math.cos(t * speed) * 70 })); expect(r.moves, `${fps} Bilder, Tempo ${speed}`).toBeLessThanOrEqual(2); expect(r.jerk).toBeLessThan(1400); expect(r.shown).toBe(1); }
+      for (const fps of [30, 60, 120]) for (const speed of [1.5, 3, 5]) { const r = walk(fps, 6, (t) => ({ x: 196 + Math.sin(t * speed) * 85, y: 430 + Math.cos(t * speed) * 70 })); expect(r.moves, `${fps} Bilder, Tempo ${speed}`).toBeLessThanOrEqual(2); expect(r.jerk).toBeLessThan(1400); expect(r.shown).toBe(1); expect(r.blinks).toBe(0); }
     });
     it('wechselt auch quer unter den oberen Leisten nicht ständig die Seite', () => {
       const wide = () => { const s = new Space(); s.w = 852; s.h = 393; for (const [x0, y0, x1, y1] of [[7, 4, 176, 51], [763, 4, 847, 88], [559, 0, 763, 48], [248, 4, 512, 32]] as const) s.rects.push({ x0, y0, x1, y1 }); s.discs.push({ x: 92, y: 300, r: 58 }, { x: 760, y: 310, r: 48 }, { x: 670, y: 330, r: 30 }); return s; };
-      for (const fps of [30, 120]) for (const speed of [1, 2, 4]) { const r = walk(fps, 6, (t) => ({ x: 426 + Math.sin(t * speed) * 110, y: 250 + Math.cos(t * speed) * 92 }), wide()); expect(r.moves, `${fps} Bilder, Tempo ${speed}`).toBeLessThanOrEqual(3); expect(r.shown).toBe(1); }
+      for (const fps of [30, 120]) for (const speed of [1, 2, 4]) { const r = walk(fps, 6, (t) => ({ x: 426 + Math.sin(t * speed) * 110, y: 250 + Math.cos(t * speed) * 92 }), wide()); expect(r.moves, `${fps} Bilder, Tempo ${speed}`).toBeLessThanOrEqual(3); expect(r.shown).toBe(1); expect(r.blinks, `${fps} Bilder, Tempo ${speed}: Blinken`).toBeLessThanOrEqual(1); }
     });
     it('geht mit der Figur mit und zittert nicht bei kleinen Schritten', () => {
       const r = walk(60, 6, (t) => ({ x: 196 + Math.sin(t * 9) * 22, y: 360 + Math.cos(t * 7) * 16 })); expect(r.moves).toBe(0); expect(r.jerk).toBeLessThan(2);
@@ -114,6 +114,11 @@ describe('HUD: Platzordnung', () => {
       const s = phone(), p = newPerch(), o = { x: 0, y: 0 }, b = { x: 250, y: 330, w: 36, h: 58 }; for (let i = 0; i < 120; i++) { s.begin(); perch(s, o, p, b, 170, 44, 1 / 60, []); } expect(o).toEqual({ x: 250, y: 265 });
       b.y = 250; for (let i = 0; i < 20; i++) { s.begin(); perch(s, o, p, b, 170, 44, 1 / 60, []); } expect(o.x).toBe(250); expect(o.y).toBeGreaterThan(205); expect(o.y).toBeLessThan(226); /* rutscht unter die Zeile, nicht zur Seite */ for (let i = 0; i < 100; i++) { s.begin(); perch(s, o, p, b, 170, 44, 1 / 60, []); } expect(s.clash(o.x, o.y, 170, 44, [])).toBe(0);
       b.x = 900; for (let i = 0; i < 120; i++) { s.begin(); perch(s, o, p, b, 170, 44, 1 / 60, []); } expect(o.x + 85).toBeLessThanOrEqual(387); expect(s.clash(o.x, o.y, 170, 44, [])).toBe(0);
+    });
+    it('verdeckt Leisten nie länger als einen Augenblick und blinkt nicht, wenn sie nur kurz streift', () => {
+      const s = phone(), p = newPerch(), o = { x: 0, y: 0 }, b = { x: 100, y: 330, w: 36, h: 58 }, step = (n: number) => { let over = 0, low = 1; for (let i = 0; i < n; i++) { s.begin(); perch(s, o, p, b, 170, 44, 1 / 60, []); if (p.seen > 0.05 && s.clash(o.x, o.y, 170, 44, []) === 2) over++; low = Math.min(low, p.seen); } return { over, low }; };
+      step(60); expect(p.seen).toBe(1); b.y = 60; expect(step(120).over / 60).toBeLessThan(0.4); // der Begleiter läuft oben aus dem Bild
+      b.y = 330; step(120); expect(p.seen).toBe(1); b.y = 60; const brief = step(6); b.y = 330; expect(Math.min(brief.low, step(30).low)).toBe(1);
     });
     it('verschwindet weich, wenn nirgends Platz ist, und liegt nie auf einer anderen Blase', () => {
       const s = phone(), p = newPerch(), o = { x: 0, y: 0 }, b = { x: 196, y: 360, w: 36, h: 58 }, other = { x0: 196, y0: 295, x1: 170, y1: 44 }; s.begin(); expect(perch(s, o, p, b, 170, 44, 1 / 60, [])).toBe(true); s.begin(); s.claim(other.x0, other.y0, other.x1, other.y1);
