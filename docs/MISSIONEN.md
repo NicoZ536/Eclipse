@@ -59,6 +59,12 @@ Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additi
 - Im Auftrag: `sites: ['q_<auftrag>']`, `beats: ['sleepers', 'winch', 'duel']`, dazu `rooms` für eigene Raumbausteine.
 - Die Abläufe selbst liegen in `src/data/quests/beats/`, angemeldet in `src/sim/world/quests/beats.ts`. Fehlt einer noch, gilt `guard`.
 
+- **Bergung:** Der Wagen folgt von selbst dem Hauptweg `start` → `marks` → `end`; einzutragen ist nichts. Je Last hält er dort, wo der Weg ihr am nächsten kommt, etwa 8 m entfernt. Hauptwege und Räume lassen 2,4 m freie Breite, der `end`-Raum hat eine freie Mitte: Dort wird der Wagen verteidigt. Im Auftrag: `cart: { look, to, pull }`, ohne Angabe ein Karren mit Maultier; `pull` nennt eine Figur aus `figures/models` ohne `npc_`. `goal` gilt für alle Lasten, `then` für die Verteidigung.
+- **Geleit:** `talk` = ein Satz je Wegstück, den der Schützling im Gehen sagt (drei Ziele und das Stück zum Ausgang). **Befreiung:** Die Befreiten werfen mit Steinen; im `end`-Raum warten zwei Wellen, dafür gilt `then` bis dorthin.
+- **Ende:** `end` ist am besten ein eigener Raum hinter dem letzten Ziel, 25 bis 45 m weiter: Dazwischen liegt der letzte Überfall. Gleich dem letzten Ziel geht auch.
+- **Schauplatzwahl:** Sobald es `q_<auftrag>` gibt, spielt der Auftrag dort, auch wenn `sites` noch die alten Kennungen nennt.
+- Ansehen: `node e2e/wagen.mjs <ordner> --quest <auftrag> --site q_<auftrag>`. Probe-Abschnitt: `tests/quests.probe.ts`.
+
 ## Zuständigkeiten
 | Paket | Zweig | Dateien |
 |---|---|---|
