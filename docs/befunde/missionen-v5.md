@@ -54,6 +54,7 @@ Weg = Fußweg auf der fertigen Karte. Mensch = Spielzeit eines durchschnittliche
 - **Nichts steckt ineinander:** alle 24 Karten mit zwei Startwerten am gezeichneten Modell gemessen, 0 Treffer.
 - **Im Browser gesehen:** alle 24 Karten von oben und beim Spielen quer (852×393), dazu Stichproben hoch (393×852) und klein (640×360).
 - **Leistung** (Stufe „low“): 14 bis 27 Zeichenaufrufe, 27 bis 75 Tsd. Dreiecke je Bild.
+- **Volle Suite, lokal:** 7423 Prüfungen grün, 8 übersprungen (nur auf Anforderung).
 - **Bot:** alle 24 Aufträge bis zum Portal gespielt, jeder Höhepunkt ist gekommen.
 
 ## Offen
