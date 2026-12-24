@@ -7,11 +7,10 @@ import { fightIn, healOrb, roomById } from '../../../sim/world/api';
 import { fightsOf, inRoom } from '../../../sim/world/encounters';
 import { endRoom, markRooms, questOf, tell } from '../../../sim/world/quests';
 import { beatAt } from '../../../sim/world/quests/beats';
-import { Moments, type Moment } from '../../../sim/world/quests/moments';
+import { addScene as add } from '../../../sim/world/quests/moments';
 import { banish, fx, stalk } from '../../events/kit';
 
 type At = { x: number; z: number };
-const add = (id: string, m: Moment) => Moments.add(id, m);
 const last = (w: World) => markRooms(w).at(-1)!;
 const foes = (w: World, at: At, r: number): Actor[] => w.query(at.x, at.z, r, (a) => a.team === 'foes' && !a.dead);
 /** Läuft im Raum die letzte Welle und steht sie schon? */

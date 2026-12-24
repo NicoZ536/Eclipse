@@ -10,7 +10,7 @@ export const sanctum: ChapterDef = {
       level: 12, name: 'Die Schleusen',
       story: {
         id: 'sanctum_sluices', kind: 'traces', by: 'brannoc', name: 'Die alten Schleusen', what: 'Schleusen', sites: ['q_sanctum_sluices'], beats: ['winch', 'flood', 'bridge'],
-        acts: [{ look: 'gearwork', line: 'Dreht die Kurbel der ersten Schleuse', prompt: 'Kurbel drehen' }, { line: 'Besiegt die Ertrunkenen und achtet auf das Wasser', done: 'Die Kammer ist leer gelaufen. Öffnet die Schleuse!' }, { line: 'Brecht den Weg zum großen Tor frei' }],
+        acts: [{ look: 'gearwork', line: 'Dreht die Kurbel der ersten Schleuse', prompt: 'Kurbel drehen' }, { line: 'Besiegt die Ertrunkenen und achtet auf das Wasser', done: 'Die Kammer ist leer gelaufen. Öffnet die Schleuse!' }, { mode: 'wall', line: 'Haltet durch, bis das große Tor nachgibt', prompt: 'Riegel lösen' }],
         why: 'Die Treppe ins Heiligtum steht unter Wasser. Drei Schleusen oben am Hang lassen es ablaufen. Sie sind seit hundert Jahren zu.',
         mark: { look: 'chain_pillar', prompt: 'Schleuse öffnen', hold: 1.6, lit: true },
         goal: 'Öffnet die Schleusen', found: ['Die erste Schleuse ist offen. Das Wasser sinkt ein wenig.', 'Die zweite ist offen. Weiter oben wartet das große Tor.', 'Das große Tor ist offen. Jetzt wehren sich die Ertrunkenen!'],
@@ -33,7 +33,7 @@ export const sanctum: ChapterDef = {
       level: 14, name: 'Die Tempelwache',
       story: {
         id: 'sanctum_priest', kind: 'hunt', by: 'maera', name: 'Der Oberpriester', what: 'Kämpfe', sites: ['q_sanctum_priest'], beats: ['lure', 'levers', 'duel'], foe: 'high_priest',
-        acts: [{ look: 'brazier', line: 'Lockt ihn an die Feuerschalen' }, { line: 'Öffnet das Gitter der Tempelwache' }, null],
+        acts: [{ look: 'brazier', line: 'Lockt ihn an die Feuerschalen' }, { mode: 'gate', line: 'Öffnet das Gitter der Tempelwache' }, null],
         why: 'Unten an der Treppe steht der tote Oberpriester mit seiner Tempelwache. Er schämt sich, weil er das Orakel ausgelacht hat, und lässt niemanden zu ihr.',
         goal: 'Findet den Oberpriester', found: ['Er zieht sich tiefer in den Säulensaal zurück! Folgt ihm.', 'Er ist schwer verletzt und flieht zu seinem Thron!'],
         won: 'Der Oberpriester ist besiegt. Die Tempelwache lässt euch durch.',
@@ -102,7 +102,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_painters', kind: 'free', by: 'ysolde', name: 'Ysoldes Zeichner', what: 'Zeichner', sites: ['q_sanctum_painters'], beats: ['clues', 'duel', 'levers'],
-      acts: [{ look: 'easel', line: 'Findet das Bild, an dem die Farbe noch nass ist' }, { foe: 'cursed_knight', name: 'Der gemalte Ritter', line: 'Besiegt den gemalten Ritter', call: 'Ein gemalter Ritter steigt aus seinem Bild!' }, { line: 'Legt die Schalter im Saal der Letzten Sonne um' }],
+      acts: [{ look: 'easel', line: 'Findet das Bild, an dem die Farbe noch nass ist' }, { foe: 'cursed_knight', name: 'Der gemalte Ritter', mode: 'guard', line: 'Besiegt den gemalten Ritter', call: 'Ein gemalter Ritter steigt aus seinem Bild!' }, { mode: 'gate', line: 'Legt die Schalter im Saal der Letzten Sonne um' }],
       why: 'Drei Zeichner wollten für Ysoldes Buch die Bilder in der alten Galerie abmalen. Keiner ist zurück, und Ysolde macht sich große Vorwürfe.',
       mark: CAGE,
       goal: 'Befreit die Zeichner', found: ['Der erste Zeichner ist frei. Sein Papier ist leider nass.', 'Zwei sind frei. Dem Ritter wollten sie nur kurz die Nase zeichnen.', 'Alle drei sind frei. Bringt sie zum Ausgang der Galerie!'],
@@ -118,7 +118,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_crystals', kind: 'seals', by: 'brannoc', name: 'Eiskalte Kristalle', what: 'Kristalle', sites: ['q_sanctum_crystals'], beats: ['falling', 'lure', 'duel'],
-      acts: [{ line: 'Weicht den Zapfen aus', call: 'Von oben fallen Zapfen! Achtet auf die Flächen am Boden.' }, { look: 'crystal_blue', line: 'Lockt die Gegner an die kleinen Kristalle' }, { foe: 'cursed_knight', name: 'Der Gefrorene', line: 'Besiegt den Gefrorenen' }],
+      acts: [{ line: 'Weicht den Zapfen aus', call: 'Von oben fallen Zapfen! Achtet auf die Flächen am Boden.' }, { look: 'crystal_blue', line: 'Lockt die Gegner an die kleinen Kristalle' }, { foe: 'cursed_knight', name: 'Der Gefrorene', mode: 'charge', line: 'Besiegt den Gefrorenen' }],
       why: 'In der Blauen Kluft machen drei Kristalle das Wasser eiskalt. Davon wird Metall spröde, sagt Brannoc, und dann brechen eure Waffen. Zerschlagt sie!',
       mark: { look: 'crystal_blue', prompt: '' },
       goal: 'Zerschlagt die Kristalle', found: ['Ein Kristall ist zersprungen. Zwei fehlen noch.', 'Zwei sind zersprungen. Der größte steht im Herz der Kluft.', 'Der letzte Kristall zerspringt! Lauft weiter zum Ausstieg!'],
@@ -126,7 +126,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_ferryman', kind: 'hunt', by: 'talla', name: 'Der Fährmann', what: 'Kämpfe', sites: ['q_sanctum_ferryman'], beats: ['lure', 'bridge', 'flood'], foe: 'ferryman',
-      acts: [{ look: 'barrel', line: 'Lockt ihn an die Ölfässer' }, { line: 'Lasst die Planke zum Floß herunter' }, null],
+      acts: [{ look: 'barrel', line: 'Lockt ihn an die Ölfässer' }, { mode: 'bridge', line: 'Lasst die Planke zum Floß herunter' }, null],
       why: 'Ein ertrunkener Fährmann bietet Reisenden an, sie überzusetzen. In der Mitte des Stroms versenkt er dann sein Boot. Talla will, dass das aufhört.',
       goal: 'Findet den Fährmann', found: ['Er flieht den Kai entlang! Folgt der nassen Spur.', 'Er ist verletzt und springt auf sein Floß! Hinterher!'],
       won: 'Der Fährmann ist besiegt. Sein Floß fährt nie wieder.',
@@ -172,7 +172,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_blackwater', kind: 'dark', by: 'veyra', name: 'Schwarzes Wasser', what: 'Risse', sites: ['q_sanctum_blackwater'], beats: ['nest', 'guard', 'duel'],
-      acts: [{ look: 'crystal_violet', line: 'Zerschlagt die Brutstellen am Riss' }, null, { foe: 'shadow_hunter', name: 'Der Wächter des Risses', line: 'Besiegt den Wächter des Risses' }],
+      acts: [{ look: 'crystal_violet', line: 'Zerschlagt die Brutstellen am Riss' }, null, { foe: 'shadow_hunter', name: 'Der Wächter des Risses', mode: 'fury', line: 'Besiegt den Wächter des Risses' }],
       why: 'Aus drei Rissen am Schwarzen Becken läuft Finsternis ins Wasser. Schließt so viele, wie ihr schafft. Es wird dort schnell dunkler!',
       mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
       goal: 'Schließt die Risse', found: ['Ein Riss ist zu. Zwei sind noch offen.', 'Zwei Risse sind zu. Einer ist noch offen.', 'Alle drei Risse sind zu!'],
@@ -182,7 +182,7 @@ export const sanctum: ChapterDef = {
   back: sanctumBack,
   wish: { from: 1, quest: {
     id: 'sanctum_talla', kind: 'traces', by: 'talla', name: 'Tallas alte Schüler', what: 'Waffen', sites: ['q_sanctum_talla'], beats: ['duel', 'lure', 'ally'],
-    acts: [{ foe: 'cursed_knight', name: 'Jonnas letzter Gegner', line: 'Besiegt den Ritter, gegen den Jonna gekämpft hat' }, { look: 'barrel', line: 'Lockt die Gegner an Pells Fässer' }, { npc: 'talla', name: 'Odas Seele', line: 'Helft Odas Seele an der letzten Barrikade' }],
+    acts: [{ foe: 'cursed_knight', name: 'Jonnas letzter Gegner', mode: 'fury', line: 'Besiegt den Ritter, gegen den Jonna gekämpft hat' }, { look: 'barrel', line: 'Lockt die Gegner an Pells Fässer' }, { npc: 'talla', name: 'Odas Seele', line: 'Helft Odas Seele an der letzten Barrikade' }],
     why: 'Drei frühere Schüler von Talla sind im Heiligtum an drei Barrikaden gestorben. Holt ihre Waffen! Talla will sie im Hof aufhängen.',
     mark: { look: 'weapon_rack', prompt: 'Waffe mitnehmen', hold: 1.4 },
     goal: 'Sucht die Waffen der Schüler', found: ['Das Schwert von Jonna. Es ist noch immer scharf.', 'Der Bogen von Pell. Seine Fässer haben ihm gute Dienste geleistet.', 'Die Axt von Oda. Und da kommen die, gegen die sie gekämpft hat!'],
