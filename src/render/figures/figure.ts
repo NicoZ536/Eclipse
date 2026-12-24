@@ -112,7 +112,7 @@ export class RiggedFigure implements Figure {
   /** Lage für figureneigene Bewegung */
   private context(a: Actor, dt: number, s: GameSession | null): ExtraCtx { const c = this.xc; c.who = a; c.root = this.root; c.t = this.time; c.dt = dt; c.speed = clamp01(Math.sqrt(this.vx * this.vx + this.vz * this.vz) / 5); c.phase = this.phase; c.clip = this.clip ? this.clipName : ''; c.u = this.clip?.back ? this.clip.back(this.u) : this.u; c.act = a.action?.id ?? ''; c.at = a.action?.t ?? 0; c.pt = this.phaseT; c.clock = s?.state.time ?? this.time; this.ward = a.shield > 0 ? Math.max(this.ward, a.shield) : 0; c.shield = this.ward > 0 && !a.dead ? a.shield / this.ward : 0; c.sig = s && this.model.sense ? this.model.sense(a, s) : Infinity; c.idle = this.gesture && this.model.rest ? this.model.rest.indexOf(this.lastGesture!) : -1; c.it = c.idle < 0 ? 0 : this.gestT; return c; }
   private get xc(): ExtraCtx { return (this._xc ??= { S: this.S, P: this.P, t: 0, dt: 0, speed: 0, phase: 1, clip: '', u: 0, rig: this.model.rig, act: '', at: 0, pt: 99, clock: 0, sig: 0, idle: -1, it: 0, view: new THREE.Vector3(0, 0.82, 0.57) }); }
-  private pre: THREE.SkinnedMesh | null = null; private casts = false; private shadow: THREE.SkinnedMesh | null = null; private shadowFar = 30; private _xc?: ExtraCtx; private u = 0; private phaseT = 99; private wasPhase = 0;
+  private pre: THREE.SkinnedMesh | null = null; private casts = false; /** Schattennetz; gleiche fasst core/herd.ts zusammen */ shadow: THREE.SkinnedMesh | null = null; private shadowFar = 30; private _xc?: ExtraCtx; private u = 0; private phaseT = 99; private wasPhase = 0;
 
   /** tatsächliche Geschwindigkeit und Drehrate aus der Bewegung der Wurzel */
   private motion(a: Actor, dt: number) {
