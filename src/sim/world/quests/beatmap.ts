@@ -43,14 +43,20 @@ export function trail(p: Pick<BeatPlan, 's' | 'n' | 'room'>, pts: { x: number; z
 /** Spurensuche und Jagd: Fußspuren vom Start zum ersten Ziel und von Ziel zu Ziel. `after` = Nummer des Ziels, nach dem dieses Stück erscheint (-1 = von Anfang an). */
 export function questTrails(q: QuestSpec, c: MapCanvas, plan: Plan, marks: GenRoom[]) {
   if (q.kind !== 'traces' && q.kind !== 'hunt') return; const spot = (r: GenRoom, n: number) => c.interactables.find((i) => i.kind === 'quest' && i.data.n === n) ?? r;
+  const mask = walkMask(c, 1.1), slim = walkMask(c, 0.6); // möglichst mitten auf dem Weg, notfalls durch jede Lücke
   marks.forEach((to, n) => {
-    const from = n ? marks[n - 1]! : plan.start, raw: { x: number; z: number }[] = [n ? spot(from, n - 1) : from]; let at = from;
-    for (let k = 0; k < 24 && at !== to; k++) { const l = firstLink(plan, at, to); if (!l) return; const next = l.a === at ? l.b : l.a; raw.push(...(l.a === at ? l.pts : [...l.pts].reverse()).filter((p) => [at, next].every((r) => dist(p.x, p.z, r.x, r.z) > Math.max(2, r.core + 1.8)))); at = next; if (at.core && at !== to) raw.push(at); }
-    raw.push(spot(to, n)); const pts: typeof raw = [];
-    for (const p of raw) { const r = plan.rooms.find((o) => o.core > 0 && dist(o.x, o.z, p.x, p.z) < o.core + 1.5), last = pts[pts.length - 1]; if (last && dist(last.x, last.z, p.x, p.z) < 2.6) continue; if (!r) { pts.push({ x: p.x, z: p.z }); continue; }
-      const a = last ? Math.atan2(last.x - r.x, last.z - r.z) + 1.2 : 0; pts.push({ x: r.x + Math.sin(a) * (r.core + 2.4), z: r.z + Math.cos(a) * (r.core + 2.4) }); } // um das Wahrzeichen herum
-    for (let k = 0; k < pts.length - 1; k += PIECE) { const part = pts.slice(k, k + PIECE + 1), mid = part[(part.length - 1) >> 1]! /* beim kurzen Endstück der Punkt vor dem Ziel, nicht in ihm */; c.interactables.push({ kind: 'beat', x: mid.x, z: mid.z, rot: 0, radius: 0.1, state: 0, prompt: '', hold: 0, roomId: -1, data: { beat: -1, role: 'path', k, look: '', trail: 'steps', after: n - 1, pts: part.flatMap((p) => [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10]) } }); }
+    const from = n ? marks[n - 1]! : plan.start, a = n ? spot(from, n - 1) : plan.start, b = spot(to, n), pts = footway(mask, c, a, b) ?? footway(slim, c, a, b); if (!pts) return;
+    for (let k = 0; k < pts.length - 1; k += PIECE) { const part = pts.slice(k, k + PIECE + 1), mid = part[part.length >> 1]!; c.interactables.push({ kind: 'beat', x: mid.x, z: mid.z, rot: 0, radius: 0.1, state: 0, prompt: '', hold: 0, roomId: -1, data: { beat: -1, role: 'path', k, look: '', trail: 'steps', after: n - 1, pts: part.flatMap((p) => [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10]) } }); }
   });
+}
+/** Kürzester begehbarer Fußweg im Halbmeterraster, alle 2,5 m ein Punkt, gemittelt gegen das Zickzack des Rasters. Beginnt und endet auf der nächsten freien Stelle. */
+function footway(mask: Uint8Array, c: MapCanvas, a: { x: number; z: number }, b: { x: number; z: number }): { x: number; z: number }[] | null {
+  const W = c.w * 2, cell = (q: { x: number; z: number }) => { const x = Math.floor(q.x * 2), z = Math.floor(q.z * 2); for (let r = 0; r < 9; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) === r && mask[(z + dz) * W + x + dx] === 0) return (z + dz) * W + x + dx; return -1; };
+  const from = cell(a), to = cell(b); if (from < 0 || to < 0) return null; const prev = new Int32Array(mask.length).fill(-1), queue = [to]; prev[to] = to;
+  // Rückwärts vom Ziel, schräge Schritte abwechselnd zuerst: So wird die Linie glatter
+  for (let k = 0; k < queue.length && prev[from]! < 0; k++) { const i = queue[k]!, turn = ((i % W) + Math.floor(i / W)) % 2; for (const d of turn ? [1, -1, W, -W] : [W, -W, 1, -1]) { const o = i + d; if (o >= 0 && o < mask.length && !mask[o] && prev[o]! < 0) { prev[o] = i; queue.push(o); } } }
+  if (prev[from]! < 0) return null; const way: { x: number; z: number }[] = []; for (let i = from; ; i = prev[i]!) { way.push({ x: ((i % W) + 0.5) / 2, z: (Math.floor(i / W) + 0.5) / 2 }); if (i === to) break; }
+  const out: typeof way = []; for (let k = 0; k < way.length; k += 5) { const near = way.slice(Math.max(0, k - 3), k + 4), x = near.reduce((s, q) => s + q.x, 0) / near.length, z = near.reduce((s, q) => s + q.z, 0) / near.length; out.push(mask[Math.floor(z * 2) * W + Math.floor(x * 2)] ? way[k]! : { x, z }); } out.push(way[way.length - 1]!); return out;
 }
 /** Tore der Abläufe auf dem Weg nach vorn. Erst wenn das Gelände fertig ist: Dann stimmt ihre Breite. */
 export function beatWays(q: QuestSpec, region: string, c: MapCanvas, plan: Plan, marks: GenRoom[], end: GenRoom) {

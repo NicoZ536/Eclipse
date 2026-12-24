@@ -22,7 +22,7 @@ addBeat('levers', {
   can: (_w, b, i) => (i.data.role === 'snare' ? !i.data.wait : i.data.k === b.step),
   use(w, b, i) {
     if (i.data.role === 'snare') { useSnare(w, b, i); return; } b.step++; b.mem.until = b.t + HOLD; show(w, b); fx(w, i, 'rune_on', 'arcane', 1.5); fx(w, i, 'crank_turn', 'physical', 1.2);
-    if (!b.mem.on) { b.mem.on = true; battle(w, b, troops(w, b, 0.75, 0.75)); } if (b.step >= all(w, b).length) { w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.5 }); say(w, 'Alle Schalter sind umgelegt!', 'good'); }
+    if (!b.mem.on) { b.mem.on = true; battle(w, b, troops(w, b, 0.7, 0.65)); } if (b.step >= all(w, b).length) { w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.5 }); say(w, 'Alle Schalter sind umgelegt!', 'good'); }
   },
   aim(w, b) { if (b.quarry) return null; const l = all(w, b), i = l[b.step]; return i ? { text: `${b.opts.line ?? 'Legt den leuchtenden Schalter um'} (${b.step}/${l.length})${Number.isFinite(b.mem.until) ? ` · ${Math.max(0, Math.ceil(b.mem.until - b.t))} s` : ''}`, at: i } : { text: 'Besiegt die Übrigen', at: b.room }; },
 });
