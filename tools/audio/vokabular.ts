@@ -204,6 +204,7 @@ function quests(): Row[] {
   const out: Row[] = [];
   for (const kind of QuestKinds.ids()) {
     const run = QUEST_PLAYS[kind]; if (!run) { out.push({ kind: 'Auftrag', name: kind, from: 'neue Auftragsart: hier fehlen ihre Augenblicke', heard: [] }); continue; }
+    /* in jeder Art außer dem Boss */ if (kind !== 'boss') { const x = new Bench(player(), []), q = { id: '', kind, done: 0, need: 3, complete: false, marks: [], what: '' }; x.state.run.quest = q; x.frame(); x.clear(); q.done = 1; x.frame(); out.push({ kind: 'Auftrag', name: `${kind}: Teil geschafft`, from: '', heard: x.heard }); }
     run((name, from, act) => { const x = new Bench(player(), []), q = { id: from, kind, done: 0, need: 3, complete: false, marks: [], what: '', ...(kind === 'dark' ? { danger: 1 } : {}) }; x.state.run.quest = q; x.frame(); x.clear(); act(x, q); out.push({ kind: 'Auftrag', name: `${kind}: ${name}`, from, heard: [...new Set([...x.heard, ...x.cries])] }); });
   }
   return out;

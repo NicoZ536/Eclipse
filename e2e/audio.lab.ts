@@ -143,6 +143,7 @@ export async function clues(speaker = false) {
     'Tor geht ein Stück auf': { clue: { name: 'qu_lock_turn', bus: 'world', db: -1 }, piece: 'citadel', with: [{ name: 'tx_blade', bus: 'own' }] },
     'Riss reißt auf': { clue: { name: 'qu_rift_tear', bus: 'world' }, piece: '', with: [] }, 'Schützling stürzt': { clue: { name: 'qu_fall', bus: 'world' }, piece: 'sanctum', with: [{ name: 'tx_blade', bus: 'own' }] },
     'Last auf dem Karren': { clue: { name: 'qu_load', bus: 'world' }, piece: 'sanctum', with: [] },
+    'Teil des Auftrags geschafft': { clue: { name: 'qu_step', bus: 'world' }, piece: 'woods', with: [] }, 'Spur gefunden': { clue: { name: 'qu_trace', bus: 'world' }, piece: 'woods', with: [] },
     'Besucher kommt': { clue: { name: 'vi_arrive', bus: 'ally' }, piece: '', with: [] },
     'Geste: Klinge am Schild': { clue: { name: 'ge_tap', bus: 'world' }, piece: '', with: [] },
   };
