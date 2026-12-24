@@ -18,6 +18,7 @@ import { RoomCtx, Stage } from './gen/stage';
 import { makeRoom } from './gen/room';
 import { finalize } from './gen/validate';
 import { withCloths } from './early';
+import { trim } from './gen/trim';
 import { setMaker } from './maker';
 import { withDoor } from './gen/annex';
 import { generateSea } from './gen/sea';
@@ -27,7 +28,8 @@ import { beatWays, questTrails } from './quests/beatmap';
 import { openView, placeMark, planQuest, questSite } from './quests/map';
 
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
-export const generateLevel = (spec: MapSpec): LevelMap => { const map = spec.early ? withCloths(bareLevel(spec)) : bareLevel(spec); if (spec.early) map.early = true; return DOORS_READY && !spec.scene && spec.regionId !== 'hub' && spec.regionId !== 'mistsea' && (spec.door || !spec.quest) ? withDoor(map, spec.door?.id, { empty: spec.door?.empty, shut: !!spec.quest }) : map; };
+export const generateLevel = (spec: MapSpec): LevelMap => (spec.regionId === 'hub' ? trim(assemble(spec), { keep: (p) => p.collide > 0 && !p.soft, reach: 0.45 }) : trim(assemble(spec)));
+const assemble = (spec: MapSpec): LevelMap => { const map = spec.early ? withCloths(bareLevel(spec)) : bareLevel(spec); if (spec.early) map.early = true; return DOORS_READY && !spec.scene && spec.regionId !== 'hub' && spec.regionId !== 'mistsea' && (spec.door || !spec.quest) ? withDoor(map, spec.door?.id, { empty: spec.door?.empty, shut: !!spec.quest }) : map; };
 /** Dieselbe Karte ohne vereiste Tür */
 export function bareLevel(spec: MapSpec): LevelMap {
   if (spec.scene === 'prolog') return generateProlog(spec);

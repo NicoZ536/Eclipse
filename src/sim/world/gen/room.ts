@@ -6,7 +6,7 @@ import type { Gate, Interactable, LightPlacement, PropPlacement } from '../../..
 import { bodiesOf, bodyDist } from '../../colliders';
 import { isTall, type MapCanvas } from './canvas';
 import { loose, rooted } from './mingle';
-import { SIZE, jammed, propSpot, slab, thingSpot, type Spot } from './outline';
+import { SIZE, apart, close, jammed, propSpot, slab, thingSpot, type Spot } from './outline';
 
 type Thing = Omit<Interactable, 'id' | 'progress'>;
 export type Ground = Pick<MapCanvas, 'w' | 'h' | 'solid' | 'fill'> & { lane?: Uint8Array; /** Räume: Ihre Mitte bleibt als Kampffläche frei */ stages?: MapCanvas['stages'] };
@@ -18,24 +18,24 @@ export class Taken {
   private cells = new Map<number, Spot[]>();
   add(s: Spot) { const r = s.shape.reach * s.scale; for (let x = Math.floor((s.x - r) / BUCKET); x <= Math.floor((s.x + r) / BUCKET); x++) for (let z = Math.floor((s.z - r) / BUCKET); z <= Math.floor((s.z + r) / BUCKET); z++) { const k = (x + 64) * 4096 + z + 64, l = this.cells.get(k); if (l) l.push(s); else this.cells.set(k, [s]); } }
   /** Wer steht im Weg? `skip` = gehört dazu */
-  hit(s: Spot, skip?: (o: Spot) => boolean): Spot | null {
+  hit(s: Spot, skip?: (o: Spot) => boolean, /** nach strengem Maß: schon die Berührung zählt */ strict = false): Spot | null {
     const r = s.shape.reach * s.scale, x0 = Math.floor((s.x - r) / BUCKET), x1 = Math.floor((s.x + r) / BUCKET), z0 = Math.floor((s.z - r) / BUCKET), z1 = Math.floor((s.z + r) / BUCKET), many = x1 > x0 || z1 > z0, seen: Spot[] = [];
-    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (const o of this.cells.get((x + 64) * 4096 + z + 64) ?? []) { if (many) { if (seen.includes(o)) continue; seen.push(o); } if (!skip?.(o) && jammed(s, o)) return o; }
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (const o of this.cells.get((x + 64) * 4096 + z + 64) ?? []) { if (many) { if (seen.includes(o)) continue; seen.push(o); } if (!skip?.(o) && (strict ? apart(s, o) && close(s, o) > 0.03 : jammed(s, o))) return o; }
     return null;
   }
 }
 /** Geschlossenes Tor samt Pfosten und dem, was daran angeweht ist, als Riegel über die ganze Höhe */
-function gateSpot(g: Yard['gates'][number]): Spot { const hidden = g.look === 'hidden'; return { kind: 'gate', x: g.x, z: g.z, rot: g.rot, scale: 1, shape: slab(g.len + (hidden ? 0 : 2.6), hidden ? 1.2 : 1.8) }; }
+export function gateSpot(g: Yard['gates'][number]): Spot { const hidden = g.look === 'hidden'; return { kind: 'gate', x: g.x, z: g.z, rot: g.rot, scale: 1, shape: slab(g.len + (hidden ? 0 : 2.6), hidden ? 1.2 : 1.8) }; }
 /** Alles, was auf einer fertigen Karte steht: Danach richten sich die Randbilder. */
-export function takenOf(m: Yard): Taken { const t = new Taken(); for (const p of m.props) { const s = p.hidden ? null : propSpot(p); if (s) t.add(s); } for (const i of m.interactables) { const s = thingSpot(i); if (s) t.add(s); } return t; }
+export function takenOf(m: Yard, /** Standhöhe, wo das Gelände bekannt ist */ y?: (p: PropPlacement) => number): Taken { const t = new Taken(); for (const p of m.props) { const s = p.hidden ? null : propSpot(p); if (s) t.add(y ? { ...s, y: y(p) } : s); } for (const i of m.interactables) { const s = thingSpot(i); if (s) t.add(s); } return t; }
 /** Was nicht in Wand und Fels gehört, hält mit seinem Fuß Abstand davon: höchstens so viele m² dürfen hineinragen */ const LEAN = 0.09, /** Mauern folgen begradigten Linien und treten so weit vor die Zellkante */ GAP = 0.3;
-function inWall(g: Ground, s: Spot): boolean {
+export function inWall(g: Pick<Ground, 'w' | 'h' | 'solid'>, s: Spot): boolean {
   const c = Math.cos(s.rot) * s.scale, n = Math.sin(s.rot) * s.scale, { xs, zs, bits } = s.shape; let hit = 0;
   for (let i = 0; i < xs.length; i++) { if (!(bits[i]! & 3)) continue; const x = s.x + xs[i]! * c + zs[i]! * n, z = s.z + zs[i]! * c - xs[i]! * n, x0 = Math.floor(x - GAP), x1 = Math.floor(x + GAP), z0 = Math.floor(z - GAP) * g.w, z1 = Math.floor(z + GAP) * g.w; if (g.solid[z0 + x0] || g.solid[z0 + x1] || g.solid[z1 + x0] || g.solid[z1 + x1]) hit++; }
   return hit * (SIZE * s.scale) ** 2 > LEAN;
 }
 /** Bauten und Wahrzeichen, an denen Regeln oder Wege hängen: Sie stehen, wo ihre Szene sie hinstellt */
-const FIXED = /^(b_|lighthouse$|farmhouse$|buried_colossus$|wind_stone$|giant_ribs$|frozen_fountain$|ship_stern$|bell_tower$|drop_hammer$|plinth$|straw_mat$|hammer_pad$|jetty$|boat$)/;
+export const FIXED = /^(b_|lighthouse$|farmhouse$|buried_colossus$|wind_stone$|giant_ribs$|frozen_fountain$|ship_stern$|bell_tower$|drop_hammer$|plinth$|straw_mat$|hammer_pad$|jetty$|boat$)/;
 /** Fundstücke, an deren genauem Platz nichts hängt */ const LIGHTWEIGHT = new Set<string>(['lore', 'resource']);
 /** Ringe um den alten Platz, der Reihe nach weiter weg: Meist genügt eine Handbreit; nur wo alles voll ist, geht es an eine freie Stelle in der Nähe */
 const RINGS = [0.25, 0.5, 0.75, 1, 1.3, 1.6, 2, 2.5, 3, 3.6, 4.3, 5], TURNS = 14, /** so weit rückt eine Requisite, ein Krug */ FAR = 5, NEAR = 2.5;

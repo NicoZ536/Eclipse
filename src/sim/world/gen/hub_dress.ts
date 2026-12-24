@@ -24,7 +24,7 @@ const PLAZA: Row[] = [
   // Rechts: Zelte der Heimkehrer mit Vorräten
   [0, 3, 'tent', 125, 11.2, 0.15, 1, 0], [0, 3, 'tent', 147.5, 12.6, -0.2, 1, 2], [0, 3, 'crate', 138.5, 9.9, 0.4], [1, 3, 'barrel', 137.5, 12.8], [2, 3, 'crate', 141.5, 8.9, 0.9, 0.85], [1, 3, 'lantern', 150.5, 10], [0, 0, 'bones', 133, 9.4],
   // Hinten rechts: Brunnen vor der alten Hofmauer
-  [0, 3, 'well', 187, 10.6], [1, 3, 'barrel', 198.5, 11.1], [2, 3, 'crate', 178, 11.3, 0.5], [0, 1, 'fern', 198, 9.9],
+  [0, 3, 'well', 188.5, 11], [1, 3, 'barrel', 198.5, 11.1], [2, 3, 'crate', 178, 11.3, 0.5], [0, 1, 'fern', 198, 9.9],
   // Hinten links: Standbild
   [0, 1, 'statue_broken', 250.5, 14.3], [2, 3, 'statue', 250.5, 14.3], [2, 3, 'candles', 248.5, 13], [1, 3, 'candles', 253.5, 13.1], [0, 1, 'roots', 255, 14.4],
   // Links: Vorratswagen und ein drittes Zelt
