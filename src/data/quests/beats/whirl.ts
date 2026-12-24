@@ -2,6 +2,7 @@
  * Strudel (Versunkenes Heiligtum): In der Raummitte zieht das Wasser alles an, dann ruht es wieder. Wer in der Mitte landet, nimmt Schaden: Helden wenig, Gegner viel.
  * Es lohnt sich also, am Rand zu stehen und Gegner hineinzustoßen.
  */
+import { exact as Math } from '../../../core/exact';
 import { angleTo, dist } from '../../../core/math';
 import type { World } from '../../../sim/World';
 import { startFight } from '../../../sim/world/api';

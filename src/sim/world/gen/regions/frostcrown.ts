@@ -1,4 +1,5 @@
 /** Die Frostkrone: eine verschneite Burg am Pass, in der seit hundert Jahren auf einen Schlitten gewartet wird. */
+import { exact as Math } from '../../../../core/exact';
 import { dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, sdEllipse, type MapCanvas } from '../canvas';
 import type { GenLink } from '../plan';

@@ -2,6 +2,7 @@
  * Alte Gebiete am frühen Morgen (`spec.early`): Über die fertige Karte kommen Tücher, unter die Gegner mischen sich welche aus dem Tal,
  * und der Lauf hat eine Morgenaufgabe. Licht und Sonne regelt ./light. Abgerechnet wird, wenn der Boss des Gebiets fällt.
  */
+import { exact as Math } from '../../core/exact';
 import type { EnemyId } from '../../contracts/ids';
 import type { Interactable, LevelMap, MapRoom, RunState } from '../../contracts/sim';
 import { TAU, hypot } from '../../core/math';

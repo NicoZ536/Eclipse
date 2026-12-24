@@ -2,6 +2,7 @@
  * Nachlese auf der fertigen Karte. Das Raster der Umrisse ist gröber als die Modelle: Was sich nach strengem Maß (`close`) noch berührt, rückt eine Handbreit, Kleines ohne Platz entfällt.
  * Verändert nur Zierrat. Gelände, Wege, Tore, Ziele, Fundstücke und Bauten bleiben, wie sie sind, und es wird nicht gewürfelt: Ein gespeicherter Lauf findet dieselbe Karte vor.
  */
+import { exact as Math } from '../../../core/exact';
 import type { LevelMap, PropPlacement } from '../../../contracts/sim';
 import { hypot } from '../../../core/math';
 import { bodiesOf, bodyDist } from '../../colliders';

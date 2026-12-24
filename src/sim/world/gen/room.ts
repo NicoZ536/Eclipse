@@ -2,6 +2,7 @@
  * Freiraum: Nichts steckt ineinander. Nach allen Szenen und vor dem Nachweis der Wege geht `makeRoom` einmal über die Karte und vergleicht die Umrisse der gezeichneten Modelle.
  * Ziele, Truhen und Stationen stehen fest; danach kommt Großes vor Kleinem. Wer keinen Platz hat, rückt an die nächste freie Stelle; findet sich keine, entfällt er.
  */
+import { exact as Math } from '../../../core/exact';
 import type { Gate, Interactable, LightPlacement, PropPlacement } from '../../../contracts/sim';
 import { bodiesOf, bodyDist } from '../../colliders';
 import { isTall, type MapCanvas } from './canvas';

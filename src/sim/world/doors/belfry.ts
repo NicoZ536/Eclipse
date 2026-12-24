@@ -2,6 +2,7 @@
  * Glockenturm: Die Glocke schlägt alle 14 s, 2,5 s vorher angekündigt. Der Ton geht durch den Steinboden: Wer nicht auf einer Strohmatte steht,
  * erstarrt. Torge sucht sich eine freie Matte; wer seine besetzt oder ihn beschäftigt, lässt ihn draußen stehen.
  */
+import { exact as Math } from '../../../core/exact';
 import type { Zone } from '../../../contracts/sim';
 import { dist } from '../../../core/math';
 import { spotsOf } from '../../../data/doors/layout';

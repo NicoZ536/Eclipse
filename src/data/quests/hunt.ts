@@ -2,6 +2,7 @@
  * Jagd: ein benannter Gegner. Er wartet am ersten Ziel, flieht bei zwei Dritteln und bei einem Drittel seines Lebens zum nächsten und stellt sich
  * im letzten Raum hinter verschlossenen Toren. Danach liegt dort seine Beute.
  */
+import { exact as Math } from '../../core/exact';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { compose, giveXp, healOrb, startFight, waveBudget } from '../../sim/world/api';

@@ -1,4 +1,5 @@
 /** Höhepunkte der Aufträge in den Aschelanden. Die Liste steht in docs/MISSIONEN.md. */
+import { exact as Math } from '../../../core/exact';
 import type { Element, PropKind } from '../../../contracts/ids';
 import type { Actor, Interactable } from '../../../contracts/sim';
 import { dist } from '../../../core/math';

@@ -2,6 +2,7 @@
  * Bausatz für die handgezeichneten Abschnitte des Versunkenen Heiligtums (docs/MISSIONEN.md). Jeder Abschnitt ist ein `Place`: Umland, Wege und je Raum
  * ein eigener Umriss samt Einrichtung. Alle Maße in Metern, Räume von ihrer Mitte aus, nicht gedreht; hinten im Bild liegt -x/-z, Blick zur Kamera = `CAM`.
  */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { dist, hypot } from '../../../../core/math';
 import { BACK, GROUND as G, ICED, SOLID, THAWED, sdBox, sdCircle, sdEllipse, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';

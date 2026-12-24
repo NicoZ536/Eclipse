@@ -2,6 +2,7 @@
  * Erzlore (Aschelande): Zwei volle Loren stehen auf ihren Gleisen quer durch den Raum. Wer eine anstößt, schickt sie hinüber; sie überrollt jeden Gegner auf dem
  * Gleis und bleibt auf der anderen Seite stehen, von wo man sie zurückschicken kann. Mindestens eine Lore muss rollen: Sie reißt die Sperre auf.
  */
+import { exact as Math } from '../../../core/exact';
 import type { Interactable } from '../../../contracts/sim';
 import { TAU, dist, hypot } from '../../../core/math';
 import type { World } from '../../../sim/World';

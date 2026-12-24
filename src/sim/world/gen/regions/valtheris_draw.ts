@@ -2,6 +2,7 @@
  * Valtheris: Zeichenschicht der Auftragsabschnitte. Ein `Look` beschreibt Umland, Wege und jeden Raum eines Abschnitts von Hand.
  * Abschnitte sind nie gedreht oder gespiegelt (sections/valtheris), darum gelten alle Maße so, wie sie gezeichnet sind: links oben ist hinten im Bild.
  */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { GROUND, ICED, SOLID, THAWED, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';

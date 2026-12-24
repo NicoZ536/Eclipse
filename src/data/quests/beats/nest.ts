@@ -1,4 +1,5 @@
 /** Brut: Drei Brutstellen rufen immer neue Gegner. Zerschlagt ihre leuchtenden Kerne, dann ist Ruhe. Bei der Jagd schützen zwei Kerne die Beute. */
+import { exact as Math } from '../../../core/exact';
 import type { EnemyId } from '../../../contracts/ids';
 import type { World } from '../../../sim/World';
 import { Enemies, reg } from '../../../sim/registry';

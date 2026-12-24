@@ -1,4 +1,5 @@
 /** Abläufe beim Kartenbau: Dinge im Zielraum und das Tor auf dem Weg nach vorn. Der Lauf selbst steht in ./beats. */
+import { exact as Math } from '../../../core/exact';
 import type { PropKind } from '../../../contracts/ids';
 import type { QuestSpec } from '../../../contracts/sim';
 import { TAU, dist } from '../../../core/math';

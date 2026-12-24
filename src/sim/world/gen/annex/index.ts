@@ -2,6 +2,7 @@
  * Orte hinter vereisten Türen. Der Ort liegt als eigener Streifen unter der fertigen Karte: Die Karte selbst bleibt Zelle für Zelle, wie sie war
  * (Breite unverändert, neue Zeilen am Ende), und kein Weg führt hinüber. Hinein und hinaus kommt man nur durch die Tür (sim/world/doors).
  */
+import { exact as Math } from '../../../../core/exact';
 import type { DoorId } from '../../../../contracts/ids';
 import type { Interactable, LevelMap, MapRoom } from '../../../../contracts/sim';
 import { TAU, angleDiff, hypot } from '../../../../core/math';

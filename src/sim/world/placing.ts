@@ -1,4 +1,5 @@
 /** Was erst im Lauf dazukommt (Lohntruhe, Portal, Gang, Jagdbrett …), steht wie auf der fertigen Karte frei: in keinem Baum, keiner Mauer, keinem anderen Ding. */
+import { exact as Math } from '../../core/exact';
 import type { Interactable, InteractableKind, LevelMap } from '../../contracts/sim';
 import { isFree } from '../movement';
 import type { World } from '../World';

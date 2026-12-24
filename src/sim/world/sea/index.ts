@@ -2,6 +2,7 @@
  * Nebelmeer: Fahrt mit dem Boot, Gezeiten, Signalfeuer. Zwei brennende Feuer heben den Nebel vor Runas Wacht.
  * Alles Sichtbare steht in Objekten, Zonen und `run.sea`; `mem` wird nicht übertragen.
  */
+import { exact as Math } from '../../../core/exact';
 import type { Actor, Interactable, MapRoom } from '../../../contracts/sim';
 import type { IsleId, ResourceId } from '../../../contracts/ids';
 import { TAU, dist, hypot } from '../../../core/math';

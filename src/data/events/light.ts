@@ -1,4 +1,5 @@
 /** Ereignisse der Wüste am Leuchtturm, Teil 1: Jedes spielt mit dem Turmlicht, mit seinem Schatten oder mit der Hitze. Teil 2 in ./light2. */
+import { exact as Math } from '../../core/exact';
 import { GROUND } from '../../contracts/ids';
 import type { Actor, Interactable, Zone } from '../../contracts/sim';
 import { TAU, dist, wrapAngle } from '../../core/math';

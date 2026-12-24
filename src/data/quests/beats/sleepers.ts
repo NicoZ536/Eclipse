@@ -2,6 +2,7 @@
  * Schläfer: Die Wächter liegen um das Ziel und schlafen. Wer langsam geht oder die Deckung hebt, kommt vorbei. Laufen, Rollen und Schläge füllen ihr Ohr;
  * ein Schritt zu viel ist noch kein Kampf. Wacht einer auf, wachen alle auf.
  */
+import { exact as Math } from '../../../core/exact';
 import type { EnemyId } from '../../../contracts/ids';
 import type { Actor } from '../../../contracts/sim';
 import { TAU, dist, hypot } from '../../../core/math';

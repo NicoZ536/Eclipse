@@ -1,4 +1,5 @@
 /** Die Aschelande: Lavaströme fließen vom Krater durch Terrassen, Schmiederuinen und die Reste der Sonnenkette. */
+import { exact as Math } from '../../../../core/exact';
 import { TAU, dist } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, sdEllipse } from '../canvas';
 import * as S from '../scenes';

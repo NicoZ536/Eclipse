@@ -2,6 +2,7 @@
  * Feuer halten: erst an zwei Stellen Brennholz holen, dann am letzten Ort ein Feuer entzünden und gegen sechs Wellen verteidigen. Sie kommen aus wechselnden
  * Richtungen, und jeder zweite Angreifer geht auf das Feuer los. Nachlegen macht es wieder groß, der Vorrat ist knapp.
  */
+import { exact as Math } from '../../core/exact';
 import type { QuestKeep } from '../chapters';
 import type { Actor, MapRoom } from '../../contracts/sim';
 import { solidAt } from '../../sim/movement';

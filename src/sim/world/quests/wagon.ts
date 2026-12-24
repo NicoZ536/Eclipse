@@ -2,6 +2,7 @@
  * Der Wagen eines Auftrags: Er rollt auf dem Hauptweg nach vorn, von Halt zu Halt, gezogen von einem Zugtier. Er richtet sich nach den Helden, nicht umgekehrt:
  * Laufen sie voraus, trabt er hinterher und überholt sie; ist niemand in Sicht, holt er schnell auf. Vor verschlossenen Toren wartet er.
  */
+import { exact as Math } from '../../../core/exact';
 import type { PropKind } from '../../../contracts/ids';
 import type { Interactable } from '../../../contracts/sim';
 import { clamp, dist, turnTowards } from '../../../core/math';

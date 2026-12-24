@@ -1,4 +1,5 @@
 /** Land im Morgen: Szenen auf Feld, Wiese und im Dorf. Hier haben Menschen gelebt, und die Verlorenen kommen zurück. Vorn (+z) liegt immer die Raummitte. */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, hypot } from '../../../../core/math';
 import { BACK, GROUND } from '../canvas';

@@ -1,4 +1,5 @@
 /** Rast, Wache und Irrlichter: Ereignisse, die Zeit statt Klingen verlangen. */
+import { exact as Math } from '../../core/exact';
 import { GROUND } from '../../contracts/ids';
 import type { Interactable } from '../../contracts/sim';
 import type { World } from '../../sim/World';

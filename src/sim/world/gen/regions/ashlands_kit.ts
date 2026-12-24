@@ -1,4 +1,5 @@
 /** Bausatz für die Abschnitte der Aschelande: Jeder Auftrag beschreibt hier Umland, Wege, Raumformen und Räume selbst (docs/MISSIONEN.md). */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { dist, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';

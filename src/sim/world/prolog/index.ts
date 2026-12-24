@@ -2,6 +2,7 @@
  * „Die alte Straße“: Ablauf der ersten Mission. Eine Folge von Stellen (steps.ts) mit Auslöser, Fortschritt und Rückfall.
  * Niemand verliert hier: Wer fällt, steht am letzten sicheren Platz wieder auf, und die Gegner dieser Stelle sind schwächer.
  */
+import { exact as Math } from '../../../core/exact';
 import type { Actor } from '../../../contracts/sim';
 import type { World } from '../../World';
 import { Abilities } from '../../registry';

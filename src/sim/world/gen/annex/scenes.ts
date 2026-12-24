@@ -2,6 +2,7 @@
  * Einrichtung der acht Orte. Hinten im Bild (von links über oben nach rechts: -0,8 … -2,36 … 2,36) steht Hohes an der Wand, vorn Niedriges.
  * Bodenstücke (Matten, Podeste, Schlagfelder) liegen genau auf SPOTS; alles Feste hält davon und von der Mitte Abstand.
  */
+import { exact as Math } from '../../../../core/exact';
 import { GROUND as G, type DoorId, type PropKind } from '../../../../contracts/ids';
 import { TAU, hypot, wrapAngle } from '../../../../core/math';
 import { DOORS } from '../../../../data/doors';

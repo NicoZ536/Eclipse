@@ -1,4 +1,5 @@
 /** Versunkenes Heiligtum, freie Aufträge: Blaue Kluft, Fährkai, Kanzel des Lügners, Muschelbank, Gezeitenrad, Landzunge. */
+import { exact as Math } from '../../../../core/exact';
 import { TAU } from '../../../../core/math';
 import { sdCircle, sdEllipse } from '../canvas';
 import { CAM, F, G, bits, fillAll, hall, hem, join, lay, mass, minus, oct, oval, rect, round, row, wreath, yonder, type Bit, type Place, type Shape } from './sanctum_own';

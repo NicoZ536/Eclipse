@@ -1,4 +1,5 @@
 /** Valtheris: Hofböden, Straßenzüge, Bodensiegel und die großen Formen (Apsis, Häuserzeilen, Gerippe, Glockenturm). */
+import { exact as Math } from '../../../../core/exact';
 import { TAU, lerp, hypot } from '../../../../core/math';
 import { GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import type { GenLink } from '../plan';

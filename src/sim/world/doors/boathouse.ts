@@ -2,6 +2,7 @@
  * Bootshaus: Der Boden ist Eis. Schwere Schläge des Wärters brechen Löcher hinein. Helden, die hineingeraten, verlieren Leben und stehen
  * am Rand wieder auf; der Wärter selbst steckt vier Sekunden fest.
  */
+import { exact as Math } from '../../../core/exact';
 import type { Actor, MapRoom, Zone } from '../../../contracts/sim';
 import type { World } from '../../World';
 import { angleTo, dist } from '../../../core/math';

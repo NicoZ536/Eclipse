@@ -2,6 +2,7 @@
  * Kartengenerator. `generateLevel` ist deterministisch: gleiche MapSpec -> gleiche Karte auf jedem Gerät.
  * Ablauf: Grundriss (gen/layouts) -> Raumplan und Wege (gen/plan) -> Gelände und Szenen je Region (gen/regions) -> Objekte (gen/populate) -> Nachweis (gen/validate).
  */
+import { exact as Math } from '../../core/exact';
 import type { RegionId } from '../../contracts/ids';
 import type { LevelMap, MapSpec } from '../../contracts/sim';
 import { Rng, hash2 } from '../../core/rng';

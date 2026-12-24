@@ -2,6 +2,7 @@
  * Werkzeug für die gezeichneten Abschnitte der Zitadelle (gen/sections/citadel.ts).
  * Hier liegt alles auf den Achsen der Karte: links (-x) und oben (-z) sind im Bild die Rückwände, rechts und unten steht man vor der Kamera.
  */
+import { exact as Math } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import type { PropPlacement } from '../../../../contracts/sim';
 import { TAU, hypot, wrapAngle } from '../../../../core/math';

@@ -2,6 +2,7 @@
  * Flut (Versunkenes Heiligtum): Alle paar Sekunden steigt das Wasser im ganzen Raum. Trocken bleibt man nur auf den hellen Podesten; Gegner, die unten stehen, reißt es mit.
  * So entscheidet nicht nur das Zuschlagen, sondern wer wo steht. Bei der Jagd stellt der Ablauf keine Wellen, nur das Wasser.
  */
+import { exact as Math } from '../../../core/exact';
 import { dist } from '../../../core/math';
 import type { World } from '../../../sim/World';
 import { giveOrder, clearOrder } from '../../../sim/ai/orders';

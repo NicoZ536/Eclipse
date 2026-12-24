@@ -2,6 +2,7 @@
  * Dieb: Ein Gegner schnappt sich, was ihr braucht, und rennt damit im Raum davon. Alle paar Sekunden sieht er sich um und bleibt kurz stehen, jeder Treffer bremst ihn.
  * Holt ihr ihn nicht rechtzeitig ein, bläst er Alarm und bekommt Verstärkung. Bei Bergungen trägt er die Last selbst und lässt sie fallen, wo er stirbt.
  */
+import { exact as Math } from '../../../core/exact';
 import type { EnemyId } from '../../../contracts/ids';
 import type { Actor } from '../../../contracts/sim';
 import { dist } from '../../../core/math';
