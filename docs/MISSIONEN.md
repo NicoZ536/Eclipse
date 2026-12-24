@@ -199,6 +199,13 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `ash_caller`: Drei Rufer stehen im Rauch, zwei davon platzen beim ersten Treffer.
 - `ash_giant`: Der Riese zerbricht, und aus ihm fällt das Erz.
 - `ash_hammer`: Der gefundene Hammer klingt auf dem Amboss, und alle Gegner taumeln.
+- `ash_bandages`: Die große Zeltplane des Lazaretts reißt los und begräbt die letzte Welle.
+- `ash_jester`: Der Hofnarr wechselt die Maske: Lacht er, ist er schnell; weint er, ist er verwundbar.
+- `ash_cellar`: Ein Riesenfass platzt, und die betrunkenen Verlorenen schlagen aufeinander ein.
+- `ash_treasure`: Corvin wirft mit Blechmünzen, und die Verlorenen bücken sich danach.
+- `ash_telescope`: Die Aschewolken reißen auf, und Sternschnuppen fallen auf die Angreifer.
+- `ash_salt`: Die Salzkruste bricht, und die Wachen stecken bis zum Bauch fest.
+- `ash_bricks`: Es regnet, und die Verfolger bleiben im aufgeweichten Lehm stecken.
 - `cit_beast`: Der letzte Kampf findet im Schädel des Urtiers statt.
 - `cit_coal`: Der Kohleturm kippt seine Ladung auf die Angreifer.
 ### Zitadelle

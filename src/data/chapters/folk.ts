@@ -5,7 +5,7 @@ const TRADES: Record<string, Trade> = {
   valtheris_carpenters: 'mason', sanctum_mushrooms: 'pilgrim', ash_friends: 'smith', ash_colliers: 'smith', cit_divers: 'fisher', // Rückwege
   valtheris_masons: 'mason', valtheris_traders: 'trader',
   sanctum_fishers: 'fisher', sanctum_pilgrims: 'pilgrim', sanctum_painters: 'painter', sanctum_wedding: 'minstrel',
-  ash_couriers: 'courier', ash_glaziers: 'smith', ash_buriers: 'pilgrim',
+  ash_couriers: 'courier', ash_glaziers: 'smith', ash_buriers: 'pilgrim', ash_salt: 'mason',
   cit_heralds: 'courier', cit_band: 'minstrel', cit_smiths: 'smith',
 };
 export const tradeOf = (questId: string): Trade | undefined => TRADES[questId];

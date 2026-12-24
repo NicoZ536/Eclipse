@@ -202,7 +202,7 @@ export type PropKind =
   // Heimatbasis: Brannocs Arbeitsplatz
   | 'anvil'
   // Aschelande: Erzbahn, Glashütte, Kohle, Zoll und Sonnenkette
-  | 'rail_track' | 'ore_cart' | 'crane' | 'chimney' | 'glass_kiln' | 'glass_orbs' | 'coal_heap' | 'toll_bar' | 'roof_buried' | 'sun_link' | 'trip_hammer' | 'giant_skull' | 'fire_bowl'
+  | 'rail_track' | 'ore_cart' | 'crane' | 'chimney' | 'glass_kiln' | 'glass_orbs' | 'coal_heap' | 'toll_bar' | 'roof_buried' | 'sun_link' | 'trip_hammer' | 'giant_skull' | 'fire_bowl' | /** großes Fernrohr der Sternwarte */ 'telescope' | /** liegendes Riesenfass */ 'cask'
   // Heimatbasis: was mit den Kapiteln einzieht
   | 'woodpile' | 'sacks' | 'blocks' | 'boat' | 'nets' | 'easel' | 'laundry' | 'lamp_line' | 'bunting' | 'feast'
   // Frostkrone
