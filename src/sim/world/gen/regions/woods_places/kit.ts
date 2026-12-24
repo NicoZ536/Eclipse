@@ -131,7 +131,7 @@ export function strew(c: MapCanvas, p: Plan, o: NonNullable<Place['strew']>) {
     if (r.slot !== 'fight' && r.slot !== 'key') continue; const n = Math.ceil((r.r * 1.3) / o.gap);
     for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
       const jig = o.rows ? 0.12 : 0.38, x = r.x + (i + c.rng.range(-jig, jig)) * o.gap, z = r.z + (j + c.rng.range(-jig, jig)) * o.gap, hit = c.rng.chance(o.chance), kind = c.rng.pick(o.kinds), scale = c.rng.range(lo, hi);
-      if (!hit || !c.open(x, z) || c.owner[c.idx(x, z)] !== r.id + 1 || dist(x, z, r.x, r.z) < r.r * 0.46) continue; const body = (COLLIDE[kind] ?? 0) * scale; if (body && !c.clear(x, z, body + 1)) continue; c.prop(kind, x, z, { scale });
+      if (!hit || !c.open(x, z) || c.owner[c.idx(x, z)] !== r.id + 1 || dist(x, z, r.x, r.z) < r.r * 0.46) continue; const body = (COLLIDE[kind] ?? 0) * scale; if (body && !c.clear(x, z, body + (body > 1 ? 0.3 : 1))) continue; c.prop(kind, x, z, { scale });
     }
   }
 }
