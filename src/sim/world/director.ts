@@ -11,7 +11,7 @@ import { updateDialogs } from './dialogs';
 import { keepRunEffects } from './effects';
 import { compose, fightIn, gatherHeroes, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget } from './encounters';
 import { giveXp, healOrb, offerBoons, spawnChest, story, storyAll, storyOf } from './api';
-import { GRIT, GUARD_FLOOR, easeFlag, gritFor } from '../../data/stages';
+import { GRIT, GUARD_FLOOR, QUEST_GRIT, easeFlag, gritFor } from '../../data/stages';
 import { questScale } from '../../data/pace';
 import { COMPANION_LINES } from '../../data/story/companions';
 import { REGION_TEXT, bossLine, type BossMoment } from '../../data/story/regions';
@@ -45,7 +45,7 @@ export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: n
 /** Ist jemand aus der Gruppe hier zuletzt gescheitert? */
 const eased = (w: World): boolean => !!GRIT[w.state.spec.regionId] && w.players.some((p) => p.setup?.story?.includes(easeFlag(w.state.spec.regionId)));
 export function scaleEnemy(w: World, a: Actor) {
-  const grade = DIFFICULTY[w.state.spec.difficulty], guard = w.mem.door || w.mem.huntSpawn, d = guard ? { hp: Math.max(grade.hp, GUARD_FLOOR.hp), dmg: Math.max(grade.dmg, GUARD_FLOOR.power) } : grade, k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, more = questScale('foeHp', w.state.spec.quest, w.players.length, w.state.spec.regionId) - 1, /** Eliten sind zäh genug, Bosse bekommen die Hälfte */ tough = a.elite.length ? 1 : a.boss || a.midboss ? 1 + more / 2 : 1 + more, grit = gritFor(w.state.spec.regionId, eased(w));
+  const grade = DIFFICULTY[w.state.spec.difficulty], guard = w.mem.door || w.mem.huntSpawn, d = guard ? { hp: Math.max(grade.hp, GUARD_FLOOR.hp), dmg: Math.max(grade.dmg, GUARD_FLOOR.power) } : grade, k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, own = w.state.spec.quest && QUEST_GRIT[w.state.spec.regionId], more = (own ? own.hp : questScale('foeHp', w.state.spec.quest, w.players.length, w.state.spec.regionId)) - 1, /** Eliten sind zäh genug, Bosse bekommen die Hälfte */ tough = a.elite.length ? 1 : a.boss || a.midboss ? 1 + more / 2 : 1 + more, grit = gritFor(w.state.spec.regionId, eased(w));
   a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el * tough); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1); a.stats.power *= party.foeDamage; a.stats.armor *= k;
   if (grit) { a.stats.maxHp = Math.round(a.stats.maxHp * grit.hp); a.stats.power *= grit.power; }
   if (a.elite.length) { a.scale *= 1.2; a.radius *= 1.15; a.maxPoise *= 2; a.poise = a.maxPoise; }
@@ -56,7 +56,7 @@ const isKey = (r: MapRoom) => r.tags.includes('key');
 const bossRoom = (w: World) => w.map.rooms.find((r) => r.type === 'boss');
 
 export function initDirector(w: World) {
-  const s = w.state, d = DIFFICULTY[s.spec.difficulty]; w.mem.level = tunnelLevel(w, s.spec.quest?.level ?? Regions.find(s.spec.regionId)?.level ?? 1) + d.level; if (s.spec.tunnel) s.run.through = true; w.mem.reward = d.reward * (GRIT[s.spec.regionId]?.reward ?? 1); w.mem.spawned = {};
+  const s = w.state, d = DIFFICULTY[s.spec.difficulty]; w.mem.level = tunnelLevel(w, s.spec.quest?.level ?? Regions.find(s.spec.regionId)?.level ?? 1) + d.level; if (s.spec.tunnel) s.run.through = true; w.mem.reward = d.reward * (GRIT[s.spec.regionId]?.reward ?? 1); w.mem.xpRate = (s.spec.quest && QUEST_GRIT[s.spec.quest.chapter ?? s.spec.regionId]?.xp) || 1; w.mem.spawned = {};
   if (s.run.phase === 'hub') { initHub(w); return; } if (w.map.scene === 'prolog') { initProlog(w); return; }
   initBeam(w);
   // Kartenverweise auf Tore (Index) in echte IDs übersetzen; Geheimwände und Rätseltore öffnet kein Raumkampf.
@@ -215,7 +215,7 @@ function updateObjective(w: World) {
   else if (w.mem.bossDown) { const portal = w.state.interactables.find((i) => i.kind === 'exit_portal'); run.objective = w.mem.firstWin === false ? t.again.leave : t.leave; run.goal = portal ? { x: portal.x, z: portal.z } : null; }
   else if (run.bossId && !quest) { const b = w.actor(run.bossId); run.objective = `Bezwingt: ${b?.name ?? 'den Boss des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
   else if (fight) { const r = roomById(w, fight.roomId)!; /* Bei einem Auftrag bleibt stehen, wofür man hier kämpft */ const at = run.quest && QuestKinds.find(run.quest.kind)?.waves?.(w); const why = quest?.text.replace(/ \(\d+\/\d+\)$/, ''); /* Steht jemand mit Namen da, geht es um ihn; auf den Inseln geht es um das Feuer */ const lead = w.state.actors.find((q) => q.team === 'foes' && !q.dead && (q.boss || q.midboss) && q.mem.roomId === r.id);
-    run.objective = lead ? `Bezwingt: ${lead.name}` : !quest && isSea(w) ? 'Macht den Weg zum Signalfeuer frei' : wave ? `${at ? `${at}:` : why ? `${why} ·` : 'Überlebt –'} ${wave}` : 'Besiegt alle Gegner'; run.goal = { x: r.x, z: r.z }; }
+    run.objective = lead ? `Bezwingt: ${lead.name}` : !quest && isSea(w) ? `Macht den Weg zum Signalfeuer frei${wave ? ` · ${wave}` : ''}` : wave ? `${at ? `${at}:` : why ? `${why} ·` : 'Überlebt –'} ${wave}` : 'Besiegt alle Gegner'; run.goal = { x: r.x, z: r.z }; }
   else if (open.length) { run.objective = `${t.seals} (${keys.length - open.length}/${keys.length})`; run.goal = point(open.map((r) => r.id)); }
   else { run.objective = t.toBoss; run.goal = boss ? point([boss.id]) : null; }
 }

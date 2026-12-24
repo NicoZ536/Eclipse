@@ -238,7 +238,7 @@ export interface MapSpec { regionId: RegionId; seed: number; difficulty: Difficu
 // ---------------------------------------------------------------- Aufträge
 
 /** Auftragsarten, jede mit eigenem Ziel und eigenem Ende: Spuren suchen, Gefangene befreien, Siegel brechen, Jagd, Geleit, Feuer halten, Bergen, Dunkle Stunde, Boss */
-export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss';
+export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled';
 /** Ein Auftrag, wie er aufbricht. Klein und JSON-fähig; Texte stehen unter `id` in data/chapters. */
 export interface QuestSpec {
   /** z. B. `woods.fog` */ id: string; kind: QuestKind;
@@ -302,6 +302,7 @@ export interface ClimbState {
   /** steht die Gruppe am Rastplatz? */ rest: boolean;
   /** Die Kette zieht an: Richtung des Zugs und Weltzeit des Rucks; fehlt, solange sie ruht */ pull?: { dir: number; at: number };
   /** besiegte Schmiede in diesem Aufstieg */ smiths: number;
+  /** nur in der Abrechnung: So hoch war die Gruppe schon, als dieser Spieler dazukam. `height` zählt dann ab dort */ from?: number;
 }
 /** Fahrt über das Nebelmeer. `turn` = Zeitpunkt (time) des nächsten Gezeitenwechsels */
 export interface SeaState { flood: boolean; turn: number; /** entzündete Signalfeuer */ lit: IsleId[]; /** gekentert, geborgenes Strandgut */ sunk: number; salvage: number }

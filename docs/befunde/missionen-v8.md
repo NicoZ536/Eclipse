@@ -36,7 +36,7 @@ Bilder, links vorher, rechts nachher, gleiche Karte und gleiche Stelle: `freirau
 ## Nachtrag: Grenze null
 Die Vollmessung fand auf dem Stand für Fassung 45 noch 41 Fälle auf 215 Karten. Jetzt sind es **0**.
 
-- **Nachlese:** `gen/trim.ts` geht als letzter Schritt über die fertige Karte. Was sich nach strengem Maß noch berührt, rückt um 12 cm bis 1,2 m, Kleines ohne Platz entfällt. Es fasst nur Zierrat an und würfelt nicht: Auf 523 Karten sind Gelände, Räume, Tore, Objekte und Start gleich geblieben, von 180.019 Requisiten entfielen 292 (0,16 %).
+- **Nachlese:** `gen/trim.ts` geht als letzter Schritt über die fertige Karte. Was sich nach strengem Maß noch berührt, rückt um 12 cm bis 1,2 m, Kleines ohne Platz entfällt. Es fasst nur Zierrat an und würfelt nicht: Auf 523 Karten sind Gelände, Räume, Tore, Objekte und Start gleich geblieben, von 180.019 Requisiten entfielen 318 (0,18 %).
 - **Strenges Maß** (`close` in `gen/outline.ts`): rechnet die Unschärfe des Rasters ein, kennt die Standhöhe (Böschungen, Senken) und eine Stufe über 4,2 m. Für ausladende Bäume, Geländer und Getriebe gibt es feinere Umrisse (`FINE`).
 - **Ränder:** `seal.ts` stellt keine Steine mehr mit Gewalt. Wo keiner passt, schließt Gestrüpp, eine Wehe oder ein schmaler, aufrechter Stein die Lücke.
 - **Zuflucht:** Der Brunnen steht einen halben Meter weiter von der geborstenen Säule am Portalweg weg.

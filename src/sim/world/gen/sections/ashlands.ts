@@ -78,4 +78,8 @@ export const ASHLANDS: Site[] = [
   /** Haken um die Halden, zuletzt zurück zum Kohleturm */
   at('cit_coal', { place: 'Auf den Kohlehalden', w: 148, h: 126, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E',
     nodes: { S: ['start', 20, 64, 10], A: ['key', 32, 100, 12], B: ['fight', 70, 104, 11], C: ['key', 108, 92, 12], D: ['fight', 122, 54, 11], E: ['key', 84, 40, 14] } }),
+  // ------------------------------------------------------------ Nach dem Ende: Rückweg der Frostkrone
+  /** Stufe um Stufe hinunter in den Bruch, unten am Gleis entlang hinaus */
+  at('frost_stones', { place: 'Im Steinbruch der warmen Steine', w: 166, h: 140, start: 'S', marks: 'A C E', end: 'X', links: 'S-A A-B B-C C-E E-X B~K',
+    nodes: { S: ['start', 20, 22, 10], A: ['key', 58, 34, 13], B: ['camp', 60, 74, 10], K: ['side', 24, 84, 8.5], C: ['key', 78, 112, 13], E: ['key', 120, 100, 14], X: ['fight', 142, 58, 12] } }),
 ];

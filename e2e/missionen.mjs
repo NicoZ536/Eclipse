@@ -22,7 +22,7 @@ for (const m of list) {
 await server.close(); if (!cards.length) { console.log('Kein Auftrag passt.'); process.exit(1); }
 const browser = await chromium.launch(), page = await browser.newPage(); await page.setContent('<body style="margin:0"><canvas id="c"></canvas>');
 const size = await page.evaluate(({ cards, S, cols }) => {
-  const TONE = { woods: '#2f7d4f', valtheris: '#7a7fb8', sanctum: '#2f8fa3', ashlands: '#b8582f', citadel: '#8a52b0' }, FILL = { 5: '#123a52', 6: '#7a2a10' }, n = Math.min(cols, cards.length), W = Math.max(...cards.map((c) => c.w), 110) * S + 14, H = Math.max(...cards.map((c) => c.h), 90) * S + 64;
+  const TONE = { woods: '#2f7d4f', valtheris: '#7a7fb8', sanctum: '#2f8fa3', ashlands: '#b8582f', citadel: '#8a52b0', frostcrown: '#7fb4d8' }, FILL = { 5: '#123a52', 6: '#7a2a10' }, n = Math.min(cols, cards.length), W = Math.max(...cards.map((c) => c.w), 110) * S + 14, H = Math.max(...cards.map((c) => c.h), 90) * S + 64;
   const cv = document.getElementById('c'); cv.width = W * n; cv.height = H * Math.ceil(cards.length / n); const g = cv.getContext('2d'); g.fillStyle = '#0b0b10'; g.fillRect(0, 0, cv.width, cv.height);
   const fit = (t, y, font, color) => { g.font = font; g.fillStyle = color; g.fillText(t, 8, y, W - 24); };
   cards.forEach((c, k) => {

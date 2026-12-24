@@ -28,9 +28,9 @@ export const overlap = (page) => page.evaluate(() => {
   const hud = top ? null : document.querySelector('.layer-hud .hud'), words = top ? spoken(top, '.scroll,.sr,svg') : hud ? spoken(hud, '.hud-world,.fps,svg,.hud-btn') : [];
   if (hud) for (const w of words) for (const b of [...document.querySelectorAll('.t-btn,.t-pill.on,.hud-btn')].filter(seen)) { const r = b.getBoundingClientRect(), k = b.classList.contains('t-btn') ? r.width * 0.15 : 0; if (meet(w.r, { left: r.left + k, right: r.right - k, top: r.top + k, bottom: r.bottom - k }, 3)) out.push(`${label(w.e)} auf ${label(b)}`); }
   words.forEach((a, i) => { for (const b of words.slice(i + 1)) if (a.e.parentElement !== b.e.parentElement && !a.e.contains(b.e) && !b.e.contains(a.e) && meet(a.r, b.r, 5)) out.push(`${label(a.e)} auf ${label(b.e)}`); });
-  // Meldungen legen sich über alles, sollen aber keinen Namen und keine Taste unlesbar machen
+  // Meldungen legen sich über alles, sollen aber keinen Namen und keine Taste unlesbar machen; ihr eigener Text zählt nicht
   const below = top ? [...top.querySelectorAll('*')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim().length > 1) && seen(e)) : words.map((w) => w.e);
-  for (const m of document.querySelectorAll('.toast')) if (seen(m)) for (const e of below) { const g = document.createRange(); g.selectNodeContents(e); if (meet(m.getBoundingClientRect(), g.getBoundingClientRect(), 5)) out.push(`Meldung auf ${label(e)}`); }
+  for (const m of document.querySelectorAll('.toast')) if (seen(m)) for (const e of below) { if (m.contains(e)) continue; const g = document.createRange(); g.selectNodeContents(e); if (meet(m.getBoundingClientRect(), g.getBoundingClientRect(), 5)) out.push(`Meldung auf ${label(e)}`); }
   return [...new Set(out)].slice(0, 6);
 });
 

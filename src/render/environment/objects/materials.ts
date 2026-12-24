@@ -9,6 +9,16 @@ import type { EnvCtx } from '../types';
  * alle teilen ein Programm und werden wiederverwendet. Effektstoffe zeichnen Flammen, Strahlen, Portal und Schleier als Linienzüge.
  */
 export interface Solid { mat: THREE.MeshLambertMaterial; /** nur bei Hohem: Fassung mit Sichtfenster. Sie enthält `discard` und gilt darum nur, solange eines im Objekt offen steht (Occluders.track) */ window?: THREE.MeshLambertMaterial; /** Leuchtfaktor, Schimmer 0..1, Wuchs 0..1, Tonwertfaktor */ k: THREE.Vector4; /** Schimmerfarbe */ hi: THREE.Color }
+/** Anteil des eigenen Zustands am Bild. `k` und `hi` benennen, woher der Shader ihn liest: beim Einzelnetz aus Uniforms, im Stapel (stock.ts) aus der Farbe des Eintrags */
+const GROW = (k: string) => `if(${k}.z<1.){ float gx=fract(sin(floor(position.x*1.9)*41.3)*91.7); wP.y-=(1.-smoothstep(gx*.35,.65+gx*.35,${k}.z))*2.9; }`;
+const STATE = (k: string, hi: string) => `float lit0=smoothstep(.5,.56,vSurf.x); glowAdd*=${k}.x; alb=mix(alb,vec3(dot(alb,vec3(.33)))*.55+.08,max(lit0,vSurf.x)*(1.-min(${k}.x,1.))); toneK*=${k}.w; float shn=fract(dot(vWPos,vec3(.1,.22,.06))-uTime*.26),shw=fwidth(shn)+1e-5; glowAdd+=${hi}*(1.-lit0)*.5*((1.-smoothstep(.0045,.0045+shw,abs(shn-.05)))+(1.-smoothstep(.002,.002+shw,abs(shn-.064))));`;
+/** so viele verschiedene Schimmerfarben kennt ein Stapel */ export const TINTS = 24;
+/** Stoff eines Stapels aus `solid`-Teilen: gleiches Bild wie `mat` eines Einzelnetzes. Farbe des Eintrags = (Leuchten, 2 × Nummer der Schimmerfarbe + Schimmer, Wuchs, Tonwert) */
+export function stockMaterial(ctx: EnvCtx, tall: boolean, tints: THREE.Vector3[]): THREE.MeshLambertMaterial {
+  const base = ctx.material({ local: true, lone: true, side: THREE.DoubleSide, firm: tall, key: 'stock', vhead: `varying vec4 vK; varying vec3 vHi; uniform vec3 uTints[${TINTS}];`, head: 'varying vec4 vK; varying vec3 vHi;',
+    vertex: `vK=vec4(1.,0.,1.,1.);\n#ifdef USE_BATCHING_COLOR\n vK=getBatchingColor(getIndirectIndex(gl_DrawID));\n#endif\n int hue=int(floor(vK.y*.5+.001)); vHi=uTints[hue]*(vK.y-2.*float(hue)); ${GROW('vK')}`, fragColor: STATE('vK', 'vHi') });
+  const mat = base.clone(); mat.onBeforeCompile = (s, r) => { base.onBeforeCompile(s, r); s.uniforms.uTints = { value: tints }; }; mat.customProgramCacheKey = () => base.customProgramCacheKey(); return mat;
+}
 export interface SolidOpts { hatch?: number; tall?: boolean }
 export type FxKind = 'flame' | 'rays' | 'portal' | 'veil' | 'firewall' | 'bed';
 export interface FxMat { mat: THREE.ShaderMaterial; /** Deckung, Phase, Breite, Länge */ k: THREE.Vector4; a: THREE.Color; b: THREE.Color }
@@ -80,8 +90,7 @@ export function createMaterials(ctx: EnvCtx): Materials {
     solid(o = {}) {
       const key = `${o.hatch ?? 1}${o.tall ? 't' : ''}`, f = pool.get(key)?.pop(); if (f) return f;
       const w: WorldMatOpts = { local: true, side: THREE.DoubleSide, hatch: o.hatch, firm: o.tall, key: 'live', head: 'uniform vec4 uK; uniform vec3 uHi;', vhead: 'uniform vec4 uK;',
-        vertex: 'if(uK.z<1.){ float gx=fract(sin(floor(position.x*1.9)*41.3)*91.7); wP.y-=(1.-smoothstep(gx*.35,.65+gx*.35,uK.z))*2.9; }',
-        fragColor: `float lit0=smoothstep(.5,.56,vSurf.x); glowAdd*=uK.x; alb=mix(alb,vec3(dot(alb,vec3(.33)))*.55+.08,max(lit0,vSurf.x)*(1.-min(uK.x,1.))); toneK*=uK.w; float shn=fract(dot(vWPos,vec3(.1,.22,.06))-uTime*.26),shw=fwidth(shn)+1e-5; glowAdd+=uHi*uK.y*(1.-lit0)*.5*((1.-smoothstep(.0045,.0045+shw,abs(shn-.05)))+(1.-smoothstep(.002,.002+shw,abs(shn-.064))));` };
+        vertex: GROW('uK'), fragColor: STATE('uK', 'uHi*uK.y') };
       const k = new THREE.Vector4(1, 0, 1, 1), hi = new THREE.Color(1, 1, 1), own = (w: WorldMatOpts) => { const base = ctx.material(w), mat = base.clone(); mat.onBeforeCompile = (s, r) => { base.onBeforeCompile(s, r); s.uniforms.uK = { value: k }; s.uniforms.uHi = { value: hi }; }; mat.customProgramCacheKey = () => base.customProgramCacheKey(); all.push(mat); return mat; };
       const q: Solid = { mat: own(w), k, hi, ...(o.tall ? { window: own({ ...w, firm: false, hole: true }) } : {}) }; keyOf.set(q, key); return q;
     },

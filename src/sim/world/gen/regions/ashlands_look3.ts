@@ -10,6 +10,9 @@ const smokeAltar = set([G.ember, 2.8], ['brazier', 0, -1.2, 0, 1.3], ['skull_pil
 const digFace: Scene = (s) => { s.paint(3.4, G.dirt, 1); s.put('ore_cart', -1.6, -0.8, 0.5, { variant: 0 }); s.put('rock_large', 1.4, -2, 0); s.put('crate', 2.6, -0.4, 0.4); s.put('rock', 0.2, -1.6); s.put('lantern', -3, -0.6); };
 const workshop = (v: number): Scene => set([G.tile, 3], ['trip_hammer', 0, -1.2, 0, 0.95, v], ['crate', 2.2, -0.6, 0.3], ['barrel', -2.1, -0.4], ['weapon_rack', -2.6, -2, 0.5]);
 const coalYard = (v: number): Scene => set([G.dirt, 3.4], ['coal_heap', 0, -1.4, 0, 1, v], ['ore_cart', 2.9, -0.8, 0.5, 1, 2], ['barrel', -2.6, -0.4]);
+/** Behauene Steine, in Kisten und auf Stapeln */
+const stoneStack = set([G.dirt, 3], ['rock_large', -1.4, -1.8, 0.2, 0.9], ['crate', 0.9, -2, 0.1], ['crate', 2.7, -1.7, 0.3], ['rock', 0, -0.4, 0.5], ['rock', -2.9, -0.6, 1.2, 0.8]);
+const masons = set([G.stone, 3.2], ['table', -1, -1.6, 0.1], ['weapon_rack', 1.6, -2.2, 0.1], ['rock_large', 3, -0.8, 0.6, 0.7], ['rubble', -2.9, -0.8], ['crate', 0.4, 0.2, 0.5, 0.8]);
 
 export const FREE2: Record<string, Look> = {
   // ------------------------------------------------------------ Kaserne: rechtwinklige Höfe zwischen hohen Mauern
@@ -166,5 +169,22 @@ export const FREE2: Record<string, Look> = {
     rims: [[SOLID.cliff, ['rock', 'rock_large', 'rock'], 0.4], [SOLID.ruin, ['crate', 'rubble'], 0.3], [SOLID.void, ['rock'], 0.3]], crumbs: ['rock', 'obsidian', 'rock'],
     finish(c, p) { const k = p.byKey; rails(c, p.links.filter((l) => l.a === k.B || l.a === k.C).flatMap((l) => l.pts), 0.25); },
   },
-};
 
+  // ------------------------------------------------------------ Steinbruch der warmen Steine (Rückweg der Frostkrone): helle Stufen, aus den Ritzen dampft es
+  frost_stones: {
+    base: SOLID.cliff, floor: G.stone, way: { half: 3.8, ground: G.dirt, rough: 0.6, trail: G.path },
+    land(c, p, at) { band(c, p, SOLID.ruin, 4, 1); lake(c, at(112, 50), 21, SOLID.lava, 3); lake(c, at(26, 124), 16, SOLID.cliff, 3); lake(c, at(136, 22), 16, SOLID.cliff, 3); },
+    shape: { _: court(1, 0.96, 0.4, 0.6), S: blob(1.2), C: bowl(SOLID.ruin, 2.4), E: court(1, 1, 0.24, 0.3) },
+    rooms: {
+      S: room('Der Rand des Steinbruchs', (x) => { hero(x, 'crane', 1.4, { variant: 0 }); scenes(x, 2.4, stoneStack); line(x, 8, 1.2, ['rock', 'fence', null]); }),
+      A: room('Das glühende Lager', (x) => { x.mid().paint(4.6, G.ember, 1.4); scenes(x, 3, stoneStack, A.vents); hero(x, 'rock_large', 1.2, { scale: 1.5 }); line(x, 12, 1.1, ['rock', 'crate', null, 'rock_large']); }),
+      B: room('Bank der Steinmetze', (x) => { scenes(x, 2.8, masons, stoneStack); line(x, 10, 1.1, ['rubble', 'rock', null, 'crate']); }),
+      K: room('Die warme Grotte', (x) => { x.mid().paint(3, G.ember, 1); scenes(x, 2.2, set([G.dirt, 2.4], ['log', -1.4, -0.6, 0.3, 0.8], ['log', 1.4, -0.6, -0.3, 0.8], ['lantern', 0, -1.6])); line(x, 7, 1, ['rock_large', null, 'rock']); }),
+      C: room('Am alten Förderschacht', (x) => { hero(x, 'crane', 1.4, { variant: 1, scale: 1.15 }); scenes(x, 3, digFace, stoneStack); line(x, 11, 1, ['chain_pillar', 'rock', null, 'rubble']); }),
+      E: room('Der Verladeplatz', (x) => { hero(x, 'tower_ruin', 2.6, { scale: 0.9 }); scenes(x, 3, digFace, stoneStack); line(x, 12, 1.1, ['crate', 'rock', null, 'barrel']); }),
+      X: room('Die Rampe zur Fahrstraße', (x) => { hero(x, 'statue', 0.8, { scale: 1.7 }); scenes(x, 3, masons, A.watchpost); line(x, 11, 1.1, ['rock', 'banner_torn', null, 'crate']); }),
+    },
+    wayside(s, _l, i, side, half) { if (i % 3 === 0) s.put('lantern', side * (half - 0.1), 0); else s.put(i % 3 === 1 ? 'rock_large' : 'rock', side * (half + 0.7), 0, i, { inSolid: true }); },
+    rims: [[SOLID.cliff, ['rock', 'rock_large'], 0.4], [SOLID.ruin, ['rock', 'rubble', 'rock'], 0.35], [SOLID.lava, ['obsidian'], 0.3]], crumbs: ['rock', 'rubble', 'rock'],
+  },
+};

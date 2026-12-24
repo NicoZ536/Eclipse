@@ -2,6 +2,7 @@
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 const i = process.argv.indexOf('--start'), seeds = (i < 0 ? '7,11,23' : process.argv[i + 1]).split(',').map(Number);
+process.env.VITE_ETAPPEN ??= 'alle'; // auch die Karten noch nicht freigegebener Etappen
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
 const browser = await chromium.launch(), page = await browser.newPage(); await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/LICENSE`).catch(() => {});
 const build = async ([gen, maps, list]) => {

@@ -43,6 +43,7 @@ Alle 117 Aufträge liefen auf Ausschnitten von drei Grundrissen je Gebiet, und j
 | `bridge` | Etwas öffnet den Weg nach vorn: Brücke fällt, Mauer bricht, Floß legt ab |
 
 | `swarm` | Wälder: Bienenkörbe umstoßen, der Schwarm jagt von Gegner zu Gegner |
+| `thaw` | Frostkrone: Das Ziel ist festgefroren. Feuerschalen im Raum tauen es auf, der Wind bläst sie aus |
 | `spores` | Wälder: Schlafpilze platzen, wenn jemand hineinläuft, und schläfern Gegner ein |
 
 Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additiv).
@@ -81,6 +82,17 @@ Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additi
 | V8 Nichts ineinander | `claude/eclipse-v8-freiraum` | `gen/{canvas,stage,populate,validate}.ts`, Prüfung über alle Karten |
 | V9 Prüfung | `claude/eclipse-v9-pruefung` | `tests/missions.*`, Bots, Spielzeit, Durchspielen als Neuling und zu zweit |
 
+### Frostkrone (Etappe 1)
+| Paket | Aufträge | Dateien |
+|---|---|---|
+| J | `frost_sled`, `frost_soup`, `frost_edda` | `regions/frostcrown_sled.ts`, `regions/frostcrown_kit.ts`, `data/quests/sled.ts`, `quests/moments/frostcrown.ts` |
+| W7 (früher V7) | `frost_flags`, `frost_pass`, `frost_gate`, `frost_things`, Rückwege `frost_resin` (Wälder), `frost_stones` (Aschelande) | `regions/frostcrown_story.ts`, `quests/moments/frostcrown_story.ts` |
+| V6 | `frost_heralds`, `frost_shovels`, `frost_ice`, `frost_bells`, `frost_giant`, `frost_dark`, Wunsch `frost_guestbook` | `regions/frostcrown_free.ts`, `quests/moments/frostcrown_free.ts` |
+
+- Grundriss in `gen/sections/frostcrown.ts` unter der passenden Überschrift, Räume unter derselben Kennung in der eigenen Datei (`FrostLook` aus `frostcrown_kit.ts`), im Auftrag `sites`, `beats`, `acts`. Vorlage: `frost_sled`.
+- Der Pass steigt nach hinten an, die Burg steht oben. Jeder Raum bekommt von selbst eine Feuerschale (`fires` ändert die Zahl): Zwischen zwei Schalen höchstens 45 m, sonst friert man unterwegs ein.
+- Alles davor mit `VITE_ETAPPEN=1`. Prüfen: `npx vitest run tests/missions.shape.test.ts tests/world.overlap`, Bogen `node e2e/missionen.mjs bogen.png --region frostcrown`, Bilder jedes Raums `node e2e/auftrag.mjs <ordner> <auftrag> --mark keins --raeume`.
+
 Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die eigenen Einträge ändern. Die Liste unten ergänzt jedes Gebiet nur in seinem Abschnitt.
 
 ## Aufträge und ihr eigener Höhepunkt
@@ -108,6 +120,7 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 - `sanctum_mushrooms`: Schlafpilze schläfern jeden Gegner ein, der hineinläuft.
 - `ash_colliers`: Die Köhler reißen den letzten Meiler auf, und die Glut fegt über den Platz.
 - `cit_forest`: Wo ein Riss zugeht, steigt ein Stück Wald aus der Tiefe auf.
+- `frost_resin`: Vom Pass weht Schnee bis in den Wald, aber das Harzholz brennt weiter und hält die Verlorenen auf Abstand.
 ### Valtheris
 - `valtheris_camp`: Ein Kundschafter hält allein das Stadttor, bis die dritte Feuerschale brennt.
 - `valtheris_chronicle`: Der letzte Band kommt mit dem alten Bücheraufzug aus dem Schacht.
@@ -187,6 +200,7 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `ash_hammer`: Der gefundene Hammer klingt auf dem Amboss, und alle Gegner taumeln.
 - `cit_beast`: Der letzte Kampf findet im Schädel des Urtiers statt.
 - `cit_coal`: Der Kohleturm kippt seine Ladung auf die Angreifer.
+- `frost_stones`: Die Verlorenen bleiben am dampfenden Karren stehen und wärmen sich die Füße, statt zu kämpfen.
 ### Zitadelle
 - `cit_gate`: Mit jeder zweiten Welle geht das große Tor weiter auf, und Strahlen aus Sonnenlicht fegen durch den Torhof.
 - `cit_diary`: Schlägt Ysolde das Dienstbuch auf, leuchtet das Sonnenmosaik unter der Kuppel, heilt die Helden und wirft die Verlorenen zurück.
@@ -208,6 +222,21 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `cit_preacher`: Der Nachtprediger redet so lange, dass seine eigenen Zuhörer mitten im Kampf einschlafen.
 - `cit_prowler`: In seinem Versteck brennen Corvins gestohlene Laternen. In ihrem Licht findet der Schleicher keinen Schatten mehr.
 - `cit_lanterns`: Brennt eine Laterne, läuft das Licht von selbst den Gang entlang bis zum nächsten Ziel, eine Laterne nach der anderen.
+### Frostkrone (Etappe 1)
+- `frost_flags`: Der Sturm fährt in die drei Fahnen und weht die Verlorenen reihenweise vom Joch.
+- `frost_pass`: Halvar hat verstanden: Er läuft vor den Helden her und schiebt diesmal nur die Verlorenen von der Straße.
+- `frost_gate`: Der Torwächter will durchs Burgtor fliehen, aber der Schlüssel klemmt, und er zerrt daran, statt zu kämpfen.
+- `frost_things`: Edda sieht von ihrem Turm aus Linns Decke, und mit jeder Welle geht im Spielhof ein Feuer von selbst an.
+- `frost_sled`: Auf dem letzten Stück legt sich der Sturm, und die Laternen am Weg gehen vor dem Schlitten eine nach der anderen von selbst an.
+- `frost_heralds`: Die drei befreiten Boten treten oben auf der Mauer eine Schneewehe los, und sie begräbt die Wachen am Schneetor.
+- `frost_shovels`: Nach jeder Welle findet ein Schaufler aus dem Sturm zum Feuer und setzt sich dazu.
+- `frost_ice`: Eine Kiste rutscht über den zugefrorenen Brunnenhof und kegelt die Burgwache um.
+- `frost_bells`: Linns alte Schlittenhunde hören die Schellen, laufen als Lichter um den Hof und jagen die wilde Meute.
+- `frost_giant`: In seiner Höhle wirft der Riese Schneebälle, so groß wie Kühe, und der größte rollt zu ihm zurück.
+- `frost_dark`: Wo ein Riss zugeht, kommt ein Sonnenstrahl durch und wandert warm vor den Helden her.
+- `frost_guestbook`: Ysolde liest die Gästeliste vor, und bei jedem Namen leuchtet am Weg ein erfrorener Gast auf.
+- `frost_soup`: Wer Suppe bekommen hat, kommt mit nach oben. In der letzten Schlacht werfen alle Schaufler Schneebälle, bis die Gegner festfrieren.
+- `frost_edda`: Kleine, frische Fußspuren laufen vor den Helden durch den Schnee und enden im Hof neben dem leeren Schlitten.
 
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:

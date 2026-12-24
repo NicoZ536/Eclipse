@@ -1,11 +1,11 @@
 # Kapitel Frostkrone (Etappe 1)
 
-Stand: Plan, im Bau auf `claude/eclipse-h-beute`. Der erste Teil gilt für alle neuen Gebiete, damit Wüste (P) und Nebelmeer (L) dieselbe Form nutzen.
+Stand: gebaut und gemessen auf `claude/eclipse-h-beute`, nur mit Etappe 1 sichtbar. Der erste Teil gilt für alle neuen Gebiete, damit Wüste (P) und Nebelmeer (L) dieselbe Form nutzen.
 
 # Teil 1: Form für ein Kapitel nach dem Ende
 
 ## Umfang
-- 5 Abschnitte, je ein Schritt der Geschichte, davor zwei freie Aufträge, vor dem letzten einer. Dann der Boss. Das sind 15 Läufe.
+- 5 Abschnitte, je ein Schritt der Geschichte, davor zwei bis drei freie Aufträge. Dann der Boss. In der Frostkrone sind das 17 Läufe (`CHAPTER_QUESTS`: 2, 3, 2, 2, 2).
 - 16 Aufträge als Text: 5 Schritte, Boss, 7 freie, 1 Wunsch, 2 Rückwege in ältere Gebiete.
 - Ziel 3 bis 4 Stunden, gerechnet wie in `fortschritt-etappen.md`: Botminuten mal 1,5 und 4 Minuten Zuflucht je Lauf.
 
@@ -14,7 +14,9 @@ Stand: Plan, im Bau auf `claude/eclipse-h-beute`. Der erste Teil gilt für alle 
 |---|---|
 | Schritte, Aufträge, Boss | `src/data/chapters/<gebiet>.ts`, in `chapters/index.ts` nur bei eingeschalteter Etappe |
 | Zahl der freien Aufträge | `CHAPTER_QUESTS` in `src/data/pace.ts` |
-| Schauplätze: 6 Ausschnitte, 2 bis 3 Wege zum Boss | `src/sim/world/gen/sites.ts` |
+| Schauplätze: 6 Ausschnitte, 3 Wege zum Boss, aus mindestens drei Grundrissen | `src/sim/world/gen/sites.ts` |
+| Zusätzlicher Grundriss oder Raum nur für Aufträge | `layouts.ts` mit `quest: true`, `extra` in `gen/regions/<gebiet>.ts`; freie Expeditionen behalten ihre Karten |
+| Zwischenboss in einem Auftrag | `chief: true` am Auftrag (Siegel brechen). Ohne die Angabe kommt er in Aufträgen nicht vor |
 | Ausstattung der Zielräume | `src/sim/world/quests/dress.ts` |
 | Benannte Gegner für Jagden | `src/sim/world/quests/named.ts` |
 | Neue Auftragsart | `QuestKind` in `contracts/sim.ts` (nur anhängen), Text in `chapters/kinds.ts`, Ablauf in `src/data/quests/<art>.ts` samt `note` und `resume` für den Umzug |
@@ -27,7 +29,8 @@ Die Belohnungen helfen gegen die Regel des Gebiets und gelten nur dort, auch in 
 
 ## Level, Erfahrung, Härte
 - Die Abschnitte beginnen auf dem Level des Bosses davor und steigen um höchstens zwei. Der Boss bleibt unter dem Level des nächsten Gebiets.
-- Fünfzehn Läufe statt zwei bringen sonst zu viel Erfahrung. Dafür kommt ein eigener Faktor für Aufträge in diese Gebiete (`src/data/stages.ts`); den Wert messe ich mit `e2e/etappenkurve.mjs` und trage ihn hier ein.
+- Siebzehn Läufe statt zwei brächten sonst zu viel Erfahrung. `QUEST_GRIT` in `src/data/stages.ts` hat dafür je Gebiet zwei Werte: `xp` (Frostkrone 0,13) und `hp` (1,2; ersetzt den Lebenszuschlag, den Aufträge der Kapitel 1 bis 5 haben). Wüste und Nebelmeer brauchen je eine eigene Zeile. Mit ihr gilt auch: Alte Stände überspringen dort nichts.
+- Nachmessen: `node e2e/etappenkurve.mjs <ordner>` spielt jedes Kapitel nach dem Ende von selbst mit, sobald es in `CHAPTERS` steht.
 - Nach dem Boss gibt es wie in den Kapiteln 1 bis 5 freie Expeditionen und höhere Grade.
 
 ## Regeln
@@ -70,15 +73,44 @@ Die Belohnungen helfen gegen die Regel des Gebiets und gelten nur dort, auch in 
 
 ## Die neue Auftragsart: Schlittenzug (`sled`)
 **In einem Satz:** Zieht einen Schlitten mit einem kleinen Ofen den Pass hinauf, denn nur neben ihm ist es warm.
-- **Ziehen:** Der Schlitten fährt, solange jemand dicht bei ihm steht und ihn kein Gegner aufhält. Zu mehreren geht es etwas schneller.
+- **Ziehen:** Einer nimmt das Seil, der Schlitten folgt genau seinem Weg. Zuschlagen oder Ausweichen lässt das Seil los. Allein geht es langsamer; läuft jemand nebenher, so schnell wie ohne Schlitten.
 - **Wärme:** Der Ofen wärmt wie eine Feuerschale. Seine Glut nimmt langsam ab. Holz liegt auf dem Schlitten, neues gibt es an jeder Schneewehe.
 - **Sturm:** In Abständen zieht Schneesturm auf, angekündigt und kurz. Wer dann nicht am Schlitten steht, friert schnell.
-- **Schneewehen:** An drei Orten versperrt eine Wehe den Weg. Einer schaufelt, die anderen halten die Gegner fern.
+- **Schneewehen:** An drei Orten, der Reihe nach, versperrt eine Wehe den Weg. Einer schaufelt, die anderen halten die Gegner fern.
 - **Keine Sackgasse:** Geht die Glut aus, bleibt der Schlitten stehen, bis jemand sie wieder anzündet. Verloren ist der Auftrag nur, wenn alle fallen.
 - **Umzug:** Ort des Schlittens, Glut, Holz und freigeschaufelte Wehen gehen mit, wenn jemand dazukommt.
+
+## Gemessen
+Acht Helden, die alle fünf Kapitel gespielt haben (vier Klassen, je zwei), mit dem Laufbot:
+
+| | Frostkrone | zum Vergleich: Ende von Kapitel 5 |
+|---|---|---|
+| Läufe | 17 | – |
+| Dauer | 3,2 Stunden (2,6 bis 3,7) | – |
+| Level | 27,2 → 27,9 | – |
+| verlorenes Leben je Minute | 0,67 | 0,65 |
+| Bosskampf | 72 bis 115 s, im Mittel 98 s | 70 bis 155 s, im Mittel 118 s |
+| verloren | 3 von 139 Läufen | 0 von 12 |
+
+„Dauer“ ist geschätzt wie bisher: Botminuten mal 1,5 und 4 Minuten Zuflucht je Lauf. Am schnellsten ist der Schattenläufer, am längsten braucht der Seelenrufer. Der Brückenriese war mit 2 von 8 verlorenen Läufen zu hart und schlägt seitdem ein Fünftel schwächer zu.
+Über alle acht Etappen: Level 28,4 nach den Türen, 29,4 nach dem Jagdbrett, 30 in Etappe 6 (Tabelle in `fortschritt-etappen.md`).
 
 ## Anschluss
 - **Vorher:** Reesas Bitte und der kurze Film `f_open` bleiben. Danach nennt Reesa den ersten Schritt.
 - **Kapitelende:** Der vorhandene Film `f_close` kommt nach dem Sieg über Edda, ohne neue Sprachaufnahme. Er wird so ergänzt, dass Linns kleiner Schlitten darin vorkommt.
 - **Danach:** Die Gespräche nach Edda setzen an, was man erlebt hat: Maeras Satz über die warmen Handschuhe, Ysoldes Burgbuch, Corvins Frage nach dem Tafelsilber bleiben gültig. Dann geht es mit den vereisten Türen weiter.
 - **Spielstände:** Neu ist nur ein Eintrag in `story.chapters`. Wer Edda schon besiegt hat, hat das Kapitel abgeschlossen.
+
+## Geprüft
+- **Allein:** jeder der 16 Aufträge auf jedem Schauplatz erreichbar, jeder Schritt vom Bot zu Ende gespielt.
+- **Zusammen über den echten Dienst:** Schlittenzug und Edda, je dreimal: Dazukommen mitten im Lauf mit späterem Neuladen, Gastgeber geht, zu viert mit abgerissener Leitung (`VITE_ETAPPEN=1 node e2e/kapitel-gemeinsam.mjs --nur frost_sled,frost_edda`).
+- **Alte Stände:** Wer Edda schon besiegt hat, ist mit dem Kapitel fertig, behält freie Expeditionen und hat alle fünf Belohnungen. Die `saveVersion` bleibt gleich.
+- **Ausgeschaltet:** kein Gespräch, kein Auftrag, kein Ort (`tests/stages.off.test.ts`).
+- **Bilder:** hochkant und quer, siehe unten.
+
+![Schlittenzug, Schneesturm, Auswahl am Portal, zu viert, Halvar](kapitel-frostkrone.jpg)
+
+## Vorschlag für die Patchnotes (erst mit Etappe 1)
+- Die Frostkrone ist jetzt ein ganzes Kapitel: fünf Abschnitte, 16 Aufträge und am Ende Edda.
+- Neue Auftragsart: Zieht einen Schlitten mit Ofen durch den Schneesturm. Nur neben ihm bleibt ihr warm.
+- Für jeden Abschnitt bekommt ihr etwas Warmes, von Tallas Filzstiefeln bis zu Reesas Suppe.

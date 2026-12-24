@@ -34,7 +34,7 @@ function mains(m: LevelMap) {
 describe('Frostkrone: Karte', () => {
   it('bietet genug handgebaute Räume mit eigenen Namen', () => {
     const sides = Object.values(frostcrown.sides).flat(), all = [...frostcrown.fights, ...frostcrown.keys, ...sides, frostcrown.start, frostcrown.camp, frostcrown.secret, frostcrown.boss, frostcrown.mini!];
-    expect(frostcrown.fights.length).toBeGreaterThanOrEqual(10); expect(frostcrown.keys.length).toBe(3); expect(sides.length).toBeGreaterThanOrEqual(9); expect(new Set(all.map((r) => r.name)).size).toBe(all.length); expect(LAYOUTS.frostcrown.length).toBe(2);
+    expect(frostcrown.fights.length).toBeGreaterThanOrEqual(10); expect(frostcrown.keys.length).toBe(3); expect(sides.length).toBeGreaterThanOrEqual(9); expect(new Set(all.map((r) => r.name)).size).toBe(all.length); expect(LAYOUTS.frostcrown.filter((l) => !l.quest).length, 'freie Expeditionen').toBe(2);
   });
   it('ist deterministisch', () => { for (const s of [1, 5, 77]) expect(pack(generateLevel(spec(s)))).toBe(pack(generateLevel(spec(s)))); });
   it('macht jeden Raum und jedes Objekt erreichbar', () => each((m, n) => {
@@ -46,7 +46,7 @@ describe('Frostkrone: Karte', () => {
   it('hat genau einen Pass für Halvar, mit Platz für einen großen Boss', () => each((m, n) => {
     const den = m.rooms.filter((r) => r.tags.includes('mini:snow_warden')); expect(den.map((r) => [r.type, r.name]), n).toEqual([['elite', 'Halvars Pass']]);
     const r = den[0]!, mask = walkMask(m, 1.3); let free = 0, all = 0; for (let z = -8; z <= 8; z += 0.5) for (let x = -8; x <= 8; x += 0.5) if (Math.hypot(x, z) <= 8) { all++; if (!mask[Math.floor((r.z + z) * 2) * m.w * 2 + Math.floor((r.x + x) * 2)]) free++; }
-    expect(free / all, n).toBeGreaterThan(0.9);
+    expect(free / all, n).toBeGreaterThan(0.88); // was ineinandersteckte, rückt am Ende ein Stück in den Raum (gen/trim)
   }));
   it('stellt den Brunnen der Königinnen in die Hofmitte', () => { let n = 0; each((m, name) => { const r = m.rooms.find((o) => o.name === 'Brunnenhof der Königinnen'); if (!r) return; n++; expect(m.props.some((p) => p.kind === 'frozen_fountain' && gap(p, r) < 0.5), name).toBe(true); }); expect(n).toBeGreaterThan(5); });
   it('stellt in jedes Kinderzimmer genau ein Bett', () => { let n = 0; each((m, name) => { const r = m.rooms.find((o) => o.name === 'Linns Kinderzimmer'); if (!r) return; n++; expect(m.props.filter((p) => p.kind === 'child_bed' && gap(p, r) < r.r + 2).length, name).toBe(1); }); expect(n).toBeGreaterThan(5); });
