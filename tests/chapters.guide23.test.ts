@@ -9,6 +9,7 @@ import { solidAt } from '../src/sim/movement';
 import { navOf } from '../src/sim/ai/nav';
 import { World } from '../src/sim/World';
 import { healOrb } from '../src/sim/world/api';
+import { isTrapped } from '../src/sim/world/rescue';
 import { finishQuest, questOf } from '../src/sim/world/quests';
 import { QUEST_USE } from '../src/sim/world/quests/use';
 import { hero } from './ai.bot';
@@ -74,15 +75,16 @@ describe('Unterwegs', () => {
     for (let i = 0; i < 20; i++) healOrb(w, 156.4, 130.3); expect(w.state.pickups).toHaveLength(20); expect(w.state.pickups.filter((k) => solidAt(w.map, k.x, k.z))).toEqual([]);
   });
   it('Das Portal am Marktplatz steht nicht zugestellt hinter Tischen und dem Stein', () => {
-    const far: string[] = [];
+    const far: string[] = []; let checked = 0;
     for (const seed of [1958084061, 3, 4, 5]) for (let k = 0; k < 8; k++) { // der Held steht beim Öffnen rings um den Stein
       const { w, p } = start('valtheris', quest('valtheris', 'valtheris_market', 'hold', 'v_gassen', 9), seed), m = questOf(w), stone = w.state.interactables.find((i) => i.kind === 'quest' && i.data.n === 2)!, a = (k / 8) * Math.PI * 2, at = w.freeSpot(stone.x + Math.sin(a) * 1.9, stone.z + Math.cos(a) * 1.9, 0.5);
+      if (isTrapped(w, at)) continue; checked++; // in diese Nische kommt niemand zu Fuß
       for (const n of [0, 1]) { m.marks[n]!.done = true; m.done++; } p.stats.maxHp = p.hp = 1e7; p.x = p.px = at.x; p.z = p.pz = at.z; w.step(); QUEST_USE.hold!.use(w, stone, p); w.step(); w.state.tick++;
       const e = w.state.interactables.find((i) => i.kind === 'exit_portal')!, air = Math.hypot(e.x - p.x, e.z - p.z), way = navOf(w).pathLength(p.x, p.z, e.x, e.z, p.radius); if (way > air * 1.35 + 3) far.push(`${seed}: Luftlinie ${air.toFixed(1)} m, Weg ${way} m`);
     }
-    expect(far).toEqual([]);
+    expect(far).toEqual([]); expect(checked).toBeGreaterThan(20);
   });
-  it('Im letzten Kampf der Jagd nennt das Ziel den Gegner, bei Siegeln bleibt der Auftrag stehen', () => {
+  it('Im letzten Kampf der Jagd nennt das Ziel den Gegner, bei Siegeln steht da, welches gerade bewacht wird', () => {
     const seen = new Set<string>(); const watch = (w: World) => void seen.add(w.state.run.objective);
     playRun({ region: 'valtheris', seed: 56433, cls: 'guardian', level: 8, boost: 1.6, maxMin: 12, quest: quest('valtheris', 'valtheris_wall', 'hunt', 'v_mauer', 8, 'wall_captain'), watch });
     playRun({ region: 'valtheris', seed: 96028, cls: 'guardian', level: 10, boost: 1.6, maxMin: 12, quest: quest('valtheris', 'valtheris_seals', 'seals', 'v_koenig', 10), watch });
